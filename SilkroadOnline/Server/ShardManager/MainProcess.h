@@ -357,3 +357,8 @@ LONG MainProcess_ExceptionFilter(EXCEPTION_POINTERS* pInfo);
 // CMsg::WriteString of the shard; reads honour the read direction).
 void Msg_ReadString(CMsg* pMsg, std::string& str);
 void Msg_WriteString(CMsg* pMsg, const char* psz);
+
+// ShardIntegrate_OnQueryResult_B450 (0x413c50): the end of a shard integration rename job
+// (AQ_CharDataEditor2::OnComplete with TRUE, OnFail with FALSE).
+class AQ_CharDataEditor2;
+void ShardIntegrate_OnQueryResult(AQ_CharDataEditor2* pJob, BOOL bSucceeded);
