@@ -728,7 +728,8 @@ BOOL CMainProcess::InitGameWorld()
     if (!g_pBSNet->StartProactorWorkers(SHARD_TASK_MULTIFARM_BILLING, 1, -1, 0, 0, NULL))
         return FALSE;
     MainProcess_CollectGameServerIDs();
-    GetTickCount();
+    // GetTickCount_wrap (0x657150): the tick of the climate updates starts now.
+    g_dwClimateTick = GetTickCount();
 
     RefClimateMap& mapClimate = RefData_GetClimateMap();
     size_t nCount = mapClimate.size();

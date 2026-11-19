@@ -235,6 +235,8 @@ void ShardScheduleExecutor_TickAllJobs();
 void ShardScheduleExecutor_CreateJobList();
 void ShardScheduleExecutor_RegisterDefaultJobs();
 extern int g_nScheduleLogMode;                                          // 0x8A7B5C
+// SM_world2 (Climate.h): g_ClimateTick (0x858864), set by InitGameWorld (GetTickCount_wrap).
+extern DWORD g_dwClimateTick;
 // The billing web object (0x8A8938): its URL string.
 void BillingWeb_SetServerUrl(const char* pszUrl);
 
