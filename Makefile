@@ -4,9 +4,10 @@
 #   nmake test       build and run the tests
 #   nmake clean
 
+# The inference rules are batch rules (::) and /MP compiles each batch on all cores.
 # _SECURE_SCL_THROWS=1: the originals' checked iterators throw out_of_range / invalid_argument
 # ("invalid vector<T> subscript") instead of calling _invalid_parameter.
-CFLAGS  = /nologo /c /O2 /MT /EHsc /GS /W3 /Zi /DWIN32 /DNDEBUG /D_WINDOWS \
+CFLAGS  = /nologo /c /MP /O2 /MT /EHsc /GS /W3 /Zi /DWIN32 /DNDEBUG /D_WINDOWS \
           /D_WIN32_WINNT=0x0500 /DWIN32_LEAN_AND_MEAN /D_SECURE_SCL_THROWS=1 \
           /IJMX_Library /IJMX_ServerFramework /IJMX_CommonServers
 LIBFLAGS = /nologo
@@ -422,83 +423,83 @@ $(FARM_LIBDIR):
 $(OBJ)\AgentServer $(OBJ)\AgentServer\patched:
 	@if not exist $@ mkdir $@
 
-{JMX_CommonServers\AgentServer}.cpp{$(OBJ)\AgentServer}.obj:
-	cl $(CFLAGS) $(AGENT_DEFS) $(AGENT_APP_DEFS) /Fo$@ /Fd$(OBJ)\AgentServer\ $<
+{JMX_CommonServers\AgentServer}.cpp{$(OBJ)\AgentServer}.obj::
+	cl $(CFLAGS) $(AGENT_DEFS) $(AGENT_APP_DEFS) /Fo$(OBJ)\AgentServer\ /Fd$(OBJ)\AgentServer\ $<
 
-{JMX_CommonServers\AgentServer}.cpp{$(OBJ)\AgentServer\patched}.obj:
-	cl $(CFLAGS) $(AGENT_DEFS) /DAGENT_XTRAP_DETECTION_OFF /Fo$@ /Fd$(OBJ)\AgentServer\patched\ $<
+{JMX_CommonServers\AgentServer}.cpp{$(OBJ)\AgentServer\patched}.obj::
+	cl $(CFLAGS) $(AGENT_DEFS) /DAGENT_XTRAP_DETECTION_OFF /Fo$(OBJ)\AgentServer\patched\ /Fd$(OBJ)\AgentServer\patched\ $<
 
-{JMX_Library\BSLib}.cpp{$(OBJ)\BSLib}.obj:
-	cl $(CFLAGS) /Fo$@ /Fd$(OBJ)\BSLib\ $<
+{JMX_Library\BSLib}.cpp{$(OBJ)\BSLib}.obj::
+	cl $(CFLAGS) /Fo$(OBJ)\BSLib\ /Fd$(OBJ)\BSLib\ $<
 
-{JMX_Library\BSLib\thread}.cpp{$(OBJ)\BSLib}.obj:
-	cl $(CFLAGS) /Fo$@ /Fd$(OBJ)\BSLib\ $<
+{JMX_Library\BSLib\thread}.cpp{$(OBJ)\BSLib}.obj::
+	cl $(CFLAGS) /Fo$(OBJ)\BSLib\ /Fd$(OBJ)\BSLib\ $<
 
-{JMX_Library\BSLib\file}.cpp{$(OBJ)\BSLib}.obj:
-	cl $(CFLAGS) /Fo$@ /Fd$(OBJ)\BSLib\ $<
+{JMX_Library\BSLib\file}.cpp{$(OBJ)\BSLib}.obj::
+	cl $(CFLAGS) /Fo$(OBJ)\BSLib\ /Fd$(OBJ)\BSLib\ $<
 
-{JMX_Library\BSLib\Util}.cpp{$(OBJ)\BSLib}.obj:
-	cl $(CFLAGS) /Fo$@ /Fd$(OBJ)\BSLib\ $<
+{JMX_Library\BSLib\Util}.cpp{$(OBJ)\BSLib}.obj::
+	cl $(CFLAGS) /Fo$(OBJ)\BSLib\ /Fd$(OBJ)\BSLib\ $<
 
-{JMX_Library\BSLib\NewSchedule}.cpp{$(OBJ)\BSLib}.obj:
-	cl $(CFLAGS) /Fo$@ /Fd$(OBJ)\BSLib\ $<
+{JMX_Library\BSLib\NewSchedule}.cpp{$(OBJ)\BSLib}.obj::
+	cl $(CFLAGS) /Fo$(OBJ)\BSLib\ /Fd$(OBJ)\BSLib\ $<
 
-{JMX_Library\BSLib\DB}.cpp{$(OBJ)\BSLib}.obj:
-	cl $(CFLAGS) /Fo$@ /Fd$(OBJ)\BSLib\ $<
+{JMX_Library\BSLib\DB}.cpp{$(OBJ)\BSLib}.obj::
+	cl $(CFLAGS) /Fo$(OBJ)\BSLib\ /Fd$(OBJ)\BSLib\ $<
 
-{JMX_Library\BSNet}.cpp{$(OBJ)\BSNet}.obj:
-	cl $(CFLAGS) /Fo$@ /Fd$(OBJ)\BSNet\ $<
+{JMX_Library\BSNet}.cpp{$(OBJ)\BSNet}.obj::
+	cl $(CFLAGS) /Fo$(OBJ)\BSNet\ /Fd$(OBJ)\BSNet\ $<
 
-{JMX_Library\BSNet\security}.cpp{$(OBJ)\BSNet}.obj:
-	cl $(CFLAGS) /Fo$@ /Fd$(OBJ)\BSNet\ $<
+{JMX_Library\BSNet\security}.cpp{$(OBJ)\BSNet}.obj::
+	cl $(CFLAGS) /Fo$(OBJ)\BSNet\ /Fd$(OBJ)\BSNet\ $<
 
-{JMX_ServerFramework\ServerFramework}.cpp{$(OBJ)\ServerFramework}.obj:
-	cl $(CFLAGS) /Fo$@ /Fd$(OBJ)\ServerFramework\ $<
+{JMX_ServerFramework\ServerFramework}.cpp{$(OBJ)\ServerFramework}.obj::
+	cl $(CFLAGS) /Fo$(OBJ)\ServerFramework\ /Fd$(OBJ)\ServerFramework\ $<
 
-{JMX_CommonServers\GatewayServer}.cpp{$(OBJ)\GatewayServer}.obj:
-	cl $(CFLAGS) /Fo$@ /Fd$(OBJ)\GatewayServer\ $<
+{JMX_CommonServers\GatewayServer}.cpp{$(OBJ)\GatewayServer}.obj::
+	cl $(CFLAGS) /Fo$(OBJ)\GatewayServer\ /Fd$(OBJ)\GatewayServer\ $<
 
-{JMX_CommonServers\DownloadServer}.cpp{$(OBJ)\DownloadServer}.obj:
-	cl $(CFLAGS) /Fo$@ /Fd$(OBJ)\DownloadServer\ $<
+{JMX_CommonServers\DownloadServer}.cpp{$(OBJ)\DownloadServer}.obj::
+	cl $(CFLAGS) /Fo$(OBJ)\DownloadServer\ /Fd$(OBJ)\DownloadServer\ $<
 
-{JMX_ServerFramework\ServerFramework}.cpp{$(OBJ)\DownloadServer\fw}.obj:
-	cl $(CFLAGS) $(DOWNLOAD_FW_DEFS) /Fo$@ /Fd$(OBJ)\DownloadServer\fw\ $<
+{JMX_ServerFramework\ServerFramework}.cpp{$(OBJ)\DownloadServer\fw}.obj::
+	cl $(CFLAGS) $(DOWNLOAD_FW_DEFS) /Fo$(OBJ)\DownloadServer\fw\ /Fd$(OBJ)\DownloadServer\fw\ $<
 
-{JMX_CommonServers\MachineManager}.cpp{$(OBJ)\MachineManager}.obj:
-	cl $(CFLAGS) /Fo$@ /Fd$(OBJ)\MachineManager\ $<
+{JMX_CommonServers\MachineManager}.cpp{$(OBJ)\MachineManager}.obj::
+	cl $(CFLAGS) /Fo$(OBJ)\MachineManager\ /Fd$(OBJ)\MachineManager\ $<
 
-{JMX_ServerFramework\ServerFramework}.cpp{$(OBJ)\MachineManager\fw}.obj:
-	cl $(CFLAGS) $(MACHINE_FW_DEFS) /Fo$@ /Fd$(OBJ)\MachineManager\fw\ $<
+{JMX_ServerFramework\ServerFramework}.cpp{$(OBJ)\MachineManager\fw}.obj::
+	cl $(CFLAGS) $(MACHINE_FW_DEFS) /Fo$(OBJ)\MachineManager\fw\ /Fd$(OBJ)\MachineManager\fw\ $<
 
-{JMX_CommonServers\FarmManager}.cpp{$(OBJ)\FarmManager}.obj:
-	cl $(CFLAGS) $(FARM_DEFS) /Fo$@ /Fd$(OBJ)\FarmManager\ $<
+{JMX_CommonServers\FarmManager}.cpp{$(OBJ)\FarmManager}.obj::
+	cl $(CFLAGS) $(FARM_DEFS) /Fo$(OBJ)\FarmManager\ /Fd$(OBJ)\FarmManager\ $<
 
-{JMX_Library\BSLib}.cpp{$(FARM_OBJ)\BSLib}.obj:
-	cl $(CFLAGS) $(FARM_DEFS) /Fo$@ /Fd$(FARM_OBJ)\BSLib\ $<
+{JMX_Library\BSLib}.cpp{$(FARM_OBJ)\BSLib}.obj::
+	cl $(CFLAGS) $(FARM_DEFS) /Fo$(FARM_OBJ)\BSLib\ /Fd$(FARM_OBJ)\BSLib\ $<
 
-{JMX_Library\BSLib\thread}.cpp{$(FARM_OBJ)\BSLib}.obj:
-	cl $(CFLAGS) $(FARM_DEFS) /Fo$@ /Fd$(FARM_OBJ)\BSLib\ $<
+{JMX_Library\BSLib\thread}.cpp{$(FARM_OBJ)\BSLib}.obj::
+	cl $(CFLAGS) $(FARM_DEFS) /Fo$(FARM_OBJ)\BSLib\ /Fd$(FARM_OBJ)\BSLib\ $<
 
-{JMX_Library\BSLib\file}.cpp{$(FARM_OBJ)\BSLib}.obj:
-	cl $(CFLAGS) $(FARM_DEFS) /Fo$@ /Fd$(FARM_OBJ)\BSLib\ $<
+{JMX_Library\BSLib\file}.cpp{$(FARM_OBJ)\BSLib}.obj::
+	cl $(CFLAGS) $(FARM_DEFS) /Fo$(FARM_OBJ)\BSLib\ /Fd$(FARM_OBJ)\BSLib\ $<
 
-{JMX_Library\BSLib\Util}.cpp{$(FARM_OBJ)\BSLib}.obj:
-	cl $(CFLAGS) $(FARM_DEFS) /Fo$@ /Fd$(FARM_OBJ)\BSLib\ $<
+{JMX_Library\BSLib\Util}.cpp{$(FARM_OBJ)\BSLib}.obj::
+	cl $(CFLAGS) $(FARM_DEFS) /Fo$(FARM_OBJ)\BSLib\ /Fd$(FARM_OBJ)\BSLib\ $<
 
-{JMX_Library\BSLib\NewSchedule}.cpp{$(FARM_OBJ)\BSLib}.obj:
-	cl $(CFLAGS) $(FARM_DEFS) /Fo$@ /Fd$(FARM_OBJ)\BSLib\ $<
+{JMX_Library\BSLib\NewSchedule}.cpp{$(FARM_OBJ)\BSLib}.obj::
+	cl $(CFLAGS) $(FARM_DEFS) /Fo$(FARM_OBJ)\BSLib\ /Fd$(FARM_OBJ)\BSLib\ $<
 
-{JMX_Library\BSLib\DB}.cpp{$(FARM_OBJ)\BSLib}.obj:
-	cl $(CFLAGS) $(FARM_DEFS) /Fo$@ /Fd$(FARM_OBJ)\BSLib\ $<
+{JMX_Library\BSLib\DB}.cpp{$(FARM_OBJ)\BSLib}.obj::
+	cl $(CFLAGS) $(FARM_DEFS) /Fo$(FARM_OBJ)\BSLib\ /Fd$(FARM_OBJ)\BSLib\ $<
 
-{JMX_Library\BSNet}.cpp{$(FARM_OBJ)\BSNet}.obj:
-	cl $(CFLAGS) $(FARM_DEFS) /Fo$@ /Fd$(FARM_OBJ)\BSNet\ $<
+{JMX_Library\BSNet}.cpp{$(FARM_OBJ)\BSNet}.obj::
+	cl $(CFLAGS) $(FARM_DEFS) /Fo$(FARM_OBJ)\BSNet\ /Fd$(FARM_OBJ)\BSNet\ $<
 
-{JMX_Library\BSNet\security}.cpp{$(FARM_OBJ)\BSNet}.obj:
-	cl $(CFLAGS) $(FARM_DEFS) /Fo$@ /Fd$(FARM_OBJ)\BSNet\ $<
+{JMX_Library\BSNet\security}.cpp{$(FARM_OBJ)\BSNet}.obj::
+	cl $(CFLAGS) $(FARM_DEFS) /Fo$(FARM_OBJ)\BSNet\ /Fd$(FARM_OBJ)\BSNet\ $<
 
-{JMX_ServerFramework\ServerFramework}.cpp{$(FARM_OBJ)\ServerFramework}.obj:
-	cl $(CFLAGS) $(FARM_DEFS) /Fo$@ /Fd$(FARM_OBJ)\ServerFramework\ $<
+{JMX_ServerFramework\ServerFramework}.cpp{$(FARM_OBJ)\ServerFramework}.obj::
+	cl $(CFLAGS) $(FARM_DEFS) /Fo$(FARM_OBJ)\ServerFramework\ /Fd$(FARM_OBJ)\ServerFramework\ $<
 
 $(FARM_LIBDIR)\BSLib.lib: $(FARM_OBJ)\BSLib $(FARM_LIBDIR) $(FARM_BSLIB_OBJS)
 	lib $(LIBFLAGS) /out:$@ $(FARM_BSLIB_OBJS)
@@ -515,8 +516,8 @@ $(OBJ)\GlobalManager:
 $(OBJ)\ServerCommon:
 	@if not exist $@ mkdir $@
 
-{SilkroadOnline\Server\ServerCommon}.cpp{$(OBJ)\ServerCommon}.obj:
-	cl $(CFLAGS) $(SHARD_DEFS) $(SHARD_APP_INC) /Fo$@ /Fd$(OBJ)\ServerCommon\ $<
+{SilkroadOnline\Server\ServerCommon}.cpp{$(OBJ)\ServerCommon}.obj::
+	cl $(CFLAGS) $(SHARD_DEFS) $(SHARD_APP_INC) /Fo$(OBJ)\ServerCommon\ /Fd$(OBJ)\ServerCommon\ $<
 
 # SR_ShardManager social classes (SM_social1..4): party info, guilds / alliances / guild manager,
 # crest uploader, messenger, party manager and party matching, training camps, GM levels and
@@ -534,8 +535,8 @@ SHARD_SOCIAL_OBJS = $(OBJ)\ServerCommon\PartyInfo.obj $(OBJ)\ServerCommon\GuildC
 $(OBJ)\ShardManager:
 	@if not exist $@ mkdir $@
 
-{SilkroadOnline\Server\ShardManager}.cpp{$(OBJ)\ShardManager}.obj:
-	cl $(CFLAGS) $(SHARD_DEFS) $(SHARD_APP_INC) /Fo$@ /Fd$(OBJ)\ShardManager\ $<
+{SilkroadOnline\Server\ShardManager}.cpp{$(OBJ)\ShardManager}.obj::
+	cl $(CFLAGS) $(SHARD_DEFS) $(SHARD_APP_INC) /Fo$(OBJ)\ShardManager\ /Fd$(OBJ)\ShardManager\ $<
 
 shard_social: $(OBJ)\ShardManager $(OBJ)\ServerCommon $(SHARD_SOCIAL_OBJS)
 
@@ -551,41 +552,41 @@ shard_admin: $(OBJ)\ShardManager $(SHARD_ADMIN_OBJS)
 
 shard_db: $(OBJ)\ServerCommon $(SHARD_DB_OBJS)
 
-{JMX_CommonServers\GlobalManager}.cpp{$(OBJ)\GlobalManager}.obj:
-	cl $(CFLAGS) $(GLOBAL_DEFS) /Fo$@ /Fd$(OBJ)\GlobalManager\ $<
+{JMX_CommonServers\GlobalManager}.cpp{$(OBJ)\GlobalManager}.obj::
+	cl $(CFLAGS) $(GLOBAL_DEFS) /Fo$(OBJ)\GlobalManager\ /Fd$(OBJ)\GlobalManager\ $<
 
-{JMX_CommonServers\GlobalManager\Billing}.cpp{$(OBJ)\GlobalManager}.obj:
-	cl $(CFLAGS) $(GLOBAL_DEFS) /Fo$@ /Fd$(OBJ)\GlobalManager\ $<
+{JMX_CommonServers\GlobalManager\Billing}.cpp{$(OBJ)\GlobalManager}.obj::
+	cl $(CFLAGS) $(GLOBAL_DEFS) /Fo$(OBJ)\GlobalManager\ /Fd$(OBJ)\GlobalManager\ $<
 
 $(AGENT_OBJ)\BSLib $(AGENT_OBJ)\BSNet $(AGENT_OBJ)\ServerFramework $(AGENT_LIBDIR):
 	@if not exist $@ mkdir $@
 
-{JMX_Library\BSLib}.cpp{$(AGENT_OBJ)\BSLib}.obj:
-	cl $(CFLAGS) $(AGENT_DEFS) /Fo$@ /Fd$(AGENT_OBJ)\BSLib\ $<
+{JMX_Library\BSLib}.cpp{$(AGENT_OBJ)\BSLib}.obj::
+	cl $(CFLAGS) $(AGENT_DEFS) /Fo$(AGENT_OBJ)\BSLib\ /Fd$(AGENT_OBJ)\BSLib\ $<
 
-{JMX_Library\BSLib\thread}.cpp{$(AGENT_OBJ)\BSLib}.obj:
-	cl $(CFLAGS) $(AGENT_DEFS) /Fo$@ /Fd$(AGENT_OBJ)\BSLib\ $<
+{JMX_Library\BSLib\thread}.cpp{$(AGENT_OBJ)\BSLib}.obj::
+	cl $(CFLAGS) $(AGENT_DEFS) /Fo$(AGENT_OBJ)\BSLib\ /Fd$(AGENT_OBJ)\BSLib\ $<
 
-{JMX_Library\BSLib\file}.cpp{$(AGENT_OBJ)\BSLib}.obj:
-	cl $(CFLAGS) $(AGENT_DEFS) /Fo$@ /Fd$(AGENT_OBJ)\BSLib\ $<
+{JMX_Library\BSLib\file}.cpp{$(AGENT_OBJ)\BSLib}.obj::
+	cl $(CFLAGS) $(AGENT_DEFS) /Fo$(AGENT_OBJ)\BSLib\ /Fd$(AGENT_OBJ)\BSLib\ $<
 
-{JMX_Library\BSLib\Util}.cpp{$(AGENT_OBJ)\BSLib}.obj:
-	cl $(CFLAGS) $(AGENT_DEFS) /Fo$@ /Fd$(AGENT_OBJ)\BSLib\ $<
+{JMX_Library\BSLib\Util}.cpp{$(AGENT_OBJ)\BSLib}.obj::
+	cl $(CFLAGS) $(AGENT_DEFS) /Fo$(AGENT_OBJ)\BSLib\ /Fd$(AGENT_OBJ)\BSLib\ $<
 
-{JMX_Library\BSLib\NewSchedule}.cpp{$(AGENT_OBJ)\BSLib}.obj:
-	cl $(CFLAGS) $(AGENT_DEFS) /Fo$@ /Fd$(AGENT_OBJ)\BSLib\ $<
+{JMX_Library\BSLib\NewSchedule}.cpp{$(AGENT_OBJ)\BSLib}.obj::
+	cl $(CFLAGS) $(AGENT_DEFS) /Fo$(AGENT_OBJ)\BSLib\ /Fd$(AGENT_OBJ)\BSLib\ $<
 
-{JMX_Library\BSLib\DB}.cpp{$(AGENT_OBJ)\BSLib}.obj:
-	cl $(CFLAGS) $(AGENT_DEFS) /Fo$@ /Fd$(AGENT_OBJ)\BSLib\ $<
+{JMX_Library\BSLib\DB}.cpp{$(AGENT_OBJ)\BSLib}.obj::
+	cl $(CFLAGS) $(AGENT_DEFS) /Fo$(AGENT_OBJ)\BSLib\ /Fd$(AGENT_OBJ)\BSLib\ $<
 
-{JMX_Library\BSNet}.cpp{$(AGENT_OBJ)\BSNet}.obj:
-	cl $(CFLAGS) $(AGENT_DEFS) /Fo$@ /Fd$(AGENT_OBJ)\BSNet\ $<
+{JMX_Library\BSNet}.cpp{$(AGENT_OBJ)\BSNet}.obj::
+	cl $(CFLAGS) $(AGENT_DEFS) /Fo$(AGENT_OBJ)\BSNet\ /Fd$(AGENT_OBJ)\BSNet\ $<
 
-{JMX_Library\BSNet\security}.cpp{$(AGENT_OBJ)\BSNet}.obj:
-	cl $(CFLAGS) $(AGENT_DEFS) /Fo$@ /Fd$(AGENT_OBJ)\BSNet\ $<
+{JMX_Library\BSNet\security}.cpp{$(AGENT_OBJ)\BSNet}.obj::
+	cl $(CFLAGS) $(AGENT_DEFS) /Fo$(AGENT_OBJ)\BSNet\ /Fd$(AGENT_OBJ)\BSNet\ $<
 
-{JMX_ServerFramework\ServerFramework}.cpp{$(AGENT_OBJ)\ServerFramework}.obj:
-	cl $(CFLAGS) $(AGENT_DEFS) /Fo$@ /Fd$(AGENT_OBJ)\ServerFramework\ $<
+{JMX_ServerFramework\ServerFramework}.cpp{$(AGENT_OBJ)\ServerFramework}.obj::
+	cl $(CFLAGS) $(AGENT_DEFS) /Fo$(AGENT_OBJ)\ServerFramework\ /Fd$(AGENT_OBJ)\ServerFramework\ $<
 
 $(AGENT_LIBDIR)\BSLib.lib: $(AGENT_OBJ)\BSLib $(AGENT_LIBDIR) $(AGENT_BSLIB_OBJS)
 	lib $(LIBFLAGS) /out:$@ $(AGENT_BSLIB_OBJS)
@@ -600,32 +601,32 @@ $(AGENT_LIBDIR)\ServerFramework.lib: $(AGENT_OBJ)\ServerFramework $(AGENT_LIBDIR
 $(GLOBAL_OBJ)\BSLib $(GLOBAL_OBJ)\BSNet $(GLOBAL_OBJ)\ServerFramework $(GLOBAL_LIBDIR):
 	@if not exist $@ mkdir $@
 
-{JMX_Library\BSLib}.cpp{$(GLOBAL_OBJ)\BSLib}.obj:
-	cl $(CFLAGS) $(GLOBAL_DEFS) /Fo$@ /Fd$(GLOBAL_OBJ)\BSLib\ $<
+{JMX_Library\BSLib}.cpp{$(GLOBAL_OBJ)\BSLib}.obj::
+	cl $(CFLAGS) $(GLOBAL_DEFS) /Fo$(GLOBAL_OBJ)\BSLib\ /Fd$(GLOBAL_OBJ)\BSLib\ $<
 
-{JMX_Library\BSLib\thread}.cpp{$(GLOBAL_OBJ)\BSLib}.obj:
-	cl $(CFLAGS) $(GLOBAL_DEFS) /Fo$@ /Fd$(GLOBAL_OBJ)\BSLib\ $<
+{JMX_Library\BSLib\thread}.cpp{$(GLOBAL_OBJ)\BSLib}.obj::
+	cl $(CFLAGS) $(GLOBAL_DEFS) /Fo$(GLOBAL_OBJ)\BSLib\ /Fd$(GLOBAL_OBJ)\BSLib\ $<
 
-{JMX_Library\BSLib\file}.cpp{$(GLOBAL_OBJ)\BSLib}.obj:
-	cl $(CFLAGS) $(GLOBAL_DEFS) /Fo$@ /Fd$(GLOBAL_OBJ)\BSLib\ $<
+{JMX_Library\BSLib\file}.cpp{$(GLOBAL_OBJ)\BSLib}.obj::
+	cl $(CFLAGS) $(GLOBAL_DEFS) /Fo$(GLOBAL_OBJ)\BSLib\ /Fd$(GLOBAL_OBJ)\BSLib\ $<
 
-{JMX_Library\BSLib\Util}.cpp{$(GLOBAL_OBJ)\BSLib}.obj:
-	cl $(CFLAGS) $(GLOBAL_DEFS) /Fo$@ /Fd$(GLOBAL_OBJ)\BSLib\ $<
+{JMX_Library\BSLib\Util}.cpp{$(GLOBAL_OBJ)\BSLib}.obj::
+	cl $(CFLAGS) $(GLOBAL_DEFS) /Fo$(GLOBAL_OBJ)\BSLib\ /Fd$(GLOBAL_OBJ)\BSLib\ $<
 
-{JMX_Library\BSLib\NewSchedule}.cpp{$(GLOBAL_OBJ)\BSLib}.obj:
-	cl $(CFLAGS) $(GLOBAL_DEFS) /Fo$@ /Fd$(GLOBAL_OBJ)\BSLib\ $<
+{JMX_Library\BSLib\NewSchedule}.cpp{$(GLOBAL_OBJ)\BSLib}.obj::
+	cl $(CFLAGS) $(GLOBAL_DEFS) /Fo$(GLOBAL_OBJ)\BSLib\ /Fd$(GLOBAL_OBJ)\BSLib\ $<
 
-{JMX_Library\BSLib\DB}.cpp{$(GLOBAL_OBJ)\BSLib}.obj:
-	cl $(CFLAGS) $(GLOBAL_DEFS) /Fo$@ /Fd$(GLOBAL_OBJ)\BSLib\ $<
+{JMX_Library\BSLib\DB}.cpp{$(GLOBAL_OBJ)\BSLib}.obj::
+	cl $(CFLAGS) $(GLOBAL_DEFS) /Fo$(GLOBAL_OBJ)\BSLib\ /Fd$(GLOBAL_OBJ)\BSLib\ $<
 
-{JMX_Library\BSNet}.cpp{$(GLOBAL_OBJ)\BSNet}.obj:
-	cl $(CFLAGS) $(GLOBAL_DEFS) /Fo$@ /Fd$(GLOBAL_OBJ)\BSNet\ $<
+{JMX_Library\BSNet}.cpp{$(GLOBAL_OBJ)\BSNet}.obj::
+	cl $(CFLAGS) $(GLOBAL_DEFS) /Fo$(GLOBAL_OBJ)\BSNet\ /Fd$(GLOBAL_OBJ)\BSNet\ $<
 
-{JMX_Library\BSNet\security}.cpp{$(GLOBAL_OBJ)\BSNet}.obj:
-	cl $(CFLAGS) $(GLOBAL_DEFS) /Fo$@ /Fd$(GLOBAL_OBJ)\BSNet\ $<
+{JMX_Library\BSNet\security}.cpp{$(GLOBAL_OBJ)\BSNet}.obj::
+	cl $(CFLAGS) $(GLOBAL_DEFS) /Fo$(GLOBAL_OBJ)\BSNet\ /Fd$(GLOBAL_OBJ)\BSNet\ $<
 
-{JMX_ServerFramework\ServerFramework}.cpp{$(GLOBAL_OBJ)\ServerFramework}.obj:
-	cl $(CFLAGS) $(GLOBAL_DEFS) /Fo$@ /Fd$(GLOBAL_OBJ)\ServerFramework\ $<
+{JMX_ServerFramework\ServerFramework}.cpp{$(GLOBAL_OBJ)\ServerFramework}.obj::
+	cl $(CFLAGS) $(GLOBAL_DEFS) /Fo$(GLOBAL_OBJ)\ServerFramework\ /Fd$(GLOBAL_OBJ)\ServerFramework\ $<
 
 $(GLOBAL_LIBDIR)\BSLib.lib: $(GLOBAL_OBJ)\BSLib $(GLOBAL_LIBDIR) $(GLOBAL_BSLIB_OBJS)
 	lib $(LIBFLAGS) /out:$@ $(GLOBAL_BSLIB_OBJS)
@@ -640,32 +641,32 @@ $(GLOBAL_LIBDIR)\ServerFramework.lib: $(GLOBAL_OBJ)\ServerFramework $(GLOBAL_LIB
 $(SHARD_OBJ)\BSLib $(SHARD_OBJ)\BSNet $(SHARD_OBJ)\ServerFramework $(SHARD_LIBDIR):
 	@if not exist $@ mkdir $@
 
-{JMX_Library\BSLib}.cpp{$(SHARD_OBJ)\BSLib}.obj:
-	cl $(CFLAGS) $(SHARD_DEFS) /Fo$@ /Fd$(SHARD_OBJ)\BSLib\ $<
+{JMX_Library\BSLib}.cpp{$(SHARD_OBJ)\BSLib}.obj::
+	cl $(CFLAGS) $(SHARD_DEFS) /Fo$(SHARD_OBJ)\BSLib\ /Fd$(SHARD_OBJ)\BSLib\ $<
 
-{JMX_Library\BSLib\thread}.cpp{$(SHARD_OBJ)\BSLib}.obj:
-	cl $(CFLAGS) $(SHARD_DEFS) /Fo$@ /Fd$(SHARD_OBJ)\BSLib\ $<
+{JMX_Library\BSLib\thread}.cpp{$(SHARD_OBJ)\BSLib}.obj::
+	cl $(CFLAGS) $(SHARD_DEFS) /Fo$(SHARD_OBJ)\BSLib\ /Fd$(SHARD_OBJ)\BSLib\ $<
 
-{JMX_Library\BSLib\file}.cpp{$(SHARD_OBJ)\BSLib}.obj:
-	cl $(CFLAGS) $(SHARD_DEFS) /Fo$@ /Fd$(SHARD_OBJ)\BSLib\ $<
+{JMX_Library\BSLib\file}.cpp{$(SHARD_OBJ)\BSLib}.obj::
+	cl $(CFLAGS) $(SHARD_DEFS) /Fo$(SHARD_OBJ)\BSLib\ /Fd$(SHARD_OBJ)\BSLib\ $<
 
-{JMX_Library\BSLib\Util}.cpp{$(SHARD_OBJ)\BSLib}.obj:
-	cl $(CFLAGS) $(SHARD_DEFS) /Fo$@ /Fd$(SHARD_OBJ)\BSLib\ $<
+{JMX_Library\BSLib\Util}.cpp{$(SHARD_OBJ)\BSLib}.obj::
+	cl $(CFLAGS) $(SHARD_DEFS) /Fo$(SHARD_OBJ)\BSLib\ /Fd$(SHARD_OBJ)\BSLib\ $<
 
-{JMX_Library\BSLib\NewSchedule}.cpp{$(SHARD_OBJ)\BSLib}.obj:
-	cl $(CFLAGS) $(SHARD_DEFS) /Fo$@ /Fd$(SHARD_OBJ)\BSLib\ $<
+{JMX_Library\BSLib\NewSchedule}.cpp{$(SHARD_OBJ)\BSLib}.obj::
+	cl $(CFLAGS) $(SHARD_DEFS) /Fo$(SHARD_OBJ)\BSLib\ /Fd$(SHARD_OBJ)\BSLib\ $<
 
-{JMX_Library\BSLib\DB}.cpp{$(SHARD_OBJ)\BSLib}.obj:
-	cl $(CFLAGS) $(SHARD_DEFS) /Fo$@ /Fd$(SHARD_OBJ)\BSLib\ $<
+{JMX_Library\BSLib\DB}.cpp{$(SHARD_OBJ)\BSLib}.obj::
+	cl $(CFLAGS) $(SHARD_DEFS) /Fo$(SHARD_OBJ)\BSLib\ /Fd$(SHARD_OBJ)\BSLib\ $<
 
-{JMX_Library\BSNet}.cpp{$(SHARD_OBJ)\BSNet}.obj:
-	cl $(CFLAGS) $(SHARD_DEFS) /Fo$@ /Fd$(SHARD_OBJ)\BSNet\ $<
+{JMX_Library\BSNet}.cpp{$(SHARD_OBJ)\BSNet}.obj::
+	cl $(CFLAGS) $(SHARD_DEFS) /Fo$(SHARD_OBJ)\BSNet\ /Fd$(SHARD_OBJ)\BSNet\ $<
 
-{JMX_Library\BSNet\security}.cpp{$(SHARD_OBJ)\BSNet}.obj:
-	cl $(CFLAGS) $(SHARD_DEFS) /Fo$@ /Fd$(SHARD_OBJ)\BSNet\ $<
+{JMX_Library\BSNet\security}.cpp{$(SHARD_OBJ)\BSNet}.obj::
+	cl $(CFLAGS) $(SHARD_DEFS) /Fo$(SHARD_OBJ)\BSNet\ /Fd$(SHARD_OBJ)\BSNet\ $<
 
-{JMX_ServerFramework\ServerFramework}.cpp{$(SHARD_OBJ)\ServerFramework}.obj:
-	cl $(CFLAGS) $(SHARD_DEFS) /Fo$@ /Fd$(SHARD_OBJ)\ServerFramework\ $<
+{JMX_ServerFramework\ServerFramework}.cpp{$(SHARD_OBJ)\ServerFramework}.obj::
+	cl $(CFLAGS) $(SHARD_DEFS) /Fo$(SHARD_OBJ)\ServerFramework\ /Fd$(SHARD_OBJ)\ServerFramework\ $<
 
 $(SHARD_LIBDIR)\BSLib.lib: $(SHARD_OBJ)\BSLib $(SHARD_LIBDIR) $(SHARD_BSLIB_OBJS)
 	lib $(LIBFLAGS) /out:$@ $(SHARD_BSLIB_OBJS)
@@ -764,8 +765,8 @@ $(OBJ)\test\AgentTestXTrap.obj: test\AgentTestXTrap.cpp
 $(OBJ)\test\AgentTestXTrapMissing.obj: test\AgentTestXTrap.cpp
 	cl $(CFLAGS) /DFAKE_XTRAP_MISSING /Fo$@ /Fd$(OBJ)\test\ test\AgentTestXTrap.cpp
 
-{test}.cpp{$(OBJ)\test}.obj:
-	cl $(CFLAGS) /Fo$@ /Fd$(OBJ)\test\ $<
+{test}.cpp{$(OBJ)\test}.obj::
+	cl $(CFLAGS) /Fo$(OBJ)\test\ /Fd$(OBJ)\test\ $<
 
 $(LIBDIR)\BSLib.lib: $(OBJ)\BSLib $(LIBDIR) $(BSLIB_OBJS)
 	lib $(LIBFLAGS) /out:$@ $(BSLIB_OBJS)
