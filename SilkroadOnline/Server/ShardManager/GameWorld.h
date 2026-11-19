@@ -8,7 +8,7 @@
 #include <vector>
 
 #include "ServerCommon/RefRecords.h"
-#include "ShardManager/ShardWorldExtern.h"
+#include "ShardManager/ShardExtern.h"
 
 class CMsg;
 class CReferenceData;

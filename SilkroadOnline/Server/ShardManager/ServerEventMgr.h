@@ -155,3 +155,8 @@ C_ASSERT(sizeof(CServerEventMgr) == 0x84);
 
 extern CServerEventMgr* g_pServerEventMgr;
 extern CServerEventMgr g_ServerEventMgr;
+
+// ProcessingEvent (0x67e8b0, ServerEventProcessing.cpp): one detecting notification of a game
+// server (dwTarget, byType, dwValue and dwCount as read by CServerEventMgr::OnDetectingNotify).
+BOOL ServerEvent_ProcessingEvent(CServerEventMgr* pMgr, DWORD dwTarget, BYTE byType,
+                                 DWORD dwValue, DWORD dwCount);

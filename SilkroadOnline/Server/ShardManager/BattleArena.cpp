@@ -14,7 +14,7 @@
 #include "ShardManager/GameWorld.h"
 #include "ShardManager/PartyManager.h"
 #include "ShardManager/ShardScheduleJob.h"
-#include "ShardManager/ShardWorldExtern.h"
+#include "ShardManager/ShardExtern.h"
 
 enum
 {
@@ -244,7 +244,7 @@ void CBattleArenaMgr::OnRegisterReq(CMsg* pMsg, BYTE byAction)
     {
         if (!g_pMainProcess)
             BSAssertFail();
-        if (byMatch <= 2 && !MainProcess_IsArenaMatchOpen(byMatch))
+        if (byMatch <= 2 && !g_pMainProcess->IsArenaMatchOpen(byMatch))
             byError = BATTLEARENA_ERR_INVALID;
     }
     if (byError)

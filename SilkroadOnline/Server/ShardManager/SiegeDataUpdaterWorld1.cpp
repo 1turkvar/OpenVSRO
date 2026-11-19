@@ -11,8 +11,9 @@
 #include "BSNet/NetEngine.h"
 #include "ServerFramework/MassiveMsg.h"
 #include "ShardManager/AdminQueryJobs.h"
-#include "ShardManager/ShardWorld1Extern.h"
-#include "ShardManager/ShardWorldExtern.h"
+#include "ShardManager/AQServerEvent.h"
+#include "ShardManager/ShardExtern.h"
+#include "ShardManager/ShardLogJobs.h"
 
 enum
 {

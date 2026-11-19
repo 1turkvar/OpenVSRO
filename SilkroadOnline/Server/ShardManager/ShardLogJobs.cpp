@@ -6,8 +6,7 @@
 #include "ShardManager/AQScheduleJobs.h"
 #include "ShardManager/AQServerEvent.h"
 #include "ShardManager/ServerEvent.h"
-#include "ShardManager/ShardWorld1Extern.h"
-#include "ShardManager/ShardWorldExtern.h"
+#include "ShardManager/ShardExtern.h"
 
 // The texts of _LogServerEvent are built in 0xC00 bytes.
 enum
@@ -26,7 +25,7 @@ static BOOL ServerEventLog_Post(AQ_ServerEventLog* pJob, const char* pszDesc, BY
         pJob->ReturnToPool();
         return FALSE;
     }
-    MainProcess_PostDBJob(pJob);
+    g_pMainProcess->SendOverlapJob(pJob, g_pMainProcess->m_pOverlapProcessTask);
     return TRUE;
 }
 
@@ -149,5 +148,5 @@ void Schedule_InsertLogAsync(std::string strModule, int nServerID, std::string s
         pJob->ReturnToPool();
         return;
     }
-    MainProcess_PostDBJob(pJob);
+    g_pMainProcess->SendOverlapJob(pJob, g_pMainProcess->m_pOverlapProcessTask);
 }

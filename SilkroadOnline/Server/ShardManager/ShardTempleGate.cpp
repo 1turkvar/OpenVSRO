@@ -8,7 +8,9 @@
 #include "ServerFramework/ServerDataExtern.h"
 #include "ShardManager/AssociationReputation.h"
 #include "ShardManager/GameWorld.h"
-#include "ShardManager/ShardScheduleExtern.h"
+#include "ServerCommon/StringUtil.h"
+#include "ShardManager/ShardDBQueries.h"
+#include "ShardManager/ShardExtern.h"
 
 using NewSchedule::sScheduleInfo;
 using NewSchedule::sSchedulePeriod;

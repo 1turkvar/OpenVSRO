@@ -11,7 +11,7 @@
 #include "ShardManager/AQBase.h"
 #include "ShardManager/AdminQueryJobs.h"
 #include "ShardManager/Guild.h"
-#include "ShardManager/ShardAdminFwd.h"
+#include "ShardManager/ShardExtern.h"
 #include "ShardManager/TrainingCamp.h"
 
 using ServerFramework::CMassiveMsg;

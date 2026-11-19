@@ -99,7 +99,7 @@ extern CShardDB* g_pShardDB;
 CShardDB* GetSingleton_CShardDB();
 
 // The free-function names the main process, admin and character code use (ShardMainExtern.h of
-// sm-main, ShardAdminFwd.h of sm-admin), defined in ShardDB.cpp.
+// sm-main, the admin query jobs), defined in ShardDB.cpp.
 BOOL ShardDB_Connect(CShardDB* pDB, const char* pszShardDB, const char* pszLogDB);
 BOOL ShardDB_RegisterRefTables(CShardDB* pDB);
 BOOL ShardDB_RegisterInstanceTables(CShardDB* pDB);

@@ -15,7 +15,7 @@
 #include "ShardManager/GameWorld.h"
 #include "ShardManager/PartyManager.h"
 #include "ShardManager/ShardScheduleJob.h"
-#include "ShardManager/ShardWorldExtern.h"
+#include "ShardManager/ShardExtern.h"
 
 enum
 {

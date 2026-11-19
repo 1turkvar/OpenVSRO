@@ -1,7 +1,7 @@
 #include "ShardManager/AQBase.h"
 
 #include "BSLib/BSDebug.h"
-#include "ShardManager/ShardAdminFwd.h"
+#include "ShardManager/ShardExtern.h"
 
 using ServerFramework::CMassiveMsg;
 
@@ -41,7 +41,7 @@ bool AQ_Base::ReadRequest(CMsg* pMsg, DWORD dwRelayID)
 {
     if (!g_pMainProcess)
         BSAssertFail();
-    CTask* pOwner = MainProcess_GetJobOwnerTask();
+    CTask* pOwner = g_pMainProcess->GetJobOwnerTask();
     if (!pOwner)
         BSAssertFail();
     Init(pOwner);

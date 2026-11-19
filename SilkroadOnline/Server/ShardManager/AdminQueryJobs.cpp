@@ -7,7 +7,7 @@
 #include "ServerFramework/CertArch.h"
 #include "ServerFramework/ServerBody.h"
 #include "ServerFramework/ServerDataExtern.h"
-#include "ShardManager/ShardAdminFwd.h"
+#include "ShardManager/ShardExtern.h"
 
 using ServerFramework::CMassiveMsg;
 
@@ -128,7 +128,7 @@ BOOL DB_UpdateAssociationReputation(AQ_AssociationReputation* pJob, const int* p
 {
     if (!g_pMainProcess)
         BSAssertFail();
-    CTask* pOwner = MainProcess_GetJobOwnerTask();
+    CTask* pOwner = g_pMainProcess->GetJobOwnerTask();
     if (!pOwner)
         BSAssertFail();
     pJob->Init(pOwner);
@@ -270,7 +270,7 @@ BOOL AQ_CharDataEditor2::Init(const std::string& strNewName, CMsg* pMsg, DWORD d
 {
     if (!g_pMainProcess)
         BSAssertFail();
-    CTask* pOwner = MainProcess_GetJobOwnerTask();
+    CTask* pOwner = g_pMainProcess->GetJobOwnerTask();
     if (!pOwner)
         BSAssertFail();
     // COverlapJob::Init (0x6824d0), hidden by this Init.
@@ -341,9 +341,11 @@ bool AQ_CharDataEditor2::OnFail()
 // -------------------------------------------------------------------------------------------
 // CCharDataEditor checks
 
+// 0x466430: the editors run only while no user is logged in (the size of the JID map of the
+// client manager, asserted).
 bool CharDataEditor_CheckCharMgrReady(CBaseCharDataEditor* pEditor)
 {
-    if (CharMgr_IsReady())
+    if (!GetSingleton_CClientManager()->m_hmapUserByJID.size())
         return true;
     pEditor->m_byResult = 14;
     return false;

@@ -330,12 +330,5 @@ CTimeSpan ShardMaintainer_GetRemainUntilPermanentDelete(const CDateTime& dtNow,
 // sUserLoginInfo_BindServerBody (0x429490).
 bool GameWorldMgr_IsCharInLayer(const CCharInstanceGameWorldData* pPos);
 BOOL sUserLoginInfo_BindServerBody(sUserLoginInfo* pInfo, WORD wBodyID);
-// Defined by SM_main4 (MainProcess.cpp): CMainProcess_GetServerBodyIDIfGameServer (0x40dea0,
-// the peer body of a session when it runs) and CMainProcess_GetServerBodyField13 (0x40ded0,
-// MainProcess_GetBodySession of SM_world1's ShardWorld1Extern.h). SM_world1 / party:
-// CGMLevelManager_HasGMLevelForIP (0x61be20 on the asserted 0x8A894C); SM_world1
-// (ClientManagerWorld1.cpp): MainProcess_OnMsg_A207 (0x40ea50).
-WORD MainProcess_GetServerBodyIDIfGameServer(DWORD dwSessionID);
-DWORD MainProcess_GetBodySession(WORD wBodyID);
-void MainProcess_OnMsg_A207(CMsg* pMsg);
+// SM_world1 / party: CGMLevelManager_HasGMLevelForIP (0x61be20 on the asserted 0x8A894C).
 BOOL GMLevelManager_HasGMLevelForIP(BYTE byLevel);

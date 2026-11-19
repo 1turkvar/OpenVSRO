@@ -1,14 +1,13 @@
 // The detecting notifications of the game servers (ProcessingEvent 0x67e8b0 and
-// ProcessingServerEventCompletion 0x67eae0). They work on the server event manager of
-// ServerEventMgr.h (sm-sched); this file builds once that branch is merged (SHARD_EVENT_PROC_OBJS
-// in the Makefile, not part of shard_main). CClientManager comes from ServerEventExtern.h
-// (ShardExtern.h) there.
+// ProcessingServerEventCompletion 0x67eae0) on the server event manager (ServerEventMgr.h).
 
 #include "ShardManager/ServerEventMgr.h"
 
 #include "BSLib/BSDebug.h"
 #include "ServerFramework/ServerDataExtern.h"
-#include "ShardManager/ServerEventExtern.h"
+#include "ShardManager/AQServerEvent.h"
+#include "ShardManager/ShardExtern.h"
+#include "ShardManager/ShardLogJobs.h"
 
 // ProcessingServerEventCompletion (0x67eae0): the progress reached the achievement condition.
 // The full rounds go to the completion count, the next condition follows the number of users

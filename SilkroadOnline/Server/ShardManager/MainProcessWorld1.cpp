@@ -14,8 +14,9 @@
 #include "ServerFramework/ServerDataExtern.h"
 #include "ShardManager/Climate.h"
 #include "ShardManager/GameWorld.h"
-#include "ShardManager/ShardWorld1Extern.h"
-#include "ShardManager/ShardWorldExtern.h"
+#include "ShardManager/AQServerEvent.h"
+#include "ShardManager/ShardExtern.h"
+#include "ShardManager/ShardLogJobs.h"
 
 enum
 {
@@ -134,7 +135,7 @@ void SuspectedUser_LoadFromFile(CMainProcess* pProcess, DWORD dwCommand)
 DWORD SuspectedUser_SendCommand(std::vector<DWORD>* pvecJID, CMainProcess* pProcess,
                                 DWORD dwCommand)
 {
-    std::set<DWORD>& setSuspected = MainProcess_GetSuspectedUsers(pProcess);
+    std::set<DWORD>& setSuspected = pProcess->m_setSuspectedUser;
     if (dwCommand < 2)
     {
         DWORD dwCount = (DWORD)pvecJID->size();
@@ -266,7 +267,7 @@ void UniqueSpawn_BroadcastL3Uniques_34BB(BYTE byFlag)
         BYTE byZero = 0;
         pMsg->WriteBytes(&wOpcode, 2);
         pMsg->WriteBytes(&byZero, 1);
-        MainProcess_RelayToGlobalManager(pMsg);
+        ServerFramework::RelayMsgToBody_6008(g_pMainProcess, pMsg, g_pSelfBody->pDivision->wGlobalManagerID, 0, 0, 0);
     }
     else
     {

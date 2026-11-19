@@ -4,7 +4,7 @@
 
 #include "BSLib/BSDebug.h"
 #include "ServerFramework/ServerDataExtern.h"
-#include "ShardManager/ShardAdminFwd.h"
+#include "ShardManager/ShardExtern.h"
 
 namespace
 {

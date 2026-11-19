@@ -86,8 +86,9 @@ struct sShardInfo
     SYSTEMTIME  stPrevSiegeBegin;       // +28
     SYSTEMTIME  stSiegeBegin;           // +38
     SYSTEMTIME  stSiegeEnd;             // +48
-    SYSTEMTIME  stTaxBegin;             // +58
-    SYSTEMTIME  stTaxEnd;               // +68
+    SYSTEMTIME  stPeriodBegin;          // +58 the request or tax period that began last (at
+                                        //     start: the next SCHEDULE_DEF_SIEGE_REQUEST_PERIOD)
+    SYSTEMTIME  stPeriodEnd;            // +68
     std::string strBillingServerUrl;    // +78 BILLING_SERVER_URL
     BYTE        byMeterRateFirstHour;   // +94
     BYTE        byMeterRateSecondHour;  // +95
@@ -277,8 +278,8 @@ public:
     SHARD_MSG_HANDLER(OnMsg_3D02);
     SHARD_MSG_HANDLER(OnMsg_3510);
 
-    // CharName_IsValid (0x40f200): no space, no SQL injection token, allowed by the abuse
-    // filter.
+    // CMainProcess::IsValidCharName (0x40f200): no space, no SQL injection token, allowed by
+    // the abuse filter.
     BOOL IsValidCharName(const std::string& strName);
     // CharName_CheckAvailable (0x40f300): 3..12 characters, valid and not taken.
     WORD CheckCharNameAvailable(const char* pszName);
@@ -298,6 +299,9 @@ public:
     CTask* GetJobOwnerTask() const              { return m_pMainTask; }
     sShardInfo& GetShardInfo()                  { return m_ShardInfo; }
     const std::string& GetCrestFtpAddress() const   { return m_ShardInfo.strCrestFtpUrl; }
+    // CMainProcess + 0x423B0: one BYTE per battle arena match type (occupy, point, flag), 0 while
+    // the match type is switched off.
+    BYTE IsArenaMatchOpen(BYTE byMatch) const   { return (&m_ShardInfo.bArenaMatchOccupy)[byMatch]; }
 
 private:
     // The AQ job requests 0x4001 .. 0x401F: a job reads the request and runs on the overlap
@@ -318,7 +322,7 @@ public:
     volatile LONG                       m_dwLoopTick;           // +423BC watched by the watchdog
     DWORD                               m_dwPlayTimeTick;       // +423C0
     CScheduledCallbackerK<CMainProcess> m_Timers;               // +423C4
-    std::set<DWORD>                     m_set423D8;             // +423D8
+    std::set<DWORD>                     m_setSuspectedUser;     // +423D8 JIDs (0x4014 command 0)
 };
 
 C_ASSERT(FIELD_OFFSET(CMainProcess, m_pMainTask) == 0x400CC);
@@ -348,6 +352,13 @@ extern std::map<WORD, int> g_mapGameServerIndex;
 void MainProcess_CollectGameServerIDs();
 // CMainProcess_GetGameServerIDByIndex (0x40c200): the ID at position byIndex, -1 if none.
 WORD MainProcess_GetGameServerIDByIndex(BYTE byIndex);
+
+// CMainProcess_GetServerBodyIDIfGameServer (0x40dea0): the peer body of the session's cord
+// when its state is 5 (running).
+WORD MainProcess_GetServerBodyIDIfGameServer(DWORD dwSessionID);
+// CMainProcess_GetServerBodyField13 (0x40ded0): the route cord session of the body wBodyID in
+// state 5, 0 without one.
+DWORD MainProcess_GetBodySession(WORD wBodyID);
 
 // Util_StrContainsAtSign (0x40bed0): true when the name contains '@' (MBCS walk).
 bool Util_StrContainsAtSign(const std::string& str);

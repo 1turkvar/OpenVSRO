@@ -8,10 +8,11 @@
 #include "BSNet/NetEngine.h"
 #include "ServerFramework/ServerDataExtern.h"
 #include "ServerFramework/Trigger.h"
-#include "ShardManager/ShardScheduleExtern.h"
+#include "ServerCommon/StringUtil.h"
+#include "ShardManager/ShardDBQueries.h"
 #include "ShardManager/ShardScheduleJob.h"
 #include "ShardManager/ShardTempleGate.h"
-#include "ShardManager/ShardWorldExtern.h"
+#include "ShardManager/ShardExtern.h"
 #include "ShardManager/SiegeFortress.h"
 
 using NewSchedule::sScheduleEvent;

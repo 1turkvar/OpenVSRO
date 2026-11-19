@@ -9,8 +9,9 @@
 #include "ShardManager/GameWorld.h"
 #include "ShardManager/MainProcessWorld1.h"
 #include "ShardManager/ShardLogJobs.h"
-#include "ShardManager/ShardScheduleExtern.h"
-#include "ShardManager/ShardWorldExtern.h"
+#include "ServerCommon/StringUtil.h"
+#include "ShardManager/ShardDBQueries.h"
+#include "ShardManager/ShardExtern.h"
 #include "ShardManager/SiegeFortress.h"
 #include "ShardManager/TrainingCamp.h"
 
@@ -369,11 +370,11 @@ SHARD_SCHEDULE_JOB_CTOR(CShard_BattleArenaMatchFlag, "SCHEDULE_DEF_BATTLE_ARENA_
 // Siege jobs
 
 // The siege state of the main process (asserts the main process).
-static SHARD_SIEGE_SCHEDULE* GetSiegeSchedule()
+static sShardInfo* GetSiegeSchedule()
 {
     if (!g_pMainProcess)
         BSAssertFail();
-    return MainProcess_GetSiegeSchedule();
+    return &g_pMainProcess->m_ShardInfo;
 }
 
 // The first period of the define after now; FALSE without one.
@@ -390,7 +391,7 @@ static BOOL GetNextPeriod(const char* pszDefine, CDateTime& now,
 
 BOOL CShardSJ_SiegeRequestPeriod::OnBegin()
 {
-    SHARD_SIEGE_SCHEDULE* pSiege = GetSiegeSchedule();
+    sShardInfo* pSiege = GetSiegeSchedule();
     pSiege->bRequestPeriod = 1;
     CDateTime begin(m_Info.dwBegin);
     begin.GetAsSystemTime(pSiege->stPeriodBegin);
@@ -488,7 +489,7 @@ BOOL CShardSJ_SiegePeriod::OnTick(CDateTime& now)
 
 void CShardSJ_SiegePeriod::OnEnd(CDateTime& now)
 {
-    SHARD_SIEGE_SCHEDULE* pSiege = GetSiegeSchedule();
+    sShardInfo* pSiege = GetSiegeSchedule();
     pSiege->bSiegeRunning = 0;
     NewSchedule::sSchedulePeriod next;
     if (!GetNextPeriod("SCHEDULE_DEF_SIEGE_PERIOD", now, &next))
@@ -520,7 +521,7 @@ BOOL CShardSJ_SiegeFortressStatusUpdate::OnBegin()
 
 BOOL CShardSJ_SiegeTaxPeriod::OnBegin()
 {
-    SHARD_SIEGE_SCHEDULE* pSiege = GetSiegeSchedule();
+    sShardInfo* pSiege = GetSiegeSchedule();
     pSiege->bTaxPeriod = 1;
     CDateTime begin(m_Info.dwBegin);
     CDateTime end(m_Info.dwEnd);

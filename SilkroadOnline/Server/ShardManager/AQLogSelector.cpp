@@ -8,7 +8,7 @@
 #include "ServerCommon/ReferenceData.h"
 #include "ServerFramework/ServerDataExtern.h"
 #include "ShardManager/AQDBLoaders.h"
-#include "ShardManager/ShardAdminFwd.h"
+#include "ShardManager/ShardExtern.h"
 
 using ServerFramework::CMassiveMsg;
 

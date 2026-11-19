@@ -5,9 +5,11 @@
 #include "BSLib/DB/Database.h"
 #include "ServerCommon/InstanceRecords.h"
 #include "ShardManager/AdminQueryJobs.h"
-#include "ShardManager/ShardScheduleExtern.h"
-#include "ShardManager/ShardWorld1Extern.h"
-#include "ShardManager/ShardWorldExtern.h"
+#include "ServerCommon/StringUtil.h"
+#include "ShardManager/ShardDBQueries.h"
+#include "ShardManager/AQServerEvent.h"
+#include "ShardManager/ShardExtern.h"
+#include "ShardManager/ShardLogJobs.h"
 
 enum
 {
@@ -191,7 +193,7 @@ BOOL CAssociationReputationMgr::QueueDBUpdate(const ASSOC_TEMPLE_POINTS* pHaroer
         pJob->ReturnToPool();
         return FALSE;
     }
-    MainProcess_PostDBJob(pJob);
+    g_pMainProcess->SendOverlapJob(pJob, g_pMainProcess->m_pOverlapProcessTask);
     m_SavedAnubis = *pAnubis;
     m_SavedHaroeris = *pHaroeris;
     return TRUE;
@@ -218,7 +220,7 @@ BOOL CAssociationReputationMgr::DecideTempleWinner(int nTemple)
 {
     if (!g_pMainProcess)
         BSAssertFail();
-    if (MainProcess_IsTeenage() == 1)
+    if (g_pMainProcess->m_ShardInfo.bTeenage == 1)
     {
         // Teenage service: no association war, the temple is a draw.
         if (nTemple == ASSOC_TEMPLE_ANUBIS)

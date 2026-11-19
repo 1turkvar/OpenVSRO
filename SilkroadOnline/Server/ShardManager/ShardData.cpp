@@ -48,8 +48,8 @@ void sShardInfo_Write(const sShardInfo* pInfo, CMsg* pMsg)
     pMsg->WriteBytes(&pInfo->stPrevSiegeBegin, sizeof(SYSTEMTIME));
     pMsg->WriteBytes(&pInfo->stSiegeBegin, sizeof(SYSTEMTIME));
     pMsg->WriteBytes(&pInfo->stSiegeEnd, sizeof(SYSTEMTIME));
-    pMsg->WriteBytes(&pInfo->stTaxBegin, sizeof(SYSTEMTIME));
-    pMsg->WriteBytes(&pInfo->stTaxEnd, sizeof(SYSTEMTIME));
+    pMsg->WriteBytes(&pInfo->stPeriodBegin, sizeof(SYSTEMTIME));
+    pMsg->WriteBytes(&pInfo->stPeriodEnd, sizeof(SYSTEMTIME));
     Msg_WriteString(pMsg, pInfo->strBillingServerUrl.c_str());
     pMsg->WriteBytes(&pInfo->byMeterRateFirstHour, 1);
     pMsg->WriteBytes(&pInfo->byMeterRateSecondHour, 1);

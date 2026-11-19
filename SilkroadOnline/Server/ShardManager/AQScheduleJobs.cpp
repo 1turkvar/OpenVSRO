@@ -7,7 +7,7 @@
 #include "ServerCommon/InstanceRecords.h"
 #include "ServerFramework/ServerDataExtern.h"
 #include "ServerFramework/Trigger.h"
-#include "ShardManager/ShardAdminFwd.h"
+#include "ShardManager/ShardExtern.h"
 #include "ShardManager/ShardSchedule.h"
 
 using ServerFramework::CClassTrigger;
@@ -340,7 +340,7 @@ BOOL DB_Insert_LogSchedule(AQ_ScheduleInsertLog* pJob, std::string strModule, in
 {
     if (!g_pMainProcess)
         BSAssertFail();
-    CTask* pOwner = MainProcess_GetJobOwnerTask();
+    CTask* pOwner = g_pMainProcess->GetJobOwnerTask();
     if (!pOwner)
         BSAssertFail();
     pJob->Init(pOwner);
@@ -497,7 +497,7 @@ bool AQ_ScheduleChangeStandardShard::ReadRequestList(CMassiveMsg* pMsg, DWORD dw
 {
     if (!g_pMainProcess)
         BSAssertFail();
-    CTask* pOwner = MainProcess_GetJobOwnerTask();
+    CTask* pOwner = g_pMainProcess->GetJobOwnerTask();
     if (!pOwner)
         BSAssertFail();
     Init(pOwner);

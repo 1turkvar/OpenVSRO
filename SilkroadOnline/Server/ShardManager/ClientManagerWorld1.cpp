@@ -12,9 +12,11 @@
 #include "ServerFramework/ServerBody.h"
 #include "ServerFramework/ServerDataExtern.h"
 #include "ShardManager/GMLevelManager.h"
-#include "ShardManager/ShardScheduleExtern.h"
-#include "ShardManager/ShardWorld1Extern.h"
-#include "ShardManager/ShardWorldExtern.h"
+#include "ServerCommon/StringUtil.h"
+#include "ShardManager/ShardDBQueries.h"
+#include "ShardManager/AQServerEvent.h"
+#include "ShardManager/ShardExtern.h"
+#include "ShardManager/ShardLogJobs.h"
 
 enum
 {
@@ -139,7 +141,7 @@ BYTE CUser::SendPlayTime()
     pMsg->WriteBytes(&m_LoginInfo.wPlayTime, 2);
     if (!g_pMainProcess)
         BSAssertFail();
-    return (BYTE)MainProcess_SendToServerBody(pMsg, m_LoginInfo.wGameServerBodyID, 0);
+    return (BYTE)CMainProcess::SendToServerBody(pMsg, m_LoginInfo.wGameServerBodyID, 0);
 }
 
 void CUser::NotifyStartPlayTime()
@@ -150,7 +152,7 @@ void CUser::NotifyStartPlayTime()
     pMsg->WriteBytes(&dwJID, 4);
     if (!g_pMainProcess)
         BSAssertFail();
-    if (!MainProcess_RelayToGlobalManager(pMsg))
+    if (!ServerFramework::RelayMsgToBody_6008(g_pMainProcess, pMsg, g_pSelfBody->pDivision->wGlobalManagerID, 0, 0, 0))
     {
         LogPrintf(0, "FRAMEWORKMSG_START_PLAYTIME_INGAME_NOTIFY : Invalid GlobalServer");
         DWORD dwJIDToClose = m_LoginInfo.dwJID;
@@ -370,7 +372,7 @@ void CClientManager::OnAgentServerDown(SERVER_CORD* pCord)
             pMsg->WriteBytes(&dwJID, 4);
             if (!g_pMainProcess)
                 BSAssertFail();
-            MainProcess_SendToServerBody(pMsg, pUser->m_LoginInfo.wGameServerBodyID,
+            CMainProcess::SendToServerBody(pMsg, pUser->m_LoginInfo.wGameServerBodyID,
                                          pUser->m_LoginInfo.dwJID);
             listJID.push_back(pUser->m_LoginInfo.dwJID);
             ReleaseUser(pUser);
@@ -455,7 +457,7 @@ void CMainProcess::DisconnectUser(DWORD dwJID, BYTE byFlags)
         CMsg* pMsg = g_pNetEngine->AllocMsg(FALSE);
         pMsg->SetOpcode(MSG_SHARD_GS_LOGOUT_USER);
         pMsg->WriteBytes(&dwJID, 4);
-        if (!MainProcess_SendToServerBody(pMsg, pUser->m_LoginInfo.wGameServerBodyID, dwJID))
+        if (!CMainProcess::SendToServerBody(pMsg, pUser->m_LoginInfo.wGameServerBodyID, dwJID))
         {
             // The game server is gone: the user is removed whatever the flags say.
             if (!g_pClientManager)
@@ -491,7 +493,7 @@ void CMainProcess::SendSwitchSession(CUser* pUser)
     pMsg->SetOpcode(MSG_SHARD_GS_SWITCH_SESSION);
     pMsg->WriteBytes(&dwJID, 4);
     pMsg->WriteBytes(&pUser->m_LoginInfo.wPlayTime, 2);
-    if (!MainProcess_SendToServerBody(pMsg, pUser->m_LoginInfo.wGameServerBodyID, dwJID))
+    if (!CMainProcess::SendToServerBody(pMsg, pUser->m_LoginInfo.wGameServerBodyID, dwJID))
         CMainProcess::DisconnectUser(dwJID, 0xFF);
 }
 

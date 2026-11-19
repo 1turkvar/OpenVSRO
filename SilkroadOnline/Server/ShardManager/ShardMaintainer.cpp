@@ -6,7 +6,7 @@
 #include "BSNet/IBSNet.h"
 #include "BSNet/QueMT.h"
 #include "ServerFramework/ServerDataExtern.h"
-#include "ShardManager/ShardAdminFwd.h"
+#include "ShardManager/ShardExtern.h"
 
 using ServerFramework::CServerProcessBase;
 

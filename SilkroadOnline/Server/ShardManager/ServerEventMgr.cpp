@@ -6,8 +6,9 @@
 #include "BSNet/Msg.h"
 #include "BSNet/NetEngine.h"
 #include "ServerFramework/ServerDataExtern.h"
-#include "ShardManager/ServerEventExtern.h"
-#include "ShardManager/ShardWorldExtern.h"
+#include "ShardManager/AQServerEvent.h"
+#include "ShardManager/ShardExtern.h"
+#include "ShardManager/ShardLogJobs.h"
 
 enum
 {

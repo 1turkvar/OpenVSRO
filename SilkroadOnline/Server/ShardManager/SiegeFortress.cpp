@@ -13,7 +13,7 @@
 #include "ServerFramework/ServerDataExtern.h"
 #include "ShardManager/GuildSiegeAuthority.h"
 #include "ShardManager/ShardSchedule.h"
-#include "ShardManager/ShardWorldExtern.h"
+#include "ShardManager/ShardExtern.h"
 
 enum
 {
@@ -39,7 +39,7 @@ void CSiegeFortressMgr::InitSiegeScheduleTimes()
 {
     if (!g_pMainProcess)
         BSAssertFail();
-    SHARD_SIEGE_SCHEDULE* pSiege = MainProcess_GetSiegeSchedule();
+    sShardInfo* pSiege = &g_pMainProcess->m_ShardInfo;
     NewSchedule::CScheduleManager* pMgr = &g_ShardScheduleManager;
 
     // The period is cleared before each use and at the end instead of being destroyed

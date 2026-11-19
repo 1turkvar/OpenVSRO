@@ -2,9 +2,10 @@
 
 #include "BSLib/BSDebug.h"
 #include "ServerFramework/ServerDataExtern.h"
-#include "ShardManager/ServerEventExtern.h"
+#include "ShardManager/AQServerEvent.h"
+#include "ShardManager/ShardExtern.h"
+#include "ShardManager/ShardLogJobs.h"
 #include "ShardManager/ServerEventMgr.h"
-#include "ShardManager/ShardWorldExtern.h"
 
 // Table indices of the shard DB.
 enum
@@ -36,7 +37,7 @@ static void ServerEvent_PostJob(AQ_ServerEvent* pJob)
         BSAssertFail();
     if (!g_pMainProcess)
         BSAssertFail();
-    MainProcess_PostDBJob(pJob);
+    g_pMainProcess->SendOverlapJob(pJob, g_pMainProcess->m_pOverlapProcessTask);
 }
 
 // The table of nIndex after the inlined size check of the callers; NULL (assert) when the

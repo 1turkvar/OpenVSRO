@@ -9,7 +9,7 @@
 #include "ServerFramework/ServerDataExtern.h"
 #include "ShardManager/AQLogSelector.h"
 #include "ShardManager/ServerEvent.h"
-#include "ShardManager/ShardAdminFwd.h"
+#include "ShardManager/ShardExtern.h"
 
 using ServerFramework::CMassiveMsg;
 
@@ -351,7 +351,7 @@ void InitServerEventJob(AQ_ServerEvent* pJob)
 {
     if (!g_pMainProcess)
         BSAssertFail();
-    CTask* pOwner = MainProcess_GetJobOwnerTask();
+    CTask* pOwner = g_pMainProcess->GetJobOwnerTask();
     if (!pOwner)
         BSAssertFail();
     pJob->Init(pOwner);
@@ -492,7 +492,7 @@ BOOL DB_Insert_LogServerEvent(const std::string& strDesc, BYTE byType, AQ_Server
 {
     if (!g_pMainProcess)
         BSAssertFail();
-    CTask* pOwner = MainProcess_GetJobOwnerTask();
+    CTask* pOwner = g_pMainProcess->GetJobOwnerTask();
     if (!pOwner)
         BSAssertFail();
     pJob->Init(pOwner);
@@ -521,7 +521,7 @@ bool AQ_ServerEventLog_HandleRequest(CMsg* pMsg, DWORD dwRelayID)
             BSAssertFail();
         if (!g_pMainProcess)
             BSAssertFail();
-        return g_pMainProcess->SendOverlapJob(pJob, MainProcess_GetDBJobTask());
+        return g_pMainProcess->SendOverlapJob(pJob, g_pMainProcess->m_pOverlapProcessTask);
     }
     pJob->OnInitFailed(AQ_OPCODE_SERVER_EVENT_LOG);
     pJob->ReturnToPool();

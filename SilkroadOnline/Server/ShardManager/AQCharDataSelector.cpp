@@ -3,7 +3,7 @@
 #include "BSLib/BSDebug.h"
 #include "ServerFramework/ServerDataExtern.h"
 #include "ShardManager/AdminQueryJobs.h"
-#include "ShardManager/ShardAdminFwd.h"
+#include "ShardManager/ShardExtern.h"
 
 AQ_CharDataSelector::AQ_CharDataSelector()
 {
