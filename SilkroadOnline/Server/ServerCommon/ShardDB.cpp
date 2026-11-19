@@ -512,3 +512,8 @@ int ShardDB_CheckSqlInjection(CShardDB* pDB, const std::string& str, std::string
 {
     return pDB->CheckSqlInjection(str, strFound);
 }
+
+CDBTable* ShardDB_GetLogTable(int nIndex)
+{
+    return g_pShardDB->GetLogTable(nIndex);
+}

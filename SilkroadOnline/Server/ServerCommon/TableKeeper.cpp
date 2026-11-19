@@ -1,9 +1,5 @@
 #include "ServerCommon/TableKeeper.h"
 
-// Provided by SM_main4 (ShardManager\ShardDBQueries.cpp of sm-main): CDBObjectList_DetachAndClear
-// (0x40a7e0) frees every record of the list to pTable and clears it.
-void CDBObjectList_DetachAndClear(CDBRecordList* pList, CDBTable* pTable);
-
 CTableKeeper::CTableKeeper()
     : m_pSession(NULL)
 {

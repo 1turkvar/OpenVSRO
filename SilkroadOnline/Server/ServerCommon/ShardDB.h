@@ -108,3 +108,8 @@ CDBSessionMgr* ShardDB_GetSession(CShardDB* pDB);
 CDBSessionMgr* ShardDB_GetLogSession(CShardDB* pDB);
 CDBTable* ShardDB_GetTable(CShardDB* pDB, DWORD nIndex);
 int ShardDB_CheckSqlInjection(CShardDB* pDB, const std::string& str, std::string& strFound);
+
+// CDBManager_GetSessionByIndex (0x46fd00, called by AQ_LogSelector and inlined in AQ_ScheduleLog,
+// AQ_ServerEventLog and AQ_SiegeLogSelector): g_pShardDB->GetLogTable(nIndex), the log table
+// keeper at +0x28 (vector at +0x30). The callers assert g_pShardDB first.
+CDBTable* ShardDB_GetLogTable(int nIndex);

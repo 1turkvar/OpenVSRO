@@ -11,6 +11,7 @@
 #include "BSLib/ChunkAllocator.h"
 #include "BSLib/DB/Database.h"
 #include "ServerCommon/PartyInfo.h"
+#include "ServerCommon/ShardDB.h"
 #include "ServerFramework/ServerProcessMain.h"
 
 // The stub declarations every SR_ShardManager group shares: the classes of SM_main and SM_world1
@@ -55,34 +56,6 @@ BOOL CharName_IsValid(const std::string& strName);
 
 // DB_AddLogChar (0x412310): one row of the character log (_AddLogChar).
 void DB_AddLogChar(int nCharID, int nJID, int nParam, BYTE byEventID, int nData);
-
-// ---------------------------------------------------------------------------------------------
-// Provided by SM_main (CShardDB)
-
-class CShardDB
-{
-public:
-    // +0x08
-    CDBSessionMgr* GetSession();
-    // +0x0C: the session pool of the log database.
-    CDBSessionMgr* GetLogSession();
-    // +0x18: the instance tables (index = slot; _Friend 0x14, _Memo 0x15, _ServerEvent 0x35,
-    // _ServerEventReward 0x36). The callers check the size themselves (vector::at).
-    std::vector<CDBTable*>& GetInstanceTables();
-    // CDBConnPool_GetConnAt (0x4013d0, also inlined): table nIndex of the table vector at
-    // +0x18; asserts and returns NULL when the vector is shorter.
-    CDBTable* GetTable(int nIndex);
-    // CShardDB::CheckSqlInjection (0x527390): 1 when str contains a forbidden token (written to
-    // strFound).
-    int CheckSqlInjection(const std::string& str, std::string& strFound);
-};
-
-// g_pShardDB (dword_8A8948); GetSingleton_CShardDB (0x401c10) asserts it.
-extern CShardDB* g_pShardDB;
-CShardDB* GetSingleton_CShardDB();
-
-// CDBObjectList_DetachAndClear (0x40a7e0): frees every record of the list to pTable and clears it.
-void CDBObjectList_DetachAndClear(CDBRecordList* pList, CDBTable* pTable);
 
 // ---------------------------------------------------------------------------------------------
 // Provided by SM_world1 / SM_main (CUser, CClientManager; ShardManager\User.h and

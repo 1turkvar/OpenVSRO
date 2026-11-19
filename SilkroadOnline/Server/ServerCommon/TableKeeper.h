@@ -8,6 +8,10 @@
 #include "BSLib/DB/Database.h"
 #include "ServerCommon/ReferenceData.h"
 
+// Provided by SM_main (ShardManager\ShardDBQueries.cpp of sm-main): CDBObjectList_DetachAndClear
+// (0x40a7e0) frees every record of the list to pTable and clears it.
+void CDBObjectList_DetachAndClear(CDBRecordList* pList, CDBTable* pTable);
+
 // The table keeper of the shard DB (RTTI name CTableKeeper, 0x18 bytes): a session pool and one
 // CDBTable per slot. CShardDB keeps two of them (the instance tables at +0x10, the log tables at
 // +0x28); RegisterRefTables uses a local one for the _Ref tables, whose rows it hands to the
