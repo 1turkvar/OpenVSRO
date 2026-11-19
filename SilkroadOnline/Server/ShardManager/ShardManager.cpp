@@ -9,6 +9,7 @@
 #include "ServerFramework/ServerDataExtern.h"
 #include "ServerFramework/ServerProcess.h"
 #include "ShardManager/MainProcess.h"
+#include "ShardManager/OverlappedJobMgr.h"
 
 using namespace ServerFramework;
 

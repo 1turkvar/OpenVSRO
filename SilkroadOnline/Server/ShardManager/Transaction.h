@@ -254,13 +254,15 @@ public:
     // trs_party_job::vf01 (0x420dc0): the summon data reset and the requester noted.
     virtual void Init(DWORD dwRequesterJID, WORD wOpcode, DWORD dwTargetJID, float fTimeout,
                       DWORD dwData1, DWORD dwData2);                    // 1
-    // trs_party_job::vf02 (0x421500, SM_main3)
+    // trs_party_job::vf02 (0x421500): the target session, the party info, the master's answer
+    // and the summon data cleared.
     virtual void Reset();                                               // 2
     virtual void OnTimeout();                                           // 4 (0x420e10)
     virtual void OnAnswer(CMsg* pMsg, DWORD dwAnswerJID);               // 5 (0x420e50)
     virtual bool SendRequest(CMsg* pMsg);                               // 6 (0x421120)
     virtual bool AddPending(CUser* pUser);                              // 7 (0x421370)
-    // trs_party_job::vf08 (0x421420, SM_main3)
+    // trs_party_job::vf08 (0x421420): 0x7D1B removes the pending entry of every member that
+    // answered.
     virtual void RemovePending();                                       // 8
 
     // trs_party_job::vf03 (0x4201c0): the party info reset.
@@ -278,13 +280,28 @@ C_ASSERT(FIELD_OFFSET(trs_party_job, m_Summon) == 0x114);
 C_ASSERT(sizeof(trs_party_job) == 0x15C);
 
 // ---------------------------------------------------------------------------------------------
-// trs_guild_job (vftable 0x7836cc) and trs_calluser_job (vftable 0x783700): the virtual methods
-// and the constructors belong to SM_main3 (0x4215e0 .. 0x421b40).
+// trs_guild_job: the guild war requests 0x7110 (declaration, with the guild name and the war
+// data) and 0x7112 (hostile request).
+
+// The data of a guild war request (0x0C bytes; sGuildJobData_Write 0x427e60).
+struct sGuildJobData
+{
+    // BYTE +0, DWORD +4, BYTE +1, DWORD +8.
+    void Write(CMsg* pMsg) const;
+
+    BYTE    m_b00;      // +0
+    BYTE    m_b01;      // +1
+    DWORD   m_dw04;     // +4
+    DWORD   m_dw08;     // +8
+};
+
+C_ASSERT(sizeof(sGuildJobData) == 0x0C);
 
 class trs_guild_job : public CTransactionJobT<trs_guild_job>
 {
 public:
-    trs_guild_job();                                                    // 0x4215e0
+    // trs_guild_job::ctor (0x4215e0)
+    trs_guild_job();
 
     virtual void OnTimeout();                                           // 4 (0x4217f0)
     virtual void OnAnswer(CMsg* pMsg, DWORD dwAnswerJID);               // 5 (0x421650)
@@ -295,47 +312,76 @@ public:
     // trs_guild_job::vf03 (0x4202e0): the guild job data cleared.
     void ResetJobData()
     {
-        m_b3C = 0;
-        m_b3D = 0;
-        m_dw40 = 0;
-        m_dw44 = 0;
+        m_Data.m_b00 = 0;
+        m_Data.m_b01 = 0;
+        m_Data.m_dw04 = 0;
+        m_Data.m_dw08 = 0;
     }
 
 public:
-    BYTE    m_b3C;      // +3C sGuildJobData (sGuildJobData_Write 0x427e60)
-    BYTE    m_b3D;      // +3D
-    DWORD   m_dw40;     // +40
-    DWORD   m_dw44;     // +44
+    sGuildJobData   m_Data;     // +3C
 };
 
-C_ASSERT(FIELD_OFFSET(trs_guild_job, m_dw44) == 0x44);
+C_ASSERT(FIELD_OFFSET(trs_guild_job, m_Data) == 0x3C);
+C_ASSERT(sizeof(trs_guild_job) == 0x48);
+
+// ---------------------------------------------------------------------------------------------
+// trs_calluser_job: the call user requests 0x702E, 0x7030 and 0x751A (CCallUserMgr); the
+// position of the caller goes to the users that accept.
+
+// A position read and written as one 12-byte block.
+struct sCallUserPos
+{
+    float   fX;
+    float   fY;
+    float   fZ;
+};
 
 class trs_calluser_job : public CTransactionJobT<trs_calluser_job>
 {
 public:
-    trs_calluser_job();                                                 // 0x4218c0
+    // trs_calluser_job::ctor (0x4218c0)
+    trs_calluser_job();
 
-    virtual void OnTimeout();                                           // 4 (0x421ad0)
-    virtual void OnAnswer(CMsg* pMsg, DWORD dwAnswerJID);               // 5 (0x421930)
-    virtual bool SendRequest(CMsg* pMsg);                               // 6 (0x421990)
+    // trs_calluser_job::vf04 (0x421ad0): only the opcode check.
+    virtual void OnTimeout();                                           // 4
+    // trs_calluser_job::vf05 (0x421930): the answer byte to CCallUserMgr::OnCallUserResult.
+    virtual void OnAnswer(CMsg* pMsg, DWORD dwAnswerJID);               // 5
+    // trs_calluser_job::vf06 (0x421990): one 0x7C00 per participant with the request data.
+    virtual bool SendRequest(CMsg* pMsg);                               // 6
     virtual bool AddPending(CUser* pUser);                              // 7 (0x421af0)
     virtual void RemovePending();                                       // 8 (0x421b40)
 
     // trs_calluser_job::vf03 (0x420360) resets nothing.
     void ResetJobData() {}
 
+    static bool IsCallUserOpcode(WORD wOpcode)
+    {
+        return wOpcode == 0x702E || wOpcode == 0x7030 || wOpcode == 0x751A;
+    }
+
 public:
-    // The constructor sets the WORDs at +3C / +3E to 1 and the DWORD at +50 to 0; the rest of
-    // the layout belongs to SM_main3.
-    WORD    m_w3C;      // +3C
-    WORD    m_w3E;      // +3E
-    BYTE    ab40[0x10]; // +40
-    DWORD   m_dw50;     // +50
+    WORD    m_wWorldID;     // +3C the caller's position (read from the request)
+    WORD    m_wLayerID;     // +3E
+    WORD    m_wRegionID;    // +40
+    WORD    m_w42;          // +42
+    sCallUserPos m_Pos;     // +44
+    DWORD   m_dw50;         // +50
 };
 
+C_ASSERT(FIELD_OFFSET(trs_calluser_job, m_wWorldID) == 0x3C);
+C_ASSERT(FIELD_OFFSET(trs_calluser_job, m_Pos) == 0x44);
 C_ASSERT(FIELD_OFFSET(trs_calluser_job, m_dw50) == 0x50);
+C_ASSERT(sizeof(trs_calluser_job) == 0x54);
+
+// Transaction_SendAuthorizeReq_7C00 (0x422230): a new 0x7C00 {WORD opcode, DWORD target JID,
+// DWORD job ID, DWORD requester JID}.
+CMsg* Transaction_SendAuthorizeReq_7C00(WORD wOpcode, DWORD dwTargetJID, DWORD dwJobID,
+                                        DWORD dwRequesterJID);
 
 // The pool allocators under the names the other groups use.
 inline trs_messenger_job* trs_messenger_job_Alloc()     { return trs_messenger_job::Alloc(); }
 inline trs_mentor_job* trs_mentor_job_Alloc()           { return trs_mentor_job::Alloc(); }
 inline trs_party_job* trs_party_job_Alloc()             { return trs_party_job::Alloc(); }
+inline trs_guild_job* trs_guild_job_Alloc()             { return trs_guild_job::Alloc(); }
+inline trs_calluser_job* trs_calluser_job_Alloc()       { return trs_calluser_job::Alloc(); }

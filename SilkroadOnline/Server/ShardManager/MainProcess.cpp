@@ -9,6 +9,7 @@
 #include "BSNet/IBSNet.h"
 #include "ServerFramework/ServerBody.h"
 #include "ServerFramework/ServerDataExtern.h"
+#include "ShardManager/OverlappedJobMgr.h"
 
 using namespace ServerFramework;
 
@@ -519,7 +520,7 @@ void CMainProcess::TickOverlappedJobMgr()
 {
     if (!g_pOverlappedJobMgr)
         BSAssertFail();
-    OverlappedJobMgr_Tick(g_pOverlappedJobMgr);
+    g_pOverlappedJobMgr->Tick();
 }
 
 void CMainProcess::TickPartyMatchExpiry()

@@ -190,21 +190,10 @@ WORD PartyManager_OnPartyMatchJoinRequest(CPartyManager* pMgr, DWORD dwJID, WORD
                                           CMsg* pMsg);
 void VoteManager_Update(CVoteManager* pMgr);
 void VoteManager_OnMsg_7908(CVoteManager* pMgr, CMsg* pMsg);
-WORD CallUserMgr_OnCallUserRequest(CCallUserMgr* pMgr, DWORD dwJID, WORD wOpcode, CMsg* pMsg);
-// CMsg_ReadByte_4352F0 (CCallUserMgr::OnCallUserResult).
-void CallUserMgr_OnCallUserResult(CCallUserMgr* pMgr, CMsg* pMsg);
 // Guild war timers and the association reputation (MainTimer_* callbacks of the main process).
 void GMLevelManager_Init();                                             // CGMLevelManager::Init
 void CrestUploader_CheckSingleton();     // GetSingleton_CCrestUploader (asserted, result unused)
 void AssociationReputationMgr_LoadAssociations();
-
-// ---------------------------------------------------------------------------------------------
-// Provided by SM_main3 (COverlappedJobMgr, g_pOverlappedJobMgr 0x8A8910).
-class COverlappedJobMgr;
-extern COverlappedJobMgr* g_pOverlappedJobMgr;
-COverlappedJobMgr* GetSingleton_COverlappedJobMgr();                    // 0x40baf0
-void OverlappedJobMgr_Tick(COverlappedJobMgr* pMgr);                    // 0x421de0
-void OverlappedJobMgr_OnAuthorizeAck_BC00(COverlappedJobMgr* pMgr, DWORD dwJobID, CMsg* pMsg);
 
 // ---------------------------------------------------------------------------------------------
 // Provided by SM_admin1 (CShardMaintainer, g_pShardMaintainer 0x8A8914): its task (GetOwner,
@@ -373,14 +362,6 @@ BOOL AQ_CharDataEditor2_Init(AQ_Base* pJob, const std::string& strNewName, CMsg*
 DWORD SuspectedUser_SendCommand(std::vector<DWORD>* pvecJID, CMainProcess* pProcess,
                                 DWORD dwCommand);
 
-// SM_main3: the overlapped job manager of the transactions.
-// The ID pool of the manager (CIDPool::Alloc on +0x14).
-DWORD OverlappedJobMgr_AllocJobID(COverlappedJobMgr* pMgr);
-// Transaction_SendAuthorizeReq_7C00 (0x422230): a new 0x7C00 {WORD opcode, DWORD target JID,
-// DWORD job ID, DWORD requester JID}.
-CMsg* Transaction_SendAuthorizeReq_7C00(WORD wOpcode, DWORD dwTargetJID, DWORD dwJobID,
-                                        DWORD dwRequesterJID);
-
 // The billing web object (CCgiCallForMuiltiFarmMgr 0x8A8938, sm-admin).
 class CCgiCallForMuiltiFarmMgr;
 extern CCgiCallForMuiltiFarmMgr* g_pCgiCallForMuiltiFarmMgr;
@@ -396,3 +377,12 @@ void PartyManager_RemoveMember(CPartyManager* pMgr, DWORD dwPartyID, DWORD dwJID
 void PartyManager_OnCharLogout(CPartyManager* pMgr, CUser* pUser, DWORD dwMatchKey);   // 0x451590
 void TrainingCamp_UnregisterOnLogout(CUser* pUser, CTrainingCampManager* pMgr);        // 0x459ad0
 void MessengerMgr_OnCharLogout(CMessengerMgr* pMgr, DWORD dwJID);                      // 0x447210
+// Guild (sm-guild Guild.h).
+class transaction;
+// CGuildManager::BroadcastToGuild (0x43de80): the guild of dwGuildID and the call user job.
+void GuildManager_BroadcastToGuild(CGuildManager* pMgr, DWORD dwGuildID, transaction* pJob);
+// CGuildManager::OnUnjoinHostileGuild (0x43ccf0): the timed out 0x7112 job (its two data
+// values).
+void GuildManager_OnUnjoinHostileGuild(CGuildManager* pMgr, DWORD dwData1, DWORD dwData2);
+// CMessengerMgr::FindMessenger (0x4471b0): the messenger of a user, NULL without.
+void* MessengerMgr_FindMessenger(CMessengerMgr* pMgr, DWORD dwJID);

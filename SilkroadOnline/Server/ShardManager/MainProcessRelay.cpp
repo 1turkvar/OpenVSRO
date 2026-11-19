@@ -3,6 +3,9 @@
 
 #include "ShardManager/MainProcess.h"
 
+#include "ShardManager/CallUserMgr.h"
+#include "ShardManager/OverlappedJobMgr.h"
+
 #include "BSNet/IBSNet.h"
 #include "ServerFramework/ServerBody.h"
 #include "ServerFramework/ServerDataExtern.h"
@@ -42,9 +45,12 @@ void CMainProcess::OnMsg_3864(CMsg* pMsg, DWORD, DWORD, CMassiveMsg*)
     PartyManager_OnPartyNotify(Asserted(g_pPartyManager), pMsg);
 }
 
+// 0x3833 / 0x7832: one byte is read and dropped (CMsg_ReadByte_4352F0).
 void CMainProcess::OnMsg_3833(CMsg* pMsg, DWORD, DWORD, CMassiveMsg*)
 {
-    CallUserMgr_OnCallUserResult(Asserted(g_pCallUserMgr), pMsg);
+    Asserted(g_pCallUserMgr);
+    BYTE b;
+    pMsg->Read(b);
 }
 
 void CMainProcess::OnMsg_78F7(CMsg* pMsg, DWORD, DWORD, CMassiveMsg*)
@@ -95,7 +101,7 @@ void CMainProcess::OnMsg_7C16(CMsg* pMsg, DWORD, DWORD, CMassiveMsg*)
 void CMainProcess::OnMsg_BC00(CMsg* pMsg, DWORD, DWORD, CMassiveMsg*)
 {
     DWORD dwJobID = pMsg->ReadForwardOnly<DWORD>();
-    OverlappedJobMgr_OnAuthorizeAck_BC00(Asserted(g_pOverlappedJobMgr), dwJobID, pMsg);
+    Asserted(g_pOverlappedJobMgr)->OnAuthorizeAck_BC00(dwJobID, pMsg);
 }
 
 void CMainProcess::OnMsg_3167(CMsg* pMsg, DWORD, DWORD, CMassiveMsg*)
@@ -116,20 +122,22 @@ void CMainProcess::OnMsg_7C00(CMsg* pMsg, DWORD, DWORD, CMassiveMsg*)
     pMsg->Read(dwJID);
     pMsg->Read(wOpcode);
     WORD wResult;
-    // RECONSTRUCTED: the cases 0x702E, 0x7030, 0x706D and 0x7110 show only the assert in the
-    // pseudocode (see the build notes).
     switch (wOpcode)
     {
+    case 0x7110:
     case 0x7112:
         wResult = GuildManager_OnGuildWarHostileRequest(Asserted(g_pGuildManager), dwJID,
                                                         wOpcode, pMsg);
         break;
+    case 0x706D:
     case 0x7D1B:
         wResult = PartyManager_OnPartyMatchJoinRequest(Asserted(g_pPartyManager), dwJID,
                                                        wOpcode, pMsg);
         break;
+    case 0x702E:
+    case 0x7030:
     case 0x751A:
-        wResult = CallUserMgr_OnCallUserRequest(Asserted(g_pCallUserMgr), dwJID, wOpcode, pMsg);
+        wResult = Asserted(g_pCallUserMgr)->OnCallUserRequest(dwJID, wOpcode, pMsg);
         break;
     case 0x747E:
         wResult = TrainingCamp_ApplyToRecruit(Asserted(g_pTrainingCampManager), dwJID, wOpcode,

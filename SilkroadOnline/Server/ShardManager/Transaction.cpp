@@ -4,7 +4,10 @@
 
 #include "BSNet/IBSNet.h"
 #include "ServerFramework/ServerDataExtern.h"
+#include "ShardManager/CallUserMgr.h"
 #include "ShardManager/ClientManager.h"
+#include "ShardManager/MainProcess.h"
+#include "ShardManager/OverlappedJobMgr.h"
 #include "ShardManager/ShardMainExtern.h"
 
 extern IBSNet* g_pBSNet;
@@ -27,6 +30,8 @@ enum
     TRS_MENTOR_APPLY        = 0x747E,
     TRS_PARTY_MATCH_JOIN    = 0x706D,
     TRS_PARTY_SUMMON        = 0x7D1B,
+    TRS_GUILD_WAR_DECLARE   = 0x7110,
+    TRS_GUILD_WAR_HOSTILE   = 0x7112,
 
     TRS_ANSWER_TIMEOUT      = 2,
 };
@@ -55,6 +60,38 @@ void AppendUnread(CMsg* pOut, CMsg* pMsg)
 
 } // namespace
 
+CMsg* Transaction_SendAuthorizeReq_7C00(WORD wOpcode, DWORD dwTargetJID, DWORD dwJobID,
+                                        DWORD dwRequesterJID)
+{
+    CMsg* pMsg = g_pBSNet->AllocMsg(FALSE);
+    pMsg->SetOpcode(0x7C00);
+    pMsg->WriteBytes(&wOpcode, 2);
+    pMsg->WriteBytes(&dwTargetJID, 4);
+    pMsg->WriteBytes(&dwJobID, 4);
+    pMsg->WriteBytes(&dwRequesterJID, 4);
+    return pMsg;
+}
+
+// sMentorJobData_Write (0x427ae0)
+void TrainingCampApplyReq_Write(const TrainingCampApplyReq* pReq, CMsg* pMsg)
+{
+    const char* pszText = pReq->m_strText.c_str();
+    pMsg->WriteBytes(&pReq->m_dwRegID, 4);
+    pMsg->WriteBytes(&pReq->m_dw04, 4);
+    pMsg->WriteBytes(&pReq->m_by08, 1);
+    pMsg->WriteBytes(&pReq->m_byLevel, 1);
+    pMsg->WriteBytes(&pReq->m_dw0C, 4);
+    Msg_WriteString(pMsg, pszText);
+}
+
+void sGuildJobData::Write(CMsg* pMsg) const
+{
+    pMsg->WriteBytes(&m_b00, 1);
+    pMsg->WriteBytes(&m_dw04, 4);
+    pMsg->WriteBytes(&m_b01, 1);
+    pMsg->WriteBytes(&m_dw08, 4);
+}
+
 void Transaction_LogDoubleRelease(const char* pszName)
 {
     LogPrintf(0x2000000, "why do you about to delete already deleted !!! [%s]", pszName);
@@ -66,7 +103,7 @@ void Transaction_LogDoubleRelease(const char* pszName)
 
 transaction::transaction()
 {
-    m_dwJobID = OverlappedJobMgr_AllocJobID(Asserted(g_pOverlappedJobMgr));
+    m_dwJobID = Asserted(g_pOverlappedJobMgr)->AllocJobID();
     transaction::Reset();
 }
 
@@ -336,6 +373,15 @@ void trs_party_job::Init(DWORD dwRequesterJID, WORD wOpcode, DWORD dwTargetJID, 
     m_Summon.m_dwRequesterJID = dwRequesterJID;
 }
 
+void trs_party_job::Reset()
+{
+    transaction::Reset();
+    m_dwTargetSessionID = 0;
+    m_Info.Reset();
+    m_Master.Clear();
+    m_Summon.Reset();
+}
+
 void trs_party_job::OnTimeout()
 {
     if (m_wOpcode == TRS_PARTY_MATCH_JOIN)
@@ -479,4 +525,186 @@ bool trs_party_job::AddPending(CUser* pUser)
     for (size_t i = 0; i < m_vecParticipantJID.size(); ++i)
         pUser->AddPendingJob(m_vecParticipantJID.at(i), m_wOpcode);
     return true;
+}
+
+void trs_party_job::RemovePending()
+{
+    CUser* pUser = GetSingleton_CClientManager()->FindUserByJID(m_dwRequesterJID);
+    if (!pUser)
+        return;
+    if (m_wOpcode == TRS_PARTY_MATCH_JOIN)
+    {
+        pUser->RemovePendingJob(TRS_PARTY_MATCH_JOIN, m_dwTargetJID);
+        return;
+    }
+    if (m_wOpcode != TRS_PARTY_SUMMON)
+    {
+        BSAssertFail();
+        return;
+    }
+    for (std::map<DWORD, sPartySetting*>::iterator it = m_Summon.m_mapAnswer.begin();
+         it != m_Summon.m_mapAnswer.end(); ++it)
+    {
+        if (it->second)
+            pUser->RemovePendingJob(m_wOpcode, it->second->m_dw00);
+    }
+}
+
+// ---------------------------------------------------------------------------------------------
+// trs_guild_job
+
+trs_guild_job::trs_guild_job()
+{
+    m_Data.m_b00 = 0;
+    m_Data.m_b01 = 0;
+    m_Data.m_dw04 = 0;
+    m_Data.m_dw08 = 0;
+    m_dwTargetSessionID = 0;
+}
+
+void trs_guild_job::OnTimeout()
+{
+    if (m_wOpcode != TRS_GUILD_WAR_HOSTILE)
+    {
+        BSAssertFail();
+        return;
+    }
+    GuildManager_OnUnjoinHostileGuild(Asserted(g_pGuildManager), m_dwData1, m_dwData2);
+}
+
+void trs_guild_job::OnAnswer(CMsg*, DWORD)
+{
+    BSAssertFail();
+}
+
+// 0x7110: the guild name and the war data instead of the request data.
+bool trs_guild_job::SendRequest(CMsg* pMsg)
+{
+    if (!m_dwTargetSessionID)
+        return true;
+    Asserted(g_pOverlappedJobMgr);
+    CMsg* pOut = Transaction_SendAuthorizeReq_7C00(m_wOpcode, m_dwTargetJID, m_dwJobID,
+                                                   m_dwRequesterJID);
+    if (m_wOpcode == TRS_GUILD_WAR_DECLARE)
+    {
+        Asserted(g_pGuildManager);
+        CGuild* pGuild = GuildManager_FindGuild(m_dwData1);
+        if (!pGuild)
+        {
+            BSAssertFail();
+            g_pBSNet->ReleaseMsg(pOut);
+            return false;
+        }
+        std::string strName;
+        Guild_GetName(pGuild, strName);
+        Msg_WriteString(pOut, strName.c_str());
+        m_Data.Write(pOut);
+    }
+    else if (pMsg)
+    {
+        AppendUnread(pOut, pMsg);
+    }
+    if (pMsg)
+        pMsg->SkipRemaining();
+    if (pOut)
+        SendAndRelease(m_dwTargetSessionID, pOut);
+    return true;
+}
+
+bool trs_guild_job::AddPending(CUser* pUser)
+{
+    if (!pUser)
+        return false;
+    if (m_wOpcode != TRS_GUILD_WAR_HOSTILE)
+    {
+        BSAssertFail();
+        return false;
+    }
+    return pUser->AddPendingJob(m_dwTargetJID, TRS_GUILD_WAR_HOSTILE);
+}
+
+void trs_guild_job::RemovePending()
+{
+    CUser* pUser = GetSingleton_CClientManager()->FindUserByJID(m_dwRequesterJID);
+    if (!pUser)
+        return;
+    if (m_wOpcode == TRS_GUILD_WAR_HOSTILE)
+        pUser->RemovePendingJob(TRS_GUILD_WAR_HOSTILE, m_dwTargetJID);
+    else
+        BSAssertFail();
+}
+
+// ---------------------------------------------------------------------------------------------
+// trs_calluser_job
+
+trs_calluser_job::trs_calluser_job()
+{
+    m_wWorldID = 1;
+    m_wLayerID = 1;
+    m_dwTargetSessionID = 0;
+    m_dw50 = 0;
+}
+
+void trs_calluser_job::OnTimeout()
+{
+    if (!IsCallUserOpcode(m_wOpcode))
+        BSAssertFail();
+}
+
+void trs_calluser_job::OnAnswer(CMsg* pMsg, DWORD dwAnswerJID)
+{
+    if (!IsCallUserOpcode(m_wOpcode))
+    {
+        BSAssertFail();
+        return;
+    }
+    BYTE byAnswer = pMsg->ReadForwardOnly<BYTE>();
+    Asserted(g_pCallUserMgr)->OnCallUserResult(dwAnswerJID, this, byAnswer);
+}
+
+// Every participant gets the request data; the requester's data is read only once at the end.
+bool trs_calluser_job::SendRequest(CMsg* pMsg)
+{
+    for (size_t i = 0; i < m_vecParticipantJID.size(); ++i)
+    {
+        DWORD dwJID = m_vecParticipantJID.at(i);
+        Asserted(g_pOverlappedJobMgr);
+        CMsg* pOut = Transaction_SendAuthorizeReq_7C00(m_wOpcode, dwJID, m_dwJobID,
+                                                       m_dwRequesterJID);
+        if (pMsg)
+            AppendUnread(pOut, pMsg);
+        if (pOut)
+        {
+            CUser* pUser = GetSingleton_CClientManager()->FindUserByJID(dwJID);
+            if (pUser)
+                g_pBSNet->SendMsg(pUser->m_LoginInfo.dwGameServerSession, pOut);
+            g_pBSNet->ReleaseMsg(pOut);
+        }
+    }
+    if (pMsg)
+        pMsg->SkipRemaining();
+    return true;
+}
+
+bool trs_calluser_job::AddPending(CUser* pUser)
+{
+    if (!pUser)
+        return false;
+    if (!IsCallUserOpcode(m_wOpcode))
+    {
+        BSAssertFail();
+        return false;
+    }
+    return pUser->AddPendingJob(m_dwTargetJID, m_wOpcode);
+}
+
+void trs_calluser_job::RemovePending()
+{
+    CUser* pUser = GetSingleton_CClientManager()->FindUserByJID(m_dwRequesterJID);
+    if (!pUser)
+        return;
+    if (IsCallUserOpcode(m_wOpcode))
+        pUser->RemovePendingJob(m_wOpcode, m_dwTargetJID);
+    else
+        BSAssertFail();
 }
