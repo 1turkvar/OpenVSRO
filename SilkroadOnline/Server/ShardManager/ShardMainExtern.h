@@ -11,6 +11,9 @@
 #include "BSLib/thread/Task.h"
 #include "BSLib/Util/TimeSpan.h"
 #include "BSNet/Msg.h"
+#include "ServerCommon/ShardDB.h"
+#include "ServerCommon/TableKeeper.h"
+#include "ShardManager/ShardDBQueries.h"
 
 // What the main process, the client manager and the application object of SR_ShardManager call
 // in subsystems that are ported by other groups. Only the calls made here are declared; the
@@ -103,24 +106,7 @@ const std::string& sCharCreateData_GetName(const sCharCreateData* pData);
 DWORD sCharCreateData_GetField30(const sCharCreateData* pData);
 
 // ---------------------------------------------------------------------------------------------
-// Provided by the shard DB owner (CShardDB, 0x8A8948).
-class CShardDB;
-extern CShardDB* g_pShardDB;
-CShardDB* GetSingleton_CShardDB();                                      // 0x401c10
-// CShardDB::Connect with the two connection strings of the shard record (+0x24, +0x124).
-BOOL ShardDB_Connect(CShardDB* pDB, const char* pszShardDB, const char* pszLogDB);
-BOOL ShardDB_RegisterRefTables(CShardDB* pDB);
-BOOL ShardDB_RegisterInstanceTables(CShardDB* pDB);
-void ShardDB_Disconnect(CShardDB* pDB);
-CDBSessionMgr* ShardDB_GetSession(CShardDB* pDB);                      // +8
-CDBSessionMgr* ShardDB_GetLogSession(CShardDB* pDB);                   // +0xC (DB_AddLogChar)
-CDBTable* ShardDB_GetTable(CShardDB* pDB, DWORD nIndex);               // CDBConnPool_GetConnAt
-int ShardDB_CheckSqlInjection(CShardDB* pDB, const std::string& str, std::string& strFound);
-// Defined by SM_main4 (ShardDBQueries.cpp): DB_IsExistingCharName (0x404d90, non-zero when the
-// name is taken), DB_AddLogChar (0x412310), CDBObjectList_DetachAndClear (0x40a7e0).
-BOOL DB_IsExistingCharName(const char* pszName);
-void DB_AddLogChar(int nCharID, int nJID, const char* pszCharName, BYTE byEventID, int nData);
-void CDBObjectList_DetachAndClear(CDBRecordList* pList, CDBTable* pTable);
+// The shard DB (ServerCommon\ShardDB.h) and the direct statements (ShardDBQueries.h).
 // The _DeletedChar row (table 0x10) the delete request posts to the shard maintainer:
 // CDBTable::CreateBoundHelper, the CharID setter (+0x18, guarded), DBRecord_SetField1C_Dirty4
 // (JID), GM_GetLocalTimestamp (+8).
@@ -404,13 +390,9 @@ CTimeSpan ShardMaintainer_GetRemainUntilPermanentDelete(const CDateTime& dtNow,
 bool GameWorldMgr_IsCharInLayer(const CCharInstanceGameWorldData* pPos);
 BOOL sUserLoginInfo_BindServerBody(sUserLoginInfo* pInfo, WORD wBodyID);
 // Defined by SM_main4: CCharacter_GetTrainingCampID (0x42c270), CCharacter_DBAddNewChar
-// (0x429c80, the new CharID of the user's create data, 0 or less on failure),
-// CUser_DBBindRecord (0x404970, the CharID records of the user, their count) and DB_AddNewUser
-// (0x4049f0, 0x6204 of a JID without records; the count, 0 on failure).
+// (0x429c80, the new CharID of the user's create data, 0 or less on failure).
 DWORD CCharacter_GetTrainingCampID(CCharacter* pChar);
 int CCharacter_DBAddNewChar(CUser* pUser);
-int CUser_DBBindRecord(CDBRecordList* pList, DWORD dwJID);
-int DB_AddNewUser(DWORD dwJID, const char* pszAccountID, CDBRecordList* pList);
 // Defined by SM_main4 (MainProcess.cpp): CMainProcess_GetServerBodyIDIfGameServer (0x40dea0,
 // the peer body of a session when it runs) and CMainProcess_GetServerBodyField13 (0x40ded0,
 // MainProcess_GetBodySession of SM_world1's ShardWorld1Extern.h). SM_world1 / party:

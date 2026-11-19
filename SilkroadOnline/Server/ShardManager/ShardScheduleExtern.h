@@ -8,6 +8,8 @@
 
 #include "BSLib/DB/Database.h"
 #include "ServerFramework/ServerBody.h"
+#include "ServerCommon/StringUtil.h"
+#include "ShardManager/ShardDBQueries.h"
 #include "ShardManager/ShardExtern.h"
 
 class CMsg;
@@ -18,12 +20,3 @@ class CMsg;
 // Provided by SM_main (CMainProcess, g_pMainProcess, the siege schedule state):
 // ShardWorldExtern.h.
 
-// Provided by SM_main (DB_SiegeFortressStatusUpdateForWeb): writes the fortress state of the
-// siege fortress manager (SiegeFortress.h) for the web page.
-class CSiegeFortressMgr;
-void SiegeFortressMgr_StatusUpdateForWeb(CSiegeFortressMgr* pMgr);
-
-// Provided by SM_main4 (String_Split, 0x6c9580): the trimmed tokens of str between the
-// characters of strDelims.
-void String_Split(const std::string& str, std::string strDelims,
-                  std::vector<std::string>* pTokens);

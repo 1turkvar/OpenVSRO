@@ -12,6 +12,7 @@
 #include "BSLib/DB/Database.h"
 #include "ServerFramework/ServerDataExtern.h"
 #include "ShardManager/MainProcess.h"
+#include "ShardManager/ShardDBQueries.h"
 #include "ShardManager/ShardMainExtern.h"
 
 // DB_Select_Char (0x484ee0, CShardMaintainer::DeleteCharPermanently): the name of nCharID, empty
@@ -61,15 +62,6 @@ void DB_SiegeFortressStatusUpdateForWeb()
 
 // ---------------------------------------------------------------------------------------------
 // User and character rows (SM_main4)
-
-// CDBObjectList_DetachAndClear (0x40a7e0): every record of the list back to pTable, the list
-// emptied.
-void CDBObjectList_DetachAndClear(CDBRecordList* pList, CDBTable* pTable)
-{
-    for (CDBRecordList::iterator it = pList->begin(); it != pList->end(); ++it)
-        pTable->FreeRecord(*it);
-    pList->clear();
-}
 
 // CUser_DBBindRecord (0x404970): the _User rows (CharIDs) of dwJID from instance table 0, by
 // key, appended to the empty list pList; their count.

@@ -6,6 +6,7 @@
 
 #include "BSLib/DB/Database.h"
 #include "BSLib/thread/Task.h"
+#include "ShardManager/ShardDBQueries.h"
 #include "ShardManager/ShardExtern.h"
 
 // What the admin query jobs, the shard maintainer and the one-by-one processor use from other
@@ -16,9 +17,6 @@
 // Provided by the main process group: *(g_pMainProcess + 0x400CC), the task the admin query
 // jobs report to.
 CTask* MainProcess_GetJobOwnerTask();
-
-// Provided by the character DB helpers (DB_Select_Char 0x484ee0): the name of the character.
-std::string DB_Select_Char(int nCharID);
 
 // Provided by the character manager group (0x85884C): non-zero once the character data is
 // loaded (+200).

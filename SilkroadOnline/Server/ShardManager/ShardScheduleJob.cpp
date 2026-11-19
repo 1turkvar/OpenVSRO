@@ -513,7 +513,7 @@ BOOL CShardSJ_SiegeFortressStatusUpdate::OnBegin()
 {
     if (!g_pSiegeFortressMgr)
         BSAssertFail();
-    SiegeFortressMgr_StatusUpdateForWeb(g_pSiegeFortressMgr);
+    DB_SiegeFortressStatusUpdateForWeb();
     LogSchedule("Scheduleing : SiegeFortress State Update is Start & End ..... !");
     return TRUE;
 }

@@ -37,14 +37,6 @@ T* Asserted(T* p)
     return p;
 }
 
-// CDBObjectList_DetachAndClear: every record back to its table, the list emptied.
-void FreeRecordList(CDBRecordList& lst, CDBTable* pTable)
-{
-    for (CDBRecordList::iterator it = lst.begin(); it != lst.end(); ++it)
-        pTable->FreeRecord(*it);
-    lst.clear();
-}
-
 // The start spots of a new character (table 0x781B88): three per country, region and position.
 struct START_SPOT
 {
@@ -113,7 +105,7 @@ void CCharacter::ReleaseDBRecords()
     {
         CDBTable* pTable = ShardDB_GetTable(GetSingleton_CShardDB(), SHARD_TABLE_INVENTORY_ITEM);
         if (pTable)
-            FreeRecordList(m_lstInventory, pTable);
+            CDBObjectList_DetachAndClear(&m_lstInventory, pTable);
         else
             BSAssertFail();
         m_lstInventory.clear();
@@ -122,7 +114,7 @@ void CCharacter::ReleaseDBRecords()
     {
         CDBTable* pTable = ShardDB_GetTable(GetSingleton_CShardDB(), SHARD_TABLE_INVENTORY_ITEM);
         if (pTable)
-            FreeRecordList(m_lstAvatar, pTable);
+            CDBObjectList_DetachAndClear(&m_lstAvatar, pTable);
         else
             BSAssertFail();
         m_lstAvatar.clear();
@@ -196,7 +188,7 @@ BOOL CCharacter::SelectInventory()
     if (!pOptionTable->SelectCustom(strQuery, 1, &lstOption, 0))
     {
         if (lstOption.size())
-            FreeRecordList(lstOption, pOptionTable);
+            CDBObjectList_DetachAndClear(&lstOption, pOptionTable);
         return FALSE;
     }
     CDBRecordList::iterator it = lstOption.begin();

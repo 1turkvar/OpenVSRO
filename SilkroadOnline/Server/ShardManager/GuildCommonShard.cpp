@@ -19,14 +19,6 @@ static CDBTable* ShardTable(int nIndex)
     return g_pShardDB->GetTable(nIndex);
 }
 
-// CDBObjectList_DetachAndClear (0x40a7e0): the records of a failed select go back to the table.
-static void FreeRecordList(CDBRecordList& list, CDBTable* pTable)
-{
-    for (CDBRecordList::iterator it = list.begin(); it != list.end(); ++it)
-        pTable->FreeRecord(*it);
-    list.clear();
-}
-
 // ---------------------------------------------------------------------------------------------
 // CGuildMember
 
@@ -68,7 +60,7 @@ BOOL CGuildCommon::Initialize(CInstanceGuild* pRecord)
     }
     if (!pMemberTable->SelectWhere(szSql, GUILD_DB_SELECT_CONN, &list, 0))
     {
-        FreeRecordList(list, pMemberTable);
+        CDBObjectList_DetachAndClear(&list, pMemberTable);
         return FALSE;
     }
     for (CDBRecordList::iterator it = list.begin(); it != list.end(); ++it)
@@ -130,7 +122,7 @@ BOOL CGuildCommon::Initialize(CInstanceGuild* pRecord)
     }
     if (!pHistoryTable->SelectCustom(std::string(szSql), GUILD_DB_SELECT_CONN, &list, 0))
     {
-        FreeRecordList(list, pHistoryTable);
+        CDBObjectList_DetachAndClear(&list, pHistoryTable);
         BSAssertFail();
         return FALSE;
     }
@@ -140,7 +132,7 @@ BOOL CGuildCommon::Initialize(CInstanceGuild* pRecord)
         if (!pHistory || !AddGPHistory(pHistory, 0))
         {
             // The records already added to the history are released as well.
-            FreeRecordList(list, pHistoryTable);
+            CDBObjectList_DetachAndClear(&list, pHistoryTable);
             BSAssertFail();
             return FALSE;
         }
@@ -202,7 +194,7 @@ CInstanceGuildMember* CGuildCommon::LoadMemberRecord(DWORD dwCharID, DWORD dwGui
     }
     if (!pTable->SelectWhere(szSql, GUILD_DB_SELECT_CONN, &list, 0))
     {
-        FreeRecordList(list, pTable);
+        CDBObjectList_DetachAndClear(&list, pTable);
         BSAssertFail();
         return NULL;
     }
@@ -275,7 +267,7 @@ BOOL CGuildMgrCommon::Load()
     }
     if (!pGuildTable->SelectWhere(szSql, GUILD_DB_SELECT_CONN, &listGuild, 0))
     {
-        FreeRecordList(listGuild, pGuildTable);
+        CDBObjectList_DetachAndClear(&listGuild, pGuildTable);
         BSAssertFail();
         return FALSE;
     }
@@ -291,7 +283,7 @@ BOOL CGuildMgrCommon::Load()
     CDBRecordList listAlliance;
     if (!pAllianceTable->SelectAll(GUILD_DB_SELECT_CONN, &listAlliance))
     {
-        FreeRecordList(listAlliance, pAllianceTable);
+        CDBObjectList_DetachAndClear(&listAlliance, pAllianceTable);
         return FALSE;
     }
     for (CDBRecordList::iterator it = listAlliance.begin(); it != listAlliance.end(); ++it)
@@ -310,7 +302,7 @@ BOOL CGuildMgrCommon::Load()
     CDBRecordList listWar;
     if (!pWarTable->SelectAll(GUILD_DB_SELECT_CONN, &listWar))
     {
-        FreeRecordList(listWar, pWarTable);
+        CDBObjectList_DetachAndClear(&listWar, pWarTable);
         BSAssertFail();
         return FALSE;
     }
@@ -389,7 +381,7 @@ static CDBRecord* LoadRecordById(int nTable, DWORD dwID, BOOL bExactlyOne)
     }
     if (!pTable->SelectWhere(szSql, GUILD_DB_SELECT_CONN, &list, 0))
     {
-        FreeRecordList(list, pTable);
+        CDBObjectList_DetachAndClear(&list, pTable);
         BSAssertFail();
         return NULL;
     }

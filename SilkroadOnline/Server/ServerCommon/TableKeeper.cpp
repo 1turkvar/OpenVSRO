@@ -1,5 +1,12 @@
 #include "ServerCommon/TableKeeper.h"
 
+void CDBObjectList_DetachAndClear(CDBRecordList* pList, CDBTable* pTable)
+{
+    for (CDBRecordList::iterator it = pList->begin(); it != pList->end(); ++it)
+        pTable->FreeRecord(*it);
+    pList->clear();
+}
+
 CTableKeeper::CTableKeeper()
     : m_pSession(NULL)
 {

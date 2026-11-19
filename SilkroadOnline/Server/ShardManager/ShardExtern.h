@@ -12,6 +12,7 @@
 #include "BSLib/DB/Database.h"
 #include "ServerCommon/PartyInfo.h"
 #include "ServerCommon/ShardDB.h"
+#include "ShardManager/ShardDBQueries.h"
 #include "ServerFramework/ServerProcessMain.h"
 
 // The stub declarations every SR_ShardManager group shares: the classes of SM_main and SM_world1
@@ -53,9 +54,6 @@ extern CMainProcess* g_pMainProcess;
 // CharName_IsValid (0x40f200): the character name rule of the main process (the callers assert
 // g_pMainProcess before the call).
 BOOL CharName_IsValid(const std::string& strName);
-
-// DB_AddLogChar (0x412310): one row of the character log (_AddLogChar).
-void DB_AddLogChar(int nCharID, int nJID, int nParam, BYTE byEventID, int nData);
 
 // ---------------------------------------------------------------------------------------------
 // Provided by SM_world1 / SM_main (CUser, CClientManager; ShardManager\User.h and
