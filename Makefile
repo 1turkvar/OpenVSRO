@@ -416,7 +416,8 @@ SHARD_MAIN_OBJS = $(OBJ)\ShardManager\User.obj \
 	$(OBJ)\ShardManager\OneByOneProcessorMain.obj \
 	$(OBJ)\ShardManager\MultifarmBillingChecker.obj \
 	$(OBJ)\ShardManager\OverlappedJobMgr.obj \
-	$(OBJ)\ShardManager\CallUserMgr.obj
+	$(OBJ)\ShardManager\CallUserMgr.obj \
+	$(OBJ)\ShardManager\Character.obj
 
 TESTS = $(TESTS) $(BIN)\ShardClimateTest.exe
 

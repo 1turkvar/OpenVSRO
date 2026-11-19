@@ -1,0 +1,371 @@
+// CCharacter: a character of a user with its DB records (the _Char row, the items, the
+// inventory and avatar inventory lists, the binding options of the items).
+
+#include "ShardManager/User.h"
+
+#include <stdlib.h>
+#include <string.h>
+
+#include "BSNet/Msg.h"
+#include "ServerCommon/RefDataObj.h"
+#include "ServerCommon/ReferenceData.h"
+#include "ShardManager/MainProcess.h"
+#include "ShardManager/ShardMainExtern.h"
+
+namespace
+{
+
+enum
+{
+    SHARD_TABLE_CHAR            = 1,
+    SHARD_TABLE_INVENTORY_ITEM  = 4,
+    SHARD_TABLE_ITEM            = 0x1A,
+    SHARD_TABLE_BINDING_OPTION  = 0x33,
+
+    MAX_LOBBY_INVENTORY         = 9,
+    MAX_LOBBY_AVATAR            = 5,
+};
+
+template <class T>
+T* Asserted(T* p)
+{
+    if (!p)
+        BSAssertFail();
+    return p;
+}
+
+// CDBObjectList_DetachAndClear: every record back to its table, the list emptied.
+void FreeRecordList(CDBRecordList& lst, CDBTable* pTable)
+{
+    for (CDBRecordList::iterator it = lst.begin(); it != lst.end(); ++it)
+        pTable->FreeRecord(*it);
+    lst.clear();
+}
+
+// The start spots of a new character (table 0x781B88): three per country, region and position.
+struct START_SPOT
+{
+    WORD    wRegionID;
+    float   fX;
+    float   fY;
+    float   fZ;
+};
+
+const START_SPOT s_StartSpot[6] =
+{
+    { 0x62A8, 960.0f, 20.0f, 420.0f },
+    { 0x62A8, 958.0f, 60.0f, 1087.0f },
+    { 0x61A8, 951.0f, 20.0f, 170.0f },
+    { 0x6B4F, 1205.0f, 80.0f, 396.0f },
+    { 0x694D, 1466.0f, 79.0f, 1488.0f },
+    { 0x694D, 1466.0f, 79.0f, 1488.0f },
+};
+
+} // namespace
+
+CCharacter::CCharacter()
+{
+    m_pRecord = NULL;
+    m_DeleteTime.m_time = (__time32_t)-1;
+    m_pWorldPos = NULL;
+}
+
+CCharacter::~CCharacter()
+{
+    ReleaseDBRecords();
+}
+
+const char* CCharacter::GetName() const
+{
+    return m_pRecord->CharName16.c_str();
+}
+
+void CCharacter::ReleaseDBRecords()
+{
+    if (!g_pShardDB)
+    {
+        BSAssertFail();
+        if (!g_pShardDB)
+            return;
+    }
+    if (m_pRecord)
+    {
+        CDBTable* pTable = ShardDB_GetTable(GetSingleton_CShardDB(), SHARD_TABLE_CHAR);
+        if (pTable)
+            pTable->FreeRecord(m_pRecord);
+        m_pRecord = NULL;
+    }
+    if (!m_vecItem.empty())
+    {
+        CDBTable* pTable = ShardDB_GetTable(GetSingleton_CShardDB(), SHARD_TABLE_ITEM);
+        if (!pTable)
+            BSAssertFail();
+        for (size_t i = 0; i < m_vecItem.size(); ++i)
+            pTable->FreeRecord(m_vecItem.at(i));
+        m_vecItem.erase(m_vecItem.begin(), m_vecItem.end());
+    }
+    // The world position record is not given back here.
+    m_pWorldPos = NULL;
+    if (m_lstInventory.size())
+    {
+        CDBTable* pTable = ShardDB_GetTable(GetSingleton_CShardDB(), SHARD_TABLE_INVENTORY_ITEM);
+        if (pTable)
+            FreeRecordList(m_lstInventory, pTable);
+        else
+            BSAssertFail();
+        m_lstInventory.clear();
+    }
+    if (m_lstAvatar.size())
+    {
+        CDBTable* pTable = ShardDB_GetTable(GetSingleton_CShardDB(), SHARD_TABLE_INVENTORY_ITEM);
+        if (pTable)
+            FreeRecordList(m_lstAvatar, pTable);
+        else
+            BSAssertFail();
+        m_lstAvatar.clear();
+    }
+    if (m_mapBindingOption.size())
+    {
+        CDBTable* pTable = ShardDB_GetTable(GetSingleton_CShardDB(), SHARD_TABLE_BINDING_OPTION);
+        if (pTable)
+        {
+            for (BindingOptionMap::iterator it = m_mapBindingOption.begin();
+                 it != m_mapBindingOption.end(); ++it)
+                pTable->FreeRecord(it->second);
+        }
+        else
+        {
+            BSAssertFail();
+        }
+        m_mapBindingOption.clear();
+    }
+}
+
+void CCharacter::SetDeleteState(BYTE byState)
+{
+    // The deleted flag is stored without marking an update group.
+    DBRecord_SetColumn(m_pRecord, CInstancePC::s_TableInfo, m_pRecord->Deleted, byState, 0);
+    if (byState == 1)
+        m_DeleteTime = CDateTime::GetCurrent();
+    else
+        m_DeleteTime.m_time = (__time32_t)-1;
+}
+
+// The items of inventory slots 0..8, then the binding options of every inventory item; only the
+// options of type 2 are kept (by item ID64).
+BOOL CCharacter::SelectInventory()
+{
+    if (m_lstInventory.size())
+        BSAssertFail();
+    CDBTable* pItemTable = ShardDB_GetTable(Asserted(g_pShardDB), SHARD_TABLE_INVENTORY_ITEM);
+    if (!pItemTable)
+        BSAssertFail();
+    char szQuery[0xC00];
+    if (StringCchPrintfA_wrap(szQuery, 0xC00,
+                              "SELECT ITEM.* FROM _Inventory AS INV JOIN _ITEMS AS ITEM WITH "
+                              "(NOLOCK) ON INV.ItemID = ITEM.ID64 WHERE INV.CharID=%d AND "
+                              "INV.Slot>=%d AND INV.Slot<%d AND INV.ItemID<>0 ORDER BY INV.Slot "
+                              "ASC",
+                              m_pRecord->CharID, 0, MAX_LOBBY_INVENTORY))
+    {
+        BSAssertFail();
+        return FALSE;
+    }
+    std::string strQuery(szQuery);
+    if (!pItemTable->SelectCustom(strQuery, 1, &m_lstInventory, 0))
+        return FALSE;
+    if (m_lstInventory.size() > MAX_LOBBY_INVENTORY)
+        BSAssertFail();
+    CDBTable* pOptionTable = ShardDB_GetTable(Asserted(g_pShardDB), SHARD_TABLE_BINDING_OPTION);
+    if (StringCchPrintfA_wrap(szQuery, 0xC00,
+                              "SELECT BIND.* FROM _Inventory INV JOIN _ITEMS IT ON "
+                              "INV.ItemID=IT.ID64 JOIN _BindingOptionWithItem BIND ON "
+                              "IT.ID64=BIND.nItemDBID \t\t\t\t\t\t\t\t\t\t\t\t\t\t  WHERE "
+                              "INV.CharID=%d AND INV.ItemID<>0 ORDER BY INV.Slot ASC",
+                              m_pRecord->CharID))
+    {
+        BSAssertFail();
+        return FALSE;
+    }
+    strQuery.clear();
+    strQuery.assign(szQuery);
+    CDBRecordList lstOption;
+    if (!pOptionTable->SelectCustom(strQuery, 1, &lstOption, 0))
+    {
+        if (lstOption.size())
+            FreeRecordList(lstOption, pOptionTable);
+        return FALSE;
+    }
+    CDBRecordList::iterator it = lstOption.begin();
+    while (it != lstOption.end())
+    {
+        CInstanceBindingOptionWithItem* pOption = (CInstanceBindingOptionWithItem*)*it;
+        if (pOption->bOptType == 2)
+        {
+            m_mapBindingOption.insert(std::make_pair(pOption->nItemDBID, (CDBRecord*)pOption));
+            ++it;
+        }
+        else
+        {
+            pOptionTable->FreeRecord(pOption);
+            it = lstOption.erase(it);
+        }
+    }
+    return TRUE;
+}
+
+BOOL CCharacter::SelectInventoryForAvatar()
+{
+    if (m_lstAvatar.size())
+        BSAssertFail();
+    CDBTable* pTable = ShardDB_GetTable(Asserted(g_pShardDB), SHARD_TABLE_INVENTORY_ITEM);
+    if (!pTable)
+        BSAssertFail();
+    char szQuery[0xC00];
+    if (StringCchPrintfA_wrap(szQuery, 0xC00,
+                              "SELECT ITEM.* FROM _InventoryForAvatar AS INVAVA JOIN _ITEMS AS "
+                              "ITEM WITH (NOLOCK) ON INVAVA.ItemID = ITEM.ID64 \t\t\t\t\t\t\t\t"
+                              "\t\t\t\t  WHERE INVAVA.CharID=%d AND INVAVA.Slot>=%d AND "
+                              "INVAVA.Slot<%d AND INVAVA.ItemID<>0 ORDER BY INVAVA.Slot ASC",
+                              m_pRecord->CharID, 0, MAX_LOBBY_AVATAR))
+    {
+        BSAssertFail();
+        return FALSE;
+    }
+    std::string strQuery(szQuery);
+    if (!pTable->SelectCustom(strQuery, 1, &m_lstAvatar, 0))
+        return FALSE;
+    if (m_lstAvatar.size() > MAX_LOBBY_AVATAR)
+        BSAssertFail();
+    return TRUE;
+}
+
+// The lobby entry: object, name, scale, level, experience, strength, intellect, stat points,
+// HP, MP, the deleted flag (and the minutes until the permanent deletion), the guild (1 member,
+// 2 master, the guild name for a master of a renamed guild), the training camp, the inventory
+// items (RefItemID and plus with the binding option) and the avatar items.
+void CCharacter::WriteLobbyInfo(CMsg* pMsg)
+{
+    CInstancePC* pRec = m_pRecord;
+    pMsg->WriteBytes(&pRec->RefObjID, 4);
+    Msg_WriteString(pMsg, pRec->CharName16.c_str());
+    pMsg->WriteBytes(&pRec->Scale, 1);
+    pMsg->WriteBytes(&pRec->CurLevel, 1);
+    pMsg->WriteBytes(&pRec->ExpOffset, 8);
+    pMsg->WriteBytes(&pRec->Strength, 2);
+    pMsg->WriteBytes(&pRec->Intellect, 2);
+    pMsg->WriteBytes(&pRec->RemainStatPoint, 2);
+    pMsg->WriteBytes(&pRec->HP, 4);
+    pMsg->WriteBytes(&pRec->MP, 4);
+    pMsg->WriteBytes(&pRec->Deleted, 1);
+    if (m_pRecord->Deleted)
+    {
+        if (m_DeleteTime.m_time == (__time32_t)-1)
+            BSAssertFail();
+        CDateTime dtNow = CDateTime::GetCurrent();
+        CTimeSpan Remain = ShardMaintainer_GetRemainUntilPermanentDelete(dtNow, m_DeleteTime);
+        DWORD dwMinutes = (DWORD)Remain.GetTotalMinutes();
+        if (dwMinutes < 1)
+            dwMinutes = 1;
+        else if (dwMinutes >= 0x7FFFFFFF)
+            dwMinutes = 0x7FFFFFFF;
+        pMsg->WriteBytes(&dwMinutes, 4);
+    }
+
+    CInstancePC* pChar = m_pRecord;
+    CGuild* pGuild = NULL;
+    BYTE byGuild = 0;
+    if (pChar->GuildID)
+    {
+        Asserted(g_pGuildManager);
+        pGuild = GuildManager_FindGuild(pChar->GuildID);
+        if (pGuild)
+            byGuild = (Guild_IsMaster(pGuild, m_pRecord->CharID) == 1) ? 2 : 1;
+    }
+    pMsg->WriteBytes(&byGuild, 1);
+    std::string strGuildName;
+    BYTE byRenamed = 0;
+    if (byGuild == 2 && pGuild)
+    {
+        Guild_GetName(pGuild, strGuildName);
+        byRenamed = Util_StrContainsAtSign(strGuildName) ? 1 : 0;
+    }
+    pMsg->WriteBytes(&byRenamed, 1);
+    if (byRenamed)
+        Msg_WriteString(pMsg, strGuildName.c_str());
+
+    BYTE byCamp = 0;
+    CTrainingCampCommon* pCamp =
+        TrainingCampMgr_FindCampByChar(m_pRecord->CharID, Asserted(g_pTrainingCampManager));
+    if (pCamp)
+        byCamp = (BYTE)((TrainingCampCommon_IsMemberFlagSet(pCamp, m_pRecord->CharID) != 0) + 1);
+    pMsg->WriteBytes(&byCamp, 1);
+
+    if (m_lstInventory.size() > MAX_LOBBY_INVENTORY)
+        BSAssertFail();
+    BYTE byCount = (BYTE)m_lstInventory.size();
+    pMsg->WriteBytes(&byCount, 1);
+    for (CDBRecordList::iterator it = m_lstInventory.begin(); it != m_lstInventory.end(); ++it)
+    {
+        CInstanceItem* pItem = (CInstanceItem*)*it;
+        BYTE byPlus = pItem->OptLevel;
+        BindingOptionMap::iterator itOption = m_mapBindingOption.find(pItem->ID64);
+        if (itOption != m_mapBindingOption.end())
+            byPlus += (BYTE)((CInstanceBindingOptionWithItem*)itOption->second)->nOptValue;
+        pMsg->WriteBytes(&pItem->RefItemID, 4);
+        pMsg->WriteBytes(&byPlus, 1);
+    }
+
+    if (m_lstAvatar.size() > MAX_LOBBY_AVATAR)
+        BSAssertFail();
+    byCount = (BYTE)m_lstAvatar.size();
+    pMsg->WriteBytes(&byCount, 1);
+    for (CDBRecordList::iterator it = m_lstAvatar.begin(); it != m_lstAvatar.end(); ++it)
+    {
+        CInstanceItem* pItem = (CInstanceItem*)*it;
+        pMsg->WriteBytes(&pItem->RefItemID, 4);
+        pMsg->WriteBytes(&pItem->OptLevel, 1);
+    }
+}
+
+void CCharacter::ApplyRename(const std::string& strName)
+{
+    if (!m_pRecord || !strName.size())
+        return;
+    m_pRecord->SetColumn(&InstancePCData::CharName16, strName);
+    // The rename is stored by the integration query: no update group stays marked.
+    m_pRecord->m_qwDirty = 0;
+    DWORD dwGuildID = m_pRecord->GuildID;
+    if (!dwGuildID)
+        return;
+    Asserted(g_pGuildManager);
+    CGuild* pGuild = GuildManager_FindGuild(dwGuildID);
+    if (pGuild)
+        Guild_MemberRename(pGuild, m_pRecord->CharID, strName);
+}
+
+// CharCreate_GetStartPosition (0x42bb20): the town gate teleport of the new character's
+// country (STORE_EU_GATE for 1, STORE_CH_GATE otherwise) and one of its three start spots.
+void CharCreate_GetStartPosition(DWORD* pdwTeleportObjID, WORD* pwRegionID,
+                                 const RefObjCommon* pRefObj, float* pfPos)
+{
+    BYTE byCountry = pRefObj->Country;
+    std::string strCodeName;
+    if (byCountry && byCountry == 1)
+        strCodeName.assign("STORE_EU_GATE", 13);
+    else
+        strCodeName.assign("STORE_CH_GATE", 13);
+    if (!strCodeName.size())
+        BSAssertFail();
+    RefObjCommon* pGate = Asserted(g_pReferenceData)->FindRefObjByCodeName(strCodeName);
+    if (!pGate || !pGate->ID)
+        BSAssertFail();
+    if (!pGate->pTeleport)
+        BSAssertFail();
+    *pdwTeleportObjID = pGate->ID;
+    const START_SPOT& Spot = s_StartSpot[byCountry * 3 + rand() % 3];
+    *pwRegionID = Spot.wRegionID;
+    pfPos[0] = Spot.fX;
+    pfPos[1] = Spot.fY;
+    pfPos[2] = Spot.fZ;
+}

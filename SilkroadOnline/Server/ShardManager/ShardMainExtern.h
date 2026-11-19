@@ -9,6 +9,7 @@
 #include "BSLib/BSDebug.h"
 #include "BSLib/DB/Database.h"
 #include "BSLib/thread/Task.h"
+#include "BSLib/Util/TimeSpan.h"
 #include "BSNet/Msg.h"
 
 // What the main process, the client manager and the application object of SR_ShardManager call
@@ -19,6 +20,7 @@
 
 class CUser;
 class CCharacter;
+class CCharInstanceGameWorldData;
 struct sCharCreateData;
 
 // ---------------------------------------------------------------------------------------------
@@ -116,7 +118,7 @@ int ShardDB_CheckSqlInjection(CShardDB* pDB, const std::string& str, std::string
 // DB_IsExistingCharName (character DB helpers): non-zero when the name is taken.
 BOOL DB_IsExistingCharName(const char* pszName);
 // DB_AddLogChar (0x412310).
-void DB_AddLogChar(int nCharID, int nJID, int nParam, BYTE byEventID, int nData);
+void DB_AddLogChar(int nCharID, int nJID, const char* pszCharName, BYTE byEventID, int nData);
 // The _DeletedChar row (table 0x10) the delete request posts to the shard maintainer:
 // CDBTable::CreateBoundHelper, the CharID setter (+0x18, guarded), DBRecord_SetField1C_Dirty4
 // (JID), GM_GetLocalTimestamp (+8).
@@ -386,3 +388,21 @@ void GuildManager_BroadcastToGuild(CGuildManager* pMgr, DWORD dwGuildID, transac
 void GuildManager_OnUnjoinHostileGuild(CGuildManager* pMgr, DWORD dwData1, DWORD dwData2);
 // CMessengerMgr::FindMessenger (0x4471b0): the messenger of a user, NULL without.
 void* MessengerMgr_FindMessenger(CMessengerMgr* pMgr, DWORD dwJID);
+// CTrainingCampCommon::IsMemberFlagSet (0x45e500)
+BOOL TrainingCampCommon_IsMemberFlagSet(CTrainingCampCommon* pCamp, DWORD dwCharID);
+// CGuild::MemberRename (0x4372c0)
+void Guild_MemberRename(CGuild* pGuild, DWORD dwCharID, const std::string& strName);
+// SM_admin1 (ShardMaintainer.h): the time left until the permanent deletion (0x430b00).
+CTimeSpan ShardMaintainer_GetRemainUntilPermanentDelete(const CDateTime& dtNow,
+                                                        const CDateTime& dtDeleted);
+// SM_world (GameWorld.h): CGameWorldMgr::IsCharInLayer (0x65c170); SM_world1:
+// sUserLoginInfo_BindServerBody (0x429490).
+bool GameWorldMgr_IsCharInLayer(const CCharInstanceGameWorldData* pPos);
+BOOL sUserLoginInfo_BindServerBody(sUserLoginInfo* pInfo, WORD wBodyID);
+// Character DB owner: CCharacter_GetTrainingCampID, CCharacter_DBAddNewChar (the new CharID of
+// the user's create data, 0 or less on failure), CUser_DBBindRecord (the CharID records of the
+// user, their count) and DB_AddNewUser (0x6204 of a JID without records).
+DWORD CCharacter_GetTrainingCampID(CCharacter* pChar);
+int CCharacter_DBAddNewChar(CUser* pUser);
+int CUser_DBBindRecord(CDBRecordList* pList, DWORD dwJID);
+void DB_AddNewUser(DWORD dwJID, const char* pszAccountID, CDBRecordList* pList);

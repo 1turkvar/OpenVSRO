@@ -157,9 +157,10 @@ public:
     // CCharacter::SetDeleteState (0x4293b0): the deleted flag; 1 stamps the deletion time,
     // anything else invalidates it.
     void SetDeleteState(BYTE byState);
-    // DB_Select_Inventory (0x42b630) / DB_Select_InventoryForAvatar (0x42b980)
-    void SelectInventory();
-    void SelectInventoryForAvatar();
+    // DB_Select_Inventory (0x42b630) / DB_Select_InventoryForAvatar (0x42b980): the items of
+    // the lobby list (CCharacter::DBLoad); FALSE when a query fails.
+    BOOL SelectInventory();
+    BOOL SelectInventoryForAvatar();
     // CCharacter::WriteLobbyInfo (0x42bcb0): the character in the lobby list (0xB007).
     void WriteLobbyInfo(CMsg* pMsg);
     // CCharacter::ApplyRename (0x42c1a0): the new name of a shard integration rename.
@@ -184,6 +185,12 @@ C_ASSERT(FIELD_OFFSET(CCharacter, m_lstAvatar) == 0x28);
 C_ASSERT(FIELD_OFFSET(CCharacter, m_DeleteTime) == 0x34);
 C_ASSERT(FIELD_OFFSET(CCharacter, m_mapBindingOption) == 0x5C);
 C_ASSERT(sizeof(CCharacter) == 0x68);
+
+class RefObjCommon;
+// CharCreate_GetStartPosition (0x42bb20, CCharacter_DBAddNewChar): the town gate teleport object
+// of the country of pRefObj, the region and position of one of three start spots.
+void CharCreate_GetStartPosition(DWORD* pdwTeleportObjID, WORD* pwRegionID,
+                                 const RefObjCommon* pRefObj, float* pfPos);
 
 // User states (LOWORD of CUser::m_dwState); the HIWORD is the step of the login sequence.
 enum
