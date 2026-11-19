@@ -4,6 +4,9 @@
 
 #include "BSLib/BSDebug.h"
 #include "BSLib/Util/StringCheck.h"
+#include "ServerCommon/InstanceRecords.h"
+#include "ServerCommon/ReferenceData.h"
+#include "ServerCommon/RefRecords.h"
 
 static const char s_szShardDBFile[] =
     "D:\\WORK2005\\Source\\SilkroadOnline\\Server\\ServerCommon\\ShardDB.cpp";
@@ -137,7 +140,340 @@ void CShardDB::Disconnect()
     CDatabase::DestroyAllSessions();
 }
 
-BOOL ShardDB_Connect(CShardDB* pDB, const char* pszShardDB, const char* pszLogDB)
+// ---------------------------------------------------------------------------------------------
+// Table registration
+//
+// The original has one CTableKeeper::RegisterTable_<T> per record class and calls them one after
+// the other; here the calls are tables of CTableKeeper::RegisterTable<T, slot> instances in the
+// original order (record class, slot, bMT, bDescribe; the comment is the original instance).
+// The results are not checked, as in the original.
+
+typedef BOOL (CTableKeeper::*PFN_REGISTER_TABLE)(BOOL bMT, BOOL bDescribe);
+
+struct SHARD_TABLE_DEF
+{
+    PFN_REGISTER_TABLE  pfnRegister;
+    BOOL                bMT;
+    BOOL                bDescribe;
+};
+
+#define SHARD_TABLE(record_class, slot, mt, describe) \
+    { &CTableKeeper::RegisterTable<record_class, slot>, mt, describe }
+
+// RegisterRefTables, always first.
+static const SHARD_TABLE_DEF s_aRefClimate[] =
+{
+    SHARD_TABLE(CRefClimate,                               0x01, FALSE, TRUE),  // 0x532c60
+};
+
+// RegisterRefTables, mode 2: every _Ref table.
+static const SHARD_TABLE_DEF s_aRefAll[] =
+{
+    SHARD_TABLE(CRefLevel,                                 0x00, FALSE, TRUE),  // 0x532e60
+    SHARD_TABLE(CRefRegionBindAssocServer,                 0x02, FALSE, TRUE),  // 0x533060
+    SHARD_TABLE(CRefRegion,                                0x03, FALSE, TRUE),  // 0x533240
+    SHARD_TABLE(CRefSkill,                                 0x05, FALSE, TRUE),  // 0x533440
+    SHARD_TABLE(CRefSkillMastery,                          0x04, FALSE, TRUE),  // 0x533620
+    SHARD_TABLE(CRefObjCommon,                             0x0B, FALSE, TRUE),  // 0x533800
+    SHARD_TABLE(CRefObjItem,                               0x0C, FALSE, TRUE),  // 0x533a00
+    SHARD_TABLE(CRefObjChar,                               0x0D, FALSE, TRUE),  // 0x533c00
+    SHARD_TABLE(CRefObjStruct,                             0x0E, FALSE, TRUE),  // 0x533e00
+    SHARD_TABLE(CRefMagicOpt,                              0x07, FALSE, TRUE),  // 0x534000
+    SHARD_TABLE(CRefMagicOptAssign,                        0x08, FALSE, TRUE),  // 0x5341e0
+    SHARD_TABLE(CRefTeleport,                              0x12, FALSE, TRUE),  // 0x5343c0
+    SHARD_TABLE(CRefTeleLink,                              0x13, FALSE, TRUE),  // 0x5345c0
+    SHARD_TABLE(CRefEventZone,                             0x14, FALSE, TRUE),  // 0x5347c0
+    SHARD_TABLE(CRefMappingShopWithTab,                    0x15, FALSE, TRUE),  // 0x5349c0
+    SHARD_TABLE(CRefScrapOfPackageItem,                    0x16, FALSE, TRUE),  // 0x534bc0
+    SHARD_TABLE(CRefPackageItem,                           0x17, FALSE, TRUE),  // 0x534dc0
+    SHARD_TABLE(CRefPricePolicyOfItem,                     0x18, FALSE, TRUE),  // 0x534fc0
+    SHARD_TABLE(CRefAccessPermissionOfShop,                0x19, FALSE, TRUE),  // 0x5351c0
+    SHARD_TABLE(CRefTreatItemOfShop,                       0x1A, FALSE, TRUE),  // 0x5353c0
+    SHARD_TABLE(CRefRewardPolicyToSellPackageItem,         0x1B, FALSE, TRUE),  // 0x5355c0
+    SHARD_TABLE(CRefRewardPolicyToBuyScrapItem,            0x1C, FALSE, TRUE),  // 0x5357c0
+    SHARD_TABLE(CRefConditionToSellPackageItem,            0x20, FALSE, TRUE),  // 0x5359c0
+    SHARD_TABLE(CRefRewardPolicyToSellScrapItem,           0x1E, FALSE, TRUE),  // 0x535bc0
+    SHARD_TABLE(CRefConditionToSellScrapItem,              0x1F, FALSE, TRUE),  // 0x535dc0
+    SHARD_TABLE(CRefConditionToBuyScrapItem,               0x1D, FALSE, TRUE),  // 0x535fc0
+    SHARD_TABLE(CRefShopGroup,                             0x21, FALSE, TRUE),  // 0x5361c0
+    SHARD_TABLE(CRefMappingShopGroup,                      0x22, FALSE, TRUE),  // 0x5363c0
+    SHARD_TABLE(CRefShopTabGroup,                          0x23, FALSE, TRUE),  // 0x5365c0
+    SHARD_TABLE(CRefShopGoods,                             0x25, FALSE, TRUE),  // 0x5367c0
+    SHARD_TABLE(CRefShopTab,                               0x26, FALSE, TRUE),  // 0x5369c0
+    SHARD_TABLE(CRefShop,                                  0x27, FALSE, TRUE),  // 0x536bc0
+    SHARD_TABLE(CRefDropGold,                              0x28, FALSE, TRUE),  // 0x536dc0
+    SHARD_TABLE(CRefDropOptLevelSel,                       0x29, FALSE, TRUE),  // 0x536fc0
+    SHARD_TABLE(CRefDropClassSel_Equip,                    0x2A, FALSE, TRUE),  // 0x5371c0
+    SHARD_TABLE(CRefDropClassSel_RareEquip,                0x2B, FALSE, TRUE),  // 0x5373c0
+    SHARD_TABLE(CRefDropClassSel_Recover,                  0x2C, FALSE, TRUE),  // 0x5375c0
+    SHARD_TABLE(CRefDropClassSel_Cure,                     0x2D, FALSE, TRUE),  // 0x5377c0
+    SHARD_TABLE(CRefDropClassSel_Ammo,                     0x2E, FALSE, TRUE),  // 0x5379c0
+    SHARD_TABLE(CRefDropClassSel_Scroll,                   0x2F, FALSE, TRUE),  // 0x537bc0
+    SHARD_TABLE(CRefDropClassSel_Reinforce,                0x30, FALSE, TRUE),  // 0x537dc0
+    SHARD_TABLE(CRefDropClassSel_AlchemyTablet,            0x31, FALSE, TRUE),  // 0x537fc0
+    SHARD_TABLE(CRefDropClassSel_AlchemyMagicStone,        0x32, FALSE, TRUE),  // 0x5381c0
+    SHARD_TABLE(CRefDropClassSel_AlchemyATTRStone,         0x33, FALSE, TRUE),  // 0x5383c0
+    SHARD_TABLE(CRefDropItemAssign,                        0x34, FALSE, TRUE),  // 0x5385c0
+    SHARD_TABLE(CRefCharGenData,                           0x37, FALSE, TRUE),  // 0x5387c0
+    SHARD_TABLE(CRefHive,                                  0x38, FALSE, TRUE),  // 0x5389c0
+    SHARD_TABLE(CRefTactics,                               0x3A, FALSE, TRUE),  // 0x538bc0
+    SHARD_TABLE(CRefNest,                                  0x3B, FALSE, TRUE),  // 0x538dc0
+    SHARD_TABLE(CRefAISkill,                               0x39, FALSE, TRUE),  // 0x538fc0
+    SHARD_TABLE(CRefQuest,                                 0x3C, FALSE, TRUE),  // 0x5391c0
+    SHARD_TABLE(CRefGameWorld,                             0x3D, FALSE, TRUE),  // 0x5393a0
+    SHARD_TABLE(CRefInstanceWorldRegion,                   0x3E, FALSE, TRUE),  // 0x539580
+    SHARD_TABLE(CRefInstanceWorldStartPos,                 0x3F, FALSE, TRUE),  // 0x539790
+    SHARD_TABLE(CRefRankingTraderActivity,                 0x40, FALSE, TRUE),  // 0x5399a0
+    SHARD_TABLE(CRefRankingRobberActivity,                 0x42, FALSE, TRUE),  // 0x539ba0
+    SHARD_TABLE(CRefRankingHunterActivity,                 0x44, FALSE, TRUE),  // 0x539da0
+    SHARD_TABLE(CRefRankingTraderContribution,             0x41, FALSE, TRUE),  // 0x539fa0
+    SHARD_TABLE(CRefRankingRobberContribution,             0x43, FALSE, TRUE),  // 0x53a1a0
+    SHARD_TABLE(CRefRankingHunterContribution,             0x45, FALSE, TRUE),  // 0x53a3a0
+    SHARD_TABLE(CRefGachaCode,                             0x46, FALSE, TRUE),  // 0x53a5a0
+    SHARD_TABLE(CRefGachaItemSet,                          0x47, FALSE, TRUE),  // 0x53a780
+    SHARD_TABLE(CRefGachaNpcMap,                           0x06, FALSE, TRUE),  // 0x53a980
+    SHARD_TABLE(CRefSiegeFortress,                         0x48, FALSE, TRUE),  // 0x53ab80
+    SHARD_TABLE(CRefSiegeFortressGuard,                    0x49, FALSE, TRUE),  // 0x53ad60
+    SHARD_TABLE(CRefSiegeFortressItemForge,                0x4A, FALSE, TRUE),  // 0x53af70
+    SHARD_TABLE(CRefSiegeFortressBattleRank,               0x4B, FALSE, TRUE),  // 0x53b180
+    SHARD_TABLE(CRefSiegeStructUpgrade,                    0x4C, FALSE, TRUE),  // 0x53b360
+    SHARD_TABLE(CRefSiegeLvlSummonMonster,                 0x4D, FALSE, TRUE),  // 0x53b540
+    SHARD_TABLE(CRefSiegeFortressRewards,                  0x4E, FALSE, TRUE),  // 0x53b750
+    SHARD_TABLE(CRefSiegeBlessBuff,                        0x4F, FALSE, TRUE),  // 0x53b960
+    SHARD_TABLE(CRefSiegeDungeon,                          0x50, FALSE, TRUE),  // 0x53bb70
+    SHARD_TABLE(CRefSiegeQuest,                            0x51, FALSE, TRUE),  // 0x53bd80
+    SHARD_TABLE(CRefSiegeQuestReward,                      0x52, FALSE, TRUE),  // 0x53bf60
+    SHARD_TABLE(CRefHWANLevel,                             0x53, FALSE, TRUE),  // 0x53c170
+    SHARD_TABLE(CRefEvent,                                 0x54, FALSE, TRUE),  // 0x53c370
+    SHARD_TABLE(CRefMonster_AssignedItemDrop,              0x56, FALSE, TRUE),  // 0x53c570
+    SHARD_TABLE(CRefCustomizingReservedItemDropForMonster, 0x57, FALSE, TRUE),  // 0x53c770
+    SHARD_TABLE(CRefMagicOptGroup,                         0x09, FALSE, TRUE),  // 0x53c970
+    SHARD_TABLE(CRefDropItemGroup,                         0x35, FALSE, TRUE),  // 0x53cb70
+    SHARD_TABLE(CRefMonster_AssignedItemRndDrop,           0x36, FALSE, TRUE),  // 0x53cd70
+    SHARD_TABLE(CRefDefaultQuest,                          0x58, FALSE, TRUE),  // 0x53cf70
+    SHARD_TABLE(CRefSkillByItemOptLevel,                   0x10, FALSE, TRUE),  // 0x53d170
+    SHARD_TABLE(CRefMagicOptByItemOptLevel,                0x0F, FALSE, TRUE),  // 0x53d370
+    SHARD_TABLE(CRefAbilityByItemOptLevel,                 0x11, FALSE, TRUE),  // 0x53d570
+    SHARD_TABLE(CRefOptionalTeleport,                      0x59, FALSE, TRUE),  // 0x53d770
+    SHARD_TABLE(CRefShardContentConfig,                    0x5A, FALSE, TRUE),  // 0x53d950
+    SHARD_TABLE(CRefSetItemGroup,                          0x0A, FALSE, TRUE),  // 0x53db30
+    SHARD_TABLE(CRefShopItemStockPeriod,                   0x5B, FALSE, TRUE),  // 0x53dd30
+    SHARD_TABLE(CRefGameWorldNPC,                          0x5C, FALSE, TRUE),  // 0x53df30
+    SHARD_TABLE(CRefObjCharExtraSkill,                     0x5D, FALSE, TRUE),  // 0x53e130
+    SHARD_TABLE(CRefGameWorldConfig,                       0x5E, FALSE, TRUE),  // 0x53e330
+    SHARD_TABLE(CRefAlchemyMerit,                          0x5F, FALSE, TRUE),  // 0x53e530
+    SHARD_TABLE(CRefServerEvent,                           0x60, FALSE, TRUE),  // 0x53e730
+    SHARD_TABLE(CRefServerEventReward,                     0x61, FALSE, TRUE),  // 0x53e930
+    SHARD_TABLE(CRefServerEventReward_ExpUPForPlayers,     0x62, FALSE, TRUE),  // 0x53eb30
+    SHARD_TABLE(CRefServerEventReward_SpawnMonster,        0x63, FALSE, TRUE),  // 0x53ed30
+    SHARD_TABLE(CRefRentItem,                              0x55, FALSE, TRUE),  // 0x53ef30
+    SHARD_TABLE(CRefQuestReward,                           0x64, FALSE, TRUE),  // 0x53f130
+    SHARD_TABLE(CRefQuestRewardItems,                      0x65, FALSE, TRUE),  // 0x53f330
+    SHARD_TABLE(CRefEventReward,                           0x66, FALSE, TRUE),  // 0x53f530
+    SHARD_TABLE(CRefEventRewardItems,                      0x67, FALSE, TRUE),  // 0x53f730
+    SHARD_TABLE(CRefCollectionBook_Theme,                  0x68, FALSE, TRUE),  // 0x53f930
+    SHARD_TABLE(CRefCollectionBook_Item,                   0x69, FALSE, TRUE),  // 0x53fb30
+    SHARD_TABLE(CRefUIString,                              0x6A, FALSE, TRUE),  // 0x53fd30
+    SHARD_TABLE(CRefGameWorldBindTriggerCategory,          0x6B, FALSE, TRUE),  // 0x53ff10
+    SHARD_TABLE(CRefTriggerCategory,                       0x6C, FALSE, TRUE),  // 0x540110
+    SHARD_TABLE(CRefTriggerCategoryBindTrigger,            0x6D, FALSE, TRUE),  // 0x5402f0
+    SHARD_TABLE(CRefTrigger,                               0x6E, FALSE, TRUE),  // 0x5404f0
+    SHARD_TABLE(CRefTriggerVariable,                       0x6F, FALSE, TRUE),  // 0x5406d0
+    SHARD_TABLE(CRefTriggerBindEvent,                      0x70, FALSE, TRUE),  // 0x5408b0
+    SHARD_TABLE(CRefTriggerBindCondition,                  0x71, FALSE, TRUE),  // 0x540ab0
+    SHARD_TABLE(CRefTriggerBindAction,                     0x72, FALSE, TRUE),  // 0x540cb0
+    SHARD_TABLE(CRefTriggerCommon,                         0x73, FALSE, TRUE),  // 0x540eb0
+    SHARD_TABLE(CRefTriggerEvent,                          0x74, FALSE, TRUE),  // 0x541090
+    SHARD_TABLE(CRefTriggerCondition,                      0x75, FALSE, TRUE),  // 0x541290
+    SHARD_TABLE(CRefTriggerAction,                         0x76, FALSE, TRUE),  // 0x541470
+    SHARD_TABLE(CRefTriggerConditionParam,                 0x77, FALSE, TRUE),  // 0x541650
+    SHARD_TABLE(CRefTriggerActionParam,                    0x78, FALSE, TRUE),  // 0x541830
+    SHARD_TABLE(CRefGameWorldBindGameWorldGroup,           0x79, FALSE, TRUE),  // 0x541a10
+    SHARD_TABLE(CRefGameWorldGroup,                        0x7A, FALSE, TRUE),  // 0x541c10
+    SHARD_TABLE(CRefGameWorldGroup_Config,                 0x7B, FALSE, TRUE),  // 0x541df0
+};
+
+// RegisterRefTables, mode 1 (the mode Connect sets).
+static const SHARD_TABLE_DEF s_aRefMode1[] =
+{
+    SHARD_TABLE(CRefRegionBindAssocServer,                 0x02, FALSE, TRUE),  // 0x533060
+    SHARD_TABLE(CRefRegion,                                0x03, FALSE, TRUE),  // 0x533240
+    SHARD_TABLE(CRefSkill,                                 0x05, FALSE, TRUE),  // 0x533440
+    SHARD_TABLE(CRefSkillMastery,                          0x04, FALSE, TRUE),  // 0x533620
+    SHARD_TABLE(CRefObjCommon,                             0x0B, FALSE, TRUE),  // 0x533800
+    SHARD_TABLE(CRefObjItem,                               0x0C, FALSE, TRUE),  // 0x533a00
+    SHARD_TABLE(CRefObjChar,                               0x0D, FALSE, TRUE),  // 0x533c00
+    SHARD_TABLE(CRefObjStruct,                             0x0E, FALSE, TRUE),  // 0x533e00
+    SHARD_TABLE(CRefMagicOpt,                              0x07, FALSE, TRUE),  // 0x534000
+    SHARD_TABLE(CRefTeleport,                              0x12, FALSE, TRUE),  // 0x5343c0
+    SHARD_TABLE(CRefTeleLink,                              0x13, FALSE, TRUE),  // 0x5345c0
+    SHARD_TABLE(CRefCharGenData,                           0x37, FALSE, TRUE),  // 0x5387c0
+    SHARD_TABLE(CRefQuest,                                 0x3C, FALSE, TRUE),  // 0x5391c0
+    SHARD_TABLE(CRefGameWorld,                             0x3D, FALSE, TRUE),  // 0x5393a0
+    SHARD_TABLE(CRefInstanceWorldRegion,                   0x3E, FALSE, TRUE),  // 0x539580
+    SHARD_TABLE(CRefInstanceWorldStartPos,                 0x3F, FALSE, TRUE),  // 0x539790
+    SHARD_TABLE(CRefSiegeFortress,                         0x48, FALSE, TRUE),  // 0x53ab80
+    SHARD_TABLE(CRefEvent,                                 0x54, FALSE, TRUE),  // 0x53c370
+    SHARD_TABLE(CRefMonster_AssignedItemDrop,              0x56, FALSE, TRUE),  // 0x53c570
+    SHARD_TABLE(CRefCustomizingReservedItemDropForMonster, 0x57, FALSE, TRUE),  // 0x53c770
+    SHARD_TABLE(CRefGameWorldConfig,                       0x5E, FALSE, TRUE),  // 0x53e330
+    SHARD_TABLE(CRefServerEvent,                           0x60, FALSE, TRUE),  // 0x53e730
+    SHARD_TABLE(CRefServerEventReward,                     0x61, FALSE, TRUE),  // 0x53e930
+    SHARD_TABLE(CRefServerEventReward_ExpUPForPlayers,     0x62, FALSE, TRUE),  // 0x53eb30
+    SHARD_TABLE(CRefServerEventReward_SpawnMonster,        0x63, FALSE, TRUE),  // 0x53ed30
+    SHARD_TABLE(CRefRentItem,                              0x55, FALSE, TRUE),  // 0x53ef30
+};
+
+// RegisterInstanceTables, every mode.
+static const SHARD_TABLE_DEF s_aInstanceCommon[] =
+{
+    SHARD_TABLE(CInstanceUser,                             0x00, TRUE, TRUE),  // 0x541fd0
+    SHARD_TABLE(CInstancePC,                               0x01, TRUE, TRUE),  // 0x5421d0
+    SHARD_TABLE(CInstanceInventory,                        0x02, TRUE, TRUE),  // 0x5423b0
+    SHARD_TABLE(CInstanceItem,                             0x04, TRUE, TRUE),  // 0x5425b0
+    SHARD_TABLE(CInstanceCOS,                              0x07, TRUE, TRUE),  // 0x542790
+    SHARD_TABLE(CInstanceGuild,                            0x0B, TRUE, TRUE),  // 0x542970
+    SHARD_TABLE(CInstanceGPHistory,                        0x0F, TRUE, TRUE),  // 0x542b50
+    SHARD_TABLE(CInstanceGuildMember,                      0x0C, TRUE, TRUE),  // 0x542d30
+    SHARD_TABLE(CInstanceAlliedClan,                       0x0D, TRUE, TRUE),  // 0x542f10
+    SHARD_TABLE(CInstanceGuildWar,                         0x0E, TRUE, TRUE),  // 0x543110
+    SHARD_TABLE(CInstanceSkill,                            0x05, TRUE, TRUE),  // 0x543310
+    SHARD_TABLE(CInstanceSkillMastery,                     0x06, TRUE, TRUE),  // 0x543510
+    SHARD_TABLE(CInstanceChest,                            0x03, TRUE, TRUE),  // 0x543710
+    SHARD_TABLE(CInstanceFriend,                           0x14, TRUE, TRUE),  // 0x543910
+    SHARD_TABLE(CInstanceMemo,                             0x15, TRUE, TRUE),  // 0x543af0
+    SHARD_TABLE(CInstanceQuest,                            0x0A, TRUE, TRUE),  // 0x543cd0
+    SHARD_TABLE(CInstanceInvCOS,                           0x08, TRUE, TRUE),  // 0x543ed0
+    SHARD_TABLE(CInstanceGuildChest,                       0x20, TRUE, TRUE),  // 0x5440d0
+    SHARD_TABLE(CCharInstanceGameWorldData,                0x1A, TRUE, TRUE),  // 0x5442e0
+    SHARD_TABLE(CInstanceCharTrijob,                       0x1F, TRUE, TRUE),  // 0x5444e0
+    SHARD_TABLE(CInstanceTrainingCamp,                     0x16, TRUE, TRUE),  // 0x5446e0
+    SHARD_TABLE(CInstanceTrainingCampMember,               0x17, TRUE, TRUE),  // 0x5448c0
+    SHARD_TABLE(CInstanceTrainingCampBuffStatus,           0x19, TRUE, TRUE),  // 0x544aa0
+    SHARD_TABLE(CInstanceSiegeFortress,                    0x25, TRUE, TRUE),  // 0x544ca0
+    SHARD_TABLE(CInstanceSiegeFortressRequest,             0x28, TRUE, TRUE),  // 0x544e80
+    SHARD_TABLE(CInstanceSiegeFortressStruct,              0x2A, TRUE, TRUE),  // 0x545090
+    SHARD_TABLE(CInstanceInventoryForAvatar,               0x2E, TRUE, TRUE),  // 0x545290
+    SHARD_TABLE(CInstanceInventoryForLinkedStorage,        0x30, TRUE, TRUE),  // 0x5454a0
+    SHARD_TABLE(CInstanceBindingOptionWithItem,            0x33, TRUE, TRUE),  // 0x5456b0
+    SHARD_TABLE(CInstanceRentItemInfo,                     0x34, TRUE, TRUE),  // 0x5458c0
+    SHARD_TABLE(CInstanceOpenMarket,                       0x38, TRUE, TRUE),  // 0x545ad0
+};
+
+// RegisterInstanceTables, mode 2 (_Struct, _Dummy and _EventDaemon: single-threaded pool, not
+// described).
+static const SHARD_TABLE_DEF s_aInstanceMode2[] =
+{
+    SHARD_TABLE(CInstanceQuot,                             0x09, TRUE, TRUE),  // 0x545cb0
+    SHARD_TABLE(CInstanceTimedJob,                         0x11, TRUE, TRUE),  // 0x545eb0
+    SHARD_TABLE(CInstanceTimedJobForPet,                   0x12, TRUE, TRUE),  // 0x5460b0
+    SHARD_TABLE(CInstanceStruct,                           0x1B, FALSE, FALSE),  // 0x5462b0
+    SHARD_TABLE(CInstanceDummy,                            0x1C, FALSE, FALSE),  // 0x5464b0
+    SHARD_TABLE(CInstanceEventDaemon,                      0x1D, FALSE, FALSE),  // 0x5466b0
+    SHARD_TABLE(CInstanceStaticAvatar,                     0x13, TRUE, TRUE),  // 0x5468b0
+    SHARD_TABLE(CInstanceClientConfig,                     0x21, TRUE, TRUE),  // 0x546ab0
+    SHARD_TABLE(CInstanceFleaMarketNetwork,                0x22, TRUE, TRUE),  // 0x546cc0
+    SHARD_TABLE(CInstanceShopItemStockQuantity,            0x23, TRUE, TRUE),  // 0x546ed0
+    SHARD_TABLE(CInstanceBlockedWhispererEntity,           0x24, TRUE, TRUE),  // 0x5470b0
+    SHARD_TABLE(CInstanceTrainingCampHonorRank,            0x18, TRUE, TRUE),  // 0x547290
+    SHARD_TABLE(CInstanceSiegeFortressObject,              0x26, TRUE, TRUE),  // 0x547490
+    SHARD_TABLE(CInstanceSiegeFortressItemForge,           0x27, TRUE, TRUE),  // 0x547690
+    SHARD_TABLE(CInstanceSiegeFortressBattleRecord,        0x29, TRUE, TRUE),  // 0x5478a0
+    SHARD_TABLE(CInstanceSiegeFortressStoneState,          0x2B, TRUE, TRUE),  // 0x547ab0
+    SHARD_TABLE(CInstanceChestInfo,                        0x2F, TRUE, TRUE),  // 0x547cc0
+    SHARD_TABLE(CInstanceCharTrijobSafeTrade,              0x31, TRUE, TRUE),  // 0x547ed0
+    SHARD_TABLE(CInstanceServerEvent,                      0x35, TRUE, TRUE),  // 0x5480e0
+    SHARD_TABLE(CInstanceServerEventReward,                0x36, TRUE, TRUE),  // 0x5482f0
+    SHARD_TABLE(CInstanceCollectionBook,                   0x37, TRUE, TRUE),  // 0x548500
+};
+
+// RegisterInstanceTables, mode 1.
+static const SHARD_TABLE_DEF s_aInstanceMode1[] =
+{
+    SHARD_TABLE(CInstanceDeletedChar,                      0x10, TRUE, TRUE),  // 0x548710
+    SHARD_TABLE(CInstanceAssociatedReputation,             0x32, TRUE, TRUE),  // 0x548910
+    SHARD_TABLE(CInstanceServerEvent,                      0x35, TRUE, TRUE),  // 0x5480e0
+    SHARD_TABLE(CInstanceServerEventReward,                0x36, TRUE, TRUE),  // 0x5482f0
+    SHARD_TABLE(CInstanceCollectionBook,                   0x37, TRUE, TRUE),  // 0x548500
+};
+
+// RegisterInstanceTables, mode 3.
+static const SHARD_TABLE_DEF s_aInstanceMode3[] =
+{
+    SHARD_TABLE(CInstanceShopItemStockQuantity,            0x23, TRUE, TRUE),  // 0x546ed0
+};
+
+// RegisterInstanceTables, the log tables (mode 1 only).
+static const SHARD_TABLE_DEF s_aLogMode1[] =
+{
+    SHARD_TABLE(CInstanceLogChar,                          0x00, TRUE, TRUE),  // 0x548af0
+    SHARD_TABLE(CInstanceLogItem,                          0x01, TRUE, TRUE),  // 0x548cc0
+    SHARD_TABLE(CInstanceLogSiegeFortress,                 0x03, TRUE, TRUE),  // 0x548ea0
+    SHARD_TABLE(CInstanceLogServerEvent,                   0x05, TRUE, TRUE),  // 0x549080
+    SHARD_TABLE(CInstanceLogSchedule,                      0x06, TRUE, TRUE),  // 0x549260
+};
+
+#undef SHARD_TABLE
+
+template <int nCount>
+static void ShardDB_RegisterTables(CTableKeeper& keeper, const SHARD_TABLE_DEF (&aTable)[nCount])
+{
+    for (int i = 0; i < nCount; ++i)
+        (keeper.*aTable[i].pfnRegister)(aTable[i].bMT, aTable[i].bDescribe);
+}
+
+BOOL CShardDB::RegisterRefTables()
+{
+    CTableKeeper keeper;
+    if (!keeper.Init(m_pSession, REF_TABLE_SLOT_COUNT))
+        return FALSE;
+
+    ShardDB_RegisterTables(keeper, s_aRefClimate);
+    if (m_nMode == 2)
+        ShardDB_RegisterTables(keeper, s_aRefAll);
+    else if (m_nMode == 1)
+        ShardDB_RegisterTables(keeper, s_aRefMode1);
+    else
+        BSAssertFail();
+
+    RefTableVector vecEntries;
+    if (keeper.LoadAllTables(vecEntries))
+    {
+        CReferenceData* pData = CReferenceData::GetInstance();
+        pData->m_pTables = &vecEntries;
+        if (pData->BuildAllTables())
+        {
+            RefTableVector_DeleteAll(CReferenceData::GetInstance());
+            keeper.DeleteAllTables();
+            return TRUE;
+        }
+    }
+    // BUG(SM-084): the row entries are not freed and the reference data keeps a pointer to the
+    // local entry vector.
+    return FALSE;
+}
+
+BOOL CShardDB::RegisterInstanceTables()
+{
+    if (!m_InstanceTables.Init(m_pSession, 0x39))
+        return FALSE;
+
+    ShardDB_RegisterTables(m_InstanceTables, s_aInstanceCommon);
+    if (m_nMode == 2)
+        ShardDB_RegisterTables(m_InstanceTables, s_aInstanceMode2);
+    else if (m_nMode == 1)
+        ShardDB_RegisterTables(m_InstanceTables, s_aInstanceMode1);
+    else if (m_nMode == 3)
+        ShardDB_RegisterTables(m_InstanceTables, s_aInstanceMode3);
+
+    if (!m_LogTables.Init(m_pLogSession, 7))
+        return FALSE;
+    if (m_nMode == 1)
+        ShardDB_RegisterTables(m_LogTables, s_aLogMode1);
+    return TRUE;
+}
+
+BOOL ShardDB_Connect(CShardDB* pDB,const char* pszShardDB, const char* pszLogDB)
 {
     return pDB->Connect(pszShardDB, pszLogDB);
 }
