@@ -1,5 +1,10 @@
 #include "ServerCommon/RefDataMisc.h"
 
+#include <math.h>
+
+#include <cmath>
+#include <map>
+
 #include "BSLib/BSDebug.h"
 #include "BSNet/NetEngineLog.h"
 #include "ServerCommon/InstanceRecords.h"
@@ -141,7 +146,183 @@ int RefData_BuildGachaItemSet(CReferenceData* pData, RefTableEntry* pTable, unsi
             return 0;
         }
     }
-    // Not ported yet: CRefInstanceGenerator::BuildWinLoseRewardTable (0x4ab710), which the
-    // original calls here when the rows are loaded.
+    // BuildFromTable runs BuildWinLoseRewardTable when the rows are loaded.
+    RefData_BuildWinLoseRewardTable(pData);
     return 1;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Win / lose reward tables (CRefInstanceGenerator::BuildWinLoseRewardTable 0x4ab710)
+
+// The working data of one LOSE gacha set (0x54 bytes, ctor 0x4ab4e0 / dtor 0x4ab570), one
+// element per row of the set in row order.
+struct RefWinLoseRewardSet
+{
+    RefWinLoseRewardSet()
+        : fFractionSum(0.0f)
+    {
+    }
+
+    float               fFractionSum;            // +0   sum of vecFraction
+    std::vector<float>  vecScaled;               // +4   share * 10000
+    std::vector<float>  vecShare;                // +14  weight / total weight
+    std::vector<float>  vecFraction;             // +24  vecScaled - its integer part
+    std::vector<float>  vecExtra;                // +34  remainder points given to the row
+    std::vector<float>  vecPending;              // +44  remainder points not given out yet
+};
+
+C_ASSERT(sizeof(RefWinLoseRewardSet) == 0x54);
+
+typedef std::map<DWORD, DWORD> RefWinLoseWeightMap;
+typedef std::map<DWORD, RefWinLoseRewardSet*> RefWinLoseSetMap;
+
+static const char s_szGachaWin[] = "WIN";
+static const char s_szGachaLose[] = "LOSE";
+
+static BOOL RefGacha_IsCode(const RefGachaCode* pCode, const char* pszCode)
+{
+    return CompareStringA(0x400, NORM_IGNORECASE | SORT_STRINGSORT, pCode->CodeName128.c_str(),
+                          lstrlenA(pszCode), pszCode, lstrlenA(pszCode)) == CSTR_EQUAL;
+}
+
+// The insert of both kinds: a key that is already set asserts and keeps the old row.
+static void RefGacha_InsertReward(CReferenceData::RefWinLoseRewardSetMap* pMap, DWORD dwKey,
+                                  RefGachaItemSetRow* pRow)
+{
+    CReferenceData::RefWinLoseRewardSetMap::iterator it = pMap->find(dwKey);
+    if (it != pMap->end() && it->second)
+        BSAssertFail();
+    else
+        pMap->insert(std::make_pair(dwKey, pRow));
+}
+
+// A LOSE set: every row gets its share of 10000 points, the integer parts first, then the
+// remainder in rounds weighted by the fractions; each row is keyed by the running total of its
+// points.
+static void RefGacha_BuildLoseSet(CReferenceData* pData, DWORD dwSetID,
+                                  RefWinLoseWeightMap& mapWeight, RefWinLoseRewardSet* pSet,
+                                  CReferenceData::RefWinLoseRewardSetMap* pReward)
+{
+    CReferenceData::RefGachaItemSetVector& vecRow = pData->m_vecGachaItemSet;
+    CReferenceData::RefGachaItemSetVector::iterator it;
+    DWORD dwTotal = mapWeight[dwSetID];
+    mapWeight[dwSetID] = 0;
+    for (it = vecRow.begin(); it != vecRow.end(); ++it)
+    {
+        if ((*it)->dw04 != dwSetID)
+            continue;
+        float fShare = (float)((double)(*it)->w0C / (double)dwTotal);
+        pSet->vecShare.push_back(fShare);
+        float fScaled = (float)(fShare * 10000.0);
+        pSet->vecScaled.push_back(fScaled);
+        DWORD dwPoints = (DWORD)(__int64)fScaled;
+        float fFraction = fScaled - (float)dwPoints;
+        pSet->fFractionSum += fFraction;
+        pSet->vecFraction.push_back(fFraction);
+        pSet->vecExtra.push_back(0.0f);
+        pSet->vecPending.push_back(0.0f);
+        mapWeight[dwSetID] += dwPoints;
+    }
+    const int nRemainder = 10000 - (int)mapWeight[dwSetID];
+    int nLeft = nRemainder;
+    // BUG(SM-080): the rounds repeat until the remainder is given out; when no row can collect a
+    // whole point (e.g. all weights 0: the shares are NaN) the build never ends.
+    while (nLeft)
+    {
+        unsigned int i = 0;
+        for (it = vecRow.begin(); it != vecRow.end() && nLeft; ++it)
+        {
+            if ((*it)->dw04 != dwSetID)
+                continue;
+            float fShareSq = std::pow(pSet->vecShare.at(i), 2);
+            float fFraction = pSet->vecFraction.at(i) / pSet->fFractionSum;
+            float fWeight = std::pow(fFraction, 2) * fShareSq;
+            fWeight = (float)sqrt((double)fWeight);
+            fWeight = fWeight / pSet->fFractionSum * (float)nRemainder;
+            pSet->vecPending.at(i) += fWeight;
+            if (pSet->vecPending.at(i) >= 1.0f)
+            {
+                int nPoints = (int)pSet->vecPending.at(i);
+                if (nLeft < nPoints)
+                    nPoints = nLeft;
+                pSet->vecPending.at(i) -= (float)nPoints;
+                pSet->vecExtra.at(i) += (float)nPoints;
+                nLeft -= nPoints;
+            }
+            ++i;
+        }
+    }
+    mapWeight[dwSetID] = 0;
+    unsigned int i = 0;
+    for (it = vecRow.begin(); it != vecRow.end(); ++it)
+    {
+        if ((*it)->dw04 != dwSetID)
+            continue;
+        mapWeight[dwSetID] += (DWORD)(__int64)(pSet->vecExtra.at(i) + pSet->vecScaled.at(i));
+        RefGacha_InsertReward(pReward, mapWeight[dwSetID], *it);
+        ++i;
+    }
+    if (mapWeight[dwSetID] != 10000 && mapWeight[dwSetID] != 9999)
+        BSAssertFail();
+}
+
+void RefData_BuildWinLoseRewardTable(CReferenceData* pData)
+{
+    CReferenceData::RefGachaItemSetVector& vecRow = pData->m_vecGachaItemSet;
+    CReferenceData::RefGachaItemSetVector::iterator itRow;
+    RefWinLoseWeightMap mapWeight;
+    RefWinLoseSetMap mapSet;
+    // The reward map and the working data of each set, the total weight of its rows.
+    for (itRow = vecRow.begin(); itRow != vecRow.end(); ++itRow)
+    {
+        DWORD dwSetID = (*itRow)->dw04;
+        CReferenceData::RefWinLoseRewardMap::iterator it =
+            pData->m_mapWinLoseReward.find(dwSetID);
+        if (it == pData->m_mapWinLoseReward.end() || !it->second)
+        {
+            CReferenceData::RefWinLoseRewardSetMap* pReward =
+                new CReferenceData::RefWinLoseRewardSetMap;
+            it = pData->m_mapWinLoseReward.find(dwSetID);
+            if (it == pData->m_mapWinLoseReward.end() || !it->second)
+                pData->m_mapWinLoseReward.insert(std::make_pair(dwSetID, pReward));
+            mapWeight.insert(std::make_pair(dwSetID, (DWORD)0));
+            mapSet.insert(std::make_pair(dwSetID, new RefWinLoseRewardSet));
+        }
+        mapWeight[dwSetID] += (*itRow)->w0C;
+    }
+    for (RefWinLoseWeightMap::iterator itSet = mapWeight.begin(); itSet != mapWeight.end();
+         ++itSet)
+    {
+        DWORD dwSetID = itSet->first;
+        CReferenceData::RefGachaCodeMap::iterator itCode = pData->m_mapGachaCode.find(dwSetID);
+        RefGachaCode* pCode = itCode == pData->m_mapGachaCode.end() ? NULL : itCode->second;
+        CReferenceData::RefWinLoseRewardMap::iterator itReward =
+            pData->m_mapWinLoseReward.find(dwSetID);
+        CReferenceData::RefWinLoseRewardSetMap* pReward =
+            itReward == pData->m_mapWinLoseReward.end() ? NULL : itReward->second;
+        RefWinLoseRewardSet* pSet = mapSet.lower_bound(dwSetID)->second;
+        // BUG(SM-081): a set without _RefGachaCode row asserts, then reads the code name through
+        // the NULL pointer.
+        if (!pCode)
+            BSAssertFail();
+        if (RefGacha_IsCode(pCode, s_szGachaWin))
+        {
+            // A WIN set keys its rows by their second ID.
+            for (itRow = vecRow.begin(); itRow != vecRow.end(); ++itRow)
+            {
+                if ((*itRow)->dw04 == dwSetID)
+                    RefGacha_InsertReward(pData->m_mapWinLoseReward.find(dwSetID)->second,
+                                          (*itRow)->dw10, *itRow);
+            }
+            continue;
+        }
+        if (!RefGacha_IsCode(pCode, s_szGachaLose))
+        {
+            BSAssertFail();
+            continue;
+        }
+        RefGacha_BuildLoseSet(pData, dwSetID, mapWeight, pSet, pReward);
+    }
+    for (RefWinLoseSetMap::iterator it = mapSet.begin(); it != mapSet.end(); ++it)
+        delete it->second;
 }

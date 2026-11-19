@@ -148,9 +148,12 @@ int RefRow_Read(CRefRow& row, RefGachaItemSetRow& r);
 // CRefInstanceGenerator::LoadGachaItemSet (0x4a44b0): a row in service is appended to
 // m_vecGachaItemSet, any other freed.
 int RefData_LoadGachaItemSet(CReferenceData* pData, CDBRecord* pRecord);
-// Slot 0x47 (RefData_BuildRefGachaItemSet 0x4cfb90): the rows; BuildWinLoseRewardTable
-// (0x4ab710), which the original calls next, is not ported yet.
+// Slot 0x47 (RefData_BuildRefGachaItemSet 0x4cfb90): the rows, then BuildWinLoseRewardTable.
 int RefData_BuildGachaItemSet(CReferenceData* pData, RefTableEntry* pTable, unsigned int nSlot);
+// CRefInstanceGenerator::BuildWinLoseRewardTable (0x4ab710): m_mapWinLoseReward from the gacha
+// item sets. WIN sets: rows by their second ID (+0x10); LOSE sets: rows by the running total of
+// their share of 10000 points.
+void RefData_BuildWinLoseRewardTable(CReferenceData* pData);
 
 // CRefInstanceGenerator::FindObjByCodeName (0x4a0980, the name of the analysis): the rent item
 // of a code name (m_hashRentItem), NULL when there is none.
