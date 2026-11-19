@@ -237,7 +237,7 @@ public:
     int              CoolTime;                   // +524
     DWORD            m_dw528;                    // +528
     RefObjItemLinkTables* pLinkTables;           // +52C
-    std::set<DWORD>  m_set530;                   // +530  TODO(type)
+    std::set<BYTE>   m_setSlot;                  // +530  FixedTermCosItem: 1, Params[1] values, 0xFF
     BYTE             MaxMagicOptCount;           // +53C
     BYTE             ChildItemCount;             // +53D
 };
@@ -252,6 +252,9 @@ C_ASSERT(FIELD_OFFSET(RefObjItem, pLinkTables) == 0x52C);
 C_ASSERT(FIELD_OFFSET(RefObjItem, MaxMagicOptCount) == 0x53C);
 C_ASSERT(sizeof(RefObjItem) == 0x540);
 
+// RefObjItem_ParseDataStreams (0x655fa0): the "[TAG:...],[TAG:...]" parameter of a 3/3/13/14
+// or 3/3/13/15 item into the link tables (tags UIU1 USU1 PSU1 UIL1 USL1 UQL1 BFI1 BCS1).
+void RefObjItem_ParseDataStreams(RefObjItemLinkTables* pTables, const std::string& strDesc);
 // RefObjItem_IsWithinMaxStack (0x51ac70).
 BOOL RefObjItem_IsWithinMaxStack(const RefObjItem* pItem, WORD wCount);
 // RefObj_IsEquipItem (0x51ac90): asserts a NULL object and returns FALSE.

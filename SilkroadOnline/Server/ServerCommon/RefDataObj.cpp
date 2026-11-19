@@ -1,11 +1,14 @@
 #include "ServerCommon/RefDataObj.h"
 
+#include <errno.h>
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
 #include <algorithm>
 
 #include "BSLib/BSDebug.h"
+#include "BSLib/Util/StringCheck.h"
 #include "ServerCommon/RefDataQuest.h"
 #include "ServerFramework/ServerDataExtern.h"
 
@@ -260,6 +263,84 @@ static void RefObjItem_ReadRange(CRefRow& row, RefObjItemRange& r, BOOL bInc, BO
         r.Inc = 0.0f;
 }
 
+// A "cooltime:<id>" parameter (lower case, the ID decimal or "0x" hex): CoolTimeID = the ID,
+// CoolTime = the Param; FALSE (assert + log) when there is no ':', the hex value cannot be read
+// or errno reports EINVAL / ERANGE (errno is not cleared before).
+static BOOL RefObjItem_ReadCoolTime(RefObjItem& r, const std::string& strDesc,
+                                    const RefParam& param)
+{
+    std::string::size_type nColon = strDesc.find(":");
+    if (nColon != std::string::npos)
+    {
+        std::string strValue = strDesc.substr(nColon + 1, strDesc.size() - (nColon + 1));
+        int nValue = 0;
+        BOOL bRead = TRUE;
+        if (strValue.find("0x") != std::string::npos)
+            bRead = sscanf_s(strValue.c_str(), "%x", &nValue) > 0;
+        else
+            nValue = atoi(strValue.c_str());
+        if (bRead && errno != EINVAL && errno != ERANGE)
+        {
+            r.CoolTimeID = nValue;
+            r.CoolTime = param.Param;
+            return TRUE;
+        }
+    }
+    BSAssertFail();
+    LogPrintf(0x2000000, "invalid parameter has been assigned for item cooltime: %s, %s",
+              r.CodeName128.c_str(), param.Desc.c_str());
+    return FALSE;
+}
+
+// The skill of an item skill / fortress item: Params[0].Desc is the skill code name (as
+// written), its ID goes into Params[0].Param. An empty name or an unknown skill only shows a
+// message box.
+static void RefObjItem_BindSkill(RefObjItem& r, const char* pszNotSet, const char* pszUnknown)
+{
+    std::string strSkill = r.Params[0].Desc;
+    if (strSkill.empty())
+    {
+        BSMessageBoxPrintf(pszNotSet, r.CodeName128.c_str());
+        return;
+    }
+    CReferenceData::RefSkillByCodeNameMap& map = RefObj_GetData()->m_mapSkillByCodeName;
+    CReferenceData::RefSkillByCodeNameMap::iterator it = map.find(strSkill);
+    if (it == map.end() || !it->second)
+    {
+        BSMessageBoxPrintf(pszUnknown, strSkill.c_str());
+        return;
+    }
+    r.Params[0].Param = it->second->ID;
+}
+
+// FixedTermCosItem: 1, the comma separated slot values of Params[1].Desc, 0xFF. A value 0 ends
+// the list with a message box.
+static void RefObjItem_ReadFixedTermSlots(RefObjItem& r)
+{
+    const std::string& strDesc = r.Params[1].Desc;
+    r.m_setSlot.insert((BYTE)1);
+    std::string::size_type nPos = 0;
+    for (;;)
+    {
+        std::string::size_type nComma = strDesc.find(",", nPos);
+        if (nComma == std::string::npos && strDesc.size() <= nPos)
+            break;
+        // The length passed is the position of the comma, not the length of the value; atoi
+        // stops at the comma anyway.
+        BYTE btSlot = (BYTE)atoi(strDesc.substr(nPos, nComma).c_str());
+        if (!btSlot)
+        {
+            BSMessageBoxPrintf("FreeParam2_Desc is error, at FixedTermCosItem");
+            break;
+        }
+        r.m_setSlot.insert(btSlot);
+        if (nComma == std::string::npos)
+            break;
+        nPos = nComma + 1;
+    }
+    r.m_setSlot.insert((BYTE)0xFF);
+}
+
 int RefObjItem::Read(CRefRow& row, int nReserved)
 {
     int nID = RefObjCommon::Read(row, nReserved);
@@ -325,8 +406,34 @@ int RefObjItem::Read(CRefRow& row, int nReserved)
     for (int i = 0; i < PARAM_COUNT; ++i)
     {
         item >> Params[i].Param >> Params[i].Desc;
-        // Not ported yet: the per-parameter checks of the original (the "cooltime" parameter
-        // into CoolTimeID / CoolTime, the item skill binding of the consumables).
+        std::string strDesc;
+        String_ToLowerMbcs(Params[i].Desc.c_str(), &strDesc);
+        if (!strcmp(strDesc.c_str(), "xxx"))
+            continue;
+        if (strDesc.find("cooltime") != std::string::npos)
+        {
+            if (!RefObjItem_ReadCoolTime(*this, strDesc, Params[i]))
+                return 0;
+            continue;
+        }
+        if (RefTypeID_Is(TypeID, 0, 3, 3, 3, 1) || RefTypeID_Is(TypeID, 0, 3, 3, 3, 3))
+        {
+            if (i == 0)
+                Params[0].Param /= 1000;
+        }
+        else if (RefTypeID_Is(TypeID, 0, 3, 3, 13))
+        {
+            int nTID4 = TypeID >> 11;
+            if (i == 0 && nTID4 >= 1 && nTID4 <= 3)
+                RefObjItem_BindSkill(*this, "Ooops! Item skill is not set..!! [%s]",
+                                     "Ooops! Can't find Item bound skill [%s]");
+        }
+        else if (RefTypeID_Is(TypeID, 0, 3, 3, 1, 10) || RefTypeID_Is(TypeID, 0, 3, 3, 6, 2))
+        {
+            if (i == 0)
+                RefObjItem_BindSkill(*this, "Ooops! Fortress Item skill is not set..!! [%s]",
+                                     "Ooops! Can't find Fortress Item bound skill [%s]");
+        }
     }
     item >> MaxMagicOptCount;
 
@@ -357,10 +464,100 @@ int RefObjItem::Read(CRefRow& row, int nReserved)
         return 0;
     }
     item >> m_dw528;
-    // Not ported yet: the link tables / sDataStream parameters of 3/3/13/14 and 3/3/13/15
-    // (RefObjItem_ParseDataStreams 0x655fa0), the special item registration, the
-    // FixedTermCosItem free parameters and the avatar item check.
+
+    // The data stream parameters: Params[1..4] of 3/3/13/14, Params[1..2] of 3/3/13/15, those
+    // whose Param is 1.
+    BOOL bLimitItem = RefTypeID_Is(TypeID, 0, 3, 3, 13, 15);
+    if (RefTypeID_Is(TypeID, 0, 3, 3, 13, 14) || bLimitItem)
+    {
+        pLinkTables = new RefObjItemLinkTables;
+        int nCount = bLimitItem ? 3 : 5;
+        for (int i = 1; i < nCount; ++i)
+        {
+            if (Params[i].Param == 1)
+                RefObjItem_ParseDataStreams(pLinkTables, Params[i].Desc);
+        }
+    }
+
+    RefObjItem_RegisterSpecialItem(TypeID, RefObjItem_GetSpecialItemIDSet(), nID, CodeName128);
+    CSpecialCodeList* pList = CSpecialCodeList::GetItemList();
+    if (!pList)
+        BSAssertFail();
+    pList->ApplyToItem(this);
+
+    // FixedTermCosItem (3/3/3/2): the slot values of Params[1].Desc into m_setSlot.
+    if (RefTypeID_Is(TypeID, 0, 3, 3, 3, 2) && Params[1].Desc != "xxx")
+        RefObjItem_ReadFixedTermSlots(*this);
+
+    if (RefTypeID_Is(TypeID, 0, 3, 1, 7, 4))
+    {
+        BSMessageBoxPrintf("Ooops! Check TypeID! Applyed Avatar Item system. Why exist this event "
+                           "item! [%s]", CodeName128.c_str());
+        BSAssertFail();
+        return 0;
+    }
     return nID;
+}
+
+// The data stream objects of the tags (classes of RefDataMisc.h), NULL for an unknown tag.
+static sDataStream* RefObjItem_CreateDataStream(DWORD dwTag)
+{
+    switch (dwTag)
+    {
+    case 'UIU1': return new UIU;
+    case 'USU1': return new USU;
+    case 'PSU1': return new PSU;
+    case 'UIL1': return new UIL;
+    case 'USL1': return new USL;
+    case 'UQL1': return new UQL;
+    case 'BFI1': return new BUFF_ITEM;
+    case 'BCS1': return new BUF_CHARACTER_STATUS;
+    }
+    return NULL;
+}
+
+// The insert of the three maps: a name that is already there asserts (and keeps the first).
+static void RefObjItem_InsertDataStream(RefObjItemLinkTables::DataStreamMap& map,
+                                        sDataStream* pStream)
+{
+    if (map.find(pStream->m_strName) != map.end())
+        BSAssertFail();
+    map.insert(std::make_pair(pStream->m_strName, pStream));
+}
+
+void RefObjItem_ParseDataStreams(RefObjItemLinkTables* pTables, const std::string& strDesc)
+{
+    if (strDesc.size() > 0x80)
+        BSAssertFail();
+    std::string strTag;
+    int nPos = sDataStream_ExtractToken(strDesc, 0, NULL, "[", strTag);
+    for (;;)
+    {
+        nPos = sDataStream_ExtractToken(strDesc, nPos, NULL, ":", strTag);
+        sDataStream* pStream = RefObjItem_CreateDataStream(Util_PackFourCC(strTag));
+        if (!pStream)
+        {
+            // BUG(SM-082): an unknown tag asserts twice, then calls Parse through NULL.
+            BSAssertFail();
+            BSAssertFail();
+        }
+        if (!pStream->Parse(strDesc, &nPos))
+        {
+            BSAssertFail();
+            delete pStream;
+            return;
+        }
+        RefObjItem_InsertDataStream(pTables->mapAll, pStream);
+        if (pStream->m_nTarget == sDataStream::TARGET_A)
+            RefObjItem_InsertDataStream(pTables->mapA, pStream);
+        else if (pStream->m_nTarget == sDataStream::TARGET_P)
+            RefObjItem_InsertDataStream(pTables->mapP, pStream);
+        else
+            BSAssertFail();
+        nPos = sDataStream_ExtractToken(strDesc, nPos, ",", "[", strTag);
+        if (nPos == -1)
+            return;
+    }
 }
 
 BOOL RefObjItem_IsWithinMaxStack(const RefObjItem* pItem, WORD wCount)
