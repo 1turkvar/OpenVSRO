@@ -176,6 +176,11 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [SM-070](SM-070.md) | SR_ShardManager reference data | minor | The "already has this index" line of the collection book has three %s and two arguments |
 | [SM-071](SM-071.md) | SR_ShardManager reference data | major | A gacha free parameter with '<' but no '>' never finishes parsing |
 | [SM-072](SM-072.md) | SR_ShardManager reference data | minor | A gacha item set row with an unknown object crashes the reader |
+| [SM-080](SM-080.md) | SR_ShardManager reference data | minor | A LOSE gacha set whose rows cannot share the remainder hangs the build |
+| [SM-081](SM-081.md) | SR_ShardManager reference data | minor | A gacha item set without gacha code crashes the win / lose table |
+| [SM-082](SM-082.md) | SR_ShardManager reference data | minor | An unknown data stream tag of an item crashes the item reader |
+| [SM-083](SM-083.md) | SR_ShardManager shard DB | minor | The mixed-case table names of the SQL keyword check never match |
+| [SM-084](SM-084.md) | SR_ShardManager shard DB | minor | A failed reference table load leaves a dangling table pointer in the reference data |
 | [SM-100](SM-100.md) | SR_ShardManager climate | minor | A second climate row with the same ID leaks its CClimate |
 | [SM-101](SM-101.md) | SR_ShardManager climate | minor | Rain and snow amounts wrap instead of being held at 255 |
 | [SM-102](SM-102.md) | SR_ShardManager game worlds | minor | A reused game world layer keeps the old create parameter list |
