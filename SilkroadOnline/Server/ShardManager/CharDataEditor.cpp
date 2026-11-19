@@ -272,7 +272,7 @@ bool CCharDataSelector::ReadRequest(CMsg* pMsg, DWORD dwRequestID, std::string* 
         {
             if (!g_pMainProcess)
                 BSAssertFail();
-            if (!CharName_IsValid(strName))
+            if (!g_pMainProcess->IsValidCharName(strName))
                 return false;
             if (pQuery->byRead == CDS_NAME_NOT_IN_GAME &&
                 !CharDataEditor_CheckNotInGame(this, strName))
@@ -473,7 +473,7 @@ bool IsValidName(const std::string& strName)
 {
     if (!g_pMainProcess)
         BSAssertFail();
-    return CharName_IsValid(strName) != FALSE;
+    return g_pMainProcess->IsValidCharName(strName) != FALSE;
 }
 
 // Reads the character name and checks it (name rule, the character must be offline).

@@ -131,8 +131,8 @@ void SuspectedUser_LoadFromFile(CMainProcess* pProcess, DWORD dwCommand)
     SuspectedUser_SendCommand(&vecJID, pProcess, dwCommand);
 }
 
-void SuspectedUser_SendCommand(std::vector<DWORD>* pvecJID, CMainProcess* pProcess,
-                               DWORD dwCommand)
+DWORD SuspectedUser_SendCommand(std::vector<DWORD>* pvecJID, CMainProcess* pProcess,
+                                DWORD dwCommand)
 {
     std::set<DWORD>& setSuspected = MainProcess_GetSuspectedUsers(pProcess);
     if (dwCommand < 2)
@@ -162,11 +162,14 @@ void SuspectedUser_SendCommand(std::vector<DWORD>* pvecJID, CMainProcess* pProce
             }
         }
         CMainProcess::BroadcastToGameServers(pMsg, NULL);
-        return;
+        return 1;
     }
 
     if (dwCommand != 2)
+    {
         LogPrintf(0x2000000, "Unhandled Detail Command (%d)", dwCommand);
+        return 2;
+    }
     std::string strList;
     for (std::set<DWORD>::iterator it = setSuspected.begin(); it != setSuspected.end(); ++it)
     {
@@ -178,6 +181,7 @@ void SuspectedUser_SendCommand(std::vector<DWORD>* pvecJID, CMainProcess* pProce
         pvecJID->push_back(*it);
     }
     LogPrintf(0x2000000, "Registered suspected user list : %s", strList.c_str());
+    return 1;
 }
 
 // ---------------------------------------------------------------------------------------------

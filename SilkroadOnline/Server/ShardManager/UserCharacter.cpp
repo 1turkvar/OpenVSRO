@@ -12,6 +12,7 @@
 #include "ServerFramework/ServerDataExtern.h"
 #include "ShardManager/ClientManager.h"
 #include "ShardManager/MainProcess.h"
+#include "ShardManager/GameWorld.h"
 #include "ShardManager/ShardMainExtern.h"
 
 namespace
@@ -260,7 +261,7 @@ BOOL CUser::SelectCharacter(const char* pszCharName, CMsg* pExtra, BYTE byMode, 
         else if (pChar->m_pWorldPos)
         {
             Asserted(g_pGameWorldMgr);
-            if (GameWorldMgr_IsCharInLayer(pChar->m_pWorldPos))
+            if (CGameWorldMgr::IsCharInLayer(pChar->m_pWorldPos))
                 m_GameWorld.SetFromCharPos(pChar->m_pWorldPos);
         }
     }

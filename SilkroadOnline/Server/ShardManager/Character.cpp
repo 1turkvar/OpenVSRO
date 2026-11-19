@@ -13,6 +13,7 @@
 #include "ShardManager/MainProcess.h"
 #include "ShardManager/ShardData.h"
 #include "ShardManager/ShardMainExtern.h"
+#include "ShardManager/TrainingCamp.h"
 
 namespace
 {
@@ -375,7 +376,7 @@ DWORD CCharacter_GetTrainingCampID(CCharacter* pChar)
     CTrainingCampCommon* pCamp = TrainingCampMgr_FindCampByChar(dwCharID, g_pTrainingCampManager);
     if (!pCamp)
         return 0;
-    return TrainingCampCommon_GetID(pCamp);
+    return pCamp->GetID();
 }
 
 // CCharacter::DBLoad (0x42b270): the _Char row of dwCharID, the rows of table 0x1A (the one

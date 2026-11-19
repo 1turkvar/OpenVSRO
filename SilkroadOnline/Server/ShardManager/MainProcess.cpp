@@ -369,7 +369,7 @@ void CMainProcess::OnUnhandledMsg(CMsg* pMsg, DWORD, DWORD, CMassiveMsg*)
         LogPrintf(0x2000001,
                   "unknown packet sender detected!!! will be disconnected (account_id: %s)",
                   pUser->m_LoginInfo.strAccountID.c_str());
-        DisconnectUser(dwJID, -1);
+        DisconnectUser(dwJID, 0xFF);
         pMsg->SkipRemaining();
     }
     else
@@ -409,7 +409,7 @@ void CMainProcess::OnRelayFailed(WORD wOpcode, DWORD dwContext)
                 }
                 if ((unsigned)wOpcode - 0x7802 <= 2)
                 {
-                    DisconnectUser(dwContext, -1);
+                    DisconnectUser(dwContext, 0xFF);
                     return;
                 }
             }
@@ -533,7 +533,7 @@ void CMainProcess::TickPartyMatchExpiry()
 void CMainProcess::OnTickUserPlayTime()
 {
     DWORD dwNow = GetTickCount();
-    GetSingleton_CClientManager()->AddPlayTime((dwNow - m_dwPlayTimeTick) / 1000);
+    GetSingleton_CClientManager()->AddPlayTime((BYTE)((dwNow - m_dwPlayTimeTick) / 1000));
     m_dwPlayTimeTick = GetTickCount();
 }
 
@@ -870,8 +870,3 @@ DWORD MainProcess_GetBodySession(WORD wBodyID)
     return pCord->dwSessionID;
 }
 
-// CMainProcess::OnMsg_A207 (0x40ea50) is MainProcess_OnMsg_A207 of SM_world1.
-void CMainProcess::OnMsg_A207(CMsg* pMsg, DWORD, DWORD, CMassiveMsg*)
-{
-    MainProcess_OnMsg_A207(pMsg);
-}

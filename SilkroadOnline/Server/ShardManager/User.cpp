@@ -97,7 +97,7 @@ void GameWorldContext::Read(CMsg* pMsg)
 
 GameWorldContextEX::GameWorldContextEX()
 {
-    m_dw24 = 0;
+    m_pGameWorld = NULL;
     Reset();
 }
 
@@ -160,7 +160,7 @@ CUser::CUser()
     m_dwTrainingCampID = 0;
     m_dwCampRegID = 0;
     m_byCountry = 0;
-    m_dw24C = 0;
+    m_dwMatchEntryID = 0;
     Reset();
 }
 
@@ -177,10 +177,10 @@ void CUser::Reset()
         PartyManager_RemoveMember(Asserted(g_pPartyManager), m_PartyMember.m_dwPartyID, dwJID, 1);
     }
     m_PartyMember.Clear();
-    if (m_dw24C)
+    if (m_dwMatchEntryID)
     {
-        PartyManager_OnCharLogout(Asserted(g_pPartyManager), this, m_dw24C);
-        m_dw24C = 0;
+        PartyManager_OnCharLogout(Asserted(g_pPartyManager), this, m_dwMatchEntryID);
+        m_dwMatchEntryID = 0;
     }
     if (m_dwCampRegID)
     {

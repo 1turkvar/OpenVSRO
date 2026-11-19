@@ -39,13 +39,5 @@ BOOL MainProcess_RelayToGlobalManager(CMsg* pMsg);
 BOOL MainProcess_SendToServerBody(CMsg* pMsg, WORD wBodyID, DWORD dwJID);
 // CMainProcess_GetServerBodyField13: the session of the server body wBodyID, 0 without one.
 DWORD MainProcess_GetBodySession(WORD wBodyID);
-// MeterRateConfig_GetStatic (0x41b9b0): the two meter rate thresholds in hours
-// (HourForMeterRateLevel).
-const BYTE* MeterRateConfig_GetStatic();
 
 // ---------------------------------------------------------------------------------------------
-// Provided by SM_main3 (CUser)
-
-class CUser;
-// CUser_SetPlayTimeFlagAndSend (CMainProcess::OnMsg_231F per user).
-void CUser_SetPlayTimeFlagAndSend(WORD wFlag, CUser* pUser);

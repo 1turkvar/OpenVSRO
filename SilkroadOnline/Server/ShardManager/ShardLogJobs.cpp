@@ -118,12 +118,12 @@ BOOL ServerEventLog_LogReward(DWORD dwJID, CServerEvent* pEvent)
             return FALSE;
         }
         // The game world context of the user (CUser + 0x1F0): region X / Z bytes, position.
-        const GameWorldContext* pContext = User_GetGameWorldPos(pUser);
+        const GameWorldContext* pContext = &pUser->m_GameWorld;
         hr = StringCchPrintfA(szDesc, SHARD_LOG_TEXT_SIZE,
                               "CharName[%s] RegionXZ[%d,%d] Position[%0.2f, %0.2f, %0.2f]",
-                              pUser->GetCharName(), LOBYTE(pContext->wRegionID),
-                              HIBYTE(pContext->wRegionID), (double)pContext->fX,
-                              (double)pContext->fY, (double)pContext->fZ);
+                              pUser->GetCharName(), LOBYTE(pContext->m_wRegionID),
+                              HIBYTE(pContext->m_wRegionID), (double)pContext->m_fX,
+                              (double)pContext->m_fY, (double)pContext->m_fZ);
     }
     if (hr != S_OK)
     {

@@ -179,7 +179,7 @@ public:
     void Clear();                                       // 0x65c0b0
     // CGameWorldMgr::IsCharInLayer (0x65c170): the layer the character was in still exists
     // with the same create time.
-    static bool IsCharInLayer(const GameWorldCharPos* pChar);
+    static bool IsCharInLayer(const CCharInstanceGameWorldData* pChar);
     // CGameWorldMgr::OpenLayer (0x65c200): *pbyResult 1, 2 (registry) or 6 (no world) and the
     // results of CGameWorld::CreateLayer.
     GameWorldLayer* OpenLayer(BYTE* pbyResult, WORD wWorldID, const sGameWorldCreateParam* pParam);

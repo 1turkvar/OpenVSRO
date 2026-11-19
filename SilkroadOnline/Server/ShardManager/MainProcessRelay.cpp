@@ -201,7 +201,7 @@ void CMainProcess::OnMsg_7C84(CMsg* pMsg, DWORD, DWORD, CMassiveMsg*)
         LogPrintf(0, "OnSR_MENTOR_ACTIVATE_MENTOR_EXP_BUFF_REQ : Invalid GameServer "
                      "MentorName(%s)",
                   strSecond.c_str());
-        DisconnectUser(pSecond->m_LoginInfo.dwJID, -1);
+        DisconnectUser(pSecond->m_LoginInfo.dwJID, 0xFF);
     }
 
     pBuff = g_pBSNet->AllocMsg(FALSE);
@@ -216,7 +216,7 @@ void CMainProcess::OnMsg_7C84(CMsg* pMsg, DWORD, DWORD, CMassiveMsg*)
         LogPrintf(0, "OnSR_MENTOR_ACTIVATE_MENTOR_EXP_BUFF_REQ : Invalid GameServer "
                      "MentorName(%s)",
                   strFirst.c_str());
-        DisconnectUser(pFirst->m_LoginInfo.dwJID, -1);
+        DisconnectUser(pFirst->m_LoginInfo.dwJID, 0xFF);
     }
 }
 

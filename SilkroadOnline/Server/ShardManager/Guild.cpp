@@ -152,17 +152,6 @@ void GuildWarRecord_WriteToMsg(const CInstanceGuildWar* pWar, CMsg* pMsg)
     pMsg->WriteBytes(&pWar->PointGain[1], 4);
 }
 
-DWORD CCharacter_GetTrainingCampID(CCharacter* pCharacter)
-{
-    DWORD dwCharID = pCharacter->GetPCRecord()->CharID;
-    if (!g_pTrainingCampManager)
-        BSAssertFail();
-    CTrainingCampCommon* pCamp = TrainingCampMgr_FindCampByChar(dwCharID,
-                                                                g_pTrainingCampManager);
-    if (!pCamp)
-        return 0;
-    return pCamp->GetID();
-}
 
 // ---------------------------------------------------------------------------------------------
 // CAlliance (DB side)
@@ -1676,7 +1665,7 @@ WORD CGuildManager::IsValidGuildName(const char* pszName)
     std::string strName(pszName);
     if (!g_pMainProcess)
         BSAssertFail();
-    if (!CharName_IsValid(strName))
+    if (!g_pMainProcess->IsValidCharName(strName))
         return 0x4C19;
     if (DBIsExistingGuildName(pszName))
         return 0x4C1A;

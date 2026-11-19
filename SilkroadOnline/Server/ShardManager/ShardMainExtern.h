@@ -14,6 +14,7 @@
 #include "ServerCommon/ShardDB.h"
 #include "ServerCommon/TableKeeper.h"
 #include "ShardManager/ShardDBQueries.h"
+#include "ShardManager/ShardMaintainer.h"
 
 // What the main process, the client manager and the application object of SR_ShardManager call
 // in subsystems that are ported by other groups. Only the calls made here are declared; the
@@ -27,62 +28,6 @@ class CCharInstanceGameWorldData;
 struct sCharCreateData;
 
 // ---------------------------------------------------------------------------------------------
-// Provided by SM_admin1 (ShardMaintainer.h): the timer list of the main process uses the same
-// template as CShardMaintainer (vtable + vector of 0x18-byte entries). Identical copy; delete at
-// merge and include ShardMaintainer.h.
-#ifndef SHARD_SCHEDULED_CALLBACKER_DEFINED
-#define SHARD_SCHEDULED_CALLBACKER_DEFINED
-template <class T>
-class CScheduledCallbackerK
-{
-public:
-    typedef void (T::*PFN_CALLBACK)();
-
-    struct ENTRY
-    {
-        DWORD           dwElapsed;      // +00
-        DWORD           dwPeriod;       // +04  ms
-        T*              pObject;        // +08
-        DWORD           dwReserved;     // +0C
-        PFN_CALLBACK    pfnCallback;    // +10
-        int             nThisAdjust;    // +14
-    };
-
-    virtual ~CScheduledCallbackerK() {}
-
-    void Add(DWORD dwPeriod, T* pObject, PFN_CALLBACK pfnCallback)
-    {
-        ENTRY e;
-        e.dwElapsed = 0;
-        e.dwPeriod = dwPeriod;
-        e.pObject = pObject;
-        e.dwReserved = 0;
-        e.pfnCallback = pfnCallback;
-        e.nThisAdjust = 0;
-        m_vecEntry.push_back(e);
-    }
-
-    void Update(DWORD dwElapsed)
-    {
-        if (!dwElapsed)
-            return;
-        for (size_t i = 0; i < m_vecEntry.size(); ++i)
-        {
-            ENTRY& e = m_vecEntry.at(i);
-            e.dwElapsed += dwElapsed;
-            if (e.dwElapsed >= e.dwPeriod)
-            {
-                e.dwElapsed -= e.dwPeriod;
-                T* pThis = (T*)((BYTE*)e.pObject + e.nThisAdjust);
-                (pThis->*e.pfnCallback)();
-            }
-        }
-    }
-
-public:
-    std::vector<ENTRY>  m_vecEntry;     // +04
-};
-#endif
 
 // ---------------------------------------------------------------------------------------------
 // Configuration and packet helpers (SM_main2, ShardData.cpp; sCharCreateData in ShardData.h).
@@ -349,10 +294,6 @@ BOOL AQ_CharDataEditor2_Init(AQ_Base* pJob, const std::string& strNewName, CMsg*
                              DWORD dwJID, BYTE byType, DWORD dwID,
                              const std::string& strOldName);
 
-// The suspected user list of the main process: applies the 0x4014 command (0 or 1 with a JID
-// list) and returns its result.
-DWORD SuspectedUser_SendCommand(std::vector<DWORD>* pvecJID, CMainProcess* pProcess,
-                                DWORD dwCommand);
 
 // The billing web object (CCgiCallForMuiltiFarmMgr 0x8A8938, sm-admin).
 class CCgiCallForMuiltiFarmMgr;
@@ -389,10 +330,6 @@ CTimeSpan ShardMaintainer_GetRemainUntilPermanentDelete(const CDateTime& dtNow,
 // sUserLoginInfo_BindServerBody (0x429490).
 bool GameWorldMgr_IsCharInLayer(const CCharInstanceGameWorldData* pPos);
 BOOL sUserLoginInfo_BindServerBody(sUserLoginInfo* pInfo, WORD wBodyID);
-// Defined by SM_main4: CCharacter_GetTrainingCampID (0x42c270), CCharacter_DBAddNewChar
-// (0x429c80, the new CharID of the user's create data, 0 or less on failure).
-DWORD CCharacter_GetTrainingCampID(CCharacter* pChar);
-int CCharacter_DBAddNewChar(CUser* pUser);
 // Defined by SM_main4 (MainProcess.cpp): CMainProcess_GetServerBodyIDIfGameServer (0x40dea0,
 // the peer body of a session when it runs) and CMainProcess_GetServerBodyField13 (0x40ded0,
 // MainProcess_GetBodySession of SM_world1's ShardWorld1Extern.h). SM_world1 / party:

@@ -692,7 +692,7 @@ void CMessengerMgr::OnFriendListRequest(CMsg* pMsg)
     if (!pMessenger)
         return;
     DWORD dwSessionID = pUser->GetSessionID();
-    DWORD dw1C8 = pUser->GetDw1C8();
+    DWORD dw1C8 = pUser->GetPrevSessionID();
     CMsg* pReply = AllocMsg(MSG_MESSENGER_NOTIFY);
     *pReply << (BYTE)7 << pUser->GetJID();
     pMessenger->WriteFriendList(pReply);

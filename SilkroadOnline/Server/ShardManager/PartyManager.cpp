@@ -251,7 +251,7 @@ BOOL PartyMatchEntry::WriteToMsg(CMsg* pMsg)
     *pMsg << pszName;
 
     BYTE byCount = m_pParty ? (BYTE)m_pParty->m_vecMember.size() : 1;
-    *pMsg << pMaster->GetByte250() << byCount << m_byPartyType << m_byPurpose << m_byMinLevel
+    *pMsg << pMaster->GetCountry() << byCount << m_byPartyType << m_byPurpose << m_byMinLevel
           << m_byMaxLevel << m_strTitle.c_str();
     return TRUE;
 }

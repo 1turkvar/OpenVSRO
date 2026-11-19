@@ -2,6 +2,7 @@
 // requests of the GlobalManager, the shard maintainer, the SMC console and the billing.
 
 #include "ShardManager/MainProcess.h"
+#include "ShardManager/MainProcessWorld1.h"
 
 #include <vector>
 

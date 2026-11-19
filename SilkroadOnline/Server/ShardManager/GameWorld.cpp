@@ -1,4 +1,5 @@
 #include "ShardManager/GameWorld.h"
+#include "ShardManager/ClientManagerWorld1.h"
 
 #include <algorithm>
 
@@ -287,15 +288,15 @@ BYTE CGameWorld::EnterLayer(WORD wLayerID, CUser* pUser)
         return 6;
     }
     DWORD dwCharID = pUser->GetCharID();
-    GameWorldContext* pPos = User_GetGameWorldPos(pUser);
+    GameWorldContextEX* pPos = &pUser->m_GameWorld;
     if (pLayer->m_mapMember.find(dwCharID) != pLayer->m_mapMember.end() || !pPos)
     {
         BSAssertFail();
         return 2;
     }
-    pPos->wWorldID = (WORD)m_pRef->ID;
-    pPos->wLayerID = pLayer->m_wLayerID;
-    pPos->pGameWorld = this;
+    pPos->m_wWorldID = (WORD)m_pRef->ID;
+    pPos->m_wLayerID = pLayer->m_wLayerID;
+    pPos->m_pGameWorld = this;
     pLayer->m_dwEmptySince = 0;
     pLayer->m_mapMember.insert(std::make_pair(pUser->GetCharID(), pUser));
     return 1;
@@ -506,15 +507,15 @@ void CGameWorldMgr::Clear()
     m_mapWorld.clear();
 }
 
-bool CGameWorldMgr::IsCharInLayer(const GameWorldCharPos* pChar)
+bool CGameWorldMgr::IsCharInLayer(const CCharInstanceGameWorldData* pChar)
 {
     if (!pChar)
     {
         BSAssertFail();
         return false;
     }
-    WORD wWorldID = pChar->wWorldID;
-    WORD wLayerID = pChar->wLayerID;
+    WORD wWorldID = (WORD)pChar->WorldID;
+    WORD wLayerID = (WORD)pChar->LayerID;
     if (wWorldID >= 0xFFFF)
         BSAssertFail();
     CGameWorld* pWorld = GetInstance()->FindWorld(wWorldID);
@@ -524,7 +525,7 @@ bool CGameWorldMgr::IsCharInLayer(const GameWorldCharPos* pChar)
     if (!pLayer)
         return false;
     DWORD dwCreateTime = 0;
-    RefObj_PackTypeID(dwCreateTime, pChar->awCreateTime);
+    RefObj_PackTypeID(dwCreateTime, (const WORD*)&pChar->OpenedTime);
     return pLayer->m_dwCreateTime == dwCreateTime;
 }
 
@@ -587,13 +588,13 @@ BYTE CGameWorldMgr::EnterWorld(CUser* pUser, DWORD dwWorldLayer)
 
 BYTE CGameWorldMgr::OnUserLogout(CUser* pUser)
 {
-    GameWorldContext* pPos = User_GetGameWorldPos(pUser);
-    if (!pPos->pGameWorld)
+    GameWorldContextEX* pPos = &pUser->m_GameWorld;
+    if (!pPos->m_pGameWorld)
         return 2;
-    CGameWorld* pWorld = FindWorld(pPos->wWorldID);
+    CGameWorld* pWorld = FindWorld(pPos->m_wWorldID);
     if (!pWorld)
         return 6;
-    return pWorld->LeaveLayer(pUser, pPos->wLayerID);
+    return pWorld->LeaveLayer(pUser, pPos->m_wLayerID);
 }
 
 void CGameWorldMgr::ReserveEnter(const WORD* pwWorldLayer, CUser* pUser)

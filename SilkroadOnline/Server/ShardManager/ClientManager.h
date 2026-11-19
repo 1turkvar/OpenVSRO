@@ -33,8 +33,8 @@ enum
 };
 
 // The users of the shard (CMainProcess + 0x421B8, 0x140 bytes; g_pClientManager 0x85884C).
-// The constructor is ported here (it registers the singleton); the lookups and the user life
-// cycle belong to the CUser / CClientManager owner (declared below, defined there).
+// The constructor and OnPrepareUser are in ClientManager.cpp; the lookups, the user life cycle
+// and the server shutdown handling in ClientManagerWorld1.cpp.
 class CClientManager
 {
 public:
@@ -44,28 +44,47 @@ public:
     // CClientManager::dtor (vf00 0x40bd60 is the deleting destructor)
     virtual ~CClientManager();
 
-    // Provided by the owner (0x404380, 0x4043f0, ...).
+    // 0x404380 / 0x4043f0
     CUser* FindUserByJID(DWORD dwJID);
     CUser* FindUserByCharName(const std::string& strName);
+    // The CharID -> user hash_map at +0x10C (filled by RegisterCharacter), inlined in the
+    // original. NULL when not found.
+    CUser* FindUserByCharID(DWORD dwCharID)
+    {
+        stdext::hash_map<DWORD, CUser*>::iterator it = m_hmapUserByCharID.find(dwCharID);
+        if (it == m_hmapUserByCharID.end())
+            return NULL;
+        return it->second;
+    }
     // CClientManager::OnPrepareUser (0x404450): the 0x6204 request; returns a result code and
     // the JID.
     WORD OnPrepareUser(CMsg* pMsg, DWORD* pdwJID);
     // CClientManager::RegisterCharacter: selects the character for the 0x7802 enter.
     BOOL RegisterCharacter(CUser* pUser, const char* pszCharName, BYTE byMode, CMsg* pExtra,
                            WORD* pwResult);
+    // CClientManager::RemoveUserByJID (0x404e60)
+    BOOL RemoveUserByJID(DWORD dwJID);
+    // CClientManager::ReleaseUser (0x404ee0): out of the name, CharID and user maps and back to
+    // the pool (the JID map entry stays with the caller).
+    void ReleaseUser(CUser* pUser);
+    // CClientManager::TickUserTimeouts (0x405850, every 5 seconds)
     void TickUserTimeouts();
-    // ForEachUser_42AC20: play time of every user advanced by dwSeconds.
-    void AddPlayTime(DWORD dwSeconds);
-    // ForEachUser_Set231F
+    // ForEachUser_42AC20 (0x405a50): play time of every user advanced by bySeconds.
+    void AddPlayTime(BYTE bySeconds);
+    // ForEachUser_Set231F (0x4059e0)
     void SetPlayTimeFlag(WORD wFlag);
+    // CClientManager::OnServerDisconnected (0x405110, CMainProcess::vf42)
     void OnServerDisconnected(SERVER_CORD* pCord, SERVER_BODY* pPeer);
+    // 0x405150 / 0x405670
+    void OnGameServerDown(SERVER_CORD* pCord);
+    void OnAgentServerDown(SERVER_CORD* pCord);
     // GetUserField244ByJID: the character count, -1 without user.
     int GetCharCountByJID(DWORD dwJID);
     // UserCall_42A6A0 (CUser::DeleteCharTemporal of the user).
     BOOL DeleteCharTemporal(DWORD dwJID, const char* pszCharName);
-    // CClientManager::SerializeUserList: the users for the GlobalManager's 0x620C; FALSE when
-    // there is nothing to send.
-    BOOL SerializeUserList(ServerFramework::CMassiveMsg* pMsg);
+    // CClientManager::SerializeUserList (0x4058f0, CMainProcess::vf43): the users for the
+    // GlobalManager's 0x620C; false when there is nothing to send.
+    bool SerializeUserList(ServerFramework::CMassiveMsg* pMsg);
 
 public:
     CChunkAllocatorST<CCharacter>               m_CharPool;         // +004

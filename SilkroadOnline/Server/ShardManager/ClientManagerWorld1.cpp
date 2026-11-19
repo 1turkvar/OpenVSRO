@@ -31,28 +31,27 @@ enum
 // ---------------------------------------------------------------------------------------------
 // GameWorldContext, sUserLoginInfo
 
-void GameWorldContext_Reset(GameWorldContext* pContext)
+void GameWorldContextEX::Reset()
 {
-    pContext->fZ = 0.0f;
-    pContext->wWorldID = 1;
-    pContext->wLayerID = 1;
-    pContext->fY = 0.0f;
-    pContext->fX = 0.0f;
-    pContext->wRegionID = 0;
-    pContext->dwCreateTime = 0;
-    pContext->pGameWorld = NULL;
+    m_fZ = 0.0f;
+    m_wWorldID = 1;
+    m_wLayerID = 1;
+    m_fY = 0.0f;
+    m_fX = 0.0f;
+    m_wRegionID = 0;
+    m_dwCreateTime = 0;
+    m_pGameWorld = NULL;
 }
 
-void GameWorldContext_SetFromCharPos(GameWorldContext* pContext,
-                                     const GameWorldCharPos* pChar)
+void GameWorldContext::SetFromCharPos(const CCharInstanceGameWorldData* pPos)
 {
-    pContext->wWorldID = pChar->wWorldID;
-    pContext->wLayerID = pChar->wLayerID;
-    pContext->wRegionID = pChar->wRegionID;
-    pContext->fX = (float)pChar->nPosX;
-    pContext->fY = (float)pChar->nPosY;
-    pContext->fZ = (float)pChar->nPosZ;
-    RefObj_PackTypeID(pContext->dwCreateTime, pChar->awCreateTime);
+    m_wWorldID = (WORD)pPos->WorldID;
+    m_wLayerID = (WORD)pPos->LayerID;
+    m_wRegionID = (WORD)pPos->RegionID;
+    m_fX = (float)pPos->PosX;
+    m_fY = (float)pPos->PosY;
+    m_fZ = (float)pPos->PosZ;
+    RefObj_PackTypeID(m_dwCreateTime, (const WORD*)&pPos->OpenedTime);
 }
 
 BOOL sUserLoginInfo_BindServerBody(sUserLoginInfo* pInfo, WORD wBodyID)
@@ -122,7 +121,7 @@ void CUser::AddPlayTime(BYTE bySeconds)
 {
     if (GetState() != USER_STATE_IN_GAME_WORLD1)
         return;
-    WORD& wPlayTime = m_LoginInfo.w176;
+    WORD& wPlayTime = m_LoginInfo.wPlayTime;
     int nLevel = User_GetMeterRateLevel(wPlayTime);
     // Above the second threshold the play time stops counting.
     if (nLevel != 2)
@@ -137,7 +136,7 @@ BYTE CUser::SendPlayTime()
     pMsg->SetOpcode(MSG_SHARD_PLAY_TIME);
     DWORD dwJID = m_LoginInfo.dwJID;
     pMsg->WriteBytes(&dwJID, 4);
-    pMsg->WriteBytes(&m_LoginInfo.w176, 2);
+    pMsg->WriteBytes(&m_LoginInfo.wPlayTime, 2);
     if (!g_pMainProcess)
         BSAssertFail();
     return (BYTE)MainProcess_SendToServerBody(pMsg, m_LoginInfo.wGameServerBodyID, 0);
@@ -157,7 +156,7 @@ void CUser::NotifyStartPlayTime()
         DWORD dwJIDToClose = m_LoginInfo.dwJID;
         if (!g_pMainProcess)
             BSAssertFail();
-        MainProcess_DisconnectUser(dwJIDToClose, 0xFF);
+        CMainProcess::DisconnectUser(dwJIDToClose, 0xFF);
     }
 }
 
@@ -171,21 +170,6 @@ BOOL User_HasGMLevelForIP(CUser* pUser)
     return g_pGMLevelManager->HasGMLevelForIP(pUser->m_LoginInfo.b015);
 }
 
-// The accessors the other groups declared for the CUser owner.
-DWORD CUser::GetCharID() const
-{
-    return m_LoginInfo.dwCharID;
-}
-
-const std::string& CUser::GetCharNameStr() const
-{
-    return m_LoginInfo.strCharName;
-}
-
-GameWorldContext* User_GetGameWorldPos(CUser* pUser)
-{
-    return &pUser->m_GameWorld;
-}
 
 // ---------------------------------------------------------------------------------------------
 // CClientManager
@@ -217,7 +201,7 @@ int CClientManager::GetCharCountByJID(DWORD dwJID)
     stdext::hash_map<DWORD, CUser*>::iterator it = m_hmapUserByJID.find(dwJID);
     if (it == m_hmapUserByJID.end())
         return -1;
-    return (int)it->second->m_dwCharCount;
+    return (int)it->second->GetCharCount();
 }
 
 BOOL CClientManager::DeleteCharTemporal(DWORD dwJID, const char* pszCharName)
@@ -412,7 +396,7 @@ void CClientManager::TickUserTimeouts()
             {
                 if (!g_pMainProcess)
                     BSAssertFail();
-                MainProcess_DisconnectUser(it->first, 5);
+                CMainProcess::DisconnectUser(it->first, 5);
             }
         }
         it = itNext;
@@ -435,7 +419,7 @@ bool CClientManager::SerializeUserList(ServerFramework::CMassiveMsg* pMsg)
         pMsg->WriteString(info.strAccountID.c_str());
         pMsg->Write(&info.wAgentBodyID, 2);
         pMsg->Write(&info.dw170, 6);
-        pMsg->Write(&info.w176, 2);
+        pMsg->Write(&info.wPlayTime, 2);
     }
     return true;
 }
@@ -443,7 +427,7 @@ bool CClientManager::SerializeUserList(ServerFramework::CMassiveMsg* pMsg)
 void CClientManager::SetPlayTimeFlag(WORD wFlag)
 {
     for (std::set<CUser*>::iterator it = m_setUser.begin(); it != m_setUser.end(); ++it)
-        CUser_SetPlayTimeFlagAndSend(wFlag, *it);
+        (*it)->SetPlayTimeFlagAndSend(wFlag);
 }
 
 void CClientManager::AddPlayTime(BYTE bySeconds)
@@ -455,7 +439,7 @@ void CClientManager::AddPlayTime(BYTE bySeconds)
 // ---------------------------------------------------------------------------------------------
 // The main process on the users
 
-void MainProcess_DisconnectUser(DWORD dwJID, BYTE byFlags)
+void CMainProcess::DisconnectUser(DWORD dwJID, BYTE byFlags)
 {
     if (!g_pClientManager)
         BSAssertFail();
@@ -498,7 +482,7 @@ void MainProcess_DisconnectUser(DWORD dwJID, BYTE byFlags)
     }
 }
 
-void MainProcess_SendSwitchSession(CUser* pUser)
+void CMainProcess::SendSwitchSession(CUser* pUser)
 {
     DWORD dwJID = pUser->m_LoginInfo.dwJID;
     pUser->m_dwState = USER_STEP_SWITCHED_WORLD1;
@@ -506,12 +490,12 @@ void MainProcess_SendSwitchSession(CUser* pUser)
     CMsg* pMsg = g_pNetEngine->AllocMsg(FALSE);
     pMsg->SetOpcode(MSG_SHARD_GS_SWITCH_SESSION);
     pMsg->WriteBytes(&dwJID, 4);
-    pMsg->WriteBytes(&pUser->m_LoginInfo.w176, 2);
+    pMsg->WriteBytes(&pUser->m_LoginInfo.wPlayTime, 2);
     if (!MainProcess_SendToServerBody(pMsg, pUser->m_LoginInfo.wGameServerBodyID, dwJID))
-        MainProcess_DisconnectUser(dwJID, 0xFF);
+        CMainProcess::DisconnectUser(dwJID, 0xFF);
 }
 
-void MainProcess_OnMsg_A207(CMsg* pMsg)
+void CMainProcess::OnMsg_A207(CMsg* pMsg, DWORD, DWORD, ServerFramework::CMassiveMsg*)
 {
     DWORD dwJID;
     BYTE byResult;
@@ -529,7 +513,7 @@ void MainProcess_OnMsg_A207(CMsg* pMsg)
                   "OnSR_PREPARE_USER_ACK() - login sequence of [%s] is broken. will be banned "
                   "[desired: %d, cur_state: %d]",
                   pUser->m_LoginInfo.strCharName.c_str(), 4, HIWORD(pUser->m_dwState));
-        MainProcess_DisconnectUser(dwJID, 0xFF);
+        CMainProcess::DisconnectUser(dwJID, 0xFF);
         return;
     }
     BOOL bOk;
@@ -544,12 +528,12 @@ void MainProcess_OnMsg_A207(CMsg* pMsg)
     }
     if (bOk)
     {
-        MainProcess_SendSwitchSession(pUser);
+        CMainProcess::SendSwitchSession(pUser);
         return;
     }
     LogPrintf(0,
               "CHANGE_CONTENT_SERVER_ACK() - agent returned error. session will be closed... "
               "[%s >> error_code: %d]",
               pUser->m_LoginInfo.strCharName.c_str(), byError);
-    MainProcess_DisconnectUser(dwJID, 0xFF);
+    CMainProcess::DisconnectUser(dwJID, 0xFF);
 }

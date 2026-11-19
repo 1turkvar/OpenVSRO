@@ -87,8 +87,6 @@ void GuildWarRecord_SetPointGain(CInstanceGuildWar* pWar, DWORD nIndex, int nVal
 // point index, lodged gold, the two guilds and their points.
 void GuildWarRecord_WriteToMsg(const CInstanceGuildWar* pWar, CMsg* pMsg);
 
-// CCharacter_GetTrainingCampID (0x42c270): the camp of the character, 0 without one.
-DWORD CCharacter_GetTrainingCampID(CCharacter* pCharacter);
 
 class CGuild : public CGuildCommon
 {

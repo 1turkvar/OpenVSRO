@@ -15,13 +15,6 @@ class CUser;
 class CGameWorld;
 
 // ---------------------------------------------------------------------------------------------
-// Provided by the CUser / CClientManager owner (SM_world1 / SM_main)
-
-// &CUser + 0x1F0 (GameWorldContext of ShardExtern.h).
-GameWorldContext* User_GetGameWorldPos(CUser* pUser);
-// ShardMgr8A894C_CheckByte141 (0x42ab90): the GM level check of the user's byte +141 on the GM
-// level manager (dword_8A894C, asserts when there is none).
-BOOL User_HasGMLevelForIP(CUser* pUser);
 
 
 // ---------------------------------------------------------------------------------------------

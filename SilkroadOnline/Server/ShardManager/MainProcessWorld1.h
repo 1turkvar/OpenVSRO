@@ -25,10 +25,10 @@ BOOL TempleSeth_OpenGameWorld(WORD* pwWorldID, WORD* pwLayerID);
 // and SuspectedUser_SendCommand with them.
 void SuspectedUser_LoadFromFile(CMainProcess* pProcess, DWORD dwCommand);
 // SuspectedUser_SendCommand (0x415df0, also CMainProcess::OnMsg_4014): command 0 registers,
-// 1 unregisters the JIDs of *pvecJID (0x3CC3 to the game servers); 2 and above log the
-// registered ones (and append them to *pvecJID).
-void SuspectedUser_SendCommand(std::vector<DWORD>* pvecJID, CMainProcess* pProcess,
-                               DWORD dwCommand);
+// 1 unregisters the JIDs of *pvecJID (0x3CC3 to the game servers), 2 logs the registered ones
+// (and appends them to *pvecJID): 1. Any other command is logged as unhandled: 2.
+DWORD SuspectedUser_SendCommand(std::vector<DWORD>* pvecJID, CMainProcess* pProcess,
+                                DWORD dwCommand);
 
 // UniqueSpawn_BroadcastL3Uniques_34BB (0x414450, CMainProcess::OnMsg_34BB and
 // CShardSJ_UniqueSpawn::OnBegin): byFlag 0 spawns the eight level 3 uniques at their five

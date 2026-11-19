@@ -189,7 +189,9 @@ public:
     static int BroadcastToGameServers(CMsg* pMsg, DWORD dwExceptSession);     // 0x412120
     static int BroadcastToAllGameServers(CMsg* pMsg);                         // 0x4121e0
     static BOOL SendToServerBody(CMsg* pMsg, WORD wBodyID, DWORD dwJID);      // 0x412290
-    static void DisconnectUser(DWORD dwJID, int nReason);
+    // CMainProcess::DisconnectUser (0x40e140): byFlags 1 logs the user out of its game server
+    // (0x7804), 4 removes it, 2 has the agent close the client (0x2206).
+    static void DisconnectUser(DWORD dwJID, BYTE byFlags);
     static void SendSwitchSession(CUser* pUser);                              // 0x7803
     // CMainProcess::CountReadyGameServers (0x4142c0): TRUE when every game server of the
     // shard is up (state 5) and connected.

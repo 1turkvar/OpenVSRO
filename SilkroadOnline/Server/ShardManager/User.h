@@ -13,7 +13,9 @@
 #include "ServerCommon/InstanceRecords.h"
 #include "ServerCommon/PartyInfo.h"
 
+class CGameWorld;
 class CMsg;
+class CUser;
 struct sCharCreateData;
 
 // The login data of a user (376 bytes, CUser + 0x78): filled by the agent's 0x6204 request,
@@ -71,9 +73,8 @@ public:
     // GameWorldContext::vf02 (0x42da00): the mirror of Write.
     virtual void Read(CMsg* pMsg);                                      // 2
 
-    // Provided by SM_world1 (GameWorldContext_Reset 0x4294d0, GameWorldContext_SetFromCharPos
-    // 0x4292e0, ported on its stand-in of this class).
-    void Reset();
+    // GameWorldContext_SetFromCharPos (0x4292e0): world, layer, region and position of the
+    // character's _CharInstanceWorldData record, the layer's create time packed.
     void SetFromCharPos(const CCharInstanceGameWorldData* pPos);
 
 public:
@@ -100,8 +101,11 @@ public:
     // GameWorldContextEX::ctor (0x429210)
     GameWorldContextEX();
 
+    // GameWorldContext_Reset (0x4294d0): world and layer 1, the rest 0, no game world.
+    void Reset();
+
 public:
-    DWORD   m_dw24;             // +24
+    CGameWorld* m_pGameWorld;   // +24 set by CGameWorld::EnterLayer
 };
 
 C_ASSERT(sizeof(GameWorldContextEX) == 0x28);
@@ -186,6 +190,13 @@ C_ASSERT(FIELD_OFFSET(CCharacter, m_DeleteTime) == 0x34);
 C_ASSERT(FIELD_OFFSET(CCharacter, m_mapBindingOption) == 0x5C);
 C_ASSERT(sizeof(CCharacter) == 0x68);
 
+// CCharacter_GetTrainingCampID (0x42c270, CUser::SelectCharacter): the training camp of the
+// character's CharID, 0 without one.
+DWORD CCharacter_GetTrainingCampID(CCharacter* pChar);
+// CCharacter_DBAddNewChar (0x429c80): the new character row of the user's create data; its
+// CharID, 0 or less on failure.
+int CCharacter_DBAddNewChar(CUser* pUser);
+
 class RefObjCommon;
 // CharCreate_GetStartPosition (0x42bb20, CCharacter_DBAddNewChar): the town gate teleport object
 // of the country of pRefObj, the region and position of one of three start spots.
@@ -268,9 +279,37 @@ public:
         return SendPlayTime();
     }
 
+    // CUser::GetStateTimeoutMs (0x4298b0): ms the user may stay in its state, -1 for no limit.
+    int GetStateTimeoutMs() const;
+    // CUser::AddPlayTime (0x42ac20): in game only; 0x3122 when the meter rate level changes.
+    void AddPlayTime(BYTE bySeconds);
+
     WORD GetState() const               { return LOWORD(m_dwState); }
     // Obj::GetField_0x244 (0x42a2e0)
     DWORD GetCharCount() const          { return (DWORD)m_lstChar.size(); }
+
+    // The fields as the social and world code reads them (inlined in the original).
+    sPartyMemberInfo& GetPartyMemberInfo()          { return m_PartyMember; }
+    DWORD GetGuildID() const                        { return m_dwGuildID; }
+    void SetGuildID(DWORD dwGuildID)                { m_dwGuildID = dwGuildID; }
+    DWORD GetTrainingCampID() const                 { return m_dwTrainingCampID; }
+    void SetTrainingCampID(DWORD dwCampID)          { m_dwTrainingCampID = dwCampID; }
+    DWORD GetCampRegID() const                      { return m_dwCampRegID; }
+    void SetCampRegID(DWORD dwRegID)                { m_dwCampRegID = dwRegID; }
+    DWORD GetJID() const                            { return m_LoginInfo.dwJID; }
+    DWORD GetCharID() const                         { return m_LoginInfo.dwCharID; }
+    const std::string& GetCharNameStr() const       { return m_LoginInfo.strCharName; }
+    // Character_GetNameCStr_404360
+    const char* GetCharName() const                 { return m_LoginInfo.strCharName.c_str(); }
+    // The session of the game server (+0x1C4) and of the previous one (+0x1C8).
+    DWORD GetSessionID() const                      { return m_LoginInfo.dwGameServerSession; }
+    DWORD GetPrevSessionID() const                  { return m_LoginInfo.dw150; }
+    DWORD GetRefObjID() const                       { return m_dwRefObjID; }
+    DWORD GetMatchEntryID() const                   { return m_dwMatchEntryID; }
+    void SetMatchEntryID(DWORD dwID)                { m_dwMatchEntryID = dwID; }
+    BYTE GetCountry() const                         { return m_byCountry; }
+    const std::string& GetMatchName() const         { return m_strMatchName; }
+    void SetMatchName(const std::string& strName)   { m_strMatchName = strName; }
 
 public:
     sCharCreateData*    m_pCreateData;      // +004 pending 0x7007 create request
@@ -286,9 +325,9 @@ public:
     DWORD               m_dwLoginTime;      // +238 small date time of the login
     CharacterList       m_lstChar;          // +23C (count +0x244)
     DWORD               m_dwRefObjID;       // +248 of the selected character
-    DWORD               m_dw24C;            // +24C party matching (CPartyManager::OnCharLogout)
+    DWORD               m_dwMatchEntryID;   // +24C party matching entry (CPartyManager::OnCharLogout)
     BYTE                m_byCountry;        // +250 of the selected character's object
-    std::string         m_str254;           // +254
+    std::string         m_strMatchName;     // +254 the name a user without party matches with
 };
 
 C_ASSERT(FIELD_OFFSET(CUser, m_PartyMember) == 0x08);
@@ -298,8 +337,8 @@ C_ASSERT(FIELD_OFFSET(CUser, m_GameWorld) == 0x1F0);
 C_ASSERT(FIELD_OFFSET(CUser, m_JobProxy) == 0x218);
 C_ASSERT(FIELD_OFFSET(CUser, m_dwState) == 0x234);
 C_ASSERT(FIELD_OFFSET(CUser, m_lstChar) == 0x23C);
-C_ASSERT(FIELD_OFFSET(CUser, m_dw24C) == 0x24C);
-C_ASSERT(FIELD_OFFSET(CUser, m_str254) == 0x254);
+C_ASSERT(FIELD_OFFSET(CUser, m_dwMatchEntryID) == 0x24C);
+C_ASSERT(FIELD_OFFSET(CUser, m_strMatchName) == 0x254);
 C_ASSERT(sizeof(CUser) == 0x270);
 
 // The world and layer of the user as one DWORD (+0x1F4).

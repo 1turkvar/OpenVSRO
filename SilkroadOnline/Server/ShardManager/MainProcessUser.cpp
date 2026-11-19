@@ -113,12 +113,12 @@ WORD CMainProcess::EnterGameWorld(CUser* pUser, const char* pszCharName, BYTE by
     {
         DWORD dw = pUser->m_PartyMember.m_dwPartyID;
         pMsg->WriteBytes(&dw, 4);
-        dw = pUser->m_dw24C;
+        dw = pUser->m_dwMatchEntryID;
         pMsg->WriteBytes(&dw, 4);
     }
     if (!SendToServerBody(pMsg, pUser->m_LoginInfo.wGameServerBodyID, pUser->m_LoginInfo.dwJID))
     {
-        DisconnectUser(pUser->m_LoginInfo.dwJID, -1);
+        DisconnectUser(pUser->m_LoginInfo.dwJID, 0xFF);
         return 0x402;
     }
     return SHARD_RESULT_OK;
@@ -217,7 +217,7 @@ void CMainProcess::OnMsg_B002(CMsg* pMsg, DWORD, DWORD, CMassiveMsg*)
         LogPrintf(0, "OnSR_PREPARE_USER_ACK() - login sequence of [%s] is broken. will be "
                      "banned [desired: %d, cur_state: %d]",
                   pUser->m_LoginInfo.strCharName.c_str(), 1, HIWORD(dwState));
-        DisconnectUser(dwJID, -1);
+        DisconnectUser(dwJID, 0xFF);
         return;
     }
     if (pMsg->ReadForwardOnly<BYTE>() != 1)
@@ -247,7 +247,7 @@ void CMainProcess::OnMsg_B002(CMsg* pMsg, DWORD, DWORD, CMassiveMsg*)
     {
         LogPrintf(0, "OnSR_PREPARE_USER_ACK() - can't send switching session request to agent "
                      "server!");
-        DisconnectUser(dwJID, -1);
+        DisconnectUser(dwJID, 0xFF);
     }
 }
 
@@ -264,7 +264,7 @@ void CMainProcess::OnMsg_B003(CMsg* pMsg, DWORD, DWORD, CMassiveMsg*)
         LogPrintf(0, "OnSR_PREPARE_USER_ACK() - login sequence of [%s] is broken. will be "
                      "banned [desired: %d, cur_state: %d]",
                   pUser->m_LoginInfo.strCharName.c_str(), 2, HIWORD(dwState));
-        DisconnectUser(dwJID, -1);
+        DisconnectUser(dwJID, 0xFF);
     }
     if (pMsg->ReadForwardOnly<BYTE>() != 1)
     {
@@ -334,7 +334,7 @@ void CMainProcess::OnMsg_7005(CMsg* pMsg, DWORD, DWORD, CMassiveMsg*)
     LogPrintf(0x2000001, "OnSR_LOGOUT_REQ() - Unknown Migration Type is requested from "
                          "GAMESERVER! [JID[%d] >> migration: %d]",
               dwJID, byType);
-    DisconnectUser(dwJID, -1);
+    DisconnectUser(dwJID, 0xFF);
 }
 
 void CMainProcess::OnMsg_B004(CMsg* pMsg, DWORD, DWORD, CMassiveMsg*)
