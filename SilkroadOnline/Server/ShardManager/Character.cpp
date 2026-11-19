@@ -11,6 +11,7 @@
 #include "ServerCommon/ReferenceData.h"
 #include "ServerFramework/ServerDataExtern.h"
 #include "ShardManager/MainProcess.h"
+#include "ShardManager/ShardData.h"
 #include "ShardManager/ShardMainExtern.h"
 
 namespace
@@ -449,4 +450,143 @@ BOOL CCharacter::DBLoad(DWORD dwCharID)
             ShardDB_GetTable(GetSingleton_CShardDB(), SHARD_TABLE_DELETED_CHAR));
     }
     return TRUE;
+}
+
+namespace
+{
+
+// The TypeID group of the ranged weapons (bow 0x3000, crossbow 0x6000 in the high bits) and of
+// the items that keep the class of the character unchecked.
+BOOL IsTypeIDGroup1_3_1_6(WORD wTypeID)
+{
+    return (wTypeID & 2) == 0 && (wTypeID & 0x1C) == 0xC && (wTypeID & 0x60) == 0x20 &&
+           (wTypeID & 0x780) == 0x300;
+}
+
+// The byte the statement takes for an item: its durability (Dur.L) cut to an int.
+BYTE ItemDurByte(RefObjCommon* pItem)
+{
+    return (BYTE)(int)static_cast<RefObjItem*>(pItem)->Dur.L;
+}
+
+} // namespace
+
+// CCharacter_DBAddNewChar (0x429c80, CUser::CreateCharacter): _AddNewChar for the pending
+// create data of pUser with the start position, the four start items, the ammunition of a bow
+// or crossbow and the shield of a one-handed sword or staff. The new CharID, 0 (assert) when
+// the data does not fit together, 0 when the procedure fails.
+int CCharacter_DBAddNewChar(CUser* pUser)
+{
+    sCharCreateData* pData = pUser->m_pCreateData;
+    if (!pData || !pData->dwRefObjID)
+    {
+        BSAssertFail();
+        return 0;
+    }
+    RefObjCommon* pRefChar = Asserted(g_pReferenceData)->FindRefObj(pData->dwRefObjID);
+    if (!pRefChar)
+        BSAssertFail();
+    float afPos[3];
+    DWORD dwTeleportObjID = 0;
+    WORD wRegionID = 0;
+    CharCreate_GetStartPosition(&dwTeleportObjID, &wRegionID, pRefChar, afPos);
+
+    BYTE abItemDur[4] = { 0, 0, 0, 0 };
+    BYTE byClass = 0;
+    for (int i = 0; i < 4; ++i)
+    {
+        if (!pData->adwItem[i])
+            continue;
+        RefObjCommon* pItem = Asserted(g_pReferenceData)->FindRefObj(pData->adwItem[i]);
+        if (!pItem)
+            BSAssertFail();
+        if (pRefChar->Country != pItem->Country)
+        {
+            BSAssertFail();
+            return 0;
+        }
+        WORD wTypeID = pItem->TypeID;
+        if (!IsTypeIDGroup1_3_1_6(wTypeID))
+        {
+            BYTE byItemClass = (BYTE)((wTypeID >> 7) & 0xF);
+            if (byClass && byClass != byItemClass)
+            {
+                BSAssertFail();
+                return 0;
+            }
+            byClass = byItemClass;
+        }
+        abItemDur[i] = ItemDurByte(pItem);
+    }
+
+    if (!pData->adwItem[3])
+        BSAssertFail();
+    RefObjCommon* pWeapon = Asserted(g_pReferenceData)->FindRefObj(pData->adwItem[3]);
+    if (!pWeapon)
+        BSAssertFail();
+    WORD wWeaponType = pWeapon->TypeID;
+    DWORD dwAmmoID = 0;
+    DWORD dwShieldID = 0;
+    BYTE byShieldDur = 0;
+    if (IsTypeIDGroup1_3_1_6(wWeaponType) && (wWeaponType & 0xF800) == 0x3000)
+    {
+        std::string strCodeName("ITEM_ETC_AMMO_ARROW_01_DEF", 0x1A);
+        RefObjCommon* pAmmo = Asserted(g_pReferenceData)->FindRefObjByCodeName(strCodeName);
+        dwAmmoID = Asserted(pAmmo)->ID;
+    }
+    else if (IsTypeIDGroup1_3_1_6(wWeaponType) && (wWeaponType & 0xF800) == 0x6000)
+    {
+        std::string strCodeName("ITEM_ETC_AMMO_BOLT_01_DEF", 0x19);
+        RefObjCommon* pAmmo = Asserted(g_pReferenceData)->FindRefObjByCodeName(strCodeName);
+        dwAmmoID = Asserted(pAmmo)->ID;
+    }
+    if ((RefItem_IsSwordWeaponType(wWeaponType) == 1 || RefItem_IsStaffWeaponType(wWeaponType))
+        && !static_cast<RefObjItem*>(pWeapon)->TwoHanded)
+    {
+        RefObjCommon* pShield;
+        if (pRefChar->Country == 0)
+        {
+            std::string strCodeName("ITEM_CH_SHIELD_01_A_DEF");
+            pShield = Asserted(g_pReferenceData)->FindRefObjByCodeName(strCodeName);
+        }
+        else if (pRefChar->Country == 1)
+        {
+            std::string strCodeName("ITEM_EU_SHIELD_01_A_DEF");
+            pShield = Asserted(g_pReferenceData)->FindRefObjByCodeName(strCodeName);
+        }
+        else
+        {
+            BSAssertFail();
+            return 0;
+        }
+        dwShieldID = Asserted(pShield)->ID;
+        RefObjCommon* pShieldItem = Asserted(g_pReferenceData)->FindRefObj(pShield->ID);
+        if (!pShieldItem)
+            BSAssertFail();
+        byShieldDur = ItemDurByte(pShieldItem);
+    }
+
+    char szSql[0xC00];
+    if (StringCchPrintfA_wrap(szSql, 0xC00,
+            "{?=CALL _AddNewChar (%d, %d,'%s',%d,%d,%f,%f,%f,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,"
+            "%d,%d)}",
+            pUser->m_LoginInfo.dwJID, pData->dwRefObjID, pData->strName.c_str(), pData->byScale,
+            wRegionID, (double)afPos[0], (double)afPos[1], (double)afPos[2], dwTeleportObjID,
+            pData->adwItem[0], pData->adwItem[1], pData->adwItem[2], pData->adwItem[3],
+            dwShieldID, abItemDur[0], abItemDur[1], abItemDur[2], abItemDur[3], byShieldDur,
+            dwAmmoID))
+    {
+        BSAssertFail();
+        return 0;
+    }
+    __int64 nCharID = 0;
+    int nResult = CDatabase::ExecDirectWithReturnValue(
+        ShardDB_GetSession(GetSingleton_CShardDB()), 0, szSql, 3, &nCharID);
+    if (nResult & ~1)
+    {
+        LogPrintf(0x2000000, "Failed To execute _AddNewChar ! [jid: %d, odbc err: %d]",
+                  pUser->m_LoginInfo.dwJID, nResult);
+        return 0;
+    }
+    return (int)nCharID;
 }
