@@ -38,7 +38,7 @@ static BOOL RefDrop_IsAlchemy(WORD wTypeID, WORD wTID4)
 typedef int (*PFN_DROP_ADD_ROW)(CReferenceData* pData, CRefRow& row, unsigned int nSlot);
 
 // RefData_BuildRef<Table> of the drop tables (0x4cf5d0, 0x4cf640, 0x4cf6b0, 0x4d0290,
-// 0x4d0300, 0x4d01c0): FALSE for an empty table; a row that fails asserts and stops the build.
+// 0x4d0300, 0x4d01c0, 0x4d0160): FALSE for an empty table; a row that fails asserts and stops the build.
 template <PFN_DROP_ADD_ROW pfnAddRow>
 static int RefDrop_BuildRows(CReferenceData* pData, RefTableEntry* pTable, unsigned int nSlot)
 {
@@ -439,6 +439,123 @@ BOOL RefData_GetDropItemGroup(CReferenceData* pData, DWORD dwGroupID,
         return FALSE;
     vecRow = it->second;
     return TRUE;
+}
+
+// ---------------------------------------------------------------------------------------------
+// _RefMonster_AssignedItemDrop
+
+static const char s_szReferenceDataFile[] =
+    "D:\\WORK2005\\Source\\SilkroadOnline\\Server\\ServerCommon\\ReferenceData.cpp";
+
+// The failing magic option checks: assert dialog (DebugBreak when it is not ignored), row
+// rejected.
+static DWORD RefDrop_MagicOptAssertFailed(int nLine)
+{
+    if (!BSAssertDialog(nLine, s_szReferenceDataFile, "FALSE"))
+        DebugBreak();
+    return 0;
+}
+
+// RefMonsterAssignedItemDrop::Read (0x491eb0): the monster; 0 for an unknown item or monster,
+// a magic option the item does not allow, is not known or whose value is out of range, or a
+// rent code name that is unknown or belongs to another item (all with a message box). The
+// table has no Service column.
+static DWORD RefMonsterAssignedItemDrop_Read(CRefRow& row, RefMonsterAssignedItemDropRow& r)
+{
+    RefMonsterAssignedItemDropEntry& e = r.Entry;
+    row >> r.RefMonsterID >> e.RefItemID >> e.DropGroupType >> e.OptLevel >> e.DropAmountMin
+        >> e.DropAmountMax >> e.DropRatio;
+    RefObjCommonRow* pItem = CReferenceData::GetInstance()->FindRefObj(e.RefItemID);
+    if (!pItem)
+    {
+        BSMessageBoxPrintf("Can't find Item(%d) within _RefObjCommon Table", e.RefItemID);
+        BSAssertFail();
+        return 0;
+    }
+    if (!CReferenceData::GetInstance()->FindRefObj(r.RefMonsterID))
+    {
+        BSMessageBoxPrintf("Can't find Monster(%d) within _RefObjCommon Table", r.RefMonsterID);
+        BSAssertFail();
+        return 0;
+    }
+    for (int i = 0; i < 9; ++i)
+    {
+        WORD wMagicOptID;
+        DWORD dwValue;
+        row >> wMagicOptID >> dwValue;
+        if (!wMagicOptID)
+            continue;
+        if (!RefData_IsMagicOptEntryAllowed(pItem, wMagicOptID))
+        {
+            BSMessageBoxPrintf("error data that is a magicoption value. [ItemCode: %d, "
+                               "MagicOptionID: %d]", e.RefItemID, wMagicOptID);
+            return RefDrop_MagicOptAssertFailed(1425);
+        }
+        RefMagicOptLevel* pLevel =
+            CReferenceData::GetInstance()->m_MagicOpt.FindMagicOptLevelEntry(wMagicOptID);
+        if (!pLevel)
+        {
+            BSMessageBoxPrintf("can't find %d from MagOptEachLevel at checking "
+                               "_RefMonster_AssignedItemDrop", wMagicOptID);
+            return 0;
+        }
+        if (!MagOptEachLevel_IsValueInRange(pLevel->pGroup, dwValue, pLevel->MLevel))
+        {
+            BSMessageBoxPrintf("(%s) error data out of range to MagicoptionValue",
+                               pItem->CodeName128.c_str());
+            return RefDrop_MagicOptAssertFailed(1460);
+        }
+        e.vecMagicOptID.push_back(wMagicOptID);
+        e.vecMagicOptValue.push_back(dwValue);
+    }
+    std::string strRentCodeName;
+    row >> strRentCodeName;
+    if (strRentCodeName == "xxx")
+    {
+        e.pRentItem = NULL;
+        return r.RefMonsterID;
+    }
+    RefRentItem* pRent = RefData_FindRentItem(CReferenceData::GetInstance(),
+                                              strRentCodeName.c_str());
+    if (!pRent)
+    {
+        BSMessageBoxPrintf("Can't find RentTime(%s) within _RefRentItem", strRentCodeName.c_str());
+        BSAssertFail();
+        return 0;
+    }
+    if (e.RefItemID != pRent->dw00)
+    {
+        BSMessageBoxPrintf("Data input Miss!(MonsterID:%d,AssingItem:%d, RentCodeName:%s)",
+                           r.RefMonsterID, e.RefItemID, strRentCodeName.c_str());
+        BSAssertFail();
+        return 0;
+    }
+    e.pRentItem = pRent;
+    return r.RefMonsterID;
+}
+
+// CRefInstanceGenerator::LoadMonsterAssignedItemDrop (0x4a5690): the entry is copied into the
+// monster, the row freed; a rejected row (monster 0) fails the build.
+static int RefDrop_LoadMonsterAssignedItemDrop(CReferenceData*, CRefRow& row, unsigned int)
+{
+    RefMonsterAssignedItemDropRow* pRow = new RefMonsterAssignedItemDropRow;
+    DWORD dwMonsterID = RefMonsterAssignedItemDrop_Read(row, *pRow);
+    RefObjCommonRow* pMonster = CReferenceData::GetInstance()->FindRefObj(dwMonsterID);
+    if (!pMonster)
+    {
+        delete pRow;
+        BSAssertFail();
+        return 0;
+    }
+    static_cast<RefObjChar*>(pMonster)->m_vecAssignedItemDrop.push_back(pRow->Entry);
+    delete pRow;
+    return 1;
+}
+
+int RefData_BuildMonsterAssignedItemDrop(CReferenceData* pData, RefTableEntry* pTable,
+                                         unsigned int nSlot)
+{
+    return RefDrop_BuildRows<RefDrop_LoadMonsterAssignedItemDrop>(pData, pTable, nSlot);
 }
 
 // ---------------------------------------------------------------------------------------------

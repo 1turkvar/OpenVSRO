@@ -98,6 +98,46 @@ struct RefDropItemGroupRow
 
 C_ASSERT(sizeof(RefDropItemGroupRow) == 0x2C);
 
+struct RefRentItem;
+
+// The part of a _RefMonster_AssignedItemDrop row a monster keeps (48 bytes,
+// RefMonsterAssignedItemDropEntry::Init 0x514b30 / DestroyMembers 0x514a30; the monster's
+// vector at RefObjChar +0x288).
+struct RefMonsterAssignedItemDropEntry
+{
+    RefMonsterAssignedItemDropEntry()
+        : RefItemID(0), DropGroupType(0), OptLevel(0), DropAmountMin(0), DropAmountMax(0),
+          DropRatio(0.0f), pRentItem(NULL)
+    {
+    }
+
+    DWORD               RefItemID;               // +0
+    BYTE                DropGroupType;           // +4
+    BYTE                OptLevel;                // +5
+    BYTE                DropAmountMin;           // +6
+    BYTE                DropAmountMax;           // +7
+    float               DropRatio;               // +8
+    std::vector<WORD>   vecMagicOptID;           // +C   the non-zero RefMagicOptionID columns
+    std::vector<DWORD>  vecMagicOptValue;        // +1C  their CustomValue columns
+    RefRentItem*        pRentItem;               // +2C  NULL for "xxx"
+};
+
+C_ASSERT(sizeof(RefMonsterAssignedItemDropEntry) == 0x30);
+
+// _RefMonster_AssignedItemDrop row (52 bytes, InitMembers 0x514ab0).
+struct RefMonsterAssignedItemDropRow
+{
+    RefMonsterAssignedItemDropRow()
+        : RefMonsterID(0)
+    {
+    }
+
+    DWORD                           RefMonsterID; // +0
+    RefMonsterAssignedItemDropEntry Entry;        // +4
+};
+
+C_ASSERT(sizeof(RefMonsterAssignedItemDropRow) == 0x34);
+
 // The part of a _RefMonster_AssignedItemRndDrop row a monster keeps (48 bytes,
 // RefMonsterAssignedItemRndDropEntry::Init 0x5149c0; the monster's vector at RefObjChar
 // +0x298). Column names are not known.
@@ -161,7 +201,8 @@ enum
     REF_CUSTOMIZING_DROP_GROUP_COUNT = 16,      // the vectors of RefObjChar; the rows allow 0..16
 };
 
-// The drop vectors of a monster (RefObjChar +0x298 / +0x2A8).
+// The drop vectors of a monster (RefObjChar +0x288 / +0x298 / +0x2A8).
+typedef std::vector<RefMonsterAssignedItemDropEntry> RefObjAssignedDropVector;
 typedef std::vector<RefMonsterAssignedItemRndDropEntry> RefObjRndDropVector;
 typedef std::vector<RefCustomizingReservedItemDropEntry> RefObjCustomizingDropVector;
 
@@ -183,6 +224,9 @@ int RefData_BuildDropItemGroup(CReferenceData* pData, RefTableEntry* pTable, uns
 // RefData_BuildRefMonster_AssignedItemRndDrop (0x4d0300), slot 0x36.
 int RefData_BuildMonsterAssignedItemRndDrop(CReferenceData* pData, RefTableEntry* pTable,
                                             unsigned int nSlot);
+// RefData_BuildRefMonster_AssignedItemDrop (0x4d0160), slot 0x56.
+int RefData_BuildMonsterAssignedItemDrop(CReferenceData* pData, RefTableEntry* pTable,
+                                         unsigned int nSlot);
 // RefData_BuildRefCustomizingReservedItemDropForMonster (0x4d01c0), slot 0x57.
 int RefData_BuildCustomizingReservedItemDrop(CReferenceData* pData, RefTableEntry* pTable,
                                              unsigned int nSlot);

@@ -277,8 +277,6 @@ void RefObjItem_RegisterSpecialItem(const WORD& wTypeID, stdext::hash_set<int>& 
 // ---------------------------------------------------------------------------------------------
 // RefObjChar (vftable 0x78cdd4, 0x408 bytes)
 
-struct RefObjCharUnk30 { BYTE ab[0x30]; };       // TODO(type) the 48-byte vector elements
-
 // One Except_N column (8 bytes, the second DWORD is not read).
 struct RefObjCharExcept
 {
@@ -321,9 +319,9 @@ public:
     int              KO_RecoverTime;             // +25C  3000 when 0 and Knockdown is set
     int              DefaultSkill[10];           // +260
     // The drop lists of a monster, filled by the drop tables (element types of RefDataDrop.h:
-    // slot 0x56 _RefMonster_AssignedItemDrop, RefMonsterAssignedItemRndDropEntry,
+    // RefMonsterAssignedItemDropEntry, RefMonsterAssignedItemRndDropEntry,
     // RefCustomizingReservedItemDropEntry).
-    std::vector<RefObjCharUnk30> m_vecAssignedItemDrop;          // +288  TODO(type)
+    RefObjAssignedDropVector m_vecAssignedItemDrop;              // +288  slot 0x56
     RefObjRndDropVector m_vecAssignedItemRndDrop;                // +298  slot 0x36
     // +2A8  slot 0x57, by group
     RefObjCustomizingDropVector m_avecCustomizingReservedItemDrop[REF_CUSTOMIZING_DROP_GROUP_COUNT];

@@ -1080,7 +1080,7 @@ static const PFN_REF_BUILD s_apfnBuild[REF_TABLE_SLOT_COUNT] =
     REF_LOADED((RefData_AddRowUniqueStream<RefEventRow, CReferenceData::RefEventMap,
                 &CReferenceData::m_mapEvent>)),
     REF_LOADED(RefData_LoadRentItem),                                       // 0x55
-    P, RefData_BuildCustomizingReservedItemDrop,
+    RefData_BuildMonsterAssignedItemDrop, RefData_BuildCustomizingReservedItemDrop,
     REF_LOADED((RefData_AddRowUniqueStream<RefDefaultQuestRow, CReferenceData::RefDefaultQuestMap,
                 &CReferenceData::m_mapDefaultQuest>)),                      // 0x58
     REF_LOADED((RefData_AddRowUniqueStream<RefOptionalTeleport,
