@@ -355,7 +355,7 @@ void trs_party_job::OnAnswer(CMsg* pMsg, DWORD)
         if (!pTarget)
             return;
         BYTE byAnswer = pMsg->ReadForwardOnly<BYTE>();
-        if (byAnswer == 1 && !pTarget->m_dwPartyID)
+        if (byAnswer == 1 && !pTarget->m_PartyMember.m_dwPartyID)
             m_Master.Read(pMsg);
         PartyManager_OnPartyMatchJoinAnswer(Asserted(g_pPartyManager), this, byAnswer);
         return;

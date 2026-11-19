@@ -1,5 +1,21 @@
 #include "ShardManager/User.h"
 
+#include "BSNet/Msg.h"
+#include "ShardManager/ShardMainExtern.h"
+
+namespace
+{
+
+template <class T>
+T* Asserted(T* p)
+{
+    if (!p)
+        BSAssertFail();
+    return p;
+}
+
+} // namespace
+
 // ---------------------------------------------------------------------------------------------
 // sUserLoginInfo
 
@@ -39,5 +55,166 @@ void sUserLoginInfo::Reset()
     wGameServerBodyID = 0;
     dwGameServerSession = 0;
     dw150 = 0;
-    w176 = 0;
+    wPlayTime = 0;
+}
+
+// ---------------------------------------------------------------------------------------------
+// GameWorldContext
+
+GameWorldContext::GameWorldContext()
+{
+    m_wWorldID = 1;
+    m_wLayerID = 1;
+    m_fZ = 0.0f;
+    m_fY = 0.0f;
+    m_fX = 0.0f;
+    m_dw08 = 0;
+    m_dw0C = 0;
+    m_wRegionID = 0;
+    m_dwCreateTime = 0;
+}
+
+void GameWorldContext::Write(CMsg* pMsg) const
+{
+    pMsg->WriteBytes(&m_wWorldID, 4);
+    pMsg->WriteBytes(&m_wRegionID, 2);
+    pMsg->WriteBytes(&m_fX, 4);
+    pMsg->WriteBytes(&m_fY, 4);
+    pMsg->WriteBytes(&m_fZ, 4);
+}
+
+void GameWorldContext::Read(CMsg* pMsg)
+{
+    DWORD dwWorldLayer;
+    pMsg->Read(dwWorldLayer);
+    m_wWorldID = LOWORD(dwWorldLayer);
+    m_wLayerID = HIWORD(dwWorldLayer);
+    pMsg->Read(m_wRegionID);
+    pMsg->Read(m_fX);
+    pMsg->Read(m_fY);
+    pMsg->Read(m_fZ);
+}
+
+GameWorldContextEX::GameWorldContextEX()
+{
+    m_dw24 = 0;
+    Reset();
+}
+
+// ---------------------------------------------------------------------------------------------
+// COverlappedJobProxy
+
+bool COverlappedJobProxy::AddPending(DWORD dwJID, WORD wOpcode)
+{
+    if (m_nCurrent >= 0)
+        return false;
+    for (std::vector<PENDING_JOB>::iterator it = m_vecPending.begin();
+         it != m_vecPending.end(); ++it)
+    {
+        if (it->dwJID == dwJID && it->wOpcode == wOpcode)
+            return false;
+    }
+    PENDING_JOB Job;
+    Job.dwJID = dwJID;
+    Job.wOpcode = wOpcode;
+    m_vecPending.push_back(Job);
+    return true;
+}
+
+void COverlappedJobProxy::RemovePending(DWORD dwJID, WORD wOpcode)
+{
+    // The index is a WORD in the original.
+    WORD wCount = (WORD)m_vecPending.size();
+    for (WORD i = 0; i < wCount; ++i)
+    {
+        if (m_vecPending.at(i).dwJID == dwJID && m_vecPending.at(i).wOpcode == wOpcode)
+        {
+            if (m_nCurrent == (int)i)
+                m_nCurrent = -1;
+            m_vecPending.erase(m_vecPending.begin() + i);
+            return;
+        }
+    }
+}
+
+int COverlappedJobProxy::HasPendingOpcode(WORD wOpcode) const
+{
+    for (std::vector<PENDING_JOB>::const_iterator it = m_vecPending.begin();
+         it != m_vecPending.end(); ++it)
+    {
+        if (it->wOpcode == wOpcode)
+            return 1;
+    }
+    return 0;
+}
+
+// ---------------------------------------------------------------------------------------------
+// CUser: life cycle
+
+CUser::CUser()
+{
+    m_dwState = MAKELONG(0xFFFF, 0);
+    m_pCreateData = NULL;
+    m_dwGuildID = 0;
+    m_dwRefObjID = 0;
+    m_dwTrainingCampID = 0;
+    m_dwCampRegID = 0;
+    m_byCountry = 0;
+    m_dw24C = 0;
+    Reset();
+}
+
+CUser::~CUser()
+{
+    Reset();
+}
+
+void CUser::Reset()
+{
+    if (m_PartyMember.m_dwPartyID)
+    {
+        DWORD dwJID = m_LoginInfo.dwJID;
+        PartyManager_RemoveMember(Asserted(g_pPartyManager), m_PartyMember.m_dwPartyID, dwJID, 1);
+    }
+    m_PartyMember.Clear();
+    if (m_dw24C)
+    {
+        PartyManager_OnCharLogout(Asserted(g_pPartyManager), this, m_dw24C);
+        m_dw24C = 0;
+    }
+    if (m_dwCampRegID)
+    {
+        TrainingCamp_UnregisterOnLogout(this, Asserted(g_pTrainingCampManager));
+        m_dwCampRegID = 0;
+    }
+    if (m_dwGuildID)
+    {
+        Asserted(g_pGuildManager);
+        GuildManager_RefreshMemberStatus(m_dwGuildID, m_LoginInfo.dwCharID, 2, 1, this);
+        m_dwGuildID = 0;
+    }
+    if (m_dwTrainingCampID)
+    {
+        Asserted(g_pTrainingCampManager);
+        TrainingCampManager_RefreshMemberStatus(m_dwTrainingCampID, m_LoginInfo.dwCharID, 1, 1,
+                                                this);
+        m_dwTrainingCampID = 0;
+    }
+    if (m_LoginInfo.dwJID)
+    {
+        GameWorldMgr_OnUserLogout(Asserted(g_pGameWorldMgr), this);
+        DWORD dwJID = m_LoginInfo.dwJID;
+        MessengerMgr_OnCharLogout(Asserted(g_pMessengerMgr), dwJID);
+    }
+    m_LoginInfo.Reset();
+    m_dwState = MAKELONG(0xFFFF, 0);
+    m_GameWorld.Reset();
+    m_dwStateTime = 0;
+    m_dwLoginTime = 0;
+    ReleaseAllCharacters();
+    if (m_pCreateData)
+    {
+        sCharCreateData_Delete(m_pCreateData);
+        m_pCreateData = NULL;
+    }
 }

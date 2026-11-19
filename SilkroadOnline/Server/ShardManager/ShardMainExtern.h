@@ -385,3 +385,14 @@ CMsg* Transaction_SendAuthorizeReq_7C00(WORD wOpcode, DWORD dwTargetJID, DWORD d
 class CCgiCallForMuiltiFarmMgr;
 extern CCgiCallForMuiltiFarmMgr* g_pCgiCallForMuiltiFarmMgr;
 BOOL CgiCallForMuiltiFarmMgr_CheckBillingServerState(CCgiCallForMuiltiFarmMgr* pMgr);  // 0x48c830
+
+// =============================================================================================
+// What SM_main3 (CUser, CCharacter, the overlapped job manager, the call user manager) calls in
+// other subsystems. Declared only; the owners replace these declarations at merge.
+
+// Party / training camp / messenger (sm-party).
+void PartyManager_RemoveMember(CPartyManager* pMgr, DWORD dwPartyID, DWORD dwJID,
+                               BYTE byReason);                                         // 0x44f580
+void PartyManager_OnCharLogout(CPartyManager* pMgr, CUser* pUser, DWORD dwMatchKey);   // 0x451590
+void TrainingCamp_UnregisterOnLogout(CUser* pUser, CTrainingCampManager* pMgr);        // 0x459ad0
+void MessengerMgr_OnCharLogout(CMessengerMgr* pMgr, DWORD dwJID);                      // 0x447210

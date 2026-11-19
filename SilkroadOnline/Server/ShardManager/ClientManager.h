@@ -46,7 +46,8 @@ public:
     // Provided by the owner (0x404380, 0x4043f0, ...).
     CUser* FindUserByJID(DWORD dwJID);
     CUser* FindUserByCharName(const std::string& strName);
-    // CClientManager::OnPrepareUser: the 0x6204 request; returns a result code and the JID.
+    // CClientManager::OnPrepareUser (0x404450): the 0x6204 request; returns a result code and
+    // the JID.
     WORD OnPrepareUser(CMsg* pMsg, DWORD* pdwJID);
     // CClientManager::RegisterCharacter: selects the character for the 0x7802 enter.
     BOOL RegisterCharacter(CUser* pUser, const char* pszCharName, BYTE byMode, CMsg* pExtra,
@@ -66,12 +67,12 @@ public:
     BOOL SerializeUserList(ServerFramework::CMassiveMsg* pMsg);
 
 public:
-    CChunkAllocatorST<CUser>                    m_UserPool;         // +004
-    CChunkAllocatorST<CCharacter>               m_CharPool;         // +060
+    CChunkAllocatorST<CCharacter>               m_CharPool;         // +004
+    CChunkAllocatorST<CUser>                    m_UserPool;         // +060
     stdext::hash_map<DWORD, CUser*>             m_hmapUserByJID;    // +0BC
     stdext::hash_map<std::string, CUser*>       m_hmapUserByName;   // +0E4
-    stdext::hash_map<DWORD, CUser*>             m_hmapUserBySession;// +10C
-    std::set<DWORD>                             m_setPending;       // +134
+    stdext::hash_map<DWORD, CUser*>             m_hmapUserByCharID; // +10C
+    std::set<CUser*>                            m_setUser;          // +134 every user
 };
 
 // 0x85884C

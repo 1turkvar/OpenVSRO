@@ -2,15 +2,23 @@
 
 #include <winsock2.h>
 #include <windows.h>
+#include <list>
+#include <map>
 #include <string>
+#include <vector>
 
 #include "BSLib/BSDebug.h"
+#include "BSLib/Util/TimeSpan.h"
+#include "BSLib/DB/Database.h"
+#include "ServerCommon/InstanceRecords.h"
+#include "ServerCommon/PartyInfo.h"
 
 class CMsg;
 struct sCharCreateData;
 
 // The login data of a user (376 bytes, CUser + 0x78): filled by the agent's 0x6204 request,
-// sent to the game server in 0x7802 (sUserLoginInfo_Write).
+// sent to the game server in 0x7802 (sUserLoginInfo_Write). The copy assignment
+// (sUserLoginInfo_Assign 0x429a70) is the implicit one.
 struct sUserLoginInfo
 {
     // sUserLoginInfo_Init (0x404260): the fields of Reset, the two strings, +0x170 / +0x174.
@@ -28,7 +36,7 @@ struct sUserLoginInfo
     DWORD       dwAgentSessionID;   // +00C CUser + 0x84 session of the agent server
     DWORD       dwClientSessionID;  // +010 CUser + 0x88 the client's session at the agent
     BYTE        b014;               // +014
-    BYTE        b015;               // +015
+    BYTE        b015;               // +015 the GM level of the account
     BYTE        b016;               // +016
     BYTE        b017;               // +017
     DWORD       dw018;              // +018 CUser + 0x90 (logged with the character events)
@@ -37,40 +45,145 @@ struct sUserLoginInfo
     WORD        wGameServerBodyID;  // +148 CUser + 0x1C0
     WORD        w14A;               // +14A
     DWORD       dwGameServerSession;// +14C CUser + 0x1C4
-    DWORD       dw150;              // +150 CUser + 0x1C8
+    DWORD       dw150;              // +150 CUser + 0x1C8 session of the previous game server
     std::string strAccountID;       // +154 CUser + 0x1CC
-    DWORD       dw170;              // +170
-    WORD        w174;               // +174
-    WORD        w176;               // +176
+    DWORD       dw170;              // +170 (+0x170 .. +0x175: one 6-byte block of the user
+    WORD        w174;               // +174  list of SerializeUserList)
+    WORD        wPlayTime;          // +176 CUser + 0x1EE play time in seconds
 };
 
 C_ASSERT(FIELD_OFFSET(sUserLoginInfo, strCharName) == 0x12C);
 C_ASSERT(FIELD_OFFSET(sUserLoginInfo, wGameServerBodyID) == 0x148);
 C_ASSERT(FIELD_OFFSET(sUserLoginInfo, strAccountID) == 0x154);
+C_ASSERT(FIELD_OFFSET(sUserLoginInfo, wPlayTime) == 0x176);
 C_ASSERT(sizeof(sUserLoginInfo) == 376);
 
-// The record of a character slot (the CCharacter's record at +4): the fields read here.
-struct CHAR_SLOT_RECORD
+// The game world position of a user (GameWorldContext, 0x24 bytes).
+class GameWorldContext
 {
-    BYTE    ab00[0x20];
-    DWORD   dwCharID;       // +20
-    BYTE    bDeleted;       // +24 deletion pending
-    BYTE    ab25[0x93];
-    DWORD   dwGuildID;      // +B8
+public:
+    // Inlined in GameWorldContextEX::ctor (0x429210): world and layer 1, the rest 0.
+    GameWorldContext();
+    virtual ~GameWorldContext() {}                                      // 0
+
+    // GameWorldContext::vf01 (0x42daa0): world and layer (one DWORD), region, position.
+    virtual void Write(CMsg* pMsg) const;                               // 1
+    // GameWorldContext::vf02 (0x42da00): the mirror of Write.
+    virtual void Read(CMsg* pMsg);                                      // 2
+
+    // Provided by SM_world1 (GameWorldContext_Reset 0x4294d0, GameWorldContext_SetFromCharPos
+    // 0x4292e0, ported on its stand-in of this class).
+    void Reset();
+    void SetFromCharPos(const CCharInstanceGameWorldData* pPos);
+
+public:
+    WORD    m_wWorldID;         // +04
+    WORD    m_wLayerID;         // +06
+    DWORD   m_dw08;             // +08
+    DWORD   m_dw0C;             // +0C
+    WORD    m_wRegionID;        // +10
+    WORD    m_w12;              // +12
+    float   m_fX;               // +14
+    float   m_fY;               // +18
+    float   m_fZ;               // +1C
+    DWORD   m_dwCreateTime;     // +20 packed create time of the layer
 };
 
-C_ASSERT(FIELD_OFFSET(CHAR_SLOT_RECORD, dwGuildID) == 0xB8);
+C_ASSERT(FIELD_OFFSET(GameWorldContext, m_wRegionID) == 0x10);
+C_ASSERT(FIELD_OFFSET(GameWorldContext, m_dwCreateTime) == 0x20);
+C_ASSERT(sizeof(GameWorldContext) == 0x24);
 
-// Provided by the CUser owner (SM_main3): a character of the account.
+// The context of a user (GameWorldContextEX).
+class GameWorldContextEX : public GameWorldContext
+{
+public:
+    // GameWorldContextEX::ctor (0x429210)
+    GameWorldContextEX();
+
+public:
+    DWORD   m_dw24;             // +24
+};
+
+C_ASSERT(sizeof(GameWorldContextEX) == 0x28);
+
+// The transactions a user waits for (COverlappedJobProxy, 0x18 bytes): one entry per (other
+// user, request opcode).
+class COverlappedJobProxy
+{
+public:
+    struct PENDING_JOB
+    {
+        DWORD   dwJID;          // +0
+        WORD    wOpcode;        // +4
+    };
+
+    // COverlappedJobProxy::ctor (0x428900)
+    COverlappedJobProxy() : m_nCurrent(-1) {}
+    // COverlappedJobProxy::dtor (deleting destructor vf00 0x428960)
+    virtual ~COverlappedJobProxy() {}
+
+    // COverlappedJobProxy::AddPending (0x4289f0): false while an entry is current or when the
+    // pair is listed already.
+    bool AddPending(DWORD dwJID, WORD wOpcode);
+    // COverlappedJobProxy::RemovePending (0x428a60)
+    void RemovePending(DWORD dwJID, WORD wOpcode);
+    // COverlappedJobProxy::HasPendingOpcode (0x428b10)
+    int HasPendingOpcode(WORD wOpcode) const;
+
+public:
+    std::vector<PENDING_JOB>    m_vecPending;   // +04
+    int                         m_nCurrent;     // +14 index of the current entry, -1 for none
+};
+
+C_ASSERT(sizeof(COverlappedJobProxy) == 0x18);
+
+// A character of the account (CCharacter, 0x68 bytes; pooled by the client manager). The DB
+// records belong to the tables of the shard DB.
 class CCharacter
 {
 public:
-    void*               m_pVtbl;        // +0 (placeholder for the owner's class)
-    CHAR_SLOT_RECORD*   m_pRecord;      // +4
+    typedef std::map<__int64, CDBRecord*> BindingOptionMap;
 
-    // CCharacter::ApplyRename (0x42c1a0, owner SM_main3)
+    // CCharacter::ctor (0x42adf0)
+    CCharacter();
+    // CCharacter::dtor (0x42aed0)
+    virtual ~CCharacter();
+
+    // Provided by the character DB owner: CCharacter::DBLoad (0x42b270) loads the records of
+    // dwCharID (non-zero on success).
+    BOOL DBLoad(DWORD dwCharID);
+    // CCharacter::ReleaseDBRecords (0x42af90): every record back to its table.
+    void ReleaseDBRecords();
+    // CCharacter::SetDeleteState (0x4293b0): the deleted flag; 1 stamps the deletion time,
+    // anything else invalidates it.
+    void SetDeleteState(BYTE byState);
+    // DB_Select_Inventory (0x42b630) / DB_Select_InventoryForAvatar (0x42b980)
+    void SelectInventory();
+    void SelectInventoryForAvatar();
+    // CCharacter::WriteLobbyInfo (0x42bcb0): the character in the lobby list (0xB007).
+    void WriteLobbyInfo(CMsg* pMsg);
+    // CCharacter::ApplyRename (0x42c1a0): the new name of a shard integration rename.
     void ApplyRename(const std::string& strName);
+    // CharSlot_GetNameCStr_429390
+    const char* GetName() const;
+
+public:
+    CInstancePC*                    m_pRecord;          // +04 _Char (table 1)
+    std::vector<CDBRecord*>         m_vecItem;          // +08 table 0x1A
+    CCharInstanceGameWorldData*     m_pWorldPos;        // +18
+    CDBRecordList                   m_lstInventory;     // +1C at most 9 items (table 4)
+    CDBRecordList                   m_lstAvatar;        // +28 at most 5 items (table 4)
+    CDateTime                       m_DeleteTime;       // +34 m_time -1 when not deleted
+    BindingOptionMap                m_mapBindingOption; // +5C table 0x33, by item ID64
 };
+
+C_ASSERT(FIELD_OFFSET(CCharacter, m_vecItem) == 0x08);
+C_ASSERT(FIELD_OFFSET(CCharacter, m_pWorldPos) == 0x18);
+C_ASSERT(FIELD_OFFSET(CCharacter, m_lstInventory) == 0x1C);
+C_ASSERT(FIELD_OFFSET(CCharacter, m_lstAvatar) == 0x28);
+C_ASSERT(FIELD_OFFSET(CCharacter, m_DeleteTime) == 0x34);
+C_ASSERT(FIELD_OFFSET(CCharacter, m_mapBindingOption) == 0x5C);
+C_ASSERT(sizeof(CCharacter) == 0x68);
 
 // User states (LOWORD of CUser::m_dwState); the HIWORD is the step of the login sequence.
 enum
@@ -86,60 +199,104 @@ enum
     USER_STEP_RESTORE       = MAKELONG(0, 5),   // 0x380E restore posted
 };
 
-// A user (account) of the shard (0x270 bytes). The class belongs to the CUser owner
-// (SM_main3: ctor, dtor, the character list, the play time); declared here with the members the
-// main process uses.
+// A user (account) of the shard (CUser, 0x270 bytes; pooled by the client manager).
 class CUser
 {
 public:
-    // CUser::FindCharacterByName (0x42a2f0)
-    CCharacter* FindCharacterByName(const char* pszName);
+    typedef std::list<CCharacter*> CharacterList;
+
+    // CUser::ctor (0x429500)
+    CUser();
+    // CUser::dtor (0x4295f0, vector deleting destructor 0x408890)
+    virtual ~CUser();
+
+    // CUser::Reset (0x4296f0): the user leaves its party, training camp, guild, game world and
+    // messenger; every value cleared, the characters released.
+    void Reset();
+
+    // CUser::LoadCharacters (0x429950): the login info and every character of the CharID
+    // records; FALSE when a record has no CharID or a character does not load.
+    BOOL LoadCharacters(const CDBRecordList& lstCharID, const sUserLoginInfo& Info);
     // CUser::CreateCharacter (0x429b70)
     BOOL CreateCharacter();
+    // CUser::FindCharacterByName (0x42a2f0)
+    CCharacter* FindCharacterByName(const char* pszName);
     // CUser::WriteCharList (0x42a3c0)
     void WriteCharList(CMsg* pMsg);
-    // CUser::NotifyStartPlayTime_2320 / CUser::SendPlayTime_3122
-    void NotifyStartPlayTime();
-    BYTE SendPlayTime();
-    // Provided by SM_main3 for SM_main2.
-    // CUser::RemoveCharacterByID (0x42a460): 1 when the character was removed (its name).
+    // CUser::RemoveCharacterByID (0x42a460): the name of the removed character.
     int RemoveCharacterByID(DWORD dwCharID, std::string& strName);
     // CUser::CancelCharDeletion (0x42a560)
     void CancelCharDeletion(DWORD dwCharID);
-    // CUser_AddPendingJob (0x42abc0) / CUser_RemovePendingJob (0x42abd0): the pending
-    // transaction list (COverlappedJobProxy at +0x218).
-    bool AddPendingJob(DWORD dwJID, WORD wOpcode);
-    void RemovePendingJob(WORD wOpcode, DWORD dwJID);
+    // CUser::ReleaseAllCharacters (0x42a5d0)
+    void ReleaseAllCharacters();
+    // CUser::DeleteCharTemporal (0x42a6a0)
+    BOOL DeleteCharTemporal(const char* pszCharName);
+    // CUser::SelectCharacter (0x42a7d0): the character of the 0x7802 enter (mode 1) or the
+    // context of a switch (modes 2, 3); *pwResult on failure.
+    BOOL SelectCharacter(const char* pszCharName, CMsg* pExtra, BYTE byMode, WORD* pwResult);
 
-    WORD GetState() const       { return LOWORD(m_dwState); }
+    // CUser_AddPendingJob (0x42abc0) / CUser_RemovePendingJob (0x42abd0) /
+    // CUser_HasPendingJob (0x42abf0): the pending transactions (m_JobProxy).
+    bool AddPendingJob(DWORD dwJID, WORD wOpcode)
+    {
+        return m_JobProxy.AddPending(dwJID, wOpcode);
+    }
+    void RemovePendingJob(WORD wOpcode, DWORD dwJID)
+    {
+        m_JobProxy.RemovePending(dwJID, wOpcode);
+    }
+    int HasPendingJob(WORD wOpcode) const
+    {
+        return m_JobProxy.HasPendingOpcode(wOpcode);
+    }
+
+    // Provided by SM_world1: CUser::NotifyStartPlayTime_2320 (0x42ad50) / SendPlayTime_3122
+    // (0x42acd0).
+    void NotifyStartPlayTime();
+    BYTE SendPlayTime();
+    // CUser_SetPlayTimeFlagAndSend (0x42ac00)
+    BYTE SetPlayTimeFlagAndSend(WORD wFlag)
+    {
+        m_LoginInfo.wPlayTime = wFlag;
+        return SendPlayTime();
+    }
+
+    WORD GetState() const               { return LOWORD(m_dwState); }
+    // Obj::GetField_0x244 (0x42a2e0)
+    DWORD GetCharCount() const          { return (DWORD)m_lstChar.size(); }
 
 public:
-    void*               m_pVtbl;            // +000 placeholder for the owner's vtable
     sCharCreateData*    m_pCreateData;      // +004 pending 0x7007 create request
-    BYTE                m_PartyInfo[0x60];  // +008 sPartyMemberInfo (SM_social1)
-    DWORD               m_dwPartyID;        // +068 (sPartyMemberInfo + 0x60)
+    sPartyMemberInfo    m_PartyMember;      // +008 (party ID +0x68)
     DWORD               m_dwGuildID;        // +06C
     DWORD               m_dwTrainingCampID; // +070
-    DWORD               m_dw074;            // +074
+    DWORD               m_dwCampRegID;      // +074 training camp application
     sUserLoginInfo      m_LoginInfo;        // +078
-    BYTE                m_GameWorldPos[0x40];   // +1F0 (SM_world: WORD world +1F4)
-    DWORD               m_dwStateTime;      // +230
-    DWORD               m_dwState;          // +234
-    BYTE                ab238[0x0C];        // +238
-    DWORD               m_dwCharCount;      // +244
-    DWORD               m_dw248;            // +248
-    DWORD               m_dw24C;            // +24C
-    BYTE                ab250[0x20];        // +250
+    GameWorldContextEX  m_GameWorld;        // +1F0
+    COverlappedJobProxy m_JobProxy;         // +218
+    DWORD               m_dwStateTime;      // +230 ms in the state (TickUserTimeouts)
+    DWORD               m_dwState;          // +234 LOWORD state, HIWORD step
+    DWORD               m_dwLoginTime;      // +238 small date time of the login
+    CharacterList       m_lstChar;          // +23C (count +0x244)
+    DWORD               m_dwRefObjID;       // +248 of the selected character
+    DWORD               m_dw24C;            // +24C party matching (CPartyManager::OnCharLogout)
+    BYTE                m_byCountry;        // +250 of the selected character's object
+    std::string         m_str254;           // +254
 };
 
+C_ASSERT(FIELD_OFFSET(CUser, m_PartyMember) == 0x08);
+C_ASSERT(FIELD_OFFSET(CUser, m_dwGuildID) == 0x6C);
 C_ASSERT(FIELD_OFFSET(CUser, m_LoginInfo) == 0x78);
-C_ASSERT(FIELD_OFFSET(CUser, m_GameWorldPos) == 0x1F0);
+C_ASSERT(FIELD_OFFSET(CUser, m_GameWorld) == 0x1F0);
+C_ASSERT(FIELD_OFFSET(CUser, m_JobProxy) == 0x218);
 C_ASSERT(FIELD_OFFSET(CUser, m_dwState) == 0x234);
-C_ASSERT(FIELD_OFFSET(CUser, m_dwCharCount) == 0x244);
+C_ASSERT(FIELD_OFFSET(CUser, m_lstChar) == 0x23C);
 C_ASSERT(FIELD_OFFSET(CUser, m_dw24C) == 0x24C);
+C_ASSERT(FIELD_OFFSET(CUser, m_str254) == 0x254);
 C_ASSERT(sizeof(CUser) == 0x270);
 
+// The world and layer of the user as one DWORD (+0x1F4).
 inline DWORD User_GetGameWorldID(const CUser* pUser)
 {
-    return *(const DWORD*)(pUser->m_GameWorldPos + 4);
+    return MAKELONG(pUser->m_GameWorld.m_wWorldID, pUser->m_GameWorld.m_wLayerID);
 }

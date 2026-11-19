@@ -111,7 +111,7 @@ WORD CMainProcess::EnterGameWorld(CUser* pUser, const char* pszCharName, BYTE by
         pMsg->CopyPayloadFrom(pExtra, 1);
     if (byMode == 2 || byMode == 3)
     {
-        DWORD dw = pUser->m_dwPartyID;
+        DWORD dw = pUser->m_PartyMember.m_dwPartyID;
         pMsg->WriteBytes(&dw, 4);
         dw = pUser->m_dw24C;
         pMsg->WriteBytes(&dw, 4);
@@ -151,13 +151,13 @@ void CMainProcess::OnMsg_7001(CMsg* pMsg, DWORD, DWORD, CMassiveMsg*)
                 {
                     wResult = SHARD_ERR_NO_CHARACTER;
                 }
-                else if (pChar->m_pRecord->bDeleted)
+                else if (pChar->m_pRecord->Deleted)
                 {
                     wResult = SHARD_ERR_INVALID_NAME;
                 }
                 else
                 {
-                    dwCharID = pChar->m_pRecord->dwCharID;
+                    dwCharID = pChar->m_pRecord->CharID;
                     if (pUser->m_dwState)
                     {
                         wResult = SHARD_ERR_BUSY;
@@ -550,11 +550,11 @@ WORD CMainProcess::OnCharLobbyDelete(DWORD dwJID, CMsg* pMsg)
     CCharacter* pChar = pUser->FindCharacterByName(strName.c_str());
     if (!pChar)
         return SHARD_ERR_NO_CHARACTER;
-    DWORD dwCharID = pChar->m_pRecord->dwCharID;
-    if (GuildManager_CheckMemberForDelete(pChar->m_pRecord->dwGuildID, dwCharID) == 1)
+    DWORD dwCharID = pChar->m_pRecord->CharID;
+    if (GuildManager_CheckMemberForDelete(pChar->m_pRecord->GuildID, dwCharID) == 1)
         return SHARD_ERR_INVALID_NAME;
     if (TrainingCampManager_IsMemberFlagSet(pUser->m_dwTrainingCampID,
-                                            pChar->m_pRecord->dwCharID))
+                                            pChar->m_pRecord->CharID))
         return SHARD_ERR_INVALID_NAME;
     if (!GetSingleton_CClientManager()->DeleteCharTemporal(dwJID, strName.c_str()))
         return SHARD_ERR_INVALID_NAME;
@@ -597,9 +597,9 @@ static BOOL GetCharRestoreInfo(DWORD dwJID, const char* pszName, DWORD* pdwCharI
     }
     *pdwCharID = 0;
     CCharacter* pChar = pUser->FindCharacterByName(pszName);
-    if (pChar && pChar->m_pRecord->bDeleted)
+    if (pChar && pChar->m_pRecord->Deleted)
     {
-        *pdwCharID = pChar->m_pRecord->dwCharID;
+        *pdwCharID = pChar->m_pRecord->CharID;
         return TRUE;
     }
     return FALSE;

@@ -127,7 +127,7 @@ void CMainProcess::OnMsg_7450(CMsg* pMsg, DWORD, DWORD, CMassiveMsg*)
             }
             AQ_Base* pJob = AQ_CharDataEditor2_Alloc();
             if (!AQ_CharDataEditor2_Init(pJob, strNewName, pMsg, dwJID, RENAME_CHAR,
-                                         pChar->m_pRecord->dwCharID, strOldName))
+                                         pChar->m_pRecord->CharID, strOldName))
             {
                 AQJob_Release(pJob);
                 dwError = 2;
@@ -151,14 +151,14 @@ void CMainProcess::OnMsg_7450(CMsg* pMsg, DWORD, DWORD, CMassiveMsg*)
             CCharacter* pChar = pUser->FindCharacterByName(strCharName.c_str());
             if (!pChar)
                 break;
-            DWORD dwGuildID = pChar->m_pRecord->dwGuildID;
+            DWORD dwGuildID = pChar->m_pRecord->GuildID;
             if (!dwGuildID)
                 break;
             Asserted(g_pGuildManager);
             CGuild* pGuild = GuildManager_FindGuild(dwGuildID);
             if (!pGuild)
                 break;
-            if (!Guild_IsMaster(pGuild, pChar->m_pRecord->dwCharID))
+            if (!Guild_IsMaster(pGuild, pChar->m_pRecord->CharID))
                 break;
             Guild_GetName(pGuild, strOldName);
             if (!Util_StrContainsAtSign(strOldName))
