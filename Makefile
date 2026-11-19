@@ -401,13 +401,14 @@ SHARD_ADMIN_OBJS = $(OBJ)\ShardManager\AQBase.obj \
 # SHARD_INST_OBJS and SHARD_REFDATA_OBJS; "nmake shard_db" compiles it, nothing links it yet.
 SHARD_DB_OBJS = $(OBJ)\ServerCommon\TableKeeper.obj $(OBJ)\ServerCommon\ShardDB.obj
 
-# SR_ShardManager main process, client manager and application object (SM_main1).
+# SR_ShardManager main process, client manager and application object (SM_main1, SM_main2).
 SHARD_MAIN_OBJS = $(OBJ)\ShardManager\User.obj \
 	$(OBJ)\ShardManager\ClientManager.obj \
 	$(OBJ)\ShardManager\MainProcess.obj \
 	$(OBJ)\ShardManager\MainProcessUser.obj \
 	$(OBJ)\ShardManager\MainProcessRelay.obj \
-	$(OBJ)\ShardManager\ShardManager.obj
+	$(OBJ)\ShardManager\ShardManager.obj \
+	$(OBJ)\ShardManager\ShardData.obj
 
 TESTS = $(TESTS) $(BIN)\ShardClimateTest.exe
 

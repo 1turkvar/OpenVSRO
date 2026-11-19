@@ -80,7 +80,7 @@ public:
 #endif
 
 // ---------------------------------------------------------------------------------------------
-// Provided by SM_main2 (0x41ba10 .. 0x41c520): configuration and packet helpers.
+// Configuration and packet helpers (SM_main2, ShardData.cpp; sCharCreateData in ShardData.h).
 
 // ServerConfig_GetValue (0x41ba10): the value of a key of the shard section of Server.cfg,
 // NULL when missing.
