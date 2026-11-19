@@ -363,10 +363,11 @@ SHARD_WORLD_OBJS = $(OBJ)\ShardManager\Climate.obj \
 SHARD_SCHED_OBJS = $(OBJ)\ShardManager\ShardSchedule.obj \
 	$(OBJ)\ShardManager\ShardTempleGate.obj
 
-# SR_ShardManager server events (CServerEvent, CServerEventReward, the delayed jobs and
-# CServerEventMgr). "nmake shard_server_event" compiles them.
+# SR_ShardManager server events (CServerEvent, CServerEventReward, the delayed jobs,
+# CServerEventMgr and the detecting notifications). "nmake shard_server_event" compiles them.
 SHARD_SERVER_EVENT_OBJS = $(OBJ)\ShardManager\ServerEvent.obj \
-	$(OBJ)\ShardManager\ServerEventMgr.obj
+	$(OBJ)\ShardManager\ServerEventMgr.obj \
+	$(OBJ)\ShardManager\ServerEventProcessing.obj
 
 # SR_ShardManager association reputation, the log jobs of the server events and schedules, the
 # guild siege authority and the world parts of the main process, client manager and user.
@@ -402,7 +403,7 @@ SHARD_ADMIN_OBJS = $(OBJ)\ShardManager\AQBase.obj \
 SHARD_DB_OBJS = $(OBJ)\ServerCommon\TableKeeper.obj $(OBJ)\ServerCommon\ShardDB.obj
 
 # SR_ShardManager main process, client manager and application object (SM_main1, SM_main2,
-# SM_main3).
+# SM_main3, SM_main4).
 SHARD_MAIN_OBJS = $(OBJ)\ShardManager\User.obj \
 	$(OBJ)\ShardManager\ClientManager.obj \
 	$(OBJ)\ShardManager\MainProcess.obj \
@@ -420,7 +421,8 @@ SHARD_MAIN_OBJS = $(OBJ)\ShardManager\User.obj \
 	$(OBJ)\ShardManager\Character.obj \
 	$(OBJ)\ShardManager\UserCharacter.obj \
 	$(OBJ)\ShardManager\PackedDateTime.obj \
-	$(OBJ)\ShardManager\ShardDBQueries.obj
+	$(OBJ)\ShardManager\ShardDBQueries.obj \
+	$(OBJ)\ServerCommon\StringUtil.obj
 
 TESTS = $(TESTS) $(BIN)\ShardClimateTest.exe
 
@@ -573,7 +575,7 @@ shard_admin: $(OBJ)\ShardManager $(SHARD_ADMIN_OBJS)
 
 shard_db: $(OBJ)\ServerCommon $(SHARD_DB_OBJS)
 
-shard_main: $(OBJ)\ShardManager $(SHARD_MAIN_OBJS)
+shard_main: $(OBJ)\ShardManager $(OBJ)\ServerCommon $(SHARD_MAIN_OBJS)
 
 {JMX_CommonServers\GlobalManager}.cpp{$(OBJ)\GlobalManager}.obj::
 	cl $(CFLAGS) $(GLOBAL_DEFS) /Fo$(OBJ)\GlobalManager\ /Fd$(OBJ)\GlobalManager\ $<
