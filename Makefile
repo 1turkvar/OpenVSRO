@@ -411,7 +411,9 @@ SHARD_MAIN_OBJS = $(OBJ)\ShardManager\User.obj \
 	$(OBJ)\ShardManager\ShardData.obj \
 	$(OBJ)\ShardManager\MainProcessServer.obj \
 	$(OBJ)\ShardManager\MainProcessEvent.obj \
-	$(OBJ)\ShardManager\Transaction.obj
+	$(OBJ)\ShardManager\Transaction.obj \
+	$(OBJ)\ShardManager\OneByOneProcessorMain.obj \
+	$(OBJ)\ShardManager\MultifarmBillingChecker.obj
 
 TESTS = $(TESTS) $(BIN)\ShardClimateTest.exe
 
