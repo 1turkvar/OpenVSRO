@@ -419,7 +419,8 @@ SHARD_MAIN_OBJS = $(OBJ)\ShardManager\User.obj \
 	$(OBJ)\ShardManager\CallUserMgr.obj \
 	$(OBJ)\ShardManager\Character.obj \
 	$(OBJ)\ShardManager\UserCharacter.obj \
-	$(OBJ)\ShardManager\PackedDateTime.obj
+	$(OBJ)\ShardManager\PackedDateTime.obj \
+	$(OBJ)\ShardManager\ShardDBQueries.obj
 
 TESTS = $(TESTS) $(BIN)\ShardClimateTest.exe
 
