@@ -228,10 +228,10 @@ void CMainProcess::OnMsg_7808(CMsg* pMsg, DWORD, DWORD, CMassiveMsg*)
     WORD wOpcode = pMsg->ReadForwardOnly<WORD>();
     if (wOpcode > 0x7010)
     {
-        // RECONSTRUCTED: 0x7832 joins the chat relay (its branch is not visible).
-        if (wOpcode == 0x7025 || wOpcode == 0x7832)
+        // 0x7832 is accepted and dropped (0x410b96 jumps to the exit).
+        if (wOpcode == 0x7025)
             RelayChat(pMsg);
-        else
+        else if (wOpcode != 0x7832)
             BSAssertFail();
         return;
     }
@@ -504,7 +504,7 @@ void CMainProcess::OnMsg_B80B(CMsg* pMsg, DWORD, DWORD, CMassiveMsg*)
         std::string str;
         Msg_ReadString(pMsg, str);
         Msg_WriteString(pOut, str.c_str());
-        // RECONSTRUCTED: this branch joins the send below (the label is shared).
+        // Sent like the position commands (0x4116ee joins the send at 0x411757).
         g_pBSNet->SendMsg(dwTarget, pOut);
     }
     else if (wCommand == 8 || wCommand == 31)

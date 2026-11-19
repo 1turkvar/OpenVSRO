@@ -20,8 +20,8 @@ public:
     // vf03 (0x40b5e0): the base configuration with security mode 3.
     virtual void SetDefaultEngineConfig();                                  // 3
     // vf07 (0x40b610): exit log, SIGABRT handler, structured exceptions, then the tasks:
-    // main process, overlap jobs, crest uploader, shard maintainer, multi-farm billing checker
-    // and the one-by-one processor (registered only; InitGameWorld starts it).
+    // main process, overlap jobs, shard maintainer, crest uploader, one-by-one processor and
+    // the multi-farm billing checker (registered only; InitGameWorld starts it).
     virtual bool RegisterMainProcessTask();                                 // 7
     // vf11 (0x40b870): shard database, game worlds, managers, the main process' game world
     // initialisation, deleted characters, watchdog; state 4.

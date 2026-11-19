@@ -126,7 +126,7 @@ CMainProcess::CMainProcess()
     g_pMainProcess = this;
     m_pMainTask = NULL;
     m_pOverlapProcessTask = NULL;
-    m_pShardMaintainerTask = NULL;
+    m_pCrestUploaderTask = NULL;
     m_dwLoopTick = 0;
     m_dwPlayTimeTick = 0;
     m_ShardInfo.dwOsTimeChangeState = 1;
@@ -140,23 +140,6 @@ CMainProcess::~CMainProcess()
 // ---------------------------------------------------------------------------------------------
 // Message loop
 
-static void DispatchGuarded(CMainProcess* pProcess, CMsg* pMsg, int nIndex)
-{
-    // RECONSTRUCTED: the structured exception scope of the loop body (filter 0x40d790).
-    __try
-    {
-        if (!nIndex)
-            BSAssertFail();
-        pMsg->m_pOwner = (void*)(INT_PTR)nIndex;
-        pProcess->Dispatch(pMsg, 0, 0, NULL);
-        CheckMsgFullyConsumed(pMsg);
-        g_pBSNet->ReleaseMsg(pMsg);
-    }
-    __except (MainProcess_ExceptionFilter(GetExceptionInformation()))
-    {
-    }
-}
-
 DWORD CMainProcess::Run(volatile LONG* pbStop, int nIndex)
 {
     if (*pbStop)
@@ -166,40 +149,60 @@ DWORD CMainProcess::Run(volatile LONG* pbStop, int nIndex)
     CTask* pTask = (CTask*)m_pOwner;
     while (!*pbStop)
     {
-        CMsg* pMsg = NULL;
-        DWORD dwStart = GetTickCount();
-        // CMainProcess_CallLogger_vf8 (0x40b3f0): the queue size, asserted queue.
-        if (!pTask->m_pQueue)
-            BSAssertFail();
-        LONG nCount = pTask->m_pQueue->GetSize();
-        if (nCount)
+        // Every pass is one structured exception scope (scope table 0x837660, filter 0x40d790,
+        // handler 0x40d967): a fault is logged and the next pass starts.
+        volatile BOOL bQuit = FALSE;
+        __try
         {
-            for (LONG i = 0; i < nCount; ++i)
+            CMsg* pMsg = NULL;
+            DWORD dwStart = GetTickCount();
+            // CMainProcess_CallLogger_vf8 (0x40b3f0): the queue size, asserted queue.
+            if (!pTask->m_pQueue)
+                BSAssertFail();
+            LONG nCount = pTask->m_pQueue->GetSize();
+            if (nCount)
             {
-                if (pTask->m_pQueue->Pop(&pMsg, 1, FALSE) != 1)
+                for (LONG i = 0; i < nCount; ++i)
                 {
-                    LogPrintf(0x2000000,
-                              "Msg Que of MainProc return FALSE. now thread will be terminated");
-                    LogPrintf(0x2000000, "MainProcess Thread END!");
-                    return 0;
-                }
-                if (pMsg)
-                {
-                    DispatchGuarded(this, pMsg, nIndex);
-                    if (GetTickCount() - dwStart >= 5000)
+                    if (pTask->m_pQueue->Pop(&pMsg, 1, FALSE) != 1)
+                    {
+                        LogPrintf(0x2000000, "Msg Que of MainProc return FALSE. now thread "
+                                             "will be terminated");
+                        bQuit = TRUE;
                         break;
+                    }
+                    if (pMsg)
+                    {
+                        if (!nIndex)
+                            BSAssertFail();
+                        pMsg->m_pOwner = (void*)(INT_PTR)nIndex;
+                        Dispatch(pMsg, 0, 0, NULL);
+                        CheckMsgFullyConsumed(pMsg);
+                        g_pBSNet->ReleaseMsg(pMsg);
+                        if (GetTickCount() - dwStart >= 5000)
+                            break;
+                    }
                 }
             }
+            else
+            {
+                Sleep(1);
+            }
+            if (!bQuit)
+            {
+                DWORD dwNow = GetTickCount();
+                m_dwLoopTick = dwNow;
+                DWORD dwElapsed = dwNow - dwLastTick;
+                dwLastTick = dwNow;
+                OnTickScheduler(dwElapsed);
+            }
         }
-        else
+        __except (MainProcess_ExceptionFilter(GetExceptionInformation()))
         {
-            Sleep(1);
+            LogPrintf(0x2000000, "Exception occurred in Shard Update");
         }
-        DWORD dwNow = GetTickCount();
-        m_dwLoopTick = dwNow;
-        DWORD dwElapsed = dwNow - dwLastTick;
-        dwLastTick = dwNow;
-        OnTickScheduler(dwElapsed);
+        if (bQuit)
+            break;
     }
     LogPrintf(0x2000000, "MainProcess Thread END!");
     return 0;
@@ -383,8 +386,8 @@ void CMainProcess::OnCordClosed(SERVER_CORD* pCord, SERVER_BODY* pPeer)
 
 void CMainProcess::OnRelayFailed(WORD wOpcode, DWORD dwContext)
 {
-    // RECONSTRUCTED: the opcode tree of vf17; the 0x620E..0x6210 and 0x6207 branches are not
-    // visible in the pseudocode (see the build notes).
+    // The opcode tree of vf17 (0x40f670): 0x620E..0x6210 (jump table 0x40f878) and 0x6207 return
+    // quietly, 0x620B / 0x620D assert.
     if (wOpcode > 0x6313)
     {
         if (wOpcode > 0x7483)
@@ -491,10 +494,7 @@ void CMainProcess::OnRelayFailed(WORD wOpcode, DWORD dwContext)
     if (wOpcode != 0x3122)
     {
         if (wOpcode == SHARD_MSG_SWITCH_SESSION_REQ)
-        {
-            DisconnectUser(dwContext, -1);
             return;
-        }
         BSAssertFail();
         return;
     }
@@ -721,14 +721,12 @@ void CMainProcess::LoadLocaleConfig()
     }
 }
 
-void CMainProcess::InitGameWorld()
+BOOL CMainProcess::InitGameWorld()
 {
     LoadLocaleConfig();
     BillingWeb_SetServerUrl(m_ShardInfo.strBillingServerUrl.c_str());
-    // RECONSTRUCTED: the failure branch of the start is empty in the pseudocode; the caller
-    // ignores the result, so it only ends the initialisation.
-    if (!g_pBSNet->StartProactorWorkers(SHARD_TASK_ONE_BY_ONE, 1, -1, 0, 0, NULL))
-        return;
+    if (!g_pBSNet->StartProactorWorkers(SHARD_TASK_MULTIFARM_BILLING, 1, -1, 0, 0, NULL))
+        return FALSE;
     MainProcess_CollectGameServerIDs();
     GetTickCount();
 
@@ -793,7 +791,7 @@ void CMainProcess::InitGameWorld()
     if (!m_StringCheck.LoadFromFile(strFile.c_str()))
     {
         BSMessageBoxPrintf("Can't find AbuseFilter.txt !!!");
-        return;
+        return FALSE;
     }
 
     if (!g_pSiegeFortressMgr)
@@ -801,7 +799,7 @@ void CMainProcess::InitGameWorld()
     if (!SiegeFortressMgr_Initialize(g_pSiegeFortressMgr))
     {
         LogPrintf(0x2000000, "Failed To Initialize Siege Fortress Manager!");
-        return;
+        return FALSE;
     }
 
     if (m_ShardInfo.bServerEventSystem == 1)
@@ -811,7 +809,7 @@ void CMainProcess::InitGameWorld()
         if (!ServerEventMgr_Initialize(g_pServerEventMgr))
         {
             LogPrintf(0x2000001, "Failed to initialize server event manager!");
-            return;
+            return FALSE;
         }
     }
 
@@ -822,7 +820,7 @@ void CMainProcess::InitGameWorld()
     if (StringCchPrintfA_wrap(szSql, 0xC00, "{?=CALL _ExistsServiceOffRentItem}"))
     {
         BSAssertFail();
-        return;
+        return FALSE;
     }
     __int64 nResult = 0;
     int nRet = CDatabase::ExecDirectWithReturnValue(ShardDB_GetSession(GetSingleton_CShardDB()),
@@ -831,8 +829,12 @@ void CMainProcess::InitGameWorld()
     {
         BSAssertFail();
         LogPrintf(0x2000000, "CALL _ExistsServiceOffRentItem Failed!!");
-        return;
+        return FALSE;
     }
     if ((int)nResult < 0)
+    {
         BSMessageBoxPrintf("Exists 'RentItem' on service turn off!! Item Service is wrong!!");
+        return FALSE;
+    }
+    return TRUE;
 }

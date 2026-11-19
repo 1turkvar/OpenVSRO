@@ -94,9 +94,9 @@ void CMainProcess::OnMsg_6205(CMsg* pMsg, DWORD dwRelayID, DWORD, CMassiveMsg*)
 WORD CMainProcess::EnterGameWorld(CUser* pUser, const char* pszCharName, BYTE byMode,
                                   CMsg* pExtra)
 {
-    // RECONSTRUCTED: the result without user is not visible in the pseudocode.
+    // 0x40e6b0: 2 without user; 0x402 when the game server is not reachable, else 0x401.
     if (!pUser)
-        return SHARD_ERR_NO_USER;
+        return 2;
     WORD wResult = SHARD_RESULT_OK;
     if (!GetSingleton_CClientManager()->RegisterCharacter(pUser, pszCharName, byMode, pExtra,
                                                          &wResult))
@@ -117,8 +117,11 @@ WORD CMainProcess::EnterGameWorld(CUser* pUser, const char* pszCharName, BYTE by
         pMsg->WriteBytes(&dw, 4);
     }
     if (!SendToServerBody(pMsg, pUser->m_LoginInfo.wGameServerBodyID, pUser->m_LoginInfo.dwJID))
+    {
         DisconnectUser(pUser->m_LoginInfo.dwJID, -1);
-    return wResult;
+        return 0x402;
+    }
+    return SHARD_RESULT_OK;
 }
 
 void CMainProcess::OnMsg_7001(CMsg* pMsg, DWORD, DWORD, CMassiveMsg*)
@@ -444,9 +447,9 @@ WORD CMainProcess::CheckCharNameAvailable(const char* pszName)
     if (!IsValidCharName(strName))
         return 0x40D;
     GetSingleton_CClientManager();
-    // RECONSTRUCTED: the code of a taken name is set outside the visible instructions.
+    // A taken name answers 0x410 (0x40f3a1).
     if (DB_IsExistingCharName(pszName))
-        return 0x40A;
+        return 0x410;
     return SHARD_RESULT_OK;
 }
 
@@ -618,9 +621,9 @@ WORD CMainProcess::OnCharLobbyRestore(DWORD dwJID, CMsg* pMsg)
     if (ShardDB_CheckSqlInjection(GetSingleton_CShardDB(), strName, strFound) == 1)
         return SHARD_ERR_NO_USER;
     DWORD dwCharID = 0;
-    // RECONSTRUCTED: a name without deleted character returns 0 (acknowledged as error 0).
+    // No deleted character of that name: 0x419 (0x40fe51).
     if (!GetCharRestoreInfo(dwJID, strName.c_str(), &dwCharID))
-        return 0;
+        return 0x419;
     if (!g_pShardMaintainer)
         BSAssertFail();
     CTask* pTask = ShardMaintainer_GetTask(g_pShardMaintainer);

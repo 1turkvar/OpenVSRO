@@ -42,13 +42,14 @@ enum
     SHARD_MSG_MENTOR_EXP_BUFF       = 0x7C85,
     SHARD_MSG_MENTOR_EXP_BUFF_ACK   = 0xB483,
 
-    // The tasks of SR_ShardManager (dword_846A40 .. dword_846A58).
+    // The tasks of SR_ShardManager (dword_846A40 .. dword_846A58; the class names from the
+    // runtime class records registered by CShardManager::vf07).
     SHARD_TASK_MAIN                 = 0x01000000,
     SHARD_TASK_OVERLAP              = 0x0100000A,
-    SHARD_TASK_CREST_UPLOADER       = 0x0100000C,
-    SHARD_TASK_SHARD_MAINTAINER     = 0x0100000D,
-    SHARD_TASK_MULTIFARM_BILLING    = 0x0100000E,
-    SHARD_TASK_ONE_BY_ONE           = 0x01000010,
+    SHARD_TASK_SHARD_MAINTAINER     = 0x0100000C,
+    SHARD_TASK_CREST_UPLOADER       = 0x0100000D,
+    SHARD_TASK_ONE_BY_ONE           = 0x0100000E,
+    SHARD_TASK_MULTIFARM_BILLING    = 0x01000010,
 };
 
 // Locales of the configuration (LOCALE key), sShardInfo::nLocale.
@@ -153,8 +154,8 @@ public:
 
     // CMainProcess::InitGameWorld (0x40c4f0): configuration, game server list, climates,
     // timers, abuse filter, siege fortress and server event managers, schedule jobs and the
-    // rent item check.
-    void InitGameWorld();
+    // rent item check. FALSE at the first failure (the caller ignores it).
+    BOOL InitGameWorld();
     // CMainProcess::LoadLocaleConfig (0x40cb40)
     void LoadLocaleConfig();
     // CMainProcess::OnTickScheduler (0x40d9a0)
@@ -310,7 +311,7 @@ public:
     CClientManager                      m_ClientManager;        // +421B8
     BYTE                                m_ClimateManager[0x10]; // +422F8 CClimateManager
     CTask*                              m_pOverlapProcessTask;  // +42308 SHARD_TASK_OVERLAP
-    CTask*                              m_pShardMaintainerTask; // +4230C
+    CTask*                              m_pCrestUploaderTask;   // +4230C SHARD_TASK_CREST_UPLOADER
     sShardInfo                          m_ShardInfo;            // +42310
     volatile LONG                       m_dwLoopTick;           // +423BC watched by the watchdog
     DWORD                               m_dwPlayTimeTick;       // +423C0

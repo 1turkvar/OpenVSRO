@@ -101,29 +101,29 @@ bool CShardManager::RegisterMainProcessTask()
         BSAssertFail();
     pMain->m_pOverlapProcessTask = pTask;
 
-    if (!RegisterTask(SHARD_TASK_CREST_UPLOADER, g_pClassCCrestUploader))
-        return false;
-
     if (!RegisterTask(SHARD_TASK_SHARD_MAINTAINER, g_pClassCShardMaintainer))
         return false;
-    pTask = g_pBSNet->GetProactor(SHARD_TASK_SHARD_MAINTAINER);
+
+    if (!RegisterTask(SHARD_TASK_CREST_UPLOADER, g_pClassCCrestUploader))
+        return false;
+    pTask = g_pBSNet->GetProactor(SHARD_TASK_CREST_UPLOADER);
     pMain = GetSingleton_CMainProcess();
     if (!pTask)
         BSAssertFail();
-    pMain->m_pShardMaintainerTask = pTask;
+    pMain->m_pCrestUploaderTask = pTask;
 
-    if (!RegisterTask(SHARD_TASK_MULTIFARM_BILLING, g_pClassCMultifarmBillingChecker))
+    if (!RegisterTask(SHARD_TASK_ONE_BY_ONE, g_pClassCOneByOneProcessor))
         return false;
-    return g_pBSNet->RegisterProactor(SHARD_TASK_ONE_BY_ONE, NULL, g_pClassCOneByOneProcessor,
-                                      NULL) != FALSE;
+    return g_pBSNet->RegisterProactor(SHARD_TASK_MULTIFARM_BILLING, NULL,
+                                      g_pClassCMultifarmBillingChecker, NULL) != FALSE;
 }
 
 bool CShardManager::OnLocalDataInitialized()
 {
     CERT_SHARD* pShard = g_pSelfBody->pShard;
     CShardDB* pDB = GetSingleton_CShardDB();
-    // RECONSTRUCTED: the failure branches end the initialisation (their bodies are not visible
-    // in the pseudocode).
+    // Every failure ends the initialisation with false (0x40b8b8 / 0x40b928); the result of
+    // InitGameWorld is not checked.
     if (!ShardDB_Connect(pDB, (const char*)pShard + 0x24, (const char*)pShard + 0x124))
     {
         LogPrintf(0x2000000, "DB Connection Failed!");

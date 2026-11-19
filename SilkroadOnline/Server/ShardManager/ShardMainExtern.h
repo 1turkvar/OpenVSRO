@@ -250,10 +250,10 @@ BOOL MainProcess_IsCrestFtpEnabled();
 BOOL RefCharGen_ValidateNewCharacter(const sCharCreateData* pData);
 // The runtime classes registered by the application object.
 struct CRuntimeClass;
-extern CRuntimeClass* g_pClassCCrestUploader;                           // 0x781b60
-extern CRuntimeClass* g_pClassCShardMaintainer;                         // 0x781c40
-extern CRuntimeClass* g_pClassCMultifarmBillingChecker;                 // 0x781b74
-extern CRuntimeClass* g_pClassCOneByOneProcessor;                       // 0x781c18
+extern CRuntimeClass* g_pClassCShardMaintainer;                         // 0x781b60
+extern CRuntimeClass* g_pClassCCrestUploader;                           // 0x781c40
+extern CRuntimeClass* g_pClassCOneByOneProcessor;                       // 0x781b74
+extern CRuntimeClass* g_pClassCMultifarmBillingChecker;                 // 0x781c18
 
 // =============================================================================================
 // What SM_main2 (the rest of the main process, the transactions, the one-by-one processor) calls
