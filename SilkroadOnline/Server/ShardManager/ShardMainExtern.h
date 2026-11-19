@@ -406,3 +406,8 @@ DWORD CCharacter_GetTrainingCampID(CCharacter* pChar);
 int CCharacter_DBAddNewChar(CUser* pUser);
 int CUser_DBBindRecord(CDBRecordList* pList, DWORD dwJID);
 void DB_AddNewUser(DWORD dwJID, const char* pszAccountID, CDBRecordList* pList);
+// Main process helpers nobody ported yet: CMainProcess_GetServerBodyIDIfGameServer (0x40dea0,
+// the body ID of the peer of a session when the body is of type 5, 0 otherwise); SM_world1 /
+// party: CGMLevelManager_HasGMLevelForIP (0x61be20 on the asserted 0x8A894C).
+WORD MainProcess_GetServerBodyIDIfGameServer(DWORD dwSessionID);
+BOOL GMLevelManager_HasGMLevelForIP(BYTE byLevel);

@@ -26,6 +26,7 @@ enum
     SHARD_ERR_NO_USER                   = 0x407,
     SHARD_ERR_NO_CHARACTER              = 0x40B,
     SHARD_ERR_BUSY                      = 0x40E,
+    SHARD_ERR_PREPARE_BODY              = 0x40F,
     SHARD_ERR_PREPARE_DUPLICATED        = 0x411,
     SHARD_ERR_PREPARE_CREATE            = 0x412,
     SHARD_ERR_PREPARE_MAX_USER          = 0x414,
