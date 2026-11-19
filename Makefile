@@ -398,7 +398,7 @@ SHARD_ADMIN_OBJS = $(OBJ)\ShardManager\AQBase.obj \
 # SR_ShardManager shard DB (SM_db): CShardDB (ServerCommon\ShardDB.cpp, the static object, SQL
 # keyword check, connections, table registration) and CTableKeeper. Needs SHARD_REC_OBJS,
 # SHARD_INST_OBJS and SHARD_REFDATA_OBJS; "nmake shard_db" compiles it, nothing links it yet.
-SHARD_DB_OBJS = $(OBJ)\ServerCommon\TableKeeper.obj
+SHARD_DB_OBJS = $(OBJ)\ServerCommon\TableKeeper.obj $(OBJ)\ServerCommon\ShardDB.obj
 
 TESTS = $(TESTS) $(BIN)\ShardClimateTest.exe
 
