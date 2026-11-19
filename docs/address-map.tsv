@@ -5282,3 +5282,32 @@ SR_ShardManager	0x47b2b0	DB_Insert_LogServerEvent	DB_Insert_LogServerEvent
 SR_ShardManager	0x48b889	CCharDataEditor::vf01_catch_InvalidRequest	CCharDataEditor::ReadRequest
 SR_ShardManager	0x48b930	CCharDataEditor::GetEditTypeDesc	CCharDataEditor::GetEditTypeDesc
 SR_ShardManager	0x48bb10	BuildSMCLog	BuildSMCLog
+SR_ShardManager	0x48fa80	RefObjItem::vf01	RefObjItem::Read (+ RefObjItem_ReadCoolTime / RefObjItem_BindSkill / RefObjItem_ReadFixedTermSlots)
+SR_ShardManager	0x491eb0	RefMonsterAssignedItemDrop::Read	RefMonsterAssignedItemDrop_Read
+SR_ShardManager	0x4a5690	CRefInstanceGenerator::LoadMonsterAssignedItemDrop	RefDrop_LoadMonsterAssignedItemDrop
+SR_ShardManager	0x4ab4e0	RefWinLoseRewardSet::ctor	RefWinLoseRewardSet::RefWinLoseRewardSet
+SR_ShardManager	0x4ab570	RefWinLoseRewardSet::dtor	RefWinLoseRewardSet::~RefWinLoseRewardSet (implicit)
+SR_ShardManager	0x4ab710	CRefInstanceGenerator::BuildWinLoseRewardTable	RefData_BuildWinLoseRewardTable (+ RefGacha_BuildLoseSet)
+SR_ShardManager	0x4d0160	RefData_BuildRefMonster_AssignedItemDrop	RefData_BuildMonsterAssignedItemDrop
+SR_ShardManager	0x514a30	RefMonsterAssignedItemDropEntry::DestroyMembers	RefMonsterAssignedItemDropEntry::~RefMonsterAssignedItemDropEntry (implicit)
+SR_ShardManager	0x514ab0	RefMonsterAssignedItemDrop::InitMembers	RefMonsterAssignedItemDropRow::RefMonsterAssignedItemDropRow
+SR_ShardManager	0x514b30	RefMonsterAssignedItemDropEntry::Init	RefMonsterAssignedItemDropEntry::RefMonsterAssignedItemDropEntry
+SR_ShardManager	0x655fa0	RefObjItem_ParseDataStreams	RefObjItem_ParseDataStreams
+SR_ShardManager	0x4013d0	CDBConnPool_GetConnAt	CShardDB::GetTable
+SR_ShardManager	0x401c10	GetSingleton_CShardDB	GetSingleton_CShardDB
+SR_ShardManager	0x4e6c00	TableKeeper_GetEntryNameCStr	TableKeeper_GetTableName
+SR_ShardManager	0x5261c0	CShardDB::StaticInit	CShardDB::CShardDB
+SR_ShardManager	0x5272c0	CShardDB::dtor	CShardDB::~CShardDB
+SR_ShardManager	0x527390	CShardDB::CheckSqlInjection	CShardDB::CheckSqlInjection
+SR_ShardManager	0x5275e0	CShardDB::Connect	CShardDB::Connect
+SR_ShardManager	0x527690	CShardDB::Disconnect	CShardDB::Disconnect
+SR_ShardManager	0x5276d0	CShardDB::RegisterRefTables	CShardDB::RegisterRefTables
+SR_ShardManager	0x52ea90	CShardDB::RegisterInstanceTables	CShardDB::RegisterInstanceTables
+SR_ShardManager	0x61a8c0	CTableKeeper::DeleteAllTables	CTableKeeper::DeleteAllTables
+SR_ShardManager	0x61aa60	TableRecordSetVec_DeleteAll	RefTableVector_DeleteAll
+SR_ShardManager	0x61ab60	TableRecordSet::dtor	RefTableEntry_Delete
+SR_ShardManager	0x61ac50	CTableKeeper::LoadAllTables	CTableKeeper::LoadAllTables
+SR_ShardManager	0x61b150	CTableKeeper::Init	CTableKeeper::Init
+SR_ShardManager	0x61b5a0	CTableKeeper::dtor	CTableKeeper::~CTableKeeper
+SR_ShardManager	0x61b630	CTableKeeper::ctor	CTableKeeper::CTableKeeper
+SR_ShardManager	0x532c60	CTableKeeper::RegisterTable_CRefClimate	CTableKeeper::RegisterTable<T, nIndex>
