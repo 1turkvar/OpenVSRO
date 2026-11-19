@@ -369,3 +369,16 @@ void CharCreate_GetStartPosition(DWORD* pdwTeleportObjID, WORD* pwRegionID,
     pfPos[1] = Spot.fY;
     pfPos[2] = Spot.fZ;
 }
+
+// CCharacter_GetTrainingCampID (0x42c270, CUser::SelectCharacter): the training camp of the
+// character's CharID, 0 without one.
+DWORD CCharacter_GetTrainingCampID(CCharacter* pChar)
+{
+    DWORD dwCharID = pChar->m_pRecord->CharID;
+    if (!g_pTrainingCampManager)
+        BSAssertFail();
+    CTrainingCampCommon* pCamp = TrainingCampMgr_FindCampByChar(dwCharID, g_pTrainingCampManager);
+    if (!pCamp)
+        return 0;
+    return TrainingCampCommon_GetID(pCamp);
+}

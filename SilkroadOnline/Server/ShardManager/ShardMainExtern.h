@@ -113,12 +113,14 @@ BOOL ShardDB_RegisterRefTables(CShardDB* pDB);
 BOOL ShardDB_RegisterInstanceTables(CShardDB* pDB);
 void ShardDB_Disconnect(CShardDB* pDB);
 CDBSessionMgr* ShardDB_GetSession(CShardDB* pDB);                      // +8
+CDBSessionMgr* ShardDB_GetLogSession(CShardDB* pDB);                   // +0xC (DB_AddLogChar)
 CDBTable* ShardDB_GetTable(CShardDB* pDB, DWORD nIndex);               // CDBConnPool_GetConnAt
 int ShardDB_CheckSqlInjection(CShardDB* pDB, const std::string& str, std::string& strFound);
-// DB_IsExistingCharName (character DB helpers): non-zero when the name is taken.
+// Defined by SM_main4 (ShardDBQueries.cpp): DB_IsExistingCharName (0x404d90, non-zero when the
+// name is taken), DB_AddLogChar (0x412310), CDBObjectList_DetachAndClear (0x40a7e0).
 BOOL DB_IsExistingCharName(const char* pszName);
-// DB_AddLogChar (0x412310).
 void DB_AddLogChar(int nCharID, int nJID, const char* pszCharName, BYTE byEventID, int nData);
+void CDBObjectList_DetachAndClear(CDBRecordList* pList, CDBTable* pTable);
 // The _DeletedChar row (table 0x10) the delete request posts to the shard maintainer:
 // CDBTable::CreateBoundHelper, the CharID setter (+0x18, guarded), DBRecord_SetField1C_Dirty4
 // (JID), GM_GetLocalTimestamp (+8).
@@ -399,15 +401,20 @@ CTimeSpan ShardMaintainer_GetRemainUntilPermanentDelete(const CDateTime& dtNow,
 // sUserLoginInfo_BindServerBody (0x429490).
 bool GameWorldMgr_IsCharInLayer(const CCharInstanceGameWorldData* pPos);
 BOOL sUserLoginInfo_BindServerBody(sUserLoginInfo* pInfo, WORD wBodyID);
-// Character DB owner: CCharacter_GetTrainingCampID, CCharacter_DBAddNewChar (the new CharID of
-// the user's create data, 0 or less on failure), CUser_DBBindRecord (the CharID records of the
-// user, their count) and DB_AddNewUser (0x6204 of a JID without records).
+// Defined by SM_main4: CCharacter_GetTrainingCampID (0x42c270), CCharacter_DBAddNewChar
+// (0x429c80, the new CharID of the user's create data, 0 or less on failure),
+// CUser_DBBindRecord (0x404970, the CharID records of the user, their count) and DB_AddNewUser
+// (0x4049f0, 0x6204 of a JID without records; the count, 0 on failure).
 DWORD CCharacter_GetTrainingCampID(CCharacter* pChar);
 int CCharacter_DBAddNewChar(CUser* pUser);
 int CUser_DBBindRecord(CDBRecordList* pList, DWORD dwJID);
-void DB_AddNewUser(DWORD dwJID, const char* pszAccountID, CDBRecordList* pList);
-// Main process helpers nobody ported yet: CMainProcess_GetServerBodyIDIfGameServer (0x40dea0,
-// the body ID of the peer of a session when the body is of type 5, 0 otherwise); SM_world1 /
-// party: CGMLevelManager_HasGMLevelForIP (0x61be20 on the asserted 0x8A894C).
+int DB_AddNewUser(DWORD dwJID, const char* pszAccountID, CDBRecordList* pList);
+// Defined by SM_main4 (MainProcess.cpp): CMainProcess_GetServerBodyIDIfGameServer (0x40dea0,
+// the peer body of a session when it runs) and CMainProcess_GetServerBodyField13 (0x40ded0,
+// MainProcess_GetBodySession of SM_world1's ShardWorld1Extern.h). SM_world1 / party:
+// CGMLevelManager_HasGMLevelForIP (0x61be20 on the asserted 0x8A894C); SM_world1
+// (ClientManagerWorld1.cpp): MainProcess_OnMsg_A207 (0x40ea50).
 WORD MainProcess_GetServerBodyIDIfGameServer(DWORD dwSessionID);
+DWORD MainProcess_GetBodySession(WORD wBodyID);
+void MainProcess_OnMsg_A207(CMsg* pMsg);
 BOOL GMLevelManager_HasGMLevelForIP(BYTE byLevel);

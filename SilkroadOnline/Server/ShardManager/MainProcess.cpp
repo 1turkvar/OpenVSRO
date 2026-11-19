@@ -838,3 +838,39 @@ BOOL CMainProcess::InitGameWorld()
     }
     return TRUE;
 }
+
+// ---------------------------------------------------------------------------------------------
+// Server body helpers (SM_main4)
+
+// CMainProcess_GetServerBodyIDIfGameServer (0x40dea0, CClientManager::OnPrepareUser): the ID of
+// the body at the other end of the session's cord when that body is running (state 5), else 0.
+WORD MainProcess_GetServerBodyIDIfGameServer(DWORD dwSessionID)
+{
+    SERVER_CORD* pCord = ServerCordMap_FindBySession(dwSessionID);
+    if (!pCord)
+        return 0;
+    SERVER_BODY* pBody = ServerBody_FindSelf(pCord);
+    if (!pBody || pBody->nState != 5)
+        return 0;
+    return pBody->wID;
+}
+
+// CMainProcess_GetServerBodyField13 (0x40ded0, sUserLoginInfo_BindServerBody): the session of
+// the cord that routes to the running (state 5) body wBodyID, 0 otherwise. The body lookup is
+// ServerBodyInfo_Find (0x689bd0).
+DWORD MainProcess_GetBodySession(WORD wBodyID)
+{
+    SERVER_BODY* pBody = ServerBodyInfo_Find(wBodyID);
+    if (!pBody || pBody->nState != 5)
+        return 0;
+    SERVER_CORD* pCord = ServerBody_Find(wBodyID);
+    if (!pCord)
+        return 0;
+    return pCord->dwSessionID;
+}
+
+// CMainProcess::OnMsg_A207 (0x40ea50) is MainProcess_OnMsg_A207 of SM_world1.
+void CMainProcess::OnMsg_A207(CMsg* pMsg, DWORD, DWORD, CMassiveMsg*)
+{
+    MainProcess_OnMsg_A207(pMsg);
+}
