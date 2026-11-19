@@ -239,7 +239,7 @@ void CMainProcess::OnMsg_4004(CMsg* pMsg, DWORD dwRelayID, DWORD, CMassiveMsg*)
     {
         CMsg* pReply = AllocMsg(0x8004);
         WriteByte(pReply, 2);
-        // BUG(SM-433): the failure answer writes the shard ID of the missing self body.
+        // BUG(SM-432): the failure answer writes the shard ID of the missing self body.
         pReply->WriteBytes(ShardIDPtr(), 2);
         SendRelayReply(pMsg->m_dwSessionID, dwRelayID, pReply);
         return;
@@ -353,7 +353,7 @@ void CMainProcess::OnMsg_4014(CMsg* pMsg, DWORD dwRelayID, DWORD, CMassiveMsg*)
     for (size_t i = 0; i < vecJID.size(); ++i)
         pReply->WriteBytes(&vecJID.at(i), 4);
     SendRelayReply(pMsg->m_dwSessionID, dwRelayID, pReply);
-    // BUG(SM-431): SendRelayReply already released the reply.
+    // BUG(SM-430): SendRelayReply already released the reply.
     g_pBSNet->ReleaseMsg(pReply);
 }
 
@@ -788,7 +788,7 @@ void CMainProcess::OnMsg_B11C(CMsg* pMsg, DWORD, DWORD, CMassiveMsg*)
     pMsg->Read(dwSession);
     CMsg* pOut = AllocMsg(0xB11B);
     pOut->CopyPayloadFrom(pMsg, 1);
-    // BUG(SM-434): the message is sent but never released.
+    // BUG(SM-433): the message is sent but never released.
     g_pBSNet->SendMsg(dwSession, pOut);
 }
 

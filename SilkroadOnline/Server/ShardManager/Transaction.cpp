@@ -407,7 +407,7 @@ void trs_party_job::OnAnswer(CMsg* pMsg, DWORD)
         pOut->WriteBytes(&p->m_b05, 1);
         pOut->WriteBytes(&p->m_w06, 2);
     }
-    // BUG(SM-439): the requester is not checked; a requester who left crashes the process.
+    // BUG(SM-438): the requester is not checked; a requester who left crashes the process.
     SendAndRelease(pRequester->m_LoginInfo.dwGameServerSession, pOut);
 }
 

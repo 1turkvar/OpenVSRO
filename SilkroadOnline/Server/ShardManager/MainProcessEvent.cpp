@@ -105,7 +105,7 @@ void CMainProcess::OnMsg_7450(CMsg* pMsg, DWORD, DWORD, CMassiveMsg*)
             std::string strNewName;
             Msg_ReadString(pMsg, strOldName);
             Msg_ReadString(pMsg, strNewName);
-            // BUG(SM-436): without '@' the answer carries the low word of the JID as error.
+            // BUG(SM-435): without '@' the answer carries the low word of the JID as error.
             if (!Util_StrContainsAtSign(strOldName))
                 break;
             WORD wCheck = CheckCharNameAvailable(strNewName.c_str());
@@ -252,7 +252,7 @@ void ShardIntegrate_OnQueryResult(AQ_CharDataEditor2* pEditor, BOOL bSucceeded)
             Msg_WriteString(pRenamed, pJob->strOldName.c_str());
             RelayMsgToBody_6008(GetSingleton_CMainProcess(), pRenamed,
                                 g_pSelfBody->pDivision->wGlobalManagerID, 0, 0, 0);
-            // BUG(SM-438): the user may be gone; the character is still looked up through it.
+            // BUG(SM-437): the user may be gone; the character is still looked up through it.
             CCharacter* pChar = pUser->FindCharacterByName(pJob->strOldName.c_str());
             if (pChar)
                 pChar->ApplyRename(pJob->strNewName);
@@ -267,7 +267,7 @@ void ShardIntegrate_OnQueryResult(AQ_CharDataEditor2* pEditor, BOOL bSucceeded)
         else
         {
             LogPrintf(0x2000000, "unknown query type for shard integrating... [%d]", byType);
-            // BUG(SM-437): the answer of the user is neither sent nor released.
+            // BUG(SM-436): the answer of the user is neither sent nor released.
             return;
         }
     }
@@ -350,7 +350,7 @@ void CMainProcess::OnMsg_74DB(CMsg* pMsg, DWORD, DWORD, CMassiveMsg*)
         AssocRep_AddTempleCount1(Asserted(g_pAssociationReputationMgr), dwCount, strTemple);
     else if (byKind == 2)
         AssocRep_AddTempleCount2(Asserted(g_pAssociationReputationMgr), dwCount, strTemple);
-    // BUG(SM-432): the request is released here and again by the message loop.
+    // BUG(SM-431): the request is released here and again by the message loop.
     g_pBSNet->ReleaseMsg(pMsg);
 }
 
@@ -391,7 +391,7 @@ void CMainProcess::OnMsg_7CDC(CMsg* pMsg, DWORD, DWORD, CMassiveMsg*)
         WriteByte(pAck, 0);
         if (!TempleOfAnubisAndIsis_QueryNextOpenTime(&dtOpen, &dtClose))
         {
-            // BUG(SM-435): the answer is lost and the game server gets nothing.
+            // BUG(SM-434): the answer is lost and the game server gets nothing.
             LogPrintf(0x2000000,
                       "Temple : Reputation Check Faild ! - CShardSJ_TempleOfAnubisAndIsisGate ");
             return;
@@ -416,7 +416,7 @@ void CMainProcess::OnMsg_7CDC(CMsg* pMsg, DWORD, DWORD, CMassiveMsg*)
         WriteByte(pAck, 1);
     }
     SendAndRelease(pMsg->m_dwSessionID, pAck);
-    // BUG(SM-432): the request is released here and again by the message loop.
+    // BUG(SM-431): the request is released here and again by the message loop.
     g_pBSNet->ReleaseMsg(pMsg);
 }
 
@@ -504,6 +504,6 @@ void CMainProcess::OnMsg_7CE6(CMsg* pMsg, DWORD, DWORD, CMassiveMsg*)
         break;
     }
     g_pBSNet->ReleaseMsg(pAck);
-    // BUG(SM-432): the request is released here and again by the message loop.
+    // BUG(SM-431): the request is released here and again by the message loop.
     g_pBSNet->ReleaseMsg(pMsg);
 }
