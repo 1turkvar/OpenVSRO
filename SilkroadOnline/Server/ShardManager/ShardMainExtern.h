@@ -129,7 +129,7 @@ BOOL DB_GameWorldInitialize(CGameWorldMgr* pMgr);                       // 0x65b
 // CGameWorldMgr::EnterWorld (IDA OnCharLeaveWorld 0x65c4b0): 1 when the user entered.
 BYTE GameWorldMgr_EnterWorld(CGameWorldMgr* pMgr, CUser* pUser, DWORD dwWorldID);
 void GameWorldMgr_CancelReservation(CGameWorldMgr* pMgr, CUser* pUser);
-void GameWorldMgr_OnUserLogout(CGameWorldMgr* pMgr);
+void GameWorldMgr_OnUserLogout(CGameWorldMgr* pMgr, CUser* pUser);
 void GameWorldMgr_OnMsg_7C10(CGameWorldMgr* pMgr, CMsg* pMsg);          // 0x65c7c0
 void GameWorldMgr_OnMsg_7C14(CGameWorldMgr* pMgr, CMsg* pMsg);
 void GameWorldMgr_OnMsg_7C16(CGameWorldMgr* pMgr, CMsg* pMsg);
@@ -163,14 +163,15 @@ WORD GuildManager_OnGuildWarHostileRequest(CGuildManager* pMgr, DWORD dwJID, WOR
 void GuildManager_OnMsg_78F7(CGuildManager* pMgr, CMsg* pMsg);          // 0x438260
 void GuildManager_OnMsg_78FE(CGuildManager* pMgr, CMsg* pMsg);          // 0x438660
 // CGuildMgrCommon::FindGuild + CGuild::RefreshMemberStatus.
-void GuildManager_RefreshMemberStatus(DWORD dwGuildID, DWORD dwCharID, BYTE byStatus, CUser* pUser);
+void GuildManager_RefreshMemberStatus(DWORD dwGuildID, DWORD dwCharID, BYTE byStatus,
+                                      BYTE byReserved, CUser* pUser);
 BOOL GuildManager_GuildExists(DWORD dwGuildID);
 // GuildMgr_FindMemberSession_4386A0: 1 when the character may not be deleted (guild).
 int GuildManager_CheckMemberForDelete(DWORD dwGuildID, DWORD dwCharID);
 void TrainingCampManager_Load(CTrainingCampManager* pMgr);              // vf01 (+4)
 void TrainingCampManager_Release(CTrainingCampManager* pMgr);           // vf02 (+8)
 void TrainingCampManager_RefreshMemberStatus(DWORD dwCampID, DWORD dwCharID, BYTE byStatus,
-                                             CUser* pUser);
+                                             BYTE byReserved, CUser* pUser);
 // CTrainingCampMgrCommon::FindCamp + CTrainingCampCommon::IsMemberFlagSet.
 BOOL TrainingCampManager_IsMemberFlagSet(DWORD dwCampID, DWORD dwCharID);
 int TrainingCamp_HandleReq7C80(CTrainingCampManager* pMgr, CMsg* pMsg);
@@ -256,7 +257,6 @@ BOOL MainProcess_IsCrestFtpEnabled();
 BOOL RefCharGen_ValidateNewCharacter(const sCharCreateData* pData);
 // The runtime classes registered by the application object.
 struct CRuntimeClass;
-extern CRuntimeClass* g_pClassCServerProcessOverlap;                    // 0x780bc4
 extern CRuntimeClass* g_pClassCCrestUploader;                           // 0x781b60
 extern CRuntimeClass* g_pClassCShardMaintainer;                         // 0x781c40
 extern CRuntimeClass* g_pClassCMultifarmBillingChecker;                 // 0x781b74
