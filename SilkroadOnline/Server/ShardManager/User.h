@@ -67,6 +67,9 @@ class CCharacter
 public:
     void*               m_pVtbl;        // +0 (placeholder for the owner's class)
     CHAR_SLOT_RECORD*   m_pRecord;      // +4
+
+    // CCharacter::ApplyRename (0x42c1a0, owner SM_main3)
+    void ApplyRename(const std::string& strName);
 };
 
 // User states (LOWORD of CUser::m_dwState); the HIWORD is the step of the login sequence.
@@ -98,6 +101,15 @@ public:
     // CUser::NotifyStartPlayTime_2320 / CUser::SendPlayTime_3122
     void NotifyStartPlayTime();
     BYTE SendPlayTime();
+    // Provided by SM_main3 for SM_main2.
+    // CUser::RemoveCharacterByID (0x42a460): 1 when the character was removed (its name).
+    int RemoveCharacterByID(DWORD dwCharID, std::string& strName);
+    // CUser::CancelCharDeletion (0x42a560)
+    void CancelCharDeletion(DWORD dwCharID);
+    // CUser_AddPendingJob (0x42abc0) / CUser_RemovePendingJob (0x42abd0): the pending
+    // transaction list (COverlappedJobProxy at +0x218).
+    bool AddPendingJob(DWORD dwJID, WORD wOpcode);
+    void RemovePendingJob(WORD wOpcode, DWORD dwJID);
 
     WORD GetState() const       { return LOWORD(m_dwState); }
 

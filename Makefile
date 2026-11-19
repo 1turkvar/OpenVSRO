@@ -408,7 +408,8 @@ SHARD_MAIN_OBJS = $(OBJ)\ShardManager\User.obj \
 	$(OBJ)\ShardManager\MainProcessUser.obj \
 	$(OBJ)\ShardManager\MainProcessRelay.obj \
 	$(OBJ)\ShardManager\ShardManager.obj \
-	$(OBJ)\ShardManager\ShardData.obj
+	$(OBJ)\ShardManager\ShardData.obj \
+	$(OBJ)\ShardManager\MainProcessServer.obj
 
 TESTS = $(TESTS) $(BIN)\ShardClimateTest.exe
 

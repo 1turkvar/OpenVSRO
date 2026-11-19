@@ -263,3 +263,125 @@ extern CRuntimeClass* g_pClassCCrestUploader;                           // 0x781
 extern CRuntimeClass* g_pClassCShardMaintainer;                         // 0x781c40
 extern CRuntimeClass* g_pClassCMultifarmBillingChecker;                 // 0x781b74
 extern CRuntimeClass* g_pClassCOneByOneProcessor;                       // 0x781c18
+
+// =============================================================================================
+// What SM_main2 (the rest of the main process, the transactions, the one-by-one processor) calls
+// in other subsystems. Declared only; the owners replace these declarations at merge.
+
+class CGuild;
+class CTrainingCampCommon;
+class CGameWorld;
+class GameWorldLayer;
+class CDateTime;
+class CFlagWorldMgr;
+class CBattleArenaMgr;
+class CAssociationReputationMgr;
+struct TrainingCampApplyReq;
+class trs_party_job;
+class trs_mentor_job;
+
+// Guild group (Guild.h of sm-guild); the callers assert g_pGuildManager (GetSingleton_
+// CGuildManager 0x40bab0) where the original does.
+WORD GuildManager_RemoveMember(DWORD dwGuildID, DWORD dwCharID, BYTE byReason);        // 0x43b2d0
+void GuildManager_SendCrestError(DWORD dwRequestID, DWORD dwSessionID);                // 0x43ae80
+void GuildManager_OnCrestRevUpdate(BYTE bGuild, DWORD dwRequestID, DWORD dwSessionID,
+                                   DWORD dwID, int nCrestRev);                         // 0x43aef0
+WORD GuildManager_IsValidGuildName(const char* pszName);                               // 0x43b810
+// CGuildMgrCommon::FindGuild (0x40bf10) on g_pGuildManager (the caller asserts it).
+CGuild* GuildManager_FindGuild(DWORD dwGuildID);
+// CGuildCommon::GetMemberSession (0x440a70, misnamed): TRUE when the member is the master.
+BOOL Guild_IsMaster(CGuild* pGuild, DWORD dwCharID);
+// 0x4409a0: the guild name.
+void Guild_GetName(CGuild* pGuild, std::string& strName);
+WORD Guild_Rename(CGuild* pGuild, const std::string& strName);                         // 0x437210
+
+// Training camp group (TrainingCamp.h of sm-party).
+CTrainingCampCommon* TrainingCampMgr_FindCampByChar(DWORD dwCharID,
+                                                    CTrainingCampManager* pMgr);       // 0x459980
+DWORD TrainingCampCommon_GetID(CTrainingCampCommon* pCamp);                            // 0x45e4f0
+// CTrainingCampManager::KickMember (0x458a60; the caller asserts the manager).
+WORD TrainingCampManager_KickMember(BYTE byReason, DWORD dwCampID, DWORD dwCharID);
+void TrainingCampManager_ProcessMentorJob(CTrainingCampManager* pMgr, trs_mentor_job* pJob,
+                                          BYTE byAnswer);                              // 0x459b30
+// The mentor application into the 0x7C00 request (sMentorJobData_Write 0x427ae0, SM_main3).
+void TrainingCampApplyReq_Write(const TrainingCampApplyReq* pReq, CMsg* pMsg);
+
+// Messenger / party (Messenger.h / PartyManager.h of sm-party).
+void MessengerMgr_OnFriendAddAnswer(CMessengerMgr* pMgr, DWORD dwRequesterJID,
+                                    DWORD dwTargetJID, BYTE byAnswer);                 // 0x447850
+void PartyManager_OnPartyMatchJoinAnswer(CPartyManager* pMgr, trs_party_job* pJob,
+                                         BYTE byAnswer);                               // 0x44fbe0
+
+// SM_world: game worlds, temples, flag world, battle arena, siege fortress, association
+// reputation and the server events.
+CGameWorld* GameWorldMgr_FindWorld(CGameWorldMgr* pMgr, WORD wWorldID);               // 0x65c050
+void GameWorldMgr_ReserveEnter(CGameWorldMgr* pMgr, const WORD* pwWorldLayer,
+                               CUser* pUser);                                          // 0x65ca70
+BYTE GameWorld_SetLayerCloseTime(CGameWorld* pWorld, WORD wLayerID, DWORD dwRemain);   // 0x659090
+BYTE GameWorld_CheckLayerCapacity(CGameWorld* pWorld, WORD wLayerID, CUser* pUser);    // 0x6591a0
+// CGameWorld::LayerAt: m_vecLayer.at(wLayerID) (out of range throws like the original).
+GameWorldLayer* GameWorld_LayerAt(CGameWorld* pWorld, WORD wLayerID);
+BYTE GameWorldLayer_GetByte14(const GameWorldLayer* pLayer);                           // +0x14
+// TempleSeth_OpenGameWorld (0x416ea0): 1 when a world was opened (its world and layer ID).
+int TempleSeth_OpenGameWorld(WORD* pwWorldID, WORD* pwLayerID);
+// The next open and close time of the temple schedule jobs; FALSE without schedule.
+BOOL TempleOfAnubisAndIsis_QueryNextOpenTime(CDateTime* pOpen, CDateTime* pClose);
+BOOL TempleOfHaroerisAndSeth_QueryNextOpenTime(CDateTime* pOpen, CDateTime* pClose);
+extern CAssociationReputationMgr* g_pAssociationReputationMgr;                         // 0x8A891C
+BYTE AssocRep_GetField28(CAssociationReputationMgr* pMgr);                             // 0x434ba0
+BYTE AssocRep_GetField2C(CAssociationReputationMgr* pMgr);                             // 0x434bb0
+DWORD AssocRep_GetTempleCount1(CAssociationReputationMgr* pMgr, const std::string& strName);
+DWORD AssocRep_GetTempleCount2(CAssociationReputationMgr* pMgr, const std::string& strName);
+void AssocRep_AddTempleCount1(CAssociationReputationMgr* pMgr, DWORD dwCount,
+                              const std::string& strName);                             // 0x434af0
+void AssocRep_AddTempleCount2(CAssociationReputationMgr* pMgr, DWORD dwCount,
+                              const std::string& strName);                             // 0x434b10
+extern CFlagWorldMgr* g_pFlagWorldMgr;                                                 // 0x8A8958
+void FlagWorldMgr_OnMsg_74B0(CFlagWorldMgr* pMgr, CMsg* pMsg);                         // 0x669780
+void FlagWorldMgr_OnParticipantLevels(CFlagWorldMgr* pMgr, CMsg* pMsg);                // 0x66b090
+extern CBattleArenaMgr* g_pBattleArenaMgr;                                             // 0x8A895C
+void BattleArenaMgr_OnMsg_74D0(CBattleArenaMgr* pMgr, CMsg* pMsg);                     // 0x66e5e0
+void BattleArenaMgr_OnCheckAndGoAck(CBattleArenaMgr* pMgr, CMsg* pMsg);                // 0x670ff0
+void SiegeFortressMgr_OnMsg_385F(CMsg* pMsg);                                          // 0x668e80
+void ServerEventMgr_OnDetectingNotify(CServerEventMgr* pMgr, CMsg* pMsg);
+void ServerEventMgr_SyncData(CServerEventMgr* pMgr);                                   // 0x67dc20
+void ServerEventMgr_SendRewardListOnce(CServerEventMgr* pMgr);                         // 0x67e130
+void UniqueSpawn_BroadcastL3Uniques_34BB(BYTE byFlag);                                 // 0x414450
+
+// SM_admin: the admin query jobs that read their request differently from AQJob_ReadRequest.
+// AQ_Base::vf09_wrap (0x4019, 0x4022) and AQ_ScheduleDefine::ReadRequest (0x401A): the request
+// and the session it came from.
+BOOL AQJob_ReadRequestWithSession(AQ_Base* pJob, CMsg* pMsg, DWORD dwRelayID,
+                                  DWORD dwSessionID);
+// AQ_ScheduleChange::ReadRequest (0x401B): the original also passes a default schedule record
+// by value (0x928 zero bytes and an empty string).
+BOOL AQ_ScheduleChange_ReadRequest(AQ_Base* pJob, CMsg* pMsg, DWORD dwRelayID);
+BOOL AQ_ScheduleLog_ReadRequest(AQ_Base* pJob, CMsg* pMsg, DWORD dwRelayID);           // 0x4020
+// AQ_ScheduleChangeStandardShard::ReadRequest (0x4023): a massive request; the DWORD at +0x24
+// of the massive message.
+BOOL AQ_ScheduleChangeStandardShard_ReadRequest(AQ_Base* pJob, DWORD dwRelayID, DWORD dwParam);
+void AQ_ServerEventLog_HandleReq4018(CMsg* pMsg, DWORD dwRelayID);
+// AQ_CharDataEditor2 (UserCertifier_AllocJob_466920; Init 0x466ae0 returns non-zero when the
+// statement was built, sm-admin declares it as void Setup).
+AQ_Base* AQ_CharDataEditor2_Alloc();
+BOOL AQ_CharDataEditor2_Init(AQ_Base* pJob, const std::string& strNewName, CMsg* pMsg,
+                             DWORD dwJID, BYTE byType, DWORD dwID,
+                             const std::string& strOldName);
+
+// The suspected user list of the main process: applies the 0x4014 command (0 or 1 with a JID
+// list) and returns its result.
+DWORD SuspectedUser_SendCommand(std::vector<DWORD>* pvecJID, CMainProcess* pProcess,
+                                DWORD dwCommand);
+
+// SM_main3: the overlapped job manager of the transactions.
+// The ID pool of the manager (CIDPool::Alloc on +0x14).
+DWORD OverlappedJobMgr_AllocJobID(COverlappedJobMgr* pMgr);
+// Transaction_SendAuthorizeReq_7C00 (0x422230): a new 0x7C00 {WORD opcode, DWORD target JID,
+// DWORD job ID, DWORD requester JID}.
+CMsg* Transaction_SendAuthorizeReq_7C00(WORD wOpcode, DWORD dwTargetJID, DWORD dwJobID,
+                                        DWORD dwRequesterJID);
+
+// The billing web object (CCgiCallForMuiltiFarmMgr 0x8A8938, sm-admin).
+class CCgiCallForMuiltiFarmMgr;
+extern CCgiCallForMuiltiFarmMgr* g_pCgiCallForMuiltiFarmMgr;
+BOOL CgiCallForMuiltiFarmMgr_CheckBillingServerState(CCgiCallForMuiltiFarmMgr* pMgr);  // 0x48c830

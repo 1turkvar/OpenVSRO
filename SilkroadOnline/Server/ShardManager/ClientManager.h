@@ -10,6 +10,7 @@
 #include "ShardManager/User.h"
 
 class CMsg;
+namespace ServerFramework { class CMassiveMsg; }
 struct SERVER_CORD;
 struct SERVER_BODY;
 
@@ -60,6 +61,9 @@ public:
     int GetCharCountByJID(DWORD dwJID);
     // UserCall_42A6A0 (CUser::DeleteCharTemporal of the user).
     BOOL DeleteCharTemporal(DWORD dwJID, const char* pszCharName);
+    // CClientManager::SerializeUserList: the users for the GlobalManager's 0x620C; FALSE when
+    // there is nothing to send.
+    BOOL SerializeUserList(ServerFramework::CMassiveMsg* pMsg);
 
 public:
     CChunkAllocatorST<CUser>                    m_UserPool;         // +004

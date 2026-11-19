@@ -168,6 +168,7 @@ public:
     void OnTickUserPlayTime();                  // 0x40dd50
     // Provided by other groups (callbacks registered here).
     void TickClimate();                         // CClimateManager_BroadcastWeather_3809 (SM_world2)
+    void BroadcastWeatherActive();              // CClimateManager_BroadcastWeatherActive_3809
     void TickGuildWarTimeouts();                // MainTimer_GuildWarTimeouts (guild group)
     void BroadcastGuildWarState();              // MainTimer_BroadcastGuildWarState (guild group)
     void TickGameWorldMgr();                    // MainTimer_GameWorldMgrTick (SM_world2)
@@ -189,7 +190,10 @@ public:
     static BOOL SendToServerBody(CMsg* pMsg, WORD wBodyID, DWORD dwJID);      // 0x412290
     static void DisconnectUser(DWORD dwJID, int nReason);
     static void SendSwitchSession(CUser* pUser);                              // 0x7803
-    static int CountReadyGameServers();                                       // 0x4142c0
+    // CMainProcess::CountReadyGameServers (0x4142c0): TRUE when every game server of the
+    // shard is up (state 5) and connected.
+    static BOOL AreAllGameServersReady();
+    static int CountReadyGameServers()          { return AreAllGameServersReady(); }
 
     // Handlers ported here.
     SHARD_MSG_HANDLER(OnMsg_6204);
@@ -296,6 +300,8 @@ private:
     // The AQ job requests 0x4001 .. 0x401F: a job reads the request and runs on the overlap
     // task; a request it cannot read is answered with opcode | 0x8000 and the job released.
     void StartAdminQueryJob(WORD wOpcode, CMsg* pMsg, DWORD dwRelayID);
+    // The jobs 0x4019 .. 0x4023: a request that cannot be read only releases the job.
+    void PostAdminQueryJob(AQ_Base* pJob, BOOL bRequestRead);
 
 public:
     DWORD                               m_dw400C8;              // +400C8
