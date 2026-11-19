@@ -25,11 +25,3 @@ enum
 };
 
 // ---------------------------------------------------------------------------------------------
-// Provided by the transaction group [SM_social2]: the guild job of the hostile guild request
-// (trs_guild_job, pool 0x4204b0); COverlappedJobMgr::StartJob runs it.
-class trs_guild_job : public transaction
-{
-public:
-    // trs_guild_job_PoolAlloc_4204B0 (0x4204b0)
-    static trs_guild_job* Alloc();
-};

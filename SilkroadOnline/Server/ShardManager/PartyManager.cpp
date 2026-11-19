@@ -707,14 +707,14 @@ WORD CPartyManager::OnPartyMatchJoinRequest(DWORD dwRequesterJID, DWORD dwOpcode
             goto release;
         }
         pEntry->m_bJoinPending = 1;
-        pJob->Init(dwRequesterJID, dwOpcode, pEntry->m_dwMasterJID, 15.0f, 0, 0);
+        pJob->Init(dwRequesterJID, (WORD)dwOpcode, pEntry->m_dwMasterJID, 15.0f, 0, 0);
         pJob->m_dwTargetSessionID = pEntryMaster->GetSessionID();
     }
     else if ((WORD)dwOpcode == MSG_PARTY_MATCH_INVITE_REQ)
     {
-        DWORD dw120;
+        DWORD dwWorldLayer;
         float fTimeout;
-        *pMsg >> dw120 >> fTimeout;
+        *pMsg >> dwWorldLayer >> fTimeout;
         Party* pParty =
             GetSingleton_CPartyManager()->FindParty(pRequester->GetPartyMemberInfo().m_dwPartyID);
         if (!pParty)
@@ -727,8 +727,8 @@ WORD CPartyManager::OnPartyMatchJoinRequest(DWORD dwRequesterJID, DWORD dwOpcode
             wResult = PARTY_ERR_NO_MASTER;
             goto release;
         }
-        pJob->Init(dwRequesterJID, dwOpcode, 0, fTimeout, 0, 0);
-        pJob->m_dw120 = dw120;
+        pJob->Init(dwRequesterJID, (WORD)dwOpcode, 0, fTimeout, 0, 0);
+        pJob->m_Summon.m_dwWorldLayer = dwWorldLayer;
         std::vector<CUser*> vecMember(pParty->m_vecMember);
         for (DWORD i = 0; i < vecMember.size(); ++i)
         {

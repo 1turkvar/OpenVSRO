@@ -219,32 +219,6 @@ public:
 C_ASSERT(sizeof(CTrainingCamp) == 0x18);
 
 // ---------------------------------------------------------------------------------------------
-// Mentor application job (Provided by the transaction group: trs_mentor_job, 0x4203b0)
-
-// The application of a character (0x2C bytes, trs_mentor_job +0x3C).
-struct TrainingCampApplyReq
-{
-    // 0x45d530: entry ID, DWORD, two BYTEs (the second is the level), DWORD, text.
-    void ReadFromMsg(CMsg* pMsg);
-
-    DWORD       m_dwRegID;      // +00
-    DWORD       m_dw04;         // +04
-    BYTE        m_by08;         // +08
-    BYTE        m_byLevel;      // +09
-    DWORD       m_dw0C;         // +0C
-    std::string m_strText;      // +10
-};
-
-class trs_mentor_job : public transaction
-{
-public:
-    TrainingCampApplyReq    m_Req;      // +3C
-};
-
-C_ASSERT(FIELD_OFFSET(trs_mentor_job, m_Req) == 0x3C);
-
-// trs_mentor_job_PoolAlloc_4203B0
-trs_mentor_job* trs_mentor_job_Alloc();
 
 // ---------------------------------------------------------------------------------------------
 // Manager

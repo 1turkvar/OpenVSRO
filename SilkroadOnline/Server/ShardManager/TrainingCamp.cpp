@@ -1402,7 +1402,7 @@ WORD CTrainingCampManager::OnApplyToRecruit(DWORD dwJID, DWORD dwOpcode, CMsg* p
             else if (wResult == 1)
             {
                 pReg->m_bPending = 1;
-                pJob->Init(dwJID, dwOpcode, pReg->m_dwJID, 15.0f, 0, 0);
+                pJob->Init(dwJID, (WORD)dwOpcode, pReg->m_dwJID, 15.0f, 0, 0);
                 pJob->m_dwTargetSessionID = pLeader->GetSessionID();
                 if (GetSingleton_COverlappedJobMgr()->StartJob(pJob, pUser, pMsg))
                     return 1;

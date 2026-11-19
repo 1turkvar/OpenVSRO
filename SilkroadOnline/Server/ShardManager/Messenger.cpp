@@ -626,7 +626,7 @@ WORD CMessengerMgr::OnFriendAddRequest(DWORD dwRequesterJID, DWORD dwOpcode, CMs
                 wResult = MESSENGER_ERR_ALREADY;
                 goto release;
             }
-            pJob->Init(dwRequesterJID, dwOpcode, dwTargetJID, 30.0f, 0, 0);
+            pJob->Init(dwRequesterJID, (WORD)dwOpcode, dwTargetJID, 30.0f, 0, 0);
             pJob->m_dwTargetSessionID = pTarget->GetSessionID();
         }
         if (GetSingleton_COverlappedJobMgr()->StartJob(pJob, pRequester, pMsg))
