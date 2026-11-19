@@ -1,0 +1,181 @@
+#include "ShardManager/ShardManager.h"
+
+#include <signal.h>
+#include <stdlib.h>
+
+#include "BSNet/IBSNet.h"
+#include "ServerFramework/LogQueue.h"
+#include "ServerFramework/ServerBody.h"
+#include "ServerFramework/ServerDataExtern.h"
+#include "ServerFramework/ServerProcess.h"
+#include "ShardManager/MainProcess.h"
+
+using namespace ServerFramework;
+
+extern IBSNet* g_pBSNet;
+
+CShardManager g_ShardManager;
+
+volatile LONG g_bShardWatchdogRun = 1;
+HANDLE g_hShardWatchdogThread;
+
+// ---------------------------------------------------------------------------------------------
+// Watchdog
+
+DWORD WINAPI ShardManager_WatchdogThread(LPVOID)
+{
+    DWORD dwLastAssert = 0;
+    while (g_bShardWatchdogRun)
+    {
+        if (!g_pMainProcess)
+            BSAssertFail();
+        volatile LONG lTick = 0;
+        InterlockedExchange(&lTick, g_pMainProcess->m_dwLoopTick);
+        DWORD dwTick = (DWORD)lTick;
+        if (dwTick)
+        {
+            DWORD dwNow = GetTickCount();
+            if (abs((int)(dwNow - dwTick)) > 10000 && dwNow - dwLastAssert > 10000)
+            {
+                BSAssertFail();
+                dwLastAssert = GetTickCount();
+            }
+        }
+        Sleep(10);
+    }
+    return 0;
+}
+
+BOOL ShardManager_StartWatchdogThread()
+{
+    DWORD dwThreadID = 0;
+    g_hShardWatchdogThread = CreateThread(NULL, 0, ShardManager_WatchdogThread, NULL, 0,
+                                          &dwThreadID);
+    return SetThreadPriority(g_hShardWatchdogThread, THREAD_PRIORITY_BELOW_NORMAL);
+}
+
+int __cdecl ShardManager_LogOnExit()
+{
+    FatalLog_AppendLine("OnExit() Called");
+    return 0;
+}
+
+// ---------------------------------------------------------------------------------------------
+// CShardManager
+
+void CShardManager::SetDefaultEngineConfig()
+{
+    CServerApp::SetDefaultEngineConfig();
+    m_EngineParam.bSecurityMode = 3;
+}
+
+// Registers a task class and starts one worker.
+static bool RegisterTask(DWORD dwTaskID, CRuntimeClass* pClass)
+{
+    return g_pBSNet->RegisterProactor(dwTaskID, NULL, pClass, NULL)
+        && g_pBSNet->StartProactorWorkers(dwTaskID, 1, 0, 0, 0, NULL);
+}
+
+bool CShardManager::RegisterMainProcessTask()
+{
+    _onexit(ShardManager_LogOnExit);
+    signal(SIGABRT, ShardManager_OnSignal);
+    BSInstallSETranslator();
+    if (!g_pBSNet)
+        BSAssertFail();
+
+    if (!RegisterTask(SHARD_TASK_MAIN, &CMainProcess::classCMainProcess))
+        return false;
+    CMainProcess* pMain = GetSingleton_CMainProcess();
+    CTask* pTask = g_pBSNet->GetProactor(SHARD_TASK_MAIN);
+    if (pMain->m_pMainTask)
+        BSAssertFail();
+    pMain->m_pMainTask = pTask;
+
+    if (!RegisterTask(SHARD_TASK_OVERLAP, &CServerProcessOverlap::classCServerProcessOverlap))
+        return false;
+    pTask = g_pBSNet->GetProactor(SHARD_TASK_OVERLAP);
+    pMain = GetSingleton_CMainProcess();
+    if (!pTask)
+        BSAssertFail();
+    pMain->m_pOverlapProcessTask = pTask;
+
+    if (!RegisterTask(SHARD_TASK_CREST_UPLOADER, g_pClassCCrestUploader))
+        return false;
+
+    if (!RegisterTask(SHARD_TASK_SHARD_MAINTAINER, g_pClassCShardMaintainer))
+        return false;
+    pTask = g_pBSNet->GetProactor(SHARD_TASK_SHARD_MAINTAINER);
+    pMain = GetSingleton_CMainProcess();
+    if (!pTask)
+        BSAssertFail();
+    pMain->m_pShardMaintainerTask = pTask;
+
+    if (!RegisterTask(SHARD_TASK_MULTIFARM_BILLING, g_pClassCMultifarmBillingChecker))
+        return false;
+    return g_pBSNet->RegisterProactor(SHARD_TASK_ONE_BY_ONE, NULL, g_pClassCOneByOneProcessor,
+                                      NULL) != FALSE;
+}
+
+bool CShardManager::OnLocalDataInitialized()
+{
+    CERT_SHARD* pShard = g_pSelfBody->pShard;
+    CShardDB* pDB = GetSingleton_CShardDB();
+    // RECONSTRUCTED: the failure branches end the initialisation (their bodies are not visible
+    // in the pseudocode).
+    if (!ShardDB_Connect(pDB, (const char*)pShard + 0x24, (const char*)pShard + 0x124))
+    {
+        LogPrintf(0x2000000, "DB Connection Failed!");
+        return false;
+    }
+    if (!ShardDB_RegisterRefTables(GetSingleton_CShardDB()))
+        return false;
+    if (!ShardDB_RegisterInstanceTables(GetSingleton_CShardDB()))
+        return false;
+    if (!g_pGameWorldMgr)
+        BSAssertFail();
+    if (!DB_GameWorldInitialize(g_pGameWorldMgr))
+    {
+        LogPrintf(0x2000001, "Initialize GameWorld Failed!!");
+        return false;
+    }
+    GMLevelManager_Init();
+    GetSingleton_CShardDB();
+    GuildManager_Load(g_pGuildManager);
+    TrainingCampManager_Load(g_pTrainingCampManager);
+    AssociationReputationMgr_LoadAssociations();
+    GetSingleton_CMainProcess()->InitGameWorld();
+    if (!g_pShardMaintainer)
+        BSAssertFail();
+    ShardMaintainer_LoadDeletedChars(g_pShardMaintainer);
+    CrestUploader_CheckSingleton();
+    MainProcess_IsCrestFtpEnabled();
+    GetSingleton_COverlappedJobMgr();
+    ShardManager_StartWatchdogThread();
+    SetServerState(4);
+    return true;
+}
+
+bool CShardManager::OnShutdown()
+{
+    if (!g_pGuildManager)
+        BSAssertFail();
+    GuildManager_Release(g_pGuildManager);
+    if (!g_pTrainingCampManager)
+        BSAssertFail();
+    TrainingCampManager_Release(g_pTrainingCampManager);
+    ShardDB_Disconnect(GetSingleton_CShardDB());
+    g_bShardWatchdogRun = 0;
+    if (g_hShardWatchdogThread)
+    {
+        CloseHandle(g_hShardWatchdogThread);
+        g_hShardWatchdogThread = NULL;
+    }
+    return true;
+}
+
+void CShardManager::OnSuspectedUserCommand(DWORD dwReserved, DWORD dwCommand)
+{
+    if (!dwReserved)
+        SuspectedUser_LoadFromFile(GetSingleton_CMainProcess(), dwCommand);
+}

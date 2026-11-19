@@ -105,7 +105,8 @@ DWORD sCharCreateData_GetField30(const sCharCreateData* pData);
 class CShardDB;
 extern CShardDB* g_pShardDB;
 CShardDB* GetSingleton_CShardDB();                                      // 0x401c10
-BOOL ShardDB_Connect(CShardDB* pDB, const char* pszConnect);            // CShardDB::Connect
+// CShardDB::Connect with the two connection strings of the shard record (+0x24, +0x124).
+BOOL ShardDB_Connect(CShardDB* pDB, const char* pszShardDB, const char* pszLogDB);
 BOOL ShardDB_RegisterRefTables(CShardDB* pDB);
 BOOL ShardDB_RegisterInstanceTables(CShardDB* pDB);
 void ShardDB_Disconnect(CShardDB* pDB);
@@ -194,6 +195,7 @@ WORD CallUserMgr_OnCallUserRequest(CCallUserMgr* pMgr, DWORD dwJID, WORD wOpcode
 void CallUserMgr_OnCallUserResult(CCallUserMgr* pMgr, CMsg* pMsg);
 // Guild war timers and the association reputation (MainTimer_* callbacks of the main process).
 void GMLevelManager_Init();                                             // CGMLevelManager::Init
+void CrestUploader_CheckSingleton();     // GetSingleton_CCrestUploader (asserted, result unused)
 void AssociationReputationMgr_LoadAssociations();
 
 // ---------------------------------------------------------------------------------------------
