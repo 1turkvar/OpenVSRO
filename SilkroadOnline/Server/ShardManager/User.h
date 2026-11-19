@@ -149,8 +149,8 @@ public:
     // CCharacter::dtor (0x42aed0)
     virtual ~CCharacter();
 
-    // Provided by the character DB owner: CCharacter::DBLoad (0x42b270) loads the records of
-    // dwCharID (non-zero on success).
+    // CCharacter::DBLoad (0x42b270, SM_main4): loads the records of dwCharID (non-zero on
+    // success).
     BOOL DBLoad(DWORD dwCharID);
     // CCharacter::ReleaseDBRecords (0x42af90): every record back to its table.
     void ReleaseDBRecords();

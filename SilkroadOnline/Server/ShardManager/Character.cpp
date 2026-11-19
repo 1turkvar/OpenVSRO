@@ -9,6 +9,7 @@
 #include "BSNet/Msg.h"
 #include "ServerCommon/RefDataObj.h"
 #include "ServerCommon/ReferenceData.h"
+#include "ServerFramework/ServerDataExtern.h"
 #include "ShardManager/MainProcess.h"
 #include "ShardManager/ShardMainExtern.h"
 
@@ -19,6 +20,7 @@ enum
 {
     SHARD_TABLE_CHAR            = 1,
     SHARD_TABLE_INVENTORY_ITEM  = 4,
+    SHARD_TABLE_DELETED_CHAR    = 0x10,
     SHARD_TABLE_ITEM            = 0x1A,
     SHARD_TABLE_BINDING_OPTION  = 0x33,
 
@@ -381,4 +383,70 @@ DWORD CCharacter_GetTrainingCampID(CCharacter* pChar)
     if (!pCamp)
         return 0;
     return TrainingCampCommon_GetID(pCamp);
+}
+
+// CCharacter::DBLoad (0x42b270): the _Char row of dwCharID, the rows of table 0x1A (the one
+// with byte +0x48 == 1 is also the world position), the lobby inventories and, for a deleted
+// character, the deletion time of its _DeletedChar row. FALSE when a query fails or the
+// deleted character has no _DeletedChar row (the records loaded so far stay bound).
+BOOL CCharacter::DBLoad(DWORD dwCharID)
+{
+    if (m_pRecord)
+        BSAssertFail();
+    CDBRecordList lst;
+    CDBTable* pTable = ShardDB_GetTable(GetSingleton_CShardDB(), SHARD_TABLE_CHAR);
+    if (!pTable->SelectByKey(1, &lst, 1, 1, dwCharID) || !lst.size())
+        return FALSE;
+    if (lst.size() != 1)
+        BSAssertFail();
+    m_pRecord = static_cast<CInstancePC*>(lst.front());
+    lst.clear();
+    m_pRecord->ResolveRefObj();
+
+    char szWhere[128];
+    memset(szWhere, 0, sizeof(szWhere));
+    if (StringCchPrintfA_wrap(szWhere, 0x80, "WHERE CharID = %d", dwCharID))
+        BSAssertFail();
+    pTable = ShardDB_GetTable(GetSingleton_CShardDB(), SHARD_TABLE_ITEM);
+    if (!pTable->SelectWhere(szWhere, 1, &lst, 0))
+    {
+        BSAssertFail();
+        return FALSE;
+    }
+    if (lst.size())
+    {
+        for (CDBRecordList::iterator it = lst.begin(); it != lst.end(); ++it)
+        {
+            CDBRecord* pRecord = *it;
+            if (((BYTE*)pRecord)[0x48] == 1)
+            {
+                if (m_pWorldPos)
+                    BSAssertFail();
+                m_pWorldPos = (CCharInstanceGameWorldData*)pRecord;
+            }
+            m_vecItem.push_back(pRecord);
+        }
+        lst.clear();
+    }
+    if (!SelectInventory())
+        return FALSE;
+    if (!SelectInventoryForAvatar())
+        return FALSE;
+    if (m_pRecord->Deleted)
+    {
+        lst.clear();
+        pTable = ShardDB_GetTable(GetSingleton_CShardDB(), SHARD_TABLE_DELETED_CHAR);
+        pTable->SelectByKey(1, &lst, 0, 1, dwCharID);
+        if (!lst.size())
+        {
+            LogPrintf(0x2000001, "%d	INVALID CHARACTER EXISTS!", m_pRecord->CharID);
+            return FALSE;
+        }
+        const TIMESTAMP_STRUCT& ts =
+            static_cast<CInstanceDeletedChar*>(lst.front())->DeletedDate;
+        m_DeleteTime = CDateTime(ts.year, ts.month, ts.day, ts.hour, ts.minute, ts.second);
+        CDBObjectList_DetachAndClear(&lst,
+            ShardDB_GetTable(GetSingleton_CShardDB(), SHARD_TABLE_DELETED_CHAR));
+    }
+    return TRUE;
 }
