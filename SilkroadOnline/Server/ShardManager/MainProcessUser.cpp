@@ -6,6 +6,10 @@
 #include "BSNet/IBSNet.h"
 #include "ServerFramework/ServerBody.h"
 #include "ServerFramework/ServerDataExtern.h"
+#include "ShardManager/Guild.h"
+#include "ShardManager/TrainingCamp.h"
+#include "ShardManager/Messenger.h"
+#include "ShardManager/GameWorld.h"
 
 using namespace ServerFramework;
 
@@ -30,6 +34,14 @@ static DWORD PopTrailingJID(CMsg* pMsg)
     pMsg->Read(dwJID);
     pMsg->m_bReadForward = 1;
     return dwJID;
+}
+
+template <class T>
+static T* Asserted(T* p)
+{
+    if (!p)
+        BSAssertFail();
+    return p;
 }
 
 static CGameWorldMgr* GameWorldMgr()
@@ -174,7 +186,7 @@ void CMainProcess::OnMsg_7001(CMsg* pMsg, DWORD, DWORD, CMassiveMsg*)
                         wResult = EnterGameWorld(pUser, strName.c_str(), 1, &msgExtra);
                         if (wResult == SHARD_RESULT_OK)
                         {
-                            MessengerMgr_OnCharLogin(g_pMessengerMgr, pUser);
+                            g_pMessengerMgr->OnCharLogin(pUser);
                             DB_AddLogChar(dwCharID, 0, 0, 4, pUser->m_LoginInfo.dw018);
                             return;
                         }
@@ -268,7 +280,7 @@ void CMainProcess::OnMsg_B003(CMsg* pMsg, DWORD, DWORD, CMassiveMsg*)
     }
     if (pMsg->ReadForwardOnly<BYTE>() != 1)
     {
-        GameWorldMgr_CancelReservation(GameWorldMgr(), pUser);
+        GameWorldMgr()->CancelReservation(pUser);
         BYTE byError = pMsg->ReadForwardOnly<BYTE>();
         LogPrintf(0, "OnSR_ENTERGAME_ACK() - An error returned from GAMESERVER "
                      "[%s >> error_code: %d]",
@@ -278,20 +290,27 @@ void CMainProcess::OnMsg_B003(CMsg* pMsg, DWORD, DWORD, CMassiveMsg*)
     }
     pUser->m_dwState = USER_STATE_IN_GAME;
     pUser->m_dwStateTime = 0;
-    if (GameWorldMgr_EnterWorld(GameWorldMgr(), pUser, User_GetGameWorldID(pUser)) != 1)
+    if (GameWorldMgr()->EnterWorld(pUser, User_GetGameWorldID(pUser)) != 1)
     {
         DisconnectUser(pUser->m_LoginInfo.dwJID, 6);
         return;
     }
     if (pUser->m_dwGuildID)
-        GuildManager_RefreshMemberStatus(pUser->m_dwGuildID, pUser->m_LoginInfo.dwCharID, 2, 0,
-                                         pUser);
+    {
+        CGuild* pGuild = Asserted(g_pGuildManager)->FindGuildT(pUser->m_dwGuildID);
+        if (pGuild)
+            pGuild->RefreshMemberStatus(pUser->m_LoginInfo.dwCharID, 2, 0, pUser);
+    }
     if (pUser->m_dwTrainingCampID)
-        TrainingCampManager_RefreshMemberStatus(pUser->m_dwTrainingCampID,
-                                                pUser->m_LoginInfo.dwCharID, 1, 0, pUser);
+    {
+        CTrainingCamp* pCamp =
+            Asserted(g_pTrainingCampManager)->FindTrainingCamp(pUser->m_dwTrainingCampID);
+        if (pCamp)
+            pCamp->RefreshMemberStatus(pUser->m_LoginInfo.dwCharID, 1, 0, pUser);
+    }
     if (!g_pMessengerMgr)
         BSAssertFail();
-    MessengerMgr_SendFriendLoggedOut(g_pMessengerMgr, pUser);
+    g_pMessengerMgr->SendFriendLoggedOut(pUser);
     BYTE byPlayTime = 0;
     pMsg->Read(byPlayTime);
     if (byPlayTime == 1)
@@ -318,7 +337,7 @@ void CMainProcess::OnMsg_7005(CMsg* pMsg, DWORD, DWORD, CMassiveMsg*)
         CUser* pUser = GetSingleton_CClientManager()->FindUserByJID(dwJID);
         if (pUser)
         {
-            GameWorldMgr_OnUserLogout(GameWorldMgr(), pUser);
+            GameWorldMgr()->OnUserLogout(pUser);
             if (EnterGameWorld(pUser, NULL, byType, pMsg) != SHARD_RESULT_OK)
                 DisconnectUser(dwJID, 6);
         }
@@ -327,7 +346,7 @@ void CMainProcess::OnMsg_7005(CMsg* pMsg, DWORD, DWORD, CMassiveMsg*)
     if (byType == 4)
     {
         CUser* pUser = GetSingleton_CClientManager()->FindUserByJID(dwJID);
-        GameWorldMgr_CancelReservation(GameWorldMgr(), pUser);
+        GameWorldMgr()->CancelReservation(pUser);
         DisconnectUser(dwJID, 6);
         return;
     }
@@ -554,10 +573,11 @@ WORD CMainProcess::OnCharLobbyDelete(DWORD dwJID, CMsg* pMsg)
     if (!pChar)
         return SHARD_ERR_NO_CHARACTER;
     DWORD dwCharID = pChar->m_pRecord->CharID;
-    if (GuildManager_CheckMemberForDelete(pChar->m_pRecord->GuildID, dwCharID) == 1)
+    if (GetSingleton_CGuildManager()->IsMemberMaster(pChar->m_pRecord->GuildID, dwCharID) == 1)
         return SHARD_ERR_INVALID_NAME;
-    if (TrainingCampManager_IsMemberFlagSet(pUser->m_dwTrainingCampID,
-                                            pChar->m_pRecord->CharID))
+    CTrainingCampCommon* pCamp =
+        Asserted(g_pTrainingCampManager)->FindCamp(pUser->m_dwTrainingCampID);
+    if (pCamp && pCamp->IsMemberLeader(pChar->m_pRecord->CharID))
         return SHARD_ERR_INVALID_NAME;
     if (!GetSingleton_CClientManager()->DeleteCharTemporal(dwJID, strName.c_str()))
         return SHARD_ERR_INVALID_NAME;

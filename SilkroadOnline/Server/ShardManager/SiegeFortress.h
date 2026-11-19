@@ -13,6 +13,10 @@ class CSiegeFortressMgr
 public:
     CSiegeFortressMgr();                                // CSiegeFortressMgr::StaticInit 0x668810
     virtual ~CSiegeFortressMgr();                       // 0x668880
+    // vf01 (0x6649b0, a shared "return 1"): CMainProcess::InitGameWorld.
+    virtual BOOL Initialize()                           { return TRUE; }
+    // vf02 (nullsub 0x409e10)
+    virtual void Release()                              {}
 
     // CSiegeFortressMgr::InitSiegeScheduleTimes (0x668920, CShard_ScheduleManager::Init): the
     // previous siege begin, the next siege (begin + 30 minutes, end) and the next siege request

@@ -2,6 +2,11 @@
 
 #include "BSNet/Msg.h"
 #include "ShardManager/ShardMainExtern.h"
+#include "ShardManager/Guild.h"
+#include "ShardManager/TrainingCamp.h"
+#include "ShardManager/Messenger.h"
+#include "ShardManager/PartyManager.h"
+#include "ShardManager/GameWorld.h"
 
 namespace
 {
@@ -174,37 +179,38 @@ void CUser::Reset()
     if (m_PartyMember.m_dwPartyID)
     {
         DWORD dwJID = m_LoginInfo.dwJID;
-        PartyManager_RemoveMember(Asserted(g_pPartyManager), m_PartyMember.m_dwPartyID, dwJID, 1);
+        Asserted(g_pPartyManager)->RemoveMember(m_PartyMember.m_dwPartyID, dwJID, 1);
     }
     m_PartyMember.Clear();
     if (m_dwMatchEntryID)
     {
-        PartyManager_OnCharLogout(Asserted(g_pPartyManager), this, m_dwMatchEntryID);
+        Asserted(g_pPartyManager)->OnCharLogout(this, m_dwMatchEntryID);
         m_dwMatchEntryID = 0;
     }
     if (m_dwCampRegID)
     {
-        TrainingCamp_UnregisterOnLogout(this, Asserted(g_pTrainingCampManager));
+        Asserted(g_pTrainingCampManager)->UnregisterOnLogout(this);
         m_dwCampRegID = 0;
     }
     if (m_dwGuildID)
     {
-        Asserted(g_pGuildManager);
-        GuildManager_RefreshMemberStatus(m_dwGuildID, m_LoginInfo.dwCharID, 2, 1, this);
+        CGuild* pGuild = Asserted(g_pGuildManager)->FindGuildT(m_dwGuildID);
+        if (pGuild)
+            pGuild->RefreshMemberStatus(m_LoginInfo.dwCharID, 2, 1, this);
         m_dwGuildID = 0;
     }
     if (m_dwTrainingCampID)
     {
-        Asserted(g_pTrainingCampManager);
-        TrainingCampManager_RefreshMemberStatus(m_dwTrainingCampID, m_LoginInfo.dwCharID, 1, 1,
-                                                this);
+        CTrainingCamp* pCamp = Asserted(g_pTrainingCampManager)->FindTrainingCamp(m_dwTrainingCampID);
+        if (pCamp)
+            pCamp->RefreshMemberStatus(m_LoginInfo.dwCharID, 1, 1, this);
         m_dwTrainingCampID = 0;
     }
     if (m_LoginInfo.dwJID)
     {
-        GameWorldMgr_OnUserLogout(Asserted(g_pGameWorldMgr), this);
+        Asserted(g_pGameWorldMgr)->OnUserLogout(this);
         DWORD dwJID = m_LoginInfo.dwJID;
-        MessengerMgr_OnCharLogout(Asserted(g_pMessengerMgr), dwJID);
+        Asserted(g_pMessengerMgr)->OnCharLogout(dwJID);
     }
     m_LoginInfo.Reset();
     m_dwState = MAKELONG(0xFFFF, 0);

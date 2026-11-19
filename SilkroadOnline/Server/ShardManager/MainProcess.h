@@ -9,6 +9,7 @@
 #include "BSLib/Util/StringCheck.h"
 #include "ServerFramework/ServerProcessMain.h"
 #include "ShardManager/ClientManager.h"
+#include "ShardManager/Climate.h"
 #include "ShardManager/ShardMainExtern.h"
 
 // Packets of the main process of SR_ShardManager.
@@ -169,14 +170,17 @@ public:
     void TickPartyMatchExpiry();                // 0x40dd10
     void OnTickUserPlayTime();                  // 0x40dd50
     // Provided by other groups (callbacks registered here).
-    void TickClimate();                         // CClimateManager_BroadcastWeather_3809 (SM_world2)
-    void BroadcastWeatherActive();              // CClimateManager_BroadcastWeatherActive_3809
-    void TickGuildWarTimeouts();                // MainTimer_GuildWarTimeouts (guild group)
-    void BroadcastGuildWarState();              // MainTimer_BroadcastGuildWarState (guild group)
-    void TickGameWorldMgr();                    // MainTimer_GameWorldMgrTick (SM_world2)
-    void FlushAssociationReputation();          // MainTimer_AssociationReputationFlush (SM_world1)
+    // CClimateManager_BroadcastWeather_3809 (0x40da30, every 10 s) and
+    // CClimateManager_BroadcastWeatherActive_3809 (0x40db50, vf43): the climates UpdateAll
+    // reports (all of them for the active one) to the game servers as 0x3809.
+    void TickClimate();
+    void BroadcastWeatherActive();
+    void TickGuildWarTimeouts();                // MainTimer_GuildWarTimeouts 0x40dc90
+    void BroadcastGuildWarState();              // MainTimer_BroadcastGuildWarState 0x40dcb0
+    void TickGameWorldMgr();                    // MainTimer_GameWorldMgrTick 0x40dcf0
+    void FlushAssociationReputation();          // MainTimer_AssociationReputationFlush 0x40dd30
     void TickServerEventMgr();                  // 0x417140 (SM_main2)
-    void SyncServerEventRewardProgress();       // MainTimer_ServerEventRewardProgressSync
+    void SyncServerEventRewardProgress();       // MainTimer_ServerEventRewardProgressSync 0x417160
 
     // CMainProcess::EnterGameWorld_7802 (0x40e6b0): selects the character and sends 0x7802
     // {mode, login info, pExtra, [party, +0x24C for modes 2 / 3]} to the user's game server.
@@ -315,7 +319,7 @@ public:
     CTask*                              m_pMainTask;            // +400CC
     CStringCheck                        m_StringCheck;          // +400D0 abuse filter
     CClientManager                      m_ClientManager;        // +421B8
-    BYTE                                m_ClimateManager[0x10]; // +422F8 CClimateManager
+    CClimateManager                     m_ClimateManager;       // +422F8
     CTask*                              m_pOverlapProcessTask;  // +42308 SHARD_TASK_OVERLAP
     CTask*                              m_pCrestUploaderTask;   // +4230C SHARD_TASK_CREST_UPLOADER
     sShardInfo                          m_ShardInfo;            // +42310

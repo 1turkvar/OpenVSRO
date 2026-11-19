@@ -7,6 +7,9 @@
 #include "ShardManager/MainProcess.h"
 #include "ShardManager/OverlappedJobMgr.h"
 #include "ShardManager/Transaction.h"
+#include "ShardManager/Guild.h"
+#include "ShardManager/Messenger.h"
+#include "ShardManager/GameWorld.h"
 
 extern IBSNet* g_pBSNet;
 
@@ -74,7 +77,7 @@ WORD CCallUserMgr::CheckUserState(CUser* pUser, WORD wOpcode)
     switch (wOpcode)
     {
     case CALLUSER_MESSENGER:
-        if (!MessengerMgr_FindMessenger(Asserted(g_pMessengerMgr), pUser->m_LoginInfo.dwJID))
+        if (!Asserted(g_pMessengerMgr)->FindMessenger(pUser->m_LoginInfo.dwJID))
             return CALLUSER_ERR_MESSENGER;
         return 1;
     case CALLUSER_GUILD:
@@ -111,7 +114,7 @@ WORD CCallUserMgr::OnCallUserRequest(DWORD dwJID, WORD wOpcode, CMsg* pMsg)
         pJob->Init(dwJID, wOpcode, 0, 180.0f, 0, 0);
         ReadCallerPosition(pJob, pMsg);
         pMsg->WriteBytes(&pJob->m_dw50, 4);
-        GuildManager_BroadcastToGuild(Asserted(g_pGuildManager), pUser->m_dwGuildID, pJob);
+        Asserted(g_pGuildManager)->BroadcastToGuild(pUser->m_dwGuildID, pJob);
         if (!GetSingleton_COverlappedJobMgr()->StartJob(pJob, pUser, pMsg))
         {
             pJob->Release();
@@ -145,12 +148,12 @@ WORD CCallUserMgr::OnCallUserRequest(DWORD dwJID, WORD wOpcode, CMsg* pMsg)
         std::string strName(pUser->m_LoginInfo.strCharName.c_str());
         Msg_WriteString(pMsg, strName.c_str());
         BYTE byLayer = 0;
-        CGameWorld* pWorld = GameWorldMgr_FindWorld(Asserted(g_pGameWorldMgr), pJob->m_wWorldID);
+        CGameWorld* pWorld = Asserted(g_pGameWorldMgr)->FindWorld(pJob->m_wWorldID);
         if (pWorld)
         {
-            GameWorldLayer* pLayer = GameWorld_LayerAt(pWorld, pJob->m_wLayerID);
+            GameWorldLayer* pLayer = pWorld->LayerAt(pJob->m_wLayerID);
             if (pLayer)
-                byLayer = GameWorldLayer_GetByte14(pLayer);
+                byLayer = (BYTE)pLayer->m_mapMember.size();
         }
         pMsg->WriteBytes(&byLayer, 1);
         pJob->AddParticipantJID(dwTargetJID);
@@ -189,9 +192,9 @@ void CCallUserMgr::OnCallUserResult(DWORD dwAnswerJID, trs_calluser_job* pJob, B
     else if (pJob->m_wOpcode == CALLUSER_ONE)
     {
         BYTE byResult = 2;
-        CGameWorld* pWorld = GameWorldMgr_FindWorld(Asserted(g_pGameWorldMgr), pJob->m_wWorldID);
+        CGameWorld* pWorld = Asserted(g_pGameWorldMgr)->FindWorld(pJob->m_wWorldID);
         if (pWorld)
-            byResult = GameWorld_CheckLayerCapacity(pWorld, pJob->m_wLayerID, pUser);
+            byResult = pWorld->CheckLayerCapacity(pJob->m_wLayerID, pUser);
         pMsg = g_pBSNet->AllocMsg(FALSE);
         pMsg->SetOpcode(SHARD_MSG_CALLUSER_RESULT);
         BYTE byType = 4;

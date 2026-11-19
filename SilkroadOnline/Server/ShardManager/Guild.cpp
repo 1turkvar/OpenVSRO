@@ -1644,6 +1644,14 @@ WORD CAlliance::AddGuild(CGuild* pGuild, BYTE bSlot)
     return pGuild->SetAllianceID(this, 1);
 }
 
+BOOL CGuildManager::IsMemberMaster(DWORD dwGuildID, DWORD dwCharID)
+{
+    CGuildCommon* pGuild = FindGuild(dwGuildID);
+    if (!pGuild)
+        return FALSE;
+    return pGuild->IsMemberMaster(dwCharID);
+}
+
 WORD CGuildManager::RemoveMember(DWORD dwGuildID, DWORD dwCharID, BYTE bReason)
 {
     CGuild* pGuild = FindGuildT(dwGuildID);

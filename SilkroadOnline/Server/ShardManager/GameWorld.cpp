@@ -488,6 +488,55 @@ void CGameWorldMgr::TickAll()
         it->second->Tick();
 }
 
+BOOL CGameWorldMgr::DBInitialize()
+{
+    char szSql[0xC00];
+    if (StringCchPrintfA_wrap(szSql, sizeof(szSql), "exec _GameWorldInitialize 0"))
+    {
+        BSAssertFail();
+        return FALSE;
+    }
+    if (!g_pShardDB)
+        BSAssertFail();
+    int nResult = CDatabase::ExecDirectWithReturnValue(g_pShardDB->GetSession(), 0, szSql, 0, NULL);
+    if ((nResult & ~1) && nResult != 100)
+    {
+        LogPrintf(0x2000000, "Execute _GameWorldInitialize failed!!");
+        return FALSE;
+    }
+
+    CReferenceData::RefGameWorldMap& mapRef = CReferenceData::GetInstance()->m_mapGameWorld;
+    size_t nCount = mapRef.size();
+    CReferenceData::RefGameWorldMap::iterator it = mapRef.begin();
+    sGameWorldCreateParam param;
+    for (size_t i = 0; i < nCount; ++i, ++it)
+    {
+        RefGameWorld* pRef = it->second;
+        CGameWorld* pWorld = new CGameWorld;
+        pWorld->Init(pRef);
+        m_mapWorld.insert(std::make_pair((DWORD)pRef->ID, pWorld));
+        if (pRef->Type != 0)
+            continue;
+        BYTE byResult = 1;
+        param.m_dw0 = 0;
+        param.m_b4 = 1;
+        param.m_dw8 = 0;
+        param.m_b12 = 1;
+        param.m_b13 = 0;
+        param.m_dwDuration = 0;
+        param.m_dwEmptyRemainTime = 0;
+        param.m_b24 = 0;
+        if (!OpenLayer(&byResult, (WORD)pRef->ID, &param))
+        {
+            LogPrintf(0x2000000, "Open Default GameWorld[WorldID : %d] Failed!! error[%d]",
+                      pRef->ID, byResult);
+            return FALSE;
+        }
+    }
+    LogPrintf(0, "GameWorld Initialized!!");
+    return TRUE;
+}
+
 CGameWorld* CGameWorldMgr::FindWorld(WORD wWorldID)
 {
     WorldMap::iterator it = m_mapWorld.find(wWorldID);

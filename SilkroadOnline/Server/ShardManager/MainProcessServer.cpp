@@ -11,6 +11,9 @@
 #include "ServerFramework/MassiveMsg.h"
 #include "ServerFramework/ServerBody.h"
 #include "ServerFramework/ServerDataExtern.h"
+#include "ShardManager/Guild.h"
+#include "ShardManager/TrainingCamp.h"
+#include "ShardManager/ServerEventMgr.h"
 
 using namespace ServerFramework;
 
@@ -209,7 +212,7 @@ void CMainProcess::OnServerBodyStateChanged(SERVER_BODY* pBody, int nOldState)
     {
         BroadcastWeatherActive();
         if (m_ShardInfo.bServerEventSystem == 1)
-            ServerEventMgr_SendRewardListOnce(Asserted(g_pServerEventMgr));
+            Asserted(g_pServerEventMgr)->SendRewardListOnce();
     }
     int nState = pBody->nState;
     if (nState == 2 || nState == 3 || nState == 4 || nState == 5)
@@ -522,15 +525,15 @@ void CMainProcess::OnMsg_380E(CMsg* pMsg, DWORD, DWORD, CMassiveMsg*)
             if (dwGuildID)
             {
                 Asserted(g_pGuildManager);
-                GuildManager_RemoveMember(dwGuildID, dwCharID, 3);
+                g_pGuildManager->RemoveMember(dwGuildID, dwCharID, 3);
             }
             CTrainingCampCommon* pCamp =
                 TrainingCampMgr_FindCampByChar(dwCharID, Asserted(g_pTrainingCampManager));
             if (pCamp)
             {
-                DWORD dwCampID = TrainingCampCommon_GetID(pCamp);
+                DWORD dwCampID = pCamp->GetID();
                 Asserted(g_pTrainingCampManager);
-                TrainingCampManager_KickMember(3, dwCampID, dwCharID);
+                g_pTrainingCampManager->KickMember(3, dwCampID, dwCharID);
             }
             break;
         }
@@ -587,9 +590,9 @@ void CMainProcess::OnMsg_380E(CMsg* pMsg, DWORD, DWORD, CMassiveMsg*)
             pMsg->Read(byResult);
             Asserted(g_pGuildManager);
             if (byResult == 2)
-                GuildManager_SendCrestError(dwRequestID, dwSessionID);
+                CGuildManager::SendCrestError(dwRequestID, dwSessionID);
             else
-                GuildManager_OnCrestRevUpdate((BYTE)((wType != 5) + 1), dwRequestID,
+                CGuildManager::OnCrestRevUpdate((BYTE)((wType != 5) + 1), dwRequestID,
                                               dwSessionID, dwID, (int)dwCrestRev);
             break;
         }

@@ -10,6 +10,14 @@
 #include "ServerFramework/ServerBody.h"
 #include "ServerFramework/ServerDataExtern.h"
 #include "ShardManager/OverlappedJobMgr.h"
+#include "ShardManager/PartyManager.h"
+#include "ShardManager/Vote.h"
+#include "ShardManager/GameWorld.h"
+#include "ShardManager/ServerEventMgr.h"
+#include "ShardManager/SiegeFortress.h"
+#include "ShardManager/AssociationReputation.h"
+#include "ShardManager/ShardSchedule.h"
+#include "ShardManager/Guild.h"
 
 using namespace ServerFramework;
 
@@ -211,24 +219,24 @@ DWORD CMainProcess::Run(volatile LONG* pbStop, int nIndex)
 void CMainProcess::OnTickScheduler(DWORD dwElapsed)
 {
     m_Timers.Update(dwElapsed);
-    if (ShardScheduleManager_IsServerBodyReady())
+    if (CShard_ScheduleManager::IsServerBodyReady() == 1)
     {
-        if (ShardScheduleManager_IsLoaded())
+        if (g_ShardScheduleManager.m_bRunning)
         {
-            ShardScheduleManager_ProcessDueEvents();
+            g_ShardScheduleManager.ProcessDueEvents();
         }
         else
         {
-            ShardScheduleManager_LoadFromDB();
-            ShardScheduleManager_Init();
+            CShard_ScheduleManager::LoadFromDB();
+            g_ShardScheduleManager.RebuildEventList();
         }
     }
-    ShardScheduleExecutor_TickAllJobs();
+    g_ShardScheduleExecutor.TickAllJobs();
     if (m_ShardInfo.bServerEventSystem == 1)
     {
         if (!g_pServerEventMgr)
             BSAssertFail();
-        ServerEventMgr_Run(g_pServerEventMgr);
+        g_pServerEventMgr->Run();
     }
 }
 
@@ -513,7 +521,7 @@ void CMainProcess::TickVoteManager()
 {
     if (!g_pVoteManager)
         BSAssertFail();
-    VoteManager_Update(g_pVoteManager);
+    g_pVoteManager->Update();
 }
 
 void CMainProcess::TickOverlappedJobMgr()
@@ -527,7 +535,42 @@ void CMainProcess::TickPartyMatchExpiry()
 {
     if (!g_pPartyManager)
         BSAssertFail();
-    PartyManager_ExpireMatchEntries(g_pPartyManager);
+    g_pPartyManager->ExpireMatchEntries();
+}
+
+void CMainProcess::TickGuildWarTimeouts()
+{
+    if (!g_pGuildManager)
+        BSAssertFail();
+    g_pGuildManager->CheckGuildWarTimeouts();
+}
+
+void CMainProcess::BroadcastGuildWarState()
+{
+    if (!g_pGuildManager)
+        BSAssertFail();
+    CGuildManager::BroadcastGuildWarState();
+}
+
+void CMainProcess::TickGameWorldMgr()
+{
+    if (!g_pGameWorldMgr)
+        BSAssertFail();
+    g_pGameWorldMgr->TickAll();
+}
+
+void CMainProcess::FlushAssociationReputation()
+{
+    if (!g_pAssociationReputationMgr)
+        BSAssertFail();
+    g_pAssociationReputationMgr->FlushIfChanged();
+}
+
+void CMainProcess::SyncServerEventRewardProgress()
+{
+    if (!g_pServerEventMgr)
+        BSAssertFail();
+    g_pServerEventMgr->SendRewardProgressSync();
 }
 
 void CMainProcess::OnTickUserPlayTime()
@@ -710,7 +753,7 @@ void CMainProcess::LoadLocaleConfig()
 
     pszValue = ServerConfig_GetValue("EnableScheduleJobLogFatal");
     if (pszValue)
-        g_nScheduleLogMode = atol(pszValue) >= 1;
+        g_ShardScheduleExecutor.m_bVerboseLog = atol(pszValue) >= 1;
 
     if (info.nLocale != SHARD_LOCALE_NONE)
     {
@@ -731,11 +774,11 @@ BOOL CMainProcess::InitGameWorld()
     // GetTickCount_wrap (0x657150): the tick of the climate updates starts now.
     g_dwClimateTick = GetTickCount();
 
-    RefClimateMap& mapClimate = RefData_GetClimateMap();
+    CReferenceData::RefClimateMap& mapClimate = CReferenceData::GetInstance()->m_mapClimate;
     size_t nCount = mapClimate.size();
-    RefClimateMap::iterator itClimate = mapClimate.begin();
+    CReferenceData::RefClimateMap::iterator itClimate = mapClimate.begin();
     for (size_t i = 0; i < nCount; ++i, ++itClimate)
-        ClimateManager_AddClimate((CClimateManager*)m_ClimateManager, itClimate->second);
+        m_ClimateManager.AddClimate(itClimate->second);
 
     m_Timers.Add(5000, this, &CMainProcess::TickUserTimeouts);
     m_Timers.Add(10000, this, &CMainProcess::TickClimate);
@@ -797,7 +840,7 @@ BOOL CMainProcess::InitGameWorld()
 
     if (!g_pSiegeFortressMgr)
         BSAssertFail();
-    if (!SiegeFortressMgr_Initialize(g_pSiegeFortressMgr))
+    if (!g_pSiegeFortressMgr->Initialize())
     {
         LogPrintf(0x2000000, "Failed To Initialize Siege Fortress Manager!");
         return FALSE;
@@ -807,15 +850,15 @@ BOOL CMainProcess::InitGameWorld()
     {
         if (!g_pServerEventMgr)
             BSAssertFail();
-        if (!ServerEventMgr_Initialize(g_pServerEventMgr))
+        if (!g_pServerEventMgr->LoadFromDB())
         {
             LogPrintf(0x2000001, "Failed to initialize server event manager!");
             return FALSE;
         }
     }
 
-    ShardScheduleExecutor_CreateJobList();
-    ShardScheduleExecutor_RegisterDefaultJobs();
+    g_ShardScheduleExecutor.CreateJobList();
+    CShard_ScheduleExecutor::RegisterDefaultJobs();
 
     char szSql[0xC00];
     if (StringCchPrintfA_wrap(szSql, 0xC00, "{?=CALL _ExistsServiceOffRentItem}"))

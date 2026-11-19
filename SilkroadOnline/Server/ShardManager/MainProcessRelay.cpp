@@ -9,6 +9,12 @@
 #include "BSNet/IBSNet.h"
 #include "ServerFramework/ServerBody.h"
 #include "ServerFramework/ServerDataExtern.h"
+#include "ShardManager/Guild.h"
+#include "ShardManager/TrainingCamp.h"
+#include "ShardManager/Messenger.h"
+#include "ShardManager/PartyManager.h"
+#include "ShardManager/Vote.h"
+#include "ShardManager/GameWorld.h"
 
 using namespace ServerFramework;
 
@@ -37,12 +43,12 @@ static T* Asserted(T* p)
 
 void CMainProcess::OnMsg_7866(CMsg* pMsg, DWORD, DWORD, CMassiveMsg*)
 {
-    PartyManager_OnPartyRequest(Asserted(g_pPartyManager), pMsg);
+    Asserted(g_pPartyManager)->OnPartyRequest(pMsg);
 }
 
 void CMainProcess::OnMsg_3864(CMsg* pMsg, DWORD, DWORD, CMassiveMsg*)
 {
-    PartyManager_OnPartyNotify(Asserted(g_pPartyManager), pMsg);
+    Asserted(g_pPartyManager)->OnPartyNotify(pMsg);
 }
 
 // 0x3833 / 0x7832: one byte is read and dropped (CMsg_ReadByte_4352F0).
@@ -55,47 +61,47 @@ void CMainProcess::OnMsg_3833(CMsg* pMsg, DWORD, DWORD, CMassiveMsg*)
 
 void CMainProcess::OnMsg_78F7(CMsg* pMsg, DWORD, DWORD, CMassiveMsg*)
 {
-    GuildManager_OnMsg_78F7(Asserted(g_pGuildManager), pMsg);
+    Asserted(g_pGuildManager)->OnGuildRequest(pMsg);
 }
 
 void CMainProcess::OnMsg_78FE(CMsg* pMsg, DWORD, DWORD, CMassiveMsg*)
 {
-    GuildManager_OnMsg_78FE(Asserted(g_pGuildManager), pMsg);
+    Asserted(g_pGuildManager)->OnGuildNotify(pMsg);
 }
 
 void CMainProcess::OnMsg_7C80(CMsg* pMsg, DWORD, DWORD, CMassiveMsg*)
 {
-    TrainingCamp_HandleReq7C80(Asserted(g_pTrainingCampManager), pMsg);
+    Asserted(g_pTrainingCampManager)->OnRequest7C80(pMsg);
 }
 
 void CMainProcess::OnMsg_7C81(CMsg* pMsg, DWORD, DWORD, CMassiveMsg*)
 {
-    TrainingCamp_HandleReq7C81(Asserted(g_pTrainingCampManager), pMsg);
+    Asserted(g_pTrainingCampManager)->OnRequest7C81(pMsg);
 }
 
 void CMainProcess::OnMsg_7B06(CMsg* pMsg, DWORD, DWORD, CMassiveMsg*)
 {
-    MessengerMgr_OnMessengerRequest(Asserted(g_pMessengerMgr), pMsg);
+    Asserted(g_pMessengerMgr)->OnMessengerRequest(pMsg);
 }
 
 void CMainProcess::OnMsg_7908(CMsg* pMsg, DWORD, DWORD, CMassiveMsg*)
 {
-    VoteManager_OnMsg_7908(Asserted(g_pVoteManager), pMsg);
+    Asserted(g_pVoteManager)->OnBallot(pMsg);
 }
 
 void CMainProcess::OnMsg_7C10(CMsg* pMsg, DWORD, DWORD, CMassiveMsg*)
 {
-    GameWorldMgr_OnMsg_7C10(Asserted(g_pGameWorldMgr), pMsg);
+    Asserted(g_pGameWorldMgr)->OnWorldListRequest(pMsg);
 }
 
 void CMainProcess::OnMsg_7C14(CMsg* pMsg, DWORD, DWORD, CMassiveMsg*)
 {
-    GameWorldMgr_OnMsg_7C14(Asserted(g_pGameWorldMgr), pMsg);
+    Asserted(g_pGameWorldMgr)->OnMsg_7C14(pMsg);
 }
 
 void CMainProcess::OnMsg_7C16(CMsg* pMsg, DWORD, DWORD, CMassiveMsg*)
 {
-    GameWorldMgr_OnMsg_7C16(Asserted(g_pGameWorldMgr), pMsg);
+    Asserted(g_pGameWorldMgr)->OnMsg_7C16(pMsg);
 }
 
 void CMainProcess::OnMsg_BC00(CMsg* pMsg, DWORD, DWORD, CMassiveMsg*)
@@ -126,12 +132,12 @@ void CMainProcess::OnMsg_7C00(CMsg* pMsg, DWORD, DWORD, CMassiveMsg*)
     {
     case 0x7110:
     case 0x7112:
-        wResult = GuildManager_OnGuildWarHostileRequest(Asserted(g_pGuildManager), dwJID,
+        wResult = Asserted(g_pGuildManager)->OnGuildWarHostileRequest(dwJID,
                                                         wOpcode, pMsg);
         break;
     case 0x706D:
     case 0x7D1B:
-        wResult = PartyManager_OnPartyMatchJoinRequest(Asserted(g_pPartyManager), dwJID,
+        wResult = Asserted(g_pPartyManager)->OnPartyMatchJoinRequest(dwJID,
                                                        wOpcode, pMsg);
         break;
     case 0x702E:
@@ -140,11 +146,11 @@ void CMainProcess::OnMsg_7C00(CMsg* pMsg, DWORD, DWORD, CMassiveMsg*)
         wResult = Asserted(g_pCallUserMgr)->OnCallUserRequest(dwJID, wOpcode, pMsg);
         break;
     case 0x747E:
-        wResult = TrainingCamp_ApplyToRecruit(Asserted(g_pTrainingCampManager), dwJID, wOpcode,
+        wResult = Asserted(g_pTrainingCampManager)->OnApplyToRecruit(dwJID, wOpcode,
                                               pMsg);
         break;
     case 0x7302:
-        wResult = MessengerMgr_OnFriendAddRequest(Asserted(g_pMessengerMgr), dwJID, wOpcode,
+        wResult = Asserted(g_pMessengerMgr)->OnFriendAddRequest(dwJID, wOpcode,
                                                   pMsg);
         break;
     default:
@@ -374,7 +380,7 @@ void CMainProcess::RelayGMCommand(CMsg* pMsg)
             pMsg->Read(dwGuildID);
             pMsg->Read(wRegion);
             pMsg->ReadBytes(abPos, 12);
-            if (!GuildManager_GuildExists(dwGuildID))
+            if (!Asserted(g_pGuildManager)->FindGuild(dwGuildID))
                 break;
             pOut->WriteBytes(&dwGuildID, 4);
             pOut->WriteBytes(&wRegion, 2);

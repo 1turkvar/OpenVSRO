@@ -9,6 +9,11 @@
 #include "ShardManager/MainProcess.h"
 #include "ShardManager/OverlappedJobMgr.h"
 #include "ShardManager/ShardMainExtern.h"
+#include "ShardManager/Guild.h"
+#include "ShardManager/TrainingCamp.h"
+#include "ShardManager/Messenger.h"
+#include "ShardManager/PartyManager.h"
+#include "ShardManager/GameWorld.h"
 
 extern IBSNet* g_pBSNet;
 
@@ -168,7 +173,7 @@ void trs_messenger_job::OnTimeout()
         BSAssertFail();
         return;
     }
-    MessengerMgr_OnFriendAddAnswer(Asserted(g_pMessengerMgr), m_dwRequesterJID, m_dwTargetJID,
+    Asserted(g_pMessengerMgr)->OnFriendAddAnswer(m_dwRequesterJID, m_dwTargetJID,
                                    TRS_ANSWER_TIMEOUT);
 }
 
@@ -180,7 +185,7 @@ void trs_messenger_job::OnAnswer(CMsg* pMsg, DWORD)
         return;
     }
     BYTE byAnswer = pMsg->ReadForwardOnly<BYTE>();
-    MessengerMgr_OnFriendAddAnswer(Asserted(g_pMessengerMgr), m_dwRequesterJID, m_dwTargetJID,
+    Asserted(g_pMessengerMgr)->OnFriendAddAnswer(m_dwRequesterJID, m_dwTargetJID,
                                    byAnswer);
 }
 
@@ -249,7 +254,7 @@ void trs_mentor_job::OnTimeout()
         BSAssertFail();
         return;
     }
-    TrainingCampManager_ProcessMentorJob(Asserted(g_pTrainingCampManager), this,
+    Asserted(g_pTrainingCampManager)->ProcessMentorJob(this,
                                          TRS_ANSWER_TIMEOUT);
 }
 
@@ -264,7 +269,7 @@ void trs_mentor_job::OnAnswer(CMsg* pMsg, DWORD)
     if (!pUser)
         return;
     BYTE byAnswer = pMsg->ReadForwardOnly<BYTE>();
-    TrainingCampManager_ProcessMentorJob(Asserted(g_pTrainingCampManager), this, byAnswer);
+    Asserted(g_pTrainingCampManager)->ProcessMentorJob(this, byAnswer);
 }
 
 bool trs_mentor_job::SendRequest(CMsg* pMsg)
@@ -385,7 +390,7 @@ void trs_party_job::Reset()
 void trs_party_job::OnTimeout()
 {
     if (m_wOpcode == TRS_PARTY_MATCH_JOIN)
-        PartyManager_OnPartyMatchJoinAnswer(Asserted(g_pPartyManager), this, TRS_ANSWER_TIMEOUT);
+        Asserted(g_pPartyManager)->OnPartyMatchJoinAnswer(this, TRS_ANSWER_TIMEOUT);
     else if (m_wOpcode != TRS_PARTY_SUMMON)
         BSAssertFail();
 }
@@ -403,7 +408,7 @@ void trs_party_job::OnAnswer(CMsg* pMsg, DWORD)
         BYTE byAnswer = pMsg->ReadForwardOnly<BYTE>();
         if (byAnswer == 1 && !pTarget->m_PartyMember.m_dwPartyID)
             m_Master.Read(pMsg);
-        PartyManager_OnPartyMatchJoinAnswer(Asserted(g_pPartyManager), this, byAnswer);
+        Asserted(g_pPartyManager)->OnPartyMatchJoinAnswer(this, byAnswer);
         return;
     }
     if (m_wOpcode != TRS_PARTY_SUMMON)
@@ -491,13 +496,12 @@ bool trs_party_job::SendRequest(CMsg* pMsg)
         WORD wOpcode = m_wOpcode;
         DWORD dwWorldLayer = m_Summon.m_dwWorldLayer;
         BYTE byLayer = 0;
-        CGameWorld* pWorld = GameWorldMgr_FindWorld(Asserted(g_pGameWorldMgr),
-                                                    LOWORD(dwWorldLayer));
+        CGameWorld* pWorld = Asserted(g_pGameWorldMgr)->FindWorld(LOWORD(dwWorldLayer));
         if (pWorld)
         {
-            GameWorldLayer* pLayer = GameWorld_LayerAt(pWorld, HIWORD(dwWorldLayer));
+            GameWorldLayer* pLayer = pWorld->LayerAt(HIWORD(dwWorldLayer));
             if (pLayer)
-                byLayer = GameWorldLayer_GetByte14(pLayer);
+                byLayer = (BYTE)pLayer->m_mapMember.size();
         }
         pOut->WriteBytes(&wOpcode, 2);
         pOut->WriteBytes(&dwJID, 4);
@@ -569,7 +573,7 @@ void trs_guild_job::OnTimeout()
         BSAssertFail();
         return;
     }
-    GuildManager_OnUnjoinHostileGuild(Asserted(g_pGuildManager), m_dwData1, m_dwData2);
+    Asserted(g_pGuildManager)->OnUnjoinHostileGuild(m_dwData1, m_dwData2);
 }
 
 void trs_guild_job::OnAnswer(CMsg*, DWORD)
@@ -588,7 +592,7 @@ bool trs_guild_job::SendRequest(CMsg* pMsg)
     if (m_wOpcode == TRS_GUILD_WAR_DECLARE)
     {
         Asserted(g_pGuildManager);
-        CGuild* pGuild = GuildManager_FindGuild(m_dwData1);
+        CGuild* pGuild = g_pGuildManager->FindGuildT(m_dwData1);
         if (!pGuild)
         {
             BSAssertFail();
@@ -596,7 +600,7 @@ bool trs_guild_job::SendRequest(CMsg* pMsg)
             return false;
         }
         std::string strName;
-        Guild_GetName(pGuild, strName);
+        pGuild->GetName(strName);
         Msg_WriteString(pOut, strName.c_str());
         m_Data.Write(pOut);
     }

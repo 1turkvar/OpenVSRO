@@ -175,6 +175,10 @@ public:
     static CGameWorldMgr* GetInstance();
 
     void TickAll();                                     // 0x65bfe0
+    // DB_GameWorldInitialize (0x65bd60, CShardManager::OnLocalDataInitialized):
+    // _GameWorldInitialize, then a CGameWorld per _RefGame_World row; a world of Type 0 gets
+    // its default layer. FALSE when the statement or a default layer fails.
+    BOOL DBInitialize();
     CGameWorld* FindWorld(WORD wWorldID);               // 0x65c050
     void Clear();                                       // 0x65c0b0
     // CGameWorldMgr::IsCharInLayer (0x65c170): the layer the character was in still exists

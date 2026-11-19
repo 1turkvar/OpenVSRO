@@ -29,7 +29,8 @@ enum
 // ---------------------------------------------------------------------------------------------
 // Weather
 
-void MainProcess_BroadcastWeather(CClimateManager* pMgr, bool bForce)
+// The body of TickClimate and BroadcastWeatherActive.
+static void BroadcastWeather(CClimateManager* pMgr, bool bForce)
 {
     std::vector<CClimate*> vecChanged;
     int nChanged = pMgr->UpdateAll(vecChanged, bForce);
@@ -53,7 +54,17 @@ void MainProcess_BroadcastWeather(CClimateManager* pMgr, bool bForce)
         vecChanged[i]->WriteToMsg(pMsg);
     }
     CMainProcess::BroadcastToGameServers(pMsg, NULL);
+}
+void CMainProcess::TickClimate()
+{
+    BroadcastWeather(&m_ClimateManager, false);
 }
+
+void CMainProcess::BroadcastWeatherActive()
+{
+    BroadcastWeather(&m_ClimateManager, true);
+}
+
 
 // ---------------------------------------------------------------------------------------------
 // Temple of Seth

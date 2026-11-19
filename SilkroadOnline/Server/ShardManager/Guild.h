@@ -249,6 +249,9 @@ public:
     // DB helpers.
     // CGuildManager::RemoveMember (0x43b2d0): CGuild::DBDeleteMember, then 0x38F5 subtype 3.
     WORD RemoveMember(DWORD dwGuildID, DWORD dwCharID, BYTE bReason);
+    // GuildMgr_FindMemberSession_4386A0 (0x4386a0, CMainProcess::OnCharLobbyDelete): TRUE when
+    // the character is the master of the guild (CGuildCommon::IsMemberMaster), 0 without guild.
+    BOOL IsMemberMaster(DWORD dwGuildID, DWORD dwCharID);
     // CGuildManager::IsValidGuildName (0x43b810, also CMainProcess::OnMsg_7450): 2..12
     // characters, the name filter, not in use.
     static WORD IsValidGuildName(const char* pszName);

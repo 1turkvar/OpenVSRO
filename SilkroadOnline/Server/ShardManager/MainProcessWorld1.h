@@ -11,11 +11,6 @@ class CMainProcess;
 // World parts of the main process (CMainProcess functions of the original that work on other
 // objects; free functions here, the main process calls them).
 
-// CClimateManager_BroadcastWeather_3809 (0x40da30, InitGameWorld) and
-// CClimateManager_BroadcastWeatherActive_3809 (0x40db50, CMainProcess::vf43): the climates
-// UpdateAll reports (all of them with bForce) to the game servers as 0x3809 {BYTE count,
-// climates}. pMgr is the climate manager of the main process (CMainProcess + 0x422F8).
-void MainProcess_BroadcastWeather(CClimateManager* pMgr, bool bForce);
 
 // TempleSeth_OpenGameWorld (0x416ea0, CMainProcess::OnMsg_7CE6): opens a layer of
 // INS_TEMPLE_SETH and returns its world and layer ID. FALSE when it cannot.

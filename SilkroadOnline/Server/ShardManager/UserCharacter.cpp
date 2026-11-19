@@ -14,6 +14,8 @@
 #include "ShardManager/MainProcess.h"
 #include "ShardManager/GameWorld.h"
 #include "ShardManager/ShardMainExtern.h"
+#include "ShardManager/Guild.h"
+#include "ShardManager/TrainingCamp.h"
 
 namespace
 {
@@ -220,11 +222,11 @@ BOOL CUser::SelectCharacter(const char* pszCharName, CMsg* pExtra, BYTE byMode, 
         }
         DWORD dwGuildID = pChar->m_pRecord->GuildID;
         Asserted(g_pGuildManager);
-        CGuild* pGuild = GuildManager_FindGuild(dwGuildID);
-        if (pGuild && Guild_IsMaster(pGuild, pChar->m_pRecord->CharID) == 1)
+        CGuild* pGuild = g_pGuildManager->FindGuildT(dwGuildID);
+        if (pGuild && pGuild->IsMemberMaster(pChar->m_pRecord->CharID) == 1)
         {
             strName.clear();
-            Guild_GetName(pGuild, strName);
+            pGuild->GetName(strName);
             if (Util_StrContainsAtSign(strName))
             {
                 *pwResult = SELECT_ERR_CHARACTER;

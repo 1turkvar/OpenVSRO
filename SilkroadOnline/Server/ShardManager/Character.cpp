@@ -14,6 +14,7 @@
 #include "ShardManager/ShardData.h"
 #include "ShardManager/ShardMainExtern.h"
 #include "ShardManager/TrainingCamp.h"
+#include "ShardManager/Guild.h"
 
 namespace
 {
@@ -274,16 +275,16 @@ void CCharacter::WriteLobbyInfo(CMsg* pMsg)
     if (pChar->GuildID)
     {
         Asserted(g_pGuildManager);
-        pGuild = GuildManager_FindGuild(pChar->GuildID);
+        pGuild = g_pGuildManager->FindGuildT(pChar->GuildID);
         if (pGuild)
-            byGuild = (Guild_IsMaster(pGuild, m_pRecord->CharID) == 1) ? 2 : 1;
+            byGuild = (pGuild->IsMemberMaster(m_pRecord->CharID) == 1) ? 2 : 1;
     }
     pMsg->WriteBytes(&byGuild, 1);
     std::string strGuildName;
     BYTE byRenamed = 0;
     if (byGuild == 2 && pGuild)
     {
-        Guild_GetName(pGuild, strGuildName);
+        pGuild->GetName(strGuildName);
         byRenamed = Util_StrContainsAtSign(strGuildName) ? 1 : 0;
     }
     pMsg->WriteBytes(&byRenamed, 1);
@@ -294,7 +295,7 @@ void CCharacter::WriteLobbyInfo(CMsg* pMsg)
     CTrainingCampCommon* pCamp =
         TrainingCampMgr_FindCampByChar(m_pRecord->CharID, Asserted(g_pTrainingCampManager));
     if (pCamp)
-        byCamp = (BYTE)((TrainingCampCommon_IsMemberFlagSet(pCamp, m_pRecord->CharID) != 0) + 1);
+        byCamp = (BYTE)((pCamp->IsMemberLeader(m_pRecord->CharID) != 0) + 1);
     pMsg->WriteBytes(&byCamp, 1);
 
     if (m_lstInventory.size() > MAX_LOBBY_INVENTORY)
@@ -335,9 +336,9 @@ void CCharacter::ApplyRename(const std::string& strName)
     if (!dwGuildID)
         return;
     Asserted(g_pGuildManager);
-    CGuild* pGuild = GuildManager_FindGuild(dwGuildID);
+    CGuild* pGuild = g_pGuildManager->FindGuildT(dwGuildID);
     if (pGuild)
-        Guild_MemberRename(pGuild, m_pRecord->CharID, strName);
+        pGuild->MemberRename(m_pRecord->CharID, strName);
 }
 
 // CharCreate_GetStartPosition (0x42bb20): the town gate teleport of the new character's

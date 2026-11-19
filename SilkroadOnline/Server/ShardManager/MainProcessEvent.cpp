@@ -7,6 +7,14 @@
 #include "BSNet/IBSNet.h"
 #include "ServerFramework/ServerBody.h"
 #include "ServerFramework/ServerDataExtern.h"
+#include "ShardManager/Guild.h"
+#include "ShardManager/GameWorld.h"
+#include "ShardManager/FlagWorld.h"
+#include "ShardManager/BattleArena.h"
+#include "ShardManager/ServerEventMgr.h"
+#include "ShardManager/SiegeFortress.h"
+#include "ShardManager/AssociationReputation.h"
+#include "ShardManager/MainProcessWorld1.h"
 
 using namespace ServerFramework;
 
@@ -155,17 +163,17 @@ void CMainProcess::OnMsg_7450(CMsg* pMsg, DWORD, DWORD, CMassiveMsg*)
             if (!dwGuildID)
                 break;
             Asserted(g_pGuildManager);
-            CGuild* pGuild = GuildManager_FindGuild(dwGuildID);
+            CGuild* pGuild = g_pGuildManager->FindGuildT(dwGuildID);
             if (!pGuild)
                 break;
-            if (!Guild_IsMaster(pGuild, pChar->m_pRecord->CharID))
+            if (!pGuild->IsMemberMaster(pChar->m_pRecord->CharID))
                 break;
-            Guild_GetName(pGuild, strOldName);
+            pGuild->GetName(strOldName);
             if (!Util_StrContainsAtSign(strOldName))
                 break;
             Msg_ReadString(pMsg, strNewName);
             Asserted(g_pGuildManager);
-            WORD wCheck = GuildManager_IsValidGuildName(strNewName.c_str());
+            WORD wCheck = CGuildManager::IsValidGuildName(strNewName.c_str());
             if (wCheck == GUILD_NAME_TOO_SHORT || wCheck == GUILD_NAME_TOO_LONG)
             {
                 dwError = 7;
@@ -194,7 +202,7 @@ void CMainProcess::OnMsg_7450(CMsg* pMsg, DWORD, DWORD, CMassiveMsg*)
             std::string strName;
             Msg_ReadString(pMsg, strName);
             Asserted(g_pGuildManager);
-            WORD wCheck = GuildManager_IsValidGuildName(strName.c_str());
+            WORD wCheck = CGuildManager::IsValidGuildName(strName.c_str());
             if (wCheck == GUILD_NAME_TOO_SHORT || wCheck == GUILD_NAME_TOO_LONG)
             {
                 dwError = 7;
@@ -260,9 +268,9 @@ void ShardIntegrate_OnQueryResult(AQ_CharDataEditor2* pEditor, BOOL bSucceeded)
         else if (byType == RENAME_GUILD)
         {
             Asserted(g_pGuildManager);
-            CGuild* pGuild = GuildManager_FindGuild(pJob->dwID);
+            CGuild* pGuild = g_pGuildManager->FindGuildT(pJob->dwID);
             if (pGuild)
-                Guild_Rename(pGuild, pJob->strNewName);
+                pGuild->Rename(pJob->strNewName);
         }
         else
         {
@@ -292,27 +300,27 @@ void ShardIntegrate_OnQueryResult(AQ_CharDataEditor2* pEditor, BOOL bSucceeded)
 void CMainProcess::OnMsg_385F(CMsg* pMsg, DWORD, DWORD, CMassiveMsg*)
 {
     Asserted(g_pSiegeFortressMgr);
-    SiegeFortressMgr_OnMsg_385F(pMsg);
+    CSiegeFortressMgr::OnMsg_385F(pMsg);
 }
 
 void CMainProcess::OnMsg_74B0(CMsg* pMsg, DWORD, DWORD, CMassiveMsg*)
 {
-    FlagWorldMgr_OnMsg_74B0(Asserted(g_pFlagWorldMgr), pMsg);
+    Asserted(g_pFlagWorldMgr)->OnMsg_74B0(pMsg);
 }
 
 void CMainProcess::OnMsg_B4B7(CMsg* pMsg, DWORD, DWORD, CMassiveMsg*)
 {
-    FlagWorldMgr_OnParticipantLevels(Asserted(g_pFlagWorldMgr), pMsg);
+    Asserted(g_pFlagWorldMgr)->OnParticipantLevels(pMsg);
 }
 
 void CMainProcess::OnMsg_74D0(CMsg* pMsg, DWORD, DWORD, CMassiveMsg*)
 {
-    BattleArenaMgr_OnMsg_74D0(Asserted(g_pBattleArenaMgr), pMsg);
+    Asserted(g_pBattleArenaMgr)->OnMsg_74D0(pMsg);
 }
 
 void CMainProcess::OnMsg_B4D1(CMsg* pMsg, DWORD, DWORD, CMassiveMsg*)
 {
-    BattleArenaMgr_OnCheckAndGoAck(Asserted(g_pBattleArenaMgr), pMsg);
+    Asserted(g_pBattleArenaMgr)->OnCheckAndGoAck(pMsg);
 }
 
 void CMainProcess::OnMsg_34BB(CMsg* pMsg, DWORD, DWORD, CMassiveMsg*)
@@ -324,13 +332,13 @@ void CMainProcess::OnMsg_34BB(CMsg* pMsg, DWORD, DWORD, CMassiveMsg*)
 
 void CMainProcess::OnMsg_3CF1(CMsg* pMsg, DWORD, DWORD, CMassiveMsg*)
 {
-    ServerEventMgr_OnDetectingNotify(Asserted(g_pServerEventMgr), pMsg);
+    Asserted(g_pServerEventMgr)->OnDetectingNotify(pMsg);
 }
 
 // CMainProcess_TickServerEventMgr (0x417140): timer of InitGameWorld.
 void CMainProcess::TickServerEventMgr()
 {
-    ServerEventMgr_SyncData(Asserted(g_pServerEventMgr));
+    Asserted(g_pServerEventMgr)->SyncData();
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -347,9 +355,9 @@ void CMainProcess::OnMsg_74DB(CMsg* pMsg, DWORD, DWORD, CMassiveMsg*)
     pMsg->Read(byKind);
     pMsg->Read(dwCount);
     if (byKind == 1 || byKind == 3)
-        AssocRep_AddTempleCount1(Asserted(g_pAssociationReputationMgr), dwCount, strTemple);
+        Asserted(g_pAssociationReputationMgr)->AddHunterPoint(strTemple, (int)dwCount);
     else if (byKind == 2)
-        AssocRep_AddTempleCount2(Asserted(g_pAssociationReputationMgr), dwCount, strTemple);
+        Asserted(g_pAssociationReputationMgr)->AddRobberPoint(strTemple, (int)dwCount);
     // BUG(SM-431): the request is released here and again by the message loop.
     g_pBSNet->ReleaseMsg(pMsg);
 }
@@ -367,11 +375,9 @@ void WriteTempleTime(CMsg* pMsg, CDateTime& dt)
 
 void WriteTempleCounts(CMsg* pMsg, const char* pszTemple)
 {
-    DWORD dwCount = AssocRep_GetTempleCount1(Asserted(g_pAssociationReputationMgr),
-                                             std::string(pszTemple));
+    DWORD dwCount = Asserted(g_pAssociationReputationMgr)->GetHunterPoint(std::string(pszTemple));
     pMsg->WriteBytes(&dwCount, 4);
-    dwCount = AssocRep_GetTempleCount2(Asserted(g_pAssociationReputationMgr),
-                                       std::string(pszTemple));
+    dwCount = Asserted(g_pAssociationReputationMgr)->GetRobberPoint(std::string(pszTemple));
     pMsg->WriteBytes(&dwCount, 4);
 }
 
@@ -396,7 +402,7 @@ void CMainProcess::OnMsg_7CDC(CMsg* pMsg, DWORD, DWORD, CMassiveMsg*)
                       "Temple : Reputation Check Faild ! - CShardSJ_TempleOfAnubisAndIsisGate ");
             return;
         }
-        WriteByte(pAck, AssocRep_GetField28(Asserted(g_pAssociationReputationMgr)));
+        WriteByte(pAck, Asserted(g_pAssociationReputationMgr)->GetAnubisWinner());
         WriteTempleTime(pAck, dtOpen);
         WriteTempleTime(pAck, dtClose);
         WriteTempleCounts(pAck, "TEMPLE_ANUBIS");
@@ -406,7 +412,7 @@ void CMainProcess::OnMsg_7CDC(CMsg* pMsg, DWORD, DWORD, CMassiveMsg*)
                       "Temple : Reputation Check Faild ! - CShardSJ_TempleOfHaroerisGate ");
             return;
         }
-        WriteByte(pAck, AssocRep_GetField2C(Asserted(g_pAssociationReputationMgr)));
+        WriteByte(pAck, Asserted(g_pAssociationReputationMgr)->GetHaroerisWinner());
         WriteTempleTime(pAck, dtOpen);
         WriteTempleTime(pAck, dtClose);
         WriteTempleCounts(pAck, "TEMPLE_HAROERIS");
@@ -458,13 +464,13 @@ void CMainProcess::OnMsg_7CE6(CMsg* pMsg, DWORD, DWORD, CMassiveMsg*)
             pMsg->Read(wLayerID);
             pMsg->Read(wSeconds);
             DWORD dwRemain = 1000 * wSeconds;
-            CGameWorld* pWorld = GameWorldMgr_FindWorld(Asserted(g_pGameWorldMgr), wWorldID);
+            CGameWorld* pWorld = Asserted(g_pGameWorldMgr)->FindWorld(wWorldID);
             if (!pWorld)
             {
                 BSAssertFail();
                 break;
             }
-            GameWorld_SetLayerCloseTime(pWorld, wLayerID, dwRemain);
+            pWorld->SetLayerCloseTime(wLayerID, dwRemain);
             break;
         }
     case 4:
@@ -473,15 +479,14 @@ void CMainProcess::OnMsg_7CE6(CMsg* pMsg, DWORD, DWORD, CMassiveMsg*)
             DWORD dwJID = 0;
             pMsg->Read(dwWorldLayer);
             pMsg->Read(dwJID);
-            CGameWorld* pWorld = GameWorldMgr_FindWorld(Asserted(g_pGameWorldMgr),
-                                                        LOWORD(dwWorldLayer));
+            CGameWorld* pWorld = Asserted(g_pGameWorldMgr)->FindWorld(LOWORD(dwWorldLayer));
             if (!pWorld)
             {
                 BSAssertFail();
                 break;
             }
             CUser* pUser = GetSingleton_CClientManager()->FindUserByJID(dwJID);
-            BYTE byResult = GameWorld_CheckLayerCapacity(pWorld, HIWORD(dwWorldLayer), pUser);
+            BYTE byResult = pWorld->CheckLayerCapacity(HIWORD(dwWorldLayer), pUser);
             WriteByte(pAck, 5);
             WriteByte(pAck, byResult);
             pAck->WriteBytes(&dwJID, 4);
@@ -496,8 +501,7 @@ void CMainProcess::OnMsg_7CE6(CMsg* pMsg, DWORD, DWORD, CMassiveMsg*)
             pMsg->Read(dwWorldLayer);
             pMsg->Read(dwJID);
             CUser* pUser = GetSingleton_CClientManager()->FindUserByJID(dwJID);
-            GameWorldMgr_ReserveEnter(Asserted(g_pGameWorldMgr),
-                                      reinterpret_cast<const WORD*>(&dwWorldLayer), pUser);
+            Asserted(g_pGameWorldMgr)->ReserveEnter(reinterpret_cast<const WORD*>(&dwWorldLayer), pUser);
             break;
         }
     default:

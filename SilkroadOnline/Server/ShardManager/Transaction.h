@@ -182,6 +182,9 @@ struct TrainingCampApplyReq
 
 C_ASSERT(sizeof(TrainingCampApplyReq) == 0x2C);
 
+// sMentorJobData_Write (0x427ae0): the application into the 0x7C00 request.
+void TrainingCampApplyReq_Write(const TrainingCampApplyReq* pReq, CMsg* pMsg);
+
 class trs_mentor_job : public CTransactionJobT<trs_mentor_job>
 {
 public:

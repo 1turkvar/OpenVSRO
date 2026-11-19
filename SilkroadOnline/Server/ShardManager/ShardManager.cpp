@@ -10,6 +10,9 @@
 #include "ServerFramework/ServerProcess.h"
 #include "ShardManager/MainProcess.h"
 #include "ShardManager/OverlappedJobMgr.h"
+#include "ShardManager/Guild.h"
+#include "ShardManager/TrainingCamp.h"
+#include "ShardManager/GameWorld.h"
 
 using namespace ServerFramework;
 
@@ -135,15 +138,15 @@ bool CShardManager::OnLocalDataInitialized()
         return false;
     if (!g_pGameWorldMgr)
         BSAssertFail();
-    if (!DB_GameWorldInitialize(g_pGameWorldMgr))
+    if (!g_pGameWorldMgr->DBInitialize())
     {
         LogPrintf(0x2000001, "Initialize GameWorld Failed!!");
         return false;
     }
     GMLevelManager_Init();
     GetSingleton_CShardDB();
-    GuildManager_Load(g_pGuildManager);
-    TrainingCampManager_Load(g_pTrainingCampManager);
+    g_pGuildManager->Load();
+    g_pTrainingCampManager->Load();
     AssociationReputationMgr_LoadAssociations();
     GetSingleton_CMainProcess()->InitGameWorld();
     if (!g_pShardMaintainer)
@@ -161,10 +164,10 @@ bool CShardManager::OnShutdown()
 {
     if (!g_pGuildManager)
         BSAssertFail();
-    GuildManager_Release(g_pGuildManager);
+    g_pGuildManager->Clear();
     if (!g_pTrainingCampManager)
         BSAssertFail();
-    TrainingCampManager_Release(g_pTrainingCampManager);
+    g_pTrainingCampManager->Clear();
     ShardDB_Disconnect(GetSingleton_CShardDB());
     g_bShardWatchdogRun = 0;
     if (g_hShardWatchdogThread)
