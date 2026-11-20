@@ -1,0 +1,141 @@
+#include "Launcher/StdAfx.h"
+
+#include "Launcher/DivisionInfoButton.h"
+
+#include "Launcher/BSClientDlg.h"
+#include "Launcher/MemDC.h"
+
+namespace
+{
+    // Rows of the background image: one per button, 21 pixels apart from y 50, x 3.
+    enum
+    {
+        BG_ROW_X        = 3,
+        BG_ROW_Y        = 50,
+        BG_ROW_HEIGHT   = 21,
+    };
+}
+
+CDivisionInfoButton::CDivisionInfoButton(BYTE byIndex, DIVISION_STATUS* pStatus)
+{
+    m_byIndex = byIndex;
+    m_pStatus = pStatus;
+    m_bSelected = FALSE;
+    m_bHover = FALSE;
+    m_bTracking = FALSE;
+}
+
+BEGIN_MESSAGE_MAP(CDivisionInfoButton, CButton)
+    ON_WM_MOUSEMOVE()
+    ON_MESSAGE(WM_MOUSELEAVE, &CDivisionInfoButton::OnMouseLeave)
+    ON_MESSAGE(WM_MOUSEHOVER, &CDivisionInfoButton::OnMouseHover)
+    ON_CONTROL_REFLECT(BN_CLICKED, &CDivisionInfoButton::OnBnClicked)
+    ON_WM_CREATE()
+    ON_WM_CLOSE()
+    ON_MESSAGE(DIVISION_WM_SELECT, &CDivisionInfoButton::OnSelect)
+    ON_MESSAGE(DIVISION_WM_DESELECT, &CDivisionInfoButton::OnDeselect)
+    ON_MESSAGE(DIVISION_WM_REDRAW, &CDivisionInfoButton::OnRedraw)
+END_MESSAGE_MAP()
+
+void CDivisionInfoButton::CreateBackBuffers()
+{
+    ::GetClientRect(m_hWnd, &m_rcClient);
+    CDC* pDC = CDC::FromHandle(::GetDC(m_hWnd));
+    m_pOldBitmapBack = CreateBufferDC(m_dcBack, pDC->GetSafeHdc(),
+                                      m_rcClient.right - m_rcClient.left,
+                                      m_rcClient.bottom - m_rcClient.top);
+
+    // The previous bitmap of the background DC is not kept.
+    const char* pszBg;
+    if (g_byBackgroundType == 0)
+        pszBg = "\\Launcher\\bg_division_1.dat";
+    else if (g_byBackgroundType == 1)
+        pszBg = "\\Launcher\\bg_division_2.dat";
+    else
+        pszBg = "\\Launcher\\bg_division_3.dat";
+    CreateImageDC(m_dcBg, pDC->m_hDC, pszBg);
+
+    m_pOldBitmapSelect = CreateImageDC(m_dcSelect, pDC->m_hDC, "\\Launcher\\division_select.dat");
+    m_hFont = CreateFontA(12, 6, 0, 0, FW_NORMAL, FALSE, FALSE, FALSE, DEFAULT_CHARSET, 0, 0, 0,
+                          VARIABLE_PITCH, "");
+    m_hOldFont = NULL;
+    ::ReleaseDC(m_hWnd, pDC->m_hDC);
+}
+
+BOOL CDivisionInfoButton::DrawBackground()
+{
+    int nWidth = m_rcClient.right - m_rcClient.left;
+    int nHeight = m_rcClient.bottom - m_rcClient.top;
+    PatBlt(m_dcBack.m_hDC, 0, 0, nWidth, nHeight, WHITENESS);
+    return BitBlt(m_dcBack.m_hDC, 0, 0, nWidth, nHeight, m_dcBg.GetSafeHdc(), BG_ROW_X,
+                  BG_ROW_HEIGHT * m_byIndex + BG_ROW_Y, SRCCOPY);
+}
+
+void CDivisionInfoButton::OnMouseMove(UINT nFlags, CPoint point)
+{
+    if (!m_bTracking)
+    {
+        TRACKMOUSEEVENT tme;
+        tme.cbSize = sizeof(tme);
+        tme.hwndTrack = m_hWnd;
+        tme.dwFlags = TME_HOVER | TME_LEAVE;
+        tme.dwHoverTime = 1;
+        m_bTracking = TrackMouseEvent(&tme);
+    }
+    CButton::OnMouseMove(nFlags, point);
+}
+
+LRESULT CDivisionInfoButton::OnMouseLeave(WPARAM, LPARAM)
+{
+    m_bTracking = FALSE;
+    m_bHover = FALSE;
+    return 0;
+}
+
+LRESULT CDivisionInfoButton::OnMouseHover(WPARAM, LPARAM)
+{
+    m_bHover = TRUE;
+    return 0;
+}
+
+void CDivisionInfoButton::OnBnClicked()
+{
+    CWnd* pParent = CWnd::FromHandle(::GetParent(m_hWnd));
+    ::SendMessageA(pParent ? pParent->m_hWnd : NULL, DIVISION_WM_SELECT, m_byIndex, 0);
+}
+
+int CDivisionInfoButton::OnCreate(LPCREATESTRUCT lpCreateStruct)
+{
+    if (CButton::OnCreate(lpCreateStruct) == -1)
+        return -1;
+    CreateBackBuffers();
+    DrawBackground();
+    return 0;
+}
+
+void CDivisionInfoButton::OnClose()
+{
+    DeleteObject(m_hFont);
+    CButton::OnClose();
+}
+
+// 0x452b00 is shared with another class's handler by identical code folding.
+LRESULT CDivisionInfoButton::OnSelect(WPARAM, LPARAM)
+{
+    m_bSelected = TRUE;
+    ::InvalidateRect(m_hWnd, NULL, TRUE);
+    return 0;
+}
+
+LRESULT CDivisionInfoButton::OnDeselect(WPARAM, LPARAM)
+{
+    m_bSelected = FALSE;
+    ::InvalidateRect(m_hWnd, NULL, TRUE);
+    return 0;
+}
+
+LRESULT CDivisionInfoButton::OnRedraw(WPARAM, LPARAM)
+{
+    ::InvalidateRect(m_hWnd, NULL, TRUE);
+    return 0;
+}
