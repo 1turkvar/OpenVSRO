@@ -11,7 +11,8 @@
 DWORD g_dwNetIoTaskID = NETENGINE_TASK_IO;
 DWORD g_dwClientTaskID = 0x01000000;
 
-IBSNet* g_pBSNet;
+// g_pBSNet (0x4cb9fc) is defined by ServerFramework/MassiveMsg.cpp, which the launcher links for
+// CClientProcess.
 CClientNet* g_pClientNet;
 
 // Dynamic initialiser 0x402120, destructor 0x402180.
