@@ -99,6 +99,11 @@ enum
 class CPCClientConfig
 {
 public:
+    // sub_4DD800 (CGObjPC::ctor): every value and record pointer 0.
+    CPCClientConfig();
+    // sub_4DD880 (CGObjPC::dtor): ReleaseRecords, then the quick slot vector is freed.
+    ~CPCClientConfig();
+
     // sub_407BE0 (CGObjPC::vf212): takes the rows of the character out of the list (the list is
     // emptied, the records are kept). dwCharID is only logged.
     void Load(ClientConfigRecordList* pList, DWORD dwCharID);

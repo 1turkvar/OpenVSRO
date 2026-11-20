@@ -22,6 +22,11 @@ class CMsg;
 class CInstanceObj;
 class CDBRecord;
 class CTrainingCampCommon;
+class CGame;
+class CInstanceShopItemStockQuantity;
+class RefObjCommon;
+struct GOBJ_SERVICE_ENTRY;
+struct GOBJ_SERVICE_SET;
 
 // GObjPC.cpp: CGObjPC, the player character. The class layout follows the constructor
 // (CGObjPC::ctor 0x4DE300; sizeof 0x2308 from the pool block sub_4F6530); the slots follow the
@@ -187,6 +192,22 @@ struct PC_CHAT_LIMITER
     BYTE Check();
 };
 C_ASSERT(sizeof(PC_CHAT_LIMITER) == 0x14);
+
+// The look of another object a player takes (+0x21A0, 0x34): the reference object (NULL when
+// the player looks like himself), the fixed walk / run speeds (CGObjChar::UpdateSpeed reads
+// +04 / +08 / +0C through GObjPC_HasFixedSpeed ..) and nine DWORDs (item IDs; the nonzero ones
+// are written by PCTransform_Write).
+struct PC_TRANSFORM
+{
+    RefObjCommon*   pRefObj;            // +00
+    BYTE            bFixedSpeed;        // +04
+    BYTE            by05;               // +05 written after the ID of a player look
+    BYTE            pad06[2];           // +06
+    float           fWalkSpeed;         // +08
+    float           fRunSpeed;          // +0C
+    DWORD           adwItem[9];         // +10
+};
+C_ASSERT(sizeof(PC_TRANSFORM) == 0x34);
 
 // The value types of the containers of CGObjPC whose elements are not known yet.
 struct PC_MAP2030_VALUE
@@ -502,13 +523,7 @@ public:
     DWORD                       m_dw2184;           // +2184
     DWORD                       m_adw2188[3];       // +2188 (LogBuilder.h)
     std::list<PC_LIST2194_ENTRY> m_lst2194;         // +2194
-    DWORD                       m_dw21A0;           // +21A0
-    BYTE                        m_bFixedSpeed;      // +21A4
-    BYTE                        m_by21A5;           // +21A5
-    BYTE                        m_pad21A6[2];       // +21A6
-    float                       m_fFixedWalkSpeed;  // +21A8
-    float                       m_fFixedRunSpeed;   // +21AC
-    DWORD                       m_adw21B0[9];       // +21B0
+    PC_TRANSFORM                m_Transform;        // +21A0 slot 294 writes it when set
     DWORD                       m_dw21D4;           // +21D4 the DWORD of the 0x30B8 notice
     CDBRecord*                  m_pRecord21D8;      // +21D8 (AQ_StorageExpander kind 3)
     COpenMarketAgent            m_OpenMarketAgent;  // +21DC
@@ -554,9 +569,7 @@ C_ASSERT(FIELD_OFFSET(CGObjPC, m_map2030) == 0x2030);
 C_ASSERT(FIELD_OFFSET(CGObjPC, m_StorageUpdate) == 0x2040);
 C_ASSERT(FIELD_OFFSET(CGObjPC, m_dw2178) == 0x2178);
 C_ASSERT(FIELD_OFFSET(CGObjPC, m_lst2194) == 0x2194);
-C_ASSERT(FIELD_OFFSET(CGObjPC, m_bFixedSpeed) == 0x21A4);
-C_ASSERT(FIELD_OFFSET(CGObjPC, m_fFixedWalkSpeed) == 0x21A8);
-C_ASSERT(FIELD_OFFSET(CGObjPC, m_adw21B0) == 0x21B0);
+C_ASSERT(FIELD_OFFSET(CGObjPC, m_Transform) == 0x21A0);
 C_ASSERT(FIELD_OFFSET(CGObjPC, m_pRecord21D8) == 0x21D8);
 C_ASSERT(FIELD_OFFSET(CGObjPC, m_OpenMarketAgent) == 0x21DC);
 C_ASSERT(FIELD_OFFSET(CGObjPC, m_byFreeBattleTeam) == 0x21EC);
@@ -572,3 +585,61 @@ C_ASSERT(FIELD_OFFSET(CGObjPC, m_ClientConfig) == 0x22D0);
 C_ASSERT(sizeof(CGObjPC) == 0x2308);
 
 // sub_4DE260 (the factory's TypeID 1-1): GObjPool_NewPC (GObjFactory.h), GObjPC.cpp.
+
+// ---------------------------------------------------------------------------------------------
+// Helpers of the CGObjPC parts in GObjPC.cpp (inlined members of other classes that the
+// compiler emitted here)
+
+// sub_4DD590 (TypeID in eax; CGObjCOS_Assaulter::vf356, sub_546E60, sub_547C70): COS 1-2-3-8.
+BOOL TypeID_Is1_2_3_8(const WORD* pwTypeID);
+// sub_4DD5D0 (key in eax, object in ecx; sub_4E72A0): the map +0x20 of the object has an
+// element at or after the key (lower_bound, not find).
+BOOL Map20_HasLowerBound(void* pObj, DWORD dwKey);
+// sub_4DD620 (set in eax; sub_4F14C0): the first entry whose service has kind 10 (slot 26) and
+// the value 0x706874 (slot 29), NULL when there is none.
+GOBJ_SERVICE_ENTRY* GObjServiceSet_FindKind10Entry(GOBJ_SERVICE_SET* pSet);
+// sub_4DD6B0 (stream in eax, look in ecx; CGObjPC::vf294, sub_4F0040, sub_4F00F0): the ID of
+// the reference object; for a player look (1-1-1 with bit 1) also +05 and the nonzero DWORDs of
+// adwItem behind their count.
+void PCTransform_Write(CByteStream* pStream, const PC_TRANSFORM* pTransform);
+// sub_4DD770 (index in eax, item in ecx; sub_4EDD20): Desc of Params[nIndex] of the reference
+// item (RefObjItem), NULL for an index from 20 on or an item without reference.
+const char* GItem_GetRefParamDesc(int nIndex, CGObj* pItem);
+// sub_4DDBC0 (__thiscall on the text; the object pushed; sub_4E73D0, sub_5122B0): the text as a
+// std::string to sub_4F9980 with the record of the object.
+void GObj_PassTextToRecord(const char* pszText, CGObj* pObj);
+// sub_4DDDC0 (object in eax; CGObjPC::vf391, sub_4E4170, sub_5E3A20): the element count of the
+// std::vector of 4-byte elements at +0x3C of the object.
+int Vector3C_Size(const void* pObj);
+// sub_4DDDE0 (__thiscall; CQue_CGObjNPCNPC::vf01, sub_4E4A10, sub_5DFCC0 ..): the value of the
+// std::map<DWORD, void*> +0x14 at lower_bound of the key; NULL for key 0 or the end.
+void* Map14_GetAtLowerBound(void* pObj, DWORD dwKey);
+// sub_4DDE40 (name in esi; game and player pushed; sub_4E73D0): the player under the name in the
+// second name map of the game unless the name is there already.
+void Game_AddPCName2(const char* pszName, CGame* pGame, CGObjPC* pPC);
+// sub_4DDFC0 (name in edx, game in edi; sub_4E73D0): the name out of the second name map.
+void Game_RemovePCName2(const char* pszName, CGame* pGame);
+// sub_4DE0A0 (__thiscall; sub_4EDD20): bytes 0 / 1 / 2 and the DWORD +4 (shifted by 24) as one
+// DWORD.
+DWORD PackBytes3Dword(const BYTE* pData);
+// sub_4DE0F0 (goods in eax; sub_4E73D0, sub_617A50): the package item of the shop goods (+04)
+// has exactly one scrap.
+BOOL ShopGoods_IsSingleScrap(const void* pGoods);
+// sub_4DE120 (quantity in cx, stock in esi; sub_4E73D0, sub_6186D0, sub_865D50): the stock
+// quantity of the record +0x18 (asserted without the update flag of the table), then its dirty
+// bits cleared.
+void ShopStock_SetQuantity(short nQuantity, void* pStock);
+// sub_4DE170 (count in ax, goods in esi; sub_4E73D0, sub_617A50, sub_6186D0, sub_618FE0): 1 for
+// a single scrap of an item 3-3 (bit 1 clear) without data, else the count clamped to 1 .. 5.
+BYTE ShopGoods_ClampBuyCount(short nCount, const void* pGoods);
+
+// ---------------------------------------------------------------------------------------------
+// Provided by later parts: what GObjPC.cpp calls.
+
+// GS38: sub_4FBFD0 (manager in eax, ID pushed; CGObjPC::vf330 / vf375): the entry of the COS
+// with the ID (the COS at +0x0C), NULL when there is none; sub_4FD760 (manager in eax;
+// CGObjPC::vf189).
+void* COSManager_FindEntry(CGObjPC_COSManager* pMgr, DWORD dwID);
+int COSManager_Sub4FD760(CGObjPC_COSManager* pMgr);
+// GS38: sub_4F9980 (record in esi, the text by value).
+void Record_Sub4F9980(CInstanceObj* pRecord, std::string strText);

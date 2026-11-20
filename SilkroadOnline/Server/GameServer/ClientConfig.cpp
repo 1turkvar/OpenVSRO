@@ -29,6 +29,23 @@ void _QuickSlotData::Release()
     PoolObject_Release(this, "_QuickSlotData");
 }
 
+CPCClientConfig::CPCClientConfig()
+    : m_dwValue(0), m_pValueRecord(NULL)
+{
+    for (int i = 0; i < 3; ++i)
+    {
+        m_aOptionW[i].wValue = 0;
+        m_aOptionW[i].pRecord = NULL;
+    }
+    m_OptionB.byValue = 0;
+    m_OptionB.pRecord = NULL;
+}
+
+CPCClientConfig::~CPCClientConfig()
+{
+    ReleaseRecords();
+}
+
 void CPCClientConfig::Load(ClientConfigRecordList* pList, DWORD dwCharID)
 {
     if (pList->empty())
