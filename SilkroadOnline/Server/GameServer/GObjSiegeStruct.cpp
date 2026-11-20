@@ -52,6 +52,12 @@ void SiegeFortressStruct_Free(SiegeFortressStruct*& pStruct)
     PoolObject_FreePtr(pStruct);
 }
 
+// sub_4D17F0
+void InstanceSiegeFortressStruct_SetState(CInstanceSiegeFortressStruct* pRecord, short nState)
+{
+    pRecord->SetColumn(&InstanceSiegeFortressStructData::State, nState);
+}
+
 // ---------------------------------------------------------------------------------------------
 // sub_4CEFE0: slot 346 of both siege classes
 
@@ -279,7 +285,7 @@ DWORD CGObjSiegeStruct::GetRecordRefObjID()
 // CGObjSiegeStruct::vf404 (0x4CF860). A forced change and the type 6 structures take the state
 // as it is; type 5 only sends it; the others add bits (type 3 also clears them with 0 and resets
 // its relations when the first bit comes). The State column is set inline (dirty group 3) on the
-// first path and by sub_4D17F0 (the same setter) on the others.
+// first path and by sub_4D17F0 (InstanceSiegeFortressStruct_SetState) on the others.
 BOOL CGObjSiegeStruct::SetState(WORD wState, BOOL bForce)
 {
     if (bForce || IsSiegeStructType6())
@@ -298,13 +304,13 @@ BOOL CGObjSiegeStruct::SetState(WORD wState, BOOL bForce)
     if (wState && !(wState & GetState()))
     {
         WORD wNewState = (WORD)(GetState() | wState);
-        GetStructRecord()->SetColumn(&InstanceSiegeFortressStructData::State, (short)wNewState);
+        InstanceSiegeFortressStruct_SetState(GetStructRecord(), (short)wNewState);
         SendState();
         return TRUE;
     }
     if (IsSiegeStructType3() && !wState && GetState())
     {
-        GetStructRecord()->SetColumn(&InstanceSiegeFortressStructData::State, (short)0);
+        InstanceSiegeFortressStruct_SetState(GetStructRecord(), 0);
         SendState();
         return TRUE;
     }

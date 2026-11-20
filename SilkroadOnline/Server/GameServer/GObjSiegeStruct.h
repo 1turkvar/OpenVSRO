@@ -69,12 +69,17 @@ SiegeFortressStruct* SiegeFortressStruct_Alloc();
 // block goes back to the pool (sub_4D01C0); the pointer is cleared either way.
 void SiegeFortressStruct_Free(SiegeFortressStruct*& pStruct);
 
+// sub_4D17F0 (record in eax, state in cx; CGObjSiegeStruct::SetState, sub_6232C0): the State
+// column of a siege fortress structure record (update group 3). It lies after the siege
+// structure code, between CGObjSiegeStruct's CBase slot 1 and CGObjCOS.
+void InstanceSiegeFortressStruct_SetState(CInstanceSiegeFortressStruct* pRecord, short nState);
+
 // ---------------------------------------------------------------------------------------------
 // CGObjSiegeStruct (vftable 0xAF04FC, 411 slots; CBase at +4 with vftable 0xAF0B6C): runtime
 // class 0xADEB2C ("CGObjSiegeStruct", 0x1CE8 bytes, no factory, base CGObjNPC). The record
 // (+0x34) is a CInstanceSiegeFortressStruct. Slots 306, 307, 317 (0x52AA80, shared with
-// CGObjSiegeObject), 318, 357 and 395 are of the GS45 part; CBase slot 1 (0x4D17E0) and the
-// State setter sub_4D17F0 are in the dump of GS32.
+// CGObjSiegeObject), 318, 357 and 395 are of the GS45 part; CBase slot 1 (0x4D17E0) is the
+// compiler's deleting destructor.
 
 class CGObjSiegeStruct : public CGObjNPC
 {
