@@ -9,6 +9,7 @@
 #include "GameServer/StorageUpdate.h"
 #include "GameServer/GObj.h"
 #include "GameServer/GStorage.h"
+#include "GameServer/GStorageOP.h"
 
 class CMsg;
 class CGObjPC;
@@ -100,12 +101,20 @@ inline CPCInventory* GObjPC_GetInventory(CGObjPC* pPC)
 {
     return (CPCInventory*)((BYTE*)pPC + 0x1C10);
 }
-// sub_4B8260 (inventory in esi, 13): the first free slot, 0xFF when there is none.
-BYTE Inventory_FindFreeSlot(CPCInventory* pInventory, int nKind);
+// sub_4B8260 (inventory in esi, 13; GStorageOP.cpp): the first free slot, 0xFF when there is
+// none.
+inline BYTE Inventory_FindFreeSlot(CPCInventory* pInventory, int nKind)
+{
+    return GStorage_FindFirstEmptySlot((CGStorage*)pInventory, nKind);
+}
 // sub_4B7E90 (CGStorage::SetItem): Inventory_PutItem, GStorage.h.
 
-// sub_4B81E0 (inventory in esi; updater, 1): undoes the operation of a failed update.
-void Inventory_UndoUpdate(CPCInventory* pInventory, STORAGE_UPDATE* pUpdate, int nOne);
+// sub_4B81E0 (inventory in esi; updater, 1; GStorageOP.cpp CGStorage::RemoveItem): the slot of
+// the update (+04 for 1) is removed, logged first.
+inline void Inventory_UndoUpdate(CPCInventory* pInventory, STORAGE_UPDATE* pUpdate, int nOne)
+{
+    GStorage_RemoveItemByUpdate((CGStorage*)pInventory, pUpdate, nOne);
+}
 // The character record of a player (+0x34).
 inline CInstancePC* GObjPC_GetRecord(CGObjPC* pPC)
 {

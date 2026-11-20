@@ -5,6 +5,7 @@
 
 #include "GameServer/AQBase.h"
 #include "GameServer/StorageUpdate.h"
+#include "GameServer/GStorageOP.h"
 
 class CMsg;
 
@@ -198,7 +199,10 @@ class CFMarketManager;
 
 class CGObjChar;
 class CGItem;
-// CGStorage::FindItemByDBID (0x4B85F0, storage in esi): the item with the DBID, NULL when
-// there is none.
+// CGStorage::FindItemByDBID (0x4B85F0, storage in esi; GStorageOP.cpp): the item with the
+// DBID, NULL when there is none.
 class CPCInventory;
-CGItem* Storage_FindItemByDBID(CPCInventory* pStorage, __int64 nDBID);
+inline CGItem* Storage_FindItemByDBID(CPCInventory* pStorage, __int64 nDBID)
+{
+    return GStorage_FindItemByDBID((CGStorage*)pStorage, nDBID);
+}

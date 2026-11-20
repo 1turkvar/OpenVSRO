@@ -165,7 +165,7 @@ bool AQ_ExecRentInfo(const std::string& strQuery, const char* pszFunction, int n
 
 // sub_4B87F0 (storage in eax; 13, -1 pushed; GStorage.cpp CGStorage::CountEmptySlot): the
 // number of empty slots from nFirstSlot on; 0 (asserted) without an owner (+0x14) or when the
-// storage type (+0x18) is unknown (logged with the owner's name). Provided by GS28.
+// storage type (+0x18) is unknown (logged with the owner's name). Defined in GStorageOP.cpp.
 int GStorage_CountEmptySlot(CGStorage* pStorage, int nFirstSlot, int nMinusOne);
 // +0x18 of a storage (asserted 0 for operation 4 of a move).
 inline DWORD GStorage_Field18(CGStorage* pStorage)

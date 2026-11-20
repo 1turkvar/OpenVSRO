@@ -8,6 +8,7 @@
 #include "BSLib/BSDebug.h"
 #include "GameServer/AQItemXChanger.h"
 #include "GameServer/GameSingleton.h"
+#include "GameServer/GStorageOP.h"
 
 class CGObjChar;
 class CGObjPC;
@@ -159,10 +160,13 @@ BOOL Trs_PostWaitResponse(BYTE byQueryType, DWORD dwValue, CGObjChar* pTarget,
                           DWORD dw40);
 
 // ---------------------------------------------------------------------------------------------
-// Provided by GS28 (CGStorage)
+// CGStorage (GStorageOP.cpp)
 
 // CGStorage::FindItemSlot (sub_4B8570, storage in esi, item pushed): the slot of the item.
-BYTE Storage_FindItemSlot(CPCInventory* pStorage, CGItem* pItem);
+inline BYTE Storage_FindItemSlot(CPCInventory* pStorage, CGItem* pItem)
+{
+    return GStorage_FindItemSlot((CGStorage*)pStorage, pItem);
+}
 
 // ---------------------------------------------------------------------------------------------
 // Provided by the item part (CGItem)
