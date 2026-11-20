@@ -357,3 +357,7 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [GS-552](GS-552.md) | SR_GameServer storage | crash | Popping from an empty magic cube reads the record of a NULL item |
 | [GS-553](GS-553.md) | SR_GameServer objects | minor | CanBorrow (slot 51) tests the flag bit 0x8 that the reference loader never sets |
 | [GS-570](GS-570.md) | SR_GameServer event handlers | minor | The first read of every written game event argument asserts (cursor tested before the rewind) |
+| [GS-590](GS-590.md) | SR_GameServer NPCs | wrong | Chat by proxy sends the BYTE arguments (kinds 4 / 5) as kind 3, a WORD |
+| [GS-591](GS-591.md) | SR_GameServer NPCs | minor | Chat by proxy leaks the filled message on an unknown argument kind |
+| [GS-592](GS-592.md) | SR_GameServer NPCs | minor | The gacha log names the win reward's item after a lose |
+| [GS-593](GS-593.md) | SR_GameServer NPCs | crash | The missing event zone log passes std::string objects to %s |
