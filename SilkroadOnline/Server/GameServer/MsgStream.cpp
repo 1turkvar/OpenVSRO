@@ -1,6 +1,7 @@
 #include "GameServer/MsgStream.h"
 
 #include "BSNet/Msg.h"
+#include "GameServer/GameNet.h"
 
 CMsgStream::CMsgStream(CMsg* pMsg)
 {
@@ -32,6 +33,36 @@ void CMsgStream::Detach(CMsg* pMsg)
         if (wSize > 0x7FFF)
             BSAssertFail();
         *pMsg->m_pSize = (WORD)((*pMsg->m_pSize & 0x8000) | wSize);
+    }
+    m_pSource = NULL;
+    m_nWritePos = 0;
+    m_nReadPos = 0;
+    m_dw08 = 0;
+    m_nCapacity = 0;
+    m_pBuffer = NULL;
+}
+
+void CMsgStream::Attach(GAME_DATA_BUFFER* pBuffer)
+{
+    m_pSource = pBuffer;
+    m_nWritePos = pBuffer->nSize;
+    m_nReadPos = (int)pBuffer->dw08;
+    m_dw08 = 0;
+    m_nCapacity = pBuffer->nCapacity;
+    if (pBuffer->nCapacity <= 0)
+        BSAssertFail();
+    m_pBuffer = pBuffer->pData;
+}
+
+void CMsgStream::Detach(GAME_DATA_BUFFER* pBuffer)
+{
+    if ((DWORD)m_nReadPos != pBuffer->dw08)
+        pBuffer->dw08 = (DWORD)m_nReadPos;
+    if (m_nWritePos != pBuffer->nSize)
+    {
+        if (m_nWritePos < 0 || m_nWritePos >= pBuffer->nCapacity)
+            BSAssertFail();
+        pBuffer->nSize = m_nWritePos;
     }
     m_pSource = NULL;
     m_nWritePos = 0;
