@@ -18,6 +18,7 @@
 #include "GameServer/GameNet.h"
 #include "GameServer/GItemExpendableUse.h"  // GameWorldMgr_Sub5F6C90
 #include "GameServer/GObjFactory.h"
+#include "GameServer/GObjPC.h"
 #include "GameServer/GObjPoolT.h"
 #include "GameServer/MainProcess.h"
 #include "ServerCommon/ByteStream.h"
@@ -498,8 +499,7 @@ BOOL CGObjMob::CanDropItem(CGObjChar* pChar, CGItem* pItem)
         int nDiff = nLevel - GetLevel();
         nChance = (int)((1.0 - nDiff * 0.03999999910593033) * 100.0);
     }
-    // +0x2280 of the player: its drop rate.
-    float fRate = *(const float*)((const BYTE*)pChar + 0x2280);
+    float fRate = static_cast<CGObjPC*>(pChar)->m_fDropRate;
     if (fRate == 0.0f)
         return 0;
     int nValue = (int)((double)fRate * (double)nChance);   // fimul

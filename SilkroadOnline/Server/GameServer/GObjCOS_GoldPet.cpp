@@ -16,6 +16,7 @@
 #include "GameServer/GCharAbnormalStatusMgr.h"
 #include "GameServer/GItem.h"
 #include "GameServer/GObjExtern.h"
+#include "GameServer/GObjPC.h"
 #include "GameServer/GObjFactory.h"
 #include "GameServer/GObjPoolT.h"
 #include "GameServer/GParamKeeper.h"
@@ -273,7 +274,7 @@ BOOL CGObjCOS_GoldPet::OffsetExpPoint(int nArg1, DWORD dwValue, int nArg3, int n
     CGObjChar* pOwner = m_pOwner;
     if (pOwner)
     {
-        float fRate = GObjPC_GetPetExpRate(pOwner);
+        float fRate = static_cast<CGObjPC*>(pOwner)->m_fDropRate;
         if (fRate == 0.0f)
             return FALSE;
         if (nExp > 0)

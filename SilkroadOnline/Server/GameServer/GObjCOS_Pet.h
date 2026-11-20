@@ -120,9 +120,4 @@ void Party_NotifyPickedItem(STORAGE_UPDATE* pUpdate, BYTE* pParty);
 // GS35 / GS36: sub_4FC320 (the COS list of a player +0x1CE8 in eax): a pet of the player that
 // can take the item, NULL without one.
 CGObjCOS* GObjPC_FindPickupPet(BYTE* pCOSList);
-// GS35: the party of a player (+0x1CB8; BYTE +0x10 bit 1: the items are shared, DWORD +0x1C
-// the member count).
-inline BYTE* GObjPC_GetParty(CGObjChar* pPC)
-{
-    return *(BYTE**)((BYTE*)pPC + 0x1CB8);
-}
+// The party of a player: GObjPC_GetParty (GObjPC.h).

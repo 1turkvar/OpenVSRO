@@ -25,6 +25,7 @@
 #include "GameServer/AQGameJobs.h"
 #include "GameServer/GMsgFilter.h"
 #include "GameServer/GObjExtern.h"
+#include "GameServer/GObjPC.h"
 #include "GameServer/GStorageOP.h"
 #include "GameServer/LogBuilder.h"
 #include "GameServer/FleaMarket.h"
@@ -1928,7 +1929,7 @@ WORD GObjChar_FindTarget(DWORD dwTargetID, CGObjChar* pChar, CGObjChar** ppTarge
         CGObjChar* pTarget = *ppTarget;
         if (!pTarget->m_SkillBlock.IsIncompatibleWith(pChar))
         {
-            if (!GObjPC_Field1CB8(pTarget))
+            if (!GObjPC_GetParty(pTarget))
                 return 0;
             DWORD dwTargetParty = GObjPC_GetPartyID(pTarget);
             if (GObjPC_GetPartyID(pChar) != dwTargetParty)
@@ -2121,7 +2122,7 @@ BOOL GObjChar_CanPickItem(DWORD dwItemID, CGObjChar* pChar, WORD* pwResult, floa
         *pwResult = 0x1812;
         return FALSE;
     }
-    if (!GObjPC_Field1CB8(pPicker) || !GObjPC_Field1CB8(pPickOwner))
+    if (!GObjPC_GetParty(pPicker) || !GObjPC_GetParty(pPickOwner))
     {
         *pwResult = 0x1812;
         return FALSE;

@@ -5,6 +5,7 @@
 
 #include "BSNet/NetEngineLog.h"
 #include "GameServer/GObjExtern.h"
+#include "GameServer/GObjPC.h"
 
 CFormulae* g_pFormulae = NULL;
 
@@ -906,7 +907,7 @@ float CFormulae::GetExpBonusRate(CGObjChar* pSource, CGObjChar* pReceiver) const
     float fBonus = 0.0f;
     if (GObjChar_IsPC(pReceiver))
     {
-        const BYTE* pObject = GObjPC_Field1CB8(pReceiver);
+        const BYTE* pObject = GObjPC_GetParty(pReceiver);
         if (pObject && (pObject[0x10] & 1))
         {
             int nDiff = nSource - nReceiver;
@@ -964,7 +965,7 @@ unsigned __int64 CFormulae::CalcExp(CGObjChar* pSource, float* pfFull, CGObjChar
         float fFull = (float)(GObjChar_GetSlot359(pSource) * fBase);
         fDamage = (float)(fDamage / fMaxHP);
         float fLevelRate = GetExpLevelRate(pReceiver, pSource);
-        float fExpRate = GObjPC_GetExpRate(pReceiver);
+        float fExpRate = static_cast<CGObjPC*>(pReceiver)->m_fExpRate;
         float fBonus = GetExpBonusRate(pSource, pReceiver);
         fDamage = ClampDamageShare(fDamage);
         if (pfFull)
@@ -1074,7 +1075,7 @@ int CFormulae::CalcPCExp(CGObjChar* pA, CGObjChar* pB) const
 
     float fExp = (float)(double)*(const DWORD*)(pLevelData + 0x1C);
     float fLevelRate = GetExpLevelRate(pB, pA);
-    float fExpRate = GObjPC_GetExpRate(pB);
+    float fExpRate = static_cast<CGObjPC*>(pB)->m_fExpRate;
     float fBonus = GetExpBonusRate(pA, pB);
     float fResult = (float)((double)fLevelRate * fExp * fExpRate * fBonus);
     if (0.0 == fResult)
@@ -1094,7 +1095,7 @@ int CFormulae::CalcSkillExp(CGObjChar* pReceiver, CGObjChar* pSource, float fDam
     fDamage = ClampToMaxHP(fDamage, fMaxHP, 1690);
     fDamage = (float)(fDamage / fMaxHP);
     float fLevelRate = GetExpLevelRate(pReceiver, pSource);
-    float fSpRate = GObjPC_GetSpRate(pReceiver);
+    float fSpRate = static_cast<CGObjPC*>(pReceiver)->m_fSpRate;
     float fBonus = GetExpBonusRate(pSource, pReceiver);
     fDamage = ClampDamageShare(fDamage);
 

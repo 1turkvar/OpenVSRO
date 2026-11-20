@@ -18,6 +18,7 @@
 #include "GameServer/GItemMonsterCapsule.h"
 #include "GameServer/GStorageOP.h"
 #include "GameServer/GObjExtern.h"
+#include "GameServer/GObjPC.h"
 #include "GameServer/GameExtern.h"
 #include "GameServer/GameInstance.h"
 #include "GameServer/GameRefDataLookup.h"
@@ -56,12 +57,6 @@ inline int GObjPC_GetLostExp(CGObjChar* pPC)
 inline CTrainingCampCommon* GObjPC_GetTrainingCamp(CGObjChar* pPC)
 {
     return *(CTrainingCampCommon**)((BYTE*)pPC + 0x1CCC);
-}
-
-// +0x1CB8 of a player: the party (+0xC the JID of the master).
-inline const BYTE* GObjPC_GetParty(CGObjChar* pPC)
-{
-    return *(const BYTE**)((BYTE*)pPC + 0x1CB8);
 }
 
 }

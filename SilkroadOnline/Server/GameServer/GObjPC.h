@@ -533,7 +533,7 @@ public:
     std::vector<DWORD>          m_vec2200;          // +2200
     PC_MAKESTUFF_STATE          m_MakeStuff;        // +2210
     BYTE                        m_pad227E[2];       // +227E
-    float                       m_f2280;            // +2280
+    float                       m_fDropRate;        // +2280 the drop / pet experience rate
     GOBJ_PLACE                  m_Place2284;        // +2284 (w0A not set by the ctor)
     DWORD                       m_dw229C;           // +229C
     DWORD                       m_dw22A0;           // +22A0
@@ -576,7 +576,7 @@ C_ASSERT(FIELD_OFFSET(CGObjPC, m_byFreeBattleTeam) == 0x21EC);
 C_ASSERT(FIELD_OFFSET(CGObjPC, m_vec21F0) == 0x21F0);
 C_ASSERT(FIELD_OFFSET(CGObjPC, m_vec2200) == 0x2200);
 C_ASSERT(FIELD_OFFSET(CGObjPC, m_MakeStuff) == 0x2210);
-C_ASSERT(FIELD_OFFSET(CGObjPC, m_f2280) == 0x2280);
+C_ASSERT(FIELD_OFFSET(CGObjPC, m_fDropRate) == 0x2280);
 C_ASSERT(FIELD_OFFSET(CGObjPC, m_Place2284) == 0x2284);
 C_ASSERT(FIELD_OFFSET(CGObjPC, m_mapToken) == 0x22A4);
 C_ASSERT(FIELD_OFFSET(CGObjPC, m_vec22B0) == 0x22B0);
@@ -585,6 +585,13 @@ C_ASSERT(FIELD_OFFSET(CGObjPC, m_ClientConfig) == 0x22D0);
 C_ASSERT(sizeof(CGObjPC) == 0x2308);
 
 // sub_4DE260 (the factory's TypeID 1-1): GObjPool_NewPC (GObjFactory.h), GObjPC.cpp.
+
+// The party of a player (+0x1CB8; BYTE +0x10 bit 0: the experience is shared, bit 1: the items,
+// DWORD +0x0C the JID of the master, +0x1C the member count). pChar must be a player.
+inline BYTE* GObjPC_GetParty(CGObjChar* pChar)
+{
+    return (BYTE*)static_cast<CGObjPC*>(pChar)->m_pParty;
+}
 
 // ---------------------------------------------------------------------------------------------
 // Helpers of the CGObjPC parts in GObjPC.cpp (inlined members of other classes that the

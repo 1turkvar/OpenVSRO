@@ -19,6 +19,7 @@
 #include "GameServer/GItem.h"
 #include "GameServer/GItemExpendable.h"
 #include "GameServer/GObjExtern.h"
+#include "GameServer/GObjPC.h"
 #include "GameServer/LogBuilder.h"
 #include "GameServer/OpenMarket.h"
 #include "ServerCommon/InstanceRecords.h"
@@ -53,7 +54,7 @@ namespace
 static void GObjNPC_GiveExpToPC(CGObjChar* pPC, CGObjNPC* pNPC, DWORD dwDamage)
 {
     float fRate = 1.0f;
-    if (GObjPC_Field1CB8(pPC))
+    if (GObjPC_GetParty(pPC))
         fRate = (float)((double)(GObjPC_GetPartyMemberCount(pPC) - 1) * (double)0.03f + 1.0);
     if (pNPC->IsMonster() && pNPC->IsPartySupportMonster())
     {
@@ -245,7 +246,7 @@ CGObjChar* CGObjNPC::DistributeExp(DWORD dwArg)
             pChar = GObjCOS_GetOwner(pChar);                            // +0x1CD8
         if (!pChar || !pChar->IsPC())
             continue;
-        const BYTE* pParty = GObjPC_Field1CB8(pChar);
+        const BYTE* pParty = GObjPC_GetParty(pChar);
         if (pParty && (pParty[0x10] & 1))
         {
             share.bParty = 1;

@@ -74,7 +74,7 @@ CGObjPC::CGObjPC()
     for (int i = 0; i < 9; ++i)
         m_Transform.adwItem[i] = 0;
 
-    m_f2280 = 0.0f;
+    m_fDropRate = 0.0f;
     m_Place2284.z = 0.0f;
     m_Place2284.dw00 = 0;
     m_Place2284.y = 0.0f;

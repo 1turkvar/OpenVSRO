@@ -105,20 +105,9 @@ inline BYTE GObjMob_Field1CD8(CGObjChar* pChar)
 {
     return *((BYTE*)pChar + 0x1CD8);
 }
-inline float GObjPC_GetExpRate(CGObjChar* pChar)            // +0x1CD8
-{
-    return *(float*)((BYTE*)pChar + 0x1CD8);
-}
-inline float GObjPC_GetSpRate(CGObjChar* pChar)             // +0x1CDC
-{
-    return *(float*)((BYTE*)pChar + 0x1CDC);
-}
-// +0x1CB8: an object of the player whose BYTE +0x10 bit 0 enables the level bonus of the
-// experience (40FFE0); +0x34 -> +0x18 -> BYTE +0x88: 1 selects the larger bonus table.
-inline const BYTE* GObjPC_Field1CB8(CGObjChar* pChar)
-{
-    return *(const BYTE**)((BYTE*)pChar + 0x1CB8);
-}
+// The experience / SP rates (+0x1CD8 / +0x1CDC) are CGObjPC::m_fExpRate / m_fSpRate, the party
+// (+0x1CB8; BYTE +0x10 bit 0 enables the level bonus of the experience, 40FFE0)
+// GObjPC_GetParty (GObjPC.h). +0x34 -> +0x18 -> BYTE +0x88: 1 selects the larger bonus table.
 inline BYTE GObjPC_RefField88(CGObjChar* pChar)
 {
     const BYTE* pRef = *(const BYTE**)((BYTE*)pChar + 0x34);

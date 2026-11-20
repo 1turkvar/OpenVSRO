@@ -42,6 +42,7 @@
 #include "GameServer/GItemEquip.h"
 #include "GameServer/GItemMonsterCapsule.h"
 #include "GameServer/GObjChar.h"
+#include "GameServer/GObjPC.h"
 #include "GameServer/GObjSiegeObject.h"
 #include "GameServer/GObjSiegeStruct.h"
 #include "GameServer/GSkillObject.h"
@@ -1661,7 +1662,7 @@ void CGItemExpendable::UseMiscItem(CMsg* pMsg, WORD* pwResult, int* pnUsed, DWOR
             *pwResult = 0x1894;
             return;
         }
-        if (1.0f != *(const float*)((const BYTE*)pPC + 0x2280))
+        if (1.0f != pPC->m_fDropRate)
         {
             *pwResult = 0x1894;
             return;
