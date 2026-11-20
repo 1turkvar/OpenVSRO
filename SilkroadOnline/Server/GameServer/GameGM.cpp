@@ -20,7 +20,8 @@
 namespace
 {
 
-// StringCchPrintfA_wrap (0x425F70): any result but S_OK asserts.
+// StringCchPrintfA_wrap (0x425F70) is a plain StringCchPrintfA; each of the eight calls of the
+// command handler tests the result and asserts when it is not 0 (inlined here).
 void FormatChecked(char* pszDest, size_t cchDest, const char* pszFormat, ...)
 {
     va_list args;
