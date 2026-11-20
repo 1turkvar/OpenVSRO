@@ -98,6 +98,25 @@ int COSManager_SpawnCatchCOS(CGObjChar* pCOS, CGObjPC_COSManager* pMgr);
 // sub_4FDA20 (manager in eax, ID pushed) / sub_4FDA80 (manager in eax, ID pushed)
 void* COSManager_SearchCatchCOS(CGObjPC_COSManager* pMgr, DWORD dwArg1);
 BOOL COSManager_DeleteCatchCOS(CGObjPC_COSManager* pMgr, DWORD dwArg1);
+// sub_4FC4D0 (manager in ecx, result pushed): the ride can start (GObjPC_MountCOS).
+BOOL COSManager_PrepareMount(CGObjPC_COSManager* pMgr, WORD* pwResult);
+// sub_4FC6D0 (result in eax, manager in edi): the ride ends (GObjPC_DismountCOS).
+BOOL COSManager_Dismount(WORD* pwResult, CGObjPC_COSManager* pMgr);
+// sub_4FBE20 (manager in edi; the COS ID, 0, 1 and the result pushed)
+void COSManager_Sub4FBE20(CGObjPC_COSManager* pMgr, DWORD dwCOSID, int nZero, int nOne,
+                          WORD* pwResult);
+// sub_4FD820 (manager in eax, mode pushed): the speed mode of the ridden COS.
+void COSManager_SetSpeedMode(CGObjPC_COSManager* pMgr, BYTE byMode);
+// sub_4FD620 (manager in eax) / sub_4FD720 (manager in ecx) / sub_4FD6A0 (manager in eax):
+// CGObjPC slots 186 / 187 / 188.
+int COSManager_HasTradeItem(CGObjPC_COSManager* pMgr);
+BOOL COSManager_HasCart(CGObjPC_COSManager* pMgr);
+int COSManager_Sub4FD6A0(CGObjPC_COSManager* pMgr);
+// sub_4FD5E0 (manager in esi; the angle and the second argument by address): the ridden COS
+// stops too.
+void COSManager_StopMove(CGObjPC_COSManager* pMgr, float* pfAngle, int* pnArg2);
+// sub_4FD1D0 (manager in ebx, step in edi, error out pushed): the step of a player is allowed.
+BOOL COSManager_CheckStep(CGObjPC_COSManager* pMgr, const float* pStep, BYTE* pbyError);
 
 // ---------------------------------------------------------------------------------------------
 // Provided by GS67: the party (CGObjPC::m_pParty, +0x1CB8).
@@ -116,6 +135,14 @@ void GObjPC_Sub4E4410(CGObjPC* pPC, int nKind);
 // GS38: sub_4F9820 (unit in ebx, stamp pushed): Timestamp_GetSpan (GameTime.h) from the stamp to
 // the local time now.
 LONG Timestamp_GetSpanToNow(int nUnit, const TIMESTAMP_STRUCT* pFrom);
+// GS38: sub_4F76E0 (message in eax; update, 0 pushed): the update as a storage request of the
+// client (for slot 386).
+void StorageUpdate_WriteRequest(CMsg* pMsg, STORAGE_UPDATE* pUpdate, int nZero);
+// GS63: sub_59E650 (block in eax, TypeID pushed): the mastery skill of the weapon TypeID;
+// sub_59E770 (skill in eax, block in edi): its level.
+class CSkillData;
+DWORD SkillBlock_GetWeaponSkillID(void* pBlock, WORD wTypeID);
+BYTE SkillData_GetMasteryLevel(const CSkillData* pSkill, void* pBlock);
 // GS74: sub_5E3A20 (member in edi).
 void TrainingCampMember_Sub5E3A20(TrainingCampMember* pMember);
 
@@ -125,3 +152,15 @@ void TrainingCampMember_Sub5E3A20(TrainingCampMember* pMember);
 // sub_4EB860 / sub_4EBA60 (CGObjPC::vf366, sub_4DEF90; GObjPC_TrainingCampBuff.cpp).
 void GObjPC_NotifyTrainingCampExpBuff(CGObjPC* pPC, int bForce);
 void __stdcall GObjPC_NotifyTrainingCampBuffs(CGObjPC* pPC, int bForce);
+// sub_4EC220 / sub_4EC250 (player in eax; CheckSkillPreEngageCondition_2, sub_5857B0),
+// AutoReloadMagazine (0x4EC290, player in ebx; sub_5857B0), sub_4EC340 (GObjPC_Equipment.cpp).
+CGItem* GObjPC_GetAmmo(CGObjPC* pPC);
+int GObjPC_GetAmmoCount(CGObjPC* pPC);
+int GObjPC_AutoReloadMagazine(CGObjPC* pPC, int nUsed);
+int GObjPC_ReloadAmmo(CGItem* pAmmo, CGObjPC* pPC);
+// sub_4EC640 (result in ecx, player pushed; sub_4FA430, sub_4FB2C0, sub_5119B0) / sub_4EC750
+// (result in eax, player in ecx; sub_4FBDD0, sub_5119B0) / sub_4EC860 (character in esi;
+// sub_6182A0) (GObjPC_Ride.cpp).
+BOOL GObjPC_MountCOS(WORD* pwResult, CGObjPC* pPC);
+BOOL GObjPC_DismountCOS(WORD* pwResult, CGObjPC* pPC);
+BOOL GObjChar_HasCartAndJobState1(CGObjChar* pChar);
