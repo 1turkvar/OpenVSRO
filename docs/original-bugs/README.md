@@ -344,6 +344,13 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [GS-473](GS-473.md) | SR_GameServer expendable items | wrong | The BFI1 notice reads a byte past the data stream |
 | [GS-490](GS-490.md) | SR_GameServer characters | wrong | Slot 316 returns inside the bit 1 block, so the position notice of a player is never sent |
 | [GS-491](GS-491.md) | SR_GameServer characters | wrong | The turn-based party share stalls on a member that is not on this game server |
+| [GS-510](GS-510.md) | SR_GameServer automatic commands | minor | The second handler call of Update tests only kind > 5, so kind 0 would call the request time (latent) |
+| [GS-511](GS-511.md) | SR_GameServer automatic commands | wrong | A skill range of exactly 10 is not added to the command ranges |
+| [GS-512](GS-512.md) | SR_GameServer automatic commands | crash | The trace command reads its target without a NULL test |
+| [GS-513](GS-513.md) | SR_GameServer automatic commands | crash | The skill command uses the usable skill without a NULL test |
+| [GS-514](GS-514.md) | SR_GameServer character messages | wrong | The move answer compares the direction with the destination position |
+| [GS-515](GS-515.md) | SR_GameServer character messages | wrong | The alliance chat text is not cut to 128 characters |
+| [GS-516](GS-516.md) | SR_GameServer character messages | wrong | "@ResetQuestData" only calls the GM check; nothing is reset |
 | [GS-530](GS-530.md) | SR_GameServer storage | crash | The over-size log of CGStorage::Init reads the slot list without a NULL test |
 | [GS-550](GS-550.md) | SR_GameServer storage | wrong | FindItemByDBID returns the last item of the range when nothing matches |
 | [GS-551](GS-551.md) | SR_GameServer storage | crash | The storage writers call through a NULL operation object for an unknown storage type |
