@@ -98,15 +98,6 @@ int GObj_Slot233(CGObj* pObj);
 const char* GObj_GetCodeName(CGObj* pObj);
 
 // ---------------------------------------------------------------------------------------------
-// Provided by GS9 (CLobby, g_pLobby 0xD6A900 of Lobby.cpp)
-
-// sub_437BC0: the player left the game world (lobby, PC object); the result is returned by
-// CGame::OnPCDisconnected.
-int Lobby_OnPCLeftWorld(CLobby* pLobby, CGObjPC* pPC);
-// sub_437FC0: the users of the agent server that disconnected.
-void Lobby_OnAgentServerClosed(CLobby* pLobby, WORD wAgentServerID);
-
-// ---------------------------------------------------------------------------------------------
 // Provided by GS85 / GS76 / GS20 and the instance part (0xD6A9A8)
 
 // sub_6351F0 (manager in eax): a server cord closed.

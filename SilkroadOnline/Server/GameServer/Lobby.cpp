@@ -4,11 +4,15 @@
 #include "BSNet/Msg.h"
 #include "ServerFramework/OverlapJob.h"
 #include "ServerFramework/ServerDataExtern.h"
+#include "BSLib/Util/DateTimeUtil.h"
+#include "ServerCommon/InstanceRecords.h"
+#include "GameServer/AQCharData.h"
 #include "GameServer/CharData.h"
 #include "GameServer/GObjExtern.h"
 #include "GameServer/Game.h"
 #include "GameServer/GameExtern.h"
 #include "GameServer/GameServerExtern.h"
+#include "GameServer/GameWorldExtern.h"
 #include "GameServer/MainProcess.h"
 
 CLobby* g_pLobby = NULL;
@@ -17,6 +21,16 @@ CLobby* g_pLobby = NULL;
 // esi), the code of SR_ShardManager's 0x40ded0 (MainProcess_GetBodySession there): the session
 // of the cord to the running body, 0 without one.
 DWORD MainProcess_GetBodySession(WORD wBodyID);
+
+// Provided by GS34 / GS36 (CGObjPC): slot 292 (+0x490) writes the data the next server of the
+// player needs (the buy-back list among it) for the mode of the entry. The original passes the
+// mode in the low byte of a DWORD whose upper bytes are left from the lobby pointer.
+void GObjPC_WriteMoveData(CGObjPC* pPC, CMsg* pMsg, BYTE byMode);
+// The character record of a player (+0x34).
+static inline CInstancePC* GObjPC_GetPCRecord(CGObjPC* pPC)
+{
+    return *(CInstancePC**)((BYTE*)pPC + 0x34);
+}
 
 // sub_436F20
 LobbyEntry::LobbyEntry()
@@ -232,8 +246,8 @@ BOOL CLobby::LoadCharData(LobbyEntry* pEntry)
 {
     if (!pEntry)
         return FALSE;
-    ServerFramework::COverlapJob_Local* pJob = CharDataLoader_Alloc();
-    CharDataLoader_Init(pEntry->m_Info.dwJID, pJob, pEntry->m_Info.dw04, 0, 0);
+    AQ_CharDataLoader* pJob = AQ_CharDataLoader::Alloc();
+    pJob->Init(pEntry->m_Info.dwJID, pEntry->m_Info.dw04, CHAR_DATA_LOAD_CHAR, 0);
     CTask* pTask = GetSingleton_CMainProcess()->m_apOverlapTask[0];
     if (!pTask)
         BSAssertFail();
@@ -246,7 +260,7 @@ void CLobby::OnCharDataLoadingCompleted(AQ_CharDataLoader* pLoader, BOOL bSuccee
 {
     if (!pLoader)
         return;
-    LobbyEntry* pEntry = Find(CharDataLoader_GetJID(pLoader));
+    LobbyEntry* pEntry = Find(pLoader->m_dwJID);
     if (!pEntry)
         return;
 
@@ -264,19 +278,19 @@ void CLobby::OnCharDataLoadingCompleted(AQ_CharDataLoader* pLoader, BOOL bSuccee
     {
         LogPrintf(0x1000000,
                   "CharDataLoadingCompleted:: CharData loading failed![JID: %d, CharID: %d]",
-                  dwJID, CharDataLoader_GetCharID(pLoader));
+                  dwJID, pLoader->m_dwCharID);
         wResult = 0x417;
     }
     else
     {
-        PCData* pData = CharDataLoader_GetData(pLoader);
+        PCData* pData = &pLoader->m_Data;
         wResult = 0x417;
         if (!pData->m_pRecord)
         {
             LogPrintf(0x1000000,
                       "CharDataLoadingCompleted:: Char Loading is succeeded but pointer is "
                       "NULL!! [JID: %d, CharID: %d]",
-                      dwJID, CharDataLoader_GetCharID(pLoader));
+                      dwJID, pLoader->m_dwCharID);
         }
         else
         {
@@ -287,7 +301,7 @@ void CLobby::OnCharDataLoadingCompleted(AQ_CharDataLoader* pLoader, BOOL bSuccee
                 LogPrintf(0x1000000,
                           "CharDataLoadingCompleted:: Create Char Instance failed!![JID: %d, "
                           "CharID: %d]",
-                          dwJID, CharDataLoader_GetCharID(pLoader));
+                          dwJID, pLoader->m_dwCharID);
             }
             else
             {
@@ -305,7 +319,7 @@ void CLobby::OnCharDataLoadingCompleted(AQ_CharDataLoader* pLoader, BOOL bSuccee
                     LogPrintf(0x1000000,
                               "CharDataLoadingCompleted:: Create PC CommandSource failed!!"
                               "[JID: %d, CharID: %d]",
-                              dwJID, CharDataLoader_GetCharID(pLoader));
+                              dwJID, pLoader->m_dwCharID);
                     delete pSource;
                 }
                 else if (!GObjPC_AttachCmdSource(pPC, pSource))
@@ -313,7 +327,7 @@ void CLobby::OnCharDataLoadingCompleted(AQ_CharDataLoader* pLoader, BOOL bSuccee
                     LogPrintf(0x1000000,
                               "CharDataLoadingCompleted:: Char CommandSource Attach failed!"
                               "[JID: %d, CharID: %d]",
-                              dwJID, CharDataLoader_GetCharID(pLoader));
+                              dwJID, pLoader->m_dwCharID);
                     delete pSource;
                 }
                 else
@@ -350,4 +364,200 @@ void CLobby::OnCharDataLoadingCompleted(AQ_CharDataLoader* pLoader, BOOL bSuccee
 bool Lobby_RemoveStalePlayers(CLobby* pLobby, float fElapsed)
 {
     return pLobby->RemoveStalePlayers(fElapsed);
+}
+
+// sub_437A50
+bool CLobby::RemoveStalePlayers(float fElapsed)
+{
+    LobbyEntryMap::iterator it = m_mapEntry.begin();
+    while (it != m_mapEntry.end())
+    {
+        LobbyEntryMap::iterator itNext = it;
+        ++itNext;
+        LobbyEntry* pEntry = it->second;
+        try
+        {
+            if (!pEntry)
+            {
+                m_mapEntry.erase(it);
+                LogPrintf(0x2000000, "CLobby::_RemoveStalePlayers() NULL Lobby Entry Found!");
+            }
+            else if (pEntry->m_nState == 2 && pEntry->AddElapsed(fElapsed) == TRUE)
+            {
+                LogPrintf(0x1000000, "CLobby::StalePlayer clear! [JID: %d]",
+                          pEntry->m_Info.dwJID);
+                delete pEntry;
+                m_mapEntry.erase(it);
+            }
+        }
+        catch (...)
+        {
+            LogPrintf(0x1000000, "CLobby::_RemoveStalePlayers() Exception Catched!!!");
+            m_mapEntry.erase(it);
+        }
+        it = itNext;
+    }
+    return false;
+}
+
+// sub_437BC0. CreateForPC always succeeds; on its (dead) failure path the original would also
+// call the deleting destructor of a second base of the player (the register that holds a
+// pointer that is NULL on every other path still holds the player there).
+int CLobby::OnPCLeftWorld(CGObjPC* pPC)
+{
+    DWORD dwJID = GObjPC_GetJID(pPC);
+    BYTE byState = GObjPC_StateBlock(pPC)[0x11];
+    int nResult = 0;
+    BYTE byMode = 4;
+    if (byState == 2)
+        byMode = 2;
+    else if (byState == 3)
+        byMode = 3;
+
+    LobbyEntry* pEntry = new LobbyEntry;
+    LobbyEntry* pOwnEntry = pEntry;     // deleted below unless the lobby took it
+    if (pEntry->CreateForPC(pPC, byMode))
+    {
+        TIMESTAMP_STRUCT tsNow;
+        GM_GetLocalTimestamp(&tsNow);
+        GObjPC_GetPCRecord(pPC)->SetColumn(&InstancePCData::LastLogout, tsNow);
+        if (CanEnter(dwJID) == 0x401 && Enter(pEntry))
+        {
+            AQ_CharDataSaver* pJob = AQ_CharDataSaver::Alloc();
+            pOwnEntry = NULL;
+            if (!pJob->Init(pEntry->m_pPC, -1, 0))
+            {
+                pJob->ReturnToPool();
+                GetSingleton_CLobby()->OnCharDataSaved(dwJID, TRUE);
+                return 1;
+            }
+            CTask* pTask = GetSingleton_CMainProcess()->m_apOverlapTask[1];
+            // BUG(GS-160): the job is not released when the post fails; the entry is removed.
+            nResult = GetSingleton_CMainProcess()->PostJobToTask(pJob, pTask) ? 1 : 0;
+            if (nResult)
+                return nResult;
+        }
+    }
+
+    if (pPC)
+        GObjPC_Slot157(pPC, -1, 0);
+    CMsg* pMsg = g_pBSNet->AllocMsg(FALSE);
+    pMsg->SetOpcode(GS_MSG_LOGOUT_LOBBY_ACK);
+    BYTE byResult = 4;
+    pMsg->WriteBytes(&dwJID, 4);
+    pMsg->WriteBytes(&byResult, 1);
+    MainProcess_SendToShardManager(pMsg);
+    // BUG(GS-161): when CanEnter refused the JID because it has an entry already, Remove
+    // deletes that entry and the new one is never deleted.
+    if (!Remove(dwJID))
+    {
+        if (pOwnEntry)
+            delete pOwnEntry;
+    }
+    return nResult;
+}
+
+// sub_437DE0
+void CLobby::OnCharDataSaved(DWORD dwJID, BOOL bSucceeded)
+{
+    LobbyEntry* pEntry = Find(dwJID);
+    if (!pEntry)
+        return;
+    int nState = pEntry->m_nState;
+    if (nState == 2)
+        return;
+    if (nState != 3)
+    {
+        LogPrintf(0x2000000,
+                  "CharDataSavingCompleted : Entry State is not "
+                  "LOBBYUSER_STATE_WAITFOR_DATA_SAVING [%d]",
+                  nState);
+    }
+    CGObjPC* pPC = pEntry->m_pPC;
+    if (!pPC || pEntry->m_byMode == 4)
+    {
+        OnCharDataSavingCompleted(dwJID, bSucceeded);
+        return;
+    }
+    CMsg* pMsg = GObjPC_AllocClientMsg(pPC, GS_MSG_RESET_CLIENT);
+    pMsg->WriteBytes(&GObjPC_GetPCRecord(pPC)->LatestRegion, 2);
+    GObjPC_SendClientMsg(pPC, pMsg);
+}
+
+// CharDataSavingCompleted (0x437E80)
+void CLobby::OnCharDataSavingCompleted(DWORD dwJID, BOOL bSucceeded)
+{
+    LobbyEntry* pEntry = Detach(dwJID);
+    if (!pEntry)
+        return;
+    CGObjPC* pPC = pEntry->m_pPC;
+    CMsg* pMsg = g_pBSNet->AllocMsg(FALSE);
+    pMsg->SetOpcode(GS_MSG_LOGOUT_LOBBY_ACK);
+    if (bSucceeded && pPC)
+    {
+        BYTE byMode = pEntry->m_byMode;
+        pMsg->WriteBytes(&dwJID, 4);
+        pMsg->WriteBytes(&byMode, 1);
+        if (byMode != 4)
+            GObjPC_WriteMoveData(pPC, pMsg, byMode);
+    }
+    else
+    {
+        BYTE byResult = 4;
+        pMsg->WriteBytes(&dwJID, 4);
+        pMsg->WriteBytes(&byResult, 1);
+    }
+    MainProcess_SendToShardManager(pMsg);
+    try
+    {
+        delete pEntry;
+    }
+    catch (...)
+    {
+        GetSingleton_CCmdDispatcher()->Remove(dwJID);
+        LogPrintf(0x2000000,
+                  "CharDataSavingCompleted(): an exception occurred while removing lobby entry "
+                  "[jid: %d]",
+                  dwJID);
+    }
+}
+
+// sub_437FC0: entries are not checked for NULL here.
+void CLobby::OnAgentServerClosed(WORD wAgentServerID)
+{
+    LobbyEntryMap::iterator it = m_mapEntry.begin();
+    while (it != m_mapEntry.end())
+    {
+        LobbyEntryMap::iterator itNext = it;
+        ++itNext;
+        LobbyEntry* pEntry = it->second;
+        if (pEntry->m_nState != 3 && pEntry->m_Info.w08 == wAgentServerID)
+        {
+            delete pEntry;
+            m_mapEntry.erase(it);
+        }
+        it = itNext;
+    }
+}
+
+// The 0x110 bytes of GAME_USER_INFO from +0x1C, read as one value (CMsg::Read_Bytes272).
+struct GAME_USER_INFO_TAIL
+{
+    BYTE    ab[0x110];
+};
+
+C_ASSERT(sizeof(GAME_USER_INFO_TAIL) == sizeof(GAME_USER_INFO) - 0x1C);
+
+// sub_439190
+void GameUserInfo_Read(GAME_USER_INFO* pInfo, CMsg* pMsg)
+{
+    *pMsg >> pInfo->dwJID;
+    *pMsg >> pInfo->dw04;
+    *pMsg >> pInfo->w08;
+    *pMsg >> pInfo->dwAgentSession;
+    *pMsg >> pInfo->by14;
+    *pMsg >> pInfo->bySecLevel;
+    *pMsg >> pInfo->by16;
+    *pMsg >> *(GAME_USER_INFO_TAIL*)pInfo->aExtra;
+    *pMsg >> pInfo->dw18;
 }

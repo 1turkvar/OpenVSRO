@@ -31,6 +31,7 @@ enum
     GS_MSG_OPEN_MARKET              = 0x3510,   // DWORD JID
     // client (through the agent)
     GS_MSG_READY_TO_PLAY            = 0x3012,   // DWORD JID (trailing)
+    GS_MSG_RESET_CLIENT             = 0x34B5,   // WORD region (the player left the world)
     GS_MSG_RESET_CLIENT_ACK         = 0x34B6,   // DWORD JID
     GS_MSG_CHAR_DATA_BEGIN          = 0xB001,   // BYTE 1, to the client of a login (mode 1)
 

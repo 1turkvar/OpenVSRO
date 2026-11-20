@@ -110,11 +110,26 @@ public:
     // with its command source; 0xB002 {JID, 1} or {JID, 2, error} to the shard manager.
     void OnCharDataLoadingCompleted(AQ_CharDataLoader* pLoader, BOOL bSucceeded);
 
-    // Provided by GS9.
-    // CLobby::_RemoveStalePlayers (0x437A50, __stdcall).
+    // CLobby::_RemoveStalePlayers (0x437A50, __stdcall): deletes the entries that waited longer
+    // than 300 s for the 0x3012 (state 2) and the NULL entries; an exception while one is
+    // removed is logged and its entry erased. Always false.
     bool RemoveStalePlayers(float fElapsed);
-    // CharDataSavingCompleted (0x437E80): the 0x34B6 answer (the client was reset).
+    // sub_437BC0 (__stdcall; CGame::OnPCDisconnected): the player left the game world. The
+    // player becomes an entry of state 3 (mode 2 / 3 from its state block, else 4) whose data
+    // AQ_CharDataSaver saves; 1 when the job was posted (or could not be filled and the save was
+    // completed at once), 0 when the player was dropped with 0x7005 {JID, 4}.
+    int OnPCLeftWorld(CGObjPC* pPC);
+    // sub_437DE0 (lobby in eax, __stdcall; AQ_CharDataSaver slots 7 / 8): the data of the JID
+    // was saved. A player of mode 1 .. 3 first gets 0x34B5 (reset the client; its answer 0x34B6
+    // completes the step), the others complete it at once.
+    void OnCharDataSaved(DWORD dwJID, BOOL bSucceeded);
+    // CharDataSavingCompleted (0x437E80, __stdcall): the entry leaves the lobby; 0x7005 {JID,
+    // mode} with the moving data of the player (slot 292) or {JID, 4}, then the entry is
+    // deleted (an exception there unregisters the command source of the JID).
     void OnCharDataSavingCompleted(DWORD dwJID, BOOL bSucceeded);
+    // sub_437FC0 (__stdcall): deletes the entries of the agent server that are not players of
+    // the world (state 3).
+    void OnAgentServerClosed(WORD wAgentServerID);
 
 public:
     DWORD           m_dw04;                     // +04 (the singleton base)
@@ -125,29 +140,12 @@ C_ASSERT(FIELD_OFFSET(CLobby, m_dw04) == 0x04);
 C_ASSERT(FIELD_OFFSET(CLobby, m_mapEntry) == 0x08);
 C_ASSERT(sizeof(CLobby) == 0x30);
 
-// ---------------------------------------------------------------------------------------------
-// Provided by GS9 and the AQ job part
-
-// sub_439190 (__stdcall): the login data of the 0x7802 request.
+// sub_439190 (login data in edi, packet in esi): the login data of the 0x7802 request (+0C and
+// +0x17 are not read; the 0x110 bytes from +0x1C come before +0x18).
 void GameUserInfo_Read(GAME_USER_INFO* pInfo, CMsg* pMsg);
-// sub_43D100: a new AQ_CharDataLoader job.
-ServerFramework::COverlapJob_Local* CharDataLoader_Alloc();
-// sub_43D140 (JID in ebx, job in esi; the value of GAME_USER_INFO + 4, 0, 0 pushed).
-void CharDataLoader_Init(DWORD dwJID, ServerFramework::COverlapJob_Local* pJob, DWORD dwValue,
-                         int nZero1, int nZero2);
-// The members of a finished AQ_CharDataLoader: JID +2C, character ID +30, the character data
-// +40 (its record +44).
-inline DWORD CharDataLoader_GetJID(AQ_CharDataLoader* pLoader)
-{
-    return *(DWORD*)((BYTE*)pLoader + 0x2C);
-}
-inline DWORD CharDataLoader_GetCharID(AQ_CharDataLoader* pLoader)
-{
-    return *(DWORD*)((BYTE*)pLoader + 0x30);
-}
-inline PCData* CharDataLoader_GetData(AQ_CharDataLoader* pLoader)
-{
-    return (PCData*)((BYTE*)pLoader + 0x40);
-}
+
+// ---------------------------------------------------------------------------------------------
+// Provided by GS34 / GS36 (CGObjPC)
+
 // slot 308 (+0x4D0) of the player: takes the command source; FALSE on failure.
 BOOL GObjPC_AttachCmdSource(CGObjPC* pPC, CCmdSrcNet* pSource);

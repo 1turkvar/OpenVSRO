@@ -120,7 +120,7 @@ void CGame::OnAgentServerClosed(WORD wAgentServerID)
     for (std::list<CGObjPC*>::iterator itPC = lstPC.begin(); itPC != lstPC.end(); ++itPC)
         GObjPC_Disconnect(*itPC, 4);
     lstPC.clear();
-    Lobby_OnAgentServerClosed(GetSingleton_CLobby(), wAgentServerID);
+    GetSingleton_CLobby()->OnAgentServerClosed(wAgentServerID);
 }
 
 // sub_418060 (game in esi)

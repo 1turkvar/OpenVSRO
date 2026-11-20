@@ -190,7 +190,7 @@ int CGame::OnPCDisconnected(CGObjPC* pPC)
         if (it2 != m_mapPCByName2.end())
             m_mapPCByName2.erase(it2);
     }
-    return Lobby_OnPCLeftWorld(GetSingleton_CLobby(), pPC);
+    return GetSingleton_CLobby()->OnPCLeftWorld(pPC);
 }
 
 // sub_417D30 (item in edi): the item must be new and placed (+0x7C).
