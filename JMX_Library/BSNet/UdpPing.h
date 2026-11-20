@@ -89,6 +89,8 @@ public:
     CUdpPingClient();
     virtual ~CUdpPingClient();                                      // 0
 
+    // UDP socket; the results go to hWnd as uMsg. Returns the socket (silkroad.exe 0x412190).
+    SOCKET Open(HWND hWnd, UINT uMsg);
     // Closes the socket, waits for the receive thread and forgets all targets.
     void Close();
     // Adds a target (host name or dotted address); returns wID, 0xFFFF when wID exists.

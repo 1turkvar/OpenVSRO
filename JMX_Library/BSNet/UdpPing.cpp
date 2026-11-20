@@ -206,6 +206,14 @@ CUdpPingClient::~CUdpPingClient()
     WSACleanup();
 }
 
+SOCKET CUdpPingClient::Open(HWND hWnd, UINT uMsg)
+{
+    m_hWnd = hWnd;
+    m_uMsg = uMsg;
+    m_hSocket = socket(AF_INET, SOCK_DGRAM, 0);
+    return m_hSocket;
+}
+
 void CUdpPingClient::Close()
 {
     if (m_hSocket != INVALID_SOCKET)
