@@ -245,7 +245,7 @@ static BOOL RefPrice_HasOnlyAllowedCurrencies(DWORD dwMask, const int* pTable)
 }
 
 // RefPrice_GetSilkCost (0x49f780): the amount of the first silk price, 0 without one.
-static __int64 RefPrice_GetSilkCost(const RefPrice& price)
+__int64 RefPrice_GetSilkCost(const RefPrice& price)
 {
     for (int i = 0; i < REF_PRICE_CURRENCY_COUNT; ++i)
     {

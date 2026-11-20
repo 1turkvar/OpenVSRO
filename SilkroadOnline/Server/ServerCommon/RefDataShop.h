@@ -423,3 +423,6 @@ RefShop* RefData_FindShop(CReferenceData* pData, const std::string& strCodeName,
 // RefPrice_GetCurrencyTypeTable (0x49f630, filled by RefPrice_InitCurrencyTypeTable 0x49f690):
 // the kind of each of the 16 currencies (3: silk).
 const int* RefPrice_GetCurrencyTypeTable();
+// RefPrice_GetSilkCost (0x49f780): the amount of the first silk price, 0 without one (also used
+// by the storage jobs of the game server).
+__int64 RefPrice_GetSilkCost(const RefPrice& price);
