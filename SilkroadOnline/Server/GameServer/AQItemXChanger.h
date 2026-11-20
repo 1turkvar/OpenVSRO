@@ -78,6 +78,11 @@ struct TRADE_INFO
     BOOL HasContent() const;
     // sub_43C3B0 (destination in eax, source in ecx): the result of the second side's copy.
     bool CopyTo(TRADE_INFO* pDest) const;
+    // sub_471700 (trade in ecx, ID in edx; SellFMarketItem, the trade and the flea market
+    // parts): appends the item to the list of the side of the ID (side 1 when the ID is its
+    // dwID, side 0 otherwise; more than 12 items assert). *pbyIndex is the index of the new
+    // entry, 0 when the item is in the list already (0xFF only while asserting).
+    void AddItem(DWORD dwID, trade_item* pItem, BYTE* pbyIndex);
 
     DWORD           dw00;       // +00
     DWORD           dw04;       // +04

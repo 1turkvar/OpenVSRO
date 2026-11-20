@@ -13,6 +13,8 @@
 
 #include <strsafe.h>
 
+#include <algorithm>
+
 AQ_JOB_POOL(AQ_ItemXChanger);
 
 // ---------------------------------------------------------------------------------------------
@@ -88,6 +90,21 @@ bool TRADE_INFO::CopyTo(TRADE_INFO* pDest) const
     for (int i = 0; i < 2; ++i)
         bResult = aSide[i].CopyTo(&pDest->aSide[i]);
     return bResult;
+}
+
+void TRADE_INFO::AddItem(DWORD dwID, trade_item* pItem, BYTE* pbyIndex)
+{
+    *pbyIndex = 0xFF;
+    TRADE_SIDE& side = aSide[dwID == aSide[1].dwID];
+    if (side.listItem.size() > 12)
+        BSAssertFail();
+    if (std::find(side.listItem.begin(), side.listItem.end(), pItem) != side.listItem.end())
+    {
+        *pbyIndex = 0;
+        return;
+    }
+    *pbyIndex = (BYTE)side.listItem.size();
+    side.listItem.push_back(pItem);
 }
 
 // ---------------------------------------------------------------------------------------------
