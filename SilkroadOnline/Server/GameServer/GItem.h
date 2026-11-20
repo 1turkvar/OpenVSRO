@@ -29,6 +29,9 @@ BYTE GItem_GetMagParamNum(CGItem* pItem);
 BOOL GItem_HasID64(CGItem* pItem);
 // sub_459D80 (item in eax): MaxStack of the reference item (asserts that it is resolved).
 int GItem_GetMaxStack(CGItem* pItem);
+// sub_471880 (item in eax; CGItemEquip::vf302): ReqLevel i (asserted below 4) of the reference
+// item, 0 when its ReqLevelType is negative.
+BYTE GItem_GetReqLevel(CGItem* pItem, BYTE byIndex);
 
 // Provided by GS21 (item / enchant code).
 // sub_4925B0 (type in al, item in ecx): the binding options of the type (sub_8461A0 on the

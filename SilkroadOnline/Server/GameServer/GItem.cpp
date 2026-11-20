@@ -63,3 +63,14 @@ int GItem_GetMaxStack(CGItem* pItem)
         BSAssertFail();
     return static_cast<RefObjItem*>(pRecord->m_pRefObj)->MaxStack;
 }
+
+BYTE GItem_GetReqLevel(CGItem* pItem, BYTE byIndex)
+{
+    CInstanceItem* pRecord = GItem_GetRecord(pItem);
+    if (byIndex >= 4)
+        BSAssertFail();
+    const RefObjReqLevel& req = pRecord->m_pRefObj->ReqLevel[byIndex];
+    if (req.Type < 0)
+        return 0;
+    return req.Level;
+}
