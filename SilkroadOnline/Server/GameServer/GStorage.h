@@ -62,8 +62,9 @@ public:
     // sub_4B8000 (storage in esi, slot pushed; CGStorage::GetItem, line 724): slot 5; NULL for
     // an empty slot.
     CGItem* GetItem(int nSlot);
-    // sub_4B8070 (storage in esi; slots, count pushed; CGStorage::SplitItemTo, line 758): slot 6.
-    BOOL SplitItemTo(int nFrom, int nTo, int nCount);
+    // sub_4B8070 (storage in esi; slots, count pushed; CGStorage::SplitItemTo, line 758): slot 6;
+    // the new item (eax of the slot), NULL on failure.
+    CGItem* SplitItemTo(int nFrom, int nTo, int nCount);
 
     // sub_4B7A50 (rent infos in eax, item pushed): the rent info of the item's ID64 is attached
     // to the item and taken from the list; FALSE (asserted) when it does not attach.
@@ -110,14 +111,4 @@ CGItem* GStorage_PopItem(CGStorage* pStorage, int nSlot);
 BOOL GStorage_PutItem(CGStorage* pStorage, int nSlot, CGItem* pItem);
 void Inventory_PutItem(CPCInventory* pInventory, BYTE bySlot, CGItem* pItem);
 
-// ---------------------------------------------------------------------------------------------
-// Provided by GS25: sub_4A6A50 (type in eax): the static storage operator of the type.
-CGStorageOP* GStorageOP_Get(int nType);
-
-// Provided by GS28: the slots of CGStorageOP (vftable 0xAEC6EC) the storage calls.
-BOOL GStorageOP_SetItem(CGStorageOP* pOP, CGStorage* pStorage, int nSlot, CGItem* pItem);  // 1
-CGItem* GStorageOP_PopItem(CGStorageOP* pOP, CGStorage* pStorage, int nSlot);              // 3
-BOOL GStorageOP_MoveItem(CGStorageOP* pOP, CGStorage* pStorage, int nFrom, int nTo);       // 4
-CGItem* GStorageOP_GetItem(CGStorageOP* pOP, CGStorage* pStorage, int nSlot);              // 5
-BOOL GStorageOP_SplitItemTo(CGStorageOP* pOP, CGStorage* pStorage, int nFrom, int nTo,
-                            int nCount);                                                    // 6
+// sub_4A6A50 (the operator of the type) and the CGStorageOP slots: GStorageOP.h.

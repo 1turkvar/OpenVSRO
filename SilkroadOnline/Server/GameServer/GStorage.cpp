@@ -10,6 +10,7 @@
 #include "GameServer/GItem.h"
 #include "GameServer/GameExtern.h"
 #include "GameServer/CharData.h"
+#include "GameServer/GStorageOP.h"
 
 // sub_485E50 (object in esi; GObj.cpp, declared in OpenMarket.h): CGame::RemoveObject.
 void Game_RemoveObject(CGObj* pObj);
@@ -257,7 +258,7 @@ CGStorageOP* CGStorage::GetOP(const char* pszFunction, int nLine)
         BSAssertFail();
         return NULL;
     }
-    CGStorageOP* pOP = GStorageOP_Get(m_nType);
+    CGStorageOP* pOP = GStorageOP_GetByType(m_nType);
     if (!pOP)
     {
         const char* pszName = m_pOwner ? GObj_Cast(m_pOwner)->GetCharName() : "(*unknown*)";
@@ -274,7 +275,7 @@ BOOL CGStorage::SetItem(int nSlot, CGItem* pItem)
     CGStorageOP* pOP = GetOP("CGStorage::SetItem", 622);
     if (!pOP)
         return FALSE;
-    return GStorageOP_SetItem(pOP, this, nSlot, pItem);
+    return pOP->SetItem(this, nSlot, pItem);
 }
 
 CGItem* CGStorage::PopItem(int nSlot)
@@ -282,7 +283,7 @@ CGItem* CGStorage::PopItem(int nSlot)
     CGStorageOP* pOP = GetOP("CGStorage::PopItem", 656);
     if (!pOP)
         return NULL;
-    return GStorageOP_PopItem(pOP, this, nSlot);
+    return pOP->PopItem(this, nSlot);
 }
 
 BOOL CGStorage::MoveItem(int nFrom, int nTo)
@@ -290,7 +291,7 @@ BOOL CGStorage::MoveItem(int nFrom, int nTo)
     CGStorageOP* pOP = GetOP("CGStorage::MoveItem", 690);
     if (!pOP)
         return FALSE;
-    return GStorageOP_MoveItem(pOP, this, nFrom, nTo);
+    return pOP->MoveItem(this, nFrom, nTo);
 }
 
 CGItem* CGStorage::GetItem(int nSlot)
@@ -298,15 +299,15 @@ CGItem* CGStorage::GetItem(int nSlot)
     CGStorageOP* pOP = GetOP("CGStorage::GetItem", 724);
     if (!pOP)
         return NULL;
-    return GStorageOP_GetItem(pOP, this, nSlot);
+    return pOP->GetItem(this, nSlot);
 }
 
-BOOL CGStorage::SplitItemTo(int nFrom, int nTo, int nCount)
+CGItem* CGStorage::SplitItemTo(int nFrom, int nTo, int nCount)
 {
     CGStorageOP* pOP = GetOP("CGStorage::SplitItemTo", 758);
     if (!pOP)
-        return FALSE;
-    return GStorageOP_SplitItemTo(pOP, this, nFrom, nTo, nCount);
+        return NULL;
+    return pOP->SplitItemTo(this, nFrom, nTo, nCount);
 }
 
 // ---------------------------------------------------------------------------------------------

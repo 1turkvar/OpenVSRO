@@ -139,7 +139,7 @@ void CGStorageOP::RemoveItemByUpdate(CGStorage* pStorage, STORAGE_UPDATE* pUpdat
     BYTE* pbyUpdate = (BYTE*)pUpdate;
     CGObj* pOwner = GStorage_GetOwner(pStorage);
     if ((pOwner->IsPC() || pOwner->IsCOS()) &&
-        StorageUpdate_IsLogged(pUpdate->m_byOperation, pUpdate->m_by01))
+        GStorage_CheckType(pUpdate->m_byOperation, pUpdate->m_by01))
     {
         pUpdate->m_nItemSerial = 0;
         int nSlot = pbyUpdate[3 + nIndex];

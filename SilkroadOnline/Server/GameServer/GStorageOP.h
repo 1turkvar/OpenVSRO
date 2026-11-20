@@ -7,6 +7,7 @@
 
 #include "BSLib/ChunkAllocator.h"
 #include "GameServer/GObj.h"
+#include "GameServer/GStorage.h"
 
 class CGStorage;
 class CGItem;
@@ -229,32 +230,30 @@ BYTE GStorage_GetLatestAvailableSlot(CGStorage* pStorage);
 void GStorage_UpdateRentItemInEquipSlot(CGStorage* pStorage);
 
 // ---------------------------------------------------------------------------------------------
-// Provided by GS27 (CGStorage): the members the operations use.
+// The members of CGStorage (GStorage.h) the operations use.
 
 // +04 the slots.
 inline std::vector<CGItem*>& GStorage_GetSlots(CGStorage* pStorage)
 {
-    return *(std::vector<CGItem*>*)((BYTE*)pStorage + 0x04);
+    return pStorage->m_vecItem;
 }
 // +14 the owner (a player or a pet).
 inline CGObj* GStorage_GetOwner(CGStorage* pStorage)
 {
-    return *(CGObj**)((BYTE*)pStorage + 0x14);
+    return GObj_Cast(pStorage->m_pOwner);
 }
 // +18 the storage type (see CGStorageOP).
 inline int GStorage_GetType(CGStorage* pStorage)
 {
-    return *(int*)((BYTE*)pStorage + 0x18);
+    return pStorage->m_nType;
 }
 // +20 the slot count.
 inline int GStorage_GetSlotCount(CGStorage* pStorage)
 {
-    return *(int*)((BYTE*)pStorage + 0x20);
+    return pStorage->m_nSize;
 }
-// sub_4B8000 (storage in esi, slot pushed; CGStorage::GetItem): NULL for an empty slot.
-CGItem* GStorage_GetItem(CGStorage* pStorage, int nSlot);
-// sub_4B7AE0 (operation in al, +01 pushed): the update is one that the item log records.
-BOOL StorageUpdate_IsLogged(BYTE byOperation, BYTE by01);
+// sub_4B8000 (CGStorage::GetItem): GStorage_GetItem, GStorage.h. sub_4B7AE0 (the update is one
+// that the item log records): GStorage_CheckType, GStorage.h.
 
 // Provided by GS25: sub_4A6A50 (type in eax), the operation object of the storage type; NULL
 // (asserted) for an unknown type.
