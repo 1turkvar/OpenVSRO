@@ -6,6 +6,7 @@
 
 #include "BSLib/ChunkAllocator.h"
 #include "GameServer/GItem.h"
+#include "GameServer/GStorageOP.h"
 
 struct RefObjItemRange;
 
@@ -195,9 +196,14 @@ void ParamBlock_DetachMagicOpt(BYTE* pBlockA30, WORD wID);
 // sub_59DE70 (index in eax, value in edx, source in ecx): the (source, value) pair into the list
 // nIndex (24 bytes each, from +0x20) of the parameter block of a character (+0xA30).
 void ParamBlock_AddSourceValue(int nIndex, DWORD dwValue, void* pSource, BYTE* pBlockA30);
-// sub_4AB370 (character in edx, slot in eax, ecx; provided by GS25): CGStorage slot 42
-// (ApplySetItemOptLevel2ThisGroup, sub_4B90D0) on the inventory (+0x1C10) with (pArg, nSlot).
-void* GObjChar_GetStorage1Item(CGObjChar* pChar, int nSlot, void* pArg);
+// sub_4AB370 (character in edx, value in eax, argument in ecx; GS25's CGObjChar part):
+// CGStorage::ApplySetItemOptLevel2ThisGroup (sub_4B90D0, operation slot 42) of the inventory
+// (+0x1C10) with (pArg, nValue): ecx is pushed last, so it is the first argument.
+inline void GObjChar_ApplySetItemOptLevel2ThisGroup(CGObjChar* pChar, int nValue, void* pArg)
+{
+    GStorage_ApplySetItemOptLevel2ThisGroup((CGStorage*)((BYTE*)pChar + 0x1C10), (DWORD)pArg,
+                                            (DWORD)nValue);
+}
 // sub_4EF3B0 (player in eax, type out in ecx): the type of the equipment set the player wears;
 // FALSE without one.
 BOOL GObjPC_GetEquipSetType(CGObjPC* pPC, BYTE* pbyType);

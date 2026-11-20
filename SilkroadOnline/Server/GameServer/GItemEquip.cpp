@@ -1143,8 +1143,9 @@ void GItemEquip_ApplyMagicOptParam(DWORD dwCode, int nValue, CGItemEquip* pItem,
     // target); the slot register is the code with the value in its low byte (only al is set).
     case 0x72656973:    // "reis"
         if (pTarget)
-            GObjChar_GetStorage1Item((CGObjChar*)pItem->m_pOwner,
-                                     (int)((dwCode & 0xFFFFFF00) | (BYTE)nValue), pTarget);
+            GObjChar_ApplySetItemOptLevel2ThisGroup(
+                (CGObjChar*)pItem->m_pOwner, (int)((dwCode & 0xFFFFFF00) | (BYTE)nValue),
+                pTarget);
         return;
 
     default:
