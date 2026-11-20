@@ -27,7 +27,7 @@ public:
     // the return value; true when it is above 0. False without a JID or a statement.
     virtual bool Execute();                                                 // 6
     // AQ_TimedJob::vf07 (0x4632b0) / vf08 (0x4632f0): the player of the JID gets the answer
-    // (slot 373); without the player the timed job goes back to its pool when m_dw58 is 1.
+    // (slot 373); without the player the timed job goes back to its pool when m_dwReleaseIfNoPC is 1.
     // Always true.
     virtual bool OnComplete();                                              // 7
     virtual bool OnFail();                                                  // 8
@@ -45,7 +45,7 @@ public:
     DWORD           m_dw34;         // +34 not used
     CTimedJob*      m_pTimedJob;    // +38
     std::string     m_strQuery;     // +3C
-    DWORD           m_dw58;         // +58 1: the timed job goes back to its pool without the
+    DWORD           m_dwReleaseIfNoPC; // +58 1: the timed job goes back to its pool without the
                                     //     player (0 after Init; set by no code of this part)
     DWORD           m_dw5C;         // +5C not used
 };
@@ -54,7 +54,7 @@ C_ASSERT(FIELD_OFFSET(AQ_TimedJob, m_nResult) == 0x28);
 C_ASSERT(FIELD_OFFSET(AQ_TimedJob, m_dwJID) == 0x30);
 C_ASSERT(FIELD_OFFSET(AQ_TimedJob, m_pTimedJob) == 0x38);
 C_ASSERT(FIELD_OFFSET(AQ_TimedJob, m_strQuery) == 0x3C);
-C_ASSERT(FIELD_OFFSET(AQ_TimedJob, m_dw58) == 0x58);
+C_ASSERT(FIELD_OFFSET(AQ_TimedJob, m_dwReleaseIfNoPC) == 0x58);
 C_ASSERT(sizeof(AQ_TimedJob) == 0x60);
 
 AQ_JOB_POOL_DECL(AQ_TimedJob);

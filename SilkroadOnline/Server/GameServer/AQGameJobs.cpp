@@ -31,13 +31,13 @@ AQ_COSManipulator::AQ_COSManipulator()
 AQ_TrainingCampQuery::AQ_TrainingCampQuery()
 {
     m_nType = AQ_TYPE_TRAINING_CAMP_QUERY;
-    m_n28 = 3;
+    m_nKind = 3;
 }
 
 AQ_GuildQuery::AQ_GuildQuery()
 {
     m_nType = AQ_TYPE_GUILD_QUERY;
-    m_n28 = 1;
+    m_nKind = 1;
     m_dw2C = 0;
     m_dw30 = 0;
     m_nResult = 0;
@@ -47,7 +47,7 @@ AQ_GuildQuery::AQ_GuildQuery()
 AQ_GameWorld::AQ_GameWorld()
 {
     m_nType = AQ_TYPE_GAME_WORLD;
-    m_n28 = 2;
+    m_nKind = 2;
     m_dwJID = 0;
     m_nResult = 0;
     m_dw34 = 0;
@@ -64,7 +64,7 @@ AQ_BrutalQuery::AQ_BrutalQuery()
 void AQ_TrainingCampQuery::ReleaseId()
 {
     COverlapJob::ReleaseId();
-    switch (m_n28)
+    switch (m_nKind)
     {
     case 0:
         {
@@ -92,14 +92,14 @@ BOOL AQ_TrainingCampQuery::Init(int nKind, DWORD dwCharID, DWORD dwDonorCharID, 
                                 const std::string* pStr, int nRemainBuffPoint)
 {
     InitOwner();
-    m_n28 = nKind;
+    m_nKind = nKind;
     m_dwCharID = dwCharID;
     m_byBuffType = byBuffType;
     m_dwDonorCharID = dwDonorCharID;
     m_str44.assign(*pStr, 0, std::string::npos);
     m_strQuery.clear();
 
-    if (m_n28 == 1)
+    if (m_nKind == 1)
     {
         if (!g_pTrainingCampManager)
             BSAssertFail();
@@ -128,7 +128,7 @@ BOOL AQ_TrainingCampQuery::Init(int nKind, DWORD dwCharID, DWORD dwDonorCharID, 
             return FALSE;
         }
     }
-    else if (m_n28 == 2)
+    else if (m_nKind == 2)
     {
         if (!g_pTrainingCampManager)
             BSAssertFail();
@@ -187,7 +187,7 @@ BOOL AQ_TrainingCampQuery::Init(int nKind, DWORD dwCharID, DWORD dwDonorCharID, 
 
 bool AQ_TrainingCampQuery::Execute()
 {
-    if (m_n28 == 0)
+    if (m_nKind == 0)
     {
         InterlockedIncrement(&g_lQueryCount);
         if (!g_pShardDB)
@@ -203,7 +203,7 @@ bool AQ_TrainingCampQuery::Execute()
         CDBObjectList_DetachAndClear(&m_listHonorRank, pTable);
         return false;
     }
-    if ((unsigned int)(m_n28 - 1) > 1)
+    if ((unsigned int)(m_nKind - 1) > 1)
     {
         BSAssertFail();
         return false;
@@ -240,7 +240,7 @@ BOOL AQ_GuildQuery::InitElectionCheck(CGuildMemberGS* pMember, DWORD dwArg)
     char szSql[0xC00];
 
     InitOwner();
-    m_n28 = 0;
+    m_nKind = 0;
     m_dwGuildID = GuildMember_GetGuildID(pMember);
     m_dw30 = dwArg;
     // The DWORD +0x1C of the object +0x08 of the member.
@@ -269,7 +269,7 @@ bool AQ_GuildQuery::Execute()
 {
     if (!m_strQuery.size())
         return false;
-    if (m_n28 != 0)
+    if (m_nKind != 0)
     {
         BSAssertFail();
         return false;
@@ -321,7 +321,7 @@ BOOL AQ_GameWorld::Init(int nKind, CGObjPC* pPC)
     char szSql[0xC00];
 
     InitOwner();
-    m_n28 = nKind;
+    m_nKind = nKind;
     if (nKind == 0)
     {
         WORD wWorldID = (WORD)m_Record.WorldID;
@@ -379,7 +379,7 @@ bool AQ_GameWorld::Execute()
 {
     if (!m_strQuery.size())
         return false;
-    if ((unsigned int)m_n28 > 1)
+    if ((unsigned int)m_nKind > 1)
     {
         BSAssertFail();
         return false;
@@ -504,7 +504,7 @@ BOOL AQ_COSManipulator::Init(DWORD_PTR dwSubject, int nKind, CGObjPC* pPC, DWORD
     m_dwOwnerID = GameObj_GetID((DWORD_PTR)pPC);
     m_dwTarget = dwTarget;
     m_dwSubject = dwSubject;
-    m_n88 = 0;
+    m_nItemSerial = 0;
 
     switch (nKind)
     {
@@ -546,7 +546,7 @@ BOOL AQ_COSManipulator::Init(DWORD_PTR dwSubject, int nKind, CGObjPC* pPC, DWORD
                 CTimeSpan span = SummonItem_GetRentSpan(pSummon);
                 __int64 nSlot319 = GItem_GetSerial(pSummon);
                 m_dwSubject = byOption;
-                m_n88 = nSlot319;
+                m_nItemSerial = nSlot319;
                 dtRentEnd += span;
                 SetRentEndTime(m_COS, dtRentEnd);
             }
@@ -957,7 +957,7 @@ void AQ_COSManipulator::ReleaseId()
     m_nResult = 0;
     m_dwTarget = 0;
     m_dwSubject = 0;
-    m_n88 = 0;
+    m_nItemSerial = 0;
     m_listQuery.clear();
     m_strQuery.clear();
     m_vecNewCOS.erase(m_vecNewCOS.begin(), m_vecNewCOS.end());

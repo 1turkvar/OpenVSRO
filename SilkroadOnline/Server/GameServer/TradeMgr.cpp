@@ -86,7 +86,7 @@ void TRADE_SIDE::WriteItems(CMsg* pMsg, BOOL bWithSlot) const
         CPCInventory* pInventory = GObjPC_GetInventory(pPC);
         if (!pInventory)
             BSAssertFail();
-        CGItem* pItem = Storage_FindItemByDBID(pInventory, pEntry->m_n10);
+        CGItem* pItem = Storage_FindItemByDBID(pInventory, pEntry->m_nDBID);
         if (!pItem)
             BSAssertFail();
         BYTE bySlot = Storage_FindItemSlot(pInventory, pItem);
@@ -132,7 +132,7 @@ BOOL TRADE_INFO::RemoveItem(DWORD dwID, BYTE byIndex, __int64* pnDBID)
         if (nIndex == byIndex)
         {
             trade_item* pItem = *it;
-            *pnDBID = pItem->m_n10;
+            *pnDBID = pItem->m_nDBID;
             side.listItem.erase(it);
             delete pItem;
             return TRUE;
@@ -153,7 +153,7 @@ BOOL TRADE_INFO::HasItem(DWORD dwID, __int64 nDBID) const
     for (TRADE_SIDE::ItemList::const_iterator it = side.listItem.begin();
          it != side.listItem.end(); ++it)
     {
-        if ((*it)->m_n10 == nDBID)
+        if ((*it)->m_nDBID == nDBID)
             return TRUE;
     }
     return FALSE;
@@ -184,10 +184,10 @@ BOOL TRADE_INFO::VerifyLoadedItemValidity() const
             CPCInventory* pInventory = GObjPC_GetInventory(pPC);
             if (!pInventory)
                 BSAssertFail();
-            CGItem* pItem = Storage_FindItemByDBID(pInventory, pEntry->m_n10);
+            CGItem* pItem = Storage_FindItemByDBID(pInventory, pEntry->m_nDBID);
             if (!pItem)
                 return FALSE;
-            if (GItem_GetID64(pItem) != pEntry->m_n10)
+            if (GItem_GetID64(pItem) != pEntry->m_nDBID)
                 return FALSE;
 
             // A pet summon item (TypeID 3/2/1/1 or 3/2/1/2, not bionic) whose pet is out.
@@ -231,7 +231,7 @@ BOOL TRADE_INFO::AssignReceiverSlots()
             BYTE bySlot = GStorage_FindFirstEmptySlot((CGStorage*)pInventory, nFirstSlot);
             if (bySlot == 0xFF)
                 return FALSE;
-            pEntry->m_by09 = bySlot;
+            pEntry->m_byDestSlot = bySlot;
             nFirstSlot = bySlot + 1;
         }
     }
@@ -312,9 +312,9 @@ WORD CTradeMgr::OpenTradeSession(CGObjPC* pRequester, DWORD dwTargetID, DWORD* p
         return 2;
 
     TRADE_INFO* pTrade = new TRADE_INFO;
-    pTrade->dw00 = *pdwTradeID;
-    pTrade->dw04 = 1;
-    pTrade->n88 = TRADE_CONTEXT_EXCHANGE;
+    pTrade->dwContextID = *pdwTradeID;
+    pTrade->dwStep = 1;
+    pTrade->nContext = TRADE_CONTEXT_EXCHANGE;
     std::string strName;
     for (int i = 0; i < 2; ++i)
     {
@@ -326,8 +326,8 @@ WORD CTradeMgr::OpenTradeSession(CGObjPC* pRequester, DWORD dwTargetID, DWORD* p
         TRADE_SIDE& side = pTrade->aSide[i];
         side.dwID = dwID;
         side.strName.assign(strName, 0, std::string::npos);
-        side.dw20 = dwCharID;
-        side.dw24 = dwSideStep;
+        side.dwCharID = dwCharID;
+        side.dwStep = dwSideStep;
     }
     m_mapTrade.insert(TradeMap::value_type(*pdwTradeID, pTrade));
 
@@ -358,7 +358,7 @@ void CTradeMgr::EstablishTradeSession(DWORD dwTargetID, DWORD dwTradeID)
         {
             wError = 0x1825;
         }
-        else if (pTrade->dw04 != 1)
+        else if (pTrade->dwStep != 1)
         {
             wError = 0x181F;
         }
@@ -398,11 +398,11 @@ void CTradeMgr::EstablishTradeSession(DWORD dwTargetID, DWORD dwTradeID)
                 }
                 else
                 {
-                    pTrade->dw04 = 2;
+                    pTrade->dwStep = 2;
                     for (int i = 0; i < 2; ++i)
                     {
                         CGObjPC* pPC = apPC[i];
-                        pTrade->aSide[i].dw24 = 2;
+                        pTrade->aSide[i].dwStep = 2;
                         BYTE* pState = GObjChar_GetStateBlock((CGObjChar*)pPC);
                         if (pState[6] != 1)
                         {
@@ -447,7 +447,7 @@ WORD CTradeMgr::SetSideStep(CGObjPC* pPC, DWORD dwStep, DWORD dwSideStep, TRADE_
     if (wResult != 1)
         return wResult;
     TRADE_INFO* pTrade = *ppTrade;
-    if (pTrade->dw04 != dwStep)
+    if (pTrade->dwStep != dwStep)
         return 0x181F;
 
     DWORD dwOtherID = 0;
@@ -474,9 +474,9 @@ WORD CTradeMgr::SetSideStep(CGObjPC* pPC, DWORD dwStep, DWORD dwSideStep, TRADE_
             return 2;
         }
     }
-    pTrade->aSide[nSide].dw24 = dwSideStep;
-    int nCount = pTrade->aSide[0].dw24 == dwSideStep;
-    if (pTrade->aSide[1].dw24 == dwSideStep)
+    pTrade->aSide[nSide].dwStep = dwSideStep;
+    int nCount = pTrade->aSide[0].dwStep == dwSideStep;
+    if (pTrade->aSide[1].dwStep == dwSideStep)
         ++nCount;
     *pbBoth = nCount == 2;
     return 1;
@@ -491,7 +491,7 @@ WORD CTradeMgr::ConfirmTrade(CGObjPC* pPC)
     if (wResult != 1)
         return wResult;
     if (bBoth == 1)
-        pTrade->dw04 = 3;
+        pTrade->dwStep = 3;
     if (!pPC)
         return 2;
     DWORD dwID = GObjChar_GetObjectID((CGObjChar*)pPC);
@@ -568,7 +568,7 @@ WORD CTradeMgr::Exchange(CGObjPC* pPC)
         return 0x1841;
     }
 
-    pTrade->dw04 = 5;
+    pTrade->dwStep = 5;
     if (!DealIt(pTrade))
     {
         LogAbuser("CTradeMgr::Exchange", 615, pPC);
@@ -591,17 +591,17 @@ WORD CTradeMgr::Exchange(CGObjPC* pPC)
         LogPrintf(0x2000000,
                   "Exchange(): Failed To Initialize AQ_ItemXChanger. This trading session will "
                   "be terminated abnormaly! [CharDBIDs: %d, %d]",
-                  pTrade->aSide[0].dw20, pTrade->aSide[1].dw20);
+                  pTrade->aSide[0].dwCharID, pTrade->aSide[1].dwCharID);
     }
     LogPrintf(0x2000000,
               "Exchange(): failed to post AQ_ItemXChanger. both of participants will be logout! "
               "[CharDBIDs: %d, %d]",
-              pTrade->aSide[0].dw20, pTrade->aSide[1].dw20);
+              pTrade->aSide[0].dwCharID, pTrade->aSide[1].dwCharID);
     for (int i = 0; i < 2; ++i)
         GObjPC_Disconnect(apPC[i], 4);
     // BUG(GS-372): the first disconnect closes the trade (0x182B) and deletes it; the ID is
     // read from the freed trade.
-    CloseTradeSession(0, pTrade->dw00, 0x1811);
+    CloseTradeSession(0, pTrade->dwContextID, 0x1811);
     return 0x1811;
 }
 
@@ -644,7 +644,7 @@ BOOL CTradeMgr::DealIt(TRADE_INFO* pTrade)
         {
             trade_item* pEntry = *it;
             CPCInventory* pGiverInventory = GObjPC_GetInventory(pGiver);
-            CGItem* pItem = Storage_FindItemByDBID(pGiverInventory, pEntry->m_n10);
+            CGItem* pItem = Storage_FindItemByDBID(pGiverInventory, pEntry->m_nDBID);
             if (!pItem)
             {
                 // BUG(GS-371): the gold and the items moved before stay moved.
@@ -679,7 +679,7 @@ BOOL CTradeMgr::DealIt(TRADE_INFO* pTrade)
             CGItem* pMoved = GStorage_PopItem((CGStorage*)pGiverInventory, bySlot);
             if (!pMoved)
                 BSAssertFail();
-            GStorage_PutItem((CGStorage*)pReceiverInventory, pEntry->m_by09, pMoved);
+            GStorage_PutItem((CGStorage*)pReceiverInventory, pEntry->m_byDestSlot, pMoved);
         }
     }
     return TRUE;
@@ -691,7 +691,7 @@ WORD CTradeMgr::OnExchanged(DWORD dwTradeID)
         BSAssertFail();
     TradeMap::iterator it = m_mapTrade.find(dwTradeID);
     if (it != m_mapTrade.end())
-        it->second->dw04 = 6;
+        it->second->dwStep = 6;
 
     it = m_mapTrade.find(dwTradeID);
     if (it != m_mapTrade.end())
@@ -711,7 +711,7 @@ WORD CTradeMgr::OnExchanged(DWORD dwTradeID)
                 CPCInventory* pInventory = GObjPC_GetInventory(pGiver);
                 if (!pInventory)
                     BSAssertFail();
-                CGItem* pItem = Storage_FindItemByDBID(pInventory, pEntry->m_n10);
+                CGItem* pItem = Storage_FindItemByDBID(pInventory, pEntry->m_nDBID);
                 if (pItem && GItem_IsQuest_n_EventItem(pItem))
                 {
                     for (int i = 0; i < 2; ++i)
@@ -730,7 +730,7 @@ WORD CTradeMgr::CloseTradeSession(DWORD dwObjectID, DWORD dwTradeID, WORD wError
         return 0x181B;
     WORD wResult = 1;
     TRADE_INFO* pTrade = it->second;
-    if (pTrade->dw04 == 5 || wError == 0x1811)
+    if (pTrade->dwStep == 5 || wError == 0x1811)
     {
         if (wError == 0x1811)
         {
@@ -838,10 +838,10 @@ WORD CTradeMgr::AddTradeItem(CGObjPC* pPC, BYTE bySlot, BYTE* pbyIndex)
         return wResult;
     if (!pTrade)
         BSAssertFail();
-    if (pTrade->dw04 != 2)
+    if (pTrade->dwStep != 2)
         return 0x181F;
     // FindTrade made sure the player is a side (the original reads +0x24 of NULL otherwise).
-    if (pTrade->FindSide(GObjChar_GetObjectID((CGObjChar*)pPC))->dw24 != 2)
+    if (pTrade->FindSide(GObjChar_GetObjectID((CGObjChar*)pPC))->dwStep != 2)
         return 0x181F;
 
     CGItem* pItem = GStorage_GetItem((CGStorage*)GObjPC_GetInventory(pPC), bySlot);
@@ -869,7 +869,7 @@ WORD CTradeMgr::AddTradeItem(CGObjPC* pPC, BYTE bySlot, BYTE* pbyIndex)
     if (pEntry)
     {
         pEntry->m_bySlot = bySlot;
-        pEntry->m_n10 = GItem_GetID64(pItem);
+        pEntry->m_nDBID = GItem_GetID64(pItem);
     }
     pTrade->AddItem(dwID, pEntry, pbyIndex);
     if (*pbyIndex == 0xFF || *pbyIndex >= 12)
@@ -895,10 +895,10 @@ WORD CTradeMgr::RemoveTradeItem(CGObjPC* pPC, BYTE byIndex)
         return wResult;
     if (!pTrade)
         BSAssertFail();
-    if (pTrade->dw04 != 2)
+    if (pTrade->dwStep != 2)
         return 0x181F;
     // FindTrade made sure the player is a side (the original reads +0x24 of NULL otherwise).
-    if (pTrade->FindSide(GObjChar_GetObjectID((CGObjChar*)pPC))->dw24 != 2)
+    if (pTrade->FindSide(GObjChar_GetObjectID((CGObjChar*)pPC))->dwStep != 2)
         return 0x181F;
 
     DWORD dwCount = pTrade->GetItemCount(dwID);
@@ -948,8 +948,8 @@ WORD CTradeMgr::SetTradeGold(CGObjPC* pPC, __int64 nGold)
         return wResult;
     if (!pTrade)
         BSAssertFail();
-    if (pTrade->dw04 != 2
-        || pTrade->FindSide(GObjChar_GetObjectID((CGObjChar*)pPC))->dw24 != 2)
+    if (pTrade->dwStep != 2
+        || pTrade->FindSide(GObjChar_GetObjectID((CGObjChar*)pPC))->dwStep != 2)
         return 0x181F;
     DWORD dwOtherID = pTrade->aSide[0].dwID == dwID ? pTrade->aSide[1].dwID
                                                      : pTrade->aSide[0].dwID;

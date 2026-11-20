@@ -263,7 +263,7 @@ void AQ_StorageUpdater::OnUnpost()
         GObjChar_SetAsyncQueryPending((CGObjChar*)pPC, 0);
 }
 
-void AQ_StorageUpdater::Slot11(CGObjPC* pPC)
+void AQ_StorageUpdater::SetPlayer(CGObjPC* pPC)
 {
     bool bSame = m_Update.m_pPC2 == pPC;
     m_Update.m_pPC = pPC;

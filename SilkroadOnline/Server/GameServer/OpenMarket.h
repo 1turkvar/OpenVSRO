@@ -94,7 +94,7 @@ public:
     CDBRecordList       m_listItem;             // +A0 CInstanceItem
     CDBRecordList       m_listBindingOption;    // +AC CInstanceBindingOptionWithItem
     CDBRecordList       m_listCOS;              // +B8 CInstanceCOS
-    std::string         m_strC4;                // +C4
+    std::string         m_strItemText;          // +C4
 };
 
 C_ASSERT(FIELD_OFFSET(openmarket_goods, m_dwSellerCharID) == 0x0C);
@@ -108,7 +108,7 @@ C_ASSERT(FIELD_OFFSET(openmarket_goods, UseCash) == 0x90);
 C_ASSERT(FIELD_OFFSET(openmarket_goods, Serial64) == 0x98);
 C_ASSERT(FIELD_OFFSET(openmarket_goods, m_listItem) == 0xA0);
 C_ASSERT(FIELD_OFFSET(openmarket_goods, m_listCOS) == 0xB8);
-C_ASSERT(FIELD_OFFSET(openmarket_goods, m_strC4) == 0xC4);
+C_ASSERT(FIELD_OFFSET(openmarket_goods, m_strItemText) == 0xC4);
 C_ASSERT(sizeof(openmarket_goods) == 0xE0);
 
 // 0xCCED50: the pool of the goods (static initializer sub_47C6E0, atexit sub_47C7A0).
@@ -155,7 +155,7 @@ public:
 
 public:
     BYTE            m_byInUse;      // +04 taken from the pool
-    BYTE            m_by05;         // +05
+    BYTE            m_byPage;       // +05
     GoodsVector     m_vecGoods;     // +08
 };
 

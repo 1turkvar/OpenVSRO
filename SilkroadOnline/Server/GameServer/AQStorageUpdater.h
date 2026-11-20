@@ -67,7 +67,7 @@ public:
     virtual void OnUnpost();                                                // 10
     // AQ_StorageUpdater::vf11 (0x45d940): the player of the update is set again; the storage
     // owner is the player itself or its pet with m_dwOwnerID.
-    virtual void Slot11(CGObjPC* pPC);                                      // 11
+    virtual void SetPlayer(CGObjPC* pPC);                                   // 11
     // AQ_StorageUpdater::vf12 (0x45a5d0): the statement of operation 24 (a cash item bought into
     // the inventory of pPC).
     virtual BOOL BuildBuyCashItem(CGObjPC* pPC);                            // 12

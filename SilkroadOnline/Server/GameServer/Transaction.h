@@ -118,22 +118,22 @@ public:
     void Fail(WORD wError);
 
 public:
-    DWORD           m_dw24;             // +24 trade / party / guild ID of the request
+    DWORD           m_dwSubjectID;      // +24 trade / party / guild ID of the request
     BYTE            m_byQueryType;      // +28 0xFF until set
     DWORD           m_dwRequester;      // +2C
     DWORD           m_dwTarget;         // +30
-    DWORD           m_dw34;             // +34 a value, a string or an object by query type
-    DWORD           m_dw38;             // +38
-    DWORD           m_dw3C;             // +3C
-    DWORD           m_dw40;             // +40 not set by the constructor
-    DWORD           m_dw44;             // +44 not set by the constructor
+    DWORD           m_dwParam1;         // +34 a value, a string or an object by query type
+    DWORD           m_dwParam2;         // +38
+    DWORD           m_dwParam3;         // +3C
+    DWORD           m_dwParam4;         // +40 not set by the constructor
+    DWORD           m_dwParam5;         // +44 not set by the constructor
     sGuildJobData   m_GuildJob;         // +48
 };
 
-C_ASSERT(FIELD_OFFSET(trs_wait_response, m_dw24) == 0x24);
+C_ASSERT(FIELD_OFFSET(trs_wait_response, m_dwSubjectID) == 0x24);
 C_ASSERT(FIELD_OFFSET(trs_wait_response, m_byQueryType) == 0x28);
 C_ASSERT(FIELD_OFFSET(trs_wait_response, m_dwTarget) == 0x30);
-C_ASSERT(FIELD_OFFSET(trs_wait_response, m_dw40) == 0x40);
+C_ASSERT(FIELD_OFFSET(trs_wait_response, m_dwParam4) == 0x40);
 C_ASSERT(FIELD_OFFSET(trs_wait_response, m_GuildJob) == 0x48);
 C_ASSERT(sizeof(trs_wait_response) == 0x54);
 
@@ -251,13 +251,13 @@ public:
     // vf08: trs_wait_response's (0x46C600).
 
 public:
-    std::string                 m_str54;        // +54
-    std::string                 m_str70;        // +70
+    std::string                 m_strTo;        // +54
+    std::string                 m_strText;      // +70
     std::vector<std::string>    m_vecName;      // +8C the names of query type 7
 };
 
-C_ASSERT(FIELD_OFFSET(trs_sm_messengerjob, m_str54) == 0x54);
-C_ASSERT(FIELD_OFFSET(trs_sm_messengerjob, m_str70) == 0x70);
+C_ASSERT(FIELD_OFFSET(trs_sm_messengerjob, m_strTo) == 0x54);
+C_ASSERT(FIELD_OFFSET(trs_sm_messengerjob, m_strText) == 0x70);
 C_ASSERT(FIELD_OFFSET(trs_sm_messengerjob, m_vecName) == 0x8C);
 C_ASSERT(sizeof(trs_sm_messengerjob) == 0x9C);
 

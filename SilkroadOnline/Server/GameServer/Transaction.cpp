@@ -137,13 +137,13 @@ trs_wait_response::trs_wait_response(DWORD dwOwnerID, WORD wOpcode)
     : transaction(dwOwnerID, wOpcode)
 {
     m_fTimeout = 30.0f;
-    m_dw24 = 0;
+    m_dwSubjectID = 0;
     m_dwRequester = 0;
     m_dwTarget = 0;
     m_byQueryType = 0xFF;
-    m_dw3C = 0;
-    m_dw38 = 0;
-    m_dw34 = 0;
+    m_dwParam3 = 0;
+    m_dwParam2 = 0;
+    m_dwParam1 = 0;
     m_GuildJob.m_b00 = 0;
     m_GuildJob.m_b01 = 0;
     m_GuildJob.m_dw04 = 0;
@@ -155,7 +155,7 @@ void trs_wait_response::Fail(WORD wError)
     switch (m_byQueryType)
     {
     case 1:
-        GetSingleton_CTradeMgr()->CloseTradeSession(0, m_dw24, wError);
+        GetSingleton_CTradeMgr()->CloseTradeSession(0, m_dwSubjectID, wError);
         break;
     case 2:
     case 3:
@@ -223,7 +223,7 @@ void trs_wait_response::OnSuccess(CMsg* pMsg)
         switch (m_byQueryType)
         {
         case 1:
-            GetSingleton_CTradeMgr()->CloseTradeSession(0, m_dw24, 0x1820);
+            GetSingleton_CTradeMgr()->CloseTradeSession(0, m_dwSubjectID, 0x1820);
             break;
         case 2:
         case 3:
@@ -257,17 +257,17 @@ void trs_wait_response::OnSuccess(CMsg* pMsg)
     case 1:
         if (GObjChar_GetState(pTarget) != 1)
         {
-            GetSingleton_CTradeMgr()->CloseTradeSession(0, m_dw24, 0x1840);
+            GetSingleton_CTradeMgr()->CloseTradeSession(0, m_dwSubjectID, 0x1840);
             return;
         }
         if (byAnswer != 1)
         {
-            GetSingleton_CTradeMgr()->CloseTradeSession(0, m_dw24, 0x1828);
+            GetSingleton_CTradeMgr()->CloseTradeSession(0, m_dwSubjectID, 0x1828);
             return;
         }
-        if (!m_dwTarget || !m_dw24)
+        if (!m_dwTarget || !m_dwSubjectID)
             BSAssertFail();
-        GetSingleton_CTradeMgr()->EstablishTradeSession(m_dwTarget, m_dw24);
+        GetSingleton_CTradeMgr()->EstablishTradeSession(m_dwTarget, m_dwSubjectID);
         break;
     case 2:
     case 3:
@@ -281,18 +281,18 @@ void trs_wait_response::OnSuccess(CMsg* pMsg)
             GetSingleton_CLogBuilder()->LogChar(NULL, (CGObjPC*)pTarget, 0x15, 3,
                                                 m_dwRequester);
             GObjChar_ReturnToTown(pTarget, 1);
-            if (m_dw34)
-                GObjChar_OffsetExpPoint(pTarget, 0, m_dw34, 0, 0, 0, 0);
-            if (m_dw38 || m_dw3C)
-                GObjChar_Recover(pTarget, (int)m_dw38, (int)m_dw3C, 8);
-            if (m_dw40)
+            if (m_dwParam1)
+                GObjChar_OffsetExpPoint(pTarget, 0, m_dwParam1, 0, 0, 0, 0);
+            if (m_dwParam2 || m_dwParam3)
+                GObjChar_Recover(pTarget, (int)m_dwParam2, (int)m_dwParam3, 8);
+            if (m_dwParam4)
             {
                 // sub_46C1F0: find in the skill map +0x888 (STL_tree_LowerBound_3 compares the
                 // key, an unknown ID gives NULL).
                 const CReferenceData::RefSkillMap& skills =
                     reinterpret_cast<CReferenceData*>(GetSingleton_CGameReferenceData())
                         ->m_mapSkill;
-                CReferenceData::RefSkillMap::const_iterator it = skills.find(m_dw40);
+                CReferenceData::RefSkillMap::const_iterator it = skills.find(m_dwParam4);
                 const RefSkill* pSkill = it == skills.end() ? NULL : it->second;
                 if (pSkill)
                     GObjChar_59B8D0(GObjChar_GetBlockA30(pTarget), pSkill, 0, 0, 0);
@@ -339,7 +339,7 @@ int trs_wait_response::Request()
         break;
     case 2:
     case 3:
-        WriteBYTE(pMsg, m_dw34);
+        WriteBYTE(pMsg, m_dwParam1);
         break;
     case 4:
     case 8:
@@ -350,7 +350,7 @@ int trs_wait_response::Request()
         }
         break;
     case 7:
-        ((const sGameWorldCreateParam*)m_dw34)->WriteToMsg(pMsg);
+        ((const sGameWorldCreateParam*)m_dwParam1)->WriteToMsg(pMsg);
         break;
     case 9:
     {
@@ -364,7 +364,7 @@ int trs_wait_response::Request()
     case 10:
     {
         std::string strName;
-        CGuild* pGuild = GuildManager_FindGuild(GetSingleton_CGuildManager(), m_dw24);
+        CGuild* pGuild = GuildManager_FindGuild(GetSingleton_CGuildManager(), m_dwSubjectID);
         if (pGuild)
             Guild_GetName(pGuild, &strName);
         *pMsg << strName.c_str();
@@ -398,10 +398,10 @@ trs_sm_partyjob::~trs_sm_partyjob()
     switch (m_byQueryType)
     {
     case 0:
-        if (m_dw38)
-            delete (sPartyMember*)m_dw38;
-        if (m_dw3C)
-            delete (sPartyMember*)m_dw3C;
+        if (m_dwParam2)
+            delete (sPartyMember*)m_dwParam2;
+        if (m_dwParam3)
+            delete (sPartyMember*)m_dwParam3;
         break;
     case 2:
     case 10:
@@ -413,8 +413,8 @@ trs_sm_partyjob::~trs_sm_partyjob()
         BSAssertFail();
         break;
     }
-    m_dw3C = 0;
-    m_dw38 = 0;
+    m_dwParam3 = 0;
+    m_dwParam2 = 0;
 }
 
 void trs_sm_partyjob::OnTimeout()
@@ -432,13 +432,13 @@ void trs_sm_partyjob::OnSuccess(CMsg* pMsg)
     switch (m_byQueryType)
     {
     case 0:
-        *pMsg >> m_dw24;
+        *pMsg >> m_dwSubjectID;
         break;
     case 2:
         break;
     case 10:
         *pMsg >> m_Entry.m_dwID;
-        m_dw24 = m_Entry.m_dwID;
+        m_dwSubjectID = m_Entry.m_dwID;
         pMsg->SkipRemaining();
         break;
     case 11:
@@ -454,7 +454,7 @@ void trs_sm_partyjob::OnSuccess(CMsg* pMsg)
         BSAssertFail();
         break;
     }
-    if (!m_dw24)
+    if (!m_dwSubjectID)
         BSAssertFail();
     PartyManager_OnJobResult(GetSingleton_CPartyManager(), this);
 }
@@ -465,18 +465,18 @@ int trs_sm_partyjob::Request()
     switch (m_byQueryType)
     {
     case 0:
-        WriteBYTE(pMsg, m_dw34);
-        if (!m_dw38 || !m_dw3C)
+        WriteBYTE(pMsg, m_dwParam1);
+        if (!m_dwParam2 || !m_dwParam3)
             BSAssertFail();
-        if (!m_dw38)
+        if (!m_dwParam2)
             BSAssertFail();
-        ((sPartyMember*)m_dw38)->m_Info.Write(pMsg, PARTY_MEMBER_ALL);
-        ((sPartyMember*)m_dw3C)->m_Info.Write(pMsg, PARTY_MEMBER_ALL);
+        ((sPartyMember*)m_dwParam2)->m_Info.Write(pMsg, PARTY_MEMBER_ALL);
+        ((sPartyMember*)m_dwParam3)->m_Info.Write(pMsg, PARTY_MEMBER_ALL);
         break;
     case 2:
     {
-        WriteDWORD(pMsg, m_dw24);
-        if (m_dw38 || m_dw3C)
+        WriteDWORD(pMsg, m_dwSubjectID);
+        if (m_dwParam2 || m_dwParam3)
             BSAssertFail();
         CGObjPC* pPC = Game_FindPCByJID(m_dwTarget);
         if (!pPC)
@@ -497,11 +497,11 @@ int trs_sm_partyjob::Request()
         break;
     case 12:
         WriteDWORD(pMsg, m_dwRequester);
-        WriteDWORD(pMsg, m_dw24);
+        WriteDWORD(pMsg, m_dwSubjectID);
         break;
     case 13:
         WriteDWORD(pMsg, m_dwRequester);
-        WriteBYTE(pMsg, m_dw34);
+        WriteBYTE(pMsg, m_dwParam1);
         break;
     default:
         BSAssertFail();
@@ -579,8 +579,8 @@ trs_sm_trainingcampjob::trs_sm_trainingcampjob(DWORD dwOwnerID)
 
 trs_sm_trainingcampjob::~trs_sm_trainingcampjob()
 {
-    m_dw3C = 0;
-    m_dw38 = 0;
+    m_dwParam3 = 0;
+    m_dwParam2 = 0;
 }
 
 void trs_sm_trainingcampjob::OnTimeout()
@@ -598,11 +598,11 @@ void trs_sm_trainingcampjob::OnSuccess(CMsg* pMsg)
     switch (m_byQueryType)
     {
     case 0:
-        *pMsg >> m_dw38;
+        *pMsg >> m_dwParam2;
         break;
     case 16:
         *pMsg >> m_RegInfo.m_dwID;
-        m_dw24 = m_RegInfo.m_dwID;
+        m_dwSubjectID = m_RegInfo.m_dwID;
         pMsg->SkipRemaining();
         break;
     case 17:
@@ -626,33 +626,33 @@ int trs_sm_trainingcampjob::Request()
     switch (m_byQueryType)
     {
     case 0:
-        if (!m_dw34)
+        if (!m_dwParam1)
             BSAssertFail();
         WriteDWORD(pMsg, m_dwRequester);
-        WriteDWORD(pMsg, m_dw34);
+        WriteDWORD(pMsg, m_dwParam1);
         break;
     case 1:
-        WriteDWORD(pMsg, m_dw24);
-        WriteDWORD(pMsg, m_dw34);
+        WriteDWORD(pMsg, m_dwSubjectID);
+        WriteDWORD(pMsg, m_dwParam1);
         break;
     case 2:
-        WriteDWORD(pMsg, m_dw24);
+        WriteDWORD(pMsg, m_dwSubjectID);
         WriteDWORD(pMsg, m_dwTarget);
         break;
     case 3:
     case 4:
-        WriteDWORD(pMsg, m_dw24);
-        WriteDWORD(pMsg, m_dw34);
-        WriteBYTE(pMsg, m_dw38);
-        WriteDWORD(pMsg, m_dw3C);
+        WriteDWORD(pMsg, m_dwSubjectID);
+        WriteDWORD(pMsg, m_dwParam1);
+        WriteBYTE(pMsg, m_dwParam2);
+        WriteDWORD(pMsg, m_dwParam3);
         break;
     case 7:
         // Two strings of the caller; the pointers are dropped after the request.
-        WriteDWORD(pMsg, m_dw24);
-        *pMsg << (const char*)m_dw34;
-        *pMsg << (const char*)m_dw38;
-        m_dw38 = 0;
-        m_dw34 = 0;
+        WriteDWORD(pMsg, m_dwSubjectID);
+        *pMsg << (const char*)m_dwParam1;
+        *pMsg << (const char*)m_dwParam2;
+        m_dwParam2 = 0;
+        m_dwParam1 = 0;
         break;
     case 16:
     case 17:
@@ -661,11 +661,11 @@ int trs_sm_trainingcampjob::Request()
         break;
     case 18:
         WriteDWORD(pMsg, m_dwRequester);
-        WriteDWORD(pMsg, m_dw24);
+        WriteDWORD(pMsg, m_dwSubjectID);
         break;
     case 19:
         WriteDWORD(pMsg, m_dwRequester);
-        WriteBYTE(pMsg, m_dw34);
+        WriteBYTE(pMsg, m_dwParam1);
         break;
     default:
         BSAssertFail();
@@ -747,8 +747,8 @@ trs_sm_guildjob::trs_sm_guildjob(DWORD dwOwnerID)
 
 trs_sm_guildjob::~trs_sm_guildjob()
 {
-    m_dw3C = 0;
-    m_dw38 = 0;
+    m_dwParam3 = 0;
+    m_dwParam2 = 0;
 }
 
 void trs_sm_guildjob::OnTimeout()
@@ -764,9 +764,9 @@ void trs_sm_guildjob::OnFailure(WORD wError)
 void trs_sm_guildjob::OnSuccess(CMsg* pMsg)
 {
     if (m_byQueryType == 0)
-        *pMsg >> m_dw38;
+        *pMsg >> m_dwParam2;
     else if (m_byQueryType == 43)
-        *pMsg >> m_dw34;
+        *pMsg >> m_dwParam1;
     GuildManager_OnJobResult(GetSingleton_CGuildManager(), this);
 }
 
@@ -776,57 +776,57 @@ int trs_sm_guildjob::Request()
     switch (m_byQueryType)
     {
     case 0:
-        if (m_strName.empty() || !m_dw34)
+        if (m_strName.empty() || !m_dwParam1)
             BSAssertFail();
         WriteDWORD(pMsg, m_dwRequester);
         *pMsg << m_strName.c_str();
-        WriteDWORD(pMsg, m_dw34);
+        WriteDWORD(pMsg, m_dwParam1);
         break;
     case 1:
     case 16:
     case 19:
     case 30:
-        WriteDWORD(pMsg, m_dw24);
-        WriteDWORD(pMsg, m_dw34);
+        WriteDWORD(pMsg, m_dwSubjectID);
+        WriteDWORD(pMsg, m_dwParam1);
         break;
     case 2:
-        WriteDWORD(pMsg, m_dw24);
+        WriteDWORD(pMsg, m_dwSubjectID);
         WriteDWORD(pMsg, m_dwTarget);
         break;
     case 3:
     case 36:
     case 43:
     case 46:
-        WriteDWORD(pMsg, m_dw24);
-        WriteDWORD(pMsg, m_dw34);
-        WriteBYTE(pMsg, m_dw38);
+        WriteDWORD(pMsg, m_dwSubjectID);
+        WriteDWORD(pMsg, m_dwParam1);
+        WriteBYTE(pMsg, m_dwParam2);
         break;
     case 9:
     case 21:
     case 39:
     case 41:
-        WriteDWORD(pMsg, m_dw24);
+        WriteDWORD(pMsg, m_dwSubjectID);
         break;
     case 10:
         // Two strings of the caller; the pointers are dropped after the request.
-        WriteDWORD(pMsg, m_dw24);
-        *pMsg << (const char*)m_dw34;
-        *pMsg << (const char*)m_dw38;
-        m_dw38 = 0;
-        m_dw34 = 0;
+        WriteDWORD(pMsg, m_dwSubjectID);
+        *pMsg << (const char*)m_dwParam1;
+        *pMsg << (const char*)m_dwParam2;
+        m_dwParam2 = 0;
+        m_dwParam1 = 0;
         break;
     case 11:
     case 17:
     case 42:
-        WriteDWORD(pMsg, m_dw24);
-        WriteDWORD(pMsg, m_dw34);
-        WriteDWORD(pMsg, m_dw38);
+        WriteDWORD(pMsg, m_dwSubjectID);
+        WriteDWORD(pMsg, m_dwParam1);
+        WriteDWORD(pMsg, m_dwParam2);
         break;
     case 20:
     {
         // The pairs of the vector of the caller (+34), at most 255.
-        const GuildJobPairVector* pVec = (const GuildJobPairVector*)m_dw34;
-        WriteDWORD(pMsg, m_dw24);
+        const GuildJobPairVector* pVec = (const GuildJobPairVector*)m_dwParam1;
+        WriteDWORD(pMsg, m_dwSubjectID);
         if (pVec->size() > 0xFF)
             BSAssertFail();
         WriteBYTE(pMsg, (DWORD)pVec->size());
@@ -838,26 +838,26 @@ int trs_sm_guildjob::Request()
         break;
     }
     case 33:
-        WriteDWORD(pMsg, m_dw24);
-        *pMsg << (const char*)m_dw34;
+        WriteDWORD(pMsg, m_dwSubjectID);
+        *pMsg << (const char*)m_dwParam1;
         break;
     case 37:
-        WriteDWORD(pMsg, m_dw24);
+        WriteDWORD(pMsg, m_dwSubjectID);
         WriteDWORD(pMsg, m_dwTarget);
         *pMsg << m_strText.c_str();
         break;
     case 38:
     case 40:
-        WriteDWORD(pMsg, m_dw24);
+        WriteDWORD(pMsg, m_dwSubjectID);
         pMsg->WriteBytes(m_abData, sizeof(m_abData));
         break;
     case 44:
-        WriteDWORD(pMsg, m_dw24);
-        WriteDWORD(pMsg, m_dw38);
+        WriteDWORD(pMsg, m_dwSubjectID);
+        WriteDWORD(pMsg, m_dwParam2);
         break;
     case 50:
-        WriteDWORD(pMsg, m_dw34);
-        WriteDWORD(pMsg, m_dw38);
+        WriteDWORD(pMsg, m_dwParam1);
+        WriteDWORD(pMsg, m_dwParam2);
         m_WarData.Write(pMsg);
         break;
     default:
@@ -926,10 +926,10 @@ trs_sm_messengerjob::trs_sm_messengerjob(DWORD dwOwnerID)
 
 trs_sm_messengerjob::~trs_sm_messengerjob()
 {
-    m_dw3C = 0;
-    m_dw38 = 0;
-    m_str54.clear();
-    m_str70.clear();
+    m_dwParam3 = 0;
+    m_dwParam2 = 0;
+    m_strTo.clear();
+    m_strText.clear();
 }
 
 void trs_sm_messengerjob::OnTimeout()
@@ -954,23 +954,23 @@ int trs_sm_messengerjob::Request()
     {
     case 2:
         WriteDWORD(pMsg, m_dwRequester);
-        WriteDWORD(pMsg, m_dw34);
+        WriteDWORD(pMsg, m_dwParam1);
         break;
     case 3:
         WriteDWORD(pMsg, m_dwRequester);
-        WriteDWORD(pMsg, m_dw34);
-        *pMsg << m_str54.c_str();
-        *pMsg << m_str70.c_str();
+        WriteDWORD(pMsg, m_dwParam1);
+        *pMsg << m_strTo.c_str();
+        *pMsg << m_strText.c_str();
         break;
     case 7:
     {
         BYTE byCount = (BYTE)m_vecName.size();
         WriteDWORD(pMsg, m_dwRequester);
-        WriteDWORD(pMsg, m_dw34);
+        WriteDWORD(pMsg, m_dwParam1);
         pMsg->WriteBytes(&byCount, 1);
         for (size_t i = 0; i < m_vecName.size(); ++i)
             *pMsg << m_vecName.at(i).c_str();
-        *pMsg << m_str70.c_str();
+        *pMsg << m_strText.c_str();
         break;
     }
     default:
@@ -1003,8 +1003,8 @@ trs_sm_gameworldjob::trs_sm_gameworldjob(DWORD dwOwnerID)
 
 trs_sm_gameworldjob::~trs_sm_gameworldjob()
 {
-    m_dw3C = 0;
-    m_dw38 = 0;
+    m_dwParam3 = 0;
+    m_dwParam2 = 0;
 }
 
 void trs_sm_gameworldjob::OnTimeout()
@@ -1027,10 +1027,10 @@ int trs_sm_gameworldjob::Request()
     CMsg* pMsg = NewShardRequest(this, 0x7C14);
     if (m_byQueryType == 1)
     {
-        WORD wWorldID = (WORD)m_dw34;
+        WORD wWorldID = (WORD)m_dwParam1;
         WriteDWORD(pMsg, m_dwRequester);
         pMsg->WriteBytes(&wWorldID, 2);
-        ((const sGameWorldCreateParam*)m_dw38)->CopyTo(m_Param);
+        ((const sGameWorldCreateParam*)m_dwParam2)->CopyTo(m_Param);
         m_Param.WriteToMsg(pMsg);
     }
     else

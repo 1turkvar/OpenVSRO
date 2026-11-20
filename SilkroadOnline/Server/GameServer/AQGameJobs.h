@@ -76,7 +76,7 @@ public:
     std::string             m_strQuery;     // +05C
     std::list<std::string>  m_listQuery;    // +078 the save statements of kinds 4 / 8
     DWORD                   m_dw84;         // +084
-    __int64                 m_n88;          // +088 slot 319 of the summon item (kind 0)
+    __int64                 m_nItemSerial;  // +088 slot 319 of the summon item (kind 0)
     CharData                m_Data;         // +090
     CInstanceCOS            m_COS;          // +100
     std::vector<DWORD>      m_vecNewCOS;    // +180 the IDs _AddNewCOS returned
@@ -86,10 +86,10 @@ C_ASSERT(FIELD_OFFSET(AQ_COSManipulator, m_nResult) == 0x38);
 C_ASSERT(FIELD_OFFSET(AQ_COSManipulator, m_strName) == 0x40);
 C_ASSERT(FIELD_OFFSET(AQ_COSManipulator, m_strQuery) == 0x5C);
 C_ASSERT(FIELD_OFFSET(AQ_COSManipulator, m_listQuery) == 0x78);
-C_ASSERT(FIELD_OFFSET(AQ_COSManipulator, m_n88) == 0x88);
+C_ASSERT(FIELD_OFFSET(AQ_COSManipulator, m_nItemSerial) == 0x88);
 C_ASSERT(FIELD_OFFSET(AQ_COSManipulator, m_Data) == 0x90);
 C_ASSERT(FIELD_OFFSET(AQ_COSManipulator, m_COS) == 0x100);
-C_ASSERT(FIELD_OFFSET(AQ_COSManipulator, m_vec180) == 0x180);
+C_ASSERT(FIELD_OFFSET(AQ_COSManipulator, m_vecNewCOS) == 0x180);
 
 AQ_JOB_POOL_DECL(AQ_COSManipulator);
 
@@ -123,7 +123,7 @@ public:
               const std::string* pStr, int nRemainBuffPoint);
 
 public:
-    int                 m_n28;          // +28 the kind: 0 honor ranks, 1 / 2 an update; 3
+    int                 m_nKind;        // +28 the kind: 0 honor ranks, 1 / 2 an update; 3
     CDBRecordList       m_listHonorRank;    // +2C slot 0x18 (CInstanceTrainingCampHonorRank)
     DWORD               m_dwCharID;     // +38
     DWORD               m_dwDonorCharID;    // +3C
@@ -164,7 +164,7 @@ public:
     BOOL InitElectionCheck(CGuildMemberGS* pMember, DWORD dwArg);
 
 public:
-    int             m_n28;          // +28 the kind (0 the election check); 1
+    int             m_nKind;        // +28 the kind (0 the election check); 1
     DWORD           m_dwGuildID;    // +2C
     DWORD           m_dw30;         // +30
     DWORD           m_dw34;         // +34
@@ -205,7 +205,7 @@ public:
     BOOL Init(int nKind, CGObjPC* pPC);
 
 public:
-    int                         m_n28;          // +28 the kind; 2
+    int                         m_nKind;        // +28 the kind; 2
     DWORD                       m_dw2C;         // +2C
     int                         m_nResult;      // +30 the return value of the procedure
     DWORD                       m_dw34;         // +34

@@ -16,10 +16,10 @@ class CMsg;
 
 // The trade between two players (TradeMgr.cpp): the manager (CTradeMgr, 0xCCEE3C) keeps one
 // TRADE_INFO (the trade_p2p of the log strings) per trade ID. The steps of a trade
-// (TRADE_INFO::dw04): 1 requested (the target is asked by a trs_wait_response of query type 1),
+// (TRADE_INFO::dwStep): 1 requested (the target is asked by a trs_wait_response of query type 1),
 // 2 established, 3 confirmed by both sides, 5 being exchanged by an AQ_ItemXChanger. The step
-// of a side (TRADE_SIDE::dw24): 1 the requester / 0 the target after the request, 2
-// established, 3 confirmed, 4 exchange accepted. TRADE_SIDE::dw20 is the CharID of the side.
+// of a side (TRADE_SIDE::dwStep): 1 the requester / 0 the target after the request, 2
+// established, 3 confirmed, 4 exchange accepted. TRADE_SIDE::dwCharID is the CharID of the side.
 // A player in a trade has the trade ID at +0x1CC0 and its state block (+0x30) +6 at 1
 // (requested) or 2 (established).
 

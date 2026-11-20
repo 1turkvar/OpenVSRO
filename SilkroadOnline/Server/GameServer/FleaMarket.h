@@ -190,7 +190,7 @@ public:
     DWORD           m_dwOwnerID;    // +008 the object ID of the owner
     CGObjPC*        m_pOwner;       // +00C
     FMARKET_INFO    m_Info;         // +010
-    TRADE_INFO      m_Trade;        // +1A0 the running sale (dw04 5)
+    TRADE_INFO      m_Trade;        // +1A0 the running sale (dwStep 5)
     DWORD           m_dw230;        // +230
     DWORD           m_dw234;        // +234
 };

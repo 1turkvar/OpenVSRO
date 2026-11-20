@@ -19,21 +19,21 @@ public:
     trade_item(const trade_item& src)
     {
         m_bySlot = src.m_bySlot;
-        m_by09 = src.m_by09;
-        m_n10 = src.m_n10;
+        m_byDestSlot = src.m_byDestSlot;
+        m_nDBID = src.m_nDBID;
     }
     virtual ~trade_item() {}                                                // 0
 
 public:
     DWORD       m_dw04;         // +04
     BYTE        m_bySlot;       // +08
-    BYTE        m_by09;         // +09 the slot in the receiver's inventory
+    BYTE        m_byDestSlot;   // +09 the slot in the receiver's inventory
     DWORD       m_dw0C;         // +0C
-    __int64     m_n10;          // +10 the DBID of the item
+    __int64     m_nDBID;        // +10 the DBID of the item
 };
 
 C_ASSERT(FIELD_OFFSET(trade_item, m_bySlot) == 0x08);
-C_ASSERT(FIELD_OFFSET(trade_item, m_n10) == 0x10);
+C_ASSERT(FIELD_OFFSET(trade_item, m_nDBID) == 0x10);
 C_ASSERT(sizeof(trade_item) == 0x18);
 
 // What one player of a trade gives (0x40 bytes): the player, a name, the gold and the items.
@@ -60,8 +60,8 @@ struct TRADE_SIDE
 
     DWORD           dwID;       // +00
     std::string     strName;    // +04
-    DWORD           dw20;       // +20
-    DWORD           dw24;       // +24
+    DWORD           dwCharID;   // +20
+    DWORD           dwStep;     // +24
     __int64         nGold;      // +28
     ItemList        listItem;   // +30
 };
@@ -120,18 +120,18 @@ struct TRADE_INFO
     // has too few empty slots or no free slot is found.
     BOOL AssignReceiverSlots();
 
-    DWORD           dw00;       // +00
-    DWORD           dw04;       // +04
+    DWORD           dwContextID; // +00
+    DWORD           dwStep;     // +04
     TRADE_SIDE      aSide[2];   // +08
-    int             n88;        // +88 -1 after Reset
-    DWORD           dw8C;       // +8C
+    int             nContext;   // +88 -1 after Reset
+    DWORD           dwSlotIndex; // +8C
 };
 
 C_ASSERT(FIELD_OFFSET(TRADE_INFO, aSide) == 0x08);
-C_ASSERT(FIELD_OFFSET(TRADE_INFO, n88) == 0x88);
+C_ASSERT(FIELD_OFFSET(TRADE_INFO, nContext) == 0x88);
 C_ASSERT(sizeof(TRADE_INFO) == 0x90);
 
-// The kinds of a trade (TRADE_INFO::n88 of an AQ_ItemXChanger).
+// The kinds of a trade (TRADE_INFO::nContext of an AQ_ItemXChanger).
 enum
 {
     TRADE_CONTEXT_EXCHANGE      = 0,    // two players (CTradeMgr, 0xD6A95C)
@@ -158,7 +158,7 @@ public:
     // gold.
     virtual bool Execute();                                                 // 6
     // AQ_ItemXChanger::vf07 (0x43fe50) / vf08 (0x43ff40): OnUnpost, then the answer by the
-    // context of the trade (m_Trade.n88): 0 CTradeMgr (0xD6A95C), 1 / 2 the flea market
+    // context of the trade (m_Trade.nContext): 0 CTradeMgr (0xD6A95C), 1 / 2 the flea market
     // manager, 3 / 4 the player of side 1 (slot 373; false without one). True otherwise.
     virtual bool OnComplete();                                              // 7
     virtual bool OnFail();                                                  // 8

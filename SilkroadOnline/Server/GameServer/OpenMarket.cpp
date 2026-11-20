@@ -125,7 +125,7 @@ void openmarket_goods::Reset()
     m_listCOS.clear();
     m_listItem.clear();
     m_listBindingOption.clear();
-    m_strC4.clear();
+    m_strItemText.clear();
 }
 
 void openmarket_goods::CopyFromRecord(CGObjPC* pPC, const CInstanceOpenMarket* pRecord)
@@ -323,7 +323,7 @@ void OpenMarketContext::Release()
 
 void OpenMarketContext::Clear()
 {
-    m_by05 = 0;
+    m_byPage = 0;
     for (GoodsVector::iterator it = m_vecGoods.begin(); it != m_vecGoods.end(); ++it)
     {
         openmarket_goods* pGoods = *it;
@@ -520,7 +520,7 @@ BOOL COpenMarketAgent::PutonGoods(GoodsList* pGoods, CGObjPC* pPC)
         (*it)->Serial64 = GItem_GetSerial(pItem);
         (*it)->ItemClass = (BYTE)GItem_GetDegree(pItem);
         if (bEquipment)
-            GItem_GetText(pItem, 8, &(*it)->m_strC4);
+            GItem_GetText(pItem, 8, &(*it)->m_strItemText);
         GStorage_PopItem(pInventory, (*it)->m_bySlot);
         Game_RemoveObject((CGObj*)pItem);
     }
@@ -1412,11 +1412,11 @@ void COpenMarketMgr::PrepareContext(DWORD dwCharID, BYTE byValue)
     ContextMap::iterator it = m_mapContext.find(dwCharID);
     if (it != m_mapContext.end())
     {
-        it->second->m_by05 = byValue;
+        it->second->m_byPage = byValue;
         return;
     }
     OpenMarketContext* pContext = OpenMarketContext_Alloc();
-    pContext->m_by05 = byValue;
+    pContext->m_byPage = byValue;
     m_mapContext.insert(ContextMap::value_type(dwCharID, pContext));
 }
 
@@ -1481,7 +1481,7 @@ BOOL COpenMarketMgr::WriteSearchPage(CMsg* pMsg, DWORD dwCharID, BYTE byPage)
     WORD wCountPos = pMsg->m_wWritePos;
     BYTE byCount = 0;
     OpenMarketContext* pContext = it->second;
-    pContext->m_by05 = byPage;
+    pContext->m_byPage = byPage;
     OpenMarketContext::GoodsVector& vecGoods = pContext->m_vecGoods;
     if (vecGoods.empty())
     {
@@ -1503,7 +1503,7 @@ BOOL COpenMarketMgr::WriteSearchPage(CMsg* pMsg, DWORD dwCharID, BYTE byPage)
             ++byPages;
     }
     pMsg->Write(byPages);
-    unsigned int nIndex = pContext->m_by05 * 10;
+    unsigned int nIndex = pContext->m_byPage * 10;
     unsigned int nEnd = nIndex + 10;
     for (; nIndex < nEnd && nIndex < vecGoods.size(); ++nIndex)
     {

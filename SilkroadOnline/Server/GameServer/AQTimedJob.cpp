@@ -50,7 +50,7 @@ BOOL AQ_TimedJob::Init(CGObj* pObj, CTimedJob* pTimedJob)
         return FALSE;
     m_dwJID = GObjPC_GetJID((CGObjPC*)pObj);
     m_pTimedJob = pTimedJob;
-    m_dw58 = 0;
+    m_dwReleaseIfNoPC = 0;
     return TRUE;
 }
 
@@ -75,7 +75,7 @@ bool AQ_TimedJob::OnComplete()
     CGObjPC* pPC = Game_FindPCByJID(m_dwJID);
     if (pPC)
         GObjPC_OnCharDataLoaded(pPC, this, TRUE);
-    else if (m_dw58 == 1)
+    else if (m_dwReleaseIfNoPC == 1)
         TimedJob_ReturnToPool(m_pTimedJob);
     return true;
 }
@@ -85,7 +85,7 @@ bool AQ_TimedJob::OnFail()
     CGObjPC* pPC = Game_FindPCByJID(m_dwJID);
     if (pPC)
         GObjPC_OnCharDataLoaded(pPC, this, FALSE);
-    else if (m_dw58 == 1)
+    else if (m_dwReleaseIfNoPC == 1)
         TimedJob_ReturnToPool(m_pTimedJob);
     return true;
 }
@@ -126,7 +126,7 @@ BOOL AQ_TimedJobForPet::Init(CGObj* pObj, CTimedJob* pTimedJob)
         BSAssertFail();
         return FALSE;
     }
-    // m_dw58 is left as it is: only AQ_TimedJob's answer reads it.
+    // m_dwReleaseIfNoPC is left as it is: only AQ_TimedJob's answer reads it.
     if (GObjPC_GetCharID64((CGObjPC*)pObj) && pTimedJob && TimedJob_GetRecord(pTimedJob) &&
         !TimedJob_GetRecordID(pTimedJob))
     {

@@ -36,8 +36,8 @@ void TRADE_SIDE::Clear()
 {
     dwID = 0;
     nGold = 0;
-    dw20 = 0;
-    dw24 = 0;
+    dwCharID = 0;
+    dwStep = 0;
     for (ItemList::iterator it = listItem.begin(); it != listItem.end(); ++it)
     {
         if (*it)
@@ -51,9 +51,9 @@ bool TRADE_SIDE::CopyTo(TRADE_SIDE* pDest) const
 {
     pDest->dwID = dwID;
     pDest->strName.assign(strName, 0, std::string::npos);
-    pDest->dw24 = dw24;
+    pDest->dwStep = dwStep;
     pDest->nGold = nGold;
-    pDest->dw20 = dw20;
+    pDest->dwCharID = dwCharID;
     for (ItemList::const_iterator it = listItem.begin(); it != listItem.end(); ++it)
         pDest->listItem.push_back(new trade_item(**it));
     return false;
@@ -66,12 +66,12 @@ TRADE_INFO::TRADE_INFO()
 
 void TRADE_INFO::Reset()
 {
-    dw00 = 0;
-    dw04 = 0;
+    dwContextID = 0;
+    dwStep = 0;
     for (int i = 0; i < 2; ++i)
         aSide[i].Clear();
-    dw8C = 0;
-    n88 = -1;
+    dwSlotIndex = 0;
+    nContext = -1;
 }
 
 BOOL TRADE_INFO::HasContent() const
@@ -84,10 +84,10 @@ BOOL TRADE_INFO::HasContent() const
 
 bool TRADE_INFO::CopyTo(TRADE_INFO* pDest) const
 {
-    pDest->dw00 = dw00;
-    pDest->dw04 = dw04;
-    pDest->n88 = n88;
-    pDest->dw8C = dw8C;
+    pDest->dwContextID = dwContextID;
+    pDest->dwStep = dwStep;
+    pDest->nContext = nContext;
+    pDest->dwSlotIndex = dwSlotIndex;
     bool bResult = false;
     for (int i = 0; i < 2; ++i)
         bResult = aSide[i].CopyTo(&pDest->aSide[i]);
@@ -143,14 +143,14 @@ static CGObjChar* FindReceiver(const TRADE_INFO& trade, int i)
 // The traded item in the receiver's inventory (the exchange is done in memory first).
 static CGItem* FindTradedItem(CGObjChar* pReceiver, const trade_item* pEntry)
 {
-    return Storage_FindItemByDBID(GObjPC_GetInventory((CGObjPC*)pReceiver), pEntry->m_n10);
+    return Storage_FindItemByDBID(GObjPC_GetInventory((CGObjPC*)pReceiver), pEntry->m_nDBID);
 }
 
 // The _LogItem row of a traded item (log operations 57 / 58 / 115 / 116).
 static void LogTradedItem(BYTE byOperation, CGObjChar* pChar, CGObjChar* pOther,
                           const trade_item* pEntry, CGItem* pItem)
 {
-    BYTE byTo = pEntry->m_by09;
+    BYTE byTo = pEntry->m_byDestSlot;
     BYTE byFrom = pEntry->m_bySlot;
     CLogBuilder* pBuilder = GetSingleton_CLogBuilder();
     pBuilder->LogItem(pChar, pOther, byOperation, byFrom, byTo, 0, GItem_GetRefObjID(pItem), pItem,
@@ -163,12 +163,12 @@ BOOL AQ_ItemXChanger::Init(const STORAGE_UPDATE* pUpdate, const TRADE_INFO* pTra
     m_nResult = 0;
     pTrade->CopyTo(&m_Trade);
     if (pUpdate &&
-        (m_Trade.n88 == TRADE_CONTEXT_PC_3 || m_Trade.n88 == TRADE_CONTEXT_PC_4))
+        (m_Trade.nContext == TRADE_CONTEXT_PC_3 || m_Trade.nContext == TRADE_CONTEXT_PC_4))
         m_Update = *pUpdate;
 
-    if ((unsigned int)m_Trade.n88 > TRADE_CONTEXT_PC_4)
+    if ((unsigned int)m_Trade.nContext > TRADE_CONTEXT_PC_4)
     {
-        LogPrintf(0x2000000, "unknown trading context usage: %d", m_Trade.n88);
+        LogPrintf(0x2000000, "unknown trading context usage: %d", m_Trade.nContext);
         return FALSE;
     }
 
@@ -190,7 +190,7 @@ BOOL AQ_ItemXChanger::Init(const STORAGE_UPDATE* pUpdate, const TRADE_INFO* pTra
     for (int i = 0; i < 2; ++i)
     {
         const TRADE_SIDE& side = m_Trade.aSide[i];
-        if (!side.dw20)
+        if (!side.dwCharID)
         {
             LogPrintf(0x2000000, "Char DBID of trading participant is 0");
             BSAssertFail();
@@ -226,20 +226,20 @@ BOOL AQ_ItemXChanger::Init(const STORAGE_UPDATE* pUpdate, const TRADE_INFO* pTra
         {
             const trade_item* pEntry = *it;
             bool bEquipSlot;
-            if (m_Trade.n88 == TRADE_CONTEXT_PC_3)
+            if (m_Trade.nContext == TRADE_CONTEXT_PC_3)
                 bEquipSlot = pEntry->m_bySlot < TRADE_FIRST_INVENTORY_SLOT;
-            else if (m_Trade.n88 == TRADE_CONTEXT_PC_4)
-                bEquipSlot = pEntry->m_by09 < TRADE_FIRST_INVENTORY_SLOT;
+            else if (m_Trade.nContext == TRADE_CONTEXT_PC_4)
+                bEquipSlot = pEntry->m_byDestSlot < TRADE_FIRST_INVENTORY_SLOT;
             else
                 bEquipSlot = pEntry->m_bySlot < TRADE_FIRST_INVENTORY_SLOT ||
-                             pEntry->m_by09 < TRADE_FIRST_INVENTORY_SLOT;
+                             pEntry->m_byDestSlot < TRADE_FIRST_INVENTORY_SLOT;
             if (bEquipSlot)
             {
                 BSAssertFail();
                 LogPrintf(0x2000000,
                           "[P2P exchange or Flemarket error] can't trade Equiped Item!! "
                           "[from: %d, to: %d]",
-                          pEntry->m_bySlot, pEntry->m_by09);
+                          pEntry->m_bySlot, pEntry->m_byDestSlot);
                 return FALSE;
             }
 
@@ -251,7 +251,7 @@ BOOL AQ_ItemXChanger::Init(const STORAGE_UPDATE* pUpdate, const TRADE_INFO* pTra
                           "[P2P exchange or Flemarket error] given Item is NULL "
                           "[%s, from: %d, to: %d]",
                           GObjPC_GetName((CGObjPC*)pReceiver), pEntry->m_bySlot,
-                          pEntry->m_by09);
+                          pEntry->m_byDestSlot);
                 return FALSE;
             }
             if (GItem_GetID64(pItem) == 0)
@@ -261,14 +261,14 @@ BOOL AQ_ItemXChanger::Init(const STORAGE_UPDATE* pUpdate, const TRADE_INFO* pTra
                           "[P2P trade or Flemarket error] given Item DBID is 0 "
                           "[char: %s, item: %s from: %d, to: %d]",
                           GObjPC_GetName((CGObjPC*)pReceiver),
-                          GObj_GetCodeName((CGObj*)pItem), pEntry->m_bySlot, pEntry->m_by09);
+                          GObj_GetCodeName((CGObj*)pItem), pEntry->m_bySlot, pEntry->m_byDestSlot);
                 return FALSE;
             }
         }
     }
 
-    if (m_Trade.n88 != TRADE_CONTEXT_EXCHANGE && m_Trade.n88 != TRADE_CONTEXT_PC_3 &&
-        m_Trade.n88 != TRADE_CONTEXT_PC_4)
+    if (m_Trade.nContext != TRADE_CONTEXT_EXCHANGE && m_Trade.nContext != TRADE_CONTEXT_PC_3 &&
+        m_Trade.nContext != TRADE_CONTEXT_PC_4)
         return TRUE;
 
     for (int i = 0; i < 2; ++i)
@@ -337,9 +337,9 @@ bool AQ_ItemXChanger::Execute()
         {
             const trade_item* pEntry = *it;
             // No NULL check: Init found every item.
-            CGItem* pItem = Storage_FindItemByDBID(pInventory, pEntry->m_n10);
+            CGItem* pItem = Storage_FindItemByDBID(pInventory, pEntry->m_nDBID);
             BYTE byOperation;
-            if ((unsigned int)(m_Trade.n88 - TRADE_CONTEXT_PC_3) > 1)
+            if ((unsigned int)(m_Trade.nContext - TRADE_CONTEXT_PC_3) > 1)
                 byOperation = 0x26;
             else
                 byOperation = m_Update.m_byOperation;
@@ -347,8 +347,8 @@ bool AQ_ItemXChanger::Execute()
             if (StringCchPrintfA(szSql, XCHANGE_SQL_SIZE,
                                  "{?=CALL _STRG_MOVEITEM_NEW (%d, %d, %d, %d, %d, %d, %d, %d, "
                                  "%d)}",
-                                 byOperation, 0, side.dw20, other.dw20, pEntry->m_bySlot,
-                                 pEntry->m_by09, 0, pRecord->Data, 0))
+                                 byOperation, 0, side.dwCharID, other.dwCharID, pEntry->m_bySlot,
+                                 pEntry->m_byDestSlot, 0, pRecord->Data, 0))
             {
                 BSAssertFail();
                 return false;
@@ -379,13 +379,13 @@ bool AQ_ItemXChanger::Execute()
                 LogPrintf(0x2000000,
                           "can't be assigned negative values for remaingold column "
                           "[CharDBID: %d, Gold: %I64d]",
-                          side.dw20, m_anRemainGold[i]);
+                          side.dwCharID, m_anRemainGold[i]);
             }
             else
             {
                 if (StringCchPrintfA(szSql, XCHANGE_SQL_SIZE,
                                      "UPDATE _Char SET RemainGold = %I64d WHERE CharID = %d",
-                                     m_anRemainGold[i], side.dw20))
+                                     m_anRemainGold[i], side.dwCharID))
                 {
                     BSAssertFail();
                     return false;
@@ -430,27 +430,27 @@ void AQ_ItemXChanger::OnUnpost()
 bool AQ_ItemXChanger::OnComplete()
 {
     OnUnpost();
-    switch (m_Trade.n88)
+    switch (m_Trade.nContext)
     {
     case 0:
         if (!g_pTradeMgr)
             BSAssertFail();
-        g_pTradeMgr->OnExchanged(m_Trade.dw00);
+        g_pTradeMgr->OnExchanged(m_Trade.dwContextID);
         return true;
     case 1:
         if (!g_pFMarketManager)
             BSAssertFail();
-        g_pFMarketManager->OnSold(m_Trade.dw00);
+        g_pFMarketManager->OnSold(m_Trade.dwContextID);
         return true;
     case 2:
         if (!g_pFMarketManager)
             BSAssertFail();
-        g_pFMarketManager->OnBought(m_Trade.dw00);
+        g_pFMarketManager->OnBought(m_Trade.dwContextID);
         return true;
     case 3:
     case 4:
         {
-            CGObjChar* pChar = Game_FindObjectByID(m_Trade.dw00);
+            CGObjChar* pChar = Game_FindObjectByID(m_Trade.dwContextID);
             if (!pChar)
                 return false;
             GObjPC_OnCharDataLoaded((CGObjPC*)pChar, this, TRUE);
@@ -465,27 +465,27 @@ bool AQ_ItemXChanger::OnComplete()
 bool AQ_ItemXChanger::OnFail()
 {
     OnUnpost();
-    switch (m_Trade.n88)
+    switch (m_Trade.nContext)
     {
     case 0:
         if (!g_pTradeMgr)
             BSAssertFail();
-        g_pTradeMgr->CloseTradeSession(0, m_Trade.dw00, 0x1811);
+        g_pTradeMgr->CloseTradeSession(0, m_Trade.dwContextID, 0x1811);
         return true;
     case 1:
         if (!g_pFMarketManager)
             BSAssertFail();
-        g_pFMarketManager->Close(m_Trade.dw00, 0x3C2F);
+        g_pFMarketManager->Close(m_Trade.dwContextID, 0x3C2F);
         return true;
     case 2:
         if (!g_pFMarketManager)
             BSAssertFail();
-        g_pFMarketManager->Close(m_Trade.dw00, 0x3C48);
+        g_pFMarketManager->Close(m_Trade.dwContextID, 0x3C48);
         return true;
     case 3:
     case 4:
         {
-            CGObjChar* pChar = Game_FindObjectByID(m_Trade.dw00);
+            CGObjChar* pChar = Game_FindObjectByID(m_Trade.dwContextID);
             if (!pChar)
                 return false;
             GObjPC_OnCharDataLoaded((CGObjPC*)pChar, this, FALSE);

@@ -66,7 +66,7 @@ public:
     virtual void OnUnpost() = 0;                                            // 10
     // Slot 11 (nullsub_4 0x9bf500, retn 4): the player of a job is set again
     // (AQ_StorageUpdater::vf11 0x45d940 overrides it).
-    virtual void Slot11(CGObjPC* pPC) {}                                    // 11
+    virtual void SetPlayer(CGObjPC* pPC) {}                                 // 11
 
     // The inlined start of every Init: the main task of the main process (sub_4393A0) owns
     // the job.
