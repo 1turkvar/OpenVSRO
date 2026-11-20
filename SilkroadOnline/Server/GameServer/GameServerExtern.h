@@ -207,9 +207,11 @@ void OpenMarketMgr_OnRequest(CGObjPC* pPC);
 void GObjFactory_Dump(CGObjFactory* pFactory);
 void QuestManager_ResetScripts(Quest::CQuestManager* pMgr);
 // sub_565220: CDisplayWindow (0x9D8 bytes, the game server's view of the server window).
-class CDisplayWindow;
-CDisplayWindow* DisplayWindow_New();
-void DisplayWindow_Create(CDisplayWindow* pWindow, HINSTANCE hInstance, HWND hParent);
+// DisplayWindow_New: new CDisplayWindow (CDisplayWindow::ctor), as the frame window's view.
+namespace ServerFramework { class CServerChildWindowBase; }
+ServerFramework::CServerChildWindowBase* DisplayWindow_New();
+void DisplayWindow_Create(ServerFramework::CServerChildWindowBase* pWindow, HINSTANCE hInstance,
+                          HWND hParent);
 
 // sub_6A1060 (GS103, STL_string_AssignCStr_48C6B0): the base URL of the billing pages.
 void CgiCallForMuiltiFarmMgr_SetBaseURL(CCgiCallForMuiltiFarmMgr* pMgr, const char* pszURL);
@@ -236,6 +238,6 @@ RefRegionDataMap& GameReferenceData_GetRegionMap(CGameReferenceData* pRef);
 
 // sub_731540 / sub_731630 / sub_7389F0 / CShardDB::Disconnect
 BOOL GameDB_Connect(const char* pszConString, const char* pszLogConString, CShardDB* pDB);
-BOOL GameDB_LoadReferenceData();
+BOOL GameDB_LoadReferenceData(CShardDB* pDB);
 BOOL GameDB_SetupInstanceDataAccess(CShardDB* pDB);
 void GameDB_Disconnect(CShardDB* pDB);
