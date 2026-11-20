@@ -64,16 +64,9 @@ void __stdcall GItemExpendable_EnterInstanceWorld(CGItem* pItem, CGObjChar* pPC,
 // ---------------------------------------------------------------------------------------------
 // Provided by GS23 (CGItemExpendable) / GS21 (CGItem) / GS34 .. GS41 (CGObjPC) / GS77
 
-// sub_49A260 (manager in eax, ID in ebx): the timed job manager has a job of kind 10 with the
-// ID.
-BOOL TimedJobMgr_HasItemJob(void* pMgr, int nID);
-// sub_49A390 (player in esi): registers a timed job with the manager of the player (slot 374);
-// 1 on success.
-int GObjPC_RegisterTimedJob(CGObjChar* pPC, int nKind, DWORD dwRefID, DWORD dwEndTime,
-                            int nArg5, int nArg6, int nArg7, int nArg8, int nArg9,
-                            __int64 nItemID, int nArg12);
-// CGObjPC slot 374 (+0x5D8): the timed job manager, NULL without one.
-void* GObjPC_GetTimedJobMgr(CGObjChar* pPC);
+// sub_49A260 GObjServiceSet_HasKind10, sub_49A390 GObjPC_RegisterTimedJob: GItemExpendable.h.
+// CGObjPC slot 374 (+0x5D8), the timed job manager: GObjPC_GetServiceSet (OpenMarket.h).
+
 // CGItem slot 319 (+0x4FC, CGItem::vf319 0x48F6D0): CGItem::GetSerial, GItem.h.
 
 // sub_4F2A80 (player in ecx, code name in eax): registers the item in the collection book.
@@ -88,13 +81,9 @@ WORD GameWorldMgr_CreateInstanceWorld(CGObjChar* pPC, CGameWorldMgr* pMgr, const
 // ---------------------------------------------------------------------------------------------
 // For sub_49F590, sub_4A00C0 and sub_4A0380
 
-// Provided by GS23: sub_49F090 (item and player pushed, callee cleans; the player may be NULL):
-// the checks of the data stream tags; 1 when the item may be used.
-WORD __stdcall GItemExpendable_CheckDataStreams(CGItem* pItem, CGObjPC* pPC);
-// Provided by GS23: sub_49EF00 (player in eax, item in edi; the two pointers pushed): the
-// minutes left of the item into *pnMinutes, added to *pdtEnd.
-void GItemExpendable_AddRemainMinutes(CGObjPC* pPC, CGItem* pItem, int* pnMinutes,
-                                      CDateTime* pdtEnd);
+// sub_49F090 GItemExpendable_CheckDataStreams, sub_49EF00 GItemExpendable_GetRentExtension:
+// GItemExpendable.h.
+
 // Provided by GS161: sub_864AA0 (stream in eax): the status kind of a BCS1 tag by its name
 // ("INC_INVENTORY_SIZE"), 0 (asserted) for any other.
 BYTE BufCharacterStatus_GetKind(const sDataStream* pStream);

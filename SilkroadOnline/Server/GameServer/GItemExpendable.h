@@ -166,15 +166,17 @@ struct GOBJ_SERVICE_ENTRY;
 // sub_49A1D0 (set in eax; CGItemExpendable::vf309): TRUE when a service of kind 11 has a
 // slot 27 value other than nValue.
 BOOL GObjServiceSet_HasOtherKind11(GOBJ_SERVICE_SET* pSet, int nValue);
-// sub_49A260 (set in eax, value in ebx): TRUE when a service of kind 10 has the slot 29 value.
+// sub_49A260 (set in eax, value in ebx): TRUE when a service of kind 10 has the slot 29 value
+// (GS24: the timed job of an item with the ID, kind 10).
 BOOL GObjServiceSet_HasKind10(GOBJ_SERVICE_SET* pSet, int nValue);
 // sub_49A2F0 (set in eax; CGObjPC::vf177 .. vf180 ...): the first entry of kind 5 with the
 // slot 29 / slot 30 values, NULL when there is none.
 GOBJ_SERVICE_ENTRY* GObjServiceSet_FindKind5(GOBJ_SERVICE_SET* pSet, int nValue29, int nValue30);
-// sub_49A390 (player in esi, 11 arguments): sub_655BE0 on the service set, 0 without one.
-int GObjPC_ServiceSetCall655BE0(CGObjPC* pPC, int nArg1, int nArg2, int nArg3, int nArg4,
-                                int nArg5, int nArg6, int nArg7, int nArg8, __int64 nID64,
-                                int nArg11);
+// sub_49A390 (player in esi, 11 arguments): sub_655BE0 on the service set (the timed job
+// manager of the player, slot 374) registers a timed job; 0 without one, 1 on success.
+int GObjPC_RegisterTimedJob(CGObjPC* pPC, int nKind, DWORD dwRefID, DWORD dwEndTime, int nArg5,
+                            int nArg6, int nArg7, int nArg8, int nArg9, __int64 nItemID,
+                            int nArg12);
 // sub_49A400 (player in esi, kind in bl): sub_656570 on the service set, 0 without one.
 int GObjPC_ServiceSetCall656570(CGObjPC* pPC, BYTE byKind);
 // sub_49A430 (player in esi, value in ebx; CUsedItemLimit::vf07): GObjServiceSet_HasKind10 on
@@ -205,12 +207,9 @@ void GObjPC_StartItemCooldown(CGObjPC* pPC, int nCoolID, float fDelay);
 // sub_4EF450 (HP in ecx, MP in eax, flag in edx, player pushed): CPotionRecovery::Add of the
 // player.
 void GObjPC_AddPotionRecovery(CGObjPC* pPC, int nHP, int nMP, BOOL bOverTime);
-// sub_4E4D00 (player in eax, kind in esi, one argument pushed).
-void GObjPC_Sub4E4D00(CGObjPC* pPC, int nKind, int nArg);
-// sub_4A56C0 (__stdcall; the status block of the player +0xD30): the cures / effects of a
-// status potion (all six parameters, or three with a flag).
-void GObjCharStatus_ApplyPotion(BYTE* pStatus, const int* pnParams6, int nArg2,
-                                const int* pnParams3, const int* pnFlag);
+// sub_4E4D00: GObjPC_4E4D00 (GItemExpendableUse.h). sub_4A56C0 (the status block +0xD30):
+// CGCharAbnormalStatusMgr::CureStatus (GCharAbnormalStatusMgr.h).
+
 inline BYTE* GObjPC_GetStatusBlock(CGObjPC* pPC)                    // +0xD30
 {
     return (BYTE*)pPC + 0xD30;
@@ -274,11 +273,9 @@ struct GOBJ_PLACE;
 class CSiegeFortress;
 class CGameWorldMgr;
 struct RefSiegeFortress;
-// sub_4A0380 (player in ebx; TypeID4 1): Params[0] / [1] and the descriptions of Params[2] / [3].
-WORD GItemExpendable_UseResurrectScroll(CGObjPC* pPC, int nParam0, int nParam1,
-                                        const std::string* pDesc2, const std::string* pDesc3);
-// sub_4A00C0 (packet in eax, player in ebx; TypeID4 3): the return scroll.
-WORD GItemExpendable_UseReturnScroll(CMsg* pMsg, CGObjPC* pPC, int nParam0, int nParam1);
+// sub_4A0380 GItemExpendable_UseResurrectScroll, sub_4A00C0 GItemExpendable_UseReturnScroll:
+// GItemExpendableUse.h.
+
 // sub_4B16A0 (packet in ecx, string in esi; GS26): a string of the packet, cut to 0x80
 // characters plus "..." when longer.
 void Msg_ReadLimitedString(CMsg* pMsg, std::string* pStr);
@@ -291,8 +288,8 @@ BOOL GObjPC_StartSummonDelay(CGObjPC* pPC);
 // sub_59F020 (ecx and the second argument: the object +0xC20 of the player; GS63): ends the
 // skill state of the block +0xA30.
 void GObjPC_Sub59F020(void* pObj, BYTE* pBlock, void* pObj2);
-// sub_5F6C90 (manager in ecx; GS76): a game world kind of the position.
-BOOL GameWorldMgr_Sub5F6C90(CGameWorldMgr* pMgr, DWORD dwWorldRegion);
+// sub_5F6C90 GameWorldMgr_Sub5F6C90: GItemExpendableUse.h.
+
 // sub_62A520 (fortress in eax): the reference row of the fortress.
 const RefSiegeFortress* SiegeFortress_GetRef(CSiegeFortress* pFortress);
 // sub_620450 / sub_6203E0 (fortress in eax): the counts of the guards / of the barricades.
@@ -324,9 +321,9 @@ class CGServiceItem;
 void GItem_UseRepairCount(CGItem* pItem);
 // sub_4B84F0 (GStorageOP.h, GS28; storage in esi, item in ecx): the slot of the item from nFirst.
 BYTE GStorage_FindItemSlotFrom(CGStorage* pStorage, CGItem* pItem, int nFirst);
-// sub_49F590 (GS24, pending there; target in ecx, the rest pushed): the data stream item on the
-// target (NULL: the owner); *pnUsed the used count.
-WORD GItemExpendable_UseDataStreamItem(CGObj* pTarget, CGItemExpendable* pItem, int* pnUsed);
+// sub_49F590 (target in ecx, NULL: the owner): GItemExpendable_UseDataStreams
+// (GItemExpendableUse.h).
+
 // DB_Update_CHAR (0x4EFE50, GS36; RefObjID in ebx): the model and scale of the player's
 // character.
 WORD DB_Update_CHAR(DWORD dwRefObjID, CGObjPC* pPC, BYTE byScale);

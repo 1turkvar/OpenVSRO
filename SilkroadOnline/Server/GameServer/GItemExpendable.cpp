@@ -30,6 +30,7 @@
 #include "GameServer/AQCharData.h"
 #include "GameServer/GameMath.h"
 #include "GameServer/GItemExpendableUse.h"
+#include "GameServer/GCharAbnormalStatusMgr.h"
 #include "GameServer/GameRefDataLookup.h"
 #include "GameServer/PCStaticAvatar.h"
 #include "GameServer/AQAvatarSpecial.h"
@@ -41,6 +42,12 @@ namespace
 
 const char s_szGItemExpendableFile[] =
     "D:\\WORK2005\\Source\\SilkroadOnline\\Server\\SR_GameServer\\GItemExpendable.cpp";
+
+// The abnormal state manager of a character (+0xD30, sub_4A56C0 CureStatus).
+inline CGCharAbnormalStatusMgr* GItemExpendable_StatusMgr(void* pChar)
+{
+    return (CGCharAbnormalStatusMgr*)((BYTE*)pChar + 0xD30);
+}
 
 inline CInstanceItem* GItemExpendable_Record(CGItem* pItem)
 {
@@ -257,14 +264,15 @@ GOBJ_SERVICE_ENTRY* GObjServiceSet_FindKind5(GOBJ_SERVICE_SET* pSet, int nValue2
     return NULL;
 }
 
-int GObjPC_ServiceSetCall655BE0(CGObjPC* pPC, int nArg1, int nArg2, int nArg3, int nArg4,
-                                int nArg5, int nArg6, int nArg7, int nArg8, __int64 nID64,
-                                int nArg11)
+int GObjPC_RegisterTimedJob(CGObjPC* pPC, int nKind, DWORD dwRefID, DWORD dwEndTime, int nArg5,
+                            int nArg6, int nArg7, int nArg8, int nArg9, __int64 nItemID,
+                            int nArg12)
 {
     if (!GObjPC_GetServiceSet(pPC))
         return 0;
-    return GObjServiceSet_Sub655BE0(GObjPC_GetServiceSet(pPC), nArg1, nArg2, nArg3, nArg4, nArg5,
-                                    nArg6, nArg7, nArg8, nID64, nArg11);
+    return GObjServiceSet_Sub655BE0(GObjPC_GetServiceSet(pPC), nKind, (int)dwRefID,
+                                    (int)dwEndTime, nArg5, nArg6, nArg7, nArg8, nArg9, nItemID,
+                                    nArg12);
 }
 
 int GObjPC_ServiceSetCall656570(CGObjPC* pPC, BYTE byKind)
@@ -457,7 +465,7 @@ void CGItemExpendable::vf308(CMsg* pMsg, WORD* pwResult, DWORD dwArg3)
                 *pwResult = 0x18CE;
                 return;
             }
-            GObjPC_Sub4E4D00(OwnerPC(), 5, 0);
+            GObjPC_4E4D00((CGObjChar*)OwnerPC(), 5, 0);
             *pwResult = 1;
             return;
         }
@@ -516,14 +524,15 @@ void CGItemExpendable::vf308(CMsg* pMsg, WORD* pwResult, DWORD dwArg3)
         anParams[2] = pRef ? pRef->Params[1].Param : 0;
         anParams[1] = pRef ? pRef->Params[2].Param : 0;
         int nFlag = 1;
-        GObjCharStatus_ApplyPotion(GObjPC_GetStatusBlock(OwnerPC()), NULL, 0, anParams, &nFlag);
+        GItemExpendable_StatusMgr(OwnerPC())->CureStatus(
+            NULL, NULL, (const ABNORMAL_CURE_CHANCE*)anParams, (const DWORD*)&nFlag);
         fDelay = 20.1f;
     }
     else
     {
         int anParams[6] = { 0, 0, 0, 0, 0, 0 };
         GetParams6(anParams);
-        GObjCharStatus_ApplyPotion(GObjPC_GetStatusBlock(OwnerPC()), anParams, 0, NULL, NULL);
+        GItemExpendable_StatusMgr(OwnerPC())->CureStatus((const DWORD*)anParams, NULL, NULL, NULL);
         fDelay = 1.1f;
     }
     GObjPC_StartItemCooldown(OwnerPC(), nCoolID, fDelay);
@@ -723,7 +732,7 @@ void CGItemExpendable::UseGuildItem(WORD* pwResult, CMsg* pMsg)
             return;
         }
         __int64 nID64 = GetSerial();
-        if (GObjPC_ServiceSetCall655BE0(pPC, 2, 3, nValue, pRef->ID, 0, 0, 0, 0, nID64, 0) == 1 &&
+        if (GObjPC_RegisterTimedJob(pPC, 2, 3, nValue, pRef->ID, 0, 0, 0, 0, nID64, 0) == 1 &&
             Manager_D6A98C_Sub5B9E00(GetSingleton_D6A98C(), pPC))
         {
             *pwResult = 1;
@@ -1649,7 +1658,7 @@ void CGItemExpendable::vf309(CMsg* pMsg, WORD* pwResult, int* pnUsed, DWORD dwAr
         pRef = static_cast<const RefObjItem*>(GItemExpendable_Record(this)->m_pRefObj);
         int nParam0 = pRef->Params[0].Param;
         __int64 nID64 = GetSerial();
-        if (GObjPC_ServiceSetCall655BE0(pPC, 3, pRef->ID, nParam0, 0, 0, 0, 0, 0, nID64, 0) == 1)
+        if (GObjPC_RegisterTimedJob(pPC, 3, pRef->ID, nParam0, 0, 0, 0, 0, 0, nID64, 0) == 1)
             *pwResult = 1;
         return;
     }
@@ -1664,7 +1673,7 @@ void CGItemExpendable::vf309(CMsg* pMsg, WORD* pwResult, int* pnUsed, DWORD dwAr
         pRef = static_cast<const RefObjItem*>(GItemExpendable_Record(this)->m_pRefObj);
         int nParam0 = pRef->Params[0].Param;
         __int64 nID64 = GetSerial();
-        if (GObjPC_ServiceSetCall655BE0(pPC, 9, pRef->ID, nParam0, 0, 0, 0, 0, 0, nID64, 0) == 1)
+        if (GObjPC_RegisterTimedJob(pPC, 9, pRef->ID, nParam0, 0, 0, 0, 0, 0, nID64, 0) == 1)
             *pwResult = 1;
         return;
     }
@@ -1748,7 +1757,7 @@ void CGItemExpendable::vf309(CMsg* pMsg, WORD* pwResult, int* pnUsed, DWORD dwAr
         BSAssertFail();
         return;
     case 14:
-        *pwResult = GItemExpendable_UseDataStreamItem(NULL, this, pnUsed);
+        *pwResult = GItemExpendable_UseDataStreams(NULL, this, pnUsed);
         return;
     case 15:
     {
@@ -1764,7 +1773,7 @@ void CGItemExpendable::vf309(CMsg* pMsg, WORD* pwResult, int* pnUsed, DWORD dwAr
             *pwResult = 0x18B8;
             return;
         }
-        *pwResult = GItemExpendable_UseDataStreamItem(pCOS, this, pnUsed);
+        *pwResult = GItemExpendable_UseDataStreams((CGObjPC*)pCOS, this, pnUsed);
         return;
     }
     case 16:
@@ -1888,7 +1897,7 @@ void CGItemExpendable::vf309(CMsg* pMsg, WORD* pwResult, int* pnUsed, DWORD dwAr
             CDateTime dtEnd = dtNow + span;
             DWORD dwJID = pOwner->GetJID();
             __int64 nID64 = GetSerial();
-            if (GObjPC_ServiceSetCall655BE0(pPC, 11, pRef->ID, (int)dtEnd.GetTime(), nParam1,
+            if (GObjPC_RegisterTimedJob(pPC, 11, pRef->ID, (int)dtEnd.GetTime(), nParam1,
                                             nParam2, nParam3, 0, 0, nID64, (int)dwJID) != 1)
             {
                 return;
@@ -1938,7 +1947,7 @@ void CGItemExpendable::vf327(CMsg* pMsg, WORD* pwResult, DWORD dwArg3)
         }
         int anParams[6] = { 0, 0, 0, 0, 0, 0 };
         GetParams6(anParams);
-        GObjCharStatus_ApplyPotion((BYTE*)pTarget + 0xD30, anParams, 0, NULL, NULL);
+        GItemExpendable_StatusMgr(pTarget)->CureStatus((const DWORD*)anParams, NULL, NULL, NULL);
         *pdwTarget = dwTargetID;
         *pwResult = 1;
         return;

@@ -14,6 +14,7 @@
 #include "ServerCommon/TrainingCampCommon.h"
 #include "GameServer/GCharAbnormalStatusMgr.h"
 #include "GameServer/GItem.h"
+#include "GameServer/GItemExpendable.h"
 #include "GameServer/GItemMonsterCapsule.h"
 #include "GameServer/GStorageOP.h"
 #include "GameServer/GObjExtern.h"
@@ -23,6 +24,7 @@
 #include "GameServer/GameServerExtern.h"
 #include "GameServer/GameWorldExtern.h"
 #include "GameServer/LogBuilder.h"
+#include "GameServer/OpenMarket.h"
 #include "GameServer/Transaction.h"
 
 namespace
@@ -117,8 +119,8 @@ inline int GItem_RegisterTimedJob(CGObjPC* pPC, CGItem* pItem, int nKind, DWORD 
                                   int nArg9)
 {
     __int64 nItemID = pItem->GetSerial();
-    return GObjPC_RegisterTimedJob((CGObjChar*)pPC, nKind, dwRefID, dwEndTime, nArg5, nArg6,
-                                   nArg7, nArg8, nArg9, nItemID, 0);
+    return GObjPC_RegisterTimedJob(pPC, nKind, dwRefID, dwEndTime, nArg5, nArg6, nArg7, nArg8,
+                                   nArg9, nItemID, 0);
 }
 
 // The notice of a tag to the timed job manager: the reference object ID of the item, its
@@ -126,7 +128,7 @@ inline int GItem_RegisterTimedJob(CGObjPC* pPC, CGItem* pItem, int nKind, DWORD 
 inline void GItem_NotifyTimedJob(CGObjPC* pPC, CGItem* pItem, DWORD dwOp, DWORD dwTag,
                                  BYTE byValue, DWORD dwID)
 {
-    void* pMgr = GObjPC_GetTimedJobMgr((CGObjChar*)pPC);
+    void* pMgr = GObjPC_GetServiceSet(pPC);
     DWORD dwRefObjID = GObj_Cast(pItem)->GetRefObjID();
     BYTE bySlot = GStorage_FindItemSlotFrom((CGStorage*)((BYTE*)pPC + 0x1C10), pItem, 13);
     TimedJobMgr_NotifyItemJob(pMgr, dwOp, bySlot, byValue, dwRefObjID, dwTag, 0, dwID, 0);
@@ -137,7 +139,7 @@ inline void GItem_NotifyTimedJob(CGObjPC* pPC, CGItem* pItem, DWORD dwOp, DWORD 
 // sub_49F590
 WORD GItemExpendable_UseDataStreams(CGObjPC* pPC, CGItem* pItem, int* pnMinutes)
 {
-    WORD wResult = GItemExpendable_CheckDataStreams(pItem, pPC);
+    WORD wResult = GItemExpendable_CheckDataStreams((CGItemExpendable*)pItem, GObj_Cast(pPC));
     if (wResult != 1)
         return wResult;
     if (!pPC)
@@ -193,7 +195,7 @@ WORD GItemExpendable_UseDataStreams(CGObjPC* pPC, CGItem* pItem, int* pnMinutes)
             dtEnd = (__time32_t)time(NULL);
             if (GItem_IsTimeLimitItem(pItem, pRef, 2))
             {
-                GItemExpendable_AddRemainMinutes(pPC, pItem, pnMinutes, &dtEnd);
+                GItemExpendable_GetRentExtension(GObj_Cast(pPC), pItem, pnMinutes, &dtEnd);
             }
             else
             {
@@ -271,7 +273,7 @@ WORD GItemExpendable_UseDataStreams(CGObjPC* pPC, CGItem* pItem, int* pnMinutes)
                 BSAssertFail();
                 return 2;
             }
-            GItemExpendable_AddRemainMinutes(pPC, pItem, pnMinutes, &dtEnd);
+            GItemExpendable_GetRentExtension(GObj_Cast(pPC), pItem, pnMinutes, &dtEnd);
             int nValue = pStatus->m_vecStatus.at(0);
             // A failed registration returns 2 without an assert here.
             if (!GItem_RegisterTimedJob(pPC, pItem, 5, pRef->ID, dtEnd.GetTime(),
@@ -392,7 +394,7 @@ WORD GItemExpendable_UseDataStreams(CGObjPC* pPC, CGItem* pItem, int* pnMinutes)
             return 2;
         }
 
-        if (!dwID || !GObjPC_GetTimedJobMgr((CGObjChar*)pPC))
+        if (!dwID || !GObjPC_GetServiceSet(pPC))
         {
             BSAssertFail();
             return 2;
@@ -629,16 +631,16 @@ void GItemExpendable_UseTimedJobItem(CGItem* pItem, WORD* pwResult)
     CDateTime dtEnd((__time32_t)time(NULL));
     dtEnd += CTimeSpan(nSeconds);
 
-    CGObjChar* pOwner = GItem_GetOwner(pItem);
-    if (GObjPC_GetTimedJobMgr(pOwner) &&
-        TimedJobMgr_HasItemJob(GObjPC_GetTimedJobMgr(pOwner), nJobID))
+    CGObjPC* pOwner = (CGObjPC*)GItem_GetOwner(pItem);
+    if (GObjPC_GetServiceSet(pOwner) &&
+        GObjServiceSet_HasKind10(GObjPC_GetServiceSet(pOwner), nJobID))
     {
         *pwResult = 6292;
         return;
     }
     __int64 nItemID = pItem->GetSerial();
-    if (GObjPC_RegisterTimedJob(GItem_GetOwner(pItem), 10, pRef->ID, dtEnd.GetTime(), nJobID,
-                                nValue, 0, 0, 0, nItemID, 0) == 1)
+    if (GObjPC_RegisterTimedJob(pOwner, 10, pRef->ID, dtEnd.GetTime(), nJobID, nValue, 0, 0, 0,
+                                nItemID, 0) == 1)
     {
         *pwResult = 1;
     }
