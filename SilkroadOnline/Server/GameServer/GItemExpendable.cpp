@@ -1,15 +1,18 @@
 #include "GameServer/GItemExpendable.h"
 
 #include <math.h>
+#include <time.h>
 
 #include <strsafe.h>
 
 #include "BSLib/BSDebug.h"
 #include "BSLib/Util/DateTimeUtil.h"
+#include "BSLib/Util/TimeSpan.h"
 #include "BSNet/IBSNet.h"
 #include "ServerFramework/MassiveMsg.h"
 #include "ServerFramework/ServerDataExtern.h"
 #include "ServerCommon/InstanceRecords.h"
+#include "ServerCommon/ReferenceData.h"
 #include "ServerCommon/RefDataObj.h"
 #include "ServerCommon/GuildCommon.h"
 #include "GameServer/AQGameJobs.h"
@@ -28,6 +31,8 @@
 #include "GameServer/GItemExpendableUse.h"
 #include "GameServer/GameRefDataLookup.h"
 #include "GameServer/PCStaticAvatar.h"
+#include "GameServer/AQAvatarSpecial.h"
+#include "GameServer/Transaction.h"
 
 namespace
 {
@@ -1578,4 +1583,326 @@ void CGItemExpendable::SummonSiegeMonster(WORD* pwResult)
         return;
     }
     GetSingleton_CLogBuilder()->LogChar(pRef->ObjName128.c_str(), m_pOwner, 0xED, 0, 0);
+}
+
+// ---------------------------------------------------------------------------------------------
+// The items of slot 309 (TypeID3 13)
+
+void CGItemExpendable::vf309(CMsg* pMsg, WORD* pwResult, int* pnUsed, DWORD dwArg4)
+{
+    *pwResult = 2;
+    *pnUsed = 1;
+    CGObjPC* pPC = m_pOwner;
+    CGObj* pOwner = GObj_Cast(pPC);
+    if (pOwner->m_pLifeState[0x11] != 1)
+    {
+        *pwResult = 0x186B;
+        return;
+    }
+    const RefObjItem* pRef;
+    WORD wTypeID;
+    switch (*GetTID(&wTypeID) >> 11)
+    {
+    case 1:
+    case 2:
+    case 3:
+    {
+        // A skill (buff) of the item: Params[0] is the skill ID.
+        *pwResult = 2;
+        pRef = static_cast<const RefObjItem*>(GItemExpendable_Record(this)->m_pRefObj);
+        if (!pRef || !pRef->Params[0].Param)
+            break;
+        int nSkillID = pRef->Params[0].Param;
+        const CReferenceData::RefSkillMap& skills =
+            reinterpret_cast<CReferenceData*>(GetSingleton_CGameReferenceData())->m_mapSkill;
+        CReferenceData::RefSkillMap::const_iterator it = skills.find(nSkillID);
+        const RefSkill* pSkill = it == skills.end() ? NULL : it->second;
+        if (!pSkill)
+            break;
+        __int64 nID64 = vf319();
+        if (!GObjChar_59B8D0((BYTE*)pPC + 0xA30, pSkill, (int)nID64, (int)(nID64 >> 32), 0))
+            return;
+        *pwResult = 1;
+        CLogBuilder* pLog = GetSingleton_CLogBuilder();
+        DWORD dwRefObjID = GetRefObjID();
+        BYTE bySlot = GStorage_FindItemSlotFrom((CGStorage*)((BYTE*)pPC + 0x1C10), this, 13);
+        // The skill ID goes in the item argument of the log.
+        pLog->LogItem((CGObjChar*)pPC, NULL, 0x6E, bySlot, 0, dwRefObjID, 0,
+                      (CGItem*)(DWORD_PTR)nSkillID, NULL, 0);
+        return;
+    }
+    case 4:
+    {
+        *pwResult = 2;
+        if (GObjPC_ServiceSetCall656570(pPC, 3))
+        {
+            *pwResult = 0x1894;
+            return;
+        }
+        if (1.0f != *(const float*)((const BYTE*)pPC + 0x2280))
+        {
+            *pwResult = 0x1894;
+            return;
+        }
+        pRef = static_cast<const RefObjItem*>(GItemExpendable_Record(this)->m_pRefObj);
+        int nParam0 = pRef->Params[0].Param;
+        __int64 nID64 = vf319();
+        if (GObjPC_ServiceSetCall655BE0(pPC, 3, pRef->ID, nParam0, 0, 0, 0, 0, 0, nID64, 0) == 1)
+            *pwResult = 1;
+        return;
+    }
+    case 5:
+    {
+        *pwResult = 2;
+        if (GObjPC_ServiceSetCall656570(pPC, 9))
+        {
+            *pwResult = 0x1894;
+            return;
+        }
+        pRef = static_cast<const RefObjItem*>(GItemExpendable_Record(this)->m_pRefObj);
+        int nParam0 = pRef->Params[0].Param;
+        __int64 nID64 = vf319();
+        if (GObjPC_ServiceSetCall655BE0(pPC, 9, pRef->ID, nParam0, 0, 0, 0, 0, 0, nID64, 0) == 1)
+            *pwResult = 1;
+        return;
+    }
+    case 6:
+    {
+        pRef = static_cast<const RefObjItem*>(GItemExpendable_Record(this)->m_pRefObj);
+        DWORD dwRecoverRate = pRef ? pRef->Params[1].Param : 0;
+        DWORD dwAmount = pRef ? pRef->Params[0].Param : 0;
+        DWORD dwExpRate = pRef ? pRef->Params[2].Param : 0;
+        *pwResult = GItemExpendable_UseResurrection(dwAmount, (CGObjChar*)pPC, dwExpRate,
+                                                    dwRecoverRate);
+        return;
+    }
+    case 7:
+    {
+        // The repair of every equipped item of the inventory.
+        int nRepaired = 0;
+        int nSlots = *(const int*)((const BYTE*)pPC + 0x1C2C);
+        for (int i = 0; i < nSlots; ++i)
+        {
+            CGItem* pItem = GObjChar_GetEquippedItem((CGObjChar*)pPC, i);
+            if (!pItem || !pItem->IsEquip() || !pItem->CanRepair())
+                continue;
+            int nDur = *(const int*)((const BYTE*)pItem + 0x194);
+            int nData = static_cast<CInstanceItem*>(pItem->m_pRecord)->Data;
+            if (nDur == nData)
+                continue;
+            if (GObjPC_Slot312(pPC, i, nDur - nData) == 1)
+            {
+                nRepaired += 1;
+                GItem_UseRepairCount(pItem);
+            }
+        }
+        *pwResult = nRepaired ? 1 : 0x1888;
+        return;
+    }
+    case 8:
+    {
+        BYTE bySlot = pMsg->ReadForwardOnly<BYTE>();
+        if ((BYTE)(bySlot - 13) > 0x62)
+        {
+            *pwResult = 0x1882;
+            return;
+        }
+        CGItem* pItem = GObjChar_GetEquippedItem((CGObjChar*)pPC, bySlot);
+        if (!pItem || !pItem->IsEquip() || !pItem->IsArmor())
+        {
+            *pwResult = 0x1884;
+            return;
+        }
+        pRef = static_cast<const RefObjItem*>(GItemExpendable_Record(this)->m_pRefObj);
+        int nMaxDegree = pRef ? pRef->Params[0].Param : 0;
+        if (GItem_GetDegree(pItem) > nMaxDegree)
+        {
+            *pwResult = 0x1883;
+            return;
+        }
+        std::string strCodeName(pItem->m_pRecord->m_pRefObj->OrgObjCodeName128);
+        if (!strCodeName.size())
+        {
+            *pwResult = 2;
+            return;
+        }
+        if (pOwner->MutateItemAt(bySlot, (DWORD)(DWORD_PTR)strCodeName.c_str()) == 1)
+            *pwResult = 1;
+        return;
+    }
+    case 9:
+    {
+        DWORD dwRefObjID = pMsg->ReadForwardOnly<DWORD>();
+        BYTE byScale = pMsg->ReadForwardOnly<BYTE>();
+        *pwResult = DB_Update_CHAR(dwRefObjID, pPC, byScale);
+        return;
+    }
+    case 10:
+    case 11:
+        *pwResult = 2;
+        return;
+    case 13:
+        *pwResult = 2;
+        BSAssertFail();
+        return;
+    case 14:
+        *pwResult = GItemExpendable_UseDataStreamItem(NULL, this, pnUsed);
+        return;
+    case 15:
+    {
+        // The data stream item used on the summoned COS of a summoner item.
+        BYTE bySlot = pMsg->ReadForwardOnly<BYTE>();
+        CGItem* pSummoner = NULL;
+        DWORD dwData = FindSummonerItem(bySlot, &pSummoner, pwResult);
+        if (*pwResult != 1)
+            return;
+        CGObj* pCOS = GObjPC_Slot375(pPC, *(const DWORD*)(dwData + 0x20));
+        if (!pCOS)
+        {
+            *pwResult = 0x18B8;
+            return;
+        }
+        *pwResult = GItemExpendable_UseDataStreamItem(pCOS, this, pnUsed);
+        return;
+    }
+    case 16:
+    {
+        // The extension of the period of a 3-1-14 item.
+        BYTE bySlot = pMsg->ReadForwardOnly<BYTE>();
+        if ((BYTE)(bySlot - 13) > 0x62)
+        {
+            *pwResult = 0x1882;
+            return;
+        }
+        CGItem* pItem = GObjChar_GetEquippedItem((CGObjChar*)pPC, bySlot);
+        WORD wItemTypeID;
+        if (!pItem || !InstanceItem_IsTypeID(*pItem->GetTID(&wItemTypeID), 1, 14))
+        {
+            *pwResult = 3;
+            return;
+        }
+        CInstanceItem* pRecord = static_cast<CInstanceItem*>(pItem->m_pRecord);
+        if (!pRecord->Data)
+        {
+            *pwResult = 0x18F8;
+            return;
+        }
+        pRef = static_cast<const RefObjItem*>(GItemExpendable_Record(this)->m_pRefObj);
+        CTimeSpan span(0, 0, 0, pRef->Params[0].Param);
+        CDateTime dtFrom;
+        if (GItem_498610(pItem) == 1)
+            dtFrom = (__time32_t)pRecord->Data;
+        else
+            dtFrom = CDateTime(CDateTime::GetCurrent());
+        __time32_t tEnd = (dtFrom + span).GetTime();
+        pRecord->SetColumn(&InstanceItemData::Data, (int)tEnd);
+        int nRemain = (int)(tEnd - CDateTime::GetCurrent().GetTime());
+        AQ_AvatarSpecial* pJob = AQ_AvatarSpecial::Alloc();
+        if (!pJob->Init(pOwner->GetJID(), pRecord, 1, pItem))
+        {
+            pJob->ReturnToPool();
+            *pwResult = 0x1811;
+            return;
+        }
+        GetSingleton_CLogBuilder()->LogItem((CGObjChar*)pPC, NULL, 0x99, 0xFF, bySlot, 0, 0,
+                                            this, NULL, 0);
+        if (!GameDBJob_Post(pJob, 1))
+        {
+            *pwResult = 0x1811;
+            return;
+        }
+        CMsg* pOut = GObj_Cast(m_pOwner)->AllocMsgForPeer(0x3078);
+        BYTE byKind = 2;
+        pOut->WriteBytes(&byKind, 1);
+        pOut->WriteBytes(&bySlot, 1);
+        pOut->WriteBytes(&nRemain, 4);
+        GObj_Cast(m_pOwner)->SendMsgToPeer(pOut);
+        *pwResult = 1;
+        return;
+    }
+    case 17:
+    {
+        // The expansion of the inventory (Params[0] slots; Params[1] 0 or 1).
+        pRef = static_cast<const RefObjItem*>(GItemExpendable_Record(this)->m_pRefObj);
+        if (!pRef)
+            BSAssertFail();
+        BYTE byCount = (BYTE)pRef->Params[0].Param;
+        int nKind;
+        if (!pRef->Params[1].Param)
+            nKind = 0;
+        else if (pRef->Params[1].Param == 1)
+            nKind = 3;
+        else
+        {
+            *pwResult = 3;
+            return;
+        }
+        *pwResult = GObj_Cast(m_pOwner)->ExpandInventory(byCount, nKind);
+        return;
+    }
+    case 19:
+    {
+        // A service of kind 11 (Params[0] seconds, Params[1] .. [3]): extended or registered.
+        pRef = static_cast<const RefObjItem*>(GItemExpendable_Record(this)->m_pRefObj);
+        if (!pRef)
+        {
+            *pwResult = 2;
+            return;
+        }
+        int nID = pRef->ID;
+        if (GObjPC_GetServiceSet(pPC) &&
+            GObjServiceSet_HasOtherKind11(GObjPC_GetServiceSet(pPC), nID) == 1)
+        {
+            *pwResult = 0x1894;
+            return;
+        }
+        int nSeconds = pRef->Params[0].Param;
+        int nParam2 = pRef->Params[2].Param;
+        int nParam3 = pRef->Params[3].Param;
+        int nParam1 = pRef->Params[1].Param;
+        GOBJ_SERVICE_ENTRY* pEntry = GObjServiceSet_FindByKind(GObjPC_GetServiceSet(pPC), 11);
+        if (pEntry)
+        {
+            CGServiceItem* pService = pEntry->pItem;
+            if (!pService)
+            {
+                *pwResult = 2;
+                return;
+            }
+            GServiceItem_Slot13(pService, GServiceItem_Slot28(pService) + nSeconds);
+            CMsg* pOut = pOwner->AllocMsgForPeer(0x3531);
+            __time32_t tNow = (__time32_t)time(NULL);
+            DWORD dwLeft = GServiceItem_GetRemain(GServiceItem_Slot28(pService), (int)tNow);
+            DWORD dwValue = (DWORD)GServiceItem_Slot27(pService);
+            pOut->WriteBytes(&dwValue, 4);
+            pOut->WriteBytes(&dwLeft, 4);
+            pOwner->SendMsgToPeer(pOut);
+            *pwResult = 1;
+        }
+        else
+        {
+            CTimeSpan span(0, 0, 0, nSeconds);
+            CDateTime dtNow((__time32_t)time(NULL));
+            CDateTime dtEnd = dtNow + span;
+            DWORD dwJID = pOwner->GetJID();
+            __int64 nID64 = vf319();
+            if (GObjPC_ServiceSetCall655BE0(pPC, 11, pRef->ID, (int)dtEnd.GetTime(), nParam1,
+                                            nParam2, nParam3, 0, 0, nID64, (int)dwJID) != 1)
+            {
+                return;
+            }
+            *pwResult = 1;
+            pEntry = GObjServiceSet_FindByKind(GObjPC_GetServiceSet(pPC), 11);
+        }
+        CGServiceItem* pService = pEntry->pItem;
+        GetSingleton_CLogBuilder()->LogItem((CGObjChar*)pPC, NULL, 0xAA, 0xFF, 0xFF, 0, 0, this,
+                                            pService, 0);
+        return;
+    }
+    default:
+        BSAssertFail();
+        return;
+    }
+    // TypeID4 1 .. 3 without the reference, Params[0] or the skill.
+    BSAssertFail();
 }

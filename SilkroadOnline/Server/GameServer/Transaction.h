@@ -323,7 +323,8 @@ inline void GObjChar_Slot92(CGObjChar* pChar, int nZero, DWORD dwValue, int nZer
 // own the query types). The managers pass the job; the getters before the calls only assert.
 
 // sub_59B8D0 (__stdcall): the skill on the block +0xA30 of the character (0, 0, 0); FALSE when
-// it fails (CGItemMonsterCapsule::vf307 passes the item serial and the item Data).
+// it fails (CGItemMonsterCapsule::vf307 passes the item serial and the item Data,
+// CGItemExpendable::vf309 the item serial).
 BOOL GObjChar_59B8D0(BYTE* pBlockA30, const RefSkill* pSkill, int nZero, int nZero2,
                      int nZero3);
 

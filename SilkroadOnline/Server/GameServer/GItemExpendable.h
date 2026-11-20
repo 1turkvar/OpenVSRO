@@ -102,7 +102,12 @@ public:
     // 0x49B710: the potions (TypeID3 1: HP / MP potions, TypeID4 8 the cure of the body mode;
     // TypeID3 2: the status potions) with their cooldown.
     virtual void vf308(CMsg* pMsg, WORD* pwResult, DWORD dwArg3); // 308
-    virtual void vf309(CMsg* pMsg, WORD* pwResult, int* pnUsed, DWORD dwArg4); // 309 0x49C2B0
+    // 0x49C2B0: TypeID3 13 by TypeID4: 1 .. 3 a skill (Params[0]), 4 / 5 the services 3 / 9,
+    // 6 resurrection, 7 the repair of the inventory, 8 the mutation of an armor (slot BYTE),
+    // 9 the character model (DWORD, BYTE), 14 / 15 the data stream items (15 on the COS of a
+    // summoner item), 16 the period of a 3-1-14 item, 17 the inventory expansion, 19 the
+    // service of kind 11.
+    virtual void vf309(CMsg* pMsg, WORD* pwResult, int* pnUsed, DWORD dwArg4); // 309
 
     // 0x49EDB0: NULL for a 3-3-13-15 item with bit 1 of its Params[5]; otherwise nCount
     // must be below the stack count (asserted), the stack keeps the rest and the clone
@@ -346,3 +351,26 @@ BYTE* SiegeRequest_Alloc();
 int GObjChar_Slot402(CGObj* pObj);
 void SiegeFortress_AddRequest(CSiegeFortress* pFortress, CGObjPC* pPC, BYTE* pRequest,
                               int nZero);
+
+// Provided by GS21 / GS24 / GS28 / GS36 / GS41 and the service items for slot 309.
+class CGStorage;
+class CGServiceItem;
+// sub_491890 (GItem.h, GS21): one repair of the item is counted.
+void GItem_UseRepairCount(CGItem* pItem);
+// sub_4B84F0 (GStorageOP.h, GS28; storage in esi, item in ecx): the slot of the item from nFirst.
+BYTE GStorage_FindItemSlotFrom(CGStorage* pStorage, CGItem* pItem, int nFirst);
+// sub_49F590 (GS24, pending there; target in ecx, the rest pushed): the data stream item on the
+// target (NULL: the owner); *pnUsed the used count.
+WORD GItemExpendable_UseDataStreamItem(CGObj* pTarget, CGItemExpendable* pItem, int* pnUsed);
+// DB_Update_CHAR (0x4EFE50, GS36; RefObjID in ebx): the model and scale of the player's
+// character.
+WORD DB_Update_CHAR(DWORD dwRefObjID, CGObjPC* pPC, BYTE byScale);
+// CGObjPC slot 312 (+0x4E0): repairs the item of the inventory slot by nDelta; 1 on success.
+int GObjPC_Slot312(CGObjPC* pPC, int nSlot, int nDelta);
+// CGObjPC slot 375 (+0x5DC): the summoned COS object of the ID, NULL without one.
+CGObj* GObjPC_Slot375(CGObjPC* pPC, DWORD dwCOSID);
+// CGServiceItem slots 13 (+0x34) / 28 (+0x70): the end time of the service.
+void GServiceItem_Slot13(CGServiceItem* pItem, int nValue);
+int GServiceItem_Slot28(CGServiceItem* pItem);
+// sub_655640 (end time in ecx, now pushed): the time left.
+DWORD GServiceItem_GetRemain(int nEndTime, int nNow);
