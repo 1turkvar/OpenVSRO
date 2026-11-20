@@ -3,6 +3,7 @@
 #include "BSNet/Msg.h"
 #include "ServerCommon/ByteStream.h"
 #include "ServerCommon/RefDataObj.h"
+#include "ServerCommon/ShardDB.h"
 #include "GameServer/GameExtern.h"
 #include "GameServer/GameWorldExtern.h"
 
