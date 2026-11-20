@@ -2,6 +2,7 @@
 
 #include "Launcher/LauncherConfig.h"
 
+#include <stdlib.h>
 #include <string.h>
 
 #include "Launcher/GFXFileManager.h"
