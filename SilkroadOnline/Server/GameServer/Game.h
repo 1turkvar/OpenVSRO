@@ -157,8 +157,8 @@ public:
     GamePCNameMap           m_mapPCByName;      // +2240
     GamePCNameMap           m_mapPCByName2;     // +2268
     GamePCMap               m_mapPCByJID;       // +2290
-    GamePCMap               m_map229C;          // +229C
-    GamePCMap               m_map22A8;          // +22A8
+    GamePCMap               m_map229C;          // +229C the players by CharID
+    GamePCMap               m_map22A8;          // +22A8 by object ID, players of slot 335
     GameObjectMap           m_mapObject;        // +22B4
     DWORD                   m_dw22DC;           // +22DC
 };
@@ -190,3 +190,10 @@ extern std::map<WORD, int> g_mapShardGameServerIndex;
 void Game_CollectGameServerIDs();                       // sub_412360
 BYTE Game_GetGameServerIndex(WORD wBodyID);             // sub_412530 (ID in ax), 0xFF if none
 WORD Game_GetGameServerIDByIndex(BYTE byIndex);         // sub_412590, 0 if none
+
+// The free helpers of the world part (GameWorld.cpp), called by the object, map, quest and
+// siege parts.
+CGObj* Game_FindListBObject(const DWORD* pdwWorldRegion, int nValue);      // sub_418380
+int Game_ApplyRef0D0(CGObjChar* pChar, DWORD dwValue, DWORD dwRefID, DWORD dwArg);  // sub_418110
+BOOL Game_IsRef0D0FortressFree(DWORD dwRefID);                              // sub_418170
+void Game_SendNoticeToShard(const std::string& strText, BYTE byValue);     // sub_418410

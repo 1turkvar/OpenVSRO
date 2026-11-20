@@ -34,7 +34,8 @@ public:
     BYTE        m_byMode;                       // +140 the 0x7802 mode (1 login, 2, 3 ...)
     BYTE        m_ab141[3];                     // +141
     int         m_nState;                       // +144 1 prepared, 2 character data sent
-    BYTE        m_ab148[8];                     // +148
+    DWORD       m_dwPartyID;                    // +148 the party of modes 2 and 3
+    DWORD       m_dw14C;                        // +14C copied to the player's +0x1CD0
     DWORD       m_dwPrepareTick;                // +150 GetTickCount of the 0x7802
     DWORD       m_dwLastTick;                   // +154 GetTickCount of the last step
 };
@@ -44,6 +45,7 @@ C_ASSERT(FIELD_OFFSET(CLobbyEntry, m_dwAgentSession) == 0x1C);
 C_ASSERT(FIELD_OFFSET(CLobbyEntry, m_pPC) == 0x138);
 C_ASSERT(FIELD_OFFSET(CLobbyEntry, m_byMode) == 0x140);
 C_ASSERT(FIELD_OFFSET(CLobbyEntry, m_nState) == 0x144);
+C_ASSERT(FIELD_OFFSET(CLobbyEntry, m_dw14C) == 0x14C);
 C_ASSERT(FIELD_OFFSET(CLobbyEntry, m_dwLastTick) == 0x154);
 
 typedef stdext::hash_map<DWORD, CLobbyEntry*> LobbyEntryMap;

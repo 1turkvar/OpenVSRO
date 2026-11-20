@@ -34,8 +34,12 @@ int GObj_IsPC(CGObj* pObj);
 // slot 320 (+0x500): appends the save queries of the player to the list (-1, 0).
 void GObjPC_CollectSaveQueries(CGObjPC* pPC, std::list<std::string>* pList, int nMinusOne,
                                int nZero);
-// slot 181 (+0x2D4): the object leaves the world (before the event and the factory).
-void GObj_OnLeaveWorld(CGObj* pObj);
+// slot 181 (+0x2D4): the event handler of the object; sub_63D190 (handler in ecx) fires the
+// event (0, 1, argument).
+class CGObjEventHandler;
+class CEventArg;
+CGObjEventHandler* GObj_GetEventHandler(CGObj* pObj);
+void GObjEventHandler_Fire(CGObjEventHandler* pHandler, int nZero, int nOne, CEventArg* pArg);
 // slot 60 (+0xF0): the second name of the player (the map +0x2268), "" without one.
 const char* GObjPC_GetName2(CGObjPC* pPC);
 // slot 335 (+0x53C): 1 for a player of the +0x22A8 map; sub_59AC40 on its block +0xA30.
@@ -43,15 +47,39 @@ int GObjPC_Slot335(CGObjPC* pPC);
 void GObjPC_59AC40(BYTE* pBlock);
 // sub_4DF6B0 (__stdcall): the last step of the world entry.
 void __stdcall GObjPC_OnEnteredWorld(CGObjPC* pPC);
-// slot 172 (+0x2B0): the object enters the world at the place; FALSE on failure.
-struct GOBJ_PLACE;
-BOOL GObj_EnterWorld(CGObj* pObj, DWORD dwWorldRegion, const GOBJ_PLACE* pPlace, BYTE byFlag);
+// The place of an object (+0x7C of a character, 0x18 bytes; sub_4115D0 copies it).
+struct GOBJ_PLACE
+{
+    DWORD   dw00;           // +00
+    DWORD   dw04;           // +04
+    WORD    wRegionID;      // +08 (x in the low byte, y in the high byte)
+    WORD    w0A;            // +0A
+    float   x;              // +0C
+    float   y;              // +10
+    float   z;              // +14
+};
+C_ASSERT(sizeof(GOBJ_PLACE) == 0x18);
+inline GOBJ_PLACE& GObj_Place(CGObj* pObj)
+{
+    return *(GOBJ_PLACE*)((BYTE*)pObj + 0x7C);
+}
+// slot 172 (+0x2B0): the object enters the world (world / region DWORD, the place twice by
+// value, the float of sub_48B840, the flag of the lobby entry); FALSE on failure.
+BOOL GObj_EnterWorld(CGObj* pObj, DWORD dwWorldRegion, GOBJ_PLACE place, GOBJ_PLACE place2,
+                     float f, DWORD dwFlag);
 // slot 391 (+0x61C): ActivatePC; FALSE on failure.
 BOOL GObjPC_Activate(CGObjPC* pPC);
-// sub_48B840 (player in ecx): the step before the world entry.
-void GObjPC_48B840(CGObjPC* pPC);
-// slot 124 (+0x1F0) of a character (2 or 3, 0xFF, a time in seconds).
-void GObjChar_Slot124(CGObjChar* pChar, BYTE byValue, BYTE byFF, float f);
+// sub_48B840 (player in esi): the step before the world entry; the float it leaves on the FPU
+// stack goes to slot 172.
+float GObjPC_PrepareWorldEntry(CGObjPC* pPC);
+// slot 124 (+0x1F0) of any object (2 or 3, 0xFF, a time in seconds): the object is told to
+// leave (GObjChar_Slot124 of GameServerExtern.h is the same slot).
+void GObj_Slot124(CGObj* pObj, BYTE byValue, BYTE byFF, float f);
+// The item data of an object (+0x34, then +0x18) and its float +0x84.
+inline const BYTE* GObj_Field34_18(CGObj* pObj)
+{
+    return *(const BYTE**)(*(BYTE**)((BYTE*)pObj + 0x34) + 0x18);
+}
 // slot 6 (+0x18), slot 309 (+0x4D4) of a character (sub_418110).
 int GObjChar_Slot6(CGObjChar* pChar, DWORD dwValue);
 int GObjChar_Slot309(CGObjChar* pChar, const BYTE* pRef, DWORD dwValue);
@@ -64,13 +92,12 @@ const char* GObj_GetCodeName(CGObj* pObj);
 // ---------------------------------------------------------------------------------------------
 // Provided by GS8 (CLobby, g_pLobby 0xD6A900)
 
-CLobbyEntry* Lobby_Find(CLobby* pLobby, DWORD dwJID);                       // sub_4024B0
 // sub_437BC0: the player left the game world (lobby, PC object); the result is returned by
 // CGame::OnPCDisconnected.
 int Lobby_OnPCLeftWorld(CLobby* pLobby, CGObjPC* pPC);
 // sub_437FC0: the users of the agent server that disconnected.
 void Lobby_OnAgentServerClosed(CLobby* pLobby, WORD wAgentServerID);
-// sub_437110: the BYTE the world entry passes on (the lobby entry in the argument).
+// sub_437110 (entry in ecx): the BYTE the world entry passes on.
 BYTE LobbyEntry_GetEnterFlag(CLobbyEntry* pEntry);
 
 // ---------------------------------------------------------------------------------------------
@@ -91,9 +118,6 @@ void GameWorldMgr_OnPCLeave(CGObjPC* pPC);
 // sub_489FC0 (factory, object): the object goes back to the factory; returns its ID, 0 when
 // it was not an object of the factory.
 DWORD GObjFactory_Release(CGObjFactory* pFactory, CGObj* pObj);
-// sub_63D190 (0, 1, argument): the object event of the removal.
-class CEventArg;
-void GameEvent_Fire(int nZero, int nOne, CEventArg* pArg);
 // sub_5BF150 (party manager, the party ID, player): the player joins the party of the entry.
 class CPartyManager;
 void PartyManager_RejoinParty(CPartyManager* pMgr, DWORD dwPartyID, CGObjPC* pPC);
