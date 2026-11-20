@@ -1,0 +1,665 @@
+#include "GameServer/MainProcess.h"
+
+#include <stdlib.h>
+#include <time.h>
+
+#include "BSNet/IBSNet.h"
+#include "BSNet/Msg.h"
+#include "ServerFramework/CertArch.h"
+#include "ServerFramework/OverlapJob.h"
+#include "ServerFramework/ServerBody.h"
+#include "ServerFramework/ServerDataExtern.h"
+#include "GameServer/GameServerExtern.h"
+
+using namespace ServerFramework;
+
+extern IBSNet* g_pBSNet;
+
+BS_IMPLEMENT_DYNCREATE(CMainProcess, &CServerProcessMain::classCServerProcessMain)
+
+CMainProcess* g_pMainProcess;
+DWORD g_dwShardManagerSession;
+
+// ---------------------------------------------------------------------------------------------
+// Construction
+
+CMainProcessSingleton::CMainProcessSingleton(CMainProcess* pThis)
+{
+    if (g_pMainProcess)
+        BSAssertFail();
+    g_pMainProcess = pThis;
+}
+
+CMainProcessSingleton::~CMainProcessSingleton()
+{
+    g_pMainProcess = NULL;
+}
+
+#pragma warning(push)
+#pragma warning(disable: 4355)  // 'this' used in base member initializer list
+CMainProcess::CMainProcess()
+    : CMainProcessSingleton(this)
+{
+    m_pMainTask = NULL;
+    m_dwLoopTick = 0;
+    for (int i = 0; i < 7; ++i)
+        m_apOverlapTask[i] = NULL;
+}
+#pragma warning(pop)
+
+CMainProcess::~CMainProcess()
+{
+    m_Lobby.Clear();
+}
+
+BOOL CMainProcess::InitGame()
+{
+    if (!PreInitGame())
+        return FALSE;
+    if (!Game_Initialize(&m_Game))
+        return FALSE;
+    GetSingleton_CGameWorldMgr();
+    GameWorldMgr_RequestGameWorlds();
+    return TRUE;
+}
+
+bool CMainProcess::PostJobToTask(COverlapJob_Local* pJob, CTask* pTask)
+{
+    if (!pJob || !pTask)
+        return false;
+    // Slot 9 of the game server's job classes (the AQ job part).
+    GameJob_OnPost(pJob);
+    return SendOverlapJob(pJob, pTask);
+}
+
+// ---------------------------------------------------------------------------------------------
+// Message loop
+
+DWORD CMainProcess::Run(volatile LONG* pbStop, int nIndex)
+{
+    srand(1);
+    srand((unsigned)time(NULL));
+    if (*pbStop == 1)
+        return 0;
+    DWORD dwLastTick = GetTickCount();
+    GetTickCount();
+    if (*pbStop)
+        return 0;
+    CTask* pTask = (CTask*)m_pOwner;
+    do
+    {
+        CMsg* pMsg = NULL;
+        DWORD dwStart = GetTickCount();
+        if (!pTask->m_pQueue)
+            BSAssertFail();
+        LONG nCount = pTask->m_pQueue ? pTask->m_pQueue->GetSize() : 0;
+        if (nCount > 0)
+        {
+            for (LONG i = 0; i < nCount; )
+            {
+                // A queue that fails ends the loop without a log.
+                if (pTask->m_pQueue->Pop(&pMsg, 0, FALSE) != 1)
+                    return 0;
+                if (pMsg)
+                {
+                    if (!nIndex)
+                        BSAssertFail();
+                    pMsg->m_pOwner = (void*)(INT_PTR)nIndex;
+                    Dispatch(pMsg, 0, 0, NULL);
+                    if (pMsg->m_lRefCount == 1)
+                        CheckMsgFullyConsumed(pMsg);
+                    g_pBSNet->ReleaseMsg(pMsg);
+                }
+                if (GetTickCount() - dwStart >= 3000)
+                    break;
+                ++i;
+            }
+        }
+        else
+        {
+            Sleep(1);
+        }
+        DWORD dwNow = GetTickCount();
+        DWORD dwElapsed = dwNow - dwLastTick;
+        m_dwLoopTick = dwNow;
+        dwLastTick = dwNow;
+        float fElapsed = (float)((double)dwElapsed / 1000.0);
+        if (g_pSelfBody && (g_pSelfBody->nState == 5 || g_pSelfBody->nState == 4))
+            Game_Update(&m_Game, fElapsed);
+    }
+    while (!*pbStop);
+    return 0;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Handlers
+
+struct MAIN_PROCESS_HANDLER
+{
+    WORD            wOpcode;
+    PFN_MSG_HANDLER pfn;
+};
+
+#define GS_HANDLER(op) { 0x##op, static_cast<PFN_MSG_HANDLER>(&CMainProcess::OnMsg_##op) }
+
+// The registration order of vf06.
+static const MAIN_PROCESS_HANDLER g_aMainProcessHandler[] =
+{
+    GS_HANDLER(6208),
+    GS_HANDLER(7802),
+    GS_HANDLER(7803),
+    GS_HANDLER(3012),
+    GS_HANDLER(7804),
+    GS_HANDLER(3C06),
+    GS_HANDLER(34B6),
+    GS_HANDLER(6903),
+    GS_HANDLER(3D02),
+    GS_HANDLER(3510),
+};
+
+#undef GS_HANDLER
+
+void CMainProcess::InitMsgHandlers()
+{
+    CServerProcessMain::InitMsgHandlers();
+    for (size_t i = 0; i < sizeof(g_aMainProcessHandler) / sizeof(g_aMainProcessHandler[0]);
+         ++i)
+    {
+        RegisterHandler(g_aMainProcessHandler[i].wOpcode, g_aMainProcessHandler[i].pfn);
+    }
+}
+
+void CMainProcess::OnUnhandledMsg(CMsg* pMsg, DWORD, DWORD, CMassiveMsg*)
+{
+    Game_OnUnhandledMsg(GetSingleton_CGame(), pMsg);
+}
+
+void CMainProcess::OnCordEstablished(SERVER_CORD* pCord, SERVER_BODY* pPeer)
+{
+    MainProcess_OnCordEstablished(pCord, pPeer);
+}
+
+void CMainProcess::OnCordClosed(SERVER_CORD*, SERVER_BODY* pPeer)
+{
+    Game_OnCordClosed(&m_Game, pPeer);
+}
+
+void CMainProcess::OnServerBodyStateChanged(SERVER_BODY* pBody, int nOldState)
+{
+    if (pBody->pModule == CertModule_FindByName("SR_ShardManager"))
+    {
+        int nState = g_pSelfBody->nState;
+        if ((nState == 5 || nState == 4) && pBody->nState == 4)
+        {
+            GetSingleton_CGameWorldMgr();
+            GameWorldMgr_RequestGameWorlds();
+        }
+    }
+    if (pBody->pModule != g_pSelfBody->pModule)
+        return;
+    if (pBody->nState == 5)
+    {
+        if (nOldState != 5)
+        {
+            Game_OnGameServerUp(GetSingleton_CGame(), pBody->wID);
+            GetSingleton_CMap();
+            Map_SetGameServerOnline(pBody->wID, TRUE);
+        }
+    }
+    else if (nOldState == 5)
+    {
+        Game_OnGameServerDown(GetSingleton_CGame(), pBody->wID);
+        GetSingleton_CMap();
+        Map_SetGameServerOnline(pBody->wID, FALSE);
+    }
+}
+
+// 0x6208 (agent): the client moved to another agent session; 1 when the lobby entry is in the
+// prepared state with that session, otherwise 2 and the entry is removed.
+void CMainProcess::OnMsg_6208(CMsg* pMsg, DWORD dwRelayID, DWORD, CMassiveMsg*)
+{
+    DWORD dwJID;
+    DWORD dwSession;
+    pMsg->Read(dwJID);
+    pMsg->Read(dwSession);
+    BYTE byResult = 2;
+    CLobbyEntry* pEntry = m_Lobby.Find(dwJID);
+    if (!pEntry)
+    {
+        LogPrintf(0x1000000, "Trying to switch session, Failed to find LobbyEntry! [JID: %d]",
+                  dwJID);
+        m_Lobby.Remove(dwJID);
+    }
+    else if (pEntry->m_nState != 1)
+    {
+        LogPrintf(0x1000000, "Trying to switch session, Invalid LOGIN sequence! [JID: %d]",
+                  dwJID);
+        m_Lobby.Remove(dwJID);
+    }
+    else if (pEntry->m_dwAgentSession != dwSession)
+    {
+        LogPrintf(0x1000000, "Trying to switch session, Client <--> Agent SessionID is "
+                             "different! [JID: %d]", dwJID);
+        m_Lobby.Remove(dwJID);
+    }
+    else
+    {
+        byResult = 1;
+    }
+    CMsg* pReply = g_pBSNet->AllocMsg(FALSE);
+    pReply->SetOpcode(GS_MSG_SWITCH_SESSION_ACK);
+    pReply->WriteBytes(&byResult, 1);
+    SendRelayReply(pMsg->m_dwSessionID, dwRelayID, pReply);
+}
+
+// Answer of the shard manager's login steps: {DWORD JID, BYTE 2, WORD error}.
+static CMsg* MainProcess_NewLoginError(WORD wOpcode, DWORD dwJID, WORD wError)
+{
+    CMsg* pReply = g_pBSNet->AllocMsg(FALSE);
+    pReply->SetOpcode(wOpcode);
+    BYTE byResult = 2;
+    pReply->WriteBytes(&dwJID, 4);
+    pReply->WriteBytes(&byResult, 1);
+    pReply->WriteBytes(&wError, 2);
+    return pReply;
+}
+
+// 0x7802 (shard manager): a player is prepared in the lobby; only errors are answered here.
+void CMainProcess::OnMsg_7802(CMsg* pMsg, DWORD dwRelayID, DWORD, CMassiveMsg*)
+{
+    DWORD dwJID = 0;
+    BYTE byMode = pMsg->ReadForwardOnly<BYTE>();
+    WORD wResult = m_Lobby.OnPrepareUser(pMsg, byMode, dwRelayID, &dwJID);
+    if (wResult == GS_LOGIN_OK)
+        return;
+    if (!dwJID)
+        BSAssertFail();
+    SendRelayReply(g_dwShardManagerSession, dwRelayID,
+                   MainProcess_NewLoginError(GS_MSG_PREPARE_USER_ACK, dwJID, wResult));
+}
+
+// 0x34B6 (client): the reset of the client was acknowledged.
+void CMainProcess::OnMsg_34B6(CMsg* pMsg, DWORD, DWORD, CMassiveMsg*)
+{
+    DWORD dwJID = pMsg->ReadForwardOnly<DWORD>();
+    if (m_Lobby.Find(dwJID))
+        m_Lobby.OnCharDataSavingCompleted(dwJID, TRUE);
+    else
+        LogPrintf(0x1000000, "SR_RESET_CLIENT_ACK:: Can't find LobbyEntry! [JID: %d]", dwJID);
+}
+
+// 0x7803 (shard manager): the character data goes to the client. Mode 3 is answered at once,
+// the others keep the relay for the 0x3012 answer.
+void CMainProcess::OnMsg_7803(CMsg* pMsg, DWORD dwRelayID, DWORD, CMassiveMsg*)
+{
+    DWORD dwJID = pMsg->ReadForwardOnly<DWORD>();
+    CLobbyEntry* pEntry = m_Lobby.Find(dwJID);
+    WORD wResult;
+    if (!pEntry)
+    {
+        LogPrintf(0x1000000, "SR_ENTERGAME_REQ:: Can't find LobbyEntry! [JID: %d]", dwJID);
+        wResult = GS_LOGIN_NO_ENTRY;
+    }
+    else
+    {
+        pEntry->m_dwLastTick = GetTickCount();
+        BYTE byMode = pEntry->m_byMode;
+        wResult = EnterGame(pMsg, pEntry);
+        if (wResult == GS_LOGIN_OK)
+        {
+            if (byMode == 0xFF)
+            {
+                BSAssertFail();
+            }
+            else if (byMode == 3)
+            {
+                CMsg* pReply = g_pBSNet->AllocMsg(FALSE);
+                pReply->SetOpcode(GS_MSG_ENTER_GAME_ACK);
+                BYTE byResult = 1;
+                pReply->WriteBytes(&dwJID, 4);
+                pReply->WriteBytes(&byResult, 1);
+                pReply->WriteBytes(&byMode, 1);
+                SendRelayReply(g_dwShardManagerSession, dwRelayID, pReply);
+                return;
+            }
+            // BUG(GS-003): EnterGame deleted the entry of every mode but 1 / 2 (it removes it
+            // from the lobby with GS_LOGIN_OK); the relay ID is written into freed memory.
+            pEntry->m_dwRelayID = dwRelayID;
+            return;
+        }
+    }
+    SendRelayReply(g_dwShardManagerSession, dwRelayID,
+                   MainProcess_NewLoginError(GS_MSG_ENTER_GAME_ACK, dwJID, wResult));
+}
+
+void MainProcess_LogInvalidPosition(CGObjPC* pPC)
+{
+    if (pPC && GObjPC_GetCharID(pPC))
+        LogPrintf(0x2000000, "Char Login Failed(Invalid Pos): %s", GObjPC_GetName(pPC));
+}
+
+void MainProcess_CheckLoginGameWorld(CGObjPC* pPC, BYTE byMode)
+{
+    if (byMode != 1 || !pPC)
+        return;
+    CGameWorldMgr* pMgr = GetSingleton_CGameWorldMgr();
+    GOBJ_POSITION pos;
+    CGameWorld* pWorld = GameWorldMgr_FindWorld(pMgr, GObjPC_GetPosition(pPC, &pos)->wGameWorldID);
+    if (!pWorld)
+    {
+        BSAssertFail();
+        DWORD dwCharID = GObjPC_GetCharID(pPC);
+        DWORD dwJID = GObjPC_GetJID(pPC);
+        LogPrintf(0x2000001, "invalidate GameWorld ID = %s [JID:%d, CharID:%d]",
+                  GObjPC_GetName(pPC), dwJID, dwCharID);
+        return;
+    }
+    if (GameWorld_CheckEnter(pWorld, pPC, GObjPC_GetPosition(pPC, &pos)->wRegionID) == 1)
+        return;
+    WORD wWorldID;
+    GOBJ_ENTRY_POINT point;
+    if (GameWorld_GetEntryPoint(pWorld, pPC, &wWorldID, &point) == 1)
+    {
+        float afPos[3] = { point.afPos[0], point.afPos[1], point.afPos[2] };
+        GObjPC_SetPosition(afPos, point.wRegionID, wWorldID, pPC);
+    }
+    else
+    {
+        BSAssertFail();
+    }
+}
+
+WORD CMainProcess::EnterGame(CMsg* pMsg, CLobbyEntry* pEntry)
+{
+    if (!pEntry)
+        BSAssertFail();
+    DWORD dwJID = pEntry->m_dwJID;
+    BYTE byMode = pEntry->m_byMode;
+    WORD wResult;
+    if (pEntry->m_nState != 1)
+    {
+        LogPrintf(0x1000000, "EnterGame:: Invalid LOGIN sequence!", dwJID);
+        wResult = GS_LOGIN_BAD_SEQUENCE;
+    }
+    else if (!pEntry->m_pPC)
+    {
+        LogPrintf(0x1000000, "LobbyEntry Character Instance Pointer is NULL!! [JID: %d]", dwJID);
+        wResult = GS_LOGIN_NO_ENTRY;
+    }
+    else
+    {
+        CGObjPC* pPC = pEntry->m_pPC;
+        WORD wValue = 0;
+        pMsg->Read(wValue);
+        GObjPC_SetEnterGameValue(pPC, wValue);
+        if (byMode == 1)
+        {
+            CMsg* pBegin = GObjPC_AllocClientMsg(pPC, GS_MSG_CHAR_DATA_BEGIN);
+            BYTE byOne = 1;
+            pBegin->WriteBytes(&byOne, 1);
+            GObjPC_SendClientMsg(pPC, pBegin);
+        }
+        switch (byMode)
+        {
+        case 1:
+        case 2:
+        {
+            DWORD dwElapsed = pEntry->m_dwLastTick - pEntry->m_dwPrepareTick;
+            if (dwElapsed > 60000)
+                LogPrintf(0, "[JID: %d]ElapsedTime Before MyCharacterData: %dms", dwJID,
+                          dwElapsed);
+            pEntry->m_fElapsed = 0.0f;
+            pEntry->m_nState = 2;
+            // A login inside a running siege goes back to the saved return point (names of
+            // the checks provisional).
+            GOBJ_POSITION pos;
+            if (byMode == 1
+                && GameWorldMgr_IsSiegeWorld(GetSingleton_CGameWorldMgr(),
+                                             GObjPC_GetPosition(pPC, &pos)->wGameWorldID)
+                && SiegeFortressMgr_IsSiegeRunning(GetSingleton_CSiegeFortressMgr()))
+            {
+                WORD wGameWorldID = GObjPC_GetPosition(pPC, &pos)->wGameWorldID;
+                GameWorldMgr_OnLoginInSiegeWorld(GetSingleton_CGameWorldMgr(), wGameWorldID);
+                float afPos[3] = { 0.0f, 0.0f, 0.0f };
+                DWORD dwRegion = 0;
+                DWORD dwWorld = 0;
+                GObjPC_GetReturnPoint(pPC, (WORD*)&dwRegion, afPos, &dwWorld);
+                if (!(WORD)dwRegion
+                    || !MapFindValue(GameReferenceData_GetRegionMap(
+                                         GetSingleton_CGameReferenceData()),
+                                     (DWORD)(WORD)dwRegion)
+                    || !GameWorldMgr_CanReturnTo(GetSingleton_CGameWorldMgr(), dwWorld))
+                {
+                    wResult = GS_LOGIN_ENTER_WORLD_FAILED;
+                    break;
+                }
+                GObjPC_SetPosition(afPos, (WORD)dwRegion, dwWorld, pPC);
+            }
+            MainProcess_CheckLoginGameWorld(pPC, byMode);
+            GObjPC_PrepareEnterWorld(pPC);
+            GObjPC_SendEnterWorldData(pPC);
+            if (m_ShardInfo.bServerEventSystem == 1)
+            {
+                SendServerEventDataForEnterGame(GetSingleton_CServerEventMiddleman(), pPC);
+                SendServerEventRemainRewardTimeForEnterGame(GetSingleton_CServerEventMiddleman(),
+                                                            pPC);
+            }
+            // The entry stays in the lobby until 0x3012.
+            return GS_LOGIN_OK;
+        }
+        case 3:
+            GObjPC_SendEnterWorldData(pPC);
+            if (Game_EnterWorld(GetSingleton_CGame(), pEntry))
+            {
+                wResult = GS_LOGIN_OK;
+                break;
+            }
+            MainProcess_LogInvalidPosition(pPC);
+            LogPrintf(0x1000000, "CMainProcess::EnterGame, Game::EnterWorld() failed!! [JID: %d]",
+                      dwJID);
+            wResult = GS_LOGIN_ENTER_WORLD_FAILED;
+            break;
+        case 4:
+            LogPrintf(0x1000000, "WHO ARE YOU!!! [JID: %d]", dwJID);
+            BSAssertFail();
+            wResult = GS_LOGIN_BAD_SEQUENCE;
+            break;
+        default:
+            wResult = GS_LOGIN_OK;
+            break;
+        }
+    }
+    // Mode 3 and the unknown modes leave the lobby here as well, with GS_LOGIN_OK (GS-003).
+    m_Lobby.Remove(dwJID);
+    return wResult;
+}
+
+// 0x3012 (client): the client is ready; the player enters the game world and the 0x7803 relay
+// of the shard manager gets its answer (or 0xB003 goes unrelayed without one).
+void CMainProcess::OnMsg_3012(CMsg* pMsg, DWORD, DWORD, CMassiveMsg*)
+{
+    DWORD dwJID = pMsg->ReadForwardOnly<DWORD>();
+    DWORD dwRelayID = 0;
+    BYTE byMode = 0;
+    WORD wResult;
+    CLobbyEntry* pEntry = m_Lobby.Find(dwJID);
+    if (pEntry)
+    {
+        byMode = pEntry->m_byMode;
+        DWORD dwNow = GetTickCount();
+        pEntry->m_dwLastTick = dwNow;
+        DWORD dwElapsed = dwNow - pEntry->m_dwPrepareTick;
+        if (dwElapsed > 60000)
+            LogPrintf(0, "[JID: %d]ElapsedTime Before ReadyToPlay: %dms", dwJID, dwElapsed);
+        dwRelayID = pEntry->m_dwRelayID;
+        if (pEntry->m_nState == 2)
+        {
+            if (Game_EnterWorld(GetSingleton_CGame(), pEntry))
+            {
+                wResult = GS_LOGIN_OK;
+            }
+            else
+            {
+                MainProcess_LogInvalidPosition(pEntry->m_pPC);
+                LogPrintf(0x1000000, "SR_READY_TO_PLAY, Game::EnterWorld() failed!! [JID: %d]",
+                          dwJID);
+                wResult = GS_LOGIN_ENTER_WORLD_FAILED;
+            }
+        }
+        else
+        {
+            LogPrintf(0x1000000, "SR_READY_TO_PLAY, Invalid LOGIN sequence!! [JID: %d]", dwJID);
+            wResult = GS_LOGIN_BAD_SEQUENCE;
+        }
+    }
+    else
+    {
+        LogPrintf(0x1000000, "SR_READY_TO_PLAY, can't find LobbyEntry!! [JID: %d]", dwJID);
+        wResult = GS_LOGIN_NO_ENTRY;
+    }
+    m_Lobby.Remove(dwJID);
+    CMsg* pReply = g_pBSNet->AllocMsg(FALSE);
+    pReply->SetOpcode(GS_MSG_ENTER_GAME_ACK);
+    BYTE byResult;
+    if (wResult == GS_LOGIN_OK)
+    {
+        byResult = 1;
+        pReply->WriteBytes(&dwJID, 4);
+        pReply->WriteBytes(&byResult, 1);
+        pReply->WriteBytes(&byMode, 1);
+    }
+    else
+    {
+        byResult = 2;
+        pReply->WriteBytes(&dwJID, 4);
+        pReply->WriteBytes(&byResult, 1);
+        pReply->WriteBytes(&wResult, 2);
+    }
+    if (dwRelayID)
+        SendRelayReply(g_dwShardManagerSession, dwRelayID, pReply);
+    else
+        MainProcess_SendToShardManager(pReply);
+}
+
+// 0x7804 (shard manager): logout. A player still in the lobby is dropped (0x7005 {JID, 4}), one
+// in the world is logged out (0xB004 {JID, 1}).
+void CMainProcess::OnMsg_7804(CMsg* pMsg, DWORD dwRelayID, DWORD, CMassiveMsg*)
+{
+    DWORD dwJID = pMsg->ReadForwardOnly<DWORD>();
+    CLobbyEntry* pEntry = m_Lobby.Detach(dwJID);
+    CMsg* pReply;
+    BYTE byResult;
+    if (pEntry)
+    {
+        delete pEntry;
+        pReply = g_pBSNet->AllocMsg(FALSE);
+        pReply->SetOpcode(GS_MSG_LOGOUT_LOBBY_ACK);
+        byResult = 4;
+    }
+    else
+    {
+        CGObjPC* pPC = Game_FindPCByJID(dwJID);
+        if (pPC)
+            GObjPC_Logout(pPC, FALSE);
+        pReply = g_pBSNet->AllocMsg(FALSE);
+        pReply->SetOpcode(GS_MSG_LOGOUT_ACK);
+        byResult = 1;
+    }
+    pReply->WriteBytes(&dwJID, 4);
+    pReply->WriteBytes(&byResult, 1);
+    SendRelayReply(g_dwShardManagerSession, dwRelayID, pReply);
+}
+
+// 0x6903 (shard manager): a DWORD of the player (+0x2300).
+void CMainProcess::OnMsg_6903(CMsg* pMsg, DWORD, DWORD, CMassiveMsg*)
+{
+    DWORD dwJID;
+    DWORD dwValue;
+    pMsg->Read(dwJID);
+    pMsg->Read(dwValue);
+    CGObjPC* pPC = Game_FindPCByJID(dwJID);
+    if (pPC)
+        GObjPC_Field2300(pPC) = dwValue;
+}
+
+void sShardInfo_Read(sShardInfo* pInfo, CMsg* pMsg)
+{
+    pMsg->Read(pInfo->nLocale);
+    pMsg->Read(pInfo->bTeenage);
+    pMsg->Read(pInfo->b05);
+    *pMsg >> pInfo->strCrestFtpUrl;
+    pMsg->Read(pInfo->bRequestPeriod);
+    pMsg->Read(pInfo->bSiegeRunning);
+    pMsg->Read(pInfo->bTaxPeriod);
+    pMsg->Read(pInfo->stPrevSiegeBegin);
+    pMsg->Read(pInfo->stSiegeBegin);
+    pMsg->Read(pInfo->stSiegeEnd);
+    pMsg->Read(pInfo->stPeriodBegin);
+    pMsg->Read(pInfo->stPeriodEnd);
+    *pMsg >> pInfo->strBillingServerUrl;
+    pMsg->Read(pInfo->byMeterRateFirstHour);
+    pMsg->Read(pInfo->byMeterRateSecondHour);
+    pMsg->Read(pInfo->bFlagEvent);
+    pMsg->Read(pInfo->bBattleArenaRandom);
+    pMsg->Read(pInfo->bBattleArenaParty);
+    pMsg->Read(pInfo->bBattleArenaGuild);
+    pMsg->Read(pInfo->bBattleArenaJob);
+    pMsg->Read(pInfo->bArenaMatchOccupy);
+    pMsg->Read(pInfo->bArenaMatchPoint);
+    pMsg->Read(pInfo->bArenaMatchFlag);
+    pMsg->Read(pInfo->wBattleArenaFlags);
+    pMsg->Read(pInfo->bServerEventSystem);
+}
+
+// 0x3C06 (shard manager): the shard information. The billing URL goes to the multi-farm CGI
+// caller; the meter rate hours are taken when 0 < first < second < 24.
+void CMainProcess::OnMsg_3C06(CMsg* pMsg, DWORD, DWORD, CMassiveMsg*)
+{
+    sShardInfo_Read(&m_ShardInfo, pMsg);
+    if (!g_pCgiCallForMuiltiFarmMgr)
+        BSAssertFail();
+    CgiCallForMuiltiFarmMgr_SetBaseURL(g_pCgiCallForMuiltiFarmMgr,
+                                       m_ShardInfo.strBillingServerUrl.c_str());
+    BYTE byFirst = m_ShardInfo.byMeterRateFirstHour;
+    BYTE bySecond = m_ShardInfo.byMeterRateSecondHour;
+    BYTE* pMeterRate = MeterRateConfig_GetStatic();
+    if (byFirst && bySecond && byFirst < 24 && bySecond < 24 && byFirst < bySecond)
+    {
+        pMeterRate[0] = byFirst;
+        pMeterRate[1] = bySecond;
+    }
+}
+
+// 0x3D02 (shard manager): a packet for the player's client, {DWORD JID, WORD opcode, payload}.
+void CMainProcess::OnMsg_3D02(CMsg* pMsg, DWORD, DWORD, CMassiveMsg*)
+{
+    DWORD dwJID;
+    WORD wOpcode;
+    pMsg->Read(dwJID);
+    pMsg->Read(wOpcode);
+    CGObjPC* pPC = Game_FindPCByJID(dwJID);
+    if (!pPC)
+    {
+        pMsg->SkipRemaining();
+        return;
+    }
+    CMsg* pOut = GObjPC_AllocClientMsg(pPC, wOpcode);
+    pOut->CopyPayloadFrom(pMsg, 1);
+    GObjPC_SendClientMsg(pPC, pOut);
+}
+
+// 0x3510 (shard manager): the open market request of the player.
+void CMainProcess::OnMsg_3510(CMsg* pMsg, DWORD, DWORD, CMassiveMsg*)
+{
+    DWORD dwJID = 0;
+    pMsg->Read(dwJID);
+    CGObjPC* pPC = Game_FindPCByJID(dwJID);
+    if (!pPC)
+    {
+        pMsg->SkipRemaining();
+        return;
+    }
+    if (!g_pOpenMarketMgr)
+        BSAssertFail();
+    OpenMarketMgr_OnRequest(pPC);
+}
