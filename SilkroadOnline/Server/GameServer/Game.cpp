@@ -27,10 +27,13 @@ float g_fGameSlowElapsed = 0.0f;                // 0xD6A8F0
 DWORD g_dwGameSecondElapsed = 0;                // 0xD6A8F4
 DWORD g_dwQueryCountSum = 0;                    // 0xCC3F90
 DWORD g_dwQueryCountSeconds = 0;                // 0xCC3F94
+// The query counts of the last ten 10 s periods (Game_StoreQueryCounts).
+DWORD g_dwQueryCountShown = 0;                  // 0xCC3F98
+int   g_nQueryCountSlot = 0;                    // 0xCC3F9C
+DWORD g_adwQueryCountHistory[10] = { 0 };       // 0xCC3FA0
 
 // The timings of the object update (the "Game Update" / "Msg Dispatch" monitors).
-DWORD g_dwSlowPassStartTick = 0;                // 0xC669B0
-DWORD g_dwSlowPassTick = 0;                     // 0xC669AC (GetTickCount_wrap_2)
+GAME_TICK_STAT g_SlowPassStat = { 0 };          // 0xC669AC (average +10: 0xC669BC)
 DWORD g_dwUpdateC669C8 = 0;                     // 0xC669C8
 DWORD g_dwUpdateStartTick = 0;                  // 0xC669CC
 DWORD g_dwUpdateTickSum = 0;                    // 0xC669D0
@@ -45,7 +48,6 @@ DWORD g_dwMsgCount = 0;                         // 0xC669F0
 DWORD g_dwMsgAverage = 0;                       // 0xC669F4
 DWORD g_dwMsgAveragePeriod = 0;                 // 0xC669F8 (set by the settings)
 DWORD g_dwMsgAverageCopy = 0;                   // 0xC669FC
-DWORD g_dwSlowPassMinTick = 0;                  // 0xC669BC (set by the settings)
 
 namespace
 {
@@ -360,6 +362,35 @@ int CGame::CountActiveRegions()
 // ---------------------------------------------------------------------------------------------
 // Timer jobs
 
+// sub_41D370: every 10 s of the 1 s job. The count of the period goes into the ring of ten;
+// the shown value is always slot 0 of the ring, not the slot just written.
+void Game_StoreQueryCounts()
+{
+    g_adwQueryCountHistory[g_nQueryCountSlot] = g_dwQueryCountSum;
+    g_dwQueryCountSum = 0;
+    g_dwQueryCountSeconds = 0;
+    g_nQueryCountSlot = (g_nQueryCountSlot + 1) % 10;
+    g_dwQueryCountShown = g_adwQueryCountHistory[0];
+}
+
+// GetTickCount_wrap_2 (0x41D3C0, the record in esi): the end of a timed pass. Adds the time
+// since dwStartTick; after dwPeriod passes the average replaces both copies and the sums restart.
+void GameTickStat_End(GAME_TICK_STAT* pStat)
+{
+    DWORD dwElapsed = GetTickCount() - pStat->dwStartTick;
+    ++pStat->dwCount;
+    pStat->dwSum += dwElapsed;
+    if (pStat->dwCount >= pStat->dwPeriod)
+    {
+        DWORD dwAverage = pStat->dwSum / pStat->dwPeriod;
+        pStat->dw00 = 0;
+        pStat->dwAverageCopy = dwAverage;
+        pStat->dwAverage = dwAverage;
+        pStat->dwSum = 0;
+        pStat->dwCount = 0;
+    }
+}
+
 // sub_414140
 void CGame::OnTimer_1s()
 {
@@ -462,12 +493,12 @@ void CGame::Update(float fElapsed)
         g_fGameUpdateElapsed = 0.0f;
     }
 
-    if ((int)(m_fFrameTime * 1000.0) >= (int)(g_dwUpdateAverage + g_dwSlowPassMinTick)
+    if ((int)(m_fFrameTime * 1000.0) >= (int)(g_dwUpdateAverage + g_SlowPassStat.dwAverage)
         || g_fGameSlowElapsed >= 3.0f)
     {
-        g_dwSlowPassStartTick = GetTickCount();
+        g_SlowPassStat.dwStartTick = GetTickCount();
         UpdateSlow();
-        GameTick_Start(&g_dwSlowPassTick);
+        GameTickStat_End(&g_SlowPassStat);
         g_fGameSlowElapsed = 0.0f;
     }
 }
