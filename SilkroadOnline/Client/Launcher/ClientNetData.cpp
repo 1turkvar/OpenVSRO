@@ -21,32 +21,32 @@ CClientNetData::CClientNetData()
 
 CClientNetData::~CClientNetData()
 {
-    for (ClientServerEntryVector::iterator it = m_vecServers.begin(); it != m_vecServers.end();
+    for (ClientNoticeVector::iterator it = m_vecNotices.begin(); it != m_vecNotices.end();
          ++it)
     {
         if (*it)
             delete *it;
     }
-    m_vecServers.clear();
+    m_vecNotices.clear();
 
-    if (m_listE8.size())
+    if (m_listFarms.size())
     {
-        for (ClientIDNameList::iterator it = m_listE8.begin(); it != m_listE8.end(); ++it)
+        for (ClientFarmList::iterator it = m_listFarms.begin(); it != m_listFarms.end(); ++it)
         {
             if (*it)
                 delete *it;
         }
-        m_listE8.clear();
+        m_listFarms.clear();
     }
 
-    if (m_listF4.size())
+    if (m_listShards.size())
     {
-        for (ClientIDNameList::iterator it = m_listF4.begin(); it != m_listF4.end(); ++it)
+        for (ClientShardList::iterator it = m_listShards.begin(); it != m_listShards.end(); ++it)
         {
             if (*it)
                 delete *it;
         }
-        m_listF4.clear();
+        m_listShards.clear();
     }
 
     if (m_listPatchFiles.size())

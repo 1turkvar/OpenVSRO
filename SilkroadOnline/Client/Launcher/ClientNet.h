@@ -2,24 +2,23 @@
 
 #include <winsock2.h>
 #include <windows.h>
-#include <map>
-#include <string>
 #include <utility>
 
 #include "BSNet/NetEngine.h"
+#include "Launcher/LauncherStl.h"
 #include "Launcher/ClientNetData.h"
 
 class CMsg;
 class CTask;
 
 // Gateway addresses tried by CClientNet::Start in map order: (gateway ID, host name or IP).
-typedef std::map<DWORD, std::pair<BYTE, std::string> > GatewayAddrMap;
+typedef LMap<DWORD, std::pair<BYTE, LString> >::Type GatewayAddrMap;
 
 // Launcher opcodes sent by CClientNet.
 enum
 {
-    LAUNCHER_MSG_NOTIFY_2F01        = 0x2F01,   // posted to the client task
-    LAUNCHER_MSG_NOTIFY_2F02        = 0x2F02,
+    LAUNCHER_MSG_CONNECT_DOWNLOAD   = 0x2F01,   // posted to the client task
+    LAUNCHER_MSG_CANCEL_DOWNLOAD    = 0x2F02,
     LAUNCHER_MSG_PEER_HELLO         = 0x2013,   // datagram to a peer
     GATEWAY_MSG_SHARD_LIST_REQ      = 0x6101,
     GATEWAY_MSG_LOGIN_REQ           = 0x6102,
@@ -44,20 +43,25 @@ enum
 #define CLIENTNET_ERR_NO_PEER 0x8002
 
 // Shared status block next to the network object (0x50ca70, 0x3C bytes); only the string has a
-// constructor.
+// constructor. The download part is the lParam of the progress notification 0x13F6.
 struct CLIENTNET_SHARED
 {
-    DWORD       dw0;            // +0
-    std::string strArg;         // +4   Start's pszArg
-    DWORD       dw20;           // +20
-    BYTE        b24;            // +24
-    DWORD       dw28;           // +28
-    DWORD       dw2C;           // +2C
-    BYTE        b30;            // +30
-    DWORD       adw34[2];       // +34
+    DWORD               dwDownloading;  // +0   connected to the download server
+    LString             strClientPath;  // +4   Start's pszClientPath; files are received below
+    DWORD               dwFileCount;    // +20
+    BYTE                byTotalPercent; // +24
+    DWORD               dwFilesDone;    // +28
+    CLIENT_PATCH_FILE*  pCurrentFile;   // +2C
+    BYTE                byFilePercent;  // +30
+    BYTE                b34;            // +34  from 0x6902
+    BYTE                b35;            // +35  from 0x6902
+    DWORD               dw38;           // +38  from 0x6902
 };
 
-C_ASSERT(FIELD_OFFSET(CLIENTNET_SHARED, dw20) == 0x20);
+C_ASSERT(FIELD_OFFSET(CLIENTNET_SHARED, dwFileCount) == 0x20);
+C_ASSERT(FIELD_OFFSET(CLIENTNET_SHARED, pCurrentFile) == 0x2C);
+C_ASSERT(FIELD_OFFSET(CLIENTNET_SHARED, b34) == 0x34);
+C_ASSERT(FIELD_OFFSET(CLIENTNET_SHARED, dw38) == 0x38);
 C_ASSERT(sizeof(CLIENTNET_SHARED) == 0x3C);
 
 // The launcher's network object (g_ClientNet 0x50cab0, vftable 32 slots): owns the engine
@@ -75,7 +79,8 @@ public:
     virtual BYTE Start(DWORD dwStartMode, DWORD dwTaskParam, BYTE byLocale,
                        const char* pszClientName, DWORD dwVersion,
                        const GatewayAddrMap* pGateways, BYTE* pbyGatewayID, WORD wPort,
-                       const char* pszArg, DWORD dwUnused, DWORD dw1CC);           // 0
+                       const char* pszClientPath, DWORD dwUnused,
+                       DWORD bUseMsgQueue);                                         // 0
     // 0x402950
     virtual void Shutdown();                                                        // 1
     // 0x402be0 / 0x402c50: only while connected to the gateway.
@@ -89,9 +94,10 @@ public:
     virtual BOOL Reconnect();                                                       // 5
     // 0x402e70
     virtual bool OpenDatagram();                                                    // 6
-    // 0x402b70 / 0x402ba0: posts an empty message to the client task.
-    virtual bool PostNotify2F01();                                                  // 7
-    virtual bool PostNotify2F02();                                                  // 8
+    // 0x402b70 / 0x402ba0: posts an empty message to the client task (CClientProcess
+    // connects to the download server / cancels the download).
+    virtual bool PostConnectDownload();                                                  // 7
+    virtual bool PostCancelDownload();                                                  // 8
     // 0x402980
     virtual CMsg* AllocMsg(WORD wOpcode, BOOL bEncrypted);                          // 9
     // 0x4029b0
@@ -101,8 +107,8 @@ public:
     // 0x402e00, 0x402200, 0x402210, 0x402220, 0x402230
     virtual CQueMT9x<CMsg>* GetRecvQueue();                                         // 12
     virtual ClientPatchFileList* GetPatchFileList();                                // 13
-    virtual ClientIDNameList* GetListE8();                                          // 14
-    virtual ClientIDNameList* GetListF4();                                          // 15
+    virtual ClientFarmList* GetFarmList();                                          // 14
+    virtual ClientShardList* GetShardList();                                        // 15
     virtual CLIENTNET_SHARED* GetShared();                                          // 16
     // 0x402eb0: datagram message with the own slot and the pair value of (own slot, bySlot)
     // (0xFFFF when out of the table).
@@ -112,7 +118,7 @@ public:
     // 0x403010
     virtual int SendPeerHello(BYTE bySlot);                                         // 19
     // 0x402fe0
-    virtual void GetLocalAddress(DWORD* pdwIP, std::string* pstrHostName);          // 20
+    virtual void GetLocalAddress(DWORD* pdwIP, LString* pstrHostName);              // 20
     // 0x403040: copies the unread part of pMsg to every other peer, then releases pMsg.
     virtual LONG BroadcastToPeers(CMsg* pMsg);                                      // 21
     // 0x403150
@@ -121,19 +127,20 @@ public:
     virtual int GetFileTime(const char* pszPath, FILETIME* pftLastWrite);           // 23
     virtual BOOL IsFileTime(const char* pszPath, DWORD dwLow, DWORD dwHigh);        // 24
     // 0x402e10, 0x402e20, 0x402e30, 0x402970, 0x4022b0, 0x401000
-    virtual ClientServerEntryVector* GetServerEntries();                            // 25
+    virtual ClientNoticeVector* GetNotices();                                       // 25
     virtual BOOL IsConnected();                                                     // 26
-    virtual void GetStrings1D0(std::string* pstr1D0, std::string* pstr1EC);         // 27
+    virtual void GetBlockInfo(LString* pstrReason, LString* pstrEndTime);           // 27
     virtual BYTE IsConnecting();                                                    // 28
+    // Copies the 0x6902 data (+34..+3B) as two dwords.
     virtual void GetShared34(DWORD* pdw);                                           // 29
-    virtual void SetDword4(DWORD dw);                                               // 30
+    virtual void SetShardListFormat(DWORD dwFormat);                                // 30
     // 0x402390, scalar deleting 0x402370
     virtual ~CClientNet();                                                          // 31
 
 public:
-    DWORD       m_dw4;              // +4   not initialised
-    CNetEngine  m_NetEngine;        // +8
-    CTask*      m_pClientTask;      // +3DC task of the CClientProcess proactor
+    DWORD       m_dwShardListFormat;    // +4   not initialised; see ReadShardList
+    CNetEngine  m_NetEngine;            // +8
+    CTask*      m_pClientTask;          // +3DC task of the CClientProcess proactor
 };
 
 C_ASSERT(FIELD_OFFSET(CClientNet, m_NetEngine) == 8);

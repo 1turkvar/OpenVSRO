@@ -34,11 +34,11 @@ CClientNet::~CClientNet()
 
 // BUG(LD-005): a failure after the engine was initialised leaves it running and g_pBSNet set,
 // so the next Start skips the setup and works without a client task.
-// BUG(LD-006): pszArg is copied before the NULL test further down.
+// BUG(LD-006): pszClientPath is copied before the NULL test further down.
 BYTE CClientNet::Start(DWORD dwStartMode, DWORD dwTaskParam, BYTE byLocale,
                        const char* pszClientName, DWORD dwVersion,
                        const GatewayAddrMap* pGateways, BYTE* pbyGatewayID, WORD wPort,
-                       const char* pszArg, DWORD, DWORD dw1CC)
+                       const char* pszClientPath, DWORD, DWORD bUseMsgQueue)
 {
     g_pClientNetData->m_bConnecting = 1;
 
@@ -77,7 +77,7 @@ BYTE CClientNet::Start(DWORD dwStartMode, DWORD dwTaskParam, BYTE byLocale,
     }
 
     g_pClientNetData->m_strClientName.assign(pszClientName, strlen(pszClientName));
-    g_ClientNetShared.strArg.assign(pszArg, strlen(pszArg));
+    g_ClientNetShared.strClientPath.assign(pszClientPath, strlen(pszClientPath));
 
     g_pClientNetData->m_byLocale = byLocale;
     g_pClientNetData->m_dwVersion = dwVersion;
@@ -96,10 +96,10 @@ BYTE CClientNet::Start(DWORD dwStartMode, DWORD dwTaskParam, BYTE byLocale,
     g_pClientNetData->m_dwLocalIP = dwLocalIP;
     g_pClientNetData->m_strLocalHostName.assign(pHost->h_name, strlen(pHost->h_name));
 
-    std::string strHost;
+    LString strHost;
     for (GatewayAddrMap::const_iterator it = pGateways->begin(); it != pGateways->end(); ++it)
     {
-        strHost.assign(it->second.second, 0, std::string::npos);
+        strHost.assign(it->second.second, 0, LString::npos);
         *pbyGatewayID = it->second.first;
         if (!g_pBSNet->Connect(strHost.c_str(), wPort, NULL, g_dwClientTaskID, 0))
             continue;
@@ -108,19 +108,19 @@ BYTE CClientNet::Start(DWORD dwStartMode, DWORD dwTaskParam, BYTE byLocale,
         g_pClientNetData->m_dwConnectTick = GetTickCount();
         g_pClientNetData->m_dwLastSendTick = GetTickCount();
         g_pClientNetData->m_bReconnecting = 0;
-        g_pClientNetData->m_strServerHost.assign(strHost, 0, std::string::npos);
+        g_pClientNetData->m_strServerHost.assign(strHost, 0, LString::npos);
         g_pClientNetData->m_wServerPort = wPort;
-        g_pClientNetData->m_b159 = 0;
-        if (!pszArg || !lstrlenA(pszArg))
+        g_pClientNetData->m_bPatchNeeded = 0;
+        if (!pszClientPath || !lstrlenA(pszClientPath))
             return CLIENTNET_START_OK_NO_ARG;
 
-        g_pClientNetData->m_strArg.assign(pszArg, strlen(pszArg));
-        g_ClientNetShared.dw0 = 0;
-        g_ClientNetShared.dw20 = 0;
-        g_ClientNetShared.b24 = 0;
-        g_ClientNetShared.dw2C = 0;
-        g_ClientNetShared.b30 = 0;
-        g_pClientNetData->m_dw1CC = dw1CC;
+        g_pClientNetData->m_strClientPath.assign(pszClientPath, strlen(pszClientPath));
+        g_ClientNetShared.dwDownloading = 0;
+        g_ClientNetShared.dwFileCount = 0;
+        g_ClientNetShared.byTotalPercent = 0;
+        g_ClientNetShared.pCurrentFile = NULL;
+        g_ClientNetShared.byFilePercent = 0;
+        g_pClientNetData->m_bUseMsgQueue = bUseMsgQueue;
         return CLIENTNET_START_OK;
     }
 
@@ -163,7 +163,7 @@ void CClientNet::RequestShardListPing()
 
 bool CClientNet::Login(const char* pszID, const char* pszPassword, WORD wShardID, BYTE byFlag)
 {
-    if (!g_pClientNetData->m_listF4.size())
+    if (!g_pClientNetData->m_listShards.size())
         return false;
     DWORD dwMode = g_pClientNetData->m_dwStartMode;
     if (dwMode != 2 && dwMode != 3)
@@ -180,7 +180,7 @@ bool CClientNet::Login(const char* pszID, const char* pszPassword, WORD wShardID
     g_pClientNetData->m_strUserID.assign(pszID, strlen(pszID));
     g_pClientNetData->m_strPassword.assign(pszPassword, strlen(pszPassword));
     g_pClientNetData->m_byLoginFlag = byFlag;
-    std::string& strID = g_pClientNetData->m_strUserID;
+    LString& strID = g_pClientNetData->m_strUserID;
     _strlwr_s((char*)strID.c_str(), strID.size() + 1);
     return true;
 }
@@ -192,9 +192,9 @@ BOOL CClientNet::Reconnect()
                                         g_pClientNetData->m_strUserID.end());
     g_pClientNetData->m_strPassword.erase(g_pClientNetData->m_strPassword.begin(),
                                           g_pClientNetData->m_strPassword.end());
-    g_pClientNetData->m_str3C.erase(g_pClientNetData->m_str3C.begin(),
-                                    g_pClientNetData->m_str3C.end());
-    g_pClientNetData->m_w58 = 0;
+    g_pClientNetData->m_strAgentHost.erase(g_pClientNetData->m_strAgentHost.begin(),
+                                           g_pClientNetData->m_strAgentHost.end());
+    g_pClientNetData->m_wAgentPort = 0;
     g_pClientNetData->m_dwServerType = 0;
     g_pBSNet->DisconnectSession(g_pClientNetData->m_dwSessionID, 1);
     g_pClientNetData->m_dwSessionID = 0;
@@ -222,18 +222,18 @@ bool CClientNet::OpenDatagram()
     return g_pBSNet->OpenDatagramSocket(0) == 0;
 }
 
-bool CClientNet::PostNotify2F01()
+bool CClientNet::PostConnectDownload()
 {
-    CMsg* pMsg = AllocMsg(LAUNCHER_MSG_NOTIFY_2F01, FALSE);
+    CMsg* pMsg = AllocMsg(LAUNCHER_MSG_CONNECT_DOWNLOAD, FALSE);
     m_pClientTask->m_pQueue->Push(pMsg);
     return true;
 }
 
-bool CClientNet::PostNotify2F02()
+bool CClientNet::PostCancelDownload()
 {
     if (!g_pBSNet)
         return false;
-    CMsg* pMsg = AllocMsg(LAUNCHER_MSG_NOTIFY_2F02, FALSE);
+    CMsg* pMsg = AllocMsg(LAUNCHER_MSG_CANCEL_DOWNLOAD, FALSE);
     m_pClientTask->m_pQueue->Push(pMsg);
     return true;
 }
@@ -274,14 +274,14 @@ ClientPatchFileList* CClientNet::GetPatchFileList()
     return &g_pClientNetData->m_listPatchFiles;
 }
 
-ClientIDNameList* CClientNet::GetListE8()
+ClientFarmList* CClientNet::GetFarmList()
 {
-    return &g_pClientNetData->m_listE8;
+    return &g_pClientNetData->m_listFarms;
 }
 
-ClientIDNameList* CClientNet::GetListF4()
+ClientShardList* CClientNet::GetShardList()
 {
-    return &g_pClientNetData->m_listF4;
+    return &g_pClientNetData->m_listShards;
 }
 
 CLIENTNET_SHARED* CClientNet::GetShared()
@@ -334,10 +334,10 @@ int CClientNet::SendPeerHello(BYTE bySlot)
     return SendToPeer(bySlot, pMsg);
 }
 
-void CClientNet::GetLocalAddress(DWORD* pdwIP, std::string* pstrHostName)
+void CClientNet::GetLocalAddress(DWORD* pdwIP, LString* pstrHostName)
 {
     *pdwIP = g_pClientNetData->m_dwLocalIP;
-    pstrHostName->assign(g_pClientNetData->m_strLocalHostName, 0, std::string::npos);
+    pstrHostName->assign(g_pClientNetData->m_strLocalHostName, 0, LString::npos);
 }
 
 LONG CClientNet::BroadcastToPeers(CMsg* pMsg)
@@ -383,9 +383,9 @@ BOOL CClientNet::IsFileTime(const char* pszPath, DWORD dwLow, DWORD dwHigh)
         && dwHigh == ft.dwHighDateTime && dwLow == ft.dwLowDateTime;
 }
 
-ClientServerEntryVector* CClientNet::GetServerEntries()
+ClientNoticeVector* CClientNet::GetNotices()
 {
-    return &g_pClientNetData->m_vecServers;
+    return &g_pClientNetData->m_vecNotices;
 }
 
 BOOL CClientNet::IsConnected()
@@ -393,10 +393,10 @@ BOOL CClientNet::IsConnected()
     return g_pClientNetData->m_dwSessionID != 0;
 }
 
-void CClientNet::GetStrings1D0(std::string* pstr1D0, std::string* pstr1EC)
+void CClientNet::GetBlockInfo(LString* pstrReason, LString* pstrEndTime)
 {
-    pstr1D0->assign(g_pClientNetData->m_str1D0, 0, std::string::npos);
-    pstr1EC->assign(g_pClientNetData->m_str1EC, 0, std::string::npos);
+    pstrReason->assign(g_pClientNetData->m_strBlockReason, 0, LString::npos);
+    pstrEndTime->assign(g_pClientNetData->m_strBlockEndTime, 0, LString::npos);
 }
 
 BYTE CClientNet::IsConnecting()
@@ -406,11 +406,11 @@ BYTE CClientNet::IsConnecting()
 
 void CClientNet::GetShared34(DWORD* pdw)
 {
-    pdw[0] = g_ClientNetShared.adw34[0];
-    pdw[1] = g_ClientNetShared.adw34[1];
+    // Two dwords: b34, b35 and the padding, then dw38.
+    memcpy(pdw, &g_ClientNetShared.b34, 8);
 }
 
-void CClientNet::SetDword4(DWORD dw)
+void CClientNet::SetShardListFormat(DWORD dwFormat)
 {
-    m_dw4 = dw;
+    m_dwShardListFormat = dwFormat;
 }
