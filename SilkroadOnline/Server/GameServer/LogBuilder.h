@@ -192,7 +192,7 @@ inline BYTE GObjChar_GetMurderState(CGObjChar* pChar)
 {
     return *(*(BYTE**)((BYTE*)pChar + 0x30) + 0x0C);
 }
-// Provided by GS32: sub_4D4B80 (pet in eax), the HGP of the pet record (+0x34, WORD +0x68).
+// sub_4D4B80 (pet in eax; GObjCOS_Pet.cpp): the HGP of the pet record (+0x34, WORD +0x68).
 WORD GObjCOS_GetHGP(CGObj* pObj);
 
 // sub_46C3E0 (reference data in ecx, fortress ID in edi; FillCharLog, sub_62A520): the
