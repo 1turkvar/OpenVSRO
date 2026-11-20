@@ -42,6 +42,7 @@
 #include "GameServer/GItemEquip.h"
 #include "GameServer/GItemMonsterCapsule.h"
 #include "GameServer/GObjChar.h"
+#include "GameServer/GObjSiegeStruct.h"
 #include "GameServer/GSkillObject.h"
 #include "GameServer/GStorageOP.h"
 
@@ -1452,7 +1453,7 @@ void CGItemExpendable::UpgradeFortressStruct(DWORD dwFortressID, const BYTE* pSp
         *pwResult = 0x18E3;
         return;
     }
-    BYTE* pRequest = SiegeRequest_Alloc();
+    BYTE* pRequest = (BYTE*)SiegeFortressStruct_Alloc();
     *(DWORD*)(pRequest + 0x08) = dwFortressID;
     *(DWORD*)(pRequest + 0x0C) = GObjPC_GetGuildID(OwnerPC());
     *(DWORD*)(pRequest + 0x10) = *(const DWORD*)pSpot;

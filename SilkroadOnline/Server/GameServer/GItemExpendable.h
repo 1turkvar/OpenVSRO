@@ -295,9 +295,8 @@ void SiegeFortress_SpawnGuard(CSiegeFortress* pFortress, const float* pPos, CGOb
 // Initialize_20 (0x6226B0; fortress in eax): builds the structure of the spot.
 void SiegeFortress_BuildStruct(CSiegeFortress* pFortress, CGObjPC* pPC, DWORD dwGuildID,
                                DWORD dwSpotID, DWORD dwRefObjID, DWORD dwMaxHP);
-// sub_4CED70 (GS31): a new request block (+4 set to 1); Initialize_23 (0x6228F0; fortress in
-// eax): queues the request of the player.
-BYTE* SiegeRequest_Alloc();
+// sub_4CED70 SiegeFortressStruct_Alloc (GObjSiegeStruct.h): a new structure block (+4 set to
+// 1); Initialize_23 (0x6228F0; fortress in eax): queues the request of the player.
 // CGObjChar slot 402 (+0x648): the spot ID of a fortress structure.
 int GObjChar_Slot402(CGObj* pObj);
 void SiegeFortress_AddRequest(CSiegeFortress* pFortress, CGObjPC* pPC, BYTE* pRequest,
