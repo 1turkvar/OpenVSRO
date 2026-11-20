@@ -33,6 +33,7 @@
 #include "GameServer/PCStaticAvatar.h"
 #include "GameServer/AQAvatarSpecial.h"
 #include "GameServer/Transaction.h"
+#include "GameServer/AQStorageUpdater.h"
 
 namespace
 {
@@ -1905,4 +1906,278 @@ void CGItemExpendable::vf309(CMsg* pMsg, WORD* pwResult, int* pnUsed, DWORD dwAr
     }
     // TypeID4 1 .. 3 without the reference, Params[0] or the skill.
     BSAssertFail();
+}
+
+// ---------------------------------------------------------------------------------------------
+// The COS items (slots 327 and 328)
+
+void CGItemExpendable::vf327(CMsg* pMsg, WORD* pwResult, DWORD dwArg3)
+{
+    // The third argument of slot 306 is the out pointer of the target ID here.
+    DWORD* pdwTarget = (DWORD*)(DWORD_PTR)dwArg3;
+    WORD wTypeID;
+    BYTE byTID3 = (BYTE)((*GetTID(&wTypeID) >> 7) & 0xF);
+    BYTE byTID4 = (BYTE)((*GetTID(&wTypeID) >> 11) & 0x1F);
+    if (byTID3 == 2)
+    {
+        if (byTID4 != 7)
+        {
+            BSAssertFail();
+            return;
+        }
+        // The status potion of a pet of the owner.
+        DWORD dwTargetID = pMsg->ReadForwardOnly<DWORD>();
+        CGObj* pTarget = GObj_Cast(Game_FindObjectByID(dwTargetID));
+        if (!pTarget || !pTarget->IsCOS() || GObjChar_Slot271(pTarget) == 1 ||
+            pTarget->IsMercenary() == 1 ||
+            *(CGObjPC* const*)((const BYTE*)pTarget + 0x1CD8) != m_pOwner)
+        {
+            *pwResult = 3;
+            return;
+        }
+        int anParams[6] = { 0, 0, 0, 0, 0, 0 };
+        GetParams6(anParams);
+        GObjCharStatus_ApplyPotion((BYTE*)pTarget + 0xD30, anParams, 0, NULL, NULL);
+        *pdwTarget = dwTargetID;
+        *pwResult = 1;
+        return;
+    }
+    if (byTID3 != 1)
+    {
+        BSAssertFail();
+        return;
+    }
+    switch (byTID4)
+    {
+    case 4:
+    case 5:
+    case 7:
+    {
+        // The HP / MP potion of a pet of the owner (the game ID in the packet).
+        int nCoolID = 0;
+        if (!GObjPC_CheckItemCooldown(m_pOwner, &nCoolID, this))
+        {
+            *pwResult = 0x185B;
+            return;
+        }
+        int nHP = 0;
+        int nMP = 0;
+        BOOL bOverTime;
+        GetPotionAmounts(&nHP, &bOverTime, &nMP);
+        if (nHP <= 0 && nMP <= 0)
+        {
+            *pwResult = 2;
+            return;
+        }
+        if ((WORD)(pMsg->m_wWritePos - pMsg->m_wReadPos) < 4)
+        {
+            *pwResult = 0x1811;
+            return;
+        }
+        DWORD dwTargetID = pMsg->ReadForwardOnly<DWORD>();
+        CGObj* pTarget = GObj_Cast(Game_FindObjectByID(dwTargetID));
+        if (!pTarget || *(CGObjPC* const*)((const BYTE*)pTarget + 0x1CD8) != m_pOwner)
+        {
+            *pwResult = 0x1871;
+            return;
+        }
+        if (pTarget->IsMercenary() == 1)
+        {
+            *pwResult = 3;
+            return;
+        }
+        if (GObjChar_Slot271(pTarget) == 1)
+        {
+            *pwResult = 3;
+            return;
+        }
+        if (((const BYTE*)pTarget)[0xD34] & 0x20)
+        {
+            // In this state the HP potion takes HP; the MP comes back at once.
+            pTarget->ConsumeHpMp(nHP, 0, 0x20);
+            GObjChar_Recover((CGObjChar*)pTarget, 0, nMP, 0x20);
+        }
+        else
+        {
+            GObjChar_Recover((CGObjChar*)pTarget, nHP, nMP, 0x20);
+        }
+        GObjPC_StartItemCooldown(m_pOwner, nCoolID, 1.1f);
+        *pdwTarget = pTarget->m_dwGameID;
+        *pwResult = 1;
+        return;
+    }
+    case 6:
+    {
+        // The revival of the dead pet of a summoner item in the inventory.
+        if (GObj_Cast(m_pOwner)->IsPC() != 1)
+            BSAssertFail();
+        BYTE bySlot = pMsg->ReadForwardOnly<BYTE>();
+        CGStorage* pStorage = (CGStorage*)((BYTE*)m_pOwner + 0x1C10);
+        if (!pStorage)
+            BSAssertFail();
+        if (bySlot == 0xFF || bySlot > *(const int*)((const BYTE*)pStorage + 0x1C))
+        {
+            BSAssertFail();
+            *pwResult = 0x1806;
+            return;
+        }
+        CGItem* pItem = GStorage_GetItem(pStorage, bySlot);
+        if (!pItem || !pItem->IsContainerSummonerItem())
+        {
+            *pwResult = 3;
+            return;
+        }
+        BYTE* pData = pItem->vf303();
+        if (!pData)
+        {
+            *pwResult = 3;
+            return;
+        }
+        CInstanceCOS* pCOS = *(CInstanceCOS**)(pData + 4);
+        if (!pCOS || (pCOS->State & 1))
+        {
+            *pwResult = 3;
+            return;
+        }
+        const RefObjChar* pRefChar = static_cast<const RefObjChar*>(pCOS->m_pRefObj);
+        pCOS->SetColumn(&InstanceCOSData::State, (BYTE)(pCOS->State ^ 1));
+        pCOS->SetColumn(&InstanceCOSData::HP, pRefChar->MaxHP);
+        pCOS->SetColumn(&InstanceCOSData::MP, pRefChar->MaxMP);
+        float fHGP = (float)((int)((WORD)pCOS->HGP * 100) / 10000.0);
+        if (fHGP < 30.0)
+            pCOS->SetColumn(&InstanceCOSData::HGP, (short)3000);
+        std::string strName(pCOS->GetName());
+        AQ_COSManipulator* pJob = AQ_COSManipulator::Alloc();
+        if (!pJob->Init((DWORD_PTR)pCOS, COS_OP_UPDATE, m_pOwner, (DWORD_PTR)pItem))
+        {
+            pJob->ReturnToPool();
+            *pwResult = 0x1811;
+            return;
+        }
+        if (!GameDBJob_Post(pJob, 1))
+        {
+            *pwResult = 0x1811;
+            return;
+        }
+        GetSingleton_CLogBuilder()->LogChar(strName.c_str(), m_pOwner, 0xD9, 0, 0);
+        *pwResult = 1;
+        return;
+    }
+    case 9:
+    {
+        // The HGP of a summoned pet: Params[0] percent more, up to 100 (10000).
+        DWORD dwCOSID = pMsg->ReadForwardOnly<DWORD>();
+        if (GObj_Cast(m_pOwner)->IsPC() != 1)
+            BSAssertFail();
+        CGObj* pCOSObj = GObjPC_FindCOS((BYTE*)m_pOwner + 0x1CE8, dwCOSID);
+        if (!pCOSObj || !GObjChar_Slot270(pCOSObj))
+        {
+            *pwResult = 3;
+            return;
+        }
+        CInstanceCOS* pCOS = static_cast<CInstanceCOS*>(pCOSObj->m_pRecord);
+        float fHGP = (float)((int)((WORD)pCOS->HGP * 100) / 10000.0);
+        if (!(fHGP < 99.0f))
+        {
+            *pwResult = 0x18B3;
+            return;
+        }
+        const RefObjItem* pRef =
+            static_cast<const RefObjItem*>(GItemExpendable_Record(this)->m_pRefObj);
+        int nAdd = pRef->Params[0].Param * 10000 / 100;
+        if (nAdd < 1 || nAdd >= 10000)
+            BSAssertFail();
+        DWORD dwOldHGP = (WORD)pCOS->HGP;
+        DWORD dwHGP = dwOldHGP + nAdd;
+        if (dwHGP < 1)
+            dwHGP = 1;
+        else if (dwHGP >= 10000)
+            dwHGP = 10000;
+        pCOS->SetColumn(&InstanceCOSData::HGP, (short)dwHGP);
+        // The subject of the job is the old HGP value (the record is not passed).
+        AQ_COSManipulator* pJob = AQ_COSManipulator::Alloc();
+        if (!pJob->Init(dwOldHGP, COS_OP_UPDATE_HGP, m_pOwner, (DWORD_PTR)pCOSObj))
+        {
+            pJob->ReturnToPool();
+            *pwResult = 0x1811;
+            return;
+        }
+        if (!GameDBJob_Post(pJob, 1))
+        {
+            *pwResult = 0x1811;
+            return;
+        }
+        *pdwTarget = dwCOSID;
+        *pwResult = 1;
+        return;
+    }
+    default:
+        BSAssertFail();
+        return;
+    }
+}
+
+void CGItemExpendable::vf328(CMsg* pMsg, WORD* pwResult, int* pnUsed, DWORD dwArg4)
+{
+    WORD wTypeID;
+    if (((*GetTID(&wTypeID) >> 11) & 0x1F) != 12)
+    {
+        BSAssertFail();
+        return;
+    }
+    // The rent time of the pet of a summoner item: Params[0] minutes more.
+    BYTE bySlot = pMsg->ReadForwardOnly<BYTE>();
+    CGItem* pSummoner = NULL;
+    CInstanceCOS* pCOS = (CInstanceCOS*)(DWORD_PTR)FindSummonerItem(bySlot, &pSummoner, pwResult);
+    if (*pwResult != 1)
+        return;
+    const RefObjCommonRow* pRefCOS = pCOS->m_pRefObj;
+    if (!pRefCOS)
+        BSAssertFail();
+    WORD wCOSTypeID = pRefCOS->TypeID;
+    if (!RefTypeID_Is(wCOSTypeID, 1, 1, 2, 3, 4))
+    {
+        *pwResult = 0x18B8;
+        return;
+    }
+    const RefObjItem* pRef =
+        static_cast<const RefObjItem*>(GItemExpendable_Record(this)->m_pRefObj);
+    TIMESTAMP_STRUCT ts = pCOS->RentEndTime;
+    CDateTime dtNow = CDateTime::GetCurrent();
+    CDateTime dtEnd(ts.year, ts.month, ts.day, ts.hour, ts.minute, ts.second);
+    if ((dtEnd - dtNow).GetTotalSeconds() <= 0)
+        dtEnd = CDateTime(dtNow);
+    CDateTime dtNew = dtEnd + CTimeSpan(0, 0, pRef->Params[0].Param, 0);
+    ts.year = (SQLSMALLINT)dtNew.GetYear();
+    ts.month = (SQLUSMALLINT)dtNew.GetMonth();
+    ts.day = (SQLUSMALLINT)dtNew.GetDay();
+    ts.hour = (SQLUSMALLINT)dtNew.GetHour();
+    ts.minute = (SQLUSMALLINT)dtNew.GetMinute();
+    ts.second = (SQLUSMALLINT)dtNew.GetSecond();
+    pCOS->SetColumn(&InstanceCOSData::RentEndTime, ts);
+    if (!(pCOS->State & 1))
+        pCOS->SetColumn(&InstanceCOSData::State, (BYTE)(pCOS->State | 1));
+    AQ_COSManipulator* pJob = AQ_COSManipulator::Alloc();
+    if (!pJob->Init(*(const DWORD*)((const BYTE*)pSummoner + 8), COS_OP_UPDATE_RENTTIME,
+                    m_pOwner, (DWORD_PTR)pCOS))
+    {
+        pJob->ReturnToPool();
+        *pwResult = 2;
+        return;
+    }
+    if (!GameDBJob_Post(pJob, 1))
+    {
+        *pwResult = 2;
+        return;
+    }
+    std::string strName("!!Nonamed!!");
+    if (pCOS->GetName() && lstrlenA(pCOS->GetName()) > 0)
+        strName.assign(pCOS->GetName());
+    char szDesc[0x400];
+    StringCchPrintfA(szDesc, 0x400, " TargetCOS ID[%d] Name[%s]", pCOS->ID, strName.c_str());
+    std::string strLog;
+    GM_FormatTimestamp(&strLog, &ts);
+    strLog.append(szDesc);
+    GetSingleton_CLogBuilder()->LogChar(strLog.c_str(), m_pOwner, 0xDB, 0, 0);
+    *pwResult = 1;
 }

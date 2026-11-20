@@ -128,9 +128,13 @@ public:
     // 0x4A0740: GItemExpendable_IsFullStack (GItemExpendableUse.h, GS24).
     virtual int vf325();                                        // 325
     virtual void vf326() {}                                     // 326 nullsub_7
-    // Pending (GS23b).
-    virtual void vf327(CMsg* pMsg, WORD* pwResult, DWORD dwArg3); // 327 0x49D240
-    virtual void vf328(CMsg* pMsg, WORD* pwResult, int* pnArg3, DWORD dwArg4); // 328 0x49D8F0
+    // 0x49D240: the items of a pet: TypeID 1-4 / 5 / 7 an HP / MP potion of the pet (game ID
+    // DWORD), 1-6 the revival of the dead pet of a summoner item (inventory slot BYTE), 1-9 its
+    // HGP (COS ID DWORD), 2-7 a status potion of the pet. dwArg3 is the DWORD* that gets the
+    // target's ID.
+    virtual void vf327(CMsg* pMsg, WORD* pwResult, DWORD dwArg3); // 327
+    // 0x49D8F0 (TypeID4 12): Params[0] minutes more rent time of the pet of a summoner item.
+    virtual void vf328(CMsg* pMsg, WORD* pwResult, int* pnArg3, DWORD dwArg4); // 328
     virtual void vf329(CMsg* pMsg, WORD* pwResult, DWORD dwArg3); // 329 0x49CF90
     virtual void vf330(CMsg* pMsg, WORD* pwResult, DWORD dwArg3); // 330 0x49CC80
 
@@ -374,3 +378,11 @@ void GServiceItem_Slot13(CGServiceItem* pItem, int nValue);
 int GServiceItem_Slot28(CGServiceItem* pItem);
 // sub_655640 (end time in ecx, now pushed): the time left.
 DWORD GServiceItem_GetRemain(int nEndTime, int nNow);
+
+// Provided by GS35 .. GS41 (CGObjChar / CGObjPC) for slot 327.
+// CGObjChar slots 270 (+0x438) / 271 (+0x43C).
+int GObjChar_Slot270(CGObj* pObj);
+int GObjChar_Slot271(CGObj* pObj);
+// sub_4FC0C0 (the COS list +0x1CE8 of the player in edi, ID pushed): the summoned COS, NULL
+// without one.
+CGObj* GObjPC_FindCOS(BYTE* pCOSList, DWORD dwCOSID);
