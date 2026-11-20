@@ -152,7 +152,7 @@ int RefData_LoadGachaItemSet(CReferenceData* pData, CDBRecord* pRecord);
 int RefData_BuildGachaItemSet(CReferenceData* pData, RefTableEntry* pTable, unsigned int nSlot);
 // CRefInstanceGenerator::BuildWinLoseRewardTable (0x4ab710): m_mapWinLoseReward from the gacha
 // item sets. WIN sets: rows by their second ID (+0x10); LOSE sets: rows by the running total of
-// their share of 10000 points.
+// their share of 10000 points. m_vecGachaItemSet is emptied afterwards.
 void RefData_BuildWinLoseRewardTable(CReferenceData* pData);
 
 // CRefInstanceGenerator::FindObjByCodeName (0x4a0980, the name of the analysis): the rent item

@@ -323,6 +323,9 @@ void RefData_BuildWinLoseRewardTable(CReferenceData* pData)
         }
         RefGacha_BuildLoseSet(pData, dwSetID, mapWeight, pSet, pReward);
     }
+    // The row vector is emptied (end = begin); the rows stay referenced by the reward maps.
+    vecRow.clear();
+    mapWeight.clear();
     for (RefWinLoseSetMap::iterator it = mapSet.begin(); it != mapSet.end(); ++it)
         delete it->second;
 }
