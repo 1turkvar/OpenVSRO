@@ -126,7 +126,7 @@ BOOL GObjPC_IsInFreeBattleTeam(CGObjPC* pPC);
 // equipment item; 1 or the error.
 WORD GObjPC_CheckTrijobEquip(CGObjPC* pPC, BYTE byKind);
 // slot 336 (+0x540)
-int GObjPC_Slot336(CGObjPC* pPC);
+int GObjPC_IsRiding(CGObjPC* pPC);
 
 // ---------------------------------------------------------------------------------------------
 // The abilities and magic options by the plus of the item (RefAbilityByItemOptLevel /

@@ -268,8 +268,8 @@ GObjUserMap::iterator* RegionCell_GetObjects(CGObj* pObj, void* pCell,
 // Provided by GS34 / GS36 (CGObjChar) and the monster part
 
 // slots 355 (+0x58C), 393 (+0x624) and 405 (+0x654) of a character.
-BOOL GObjChar_Slot355(CGObjChar* pChar, CGObjChar* pTarget, int nOne);
-BOOL GObjChar_Slot393(CGObjChar* pChar, CGObjChar* pTarget, int nOne, bool* pbOut);
+BOOL GObjChar_IsEnemy(CGObjChar* pChar, CGObjChar* pTarget, int nOne);
+BOOL GObjChar_CheckAttackable(CGObjChar* pChar, CGObjChar* pTarget, int nOne, bool* pbOut);
 WORD GObjChar_Slot405(CGObjChar* pChar);
 // The object +0x188 of a monster (its owner's game ID at +0xBC), NULL without one.
 inline const BYTE* GObjMonster_Get188(CGObjChar* pMonster)

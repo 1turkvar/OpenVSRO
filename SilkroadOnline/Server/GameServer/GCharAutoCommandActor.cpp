@@ -330,7 +330,7 @@ void CGCharAutoCommandActor::Stop(BOOL bStopMove)
     }
     if (m_pOwner && m_pOwner->m_pCmdSource)
     {
-        m_pOwner->m_pCmdSource->Slot07(0x10, 0, 0);
+        m_pOwner->m_pCmdSource->OnEvent(0x10, 0, 0);
         if (bStopMove)
             m_pOwner->m_AutoNavigator.Stop(TRUE);
     }
@@ -492,7 +492,7 @@ void CGCharAutoCommandActor::OnRequest(CMsg* pMsg, BOOL bReject)
         SendResult(3, 0x4004);
         return;
     }
-    if ((byType == AUTO_CMD_ATTACK || byType == AUTO_CMD_SKILL) && m_pOwner->vf336())
+    if ((byType == AUTO_CMD_ATTACK || byType == AUTO_CMD_SKILL) && m_pOwner->IsRiding())
     {
         pMsg->SkipRemaining();
         SendResult(3, 0x4004);
@@ -818,7 +818,7 @@ BOOL CGCharAutoCommandActor::HandleAttack(sAutoCommand* pCmd, WORD* pwError)
     {
     case AUTO_CMD_STATE_INIT:
     {
-        if (m_pOwner->vf360())
+        if (m_pOwner->IsCasting())
             return FALSE;
         if (!CheckTarget(pCmd))
             return FALSE;
@@ -948,11 +948,11 @@ BOOL CGCharAutoCommandActor::HandlePickup(sAutoCommand* pCmd, WORD* pwError)
     {
     case AUTO_CMD_STATE_INIT:
     {
-        WORD wResult = m_pOwner->vf387(TargetID(pCmd->m_pTarget));
+        WORD wResult = m_pOwner->CheckPickItem(TargetID(pCmd->m_pTarget));
         *pwError = wResult;
         if (wResult != 1 && wResult != 4)
         {
-            m_pOwner->m_pCmdSource->Slot07(0x10, (DWORD)pCmd, wResult);
+            m_pOwner->m_pCmdSource->OnEvent(0x10, (DWORD)pCmd, wResult);
             if (m_pOwner->IsPC() == 1)
             {
                 GObjPC_SendError((CGObjPC*)m_pOwner, 0xB034, *pwError);
@@ -1026,7 +1026,7 @@ BOOL CGCharAutoCommandActor::HandlePickup(sAutoCommand* pCmd, WORD* pwError)
             m_pOwner->m_pCmdSource->ReleaseCmdMsg(pMsg);
             return FALSE;
         }
-        m_pOwner->m_pCmdSource->Slot07(0x11, (DWORD)&pCmd, 0);
+        m_pOwner->m_pCmdSource->OnEvent(0x11, (DWORD)&pCmd, 0);
         AutoCommand_SetState(pCmd, AUTO_CMD_STATE_WAIT);
         return TRUE;
     }

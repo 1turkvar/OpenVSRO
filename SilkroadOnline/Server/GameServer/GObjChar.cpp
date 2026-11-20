@@ -71,10 +71,10 @@ void CGObjChar::Reset()
     m_dwLastAbnormal = 0;
     m_bySendAbnormal = 0;
     m_wDirty = 0;
-    m_byA2D = 1;
-    m_byA2C = 1;
+    m_byRegenHP = 1;
+    m_byRegenMP = 1;
     m_setInteractionPerGObj.clear();
-    m_dwA28 = 0;
+    m_dwLastAttackerID = 0;
     m_bModified = FALSE;
     m_vecModifier.erase(m_vecModifier.begin(), m_vecModifier.end());
     // +0x04 of the last place is kept.
@@ -86,8 +86,8 @@ void CGObjChar::Reset()
     m_apBindingOptionOP[1] = NULL;
     m_apBindingOptionOP[2] = NULL;
     m_apBindingOptionOP[3] = NULL;
-    m_Storage1.m_pOwner = this;
-    m_Storage2.m_pOwner = this;
+    m_Inventory.m_pOwner = this;
+    m_AvatarInventory.m_pOwner = this;
 }
 
 BOOL CGObjChar::Initialize(DWORD dwWorldLayer, DWORD dwGameID, CInstanceObj* pRecord,
@@ -95,9 +95,9 @@ BOOL CGObjChar::Initialize(DWORD dwWorldLayer, DWORD dwGameID, CInstanceObj* pRe
 {
     if (!CGObjMobile::Initialize(dwWorldLayer, dwGameID, pRecord, dwArg4, dwArg5))
         return FALSE;
-    if (!vf349(dwArg5))
+    if (!CreateInventory(dwArg5))
         return FALSE;
-    if (!vf352(dwArg5))
+    if (!CreateAvatarInventory(dwArg5))
         return FALSE;
 
     m_AsyncJobMgr.ResetTick();
@@ -142,8 +142,8 @@ void CGObjChar::Release()
 {
     if (!g_pGame || !g_pShardDB)
         return;
-    m_Storage1.Clear();
-    m_Storage2.Clear();
+    m_Inventory.Clear();
+    m_AvatarInventory.Clear();
     if (m_pCmdSource)
     {
         m_pCmdSource->Destroy();
@@ -513,7 +513,7 @@ BOOL CGObjChar::SetCmdSource(CCmdSource* pSource)
 void CGObjChar::SetChangeObjActiveState()
 {
     if (m_pCmdSource && !IsPC())
-        m_pCmdSource->Slot07(15, 0, 0);
+        m_pCmdSource->OnEvent(15, 0, 0);
 }
 
 void CGObjChar::PumpCmds()
@@ -533,7 +533,7 @@ void CGObjChar::PumpCmds()
             }
             else if (FilterMsg(pMsg) == 1)
             {
-                vf376(pMsg);
+                DispatchMsg(pMsg);
             }
             else
             {
@@ -573,7 +573,7 @@ void __stdcall GObjPC_PumpNetMsg(CGObjPC* pPC)
 // ---------------------------------------------------------------------------------------------
 // The slots of CGObjChar
 
-void CGObjChar::vf316(CGObjChar* pChar, DWORD dwFlags)
+void CGObjChar::OnRelationNotify(CGObjChar* pChar, DWORD dwFlags)
 {
     if (IsPC() != 1)
         BSAssertFail();
@@ -604,7 +604,7 @@ void CGObjChar::vf316(CGObjChar* pChar, DWORD dwFlags)
     }
 }
 
-int CGObjChar::vf319(int nArg1, int nArg2, int nArg3, int nArg4, int nArg5)
+int CGObjChar::TakeDamage(int nArg1, int nArg2, int nArg3, int nArg4, int nArg5)
 {
     void* pController = m_WorldContext.m_pController;
     if (!pController)
@@ -627,7 +627,7 @@ void CGObjChar::Despawn()
     WorldContextController_Slot9(pController, this);
 }
 
-int CGObjChar::vf393(int nArg1, int nArg2, int nArg3)
+int CGObjChar::CheckAttackable(int nArg1, int nArg2, int nArg3)
 {
     void* pController = m_WorldContext.m_pController;
     if (!pController)
@@ -649,7 +649,7 @@ int CGObjChar::CallController3(int nArg)
     return WorldContextController_Slot3(pController, this, nArg);
 }
 
-int CGObjChar::vf355(int nArg, BYTE byValue)
+int CGObjChar::IsEnemy(int nArg, BYTE byValue)
 {
     m_byAllowFilter = byValue;
     int nResult = CallController3(nArg);
@@ -721,17 +721,17 @@ BYTE CGObjChar::NextShareIndex(BYTE byIndex, BYTE byCount)
     return byNext;
 }
 
-void CGObjChar::vf312(DWORD dwArg1, DWORD dwArg2)
+void CGObjChar::OffsetItemDurability(DWORD dwArg1, DWORD dwArg2)
 {
     BSAssertFail();
 }
 
-void CGObjChar::vf386(DWORD dwArg1)
+void CGObjChar::StorageOperation(DWORD dwArg1)
 {
     BSAssertFail();
 }
 
-void CGObjChar::vf342(BYTE byValue)
+void CGObjChar::SetAsyncQueryPending(BYTE byValue)
 {
     if (byValue != m_pLifeState[4])
         m_pLifeState[4] = byValue;
@@ -772,14 +772,14 @@ void CGObjChar::SetMotionState(BYTE byState, BYTE byNext, float fTime)
     }
 }
 
-void CGObjChar::vf345()
+void CGObjChar::InitParams()
 {
-    vf346(1);
+    LoadRefParams(1);
     m_Param.Update();
     UpdateSpeed();
 }
 
-void CGObjChar::vf348(BYTE byValue)
+void CGObjChar::StopActions(BYTE byValue)
 {
     if (IsMoving())
         StopMove(GetMoveAngle(), 1);
@@ -794,27 +794,27 @@ void CGObjChar::vf348(BYTE byValue)
         m_SkillBlock.Stop(0);
 }
 
-CGItem* CGObjChar::GetStorage1Item(int nSlot)
+CGItem* CGObjChar::GetInventoryItem(int nSlot)
 {
-    return m_Storage1.GetItem(nSlot);
+    return m_Inventory.GetItem(nSlot);
 }
 
-BOOL CGObjChar::Storage1ItemExists()
+BOOL CGObjChar::InventoryHasItem()
 {
-    return GStorage_ItemExists(&m_Storage1, 0);
+    return GStorage_ItemExists(&m_Inventory, 0);
 }
 
-CGItem* CGObjChar::GetStorage2Item(int nSlot)
+CGItem* CGObjChar::GetAvatarInventoryItem(int nSlot)
 {
-    return m_Storage2.GetItem(nSlot);
+    return m_AvatarInventory.GetItem(nSlot);
 }
 
-BOOL CGObjChar::Storage2ItemExists()
+BOOL CGObjChar::AvatarInventoryHasItem()
 {
-    return GStorage_ItemExists(&m_Storage2, 0);
+    return GStorage_ItemExists(&m_AvatarInventory, 0);
 }
 
-BOOL CGObjChar::vf360()
+BOOL CGObjChar::IsCasting()
 {
     return m_SkillBlock.m_pCasting || m_SkillBlock.m_dw214;
 }
@@ -824,7 +824,7 @@ void CGObjChar::SaveLastPlace()
     m_LastPlace = GObj_Place(this);
 }
 
-void CGObjChar::vf361()
+void CGObjChar::BroadcastPosition()
 {
     SaveLastPlace();
     CMsg* pMsg = GameMsg_Alloc(0x3028);
@@ -848,14 +848,14 @@ void CGObjChar::PostInitialize()
     m_nLastMP = GetCurMP();
 }
 
-void CGObjChar::vf370()
+void CGObjChar::ReleaseRelations()
 {
     CPublisher::ObserverSet& set = m_RelationMgr.m_Publisher.m_setObservers;
     for (CPublisher::ObserverSet::iterator it = set.begin(); it != set.end(); ++it)
     {
         CGObjChar* pChar = (*it)->m_pOwner;
         if (pChar)
-            pChar->vf348(0);
+            pChar->StopActions(0);
     }
     m_RelationMgr.Reset();
 }
@@ -880,7 +880,7 @@ void CGObjChar::StopMove(float fAngle, int nArg2)
     if (!IsMoving())
         return;
     CGObjMobile::StopMove(fAngle, 1);
-    if (nArg2 && (!IsPC() || !vf336()))
+    if (nArg2 && (!IsPC() || !IsRiding()))
     {
         CMsg* pMsg = GameMsg_Alloc(0xB023);
         pMsg->WriteBytes(4, &m_dwGameID);
@@ -891,7 +891,7 @@ void CGObjChar::StopMove(float fAngle, int nArg2)
     if (GetMotionState() == 2 || GetMotionState() == 3)
         SetMotionState(0, 0xFF, 0.0f);
     if (m_pCmdSource && !IsPC())
-        m_pCmdSource->Slot07(8, 0, 0);
+        m_pCmdSource->OnEvent(8, 0, 0);
 }
 
 void CGObjChar::SetSpeedMode(BYTE byMode)
@@ -905,7 +905,7 @@ void CGObjChar::SetSpeedMode(BYTE byMode)
 void CGObjChar::UpdateSpeed()
 {
     BOOL bRiding;
-    if (IsPC() && vf336())
+    if (IsPC() && IsRiding())
     {
         // Riding: the speeds of the ridden object (+0x1D18 of the player), not sent.
         CGObjChar* pRide = GObjPC_GetRide(this);
@@ -1192,22 +1192,26 @@ BYTE CGObjChar::GetRestrictState()
     return IsStatus6State() ? 19 : 21;
 }
 
-BYTE GObjChar_4AAB60(CGObjChar* pChar)
+// sub_4AAB60
+BYTE GObjChar_GetRestrictState(CGObjChar* pChar)
 {
     return pChar->GetRestrictState();
 }
 
-BYTE GObjChar_4AAB90(CGObjChar* pChar)
+// sub_4AAB90
+BYTE GObjChar_IsFrozenState(CGObjChar* pChar)
 {
     return (BYTE)pChar->IsFrozenState();
 }
 
-BYTE GObjChar_4AABB0(CGObjChar* pChar)
+// sub_4AABB0
+BYTE GObjChar_IsStatus14State(CGObjChar* pChar)
 {
     return (BYTE)pChar->IsStatus14State();
 }
 
-BYTE GObjChar_4AABD0(CGObjChar* pChar)
+// sub_4AABD0
+BYTE GObjChar_IsStatus6State(CGObjChar* pChar)
 {
     return (BYTE)pChar->IsStatus6State();
 }
@@ -1222,7 +1226,7 @@ void CGObjChar::UpdateAsyncJobs()
 
 void CGObjChar::CheckLastPlace()
 {
-    if (IsPC() && vf336())
+    if (IsPC() && IsRiding())
         return;
     if (GetLifeState() != 1)
         return;
@@ -1234,11 +1238,11 @@ void CGObjChar::CheckLastPlace()
         vOffset[1] = m_LastPlace.y - place.y;
         vOffset[2] = m_LastPlace.z - place.z;
         if (m_LastPlace.wRegionID != place.wRegionID || Vec3_Length(vOffset) > 10.0f)
-            vf361();
+            BroadcastPosition();
     }
     else if (m_Move.byType == GOBJ_MOVE_BY_CMD && IsAwayFromLastPlace(100.0f) == 1)
     {
-        vf361();
+        BroadcastPosition();
     }
 }
 
@@ -1592,7 +1596,7 @@ int CGObjChar::ForceDropItem(DWORD dwArg1, DWORD dwArg2, DWORD dwArg3, DWORD dwA
     return 1;
 }
 
-int CGObjChar::vf309(const DWORD* pTarget, int nFlag)
+int CGObjChar::UseTeleport(const DWORD* pTarget, int nFlag)
 {
     if (m_EventHandlers.IsEventBlocked(1, 25) != 1)
     {
@@ -1608,7 +1612,7 @@ int CGObjChar::vf309(const DWORD* pTarget, int nFlag)
     if (!g_pGame)
         BSAssertFail();
     CGObj* pObj = Game_FindListBObject((const DWORD*)&pos, pTarget[0]);
-    if (pObj && pObj->IsEventZone() == 1 && ((CGObjChar*)pObj)->vf307() == 1)
+    if (pObj && pObj->IsEventZone() == 1 && ((CGObjChar*)pObj)->DieInSiege() == 1)
     {
         StopMove(GetMoveAngle(), 1);
         return 1;
@@ -1642,13 +1646,13 @@ int CGObjChar::vf309(const DWORD* pTarget, int nFlag)
     return 1;
 }
 
-void CGObjChar::vf324(CGObjChar* pTarget, BYTE byKind)
+void CGObjChar::RaisePartyEvent(CGObjChar* pTarget, BYTE byKind)
 {
     GOBJ_PARTY_INFO* pInfo = new GOBJ_PARTY_INFO;
     if (pTarget->GetPartyInfo((DWORD)pInfo) && (pInfo->byFlags & 1) && (pInfo->byFlags & 2))
     {
         // A shared party: the share of slot 325.
-        vf325(pTarget, byKind);
+        SharePartyEvent(pTarget, byKind);
     }
     else if (byKind == 4 || byKind == 53)
     {
@@ -1664,7 +1668,7 @@ void CGObjChar::vf324(CGObjChar* pTarget, BYTE byKind)
 // The share of an event (kill 4 / 53, pick 6) between the members of a shared party: slot 425
 // of the target fills the share for each event ID, slot 326 hands the event out. IDs above
 // 10000 are not shared (slot 326 without a share: every member in range).
-void CGObjChar::vf325(CGObjChar* pTarget, BYTE byKind)
+void CGObjChar::SharePartyEvent(CGObjChar* pTarget, BYTE byKind)
 {
     GOBJ_PARTY_SHARE* pShare = new GOBJ_PARTY_SHARE;            // sub_4A65D0
     if (byKind == 53)
@@ -1676,7 +1680,7 @@ void CGObjChar::vf325(CGObjChar* pTarget, BYTE byKind)
             for (std::vector<DWORD>::iterator it = vecID.begin(); it != itEnd; ++it)
             {
                 if (*it <= 10000 && GObjPC_Slot425(pTarget, pShare, *it))
-                    vf326(pShare, pTarget, 53, *it);
+                    DistributePartyEvent(pShare, pTarget, 53, *it);
             }
         }
         // sub_4A7A80 destroys vecID.
@@ -1688,9 +1692,9 @@ void CGObjChar::vf325(CGObjChar* pTarget, BYTE byKind)
     for (std::vector<DWORD>::iterator it = g_vecGlobalEventID.begin(); it != itEnd; ++it)
     {
         if (*it > 10000)
-            vf326(NULL, pTarget, byKind, *it);
+            DistributePartyEvent(NULL, pTarget, byKind, *it);
         else if (GObjPC_Slot425(pTarget, pShare, *it))
-            vf326(pShare, pTarget, byKind, *it);
+            DistributePartyEvent(pShare, pTarget, byKind, *it);
     }
 
     std::vector<DWORD> vecID;
@@ -1709,7 +1713,7 @@ void CGObjChar::vf325(CGObjChar* pTarget, BYTE byKind)
             }
             else if (GObjPC_Slot425(pTarget, pShare, *it))
             {
-                vf326(pShare, pTarget, byKind, *it);
+                DistributePartyEvent(pShare, pTarget, byKind, *it);
             }
         }
         pShare->vecMemberJID.clear();
@@ -1719,7 +1723,7 @@ void CGObjChar::vf325(CGObjChar* pTarget, BYTE byKind)
     delete pShare;                                              // sub_4A7BB0
 }
 
-void CGObjChar::vf326(GOBJ_PARTY_SHARE* pShare, CGObjChar* pTarget, BYTE byKind, int nArg4)
+void CGObjChar::DistributePartyEvent(GOBJ_PARTY_SHARE* pShare, CGObjChar* pTarget, BYTE byKind, int nArg4)
 {
     DWORD dwEventID = (DWORD)nArg4;
     if (!pShare)
@@ -1841,7 +1845,7 @@ void CGObjChar::RollStorageState(const int* pnArgs)
         bySlot = 7;
     else
         return;
-    BYTE* pItem = (BYTE*)m_Storage1.GetItem(bySlot);
+    BYTE* pItem = (BYTE*)m_Inventory.GetItem(bySlot);
     if (!pItem)
         return;
     // The durability (Data) of the item's record.
@@ -1849,7 +1853,7 @@ void CGObjChar::RollStorageState(const int* pnArgs)
     if (pRecord->Data <= 0 || bySlot == 0xFF)
         return;
     if (SkillBlock_Roll(pnArgs[1], &m_SkillBlock, 0x4A000000))
-        vf312(bySlot, 0xFFFFFFFF);
+        OffsetItemDurability(bySlot, 0xFFFFFFFF);
 }
 
 void CGObjChar::RollBeserkState(BYTE byKind, int nLevel)
@@ -1892,7 +1896,7 @@ void CGObjChar::RollBeserkState(BYTE byKind, int nLevel)
     default:
         return;
     }
-    vf312(bySlot, 0xFFFFFFFF);
+    OffsetItemDurability(bySlot, 0xFFFFFFFF);
 }
 
 BOOL TypeID_MatchFilter(DWORD dwTypeID, DWORD dwFilter)

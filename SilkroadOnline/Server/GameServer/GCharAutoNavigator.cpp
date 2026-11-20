@@ -32,7 +32,7 @@ inline BYTE* RiddenCOS(CGObjChar* pPC)
 CMsg* AllocMoveCmd(CGObjChar* pOwner, BOOL bAssertCOS)
 {
     CMsg* pMsg;
-    if (pOwner->IsPC() && pOwner->vf336())
+    if (pOwner->IsPC() && pOwner->IsRiding())
     {
         pMsg = pOwner->m_pCmdSource->AllocCmdMsg(0x70C5);
         if (bAssertCOS && !RiddenCOS(pOwner))

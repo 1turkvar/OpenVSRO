@@ -288,5 +288,5 @@ float ParamKeeper_GetBaseModifier(WORD wID, BYTE* pKeeper, void* pKey);
 // ---------------------------------------------------------------------------------------------
 // Provided by GS34 .. GS37 (CGObjChar): the calls of the keeper into its owner.
 
-void GObjChar_Slot314(CGObjChar* pChar);                                    // +0x4E8
-void GObjChar_Slot334(CGObjChar* pChar);                                    // +0x538
+void GObjChar_UpdateSpeed(CGObjChar* pChar);                                // +0x4E8
+void GObjChar_SendCharStats(CGObjChar* pChar);                              // +0x538

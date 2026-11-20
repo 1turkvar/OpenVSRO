@@ -32,7 +32,7 @@ inline BOOL GObjChar_IsDeadOrGone(CGObjChar* pChar)
 inline void GObjChar_RefreshIfPC(CGObjChar* pChar)
 {
     if (GObj_Cast(pChar)->IsPC())
-        GObjChar_Slot334(pChar);
+        GObjChar_SendCharStats(pChar);
 }
 
 }
@@ -140,7 +140,7 @@ BOOL CGCharAbnormalStatusMgr::AddStatus(const Skill::sAbnormalStatus* pStatus)
     pEntry->byActive = 1;
     pEntry->byCured = 0;
     DWORD dwTick = GetTickCount();
-    pEntry->dw5C = dwPvP;
+    pEntry->dwPvPValue = dwPvP;
     pEntry->dwStartTick = dwTick;
     pEntry->dwLastTick = 0;
     (this->*m_apfnHandler[pEntry->byIndex])(EVENT_START, pEntry);
@@ -211,7 +211,7 @@ void CGCharAbnormalStatusMgr::Update()
     }
     else if (byRefresh || m_dwMask != dwNewMask)
     {
-        GObjChar_FieldA0C(m_pOwner) = byRefresh;
+        GObjChar_SendAbnormalFlag(m_pOwner) = byRefresh;
         m_dwMask = dwNewMask;
         SendUpdate();
     }
@@ -402,12 +402,12 @@ void CGCharAbnormalStatusMgr::OnStatus00(BYTE byEvent, sGCharAbnormalStatus* pSt
 {
     if (byEvent == EVENT_START)
     {
-        GObjChar_Slot348(m_pOwner, 0);
-        GObjChar_Slot343(m_pOwner, 10, 0xFF, 0.0f);
+        GObjChar_StopActions(m_pOwner, 0);
+        GObjChar_SetMotionState(m_pOwner, 10, 0xFF, 0.0f);
     }
     else if (byEvent == EVENT_END)
     {
-        GObjChar_Slot343(m_pOwner, 10, 0, 1.5f);
+        GObjChar_SetMotionState(m_pOwner, 10, 0, 1.5f);
     }
 }
 
@@ -418,8 +418,8 @@ void CGCharAbnormalStatusMgr::OnStatus01(BYTE byEvent, sGCharAbnormalStatus* pSt
         ParamKeeper_SetEntry(23, GObjChar_GetParamBlock(m_pOwner), 3, (void*)5, 50.0f);
         ParamKeeper_SetEntry(24, GObjChar_GetParamBlock(m_pOwner), 3, (void*)5, 50.0f);
         ParamKeeper_SetEntry(140, GObjChar_GetParamBlock(m_pOwner), 0, (void*)0, 200.0f);
-        GObjChar_Slot314(m_pOwner);
-        GObjChar_Slot315(m_pOwner);
+        GObjChar_UpdateSpeed(m_pOwner);
+        GObjChar_SendParam140(m_pOwner);
         m_bySpeedState = 1;
     }
     else if (byEvent == EVENT_END)
@@ -427,8 +427,8 @@ void CGCharAbnormalStatusMgr::OnStatus01(BYTE byEvent, sGCharAbnormalStatus* pSt
         ParamKeeper_SetEntry(23, GObjChar_GetParamBlock(m_pOwner), 3, (void*)5, 100.0f);
         ParamKeeper_SetEntry(24, GObjChar_GetParamBlock(m_pOwner), 3, (void*)5, 100.0f);
         ParamKeeper_SetEntry(140, GObjChar_GetParamBlock(m_pOwner), 0, (void*)0, 100.0f);
-        GObjChar_Slot314(m_pOwner);
-        GObjChar_Slot315(m_pOwner);
+        GObjChar_UpdateSpeed(m_pOwner);
+        GObjChar_SendParam140(m_pOwner);
     }
 }
 
@@ -465,7 +465,7 @@ void CGCharAbnormalStatusMgr::OnStatus02(BYTE byEvent, sGCharAbnormalStatus* pSt
         pCaster = NULL;
     }
     int nDamage = (int)fDamage;
-    GObjChar_Slot319(m_pOwner, pCaster, nDamage, nDamage, 2, pStatus);
+    GObjChar_TakeDamage(m_pOwner, pCaster, nDamage, nDamage, 2, pStatus);
 }
 
 void CGCharAbnormalStatusMgr::OnStatus03(BYTE byEvent, sGCharAbnormalStatus* pStatus)
@@ -513,19 +513,19 @@ void CGCharAbnormalStatusMgr::OnStatus04(BYTE byEvent, sGCharAbnormalStatus* pSt
         pStatus->byCasterLost = 1;
         pCaster = NULL;
     }
-    GObjChar_Slot319(m_pOwner, pCaster, nDamage, nDamage, 2, pStatus);
+    GObjChar_TakeDamage(m_pOwner, pCaster, nDamage, nDamage, 2, pStatus);
 }
 
 void CGCharAbnormalStatusMgr::OnStatus06(BYTE byEvent, sGCharAbnormalStatus* pStatus)
 {
     if (byEvent == EVENT_START)
     {
-        GObjChar_Slot348(m_pOwner, 0);
-        GObjChar_Slot343(m_pOwner, 19, 0xFF, 0.0f);
+        GObjChar_StopActions(m_pOwner, 0);
+        GObjChar_SetMotionState(m_pOwner, 19, 0xFF, 0.0f);
     }
     else if (byEvent == EVENT_END)
     {
-        GObjChar_Slot343(m_pOwner, 0, 0xFF, 0.0f);
+        GObjChar_SetMotionState(m_pOwner, 0, 0xFF, 0.0f);
     }
 }
 
@@ -544,8 +544,8 @@ void CGCharAbnormalStatusMgr::OnStatus08(BYTE byEvent, sGCharAbnormalStatus* pSt
         ParamKeeper_SetEntry(23, GObjChar_GetParamBlock(m_pOwner), 3, (void*)5, 100.0f);
         ParamKeeper_SetEntry(24, GObjChar_GetParamBlock(m_pOwner), 3, (void*)5, 100.0f);
         ParamKeeper_SetEntry(140, GObjChar_GetParamBlock(m_pOwner), 3, (void*)5, 100.0f);
-        GObjChar_Slot314(m_pOwner);
-        GObjChar_Slot315(m_pOwner);
+        GObjChar_UpdateSpeed(m_pOwner);
+        GObjChar_SendParam140(m_pOwner);
         return;
     }
     if (byEvent == EVENT_TICK)
@@ -563,8 +563,8 @@ void CGCharAbnormalStatusMgr::OnStatus08(BYTE byEvent, sGCharAbnormalStatus* pSt
     ParamKeeper_SetEntry(23, GObjChar_GetParamBlock(m_pOwner), 3, (void*)5, 75.0f);
     ParamKeeper_SetEntry(24, GObjChar_GetParamBlock(m_pOwner), 3, (void*)5, 75.0f);
     ParamKeeper_SetEntry(140, GObjChar_GetParamBlock(m_pOwner), 3, (void*)5, 125.0f);
-    GObjChar_Slot314(m_pOwner);
-    GObjChar_Slot315(m_pOwner);
+    GObjChar_UpdateSpeed(m_pOwner);
+    GObjChar_SendParam140(m_pOwner);
     m_bySpeedState = 8;
 }
 
@@ -575,7 +575,7 @@ void CGCharAbnormalStatusMgr::OnMonsterEvent(BYTE byEvent, sGCharAbnormalStatus*
     {
         if (GObj_Cast(m_pOwner)->IsMonster() && GObj_Cast(m_pOwner)->GetLifeState() == 1)
         {
-            GObjChar_Field188_Slot7(m_pOwner, 20, nKind,
+            GObjChar_CmdSourceOnEvent(m_pOwner, 20, nKind,
                                     nKind == 9 ? pStatus->dwCasterID : 0);
         }
     }
@@ -584,7 +584,7 @@ void CGCharAbnormalStatusMgr::OnMonsterEvent(BYTE byEvent, sGCharAbnormalStatus*
         if (!pStatus->byCured && GObj_Cast(m_pOwner)->IsMonster() &&
             GObj_Cast(m_pOwner)->GetLifeState() == 1)
         {
-            GObjChar_Field188_Slot7(m_pOwner, 21, nKind, 0);
+            GObjChar_CmdSourceOnEvent(m_pOwner, 21, nKind, 0);
         }
     }
 }
@@ -632,7 +632,7 @@ void CGCharAbnormalStatusMgr::OnStatus11(BYTE byEvent, sGCharAbnormalStatus* pSt
         }
         if (bCompare && (DWORD)GObj_Cast(m_pOwner)->GetCurHP() > pStatus->dw38)
             pCaster = NULL;
-        GObjChar_Slot319(m_pOwner, pCaster, (int)pStatus->dw38, (int)pStatus->dw38, 2,
+        GObjChar_TakeDamage(m_pOwner, pCaster, (int)pStatus->dw38, (int)pStatus->dw38, 2,
                          pStatus);
     }
     else if (byEvent == EVENT_END)
@@ -662,12 +662,12 @@ void CGCharAbnormalStatusMgr::OnStatus14(BYTE byEvent, sGCharAbnormalStatus* pSt
 {
     if (byEvent == EVENT_START)
     {
-        GObjChar_Slot348(m_pOwner, 1);
-        GObjChar_Slot343(m_pOwner, 9, 0xFF, 0.0f);
+        GObjChar_StopActions(m_pOwner, 1);
+        GObjChar_SetMotionState(m_pOwner, 9, 0xFF, 0.0f);
     }
     else if (byEvent == EVENT_END)
     {
-        GObjChar_Slot343(m_pOwner, 0, 0xFF, 0.0f);
+        GObjChar_SetMotionState(m_pOwner, 0, 0xFF, 0.0f);
     }
 }
 

@@ -243,7 +243,7 @@ void AQ_OpenMarket::OnPost()
         return;
     CGObjPC* pPC = Game_FindPCByCharID(m_dwCharID);
     if (pPC)
-        GObjChar_Slot342((CGObjChar*)pPC, 1);
+        GObjChar_SetAsyncQueryPending((CGObjChar*)pPC, 1);
 }
 
 void AQ_OpenMarket::OnUnpost()
@@ -254,7 +254,7 @@ void AQ_OpenMarket::OnUnpost()
     // All 64 bits of slot 224 are compared with the zero-extended CharID.
     if (pPC && GObjChar_IsPC((CGObjChar*)pPC) &&
         GObjPC_GetCharID64(pPC) == (__int64)(unsigned __int64)m_dwCharID)
-        GObjChar_Slot342((CGObjChar*)pPC, 0);
+        GObjChar_SetAsyncQueryPending((CGObjChar*)pPC, 0);
 }
 
 // ---------------------------------------------------------------------------------------------

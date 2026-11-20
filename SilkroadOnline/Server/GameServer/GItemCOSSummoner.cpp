@@ -227,7 +227,7 @@ void CGItemCOSSummoner::vf307(CMsg* pMsg, WORD* pwResult, DWORD nArg3)
         *pwResult = 5;
         return;
     }
-    if (GObjPC_Slot360(pPC) || GObjPC_GetC0C(pPC))
+    if (GObjPC_IsCasting(pPC) || GObjPC_GetC0C(pPC))
     {
         *pwResult = 5;
         return;

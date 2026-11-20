@@ -234,13 +234,13 @@ inline void GObjChar_SetLifeState(CGObjChar* pChar, BYTE byValue, BYTE byFF, flo
 {
     GObj_Cast(pChar)->SetLifeState(byValue, byFF, f);
 }
-void GObjChar_Slot343(CGObjChar* pChar, BYTE byValue, BYTE byFF, float f);         // +0x55C
+void GObjChar_SetMotionState(CGObjChar* pChar, BYTE byValue, BYTE byFF, float f);  // +0x55C
 // slot 198 (+0x318)
 inline void GObjChar_SetBodyMode(CGObjChar* pChar, BYTE byValue, BYTE byFF, float f, DWORD dw)
 {
     GObj_Cast(pChar)->SetBodyMode(byValue, byFF, f, dw);
 }
-void GObjChar_Slot342(CGObjChar* pChar, BYTE byValue);                  // +0x558
+void GObjChar_SetAsyncQueryPending(CGObjChar* pChar, BYTE byValue);     // +0x558
 // slot 183 (+0x2DC)
 inline void GObjChar_LeaveWorldReq(CGObjChar* pChar)
 {

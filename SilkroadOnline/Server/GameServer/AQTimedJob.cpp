@@ -94,14 +94,14 @@ void AQ_TimedJob::OnPost()
 {
     CGObjPC* pPC = Game_FindPCByJID(m_dwJID);
     if (pPC)
-        GObjChar_Slot342((CGObjChar*)pPC, 1);
+        GObjChar_SetAsyncQueryPending((CGObjChar*)pPC, 1);
 }
 
 void AQ_TimedJob::OnUnpost()
 {
     CGObjPC* pPC = Game_FindPCByJID(m_dwJID);
     if (pPC)
-        GObjChar_Slot342((CGObjChar*)pPC, 0);
+        GObjChar_SetAsyncQueryPending((CGObjChar*)pPC, 0);
 }
 
 // ---------------------------------------------------------------------------------------------

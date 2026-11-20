@@ -154,7 +154,7 @@ int AJStateChanger::Update(float fElapsed)
         GObjChar_SetLifeState(m_pOwner, m_byValue, 0xFF, 0.0f);
         return 0;
     case AJ_STATE_SLOT343:
-        GObjChar_Slot343(m_pOwner, m_byValue, 0xFF, 0.0f);
+        GObjChar_SetMotionState(m_pOwner, m_byValue, 0xFF, 0.0f);
         return 0;
     case AJ_STATE_PC_BYTE6:
         if (GObjChar_IsPC(m_pOwner) != 1)
@@ -172,7 +172,7 @@ int AJStateChanger::Update(float fElapsed)
         GObjChar_SetBodyMode(m_pOwner, m_byValue, 0xFF, 0.0f, 0);
         return 0;
     case AJ_STATE_SLOT342:
-        GObjChar_Slot342(m_pOwner, m_byValue);
+        GObjChar_SetAsyncQueryPending(m_pOwner, m_byValue);
         return 0;
     case AJ_STATE_PC_CLEAR_FLAGS:
         if (GObjChar_IsPC(m_pOwner) == 1)

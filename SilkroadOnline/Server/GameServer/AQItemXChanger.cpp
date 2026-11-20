@@ -412,7 +412,7 @@ void AQ_ItemXChanger::OnPost()
     {
         CGObjChar* pChar = Game_FindObjectByID(m_Trade.aSide[i].dwID);
         if (pChar && GObjChar_IsPC(pChar) == 1)
-            GObjChar_Slot342(pChar, 1);
+            GObjChar_SetAsyncQueryPending(pChar, 1);
     }
 }
 
@@ -423,7 +423,7 @@ void AQ_ItemXChanger::OnUnpost()
         CGObjChar* pChar = Game_FindObjectByID(m_Trade.aSide[i].dwID);
         if (pChar && GObjChar_IsPC(pChar) &&
             *(DWORD*)((BYTE*)pChar + 8) == m_Trade.aSide[i].dwID)
-            GObjChar_Slot342(pChar, 0);
+            GObjChar_SetAsyncQueryPending(pChar, 0);
     }
 }
 

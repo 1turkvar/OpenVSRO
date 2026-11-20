@@ -616,7 +616,7 @@ BOOL CGItemEquip::vf301(WORD* pwResult)
             *pwResult = 0x18CD;
             return FALSE;
         }
-        if (GObjPC_Slot336(pPC))
+        if (GObjPC_IsRiding(pPC))
         {
             *pwResult = 0x18CA;
             return FALSE;
@@ -675,7 +675,7 @@ BOOL CGItemEquip::vf302(WORD* pwResult)
             *pwResult = 0x18CD;
             return FALSE;
         }
-        if (GObjPC_Slot336(pPC))
+        if (GObjPC_IsRiding(pPC))
         {
             *pwResult = 0x18CA;
             return FALSE;

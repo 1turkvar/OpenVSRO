@@ -56,7 +56,7 @@ void SetPCLock(DWORD dwJID, BYTE byLock)
 {
     CGObjPC* pPC = FindLockablePC(dwJID);
     if (pPC)
-        GObjChar_Slot342((CGObjChar*)pPC, byLock);
+        GObjChar_SetAsyncQueryPending((CGObjChar*)pPC, byLock);
 }
 
 // The lock of the party job: the player is asserted, then called.
@@ -64,7 +64,7 @@ void SetPCLockAsserted(CGObjPC* pPC, BYTE byLock)
 {
     if (!pPC)
         BSAssertFail();
-    GObjChar_Slot342((CGObjChar*)pPC, byLock);
+    GObjChar_SetAsyncQueryPending((CGObjChar*)pPC, byLock);
 }
 
 // The counted unlock of the guild and training camp jobs (the requester): unlocked while the
@@ -76,7 +76,7 @@ void UnlockCounted(const trs_wait_response* pJob, DWORD dwJID, const char* pszFo
         return;
     if (GObjPC_GetLockCount(pPC) > 0)
     {
-        GObjChar_Slot342((CGObjChar*)pPC, 0);
+        GObjChar_SetAsyncQueryPending((CGObjChar*)pPC, 0);
         return;
     }
     BOOL bRegistered =
@@ -521,8 +521,8 @@ void trs_sm_partyjob::Lock()
         CGObjPC* pTarget = Game_FindPCByJID(m_dwTarget);
         if (!pRequester || !pTarget)
             BSAssertFail();
-        GObjChar_Slot342((CGObjChar*)pRequester, 1);
-        GObjChar_Slot342((CGObjChar*)pTarget, 1);
+        GObjChar_SetAsyncQueryPending((CGObjChar*)pRequester, 1);
+        GObjChar_SetAsyncQueryPending((CGObjChar*)pTarget, 1);
         break;
     }
     case 2:
@@ -875,10 +875,10 @@ void trs_sm_guildjob::Lock()
     case 0: case 1: case 3: case 9: case 10: case 11: case 16: case 17: case 19: case 20:
     case 21: case 30: case 33: case 36: case 42: case 43: case 44: case 46:
         // BUG(GS-313): the player of the JID is called without a NULL check.
-        GObjChar_Slot342((CGObjChar*)Game_FindPCByJID(m_dwRequester), 1);
+        GObjChar_SetAsyncQueryPending((CGObjChar*)Game_FindPCByJID(m_dwRequester), 1);
         break;
     case 2:
-        GObjChar_Slot342((CGObjChar*)Game_FindPCByJID(m_dwTarget), 1);
+        GObjChar_SetAsyncQueryPending((CGObjChar*)Game_FindPCByJID(m_dwTarget), 1);
         break;
     case 37: case 38: case 39: case 40: case 41: case 50:
         break;
@@ -1054,7 +1054,7 @@ void trs_sm_gameworldjob::Lock()
         BSAssertFail();
         return;
     }
-    GObjChar_Slot342((CGObjChar*)pPC, 1);
+    GObjChar_SetAsyncQueryPending((CGObjChar*)pPC, 1);
 }
 
 void trs_sm_gameworldjob::Unlock()
@@ -1066,7 +1066,7 @@ void trs_sm_gameworldjob::Unlock()
     }
     CGObjPC* pPC = Game_FindPCByJID(m_dwRequester);
     if (pPC)
-        GObjChar_Slot342((CGObjChar*)pPC, 0);
+        GObjChar_SetAsyncQueryPending((CGObjChar*)pPC, 0);
 }
 
 void trs_sm_gameworldjob::Dump()

@@ -92,7 +92,7 @@ BOOL CGame::EnterWorld(LobbyEntry* pEntry)
         std::string strName2(GObjPC_GetName2(pPC));
         m_mapPCByName2.insert(GamePCNameMap::value_type(strName2, pPC));
     }
-    if (GObjPC_Slot335(pPC) == 1)
+    if (GObjPC_IsGM(pPC) == 1)
     {
         MapInsertIfAbsent(m_map22A8, *(DWORD*)((BYTE*)pPC + 8), pPC);
         GObjPC_59AC40((BYTE*)pPC + 0xA30);
@@ -290,7 +290,7 @@ int Game_ApplyRef0D0(CGObjChar* pChar, DWORD dwRefID, DWORD dwArg)
     const BYTE* pRef = GameReferenceData_Find0D0(GetSingleton_CGameReferenceData(), dwRefID);
     if (!pRef)
         return 0;
-    return GObjChar_Slot309(pChar, pRef, dwArg);
+    return GObjChar_UseTeleport(pChar, pRef, dwArg);
 }
 
 // sub_418170 (__stdcall): TRUE for a reference entry of kind 3 (+0x3C) whose fortress (+0) the

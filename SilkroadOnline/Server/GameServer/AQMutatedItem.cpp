@@ -115,7 +115,7 @@ void AQ_MutatedItem::OnPost()
         BSAssertFail();
     CGObjPC* pPC = Game_FindPCByJID(m_dwJID);
     if (pPC)
-        GObjChar_Slot342((CGObjChar*)pPC, 1);
+        GObjChar_SetAsyncQueryPending((CGObjChar*)pPC, 1);
 }
 
 void AQ_MutatedItem::OnUnpost()
@@ -123,5 +123,5 @@ void AQ_MutatedItem::OnUnpost()
     // sub_465670 (shared with AQ_Trijob).
     CGObjPC* pPC = Game_FindPCByJID(m_dwJID);
     if (pPC)
-        GObjChar_Slot342((CGObjChar*)pPC, 0);
+        GObjChar_SetAsyncQueryPending((CGObjChar*)pPC, 0);
 }

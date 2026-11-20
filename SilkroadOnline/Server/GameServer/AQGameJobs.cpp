@@ -996,14 +996,14 @@ void AQ_COSManipulator::OnPost()
         BSAssertFail();
     CGObjChar* pChar = Game_FindObjectByID(m_dwOwnerID);
     if (pChar)
-        GObjChar_Slot342(pChar, 1);
+        GObjChar_SetAsyncQueryPending(pChar, 1);
 }
 
 void AQ_COSManipulator::OnUnpost()
 {
     CGObjChar* pChar = Game_FindObjectByID(m_dwOwnerID);
     if (pChar && GObjChar_IsPC(pChar) && *(DWORD*)((BYTE*)pChar + 8) == m_dwOwnerID)
-        GObjChar_Slot342(pChar, 0);
+        GObjChar_SetAsyncQueryPending(pChar, 0);
 }
 
 BOOL AQ_BrutalQuery::Init(const char* pszQuery)
@@ -1129,12 +1129,12 @@ void AQ_WhisperBlockingJob::OnPost()
 {
     CGObjPC* pPC = Game_FindPCByJID(m_dwJID);
     if (pPC)
-        GObjChar_Slot342((CGObjChar*)pPC, 1);
+        GObjChar_SetAsyncQueryPending((CGObjChar*)pPC, 1);
 }
 
 void AQ_WhisperBlockingJob::OnUnpost()
 {
     CGObjPC* pPC = Game_FindPCByJID(m_dwJID);
     if (pPC)
-        GObjChar_Slot342((CGObjChar*)pPC, 0);
+        GObjChar_SetAsyncQueryPending((CGObjChar*)pPC, 0);
 }

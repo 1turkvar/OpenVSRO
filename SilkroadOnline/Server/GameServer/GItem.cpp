@@ -316,7 +316,7 @@ int CGItem::vf310(BYTE bySlot, CGObjChar* pPicker)
     }
     else if (IsExpendables() == 1)
     {
-        CGItem* pStack = GObjChar_Slot350(pPicker, bySlot);
+        CGItem* pStack = GObjChar_GetInventoryItem(pPicker, bySlot);
         if (pStack)
         {
             if (!pStack->GetRecord()->ID64)

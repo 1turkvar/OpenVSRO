@@ -82,7 +82,7 @@ BOOL GObjPC_SummonNewCOS(CGObjPC* pPC, const RefObjCommon* pRefCOS, CGItem* pIte
 // slot 330 (+0x528): summons the COS of the character data for the item.
 void GObjPC_SummonCOS(CGObjPC* pPC, CharData* pData, CGItem* pItem, WORD* pwResult);
 // slot 360 (+0x5A0)
-int GObjPC_Slot360(CGObjPC* pPC);
+int GObjPC_IsCasting(CGObjPC* pPC);
 // +0xC0C of the player (non-zero blocks the summon).
 inline DWORD GObjPC_GetC0C(CGObjPC* pPC)
 {

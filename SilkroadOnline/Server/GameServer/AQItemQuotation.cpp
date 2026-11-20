@@ -63,7 +63,7 @@ void AQ_ItemQuotation::OnPost()
 {
     CGObjPC* pPC = Game_FindPCByJID(m_dwJID);
     if (pPC)
-        GObjChar_Slot342((CGObjChar*)pPC, 1);
+        GObjChar_SetAsyncQueryPending((CGObjChar*)pPC, 1);
 }
 
 CDBRecordList* AQ_ItemQuotation::GetRecords()
@@ -76,5 +76,5 @@ void AQ_ItemQuotation::OnUnpost()
     // sub_465670 (shared with AQ_Trijob).
     CGObjPC* pPC = Game_FindPCByJID(m_dwJID);
     if (pPC)
-        GObjChar_Slot342((CGObjChar*)pPC, 0);
+        GObjChar_SetAsyncQueryPending((CGObjChar*)pPC, 0);
 }

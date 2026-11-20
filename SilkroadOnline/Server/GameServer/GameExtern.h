@@ -102,7 +102,7 @@ extern BYTE*        g_pC82794;                  // 0xC82794 (DWORD +0xC4 gets bi
 // g_nC82540, g_bDisplayWindowUpdate, g_dwC82570, GameConfig_GetValue and GameConfig_LoadRates
 // (sub_427050): GameConfig.h.
 // sub_4B3960 (GParamKeeper.cpp): the parameter definitions into g_mapParamDef.
-void GameInit_4B3960();
+void GameInit_ParamDefs();
 // The two start-up buffers 0xC66A04 (10000000 bytes) and 0xC66A18 (10000 bytes): pointer, two
 // positions, capacity.
 struct GAME_BUFFER

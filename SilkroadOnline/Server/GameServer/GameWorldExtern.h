@@ -66,7 +66,7 @@ inline const char* GObjPC_GetName2(CGObjPC* pPC)
     return GObj_Cast(pPC)->GetNickName();
 }
 // slot 335 (+0x53C): 1 for a player of the +0x22A8 map; sub_59AC40 on its block +0xA30.
-int GObjPC_Slot335(CGObjPC* pPC);
+int GObjPC_IsGM(CGObjPC* pPC);
 void GObjPC_59AC40(BYTE* pBlock);
 // sub_4DF6B0 (__stdcall): the last step of the world entry.
 void __stdcall GObjPC_OnEnteredWorld(CGObjPC* pPC);
@@ -104,7 +104,7 @@ inline int GObj_IsChar(CGObj* pObj)
 {
     return GObj_Cast(pObj)->IsChar();
 }
-int GObjChar_Slot309(CGObjChar* pChar, const BYTE* pRef, DWORD dwValue);
+int GObjChar_UseTeleport(CGObjChar* pChar, const BYTE* pRef, DWORD dwValue);
 // slot 256 (+0x400) / slot 233 (+0x3A4) of the objects of list B (sub_418380).
 inline int GObj_IsEventZone(CGObj* pObj)
 {

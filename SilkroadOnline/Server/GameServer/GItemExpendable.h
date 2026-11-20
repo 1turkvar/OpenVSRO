@@ -245,7 +245,7 @@ BOOL Guild_Sub5C5730(CGuildCommon* pGuild);
 // GuildMember_GetSiegeAuthority (member in eax; GS74).
 class CGuildMember;
 BYTE GuildMember_GetSiegeAuthority(CGuildMember* pMember);
-// CGObjPC slot 360, +0xC0C (GObjPC_Slot360, GObjPC_GetC0C), sub_4EB2C0 GObjPC_CanSummonCOS:
+// CGObjPC slot 360, +0xC0C (GObjPC_IsCasting, GObjPC_GetC0C), sub_4EB2C0 GObjPC_CanSummonCOS:
 // GItemCOSSummoner.h. sub_4959D0 GObjPC_IsInFreeBattleTeam, slot 336: GItemEquip.h.
 
 // sub_44B4B0 (TypeID pointer): the TypeID of a summonable COS.
@@ -315,7 +315,7 @@ class CGServiceItem;
 // character.
 WORD DB_Update_CHAR(DWORD dwRefObjID, CGObjPC* pPC, BYTE byScale);
 // CGObjPC slot 312 (+0x4E0): repairs the item of the inventory slot by nDelta; 1 on success.
-int GObjPC_Slot312(CGObjPC* pPC, int nSlot, int nDelta);
+int GObjPC_OffsetItemDurability(CGObjPC* pPC, int nSlot, int nDelta);
 // CGObjPC slot 375 (+0x5DC): GObjPC_FindCOS (AQTimedJob.h).
 
 // CGServiceItem slots 13 (+0x34) / 28 (+0x70): the end time of the service.

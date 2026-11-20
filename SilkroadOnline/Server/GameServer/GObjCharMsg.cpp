@@ -80,37 +80,37 @@ inline float WordToAngle(WORD wAngle)
 // sub_4AC6B0
 void CGObjChar::OnSchedule1s()
 {
-    vf364();
+    OnTick1s();
 }
 
 // sub_4AC6C0
 void CGObjChar::OnSchedule30s()
 {
-    vf368();
+    OnTick30s();
 }
 
 // sub_4AC6D0
 void CGObjChar::OnSchedule10s()
 {
-    vf365();
+    OnTick10s();
 }
 
 // sub_4AC6F0
 void CGObjChar::OnSchedule4s()
 {
-    vf362();
+    RegenerateHPMP();
 }
 
 // sub_4AC700
 void CGObjChar::OnSchedule60s()
 {
-    vf366();
+    OnTick60s();
 }
 
 // sub_4AC710
 void CGObjChar::OnSchedule600s()
 {
-    vf367();
+    OnTick600s();
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -134,7 +134,7 @@ const std::vector<GOBJ_HWAN_BONUS>* GameReferenceData_GetHwanBonus(CGameReferenc
 // Slot 376 and the unknown messages
 
 // CGObjChar::vf376 (0x4B0D70): the handler of the opcode; opcodes with bit 0x800 are unknown.
-int CGObjChar::vf376(CMsg* pMsg)
+int CGObjChar::DispatchMsg(CMsg* pMsg)
 {
     WORD wOpcode = pMsg->GetOpcode();
     WORD wIndex = wOpcode & 0x7FF;
@@ -174,7 +174,7 @@ int CGObjChar::OnUnhandledMsg(CMsg* pMsg)
 
 // CGObjChar::vf377 (0x4B0EA0): 0x7021, the move request; the move is answered with 0xB021 to the
 // region.
-int CGObjChar::vf377(CMsg* pMsg)
+int CGObjChar::OnMoveRequest(CMsg* pMsg)
 {
     if (!m_pRegionLink)
         BSAssertFail();
@@ -183,7 +183,7 @@ int CGObjChar::vf377(CMsg* pMsg)
         if (*(const DWORD*)((const BYTE*)this + 0xC44))
             return 0;
         BYTE byState = m_pLifeState[6];
-        if (vf336() || (byState != 0 && byState != 1))
+        if (IsRiding() || (byState != 0 && byState != 1))
         {
             pMsg->SkipRemaining();
             return 0;
@@ -202,7 +202,7 @@ int CGObjChar::vf377(CMsg* pMsg)
     }
     if (GetMotionState() == 8 || GetMotionState() == 0x10 || GetMotionState() == 0x12)
         return 0;
-    if (vf360())
+    if (IsCasting())
         return 0;
     DWORD dwAbnormal = *(const DWORD*)((const BYTE*)this + 0xD34);
     if ((dwAbnormal & 0xC1) || (dwAbnormal & 0x4000))
@@ -261,13 +261,13 @@ int CGObjChar::vf377(CMsg* pMsg)
     SaveLastPlace();
     SetMotionState((BYTE)((m_Move.bySpeedMode != 0) + 2), 0xFF, 0.0f);
     if (m_pCmdSource && !IsPC())
-        m_pCmdSource->Slot07(6, 0, 0);
+        m_pCmdSource->OnEvent(6, 0, 0);
     return 0;
 }
 
 // CGObjChar::vf378 (0x4B1210): a place (sub_4B22B0 / sub_4B2320: CMsg::Read<GOBJ_PLACE>) to move
 // to with reason 7.
-int CGObjChar::vf378(CMsg* pMsg)
+int CGObjChar::OnMoveToPlaceRequest(CMsg* pMsg)
 {
     GOBJ_PLACE place;
     place.dw00 = 0;
@@ -282,11 +282,11 @@ int CGObjChar::vf378(CMsg* pMsg)
 }
 
 // CGObjChar::vf379 (0x4B12A0): the stop request (angle WORD).
-int CGObjChar::vf379(CMsg* pMsg)
+int CGObjChar::OnStopRequest(CMsg* pMsg)
 {
     if (!m_pRegionLink)
         BSAssertFail();
-    if ((IsPC() && vf336()) || m_Move.byType == GOBJ_MOVE_BY_DEST)
+    if ((IsPC() && IsRiding()) || m_Move.byType == GOBJ_MOVE_BY_DEST)
     {
         pMsg->SkipRemaining();
         return 0;
@@ -298,11 +298,11 @@ int CGObjChar::vf379(CMsg* pMsg)
 }
 
 // CGObjChar::vf380 (0x4B1360): the turn request (angle WORD), answered with 0xB024 to the region.
-int CGObjChar::vf380(CMsg* pMsg)
+int CGObjChar::OnTurnRequest(CMsg* pMsg)
 {
     if (!m_pRegionLink)
         BSAssertFail();
-    if (IsPC() && vf336())
+    if (IsPC() && IsRiding())
         return 0;
     if (m_Move.byType == GOBJ_MOVE_BY_DEST && IsMoving())
     {
@@ -323,7 +323,7 @@ int CGObjChar::vf380(CMsg* pMsg)
 // The motion messages
 
 // CGObjChar::vf381 (0x4B1450): the motion request (BYTE).
-int CGObjChar::vf381(CMsg* pMsg)
+int CGObjChar::OnMotionRequest(CMsg* pMsg)
 {
     BYTE byMotion = pMsg->ReadForwardOnly<BYTE>();
     ChangeMotion(byMotion);
@@ -334,7 +334,7 @@ int CGObjChar::vf381(CMsg* pMsg)
 // is sent with SendStateChange(1).
 void CGObjChar::ChangeMotion(BYTE byMotion)
 {
-    if (vf360())
+    if (IsCasting())
         return;
     // The object +0x1F0 of the skill block (+0xC20): its +0x18 -> +8 -> +0x4A4 data 1 blocks.
     BYTE* pObj = *(BYTE**)((BYTE*)&m_SkillBlock + 0x1F0);
@@ -408,7 +408,7 @@ void GObjChar_ReadChatText(CMsg* pMsg, std::string& strText)
 // the type). Types: 1 / 3 the region (3 for a GM), 2 a whisper, 4 the party, 5 the guild, 7 the
 // GM notice, 9 the stall, 10 nothing, 11 the alliance, 16 the training camp, 17 dropped; any
 // other type cuts a player off. A player gets 0xB025 (1, or 2 and the error WORD; type, index).
-int CGObjChar::vf382(CMsg* pMsg)
+int CGObjChar::OnChatRequest(CMsg* pMsg)
 {
     if (!m_pRegionLink)
         BSAssertFail();
@@ -440,7 +440,7 @@ int CGObjChar::vf382(CMsg* pMsg)
     case 1:
     case 3:
         {
-            if (vf335() == 1)
+            if (IsGM() == 1)
             {
                 byType = 3;
             }
@@ -474,7 +474,7 @@ int CGObjChar::vf382(CMsg* pMsg)
             // BUG(GS-516): "@ResetQuestData" at the start of the text only calls the GM check
             // (slot 335) and drops its result; nothing is reset.
             if (strText.find("@ResetQuestData", 0) == 0 && IsPC())
-                vf335();
+                IsGM();
         }
         break;
 
@@ -573,7 +573,7 @@ int CGObjChar::vf382(CMsg* pMsg)
 
     case 7:
         {
-            if (vf335() != 1)
+            if (IsGM() != 1)
             {
                 wResult = 0x2008;
                 break;
@@ -692,7 +692,7 @@ int CGObjChar::vf382(CMsg* pMsg)
 }
 
 // CGObjChar::vf383 (0x4B21B0): the skill request (0x7074 of the skill block).
-int CGObjChar::vf383(CMsg* pMsg)
+int CGObjChar::OnSkillRequest(CMsg* pMsg)
 {
     SkillBlock_OnRequest(&m_SkillBlock, pMsg);
     if (IsPC() == 1)
@@ -701,7 +701,7 @@ int CGObjChar::vf383(CMsg* pMsg)
 }
 
 // CGObjChar::vf384 (0x4B1630): the emotion (BYTE), sent as 0x3091 to the region.
-int CGObjChar::vf384(CMsg* pMsg)
+int CGObjChar::OnEmotionRequest(CMsg* pMsg)
 {
     BYTE byEmotion;
     pMsg->Read(byEmotion);
@@ -714,7 +714,7 @@ int CGObjChar::vf384(CMsg* pMsg)
 
 // CGObjChar::vf385 (0x4B21E0): the automatic command request (0x7074). A player whose message
 // still holds data after it is logged once (suspect users) and cut off.
-int CGObjChar::vf385(CMsg* pMsg)
+int CGObjChar::OnAutoCommandRequest(CMsg* pMsg)
 {
     m_AutoCommandActor.OnRequest(pMsg, FALSE);
     if (IsPC() && pMsg->m_lRefCount == 1 && pMsg->GetUnreadSize())

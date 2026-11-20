@@ -604,7 +604,7 @@ void CGItemExpendable::UseGuildItem(WORD* pwResult, CMsg* pMsg)
             *pwResult = 5;
             return;
         }
-        if (GObjPC_Slot360(pPC) || GObjPC_GetC0C(pPC))
+        if (GObjPC_IsCasting(pPC) || GObjPC_GetC0C(pPC))
         {
             *pwResult = 5;
             return;
@@ -1118,7 +1118,7 @@ void CGItemExpendable::vf307(CMsg* pMsg, WORD* pwResult, DWORD dwArg3)
         *pwResult = 5;
         return;
     }
-    if (GObjPC_Slot360(pPC) || GObjPC_GetC0C(pPC))
+    if (GObjPC_IsCasting(pPC) || GObjPC_GetC0C(pPC))
     {
         *pwResult = 5;
         return;
@@ -1709,7 +1709,7 @@ void CGItemExpendable::vf309(CMsg* pMsg, WORD* pwResult, int* pnUsed, DWORD dwAr
             int nData = static_cast<CInstanceItem*>(pItem->m_pRecord)->Data;
             if (nDur == nData)
                 continue;
-            if (GObjPC_Slot312(pPC, i, nDur - nData) == 1)
+            if (GObjPC_OffsetItemDurability(pPC, i, nDur - nData) == 1)
             {
                 nRepaired += 1;
                 GItem_UseRepairCount(pItem);
@@ -2232,7 +2232,7 @@ void CGItemExpendable::vf329(CMsg* pMsg, WORD* pwResult, DWORD dwArg3)
         *pwResult = 0x18ED;
         return;
     }
-    if (GObjPC_Slot336(OwnerPC()) == 1)
+    if (GObjPC_IsRiding(OwnerPC()) == 1)
     {
         *pwResult = 0x183E;
         return;

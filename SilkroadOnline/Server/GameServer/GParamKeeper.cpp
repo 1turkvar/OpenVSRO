@@ -141,7 +141,7 @@ CChunkAllocatorST<CParamElementCategory> CParamElementCategory::s_Pool(NULL, 0, 
 CChunkAllocatorST<CParam> CParam::s_Pool(NULL, 0, 500, "CParam");
 
 // sub_4B3960 (InitializeGame): the definitions by ID; a repeated ID keeps the first.
-void GameInit_4B3960()
+void GameInit_ParamDefs()
 {
     for (const PARAM_DEF* pDef = g_aParamDef; pDef->wID != 0xFFFF; ++pDef)
         g_mapParamDef.insert(ParamDefMap::value_type(pDef->wID, pDef));
@@ -504,10 +504,10 @@ void CParamKeeper::Remove(WORD wID, DWORD dwKey)
             m_bDirty = 1;
             return;
         }
-        GObjChar_Slot314(m_pOwner);
+        GObjChar_UpdateSpeed(m_pOwner);
     }
     if (bRemoved && GObj_Cast(m_pOwner)->IsPC())
-        GObjChar_Slot334(m_pOwner);
+        GObjChar_SendCharStats(m_pOwner);
     m_bDirty = 1;
 }
 
@@ -536,9 +536,9 @@ void CParamKeeper::RemoveFromAllAndNotify(DWORD dwKey)
             bChanged = 1;
     }
     if (bChanged17)
-        GObjChar_Slot314(m_pOwner);
+        GObjChar_UpdateSpeed(m_pOwner);
     if (bChanged && GObj_Cast(m_pOwner)->IsPC())
-        GObjChar_Slot334(m_pOwner);
+        GObjChar_SendCharStats(m_pOwner);
     m_bDirty = 1;
 }
 

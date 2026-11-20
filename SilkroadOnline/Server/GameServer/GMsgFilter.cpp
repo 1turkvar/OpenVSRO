@@ -284,13 +284,13 @@ BOOL CGMsgFilter::Filter(CMsg* pMsg, CGObjChar* pChar)
 {
     WORD wOpcode = pMsg->GetOpcode();
     BOOL bPass = m_aEntry[0].Check(wOpcode, GObjChar_GetState(pChar));
-    if (bPass && GObjChar_4AAB60(pChar) != 21)
+    if (bPass && GObjChar_GetRestrictState(pChar) != 21)
     {
-        if (GObjChar_4AAB90(pChar) && !m_aEntry[1].Check(pMsg->GetOpcode(), 10))
+        if (GObjChar_IsFrozenState(pChar) && !m_aEntry[1].Check(pMsg->GetOpcode(), 10))
             bPass = FALSE;
-        else if (GObjChar_4AABB0(pChar) && !m_aEntry[1].Check(pMsg->GetOpcode(), 9))
+        else if (GObjChar_IsStatus14State(pChar) && !m_aEntry[1].Check(pMsg->GetOpcode(), 9))
             bPass = FALSE;
-        else if (GObjChar_4AABD0(pChar) && !m_aEntry[1].Check(pMsg->GetOpcode(), 19))
+        else if (GObjChar_IsStatus6State(pChar) && !m_aEntry[1].Check(pMsg->GetOpcode(), 19))
             bPass = FALSE;
     }
     if (bPass)

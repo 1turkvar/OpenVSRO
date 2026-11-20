@@ -253,14 +253,14 @@ void AQ_StorageUpdater::OnPost()
         BSAssertFail();
     CGObjPC* pPC = Game_FindPCByJID(m_dwJID);
     if (pPC)
-        GObjChar_Slot342((CGObjChar*)pPC, 1);
+        GObjChar_SetAsyncQueryPending((CGObjChar*)pPC, 1);
 }
 
 void AQ_StorageUpdater::OnUnpost()
 {
     CGObjPC* pPC = Game_FindPCByJID(m_dwJID);
     if (pPC && GObjChar_IsPC((CGObjChar*)pPC) && GObjPC_GetJID(pPC) == m_dwJID)
-        GObjChar_Slot342((CGObjChar*)pPC, 0);
+        GObjChar_SetAsyncQueryPending((CGObjChar*)pPC, 0);
 }
 
 void AQ_StorageUpdater::Slot11(CGObjPC* pPC)

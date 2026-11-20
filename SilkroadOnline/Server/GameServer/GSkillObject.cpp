@@ -358,12 +358,12 @@ void CGSkillObject::Update(float fElapsed)
             CGObjChar* pTarget = (CGObjChar*)itObj->second;
             BOOL bApply;
             bool bOut;
-            if (SkillData_589D20(m_pSkill) && GObjChar_Slot355(pCaster, pTarget, 1))
+            if (SkillData_589D20(m_pSkill) && GObjChar_IsEnemy(pCaster, pTarget, 1))
             {
                 // The original calls slot 10 of a caster that is no player and drops the result.
                 if (!GObj_Cast(pCaster)->IsPC())
                     GObj_Cast(pCaster)->IsMonster();
-                bApply = GObjChar_Slot393(pCaster, pTarget, 1, &bOut);
+                bApply = GObjChar_CheckAttackable(pCaster, pTarget, 1, &bOut);
             }
             else if (SkillData_Get3D0(m_pSkill))
             {

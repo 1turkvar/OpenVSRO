@@ -60,7 +60,7 @@ struct sAbnormalStatus
     WORD            w54;            // +54
     WORD            w56;            // +56
     DWORD           dw58;           // +58
-    DWORD           dw5C;           // +5C
+    DWORD           dwPvPValue;     // +5C
 };
 
 C_ASSERT(FIELD_OFFSET(sAbnormalStatus, byIndex) == 0x05);
@@ -228,20 +228,20 @@ C_ASSERT(sizeof(CGCharAbnormalStatusMgr) == 0xE90);
 
 void GObjChar_Slot300(CGObjChar* pChar, float f, int n);                     // +0x4B0
 BOOL GObjChar_Slot304(CGObjChar* pChar);                                     // +0x4C0
-void GObjChar_Slot315(CGObjChar* pChar);                                     // +0x4EC
+void GObjChar_SendParam140(CGObjChar* pChar);                                // +0x4EC
 // +0x4FC: the damage of a state (attacker, amount twice, 2, the status).
-void GObjChar_Slot319(CGObjChar* pChar, CGObjChar* pAttacker, int nDamage, int nDamage2,
+void GObjChar_TakeDamage(CGObjChar* pChar, CGObjChar* pAttacker, int nDamage, int nDamage2,
                       int nKind, sGCharAbnormalStatus* pStatus);
-void GObjChar_Slot348(CGObjChar* pChar, BYTE byValue);                       // +0x570
+void GObjChar_StopActions(CGObjChar* pChar, BYTE byValue);                   // +0x570
 // The object at +0x188 of a character and its slot 7 (+0x1C; monsters only here).
-void GObjChar_Field188_Slot7(CGObjChar* pChar, int nEvent, int nStatus, DWORD dwCasterID);
+void GObjChar_CmdSourceOnEvent(CGObjChar* pChar, int nEvent, int nStatus, DWORD dwCasterID);
 // +0x2038 of a player (tested 0 before the PvP check).
 inline DWORD GObjPC_Field2038(CGObjChar* pChar)
 {
     return *(DWORD*)((BYTE*)pChar + 0x2038);
 }
 // +0xA0C of a character: set to the refresh flag when the states change.
-inline BYTE& GObjChar_FieldA0C(CGObjChar* pChar)
+inline BYTE& GObjChar_SendAbnormalFlag(CGObjChar* pChar)
 {
     return *((BYTE*)pChar + 0xA0C);
 }

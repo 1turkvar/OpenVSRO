@@ -26,8 +26,8 @@ class CMsg;
 // GObjChar.cpp: the character (CGObjChar), the base of the players, the NPCs, the monsters, the
 // COS and the siege objects: HP / MP, the motion and body states, the scheduler, the command
 // source, the class link, the share of the party and the helpers of its parts.
-// GObjChar_Recover (GObjExtern.h), GObjPC_PumpNetMsg (GameExtern.h) and GObjChar_4AAB60 ..
-// GObjChar_4AABD0 (GMsgFilter.h) are defined in GObjChar.cpp.
+// GObjChar_Recover (GObjExtern.h), GObjPC_PumpNetMsg (GameExtern.h) and GObjChar_GetRestrictState ..
+// GObjChar_IsStatus6State (GMsgFilter.h) are defined in GObjChar.cpp.
 
 // The pointers to members of CGObjChar (scheduler callbacks) are 8 bytes (two bases).
 class __multiple_inheritance CGObjChar;
@@ -207,17 +207,17 @@ public:
     virtual void SetSpeedMode(BYTE byMode);                 // 303
 
     // The slots of CGObjChar
-    virtual int vf306();                                    // 306 GS45 (0x529DE0)
-    virtual int vf307();                                    // 307 GS45 (0x52D010)
+    virtual int DieDefault();                               // 306 GS45 (0x529DE0)
+    virtual int DieInSiege();                               // 307 GS45 (0x52D010)
     // CGObjChar::vf308 (0x4A72B0): the command source (asserted to be unset).
     virtual BOOL SetCmdSource(CCmdSource* pSource);         // 308
     // CGObjChar::vf309 (0x4AAC00)
-    virtual int vf309(const DWORD* pTarget, int nFlag);     // 309
+    virtual int UseTeleport(const DWORD* pTarget, int nFlag); // 309
     // The mask and the levels of the abnormal states (GS24, CGCharAbnormalStatusMgr).
     virtual void WriteVitalInfo(BYTE byMode, CMsg* pMsg) = 0; // 310
-    virtual void vf311(DWORD dwArg1) {}                     // 311 (nullsub 0x9BF500)
+    virtual void OnDeath(DWORD dwArg1) {}                   // 311 (nullsub 0x9BF500)
     // sub_4A66B0 (0x4A66B0): asserts.
-    virtual void vf312(DWORD dwArg1, DWORD dwArg2);         // 312
+    virtual void OffsetItemDurability(DWORD dwArg1, DWORD dwArg2); // 312
     // CGObjChar::vf313 (0x4A8510): the HP / MP / abnormal change message (0x3057).
     virtual BYTE SendVitalChange();                         // 313
     // CGObjChar::vf314 (0x4AA410): the walk / run speeds (0x30D0).
@@ -225,22 +225,22 @@ public:
     // CGObjChar::vf315 (0x4AA530): parameter 140 (0x3200).
     virtual void SendParam140();                            // 315
     // CGObjChar::vf316 (0x4A73F0)
-    virtual void vf316(CGObjChar* pChar, DWORD dwFlags);    // 316
-    virtual int vf317(int nArg1, int nArg2, int nArg3, int nArg4, int nArg5); // 317 GS45
-    virtual int vf318(int nArg1, int nArg2, int nArg3, int nArg4, int nArg5); // 318 GS45
+    virtual void OnRelationNotify(CGObjChar* pChar, DWORD dwFlags); // 316
+    virtual int TakeDamageDefault(int nArg1, int nArg2, int nArg3, int nArg4, int nArg5); // 317 GS45
+    virtual int TakeDamageInSiege(int nArg1, int nArg2, int nArg3, int nArg4, int nArg5); // 318 GS45
     // CGObjChar::vf319 (0x4A7500): slot 10 of the world context controller.
-    virtual int vf319(int nArg1, int nArg2, int nArg3, int nArg4, int nArg5); // 319
+    virtual int TakeDamage(int nArg1, int nArg2, int nArg3, int nArg4, int nArg5); // 319
     // CGObjChar::vf320 (0x4A7180): the save of a player or a COS.
     virtual void BackupDB(int nArg1, int nArg2, DWORD dwGameID); // 320
     virtual int vf321() { return 1; }                       // 321 (0x5ECFD0)
-    virtual void vf322(DWORD dwArg1, DWORD dwArg2, DWORD dwArg3) {} // 322 (nullsub 0x934DA0)
+    virtual void OnDamageDealt(DWORD dwArg1, DWORD dwArg2, DWORD dwArg3) {} // 322 (nullsub 0x934DA0)
     // CGObjChar::vf323 (0x4A8660): the relation manager notifies.
     virtual void NotifyRelations(DWORD dwFlags);            // 323
     // CGObjChar::vf324 / vf325 / vf326 (0x4A7540 / 0x4A76F0 / 0x4A7C20): the event of a
     // kill (4, 53) or a pick (6) for the target or the party.
-    virtual void vf324(CGObjChar* pTarget, BYTE byKind);    // 324
-    virtual void vf325(CGObjChar* pTarget, BYTE byKind);    // 325
-    virtual void vf326(GOBJ_PARTY_SHARE* pShare, CGObjChar* pTarget, BYTE byKind, int nArg4); // 326
+    virtual void RaisePartyEvent(CGObjChar* pTarget, BYTE byKind); // 324
+    virtual void SharePartyEvent(CGObjChar* pTarget, BYTE byKind); // 325
+    virtual void DistributePartyEvent(GOBJ_PARTY_SHARE* pShare, CGObjChar* pTarget, BYTE byKind, int nArg4); // 326
     // CGObjChar::vf327 (0x4A80B0): the two objects in one world and 1000 apart at most.
     virtual BOOL IsInShareRange(CGObj* pObj1, CGObj* pObj2); // 327
     // CGObjChar::vf328 (0x4A81B0): the next member, 0 after the last.
@@ -251,75 +251,75 @@ public:
     // CGObjChar::vf332 (0x4A68B0): slot 13 of the record.
     virtual int GetRefObjDword250();                        // 332
     virtual int vf333(DWORD dwArg1) = 0;                    // 333
-    virtual void vf334() {}                                 // 334 (nullsub 0x66B100)
-    virtual int vf335() { return 0; }                       // 335 (0x559C70)
-    virtual int vf336() { return 0; }                       // 336 (0x559C70)
-    virtual int vf337() { return 0; }                       // 337 (0x559C70)
-    virtual int vf338() { return 0; }                       // 338 (0x559C70)
-    virtual int vf339(DWORD dwArg1) { return 0; }           // 339 (0x537ED0)
-    virtual int vf340(DWORD dwArg1) { return 0; }           // 340 (0x537ED0)
-    virtual int vf341(DWORD dwArg1) { return 0; }           // 341 (0x537ED0)
+    virtual void SendCharStats() {}                         // 334 (nullsub 0x66B100)
+    virtual int IsGM() { return 0; }                        // 335 (0x559C70)
+    virtual int IsRiding() { return 0; }                    // 336 (0x559C70)
+    virtual int IsTraderSideJob() { return 0; }             // 337 (0x559C70)
+    virtual int IsThiefSideJob() { return 0; }              // 338 (0x559C70)
+    virtual int IsJobEnemy(DWORD dwArg1) { return 0; }      // 339 (0x537ED0)
+    virtual int GetUserExtra4(DWORD dwArg1) { return 0; }   // 340 (0x537ED0)
+    virtual int GetUserExtra3(DWORD dwArg1) { return 0; }   // 341 (0x537ED0)
     // CGObjChar::vf342 (0x4A9DF0): byte 4 of the life state block.
-    virtual void vf342(BYTE byValue);                       // 342
+    virtual void SetAsyncQueryPending(BYTE byValue);        // 342
     // CGObjChar::vf343 (0x4A9D00)
     virtual void SetMotionState(BYTE byState, BYTE byNext, float fTime); // 343
     // CGObjChar::vf344 (0x4A68C0): BCRadius of the reference.
     virtual WORD GetBCRadius();                             // 344
     // CGObjChar::vf345 (0x4A83F0)
-    virtual void vf345();                                   // 345
-    virtual void vf346(DWORD dwArg1) = 0;                   // 346
+    virtual void InitParams();                              // 345
+    virtual void LoadRefParams(DWORD dwArg1) = 0;           // 346
     virtual int vf347() { return 0; }                       // 347 (0x559C70)
     // CGObjChar::vf348 (0x4AA340)
-    virtual void vf348(BYTE byValue);                       // 348
-    virtual int vf349(DWORD dwArg1) { return 1; }           // 349 (0x677A00)
+    virtual void StopActions(BYTE byValue);                 // 348
+    virtual int CreateInventory(DWORD dwArg1) { return 1; } // 349 (0x677A00)
     // CGObjChar::vf350 .. vf354 (0x4A68E0 .. 0x4A6930): the two storages of the character:
     // the item of a slot (sub_4B8000 CGStorage::GetItem) and GStorage_ItemExists (sub_4B8970)
     // from slot 0.
-    virtual CGItem* GetStorage1Item(int nSlot);             // 350
-    virtual BOOL Storage1ItemExists();                      // 351
-    virtual int vf352(DWORD dwArg1) { return 1; }           // 352 (0x677A00)
-    virtual CGItem* GetStorage2Item(int nSlot);             // 353
-    virtual BOOL Storage2ItemExists();                      // 354
+    virtual CGItem* GetInventoryItem(int nSlot);            // 350
+    virtual BOOL InventoryHasItem();                        // 351
+    virtual int CreateAvatarInventory(DWORD dwArg1) { return 1; } // 352 (0x677A00)
+    virtual CGItem* GetAvatarInventoryItem(int nSlot);      // 353
+    virtual BOOL AvatarInventoryHasItem();                  // 354
     // CGObjChar::vf355 (0x4A98A0)
-    virtual int vf355(int nArg, BYTE byValue);              // 355
-    virtual int vf356(DWORD dwArg1);                        // 356 GS45 (0x5299E0)
-    virtual int vf357(DWORD dwArg1);                        // 357 GS45 (0x52CAB0, jumps to 356)
+    virtual int IsEnemy(int nArg, BYTE byValue);            // 355
+    virtual int IsEnemyDefault(DWORD dwArg1);               // 356 GS45 (0x5299E0)
+    virtual int IsEnemyInSiege(DWORD dwArg1);               // 357 GS45 (0x52CAB0, jumps to 356)
     virtual void OnCmd(CMsg* pMsg) {}                       // 358 (nullsub 0x9BF500)
     virtual float vf359() { return 1.0f; }                  // 359 (0x9A7330)
     // CGObjChar::vf360 (0x4AAB40)
-    virtual BOOL vf360();                                   // 360
+    virtual BOOL IsCasting();                               // 360
     // CGObjChar::vf361 (0x4A8D20): the last place, then the position (0x3028).
-    virtual void vf361();                                   // 361
-    virtual void vf362() = 0;                               // 362
+    virtual void BroadcastPosition();                       // 361
+    virtual void RegenerateHPMP() = 0;                      // 362
     virtual void vf363() {}                                 // 363 (nullsub 0x66B100)
-    virtual void vf364() {}                                 // 364
-    virtual void vf365() {}                                 // 365
-    virtual void vf366() {}                                 // 366
-    virtual void vf367() {}                                 // 367
-    virtual void vf368() {}                                 // 368
-    virtual void vf369(DWORD dwArg1, DWORD dwArg2) {}       // 369 (nullsub 0x9371F0)
+    virtual void OnTick1s() {}                              // 364
+    virtual void OnTick10s() {}                             // 365
+    virtual void OnTick60s() {}                             // 366
+    virtual void OnTick600s() {}                            // 367
+    virtual void OnTick30s() {}                             // 368
+    virtual void OnRelationDetached(DWORD dwArg1, DWORD dwArg2) {} // 369 (nullsub 0x9371F0)
     // CGObjChar::vf370 (0x4AAF00)
-    virtual void vf370();                                   // 370
-    virtual int vf371() { return 1; }                       // 371 (0x5ECFD0)
+    virtual void ReleaseRelations();                        // 370
+    virtual int HasAmmo() { return 1; }                     // 371 (0x5ECFD0)
     virtual int vf372() { return 1; }                       // 372 (0x5ECFD0)
-    virtual void vf373(DWORD dwArg1, DWORD dwArg2) {}       // 373 (nullsub 0x9371F0)
+    virtual void OnAsyncQueryResult(DWORD dwArg1, DWORD dwArg2) {} // 373 (nullsub 0x9371F0)
     virtual int vf374() { return 0; }                       // 374 (0x559C70)
     virtual int vf375(DWORD dwArg1) { return 0; }           // 375 (0x537ED0)
     // GObjCharMsg.cpp (GS26, 0x4B0D70 .. 0x4B21E0): the message slots; 0 where the original
     // leaves eax.
-    virtual int vf376(CMsg* pMsg);                          // 376
-    virtual int vf377(CMsg* pMsg);                          // 377
-    virtual int vf378(CMsg* pMsg);                          // 378
-    virtual int vf379(CMsg* pMsg);                          // 379
-    virtual int vf380(CMsg* pMsg);                          // 380
-    virtual int vf381(CMsg* pMsg);                          // 381
-    virtual int vf382(CMsg* pMsg);                          // 382 the chat request
-    virtual int vf383(CMsg* pMsg);                          // 383
-    virtual int vf384(CMsg* pMsg);                          // 384
-    virtual int vf385(CMsg* pMsg);                          // 385
+    virtual int DispatchMsg(CMsg* pMsg);                    // 376
+    virtual int OnMoveRequest(CMsg* pMsg);                  // 377
+    virtual int OnMoveToPlaceRequest(CMsg* pMsg);           // 378
+    virtual int OnStopRequest(CMsg* pMsg);                  // 379
+    virtual int OnTurnRequest(CMsg* pMsg);                  // 380
+    virtual int OnMotionRequest(CMsg* pMsg);                // 381
+    virtual int OnChatRequest(CMsg* pMsg);                  // 382 the chat request
+    virtual int OnSkillRequest(CMsg* pMsg);                 // 383
+    virtual int OnEmotionRequest(CMsg* pMsg);               // 384
+    virtual int OnAutoCommandRequest(CMsg* pMsg);           // 385
     // sub_825E50 (0x825E50): asserts.
-    virtual void vf386(DWORD dwArg1);                       // 386
-    virtual WORD vf387(DWORD dwArg1) { return 2; }          // 387 (0x4A6980)
+    virtual void StorageOperation(DWORD dwArg1);            // 386
+    virtual WORD CheckPickItem(DWORD dwArg1) { return 2; }  // 387 (0x4A6980)
     // CGObjChar::vf388 (0x4AA310): the message filter.
     virtual int FilterMsg(CMsg* pMsg);                      // 388
     // CGObjChar::vf389 (0x4A69A0): linked in the class list.
@@ -330,10 +330,10 @@ public:
     virtual int OnTownGuardCreated();                       // 391
     virtual int vf392(DWORD dwArg1) { return 1; }           // 392 (0x677A00)
     // CGObjChar::vf393 (0x4AA640): slot 5 of the world context controller.
-    virtual int vf393(int nArg1, int nArg2, int nArg3);     // 393
-    virtual int vf394(int nArg1, int nArg2, int nArg3);     // 394 GS45 (0x5291D0)
-    virtual int vf395(int nArg1, int nArg2, int nArg3);     // 395 GS45 (0x52BF80, jumps to 394)
-    virtual int vf396(int nArg1, int nArg2, int nArg3);     // 396 GS45 (0x528D70)
+    virtual int CheckAttackable(int nArg1, int nArg2, int nArg3); // 393
+    virtual int CheckAttackableDefault(int nArg1, int nArg2, int nArg3); // 394 GS45 (0x5291D0)
+    virtual int CheckAttackableInSiege(int nArg1, int nArg2, int nArg3); // 395 GS45 (0x52BF80, jumps to 394)
+    virtual int CheckAttackableInBattleArena(int nArg1, int nArg2, int nArg3); // 396 GS45 (0x528D70)
 
     // Non-virtual helpers of GObjChar.cpp
     CInstanceChar* GetCharRecord()
@@ -415,16 +415,16 @@ public:
     BYTE                                m_padA0D;           // +A0D
     WORD                                m_wDirty;           // +A0E slot 211 sends while set
     GOBJ_PLACE                          m_LastPlace;        // +A10
-    DWORD                               m_dwA28;            // +A28
-    BYTE                                m_byA2C;            // +A2C 1 after slot 0
-    BYTE                                m_byA2D;            // +A2D 1 after slot 0
+    DWORD                               m_dwLastAttackerID; // +A28
+    BYTE                                m_byRegenMP;        // +A2C 1 after slot 0
+    BYTE                                m_byRegenHP;        // +A2D 1 after slot 0
     BYTE                                m_padA2E[2];        // +A2E
     CGCharSkillBlock                    m_SkillBlock;       // +A30
     CGCharAbnormalStatusMgr             m_AbnormalStatus;   // +D30
     CGCharAutoCommandActor              m_AutoCommandActor; // +1BC0
     CGCharAutoNavigator                 m_AutoNavigator;    // +1BF4
-    CGStorage                           m_Storage1;         // +1C10 slots 350 / 351
-    CGStorage                           m_Storage2;         // +1C34 slots 353 / 354
+    CGStorage                           m_Inventory;        // +1C10 slots 350 / 351
+    CGStorage                           m_AvatarInventory;  // +1C34 slots 353 / 354
     BYTE                                m_byHwanLevel;      // +1C58 slot 197
     BYTE                                m_pad1C59[3];       // +1C59
     void*                               m_apBindingOptionOP[4]; // +1C5C 1 .. 3 used
@@ -452,7 +452,7 @@ C_ASSERT(FIELD_OFFSET(CGObjChar, m_SkillBlock) == 0xA30);
 C_ASSERT(FIELD_OFFSET(CGObjChar, m_AbnormalStatus) == 0xD30);
 C_ASSERT(FIELD_OFFSET(CGObjChar, m_AutoCommandActor) == 0x1BC0);
 C_ASSERT(FIELD_OFFSET(CGObjChar, m_AutoNavigator) == 0x1BF4);
-C_ASSERT(FIELD_OFFSET(CGObjChar, m_Storage1) == 0x1C10);
+C_ASSERT(FIELD_OFFSET(CGObjChar, m_Inventory) == 0x1C10);
 C_ASSERT(FIELD_OFFSET(CGObjChar, m_byHwanLevel) == 0x1C58);
 C_ASSERT(FIELD_OFFSET(CGObjChar, m_apBindingOptionOP) == 0x1C5C);
 C_ASSERT(FIELD_OFFSET(CGObjChar, m_setInteractionPerGObj) == 0x1C78);

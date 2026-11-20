@@ -298,7 +298,7 @@ BYTE GObjPC_GetField1C58(CGObjChar* pPC);
 // sub_4EACA0 (player in eax, amount in edi): the gold of a picked-up gold item.
 void GObjPC_AddGold(CGObjChar* pPC, int nAmount);
 // slot 350 (+0x578) of a character: the item in the inventory slot, NULL for an empty one.
-CGItem* GObjChar_Slot350(CGObjChar* pChar, BYTE bySlot);
+CGItem* GObjChar_GetInventoryItem(CGObjChar* pChar, BYTE bySlot);
 
 // sub_47ED60 (TypeID in eax; sub_510980): an item (TypeID1 3, not bionic) with the cash bit
 // (bit 0) set.

@@ -73,8 +73,8 @@ class PCData;
 // GS27: sub_4B3660 CParamKeeper::RemoveFromAllAndNotify (GParamKeeper.h); sub_4B7CF0
 // (CGStorage::IsMovableItem) / sub_4B7F10 (GStorage_PopItem): GStorage.h.
 
-// GS25 / the player part: owner slots 314 (+0x4E8) and 334 (+0x538): GObjChar_Slot314 /
-// GObjChar_Slot334, GParamKeeper.h.
+// GS25 / the player part: owner slots 314 (+0x4E8) and 334 (+0x538): GObjChar_UpdateSpeed /
+// GObjChar_SendCharStats, GParamKeeper.h.
 
 
 // The parameter / ability part
@@ -140,8 +140,8 @@ inline void GStorageOP_UpdateRentItems(CGStorage* pStorage, int nSlots)
     }
     if (bChanged == 1)
     {
-        GObjChar_Slot314((CGObjChar*)pOwner);
-        GObjChar_Slot334((CGObjChar*)pOwner);
+        GObjChar_UpdateSpeed((CGObjChar*)pOwner);
+        GObjChar_SendCharStats((CGObjChar*)pOwner);
     }
 }
 

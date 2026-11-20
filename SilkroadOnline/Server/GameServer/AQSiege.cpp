@@ -418,7 +418,7 @@ void AQ_Siege::OnPost()
         return;
     CGObjPC* pPC = GetPlayer();
     if (pPC)
-        GObjChar_Slot342((CGObjChar*)pPC, 1);
+        GObjChar_SetAsyncQueryPending((CGObjChar*)pPC, 1);
 }
 
 void AQ_Siege::OnUnpost()
@@ -432,5 +432,5 @@ void AQ_Siege::OnUnpost()
         return;
     CGObjPC* pPC = GetPlayer();
     if (pPC)
-        GObjChar_Slot342((CGObjChar*)pPC, 0);
+        GObjChar_SetAsyncQueryPending((CGObjChar*)pPC, 0);
 }
