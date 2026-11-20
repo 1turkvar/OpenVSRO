@@ -1065,8 +1065,8 @@ BOOL AQ_WhisperBlockingJob::Init(int nKind, const char* pszName, CGObjPC* pPC)
     char szProc[0xC00];
     char szSql[0xC00];
 
-    // The original tests the 64-bit result of slot 224 (CharID).
-    if (!GObjChar_IsPC((CGObjChar*)pPC) || !GObjPC_GetCharID(pPC) || !pszName ||
+    // The CharID test uses all 64 bits of slot 224; the statement gets its low DWORD.
+    if (!GObjChar_IsPC((CGObjChar*)pPC) || !GObjPC_GetCharID64(pPC) || !pszName ||
         strlen(pszName) >= 0x80)
     {
         BSAssertFail();

@@ -169,6 +169,9 @@ const GOBJ_POSITION* GObjPC_GetPosition(CGObjPC* pPC, GOBJ_POSITION* pBuffer);
 DWORD GObjPC_GetJID(CGObjPC* pPC);                          // slot 2 (+0x08)
 const char* GObjPC_GetName(CGObjPC* pPC);                   // slot 59 (+0xEC)
 DWORD GObjPC_GetCharID(CGObjPC* pPC);                       // slot 224 (+0x380)
+// Slot 224 returns a 64-bit value (edx:eax); GObjPC_GetCharID is its low DWORD. Callers that
+// test or compare all 64 bits in the original use this one.
+__int64 GObjPC_GetCharID64(CGObjPC* pPC);                   // slot 224 (+0x380)
 // The DWORD at +0x2300 written by the 0x6903 packet.
 inline DWORD& GObjPC_Field2300(CGObjPC* pPC)
 {

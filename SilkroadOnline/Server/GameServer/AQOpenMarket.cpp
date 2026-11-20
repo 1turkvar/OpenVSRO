@@ -250,8 +250,9 @@ void AQ_OpenMarket::OnUnpost()
     if (!m_dwCharID)
         return;
     CGObjPC* pPC = Game_FindPCByCharID(m_dwCharID);
-    // The original compares the 64-bit value of slot 224 (the high half must be 0).
-    if (pPC && GObjChar_IsPC((CGObjChar*)pPC) && GObjPC_GetCharID(pPC) == m_dwCharID)
+    // All 64 bits of slot 224 are compared with the zero-extended CharID.
+    if (pPC && GObjChar_IsPC((CGObjChar*)pPC) &&
+        GObjPC_GetCharID64(pPC) == (__int64)(unsigned __int64)m_dwCharID)
         GObjChar_Slot342((CGObjChar*)pPC, 0);
 }
 
