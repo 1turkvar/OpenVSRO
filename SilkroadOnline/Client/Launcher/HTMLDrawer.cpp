@@ -32,7 +32,7 @@ namespace
 
     // The colour names <font color> knows, in the order the original compares them (it groups
     // the comparisons alphabetically; every name is reachable).
-    // BUG(LD-162): Khaki is #F0E86C (the HTML value is #F0E68C).
+    // BUG(LD-162): Khaki is #F0E86C (the HTML value is #F0E68C), Moccasin is spelled Mocassin.
     const COLOR_NAME COLOR_NAMES[] =
     {
         { "AliceBlue",            "#F0F8FF" },
