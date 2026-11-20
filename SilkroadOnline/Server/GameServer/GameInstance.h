@@ -42,36 +42,99 @@ inline void GamePoint_InitTarget(GAME_POINT* pPoint)
     pPoint->z = 0.0f;
 }
 
-// The block +0x2C of a spawn description (0x1C bytes; copied by sub_419000, the set by
-// sub_419070 / sub_41B830; destroyed by sub_4113F0 of GS20).
+class CGObj;
+class CMsg;
+struct GOBJ_SPAWN_INFO;
+
+// A point of a spawn description: valid by its kind (sub_4864B0, point in ecx): kind 0 (the
+// return point of the object), 1 with a record (+4), 2 with a region; any other kind is not.
+BOOL GamePoint_IsValid(const GAME_POINT* pPoint);
+// sub_4864E0 (position in eax, region in edx, point in ecx, world in edi, object pushed): the
+// target of the point: kind 0 the return point of the object (GObjChar_GetReturnPointB, its
+// result not tested), 1 the point record (+4, AJPointRecord_Get48), 2 the point itself. For the
+// kinds 0 and 1 pwWorld gets the world and the instance 1; any other kind asserts (0).
+BOOL GamePoint_GetTarget(float* pPos, WORD* pwRegionID, const GAME_POINT* pPoint,
+                         WORD* pwWorld, CGObj* pObj);
+
+// The callback of a spawn condition (+0x18): the name of the description and the object.
+typedef bool (__cdecl *GOBJ_SPAWN_CHECK_FN)(const char* pszName, CGObj* pObj);
+
+// The kinds of a spawn condition (+4): who may use the spawned structure.
+enum
+{
+    GOBJ_SPAWN_IN_SET       = 0,    // the ID (slot 224) of the object is in the set
+    GOBJ_SPAWN_NOT_IN_SET   = 1,    // it is not in the set (an empty set: everybody)
+    GOBJ_SPAWN_TRADER       = 2,    // the trijob type (+0x1FB4) of a player is 1
+    GOBJ_SPAWN_HUNTER       = 3,    // 2
+    GOBJ_SPAWN_THIEF        = 4,    // 3
+    GOBJ_SPAWN_TRADER_THIEF = 5,    // 1 or 3
+    GOBJ_SPAWN_ID           = 6,    // the ID (slot 224) is dwValue
+    GOBJ_SPAWN_PARTY        = 7,    // the party ID (sub_4EA280) is dwValue
+    GOBJ_SPAWN_GUILD        = 8     // the guild ID (sub_4EA580) is dwValue
+};
+
+// The condition of a spawn description (+0x2C, 0x1C bytes; copied by sub_419000, assigned by
+// sub_486950, the implicit operators; the set by sub_419070 / sub_41B830).
 struct GOBJ_SPAWN_X
 {
-    DWORD               dw00;       // +00
-    DWORD               dw04;       // +04 1 for the gates of the instances
-    std::set<DWORD>     setValue;   // +08
-    DWORD               dw14;       // +14
-    DWORD               dw18;       // +18
+    // sub_4112E0 (__stdcall): the owner, kind -1, no callback, the set cleared, value 0.
+    explicit GOBJ_SPAWN_X(GOBJ_SPAWN_INFO* pOwnerInfo);
+    // sub_4113F0 (__stdcall): the set.
+    ~GOBJ_SPAWN_X() {}
+
+    // sub_486580 (condition in eax): a callback or a kind up to 8; otherwise asserted, FALSE.
+    BOOL IsValid() const;
+    // sub_4865A0 (object in eax, condition in ecx): the object may use the structure.
+    BOOL Check(CGObj* pObj) const;
+    // sub_486770 (object in eax, condition in esi; CWicket::vf10): the value of the kinds 2 .. 8
+    // taken from the object (-1 for the trijob kinds); TRUE when it is not 0. Without an object
+    // it is asserted (FALSE). The other kinds keep the value.
+    BOOL SetValueFrom(CGObj* pObj);
+    // sub_486800 (condition in eax; sub_5F8AA0): the kinds 2 .. 8 as they are, 1 for the others.
+    int GetKind() const;
+
+    GOBJ_SPAWN_INFO*    pOwner;     // +00 the description (its name goes to the callback)
+    int                 nKind;      // +04 GOBJ_SPAWN_*; -1 after Reset
+    std::set<DWORD>     setID;      // +08 the kinds 0 / 1
+    DWORD               dwValue;    // +14 the kinds 6 .. 8
+    GOBJ_SPAWN_CHECK_FN pfnCheck;   // +18 replaces the kind when set
 };
 C_ASSERT(sizeof(GOBJ_SPAWN_X) == 0x1C);
 
-// The description of a structure to spawn (0x4C bytes).
+// The description of a structure to spawn (0x4C bytes): CGObj +0xDC, the teleport of a custom
+// teleport capability (CGObj slot 77).
 struct GOBJ_SPAWN_INFO
 {
-    // Provided by GS20: sub_411370 resets the members (string, fields, sub_4112E0, sub_4869B0).
+    // sub_411370 (__stdcall): the members, then Reset.
     GOBJ_SPAWN_INFO();
     // sub_418F60 (__stdcall): the string, the points (sub_41B8C0), the block (sub_419000) and
     // +0x48.
     GOBJ_SPAWN_INFO(const GOBJ_SPAWN_INFO& other)
-        : strName(other.strName), vecPoint(other.vecPoint), x(other.x), dw48(other.dw48)
+        : strName(other.strName), vecPoint(other.vecPoint), x(other.x), bSet(other.bSet)
     {
     }
     // sub_418EC0 (__stdcall)
     ~GOBJ_SPAWN_INFO() {}
 
+    // sub_4869B0 (description in esi): "Nonamed", no points, the condition reset (the owner
+    // stays), not set.
+    void Reset();
+    // sub_486860 (__stdcall): a valid condition and at least one point, every point valid.
+    BOOL IsValid() const;
+    // sub_486910 (source in eax, description in esi): a valid source copied (name, points,
+    // condition), then set; FALSE for an invalid one.
+    BOOL Assign(const GOBJ_SPAWN_INFO* pSource);
+    // sub_486A10 (description in eax): the condition for the object; an unset description is
+    // asserted (FALSE).
+    BOOL Check(CGObj* pObj) const;
+    // sub_486A40 (index in eax, description in ebx): the target of the point nIndex for the
+    // object (GamePoint_GetTarget); FALSE when unset (asserted), out of range or refused.
+    BOOL GetTarget(int nIndex, CGObj* pObj, WORD* pwWorld, WORD* pwRegionID, float* pPos) const;
+
     std::string                 strName;    // +00
     std::vector<GAME_POINT>     vecPoint;   // +1C (sub_41B9F0: push_back)
     GOBJ_SPAWN_X                x;          // +2C
-    DWORD                       dw48;       // +48
+    BOOL                        bSet;       // +48 1 after Assign
 
 private:
     GOBJ_SPAWN_INFO& operator=(const GOBJ_SPAWN_INFO&);

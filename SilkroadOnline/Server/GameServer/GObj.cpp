@@ -9,7 +9,9 @@
 #include "BSNet/Msg.h"
 #include "ServerFramework/ServerDataExtern.h"
 #include "BSLib/Util/TimeSpan.h"
+#include "GameServer/AQCharData.h"
 #include "GameServer/AQSiege.h"
+#include "GameServer/AsyncJob.h"
 #include "GameServer/BuyBackList.h"
 #include "GameServer/EventArg.h"
 #include "GameServer/FleaMarket.h"
@@ -21,6 +23,7 @@
 #include "GameServer/GameWorldExtern.h"
 #include "GameServer/MapFind.h"
 #include "GameServer/OpenMarket.h"
+#include "ServerCommon/ByteStream.h"
 #include "ServerCommon/InstanceRecords.h"
 #include "ServerCommon/RefDataObj.h"
 #include "ServerCommon/ReferenceData.h"
@@ -1261,7 +1264,7 @@ BOOL CGObj::vf276()
 BOOL CGObj::vf278()
 {
     WORD wTypeID;
-    return TypeID_Is3_3_13_124(GetTID(&wTypeID));
+    return TypeID_Is3_1_13_124(GetTID(&wTypeID));
 }
 
 RefTeleLink* CGObj::FindTeleportLink(DWORD dwTargetID)
@@ -1310,4 +1313,490 @@ BYTE CGObj::vf291(CMsg* pMsg)
 void CGObj::vf292(CMsg* pMsg, BYTE byValue)
 {
     pMsg->WriteBytes(&byValue, 1);
+}
+
+// ---------------------------------------------------------------------------------------------
+// The fortress tax of an object (0x486330 / 0x486390)
+
+void GObj_AddFortressTax(CGObj* pObj, __int64 nAmount)
+{
+    if (nAmount <= 0 || !pObj->m_dwFortressID)
+        return;
+    CSiegeFortress* pFortress =
+        SiegeFortressMgr_FindFortress(GetSingleton_CSiegeFortressMgr(), pObj->m_dwFortressID);
+    if (!pFortress)
+        return;
+    SiegeFortress_AddTaxIncome(pFortress, nAmount);
+    SiegeFortress_Save(0, pFortress);
+}
+
+__int64 GObj_GetFortressTax(CGObj* pObj, DWORD dwGuildID, __int64 nAmount)
+{
+    short nRate = (short)pObj->GetFortressTaxRate(dwGuildID);
+    return (__int64)((double)nRate / 100.0 * (double)nAmount);
+}
+
+// ---------------------------------------------------------------------------------------------
+// The custom teleport capability (slots 77 / 296): the spawn description +0xDC
+
+// CGObj::vf77 (0x4863C0): only structures and NPC NPCs take a (valid) description; it adds
+// the available interaction 28 and calls slot 295.
+int CGObj::AttachCustomTeleportCapability(DWORD dwArg1)
+{
+    if (!IsStruct() && !IsNPCNPC())
+        return 0;
+    if (!m_SpawnInfo.Assign((const GOBJ_SPAWN_INFO*)dwArg1))
+        return 0;
+    if (!HasAvailableInteraction(28))
+        AddAvailableInteraction(28);
+    vf295();
+    return 1;
+}
+
+// CGObj::vf296 (0x486430): drops a set description and the available interaction 28, then
+// calls slot 295.
+void CGObj::vf296()
+{
+    if (!m_SpawnInfo.bSet)
+        return;
+    m_SpawnInfo.Reset();
+    std::set<BYTE>::iterator it = m_setInteraction.find(28);
+    if (it != m_setInteraction.end())
+        m_setInteraction.erase(it);
+    vf295();
+}
+
+BOOL GamePoint_IsValid(const GAME_POINT* pPoint)
+{
+    switch (pPoint->dw00)
+    {
+    case 0:
+        return TRUE;
+    case 1:
+        return pPoint->dw04 != 0;
+    case 2:
+        return pPoint->wRegionID != 0;
+    default:
+        return FALSE;
+    }
+}
+
+BOOL GamePoint_GetTarget(float* pPos, WORD* pwRegionID, const GAME_POINT* pPoint,
+                         WORD* pwWorld, CGObj* pObj)
+{
+    WORD wWorld;
+    switch (pPoint->dw00)
+    {
+    case 0:
+        GObjChar_GetReturnPointB((CGObjChar*)pObj, pwRegionID, pPos, &wWorld);
+        pwWorld[0] = wWorld;
+        pwWorld[1] = 1;
+        return TRUE;
+    case 1:
+        AJPointRecord_Get48((const AJ_POINT_RECORD*)pPoint->dw04, pPos, pwRegionID, &wWorld);
+        pwWorld[0] = wWorld;
+        pwWorld[1] = 1;
+        return TRUE;
+    case 2:
+        *(DWORD*)pwWorld = pPoint->dw08;
+        *pwRegionID = pPoint->wRegionID;
+        pPos[0] = pPoint->x;
+        pPos[1] = pPoint->y;
+        pPos[2] = pPoint->z;
+        return TRUE;
+    default:
+        BSAssertFail();
+        return FALSE;
+    }
+}
+
+#pragma warning(push)
+#pragma warning(disable: 4355)  // the condition keeps a pointer to its description
+
+GOBJ_SPAWN_INFO::GOBJ_SPAWN_INFO()
+    : x(this)
+{
+    Reset();
+}
+
+#pragma warning(pop)
+
+GOBJ_SPAWN_X::GOBJ_SPAWN_X(GOBJ_SPAWN_INFO* pOwnerInfo)
+{
+    pOwner = pOwnerInfo;
+    nKind = -1;
+    pfnCheck = NULL;
+    setID.clear();
+    dwValue = 0;
+}
+
+BOOL GOBJ_SPAWN_X::IsValid() const
+{
+    if (pfnCheck || (unsigned int)nKind <= 8)
+        return TRUE;
+    BSAssertFail();
+    return FALSE;
+}
+
+BOOL GOBJ_SPAWN_X::Check(CGObj* pObj) const
+{
+    if (pfnCheck)
+        return pfnCheck(pOwner->strName.c_str(), pObj);
+    if (!IsValid())
+    {
+        BSAssertFail();
+        return FALSE;
+    }
+    // The trijob block of a player (+0x1FB4), tested against NULL as the original does.
+    BYTE* pTrijob = (BYTE*)pObj + 0x1FB4;
+    if ((nKind == GOBJ_SPAWN_TRADER || nKind == GOBJ_SPAWN_HUNTER ||
+         nKind == GOBJ_SPAWN_THIEF || nKind == GOBJ_SPAWN_TRADER_THIEF) && !pTrijob)
+    {
+        BSAssertFail();
+        return FALSE;
+    }
+    switch (nKind)
+    {
+    case GOBJ_SPAWN_TRADER:
+        return TrijobBlock_GetType(pTrijob) == 1;
+    case GOBJ_SPAWN_HUNTER:
+        return TrijobBlock_GetType(pTrijob) == 2;
+    case GOBJ_SPAWN_THIEF:
+        return TrijobBlock_GetType(pTrijob) == 3;
+    case GOBJ_SPAWN_TRADER_THIEF:
+        if (TrijobBlock_GetType(pTrijob) == 1 || TrijobBlock_GetType(pTrijob) == 3)
+            return TRUE;
+        return FALSE;
+    case GOBJ_SPAWN_ID:
+        return (DWORD)pObj->GetID64() == dwValue;
+    case GOBJ_SPAWN_PARTY:
+        return GObjPC_GetPartyID(pObj) == dwValue;
+    case GOBJ_SPAWN_GUILD:
+        return GObjPC_GetGuildID((CGObjPC*)pObj) == dwValue;
+    default:
+        {
+            DWORD dwID = (DWORD)pObj->GetID64();
+            if (setID.find(dwID) != setID.end())
+                return nKind == GOBJ_SPAWN_IN_SET;
+            return nKind != GOBJ_SPAWN_IN_SET;
+        }
+    }
+}
+
+BOOL GOBJ_SPAWN_X::SetValueFrom(CGObj* pObj)
+{
+    if (!pObj)
+    {
+        BSAssertFail();
+        return FALSE;
+    }
+    switch (nKind)
+    {
+    case GOBJ_SPAWN_TRADER:
+    case GOBJ_SPAWN_HUNTER:
+    case GOBJ_SPAWN_THIEF:
+    case GOBJ_SPAWN_TRADER_THIEF:
+        dwValue = 0xFFFFFFFF;
+        break;
+    case GOBJ_SPAWN_ID:
+        dwValue = (DWORD)pObj->GetID64();
+        break;
+    case GOBJ_SPAWN_PARTY:
+        dwValue = GObjPC_GetPartyID(pObj);
+        break;
+    case GOBJ_SPAWN_GUILD:
+        dwValue = GObjPC_GetGuildID((CGObjPC*)pObj);
+        break;
+    default:
+        break;
+    }
+    return dwValue != 0;
+}
+
+int GOBJ_SPAWN_X::GetKind() const
+{
+    switch (nKind)
+    {
+    case 2: return 2;
+    case 3: return 3;
+    case 4: return 4;
+    case 5: return 5;
+    case 6: return 6;
+    case 7: return 7;
+    case 8: return 8;
+    default: return 1;
+    }
+}
+
+void GOBJ_SPAWN_INFO::Reset()
+{
+    strName.assign("Nonamed", 7);
+    vecPoint.clear();
+    x.nKind = -1;
+    x.pfnCheck = NULL;
+    x.setID.clear();
+    x.dwValue = 0;
+    bSet = FALSE;
+}
+
+BOOL GOBJ_SPAWN_INFO::IsValid() const
+{
+    if (!x.IsValid())
+        return FALSE;
+    int nCount = (int)vecPoint.size();
+    if (nCount == 0)
+        return FALSE;
+    for (int i = 0; i < nCount; ++i)
+    {
+        if (!GamePoint_IsValid(&vecPoint.at(i)))
+            return FALSE;
+    }
+    return TRUE;
+}
+
+BOOL GOBJ_SPAWN_INFO::Assign(const GOBJ_SPAWN_INFO* pSource)
+{
+    if (!pSource->IsValid())
+        return FALSE;
+    strName.assign(pSource->strName, 0, std::string::npos);
+    vecPoint = pSource->vecPoint;
+    x = pSource->x;     // sub_486950: the owner is copied too
+    bSet = TRUE;
+    return TRUE;
+}
+
+BOOL GOBJ_SPAWN_INFO::Check(CGObj* pObj) const
+{
+    if (!bSet)
+    {
+        BSAssertFail();
+        return FALSE;
+    }
+    return x.Check(pObj) != FALSE;
+}
+
+BOOL GOBJ_SPAWN_INFO::GetTarget(int nIndex, CGObj* pObj, WORD* pwWorld, WORD* pwRegionID,
+                                float* pPos) const
+{
+    if (!bSet)
+    {
+        BSAssertFail();
+        return FALSE;
+    }
+    int nCount = (int)vecPoint.size();
+    if (nIndex < 0 || nIndex >= nCount || !x.Check(pObj))
+        return FALSE;
+    GamePoint_GetTarget(pPos, pwRegionID, &vecPoint.at(nIndex), pwWorld, pObj);
+    return TRUE;
+}
+
+void __stdcall GObjSpawnInfo_Write(GOBJ_SPAWN_INFO* pInfo, CMsg* pMsg)
+{
+    BYTE byValue = (BYTE)pInfo->vecPoint.size();
+    pMsg->WriteBytes(&byValue, 1);
+    for (unsigned int i = 0; i < pInfo->vecPoint.size(); ++i)
+    {
+        switch (pInfo->vecPoint.at(i).dw00)
+        {
+        case 0:
+            byValue = 0;
+            pMsg->WriteBytes(&byValue, 1);
+            break;
+        case 1:
+            if (!pInfo->vecPoint.at(i).dw04)
+            {
+                BSAssertFail();
+                break;
+            }
+            byValue = 1;
+            pMsg->WriteBytes(&byValue, 1);
+            // The code name of the point record (std::string at +4).
+            *pMsg << *(const std::string*)((const BYTE*)pInfo->vecPoint.at(i).dw04 + 4);
+            break;
+        case 2:
+            {
+                byValue = 2;
+                pMsg->WriteBytes(&byValue, 1);
+                pMsg->WriteBytes(&pInfo->vecPoint.at(i).wRegionID, 2);
+                int nX = 0;
+                int nY = 0;
+                int nZ = 0;
+                nX = (int)pInfo->vecPoint.at(i).x;
+                nY = (int)pInfo->vecPoint.at(i).y;
+                nZ = (int)pInfo->vecPoint.at(i).z;
+                pMsg->WriteBytes(&nX, 4);
+                pMsg->WriteBytes(&nY, 4);
+                pMsg->WriteBytes(&nZ, 4);
+            }
+            break;
+        default:
+            BSAssertFail();
+            break;
+        }
+    }
+}
+
+// ---------------------------------------------------------------------------------------------
+// Distance, position and direction
+
+BOOL GObj_IsInRange(CGObj* pObj, CGObj* pOther, float fRange)
+{
+    GOBJ_POSITION posObj;
+    GOBJ_POSITION posOther;
+    const GOBJ_POSITION* pPosObj = pObj->GetWorldID(&posObj);
+    if (*(const DWORD*)pPosObj != *(const DWORD*)pOther->GetWorldID(&posOther))
+        return FALSE;
+    const GOBJ_PLACE& placeOther = GObj_Place(pOther);
+    const GOBJ_PLACE& placeObj = GObj_Place(pObj);
+    float afTo[3] = { placeOther.x, placeOther.y, placeOther.z };
+    float afFrom[3] = { placeObj.x, placeObj.y, placeObj.z };
+    WORD wOtherRegion;
+    WORD wObjRegion;
+    const WORD* pwOtherRegion = pOther->GetRegionID(&wOtherRegion);
+    const WORD* pwObjRegion = pObj->GetRegionID(&wObjRegion);
+    float afOffset[3];
+    Region_GetOffsetXZ(afOffset, afFrom, afTo, pwObjRegion, pwOtherRegion);
+    float fSquare = afOffset[1] * afOffset[1] + afOffset[0] * afOffset[0] +
+                    afOffset[2] * afOffset[2];
+    if (fRange < (float)sqrt(fSquare))
+        return FALSE;
+    return TRUE;
+}
+
+// CGObj::vf195 (0x486EA0): a monster whose reference has bit 0 of SpecialFlag2 set.
+int CGObj::IsChinsTombMonster()
+{
+    if (IsMonster() && (m_pRecord->m_pRefObj->SpecialFlag2 & 1))
+        return 1;
+    return 0;
+}
+
+// The radians become degrees as a float, then 0 .. 360 degrees 0 .. 65535 (truncated).
+GOBJ_POS_ANGLE::GOBJ_POS_ANGLE(const float* pPos, float fAngle)
+{
+    if (fAngle < 0.0f)
+        fAngle = (float)(fAngle + 6.283185482025146);
+    x = pPos[0];
+    y = pPos[1];
+    z = pPos[2];
+    float fDegree = (float)(fAngle * 57.295780181884766);
+    wAngle = (WORD)(int)(fDegree / 360.0 * 65535.0);
+}
+
+float GameMath_Atan2(float fY, float fX)
+{
+    return (float)atan2((double)fY, (double)fX);
+}
+
+void GObj_WritePosition(CGObj* pObj, CMsg* pMsg)
+{
+    float fAngle = (float)atan2((double)pObj->m_vDir[2], (double)pObj->m_vDir[0]);
+    GOBJ_POS_ANGLE pos(&GObj_Place(pObj).x, fAngle);
+    pMsg->WriteBytes(&GObj_Place(pObj).wRegionID, 2);
+    pMsg->WriteBytes(&pos, 0x0E);
+}
+
+void GObj_WritePositionToStream(CGObj* pObj, CByteStream* pStream)
+{
+    float fAngle = (float)atan2((double)pObj->m_vDir[2], (double)pObj->m_vDir[0]);
+    GOBJ_POS_ANGLE pos(&GObj_Place(pObj).x, fAngle);
+    pStream->Write<WORD>(GObj_Place(pObj).wRegionID).Write<GOBJ_POS_ANGLE>(pos);
+}
+
+// ---------------------------------------------------------------------------------------------
+// Reference lookups
+
+DWORD GameReferenceData_FindFortressID(CGameReferenceData* pRef,
+                                       const std::string& strCodeName)
+{
+    const CReferenceData::RefSiegeFortressVector& vec =
+        ((CReferenceData*)pRef)->m_vecSiegeFortress;
+    for (CReferenceData::RefSiegeFortressVector::const_iterator it = vec.begin();
+         it != vec.end(); ++it)
+    {
+        const char* pszName = (*it)->CodeName128.c_str();
+        const char* pszFind = strCodeName.c_str();
+        if (CompareStringA(0x400, NORM_IGNORECASE | NORM_IGNOREKANATYPE, pszName,
+                           lstrlenA(pszName), pszFind, lstrlenA(pszFind)) == CSTR_EQUAL)
+        {
+            return (*it)->FortressID;
+        }
+    }
+    return 0;
+}
+
+RefTeleLink* RefTeleport_FindLink(RefTeleportRow* pTeleport, DWORD dwTargetID)
+{
+    for (unsigned int i = 0; i < pTeleport->vecLink.size(); ++i)
+    {
+        if (pTeleport->vecLink.at(i)->pTargetTeleport->ID == dwTargetID)
+            return pTeleport->vecLink.at(i);
+    }
+    return NULL;
+}
+
+// ---------------------------------------------------------------------------------------------
+// The TypeID tests (0x488DB0 .. 0x489440): bit 1, TypeID1 .. 4 (-1: any)
+
+#define GOBJ_TYPEID_TEST(Name, bBit1, nTID1, nTID2, nTID3, nTID4)                           \
+    BOOL Name(const WORD* pwTypeID)                                                         \
+    {                                                                                       \
+        return TypeID_Is(*pwTypeID, bBit1, nTID1, nTID2, nTID3, nTID4);                     \
+    }
+
+GOBJ_TYPEID_TEST(TypeID_Is3_3_3_10, FALSE, 3, 3, 3, 10)    // sub_488DB0
+GOBJ_TYPEID_TEST(TypeID_Is3_3_14_1, FALSE, 3, 3, 14, 1)    // sub_488E70
+GOBJ_TYPEID_TEST(TypeID_Is4_1,      FALSE, 4, 1, -1, -1)   // sub_488F00
+GOBJ_TYPEID_TEST(TypeID_Is3_1_6,    FALSE, 3, 1, 6, -1)    // sub_488FB0
+GOBJ_TYPEID_TEST(TypeID_Is3_3_1_2,  FALSE, 3, 3, 1, 2)     // sub_489070
+GOBJ_TYPEID_TEST(TypeID_Is3_3_1_1,  FALSE, 3, 3, 1, 1)     // sub_4890B0
+GOBJ_TYPEID_TEST(TypeID_Is3_3_4,    FALSE, 3, 3, 4, -1)    // sub_4890F0
+GOBJ_TYPEID_TEST(TypeID_Is3_3_3,    FALSE, 3, 3, 3, -1)    // sub_489120
+GOBJ_TYPEID_TEST(TypeID_Is4_2,      FALSE, 4, 2, -1, -1)   // sub_489150
+GOBJ_TYPEID_TEST(TypeID_Is1_2_5_6,  TRUE,  1, 2, 5, 6)     // sub_489170
+GOBJ_TYPEID_TEST(TypeID_Is1_2_5_5,  TRUE,  1, 2, 5, 5)     // sub_4891B0
+GOBJ_TYPEID_TEST(TypeID_Is1_2_3_1,  TRUE,  1, 2, 3, 1)     // sub_489310
+GOBJ_TYPEID_TEST(TypeID_Is1_2_3_2,  TRUE,  1, 2, 3, 2)     // sub_489350
+GOBJ_TYPEID_TEST(TypeID_Is1_2_1_3,  TRUE,  1, 2, 1, 3)     // sub_489390
+GOBJ_TYPEID_TEST(TypeID_Is1_2_1_2,  TRUE,  1, 2, 1, 2)     // sub_4893D0
+GOBJ_TYPEID_TEST(TypeID_Is1_2_1,    TRUE,  1, 2, 1, -1)    // sub_489410
+GOBJ_TYPEID_TEST(TypeID_Is1_2_2,    TRUE,  1, 2, 2, -1)    // sub_489440
+
+#undef GOBJ_TYPEID_TEST
+
+// The tests with a list of TypeID3 / TypeID4 values.
+BOOL TypeID_Is3_1_13_124(const WORD* pwTypeID)
+{
+    WORD wTypeID = *pwTypeID;
+    if (!TypeID_Is(wTypeID, FALSE, 3, 1, 13, -1))
+        return FALSE;
+    WORD wTID4 = (WORD)(wTypeID >> 11);
+    return wTID4 == 1 || wTID4 == 2 || wTID4 == 4;
+}
+
+BOOL TypeID_IsArmor(const WORD* pwTypeID)
+{
+    WORD wTypeID = *pwTypeID;
+    if (!TypeID_Is(wTypeID, FALSE, 3, 1, -1, -1))
+        return FALSE;
+    WORD wTID3 = (WORD)((wTypeID >> 7) & 0xF);
+    return wTID3 == 2 || wTID3 == 3 || wTID3 == 1 || wTID3 == 10 || wTID3 == 11 || wTID3 == 9;
+}
+
+BOOL TypeID_IsShield(const WORD* pwTypeID)
+{
+    WORD wTypeID = *pwTypeID;
+    if (!TypeID_Is(wTypeID, FALSE, 3, 1, 4, -1))
+        return FALSE;
+    WORD wTID4 = (WORD)(wTypeID >> 11);
+    return wTID4 == 1 || wTID4 == 2;
+}
+
+BOOL TypeID_Is3_1_7_123(const WORD* pwTypeID)
+{
+    WORD wTypeID = *pwTypeID;
+    if (!TypeID_Is(wTypeID, FALSE, 3, 1, 7, -1))
+        return FALSE;
+    WORD wTID4 = (WORD)(wTypeID >> 11);
+    return wTID4 == 1 || wTID4 == 2 || wTID4 == 3;
 }

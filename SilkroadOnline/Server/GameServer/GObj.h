@@ -383,7 +383,7 @@ C_ASSERT(sizeof(IGObj) == 4);
 // CGObj (vftable 0xAE7C44, 300 slots; CBase at +4 with vftable 0xAE80F8): the base of the
 // characters (CGObjMobile) and the items (CGItem). Runtime class 0xADEBB8 ("CGObj", size 0x14C,
 // no factory, base CBase). The type predicates test the TypeID of the reference object
-// (GetTID). Slots 77, 195, 219 and 296 are bodies of GS20 (their code follows GObj.cpp).
+// (GetTID). Slot 219 (0x490210) is a body of a later part.
 
 class CGObj : public IGObj, public CBase
 {
@@ -455,7 +455,7 @@ public:
     virtual int GetPosInfo(void* pOut);                     // 61
     virtual BYTE GetLifeState();                            // 62
     virtual int GetPartyInfo(DWORD dwArg1) { return 0; }    // 76
-    virtual int AttachCustomTeleportCapability(DWORD dwArg1); // 77 0x4863c0, provided by GS20
+    virtual int AttachCustomTeleportCapability(DWORD dwArg1); // 77 (GOBJ_SPAWN_INFO*)
     virtual void* RegisterEventHandler(DWORD dwArg1, DWORD dwArg2, DWORD dwArg3); // 78
     virtual int UnregisterEventHandler(DWORD dwArg1);       // 79
     virtual int RaiseEvent(DWORD dwArg1, DWORD dwArg2, DWORD dwArg3, DWORD dwArg4); // 80
@@ -475,7 +475,7 @@ public:
     virtual CEventHandlers* GetEventHandlers();             // 181
     virtual CEventHandlers* GetWorldLayerEventHandlers();   // 182
     virtual WORD LeaveWorldReq();                           // 183
-    virtual int IsChinsTombMonster();                       // 195 0x486ea0, provided by GS20
+    virtual int IsChinsTombMonster();                       // 195
     virtual void Update(float fElapsed);                    // 211
     // 212
     virtual BOOL Initialize(DWORD dwWorldLayer, DWORD dwGameID, CInstanceObj* pRecord,
@@ -486,7 +486,7 @@ public:
     virtual CGObj* CloneItem(const DWORD* pdwPlace);        // 216
     virtual void LeaveWorld();                              // 217
     virtual BYTE vf218();                                   // 218
-    virtual void vf219();                                   // 219 0x490210, provided by GS20
+    virtual void vf219();                                   // 219 0x490210, a later part
     virtual int vf220(DWORD dwArg1, DWORD dwArg2) { return 0; } // 220
     virtual int vf221() { return 0; }                       // 221
     // 222
@@ -564,7 +564,7 @@ public:
     virtual void vf293(CByteStream* pStream, int nMode);    // 293
     virtual void WriteToStream(CByteStream* pStream, int nMode) = 0; // 294
     virtual void vf295() {}                                 // 295
-    virtual void vf296();                                   // 296 0x486430, provided by GS20
+    virtual void vf296();                                   // 296 drops slot 77
     virtual void RaiseEventToWorldUsers(int nEvent, int nArg2, void* pParam); // 297
     virtual void vf298(BYTE byValue);                       // 298
     virtual void SetRegionLink(void* pLink, DWORD dwArg2);  // 299
@@ -653,14 +653,88 @@ inline CGObj* GObj_Cast(T* pObj)
 }
 
 // ---------------------------------------------------------------------------------------------
-// Provided by GS20: the TypeID tests of the slots 35, 39 and 261 (TypeID in eax).
+// The TypeID tests of GObj.cpp (0x488DB0 .. 0x489440; TypeID in eax). Names by TypeID1-2-3(-4).
 
-// sub_488F60: TypeID 3-1-4 with TypeID4 1 or 2 (shields).
-BOOL TypeID_IsShield(const WORD* pwTypeID);
-// sub_488EB0: TypeID 3-1 with TypeID3 2, 3, 1, 10, 11 or 9 (armors).
+BOOL TypeID_Is3_3_3_10(const WORD* pwTypeID);       // sub_488DB0
+// sub_488DF0: TypeID 3-1-13 with TypeID4 1, 2 or 4 (slot 278).
+BOOL TypeID_Is3_1_13_124(const WORD* pwTypeID);
+BOOL TypeID_Is3_3_14_1(const WORD* pwTypeID);       // sub_488E70
+// sub_488EB0: TypeID 3-1 with TypeID3 2, 3, 1, 10, 11 or 9 (armors, slot 39).
 BOOL TypeID_IsArmor(const WORD* pwTypeID);
-// sub_489020: TypeID 3-1-7 with TypeID4 1, 2 or 3.
+BOOL TypeID_Is4_1(const WORD* pwTypeID);            // sub_488F00
+// sub_488F60: TypeID 3-1-4 with TypeID4 1 or 2 (shields, slot 35).
+BOOL TypeID_IsShield(const WORD* pwTypeID);
+BOOL TypeID_Is3_1_6(const WORD* pwTypeID);          // sub_488FB0
+// sub_489020: TypeID 3-1-7 with TypeID4 1, 2 or 3 (slot 261).
 BOOL TypeID_Is3_1_7_123(const WORD* pwTypeID);
+BOOL TypeID_Is3_3_1_2(const WORD* pwTypeID);        // sub_489070
+BOOL TypeID_Is3_3_1_1(const WORD* pwTypeID);        // sub_4890B0
+BOOL TypeID_Is3_3_4(const WORD* pwTypeID);          // sub_4890F0
+BOOL TypeID_Is3_3_3(const WORD* pwTypeID);          // sub_489120
+BOOL TypeID_Is4_2(const WORD* pwTypeID);            // sub_489150
+BOOL TypeID_Is1_2_5_6(const WORD* pwTypeID);        // sub_489170 (bit 1 set)
+BOOL TypeID_Is1_2_5_5(const WORD* pwTypeID);        // sub_4891B0 (bit 1 set)
+BOOL TypeID_Is1_2_3_1(const WORD* pwTypeID);        // sub_489310 (bit 1 set)
+BOOL TypeID_Is1_2_3_2(const WORD* pwTypeID);        // sub_489350 (bit 1 set)
+BOOL TypeID_Is1_2_1_3(const WORD* pwTypeID);        // sub_489390 (bit 1 set)
+BOOL TypeID_Is1_2_1_2(const WORD* pwTypeID);        // sub_4893D0 (bit 1 set)
+BOOL TypeID_Is1_2_1(const WORD* pwTypeID);          // sub_489410 (bit 1 set)
+BOOL TypeID_Is1_2_2(const WORD* pwTypeID);          // sub_489440 (bit 1 set)
+
+// ---------------------------------------------------------------------------------------------
+// The position helpers of GObj.cpp
+
+// The position and the direction of an object in a message or a stream (0x0E bytes, packed):
+// the position, the angle 0 .. 2 pi as 0 .. 65535.
+#pragma pack(push, 1)
+struct GOBJ_POS_ANGLE
+{
+    // sub_488050 (__fastcall: this, position; angle pushed)
+    GOBJ_POS_ANGLE(const float* pPos, float fAngle);
+
+    float   x;              // +00
+    float   y;              // +04
+    float   z;              // +08
+    WORD    wAngle;         // +0C
+};
+#pragma pack(pop)
+C_ASSERT(sizeof(GOBJ_POS_ANGLE) == 0x0E);
+
+// sub_4885A0 (__cdecl; CGObjCOS_Pet::vf386, sub_526090): atan2(fY, fX) as a float.
+float GameMath_Atan2(float fY, float fX);
+// sub_487C80 (object in eax, message in edi): region, position and angle of the object.
+void GObj_WritePosition(CGObj* pObj, CMsg* pMsg);
+// sub_487CE0 (object in eax, stream pushed): the same into a byte stream (slot 293); the
+// position goes through sub_487D90, CByteStream::Write<GOBJ_POS_ANGLE>.
+void GObj_WritePositionToStream(CGObj* pObj, CByteStream* pStream);
+// sub_486DB0 (pObj in eax, pOther in ecx; CGObjPC::vf415 and the skill parts): both in the
+// same world (slot 5) and pOther within fRange of pObj (X / Z offset, Y 0).
+BOOL GObj_IsInRange(CGObj* pObj, CGObj* pOther, float fRange);
+// sub_486330 (object in eax): a positive amount goes to the tax income of the fortress of the
+// object (+0x148), which is then saved (sub_6201A0).
+void GObj_AddFortressTax(CGObj* pObj, __int64 nAmount);
+// sub_486390 (object in eax, guild in ebx): the fortress tax of the amount for the guild
+// (GetFortressTaxRate percent).
+__int64 GObj_GetFortressTax(CGObj* pObj, DWORD dwGuildID, __int64 nAmount);
+
+// sub_486AC0 (__stdcall): the spawn description into the message (slot 227): the point count,
+// then per point its kind and the record code name (kind 1) or the region and the position as
+// integers (kind 2).
+void __stdcall GObjSpawnInfo_Write(GOBJ_SPAWN_INFO* pInfo, CMsg* pMsg);
+// sub_4883B0 (reference data in edx, name pushed): the fortress ID of the code name (the list
+// +0x9FC of the reference data, compared without case), 0 without one.
+DWORD GameReferenceData_FindFortressID(CGameReferenceData* pRef,
+                                       const std::string& strCodeName);
+// sub_4884C0 (teleport in ecx, ID in edi): the link to the teleport dwTargetID, NULL without one.
+RefTeleLink* RefTeleport_FindLink(RefTeleportRow* pTeleport, DWORD dwTargetID);
+
+// ---------------------------------------------------------------------------------------------
+// Provided by GS20 (CGObjFactory, the factory commit of this part)
+
+// sub_484050 (factory +4 in edi, ID pushed; it lies in GObj.cpp's code but works on the game ID
+// map of the factory: find, then erase when found): CGObj slot 214.
+class CGObjFactory;
+void GObjFactory_ReleaseGameID(CGObjFactory* pFactory, DWORD dwGameID);
 
 // ---------------------------------------------------------------------------------------------
 // Provided by the owner of the object at +0x12C of a game object (set by CGObj slot 299,
@@ -668,29 +742,6 @@ BOOL TypeID_Is3_1_7_123(const WORD* pwTypeID);
 
 // slot 6 (+0x18): the packet for the region of the object.
 void GObjRegionLink_Slot6(void* pLink, WORD wRegionID, CMsg* pMsg);
-
-// ---------------------------------------------------------------------------------------------
-// Provided by GS20 (the helpers that follow GObj.cpp)
-
-// sub_488DF0 (TypeID in eax): TypeID 3-3-13 with TypeID4 1, 2 or 4 (slot 278).
-BOOL TypeID_Is3_3_13_124(const WORD* pwTypeID);
-// sub_487C80 (object in eax, message in edi): region, position and angle of the object.
-void GObj_WritePosition(CGObj* pObj, CMsg* pMsg);
-// sub_487CE0 (object in eax, stream pushed): the same into a byte stream (slot 293).
-void GObj_WritePositionToStream(CGObj* pObj, CByteStream* pStream);
-// sub_486AC0 (__stdcall): the spawn description into the message (slot 227).
-void __stdcall GObjSpawnInfo_Write(GOBJ_SPAWN_INFO* pInfo, CMsg* pMsg);
-// sub_4883B0 (reference data in edx, name pushed): the fortress ID of the code name (the list
-// +0x9FC of the reference data, compared without case), 0 without one.
-DWORD GameReferenceData_FindFortressID(CGameReferenceData* pRef,
-                                       const std::string& strCodeName);
-// sub_484050 (factory +4 in edi, ID pushed; it lies in GObj.cpp's code but works on the game ID
-// map of the factory: find, then erase when found): CGObj slot 214.
-class CGObjFactory;
-void GObjFactory_ReleaseGameID(CGObjFactory* pFactory, DWORD dwGameID);
-// sub_4884C0 (teleport in ecx, ID in edi): the link to the teleport dwTargetID (out of range
-// asserted).
-RefTeleLink* RefTeleport_FindLink(RefTeleportRow* pTeleport, DWORD dwTargetID);
 
 // ---------------------------------------------------------------------------------------------
 // Provided by GS55 / GS56: the event handler list of slots 78 .. 83 (CGObj +0x144)
@@ -781,3 +832,16 @@ CGuild* SiegeFortress_GetOwnerGuild(CSiegeFortress* pFortress);
 DWORD Guild_GetID(CGuild* pGuild);
 // sub_61D300 (fortress in eax): TRUE when the guild is in the alliance of the owner guild.
 BOOL SiegeFortress_IsAllianceGuild(CSiegeFortress* pFortress, DWORD dwGuildID);
+// sub_62A550 (fortress in esi): adds the amount to the tax income of the fortress.
+void SiegeFortress_AddTaxIncome(CSiegeFortress* pFortress, __int64 nAmount);
+// sub_6201A0 (flag in al, fortress in esi): saves the fortress (called with 0).
+void SiegeFortress_Save(BYTE byFlag, CSiegeFortress* pFortress);
+
+// ---------------------------------------------------------------------------------------------
+// Provided by GS80 / GS35 (the player parts read by the spawn conditions)
+
+// sub_60E040 (block in esi): the trijob type (1 trader, 2 hunter, 3 thief) of the trijob block of
+// a player (+0x1FB4).
+BYTE TrijobBlock_GetType(void* pBlock);
+// sub_4EA280 (player in eax): the ID (+8) of the party of the player (+0x1CB8), 0 without one.
+DWORD GObjPC_GetPartyID(CGObj* pPC);

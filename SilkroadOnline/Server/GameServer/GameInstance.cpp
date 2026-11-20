@@ -143,7 +143,7 @@ void GameMsg_4188E0(CMsg* pMsg)
         GAME_POINT aPoint[5];
         for (int i = 0; i < 5; ++i)
             GamePoint_InitTarget(&aPoint[i]);
-        info.x.dw04 = 1;
+        info.x.nKind = GOBJ_SPAWN_NOT_IN_SET;
         aPoint[0].dw00 = 2;
         aPoint[0].dw08 = *(const DWORD*)((const BYTE*)pInst5 + 0x34);
         aPoint[0].wRegionID = 0x8003;
@@ -289,8 +289,8 @@ void GameMsg_41A9C0(CMsg* pMsg)
             BSAssertFail();
             return;
         }
-        aGate[0].info.x.dw04 = 1;
-        aGate[1].info.x.dw04 = 1;
+        aGate[0].info.x.nKind = GOBJ_SPAWN_NOT_IN_SET;
+        aGate[1].info.x.nKind = GOBJ_SPAWN_NOT_IN_SET;
 
         if (!GameGate_ReadEnterGate(&aTarget[0], pTargetRef, &aGate[0].point))
         {
