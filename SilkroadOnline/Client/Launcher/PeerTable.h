@@ -3,10 +3,9 @@
 #include <winsock2.h>
 #include <windows.h>
 #include <string.h>
-#include <string>
-#include <vector>
 
 #include "BSLib/ChunkAllocator.h"
+#include "Launcher/LauncherStl.h"
 
 // A peer of the launcher's datagram peer table (60 bytes, pooled). The generated destructor
 // is 0x407910.
@@ -33,7 +32,7 @@ struct PEER_ENTRY
     DWORD           m_dw4;          // +4
     sockaddr_in     m_Addr;         // +8   datagram address of the peer
     DWORD           m_dw18;         // +18
-    std::string     m_str1C;        // +1C
+    LString     m_str1C;        // +1C
     BYTE            m_b38;          // +38
 };
 
@@ -41,7 +40,7 @@ C_ASSERT(FIELD_OFFSET(PEER_ENTRY, m_Addr) == 8);
 C_ASSERT(FIELD_OFFSET(PEER_ENTRY, m_str1C) == 0x1C);
 C_ASSERT(sizeof(PEER_ENTRY) == 0x3C);
 
-typedef std::vector<PEER_ENTRY*> PeerSlotVector;
+typedef LVector<PEER_ENTRY*>::Type PeerSlotVector;
 
 // Fixed number of peer slots (CClientNetData +0x248). Slot 0 is the server: CClientNet sends to
 // the server address for it.
@@ -83,7 +82,7 @@ C_ASSERT(sizeof(CPeerTable) == 0x58);
 // a + b * (m_nMax + 1). m_nMax is not initialised by the constructor.
 struct PEER_PAIR_TABLE
 {
-    std::vector<WORD>   m_vecValues;    // +0
+    LVector<WORD>::Type m_vecValues;    // +0
     BYTE                m_nMax;         // +10
 };
 

@@ -20,7 +20,7 @@ CAutoFileManager::~CAutoFileManager()
     FreeDll();
 }
 
-bool CAutoFileManager::LoadDll(std::string strPath)
+bool CAutoFileManager::LoadDll(LString strPath)
 {
     if (!FreeDll())
         return false;
@@ -43,7 +43,7 @@ bool CAutoFileManager::FreeDll()
     return true;
 }
 
-IGFXFileManager* CAutoFileManager::CreateObject(std::string strName, DWORD dwType, int nMode,
+IGFXFileManager* CAutoFileManager::CreateObject(LString strName, DWORD dwType, int nMode,
                                                 DWORD dwOption, const char* pszKey)
 {
     if (!m_hDll)
@@ -87,7 +87,7 @@ void CAutoFileManager::ReleaseAll()
     FreeDll();
 }
 
-IGFXFileManager* CAutoFileManager::Find(const std::string& strName)
+IGFXFileManager* CAutoFileManager::Find(const LString& strName)
 {
     GFXFileManagerMap::iterator it = m_mapManagers.find(strName);
     if (it == m_mapManagers.end())
@@ -95,7 +95,7 @@ IGFXFileManager* CAutoFileManager::Find(const std::string& strName)
     return it->second;
 }
 
-BOOL SplitPackPath(std::string strPath, std::string* pstrContainer, std::string* pstrInner)
+BOOL SplitPackPath(LString strPath, LString* pstrContainer, LString* pstrInner)
 {
     if (strPath.size() == 0)
         return FALSE;
@@ -114,7 +114,7 @@ BOOL SplitPackPath(std::string strPath, std::string* pstrContainer, std::string*
     if (lstrlenA(szDrive) > 0 || bUNC)
     {
         pstrContainer->assign("WINDOWS_FILE_SYSTEM", 19);
-        pstrInner->assign(strPath, 0, std::string::npos);
+        pstrInner->assign(strPath, 0, LString::npos);
         return TRUE;
     }
 
@@ -142,9 +142,9 @@ int GetPackFileTime(const char* pszPath, CAutoFileManager* pMgr, FILETIME* pftLa
     if (!pftLastWrite)
         return 0;
 
-    std::string strContainer;
-    std::string strInner;
-    if (!SplitPackPath(std::string(pszPath, strlen(pszPath)), &strContainer, &strInner))
+    LString strContainer;
+    LString strInner;
+    if (!SplitPackPath(LString(pszPath, strlen(pszPath)), &strContainer, &strInner))
         return 0;
 
     IGFXFileManager* pObject = pMgr->Find(strContainer);
