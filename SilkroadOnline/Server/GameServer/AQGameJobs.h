@@ -7,6 +7,7 @@
 #include "ServerCommon/InstanceRecords.h"
 #include "GameServer/AQBase.h"
 #include "GameServer/CharData.h"
+#include "GameServer/GObj.h"
 
 class CGuildMemberGS;
 class CGObjPC;
@@ -343,4 +344,7 @@ class CGObjChar;
 // guild mercenary (kind 0, TypeID4 5).
 BYTE GObjPC_Sub5C56C0(void* p1CBC);
 // CGObjChar slot 271 (+0x43C) of a COS object.
-int GObjChar_Slot271(CGObjChar* pChar);
+inline int GObjChar_Slot271(CGObjChar* pChar)
+{
+    return GObj_Cast(pChar)->vf271();
+}

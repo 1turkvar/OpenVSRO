@@ -8,6 +8,7 @@
 
 #include "BSLib/BSDebug.h"
 #include "BSLib/DB/Database.h"
+#include "GameServer/GObj.h"
 
 class CGItem;
 
@@ -139,6 +140,9 @@ BOOL PCData_ApplyItemEntry(PCData* pData, CGItem* pItem);
 // Provided by the item part (CGItem)
 
 // CGItem slot 224 (+0x380): the 64-bit key of the item (its serial).
-__int64 GItem_Slot224(CGItem* pItem);
+inline __int64 GItem_Slot224(CGItem* pItem)
+{
+    return GObj_Cast(pItem)->GetID64();
+}
 // sub_4A30E0 (item in eax, entry in ecx): FALSE on failure.
 BOOL PCDataItemEntry_Apply(CGItem* pItem, PCDATA_ITEM_ENTRY* pEntry);

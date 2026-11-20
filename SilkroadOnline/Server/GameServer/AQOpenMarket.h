@@ -6,6 +6,7 @@
 #include "GameServer/AQBase.h"
 #include "BSLib/DB/Database.h"
 #include "GameServer/OpenMarket.h"
+#include "GameServer/GObj.h"
 
 class CGObjPC;
 class COpenMarketMgr;
@@ -154,4 +155,7 @@ AQ_JOB_POOL_DECL(AQ_OpenMarket);
 
 // CGObj::vf225 (0x4823e0, slot 225 +0x384): clears dirty group nGroup (0 .. 63, asserted) of
 // the object's record (+0x34).
-void GObj_ClearRecordDirty(CGObjPC* pPC, unsigned int nGroup);
+inline void GObj_ClearRecordDirty(CGObjPC* pPC, unsigned int nGroup)
+{
+    GObj_Cast(pPC)->ClearDirty(nGroup);
+}

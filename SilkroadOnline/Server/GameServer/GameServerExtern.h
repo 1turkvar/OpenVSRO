@@ -5,6 +5,7 @@
 #include <map>
 
 #include "BSLib/BSDebug.h"
+#include "GameServer/GObj.h"
 
 // The global singletons of SR_GameServer and the calls the main process, the application object
 // and the jobs of the first part make into classes of later parts. Each block says which part
@@ -148,15 +149,17 @@ void GObjPC_Logout(CGObjPC* pPC, BOOL bSave);
 // Provided by GS34 / GS36 (CGObjPC). The virtual slots of the calls are in the comments; the
 // owner turns them into the class's virtuals.
 
-CMsg* GObjPC_AllocClientMsg(CGObjPC* pPC, WORD wOpcode);   // slot 158 (+0x278)
-void GObjPC_SendClientMsg(CGObjPC* pPC, CMsg* pMsg);        // slot 159 (+0x27C)
-// slot 5 (+0x14): the game world and the region of the object, written to the 4-byte buffer
-// (the first WORD is looked up as a game world ID).
-struct GOBJ_POSITION
+// slot 158 (+0x278)
+inline CMsg* GObjPC_AllocClientMsg(CGObjPC* pPC, WORD wOpcode)
 {
-    WORD    wGameWorldID;   // +0
-    WORD    wRegionID;      // +2
-};
+    return GObj_Cast(pPC)->AllocMsgForPeer(wOpcode);
+}
+// slot 159 (+0x27C)
+inline void GObjPC_SendClientMsg(CGObjPC* pPC, CMsg* pMsg)
+{
+    GObj_Cast(pPC)->SendMsgToPeer(pMsg);
+}
+// slot 5 (+0x14): GOBJ_POSITION (GObj.h).
 // The entry point of a game world (slot 50 of CGameWorld): region and position, packed.
 #pragma pack(push, 2)
 struct GOBJ_ENTRY_POINT
@@ -165,13 +168,31 @@ struct GOBJ_ENTRY_POINT
     float   afPos[3];       // +2
 };
 #pragma pack(pop)
-const GOBJ_POSITION* GObjPC_GetPosition(CGObjPC* pPC, GOBJ_POSITION* pBuffer);
-DWORD GObjPC_GetJID(CGObjPC* pPC);                          // slot 2 (+0x08)
-const char* GObjPC_GetName(CGObjPC* pPC);                   // slot 59 (+0xEC)
-DWORD GObjPC_GetCharID(CGObjPC* pPC);                       // slot 224 (+0x380)
+inline const GOBJ_POSITION* GObjPC_GetPosition(CGObjPC* pPC, GOBJ_POSITION* pBuffer)
+{
+    return GObj_Cast(pPC)->GetWorldID(pBuffer);
+}
+// slot 2 (+0x08)
+inline DWORD GObjPC_GetJID(CGObjPC* pPC)
+{
+    return GObj_Cast(pPC)->GetJID();
+}
+// slot 59 (+0xEC)
+inline const char* GObjPC_GetName(CGObjPC* pPC)
+{
+    return GObj_Cast(pPC)->GetCharName();
+}
+// slot 224 (+0x380)
+inline DWORD GObjPC_GetCharID(CGObjPC* pPC)
+{
+    return (DWORD)GObj_Cast(pPC)->GetID64();
+}
 // Slot 224 returns a 64-bit value (edx:eax); GObjPC_GetCharID is its low DWORD. Callers that
 // test or compare all 64 bits in the original use this one.
-__int64 GObjPC_GetCharID64(CGObjPC* pPC);                   // slot 224 (+0x380)
+inline __int64 GObjPC_GetCharID64(CGObjPC* pPC)
+{
+    return GObj_Cast(pPC)->GetID64();
+}
 // The DWORD at +0x2300 written by the 0x6903 packet.
 inline DWORD& GObjPC_Field2300(CGObjPC* pPC)
 {
@@ -193,17 +214,44 @@ void GObjPC_SendEnterWorldData(CGObjPC* pPC);
 // AJStateChanger. Slots in the comments.
 
 class CGObjChar;
-const GOBJ_POSITION* GObjChar_GetPosition(CGObjChar* pChar, GOBJ_POSITION* pBuffer);  // slot 5
-int GObjChar_IsPC(CGObjChar* pChar);                                    // slot 7 (+0x1C), 1
-BYTE GObjChar_GetLifeState(CGObjChar* pChar);                           // slot 64 (+0x100)
-void GObjChar_Slot124(CGObjChar* pChar, BYTE byValue, BYTE byFF, float f);         // +0x1F0
+// slot 5
+inline const GOBJ_POSITION* GObjChar_GetPosition(CGObjChar* pChar, GOBJ_POSITION* pBuffer)
+{
+    return GObj_Cast(pChar)->GetWorldID(pBuffer);
+}
+// slot 7 (+0x1C), 1
+inline int GObjChar_IsPC(CGObjChar* pChar)
+{
+    return GObj_Cast(pChar)->IsPC();
+}
+// slot 64 (+0x100, GetBodyMode)
+inline BYTE GObjChar_GetLifeState(CGObjChar* pChar)
+{
+    return GObj_Cast(pChar)->GetBodyMode();
+}
+// slot 124 (+0x1F0)
+inline void GObjChar_Slot124(CGObjChar* pChar, BYTE byValue, BYTE byFF, float f)
+{
+    GObj_Cast(pChar)->SetLifeState(byValue, byFF, f);
+}
 void GObjChar_Slot343(CGObjChar* pChar, BYTE byValue, BYTE byFF, float f);         // +0x55C
-void GObjChar_Slot198(CGObjChar* pChar, BYTE byValue, BYTE byFF, float f, DWORD dw); // +0x318
+// slot 198 (+0x318)
+inline void GObjChar_Slot198(CGObjChar* pChar, BYTE byValue, BYTE byFF, float f, DWORD dw)
+{
+    GObj_Cast(pChar)->SetBodyMode(byValue, byFF, f, dw);
+}
 void GObjChar_Slot342(CGObjChar* pChar, BYTE byValue);                  // +0x558
-void GObjChar_Slot183(CGObjChar* pChar);                                // +0x2DC
+// slot 183 (+0x2DC)
+inline void GObjChar_Slot183(CGObjChar* pChar)
+{
+    GObj_Cast(pChar)->LeaveWorldReq();
+}
 // slot 222 (+0x378): moves the character (world / region, region, position, 2).
-void GObjChar_MoveTo(CGObjChar* pChar, DWORD* pdwWorldRegion, WORD wRegionID, float x, float y,
-                     float z, int nMode);
+inline void GObjChar_MoveTo(CGObjChar* pChar, DWORD* pdwWorldRegion, WORD wRegionID, float x,
+                            float y, float z, int nMode)
+{
+    GObj_Cast(pChar)->MoveTo(pdwWorldRegion, wRegionID, x, y, z, nMode);
+}
 // The state block of a player (+0x30): BYTE +4 (1: dead), +6, +7, DWORD +8.
 BYTE* GObjChar_GetStateBlock(CGObjChar* pChar);
 // +0x84 WORD region, +0x88 position: the place the character was created at.

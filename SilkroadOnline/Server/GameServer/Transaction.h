@@ -12,6 +12,7 @@
 #include "ServerCommon/GuildCommon.h"
 #include "ServerCommon/PartyInfo.h"
 #include "ServerCommon/TrainingCampCommon.h"
+#include "GameServer/GObj.h"
 
 // The transactions of the game server: a request that waits for an answer, either of a player
 // (trs_wait_response: the 0x3080 question to the client of the target) or of the shard manager
@@ -311,8 +312,11 @@ inline BYTE* GObjChar_GetBlockA30(CGObjChar* pChar)
     return (BYTE*)pChar + 0xA30;
 }
 // slot 92 (+0x170): (0, the value, 0, 0, 0, 0) after the resurrection answer.
-void GObjChar_Slot92(CGObjChar* pChar, int nZero, DWORD dwValue, int nZero2, int nZero3,
-                     int nZero4, int nZero5);
+inline void GObjChar_Slot92(CGObjChar* pChar, int nZero, DWORD dwValue, int nZero2, int nZero3,
+                            int nZero4, int nZero5)
+{
+    GObj_Cast(pChar)->OffsetExpPoint(nZero, dwValue, nZero2, nZero3, nZero4, nZero5);
+}
 
 // ---------------------------------------------------------------------------------------------
 // Provided by GS62 / GS67 / GS68 / GS69 / GS70 / GS72 / GS73 / GS77 / GS18 (the managers that

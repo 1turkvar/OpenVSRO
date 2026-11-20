@@ -13,6 +13,7 @@
 #include "GameServer/AQItemXChanger.h"
 #include "GameServer/GameExtern.h"
 #include "GameServer/GameSingleton.h"
+#include "GameServer/GObj.h"
 
 class CMsg;
 class CGObjPC;
@@ -259,21 +260,40 @@ DWORD GObjPC_4F0F00(CGObjPC* pPC);
 void GObjPC_SetField21D4(CGObjPC* pPC, DWORD dwValue);
 void GObjPC_Slot426(CGObjPC* pPC);                              // slot 426 (+0x6A8)
 // slot 81 (+0x144): (0x21, 0, item) for the items of a sale with slot 46 set.
-void GObjChar_Slot81(CGObjChar* pChar, int nKind, int nZero, CGItem* pItem);
+inline void GObjChar_Slot81(CGObjChar* pChar, int nKind, int nZero, CGItem* pItem)
+{
+    GObj_Cast(pChar)->RaiseEvent2(nKind, nZero, pItem);
+}
 // slot 303 (+0x4BC): an object whose +4 points to a block with the flags BYTE +0x38.
 void* GItem_Slot303(CGItem* pItem);
-int GItem_Slot284(CGItem* pItem);                               // slot 284 (+0x470)
-int GItem_Slot49(CGItem* pItem);                                // slot 49 (+0xC4)
+// slot 284 (+0x470)
+inline int GItem_Slot284(CGItem* pItem)
+{
+    return GObj_Cast(pItem)->vf284();
+}
+// slot 49 (+0xC4)
+inline int GItem_Slot49(CGItem* pItem)
+{
+    return GObj_Cast(pItem)->CanTrade();
+}
 // slot 294 (+0x498): the item into the stream (mode 1 for the stall slots).
-void GItem_WriteToStream(CGItem* pItem, CByteStream* pStream, int nMode);
+inline void GItem_WriteToStream(CGItem* pItem, CByteStream* pStream, int nMode)
+{
+    GObj_Cast(pItem)->WriteToStream(pStream, nMode);
+}
 // sub_4E00C0 (player in eax): the client context of the player (CAgentMsg), NULL without one.
 struct AGENT_CLIENT_CONTEXT;
 const AGENT_CLIENT_CONTEXT* GObjPC_GetClientContext(CGObjPC* pPC);
 // slot 139 (+0x22C): creates the item of the code name for the player; *pdwResult is written.
 // CFleaMarket::OnBought passes (0, "ITEM_ETC_WARENETWORK_EVENT", 1, &dw, 5, 0, 0, 0, 0, 1, 0, 0).
-void GObjPC_CreateItemByCodeName(CGObjPC* pPC, int nArg1, const char* pszCodeName, int nCount,
-                                 DWORD* pdwResult, int nArg5, int nArg6, int nArg7, int nArg8,
-                                 int nArg9, int nArg10, int nArg11, int nArg12);
+inline void GObjPC_CreateItemByCodeName(CGObjPC* pPC, int nArg1, const char* pszCodeName,
+                                        int nCount, DWORD* pdwResult, int nArg5, int nArg6,
+                                        int nArg7, int nArg8, int nArg9, int nArg10, int nArg11,
+                                        int nArg12)
+{
+    GObj_Cast(pPC)->AddItem_EXT(nArg1, pszCodeName, nCount, pdwResult, nArg5, nArg6, nArg7,
+                                nArg8, nArg9, nArg10, nArg11, nArg12);
+}
 
 // ---------------------------------------------------------------------------------------------
 // Provided by GS19 / GS22 / GS28 / GS194

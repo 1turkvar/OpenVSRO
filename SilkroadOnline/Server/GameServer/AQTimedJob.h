@@ -3,6 +3,7 @@
 #include <string>
 
 #include "GameServer/AQBase.h"
+#include "GameServer/GObj.h"
 
 class CGObj;
 class CGObjPC;
@@ -112,7 +113,10 @@ void TimedJob_ReturnToPool(CTimedJob* pTimedJob);
 // Provided by GS34 / GS36 (CGObj, CGObjPC, CGObjCOS)
 
 // slot 14 (+0x38): nonzero for a pet.
-int GObj_IsCOS(CGObj* pObj);
+inline int GObj_IsCOS(CGObj* pObj)
+{
+    return GObj_Cast(pObj)->IsPet();
+}
 // The record of a pet (+0x34).
 inline CInstanceCOS* GObjCOS_GetRecord(CGObj* pObj)
 {

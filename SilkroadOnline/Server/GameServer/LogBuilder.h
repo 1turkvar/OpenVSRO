@@ -7,6 +7,7 @@
 #include <vector>
 
 #include "BSLib/BSDebug.h"
+#include "GameServer/GObj.h"
 
 class CGObj;
 class CGObjChar;
@@ -162,11 +163,25 @@ struct RefSiegeFortress;
 
 // GObj_IsChar (slot 6): GameWorldExtern.h.
 // slot 15 (+0x3C): 1 for an object whose owner (+0x1CD8) is logged ("[His(%s) guild:[%s]").
-int GObj_Slot15(CGObj* pObj);
-DWORD GObj_Slot1(CGObj* pObj);                                  // slot 1 (+0x04), RefObjID
-const char* GObj_GetName(CGObj* pObj);                          // slot 59 (+0xEC)
+inline int GObj_Slot15(CGObj* pObj)
+{
+    return GObj_Cast(pObj)->IsMercenary();
+}
+// slot 1 (+0x04), RefObjID
+inline DWORD GObj_Slot1(CGObj* pObj)
+{
+    return GObj_Cast(pObj)->GetRefObjID();
+}
+// slot 59 (+0xEC)
+inline const char* GObj_GetName(CGObj* pObj)
+{
+    return GObj_Cast(pObj)->GetCharName();
+}
 // slot 94 (+0x178): the guild name into the string (left as it is without a guild).
-void GObjChar_GetGuildName(CGObjChar* pChar, std::string* pstrName);
+inline void GObjChar_GetGuildName(CGObjChar* pChar, std::string* pstrName)
+{
+    GObj_Cast(pChar)->GetGuildName(pstrName);
+}
 // The owner of a pet / mercenary (+0x1CD8).
 inline CGObjChar* GObjCOS_GetOwner(CGObj* pObj)
 {
@@ -195,10 +210,22 @@ BOOL GStorage_IsValid(CGStorage* pStorage);
 // are declared as item slots here.
 
 // Item slots 27 .. 30 (+0x6C .. +0x78) and 37 (+0x94, 64-bit).
-DWORD GItem_Slot27(CGItem* pItem);
-DWORD GItem_Slot28(CGItem* pItem);
-DWORD GItem_Slot29(CGItem* pItem);
-DWORD GItem_Slot30(CGItem* pItem);
+inline DWORD GItem_Slot27(CGItem* pItem)
+{
+    return GObj_Cast(pItem)->IsBolt();
+}
+inline DWORD GItem_Slot28(CGItem* pItem)
+{
+    return GObj_Cast(pItem)->IsHPPotion();
+}
+inline DWORD GItem_Slot29(CGItem* pItem)
+{
+    return GObj_Cast(pItem)->IsMPPotion();
+}
+inline DWORD GItem_Slot30(CGItem* pItem)
+{
+    return GObj_Cast(pItem)->IsElixir();
+}
 __int64 GItem_Slot37(CGItem* pItem);
 // sub_4909F0 (item in ecx; kind, string pushed): the text of the item into the string (cleared
 // first; kinds 8 and 12 here).

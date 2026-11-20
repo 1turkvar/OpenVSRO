@@ -31,14 +31,20 @@ class CGObjFactory;
 // Provided by GS34 / GS36 / GS41 (CGObj, CGObjChar, CGObjPC)
 
 // slot 157 (+0x274): called with (-1, 0) for every player when a server cord closes.
-void GObjPC_Slot157(CGObjPC* pPC, int nMinusOne, int nZero);
+inline void GObjPC_Slot157(CGObjPC* pPC, int nMinusOne, int nZero)
+{
+    GObj_Cast(pPC)->BackupData(nMinusOne, nZero);
+}
 // sub_4DF050 (player in ecx, 4 pushed): closes the connection of the player (reason 4 when
 // the shard manager or the agent server is gone).
 void GObjPC_Disconnect(CGObjPC* pPC, int nReason);
 // sub_4E00A0 (player in eax): the ID of the agent server the player is connected through.
 WORD GObjPC_GetAgentServerID(CGObjPC* pPC);
 // slot 7 (+0x1C) of an object: 1 for a player (the save queries).
-int GObj_IsPC(CGObj* pObj);
+inline int GObj_IsPC(CGObj* pObj)
+{
+    return GObj_Cast(pObj)->IsPC();
+}
 // slot 320 (+0x500): appends the save queries of the player to the list (-1, 0).
 void GObjPC_CollectSaveQueries(CGObjPC* pPC, std::list<std::string>* pList, int nMinusOne,
                                int nZero);
@@ -46,35 +52,33 @@ void GObjPC_CollectSaveQueries(CGObjPC* pPC, std::list<std::string>* pList, int 
 // event (0, 1, argument).
 class CGObjEventHandler;
 class CEventArg;
-CGObjEventHandler* GObj_GetEventHandler(CGObj* pObj);
+inline CGObjEventHandler* GObj_GetEventHandler(CGObj* pObj)
+{
+    return GObj_Cast(pObj)->GetEventHandlers();
+}
 void GObjEventHandler_Fire(CGObjEventHandler* pHandler, int nZero, int nOne, CEventArg* pArg);
 // slot 60 (+0xF0): the second name of the player (the map +0x2268), "" without one.
-const char* GObjPC_GetName2(CGObjPC* pPC);
+inline const char* GObjPC_GetName2(CGObjPC* pPC)
+{
+    return GObj_Cast(pPC)->GetNickName();
+}
 // slot 335 (+0x53C): 1 for a player of the +0x22A8 map; sub_59AC40 on its block +0xA30.
 int GObjPC_Slot335(CGObjPC* pPC);
 void GObjPC_59AC40(BYTE* pBlock);
 // sub_4DF6B0 (__stdcall): the last step of the world entry.
 void __stdcall GObjPC_OnEnteredWorld(CGObjPC* pPC);
-// The place of an object (+0x7C of a character, 0x18 bytes; sub_4115D0 copies it).
-struct GOBJ_PLACE
-{
-    DWORD   dw00;           // +00
-    DWORD   dw04;           // +04
-    WORD    wRegionID;      // +08 (x in the low byte, y in the high byte)
-    WORD    w0A;            // +0A
-    float   x;              // +0C
-    float   y;              // +10
-    float   z;              // +14
-};
-C_ASSERT(sizeof(GOBJ_PLACE) == 0x18);
+// The place of an object (+0x7C): GOBJ_PLACE (GObj.h).
 inline GOBJ_PLACE& GObj_Place(CGObj* pObj)
 {
     return *(GOBJ_PLACE*)((BYTE*)pObj + 0x7C);
 }
 // slot 172 (+0x2B0): the object enters the world (world / region DWORD, the place twice by
 // value, the float of sub_48B840, the flag of the lobby entry); FALSE on failure.
-BOOL GObj_EnterWorld(CGObj* pObj, DWORD dwWorldRegion, GOBJ_PLACE place, GOBJ_PLACE place2,
-                     float f, DWORD dwFlag);
+inline BOOL GObj_EnterWorld(CGObj* pObj, DWORD dwWorldRegion, GOBJ_PLACE place,
+                            GOBJ_PLACE place2, float f, DWORD dwFlag)
+{
+    return GObj_Cast(pObj)->EnterWorld(dwWorldRegion, place, place2, f, dwFlag);
+}
 // slot 391 (+0x61C): ActivatePC; FALSE on failure.
 BOOL GObjPC_Activate(CGObjPC* pPC);
 // sub_48B840 (player in esi): the step before the world entry; the float it leaves on the FPU
@@ -82,7 +86,10 @@ BOOL GObjPC_Activate(CGObjPC* pPC);
 float GObjPC_PrepareWorldEntry(CGObjPC* pPC);
 // slot 124 (+0x1F0) of any object (2 or 3, 0xFF, a time in seconds): the object is told to
 // leave (GObjChar_Slot124 of GameServerExtern.h is the same slot).
-void GObj_Slot124(CGObj* pObj, BYTE byValue, BYTE byFF, float f);
+inline void GObj_Slot124(CGObj* pObj, BYTE byValue, BYTE byFF, float f)
+{
+    GObj_Cast(pObj)->SetLifeState(byValue, byFF, f);
+}
 // The item data of an object (+0x34, then +0x18) and its float +0x84.
 inline const BYTE* GObj_Field34_18(CGObj* pObj)
 {
@@ -90,13 +97,25 @@ inline const BYTE* GObj_Field34_18(CGObj* pObj)
 }
 // slot 6 (+0x18, no argument): 1 for a character (sub_418110, FillCharLog / FillItemLog);
 // slot 309 (+0x4D4) of a character (sub_418110).
-int GObj_IsChar(CGObj* pObj);
+inline int GObj_IsChar(CGObj* pObj)
+{
+    return GObj_Cast(pObj)->IsChar();
+}
 int GObjChar_Slot309(CGObjChar* pChar, const BYTE* pRef, DWORD dwValue);
 // slot 256 (+0x400) / slot 233 (+0x3A4) of the objects of list B (sub_418380).
-int GObj_Slot256(CGObj* pObj);
-int GObj_Slot233(CGObj* pObj);
+inline int GObj_Slot256(CGObj* pObj)
+{
+    return GObj_Cast(pObj)->vf256();
+}
+inline int GObj_Slot233(CGObj* pObj)
+{
+    return GObj_Cast(pObj)->vf233();
+}
 // slot 58 (+0xE8): the code name of the object (NULL without one).
-const char* GObj_GetCodeName(CGObj* pObj);
+inline const char* GObj_GetCodeName(CGObj* pObj)
+{
+    return GObj_Cast(pObj)->GetCodeName();
+}
 
 // ---------------------------------------------------------------------------------------------
 // Provided by GS85 / GS76 / GS20 and the instance part (0xD6A9A8)
@@ -152,10 +171,19 @@ inline CCmdSrcNet* GObjPC_GetCmdSource(CGObjPC* pPC)
     return *(CCmdSrcNet**)((BYTE*)pPC + 0x188);
 }
 // slot 145 (+0x244, 0x20000) / slot 72 (+0x120): the 0x7030 relay is dropped when one is set.
-int GObjPC_Slot145(CGObjPC* pPC, DWORD dwFlag);
-BYTE GObjPC_Slot72(CGObjPC* pPC);
+inline int GObjPC_Slot145(CGObjPC* pPC, DWORD dwFlag)
+{
+    return GObj_Cast(pPC)->QB_IsBlocked(dwFlag);
+}
+inline BYTE GObjPC_Slot72(CGObjPC* pPC)
+{
+    return GObj_Cast(pPC)->GetTeleportState();
+}
 // slot 73 (+0x124): the BYTE of the 0x7D1B answer (the level).
-BYTE GObjPC_GetLevel(CGObjPC* pPC);
+inline BYTE GObjPC_GetLevel(CGObjPC* pPC)
+{
+    return GObj_Cast(pPC)->GetLevel();
+}
 // The state block of a player (+0x30): BYTE +6, +7 (cleared by 0x706D), +0xD.
 inline BYTE* GObjPC_StateBlock(CGObjPC* pPC)
 {

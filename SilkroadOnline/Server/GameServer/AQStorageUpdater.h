@@ -181,20 +181,66 @@ inline const WORD* GObj_GetTID(CGItem* pItem, WORD* pwTypeID)
 // sub_4FC0C0 (map owner in edi, ID pushed): the pet of a player (+0x1CE8) with the object ID.
 CGObjChar* GObjPC_FindPetByID(BYTE* pPetOwner, DWORD dwObjectID);
 // slot 1 (+0x04): the reference object ID.
-DWORD GObjChar_GetRefID(CGObjChar* pChar);
+inline DWORD GObjChar_GetRefID(CGObjChar* pChar)
+{
+    return GObj_Cast(pChar)->GetRefObjID();
+}
 // slot 11 (+0x2C) of the storage owner: tested for the pet operations 16 .. 20.
-int GObjChar_GetSlot11(CGObjChar* pChar);
+inline int GObjChar_GetSlot11(CGObjChar* pChar)
+{
+    return GObj_Cast(pChar)->IsCOS();
+}
 // CGItem slots.
-int GItem_Slot20(CGItem* pItem);                            // slot 20 (+0x50)
-int GItem_Slot21(CGItem* pItem);                            // slot 21 (+0x54)
-int GItem_Slot22(CGItem* pItem);                            // slot 22 (+0x58) specialty
-int GItem_Slot31(CGItem* pItem);                            // slot 31 (+0x7C)
-int GItem_Slot33(CGItem* pItem);                            // slot 33 (+0x84) equipment
-int GItem_Slot46(CGItem* pItem);                            // slot 46 (+0xB8)
-int GItem_Slot47(CGItem* pItem);                            // slot 47 (+0xBC)
-void GItem_SetID64(CGItem* pItem, __int64 nID64);           // slot 223 (+0x37C)
-int GItem_Slot259(CGItem* pItem);                           // slot 259 (+0x40C)
-int GItem_Slot274(CGItem* pItem);                           // slot 274 (+0x448) magic
+// slot 20 (+0x50)
+inline int GItem_Slot20(CGItem* pItem)
+{
+    return GObj_Cast(pItem)->IsContainerItem();
+}
+// slot 21 (+0x54)
+inline int GItem_Slot21(CGItem* pItem)
+{
+    return GObj_Cast(pItem)->IsContainerSummonerItem();
+}
+// slot 22 (+0x58) specialty
+inline int GItem_Slot22(CGItem* pItem)
+{
+    return GObj_Cast(pItem)->IsSpecialty();
+}
+// slot 31 (+0x7C)
+inline int GItem_Slot31(CGItem* pItem)
+{
+    return GObj_Cast(pItem)->IsGold();
+}
+// slot 33 (+0x84) equipment
+inline int GItem_Slot33(CGItem* pItem)
+{
+    return GObj_Cast(pItem)->IsEquip();
+}
+// slot 46 (+0xB8)
+inline int GItem_Slot46(CGItem* pItem)
+{
+    return GObj_Cast(pItem)->IsQuest_n_EventItem();
+}
+// slot 47 (+0xBC)
+inline int GItem_Slot47(CGItem* pItem)
+{
+    return GObj_Cast(pItem)->IsCashItem();
+}
+// slot 223 (+0x37C)
+inline void GItem_SetID64(CGItem* pItem, __int64 nID64)
+{
+    GObj_Cast(pItem)->SetID64(nID64);
+}
+// slot 259 (+0x40C)
+inline int GItem_Slot259(CGItem* pItem)
+{
+    return GObj_Cast(pItem)->vf259();
+}
+// slot 274 (+0x448) magic
+inline int GItem_Slot274(CGItem* pItem)
+{
+    return GObj_Cast(pItem)->vf274();
+}
 int GItem_Slot300(CGItem* pItem);                           // slot 300 (+0x4B0) magic
 void GItem_SetSerial(CGItem* pItem, __int64 nSerial);       // slot 320 (+0x500)
 int GItem_Slot324(CGItem* pItem);                           // slot 324 (+0x510) rent

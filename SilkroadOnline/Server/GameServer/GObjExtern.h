@@ -19,21 +19,66 @@ class CGItem;
 // ---------------------------------------------------------------------------------------------
 // Provided by GS34 / GS36 (CGObjChar, the base of the players, monsters and NPCs)
 
-int GObjChar_IsMob(CGObjChar* pChar);                       // slot 10 (+0x28)
-BYTE GObjChar_GetState(CGObjChar* pChar);                   // slot 62 (+0xF8), 1: alive
+// slot 10 (+0x28)
+inline int GObjChar_IsMob(CGObjChar* pChar)
+{
+    return GObj_Cast(pChar)->IsMonster();
+}
+// slot 62 (+0xF8), 1: alive
+inline BYTE GObjChar_GetState(CGObjChar* pChar)
+{
+    return GObj_Cast(pChar)->GetLifeState();
+}
 // slot 65 (+0x104): a value of the character's parameter table (attack points, defences,
 // rates ...), by the parameter's number.
-float GObjChar_GetParam(CGObjChar* pChar, int nParam);
-int GObjChar_GetHP(CGObjChar* pChar);                       // slot 66 (+0x108)
-int GObjChar_GetMaxHP(CGObjChar* pChar);                    // slot 68 (+0x110)
-BYTE GObjChar_GetSlot71(CGObjChar* pChar);                  // slot 71 (+0x11C)
-BYTE GObjChar_GetLevel(CGObjChar* pChar);                   // slot 73 (+0x124)
-BYTE GObjChar_GetMaxLevel(CGObjChar* pChar);                // slot 74 (+0x128), provisional name
-BYTE GObjChar_GetMobRarity(CGObjChar* pChar);               // slot 75 (+0x12C), 3: unique
+inline float GObjChar_GetParam(CGObjChar* pChar, int nParam)
+{
+    return GObj_Cast(pChar)->GetParam((WORD)nParam);
+}
+// slot 66 (+0x108)
+inline int GObjChar_GetHP(CGObjChar* pChar)
+{
+    return GObj_Cast(pChar)->GetCurHP();
+}
+// slot 68 (+0x110)
+inline int GObjChar_GetMaxHP(CGObjChar* pChar)
+{
+    return GObj_Cast(pChar)->GetMaxHP();
+}
+// slot 71 (+0x11C)
+inline BYTE GObjChar_GetSlot71(CGObjChar* pChar)
+{
+    return GObj_Cast(pChar)->GetJobState();
+}
+// slot 73 (+0x124)
+inline BYTE GObjChar_GetLevel(CGObjChar* pChar)
+{
+    return GObj_Cast(pChar)->GetLevel();
+}
+// slot 74 (+0x128)
+inline BYTE GObjChar_GetMaxLevel(CGObjChar* pChar)
+{
+    return GObj_Cast(pChar)->GetMaxLevel();
+}
+// slot 75 (+0x12C), 3: unique
+inline BYTE GObjChar_GetMobRarity(CGObjChar* pChar)
+{
+    return GObj_Cast(pChar)->GetMonsterClass();
+}
 // slot 87 (+0x15C, __cdecl): the debug message of the character.
+// A wrapper cannot forward the variadic slot (OutputChatMsg): the owner calls
+// GObj_Cast(pChar)->OutputChatMsg(...) at the call sites.
 void GObjChar_DebugPrintf(CGObjChar* pChar, const char* pszFormat, ...);
-BYTE GObjChar_GetSlot192(CGObjChar* pChar);                 // slot 192 (+0x300)
-int GObjChar_GetSlot270(CGObjChar* pChar);                  // slot 270 (+0x438)
+// slot 192 (+0x300)
+inline BYTE GObjChar_GetSlot192(CGObjChar* pChar)
+{
+    return GObj_Cast(pChar)->GetMonsterType();
+}
+// slot 270 (+0x438)
+inline int GObjChar_GetSlot270(CGObjChar* pChar)
+{
+    return GObj_Cast(pChar)->vf270();
+}
 DWORD GObjChar_GetSlot332(CGObjChar* pChar);                // slot 332 (+0x530)
 CGItem* GObjChar_GetEquippedItem(CGObjChar* pChar, int nSlot);    // slot 350 (+0x578)
 float GObjChar_GetSlot359(CGObjChar* pChar);                // slot 359 (+0x59C)

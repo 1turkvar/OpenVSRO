@@ -3,6 +3,7 @@
 #include <string>
 
 #include "GameServer/AQBase.h"
+#include "GameServer/GObj.h"
 
 class CDBRecord;
 class CGItem;
@@ -65,5 +66,9 @@ AQ_JOB_POOL_DECL(AQ_AvatarSpecial);
 // ---------------------------------------------------------------------------------------------
 // Provided by the item part (CGItem): the virtual slots the job calls.
 
-DWORD GItem_Slot1(CGItem* pItem);                                       // slot 1 (+0x04)
+// slot 1 (+0x04)
+inline DWORD GItem_Slot1(CGItem* pItem)
+{
+    return GObj_Cast(pItem)->GetRefObjID();
+}
 __int64 GItem_Slot319(CGItem* pItem);                                   // slot 319 (+0x4FC)

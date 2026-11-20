@@ -7,6 +7,7 @@
 #include "BSLib/BSDebug.h"
 #include "ServerCommon/InstanceRecords.h"
 #include "GameServer/StorageUpdate.h"
+#include "GameServer/GObj.h"
 
 class CMsg;
 class CGObjPC;
@@ -110,13 +111,19 @@ inline CInstancePC* GObjPC_GetRecord(CGObjPC* pPC)
     return *(CInstancePC**)((BYTE*)pPC + 0x34);
 }
 // slot 91 (+0x16C): the gold of the player changes (amount, reason 0x23, 1, 1).
-void GObjPC_ChangeGold(CGObjPC* pPC, __int64 nAmount, int nReason, int n1, int n2);
+inline void GObjPC_ChangeGold(CGObjPC* pPC, __int64 nAmount, int nReason, int n1, int n2)
+{
+    GObj_Cast(pPC)->OffsetGold(nAmount, nReason, n1, n2);
+}
 // sub_489730 (source in ecx; factory, the first DWORD of the position, 0, 0, 1): a new item
 // object, NULL on failure.
 class CGObjFactory;
 CGItem* GObjFactory_CreateItem(void* pSource, CGObjFactory* pFactory, DWORD dwPosition,
                                int nZero, int nZero2, int nOne);
 // Item slots 19 (+0x4C), 314 (+0x4E8, the count when 19 is set) and 319 (+0x4FC).
-BOOL GItem_Slot19(CGItem* pItem);
+inline BOOL GItem_Slot19(CGItem* pItem)
+{
+    return GObj_Cast(pItem)->IsExpendables();
+}
 WORD GItem_Slot314(CGItem* pItem);
 __int64 GItem_Slot319(CGItem* pItem);

@@ -5,6 +5,7 @@
 
 #include "BSLib/BSDebug.h"
 #include "GameServer/GameSingleton.h"
+#include "GameServer/GObj.h"
 
 class CMsg;
 class CGObjChar;
@@ -99,7 +100,10 @@ extern CGMsgFilter g_GMsgFilter;
 // Provided by the CGObjChar part (GS34 / GS36): the states the filter reads.
 
 // slot 63 (+0xFC) of a character.
-BYTE GObjChar_GetSlot63(CGObjChar* pChar);
+inline BYTE GObjChar_GetSlot63(CGObjChar* pChar)
+{
+    return GObj_Cast(pChar)->GetMotionState();
+}
 // sub_4AAB60 (character in ecx): 21 skips the three checks below.
 BYTE GObjChar_4AAB60(CGObjChar* pChar);
 // sub_4AAB90 / sub_4AABB0 / sub_4AABD0 (character in eax): set when the character is in the
