@@ -9,6 +9,7 @@
 
 #include "GameServer/AQBase.h"
 #include "GameServer/GObj.h"
+#include "GameServer/GStorage.h"
 #include "GameServer/StorageUpdate.h"
 
 class CGObjChar;
@@ -160,9 +161,8 @@ bool AQ_ExecRentInfo(const std::string& strQuery, const char* pszFunction, int n
 // ---------------------------------------------------------------------------------------------
 // Provided by GS19 / GS20 / GS27 / GS34 .. GS41 (CGObj, CGObjChar, CGObjPC, CGItem, CGStorage)
 
-// sub_4B8000 (storage in esi, slot pushed; CGStorage::GetItem, GStorage.cpp): NULL for an
-// empty slot.
-CGItem* GStorage_GetItem(CGStorage* pStorage, int nSlot);
+// sub_4B8000 (CGStorage::GetItem): GStorage_GetItem, GStorage.h.
+
 // sub_4B87F0 (storage in eax; 13, -1 pushed; GStorage.cpp CGStorage::CountEmptySlot): the
 // number of empty slots from nFirstSlot on; 0 (asserted) without an owner (+0x14) or when the
 // storage type (+0x18) is unknown (logged with the owner's name). Provided by GS28.

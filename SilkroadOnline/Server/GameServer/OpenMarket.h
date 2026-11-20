@@ -15,6 +15,7 @@
 #include "BSLib/DB/Database.h"
 #include "GameServer/GameServerExtern.h"
 #include "GameServer/GameSingleton.h"
+#include "GameServer/GStorage.h"
 
 class CGItem;
 class CGObj;
@@ -425,12 +426,9 @@ GOBJ_SERVICE_ENTRY* GObjServiceSet_FindByKind(GOBJ_SERVICE_SET* pSet, BYTE byKin
 
 // sub_485E50 (object in esi; GObj.cpp): CGame::RemoveObject after asserting g_pGame.
 void Game_RemoveObject(CGObj* pObj);
-// sub_4B7F10 (storage in esi, slot pushed): CGStorage::PopItem (GStorage.cpp), the item leaves
-// the slot.
-CGItem* GStorage_PopItem(CGStorage* pStorage, int nSlot);
-// sub_4B7E90 (storage in esi; slot, item pushed; CGStorage::SetItem, GStorage.cpp): the item
-// into the empty slot; FALSE on failure.
-BOOL GStorage_PutItem(CGStorage* pStorage, int nSlot, CGItem* pItem);
+// sub_4B7F10 / sub_4B7E90 (CGStorage::PopItem / SetItem): GStorage_PopItem / GStorage_PutItem,
+// GStorage.h.
+
 // Item slots of the goods made from the records of a job.
 void GItem_Slot321(CGItem* pItem, CGObjPC* pOwner);         // slot 321 (+0x504)
 void GItem_Slot326(CGItem* pItem, CDBRecord* pCOS);         // slot 326 (+0x518) the COS record

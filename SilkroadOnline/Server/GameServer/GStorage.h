@@ -103,6 +103,8 @@ void GStorage_Destruct(CGStorage* pStorage);
 void GStorage_Clear(CGStorage* pStorage);
 int GStorage_LoadItems(int nRowLimit, CGStorage* pStorage, int nType, DWORD dwOwner,
                        CDBRecordList* pItems, int nArg5, int nArg6, PCDATA_ITEM_ENTRY* pEntry);
+// sub_4B8000 / sub_4B7F10 / sub_4B7E90 (AQStorageUpdater, OpenMarket, TradeMgr, BuyBackList):
+// GetItem, PopItem, SetItem.
 CGItem* GStorage_GetItem(CGStorage* pStorage, int nSlot);
 CGItem* GStorage_PopItem(CGStorage* pStorage, int nSlot);
 BOOL GStorage_PutItem(CGStorage* pStorage, int nSlot, CGItem* pItem);
