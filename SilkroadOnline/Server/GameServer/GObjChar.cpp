@@ -2043,7 +2043,7 @@ BOOL GObjChar_CanPickItem(DWORD dwItemID, CGObjChar* pChar, WORD* pwResult, floa
         return *pwResult == 1;
     }
     // The JID of the player the item is kept for (0: anybody, -1: nobody).
-    DWORD dwPickOwner = pItem->m_dwPickOwnerID;
+    DWORD dwPickOwner = pItem->m_dwPickOwnerJID;
     if (dwPickOwner == 0xFFFFFFFF)
     {
         *pwResult = 3;

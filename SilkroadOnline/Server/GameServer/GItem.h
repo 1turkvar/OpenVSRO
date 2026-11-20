@@ -102,7 +102,7 @@ public:
     // CGItem::vf324 (0x4926A0): the record has rent info with a rent type.
     virtual BOOL IsRentItem();                                              // 324
 
-    // sub_4901C0 (item in eax; slot 211, sub_4E9480): the pick-up right of m_dwPickOwnerID ends
+    // sub_4901C0 (item in eax; slot 211, sub_4E9480): the pick-up right of m_dwPickOwnerJID ends
     // (0x304D to the region).
     void ReleasePickOwner();
     // sub_4909C0 (slot 293): the Rarity of the reference object, bit 0 set by slot 300.
@@ -112,7 +112,7 @@ public:
 
 public:
     CGObj*              m_pOwner;               // +14C slot 321
-    DWORD               m_dwPickOwnerID;        // +150 only this game ID may pick the item up
+    DWORD               m_dwPickOwnerJID;       // +150 only the player of this JID may pick it up
     DWORD               m_dwOwnerID;            // +154 the game ID of m_pOwner
     float               m_fPickOwnerTime;       // +158 the pick-up right ends after 30 seconds
     DWORD               m_dw15C;                // +15C slot 322
@@ -131,11 +131,12 @@ C_ASSERT(FIELD_OFFSET(CGItem, m_strDropper) == 0x170);
 C_ASSERT(FIELD_OFFSET(CGItem, m_byLifeState) == 0x18C);
 C_ASSERT(sizeof(CGItem) == 0x190);
 
-// sub_4901B0 (item in eax, game ID in ecx; CGObjChar::vf149, CGObjNPC::vf398 and the drops): only
-// the game ID may pick the item up for the next 30 seconds.
-inline void GItem_SetPickOwner(CGItem* pItem, DWORD dwGameID)
+// sub_4901B0 (item in eax, JID in ecx; CGObjChar::vf149, CGObjNPC::vf398 and the drops): only
+// the player of the JID may pick the item up for the next 30 seconds (0: anybody, -1: nobody;
+// CGObjChar::vf149 passes GetJID, GObjChar_CanPickItem compares it with GetJID).
+inline void GItem_SetPickOwner(CGItem* pItem, DWORD dwJID)
 {
-    pItem->m_dwPickOwnerID = dwGameID;
+    pItem->m_dwPickOwnerJID = dwJID;
     pItem->m_fPickOwnerTime = 0.0f;
 }
 

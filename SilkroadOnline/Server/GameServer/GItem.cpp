@@ -125,7 +125,7 @@ void CGItem::Reset()
     CGObj::Reset();
     m_fPickOwnerTime = 0.0f;
     m_pOwner = NULL;
-    m_dwPickOwnerID = 0;
+    m_dwPickOwnerJID = 0;
     m_dwOwnerID = 0;
     m_dw15C = 0;
     m_nID64 = 0;
@@ -150,7 +150,7 @@ void CGItem::Update(float fElapsed)
         BSAssertFail();
     if (GetLifeState() != 2)
         BSAssertFail();
-    if (m_dwPickOwnerID && m_dwPickOwnerID != (DWORD)-1)
+    if (m_dwPickOwnerJID && m_dwPickOwnerJID != (DWORD)-1)
     {
         m_fPickOwnerTime = m_fPickOwnerTime + fElapsed;
         if (m_fPickOwnerTime >= 30.0)
@@ -242,10 +242,10 @@ void CGItem::vf293(CByteStream* pStream, int nMode)
     CGObj::vf293(pStream, nMode);
     if (nMode == 2 && !m_pOwner)
     {
-        BYTE byHasPickOwner = m_dwPickOwnerID != 0;
+        BYTE byHasPickOwner = m_dwPickOwnerJID != 0;
         pStream->Write<BYTE>(byHasPickOwner);
         if (byHasPickOwner == 1)
-            pStream->Write<DWORD>(m_dwPickOwnerID);
+            pStream->Write<DWORD>(m_dwPickOwnerJID);
         pStream->Write<BYTE>(GetRarityFlags());
     }
 }
@@ -475,9 +475,9 @@ BOOL CGItem::IsRentItem()
 // The original tests slot 49 (CanTrade) first.
 void CGItem::ReleasePickOwner()
 {
-    if (!CanTrade() || !m_dwPickOwnerID)
+    if (!CanTrade() || !m_dwPickOwnerJID)
         return;
-    m_dwPickOwnerID = 0;
+    m_dwPickOwnerJID = 0;
     CMsg* pMsg = GameMsg_Alloc(0x304D);
     pMsg->WriteBytes(&m_dwGameID, 4);
     GObj_SendToRegion((CGObjChar*)this, pMsg);
