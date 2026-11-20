@@ -9,7 +9,7 @@ CFStream::CFStream()
     m_lEnd = 0;
     m_lSize = 0;
     m_pFile = NULL;
-    m_dw118 = 0;
+    m_nWritePos = 0;
     m_nReadPos = 0;
 }
 
@@ -28,7 +28,7 @@ void CFStream::Close()
     m_lStart = 0;
     m_lEnd = 0;
     m_lSize = 0;
-    m_dw118 = 0;
+    m_nWritePos = 0;
     m_nReadPos = 0;
     memset(m_szFileName, 0, sizeof(m_szFileName));
 }
@@ -78,4 +78,12 @@ size_t CFStream::Read(void* pBuffer, size_t cb)
     size_t nRead = fread(pBuffer, cb, 1, m_pFile);
     m_nReadPos += cb;
     return nRead;
+}
+
+size_t CFStream::Write(const void* pData, size_t cb)
+{
+    fwrite(pData, cb, 1, m_pFile);
+    m_nWritePos += cb;
+    m_lSize = (long)m_nWritePos;
+    return m_nWritePos;
 }
