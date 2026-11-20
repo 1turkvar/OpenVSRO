@@ -4,6 +4,7 @@
 #include <list>
 #include <string>
 
+#include "BSLib/BSAlloc.h"
 #include "ServerFramework/ModuleVersion.h"
 
 class IBSNet;
@@ -41,7 +42,7 @@ struct FILE_TRANS_ENTRY
 
 C_ASSERT(sizeof(FILE_TRANS_ENTRY) == 0x18);
 
-typedef std::list<FILE_TRANS_ENTRY> FileTransEntryList;
+typedef std::list<FILE_TRANS_ENTRY, BSAlloc<FILE_TRANS_ENTRY>::Type> FileTransEntryList;
 
 // Decompression and packing policies, members of the manager. The servers use the empty ones;
 // the launcher's instance (CFileTransMgr<CUncompZlib, CPackerFM>, see the launcher's

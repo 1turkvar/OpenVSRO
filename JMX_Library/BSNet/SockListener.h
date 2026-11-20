@@ -4,6 +4,7 @@
 #include <windows.h>
 #include <list>
 
+#include "BSLib/BSAlloc.h"
 #include "BSNet/BaseSocket.h"
 
 class CSockStream;
@@ -39,7 +40,8 @@ protected:
 
 public:
     int                     m_nBacklog;     // +50  0x7FFFFFFF
-    std::list<CSockStream*> m_list54;       // +54  not used by the listener code
+    // +54  not used by the listener code
+    std::list<CSockStream*, BSAlloc<CSockStream*>::Type> m_list54;
     CCriticalSectionBS      m_csAccept;     // +60  guards the pending accept count
 
     // Number of AcceptEx calls pending (0x4F9D0C).

@@ -3,6 +3,7 @@
 #include <windows.h>
 #include <vector>
 
+#include "BSLib/BSAlloc.h"
 #include "BSLib/thread/ServiceObject.h"
 
 // Callbacks of T run every dwPeriod milliseconds of accumulated elapsed time.
@@ -52,7 +53,7 @@ public:
     }
 
 public:
-    std::vector<SCHEDULE>   m_vecSchedules;     // +4
+    std::vector<SCHEDULE, BSAlloc<SCHEDULE>::Type> m_vecSchedules;  // +4
 };
 
 // One periodic job: dwPeriod in milliseconds, dwParam passed to the job.

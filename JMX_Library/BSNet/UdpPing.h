@@ -5,6 +5,8 @@
 #include <map>
 #include <string>
 
+#include "BSLib/BSAlloc.h"
+
 // UDP round-trip measurement. The client sends 16-byte "REQ" datagrams carrying a timestamp,
 // the server (port 15851) echoes them as "ACK"; the client posts the round-trip time to a
 // window. Both own a Winsock start-up and a receive thread.
@@ -84,7 +86,8 @@ C_ASSERT(sizeof(UDPPING_TARGET) == 20);
 class CUdpPingClient : public CUdpPingBase
 {
 public:
-    typedef std::map<WORD, UDPPING_TARGET> TargetMap;
+    typedef std::map<WORD, UDPPING_TARGET, std::less<WORD>,
+                     BSAlloc<std::pair<const WORD, UDPPING_TARGET> >::Type> TargetMap;
 
     CUdpPingClient();
     virtual ~CUdpPingClient();                                      // 0

@@ -40,7 +40,7 @@ void CMassiveMsg::Free()
 
 void CMassiveMsg::ReleaseMsgs()
 {
-    for (std::vector<CMsg*>::iterator it = m_MsgList.begin(); it != m_MsgList.end(); ++it)
+    for (MsgList::iterator it = m_MsgList.begin(); it != m_MsgList.end(); ++it)
     {
         CMsg* pMsg = *it;
         pMsg->SkipRemaining();
@@ -155,7 +155,7 @@ void CMassiveMsg::SendTo(DWORD dwSessionID, BOOL bKeep)
         g_pBSNet->SendMsg(dwSessionID, pHeader);
         g_pBSNet->ReleaseMsg(pHeader);
 
-        for (std::vector<CMsg*>::iterator it = m_MsgList.begin(); it != m_MsgList.end(); ++it)
+        for (MsgList::iterator it = m_MsgList.begin(); it != m_MsgList.end(); ++it)
             g_pBSNet->SendMsg(dwSessionID, *it);
     }
 
@@ -193,7 +193,7 @@ void CMassiveMsg::BeginRead()
         BSAssertFail();
     m_nCurrentReadMsg = 0;
     m_pCurMsg = m_MsgList[0];
-    for (std::vector<CMsg*>::iterator it = m_MsgList.begin(); it != m_MsgList.end(); ++it)
+    for (MsgList::iterator it = m_MsgList.begin(); it != m_MsgList.end(); ++it)
     {
         BYTE bPart;
         (*it)->Read(bPart);
@@ -204,7 +204,7 @@ void CMassiveMsg::BeginRead()
 int CMassiveMsg::GetUnreadSize()
 {
     int n = 0;
-    for (std::vector<CMsg*>::iterator it = m_MsgList.begin(); it != m_MsgList.end(); ++it)
+    for (MsgList::iterator it = m_MsgList.begin(); it != m_MsgList.end(); ++it)
         n += (*it)->GetUnreadSize();
     return n;
 }
@@ -214,7 +214,7 @@ bool CMassiveMsg::AppendFrom(CMassiveMsg* pSrc, BOOL bUnreadOnly)
     if (!pSrc->m_MsgList.size())
         return false;
 
-    for (std::vector<CMsg*>::iterator it = pSrc->m_MsgList.begin(); it != pSrc->m_MsgList.end(); ++it)
+    for (MsgList::iterator it = pSrc->m_MsgList.begin(); it != pSrc->m_MsgList.end(); ++it)
     {
         CMsg* pMsg = *it;
         if (!pMsg->GetPayloadSize())

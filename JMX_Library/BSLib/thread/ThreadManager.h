@@ -3,6 +3,7 @@
 #include <windows.h>
 #include <map>
 
+#include "BSLib/BSAlloc.h"
 #include "BSLib/thread/SynchObject.h"
 #include "BSLib/thread/SimpleThread.h"
 #include "BSLib/thread/ServiceObject.h"
@@ -79,7 +80,8 @@ BOOL OSIsWindowsNT();
 class CThreadManager
 {
 public:
-    typedef std::map<DWORD, CThreadControl*> ThreadMap;
+    typedef std::map<DWORD, CThreadControl*, std::less<DWORD>,
+                     BSAlloc<std::pair<const DWORD, CThreadControl*> >::Type> ThreadMap;
     typedef BOOL (CThreadManager::*PFN_THREADOP)(CThreadControl* pThread);
 
     CThreadManager();

@@ -7,6 +7,7 @@
 #include <string>
 #endif
 
+#include "BSLib/BSAlloc.h"
 #include "BSLib/BSDebug.h"
 #include "BSLib/Que.h"
 #include "BSLib/thread/SynchObject.h"
@@ -122,7 +123,7 @@ public:
 
     void FreeAllBlocks()
     {
-        for (typename std::list<T*>::iterator it = m_Blocks.begin(); it != m_Blocks.end(); ++it)
+        for (typename BlockList::iterator it = m_Blocks.begin(); it != m_Blocks.end(); ++it)
             delete[] *it;
         m_Blocks.clear();
     }
@@ -136,12 +137,14 @@ public:
         dwFree = dwTotal - dwUsed;
     }
 
+    typedef std::list<T*, typename BSAlloc<T*>::Type> BlockList;
+
 public:
     PFN_INIT      m_pfnInit;            // +0x00
     DWORD         m_dw4;                // +0x04
     int           m_nItemsPerBlock;     // +0x08
     CQue<T>       m_FreeQue;            // +0x0C
-    std::list<T*> m_Blocks;             // +0x28
+    BlockList     m_Blocks;             // +0x28
     DWORD         m_dwInitParam;        // +0x34
     DWORD         m_nInUse;             // +0x38
     DWORD         m_nCapacity;          // +0x3C

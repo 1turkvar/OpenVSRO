@@ -185,7 +185,7 @@ CProactorEvent::~CProactorEvent()
                 m_listFreeEvents.push_back(hEvent);
         }
     }
-    for (std::list<WSAEVENT>::iterator it = m_listFreeEvents.begin();
+    for (EventList::iterator it = m_listFreeEvents.begin();
          it != m_listFreeEvents.end(); ++it)
     {
         WSACloseEvent(*it);

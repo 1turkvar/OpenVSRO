@@ -4,6 +4,7 @@
 #include <string>
 #include <hash_map>
 
+#include "BSLib/BSAlloc.h"
 #include "BSLib/SingletonT.h"
 #include "BSLib/IDPool.h"
 #include "BSLib/thread/SynchObject.h"
@@ -37,8 +38,11 @@ protected:
     DWORD PurgeUnusedFileEntries();
     void ReleaseFileEntry(IFile* pFile);
 
-    typedef stdext::hash_map<DWORD, IFile*>      OpenFileMap;
-    typedef stdext::hash_map<std::string, DWORD> FileNameMap;
+    typedef stdext::hash_map<DWORD, IFile*, stdext::hash_compare<DWORD, std::less<DWORD> >,
+                             BSAlloc<std::pair<const DWORD, IFile*> >::Type> OpenFileMap;
+    typedef stdext::hash_map<std::string, DWORD,
+                             stdext::hash_compare<std::string, std::less<std::string> >,
+                             BSAlloc<std::pair<const std::string, DWORD> >::Type> FileNameMap;
 
 public:
     CCriticalSectionBS m_cs;                // +4

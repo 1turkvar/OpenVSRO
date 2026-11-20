@@ -3,6 +3,7 @@
 #include <windows.h>
 #include <vector>
 
+#include "BSLib/BSAlloc.h"
 #include "BSLib/ChunkAllocator.h"
 #include "BSNet/IBSNet.h"
 #include "BSNet/Msg.h"
@@ -58,7 +59,8 @@ public:
     char* FormatDesc(char* pszOut);
 
 public:
-    std::vector<CMsg*> m_MsgList;          // +4
+    typedef std::vector<CMsg*, BSAlloc<CMsg*>::Type> MsgList;
+    MsgList            m_MsgList;          // +4
     DWORD              m_nCurrentReadMsg;  // +20
     DWORD              m_nMode;            // +24, 2 = idle
     BYTE               m_bFromPool;        // +28

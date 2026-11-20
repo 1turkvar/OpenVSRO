@@ -3,6 +3,8 @@
 #include <windows.h>
 #include <deque>
 
+#include "BSLib/BSAlloc.h"
+
 // Free list of pooled objects. m_nMaxSize == -1 means unlimited.
 template <class T>
 class CQue
@@ -35,5 +37,5 @@ public:
 
 public:
     LONG           m_nMaxSize;  // +4
-    std::deque<T*> m_Que;       // +8
+    std::deque<T*, typename BSAlloc<T*>::Type> m_Que;   // +8
 };

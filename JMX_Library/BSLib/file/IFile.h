@@ -4,6 +4,7 @@
 #include <string>
 #include <hash_map>
 
+#include "BSLib/BSAlloc.h"
 #include "BSLib/thread/SynchObject.h"
 
 // Copies pszSrc into strDst with 'A'..'Z' lowered. A byte with the high bit set is taken as a
@@ -85,7 +86,8 @@ protected:
     DWORD* FindPosition(DWORD dwContext);
     int RemoveUser(DWORD dwContext);
 
-    typedef stdext::hash_map<DWORD, DWORD*> PositionMap;
+    typedef stdext::hash_map<DWORD, DWORD*, stdext::hash_compare<DWORD, std::less<DWORD> >,
+                             BSAlloc<std::pair<const DWORD, DWORD*> >::Type> PositionMap;
 
 public:
     int                m_nMode;         // +4    -1 closed, 0 read, 1 write

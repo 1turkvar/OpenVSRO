@@ -22,7 +22,7 @@ void CMsgPool::DumpEntries(int nThreshold)
 
     // BUG(NET-010): walks the in-use set without the pool lock while other threads allocate
     // and free messages.
-    for (std::set<CMsg*>::iterator it = m_setInUse.begin(); it != m_setInUse.end(); ++it)
+    for (InUseSet::iterator it = m_setInUse.begin(); it != m_setInUse.end(); ++it)
     {
         CMsg* pMsg = *it;
         DWORD dwOpcode = *pMsg->m_pOpcode;
@@ -113,7 +113,7 @@ void CMsgPool::WriteAllocatorExceptionLog()
 
     typedef std::map<DWORD, DWORD> CountMap;
     CountMap mapCount;
-    for (std::set<CMsg*>::iterator it = m_setInUse.begin(); it != m_setInUse.end(); ++it)
+    for (InUseSet::iterator it = m_setInUse.begin(); it != m_setInUse.end(); ++it)
     {
         DWORD dwOpcode = *(*it)->m_pOpcode;
         if (dwOpcode == 0x2209)
@@ -146,7 +146,7 @@ void CMsgPool::DumpEntries()
 
     // BUG(NET-010): walks the in-use set without the pool lock while other threads allocate
     // and free messages.
-    for (std::set<CMsg*>::iterator it = m_setInUse.begin(); it != m_setInUse.end(); ++it)
+    for (InUseSet::iterator it = m_setInUse.begin(); it != m_setInUse.end(); ++it)
     {
         CMsg* pMsg = *it;
         DWORD dwOpcode = *pMsg->m_pOpcode;
@@ -237,7 +237,7 @@ void CMsgPool::Free(CMsg* pMsg)
     --m_nInUse;
 #ifndef JMX_FRAMEWORK_2007
     // FarmManager 0x466220 does not track the message.
-    std::set<CMsg*>::iterator it = m_setInUse.find(pMsg);
+    InUseSet::iterator it = m_setInUse.find(pMsg);
     if (it != m_setInUse.end())
         m_setInUse.erase(it);
 #endif

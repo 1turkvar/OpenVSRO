@@ -4,6 +4,7 @@
 #include <windows.h>
 #include <list>
 
+#include "BSLib/BSAlloc.h"
 #include "BSLib/thread/ServiceObject.h"
 #include "BSNet/BaseSocket.h"
 
@@ -71,7 +72,8 @@ public:
     SOCK_OVERLAPPED*        m_apOverlapped[MAX_EVENTS]; // +4C
     WSAEVENT                m_ahEvents[MAX_EVENTS];     // +14C
     int                     m_nHandles;                 // +24C  non-NULL entries of m_ahEvents
-    std::list<WSAEVENT>     m_listFreeEvents;           // +250
+    typedef std::list<WSAEVENT, BSAlloc<WSAEVENT>::Type> EventList;
+    EventList               m_listFreeEvents;           // +250
 };
 
 C_ASSERT(FIELD_OFFSET(CProactorEvent, m_apOverlapped) == 0x4C);

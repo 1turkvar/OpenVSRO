@@ -3,6 +3,7 @@
 #include <windows.h>
 #include <deque>
 
+#include "BSLib/BSAlloc.h"
 #include "BSLib/thread/SynchObject.h"
 
 // Thread message queues. Pop returns FALSE only when the queue was stopped; on a timeout it
@@ -278,7 +279,7 @@ public:
 public:
     CCriticalSectionBS m_cs;            // +4
     HANDLE             m_hEvent;        // +64 manual reset, set while not empty
-    std::deque<T*>     m_Que;           // +68
+    std::deque<T*, typename BSAlloc<T*>::Type> m_Que;   // +68
     LONG               m_nMaxSize;      // +88
     LONG               m_bActive;       // +92
 };

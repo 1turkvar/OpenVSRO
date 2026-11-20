@@ -4,6 +4,7 @@
 #include <list>
 #include <map>
 
+#include "BSLib/BSAlloc.h"
 #include "BSLib/thread/SynchObject.h"
 #include "BSLib/thread/ThreadManager.h"
 #include "BSNet/QueMT.h"
@@ -39,7 +40,7 @@ public:
 
 public:
     IQue<CMsg>*         m_pQueue;           // +4
-    std::list<DWORD>    m_listThreadIDs;    // +8
+    std::list<DWORD, BSAlloc<DWORD>::Type> m_listThreadIDs;  // +8
     CThreadManager*     m_pThreadManager;   // +14
     THREAD_DESC         m_desc;             // +18  pOwner = this, pJob = the proactor
     CCriticalSectionBS  m_cs;               // +2C
@@ -56,7 +57,8 @@ C_ASSERT(sizeof(CTask) == 0x6C);
 class CTaskManager
 {
 public:
-    typedef std::map<DWORD, CTask*> TaskMap;
+    typedef std::map<DWORD, CTask*, std::less<DWORD>,
+                     BSAlloc<std::pair<const DWORD, CTask*> >::Type> TaskMap;
 
     CTaskManager();
     virtual ~CTaskManager();                            // 0

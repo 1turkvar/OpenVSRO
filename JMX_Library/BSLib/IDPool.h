@@ -3,6 +3,8 @@
 #include <windows.h>
 #include <deque>
 
+#include "BSLib/BSAlloc.h"
+
 // Pool of non-zero 32-bit ids. Free ids wait in a FIFO; the pool refills itself in steps of
 // m_dwGrowBy fresh ids when it runs low. Id 0 is never handed out.
 class CIDPool
@@ -51,7 +53,7 @@ public:
 public:
     DWORD             m_dwGrowBy;   // +4
     DWORD             m_dwNextID;   // +8
-    std::deque<DWORD> m_deqFree;    // +12
+    std::deque<DWORD, BSAlloc<DWORD>::Type> m_deqFree;  // +12
 };
 
 C_ASSERT(sizeof(CIDPool) == 32);

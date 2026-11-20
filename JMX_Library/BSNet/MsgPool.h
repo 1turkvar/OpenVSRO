@@ -2,6 +2,7 @@
 
 #include <set>
 
+#include "BSLib/BSAlloc.h"
 #include "BSLib/ChunkAllocator.h"
 #include "BSNet/Msg.h"
 
@@ -48,7 +49,8 @@ public:
 #endif
 
 public:
-    std::set<CMsg*> m_setInUse;        // +0x7C (present but never filled with JMX_FRAMEWORK_2007)
+    typedef std::set<CMsg*, std::less<CMsg*>, BSAlloc<CMsg*>::Type> InUseSet;
+    InUseSet m_setInUse;               // +0x7C (present but never filled with JMX_FRAMEWORK_2007)
 };
 
 C_ASSERT(FIELD_OFFSET(CMsgPool, m_FreeQue) == 0x0C);

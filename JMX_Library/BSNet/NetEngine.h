@@ -5,6 +5,7 @@
 #include <list>
 #include <string>
 
+#include "BSLib/BSAlloc.h"
 #include "BSLib/ChunkAllocator.h"
 #include "BSLib/thread/SynchObject.h"
 #include "BSNet/IBSNet.h"
@@ -64,7 +65,7 @@ public:
 
 C_ASSERT(sizeof(CNetEngineDatagram) == 8);
 
-typedef std::list<KEEPALIVE_ENTRY> KeepAliveList;
+typedef std::list<KEEPALIVE_ENTRY, BSAlloc<KEEPALIVE_ENTRY>::Type> KeepAliveList;
 
 // The network engine (IBSNet). One instance per process: sockets, sessions, proactors and the
 // maintainer reach it through g_pNetEngine.

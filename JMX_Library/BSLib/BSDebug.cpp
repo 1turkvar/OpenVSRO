@@ -8,6 +8,8 @@
 #include <vector>
 #include <strsafe.h>
 
+#include "BSLib/BSAlloc.h"
+
 #ifdef JMX_FRAMEWORK_2011
 #include "BSLib/Util/StringUtil.h"
 #endif
@@ -293,7 +295,8 @@ static void WalkStack(CONTEXT* pContext)
     if (!BSDebugLoadDbgHelp())
         return;
 
-    std::vector<DWORD> frames;
+    typedef std::vector<DWORD, BSAlloc<DWORD>::Type> FrameVector;
+    FrameVector frames;
     STACKFRAME sf;
     memset(&sf, 0, sizeof(sf));
     sf.AddrPC.Offset = pContext->Eip;
@@ -315,7 +318,7 @@ static void WalkStack(CONTEXT* pContext)
     // BUG(BSLIB-003): appended with a 520-character limit into a 4096-byte buffer; nLeft never
     // shrinks because FormatStackFrame returns 0.
     unsigned nLeft = 4096;
-    for (std::vector<DWORD>::iterator it = frames.begin(); it != frames.end(); ++it)
+    for (FrameVector::iterator it = frames.begin(); it != frames.end(); ++it)
     {
         unsigned n = FormatStackFrame(szFrame, hProcess, *it);
         if (nLeft < n)

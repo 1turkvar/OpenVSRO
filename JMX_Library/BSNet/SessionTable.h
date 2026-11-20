@@ -3,6 +3,7 @@
 #include <windows.h>
 #include <vector>
 
+#include "BSLib/BSAlloc.h"
 #include "BSLib/ChunkAllocator.h"
 #include "BSLib/IDPool.h"
 #include "BSLib/thread/SynchObject.h"
@@ -49,7 +50,7 @@ public:
     CCriticalSectionBS              m_cs;               // +0
     CIDPool                         m_IDPool;           // +3C
     CChunkAllocatorST<CSession>     m_SessionPool;      // +5C
-    std::vector<CSession*>          m_vecSessions;      // +9C  indexed by session ID
+    std::vector<CSession*, BSAlloc<CSession*>::Type> m_vecSessions;  // +9C  indexed by session ID
 };
 
 C_ASSERT(FIELD_OFFSET(CSessionTable, m_IDPool) == 0x3C);
