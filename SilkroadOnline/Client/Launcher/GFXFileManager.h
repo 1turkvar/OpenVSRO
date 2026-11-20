@@ -25,11 +25,13 @@ public:
     virtual int vf12() = 0;
     virtual int vf13() = 0;
     virtual int vf14() = 0;
-    virtual int vf15() = 0;
+    // Opens pszPath of the container for writing dwSize bytes; -1 on failure.
+    virtual int Create(const char* pszPath, DWORD dwSize) = 0;                       // 15
     virtual int vf16() = 0;
     virtual int Close(int hFile) = 0;                                               // 17
     virtual int vf18() = 0;
-    virtual int vf19() = 0;
+    // 1 on success.
+    virtual int Write(int hFile, const void* pData, DWORD dwSize, DWORD* pdwWritten) = 0;  // 19
     virtual int vf20() = 0;
     virtual int vf21() = 0;
     virtual int vf22() = 0;

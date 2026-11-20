@@ -5,6 +5,7 @@
 #include "Launcher/LauncherStl.h"
 #include "ServerFramework/FileTransMgr.h"
 
+class IFile;
 class IGFXFileManager;
 
 typedef LMap<LString, IGFXFileManager*>::Type GFXFileManagerMap;
@@ -45,12 +46,20 @@ C_ASSERT(sizeof(CAutoFileManager) == 0x18);
 // Policies of the launcher's file transfer manager. The packer holds the pack file managers.
 class CUncompZlib
 {
+public:
+    // 0x4087e0: the received data of pFile is a DWORD with the uncompressed size and the zlib
+    // stream; replaces the file's memory with the uncompressed data and stores its size in
+    // pEntry. 0, or -16 (memory / buffer error), -17 (data error), -15 (other errors).
+    int Uncompress(IFile* pFile, FILE_TRANS_ENTRY* pEntry);
 };
 
 class CPackerFM
 {
 public:
     void Reset() { m_FileManager.ReleaseAll(); }
+    // 0x408e50: writes the received file into the pack file its path names (SplitPackPath).
+    // TRUE when written; FALSE when the path does not split or the pack file refused it.
+    BOOL Import(IFile* pFile);
 
 public:
     CAutoFileManager    m_FileManager;      // +0
@@ -60,6 +69,16 @@ typedef CFileTransMgr<CUncompZlib, CPackerFM> CFileTransMgrFM;
 
 C_ASSERT(FIELD_OFFSET(CFileTransMgrFM, m_Packer) == 0x20);
 C_ASSERT(sizeof(CFileTransMgrFM) == 0x38);
+
+// Members the launcher's instance defines itself (FileTransMgrFM.cpp): the 2007 versions have
+// no assertions, and a received file goes through the policies.
+template <> int CFileTransMgr<CUncompZlib, CPackerFM>::StartRecv(DWORD dwSessionID,
+                                                               const FileTransEntryList* pList);
+template <> int CFileTransMgr<CUncompZlib, CPackerFM>::SendFrontQueuedFile();
+template <> int CFileTransMgr<CUncompZlib, CPackerFM>::OnFileDone(IFile* pFile,
+                                                                DWORD dwSessionID);
+template <> int CFileTransMgr<CUncompZlib, CPackerFM>::OnFileFailed(DWORD dwSessionID);
+template <> BOOL CFileTransMgr<CUncompZlib, CPackerFM>::CheckQueueFront(IFile* pFile);
 
 // 0x406c20: splits a client file path into the container and the path inside it. A path with a
 // drive or a UNC path is a plain file: "WINDOWS_FILE_SYSTEM" and the whole path. Otherwise the

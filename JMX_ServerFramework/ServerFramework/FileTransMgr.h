@@ -21,6 +21,10 @@ enum
 
     FILETRANS_FLAG_SEND         = 0x01,     // serves files
     FILETRANS_FLAG_RECV         = 0x10,     // requests files
+
+    // FILE_TRANS_ENTRY::bC, set by the launcher only
+    FILETRANS_ENTRY_COMPRESSED  = 0x01,     // zlib data, uncompressed when received
+    FILETRANS_ENTRY_PACKED      = 0x02,     // stored into a pack file when received
 };
 
 // A file to receive.
@@ -30,9 +34,9 @@ struct FILE_TRANS_ENTRY
     char*                       pszPath;    // +4   local path (new char[MAX_PATH]), owned by
                                             //      g_FileTransPendingList
     DWORD                       dwSize;     // +8
-    BYTE                        bC;         // +C   always 0
+    BYTE                        bC;         // +C   0 on the servers, FILETRANS_ENTRY_*
     DWORD                       dwOffset;   // +10  always 0
-    const MODULE_VERSION_FILE*  pSource;    // +14
+    const MODULE_VERSION_FILE*  pSource;    // +14  the launcher stores its CLIENT_PATCH_FILE*
 };
 
 C_ASSERT(sizeof(FILE_TRANS_ENTRY) == 0x18);
@@ -85,6 +89,9 @@ public:
     // 0x45ac10: copies g_FileTransPendingList to the receive queue and requests the first
     // file from the session. -1 (asserted) without receive mode, session or pending files.
     int StartRecv(DWORD dwSessionID);
+    // Launcher 0x40c940 (only defined for the launcher's instance): the same with the files
+    // of pList and without the assertion.
+    int StartRecv(DWORD dwSessionID, const FileTransEntryList* pList);
     // 0x45ac70: requests the queue front if the queue is not empty, else returns 0.
     int SendNextQueuedFile();
     // FileXfer_SendFrontQueuedFile (0x45b140): prepares the session to receive the queue front

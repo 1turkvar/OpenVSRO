@@ -11,7 +11,7 @@
 // Containers of the launcher's own classes. The original's containers allocate through a
 // pooled node allocator (0x4031f0 / 0x406020); every launcher container is declared through
 // these names so that the allocator can be swapped here in one place. For now they use the
-// default allocator; the pooled allocator is not ported (it does not change behaviour).
+// default allocator; the pooled allocator replaces it here once it is ported.
 
 template <class T>
 struct LVector
