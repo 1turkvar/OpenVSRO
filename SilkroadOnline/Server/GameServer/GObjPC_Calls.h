@@ -2,6 +2,7 @@
 
 #include <winsock2.h>
 #include <windows.h>
+#include <sqltypes.h>
 
 #include "GameServer/GObjPC.h"
 
@@ -105,3 +106,22 @@ BOOL COSManager_DeleteCatchCOS(CGObjPC_COSManager* pMgr, DWORD dwArg1);
 void Party_SetAddCountByPublicQuest(void* pParty, DWORD dwEventID, BYTE byNext,
                                     DWORD dwShare02);
 BOOL Party_FillShare(void* pParty, GOBJ_PARTY_SHARE* pShare, DWORD dwEventID);
+
+// ---------------------------------------------------------------------------------------------
+// Provided by GS35 / GS38 / GS74: the helpers of the other CGObjPC parts and of the training camp.
+
+class TrainingCampMember;
+// GS35: sub_4E4410 (player in esi, kind pushed).
+void GObjPC_Sub4E4410(CGObjPC* pPC, int nKind);
+// GS38: sub_4F9820 (unit in ebx, stamp pushed): Timestamp_GetSpan (GameTime.h) from the stamp to
+// the local time now.
+LONG Timestamp_GetSpanToNow(int nUnit, const TIMESTAMP_STRUCT* pFrom);
+// GS74: sub_5E3A20 (member in edi).
+void TrainingCampMember_Sub5E3A20(TrainingCampMember* pMember);
+
+// ---------------------------------------------------------------------------------------------
+// Defined in GObjPC_*.cpp for the other parts (the callers are named in the comments).
+
+// sub_4EB860 / sub_4EBA60 (CGObjPC::vf366, sub_4DEF90; GObjPC_TrainingCampBuff.cpp).
+void GObjPC_NotifyTrainingCampExpBuff(CGObjPC* pPC, int bForce);
+void __stdcall GObjPC_NotifyTrainingCampBuffs(CGObjPC* pPC, int bForce);
