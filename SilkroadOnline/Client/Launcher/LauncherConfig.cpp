@@ -56,24 +56,6 @@ namespace
                 nOut = pTable[i].nValue;
         }
     }
-
-    // Moves the line past the next '"' (stops at a 0 byte or the end of the line).
-    void SkipPastQuote(CTextLine* pLine)
-    {
-        while (pLine->m_nPos < pLine->m_nLength)
-        {
-            char ch = pLine->m_pszText[pLine->m_nPos];
-            if (ch == 0)
-                break;
-            if (ch == '"')
-            {
-                if (pLine->m_nPos < pLine->m_nLength)
-                    ++pLine->m_nPos;
-                break;
-            }
-            ++pLine->m_nPos;
-        }
-    }
 }
 
 BOOL LoadServiceType(IGFXFileManager* pMedia)
@@ -101,13 +83,13 @@ BOOL LoadServiceType(IGFXFileManager* pMedia)
         pLine->GetToken(&strToken, &separators, true, false);
         if (!_stricmp("Language", strToken.c_str()))
         {
-            SkipPastQuote(pLine);
+            pLine->SkipPast('"');
             pLine->GetToken(&strToken, &separators, true, false);
             SetFromTable(strToken, LANGUAGES, _countof(LANGUAGES), g_nLanguage);
         }
         if (!_stricmp("GameType", strToken.c_str()))
         {
-            SkipPastQuote(pLine);
+            pLine->SkipPast('"');
             pLine->GetToken(&strToken, &separators, true, false);
             for (size_t i = 0; i < _countof(SERVICE_NAMES); ++i)
             {
@@ -117,7 +99,7 @@ BOOL LoadServiceType(IGFXFileManager* pMedia)
         }
         if (!_stricmp("Country", strToken.c_str()))
         {
-            SkipPastQuote(pLine);
+            pLine->SkipPast('"');
             pLine->GetToken(&strToken, &separators, true, false);
             SetFromTable(strToken, COUNTRIES, _countof(COUNTRIES), g_nServiceType);
         }

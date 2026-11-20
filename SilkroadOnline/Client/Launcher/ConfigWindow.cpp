@@ -311,7 +311,7 @@ void CConfigWindow::LoadLanguages()
     operator delete(pwszText);
 
     // One language ID per line.
-    CTextParser parser(pszText, nLength);
+    CTextParser parser(pszText, nLength, false, FALSE);
     LString strToken;
     TEXT_SEPARATORS separators;
     separators.Add(0, 0);
