@@ -20,7 +20,7 @@ class CGObj;
 class CGObjPC;
 class CGObjChar;
 class CGItem;
-class CLobbyEntry;
+class LobbyEntry;
 
 // The first base of CGame (+4): only its place is known (the singleton base of the game is at
 // +8, see the unwind code of CGame::dtor); the game never touches it.
@@ -90,7 +90,7 @@ public:
     // --- GS4 (0x416xxx .. 0x41cxxx) -----------------------------------------------------
     // CGame::EnterWorld (0x417240): the player of the lobby entry enters the game world and the
     // maps of the game; FALSE when the object could not be activated.
-    BOOL EnterWorld(CLobbyEntry* pEntry);
+    BOOL EnterWorld(LobbyEntry* pEntry);
     // sub_417090 (object in esi): removes the object from the world.
     void RemoveObject(CGObj* pObj);
     // sub_4177D0: the player whose connection ended leaves the world and the maps; the result

@@ -7,7 +7,7 @@
 // checked iterators, then the value):
 //   std::map<DWORD, CGObjPC*>    of CGame + 0x2290       sub_403970
 //   RefRegionDataMap             of the reference data   sub_404CC0
-//   hash_map<DWORD, CLobbyEntry*> of CLobby + 8           sub_4024B0
+//   hash_map<DWORD, LobbyEntry*> of CLobby + 8           sub_4024B0
 template <class M>
 typename M::mapped_type MapFindValue(M& m, const typename M::key_type& key)
 {

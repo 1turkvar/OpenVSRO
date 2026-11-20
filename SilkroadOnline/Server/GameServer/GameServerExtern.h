@@ -17,7 +17,7 @@ struct SERVER_BODY;
 struct SERVER_CORD;
 class CGame;
 class CGObjPC;
-class CLobbyEntry;
+class LobbyEntry;
 class CGObjFactory;
 class CMap;
 class CGameWorldMgr;
@@ -119,7 +119,7 @@ inline CGameReferenceData* GetSingleton_CGameReferenceData()
 
 // CGame::EnterWorld (0x417240, GameWorld.cpp): the player of the lobby entry enters the game
 // world; FALSE on failure.
-BOOL Game_EnterWorld(CGame* pGame, CLobbyEntry* pEntry);
+BOOL Game_EnterWorld(CGame* pGame, LobbyEntry* pEntry);
 // sub_416F80 (GameCord.cpp): a cord to a peer closed.
 void Game_OnCordClosed(CGame* pGame, SERVER_BODY* pPeer);
 // sub_416E90 (GameCord.cpp): a cord to a peer was established ("Connected to ShardManager"

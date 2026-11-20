@@ -105,7 +105,7 @@ public:
     // sub_403020: the 0x7803 step of a prepared player: the character data to the client and,
     // for a login, the checks of the login position; mode 3 enters the world directly. Removes
     // the entry from the lobby unless the result is GS_LOGIN_OK.
-    WORD EnterGame(CMsg* pMsg, CLobbyEntry* pEntry);
+    WORD EnterGame(CMsg* pMsg, LobbyEntry* pEntry);
 
     // sub_403600: hands a job to one of the overlap tasks (the caller releases the job when
     // this fails).

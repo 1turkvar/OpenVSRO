@@ -63,7 +63,7 @@ public:
 C_ASSERT(sizeof(CQue<CMsg>) == 0x1C);
 C_ASSERT(sizeof(CCmdSource) == 0x24);
 
-// The login data of a player as the lobby holds it (CLobbyEntry + 0x0C .. 0x138, GS8), copied
+// The login data of a player as the lobby holds it (LobbyEntry + 0x0C .. 0x138, GS8), copied
 // into its command source (0x12C bytes). Only the members the code of this part touches have
 // names.
 #pragma pack(push, 1)

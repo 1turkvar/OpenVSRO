@@ -173,7 +173,7 @@ extern CBattleArenaManager* g_pBattleArenaManager;      // 0xD6A9FC
 extern CManager_D6A98C* g_pManager_D6A98C;      // 0xD6A98C
 extern CManager_D6A9A0* g_pManager_D6A9A0;      // 0xD6A9A0
 extern CManager_D6A998* g_pManager_D6A998;      // 0xD6A998
-extern CLobby*          g_pLobby;               // 0xD6A900 (GS8)
+extern CLobby*          g_pLobby;               // 0xD6A900 (Lobby.cpp)
 
 GAME_SINGLETON_GETTER(CManager_D6A998, GetSingleton_D6A998, g_pManager_D6A998)         // 0x41CE60
 GAME_SINGLETON_GETTER(CManager_D6A9A0, GetSingleton_D6A9A0, g_pManager_D6A9A0)         // 0x41CE80
@@ -257,8 +257,8 @@ void GameAI_Update(CGameAI* pAI);
 void GuildWarManager_Broadcast();
 // sub_565C10 (__stdcall).
 void __stdcall DisplayWindowGame_Update(CDisplayWindowGame* pWindow);
-// GS8: CLobby::_RemoveStalePlayers_wrap (lobby in eax).
-void Lobby_RemoveStalePlayers(CLobby* pLobby, float fElapsed);
+// CLobby::_RemoveStalePlayers_wrap (0x437A30, lobby in eax; Lobby.cpp).
+bool Lobby_RemoveStalePlayers(CLobby* pLobby, float fElapsed);
 // STL_tree_EraseSubtree_Proactor_wrap_2 (from CGame::Shutdown): clears a global map of the
 // game.
 void GameServer_ClearGlobalMap();
@@ -281,8 +281,9 @@ const BYTE* GameReferenceData_FindObjByCodeName(CGameReferenceData* pRef,
 class CDBRecord;
 void* ShardDB_GetConnAt(CShardDB* pDB, int nIndex);
 CDBRecord* DBTable_CreateBoundHelper(void* pConn);
-// sub_485E70 (GS19, __cdecl): creates the NPC at the place.
-CGObjChar* GObjFactory_CreateNPC(DWORD dwPlace, CDBRecord* pRecord, int nZero,
+// sub_485E70 (GS19, __cdecl): creates the NPC at the place (a player for CLobby: place
+// 0x00010001, its 0x7802 packet, nOne 0; the town guard: NULL packet).
+CGObjChar* GObjFactory_CreateNPC(DWORD dwPlace, CDBRecord* pRecord, CMsg* pMsg,
                                  CharData* pCharData, int nOne);
 // ShardInfo_IsBattleArenaEnabled (sub_426410): GameConfig.h.
 // sub_66F200 (middleman in esi): FALSE on failure.

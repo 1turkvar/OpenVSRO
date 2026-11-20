@@ -59,7 +59,7 @@ C_ASSERT(sizeof(CGameEventArg) == 0x94);
 } // namespace
 
 // CGame::EnterWorld (0x417240, ecx: game, edx: entry)
-BOOL CGame::EnterWorld(CLobbyEntry* pEntry)
+BOOL CGame::EnterWorld(LobbyEntry* pEntry)
 {
     CGObjPC* pPC = pEntry->m_pPC;
     std::string strName(GObjPC_GetName(pPC));
@@ -68,7 +68,7 @@ BOOL CGame::EnterWorld(CLobbyEntry* pEntry)
     int nIntegrity = 0;
     if (m_mapPCByName.find(strName) == m_mapPCByName.end())
         nIntegrity = 1;
-    if (!MapFindValue(m_mapPCByJID, pEntry->m_dwJID))
+    if (!MapFindValue(m_mapPCByJID, pEntry->m_Info.dwJID))
         nIntegrity += 2;
     if (!FindObject(*(DWORD*)((BYTE*)pPC + 8)))
         nIntegrity += 4;
@@ -77,7 +77,7 @@ BOOL CGame::EnterWorld(CLobbyEntry* pEntry)
         LogPrintf(0x2000000,
                   "CGame::EnterWorld() failed! (incorrect integrity counter[expected: 0x07, but: "
                   "0x%x]) [JID: %d]",
-                  nIntegrity, pEntry->m_dwJID);
+                  nIntegrity, pEntry->m_Info.dwJID);
         BSAssertFail();
         return FALSE;
     }
@@ -104,7 +104,7 @@ BOOL CGame::EnterWorld(CLobbyEntry* pEntry)
         PartyManager_RejoinParty(GetSingleton_CPartyManager(), pEntry->m_dwPartyID, pPC);
     *(DWORD*)((BYTE*)pPC + 0x1CD0) = pEntry->m_dw14C;
 
-    BYTE byFlag = LobbyEntry_GetEnterFlag(pEntry);
+    BYTE byFlag = pEntry->GetEnterFlag();
     if (!GObj_EnterWorld((CGObj*)pPC, dwWorldRegion, place, place, fEntry, byFlag))
     {
         LogPrintf(0x2000001,
@@ -118,12 +118,12 @@ BOOL CGame::EnterWorld(CLobbyEntry* pEntry)
     if (!GObjPC_Activate(pPC))
     {
         LogPrintf(0x2000000, "CGame::EnterWorld() -> ActivatePC() Failed!! [JID: %d]",
-                  pEntry->m_dwJID);
+                  pEntry->m_Info.dwJID);
         return FALSE;
     }
 
     MapInsertIfAbsent(m_map229C, GObjPC_GetCharID(pPC), pPC);
-    MapInsertIfAbsent(m_mapPCByJID, pEntry->m_dwJID, pPC);
+    MapInsertIfAbsent(m_mapPCByJID, pEntry->m_Info.dwJID, pPC);
     AddObject((CGObj*)pPC, *(DWORD*)((BYTE*)pPC + 8));
     m_mapPCByName.insert(GamePCNameMap::value_type(strName, pPC));
     if (lstrlenA(GObjPC_GetName2(pPC)) > 0)
@@ -144,7 +144,7 @@ BOOL CGame::EnterWorld(CLobbyEntry* pEntry)
     return TRUE;
 }
 
-BOOL Game_EnterWorld(CGame* pGame, CLobbyEntry* pEntry)
+BOOL Game_EnterWorld(CGame* pGame, LobbyEntry* pEntry)
 {
     return pGame->EnterWorld(pEntry);
 }

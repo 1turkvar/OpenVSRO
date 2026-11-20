@@ -223,7 +223,7 @@ void CMainProcess::OnMsg_6208(CMsg* pMsg, DWORD dwRelayID, DWORD, CMassiveMsg*)
     pMsg->Read(dwJID);
     pMsg->Read(dwSession);
     BYTE byResult = 2;
-    CLobbyEntry* pEntry = m_Lobby.Find(dwJID);
+    LobbyEntry* pEntry = m_Lobby.Find(dwJID);
     if (!pEntry)
     {
         LogPrintf(0x1000000, "Trying to switch session, Failed to find LobbyEntry! [JID: %d]",
@@ -236,7 +236,7 @@ void CMainProcess::OnMsg_6208(CMsg* pMsg, DWORD dwRelayID, DWORD, CMassiveMsg*)
                   dwJID);
         m_Lobby.Remove(dwJID);
     }
-    else if (pEntry->m_dwAgentSession != dwSession)
+    else if (pEntry->m_Info.dwAgentSession != dwSession)
     {
         LogPrintf(0x1000000, "Trying to switch session, Client <--> Agent SessionID is "
                              "different! [JID: %d]", dwJID);
@@ -293,7 +293,7 @@ void CMainProcess::OnMsg_34B6(CMsg* pMsg, DWORD, DWORD, CMassiveMsg*)
 void CMainProcess::OnMsg_7803(CMsg* pMsg, DWORD dwRelayID, DWORD, CMassiveMsg*)
 {
     DWORD dwJID = pMsg->ReadForwardOnly<DWORD>();
-    CLobbyEntry* pEntry = m_Lobby.Find(dwJID);
+    LobbyEntry* pEntry = m_Lobby.Find(dwJID);
     WORD wResult;
     if (!pEntry)
     {
@@ -369,11 +369,11 @@ void MainProcess_CheckLoginGameWorld(CGObjPC* pPC, BYTE byMode)
     }
 }
 
-WORD CMainProcess::EnterGame(CMsg* pMsg, CLobbyEntry* pEntry)
+WORD CMainProcess::EnterGame(CMsg* pMsg, LobbyEntry* pEntry)
 {
     if (!pEntry)
         BSAssertFail();
-    DWORD dwJID = pEntry->m_dwJID;
+    DWORD dwJID = pEntry->m_Info.dwJID;
     BYTE byMode = pEntry->m_byMode;
     WORD wResult;
     if (pEntry->m_nState != 1)
@@ -482,7 +482,7 @@ void CMainProcess::OnMsg_3012(CMsg* pMsg, DWORD, DWORD, CMassiveMsg*)
     DWORD dwRelayID = 0;
     BYTE byMode = 0;
     WORD wResult;
-    CLobbyEntry* pEntry = m_Lobby.Find(dwJID);
+    LobbyEntry* pEntry = m_Lobby.Find(dwJID);
     if (pEntry)
     {
         byMode = pEntry->m_byMode;
@@ -546,7 +546,7 @@ void CMainProcess::OnMsg_3012(CMsg* pMsg, DWORD, DWORD, CMassiveMsg*)
 void CMainProcess::OnMsg_7804(CMsg* pMsg, DWORD dwRelayID, DWORD, CMassiveMsg*)
 {
     DWORD dwJID = pMsg->ReadForwardOnly<DWORD>();
-    CLobbyEntry* pEntry = m_Lobby.Detach(dwJID);
+    LobbyEntry* pEntry = m_Lobby.Detach(dwJID);
     CMsg* pReply;
     BYTE byResult;
     if (pEntry)
