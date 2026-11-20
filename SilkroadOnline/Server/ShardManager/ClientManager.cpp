@@ -7,6 +7,7 @@
 #include "ServerFramework/ServerDataExtern.h"
 #include "ShardManager/MainProcess.h"
 #include "ShardManager/ShardMainExtern.h"
+#include "ShardManager/GMLevelManager.h"
 
 namespace
 {
@@ -70,7 +71,7 @@ WORD CClientManager::OnPrepareUser(CMsg* pMsg, DWORD* pdwJID)
     pMsg->Read(Info.wPlayTime);
 
     if (m_hmapUserByJID.size() >= g_pSelfBody->pShard->w548 &&
-        !GMLevelManager_HasGMLevelForIP(Info.b015))
+        !GetSingleton_CGMLevelManager()->HasGMLevelForIP(Info.b015))
         return SHARD_ERR_PREPARE_MAX_USER;
 
     CDBRecordList lstCharID;

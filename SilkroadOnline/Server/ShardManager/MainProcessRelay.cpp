@@ -15,6 +15,11 @@
 #include "ShardManager/PartyManager.h"
 #include "ShardManager/Vote.h"
 #include "ShardManager/GameWorld.h"
+#include "ShardManager/AQLogSelector.h"
+#include "ShardManager/AQCharDataSelector.h"
+#include "ShardManager/AQStatementJobs.h"
+#include "ShardManager/AdminQueryJobs.h"
+#include "ShardManager/AQSiegeJobs.h"
 
 using namespace ServerFramework;
 
@@ -536,31 +541,29 @@ void CMainProcess::OnMsg_B80B(CMsg* pMsg, DWORD, DWORD, CMassiveMsg*)
 // ---------------------------------------------------------------------------------------------
 // Admin query jobs (0x4001 .. 0x401F, UserCertifier_AllocJob_*)
 
-void CMainProcess::StartAdminQueryJob(WORD wOpcode, CMsg* pMsg, DWORD dwRelayID)
+void CMainProcess::StartAdminQueryJob(AQ_Base* pJob, WORD wOpcode, CMsg* pMsg, DWORD dwRelayID)
 {
-    AQ_Base* pJob = AQJob_Alloc(wOpcode);
-    if (AQJob_ReadRequest(pJob, pMsg, dwRelayID))
+    if (pJob->ReadRequest(pMsg, dwRelayID))
     {
-        GetSingleton_CMainProcess()->SendOverlapJob(
-            reinterpret_cast<COverlapJob_Local*>(pJob), m_pOverlapProcessTask);
+        GetSingleton_CMainProcess()->SendOverlapJob(pJob, m_pOverlapProcessTask);
         return;
     }
-    AQJob_SetError(pJob, (WORD)(wOpcode | 0x8000));
-    AQJob_Release(pJob);
+    pJob->OnInitFailed((WORD)(wOpcode | 0x8000));
+    pJob->ReturnToPool();
 }
 
-#define SHARD_AQ_HANDLER(op)                                                                \
+#define SHARD_AQ_HANDLER(op, cls)                                                           \
     void CMainProcess::OnMsg_##op(CMsg* pMsg, DWORD dwRelayID, DWORD, CMassiveMsg*)          \
     {                                                                                       \
-        StartAdminQueryJob(0x##op, pMsg, dwRelayID);                                        \
+        StartAdminQueryJob(cls::Alloc(), 0x##op, pMsg, dwRelayID);                          \
     }
 
-SHARD_AQ_HANDLER(4001)
-SHARD_AQ_HANDLER(4002)
-SHARD_AQ_HANDLER(4005)
-SHARD_AQ_HANDLER(4007)
-SHARD_AQ_HANDLER(4008)
-SHARD_AQ_HANDLER(400C)
-SHARD_AQ_HANDLER(400E)
-SHARD_AQ_HANDLER(4010)
-SHARD_AQ_HANDLER(401F)
+SHARD_AQ_HANDLER(4001, AQ_LogSelector)
+SHARD_AQ_HANDLER(4002, AQ_CharDataSelector)
+SHARD_AQ_HANDLER(4005, AQ_Statistics)
+SHARD_AQ_HANDLER(4007, AQ_CharDataEditor)
+SHARD_AQ_HANDLER(4008, AQ_UserDataSelector)
+SHARD_AQ_HANDLER(400C, AQ_TrijobRanking)
+SHARD_AQ_HANDLER(400E, AQ_SiegeLogSelector)
+SHARD_AQ_HANDLER(4010, AQ_SiegeDataSelector)
+SHARD_AQ_HANDLER(401F, AQ_SiegeDataUpdater)

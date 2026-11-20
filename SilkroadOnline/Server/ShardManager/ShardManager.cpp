@@ -13,6 +13,9 @@
 #include "ShardManager/Guild.h"
 #include "ShardManager/TrainingCamp.h"
 #include "ShardManager/GameWorld.h"
+#include "ShardManager/GMLevelManager.h"
+#include "ShardManager/CrestUploader.h"
+#include "ShardManager/ShardMaintainer.h"
 
 using namespace ServerFramework;
 
@@ -143,7 +146,7 @@ bool CShardManager::OnLocalDataInitialized()
         LogPrintf(0x2000001, "Initialize GameWorld Failed!!");
         return false;
     }
-    GMLevelManager_Init();
+    GetSingleton_CGMLevelManager()->Init();
     GetSingleton_CShardDB();
     g_pGuildManager->Load();
     g_pTrainingCampManager->Load();
@@ -151,9 +154,9 @@ bool CShardManager::OnLocalDataInitialized()
     GetSingleton_CMainProcess()->InitGameWorld();
     if (!g_pShardMaintainer)
         BSAssertFail();
-    ShardMaintainer_LoadDeletedChars(g_pShardMaintainer);
+    g_pShardMaintainer->LoadDeletedChars();
     CrestUploader_CheckSingleton();
-    MainProcess_IsCrestFtpEnabled();
+    CMainProcess_IsCrestFtpEnabled();
     GetSingleton_COverlappedJobMgr();
     ShardManager_StartWatchdogThread();
     SetServerState(4);

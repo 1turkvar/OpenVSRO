@@ -15,6 +15,7 @@
 #include "ShardManager/SiegeFortress.h"
 #include "ShardManager/AssociationReputation.h"
 #include "ShardManager/MainProcessWorld1.h"
+#include "ShardManager/AdminQueryJobs.h"
 
 using namespace ServerFramework;
 
@@ -68,23 +69,6 @@ enum
     USER_STEP_RENAME        = MAKELONG(USER_STATE_LOBBY, 8),
 };
 
-// The fields of AQ_CharDataEditor2 (sm-admin AdminQueryJobs.h) the rename answer reads.
-struct CHAR_DATA_EDITOR2_VIEW
-{
-    BYTE        ab00[0x20];
-    BYTE        byType;         // +20
-    BYTE        ab21[3];
-    DWORD       dwJID;          // +24 m_dwParam
-    DWORD       dwID;           // +28 character or guild
-    DWORD       dwSessionID;    // +2C
-    std::string strOldName;     // +30
-    std::string strNewName;     // +4C
-};
-
-C_ASSERT(FIELD_OFFSET(CHAR_DATA_EDITOR2_VIEW, dwSessionID) == 0x2C);
-C_ASSERT(FIELD_OFFSET(CHAR_DATA_EDITOR2_VIEW, strOldName) == 0x30);
-C_ASSERT(FIELD_OFFSET(CHAR_DATA_EDITOR2_VIEW, strNewName) == 0x4C);
-
 } // namespace
 
 // ---------------------------------------------------------------------------------------------
@@ -133,11 +117,11 @@ void CMainProcess::OnMsg_7450(CMsg* pMsg, DWORD, DWORD, CMassiveMsg*)
                 dwError = 2;
                 break;
             }
-            AQ_Base* pJob = AQ_CharDataEditor2_Alloc();
-            if (!AQ_CharDataEditor2_Init(pJob, strNewName, pMsg, dwJID, RENAME_CHAR,
+            AQ_CharDataEditor2* pJob = AQ_CharDataEditor2::Alloc();
+            if (!pJob->Init(strNewName, pMsg, dwJID, RENAME_CHAR,
                                          pChar->m_pRecord->CharID, strOldName))
             {
-                AQJob_Release(pJob);
+                pJob->ReturnToPool();
                 dwError = 2;
                 break;
             }
@@ -184,11 +168,11 @@ void CMainProcess::OnMsg_7450(CMsg* pMsg, DWORD, DWORD, CMassiveMsg*)
                 dwError = 6;
                 break;
             }
-            AQ_Base* pJob = AQ_CharDataEditor2_Alloc();
-            if (!AQ_CharDataEditor2_Init(pJob, strNewName, pMsg, dwJID, RENAME_GUILD, dwGuildID,
+            AQ_CharDataEditor2* pJob = AQ_CharDataEditor2::Alloc();
+            if (!pJob->Init(strNewName, pMsg, dwJID, RENAME_GUILD, dwGuildID,
                                          strOldName))
             {
-                AQJob_Release(pJob);
+                pJob->ReturnToPool();
                 break;
             }
             GetSingleton_CMainProcess()->SendOverlapJob(
@@ -236,12 +220,11 @@ void CMainProcess::OnMsg_7450(CMsg* pMsg, DWORD, DWORD, CMassiveMsg*)
 // ShardIntegrate_OnQueryResult_B450: the end of a rename job (AQ_CharDataEditor2::OnComplete
 // with TRUE, OnFail with FALSE). A renamed character goes to the GlobalManager (0x6210) and the
 // character list, a renamed guild to the guild manager; the user gets 0xB450.
-void ShardIntegrate_OnQueryResult(AQ_CharDataEditor2* pEditor, BOOL bSucceeded)
+void ShardIntegrate_OnQueryResult(AQ_CharDataEditor2* pJob, BOOL bSucceeded)
 {
-    CHAR_DATA_EDITOR2_VIEW* pJob = reinterpret_cast<CHAR_DATA_EDITOR2_VIEW*>(pEditor);
-    BYTE byType = pJob->byType;
+    BYTE byType = pJob->m_byType;
     CMsg* pAck = NULL;
-    CUser* pUser = GetSingleton_CClientManager()->FindUserByJID(pJob->dwJID);
+    CUser* pUser = GetSingleton_CClientManager()->FindUserByJID(pJob->m_dwParam);
     if (pUser)
     {
         pUser->m_dwState = MAKELONG(USER_STATE_LOBBY, 0);
@@ -255,22 +238,22 @@ void ShardIntegrate_OnQueryResult(AQ_CharDataEditor2* pEditor, BOOL bSucceeded)
         {
             CMsg* pRenamed = AllocMsg(SHARD_MSG_CHAR_RENAMED);
             pRenamed->WriteBytes(&g_pSelfBody->pShard->wID, 2);
-            pRenamed->WriteBytes(&pJob->dwJID, 4);
-            Msg_WriteString(pRenamed, pJob->strNewName.c_str());
-            Msg_WriteString(pRenamed, pJob->strOldName.c_str());
+            pRenamed->WriteBytes(&pJob->m_dwParam, 4);
+            Msg_WriteString(pRenamed, pJob->m_strNewName.c_str());
+            Msg_WriteString(pRenamed, pJob->m_strOldName.c_str());
             RelayMsgToBody_6008(GetSingleton_CMainProcess(), pRenamed,
                                 g_pSelfBody->pDivision->wGlobalManagerID, 0, 0, 0);
             // BUG(SM-437): the user may be gone; the character is still looked up through it.
-            CCharacter* pChar = pUser->FindCharacterByName(pJob->strOldName.c_str());
+            CCharacter* pChar = pUser->FindCharacterByName(pJob->m_strOldName.c_str());
             if (pChar)
-                pChar->ApplyRename(pJob->strNewName);
+                pChar->ApplyRename(pJob->m_strNewName);
         }
         else if (byType == RENAME_GUILD)
         {
             Asserted(g_pGuildManager);
-            CGuild* pGuild = g_pGuildManager->FindGuildT(pJob->dwID);
+            CGuild* pGuild = g_pGuildManager->FindGuildT(pJob->m_dwCharID);
             if (pGuild)
-                pGuild->Rename(pJob->strNewName);
+                pGuild->Rename(pJob->m_strNewName);
         }
         else
         {
@@ -290,7 +273,7 @@ void ShardIntegrate_OnQueryResult(AQ_CharDataEditor2* pEditor, BOOL bSucceeded)
             WriteByte(pAck, 2);
             WriteByte(pAck, 8);
         }
-        SendAndRelease(pJob->dwSessionID, pAck);
+        SendAndRelease(pJob->m_dwSessionID, pAck);
     }
 }
 

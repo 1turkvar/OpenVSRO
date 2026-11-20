@@ -3,6 +3,7 @@
 #include "BSLib/BSDebug.h"
 #include "ServerFramework/ServerDataExtern.h"
 #include "ShardManager/ShardMainExtern.h"
+#include "ShardManager/CgiCallForMuiltiFarmMgr.h"
 
 DWORD CMultifarmBillingServerActivatedChecker::Run(volatile LONG* pbStop, int)
 {
@@ -12,7 +13,7 @@ DWORD CMultifarmBillingServerActivatedChecker::Run(volatile LONG* pbStop, int)
     {
         if (!g_pCgiCallForMuiltiFarmMgr)
             BSAssertFail();
-        if (!CgiCallForMuiltiFarmMgr_CheckBillingServerState(g_pCgiCallForMuiltiFarmMgr))
+        if (!g_pCgiCallForMuiltiFarmMgr->CheckBillingServerState())
         {
             LogPrintf(0x2000001, "BillingServer is Dead!!");
             // The original stops the shard manager with an access violation.

@@ -310,7 +310,7 @@ public:
 private:
     // The AQ job requests 0x4001 .. 0x401F: a job reads the request and runs on the overlap
     // task; a request it cannot read is answered with opcode | 0x8000 and the job released.
-    void StartAdminQueryJob(WORD wOpcode, CMsg* pMsg, DWORD dwRelayID);
+    void StartAdminQueryJob(AQ_Base* pJob, WORD wOpcode, CMsg* pMsg, DWORD dwRelayID);
     // The jobs 0x4019 .. 0x4023: a request that cannot be read only releases the job.
     void PostAdminQueryJob(AQ_Base* pJob, BOOL bRequestRead);
 

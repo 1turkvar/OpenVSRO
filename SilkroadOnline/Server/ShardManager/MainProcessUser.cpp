@@ -10,6 +10,9 @@
 #include "ShardManager/TrainingCamp.h"
 #include "ShardManager/Messenger.h"
 #include "ShardManager/GameWorld.h"
+#include "ShardManager/ShardMaintainer.h"
+#include "ServerCommon/RefDataObj.h"
+#include "ShardManager/ShardData.h"
 
 using namespace ServerFramework;
 
@@ -515,7 +518,8 @@ WORD CMainProcess::OnCharLobbyCreate(DWORD dwJID, CMsg* pMsg)
         {
             sCharCreateData* pData = sCharCreateData_New();
             sCharCreateData_Read(pData, pMsg);
-            if (!RefCharGen_ValidateNewCharacter(pData))
+            if (!CRefCharGen_ValidateNewCharacter(CReferenceData::GetInstance()->m_RefCharGen,
+                                                   (int)pData->dwRefObjID, (const int*)pData->adwItem))
                 wResult = SHARD_ERR_INVALID_CREATE_DATA;
             else if (!sCharCreateData_GetField30(pData))
                 wResult = SHARD_ERR_NO_CREATE_DATA;
@@ -559,7 +563,7 @@ WORD CMainProcess::OnCharLobbyDelete(DWORD dwJID, CMsg* pMsg)
         return SHARD_ERR_BUSY;
     if (!g_pShardMaintainer)
         BSAssertFail();
-    CTask* pTask = ShardMaintainer_GetTask(g_pShardMaintainer);
+    CTask* pTask = (CTask*)Asserted(g_pShardMaintainer)->GetOwner();
     if (!pTask)
         return SHARD_ERR_INVALID_NAME;
     std::string strName;
@@ -646,7 +650,7 @@ WORD CMainProcess::OnCharLobbyRestore(DWORD dwJID, CMsg* pMsg)
         return 0x419;
     if (!g_pShardMaintainer)
         BSAssertFail();
-    CTask* pTask = ShardMaintainer_GetTask(g_pShardMaintainer);
+    CTask* pTask = (CTask*)Asserted(g_pShardMaintainer)->GetOwner();
     if (!pTask)
         return SHARD_ERR_INVALID_NAME;
     pUser->m_dwState = USER_STEP_RESTORE;

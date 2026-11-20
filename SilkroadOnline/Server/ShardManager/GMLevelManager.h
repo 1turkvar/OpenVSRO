@@ -4,6 +4,8 @@
 
 #include <map>
 
+#include "BSLib/BSDebug.h"
+
 // GM levels of SR_ShardManager (static object 0x89bd14, g_pGMLevelManager 0x8a894c): the
 // certification IP groups "SR_GM_Lvl1".."SR_GM_Lvl6" and the level each GM command needs.
 
@@ -34,3 +36,11 @@ public:
 C_ASSERT(FIELD_OFFSET(CGMLevelManager, m_mapCommandLevel) == 0x18);
 
 extern CGMLevelManager* g_pGMLevelManager;
+
+// 0x406d40: g_pGMLevelManager (0x8A894C), asserted.
+inline CGMLevelManager* GetSingleton_CGMLevelManager()
+{
+    if (!g_pGMLevelManager)
+        BSAssertFail();
+    return g_pGMLevelManager;
+}

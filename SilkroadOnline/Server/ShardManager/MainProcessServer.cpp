@@ -14,6 +14,8 @@
 #include "ShardManager/Guild.h"
 #include "ShardManager/TrainingCamp.h"
 #include "ShardManager/ServerEventMgr.h"
+#include "ShardManager/AQScheduleJobs.h"
+#include "ShardManager/AQServerEvent.h"
 
 using namespace ServerFramework;
 
@@ -418,57 +420,51 @@ void CMainProcess::PostAdminQueryJob(AQ_Base* pJob, BOOL bRequestRead)
 {
     if (!bRequestRead)
     {
-        AQJob_Release(pJob);
+        pJob->ReturnToPool();
         return;
     }
-    GetSingleton_CMainProcess()->SendOverlapJob(reinterpret_cast<COverlapJob_Local*>(pJob),
-                                                m_pOverlapProcessTask);
+    GetSingleton_CMainProcess()->SendOverlapJob(pJob, m_pOverlapProcessTask);
 }
 
 void CMainProcess::OnMsg_4019(CMsg* pMsg, DWORD dwRelayID, DWORD, CMassiveMsg*)
 {
-    AQ_Base* pJob = AQJob_Alloc(0x4019);
-    PostAdminQueryJob(pJob,
-                      AQJob_ReadRequestWithSession(pJob, pMsg, dwRelayID, pMsg->m_dwSessionID));
+    AQ_ScheduleInit* pJob = AQ_ScheduleInit::Alloc();
+    PostAdminQueryJob(pJob, pJob->ReadRequestParam(pMsg, dwRelayID, pMsg->m_dwSessionID));
 }
 
 void CMainProcess::OnMsg_401A(CMsg* pMsg, DWORD dwRelayID, DWORD, CMassiveMsg*)
 {
-    AQ_Base* pJob = AQJob_Alloc(0x401A);
-    PostAdminQueryJob(pJob,
-                      AQJob_ReadRequestWithSession(pJob, pMsg, dwRelayID, pMsg->m_dwSessionID));
+    AQ_ScheduleDefine* pJob = AQ_ScheduleDefine::Alloc();
+    PostAdminQueryJob(pJob, pJob->ReadRequestDefine(pMsg, dwRelayID, pMsg->m_dwSessionID));
 }
 
 void CMainProcess::OnMsg_401B(CMsg* pMsg, DWORD dwRelayID, DWORD, CMassiveMsg*)
 {
-    AQ_Base* pJob = AQJob_Alloc(0x401B);
-    PostAdminQueryJob(pJob, AQ_ScheduleChange_ReadRequest(pJob, pMsg, dwRelayID));
+    AQ_ScheduleChange* pJob = AQ_ScheduleChange::Alloc();
+    PostAdminQueryJob(pJob, pJob->ReadRequestChange(pMsg, dwRelayID));
 }
 
 void CMainProcess::OnMsg_4020(CMsg* pMsg, DWORD dwRelayID, DWORD, CMassiveMsg*)
 {
-    AQ_Base* pJob = AQJob_Alloc(0x4020);
-    PostAdminQueryJob(pJob, AQ_ScheduleLog_ReadRequest(pJob, pMsg, dwRelayID));
+    AQ_ScheduleLog* pJob = AQ_ScheduleLog::Alloc();
+    PostAdminQueryJob(pJob, pJob->ReadRequestRange(pMsg, dwRelayID));
 }
 
 void CMainProcess::OnMsg_4022(CMsg* pMsg, DWORD dwRelayID, DWORD, CMassiveMsg*)
 {
-    AQ_Base* pJob = AQJob_Alloc(0x4022);
-    PostAdminQueryJob(pJob,
-                      AQJob_ReadRequestWithSession(pJob, pMsg, dwRelayID, pMsg->m_dwSessionID));
+    AQ_StandardShardScheduleInfo* pJob = AQ_StandardShardScheduleInfo::Alloc();
+    PostAdminQueryJob(pJob, pJob->ReadRequestParam(pMsg, dwRelayID, pMsg->m_dwSessionID));
 }
 
 void CMainProcess::OnMsg_4023(CMsg*, DWORD dwRelayID, DWORD, CMassiveMsg* pMassive)
 {
-    AQ_Base* pJob = AQJob_Alloc(0x4023);
-    PostAdminQueryJob(pJob,
-                      AQ_ScheduleChangeStandardShard_ReadRequest(pJob, dwRelayID,
-                                                                 pMassive->m_dw36));
+    AQ_ScheduleChangeStandardShard* pJob = AQ_ScheduleChangeStandardShard::Alloc();
+    PostAdminQueryJob(pJob, pJob->ReadRequestList(pMassive, dwRelayID, pMassive->m_dw36));
 }
 
 void CMainProcess::OnMsg_4018(CMsg* pMsg, DWORD dwRelayID, DWORD, CMassiveMsg*)
 {
-    AQ_ServerEventLog_HandleReq4018(pMsg, dwRelayID);
+    AQ_ServerEventLog_HandleRequest(pMsg, dwRelayID);
 }
 
 // ---------------------------------------------------------------------------------------------
