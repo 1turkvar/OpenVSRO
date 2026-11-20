@@ -6,16 +6,20 @@
 
 #include "BSLib/Util/DateTimeUtil.h"
 #include "BSLib/Util/TimeSpan.h"
+#include "BSNet/Msg.h"
 #include "ServerFramework/ServerDataExtern.h"
 #include "ServerCommon/InstanceRecords.h"
 #include "ServerCommon/RefDataObj.h"
 #include "ServerCommon/ShardDB.h"
 #include "GameServer/AQAvatarSpecial.h"
+#include "GameServer/AQOpenMarket.h"
 #include "GameServer/AQStorageUpdater.h"
 #include "GameServer/BuyBackList.h"
 #include "GameServer/CharData.h"
+#include "GameServer/FleaMarket.h"
 #include "GameServer/GItem.h"
 #include "GameServer/GameExtern.h"
+#include "GameServer/GameWorldExtern.h"
 #include "GameServer/LogBuilder.h"
 
 // The static objects of the open market, in the order of the binary.
@@ -632,6 +636,405 @@ COpenMarketMgr::COpenMarketMgr()
     m_adw24[0] = 3;
     m_adw24[1] = 3;
     m_adw24[2] = 3;
+}
+
+namespace
+{
+// The log of a request from a player outside the open market mode ("access of a session whose
+// interaction mode has changed"); OnSearchReq logs the CharID as %d.
+const char* const OPEN_MARKET_MODE_LOG =
+    "## %s %d ## \xC0\xCE\xC5\xCD\xBE\xD7\xBC\xC7 \xB8\xF0\xB5\xE5\xB0\xA1 \xBA\xAF\xC1\xFA\xB5\xC8 "
+    "\xBC\xBC\xBC\xC7\xC0\xC7 \xC1\xA2\xB1\xD9 : CharName[%s], CharID[%i64d]";
+const char* const OPEN_MARKET_MODE_LOG_DWORD =
+    "## %s %d ## \xC0\xCE\xC5\xCD\xBE\xD7\xBC\xC7 \xB8\xF0\xB5\xE5\xB0\xA1 \xBA\xAF\xC1\xFA\xB5\xC8 "
+    "\xBC\xBC\xBC\xC7\xC0\xC7 \xC1\xA2\xB1\xD9 : CharName[%s], CharID[%d]";
+
+// The mode check of the requests: TRUE in interaction mode 9, otherwise the access is logged.
+BOOL OpenMarket_IsInMode(CGObjPC* pPC, const char* pszFunc, int nLine)
+{
+    if (GObjPC_StateBlock(pPC)[6] == 9)
+        return TRUE;
+    __int64 nCharID = GObjPC_GetCharID64(pPC);
+    const char* pszName = GObjPC_GetName(pPC);
+    LogPrintf(0x2000001, OPEN_MARKET_MODE_LOG, pszFunc, nLine, pszName, nCharID);
+    return FALSE;
+}
+}
+
+void COpenMarketMgr::OnPutonGoodsReq(DWORD dwObjectID, CMsg* pMsg)
+{
+    WORD wResult = 2;
+    GoodsList list;
+    CGObjPC* pPC = (CGObjPC*)Game_FindObjectByID(dwObjectID);
+    if (pPC)
+    {
+        if (!OpenMarket_IsInMode(pPC, "COpenMarketMgr::OnPutonGoodsReq", 837))
+        {
+            wResult = 0x7009;
+        }
+        else
+        {
+            BYTE byCount = pMsg->ReadForwardOnly<BYTE>();
+            if (byCount)
+            {
+                for (int n = byCount; n; --n)
+                {
+                    openmarket_goods* pGoods = OpenMarketGoods_Alloc();
+                    pGoods->Reset();
+                    pGoods->ReadPutonRequest(pMsg);
+                    list.push_back(pGoods);
+                }
+                wResult = CheckPutonItemList(&list, pPC);
+                if (wResult == 1)
+                {
+                    COpenMarketAgent* pAgent = GObjPC_GetOpenMarketAgent(pPC);
+                    if (!pAgent->CalcFreeSlots(pPC))
+                    {
+                        wResult = 0x7017;
+                    }
+                    else
+                    {
+                        __int64 nFee = 0;
+                        wResult = CheckSetFeePayable(&list, pPC, &nFee);
+                        if (wResult == 1)
+                        {
+                            GObjPC_Slot157(pPC, 0xC0, 0);
+                            GObjPC_Slot426(pPC);
+                            if (!pAgent->PutonGoods(&list, pPC))
+                            {
+                                LogPrintf(0x2000000,
+                                          "##%s %d##Pop item from inventory is failed. Requester "
+                                          "will be logout! [CharDBID : %I64d",
+                                          "COpenMarketMgr::OnPutonGoodsReq", 916,
+                                          GObjPC_GetCharID64(pPC));
+                                wResult = 2;
+                            }
+                            else
+                            {
+                                GObjPC_ChangeGold(pPC, -nFee, 0x2B, 1, 0);
+                                GObj_ClearRecordDirty(pPC, 3);
+                                wResult = PostAsyncQeury(pPC, &list, OPEN_MARKET_OP_INSERT, 0);
+                                if (wResult == 1)
+                                    return;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+    // BUG(GS-332): goods PutonGoods already registered in the agent are released here as well.
+    // BUG(GS-330): without the requester pPC is NULL and error 2 disconnects it.
+    OnRequestFailed(pMsg, &list, wResult, 0xB508, pPC);
+}
+
+void COpenMarketMgr::OnPutoutGoodsReq(DWORD dwObjectID, CMsg* pMsg)
+{
+    BYTE byMode = 0;
+    DWORD dwPersnalID = 0;
+    WORD wResult = 2;
+    GoodsList list;
+    CGObjPC* pPC = (CGObjPC*)Game_FindObjectByID(dwObjectID);
+    if (pPC)
+    {
+        if (!OpenMarket_IsInMode(pPC, "COpenMarketMgr::OnPutoutGoodsReq", 993))
+        {
+            wResult = 0x7009;
+        }
+        else
+        {
+            int nOperation;
+            pMsg->Read(byMode);
+            COpenMarketAgent* pAgent = GObjPC_GetOpenMarketAgent(pPC);
+            if (byMode == 1)
+            {
+                pMsg->Read(dwPersnalID);
+                wResult = pAgent->PutoutItemWithDBIDX(pPC, dwPersnalID, &list);
+                nOperation = OPEN_MARKET_OP_CANCLE_3;
+            }
+            else
+            {
+                wResult = pAgent->PutoutItemOverTime(pPC, &list);
+                nOperation = OPEN_MARKET_OP_CANCLE_2;
+            }
+            if (wResult == 1)
+            {
+                if (!byMode && list.empty())
+                {
+                    wResult = 0x701F;
+                }
+                else
+                {
+                    GObjPC_Slot157(pPC, 0x80, 0);
+                    GObjPC_Slot426(pPC);
+                    wResult = PostAsyncQeury(pPC, &list, nOperation, 0);
+                    if (wResult == 1)
+                        return;
+                }
+            }
+        }
+    }
+    // BUG(GS-330): without the requester pPC is NULL and error 2 disconnects it.
+    OnRequestFailed(pMsg, &list, wResult, 0xB509, pPC);
+}
+
+void COpenMarketMgr::OnPurchaseGoodsReq(DWORD dwObjectID, CMsg* pMsg)
+{
+    CTimeSpan spanKeep(0, 0, 0, OPEN_MARKET_KEEP_SECONDS);
+    CDateTime dtEnd = CDateTime::GetCurrent();
+    dtEnd += spanKeep;
+    std::string strCharName;
+    GoodsList list;
+    WORD wResult = 2;
+    CGObjPC* pPC = (CGObjPC*)Game_FindObjectByID(dwObjectID);
+    if (pPC)
+    {
+        DWORD dwCharID = GObjPC_GetCharID(pPC);
+        if (!OpenMarket_IsInMode(pPC, "COpenMarketMgr::OnPurchaseGoodsReq", 1088))
+        {
+            wResult = 0x7009;
+        }
+        else
+        {
+            DWORD dwPersnalID = 0;
+            DWORD dwUnused = 0;
+            *pMsg >> strCharName >> dwPersnalID >> dwUnused;
+            openmarket_goods* pGoods = FindContextGoods(dwCharID, strCharName, (int)dwPersnalID);
+            if (!pGoods)
+            {
+                wResult = 3;
+            }
+            else if (pGoods->Status)
+            {
+                wResult = 0x701A;
+            }
+            else if (!pGoods->IsBeforeEnd())
+            {
+                wResult = 0x7019;
+            }
+            else if (GObjPC_GetRecord(pPC)->RemainGold < pGoods->Price)
+            {
+                wResult = 0x700D;
+            }
+            else
+            {
+                BYTE bySlot = Inventory_FindFreeSlot(GObjPC_GetInventory(pPC), 13);
+                if (bySlot == 0xFF)
+                {
+                    wResult = 0x700E;
+                }
+                else
+                {
+                    pGoods->m_bySlot = bySlot;
+                    pGoods->SetStatus(1);
+                    OpenMarket_ToTimestamp(&pGoods->EndDate, &dtEnd);
+                    GObjPC_Slot157(pPC, 0x80, 0);
+                    GObjPC_Slot426(pPC);
+                    list.push_back(pGoods);
+                    wResult = PostAsyncQeury(pPC, &list, OPEN_MARKET_OP_PURCHASE, 0);
+                    if (wResult == 1)
+                        return;
+                }
+            }
+        }
+    }
+    // BUG(GS-330): without the requester pPC is NULL and error 2 disconnects it.
+    OnRequestFailed(pMsg, NULL, wResult, 0xB50A, pPC);
+}
+
+void COpenMarketMgr::OnSearchReq(DWORD dwObjectID, CMsg* pMsg)
+{
+    std::string strText;
+    GoodsList list;
+    WORD wResult = 2;
+    CGObjPC* pPC = (CGObjPC*)Game_FindObjectByID(dwObjectID);
+    if (pPC)
+    {
+        DWORD dwCharID = GObjPC_GetCharID(pPC);
+        if (GObjPC_StateBlock(pPC)[6] != 9)
+        {
+            LogPrintf(0x2000001, OPEN_MARKET_MODE_LOG_DWORD, "COpenMarketMgr::OnSearchReq", 1221,
+                      GObjPC_GetName(pPC), dwCharID);
+            wResult = 0x7009;
+        }
+        else
+        {
+            BYTE byOperation = pMsg->ReadForwardOnly<BYTE>();
+            BYTE byPage = pMsg->ReadForwardOnly<BYTE>();
+            BOOL bSearch = FALSE;
+            if (byOperation == 2)
+            {
+                if (RemoveContext(dwCharID))
+                    bSearch = TRUE;
+                else
+                    BSAssertFail();
+            }
+            else if (byOperation == 3)
+            {
+                pMsg->SkipRemaining();
+                SendSearchPage(pPC, byPage);
+                return;
+            }
+            else if (byOperation == 1)
+            {
+                bSearch = TRUE;
+            }
+            if (bSearch)
+            {
+                if (byPage)
+                {
+                    wResult = 0x701B;
+                }
+                else
+                {
+                    PrepareContext(dwCharID, 0);
+                    openmarket_goods* pGoods = OpenMarketGoods_Alloc();
+                    pGoods->Reset();
+                    // The text after the item class is read and not used.
+                    *pMsg >> pGoods->TidGroupID >> pGoods->ItemClass >> strText;
+                    if (!pGoods->TidGroupID)
+                    {
+                        wResult = 0x701B;
+                        OpenMarketGoods_Release(&pGoods);
+                    }
+                    else
+                    {
+                        list.push_back(pGoods);
+                        wResult = PostAsyncQeury(pPC, &list, OPEN_MARKET_OP_SEARCH, 0);
+                        if (wResult == 1)
+                            return;
+                    }
+                }
+            }
+        }
+    }
+    // BUG(GS-330): without the requester pPC is NULL and error 2 disconnects it.
+    OnRequestFailed(pMsg, &list, wResult, 0xB50C, pPC);
+}
+
+void COpenMarketMgr::OnSelectGoodsReq(DWORD dwObjectID, CMsg* pMsg)
+{
+    WORD wResult = 2;
+    CGObjPC* pPC = (CGObjPC*)Game_FindObjectByID(dwObjectID);
+    if (pPC)
+    {
+        wResult = PostAsyncQeury(pPC, GObjPC_GetOpenMarketAgent(pPC)->GetGoodsList(),
+                                 OPEN_MARKET_OP_SELECT, 0);
+        if (wResult == 1)
+            return;
+        BSAssertFail();
+    }
+    // BUG(GS-330): without the requester pPC is NULL and error 2 disconnects it.
+    OnRequestFailed(pMsg, NULL, wResult, 0xB50E, pPC);
+}
+
+void COpenMarketMgr::OnGoodsDetailDataReq(DWORD dwObjectID, CMsg* pMsg)
+{
+    WORD wResult = 2;
+    GoodsList list;
+    std::string strCharName;
+    CGObjPC* pPC = (CGObjPC*)Game_FindObjectByID(dwObjectID);
+    if (pPC)
+    {
+        DWORD dwCharID = GObjPC_GetCharID(pPC);
+        if (!OpenMarket_IsInMode(pPC, "COpenMarketMgr::OnGoodsDetailDataReq", 1358))
+        {
+            wResult = 0x7009;
+        }
+        else
+        {
+            BYTE byKind = pMsg->ReadForwardOnly<BYTE>();
+            DWORD dwPersnalID = 0;
+            DWORD dwRefItemID = 0;
+            *pMsg >> strCharName >> dwPersnalID >> dwRefItemID;
+            BOOL bPost = TRUE;
+            openmarket_goods* pGoods;
+            switch (byKind)
+            {
+            case 0:
+                pGoods = FindContextGoods(dwCharID, strCharName, (int)dwPersnalID);
+                if (!pGoods)
+                {
+                    wResult = 3;
+                    bPost = FALSE;
+                }
+                else if (dwRefItemID == (DWORD)pGoods->RefItemID)
+                {
+                    list.push_back(pGoods);
+                }
+                break;
+            case 1:
+                pGoods = GObjPC_GetOpenMarketAgent(pPC)->FindGoods((int)dwPersnalID);
+                if (pGoods && dwRefItemID == (DWORD)pGoods->RefItemID)
+                {
+                    list.push_back(pGoods);
+                    break;
+                }
+                BSAssertFail();
+                wResult = 3;
+                bPost = FALSE;
+                break;
+            default:
+                BSAssertFail();
+                break;
+            }
+            if (bPost)
+            {
+                wResult = PostAsyncQeury(pPC, &list, OPEN_MARKET_OP_SELECT_ITEMS, byKind);
+                if (wResult == 1)
+                    return;
+                BSAssertFail();
+            }
+        }
+    }
+    // BUG(GS-330): without the requester pPC is NULL and error 2 disconnects it.
+    OnRequestFailed(pMsg, NULL, wResult, 0xB506, pPC);
+}
+
+void COpenMarketMgr::OnReceiptReq(DWORD dwObjectID, CMsg* pMsg)
+{
+    WORD wResult = 2;
+    GoodsList list;
+    CGObjPC* pPC = (CGObjPC*)Game_FindObjectByID(dwObjectID);
+    if (pPC)
+    {
+        if (!OpenMarket_IsInMode(pPC, "COpenMarketMgr::OnReceiptReq", 1451))
+        {
+            wResult = 0x7009;
+        }
+        else
+        {
+            GObjPC_Slot157(pPC, 0x80, 0);
+            GObjPC_Slot426(pPC);
+            BYTE byCount = pMsg->ReadForwardOnly<BYTE>();
+            COpenMarketAgent* pAgent = GObjPC_GetOpenMarketAgent(pPC);
+            DWORD dwPersnalID = 0;
+            __int64 nGold = 0;
+            if (byCount)
+            {
+                BYTE byIndex = 0;
+                do
+                {
+                    pMsg->Read(dwPersnalID);
+                    // BUG(GS-333): goods received before a failing one keep status 0xFF unpaid.
+                    wResult = pAgent->ReceiptGoods(dwPersnalID, &nGold, &list);
+                    if (wResult != 1)
+                        break;
+                    ++byIndex;
+                } while (byIndex < byCount);
+                if (wResult == 1)
+                {
+                    GObjPC_ChangeGold(pPC, nGold, 0x2D, 1, 0);
+                    GObj_ClearRecordDirty(pPC, 3);
+                    wResult = PostAsyncQeury(pPC, &list, OPEN_MARKET_OP_RECEIPT, 0);
+                    if (wResult == 1)
+                        return;
+                }
+            }
+        }
+    }
+    // BUG(GS-330): without the requester pPC is NULL and error 2 disconnects it.
+    OnRequestFailed(pMsg, NULL, wResult, 0xB50B, pPC);
 }
 
 // ---------------------------------------------------------------------------------------------
