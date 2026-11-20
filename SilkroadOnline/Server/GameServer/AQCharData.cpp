@@ -928,3 +928,73 @@ AQ_CharDataSaver::~AQ_CharDataSaver()
 {
     AQ_CharDataSaver::ReleaseId();
 }
+
+void AQ_CharDataSaver::ReleaseId()
+{
+    COverlapJob::ReleaseId();
+    m_dwJID = 0;
+    m_nNotifyPC = -1;
+}
+
+BOOL AQ_CharDataSaver::Init(CGObjPC* pPC, int nArg1, int nArg2)
+{
+    InitOwner();
+    m_nSaved = 0;
+    m_listQuery.clear();
+    m_nNotifyPC = GObjPC_IsSaveReportedToPC(pPC) ? 1 : 0;
+    m_dwJID = GObjPC_GetJID(pPC);
+    GObjPC_BuildSaveQueries(pPC, &m_listQuery, nArg1, nArg2);
+    return (BOOL)m_listQuery.size();
+}
+
+bool AQ_CharDataSaver::Execute()
+{
+    m_nSaved = 0;
+    for (StringList::iterator it = m_listQuery.begin(); it != m_listQuery.end(); ++it)
+    {
+        if (!it->size())
+        {
+            BSAssertFail();
+            continue;
+        }
+        InterlockedIncrement(&g_lQueryCount);
+        if (!g_pShardDB)
+            BSAssertFail();
+        int nResult = CDatabase::ExecDirectWithReturnValue(g_pShardDB->GetSession(), 0,
+                                                           it->c_str(), 0, NULL);
+        if ((nResult & ~1) != 0)
+            LogPrintf(0x2000000, "AQ_CharDataSaver::DB Query Error(%d): %s", nResult,
+                      it->c_str());
+        else
+            ++m_nSaved;
+    }
+    return true;
+}
+
+void AQ_CharDataSaver::Report(BOOL bSucceeded)
+{
+    if (m_nNotifyPC == -1 || !m_dwJID)
+        BSAssertFail();
+    if (!m_nNotifyPC)
+    {
+        if (!g_pLobby)
+            BSAssertFail();
+        g_pLobby->OnCharDataSaved(m_dwJID, bSucceeded);
+        return;
+    }
+    CGObjPC* pPC = Game_FindPCByJID(m_dwJID);
+    if (pPC)
+        GObjPC_OnCharDataLoaded(pPC, this, bSucceeded);
+}
+
+bool AQ_CharDataSaver::OnComplete()
+{
+    Report(TRUE);
+    return true;
+}
+
+bool AQ_CharDataSaver::OnFail()
+{
+    Report(FALSE);
+    return true;
+}

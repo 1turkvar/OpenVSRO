@@ -86,8 +86,9 @@ C_ASSERT(sizeof(AQ_CharDataLoader) == 0x148);
 
 AQ_JOB_POOL_DECL(AQ_CharDataLoader);
 
-// AQ_CharDataSaver (vftable 0xAE35AC): saves the data of a player who leaves the game world
-// (CLobby::OnPCLeftWorld). Only the constructor and the destructor are of this part.
+// AQ_CharDataSaver (vftable 0xAE35AC, 0x40 bytes): runs the save statements of a player (the
+// player builds them, slot 320) and reports the result to the player (slot 373) or, for a
+// player who left the game world (CLobby::OnPCLeftWorld), to the lobby.
 class AQ_CharDataSaver : public CGameAQJobT<AQ_CharDataSaver>
 {
 public:
@@ -98,25 +99,36 @@ public:
     // AQ_CharDataSaver::dtor (0x43cb50, deleting vf00 0x446570): ReleaseId, then the list.
     virtual ~AQ_CharDataSaver();                                            // 0
 
-    // Provided by GS10: vf02 0x441240, vf06 0x4412e0, vf07 0x4413c0 / vf08 0x441420 (they
-    // call CLobby::OnCharDataSaved); slot 9 sub_44F420 (GS12), slot 10 sub_44BE70 (GS11).
+    // AQ_CharDataSaver::vf02 (0x441240): the statements stay.
     virtual void ReleaseId();                                               // 2
+    // AQ_CharDataSaver::vf06 (0x4412e0): every statement on connection 0; m_nSaved counts the
+    // ones that succeeded. Always true.
     virtual bool Execute();                                                 // 6
+    // AQ_CharDataSaver::vf07 (0x4413c0) / vf08 (0x441420): always true.
     virtual bool OnComplete();                                              // 7
     virtual bool OnFail();                                                  // 8
+    // Provided by GS12 / GS11: slot 9 sub_44F420, slot 10 sub_44BE70.
     virtual void OnPost();                                                  // 9
     virtual void OnUnpost();                                                // 10
 
-    // Provided by GS10: sub_441260 (player in ebx, job in esi, __stdcall (-1, 0)); FALSE when
-    // the job could not be filled.
-    BOOL Init(CGObjPC* pPC, int nMinusOne, int nZero);
+    // sub_441260 (player in ebx, job in esi, __stdcall (-1, 0) from the lobby): the number of
+    // statements the player built (0: nothing to save).
+    BOOL Init(CGObjPC* pPC, int nArg1, int nArg2);
+
+private:
+    // vf07 / vf08
+    void Report(BOOL bSucceeded);
 
 public:
-    DWORD           m_adw28[3];         // +28
-    StringList      m_list34;           // +34 (element type from the clear helper 0x6c8ad0)
+    int             m_nNotifyPC;        // +28 -1 after ReleaseId; 0: the lobby is told
+    DWORD           m_dwJID;            // +2C
+    int             m_nSaved;           // +30
+    StringList      m_listQuery;        // +34 (element type from the clear helper 0x6c8ad0)
 };
 
-C_ASSERT(FIELD_OFFSET(AQ_CharDataSaver, m_list34) == 0x34);
+C_ASSERT(FIELD_OFFSET(AQ_CharDataSaver, m_nNotifyPC) == 0x28);
+C_ASSERT(FIELD_OFFSET(AQ_CharDataSaver, m_listQuery) == 0x34);
+C_ASSERT(sizeof(AQ_CharDataSaver) == 0x40);
 
 AQ_JOB_POOL_DECL(AQ_CharDataSaver);
 
@@ -157,5 +169,12 @@ CMessenger_GS* Manager_D6A998_FindMessenger(CManager_D6A998* pMgr, DWORD dwJID, 
 bool Messenger_TakeMemos(CDBRecordList* pList, CMessenger_GS* pMessenger);
 // sub_5D6C50: after the memos were taken.
 void Messenger_OnMemosLoaded(CMessenger_GS* pMessenger);
-// slot 373 (+0x5D4) of the player: the loaded data of a job (job, TRUE / FALSE).
-void GObjPC_OnCharDataLoaded(CGObjPC* pPC, AQ_CharDataLoader* pLoader, BOOL bSucceeded);
+// slot 373 (+0x5D4) of the player: the answer of a load or save job (job, TRUE / FALSE).
+void GObjPC_OnCharDataLoaded(CGObjPC* pPC, AQ_Base* pJob, BOOL bSucceeded);
+// slot 320 (+0x500) of the player: appends its save statements to pList.
+void GObjPC_BuildSaveQueries(CGObjPC* pPC, std::list<std::string>* pList, int nArg1, int nArg2);
+// The BYTE +0x11 of the object +0x30 of the player (1: AQ_CharDataSaver reports to the player).
+inline BOOL GObjPC_IsSaveReportedToPC(CGObjPC* pPC)
+{
+    return *(*(BYTE**)((BYTE*)pPC + 0x30) + 0x11) == 1;
+}
