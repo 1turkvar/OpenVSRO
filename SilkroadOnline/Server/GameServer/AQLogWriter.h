@@ -6,8 +6,8 @@
 
 // The log records of the game server (RTTI _LogData and its five classes). Each one makes the
 // statement of its log (vf00) and names the connection of the log session it runs on (+4, the
-// kind). The member names are neutral where only the copy and reset code of this part is known;
-// the constructors and the statement builders are of GS10. None has a destructor of its own.
+// kind). The member names are neutral where only the copy and reset code is known. Each
+// constructor builds the strings and resets the record. None has a destructor of its own.
 class _LogData
 {
 public:
@@ -28,8 +28,10 @@ public:
 class _LogChar : public _LogData
 {
 public:
-    _LogChar();                                     // Provided by GS10
-    virtual void MakeQuery(std::string* pstrQuery); // 0x43a350, provided by GS10
+    // _LogChar::ctor (0x43a2d0, record on the stack)
+    _LogChar();
+    // _LogChar::vf00 (0x43a350): _ADDLOGCHAR.
+    virtual void MakeQuery(std::string* pstrQuery);
 
     // sub_43A950 (record in esi)
     void Reset();
@@ -51,8 +53,10 @@ C_ASSERT(sizeof(_LogChar) == 0x50);
 class _LogItem : public _LogData
 {
 public:
-    _LogItem();                                     // Provided by GS10
-    virtual void MakeQuery(std::string* pstrQuery); // 0x43a590, provided by GS10
+    // _LogItem::ctor (0x43a510, record on the stack)
+    _LogItem();
+    // _LogItem::vf00 (0x43a590): _ADDLOGITEM; +10/+14 and +20/+24 are its two %I64d values.
+    virtual void MakeQuery(std::string* pstrQuery);
 
     // sub_43A9A0 (record in esi): +70 is not reset.
     void Reset();
@@ -86,8 +90,10 @@ C_ASSERT(sizeof(_LogItem) == 0x80);
 class _LogSiegeFortress : public _LogData
 {
 public:
-    _LogSiegeFortress();                            // Provided by GS10
-    virtual void MakeQuery(std::string* pstrQuery); // 0x43a470, provided by GS10
+    // _LogSiegeFortress::ctor (0x43a400, record on the stack)
+    _LogSiegeFortress();
+    // _LogSiegeFortress::vf00 (0x43a470): _ADDLOGSIEGEFORTRESS.
+    virtual void MakeQuery(std::string* pstrQuery);
 
     // j_STL_string_clear (0x43A980, record in eax)
     void Reset();
@@ -107,8 +113,10 @@ C_ASSERT(sizeof(_LogSiegeFortress) == 0x38);
 class _LogServerEvent : public _LogData
 {
 public:
-    _LogServerEvent();                              // Provided by GS10
-    virtual void MakeQuery(std::string* pstrQuery); // 0x43a6d0, provided by GS10
+    // _LogServerEvent::ctor (0x43a660, record on the stack)
+    _LogServerEvent();
+    // _LogServerEvent::vf00 (0x43a6d0): _AddLogServerEvent.
+    virtual void MakeQuery(std::string* pstrQuery);
 
     // j_STL_string_clear_2 (0x43AA00, record in eax)
     void Reset();
@@ -125,8 +133,10 @@ C_ASSERT(sizeof(_LogServerEvent) == 0x2C);
 class _LogSchedule : public _LogData
 {
 public:
-    _LogSchedule();                                 // Provided by GS10
-    virtual void MakeQuery(std::string* pstrQuery); // 0x43a7f0, provided by GS10
+    // _LogSchedule::ctor (0x43a760, record on the stack)
+    _LogSchedule();
+    // _LogSchedule::vf00 (0x43a7f0): _AddLogSchedule with the current local time.
+    virtual void MakeQuery(std::string* pstrQuery);
 
     // sub_43AA20 (record in esi)
     void Reset();

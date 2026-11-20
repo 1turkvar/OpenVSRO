@@ -1,6 +1,12 @@
 #include "GameServer/AQLogWriter.h"
 
+#include <stdarg.h>
+#include <string.h>
+#include <time.h>
+#include <strsafe.h>
+
 #include "BSLib/DB/Database.h"
+#include "BSLib/Util/TimeSpan.h"
 #include "ServerCommon/ShardDB.h"
 #include "GameServer/GameExtern.h"
 
@@ -8,6 +14,37 @@ AQ_JOB_POOL(AQ_LogWriter);
 
 // ---------------------------------------------------------------------------------------------
 // The log records
+
+namespace
+{
+
+// The statement buffer of every MakeQuery (0xC00 characters, StringCchPrintfA_wrap 0x425f70;
+// a failure asserts and the truncated text is still used).
+enum { LOG_QUERY_SIZE = 0xC00 };
+
+void FormatLogQuery(std::string* pstrQuery, const char* pszFormat, ...)
+{
+    char szQuery[LOG_QUERY_SIZE];
+    va_list args;
+    va_start(args, pszFormat);
+    if (StringCchVPrintfA(szQuery, LOG_QUERY_SIZE, pszFormat, args))
+        BSAssertFail();
+    va_end(args);
+    pstrQuery->assign(szQuery, strlen(szQuery));
+}
+
+} // namespace
+
+_LogChar::_LogChar()
+{
+    Reset();
+}
+
+void _LogChar::MakeQuery(std::string* pstrQuery)
+{
+    FormatLogQuery(pstrQuery, "{CALL _ADDLOGCHAR (%d,%u,%d,%d,'%s','%s')}", m_dwCharID, m_by0C,
+                   m_dw10, m_dw14, m_str18.c_str(), m_str34.c_str());
+}
 
 void _LogChar::Reset()
 {
@@ -29,6 +66,19 @@ void _LogChar::Assign(const _LogChar& src)
     m_dw14 = src.m_dw14;
     m_str18.assign(src.m_str18, 0, std::string::npos);
     m_str34.assign(src.m_str34, 0, std::string::npos);
+}
+
+_LogItem::_LogItem()
+{
+    Reset();
+}
+
+void _LogItem::MakeQuery(std::string* pstrQuery)
+{
+    FormatLogQuery(pstrQuery,
+                   "{CALL _ADDLOGITEM (%d,%d,%I64d,%d, %u,%u,%u,%u, '%s','%s', %I64d)}",
+                   m_dwCharID, m_dw0C, m_dw10, m_dw14, m_dw18, m_ab1C[0], m_ab1C[1], m_ab1C[2],
+                   m_ab1C[3], m_str28.c_str(), m_str44.c_str(), m_dw20, m_dw24);
 }
 
 void _LogItem::Reset()
@@ -74,6 +124,17 @@ void _LogItem::Assign(const _LogItem& src)
     m_dw78 = src.m_dw78;
 }
 
+_LogSiegeFortress::_LogSiegeFortress()
+{
+    Reset();
+}
+
+void _LogSiegeFortress::MakeQuery(std::string* pstrQuery)
+{
+    FormatLogQuery(pstrQuery, "{CALL _ADDLOGSIEGEFORTRESS (%d,%u,%d,%d,%d,'%s')}",
+                   m_dwFortressID, m_by0C, m_dw10, m_dw14, m_dw18, m_str1C.c_str());
+}
+
 void _LogSiegeFortress::Reset()
 {
     m_nKind = 4;
@@ -85,12 +146,39 @@ void _LogSiegeFortress::Reset()
     m_str1C.clear();
 }
 
+_LogServerEvent::_LogServerEvent()
+{
+    Reset();
+}
+
+void _LogServerEvent::MakeQuery(std::string* pstrQuery)
+{
+    FormatLogQuery(pstrQuery, "{CALL _AddLogServerEvent (%d,%d,'%s')}", m_dwEventID, m_by0C,
+                   m_str10.c_str());
+}
+
 void _LogServerEvent::Reset()
 {
     m_nKind = 5;
     m_dwEventID = 0;
     m_by0C = 0;
     m_str10.clear();
+}
+
+_LogSchedule::_LogSchedule()
+{
+    Reset();
+}
+
+void _LogSchedule::MakeQuery(std::string* pstrQuery)
+{
+    CDateTime now(_time32(NULL));
+    FormatLogQuery(pstrQuery,
+                   "{CALL _AddLogSchedule ('%s', %d, '%s', %d, '%s', "
+                   "'%02d-%02d-%02d %02d:%02d:%02d')}",
+                   m_str08.c_str(), m_dw24, m_str28.c_str(), m_dw44, m_str48.c_str(),
+                   now.GetYear(), now.GetMonth(), now.GetDay(), now.GetHour(), now.GetMinute(),
+                   now.GetSecond());
 }
 
 void _LogSchedule::Reset()
