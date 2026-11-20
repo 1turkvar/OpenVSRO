@@ -311,6 +311,7 @@ WORD GObjPC_CanSummonCOS(CGObjPC* pPC, const BYTE* pRefObj);
 int Util_StrCmpNoCase(const char* psz1, const char* psz2);
 
 class CGuild;
+class sDataStream;
 class CGameObjIDAllocator;
 struct GOBJ_PLACE;
 
@@ -410,3 +411,34 @@ BOOL GObjChar_UseSiegeSkill(int nSkillID, BYTE* pBlockA30, DWORD dwTargetID);
 // 0xCC387C slot 30 (+0x78): the line between the places is free.
 BOOL GameObjIDAllocator_CanSee(CGameObjIDAllocator* pAlloc, GOBJ_PLACE* pFrom, GOBJ_PLACE* pTo,
                                int nZero);
+
+// ---------------------------------------------------------------------------------------------
+// The checks of the data stream items, for sub_49F590 (GS24).
+
+class CDateTime;
+// sub_49EF00 (pet in eax, item in edi): the minutes of rent the item adds (the stack count, at
+// most the minutes left) to *pnMinutes; *pdtEnd moves on by them.
+CDateTime* GItemExpendable_GetRentExtension(CGObj* pCOSObj, CGItem* pItem, int* pnMinutes,
+                                            CDateTime* pdtEnd);
+// sub_49EFC0 (pet in eax): 3 unless the pet has slot 271 and the item is a 3-3-13-15 with bit 1
+// of Params[5]; otherwise 2 with at most two minutes of rent left, else 1.
+WORD GItemExpendable_CheckRentTime(CGObj* pCOSObj, CGItem* pItem, const RefObjItem* pRef);
+// sub_49F090 (__stdcall): the data streams of the item (BCS1 PSU1 BFI1 UIL1 UIU1 USU1 UQL1 USL1)
+// allow its use on the target (NULL: the owner): 1, 0x1894 when it is in effect already, 2 / 3
+// / 5 otherwise.
+WORD __stdcall GItemExpendable_CheckDataStreams(CGItemExpendable* pItem, CGObj* pTarget);
+
+// Provided by GS22 (GItemMonsterCapsule.h), GS34 .. GS36, GS59 and GS90 for them.
+class CGameReferenceData;
+struct RefSkill;
+namespace Quest { class CQuestManager; }
+const RefSkill* GameReferenceData_FindSkillByCodeName(CGameReferenceData* pRef,
+                                                      const std::string& strCodeName);
+// sub_411440 (set in eax): the set holds an entry of the kind for the ID.
+BOOL GObjServiceSet_HasEntry(GOBJ_SERVICE_SET* pSet, BYTE byKind, int nID);
+// sub_864AA0 (stream in eax): 1 for the BCS1 name INC_INVENTORY_SIZE, else asserted 0.
+BYTE DataStream_GetBCSKind(const sDataStream* pStream);
+// sub_650D40 (skill ID in eax, target in ebx): the target may take the skill.
+BOOL GObjChar_CanTakeSkill(DWORD dwSkillID, CGObj* pTarget);
+// sub_580900 (name in ecx, quest manager pushed): the quest of the name allows the use.
+BOOL QuestManager_Sub580900(const char* pszName, Quest::CQuestManager* pMgr);

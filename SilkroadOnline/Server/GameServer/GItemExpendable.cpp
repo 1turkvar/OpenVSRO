@@ -14,6 +14,7 @@
 #include "ServerCommon/InstanceRecords.h"
 #include "ServerCommon/ReferenceData.h"
 #include "ServerCommon/RefDataObj.h"
+#include "ServerCommon/RefDataMisc.h"
 #include "ServerCommon/GuildCommon.h"
 #include "GameServer/AQGameJobs.h"
 #include "GameServer/BuyBackList.h"
@@ -2381,4 +2382,219 @@ void CGItemExpendable::vf330(CMsg* pMsg, WORD* pwResult, DWORD dwArg3)
     if (!GObjChar_UseSiegeSkill(nSkillID, (BYTE*)m_pOwner + 0xA30, dwTargetID))
         return;
     *pwResult = 1;
+}
+
+// ---------------------------------------------------------------------------------------------
+// The checks of the data stream items (the helpers of sub_49F590, GS24)
+
+namespace
+{
+
+// The rent end time of a pet record (+0x70) as a CDateTime.
+inline CDateTime GItemExpendable_RentEnd(CGObj* pCOSObj)
+{
+    const TIMESTAMP_STRUCT& ts = static_cast<CInstanceCOS*>(pCOSObj->m_pRecord)->RentEndTime;
+    return CDateTime(ts.year, ts.month, ts.day, ts.hour, ts.minute, ts.second);
+}
+
+} // namespace
+
+CDateTime* GItemExpendable_GetRentExtension(CGObj* pCOSObj, CGItem* pItem, int* pnMinutes,
+                                            CDateTime* pdtEnd)
+{
+    CDateTime dtNow = CDateTime::GetCurrent();
+    CDateTime dtEnd = GItemExpendable_RentEnd(pCOSObj);
+    int nMinutes = (dtEnd - dtNow).GetTotalMinutes();
+    int nCount = pItem->vf314() < nMinutes ? pItem->vf314() : nMinutes;
+    *pnMinutes = nCount;
+    *pdtEnd += CTimeSpan(nCount * 60);
+    return pdtEnd;
+}
+
+WORD GItemExpendable_CheckRentTime(CGObj* pCOSObj, CGItem* pItem, const RefObjItem* pRef)
+{
+    WORD wTypeID;
+    if (!GObjChar_Slot271(pCOSObj) || !GItemExpendable_Is3_3_13_15(*pItem->GetTID(&wTypeID)) ||
+        !(pRef->Params[5].Param & 2))
+    {
+        return 3;
+    }
+    CDateTime dtNow = CDateTime::GetCurrent();
+    CDateTime dtEnd = GItemExpendable_RentEnd(pCOSObj);
+    return (WORD)(((dtEnd - dtNow).GetTotalMinutes() <= 2) + 1);
+}
+
+WORD __stdcall GItemExpendable_CheckDataStreams(CGItemExpendable* pItem, CGObj* pTarget)
+{
+    if (!pTarget)
+    {
+        pTarget = GObj_Cast(pItem->m_pOwner);
+        if (!pTarget)
+            return 2;
+    }
+    const RefObjItem* pRef =
+        static_cast<const RefObjItem*>(GObj_Cast(pItem)->m_pRecord->m_pRefObj);
+    CGObjPC* pPC = (CGObjPC*)pTarget;
+    if (GObjPC_GetServiceSet(pPC) &&
+        GObjServiceSet_HasEntry(GObjPC_GetServiceSet(pPC), 5, pRef->ID))
+    {
+        return 0x1894;
+    }
+    WORD wTypeID;
+    const RefObjItemLinkTables::DataStreamMap& streams = pRef->pLinkTables->mapAll;
+    for (RefObjItemLinkTables::DataStreamMap::const_iterator it = streams.begin();
+         it != streams.end(); ++it)
+    {
+        sDataStream* pStream = it->second;
+        DWORD dwTag = pStream->m_dw04;
+        switch (dwTag)
+        {
+        case 'BCS1':
+        {
+            // INC_INVENTORY_SIZE (1): the inventory grows by the first value.
+            int nKind = DataStream_GetBCSKind(pStream);
+            if (!nKind)
+                return 2;
+            if (GObjPC_HasServiceKind5(pPC, 'BCS1', nKind))
+                return 0x1894;
+            if (GObjChar_Slot270(pTarget))
+            {
+                if (!GItemExpendable_Is3_3_13_15(*pItem->GetTID(&wTypeID)) ||
+                    !(pRef->Params[5].Param & 1))
+                    return 3;
+            }
+            else
+            {
+                if (!GObjChar_Slot271(pTarget))
+                {
+                    BSAssertFail();
+                    return 2;
+                }
+                WORD wResult = GItemExpendable_CheckRentTime(pTarget, pItem, pRef);
+                if (wResult != 1)
+                    return wResult;
+            }
+            if (nKind == 1)
+            {
+                DWORD dwSize = *(const DWORD*)((const BYTE*)pTarget + 0x1C2C);
+                DWORD dwUsed = *(const DWORD*)((const BYTE*)pTarget + 0x1C30);
+                const std::vector<int>& vecValue =
+                    *(const std::vector<int>*)((const BYTE*)pStream + 0x2C);
+                if (dwSize < dwUsed + vecValue.at(0))
+                    return 2;
+            }
+            break;
+        }
+        case 'PSU1':
+        {
+            // A skill of the target's level ("%s_%03d" with a value) or of the name.
+            const RefSkill* pSkill;
+            if (static_cast<PSU*>(pStream)->m_nValue)
+            {
+                char szName[260];
+                if (FAILED(StringCchPrintfA(szName, 0xFF, "%s_%03d", pStream->m_strName.c_str(),
+                                            pTarget->GetLevel())))
+                {
+                    BSAssertFail();
+                    return 5;
+                }
+                pSkill = GameReferenceData_FindSkillByCodeName(GetSingleton_CGameReferenceData(),
+                                                               std::string(szName));
+            }
+            else
+            {
+                pSkill = GameReferenceData_FindSkillByCodeName(GetSingleton_CGameReferenceData(),
+                                                               pStream->m_strName);
+            }
+            if (!pSkill)
+            {
+                BSAssertFail();
+                return 2;
+            }
+            if (GObjChar_HasEntry(pPC, 0, *(const DWORD*)((const BYTE*)pSkill + 4)))
+                return 0x1894;
+            if (!GObjChar_CanTakeSkill(*(const DWORD*)((const BYTE*)pSkill + 4), pTarget))
+                return 2;
+            if (GObjChar_Slot271(pTarget))
+            {
+                WORD wResult = GItemExpendable_CheckRentTime(pTarget, pItem, pRef);
+                if (wResult != 1)
+                    return wResult;
+            }
+            else
+            {
+                if (!GObjChar_Slot270(pTarget))
+                {
+                    BSAssertFail();
+                    return 2;
+                }
+                if (!GItemExpendable_Is3_3_13_15(*pItem->GetTID(&wTypeID)) ||
+                    !(pRef->Params[5].Param & 1))
+                    return 3;
+            }
+            break;
+        }
+        case 'UIL1':
+        case 'BFI1':
+        {
+            const BYTE* pObj = GameReferenceData_FindObjByCodeName(
+                GetSingleton_CGameReferenceData(), pStream->m_strName);
+            if (!pObj)
+            {
+                BSAssertFail();
+                return 2;
+            }
+            if (GObjPC_HasServiceKind5(pPC, (int)dwTag, *(const int*)(pObj + 8)))
+                return 0x1894;
+            break;
+        }
+        case 'UIU1':
+        {
+            const BYTE* pObj = GameReferenceData_FindObjByCodeName(
+                GetSingleton_CGameReferenceData(), pStream->m_strName);
+            if (!pObj)
+            {
+                BSAssertFail();
+                return 2;
+            }
+            WORD wObjTypeID = *(const WORD*)(pObj + 0x80);
+            if (InstanceItem_IsTypeID(wObjTypeID, 3, 13) && (wObjTypeID & 0xF800) == 0x2000 &&
+                GObjPC_ServiceSetCall656570(pPC, 3))
+            {
+                return 0x1894;
+            }
+            break;
+        }
+        case 'USU1':
+        {
+            const RefSkill* pSkill = GameReferenceData_FindSkillByCodeName(
+                GetSingleton_CGameReferenceData(), pStream->m_strName);
+            if (!pSkill)
+            {
+                BSAssertFail();
+                return 2;
+            }
+            if (GObjChar_HasEntry(pPC, 0, *(const DWORD*)((const BYTE*)pSkill + 4)))
+                return 0x1894;
+            if (!GObjChar_CanTakeSkill(*(const DWORD*)((const BYTE*)pSkill + 4), pTarget))
+                return 2;
+            break;
+        }
+        case 'UQL1':
+            if (!g_pQuestManager)
+                BSAssertFail();
+            if (!QuestManager_Sub580900(pStream->m_strName.c_str(), g_pQuestManager))
+            {
+                BSAssertFail();
+                return 2;
+            }
+            break;
+        case 'USL1':
+            break;
+        default:
+            BSAssertFail();
+            break;
+        }
+    }
+    return 1;
 }
