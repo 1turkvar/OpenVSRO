@@ -106,6 +106,3 @@ BOOL GameWorldMgr_Sub5F6C90(CGameWorldMgr* pMgr, DWORD dwWorldRegion);
 // Provided by GS76: slot 21 (+0x54) of a game world (CGameWorld: 1; CDataDrivenGameWorld
 // 0x60A230): FALSE with the error code in *pdwResult when the player may not go there.
 BOOL GameWorld_Slot21(CGameWorld* pWorld, CGObjPC* pPC, DWORD* pdwResult);
-// Util_StrCmpNoCase (0x41C0B0, ShardManager\ShardData.h; the second string in esi): 0 when
-// equal.
-int Util_StrCmpNoCase(const char* psz1, const char* psz2);

@@ -250,8 +250,6 @@ BYTE GuildMember_GetSiegeAuthority(CGuildMember* pMember);
 
 // sub_44B4B0 (TypeID pointer): the TypeID of a summonable COS.
 BOOL TypeID_Is44B4B0(const WORD* pwTypeID);
-// Util_StrCmpNoCase (0x41C0B0, ShardManager\ShardData.h): 0 when equal.
-int Util_StrCmpNoCase(const char* psz1, const char* psz2);
 
 class CGuild;
 class sDataStream;

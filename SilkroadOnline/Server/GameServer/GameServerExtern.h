@@ -326,3 +326,8 @@ BOOL GameDB_Connect(const char* pszConString, const char* pszLogConString, CShar
 BOOL GameDB_LoadReferenceData(CShardDB* pDB);
 BOOL GameDB_SetupInstanceDataAccess(CShardDB* pDB);
 void GameDB_Disconnect(CShardDB* pDB);
+
+// ---------------------------------------------------------------------------------------------
+// The game server's copy of Util_StrCmpNoCase (0x41C0B0 as SR_ShardManager's, ShardData.cpp;
+// the second string in esi): 0 when the strings are equal ignoring case.
+int Util_StrCmpNoCase(const char* psz1, const char* psz2);

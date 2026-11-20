@@ -13,10 +13,6 @@
 #include "GameServer/GameServerExtern.h"
 #include "GameServer/GStorageOP.h"
 
-// The game server's copy of Util_StrCmpNoCase (SR_ShardManager 0x41c0b0, ShardData.cpp): 0 when
-// the strings are equal ignoring case.
-int Util_StrCmpNoCase(const char* psz1, const char* psz2);
-
 CChunkAllocatorST<CGItemCOSSummoner> CGItemCOSSummoner::s_Pool(NULL, 0, 500,
                                                                "CGItemCOSSummoner");
 
