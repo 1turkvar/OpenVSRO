@@ -82,18 +82,12 @@ void BuyBackItem_Read(CBuyBackItem* pItem, CMsg* pMsg);
 void InstanceItem_WriteExtra(CInstanceItem* pItem, CByteStream* pStream, int nMode);
 
 // ---------------------------------------------------------------------------------------------
-// Provided by the AQ job part: the storage update of an inventory operation (0x22: buy back).
+// The storage update of an inventory operation (0x22: buy back) goes to an AQ_StorageUpdater
+// (AQStorageUpdater.h: sub_459E20 is AQ_StorageUpdater::Alloc, slot 3 ReturnToPool).
 
-class CGameDBJob;
-// AQ_StorageUpdater::Init of the analysis (the update in ecx, the job pushed): fills the job from
-// the update (STORAGE_UPDATE, StorageUpdate.h); FALSE on failure.
-BOOL StorageUpdate_InitJob(STORAGE_UPDATE* pUpdate, CGameDBJob* pJob);
-
-// sub_459E20: a new job of the game's database thread; slot 3 (+0xC, the job pushed) gives it
-// back; sub_4E7350 (job in eax, 1) posts it (FALSE on failure).
-CGameDBJob* GameDBJob_Alloc();
-void GameDBJob_Release(CGameDBJob* pJob);
-BOOL GameDBJob_Post(CGameDBJob* pJob, int nOne);
+// Provided by GS35: sub_4E7350 (job in eax, 1) posts the job (FALSE on failure).
+class AQ_Base;
+BOOL GameDBJob_Post(AQ_Base* pJob, int nOne);
 // sub_468BB0 (the updater in ecx, after the getter of 0xD6A94C): the update is handed on.
 class CManager_D6A94C;
 void Manager_D6A94C_OnStorageUpdated(CManager_D6A94C* pMgr, STORAGE_UPDATE* pUpdate);

@@ -6,6 +6,7 @@
 #include "GameServer/MsgStream.h"
 #include "ServerCommon/RefDataObj.h"
 #include "ServerCommon/ShardDB.h"
+#include "GameServer/AQStorageUpdater.h"
 #include "GameServer/GameExtern.h"
 #include "GameServer/GameWorldExtern.h"
 
@@ -161,15 +162,15 @@ WORD CBuyBackList::BuyBack(CGObjPC* pPC, CMsg* pMsg)
     GObjPC_ChangeGold(pPC, -pItem->m_nPrice, 0x23, 1, 1);
     m_vecItems.erase(m_vecItems.begin() + byIndex);
 
-    CGameDBJob* pJob = GameDBJob_Alloc();
-    if (StorageUpdate_InitJob(&updater, pJob) && GameDBJob_Post(pJob, 1))
+    AQ_StorageUpdater* pJob = AQ_StorageUpdater::Alloc();
+    if (pJob->Init(&updater) && GameDBJob_Post(pJob, 1))
     {
         Manager_D6A94C_OnStorageUpdated(GetSingleton_D6A94C(), &updater);
         return 1;
     }
     updater.m_byOperation = 0xFF;
     Inventory_UndoUpdate(pInventory, &updater, 1);
-    GameDBJob_Release(pJob);
+    pJob->ReturnToPool();
     return 0x1811;
 }
 
