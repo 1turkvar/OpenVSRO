@@ -604,7 +604,7 @@ void CBSClientDlg::ShowReviewWindow()
         return;
     }
 
-    m_pReviewWnd->m_dwD4 = 1;
+    m_pReviewWnd->m_bImageOnly = 1;
     m_pReviewWnd->ShowWindow(SW_SHOW);
     ::SetTimer(m_hWnd, TIMER_REVIEW_CLOSE, REVIEW_TIME, NULL);
     m_btnHomepage.ShowWindow(SW_HIDE);
