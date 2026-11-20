@@ -254,3 +254,21 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [SM-351](SM-351.md) | SR_ShardManager admin queries | minor | The guild and training camp queries leak their records |
 | [SM-352](SM-352.md) | SR_ShardManager admin queries | minor | The pet query leaks records when an item query fails |
 | [SM-353](SM-353.md) | SR_ShardManager admin queries | minor | LoadPetItem frees the pet list through a NULL table |
+| [SM-400](SM-400.md) | SR_ShardManager main process | minor | The main loop's exception filter writes a dump only for repeated faults |
+| [SM-401](SM-401.md) | SR_ShardManager main process | minor | A broken enter sequence is disconnected but still processed |
+| [SM-402](SM-402.md) | SR_ShardManager main process | minor | A character name that is not available leaks the create data |
+| [SM-403](SM-403.md) | SR_ShardManager main process | minor | A failed character create is acknowledged twice |
+| [SM-404](SM-404.md) | SR_ShardManager main process | major | The notice chat relay releases the broadcast message twice |
+| [SM-405](SM-405.md) | SR_ShardManager party | major | The party manager releases its broadcast messages twice |
+| [SM-430](SM-430.md) | SR_ShardManager main process | major | The suspected user answer is released twice |
+| [SM-431](SM-431.md) | SR_ShardManager main process | major | Three handlers release the request they were given |
+| [SM-432](SM-432.md) | SR_ShardManager main process | minor | The 0x4004 failure answer dereferences the missing self body |
+| [SM-433](SM-433.md) | SR_ShardManager main process | major | The 0xB11C relay never releases its message |
+| [SM-434](SM-434.md) | SR_ShardManager main process | minor | The temple request gets no answer when a temple has no schedule |
+| [SM-435](SM-435.md) | SR_ShardManager main process | minor | The character rename answers the JID as error code |
+| [SM-436](SM-436.md) | SR_ShardManager main process | minor | An unknown rename type leaks the answer |
+| [SM-437](SM-437.md) | SR_ShardManager main process | major | A finished character rename looks the character up through a missing user |
+| [SM-438](SM-438.md) | SR_ShardManager transactions | major | The party summon answer is sent through an unchecked requester |
+| [SM-460](SM-460.md) | SR_ShardManager overlapped jobs | minor | A finished transaction gives its ID back while the pooled job keeps it |
+| [SM-461](SM-461.md) | SR_ShardManager overlapped jobs | minor | An answered transaction is released twice |
+| [SM-462](SM-462.md) | SR_ShardManager overlapped jobs | major | A rejected answer releases the transaction but leaves it registered |
