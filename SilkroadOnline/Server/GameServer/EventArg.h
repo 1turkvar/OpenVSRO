@@ -41,6 +41,33 @@ public:
         m_dwSize += 4;
     }
 
+    // sub_4C0D10 (size in edi, argument in esi; the event handlers): the next nSize bytes. The
+    // first read rewinds the written argument and locks it; an unwritten argument asserts and
+    // reads nothing, a read past the capacity asserts and crashes.
+    void Read(void* pDst, size_t nSize)
+    {
+        // BUG(GS-570): checked against the size before the rewind of the first read.
+        if (m_dwPos + nSize > m_dwSize)
+            BSAssertFail();
+        if (!m_bWritten)
+        {
+            BSAssertFail();
+            return;
+        }
+        if (!m_bLocked)
+        {
+            m_dwPos = 0;
+            m_bLocked = 1;
+        }
+        if (m_dwPos + nSize > m_dwCapacity)
+        {
+            BSAssertFail();
+            BS_CRASH();
+        }
+        memcpy(pDst, m_abData + m_dwPos, nSize);
+        m_dwPos += nSize;
+    }
+
     BYTE    m_bWritten;             // +04
     BYTE    m_bLocked;              // +05
     BYTE    m_abData[0x80];         // +06
