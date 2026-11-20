@@ -136,3 +136,91 @@ void* ShardDB_GetQueryConn(CShardDB* pDB);                              // +8 of
 // sub_7312F0 (name in ecx, database pushed, a result string in edx): 1 when the name is
 // taken.
 int ShardDB_IsNameTaken(const std::string* pName, CShardDB* pDB, std::string* pResult);
+
+// ---------------------------------------------------------------------------------------------
+// The handlers of the shard manager's packets (GameMsg4.cpp)
+
+// sub_485E20 (GS19, __cdecl): the player with the name, NULL when there is none.
+CGObjPC* Game_FindPCByName(const char* pszName);
+// sub_4E4580 (player in eax; 0, the second DWORD, the first DWORD of the 0x7C85 packet).
+void GObjPC_4E4580(CGObjPC* pPC, int nZero, DWORD dwSecond, DWORD dwFirst);
+// The CCmdSrcNet of a player (+0x188).
+class CCmdSrcNet;
+inline CCmdSrcNet* GObjPC_GetCmdSource(CGObjPC* pPC)
+{
+    return *(CCmdSrcNet**)((BYTE*)pPC + 0x188);
+}
+// slot 145 (+0x244, 0x20000) / slot 72 (+0x120): the 0x7030 relay is dropped when one is set.
+int GObjPC_Slot145(CGObjPC* pPC, DWORD dwFlag);
+BYTE GObjPC_Slot72(CGObjPC* pPC);
+// slot 73 (+0x124): the BYTE of the 0x7D1B answer (the level).
+BYTE GObjPC_GetLevel(CGObjPC* pPC);
+// The state block of a player (+0x30): BYTE +6, +7 (cleared by 0x706D), +0xD.
+inline BYTE* GObjPC_StateBlock(CGObjPC* pPC)
+{
+    return *(BYTE**)((BYTE*)pPC + 0x30);
+}
+// +0x128 (its +0x10 block, BYTE +2 == 1) and +0x1CBC (BYTE +0x44) of a player: the checks of the
+// instance entry.
+inline BOOL GObjPC_IsInSpecialState128(CGObjPC* pPC)
+{
+    BYTE* p = *(BYTE**)((BYTE*)pPC + 0x128);
+    return p && (*(BYTE**)(p + 0x10))[2] == 1;
+}
+inline BOOL GObjPC_IsBusy1CBC(CGObjPC* pPC)
+{
+    BYTE* p = *(BYTE**)((BYTE*)pPC + 0x1CBC);
+    return p && p[0x44];
+}
+// sub_411560 (slot 374 then sub_411440): 1 when the character holds an entry of the kind for
+// the reference ID; sub_4115A0: that entry (vf4 +0x10: its time, vf5 +0x14: its instance).
+int GObjChar_HasEntry(CGObjPC* pPC, int nKind, DWORD dwRefID);
+class CGObjCharEntry;
+CGObjCharEntry* GObjChar_FindEntry12(CGObjPC* pPC, DWORD dwRefID);
+__time32_t GObjCharEntry_GetTime(CGObjCharEntry* pEntry);                  // vf4
+DWORD GObjCharEntry_GetInstanceID(CGObjCharEntry* pEntry);                 // vf5
+// sub_425E10 (world ID, reference data): the reference ID of the game world; sub_425E30: the
+// reference entry of the game world (its DWORD +8 is the ID).
+DWORD GameReferenceData_GetWorldRefID(WORD wWorldID, CGameReferenceData* pRef);
+const BYTE* GameReferenceData_FindWorld(CGameReferenceData* pRef, WORD wWorldID);
+// j_STL_vector_Xran_128 (world, instance ID): the instance (DWORD +0x70: its ID), NULL when
+// there is none. The world's +4 holds its reference (WORD +0x24: the level limit, BYTE +0x20).
+void* GameWorld_GetInstance(CGameWorld* pWorld, WORD wInstanceID);
+inline const BYTE* GameWorld_GetRef(CGameWorld* pWorld)
+{
+    return *(const BYTE**)((BYTE*)pWorld + 4);
+}
+// sub_5F9950 (world manager asserted by the caller): the error code of an entry result.
+void GameWorldMgr_ToErrorCode(WORD* pwError, const DWORD* pdwResult);
+// slot 25 (+0x64) of a game world: the packet to the players of an instance.
+void GameWorld_SendToInstance(CGameWorld* pWorld, DWORD dwInstanceID, CMsg* pMsg);
+// sub_5F6BF0 (code name, world manager): the game world template of the code name; its +4 is
+// the reference (WORD +0 the world ID), its +8 the regions.
+CGameWorld* GameWorldMgr_FindByCodeName(const std::string& strCodeName, CGameWorldMgr* pMgr);
+// sub_631FE0 (ID in eax, BYTE in bl, manager pushed) / sub_631FB0 (ID in eax, manager and name
+// pushed): the 0x3542 notices of the siege.
+void SiegeFortressMgr_631FE0(CSiegeFortressMgr* pMgr, DWORD dwID, BYTE byValue);
+void SiegeFortressMgr_631FB0(CSiegeFortressMgr* pMgr, DWORD dwID, const std::string* pName);
+// sub_5B97B0 (block, 0 / 1, manager 0xD6A988): the association reputation values; FALSE on
+// failure.
+struct ASSOCIATION_REPUTATION
+{
+    BYTE    ab[9];          // +00
+    BYTE    ab09[3];        // +09
+    DWORD   dw0C;           // +0C
+    DWORD   dw10;           // +10
+};
+C_ASSERT(sizeof(ASSOCIATION_REPUTATION) == 0x14);
+class CGuildWarManager;
+BOOL GuildWarManager_SetReputation(ASSOCIATION_REPUTATION* pBlock, int nIndex,
+                                   CGuildWarManager* pMgr);
+// The suspected users (0xD6A964): sub_5273C0 registers, sub_527420 unregisters the JID.
+class CSuspectUserManager;
+extern CSuspectUserManager* g_pSuspectUserManager;
+void SuspectUserManager_Register(CSuspectUserManager* pMgr, DWORD dwJID);
+void SuspectUserManager_Unregister(CSuspectUserManager* pMgr, DWORD dwJID);
+// sub_676AA0 (the jump target of sub_41B320): the 0x34FE packet.
+void ServerEvent_OnMsg34FE(CMsg* pMsg);
+// The value of the exp event (0xC82518 / 0xC8251C).
+extern float g_fExpRatio;
+extern float g_fExpRatio2;
