@@ -83,13 +83,14 @@ void CGObjCOS_Mercenary::WriteToStream(CByteStream* pStream, int nMode)
     BYTE byJobState = 4;
     BYTE byState0C = 0;
     DWORD dwRefObjID = 0;
-    if (m_pOwner)
+    CGObjPC* pOwner = (CGObjPC*)m_pOwner;
+    if (pOwner)
     {
-        if (m_pOwner->m_pGuildMember)
-            m_pOwner->GetGuildName(&strGuild);
-        byJobState = m_pOwner->GetJobState();
-        byState0C = m_pOwner->m_pLifeState[0x0C];
-        dwRefObjID = m_pOwner->GetRefObjID();
+        if (pOwner->m_pGuildMember)
+            pOwner->GetGuildName(&strGuild);
+        byJobState = pOwner->GetJobState();
+        byState0C = pOwner->m_pLifeState[0x0C];
+        dwRefObjID = pOwner->GetRefObjID();
     }
     pStream->WriteString(strGuild.c_str());
     pStream->Write<BYTE>(byJobState);
@@ -113,9 +114,9 @@ void CGObjCOS_Mercenary::OnTick30s()
     if ((timeEnd - now).m_lSpan > 0)
         return;
 
-    GetSingleton_CLogBuilder()->LogChar(NULL, m_pOwner, 0x53, 1, 0);
+    GetSingleton_CLogBuilder()->LogChar(NULL, (CGObjPC*)m_pOwner, 0x53, 1, 0);
     DWORD dwReason = 2;
-    PC_ReleaseCOS(&dwReason, 1, 0, m_pOwner, m_dwGameID);
+    PC_ReleaseCOS(&dwReason, 1, 0, (CGObjPC*)m_pOwner, m_dwGameID);
     m_pOwner = NULL;
 }
 
@@ -124,7 +125,7 @@ void CGObjCOS_Mercenary::OnTick30s()
 // removed; the parameters are updated either way except for no bits without bRemoveWithout.
 void CGObjCOS_Mercenary::ApplyOwnerGuildBonus(BOOL bRemoveWithout)
 {
-    BYTE byFlags = GObjPC_GetGuildMercenaryFlags(m_pOwner);
+    BYTE byFlags = GObjPC_GetGuildMercenaryFlags((CGObjPC*)m_pOwner);
     if (!byFlags)
     {
         if (bRemoveWithout)

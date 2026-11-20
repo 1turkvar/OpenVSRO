@@ -23,6 +23,12 @@ CGObjCOS_Cart::~CGObjCOS_Cart()
 {
 }
 
+// sub_4D95C0 (also CGObjCOS_Summoned::Reset, GObjCOS_Summoned.cpp)
+void CGObjCOS_Cart::Reset()
+{
+    CGObjCOS::Reset();
+}
+
 void CGObjCOS_Cart::FreeToPool(CGObj** ppObj)
 {
     GObjPool_Delete(s_Pool, ppObj, "CGObjCOS_Cart");

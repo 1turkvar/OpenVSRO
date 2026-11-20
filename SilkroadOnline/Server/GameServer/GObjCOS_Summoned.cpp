@@ -25,7 +25,7 @@ BOOL CGObjCOS::Initialize(DWORD dwWorldLayer, DWORD dwGameID, CInstanceObj* pRec
         BSAssertFail();
         return FALSE;
     }
-    m_pOwner = (CGObjPC*)Game_FindObjectByID(*(DWORD*)(dwArg5 + 0x4C));
+    m_pOwner = Game_FindObjectByID(*(DWORD*)(dwArg5 + 0x4C));
     if (!m_pOwner || !GObj_Cast(m_pOwner)->IsPC())
     {
         BSAssertFail();
@@ -66,7 +66,7 @@ int CGObjCOS_Summoned::SendOwnerEvent(DWORD dwKind)
     return m_pCmdSource->OnEvent(11, (DWORD)adwArg, 0);
 }
 
-int CGObjCOS_Summoned::vf401()
+int CGObjCOS_Summoned::FollowOwner()
 {
     if (m_pCmdSource && m_pOwner)
         return SendOwnerEvent(2);

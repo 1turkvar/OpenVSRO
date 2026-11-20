@@ -15,7 +15,7 @@ struct GOBJ_MOVE_INFO;
 // following monsters and the siege assaulters). CGObjCOS is the base of every COS class; the
 // owner (a player) is at +0x1CD8. The pets derive from CGObjCOS_Pet (GObjCOS_Pet.h), the cart
 // is CGObjCOS_Cart (GObjCOS_Cart.h); the summoned / mercenary / captured / follower / assaulter
-// classes are GS33's.
+// classes are in GObjCOS_Summoned.h .. GObjCOS_Assaulter.h.
 
 // ---------------------------------------------------------------------------------------------
 // CGObjCOS (vftable 0xAF0C1C, 403 slots; CBase part vftable_4 0xAF126C): runtime class 0xADEB04
@@ -39,14 +39,15 @@ public:
     // 0x4D2820: an item of TypeID 0x146C in the inventory.
     virtual int GetWorldLayerEventHandlers2();              // 188
     virtual void Update(float fElapsed);                    // 211 (0x4D2990)
-    // 0x4D9520 (GS33's dump): the NPC part, then the owner from the spawn data (+0x4C).
+    // 0x4D9520 (GObjCOS_Summoned.cpp): the NPC part, then the owner from the spawn data (+0x4C).
     virtual BOOL Initialize(DWORD dwWorldLayer, DWORD dwGameID, CInstanceObj* pRecord,
                             DWORD dwArg4, DWORD dwArg5);    // 212
     virtual void FreeToPool(CGObj** ppObj);                 // 213 (0x4D18A0)
     // 0x4D2C20: a cart may not leave a safe region for an unsafe one while its owner trades.
     virtual int CanChangeRegion(DWORD dwFrom, DWORD dwTo);  // 220
     virtual void SetID64(__int64 nID64);                    // 223 (0x4D1820)
-    // sub_4DDCC0 (GS33's dump, folded for every COS): the ID of the record (+0x20), unsigned.
+    // sub_4DDCC0 (folded for every COS and CGObjPC::GetID64): the ID of the record (+0x20),
+    // unsigned.
     virtual __int64 GetID64();                              // 224
     virtual void WriteToStream(CByteStream* pStream, int nMode); // 294 (0x4D1CD0)
     // 0x4D2A00 / 0x4D29A0 / 0x4D2A70 / 0x4D2B20: the move is passed on to the owner riding this.

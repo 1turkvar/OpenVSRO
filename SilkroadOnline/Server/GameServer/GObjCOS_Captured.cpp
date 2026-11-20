@@ -46,7 +46,7 @@ void CGObjCOS_Captured::WriteToStream(CByteStream* pStream, int nMode)
         strName.assign("Unknown", 7);
         if (m_pOwner)
         {
-            const char* pszName = GObjCOS_GetOwnerName(this);
+            const char* pszName = GetOwnerName();                   // sub_4D1C90
             strName.assign(pszName, strlen(pszName));
         }
         pStream->WriteString(strName.c_str());
@@ -57,7 +57,7 @@ void CGObjCOS_Captured::WriteToStream(CByteStream* pStream, int nMode)
     pStream->Write<DWORD>(dwOwnerID);
 }
 
-int CGObjCOS_Captured::vf401()
+int CGObjCOS_Captured::FollowOwner()
 {
     if (m_pCmdSource && m_pOwner)
         return SendOwnerEvent(3);

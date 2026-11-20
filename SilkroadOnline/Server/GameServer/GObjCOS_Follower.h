@@ -32,7 +32,7 @@ public:
     virtual void OnTick30s() {}                             // 368 (nullsub 0x66B100)
     virtual int CheckAttackableDefault(int nArg1, int nArg2, int nArg3) { return 0; } // 394
     // CGObjCOS_Follower::vf401 (0x4DA1A0): kind 3, then the body mode 2.
-    virtual int vf401();                                    // 401
+    virtual int FollowOwner();                              // 401
 };
 
 C_ASSERT(sizeof(CGObjCOS_Follower) == 0x1CE0);

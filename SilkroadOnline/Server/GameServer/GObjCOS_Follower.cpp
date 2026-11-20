@@ -38,7 +38,7 @@ int CGObjCOS_Follower::DieDefault()
 }
 
 // The event result is dropped; the body mode change is returned.
-int CGObjCOS_Follower::vf401()
+int CGObjCOS_Follower::FollowOwner()
 {
     if (m_pCmdSource && m_pOwner)
     {

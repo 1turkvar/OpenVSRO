@@ -203,6 +203,12 @@ int CGObjCOS::CreateInventory(DWORD dwArg1)
                             (PCDATA_ITEM_ENTRY*)&pData->m_vecInventorySlot) != 0;
 }
 
+// sub_4DDCC0 (the body of CGObjPC::GetID64, GObjPC.cpp, in the vftables of every COS)
+__int64 CGObjCOS::GetID64()
+{
+    return (__int64)*(DWORD*)((BYTE*)m_pRecord + 0x20);
+}
+
 const char* CGObjCOS::GetOwnerName()
 {
     if (!m_pOwner)

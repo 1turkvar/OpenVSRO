@@ -4,12 +4,13 @@
 #include <windows.h>
 
 #include "BSLib/ChunkAllocator.h"
-#include "GameServer/GObjCOSProvided.h"     // Provided by GS29 / GS32 (CGObjNPC, CGObjCOS)
+#include "GameServer/GObjCOS.h"
 
 class CByteStream;
 
 // GObjCOS_Summoned.cpp: CGObjCOS_Summoned, the base of the summoned COS (mercenary, captured
-// monster, follower, assaulter), and CGObjCOS::Initialize (0x4D9520, the GS33 dump).
+// monster, follower, assaulter), and CGObjCOS::Initialize (0x4D9520, between the COS classes;
+// the class is in GObjCOS.h).
 
 // The pool of a summoned COS class and its slot 213 (the four classes differ only by name):
 // s_Pool (500 objects, named after the class), FreeToPool and the factory getter.
@@ -53,7 +54,7 @@ public:
     virtual void OnTick30s() = 0;                           // 368
     // CGObjCOS_Summoned::vf401 (0x4D95D0, also Mercenary / Assaulter): event 11 {2, owner game
     // ID} to the command source; without source or owner asserted and the life state 3.
-    virtual int vf401();                                    // 401
+    virtual int FollowOwner();                              // 401
 
 protected:
     // sub_4DA140 (slot 294 of CGObjCOS_Follower / _Assaulter): mode 1 the game ID, the record

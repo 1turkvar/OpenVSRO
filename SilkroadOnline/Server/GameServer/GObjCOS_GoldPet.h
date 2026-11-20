@@ -22,7 +22,7 @@ class CGObjCOS_GoldPet : public CGObjCOS_Pet
 public:
     // CGObjCOS_GoldPet::ctor (0x4D5C20)
     CGObjCOS_GoldPet();
-    // sub_4D5C80 (CBase slot 1 0x4D9420 in GS33's dump, the deleting destructor)
+    // sub_4D5C80 (CBase slot 1 0x4D9420, the deleting destructor)
     virtual ~CGObjCOS_GoldPet();
 
     // sub_4D5CD0: the pet reset and no hunger.

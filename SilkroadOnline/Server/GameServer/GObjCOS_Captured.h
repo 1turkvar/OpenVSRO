@@ -35,7 +35,7 @@ public:
     virtual int CheckAttackableDefault(int nArg1, int nArg2, int nArg3) { return 1; } // 394
     virtual int CheckAttackableInSiege(int nArg1, int nArg2, int nArg3) { return 1; } // 395
     // CGObjCOS_Captured::vf401 (0x4D9F60): as CGObjCOS_Summoned's with kind 3.
-    virtual int vf401();                                    // 401
+    virtual int FollowOwner();                              // 401
 };
 
 C_ASSERT(sizeof(CGObjCOS_Captured) == 0x1CE0);

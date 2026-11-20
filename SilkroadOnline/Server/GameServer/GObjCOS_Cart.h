@@ -23,7 +23,7 @@ public:
     // sub_4D2EF0 (CBase slot 1 0x4D47F0 -> sub_4D3D70, the deleting destructor)
     virtual ~CGObjCOS_Cart();
 
-    // sub_4D95C0 (GS33's dump): jumps to CGObjCOS::Reset (sub_4D19B0).
+    // sub_4D95C0 (folded with CGObjCOS_Summoned::Reset): jumps to CGObjCOS::Reset (sub_4D19B0).
     virtual void Reset();                                   // 0
     virtual void FreeToPool(CGObj** ppObj);                 // 213 (0x4D2E30)
     // j_j_CGObjNPC::vf214 (0x4D2F40, folded with CGObjCOS_Summoned's slot 214): CGObjCOS's.

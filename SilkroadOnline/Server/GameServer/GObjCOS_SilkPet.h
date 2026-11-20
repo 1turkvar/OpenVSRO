@@ -20,7 +20,7 @@ class CGObjCOS_SilkPet : public CGObjCOS_Pet
 public:
     // CGObjCOS_SilkPet::ctor (0x4D6E70)
     CGObjCOS_SilkPet();
-    // sub_4D6ED0 (CBase slot 1 0x4D9410 in GS33's dump, the deleting destructor)
+    // sub_4D6ED0 (CBase slot 1 0x4D9410, the deleting destructor)
     virtual ~CGObjCOS_SilkPet();
 
     // sub_4D6F20: jumps to CGObjCOS_Pet::Reset.

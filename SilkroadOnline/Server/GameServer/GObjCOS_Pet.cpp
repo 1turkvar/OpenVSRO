@@ -15,6 +15,7 @@
 #include "GameServer/CharData.h"
 #include "GameServer/FleaMarket.h"
 #include "GameServer/GItem.h"
+#include "GameServer/GObjPC.h"
 #include "GameServer/GStorageOP.h"
 #include "GameServer/GameMath.h"
 #include "GameServer/GameNet.h"

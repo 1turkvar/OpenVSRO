@@ -54,7 +54,7 @@ class CGObjCOS_Pet : public CGObjCOS
 public:
     // CGObjCOS_Pet::ctor (0x4D48E0, __stdcall)
     CGObjCOS_Pet();
-    // sub_4D4970 (CBase slot 1 0x4D9430 in GS33's dump, the deleting destructor)
+    // sub_4D4970 (CBase slot 1 0x4D9430, the deleting destructor)
     virtual ~CGObjCOS_Pet();
 
     // sub_4D49E0: the COS reset and no level data.
@@ -110,9 +110,8 @@ DWORD Party_RotateMembers(BYTE* pParty);
 // ---------------------------------------------------------------------------------------------
 // Provided by later parts: what GObjCOS_Pet.cpp calls.
 
-// GS33: sub_4D8BF0 (__thiscall message; CGObjCOS_Pet::vf386, CGObjPC::vf386): the storage update
-// of a storage request.
-void Msg_ReadStorageUpdate(CMsg* pMsg, STORAGE_UPDATE* pUpdate);
+// sub_4D8BF0 (CGObjCOS_Pet::vf386, CGObjPC::vf386): Msg_ReadStorageUpdate, GObjPC.h.
+
 // GS46: sub_50FA50 (update in edi; CGObjPC::vf386, sub_4F0C90): the storage updater job of the
 // update; 1 when it is posted.
 WORD StorageUpdate_Post(STORAGE_UPDATE* pUpdate);
