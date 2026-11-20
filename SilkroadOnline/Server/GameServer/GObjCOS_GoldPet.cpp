@@ -142,7 +142,7 @@ void CGObjCOS_GoldPet::PostInitialize()
 void CGObjCOS_GoldPet::ApplyHungerPenalty()
 {
     static const int s_anParam[] = { 13, 14, 15, 16, 5, 6, 11, 9 };
-    for (int i = 0; i < sizeof(s_anParam) / sizeof(s_anParam[0]); ++i)
+    for (int i = 0; i < (int)(sizeof(s_anParam) / sizeof(s_anParam[0])); ++i)
         ParamKeeper_SetEntry(s_anParam[i], &m_Param, 3, NULL, 50.0f);
     m_Param.Update();
 }
@@ -421,7 +421,8 @@ void CGObjCOS_GoldPet::LoseExpOnDeath(CGObjChar* pKiller)
     // CLAMP(nLoss, 1, nMax) of GObjCOS_Pet.cpp line 1637.
     if (nMax < 1)
     {
-        NetEngineLog(0x2000001, "CLAMP() ==> min(%.3f) exceeded max(%.3f) value), File: %s, Line: %d",
+        NetEngineLog(0x2000001,
+                     "CLAMP() ==> min(%.3f) exceeded max(%.3f) value), File: %s, Line: %d",
                      1.0, (double)nMax, s_szGObjCOSPetFile, 1637);
         nLoss = 1;
         if (nLoss >= nMax)

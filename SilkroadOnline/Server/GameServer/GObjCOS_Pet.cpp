@@ -1,5 +1,7 @@
 #include "GameServer/GObjCOS_Pet.h"
 
+#include <string.h>
+
 #include <list>
 #include <string>
 

@@ -168,7 +168,8 @@ int CGObjCOS::CalcInventorySize(BYTE byOwnerLevel)
     int nMin = 1;
     if (nMax < 1)
     {
-        NetEngineLog(0x2000001, "CLAMP() ==> min(%.3f) exceeded max(%.3f) value), File: %s, Line: %d",
+        NetEngineLog(0x2000001,
+                     "CLAMP() ==> min(%.3f) exceeded max(%.3f) value), File: %s, Line: %d",
                      1.0, (double)nMax, s_szGObjCOSFile, 166);
         nSize = nMin;
     }
