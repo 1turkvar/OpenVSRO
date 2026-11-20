@@ -1,0 +1,77 @@
+#pragma once
+
+#include <windows.h>
+#include <string>
+
+#include "BSLib/BSDebug.h"
+
+// The shard configuration and the siege schedule state. SR_ShardManager fills it from its
+// configuration and the siege schedule (CMainProcess + 0x42310) and sends it to every game
+// server as 0x3C06 (sShardInfo_Write); SR_GameServer keeps the copy it receives
+// (CMainProcess + 0x42400, sShardInfo_Read). The same source in both modules.
+
+// Locales of the configuration (LOCALE key), sShardInfo::nLocale.
+enum
+{
+    SHARD_LOCALE_NONE       = -1,
+    SHARD_LOCALE_KOREA      = 0,
+    SHARD_LOCALE_CHINA      = 1,
+    SHARD_LOCALE_TAIWAN     = 2,
+    SHARD_LOCALE_JAPAN      = 3,
+    SHARD_LOCALE_VIETNAM    = 4,
+    SHARD_LOCALE_ENGLISH    = 5,
+};
+
+// 0xAC bytes. SM_world's SHARD_SIEGE_SCHEDULE is a view of this structure (its +0x24.. fields).
+struct sShardInfo
+{
+    // sShardInfo_ctor (SR_ShardManager 0x41bfd0, SR_GameServer 0x404e70)
+    sShardInfo();
+    // CMainProcess_ConfigStrings_dtor (SR_ShardManager 0x40c3a0, SR_GameServer 0x402700): the
+    // two strings.
+    ~sShardInfo() {}
+
+    int         nLocale;                // +00
+    BYTE        bTeenage;               // +04 VIOLANCE_RESTRICT = TEENAGE
+    BYTE        b05;                    // +05
+    BYTE        ab06[2];                // +06
+    std::string strCrestFtpUrl;         // +08 CREST_FTP_URL
+    BYTE        bRequestPeriod;         // +24 siege request period running
+    BYTE        bSiegeRunning;          // +25
+    BYTE        bTaxPeriod;             // +26
+    BYTE        b27;                    // +27
+    SYSTEMTIME  stPrevSiegeBegin;       // +28
+    SYSTEMTIME  stSiegeBegin;           // +38
+    SYSTEMTIME  stSiegeEnd;             // +48
+    SYSTEMTIME  stPeriodBegin;          // +58 the request or tax period that began last (at
+                                        //     start: the next SCHEDULE_DEF_SIEGE_REQUEST_PERIOD)
+    SYSTEMTIME  stPeriodEnd;            // +68
+    std::string strBillingServerUrl;    // +78 BILLING_SERVER_URL
+    BYTE        byMeterRateFirstHour;   // +94
+    BYTE        byMeterRateSecondHour;  // +95
+    BYTE        ab96[2];                // +96
+    BOOL        bFlagEvent;             // +98
+    BYTE        bBattleArenaRandom;     // +9C
+    BYTE        bBattleArenaParty;      // +9D
+    BYTE        bBattleArenaGuild;      // +9E
+    BYTE        bBattleArenaJob;        // +9F
+    BYTE        bArenaMatchOccupy;      // +A0
+    BYTE        bArenaMatchPoint;       // +A1
+    BYTE        bArenaMatchFlag;        // +A2
+    BYTE        bA3;                    // +A3
+    WORD        wBattleArenaFlags;      // +A4 bit 0 random, 1 party, 2 guild, 3 job
+    BYTE        bServerEventSystem;     // +A6
+    BYTE        bA7;                    // +A7
+    DWORD       dwOsTimeChangeState;    // +A8 SR_ShardManager: 1 after its main process is built
+};
+
+C_ASSERT(FIELD_OFFSET(sShardInfo, strCrestFtpUrl) == 0x08);
+C_ASSERT(FIELD_OFFSET(sShardInfo, stPrevSiegeBegin) == 0x28);
+C_ASSERT(FIELD_OFFSET(sShardInfo, strBillingServerUrl) == 0x78);
+C_ASSERT(FIELD_OFFSET(sShardInfo, bFlagEvent) == 0x98);
+C_ASSERT(FIELD_OFFSET(sShardInfo, wBattleArenaFlags) == 0xA4);
+C_ASSERT(sizeof(sShardInfo) == 0xAC);
+
+// MeterRateConfig_GetStatic (SR_ShardManager 0x41b9b0, SR_GameServer 0x404820): the hours of
+// the meter rate, {BYTE first hour, BYTE second hour}, a function-local static.
+BYTE* MeterRateConfig_GetStatic();

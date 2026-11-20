@@ -11,6 +11,7 @@
 #include "ShardManager/ClientManager.h"
 #include "ShardManager/Climate.h"
 #include "ServerCommon/ShardDB.h"
+#include "ServerCommon/ShardInfo.h"
 #include "ShardManager/ShardData.h"
 #include "ShardManager/ShardDBQueries.h"
 #include "ShardManager/ShardMaintainer.h"
@@ -56,68 +57,7 @@ enum
     SHARD_TASK_MULTIFARM_BILLING    = 0x01000010,
 };
 
-// Locales of the configuration (LOCALE key), sShardInfo::nLocale.
-enum
-{
-    SHARD_LOCALE_NONE       = -1,
-    SHARD_LOCALE_KOREA      = 0,
-    SHARD_LOCALE_CHINA      = 1,
-    SHARD_LOCALE_TAIWAN     = 2,
-    SHARD_LOCALE_JAPAN      = 3,
-    SHARD_LOCALE_VIETNAM    = 4,
-    SHARD_LOCALE_ENGLISH    = 5,
-};
-
-// The shard configuration and the siege schedule state (CMainProcess + 0x42310, 0xAC bytes),
-// sent to the game servers as 0x3C06 (sShardInfo_Write). SM_world's SHARD_SIEGE_SCHEDULE is a
-// view of this structure (its +0x24.. fields).
-struct sShardInfo
-{
-    // sShardInfo_ctor (0x41bfd0, SM_main2)
-    sShardInfo();
-    // CMainProcess_ConfigStrings_dtor (0x40c3a0): the two strings.
-    ~sShardInfo() {}
-
-    int         nLocale;                // +00
-    BYTE        bTeenage;               // +04 VIOLANCE_RESTRICT = TEENAGE
-    BYTE        b05;                    // +05
-    BYTE        ab06[2];                // +06
-    std::string strCrestFtpUrl;         // +08 CREST_FTP_URL
-    BYTE        bRequestPeriod;         // +24 siege request period running
-    BYTE        bSiegeRunning;          // +25
-    BYTE        bTaxPeriod;             // +26
-    BYTE        b27;                    // +27
-    SYSTEMTIME  stPrevSiegeBegin;       // +28
-    SYSTEMTIME  stSiegeBegin;           // +38
-    SYSTEMTIME  stSiegeEnd;             // +48
-    SYSTEMTIME  stPeriodBegin;          // +58 the request or tax period that began last (at
-                                        //     start: the next SCHEDULE_DEF_SIEGE_REQUEST_PERIOD)
-    SYSTEMTIME  stPeriodEnd;            // +68
-    std::string strBillingServerUrl;    // +78 BILLING_SERVER_URL
-    BYTE        byMeterRateFirstHour;   // +94
-    BYTE        byMeterRateSecondHour;  // +95
-    BYTE        ab96[2];                // +96
-    BOOL        bFlagEvent;             // +98
-    BYTE        bBattleArenaRandom;     // +9C
-    BYTE        bBattleArenaParty;      // +9D
-    BYTE        bBattleArenaGuild;      // +9E
-    BYTE        bBattleArenaJob;        // +9F
-    BYTE        bArenaMatchOccupy;      // +A0
-    BYTE        bArenaMatchPoint;       // +A1
-    BYTE        bArenaMatchFlag;        // +A2
-    BYTE        bA3;                    // +A3
-    WORD        wBattleArenaFlags;      // +A4 bit 0 random, 1 party, 2 guild, 3 job
-    BYTE        bServerEventSystem;     // +A6
-    BYTE        bA7;                    // +A7
-    DWORD       dwOsTimeChangeState;    // +A8 1 after construction
-};
-
-C_ASSERT(FIELD_OFFSET(sShardInfo, strCrestFtpUrl) == 0x08);
-C_ASSERT(FIELD_OFFSET(sShardInfo, stPrevSiegeBegin) == 0x28);
-C_ASSERT(FIELD_OFFSET(sShardInfo, strBillingServerUrl) == 0x78);
-C_ASSERT(FIELD_OFFSET(sShardInfo, bFlagEvent) == 0x98);
-C_ASSERT(FIELD_OFFSET(sShardInfo, wBattleArenaFlags) == 0xA4);
-C_ASSERT(sizeof(sShardInfo) == 0xAC);
+// sShardInfo and the locales: ServerCommon/ShardInfo.h.
 
 // sShardInfo_Write (0x41b7f0, SM_main2)
 void sShardInfo_Write(const sShardInfo* pInfo, CMsg* pMsg);

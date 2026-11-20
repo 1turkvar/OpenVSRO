@@ -5,6 +5,7 @@
 #include <string>
 
 #include "BSLib/BSDebug.h"
+#include "ServerCommon/ShardInfo.h"
 
 class CMsg;
 
@@ -49,8 +50,6 @@ DWORD sCharCreateData_GetField30(const sCharCreateData* pData);
 const char* ServerConfig_GetValue(const char* pszKey);
 // Util_StrCmpNoCase (0x41c0b0): 0 when equal (CompareStringA ignoring case).
 int Util_StrCmpNoCase(const char* psz1, const char* psz2);
-// MeterRateConfig_GetStatic (0x41b9b0): {BYTE first hour, BYTE second hour}.
-BYTE* MeterRateConfig_GetStatic();
 // sUserLoginInfo_Write (0x41c520).
 struct sUserLoginInfo;
 void sUserLoginInfo_Write(const sUserLoginInfo* pInfo, CMsg* pMsg);
