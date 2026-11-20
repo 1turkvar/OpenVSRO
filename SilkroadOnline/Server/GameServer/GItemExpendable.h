@@ -226,10 +226,6 @@ inline CGuildCommon* GObjPC_GetGuild(CGObjPC* pPC)                  // +0x1CBC
 {
     return *(CGuildCommon**)((BYTE*)pPC + 0x1CBC);
 }
-inline DWORD GObjPC_Field0C0C(CGObjPC* pPC)                         // +0xC0C
-{
-    return *(DWORD*)((BYTE*)pPC + 0xC0C);
-}
 // sub_5D0E80 (guild in eax; GS74): the level of the guild.
 BYTE Guild_GetLevel(CGuildCommon* pGuild);
 // sub_5B9E00 (manager in eax, player in ecx).
@@ -249,15 +245,11 @@ BOOL Guild_Sub5C5730(CGuildCommon* pGuild);
 // GuildMember_GetSiegeAuthority (member in eax; GS74).
 class CGuildMember;
 BYTE GuildMember_GetSiegeAuthority(CGuildMember* pMember);
-// CGObjPC slot 360 (+0x5A0).
-int GObjPC_Slot360(CGObjPC* pPC);
-// sub_4959D0 (player in eax; GS22).
-int GObjPC_Sub4959D0(CGObjPC* pPC);
+// CGObjPC slot 360, +0xC0C (GObjPC_Slot360, GObjPC_GetC0C), sub_4EB2C0 GObjPC_CanSummonCOS:
+// GItemCOSSummoner.h. sub_4959D0 GObjPC_IsInFreeBattleTeam, slot 336: GItemEquip.h.
+
 // sub_44B4B0 (TypeID pointer): the TypeID of a summonable COS.
 BOOL TypeID_Is44B4B0(const WORD* pwTypeID);
-// sub_4EB2C0 (reference object in eax, player in ecx): the player may summon it (1) or the
-// error code.
-WORD GObjPC_CanSummonCOS(CGObjPC* pPC, const BYTE* pRefObj);
 // Util_StrCmpNoCase (0x41C0B0, ShardManager\ShardData.h): 0 when equal.
 int Util_StrCmpNoCase(const char* psz1, const char* psz2);
 
@@ -279,8 +271,8 @@ struct RefSiegeFortress;
 // sub_4B16A0 (packet in ecx, string in esi; GS26): a string of the packet, cut to 0x80
 // characters plus "..." when longer.
 void Msg_ReadLimitedString(CMsg* pMsg, std::string* pStr);
-// sub_4F0A00 (player in edi; GS36): 1 when the player may not send it (the 0x3405 answer).
-int GObjPC_Sub4F0A00(CGObjPC* pPC, BYTE byKind);
+// sub_4F0A00 (GS36): GObjPC_4F0A00 (FleaMarket.h).
+
 // sub_5165F0 (player in eax; GS42): the object of the first entry of the target vector +0x1A8.
 CGObj* GObjChar_GetFirstTarget(CGObjPC* pPC);
 // sub_4EB3F0 (player in eax; GS35): FALSE while the DWORD +0x2180 is set; else sets it to 60.
@@ -317,10 +309,8 @@ void SiegeFortress_AddRequest(CSiegeFortress* pFortress, CGObjPC* pPC, BYTE* pRe
 // Provided by GS21 / GS24 / GS28 / GS36 / GS41 and the service items for slot 309.
 class CGStorage;
 class CGServiceItem;
-// sub_491890 (GItem.h, GS21): one repair of the item is counted.
-void GItem_UseRepairCount(CGItem* pItem);
-// sub_4B84F0 (GStorageOP.h, GS28; storage in esi, item in ecx): the slot of the item from nFirst.
-BYTE GStorage_FindItemSlotFrom(CGStorage* pStorage, CGItem* pItem, int nFirst);
+// sub_491890 GItem_UseRepairCount: GItem.h. sub_4B84F0 GStorage_FindItemSlotFrom: GStorageOP.h.
+
 // sub_49F590 (target in ecx, NULL: the owner): GItemExpendable_UseDataStreams
 // (GItemExpendableUse.h).
 
@@ -329,8 +319,8 @@ BYTE GStorage_FindItemSlotFrom(CGStorage* pStorage, CGItem* pItem, int nFirst);
 WORD DB_Update_CHAR(DWORD dwRefObjID, CGObjPC* pPC, BYTE byScale);
 // CGObjPC slot 312 (+0x4E0): repairs the item of the inventory slot by nDelta; 1 on success.
 int GObjPC_Slot312(CGObjPC* pPC, int nSlot, int nDelta);
-// CGObjPC slot 375 (+0x5DC): the summoned COS object of the ID, NULL without one.
-CGObj* GObjPC_Slot375(CGObjPC* pPC, DWORD dwCOSID);
+// CGObjPC slot 375 (+0x5DC): GObjPC_FindCOS (AQTimedJob.h).
+
 // CGServiceItem slots 13 (+0x34) / 28 (+0x70): the end time of the service.
 void GServiceItem_Slot13(CGServiceItem* pItem, int nValue);
 int GServiceItem_Slot28(CGServiceItem* pItem);
@@ -338,12 +328,9 @@ int GServiceItem_Slot28(CGServiceItem* pItem);
 DWORD GServiceItem_GetRemain(int nEndTime, int nNow);
 
 // Provided by GS35 .. GS41 (CGObjChar / CGObjPC) for slot 327.
-// CGObjChar slots 270 (+0x438) / 271 (+0x43C).
+// CGObjChar slot 270 (+0x438); slot 271 (+0x43C): GObjChar_Slot271 (AQGameJobs.h).
 int GObjChar_Slot270(CGObj* pObj);
-int GObjChar_Slot271(CGObj* pObj);
-// sub_4FC0C0 (the COS list +0x1CE8 of the player in edi, ID pushed): the summoned COS, NULL
-// without one.
-CGObj* GObjPC_FindCOS(BYTE* pCOSList, DWORD dwCOSID);
+// sub_4FC0C0 (the COS list +0x1CE8): GObjPC_FindPetByID (AQStorageUpdater.h).
 
 // Provided by GS35 .. GS41 (CGObjChar / CGObjPC), GS63, GS74 and the owner of 0xCC387C for
 // slots 329 / 330.
@@ -351,9 +338,8 @@ CGObj* GObjPC_FindCOS(BYTE* pCOSList, DWORD dwCOSID);
 DWORD GObjPC_GetAllianceID(CGObjPC* pPC);
 // sub_5D0E90 (guild in eax): the alliance ID of the guild.
 DWORD Guild_GetAllianceID(CGuild* pGuild);
-// CGObjPC slot 336 (+0x540); CGObjChar slot 405 (+0x654).
-int GObjPC_Slot336(CGObjPC* pPC);
-int GObjChar_Slot405(CGObj* pObj);
+// CGObjChar slot 405 (+0x654): GObjChar_Slot405 (GSkillObject.h).
+
 // sub_59B840 (skill ID in edi, the rest pushed; GS63): the skill from the block +0xA30 on the
 // target; FALSE when it cannot be used.
 BOOL GObjChar_UseSiegeSkill(int nSkillID, BYTE* pBlockA30, DWORD dwTargetID);
@@ -377,12 +363,9 @@ WORD GItemExpendable_CheckRentTime(CGObj* pCOSObj, CGItem* pItem, const RefObjIt
 // / 5 otherwise.
 WORD __stdcall GItemExpendable_CheckDataStreams(CGItemExpendable* pItem, CGObj* pTarget);
 
-// Provided by GS22 (GItemMonsterCapsule.h), GS34 .. GS36, GS59 and GS90 for them.
-class CGameReferenceData;
-struct RefSkill;
+// Provided by GS34 .. GS36, GS59 and GS90 for them (sub_495690
+// GameReferenceData_FindSkillByCodeName: GItemMonsterCapsule.h).
 namespace Quest { class CQuestManager; }
-const RefSkill* GameReferenceData_FindSkillByCodeName(CGameReferenceData* pRef,
-                                                      const std::string& strCodeName);
 // sub_411440 (set in eax): the set holds an entry of the kind for the ID.
 BOOL GObjServiceSet_HasEntry(GOBJ_SERVICE_SET* pSet, BYTE byKind, int nID);
 // sub_864AA0 (stream in eax): 1 for the BCS1 name INC_INVENTORY_SIZE, else asserted 0.

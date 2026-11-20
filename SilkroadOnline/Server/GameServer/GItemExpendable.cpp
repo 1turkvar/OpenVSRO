@@ -36,6 +36,13 @@
 #include "GameServer/AQAvatarSpecial.h"
 #include "GameServer/Transaction.h"
 #include "GameServer/AQStorageUpdater.h"
+#include "GameServer/AQTimedJob.h"
+#include "GameServer/FleaMarket.h"
+#include "GameServer/GItemCOSSummoner.h"
+#include "GameServer/GItemEquip.h"
+#include "GameServer/GItemMonsterCapsule.h"
+#include "GameServer/GSkillObject.h"
+#include "GameServer/GStorageOP.h"
 
 namespace
 {
@@ -571,7 +578,7 @@ void CGItemExpendable::UseGuildItem(WORD* pwResult, CMsg* pMsg)
             *pwResult = (byState == 2) ? 0x18AD : 0x189D;
             return;
         }
-        if (GObjPC_Sub4959D0(pPC) == 1)
+        if (GObjPC_IsInFreeBattleTeam(pPC) == 1)
         {
             *pwResult = 0x18C8;
             return;
@@ -596,7 +603,7 @@ void CGItemExpendable::UseGuildItem(WORD* pwResult, CMsg* pMsg)
             *pwResult = 5;
             return;
         }
-        if (GObjPC_Slot360(pPC) || GObjPC_Field0C0C(pPC))
+        if (GObjPC_Slot360(pPC) || GObjPC_GetC0C(pPC))
         {
             *pwResult = 5;
             return;
@@ -604,7 +611,7 @@ void CGItemExpendable::UseGuildItem(WORD* pwResult, CMsg* pMsg)
         WORD wObjTypeID = *(const WORD*)(pObj + 0x80);
         if (TypeID_Is44B4B0(&wObjTypeID) != 1)
             BSAssertFail();
-        WORD wResult = GObjPC_CanSummonCOS(pPC, pObj);
+        WORD wResult = GObjPC_CanSummonCOS(pPC, (const RefObjCommon*)pObj);
         *pwResult = wResult;
         if (wResult != 1)
             return;
@@ -947,7 +954,7 @@ void CGItemExpendable::vf307(CMsg* pMsg, WORD* pwResult, DWORD dwArg3)
         return;
     case 5:
     {
-        if (GObjPC_Sub4F0A00(OwnerPC(), 0) == 1)
+        if (GObjPC_4F0A00(OwnerPC(), 0) == 1)
         {
             *pwResult = 2;
             pMsg->SkipRemaining();
@@ -1110,7 +1117,7 @@ void CGItemExpendable::vf307(CMsg* pMsg, WORD* pwResult, DWORD dwArg3)
         *pwResult = 5;
         return;
     }
-    if (GObjPC_Slot360(pPC) || GObjPC_Field0C0C(pPC))
+    if (GObjPC_Slot360(pPC) || GObjPC_GetC0C(pPC))
     {
         *pwResult = 5;
         return;
@@ -1128,7 +1135,7 @@ void CGItemExpendable::vf307(CMsg* pMsg, WORD* pwResult, DWORD dwArg3)
     if (TypeID_Is44B4B0(&wObjTypeID) == 1)
     {
         // A COS (horse, pet, ...).
-        WORD wResult = GObjPC_CanSummonCOS(OwnerPC(), pObj);
+        WORD wResult = GObjPC_CanSummonCOS(OwnerPC(), (const RefObjCommon*)pObj);
         *pwResult = wResult;
         if (wResult != 1)
             return;
@@ -1767,7 +1774,7 @@ void CGItemExpendable::vf309(CMsg* pMsg, WORD* pwResult, int* pnUsed, DWORD dwAr
         DWORD dwData = FindSummonerItem(bySlot, &pSummoner, pwResult);
         if (*pwResult != 1)
             return;
-        CGObj* pCOS = GObjPC_Slot375(pPC, *(const DWORD*)(dwData + 0x20));
+        CGObj* pCOS = GObj_Cast(GObjPC_FindCOS(pPC, *(const DWORD*)(dwData + 0x20)));
         if (!pCOS)
         {
             *pwResult = 0x18B8;
@@ -1938,7 +1945,7 @@ void CGItemExpendable::vf327(CMsg* pMsg, WORD* pwResult, DWORD dwArg3)
         // The status potion of a pet of the owner.
         DWORD dwTargetID = pMsg->ReadForwardOnly<DWORD>();
         CGObj* pTarget = GObj_Cast(Game_FindObjectByID(dwTargetID));
-        if (!pTarget || !pTarget->IsCOS() || GObjChar_Slot271(pTarget) == 1 ||
+        if (!pTarget || !pTarget->IsCOS() || GObjChar_Slot271((CGObjChar*)pTarget) == 1 ||
             pTarget->IsMercenary() == 1 ||
             *(CGObjPC* const*)((const BYTE*)pTarget + 0x1CD8) != OwnerPC())
         {
@@ -1996,7 +2003,7 @@ void CGItemExpendable::vf327(CMsg* pMsg, WORD* pwResult, DWORD dwArg3)
             *pwResult = 3;
             return;
         }
-        if (GObjChar_Slot271(pTarget) == 1)
+        if (GObjChar_Slot271((CGObjChar*)pTarget) == 1)
         {
             *pwResult = 3;
             return;
@@ -2079,7 +2086,7 @@ void CGItemExpendable::vf327(CMsg* pMsg, WORD* pwResult, DWORD dwArg3)
         DWORD dwCOSID = pMsg->ReadForwardOnly<DWORD>();
         if (GObj_Cast(OwnerPC())->IsPC() != 1)
             BSAssertFail();
-        CGObj* pCOSObj = GObjPC_FindCOS((BYTE*)OwnerPC() + 0x1CE8, dwCOSID);
+        CGObj* pCOSObj = GObj_Cast(GObjPC_FindPetByID((BYTE*)OwnerPC() + 0x1CE8, dwCOSID));
         if (!pCOSObj || !GObjChar_Slot270(pCOSObj))
         {
             *pwResult = 3;
@@ -2314,7 +2321,7 @@ void CGItemExpendable::vf330(CMsg* pMsg, WORD* pwResult, DWORD dwArg3)
         *pwResult = 3;
         return;
     }
-    if (!pTarget->vf248() || (GObjChar_Slot405(pTarget) & 1) ||
+    if (!pTarget->vf248() || (GObjChar_Slot405((CGObjChar*)pTarget) & 1) ||
         pTarget->GetMaxHP() == pTarget->GetCurHP())
     {
         *pwResult = 0x18ED;
@@ -2423,8 +2430,8 @@ CDateTime* GItemExpendable_GetRentExtension(CGObj* pCOSObj, CGItem* pItem, int* 
 WORD GItemExpendable_CheckRentTime(CGObj* pCOSObj, CGItem* pItem, const RefObjItem* pRef)
 {
     WORD wTypeID;
-    if (!GObjChar_Slot271(pCOSObj) || !GItemExpendable_Is3_3_13_15(*pItem->GetTID(&wTypeID)) ||
-        !(pRef->Params[5].Param & 2))
+    if (!GObjChar_Slot271((CGObjChar*)pCOSObj) ||
+        !GItemExpendable_Is3_3_13_15(*pItem->GetTID(&wTypeID)) || !(pRef->Params[5].Param & 2))
     {
         return 3;
     }
@@ -2474,7 +2481,7 @@ WORD __stdcall GItemExpendable_CheckDataStreams(CGItemExpendable* pItem, CGObj* 
             }
             else
             {
-                if (!GObjChar_Slot271(pTarget))
+                if (!GObjChar_Slot271((CGObjChar*)pTarget))
                 {
                     BSAssertFail();
                     return 2;
@@ -2524,7 +2531,7 @@ WORD __stdcall GItemExpendable_CheckDataStreams(CGItemExpendable* pItem, CGObj* 
                 return 0x1894;
             if (!GObjChar_CanTakeSkill(*(const DWORD*)((const BYTE*)pSkill + 4), pTarget))
                 return 2;
-            if (GObjChar_Slot271(pTarget))
+            if (GObjChar_Slot271((CGObjChar*)pTarget))
             {
                 WORD wResult = GItemExpendable_CheckRentTime(pTarget, pItem, pRef);
                 if (wResult != 1)
