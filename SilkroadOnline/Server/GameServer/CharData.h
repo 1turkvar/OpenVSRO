@@ -69,21 +69,29 @@ struct PCDATA_ITEM_ENTRY
 C_ASSERT(sizeof(PCDATA_ITEM_ENTRY) == 0x1C);
 
 // The character data of a player (RTTI PCData, 0xF0 bytes: AQ_CharDataLoader embeds it at +0x40
-// before its list +0x130). The constructor, the destructor (PCData::dtor) and the code that
-// fills the members are of later parts.
+// before its list +0x130).
 class PCData : public CharData
 {
 public:
     typedef std::vector<CharData>                       CharDataVector;
     typedef std::map<__int64, PCDATA_ITEM_ENTRY>        ItemEntryMap;
 
-    // Provided by the PCData part (PCData::ctor, PCData::dtor).
+    // PCData::ctor (0x44b100, __stdcall): the members, then the gold and the chest info; the
+    // trijob and safe trade pointers are not set.
     PCData();
+    // PCData::dtor (0x44abf0, deleting vf00 0x44ad50): Release, then the members.
     virtual ~PCData();                                                      // 0
 
+    // PCData::vf01 (0x44ad70): CharData::Clear, then the lists +6C / +78 / +84 / +9C, the
+    // vector, the gold, the chest info, the map and the list +E4 (the static avatar and client
+    // config lists and the trijob / safe trade pointers stay).
+    virtual void Clear();                                                   // 1
     // PCData::vf02 (0x431080): with a shard database CharData::Release, then the player's own
     // records and lists.
     virtual void Release();                                                 // 2
+    // PCData::vf03 (0x44ae90): CharData::IsEmpty's checks plus the skill and mastery lists and
+    // the gold.
+    virtual BOOL IsEmpty();                                                 // 3
 
 public:
     CDBRecordList   m_listSkill;            // +6C slot 5 (CInstanceSkill)
