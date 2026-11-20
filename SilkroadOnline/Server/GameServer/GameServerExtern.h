@@ -282,7 +282,8 @@ class CGameWorld;
 CGameWorld* GameWorldMgr_FindWorld(CGameWorldMgr* pMgr, WORD wWorldID);
 // sub_5F88F0 / sub_5F8920 / sub_5F85A0: the region checks of the login position.
 BOOL GameWorldMgr_IsSiegeWorld(CGameWorldMgr* pMgr, WORD wGameWorldID);
-void GameWorldMgr_OnLoginInSiegeWorld(CGameWorldMgr* pMgr, WORD wGameWorldID);
+// sub_5F8920 also returns the fortress ID of the world (CGItemExpendable::vf330).
+DWORD GameWorldMgr_OnLoginInSiegeWorld(CGameWorldMgr* pMgr, WORD wGameWorldID);
 BOOL GameWorldMgr_CanReturnTo(CGameWorldMgr* pMgr, DWORD dwWorldID);
 // CGameWorld slots 20 (+0x50) and 50 (+0xC8).
 WORD GameWorld_CheckEnter(CGameWorld* pWorld, CGObjPC* pPC, WORD wRegionID);

@@ -2181,3 +2181,204 @@ void CGItemExpendable::vf328(CMsg* pMsg, WORD* pwResult, int* pnUsed, DWORD dwAr
     GetSingleton_CLogBuilder()->LogChar(strLog.c_str(), m_pOwner, 0xDB, 0, 0);
     *pwResult = 1;
 }
+
+// ---------------------------------------------------------------------------------------------
+// The siege skill items (slots 329 and 330)
+
+void CGItemExpendable::vf329(CMsg* pMsg, WORD* pwResult, DWORD dwArg3)
+{
+    // A skill (Params[0]) on an enemy of the siege (game ID DWORD).
+    DWORD dwTargetID = pMsg->ReadForwardOnly<DWORD>();
+    if (GObj_Cast(m_pOwner)->IsPC() != 1)
+        BSAssertFail();
+    if (!SiegeFortressMgr_IsSiegeRunning(GetSingleton_CSiegeFortressMgr()))
+    {
+        *pwResult = 0x18E2;
+        return;
+    }
+    CGObj* pTarget = GObj_Cast(Game_FindObjectByID(dwTargetID));
+    if (!pTarget)
+    {
+        *pwResult = 3;
+        return;
+    }
+    if (pTarget->vf244() || pTarget->vf248() || pTarget->IsNPCNPC())
+    {
+        *pwResult = 0x18ED;
+        return;
+    }
+    if (!GameObjIDAllocator_CanSee(g_pCC387C,
+                                   (GOBJ_PLACE*)GItemExpendable_Place(GObj_Cast(m_pOwner)),
+                                   (GOBJ_PLACE*)GItemExpendable_Place(pTarget), 0))
+    {
+        *pwResult = 0x18ED;
+        return;
+    }
+    if (GObjPC_Slot336(m_pOwner) == 1)
+    {
+        *pwResult = 0x183E;
+        return;
+    }
+    CGObjPC* pPC = m_pOwner;
+    if (pTarget->IsPC())
+    {
+        // No skill on the own guild or alliance.
+        if (GObjPC_GetGuildID(pPC) &&
+            GObjPC_GetGuildID((CGObjPC*)pTarget) == GObjPC_GetGuildID(pPC))
+        {
+            *pwResult = 0x18EC;
+            return;
+        }
+        if (GObjPC_GetAllianceID(pPC) &&
+            GObjPC_GetAllianceID(pPC) == GObjPC_GetAllianceID((CGObjPC*)pTarget))
+        {
+            *pwResult = 0x18EC;
+            return;
+        }
+    }
+    else if (pTarget->IsCOS())
+    {
+        // The guild or alliance of the pet's owner.
+        CGObjPC* pCOSOwner = *(CGObjPC* const*)((const BYTE*)pTarget + 0x1CD8);
+        if (GObjPC_GetGuildID(pPC) && GObjPC_GetGuildID(pCOSOwner) == GObjPC_GetGuildID(pPC))
+        {
+            *pwResult = 0x18EC;
+            return;
+        }
+        if (GObjPC_GetAllianceID(pPC) &&
+            GObjPC_GetAllianceID(pCOSOwner) == GObjPC_GetAllianceID(pPC))
+        {
+            *pwResult = 0x18EC;
+            return;
+        }
+    }
+    else if (pTarget->vf241())
+    {
+        // A siege object: the guild of slot 402.
+        CGuild* pGuild = GuildManager_FindGuild(GetSingleton_CGuildManager(),
+                                                (DWORD)GObjChar_Slot402(pTarget));
+        if (pGuild)
+        {
+            if ((DWORD)GObjChar_Slot402(pTarget) == GObjPC_GetGuildID(pPC))
+            {
+                *pwResult = 0x18EC;
+                return;
+            }
+            if (GObjPC_GetAllianceID(pPC) &&
+                Guild_GetAllianceID(pGuild) == GObjPC_GetAllianceID(pPC))
+            {
+                *pwResult = 0x18EC;
+                return;
+            }
+        }
+    }
+    GOBJ_POSITION pos;
+    if (!GameWorldMgr_IsSiegeWorld(GetSingleton_CGameWorldMgr(),
+                                   GObj_Cast(pPC)->GetWorldID(&pos)->wGameWorldID))
+    {
+        *pwResult = 0x18E1;
+        return;
+    }
+    const RefObjItem* pRef =
+        static_cast<const RefObjItem*>(GItemExpendable_Record(this)->m_pRefObj);
+    int nSkillID = pRef ? pRef->Params[0].Param : 0;
+    if (!GObjChar_UseSiegeSkill(nSkillID, (BYTE*)m_pOwner + 0xA30, dwTargetID))
+        return;
+    *pwResult = 1;
+}
+
+void CGItemExpendable::vf330(CMsg* pMsg, WORD* pwResult, DWORD dwArg3)
+{
+    // A skill (Params[0]) on a damaged structure of the own fortress within Range.
+    DWORD dwTargetID = pMsg->ReadForwardOnly<DWORD>();
+    if (GObj_Cast(m_pOwner)->IsPC() != 1)
+        BSAssertFail();
+    if (!SiegeFortressMgr_IsSiegeRunning(GetSingleton_CSiegeFortressMgr()))
+    {
+        *pwResult = 0x18E2;
+        return;
+    }
+    CGObj* pTarget = GObj_Cast(Game_FindObjectByID(dwTargetID));
+    if (!pTarget)
+    {
+        *pwResult = 3;
+        return;
+    }
+    if (!pTarget->vf248() || (GObjChar_Slot405(pTarget) & 1) ||
+        pTarget->GetMaxHP() == pTarget->GetCurHP())
+    {
+        *pwResult = 0x18ED;
+        return;
+    }
+    CGObjPC* pPC = m_pOwner;
+    CGObj* pOwner = GObj_Cast(pPC);
+    GOBJ_POSITION pos;
+    if (!GameWorldMgr_IsSiegeWorld(GetSingleton_CGameWorldMgr(),
+                                   pOwner->GetWorldID(&pos)->wGameWorldID))
+    {
+        *pwResult = 0x18E1;
+        return;
+    }
+    DWORD dwFortressID = GameWorldMgr_OnLoginInSiegeWorld(GetSingleton_CGameWorldMgr(),
+                                                          pOwner->GetWorldID(&pos)->wGameWorldID);
+    CSiegeFortress* pFortress =
+        SiegeFortressMgr_FindFortress(GetSingleton_CSiegeFortressMgr(), dwFortressID);
+    if (!pFortress)
+    {
+        *pwResult = 3;
+        return;
+    }
+    if (SiegeFortress_GetOwnerGuild(pFortress) &&
+        Guild_GetID(SiegeFortress_GetOwnerGuild(pFortress)) != GObjPC_GetGuildID(pPC))
+    {
+        *pwResult = 0x18E5;
+        return;
+    }
+    const RefObjItem* pRef =
+        static_cast<const RefObjItem*>(GItemExpendable_Record(this)->m_pRefObj);
+    if (!pRef)
+    {
+        *pwResult = 2;
+        return;
+    }
+    CGuildMember* pMember = GObjPC_GetGuild(pPC)->FindMember(GObjPC_GetCharID(pPC));
+    if (!pMember)
+        BSAssertFail();
+    if (!(GuildMember_GetSiegeAuthority(pMember) & *(const BYTE*)&pRef->Params[4].Param))
+    {
+        *pwResult = 0x18E6;
+        return;
+    }
+    if (!GameObjIDAllocator_CanSee(g_pCC387C, (GOBJ_PLACE*)GItemExpendable_Place(pOwner),
+                                   (GOBJ_PLACE*)GItemExpendable_Place(pTarget), 0))
+    {
+        *pwResult = 0x18ED;
+        return;
+    }
+    const GOBJ_PLACE* pTo = GItemExpendable_Place(pTarget);
+    const GOBJ_PLACE* pFrom = GItemExpendable_Place(pOwner);
+    float afTo[3];
+    afTo[0] = pTo->x;
+    afTo[1] = pTo->y;
+    afTo[2] = pTo->z;
+    float afFrom[3];
+    afFrom[0] = pFrom->x;
+    afFrom[1] = pFrom->y;
+    afFrom[2] = pFrom->z;
+    WORD wTargetRegion;
+    WORD wOwnerRegion;
+    const WORD* pwTargetRegion = pTarget->GetRegionID(&wTargetRegion);
+    const WORD* pwOwnerRegion = pOwner->GetRegionID(&wOwnerRegion);
+    float afOffset[3];
+    Region_GetOffsetXZ(afOffset, afFrom, afTo, pwOwnerRegion, pwTargetRegion);
+    float fDistance = Vec3_Length(afOffset);
+    if (!((double)(int)pRef->Range >= fDistance))
+    {
+        *pwResult = 0x18EA;
+        return;
+    }
+    int nSkillID = pRef->Params[0].Param;
+    if (!GObjChar_UseSiegeSkill(nSkillID, (BYTE*)m_pOwner + 0xA30, dwTargetID))
+        return;
+    *pwResult = 1;
+}

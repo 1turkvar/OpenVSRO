@@ -135,8 +135,12 @@ public:
     virtual void vf327(CMsg* pMsg, WORD* pwResult, DWORD dwArg3); // 327
     // 0x49D8F0 (TypeID4 12): Params[0] minutes more rent time of the pet of a summoner item.
     virtual void vf328(CMsg* pMsg, WORD* pwResult, int* pnArg3, DWORD dwArg4); // 328
-    virtual void vf329(CMsg* pMsg, WORD* pwResult, DWORD dwArg3); // 329 0x49CF90
-    virtual void vf330(CMsg* pMsg, WORD* pwResult, DWORD dwArg3); // 330 0x49CC80
+    // 0x49CF90: during the siege in a siege world the skill of Params[0] on an enemy (game ID
+    // DWORD): not on the own guild / alliance (also of a pet's owner or a siege object).
+    virtual void vf329(CMsg* pMsg, WORD* pwResult, DWORD dwArg3); // 329
+    // 0x49CC80: the same on a damaged structure of the fortress of the owner's guild within the
+    // item's Range, with the siege authority of Params[4].
+    virtual void vf330(CMsg* pMsg, WORD* pwResult, DWORD dwArg3); // 330
 
 private:
     // sub_49AA70 (item in ebx, HP out in edi): the amounts of a potion. Params[0] / [2] are
@@ -306,6 +310,10 @@ WORD GObjPC_CanSummonCOS(CGObjPC* pPC, const BYTE* pRefObj);
 // Util_StrCmpNoCase (0x41C0B0, ShardManager\ShardData.h): 0 when equal.
 int Util_StrCmpNoCase(const char* psz1, const char* psz2);
 
+class CGuild;
+class CGameObjIDAllocator;
+struct GOBJ_PLACE;
+
 // ---------------------------------------------------------------------------------------------
 // Provided by GS24 (pending there: 0x4A00C0, 0x4A0380), GS26, GS31, GS35 .. GS42, GS63, GS76
 // and the siege part (GS83 ..) for slot 307.
@@ -386,3 +394,19 @@ int GObjChar_Slot271(CGObj* pObj);
 // sub_4FC0C0 (the COS list +0x1CE8 of the player in edi, ID pushed): the summoned COS, NULL
 // without one.
 CGObj* GObjPC_FindCOS(BYTE* pCOSList, DWORD dwCOSID);
+
+// Provided by GS35 .. GS41 (CGObjChar / CGObjPC), GS63, GS74 and the owner of 0xCC387C for
+// slots 329 / 330.
+// sub_4EA630 (player in eax): the alliance ID of the player's guild, 0 without.
+DWORD GObjPC_GetAllianceID(CGObjPC* pPC);
+// sub_5D0E90 (guild in eax): the alliance ID of the guild.
+DWORD Guild_GetAllianceID(CGuild* pGuild);
+// CGObjPC slot 336 (+0x540); CGObjChar slot 405 (+0x654).
+int GObjPC_Slot336(CGObjPC* pPC);
+int GObjChar_Slot405(CGObj* pObj);
+// sub_59B840 (skill ID in edi, the rest pushed; GS63): the skill from the block +0xA30 on the
+// target; FALSE when it cannot be used.
+BOOL GObjChar_UseSiegeSkill(int nSkillID, BYTE* pBlockA30, DWORD dwTargetID);
+// 0xCC387C slot 30 (+0x78): the line between the places is free.
+BOOL GameObjIDAllocator_CanSee(CGameObjIDAllocator* pAlloc, GOBJ_PLACE* pFrom, GOBJ_PLACE* pTo,
+                               int nZero);
