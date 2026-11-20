@@ -275,3 +275,5 @@ __int64 GItem_Slot319(CGItem* pItem);
 void GItem_Slot321(CGItem* pItem, CGObj* pOwner);
 // slot 322 (+0x508)
 void GItem_Slot322(CGItem* pItem, int nValue);
+// slot 320 (+0x500, CGItem::vf320 0x48F6E0): Serial64 of the record.
+void GItem_SetSerial(CGItem* pItem, __int64 nSerial);

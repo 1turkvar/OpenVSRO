@@ -9,8 +9,13 @@
 #include "ServerCommon/ByteStream.h"
 #include "ServerCommon/InstanceRecords.h"
 #include "ServerCommon/RefDataObj.h"
+#include "ServerCommon/ReferenceData.h"
+#include "ServerCommon/ShardDB.h"
 #include "GameServer/CharData.h"
+#include "GameServer/BuyBackList.h"
 #include "GameServer/ClientConfig.h"
+#include "GameServer/GameExtern.h"
+#include "GameServer/GameItem.h"
 #include "GameServer/LogBuilder.h"
 #include "GameServer/StorageUpdate.h"
 
@@ -638,7 +643,103 @@ void CGStorageOP::ProtectItemsFromPenaltyDrop(CGStorage* pStorage, int nProtect)
     }
 }
 
-// CGStorageOP::vf36 (0x4BAB70): pending (GS28 build notes).
+// CGStorageOP::vf36 (0x4BAB70): the record comes from the _Items table (shard table 4). The
+// stack count of an expendable, else the OptLevel, the durability and the magic parameters are
+// checked against the reference object; the dirty bits of the setters are cleared before the
+// item object is made from the record (which keeps it). dw28 / dw2C are not read.
+BOOL CGStorageOP::InsertItemWithCreatedItemInDataBase(CGStorage* pStorage, DWORD dwArg,
+                                                      __int64 nID64, __int64 nSerial,
+                                                      int nRefItemID, BYTE bySlot, int nData,
+                                                      BYTE byOptLevel, DWORD dw28, DWORD dw2C,
+                                                      BYTE byMagParamNum,
+                                                      const __int64* pMagParams)
+{
+    if (GetItem(pStorage, bySlot))
+        return 0;
+    CDBTable* pTable = GetSingleton_CShardDB()->GetTable(4);
+    CInstanceItem* pRecord = static_cast<CInstanceItem*>(pTable->CreateRecord());
+    if (!pRecord)
+    {
+        BSAssertFail();
+        return 0;
+    }
+    pRecord->InitData();
+    // The RefItemID setter (update group below 2: no dirty bit).
+    DBRecord_SetColumn(pRecord, CInstanceItem::s_TableInfo, pRecord->RefItemID, nRefItemID, 0);
+    pRecord->ResolveRefObj();
+    const RefObjItem* pRefObj = static_cast<const RefObjItem*>(pRecord->m_pRefObj);
+    if (!pRefObj)
+        BSAssertFail();
+    if (RefTypeID_Is(pRefObj->TypeID, 0, 3, 3))
+    {
+        if (!RefObjItem_IsWithinMaxStack(pRefObj, (WORD)nData))
+        {
+            if (pTable)
+                pTable->FreeRecord(pRecord);
+            return 0;
+        }
+        // sub_42FC10
+        DBRecord_SetColumn(pRecord, CInstanceItem::s_TableInfo, pRecord->Data, nData, 2);
+    }
+    else
+    {
+        // sub_7283A0 is RefObjItem_IsValidDurability.
+        if (!RefObj_IsValidSlotForItem(pRefObj, byOptLevel) ||
+            !RefObjItem_IsValidDurability(pRefObj, (DWORD)nData))
+        {
+            if (pTable)
+                pTable->FreeRecord(pRecord);
+            return 0;
+        }
+        if (byMagParamNum > pRefObj->MaxMagicOptCount)
+            BSAssertFail();
+        if (byMagParamNum >= pRefObj->MaxMagicOptCount)
+            byMagParamNum = pRefObj->MaxMagicOptCount;
+        for (int i = 0; i < (int)byMagParamNum; ++i)
+        {
+            if (!pMagParams)
+                BSAssertFail();
+            DWORD dwValue = (DWORD)(pMagParams[i] >> 32);
+            WORD wMagicOptID = (WORD)pMagParams[i];
+            // sub_7281F0 is RefData_IsMagicOptEntryAllowed.
+            if (!RefData_IsMagicOptEntryAllowed(pRefObj, wMagicOptID))
+            {
+                if (pTable)
+                    pTable->FreeRecord(pRecord);
+                return 0;
+            }
+            // The magic option tables of the reference data (+0x268).
+            RefMagicOptTables* pMagicOpt =
+                (RefMagicOptTables*)((BYTE*)GetSingleton_CGameReferenceData() + 0x268);
+            RefMagicOptLevel* pLevel = pMagicOpt->FindMagicOptLevelEntry(wMagicOptID);
+            if (!pLevel)
+                BSAssertFail();
+            if (!MagOptEachLevel_IsValueInRange(pLevel->pGroup, dwValue, pLevel->MLevel))
+            {
+                if (pTable)
+                    pTable->FreeRecord(pRecord);
+                return 0;
+            }
+            InstanceItem_SetMagParam(pRecord, i, pMagParams[i]);
+        }
+        DBRecord_SetColumn(pRecord, CInstanceItem::s_TableInfo, pRecord->OptLevel, byOptLevel, 3);
+        DBRecord_SetColumn(pRecord, CInstanceItem::s_TableInfo, pRecord->Data, nData, 2);
+        DBRecord_SetColumn(pRecord, CInstanceItem::s_TableInfo, pRecord->MagParamNum,
+                           byMagParamNum, 5);
+    }
+    pRecord->m_qwDirty = 0;
+    CGItem* pItem = GObjFactory_CreateItem(pRecord, GetSingleton_CGObjFactory(), dwArg, 0, 0, 1);
+    if (!pItem)
+    {
+        if (pTable)
+            pTable->FreeRecord(pRecord);
+        return 0;
+    }
+    SetItem(pStorage, bySlot, pItem);
+    GObj_Cast(pItem)->SetID64(nID64);
+    GItem_SetSerial(pItem, nSerial);
+    return 1;
+}
 
 // CGStorageOP::vf37 (0x4BAEA0)
 void CGStorageOP::CheckRentalItemValidity(CGStorage* pStorage)
