@@ -10,8 +10,34 @@
 CBitmap* CreateBufferDC(CDC& dc, HDC hRefDC, int nWidth, int nHeight);
 
 // As CreateBufferDC, with the launcher image pszImage selected (nothing selected when the image
-// is not loaded). BUG(LD-100) as above.
-CBitmap* CreateImageDC(CDC& dc, HDC hRefDC, const char* pszImage);
+// is not loaded; *pbLoaded, when given, receives GetImageBitmap's result). BUG(LD-100) as above.
+CBitmap* CreateImageDC(CDC& dc, HDC hRefDC, const char* pszImage, BOOL* pbLoaded = NULL);
+
+// A memory DC and the bitmap it held before CreateBufferDC / CreateImageDC (0x14 bytes, the
+// shape the image controls repeat).
+struct IMAGE_DC
+{
+    IMAGE_DC()
+        : pOldBitmap(NULL)
+    {
+    }
+
+    void CreateBuffer(HDC hRefDC, int nWidth, int nHeight)
+    {
+        pOldBitmap = CreateBufferDC(dc, hRefDC, nWidth, nHeight);
+    }
+    BOOL CreateImage(HDC hRefDC, const char* pszImage)
+    {
+        BOOL bLoaded;
+        pOldBitmap = CreateImageDC(dc, hRefDC, pszImage, &bLoaded);
+        return bLoaded;
+    }
+
+    CDC         dc;             // +0
+    CBitmap*    pOldBitmap;     // +10
+};
+
+C_ASSERT(sizeof(IMAGE_DC) == 0x14);
 
 // Deletes a child window object the launcher created with new and clears the pointer.
 template <class T>
@@ -23,3 +49,16 @@ void DeleteWindowObject(T*& pWnd)
         pWnd = NULL;
     }
 }
+
+// The OnMouseMove part of the hover controls: unless bTracking is set, asks for WM_MOUSEHOVER
+// (after 1 ms) and WM_MOUSELEAVE and stores TrackMouseEvent's result in bTracking.
+void TrackMouseHover(HWND hWnd, BOOL& bTracking);
+
+// The PreSubclassWindow part of the hover controls: loads the hand cursor (resource 106) of
+// <windows directory>\Winhlp32.exe into hCursor (left alone when the module does not load),
+// sends it to the control with uSetImage (BM_SETIMAGE / STM_SETIMAGE, IMAGE_CURSOR) and frees
+// the module. nDirSize is the buffer size the original passes to GetWindowsDirectoryA.
+// BUG(LD-120): the cursor is used after its module is freed, and Winhlp32.exe has no cursor
+// 106 on current Windows: hCursor stays NULL and the controls' WM_SETCURSOR handlers hide the
+// mouse pointer.
+void SetWinHelpHandCursor(HWND hWnd, UINT uSetImage, HCURSOR& hCursor, UINT nDirSize);
