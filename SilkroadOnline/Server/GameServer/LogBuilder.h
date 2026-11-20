@@ -160,7 +160,7 @@ int GObjPC_4F2B10(CGObjPC* pPC);
 class CGameReferenceData;
 struct RefSiegeFortress;
 
-int GObj_IsChar(CGObj* pObj);                                   // slot 6 (+0x18), no argument
+// GObj_IsChar (slot 6): GameWorldExtern.h.
 // slot 15 (+0x3C): 1 for an object whose owner (+0x1CD8) is logged ("[His(%s) guild:[%s]").
 int GObj_Slot15(CGObj* pObj);
 DWORD GObj_Slot1(CGObj* pObj);                                  // slot 1 (+0x04), RefObjID

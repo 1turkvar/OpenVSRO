@@ -320,11 +320,12 @@ CGObj* Game_FindListBObject(const DWORD* pdwWorldRegion, int nValue)
     return NULL;
 }
 
-// sub_418110 (value in ecx, character in esi): slot 6 of the character, then slot 309 with the
-// reference entry (+0xD0 map of the reference data); 0 when one of them is missing.
-int Game_ApplyRef0D0(CGObjChar* pChar, DWORD dwValue, DWORD dwRefID, DWORD dwArg)
+// sub_418110 (character in esi): slot 6 of the character (no argument; ecx is the object),
+// then slot 309 with the reference entry (+0xD0 map of the reference data); 0 when one of them
+// is missing.
+int Game_ApplyRef0D0(CGObjChar* pChar, DWORD dwRefID, DWORD dwArg)
 {
-    if (!pChar || !GObjChar_Slot6(pChar, dwValue))
+    if (!pChar || !GObj_IsChar((CGObj*)pChar))
         return 0;
     const BYTE* pRef = GameReferenceData_Find0D0(GetSingleton_CGameReferenceData(), dwRefID);
     if (!pRef)

@@ -1820,6 +1820,8 @@ BOOL CLogBuilder::FillItemLog(CGItem* pItem, const void* pParam, _LogItem* pLog,
         {
             const CReferenceData::RefSkillMap& skills =
                 reinterpret_cast<CReferenceData*>(GetSingleton_CGameReferenceData())->m_mapSkill;
+            // sub_46C1F0: STL_tree_LowerBound_3 compares the key, so this is find() (an
+            // unknown ID gives NULL).
             CReferenceData::RefSkillMap::const_iterator it = skills.find(pLog->m_dw64);
             const RefSkill* pSkill = it == skills.end() ? NULL : it->second;
             // The original pushes all 64 bits of +68; %d prints the low DWORD.

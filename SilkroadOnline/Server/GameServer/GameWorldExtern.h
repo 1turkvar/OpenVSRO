@@ -88,8 +88,9 @@ inline const BYTE* GObj_Field34_18(CGObj* pObj)
 {
     return *(const BYTE**)(*(BYTE**)((BYTE*)pObj + 0x34) + 0x18);
 }
-// slot 6 (+0x18), slot 309 (+0x4D4) of a character (sub_418110).
-int GObjChar_Slot6(CGObjChar* pChar, DWORD dwValue);
+// slot 6 (+0x18, no argument): 1 for a character (sub_418110, FillCharLog / FillItemLog);
+// slot 309 (+0x4D4) of a character (sub_418110).
+int GObj_IsChar(CGObj* pObj);
 int GObjChar_Slot309(CGObjChar* pChar, const BYTE* pRef, DWORD dwValue);
 // slot 256 (+0x400) / slot 233 (+0x3A4) of the objects of list B (sub_418380).
 int GObj_Slot256(CGObj* pObj);
