@@ -17,8 +17,8 @@ class CByteStream;
 class CPCInventory;
 struct FMARKET_INFO;
 
-// The flea market (the stall of a player) of the game server (D:\WORK2005\Source\
-// SilkroadOnline\Server\SR_GameServer\FleaMarket.cpp). The stalls are pool objects of the
+// The flea market (the stall of a player) of the game server (FleaMarket.cpp of
+// SR_GameServer in the original source tree). The stalls are pool objects of the
 // flea market manager (CFMarketManager, 0xCCECC8, GS17); the owner and every visitor point to
 // the stall (+0x1CC4 of the player).
 
