@@ -349,7 +349,7 @@ TESTS =$(BIN)\MsgTest.exe $(BIN)\SynchTest.exe $(BIN)\DebugTest.exe $(BIN)\PoolT
 # SR_ShardManager game worlds (SilkroadOnline\Server\ShardManager): the climate, the game worlds
 # and their layers, siege fortress, flag world and battle arena managers and the schedule jobs.
 # Compiled with SHARD_DEFS and SHARD_APP_INC (directory and inference rule with the social
-# objects below); "nmake shard_world" compiles them, nothing links them yet.
+# objects below); "nmake shard_world" compiles them, "nmake shard" links them.
 SHARD_WORLD_OBJS = $(OBJ)\ShardManager\Climate.obj \
 	$(OBJ)\ShardManager\GameWorld.obj \
 	$(OBJ)\ShardManager\ShardScheduleJob.obj \
@@ -380,8 +380,8 @@ SHARD_WORLD1_OBJS = $(OBJ)\ShardManager\AssociationReputation.obj \
 	$(OBJ)\ShardManager\ClientManagerWorld1.obj
 
 # SR_ShardManager admin queries: the AQ jobs of the service manager console, the shard
-# maintainer and the one-by-one processor. "nmake shard_admin" compiles them, nothing links them
-# yet (the exe link will need wininet.lib for CCgiCallForMuiltiFarmMgr).
+# maintainer and the one-by-one processor. "nmake shard_admin" compiles them (the exe links
+# wininet.lib for CCgiCallForMuiltiFarmMgr).
 SHARD_ADMIN_OBJS = $(OBJ)\ShardManager\AQBase.obj \
 	$(OBJ)\ShardManager\AdminQueryJobs.obj \
 	$(OBJ)\ShardManager\ShardMaintainer.obj \
@@ -399,7 +399,7 @@ SHARD_ADMIN_OBJS = $(OBJ)\ShardManager\AQBase.obj \
 
 # SR_ShardManager shard DB (SM_db): CShardDB (ServerCommon\ShardDB.cpp, the static object, SQL
 # keyword check, connections, table registration) and CTableKeeper. Needs SHARD_REC_OBJS,
-# SHARD_INST_OBJS and SHARD_REFDATA_OBJS; "nmake shard_db" compiles it, nothing links it yet.
+# SHARD_INST_OBJS and SHARD_REFDATA_OBJS; "nmake shard_db" compiles it.
 SHARD_DB_OBJS = $(OBJ)\ServerCommon\TableKeeper.obj $(OBJ)\ServerCommon\ShardDB.obj
 
 # SR_ShardManager main process, client manager and application object (SM_main1, SM_main2,
@@ -545,9 +545,8 @@ $(OBJ)\ServerCommon:
 # SR_ShardManager social classes (SM_social1..4): party info, guilds / alliances / guild manager,
 # crest uploader, messenger, party manager and party matching, training camps, GM levels and
 # votes. ServerCommon parts in $(OBJ)\ServerCommon, the shard manager classes in
-# $(OBJ)\ShardManager. They need classes of other groups (GuildExtern.h, SocialExtern.h);
-# "nmake shard_social" compiles them, nothing links them yet (the exe link will need wininet.lib
-# for CSimpleFTP).
+# $(OBJ)\ShardManager. "nmake shard_social" compiles them (the exe links wininet.lib for
+# CSimpleFTP).
 SHARD_SOCIAL_OBJS = $(OBJ)\ServerCommon\PartyInfo.obj $(OBJ)\ServerCommon\GuildCommon.obj \
                     $(OBJ)\ShardManager\Guild.obj $(OBJ)\ShardManager\GuildCommonShard.obj \
                     $(OBJ)\ShardManager\CrestUploader.obj \
