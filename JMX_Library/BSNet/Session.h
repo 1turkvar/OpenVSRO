@@ -4,6 +4,7 @@
 #include <windows.h>
 #include <string>
 
+#include "BSLib/BSDebug.h"
 #include "BSLib/thread/SynchObject.h"
 
 class CMsg;
@@ -11,6 +12,14 @@ class CSockStream;
 class CTask;
 class IFile;
 struct SECURITY_HANDSHAKE_PARAM;
+
+// Whether CClassLink<T>::Unlink asserts that the list has a head (an instantiation with the
+// check, e.g. the game server's transactions, specialises this with bAssertHead = 1).
+template <class T>
+struct CClassLinkTraits
+{
+    enum { bAssertHead = 0 };
+};
 
 // Intrusive list of all objects of class T (one list per class, kept in statics). An object is
 // linked by Link() (or by the constructor when ms_bAutoLink is set, which it never is). Removing
@@ -66,6 +75,8 @@ public:
             ms_dwIterFlags |= 1;
             ms_pIter = m_pNext;
         }
+        if (CClassLinkTraits<T>::bAssertHead && !ms_pHead)
+            BSAssertFail();
         --ms_nCount;
         if (m_pPrev)
             m_pPrev->m_pNext = m_pNext;
