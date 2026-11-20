@@ -88,7 +88,7 @@ WORD InventoryOp_MoveItem(STORAGE_UPDATE* pUpdate, CGStorage* pStorage)
     pTo->vf316(nMerge);
     if (!pFrom->vf314())
     {
-        GStorage_RemoveItem(pStorage, pUpdate, 0);
+        GStorage_RemoveItemByUpdate(pStorage, pUpdate, 0);
         pUpdate->m_adw38[0] = 0;
         return 1;
     }
@@ -116,8 +116,8 @@ BYTE GObjPC_FindStackSlotByCodeName(const char* pszCodeName, CGObjPC* pPC, int n
     for (int n = nFirst; n < nLast; ++n)
     {
         bySlot = 0xFF;
-        CGItem* pItem = GStorage_FindItemHasSameRefObj(pInventory, nFirst, nLast, pRefObj,
-                                                       &bySlot);
+        CGItem* pItem = GStorage_FindItemHasSameRefObj(pInventory, nFirst, nLast,
+                                                       (RefObjCommon*)pRefObj, &bySlot);
         if (!pItem)
             continue;
         CInstanceItem* pRecord = GItem_GetRecord(pItem);

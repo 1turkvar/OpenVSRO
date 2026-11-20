@@ -11,6 +11,7 @@
 #include "GameServer/GameExtern.h"
 #include "GameServer/GameItem.h"
 #include "GameServer/GameServerExtern.h"
+#include "GameServer/GStorageOP.h"
 
 // The game server's copy of Util_StrCmpNoCase (SR_ShardManager 0x41c0b0, ShardData.cpp): 0 when
 // the strings are equal ignoring case.
@@ -338,7 +339,7 @@ int CGItemCOSSummoner::SendStateToOwner()
     if (!pCOS)
         BSAssertFail();
     CPCInventory* pInventory = (CPCInventory*)((BYTE*)pPC + 0x1C10);
-    BYTE bySlot = Storage_FindItemSlotLogged(pInventory, this, 13);
+    BYTE bySlot = GStorage_FindItemSlotFrom((CGStorage*)pInventory, this, 13);
     if (bySlot == 0xFF)
         BSAssertFail();
     BYTE byState = GetSummonState(pCOS->State);
@@ -362,7 +363,7 @@ void CGItemCOSSummoner::SetEngagedCOS(CInstanceCOS* pCOS)
         CTimeSpan span = timeEnd - now;
         CGObjPC* pPC = (CGObjPC*)m_pOwner;
         CPCInventory* pInventory = (CPCInventory*)((BYTE*)pPC + 0x1C10);
-        BYTE bySlot = Storage_FindItemSlotLogged(pInventory, this, 13);
+        BYTE bySlot = GStorage_FindItemSlotFrom((CGStorage*)pInventory, this, 13);
         if (bySlot == 0xFF)
             BSAssertFail();
         GObjPC_SendItemChange(pInventory, m_pOwner, bySlot, 0x80, 0, span.m_lSpan);

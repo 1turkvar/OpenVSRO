@@ -25,7 +25,7 @@ BYTE CGPCInventoryOP::RandomSelectNonEmptySlotForDeathPenalty(CGStorage* pStorag
         if (nSlot == 6 || nSlot == 8 ||
             (nSlot == 7 && vecSlots.at(7) && GObj_Cast(vecSlots.at(nSlot))->IsBullet()))
             nSlot = rand() % 6;
-        if (GStorage_IsMovableItem(vecSlots.at(nSlot)) == 1)
+        if (CGStorage::IsMovableItem(vecSlots.at(nSlot)) == 1)
             return (BYTE)nSlot;
     }
     int nCount = GStorage_GetSlotCount(pStorage);
@@ -40,7 +40,7 @@ BYTE CGPCInventoryOP::RandomSelectNonEmptySlotForDeathPenalty(CGStorage* pStorag
             ++nFound;
         if (nFound == nPick)
         {
-            if (!GStorage_IsMovableItem(vecSlots.at(nSlot)))
+            if (!CGStorage::IsMovableItem(vecSlots.at(nSlot)))
                 return 0xFF;
             return (BYTE)nSlot;
         }

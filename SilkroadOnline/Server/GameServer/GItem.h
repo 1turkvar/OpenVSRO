@@ -280,10 +280,9 @@ int InstanceItem_845BA0(CInstanceItem* pRecord);
 BYTE InstanceItem_AttachRentInfo(CInstanceItem* pRecord, CInstanceRentItemInfo* pRentInfo);
 // GS203: sub_9742D0 (record in ecx; -1, string pushed): the UPDATE statement of the dirty groups.
 void DBRecord_BuildUpdateQuery(CDBRecord* pRecord, int nGroups, std::string* pstrQuery);
-// GS28: sub_4B84F0 (inventory in esi; item, first slot pushed): the slot of the item from
-// byFirstSlot on (logged, 0xFF when it is not there).
+// sub_4B84F0 (CGStorage::FindItemSlot from a first slot): GStorage_FindItemSlotFrom, GStorageOP.h.
+
 class CPCInventory;
-BYTE Storage_FindItemSlotLogged(CPCInventory* pInventory, CGItem* pItem, BYTE byFirstSlot);
 // GS35: sub_4EFA00 (inventory in esi): the changed item of the slot to the player (byMask selects
 // the field: 0x20 the item, 0x40 the COS state byte, 0x80 the remaining seconds).
 int GObjPC_SendItemChange(CPCInventory* pInventory, CGObj* pOwner, BYTE bySlot, BYTE byMask,

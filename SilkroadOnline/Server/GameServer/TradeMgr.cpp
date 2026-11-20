@@ -228,7 +228,7 @@ BOOL TRADE_INFO::AssignReceiverSlots()
              it != side.listItem.end(); ++it)
         {
             trade_item* pEntry = *it;
-            BYTE bySlot = Inventory_FindFreeSlot(pInventory, nFirstSlot);
+            BYTE bySlot = GStorage_FindFirstEmptySlot((CGStorage*)pInventory, nFirstSlot);
             if (bySlot == 0xFF)
                 return FALSE;
             pEntry->m_by09 = bySlot;

@@ -134,7 +134,7 @@ WORD CBuyBackList::BuyBack(CGObjPC* pPC, CMsg* pMsg)
     if (GObjPC_GetRecord(pPC)->RemainGold < pItem->m_nPrice)
         return 0x180F;
     CPCInventory* pInventory = GObjPC_GetInventory(pPC);
-    BYTE bySlot = Inventory_FindFreeSlot(pInventory, 13);
+    BYTE bySlot = GStorage_FindFirstEmptySlot((CGStorage*)pInventory, 13);
     if (bySlot == 0xFF)
         return 0x1807;
     CDBRecord* pSource = DBRecord_Clone(pItem);
@@ -170,7 +170,7 @@ WORD CBuyBackList::BuyBack(CGObjPC* pPC, CMsg* pMsg)
         return 1;
     }
     updater.m_byOperation = 0xFF;
-    Inventory_UndoUpdate(pInventory, &updater, 1);
+    GStorage_RemoveItemByUpdate((CGStorage*)pInventory, &updater, 1);
     pJob->ReturnToPool();
     return 0x1811;
 }

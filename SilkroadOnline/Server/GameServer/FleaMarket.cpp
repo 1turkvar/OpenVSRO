@@ -388,7 +388,7 @@ WORD CFleaMarket::SellFMarketItem(BYTE byIndex, CGObjPC* pBuyer)
         pEntry->m_bySlot = pSlot->bySlot;
         pEntry->m_n10 = pSlot->nSerial;
     }
-    pEntry->m_by09 = Inventory_FindFreeSlot(pInventory, 13);
+    pEntry->m_by09 = GStorage_FindFirstEmptySlot((CGStorage*)pInventory, 13);
     BYTE byItemIndex;
     m_Trade.AddItem(GObjChar_GetObjectID((CGObjChar*)m_pOwner), pEntry, &byItemIndex);
     if (m_Trade.dw8C >= FMARKET_INFO::SLOT_COUNT)

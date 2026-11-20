@@ -70,7 +70,8 @@ C_ASSERT(FIELD_OFFSET(CChunkAllocatorST<CGItemCOSSummoner>, m_FreeQue) == 0x10);
 // ---------------------------------------------------------------------------------------------
 // Provided by the player parts (CGObjPC, GS35 and later)
 
-// sub_4B84F0 (Storage_FindItemSlotLogged) and sub_4EFA00 (GObjPC_SendItemChange): GItem.h.
+// sub_4B84F0 (GStorage_FindItemSlotFrom): GStorageOP.h; sub_4EFA00 (GObjPC_SendItemChange):
+// GItem.h.
 // sub_4EB2C0 (player in ecx, reference object in eax): 1 when the player may summon the COS of
 // the reference object, otherwise the error code.
 WORD GObjPC_CanSummonCOS(CGObjPC* pPC, const RefObjCommon* pRefCOS);

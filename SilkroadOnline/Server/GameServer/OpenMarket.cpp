@@ -529,7 +529,7 @@ BOOL COpenMarketAgent::PutonGoods(GoodsList* pGoods, CGObjPC* pPC)
 
 WORD COpenMarketAgent::PutoutItemWithDBIDX(CGObjPC* pPC, DWORD dwPersnalID, GoodsList* pOut)
 {
-    BYTE bySlot = Inventory_FindFreeSlot(GObjPC_GetInventory(pPC), 13);
+    BYTE bySlot = GStorage_FindFirstEmptySlot((CGStorage*)GObjPC_GetInventory(pPC), 13);
     if (bySlot == 0xFF)
         return 0x700E;
     GoodsList::iterator it = std::find_if(m_listGoods.begin(), m_listGoods.end(),
@@ -607,7 +607,7 @@ WORD COpenMarketAgent::PutoutItemOverTime(CGObjPC* pPC, GoodsList* pOut)
                       pGoods->PersnalID, pGoods->Status, dwJID);
             return 2;
         }
-        BYTE bySlot = Inventory_FindFreeSlot(GObjPC_GetInventory(pPC), byFrom);
+        BYTE bySlot = GStorage_FindFirstEmptySlot((CGStorage*)GObjPC_GetInventory(pPC), byFrom);
         if (bySlot == 0xFF)
             return 1;
         pGoods->m_bySlot = bySlot;
@@ -912,7 +912,7 @@ void COpenMarketMgr::OnPurchaseGoodsReq(DWORD dwObjectID, CMsg* pMsg)
             }
             else
             {
-                BYTE bySlot = Inventory_FindFreeSlot(GObjPC_GetInventory(pPC), 13);
+                BYTE bySlot = GStorage_FindFirstEmptySlot((CGStorage*)GObjPC_GetInventory(pPC), 13);
                 if (bySlot == 0xFF)
                 {
                     wResult = 0x700E;

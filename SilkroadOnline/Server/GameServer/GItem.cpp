@@ -831,7 +831,7 @@ void GItem_UseRepairCount(CGItem* pItem)
     if (pOwner)
     {
         CPCInventory* pInventory = GObjPC_GetInventory((CGObjPC*)pOwner);
-        BYTE bySlot = Storage_FindItemSlotLogged(pInventory, pItem, 0);
+        BYTE bySlot = GStorage_FindItemSlotFrom((CGStorage*)pInventory, pItem, 0);
         if (bySlot == 0xFF)
             BSAssertFail();
         GObjPC_SendItemChange(pInventory, pOwner, bySlot, 0x20, 0, 0);

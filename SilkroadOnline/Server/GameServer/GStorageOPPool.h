@@ -90,10 +90,7 @@ BOOL GItem_Slot323(CGItem* pItem);
 // sub_4B3660 (__stdcall): CParamKeeper::RemoveFromAllAndNotify of the keeper (+0x1EC of the
 // player), the item is the key.
 void ParamKeeper_RemoveFromAllAndNotify(void* pKeeper, DWORD dwKey);
-// sub_4B7CF0 (item in eax): CGStorage::IsMovableItem.
-BOOL GStorage_IsMovableItem(CGItem* pItem);
-// sub_4B7F10 (storage in esi, slot pushed): CGStorage::PopItem.
-CGItem* GStorage_PopItem(CGStorage* pStorage, int nSlot);
+// sub_4B7CF0 (CGStorage::IsMovableItem) / sub_4B7F10 (GStorage_PopItem): GStorage.h.
 
 // GS25 / the player part: owner slots 314 (+0x4E8) and 334 (+0x538).
 void GObjChar_Slot314(CGObj* pOwner);

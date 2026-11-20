@@ -10,6 +10,7 @@
 #include "GameServer/AQBase.h"
 #include "GameServer/GObj.h"
 #include "GameServer/GStorage.h"
+#include "GameServer/GStorageOP.h"
 #include "GameServer/StorageUpdate.h"
 
 class CGObjChar;
@@ -163,10 +164,8 @@ bool AQ_ExecRentInfo(const std::string& strQuery, const char* pszFunction, int n
 
 // sub_4B8000 (CGStorage::GetItem): GStorage_GetItem, GStorage.h.
 
-// sub_4B87F0 (storage in eax; 13, -1 pushed; GStorage.cpp CGStorage::CountEmptySlot): the
-// number of empty slots from nFirstSlot on; 0 (asserted) without an owner (+0x14) or when the
-// storage type (+0x18) is unknown (logged with the owner's name). Defined in GStorageOP.cpp.
-int GStorage_CountEmptySlot(CGStorage* pStorage, int nFirstSlot, int nMinusOne);
+// sub_4B87F0 (CGStorage::CountEmptySlot; 13, -1 pushed): GStorage_CountEmptySlot, GStorageOP.h.
+
 // +0x18 of a storage (asserted 0 for operation 4 of a move).
 inline DWORD GStorage_Field18(CGStorage* pStorage)
 {

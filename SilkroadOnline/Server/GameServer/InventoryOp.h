@@ -3,6 +3,7 @@
 #include <windows.h>
 
 #include "GameServer/GObj.h"
+#include "GameServer/GStorageOP.h"
 
 class CGItem;
 class CGObjPC;
@@ -38,22 +39,7 @@ WORD InventoryOp_PickItem(CGItem* pItem, CGObjPC* pPC, STORAGE_UPDATE* pUpdate);
 WORD InventoryOp_DropItem(CGObjPC* pPC, STORAGE_UPDATE* pUpdate);
 
 // ---------------------------------------------------------------------------------------------
-// Provided by GS28: the CGStorage methods of the rest of GStorage.cpp these operations call.
-
-// sub_4B80F0 (storage in esi; slots pushed; CGStorage::SwapItem)
-BOOL GStorage_SwapItem(CGStorage* pStorage, int nFrom, int nTo);
-// sub_4B81E0 (storage in esi; update, 0 pushed; CGStorage::RemoveItem)
-BOOL GStorage_RemoveItem(CGStorage* pStorage, STORAGE_UPDATE* pUpdate, int nArg);
-// sub_4B8260 (storage in esi, first slot pushed; CGStorage::FindFirstEmptySlot)
-BYTE GStorage_FindFirstEmptySlot(CGStorage* pStorage, int nFirst);
-// sub_4B8350 (storage in esi; item, first slot, out slot pushed; CGStorage::FindSameItem)
-CGItem* GStorage_FindSameItem(CGStorage* pStorage, CGItem* pItem, int nFirst, BYTE* pbySlot);
-// sub_4B8460 (storage in esi; first, last, reference object, out slot pushed;
-// CGStorage::FindItemHasSameRefObj)
-CGItem* GStorage_FindItemHasSameRefObj(CGStorage* pStorage, int nFirst, int nLast,
-                                       const BYTE* pRefObj, BYTE* pbySlot);
-// sub_4B8670 (storage in esi; slot, item pushed; CGStorage::CountCanBeMerged)
-int GStorage_CountCanBeMerged(CGStorage* pStorage, int nSlot, CGItem* pItem);
+// sub_4B80F0 .. sub_4B8670 (the CGStorage calls into the operations, GS28): GStorageOP.h.
 
 // Provided by the CGItemExpendable part: slot 325 (+0x514) of the stack item (CGItem has 325
 // slots; GItem.h).
