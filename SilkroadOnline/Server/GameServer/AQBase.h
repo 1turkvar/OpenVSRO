@@ -32,6 +32,7 @@ enum
     AQ_TYPE_BRUTAL_QUERY        = 6,
     AQ_TYPE_QUEST_DATA_MANAGER  = 7,
     AQ_TYPE_GDB_SELECTOR        = 9,
+    AQ_TYPE_TIMED_JOB           = 10, // also AQ_TimedJobForPet
     AQ_TYPE_GUILD_QUERY         = 11,
     AQ_TYPE_GAME_WORLD          = 12,
     AQ_TYPE_MUTATED_ITEM        = 14,
@@ -78,9 +79,10 @@ public:
 C_ASSERT(FIELD_OFFSET(AQ_Base, m_nType) == 0x20);
 C_ASSERT(sizeof(AQ_Base) == 0x28);
 
-// The per-class part of a job.
-template <class T>
-class CGameAQJobT : public AQ_Base
+// The per-class part of a job. TBase is the job class it derives from (AQ_TimedJobForPet
+// derives from AQ_TimedJob and has a pool of its own).
+template <class T, class TBase = AQ_Base>
+class CGameAQJobT : public TBase
 {
 public:
     // vf03 of every AQ class (AQ_AvatarSpecial::vf03 0x4393e0 and the others): a job with an
@@ -119,6 +121,11 @@ public:
     template <> CChunkAllocatorST<T> CGameAQJobT<T>::s_Pool
 #define AQ_JOB_POOL(T) \
     template <> CChunkAllocatorST<T> CGameAQJobT<T>::s_Pool(NULL, 0, 500, #T)
+// The same for a job class derived from another job class B.
+#define AQ_JOB_POOL_DECL_EX(T, B) \
+    template <> CChunkAllocatorST<T> CGameAQJobT<T, B>::s_Pool
+#define AQ_JOB_POOL_EX(T, B) \
+    template <> CChunkAllocatorST<T> CGameAQJobT<T, B>::s_Pool(NULL, 0, 500, #T)
 
 // The return-true stub 0x455eb0 in the OnComplete / OnFail slots of the jobs without an answer.
 #define AQ_JOB_RETURN_TRUE(name) \
