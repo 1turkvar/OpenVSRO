@@ -2168,9 +2168,12 @@ CReferenceData::~CReferenceData()
     m_vecGameWorldPosition.clear();
     if (!m_mapServerEvent.empty())
         RefData_DeleteValues(m_mapServerEvent);
+    // The event ID -> reward ID index is only cleared together with the rewards.
     if (!m_mapServerEventReward.empty())
+    {
         RefData_DeleteValues(m_mapServerEventReward);
-    m_mmapServerEventRewardID.clear();
+        m_mmapServerEventRewardID.clear();
+    }
     RefData_DeleteValues(m_mapQuestReward);
     for (RefQuestRewardItemsMap::iterator it = m_mapQuestRewardItems.begin();
          it != m_mapQuestRewardItems.end(); ++it)
