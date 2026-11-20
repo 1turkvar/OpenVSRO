@@ -2,6 +2,7 @@
 
 #include "BSNet/Msg.h"
 #include "GameServer/CmdSource.h"
+#include "GameServer/GObjExtern.h"
 #include "GameServer/GameServerExtern.h"
 #include "GameServer/GameWorldExtern.h"
 
