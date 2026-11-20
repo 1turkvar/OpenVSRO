@@ -2,12 +2,20 @@
 
 #include <winsock2.h>
 #include <windows.h>
+#include <string>
 
+class CDateTime;
 class CGItem;
 class CGObjChar;
 class CGObjPC;
+class CGameReferenceData;
+class CGameWorld;
 class CGameWorldMgr;
+class CMsg;
+class sDataStream;
+struct RefSkill;
 struct sGameWorldCreateParam;
+namespace Quest { class CQuestManager; }
 
 // GItemExpendableUse.cpp: the use of expendable items (CGItemExpendable slots 306 .. 309 and
 // CUsedItemLimit::vf07, GS23): the checks and effects by item type. The results are the
@@ -23,6 +31,20 @@ BOOL GItemExpendable_IsFullStack(CGItem* pItem);
 // dwRecoverRate percent of the maximum. 6279 when the player is not dead.
 WORD GItemExpendable_UseResurrection(DWORD dwAmount, CGObjChar* pPC, DWORD dwExpRate,
                                      DWORD dwRecoverRate);
+// sub_49F590 (__thiscall on the player, NULL for the owner of the item; CGItemExpendable::vf309):
+// the data stream tags of the item (RefObjItemLinkTables::mapAll): each registers a timed job
+// of the player (UIU1 3-3-13 TypeID4 4 kind 3, 3-3-3-10 kind 10; USU1 / PSU1 kind 0; the
+// others kind 5) and tells the timed job manager. 1 after the last tag, 2 / 5 / 6292 on failure.
+WORD GItemExpendable_UseDataStreams(CGObjPC* pPC, CGItem* pItem, int* pnMinutes);
+// sub_4A00C0 (packet in eax, player in ebx, Params[0] / [1] pushed; CGItemExpendable::vf307
+// TypeID4 3, CUsedItemLimit::vf07): the return scroll. The packet holds the kind: 2 / 3 the
+// return points A / B, 7 an optional teleport (its DWORD ID follows).
+WORD GItemExpendable_UseReturnScroll(CMsg* pMsg, CGObjPC* pPC, int nParam0, int nParam1);
+// sub_4A0380 (player in ebx; Params[0] / [1] and the descriptions of Params[2] / [3] pushed;
+// vf307 TypeID4 1, CUsedItemLimit::vf07): the resurrection ("RESURRECT") or thief den
+// ("THIEFDEN", the teleport of the object named by Params[3]) scroll.
+WORD GItemExpendable_UseResurrectScroll(CGObjPC* pPC, int nParam0, int nParam1,
+                                        const std::string* pDesc2, const std::string* pDesc3);
 // sub_4A05B0 (player in esi; CUsedItemLimit::vf07): the check of the Hwan item: 2 without a
 // player, 6281 dead, 6350 body mode 1, 6206 with RemainHwanCount 5, else 1.
 WORD GItemExpendable_CheckHwanItem(CGObjChar* pPC);
@@ -62,3 +84,41 @@ void GObjPC_4E4D00(CGObjChar* pPC, BYTE byValue, int nZero);
 // moves the player in; 1 on success, 7 when the world is full.
 WORD GameWorldMgr_CreateInstanceWorld(CGObjChar* pPC, CGameWorldMgr* pMgr, const DWORD* pdwKey,
                                       sGameWorldCreateParam* pParam);
+
+// ---------------------------------------------------------------------------------------------
+// For sub_49F590, sub_4A00C0 and sub_4A0380
+
+// Provided by GS23: sub_49F090 (item and player pushed, callee cleans; the player may be NULL):
+// the checks of the data stream tags; 1 when the item may be used.
+WORD __stdcall GItemExpendable_CheckDataStreams(CGItem* pItem, CGObjPC* pPC);
+// Provided by GS23: sub_49EF00 (player in eax, item in edi; the two pointers pushed): the
+// minutes left of the item into *pnMinutes, added to *pdtEnd.
+void GItemExpendable_AddRemainMinutes(CGObjPC* pPC, CGItem* pItem, int* pnMinutes,
+                                      CDateTime* pdtEnd);
+// Provided by GS161: sub_864AA0 (stream in eax): the status kind of a BCS1 tag by its name
+// ("INC_INVENTORY_SIZE"), 0 (asserted) for any other.
+BYTE BufCharacterStatus_GetKind(const sDataStream* pStream);
+// Provided by GS59: sub_580900 (name in ecx, manager pushed): the quest of the code name (DWORD
+// +4 its ID), NULL without one.
+const BYTE* QuestManager_FindQuestByName(const char* pszName, Quest::CQuestManager* pMgr);
+// Provided by GS22 (GItemMonsterCapsule.h): sub_495690 (reference data in eax, name in edi):
+// the skill (DWORD +4 its ID, +0x280 the pointer to its duration in ms), NULL without one.
+const RefSkill* GameReferenceData_FindSkillByCodeName(CGameReferenceData* pRef,
+                                                      const std::string& strCodeName);
+// Provided by GS22 (GItemCOSSummoner.h): sub_4B84F0 (inventory +0x1C10 in esi, __stdcall).
+BYTE Inventory_FindItemSlot(void* pInventory, CGItem* pItem, BYTE byFirstSlot);
+// Provided by GS91: slot 5 (+0x14) of the timed job manager of a player (8 arguments pushed):
+// the notice of an item timed job (0x79 / 0x6E).
+void TimedJobMgr_NotifyItemJob(void* pMgr, DWORD dwOp, BYTE bySlot, BYTE byValue,
+                               DWORD dwRefObjID, DWORD dwTag, DWORD dwZero, DWORD dwID,
+                               DWORD dwZero2);
+// Provided by GS76: sub_5F6C90 (manager in ecx, position DWORD pushed): slot 30 (+0x78) of the
+// game world of the position's world ID (asserted FALSE without one); a world the item may not
+// be used in.
+BOOL GameWorldMgr_Sub5F6C90(CGameWorldMgr* pMgr, DWORD dwWorldRegion);
+// Provided by GS76: slot 21 (+0x54) of a game world (CGameWorld: 1; CDataDrivenGameWorld
+// 0x60A230): FALSE with the error code in *pdwResult when the player may not go there.
+BOOL GameWorld_Slot21(CGameWorld* pWorld, CGObjPC* pPC, DWORD* pdwResult);
+// Util_StrCmpNoCase (0x41C0B0, ShardManager\ShardData.h; the second string in esi): 0 when
+// equal.
+int Util_StrCmpNoCase(const char* psz1, const char* psz2);

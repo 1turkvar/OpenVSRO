@@ -258,12 +258,16 @@ BYTE* GObjChar_GetStateBlock(CGObjChar* pChar);
 WORD GObjChar_GetHomeRegion(CGObjChar* pChar);
 const float* GObjChar_GetHomePos(CGObjChar* pChar);
 // sub_4DF290 / sub_4E0130 / sub_4E01C0: the return points (the last two FALSE without one).
+// sub_4E0130 / sub_4E01C0: character in ecx, region in edx, position in eax, world pushed
+// (ret 4); the WORD / 3 floats of the record +0xCC / +0xD0 / +0xEE (B: +0xDC / +0xE0 / +0xF0).
 void GObjChar_ReturnToTown(CGObjChar* pChar, int nZero);
 BOOL GObjChar_GetReturnPointA(CGObjChar* pChar, WORD* pwRegion, float* pPos, WORD* pwWorld);
 BOOL GObjChar_GetReturnPointB(CGObjChar* pChar, WORD* pwRegion, float* pPos, WORD* pwWorld);
 // sub_4E0B20 / sub_4E0B50 / sub_4E0C10 / sub_4E0C60 / sub_4F0C90
+// sub_4E0B50: character in eax, dwData in edi (freed when the teleport state equals b2 and dw
+// is 5), the other four pushed (ret 0x10).
 void GObjChar_4E0B20(CGObjChar* pChar, BYTE byValue);
-void GObjChar_4E0B50(CGObjChar* pChar, BYTE b1, BYTE b2, BYTE b3, float f, DWORD dw);
+void GObjChar_4E0B50(CGObjChar* pChar, DWORD dwData, BYTE b2, BYTE b3, float f, DWORD dw);
 void GObjChar_4E0C10(CGObjChar* pChar, BYTE byValue);
 void GObjChar_4E0C60(CGObjChar* pChar, BYTE byValue);
 void GObjChar_4F0C90(CGObjChar* pChar);
