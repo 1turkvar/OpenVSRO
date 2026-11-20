@@ -1314,6 +1314,7 @@ public:
     typedef std::map<std::string, RefShardContentConfig*>       RefShardContentConfigMap;
     typedef std::map<std::string, RefUIString*>                 RefUIStringMap;
     typedef std::multimap<int, RefTriggerBind*>                 RefTriggerBindMap;
+    typedef std::map<int, RefTriggerBind*>                      RefTriggerBindUniqueMap;
     typedef std::map<int, RefTriggerCategory*>                  RefTriggerCategoryMap;
     typedef std::map<int, RefTrigger*>                          RefTriggerMap;
     typedef std::multimap<int, RefTriggerVariable*>             RefTriggerVariableMap;
@@ -1529,7 +1530,7 @@ public:
     RefTriggerActionMap         m_mapTriggerAction;                 // +C18
     RefTriggerConditionParamMap m_mapTriggerConditionParam;         // +C24  by GroupCodeName128
     RefTriggerActionParamMap    m_mapTriggerActionParam;            // +C30  by GroupCodeName128
-    RefTriggerBindMap           m_mmapGameWorldBindGameWorldGroup;  // +C3C
+    RefTriggerBindUniqueMap     m_mapGameWorldBindGameWorldGroup;   // +C3C  unique keys (0x4b23e0)
     RefGameWorldGroupMap        m_mapGameWorldGroup;                // +C48
     RefGameWorldGroupConfigMap  m_mapGameWorldGroupConfig;          // +C54  by GroupCodeName128
 };
@@ -1647,7 +1648,7 @@ REF_MEMBER_AT(m_mapTriggerCondition, 0xC0C);
 REF_MEMBER_AT(m_mapTriggerAction, 0xC18);
 REF_MEMBER_AT(m_mapTriggerConditionParam, 0xC24);
 REF_MEMBER_AT(m_mapTriggerActionParam, 0xC30);
-REF_MEMBER_AT(m_mmapGameWorldBindGameWorldGroup, 0xC3C);
+REF_MEMBER_AT(m_mapGameWorldBindGameWorldGroup, 0xC3C);
 REF_MEMBER_AT(m_mapGameWorldGroup, 0xC48);
 REF_MEMBER_AT(m_mapGameWorldGroupConfig, 0xC54);
 #undef REF_MEMBER_AT

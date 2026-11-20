@@ -1110,7 +1110,8 @@ static const PFN_REF_BUILD s_apfnBuild[REF_TABLE_SLOT_COUNT] =
               std::string, GroupCodeName128),
     REF_KEYED(RefTriggerActionParam, RefTriggerActionParamMap, m_mapTriggerActionParam,
               std::string, GroupCodeName128),
-    REF_KEYED(RefTriggerBind, RefTriggerBindMap, m_mmapGameWorldBindGameWorldGroup, int, ID1),
+    REF_KEYED(RefTriggerBind, RefTriggerBindUniqueMap, m_mapGameWorldBindGameWorldGroup, int,
+              ID1),
     REF_KEYED(RefGameWorldGroup, RefGameWorldGroupMap, m_mapGameWorldGroup, int, ID),
     REF_KEYED(RefGameWorldGroupConfig, RefGameWorldGroupConfigMap, m_mapGameWorldGroupConfig,
               std::string, GroupCodeName128),                               // 0x7B
