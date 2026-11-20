@@ -497,7 +497,8 @@ $(OBJ)\ServerCommon:
 # votes. ServerCommon parts in $(OBJ)\ServerCommon, the shard manager classes in
 # $(OBJ)\ShardManager. "nmake shard_social" compiles them (the exe links wininet.lib for
 # CSimpleFTP).
-SHARD_SOCIAL_OBJS = $(OBJ)\ServerCommon\PartyInfo.obj $(OBJ)\ServerCommon\GuildCommon.obj \
+SHARD_SOCIAL_OBJS = $(OBJ)\ServerCommon\PoolObject.obj \
+                    $(OBJ)\ServerCommon\PartyInfo.obj $(OBJ)\ServerCommon\GuildCommon.obj \
                     $(OBJ)\ShardManager\Guild.obj $(OBJ)\ShardManager\GuildCommonShard.obj \
                     $(OBJ)\ShardManager\CrestUploader.obj \
                     $(OBJ)\ShardManager\Messenger.obj $(OBJ)\ShardManager\PartyManager.obj \
