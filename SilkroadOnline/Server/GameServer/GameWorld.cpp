@@ -18,46 +18,6 @@
 // The objects of the game world: the entry of a player, the removal of an object, the items on
 // the ground and the save queries of the shutdown.
 
-namespace
-{
-
-// The argument of the removal event (on the stack of CGame::RemoveObject, 0x94 bytes): the
-// values are packed into a 0x80-byte buffer. A write past the capacity or into a locked
-// argument asserts and is done anyway.
-class CGameEventArg : public CEventArg
-{
-public:
-    CGameEventArg()
-        : m_bWritten(0), m_bLocked(0), m_dwPos(0), m_dwCapacity(0x80), m_dwSize(0)
-    {
-        memset(m_abData, 0, sizeof(m_abData));
-    }
-
-    void WriteDWORD(DWORD dwValue)
-    {
-        if (m_dwPos + 4 > m_dwCapacity)
-            BSAssertFail();
-        if (m_bLocked == 1)
-            BSAssertFail();
-        m_bWritten = 1;
-        *(DWORD*)(m_abData + m_dwPos) = dwValue;
-        m_dwPos += 4;
-        m_dwSize += 4;
-    }
-
-    BYTE    m_bWritten;             // +04
-    BYTE    m_bLocked;              // +05
-    BYTE    m_abData[0x80];         // +06
-    DWORD   m_dwPos;                // +88
-    DWORD   m_dwCapacity;           // +8C
-    DWORD   m_dwSize;               // +90
-};
-
-C_ASSERT(FIELD_OFFSET(CGameEventArg, m_abData) == 0x06);
-C_ASSERT(FIELD_OFFSET(CGameEventArg, m_dwPos) == 0x88);
-C_ASSERT(sizeof(CGameEventArg) == 0x94);
-
-} // namespace
 
 // CGame::EnterWorld (0x417240, ecx: game, edx: entry)
 BOOL CGame::EnterWorld(LobbyEntry* pEntry)
