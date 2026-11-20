@@ -10,6 +10,7 @@
 #include "GameServer/GameExtern.h"
 #include "GameServer/GameServerExtern.h"
 #include "GameServer/GameWorldExtern.h"
+#include "GameServer/LogBuilder.h"
 
 #include <strsafe.h>
 
@@ -473,7 +474,7 @@ bool AQ_OpenMarket::DoWorkInsert()
         if (!OpenMarket_Exec(*it, &params, "AQ_OpenMarket::DoWorkInsert", 194, 202, NULL))
             return false;
         (*itGoods)->PersnalID = OpenMarket_SecondParam(&params);
-        Manager_D6A94C_LogOpenMarketGoods(GetSingleton_D6A94C(), 0xA3, pPC, *itGoods);
+        GetSingleton_CLogBuilder()->LogOpenMarketGoods(0xA3, pPC, *itGoods);
     }
     if (!UpdateGold())
     {
@@ -503,7 +504,7 @@ bool AQ_OpenMarket::DoWorkReceipt()
         if (!OpenMarket_Exec(*it, &params, "AQ_OpenMarket::DoWorkReceipt",
                              (int)(INT_PTR)OPEN_MARKET_SOURCE_FILE, 571, NULL))
             return false;
-        Manager_D6A94C_LogOpenMarketGoods(GetSingleton_D6A94C(), 0xA7, pPC, *itGoods);
+        GetSingleton_CLogBuilder()->LogOpenMarketGoods(0xA7, pPC, *itGoods);
     }
     if (!UpdateGold())
     {
@@ -536,7 +537,7 @@ bool AQ_OpenMarket::DoWorkCancle()
             BSAssertFail();
             return false;
         }
-        Manager_D6A94C_LogOpenMarketGoods(GetSingleton_D6A94C(), 0xA4, pPC, *itGoods);
+        GetSingleton_CLogBuilder()->LogOpenMarketGoods(0xA4, pPC, *itGoods);
     }
     return true;
 }

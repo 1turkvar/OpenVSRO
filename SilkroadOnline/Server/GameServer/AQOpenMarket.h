@@ -204,13 +204,8 @@ void OpenMarketGoods_Release(openmarket_goods** ppGoods);
 void OpenMarketMgr_OnQueryDone(COpenMarketMgr* pMgr, AQ_OpenMarket* pJob, BOOL bSucceeded);
 
 // ---------------------------------------------------------------------------------------------
-// Provided by GS15 (the manager 0xD6A94C) and GS19 / GS20 (CGObj)
+// Provided by GS19 / GS20 (CGObj)
 
-class CManager_D6A94C;
-// sub_468D60 (operation in cl, player in edx, goods pushed; the manager is asserted by the
-// caller but not passed): the item log of the goods (0xA3 insert, 0xA4 cancel, 0xA7 receipt).
-void Manager_D6A94C_LogOpenMarketGoods(CManager_D6A94C* pMgr, BYTE byOperation, CGObjPC* pPC,
-                                       openmarket_goods* pGoods);
 // CGObj::vf225 (0x4823e0, slot 225 +0x384): clears dirty group nGroup (0 .. 63, asserted) of
 // the object's record (+0x34).
 void GObj_ClearRecordDirty(CGObjPC* pPC, unsigned int nGroup);

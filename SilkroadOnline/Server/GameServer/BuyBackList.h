@@ -88,9 +88,6 @@ void InstanceItem_WriteExtra(CInstanceItem* pItem, CByteStream* pStream, int nMo
 // Provided by GS35: sub_4E7350 (job in eax, 1) posts the job (FALSE on failure).
 class AQ_Base;
 BOOL GameDBJob_Post(AQ_Base* pJob, int nOne);
-// sub_468BB0 (the updater in ecx, after the getter of 0xD6A94C): the update is handed on.
-class CManager_D6A94C;
-void Manager_D6A94C_OnStorageUpdated(CManager_D6A94C* pMgr, STORAGE_UPDATE* pUpdate);
 
 // ---------------------------------------------------------------------------------------------
 // Provided by GS34 / GS41 (CGObjPC), GS20 (CGObjFactory) and the inventory part

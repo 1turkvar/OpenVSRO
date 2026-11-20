@@ -9,6 +9,7 @@
 #include "GameServer/AQStorageUpdater.h"
 #include "GameServer/GameExtern.h"
 #include "GameServer/GameWorldExtern.h"
+#include "GameServer/LogBuilder.h"
 
 // The binding options of an item are records of table slot 51 (_BindingOptionWithItem).
 static const int BUYBACK_BINDING_OPTION_TABLE = 0x33;
@@ -165,7 +166,7 @@ WORD CBuyBackList::BuyBack(CGObjPC* pPC, CMsg* pMsg)
     AQ_StorageUpdater* pJob = AQ_StorageUpdater::Alloc();
     if (pJob->Init(&updater) && GameDBJob_Post(pJob, 1))
     {
-        Manager_D6A94C_OnStorageUpdated(GetSingleton_D6A94C(), &updater);
+        GetSingleton_CLogBuilder()->LogStorageUpdate(&updater);
         return 1;
     }
     updater.m_byOperation = 0xFF;

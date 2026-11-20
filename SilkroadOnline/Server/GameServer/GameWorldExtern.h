@@ -119,11 +119,6 @@ DWORD GObjFactory_Release(CGObjFactory* pFactory, CGObj* pObj);
 // sub_5BF150 (party manager, the party ID, player): the player joins the party of the entry.
 class CPartyManager;
 void PartyManager_RejoinParty(CPartyManager* pMgr, DWORD dwPartyID, CGObjPC* pPC);
-// sub_466F90 (0, player, 9, 0, 0) of the manager 0xD6A94C.
-class CManager_D6A94C;
-extern CManager_D6A94C* g_pD6A94C;
-GAME_SINGLETON_GETTER(CManager_D6A94C, GetSingleton_D6A94C, g_pD6A94C)                 // 0x41CE40
-void Manager_D6A94C_466F90(int nZero, CGObjPC* pPC, int nNine, int nZero2, int nZero3);
 
 // ---------------------------------------------------------------------------------------------
 // Provided by GS121 (the reference data) / GS125 (the database)

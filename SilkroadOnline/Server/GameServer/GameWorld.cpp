@@ -12,6 +12,7 @@
 #include "GameServer/GameExtern.h"
 #include "GameServer/GameWorldExtern.h"
 #include "GameServer/Lobby.h"
+#include "GameServer/LogBuilder.h"
 #include "GameServer/MapFind.h"
 
 // The objects of the game world: the entry of a player, the removal of an object, the items on
@@ -138,9 +139,7 @@ BOOL CGame::EnterWorld(LobbyEntry* pEntry)
     }
     GObjPC_OnEnteredWorld(pPC);
     pEntry->m_pPC = NULL;
-    if (!g_pD6A94C)
-        BSAssertFail();
-    Manager_D6A94C_466F90(0, pPC, 9, 0, 0);
+    GetSingleton_CLogBuilder()->LogChar(NULL, pPC, 9, 0, 0);
     return TRUE;
 }
 

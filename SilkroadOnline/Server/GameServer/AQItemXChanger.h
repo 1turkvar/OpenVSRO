@@ -166,19 +166,10 @@ void FMarketManager_OnBought(CFMarketManager* pMgr, DWORD dwID);
 void FMarketManager_OnFailed(CFMarketManager* pMgr, DWORD dwID, WORD wError);
 
 // ---------------------------------------------------------------------------------------------
-// Provided by GS15 (the manager 0xD6A94C) and the storage part
+// Provided by the storage part
 
-// sub_468A80 (character in ecx, other character in edx, the rest on the stack): an _LogItem
-// row of the character (only for players): the operation, the from / to slots, the 64-bit
-// value (the item's slot 1 or a gold amount), the item. The caller asserts the manager first;
-// the manager itself is not passed (dropped by the optimizer).
-class CManager_D6A94C;
 class CGObjChar;
 class CGItem;
-void Manager_D6A94C_LogItem(CManager_D6A94C* pMgr, CGObjChar* pChar, CGObjChar* pOther,
-                            BYTE byOperation, BYTE byFrom, BYTE byTo, DWORD dwZero,
-                            __int64 nValue, CGItem* pItem, const char* pszDesc, DWORD dw11,
-                            DWORD dw12);
 // CGStorage::FindItemByDBID (0x4B85F0, storage in esi): the item with the DBID, NULL when
 // there is none.
 class CPCInventory;

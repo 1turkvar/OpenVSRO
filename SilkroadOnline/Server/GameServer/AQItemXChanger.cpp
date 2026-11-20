@@ -9,6 +9,7 @@
 #include "GameServer/GameExtern.h"
 #include "GameServer/GameServerExtern.h"
 #include "GameServer/GameWorldExtern.h"
+#include "GameServer/LogBuilder.h"
 
 #include <strsafe.h>
 
@@ -132,9 +133,9 @@ static void LogTradedItem(BYTE byOperation, CGObjChar* pChar, CGObjChar* pOther,
 {
     BYTE byTo = pEntry->m_by09;
     BYTE byFrom = pEntry->m_bySlot;
-    CManager_D6A94C* pMgr = GetSingleton_D6A94C();
-    Manager_D6A94C_LogItem(pMgr, pChar, pOther, byOperation, byFrom, byTo, 0,
-                           GItem_Slot1(pItem), pItem, NULL, 0, 0);
+    CLogBuilder* pBuilder = GetSingleton_CLogBuilder();
+    pBuilder->LogItem(pChar, pOther, byOperation, byFrom, byTo, 0, GItem_Slot1(pItem), pItem,
+                      NULL, 0);
 }
 
 BOOL AQ_ItemXChanger::Init(const STORAGE_UPDATE* pUpdate, const TRADE_INFO* pTrade)
@@ -283,10 +284,10 @@ BOOL AQ_ItemXChanger::Init(const STORAGE_UPDATE* pUpdate, const TRADE_INFO* pTra
                 BSAssertFail();
             if (GObjChar_IsPC(pGiver) == 1 && GObjChar_IsPC(pReceiver) == 1)
             {
-                Manager_D6A94C_LogItem(GetSingleton_D6A94C(), pGiver, pReceiver, 59, 0xFE, 0xFE,
-                                       0, side.nGold, NULL, NULL, 0, 0);
-                Manager_D6A94C_LogItem(GetSingleton_D6A94C(), pReceiver, pGiver, 60, 0xFE, 0xFE,
-                                       0, side.nGold, NULL, NULL, 0, 0);
+                GetSingleton_CLogBuilder()->LogItem(pGiver, pReceiver, 59, 0xFE, 0xFE, 0,
+                                                    side.nGold, NULL, NULL, 0);
+                GetSingleton_CLogBuilder()->LogItem(pReceiver, pGiver, 60, 0xFE, 0xFE, 0,
+                                                    side.nGold, NULL, NULL, 0);
             }
         }
     }
