@@ -272,6 +272,61 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [SM-460](SM-460.md) | SR_ShardManager overlapped jobs | minor | A finished transaction gives its ID back while the pooled job keeps it |
 | [SM-461](SM-461.md) | SR_ShardManager overlapped jobs | minor | An answered transaction is released twice |
 | [SM-462](SM-462.md) | SR_ShardManager overlapped jobs | major | A rejected answer releases the transaction but leaves it registered |
+| [GS-001](GS-001.md) | SR_GameServer main process | minor | The endless loop checker spins without sleeping until the main loop has run |
+| [GS-002](GS-002.md) | SR_GameServer main process | minor | The process check leaks a snapshot handle on every call |
+| [GS-003](GS-003.md) | SR_GameServer main process | crash | 0x7803 writes the relay ID into a lobby entry that EnterGame deleted |
+| [GS-004](GS-004.md) | SR_GameServer agent messages | wrong | CAgentMsg sends wrong client lists to agents with more than 1019 clients |
+| [GS-005](GS-005.md) | SR_GameServer agent jobs | minor | The town return of AJStateChanger keeps the job alive |
+| [GS-020](GS-020.md) | SR_GameServer client configuration | minor | Resetting the client configuration does not reset the option records |
+| [GS-040](GS-040.md) | SR_GameServer reference data | minor | A random value of an empty parameter range is 0 instead of the minimum |
+| [GS-041](GS-041.md) | SR_GameServer reference data | minor | The skill level cost uses a stale or uninitialised grade |
+| [GS-042](GS-042.md) | SR_GameServer reference data | crash | The level data sum reads address 0x10 for a level beyond the table |
+| [GS-043](GS-043.md) | SR_GameServer game | crash | InitializeGame uses the town guard it could not create |
+| [GS-060](GS-060.md) | SR_GameServer game | minor | The save progress line of the shutdown reads a missing argument |
+| [GS-061](GS-061.md) | SR_GameServer game | minor | Notices to the players are never released |
+| [GS-100](GS-100.md) | SR_GameServer buy-back | minor | A refused sale still drops the oldest buy-back item |
+| [GS-120](GS-120.md) | SR_GameServer shard manager link | minor | A packet for a missing shard manager session is never released |
+| [GS-140](GS-140.md) | SR_GameServer game objects | minor | The relation notice asserts while other observers remain |
+| [GS-141](GS-141.md) | SR_GameServer lobby | minor | The character data job of a login is lost when it cannot be posted |
+| [GS-160](GS-160.md) | SR_GameServer lobby | minor | The data saver job of a player who leaves the world is lost when it cannot be posted |
+| [GS-161](GS-161.md) | SR_GameServer lobby | minor | A duplicated JID at the world exit deletes the other lobby entry and leaks the new one |
+| [GS-180](GS-180.md) | SR_GameServer character data load | minor | The binding options of the avatar inventory are selected with the item columns |
+| [GS-181](GS-181.md) | SR_GameServer character data load | minor | A failed magic cube storage load leaks the COS records already loaded |
+| [GS-182](GS-182.md) | SR_GameServer character data load | crash | A failed COS inventory or timed job load returns COS records that the character data still holds |
+| [GS-200](GS-200.md) | SR_GameServer database jobs | minor | The gold of a trade is logged only when it is negative |
+| [GS-201](GS-201.md) | SR_GameServer database jobs | minor | A new COS record gets the maximum HP as its MP |
+| [GS-202](GS-202.md) | SR_GameServer database jobs | wrong | COS operation 2 runs an uninitialized buffer as its statement |
+| [GS-203](GS-203.md) | SR_GameServer database jobs | minor | AQ_GameWorld with a kind other than 0 / 1 runs an uninitialized buffer |
+| [GS-204](GS-204.md) | SR_GameServer database jobs | minor | AQ_WhisperBlockingJob with an unknown kind formats an uninitialized procedure name |
+| [GS-220](GS-220.md) | SR_GameServer database jobs | minor | AQ_BindOptionWithItem binds two parameters to a statement with one marker |
+| [GS-230](GS-230.md) | SR_GameServer database jobs | wrong | AQ_QuestDataManager always passes operation 0 to _quest_manage |
+| [GS-231](GS-231.md) | SR_GameServer database jobs | minor | DoWorkReceipt logs the source file name as the line number |
+| [GS-260](GS-260.md) | SR_GameServer database jobs | wrong | The gold-only chest operation queues an unwritten statement |
+| [GS-261](GS-261.md) | SR_GameServer database jobs | crash | OnComplete disconnects a player that may not exist |
+| [GS-300](GS-300.md) | SR_GameServer log builder | minor | The guild text of a kill by a mercenary asserts on success |
+| [GS-301](GS-301.md) | SR_GameServer log builder | wrong | Two item log operations test one item and read another |
+| [GS-310](GS-310.md) | SR_GameServer transactions | minor | The counted unlock log swaps the query type and the lock count |
+| [GS-311](GS-311.md) | SR_GameServer transactions | wrong | The training camp failure of a wait response loses the high byte of the error |
+| [GS-312](GS-312.md) | SR_GameServer transactions | wrong | Game server transactions never time out |
+| [GS-313](GS-313.md) | SR_GameServer transactions | crash | The guild job locks a player without a NULL check |
+| [GS-314](GS-314.md) | SR_GameServer stalls | minor | A stall sale whose job cannot be posted leaks the job |
+| [GS-315](GS-315.md) | SR_GameServer stalls | minor | A failed stall sale job is logged as a failed post too |
+| [GS-330](GS-330.md) | SR_GameServer open market | crash | An open market request without its player disconnects a NULL player |
+| [GS-331](GS-331.md) | SR_GameServer open market | crash | The putout of a NULL goods entry logs through the NULL pointer |
+| [GS-332](GS-332.md) | SR_GameServer open market | wrong | A failed puton releases goods the agent still holds |
+| [GS-333](GS-333.md) | SR_GameServer open market | wrong | A partly failed receipt leaves goods marked as received |
+| [GS-350](GS-350.md) | SR_GameServer open market | minor | The open market fee setters leak their copy of the value |
+| [GS-351](GS-351.md) | SR_GameServer open market | crash | The open market fee setters write past the rate array |
+| [GS-352](GS-352.md) | SR_GameServer open market | crash | The invalid stock count log passes its arguments out of order |
+| [GS-353](GS-353.md) | SR_GameServer trades | minor | A trade whose exchange job cannot be posted leaks the job |
+| [GS-354](GS-354.md) | SR_GameServer trades | minor | A failed exchange job is logged as a failed post too |
+| [GS-370](GS-370.md) | SR_GameServer trades | minor | The pet abuse log of DealIt names the donor twice |
+| [GS-371](GS-371.md) | SR_GameServer trades | wrong | DealIt stops in the middle of a trade and keeps what it moved |
+| [GS-372](GS-372.md) | SR_GameServer trades | crash | A failed exchange post reads the deleted trade |
+| [GS-373](GS-373.md) | SR_GameServer trades | wrong | A close by an object that is no side deletes the trade but not the trade state |
+| [GS-382](GS-382.md) | SR_GameServer log builder | minor | The item log serial of some operations is the BOOL of IsTeleportGate |
+| [GS-383](GS-383.md) | SR_GameServer game objects | minor | The display text of a game object is formatted twice |
+| [GS-390](GS-390.md) | SR_GameServer object factory | crash | The log of an unknown reference object reads the missing reference |
 | [GS-391](GS-391.md) | SR_GameServer movers | minor | The destination mover passes the step pointer as the elapsed time of Turn |
 | [GS-392](GS-392.md) | SR_GameServer movers | crash | The move type read from a message is not range checked |
 | [GS-393](GS-393.md) | SR_GameServer movers | crash | StartMove checks the current move type and uses the new one unchecked |
@@ -279,3 +334,4 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [GS-410](GS-410.md) | SR_GameServer skill objects | wrong | An area buff target in a far region keeps the buff |
 | [GS-411](GS-411.md) | SR_GameServer items | crash | The log of a missing magic option level passes its arguments swapped |
 | [GS-412](GS-412.md) | SR_GameServer items | minor | The item log text prints the 64-bit parameters with "%i64d" |
+| [GS-430](GS-430.md) | SR_GameServer items | minor | The silk pet rent time of the summoner item drops the seconds |
