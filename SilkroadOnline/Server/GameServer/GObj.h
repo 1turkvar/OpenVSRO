@@ -480,7 +480,8 @@ public:
     // 212
     virtual BOOL Initialize(DWORD dwWorldLayer, DWORD dwGameID, CInstanceObj* pRecord,
                             DWORD dwArg4, DWORD dwArg5);
-    virtual void vf213() = 0;                               // 213
+    // 213: back to the pool of the class; the factory passes the address of its pointer.
+    virtual void vf213(CGObj** ppObj) = 0;
     virtual void Release();                                 // 214
     virtual void vf215() {}                                 // 215
     virtual CGObj* CloneItem(const DWORD* pdwPlace);        // 216
@@ -729,7 +730,7 @@ DWORD GameReferenceData_FindFortressID(CGameReferenceData* pRef,
 RefTeleLink* RefTeleport_FindLink(RefTeleportRow* pTeleport, DWORD dwTargetID);
 
 // ---------------------------------------------------------------------------------------------
-// Provided by GS20 (CGObjFactory, the factory commit of this part)
+// GObjFactory.cpp
 
 // sub_484050 (factory +4 in edi, ID pushed; it lies in GObj.cpp's code but works on the game ID
 // map of the factory: find, then erase when found): CGObj slot 214.

@@ -2,9 +2,11 @@
 
 #include <winsock2.h>
 #include <windows.h>
+#include <hash_set>
 #include <vector>
 
 #include "BSLib/BSDebug.h"
+#include "GameServer/GameSingleton.h"
 #include "GameServer/GameTime.h"
 #include "GameServer/OverlappedJobMgr.h"
 
@@ -39,15 +41,62 @@ public:
 C_ASSERT(sizeof(CMap) == 0x28);
 
 // ---------------------------------------------------------------------------------------------
-// Provided by GS20: the object factory (CGame + 0xA0, 0x44 bytes).
-class CGObjFactory
+// The object factory (CGame + 0xA0, 0x44 bytes; GObjFactory.cpp): the game IDs of the objects
+// and, with g_nC82540 set, the object counts of the dump.
+
+// The game ID allocator of the factory (+4, 0x2C bytes; ctor sub_489500, dtor sub_489670).
+class CGObjIDAllocator
 {
 public:
-    CGObjFactory();                             // CGObjFactory::ctor
-    ~CGObjFactory();                            // sub_4896C0
-    BOOL Create();                              // sub_489720 (in eax)
+    // sub_489500 (__stdcall): the set, then the last ID 0.
+    CGObjIDAllocator()
+    {
+        m_dwLastID = 0;
+    }
+    // sub_489670 (__stdcall): the set (sub_48AE70).
+    ~CGObjIDAllocator() {}
 
-    BYTE    m_ab[0x44];
+    // sub_489560 (allocator in edi): the next ID after the last one that is not in use (0
+    // skipped after 0xFFFFFFFF), taken.
+    DWORD Alloc();
+
+public:
+    DWORD                       m_dwLastID;     // +00
+    stdext::hash_set<DWORD>     m_setID;        // +04 the IDs in use
+};
+C_ASSERT(sizeof(stdext::hash_set<DWORD>) == 0x28);
+C_ASSERT(sizeof(CGObjIDAllocator) == 0x2C);
+
+class CGObjFactory;
+extern CGObjFactory* g_pGObjFactory;    // 0xD6A960
+
+// The counters of the dump (+0x30): items, NPCs (NPC, monster, COS), players, structures and
+// skill objects.
+enum
+{
+    GOBJ_COUNT_ITEM = 0,
+    GOBJ_COUNT_NPC,
+    GOBJ_COUNT_PC,
+    GOBJ_COUNT_STRUCT,
+    GOBJ_COUNT_SKILLOBJ,
+    GOBJ_COUNT_KINDS
+};
+
+// vftable 0xAE8228 (slot 0: the scalar deleting destructor 0x489650).
+class CGObjFactory : public CGameSingletonT<CGObjFactory, &g_pGObjFactory>
+{
+public:
+    // CGObjFactory::ctor (0x4895C0, __stdcall): the singleton, the allocator, the counters 0.
+    CGObjFactory();
+    // sub_4896C0: the allocator, then the singleton is cleared.
+    virtual ~CGObjFactory();
+
+    // sub_489720 (factory in eax): the last game ID back to 0; always TRUE.
+    BOOL Create();
+
+public:
+    CGObjIDAllocator    m_IDAllocator;                  // +04
+    int                 m_anCount[GOBJ_COUNT_KINDS];    // +30
 };
 C_ASSERT(sizeof(CGObjFactory) == 0x44);
 
