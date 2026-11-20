@@ -36,7 +36,7 @@ public:
     virtual WORD vf306(int* pnCount, CMsg* pMsg, DWORD dwArg3); // 306
     virtual void vf307(CMsg* pMsg, WORD* pwResult, DWORD dwArg3); // 307
     virtual void vf308(CMsg* pMsg, WORD* pwResult, DWORD dwArg3); // 308
-    virtual void vf309(CMsg* pMsg, WORD* pwResult, DWORD* pdwArg3, DWORD dwArg4); // 309
+    virtual void vf309(CMsg* pMsg, WORD* pwResult, int* pnUsed, DWORD dwArg4); // 309
     virtual int vf310();                                        // 310
     virtual int vf311();                                        // 311
     // 312: splits nCount off the stack into a new item.
@@ -86,11 +86,17 @@ public:
     virtual int vf301(WORD* pwError);                           // 301
     virtual int vf302(WORD* pwError);                           // 302
 
-    // Pending (GS23b): the use of the expendables.
-    virtual WORD vf306(int* pnCount, CMsg* pMsg, DWORD dwArg3); // 306 0x49ACA0
+    // 0x49ACA0: the use of the item by its owner (a player; otherwise asserted, 2). Dispatches by
+    // TypeID3 / TypeID4 to slots 307 .. 309, 327 .. 330 or the helpers; *pnCount is the stack
+    // count less the used amount (1, or what slot 309 / 328 say) when the result is 1. A
+    // TypeID3 9 or 15 item is used up without an effect.
+    virtual WORD vf306(int* pnCount, CMsg* pMsg, DWORD dwArg3); // 306
+    // Pending (GS23b).
     virtual void vf307(CMsg* pMsg, WORD* pwResult, DWORD dwArg3); // 307 0x49B9F0
-    virtual void vf308(CMsg* pMsg, WORD* pwResult, DWORD dwArg3); // 308 0x49B710
-    virtual void vf309(CMsg* pMsg, WORD* pwResult, DWORD* pdwArg3, DWORD dwArg4); // 309 0x49C2B0
+    // 0x49B710: the potions (TypeID3 1: HP / MP potions, TypeID4 8 the cure of the body mode;
+    // TypeID3 2: the status potions) with their cooldown.
+    virtual void vf308(CMsg* pMsg, WORD* pwResult, DWORD dwArg3); // 308
+    virtual void vf309(CMsg* pMsg, WORD* pwResult, int* pnUsed, DWORD dwArg4); // 309 0x49C2B0
 
     // 0x49EDB0: NULL for a 3-3-13-15 item with bit 1 of its Params[5]; otherwise nCount
     // must be below the stack count (asserted), the stack keeps the rest and the clone
@@ -115,6 +121,18 @@ public:
     virtual void vf328(CMsg* pMsg, WORD* pwResult, int* pnArg3, DWORD dwArg4); // 328 0x49D8F0
     virtual void vf329(CMsg* pMsg, WORD* pwResult, DWORD dwArg3); // 329 0x49CF90
     virtual void vf330(CMsg* pMsg, WORD* pwResult, DWORD dwArg3); // 330 0x49CC80
+
+private:
+    // sub_49AA70 (item in ebx, HP out in edi): the amounts of a potion. Params[0] / [2] are
+    // fixed HP / MP amounts, scaled by 1.02^(level - 1) and the parameters 1 / 2 of the owner
+    // (/ 416 + 1); *pbOverTime 1. Otherwise Params[1] / [3] are percents of the maximum HP / MP
+    // and *pbOverTime 0. Without any of the four nothing but the zero amounts is written.
+    void GetPotionAmounts(int* pnHP, BOOL* pbOverTime, int* pnMP);
+    // sub_49AC50 (item in eax, out in edi): Params[0 .. 5].
+    void GetParams6(int* pnParams);
+    // sub_49AFE0 (__fastcall: result, item; packet pushed): TypeID3 12, TypeID4 1 .. 3 (the
+    // mercenary and guild items). Pending (GS23b).
+    void UseGuildItem(WORD* pwResult, CMsg* pMsg);
 };
 
 // sub_49A840 (GObjFactory.h): an expendable from the pool (grown when empty), counted in
@@ -170,3 +188,32 @@ int GObjServiceSet_Sub655BE0(GOBJ_SERVICE_SET* pSet, int nArg1, int nArg2, int n
                              int nArg5, int nArg6, int nArg7, int nArg8, __int64 nID64,
                              int nArg11);
 int GObjServiceSet_Sub656570(GOBJ_SERVICE_SET* pSet, BYTE byKind);
+
+// ---------------------------------------------------------------------------------------------
+// Provided by the CGObjPC part (GS34 .. GS36: 0x4E0AB0 .. 0x4EF450) and GS24 / GS25.
+
+class CGObjChar;
+// sub_4EB410 (item in esi; player, out pushed): the cooldown of the item allows its use;
+// *pnCoolID gets its cooldown ID.
+BOOL GObjPC_CheckItemCooldown(CGObjPC* pPC, int* pnCoolID, CGItem* pItem);
+// sub_4E0AB0 (player in eax, cooldown ID in ebx, delay pushed): starts the cooldown.
+void GObjPC_StartItemCooldown(CGObjPC* pPC, int nCoolID, float fDelay);
+// sub_4EF450 (HP in ecx, MP in eax, flag in edx, player pushed): CPotionRecovery::Add of the
+// player.
+void GObjPC_AddPotionRecovery(CGObjPC* pPC, int nHP, int nMP, BOOL bOverTime);
+// sub_4E4D00 (player in eax, kind in esi, one argument pushed).
+void GObjPC_Sub4E4D00(CGObjPC* pPC, int nKind, int nArg);
+// sub_4A56C0 (__stdcall; the status block of the player +0xD30): the cures / effects of a
+// status potion (all six parameters, or three with a flag).
+void GObjCharStatus_ApplyPotion(BYTE* pStatus, const int* pnParams6, int nArg2,
+                                const int* pnParams3, const int* pnFlag);
+inline BYTE* GObjPC_GetStatusBlock(CGObjPC* pPC)                    // +0xD30
+{
+    return (BYTE*)pPC + 0xD30;
+}
+
+// GS24 (0x49F590 ..): the helpers of slot 306 for TypeID3 12.
+// sub_4A0780 (player in ecx, item in ebx, result pushed): TypeID4 5.
+void GItemExpendable_Use12_5(CGObjPC* pPC, CGItemExpendable* pItem, WORD* pwResult);
+// sub_4A08E0 (__stdcall): TypeID4 7.
+void __stdcall GItemExpendable_Use12_7(CGItemExpendable* pItem, CGObjPC* pPC, WORD* pwResult);

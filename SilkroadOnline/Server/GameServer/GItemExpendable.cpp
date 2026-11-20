@@ -1,9 +1,12 @@
 #include "GameServer/GItemExpendable.h"
 
+#include <math.h>
+
 #include "BSLib/BSDebug.h"
 #include "ServerFramework/ServerDataExtern.h"
 #include "ServerCommon/InstanceRecords.h"
 #include "ServerCommon/RefDataObj.h"
+#include "GameServer/GObjExtern.h"
 #include "GameServer/GObjFactory.h"
 #include "GameServer/OpenMarket.h"
 
@@ -269,4 +272,234 @@ DWORD GObjPC_Sub49A1B0(const BYTE* pBlock)
         return 0;
     const BYTE* p8 = *(const BYTE* const*)(pRef + 8);
     return **(const DWORD* const*)(p8 + 0x4A4);
+}
+
+// ---------------------------------------------------------------------------------------------
+// The use of the expendables
+
+WORD CGItemExpendable::vf306(int* pnCount, CMsg* pMsg, DWORD dwArg3)
+{
+    if (!m_pOwner || !GObj_Cast(m_pOwner)->IsPC())
+    {
+        BSAssertFail();
+        return 2;
+    }
+    WORD wResult = 0x183E;
+    int nCount = vf314();
+    *pnCount = nCount;
+    if (!nCount)
+    {
+        BSAssertFail();
+        return 1;
+    }
+    int nUsed = 1;
+    WORD wTypeID;
+    switch ((*GetTID(&wTypeID) >> 7) & 0xF)
+    {
+    case 1:
+        switch (*GetTID(&wTypeID) >> 11)
+        {
+        case 4:
+        case 5:
+        case 6:
+        case 7:
+        case 9:
+            vf327(pMsg, &wResult, dwArg3);
+            break;
+        case 10:
+            vf330(pMsg, &wResult, dwArg3);
+            break;
+        default:
+            vf308(pMsg, &wResult, dwArg3);
+            break;
+        }
+        break;
+    case 2:
+        if ((*GetTID(&wTypeID) & 0xF800) == 0x3800)
+            vf327(pMsg, &wResult, dwArg3);
+        else
+            vf308(pMsg, &wResult, dwArg3);
+        break;
+    case 3:
+        vf307(pMsg, &wResult, dwArg3);
+        break;
+    case 6:
+        if ((*GetTID(&wTypeID) >> 11) == 2)
+        {
+            vf329(pMsg, &wResult, dwArg3);
+            break;
+        }
+        if (GObj_Cast(m_pOwner)->m_pLifeState[0x11] != 1)
+            return 0x186B;
+        wResult = 1;
+        break;
+    case 9:
+    case 15:
+        wResult = 1;
+        break;
+    case 12:
+        switch (*GetTID(&wTypeID) >> 11)
+        {
+        case 1:
+        case 2:
+        case 3:
+            UseGuildItem(&wResult, pMsg);
+            break;
+        case 5:
+            GItemExpendable_Use12_5(m_pOwner, this, &wResult);
+            break;
+        case 7:
+            GItemExpendable_Use12_7(this, m_pOwner, &wResult);
+            break;
+        }
+        break;
+    case 13:
+        if ((*GetTID(&wTypeID) & 0xF800) == 0x6000)
+            vf328(pMsg, &wResult, &nUsed, dwArg3);
+        else
+            vf309(pMsg, &wResult, &nUsed, dwArg3);
+        break;
+    }
+    if (wResult != 1)
+        return wResult;
+    *pnCount = nCount - nUsed;
+    if (*pnCount < 0)
+        BSAssertFail();
+    return 1;
+}
+
+void CGItemExpendable::GetPotionAmounts(int* pnHP, BOOL* pbOverTime, int* pnMP)
+{
+    *pnMP = 0;
+    *pnHP = 0;
+    const RefObjItem* pRef = static_cast<const RefObjItem*>(GItemExpendable_Record(this)->m_pRefObj);
+    if (!pRef)
+        BSAssertFail();
+    CGObj* pOwner = GObj_Cast(m_pOwner);
+    if (pRef->Params[0].Param || pRef->Params[2].Param)
+    {
+        if (pRef->Params[0].Param)
+            *pnHP = pRef->Params[0].Param;
+        if (pRef->Params[2].Param)
+            *pnMP = pRef->Params[2].Param;
+        int nLevel = pOwner->GetLevel() - 1;
+        double dScale = pow(1.02, nLevel);
+        *pnHP = (int)((pOwner->GetParam(1) / 416.0 + 1.0) * dScale * *pnHP);
+        dScale = pow(1.02, nLevel);
+        *pnMP = (int)((pOwner->GetParam(2) / 416.0 + 1.0) * dScale * *pnMP);
+        *pbOverTime = 1;
+        return;
+    }
+    if (!pRef->Params[1].Param && !pRef->Params[3].Param)
+        return;
+    if (pRef->Params[1].Param)
+    {
+        int nMaxHP = pOwner->GetMaxHP();
+        float fRate = (float)(pRef->Params[1].Param / 100.0);
+        *pnHP = (int)((double)nMaxHP * fRate);
+    }
+    if (pRef->Params[3].Param)
+    {
+        int nMaxMP = pOwner->GetMaxMP();
+        float fRate = (float)(pRef->Params[3].Param / 100.0);
+        *pnMP = (int)((double)nMaxMP * fRate);
+    }
+    *pbOverTime = 0;
+}
+
+void CGItemExpendable::GetParams6(int* pnParams)
+{
+    const RefObjItem* pRef = static_cast<const RefObjItem*>(GItemExpendable_Record(this)->m_pRefObj);
+    if (!pRef)
+        BSAssertFail();
+    for (int i = 0; i < 6; ++i)
+        pnParams[i] = pRef->Params[i].Param;
+}
+
+void CGItemExpendable::vf308(CMsg* pMsg, WORD* pwResult, DWORD dwArg3)
+{
+    WORD wTypeID;
+    BYTE byTID3 = (BYTE)((*GetTID(&wTypeID) >> 7) & 0xF);
+    BYTE byTID4 = (BYTE)((*GetTID(&wTypeID) >> 11) & 0x1F);
+    CGObj* pOwner = GObj_Cast(m_pOwner);
+    if (byTID3 == 1)
+    {
+        if (byTID4 == 8)
+        {
+            if (pOwner->GetBodyMode() == 1)
+            {
+                *pwResult = 0x18CE;
+                return;
+            }
+            GObjPC_Sub4E4D00(m_pOwner, 5, 0);
+            *pwResult = 1;
+            return;
+        }
+        int nCoolID = 0;
+        if (!GObjPC_CheckItemCooldown(m_pOwner, &nCoolID, this))
+        {
+            *pwResult = 0x185B;
+            return;
+        }
+        int nHP = 0;
+        int nMP = 0;
+        BOOL bOverTime;
+        GetPotionAmounts(&nHP, &bOverTime, &nMP);
+        if (nHP <= 0 && nMP <= 0)
+        {
+            *pwResult = 2;
+            return;
+        }
+        if (GObjPC_GetStatusBlock(m_pOwner)[4] & 0x20)
+        {
+            // The owner's HP potion takes HP in this state; the MP comes back at once.
+            pOwner->ConsumeHpMp(nHP, 0, 0x20);
+            GObjChar_Recover((CGObjChar*)m_pOwner, 0, nMP, 0x20);
+        }
+        else
+        {
+            GObjPC_AddPotionRecovery(m_pOwner, nHP, nMP, bOverTime);
+        }
+        float fDelay;
+        const RefObjCommonRow* pOwnerRef = GObj_Cast(m_pOwner)->m_pRecord->m_pRefObj;
+        if (pOwnerRef->Country)
+            fDelay = bOverTime ? 15.1f : 4.0999999f;
+        else
+            fDelay = bOverTime ? 1.1f : 4.0999999f;
+        GObjPC_StartItemCooldown(m_pOwner, nCoolID, fDelay);
+        *pwResult = 1;
+        return;
+    }
+    if (byTID3 != 2)
+        return;
+    int nCoolID = 0;
+    if (!GObjPC_CheckItemCooldown(m_pOwner, &nCoolID, this))
+    {
+        *pwResult = 0x185B;
+        return;
+    }
+    float fDelay;
+    if (byTID4 == 1)
+    {
+        const RefObjItem* pRef =
+            static_cast<const RefObjItem*>(GItemExpendable_Record(this)->m_pRefObj);
+        if (!pRef)
+            BSAssertFail();
+        int anParams[3];
+        anParams[0] = pRef ? pRef->Params[0].Param : 0;
+        anParams[2] = pRef ? pRef->Params[1].Param : 0;
+        anParams[1] = pRef ? pRef->Params[2].Param : 0;
+        int nFlag = 1;
+        GObjCharStatus_ApplyPotion(GObjPC_GetStatusBlock(m_pOwner), NULL, 0, anParams, &nFlag);
+        fDelay = 20.1f;
+    }
+    else
+    {
+        int anParams[6] = { 0, 0, 0, 0, 0, 0 };
+        GetParams6(anParams);
+        GObjCharStatus_ApplyPotion(GObjPC_GetStatusBlock(m_pOwner), anParams, 0, NULL, NULL);
+        fDelay = 1.1f;
+    }
+    GObjPC_StartItemCooldown(m_pOwner, nCoolID, fDelay);
+    *pwResult = 1;
 }
