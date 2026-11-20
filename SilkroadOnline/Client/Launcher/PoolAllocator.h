@@ -175,3 +175,12 @@ inline bool operator!=(const CPoolAllocator<T>&, const CPoolAllocator<U>&) throw
 {
     return false;
 }
+
+// The framework's own containers (BSLib/BSAlloc.h) allocate through the pool as well. Every
+// object of the launcher link, the framework libraries included, is compiled with
+// /DBS_CONTAINER_ALLOCATOR_HEADER=<Launcher/PoolAllocator.h> so that all of them see the same
+// container types.
+#ifndef BS_CONTAINER_ALLOCATOR_HEADER
+#error The launcher is built with BS_CONTAINER_ALLOCATOR_HEADER (see BSLib/BSAlloc.h).
+#endif
+#define BS_CONTAINER_ALLOCATOR CPoolAllocator
