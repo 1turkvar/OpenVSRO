@@ -57,9 +57,11 @@ void CGMLevelManager::Init()
 
 BYTE CGMLevelManager::FindGMLevelByIP(DWORD dwIP)
 {
+    // The original passes its argument first (the group key, low byte) and the SR_GM_LvlN value
+    // second (the address looked up in that group).
     for (int i = 5; i >= 0; --i)
     {
-        if (PrivIPMap_ContainsIP((BYTE)m_adwIPGroup[i], dwIP))
+        if (PrivIPMap_ContainsIP((BYTE)dwIP, m_adwIPGroup[i]))
             return (BYTE)(i + 1);
     }
     return 0;

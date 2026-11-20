@@ -20,7 +20,8 @@ public:
 
     // 0x61b9a0 (CShardManager::vf11): the IP groups and the command table.
     void Init();
-    // 0x61be30: the highest level whose IP group holds dwIP (6..1), 0 for none.
+    // 0x61be30: the highest level N (6..1) whose SR_GM_LvlN value is in the privileged-IP group
+    // with the low byte of dwIP as its ID, 0 for none.
     BYTE FindGMLevelByIP(DWORD dwIP);
     // CGMLevelManager_HasGMLevelForIP (0x61be20)
     BOOL HasGMLevelForIP(DWORD dwIP)
