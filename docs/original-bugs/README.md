@@ -355,3 +355,4 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [GS-550](GS-550.md) | SR_GameServer storage | wrong | FindItemByDBID returns the last item of the range when nothing matches |
 | [GS-551](GS-551.md) | SR_GameServer storage | crash | The storage writers call through a NULL operation object for an unknown storage type |
 | [GS-552](GS-552.md) | SR_GameServer storage | crash | Popping from an empty magic cube reads the record of a NULL item |
+| [GS-553](GS-553.md) | SR_GameServer objects | minor | CanBorrow (slot 51) tests the flag bit 0x8 that the reference loader never sets |

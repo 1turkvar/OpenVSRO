@@ -1242,6 +1242,7 @@ void CGObj::AddDisplayEffect(const char* pszFormat, ...)
 
 GOBJ_REF_FLAG(CanTrade,  IsItem(), 0)               // 49  0x483D50
 GOBJ_REF_FLAG(CanSell,   IsItem() || IsCOS(), 1)    // 50  0x483D80
+// BUG(GS-553): bit 3 (0x8) is never set by RefObjCommon::Read; always FALSE.
 GOBJ_REF_FLAG(CanBorrow, IsItem(), 3)               // 51  0x483DB0
 GOBJ_REF_FLAG(CanDrop,   IsItem(), 4)               // 52  0x483DE0
 GOBJ_REF_FLAG(CanPick,   IsItem(), 5)               // 53  0x483E50
