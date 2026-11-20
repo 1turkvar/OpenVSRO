@@ -226,7 +226,11 @@ inline DWORD GItem_Slot30(CGItem* pItem)
 {
     return GObj_Cast(pItem)->IsElixir();
 }
-__int64 GItem_Slot37(CGItem* pItem);
+// slot 37 (+0x94, IsTeleportGate): a BOOL, although FillItemSerial stores edx:eax (GS-382).
+inline BOOL GItem_Slot37(CGItem* pItem)
+{
+    return GObj_Cast(pItem)->IsTeleportGate();
+}
 // sub_4909F0 (item in ecx; kind, string pushed): the text of the item into the string (cleared
 // first; kinds 8 and 12 here).
 void GItem_GetText(CGItem* pItem, BYTE byKind, std::string* pstrText);

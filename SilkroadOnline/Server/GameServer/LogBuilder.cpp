@@ -1126,10 +1126,13 @@ void CLogBuilder::FillItemSerial(_LogItem* pLog, CGItem* pItem, CGItem* pFrom, C
         break;
     case 122:
     case 123:
+        // BUG(GS-382): the original stores edx:eax of the BOOL slot 37; the high DWORD is
+        // register garbage there and 0 here.
         if (pParam)
             SetLogSerial(pLog, GItem_Slot37(pParam));
         break;
     case 100: case 101: case 102: case 103: case 104: case 111:
+        // BUG(GS-382): as above.
         if (pItem)
             SetLogSerial(pLog, GItem_Slot37(pItem));
         break;
