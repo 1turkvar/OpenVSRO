@@ -142,13 +142,12 @@ void GObjPC_Logout(CGObjPC* pPC, BOOL bSave);
 
 CMsg* GObjPC_AllocClientMsg(CGObjPC* pPC, WORD wOpcode);   // slot 158 (+0x278)
 void GObjPC_SendClientMsg(CGObjPC* pPC, CMsg* pMsg);        // slot 159 (+0x27C)
-// slot 5 (+0x14): the position of the object; the main process reads the two WORDs only (the
-// first is looked up as a game world ID).
+// slot 5 (+0x14): the game world and the region of the object, written to the 4-byte buffer
+// (the first WORD is looked up as a game world ID).
 struct GOBJ_POSITION
 {
     WORD    wGameWorldID;   // +0
     WORD    wRegionID;      // +2
-    float   x, y, z;        // +4
 };
 // The entry point of a game world (slot 50 of CGameWorld): region and position, packed.
 #pragma pack(push, 2)
@@ -177,6 +176,38 @@ void GObjPC_SetPosition(const float* pPos, WORD wRegion, DWORD dwWorld, CGObjPC*
 // sub_4E3BB0 / sub_4E3EB0: the steps of the world entry.
 void GObjPC_PrepareEnterWorld(CGObjPC* pPC);
 void GObjPC_SendEnterWorldData(CGObjPC* pPC);
+
+// ---------------------------------------------------------------------------------------------
+// Provided by GS34 / GS36 (CGObjChar, the base of the players, monsters and NPCs): the calls of
+// AJStateChanger. Slots in the comments.
+
+class CGObjChar;
+const GOBJ_POSITION* GObjChar_GetPosition(CGObjChar* pChar, GOBJ_POSITION* pBuffer);  // slot 5
+int GObjChar_IsPC(CGObjChar* pChar);                                    // slot 7 (+0x1C), 1
+BYTE GObjChar_GetLifeState(CGObjChar* pChar);                           // slot 64 (+0x100)
+void GObjChar_Slot124(CGObjChar* pChar, BYTE byValue, BYTE byFF, float f);         // +0x1F0
+void GObjChar_Slot343(CGObjChar* pChar, BYTE byValue, BYTE byFF, float f);         // +0x55C
+void GObjChar_Slot198(CGObjChar* pChar, BYTE byValue, BYTE byFF, float f, DWORD dw); // +0x318
+void GObjChar_Slot342(CGObjChar* pChar, BYTE byValue);                  // +0x558
+void GObjChar_Slot183(CGObjChar* pChar);                                // +0x2DC
+// slot 222 (+0x378): moves the character (world / region, region, position, 2).
+void GObjChar_MoveTo(CGObjChar* pChar, DWORD* pdwWorldRegion, WORD wRegionID, float x, float y,
+                     float z, int nMode);
+// The state block of a player (+0x30): BYTE +4 (1: dead), +6, +7, DWORD +8.
+BYTE* GObjChar_GetStateBlock(CGObjChar* pChar);
+// +0x84 WORD region, +0x88 position: the place the character was created at.
+WORD GObjChar_GetHomeRegion(CGObjChar* pChar);
+const float* GObjChar_GetHomePos(CGObjChar* pChar);
+// sub_4DF290 / sub_4E0130 / sub_4E01C0: the return points (the last two FALSE without one).
+void GObjChar_ReturnToTown(CGObjChar* pChar, int nZero);
+BOOL GObjChar_GetReturnPointA(CGObjChar* pChar, WORD* pwRegion, float* pPos, WORD* pwWorld);
+BOOL GObjChar_GetReturnPointB(CGObjChar* pChar, WORD* pwRegion, float* pPos, WORD* pwWorld);
+// sub_4E0B20 / sub_4E0B50 / sub_4E0C10 / sub_4E0C60 / sub_4F0C90
+void GObjChar_4E0B20(CGObjChar* pChar, BYTE byValue);
+void GObjChar_4E0B50(CGObjChar* pChar, BYTE b1, BYTE b2, BYTE b3, float f, DWORD dw);
+void GObjChar_4E0C10(CGObjChar* pChar, BYTE byValue);
+void GObjChar_4E0C60(CGObjChar* pChar, BYTE byValue);
+void GObjChar_4F0C90(CGObjChar* pChar);
 
 // ---------------------------------------------------------------------------------------------
 // Provided by GS76 / GS85 / GS96 / GS46 / GS17
