@@ -414,18 +414,18 @@ void CGCharAbnormalStatusMgr::OnStatus01(BYTE byEvent, sGCharAbnormalStatus* pSt
 {
     if (byEvent == EVENT_START)
     {
-        ParamBlock_Set(23, GObjChar_GetParamBlock(m_pOwner), 3, 5, 50.0f);
-        ParamBlock_Set(24, GObjChar_GetParamBlock(m_pOwner), 3, 5, 50.0f);
-        ParamBlock_Set(140, GObjChar_GetParamBlock(m_pOwner), 0, 0, 200.0f);
+        ParamKeeper_SetEntry(23, GObjChar_GetParamBlock(m_pOwner), 3, (void*)5, 50.0f);
+        ParamKeeper_SetEntry(24, GObjChar_GetParamBlock(m_pOwner), 3, (void*)5, 50.0f);
+        ParamKeeper_SetEntry(140, GObjChar_GetParamBlock(m_pOwner), 0, (void*)0, 200.0f);
         GObjChar_Slot314(m_pOwner);
         GObjChar_Slot315(m_pOwner);
         m_bySpeedState = 1;
     }
     else if (byEvent == EVENT_END)
     {
-        ParamBlock_Set(23, GObjChar_GetParamBlock(m_pOwner), 3, 5, 100.0f);
-        ParamBlock_Set(24, GObjChar_GetParamBlock(m_pOwner), 3, 5, 100.0f);
-        ParamBlock_Set(140, GObjChar_GetParamBlock(m_pOwner), 0, 0, 100.0f);
+        ParamKeeper_SetEntry(23, GObjChar_GetParamBlock(m_pOwner), 3, (void*)5, 100.0f);
+        ParamKeeper_SetEntry(24, GObjChar_GetParamBlock(m_pOwner), 3, (void*)5, 100.0f);
+        ParamKeeper_SetEntry(140, GObjChar_GetParamBlock(m_pOwner), 0, (void*)0, 100.0f);
         GObjChar_Slot314(m_pOwner);
         GObjChar_Slot315(m_pOwner);
     }
@@ -476,12 +476,12 @@ void CGCharAbnormalStatusMgr::OnStatus03(BYTE byEvent, sGCharAbnormalStatus* pSt
             fRate = 0.0f;
         else if (!(fRate < 100.0))
             fRate = 100.0f;
-        ParamBlock_Set(9, GObjChar_GetParamBlock(m_pOwner), 3, 5, fRate);
+        ParamKeeper_SetEntry(9, GObjChar_GetParamBlock(m_pOwner), 3, (void*)5, fRate);
         GObjChar_RefreshIfPC(m_pOwner);
     }
     else if (byEvent == EVENT_END)
     {
-        ParamBlock_Set(9, GObjChar_GetParamBlock(m_pOwner), 3, 5, 100.0f);
+        ParamKeeper_SetEntry(9, GObjChar_GetParamBlock(m_pOwner), 3, (void*)5, 100.0f);
         GObjChar_RefreshIfPC(m_pOwner);
     }
 }
@@ -540,9 +540,9 @@ void CGCharAbnormalStatusMgr::OnStatus08(BYTE byEvent, sGCharAbnormalStatus* pSt
     {
         if (m_bySpeedState != 8)
             return;
-        ParamBlock_Set(23, GObjChar_GetParamBlock(m_pOwner), 3, 5, 100.0f);
-        ParamBlock_Set(24, GObjChar_GetParamBlock(m_pOwner), 3, 5, 100.0f);
-        ParamBlock_Set(140, GObjChar_GetParamBlock(m_pOwner), 3, 5, 100.0f);
+        ParamKeeper_SetEntry(23, GObjChar_GetParamBlock(m_pOwner), 3, (void*)5, 100.0f);
+        ParamKeeper_SetEntry(24, GObjChar_GetParamBlock(m_pOwner), 3, (void*)5, 100.0f);
+        ParamKeeper_SetEntry(140, GObjChar_GetParamBlock(m_pOwner), 3, (void*)5, 100.0f);
         GObjChar_Slot314(m_pOwner);
         GObjChar_Slot315(m_pOwner);
         return;
@@ -559,9 +559,9 @@ void CGCharAbnormalStatusMgr::OnStatus08(BYTE byEvent, sGCharAbnormalStatus* pSt
     // Not while status 01 is active.
     if (m_dwMask & 2)
         return;
-    ParamBlock_Set(23, GObjChar_GetParamBlock(m_pOwner), 3, 5, 75.0f);
-    ParamBlock_Set(24, GObjChar_GetParamBlock(m_pOwner), 3, 5, 75.0f);
-    ParamBlock_Set(140, GObjChar_GetParamBlock(m_pOwner), 3, 5, 125.0f);
+    ParamKeeper_SetEntry(23, GObjChar_GetParamBlock(m_pOwner), 3, (void*)5, 75.0f);
+    ParamKeeper_SetEntry(24, GObjChar_GetParamBlock(m_pOwner), 3, (void*)5, 75.0f);
+    ParamKeeper_SetEntry(140, GObjChar_GetParamBlock(m_pOwner), 3, (void*)5, 125.0f);
     GObjChar_Slot314(m_pOwner);
     GObjChar_Slot315(m_pOwner);
     m_bySpeedState = 8;
@@ -596,7 +596,8 @@ void CGCharAbnormalStatusMgr::OnStatus09(BYTE byEvent, sGCharAbnormalStatus* pSt
 void CGCharAbnormalStatusMgr::OnStatus10(BYTE byEvent, sGCharAbnormalStatus* pStatus)
 {
     if (byEvent == EVENT_START)
-        ParamBlock_Set(183, GObjChar_GetParamBlock(m_pOwner), 0, 5, (float)pStatus->dw3C);
+        ParamKeeper_SetEntry(183, GObjChar_GetParamBlock(m_pOwner), 0, (void*)5,
+                             (float)pStatus->dw3C);
     else if (byEvent == EVENT_END)
         ParamBlock_Remove(GObjChar_GetParamBlock(m_pOwner), 183, 5);
 }
@@ -605,8 +606,10 @@ void CGCharAbnormalStatusMgr::OnStatus11(BYTE byEvent, sGCharAbnormalStatus* pSt
 {
     if (byEvent == EVENT_START)
     {
-        ParamBlock_Set(5, GObjChar_GetParamBlock(m_pOwner), 1, 5, -(float)pStatus->dw40);
-        ParamBlock_Set(6, GObjChar_GetParamBlock(m_pOwner), 1, 5, -(float)pStatus->dw40);
+        ParamKeeper_SetEntry(5, GObjChar_GetParamBlock(m_pOwner), 1, (void*)5,
+                             -(float)pStatus->dw40);
+        ParamKeeper_SetEntry(6, GObjChar_GetParamBlock(m_pOwner), 1, (void*)5,
+                             -(float)pStatus->dw40);
         GObjChar_RefreshIfPC(m_pOwner);
     }
     else if (byEvent == EVENT_TICK)
@@ -643,7 +646,8 @@ void CGCharAbnormalStatusMgr::OnStatus13(BYTE byEvent, sGCharAbnormalStatus* pSt
 {
     if (byEvent == EVENT_START)
     {
-        ParamBlock_Set(11, GObjChar_GetParamBlock(m_pOwner), 1, 5, -(float)pStatus->dw48);
+        ParamKeeper_SetEntry(11, GObjChar_GetParamBlock(m_pOwner), 1, (void*)5,
+                             -(float)pStatus->dw48);
         GObjChar_RefreshIfPC(m_pOwner);
     }
     else if (byEvent == EVENT_END)
@@ -675,7 +679,7 @@ void CGCharAbnormalStatusMgr::OnStatus15(BYTE byEvent, sGCharAbnormalStatus* pSt
         fValue = 0.0f;
     else
         return;
-    ParamBlock_Set(169, GObjChar_GetParamBlock(m_pOwner), 0, 5, fValue);
+    ParamKeeper_SetEntry(169, GObjChar_GetParamBlock(m_pOwner), 0, (void*)5, fValue);
 }
 
 void CGCharAbnormalStatusMgr::OnStatus16(BYTE byEvent, sGCharAbnormalStatus* pStatus)
@@ -694,7 +698,7 @@ void CGCharAbnormalStatusMgr::OnReduceParam(BYTE byEvent, sGCharAbnormalStatus* 
         int nValue = (int)pStatus->dw34;
         if (nValue > nLimit)
             nValue = nLimit;
-        ParamBlock_Set(wParam, GObjChar_GetParamBlock(m_pOwner), 0, 5, (float)-nValue);
+        ParamKeeper_SetEntry(wParam, GObjChar_GetParamBlock(m_pOwner), 0, (void*)5, (float)-nValue);
         GObjChar_RefreshIfPC(m_pOwner);
     }
     else if (byEvent == EVENT_END)
@@ -718,8 +722,10 @@ void CGCharAbnormalStatusMgr::OnStatus19(BYTE byEvent, sGCharAbnormalStatus* pSt
 {
     if (byEvent == EVENT_START)
     {
-        ParamBlock_Set(178, GObjChar_GetParamBlock(m_pOwner), 2, 5, -(float)pStatus->dw38);
-        ParamBlock_Set(179, GObjChar_GetParamBlock(m_pOwner), 2, 5, -(float)pStatus->dw38);
+        ParamKeeper_SetEntry(178, GObjChar_GetParamBlock(m_pOwner), 2, (void*)5,
+                             -(float)pStatus->dw38);
+        ParamKeeper_SetEntry(179, GObjChar_GetParamBlock(m_pOwner), 2, (void*)5,
+                             -(float)pStatus->dw38);
     }
     else if (byEvent == EVENT_END)
     {
@@ -732,8 +738,10 @@ void CGCharAbnormalStatusMgr::OnStatus20(BYTE byEvent, sGCharAbnormalStatus* pSt
 {
     if (byEvent == EVENT_START)
     {
-        ParamBlock_Set(180, GObjChar_GetParamBlock(m_pOwner), 2, 5, (float)pStatus->dw38);
-        ParamBlock_Set(181, GObjChar_GetParamBlock(m_pOwner), 2, 5, (float)pStatus->dw38);
+        ParamKeeper_SetEntry(180, GObjChar_GetParamBlock(m_pOwner), 2, (void*)5,
+                             (float)pStatus->dw38);
+        ParamKeeper_SetEntry(181, GObjChar_GetParamBlock(m_pOwner), 2, (void*)5,
+                             (float)pStatus->dw38);
     }
     else if (byEvent == EVENT_END)
     {
@@ -750,9 +758,10 @@ void CGCharAbnormalStatusMgr::OnDrain(BYTE byEvent, sGCharAbnormalStatus* pStatu
         int nRate = 100 - (int)pStatus->dw2C;
         if (nRate <= 0)
             nRate = 1;
-        ParamBlock_Set(wRateParam, GObjChar_GetParamBlock(m_pOwner), 3, 5, (float)nRate);
-        ParamBlock_Set(wValueParam, GObjChar_GetParamBlock(m_pOwner), 0, 5,
-                       (float)pStatus->dw34);
+        ParamKeeper_SetEntry(wRateParam, GObjChar_GetParamBlock(m_pOwner), 3, (void*)5,
+                             (float)nRate);
+        ParamKeeper_SetEntry(wValueParam, GObjChar_GetParamBlock(m_pOwner), 0, (void*)5,
+                             (float)pStatus->dw34);
         int nMax = bMP ? GObj_Cast(m_pOwner)->GetMaxMP() : GObj_Cast(m_pOwner)->GetMaxHP();
         pStatus->w30 = (WORD)(int)((double)nMax * ((double)pStatus->dw38 / 100.0));
         GObjChar_RefreshIfPC(m_pOwner);
@@ -766,7 +775,7 @@ void CGCharAbnormalStatusMgr::OnDrain(BYTE byEvent, sGCharAbnormalStatus* pStatu
     }
     else if (byEvent == EVENT_END)
     {
-        ParamBlock_Set(wRateParam, GObjChar_GetParamBlock(m_pOwner), 3, 5, 100.0f);
+        ParamKeeper_SetEntry(wRateParam, GObjChar_GetParamBlock(m_pOwner), 3, (void*)5, 100.0f);
         ParamBlock_Remove(GObjChar_GetParamBlock(m_pOwner), wValueParam, 5);
         GObjChar_RefreshIfPC(m_pOwner);
     }

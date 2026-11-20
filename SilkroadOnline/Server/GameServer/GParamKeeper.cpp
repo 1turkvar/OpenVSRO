@@ -607,11 +607,6 @@ void CParamKeeper::GetParam(WORD wID)
                  (float)pDef->nNeutral);
 }
 
-void ParamBlock_Set(WORD wParam, void* pBlock, int nOp, int nKind, float fValue)
-{
-    ((CParamKeeper*)pBlock)->Set(wParam, nOp, (DWORD)nKind, fValue);
-}
-
 void ParamBlock_Remove(void* pBlock, WORD wParam, int nKind)
 {
     ((CParamKeeper*)pBlock)->Remove(wParam, (DWORD)nKind);
@@ -623,7 +618,7 @@ float GObjChar_GetRefParam(CGObjChar* pChar, DWORD dwID)
     return ((CParamKeeper*)((BYTE*)pChar + 0x1EC))->GetValue((WORD)dwID);
 }
 
-void ParamKeeper_SetEntry(int nID, BYTE* pKeeper, int nMode, void* pSource, float fValue)
+void ParamKeeper_SetEntry(int nID, void* pKeeper, int nMode, void* pSource, float fValue)
 {
     ((CParamKeeper*)pKeeper)->Set((WORD)nID, nMode, (DWORD)pSource, fValue);
 }

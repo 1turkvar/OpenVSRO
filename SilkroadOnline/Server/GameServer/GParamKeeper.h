@@ -269,15 +269,13 @@ C_ASSERT(FIELD_OFFSET(CParamKeeper, m_bDirty) == 0x810);
 C_ASSERT(sizeof(CParamKeeper) == 0x814);
 
 // The register-convention entry points the other parts call (the block is CGObjChar +0x1EC).
-// sub_4B3510
-void ParamBlock_Set(WORD wParam, void* pBlock, int nOp, int nKind, float fValue);
-// sub_4B3570
+// sub_4B3570 (block in edi): drops the modifier of the parameter (asserted below 0x200).
 void ParamBlock_Remove(void* pBlock, WORD wParam, int nKind);
 // sub_4B3740: GObjChar_GetRefParam, declared in GObjExtern.h.
 
-// sub_4B3510 (ID in edi, keeper in esi; the name GItemEquip.cpp calls): an entry of the
-// parameter keeper (nMode 0, 1 or 2; pSource the item or NULL).
-void ParamKeeper_SetEntry(int nID, BYTE* pKeeper, int nMode, void* pSource, float fValue);
+// sub_4B3510 (ID in edi, keeper in esi; GItemEquip.cpp, GCharAbnormalStatusMgr.cpp): an entry
+// of the parameter keeper (nMode 0 .. 3; pSource the key: the item, NULL or a small constant).
+void ParamKeeper_SetEntry(int nID, void* pKeeper, int nMode, void* pSource, float fValue);
 // sub_4B3830 (ID in ax, keeper in ecx; CParamKeeper::GetBaseModifier): the base modifier of
 // the key, 0 without the parameter.
 float ParamKeeper_GetBaseModifier(WORD wID, BYTE* pKeeper, void* pKey);

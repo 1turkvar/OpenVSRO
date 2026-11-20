@@ -4,6 +4,7 @@
 #include <windows.h>
 
 #include "GameServer/GObj.h"
+#include "GameServer/GParamKeeper.h"
 
 // GCharAbnormalStatusMgr.cpp: the abnormal states (frozen, burnt, poisoned, stunned ...) of a
 // character: 32 status slots, one handler per slot for the start, the tick and the end of the
@@ -213,25 +214,19 @@ C_ASSERT(FIELD_OFFSET(CGCharAbnormalStatusMgr, m_byClearPending) == 0xE8C);
 C_ASSERT(sizeof(CGCharAbnormalStatusMgr) == 0xE90);
 
 // ---------------------------------------------------------------------------------------------
-// Provided by GS26 / GS27: the parameter block of a character (+0x1EC).
-
-// sub_4B3510 (ID in edi, block in esi): sets the modifier of the parameter.
-void ParamBlock_Set(WORD wParam, void* pBlock, int nOp, int nKind, float fValue);
-// sub_4B3570 (block in edi): drops the modifier of the parameter (asserted below 0x200).
-void ParamBlock_Remove(void* pBlock, WORD wParam, int nKind);
+// The parameter block of a character (+0x1EC, CParamKeeper): sub_4B3510 ParamKeeper_SetEntry
+// (the key is the source: 5 or 0 here) and sub_4B3570 ParamBlock_Remove, GParamKeeper.h.
 
 // ---------------------------------------------------------------------------------------------
 // Provided by GS34 .. GS37 / GS64 (CGObjChar, CGObjPC, the skill part): the calls of the
-// manager into its owner. Virtual slots in the comments.
+// manager into its owner. Virtual slots in the comments. Slots 314 / 334: GParamKeeper.h.
 
 void GObjChar_Slot300(CGObjChar* pChar, float f, int n);                     // +0x4B0
 BOOL GObjChar_Slot304(CGObjChar* pChar);                                     // +0x4C0
-void GObjChar_Slot314(CGObjChar* pChar);                                     // +0x4E8
 void GObjChar_Slot315(CGObjChar* pChar);                                     // +0x4EC
 // +0x4FC: the damage of a state (attacker, amount twice, 2, the status).
 void GObjChar_Slot319(CGObjChar* pChar, CGObjChar* pAttacker, int nDamage, int nDamage2,
                       int nKind, sGCharAbnormalStatus* pStatus);
-void GObjChar_Slot334(CGObjChar* pChar);                                     // +0x538
 void GObjChar_Slot348(CGObjChar* pChar, BYTE byValue);                       // +0x570
 // The object at +0x188 of a character and its slot 7 (+0x1C; monsters only here).
 void GObjChar_Field188_Slot7(CGObjChar* pChar, int nEvent, int nStatus, DWORD dwCasterID);
