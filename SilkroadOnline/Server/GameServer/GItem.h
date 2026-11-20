@@ -16,7 +16,7 @@ struct RefMagicOptGroupByName;
 struct RefMagicOptLevel;
 
 // ---------------------------------------------------------------------------------------------
-// CGItem (vftable 0xAE9384, 325 slots; CBase vftable 0xAE9874, 0x190 bytes): the base of the
+// CGItem (vftable 0xAE9384, 325 slots; CBase vftable 0xAE989C, 0x190 bytes): the base of the
 // game items (CGItemEquip, CGItemExpendable, CGItemContainer). Runtime class 0xADEB90 ("CGItem",
 // size 0x190, no factory, base CGObj). The record (+0x34) is a CInstanceItem.
 
