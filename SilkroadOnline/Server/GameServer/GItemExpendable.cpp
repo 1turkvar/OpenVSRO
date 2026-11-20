@@ -6,7 +6,14 @@
 #include "ServerFramework/ServerDataExtern.h"
 #include "ServerCommon/InstanceRecords.h"
 #include "ServerCommon/RefDataObj.h"
+#include "ServerCommon/GuildCommon.h"
+#include "GameServer/AQGameJobs.h"
+#include "GameServer/BuyBackList.h"
+#include "GameServer/GameExtern.h"
+#include "GameServer/GameServerExtern.h"
+#include "GameServer/GameWorldExtern.h"
 #include "GameServer/GObjExtern.h"
+#include "GameServer/LogBuilder.h"
 #include "GameServer/GObjFactory.h"
 #include "GameServer/OpenMarket.h"
 
@@ -502,4 +509,207 @@ void CGItemExpendable::vf308(CMsg* pMsg, WORD* pwResult, DWORD dwArg3)
     }
     GObjPC_StartItemCooldown(m_pOwner, nCoolID, fDelay);
     *pwResult = 1;
+}
+
+void CGItemExpendable::UseGuildItem(WORD* pwResult, CMsg* pMsg)
+{
+    if (!m_pOwner)
+        BSAssertFail();
+    CGObjPC* pPC = m_pOwner;
+    CGObj* pOwner = GObj_Cast(pPC);
+    WORD wTypeID;
+    switch ((*GetTID(&wTypeID) >> 11) & 0x1F)
+    {
+    case 1:
+    {
+        if (pOwner->QB_IsBlocked(0x10000))
+        {
+            *pwResult = 0x185F;
+            return;
+        }
+        if (pOwner->GetTeleportState() == 1)
+        {
+            *pwResult = 0x1869;
+            return;
+        }
+        if (pOwner->GetMotionState() == 4)
+        {
+            *pwResult = 5;
+            return;
+        }
+        BYTE byState = pOwner->m_pLifeState[0x13];
+        if (byState)
+        {
+            *pwResult = (byState == 2) ? 0x18AD : 0x189D;
+            return;
+        }
+        if (GObjPC_Sub4959D0(pPC) == 1)
+        {
+            *pwResult = 0x18C8;
+            return;
+        }
+        const RefObjItem* pRef =
+            static_cast<const RefObjItem*>(GItemExpendable_Record(this)->m_pRefObj);
+        const std::string& strCodeName = pRef->Params[0].Desc;
+        if (!strCodeName.size() || !Util_StrCmpNoCase(strCodeName.c_str(), "xxx"))
+        {
+            *pwResult = 5;
+            return;
+        }
+        const BYTE* pObj =
+            GameReferenceData_FindObjByCodeName(GetSingleton_CGameReferenceData(), strCodeName);
+        if (!pObj)
+        {
+            *pwResult = 5;
+            return;
+        }
+        if (pOwner->GetMotionState() == 0x11 || pOwner->GetMotionState() == 0xF)
+        {
+            *pwResult = 5;
+            return;
+        }
+        if (GObjPC_Slot360(pPC) || GObjPC_Field0C0C(pPC))
+        {
+            *pwResult = 5;
+            return;
+        }
+        WORD wObjTypeID = *(const WORD*)(pObj + 0x80);
+        if (TypeID_Is44B4B0(&wObjTypeID) != 1)
+            BSAssertFail();
+        WORD wResult = GObjPC_CanSummonCOS(pPC, pObj);
+        *pwResult = wResult;
+        if (wResult != 1)
+            return;
+        wObjTypeID = *(const WORD*)(pObj + 0x80);
+        if ((wObjTypeID & 0xF800) != 0x2800)
+        {
+            BSAssertFail();
+            *pwResult = 2;
+            return;
+        }
+        if (GObjChar_HasEntry(pPC, 2, 4) == 1)
+        {
+            *pwResult = 0x18BF;
+            return;
+        }
+        if (pOwner->m_pRecord->m_pRefObj->Country != pObj[0x88])
+        {
+            *pwResult = 0x18D2;
+            return;
+        }
+        BYTE byLevel = pOwner->GetLevel();
+        const BYTE* pMercenary = RefMercenary_Find(
+            (BYTE*)GetSingleton_CGameReferenceData() + 0x8DC, strCodeName, byLevel);
+        if (!pMercenary)
+        {
+            *pwResult = 0x1811;
+            LogPrintf(0x2000001, "Trying to summon unknown mernacery codename[%s] level[%d]",
+                      strCodeName.c_str(), byLevel);
+            return;
+        }
+        AQ_COSManipulator* pJob = AQ_COSManipulator::Alloc();
+        if (!pJob->Init((DWORD_PTR)this, COS_OP_ADD_NEW, pPC, (DWORD_PTR)pMercenary))
+        {
+            pJob->ReturnToPool();
+            *pwResult = 0x1811;
+            return;
+        }
+        *pwResult = GameDBJob_Post(pJob, 1) ? 1 : 0x1811;
+        return;
+    }
+    case 2:
+    {
+        const RefObjCommonRow* pRefRow = GItemExpendable_Record(this)->m_pRefObj;
+        const RefObjItem* pRef = static_cast<const RefObjItem*>(pRefRow);
+        int nOp1 = pRef ? pRef->Params[0].Param : 0;
+        int nOp2 = pRef ? pRef->Params[1].Param : 0;
+        if (!((nOp1 == 1 || nOp1 == 2) && (nOp2 == 1 || nOp2 == 2)))
+        {
+            *pwResult = 5;
+            return;
+        }
+        WORD wResult = 2;
+        BYTE abBlock[0x104];
+        if (nOp1 == 1)
+        {
+            if (nOp2 == 1)
+            {
+                GuildMsg_ReadStruct323(abBlock, pMsg);
+                wResult = GuildManager_Op11(GetSingleton_CGuildManager(), pPC, abBlock);
+            }
+            else if (nOp2 == 2)
+            {
+                wResult = GuildManager_Op12(GetSingleton_CGuildManager(), pPC);
+            }
+        }
+        else if (nOp1 == 2)
+        {
+            if (nOp2 == 1)
+            {
+                GuildMsg_ReadStruct323(abBlock, pMsg);
+                wResult = GuildManager_Op21(GetSingleton_CGuildManager(), pPC, abBlock);
+            }
+            else if (nOp2 == 2)
+            {
+                wResult = GuildManager_Op22(GetSingleton_CGuildManager(), pPC);
+            }
+        }
+        GuildManager_SetResult(GetSingleton_CGuildManager(), wResult, pwResult);
+        return;
+    }
+    case 3:
+    {
+        *pwResult = 2;
+        const RefObjItem* pRef =
+            static_cast<const RefObjItem*>(GItemExpendable_Record(this)->m_pRefObj);
+        if (!GObjPC_GetGuild(pPC))
+        {
+            *pwResult = 0x4C0D;
+            return;
+        }
+        if (!g_pGameWorldMgr)
+            BSAssertFail();
+        GOBJ_POSITION pos;
+        if (!GameWorldMgr_CanReturnTo(g_pGameWorldMgr, pOwner->GetWorldID(&pos)->wGameWorldID))
+        {
+            *pwResult = 0x18C1;
+            return;
+        }
+        if (!GObjPC_GetGuild(pPC)->IsMemberMaster(GObjPC_GetCharID(pPC)))
+        {
+            *pwResult = 0x18BC;
+            return;
+        }
+        if (Guild_GetLevel(GObjPC_GetGuild(pPC)) < pRef->Params[2].Param)
+        {
+            *pwResult = 0x18BC;
+            return;
+        }
+        const BYTE* pRegionData = *(const BYTE* const*)((const BYTE*)pOwner->m_pRegion + 0x10);
+        if (pRegionData[2])
+        {
+            *pwResult = 0x18C2;
+            return;
+        }
+        if (*(const WORD*)pRegionData == 0x60B6)
+        {
+            *pwResult = 0x18C7;
+            return;
+        }
+        int nValue = pRef->Params[0].Param / 1000;
+        if (GObjChar_HasEntry(pPC, 2, 3))
+        {
+            *pwResult = 0x185B;
+            return;
+        }
+        __int64 nID64 = vf319();
+        if (GObjPC_ServiceSetCall655BE0(pPC, 2, 3, nValue, pRef->ID, 0, 0, 0, 0, nID64, 0) == 1 &&
+            Manager_D6A98C_Sub5B9E00(GetSingleton_D6A98C(), pPC))
+        {
+            *pwResult = 1;
+            GetSingleton_CLogBuilder()->LogChar(NULL, pPC, 0x51, 0, 0);
+        }
+        return;
+    }
+    }
 }

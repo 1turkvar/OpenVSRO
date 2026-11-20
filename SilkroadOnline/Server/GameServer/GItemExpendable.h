@@ -130,8 +130,11 @@ private:
     void GetPotionAmounts(int* pnHP, BOOL* pbOverTime, int* pnMP);
     // sub_49AC50 (item in eax, out in edi): Params[0 .. 5].
     void GetParams6(int* pnParams);
-    // sub_49AFE0 (__fastcall: result, item; packet pushed): TypeID3 12, TypeID4 1 .. 3 (the
-    // mercenary and guild items). Pending (GS23b).
+    // sub_49AFE0 (__fastcall: result, item; packet pushed): TypeID3 12, TypeID4 1 .. 3. 1: a
+    // mercenary (Params[0].Desc the code name, at the owner's level) through an
+    // AQ_COSManipulator; 2: the guild manager operations of Params[0] / [1] (1 or 2 each); 3: a
+    // guild master item (guild level Params[2], Params[0] / 1000 and the ID go to the service
+    // set as kind 2-3), logged as operation 0x51.
     void UseGuildItem(WORD* pwResult, CMsg* pMsg);
 };
 
@@ -217,3 +220,44 @@ inline BYTE* GObjPC_GetStatusBlock(CGObjPC* pPC)                    // +0xD30
 void GItemExpendable_Use12_5(CGObjPC* pPC, CGItemExpendable* pItem, WORD* pwResult);
 // sub_4A08E0 (__stdcall): TypeID4 7.
 void __stdcall GItemExpendable_Use12_7(CGItemExpendable* pItem, CGObjPC* pPC, WORD* pwResult);
+
+// Provided by GS74 / GS76 / GS22 / GS24 and the guild manager part (0x5C7600 ..), for slot 306.
+class CGuildCommon;
+class CGuildManager;
+class CManager_D6A98C;
+inline CGuildCommon* GObjPC_GetGuild(CGObjPC* pPC)                  // +0x1CBC
+{
+    return *(CGuildCommon**)((BYTE*)pPC + 0x1CBC);
+}
+inline DWORD GObjPC_Field0C0C(CGObjPC* pPC)                         // +0xC0C
+{
+    return *(DWORD*)((BYTE*)pPC + 0xC0C);
+}
+// sub_5D0E80 (guild in eax; GS74): the level of the guild.
+BYTE Guild_GetLevel(CGuildCommon* pGuild);
+// sub_5B9E00 (manager in eax, player in ecx).
+BOOL Manager_D6A98C_Sub5B9E00(CManager_D6A98C* pMgr, CGObjPC* pPC);
+// CMsg_ReadStruct323_Either (buffer in eax, packet in esi): the 0x104-byte block of the packet.
+void GuildMsg_ReadStruct323(BYTE* pBuffer, CMsg* pMsg);
+// sub_5C7600 / sub_5C7690 / sub_5C7710 / sub_5C77D0 (manager, player; the block for 1): the
+// guild manager operations 1-1, 1-2, 2-1, 2-2 of slot 306, their result code.
+WORD GuildManager_Op11(CGuildManager* pMgr, CGObjPC* pPC, const BYTE* pBlock);
+WORD GuildManager_Op12(CGuildManager* pMgr, CGObjPC* pPC);
+WORD GuildManager_Op21(CGuildManager* pMgr, CGObjPC* pPC, const BYTE* pBlock);
+WORD GuildManager_Op22(CGuildManager* pMgr, CGObjPC* pPC);
+// sub_5C7CC0 (result in eax, out in ecx; the manager asserted): the result code to *pwResult.
+void GuildManager_SetResult(CGuildManager* pMgr, WORD wResult, WORD* pwResult);
+// CGObjPC slot 360 (+0x5A0).
+int GObjPC_Slot360(CGObjPC* pPC);
+// sub_4959D0 (player in eax; GS22).
+int GObjPC_Sub4959D0(CGObjPC* pPC);
+// sub_44B4B0 (TypeID pointer): the TypeID of a summonable COS.
+BOOL TypeID_Is44B4B0(const WORD* pwTypeID);
+// sub_4EB2C0 (reference object in eax, player in ecx): the player may summon it (1) or the
+// error code.
+WORD GObjPC_CanSummonCOS(CGObjPC* pPC, const BYTE* pRefObj);
+// sub_4A2CE0 (code name in eax, mercenary table (reference data +0x8DC) in ecx, level pushed;
+// GS24): the mercenary row, NULL without one.
+const BYTE* RefMercenary_Find(BYTE* pTable, const std::string& strCodeName, BYTE byLevel);
+// Util_StrCmpNoCase (0x41C0B0, ShardManager\ShardData.h): 0 when equal.
+int Util_StrCmpNoCase(const char* psz1, const char* psz2);
