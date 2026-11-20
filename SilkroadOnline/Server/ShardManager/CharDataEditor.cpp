@@ -786,8 +786,10 @@ bool ReadTimedJob(CCharDataEditor* pEditor, CMsg* pMsg, CDE_TEXT& text)
         BYTE byCategory = 0;
         *pMsg >> dwID >> byCategory >> dwJobID;
         text.Query("exec _SMC_DEL_TimedJob '%s', %d", strName.c_str(), dwID);
-        text.Desc("Delete Char TimedJob CharName[%s] Category[%d] JobID[%d]", strName.c_str(),
-                  byCategory, dwJobID);
+        // Only this description is formatted with 0x80 characters; a longer one throws.
+        FormatOrThrow(text.szDesc, 0x80,
+                      "Delete Char TimedJob CharName[%s] Category[%d] JobID[%d]", strName.c_str(),
+                      byCategory, dwJobID);
         text.Log("[%s]", strName.c_str());
     }
     // BUG(SM-340): another operation succeeds with the statement buffer never written.
