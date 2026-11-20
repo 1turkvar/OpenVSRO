@@ -89,14 +89,6 @@ void TrainingCampApplyReq_Write(const TrainingCampApplyReq* pReq, CMsg* pMsg)
     Msg_WriteString(pMsg, pszText);
 }
 
-void sGuildJobData::Write(CMsg* pMsg) const
-{
-    pMsg->WriteBytes(&m_b00, 1);
-    pMsg->WriteBytes(&m_dw04, 4);
-    pMsg->WriteBytes(&m_b01, 1);
-    pMsg->WriteBytes(&m_dw08, 4);
-}
-
 void Transaction_LogDoubleRelease(const char* pszName)
 {
     LogPrintf(0x2000000, "why do you about to delete already deleted !!! [%s]", pszName);

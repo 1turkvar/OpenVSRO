@@ -313,6 +313,7 @@ AGENT_APP_DEFS = /DAGENT_XTRAP_DETECTION_OFF
 # objects below); "nmake shard_world" compiles them, "nmake shard" links them.
 SHARD_WORLD_OBJS = $(OBJ)\ShardManager\Climate.obj \
 	$(OBJ)\ShardManager\GameWorld.obj \
+	$(OBJ)\ServerCommon\GameWorldCommon.obj \
 	$(OBJ)\ShardManager\ShardScheduleJob.obj \
 	$(OBJ)\ShardManager\ShardScheduleParam.obj \
 	$(OBJ)\ShardManager\FlagWorld.obj \
@@ -513,7 +514,7 @@ $(OBJ)\ShardManager:
 
 shard_social: $(OBJ)\ShardManager $(OBJ)\ServerCommon $(SHARD_SOCIAL_OBJS)
 
-shard_world: $(OBJ)\ShardManager $(SHARD_WORLD_OBJS)
+shard_world: $(OBJ)\ShardManager $(OBJ)\ServerCommon $(SHARD_WORLD_OBJS)
 
 shard_sched: $(OBJ)\ShardManager $(SHARD_SCHED_OBJS) $(OBJ)\ShardManager\ShardScheduleJob.obj
 

@@ -424,3 +424,14 @@ CInstanceGuildWar* CGuildMgrCommon::FindGuildWar(DWORD dwWarID)
         return NULL;
     return it->second;
 }
+
+// ---------------------------------------------------------------------------------------------
+// sGuildJobData
+
+void sGuildJobData::Write(CMsg* pMsg) const
+{
+    pMsg->WriteBytes(&m_b00, 1);
+    pMsg->WriteBytes(&m_dw04, 4);
+    pMsg->WriteBytes(&m_b01, 1);
+    pMsg->WriteBytes(&m_dw08, 4);
+}

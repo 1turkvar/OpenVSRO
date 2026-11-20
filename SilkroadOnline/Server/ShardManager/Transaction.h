@@ -8,6 +8,7 @@
 
 #include "BSLib/ChunkAllocator.h"
 #include "BSLib/Util/TimeSpan.h"
+#include "ServerCommon/GuildCommon.h"
 #include "ServerCommon/PartyInfo.h"
 
 class CMsg;
@@ -285,20 +286,6 @@ C_ASSERT(sizeof(trs_party_job) == 0x15C);
 // ---------------------------------------------------------------------------------------------
 // trs_guild_job: the guild war requests 0x7110 (declaration, with the guild name and the war
 // data) and 0x7112 (hostile request).
-
-// The data of a guild war request (0x0C bytes; sGuildJobData_Write 0x427e60).
-struct sGuildJobData
-{
-    // BYTE +0, DWORD +4, BYTE +1, DWORD +8.
-    void Write(CMsg* pMsg) const;
-
-    BYTE    m_b00;      // +0
-    BYTE    m_b01;      // +1
-    DWORD   m_dw04;     // +4
-    DWORD   m_dw08;     // +8
-};
-
-C_ASSERT(sizeof(sGuildJobData) == 0x0C);
 
 class trs_guild_job : public CTransactionJobT<trs_guild_job>
 {

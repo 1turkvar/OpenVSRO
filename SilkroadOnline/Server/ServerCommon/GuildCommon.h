@@ -397,3 +397,19 @@ C_ASSERT(sizeof(CGuildMgrCommon) == 0x28);
 // The points that win a guild war, by victory point index (0: none): dword_781AB0 of
 // SR_ShardManager, dword_ADEBCC of SR_GameServer.
 extern const DWORD g_adwGuildWarVictoryPoint[8];
+
+// The data of a guild war request (0x0C bytes; sGuildJobData_Write 0x427e60 of SR_ShardManager,
+// 0x470d40 of SR_GameServer): trs_guild_job of the shard manager, trs_wait_response +0x48 and
+// trs_sm_guildjob +0x18C of the game server.
+struct sGuildJobData
+{
+    // BYTE +0, DWORD +4, BYTE +1, DWORD +8.
+    void Write(CMsg* pMsg) const;
+
+    BYTE    m_b00;      // +0
+    BYTE    m_b01;      // +1
+    DWORD   m_dw04;     // +4
+    DWORD   m_dw08;     // +8
+};
+
+C_ASSERT(sizeof(sGuildJobData) == 0x0C);

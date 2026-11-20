@@ -7,6 +7,7 @@
 #include <string>
 #include <vector>
 
+#include "ServerCommon/GameWorldCommon.h"
 #include "ServerCommon/RefRecords.h"
 #include "ShardManager/ShardExtern.h"
 
@@ -18,34 +19,6 @@ class CReferenceData;
 // close layers on request of the game servers (0x7C14 / 0x7C16) or of the schedule jobs, the
 // others use layer 1 only. CGameWorldMgr owns the worlds, the (world, layer) -> instance ID
 // registry and the enter reservations of the characters.
-
-// ---------------------------------------------------------------------------------------------
-// sGameWorldCreateParam (44 bytes): ctor 0x41ada0, dtor 0x4170a0
-
-struct sGameWorldCreateParam
-{
-    sGameWorldCreateParam();
-
-    // sGameWorldCreateParam::CopyAssign (0x65ba00): the fields, then the vector when the source
-    // has one. BUG(SM-102): an empty source vector leaves the old one in place.
-    void CopyTo(sGameWorldCreateParam& dst) const;
-    // sGameWorldCreateParam::ReadFromMsg (0x65d620) / WriteToMsg (0x65b120).
-    void ReadFromMsg(CMsg* pMsg);
-    void WriteToMsg(CMsg* pMsg) const;
-
-    DWORD               m_dw0;                  // +0
-    BYTE                m_b4;                   // +4   1
-    DWORD               m_dw8;                  // +8
-    BYTE                m_b12;                  // +C
-    BYTE                m_b13;                  // +D
-    DWORD               m_dwDuration;           // +10  ms until the layer closes
-    DWORD               m_dwEmptyRemainTime;    // +14  ms an empty layer stays open
-    BYTE                m_b24;                  // +18  not sent
-    std::vector<DWORD>  m_vecParam;             // +1C
-};
-
-C_ASSERT(FIELD_OFFSET(sGameWorldCreateParam, m_vecParam) == 0x1C);
-C_ASSERT(sizeof(sGameWorldCreateParam) == 0x2C);
 
 // An enter reservation (CGameWorldMgr::ReserveEnter): value of the reservation maps.
 struct GameWorldReservation
