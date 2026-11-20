@@ -110,3 +110,12 @@ void COneByOneProcessor::OnMsg_B91F(CMsg* pMsg, DWORD, DWORD, CMassiveMsg*)
     if (dwType == 1)
         OnCashResult_B91F(pMsg);
 }
+
+void __stdcall OneByOneProcessor_PostMsg(CMsg* pMsg)
+{
+    if (!g_pOneByOneProcessor)
+        BSAssertFail();
+    CTask* pTask = (CTask*)g_pOneByOneProcessor->GetOwner();
+    if (pTask)
+        pTask->m_pQueue->Push(pMsg);
+}

@@ -258,10 +258,6 @@ BOOL CAssociationReputationMgr::DecideTempleWinner(int nTemple)
 // ---------------------------------------------------------------------------------------------
 // The calls of the other groups
 
-void AssociationReputationMgr_LoadAssociations()
-{
-    GetSingleton_CAssociationReputationMgr()->LoadAssociations();
-}
 
 // ---------------------------------------------------------------------------------------------
 // CWebDB

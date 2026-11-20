@@ -56,6 +56,14 @@ C_ASSERT(sizeof(CCrestUploader) == 0x400BC);
 // 0x858850
 extern CCrestUploader* g_pCrestUploader;
 
+// 0x40ba70: g_pCrestUploader, asserted.
+inline CCrestUploader* GetSingleton_CCrestUploader()
+{
+    if (!g_pCrestUploader)
+        BSAssertFail();
+    return g_pCrestUploader;
+}
+
 // CMainProcess_IsCrestFtpEnabled (0x40ac30): a CREST_FTP address is configured.
 BOOL CMainProcess_IsCrestFtpEnabled();
 // CCrestUploader_PostUploadRequest (0x412050): queues the request to the uploader; bGuild 1

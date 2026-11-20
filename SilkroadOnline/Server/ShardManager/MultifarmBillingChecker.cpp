@@ -5,6 +5,17 @@
 #include "ShardManager/ShardMainExtern.h"
 #include "ShardManager/CgiCallForMuiltiFarmMgr.h"
 
+BS_IMPLEMENT_DYNCREATE(CMultifarmBillingServerActivatedChecker,
+                       &ServerFramework::CServerProcessBase::classCServerProcessBase)
+
+CMultifarmBillingServerActivatedChecker::CMultifarmBillingServerActivatedChecker()
+{
+}
+
+CMultifarmBillingServerActivatedChecker::~CMultifarmBillingServerActivatedChecker()
+{
+}
+
 DWORD CMultifarmBillingServerActivatedChecker::Run(volatile LONG* pbStop, int)
 {
     if (*pbStop)

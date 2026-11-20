@@ -13,6 +13,7 @@
 #include "ShardManager/ShardMaintainer.h"
 #include "ServerCommon/RefDataObj.h"
 #include "ShardManager/ShardData.h"
+#include "BSLib/Util/DateTimeUtil.h"
 
 using namespace ServerFramework;
 
@@ -585,7 +586,13 @@ WORD CMainProcess::OnCharLobbyDelete(DWORD dwJID, CMsg* pMsg)
         return SHARD_ERR_INVALID_NAME;
     if (!GetSingleton_CClientManager()->DeleteCharTemporal(dwJID, strName.c_str()))
         return SHARD_ERR_INVALID_NAME;
-    void* pRow = ShardDB_NewDeletedCharRow(dwCharID, dwJID);
+    // The _DeletedChar row (table 0x10) for the shard maintainer: CharID (no update group), JID
+    // (group 2) and the local time.
+    CDBTable* pDeletedTable = GetSingleton_CShardDB()->GetTable(0x10);
+    CInstanceDeletedChar* pRow = static_cast<CInstanceDeletedChar*>(pDeletedTable->CreateRecord());
+    DBRecord_SetColumn(pRow, *pRow->GetTableInfo(), pRow->CharID, (int)dwCharID, 0);
+    DBRecord_SetColumn(pRow, *pRow->GetTableInfo(), pRow->UserJID, (int)dwJID, 2);
+    GM_GetLocalTimestamp(&pRow->DeletedDate);
     CMsg* pReq = g_pBSNet->AllocMsg(FALSE);
     pReq->SetOpcode(SHARD_MSG_DELETED_CHAR);
     WORD wType = 4;

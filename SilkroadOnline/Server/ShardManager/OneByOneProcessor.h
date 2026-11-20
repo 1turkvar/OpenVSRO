@@ -132,6 +132,10 @@ C_ASSERT(sizeof(COneByOneProcessor) == 0x40100);
 
 // 0x8A890C
 extern COneByOneProcessor* g_pOneByOneProcessor;
+
+// GlobalManager_PostToSlave (0x413e90, the code of the GlobalManager helper): pMsg into the
+// queue of the processor's task (the processor asserted, nothing without task).
+void __stdcall OneByOneProcessor_PostMsg(CMsg* pMsg);
 // The pools of the jobs and of their parameters (OneByOneProcessor_PoolAlloc_41C910 /
 // JobDataPool_Free, SilkHistoryDataPool_Alloc / _Free).
 extern CChunkAllocatorST<JOB_DATA> g_JobDataPool;

@@ -18,6 +18,8 @@
 #include "ShardManager/AssociationReputation.h"
 #include "ShardManager/ShardSchedule.h"
 #include "ShardManager/Guild.h"
+#include "ShardManager/CgiCallForMuiltiFarmMgr.h"
+#include "ShardManager/OneByOneProcessor.h"
 
 using namespace ServerFramework;
 
@@ -459,7 +461,7 @@ void CMainProcess::OnRelayFailed(WORD wOpcode, DWORD dwContext)
                         pReply->WriteBytes(&dwOne, 4);
                         pReply->WriteBytes(&byError, 1);
                         pReply->WriteBytes((const BYTE*)(DWORD_PTR)dwContext + 16, 8);
-                        GlobalManager_PostToSlave(pReply);
+                        OneByOneProcessor_PostMsg(pReply);
                         return;
                     }
                 }
@@ -767,7 +769,9 @@ void CMainProcess::LoadLocaleConfig()
 BOOL CMainProcess::InitGameWorld()
 {
     LoadLocaleConfig();
-    BillingWeb_SetServerUrl(m_ShardInfo.strBillingServerUrl.c_str());
+    if (!g_pCgiCallForMuiltiFarmMgr)
+        BSAssertFail();
+    g_pCgiCallForMuiltiFarmMgr->m_strBaseURL = m_ShardInfo.strBillingServerUrl.c_str();
     if (!g_pBSNet->StartProactorWorkers(SHARD_TASK_MULTIFARM_BILLING, 1, -1, 0, 0, NULL))
         return FALSE;
     MainProcess_CollectGameServerIDs();

@@ -16,6 +16,9 @@
 #include "ShardManager/GMLevelManager.h"
 #include "ShardManager/CrestUploader.h"
 #include "ShardManager/ShardMaintainer.h"
+#include "ShardManager/AssociationReputation.h"
+#include "ShardManager/OneByOneProcessor.h"
+#include "ShardManager/MultifarmBillingChecker.h"
 
 using namespace ServerFramework;
 
@@ -76,6 +79,12 @@ void CShardManager::SetDefaultEngineConfig()
     m_EngineParam.bSecurityMode = 3;
 }
 
+// 0x40b600 (the SIGABRT handler of RegisterMainProcessTask): one line in the fatal log.
+static void __cdecl ShardManager_OnAbort(int)
+{
+    FatalLog_AppendLine("OnAbort() Called");
+}
+
 // Registers a task class and starts one worker.
 static bool RegisterTask(DWORD dwTaskID, CRuntimeClass* pClass)
 {
@@ -86,7 +95,7 @@ static bool RegisterTask(DWORD dwTaskID, CRuntimeClass* pClass)
 bool CShardManager::RegisterMainProcessTask()
 {
     _onexit(ShardManager_LogOnExit);
-    signal(SIGABRT, ShardManager_OnSignal);
+    signal(SIGABRT, ShardManager_OnAbort);
     BSInstallSETranslator();
     if (!g_pBSNet)
         BSAssertFail();
@@ -107,10 +116,10 @@ bool CShardManager::RegisterMainProcessTask()
         BSAssertFail();
     pMain->m_pOverlapProcessTask = pTask;
 
-    if (!RegisterTask(SHARD_TASK_SHARD_MAINTAINER, g_pClassCShardMaintainer))
+    if (!RegisterTask(SHARD_TASK_SHARD_MAINTAINER, &CShardMaintainer::classCShardMaintainer))
         return false;
 
-    if (!RegisterTask(SHARD_TASK_CREST_UPLOADER, g_pClassCCrestUploader))
+    if (!RegisterTask(SHARD_TASK_CREST_UPLOADER, &CCrestUploader::classCCrestUploader))
         return false;
     pTask = g_pBSNet->GetProactor(SHARD_TASK_CREST_UPLOADER);
     pMain = GetSingleton_CMainProcess();
@@ -118,10 +127,10 @@ bool CShardManager::RegisterMainProcessTask()
         BSAssertFail();
     pMain->m_pCrestUploaderTask = pTask;
 
-    if (!RegisterTask(SHARD_TASK_ONE_BY_ONE, g_pClassCOneByOneProcessor))
+    if (!RegisterTask(SHARD_TASK_ONE_BY_ONE, &COneByOneProcessor::classCOneByOneProcessor))
         return false;
     return g_pBSNet->RegisterProactor(SHARD_TASK_MULTIFARM_BILLING, NULL,
-                                      g_pClassCMultifarmBillingChecker, NULL) != FALSE;
+                                      &CMultifarmBillingServerActivatedChecker::classCMultifarmBillingServerActivatedChecker, NULL) != FALSE;
 }
 
 bool CShardManager::OnLocalDataInitialized()
@@ -148,14 +157,16 @@ bool CShardManager::OnLocalDataInitialized()
     }
     GetSingleton_CGMLevelManager()->Init();
     GetSingleton_CShardDB();
-    g_pGuildManager->Load();
+    GetSingleton_CGuildManager()->Load();
+    if (!g_pTrainingCampManager)
+        BSAssertFail();
     g_pTrainingCampManager->Load();
-    AssociationReputationMgr_LoadAssociations();
+    GetSingleton_CAssociationReputationMgr()->LoadAssociations();
     GetSingleton_CMainProcess()->InitGameWorld();
     if (!g_pShardMaintainer)
         BSAssertFail();
     g_pShardMaintainer->LoadDeletedChars();
-    CrestUploader_CheckSingleton();
+    GetSingleton_CCrestUploader();
     CMainProcess_IsCrestFtpEnabled();
     GetSingleton_COverlappedJobMgr();
     ShardManager_StartWatchdogThread();
@@ -167,7 +178,9 @@ bool CShardManager::OnShutdown()
 {
     if (!g_pGuildManager)
         BSAssertFail();
-    g_pGuildManager->Clear();
+    GetSingleton_CGuildManager()->Clear();
+    if (!g_pTrainingCampManager)
+        BSAssertFail();
     if (!g_pTrainingCampManager)
         BSAssertFail();
     g_pTrainingCampManager->Clear();

@@ -16,6 +16,7 @@
 #include "ShardManager/ServerEventMgr.h"
 #include "ShardManager/AQScheduleJobs.h"
 #include "ShardManager/AQServerEvent.h"
+#include "ShardManager/OneByOneProcessor.h"
 
 using namespace ServerFramework;
 
@@ -778,7 +779,7 @@ void CMainProcess::OnMsg_711B(CMsg* pMsg, DWORD, DWORD, CMassiveMsg*)
     pOut->WriteBytes(&dwType, 4);
     WriteByte(pOut, (BYTE)(byOperation == 0xFF ? 0xFF : 0));
     pOut->WriteBytes(&req, 14);
-    GlobalManager_PostToSlave(pOut);
+    OneByOneProcessor_PostMsg(pOut);
 }
 
 // 0xB11C {DWORD session, ...}: passed on as 0xB11B.
@@ -816,7 +817,7 @@ void CMainProcess::OnMsg_A31A(CMsg* pMsg, DWORD, DWORD, CMassiveMsg*)
     pResult->WriteBytes(&dwRequest, 4);
     WriteByte(pResult, 0xA0);
     pResult->WriteBytes(adwKey, 8);
-    GlobalManager_PostToSlave(pResult);
+    OneByOneProcessor_PostMsg(pResult);
 }
 
 namespace
