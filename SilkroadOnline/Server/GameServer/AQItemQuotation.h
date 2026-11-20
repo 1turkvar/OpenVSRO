@@ -24,7 +24,7 @@ public:
     virtual bool OnFail();                                                  // 8
     // sub_451180 (shared with AQ_Trijob): the player of the JID is busy (slot 342 with 1).
     virtual void OnPost();                                                  // 9
-    // Provided by GS15: slot 10 sub_465670 (shared with AQ_MutatedItem, AQ_Trijob).
+    // sub_465670 (shared with AQ_MutatedItem, AQ_Trijob): slot 342 with 0.
     virtual void OnUnpost();                                                // 10
     // AQ_ItemQuotation::vf12 (0x451280): the selected records.
     virtual CDBRecordList* GetRecords();                                    // 12

@@ -117,3 +117,11 @@ void AQ_MutatedItem::OnPost()
     if (pPC)
         GObjChar_Slot342((CGObjChar*)pPC, 1);
 }
+
+void AQ_MutatedItem::OnUnpost()
+{
+    // sub_465670 (shared with AQ_Trijob).
+    CGObjPC* pPC = Game_FindPCByJID(m_dwJID);
+    if (pPC)
+        GObjChar_Slot342((CGObjChar*)pPC, 0);
+}

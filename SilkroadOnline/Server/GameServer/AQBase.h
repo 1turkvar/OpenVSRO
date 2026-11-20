@@ -35,6 +35,7 @@ enum
     AQ_TYPE_TIMED_JOB           = 10, // also AQ_TimedJobForPet
     AQ_TYPE_GUILD_QUERY         = 11,
     AQ_TYPE_GAME_WORLD          = 12,
+    AQ_TYPE_TRIJOB              = 13,
     AQ_TYPE_MUTATED_ITEM        = 14,
     AQ_TYPE_SIEGE               = 19,
     AQ_TYPE_TRAINING_CAMP_QUERY = 21,

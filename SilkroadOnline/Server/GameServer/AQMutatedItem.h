@@ -34,8 +34,8 @@ public:
     // sub_44F420 (shared with AQ_CharDataSaver, AQ_BindOptionWithItem): the player of the JID
     // (asserted) is busy (slot 342 with 1).
     virtual void OnPost();                                                  // 9
-    // Provided by GS15: slot 10 sub_465670 (shared with AQ_ItemQuotation, AQ_Trijob; slot 342
-    // with 0 for the player of +2C).
+    // sub_465670 (shared with AQ_ItemQuotation, AQ_Trijob): slot 342 with 0 for the player of
+    // the JID.
     virtual void OnUnpost();                                                // 10
 
     // sub_44F1B0 (flags in al, job in esi, __stdcall; sub_4EF8B0): the owner task and the

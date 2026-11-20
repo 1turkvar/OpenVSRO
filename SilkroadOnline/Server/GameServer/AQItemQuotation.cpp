@@ -70,3 +70,11 @@ CDBRecordList* AQ_ItemQuotation::GetRecords()
 {
     return &m_listRecord;
 }
+
+void AQ_ItemQuotation::OnUnpost()
+{
+    // sub_465670 (shared with AQ_Trijob).
+    CGObjPC* pPC = Game_FindPCByJID(m_dwJID);
+    if (pPC)
+        GObjChar_Slot342((CGObjChar*)pPC, 0);
+}
