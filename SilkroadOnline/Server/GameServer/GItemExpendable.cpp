@@ -713,3 +713,64 @@ void CGItemExpendable::UseGuildItem(WORD* pwResult, CMsg* pMsg)
     }
     }
 }
+
+DWORD CGItemExpendable::FindSummonerItem(BYTE bySlot, CGItem** ppItem, WORD* pwResult)
+{
+    if ((BYTE)(bySlot - 13) > 0x62)
+    {
+        *pwResult = 3;
+        return 0;
+    }
+    CGItem* pItem = GObjChar_GetEquippedItem((CGObjChar*)m_pOwner, bySlot);
+    *ppItem = pItem;
+    if (pItem && pItem->IsContainerSummonerItem())
+    {
+        DWORD dwValue = *(const DWORD*)(pItem->vf303() + 4);
+        if (dwValue)
+        {
+            *pwResult = 1;
+            return dwValue;
+        }
+    }
+    *pwResult = 0x18B8;
+    return 0;
+}
+
+BOOL CGItemExpendable::CheckSiegeAuthority(BYTE byMode, WORD* pwResult, const RefObjItem* pRef)
+{
+    CGObjPC* pPC = m_pOwner;
+    CGuildCommon* pGuild = GObjPC_GetGuild(pPC);
+    if (!pGuild)
+    {
+        *pwResult = 2;
+        return FALSE;
+    }
+    if (byMode == 1)
+    {
+        if (!Guild_Sub5C5730(pGuild))
+        {
+            *pwResult = 0x18E5;
+            return FALSE;
+        }
+    }
+    else if (byMode == 2)
+    {
+        if (Guild_Sub5C5730(pGuild))
+        {
+            *pwResult = 0x18E3;
+            return FALSE;
+        }
+    }
+    CGuildMember* pMember = pGuild->FindMember(GObjPC_GetCharID(pPC));
+    if (!pMember)
+    {
+        *pwResult = 2;
+        return FALSE;
+    }
+    if (!(*(const BYTE*)&pRef->Params[4].Param & GuildMember_GetSiegeAuthority(pMember)))
+    {
+        *pwResult = 0x18E6;
+        return FALSE;
+    }
+    return TRUE;
+}

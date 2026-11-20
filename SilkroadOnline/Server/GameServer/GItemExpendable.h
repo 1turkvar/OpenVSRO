@@ -7,6 +7,7 @@
 #include "GameServer/GItem.h"
 
 class CGObjPC;
+class RefObjItem;
 
 // GItemExpendable.cpp: the expendable item (CGItemExpendable, TypeID 3-3: potions, scrolls,
 // ammunition, summon and guild items ...) and its pool getter GObjPool_New3_3 (GObjFactory.h).
@@ -29,7 +30,7 @@ public:
     virtual int vf300() = 0;                                    // 300
     virtual int vf301(WORD* pwError) = 0;                       // 301
     virtual int vf302(WORD* pwError) = 0;                       // 302
-    virtual int vf303() { return 0; }                           // 303
+    virtual BYTE* vf303() { return 0; }                         // 303 (COS summoners: data)
     virtual void vf304();                                       // 304
     virtual void vf305() {}                                     // 305
     // 306 .. 309: the use of the item (the packet, the result code, ...).
@@ -136,6 +137,15 @@ private:
     // guild master item (guild level Params[2], Params[0] / 1000 and the ID go to the service
     // set as kind 2-3), logged as operation 0x51.
     void UseGuildItem(WORD* pwResult, CMsg* pMsg);
+    // sub_49D890 (slot in al, item in edx, out in esi, result in edi; slot 309 / 328): the COS
+    // summoner item (slot 21) in the owner's inventory slot 13 .. 111 (slot 350) whose data
+    // (slot 303) has a DWORD +4; returns that DWORD with result 1. A slot out of range: 3;
+    // otherwise 0x18B8. *ppItem is the slot's item (not for a slot out of range).
+    DWORD FindSummonerItem(BYTE bySlot, CGItem** ppItem, WORD* pwResult);
+    // sub_49ED20 (mode in al, result in ebx; reference pushed): the owner's guild (2 without);
+    // mode 1 needs sub_5C5730 of the guild (0x18E5), mode 2 its absence (0x18E3); the member's
+    // siege authority must share a bit with the low byte of Params[4] (0x18E6).
+    BOOL CheckSiegeAuthority(BYTE byMode, WORD* pwResult, const RefObjItem* pRef);
 };
 
 // sub_49A840 (GObjFactory.h): an expendable from the pool (grown when empty), counted in
@@ -247,6 +257,11 @@ WORD GuildManager_Op21(CGuildManager* pMgr, CGObjPC* pPC, const BYTE* pBlock);
 WORD GuildManager_Op22(CGuildManager* pMgr, CGObjPC* pPC);
 // sub_5C7CC0 (result in eax, out in ecx; the manager asserted): the result code to *pwResult.
 void GuildManager_SetResult(CGuildManager* pMgr, WORD wResult, WORD* pwResult);
+// sub_5C5730 (__stdcall; GS74): a guild state the siege items test.
+BOOL Guild_Sub5C5730(CGuildCommon* pGuild);
+// GuildMember_GetSiegeAuthority (member in eax; GS74).
+class CGuildMember;
+BYTE GuildMember_GetSiegeAuthority(CGuildMember* pMember);
 // CGObjPC slot 360 (+0x5A0).
 int GObjPC_Slot360(CGObjPC* pPC);
 // sub_4959D0 (player in eax; GS22).
