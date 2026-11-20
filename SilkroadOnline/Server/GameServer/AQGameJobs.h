@@ -8,6 +8,8 @@
 #include "GameServer/AQBase.h"
 #include "GameServer/CharData.h"
 
+class CGuildMemberGS;
+
 // Five database jobs whose constructors and destructors are of the GS9 part; their slots 2 and
 // 6 .. 10 (unless defined here) are provided by GS10 (0x440060 .. 0x442050). Members that only
 // later code fills have neutral names; the element types of the lists and the vector follow
@@ -61,9 +63,12 @@ public:
     // sub_43CC70 (deleting vf00 0x4465d0)
     virtual ~AQ_TrainingCampQuery() {}                                      // 0
 
-    // vf02 0x441740, vf06 0x4417a0, vf07 0x4418a0, vf08 0x4418d0 (GS10).
+    // AQ_TrainingCampQuery::vf02 (0x441740): kind 0 gives the honor ranks back (slot 0x18).
     virtual void ReleaseId();                                               // 2
+    // AQ_TrainingCampQuery::vf06 (0x4417a0): kind 0 selects the honor ranks ("WHERE CampID IS
+    // NOT NULL", connection 6); kinds 1 / 2 run m_strQuery on connection 7 (true when empty).
     virtual bool Execute();                                                 // 6
+    // AQ_TrainingCampQuery::vf07 (0x4418a0) / vf08 (0x4418d0): to the training camp manager.
     virtual bool OnComplete();                                              // 7
     virtual bool OnFail();                                                  // 8
     // nullsub_1 (0x66b100)
@@ -71,16 +76,16 @@ public:
     virtual void OnUnpost() {}                                              // 10
 
 public:
-    int                 m_n28;          // +28 3
-    std::list<DWORD>    m_list2C;       // +2C
+    int                 m_n28;          // +28 the kind: 0 honor ranks, 1 / 2 an update; 3
+    CDBRecordList       m_listHonorRank;    // +2C slot 0x18 (CInstanceTrainingCampHonorRank)
     DWORD               m_adw38[3];     // +38
     std::string         m_str44;        // +44
-    std::string         m_str60;        // +60
+    std::string         m_strQuery;     // +60 the update of kinds 1 / 2
 };
 
-C_ASSERT(FIELD_OFFSET(AQ_TrainingCampQuery, m_list2C) == 0x2C);
+C_ASSERT(FIELD_OFFSET(AQ_TrainingCampQuery, m_listHonorRank) == 0x2C);
 C_ASSERT(FIELD_OFFSET(AQ_TrainingCampQuery, m_str44) == 0x44);
-C_ASSERT(FIELD_OFFSET(AQ_TrainingCampQuery, m_str60) == 0x60);
+C_ASSERT(FIELD_OFFSET(AQ_TrainingCampQuery, m_strQuery) == 0x60);
 
 AQ_JOB_POOL_DECL(AQ_TrainingCampQuery);
 
@@ -93,25 +98,34 @@ public:
     // sub_43CDB0 (deleting vf00 0x446630)
     virtual ~AQ_GuildQuery() {}                                             // 0
 
-    // vf02 0x441a10, vf06 0x441a30, vf07 0x441ac0, vf08 0x441ae0 (GS10).
+    // AQ_GuildQuery::vf02 (0x441a10)
     virtual void ReleaseId();                                               // 2
+    // AQ_GuildQuery::vf06 (0x441a30): kind 0 only; m_strQuery on connection 1 with the return
+    // value into m_nResult. False for an empty statement.
     virtual bool Execute();                                                 // 6
+    // AQ_GuildQuery::vf07 (0x441ac0) / vf08 (0x441ae0): to the guild manager.
     virtual bool OnComplete();                                              // 7
     virtual bool OnFail();                                                  // 8
     virtual void OnPost() {}                                                // 9
     virtual void OnUnpost() {}                                              // 10
 
+    // sub_441940 (member in edi, job in esi, __stdcall): kind 0, the master election check
+    // "_Guild_Master_Election_Available" of the member's guild. FALSE when the statement does
+    // not fit.
+    BOOL InitElectionCheck(CGuildMemberGS* pMember, DWORD dwArg);
+
 public:
-    int             m_n28;          // +28 1
-    DWORD           m_dw2C;         // +2C
+    int             m_n28;          // +28 the kind (0 the election check); 1
+    DWORD           m_dwGuildID;    // +2C
     DWORD           m_dw30;         // +30
     DWORD           m_dw34;         // +34
-    DWORD           m_dw38;         // +38
+    int             m_nResult;      // +38 the return value of the procedure
     DWORD           m_dw3C;         // +3C
-    std::string     m_str40;        // +40
+    std::string     m_strQuery;     // +40
 };
 
-C_ASSERT(FIELD_OFFSET(AQ_GuildQuery, m_str40) == 0x40);
+C_ASSERT(FIELD_OFFSET(AQ_GuildQuery, m_nResult) == 0x38);
+C_ASSERT(FIELD_OFFSET(AQ_GuildQuery, m_strQuery) == 0x40);
 
 AQ_JOB_POOL_DECL(AQ_GuildQuery);
 
@@ -124,26 +138,30 @@ public:
     // CDBRecord::dtor_4 of the analysis (0x43CF70, deleting vf00 0x446690)
     virtual ~AQ_GameWorld() {}                                              // 0
 
-    // vf02 0x441e30, vf06 0x441e90, vf07 0x441f30, vf08 0x441f60 (GS10).
+    // AQ_GameWorld::vf02 (0x441e30): also WorldID (group 0) / LayerID (group 2) of the record
+    // to 0.
     virtual void ReleaseId();                                               // 2
+    // AQ_GameWorld::vf06 (0x441e90): kinds 0 / 1, m_strQuery on connection 0 with the return
+    // value into m_nResult. False for an empty statement.
     virtual bool Execute();                                                 // 6
+    // AQ_GameWorld::vf07 (0x441f30) / vf08 (0x441f60): to the game world manager.
     virtual bool OnComplete();                                              // 7
     virtual bool OnFail();                                                  // 8
     virtual void OnPost() {}                                                // 9
     virtual void OnUnpost() {}                                              // 10
 
 public:
-    int                         m_n28;          // +28 2
+    int                         m_n28;          // +28 the kind; 2
     DWORD                       m_dw2C;         // +2C
-    DWORD                       m_dw30;         // +30
+    int                         m_nResult;      // +30 the return value of the procedure
     DWORD                       m_dw34;         // +34
-    std::string                 m_str38;        // +38
-    DWORD                       m_dw54;         // +54
+    std::string                 m_strQuery;     // +38
+    DWORD                       m_dwJID;        // +54 (slot 2 of the player)
     CCharInstanceGameWorldData  m_Record;       // +58
 };
 
-C_ASSERT(FIELD_OFFSET(AQ_GameWorld, m_str38) == 0x38);
-C_ASSERT(FIELD_OFFSET(AQ_GameWorld, m_dw54) == 0x54);
+C_ASSERT(FIELD_OFFSET(AQ_GameWorld, m_strQuery) == 0x38);
+C_ASSERT(FIELD_OFFSET(AQ_GameWorld, m_dwJID) == 0x54);
 C_ASSERT(FIELD_OFFSET(AQ_GameWorld, m_Record) == 0x58);
 
 AQ_JOB_POOL_DECL(AQ_GameWorld);
@@ -157,8 +175,9 @@ public:
     // sub_43D080 (deleting vf00 0x4466f0)
     virtual ~AQ_BrutalQuery() {}                                            // 0
 
-    // vf02 0x442050, vf06 0x441fd0 (GS10).
+    // AQ_BrutalQuery::vf02 (0x442050)
     virtual void ReleaseId();                                               // 2
+    // AQ_BrutalQuery::vf06 (0x441fd0): m_strQuery on connection 0; false when empty.
     virtual bool Execute();                                                 // 6
     AQ_JOB_RETURN_TRUE(OnComplete)                                          // 7
     AQ_JOB_RETURN_TRUE(OnFail)                                              // 8
@@ -172,3 +191,18 @@ public:
 C_ASSERT(FIELD_OFFSET(AQ_BrutalQuery, m_strQuery) == 0x28);
 
 AQ_JOB_POOL_DECL(AQ_BrutalQuery);
+
+// ---------------------------------------------------------------------------------------------
+// Provided by the training camp, guild and game world managers
+
+class CTrainingCampManager;
+class CGameWorldMgr;
+// sub_5E1390 (job in esi): the answer of a training camp job.
+void TrainingCampManager_OnQueryDone(AQ_TrainingCampQuery* pJob, CTrainingCampManager* pMgr,
+                                     BOOL bSucceeded);
+// sub_5C7F10 (job in eax): the answer of a guild job (the callers assert the guild manager).
+void GuildManager_OnQueryDone(AQ_GuildQuery* pJob, BOOL bSucceeded);
+// sub_5F7660 (job in eax): the answer of a game world job.
+void GameWorldMgr_OnQueryDone(AQ_GameWorld* pJob, CGameWorldMgr* pMgr, BOOL bSucceeded);
+// sub_5E4390 (member in eax): the guild ID of a guild member.
+DWORD GuildMember_GetGuildID(CGuildMemberGS* pMember);
