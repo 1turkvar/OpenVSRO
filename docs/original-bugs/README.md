@@ -335,6 +335,10 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [GS-411](GS-411.md) | SR_GameServer items | crash | The log of a missing magic option level passes its arguments swapped |
 | [GS-412](GS-412.md) | SR_GameServer items | minor | The item log text prints the 64-bit parameters with "%i64d" |
 | [GS-430](GS-430.md) | SR_GameServer items | minor | The silk pet rent time of the summoner item drops the seconds |
+| [GS-470](GS-470.md) | SR_GameServer abnormal states | crash | The abnormal state manager leaves nine handler slots uninitialised and calls them without a check |
+| [GS-471](GS-471.md) | SR_GameServer reference data | wrong | The value list lookup checks the wrong index (last entry never returned, index 0 throws) |
+| [GS-472](GS-472.md) | SR_GameServer expendable items | crash | The return scroll calls the target game world without a NULL check |
+| [GS-473](GS-473.md) | SR_GameServer expendable items | wrong | The BFI1 notice reads a byte past the data stream |
 | [GS-530](GS-530.md) | SR_GameServer storage | crash | The over-size log of CGStorage::Init reads the slot list without a NULL test |
 | [GS-550](GS-550.md) | SR_GameServer storage | wrong | FindItemByDBID returns the last item of the range when nothing matches |
 | [GS-551](GS-551.md) | SR_GameServer storage | crash | The storage writers call through a NULL operation object for an unknown storage type |
