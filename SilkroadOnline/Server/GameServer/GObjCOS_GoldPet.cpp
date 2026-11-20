@@ -446,13 +446,13 @@ void CGObjCOS_GoldPet::OnDeath(DWORD dwArg1)
 {
     if (GetLifeState() != 2)
         return;
-    CGObjChar* pKiller = vf399(dwArg1);
+    CGObjChar* pKiller = DistributeExp(dwArg1);
     if (pKiller && pKiller->IsPC() == 1)
-        GObjPC_OnPetKilled(this, pKiller);
+        GObjPC_OnKillNPC(this, pKiller);
     LoseExpOnDeath(pKiller);
 }
 
-CGObjChar* CGObjCOS_GoldPet::vf399(DWORD dwArg1)
+CGObjChar* CGObjCOS_GoldPet::DistributeExp(DWORD dwArg1)
 {
     COSExpShareMap mapShare;
     COS_EXP_SHARE share;
@@ -465,12 +465,12 @@ CGObjChar* CGObjCOS_GoldPet::vf399(DWORD dwArg1)
 
     // The damage of every attacker into its share: a player of a party that shares the
     // experience (bit 0) into the party's, a COS into its owner's.
-    for (DamageMap::iterator it = m_mapDamage.begin(); it != m_mapDamage.end(); ++it)
+    for (NPCDamageMap::iterator it = m_mapDamage.begin(); it != m_mapDamage.end(); ++it)
     {
         DWORD dwDamage = it->second.dwDamage;
         if (!dwDamage)
             continue;
-        CGObjChar* pChar = Game_FindObjectByID(it->second.dwGameID);
+        CGObjChar* pChar = Game_FindObjectByID(it->second.dwAttackerID);
         if (!pChar)
             continue;
         if (pChar->IsCOS() == 1)
@@ -540,7 +540,7 @@ CGObjChar* CGObjCOS_GoldPet::vf399(DWORD dwArg1)
         float fRate = 1.0f;
         if (pChar->IsPC() == 1 && GObjPC_GetParty(pChar))
         {
-            fRate = (float)((double)(GObjPC_GetPartyExpCount(
+            fRate = (float)((double)(GObjPC_GetPartyMemberCount(
                                 (CGObjChar*)itShare->second.pKey) - 1)
                             * 0.029999999329447746 + 1.0);
         }

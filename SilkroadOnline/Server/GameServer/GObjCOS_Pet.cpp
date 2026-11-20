@@ -21,6 +21,7 @@
 #include "GameServer/GameServerExtern.h"
 #include "GameServer/GameWorldExtern.h"
 #include "GameServer/InventoryOp.h"
+#include "GameServer/LogBuilder.h"
 #include "GameServer/StorageUpdate.h"
 
 BS_IMPLEMENT_RUNTIME_CLASS(CGObjCOS_Pet, NULL, NULL, &CGObjCOS::classCGObjCOS)

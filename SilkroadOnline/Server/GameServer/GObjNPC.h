@@ -157,6 +157,19 @@ C_ASSERT(sizeof(CGObjNPC) == 0x1CD8);
 // the skill block of the character; FALSE on failure (the character cannot be initialised).
 // CGObjNPC::Initialize and both siege Initialize slots call it.
 BOOL __stdcall SkillBlock_LearnDefaultSkills(CGCharSkillBlock* pBlock, CGObjChar* pChar);
+// The CGObjPC parts (GS35 ..) and the party part (GS67): the kill of an NPC (DistributeExp /
+// OnDeath of CGObjNPC and CGObjCOS_GoldPet).
+// sub_4EB6B0 (NPC in ecx, player in esi): the player killed the NPC (a pet too).
+void GObjPC_OnKillNPC(CGObjChar* pNPC, CGObjChar* pPC);
+// sub_4EA230 (player in esi): the member count of the party of the player (+0x1CB8).
+int GObjPC_GetPartyMemberCount(CGObjChar* pPC);
+// CGObjPC slot 420 (+0x690): the experience of a killed NPC for the damage, scaled by fRate.
+void GObjPC_GainKillExp(CGObjChar* pPC, CGObjChar* pNPC, DWORD dwDamage, float fRate,
+                        int nArg4);
+// sub_5BCA60 (party in edx, the killer / top attacker in ecx; NPC, damage, argument pushed):
+// the experience of a party.
+void Party_ShareKillExp(const BYTE* pParty, CGObjChar* pKiller, CGObjChar* pNPC,
+                        DWORD dwDamage, DWORD dwArg);
 // The AI part: slot 15 (+0x3C) of the command source of an NPC (AI::CTactics::vf15 0x53F4D0;
 // CCmdSource itself has 12 slots).
 void CmdSource_Slot15(CCmdSource* pSource);

@@ -26,17 +26,7 @@
 // ---------------------------------------------------------------------------------------------
 // Provided by the CGObjPC parts (GS33 ..), the party part (GS67) and a later part.
 
-// sub_4EB6B0 (NPC in ecx, player in esi): the player killed the NPC.
-void GObjPC_OnKillNPC(CGObjChar* pNPC, CGObjChar* pPC);
-// sub_4EA230 (player in esi): the member count of the party of the player (+0x1CB8).
-int GObjPC_GetPartyMemberCount(CGObjChar* pPC);
-// CGObjPC slot 420 (+0x690): the experience of a killed NPC for the damage, scaled by fRate.
-void GObjPC_GainKillExp(CGObjChar* pPC, CGObjChar* pNPC, DWORD dwDamage, float fRate,
-                        int nArg4);
-// sub_5BCA60 (party in edx, killer in ecx; NPC, damage, argument pushed): the experience of a
-// party.
-void Party_DistributeExp(const BYTE* pParty, CGObjChar* pKiller, CGObjChar* pNPC,
-                         DWORD dwDamage, DWORD dwArg);
+// The kill calls (sub_4EB6B0, sub_4EA230, slot 420, sub_5BCA60): GObjNPC.h.
 // sub_845E30 (record in eax; CGObjNPC::vf398): the item record of a dropped item.
 void InstanceItem_Sub845E30(CInstanceObj* pRecord);
 
@@ -304,7 +294,7 @@ CGObjChar* CGObjNPC::DistributeExp(DWORD dwArg)
     for (NPCExpShareMap::iterator it = mapShare.begin(); it != mapShare.end(); ++it)
     {
         if (it->second.bParty)
-            Party_DistributeExp(it->second.pTarget, pKiller, this, it->second.dwDamage, dwArg);
+            Party_ShareKillExp(it->second.pTarget, pKiller, this, it->second.dwDamage, dwArg);
         else
             GObjNPC_GiveExpToPC((CGObjChar*)it->second.pTarget, this, it->second.dwDamage);
     }

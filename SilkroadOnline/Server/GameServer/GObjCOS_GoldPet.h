@@ -48,7 +48,7 @@ public:
     virtual int CreateInventory(DWORD dwArg1) { return 1; } // 349 (ReturnConst_1_4)
     // 0x4D68C0: the experience of the attackers (a party shares its part); the attacker with
     // the most damage.
-    virtual CGObjChar* vf399(DWORD dwArg1);                 // 399
+    virtual CGObjChar* DistributeExp(DWORD dwArg1);         // 399
     // 0x4D6DB0: CGObjCOS::SendOwnerState without bit 2.
     virtual void SendOwnerState(BYTE byMask);               // 402
 
@@ -76,19 +76,11 @@ C_ASSERT(sizeof(CGObjCOS_GoldPet) == 0x1E10);
 
 // GS35 / GS36 (CGObjPC): the experience rate of the pets of a player (+0x2280);
 // sub_4EFD10 (pet in eax, reference object in ebx, owner pushed): the pet becomes the
-// reference object (1: done); sub_4EB6B0 (pet in ecx, killer in esi): the killer of a pet;
-// sub_4EA230 (player in esi): the party value of the experience bonus (+0.03 for each above
-// 1); slot 420 (+0x690): the experience of a kill for the player.
+// reference object (1: done). The kill calls sub_4EB6B0 / sub_4EA230 / slot 420 / sub_5BCA60
+// are declared in GObjNPC.h (GObjPC_OnKillNPC, GObjPC_GetPartyMemberCount: +0.03 of the
+// experience bonus for each member above 1, GObjPC_GainKillExp, Party_ShareKillExp).
 inline float GObjPC_GetPetExpRate(CGObjChar* pPC)
 {
     return *(float*)((BYTE*)pPC + 0x2280);
 }
 WORD GObjPC_MutateCOS(CGObjCOS* pCOS, const BYTE* pRefObj, CGObjChar* pOwner);
-void GObjPC_OnPetKilled(CGObjCOS* pPet, CGObjChar* pKiller);
-int GObjPC_GetPartyExpCount(CGObjChar* pPC);
-void GObjPC_GainKillExp(CGObjChar* pPC, CGObjChar* pVictim, DWORD dwDamage, float fRate,
-                        int nArg4);
-// GS67: sub_5BCA60 (party in edx, the top attacker in ecx; victim, damage, argument pushed):
-// the experience of a party.
-void Party_ShareKillExp(BYTE* pParty, CGObjChar* pTopAttacker, CGObjChar* pVictim,
-                        DWORD dwDamage, DWORD dwArg);

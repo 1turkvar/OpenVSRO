@@ -98,8 +98,9 @@ C_ASSERT(FIELD_OFFSET(CGObjCOS_Pet, m_pLevelData) == 0x1CE0);
 C_ASSERT(FIELD_OFFSET(CGObjCOS_Pet, m_TimedJobMgr) == 0x1CE4);
 C_ASSERT(sizeof(CGObjCOS_Pet) == 0x1E08);
 
-// sub_4D4B80 (pet in eax; sub_467100): the HGP of the record (WORD +0x68).
-WORD GObjCOS_GetHGP(CGObj* pObj);
+// sub_4D4B80 (pet in eax; sub_467100): GObjCOS_GetHGP, the HGP of the record (WORD +0x68),
+// declared in LogBuilder.h.
+
 
 // sub_4D4840 (party in eax; sub_4D5510, sub_525DC0): the member list of the party (+0x20, a
 // std::list of member pointers) is turned by one: the first member goes to the end; its DWORD

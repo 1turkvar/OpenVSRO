@@ -5,7 +5,7 @@
 
 #include "BSLib/ChunkAllocator.h"
 #include "GameServer/GObjChar.h"
-#include "GameServer/GObjNPC_Provided.h"   // Provided by GS29: CGObjNPC
+#include "GameServer/GObjNPC.h"
 
 class CByteStream;
 class CMsg;
@@ -74,9 +74,10 @@ public:
     virtual int OnTownGuardCreated();                       // 391 (0x4D19D0)
     virtual int CheckAttackableDefault(int nArg1, int nArg2, int nArg3); // 394 GS45 (0x528F40)
     virtual int CheckAttackableInSiege(int nArg1, int nArg2, int nArg3); // 395 GS45 (0x52BDC0)
-    virtual int vf397(DWORD dwArg1, DWORD dwArg2) { return 1; } // 397 (ReturnConst_1_5 0x9856E0)
+    // ReturnConst_1_5 (0x9856E0): every item of the inventory may drop.
+    virtual BOOL CanDropItem(CGObjChar* pKiller, CGItem* pItem) { return 1; } // 397
     // 0x4D1FD0: 1 for anything but a cart; the items of a cart go offline, then the NPC drop.
-    virtual int vf398(CGObjChar* pKiller);                  // 398
+    virtual int DropItems(CGObjChar* pKiller);              // 398
     // New slots
     // sub_825E50: asserted (the pets use an item, CGObjCOS_Pet::vf400).
     virtual void UseItem(CMsg* pMsg);                       // 400

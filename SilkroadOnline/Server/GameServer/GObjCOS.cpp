@@ -288,12 +288,12 @@ void CGObjCOS::SendOwnerState(BYTE byMask)
     GObj_SendToRegion(this, pMsg);
 }
 
-int CGObjCOS::vf398(CGObjChar* pKiller)
+int CGObjCOS::DropItems(CGObjChar* pKiller)
 {
     if (!IsCart())
         return 1;
     GStorage_MakeAllItemOfflined(&m_Inventory);
-    return CGObjNPC::vf398(pKiller);
+    return CGObjNPC::DropItems(pKiller);
 }
 
 void CGObjCOS::BackupDB(int nArg1, int nArg2, DWORD dwGameID)
