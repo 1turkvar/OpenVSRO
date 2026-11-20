@@ -182,6 +182,63 @@ int GItem_GetRentType(CGItem* pItem);
 // for a NULL item.
 BOOL GItem_IsSameRent(CGItem* pItem, CGItem* pOther);
 
+// ---------------------------------------------------------------------------------------------
+// The magic parameters (MagParamNum / MagParam of the record) and the binding options
+
+// sub_4903F0 (index in ecx, pwID in eax, pdwValue in ebx; item, pwHigh pushed; CEnchant::vf11,
+// sub_4F2640): the parameter nIndex (ID, high WORD of its low DWORD, high DWORD) and its option
+// descriptor; NULL (outs untouched) for an index out of range.
+mfunc_desc* GItem_GetMagParamAt(CGItem* pItem, int nIndex, WORD* pwID, WORD* pwHigh,
+                                DWORD* pdwValue);
+// sub_4904B0 (index in eax, item in ecx; CAlchemyMagicOptionOP::vf03, sub_496A70): the same
+// without the ID; the MLevel of the option goes to *pdwMLevel.
+mfunc_desc* GItem_GetMagParamDesc(CGItem* pItem, int nIndex, WORD* pwHigh, DWORD* pdwValue,
+                                  DWORD* pdwMLevel);
+// sub_490680 (__stdcall; sub_506B60): the level 3 entry of the magic option with the code name.
+RefMagicOptLevel* GItem_FindMagicOptLevel3(const std::string& strName);
+// sub_490720 (__stdcall; the bless / enchant operations): appends a parameter to an equipment
+// that has room (GItem_GetMagParamCapacity).
+BOOL __stdcall GItem_AddMagParam(CGItem* pItem, DWORD dwLow, DWORD dwHigh);
+// sub_4907D0 (index in eax, item in ecx): replaces the parameter nIndex of an equipment.
+BOOL GItem_SetMagParam(int nIndex, CGItem* pItem, DWORD dwLow, DWORD dwHigh);
+// sub_490830 (index in eax, item pushed): removes the parameter nIndex, the later ones move up.
+BOOL GItem_RemoveMagParam(int nIndex, CGItem* pItem);
+// sub_490930 (player in eax, item in ecx; sub_4C8D10, sub_525DC0, sub_617F70): the creator of
+// the item is the player (its nick name for a specialty).
+BOOL GItem_IsCreatedBy(CGObjChar* pPC, CGItem* pItem);
+// sub_491780 (__stdcall): the number of parameters an equipment may have (MaxMagicOptCount, plus
+// one per 'dura' / 'nrep' parameter, at most 12); 0 for no equipment.
+BYTE __stdcall GItem_GetMagParamCapacity(CGItem* pItem);
+// sub_491890 (__thiscall; CGItemExpendable::vf309, sub_4C7AF0): one use of the repair count
+// ('rep' above 1) of the item, saved at once and sent to the owner.
+void GItem_UseRepairCount(CGItem* pItem);
+// sub_4919E0 (__stdcall; CGItemEquip::vf317, CGObjCOS_Pet::vf400, ...): the character meets the
+// ReqLevel entries of the item (1: level, 0x201 .. 0x206: mastery level, 0x301: +0x1C58 of a
+// player, 2 .. 4 / 16 not checked). *pwError: 2, 0x18F7 or 0x186C.
+BOOL __stdcall GItem_CheckReqLevel(CGItem* pItem, CGObjChar* pChar, WORD* pwError);
+// sub_490390 (item in esi; sub_4E9C40): an equipment for which slot 277 or 284 is 1, or whose
+// sub_496C20 value is 0 .. 8.
+BOOL GItem_490390(CGItem* pItem);
+
+// sub_492560 (item in esi, index in bl; the socket stone operations): the binding option of type
+// 1 in the slot; NULL is logged ("CGItem::GetBindOption").
+CInstanceBindingOptionWithItem* GItem_GetBindOption(CGItem* pItem, BYTE bySlot);
+// sub_4925C0 (item in edx, type in cl, option in eax): CInstanceItem::AddBindingOption.
+void GItem_AddBindingOption(CGItem* pItem, BYTE byType, CInstanceBindingOptionWithItem* pOption);
+// sub_4925F0 (item in eax, slot pushed): 0 without a socket in the slot, 1 for an empty one, 2
+// for one with an option.
+BYTE GItem_GetSocketState(CGItem* pItem, BYTE bySlot);
+// sub_492680 (item in eax): sub_845BA0 on the record.
+int GItem_492680(CGItem* pItem);
+// sub_4926D0 (item in eax, rent info in ecx; sub_4B7A50): the rent info becomes the record's when
+// it has none and the IDs match.
+BYTE GItem_AttachRentInfo(CGItem* pItem, CInstanceRentItemInfo* pRentInfo);
+
+// sub_48F610 (out in esi, TypeID1 in al, TypeID4 in dx, TypeID3 in cl; bionic, TypeID2 pushed;
+// sub_524CD0, sub_525950, sub_525AC0): the packed TypeID.
+WORD* TypeID_Make(WORD* pwOut, BYTE byTypeID1, WORD wTypeID4, BYTE byTypeID3, BYTE byBionic,
+                  BYTE byTypeID2);
+
 // sub_492980 / sub_4929C0 (TypeID in eax): 3-3-13-15 and 3-3-13 (not bionic).
 inline BOOL TypeID_Is3_3_13_15(const WORD* pwTypeID)
 {
@@ -208,6 +265,31 @@ void InstanceItem_ReleaseBindingOptions(CInstanceItem* pRecord);
 void InstanceItem_ReleaseRentInfo(CInstanceItem* pRecord);
 // sub_845A60 (pRecord in eax, pOther in ecx): the rent info of both match.
 BOOL InstanceItem_IsSameRent(CInstanceItem* pRecord, CInstanceItem* pOther);
+// sub_8461A0 (record in eax, type pushed): the binding options of the type, NULL without them;
+// sub_8460F0 (record in eax): the type 1 option of the slot, NULL without one; sub_845BA0;
+// sub_8459E0 (record in eax, rent info in ecx).
+CInstanceItem::BindingOptionList* InstanceItem_FindBindingOptions(CInstanceItem* pRecord,
+                                                                  BYTE byType);
+CInstanceBindingOptionWithItem* InstanceItem_FindBindingOption(CInstanceItem* pRecord,
+                                                               BYTE bySlot);
+int InstanceItem_845BA0(CInstanceItem* pRecord);
+BYTE InstanceItem_AttachRentInfo(CInstanceItem* pRecord, CInstanceRentItemInfo* pRentInfo);
+// GS22: sub_496C20 (item in eax), sub_495CA0 (al 0, item in ecx).
+int GItemEquip_496C20(CGItem* pItem);
+void GItem_495CA0(CGItem* pItem, BYTE byZero);
+// GS203: sub_9742D0 (record in ecx; -1, string pushed): the UPDATE statement of the dirty groups.
+void DBRecord_BuildUpdateQuery(CDBRecord* pRecord, int nGroups, std::string* pstrQuery);
+// GS28: sub_4B84F0 (inventory in esi; item, 0 pushed): the slot of the item (logged, 0xFF when
+// it is not there).
+class CPCInventory;
+BYTE Storage_FindItemSlotLogged(CPCInventory* pInventory, CGItem* pItem, int nZero);
+// GS35: sub_4EFA00 (inventory in esi): the changed item of the slot to the player.
+void GObjPC_SendItemChange(CPCInventory* pInventory, CGObj* pOwner, BYTE bySlot, int nFlags,
+                           BYTE byZero1, BYTE byZero2);
+// GS63: sub_59E750 (mastery in eax, skill block pushed): the level of the mastery.
+BYTE SkillBlock_GetMasteryLevel(DWORD dwMastery, BYTE* pBlock);
+// GS34: CGObjPC::GetField_0x1C58 (player in eax).
+BYTE GObjPC_GetField1C58(CGObjChar* pPC);
 // sub_4EACA0 (player in eax, amount in edi): the gold of a picked-up gold item.
 void GObjPC_AddGold(CGObjChar* pPC, int nAmount);
 // slot 350 (+0x578) of a character: the item in the inventory slot, NULL for an empty one.
