@@ -19,6 +19,7 @@
 #include "GameServer/GameWorldExtern.h"
 #include "GameServer/GItem.h"
 #include "GameServer/GObjExtern.h"
+#include "GameServer/GObjPC.h"
 #include "GameServer/MainProcess.h"
 #include "GameServer/StorageUpdate.h"
 
@@ -87,7 +88,7 @@ void CLogBuilder::GetFreeBattleTeamName(CGObjPC* pPC, std::string* pstrName)
     pstrName->assign("no freebattle team", 0x12);
     if (!pPC)
         return;
-    switch (*((BYTE*)pPC + 0x21EC))
+    switch (pPC->m_byFreeBattleTeam)
     {
     case 1:
         *pstrName = "JuJak";
@@ -1349,7 +1350,8 @@ BOOL CLogBuilder::FillItemLog(CGItem* pItem, const void* pParam, _LogItem* pLog,
     case 117:
     case 118:
     {
-        __int64 nValue = byOperation <= 23 ? GObjPC_ReadChestGold(pChar) : GObjPC_ReadGuildChestGold(pChar);
+        CGObjPC* pPC = static_cast<CGObjPC*>(pChar);
+        __int64 nValue = byOperation <= 23 ? pPC->m_nChestGold : pPC->m_nGuildChestGold;
         if (StringCchPrintfA(szText, sizeof(szText), "%I64d,%I64d", nValue,
                              GetRemainGold(pChar)) != S_OK)
             return AssertFalse();
@@ -1435,9 +1437,10 @@ BOOL CLogBuilder::FillItemLog(CGItem* pItem, const void* pParam, _LogItem* pLog,
             dwPaidRefID = GItem_GetRefObjID(pParamItem);
         if (GItem_IsSpecialty(pTo))
         {
+            BYTE byTrijobLevel =
+                TrijobBlock_GetLevel(&static_cast<CGObjPC*>(pChar)->m_Trijob);  // +0x1FB4
             if (StringCchPrintfA(szText, sizeof(szText), "%I64d, Trader JobLvl: %d",
-                                 GetRemainGold(pChar),
-                                 TrijobBlock_GetLevel((BYTE*)pChar + 0x1FB4)) != S_OK)
+                                 GetRemainGold(pChar), byTrijobLevel) != S_OK)
                 return AssertFalse();
         }
         else
@@ -1445,7 +1448,7 @@ BOOL CLogBuilder::FillItemLog(CGItem* pItem, const void* pParam, _LogItem* pLog,
             if (StringCchPrintfA(szText, sizeof(szText), "RemainGold : %I64d",
                                  GetRemainGold(pChar)) != S_OK)
                 return AssertFalse();
-            const GObjPCTokenMap& tokens = GObjPC_GetTokens(pChar);
+            const GObjPCTokenMap& tokens = static_cast<CGObjPC*>(pChar)->m_mapToken;
             if (((const STORAGE_UPDATE*)pLog->m_dwData)->m_byOperation == 43 && tokens.size())
             {
                 std::string strTokens;
@@ -1506,7 +1509,7 @@ BOOL CLogBuilder::FillItemLog(CGItem* pItem, const void* pParam, _LogItem* pLog,
 
     case 35:
     {
-        const DWORD* pdw = GObjPC_Field2188(pChar);
+        const DWORD* pdw = static_cast<CGObjPC*>(pChar)->m_adw2188;
         if (StringCchPrintfA(szText, sizeof(szText), "%d/%d,%d", pdw[0], pdw[1], pdw[2]) != S_OK)
             return AssertFalse();
         pLog->m_dwData = pLog->m_dw64;

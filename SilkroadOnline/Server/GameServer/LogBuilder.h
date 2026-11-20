@@ -258,19 +258,8 @@ inline WORD GItem_GetMaxDurability(CGItem* pItem)
 // sub_60E060 (block in esi; GS80): the trijob level of the trijob block of a player (+0x1FB4;
 // asserts its record +4, BYTE +0x1D of it).
 BYTE TrijobBlock_GetLevel(void* pBlock);
-// Player fields: two 64-bit values (+0x1CA8 / +0x2000) and three DWORDs (+0x2188 .. +0x2190).
-inline __int64 GObjPC_ReadChestGold(CGObjChar* pChar)
-{
-    return *(const __int64*)((BYTE*)pChar + 0x1CA8);
-}
-inline __int64 GObjPC_ReadGuildChestGold(CGObjChar* pChar)
-{
-    return *(const __int64*)((BYTE*)pChar + 0x2000);
-}
-inline const DWORD* GObjPC_Field2188(CGObjChar* pChar)
-{
-    return (const DWORD*)((BYTE*)pChar + 0x2188);
-}
+// The player fields of the logs (the chest gold +0x1CA8, the guild chest gold +0x2000, the three
+// DWORDs +0x2188, the tokens +0x22A4) are members of CGObjPC (GObjPC.h).
 // The tokens of a player (+0x22A4): by token kind (6 brass .. 10 medal), 12-byte entries with
 // the count at +8.
 struct GOBJPC_TOKEN
@@ -280,7 +269,3 @@ struct GOBJPC_TOKEN
     int     nCount; // +8
 };
 typedef std::map<DWORD, std::vector<GOBJPC_TOKEN> > GObjPCTokenMap;
-inline const GObjPCTokenMap& GObjPC_GetTokens(CGObjChar* pChar)
-{
-    return *(const GObjPCTokenMap*)((BYTE*)pChar + 0x22A4);
-}
