@@ -192,6 +192,17 @@ C_ASSERT(sizeof(AQ_StorageUpdaterForPacakageItem) == 0x1F0);
 
 AQ_JOB_POOL_DECL(AQ_StorageUpdaterForPacakageItem);
 
+// AQ_StorageUpdaterForCashPacakageItem: only its pool is in the binary (dynamic initializer
+// 0x462bb0 names it "AQ_StorageUpdaterForCashPacakageItem", exit function 0x462c70). No
+// constructor, vftable or slot of the class was compiled in (nothing allocates it), so its
+// members are unknown.
+class AQ_StorageUpdaterForCashPacakageItem
+    : public CGameAQJobT<AQ_StorageUpdaterForCashPacakageItem>
+{
+};
+
+AQ_JOB_POOL_DECL(AQ_StorageUpdaterForCashPacakageItem);
+
 // The package order an update points to (STORAGE_UPDATE +0x60).
 // sub_459DB0 (order in eax): the ID of the shop group of the order, the key of its stock (code
 // name +0x18 -> +0x20, country (+4) -> +4; the order's +0x18 and the group are asserted).

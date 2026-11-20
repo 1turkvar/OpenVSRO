@@ -22,6 +22,7 @@ using ServerFramework::CClassTrigger;
 AQ_JOB_POOL(AQ_SlotUpdater);
 AQ_JOB_POOL(AQ_StorageExpander);
 AQ_JOB_POOL(AQ_StorageUpdaterForPacakageItem);
+AQ_JOB_POOL(AQ_StorageUpdaterForCashPacakageItem);
 
 namespace
 {
