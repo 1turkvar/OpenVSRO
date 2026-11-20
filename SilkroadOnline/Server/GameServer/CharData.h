@@ -14,13 +14,12 @@ class CGItem;
 // The character data a game object is created from (RTTI CharData, vftable 0xAE0830; PCData
 // derives from it): the character record and lists of the records that belong to it (they go
 // back to their tables of the shard database on Release; the slots are those of
-// ShardDB.cpp). The element types of the two vectors and the list +34 are 4-byte values whose
-// meaning the parts that fill them fix; the names here are neutral.
+// ShardDB.cpp). The vectors +08 / +24 hold the slots of the loaded items (sub_44A9A0: +08 the
+// inventory, +24 the avatar inventory).
 class CharData
 {
 public:
     typedef std::vector<DWORD>  ValueVector;
-    typedef std::list<DWORD>    ValueList;
 
     // sub_426690
     CharData();
@@ -40,7 +39,7 @@ public:
     ValueVector     m_vec08;        // +08
     CDBRecordList   m_listItem;     // +18 slot 4 (CInstanceItem)
     ValueVector     m_vec24;        // +24
-    ValueList       m_list34;       // +34
+    CDBRecordList   m_list34;       // +34 slot 4 (CInstanceItem): the avatar inventory (kind 5)
     CDBRecordList   m_list40;       // +40 back to the table of its first record
     DWORD           m_dw4C;         // +4C
     DWORD           m_dw50;         // +50
@@ -91,15 +90,16 @@ public:
     CDBRecordList   m_listSkillMastery;     // +78 slot 6 (CInstanceSkillMastery)
     CDBRecordList   m_listQuest;            // +84 slot 0x0A (CInstanceQuest)
     CDBRecordList   m_listStaticAvatar;     // +90 slot 0x13 (CInstanceStaticAvatar)
-    DWORD           m_adw9C[3];             // +9C
+    CDBRecordList   m_listGameWorldData;    // +9C slot 0x1A (CCharInstanceGameWorldData)
     CharDataVector  m_vecCharData;          // +A8 (CharDataVector_Release)
-    DWORD           m_dwB8;                 // +B8
-    DWORD           m_dwBC;                 // +BC
-    DWORD           m_dwC0;                 // +C0
+    DWORD           m_dwB8;                 // +B8 the gold of a chest load (__int64, low part)
+    DWORD           m_dwBC;                 // +BC (high part)
+    CDBRecord*      m_pTrijob;              // +C0 slot 0x1F (CInstanceCharTrijob)
     CDBRecordList   m_listClientConfig;     // +C4 slot 0x21 (CInstanceClientConfig)
     CDBRecord*      m_pChestInfo;           // +D0 slot 0x2F (CInstanceChestInfo)
     ItemEntryMap    m_mapItemEntry;         // +D4 by the 64-bit key of the item (slot 224)
-    DWORD           m_adwE0[4];             // +E0
+    CDBRecord*      m_pSafeTrade;           // +E0 slot 0x31 (CInstanceCharTrijobSafeTrade)
+    CDBRecordList   m_listCollectionBook;   // +E4 slot 0x37 (CInstanceCollectionBook)
 };
 
 C_ASSERT(FIELD_OFFSET(PCData, m_listSkill) == 0x6C);
@@ -109,6 +109,8 @@ C_ASSERT(FIELD_OFFSET(PCData, m_dwB8) == 0xB8);
 C_ASSERT(FIELD_OFFSET(PCData, m_listClientConfig) == 0xC4);
 C_ASSERT(FIELD_OFFSET(PCData, m_pChestInfo) == 0xD0);
 C_ASSERT(FIELD_OFFSET(PCData, m_mapItemEntry) == 0xD4);
+C_ASSERT(FIELD_OFFSET(PCData, m_pSafeTrade) == 0xE0);
+C_ASSERT(FIELD_OFFSET(PCData, m_listCollectionBook) == 0xE4);
 C_ASSERT(sizeof(PCData) == 0xF0);
 
 // sub_431340 (list in eax; AQ_CharDataLoader): the records of a memo list go back to slot 0x15

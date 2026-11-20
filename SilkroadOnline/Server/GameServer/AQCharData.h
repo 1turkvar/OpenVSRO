@@ -20,6 +20,17 @@ enum
     CHAR_DATA_LOAD_GUILD_CHEST  = 5,    // +0x38 is the shard ID
 };
 
+// The storage kinds of CharData_LoadStorage (also the first argument of the stored procedure
+// _DelExpiredRentItemInStorage).
+enum
+{
+    CHAR_STORAGE_INVENTORY      = 0,    // _Inventory by CharID
+    CHAR_STORAGE_CHEST          = 1,    // _Chest by UserJID
+    CHAR_STORAGE_COS            = 2,    // _InvCOS by COSID
+    CHAR_STORAGE_GUILD_CHEST    = 4,    // _GuildChest by GuildID
+    CHAR_STORAGE_AVATAR         = 5,    // _InventoryForAvatar by CharID
+};
+
 // AQ_CharDataLoader (vftable 0xAE3510): loads the data of a character from the shard database
 // (the lobby: the login; the chest, COS, memo and guild chest requests of a player).
 class AQ_CharDataLoader : public CGameAQJobT<AQ_CharDataLoader>
@@ -32,7 +43,7 @@ public:
 
     // AQ_CharDataLoader::vf02 (0x43d1e0)
     virtual void ReleaseId();                                               // 2
-    // AQ_CharDataLoader::vf06 (0x43d980). Pending: see the notes of the GS9 part.
+    // AQ_CharDataLoader::vf06 (0x43d980): the load of m_nTarget; false on failure.
     virtual bool Execute();                                                 // 6
     // AQ_CharDataLoader::vf07 (0x43e360): always true.
     virtual bool OnComplete();                                              // 7
@@ -46,6 +57,12 @@ public:
     // sub_43D140 (JID in ebx, job in esi, __stdcall): asserts JID and character ID; character
     // data still held is asserted and released first.
     void Init(DWORD dwJID, DWORD dwCharID, int nTarget, DWORD dw34);
+
+    // sub_43E770 (list in ecx, job in edx, __stdcall): the COS of the summon items of the
+    // inventory (added to the COS of pCOSList, NULL for none) become the entries of
+    // m_Data.m_vecCharData, each with its timed jobs and, with bLoadInventory, its inventory;
+    // the magic cubes of the inventory get their linked storage (m_Data.m_mapItemEntry).
+    bool LoadCOS(CDBRecordList* pCOSList, BOOL bLoadInventory);
 
 public:
     int             m_nTarget;          // +28 CHAR_DATA_LOAD_*
@@ -102,6 +119,32 @@ public:
 C_ASSERT(FIELD_OFFSET(AQ_CharDataSaver, m_list34) == 0x34);
 
 AQ_JOB_POOL_DECL(AQ_CharDataSaver);
+
+// sub_43D2C0 (kind in ecx, __stdcall): deletes the expired rent items of the storage
+// (_DelExpiredRentItemInStorage), then loads the slots of its items into pData (vector +08, or
+// +24 for the avatar inventory) and its items (list +18, or +34), their binding options (+54) and
+// rent infos (+60). FALSE on failure.
+BOOL CharData_LoadStorage(int nKind, CharData* pData, DWORD dwStorageID);
+// sub_43E630 (list in ecx, __cdecl; also AQ_COSManipulator::vf06): the timed jobs of a COS
+// (slot 0x12 CInstanceTimedJobForPet) on connection nConn.
+bool CharData_LoadTimedJobForPet(CDBRecordList* pList, DWORD dwCOSID, int nConn);
+// DB_Select_INVENTORYFORLINKEDSTORAGE (0x43eec0, __stdcall): the slots and the items of the
+// storage linked to an item (the magic cube). FALSE on failure.
+BOOL DB_Select_INVENTORYFORLINKEDSTORAGE(__int64 nLinkedItemID, PCDATA_ITEM_ENTRY* pEntry);
+// DB_Select_CharCollectionBook (0x43f1b0, __stdcall): the collection book of the character
+// (slot 0x37) into pData->m_listCollectionBook. FALSE on failure.
+BOOL DB_Select_CharCollectionBook(PCData* pData, DWORD dwCharID);
+
+// ---------------------------------------------------------------------------------------------
+// Provided by GS11 (the slot lists) and GS35 (CGObjPC)
+
+// sub_44A9A0 (flag in eax, data in edx, list in ecx): the slots of the loaded slot records into
+// pData->m_vec08 (bAvatar 0) or pData->m_vec24 (bAvatar 1); any other value asserts.
+void CharData_SetItemSlots(int bAvatar, CharData* pData, CDBRecordList* pSlots);
+// sub_44A830 (__stdcall): the same for the vector of a linked storage entry.
+void ItemEntry_SetSlots(PCDATA_ITEM_ENTRY* pEntry, CDBRecordList* pSlots);
+// sub_4EA580 (player in eax): the guild ID of the player's guild member (+0x1CBC), 0 without.
+DWORD GObjPC_GetGuildID(CGObjPC* pPC);
 
 // ---------------------------------------------------------------------------------------------
 // Provided by GS72 (the messenger manager 0xD6A998) and GS34 / GS36 (CGObjPC)
