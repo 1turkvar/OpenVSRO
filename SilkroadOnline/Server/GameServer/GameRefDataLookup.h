@@ -1,0 +1,49 @@
+#pragma once
+
+#include <winsock2.h>
+#include <windows.h>
+#include <hash_map>
+#include <map>
+#include <string>
+#include <vector>
+
+class CGameReferenceData;
+
+// GameRefDataLookup.cpp: lookups of the game server's reference data (CGameReferenceData,
+// GS121) used by the expendable items, the quests and the siege. The containers are reached by
+// their offsets until the class is ported (as in GameRefData.cpp).
+
+// sub_4A1D30 (reference data in eax, name in edi; CBasicQuest::vf54, sub_4A0780, sub_69E790,
+// sub_69EB00): the entry of the map +0xB7C (std::map<std::string, ...*>), NULL without one.
+const BYTE* GameReferenceData_FindQuestByName(CGameReferenceData* pRef,
+                                              const std::string& strName);
+// sub_4A1F00 (map in eax): MapFindValue of a std::map<DWORD, ...*> (the optional teleports
+// +0xA8C of the reference data for sub_4A00C0).
+const BYTE* GameReferenceData_FindOptionalTeleport(CGameReferenceData* pRef, DWORD dwID);
+// sub_4A1ED0 (teleport in ecx): TRUE when the level lies within the WORD bounds +0x2E / +0x30
+// (both set; otherwise any level).
+BOOL RefOptionalTeleport_IsLevelInRange(const BYTE* pTeleport, BYTE byLevel);
+// sub_4A2030 (reference data in edx; sub_49EB10, sub_634350, sub_634FD0): the entry of the
+// vector +0xA34 whose name (std::string +4) equals strName (case-insensitive), NULL without one.
+const BYTE* GameReferenceData_FindA34ByName(CGameReferenceData* pRef, const std::string& strName);
+// sub_4A21E0 (reference data in ecx; sub_49EA20, sub_49EB10, sub_4C95C0, sub_634xxx): the ID of
+// the siege fortress the parameter REF_SIEGE_FORTRESS of the game world names, 0 without one.
+DWORD GameReferenceData_FindFortressIDOfWorld(CGameReferenceData* pRef,
+                                              const std::string& strWorldCodeName);
+// sub_4A23D0 (group in ecx; CDataDrivenGameWorld::vf55, CDataDrivenWCC_NormalizeA::vf02,
+// sub_4A21E0, sub_5F5B60) / sub_4A2490 (group string in eax, reference data in ecx): the value
+// of the parameter strName of type "STRING" in the group into strOut. FALSE without one.
+BOOL GameReferenceData_GetParamString(const char* pszGroup, CGameReferenceData* pRef,
+                                      const std::string& strName, std::string& strOut);
+// sub_4A25C0 (code name in eax, reference data in ecx; sub_49E620): value byIndex (1 .. 110)
+// of the list the map +0xA44 holds for the OrgObjID of the reference object; 0 without one.
+DWORD GameReferenceData_GetObjListValue(const std::string& strCodeName, CGameReferenceData* pRef,
+                                        BYTE byIndex);
+// sub_4A2B00 (reference data in eax, value in ebx; sub_49DC80): one of the entries the multimap
+// +0xA0C holds for dwKey has dwValue at +8.
+BOOL GameReferenceData_HasA0CValue(CGameReferenceData* pRef, DWORD dwValue, DWORD dwKey);
+
+// sub_4A2CE0 (key in eax, map in ecx; sub_49AFE0, sub_49DC80): value byIndex of the list of the
+// key, 0 when the list is not longer than byIndex.
+typedef stdext::hash_map<std::string, std::vector<DWORD>*> RefValueListMap;
+DWORD RefValueListMap_Get(const std::string& strKey, RefValueListMap* pMap, BYTE byIndex);

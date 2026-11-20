@@ -1,0 +1,165 @@
+#include "GameServer/GameRefDataLookup.h"
+
+#include "BSLib/BSDebug.h"
+#include "GameServer/GameExtern.h"
+#include "GameServer/GameInstance.h"
+#include "GameServer/MapFind.h"
+
+namespace
+{
+
+typedef std::map<std::string, const BYTE*> RefByNameMap;
+typedef std::map<DWORD, const BYTE*> RefByIDMap;
+typedef std::multimap<DWORD, const BYTE*> RefByIDMultiMap;
+typedef std::map<int, std::vector<DWORD>*> RefListByIDMap;
+typedef std::vector<const BYTE*> RefVector;
+// The parameters of the world references: group name -> parameter record (std::string name
+// +0x20, value +0x3C, type +0x58).
+typedef std::multimap<std::string, const BYTE*> RefParamMap;
+
+template <class T>
+inline T& RefData_Member(CGameReferenceData* pRef, DWORD dwOffset)
+{
+    return *(T*)((BYTE*)pRef + dwOffset);
+}
+
+inline const std::string& RefData_String(const BYTE* p, DWORD dwOffset)
+{
+    return *(const std::string*)(p + dwOffset);
+}
+
+// CompareStringA(0x400, dwFlags) == CSTR_EQUAL, the length of psz2 taken first.
+inline BOOL IsSameString(const char* psz1, const char* psz2, DWORD dwFlags)
+{
+    int n2 = lstrlenA(psz2);
+    int n1 = lstrlenA(psz1);
+    return CompareStringA(0x400, dwFlags, psz1, n1, psz2, n2) == CSTR_EQUAL;
+}
+
+}
+
+// sub_4A1D30
+const BYTE* GameReferenceData_FindQuestByName(CGameReferenceData* pRef,
+                                              const std::string& strName)
+{
+    return MapFindValue(RefData_Member<RefByNameMap>(pRef, 0xB7C), strName);
+}
+
+// sub_4A1F00
+const BYTE* GameReferenceData_FindOptionalTeleport(CGameReferenceData* pRef, DWORD dwID)
+{
+    return MapFindValue(RefData_Member<RefByIDMap>(pRef, 0xA8C), dwID);
+}
+
+// sub_4A1ED0
+BOOL RefOptionalTeleport_IsLevelInRange(const BYTE* pTeleport, BYTE byLevel)
+{
+    WORD wMin = *(const WORD*)(pTeleport + 0x2E);
+    if (wMin)
+    {
+        WORD wMax = *(const WORD*)(pTeleport + 0x30);
+        if (wMax && (byLevel < wMin || byLevel > wMax))
+            return FALSE;
+    }
+    return TRUE;
+}
+
+// sub_4A2030
+const BYTE* GameReferenceData_FindA34ByName(CGameReferenceData* pRef, const std::string& strName)
+{
+    RefVector& vec = RefData_Member<RefVector>(pRef, 0xA34);
+    for (RefVector::iterator it = vec.begin(); it != vec.end(); ++it)
+    {
+        const BYTE* pEntry = *it;
+        if (IsSameString(RefData_String(pEntry, 0x04).c_str(), strName.c_str(), 0x10001))
+            return pEntry;
+    }
+    return NULL;
+}
+
+// sub_4A21E0
+DWORD GameReferenceData_FindFortressIDOfWorld(CGameReferenceData* pRef,
+                                              const std::string& strWorldCodeName)
+{
+    const BYTE* pWorld = GameReferenceData_FindWorldByCodeName(strWorldCodeName, pRef);
+    if (!pWorld)
+        return 0;
+    std::string strFortress("");
+    if (!GameReferenceData_GetParamString("REF_SIEGE_FORTRESS", pRef,
+                                          RefData_String(pWorld, 0x34), strFortress))
+    {
+        return 0;
+    }
+    RefVector& vec = RefData_Member<RefVector>(pRef, 0x9FC);
+    for (RefVector::iterator it = vec.begin(); it != vec.end(); ++it)
+    {
+        const BYTE* pFortress = *it;
+        if (IsSameString(RefData_String(pFortress, 0x08).c_str(), strFortress.c_str(), 0x10001))
+            return *(const DWORD*)(pFortress + 4);
+    }
+    return 0;
+}
+
+// sub_4A23D0 / sub_4A2490
+BOOL GameReferenceData_GetParamString(const char* pszGroup, CGameReferenceData* pRef,
+                                      const std::string& strName, std::string& strOut)
+{
+    std::string strGroup(pszGroup, strlen(pszGroup));
+    RefParamMap& params = RefData_Member<RefParamMap>(pRef, 0xABC);
+    RefParamMap::iterator itEnd = params.upper_bound(strGroup);
+    for (RefParamMap::iterator it = params.lower_bound(strGroup); it != itEnd; ++it)
+    {
+        const BYTE* pParam = it->second;
+        if (IsSameString(RefData_String(pParam, 0x20).c_str(), strName.c_str(), 0) &&
+            IsSameString(RefData_String(pParam, 0x58).c_str(), "STRING", 0))
+        {
+            strOut.assign(RefData_String(pParam, 0x3C), 0, std::string::npos);
+            return TRUE;
+        }
+    }
+    return FALSE;
+}
+
+// sub_4A25C0
+DWORD GameReferenceData_GetObjListValue(const std::string& strCodeName, CGameReferenceData* pRef,
+                                        BYTE byIndex)
+{
+    if (!strCodeName.size() || (BYTE)(byIndex - 1) > 0x6D)
+        return 0;
+    const BYTE* pObj = GameReferenceData_FindObjByCodeName(pRef, strCodeName);
+    if (!pObj)
+        return 0;
+    RefListByIDMap& lists = RefData_Member<RefListByIDMap>(pRef, 0xA44);
+    RefListByIDMap::iterator it = lists.find(*(const int*)(pObj + 0x0C));
+    if (it == lists.end() || !it->second)
+        return 0;
+    return it->second->at(byIndex - 1);
+}
+
+// sub_4A2B00
+BOOL GameReferenceData_HasA0CValue(CGameReferenceData* pRef, DWORD dwValue, DWORD dwKey)
+{
+    RefByIDMultiMap& entries = RefData_Member<RefByIDMultiMap>(pRef, 0xA0C);
+    std::pair<RefByIDMultiMap::iterator, RefByIDMultiMap::iterator> range =
+        entries.equal_range(dwKey);
+    for (RefByIDMultiMap::iterator it = range.first; it != range.second; ++it)
+    {
+        if (*(const DWORD*)(it->second + 8) == dwValue)
+            return TRUE;
+    }
+    return FALSE;
+}
+
+// sub_4A2CE0
+DWORD RefValueListMap_Get(const std::string& strKey, RefValueListMap* pMap, BYTE byIndex)
+{
+    RefValueListMap::iterator it = pMap->find(strKey);
+    if (it == pMap->end())
+        return 0;
+    std::vector<DWORD>* pList = it->second;
+    // BUG(GS-471): the size is checked against byIndex, the entry read is byIndex - 1: the last
+    // entry is never returned and byIndex 0 throws out_of_range.
+    if (pList->size() <= byIndex)
+        return 0;
+    return pList->at(byIndex - 1);
+}
