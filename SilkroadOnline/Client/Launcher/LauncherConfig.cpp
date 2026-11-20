@@ -14,6 +14,34 @@ LString g_strServiceName("Silkroad");
 
 namespace
 {
+    // The keys compare unsigned.
+    typedef LMap<DWORD, REF_RECT>::Type RefRectMap;
+    typedef LMap<DWORD, LString>::Type RefLinkUrlMap;
+
+    // 0x4b8f94: launcher\refresources.txt
+    RefRectMap g_mapRefRect;
+    // 0x4b8fa0: launcher\reflinkurl.txt
+    RefLinkUrlMap g_mapRefLinkUrl;
+
+    // Reads pszPath of pMedia into a new 0-terminated buffer (NULL when it does not open).
+    char* ReadMediaText(IGFXFileManager* pMedia, const char* pszPath, int& nLength)
+    {
+        int hFile = pMedia->Open(pszPath, GENERIC_READ, 0);
+        if (hFile == -1)
+            return NULL;
+        DWORD dwSize = pMedia->GetFileSize(hFile, NULL);
+        char* pszText = (char*)operator new(dwSize + 1);
+        pszText[dwSize] = 0;
+        DWORD dwRead;
+        pMedia->Read(hFile, pszText, dwSize, &dwRead);
+        pMedia->Close(hFile);
+        nLength = (int)dwSize;
+        return pszText;
+    }
+}
+
+namespace
+{
     struct NAME_VALUE
     {
         const char* pszName;
@@ -60,18 +88,13 @@ namespace
 
 BOOL LoadServiceType(IGFXFileManager* pMedia)
 {
-    int hFile = pMedia->Open("type.txt", GENERIC_READ, 0);
-    if (hFile == -1)
+    int nLength;
+    char* pszText = ReadMediaText(pMedia, "type.txt", nLength);
+    if (!pszText)
         return FALSE;
-    DWORD dwSize = pMedia->GetFileSize(hFile, NULL);
-    char* pszText = (char*)operator new(dwSize + 1);
-    pszText[dwSize] = 0;
-    DWORD dwRead;
-    pMedia->Read(hFile, pszText, dwSize, &dwRead);
-    pMedia->Close(hFile);
 
     // Key = "Value"
-    CTextParser parser(pszText, (int)dwSize);
+    CTextParser parser(pszText, nLength);
     LString strToken;
     TEXT_SEPARATORS separators;
     separators.Add('=', 1);
@@ -107,4 +130,114 @@ BOOL LoadServiceType(IGFXFileManager* pMedia)
 
     operator delete(pszText);
     return TRUE;
+}
+
+bool LoadRefResources(IGFXFileManager* pMedia)
+{
+    int nLength;
+    char* pszText = ReadMediaText(pMedia, "launcher\\refresources.txt", nLength);
+    if (!pszText)
+        return false;
+
+    // { ID, X, Y, Width, Height }
+    CTextParser parser(pszText, nLength);
+    TEXT_SEPARATORS separators;
+    separators.Add('=', 1);
+    separators.Add('"', 0);
+    separators.Add(',', 0);
+    separators.Add(' ', 0);
+    LString strToken;
+    for (CTextLine* pLine = parser.NextLine(); pLine; pLine = parser.NextLine())
+    {
+        pLine->GetToken(&strToken, &separators, true, false);
+        if (_stricmp("{", strToken.c_str()))
+            continue;
+        pLine->GetToken(&strToken, &separators, true, false);
+        DWORD dwID = atol(strToken.c_str());
+        pLine->SkipPast(',');
+        pLine->GetToken(&strToken, &separators, true, false);
+        int nX = atol(strToken.c_str());
+        pLine->SkipPast(',');
+        pLine->GetToken(&strToken, &separators, true, false);
+        int nY = atol(strToken.c_str());
+        pLine->SkipPast(',');
+        pLine->GetToken(&strToken, &separators, true, false);
+        int nWidth = atol(strToken.c_str());
+        pLine->SkipPast(',');
+        pLine->GetToken(&strToken, &separators, true, false);
+        int nHeight = atol(strToken.c_str());
+        pLine->GetToken(&strToken, &separators, true, false);
+        if (!_stricmp("}", strToken.c_str()))
+        {
+            REF_RECT& ref = g_mapRefRect[dwID];
+            ref.nX = nX;
+            ref.nY = nY;
+            ref.nWidth = nWidth;
+            ref.nHeight = nHeight;
+        }
+    }
+
+    operator delete(pszText);
+    return true;
+}
+
+bool LoadRefLinkUrl(IGFXFileManager* pMedia)
+{
+    int nLength;
+    char* pszText = ReadMediaText(pMedia, "launcher\\reflinkurl.txt", nLength);
+    if (!pszText)
+        return false;
+
+    // { ID "URL" }
+    CTextParser parser(pszText, nLength);
+    LString strToken;
+    TEXT_SEPARATORS separators;
+    separators.Add('"', 0);
+    separators.Add(',', 0);
+    separators.Add(' ', 0);
+    for (CTextLine* pLine = parser.NextLine(); pLine; pLine = parser.NextLine())
+    {
+        pLine->GetToken(&strToken, &separators, true, false);
+        if (_stricmp("{", strToken.c_str()))
+            continue;
+        LString strUrl;
+        pLine->GetToken(&strToken, &separators, true, false);
+        DWORD dwID = atol(strToken.c_str());
+        pLine->SkipPast('"');
+        pLine->GetToken(&strToken, &separators, true, false);
+        strUrl = strToken;
+        pLine->SkipPast(' ');
+        pLine->GetToken(&strToken, &separators, true, false);
+        if (!_stricmp("}", strToken.c_str()))
+            g_mapRefLinkUrl[dwID] = strUrl;
+    }
+
+    operator delete(pszText);
+    return true;
+}
+
+REF_RECT GetRefRect(int nID)
+{
+    REF_RECT ref;
+    RefRectMap::const_iterator it = g_mapRefRect.find((DWORD)nID);
+    if (it == g_mapRefRect.end())
+    {
+        ref.nX = 0;
+        ref.nY = 0;
+        ref.nWidth = 0;
+        ref.nHeight = 0;
+    }
+    else
+    {
+        ref = it->second;
+    }
+    return ref;
+}
+
+LString GetRefLinkUrl(int nIndex)
+{
+    RefLinkUrlMap::const_iterator it = g_mapRefLinkUrl.find((DWORD)nIndex);
+    if (it == g_mapRefLinkUrl.end())
+        return LString();
+    return it->second;
 }
