@@ -165,6 +165,43 @@ public:
     CMsg& operator>>(std::string& s);
     CMsg& operator>>(std::wstring& s);
 
+    // The same for strings with another allocator (the launcher's pooled LString), which must
+    // not fall into the raw-copy templates above.
+    template <typename A>
+    CMsg& operator<<(const std::basic_string<char, std::char_traits<char>, A>& s)
+    {
+        WORD wLen = (WORD)s.size();
+        if (wLen + m_wWritePos >= m_nCapacity)
+            wLen = (WORD)(m_nCapacity - m_wWritePos - 1);
+        WriteBytes(&wLen, 2);
+        if (wLen)
+            WriteBytes(s.data(), wLen);
+        return *this;
+    }
+
+    // BUG(BSNET-003): as operator>>(std::string&).
+    template <typename A>
+    CMsg& operator>>(std::basic_string<char, std::char_traits<char>, A>& s)
+    {
+        WORD wLen = 0;
+        if (!m_bReadForward)
+        {
+            BSAssertFail();
+            return *this;
+        }
+        ReadBytes(&wLen, 2);
+        if (!wLen)
+        {
+            s.clear();
+            return *this;
+        }
+        if (wLen >= GetUnreadSize())
+            wLen = GetUnreadSize();
+        s.resize(wLen);
+        ReadBytes(&s[0], wLen);
+        return *this;
+    }
+
     // "Req:0x%x (%d), %d - %d" description used in logs
     char* FormatDebugString(char* pszOut) const;
 
