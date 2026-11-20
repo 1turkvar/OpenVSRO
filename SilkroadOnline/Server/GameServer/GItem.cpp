@@ -3,6 +3,7 @@
 #include "BSLib/BSDebug.h"
 #include "ServerFramework/ServerDataExtern.h"
 #include "ServerCommon/RefDataObj.h"
+#include "GameServer/AQStorageUpdater.h"
 #include "GameServer/GameServerExtern.h"
 
 const char* GItem_GetCreaterName(CGItem* pItem)
@@ -73,4 +74,14 @@ BYTE GItem_GetReqLevel(CGItem* pItem, BYTE byIndex)
     if (req.Type < 0)
         return 0;
     return req.Level;
+}
+
+int GItem_GetDegree(CGItem* pItem)
+{
+    BYTE byClass = static_cast<RefObjItem*>(GItem_GetRecord(pItem)->m_pRefObj)->ItemClass;
+    if (!byClass)
+        return 0;
+    if (GItem_Slot33(pItem))
+        return (byClass - 1) / 3 + 1;
+    return byClass;
 }
