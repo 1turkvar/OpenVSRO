@@ -8,6 +8,7 @@
 #include "ServerCommon/RefDataObj.h"
 #include "ServerCommon/ShardDB.h"
 #include "ServerCommon/TableKeeper.h"
+#include "ServerCommon/TrainingCampCommon.h"
 #include "GameServer/GameExtern.h"
 #include "GameServer/GameServerExtern.h"
 #include "GameServer/MainProcess.h"
@@ -85,6 +86,103 @@ void AQ_TrainingCampQuery::ReleaseId()
         BSAssertFail();
         return;
     }
+}
+
+BOOL AQ_TrainingCampQuery::Init(int nKind, DWORD dwCharID, DWORD dwDonorCharID, BYTE byBuffType,
+                                const std::string* pStr, int nRemainBuffPoint)
+{
+    InitOwner();
+    m_n28 = nKind;
+    m_dwCharID = dwCharID;
+    m_byBuffType = byBuffType;
+    m_dwDonorCharID = dwDonorCharID;
+    m_str44.assign(*pStr, 0, std::string::npos);
+    m_strQuery.clear();
+
+    if (m_n28 == 1)
+    {
+        if (!g_pTrainingCampManager)
+            BSAssertFail();
+        CTrainingCampCommon* pCamp =
+            TrainingCampManager_FindCampByCharID(m_dwCharID, g_pTrainingCampManager);
+        if (!pCamp)
+        {
+            LogPrintf(0x2000000, "QUERY_UPDATE_EXP_SAVEUP ( NULL == pCamp )");
+            return FALSE;
+        }
+        TrainingCampMember* pMember = pCamp->FindMember(m_dwCharID);
+        if (!pMember)
+        {
+            LogPrintf(0x2000000, "QUERY_UPDATE_EXP_SAVEUP ( NULL == pMember )");
+            return FALSE;
+        }
+        TrainingCampMemberBuffData* pBuff = TrainingCampMember_GetSaveUpBuff(pMember);
+        if (!pBuff)
+        {
+            LogPrintf(0x2000000, "QUERY_UPDATE_EXP_SAVEUP ( NULL == pBuffData )");
+            return FALSE;
+        }
+        if (!pBuff->m_pRecord->BuildUpdate(m_strQuery, -1))
+        {
+            LogPrintf(0x2000000, "QUERY_UPDATE_EXP_SAVEUP Failed to build update query");
+            return FALSE;
+        }
+    }
+    else if (m_n28 == 2)
+    {
+        if (!g_pTrainingCampManager)
+            BSAssertFail();
+        CTrainingCampCommon* pCamp =
+            TrainingCampManager_FindCampByCharID(m_dwCharID, g_pTrainingCampManager);
+        if (!pCamp)
+        {
+            LogPrintf(0x2000000, "QUERY_UPDATE_EXP_BUFF ( NULL == pCamp )");
+            return FALSE;
+        }
+        TrainingCampMember* pMember = pCamp->FindMember(m_dwCharID);
+        if (!pMember)
+        {
+            LogPrintf(0x2000000, "QUERY_UPDATE_EXP_BUFF ( NULL == pMember )");
+            return FALSE;
+        }
+        TrainingCampMemberBuffData* pBuff;
+        if (m_byBuffType)
+        {
+            pBuff = TrainingCampMember_FindBuffByDonor(pMember, m_dwDonorCharID);
+        }
+        else
+        {
+            pBuff = TrainingCampMember_FindBuffByDonor(pMember, m_dwDonorCharID);
+            if (!pBuff)
+                pBuff = TrainingCampMember_FindFreeBuff(pMember);
+        }
+        if (!pBuff)
+        {
+            LogPrintf(0x2000000, "pMember->GetExpBuffData( dwDonorCharID ) / NULL == pBuff");
+            return FALSE;
+        }
+        CInstanceTrainingCampBuffStatus* pRecord = pBuff->m_pRecord;
+        if (!pRecord)
+        {
+            LogPrintf(0x2000000,
+                      "pMember->GetExpBuffData( dwDonorCharID ) / NULL == pBuff->m_pBuffData");
+            return FALSE;
+        }
+        // The buff type of the argument, the donor of the job.
+        DWORD dwDonor = TrainingCamp_IsBuffWithoutDonor(byBuffType) == 1 ? 0 : m_dwDonorCharID;
+        pRecord->SetColumn(&InstanceTrainingCampBuffStatusData::DonorCharID, (int)dwDonor);
+        if (nRemainBuffPoint != -1)
+        {
+            pBuff->m_pRecord->SetColumn(&InstanceTrainingCampBuffStatusData::RemainBuffPoint,
+                                        nRemainBuffPoint);
+        }
+        if (!pBuff->m_pRecord->BuildUpdate(m_strQuery, -1))
+        {
+            LogPrintf(0x2000000, "QUERY_UPDATE_EXP_BUFF Failed to build update query");
+            return FALSE;
+        }
+    }
+    return TRUE;
 }
 
 bool AQ_TrainingCampQuery::Execute()
@@ -205,6 +303,64 @@ bool AQ_GuildQuery::OnFail()
 
 // ---------------------------------------------------------------------------------------------
 // AQ_GameWorld
+
+void GS_FormatTimestamp(std::string* pstrOut, const TIMESTAMP_STRUCT* pTime)
+{
+    char szText[0x100];
+    if (StringCchPrintfA(szText, 0x100, "%d-%02d-%02d %02d:%02d:%02d", pTime->year,
+                         pTime->month, pTime->day, pTime->hour, pTime->minute, pTime->second))
+    {
+        BSAssertFail();
+        return;
+    }
+    pstrOut->assign(szText, strlen(szText));
+}
+
+BOOL AQ_GameWorld::Init(int nKind, CGObjPC* pPC)
+{
+    char szSql[0xC00];
+
+    InitOwner();
+    m_n28 = nKind;
+    if (nKind == 0)
+    {
+        WORD wWorldID = (WORD)m_Record.WorldID;
+        WORD wLayerID = (WORD)m_Record.LayerID;
+        if (wWorldID >= 0xFFFF)
+            BSAssertFail();
+        if (wWorldID == 0 || wWorldID == 1)
+            BSAssertFail();
+        std::string strOpened;
+        std::string strLastEnter;
+        GS_FormatTimestamp(&strOpened, &m_Record.OpenedTime);
+        GS_FormatTimestamp(&strLastEnter, &m_Record.LastEnterTime);
+        if (StringCchPrintfA(szSql, sizeof(szSql),
+                             "{?=CALL _CharInstanceWorldDataUpdate(%d,%d,%d,%d, '%s',%d,%d,%d,%d,"
+                             "%d,%d,'%s')}",
+                             GObjPC_GetCharID(pPC), m_Record.DungeonKeyID, wWorldID, wLayerID,
+                             strOpened.c_str(), m_Record.RegionID, m_Record.PosX, m_Record.PosY,
+                             m_Record.PosZ, m_Record.IsActivated, m_Record.EnterCount,
+                             strLastEnter.c_str()))
+        {
+            BSAssertFail();
+            return FALSE;
+        }
+    }
+    else if (nKind == 1)
+    {
+        if (StringCchPrintfA(szSql, sizeof(szSql),
+                             "{?=CALL _CharInstanceWorldDataMarkUpLastWorld(%d,%d,%d,%d)}",
+                             GObjPC_GetCharID(pPC), m_Record.WorldID, m_Record.LayerID, 1))
+        {
+            BSAssertFail();
+            return FALSE;
+        }
+    }
+    // BUG(GS-203): any other kind takes the uninitialized buffer as its statement.
+    m_strQuery.assign(szSql, strlen(szSql));
+    m_dwJID = GObjPC_GetJID(pPC);
+    return TRUE;
+}
 
 void AQ_GameWorld::ReleaseId()
 {

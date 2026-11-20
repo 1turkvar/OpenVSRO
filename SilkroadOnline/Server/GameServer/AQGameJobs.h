@@ -113,10 +113,20 @@ public:
     virtual void OnPost() {}                                                // 9
     virtual void OnUnpost() {}                                              // 10
 
+    // sub_4414C0 (job in esi, __stdcall): the owner task, the values, the string, then for
+    // kind 1 the UPDATE of the first buff record of the member (exp save-up) and for kind 2 the
+    // UPDATE of the buff of the donor (or a free one): DonorCharID (0 for buff types 5 / 8 / 9)
+    // and RemainBuffPoint (unless -1). FALSE (logged) when the camp, the member, the buff or
+    // the statement is missing; TRUE for the other kinds.
+    BOOL Init(int nKind, DWORD dwCharID, DWORD dwDonorCharID, BYTE byBuffType,
+              const std::string* pStr, int nRemainBuffPoint);
+
 public:
     int                 m_n28;          // +28 the kind: 0 honor ranks, 1 / 2 an update; 3
     CDBRecordList       m_listHonorRank;    // +2C slot 0x18 (CInstanceTrainingCampHonorRank)
-    DWORD               m_adw38[3];     // +38
+    DWORD               m_dwCharID;     // +38
+    DWORD               m_dwDonorCharID;    // +3C
+    BYTE                m_byBuffType;   // +40
     std::string         m_str44;        // +44
     std::string         m_strQuery;     // +60 the update of kinds 1 / 2
 };
@@ -188,6 +198,11 @@ public:
     virtual void OnPost() {}                                                // 9
     virtual void OnUnpost() {}                                              // 10
 
+    // sub_441B40 (kind in ecx, player in edx, job on the stack): the owner task, then kind 0
+    // _CharInstanceWorldDataUpdate of m_Record, kind 1 _CharInstanceWorldDataMarkUpLastWorld,
+    // into m_strQuery with the player's JID. FALSE (asserted) when a statement does not fit.
+    BOOL Init(int nKind, CGObjPC* pPC);
+
 public:
     int                         m_n28;          // +28 the kind; 2
     DWORD                       m_dw2C;         // +2C
@@ -240,6 +255,10 @@ C_ASSERT(FIELD_OFFSET(AQ_BrutalQuery, m_strQuery) == 0x28);
 
 AQ_JOB_POOL_DECL(AQ_BrutalQuery);
 
+// sub_44A250 (string in esi): "%d-%02d-%02d %02d:%02d:%02d" of the time (a 0x100 buffer);
+// asserts and leaves the string unchanged when it does not fit.
+void GS_FormatTimestamp(std::string* pstrOut, const TIMESTAMP_STRUCT* pTime);
+
 // ---------------------------------------------------------------------------------------------
 // Provided by the training camp, guild and game world managers
 
@@ -254,6 +273,23 @@ void GuildManager_OnQueryDone(AQ_GuildQuery* pJob, BOOL bSucceeded);
 void GameWorldMgr_OnQueryDone(AQ_GameWorld* pJob, CGameWorldMgr* pMgr, BOOL bSucceeded);
 // sub_5E4390 (member in eax): the guild ID of a guild member.
 DWORD GuildMember_GetGuildID(CGuildMemberGS* pMember);
+
+class CTrainingCampCommon;
+class TrainingCampMember;
+class TrainingCampMemberBuffData;
+// sub_5E1860 (CharID in eax, manager pushed): the camp of the character, NULL without one.
+CTrainingCampCommon* TrainingCampManager_FindCampByCharID(DWORD dwCharID,
+                                                          CTrainingCampManager* pMgr);
+// sub_5E3980 (member in eax, donor in edi): the buff given by the donor (slots 1 ..), NULL
+// without one.
+TrainingCampMemberBuffData* TrainingCampMember_FindBuffByDonor(TrainingCampMember* pMember,
+                                                               DWORD dwDonorCharID);
+// sub_5E38A0 (member in edi): a free buff slot, NULL without one.
+TrainingCampMemberBuffData* TrainingCampMember_FindFreeBuff(TrainingCampMember* pMember);
+// 0x5E3A00: m_vecBuff.at(0), the exp save-up buff.
+TrainingCampMemberBuffData* TrainingCampMember_GetSaveUpBuff(TrainingCampMember* pMember);
+// sub_5E1E90 (type in al): TRUE for the buff types 5, 8 and 9.
+BOOL TrainingCamp_IsBuffWithoutDonor(BYTE byBuffType);
 
 // ---------------------------------------------------------------------------------------------
 // Provided by GS69 and GS34 / GS36 (the calls of AQ_COSManipulator::Init)
