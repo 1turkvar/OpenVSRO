@@ -1,0 +1,241 @@
+#pragma once
+
+#include <winsock2.h>
+#include <windows.h>
+#include <map>
+
+#include "BSLib/BSDebug.h"
+
+// The global singletons of SR_GameServer and the calls the main process, the application object
+// and the jobs of the first part make into classes of later parts. Each block says which part
+// owns the declarations; that part replaces them with the real class (keeping the names used
+// here or renaming the callers).
+
+class CMsg;
+class CTask;
+struct SERVER_BODY;
+struct SERVER_CORD;
+class CGame;
+class CGObjPC;
+class CLobbyEntry;
+class CGObjFactory;
+class CMap;
+class CGameWorldMgr;
+class CSiegeFortressMgr;
+class CServerEvent_Middleman;
+class COpenMarketMgr;
+class CShardDB;
+class CCgiCallForMuiltiFarmMgr;
+class CGameReferenceData;
+namespace Quest { class CQuestManager; }
+
+// ---------------------------------------------------------------------------------------------
+// The singleton pointers (set by the constructors of the static objects, cleared by their
+// destructors) and the getters of the first part. Every getter asserts when there is no object.
+
+extern CGame*                       g_pGame;                    // 0xD6A8E8 (GS3, CGame::ctor)
+extern CGObjFactory*                g_pGObjFactory;             // 0xD6A960 (GS20)
+extern CMap*                        g_pMap;                     // 0xD6A968 (GS46)
+extern Quest::CQuestManager*        g_pQuestManager;            // 0xD6A984 (GS59)
+extern CGameWorldMgr*               g_pGameWorldMgr;            // 0xD6A9A4 (GS76)
+extern CSiegeFortressMgr*           g_pSiegeFortressMgr;        // 0xD6A9EC (GS85)
+extern CServerEvent_Middleman*      g_pServerEventMiddleman;    // 0xD6AA00 (GS96)
+extern CCgiCallForMuiltiFarmMgr*    g_pCgiCallForMuiltiFarmMgr; // 0xD6AA04 (GS103)
+extern CGameReferenceData*          g_pGameReferenceData;       // 0xD6AA14 (GS121, 0x7158f0)
+extern COpenMarketMgr*              g_pOpenMarketMgr;           // 0xD6A958 (GS17)
+
+// sub_401D10
+inline CGame* GetSingleton_CGame()
+{
+    if (!g_pGame)
+        BSAssertFail();
+    return g_pGame;
+}
+
+// sub_401D70
+inline Quest::CQuestManager* GetSingleton_CQuestManager()
+{
+    if (!g_pQuestManager)
+        BSAssertFail();
+    return g_pQuestManager;
+}
+
+// sub_4039D0
+inline CGameWorldMgr* GetSingleton_CGameWorldMgr()
+{
+    if (!g_pGameWorldMgr)
+        BSAssertFail();
+    return g_pGameWorldMgr;
+}
+
+// sub_4039F0
+inline CMap* GetSingleton_CMap()
+{
+    if (!g_pMap)
+        BSAssertFail();
+    return g_pMap;
+}
+
+// sub_403B50
+inline CSiegeFortressMgr* GetSingleton_CSiegeFortressMgr()
+{
+    if (!g_pSiegeFortressMgr)
+        BSAssertFail();
+    return g_pSiegeFortressMgr;
+}
+
+// sub_403B70
+inline CServerEvent_Middleman* GetSingleton_CServerEventMiddleman()
+{
+    if (!g_pServerEventMiddleman)
+        BSAssertFail();
+    return g_pServerEventMiddleman;
+}
+
+// sub_404CA0
+inline CGameReferenceData* GetSingleton_CGameReferenceData()
+{
+    if (!g_pGameReferenceData)
+        BSAssertFail();
+    return g_pGameReferenceData;
+}
+
+// sub_401D50 is GetSingleton_CShardDB of ServerCommon/ShardDB.h (the same code as
+// SR_ShardManager's 0x401c10); g_pShardDB is the database object 0x730120 (GS125).
+
+// ---------------------------------------------------------------------------------------------
+// Provided by GS3 (CGame, 0x412610 .. 0x418xxx)
+
+// InitializeGame (CGame + 0 is CMainProcess + 0x400D0)
+BOOL Game_Initialize(CGame* pGame);
+// sub_413840: one pass of the game world (fElapsed seconds since the last one).
+void Game_Update(CGame* pGame, float fElapsed);
+// CGame::EnterWorld: the player of the lobby entry enters the game world; FALSE on failure.
+BOOL Game_EnterWorld(CGame* pGame, CLobbyEntry* pEntry);
+// sub_414260: the packets the main process has no handler for.
+void Game_OnUnhandledMsg(CGame* pGame, CMsg* pMsg);
+// sub_418060 / sub_418090 (GS4): another game server of the shard went up / down.
+void Game_OnGameServerUp(CGame* pGame, WORD wBodyID);
+void Game_OnGameServerDown(CGame* pGame, WORD wBodyID);
+// sub_416F80 (GS4): a cord to a peer closed.
+void Game_OnCordClosed(CGame* pGame, SERVER_BODY* pPeer);
+// sub_416E90 (GS4): a cord to a peer was established ("Connected to ShardManager" sets
+// g_dwShardManagerSession).
+void MainProcess_OnCordEstablished(SERVER_CORD* pCord, SERVER_BODY* pPeer);
+// CGame::ctor 0x412610 / CGame::dtor 0x412860 are the member's constructor and destructor.
+
+// ---------------------------------------------------------------------------------------------
+// Provided by GS7 / GS19 / GS41
+
+// sub_430990 (GS7): sends the message to the shard manager session (logs and drops it without
+// one).
+void MainProcess_SendToShardManager(CMsg* pMsg);
+// sub_485DC0 (GS19): the player with the JID (the map of CGame + 0x2290), NULL when there is
+// none.
+CGObjPC* Game_FindPCByJID(DWORD dwJID);
+// sub_50EF70 (GS41): logs the player out of the world (bSave 0 from the 0x7804 request).
+void GObjPC_Logout(CGObjPC* pPC, BOOL bSave);
+
+// ---------------------------------------------------------------------------------------------
+// Provided by GS34 / GS36 (CGObjPC). The virtual slots of the calls are in the comments; the
+// owner turns them into the class's virtuals.
+
+CMsg* GObjPC_AllocClientMsg(CGObjPC* pPC, WORD wOpcode);   // slot 158 (+0x278)
+void GObjPC_SendClientMsg(CGObjPC* pPC, CMsg* pMsg);        // slot 159 (+0x27C)
+// slot 5 (+0x14): the position of the object; the main process reads the two WORDs only (the
+// first is looked up as a game world ID).
+struct GOBJ_POSITION
+{
+    WORD    wGameWorldID;   // +0
+    WORD    wRegionID;      // +2
+    float   x, y, z;        // +4
+};
+// The entry point of a game world (slot 50 of CGameWorld): region and position, packed.
+#pragma pack(push, 2)
+struct GOBJ_ENTRY_POINT
+{
+    WORD    wRegionID;      // +0
+    float   afPos[3];       // +2
+};
+#pragma pack(pop)
+const GOBJ_POSITION* GObjPC_GetPosition(CGObjPC* pPC, GOBJ_POSITION* pBuffer);
+DWORD GObjPC_GetJID(CGObjPC* pPC);                          // slot 2 (+0x08)
+const char* GObjPC_GetName(CGObjPC* pPC);                   // slot 59 (+0xEC)
+DWORD GObjPC_GetCharID(CGObjPC* pPC);                       // slot 224 (+0x380)
+// The DWORD at +0x2300 written by the 0x6903 packet.
+inline DWORD& GObjPC_Field2300(CGObjPC* pPC)
+{
+    return *(DWORD*)((BYTE*)pPC + 0x2300);
+}
+// sub_4DEE90: the WORD of the 0x7803 request.
+void GObjPC_SetEnterGameValue(CGObjPC* pPC, WORD wValue);
+// sub_4E08A0 (the player in ebx): the saved return point (region, position, world), region 0
+// without one.
+void GObjPC_GetReturnPoint(CGObjPC* pPC, WORD* pwRegion, float* pPos, DWORD* pdwWorld);
+// sub_4E0410: moves the player to the position.
+void GObjPC_SetPosition(const float* pPos, WORD wRegion, DWORD dwWorld, CGObjPC* pPC);
+// sub_4E3BB0 / sub_4E3EB0: the steps of the world entry.
+void GObjPC_PrepareEnterWorld(CGObjPC* pPC);
+void GObjPC_SendEnterWorldData(CGObjPC* pPC);
+
+// ---------------------------------------------------------------------------------------------
+// Provided by GS76 / GS85 / GS96 / GS46 / GS17
+
+// sub_5F6DF0: asks the shard manager for the game worlds (0x7C10) when connected.
+void GameWorldMgr_RequestGameWorlds();
+// sub_5F6B80: the game world with the ID, NULL when there is none.
+class CGameWorld;
+CGameWorld* GameWorldMgr_FindWorld(CGameWorldMgr* pMgr, WORD wWorldID);
+// sub_5F88F0 / sub_5F8920 / sub_5F85A0: the region checks of the login position.
+BOOL GameWorldMgr_IsSiegeWorld(CGameWorldMgr* pMgr, WORD wGameWorldID);
+void GameWorldMgr_OnLoginInSiegeWorld(CGameWorldMgr* pMgr, WORD wGameWorldID);
+BOOL GameWorldMgr_CanReturnTo(CGameWorldMgr* pMgr, DWORD dwWorldID);
+// CGameWorld slots 20 (+0x50) and 50 (+0xC8).
+WORD GameWorld_CheckEnter(CGameWorld* pWorld, CGObjPC* pPC, WORD wRegionID);
+int GameWorld_GetEntryPoint(CGameWorld* pWorld, CGObjPC* pPC, WORD* pwWorldID,
+                            GOBJ_ENTRY_POINT* pPoint);
+// sub_62EB50: TRUE while a siege runs.
+BOOL SiegeFortressMgr_IsSiegeRunning(CSiegeFortressMgr* pMgr);
+// SendServerEventDataForEnterGame / SendServerEventRemainRewardTimeForEnterGame
+void SendServerEventDataForEnterGame(CServerEvent_Middleman* pMgr, CGObjPC* pPC);
+void SendServerEventRemainRewardTimeForEnterGame(CServerEvent_Middleman* pMgr, CGObjPC* pPC);
+// sub_530910: a game server of the shard is up (1) or down (0).
+void Map_SetGameServerOnline(WORD wBodyID, BOOL bOnline);
+// sub_479F00: the 0x3510 request of the player.
+void OpenMarketMgr_OnRequest(CGObjPC* pPC);
+// sub_489A10 / sub_580AD0: the custom dump and the quest script reset of the server window.
+void GObjFactory_Dump(CGObjFactory* pFactory);
+void QuestManager_ResetScripts(Quest::CQuestManager* pMgr);
+// sub_565220: CDisplayWindow (0x9D8 bytes, the game server's view of the server window).
+class CDisplayWindow;
+CDisplayWindow* DisplayWindow_New();
+void DisplayWindow_Create(CDisplayWindow* pWindow, HINSTANCE hInstance, HWND hParent);
+
+// sub_6A1060 (GS103, STL_string_AssignCStr_48C6B0): the base URL of the billing pages.
+void CgiCallForMuiltiFarmMgr_SetBaseURL(CCgiCallForMuiltiFarmMgr* pMgr, const char* pszURL);
+
+// ---------------------------------------------------------------------------------------------
+// Provided by the AQ job part (the game server's job classes)
+
+// Slot 9 of the job classes, called before a job goes to an overlap task
+// (CMainProcess::PostJobToTask).
+namespace ServerFramework { class COverlapJob_Local; }
+void GameJob_OnPost(ServerFramework::COverlapJob_Local* pJob);
+
+// ---------------------------------------------------------------------------------------------
+// Provided by GS121 (the reference data object g_pGameReferenceData)
+
+// The map at +4 of the object: region ID -> region data (looked up with MapFindValue, the
+// instance sub_404CC0).
+struct RefRegionData;
+typedef std::map<DWORD, RefRegionData*> RefRegionDataMap;
+RefRegionDataMap& GameReferenceData_GetRegionMap(CGameReferenceData* pRef);
+
+// ---------------------------------------------------------------------------------------------
+// Provided by GS125 (the database object g_pShardDB)
+
+// sub_731540 / sub_731630 / sub_7389F0 / CShardDB::Disconnect
+BOOL GameDB_Connect(const char* pszConString, const char* pszLogConString, CShardDB* pDB);
+BOOL GameDB_LoadReferenceData();
+BOOL GameDB_SetupInstanceDataAccess(CShardDB* pDB);
+void GameDB_Disconnect(CShardDB* pDB);
