@@ -145,6 +145,7 @@ int GObjPC_Slot336(CGObjPC* pPC);
 // RefMagicOptByItemOptLevel) and the item abilities (GItemEquip.cpp).
 
 class CGameReferenceData;
+class CGObjChar;
 
 // sub_498020 (result in esi, item in edi; sub_4E3760): the abilities of the plus, then the magic
 // options of the plus (only when the first part gives 1).
@@ -179,9 +180,10 @@ WORD GItemEquip_ApplyItemAbility(CGItemEquip* pItem, void* pAbilityMgr, int nTyp
 // broken.
 BOOL RemoveParamKeeperItemEntry(CGItemEquip* pItem, CGObjPC* pPC);
 
-// Pending in GS22: sub_498690 (option code in eax, value in edx): one magic option on the
-// owner's parameters (sub_4B3510 / sub_59DE70 per code; CAlchemyMagicOptionOP slot 3,
-// CSetMagicOptionOP slot 3).
+// sub_498690 (option code in eax, value in edx; CAlchemyMagicOptionOP slot 3, CSetMagicOptionOP
+// slot 3, sub_498160): one magic option of the item on the owner's parameter keeper (+0x1EC) and
+// parameter block (+0xA30); dwMLevel stands in for a 0 value of "str" / "int", pTarget is the
+// source of "rals" and the target of "reis". An unknown code asserts.
 void GItemEquip_ApplyMagicOptParam(DWORD dwCode, int nValue, CGItemEquip* pItem, DWORD dwMLevel,
                                    void* pTarget);
 
@@ -205,6 +207,15 @@ void ParamBlock_DetachMagicOpt(BYTE* pBlockA30, WORD wID);
 // sub_4B3510 (ID in edi, keeper in esi): an entry of the parameter keeper (nMode 0, 1 or 2;
 // pSource the item or NULL).
 void ParamKeeper_SetEntry(int nID, BYTE* pKeeper, int nMode, void* pSource, float fValue);
+// sub_4B3830 (ID in ax, keeper in ecx; provided by GS27 as CGParamKeeper::GetBaseModifier): the
+// base modifier of the key, 0 without the parameter.
+float ParamKeeper_GetBaseModifier(WORD wID, BYTE* pKeeper, void* pKey);
+// sub_59DE70 (index in eax, value in edx, source in ecx): the (source, value) pair into the list
+// nIndex (24 bytes each, from +0x20) of the parameter block of a character (+0xA30).
+void ParamBlock_AddSourceValue(int nIndex, DWORD dwValue, void* pSource, BYTE* pBlockA30);
+// sub_4AB370 (character in edx, slot in eax, ecx; provided by GS25): CGStorage slot 42
+// (ApplySetItemOptLevel2ThisGroup, sub_4B90D0) on the inventory (+0x1C10) with (pArg, nSlot).
+void* GObjChar_GetStorage1Item(CGObjChar* pChar, int nSlot, void* pArg);
 // sub_4EF3B0 (player in eax, type out in ecx): the type of the equipment set the player wears;
 // FALSE without one.
 BOOL GObjPC_GetEquipSetType(CGObjPC* pPC, BYTE* pbyType);

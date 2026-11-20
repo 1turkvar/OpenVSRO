@@ -941,6 +941,216 @@ BOOL GItem_498610(CGItem* pItem)
     return !(timeEnd.m_time < now.m_time);
 }
 
+// sub_498690: the codes are the four-character option codes of mfunc_desc (shown big-endian).
+// The values go to the keeper as an unsigned int; "str" / "int" with 0 take the signed MLevel,
+// "bri" / "brna" / "cri" add the BR / CHR of the item (0 when broken), "stra" / "inta" / "luca" /
+// "mdia" add the base modifier of their entry. The listed no-op codes return, the rest assert.
+void GItemEquip_ApplyMagicOptParam(DWORD dwCode, int nValue, CGItemEquip* pItem, DWORD dwMLevel,
+                                   void* pTarget)
+{
+    BYTE* pKeeper = (BYTE*)pItem->m_pOwner + 0x1EC;
+    BYTE* pBlock = (BYTE*)pItem->m_pOwner + 0xA30;
+    if (!pKeeper || !pBlock)
+    {
+        BSAssertFail();
+        return;
+    }
+
+    float fValue;
+    switch (dwCode)
+    {
+    // no-op codes
+    case 0x6572:        // "er"
+    case 0x6872:        // "hr"
+    case 0x617065:      // "ape"
+    case 0x726570:      // "rep"
+    case 0x61737472:    // "astr"
+    case 0x61746861:    // "atha"
+    case 0x64757261:    // "dura"
+    case 0x64757275:    // "duru"
+    case 0x6C75636B:    // "luck"
+    case 0x6E726570:    // "nrep"
+    case 0x7265696E:    // "rein"
+    case 0x736F6C69:    // "soli"
+        return;
+
+    // the elemental entries 27 .. 32 (27 and 28 for "fz")
+    case 0x667A:        // "fz"
+    case 0x6275:        // "bu"
+    case 0x6573:        // "es"
+    case 0x7073:        // "ps"
+    case 0x7A62:        // "zb"
+    {
+        int nSecond = -1;
+        int nID;
+        if (dwCode > 0x667A)
+            nID = dwCode == 0x7073 ? 31 : 32;
+        else if (dwCode == 0x667A)
+        {
+            nID = 27;
+            nSecond = 28;
+        }
+        else if (dwCode == 0x6275)
+            nID = 30;
+        else
+            nID = 29;
+        fValue = (float)(DWORD)nValue;
+        ParamKeeper_SetEntry(nID, pKeeper, 0, pItem, fValue);
+        if (nSecond != -1)
+            ParamKeeper_SetEntry(nSecond, pKeeper, 0, pItem, fValue);
+        return;
+    }
+
+    case 0x6870:        // "hp"
+    case 0x687061:      // "hpa"
+        ParamKeeper_SetEntry(3, pKeeper, 0, pItem, (float)(DWORD)nValue);
+        return;
+    case 0x6D70:        // "mp"
+    case 0x6D7061:      // "mpa"
+        ParamKeeper_SetEntry(4, pKeeper, 0, pItem, (float)(DWORD)nValue);
+        return;
+    case 0x627269:      // "bri"
+    case 0x62726E61:    // "brna"
+    {
+        int nBR = (int)(__int64)(pItem->m_bBroken == TRUE ? 0.0f : pItem->m_fBR);
+        ParamKeeper_SetEntry(10, pKeeper, 0, pItem, (float)(DWORD)(nBR + nValue));
+        return;
+    }
+    case 0x637269:      // "cri"
+    {
+        int nCHR = (int)(__int64)(pItem->m_bBroken == TRUE ? 0.0f : pItem->m_fCHR);
+        ParamKeeper_SetEntry(12, pKeeper, 0, pItem, (float)(DWORD)(nCHR + nValue));
+        return;
+    }
+    case 0x657261:      // "era"
+        ParamKeeper_SetEntry(9, pKeeper, 1, pItem, (float)(DWORD)nValue);
+        return;
+    case 0x687261:      // "hra"
+        ParamKeeper_SetEntry(11, pKeeper, 1, pItem, (float)(DWORD)nValue);
+        return;
+    case 0x6576626C:    // "evbl"
+        ParamKeeper_SetEntry(56, pKeeper, 0, pItem, (float)(DWORD)nValue);
+        return;
+    case 0x65766372:    // "evcr"
+        ParamKeeper_SetEntry(57, pKeeper, 0, pItem, (float)(DWORD)nValue);
+        return;
+    case 0x68706E61:    // "hpna"
+        ParamKeeper_SetEntry(52, pKeeper, 1, pItem, (float)(DWORD)nValue);
+        return;
+    case 0x6D706E61:    // "mpna"
+        ParamKeeper_SetEntry(53, pKeeper, 1, pItem, (float)(DWORD)nValue);
+        return;
+    case 0x68707267:    // "hprg"
+        ParamKeeper_SetEntry(25, pKeeper, 1, pItem, (float)(DWORD)nValue);
+        return;
+    case 0x6D707267:    // "mprg"
+        ParamKeeper_SetEntry(26, pKeeper, 1, pItem, (float)(DWORD)nValue);
+        return;
+    case 0x68706D70:    // "hpmp"
+        fValue = (float)(DWORD)nValue;
+        ParamKeeper_SetEntry(25, pKeeper, 1, pItem, fValue);
+        ParamKeeper_SetEntry(26, pKeeper, 1, pItem, fValue);
+        return;
+    case 0x64727561:    // "drua": entries 128 .. 131
+        fValue = (float)(DWORD)nValue;
+        ParamKeeper_SetEntry(128, pKeeper, 0, pItem, fValue);
+        ParamKeeper_SetEntry(129, pKeeper, 0, pItem, fValue);
+        ParamKeeper_SetEntry(130, pKeeper, 0, pItem, fValue);
+        ParamKeeper_SetEntry(131, pKeeper, 0, pItem, fValue);
+        return;
+    case 0x64617261:    // "dara": entries 174 .. 177, negative, mode 2
+        fValue = -(float)(DWORD)nValue;
+        ParamKeeper_SetEntry(174, pKeeper, 2, pItem, fValue);
+        ParamKeeper_SetEntry(175, pKeeper, 2, pItem, fValue);
+        ParamKeeper_SetEntry(176, pKeeper, 2, pItem, fValue);
+        ParamKeeper_SetEntry(177, pKeeper, 2, pItem, fValue);
+        return;
+
+    // strength (entry 1) and intellect (entry 2)
+    case 0x737472:      // "str"
+        fValue = nValue ? (float)(DWORD)nValue : (float)(int)dwMLevel;
+        ParamKeeper_SetEntry(1, pKeeper, 0, pItem, fValue);
+        return;
+    case 0x7374726A:    // "strj"
+    case 0x73747276:    // "strv"
+        ParamKeeper_SetEntry(1, pKeeper, 0, pItem, (float)(DWORD)nValue);
+        return;
+    case 0x73747261:    // "stra"
+        nValue += (int)(__int64)ParamKeeper_GetBaseModifier(1, pKeeper, pItem);
+        ParamKeeper_SetEntry(1, pKeeper, 0, pItem, (float)(DWORD)nValue);
+        return;
+    case 0x696E74:      // "int"
+        fValue = nValue ? (float)(DWORD)nValue : (float)(int)dwMLevel;
+        ParamKeeper_SetEntry(2, pKeeper, 0, pItem, fValue);
+        return;
+    case 0x696E746A:    // "intj"
+    case 0x696E7476:    // "intv"
+        ParamKeeper_SetEntry(2, pKeeper, 0, pItem, (float)(DWORD)nValue);
+        return;
+    case 0x696E7461:    // "inta"
+        nValue += (int)(__int64)ParamKeeper_GetBaseModifier(2, pKeeper, pItem);
+        ParamKeeper_SetEntry(2, pKeeper, 0, pItem, (float)(DWORD)nValue);
+        return;
+    case 0x6C756361:    // "luca"
+        nValue += (int)(__int64)ParamKeeper_GetBaseModifier(173, pKeeper, pItem);
+        ParamKeeper_SetEntry(173, pKeeper, 0, pItem, (float)(DWORD)nValue);
+        return;
+    case 0x6D646961:    // "mdia"
+        nValue += (int)(__int64)ParamKeeper_GetBaseModifier(188, pKeeper, pItem);
+        ParamKeeper_SetEntry(188, pKeeper, 0, pItem, (float)(DWORD)nValue);
+        return;
+    case 0x756D6475:    // "umdu"
+        ParamKeeper_SetEntry(259, pKeeper, 0, pItem, (float)(DWORD)nValue);
+        return;
+
+    // the lists of the parameter block (source: the item)
+    case 0x72736C69:    // "rsli"
+        ParamBlock_AddSourceValue(0, (DWORD)nValue, pItem, pBlock);
+        return;
+    case 0x72666569:    // "rfei"
+        ParamBlock_AddSourceValue(3, (DWORD)nValue, pItem, pBlock);
+        return;
+    case 0x72737469:    // "rsti"
+        ParamBlock_AddSourceValue(7, (DWORD)nValue, pItem, pBlock);
+        return;
+    case 0x72646969:    // "rdii"
+        ParamBlock_AddSourceValue(8, (DWORD)nValue, pItem, pBlock);
+        return;
+    case 0x72637369:    // "rcsi"
+        ParamBlock_AddSourceValue(15, (DWORD)nValue, pItem, pBlock);
+        return;
+
+    // the elemental entries and lists with the target as the source (nothing without one)
+    case 0x72616C73:    // "rals"
+        if (pTarget)
+        {
+            fValue = (float)(DWORD)nValue;
+            ParamKeeper_SetEntry(27, pKeeper, 0, pTarget, fValue);
+            ParamKeeper_SetEntry(28, pKeeper, 0, pTarget, fValue);
+            ParamKeeper_SetEntry(29, pKeeper, 0, pTarget, fValue);
+            ParamKeeper_SetEntry(30, pKeeper, 0, pTarget, fValue);
+            ParamKeeper_SetEntry(31, pKeeper, 0, pTarget, fValue);
+            ParamKeeper_SetEntry(32, pKeeper, 0, pTarget, fValue);
+            ParamBlock_AddSourceValue(15, (DWORD)nValue, pTarget, pBlock);
+            ParamBlock_AddSourceValue(8, (DWORD)nValue, pTarget, pBlock);
+            ParamBlock_AddSourceValue(0, (DWORD)nValue, pTarget, pBlock);
+            ParamBlock_AddSourceValue(3, (DWORD)nValue, pTarget, pBlock);
+        }
+        return;
+    // "reis": the set item option level on the owner's inventory group (nothing without a
+    // target); the slot register is the code with the value in its low byte (only al is set).
+    case 0x72656973:    // "reis"
+        if (pTarget)
+            GObjChar_GetStorage1Item((CGObjChar*)pItem->m_pOwner,
+                                     (int)((dwCode & 0xFFFFFF00) | (BYTE)nValue), pTarget);
+        return;
+
+    default:
+        BSAssertFail();
+        return;
+    }
+}
+
 // sub_4991B0: the lower bound of the ID in the magic option levels (the key is not compared).
 int GItem_FindMagParamByCode(WORD* pwID, CGItem* pItem, DWORD dwCode, WORD wID, WORD* pwHigh,
                              DWORD* pdwValue)
