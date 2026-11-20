@@ -361,3 +361,5 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [GS-591](GS-591.md) | SR_GameServer NPCs | minor | Chat by proxy leaks the filled message on an unknown argument kind |
 | [GS-592](GS-592.md) | SR_GameServer NPCs | minor | The gacha log names the win reward's item after a lose |
 | [GS-593](GS-593.md) | SR_GameServer NPCs | crash | The missing event zone log passes std::string objects to %s |
+| [GS-610](GS-610.md) | SR_GameServer siege objects | crash | A siege object with an unknown owner guild is written with the name of NULL |
+| [GS-611](GS-611.md) | SR_GameServer reference data | minor | The gacha codes "LOSE" and "WIN" are tested as prefixes |
