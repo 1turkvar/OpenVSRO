@@ -91,8 +91,8 @@ struct GOBJ_PARAM_VALUE
     DWORD   dwValue;        // +4
 };
 const GOBJ_PARAM_VALUE* GObjChar_FindParamValue(CGObjChar* pChar, DWORD dwID);
-// sub_4B3740 (ID in eax, the block +0x1EC of the character in edi): a value of the reference
-// parameter block.
+// sub_4B3740 (ID in eax, the block +0x1EC of the character in edi; GParamKeeper.cpp): a value of
+// the parameter keeper.
 float GObjChar_GetRefParam(CGObjChar* pChar, DWORD dwID);
 // sub_5237A0 (character in ecx, one argument).
 BYTE GObjChar_Sub5237A0(CGObjChar* pChar, int nValue);

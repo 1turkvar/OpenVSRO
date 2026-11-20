@@ -615,3 +615,19 @@ void ParamBlock_Remove(void* pBlock, WORD wParam, int nKind)
 {
     ((CParamKeeper*)pBlock)->Remove(wParam, (DWORD)nKind);
 }
+
+float GObjChar_GetRefParam(CGObjChar* pChar, DWORD dwID)
+{
+    // CGObjChar +0x1EC
+    return ((CParamKeeper*)((BYTE*)pChar + 0x1EC))->GetValue((WORD)dwID);
+}
+
+void ParamKeeper_SetEntry(int nID, BYTE* pKeeper, int nMode, void* pSource, float fValue)
+{
+    ((CParamKeeper*)pKeeper)->Set((WORD)nID, nMode, (DWORD)pSource, fValue);
+}
+
+float ParamKeeper_GetBaseModifier(WORD wID, BYTE* pKeeper, void* pKey)
+{
+    return ((CParamKeeper*)pKeeper)->GetBaseModifier(wID, (DWORD)pKey);
+}

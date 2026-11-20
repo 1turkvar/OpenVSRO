@@ -273,6 +273,11 @@ C_ASSERT(sizeof(CParamKeeper) == 0x814);
 void ParamBlock_Set(WORD wParam, void* pBlock, int nOp, int nKind, float fValue);
 // sub_4B3570
 void ParamBlock_Remove(void* pBlock, WORD wParam, int nKind);
+// sub_4B3740 (GObjExtern.h): the value of the parameter of the character's keeper.
+float GObjChar_GetRefParam(CGObjChar* pChar, DWORD dwID);
+// sub_4B3510 / sub_4B3830 as GS22 declares them (GItemEquip.h).
+void ParamKeeper_SetEntry(int nID, BYTE* pKeeper, int nMode, void* pSource, float fValue);
+float ParamKeeper_GetBaseModifier(WORD wID, BYTE* pKeeper, void* pKey);
 
 // ---------------------------------------------------------------------------------------------
 // Provided by GS34 .. GS37 (CGObjChar): the calls of the keeper into its owner.
