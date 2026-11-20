@@ -273,6 +273,9 @@ GOBJ_TID_PREDICATE(IsAvatarItem,        FALSE, 3,  1, 13, -1)   // 277 0x483B70
 GOBJ_TID_PREDICATE(IsAvatarType1,       FALSE, 3,  1, 13,  1)   // 280 0x483BD0
 GOBJ_TID_PREDICATE(IsAvatarType2,       FALSE, 3,  1, 13,  2)   // 281 0x483C20
 GOBJ_TID_PREDICATE(IsAvatarType3,       FALSE, 3,  1, 13,  3)   // 279 0x483C70
+// Slots 282 / 283 (folded with slot 279 / 265 in the original: the same bodies).
+GOBJ_TID_PREDICATE(IsAvatarType3_2,     FALSE, 3,  1, 13,  3)   // 282 0x483C70
+GOBJ_TID_PREDICATE(IsAvatarType4_2,     FALSE, 3,  1, 13,  4)   // 283 0x483390
 GOBJ_TID_PREDICATE(IsDevilSpirit,       FALSE, 3,  1, 14, -1)   // 284 0x483CC0
 // Items: containers (TypeID2 2)
 GOBJ_TID_PREDICATE(IsContainerItem,     FALSE, 3,  2, -1, -1)   // 20  0x4839D0
