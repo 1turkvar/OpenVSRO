@@ -1,0 +1,107 @@
+#pragma once
+
+#include <winsock2.h>
+#include <windows.h>
+
+#include "GameServer/GObjPC.h"
+
+// What the CGObjPC slot bodies of 0x4EB860 .. 0x4F1A2F (GObjPC_*.cpp) call in the classes of
+// later parts. Each block names the part that owns the declarations; the owner replaces them
+// with its members (the register conventions of the original are in the comments).
+
+// ---------------------------------------------------------------------------------------------
+// Provided by GS56 / GS57: the quest manager of a player (CGObjPC::m_QuestManager, +0x1D98).
+
+// sub_56FF50 (manager in eax, ID pushed): the quest data of the quest ID, NULL without one.
+BYTE* QuestMgr_FindQuestData(CGObjPC_QuestManager* pMgr, DWORD dwQuestID);
+// sub_56FFB0 (manager in eax, ID pushed): the volatile event data of the ID.
+BYTE* QuestMgr_FindVolatileEventData(CGObjPC_QuestManager* pMgr, DWORD dwID);
+// sub_570CB0 / sub_570F10 / sub_571170 (manager, ID pushed): the AQ_QuestDataManager operations
+// 0 / 1 / 2 of the quest (AQQuestDataManager.h).
+int QuestMgr_PrepareQuestData(CGObjPC_QuestManager* pMgr, DWORD dwQuestID);
+int QuestMgr_PrepareClosedQuestData(CGObjPC_QuestManager* pMgr, DWORD dwQuestID);
+int QuestMgr_SaveClearQuestNow(CGObjPC_QuestManager* pMgr, DWORD dwQuestID);
+// sub_570C90 (ID in eax, manager pushed): the status of the quest.
+BYTE QuestMgr_GetQuestStatus(DWORD dwQuestID, CGObjPC_QuestManager* pMgr);
+// sub_5709C0 (manager and the four arguments pushed)
+BOOL QuestMgr_UpdateQuestStatus(CGObjPC_QuestManager* pMgr, DWORD dwArg1, DWORD dwArg2,
+                                DWORD dwArg3, DWORD dwArg4);
+// sub_571600 (ID in ecx, manager pushed)
+BOOL QuestMgr_SaveQuestNow(DWORD dwQuestID, CGObjPC_QuestManager* pMgr);
+// sub_5713D0 (ID in eax, manager pushed)
+WORD QuestMgr_GetAchievementCount(DWORD dwQuestID, CGObjPC_QuestManager* pMgr);
+// sub_5713F0 (ID in eax, out in esi, manager pushed): the end date of the quest into pOut.
+void QuestMgr_GetQuestEndDate(DWORD dwQuestID, void* pOut, CGObjPC_QuestManager* pMgr);
+// sub_571450 (name in esi, manager pushed)
+WORD QuestMgr_GetAchievementCountByName(DWORD dwName, CGObjPC_QuestManager* pMgr);
+// sub_571520 (ID in eax, manager pushed)
+BOOL QuestMgr_AddAchievementCount(DWORD dwQuestID, CGObjPC_QuestManager* pMgr);
+// sub_571590 (ID in eax, manager and count pushed)
+BOOL QuestMgr_SetAchievementCount(DWORD dwQuestID, CGObjPC_QuestManager* pMgr, BYTE byCount);
+// sub_5714B0 (manager in ecx)
+BYTE QuestMgr_GetRecvQuestCount(CGObjPC_QuestManager* pMgr);
+// sub_5703B0 (manager and the nine arguments pushed)
+BOOL QuestMgr_UpdateContentsString(CGObjPC_QuestManager* pMgr, DWORD dwArg1, DWORD dwArg2,
+                                   DWORD dwArg3, DWORD dwArg4, DWORD dwArg5, DWORD dwArg6,
+                                   DWORD dwArg7, DWORD dwArg8, DWORD dwArg9);
+// sub_5707E0 (argument in eax, manager pushed)
+BOOL QuestMgr_UpdateStartDataAll(DWORD dwArg1, CGObjPC_QuestManager* pMgr);
+// sub_570650 (the first argument in ecx, the third in eax; manager, the second and the fourth
+// pushed)
+BOOL QuestMgr_UpdateTimeLimit(DWORD dwArg1, DWORD dwArg3, CGObjPC_QuestManager* pMgr,
+                              DWORD dwArg2, DWORD dwArg4);
+// sub_570960 (manager in eax, the first argument in esi, the second pushed)
+BOOL QuestMgr_UpdateNpcID(CGObjPC_QuestManager* pMgr, DWORD dwArg1, DWORD dwArg2);
+// sub_572150 / sub_5721D0 / sub_572230 / sub_5722D0 (manager in eax, the arguments of the slot):
+// the instance dungeon and the event result infos.
+BOOL QuestMgr_SetInsDungeonInfo(CGObjPC_QuestManager* pMgr, DWORD dwArg1, DWORD dwArg2);
+int QuestMgr_GetInsDungeonInfo(CGObjPC_QuestManager* pMgr, DWORD dwArg1);
+BOOL QuestMgr_SetEventResultInfo(CGObjPC_QuestManager* pMgr, DWORD dwArg1, DWORD dwArg2,
+                                 DWORD dwArg3);
+BYTE QuestMgr_GetEventResultInfo(CGObjPC_QuestManager* pMgr, DWORD dwArg1, DWORD dwArg2);
+// sub_571F10 (manager pushed) / sub_571FB0 (the first argument in ecx, manager in edx, the second
+// pushed) / sub_572080 (the first argument in ecx, manager in eax, the second pushed) /
+// sub_572100 (manager in eax, argument in edi): the NPC interaction block of the quests.
+int QuestMgr_ResetQuestBlock(CGObjPC_QuestManager* pMgr);
+BYTE QuestMgr_RegisterNPCInteractionBlock(DWORD dwArg1, CGObjPC_QuestManager* pMgr, DWORD dwArg2);
+BYTE QuestMgr_UnregisterNPCInteractionBlock(DWORD dwArg1, CGObjPC_QuestManager* pMgr,
+                                            DWORD dwArg2);
+int QuestMgr_IsInteractionAble(CGObjPC_QuestManager* pMgr, DWORD dwArg1);
+
+// ---------------------------------------------------------------------------------------------
+// Provided by GS59: the quest reference manager (g_pQuestManager).
+
+// sub_580AB0 (argument in eax, manager pushed): CGObjPC::vf423.
+BYTE QuestManager_Sub580AB0(DWORD dwArg1, Quest::CQuestManager* pMgr);
+
+// ---------------------------------------------------------------------------------------------
+// Provided by GS58: the spot manager of a player (CGObjPC::m_SpotManager, +0x1DE8).
+
+// sub_5797E0 (the first argument in eax; manager, kind, the third, the object ID, the fifth and
+// the place pushed): registers a spot; 0x82 / 2 the kind of an object spot, 1 of a position.
+int SpotMgr_RegisterSpot(DWORD dwArg1, CGObjPC_SpotManager* pMgr, BYTE byKind, DWORD dwArg3,
+                         DWORD dwObjID, DWORD dwArg5, GOBJ_PLACE place);
+// sub_5798B0 (ID in ecx, manager pushed)
+BOOL SpotMgr_UnregisterSpot(DWORD dwSpotID, CGObjPC_SpotManager* pMgr);
+// sub_579950 (manager, quest pushed)
+BOOL SpotMgr_UnregisterSpotByQuest(CGObjPC_SpotManager* pMgr, DWORD dwQuestID);
+
+// ---------------------------------------------------------------------------------------------
+// Provided by GS38: the COS of a player (CGObjPC::m_COSManager, +0x1CE8).
+
+// sub_4FD150 (manager in eax, out in edi): the COS whose inventory a player uses (the pet with
+// an inventory); *pdwOut set when it is usable. NULL without one.
+CGObjChar* COSManager_GetInventoryCOS(CGObjPC_COSManager* pMgr, DWORD* pdwOut);
+// sub_4FD990 (the COS in edi, manager pushed): the catched monster COS of the quest.
+int COSManager_SpawnCatchCOS(CGObjChar* pCOS, CGObjPC_COSManager* pMgr);
+// sub_4FDA20 (manager in eax, ID pushed) / sub_4FDA80 (manager in eax, ID pushed)
+void* COSManager_SearchCatchCOS(CGObjPC_COSManager* pMgr, DWORD dwArg1);
+BOOL COSManager_DeleteCatchCOS(CGObjPC_COSManager* pMgr, DWORD dwArg1);
+
+// ---------------------------------------------------------------------------------------------
+// Provided by GS67: the party (CGObjPC::m_pParty, +0x1CB8).
+
+// sub_5BB970 (party in eax; CGObjPC::vf424) / sub_5BB9E0 (party in eax; CGObjPC::vf425).
+void Party_SetAddCountByPublicQuest(void* pParty, DWORD dwEventID, BYTE byNext,
+                                    DWORD dwShare02);
+BOOL Party_FillShare(void* pParty, GOBJ_PARTY_SHARE* pShare, DWORD dwEventID);
