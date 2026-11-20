@@ -1,5 +1,7 @@
 #include "GameServer/GameTime.h"
 
+#include "BSLib/Util/TimeSpan.h"
+
 // sub_427630
 CGameTime::CGameTime()
 {
@@ -88,4 +90,25 @@ void CGameTime::Advance()
     m_byHour = (BYTE)(qwSeconds / 3600 % 24);
     m_wDay = (WORD)(qwSeconds / 86400);
     m_dwUpdateTick = GetTickCount();
+}
+
+LONG Timestamp_GetSpan(const TIMESTAMP_STRUCT* pFrom, int nUnit, const TIMESTAMP_STRUCT* pTo)
+{
+    CDateTime dtFrom(pFrom->year, pFrom->month, pFrom->day, pFrom->hour, pFrom->minute,
+                     pFrom->second);
+    CDateTime dtTo(pTo->year, pTo->month, pTo->day, pTo->hour, pTo->minute, pTo->second);
+    CTimeSpan span = dtTo - dtFrom;
+    switch (nUnit)
+    {
+    case 0:
+        return span.GetDays();
+    case 1:
+        return span.GetTotalHours();
+    case 2:
+        return span.GetTotalMinutes();
+    case 3:
+        return span.GetTotalSeconds();
+    default:
+        return 0;
+    }
 }

@@ -1,6 +1,7 @@
 #pragma once
 
 #include <windows.h>
+#include <sqltypes.h>
 
 #include "BSLib/BSDebug.h"
 
@@ -46,3 +47,8 @@ C_ASSERT(FIELD_OFFSET(CGameTime, m_wDay) == 0x10);
 C_ASSERT(FIELD_OFFSET(CGameTime, m_dwUpdateTick) == 0x14);
 C_ASSERT(FIELD_OFFSET(CGameTime, m_qwBaseSeconds) == 0x18);
 C_ASSERT(sizeof(CGameTime) == 0x20);
+
+// sub_47ECA0 (first stamp in eax, unit in ebx, second stamp in edi; sub_4F9820): the time from
+// the first to the second stamp (local times) in days (unit 0), total hours (1), total minutes
+// (2) or seconds (3); 0 for another unit.
+LONG Timestamp_GetSpan(const TIMESTAMP_STRUCT* pFrom, int nUnit, const TIMESTAMP_STRUCT* pTo);

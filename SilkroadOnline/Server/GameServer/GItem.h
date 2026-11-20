@@ -45,3 +45,11 @@ CInstanceItem::BindingOptionList* GItem_FindBindingOptions(CGItem* pItem, BYTE b
 // with the code; *ppParam is the entry (its BYTE at +0x10 is the value). -1 without one.
 int GItem_FindMagParam(CGItem* pItem, DWORD dwCode, BYTE* pbyOut, DWORD* pdwOut,
                        const BYTE** ppParam, DWORD* pdwOutEdi);
+
+// sub_47ED60 (TypeID in eax; sub_510980): an item (TypeID1 3, not bionic) with the cash bit
+// (bit 0) set.
+inline BOOL TypeID_IsCashItem(const WORD* pwTypeID)
+{
+    WORD wTypeID = *pwTypeID;
+    return !(wTypeID & 2) && (wTypeID & 0x1C) == 0xC && (wTypeID & 1);
+}
