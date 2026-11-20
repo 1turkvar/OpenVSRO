@@ -5,6 +5,7 @@
 #include <string>
 
 #include "BSLib/BSDebug.h"
+#include "ServerCommon/ReferenceData.h"
 #include "ServerCommon/ShardDB.h"
 #include "ServerFramework/ServerDataExtern.h"
 #include "GameServer/GameExtern.h"
@@ -12,6 +13,7 @@
 #include "GameServer/GObjFactory.h"
 #include "GameServer/GObjPoolT.h"
 #include "GameServer/MainProcess.h"
+#include "GameServer/MapFind.h"
 
 // 0xCD3540: the pool of the town NPCs (the dynamic initializer calls the constructor sub_4C9A50
 // with an empty init member pointer; the name is set by sub_4CA360; destroyed by sub_4C9B20).
@@ -287,9 +289,10 @@ BOOL CGObjNPCNPC::Initialize(DWORD dwWorldLayer, DWORD dwGameID, CInstanceObj* p
     {
         if (!g_pGameReferenceData)
             BSAssertFail();
-        const BYTE* pEntry = GameReferenceData_FindNPCEntry110(
-            (BYTE*)g_pGameReferenceData + 0x110, GetRefObjID());        // sub_4CCB70
-        if (pEntry && *pEntry)
+        const RefGachaNpcMapData* pEntry = MapFindValue(
+            ((CReferenceData*)g_pGameReferenceData)->m_mapGachaNpcMap,
+            (DWORD)GetRefObjID());                                      // sub_4CCB70
+        if (pEntry && pEntry->Service)
             AddAvailableInteraction(0x11);
         if (strstr(strCode.c_str(), "NPC_CH_GACHA_OPERATOR"))
             AddAvailableInteraction(0x12);
@@ -361,7 +364,8 @@ BOOL CGObjNPCNPC::InitShop()
 {
     if (!g_pGameReferenceData)
         BSAssertFail();
-    const BYTE* pShopRef = GameReferenceData_FindNPCShop(g_pGameReferenceData, GetRefObjID());
+    const BYTE* pShopRef = GameReferenceData_FindSilkmallEntryByNPC(g_pGameReferenceData,
+                                                                    GetRefObjID());
     if (!pShopRef)
         return 1;
     if (m_pShop)

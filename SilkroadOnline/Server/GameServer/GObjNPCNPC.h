@@ -9,6 +9,7 @@
 
 #include "BSLib/ChunkAllocator.h"
 #include "GameServer/CharData.h"
+#include "GameServer/GameRefDataLookup2.h"
 #include "GameServer/GObjNPC.h"
 #include "GameServer/GStorage.h"
 #include "ServerCommon/InstanceRecords.h"
@@ -178,13 +179,10 @@ C_ASSERT(FIELD_OFFSET(CGObjNPCNPC, m_vecTalkMenu) == 0x1D24);
 C_ASSERT(sizeof(CGObjNPCNPC) == 0x1D34);
 
 // ---------------------------------------------------------------------------------------------
-// Provided by GS31 (reference data lookups after 0x4CAB10) and a later part (the shop).
+// Provided by a later part (the shop). The reference data lookups are in GameRefDataLookup2.h
+// (sub_4CCAA0 the shop entry of the NPC); sub_4CCB70 is the MapFindValue of the gacha NPC map
+// CReferenceData::m_mapGachaNpcMap (+0x110; Service enables interaction 17).
 
-// sub_4CCAA0 (reference data in eax, RefObjID in ebx): the shop entry of the NPC, NULL without.
-const BYTE* GameReferenceData_FindNPCShop(CGameReferenceData* pRef, DWORD dwRefObjID);
-// sub_4CCB70 (map in eax, RefObjID pushed): the entry of the map +0x110 of the reference data
-// for the NPC (its BYTE +0 enables interaction 17), NULL without.
-const BYTE* GameReferenceData_FindNPCEntry110(void* pMap, DWORD dwRefObjID);
 // sub_867850 (shop in eax, key pushed): the shop has the child of the key.
 BOOL SilkmallItem_HasChild(CSilkmallItem* pShop, const DWORD* pdwKey);
 
@@ -194,10 +192,9 @@ class CSilkmall;
 CSilkmallItem* Silkmall_AddItem(CSilkmall* pMall, const BYTE* pRef);
 
 // ---------------------------------------------------------------------------------------------
-// Provided by GS31 and later parts (the quotations, GS30b).
+// Provided by later parts (the quotations, GS30b; sub_4CC5A0 InstanceQuot_SetCurStockAmount is
+// in GameRefDataLookup2.h).
 
-// sub_4CC5A0 (record in eax, amount in ecx; sub_4C8D10): the CurStockAmount column (group 2).
-void InstanceQuot_SetCurStockAmount(CInstanceQuot* pRecord, int nAmount);
 // sub_867660 (shop in eax, RefItemID in ebx; sub_4C81F0, sub_4C8220): a search of the item in
 // the lists of the shop's children; 1 makes the sell price the normal one.
 BOOL SilkmallItem_Sub867660(CSilkmallItem* pShop, DWORD dwRefItemID);
@@ -226,14 +223,9 @@ BOOL GObjPC_ExchangeGachaItem(BOOL bWin, CGObjChar* pPC, BYTE bySlot, DWORD dwRe
 // chest / avatar inventory to the player.
 BOOL GObjPC_OnChestLoaded(CGObjChar* pPC, PCData* pData);
 BOOL GObjPC_OnAvatarInventoryLoaded(CGObjChar* pPC, PCData* pData);
-// GS31: sub_4CC5D0 / sub_4CC9D0 (GameRefDataLookup2.h, the gacha rewards).
-const RefGachaItemSetRow* GameReferenceData_RollLoseReward(CGameReferenceData* pRef,
-                                                           DWORD dwKey, WORD wRoll);
-const RefGachaItemSetRow* GameReferenceData_FindWinReward(CGameReferenceData* pRef, DWORD dwKey,
-                                                          DWORD dwItemKey);
-// GS31: sub_4CC460 (GameRefDataLookup2.h): the event zone of the name, NULL without one.
-const BYTE* GameReferenceData_FindEventZoneByName(CGameReferenceData* pRef,
-                                                  const std::string& strName);
+// sub_4CC5D0 / sub_4CC9D0 (the gacha rewards) and sub_4CC460 (the event zone of the name):
+// GameRefDataLookup2.h.
+
 // sub_6353F0 (__stdcall manager, fortress ID; guild in edi; sub_4C93D0): the fortress of the ID
 // and the guild (0: FALSE) pass the owner checks of sub_61D280.
 class CSiegeFortressMgr;

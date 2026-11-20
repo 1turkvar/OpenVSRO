@@ -9,6 +9,7 @@
 #include "BSLib/BSDebug.h"
 #include "BSNet/Msg.h"
 #include "ServerCommon/InstanceRecords.h"
+#include "ServerCommon/ReferenceData.h"
 #include "ServerFramework/ServerDataExtern.h"
 #include "GameServer/AQBase.h"
 #include "GameServer/AQCharData.h"
@@ -24,6 +25,7 @@
 #include "GameServer/GObj.h"
 #include "GameServer/GStorage.h"
 #include "GameServer/LogBuilder.h"
+#include "GameServer/MapFind.h"
 
 namespace
 {
@@ -183,8 +185,9 @@ WORD CGObjNPCNPC::OnGachaRequest(CGObjChar* pPC, CMsg* pMsg)
         return 0x1806;
     if (!g_pGameReferenceData)
         BSAssertFail();
-    const BYTE* pEntry = GameReferenceData_FindNPCEntry110(
-        (BYTE*)g_pGameReferenceData + 0x110, GetRefObjID());           // sub_4CCB70
+    const RefGachaNpcMapData* pEntry = MapFindValue(
+        ((CReferenceData*)g_pGameReferenceData)->m_mapGachaNpcMap,
+        (DWORD)GetRefObjID());                                          // sub_4CCB70
     if (!pEntry)
         return 0x1C0F;
     CGItem* pItem = pPC->m_Inventory.GetItem(bySlot);                   // sub_4B8000
@@ -198,7 +201,7 @@ WORD CGObjNPCNPC::OnGachaRequest(CGObjChar* pPC, CMsg* pMsg)
 
     WORD wRoll = (WORD)(rand() % 10000);
     const BYTE* pReward = (const BYTE*)GameReferenceData_FindWinReward(
-        GetSingleton_CGameReferenceData(), *(const DWORD*)(pEntry + 8), dwKey);  // sub_4CC9D0
+        GetSingleton_CGameReferenceData(), (DWORD)pEntry->SelectionGachaID, dwKey); // sub_4CC9D0
     if (!pReward)
         return 2;
     BOOL bWin = wRoll < *(const WORD*)(pReward + 0x0C);
@@ -207,7 +210,7 @@ WORD CGObjNPCNPC::OnGachaRequest(CGObjChar* pPC, CMsg* pMsg)
     {
         WORD wLoseRoll = (WORD)(rand() % 10000);
         pReward = (const BYTE*)GameReferenceData_RollLoseReward(
-            GetSingleton_CGameReferenceData(), *(const DWORD*)(pEntry + 0x0C), wLoseRoll);
+            GetSingleton_CGameReferenceData(), (DWORD)pEntry->WasteGachaID, wLoseRoll);
         if (!pReward)                                                   // sub_4CC5D0
             return 2;
     }
