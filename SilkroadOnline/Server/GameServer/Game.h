@@ -110,6 +110,15 @@ private:
     // sub_4140B0 (game in ebx): the slow pass (items, quests).
     void UpdateSlow();
 
+    // OnUnhandledMsg handlers of this part (GameMsg.cpp)
+    void OnShardMsg(CMsg* pMsg);                // sub_414890 (0xB808, game in edi)
+    void OnShardMsg_AA00(CMsg* pMsg);           // sub_414930
+    void OnShardMsg_300C(CMsg* pMsg);           // sub_414970 (unique monsters)
+    void OnShardMsg_7025(CMsg* pMsg, WORD wOpcode);     // sub_414E40 (0x7025 / 0xB025)
+    void OnShardMsg_B010(CMsg* pMsg);           // sub_4152E0
+    // sub_4154D0 (packet in ecx, game pushed): the GM commands 0x780B (pending).
+    void OnGMCommand(CMsg* pMsg);
+
 public:
     DWORD                   m_bClosing;         // +000C set by Shutdown
     CGameTime               m_Time;             // +0010

@@ -273,3 +273,57 @@ void SilkmallChild_OnBuilt(CSilkmallChild* pChild);                         // v
 // The reference entries: the map +0x170 of the reference data (entry: WORD +8 the key,
 // DWORD +0x28 skip when set, std::vector<DWORD> +0xAC the IDs of the children).
 const std::map<DWORD, const BYTE*>& GameReferenceData_GetSilkmallEntries(CGameReferenceData* pRef);
+
+// ---------------------------------------------------------------------------------------------
+// The handlers CGame::OnUnhandledMsg (sub_414260) passes packets to. The register a handler
+// takes the packet in is noted where it is not the first argument; the managers are the ones
+// the dispatcher fetches before the call.
+
+void GameMsg_416D00(CMsg* pMsg);                                // 0x3122 (GS4)
+void GameMsg_644FA0(CFlagWorldManager* pMgr, CMsg* pMsg);       // 0x34B1
+void Manager_D6A9B0_OnMsg(CManager_D6A9B0* pMgr, DWORD dwValue, BYTE byValue);  // 0x34BA
+void GameMsg_4190C0(CMsg* pMsg);                                // 0x34BB (in edi)
+void GameMsg_667760(CBattleArenaManager* pMgr, CMsg* pMsg);     // 0x34D2
+void GameMsg_66F3D0(CServerEvent_Middleman* pMgr, CMsg* pMsg);  // 0x34F2
+void GameMsg_41B320(CMsg* pMsg);                                // 0x34FE
+void GameMsg_41B420(CMsg* pMsg);                                // 0x3542
+void GameMsg_5BEB80(CPartyManager* pMgr, CMsg* pMsg);           // 0x3864
+void __stdcall GameMsg_5BA170(CMsg* pMsg);                      // 0x3833 (manager 0xD6A98C)
+void GameMsg_62EE90(CSiegeFortressMgr* pMgr, CMsg* pMsg);       // 0x385F
+void GameMsg_416DB0(CMsg* pMsg);                                // 0x38E9 (GS4)
+void GameMsg_5C9BD0(CGuildManager* pMgr, CMsg* pMsg);           // 0x38F5
+void GameMsg_5E8140(CManager_D6A9A0* pMgr, CMsg* pMsg);         // 0x3908
+void GameMsg_5D7D20(CMsg* pMsg);                                // 0x3B07 (manager 0xD6A998)
+void GameMsg_4169D0(CMsg* pMsg);                                // 0x3C01 (GS4)
+void GameMsg_416AD0(CMsg* pMsg);                                // 0x3C03 (GS4)
+void GameMsg_416BD0(CMsg* pMsg);                                // 0x3C04 (GS4)
+void GameMsg_5F7B50(CGameWorldMgr* pMgr, CMsg* pMsg);           // 0x3C15 (manager in ebx)
+void GameMsg_5E0190(CTrainingCampManager* pMgr, CMsg* pMsg);    // 0x3C80
+void GameMsg_4187C0(CMsg* pMsg);                                // 0x3C90 (GS4)
+void GameMsg_4188E0(CMsg* pMsg);                                // 0x3C92 (GS4)
+void GameMsg_419390(CMsg* pMsg);                                // 0x3CC3
+void GameMsg_419900(CMsg* pMsg);                                // 0x3CDE
+void GameMsg_41B220(CMsg* pMsg);                                // 0x3CE8
+void GameMsg_648360(CMsg* pMsg);                                // 0x74B7 (flag world, in edi)
+void GameMsg_667E60(CMsg* pMsg);                                // 0x74D1 (battle arena, in edi)
+void GameMsg_415EB0(CMsg* pMsg);                                // 0x7C00
+void GameMsg_4185A0(CMsg* pMsg);                                // 0x7C85 (GS4)
+void GameMsg_4186D0(CMsg* pMsg);                                // 0xB11B (GS4)
+void GameMsg_645910(CFlagWorldManager* pMgr, CMsg* pMsg);       // 0xB4B0
+void __stdcall GameMsg_667B40(CBattleArenaManager* pMgr, CMsg* pMsg);  // 0xB4D0 (msg in eax)
+void GameMsg_5F7730(CGameWorldMgr* pMgr, CMsg* pMsg);           // 0xBC10
+void GameMsg_419520(CMsg* pMsg);                                // 0xBCDC
+void GameMsg_41A9C0(CMsg* pMsg);                                // 0xBCE6
+void GameMsg_41B3C0(CMsg* pMsg);                                // 0xBD1B
+// sub_46F2D0: the result of an overlapped job (ID, packet) to the manager 0xD6A950.
+void OverlappedJob_OnResult(CManager_D6A950* pMgr, DWORD dwJobID, CMsg* pMsg);
+// The 0x3167 packet: the entry of the silkmall (sub_865D50 gets the BYTE).
+void SilkmallChild_OnMsg(void* pChild, BYTE byValue);
+// sub_5F8620: the packet to every player of the game worlds.
+void GameWorldMgr_Broadcast(CGameWorldMgr* pMgr, CMsg* pMsg);
+// RefData_HashFindAt108: the reference object of the ID (std::string code name at +0x10).
+const BYTE* GameReferenceData_FindObj(CGameReferenceData* pRef, DWORD dwRefObjID);
+// sub_4F0750 (packet in eax, player in ecx): the 0xAA00 request of the shard manager.
+void GObjPC_OnShardMsgAA00(CGObjPC* pPC, CMsg* pMsg);
+// sub_435DB0 (the block +0x1FC0 of the player, the name by value): 2 = the sender is blocked.
+int GObjPC_CheckMessenger(BYTE* pBlock, std::string strName);
