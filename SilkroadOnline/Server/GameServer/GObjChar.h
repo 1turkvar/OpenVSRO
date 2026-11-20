@@ -562,7 +562,8 @@ inline std::vector<GOBJ_TALK_MENU_ITEM>& GObjNPC_GetTalkMenu(CGObjChar* pNPC)
 void GObjNPC_PrepareTalk(CGObjChar* pNPC, CGObjChar* pPC);
 BOOL GObjNPC_Sub4C95C0(CGObjChar* pNPC, WORD* pwOut);
 void GObjNPC_Slot400(CGObjChar* pNPC, CGObjChar* pPC);
-// CGObjMob (GS3x): sub_4C2700 (__thiscall) / sub_4C2730 (in eax).
+// CGObjMob: sub_4C2700 (__thiscall) / sub_4C2730 (in eax); defined in GObjMob.cpp
+// (CGObjMob::HasLinkedMob / UnlinkMob).
 BOOL GObjMob_Sub4C2700(CGObjChar* pMob);
 void GObjMob_Sub4C2730(CGObjChar* pMob);
 // GS90 / GS96: sub_645790 (NPC in ecx, player in edx, manager pushed), sub_669DD0 (player in
