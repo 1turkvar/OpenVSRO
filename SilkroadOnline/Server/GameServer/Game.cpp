@@ -302,7 +302,7 @@ BOOL CGame::AddObject(CGObj* pObj, DWORD dwID)
 {
     if (FindObject(dwID))
         BSAssertFail();
-    if (GObj_IsPlayer(pObj) == 1)
+    if (GObj_IsNPCNPC(pObj) == 1)
         m_vecPC.push_back((CGObjPC*)pObj);
     if (FindObject(dwID))
         return FALSE;

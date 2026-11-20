@@ -24,7 +24,7 @@ class CLobby;
 // Provided by GS20 / GS34 (CGObj, the base of every object): virtual slots in the comments.
 
 // slot 9 (+0x24; IsNPCNPC, TypeID 1-2-2)
-inline int GObj_IsPlayer(CGObj* pObj)
+inline int GObj_IsNPCNPC(CGObj* pObj)
 {
     return GObj_Cast(pObj)->IsNPCNPC();
 }
