@@ -28,13 +28,16 @@ enum
     AQ_TYPE_COS_MANIPULATOR     = 5,
     AQ_TYPE_BRUTAL_QUERY        = 6,
     AQ_TYPE_QUEST_DATA_MANAGER  = 7,
+    AQ_TYPE_GDB_SELECTOR        = 9,
     AQ_TYPE_GUILD_QUERY         = 11,
     AQ_TYPE_GAME_WORLD          = 12,
     AQ_TYPE_MUTATED_ITEM        = 14,
     AQ_TYPE_TRAINING_CAMP_QUERY = 21,
     AQ_TYPE_WHISPER_BLOCKING    = 25,
     AQ_TYPE_AVATAR_SPECIAL      = 26,
+    AQ_TYPE_ITEM_QUOTATION      = 27, // set by Init, not by the constructor
     AQ_TYPE_BIND_OPTION_WITH_ITEM = 29, // set by Init, not by the constructor
+    AQ_TYPE_OPEN_MARKET         = 30,
     AQ_TYPE_COLLECTION_BOOK     = 31,
 };
 
