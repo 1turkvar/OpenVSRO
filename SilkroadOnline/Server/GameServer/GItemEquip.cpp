@@ -1,5 +1,6 @@
 #include "GameServer/GItemEquip.h"
 
+#include <map>
 #include <string>
 
 #include "BSLib/BSDebug.h"
@@ -7,10 +8,12 @@
 #include "ServerCommon/InstanceRecords.h"
 #include "ServerCommon/RefDataObj.h"
 #include "ServerCommon/RefDataShop.h"
+#include "ServerCommon/ReferenceData.h"
 #include "ServerFramework/ServerDataExtern.h"
 #include "GameServer/AQAvatarSpecial.h"
 #include "GameServer/AQGameJobs.h"
 #include "GameServer/BuyBackList.h"
+#include "GameServer/GameServerExtern.h"
 #include "GameServer/GObjFactory.h"
 #include "GameServer/GObjPoolT.h"
 #include "GameServer/LogBuilder.h"
@@ -788,4 +791,213 @@ void CGItemEquip::vf325(int nArg1, WORD* pwResult, int nArg3)
         return;
     }
     *pwResult = GameDBJob_Post(pJob, 1) ? 1 : 0x1811;
+}
+
+// ---------------------------------------------------------------------------------------------
+// The bonuses of the plus and the item abilities
+
+namespace
+{
+
+typedef std::map<WORD, RefMagicOptLevel*> MagicOptLevelMap;
+
+// The magic option levels of the game reference data (CReferenceData +0x268 +0x5C0).
+MagicOptLevelMap& GameReferenceData_GetMagicOptLevels(CGameReferenceData* pRef)
+{
+    return *(MagicOptLevelMap*)((BYTE*)pRef + 0x828);
+}
+
+RefMagicOptTables* GameReferenceData_GetMagicOptTables(CGameReferenceData* pRef)
+{
+    return (RefMagicOptTables*)((BYTE*)pRef + 0x268);
+}
+
+} // namespace
+
+// sub_498020
+void GItemEquip_AttachOptLevelBonus(CGItemEquip* pItem, WORD* pwResult)
+{
+    *pwResult = GItemEquip_AttachAbilityByItemOptLevel(pItem);
+    if (*pwResult == 1)
+        *pwResult = GItemEquip_AttachMagicOptByItemOptLevel(pItem);
+}
+
+// NoOp_2 (0x498050)
+void GItemEquip_DetachOptLevelBonus(CGItemEquip* pItem, WORD* pwResult)
+{
+    *pwResult = GItemEquip_DetachMagicOptByItemOptLevel(pItem);
+}
+
+// sub_498160: the option of a row is the lower bound of its ID in the magic option levels (the
+// key is not compared, as in the original).
+WORD GItemEquip_AttachAbilityByItemOptLevel(CGItemEquip* pItem)
+{
+    CInstanceItem* pRecord = pItem->GetItemRecord();
+    if (!pRecord)
+        return 0x1811;
+
+    std::vector<const BYTE*> vecRow;
+    if (!g_pGameReferenceData)
+        BSAssertFail();
+    if (!GameReferenceData_GetAbilityByItemOptLevel(pRecord->OptLevel, pRecord->RefItemID,
+                                                    g_pGameReferenceData, &vecRow))
+    {
+        LogPrintf(0x2000000, "Invalid find key inserted! [RefItemID:%d / OptLevel:%d]",
+                  pRecord->RefItemID, pRecord->OptLevel);
+        return 0x1811;
+    }
+
+    for (size_t i = 0; i < vecRow.size(); ++i)
+    {
+        const BYTE* pRow = vecRow[i];
+        if (!g_pGameReferenceData)
+            BSAssertFail();
+        WORD wID = *(const WORD*)(pRow + 0x10);
+        MagicOptLevelMap& map = GameReferenceData_GetMagicOptLevels(g_pGameReferenceData);
+        MagicOptLevelMap::iterator it = map.lower_bound(wID);
+        mfunc_desc* pDesc = it != map.end() ? it->second->pDesc : NULL;
+        if (!pDesc)
+        {
+            BSAssertFail();
+            return 0x1811;
+        }
+        if (!g_pGameReferenceData)
+            BSAssertFail();
+        RefMagicOptLevel* pLevel = GameReferenceData_GetMagicOptTables(g_pGameReferenceData)
+                                       ->FindMagicOptLevelEntry(*(const WORD*)(pRow + 0x10));
+        if (!pLevel)
+        {
+            BSAssertFail();
+            return 0x1811;
+        }
+        GItemEquip_ApplyMagicOptParam(pDesc->m_dwCode, *(const int*)(pRow + 0x14), pItem,
+                                      pLevel->MLevel, NULL);
+    }
+    return 1;
+}
+
+// sub_498370: the owner's parameter block is tested as owner + 0xA30 against NULL (never NULL
+// for an owner).
+WORD GItemEquip_AttachMagicOptByItemOptLevel(CGItemEquip* pItem)
+{
+    CInstanceItem* pRecord = pItem->GetItemRecord();
+    if (!pRecord)
+        return 0x1811;
+    std::vector<const BYTE*> vecRow;
+    if (!g_pGameReferenceData)
+        BSAssertFail();
+    if (!GameReferenceData_GetMagicOptByItemOptLevel(pRecord->OptLevel, pRecord->RefItemID,
+                                                     g_pGameReferenceData, &vecRow))
+    {
+        LogPrintf(0x2000000, "Invalid find key inserted! [RefItemID:%d / OptLevel:%d]",
+                  pRecord->RefItemID, pRecord->OptLevel);
+        return 2;
+    }
+    BYTE* pBlock = (BYTE*)pItem->m_pOwner + 0xA30;
+    if (!pBlock)
+        return 0x1811;
+    for (size_t i = 0; i < vecRow.size(); ++i)
+        ParamBlock_AttachMagicOpt(pBlock, *(const WORD*)(vecRow[i] + 0x10));
+    return 1;
+}
+
+// sub_4984C0
+WORD GItemEquip_DetachMagicOptByItemOptLevel(CGItemEquip* pItem)
+{
+    CInstanceItem* pRecord = pItem->GetItemRecord();
+    if (!pRecord)
+        return 0x1811;
+    std::vector<const BYTE*> vecRow;
+    if (!g_pGameReferenceData)
+        BSAssertFail();
+    if (!GameReferenceData_GetMagicOptByItemOptLevel(pRecord->OptLevel, pRecord->RefItemID,
+                                                     g_pGameReferenceData, &vecRow))
+    {
+        LogPrintf(0x2000000, "Invalid find key inserted! [RefItemID:%d / OptLevel:%d]",
+                  pRecord->RefItemID, pRecord->OptLevel);
+        return 2;
+    }
+    BYTE* pBlock = (BYTE*)pItem->m_pOwner + 0xA30;
+    if (!pBlock)
+        return 0x1811;
+    for (size_t i = 0; i < vecRow.size(); ++i)
+        ParamBlock_DetachMagicOpt(pBlock, *(const WORD*)(vecRow[i] + 0x10));
+    return 1;
+}
+
+// sub_498610: TypeID 3-1-14 (not bionic): FALSE once the end time (Data) is before now.
+BOOL GItem_498610(CGItem* pItem)
+{
+    WORD wBuffer;
+    WORD wTypeID = *pItem->GetTID(&wBuffer);
+    if ((wTypeID & 2) || (wTypeID & 0x1C) != 0xC || (wTypeID & 0x60) != 0x20 ||
+        (wTypeID & 0x780) != 0x700)
+    {
+        return TRUE;
+    }
+    CDateTime timeEnd;
+    timeEnd.m_time = pItem->GetItemRecord()->Data;
+    CDateTime now = CDateTime::GetCurrent();
+    return !(timeEnd.m_time < now.m_time);
+}
+
+// sub_4991B0: the lower bound of the ID in the magic option levels (the key is not compared).
+int GItem_FindMagParamByCode(WORD* pwID, CGItem* pItem, DWORD dwCode, WORD wID, WORD* pwHigh,
+                             DWORD* pdwValue)
+{
+    for (int i = 0;; ++i)
+    {
+        BYTE byNum = pItem->GetItemRecord()->MagParamNum;
+        if (byNum > 12)
+        {
+            LogPrintf(0x2000001, "Item's MagParamNum(%d) is out of range", byNum);
+            BSAssertFail();
+        }
+        if (i >= byNum)
+            break;
+        __int64 nParam = pItem->GetItemRecord()->MagParam[i];
+        *pdwValue = (DWORD)(nParam >> 32);
+        *pwID = (WORD)nParam;
+        *pwHigh = (WORD)((DWORD)nParam >> 16);
+        if (!g_pGameReferenceData)
+            BSAssertFail();
+        MagicOptLevelMap& map = GameReferenceData_GetMagicOptLevels(g_pGameReferenceData);
+        MagicOptLevelMap::iterator it = map.lower_bound(*pwID);
+        if (it != map.end())
+        {
+            mfunc_desc* pDesc = it->second->pDesc;
+            if (pDesc && pDesc->m_dwCode == dwCode && wID == *pwID)
+                return i;
+        }
+    }
+    *pwID = 0;
+    *pwHigh = 0;
+    *pdwValue = 0;
+    return -1;
+}
+
+// sub_4992E0
+WORD GItemEquip_ApplyItemAbility(CGItemEquip* pItem, void* pAbilityMgr, int nType, int nOp)
+{
+    void* pHandler = ItemAbilityMgr_FindHandler(pAbilityMgr, nType);
+    if (!pHandler)
+        return 2;
+    switch (nType)
+    {
+    case 1:
+        return ItemAbilityHandler_Slot3(pHandler, pItem->m_pOwner, pItem);
+    case 2:
+        if (pItem->vf323() == TRUE)
+            return ItemAbilityHandler_Slot3(pHandler, pItem->m_pOwner, pItem);
+        return 1;
+    case 3:
+        if (nOp == 1)
+            ItemAbilityHandler_Slot6(pHandler, pItem->m_pOwner, pItem);
+        else if (nOp == 2)
+            ItemAbilityHandler_Slot7(pHandler, pItem->m_pOwner, pItem);
+        return 1;
+    default:
+        BSAssertFail();
+        return 2;
+    }
 }

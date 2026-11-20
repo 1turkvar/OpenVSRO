@@ -2,6 +2,7 @@
 
 #include <winsock2.h>
 #include <windows.h>
+#include <vector>
 
 #include "BSLib/ChunkAllocator.h"
 #include "GameServer/GItem.h"
@@ -138,3 +139,66 @@ const BYTE* GItem_GetMagParamAt(int nIndex, CGItem* pItem, WORD* pwID, int* pnVa
 WORD GObjPC_CheckTrijobEquip(CGObjPC* pPC, BYTE byKind);
 // slot 336 (+0x540)
 int GObjPC_Slot336(CGObjPC* pPC);
+
+// ---------------------------------------------------------------------------------------------
+// The abilities and magic options by the plus of the item (RefAbilityByItemOptLevel /
+// RefMagicOptByItemOptLevel) and the item abilities (GItemEquip.cpp).
+
+class CGameReferenceData;
+
+// sub_498020 (result in esi, item in edi; sub_4E3760): the abilities of the plus, then the magic
+// options of the plus (only when the first part gives 1).
+void GItemEquip_AttachOptLevelBonus(CGItemEquip* pItem, WORD* pwResult);
+// NoOp_2 (0x498050, item in ecx; CGAvatarInventoryOP slot 37): the magic options of the plus are
+// taken off again.
+void GItemEquip_DetachOptLevelBonus(CGItemEquip* pItem, WORD* pwResult);
+// sub_498160 (__stdcall): every ability row of the item's RefItemID / OptLevel through sub_498690
+// (its magic option code, value and level); 0x1811 on a missing row or option, otherwise 1.
+WORD GItemEquip_AttachAbilityByItemOptLevel(CGItemEquip* pItem);
+// sub_498370 (item in ecx): the magic options of the RefItemID / OptLevel onto the owner's
+// parameter block (+0xA30); 2 for an unknown key, 0x1811 without a record.
+WORD GItemEquip_AttachMagicOptByItemOptLevel(CGItemEquip* pItem);
+// sub_4984C0 (item in ecx): the same options taken off the owner's parameter block.
+WORD GItemEquip_DetachMagicOptByItemOptLevel(CGItemEquip* pItem);
+// sub_498610 (item in eax; the inventory, the open market, CGItemExpendable slot 309 ...): an
+// avatar item (TypeID 3-1-14) is usable until the end time in its Data; other items always.
+BOOL GItem_498610(CGItem* pItem);
+// sub_4991B0 (ID out in edi; CBless_AvatarItemWithNPC / CEnchant_EnchantAvatarItem slot 9): the
+// index of the magic parameter with the option code dwCode and the ID wID; its ID, high WORD and
+// value go out (0 and -1 without one).
+int GItem_FindMagParamByCode(WORD* pwID, CGItem* pItem, DWORD dwCode, WORD wID, WORD* pwHigh,
+                             DWORD* pdwValue);
+// sub_4992E0 (item in ebx, manager in eax; CGPCInventoryOP slot 42, sub_4E3760): the item ability
+// handler of nType (1: slot 3; 2: slot 3 for a set item, else nothing; 3: slot 6 for nOp 1, slot
+// 7 for nOp 2) with the owner and the item. 2 without a handler.
+WORD GItemEquip_ApplyItemAbility(CGItemEquip* pItem, void* pAbilityMgr, int nType, int nOp);
+
+// Pending in GS22: sub_498690 (option code in eax, value in edx): one magic option on the
+// owner's parameters (sub_4B3510 / sub_59DE70 per code; CAlchemyMagicOptionOP slot 3,
+// CSetMagicOptionOP slot 3).
+void GItemEquip_ApplyMagicOptParam(DWORD dwCode, int nValue, CGItemEquip* pItem, DWORD dwMLevel,
+                                   void* pTarget);
+
+// ---------------------------------------------------------------------------------------------
+// Provided by the reference data / parameter / ability parts
+
+// sub_6BEDB0 (OptLevel in al, RefItemID in ecx, reference data in edx): the
+// RefAbilityByItemOptLevel rows of the key; FALSE for an unknown key.
+BOOL GameReferenceData_GetAbilityByItemOptLevel(BYTE byOptLevel, int nRefItemID,
+                                                CGameReferenceData* pRef,
+                                                std::vector<const BYTE*>* pvecRow);
+// sub_6BED10 (OptLevel in al, RefItemID in ecx): the RefMagicOptByItemOptLevel rows (+0x10 the
+// magic option ID, +0x14 the value).
+BOOL GameReferenceData_GetMagicOptByItemOptLevel(BYTE byOptLevel, int nRefItemID,
+                                                 CGameReferenceData* pRef,
+                                                 std::vector<const BYTE*>* pvecRow);
+// sub_59EA40 (ID in edi) / sub_59EAC0 (block in eax): a magic option on / off the parameter block
+// of a character (+0xA30).
+void ParamBlock_AttachMagicOpt(BYTE* pBlockA30, WORD wID);
+void ParamBlock_DetachMagicOpt(BYTE* pBlockA30, WORD wID);
+// sub_4AB390 (manager in eax, type in esi): the item ability handler of the type, NULL without
+// one; its slots 3 (+0xC, WORD), 6 (+0x18) and 7 (+0x1C) take the owner and the item.
+void* ItemAbilityMgr_FindHandler(void* pAbilityMgr, int nType);
+WORD ItemAbilityHandler_Slot3(void* pHandler, CGObjPC* pOwner, CGItem* pItem);
+void ItemAbilityHandler_Slot6(void* pHandler, CGObjPC* pOwner, CGItem* pItem);
+void ItemAbilityHandler_Slot7(void* pHandler, CGObjPC* pOwner, CGItem* pItem);
