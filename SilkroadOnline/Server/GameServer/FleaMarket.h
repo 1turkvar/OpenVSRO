@@ -280,8 +280,6 @@ void GObjPC_CreateItemByCodeName(CGObjPC* pPC, int nArg1, const char* pszCodeNam
 
 // sub_484D90 (object in esi, packet in edi): the packet to the clients around the object.
 void GObj_SendToRegion(CGObjChar* pObj, CMsg* pMsg);
-// sub_4802A0 (__cdecl): the checks of a trade (InteractionAbuser.log); FALSE when they fail.
-BOOL TradeInfo_Verify(TRADE_INFO* pTrade);
 // sub_498610 (item in eax)
 BOOL GItem_498610(CGItem* pItem);
 // sub_9378C0 (file name in esi, __cdecl): appends the formatted line to the file.

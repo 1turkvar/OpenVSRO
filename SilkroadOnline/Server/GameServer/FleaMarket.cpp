@@ -25,6 +25,7 @@
 #include "GameServer/LogBuilder.h"
 #include "GameServer/MainProcess.h"
 #include "GameServer/MsgStream.h"
+#include "GameServer/TradeMgr.h"
 #include "GameServer/Transaction.h"
 
 extern IBSNet* g_pBSNet;
@@ -393,7 +394,7 @@ WORD CFleaMarket::SellFMarketItem(BYTE byIndex, CGObjPC* pBuyer)
     if (m_Trade.dw8C >= FMARKET_INFO::SLOT_COUNT)
         BSAssertFail();
 
-    if (!TradeInfo_Verify(&m_Trade))
+    if (!CTradeMgr::DealIt(&m_Trade))
     {
         LogAbuser(549, m_pOwner);
         GObjPC_Disconnect(m_pOwner, 4);

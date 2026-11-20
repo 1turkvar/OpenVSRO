@@ -78,15 +78,45 @@ public:
     // becomes what the player gains.
     WORD Exchange(CGObjPC* pPC);
 
-    // Provided by GS19.
+    // CTradeMgr::DealIt (sub_4802A0, __cdecl; Exchange, CFMarketManager::SellFMarketItem):
+    // the trade done in memory. Per side: the gold (slot 91, reason 0x22) and the dirty group
+    // 3 of a player whose gold changes, then every item from the giver's inventory into its
+    // receiver slot (+09; the giver slot is written to +08). FALSE when an item is gone or a
+    // summoned pet item has its pet out (InteractionAbuser.log); the moves done so far stay.
+    static BOOL DealIt(TRADE_INFO* pTrade);
     // sub_480530 (__stdcall; AQ_ItemXChanger::OnComplete): the trade ID ended with the
-    // exchange done.
+    // exchange done: the trade goes to step 6, the slot 81 call (0x21) of both players for
+    // every item with slot 46 that is still found in its giver's inventory, then the trade is
+    // closed with 1.
     WORD OnExchanged(DWORD dwTradeID);
     // CloseTradeSession (0x4806D0, manager in eax; object ID (0 or a side), trade ID, error
-    // pushed): closes the trade with the error.
+    // pushed): deletes the trade synchronously. At step 5 (the exchange job runs) or for
+    // 0x1811 both players are disconnected (4) after their trade ID is cleared (0x182A);
+    // otherwise both are freed and told (0x3087 for 1, else 0x3088 with the error) and the
+    // close is logged (op 53). 0x181B without the trade, 0x1825 when the object is no side
+    // (the trade is deleted all the same), 1 otherwise.
     WORD CloseTradeSession(DWORD dwObjectID, DWORD dwTradeID, WORD wError);
+    // sub_4808D0 (player in esi, error in di, first side in ecx): the item log op 53 of a
+    // closed trade; its value names the reason (1 .. 9).
+    static void LogTradeClosed(CGObjPC* pPC, WORD wError, BOOL bFirstSide);
+    // sub_480A20 (__stdcall; sub_526910): the item of the inventory slot is put into the side
+    // of the player (*pbyIndex its index, 0xFF until then); the side goes to its player
+    // (0x308C), item log 54, item slot 322 (1). 0x181F not established, 0x182D already in,
+    // 0x1806 equipment slot, 0x1821 12 items, 0x1820 no other player, 0x1836 the other player
+    // has too few empty slots, 0x1850 item slot 22 set, 1 otherwise.
+    WORD AddTradeItem(CGObjPC* pPC, BYTE bySlot, BYTE* pbyIndex);
+    // sub_480C70 (__stdcall; sub_526A50): the item at the index leaves the side of the
+    // player; the side goes to its player (0x308C), item log 55. 0x181F, 0x1824 no item,
+    // 0x1806 bad index, 0x1820, 0x1809 not removed, 1 otherwise.
+    WORD RemoveTradeItem(CGObjPC* pPC, BYTE byIndex);
+    // sub_480F30 (player in eax, manager in edx; sub_526E20): the gold of the side of the
+    // player, item log 56. 0x1829 not above 0, 2 above 1 000 000 000, 0x181F, 0x1820, 0x180F
+    // above the player's gold, 1 otherwise.
+    WORD SetTradeGold(CGObjPC* pPC, __int64 nGold);
     // sub_480E50 (trade in edx; ID, mode pushed): the items of the side of the ID (0x308C,
-    // TRADE_SIDE::WriteItems) to the players of the trade.
+    // TRADE_SIDE::WriteItems, the slots for the side's own player) to both players, only to
+    // the side's own player in mode 1. 0x1820 when a player is missing, 2 (asserted) when the
+    // ID is no side, 1 otherwise.
     static WORD SendSideItems(TRADE_INFO* pTrade, DWORD dwID, int nMode);
 
 public:
@@ -133,3 +163,9 @@ BOOL Trs_PostWaitResponse(BYTE byQueryType, DWORD dwValue, CGObjChar* pTarget,
 
 // CGStorage::FindItemSlot (sub_4B8570, storage in esi, item pushed): the slot of the item.
 BYTE Storage_FindItemSlot(CPCInventory* pStorage, CGItem* pItem);
+
+// ---------------------------------------------------------------------------------------------
+// Provided by the item part (CGItem)
+
+// slot 322 (+0x508): AddTradeItem passes 1 for an item put into a trade.
+void GItem_Slot322(CGItem* pItem, int nValue);
