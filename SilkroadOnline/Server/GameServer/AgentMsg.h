@@ -35,6 +35,12 @@ public:
         MAX_MULTI_SIZE      = 4076,
     };
 
+    // sub_4718C0 (__stdcall; the static object 0xCC4CB0 of FleaMarket.cpp): every list
+    // reserves 1000 clients.
+    CAgentMsg();
+    // sub_471960 (__stdcall): the lists.
+    ~CAgentMsg() {}
+
     // sub_405420
     void Reset()                                { m_nUsedSessions = 0; }
     // sub_405430: adds the client to the list of its agent server.

@@ -6,6 +6,7 @@
 #include "GameServer/AQAvatarSpecial.h"
 #include "GameServer/AQCharData.h"
 #include "GameServer/BuyBackList.h"
+#include "GameServer/FleaMarket.h"
 #include "GameServer/GameExtern.h"
 #include "GameServer/GameServerExtern.h"
 #include "GameServer/GameWorldExtern.h"
@@ -438,12 +439,12 @@ bool AQ_ItemXChanger::OnComplete()
     case 1:
         if (!g_pFMarketManager)
             BSAssertFail();
-        FMarketManager_OnSold(g_pFMarketManager, m_Trade.dw00);
+        g_pFMarketManager->OnSold(m_Trade.dw00);
         return true;
     case 2:
         if (!g_pFMarketManager)
             BSAssertFail();
-        FMarketManager_OnBought(g_pFMarketManager, m_Trade.dw00);
+        g_pFMarketManager->OnBought(m_Trade.dw00);
         return true;
     case 3:
     case 4:
@@ -473,12 +474,12 @@ bool AQ_ItemXChanger::OnFail()
     case 1:
         if (!g_pFMarketManager)
             BSAssertFail();
-        FMarketManager_OnFailed(g_pFMarketManager, m_Trade.dw00, 0x3C2F);
+        g_pFMarketManager->Close(m_Trade.dw00, 0x3C2F);
         return true;
     case 2:
         if (!g_pFMarketManager)
             BSAssertFail();
-        FMarketManager_OnFailed(g_pFMarketManager, m_Trade.dw00, 0x3C48);
+        g_pFMarketManager->Close(m_Trade.dw00, 0x3C48);
         return true;
     case 3:
     case 4:

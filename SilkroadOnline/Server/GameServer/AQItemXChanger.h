@@ -154,7 +154,7 @@ C_ASSERT(sizeof(AQ_ItemXChanger) == 0x208);
 AQ_JOB_POOL_DECL(AQ_ItemXChanger);
 
 // ---------------------------------------------------------------------------------------------
-// Provided by the trade (GS19) and flea market (GS17) parts
+// Provided by the trade part (GS19); CFMarketManager is in FleaMarket.h
 
 class CManager_D6A95C;
 class CFMarketManager;
@@ -163,12 +163,6 @@ extern CManager_D6A95C* g_pManager_D6A95C;      // 0xD6A95C (the trade sessions)
 void TradeManager_OnExchanged(CManager_D6A95C* pMgr, DWORD dwID);
 // CloseTradeSession (0x4806d0, manager in eax): closes the session of the player with the error.
 void TradeManager_CloseSession(CManager_D6A95C* pMgr, int nZero, DWORD dwID, WORD wError);
-// sub_4743E0 / sub_474430 (manager in edi): the flea market sale / purchase of the player ID
-// was saved.
-void FMarketManager_OnSold(CFMarketManager* pMgr, DWORD dwID);
-void FMarketManager_OnBought(CFMarketManager* pMgr, DWORD dwID);
-// sub_474320 (__stdcall): the flea market operation of the player ID failed with the error.
-void FMarketManager_OnFailed(CFMarketManager* pMgr, DWORD dwID, WORD wError);
 
 // ---------------------------------------------------------------------------------------------
 // Provided by the storage part

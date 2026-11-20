@@ -1,10 +1,20 @@
 #include "GameServer/AgentMsg.h"
 
+#include <string.h>
+
 #include "BSNet/IBSNet.h"
 #include "BSNet/Msg.h"
 #include "ServerFramework/ServerDataExtern.h"
 
 extern IBSNet* g_pBSNet;
+
+CAgentMsg::CAgentMsg()
+{
+    m_nUsedSessions = 0;
+    memset(m_adwUsedSession, 0, sizeof(m_adwUsedSession));
+    for (int i = 0; i < MAX_AGENT_SESSION; ++i)
+        m_avecClient[i].reserve(1000);
+}
 
 void CAgentMsg::AddTargetClient(const AGENT_CLIENT_CONTEXT* pContext)
 {

@@ -6,10 +6,12 @@
 #include <algorithm>
 #include <new>
 
+#include "BSNet/IBSNet.h"
 #include "BSNet/Msg.h"
 #include "ServerFramework/ServerDataExtern.h"
 #include "ServerCommon/InstanceRecords.h"
 #include "GameServer/AQAvatarSpecial.h"
+#include "GameServer/AgentMsg.h"
 #include "GameServer/AQStorageUpdater.h"
 #include "GameServer/BuyBackList.h"
 #include "GameServer/CharData.h"
@@ -24,6 +26,22 @@
 #include "GameServer/MainProcess.h"
 #include "GameServer/MsgStream.h"
 #include "GameServer/Transaction.h"
+
+extern IBSNet* g_pBSNet;
+
+// The static objects of FleaMarket.cpp, in the order of the binary.
+namespace
+{
+// 0xCC4CB0: the agent message of BroadcastToParticipants.
+CAgentMsg s_AgentMsg;
+}
+
+std::vector<std::string> g_vecFMarketTitleSuffix;      // 0xCCECB4
+CFMarketManager* g_pFMarketManager = NULL;              // 0xD6A954
+namespace
+{
+CFMarketManager s_FMarketManager;                       // 0xCCECC8
+}
 
 namespace
 {
@@ -415,7 +433,7 @@ WORD CFleaMarket::SellFMarketItem(BYTE byIndex, CGObjPC* pBuyer)
               m_Trade.aSide[0].dw20, m_Trade.aSide[1].dw20);
     GObjPC_Disconnect(m_pOwner, 4);
     GObjPC_Disconnect(pBuyer, 4);
-    FMarketManager_OnFailed(GetSingleton_CFMarketManager(), m_Trade.dw00, 0x3C2F);
+    GetSingleton_CFMarketManager()->Close(m_Trade.dw00, 0x3C2F);
     return 0x3C2F;
 }
 
@@ -683,13 +701,178 @@ void CFleaMarket::OnSold()
     m_Trade.Reset();
 }
 
-// ---------------------------------------------------------------------------------------------
-// FMARKET_TABLE
-
-FMARKET_TABLE::FMARKET_TABLE()
+void CFleaMarket::OnBought()
 {
-    m_dwCount = 0;
-    memset(m_adw, 0, sizeof(m_adw));
-    for (int i = 0; i < 0x800; ++i)
-        m_aVec[i].reserve(1000);
+    if (m_Trade.dw04 != 5)
+        BSAssertFail();
+    CGObjPC* pBuyer = (CGObjPC*)Game_FindObjectByID(m_Trade.aSide[0].dwID);
+    if (pBuyer)
+    {
+        CMsg* pAnswer = GObjPC_AllocClientMsg(pBuyer, 0xB463);
+        WriteBYTE(pAnswer, 1);
+        GObjPC_SendClientMsg(pBuyer, pAnswer);
+
+        // The items of side 1 are in the inventory of side 0 now.
+        CGObjChar* pSeller = Game_FindObjectByID(m_Trade.aSide[1].dwID);
+        TRADE_SIDE::ItemList& list = m_Trade.aSide[1].listItem;
+        for (TRADE_SIDE::ItemList::iterator it = list.begin(); it != list.end(); ++it)
+        {
+            trade_item* pEntry = *it;
+            CPCInventory* pInventory = GObjPC_GetInventory(pBuyer);
+            if (!pInventory)
+                BSAssertFail();
+            CGItem* pItem = Storage_FindItemByDBID(pInventory, pEntry->m_n10);
+            if (!pItem)
+            {
+                BSAssertFail();
+                continue;
+            }
+            if (GItem_Slot46(pItem))
+            {
+                GObjChar_Slot81((CGObjChar*)pBuyer, 0x21, 0, pItem);
+                if (pSeller)
+                    GObjChar_Slot81(pSeller, 0x21, 0, pItem);
+            }
+        }
+    }
+
+    if (m_Trade.aSide[0].nGold <= -100000)
+    {
+        CGObjPC* pSeller = (CGObjPC*)Game_FindObjectByID(m_Trade.aSide[1].dwID);
+        if (pSeller)
+        {
+            DWORD dwResult = 0;
+            if (rand() % 1000 == 1 && pBuyer)
+            {
+                GObjPC_CreateItemByCodeName(pBuyer, 0, "ITEM_ETC_WARENETWORK_EVENT", 1, &dwResult,
+                                            5, 0, 0, 0, 0, 1, 0, 0);
+            }
+            if (rand() % 1000 == 1)
+            {
+                GObjPC_CreateItemByCodeName(pSeller, 0, "ITEM_ETC_WARENETWORK_EVENT", 1,
+                                            &dwResult, 5, 0, 0, 0, 0, 1, 0, 0);
+            }
+        }
+    }
+
+    if (!m_Trade.aSide[0].strName.size())
+        BSAssertFail();
+    CMsg* pMsg = GameMsg_Alloc(0x30B7);
+    BYTE byIndex = (BYTE)m_Trade.dw8C;
+    WriteBYTE(pMsg, 4);
+    WriteBYTE(pMsg, byIndex);
+    if (pBuyer)
+    {
+        if (GObjChar_GetSlot71((CGObjChar*)pBuyer) == 4
+            || !GObjChar_GetSlot71((CGObjChar*)pBuyer))
+            *pMsg << GObjPC_GetName(pBuyer);
+        else
+            *pMsg << GObjPC_GetName2(pBuyer);
+    }
+    else
+    {
+        std::string strName("unknown");
+        *pMsg << strName.c_str();
+    }
+    m_Info.RelinkItems(m_pOwner);
+    m_Info.WriteSlots(pMsg);
+    BroadcastToParticipants(pMsg);
+    m_Trade.Reset();
+}
+
+void CFleaMarket::SendChat(const std::string& strSender, const std::string& strMessage)
+{
+    CMsg* pMsg = GameMsg_Alloc(0x3026);
+    WriteBYTE(pMsg, 9);
+    *pMsg << strSender.c_str();
+    *pMsg << strMessage.c_str();
+    BroadcastToParticipants(pMsg);
+}
+
+void CFleaMarket::BroadcastToParticipants(CMsg* pMsg)
+{
+    s_AgentMsg.Reset();
+    int nCount = 0;
+    FMARKET_INFO::ParticipantVector& vec = m_Info.m_vecParticipant;
+    for (size_t i = 0; i < vec.size(); ++i)
+    {
+        if (!GObjPC_GetClientContext(vec.at(i)))
+        {
+            LogPrintf(0x2000001,
+                      "CFleaMarket::BroadcastToParticipants() - Cant get client context from "
+                      "PC!!!");
+            continue;
+        }
+        s_AgentMsg.AddTargetClient(GObjPC_GetClientContext(vec[i]));
+        ++nCount;
+    }
+    if (nCount > 0)
+        s_AgentMsg.Send(pMsg);
+    pMsg->SkipRemaining();
+    g_pBSNet->ReleaseMsg(pMsg);
+}
+
+// ---------------------------------------------------------------------------------------------
+// CFMarketManager
+
+CFMarketManager::CFMarketManager()
+{
+    static const char* const s_apszSuffix[] =
+    {
+        " ^_^;", "'s Shop", " :-p", " -_-v", " ~m^o^m~", " -,.-a", " :-D", "...",
+        " Best Price, Best Goods !!!", " @_@", " :->",
+    };
+    for (size_t i = 0; i < sizeof(s_apszSuffix) / sizeof(s_apszSuffix[0]); ++i)
+        g_vecFMarketTitleSuffix.push_back(std::string(s_apszSuffix[i]));
+}
+
+WORD CFMarketManager::Open(CGObjPC* pOwner, CMsg* pMsg, CFleaMarket** ppMarket)
+{
+    if (!pOwner)
+        BSAssertFail();
+    if (m_mapMarket.find(GObjChar_GetObjectID((CGObjChar*)pOwner)) != m_mapMarket.end())
+        return 0x3C14;
+    if (*ppMarket)
+        BSAssertFail();
+    *ppMarket = m_Pool.Alloc();
+    if (!*ppMarket)
+        BSAssertFail();
+    WORD wResult = (*ppMarket)->Open(pOwner, pMsg);
+    if (wResult != 1)
+    {
+        (*ppMarket)->Clear();
+        m_Pool.Free(*ppMarket);
+        return wResult;
+    }
+    m_mapMarket.insert(MarketMap::value_type(GObjChar_GetObjectID((CGObjChar*)pOwner),
+                                             *ppMarket));
+    return 1;
+}
+
+void CFMarketManager::Close(DWORD dwOwnerID, WORD wReason)
+{
+    MarketMap::iterator it = m_mapMarket.find(dwOwnerID);
+    if (it == m_mapMarket.end())
+        return;
+    CFleaMarket* pMarket = it->second;
+    pMarket->Close(wReason);
+    pMarket->Clear();
+    // CChunkAllocatorST::Free without its NULL check.
+    m_Pool.m_FreeQue.Push(pMarket);
+    --m_Pool.m_nInUse;
+    m_mapMarket.erase(it);
+}
+
+void CFMarketManager::OnSold(DWORD dwOwnerID)
+{
+    MarketMap::iterator it = m_mapMarket.find(dwOwnerID);
+    if (it != m_mapMarket.end())
+        it->second->OnSold();
+}
+
+void CFMarketManager::OnBought(DWORD dwOwnerID)
+{
+    MarketMap::iterator it = m_mapMarket.find(dwOwnerID);
+    if (it != m_mapMarket.end())
+        it->second->OnBought();
 }
