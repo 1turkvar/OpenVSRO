@@ -32,6 +32,8 @@ enum
     AQ_TYPE_TRAINING_CAMP_QUERY = 21,
     AQ_TYPE_WHISPER_BLOCKING    = 25,
     AQ_TYPE_AVATAR_SPECIAL      = 26,
+    AQ_TYPE_BIND_OPTION_WITH_ITEM = 29, // set by Init, not by the constructor
+    AQ_TYPE_COLLECTION_BOOK     = 31,
 };
 
 // AQ_Base (vftable 0xAE1110, 0x28 bytes).
