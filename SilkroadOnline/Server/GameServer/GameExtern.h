@@ -7,6 +7,7 @@
 #include <vector>
 
 #include "GameServer/GameServerExtern.h"
+#include "GameServer/CharData.h"
 
 // The calls CGame (Game.cpp, GameMsg.cpp) makes into the managers and objects of later parts.
 // Each block names the owner; the owner replaces the declarations with its class.
@@ -275,30 +276,17 @@ void QuestManager_Update();
 // (+0x08 ID, +0x19C, +0x1A0).
 const BYTE* GameReferenceData_FindObjByCodeName(CGameReferenceData* pRef,
                                                 const std::string& strCodeName);
-// The character data the guard is created with (sub_426690 ctor, sub_426440, sub_426570
-// dtor). Its size is fixed by GS6.
-class CCharData
-{
-public:
-    CCharData();
-    ~CCharData();
-    void Finish();                              // sub_426440
-
-    BYTE    m_ab[0x30];
-};
-// CDBConnPool_GetConnAt (0x4077F0, pool in ecx, index in esi), CDBTable::CreateBoundHelper
-// (0x9721E0, connection in edi) and the setters sub_426540 / sub_426510 / sub_4264E0 of the
-// bound values (helper in eax).
-class CDBBoundHelper;
+// The character data the guard is created with: CharData (CharData.h). CDBConnPool_GetConnAt
+// (0x4077F0, pool in ecx, index in esi) gives the table of the slot (7: _CHARCOS, CInstanceCOS);
+// CDBTable::CreateBoundHelper (0x9721E0, connection in edi) is CDBTable::CreateRecord of BSLib.
+// The setters sub_426540 / sub_426510 / sub_4264E0 are the column setters of CInstanceCOS
+// (RefCharID, HP, MP; CDBRecordT::SetColumn).
+class CDBRecord;
 void* ShardDB_GetConnAt(CShardDB* pDB, int nIndex);
-CDBBoundHelper* DBTable_CreateBoundHelper(void* pConn);
-void DBBoundHelper_Reset(CDBBoundHelper* pHelper);                  // vf5 (+0x14)
-void DBBoundHelper_SetRefObjID(CDBBoundHelper* pHelper, DWORD dw);  // sub_426540
-void DBBoundHelper_Set426510(CDBBoundHelper* pHelper, DWORD dw);
-void DBBoundHelper_Set4264E0(CDBBoundHelper* pHelper, DWORD dw);
+CDBRecord* DBTable_CreateBoundHelper(void* pConn);
 // sub_485E70 (GS19, __cdecl): creates the NPC at the place.
-CGObjChar* GObjFactory_CreateNPC(DWORD dwPlace, CDBBoundHelper* pHelper, int nZero,
-                                 CCharData* pCharData, int nOne);
+CGObjChar* GObjFactory_CreateNPC(DWORD dwPlace, CDBRecord* pRecord, int nZero,
+                                 CharData* pCharData, int nOne);
 // sub_426410 (GS6): TRUE when a battle arena kind is enabled in the shard info.
 struct sShardInfo;
 int ShardInfo_IsBattleArenaEnabled(const sShardInfo* pInfo);

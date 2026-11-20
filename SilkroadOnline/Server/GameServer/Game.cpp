@@ -8,6 +8,7 @@
 #include "BSLib/BSDebug.h"
 #include "ServerFramework/ServerBody.h"
 #include "ServerFramework/ServerDataExtern.h"
+#include "ServerCommon/InstanceRecords.h"
 #include "ServerCommon/ShardDB.h"
 #include "ServerCommon/ShardInfo.h"
 #include "GameServer/GameExtern.h"
@@ -859,19 +860,19 @@ BOOL CGame::Initialize()
         pRefObj = GameReferenceData_FindObjByCodeName(GetSingleton_CGameReferenceData(),
                                                       strCodeName);
     }
-    CCharData charData;
-    CDBBoundHelper* pHelper =
-        DBTable_CreateBoundHelper(ShardDB_GetConnAt(GetSingleton_CShardDB(), 7));
-    DBBoundHelper_Reset(pHelper);
-    DBBoundHelper_SetRefObjID(pHelper, *(const DWORD*)(pRefObj + 0x08));
-    DBBoundHelper_Set426510(pHelper, *(const DWORD*)(pRefObj + 0x19C));
-    DBBoundHelper_Set4264E0(pHelper, *(const DWORD*)(pRefObj + 0x1A0));
-    m_pTownGuard = GObjFactory_CreateNPC(1, pHelper, 0, &charData, 1);
+    CharData charData;
+    CInstanceCOS* pCOS = static_cast<CInstanceCOS*>(
+        DBTable_CreateBoundHelper(ShardDB_GetConnAt(GetSingleton_CShardDB(), 7)));
+    pCOS->InitData();
+    pCOS->SetColumn(&InstanceCOSData::RefCharID, *(const int*)(pRefObj + 0x08));
+    pCOS->SetColumn(&InstanceCOSData::HP, *(const int*)(pRefObj + 0x19C));
+    pCOS->SetColumn(&InstanceCOSData::MP, *(const int*)(pRefObj + 0x1A0));
+    m_pTownGuard = GObjFactory_CreateNPC(1, pCOS, 0, &charData, 1);
     if (!m_pTownGuard)
         LogPrintf(0x2000000, "Can't instantiate town guard [NPC_CH_SOLDIER_MOVE_EM1]");
     // BUG(GS-043): the guard is used after the log even when it could not be made.
     GObj_OnTownGuardCreated((CGObj*)m_pTownGuard);
-    charData.Finish();
+    charData.Clear();
 
     g_dwD16208 = g_dwC82570;
     GameInit_9757C0(g_D161F4);
