@@ -335,6 +335,9 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [GS-411](GS-411.md) | SR_GameServer items | crash | The log of a missing magic option level passes its arguments swapped |
 | [GS-412](GS-412.md) | SR_GameServer items | minor | The item log text prints the 64-bit parameters with "%i64d" |
 | [GS-430](GS-430.md) | SR_GameServer items | minor | The silk pet rent time of the summoner item drops the seconds |
+| [GS-450](GS-450.md) | SR_GameServer expendable items | minor | The potion recovery queues an HP potion at full HP, an MP potion only below the maximum |
+| [GS-451](GS-451.md) | SR_GameServer expendable items | crash | The fortress structure upgrade tests the caller instead of the looked-up next object |
+| [GS-452](GS-452.md) | SR_GameServer expendable items | minor | The siege summon monster failure log passes a std::string object to "%s" |
 | [GS-470](GS-470.md) | SR_GameServer abnormal states | crash | The abnormal state manager leaves nine handler slots uninitialised and calls them without a check |
 | [GS-471](GS-471.md) | SR_GameServer reference data | wrong | The value list lookup checks the wrong index (last entry never returned, index 0 throws) |
 | [GS-472](GS-472.md) | SR_GameServer expendable items | crash | The return scroll calls the target game world without a NULL check |
