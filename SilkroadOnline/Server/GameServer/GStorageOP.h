@@ -259,20 +259,6 @@ inline int GStorage_GetSlotCount(CGStorage* pStorage)
 // (asserted) for an unknown type.
 CGStorageOP* GStorageOP_GetByType(int nType);
 
-// Provided by GS21 (CGItem)
-// sub_490230 (pDest in ebx; pSrc, out pushed)
-BOOL GItem_GetMergeCount(CGItem* pDest, CGItem* pSrc, int* pnCount);
-// slot 304 (+0x4C0): the COS summoner item takes its COS data out of the vector.
-void GItem_Slot304(CGItem* pItem, std::vector<CharData>* pvecData);
-// slot 312 (+0x4E0): a new item with nCount of the stack, NULL when it fails.
-CGItem* GItem_Slot312(CGItem* pItem, int nCount);
-// slot 314 (+0x4E8): the stack count.
-int GItem_GetStackCount(CGItem* pItem);
-// slot 319 (+0x4FC)
-__int64 GItem_Slot319(CGItem* pItem);
-// slot 321 (+0x504): the owner of the item.
-void GItem_Slot321(CGItem* pItem, CGObj* pOwner);
-// slot 322 (+0x508)
-void GItem_Slot322(CGItem* pItem, int nValue);
-// slot 320 (+0x500, CGItem::vf320 0x48F6E0): Serial64 of the record.
-void GItem_SetSerial(CGItem* pItem, __int64 nSerial);
+// The CGItem slots the operations call (304 vf304, 312 vf312 split, 314 vf314 stack count,
+// 319 / 320 GetSerial / SetSerial, 321 SetOwner, 322 vf322) and GItem_GetMergeCount
+// (sub_490230): GItem.h.

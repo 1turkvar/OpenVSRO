@@ -78,8 +78,9 @@ public:
     // CGItem::vf311 (0x48FDF0): the item is dropped around the position.
     virtual int vf311(DWORD dwWorldRegion, DWORD dwPlace00, DWORD dwPlace04, WORD wRegionID,
                       float x, float y, float z, DWORD dwFlag);             // 311
-    // CGItem::vf312 / vf313 (0x48F650 / 0x48F660): assert, 0 / 1.
-    virtual int vf312(DWORD dwArg1);                                        // 312
+    // CGItem::vf312 / vf313 (0x48F650 / 0x48F660): assert, 0 / 1. Slot 312 splits nCount of a
+    // stack into a new item (NULL when it fails; CGStorageOP::SplitItemTo).
+    virtual CGItem* vf312(int nCount);                                      // 312
     virtual int vf313(DWORD dwArg1);                                        // 313
     // The stack count of an expendable (CGItemExpendable).
     virtual int vf314() = 0;                                                // 314

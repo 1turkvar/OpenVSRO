@@ -431,10 +431,10 @@ int CGItem::vf311(DWORD dwWorldRegion, DWORD dwPlace00, DWORD dwPlace04, WORD wR
     return EnterWorld(dwWorldRegion, place, place2, fDir, dwFlag);
 }
 
-int CGItem::vf312(DWORD dwArg1)
+CGItem* CGItem::vf312(int nCount)
 {
     BSAssertFail();
-    return 0;
+    return NULL;
 }
 
 int CGItem::vf313(DWORD dwArg1)

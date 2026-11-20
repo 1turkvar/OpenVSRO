@@ -86,7 +86,7 @@ BOOL CGAvatarInventoryOP::CheckAvatarsetIntegrity(CGStorage* pStorage)
             return 0;
         }
         mapTypeID.insert(std::pair<WORD, int>(wTypeID, i));
-        if (GItem_CanBeEquipedAt(pItem, pOwner, i) == 0x180E)
+        if (pItem->vf317((CGObjPC*)pOwner, (BYTE)i) == 0x180E)
         {
             BSAssertFail();
             GStorageOP_LogIntegrity("Equiped already but CheckAvatarsetIntegrity() failed!! !"

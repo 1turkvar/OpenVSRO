@@ -5,6 +5,8 @@
 #include "ServerFramework/LogQueue.h"
 #include "ServerCommon/RefDataObj.h"
 #include "GameServer/GObj.h"
+#include "GameServer/GItem.h"
+#include "GameServer/GItemEquip.h"
 #include "GameServer/GStorageOP.h"
 
 // The shape the derived storage operations (GStorageOP.cpp) share: an in-use flag of their own
@@ -61,36 +63,13 @@ class CGObjPC;
 class CGItemEquip;
 class PCData;
 
-// GS22 (CGItemEquip)
-// sub_495CA0 (item in ecx, byExtra in al): CGItemEquip::UpdateStats.
-void GItemEquip_UpdateStats(CGItem* pItem, BYTE byExtra);
-// RemoveParamKeeperItemEntry (0x497830, __stdcall)
-BOOL RemoveParamKeeperItemEntry(CGItemEquip* pItem, CGObjPC* pPC);
-// sub_4992E0 (item in ebx, manager in eax)
-WORD GItemEquip_ApplyItemAbility(CGItemEquip* pItem, void* pAbilityMgr, int nType, int nOp);
-// NoOp_2 (0x498050, item in ecx)
-void GItemEquip_DetachOptLevelBonus(CGItemEquip* pItem, WORD* pwResult);
-// sub_498610 (item in eax): an avatar item is still usable.
-BOOL GItem_498610(CGItem* pItem);
-// +1E0 of CGItemEquip (sub_492680 after slot 212).
-inline DWORD& GItemEquip_Field1E0(CGItem* pItem)
-{
-    return *(DWORD*)((BYTE*)pItem + 0x1E0);
-}
+// GS21 / GS22: CGItemEquip::UpdateStats (sub_495CA0), RemoveParamKeeperItemEntry,
+// GItemEquip_ApplyItemAbility, GItemEquip_DetachOptLevelBonus, GItem_498610 and
+// CGItemEquip::m_dw1E0: GItemEquip.h; GItem_492680 and the CGItem slots 317 (vf317) and
+// 323 (vf323): GItem.h.
 
-// GS21 (CGItem)
-// sub_492680 (item in eax)
-int GItem_492680(CGItem* pItem);
-// slot 317 (+0x4F4): 0x180E when the item cannot be equipped at the slot of the owner.
-WORD GItem_CanBeEquipedAt(CGItem* pItem, CGObj* pOwner, int nSlot);
-// slot 323 (+0x50C)
-BOOL GItem_Slot323(CGItem* pItem);
-
-// GS27
-// sub_4B3660 (__stdcall): CParamKeeper::RemoveFromAllAndNotify of the keeper (+0x1EC of the
-// player), the item is the key.
-void ParamKeeper_RemoveFromAllAndNotify(void* pKeeper, DWORD dwKey);
-// sub_4B7CF0 (CGStorage::IsMovableItem) / sub_4B7F10 (GStorage_PopItem): GStorage.h.
+// GS27: sub_4B3660 CParamKeeper::RemoveFromAllAndNotify (GParamKeeper.h); sub_4B7CF0
+// (CGStorage::IsMovableItem) / sub_4B7F10 (GStorage_PopItem): GStorage.h.
 
 // GS25 / the player part: owner slots 314 (+0x4E8) and 334 (+0x538).
 void GObjChar_Slot314(CGObj* pOwner);
@@ -151,11 +130,11 @@ inline void GStorageOP_UpdateRentItems(CGStorage* pStorage, int nSlots)
         if (!pItem || GObj_Cast(pItem)->IsEquip() != 1)
             continue;
         int nState = GItem_492680(pItem);
-        if (GItemEquip_Field1E0(pItem) == 1 && nState != 1)
+        if (((CGItemEquip*)pItem)->m_dw1E0 == 1 && nState != 1)
         {
             bChanged = 1;
             RemoveParamKeeperItemEntry_2(pItem, pOwner, 1);
-            GItemEquip_Field1E0(pItem) = nState;
+            ((CGItemEquip*)pItem)->m_dw1E0 = nState;
         }
     }
     if (bChanged == 1)

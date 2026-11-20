@@ -16,6 +16,7 @@
 #include "GameServer/ClientConfig.h"
 #include "GameServer/GameExtern.h"
 #include "GameServer/GameItem.h"
+#include "GameServer/GItem.h"
 #include "GameServer/LogBuilder.h"
 #include "GameServer/StorageUpdate.h"
 
@@ -26,12 +27,6 @@ static const char* const GSTORAGE_FILE =
     "D:\\WORK2005\\Source\\SilkroadOnline\\Server\\SR_GameServer\\GStorage.cpp";
 static const char* const GSTORAGEOP_FILE =
     "D:\\WORK2005\\Source\\SilkroadOnline\\Server\\SR_GameServer\\GStorageOP.cpp";
-
-// The record of an item.
-static inline CInstanceItem* GStorageOP_GetRecord(CGItem* pItem)
-{
-    return (CInstanceItem*)GObj_Cast(pItem)->m_pRecord;
-}
 
 // The slots that only a derived operation supports.
 static void GStorageOP_LogIllegal(const char* pszFunc, int nLine)
@@ -52,7 +47,7 @@ BOOL CGStorageOP::SetItem(CGStorage* pStorage, int nSlot, CGItem* pItem)
     CGObj* pOwner = GStorage_GetOwner(pStorage);
     if (!pOwner)
         BSAssertFail();
-    GItem_Slot321(pItem, pOwner);
+    pItem->SetOwner(pOwner);
     GStorage_GetSlots(pStorage).at(nSlot) = pItem;
     return 1;
 }
@@ -103,16 +98,16 @@ CGItem* CGStorageOP::SplitItemTo(CGStorage* pStorage, int nFrom, int nTo, int nC
         return NULL;
     if (vecSlots.at(nTo) || !GObj_Cast(pItem)->IsExpendables())
         return NULL;
-    if (nCount >= GItem_GetStackCount(pItem))
+    if (nCount >= pItem->vf314())
     {
         BSAssertFail();
         return NULL;
     }
-    CGItem* pNew = GItem_Slot312(pItem, nCount);
+    CGItem* pNew = pItem->vf312(nCount);
     if (!pNew)
         return NULL;
     GObj_Cast(pNew)->SetID64(0);
-    GItem_Slot321(pNew, GStorage_GetOwner(pStorage));
+    pNew->SetOwner(GStorage_GetOwner(pStorage));
     vecSlots.at(nTo) = pNew;
     return pNew;
 }
@@ -147,7 +142,7 @@ void CGStorageOP::RemoveItemByUpdate(CGStorage* pStorage, STORAGE_UPDATE* pUpdat
         {
             CGItem* pItem = GetItem(pStorage, nSlot);
             if (pItem)
-                pUpdate->m_nItemSerial = GItem_Slot319(pItem);
+                pUpdate->m_nItemSerial = pItem->GetSerial();
         }
         GetSingleton_CLogBuilder()->LogStorageUpdate(pUpdate);
     }
@@ -223,7 +218,7 @@ CGItem* CGStorageOP::FindSameItem(CGStorage* pStorage, BOOL bInDB, CGItem* pItem
         CGItem* pSlotItem = vecSlots.at(i);
         if (!pSlotItem)
             continue;
-        if (bInDB && GStorageOP_GetRecord(pSlotItem)->ID64 == 0)
+        if (bInDB && GItem_GetRecord(pSlotItem)->ID64 == 0)
             continue;
         if (!pItem)
             continue;
@@ -251,7 +246,7 @@ CGItem* CGStorageOP::FindItemHasSameTID(CGStorage* pStorage, BOOL bInDB, int nFi
         CGItem* pItem = vecSlots.at(i);
         if (!pItem)
             continue;
-        if (bInDB && GStorageOP_GetRecord(pItem)->ID64 == 0)
+        if (bInDB && GItem_GetRecord(pItem)->ID64 == 0)
             continue;
         WORD wTID;
         WORD wItemTID = *GObj_Cast(pItem)->GetTID(&wTID);
@@ -290,9 +285,9 @@ CGItem* CGStorageOP::FindItemHasSameRefObj(CGStorage* pStorage, BOOL bInDB, int 
         CGItem* pItem = vecSlots.at(i);
         if (!pItem)
             continue;
-        if (bInDB && GStorageOP_GetRecord(pItem)->ID64 == 0)
+        if (bInDB && GItem_GetRecord(pItem)->ID64 == 0)
             continue;
-        if (GStorageOP_GetRecord(pItem)->m_pRefObj == pRefObj)
+        if (GItem_GetRecord(pItem)->m_pRefObj == pRefObj)
         {
             *pbySlot = (BYTE)i;
             return pItem;
@@ -376,7 +371,7 @@ int CGStorageOP::CountCanBeMerged(CGStorage* pStorage, int nSlot, CGItem* pItem)
     if (nSlot < 0 || nSlot >= GStorage_GetSlotCount(pStorage))
         return 0;
     CGItem* pDest = GStorage_GetSlots(pStorage).at(nSlot);
-    if (!pDest || GStorageOP_GetRecord(pDest)->ID64 == 0)
+    if (!pDest || GItem_GetRecord(pDest)->ID64 == 0)
         return 0;
     int nMerge = 0;
     return GItem_GetMergeCount(pDest, pItem, &nMerge) ? nMerge : 0;
@@ -397,10 +392,10 @@ int CGStorageOP::CountItemsHasSameRefObj(CGStorage* pStorage, BOOL bInDB, int nF
         CGItem* pItem = vecSlots.at(i);
         if (!pItem)
             continue;
-        if (bInDB && GStorageOP_GetRecord(pItem)->ID64 == 0)
+        if (bInDB && GItem_GetRecord(pItem)->ID64 == 0)
             continue;
-        if (GStorageOP_GetRecord(pItem)->m_pRefObj == pRefObj)
-            nTotal += GItem_GetStackCount(pItem);
+        if (GItem_GetRecord(pItem)->m_pRefObj == pRefObj)
+            nTotal += pItem->vf314();
     }
     return nTotal;
 }
@@ -418,7 +413,7 @@ void CGStorageOP::CountItemsOfSet(CGStorage* pStorage, int nSetID, BYTE* pbyCoun
     for (int i = 0; i < 13; ++i)
     {
         CGItem* pItem = vecSlots.at(i);
-        if (pItem && nSetID == ((RefObjItem*)GStorageOP_GetRecord(pItem)->m_pRefObj)->SetID)
+        if (pItem && nSetID == ((RefObjItem*)GItem_GetRecord(pItem)->m_pRefObj)->SetID)
             ++*pbyCount;
     }
 }
@@ -494,7 +489,7 @@ void CGStorageOP::MakeAllItemOfflined(CGStorage* pStorage)
     {
         if (!*it)
             continue;
-        CInstanceItem* pRecord = GStorageOP_GetRecord(*it);
+        CInstanceItem* pRecord = GItem_GetRecord(*it);
         // The ID64 setter (update group below 2: no dirty bit).
         DBRecord_SetColumn(pRecord, CInstanceItem::s_TableInfo, pRecord->ID64, (__int64)0, 0);
     }
@@ -595,7 +590,7 @@ void CGStorageOP::RefreshEngagedCOSItem(CGStorage* pStorage, std::vector<CharDat
     {
         CGItem* pItem = vecSlots.at(i);
         if (pItem && GObj_Cast(pItem)->IsContainerItem() == 1)
-            GItem_Slot304(pItem, pvecData);
+            pItem->vf304(pvecData);
     }
     unsigned int nData = pvecData->size();
     for (unsigned int i = 0; i < nData; ++i)
@@ -639,7 +634,7 @@ void CGStorageOP::ProtectItemsFromPenaltyDrop(CGStorage* pStorage, int nProtect)
     {
         CGItem* pItem = vecSlots.at(i);
         if (pItem)
-            GItem_Slot322(pItem, nProtect);
+            pItem->vf322(nProtect);
     }
 }
 
@@ -737,7 +732,7 @@ BOOL CGStorageOP::InsertItemWithCreatedItemInDataBase(CGStorage* pStorage, DWORD
     }
     SetItem(pStorage, bySlot, pItem);
     GObj_Cast(pItem)->SetID64(nID64);
-    GItem_SetSerial(pItem, nSerial);
+    pItem->SetSerial(nSerial);
     return 1;
 }
 
@@ -997,7 +992,7 @@ static void GStorage_DumpToFatalLog(CGStorage* pStorage, int nFirst, int nEnd)
         char szItem[0x200];
         memset(szItem, 0, sizeof(szItem));
         StringCchPrintfA(szItem, 0x200, "PC Inventory : [slot:%d] %s, %d", i,
-                         GObj_Cast(pItem)->GetCodeName(), GStorageOP_GetRecord(pItem)->Data);
+                         GObj_Cast(pItem)->GetCodeName(), GItem_GetRecord(pItem)->Data);
         FatalLog_AppendLine(szItem);
     }
 }

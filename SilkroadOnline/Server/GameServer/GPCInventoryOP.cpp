@@ -6,6 +6,7 @@
 #include "ServerCommon/RefDataObj.h"
 #include "GameServer/GameExtern.h"
 #include "GameServer/GItem.h"
+#include "GameServer/GParamKeeper.h"
 
 C_ASSERT(FIELD_OFFSET(CGPCInventoryOP, m_bInUse) == 0x08);
 
@@ -138,7 +139,7 @@ BOOL CGPCInventoryOP::CheckEquipsetIntegrity(CGStorage* pStorage)
                                     pRefObj->CodeName128.c_str(), i, pOwner);
             return 0;
         }
-        if (GItem_CanBeEquipedAt(pItem, pOwner, i) == 0x180E)
+        if (pItem->vf317((CGObjPC*)pOwner, (BYTE)i) == 0x180E)
         {
             BSAssertFail();
             GStorageOP_LogIntegrity("Equiped already but CanBeEquipedAt() failed!! !"
@@ -174,14 +175,14 @@ void CGPCInventoryOP::ApplySetItemOptLevel2ThisGroup(CGStorage* pStorage, DWORD 
     for (int i = 0; i < GSTORAGEOP_EQUIP_SLOTS; ++i)
     {
         CGItem* pItem = GStorage_GetItem(pStorage, i);
-        if (!pItem || GObj_Cast(pItem)->IsEquip() != 1 || GItem_Slot323(pItem) != 1)
+        if (!pItem || GObj_Cast(pItem)->IsEquip() != 1 || pItem->vf323() != 1)
             continue;
         if ((int)dwArg1 !=
             static_cast<const RefObjItem*>(GItem_GetRecord(pItem)->m_pRefObj)->SetID)
             continue;
-        GItemEquip_UpdateStats(pItem, (BYTE)dwArg2);
-        ParamKeeper_RemoveFromAllAndNotify((BYTE*)GStorage_GetOwner(pStorage) + 0x1EC,
-                                           (DWORD)pItem);
+        ((CGItemEquip*)pItem)->UpdateStats((BYTE)dwArg2);
+        ((CParamKeeper*)((BYTE*)GStorage_GetOwner(pStorage) + 0x1EC))
+            ->RemoveFromAllAndNotify((DWORD)pItem);
         GObjPC_59DEB0((BYTE*)GStorage_GetOwner(pStorage) + 0xA30, pItem);
         if (!RemoveParamKeeperItemEntry((CGItemEquip*)pItem,
                                         (CGObjPC*)GStorage_GetOwner(pStorage)))

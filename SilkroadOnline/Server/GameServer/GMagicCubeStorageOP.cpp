@@ -61,7 +61,7 @@ int CGMagicCubeStorageOP::CountItemsHasSameRefObj(CGStorage* pStorage, BOOL bInD
     {
         CGItem* pItem = vecSlots.at(i);
         if (pItem && (!bInDB || GItem_GetRecord(pItem)->ID64))
-            nSum += GItem_GetStackCount(pItem);
+            nSum += pItem->vf314();
     }
     return nSum;
 }
