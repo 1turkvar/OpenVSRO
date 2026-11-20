@@ -1037,7 +1037,16 @@ void ItemEntry_SetSlots(PCDATA_ITEM_ENTRY* pEntry, CDBRecordList* pSlots)
 }
 
 // ---------------------------------------------------------------------------------------------
-// AQ_CharDataSaver slot 10
+// AQ_CharDataSaver slots 9 and 10
+
+void AQ_CharDataSaver::OnPost()
+{
+    if (!m_dwJID)
+        BSAssertFail();
+    CGObjPC* pPC = Game_FindPCByJID(m_dwJID);
+    if (pPC)
+        GObjChar_Slot342((CGObjChar*)pPC, 1);
+}
 
 void AQ_CharDataSaver::OnUnpost()
 {

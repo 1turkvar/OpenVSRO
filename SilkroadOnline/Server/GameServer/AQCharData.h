@@ -107,7 +107,8 @@ public:
     // AQ_CharDataSaver::vf07 (0x4413c0) / vf08 (0x441420): always true.
     virtual bool OnComplete();                                              // 7
     virtual bool OnFail();                                                  // 8
-    // Provided by GS12: slot 9 sub_44F420.
+    // sub_44F420 (shared with AQ_BindOptionWithItem, AQ_MutatedItem): the player of the JID
+    // (asserted) is busy (slot 342 with 1).
     virtual void OnPost();                                                  // 9
     // sub_44BE70 (shared with AQ_BindOptionWithItem): the player of the JID, when it is still
     // the same player, is free again (slot 342 with 0).

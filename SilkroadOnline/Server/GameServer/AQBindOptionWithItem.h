@@ -41,7 +41,8 @@ public:
     // answer (slot 373). Always true.
     virtual bool OnComplete();                                              // 7
     virtual bool OnFail();                                                  // 8
-    // Provided by GS12: slot 9 sub_44F420 (shared with AQ_CharDataSaver).
+    // sub_44F420 (shared with AQ_CharDataSaver, AQ_MutatedItem): the player of the JID
+    // (asserted) is busy (slot 342 with 1).
     virtual void OnPost();                                                  // 9
     // sub_44BE70 (shared with AQ_CharDataSaver): the player of the JID, when it is still the
     // same player, is free again (slot 342 with 0).

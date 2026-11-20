@@ -179,6 +179,15 @@ bool AQ_BindOptionWithItem::OnFail()
     return true;
 }
 
+void AQ_BindOptionWithItem::OnPost()
+{
+    if (!m_dwJID)
+        BSAssertFail();
+    CGObjPC* pPC = Game_FindPCByJID(m_dwJID);
+    if (pPC)
+        GObjChar_Slot342((CGObjChar*)pPC, 1);
+}
+
 void AQ_BindOptionWithItem::OnUnpost()
 {
     CGObjPC* pPC = Game_FindPCByJID(m_dwJID);
