@@ -160,7 +160,7 @@ void CGame::OnUnhandledMsg(CMsg* pMsg)
         case 0xBC80:
         {
             DWORD dwJobID = pMsg->ReadForwardOnly<DWORD>();
-            OverlappedJob_OnResult(GetSingleton_D6A950(), dwJobID, pMsg);
+            GetSingleton_COverlappedJobMgr()->OnJobResult(dwJobID, pMsg);
             break;
         }
         case 0xBC10:

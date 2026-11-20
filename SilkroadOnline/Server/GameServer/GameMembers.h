@@ -6,6 +6,7 @@
 
 #include "BSLib/BSDebug.h"
 #include "GameServer/GameTime.h"
+#include "GameServer/OverlappedJobMgr.h"
 
 // The members of CGame that are classes of later parts. Only the size and the calls of the
 // game are fixed here; each owner replaces its block with the class.
@@ -51,19 +52,7 @@ public:
 C_ASSERT(sizeof(CGObjFactory) == 0x44);
 
 // ---------------------------------------------------------------------------------------------
-// Provided by GS16: the overlapped job manager of the game (CGame + 0xE4, 0x30 bytes).
-class COverlappedJobMgr
-{
-public:
-    COverlappedJobMgr();                        // COverlappedJobMgr::ctor
-    virtual ~COverlappedJobMgr();               // 0 sub_46F0C0
-    void Update();                              // sub_46F1E0 (in edi)
-    // sub_46F2D0 (the manager in edi): the answer of the overlapped job with the ID.
-    void OnJobResult(DWORD dwJobID, CMsg* pMsg);
-
-    BYTE    m_ab[0x2C];
-};
-C_ASSERT(sizeof(COverlappedJobMgr) == 0x30);
+// The overlapped job manager of the game (CGame + 0xE4, 0x30 bytes): OverlappedJobMgr.h.
 
 // ---------------------------------------------------------------------------------------------
 // Provided by GS4 / GS5: CScheduledCallbacker<CGame> (CGame + 0x2200, 0x14 bytes), the timer

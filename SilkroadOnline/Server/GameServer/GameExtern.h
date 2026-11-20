@@ -126,7 +126,6 @@ class CDisplayWindowGame;       // 0xD6A980 sub_41CEC0
 class CManager_D6A98C;          // 0xD6A98C sub_41CEE0
 class CManager_D6A9A0;          // 0xD6A9A0 sub_41CE80
 class CManager_D6A998;          // 0xD6A998 sub_41CE60
-class CManager_D6A950;          // 0xD6A950 sub_41BC80 (the overlapped job results)
 class CManager_D6A9B0;          // 0xD6A9B0
 class CManager_D6A9B4;          // 0xD6A9B4
 class CGameAI;                  // 0xD6A96C
@@ -135,7 +134,6 @@ class CGuildWarManager;         // 0xD6A988
 extern CPartyManager*   g_pPartyManager;        // 0xD6A990
 extern CFMarketManager* g_pFMarketManager;      // 0xD6A954
 extern CGuildManager*   g_pGuildManager;        // 0xD6A994
-extern CManager_D6A950* g_pManager_D6A950;      // 0xD6A950
 
 // sub_41BAA0
 inline CPartyManager* GetSingleton_CPartyManager()
@@ -190,14 +188,6 @@ GAME_SINGLETON_GETTER(CBattleArenaManager, GetSingleton_CBattleArenaManager,
 GAME_SINGLETON_GETTER(CGuildWarManager, GetSingleton_CGuildWarManager,
                       g_pGuildWarManager)                                               // 0x41D2E0
 GAME_SINGLETON_GETTER(CManager_D6A9B4, GetSingleton_D6A9B4, g_pManager_D6A9B4)         // 0x41D300
-
-// sub_41BC80
-inline CManager_D6A950* GetSingleton_D6A950()
-{
-    if (!g_pManager_D6A950)
-        BSAssertFail();
-    return g_pManager_D6A950;
-}
 
 // sub_41BC40
 inline CGameAI* GetSingleton_CGameAI()
@@ -384,8 +374,6 @@ void GameMsg_5F7730(CGameWorldMgr* pMgr, CMsg* pMsg);           // 0xBC10
 void GameMsg_419520(CMsg* pMsg);                                // 0xBCDC
 void GameMsg_41A9C0(CMsg* pMsg);                                // 0xBCE6
 void GameMsg_41B3C0(CMsg* pMsg);                                // 0xBD1B
-// sub_46F2D0: the result of an overlapped job (ID, packet) to the manager 0xD6A950.
-void OverlappedJob_OnResult(CManager_D6A950* pMgr, DWORD dwJobID, CMsg* pMsg);
 // The 0x3167 packet: the entry of the silkmall (sub_865D50 gets the BYTE).
 void SilkmallChild_OnMsg(void* pChild, BYTE byValue);
 // sub_5F8620: the packet to every player of the game worlds.
