@@ -1,7 +1,6 @@
 #pragma once
 
-// Entry of the division window the button shows (name, recommendation, ping); defined with the
-// division window.
+// Entry of the division window the button shows (Launcher/DivisionStatus.h).
 struct DIVISION_STATUS;
 
 // Messages between the division window and its buttons.

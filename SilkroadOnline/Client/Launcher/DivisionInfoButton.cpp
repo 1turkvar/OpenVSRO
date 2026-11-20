@@ -2,8 +2,14 @@
 
 #include "Launcher/DivisionInfoButton.h"
 
+#include <stdio.h>
+#include <string.h>
+
 #include "Launcher/BSClientDlg.h"
+#include "Launcher/DivisionStatus.h"
+#include "Launcher/LauncherConfig.h"
 #include "Launcher/MemDC.h"
+#include "Launcher/TextStringManager.h"
 
 namespace
 {
@@ -14,6 +20,20 @@ namespace
         BG_ROW_Y        = 50,
         BG_ROW_HEIGHT   = 21,
     };
+
+    // Elements of launcher\refresources.txt.
+    enum
+    {
+        REF_DIVISION_LIST       = 9,
+        REF_DIVISION_NAME       = 2011,
+        REF_DIVISION_PING       = 2012,
+        REF_DIVISION_ADVICE     = 2013,
+    };
+
+    // A division is recommended with a ping from 1 to under 500 ms; from 100000 it is "N/A".
+    const float PING_MIN_RECOMMENDED    = 1.0f;
+    const double PING_MAX_RECOMMENDED   = 500.0;
+    const float PING_NO_ANSWER          = 100000.0f;
 }
 
 CDivisionInfoButton::CDivisionInfoButton(BYTE byIndex, DIVISION_STATUS* pStatus)
@@ -71,17 +91,70 @@ BOOL CDivisionInfoButton::DrawBackground()
                   BG_ROW_HEIGHT * m_byIndex + BG_ROW_Y, SRCCOPY);
 }
 
+void CDivisionInfoButton::DrawItem(LPDRAWITEMSTRUCT lpDrawItemStruct)
+{
+    // The list's rectangle is fetched and not used.
+    GetRefRect(REF_DIVISION_LIST);
+
+    HDC hDC = lpDrawItemStruct->hDC;
+    BitBlt(hDC, 0, 0, m_rcClient.right - m_rcClient.left, m_rcClient.bottom - m_rcClient.top,
+           m_dcBack.m_hDC, 0, 0, SRCCOPY);
+    SetBkMode(hDC, TRANSPARENT);
+    SetTextColor(hDC, RGB(255, 255, 255));
+    m_hOldFont = SelectObject(hDC, m_hFont);
+    SetTextColor(hDC, RGB(255, 255, 255));
+
+    WORD wNameLength = (WORD)m_pStatus->strName.size();
+    LString strRecommended = g_TextStringManager.GetText("UILM_STT_DIVISION_RECOMMENDATION");
+    LString strNotRecommended =
+        g_TextStringManager.GetText("UILM_STT_DIVISION_NOT_RECOMMENDATION");
+
+    // Name, ping (right aligned at the element's width) and recommendation, each from its
+    // element's x.
+    REF_RECT ref = GetRefRect(REF_DIVISION_NAME);
+    RECT rc;
+    rc.left = ref.nX;
+    rc.top = m_rcClient.top;
+    rc.right = m_rcClient.right - m_rcClient.left;
+    rc.bottom = m_rcClient.bottom;
+    DrawTextA(hDC, m_pStatus->strName.c_str(), wNameLength, &rc, DT_SINGLELINE | DT_VCENTER);
+
+    ref = GetRefRect(REF_DIVISION_PING);
+    char szPing[64];
+    if (m_pStatus->fPing >= PING_NO_ANSWER)
+        sprintf(szPing, "N/A");
+    else
+        sprintf(szPing, "%d ms", (int)m_pStatus->fPing);
+    rc.left = ref.nX;
+    rc.top = m_rcClient.top;
+    rc.right = ref.nWidth;
+    rc.bottom = m_rcClient.bottom;
+    DrawTextA(hDC, szPing, (WORD)strlen(szPing), &rc, DT_SINGLELINE | DT_VCENTER | DT_RIGHT);
+
+    ref = GetRefRect(REF_DIVISION_ADVICE);
+    const LString* pstrAdvice;
+    if (m_pStatus->fPing >= PING_MIN_RECOMMENDED && m_pStatus->fPing < PING_MAX_RECOMMENDED)
+        pstrAdvice = &strRecommended;
+    else
+        pstrAdvice = &strNotRecommended;
+    rc.left = ref.nX;
+    rc.top = m_rcClient.top;
+    rc.right = m_rcClient.right - m_rcClient.left;
+    rc.bottom = m_rcClient.bottom;
+    DrawTextA(hDC, pstrAdvice->c_str(), (WORD)pstrAdvice->size(), &rc,
+              DT_SINGLELINE | DT_VCENTER);
+
+    SelectObject(hDC, m_hOldFont);
+    if (m_bSelected == TRUE)
+    {
+        BitBlt(hDC, 15, 5, m_rcClient.right - m_rcClient.left, m_rcClient.bottom - m_rcClient.top,
+               m_dcSelect.m_hDC, 0, 0, SRCCOPY);
+    }
+}
+
 void CDivisionInfoButton::OnMouseMove(UINT nFlags, CPoint point)
 {
-    if (!m_bTracking)
-    {
-        TRACKMOUSEEVENT tme;
-        tme.cbSize = sizeof(tme);
-        tme.hwndTrack = m_hWnd;
-        tme.dwFlags = TME_HOVER | TME_LEAVE;
-        tme.dwHoverTime = 1;
-        m_bTracking = TrackMouseEvent(&tme);
-    }
+    TrackMouseHover(m_hWnd, m_bTracking);
     CButton::OnMouseMove(nFlags, point);
 }
 
