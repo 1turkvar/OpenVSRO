@@ -37,9 +37,9 @@ public:
     // groups), the values; FALSE (only the owner set) when there is nothing to update.
     BOOL Init(DWORD dwJID, CDBRecord* pRecord, DWORD dw2C, CGItem* pItem);
     // sub_439670 (job in eax; DB_Insert_Skill): slot 1 of the item, 0 without one.
-    DWORD GetItemSlot1();
+    DWORD GetItemRefObjID();
     // sub_439690 (job in eax; sub_468F00): slot 319 of the item, 0 without one.
-    __int64 GetItemSlot319();
+    __int64 GetItemSerial();
 
 private:
     // sub_439590 (job in edi): the UPDATE text of the record; FALSE when it cannot be built or

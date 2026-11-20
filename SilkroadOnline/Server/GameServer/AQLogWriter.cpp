@@ -42,30 +42,30 @@ _LogChar::_LogChar()
 
 void _LogChar::MakeQuery(std::string* pstrQuery)
 {
-    FormatLogQuery(pstrQuery, "{CALL _ADDLOGCHAR (%d,%u,%d,%d,'%s','%s')}", m_dwCharID, m_by0C,
-                   m_dw10, m_dw14, m_str18.c_str(), m_str34.c_str());
+    FormatLogQuery(pstrQuery, "{CALL _ADDLOGCHAR (%d,%u,%d,%d,'%s','%s')}", m_dwCharID, m_byOperation,
+                   m_dwData1, m_dwData2, m_strPos.c_str(), m_strDesc.c_str());
 }
 
 void _LogChar::Reset()
 {
     m_nKind = 0;
     m_dwCharID = 0;
-    m_by0C = 0;
-    m_dw10 = 0;
-    m_dw14 = 0;
-    m_str18.clear();
-    m_str34.clear();
+    m_byOperation = 0;
+    m_dwData1 = 0;
+    m_dwData2 = 0;
+    m_strPos.clear();
+    m_strDesc.clear();
 }
 
 void _LogChar::Assign(const _LogChar& src)
 {
     m_nKind = src.m_nKind;
     m_dwCharID = src.m_dwCharID;
-    m_by0C = src.m_by0C;
-    m_dw10 = src.m_dw10;
-    m_dw14 = src.m_dw14;
-    m_str18.assign(src.m_str18, 0, std::string::npos);
-    m_str34.assign(src.m_str34, 0, std::string::npos);
+    m_byOperation = src.m_byOperation;
+    m_dwData1 = src.m_dwData1;
+    m_dwData2 = src.m_dwData2;
+    m_strPos.assign(src.m_strPos, 0, std::string::npos);
+    m_strDesc.assign(src.m_strDesc, 0, std::string::npos);
 }
 
 _LogItem::_LogItem()
@@ -77,47 +77,47 @@ void _LogItem::MakeQuery(std::string* pstrQuery)
 {
     FormatLogQuery(pstrQuery,
                    "{CALL _ADDLOGITEM (%d,%d,%I64d,%d, %u,%u,%u,%u, '%s','%s', %I64d)}",
-                   m_dwCharID, m_dw0C, m_dw10, m_dw14, m_dw18, m_ab1C[0], m_ab1C[1], m_ab1C[2],
-                   m_ab1C[3], m_str28.c_str(), m_str44.c_str(), m_dw20, m_dw24);
+                   m_dwCharID, m_dwRefItemID, m_dwSerialLow, m_dwSerialHigh, m_dwData, m_abyStorageOpFromTo[0], m_abyStorageOpFromTo[1], m_abyStorageOpFromTo[2],
+                   m_abyStorageOpFromTo[3], m_strPos.c_str(), m_strDesc.c_str(), m_dwGoldLow, m_dwGoldHigh);
 }
 
 void _LogItem::Reset()
 {
     m_nKind = 1;
     m_dwCharID = 0;
-    m_dw0C = 0;
-    m_ab1C[0] = 0;
-    m_ab1C[1] = 0;
-    m_ab1C[2] = 0;
-    m_ab1C[3] = 0;
-    m_dw18 = 0;
-    m_dw20 = 0;
-    m_dw24 = 0;
+    m_dwRefItemID = 0;
+    m_abyStorageOpFromTo[0] = 0;
+    m_abyStorageOpFromTo[1] = 0;
+    m_abyStorageOpFromTo[2] = 0;
+    m_abyStorageOpFromTo[3] = 0;
+    m_dwData = 0;
+    m_dwGoldLow = 0;
+    m_dwGoldHigh = 0;
     m_dw64 = 0;
     m_n68 = 0;
     m_dw78 = 0xFF;
-    m_str28.clear();
-    m_str44.clear();
-    m_dw60 = 0;
+    m_strPos.clear();
+    m_strDesc.clear();
+    m_dwOwnerCharID = 0;
 }
 
 void _LogItem::Assign(const _LogItem& src)
 {
     m_nKind = src.m_nKind;
     m_dwCharID = src.m_dwCharID;
-    m_dw0C = src.m_dw0C;
-    m_dw10 = src.m_dw10;
-    m_dw14 = src.m_dw14;
-    m_dw18 = src.m_dw18;
-    m_ab1C[0] = src.m_ab1C[0];
-    m_ab1C[1] = src.m_ab1C[1];
-    m_ab1C[2] = src.m_ab1C[2];
-    m_ab1C[3] = src.m_ab1C[3];
-    m_dw20 = src.m_dw20;
-    m_dw24 = src.m_dw24;
-    m_str28.assign(src.m_str28, 0, std::string::npos);
-    m_str44.assign(src.m_str44, 0, std::string::npos);
-    m_dw60 = src.m_dw60;
+    m_dwRefItemID = src.m_dwRefItemID;
+    m_dwSerialLow = src.m_dwSerialLow;
+    m_dwSerialHigh = src.m_dwSerialHigh;
+    m_dwData = src.m_dwData;
+    m_abyStorageOpFromTo[0] = src.m_abyStorageOpFromTo[0];
+    m_abyStorageOpFromTo[1] = src.m_abyStorageOpFromTo[1];
+    m_abyStorageOpFromTo[2] = src.m_abyStorageOpFromTo[2];
+    m_abyStorageOpFromTo[3] = src.m_abyStorageOpFromTo[3];
+    m_dwGoldLow = src.m_dwGoldLow;
+    m_dwGoldHigh = src.m_dwGoldHigh;
+    m_strPos.assign(src.m_strPos, 0, std::string::npos);
+    m_strDesc.assign(src.m_strDesc, 0, std::string::npos);
+    m_dwOwnerCharID = src.m_dwOwnerCharID;
     m_dw64 = src.m_dw64;
     m_n68 = src.m_n68;
     m_n70 = src.m_n70;
@@ -132,18 +132,18 @@ _LogSiegeFortress::_LogSiegeFortress()
 void _LogSiegeFortress::MakeQuery(std::string* pstrQuery)
 {
     FormatLogQuery(pstrQuery, "{CALL _ADDLOGSIEGEFORTRESS (%d,%u,%d,%d,%d,'%s')}",
-                   m_dwFortressID, m_by0C, m_dw10, m_dw14, m_dw18, m_str1C.c_str());
+                   m_dwFortressID, m_byOperation, m_dw10, m_dw14, m_dw18, m_strDesc.c_str());
 }
 
 void _LogSiegeFortress::Reset()
 {
     m_nKind = 4;
     m_dwFortressID = 0;
-    m_by0C = 0;
+    m_byOperation = 0;
     m_dw10 = 0;
     m_dw14 = 0;
     m_dw18 = 0;
-    m_str1C.clear();
+    m_strDesc.clear();
 }
 
 _LogServerEvent::_LogServerEvent()
@@ -153,16 +153,16 @@ _LogServerEvent::_LogServerEvent()
 
 void _LogServerEvent::MakeQuery(std::string* pstrQuery)
 {
-    FormatLogQuery(pstrQuery, "{CALL _AddLogServerEvent (%d,%d,'%s')}", m_dwEventID, m_by0C,
-                   m_str10.c_str());
+    FormatLogQuery(pstrQuery, "{CALL _AddLogServerEvent (%d,%d,'%s')}", m_dwEventID, m_byType,
+                   m_strDesc.c_str());
 }
 
 void _LogServerEvent::Reset()
 {
     m_nKind = 5;
     m_dwEventID = 0;
-    m_by0C = 0;
-    m_str10.clear();
+    m_byType = 0;
+    m_strDesc.clear();
 }
 
 _LogSchedule::_LogSchedule()
@@ -176,7 +176,7 @@ void _LogSchedule::MakeQuery(std::string* pstrQuery)
     FormatLogQuery(pstrQuery,
                    "{CALL _AddLogSchedule ('%s', %d, '%s', %d, '%s', "
                    "'%02d-%02d-%02d %02d:%02d:%02d')}",
-                   m_str08.c_str(), m_dw24, m_str28.c_str(), m_dw44, m_str48.c_str(),
+                   m_strModule.c_str(), m_dwServerID, m_strDefine.c_str(), m_dwScheduleID, m_strState.c_str(),
                    now.GetYear(), now.GetMonth(), now.GetDay(), now.GetHour(), now.GetMinute(),
                    now.GetSecond());
 }
@@ -184,21 +184,21 @@ void _LogSchedule::MakeQuery(std::string* pstrQuery)
 void _LogSchedule::Reset()
 {
     m_nKind = 6;
-    m_str08.clear();
-    m_dw24 = 0;
-    m_str28.clear();
-    m_dw44 = 0;
-    m_str48.clear();
+    m_strModule.clear();
+    m_dwServerID = 0;
+    m_strDefine.clear();
+    m_dwScheduleID = 0;
+    m_strState.clear();
 }
 
 void _LogSchedule::Assign(const _LogSchedule& src)
 {
     m_nKind = src.m_nKind;
-    m_str08.assign(src.m_str08, 0, std::string::npos);
-    m_dw24 = src.m_dw24;
-    m_str28.assign(src.m_str28, 0, std::string::npos);
-    m_dw44 = src.m_dw44;
-    m_str48.assign(src.m_str48, 0, std::string::npos);
+    m_strModule.assign(src.m_strModule, 0, std::string::npos);
+    m_dwServerID = src.m_dwServerID;
+    m_strDefine.assign(src.m_strDefine, 0, std::string::npos);
+    m_dwScheduleID = src.m_dwScheduleID;
+    m_strState.assign(src.m_strState, 0, std::string::npos);
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -270,11 +270,11 @@ bool AQ_LogWriter::InitSiegeFortress(const _LogSiegeFortress& log)
     m_LogFortress.Reset();
     m_LogFortress.m_nKind = log.m_nKind;
     m_LogFortress.m_dwFortressID = log.m_dwFortressID;
-    m_LogFortress.m_by0C = log.m_by0C;
+    m_LogFortress.m_byOperation = log.m_byOperation;
     m_LogFortress.m_dw10 = log.m_dw10;
     m_LogFortress.m_dw14 = log.m_dw14;
     m_LogFortress.m_dw18 = log.m_dw18;
-    m_LogFortress.m_str1C.assign(log.m_str1C, 0, std::string::npos);
+    m_LogFortress.m_strDesc.assign(log.m_strDesc, 0, std::string::npos);
     if (!m_LogFortress.m_dwFortressID)
         return false;
     m_pLog = &m_LogFortress;
@@ -288,8 +288,8 @@ bool AQ_LogWriter::InitServerEvent(const _LogServerEvent& log)
     m_LogServerEvent.Reset();
     m_LogServerEvent.m_nKind = log.m_nKind;
     m_LogServerEvent.m_dwEventID = log.m_dwEventID;
-    m_LogServerEvent.m_by0C = log.m_by0C;
-    m_LogServerEvent.m_str10.assign(log.m_str10, 0, std::string::npos);
+    m_LogServerEvent.m_byType = log.m_byType;
+    m_LogServerEvent.m_strDesc.assign(log.m_strDesc, 0, std::string::npos);
     if (!m_LogServerEvent.m_dwEventID)
         return false;
     m_pLog = &m_LogServerEvent;

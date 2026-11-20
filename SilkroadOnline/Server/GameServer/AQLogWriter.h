@@ -40,11 +40,11 @@ public:
 
 public:
     DWORD           m_dwCharID;     // +08 (0: Init fails)
-    BYTE            m_by0C;         // +0C
-    DWORD           m_dw10;         // +10
-    DWORD           m_dw14;         // +14
-    std::string     m_str18;        // +18
-    std::string     m_str34;        // +34
+    BYTE            m_byOperation;  // +0C
+    DWORD           m_dwData1;      // +10
+    DWORD           m_dwData2;      // +14
+    std::string     m_strPos;       // +18
+    std::string     m_strDesc;      // +34
 };
 
 C_ASSERT(sizeof(_LogChar) == 0x50);
@@ -65,24 +65,24 @@ public:
 
 public:
     DWORD           m_dwCharID;     // +08 (0: Init fails)
-    DWORD           m_dw0C;         // +0C
-    DWORD           m_dw10;         // +10
-    DWORD           m_dw14;         // +14
-    DWORD           m_dw18;         // +18
-    BYTE            m_ab1C[4];      // +1C
-    DWORD           m_dw20;         // +20
-    DWORD           m_dw24;         // +24
-    std::string     m_str28;        // +28
-    std::string     m_str44;        // +44
-    DWORD           m_dw60;         // +60
+    DWORD           m_dwRefItemID;  // +0C
+    DWORD           m_dwSerialLow;  // +10
+    DWORD           m_dwSerialHigh; // +14
+    DWORD           m_dwData;       // +18
+    BYTE            m_abyStorageOpFromTo[4]; // +1C
+    DWORD           m_dwGoldLow;    // +20
+    DWORD           m_dwGoldHigh;   // +24
+    std::string     m_strPos;       // +28
+    std::string     m_strDesc;      // +44
+    DWORD           m_dwOwnerCharID; // +60
     DWORD           m_dw64;         // +64
     __int64         m_n68;          // +68
     __int64         m_n70;          // +70
     DWORD           m_dw78;         // +78 0xFF after Reset
 };
 
-C_ASSERT(FIELD_OFFSET(_LogItem, m_str28) == 0x28);
-C_ASSERT(FIELD_OFFSET(_LogItem, m_dw60) == 0x60);
+C_ASSERT(FIELD_OFFSET(_LogItem, m_strPos) == 0x28);
+C_ASSERT(FIELD_OFFSET(_LogItem, m_dwOwnerCharID) == 0x60);
 C_ASSERT(FIELD_OFFSET(_LogItem, m_dw78) == 0x78);
 C_ASSERT(sizeof(_LogItem) == 0x80);
 
@@ -100,11 +100,11 @@ public:
 
 public:
     DWORD           m_dwFortressID; // +08 (0: Init fails)
-    BYTE            m_by0C;         // +0C
+    BYTE            m_byOperation;  // +0C
     DWORD           m_dw10;         // +10
     DWORD           m_dw14;         // +14
     DWORD           m_dw18;         // +18
-    std::string     m_str1C;        // +1C
+    std::string     m_strDesc;      // +1C
 };
 
 C_ASSERT(sizeof(_LogSiegeFortress) == 0x38);
@@ -123,8 +123,8 @@ public:
 
 public:
     DWORD           m_dwEventID;    // +08 (0: Init fails)
-    BYTE            m_by0C;         // +0C
-    std::string     m_str10;        // +10
+    BYTE            m_byType;       // +0C
+    std::string     m_strDesc;      // +10
 };
 
 C_ASSERT(sizeof(_LogServerEvent) == 0x2C);
@@ -144,11 +144,11 @@ public:
     void Assign(const _LogSchedule& src);
 
 public:
-    std::string     m_str08;        // +08
-    DWORD           m_dw24;         // +24
-    std::string     m_str28;        // +28
-    DWORD           m_dw44;         // +44
-    std::string     m_str48;        // +48
+    std::string     m_strModule;    // +08
+    DWORD           m_dwServerID;   // +24
+    std::string     m_strDefine;    // +28
+    DWORD           m_dwScheduleID; // +44
+    std::string     m_strState;     // +48
 };
 
 C_ASSERT(sizeof(_LogSchedule) == 0x64);

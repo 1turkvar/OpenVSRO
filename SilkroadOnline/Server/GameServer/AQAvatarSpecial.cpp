@@ -92,14 +92,14 @@ BOOL AQ_AvatarSpecial::BuildQuery(CDBRecord* pRecord)
     return m_strQuery.size() != 0;
 }
 
-DWORD AQ_AvatarSpecial::GetItemSlot1()
+DWORD AQ_AvatarSpecial::GetItemRefObjID()
 {
     if (!m_pItem)
         return 0;
     return GItem_GetRefObjID(m_pItem);
 }
 
-__int64 AQ_AvatarSpecial::GetItemSlot319()
+__int64 AQ_AvatarSpecial::GetItemSerial()
 {
     if (!m_pItem)
         return 0;

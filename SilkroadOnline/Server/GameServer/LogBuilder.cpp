@@ -371,13 +371,13 @@ void CLogBuilder::LogSiegeFortress(DWORD dwFortressID, const char* pszDesc, BYTE
     if (!dwFortressID)
         return;
     _LogSiegeFortress log;
-    log.m_by0C = byOperation;
+    log.m_byOperation = byOperation;
     log.m_dwFortressID = dwFortressID;
     log.m_dw10 = dw10;
     log.m_dw14 = dw14;
     log.m_dw18 = dw18;
     if (pszDesc)
-        log.m_str1C.assign(pszDesc, strlen(pszDesc));
+        log.m_strDesc.assign(pszDesc, strlen(pszDesc));
     PostSiegeFortressLog(&log);
 }
 
@@ -387,9 +387,9 @@ void CLogBuilder::LogServerEvent(DWORD dwEventID, const char* pszDesc)
         return;
     _LogServerEvent log;
     log.m_dwEventID = dwEventID;
-    log.m_by0C = 4;
+    log.m_byType = 4;
     if (pszDesc)
-        log.m_str10.assign(pszDesc, strlen(pszDesc));
+        log.m_strDesc.assign(pszDesc, strlen(pszDesc));
     PostServerEventLog(&log);
 }
 
@@ -398,11 +398,11 @@ void CLogBuilder::LogSchedule(std::string str08, DWORD dw24, std::string str28, 
 {
     AQ_LogWriter* pJob = AQ_LogWriter::Alloc();
     _LogSchedule log;
-    log.m_str08.assign(str08, 0, std::string::npos);
-    log.m_dw24 = dw24;
-    log.m_str28.assign(str28, 0, std::string::npos);
-    log.m_dw44 = dw44;
-    log.m_str48.assign(str48, 0, std::string::npos);
+    log.m_strModule.assign(str08, 0, std::string::npos);
+    log.m_dwServerID = dw24;
+    log.m_strDefine.assign(str28, 0, std::string::npos);
+    log.m_dwScheduleID = dw44;
+    log.m_strState.assign(str48, 0, std::string::npos);
     if (!pJob->InitSchedule(log))
     {
         pJob->ReturnToPool();
@@ -426,9 +426,9 @@ void CLogBuilder::LogChar(const char* pszDesc, CGObjPC* pPC, BYTE byOperation, D
         return;
     _LogChar log;
     log.m_dwCharID = GObjPC_GetCharID(pPC);
-    log.m_by0C = byOperation;
-    log.m_dw10 = dw10;
-    log.m_dw14 = dw14;
+    log.m_byOperation = byOperation;
+    log.m_dwData1 = dw10;
+    log.m_dwData2 = dw14;
     FillCharLog(&log, pszDesc, pPC);
     PostCharLog(&log);
 }
@@ -439,10 +439,10 @@ void CLogBuilder::LogCharByID(const char* pszDesc, DWORD dwCharID, BYTE byOperat
     if (!dwCharID)
         return;
     _LogChar log;
-    log.m_by0C = byOperation;
-    log.m_dw10 = dw10;
+    log.m_byOperation = byOperation;
+    log.m_dwData1 = dw10;
     log.m_dwCharID = dwCharID;
-    log.m_dw14 = dw14;
+    log.m_dwData2 = dw14;
     FillCharLog(&log, pszDesc, NULL);
     PostCharLog(&log);
 }
@@ -491,31 +491,31 @@ void CLogBuilder::FillCharLog(_LogChar* pLog, const char* pszDesc, CGObjPC* pPC)
     CGObjChar* pChar = (CGObjChar*)pPC;
     char szText[0x400];
     szText[0] = 0;
-    switch (pLog->m_by0C)
+    switch (pLog->m_byOperation)
     {
     case 9:
         if (StringCchPrintfA(szText, sizeof(szText), "%I64d",
                              GObjPC_GetRecord(pPC)->RemainGold) != S_OK)
             BSAssertFail();
-        pLog->m_str34 = szText;
-        FormatPosition(&pLog->m_str18, (CGObj*)pPC);
+        pLog->m_strDesc = szText;
+        FormatPosition(&pLog->m_strPos, (CGObj*)pPC);
         break;
     case 11:
         if (StringCchPrintfA(szText, sizeof(szText), "%I64d",
                              GObjPC_GetRecord(pPC)->RemainGold) != S_OK)
             BSAssertFail();
-        pLog->m_str34 = szText;
+        pLog->m_strDesc = szText;
         break;
     case 19:
     {
         // +10 is the other player itself.
-        CGObjChar* pOther = (CGObjChar*)pLog->m_dw10;
+        CGObjChar* pOther = (CGObjChar*)pLog->m_dwData1;
         if (!pOther || !GObjChar_IsPC(pOther))
         {
             BSAssertFail();
             return;
         }
-        if (pLog->m_dw14 == 5)
+        if (pLog->m_dwData2 == 5)
         {
             std::string strMyGuild("unknown guild");
             std::string strHisGuild("unknown guild");
@@ -531,23 +531,23 @@ void CLogBuilder::FillCharLog(_LogChar* pLog, const char* pszDesc, CGObjPC* pPC)
             if (FormatPlayerVsPlayer(szText, pChar, pOther) != S_OK)
                 BSAssertFail();
         }
-        FormatPosition(&pLog->m_str18, (CGObj*)pPC);
-        pLog->m_str34 = szText;
+        FormatPosition(&pLog->m_strPos, (CGObj*)pPC);
+        pLog->m_strDesc = szText;
         break;
     }
     case 20:
     case 101:
     {
-        CGObjChar* pObj = Game_FindObjectByID(pLog->m_dw10);
+        CGObjChar* pObj = Game_FindObjectByID(pLog->m_dwData1);
         if (!pObj || !GObj_IsChar((CGObj*)pObj))
         {
-            pLog->m_str34 = "By Unknown Object";
+            pLog->m_strDesc = "By Unknown Object";
         }
         else if (GObjChar_IsPC(pObj))
         {
             if (FormatPlayerVsPlayer(szText, pChar, pObj) != S_OK)
                 BSAssertFail();
-            pLog->m_str34 = szText;
+            pLog->m_strDesc = szText;
         }
         else if (GObj_IsMercenary((CGObj*)pObj) != 1)
         {
@@ -557,7 +557,7 @@ void CLogBuilder::FillCharLog(_LogChar* pLog, const char* pszDesc, CGObjPC* pPC)
                                  mine.strJob.c_str(), mine.strMurder.c_str(),
                                  mine.strTeam.c_str(), GObj_GetName((CGObj*)pObj)) != S_OK)
                 BSAssertFail();
-            pLog->m_str34 = szText;
+            pLog->m_strDesc = szText;
         }
         else
         {
@@ -573,18 +573,18 @@ void CLogBuilder::FillCharLog(_LogChar* pLog, const char* pszDesc, CGObjPC* pPC)
             if (StringCchPrintfA(szText, sizeof(szText), "[His(%s) guild:[%s]", strName.c_str(),
                                  strGuild.c_str()) == S_OK)
                 BSAssertFail();
-            pLog->m_str34 = szText;
+            pLog->m_strDesc = szText;
         }
-        FormatPosition(&pLog->m_str18, (CGObj*)pPC);
+        FormatPosition(&pLog->m_strPos, (CGObj*)pPC);
         break;
     }
     case 21:
-        if (pLog->m_dw10 == 3 && pLog->m_dw14)
+        if (pLog->m_dwData1 == 3 && pLog->m_dwData2)
         {
-            pLog->m_str34 = "Unknown(^^;)";
-            CGObjChar* pObj = Game_FindObjectByID(pLog->m_dw14);
+            pLog->m_strDesc = "Unknown(^^;)";
+            CGObjChar* pObj = Game_FindObjectByID(pLog->m_dwData2);
             if (pObj)
-                pLog->m_str34 = GObj_GetName((CGObj*)pObj);
+                pLog->m_strDesc = GObj_GetName((CGObj*)pObj);
         }
         break;
     case 60:
@@ -592,7 +592,7 @@ void CLogBuilder::FillCharLog(_LogChar* pLog, const char* pszDesc, CGObjPC* pPC)
     case 61:
     case 104:
         if (pszDesc && lstrlenA(pszDesc) > 0)
-            pLog->m_str34 = pszDesc;
+            pLog->m_strDesc = pszDesc;
         else
             BSAssertFail();
         break;
@@ -600,11 +600,11 @@ void CLogBuilder::FillCharLog(_LogChar* pLog, const char* pszDesc, CGObjPC* pPC)
     case 107:
         if (pszDesc && lstrlenA(pszDesc) > 0)
         {
-            pLog->m_str34 = pszDesc;
+            pLog->m_strDesc = pszDesc;
         }
         else
         {
-            pLog->m_str34 = "unknown";
+            pLog->m_strDesc = "unknown";
             BSAssertFail();
         }
         break;
@@ -613,14 +613,14 @@ void CLogBuilder::FillCharLog(_LogChar* pLog, const char* pszDesc, CGObjPC* pPC)
         std::string strGuild;
         GObjChar_GetGuildName(pChar, &strGuild);
         if (StringCchPrintfA(szText, sizeof(szText), "Invested %d SP to guild [%s]",
-                             pLog->m_dw10, strGuild.c_str()) != S_OK)
+                             pLog->m_dwData1, strGuild.c_str()) != S_OK)
             BSAssertFail();
-        pLog->m_str34 = szText;
+        pLog->m_strDesc = szText;
         break;
     }
     case 75:
     {
-        const CInstanceGuildWar* pWar = (const CInstanceGuildWar*)pLog->m_dw10;
+        const CInstanceGuildWar* pWar = (const CInstanceGuildWar*)pLog->m_dwData1;
         if (!pWar)
         {
             BSAssertFail();
@@ -634,37 +634,37 @@ void CLogBuilder::FillCharLog(_LogChar* pLog, const char* pszDesc, CGObjPC* pPC)
                              pWar->WarEndTime.second, pWar->LodgedGold,
                              g_adwGuildWarVictoryPoint[pWar->VictoryPointIndex]) != S_OK)
             BSAssertFail();
-        pLog->m_str34 = szText;
+        pLog->m_strDesc = szText;
         break;
     }
     case 76:
     {
-        const CInstanceGuildWar* pWar = (const CInstanceGuildWar*)pLog->m_dw10;
+        const CInstanceGuildWar* pWar = (const CInstanceGuildWar*)pLog->m_dwData1;
         if (!pWar)
         {
             BSAssertFail();
             return;
         }
         if (StringCchPrintfA(szText, sizeof(szText), "GuildWar Guild[%d,%d] Surrendered Guild[%d]",
-                             pWar->Guild[0], pWar->Guild[1], pLog->m_dw14) != S_OK)
+                             pWar->Guild[0], pWar->Guild[1], pLog->m_dwData2) != S_OK)
             BSAssertFail();
-        pLog->m_str34 = szText;
+        pLog->m_strDesc = szText;
         break;
     }
     case 77:
     {
         // +14 is the name of the winner.
-        const CInstanceGuildWar* pWar = (const CInstanceGuildWar*)pLog->m_dw10;
+        const CInstanceGuildWar* pWar = (const CInstanceGuildWar*)pLog->m_dwData1;
         if (!pWar)
         {
             BSAssertFail();
             return;
         }
         HRESULT hr;
-        if (pLog->m_dw14)
+        if (pLog->m_dwData2)
         {
             hr = StringCchPrintfA(szText, sizeof(szText), "GuildWar Guild[%d,%d] Winner[%s]",
-                                  pWar->Guild[0], pWar->Guild[1], (const char*)pLog->m_dw14);
+                                  pWar->Guild[0], pWar->Guild[1], (const char*)pLog->m_dwData2);
         }
         else
         {
@@ -674,48 +674,48 @@ void CLogBuilder::FillCharLog(_LogChar* pLog, const char* pszDesc, CGObjPC* pPC)
         }
         if (hr != S_OK)
             BSAssertFail();
-        pLog->m_str34 = szText;
+        pLog->m_strDesc = szText;
         break;
     }
     case 80:
-        pLog->m_str34 = pszDesc;
+        pLog->m_strDesc = pszDesc;
         break;
     case 82:
-        StringCchPrintfA(szText, sizeof(szText), "Mercenary Count[%d]", pLog->m_dw14);
-        pLog->m_str34 = szText;
+        StringCchPrintfA(szText, sizeof(szText), "Mercenary Count[%d]", pLog->m_dwData2);
+        pLog->m_strDesc = szText;
         break;
     case 85:
-        pLog->m_str34 = pszDesc;
+        pLog->m_strDesc = pszDesc;
         break;
     case 93:
     case 94:
     case 95:
         if (!pszDesc)
             BSAssertFail();
-        pLog->m_str34 = pszDesc;
+        pLog->m_strDesc = pszDesc;
         break;
     case 96:
         if (StringCchPrintfA(szText, sizeof(szText), "Trijob Reward Received: %u gold",
-                             pLog->m_dw10) != S_OK)
+                             pLog->m_dwData1) != S_OK)
             BSAssertFail();
-        pLog->m_str34 = szText;
+        pLog->m_strDesc = szText;
         break;
     case 97:
         if (StringCchPrintfA(szText, sizeof(szText),
-                             "Trader Contributed to hunter guild: %u gold", pLog->m_dw10) != S_OK)
+                             "Trader Contributed to hunter guild: %u gold", pLog->m_dwData1) != S_OK)
             BSAssertFail();
-        pLog->m_str34 = szText;
+        pLog->m_strDesc = szText;
         break;
     case 100:
-        FormatPosition(&pLog->m_str18, (CGObj*)pPC);
+        FormatPosition(&pLog->m_strPos, (CGObj*)pPC);
         break;
     case 106:
     {
         char szCamp[0x400];
         memset(szCamp, 0, sizeof(szCamp));
-        if (StringCchPrintfA(szCamp, sizeof(szCamp), "CampID : %d", pLog->m_dw10) != S_OK)
+        if (StringCchPrintfA(szCamp, sizeof(szCamp), "CampID : %d", pLog->m_dwData1) != S_OK)
             BSAssertFail();
-        pLog->m_str34 = szCamp;
+        pLog->m_strDesc = szCamp;
         break;
     }
     case 210:
@@ -726,23 +726,23 @@ void CLogBuilder::FillCharLog(_LogChar* pLog, const char* pszDesc, CGObjPC* pPC)
     case 219:
         // The (empty) text buffer; the description follows below.
         if (pszDesc && lstrlenA(pszDesc) > 0)
-            pLog->m_str34 = szText;
+            pLog->m_strDesc = szText;
         break;
     case 211:
     case 212:
         if (pszDesc && lstrlenA(pszDesc))
-            StringCchPrintfA(szText, sizeof(szText), "%s,%d", pszDesc, pLog->m_dw10);
+            StringCchPrintfA(szText, sizeof(szText), "%s,%d", pszDesc, pLog->m_dwData1);
         else
-            StringCchPrintfA(szText, sizeof(szText), "##Nonamed##,%d", pLog->m_dw10);
-        pLog->m_str34 = szText;
+            StringCchPrintfA(szText, sizeof(szText), "##Nonamed##,%d", pLog->m_dwData1);
+        pLog->m_strDesc = szText;
         break;
     case 215:
     {
         // A pet (+14, the object) was killed by the object +10; both values are cleared.
-        CGObjChar* pPet = (CGObjChar*)pLog->m_dw14;
-        CGObjChar* pKiller = Game_FindObjectByID(pLog->m_dw10);
-        pLog->m_dw14 = 0;
-        pLog->m_dw10 = 0;
+        CGObjChar* pPet = (CGObjChar*)pLog->m_dwData2;
+        CGObjChar* pKiller = Game_FindObjectByID(pLog->m_dwData1);
+        pLog->m_dwData2 = 0;
+        pLog->m_dwData1 = 0;
         if (!pPet || GObjChar_IsSilkPet(pPet) == 1)
             return;
         if (!GObjChar_IsGoldPet(pPet))
@@ -801,8 +801,8 @@ void CLogBuilder::FillCharLog(_LogChar* pLog, const char* pszDesc, CGObjPC* pPC)
                                  GObj_GetRefObjID((CGObj*)pKiller));
             }
         }
-        pLog->m_str34 = szText;
-        FormatPosition(&pLog->m_str18, (CGObj*)pPC);
+        pLog->m_strDesc = szText;
+        FormatPosition(&pLog->m_strPos, (CGObj*)pPC);
         break;
     }
     case 235:
@@ -810,38 +810,38 @@ void CLogBuilder::FillCharLog(_LogChar* pLog, const char* pszDesc, CGObjPC* pPC)
     {
         // +10 is the fortress ID; the description is the item name.
         RefSiegeFortress* pFortress = GameReferenceData_FindSiegeFortress(
-            GetSingleton_CGameReferenceData(), (int)pLog->m_dw10);
+            GetSingleton_CGameReferenceData(), (int)pLog->m_dwData1);
         if (!pFortress)
         {
             BSAssertFail();
-            if (pLog->m_by0C == 235)
+            if (pLog->m_byOperation == 235)
                 LogPrintf(0x2000001, "[LOG_CHAREVENT_SIEGE_FORTRESS_REWARD_ADD_SUCCESS_ITEM] Not "
-                          "found SiegeFortress information!!. FortressID : %d", pLog->m_dw10);
+                          "found SiegeFortress information!!. FortressID : %d", pLog->m_dwData1);
             else
                 LogPrintf(0x2000001, "[LOG_CHAREVENT_SIEGE_FORTRESS_REWARD_ADD_FAILED_ITEM] Not "
-                          "found SiegeFortress information!!. FortressID : %d", pLog->m_dw10);
+                          "found SiegeFortress information!!. FortressID : %d", pLog->m_dwData1);
             break;
         }
         if (StringCchPrintfA(szText, sizeof(szText), "FortressName : %s, ItemName : %s",
                              pFortress->CodeName128.c_str(), pszDesc) != S_OK)
             BSAssertFail();
         else
-            pLog->m_str34 = szText;
+            pLog->m_strDesc = szText;
         break;
     }
     case 237:
-        pLog->m_str34 = szText;
+        pLog->m_strDesc = szText;
         break;
     case 243:
         if (pszDesc && lstrlenA(pszDesc) > 0)
-            pLog->m_str34 = pszDesc;
+            pLog->m_strDesc = pszDesc;
         else
             BSAssertFail();
-        FormatPosition(&pLog->m_str18, (CGObj*)pPC);
+        FormatPosition(&pLog->m_strPos, (CGObj*)pPC);
         break;
     }
-    if (!pLog->m_str34.size() && pszDesc && lstrlenA(pszDesc) > 0)
-        pLog->m_str34 = pszDesc;
+    if (!pLog->m_strDesc.size() && pszDesc && lstrlenA(pszDesc) > 0)
+        pLog->m_strDesc = pszDesc;
 }
 
 RefSiegeFortress* GameReferenceData_FindSiegeFortress(CGameReferenceData* pRef,
@@ -869,15 +869,15 @@ void CLogBuilder::LogItem(CGObjChar* pChar, CGObjChar* pOther, BYTE byOperation,
     if (!pChar || !GObjChar_IsPC(pChar))
         return;
     _LogItem log;
-    log.m_ab1C[1] = byOperation;
-    log.m_ab1C[0] = 0xFF;
+    log.m_abyStorageOpFromTo[1] = byOperation;
+    log.m_abyStorageOpFromTo[0] = 0xFF;
     log.m_dwCharID = GObjPC_GetCharID((CGObjPC*)pChar);
-    log.m_ab1C[2] = byFrom;
-    log.m_ab1C[3] = byTo;
+    log.m_abyStorageOpFromTo[2] = byFrom;
+    log.m_abyStorageOpFromTo[3] = byTo;
     log.m_dw64 = dw64;
     log.m_n68 = n68;
-    log.m_dw10 = 0;
-    log.m_dw14 = 0;
+    log.m_dwSerialLow = 0;
+    log.m_dwSerialHigh = 0;
     log.m_n70 = n70;
     BOOL bFilled;
     try
@@ -886,7 +886,7 @@ void CLogBuilder::LogItem(CGObjChar* pChar, CGObjChar* pOther, BYTE byOperation,
     }
     catch (...)
     {
-        log.m_str44 = "could not write by exception";
+        log.m_strDesc = "could not write by exception";
         bFilled = TRUE;
     }
     if (bFilled)
@@ -906,20 +906,20 @@ void CLogBuilder::LogStorageUpdate(STORAGE_UPDATE* pUpdate)
     BYTE by1C;
     GetStorageLogOperation(&byLogOp, &by1C, pUpdate->m_byMoveType, pUpdate->m_byOperation);
     _LogItem log;
-    log.m_ab1C[1] = byLogOp;
-    log.m_ab1C[0] = by1C;
+    log.m_abyStorageOpFromTo[1] = byLogOp;
+    log.m_abyStorageOpFromTo[0] = by1C;
     log.m_dwCharID = GObjPC_GetCharID(pPC);
-    log.m_ab1C[2] = pUpdate->m_bySrcSlot;
-    log.m_ab1C[3] = pUpdate->m_bySlot;
+    log.m_abyStorageOpFromTo[2] = pUpdate->m_bySrcSlot;
+    log.m_abyStorageOpFromTo[3] = pUpdate->m_bySlot;
     log.m_dw64 = (int)(short)pUpdate->m_wCount;
     log.m_n68 = pUpdate->m_List.anValue[0];
     log.m_n70 = *(const __int64*)&pUpdate->m_adwParam[4];
-    log.m_dw18 = (DWORD)(DWORD_PTR)pUpdate;
+    log.m_dwData = (DWORD)(DWORD_PTR)pUpdate;
     log.m_dw78 = pUpdate->m_by08;
-    log.m_dw10 = (DWORD)pUpdate->m_nItemSerial;
-    log.m_dw14 = (DWORD)(pUpdate->m_nItemSerial >> 32);
+    log.m_dwSerialLow = (DWORD)pUpdate->m_nItemSerial;
+    log.m_dwSerialHigh = (DWORD)(pUpdate->m_nItemSerial >> 32);
     if (pOwner)
-        log.m_dw60 = GObjPC_GetCharID((CGObjPC*)pOwner);
+        log.m_dwOwnerCharID = GObjPC_GetCharID((CGObjPC*)pOwner);
     BOOL bFilled;
     try
     {
@@ -928,7 +928,7 @@ void CLogBuilder::LogStorageUpdate(STORAGE_UPDATE* pUpdate)
     }
     catch (...)
     {
-        log.m_str44 = "could not write by exception";
+        log.m_strDesc = "could not write by exception";
         bFilled = TRUE;
     }
     if (bFilled)
@@ -940,31 +940,31 @@ void CLogBuilder::LogOpenMarketGoods(BYTE byOperation, CGObjPC* pPC, openmarket_
     if (!pPC || !GObjChar_IsPC((CGObjChar*)pPC))
         return;
     _LogItem log;
-    log.m_ab1C[1] = byOperation;
-    log.m_ab1C[0] = 0xFF;
-    log.m_dw0C = pGoods->RefItemID;
-    log.m_dw18 = pGoods->PersnalID;
+    log.m_abyStorageOpFromTo[1] = byOperation;
+    log.m_abyStorageOpFromTo[0] = 0xFF;
+    log.m_dwRefItemID = pGoods->RefItemID;
+    log.m_dwData = pGoods->PersnalID;
     log.m_dw64 = pGoods->SellCnt;
-    log.m_dw20 = (DWORD)pGoods->Price;
-    log.m_dw24 = (DWORD)(pGoods->Price >> 32);
-    log.m_dw10 = (DWORD)pGoods->Serial64;
-    log.m_dw14 = (DWORD)(pGoods->Serial64 >> 32);
+    log.m_dwGoldLow = (DWORD)pGoods->Price;
+    log.m_dwGoldHigh = (DWORD)(pGoods->Price >> 32);
+    log.m_dwSerialLow = (DWORD)pGoods->Serial64;
+    log.m_dwSerialHigh = (DWORD)(pGoods->Serial64 >> 32);
     log.m_n70 = pGoods->Deposit;
     DWORD dwCharID;
     switch (byOperation)
     {
     case 0xA3:
         dwCharID = GObjPC_GetCharID(pPC);
-        log.m_ab1C[2] = pGoods->m_bySlot;
+        log.m_abyStorageOpFromTo[2] = pGoods->m_bySlot;
         break;
     case 0xA4:
     case 0xA6:
     case 0xA7:
         dwCharID = GObjPC_GetCharID(pPC);
-        log.m_ab1C[3] = pGoods->m_bySlot;
+        log.m_abyStorageOpFromTo[3] = pGoods->m_bySlot;
         break;
     case 0xA5:
-        log.m_ab1C[3] = pGoods->m_bySlot;
+        log.m_abyStorageOpFromTo[3] = pGoods->m_bySlot;
         dwCharID = pGoods->m_dwSellerCharID;
         break;
     default:
@@ -979,7 +979,7 @@ void CLogBuilder::LogOpenMarketGoods(BYTE byOperation, CGObjPC* pPC, openmarket_
     }
     catch (...)
     {
-        log.m_str44 = "could not write by exception";
+        log.m_strDesc = "could not write by exception";
         bFilled = TRUE;
     }
     if (bFilled)
@@ -1007,15 +1007,15 @@ BOOL AssertFalse()
 
 void SetLogSerial(_LogItem* pLog, __int64 nSerial)
 {
-    pLog->m_dw10 = (DWORD)nSerial;
-    pLog->m_dw14 = (DWORD)(nSerial >> 32);
+    pLog->m_dwSerialLow = (DWORD)nSerial;
+    pLog->m_dwSerialHigh = (DWORD)(nSerial >> 32);
 }
 
 // +20 / +24 take the 64-bit value +68.
-void CopyValue68To20(_LogItem* pLog)
+void CopyValueToGold(_LogItem* pLog)
 {
-    pLog->m_dw20 = (DWORD)pLog->m_n68;
-    pLog->m_dw24 = (DWORD)(pLog->m_n68 >> 32);
+    pLog->m_dwGoldLow = (DWORD)pLog->m_n68;
+    pLog->m_dwGoldHigh = (DWORD)(pLog->m_n68 >> 32);
 }
 
 DWORD MakeLong(WORD wHigh, WORD wLow)
@@ -1060,8 +1060,8 @@ LONG GetSecondsUntil(DWORD dwTime)
 // +0C / +18 of most item operations: the reference ID and the Data column of the item.
 void SetItemRefAndData(_LogItem* pLog, CGItem* pItem)
 {
-    pLog->m_dw0C = GItem_GetRefObjID(pItem);
-    pLog->m_dw18 = GItem_GetRecord(pItem)->Data;
+    pLog->m_dwRefItemID = GItem_GetRefObjID(pItem);
+    pLog->m_dwData = GItem_GetRecord(pItem)->Data;
 }
 
 // Operations 10 / 20 / 21 / 119 / 120 / 146 / 147: an equipment item gets its durability pair
@@ -1071,15 +1071,15 @@ void SetEquipmentData(_LogItem* pLog, CGItem* pItem)
     DWORD dwData = GItem_GetRecord(pItem)->Data;
     if (GItem_IsEquip(pItem))
     {
-        pLog->m_dw18 = MakeLong(GItem_Field194(pItem), (WORD)dwData);
-        pLog->m_str44.clear();
-        GItem_GetText(pItem, 8, &pLog->m_str44);
-        pLog->m_dw0C = GItem_GetRefObjID(pItem);
+        pLog->m_dwData = MakeLong(GItem_GetMaxDurability(pItem), (WORD)dwData);
+        pLog->m_strDesc.clear();
+        GItem_GetText(pItem, 8, &pLog->m_strDesc);
+        pLog->m_dwRefItemID = GItem_GetRefObjID(pItem);
     }
     else
     {
-        pLog->m_dw18 = dwData;
-        pLog->m_dw0C = GItem_GetRefObjID(pItem);
+        pLog->m_dwData = dwData;
+        pLog->m_dwRefItemID = GItem_GetRefObjID(pItem);
     }
 }
 
@@ -1105,7 +1105,7 @@ void CLogBuilder::FillItemSerial(_LogItem* pLog, CGItem* pItem, CGItem* pFrom, C
 {
     if (!pLog)
         return;
-    switch (pLog->m_ab1C[1])
+    switch (pLog->m_abyStorageOpFromTo[1])
     {
     case 31: case 57: case 58: case 75: case 77: case 115: case 116: case 141: case 143:
     case 154: case 155: case 156:
@@ -1141,7 +1141,7 @@ void CLogBuilder::FillItemSerial(_LogItem* pLog, CGItem* pItem, CGItem* pFrom, C
         // The item is an AQ_AvatarSpecial job here.
         if (pItem)
         {
-            __int64 nSerial = ((AQ_AvatarSpecial*)pItem)->GetItemSlot319();
+            __int64 nSerial = ((AQ_AvatarSpecial*)pItem)->GetItemSerial();
             SetLogSerial(pLog, nSerial);
             if (!nSerial)
                 BSAssertFail();
@@ -1168,8 +1168,8 @@ void CLogBuilder::FillItemSerial(_LogItem* pLog, CGItem* pItem, CGItem* pFrom, C
             SetLogSerial(pLog, GItem_GetSerial(pTo));
         break;
     default:
-        pLog->m_dw10 = 0;
-        pLog->m_dw14 = 0;
+        pLog->m_dwSerialLow = 0;
+        pLog->m_dwSerialHigh = 0;
         break;
     }
 }
@@ -1246,15 +1246,15 @@ BOOL CLogBuilder::FillItemLog(CGItem* pItem, const void* pParam, _LogItem* pLog,
 
     // The storage the from / to slots belong to.
     CGStorage* pStorage;
-    switch (pLog->m_ab1C[0])
+    switch (pLog->m_abyStorageOpFromTo[0])
     {
     case 3:
     case 4:
     case 5:
         if (!GObj_IsPC(pObj))
             return AssertFalse();
-        pStorage = GObjChar_GetStorage(pChar, pLog->m_ab1C[0] == 3 ? GOBJ_STORAGE_CHEST :
-                                              pLog->m_ab1C[0] == 4 ? GOBJ_STORAGE_GUILD_CHEST :
+        pStorage = GObjChar_GetStorage(pChar, pLog->m_abyStorageOpFromTo[0] == 3 ? GOBJ_STORAGE_CHEST :
+                                              pLog->m_abyStorageOpFromTo[0] == 4 ? GOBJ_STORAGE_GUILD_CHEST :
                                                                      GOBJ_STORAGE_AVATAR);
         if (!GStorage_IsValid(pStorage))
             return AssertFalse();
@@ -1267,17 +1267,17 @@ BOOL CLogBuilder::FillItemLog(CGItem* pItem, const void* pParam, _LogItem* pLog,
     char szText[0x400];
     szText[0] = 0;
     std::string strText;
-    CGItem* pFrom = GStorage_GetItem(pStorage, pLog->m_ab1C[2]);
-    CGItem* pTo = GStorage_GetItem(pStorage, pLog->m_ab1C[3]);
+    CGItem* pFrom = GStorage_GetItem(pStorage, pLog->m_abyStorageOpFromTo[2]);
+    CGItem* pTo = GStorage_GetItem(pStorage, pLog->m_abyStorageOpFromTo[3]);
     CGItem* pParamItem = (CGItem*)pParam;
-    if (!pLog->m_dw10 && !pLog->m_dw14)
+    if (!pLog->m_dwSerialLow && !pLog->m_dwSerialHigh)
         FillItemSerial(pLog, pItem, pFrom, pTo, pParamItem);
 
-    BYTE byOperation = pLog->m_ab1C[1];
+    BYTE byOperation = pLog->m_abyStorageOpFromTo[1];
     switch (byOperation)
     {
     case 10:
-        if (pLog->m_ab1C[0] == 0 && pLog->m_ab1C[2] >= 13 && pLog->m_ab1C[3] >= 13)
+        if (pLog->m_abyStorageOpFromTo[0] == 0 && pLog->m_abyStorageOpFromTo[2] >= 13 && pLog->m_abyStorageOpFromTo[3] >= 13)
             return FALSE;
         // fall through
     case 20: case 21: case 119: case 120: case 146: case 147:
@@ -1294,17 +1294,17 @@ BOOL CLogBuilder::FillItemLog(CGItem* pItem, const void* pParam, _LogItem* pLog,
             return AssertFalse();
         if (!pFrom)
         {
-            pLog->m_dw18 = MakeLong(GItem_GetStockCount(pTo), 0);
+            pLog->m_dwData = MakeLong(GItem_GetStockCount(pTo), 0);
         }
         else
         {
             WORD wTo = GItem_GetStockCount(pTo);
             WORD wFrom = GItem_GetStockCount(pFrom);
-            pLog->m_dw18 = MakeLong(wTo, wFrom);
+            pLog->m_dwData = MakeLong(wTo, wFrom);
             nFromSerial = GItem_GetSerial(pFrom);
             nToSerial = GItem_GetSerial(pTo);
         }
-        pLog->m_dw0C = GItem_GetRefObjID(pTo);
+        pLog->m_dwRefItemID = GItem_GetRefObjID(pTo);
         if (StringCchPrintfA(szText, sizeof(szText), "%d : Serial Change %I64d -> %I64d",
                              pLog->m_dw64, nFromSerial, nToSerial) != S_OK)
             return AssertFalse();
@@ -1321,13 +1321,13 @@ BOOL CLogBuilder::FillItemLog(CGItem* pItem, const void* pParam, _LogItem* pLog,
             return AssertFalse();
         WORD wTo = GItem_GetStockCount(pTo);
         WORD wFrom = GItem_GetStockCount(pFrom);
-        pLog->m_dw18 = MakeLong(wTo, wFrom);
-        pLog->m_dw0C = GItem_GetRefObjID(pFrom);
+        pLog->m_dwData = MakeLong(wTo, wFrom);
+        pLog->m_dwRefItemID = GItem_GetRefObjID(pFrom);
         break;
     }
 
     case 14:
-        if (pLog->m_ab1C[0] == 0 && pLog->m_ab1C[2] >= 13 && pLog->m_ab1C[3] >= 13)
+        if (pLog->m_abyStorageOpFromTo[0] == 0 && pLog->m_abyStorageOpFromTo[2] >= 13 && pLog->m_abyStorageOpFromTo[3] >= 13)
             return FALSE;
         break;
 
@@ -1338,10 +1338,10 @@ BOOL CLogBuilder::FillItemLog(CGItem* pItem, const void* pParam, _LogItem* pLog,
         break;
 
     case 16:
-        pLog->m_dw18 = pLog->m_dw64;
+        pLog->m_dwData = pLog->m_dw64;
         // fall through
     case 73:
-        pLog->m_dw0C = (DWORD)pLog->m_n68;
+        pLog->m_dwRefItemID = (DWORD)pLog->m_n68;
         break;
 
     case 22:
@@ -1349,11 +1349,11 @@ BOOL CLogBuilder::FillItemLog(CGItem* pItem, const void* pParam, _LogItem* pLog,
     case 117:
     case 118:
     {
-        __int64 nValue = byOperation <= 23 ? GObjPC_Field1CA8(pChar) : GObjPC_Field2000(pChar);
+        __int64 nValue = byOperation <= 23 ? GObjPC_ReadChestGold(pChar) : GObjPC_ReadGuildChestGold(pChar);
         if (StringCchPrintfA(szText, sizeof(szText), "%I64d,%I64d", nValue,
                              GetRemainGold(pChar)) != S_OK)
             return AssertFalse();
-        CopyValue68To20(pLog);
+        CopyValueToGold(pLog);
         break;
     }
 
@@ -1362,19 +1362,19 @@ BOOL CLogBuilder::FillItemLog(CGItem* pItem, const void* pParam, _LogItem* pLog,
     case 114:
     {
         BOOL bPicked = byOperation == 30 || byOperation == 114;
-        if (bPicked && pLog->m_ab1C[3] == 0xFE)
+        if (bPicked && pLog->m_abyStorageOpFromTo[3] == 0xFE)
         {
             // Gold: logged from 10000 on, with the position from 100001 on.
             if (dwValue < 10000)
                 return FALSE;
             if (pTo)
                 BSAssertFail();
-            pLog->m_dw0C = (DWORD)(DWORD_PTR)pItem;
-            pLog->m_dw18 = dwValue;
+            pLog->m_dwRefItemID = (DWORD)(DWORD_PTR)pItem;
+            pLog->m_dwData = dwValue;
             if (StringCchPrintfA(szText, sizeof(szText), "%I64d", GetRemainGold(pChar)) != S_OK)
                 return AssertFalse();
             if (dwValue > 100000)
-                FormatPosition(&pLog->m_str28, (CGObj*)pChar);
+                FormatPosition(&pLog->m_strPos, (CGObj*)pChar);
             break;
         }
         CGItem* pDropItem = bPicked ? pTo : pItem;
@@ -1382,20 +1382,20 @@ BOOL CLogBuilder::FillItemLog(CGItem* pItem, const void* pParam, _LogItem* pLog,
         {
             strcpy_s(szText, sizeof(szText),
                      bPicked ? "0,Unknown,picked item == NULL" : "0,failed to drop item");
-            pLog->m_dw0C = dwValue;
-            pLog->m_dw18 = 0;
+            pLog->m_dwRefItemID = dwValue;
+            pLog->m_dwData = 0;
             break;
         }
         if (!GItem_IsEquip(pDropItem))
         {
-            std::string strName(GItem_Field170(pDropItem), 0, std::string::npos);
+            std::string strName(GItem_GetDropper(pDropItem), 0, std::string::npos);
             if (!IsLoggedDropItem(pDropItem))
                 return FALSE;
             if (bPicked)
             {
                 if (StringCchPrintfA(szText, sizeof(szText),
                                      "%I64d, %I64d -> %I64d, %s, %s, picker[%s]",
-                                     GItem_Field160(pDropItem), GItem_Field168(pDropItem),
+                                     GItem_ReadID64(pDropItem), GItem_GetSerial64(pDropItem),
                                      GItem_GetSerial(pDropItem), strName.c_str(), strText.c_str(),
                                      GObj_GetName((CGObj*)pChar)) != S_OK)
                     return AssertFalse();
@@ -1403,24 +1403,24 @@ BOOL CLogBuilder::FillItemLog(CGItem* pItem, const void* pParam, _LogItem* pLog,
         }
         if (GItem_IsEquip(pDropItem))
         {
-            std::string strName(GItem_Field170(pDropItem), 0, std::string::npos);
+            std::string strName(GItem_GetDropper(pDropItem), 0, std::string::npos);
             GItem_GetText(pDropItem, 8, &strText);
             HRESULT hr;
             if (!bPicked)
                 hr = StringCchPrintfA(szText, sizeof(szText), "%I64d,%s",
-                                      GItem_Field160(pDropItem), strText.c_str());
+                                      GItem_ReadID64(pDropItem), strText.c_str());
             else
                 hr = StringCchPrintfA(szText, sizeof(szText), "%I64d,%s,%s, picker[%s]",
-                                      GItem_Field160(pDropItem), strName.c_str(),
+                                      GItem_ReadID64(pDropItem), strName.c_str(),
                                       strText.c_str(), GObj_GetName((CGObj*)pChar));
             if (hr != S_OK)
                 return AssertFalse();
         }
-        pLog->m_dw0C = GItem_GetRefObjID(pDropItem);
-        pLog->m_dw18 = GItem_GetRecord(pDropItem)->Data;
+        pLog->m_dwRefItemID = GItem_GetRefObjID(pDropItem);
+        pLog->m_dwData = GItem_GetRecord(pDropItem)->Data;
         SetLogSerial(pLog, GItem_GetSerial(pDropItem));
         if (GItem_IsCashItem(pDropItem) || GItem_IsElixir(pDropItem) || GItem_IsEquip(pDropItem))
-            FormatPosition(&pLog->m_str28, (CGObj*)pChar);
+            FormatPosition(&pLog->m_strPos, (CGObj*)pChar);
         break;
     }
 
@@ -1446,7 +1446,7 @@ BOOL CLogBuilder::FillItemLog(CGItem* pItem, const void* pParam, _LogItem* pLog,
                                  GetRemainGold(pChar)) != S_OK)
                 return AssertFalse();
             const GObjPCTokenMap& tokens = GObjPC_GetTokens(pChar);
-            if (((const STORAGE_UPDATE*)pLog->m_dw18)->m_byOperation == 43 && tokens.size())
+            if (((const STORAGE_UPDATE*)pLog->m_dwData)->m_byOperation == 43 && tokens.size())
             {
                 std::string strTokens;
                 strTokens = ", RemainToken : ";
@@ -1472,8 +1472,8 @@ BOOL CLogBuilder::FillItemLog(CGItem* pItem, const void* pParam, _LogItem* pLog,
                     return AssertFalse();
             }
         }
-        pLog->m_dw18 = MakeLong((WORD)dwPaidRefID, (WORD)pLog->m_dw64);
-        pLog->m_dw0C = GItem_GetRefObjID(pTo);
+        pLog->m_dwData = MakeLong((WORD)dwPaidRefID, (WORD)pLog->m_dw64);
+        pLog->m_dwRefItemID = GItem_GetRefObjID(pTo);
         break;
     }
 
@@ -1484,11 +1484,11 @@ BOOL CLogBuilder::FillItemLog(CGItem* pItem, const void* pParam, _LogItem* pLog,
             dwPaidRefID = GItem_GetRefObjID(pParamItem);
         if (StringCchPrintfA(szText, sizeof(szText), "%I64d", GetRemainGold(pChar)) != S_OK)
             return AssertFalse();
-        pLog->m_dw18 = MakeLong((WORD)dwPaidRefID, (WORD)dwValue);
-        pLog->m_dw0C = (DWORD)(DWORD_PTR)pItem;
-        pLog->m_str44 = szText;
-        pLog->m_str44 += ", ";
-        GItem_AppendText(&pLog->m_str44, pFrom);
+        pLog->m_dwData = MakeLong((WORD)dwPaidRefID, (WORD)dwValue);
+        pLog->m_dwRefItemID = (DWORD)(DWORD_PTR)pItem;
+        pLog->m_strDesc = szText;
+        pLog->m_strDesc += ", ";
+        GItem_AppendText(&pLog->m_strDesc, pFrom);
         break;
     }
 
@@ -1498,10 +1498,10 @@ BOOL CLogBuilder::FillItemLog(CGItem* pItem, const void* pParam, _LogItem* pLog,
             return FALSE;
         if (StringCchPrintfA(szText, sizeof(szText), "%I64d", GetRemainGold(pChar)) != S_OK)
             return AssertFalse();
-        pLog->m_dw18 = (DWORD)pLog->m_n68;
-        pLog->m_dw0C = 3;
-        if (pLog->m_dw18 > 100000)
-            FormatPosition(&pLog->m_str28, (CGObj*)pChar);
+        pLog->m_dwData = (DWORD)pLog->m_n68;
+        pLog->m_dwRefItemID = 3;
+        if (pLog->m_dwData > 100000)
+            FormatPosition(&pLog->m_strPos, (CGObj*)pChar);
         break;
 
     case 35:
@@ -1509,8 +1509,8 @@ BOOL CLogBuilder::FillItemLog(CGItem* pItem, const void* pParam, _LogItem* pLog,
         const DWORD* pdw = GObjPC_Field2188(pChar);
         if (StringCchPrintfA(szText, sizeof(szText), "%d/%d,%d", pdw[0], pdw[1], pdw[2]) != S_OK)
             return AssertFalse();
-        pLog->m_dw18 = pLog->m_dw64;
-        pLog->m_dw0C = GItem_GetRefObjID(pTo);
+        pLog->m_dwData = pLog->m_dw64;
+        pLog->m_dwRefItemID = GItem_GetRefObjID(pTo);
         break;
     }
 
@@ -1520,11 +1520,11 @@ BOOL CLogBuilder::FillItemLog(CGItem* pItem, const void* pParam, _LogItem* pLog,
         {
             if (!pTo)
                 return AssertFalse();
-            pLog->m_dw0C = GItem_GetRefObjID(pTo);
+            pLog->m_dwRefItemID = GItem_GetRefObjID(pTo);
         }
         else
         {
-            pLog->m_dw0C = (DWORD)(DWORD_PTR)pItem;
+            pLog->m_dwRefItemID = (DWORD)(DWORD_PTR)pItem;
             if (pLog->m_dw78 == 8 && dwValue == 2)
             {
                 // The parameter is the token kind (low WORD) and the old count (high WORD).
@@ -1537,16 +1537,16 @@ BOOL CLogBuilder::FillItemLog(CGItem* pItem, const void* pParam, _LogItem* pLog,
                                          pLog->m_dw64) != S_OK)
                         return AssertFalse();
                 }
-                pLog->m_str44 = szText;
+                pLog->m_strDesc = szText;
             }
         }
-        pLog->m_dw18 = MakeLong((WORD)pLog->m_dw64, (WORD)pLog->m_dw78);
+        pLog->m_dwData = MakeLong((WORD)pLog->m_dw64, (WORD)pLog->m_dw78);
         break;
 
     case 42:
         if (!pTo)
             return AssertFalse();
-        pLog->m_dw0C = GItem_GetRefObjID(pTo);
+        pLog->m_dwRefItemID = GItem_GetRefObjID(pTo);
         break;
 
     case 50:
@@ -1555,15 +1555,15 @@ BOOL CLogBuilder::FillItemLog(CGItem* pItem, const void* pParam, _LogItem* pLog,
             return AssertFalse();
         if (StringCchPrintfA(szText, sizeof(szText), "%s", GObj_GetName((CGObj*)pOther)) != S_OK)
             return AssertFalse();
-        FormatPosition(&pLog->m_str28, (CGObj*)pChar);
+        FormatPosition(&pLog->m_strPos, (CGObj*)pChar);
         break;
 
     case 53:
-        pLog->m_dw18 = pLog->m_dw64;
+        pLog->m_dwData = pLog->m_dw64;
         // fall through
     case 52:
     case 70:
-        FormatPosition(&pLog->m_str28, (CGObj*)pChar);
+        FormatPosition(&pLog->m_strPos, (CGObj*)pChar);
         break;
 
     case 54:
@@ -1571,14 +1571,14 @@ BOOL CLogBuilder::FillItemLog(CGItem* pItem, const void* pParam, _LogItem* pLog,
             return AssertFalse();
         if (GItem_IsEquip(pFrom))
         {
-            pLog->m_str44.clear();
-            GItem_GetText(pFrom, 8, &pLog->m_str44);
+            pLog->m_strDesc.clear();
+            GItem_GetText(pFrom, 8, &pLog->m_strDesc);
         }
         SetItemRefAndData(pLog, pFrom);
         break;
 
     case 55:
-        pLog->m_dw0C = (DWORD)pLog->m_n68;
+        pLog->m_dwRefItemID = (DWORD)pLog->m_n68;
         break;
 
     case 56:
@@ -1586,7 +1586,7 @@ BOOL CLogBuilder::FillItemLog(CGItem* pItem, const void* pParam, _LogItem* pLog,
     case 60:
         if (StringCchPrintfA(szText, sizeof(szText), "%I64d", GetRemainGold(pChar)) != S_OK)
             return AssertFalse();
-        CopyValue68To20(pLog);
+        CopyValueToGold(pLog);
         break;
 
     case 57:
@@ -1596,11 +1596,11 @@ BOOL CLogBuilder::FillItemLog(CGItem* pItem, const void* pParam, _LogItem* pLog,
         {
             pDataItem = pItem;
             if (GItem_IsEquip(pItem))
-                GItem_GetText(pItem, 8, &pLog->m_str44);
+                GItem_GetText(pItem, 8, &pLog->m_strDesc);
         }
-        pLog->m_dw0C = (DWORD)pLog->m_n68;
+        pLog->m_dwRefItemID = (DWORD)pLog->m_n68;
         if (pDataItem)
-            pLog->m_dw18 = GItem_GetRecord(pDataItem)->Data;
+            pLog->m_dwData = GItem_GetRecord(pDataItem)->Data;
         break;
     }
 
@@ -1608,13 +1608,13 @@ BOOL CLogBuilder::FillItemLog(CGItem* pItem, const void* pParam, _LogItem* pLog,
         if (!pTo)
             return AssertFalse();
         if (GItem_IsEquip(pTo))
-            GItem_GetText(pTo, 8, &pLog->m_str44);
-        pLog->m_dw0C = (DWORD)pLog->m_n68;
-        pLog->m_dw18 = GItem_GetRecord(pTo)->Data;
+            GItem_GetText(pTo, 8, &pLog->m_strDesc);
+        pLog->m_dwRefItemID = (DWORD)pLog->m_n68;
+        pLog->m_dwData = GItem_GetRecord(pTo)->Data;
         break;
 
     case 71:
-        pLog->m_dw18 = MakeLong((WORD)pLog->m_n68, (WORD)pLog->m_dw64);
+        pLog->m_dwData = MakeLong((WORD)pLog->m_n68, (WORD)pLog->m_dw64);
         break;
 
     case 72:
@@ -1631,14 +1631,14 @@ BOOL CLogBuilder::FillItemLog(CGItem* pItem, const void* pParam, _LogItem* pLog,
             if (StringCchPrintfA(szText, sizeof(szText), "%d", GItem_GetStockCount(pFrom)) != S_OK)
                 return AssertFalse();
         }
-        pLog->m_dw0C = GItem_GetRefObjID(pFrom);
-        CopyValue68To20(pLog);
+        pLog->m_dwRefItemID = GItem_GetRefObjID(pFrom);
+        CopyValueToGold(pLog);
         break;
 
     case 74:
         if (StringCchPrintfA(szText, sizeof(szText), "%I64d", pLog->m_n70) != S_OK)
             return AssertFalse();
-        CopyValue68To20(pLog);
+        CopyValueToGold(pLog);
         break;
 
     case 75:
@@ -1673,58 +1673,58 @@ BOOL CLogBuilder::FillItemLog(CGItem* pItem, const void* pParam, _LogItem* pLog,
         }
         if (hr != S_OK)
             return AssertFalse();
-        pLog->m_dw0C = GItem_GetRefObjID(pItem);
-        CopyValue68To20(pLog);
+        pLog->m_dwRefItemID = GItem_GetRefObjID(pItem);
+        CopyValueToGold(pLog);
         break;
     }
 
     case 80:
         if (StringCchPrintfA(szText, sizeof(szText), "%I64d", GetRemainGold(pChar)) != S_OK)
             return AssertFalse();
-        CopyValue68To20(pLog);
-        pLog->m_dw0C = pLog->m_dw64;
+        CopyValueToGold(pLog);
+        pLog->m_dwRefItemID = pLog->m_dw64;
         break;
 
     case 90: case 91: case 130: case 131: case 132: case 134: case 136: case 137: case 148:
     case 113:
         if (!pFrom)
             return AssertFalse();
-        GItem_GetText(pFrom, byOperation == 113 ? 12 : 8, &pLog->m_str44);
-        pLog->m_dw0C = GItem_GetRefObjID(pFrom);
-        pLog->m_dw18 = pLog->m_dw64;
+        GItem_GetText(pFrom, byOperation == 113 ? 12 : 8, &pLog->m_strDesc);
+        pLog->m_dwRefItemID = GItem_GetRefObjID(pFrom);
+        pLog->m_dwData = pLog->m_dw64;
         break;
 
     case 112:
         if (!pFrom)
             return AssertFalse();
-        GItem_GetText(pFrom, 8, &pLog->m_str44);
-        pLog->m_dw0C = GItem_GetRefObjID(pFrom);
-        pLog->m_dw18 = pLog->m_dw64;
+        GItem_GetText(pFrom, 8, &pLog->m_strDesc);
+        pLog->m_dwRefItemID = GItem_GetRefObjID(pFrom);
+        pLog->m_dwData = pLog->m_dw64;
         // The original pushes all 64 bits of +68; %d prints the low DWORD.
-        if (StringCchPrintfA(szText, sizeof(szText), "%s,%d", pLog->m_str44.c_str(),
+        if (StringCchPrintfA(szText, sizeof(szText), "%s,%d", pLog->m_strDesc.c_str(),
                              (DWORD)pLog->m_n68) != S_OK)
             return AssertFalse();
-        pLog->m_str44.clear();
+        pLog->m_strDesc.clear();
         break;
 
     case 133:
     case 135:
         if (!pFrom)
             return AssertFalse();
-        GItem_GetText(pFrom, 8, &pLog->m_str44);
-        pLog->m_dw0C = GItem_GetRefObjID(pFrom);
-        if (StringCchPrintfA(szText, sizeof(szText), "%s#%d#%d", pLog->m_str44.c_str(),
+        GItem_GetText(pFrom, 8, &pLog->m_strDesc);
+        pLog->m_dwRefItemID = GItem_GetRefObjID(pFrom);
+        if (StringCchPrintfA(szText, sizeof(szText), "%s#%d#%d", pLog->m_strDesc.c_str(),
                              pLog->m_dw64, (DWORD)pLog->m_n68) != S_OK)
             return AssertFalse();
-        pLog->m_str44.clear();
+        pLog->m_strDesc.clear();
         break;
 
     case 110:
     case 121:
     case 122:
     case 123:
-        pLog->m_dw0C = pLog->m_dw64;
-        pLog->m_dw18 = (DWORD)pLog->m_n68;
+        pLog->m_dwRefItemID = pLog->m_dw64;
+        pLog->m_dwData = (DWORD)pLog->m_n68;
         if (StringCchPrintfA(szText, sizeof(szText), "%d", (DWORD)(DWORD_PTR)pItem) != S_OK)
             return AssertFalse();
         break;
@@ -1738,16 +1738,16 @@ BOOL CLogBuilder::FillItemLog(CGItem* pItem, const void* pParam, _LogItem* pLog,
         const std::string* pNames = (const std::string*)pParam;
         if (pdwRondo && pNames)
         {
-            pLog->m_dw0C = pdwRondo[4];
+            pLog->m_dwRefItemID = pdwRondo[4];
             if (StringCchPrintfA(szText, sizeof(szText),
                                  "Rondo : -%d, Add : %s(%d) %s(%d) %s(%d) %s(%d)", pdwRondo[5],
                                  pNames[0].c_str(), pdwRondo[0], pNames[1].c_str(), pdwRondo[1],
                                  pNames[2].c_str(), pdwRondo[2], pNames[3].c_str(),
                                  pdwRondo[3]) != S_OK)
                 return AssertFalse();
-            pLog->m_str44.clear();
+            pLog->m_strDesc.clear();
         }
-        pLog->m_dw18 = pLog->m_dw64;
+        pLog->m_dwData = pLog->m_dw64;
         break;
     }
 
@@ -1756,50 +1756,50 @@ BOOL CLogBuilder::FillItemLog(CGItem* pItem, const void* pParam, _LogItem* pLog,
         // The item is an AQ_AvatarSpecial job here.
         if (!pItem)
             break;
-        pLog->m_dw0C = ((AQ_AvatarSpecial*)pItem)->GetItemSlot1();
-        if (!pLog->m_dw0C)
+        pLog->m_dwRefItemID = ((AQ_AvatarSpecial*)pItem)->GetItemRefObjID();
+        if (!pLog->m_dwRefItemID)
             BSAssertFail();
         break;
 
     case 153:
         if (!pItem)
             break;
-        pLog->m_dw0C = GItem_GetRefObjID(pItem);
-        if (!pLog->m_dw0C)
+        pLog->m_dwRefItemID = GItem_GetRefObjID(pItem);
+        if (!pLog->m_dwRefItemID)
             BSAssertFail();
         break;
 
     case 154:
         if (!pItem)
             break;
-        pLog->m_dw18 = pLog->m_dw64;
-        pLog->m_dw0C = GItem_GetRefObjID(pItem);
+        pLog->m_dwData = pLog->m_dw64;
+        pLog->m_dwRefItemID = GItem_GetRefObjID(pItem);
         break;
 
     case 155:
     case 156:
-        pLog->m_dw18 = MakeLong((WORD)dwValue, (WORD)(DWORD_PTR)pParam);
+        pLog->m_dwData = MakeLong((WORD)dwValue, (WORD)(DWORD_PTR)pParam);
         // BUG(GS-301): tests the from slot item, then calls the item.
         if (pFrom)
-            pLog->m_dw0C = GItem_GetRefObjID(pItem);
+            pLog->m_dwRefItemID = GItem_GetRefObjID(pItem);
         break;
 
     case 157:
         if (!pTo)
             break;
-        pLog->m_dw0C = GItem_GetRefObjID(pTo);
+        pLog->m_dwRefItemID = GItem_GetRefObjID(pTo);
         if (StringCchPrintfA(szText, sizeof(szText), "Active MagicCube!!") != S_OK)
             return AssertFalse();
-        pLog->m_str44.clear();
+        pLog->m_strDesc.clear();
         break;
 
     case 158:
-        pLog->m_dw18 = MakeLong((WORD)(DWORD_PTR)pParam, (WORD)pLog->m_dw78);
-        pLog->m_dw0C = (DWORD)(DWORD_PTR)pItem;
+        pLog->m_dwData = MakeLong((WORD)(DWORD_PTR)pParam, (WORD)pLog->m_dw78);
+        pLog->m_dwRefItemID = (DWORD)(DWORD_PTR)pItem;
         if (StringCchPrintfA(szText, sizeof(szText), "Stack Count : %d ==> %d", dwValue,
                              dwValue - pLog->m_dw64) != S_OK)
             return AssertFalse();
-        pLog->m_str44.clear();
+        pLog->m_strDesc.clear();
         break;
 
     case 159:
@@ -1808,9 +1808,9 @@ BOOL CLogBuilder::FillItemLog(CGItem* pItem, const void* pParam, _LogItem* pLog,
         if (!pItem)
             break;
         // BUG(GS-301): tests the item, then calls the from slot item.
-        pLog->m_dw0C = GItem_GetRefObjID(pFrom);
+        pLog->m_dwRefItemID = GItem_GetRefObjID(pFrom);
         DWORD dwKind = (DWORD)(DWORD_PTR)pParam;
-        pLog->m_dw18 = dwKind;
+        pLog->m_dwData = dwKind;
         HRESULT hr;
         if (dwKind == 1)
         {
@@ -1857,9 +1857,9 @@ BOOL CLogBuilder::FillItemLog(CGItem* pItem, const void* pParam, _LogItem* pLog,
     case 160:
         if (!pTo)
             return AssertFalse();
-        GItem_GetText(pTo, 8, &pLog->m_str44);
-        pLog->m_dw0C = GItem_GetRefObjID(pTo);
-        pLog->m_dw18 = (DWORD)(DWORD_PTR)pItem;
+        GItem_GetText(pTo, 8, &pLog->m_strDesc);
+        pLog->m_dwRefItemID = GItem_GetRefObjID(pTo);
+        pLog->m_dwData = (DWORD)(DWORD_PTR)pItem;
         break;
 
     case 169:
@@ -1868,7 +1868,7 @@ BOOL CLogBuilder::FillItemLog(CGItem* pItem, const void* pParam, _LogItem* pLog,
         // The parameter is the open market expansion (slots 27 .. 31).
         if (!pParamItem)
             return AssertFalse();
-        pLog->m_dw0C = GItem_IsBolt(pParamItem);
+        pLog->m_dwRefItemID = GItem_IsBolt(pParamItem);
         DWORD dwSellCount = GItem_IsMPPotion(pParamItem);
         int nSellFee = GItem_IsGold(pParamItem);
         DWORD dwEndTime = GItem_IsHPPotion(pParamItem);
@@ -1876,16 +1876,16 @@ BOOL CLogBuilder::FillItemLog(CGItem* pItem, const void* pParam, _LogItem* pLog,
                              "Expand Sell Count:%d, DC Sell Fee:%d, End Time:%d", dwSellCount,
                              nSellFee, GetSecondsUntil(dwEndTime)) != S_OK)
             return AssertFalse();
-        FormatPosition(&pLog->m_str28, (CGObj*)pChar);
+        FormatPosition(&pLog->m_strPos, (CGObj*)pChar);
         break;
     }
 
     case 100: case 102: case 103: case 104:
         if (!pItem)
             break;
-        pLog->m_dw0C = GItem_IsBolt(pItem);
-        pLog->m_dw18 = GItem_IsMPPotion(pItem);
-        pLog->m_ab1C[2] = (BYTE)pLog->m_dw64;
+        pLog->m_dwRefItemID = GItem_IsBolt(pItem);
+        pLog->m_dwData = GItem_IsMPPotion(pItem);
+        pLog->m_abyStorageOpFromTo[2] = (BYTE)pLog->m_dw64;
         break;
 
     case 101:
@@ -1894,18 +1894,18 @@ BOOL CLogBuilder::FillItemLog(CGItem* pItem, const void* pParam, _LogItem* pLog,
             break;
         const BYTE* pRefObj = GameReferenceData_FindObj(GetSingleton_CGameReferenceData(),
                                                         GItem_IsBolt(pItem));
-        pLog->m_dw0C = GItem_IsBolt(pItem);
-        pLog->m_dw18 = GItem_IsMPPotion(pItem);
+        pLog->m_dwRefItemID = GItem_IsBolt(pItem);
+        pLog->m_dwData = GItem_IsMPPotion(pItem);
         DWORD dwPacked;
-        if (pLog->m_ab1C[2] <= 1)
+        if (pLog->m_abyStorageOpFromTo[2] <= 1)
             dwPacked = MakeLong((WORD)GItem_IsElixir(pItem), 0);
         else
             dwPacked = MakeLong((WORD)GItem_IsElixir(pItem),
                                 (WORD)(*(const int*)(pRefObj + 0x2E0) / 1000));
-        if ((int)pLog->m_ab1C[2] > (int)pLog->m_dw64)
-            pLog->m_ab1C[3] = (BYTE)(pLog->m_ab1C[2] - (BYTE)pLog->m_dw64);
+        if ((int)pLog->m_abyStorageOpFromTo[2] > (int)pLog->m_dw64)
+            pLog->m_abyStorageOpFromTo[3] = (BYTE)(pLog->m_abyStorageOpFromTo[2] - (BYTE)pLog->m_dw64);
         else
-            pLog->m_ab1C[3] = 0;
+            pLog->m_abyStorageOpFromTo[3] = 0;
         if (StringCchPrintfA(szText, sizeof(szText), "%d,%d(%I64d)", GItem_IsElixir(pItem),
                              dwPacked, pLog->m_n68) != S_OK)
             return AssertFalse();
@@ -1915,9 +1915,9 @@ BOOL CLogBuilder::FillItemLog(CGItem* pItem, const void* pParam, _LogItem* pLog,
     case 111:
         if (!pItem)
             break;
-        pLog->m_dw0C = (DWORD)pLog->m_n68;
+        pLog->m_dwRefItemID = (DWORD)pLog->m_n68;
         pLog->m_n68 = 0;
-        pLog->m_dw18 = GItem_IsHPPotion(pItem);
+        pLog->m_dwData = GItem_IsHPPotion(pItem);
         break;
 
     case 125:
@@ -1926,14 +1926,14 @@ BOOL CLogBuilder::FillItemLog(CGItem* pItem, const void* pParam, _LogItem* pLog,
     {
         if (!pItem)
             break;
-        pLog->m_dw0C = GItem_IsBolt(pItem);
-        pLog->m_dw18 = GItem_IsMPPotion(pItem);
+        pLog->m_dwRefItemID = GItem_IsBolt(pItem);
+        pLog->m_dwData = GItem_IsMPPotion(pItem);
         DWORD dwParamValue = GItem_IsElixir(pItem);
         DWORD dwEndTime = GItem_IsHPPotion(pItem);
         if (StringCchPrintfA(szText, sizeof(szText), "ParamValue : %d, End Time : %d",
                              dwParamValue, GetSecondsUntil(dwEndTime)) != S_OK)
             return AssertFalse();
-        pLog->m_str44 = szText;
+        pLog->m_strDesc = szText;
         break;
     }
 
@@ -1945,25 +1945,25 @@ BOOL CLogBuilder::FillItemLog(CGItem* pItem, const void* pParam, _LogItem* pLog,
             break;
         if (GObjChar_IsCOS(pOther) != 1)
             BSAssertFail();
-        pLog->m_str44.clear();
+        pLog->m_strDesc.clear();
         if (GItem_IsEquip(pItem))
-            GItem_GetText(pItem, 8, &pLog->m_str44);
+            GItem_GetText(pItem, 8, &pLog->m_strDesc);
         std::string strName(GObj_GetName((CGObj*)pOther));
         if (!strName.size())
             strName = "NoName";
         if (StringCchPrintfA(szText, sizeof(szText), "%s PET_ID[%d] Name[%s]",
-                             pLog->m_str44.c_str(), GObjPC_GetCharID((CGObjPC*)pOther),
+                             pLog->m_strDesc.c_str(), GObjPC_GetCharID((CGObjPC*)pOther),
                              strName.c_str()) != S_OK)
             return AssertFalse();
-        pLog->m_str44 = szText;
+        pLog->m_strDesc = szText;
         SetItemRefAndData(pLog, pItem);
         break;
     }
     }
 
-    if (lstrlenA(szText) > 0 && !pLog->m_str44.size())
-        pLog->m_str44 = szText;
-    return AppendRentInfo(pFrom, pItem, &pLog->m_str44, byOperation, pTo);
+    if (lstrlenA(szText) > 0 && !pLog->m_strDesc.size())
+        pLog->m_strDesc = szText;
+    return AppendRentInfo(pFrom, pItem, &pLog->m_strDesc, byOperation, pTo);
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -1975,7 +1975,7 @@ BOOL CLogBuilder::FillOpenMarketLog(_LogItem* pLog, openmarket_goods* pGoods, CG
     char szText[0x400];
     szText[0] = 0;
     std::string strText;
-    switch (pLog->m_ab1C[1])
+    switch (pLog->m_abyStorageOpFromTo[1])
     {
     case 0xA3:
     case 0xA4:
@@ -1990,8 +1990,8 @@ BOOL CLogBuilder::FillOpenMarketLog(_LogItem* pLog, openmarket_goods* pGoods, CG
         strText.append(szText, strlen(szText));
         szText[0] = 0;
         HRESULT hr;
-        if (pGoods->m_strC4.size())
-            hr = StringCchCopyA(szText, sizeof(szText), pGoods->m_strC4.c_str());
+        if (pGoods->m_strItemText.size())
+            hr = StringCchCopyA(szText, sizeof(szText), pGoods->m_strItemText.c_str());
         else
             hr = StringCchPrintfA(szText, sizeof(szText), "%d ea", pGoods->SellCnt);
         if (hr != S_OK)
@@ -2000,7 +2000,7 @@ BOOL CLogBuilder::FillOpenMarketLog(_LogItem* pLog, openmarket_goods* pGoods, CG
         szText[0] = 0;
         if (StringCchPrintfA(szText, sizeof(szText), "%s", strText.c_str()) != S_OK)
             break;
-        FormatPosition(&pLog->m_str28, (CGObj*)pPC);
+        FormatPosition(&pLog->m_strPos, (CGObj*)pPC);
         return FinishOpenMarketLog(pLog, szText);
     }
     case 0xA5:
@@ -2026,8 +2026,8 @@ BOOL CLogBuilder::FillOpenMarketLog(_LogItem* pLog, openmarket_goods* pGoods, CG
         strText += szText;
         szText[0] = 0;
         HRESULT hr;
-        if (pGoods->m_strC4.size())
-            hr = StringCchCopyA(szText, sizeof(szText), pGoods->m_strC4.c_str());
+        if (pGoods->m_strItemText.size())
+            hr = StringCchCopyA(szText, sizeof(szText), pGoods->m_strItemText.c_str());
         else
             hr = StringCchPrintfA(szText, sizeof(szText), "%d ea", pGoods->SellCnt);
         if (hr != S_OK)
@@ -2036,14 +2036,14 @@ BOOL CLogBuilder::FillOpenMarketLog(_LogItem* pLog, openmarket_goods* pGoods, CG
         szText[0] = 0;
         if (StringCchPrintfA(szText, sizeof(szText), "%s", strText.c_str()) != S_OK)
             break;
-        FormatPosition(&pLog->m_str28, (CGObj*)pPC);
+        FormatPosition(&pLog->m_strPos, (CGObj*)pPC);
         return FinishOpenMarketLog(pLog, szText);
     }
     case 0xA7:
     {
         __int64 nTotal = pGoods->Price + (pGoods->Deposit - pGoods->SellFee);
-        pLog->m_dw20 = (DWORD)nTotal;
-        pLog->m_dw24 = (DWORD)(nTotal >> 32);
+        pLog->m_dwGoldLow = (DWORD)nTotal;
+        pLog->m_dwGoldHigh = (DWORD)(nTotal >> 32);
         if (StringCchPrintfA(szText, sizeof(szText), "%I64d,%I64d,%I64d", pGoods->Price,
                              pGoods->Deposit, pGoods->SellFee) != S_OK)
             break;
@@ -2051,7 +2051,7 @@ BOOL CLogBuilder::FillOpenMarketLog(_LogItem* pLog, openmarket_goods* pGoods, CG
         szText[0] = 0;
         if (StringCchPrintfA(szText, sizeof(szText), "%s", strText.c_str()) != S_OK)
             break;
-        FormatPosition(&pLog->m_str28, (CGObj*)pPC);
+        FormatPosition(&pLog->m_strPos, (CGObj*)pPC);
         return FinishOpenMarketLog(pLog, szText);
     }
     default:
@@ -2064,7 +2064,7 @@ BOOL CLogBuilder::FillOpenMarketLog(_LogItem* pLog, openmarket_goods* pGoods, CG
 
 BOOL CLogBuilder::FinishOpenMarketLog(_LogItem* pLog, const char* pszText)
 {
-    if (lstrlenA(pszText) > 0 && !pLog->m_str44.size())
-        pLog->m_str44.assign(pszText, strlen(pszText));
+    if (lstrlenA(pszText) > 0 && !pLog->m_strDesc.size())
+        pLog->m_strDesc.assign(pszText, strlen(pszText));
     return TRUE;
 }

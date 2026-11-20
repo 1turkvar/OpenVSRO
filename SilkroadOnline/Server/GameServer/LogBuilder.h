@@ -239,19 +239,19 @@ void GItem_AppendText(std::string* pstrText, CGItem* pItem);
 // sub_4925D0 (item in eax): +8 of the binding option 1 of the record, 0 without one.
 DWORD GItem_GetBindingOption1(CGItem* pItem);
 // Item fields: two 64-bit values (+0x160 / +0x168), a string (+0x170) and a WORD (+0x194).
-inline __int64 GItem_Field160(CGItem* pItem)
+inline __int64 GItem_ReadID64(CGItem* pItem)
 {
     return *(const __int64*)((BYTE*)pItem + 0x160);
 }
-inline __int64 GItem_Field168(CGItem* pItem)
+inline __int64 GItem_GetSerial64(CGItem* pItem)
 {
     return *(const __int64*)((BYTE*)pItem + 0x168);
 }
-inline const std::string& GItem_Field170(CGItem* pItem)
+inline const std::string& GItem_GetDropper(CGItem* pItem)
 {
     return *(const std::string*)((BYTE*)pItem + 0x170);
 }
-inline WORD GItem_Field194(CGItem* pItem)
+inline WORD GItem_GetMaxDurability(CGItem* pItem)
 {
     return *(const WORD*)((BYTE*)pItem + 0x194);
 }
@@ -259,11 +259,11 @@ inline WORD GItem_Field194(CGItem* pItem)
 // asserts its record +4, BYTE +0x1D of it).
 BYTE TrijobBlock_GetLevel(void* pBlock);
 // Player fields: two 64-bit values (+0x1CA8 / +0x2000) and three DWORDs (+0x2188 .. +0x2190).
-inline __int64 GObjPC_Field1CA8(CGObjChar* pChar)
+inline __int64 GObjPC_ReadChestGold(CGObjChar* pChar)
 {
     return *(const __int64*)((BYTE*)pChar + 0x1CA8);
 }
-inline __int64 GObjPC_Field2000(CGObjChar* pChar)
+inline __int64 GObjPC_ReadGuildChestGold(CGObjChar* pChar)
 {
     return *(const __int64*)((BYTE*)pChar + 0x2000);
 }
