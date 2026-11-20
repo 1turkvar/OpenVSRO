@@ -15,6 +15,7 @@
 #include "GameServer/LogBuilder.h"          // GObjPCTokenMap (+0x22A4)
 #include "GameServer/OpenMarket.h"          // COpenMarketAgent (+0x21DC)
 #include "GameServer/PCStaticAvatar.h"
+#include "GameServer/PotionRecovery.h"
 #include "GameServer/StorageUpdate.h"
 #include "GameServer/WhisperManager.h"
 
@@ -489,8 +490,7 @@ public:
     DWORD                       m_dwLostExp;        // +1CE0 the lost experience
     int                         m_nLockCount;       // +1CE4 the counted Unlock (Transaction.h)
     CGObjPC_COSManager          m_COSManager;       // +1CE8
-    std::list<DWORD>            m_alst1D58[2];      // +1D58 sub_4DD7A0 / sub_4DE600
-    DWORD                       m_dw1D70;           // +1D70
+    CPotionRecovery             m_PotionRecovery;   // +1D58 slots 212 / 214 / 415
     CGStorage                   m_Chest;            // +1D74 GOBJ_STORAGE_CHEST
     CGObjPC_QuestManager        m_QuestManager;     // +1D98
     CGObjPC_SpotManager         m_SpotManager;      // +1DE8
@@ -543,7 +543,7 @@ C_ASSERT(FIELD_OFFSET(CGObjPC, m_nChestGold) == 0x1CA8);
 C_ASSERT(FIELD_OFFSET(CGObjPC, m_pParty) == 0x1CB8);
 C_ASSERT(FIELD_OFFSET(CGObjPC, m_fExpRate) == 0x1CD8);
 C_ASSERT(FIELD_OFFSET(CGObjPC, m_COSManager) == 0x1CE8);
-C_ASSERT(FIELD_OFFSET(CGObjPC, m_alst1D58) == 0x1D58);
+C_ASSERT(FIELD_OFFSET(CGObjPC, m_PotionRecovery) == 0x1D58);
 C_ASSERT(FIELD_OFFSET(CGObjPC, m_Chest) == 0x1D74);
 C_ASSERT(FIELD_OFFSET(CGObjPC, m_QuestManager) == 0x1D98);
 C_ASSERT(FIELD_OFFSET(CGObjPC, m_SpotManager) == 0x1DE8);
