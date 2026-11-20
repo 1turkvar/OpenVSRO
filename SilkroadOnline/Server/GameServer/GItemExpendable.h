@@ -3,6 +3,7 @@
 #include <winsock2.h>
 #include <windows.h>
 
+#include "BSLib/ChunkAllocator.h"
 #include "GameServer/GObj.h"
 #include "GameServer/GItem.h"
 
@@ -115,7 +116,8 @@ public:
     virtual WORD vf317(DWORD dwArg1, DWORD dwArg2);             // 317
 
     // New slots 325 .. 330.
-    virtual int vf325();                                        // 325 0x4A0740 (GS24)
+    // 0x4A0740: GItemExpendable_IsFullStack (GItemExpendableUse.h, GS24).
+    virtual int vf325();                                        // 325
     virtual void vf326() {}                                     // 326 nullsub_7
     // Pending (GS23b).
     virtual void vf327(CMsg* pMsg, WORD* pwResult, DWORD dwArg3); // 327 0x49D240
@@ -148,23 +150,17 @@ private:
     BOOL CheckSiegeAuthority(BYTE byMode, WORD* pwResult, const RefObjItem* pRef);
 };
 
-// sub_49A840 (GObjFactory.h): an expendable from the pool (grown when empty), counted in
-// g_nGItemExpendableNew, Reset (slot 0) and marked alive (+0x140).
-extern int g_nGItemExpendableNew;                               // 0xCCF02C
+// sub_49A840 (GObjFactory.h): an expendable from the pool (grown when empty; the pool's in-use
+// count 0xCCF02C), Reset (slot 0) and marked alive (+0x140).
 
 // sub_49A090 (item in eax, count in esi; CGObjNPC::vf398): the setter of slot 315 without the
 // negative check; returns the count.
 int GItem_SetCount(CGItem* pItem, int nCount);
 
 // ---------------------------------------------------------------------------------------------
-// Provided by GS24: the pool of the expendables (CQue_CGItemExpendable, vftable 0xAEB7F0).
+// The pool of the expendables (0xCCEFF0; dynamic initializer sub_4A0B50, atexit sub_4A0C20).
 
-// sub_4A0DA0: the next free expendable, NULL when the pool is empty.
-CGItemExpendable* GItemExpendablePool_Pop();
-// sub_4A1240: the pool gets a new block of expendables.
-void GItemExpendablePool_Grow();
-// sub_4A0CE0 (item in eax): the expendable goes back to the pool.
-void GItemExpendablePool_Push(CGObj* pItem);
+extern CChunkAllocatorST<CGItemExpendable> g_GItemExpendablePool;
 
 // ---------------------------------------------------------------------------------------------
 // Searches of the service set of a player (slot 374, OpenMarket.h).
@@ -225,11 +221,15 @@ inline BYTE* GObjPC_GetStatusBlock(CGObjPC* pPC)                    // +0xD30
     return (BYTE*)pPC + 0xD30;
 }
 
-// GS24 (0x49F590 ..): the helpers of slot 306 for TypeID3 12.
-// sub_4A0780 (player in ecx, item in ebx, result pushed): TypeID4 5.
-void GItemExpendable_Use12_5(CGObjPC* pPC, CGItemExpendable* pItem, WORD* pwResult);
-// sub_4A08E0 (__stdcall): TypeID4 7.
-void __stdcall GItemExpendable_Use12_7(CGItemExpendable* pItem, CGObjPC* pPC, WORD* pwResult);
+// Provided by GS24 (GItemExpendableUse.h, 0x49F590 ..): the use helpers of the expendables.
+BOOL GItemExpendable_IsFullStack(CGItem* pItem);                    // 0x4A0740 (slot 325)
+WORD GItemExpendable_UseResurrection(DWORD dwAmount, CGObjChar* pPC, DWORD dwExpRate,
+                                     DWORD dwRecoverRate);          // sub_49FF20
+void GItemExpendable_UseTimedJobItem(CGItem* pItem, WORD* pwResult); // sub_4A0650
+void GItemExpendable_RegisterCollectionBook(CGObjChar* pPC, CGItem* pItem,
+                                            WORD* pwResult);        // sub_4A0780
+void __stdcall GItemExpendable_EnterInstanceWorld(CGItem* pItem, CGObjChar* pPC,
+                                                  WORD* pwResult);  // sub_4A08E0
 
 // Provided by GS74 / GS76 / GS22 / GS24 and the guild manager part (0x5C7600 ..), for slot 306.
 class CGuildCommon;

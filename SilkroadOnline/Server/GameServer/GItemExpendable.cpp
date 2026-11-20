@@ -43,18 +43,13 @@ inline BOOL GItemExpendable_Is3_3_13_15(WORD wTypeID)
 
 } // namespace
 
-int g_nGItemExpendableNew = 0;
+// sub_4A0B50: the member pointer and its parameter (8 bytes in this build) are NULL / 0.
+CChunkAllocatorST<CGItemExpendable> g_GItemExpendablePool(NULL, 0, 500, "CGItemExpendable");
 
 // sub_49A840
 CGObj* GObjPool_New3_3()
 {
-    CGItemExpendable* pItem = GItemExpendablePool_Pop();
-    if (!pItem)
-    {
-        GItemExpendablePool_Grow();
-        pItem = GItemExpendablePool_Pop();
-    }
-    g_nGItemExpendableNew += 1;
+    CGItemExpendable* pItem = g_GItemExpendablePool.Alloc();
     pItem->Reset();
     pItem->m_by140 = 1;
     return pItem;
@@ -87,7 +82,7 @@ void CGItemExpendable::vf213(CGObj** ppObj)
     {
         (*ppObj)->m_by140 = 0;
         (*ppObj)->Release();
-        GItemExpendablePool_Push(*ppObj);
+        g_GItemExpendablePool.Free(static_cast<CGItemExpendable*>(*ppObj));
         *ppObj = NULL;
         return;
     }
@@ -186,6 +181,11 @@ int CGItemExpendable::vf316(int nDelta)
     else
         GItemExpendable_StoreCount(this, nCount);
     return GItemExpendable_Record(this)->Data;
+}
+
+int CGItemExpendable::vf325()
+{
+    return GItemExpendable_IsFullStack(this);
 }
 
 WORD CGItemExpendable::vf317(DWORD dwArg1, DWORD dwArg2)
@@ -353,10 +353,10 @@ WORD CGItemExpendable::vf306(int* pnCount, CMsg* pMsg, DWORD dwArg3)
             UseGuildItem(&wResult, pMsg);
             break;
         case 5:
-            GItemExpendable_Use12_5(m_pOwner, this, &wResult);
+            GItemExpendable_RegisterCollectionBook((CGObjChar*)m_pOwner, this, &wResult);
             break;
         case 7:
-            GItemExpendable_Use12_7(this, m_pOwner, &wResult);
+            GItemExpendable_EnterInstanceWorld(this, (CGObjChar*)m_pOwner, &wResult);
             break;
         }
         break;
