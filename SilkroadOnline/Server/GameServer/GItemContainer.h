@@ -32,8 +32,8 @@ public:
     // 0x49A140 (folded, GS23's range): *pwError = 3, 0.
     virtual int vf301(WORD* pwError);                                       // 301
     virtual int vf302(WORD* pwError);                                       // 302
-    virtual WORD vf306(DWORD* pdwArg1, DWORD dwArg2, DWORD dwArg3) = 0;     // 306
-    virtual void vf307(DWORD dwArg1, WORD* pwArg2, DWORD dwArg3) = 0;       // 307
+    virtual WORD vf306(int* pnCount, CMsg* pMsg, DWORD dwArg3) = 0;         // 306
+    virtual void vf307(CMsg* pMsg, WORD* pwResult, DWORD dwArg3) = 0;       // 307
     virtual int vf314() { return 1; }                                       // 314 0x5ECFD0
     virtual int vf315(int nArg1) { return 1; }                              // 315 0x677A00
     // CGItemContainer::vf321 (0x492B00, a jump to CGItem::vf321)

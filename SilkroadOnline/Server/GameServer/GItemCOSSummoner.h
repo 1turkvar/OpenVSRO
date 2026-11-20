@@ -38,9 +38,9 @@ public:
     // 0x4939F0
     virtual void vf305();                                                   // 305
     // 0x493070
-    virtual WORD vf306(DWORD* pdwResult, DWORD nArg2, DWORD nArg3);         // 306
+    virtual WORD vf306(int* pnCount, CMsg* pMsg, DWORD nArg3);              // 306
     // 0x493100
-    virtual void vf307(DWORD nArg1, WORD* pwResult, DWORD nArg3);           // 307
+    virtual void vf307(CMsg* pMsg, WORD* pwResult, DWORD nArg3);            // 307
     // 0x493960
     virtual int SendStateToOwner();                                         // 325
     // 0x493440

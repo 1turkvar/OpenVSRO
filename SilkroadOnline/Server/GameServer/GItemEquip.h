@@ -39,7 +39,7 @@ public:
     // CGItemEquip::vf302 (0x497630)
     virtual BOOL vf302(WORD* pwResult);                                     // 302
     // CGItemEquip::vf306 (0x497F20, "CGItemEquip::DoJob")
-    virtual WORD vf306(DWORD* pdwResult, DWORD nArg2, DWORD nArg3);         // 306
+    virtual WORD vf306(int* pnCount, CMsg* pMsg, DWORD nArg3);              // 306
     // ReturnConst_1_3 (0x5ECFD0)
     virtual BOOL vf314() { return TRUE; }                                   // 314
     // ReturnConst_1_4 (0x677A00)

@@ -10,6 +10,7 @@
 #include "GameServer/GObj.h"
 
 class CByteStream;
+class CMsg;
 class CGItem;
 class CGObjChar;
 class CGObjPC;
@@ -66,13 +67,14 @@ public:
     virtual void vf304(std::vector<CharData>* pvecData) {}                  // 304 0x9BF500
     // 0x66B100 (returns 0; no caller uses it).
     virtual void vf305() {}                                                 // 305
-    // CGItem::vf306 (0x491750): asserts, 2.
-    virtual WORD vf306(DWORD* pdwArg1, DWORD dwArg2, DWORD dwArg3);         // 306
+    // CGItem::vf306 (0x491750): asserts, 2. The use of the item by its owner: *pnCount gets the
+    // stack count left, pMsg is the use packet (CGItemExpendable, GS23).
+    virtual WORD vf306(int* pnCount, CMsg* pMsg, DWORD dwArg3);             // 306
     // CGItem::vf307 (0x491760, also slot 308): asserts.
-    virtual void vf307(DWORD dwArg1, WORD* pwArg2, DWORD dwArg3);           // 307
-    virtual void vf308(DWORD dwArg1, WORD* pwArg2, DWORD dwArg3);           // 308
+    virtual void vf307(CMsg* pMsg, WORD* pwResult, DWORD dwArg3);           // 307
+    virtual void vf308(CMsg* pMsg, WORD* pwResult, DWORD dwArg3);           // 308
     // CGItem::vf309 (0x491770): asserts.
-    virtual BOOL vf309(DWORD dwArg1, DWORD dwArg2, DWORD dwArg3, DWORD dwArg4); // 309
+    virtual void vf309(CMsg* pMsg, WORD* pwResult, int* pnUsed, DWORD dwArg4); // 309
     // CGItem::vf310 (0x48FC70): pPicker picks the item up into the slot.
     virtual int vf310(BYTE bySlot, CGObjChar* pPicker);                     // 310
     // CGItem::vf311 (0x48FDF0): the item is dropped around the position.
@@ -81,7 +83,7 @@ public:
     // CGItem::vf312 / vf313 (0x48F650 / 0x48F660): assert, 0 / 1. Slot 312 splits nCount of a
     // stack into a new item (NULL when it fails; CGStorageOP::SplitItemTo).
     virtual CGItem* vf312(int nCount);                                      // 312
-    virtual int vf313(DWORD dwArg1);                                        // 313
+    virtual int vf313(int nCount);                                          // 313
     // The stack count of an expendable (CGItemExpendable).
     virtual int vf314() = 0;                                                // 314
     virtual int vf315(int nArg1) = 0;                                       // 315

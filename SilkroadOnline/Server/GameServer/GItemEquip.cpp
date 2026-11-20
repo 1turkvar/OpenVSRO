@@ -731,9 +731,9 @@ BOOL CGItemEquip::vf302(WORD* pwResult)
 }
 
 // CGItemEquip::vf306 (0x497F20): the use of an avatar item (TypeID3 14) by its owner: TypeID4 1
-// runs slot 325, another TypeID4 is asserted and logged. *pdwResult becomes 1; 2 (asserted)
+// runs slot 325, another TypeID4 is asserted and logged. *pnCount becomes 1; 2 (asserted)
 // without a player owner.
-WORD CGItemEquip::vf306(DWORD* pdwResult, DWORD nArg2, DWORD nArg3)
+WORD CGItemEquip::vf306(int* pnCount, CMsg* pMsg, DWORD nArg3)
 {
     if (!m_pOwner || !GObj_Cast(m_pOwner)->IsPC())
     {
@@ -749,12 +749,12 @@ WORD CGItemEquip::vf306(DWORD* pdwResult, DWORD nArg2, DWORD nArg3)
             BSAssertFail();
             LogPrintf(0x1000000, "##Unregister TID4(%d) is used!!## %s %s %d",
                       *GetTID(&wTypeID) >> 11, s_szGItemEquipFile, "CGItemEquip::DoJob", 2024);
-            *pdwResult = 1;
+            *pnCount = 1;
             return wResult;
         }
-        vf325(nArg2, &wResult, nArg3);
+        vf325((DWORD)pMsg, &wResult, nArg3);
     }
-    *pdwResult = 1;
+    *pnCount = 1;
     return wResult;
 }
 

@@ -30,9 +30,9 @@ public:
     // 0x493B60: CGItem's slot.
     virtual void WriteToStream(CByteStream* pStream, int nMode);            // 294
     // 0x493B90
-    virtual WORD vf306(DWORD* pdwResult, DWORD nArg2, DWORD nArg3);         // 306
+    virtual WORD vf306(int* pnCount, CMsg* pMsg, DWORD nArg3);              // 306
     // 0x493C30
-    virtual void vf307(DWORD nArg1, WORD* pwResult, DWORD nArg3);           // 307
+    virtual void vf307(CMsg* pMsg, WORD* pwResult, DWORD nArg3);            // 307
 
 public:
     // 0xCCEF30 (CChunkAllocatorST ctor sub_493FF0, exit function sub_4940C0).

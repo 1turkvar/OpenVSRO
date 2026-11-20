@@ -207,9 +207,9 @@ int CGItemExpendable::vf325()
     return GItemExpendable_IsFullStack(this);
 }
 
-WORD CGItemExpendable::vf317(DWORD dwArg1, DWORD dwArg2)
+WORD CGItemExpendable::vf317(CGObjPC* pPC, BYTE bySlot)
 {
-    if (IsBullet() == 1 && dwArg2 == 7)
+    if (IsBullet() == 1 && bySlot == 7)
         return 1;
     return 0x180E;
 }
@@ -305,7 +305,7 @@ DWORD GObjPC_Sub49A1B0(const BYTE* pBlock)
 
 WORD CGItemExpendable::vf306(int* pnCount, CMsg* pMsg, DWORD dwArg3)
 {
-    if (!m_pOwner || !GObj_Cast(m_pOwner)->IsPC())
+    if (!OwnerPC() || !GObj_Cast(OwnerPC())->IsPC())
     {
         BSAssertFail();
         return 2;
@@ -355,7 +355,7 @@ WORD CGItemExpendable::vf306(int* pnCount, CMsg* pMsg, DWORD dwArg3)
             vf329(pMsg, &wResult, dwArg3);
             break;
         }
-        if (GObj_Cast(m_pOwner)->m_pLifeState[0x11] != 1)
+        if (GObj_Cast(OwnerPC())->m_pLifeState[0x11] != 1)
             return 0x186B;
         wResult = 1;
         break;
@@ -372,10 +372,10 @@ WORD CGItemExpendable::vf306(int* pnCount, CMsg* pMsg, DWORD dwArg3)
             UseGuildItem(&wResult, pMsg);
             break;
         case 5:
-            GItemExpendable_RegisterCollectionBook((CGObjChar*)m_pOwner, this, &wResult);
+            GItemExpendable_RegisterCollectionBook((CGObjChar*)OwnerPC(), this, &wResult);
             break;
         case 7:
-            GItemExpendable_EnterInstanceWorld(this, (CGObjChar*)m_pOwner, &wResult);
+            GItemExpendable_EnterInstanceWorld(this, (CGObjChar*)OwnerPC(), &wResult);
             break;
         }
         break;
@@ -401,7 +401,7 @@ void CGItemExpendable::GetPotionAmounts(int* pnHP, BOOL* pbOverTime, int* pnMP)
     const RefObjItem* pRef = static_cast<const RefObjItem*>(GItemExpendable_Record(this)->m_pRefObj);
     if (!pRef)
         BSAssertFail();
-    CGObj* pOwner = GObj_Cast(m_pOwner);
+    CGObj* pOwner = GObj_Cast(OwnerPC());
     if (pRef->Params[0].Param || pRef->Params[2].Param)
     {
         if (pRef->Params[0].Param)
@@ -447,7 +447,7 @@ void CGItemExpendable::vf308(CMsg* pMsg, WORD* pwResult, DWORD dwArg3)
     WORD wTypeID;
     BYTE byTID3 = (BYTE)((*GetTID(&wTypeID) >> 7) & 0xF);
     BYTE byTID4 = (BYTE)((*GetTID(&wTypeID) >> 11) & 0x1F);
-    CGObj* pOwner = GObj_Cast(m_pOwner);
+    CGObj* pOwner = GObj_Cast(OwnerPC());
     if (byTID3 == 1)
     {
         if (byTID4 == 8)
@@ -457,12 +457,12 @@ void CGItemExpendable::vf308(CMsg* pMsg, WORD* pwResult, DWORD dwArg3)
                 *pwResult = 0x18CE;
                 return;
             }
-            GObjPC_Sub4E4D00(m_pOwner, 5, 0);
+            GObjPC_Sub4E4D00(OwnerPC(), 5, 0);
             *pwResult = 1;
             return;
         }
         int nCoolID = 0;
-        if (!GObjPC_CheckItemCooldown(m_pOwner, &nCoolID, this))
+        if (!GObjPC_CheckItemCooldown(OwnerPC(), &nCoolID, this))
         {
             *pwResult = 0x185B;
             return;
@@ -476,30 +476,30 @@ void CGItemExpendable::vf308(CMsg* pMsg, WORD* pwResult, DWORD dwArg3)
             *pwResult = 2;
             return;
         }
-        if (GObjPC_GetStatusBlock(m_pOwner)[4] & 0x20)
+        if (GObjPC_GetStatusBlock(OwnerPC())[4] & 0x20)
         {
             // The owner's HP potion takes HP in this state; the MP comes back at once.
             pOwner->ConsumeHpMp(nHP, 0, 0x20);
-            GObjChar_Recover((CGObjChar*)m_pOwner, 0, nMP, 0x20);
+            GObjChar_Recover((CGObjChar*)OwnerPC(), 0, nMP, 0x20);
         }
         else
         {
-            GObjPC_AddPotionRecovery(m_pOwner, nHP, nMP, bOverTime);
+            GObjPC_AddPotionRecovery(OwnerPC(), nHP, nMP, bOverTime);
         }
         float fDelay;
-        const RefObjCommonRow* pOwnerRef = GObj_Cast(m_pOwner)->m_pRecord->m_pRefObj;
+        const RefObjCommonRow* pOwnerRef = GObj_Cast(OwnerPC())->m_pRecord->m_pRefObj;
         if (pOwnerRef->Country)
             fDelay = bOverTime ? 15.1f : 4.0999999f;
         else
             fDelay = bOverTime ? 1.1f : 4.0999999f;
-        GObjPC_StartItemCooldown(m_pOwner, nCoolID, fDelay);
+        GObjPC_StartItemCooldown(OwnerPC(), nCoolID, fDelay);
         *pwResult = 1;
         return;
     }
     if (byTID3 != 2)
         return;
     int nCoolID = 0;
-    if (!GObjPC_CheckItemCooldown(m_pOwner, &nCoolID, this))
+    if (!GObjPC_CheckItemCooldown(OwnerPC(), &nCoolID, this))
     {
         *pwResult = 0x185B;
         return;
@@ -516,25 +516,25 @@ void CGItemExpendable::vf308(CMsg* pMsg, WORD* pwResult, DWORD dwArg3)
         anParams[2] = pRef ? pRef->Params[1].Param : 0;
         anParams[1] = pRef ? pRef->Params[2].Param : 0;
         int nFlag = 1;
-        GObjCharStatus_ApplyPotion(GObjPC_GetStatusBlock(m_pOwner), NULL, 0, anParams, &nFlag);
+        GObjCharStatus_ApplyPotion(GObjPC_GetStatusBlock(OwnerPC()), NULL, 0, anParams, &nFlag);
         fDelay = 20.1f;
     }
     else
     {
         int anParams[6] = { 0, 0, 0, 0, 0, 0 };
         GetParams6(anParams);
-        GObjCharStatus_ApplyPotion(GObjPC_GetStatusBlock(m_pOwner), anParams, 0, NULL, NULL);
+        GObjCharStatus_ApplyPotion(GObjPC_GetStatusBlock(OwnerPC()), anParams, 0, NULL, NULL);
         fDelay = 1.1f;
     }
-    GObjPC_StartItemCooldown(m_pOwner, nCoolID, fDelay);
+    GObjPC_StartItemCooldown(OwnerPC(), nCoolID, fDelay);
     *pwResult = 1;
 }
 
 void CGItemExpendable::UseGuildItem(WORD* pwResult, CMsg* pMsg)
 {
-    if (!m_pOwner)
+    if (!OwnerPC())
         BSAssertFail();
-    CGObjPC* pPC = m_pOwner;
+    CGObjPC* pPC = OwnerPC();
     CGObj* pOwner = GObj_Cast(pPC);
     WORD wTypeID;
     switch ((*GetTID(&wTypeID) >> 11) & 0x1F)
@@ -722,7 +722,7 @@ void CGItemExpendable::UseGuildItem(WORD* pwResult, CMsg* pMsg)
             *pwResult = 0x185B;
             return;
         }
-        __int64 nID64 = vf319();
+        __int64 nID64 = GetSerial();
         if (GObjPC_ServiceSetCall655BE0(pPC, 2, 3, nValue, pRef->ID, 0, 0, 0, 0, nID64, 0) == 1 &&
             Manager_D6A98C_Sub5B9E00(GetSingleton_D6A98C(), pPC))
         {
@@ -741,11 +741,11 @@ DWORD CGItemExpendable::FindSummonerItem(BYTE bySlot, CGItem** ppItem, WORD* pwR
         *pwResult = 3;
         return 0;
     }
-    CGItem* pItem = GObjChar_GetEquippedItem((CGObjChar*)m_pOwner, bySlot);
+    CGItem* pItem = GObjChar_GetEquippedItem((CGObjChar*)OwnerPC(), bySlot);
     *ppItem = pItem;
     if (pItem && pItem->IsContainerSummonerItem())
     {
-        DWORD dwValue = *(const DWORD*)(pItem->vf303() + 4);
+        DWORD dwValue = *(const DWORD*)((const BYTE*)pItem->vf303() + 4);
         if (dwValue)
         {
             *pwResult = 1;
@@ -758,7 +758,7 @@ DWORD CGItemExpendable::FindSummonerItem(BYTE bySlot, CGItem** ppItem, WORD* pwR
 
 BOOL CGItemExpendable::CheckSiegeAuthority(BYTE byMode, WORD* pwResult, const RefObjItem* pRef)
 {
-    CGObjPC* pPC = m_pOwner;
+    CGObjPC* pPC = OwnerPC();
     CGuildCommon* pGuild = GObjPC_GetGuild(pPC);
     if (!pGuild)
     {
@@ -908,7 +908,7 @@ const BYTE* GItemExpendable_FindParamObj(const RefObjItem* pRef, WORD* pwResult)
 
 void CGItemExpendable::vf307(CMsg* pMsg, WORD* pwResult, DWORD dwArg3)
 {
-    CGObj* pOwner = GObj_Cast(m_pOwner);
+    CGObj* pOwner = GObj_Cast(OwnerPC());
     if (pOwner->m_pLifeState[0x11] != 1)
     {
         *pwResult = 0x186B;
@@ -920,7 +920,7 @@ void CGItemExpendable::vf307(CMsg* pMsg, WORD* pwResult, DWORD dwArg3)
     {
     case 1:
         pRef = static_cast<const RefObjItem*>(GItemExpendable_Record(this)->m_pRefObj);
-        *pwResult = GItemExpendable_UseResurrectScroll(m_pOwner, pRef->Params[0].Param,
+        *pwResult = GItemExpendable_UseResurrectScroll(OwnerPC(), pRef->Params[0].Param,
                                                        pRef->Params[1].Param,
                                                        &pRef->Params[2].Desc,
                                                        &pRef->Params[3].Desc);
@@ -929,16 +929,16 @@ void CGItemExpendable::vf307(CMsg* pMsg, WORD* pwResult, DWORD dwArg3)
         break;
     case 3:
         pRef = static_cast<const RefObjItem*>(GItemExpendable_Record(this)->m_pRefObj);
-        *pwResult = GItemExpendable_UseReturnScroll(pMsg, m_pOwner, pRef->Params[0].Param,
+        *pwResult = GItemExpendable_UseReturnScroll(pMsg, OwnerPC(), pRef->Params[0].Param,
                                                     pRef->Params[1].Param);
         return;
     case 4:
         pRef = static_cast<const RefObjItem*>(GItemExpendable_Record(this)->m_pRefObj);
-        *pwResult = ((PC_STATIC_AVATAR*)((BYTE*)m_pOwner + 0x1F20))->SetParam(pRef->ID) ? 1 : 2;
+        *pwResult = ((PC_STATIC_AVATAR*)((BYTE*)OwnerPC() + 0x1F20))->SetParam(pRef->ID) ? 1 : 2;
         return;
     case 5:
     {
-        if (GObjPC_Sub4F0A00(m_pOwner, 0) == 1)
+        if (GObjPC_Sub4F0A00(OwnerPC(), 0) == 1)
         {
             *pwResult = 2;
             pMsg->SkipRemaining();
@@ -952,7 +952,7 @@ void CGItemExpendable::vf307(CMsg* pMsg, WORD* pwResult, DWORD dwArg3)
         WORD wOpcode = 0x7025;
         pOut->WriteBytes(&wOpcode, 2);
         pOut->WriteBytes(&byKind, 1);
-        *pOut << GObj_Cast(m_pOwner)->GetCharName();
+        *pOut << GObj_Cast(OwnerPC())->GetCharName();
         *pOut << strText.c_str();
         MainProcess_SendToShardManager(pOut);
         *pwResult = 1;
@@ -979,7 +979,7 @@ void CGItemExpendable::vf307(CMsg* pMsg, WORD* pwResult, DWORD dwArg3)
     }
 
     // TypeID4 2: the summon scrolls.
-    CGObjPC* pPC = m_pOwner;
+    CGObjPC* pPC = OwnerPC();
     if (pOwner->QB_IsBlocked(0x10000))
     {
         *pwResult = 0x185F;
@@ -1106,20 +1106,20 @@ void CGItemExpendable::vf307(CMsg* pMsg, WORD* pwResult, DWORD dwArg3)
         *pwResult = 5;
         return;
     }
-    BYTE* pPCBytes = (BYTE*)m_pOwner;
+    BYTE* pPCBytes = (BYTE*)OwnerPC();
     if (*(void**)(pPCBytes + 0xC20) && GObjPC_Sub49A1B0(pPCBytes + 0xA30) != 4)
     {
-        void* pObjC20 = *(void**)((BYTE*)m_pOwner + 0xC20);
-        GObjPC_Sub59F020(pObjC20, (BYTE*)m_pOwner + 0xA30, pObjC20);
+        void* pObjC20 = *(void**)((BYTE*)OwnerPC() + 0xC20);
+        GObjPC_Sub59F020(pObjC20, (BYTE*)OwnerPC() + 0xA30, pObjC20);
     }
-    BYTE* pObjC1C = *(BYTE**)((BYTE*)m_pOwner + 0xC1C);
+    BYTE* pObjC1C = *(BYTE**)((BYTE*)OwnerPC() + 0xC1C);
     if (pObjC1C)
         *(DWORD*)(pObjC1C + 0x10) = 0;
     wObjTypeID = *(const WORD*)(pObj + 0x80);
     if (TypeID_Is44B4B0(&wObjTypeID) == 1)
     {
         // A COS (horse, pet, ...).
-        WORD wResult = GObjPC_CanSummonCOS(m_pOwner, pObj);
+        WORD wResult = GObjPC_CanSummonCOS(OwnerPC(), pObj);
         *pwResult = wResult;
         if (wResult != 1)
             return;
@@ -1140,7 +1140,7 @@ void CGItemExpendable::vf307(CMsg* pMsg, WORD* pwResult, DWORD dwArg3)
                 return;
             }
             AQ_COSManipulator* pCOSJob = AQ_COSManipulator::Alloc();
-            if (!pCOSJob->Init(0, COS_OP_ADD_NEW, m_pOwner, (DWORD_PTR)pObj))
+            if (!pCOSJob->Init(0, COS_OP_ADD_NEW, OwnerPC(), (DWORD_PTR)pObj))
             {
                 pCOSJob->ReturnToPool();
                 *pwResult = 0x1811;
@@ -1164,19 +1164,19 @@ void CGItemExpendable::vf307(CMsg* pMsg, WORD* pwResult, DWORD dwArg3)
         }
     }
     // A monster next to the first target of the owner.
-    CGObj* pTarget = GObjChar_GetFirstTarget(m_pOwner);
-    if (!pTarget || pTarget == GObj_Cast(m_pOwner) || !pTarget->IsChar())
+    CGObj* pTarget = GObjChar_GetFirstTarget(OwnerPC());
+    if (!pTarget || pTarget == GObj_Cast(OwnerPC()) || !pTarget->IsChar())
     {
         *pwResult = 0x1873;
         return;
     }
-    if (!GObjPC_StartSummonDelay(m_pOwner))
+    if (!GObjPC_StartSummonDelay(OwnerPC()))
     {
         *pwResult = 0x185B;
         return;
     }
     GOBJ_PLACE place = *GItemExpendable_Place(pTarget);
-    dwWorldRegion = GItemExpendable_WorldRegion(GObj_Cast(m_pOwner));
+    dwWorldRegion = GItemExpendable_WorldRegion(GObj_Cast(OwnerPC()));
     GameWorldMgr_SpawnMonster(&place, GetSingleton_CGameWorldMgr(), dwWorldRegion, 0, pObj, 0, 0,
                               0.0f, 70.0f, 0, 0, 0, 0.0f, 1);
     *pwResult = 1;
@@ -1215,7 +1215,7 @@ void CGItemExpendable::SummonSiegeGuard(CMsg* pMsg, WORD* pwResult, int nTID4)
     }
     if (!CheckSiegeAuthority(byMode, pwResult, pRef))
         return;
-    CGObj* pOwner = GObj_Cast(m_pOwner);
+    CGObj* pOwner = GObj_Cast(OwnerPC());
     if (!GItemExpendable_CheckSiegeTarget(pOwner, target, pRef, pwResult))
         return;
     const BYTE* pObj = GItemExpendable_FindParamObj(pRef, pwResult);
@@ -1251,7 +1251,7 @@ void CGItemExpendable::SummonSiegeGuard(CMsg* pMsg, WORD* pwResult, int nTID4)
         *pwResult = 0x18EF;
         return;
     }
-    CGObjPC* pPC = m_pOwner;
+    CGObjPC* pPC = OwnerPC();
     byLevel = GObj_Cast(pPC)->GetLevel();
     SiegeFortress_SpawnGuard(pFortress, target.afPos, pPC, GObjPC_GetGuildID(pPC),
                              *(const DWORD*)(pGuard + 8), *(const DWORD*)(pGuard + 0x19C),
@@ -1277,7 +1277,7 @@ void CGItemExpendable::SummonSiegeObject(CMsg* pMsg, WORD* pwResult)
     }
     if (!CheckSiegeAuthority(0, pwResult, pRef))
         return;
-    if (!GItemExpendable_CheckSiegeTarget(GObj_Cast(m_pOwner), target, pRef, pwResult))
+    if (!GItemExpendable_CheckSiegeTarget(GObj_Cast(OwnerPC()), target, pRef, pwResult))
         return;
     const BYTE* pObj = GItemExpendable_FindParamObj(pRef, pwResult);
     if (!pObj)
@@ -1289,7 +1289,7 @@ void CGItemExpendable::SummonSiegeObject(CMsg* pMsg, WORD* pwResult)
         *pwResult = 0x18D7;
         return;
     }
-    CGObjPC* pPC = m_pOwner;
+    CGObjPC* pPC = OwnerPC();
     BYTE byLevel = GObj_Cast(pPC)->GetLevel();
     SiegeFortress_SpawnGuard(pFortress, target.afPos, pPC, GObjPC_GetGuildID(pPC),
                              *(const DWORD*)(pObj + 8), *(const DWORD*)(pObj + 0x19C),
@@ -1318,7 +1318,7 @@ void CGItemExpendable::UseFortressStructItem(CMsg* pMsg, WORD* pwResult)
     }
     // The position of the spot: +0xDC, its region +0xC and position +0x10.
     const BYTE* pSpotPos = *(const BYTE* const*)(pSpot + 0xDC);
-    if (!GItemExpendable_IsInRange(GObj_Cast(m_pOwner), (const float*)(pSpotPos + 0x10),
+    if (!GItemExpendable_IsInRange(GObj_Cast(OwnerPC()), (const float*)(pSpotPos + 0x10),
                                    (const WORD*)(pSpotPos + 0xC), pRef->Range))
     {
         *pwResult = 0x18D8;
@@ -1377,7 +1377,7 @@ void CGItemExpendable::BuildFortressStruct(DWORD dwFortressID, const BYTE* pSpot
         *pwResult = 0x18F4;
         return;
     }
-    CGObjPC* pPC = m_pOwner;
+    CGObjPC* pPC = OwnerPC();
     SiegeFortress_BuildStruct(pFortress, pPC, GObjPC_GetGuildID(pPC), dwSpotID,
                               *(const DWORD*)(pObj + 8), *(const DWORD*)(pObj + 0x19C));
 }
@@ -1398,7 +1398,7 @@ void CGItemExpendable::UpgradeFortressStruct(DWORD dwFortressID, const BYTE* pSp
         *pwResult = 0x18D7;
         return;
     }
-    if (SiegeFortress_Sub620270(pFortress, GObjPC_GetGuildID(m_pOwner)))
+    if (SiegeFortress_Sub620270(pFortress, GObjPC_GetGuildID(OwnerPC())))
     {
         *pwResult = 0x18E8;
         return;
@@ -1429,33 +1429,33 @@ void CGItemExpendable::UpgradeFortressStruct(DWORD dwFortressID, const BYTE* pSp
         *pwResult = 2;
         return;
     }
-    if (SiegeFortress_IsAllianceGuild(pFortress, GObjPC_GetGuildID(m_pOwner)))
+    if (SiegeFortress_IsAllianceGuild(pFortress, GObjPC_GetGuildID(OwnerPC())))
     {
         *pwResult = 0x18E3;
         return;
     }
     BYTE* pRequest = SiegeRequest_Alloc();
     *(DWORD*)(pRequest + 0x08) = dwFortressID;
-    *(DWORD*)(pRequest + 0x0C) = GObjPC_GetGuildID(m_pOwner);
+    *(DWORD*)(pRequest + 0x0C) = GObjPC_GetGuildID(OwnerPC());
     *(DWORD*)(pRequest + 0x10) = *(const DWORD*)pSpot;
     // BUG(GS-451): pNext is not checked (pObj is): an entry without a known next object crashes.
     *(DWORD*)(pRequest + 0x14) = *(const DWORD*)(pNext + 8);
     *(DWORD*)(pRequest + 0x18) = *(const DWORD*)(pNext + 0x19C);
     *(WORD*)(pRequest + 0x2C) = 0;
     GM_GetLocalTimestamp((TIMESTAMP_STRUCT*)(pRequest + 0x1C));
-    SiegeFortress_AddRequest(pFortress, m_pOwner, pRequest, 0);
+    SiegeFortress_AddRequest(pFortress, OwnerPC(), pRequest, 0);
 }
 
 void CGItemExpendable::SummonSiegeMonster(WORD* pwResult)
 {
-    if (!m_pOwner)
+    if (!OwnerPC())
     {
         BSAssertFail();
         LogPrintf(0x2000001, "SiegeSummonMonster Scroll Owner is NULL!!. ");
         *pwResult = 5;
         return;
     }
-    if (!GObj_Cast(m_pOwner)->IsPC())
+    if (!GObj_Cast(OwnerPC())->IsPC())
     {
         BSAssertFail();
         LogPrintf(0x2000001, "SiegeSummonMonster Scroll Owner is not PC. ");
@@ -1489,14 +1489,14 @@ void CGItemExpendable::SummonSiegeMonster(WORD* pwResult)
         return;
     }
     const BYTE* pSummon = (const BYTE*)GameReferenceData_GetObjListValue(
-        strCodeName, GetSingleton_CGameReferenceData(), GObj_Cast(m_pOwner)->GetLevel());
+        strCodeName, GetSingleton_CGameReferenceData(), GObj_Cast(OwnerPC())->GetLevel());
     if (!pSummon)
     {
         BSAssertFail();
         LogPrintf(0x2000001,
                   "Not found RefsummonMonster. Item Owner Level : %d, SiegeSummonMonster Org "
                   "CodeName : %s",
-                  GObj_Cast(m_pOwner)->GetLevel(), strCodeName.c_str());
+                  GObj_Cast(OwnerPC())->GetLevel(), strCodeName.c_str());
         *pwResult = 5;
         return;
     }
@@ -1543,7 +1543,7 @@ void CGItemExpendable::SummonSiegeMonster(WORD* pwResult)
         break;
     case 1:
         if (!GameWorldMgr_IsSiegeWorld(GetSingleton_CGameWorldMgr(),
-                                       GObj_Cast(m_pOwner)->GetWorldID(&pos)->wGameWorldID))
+                                       GObj_Cast(OwnerPC())->GetWorldID(&pos)->wGameWorldID))
         {
             *pwResult = 0x18E1;
             return;
@@ -1551,7 +1551,7 @@ void CGItemExpendable::SummonSiegeMonster(WORD* pwResult)
         break;
     case 2:
         if (GameWorldMgr_IsSiegeWorld(GetSingleton_CGameWorldMgr(),
-                                      GObj_Cast(m_pOwner)->GetWorldID(&pos)->wGameWorldID) == 1)
+                                      GObj_Cast(OwnerPC())->GetWorldID(&pos)->wGameWorldID) == 1)
         {
             *pwResult = 0x18F3;
             return;
@@ -1564,7 +1564,7 @@ void CGItemExpendable::SummonSiegeMonster(WORD* pwResult)
         return;
     }
     BYTE byRarity = (BYTE)(pMonster[0x89] & 0xF);
-    CGObj* pOwner = GObj_Cast(m_pOwner);
+    CGObj* pOwner = GObj_Cast(OwnerPC());
     DWORD dwWorldRegion = GItemExpendable_WorldRegion(pOwner);
     if (!GameWorldMgr_SpawnMonster((GOBJ_PLACE*)GItemExpendable_Place(pOwner),
                                    GetSingleton_CGameWorldMgr(), dwWorldRegion, 0, pMonster, 0, 0,
@@ -1584,7 +1584,7 @@ void CGItemExpendable::SummonSiegeMonster(WORD* pwResult)
         *pwResult = 5;
         return;
     }
-    GetSingleton_CLogBuilder()->LogChar(pRef->ObjName128.c_str(), m_pOwner, 0xED, 0, 0);
+    GetSingleton_CLogBuilder()->LogChar(pRef->ObjName128.c_str(), OwnerPC(), 0xED, 0, 0);
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -1594,7 +1594,7 @@ void CGItemExpendable::vf309(CMsg* pMsg, WORD* pwResult, int* pnUsed, DWORD dwAr
 {
     *pwResult = 2;
     *pnUsed = 1;
-    CGObjPC* pPC = m_pOwner;
+    CGObjPC* pPC = OwnerPC();
     CGObj* pOwner = GObj_Cast(pPC);
     if (pOwner->m_pLifeState[0x11] != 1)
     {
@@ -1621,7 +1621,7 @@ void CGItemExpendable::vf309(CMsg* pMsg, WORD* pwResult, int* pnUsed, DWORD dwAr
         const RefSkill* pSkill = it == skills.end() ? NULL : it->second;
         if (!pSkill)
             break;
-        __int64 nID64 = vf319();
+        __int64 nID64 = GetSerial();
         if (!GObjChar_59B8D0((BYTE*)pPC + 0xA30, pSkill, (int)nID64, (int)(nID64 >> 32), 0))
             return;
         *pwResult = 1;
@@ -1648,7 +1648,7 @@ void CGItemExpendable::vf309(CMsg* pMsg, WORD* pwResult, int* pnUsed, DWORD dwAr
         }
         pRef = static_cast<const RefObjItem*>(GItemExpendable_Record(this)->m_pRefObj);
         int nParam0 = pRef->Params[0].Param;
-        __int64 nID64 = vf319();
+        __int64 nID64 = GetSerial();
         if (GObjPC_ServiceSetCall655BE0(pPC, 3, pRef->ID, nParam0, 0, 0, 0, 0, 0, nID64, 0) == 1)
             *pwResult = 1;
         return;
@@ -1663,7 +1663,7 @@ void CGItemExpendable::vf309(CMsg* pMsg, WORD* pwResult, int* pnUsed, DWORD dwAr
         }
         pRef = static_cast<const RefObjItem*>(GItemExpendable_Record(this)->m_pRefObj);
         int nParam0 = pRef->Params[0].Param;
-        __int64 nID64 = vf319();
+        __int64 nID64 = GetSerial();
         if (GObjPC_ServiceSetCall655BE0(pPC, 9, pRef->ID, nParam0, 0, 0, 0, 0, 0, nID64, 0) == 1)
             *pwResult = 1;
         return;
@@ -1813,12 +1813,12 @@ void CGItemExpendable::vf309(CMsg* pMsg, WORD* pwResult, int* pnUsed, DWORD dwAr
             *pwResult = 0x1811;
             return;
         }
-        CMsg* pOut = GObj_Cast(m_pOwner)->AllocMsgForPeer(0x3078);
+        CMsg* pOut = GObj_Cast(OwnerPC())->AllocMsgForPeer(0x3078);
         BYTE byKind = 2;
         pOut->WriteBytes(&byKind, 1);
         pOut->WriteBytes(&bySlot, 1);
         pOut->WriteBytes(&nRemain, 4);
-        GObj_Cast(m_pOwner)->SendMsgToPeer(pOut);
+        GObj_Cast(OwnerPC())->SendMsgToPeer(pOut);
         *pwResult = 1;
         return;
     }
@@ -1839,7 +1839,7 @@ void CGItemExpendable::vf309(CMsg* pMsg, WORD* pwResult, int* pnUsed, DWORD dwAr
             *pwResult = 3;
             return;
         }
-        *pwResult = GObj_Cast(m_pOwner)->ExpandInventory(byCount, nKind);
+        *pwResult = GObj_Cast(OwnerPC())->ExpandInventory(byCount, nKind);
         return;
     }
     case 19:
@@ -1887,7 +1887,7 @@ void CGItemExpendable::vf309(CMsg* pMsg, WORD* pwResult, int* pnUsed, DWORD dwAr
             CDateTime dtNow((__time32_t)time(NULL));
             CDateTime dtEnd = dtNow + span;
             DWORD dwJID = pOwner->GetJID();
-            __int64 nID64 = vf319();
+            __int64 nID64 = GetSerial();
             if (GObjPC_ServiceSetCall655BE0(pPC, 11, pRef->ID, (int)dtEnd.GetTime(), nParam1,
                                             nParam2, nParam3, 0, 0, nID64, (int)dwJID) != 1)
             {
@@ -1931,7 +1931,7 @@ void CGItemExpendable::vf327(CMsg* pMsg, WORD* pwResult, DWORD dwArg3)
         CGObj* pTarget = GObj_Cast(Game_FindObjectByID(dwTargetID));
         if (!pTarget || !pTarget->IsCOS() || GObjChar_Slot271(pTarget) == 1 ||
             pTarget->IsMercenary() == 1 ||
-            *(CGObjPC* const*)((const BYTE*)pTarget + 0x1CD8) != m_pOwner)
+            *(CGObjPC* const*)((const BYTE*)pTarget + 0x1CD8) != OwnerPC())
         {
             *pwResult = 3;
             return;
@@ -1956,7 +1956,7 @@ void CGItemExpendable::vf327(CMsg* pMsg, WORD* pwResult, DWORD dwArg3)
     {
         // The HP / MP potion of a pet of the owner (the game ID in the packet).
         int nCoolID = 0;
-        if (!GObjPC_CheckItemCooldown(m_pOwner, &nCoolID, this))
+        if (!GObjPC_CheckItemCooldown(OwnerPC(), &nCoolID, this))
         {
             *pwResult = 0x185B;
             return;
@@ -1977,7 +1977,7 @@ void CGItemExpendable::vf327(CMsg* pMsg, WORD* pwResult, DWORD dwArg3)
         }
         DWORD dwTargetID = pMsg->ReadForwardOnly<DWORD>();
         CGObj* pTarget = GObj_Cast(Game_FindObjectByID(dwTargetID));
-        if (!pTarget || *(CGObjPC* const*)((const BYTE*)pTarget + 0x1CD8) != m_pOwner)
+        if (!pTarget || *(CGObjPC* const*)((const BYTE*)pTarget + 0x1CD8) != OwnerPC())
         {
             *pwResult = 0x1871;
             return;
@@ -2002,7 +2002,7 @@ void CGItemExpendable::vf327(CMsg* pMsg, WORD* pwResult, DWORD dwArg3)
         {
             GObjChar_Recover((CGObjChar*)pTarget, nHP, nMP, 0x20);
         }
-        GObjPC_StartItemCooldown(m_pOwner, nCoolID, 1.1f);
+        GObjPC_StartItemCooldown(OwnerPC(), nCoolID, 1.1f);
         *pdwTarget = pTarget->m_dwGameID;
         *pwResult = 1;
         return;
@@ -2010,10 +2010,10 @@ void CGItemExpendable::vf327(CMsg* pMsg, WORD* pwResult, DWORD dwArg3)
     case 6:
     {
         // The revival of the dead pet of a summoner item in the inventory.
-        if (GObj_Cast(m_pOwner)->IsPC() != 1)
+        if (GObj_Cast(OwnerPC())->IsPC() != 1)
             BSAssertFail();
         BYTE bySlot = pMsg->ReadForwardOnly<BYTE>();
-        CGStorage* pStorage = (CGStorage*)((BYTE*)m_pOwner + 0x1C10);
+        CGStorage* pStorage = (CGStorage*)((BYTE*)OwnerPC() + 0x1C10);
         if (!pStorage)
             BSAssertFail();
         if (bySlot == 0xFF || bySlot > *(const int*)((const BYTE*)pStorage + 0x1C))
@@ -2028,7 +2028,7 @@ void CGItemExpendable::vf327(CMsg* pMsg, WORD* pwResult, DWORD dwArg3)
             *pwResult = 3;
             return;
         }
-        BYTE* pData = pItem->vf303();
+        BYTE* pData = (BYTE*)pItem->vf303();
         if (!pData)
         {
             *pwResult = 3;
@@ -2049,7 +2049,7 @@ void CGItemExpendable::vf327(CMsg* pMsg, WORD* pwResult, DWORD dwArg3)
             pCOS->SetColumn(&InstanceCOSData::HGP, (short)3000);
         std::string strName(pCOS->GetName());
         AQ_COSManipulator* pJob = AQ_COSManipulator::Alloc();
-        if (!pJob->Init((DWORD_PTR)pCOS, COS_OP_UPDATE, m_pOwner, (DWORD_PTR)pItem))
+        if (!pJob->Init((DWORD_PTR)pCOS, COS_OP_UPDATE, OwnerPC(), (DWORD_PTR)pItem))
         {
             pJob->ReturnToPool();
             *pwResult = 0x1811;
@@ -2060,7 +2060,7 @@ void CGItemExpendable::vf327(CMsg* pMsg, WORD* pwResult, DWORD dwArg3)
             *pwResult = 0x1811;
             return;
         }
-        GetSingleton_CLogBuilder()->LogChar(strName.c_str(), m_pOwner, 0xD9, 0, 0);
+        GetSingleton_CLogBuilder()->LogChar(strName.c_str(), OwnerPC(), 0xD9, 0, 0);
         *pwResult = 1;
         return;
     }
@@ -2068,9 +2068,9 @@ void CGItemExpendable::vf327(CMsg* pMsg, WORD* pwResult, DWORD dwArg3)
     {
         // The HGP of a summoned pet: Params[0] percent more, up to 100 (10000).
         DWORD dwCOSID = pMsg->ReadForwardOnly<DWORD>();
-        if (GObj_Cast(m_pOwner)->IsPC() != 1)
+        if (GObj_Cast(OwnerPC())->IsPC() != 1)
             BSAssertFail();
-        CGObj* pCOSObj = GObjPC_FindCOS((BYTE*)m_pOwner + 0x1CE8, dwCOSID);
+        CGObj* pCOSObj = GObjPC_FindCOS((BYTE*)OwnerPC() + 0x1CE8, dwCOSID);
         if (!pCOSObj || !GObjChar_Slot270(pCOSObj))
         {
             *pwResult = 3;
@@ -2097,7 +2097,7 @@ void CGItemExpendable::vf327(CMsg* pMsg, WORD* pwResult, DWORD dwArg3)
         pCOS->SetColumn(&InstanceCOSData::HGP, (short)dwHGP);
         // The subject of the job is the old HGP value (the record is not passed).
         AQ_COSManipulator* pJob = AQ_COSManipulator::Alloc();
-        if (!pJob->Init(dwOldHGP, COS_OP_UPDATE_HGP, m_pOwner, (DWORD_PTR)pCOSObj))
+        if (!pJob->Init(dwOldHGP, COS_OP_UPDATE_HGP, OwnerPC(), (DWORD_PTR)pCOSObj))
         {
             pJob->ReturnToPool();
             *pwResult = 0x1811;
@@ -2160,7 +2160,7 @@ void CGItemExpendable::vf328(CMsg* pMsg, WORD* pwResult, int* pnUsed, DWORD dwAr
         pCOS->SetColumn(&InstanceCOSData::State, (BYTE)(pCOS->State | 1));
     AQ_COSManipulator* pJob = AQ_COSManipulator::Alloc();
     if (!pJob->Init(*(const DWORD*)((const BYTE*)pSummoner + 8), COS_OP_UPDATE_RENTTIME,
-                    m_pOwner, (DWORD_PTR)pCOS))
+                    OwnerPC(), (DWORD_PTR)pCOS))
     {
         pJob->ReturnToPool();
         *pwResult = 2;
@@ -2179,7 +2179,7 @@ void CGItemExpendable::vf328(CMsg* pMsg, WORD* pwResult, int* pnUsed, DWORD dwAr
     std::string strLog;
     GM_FormatTimestamp(&strLog, &ts);
     strLog.append(szDesc);
-    GetSingleton_CLogBuilder()->LogChar(strLog.c_str(), m_pOwner, 0xDB, 0, 0);
+    GetSingleton_CLogBuilder()->LogChar(strLog.c_str(), OwnerPC(), 0xDB, 0, 0);
     *pwResult = 1;
 }
 
@@ -2190,7 +2190,7 @@ void CGItemExpendable::vf329(CMsg* pMsg, WORD* pwResult, DWORD dwArg3)
 {
     // A skill (Params[0]) on an enemy of the siege (game ID DWORD).
     DWORD dwTargetID = pMsg->ReadForwardOnly<DWORD>();
-    if (GObj_Cast(m_pOwner)->IsPC() != 1)
+    if (GObj_Cast(OwnerPC())->IsPC() != 1)
         BSAssertFail();
     if (!SiegeFortressMgr_IsSiegeRunning(GetSingleton_CSiegeFortressMgr()))
     {
@@ -2209,18 +2209,18 @@ void CGItemExpendable::vf329(CMsg* pMsg, WORD* pwResult, DWORD dwArg3)
         return;
     }
     if (!GameObjIDAllocator_CanSee(g_pCC387C,
-                                   (GOBJ_PLACE*)GItemExpendable_Place(GObj_Cast(m_pOwner)),
+                                   (GOBJ_PLACE*)GItemExpendable_Place(GObj_Cast(OwnerPC())),
                                    (GOBJ_PLACE*)GItemExpendable_Place(pTarget), 0))
     {
         *pwResult = 0x18ED;
         return;
     }
-    if (GObjPC_Slot336(m_pOwner) == 1)
+    if (GObjPC_Slot336(OwnerPC()) == 1)
     {
         *pwResult = 0x183E;
         return;
     }
-    CGObjPC* pPC = m_pOwner;
+    CGObjPC* pPC = OwnerPC();
     if (pTarget->IsPC())
     {
         // No skill on the own guild or alliance.
@@ -2283,7 +2283,7 @@ void CGItemExpendable::vf329(CMsg* pMsg, WORD* pwResult, DWORD dwArg3)
     const RefObjItem* pRef =
         static_cast<const RefObjItem*>(GItemExpendable_Record(this)->m_pRefObj);
     int nSkillID = pRef ? pRef->Params[0].Param : 0;
-    if (!GObjChar_UseSiegeSkill(nSkillID, (BYTE*)m_pOwner + 0xA30, dwTargetID))
+    if (!GObjChar_UseSiegeSkill(nSkillID, (BYTE*)OwnerPC() + 0xA30, dwTargetID))
         return;
     *pwResult = 1;
 }
@@ -2292,7 +2292,7 @@ void CGItemExpendable::vf330(CMsg* pMsg, WORD* pwResult, DWORD dwArg3)
 {
     // A skill (Params[0]) on a damaged structure of the own fortress within Range.
     DWORD dwTargetID = pMsg->ReadForwardOnly<DWORD>();
-    if (GObj_Cast(m_pOwner)->IsPC() != 1)
+    if (GObj_Cast(OwnerPC())->IsPC() != 1)
         BSAssertFail();
     if (!SiegeFortressMgr_IsSiegeRunning(GetSingleton_CSiegeFortressMgr()))
     {
@@ -2311,7 +2311,7 @@ void CGItemExpendable::vf330(CMsg* pMsg, WORD* pwResult, DWORD dwArg3)
         *pwResult = 0x18ED;
         return;
     }
-    CGObjPC* pPC = m_pOwner;
+    CGObjPC* pPC = OwnerPC();
     CGObj* pOwner = GObj_Cast(pPC);
     GOBJ_POSITION pos;
     if (!GameWorldMgr_IsSiegeWorld(GetSingleton_CGameWorldMgr(),
@@ -2379,7 +2379,7 @@ void CGItemExpendable::vf330(CMsg* pMsg, WORD* pwResult, DWORD dwArg3)
         return;
     }
     int nSkillID = pRef->Params[0].Param;
-    if (!GObjChar_UseSiegeSkill(nSkillID, (BYTE*)m_pOwner + 0xA30, dwTargetID))
+    if (!GObjChar_UseSiegeSkill(nSkillID, (BYTE*)OwnerPC() + 0xA30, dwTargetID))
         return;
     *pwResult = 1;
 }

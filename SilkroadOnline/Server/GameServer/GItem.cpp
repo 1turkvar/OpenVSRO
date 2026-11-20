@@ -275,28 +275,28 @@ void CGItem::WriteToStream(CByteStream* pStream, int nMode)
     }
 }
 
-WORD CGItem::vf306(DWORD* pdwArg1, DWORD dwArg2, DWORD dwArg3)
+WORD CGItem::vf306(int* pnCount, CMsg* pMsg, DWORD dwArg3)
 {
     BSAssertFail();
     return 2;
 }
 
-void CGItem::vf307(DWORD dwArg1, WORD* pwArg2, DWORD dwArg3)
+void CGItem::vf307(CMsg* pMsg, WORD* pwResult, DWORD dwArg3)
 {
     BSAssertFail();
 }
 
-void CGItem::vf308(DWORD dwArg1, WORD* pwArg2, DWORD dwArg3)
+void CGItem::vf308(CMsg* pMsg, WORD* pwResult, DWORD dwArg3)
 {
     BSAssertFail();
 }
 
-// vf309: the original returns what the assert leaves in eax.
+// vf309: the original leaves what the assert returns in eax; no caller reads it
+// (CGItemExpendable::vf309 returns nothing).
 
-BOOL CGItem::vf309(DWORD dwArg1, DWORD dwArg2, DWORD dwArg3, DWORD dwArg4)
+void CGItem::vf309(CMsg* pMsg, WORD* pwResult, int* pnUsed, DWORD dwArg4)
 {
     BSAssertFail();
-    return 0;
 }
 
 // 1 when the item is used up (gold, or merged into the picker's stack in the slot) and ends; 0
@@ -437,7 +437,7 @@ CGItem* CGItem::vf312(int nCount)
     return NULL;
 }
 
-int CGItem::vf313(DWORD dwArg1)
+int CGItem::vf313(int nCount)
 {
     BSAssertFail();
     return 1;

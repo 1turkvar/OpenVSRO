@@ -181,19 +181,19 @@ void CGItemCOSSummoner::vf305()
     m_CharData.Release();
 }
 
-// CGItemCOSSummoner::vf306 (0x493070): the use of the item by its owner (a player): *pdwResult
+// CGItemCOSSummoner::vf306 (0x493070): the use of the item by its owner (a player): *pnCount
 // becomes 1; 2 without a player owner, otherwise the result of slot 307 (0x183E when TypeID3 is
 // not 1, asserted).
-WORD CGItemCOSSummoner::vf306(DWORD* pdwResult, DWORD nArg2, DWORD nArg3)
+WORD CGItemCOSSummoner::vf306(int* pnCount, CMsg* pMsg, DWORD nArg3)
 {
-    if (*pdwResult != 1)
-        *pdwResult = 1;
+    if (*pnCount != 1)
+        *pnCount = 1;
     if (!m_pOwner || !GObj_Cast(m_pOwner)->IsPC())
         return 2;
     WORD wResult = 0x183E;
     WORD wTypeID;
     if (((*GetTID(&wTypeID) >> 7) & 0xF) == 1)
-        vf307(nArg2, &wResult, nArg3);
+        vf307(pMsg, &wResult, nArg3);
     else
         BSAssertFail();
     return wResult;
@@ -202,7 +202,7 @@ WORD CGItemCOSSummoner::vf306(DWORD* pdwResult, DWORD nArg2, DWORD nArg3)
 // CGItemCOSSummoner::vf307 (0x493100): the checks of the summon and the summon by the owner.
 // Without an engaged COS (item Data 0) a new COS of the code name in the first parameter of the
 // reference item is summoned (slot 329), otherwise the COS of the character data (slot 330).
-void CGItemCOSSummoner::vf307(DWORD nArg1, WORD* pwResult, DWORD nArg3)
+void CGItemCOSSummoner::vf307(CMsg* pMsg, WORD* pwResult, DWORD nArg3)
 {
     CGObjPC* pPC = (CGObjPC*)m_pOwner;
     CGObj* pOwner = GObj_Cast(pPC);
