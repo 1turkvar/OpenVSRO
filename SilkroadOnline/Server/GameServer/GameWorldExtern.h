@@ -224,3 +224,24 @@ void ServerEvent_OnMsg34FE(CMsg* pMsg);
 // The value of the exp event (0xC82518 / 0xC8251C).
 extern float g_fExpRatio;
 extern float g_fExpRatio2;
+
+// ---------------------------------------------------------------------------------------------
+// The instance handlers (GameInstance.cpp)
+
+// sub_4E7250 (opcode in ecx, player in esi, error pushed): the failure answer to the client.
+void GObjPC_SendError(CGObjPC* pPC, WORD wOpcode, WORD wError);
+// sub_4F2B50 (__stdcall): the 0xBCE6 teleport answer of the player.
+void __stdcall GObjPC_OnInstanceTeleport(CGObjPC* pPC, CMsg* pMsg);
+// sub_411660 (GS59; region in ax, the region map +8 of a world in ecx): the region (its +0xC
+// must be set), NULL when there is none.
+const BYTE* GameWorld_FindRegion(void* pRegions, WORD wRegionID);
+// 0xCC387C: vf11 (+0x2C) fills the DWORD +0 of the place (0 when it cannot).
+class CGameObjIDAllocator;
+extern CGameObjIDAllocator* g_pCC387C;
+void GameObjIDAllocator_Assign(CGameObjIDAllocator* pAlloc, GOBJ_PLACE* pPlace, int nZero);
+// sub_5F6EB0 (place in eax; world manager, world / instance, 0, reference object, 0, 0, 0.0f,
+// 60.0f, BYTE 3, 0, 0, 0.0f, 1): spawns the monster at the place.
+void GameWorldMgr_SpawnMonster(GOBJ_PLACE* pPlace, CGameWorldMgr* pMgr, DWORD dwWorldRegion,
+                               int nZero, const BYTE* pRefObj, int nZero2, int nZero3, float f1,
+                               float f2, BYTE byThree, int nZero4, int nZero5, float f3,
+                               int nOne);
