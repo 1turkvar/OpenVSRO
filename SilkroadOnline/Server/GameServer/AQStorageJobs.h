@@ -1,0 +1,221 @@
+#pragma once
+
+#include <list>
+#include <string>
+#include <vector>
+
+#include "GameServer/AQBase.h"
+#include "GameServer/AQStorageUpdater.h"
+#include "GameServer/StorageUpdate.h"
+
+class CGObjPC;
+class CGuildManager;
+class CGameReferenceData;
+
+// The other storage jobs of AsyncQuery_Storage.cpp: AQ_SlotUpdater (the record of a stacked
+// item), AQ_StorageExpander (a larger inventory or storage) and AQ_StorageUpdaterForPacakageItem
+// (a package item bought into a storage).
+
+// AQ_SlotUpdater (vftable 0xAE56C4, 0x178 bytes): the UPDATE statement of the item a storage
+// operation left behind (dirty group 2 of its record).
+class AQ_SlotUpdater : public CGameAQJobT<AQ_SlotUpdater>
+{
+public:
+    typedef std::list<std::string> StringList;
+
+    // AQ_SlotUpdater::ctor (0x4597f0)
+    AQ_SlotUpdater();
+    // sub_459880 (deleting vf00 0x4612e0): only the members (no ReleaseId).
+    virtual ~AQ_SlotUpdater() {}                                            // 0
+
+    // AQ_SlotUpdater::vf02 (0x45d9b0)
+    virtual void ReleaseId();                                               // 2
+    // AQ_SlotUpdater::vf06 (0x45dc80): every statement; false at the first error.
+    virtual bool Execute();                                                 // 6
+    // AQ_SlotUpdater::vf07 (0x45dd50): the players of the update again; the player is told
+    // (slot 373). Always true.
+    virtual bool OnComplete();                                              // 7
+    // AQ_SlotUpdater::vf08 (0x45dd90)
+    virtual bool OnFail();                                                  // 8
+    // nullsub_1 (0x66b100)
+    virtual void OnPost() {}                                                // 9
+    virtual void OnUnpost() {}                                              // 10
+
+    // AQ_SlotUpdater::Init (0x45d9e0, job in ecx, update in edx; sub_50FA50): the owner task,
+    // a copy of the update and, for a merge / split / an added stack below its maximum, the
+    // UPDATE statement of the item. FALSE (logged and asserted) when the update is not usable.
+    BOOL Init(STORAGE_UPDATE* pUpdate);
+
+public:
+    STORAGE_UPDATE  m_Update;       // +028
+    DWORD           m_dwJID;        // +160 slot 2 of the player of the update
+    DWORD           m_dwOwnerID;    // +164 the object ID of the storage owner
+    StringList      m_listQuery;    // +168
+};
+
+C_ASSERT(FIELD_OFFSET(AQ_SlotUpdater, m_Update) == 0x28);
+C_ASSERT(FIELD_OFFSET(AQ_SlotUpdater, m_dwJID) == 0x160);
+C_ASSERT(FIELD_OFFSET(AQ_SlotUpdater, m_listQuery) == 0x168);
+C_ASSERT(sizeof(AQ_SlotUpdater) == 0x178);
+
+AQ_JOB_POOL_DECL(AQ_SlotUpdater);
+
+// AQ_StorageExpander (vftable 0xAE56F8, 0x50 bytes): the UPDATE statement of an inventory that
+// grows (kind 0, InventorySize of the character record) or of the record +0x21D8 of the player
+// (kind 3).
+class AQ_StorageExpander : public CGameAQJobT<AQ_StorageExpander>
+{
+public:
+    // AQ_StorageExpander::ctor (0x459900)
+    AQ_StorageExpander();
+    // sub_459980 (deleting vf00 0x461340): only the members.
+    virtual ~AQ_StorageExpander() {}                                        // 0
+
+    // AQ_StorageExpander::vf02 (0x45df10)
+    virtual void ReleaseId();                                               // 2
+    // AQ_StorageExpander::vf06 (0x45df30)
+    virtual bool Execute();                                                 // 6
+    // sub_450320 (shared with AQ_GDBSelector::OnComplete): the player of the JID gets the
+    // answer (slot 373). Always true.
+    virtual bool OnComplete();                                              // 7
+    // AQ_StorageExpander::vf08 (0x45dfb0)
+    virtual bool OnFail();                                                  // 8
+    // AQ_StorageExpander::vf09 (0x45dfe0) / vf10 (0x45e010): the player of the JID (asserted)
+    // is busy / free (slot 342).
+    virtual void OnPost();                                                  // 9
+    virtual void OnUnpost();                                                // 10
+
+    // sub_45DE20 (player in eax, job in edi; amount, kind; CGObjPC slots 173 / 174): the owner
+    // task and the statement. FALSE without a player, for another kind or without statement.
+    BOOL Init(CGObjPC* pPC, int nAmount, int nKind);
+
+public:
+    DWORD       m_dwJID;            // +28
+    DWORD       m_dwOwnerID;        // +2C the object ID of the player
+    std::string m_strQuery;         // +30
+    int         m_nKind;            // +4C 0 inventory, 3 the record +0x21D8
+};
+
+C_ASSERT(FIELD_OFFSET(AQ_StorageExpander, m_dwJID) == 0x28);
+C_ASSERT(FIELD_OFFSET(AQ_StorageExpander, m_strQuery) == 0x30);
+C_ASSERT(FIELD_OFFSET(AQ_StorageExpander, m_nKind) == 0x4C);
+C_ASSERT(sizeof(AQ_StorageExpander) == 0x50);
+
+AQ_JOB_POOL_DECL(AQ_StorageExpander);
+
+// A row of _STRG_ADD_PACKAGEITEM (0x1B bytes, allocated per row by the row trigger).
+#pragma pack(push, 1)
+struct PACKAGE_ITEM_ROW
+{
+    BYTE    byOperation;    // +00 8, 19, 24 or 43
+    DWORD   dwSlot;         // +01 the slot of the new item (kind 0) or a value (kind 2)
+    BYTE    ab05[8];        // +05
+    __int64 nValue;         // +0D the database ID of the item (kind 0), the currencies (kind 1)
+    BYTE    ab15[4];        // +15
+    BYTE    byKind;         // +19
+    BYTE    bySubKind;      // +1A
+};
+#pragma pack(pop)
+
+C_ASSERT(FIELD_OFFSET(PACKAGE_ITEM_ROW, nValue) == 0x0D);
+C_ASSERT(FIELD_OFFSET(PACKAGE_ITEM_ROW, byKind) == 0x19);
+C_ASSERT(sizeof(PACKAGE_ITEM_ROW) == 0x1B);
+
+// AQ_StorageUpdaterForPacakageItem (vftable 0xAE572C, 0x1F0 bytes): a package item (operation 24
+// a cash item) bought into a storage by _STRG_ADD_PACKAGEITEM; the rows it returns are sorted
+// by kind, and the new items of a cash purchase get their rent info.
+class AQ_StorageUpdaterForPacakageItem : public CGameAQJobT<AQ_StorageUpdaterForPacakageItem>
+{
+public:
+    typedef std::vector<PACKAGE_ITEM_ROW*> RowVector;
+
+    // AQ_StorageUpdaterForPacakageItem::ctor (0x459a00)
+    AQ_StorageUpdaterForPacakageItem();
+    // AQ_StorageUpdaterForPacakageItem::dtor (0x459b00, deleting vf00 0x4613a0): ReleaseId,
+    // then the members.
+    virtual ~AQ_StorageUpdaterForPacakageItem();                            // 0
+
+    // AQ_StorageUpdaterForPacakageItem::vf02 (0x45e330): also frees the rows.
+    virtual void ReleaseId();                                               // 2
+    // AQ_StorageUpdaterForPacakageItem::vf06 (0x45e620)
+    virtual bool Execute();                                                 // 6
+    // AQ_StorageUpdaterForPacakageItem::vf07 (0x45e8c0): the player is told; without the player
+    // a price in currency 3 goes back through the guild manager. Always true.
+    virtual bool OnComplete();                                              // 7
+    // AQ_StorageUpdaterForPacakageItem::vf08 (0x45e970)
+    virtual bool OnFail();                                                  // 8
+    // AQ_StorageUpdaterForPacakageItem::vf09 (0x45e9a0) / vf10 (0x45e9e0): slot 342 of the
+    // player of the JID (asserted).
+    virtual void OnPost();                                                  // 9
+    virtual void OnUnpost();                                                // 10
+
+    // AQ_StorageUpdaterForPacakageItem::Init (0x45e080, the update in ecx, the job pushed;
+    // sub_50FA50): the owner task, a copy of the update and the statement.
+    BOOL Init(STORAGE_UPDATE* pUpdate);
+
+    // sub_45E490 (the row trigger of Execute, CClassTrigger slot 2)
+    int OnQueryRow(DWORD dwQuery, DWORD dwUnused);
+
+private:
+    // sub_45E460 (__stdcall): a new row of 0x1B bytes, kept in m_vecRows.
+    PACKAGE_ITEM_ROW* AllocRow();
+    // sub_45EA20: operation 24 (a cash item).
+    BOOL IsCashItemOperation() const;
+    // sub_45EA30 (__stdcall): the _Rent_Info_Manager statement into m_strRentQuery.
+    BOOL BuildRentInfo(CGItem* pItem);
+    // sub_45EBD0 (job in ebx; DoWork_AddRentInfo)
+    bool DoWorkAddRentInfo();
+
+public:
+    RowVector       m_vecItems;     // +028 kind 0, sub-kind 1: the new items
+    RowVector       m_vecPriced;    // +038 kind 1 rows with a price in currency 1, 2, 3, 4 or 5
+    RowVector       m_vec48;        // +048 kind 0, sub-kind 2
+    RowVector       m_vecRows;      // +058 every row (owned)
+    __int64         m_n68;          // +068 the DWORD +1 of a kind 2 row
+    std::string     m_strQuery;     // +070
+    DWORD           m_dwOwnerID;    // +08C the object ID of the storage owner
+    std::string     m_strRentQuery; // +090
+    DWORD           m_dwJID;        // +0AC slot 2 of the player
+    DWORD           m_dwCharID;     // +0B0 slot 224 of the player
+    DWORD           m_dwB4;         // +0B4 not used
+    STORAGE_UPDATE  m_Update;       // +0B8
+};
+
+C_ASSERT(FIELD_OFFSET(AQ_StorageUpdaterForPacakageItem, m_vecItems) == 0x28);
+C_ASSERT(FIELD_OFFSET(AQ_StorageUpdaterForPacakageItem, m_vecRows) == 0x58);
+C_ASSERT(FIELD_OFFSET(AQ_StorageUpdaterForPacakageItem, m_n68) == 0x68);
+C_ASSERT(FIELD_OFFSET(AQ_StorageUpdaterForPacakageItem, m_strQuery) == 0x70);
+C_ASSERT(FIELD_OFFSET(AQ_StorageUpdaterForPacakageItem, m_dwOwnerID) == 0x8C);
+C_ASSERT(FIELD_OFFSET(AQ_StorageUpdaterForPacakageItem, m_strRentQuery) == 0x90);
+C_ASSERT(FIELD_OFFSET(AQ_StorageUpdaterForPacakageItem, m_dwJID) == 0xAC);
+C_ASSERT(FIELD_OFFSET(AQ_StorageUpdaterForPacakageItem, m_Update) == 0xB8);
+C_ASSERT(sizeof(AQ_StorageUpdaterForPacakageItem) == 0x1F0);
+
+AQ_JOB_POOL_DECL(AQ_StorageUpdaterForPacakageItem);
+
+// The package order an update points to (STORAGE_UPDATE +0x60).
+// sub_459DB0 (order in eax): the stock quantity of the order (the order's +0x18 is asserted; the
+// entry of the reference data for the key at (+4)->+4 and +0x18 + 0x20, its WORD +8).
+WORD PackageOrder_GetStockQuantity(const BYTE* pOrder);
+// sub_459E00 (order in esi): the DWORD +8 of the order's +4 (asserted).
+DWORD PackageOrder_GetValue(const BYTE* pOrder);
+
+// ---------------------------------------------------------------------------------------------
+// Provided by GS14 / GS21 / GS34 .. GS41 / GS70
+
+// sub_462880 (reference data in eax, second key in edi, key pushed): an entry of the map +0x1F0
+// of the reference data (both lookups asserted).
+const BYTE* GameReferenceData_FindStockEntry(CGameReferenceData* pRef, const void* pKey2,
+                                             DWORD dwKey);
+// sub_5C7AA0 (manager in ecx, kind in ebx; guild ID, JID, amount): a change of a guild value
+// (kind 6 by the package item job).
+void GuildManager_ChangeValue(CGuildManager* pMgr, int nKind, DWORD dwGuildID, DWORD dwJID,
+                              int nAmount);
+// The record of a player at +0x21D8 (kind 3 of AQ_StorageExpander) and its slot 9 (+0x24, the
+// amount pushed).
+class CDBRecord;
+inline CDBRecord* GObjPC_GetRecord21D8(CGObjPC* pPC)
+{
+    return *(CDBRecord**)((BYTE*)pPC + 0x21D8);
+}
+void DBRecord21D8_Slot9(CDBRecord* pRecord, int nAmount);
