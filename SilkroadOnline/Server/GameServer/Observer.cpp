@@ -1,19 +1,33 @@
 #include "GameServer/Observer.h"
 
 // sub_429F00
-void CObservable::RemoveObserver(CObserver* pObserver)
+void CPublisher::RemoveObserver(CObserver* pObserver)
 {
     ObserverSet::iterator it = m_setObservers.find(pObserver);
     if (it != m_setObservers.end())
         m_setObservers.erase(it);
 }
 
-// CObserver::vf01 (0x429F50)
-void CObserver::Detach(DWORD /*dwUnused*/)
+// sub_432A10: the first observer is taken again after every call, so the loop ends only when
+// the observers remove themselves.
+void CPublisher::DetachAll(DWORD dwArg)
 {
-    if (m_pObservable)
+    for (;;)
     {
-        m_pObservable->RemoveObserver(this);
-        m_pObservable = NULL;
+        ObserverSet::iterator it = m_setObservers.begin();
+        if (it == m_setObservers.end())
+            break;
+        (*it)->Detach(dwArg);
+    }
+    m_setObservers.clear();
+}
+
+// CObserver::vf01 (0x429F50)
+void CObserver::Detach(DWORD /*dwArg*/)
+{
+    if (m_pPublisher)
+    {
+        m_pPublisher->RemoveObserver(this);
+        m_pPublisher = NULL;
     }
 }
