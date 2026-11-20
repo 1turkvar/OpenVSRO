@@ -121,10 +121,3 @@ BOOL GStorageOP_MoveItem(CGStorageOP* pOP, CGStorage* pStorage, int nFrom, int n
 CGItem* GStorageOP_GetItem(CGStorageOP* pOP, CGStorage* pStorage, int nSlot);              // 5
 BOOL GStorageOP_SplitItemTo(CGStorageOP* pOP, CGStorage* pStorage, int nFrom, int nTo,
                             int nCount);                                                    // 6
-
-// Provided by GS21 / GS22: the CGItem slots above 299 the storage calls.
-int GItem_GetCount(CGItem* pItem);                              // slot 314 (+0x4E8)
-void GItem_SetCount(CGItem* pItem, int nCount);                 // slot 315 (+0x4EC)
-void GItem_SetOwnerChar(CGItem* pItem, CGObjChar* pOwner);      // slot 321 (+0x504)
-// sub_4926D0 (item in eax, rent info pushed; GItem.h of GS21)
-BYTE GItem_AttachRentInfo(CGItem* pItem, CInstanceRentItemInfo* pRentInfo);

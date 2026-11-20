@@ -55,13 +55,6 @@ CGItem* GStorage_FindItemHasSameRefObj(CGStorage* pStorage, int nFirst, int nLas
 // sub_4B8670 (storage in esi; slot, item pushed; CGStorage::CountCanBeMerged)
 int GStorage_CountCanBeMerged(CGStorage* pStorage, int nSlot, CGItem* pItem);
 
-// Provided by GS21: the CGItem helpers and slots these operations call.
-// sub_490230 (GItem.h of GS21)
-BOOL GItem_GetMergeCount(CGItem* pDest, CGItem* pSrc, int* pnCount);
-// sub_4901B0 (item in eax, game ID in ecx; GItem_SetPickOwner of GS21)
-void GItem_SetPickOwnerID(CGItem* pItem, DWORD dwGameID);
-int GItem_Slot310(CGItem* pItem, BYTE bySlot, CGObjPC* pPC);                // slot 310 (+0x4D8)
-// slot 311 (+0x4DC): the item into the world at the place.
-int GItem_Slot311(CGItem* pItem, DWORD dwWorld, GOBJ_PLACE place, int nKind);
-void GItem_AddCount(CGItem* pItem, int nDelta);                             // slot 316 (+0x4F0)
-int GItem_Slot325(CGItem* pItem);                                           // slot 325 (+0x514)
+// Provided by the CGItemExpendable part: slot 325 (+0x514) of the stack item (CGItem has 325
+// slots; GItem.h).
+int GItem_Slot325(CGItem* pItem);

@@ -13,17 +13,9 @@
 
 // sub_485E50 (object in esi; GObj.cpp, declared in OpenMarket.h): CGame::RemoveObject.
 void Game_RemoveObject(CGObj* pObj);
-// Provided by GS203: sub_9742D0 (record in ecx; groups, string pushed; GItem.h of GS21).
-void DBRecord_BuildUpdateQuery(CDBRecord* pRecord, int nGroups, std::string* pstrQuery);
 
 static const char s_szStorageFile[] =
     "D:\\WORK2005\\Source\\SilkroadOnline\\Server\\SR_GameServer\\GStorage.cpp";
-
-// The item record of an item (CGObj +0x34).
-static inline CInstanceItem* GItem_GetRecord(CGItem* pItem)
-{
-    return (CInstanceItem*)GObj_Cast(pItem)->m_pRecord;
-}
 
 CGStorage::CGStorage()
 {
@@ -118,27 +110,27 @@ int CGStorage::Init(int nAvailable, int nCapacity, int nType, CGObjChar* pOwner,
         CGObj* pObj = GObj_Cast(pItem);
         if (pObj->IsExpendables() && !pObj->IsGold())
         {
-            if (!GItem_GetCount(pItem))
+            if (!pItem->vf314())
             {
                 LogPrintf(0x2000000,
                           "Stockable Item count is 0!! [StorageType: %d, Slot: %d, CodeName: %s]",
                           m_nType, nSlot, pObj->GetCodeName());
-                GItem_SetCount(pItem, 1);
+                pItem->vf315(1);
             }
-            else if (GItem_GetCount(pItem) > GItem_GetMaxStack(pItem))
+            else if (pItem->vf314() > GItem_GetMaxStack(pItem))
             {
                 LogPrintf(0x2000000,
                           "Stoackable Item count is exceeded maximum count! [StorageType: %d, "
                           "Slot: %d, Count: %d, CodeName: %s]",
-                          m_nType, nSlot, GItem_GetCount(pItem), pObj->GetCodeName());
-                GItem_SetCount(pItem, GItem_GetMaxStack(pItem));
+                          m_nType, nSlot, pItem->vf314(), pObj->GetCodeName());
+                pItem->vf315(GItem_GetMaxStack(pItem));
             }
         }
         if (!AttachRentInfo(pRentInfos, pItem))
             return 0;
 
         it = pItems->erase(it);
-        GItem_SetOwnerChar(pItem, pOwner);
+        pItem->SetOwner(GObj_Cast(pOwner));
         m_vecItem.at(nSlot) = pItem;
         ++nIndex;
     }

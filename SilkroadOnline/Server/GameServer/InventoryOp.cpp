@@ -18,12 +18,6 @@
 // sub_485E50 (object in esi; GObj.cpp, declared in OpenMarket.h): CGame::RemoveObject.
 void Game_RemoveObject(CGObj* pObj);
 
-// The item record of an item (CGObj +0x34).
-static inline CInstanceItem* GItem_GetRecord(CGItem* pItem)
-{
-    return (CInstanceItem*)GObj_Cast(pItem)->m_pRecord;
-}
-
 // The first inventory slot after the equipment (13 for the type 0 inventory).
 static inline int Inventory_GetFirstSlot(CGStorage* pInventory)
 {
@@ -57,14 +51,14 @@ WORD InventoryOp_MoveItem(STORAGE_UPDATE* pUpdate, CGStorage* pStorage)
             pStorage->MoveItem(pUpdate->m_by03, pUpdate->m_bySlot);
             return 1;
         }
-        if ((short)pUpdate->m_wCount == GItem_GetCount(pFrom))
+        if ((short)pUpdate->m_wCount == pFrom->vf314())
         {
             pUpdate->m_by01 = 0;
             pStorage->MoveItem(pUpdate->m_by03, pUpdate->m_bySlot);
             return 1;
         }
         int nCount = (short)pUpdate->m_wCount;
-        if (nCount >= GItem_GetCount(pFrom))
+        if (nCount >= pFrom->vf314())
             return 0x1814;
         if (pStorage->m_nType != 0)
             return 5;
@@ -90,9 +84,9 @@ WORD InventoryOp_MoveItem(STORAGE_UPDATE* pUpdate, CGStorage* pStorage)
     }
     pUpdate->m_by01 = 1;
     pUpdate->m_wCount = (WORD)nMerge;
-    GItem_AddCount(pFrom, -nMerge);
-    GItem_AddCount(pTo, nMerge);
-    if (!GItem_GetCount(pFrom))
+    pFrom->vf316(-nMerge);
+    pTo->vf316(nMerge);
+    if (!pFrom->vf314())
     {
         GStorage_RemoveItem(pStorage, pUpdate, 0);
         pUpdate->m_adw38[0] = 0;
@@ -130,7 +124,7 @@ BYTE GObjPC_FindStackSlotByCodeName(const char* pszCodeName, CGObjPC* pPC, int n
         if (!pRecord->m_pRefObj)
             BSAssertFail();
         int nMaxStack = ((const RefObjItem*)pRecord->m_pRefObj)->MaxStack;
-        if (GItem_GetCount(pItem) + nCount <= nMaxStack)
+        if (pItem->vf314() + nCount <= nMaxStack)
             return bySlot;
         nFirst = bySlot + 1;
     }
@@ -158,7 +152,7 @@ BYTE GObjPC_FindSlotForItem(CGObjPC* pPC, CGItem* pItem)
         {
             int nMerge = 0;
             if (GItem_GetMergeCount(pSame, pItem, &nMerge) == 1 &&
-                GItem_GetCount(pItem) <= nMerge)
+                pItem->vf314() <= nMerge)
             {
                 return bySlot;
             }
@@ -199,7 +193,7 @@ WORD InventoryOp_PickItem(CGItem* pItem, CGObjPC* pPC, STORAGE_UPDATE* pUpdate)
     }
 
     pUpdate->m_bySlot = bySlot;
-    if (GItem_Slot310(pItem, bySlot, pPC) == 1)
+    if (pItem->vf310(bySlot, (CGObjChar*)pPC) == 1)
     {
         // CGItem +0x14C, the owner (slot 321)
         if (*(DWORD*)((BYTE*)pItem + 0x14C))
@@ -241,11 +235,12 @@ WORD InventoryOp_DropItem(CGObjPC* pPC, STORAGE_UPDATE* pUpdate)
     pUpdate->m_adw38[2] = pObj->m_dwGameID;
     pUpdate->m_adw38[3] = pObj->GetRefObjID();
     pInventory->PopItem(pUpdate->m_by03);
-    GItem_SetPickOwnerID(pItem, (DWORD)-1);
+    GItem_SetPickOwner(pItem, (DWORD)-1);
     GOBJ_POSITION pos;
     DWORD dwWorld = *(DWORD*)GObj_Cast(pPC)->GetWorldID(&pos);
     GOBJ_PLACE place = GObj_Place(GObj_Cast(pPC));
-    if (GItem_Slot311(pItem, dwWorld, place, 6) != 1)
+    if (pItem->vf311(dwWorld, place.dw00, place.dw04, place.wRegionID, place.x, place.y,
+                     place.z, 6) != 1)
     {
         Game_RemoveObject(pObj);
         pUpdate->m_adw38[1] = 0;
