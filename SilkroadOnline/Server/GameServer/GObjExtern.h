@@ -4,6 +4,7 @@
 #include <windows.h>
 
 #include "GameServer/GameServerExtern.h"
+#include "GameServer/GameConfig.h"
 
 // The calls the formulas and the game world (CGame) make into the game objects and the data
 // they read. The classes belong to later parts; the free functions stand for their virtual slots
@@ -119,11 +120,7 @@ inline const DWORD* SkillData_GetParamID(const CSkillData* pSkill, DWORD dwOffse
 inline const BYTE* SkillData_GetLower(const BYTE* pSkill)   { return *(const BYTE* const*)(pSkill + 0x59C); }
 inline BYTE SkillData_GetLevel(const BYTE* pSkill)          { return pSkill[0x64]; }
 
-// ---------------------------------------------------------------------------------------------
-// Provided by the settings part of the game server (globals read by the formulas and the game)
-
-// 0xC82530: the formulas send their debug message to the attacker when set.
-extern int g_bFormulaDebugMessage;
+// g_bFormulaDebugMessage (0xC82530): GameConfig.h.
 
 // ---------------------------------------------------------------------------------------------
 // Provided by GS121 (CGameReferenceData)

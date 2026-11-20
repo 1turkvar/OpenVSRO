@@ -732,7 +732,7 @@ BOOL CGame::Initialize()
     Game_CollectGameServerIDs();
     g_wGameServerIndex = Game_GetGameServerIndex(g_pSelfBody->wID);
     GameInit_4B3960();
-    GameInit_427050();
+    GameConfig_LoadRates();
     if (g_pC82794 && g_nC82540 == 1)
         *(DWORD*)(g_pC82794 + 0xC4) |= 4;
 

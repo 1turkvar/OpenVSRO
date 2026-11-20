@@ -8,6 +8,7 @@
 
 #include "GameServer/GameServerExtern.h"
 #include "GameServer/CharData.h"
+#include "GameServer/GameConfig.h"
 
 // The calls CGame (Game.cpp, GameMsg.cpp) makes into the managers and objects of later parts.
 // Each block names the owner; the owner replaces the declarations with its class.
@@ -86,14 +87,10 @@ extern const char*  g_pszLatestCodename;        // 0xC825CC
 extern char         g_szGameDataPath[];         // 0xD6769C
 extern WORD         g_wGameServerIndex;         // 0xC82514
 extern BYTE*        g_pC82794;                  // 0xC82794 (DWORD +0xC4 gets bit 4)
-extern int          g_nC82540;                  // 0xC82540
-extern int          g_bDisplayWindowUpdate;     // 0xC82534
-extern DWORD        g_dwC82570;                 // 0xC82570
-// sub_426B00 (GS6): the value of the setting, NULL without one.
-const char* GameConfig_GetValue(const char* pszName);
-// sub_4B3960 (GS27) / sub_427050 (GS6): start-up steps after the server index.
+// g_nC82540, g_bDisplayWindowUpdate, g_dwC82570, GameConfig_GetValue and GameConfig_LoadRates
+// (sub_427050): GameConfig.h.
+// sub_4B3960 (GS27): a start-up step after the server index.
 void GameInit_4B3960();
-void GameInit_427050();
 // The two start-up buffers 0xC66A04 (10000000 bytes) and 0xC66A18 (10000 bytes): pointer, two
 // positions, capacity.
 struct GAME_BUFFER
@@ -287,9 +284,7 @@ CDBRecord* DBTable_CreateBoundHelper(void* pConn);
 // sub_485E70 (GS19, __cdecl): creates the NPC at the place.
 CGObjChar* GObjFactory_CreateNPC(DWORD dwPlace, CDBRecord* pRecord, int nZero,
                                  CharData* pCharData, int nOne);
-// sub_426410 (GS6): TRUE when a battle arena kind is enabled in the shard info.
-struct sShardInfo;
-int ShardInfo_IsBattleArenaEnabled(const sShardInfo* pInfo);
+// ShardInfo_IsBattleArenaEnabled (sub_426410): GameConfig.h.
 // sub_66F200 (middleman in esi): FALSE on failure.
 BOOL ServerEventMiddleman_Initialize(CServerEvent_Middleman* pMgr);
 // sub_94EAB0: a monitor value of the server window (record of 0x1C bytes, callback +0x18).

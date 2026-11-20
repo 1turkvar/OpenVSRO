@@ -6,6 +6,7 @@
 #include <string>
 
 #include "GameServer/GameServerExtern.h"
+#include "GameServer/GameConfig.h"
 
 // The calls the fourth part of the game (the cords, the world entry and exit, the shard
 // manager's notices and the instance gates: GameCord.cpp, GameWorld.cpp, GameMsg4.cpp,
@@ -233,9 +234,7 @@ void SuspectUserManager_Register(CSuspectUserManager* pMgr, DWORD dwJID);
 void SuspectUserManager_Unregister(CSuspectUserManager* pMgr, DWORD dwJID);
 // sub_676AA0 (the jump target of sub_41B320): the 0x34FE packet.
 void ServerEvent_OnMsg34FE(CMsg* pMsg);
-// The value of the exp event (0xC82518 / 0xC8251C).
-extern float g_fExpRatio;
-extern float g_fExpRatio2;
+// The value of the exp event: g_fExpRatio / g_fExpRatio2 (0xC82518 / 0xC8251C), GameConfig.h.
 
 // ---------------------------------------------------------------------------------------------
 // The instance handlers (GameInstance.cpp)
