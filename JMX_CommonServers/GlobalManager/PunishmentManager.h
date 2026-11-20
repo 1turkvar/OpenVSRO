@@ -20,7 +20,7 @@ class CTask;
 // Punishment_Info_Internal (0x1B bytes, from g_PunishmentInfoPool).
 struct Punishment_Info_Internal
 {
-    // pool element constructor (0x45ab10, inlined)
+    // Punishment_Info_Internal::ctor (0x458cf0); inlined in the pool's AllocItemBlock (0x45ab10).
     Punishment_Info_Internal()
     {
         bInUse = 0;
