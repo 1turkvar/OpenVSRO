@@ -55,10 +55,10 @@ void InstanceSiegeFortressObject_SetHP(CInstanceSiegeFortressObject* pRecord, in
 
 void GObjSiege_WriteNPCPart(CGObjNPC* pNPC, CByteStream* pStream)
 {
-    pStream->Write<BYTE>(pNPC->m_byStreamFlags);
-    if (pNPC->m_byStreamFlags & 1)
+    pStream->Write<BYTE>(pNPC->m_byNPCFlags);
+    if (pNPC->m_byNPCFlags & 1)
         pStream->WriteString(pNPC->m_strName.c_str());
-    if (pNPC->m_byStreamFlags & 2)
+    if (pNPC->m_byNPCFlags & 2)
     {
         pStream->Write<BYTE>((BYTE)pNPC->m_setInteraction.size());
         for (std::set<BYTE>::iterator it = pNPC->m_setInteraction.begin();

@@ -151,11 +151,12 @@ C_ASSERT(FIELD_OFFSET(CGObjNPC, m_abLifeState) == 0x1CCD);
 C_ASSERT(sizeof(CGObjNPC) == 0x1CD8);
 
 // ---------------------------------------------------------------------------------------------
-// Provided by other parts: what GObjNPC.cpp calls.
+// Provided by other parts: what GObjNPC.cpp and the siege classes call.
 
-// GS62: sub_59A9D0 (__stdcall block, character): the skill block of a new character (FALSE:
-// the character cannot be initialised).
-BOOL SkillBlock_Init(CGCharSkillBlock* pBlock, CGObjChar* pChar);
+// GS62: sub_59A9D0 (__stdcall): the default skills of the reference object (+0x260, ten) into
+// the skill block of the character; FALSE on failure (the character cannot be initialised).
+// CGObjNPC::Initialize and both siege Initialize slots call it.
+BOOL __stdcall SkillBlock_LearnDefaultSkills(CGCharSkillBlock* pBlock, CGObjChar* pChar);
 // The AI part: slot 15 (+0x3C) of the command source of an NPC (AI::CTactics::vf15 0x53F4D0;
 // CCmdSource itself has 12 slots).
 void CmdSource_Slot15(CCmdSource* pSource);
