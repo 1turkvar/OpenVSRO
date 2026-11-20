@@ -57,17 +57,22 @@ char* AQ_CollectionBook::GetItemName()
     return m_szItemName;
 }
 
-bool AQ_CollectionBook::Execute()
+bool AQ_ExecuteQuery28(char* pszQuery)
 {
     InterlockedIncrement(&g_lQueryCount);
     if (!g_pShardDB)
         BSAssertFail();
-    int nResult = CDatabase::ExecDirectWithReturnValue(g_pShardDB->GetSession(), 0, m_szQuery,
+    int nResult = CDatabase::ExecDirectWithReturnValue(g_pShardDB->GetSession(), 0, pszQuery,
                                                        1, NULL);
     if ((nResult & ~1) == 0)
         return true;
-    LogPrintf(0x2000000, "DB Query Error(%d): %s", nResult, m_szQuery);
+    LogPrintf(0x2000000, "DB Query Error(%d): %s", nResult, pszQuery);
     return false;
+}
+
+bool AQ_CollectionBook::Execute()
+{
+    return AQ_ExecuteQuery28(m_szQuery);
 }
 
 bool AQ_CollectionBook::OnComplete()

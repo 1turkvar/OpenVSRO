@@ -25,6 +25,7 @@ enum
     AQ_TYPE_CHAR_DATA_LOADER    = 0,
     AQ_TYPE_ITEM_XCHANGER       = 2,
     AQ_TYPE_CHAR_DATA_SAVER     = 3,
+    AQ_TYPE_SKILL_MANAGER       = 4, // set by Init, not by the constructor
     AQ_TYPE_COS_MANIPULATOR     = 5,
     AQ_TYPE_BRUTAL_QUERY        = 6,
     AQ_TYPE_QUEST_DATA_MANAGER  = 7,
@@ -32,6 +33,7 @@ enum
     AQ_TYPE_GUILD_QUERY         = 11,
     AQ_TYPE_GAME_WORLD          = 12,
     AQ_TYPE_MUTATED_ITEM        = 14,
+    AQ_TYPE_SIEGE               = 19,
     AQ_TYPE_TRAINING_CAMP_QUERY = 21,
     AQ_TYPE_WHISPER_BLOCKING    = 25,
     AQ_TYPE_AVATAR_SPECIAL      = 26,

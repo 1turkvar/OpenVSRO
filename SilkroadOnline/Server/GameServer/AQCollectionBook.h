@@ -15,8 +15,7 @@ public:
 
     // AQ_CollectionBook::vf02 (0x44d1a0): both buffers and the values cleared.
     virtual void ReleaseId();                                               // 2
-    // sub_44D270 (shared with AQ_SkillManager slot 6): m_szQuery on connection 0 without a
-    // return value; false (logged) on a database error.
+    // sub_44D270 (shared with AQ_SkillManager slot 6): AQ_ExecuteQuery28(m_szQuery).
     virtual bool Execute();                                                 // 6
     // AQ_CollectionBook::vf07 (0x44d1f0) / vf08 (0x44d230): the player m_dwOwnerID (slot 7)
     // gets the answer (slot 373). Always true.
@@ -51,3 +50,7 @@ C_ASSERT(FIELD_OFFSET(AQ_CollectionBook, m_dwSlot) == 0xCB8);
 C_ASSERT(sizeof(AQ_CollectionBook) == 0xCBC);
 
 AQ_JOB_POOL_DECL(AQ_CollectionBook);
+
+// sub_44D270 (slot 6 of AQ_CollectionBook and AQ_SkillManager, both with the statement at +28):
+// the statement on connection 0 without a return value; false (logged) on a database error.
+bool AQ_ExecuteQuery28(char* pszQuery);
