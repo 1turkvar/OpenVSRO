@@ -243,8 +243,6 @@ void SendServerEventDataForEnterGame(CServerEvent_Middleman* pMgr, CGObjPC* pPC)
 void SendServerEventRemainRewardTimeForEnterGame(CServerEvent_Middleman* pMgr, CGObjPC* pPC);
 // sub_530910: a game server of the shard is up (1) or down (0).
 void Map_SetGameServerOnline(WORD wBodyID, BOOL bOnline);
-// sub_479F00: the 0x3510 request of the player.
-void OpenMarketMgr_OnRequest(CGObjPC* pPC);
 // sub_489A10 / sub_580AD0: the custom dump and the quest script reset of the server window.
 void GObjFactory_Dump(CGObjFactory* pFactory);
 void QuestManager_ResetScripts(Quest::CQuestManager* pMgr);

@@ -11,6 +11,7 @@
 #include "ServerFramework/ServerDataExtern.h"
 #include "GameServer/AQBase.h"
 #include "GameServer/GameServerExtern.h"
+#include "GameServer/OpenMarket.h"
 
 using namespace ServerFramework;
 
@@ -662,5 +663,5 @@ void CMainProcess::OnMsg_3510(CMsg* pMsg, DWORD, DWORD, CMassiveMsg*)
     }
     if (!g_pOpenMarketMgr)
         BSAssertFail();
-    OpenMarketMgr_OnRequest(pPC);
+    COpenMarketMgr::OnSoldItemNotice(pMsg, pPC);
 }

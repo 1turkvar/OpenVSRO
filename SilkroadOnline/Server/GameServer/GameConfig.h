@@ -36,10 +36,3 @@ extern DWORD    g_dwC82570;                     // 0xC82570 EnableScheduleJobLog
 // enabled.
 struct sShardInfo;
 int ShardInfo_IsBattleArenaEnabled(const sShardInfo* pInfo);
-
-// ---------------------------------------------------------------------------------------------
-// Provided by GS17 (COpenMarketMgr, 0xD6A958): sub_47BFC0 / sub_47C0D0 take the SET_FEE_RATE /
-// SELL_FEE_RATE strings.
-class COpenMarketMgr;
-void OpenMarketMgr_SetFeeRate(COpenMarketMgr* pMgr, char* pszValue);
-void OpenMarketMgr_SetSellFeeRate(COpenMarketMgr* pMgr, char* pszValue);

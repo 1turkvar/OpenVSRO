@@ -150,13 +150,6 @@ C_ASSERT(sizeof(AQ_OpenMarket) == 0x68);
 AQ_JOB_POOL_DECL(AQ_OpenMarket);
 
 // ---------------------------------------------------------------------------------------------
-// Provided by GS18 (the open market manager, 0xD6A958; openmarket_goods is in OpenMarket.h)
-
-// sub_47B2C0 (job in eax, manager in esi): the answer of a job (TRUE: sub_47B300, FALSE:
-// sub_47BC90).
-void OpenMarketMgr_OnQueryDone(COpenMarketMgr* pMgr, AQ_OpenMarket* pJob, BOOL bSucceeded);
-
-// ---------------------------------------------------------------------------------------------
 // Provided by GS19 / GS20 (CGObj)
 
 // CGObj::vf225 (0x4823e0, slot 225 +0x384): clears dirty group nGroup (0 .. 63, asserted) of

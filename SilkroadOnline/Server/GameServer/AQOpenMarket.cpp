@@ -224,7 +224,7 @@ bool AQ_OpenMarket::OnComplete()
     OnUnpost();
     if (!g_pOpenMarketMgr)
         BSAssertFail();
-    OpenMarketMgr_OnQueryDone(g_pOpenMarketMgr, this, TRUE);
+    g_pOpenMarketMgr->OnQueryDone(this, TRUE);
     return true;
 }
 
@@ -233,7 +233,7 @@ bool AQ_OpenMarket::OnFail()
     OnUnpost();
     if (!g_pOpenMarketMgr)
         BSAssertFail();
-    OpenMarketMgr_OnQueryDone(g_pOpenMarketMgr, this, FALSE);
+    g_pOpenMarketMgr->OnQueryDone(this, FALSE);
     return true;
 }
 

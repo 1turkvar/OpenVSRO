@@ -6,6 +6,7 @@
 #include "ServerFramework/ServerDataExtern.h"
 #include "ServerCommon/ShardInfo.h"
 #include "GameServer/GameServerExtern.h"
+#include "GameServer/OpenMarket.h"
 
 GameConfigMap   g_mapGameConfig;
 
@@ -151,14 +152,14 @@ void GameConfig_LoadRates()
     {
         if (!g_pOpenMarketMgr)
             BSAssertFail();
-        OpenMarketMgr_SetFeeRate(g_pOpenMarketMgr, pszFee);
+        g_pOpenMarketMgr->SetSetFeeRates(pszFee);
     }
     pszFee = (char*)GameConfig_GetValue("SELL_FEE_RATE");
     if (pszFee)
     {
         if (!g_pOpenMarketMgr)
             BSAssertFail();
-        OpenMarketMgr_SetSellFeeRate(g_pOpenMarketMgr, pszFee);
+        g_pOpenMarketMgr->SetSellFeeRates(pszFee);
     }
 }
 
