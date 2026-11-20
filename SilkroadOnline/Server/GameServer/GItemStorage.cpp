@@ -5,6 +5,7 @@
 #include "ServerCommon/InstanceRecords.h"
 #include "ServerCommon/RefDataObj.h"
 #include "GameServer/CharData.h"
+#include "GameServer/GObjFactory.h"
 #include "GameServer/GItem.h"
 #include "GameServer/GItemCOSSummoner.h"
 #include "GameServer/GItemMonsterCapsule.h"

@@ -78,8 +78,8 @@ C_ASSERT(sizeof(CGItemStorage) == 0x1B8);
 // The pool of the storage items (0xCCF050; dynamic initializer sub_4A31E0, atexit sub_4A32B0).
 extern CChunkAllocatorST<CGItemStorage> g_GItemStoragePool;
 
-// sub_4A2D70 (GObjFactory.h GObjPool_New3_2_3): an object from the pool, Reset, marked in use.
-CGObj* GObjPool_New3_2_3();
+// sub_4A2D70 (GObjPool_New3_2_3, declared in GObjFactory.h): an object from the pool, Reset,
+// marked in use.
 
 // sub_4A3150 (item in ebx, other in esi; sub_526F20): the other item is an expendable (TypeID
 // 3-3) with the same Params[9] as the item, and the item has no rent type (sub_492690).

@@ -9,6 +9,7 @@
 #include "ServerFramework/ServerDataExtern.h"
 #include "GameServer/Formulae.h"
 #include "GameServer/GObjExtern.h"
+#include "GameServer/GSkillObject.h"
 #include "GameServer/GameServerExtern.h"
 #include "GameServer/GameWorldExtern.h"
 
