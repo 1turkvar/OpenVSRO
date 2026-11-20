@@ -18,7 +18,7 @@ class CGObjChar;
 // of its client, found by JID through CCmdDispatcher); AI::CTactics (the monsters) derives from
 // CCmdSource too.
 
-// The base (0x24 bytes). Slots 3, 5 .. 10 are pure.
+// The base (0x24 bytes). Slots 3, 5, 6, 8 .. 10 are pure here.
 class CCmdSource
 {
 public:
@@ -43,8 +43,16 @@ public:
     // A message for a command of the source / its release.
     virtual CMsg* AllocCmdMsg(WORD wOpcode) = 0;                            // 5
     virtual LONG ReleaseCmdMsg(CMsg* pMsg) = 0;                             // 6
-    // The AI events of the source (CGObjChar slots 125 / 300: 15 / 8, 0, 0).
-    virtual void Slot07(int nEvent, int nArg2, int nArg3) = 0;              // 7
+    // An event for the source with two DWORD parameters whose meaning depends on the event
+    // (pointers for some: 0x10 the ended automatic command and its result, 0x11 the pickup
+    // pushed; numbers for others: 0x0F (0, 0), 4 (-1, 0), 0x1C a DWORD of a packet). The base
+    // and CCmdSrcNet answer 0 (ReturnConst_0 0x4A66C0, retn 0Ch); AI::CTactics::vf07 (0x53FDD0)
+    // passes it on to slot 5 of its AI state (CAIState::vf05 0x558BB0 switches on the event);
+    // some callers test the result (0x4D2200 cmp 1, 0x5830B0 test).
+    virtual int Slot07(int nEvent, DWORD dwParam1, DWORD dwParam2)          // 7
+    {
+        return 0;
+    }
     virtual void Destroy() = 0;                                             // 8
     virtual void Slot09() = 0;                                              // 9
     virtual BOOL Register() = 0;                                            // 10
