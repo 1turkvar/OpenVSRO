@@ -632,6 +632,10 @@ void ShopStock_SetQuantity(short nQuantity, void* pStock);
 // sub_4DE170 (count in ax, goods in esi; sub_4E73D0, sub_617A50, sub_6186D0, sub_618FE0): 1 for
 // a single scrap of an item 3-3 (bit 1 clear) without data, else the count clamped to 1 .. 5.
 BYTE ShopGoods_ClampBuyCount(short nCount, const void* pGoods);
+// sub_4D8BF0 (__thiscall on the message; CGObjPC::vf386, CGObjCOS_Pet::vf386): the storage
+// operation request: the operation byte, the fields of the operation (a table of the 44 cases),
+// then the gold amount clamped (0x0A / 0x18: 100000000, else 1000000000) into the price block.
+void Msg_ReadStorageUpdate(CMsg* pMsg, STORAGE_UPDATE* pUpdate);
 
 // ---------------------------------------------------------------------------------------------
 // Provided by later parts: what GObjPC.cpp calls.

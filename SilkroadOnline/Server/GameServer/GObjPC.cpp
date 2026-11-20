@@ -4,6 +4,7 @@
 #include <string.h>
 
 #include "BSLib/BSDebug.h"
+#include "BSNet/Msg.h"
 #include "ServerCommon/ByteStream.h"
 #include "ServerCommon/InstanceRecords.h"
 #include "ServerCommon/RefDataObj.h"
@@ -415,4 +416,170 @@ BYTE ShopGoods_ClampBuyCount(short nCount, const void* pGoods)
     if (nCount >= 5)
         return 5;
     return (BYTE)nCount;
+}
+
+// ---------------------------------------------------------------------------------------------
+// The storage operation request (sub_4D8BF0)
+
+namespace
+{
+
+// The fields a storage operation request carries after the operation byte, in read order.
+enum STORAGE_REQUEST_FIELD
+{
+    SRF_END,
+    SRF_BY02,       // BYTE  +02 m_by02
+    SRF_BY03,       // BYTE  +03 m_bySrcSlot
+    SRF_BY04,       // BYTE  +04 m_bySlot
+    SRF_W06,        // WORD  +06 m_wCount
+    SRF_DW0C,       // DWORD +0C m_dw0C
+    SRF_DW30,       // DWORD +30 m_dw30
+    SRF_DW34,       // DWORD +34 m_dwOwnerID
+    SRF_DW44,       // DWORD +44 m_adwParam[3]
+    SRF_DW118,      // DWORD +118 m_dw118
+    SRF_GOLD,       // __int64: the gold price (currency 0)
+    SRF_SHOP,       // operation 0x18: WORD +12, BYTE +14, +02, +03, the string +11C, WORD +06,
+                    // __int64 (the price of currency 4), DWORD +0C
+    SRF_INVALID     // BSAssertFail (cases 25, 37, 38 and every operation above 43)
+};
+
+const int STORAGE_REQUEST_OPERATION_COUNT = 44;
+const int STORAGE_REQUEST_MAX_FIELDS = 6;
+
+// The switch of sub_4D8BF0 (44 cases, byte_4D9000 / jpt_4D8C36) as a table, one row per
+// operation; the shared tails of the asm give each row the read order below.
+const BYTE s_abyStorageRequestFields[STORAGE_REQUEST_OPERATION_COUNT]
+                                    [STORAGE_REQUEST_MAX_FIELDS] =
+{
+    { SRF_BY03, SRF_BY04, SRF_W06, SRF_END },                       // 0x00
+    { SRF_BY03, SRF_BY04, SRF_W06, SRF_DW0C, SRF_END },             // 0x01
+    { SRF_BY03, SRF_BY04, SRF_DW0C, SRF_END },                      // 0x02
+    { SRF_BY03, SRF_BY04, SRF_DW0C, SRF_END },                      // 0x03
+    { SRF_BY03, SRF_END },                                          // 0x04
+    { SRF_BY03, SRF_END },                                          // 0x05
+    { SRF_DW0C, SRF_END },                                          // 0x06
+    { SRF_BY03, SRF_END },                                          // 0x07
+    { SRF_BY02, SRF_BY03, SRF_W06, SRF_DW0C, SRF_END },             // 0x08
+    { SRF_BY03, SRF_W06, SRF_DW0C, SRF_END },                       // 0x09
+    { SRF_GOLD, SRF_END },                                          // 0x0A
+    { SRF_GOLD, SRF_END },                                          // 0x0B
+    { SRF_GOLD, SRF_END },                                          // 0x0C
+    { SRF_GOLD, SRF_END },                                          // 0x0D
+    { SRF_BY04, SRF_END },                                          // 0x0E
+    { SRF_BY03, SRF_END },                                          // 0x0F
+    { SRF_DW30, SRF_BY03, SRF_BY04, SRF_W06, SRF_END },             // 0x10
+    { SRF_DW30, SRF_DW0C, SRF_END },                                // 0x11
+    { SRF_DW30, SRF_BY03, SRF_END },                                // 0x12
+    { SRF_DW30, SRF_BY02, SRF_BY03, SRF_W06, SRF_DW0C, SRF_END },   // 0x13
+    { SRF_DW30, SRF_BY03, SRF_W06, SRF_DW0C, SRF_END },             // 0x14
+    { SRF_BY04, SRF_END },                                          // 0x15
+    { SRF_BY03, SRF_END },                                          // 0x16
+    { SRF_DW118, SRF_BY03, SRF_END },                               // 0x17
+    { SRF_SHOP, SRF_END },                                          // 0x18
+    { SRF_INVALID, SRF_END },                                       // 0x19
+    { SRF_DW0C, SRF_BY03, SRF_BY04, SRF_END },                      // 0x1A
+    { SRF_DW0C, SRF_BY03, SRF_BY04, SRF_END },                      // 0x1B
+    { SRF_DW34, SRF_DW0C, SRF_END },                                // 0x1C
+    { SRF_BY03, SRF_BY04, SRF_W06, SRF_DW0C, SRF_END },             // 0x1D
+    { SRF_BY03, SRF_BY04, SRF_DW0C, SRF_END },                      // 0x1E
+    { SRF_BY03, SRF_BY04, SRF_DW0C, SRF_END },                      // 0x1F
+    { SRF_GOLD, SRF_END },                                          // 0x20
+    { SRF_GOLD, SRF_END },                                          // 0x21
+    { SRF_END },                                                    // 0x22
+    { SRF_BY03, SRF_BY04, SRF_END },                                // 0x23
+    { SRF_BY03, SRF_BY04, SRF_END },                                // 0x24
+    { SRF_INVALID, SRF_END },                                       // 0x25
+    { SRF_INVALID, SRF_END },                                       // 0x26
+    { SRF_BY03, SRF_BY04, SRF_W06, SRF_END },                       // 0x27
+    { SRF_DW44, SRF_BY03, SRF_BY04, SRF_W06, SRF_END },             // 0x28
+    { SRF_END },                                                    // 0x29
+    { SRF_BY04, SRF_END },                                          // 0x2A
+    { SRF_BY02, SRF_BY03, SRF_W06, SRF_DW0C, SRF_END },             // 0x2B
+};
+
+// The gold limits of a request: operations 0x0A and 0x18 / the others.
+const __int64 STORAGE_REQUEST_GOLD_LIMIT_SMALL = 100000000;
+const __int64 STORAGE_REQUEST_GOLD_LIMIT = 1000000000;
+
+// RefPrice_SetCost (0x49F5B0, ServerCommon/RefDataShop.cpp) inlined on the price block +0x88 of
+// the update (StorageUpdate_GetPrice; the currency is a constant, so its two range asserts are
+// gone): a second silk price is asserted and nothing is set.
+void StorageRequest_SetCost(STORAGE_UPDATE* pUpdate, int nCurrency, __int64 nCost)
+{
+    if (nCost >= 0x7FFFFFFFFFFFFFFFi64)
+        BSAssertFail();
+    if (RefPrice_GetCurrencyTypeTable()[nCurrency] == 3 &&
+        RefPrice_GetSilkCost(*(const RefPrice*)&pUpdate->m_List))
+    {
+        BSAssertFail();
+        return;
+    }
+    pUpdate->m_List.nCount |= 1 << nCurrency;
+    pUpdate->m_List.anValue[nCurrency] = nCost;
+}
+
+} // namespace
+
+void Msg_ReadStorageUpdate(CMsg* pMsg, STORAGE_UPDATE* pUpdate)
+{
+    *pMsg >> pUpdate->m_byOperation;
+
+    BYTE byOperation = pUpdate->m_byOperation;
+    if (byOperation >= STORAGE_REQUEST_OPERATION_COUNT)
+    {
+        BSAssertFail();                                 // default case
+    }
+    else
+    {
+        for (const BYTE* pField = s_abyStorageRequestFields[byOperation]; *pField != SRF_END;
+             ++pField)
+        {
+            switch (*pField)
+            {
+            case SRF_BY02:  *pMsg >> pUpdate->m_by02; break;
+            case SRF_BY03:  *pMsg >> pUpdate->m_bySrcSlot; break;
+            case SRF_BY04:  *pMsg >> pUpdate->m_bySlot; break;
+            case SRF_W06:   *pMsg >> pUpdate->m_wCount; break;
+            case SRF_DW0C:  *pMsg >> pUpdate->m_dw0C; break;
+            case SRF_DW30:  *pMsg >> pUpdate->m_dw30; break;
+            case SRF_DW34:  *pMsg >> pUpdate->m_dwOwnerID; break;
+            case SRF_DW44:  *pMsg >> pUpdate->m_adwParam[3]; break;
+            case SRF_DW118: *pMsg >> pUpdate->m_dw118; break;
+            case SRF_GOLD:
+                {
+                    __int64 nGold;
+                    *pMsg >> nGold;                     // CMsg_ReadQword_Either
+                    StorageRequest_SetCost(pUpdate, 0, nGold);
+                }
+                break;
+            case SRF_SHOP:
+                {
+                    __int64 nPrice;
+                    *pMsg >> pUpdate->m_w12;
+                    *pMsg >> pUpdate->m_by14;
+                    *pMsg >> pUpdate->m_by02;
+                    *pMsg >> pUpdate->m_bySrcSlot;
+                    *pMsg >> pUpdate->m_str11C;
+                    *pMsg >> pUpdate->m_wCount;
+                    *pMsg >> nPrice;                    // CMsg_ReadQword_Either
+                    *pMsg >> pUpdate->m_dw0C;
+                    StorageRequest_SetCost(pUpdate, 4, nPrice);
+                }
+                break;
+            default:
+                BSAssertFail();                         // SRF_INVALID: the default case
+                break;
+            }
+        }
+    }
+
+    // Every operation (the asserted ones too): the gold amount (+0x90) clamped and set again.
+    __int64 nLimit = (byOperation == 0x0A || byOperation == 0x18)
+                   ? STORAGE_REQUEST_GOLD_LIMIT_SMALL : STORAGE_REQUEST_GOLD_LIMIT;
+    __int64 nGold = pUpdate->m_List.anValue[0];
+    if (nGold < 0)
+        nGold = 0;
+    else if (nGold >= nLimit)
+        nGold = nLimit;
+    StorageRequest_SetCost(pUpdate, 0, nGold);
 }
