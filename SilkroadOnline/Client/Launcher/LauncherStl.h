@@ -1,6 +1,7 @@
 #pragma once
 
 #include <functional>
+#include <hash_map>
 #include <list>
 #include <map>
 #include <memory>
@@ -30,6 +31,13 @@ template <class K, class V, class Pr = std::less<K> >
 struct LMap
 {
     typedef std::map<K, V, Pr, CPoolAllocator<std::pair<const K, V> > > Type;
+};
+
+template <class K, class V>
+struct LHashMap
+{
+    typedef stdext::hash_map<K, V, stdext::hash_compare<K, std::less<K> >,
+                             CPoolAllocator<std::pair<const K, V> > > Type;
 };
 
 typedef std::basic_string<char, std::char_traits<char>, CPoolAllocator<char> > LString;
