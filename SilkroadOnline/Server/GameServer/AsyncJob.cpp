@@ -167,7 +167,7 @@ int AJStateChanger::Update(float fElapsed)
         GObjChar_GetStateBlock(m_pOwner)[7] = m_byValue;
         return 0;
     case AJ_STATE_SLOT198:
-        if (GObjChar_GetLifeState(m_pOwner) == 4)
+        if (GObjChar_GetBodyMode(m_pOwner) == 4)
             return 0;
         GObjChar_Slot198(m_pOwner, m_byValue, 0xFF, 0.0f, 0);
         return 0;

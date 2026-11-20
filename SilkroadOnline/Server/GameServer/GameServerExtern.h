@@ -225,7 +225,7 @@ inline int GObjChar_IsPC(CGObjChar* pChar)
     return GObj_Cast(pChar)->IsPC();
 }
 // slot 64 (+0x100, GetBodyMode)
-inline BYTE GObjChar_GetLifeState(CGObjChar* pChar)
+inline BYTE GObjChar_GetBodyMode(CGObjChar* pChar)
 {
     return GObj_Cast(pChar)->GetBodyMode();
 }

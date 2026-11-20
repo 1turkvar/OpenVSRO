@@ -308,7 +308,7 @@ BOOL CGMsgFilter::Filter(CMsg* pMsg, CGObjChar* pChar)
             && m_aEntry[3].Check(pMsg->GetOpcode(), GObjChar_GetStateBlock(pChar)[7]))
         {
             wOpcode = pMsg->GetOpcode();
-            if (m_aEntry[4].Check(wOpcode, GObjChar_GetLifeState(pChar)))
+            if (m_aEntry[4].Check(wOpcode, GObjChar_GetBodyMode(pChar)))
             {
                 wOpcode = pMsg->GetOpcode();
                 if (m_aEntry[11].Check(wOpcode, GObjPC_Slot72(pPC))
