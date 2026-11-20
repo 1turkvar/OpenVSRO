@@ -365,7 +365,8 @@ SHARD_DB_OBJS = $(OBJ)\ServerCommon\TableKeeper.obj $(OBJ)\ServerCommon\ShardDB.
 
 # SR_ShardManager main process, client manager and application object (SM_main1, SM_main2,
 # SM_main3, SM_main4).
-SHARD_MAIN_OBJS = $(OBJ)\ShardManager\User.obj \
+SHARD_MAIN_OBJS = $(OBJ)\ServerCommon\ShardInfo.obj \
+	$(OBJ)\ShardManager\User.obj \
 	$(OBJ)\ShardManager\ClientManager.obj \
 	$(OBJ)\ShardManager\MainProcess.obj \
 	$(OBJ)\ShardManager\MainProcessUser.obj \
