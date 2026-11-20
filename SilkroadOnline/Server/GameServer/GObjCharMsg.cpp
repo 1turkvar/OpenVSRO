@@ -1,23 +1,29 @@
-// GObjCharMsg.cpp: the message slots of CGObjChar (376 .. 385; 0x4B0D70 .. 0x4B22A2), the
-// scheduler callbacks the constructor registers (0x4AC6B0 .. 0x4AC710) and the hwan bonus lookup
-// of the reference data. The class is declared in GObjChar.h (GS25).
+// GObjCharMsg.cpp: the message slots of CGObjChar (376 .. 385; 0x4B0D70 .. 0x4B22A2, with the
+// chat text reader sub_4B16A0), the scheduler callbacks the constructor registers (0x4AC6B0 ..
+// 0x4AC710) and the hwan bonus lookup of the reference data. The class is declared in GObjChar.h
+// (GS25).
 
 #include <winsock2.h>
 #include <windows.h>
 #include <math.h>
+#include <string>
 #include <vector>
 
 #include "BSLib/BSDebug.h"
+#include "BSNet/IBSNet.h"
 #include "BSNet/Msg.h"
+#include "ServerFramework/MassiveMsg.h"
 #include "ServerFramework/ServerDataExtern.h"
 #include "GameServer/GCharAutoCommandActor.h"
 #include "GameServer/GObjChar.h"            // Provided by GS25 (branch wt/gs25)
 #include "GameServer/GObjMobile.h"          // Provided by GS20b (branch wt/gs20b)
 #include "GameServer/FleaMarket.h"
+#include "GameServer/GameExtern.h"
 #include "GameServer/GameMath.h"
 #include "GameServer/GameNet.h"
 #include "GameServer/GameServerExtern.h"
 #include "GameServer/GameWorldExtern.h"
+#include "GameServer/Transaction.h"
 
 // The message handlers of a character, indexed by the low 11 bits of the opcode (0xCCF110, 8-byte
 // member pointers; zero in the image, filled at run time by code outside the dumps).
@@ -37,6 +43,25 @@ void __stdcall SkillBlock_5A16C0(void* pBlock, int nArg, int nZero);
 // is already logged; sub_527D40 (manager in eax; JID, message pushed): logs the packet.
 BYTE SuspectUserManager_IsLogged(CSuspectUserManager* pMgr, DWORD dwJID);
 void SuspectUserManager_LogPacket(CSuspectUserManager* pMgr, DWORD dwJID, CMsg* pMsg);
+
+// Provided by the CGObjPC (0x4F0C20) / CGObjCOS (0x4D1FD0) parts: slot 398 of the object
+// (vf382 calls it on a CGObjChar; CGObjChar itself has 397 slots): > 0 the region chat is
+// allowed, 0 refused with 0x200D, < 0 dropped silently.
+int GObjChar_Slot398(CGObjChar* pChar);
+// Provided by GS67: sub_5BB8C0 (text in eax, sender name in ecx, party pushed): the party chat.
+void Party_SendChat(const std::string& strText, const std::string& strName, void* pParty);
+// Provided by GS68: sub_5C36C0 (text in eax, sender name in ecx; guild, type pushed): the guild
+// (5) / alliance (11) chat through the shard manager.
+void Guild_SendChat(const std::string& strText, const std::string& strName, CGuildCommon* pGuild,
+                    int nType);
+// Provided by GS71: sub_5D0E90 (guild in eax): the alliance ID of the record, 0 without one;
+// sub_5D0F80 (guild in ecx, CharID in eax, mask in esi): the member has every bit of the mask.
+DWORD Guild_GetAllianceIDSafe(CGuildCommon* pGuild);
+BOOL Guild_HasPermission(CGuildCommon* pGuild, DWORD dwCharID, DWORD dwMask);
+// Provided by GS73: sub_5DE760 (text in eax, sender name in ecx, camp pushed): the training camp
+// chat.
+void TrainingCamp_SendChat(const std::string& strText, const std::string& strName,
+                           CTrainingCampCommon* pCamp);
 
 namespace
 {
@@ -362,6 +387,308 @@ void CGObjChar::ChangeMotion(BYTE byMotion)
         return;
     }
     SendStateChange(1, byMotion);
+}
+
+// ---------------------------------------------------------------------------------------------
+// The chat message
+
+// sub_4B16A0 (message in ecx, text in esi): the text of a chat request, cut to 0x80 characters
+// with "..." (0xAE687C) appended.
+void GObjChar_ReadChatText(CMsg* pMsg, std::string& strText)
+{
+    *pMsg >> strText;
+    if (strText.size() > 0x80)
+    {
+        strText.assign(strText.substr(0, 0x80), 0, std::string::npos);
+        strText.append("...", 3);
+    }
+}
+
+// CGObjChar::vf382 (0x4B1750): the chat request 0x7025 (type BYTE, index BYTE, then the texts of
+// the type). Types: 1 / 3 the region (3 for a GM), 2 a whisper, 4 the party, 5 the guild, 7 the
+// GM notice, 9 the stall, 10 nothing, 11 the alliance, 16 the training camp, 17 dropped; any
+// other type cuts a player off. A player gets 0xB025 (1, or 2 and the error WORD; type, index).
+int CGObjChar::vf382(CMsg* pMsg)
+{
+    if (!m_pRegionLink)
+        BSAssertFail();
+    if (lstrlenA(GetCharRecord()->GetName()) <= 0)
+        BSAssertFail();
+    if (IsPC() && GObjPC_4F0A00((CGObjPC*)this, 0) == 1)
+    {
+        pMsg->SkipRemaining();
+        return 0;
+    }
+
+    BOOL bAnswer = TRUE;
+    WORD wResult = 1;
+    std::string strText;
+    std::string strTarget;
+    std::string strName;
+    const char* pszName = GetCharRecord()->GetName();
+    strName.assign(pszName, strlen(pszName));
+
+    BYTE byType;
+    BYTE byIndex;
+    pMsg->Read(byType);
+    pMsg->Read(byIndex);
+    if (byIndex >= 0xFF)
+        BSAssertFail();
+
+    switch (byType)
+    {
+    case 1:
+    case 3:
+        {
+            if (vf335() == 1)
+            {
+                byType = 3;
+            }
+            else
+            {
+                byType = 1;
+                int nAllowed = GObjChar_Slot398(this);
+                if (nAllowed <= 0)
+                {
+                    pMsg->SkipRemaining();
+                    if (nAllowed == 0)
+                    {
+                        CMsg* pAnswer = AllocMsgForPeer(0xB025);
+                        BYTE byFailed = 2;
+                        WORD wError = 0x200D;
+                        pAnswer->WriteBytes(&byFailed, 1);
+                        pAnswer->WriteBytes(&wError, 2);
+                        pAnswer->WriteBytes(&byType, 1);
+                        pAnswer->WriteBytes(&byIndex, 1);
+                        SendMsgToPeer(pAnswer);
+                    }
+                    return 0;
+                }
+            }
+            GObjChar_ReadChatText(pMsg, strText);
+            CMsg* pOut = GameMsg_Alloc(0x3026);
+            pOut->WriteBytes(&byType, 1);
+            pOut->WriteBytes(&m_dwGameID, 4);
+            *pOut << strText.c_str();
+            GObj_SendToRegion(this, pOut);
+            // BUG(GS-516): "@ResetQuestData" at the start of the text only calls the GM check
+            // (slot 335) and drops its result; nothing is reset.
+            if (strText.find("@ResetQuestData", 0) == 0 && IsPC())
+                vf335();
+        }
+        break;
+
+    case 2:
+        {
+            if (!IsPC())
+            {
+                pMsg->SkipRemaining();
+                return 0;
+            }
+            *pMsg >> strTarget;
+            GObjChar_ReadChatText(pMsg, strText);
+            if (strTarget.size() == 0)
+            {
+                wResult = 3;
+                break;
+            }
+            if (strText.size() == 0)
+            {
+                wResult = 0x2007;
+                break;
+            }
+            CGObjPC* pTarget = Game_FindPCByName(strTarget.c_str());
+            if ((void*)pTarget == (void*)this)
+            {
+                wResult = 1;
+            }
+            else if (pTarget)
+            {
+                BYTE* pMessenger = (BYTE*)pTarget + 0x1FC0;
+                if (!pMessenger)
+                    BSAssertFail();
+                if (GObjPC_CheckMessenger(pMessenger, strName) == 2)
+                {
+                    // Blocked by the target: the sender is told it went through.
+                    wResult = 1;
+                }
+                else
+                {
+                    CMsg* pOut = GObj_Cast(pTarget)->AllocMsgForPeer(0x3026);
+                    BYTE byWhisper = 2;
+                    pOut->WriteBytes(&byWhisper, 1);
+                    *pOut << strName.c_str();
+                    *pOut << strText.c_str();
+                    GObj_Cast(pTarget)->SendMsgToPeer(pOut);
+                }
+            }
+            else
+            {
+                // Not on this server: to the shard manager (0x7808 carrying 0x7025), no answer.
+                CMsg* pOut = g_pBSNet->AllocMsg(FALSE);
+                pOut->SetOpcode(0x7808);
+                DWORD dwJID = GetJID();
+                BYTE byWhisper = 2;
+                WORD wOpcode = 0x7025;
+                pOut->WriteBytes(&wOpcode, 2);
+                pOut->WriteBytes(&byWhisper, 1);
+                pOut->WriteBytes(&dwJID, 4);
+                pOut->WriteBytes(&byIndex, 1);
+                *pOut << strTarget.c_str();
+                *pOut << strName.c_str();
+                *pOut << strText.c_str();
+                MainProcess_SendToShardManager(pOut);
+                bAnswer = FALSE;
+            }
+        }
+        break;
+
+    case 4:
+        {
+            void* pParty = *(void**)((BYTE*)this + 0x1CB8);
+            if (!pParty)
+            {
+                wResult = 0x200A;
+                break;
+            }
+            if (GetJobState() != 4)
+                strName.assign(GetNickName());
+            GObjChar_ReadChatText(pMsg, strText);
+            Party_SendChat(strText, strName, pParty);
+        }
+        break;
+
+    case 5:
+        {
+            CGuildCommon* pGuild = *(CGuildCommon**)((BYTE*)this + 0x1CBC);
+            if (!pGuild)
+            {
+                wResult = 0x200B;
+                break;
+            }
+            GObjChar_ReadChatText(pMsg, strText);
+            Guild_SendChat(strText, strName, pGuild, 5);
+        }
+        break;
+
+    case 7:
+        {
+            if (vf335() != 1)
+            {
+                wResult = 0x2008;
+                break;
+            }
+            GObjChar_ReadChatText(pMsg, strText);
+            CMsg* pOut = g_pBSNet->AllocMsg(FALSE);
+            pOut->SetOpcode(0x7808);
+            WORD wOpcode = 0x7025;
+            BYTE byNotice = 7;
+            pOut->WriteBytes(&wOpcode, 2);
+            pOut->WriteBytes(&byNotice, 1);
+            *pOut << strText.c_str();
+            MainProcess_SendToShardManager(pOut);
+        }
+        break;
+
+    case 9:
+        {
+            if (!*(CFleaMarket**)((BYTE*)this + 0x1CC4))
+            {
+                wResult = 5;
+                break;
+            }
+            if (GetJobState() != 4)
+                strName.assign(GetNickName());
+            GObjChar_ReadChatText(pMsg, strText);
+            (*(CFleaMarket**)((BYTE*)this + 0x1CC4))->SendChat(strName, strText);
+        }
+        break;
+
+    case 10:
+        pMsg->SkipRemaining();
+        break;
+
+    case 11:
+        {
+            CGuildCommon* pGuild = *(CGuildCommon**)((BYTE*)this + 0x1CBC);
+            if (!pGuild)
+            {
+                wResult = 0x200B;
+                break;
+            }
+            CGuildMgrCommon* pMgr = (CGuildMgrCommon*)GetSingleton_CGuildManager();
+            if (!pMgr->FindAlliance(Guild_GetAllianceIDSafe(pGuild)))
+            {
+                wResult = 0x200C;
+                break;
+            }
+            CInstanceGuildMember* pMaster = pGuild->m_pMasterRecord;
+            if (!pMaster)
+            {
+                wResult = 2;
+                break;
+            }
+            // The master of the guild, or a member with the permission bit 4.
+            if ((unsigned __int64)(DWORD)pMaster->CharID != (unsigned __int64)GetID64() &&
+                !Guild_HasPermission(pGuild, (DWORD)GetID64(), 4))
+            {
+                wResult = 0x200E;
+                break;
+            }
+            // BUG(GS-515): the alliance text is read without the 0x80 cut of the other types.
+            *pMsg >> strText;
+            Guild_SendChat(strText, strName, pGuild, 11);
+        }
+        break;
+
+    case 16:
+        {
+            CTrainingCampCommon* pCamp = GObjPC_GetTrainingCamp(this);
+            if (!pCamp)
+            {
+                wResult = 0x200F;
+                break;
+            }
+            GObjChar_ReadChatText(pMsg, strText);
+            TrainingCamp_SendChat(strText, strName, pCamp);
+        }
+        break;
+
+    case 17:
+        pMsg->SkipRemaining();
+        return 0;
+
+    default:
+        // 0, 6, 8, 12 .. 15 and above 17.
+        if (IsPC() == 1)
+        {
+            pMsg->SkipRemaining();
+            GObjPC_Disconnect((CGObjPC*)this, 4);
+            return 0;
+        }
+        break;
+    }
+
+    pMsg->SkipRemaining();
+    if (bAnswer == TRUE && IsPC() == 1)
+    {
+        CMsg* pAnswer = AllocMsgForPeer(0xB025);
+        if (wResult == 1)
+        {
+            BYTE bySucceeded = 1;
+            pAnswer->WriteBytes(&bySucceeded, 1);
+        }
+        else
+        {
+            BYTE byFailed = 2;
+            pAnswer->WriteBytes(&byFailed, 1);
+            pAnswer->WriteBytes(&wResult, 2);
+        }
+        pAnswer->WriteBytes(&byType, 1);
+        pAnswer->WriteBytes(&byIndex, 1);
+        SendMsgToPeer(pAnswer);
+    }
+    return 0;
 }
 
 // CGObjChar::vf383 (0x4B21B0): the skill request (0x7074 of the skill block).
