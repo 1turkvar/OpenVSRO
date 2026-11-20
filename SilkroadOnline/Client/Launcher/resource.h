@@ -13,6 +13,7 @@
 #define IDD_ARTICLE_WINDOW              172     // CArticleWindow (panel of CBSClientDlg)
 #define IDD_DOWNLOAD_WINDOW             176     // CDownloadWindow
 #define IDD_SELECT_HOMEPAGE             198     // CDlgSelectHomePage
+#define IDD_DIVISION_WINDOW             194     // CDivisionWindow (division list)
 
 // CAgreement controls
 #define IDC_AGREEMENT_TEXT              1024    // the text of config\agreement.txt (DDX_Text)
@@ -37,3 +38,6 @@
 
 // CArticleWindow controls
 #define IDC_ARTICLE_SCROLLBAR           1005    // CImgScrollBar created by the code
+
+// CDivisionWindow controls
+#define IDC_DIVISION_SCROLLBAR          1018    // CImgScrollBar created by the code (hidden)
