@@ -192,7 +192,7 @@ void CGStorage::CollectUpdateQueries(StringList* pQueries)
         pRecord->m_qwDirty &= ~(unsigned __int64)1;
         pRecord->m_qwDirty &= ~(unsigned __int64)2;
         std::string strQuery;
-        DBRecord_BuildUpdateQuery(pRecord, 2, &strQuery);
+        pRecord->BuildUpdate(strQuery, 2);                              // sub_9742D0
         if (strQuery.size())
             pQueries->push_back(strQuery);
     }

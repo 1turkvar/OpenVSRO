@@ -142,7 +142,7 @@ public:
     // (asserted) when it does not fit.
     virtual BOOL BuildDeleteQuery(std::string* pstrQuery);                  // 408
     // sub_4CFCE0 (CGObjSiegeObject's slot 407, one body): the UPDATE statement of the record.
-    virtual void BuildUpdateQuery(std::string* pstrQuery);                  // 409
+    virtual int BuildUpdateQuery(std::string* pstrQuery);                   // 409
     // CGObjSiegeStruct::vf410 (0x4CF9A0): the state message (0x385F) to the game world layer.
     virtual void SendState();                                               // 410
 

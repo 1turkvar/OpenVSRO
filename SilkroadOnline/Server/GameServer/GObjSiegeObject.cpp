@@ -247,8 +247,9 @@ BOOL CGObjSiegeObject::BuildDeleteQuery(std::string* pstrQuery)
     return TRUE;
 }
 
-// sub_4CFCE0 (also slot 409 of CGObjSiegeStruct): sub_9742D0 with every group.
-void CGObjSiegeObject::BuildUpdateQuery(std::string* pstrQuery)
+// sub_4CFCE0 (also slot 409 of CGObjSiegeStruct): sub_9742D0 (CDBRecord::BuildUpdate) with every
+// group; its result is passed on.
+int CGObjSiegeObject::BuildUpdateQuery(std::string* pstrQuery)
 {
-    DBRecord_BuildUpdateQuery(m_pRecord, -1, pstrQuery);
+    return m_pRecord->BuildUpdate(*pstrQuery, -1);
 }

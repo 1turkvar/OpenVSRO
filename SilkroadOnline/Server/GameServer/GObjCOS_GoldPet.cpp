@@ -182,7 +182,7 @@ void CGObjCOS_GoldPet::Update(float fElapsed)
         ApplyHungerPenalty();
 
     std::string strQuery;
-    if (DBRecord_BuildUpdateQuery(pRecord, 9, &strQuery) == 1)
+    if (pRecord->BuildUpdate(strQuery, 9) == 1)                         // sub_9742D0
     {
         AQ_BrutalQuery* pJob = AQ_BrutalQuery::Alloc();
         if (!pJob->Init(strQuery.c_str()))

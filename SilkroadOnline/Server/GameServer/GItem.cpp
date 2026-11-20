@@ -825,7 +825,7 @@ void GItem_UseRepairCount(CGItem* pItem)
     GItem_SetMagParam(nIndex, pItem, wID, dwValue - 1);
     static_cast<CGItemEquip*>(pItem)->UpdateStats(0);
     std::string strQuery;
-    DBRecord_BuildUpdateQuery(pItem->GetRecord(), -1, &strQuery);
+    pItem->GetRecord()->BuildUpdate(strQuery, -1);                      // sub_9742D0
     if (strQuery.size())
         AQ_BrutalQuery::Post(strQuery);
     CGObj* pOwner = pItem->m_pOwner;

@@ -359,9 +359,9 @@ BOOL CGObjSiegeStruct::BuildDeleteQuery(std::string* pstrQuery)
 }
 
 // sub_4CFCE0 (the body of CGObjSiegeObject's slot 407)
-void CGObjSiegeStruct::BuildUpdateQuery(std::string* pstrQuery)
+int CGObjSiegeStruct::BuildUpdateQuery(std::string* pstrQuery)
 {
-    DBRecord_BuildUpdateQuery(m_pRecord, -1, pstrQuery);
+    return m_pRecord->BuildUpdate(*pstrQuery, -1);
 }
 
 // CGObjSiegeStruct::vf410 (0x4CF9A0)

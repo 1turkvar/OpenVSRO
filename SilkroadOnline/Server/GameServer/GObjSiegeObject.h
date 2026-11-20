@@ -140,7 +140,7 @@ public:
     // when it does not fit.
     virtual BOOL BuildDeleteQuery(std::string* pstrQuery);                  // 406
     // sub_4CFCE0 (slots 407 / CGObjSiegeStruct 409, one body): the UPDATE statement of the record.
-    virtual void BuildUpdateQuery(std::string* pstrQuery);                  // 407
+    virtual int BuildUpdateQuery(std::string* pstrQuery);                   // 407
 
     CInstanceSiegeFortressObject* GetObjectRecord()
     {
