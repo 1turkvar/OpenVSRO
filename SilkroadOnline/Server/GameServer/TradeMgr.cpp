@@ -880,7 +880,7 @@ WORD CTradeMgr::AddTradeItem(CGObjPC* pPC, BYTE bySlot, BYTE* pbyIndex)
     DWORD dwData = (DWORD)GItem_GetRecord(pItem)->Data;
     GetSingleton_CLogBuilder()->LogItem((CGObjChar*)pPC, NULL, 54, bySlot, *pbyIndex, dwData, 0,
                                         NULL, NULL, 0);
-    GItem_Slot322(pItem, 1);
+    GItem_SetItemLock(pItem, 1);
     return 1;
 }
 

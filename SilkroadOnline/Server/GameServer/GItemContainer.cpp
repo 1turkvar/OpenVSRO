@@ -46,13 +46,13 @@ CGObj* CGItemContainer::CloneItem(const DWORD* pdwPlace)
     return pClone;
 }
 
-int CGItemContainer::vf301(WORD* pwError)
+int CGItemContainer::CheckUnequip(WORD* pwError)
 {
     *pwError = 3;
     return 0;
 }
 
-int CGItemContainer::vf302(WORD* pwError)
+int CGItemContainer::CheckEquip(WORD* pwError)
 {
     *pwError = 3;
     return 0;

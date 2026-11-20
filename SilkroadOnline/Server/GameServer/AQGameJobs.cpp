@@ -544,7 +544,7 @@ BOOL AQ_COSManipulator::Init(DWORD_PTR dwSubject, int nKind, CGObjPC* pPC, DWORD
                 // m_dwSubject still holds the summon item here.
                 CGItem* pSummon = (CGItem*)m_dwSubject;
                 CTimeSpan span = SummonItem_GetRentSpan(pSummon);
-                __int64 nSlot319 = GItem_Slot319(pSummon);
+                __int64 nSlot319 = GItem_GetSerial(pSummon);
                 m_dwSubject = byOption;
                 m_n88 = nSlot319;
                 dtRentEnd += span;

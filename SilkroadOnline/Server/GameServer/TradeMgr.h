@@ -172,4 +172,4 @@ inline BYTE Storage_FindItemSlot(CPCInventory* pStorage, CGItem* pItem)
 // Provided by the item part (CGItem)
 
 // slot 322 (+0x508): AddTradeItem passes 1 for an item put into a trade.
-void GItem_Slot322(CGItem* pItem, int nValue);
+void GItem_SetItemLock(CGItem* pItem, int nValue);

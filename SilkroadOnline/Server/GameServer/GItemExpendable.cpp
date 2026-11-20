@@ -131,19 +131,19 @@ void CGItemExpendable::Release()
     CGItem::Release();
 }
 
-int CGItemExpendable::vf301(WORD* pwError)
+int CGItemExpendable::CheckUnequip(WORD* pwError)
 {
     *pwError = 3;
     return 0;
 }
 
-int CGItemExpendable::vf302(WORD* pwError)
+int CGItemExpendable::CheckEquip(WORD* pwError)
 {
     *pwError = 3;
     return 0;
 }
 
-CGItem* CGItemExpendable::vf312(int nCount)
+CGItem* CGItemExpendable::SplitStack(int nCount)
 {
     WORD wTypeID;
     if (GItemExpendable_Is3_3_13_15(*GetTID(&wTypeID)))
@@ -153,43 +153,43 @@ CGItem* CGItemExpendable::vf312(int nCount)
         if (pRef->Params[5].Param & 2)
             return NULL;
     }
-    int nCurCount = vf314();
+    int nCurCount = GetStockCount();
     if (nCurCount <= nCount)
     {
         BSAssertFail();
         if (nCount >= nCurCount)
             return NULL;
     }
-    vf315(nCurCount - nCount);
+    SetStockCount(nCurCount - nCount);
     CGItem* pNew = static_cast<CGItem*>(CloneItem(NULL));
     if (!pNew)
     {
         BSAssertFail();
         return NULL;
     }
-    pNew->vf315(nCount);
+    pNew->SetStockCount(nCount);
     return pNew;
 }
 
-int CGItemExpendable::vf313(int nCount)
+int CGItemExpendable::DecStockCount(int nCount)
 {
-    int nCurCount = vf314();
+    int nCurCount = GetStockCount();
     if (nCurCount <= nCount &&
         !BSAssertDialog(3619, s_szGItemExpendableFile, "cur_stock_count > count_to_dec"))
     {
         DebugBreak();
     }
     nCurCount -= nCount;
-    vf315(nCurCount);
+    SetStockCount(nCurCount);
     return nCurCount;
 }
 
-int CGItemExpendable::vf314()
+int CGItemExpendable::GetStockCount()
 {
     return GItemExpendable_Record(this)->Data;
 }
 
-int CGItemExpendable::vf315(int nCount)
+int CGItemExpendable::SetStockCount(int nCount)
 {
     if (nCount < 0)
     {
@@ -200,7 +200,7 @@ int CGItemExpendable::vf315(int nCount)
     return nCount;
 }
 
-int CGItemExpendable::vf316(int nDelta)
+int CGItemExpendable::AddStockCount(int nDelta)
 {
     CInstanceItem* pRecord = GItemExpendable_Record(this);
     if (!pRecord->m_pRefObj)
@@ -217,12 +217,12 @@ int CGItemExpendable::vf316(int nDelta)
     return GItemExpendable_Record(this)->Data;
 }
 
-int CGItemExpendable::vf325()
+int CGItemExpendable::IsFullStack()
 {
     return GItemExpendable_IsFullStack(this);
 }
 
-WORD CGItemExpendable::vf317(CGObjPC* pPC, BYTE bySlot)
+WORD CGItemExpendable::CheckEquipSlot(CGObjPC* pPC, BYTE bySlot)
 {
     if (IsBullet() == 1 && bySlot == 7)
         return 1;
@@ -283,7 +283,8 @@ int GObjPC_RegisterTimedJob(CGObjPC* pPC, int nKind, DWORD dwRefID, DWORD dwEndT
                                     nArg12);
 }
 
-int GObjPC_ServiceSetCall656570(CGObjPC* pPC, BYTE byKind)
+// sub_49A400
+int GObjPC_HasServiceOfKind(CGObjPC* pPC, BYTE byKind)
 {
     if (!GObjPC_GetServiceSet(pPC))
         return 0;
@@ -319,7 +320,7 @@ DWORD GObjPC_Sub49A1B0(const BYTE* pBlock)
 // ---------------------------------------------------------------------------------------------
 // The use of the expendables
 
-WORD CGItemExpendable::vf306(int* pnCount, CMsg* pMsg, DWORD dwArg3)
+WORD CGItemExpendable::DoJob(int* pnCount, CMsg* pMsg, DWORD dwArg3)
 {
     if (!OwnerPC() || !GObj_Cast(OwnerPC())->IsPC())
     {
@@ -327,7 +328,7 @@ WORD CGItemExpendable::vf306(int* pnCount, CMsg* pMsg, DWORD dwArg3)
         return 2;
     }
     WORD wResult = 0x183E;
-    int nCount = vf314();
+    int nCount = GetStockCount();
     *pnCount = nCount;
     if (!nCount)
     {
@@ -346,29 +347,29 @@ WORD CGItemExpendable::vf306(int* pnCount, CMsg* pMsg, DWORD dwArg3)
         case 6:
         case 7:
         case 9:
-            vf327(pMsg, &wResult, dwArg3);
+            UsePetItem(pMsg, &wResult, dwArg3);
             break;
         case 10:
-            vf330(pMsg, &wResult, dwArg3);
+            UseSiegeSkillOnStruct(pMsg, &wResult, dwArg3);
             break;
         default:
-            vf308(pMsg, &wResult, dwArg3);
+            UsePotion(pMsg, &wResult, dwArg3);
             break;
         }
         break;
     case 2:
         if ((*GetTID(&wTypeID) & 0xF800) == 0x3800)
-            vf327(pMsg, &wResult, dwArg3);
+            UsePetItem(pMsg, &wResult, dwArg3);
         else
-            vf308(pMsg, &wResult, dwArg3);
+            UsePotion(pMsg, &wResult, dwArg3);
         break;
     case 3:
-        vf307(pMsg, &wResult, dwArg3);
+        UseSummonOrScroll(pMsg, &wResult, dwArg3);
         break;
     case 6:
         if ((*GetTID(&wTypeID) >> 11) == 2)
         {
-            vf329(pMsg, &wResult, dwArg3);
+            UseSiegeSkillOnEnemy(pMsg, &wResult, dwArg3);
             break;
         }
         if (GObj_Cast(OwnerPC())->m_pLifeState[0x11] != 1)
@@ -397,9 +398,9 @@ WORD CGItemExpendable::vf306(int* pnCount, CMsg* pMsg, DWORD dwArg3)
         break;
     case 13:
         if ((*GetTID(&wTypeID) & 0xF800) == 0x6000)
-            vf328(pMsg, &wResult, &nUsed, dwArg3);
+            ExtendPetRentTime(pMsg, &wResult, &nUsed, dwArg3);
         else
-            vf309(pMsg, &wResult, &nUsed, dwArg3);
+            UseMiscItem(pMsg, &wResult, &nUsed, dwArg3);
         break;
     }
     if (wResult != 1)
@@ -458,7 +459,7 @@ void CGItemExpendable::GetParams6(int* pnParams)
         pnParams[i] = pRef->Params[i].Param;
 }
 
-void CGItemExpendable::vf308(CMsg* pMsg, WORD* pwResult, DWORD dwArg3)
+void CGItemExpendable::UsePotion(CMsg* pMsg, WORD* pwResult, DWORD dwArg3)
 {
     WORD wTypeID;
     BYTE byTID3 = (BYTE)((*GetTID(&wTypeID) >> 7) & 0xF);
@@ -762,7 +763,7 @@ DWORD CGItemExpendable::FindSummonerItem(BYTE bySlot, CGItem** ppItem, WORD* pwR
     *ppItem = pItem;
     if (pItem && pItem->IsContainerSummonerItem())
     {
-        DWORD dwValue = *(const DWORD*)((const BYTE*)pItem->vf303() + 4);
+        DWORD dwValue = *(const DWORD*)((const BYTE*)pItem->GetCharData() + 4);
         if (dwValue)
         {
             *pwResult = 1;
@@ -923,7 +924,7 @@ const BYTE* GItemExpendable_FindParamObj(const RefObjItem* pRef, WORD* pwResult)
 
 } // namespace
 
-void CGItemExpendable::vf307(CMsg* pMsg, WORD* pwResult, DWORD dwArg3)
+void CGItemExpendable::UseSummonOrScroll(CMsg* pMsg, WORD* pwResult, DWORD dwArg3)
 {
     CGObj* pOwner = GObj_Cast(OwnerPC());
     if (pOwner->m_pLifeState[0x11] != 1)
@@ -1607,7 +1608,7 @@ void CGItemExpendable::SummonSiegeMonster(WORD* pwResult)
 // ---------------------------------------------------------------------------------------------
 // The items of slot 309 (TypeID3 13)
 
-void CGItemExpendable::vf309(CMsg* pMsg, WORD* pwResult, int* pnUsed, DWORD dwArg4)
+void CGItemExpendable::UseMiscItem(CMsg* pMsg, WORD* pwResult, int* pnUsed, DWORD dwArg4)
 {
     *pwResult = 2;
     *pnUsed = 1;
@@ -1653,7 +1654,7 @@ void CGItemExpendable::vf309(CMsg* pMsg, WORD* pwResult, int* pnUsed, DWORD dwAr
     case 4:
     {
         *pwResult = 2;
-        if (GObjPC_ServiceSetCall656570(pPC, 3))
+        if (GObjPC_HasServiceOfKind(pPC, 3))
         {
             *pwResult = 0x1894;
             return;
@@ -1673,7 +1674,7 @@ void CGItemExpendable::vf309(CMsg* pMsg, WORD* pwResult, int* pnUsed, DWORD dwAr
     case 5:
     {
         *pwResult = 2;
-        if (GObjPC_ServiceSetCall656570(pPC, 9))
+        if (GObjPC_HasServiceOfKind(pPC, 9))
         {
             *pwResult = 0x1894;
             return;
@@ -1809,7 +1810,7 @@ void CGItemExpendable::vf309(CMsg* pMsg, WORD* pwResult, int* pnUsed, DWORD dwAr
         pRef = static_cast<const RefObjItem*>(GItemExpendable_Record(this)->m_pRefObj);
         CTimeSpan span(0, 0, 0, pRef->Params[0].Param);
         CDateTime dtFrom;
-        if (GItem_498610(pItem) == 1)
+        if (GItem_IsAvatarPeriodValid(pItem) == 1)
             dtFrom = (__time32_t)pRecord->Data;
         else
             dtFrom = CDateTime(CDateTime::GetCurrent());
@@ -1929,7 +1930,7 @@ void CGItemExpendable::vf309(CMsg* pMsg, WORD* pwResult, int* pnUsed, DWORD dwAr
 // ---------------------------------------------------------------------------------------------
 // The COS items (slots 327 and 328)
 
-void CGItemExpendable::vf327(CMsg* pMsg, WORD* pwResult, DWORD dwArg3)
+void CGItemExpendable::UsePetItem(CMsg* pMsg, WORD* pwResult, DWORD dwArg3)
 {
     // The third argument of slot 306 is the out pointer of the target ID here.
     DWORD* pdwTarget = (DWORD*)(DWORD_PTR)dwArg3;
@@ -2045,7 +2046,7 @@ void CGItemExpendable::vf327(CMsg* pMsg, WORD* pwResult, DWORD dwArg3)
             *pwResult = 3;
             return;
         }
-        BYTE* pData = (BYTE*)pItem->vf303();
+        BYTE* pData = (BYTE*)pItem->GetCharData();
         if (!pData)
         {
             *pwResult = 3;
@@ -2135,7 +2136,7 @@ void CGItemExpendable::vf327(CMsg* pMsg, WORD* pwResult, DWORD dwArg3)
     }
 }
 
-void CGItemExpendable::vf328(CMsg* pMsg, WORD* pwResult, int* pnUsed, DWORD dwArg4)
+void CGItemExpendable::ExtendPetRentTime(CMsg* pMsg, WORD* pwResult, int* pnUsed, DWORD dwArg4)
 {
     WORD wTypeID;
     if (((*GetTID(&wTypeID) >> 11) & 0x1F) != 12)
@@ -2203,7 +2204,7 @@ void CGItemExpendable::vf328(CMsg* pMsg, WORD* pwResult, int* pnUsed, DWORD dwAr
 // ---------------------------------------------------------------------------------------------
 // The siege skill items (slots 329 and 330)
 
-void CGItemExpendable::vf329(CMsg* pMsg, WORD* pwResult, DWORD dwArg3)
+void CGItemExpendable::UseSiegeSkillOnEnemy(CMsg* pMsg, WORD* pwResult, DWORD dwArg3)
 {
     // A skill (Params[0]) on an enemy of the siege (game ID DWORD).
     DWORD dwTargetID = pMsg->ReadForwardOnly<DWORD>();
@@ -2305,7 +2306,7 @@ void CGItemExpendable::vf329(CMsg* pMsg, WORD* pwResult, DWORD dwArg3)
     *pwResult = 1;
 }
 
-void CGItemExpendable::vf330(CMsg* pMsg, WORD* pwResult, DWORD dwArg3)
+void CGItemExpendable::UseSiegeSkillOnStruct(CMsg* pMsg, WORD* pwResult, DWORD dwArg3)
 {
     // A skill (Params[0]) on a damaged structure of the own fortress within Range.
     DWORD dwTargetID = pMsg->ReadForwardOnly<DWORD>();
@@ -2422,7 +2423,7 @@ CDateTime* GItemExpendable_GetRentExtension(CGObj* pCOSObj, CGItem* pItem, int* 
     CDateTime dtNow = CDateTime::GetCurrent();
     CDateTime dtEnd = GItemExpendable_RentEnd(pCOSObj);
     int nMinutes = (dtEnd - dtNow).GetTotalMinutes();
-    int nCount = pItem->vf314() < nMinutes ? pItem->vf314() : nMinutes;
+    int nCount = pItem->GetStockCount() < nMinutes ? pItem->GetStockCount() : nMinutes;
     *pnMinutes = nCount;
     *pdtEnd += CTimeSpan(nCount * 60);
     return pdtEnd;
@@ -2576,7 +2577,7 @@ WORD __stdcall GItemExpendable_CheckDataStreams(CGItemExpendable* pItem, CGObj* 
             }
             WORD wObjTypeID = *(const WORD*)(pObj + 0x80);
             if (InstanceItem_IsTypeID(wObjTypeID, 3, 13) && (wObjTypeID & 0xF800) == 0x2000 &&
-                GObjPC_ServiceSetCall656570(pPC, 3))
+                GObjPC_HasServiceOfKind(pPC, 3))
             {
                 return 0x1894;
             }

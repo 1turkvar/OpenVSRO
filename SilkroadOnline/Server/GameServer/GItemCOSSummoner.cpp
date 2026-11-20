@@ -122,7 +122,7 @@ void CGItemCOSSummoner::TakeCharData(CharData* pData)
 // out of the loaded vector (asserted when it is missing); the entry is cleared. A dead COS
 // (state bits 1 and 2) of a transport, or a silk pet with rent time left, stays as it is;
 // otherwise bit 2 is cleared and the items of the COS go back to their table (slot 4).
-void CGItemCOSSummoner::vf304(std::vector<CharData>* pvecData)
+void CGItemCOSSummoner::RefreshEngagedCOS(std::vector<CharData>* pvecData)
 {
     if (!m_pRecord || !m_pOwner || !GObj_Cast(m_pOwner)->IsPC())
         return;
@@ -172,7 +172,7 @@ void CGItemCOSSummoner::vf304(std::vector<CharData>* pvecData)
 }
 
 // CGItemCOSSummoner::vf305 (0x4939F0): CharData slot 2 (Release).
-void CGItemCOSSummoner::vf305()
+void CGItemCOSSummoner::ReleaseCharData()
 {
     m_CharData.Release();
 }
@@ -180,7 +180,7 @@ void CGItemCOSSummoner::vf305()
 // CGItemCOSSummoner::vf306 (0x493070): the use of the item by its owner (a player): *pnCount
 // becomes 1; 2 without a player owner, otherwise the result of slot 307 (0x183E when TypeID3 is
 // not 1, asserted).
-WORD CGItemCOSSummoner::vf306(int* pnCount, CMsg* pMsg, DWORD nArg3)
+WORD CGItemCOSSummoner::DoJob(int* pnCount, CMsg* pMsg, DWORD nArg3)
 {
     if (*pnCount != 1)
         *pnCount = 1;
@@ -189,7 +189,7 @@ WORD CGItemCOSSummoner::vf306(int* pnCount, CMsg* pMsg, DWORD nArg3)
     WORD wResult = 0x183E;
     WORD wTypeID;
     if (((*GetTID(&wTypeID) >> 7) & 0xF) == 1)
-        vf307(pMsg, &wResult, nArg3);
+        UseSummonOrScroll(pMsg, &wResult, nArg3);
     else
         BSAssertFail();
     return wResult;
@@ -198,7 +198,7 @@ WORD CGItemCOSSummoner::vf306(int* pnCount, CMsg* pMsg, DWORD nArg3)
 // CGItemCOSSummoner::vf307 (0x493100): the checks of the summon and the summon by the owner.
 // Without an engaged COS (item Data 0) a new COS of the code name in the first parameter of the
 // reference item is summoned (slot 329), otherwise the COS of the character data (slot 330).
-void CGItemCOSSummoner::vf307(CMsg* pMsg, WORD* pwResult, DWORD nArg3)
+void CGItemCOSSummoner::UseSummonOrScroll(CMsg* pMsg, WORD* pwResult, DWORD nArg3)
 {
     CGObjPC* pPC = (CGObjPC*)m_pOwner;
     CGObj* pOwner = GObj_Cast(pPC);

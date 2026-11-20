@@ -139,7 +139,7 @@ BOOL CGPCInventoryOP::CheckEquipsetIntegrity(CGStorage* pStorage)
                                     pRefObj->CodeName128.c_str(), i, pOwner);
             return 0;
         }
-        if (pItem->vf317((CGObjPC*)pOwner, (BYTE)i) == 0x180E)
+        if (pItem->CheckEquipSlot((CGObjPC*)pOwner, (BYTE)i) == 0x180E)
         {
             BSAssertFail();
             GStorageOP_LogIntegrity("Equiped already but CanBeEquipedAt() failed!! !"
@@ -175,7 +175,7 @@ void CGPCInventoryOP::ApplySetItemOptLevel2ThisGroup(CGStorage* pStorage, DWORD 
     for (int i = 0; i < GSTORAGEOP_EQUIP_SLOTS; ++i)
     {
         CGItem* pItem = GStorage_GetItem(pStorage, i);
-        if (!pItem || GObj_Cast(pItem)->IsEquip() != 1 || pItem->vf323() != 1)
+        if (!pItem || GObj_Cast(pItem)->IsEquip() != 1 || pItem->IsSetItem() != 1)
             continue;
         if ((int)dwArg1 !=
             static_cast<const RefObjItem*>(GItem_GetRecord(pItem)->m_pRefObj)->SetID)

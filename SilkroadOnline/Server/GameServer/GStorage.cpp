@@ -111,20 +111,20 @@ int CGStorage::Init(int nAvailable, int nCapacity, int nType, CGObjChar* pOwner,
         CGObj* pObj = GObj_Cast(pItem);
         if (pObj->IsExpendables() && !pObj->IsGold())
         {
-            if (!pItem->vf314())
+            if (!pItem->GetStockCount())
             {
                 LogPrintf(0x2000000,
                           "Stockable Item count is 0!! [StorageType: %d, Slot: %d, CodeName: %s]",
                           m_nType, nSlot, pObj->GetCodeName());
-                pItem->vf315(1);
+                pItem->SetStockCount(1);
             }
-            else if (pItem->vf314() > GItem_GetMaxStack(pItem))
+            else if (pItem->GetStockCount() > GItem_GetMaxStack(pItem))
             {
                 LogPrintf(0x2000000,
                           "Stoackable Item count is exceeded maximum count! [StorageType: %d, "
                           "Slot: %d, Count: %d, CodeName: %s]",
-                          m_nType, nSlot, pItem->vf314(), pObj->GetCodeName());
-                pItem->vf315(GItem_GetMaxStack(pItem));
+                          m_nType, nSlot, pItem->GetStockCount(), pObj->GetCodeName());
+                pItem->SetStockCount(GItem_GetMaxStack(pItem));
             }
         }
         if (!AttachRentInfo(pRentInfos, pItem))

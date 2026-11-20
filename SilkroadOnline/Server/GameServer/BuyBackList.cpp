@@ -155,10 +155,10 @@ WORD CBuyBackList::BuyBack(CGObjPC* pPC, CMsg* pMsg)
     updater.m_byIndex = byIndex;
     updater.m_nValue = pItem->m_nValue;
     if (GItem_IsExpendables(pGItem))
-        updater.m_wCount = GItem_Slot314(pGItem);
+        updater.m_wCount = GItem_GetStockCount(pGItem);
     else
         updater.m_wCount = 1;
-    updater.m_nItemSerial = GItem_Slot319(pGItem);
+    updater.m_nItemSerial = GItem_GetSerial(pGItem);
     Inventory_PutItem(pInventory, bySlot, pGItem);
     GObjPC_ChangeGold(pPC, -pItem->m_nPrice, 0x23, 1, 1);
     m_vecItems.erase(m_vecItems.begin() + byIndex);

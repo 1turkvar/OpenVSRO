@@ -88,7 +88,7 @@ void SendParticipantNotice(CGObjPC* pTo, BYTE byKind, CGObjPC* pPC)
 // The block of the item (slot 303, +4) has the flag 2 (+0x38).
 BOOL IsSlot303Flag2(CGItem* pItem)
 {
-    void* pObject = GItem_Slot303(pItem);
+    void* pObject = GItem_GetCharData(pItem);
     if (!pObject)
         return FALSE;
     BYTE* pBlock = *(BYTE**)((BYTE*)pObject + 4);
@@ -122,7 +122,7 @@ WORD FMARKET_SLOT::Set(CGObjPC* pOwner, BYTE byInvSlot, const FMARKET_INFO* pInf
     {
         wResult = 0x3C3A;
     }
-    else if (GItem_IsDevilSpirit(pGItem) == 1 && GItem_498610(pGItem))
+    else if (GItem_IsDevilSpirit(pGItem) == 1 && GItem_IsAvatarPeriodValid(pGItem))
     {
         return 0x3C55;
     }
@@ -137,8 +137,8 @@ WORD FMARKET_SLOT::Set(CGObjPC* pOwner, BYTE byInvSlot, const FMARKET_INFO* pInf
         bySlot = byInvSlot;
         nSerial = nItemSerial;
         pMsg->Read(wCount);
-        if (wCount != GItem_Slot314(pItem) || wCount > GItem_GetMaxStack(pItem)
-            || wCount > GItem_Slot314(pItem))
+        if (wCount != GItem_GetStockCount(pItem) || wCount > GItem_GetMaxStack(pItem)
+            || wCount > GItem_GetStockCount(pItem))
         {
             wResult = 0x3C07;
         }
@@ -351,7 +351,7 @@ WORD CFleaMarket::SellFMarketItem(BYTE byIndex, CGObjPC* pBuyer)
     FMARKET_SLOT* pSlot = &m_Info.m_aSlot[byIndex];
     if (!pSlot->pItem || pSlot->bySlot == 0xFF)
         return 0x3C10;
-    WORD wCount = GItem_Slot314(pSlot->pItem);
+    WORD wCount = GItem_GetStockCount(pSlot->pItem);
     if (GObjPC_GetRecord(pBuyer)->RemainGold < pSlot->nPrice)
         return 0x3C11;
     CPCInventory* pInventory = GObjPC_GetInventory(pBuyer);
@@ -488,13 +488,13 @@ WORD CFleaMarket::OnChangeRequest(CMsg* pReq, CMsg* pAns)
             if (!slot.pItem)
                 return 0x3C10;
             WORD wCount = pReq->ReadForwardOnly<WORD>();
-            if ((int)wCount != (int)GItem_Slot314(slot.pItem))
+            if ((int)wCount != (int)GItem_GetStockCount(slot.pItem))
                 return 0x3C07;
             __int64 nPrice = pReq->ReadForwardOnly<__int64>();
             if ((unsigned __int64)nPrice > (unsigned __int64)FMARKET_MAX_PRICE)
                 return 0x3C08;
             if ((int)wCount > GItem_GetMaxStack(slot.pItem)
-                || (int)wCount > (int)GItem_Slot314(slot.pItem))
+                || (int)wCount > (int)GItem_GetStockCount(slot.pItem))
                 return 0x3C07;
             __int64 nOldPrice = slot.nPrice;
             slot.nPrice = nPrice;

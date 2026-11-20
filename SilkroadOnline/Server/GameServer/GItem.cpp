@@ -127,7 +127,7 @@ void CGItem::Reset()
     m_pOwner = NULL;
     m_dwPickOwnerJID = 0;
     m_dwOwnerID = 0;
-    m_dw15C = 0;
+    m_dwItemLock = 0;
     m_nID64 = 0;
     m_nSerial = 0;
 }
@@ -275,18 +275,18 @@ void CGItem::WriteToStream(CByteStream* pStream, int nMode)
     }
 }
 
-WORD CGItem::vf306(int* pnCount, CMsg* pMsg, DWORD dwArg3)
+WORD CGItem::DoJob(int* pnCount, CMsg* pMsg, DWORD dwArg3)
 {
     BSAssertFail();
     return 2;
 }
 
-void CGItem::vf307(CMsg* pMsg, WORD* pwResult, DWORD dwArg3)
+void CGItem::UseSummonOrScroll(CMsg* pMsg, WORD* pwResult, DWORD dwArg3)
 {
     BSAssertFail();
 }
 
-void CGItem::vf308(CMsg* pMsg, WORD* pwResult, DWORD dwArg3)
+void CGItem::UsePotion(CMsg* pMsg, WORD* pwResult, DWORD dwArg3)
 {
     BSAssertFail();
 }
@@ -294,14 +294,14 @@ void CGItem::vf308(CMsg* pMsg, WORD* pwResult, DWORD dwArg3)
 // vf309: the original leaves what the assert returns in eax; no caller reads it
 // (CGItemExpendable::vf309 returns nothing).
 
-void CGItem::vf309(CMsg* pMsg, WORD* pwResult, int* pnUsed, DWORD dwArg4)
+void CGItem::UseMiscItem(CMsg* pMsg, WORD* pwResult, int* pnUsed, DWORD dwArg4)
 {
     BSAssertFail();
 }
 
 // 1 when the item is used up (gold, or merged into the picker's stack in the slot) and ends; 0
 // when it goes to the picker. An item that is not on the ground returns 1 at once.
-int CGItem::vf310(BYTE bySlot, CGObjChar* pPicker)
+int CGItem::PickUp(BYTE bySlot, CGObjChar* pPicker)
 {
     if (GetLifeState() != 2)
         return 1;
@@ -324,9 +324,9 @@ int CGItem::vf310(BYTE bySlot, CGObjChar* pPicker)
             int nCount = 0;
             if (GItem_GetMergeCount(pStack, this, &nCount) == 1)
             {
-                if (nCount < vf314())
+                if (nCount < GetStockCount())
                     BSAssertFail();
-                pStack->vf316(nCount);
+                pStack->AddStockCount(nCount);
             }
             else
             {
@@ -355,7 +355,7 @@ int CGItem::vf310(BYTE bySlot, CGObjChar* pPicker)
 // The item lands 8 .. 20 away from the position in a random direction (a monster owner by its
 // class: 3 / 8 10 .. 30, 4 10 .. 40, 5 20 .. 100); when it cannot enter there, it enters at the
 // position itself.
-int CGItem::vf311(DWORD dwWorldRegion, DWORD dwPlace00, DWORD dwPlace04, WORD wRegionID,
+int CGItem::DropToGround(DWORD dwWorldRegion, DWORD dwPlace00, DWORD dwPlace04, WORD wRegionID,
                   float x, float y, float z, DWORD dwFlag)
 {
     float fMin = 8.0f;
@@ -431,13 +431,13 @@ int CGItem::vf311(DWORD dwWorldRegion, DWORD dwPlace00, DWORD dwPlace04, WORD wR
     return EnterWorld(dwWorldRegion, place, place2, fDir, dwFlag);
 }
 
-CGItem* CGItem::vf312(int nCount)
+CGItem* CGItem::SplitStack(int nCount)
 {
     BSAssertFail();
     return NULL;
 }
 
-int CGItem::vf313(int nCount)
+int CGItem::DecStockCount(int nCount)
 {
     BSAssertFail();
     return 1;
@@ -462,9 +462,9 @@ void CGItem::SetOwner(CGObj* pOwner)
         m_dwOwnerID = pOwner->m_dwGameID;
 }
 
-void CGItem::vf322(int nValue)
+void CGItem::SetItemLock(int nValue)
 {
-    m_dw15C = nValue;
+    m_dwItemLock = nValue;
 }
 
 BOOL CGItem::IsRentItem()
@@ -486,7 +486,7 @@ void CGItem::ReleasePickOwner()
 BYTE CGItem::GetRarityFlags()
 {
     BYTE byRarity = m_pRecord->m_pRefObj->Rarity;
-    if (vf300() == 1 && !(byRarity & 2))
+    if (HasMagParam() == 1 && !(byRarity & 2))
         byRarity |= 1;
     return byRarity;
 }
@@ -494,22 +494,22 @@ BYTE CGItem::GetRarityFlags()
 // ---------------------------------------------------------------------------------------------
 // The item slot calls of the other parts
 
-int GItem_Slot300(CGItem* pItem)
+int GItem_HasMagParam(CGItem* pItem)
 {
-    return pItem->vf300();
+    return pItem->HasMagParam();
 }
 
-void* GItem_Slot303(CGItem* pItem)
+void* GItem_GetCharData(CGItem* pItem)
 {
-    return pItem->vf303();
+    return pItem->GetCharData();
 }
 
-WORD GItem_Slot314(CGItem* pItem)
+WORD GItem_GetStockCount(CGItem* pItem)
 {
-    return (WORD)pItem->vf314();
+    return (WORD)pItem->GetStockCount();
 }
 
-__int64 GItem_Slot319(CGItem* pItem)
+__int64 GItem_GetSerial(CGItem* pItem)
 {
     return pItem->GetSerial();
 }
@@ -519,17 +519,17 @@ void GItem_SetSerial(CGItem* pItem, __int64 nSerial)
     pItem->SetSerial(nSerial);
 }
 
-void GItem_Slot321(CGItem* pItem, CGObjPC* pOwner)
+void GItem_SetOwner(CGItem* pItem, CGObjPC* pOwner)
 {
     pItem->SetOwner(GObj_Cast(pOwner));
 }
 
-void GItem_Slot322(CGItem* pItem, int nValue)
+void GItem_SetItemLock(CGItem* pItem, int nValue)
 {
-    pItem->vf322(nValue);
+    pItem->SetItemLock(nValue);
 }
 
-int GItem_Slot324(CGItem* pItem)
+int GItem_IsRentItem(CGItem* pItem)
 {
     return pItem->IsRentItem();
 }
@@ -554,7 +554,7 @@ BOOL GItem_GetMergeCount(CGItem* pDest, CGItem* pSrc, int* pnCount)
         return FALSE;
     if (pSrc->GetRefObjID() != pDest->GetRefObjID())
         return FALSE;
-    if (pDest->vf314() >= GItem_GetMaxStack(pDest))
+    if (pDest->GetStockCount() >= GItem_GetMaxStack(pDest))
         return FALSE;
     if (pSrc->IsSpecialty() &&
         Util_StrCompareLocale(pSrc->GetRecord()->CreaterName.c_str(),
@@ -575,8 +575,8 @@ BOOL GItem_GetMergeCount(CGItem* pDest, CGItem* pSrc, int* pnCount)
     {
         return FALSE;
     }
-    int nSrcCount = pSrc->vf314();
-    int nDestCount = pDest->vf314();
+    int nSrcCount = pSrc->GetStockCount();
+    int nDestCount = pDest->GetStockCount();
     int nCount = GItem_GetMaxStack(pDest) - nDestCount;
     *pnCount = nCount;
     if (nCount > nSrcCount)
@@ -597,7 +597,8 @@ BOOL GItem_IsSameRent(CGItem* pItem, CGItem* pOther)
     return InstanceItem_IsSameRent(pOther->GetRecord(), pItem->GetRecord());
 }
 
-int GItem_492680(CGItem* pItem)
+// sub_492680
+int GItem_GetRentState(CGItem* pItem)
 {
     return InstanceItem_845BA0(pItem->GetRecord());
 }
@@ -909,7 +910,8 @@ BOOL __stdcall GItem_CheckReqLevel(CGItem* pItem, CGObjChar* pChar, WORD* pwErro
     return TRUE;
 }
 
-BOOL GItem_490390(CGItem* pItem)
+// sub_490390
+BOOL GItem_IsVisibleEquip(CGItem* pItem)
 {
     if (!pItem->IsEquip())
         return FALSE;

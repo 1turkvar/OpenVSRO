@@ -1587,7 +1587,7 @@ int CGObjChar::ForceDropItem(DWORD dwArg1, DWORD dwArg2, DWORD dwArg3, DWORD dwA
     }
     GItem_SetPickOwner(pItem, dwPickOwner);                             // sub_4901B0
     const GOBJ_PLACE& place = GObj_Place(this);
-    if (!pItem->vf311(*(DWORD*)&m_WorldContext.m_wWorldID, place.dw00, place.dw04,
+    if (!pItem->DropToGround(*(DWORD*)&m_WorldContext.m_wWorldID, place.dw00, place.dw04,
                       place.wRegionID, place.x, place.y, place.z, 5))
     {
         Game_RemoveObject(GObj_Cast(pItem));

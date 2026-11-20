@@ -241,9 +241,9 @@ inline int GItem_IsTypeID_3_3_14_2(CGItem* pItem)
 {
     return GObj_Cast(pItem)->IsTypeID_3_3_14_2();
 }
-int GItem_Slot300(CGItem* pItem);                           // slot 300 (+0x4B0) magic
+int GItem_HasMagParam(CGItem* pItem);                       // slot 300 (+0x4B0) magic
 void GItem_SetSerial(CGItem* pItem, __int64 nSerial);       // slot 320 (+0x500)
-int GItem_Slot324(CGItem* pItem);                           // slot 324 (+0x510) rent
+int GItem_IsRentItem(CGItem* pItem);                        // slot 324 (+0x510) rent
 BOOL GItem_SetRentItemID(CGItem* pItem, __int64 nID64);     // slot 325 (+0x514)
 
 // ---------------------------------------------------------------------------------------------

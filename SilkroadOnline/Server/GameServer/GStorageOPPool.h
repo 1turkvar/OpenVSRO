@@ -66,8 +66,8 @@ class CGItemEquip;
 class PCData;
 
 // GS21 / GS22: CGItemEquip::UpdateStats (sub_495CA0), RemoveParamKeeperItemEntry,
-// GItemEquip_ApplyItemAbility, GItemEquip_DetachOptLevelBonus, GItem_498610 and
-// CGItemEquip::m_dw1E0: GItemEquip.h; GItem_492680 and the CGItem slots 317 (vf317) and
+// GItemEquip_ApplyItemAbility, GItemEquip_DetachOptLevelBonus, GItem_IsAvatarPeriodValid and
+// CGItemEquip::m_dwRentState: GItemEquip.h; GItem_GetRentState and the CGItem slots 317 (vf317) and
 // 323 (vf323): GItem.h.
 
 // GS27: sub_4B3660 CParamKeeper::RemoveFromAllAndNotify (GParamKeeper.h); sub_4B7CF0
@@ -110,7 +110,7 @@ inline void GStorageOP_RefreshEquipParamEntry(CGStorage* pStorage, DWORD dwMode,
             continue;
         if (dwMode == 1)
             RemoveParamKeeperItemEntry_2(pItem, pOwner, 0);
-        if (GItem_492680(pItem) == 1)
+        if (GItem_GetRentState(pItem) == 1)
             GItem_4E3760(pItem, pOwner);
     }
 }
@@ -130,12 +130,12 @@ inline void GStorageOP_UpdateRentItems(CGStorage* pStorage, int nSlots)
         CGItem* pItem = vecSlots.at(i);
         if (!pItem || GObj_Cast(pItem)->IsEquip() != 1)
             continue;
-        int nState = GItem_492680(pItem);
-        if (((CGItemEquip*)pItem)->m_dw1E0 == 1 && nState != 1)
+        int nState = GItem_GetRentState(pItem);
+        if (((CGItemEquip*)pItem)->m_dwRentState == 1 && nState != 1)
         {
             bChanged = 1;
             RemoveParamKeeperItemEntry_2(pItem, pOwner, 1);
-            ((CGItemEquip*)pItem)->m_dw1E0 = nState;
+            ((CGItemEquip*)pItem)->m_dwRentState = nState;
         }
     }
     if (bChanged == 1)

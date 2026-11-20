@@ -1110,17 +1110,17 @@ void CLogBuilder::FillItemSerial(_LogItem* pLog, CGItem* pItem, CGItem* pFrom, C
     case 31: case 57: case 58: case 75: case 77: case 115: case 116: case 141: case 143:
     case 154: case 155: case 156:
         if (pItem)
-            SetLogSerial(pLog, GItem_Slot319(pItem));
+            SetLogSerial(pLog, GItem_GetSerial(pItem));
         break;
     case 15: case 16: case 33: case 54: case 55: case 72: case 90: case 91: case 110: case 121:
     case 130: case 131: case 132: case 133: case 134: case 135: case 137: case 148:
         if (pFrom)
-            SetLogSerial(pLog, GItem_Slot319(pFrom));
+            SetLogSerial(pLog, GItem_GetSerial(pFrom));
         break;
     case 32:
     case 35:
         if (pTo)
-            SetLogSerial(pLog, GItem_Slot319(pTo));
+            SetLogSerial(pLog, GItem_GetSerial(pTo));
         else
             BSAssertFail();
         break;
@@ -1151,7 +1151,7 @@ void CLogBuilder::FillItemSerial(_LogItem* pLog, CGItem* pItem, CGItem* pFrom, C
     case 170:
         if (pItem)
         {
-            __int64 nSerial = GItem_Slot319(pItem);
+            __int64 nSerial = GItem_GetSerial(pItem);
             SetLogSerial(pLog, nSerial);
             if (!nSerial)
                 BSAssertFail();
@@ -1159,13 +1159,13 @@ void CLogBuilder::FillItemSerial(_LogItem* pLog, CGItem* pItem, CGItem* pFrom, C
         break;
     case 159:
         if (pFrom)
-            SetLogSerial(pLog, GItem_Slot319(pFrom));
+            SetLogSerial(pLog, GItem_GetSerial(pFrom));
         if (pTo)
-            SetLogSerial(pLog, GItem_Slot319(pTo));
+            SetLogSerial(pLog, GItem_GetSerial(pTo));
         break;
     case 20: case 21: case 73: case 119: case 120: case 146: case 147: case 157: case 160:
         if (pTo)
-            SetLogSerial(pLog, GItem_Slot319(pTo));
+            SetLogSerial(pLog, GItem_GetSerial(pTo));
         break;
     default:
         pLog->m_dw10 = 0;
@@ -1294,15 +1294,15 @@ BOOL CLogBuilder::FillItemLog(CGItem* pItem, const void* pParam, _LogItem* pLog,
             return AssertFalse();
         if (!pFrom)
         {
-            pLog->m_dw18 = MakeLong(GItem_Slot314(pTo), 0);
+            pLog->m_dw18 = MakeLong(GItem_GetStockCount(pTo), 0);
         }
         else
         {
-            WORD wTo = GItem_Slot314(pTo);
-            WORD wFrom = GItem_Slot314(pFrom);
+            WORD wTo = GItem_GetStockCount(pTo);
+            WORD wFrom = GItem_GetStockCount(pFrom);
             pLog->m_dw18 = MakeLong(wTo, wFrom);
-            nFromSerial = GItem_Slot319(pFrom);
-            nToSerial = GItem_Slot319(pTo);
+            nFromSerial = GItem_GetSerial(pFrom);
+            nToSerial = GItem_GetSerial(pTo);
         }
         pLog->m_dw0C = GItem_GetRefObjID(pTo);
         if (StringCchPrintfA(szText, sizeof(szText), "%d : Serial Change %I64d -> %I64d",
@@ -1319,8 +1319,8 @@ BOOL CLogBuilder::FillItemLog(CGItem* pItem, const void* pParam, _LogItem* pLog,
     {
         if (!pFrom || !pTo)
             return AssertFalse();
-        WORD wTo = GItem_Slot314(pTo);
-        WORD wFrom = GItem_Slot314(pFrom);
+        WORD wTo = GItem_GetStockCount(pTo);
+        WORD wFrom = GItem_GetStockCount(pFrom);
         pLog->m_dw18 = MakeLong(wTo, wFrom);
         pLog->m_dw0C = GItem_GetRefObjID(pFrom);
         break;
@@ -1396,7 +1396,7 @@ BOOL CLogBuilder::FillItemLog(CGItem* pItem, const void* pParam, _LogItem* pLog,
                 if (StringCchPrintfA(szText, sizeof(szText),
                                      "%I64d, %I64d -> %I64d, %s, %s, picker[%s]",
                                      GItem_Field160(pDropItem), GItem_Field168(pDropItem),
-                                     GItem_Slot319(pDropItem), strName.c_str(), strText.c_str(),
+                                     GItem_GetSerial(pDropItem), strName.c_str(), strText.c_str(),
                                      GObj_GetName((CGObj*)pChar)) != S_OK)
                     return AssertFalse();
             }
@@ -1418,7 +1418,7 @@ BOOL CLogBuilder::FillItemLog(CGItem* pItem, const void* pParam, _LogItem* pLog,
         }
         pLog->m_dw0C = GItem_GetRefObjID(pDropItem);
         pLog->m_dw18 = GItem_GetRecord(pDropItem)->Data;
-        SetLogSerial(pLog, GItem_Slot319(pDropItem));
+        SetLogSerial(pLog, GItem_GetSerial(pDropItem));
         if (GItem_IsCashItem(pDropItem) || GItem_IsElixir(pDropItem) || GItem_IsEquip(pDropItem))
             FormatPosition(&pLog->m_str28, (CGObj*)pChar);
         break;
@@ -1628,7 +1628,7 @@ BOOL CLogBuilder::FillItemLog(CGItem* pItem, const void* pParam, _LogItem* pLog,
         }
         else
         {
-            if (StringCchPrintfA(szText, sizeof(szText), "%d", GItem_Slot314(pFrom)) != S_OK)
+            if (StringCchPrintfA(szText, sizeof(szText), "%d", GItem_GetStockCount(pFrom)) != S_OK)
                 return AssertFalse();
         }
         pLog->m_dw0C = GItem_GetRefObjID(pFrom);

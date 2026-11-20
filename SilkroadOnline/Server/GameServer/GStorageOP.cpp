@@ -98,12 +98,12 @@ CGItem* CGStorageOP::SplitItemTo(CGStorage* pStorage, int nFrom, int nTo, int nC
         return NULL;
     if (vecSlots.at(nTo) || !GObj_Cast(pItem)->IsExpendables())
         return NULL;
-    if (nCount >= pItem->vf314())
+    if (nCount >= pItem->GetStockCount())
     {
         BSAssertFail();
         return NULL;
     }
-    CGItem* pNew = pItem->vf312(nCount);
+    CGItem* pNew = pItem->SplitStack(nCount);
     if (!pNew)
         return NULL;
     GObj_Cast(pNew)->SetID64(0);
@@ -395,7 +395,7 @@ int CGStorageOP::CountItemsHasSameRefObj(CGStorage* pStorage, BOOL bInDB, int nF
         if (bInDB && GItem_GetRecord(pItem)->ID64 == 0)
             continue;
         if (GItem_GetRecord(pItem)->m_pRefObj == pRefObj)
-            nTotal += pItem->vf314();
+            nTotal += pItem->GetStockCount();
     }
     return nTotal;
 }
@@ -590,7 +590,7 @@ void CGStorageOP::RefreshEngagedCOSItem(CGStorage* pStorage, std::vector<CharDat
     {
         CGItem* pItem = vecSlots.at(i);
         if (pItem && GObj_Cast(pItem)->IsContainerItem() == 1)
-            pItem->vf304(pvecData);
+            pItem->RefreshEngagedCOS(pvecData);
     }
     unsigned int nData = pvecData->size();
     for (unsigned int i = 0; i < nData; ++i)
@@ -634,7 +634,7 @@ void CGStorageOP::ProtectItemsFromPenaltyDrop(CGStorage* pStorage, int nProtect)
     {
         CGItem* pItem = vecSlots.at(i);
         if (pItem)
-            pItem->vf322(nProtect);
+            pItem->SetItemLock(nProtect);
     }
 }
 

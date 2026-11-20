@@ -125,5 +125,5 @@ inline BOOL GItem_IsExpendables(CGItem* pItem)
 {
     return GObj_Cast(pItem)->IsExpendables();
 }
-WORD GItem_Slot314(CGItem* pItem);
-__int64 GItem_Slot319(CGItem* pItem);
+WORD GItem_GetStockCount(CGItem* pItem);
+__int64 GItem_GetSerial(CGItem* pItem);

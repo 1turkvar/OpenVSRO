@@ -51,14 +51,14 @@ WORD InventoryOp_MoveItem(STORAGE_UPDATE* pUpdate, CGStorage* pStorage)
             pStorage->MoveItem(pUpdate->m_by03, pUpdate->m_bySlot);
             return 1;
         }
-        if ((short)pUpdate->m_wCount == pFrom->vf314())
+        if ((short)pUpdate->m_wCount == pFrom->GetStockCount())
         {
             pUpdate->m_by01 = 0;
             pStorage->MoveItem(pUpdate->m_by03, pUpdate->m_bySlot);
             return 1;
         }
         int nCount = (short)pUpdate->m_wCount;
-        if (nCount >= pFrom->vf314())
+        if (nCount >= pFrom->GetStockCount())
             return 0x1814;
         if (pStorage->m_nType != 0)
             return 5;
@@ -84,9 +84,9 @@ WORD InventoryOp_MoveItem(STORAGE_UPDATE* pUpdate, CGStorage* pStorage)
     }
     pUpdate->m_by01 = 1;
     pUpdate->m_wCount = (WORD)nMerge;
-    pFrom->vf316(-nMerge);
-    pTo->vf316(nMerge);
-    if (!pFrom->vf314())
+    pFrom->AddStockCount(-nMerge);
+    pTo->AddStockCount(nMerge);
+    if (!pFrom->GetStockCount())
     {
         GStorage_RemoveItemByUpdate(pStorage, pUpdate, 0);
         pUpdate->m_adw38[0] = 0;
@@ -124,7 +124,7 @@ BYTE GObjPC_FindStackSlotByCodeName(const char* pszCodeName, CGObjPC* pPC, int n
         if (!pRecord->m_pRefObj)
             BSAssertFail();
         int nMaxStack = ((const RefObjItem*)pRecord->m_pRefObj)->MaxStack;
-        if (pItem->vf314() + nCount <= nMaxStack)
+        if (pItem->GetStockCount() + nCount <= nMaxStack)
             return bySlot;
         nFirst = bySlot + 1;
     }
@@ -152,7 +152,7 @@ BYTE GObjPC_FindSlotForItem(CGObjPC* pPC, CGItem* pItem)
         {
             int nMerge = 0;
             if (GItem_GetMergeCount(pSame, pItem, &nMerge) == 1 &&
-                pItem->vf314() <= nMerge)
+                pItem->GetStockCount() <= nMerge)
             {
                 return bySlot;
             }
@@ -193,7 +193,7 @@ WORD InventoryOp_PickItem(CGItem* pItem, CGObjPC* pPC, STORAGE_UPDATE* pUpdate)
     }
 
     pUpdate->m_bySlot = bySlot;
-    if (pItem->vf310(bySlot, (CGObjChar*)pPC) == 1)
+    if (pItem->PickUp(bySlot, (CGObjChar*)pPC) == 1)
     {
         // CGItem +0x14C, the owner (slot 321)
         if (*(DWORD*)((BYTE*)pItem + 0x14C))
@@ -239,7 +239,7 @@ WORD InventoryOp_DropItem(CGObjPC* pPC, STORAGE_UPDATE* pUpdate)
     GOBJ_POSITION pos;
     DWORD dwWorld = *(DWORD*)GObj_Cast(pPC)->GetWorldID(&pos);
     GOBJ_PLACE place = GObj_Place(GObj_Cast(pPC));
-    if (pItem->vf311(dwWorld, place.dw00, place.dw04, place.wRegionID, place.x, place.y,
+    if (pItem->DropToGround(dwWorld, place.dw00, place.dw04, place.wRegionID, place.x, place.y,
                      place.z, 6) != 1)
     {
         Game_RemoveObject(pObj);

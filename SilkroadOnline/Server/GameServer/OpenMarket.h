@@ -430,7 +430,7 @@ void Game_RemoveObject(CGObj* pObj);
 // GStorage.h.
 
 // Item slots of the goods made from the records of a job.
-void GItem_Slot321(CGItem* pItem, CGObjPC* pOwner);         // slot 321 (+0x504)
+void GItem_SetOwner(CGItem* pItem, CGObjPC* pOwner);        // slot 321 (+0x504)
 void GItem_Slot326(CGItem* pItem, CDBRecord* pCOS);         // slot 326 (+0x518) the COS record
 void GItem_Slot327(CGItem* pItem, CDBRecord* pCOS);         // slot 327 (+0x51C) the COS record
 

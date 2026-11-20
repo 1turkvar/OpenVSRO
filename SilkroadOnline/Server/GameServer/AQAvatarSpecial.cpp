@@ -103,5 +103,5 @@ __int64 AQ_AvatarSpecial::GetItemSlot319()
 {
     if (!m_pItem)
         return 0;
-    return GItem_Slot319(m_pItem);
+    return GItem_GetSerial(m_pItem);
 }

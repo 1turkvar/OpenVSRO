@@ -86,7 +86,7 @@ BOOL CGAvatarInventoryOP::CheckAvatarsetIntegrity(CGStorage* pStorage)
             return 0;
         }
         mapTypeID.insert(std::pair<WORD, int>(wTypeID, i));
-        if (pItem->vf317((CGObjPC*)pOwner, (BYTE)i) == 0x180E)
+        if (pItem->CheckEquipSlot((CGObjPC*)pOwner, (BYTE)i) == 0x180E)
         {
             BSAssertFail();
             GStorageOP_LogIntegrity("Equiped already but CheckAvatarsetIntegrity() failed!! !"
@@ -118,7 +118,7 @@ void CGAvatarInventoryOP::CheckRentalItemValidity(CGStorage* pStorage)
     for (int i = 0; i < nCount; ++i)
     {
         CGItem* pItem = vecSlots.at(i);
-        if (!pItem || GItem_498610(pItem))
+        if (!pItem || GItem_IsAvatarPeriodValid(pItem))
             continue;
         RemoveParamKeeperItemEntry_2(pItem, pOwner, 0);
         // The DWORD 2 is compared as a WORD.

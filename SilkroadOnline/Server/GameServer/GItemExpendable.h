@@ -32,64 +32,64 @@ public:
     // 0x49A9A0 (shared with CGItemContainer slot 214): CGItem::Release.
     virtual void Release();                                     // 214
 
-    virtual int vf300() { return 0; }                           // 300 ReturnConst_0_6
+    virtual int HasMagParam() { return 0; }                     // 300 ReturnConst_0_6
     // 0x49A140 (both slots; shared with CGItemContainer / CGItemCOSSummoner ...): error 3.
-    virtual int vf301(WORD* pwError);                           // 301
-    virtual int vf302(WORD* pwError);                           // 302
+    virtual int CheckUnequip(WORD* pwError);                    // 301
+    virtual int CheckEquip(WORD* pwError);                      // 302
 
     // 0x49ACA0: the use of the item by its owner (a player; otherwise asserted, 2). Dispatches by
     // TypeID3 / TypeID4 to slots 307 .. 309, 327 .. 330 or the helpers; *pnCount is the stack
     // count less the used amount (1, or what slot 309 / 328 say) when the result is 1. A
     // TypeID3 9 or 15 item is used up without an effect.
-    virtual WORD vf306(int* pnCount, CMsg* pMsg, DWORD dwArg3); // 306
+    virtual WORD DoJob(int* pnCount, CMsg* pMsg, DWORD dwArg3); // 306
     // 0x49B9F0: the scrolls (TypeID3 3; the owner must be alive) by TypeID4: 1 resurrection /
     // thief den, 2 the summon scrolls (a COS of Params[0].Desc, "_<n>" of the m_setSlot level
     // step appended, or a monster next to the first target), 3 return, 4 the static avatar,
     // 5 the 0x7025 message to the shard manager, 6 .. 9 and 11 the siege items, 10 a timed
     // job.
-    virtual void vf307(CMsg* pMsg, WORD* pwResult, DWORD dwArg3); // 307
+    virtual void UseSummonOrScroll(CMsg* pMsg, WORD* pwResult, DWORD dwArg3); // 307
     // 0x49B710: the potions (TypeID3 1: HP / MP potions, TypeID4 8 the cure of the body mode;
     // TypeID3 2: the status potions) with their cooldown.
-    virtual void vf308(CMsg* pMsg, WORD* pwResult, DWORD dwArg3); // 308
+    virtual void UsePotion(CMsg* pMsg, WORD* pwResult, DWORD dwArg3); // 308
     // 0x49C2B0: TypeID3 13 by TypeID4: 1 .. 3 a skill (Params[0]), 4 / 5 the services 3 / 9,
     // 6 resurrection, 7 the repair of the inventory, 8 the mutation of an armor (slot BYTE),
     // 9 the character model (DWORD, BYTE), 14 / 15 the data stream items (15 on the COS of a
     // summoner item), 16 the period of a 3-1-14 item, 17 the inventory expansion, 19 the
     // service of kind 11.
-    virtual void vf309(CMsg* pMsg, WORD* pwResult, int* pnUsed, DWORD dwArg4); // 309
+    virtual void UseMiscItem(CMsg* pMsg, WORD* pwResult, int* pnUsed, DWORD dwArg4); // 309
 
     // 0x49EDB0: NULL for a 3-3-13-15 item with bit 1 of its Params[5]; otherwise nCount
     // must be below the stack count (asserted), the stack keeps the rest and the clone
     // (slot 216) gets nCount.
-    virtual CGItem* vf312(int nCount);                          // 312
+    virtual CGItem* SplitStack(int nCount);                     // 312
     // 0x49EE80: the stack loses nCount (asserted below the count), returns the rest.
-    virtual int vf313(int nCount);                              // 313
+    virtual int DecStockCount(int nCount);                      // 313
     // 0x49A150: the stack count (record Data).
-    virtual int vf314();                                        // 314
+    virtual int GetStockCount();                                // 314
     // 0x49A160: sets the stack count; a negative count is asserted and becomes 0.
-    virtual int vf315(int nCount);                              // 315
+    virtual int SetStockCount(int nCount);                      // 315
     // 0x49A9B0: adds nDelta to the stack count, clamped to 0 .. MaxStack; returns the count.
-    virtual int vf316(int nDelta);                              // 316
+    virtual int AddStockCount(int nDelta);                      // 316
     // 0x49EEE0: 1 for a bullet (slot 25) and bySlot 7, otherwise 0x180E.
-    virtual WORD vf317(CGObjPC* pPC, BYTE bySlot);              // 317
+    virtual WORD CheckEquipSlot(CGObjPC* pPC, BYTE bySlot);     // 317
 
     // New slots 325 .. 330.
     // 0x4A0740: GItemExpendable_IsFullStack (GItemExpendableUse.h, GS24).
-    virtual int vf325();                                        // 325
+    virtual int IsFullStack();                                  // 325
     virtual void vf326() {}                                     // 326 nullsub_7
     // 0x49D240: the items of a pet: TypeID 1-4 / 5 / 7 an HP / MP potion of the pet (game ID
     // DWORD), 1-6 the revival of the dead pet of a summoner item (inventory slot BYTE), 1-9 its
     // HGP (COS ID DWORD), 2-7 a status potion of the pet. dwArg3 is the DWORD* that gets the
     // target's ID.
-    virtual void vf327(CMsg* pMsg, WORD* pwResult, DWORD dwArg3); // 327
+    virtual void UsePetItem(CMsg* pMsg, WORD* pwResult, DWORD dwArg3); // 327
     // 0x49D8F0 (TypeID4 12): Params[0] minutes more rent time of the pet of a summoner item.
-    virtual void vf328(CMsg* pMsg, WORD* pwResult, int* pnArg3, DWORD dwArg4); // 328
+    virtual void ExtendPetRentTime(CMsg* pMsg, WORD* pwResult, int* pnArg3, DWORD dwArg4); // 328
     // 0x49CF90: during the siege in a siege world the skill of Params[0] on an enemy (game ID
     // DWORD): not on the own guild / alliance (also of a pet's owner or a siege object).
-    virtual void vf329(CMsg* pMsg, WORD* pwResult, DWORD dwArg3); // 329
+    virtual void UseSiegeSkillOnEnemy(CMsg* pMsg, WORD* pwResult, DWORD dwArg3); // 329
     // 0x49CC80: the same on a damaged structure of the fortress of the owner's guild within the
     // item's Range, with the siege authority of Params[4].
-    virtual void vf330(CMsg* pMsg, WORD* pwResult, DWORD dwArg3); // 330
+    virtual void UseSiegeSkillOnStruct(CMsg* pMsg, WORD* pwResult, DWORD dwArg3); // 330
 
 private:
     // The owner of the item (CGItem::m_pOwner, +0x14C): a player for every use (slot 306).
@@ -178,7 +178,7 @@ int GObjPC_RegisterTimedJob(CGObjPC* pPC, int nKind, DWORD dwRefID, DWORD dwEndT
                             int nArg6, int nArg7, int nArg8, int nArg9, __int64 nItemID,
                             int nArg12);
 // sub_49A400 (player in esi, kind in bl): sub_656570 on the service set, 0 without one.
-int GObjPC_ServiceSetCall656570(CGObjPC* pPC, BYTE byKind);
+int GObjPC_HasServiceOfKind(CGObjPC* pPC, BYTE byKind);
 // sub_49A430 (player in esi, value in ebx; CUsedItemLimit::vf07): GObjServiceSet_HasKind10 on
 // the service set, 0 without one.
 BOOL GObjPC_HasServiceKind10(CGObjPC* pPC, int nValue);

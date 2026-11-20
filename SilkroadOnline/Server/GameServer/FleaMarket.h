@@ -265,7 +265,7 @@ inline void GObjChar_RaiseEvent2(CGObjChar* pChar, int nKind, int nZero, CGItem*
     GObj_Cast(pChar)->RaiseEvent2(nKind, nZero, pItem);
 }
 // slot 303 (+0x4BC): an object whose +4 points to a block with the flags BYTE +0x38.
-void* GItem_Slot303(CGItem* pItem);
+void* GItem_GetCharData(CGItem* pItem);
 // slot 284 (+0x470)
 inline int GItem_IsDevilSpirit(CGItem* pItem)
 {
@@ -303,6 +303,6 @@ inline void GObjPC_CreateItemByCodeName(CGObjPC* pPC, int nArg1, const char* psz
 // released.
 void GObj_SendToRegion(CGObjChar* pObj, CMsg* pMsg);
 // sub_498610 (item in eax)
-BOOL GItem_498610(CGItem* pItem);
+BOOL GItem_IsAvatarPeriodValid(CGItem* pItem);
 // sub_9378C0 (file name in esi, __cdecl): appends the formatted line to the file.
 void File_LogPrintf(const char* pszFile, const char* pszFormat, ...);

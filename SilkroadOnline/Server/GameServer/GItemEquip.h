@@ -33,25 +33,25 @@ public:
     // CGItemEquip::vf214 (0x495BE0)
     virtual void Release();                                                 // 214
     // CGItemEquip::vf300 (0x495910): the item has magic parameters.
-    virtual BOOL vf300();                                                   // 300
+    virtual BOOL HasMagParam();                                             // 300
     // CGItemEquip::vf301 (0x497510)
-    virtual BOOL vf301(WORD* pwResult);                                     // 301
+    virtual BOOL CheckUnequip(WORD* pwResult);                              // 301
     // CGItemEquip::vf302 (0x497630)
-    virtual BOOL vf302(WORD* pwResult);                                     // 302
+    virtual BOOL CheckEquip(WORD* pwResult);                                // 302
     // CGItemEquip::vf306 (0x497F20, "CGItemEquip::DoJob")
-    virtual WORD vf306(int* pnCount, CMsg* pMsg, DWORD nArg3);              // 306
+    virtual WORD DoJob(int* pnCount, CMsg* pMsg, DWORD nArg3);              // 306
     // ReturnConst_1_3 (0x5ECFD0)
-    virtual BOOL vf314() { return TRUE; }                                   // 314
+    virtual BOOL GetStockCount() { return TRUE; }                           // 314
     // ReturnConst_1_4 (0x677A00)
-    virtual BOOL vf315(int nArg1) { return TRUE; }                          // 315
+    virtual BOOL SetStockCount(int nArg1) { return TRUE; }                  // 315
     // CGItemEquip::vf317 (0x497070): the item may go to equipment slot bySlot of the player.
-    virtual WORD vf317(CGObjPC* pPC, BYTE bySlot);                          // 317
+    virtual WORD CheckEquipSlot(CGObjPC* pPC, BYTE bySlot);                 // 317
     // CGItemEquip::vf318 (0x4972C0)
-    virtual BOOL vf318(CGItem* pOther);                                     // 318
+    virtual BOOL IsCompatibleWith(CGItem* pOther);                          // 318
     // CGItemEquip::vf323 (0x495960): the reference item belongs to a set.
-    virtual BOOL vf323();                                                   // 323
+    virtual BOOL IsSetItem();                                               // 323
     // CGItemEquip::vf325 (0x498060): the use of an avatar item (TypeID3 14, TypeID4 1).
-    virtual void vf325(DWORD nArg1, WORD* pwResult, DWORD nArg3);           // 325
+    virtual void ActivateAvatarItem(DWORD nArg1, WORD* pwResult, DWORD nArg3); // 325
 
     // sub_495980 (item in esi): the broken flag (never for accessories and slots 277 / 284).
     void SetBroken(BOOL bBroken);
@@ -100,7 +100,7 @@ public:
     float           m_fMAIntMax;        // +1D4
     float           m_fHR;              // +1D8
     float           m_fCHR;             // +1DC
-    DWORD           m_dw1E0;            // +1E0 3 after slots 0 / 214, sub_492680 after 212
+    DWORD           m_dwRentState;      // +1E0 3 after slots 0 / 214, sub_492680 after 212
     DWORD           m_dw1E4;            // +1E4
 
     // 0xCCEF90 (CChunkAllocatorST ctor sub_499390, exit function sub_499460).
@@ -151,7 +151,7 @@ WORD GItemEquip_AttachMagicOptByItemOptLevel(CGItemEquip* pItem);
 WORD GItemEquip_DetachMagicOptByItemOptLevel(CGItemEquip* pItem);
 // sub_498610 (item in eax; the inventory, the open market, CGItemExpendable slot 309 ...): an
 // avatar item (TypeID 3-1-14) is usable until the end time in its Data; other items always.
-BOOL GItem_498610(CGItem* pItem);
+BOOL GItem_IsAvatarPeriodValid(CGItem* pItem);
 // sub_4991B0 (ID out in edi; CBless_AvatarItemWithNPC / CEnchant_EnchantAvatarItem slot 9): the
 // index of the magic parameter with the option code dwCode and the ID wID; its ID, high WORD and
 // value go out (0 and -1 without one).

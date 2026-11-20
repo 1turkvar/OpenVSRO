@@ -126,7 +126,7 @@ BOOL AQ_SlotUpdater::Init(STORAGE_UPDATE* pUpdate)
             // A stack that is not full yet keeps no statement.
             pItem = GObjChar_GetEquippedItem((CGObjChar*)pOwner, m_Update.m_bySlot);
             if (pItem && !GItem_IsCashItem(pItem) && !GItem_IsQuest_n_EventItem(pItem) && !GItem_IsGoldType1(pItem) &&
-                GItem_Slot314(pItem) < GItem_GetMaxStack(pItem))
+                GItem_GetStockCount(pItem) < GItem_GetMaxStack(pItem))
             {
                 pItem = NULL;
             }
@@ -549,7 +549,7 @@ bool AQ_StorageUpdaterForPacakageItem::Execute()
             nLine = 2977;
             goto LogFailure;
         }
-        if (GItem_Slot324(pItem) != 1)
+        if (GItem_IsRentItem(pItem) != 1)
             continue;
         if (!InstanceItem_SetRentItemDBID(GItem_GetRecord(pItem), pRow->nValue))
         {

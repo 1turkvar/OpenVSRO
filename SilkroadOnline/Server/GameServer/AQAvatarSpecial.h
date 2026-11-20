@@ -71,4 +71,4 @@ inline DWORD GItem_GetRefObjID(CGItem* pItem)
 {
     return GObj_Cast(pItem)->GetRefObjID();
 }
-__int64 GItem_Slot319(CGItem* pItem);                                   // slot 319 (+0x4FC)
+__int64 GItem_GetSerial(CGItem* pItem);                                 // slot 319 (+0x4FC)

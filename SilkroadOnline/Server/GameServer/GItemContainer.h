@@ -28,14 +28,14 @@ public:
     // CGItemContainer::vf216 (0x492B10): the clone has Data 0 and no dirty groups.
     virtual CGObj* CloneItem(const DWORD* pdwPlace);                        // 216
     virtual void WriteToStream(CByteStream* pStream, int nMode) = 0;        // 294
-    virtual int vf300() { return 0; }                                       // 300 0x559C70
+    virtual int HasMagParam() { return 0; }                                 // 300 0x559C70
     // 0x49A140 (folded, GS23's range): *pwError = 3, 0.
-    virtual int vf301(WORD* pwError);                                       // 301
-    virtual int vf302(WORD* pwError);                                       // 302
-    virtual WORD vf306(int* pnCount, CMsg* pMsg, DWORD dwArg3) = 0;         // 306
-    virtual void vf307(CMsg* pMsg, WORD* pwResult, DWORD dwArg3) = 0;       // 307
-    virtual int vf314() { return 1; }                                       // 314 0x5ECFD0
-    virtual int vf315(int nArg1) { return 1; }                              // 315 0x677A00
+    virtual int CheckUnequip(WORD* pwError);                                // 301
+    virtual int CheckEquip(WORD* pwError);                                  // 302
+    virtual WORD DoJob(int* pnCount, CMsg* pMsg, DWORD dwArg3) = 0;         // 306
+    virtual void UseSummonOrScroll(CMsg* pMsg, WORD* pwResult, DWORD dwArg3) = 0; // 307
+    virtual int GetStockCount() { return 1; }                               // 314 0x5ECFD0
+    virtual int SetStockCount(int nArg1) { return 1; }                      // 315 0x677A00
     // CGItemContainer::vf321 (0x492B00, a jump to CGItem::vf321)
     virtual void SetOwner(CGObj* pOwner);                                   // 321
 };

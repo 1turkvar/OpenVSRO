@@ -95,7 +95,7 @@ void CheckOptLevel(CGItem* pItem, CGObjPC* pPC)
 void LogAddItemFailure(CGItem* pItem, BYTE bySlot)
 {
     const char* pszCreater = GItem_GetRecord(pItem)->CreaterName.c_str();
-    WORD wCount = GItem_Slot314(pItem);
+    WORD wCount = GItem_GetStockCount(pItem);
     const char* pszName = GObj_GetCodeName((CGObj*)pItem);
     LogPrintf(0x2000000,
               "BuildQuery_AddItem():: TargetSlot: %d, ItemName: %s, stock_count: %d, "
@@ -743,7 +743,7 @@ BOOL AQ_StorageUpdater::BuildAddItem(DWORD dwCharID, CGObjPC* pPC, CGStorage* pS
         BSAssertFail();
     {
         __int64 nID64 = GItem_GetID64(pItem);
-        m_nSerial = GItem_Slot319(pItem);
+        m_nSerial = GItem_GetSerial(pItem);
         if (nID64)
         {
             LogPrintf(0x2000000, INIT_FAILED, 602);
@@ -798,7 +798,7 @@ BOOL AQ_StorageUpdater::BuildAddItem(DWORD dwCharID, CGObjPC* pPC, CGStorage* pS
         }
         else if (GItem_IsEquip(pItem) == 1)
         {
-            if (GItem_Slot300(pItem))
+            if (GItem_HasMagParam(pItem))
             {
                 if (!BuildAddItemMagic(pItem, dwCharID, szSql))
                     return FALSE;
@@ -1068,7 +1068,7 @@ BOOL AQ_StorageUpdater::BuildRestoreSoldItem(CGObjPC* pPC, CGStorage* pStorage, 
     {
         __int64 nGold = GObjPC_GetRecord(pPC)->RemainGold;
         __int64 nID64 = GItem_GetID64(pItem);
-        m_nSerial = GItem_Slot319(pItem);
+        m_nSerial = GItem_GetSerial(pItem);
         if (nID64)
         {
             LogPrintf(0x2000000, INIT_FAILED, 1289);
@@ -1123,7 +1123,7 @@ BOOL AQ_StorageUpdater::BuildRestoreSoldItem(CGObjPC* pPC, CGStorage* pStorage, 
         }
         else if (GItem_IsEquip(pItem) == 1)
         {
-            if (GItem_Slot300(pItem))
+            if (GItem_HasMagParam(pItem))
             {
                 if (!BuildRestoreSoldItemMagic(pItem, dwCharID, nGold, szSql))
                     return FALSE;
@@ -1415,7 +1415,7 @@ bool AQ_StorageUpdater::Execute()
             BSAssertFail();
             return false;
         }
-        if (GItem_Slot324(pItem) == 1)
+        if (GItem_IsRentItem(pItem) == 1)
         {
             if (!InstanceItem_SetRentItemDBID(GItem_GetRecord(pItem), m_nResult))
             {

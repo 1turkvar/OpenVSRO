@@ -59,46 +59,46 @@ public:
     // CGItem::vf294 (0x48FB60)
     virtual void WriteToStream(CByteStream* pStream, int nMode);            // 294
 
-    virtual int vf300() = 0;                                                // 300
-    virtual int vf301(WORD* pwError) = 0;                                   // 301
-    virtual int vf302(WORD* pwError) = 0;                                   // 302
+    virtual int HasMagParam() = 0;                                          // 300
+    virtual int CheckUnequip(WORD* pwError) = 0;                            // 301
+    virtual int CheckEquip(WORD* pwError) = 0;                              // 302
     // 0x559C70; CGItemCOSSummoner returns its CharData (+0x190).
-    virtual CharData* vf303() { return NULL; }                              // 303
-    virtual void vf304(std::vector<CharData>* pvecData) {}                  // 304 0x9BF500
+    virtual CharData* GetCharData() { return NULL; }                        // 303
+    virtual void RefreshEngagedCOS(std::vector<CharData>* pvecData) {}      // 304 0x9BF500
     // 0x66B100 (returns 0; no caller uses it).
-    virtual void vf305() {}                                                 // 305
+    virtual void ReleaseCharData() {}                                       // 305
     // CGItem::vf306 (0x491750): asserts, 2. The use of the item by its owner: *pnCount gets the
     // stack count left, pMsg is the use packet (CGItemExpendable, GS23).
-    virtual WORD vf306(int* pnCount, CMsg* pMsg, DWORD dwArg3);             // 306
+    virtual WORD DoJob(int* pnCount, CMsg* pMsg, DWORD dwArg3);             // 306
     // CGItem::vf307 (0x491760, also slot 308): asserts.
-    virtual void vf307(CMsg* pMsg, WORD* pwResult, DWORD dwArg3);           // 307
-    virtual void vf308(CMsg* pMsg, WORD* pwResult, DWORD dwArg3);           // 308
+    virtual void UseSummonOrScroll(CMsg* pMsg, WORD* pwResult, DWORD dwArg3); // 307
+    virtual void UsePotion(CMsg* pMsg, WORD* pwResult, DWORD dwArg3);       // 308
     // CGItem::vf309 (0x491770): asserts.
-    virtual void vf309(CMsg* pMsg, WORD* pwResult, int* pnUsed, DWORD dwArg4); // 309
+    virtual void UseMiscItem(CMsg* pMsg, WORD* pwResult, int* pnUsed, DWORD dwArg4); // 309
     // CGItem::vf310 (0x48FC70): pPicker picks the item up into the slot.
-    virtual int vf310(BYTE bySlot, CGObjChar* pPicker);                     // 310
+    virtual int PickUp(BYTE bySlot, CGObjChar* pPicker);                    // 310
     // CGItem::vf311 (0x48FDF0): the item is dropped around the position.
-    virtual int vf311(DWORD dwWorldRegion, DWORD dwPlace00, DWORD dwPlace04, WORD wRegionID,
+    virtual int DropToGround(DWORD dwWorldRegion, DWORD dwPlace00, DWORD dwPlace04, WORD wRegionID,
                       float x, float y, float z, DWORD dwFlag);             // 311
     // CGItem::vf312 / vf313 (0x48F650 / 0x48F660): assert, 0 / 1. Slot 312 splits nCount of a
     // stack into a new item (NULL when it fails; CGStorageOP::SplitItemTo).
-    virtual CGItem* vf312(int nCount);                                      // 312
-    virtual int vf313(int nCount);                                          // 313
+    virtual CGItem* SplitStack(int nCount);                                 // 312
+    virtual int DecStockCount(int nCount);                                  // 313
     // The stack count of an expendable (CGItemExpendable).
-    virtual int vf314() = 0;                                                // 314
-    virtual int vf315(int nArg1) = 0;                                       // 315
-    virtual int vf316(int nCount) { return 1; }                             // 316 0x677A00
+    virtual int GetStockCount() = 0;                                        // 314
+    virtual int SetStockCount(int nArg1) = 0;                               // 315
+    virtual int AddStockCount(int nCount) { return 1; }                     // 316 0x677A00
     // CGItem::vf317 (0x4903E0): the error 0x180E.
-    virtual WORD vf317(CGObjPC* pPC, BYTE bySlot) { return 0x180E; }        // 317
-    virtual BOOL vf318(CGItem* pOther) { return 0; }                        // 318 0x537ED0
+    virtual WORD CheckEquipSlot(CGObjPC* pPC, BYTE bySlot) { return 0x180E; } // 317
+    virtual BOOL IsCompatibleWith(CGItem* pOther) { return 0; }             // 318 0x537ED0
     // CGItem::vf319 / vf320 (0x48F6D0 / 0x48F6E0): Serial64 of the record.
     virtual __int64 GetSerial();                                            // 319
     virtual void SetSerial(__int64 nSerial);                                // 320
     // CGItem::vf321 (0x48F990): the owner (a character or a storage owner).
     virtual void SetOwner(CGObj* pOwner);                                   // 321
     // CGItem::vf322 (0x495950): the value +0x15C.
-    virtual void vf322(int nValue);                                         // 322
-    virtual int vf323() { return 0; }                                       // 323 0x559C70
+    virtual void SetItemLock(int nValue);                                   // 322
+    virtual int IsSetItem() { return 0; }                                   // 323 0x559C70
     // CGItem::vf324 (0x4926A0): the record has rent info with a rent type.
     virtual BOOL IsRentItem();                                              // 324
 
@@ -115,7 +115,7 @@ public:
     DWORD               m_dwPickOwnerJID;       // +150 only the player of this JID may pick it up
     DWORD               m_dwOwnerID;            // +154 the game ID of m_pOwner
     float               m_fPickOwnerTime;       // +158 the pick-up right ends after 30 seconds
-    DWORD               m_dw15C;                // +15C slot 322
+    DWORD               m_dwItemLock;           // +15C slot 322
     __int64             m_nID64;                // +160 the ID64 before slots 212 / 223
     __int64             m_nSerial;              // +168 the Serial64 before slot 320
     std::string         m_strDropper;           // +170 the name of who dropped it (slot 311)
@@ -226,7 +226,7 @@ void GItem_UseRepairCount(CGItem* pItem);
 BOOL __stdcall GItem_CheckReqLevel(CGItem* pItem, CGObjChar* pChar, WORD* pwError);
 // sub_490390 (item in esi; sub_4E9C40): an equipment for which slot 277 or 284 is 1, or whose
 // sub_496C20 value is 0 .. 8.
-BOOL GItem_490390(CGItem* pItem);
+BOOL GItem_IsVisibleEquip(CGItem* pItem);
 
 // sub_492560 (item in esi, index in bl; the socket stone operations): the binding option of type
 // 1 in the slot; NULL is logged ("CGItem::GetBindOption").
@@ -237,7 +237,7 @@ void GItem_AddBindingOption(CGItem* pItem, BYTE byType, CInstanceBindingOptionWi
 // for one with an option.
 BYTE GItem_GetSocketState(CGItem* pItem, BYTE bySlot);
 // sub_492680 (item in eax): sub_845BA0 on the record.
-int GItem_492680(CGItem* pItem);
+int GItem_GetRentState(CGItem* pItem);
 // sub_4926D0 (item in eax, rent info in ecx; sub_4B7A50): the rent info becomes the record's when
 // it has none and the IDs match.
 BYTE GItem_AttachRentInfo(CGItem* pItem, CInstanceRentItemInfo* pRentInfo);

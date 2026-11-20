@@ -517,7 +517,7 @@ BOOL COpenMarketAgent::PutonGoods(GoodsList* pGoods, CGObjPC* pPC)
             return FALSE;
         BOOL bEquipment = GItem_IsEquip(pItem) == 1;
         (*it)->ItemID = GItem_GetID64(pItem);
-        (*it)->Serial64 = GItem_Slot319(pItem);
+        (*it)->Serial64 = GItem_GetSerial(pItem);
         (*it)->ItemClass = (BYTE)GItem_GetDegree(pItem);
         if (bEquipment)
             GItem_GetText(pItem, 8, &(*it)->m_strC4);
@@ -1294,7 +1294,7 @@ WORD COpenMarketMgr::CheckPutonItemList(GoodsList* pGoods, CGObjPC* pPC)
             return 0x700A;
         if (GItem_IsContainerSummonerItem(pItem) == 1)
         {
-            BYTE* pSlot303 = (BYTE*)GItem_Slot303(pItem);
+            BYTE* pSlot303 = (BYTE*)GItem_GetCharData(pItem);
             if (pSlot303)
             {
                 const BYTE* pBlock = *(const BYTE**)(pSlot303 + 4);
@@ -1305,7 +1305,7 @@ WORD COpenMarketMgr::CheckPutonItemList(GoodsList* pGoods, CGObjPC* pPC)
         // R (0x42FE50): item 3-3-8.
         if (!GItem_CanTrade(pItem) || InstanceItem_IsTypeID(wTypeID, 3, 8) == 1)
             return 0x7010;
-        if (GItem_Slot324(pItem) == 1)
+        if (GItem_IsRentItem(pItem) == 1)
             return 0x700B;
         if (bySlot < 13)
             return 0x700C;
@@ -1316,14 +1316,14 @@ WORD COpenMarketMgr::CheckPutonItemList(GoodsList* pGoods, CGObjPC* pPC)
             if (pEntry->SellCnt != 1)
                 return 0x7018;
         }
-        else if (GItem_IsExpendables(pItem) && pEntry->SellCnt != (int)GItem_Slot314(pItem))
+        else if (GItem_IsExpendables(pItem) && pEntry->SellCnt != (int)GItem_GetStockCount(pItem))
         {
             // BUG(GS-352): the arguments do not follow the format (the CharID is read as %s).
             LogPrintf(0x2000001,
                       "##%s %d## Invalid stock count used! : CharID[%I64d] Slot[%d] RefItemID[%d] "
                       "Recv Count[%d] Stock Count[%d]",
                       GObjPC_GetCharID64(pPC), pEntry->RefItemID, pEntry->SellCnt,
-                      (int)GItem_Slot314(pItem), "COpenMarketMgr::CheckPutonItemList", 1981);
+                      (int)GItem_GetStockCount(pItem), "COpenMarketMgr::CheckPutonItemList", 1981);
             return 0x7018;
         }
     }
@@ -1609,7 +1609,7 @@ void COpenMarketMgr::AsyncQuerySucceeded(AQ_OpenMarket* pJob)
                     return;
                 }
                 pEntry->m_listItem.clear();
-                GItem_Slot321(pItem, pPC);
+                GItem_SetOwner(pItem, pPC);
                 // The item made here stays alive when it cannot be placed.
                 if (GStorage_GetItem(pInventory, pEntry->m_bySlot) ||
                     !GStorage_PutItem(pInventory, pEntry->m_bySlot, pItem))
@@ -1672,7 +1672,7 @@ void COpenMarketMgr::AsyncQuerySucceeded(AQ_OpenMarket* pJob)
                 return;
             }
             pEntry->m_listItem.clear();
-            GItem_Slot321(pItem, pPC);
+            GItem_SetOwner(pItem, pPC);
             if (GStorage_GetItem(pInventory, pEntry->m_bySlot) ||
                 !GStorage_PutItem(pInventory, pEntry->m_bySlot, pItem))
             {

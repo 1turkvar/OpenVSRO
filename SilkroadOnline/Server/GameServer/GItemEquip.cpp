@@ -160,7 +160,7 @@ void CGItemEquip::Reset()
     m_fBR = 0.0f;
     m_nMaxDurability = 0;
     m_fMD = 0.0f;
-    m_dw1E0 = 3;
+    m_dwRentState = 3;
     m_fMAR = 0.0f;
     m_fPDStr = 0.0f;
     m_fMDInt = 0.0f;
@@ -186,7 +186,7 @@ void CGItemEquip::FreeToPool(CGObj** ppObj)
 void CGItemEquip::Release()
 {
     CGItem::Release();
-    m_dw1E0 = 3;
+    m_dwRentState = 3;
 }
 
 // CGItemEquip::vf212 (0x495C00): CGItem's part; a slot-260 item is never broken and has the
@@ -210,7 +210,7 @@ BOOL CGItemEquip::Initialize(DWORD dwWorldLayer, DWORD dwGameID, CInstanceObj* p
             SetBroken(GetRecord()->Data == 0);
         UpdateStats(0);
     }
-    m_dw1E0 = GItem_492680(this);
+    m_dwRentState = GItem_GetRentState(this);
     return TRUE;
 }
 
@@ -224,7 +224,7 @@ void CGItemEquip::SetBroken(BOOL bBroken)
 }
 
 // CGItemEquip::vf300 (0x495910)
-BOOL CGItemEquip::vf300()
+BOOL CGItemEquip::HasMagParam()
 {
     BYTE byNum = GetRecord()->MagParamNum;
     if (byNum > 12)
@@ -236,7 +236,7 @@ BOOL CGItemEquip::vf300()
 }
 
 // CGItemEquip::vf323 (0x495960)
-BOOL CGItemEquip::vf323()
+BOOL CGItemEquip::IsSetItem()
 {
     return ((const RefObjItem*)m_pRecord->m_pRefObj)->SetID != 0;
 }
@@ -496,7 +496,7 @@ DWORD CGItemEquip::CalcRepair(__int64 nGold, int* pnRepair, WORD* pwResult)
 }
 
 // CGItemEquip::vf317 (0x497070)
-WORD CGItemEquip::vf317(CGObjPC* pPC, BYTE bySlot)
+WORD CGItemEquip::CheckEquipSlot(CGObjPC* pPC, BYTE bySlot)
 {
     if (!pPC)
         BSAssertFail();
@@ -505,7 +505,7 @@ WORD CGItemEquip::vf317(CGObjPC* pPC, BYTE bySlot)
         BSAssertFail();
     if (bySlot == 0xFF || bySlot >= 13)
         return 0x1806;
-    if (GItem_492680(this) != 1)
+    if (GItem_GetRentState(this) != 1)
         return 0x183C;
 
     const RefObjItem* pRef = (const RefObjItem*)m_pRecord->m_pRefObj;
@@ -551,7 +551,7 @@ WORD CGItemEquip::vf317(CGObjPC* pPC, BYTE bySlot)
 }
 
 // CGItemEquip::vf318 (0x4972C0): two armor pieces must both be robes or both not.
-BOOL CGItemEquip::vf318(CGItem* pOther)
+BOOL CGItemEquip::IsCompatibleWith(CGItem* pOther)
 {
     return !IsArmor() || !pOther->IsArmor() || (IsRobe() == TRUE && pOther->IsRobe() == TRUE) ||
            (!IsRobe() && !pOther->IsRobe());
@@ -600,7 +600,7 @@ BOOL CGItemEquip::SetVariance(unsigned int nIndex, int nValue)
 
 // CGItemEquip::vf301 (0x497510): FALSE with the error when the owner is not a player or, for a
 // slot-261 item, in one of the states that block it.
-BOOL CGItemEquip::vf301(WORD* pwResult)
+BOOL CGItemEquip::CheckUnequip(WORD* pwResult)
 {
     if (!GObj_Cast(m_pOwner)->IsPC())
     {
@@ -654,14 +654,14 @@ BOOL CGItemEquip::vf301(WORD* pwResult)
 
 // CGItemEquip::vf302 (0x497630): as slot 301 with the job (slot 71 4), the free battle team,
 // the trijob, gender, country, level and trijob level requirements.
-BOOL CGItemEquip::vf302(WORD* pwResult)
+BOOL CGItemEquip::CheckEquip(WORD* pwResult)
 {
     if (!GObj_Cast(m_pOwner)->IsPC())
     {
         *pwResult = 2;
         return FALSE;
     }
-    if (GItem_492680(this) != 1)
+    if (GItem_GetRentState(this) != 1)
     {
         *pwResult = 0x183C;
         return FALSE;
@@ -733,7 +733,7 @@ BOOL CGItemEquip::vf302(WORD* pwResult)
 // CGItemEquip::vf306 (0x497F20): the use of an avatar item (TypeID3 14) by its owner: TypeID4 1
 // runs slot 325, another TypeID4 is asserted and logged. *pnCount becomes 1; 2 (asserted)
 // without a player owner.
-WORD CGItemEquip::vf306(int* pnCount, CMsg* pMsg, DWORD nArg3)
+WORD CGItemEquip::DoJob(int* pnCount, CMsg* pMsg, DWORD nArg3)
 {
     if (!m_pOwner || !GObj_Cast(m_pOwner)->IsPC())
     {
@@ -752,7 +752,7 @@ WORD CGItemEquip::vf306(int* pnCount, CMsg* pMsg, DWORD nArg3)
             *pnCount = 1;
             return wResult;
         }
-        vf325((DWORD)pMsg, &wResult, nArg3);
+        ActivateAvatarItem((DWORD)pMsg, &wResult, nArg3);
     }
     *pnCount = 1;
     return wResult;
@@ -761,7 +761,7 @@ WORD CGItemEquip::vf306(int* pnCount, CMsg* pMsg, DWORD nArg3)
 // CGItemEquip::vf325 (0x498060): an unused avatar item of a player in state 0x11 == 1 gets its
 // end time (now + the first parameter of the reference item in seconds) in Data, written by an
 // AQ_AvatarSpecial job (0x1811 when it cannot be filled or posted).
-void CGItemEquip::vf325(DWORD nArg1, WORD* pwResult, DWORD nArg3)
+void CGItemEquip::ActivateAvatarItem(DWORD nArg1, WORD* pwResult, DWORD nArg3)
 {
     *pwResult = 2;
     CGObjPC* pPC = (CGObjPC*)m_pOwner;
@@ -928,7 +928,7 @@ WORD GItemEquip_DetachMagicOptByItemOptLevel(CGItemEquip* pItem)
 }
 
 // sub_498610: TypeID 3-1-14 (not bionic): FALSE once the end time (Data) is before now.
-BOOL GItem_498610(CGItem* pItem)
+BOOL GItem_IsAvatarPeriodValid(CGItem* pItem)
 {
     WORD wBuffer;
     WORD wTypeID = *pItem->GetTID(&wBuffer);
@@ -1293,7 +1293,7 @@ WORD GItemEquip_ApplyItemAbility(CGItemEquip* pItem, void* pAbilityMgr, int nTyp
     case 1:
         return ItemAbilityHandler_Slot3(pHandler, (CGObjPC*)pItem->m_pOwner, pItem);
     case 2:
-        if (pItem->vf323() == TRUE)
+        if (pItem->IsSetItem() == TRUE)
             return ItemAbilityHandler_Slot3(pHandler, (CGObjPC*)pItem->m_pOwner, pItem);
         return 1;
     case 3:
