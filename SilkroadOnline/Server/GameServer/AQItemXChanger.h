@@ -6,6 +6,8 @@
 #include "GameServer/AQBase.h"
 #include "GameServer/StorageUpdate.h"
 
+class CMsg;
+
 // One item of a trade side (RTTI trade_item, vftable 0xAE3508, 0x18 bytes; deleting destructor
 // 0x43bff0). The copy made for a job (inlined in TRADE_SIDE::CopyTo) takes +08, +09 and +10
 // only; +04 and +0C are never set.
@@ -24,9 +26,9 @@ public:
 public:
     DWORD       m_dw04;         // +04
     BYTE        m_bySlot;       // +08
-    BYTE        m_by09;         // +09
+    BYTE        m_by09;         // +09 the slot in the receiver's inventory
     DWORD       m_dw0C;         // +0C
-    __int64     m_n10;          // +10
+    __int64     m_n10;          // +10 the DBID of the item
 };
 
 C_ASSERT(FIELD_OFFSET(trade_item, m_bySlot) == 0x08);
@@ -49,6 +51,11 @@ struct TRADE_SIDE
     // copy of every item appended to its list (the list is not emptied first). Returns false
     // (the result of the last loop compare).
     bool CopyTo(TRADE_SIDE* pDest) const;
+    // sub_47EF00 (__stdcall; CTradeMgr::SendSideItems): the ID, the item count (BYTE) and per
+    // item of the list (found by its DBID in the inventory of the side's player, asserted) the
+    // inventory slot (only with bWithSlot), the index and the item (mode 1), through the
+    // shared stream g_PCDataStream.
+    void WriteItems(CMsg* pMsg, BOOL bWithSlot) const;
 
     DWORD           dwID;       // +00
     std::string     strName;    // +04
@@ -84,6 +91,34 @@ struct TRADE_INFO
     // entry, 0 when the item is in the list already (0xFF only while asserting).
     void AddItem(DWORD dwID, trade_item* pItem, BYTE* pbyIndex);
 
+    // The trade helpers of TradeMgr.cpp (the trade_p2p of the log strings).
+    // sub_47ED80 (trade in esi, ID in edx): the side of the ID, NULL when there is none.
+    TRADE_SIDE* FindSide(DWORD dwID);
+    // sub_47EDA0 (trade in esi, ID in edx): the item count of the side of the ID, 0 when there
+    // is none.
+    DWORD GetItemCount(DWORD dwID) const;
+    // sub_47EDC0 (trade in eax, index in bl; ID, out pushed): the item at the index leaves the
+    // list of the side of the ID (side 1 when it is its dwID, side 0 otherwise) and is
+    // deleted; *pnDBID is its DBID. FALSE when the index is beyond the list (an index of 12
+    // or more asserts).
+    BOOL RemoveItem(DWORD dwID, BYTE byIndex, __int64* pnDBID);
+    // sub_47EE70 (trade in ecx): the gold of the side of the ID; negative values are ignored.
+    void SetGold(DWORD dwID, __int64 nGold);
+    // sub_47EEB0 (trade in ecx, ID in edx; DBID pushed): an item with the DBID is in the list
+    // of the side of the ID.
+    BOOL HasItem(DWORD dwID, __int64 nDBID) const;
+    // sub_47F0B0 (trade in esi): both sides have an ID and both players are present.
+    BOOL BothPresent() const;
+    // trade_p2p::VerifyLoadedItemValidity (sub_47F0F0, trade in eax; Exchange): every item of
+    // both lists is in the inventory of its side's player with the same DBID, and no summoned
+    // pet item (TypeID 3/2/1/1 or 3/2/1/2, not bionic) has its pet out (slot 375, logged to
+    // InteractionAbuser.log). FALSE when a check fails.
+    BOOL VerifyLoadedItemValidity() const;
+    // sub_4801B0 (__stdcall; Exchange): the free inventory slots of the receiver from 13 on
+    // become the destination slots (+09) of the items of each side. FALSE when the receiver
+    // has too few empty slots or no free slot is found.
+    BOOL AssignReceiverSlots();
+
     DWORD           dw00;       // +00
     DWORD           dw04;       // +04
     TRADE_SIDE      aSide[2];   // +08
@@ -98,7 +133,7 @@ C_ASSERT(sizeof(TRADE_INFO) == 0x90);
 // The kinds of a trade (TRADE_INFO::n88 of an AQ_ItemXChanger).
 enum
 {
-    TRADE_CONTEXT_EXCHANGE      = 0,    // two players (the trade manager 0xD6A95C)
+    TRADE_CONTEXT_EXCHANGE      = 0,    // two players (CTradeMgr, 0xD6A95C)
     TRADE_CONTEXT_FMARKET_SELL  = 1,
     TRADE_CONTEXT_FMARKET_BUY   = 2,
     TRADE_CONTEXT_PC_3          = 3,    // answered to the player of side 1 (slot 373)
@@ -122,7 +157,7 @@ public:
     // gold.
     virtual bool Execute();                                                 // 6
     // AQ_ItemXChanger::vf07 (0x43fe50) / vf08 (0x43ff40): OnUnpost, then the answer by the
-    // context of the trade (m_Trade.n88): 0 the trade manager 0xD6A95C, 1 / 2 the flea market
+    // context of the trade (m_Trade.n88): 0 CTradeMgr (0xD6A95C), 1 / 2 the flea market
     // manager, 3 / 4 the player of side 1 (slot 373; false without one). True otherwise.
     virtual bool OnComplete();                                              // 7
     virtual bool OnFail();                                                  // 8
@@ -154,15 +189,9 @@ C_ASSERT(sizeof(AQ_ItemXChanger) == 0x208);
 AQ_JOB_POOL_DECL(AQ_ItemXChanger);
 
 // ---------------------------------------------------------------------------------------------
-// Provided by the trade part (GS19); CFMarketManager is in FleaMarket.h
+// CFMarketManager is in FleaMarket.h
 
-class CManager_D6A95C;
 class CFMarketManager;
-extern CManager_D6A95C* g_pManager_D6A95C;      // 0xD6A95C (the trade sessions)
-// sub_480530 (__stdcall): the trade of the player ID ended with the exchange done.
-void TradeManager_OnExchanged(CManager_D6A95C* pMgr, DWORD dwID);
-// CloseTradeSession (0x4806d0, manager in eax): closes the session of the player with the error.
-void TradeManager_CloseSession(CManager_D6A95C* pMgr, int nZero, DWORD dwID, WORD wError);
 
 // ---------------------------------------------------------------------------------------------
 // Provided by the storage part

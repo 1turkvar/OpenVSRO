@@ -10,12 +10,10 @@
 #include "GameServer/GObjExtern.h"
 #include "GameServer/LogBuilder.h"
 #include "GameServer/OverlappedJobMgr.h"
+#include "GameServer/TradeMgr.h"
 
 namespace
 {
-
-// sub_442370: the trade manager, asserted.
-GAME_SINGLETON_GETTER(CManager_D6A95C, GetSingleton_D6A95C, g_pManager_D6A95C)
 
 // The vf08 of the jobs: the class name and the query type.
 void DumpQueryType(const char* pszFormat, BYTE byQueryType)
@@ -157,7 +155,7 @@ void trs_wait_response::Fail(WORD wError)
     switch (m_byQueryType)
     {
     case 1:
-        TradeManager_CloseSession(GetSingleton_D6A95C(), 0, m_dw24, wError);
+        GetSingleton_CTradeMgr()->CloseTradeSession(0, m_dw24, wError);
         break;
     case 2:
     case 3:
@@ -225,7 +223,7 @@ void trs_wait_response::OnSuccess(CMsg* pMsg)
         switch (m_byQueryType)
         {
         case 1:
-            TradeManager_CloseSession(GetSingleton_D6A95C(), 0, m_dw24, 0x1820);
+            GetSingleton_CTradeMgr()->CloseTradeSession(0, m_dw24, 0x1820);
             break;
         case 2:
         case 3:
@@ -259,17 +257,17 @@ void trs_wait_response::OnSuccess(CMsg* pMsg)
     case 1:
         if (GObjChar_GetState(pTarget) != 1)
         {
-            TradeManager_CloseSession(GetSingleton_D6A95C(), 0, m_dw24, 0x1840);
+            GetSingleton_CTradeMgr()->CloseTradeSession(0, m_dw24, 0x1840);
             return;
         }
         if (byAnswer != 1)
         {
-            TradeManager_CloseSession(GetSingleton_D6A95C(), 0, m_dw24, 0x1828);
+            GetSingleton_CTradeMgr()->CloseTradeSession(0, m_dw24, 0x1828);
             return;
         }
         if (!m_dwTarget || !m_dw24)
             BSAssertFail();
-        TradeManager_StartTrade(GetSingleton_D6A95C(), m_dwTarget, m_dw24);
+        GetSingleton_CTradeMgr()->EstablishTradeSession(m_dwTarget, m_dw24);
         break;
     case 2:
     case 3:

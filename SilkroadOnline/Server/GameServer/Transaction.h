@@ -31,7 +31,6 @@ class CPartyManager;
 class CGuildManager;
 class CTrainingCampManager;
 class CGameWorldMgr;
-class CManager_D6A95C;
 class CManager_D6A998;
 struct RefSkill;
 
@@ -378,7 +377,3 @@ void GameWorldMgr_OnTrsFailed(CGameWorldMgr* pMgr, transaction* pJob);
 void GameWorldMgr_OnWaitResponse(CGameWorldMgr* pMgr, trs_wait_response* pJob, BYTE byAnswer);
 // sub_5F83B0 (job in ecx, packet pushed)
 void GameWorldMgr_OnJobResult(CGameWorldMgr* pMgr, trs_sm_gameworldjob* pJob, CMsg* pMsg);
-
-// sub_47F970 (__stdcall; the trade manager 0xD6A95C of AQItemXChanger.h): the target accepted
-// the trade request (the trade ID +24).
-void TradeManager_StartTrade(CManager_D6A95C* pMgr, DWORD dwTarget, DWORD dwTradeID);

@@ -11,6 +11,7 @@
 #include "GameServer/GameServerExtern.h"
 #include "GameServer/GameWorldExtern.h"
 #include "GameServer/LogBuilder.h"
+#include "GameServer/TradeMgr.h"
 
 #include <strsafe.h>
 
@@ -432,9 +433,9 @@ bool AQ_ItemXChanger::OnComplete()
     switch (m_Trade.n88)
     {
     case 0:
-        if (!g_pManager_D6A95C)
+        if (!g_pTradeMgr)
             BSAssertFail();
-        TradeManager_OnExchanged(g_pManager_D6A95C, m_Trade.dw00);
+        g_pTradeMgr->OnExchanged(m_Trade.dw00);
         return true;
     case 1:
         if (!g_pFMarketManager)
@@ -467,9 +468,9 @@ bool AQ_ItemXChanger::OnFail()
     switch (m_Trade.n88)
     {
     case 0:
-        if (!g_pManager_D6A95C)
+        if (!g_pTradeMgr)
             BSAssertFail();
-        TradeManager_CloseSession(g_pManager_D6A95C, 0, m_Trade.dw00, 0x1811);
+        g_pTradeMgr->CloseTradeSession(0, m_Trade.dw00, 0x1811);
         return true;
     case 1:
         if (!g_pFMarketManager)
