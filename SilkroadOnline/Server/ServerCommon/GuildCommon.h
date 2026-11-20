@@ -393,3 +393,7 @@ C_ASSERT(FIELD_OFFSET(CGuildMgrCommon, m_mapGuild) == 0x04);
 C_ASSERT(FIELD_OFFSET(CGuildMgrCommon, m_mapAlliance) == 0x10);
 C_ASSERT(FIELD_OFFSET(CGuildMgrCommon, m_mapGuildWar) == 0x1C);
 C_ASSERT(sizeof(CGuildMgrCommon) == 0x28);
+
+// The points that win a guild war, by victory point index (0: none): dword_781AB0 of
+// SR_ShardManager, dword_ADEBCC of SR_GameServer.
+extern const DWORD g_adwGuildWarVictoryPoint[8];

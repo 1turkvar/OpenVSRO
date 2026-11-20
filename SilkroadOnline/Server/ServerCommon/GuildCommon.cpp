@@ -6,6 +6,11 @@
 
 const DWORD g_adwGuildMemberLimit[5] = { 15, 20, 25, 35, 50 };
 
+const DWORD g_adwGuildWarVictoryPoint[8] =
+{
+    0, 5000, 10000, 50000, 100000, 150000, 250000, 300000
+};
+
 CChunkAllocatorST<CGuildMember> CGuildMember::s_Pool;
 
 // ---------------------------------------------------------------------------------------------

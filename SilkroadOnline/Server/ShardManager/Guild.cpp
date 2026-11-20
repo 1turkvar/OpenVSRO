@@ -1587,11 +1587,6 @@ void CGuildManager::SendVoteStarted(CVote* pVote)
 // ---------------------------------------------------------------------------------------------
 // Guild, alliance and guild war DB functions (SM_social2)
 
-const DWORD g_adwGuildWarVictoryPoint[8] =
-{
-    0, 5000, 10000, 50000, 100000, 150000, 250000, 300000
-};
-
 void GuildWarRequest_ReadFromMsg(GUILD_WAR_REQUEST& request, CMsg* pMsg)
 {
     *pMsg >> request.b00;

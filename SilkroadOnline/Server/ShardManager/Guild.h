@@ -321,9 +321,6 @@ public:
 // DWORD gold.
 void GuildWarRequest_ReadFromMsg(GUILD_WAR_REQUEST& request, CMsg* pMsg);
 
-// dword_781AB0: the points that win a guild war, by victory point index (0: none).
-extern const DWORD g_adwGuildWarVictoryPoint[8];
-
 C_ASSERT(sizeof(CGuildManager) == 0x28);
 
 // 0x8A8924 (the object itself is the static at 0x89A398)
