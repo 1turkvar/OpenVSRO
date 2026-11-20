@@ -37,9 +37,24 @@ void BSDebugOutput(const char* pszFormat, ...);
 // of 1024 characters or more show nothing (the result is then lstrlenA of the format).
 int BSMessageBoxPrintf(const char* pszFormat, ...);
 
+// BS_NO_ASSERT_FAIL: the 2007 client build (silkroad.exe launcher) has no BSAssertFail. Every
+// BS_ASSERT and every direct BSAssertFail call of the framework leaves no code there (FarmManager,
+// built on the same 2007 framework, calls BSAssertFail 0x458bc0 at the same places, e.g. the
+// CSingleLockBS check, CMsg reads, CMassiveMsg::SetRecvHeader, the massive message pool's
+// Free(NULL)). The assert dialog (BS_ASSERT_DIALOG, BSAssertDialog 0x411480) is still compiled
+// in. The empty function the launcher calls in CChunkAllocatorMT<T>::Free(NULL) (0x40e820) is
+// not an assertion: the servers call their empty stub there too (GatewayServer 0x474790,
+// FarmManager 0x457970), and it has no effect.
+#ifdef BS_NO_ASSERT_FAIL
+inline BOOL BSAssertFail()
+{
+    return TRUE;
+}
+#else
 // Release-build invariant check. Writes a minidump when BSDBG_MINIDUMP is set, otherwise does
 // nothing. Never throws.
 BOOL BSAssertFail();
+#endif
 
 // BSAssertFail followed by throw (int)0.
 __declspec(noreturn) void BSAssertFailAndThrow();
@@ -79,7 +94,11 @@ bool BSAssertDialogW(int nLine, const wchar_t* pszFile, const wchar_t* pszFormat
 void File_AppendString(const char* pszPath, const char* pszText);
 #endif
 
+#ifdef BS_NO_ASSERT_FAIL
+#define BS_ASSERT(expr) ((void)0)
+#else
 #define BS_ASSERT(expr) ((expr) ? (void)0 : (void)BSAssertFail())
+#endif
 
 #define BS_ASSERT_DIALOG(expr)                                              \
     do                                                                      \

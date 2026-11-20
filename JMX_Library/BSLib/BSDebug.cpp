@@ -339,6 +339,7 @@ static LONG StackWalkFilter(EXCEPTION_POINTERS* pExceptionInfo)
     return EXCEPTION_EXECUTE_HANDLER;
 }
 
+#ifndef BS_NO_ASSERT_FAIL
 BOOL BSAssertFail()
 {
     BOOL noDebugger = !IsDebuggerPresent();
@@ -354,6 +355,7 @@ BOOL BSAssertFail()
     }
     return noDebugger;
 }
+#endif
 
 void BSAssertFailAndThrow()
 {
