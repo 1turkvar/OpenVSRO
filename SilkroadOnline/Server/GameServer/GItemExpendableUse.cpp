@@ -38,10 +38,10 @@ inline const RefObjItem* GItem_GetRefItem(CGItem* pItem)
     return (const RefObjItem*)GItem_GetRecordObj(pItem)->m_pRefObj;
 }
 
-// The owner of an item (+0x14C).
+// The owner of an item (+0x14C, CGItem::m_pOwner).
 inline CGObjChar* GItem_GetOwner(CGItem* pItem)
 {
-    return *(CGObjChar**)((BYTE*)pItem + 0x14C);
+    return (CGObjChar*)pItem->m_pOwner;
 }
 
 // +0x1CE0 of a player: the experience lost by the last death.
