@@ -71,7 +71,7 @@ CGCharAutoNavigator::CGCharAutoNavigator()
 
 CGCharAutoNavigator::~CGCharAutoNavigator()
 {
-    Reset();
+    Release();
 }
 
 BOOL CGCharAutoNavigator::SetOwner(CGObjChar* pOwner)
@@ -80,7 +80,7 @@ BOOL CGCharAutoNavigator::SetOwner(CGObjChar* pOwner)
     return TRUE;
 }
 
-void CGCharAutoNavigator::Reset()
+void CGCharAutoNavigator::Release()
 {
     m_pOwner = NULL;
     m_dwTargetID = 0;

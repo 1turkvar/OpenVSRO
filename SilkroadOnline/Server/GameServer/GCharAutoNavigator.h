@@ -16,13 +16,13 @@ class CGCharAutoNavigator
 public:
     // sub_4B02D0 (navigator in eax; the CGObjChar constructor)
     CGCharAutoNavigator();
-    // sub_4B0310 (scalar deleting 0x4B02F0): Reset.
+    // sub_4B0310 (scalar deleting 0x4B02F0): Release.
     virtual ~CGCharAutoNavigator();
 
     // CGObjChar::SetField_0x4 (0x4B0340; owner in ecx, navigator in eax): 1.
     BOOL SetOwner(CGObjChar* pOwner);
     // sub_4B0320 (navigator in eax; CGObjChar::vf214): every field 0.
-    void Reset();
+    void Release();
     // sub_4B0490 (navigator in ebx; CGObjChar::vf211): one step towards the target every 100 ms.
     void Update();
     // sub_4B03F0 (navigator in eax): a moving owner stops (slot 300 with the move angle), the
