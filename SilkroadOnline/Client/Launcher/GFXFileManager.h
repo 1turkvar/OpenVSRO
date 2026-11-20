@@ -29,7 +29,8 @@ public:
     virtual int Create(const char* pszPath, DWORD dwSize) = 0;                       // 15
     virtual int vf16() = 0;
     virtual int Close(int hFile) = 0;                                               // 17
-    virtual int vf18() = 0;
+    // Reads up to dwSize bytes; the count read goes to *pdwRead.
+    virtual int Read(int hFile, void* pBuffer, DWORD dwSize, DWORD* pdwRead) = 0;     // 18
     // 1 on success.
     virtual int Write(int hFile, const void* pData, DWORD dwSize, DWORD* pdwWritten) = 0;  // 19
     virtual int vf20() = 0;
@@ -47,7 +48,8 @@ public:
     virtual int vf32() = 0;
     virtual int vf33() = 0;
     virtual int vf34() = 0;
-    virtual int vf35() = 0;
+    // Size of the file (the launcher passes NULL for pdwHigh).
+    virtual DWORD GetFileSize(int hFile, DWORD* pdwHigh) = 0;                       // 35
     virtual int GetFileTime(int hFile, FILETIME* pftCreation, FILETIME* pftLastWrite) = 0;  // 36
     virtual int vf37() = 0;
     virtual int vf38() = 0;
