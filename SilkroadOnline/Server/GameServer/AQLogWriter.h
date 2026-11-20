@@ -1,0 +1,194 @@
+#pragma once
+
+#include <string>
+
+#include "GameServer/AQBase.h"
+
+// The log records of the game server (RTTI _LogData and its five classes). Each one makes the
+// statement of its log (vf00) and names the connection of the log session it runs on (+4, the
+// kind). The member names are neutral where only the copy and reset code of this part is known;
+// the constructors and the statement builders are of GS10. None has a destructor of its own.
+class _LogData
+{
+public:
+    // sub_43A940 (record in eax)
+    _LogData()
+    {
+        m_nKind = -1;
+    }
+
+    // vf00 (pure in _LogData 0xAE12B8): the statement into *pstrQuery.
+    virtual void MakeQuery(std::string* pstrQuery) = 0;                     // 0
+
+public:
+    int     m_nKind;        // +04 connection of the log session (-1 asserts)
+};
+
+// _LogChar (vftable 0xAE12C0, 0x50 bytes), kind 0.
+class _LogChar : public _LogData
+{
+public:
+    _LogChar();                                     // Provided by GS10
+    virtual void MakeQuery(std::string* pstrQuery); // 0x43a350, provided by GS10
+
+    // sub_43A950 (record in esi)
+    void Reset();
+    // sub_43AED0 (source in eax, record in esi)
+    void Assign(const _LogChar& src);
+
+public:
+    DWORD           m_dwCharID;     // +08 (0: Init fails)
+    BYTE            m_by0C;         // +0C
+    DWORD           m_dw10;         // +10
+    DWORD           m_dw14;         // +14
+    std::string     m_str18;        // +18
+    std::string     m_str34;        // +34
+};
+
+C_ASSERT(sizeof(_LogChar) == 0x50);
+
+// _LogItem (vftable 0xAE12D0, 0x80 bytes), kind 1.
+class _LogItem : public _LogData
+{
+public:
+    _LogItem();                                     // Provided by GS10
+    virtual void MakeQuery(std::string* pstrQuery); // 0x43a590, provided by GS10
+
+    // sub_43A9A0 (record in esi): +70 is not reset.
+    void Reset();
+    // sub_43AF80 (source in edi, record in esi)
+    void Assign(const _LogItem& src);
+
+public:
+    DWORD           m_dwCharID;     // +08 (0: Init fails)
+    DWORD           m_dw0C;         // +0C
+    DWORD           m_dw10;         // +10
+    DWORD           m_dw14;         // +14
+    DWORD           m_dw18;         // +18
+    BYTE            m_ab1C[4];      // +1C
+    DWORD           m_dw20;         // +20
+    DWORD           m_dw24;         // +24
+    std::string     m_str28;        // +28
+    std::string     m_str44;        // +44
+    DWORD           m_dw60;         // +60
+    DWORD           m_dw64;         // +64
+    __int64         m_n68;          // +68
+    __int64         m_n70;          // +70
+    DWORD           m_dw78;         // +78 0xFF after Reset
+};
+
+C_ASSERT(FIELD_OFFSET(_LogItem, m_str28) == 0x28);
+C_ASSERT(FIELD_OFFSET(_LogItem, m_dw60) == 0x60);
+C_ASSERT(FIELD_OFFSET(_LogItem, m_dw78) == 0x78);
+C_ASSERT(sizeof(_LogItem) == 0x80);
+
+// _LogSiegeFortress (vftable 0xAE12C8, 0x38 bytes), kind 4.
+class _LogSiegeFortress : public _LogData
+{
+public:
+    _LogSiegeFortress();                            // Provided by GS10
+    virtual void MakeQuery(std::string* pstrQuery); // 0x43a470, provided by GS10
+
+    // j_STL_string_clear (0x43A980, record in eax)
+    void Reset();
+
+public:
+    DWORD           m_dwFortressID; // +08 (0: Init fails)
+    BYTE            m_by0C;         // +0C
+    DWORD           m_dw10;         // +10
+    DWORD           m_dw14;         // +14
+    DWORD           m_dw18;         // +18
+    std::string     m_str1C;        // +1C
+};
+
+C_ASSERT(sizeof(_LogSiegeFortress) == 0x38);
+
+// _LogServerEvent (vftable 0xAE12D8, 0x2C bytes), kind 5.
+class _LogServerEvent : public _LogData
+{
+public:
+    _LogServerEvent();                              // Provided by GS10
+    virtual void MakeQuery(std::string* pstrQuery); // 0x43a6d0, provided by GS10
+
+    // j_STL_string_clear_2 (0x43AA00, record in eax)
+    void Reset();
+
+public:
+    DWORD           m_dwEventID;    // +08 (0: Init fails)
+    BYTE            m_by0C;         // +0C
+    std::string     m_str10;        // +10
+};
+
+C_ASSERT(sizeof(_LogServerEvent) == 0x2C);
+
+// _LogSchedule (vftable 0xAE12E0, 0x64 bytes), kind 6.
+class _LogSchedule : public _LogData
+{
+public:
+    _LogSchedule();                                 // Provided by GS10
+    virtual void MakeQuery(std::string* pstrQuery); // 0x43a7f0, provided by GS10
+
+    // sub_43AA20 (record in esi)
+    void Reset();
+    // sub_43B190 (source in eax, record in esi)
+    void Assign(const _LogSchedule& src);
+
+public:
+    std::string     m_str08;        // +08
+    DWORD           m_dw24;         // +24
+    std::string     m_str28;        // +28
+    DWORD           m_dw44;         // +44
+    std::string     m_str48;        // +48
+};
+
+C_ASSERT(sizeof(_LogSchedule) == 0x64);
+
+// AQ_LogWriter (vftable 0xAE12E8, 0x1C8 bytes): writes one log record to the log database.
+// The constructor leaves the kind of the job at -1.
+class AQ_LogWriter : public CGameAQJobT<AQ_LogWriter>
+{
+public:
+    // AQ_LogWriter::ctor (0x43aa60)
+    AQ_LogWriter();
+    // sub_43ADD0 (deleting vf00 0x43ba80)
+    virtual ~AQ_LogWriter() {}                                              // 0
+
+    // AQ_LogWriter::vf02 (0x43b1e0): the fortress and schedule records are not reset.
+    virtual void ReleaseId();                                               // 2
+    // AQ_LogWriter::vf06 (0x43b220): the statement of the record on the connection of its
+    // kind of the log session.
+    virtual bool Execute();                                                 // 6
+    AQ_JOB_RETURN_TRUE(OnComplete)                                          // 7
+    AQ_JOB_RETURN_TRUE(OnFail)                                              // 8
+    // nullsub_1 (0x66b100)
+    virtual void OnPost() {}                                                // 9
+    virtual void OnUnpost() {}                                              // 10
+
+    // sub_43AE70 (job in edi), sub_43AF20 (job in ebx, source in edi), sub_43B020 (source in
+    // eax, job in ebx), sub_43B0B0 (the same), sub_43B130 (job in edi): the owner task and a
+    // copy of the record, which becomes the one to write; false when its ID (+8) is 0 (the
+    // schedule always succeeds).
+    bool InitChar(const _LogChar& log);
+    bool InitItem(const _LogItem& log);
+    bool InitSiegeFortress(const _LogSiegeFortress& log);
+    bool InitServerEvent(const _LogServerEvent& log);
+    bool InitSchedule(const _LogSchedule& log);
+
+public:
+    _LogChar            m_LogChar;          // +028
+    _LogItem            m_LogItem;          // +078
+    _LogSiegeFortress   m_LogFortress;      // +0F8
+    _LogServerEvent     m_LogServerEvent;   // +130
+    _LogSchedule        m_LogSchedule;      // +15C
+    _LogData*           m_pLog;             // +1C0 the record to write
+};
+
+C_ASSERT(FIELD_OFFSET(AQ_LogWriter, m_LogChar) == 0x28);
+C_ASSERT(FIELD_OFFSET(AQ_LogWriter, m_LogItem) == 0x78);
+C_ASSERT(FIELD_OFFSET(AQ_LogWriter, m_LogFortress) == 0xF8);
+C_ASSERT(FIELD_OFFSET(AQ_LogWriter, m_LogServerEvent) == 0x130);
+C_ASSERT(FIELD_OFFSET(AQ_LogWriter, m_LogSchedule) == 0x15C);
+C_ASSERT(FIELD_OFFSET(AQ_LogWriter, m_pLog) == 0x1C0);
+C_ASSERT(sizeof(AQ_LogWriter) == 0x1C8);
+
+AQ_JOB_POOL_DECL(AQ_LogWriter);
