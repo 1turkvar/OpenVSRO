@@ -7,6 +7,10 @@
 // sub_405270: the length of a 3D vector (y * y + x * x + z * z, then the square root).
 float Vec3_Length(const float* pVec);
 
+// sub_4328C0 (vector in esi): scales the vector to length 1; a length not above 0 makes it
+// 0 / 0 / 0.
+void Vec3_Normalize(float* pVec);
+
 // The town points of the two races (0xADEC00, 48 bytes per race, 3 points of 16 bytes): region
 // and position. The table has two rows; a race index beyond reads the data after it.
 struct TOWN_POINT

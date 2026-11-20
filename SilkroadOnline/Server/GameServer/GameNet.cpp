@@ -5,6 +5,7 @@
 #include "BSNet/Msg.h"
 #include "ServerFramework/MassiveMsg.h"
 #include "ServerFramework/ServerDataExtern.h"
+#include "ServerCommon/ByteStream.h"
 #include "GameServer/GameServerExtern.h"
 #include "GameServer/MainProcess.h"
 
@@ -59,4 +60,15 @@ void GObjPC_SendBufferSplit(const GAME_DATA_BUFFER* pBuffer, CGObjPC* pPC, WORD 
         nLeft -= wChunk;
         nOffset += wChunk;
     }
+}
+
+// sub_436EE0
+CByteStream* ByteStream_WriteStdString(CByteStream* pStream, const std::string& str)
+{
+    const char* psz = str.c_str();
+    WORD wLength = (WORD)lstrlenA(psz);
+    pStream->Write<WORD>(wLength);
+    if (wLength)
+        pStream->WriteBytes(psz, wLength);
+    return pStream;
 }

@@ -3,7 +3,10 @@
 #include <winsock2.h>
 #include <windows.h>
 
+#include <string>
+
 class CMsg;
+class CByteStream;
 class CGObjPC;
 
 // The packet helpers of the game server. MainProcess_SendToShardManager (sub_430990) is
@@ -26,3 +29,7 @@ struct GAME_DATA_BUFFER
 // sub_430A20 (__cdecl): sends the size bytes of the buffer to the player's client in packets of
 // the opcode (slots 158 / 159), each filled up to 0x20 bytes below its capacity.
 void GObjPC_SendBufferSplit(const GAME_DATA_BUFFER* pBuffer, CGObjPC* pPC, WORD wOpcode);
+
+// sub_436EE0 (string in eax, stream in ecx; CGObjStruct::vf294): WORD length (lstrlenA), then the
+// characters; returns the stream.
+CByteStream* ByteStream_WriteStdString(CByteStream* pStream, const std::string& str);

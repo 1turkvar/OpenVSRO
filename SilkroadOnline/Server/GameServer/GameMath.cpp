@@ -25,6 +25,19 @@ float Vec3_Length(const float* pVec)
     return (float)sqrt(fSquare);
 }
 
+// sub_4328C0: a zero (or negative) length gives the scale 0, so the vector becomes 0 / 0 / 0.
+void Vec3_Normalize(float* pVec)
+{
+    float fSquare = pVec[1] * pVec[1] + pVec[0] * pVec[0] + pVec[2] * pVec[2];
+    float fLength = (float)sqrt(fSquare);
+    float fScale = 0.0f;
+    if (fLength > 0.0f)
+        fScale = 1.0f / fLength;
+    pVec[0] = pVec[0] * fScale;
+    pVec[1] = fScale * pVec[1];
+    pVec[2] = fScale * pVec[2];
+}
+
 BOOL TownPoint_IsNear(BYTE byRace, const float* pPos, WORD wRegionID)
 {
     for (int i = 0; i < 3; ++i)
