@@ -4,6 +4,7 @@
 #include <windows.h>
 #include <hash_map>
 #include <map>
+#include <string>
 #include <vector>
 
 #include "BSLib/ChunkAllocator.h"
@@ -14,6 +15,8 @@
 
 class CDBRecord;
 class CGItem;
+class CMsg;
+class AQ_CharDataLoader;
 class CGameReferenceData;
 class CSilkmallItem;
 
@@ -119,6 +122,42 @@ public:
     __int64 CalcSellPrice(CGItem* pItem, CGObjChar* pSeller, int nCount, __int64* pnProfit,
                           __int64* pnTax);
 
+    // GObjNPCNPCRequest.cpp: the NPC parts of the player's requests (a WORD result: 1 or the
+    // error).
+    // sub_4C7A10 (packet in eax, player in edx, NPC in ecx; sub_513250): a repair request with
+    // interaction 4 and gold: kind 1 repairs the slot of the packet, kind 2 every inventory slot
+    // until one lacks the gold; another kind asserts (2). Without the interaction (5) or gold
+    // (0x1C07) the rest of the packet is skipped.
+    WORD OnRepairRequest(CGObjChar* pPC, CMsg* pMsg);
+    // sub_4C7AF0 (player in ebx, slot pushed): the repair of one inventory slot (a broken item
+    // is revived first for its reference price +0xA8); the gold is clamped to 1 .. RemainGold
+    // (line 1214).
+    static WORD RepairItem(CGObjChar* pPC, BYTE bySlot);
+    // sub_4C7D20 (NPC in eax, player in edi; sub_511910): interaction 3, the chest of the player
+    // is loaded (AQ_CharDataLoader, CHAR_STORAGE_CHEST, the NPC as +0x34). 0x1C0F without the
+    // interaction, 2 when the job cannot be posted.
+    WORD OnChestRequest(CGObjChar* pPC);
+    // sub_4C7DA0 (NPC in eax, player in edi; sub_517A50): the same with interaction 15 and
+    // CHAR_STORAGE_AVATAR.
+    WORD OnAvatarStorageRequest(CGObjChar* pPC);
+    // sub_4C7E20 (NPC in ecx, player in edx, packet pushed; sub_511570): interaction 17, the
+    // gacha: the key and the inventory slot of a rentable 3-3-14-1 item from the packet; the
+    // win reward of the NPC's gacha entry is won below its chance (rand() % 10000), otherwise a
+    // lose reward is rolled; the item is exchanged and logged (112).
+    WORD OnGachaRequest(CGObjChar* pPC, CMsg* pMsg);
+    // sub_4C8130 (NPC in ecx, player in esi; sub_5115E0): interaction 18, then
+    // GObjPC_Sub4ED910 (1, 5 when it fails); 0x1C0F without the interaction.
+    WORD OnInteraction18Request(CGObjChar* pPC);
+    // sub_4C8180 (job in ecx, player in eax; sub_4E73D0): the loaded storage of the NPC
+    // requests to the player: the chest (1), the COS (2: nothing, 1), the avatar inventory (5);
+    // another target asserts (0).
+    static BOOL OnStorageLoaded(AQ_CharDataLoader* pJob, CGObjChar* pPC);
+    // sub_4C90D0 (NPC in esi, item in edi; sub_617F70): interaction 1, and 12 for a specialty.
+    BOOL CanTradeItem(CGItem* pItem);
+    // sub_4C9110 (__thiscall, string pushed; sub_617F70, sub_6182A0): the special trade quest
+    // of the code name (QNO_TRADE_*_SPECIAL*_1), empty for another NPC.
+    void GetSpecialTradeQuestName(std::string* pstrName);
+
     static CChunkAllocatorST<CGObjNPCNPC> s_Pool;
 
 public:
@@ -169,3 +208,41 @@ void TrijobBlock_SetTraderValue20(void* pBlock, BYTE byValue);
 // sub_51A960 (__stdcall player, mask; sub_4C8D10): the trijob state 0x34D5 of the mask to the
 // player.
 void GObjPC_SendTrijobState(CGObjChar* pPC, DWORD dwMask);
+
+// ---------------------------------------------------------------------------------------------
+// Provided by GS35 (CGObjPC) and the siege parts (the NPC requests, GS30b).
+
+// sub_4E7210 (slot in dl, repair points in ecx, player in esi, gold pushed; sub_4C7AF0): the
+// repair of the inventory slot is paid and sent.
+void GObjPC_ApplyRepair(CGObjChar* pPC, BYTE bySlot, int nRepair, __int64 nGold);
+// sub_4ED910 (__stdcall player; sub_4C8130): the request of interaction 18, 0 on failure.
+BOOL GObjPC_Sub4ED910(CGObjChar* pPC);
+// sub_4EDD20 (win in ecx; player, slot, RefItemID, count, reward pushed; sub_4C7E20): the gacha
+// item of the slot is exchanged for the reward, 0 on failure.
+struct RefGachaItemSetRow;
+BOOL GObjPC_ExchangeGachaItem(BOOL bWin, CGObjChar* pPC, BYTE bySlot, DWORD dwRefItemID,
+                              WORD wCount, const RefGachaItemSetRow* pReward);
+// sub_4E1A30 / sub_4E1AD0 (player in eax, the job's data +0x40 in edi; sub_4C8180): the loaded
+// chest / avatar inventory to the player.
+BOOL GObjPC_OnChestLoaded(CGObjChar* pPC, PCData* pData);
+BOOL GObjPC_OnAvatarInventoryLoaded(CGObjChar* pPC, PCData* pData);
+// GS31: sub_4CC5D0 / sub_4CC9D0 (GameRefDataLookup2.h, the gacha rewards).
+const RefGachaItemSetRow* GameReferenceData_RollLoseReward(CGameReferenceData* pRef,
+                                                           DWORD dwKey, WORD wRoll);
+const RefGachaItemSetRow* GameReferenceData_FindWinReward(CGameReferenceData* pRef, DWORD dwKey,
+                                                          DWORD dwItemKey);
+// GS31: sub_4CC460 (GameRefDataLookup2.h): the event zone of the name, NULL without one.
+const BYTE* GameReferenceData_FindEventZoneByName(CGameReferenceData* pRef,
+                                                  const std::string& strName);
+// sub_6353F0 (__stdcall manager, fortress ID; guild in edi; sub_4C93D0): the fortress of the ID
+// and the guild (0: FALSE) pass the owner checks of sub_61D280.
+class CSiegeFortressMgr;
+BOOL SiegeFortressMgr_Sub6353F0(CSiegeFortressMgr* pMgr, DWORD dwFortressID, DWORD dwGuildID);
+// sub_635440 (__stdcall manager, fortress ID; guild in esi; sub_4C93D0): sub_61D300 of the
+// fortress for the guild (0: FALSE).
+BOOL SiegeFortressMgr_Sub635440(CSiegeFortressMgr* pMgr, DWORD dwFortressID, DWORD dwGuildID);
+// sub_6353C0 (fortress ID in eax; __stdcall manager, kind; sub_4C93D0): sub_620310 of the
+// fortress with the kind (1, 2 or 4), FALSE without the fortress.
+BOOL SiegeFortressMgr_Sub6353C0(CSiegeFortressMgr* pMgr, DWORD dwFortressID, int nKind);
+// Slot 405 (+0x654) of a siege structure (sub_4C95C0).
+WORD GObjStruct_Slot405(CGObj* pStruct);
