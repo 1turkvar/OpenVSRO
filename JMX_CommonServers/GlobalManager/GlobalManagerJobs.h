@@ -12,6 +12,7 @@
 #include "ServerFramework/OverlapJob.h"
 #include "ServerFramework/ServerBody.h"
 #include "ServerFramework/ServerProcessMain.h"
+#include "BSLib/Util/DateTimeUtil.h"
 
 class CMsg;
 
@@ -24,11 +25,6 @@ class CMsg;
 class CGlobalManagerMainProcess;
 extern CGlobalManagerMainProcess* g_pGlobalManagerProcess;
 
-// sub_422570: "%d-%d-%d %d:%d:%d" of the time (StringCchPrintf into 256 characters; asserts
-// instead of assigning when it does not fit).
-void GM_FormatTimestamp(std::string* pstrOut, const TIMESTAMP_STRUCT* pTime);
-// sub_422620 (not referenced): the local time with fraction 0.
-void GM_GetLocalTimestamp(TIMESTAMP_STRUCT* pTime);
 
 // ---------------------------------------------------------------------------------------------
 // COverlapJob_CheckCharName (0x4C bytes): 0x620B from a shard, "exec _CheckCharName" on the

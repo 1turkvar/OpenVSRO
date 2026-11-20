@@ -14,11 +14,10 @@
 #include "ShardManager/AQDBLoaders.h"
 #include "ShardManager/Guild.h"
 #include "ShardManager/ShardExtern.h"
+#include "BSLib/Util/DateTimeUtil.h"
 
 using ServerFramework::CMassiveMsg;
 
-// Provided by the GlobalManager jobs (GM_FormatTimestamp, SR_ShardManager 0x46fc50).
-void GM_FormatTimestamp(std::string* pstrOut, const TIMESTAMP_STRUCT* pTime);
 
 enum
 {

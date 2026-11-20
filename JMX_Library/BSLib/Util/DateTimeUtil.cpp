@@ -80,3 +80,28 @@ DWORD GetLocalTimeAsSmallDateTime()
     DWORD dwMinuteOfDay = dwMinutes - dwDays * 1440;
     return ((DWORD)(WORD)dwDays << 16) | (WORD)dwMinuteOfDay;
 }
+
+void GM_FormatTimestamp(std::string* pstrOut, const TIMESTAMP_STRUCT* pTime)
+{
+    char szText[256];
+    if (FAILED(StringCchPrintfA(szText, 256, "%d-%d-%d %d:%d:%d", pTime->year, pTime->month,
+                                pTime->day, pTime->hour, pTime->minute, pTime->second)))
+    {
+        BSAssertFail();
+        return;
+    }
+    pstrOut->assign(szText, strlen(szText));
+}
+
+void GM_GetLocalTimestamp(TIMESTAMP_STRUCT* pTime)
+{
+    SYSTEMTIME st;
+    GetLocalTime(&st);
+    pTime->year = st.wYear;
+    pTime->month = st.wMonth;
+    pTime->day = st.wDay;
+    pTime->hour = st.wHour;
+    pTime->minute = st.wMinute;
+    pTime->second = st.wSecond;
+    pTime->fraction = 0;
+}

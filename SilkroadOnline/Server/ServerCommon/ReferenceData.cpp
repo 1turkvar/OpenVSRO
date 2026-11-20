@@ -11,6 +11,7 @@
 #include "ServerCommon/RefDataQuest.h"
 #include "ServerCommon/RefDataTeleport.h"
 #include "ServerFramework/ServerDataExtern.h"
+#include "BSLib/Util/DateTimeUtil.h"
 
 CReferenceData* g_pReferenceData = NULL;
 
@@ -255,20 +256,6 @@ static __int64 RefData_TimestampDiffSeconds(const TIMESTAMP_STRUCT& tsFrom,
     return at[1] - at[0];
 }
 
-// GM_GetLocalTimestamp (0x41b490): the local time, fraction 0.
-static void RefData_GetLocalTimestamp(TIMESTAMP_STRUCT& ts)
-{
-    SYSTEMTIME st;
-    GetLocalTime(&st);
-    ts.year = st.wYear;
-    ts.month = st.wMonth;
-    ts.day = st.wDay;
-    ts.hour = st.wHour;
-    ts.minute = st.wMinute;
-    ts.second = st.wSecond;
-    ts.fraction = 0;
-}
-
 // The row is kept when its end time is not past.
 int RefRow_Read(CRefRow& row, RefServerEvent& r)
 {
@@ -279,7 +266,7 @@ int RefRow_Read(CRefRow& row, RefServerEvent& r)
     row >> r.ID >> r.b08 >> r.dw0C >> r.str10 >> r.tsBegin >> r.tsEnd >> r.b4C >> r.b4D >> r.w4E >>
         dwDropped >> r.b50 >> r.dw54 >> r.b58;
     TIMESTAMP_STRUCT tsNow;
-    RefData_GetLocalTimestamp(tsNow);
+    GM_GetLocalTimestamp(&tsNow);
     return RefData_TimestampDiffSeconds(r.tsEnd, tsNow) <= 0;
 }
 

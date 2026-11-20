@@ -1,6 +1,7 @@
 #pragma once
 
 #include <windows.h>
+#include <sqltypes.h>
 #include <string>
 
 // Date and time helpers for dialogs (date and time picker pairs) and logs.
@@ -24,3 +25,11 @@ std::string Time_FormatLocalDateTime(const SYSTEMTIME* pst);
 // GetLocalTimeAsSmallDateTime (0x47b660): the current local time as an SQL smalldatetime
 // (days since 1900-01-01 in the high word, minute of the day in the low word).
 DWORD GetLocalTimeAsSmallDateTime();
+
+// GM_FormatTimestamp (GlobalManager sub_422570, SR_ShardManager 0x46fc50): "%d-%d-%d %d:%d:%d"
+// of the time (StringCchPrintf into 256 characters; asserts instead of assigning when it does
+// not fit).
+void GM_FormatTimestamp(std::string* pstrOut, const TIMESTAMP_STRUCT* pTime);
+// GM_GetLocalTimestamp (GlobalManager sub_422620, SR_ShardManager 0x41b490): the local time with
+// fraction 0.
+void GM_GetLocalTimestamp(TIMESTAMP_STRUCT* pTime);
