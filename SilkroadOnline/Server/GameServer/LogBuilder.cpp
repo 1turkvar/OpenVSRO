@@ -314,6 +314,96 @@ bool CLogBuilder::PostItemLog(_LogItem* pLog)
     return pMain->PostJobToTask(pJob, pTask);
 }
 
+bool CLogBuilder::PostSiegeFortressLog(_LogSiegeFortress* pLog)
+{
+    AQ_LogWriter* pJob = AQ_LogWriter::Alloc();
+    if (!pJob->InitSiegeFortress(*pLog))
+    {
+        pJob->ReturnToPool();
+        return false;
+    }
+    CMainProcess* pMain = GetSingleton_CMainProcess();
+    CTask* pTask = pMain->m_apOverlapTask[4];
+    if (!pTask)
+    {
+        pJob->ReturnToPool();
+        return false;
+    }
+    return pMain->PostJobToTask(pJob, pTask);
+}
+
+bool CLogBuilder::PostServerEventLog(_LogServerEvent* pLog)
+{
+    AQ_LogWriter* pJob = AQ_LogWriter::Alloc();
+    if (!pJob->InitServerEvent(*pLog))
+    {
+        pJob->ReturnToPool();
+        return false;
+    }
+    CMainProcess* pMain = GetSingleton_CMainProcess();
+    CTask* pTask = pMain->m_apOverlapTask[5];
+    if (!pTask)
+    {
+        pJob->ReturnToPool();
+        return false;
+    }
+    return pMain->PostJobToTask(pJob, pTask);
+}
+
+// ---------------------------------------------------------------------------------------------
+// Fortress, server event and schedule logs
+
+void CLogBuilder::LogSiegeFortress(DWORD dwFortressID, const char* pszDesc, BYTE byOperation,
+                                   DWORD dw10, DWORD dw14, DWORD dw18)
+{
+    if (!dwFortressID)
+        return;
+    _LogSiegeFortress log;
+    log.m_by0C = byOperation;
+    log.m_dwFortressID = dwFortressID;
+    log.m_dw10 = dw10;
+    log.m_dw14 = dw14;
+    log.m_dw18 = dw18;
+    if (pszDesc)
+        log.m_str1C.assign(pszDesc, strlen(pszDesc));
+    PostSiegeFortressLog(&log);
+}
+
+void CLogBuilder::LogServerEvent(DWORD dwEventID, const char* pszDesc)
+{
+    if (!dwEventID)
+        return;
+    _LogServerEvent log;
+    log.m_dwEventID = dwEventID;
+    log.m_by0C = 4;
+    if (pszDesc)
+        log.m_str10.assign(pszDesc, strlen(pszDesc));
+    PostServerEventLog(&log);
+}
+
+void CLogBuilder::LogSchedule(std::string str08, DWORD dw24, std::string str28, DWORD dw44,
+                              std::string str48)
+{
+    AQ_LogWriter* pJob = AQ_LogWriter::Alloc();
+    _LogSchedule log;
+    log.m_str08.assign(str08, 0, std::string::npos);
+    log.m_dw24 = dw24;
+    log.m_str28.assign(str28, 0, std::string::npos);
+    log.m_dw44 = dw44;
+    log.m_str48.assign(str48, 0, std::string::npos);
+    if (!pJob->InitSchedule(log))
+    {
+        pJob->ReturnToPool();
+        return;
+    }
+    CMainProcess* pMain = GetSingleton_CMainProcess();
+    CTask* pTask = pMain->m_apOverlapTask[6];
+    if (pTask)
+        pMain->PostJobToTask(pJob, pTask);
+    else
+        pJob->ReturnToPool();
+}
+
 // ---------------------------------------------------------------------------------------------
 // Char logs
 

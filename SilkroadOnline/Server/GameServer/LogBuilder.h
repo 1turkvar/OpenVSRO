@@ -12,6 +12,8 @@ class CGObjPC;
 class CGItem;
 class _LogChar;
 class _LogItem;
+class _LogSiegeFortress;
+class _LogServerEvent;
 class openmarket_goods;
 struct STORAGE_UPDATE;
 
@@ -46,6 +48,18 @@ public:
     // goods (0xA3 .. 0xA8; nothing for others than players).
     void LogOpenMarketGoods(BYTE byOperation, CGObjPC* pPC, openmarket_goods* pGoods);
 
+    // sub_46B860 (fortress ID in edi, description in esi; operation, three values pushed): an
+    // _LogSiegeFortress (nothing for fortress ID 0); overlap task 4.
+    void LogSiegeFortress(DWORD dwFortressID, const char* pszDesc, BYTE byOperation, DWORD dw10,
+                          DWORD dw14, DWORD dw18);
+    // sub_46B980 (event ID in edi, description in esi; ProcessingNotifyMsg_CompletionAndReward):
+    // an _LogServerEvent with the value 4 (nothing for event ID 0); overlap task 5.
+    void LogServerEvent(DWORD dwEventID, const char* pszDesc);
+    // sub_46BA90 (__stdcall, the strings by value; CGameSJ_* slots 5 / 7): an _LogSchedule;
+    // overlap task 6. The job is taken from the pool before the record is built.
+    void LogSchedule(std::string str08, DWORD dw24, std::string str28, DWORD dw44,
+                     std::string str48);
+
     // sub_466E70 (character in ecx, string in esi): the trijob of slot 71.
     static void GetJobName(CGObjChar* pChar, std::string* pstrName);
     // sub_466EC0 (state in al, string in ecx): the murder state.
@@ -67,6 +81,10 @@ private:
     // no task.
     static bool PostCharLog(_LogChar* pLog);
     static bool PostItemLog(_LogItem* pLog);
+    // sub_46B920 / sub_46BA30 (__stdcall): the same for the fortress (task 4) and server event
+    // (task 5) records.
+    static bool PostSiegeFortressLog(_LogSiegeFortress* pLog);
+    static bool PostServerEventLog(_LogServerEvent* pLog);
 
     // The detail builders. Pending (GS15b, not defined yet): FillCharLog and FillItemLog.
     // sub_467100 (record in ecx, description in edx, player pushed; 0x13cb bytes): the detail
