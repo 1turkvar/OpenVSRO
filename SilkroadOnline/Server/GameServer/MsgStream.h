@@ -34,11 +34,11 @@ public:
     // sub_4CBDE0 (stream in edi, buffer in esi; CGObjPC::vf391): the stream works on the data
     // buffer (its read position +8, size +C, capacity +10; asserts a buffer without capacity
     // and takes its data anyway).
-    void Attach(GAME_DATA_BUFFER* pBuffer);
+    void AttachBuffer(GAME_DATA_BUFFER* pBuffer);
     // sub_4CBE20 (buffer in ebx, stream in esi; CGObjPC::vf391, sub_5C8D40): the positions go
     // back to the buffer (a size out of 0 .. capacity - 1 is asserted and stored anyway), and the
     // stream lets everything go.
-    void Detach(GAME_DATA_BUFFER* pBuffer);
+    void DetachBuffer(GAME_DATA_BUFFER* pBuffer);
 
 public:
     void*   m_pSource;      // +14 the packet / buffer object

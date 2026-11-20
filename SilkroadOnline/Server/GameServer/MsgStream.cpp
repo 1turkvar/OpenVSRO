@@ -42,7 +42,7 @@ void CMsgStream::Detach(CMsg* pMsg)
     m_pBuffer = NULL;
 }
 
-void CMsgStream::Attach(GAME_DATA_BUFFER* pBuffer)
+void CMsgStream::AttachBuffer(GAME_DATA_BUFFER* pBuffer)
 {
     m_pSource = pBuffer;
     m_nWritePos = pBuffer->nSize;
@@ -54,7 +54,7 @@ void CMsgStream::Attach(GAME_DATA_BUFFER* pBuffer)
     m_pBuffer = pBuffer->pData;
 }
 
-void CMsgStream::Detach(GAME_DATA_BUFFER* pBuffer)
+void CMsgStream::DetachBuffer(GAME_DATA_BUFFER* pBuffer)
 {
     if ((DWORD)m_nReadPos != pBuffer->dw08)
         pBuffer->dw08 = (DWORD)m_nReadPos;
