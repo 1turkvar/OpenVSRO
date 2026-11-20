@@ -5,6 +5,7 @@
 #include "ServerCommon/InstanceRecords.h"
 #include "ServerCommon/RefDataObj.h"
 #include "GameServer/GObjFactory.h"
+#include "GameServer/OpenMarket.h"
 
 namespace
 {
@@ -182,4 +183,90 @@ WORD CGItemExpendable::vf317(DWORD dwArg1, DWORD dwArg2)
     if (IsBullet() == 1 && dwArg2 == 7)
         return 1;
     return 0x180E;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Searches of the service set
+
+BOOL GObjServiceSet_HasOtherKind11(GOBJ_SERVICE_SET* pSet, int nValue)
+{
+    for (std::set<GOBJ_SERVICE_ENTRY*>::iterator it = pSet->setEntry.begin();
+         it != pSet->setEntry.end(); ++it)
+    {
+        CGServiceItem* pItem = (*it)->pItem;
+        if (GServiceItem_GetKind(pItem) == 11 && GServiceItem_Slot27(pItem) != nValue)
+            return TRUE;
+    }
+    return FALSE;
+}
+
+BOOL GObjServiceSet_HasKind10(GOBJ_SERVICE_SET* pSet, int nValue)
+{
+    for (std::set<GOBJ_SERVICE_ENTRY*>::iterator it = pSet->setEntry.begin();
+         it != pSet->setEntry.end(); ++it)
+    {
+        CGServiceItem* pItem = (*it)->pItem;
+        if (GServiceItem_GetKind(pItem) == 10 && GServiceItem_Slot29(pItem) == nValue)
+            return TRUE;
+    }
+    return FALSE;
+}
+
+GOBJ_SERVICE_ENTRY* GObjServiceSet_FindKind5(GOBJ_SERVICE_SET* pSet, int nValue29, int nValue30)
+{
+    for (std::set<GOBJ_SERVICE_ENTRY*>::iterator it = pSet->setEntry.begin();
+         it != pSet->setEntry.end(); ++it)
+    {
+        GOBJ_SERVICE_ENTRY* pEntry = *it;
+        if (GServiceItem_GetKind(pEntry->pItem) == 5 &&
+            GServiceItem_Slot29(pEntry->pItem) == nValue29 &&
+            GServiceItem_Slot30(pEntry->pItem) == nValue30)
+        {
+            return pEntry;
+        }
+    }
+    return NULL;
+}
+
+int GObjPC_ServiceSetCall655BE0(CGObjPC* pPC, int nArg1, int nArg2, int nArg3, int nArg4,
+                                int nArg5, int nArg6, int nArg7, int nArg8, __int64 nID64,
+                                int nArg11)
+{
+    if (!GObjPC_GetServiceSet(pPC))
+        return 0;
+    return GObjServiceSet_Sub655BE0(GObjPC_GetServiceSet(pPC), nArg1, nArg2, nArg3, nArg4, nArg5,
+                                    nArg6, nArg7, nArg8, nID64, nArg11);
+}
+
+int GObjPC_ServiceSetCall656570(CGObjPC* pPC, BYTE byKind)
+{
+    if (!GObjPC_GetServiceSet(pPC))
+        return 0;
+    return GObjServiceSet_Sub656570(GObjPC_GetServiceSet(pPC), byKind);
+}
+
+BOOL GObjPC_HasServiceKind10(CGObjPC* pPC, int nValue)
+{
+    if (!GObjPC_GetServiceSet(pPC))
+        return FALSE;
+    return GObjServiceSet_HasKind10(GObjPC_GetServiceSet(pPC), nValue);
+}
+
+BOOL GObjPC_HasServiceKind5(CGObjPC* pPC, int nValue29, int nValue30)
+{
+    if (!GObjPC_GetServiceSet(pPC))
+        return FALSE;
+    return GObjServiceSet_FindKind5(GObjPC_GetServiceSet(pPC), nValue29, nValue30) != NULL;
+}
+
+DWORD GObjPC_Sub49A1B0(const BYTE* pBlock)
+{
+    const BYTE* pObj = *(const BYTE* const*)(pBlock + 0x1F0);
+    if (!pObj)
+        return 0;
+    const BYTE* pRef = *(const BYTE* const*)(pObj + 0x18);
+    if (!pRef)
+        return 0;
+    const BYTE* p8 = *(const BYTE* const*)(pRef + 8);
+    return **(const DWORD* const*)(p8 + 0x4A4);
 }

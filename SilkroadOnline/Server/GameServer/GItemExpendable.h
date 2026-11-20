@@ -134,3 +134,39 @@ CGItemExpendable* GItemExpendablePool_Pop();
 void GItemExpendablePool_Grow();
 // sub_4A0CE0 (item in eax): the expendable goes back to the pool.
 void GItemExpendablePool_Push(CGObj* pItem);
+
+// ---------------------------------------------------------------------------------------------
+// Searches of the service set of a player (slot 374, OpenMarket.h).
+
+struct GOBJ_SERVICE_SET;
+struct GOBJ_SERVICE_ENTRY;
+
+// sub_49A1D0 (set in eax; CGItemExpendable::vf309): TRUE when a service of kind 11 has a
+// slot 27 value other than nValue.
+BOOL GObjServiceSet_HasOtherKind11(GOBJ_SERVICE_SET* pSet, int nValue);
+// sub_49A260 (set in eax, value in ebx): TRUE when a service of kind 10 has the slot 29 value.
+BOOL GObjServiceSet_HasKind10(GOBJ_SERVICE_SET* pSet, int nValue);
+// sub_49A2F0 (set in eax; CGObjPC::vf177 .. vf180 ...): the first entry of kind 5 with the
+// slot 29 / slot 30 values, NULL when there is none.
+GOBJ_SERVICE_ENTRY* GObjServiceSet_FindKind5(GOBJ_SERVICE_SET* pSet, int nValue29, int nValue30);
+// sub_49A390 (player in esi, 11 arguments): sub_655BE0 on the service set, 0 without one.
+int GObjPC_ServiceSetCall655BE0(CGObjPC* pPC, int nArg1, int nArg2, int nArg3, int nArg4,
+                                int nArg5, int nArg6, int nArg7, int nArg8, __int64 nID64,
+                                int nArg11);
+// sub_49A400 (player in esi, kind in bl): sub_656570 on the service set, 0 without one.
+int GObjPC_ServiceSetCall656570(CGObjPC* pPC, BYTE byKind);
+// sub_49A430 (player in esi, value in ebx; CUsedItemLimit::vf07): GObjServiceSet_HasKind10 on
+// the service set, 0 without one.
+BOOL GObjPC_HasServiceKind10(CGObjPC* pPC, int nValue);
+// sub_49A460 (player in esi; CUsedItemLimit::vf07): GObjServiceSet_FindKind5 found an entry.
+BOOL GObjPC_HasServiceKind5(CGObjPC* pPC, int nValue29, int nValue30);
+// sub_49A1B0 (block in eax; CGItemExpendable::vf307 with player +0xA30, sub_4AE590): the
+// DWORD at the reference of the object the block points to (+0x1F0, its +0x18, then +8 and
+// the pointer at +0x4A4), 0 without one.
+DWORD GObjPC_Sub49A1B0(const BYTE* pBlock);
+
+// Provided by the service set part (0x655BE0, 0x656570; GS90 range).
+int GObjServiceSet_Sub655BE0(GOBJ_SERVICE_SET* pSet, int nArg1, int nArg2, int nArg3, int nArg4,
+                             int nArg5, int nArg6, int nArg7, int nArg8, __int64 nID64,
+                             int nArg11);
+int GObjServiceSet_Sub656570(GOBJ_SERVICE_SET* pSet, BYTE byKind);
