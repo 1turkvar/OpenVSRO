@@ -145,7 +145,7 @@ WORD CBuyBackList::BuyBack(CGObjPC* pPC, CMsg* pMsg)
     if (!pGItem)
         return 0x1842;
 
-    AQ_StorageUpdater updater;
+    STORAGE_UPDATE updater;
     updater.m_bySlot = bySlot;
     updater.m_pPC = pPC;
     updater.m_byOperation = 0x22;
@@ -162,7 +162,7 @@ WORD CBuyBackList::BuyBack(CGObjPC* pPC, CMsg* pMsg)
     m_vecItems.erase(m_vecItems.begin() + byIndex);
 
     CGameDBJob* pJob = GameDBJob_Alloc();
-    if (updater.Init(pJob) && GameDBJob_Post(pJob, 1))
+    if (StorageUpdate_InitJob(&updater, pJob) && GameDBJob_Post(pJob, 1))
     {
         Manager_D6A94C_OnStorageUpdated(GetSingleton_D6A94C(), &updater);
         return 1;

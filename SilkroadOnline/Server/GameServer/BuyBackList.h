@@ -6,6 +6,7 @@
 
 #include "BSLib/BSDebug.h"
 #include "ServerCommon/InstanceRecords.h"
+#include "GameServer/StorageUpdate.h"
 
 class CMsg;
 class CGObjPC;
@@ -84,35 +85,9 @@ void InstanceItem_WriteExtra(CInstanceItem* pItem, CByteStream* pStream, int nMo
 // Provided by the AQ job part: the storage update of an inventory operation (0x22: buy back).
 
 class CGameDBJob;
-// The frame of sub_42AAE0 leaves 0x13C bytes for it with the 64-bit values at +50 / +58.
-#pragma pack(push, 4)
-class AQ_StorageUpdater
-{
-public:
-    AQ_StorageUpdater();                        // sub_42F9F0
-    ~AQ_StorageUpdater();                       // sub_42F910
-    BOOL Init(CGameDBJob* pJob);                // AQ_StorageUpdater::Init
-
-    BYTE        m_byOperation;  // +00 0x22 buy back, 0xFF failed
-    BYTE        m_ab01[3];
-    BYTE        m_bySlot;       // +04
-    BYTE        m_ab05;
-    WORD        m_wCount;       // +06
-    BYTE        m_ab08[8];
-    BYTE        m_byIndex;      // +10
-    BYTE        m_ab11[0x17];
-    CGObjPC*    m_pPC;          // +28
-    CGObjPC*    m_pPC2;         // +2C
-    BYTE        m_ab30[0x20];
-    __int64     m_nValue;       // +50
-    __int64     m_nItemSerial;  // +58
-    BYTE        m_ab60[0xDC];   // size guessed from the stack frame of sub_42AAE0
-};
-#pragma pack(pop)
-
-C_ASSERT(FIELD_OFFSET(AQ_StorageUpdater, m_pPC) == 0x28);
-C_ASSERT(FIELD_OFFSET(AQ_StorageUpdater, m_nValue) == 0x50);
-C_ASSERT(sizeof(AQ_StorageUpdater) == 0x13C);
+// AQ_StorageUpdater::Init of the analysis (the update in ecx, the job pushed): fills the job from
+// the update (STORAGE_UPDATE, StorageUpdate.h); FALSE on failure.
+BOOL StorageUpdate_InitJob(STORAGE_UPDATE* pUpdate, CGameDBJob* pJob);
 
 // sub_459E20: a new job of the game's database thread; slot 3 (+0xC, the job pushed) gives it
 // back; sub_4E7350 (job in eax, 1) posts it (FALSE on failure).
@@ -121,7 +96,7 @@ void GameDBJob_Release(CGameDBJob* pJob);
 BOOL GameDBJob_Post(CGameDBJob* pJob, int nOne);
 // sub_468BB0 (the updater in ecx, after the getter of 0xD6A94C): the update is handed on.
 class CManager_D6A94C;
-void Manager_D6A94C_OnStorageUpdated(CManager_D6A94C* pMgr, AQ_StorageUpdater* pUpdater);
+void Manager_D6A94C_OnStorageUpdated(CManager_D6A94C* pMgr, STORAGE_UPDATE* pUpdate);
 
 // ---------------------------------------------------------------------------------------------
 // Provided by GS34 / GS41 (CGObjPC), GS20 (CGObjFactory) and the inventory part
@@ -137,7 +112,7 @@ BYTE Inventory_FindFreeSlot(CPCInventory* pInventory, int nKind);
 // sub_4B7E90 (inventory in esi; slot, item): puts the item into the slot.
 void Inventory_PutItem(CPCInventory* pInventory, BYTE bySlot, CGItem* pItem);
 // sub_4B81E0 (inventory in esi; updater, 1): undoes the operation of a failed update.
-void Inventory_UndoUpdate(CPCInventory* pInventory, AQ_StorageUpdater* pUpdater, int nOne);
+void Inventory_UndoUpdate(CPCInventory* pInventory, STORAGE_UPDATE* pUpdate, int nOne);
 // The character record of a player (+0x34).
 inline CInstancePC* GObjPC_GetRecord(CGObjPC* pPC)
 {
