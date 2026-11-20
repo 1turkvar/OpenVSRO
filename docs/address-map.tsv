@@ -5788,6 +5788,7 @@ SR_GameServer	0x411270	CEventArg::scalar_deleting_dtor	CEventArg::~CEventArg
 SR_GameServer	0x4112e0	sub_4112E0	GOBJ_SPAWN_X::GOBJ_SPAWN_X
 SR_GameServer	0x411370	sub_411370	GOBJ_SPAWN_INFO::GOBJ_SPAWN_INFO
 SR_GameServer	0x4113f0	sub_4113F0	GOBJ_SPAWN_X::~GOBJ_SPAWN_X
+SR_GameServer	0x4115d0	sub_4115D0	CopyPlace
 SR_GameServer	0x4116c0	sub_4116C0	CGame::CountActiveRegions
 SR_GameServer	0x411780	sub_411780	CGame::IsGameServerOnline
 SR_GameServer	0x4117e0	sub_4117E0	CGame::AddObject
@@ -5879,13 +5880,13 @@ SR_GameServer	0x41bba0	sub_41BBA0	MapInsertIfAbsent
 SR_GameServer	0x41bbe0	sub_41BBE0	MapDetachValue
 SR_GameServer	0x41bc40	sub_41BC40	GetSingleton_CGameAI
 SR_GameServer	0x41bc60	sub_41BC60	GetSingleton_CLobby
-SR_GameServer	0x41bc80	sub_41BC80	GetSingleton_D6A950
+SR_GameServer	0x41bc80	sub_41BC80	GetSingleton_COverlappedJobMgr
 SR_GameServer	0x41bca0	sub_41BCA0	GetSingleton_CGObjFactory
 SR_GameServer	0x41be90	sub_41BE90	CScheduledCallbacker::CScheduledCallbacker
 SR_GameServer	0x41bee0	CScheduledCallbacker_CGame_K::dtor	CScheduledCallbacker::~CScheduledCallbacker
 SR_GameServer	0x41bf50	sub_41BF50	CScheduledCallbacker::Register
 SR_GameServer	0x41cd50	sub_41CD50	MapDetachValue
-SR_GameServer	0x41ce40	sub_41CE40	GetSingleton_D6A94C
+SR_GameServer	0x41ce40	sub_41CE40	GetSingleton_CLogBuilder
 SR_GameServer	0x41ce60	sub_41CE60	GetSingleton_D6A998
 SR_GameServer	0x41ce80	sub_41CE80	GetSingleton_D6A9A0
 SR_GameServer	0x41cea0	sub_41CEA0	GetSingleton_CTrainingCampManager
@@ -5931,7 +5932,7 @@ SR_GameServer	0x427c60	sub_427C60	CGMsgFilter::CGMsgFilter
 SR_GameServer	0x427d20	sub_427D20	CGMsgFilter::~CGMsgFilter
 SR_GameServer	0x427d90	sub_427D90	CGMsgFilter::Initialize
 SR_GameServer	0x4296a0	sub_4296A0	CGMsgFilter::Filter
-SR_GameServer	0x429f00	sub_429F00	CObservable::RemoveObserver
+SR_GameServer	0x429f00	sub_429F00	CPublisher::RemoveObserver
 SR_GameServer	0x429f50	CObserver::vf01	CObserver::Detach
 SR_GameServer	0x42a3f0	sub_42A3F0	CBuyBackItem::CBuyBackItem
 SR_GameServer	0x42a5c0	sub_42A5C0	BuyBackItem_Init
@@ -6145,6 +6146,7 @@ SR_GameServer	0x442050	AQ_BrutalQuery::vf02	AQ_BrutalQuery::ReleaseId
 SR_GameServer	0x442070	sub_442070	AQ_BrutalQuery::Init
 SR_GameServer	0x4420c0	sub_4420C0	AQ_BrutalQuery::Post
 SR_GameServer	0x442120	sub_442120	AQ_BrutalQuery::Post
+SR_GameServer	0x442370	sub_442370	GetSingleton_CTradeMgr
 SR_GameServer	0x44a250	sub_44A250	GS_FormatTimestamp
 SR_GameServer	0x44a830	sub_44A830	ItemEntry_SetSlots
 SR_GameServer	0x44a9a0	sub_44A9A0	CharData_SetItemSlots
