@@ -2,7 +2,9 @@
 
 #include "BSLib/DB/Database.h"
 #include "ServerCommon/InstanceRecords.h"
+#include "ServerFramework/ServerDataExtern.h"
 #include "ServerCommon/ShardDB.h"
+#include "GameServer/AQCharData.h"
 #include "GameServer/AQGameJobs.h"
 #include "GameServer/GameExtern.h"
 #include "GameServer/GameServerExtern.h"
