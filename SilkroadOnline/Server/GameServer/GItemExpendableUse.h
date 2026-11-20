@@ -74,8 +74,8 @@ int GObjPC_RegisterTimedJob(CGObjChar* pPC, int nKind, DWORD dwRefID, DWORD dwEn
                             __int64 nItemID, int nArg12);
 // CGObjPC slot 374 (+0x5D8): the timed job manager, NULL without one.
 void* GObjPC_GetTimedJobMgr(CGObjChar* pPC);
-// CGItem slot 319 (+0x4FC, CGItem::vf319 0x48F6D0): the 64-bit ID of the item.
-__int64 GItem_Slot319(CGItem* pItem);
+// CGItem slot 319 (+0x4FC, CGItem::vf319 0x48F6D0): CGItem::GetSerial, GItem.h.
+
 // sub_4F2A80 (player in ecx, code name in eax): registers the item in the collection book.
 BOOL GObjPC_RegisterCollectionBookItem(CGObjChar* pPC, const char* pszCodeName);
 // sub_4E4D00 (player in eax, value in esi, 0 pushed).
@@ -101,12 +101,10 @@ BYTE BufCharacterStatus_GetKind(const sDataStream* pStream);
 // Provided by GS59: sub_580900 (name in ecx, manager pushed): the quest of the code name (DWORD
 // +4 its ID), NULL without one.
 const BYTE* QuestManager_FindQuestByName(const char* pszName, Quest::CQuestManager* pMgr);
-// Provided by GS22 (GItemMonsterCapsule.h): sub_495690 (reference data in eax, name in edi):
-// the skill (DWORD +4 its ID, +0x280 the pointer to its duration in ms), NULL without one.
-const RefSkill* GameReferenceData_FindSkillByCodeName(CGameReferenceData* pRef,
-                                                      const std::string& strCodeName);
-// Provided by GS22 (GItemCOSSummoner.h): sub_4B84F0 (inventory +0x1C10 in esi, __stdcall).
-BYTE Inventory_FindItemSlot(void* pInventory, CGItem* pItem, BYTE byFirstSlot);
+// sub_495690 GameReferenceData_FindSkillByCodeName (the skill: DWORD +4 its ID, +0x280 the
+// pointer to its duration in ms): GItemMonsterCapsule.h. sub_4B84F0 (inventory +0x1C10 in esi):
+// GStorage_FindItemSlotFrom, GStorageOP.h.
+
 // Provided by GS91: slot 5 (+0x14) of the timed job manager of a player (8 arguments pushed):
 // the notice of an item timed job (0x79 / 0x6E).
 void TimedJobMgr_NotifyItemJob(void* pMgr, DWORD dwOp, BYTE bySlot, BYTE byValue,

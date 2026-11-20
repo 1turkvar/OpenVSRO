@@ -22,7 +22,7 @@ public:
     CGItemCOSSummoner();
     virtual ~CGItemCOSSummoner();
 
-    // Provided by GS24: sub_4A2EF0 (shared with CGItemMonsterCapsule).
+    // sub_4A2EF0 (GItemStorage.cpp; shared with CGItemStorage and CGItemMonsterCapsule).
     virtual void Reset();                                                   // 0
     // CGItemCOSSummoner::vf213 (0x492BB0, GItemContainer.cpp): back to s_Pool.
     virtual void vf213(CGObj** ppObj);                                      // 213

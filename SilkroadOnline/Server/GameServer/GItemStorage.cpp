@@ -5,6 +5,9 @@
 #include "ServerCommon/InstanceRecords.h"
 #include "ServerCommon/RefDataObj.h"
 #include "GameServer/CharData.h"
+#include "GameServer/GItem.h"
+#include "GameServer/GItemCOSSummoner.h"
+#include "GameServer/GItemMonsterCapsule.h"
 
 CChunkAllocatorST<CGItemStorage> g_GItemStoragePool(NULL, 0, 500, "CGItemStorage");
 
@@ -19,17 +22,27 @@ inline const RefObjItem* GItemStorage_GetRefItem(CGItem* pItem)
 
 }
 
+// The CGStorage member is constructed (sub_4B74E0) and destroyed by the compiler.
 CGItemStorage::CGItemStorage()
 {
-    GStorage_Construct(GetStorage());
 }
 
 CGItemStorage::~CGItemStorage()
 {
-    GStorage_Destruct(GetStorage());
 }
 
 void CGItemStorage::Reset()
+{
+    CGItemContainer::Reset();
+}
+
+// sub_4A2EF0 is slot 0 of CGItemCOSSummoner and CGItemMonsterCapsule too.
+void CGItemCOSSummoner::Reset()
+{
+    CGItemContainer::Reset();
+}
+
+void CGItemMonsterCapsule::Reset()
 {
     CGItemContainer::Reset();
 }
@@ -62,7 +75,7 @@ void CGItemStorage::vf213(CGObj** ppObj)
 
 void CGItemStorage::Release()
 {
-    GStorage_Clear(GetStorage());
+    m_Storage.Clear();
     CGItemContainer::Release();
 }
 
@@ -90,10 +103,9 @@ BOOL CGItemStorage::LoadEmptyStorage(__int64 nID64)
 
 int CGItemStorage::CountStoredItems()
 {
-    BYTE* pStorage = m_Storage;
-    if (!*(DWORD*)(pStorage + 0x14) || *(int*)(pStorage + 0x18) == -1)
+    if (!m_Storage.m_pOwner || m_Storage.m_nType == -1)
         return -1;
-    return GStorage_CountItemsHasSameRefObj((CGItem*)this, GetStorage(), 1, 0, 0, 0);
+    return GStorage_CountItemsHasSameRefObj(GetStorage(), 1, 0, 0, NULL);
 }
 
 // sub_4A2D70
@@ -125,8 +137,8 @@ BOOL PCDataItemEntry_Apply(CGItem* pItem, PCDATA_ITEM_ENTRY* pEntry)
         BSAssertFail();
         return FALSE;
     }
-    return GStorage_LoadItems(nRowLimit, (CGStorage*)((BYTE*)pItem + 0x190), 6,
-                              GItem_Field14C(pItem), &pEntry->listItem, 0, 0, pEntry) != 0;
+    return GStorage_LoadItems(nRowLimit, ((CGItemStorage*)pItem)->GetStorage(), 6,
+                              (DWORD)pItem->m_pOwner, &pEntry->listItem, 0, 0, pEntry) != 0;
 }
 
 // sub_4A3150
@@ -142,5 +154,5 @@ BOOL GItem_IsMatchingExpendable(CGItem* pItem, CGItem* pOther)
     int nThis = pRef ? pRef->Params[9].Param : 0;
     if (nOther != nThis)
         return FALSE;
-    return GItem_492690(pItem) == 0;
+    return GItem_GetRentType(pItem) == 0;
 }

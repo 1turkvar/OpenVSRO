@@ -19,7 +19,7 @@ public:
     // sub_493B10 (deleting 0x495660 through the vector deleting destructor sub_494BE0)
     virtual ~CGItemMonsterCapsule() {}
 
-    // Provided by GS24: sub_4A2EF0 (shared with CGItemCOSSummoner).
+    // sub_4A2EF0 (GItemStorage.cpp; shared with CGItemStorage and CGItemCOSSummoner).
     virtual void Reset();                                                   // 0
     // 0x493A50
     virtual void vf213(CGObj** ppObj);                                      // 213

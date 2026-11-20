@@ -6,6 +6,8 @@
 #include "BSLib/ChunkAllocator.h"
 #include "BSLib/DB/Database.h"
 #include "GameServer/GObj.h"
+#include "GameServer/GStorage.h"
+#include "GameServer/GStorageOP.h"
 
 // GItemStorage.cpp: the storage item (CGItemStorage, TypeID 3-2-3: an item that holds a storage
 // of its own) and its pool, plus the storage helpers of the item part that lie next to it
@@ -23,21 +25,9 @@ struct PCDATA_ITEM_ENTRY;
 #include "GameServer/GItemContainer.h"
 
 // ---------------------------------------------------------------------------------------------
-// Provided by GS27 / GS28: CGStorage (0x28 bytes; +0x14 the owner, +0x18 the storage type).
-
-// sub_4B74E0 (__stdcall): the constructor of the embedded storage.
-void GStorage_Construct(CGStorage* pStorage);
-// CGStorage::dtor.
-void GStorage_Destruct(CGStorage* pStorage);
-// sub_4B75D0 (__stdcall): drops every item of the storage.
-void GStorage_Clear(CGStorage* pStorage);
-// sub_4B7680 (row limit in eax / ecx; storage, type, owner, item records, 0, 0, entry
-// pushed): fills the storage with the item records; 0 on failure.
-int GStorage_LoadItems(int nRowLimit, CGStorage* pStorage, int nType, DWORD dwOwner,
-                       CDBRecordList* pItems, int nArg5, int nArg6, PCDATA_ITEM_ENTRY* pEntry);
-// sub_4B86F0 (item in ecx, storage in esi; CGStorage::CountItemsHasSameRefObj).
-int GStorage_CountItemsHasSameRefObj(CGItem* pItem, CGStorage* pStorage, int nArg1, int nArg2,
-                                     int nArg3, int nArg4);
+// CGStorage (GS27, GStorage.h): the constructor sub_4B74E0, the destructor, Clear sub_4B75D0 and
+// GStorage_LoadItems sub_4B7680; sub_4B86F0 GStorage_CountItemsHasSameRefObj (storage in esi,
+// four arguments pushed; GS28, GStorageOP.h).
 
 // ---------------------------------------------------------------------------------------------
 // CGItemStorage (vftable 0xAEB824, 327 slots; CBase part vftable_4 0xAEBD44; 0x1B8 bytes): the
@@ -51,7 +41,8 @@ public:
     // sub_4A2E80 (CBase slot 1: vector deleting sub_4A38C0, thunk CGItemStorage::vf01 0x4A3E30)
     virtual ~CGItemStorage();
 
-    // sub_4A2EF0: jumps to the container's slot 0 (0x49A990).
+    // sub_4A2EF0: jumps to the container's slot 0 (0x49A990); the same function is slot 0 of
+    // CGItemCOSSummoner and CGItemMonsterCapsule.
     virtual void Reset();                                                           // 0
     // CGItemStorage::vf212 (0x4A2F20): TRUE only when CGItem's returns exactly 1.
     virtual BOOL Initialize(DWORD dwWorldLayer, DWORD dwGameID, CInstanceObj* pRecord,
@@ -71,14 +62,17 @@ public:
 
     CGStorage* GetStorage()
     {
-        return (CGStorage*)m_Storage;
+        return &m_Storage;
     }
 
 public:
-    BYTE                m_Storage[0x28];    // +190 CGStorage (GS27)
+    // +190 (0x24 bytes): constructed (sub_4B74E0) after the container and destroyed before it.
+    CGStorage           m_Storage;
+    DWORD               m_dw1B4;            // +1B4 not touched by this part
 };
 
 C_ASSERT(FIELD_OFFSET(CGItemStorage, m_Storage) == 0x190);
+C_ASSERT(FIELD_OFFSET(CGItemStorage, m_dw1B4) == 0x1B4);
 C_ASSERT(sizeof(CGItemStorage) == 0x1B8);
 
 // The pool of the storage items (0xCCF050; dynamic initializer sub_4A31E0, atexit sub_4A32B0).
@@ -88,15 +82,7 @@ extern CChunkAllocatorST<CGItemStorage> g_GItemStoragePool;
 CGObj* GObjPool_New3_2_3();
 
 // sub_4A3150 (item in ebx, other in esi; sub_526F20): the other item is an expendable (TypeID
-// 3-3) with the same Params[9] as the item, and the item's record test sub_492690 is 0.
+// 3-3) with the same Params[9] as the item, and the item has no rent type (sub_492690).
 BOOL GItem_IsMatchingExpendable(CGItem* pItem, CGItem* pOther);
 
-// ---------------------------------------------------------------------------------------------
-// Provided by GS21: sub_492690 (item in eax): sub_845B90 of the item's record.
-int GItem_492690(CGItem* pItem);
-// The DWORD at +0x14C of an item (the first member of CGItem), passed as the owner to
-// GStorage_LoadItems.
-inline DWORD GItem_Field14C(CGItem* pItem)
-{
-    return *(DWORD*)((BYTE*)pItem + 0x14C);
-}
+// sub_492690 (GItem_GetRentType) and the owner +0x14C (CGItem::m_pOwner): GItem.h.

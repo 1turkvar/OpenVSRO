@@ -14,6 +14,8 @@
 #include "ServerCommon/TrainingCampCommon.h"
 #include "GameServer/GCharAbnormalStatusMgr.h"
 #include "GameServer/GItem.h"
+#include "GameServer/GItemMonsterCapsule.h"
+#include "GameServer/GStorageOP.h"
 #include "GameServer/GObjExtern.h"
 #include "GameServer/GameExtern.h"
 #include "GameServer/GameInstance.h"
@@ -114,7 +116,7 @@ inline int GItem_RegisterTimedJob(CGObjPC* pPC, CGItem* pItem, int nKind, DWORD 
                                   DWORD dwEndTime, int nArg5, int nArg6, int nArg7, int nArg8,
                                   int nArg9)
 {
-    __int64 nItemID = GItem_Slot319(pItem);
+    __int64 nItemID = pItem->GetSerial();
     return GObjPC_RegisterTimedJob((CGObjChar*)pPC, nKind, dwRefID, dwEndTime, nArg5, nArg6,
                                    nArg7, nArg8, nArg9, nItemID, 0);
 }
@@ -126,7 +128,7 @@ inline void GItem_NotifyTimedJob(CGObjPC* pPC, CGItem* pItem, DWORD dwOp, DWORD 
 {
     void* pMgr = GObjPC_GetTimedJobMgr((CGObjChar*)pPC);
     DWORD dwRefObjID = GObj_Cast(pItem)->GetRefObjID();
-    BYTE bySlot = Inventory_FindItemSlot((BYTE*)pPC + 0x1C10, pItem, 13);
+    BYTE bySlot = GStorage_FindItemSlotFrom((CGStorage*)((BYTE*)pPC + 0x1C10), pItem, 13);
     TimedJobMgr_NotifyItemJob(pMgr, dwOp, bySlot, byValue, dwRefObjID, dwTag, 0, dwID, 0);
 }
 
@@ -634,7 +636,7 @@ void GItemExpendable_UseTimedJobItem(CGItem* pItem, WORD* pwResult)
         *pwResult = 6292;
         return;
     }
-    __int64 nItemID = GItem_Slot319(pItem);
+    __int64 nItemID = pItem->GetSerial();
     if (GObjPC_RegisterTimedJob(GItem_GetOwner(pItem), 10, pRef->ID, dtEnd.GetTime(), nJobID,
                                 nValue, 0, 0, 0, nItemID, 0) == 1)
     {
