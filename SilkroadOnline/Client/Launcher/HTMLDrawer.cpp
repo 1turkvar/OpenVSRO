@@ -122,7 +122,7 @@ void CHTMLDrawer::DrawAtoms(CDC* pDC, int nLine, CObArray* pAtoms, COLORREF crHo
 {
     CFont* pFont = NULL;
     CFont* pOldFont = NULL;
-    // Set by the first atom drawn; restored even when none was (then undefined).
+    // BUG(LD-146): set by the first atom drawn, but restored also when none was.
     COLORREF crOld;
     pDC->SetBkMode(TRANSPARENT);
 
