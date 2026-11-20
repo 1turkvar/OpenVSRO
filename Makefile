@@ -577,6 +577,22 @@ shard_db: $(OBJ)\ServerCommon $(SHARD_DB_OBJS)
 
 shard_main: $(OBJ)\ShardManager $(OBJ)\ServerCommon $(SHARD_MAIN_OBJS)
 
+# SR_ShardManager.exe ("nmake shard"): every shard object list and WinMain with SHARD_LIBS;
+# wininet.lib for CSimpleFTP (crest uploader) and CCgiCallForMuiltiFarmMgr.
+SHARD_EXE_OBJS = $(SHARD_REC_OBJS) $(SHARD_INST_OBJS) $(SHARD_REFDATA_OBJS) $(SHARD_DB_OBJS) \
+                 $(SHARD_SOCIAL_OBJS) $(SHARD_WORLD_OBJS) $(SHARD_SCHED_OBJS) \
+                 $(SHARD_SERVER_EVENT_OBJS) $(SHARD_WORLD1_OBJS) $(SHARD_ADMIN_OBJS) \
+                 $(SHARD_MAIN_OBJS)
+SHARD_SYSLIBS = $(GLOBAL_SYSLIBS) wininet.lib
+
+shard: $(BIN)\SR_ShardManager.exe
+
+# GUI exe like the original; it keeps the framework's NT service code as well.
+$(BIN)\SR_ShardManager.exe: $(BIN) $(SHARD_LIBS) $(OBJ)\ShardManager $(OBJ)\ServerCommon \
+                            $(SHARD_EXE_OBJS) $(OBJ)\ShardManager\WinMain.obj
+	link /nologo /DEBUG /SUBSYSTEM:WINDOWS /INCLUDE:?NTService_HandleCommandLine@@YAHXZ \
+	    /out:$@ $(OBJ)\ShardManager\WinMain.obj $(SHARD_EXE_OBJS) $(SHARD_LIBS) $(SHARD_SYSLIBS)
+
 {JMX_CommonServers\GlobalManager}.cpp{$(OBJ)\GlobalManager}.obj::
 	cl $(CFLAGS) $(GLOBAL_DEFS) /Fo$(OBJ)\GlobalManager\ /Fd$(OBJ)\GlobalManager\ $<
 
