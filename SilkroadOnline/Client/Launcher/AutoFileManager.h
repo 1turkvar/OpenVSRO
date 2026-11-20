@@ -10,14 +10,32 @@ class IGFXFileManager;
 
 typedef LMap<LString, IGFXFileManager*>::Type GFXFileManagerMap;
 
-// Owner of GFXFileManager.dll and of the file managers created from it, by container name
-// (vftable 0x492b44). m_nRef counts the managers that are not released yet; the DLL is not
-// unloaded while it is not 0.
+// Key of the client's pack files, handed to GFXFileManager.dll. Not part of the sources; the
+// build supplies it.
+#ifndef LAUNCHER_PACK_KEY
+#define LAUNCHER_PACK_KEY ""
+#endif
+
+// 0x4215e0: callback handed to the DLL with every container (a shared "return 1" function).
+int __cdecl PackCallback();
+
+// Owner of GFXFileManager.dll (RTTI CAutoFileManager, vftable 0x492b44): loads the DLL and
+// creates file managers with it. m_nRef counts the managers that are not released yet; the DLL
+// is not unloaded while it is not 0. The application holds one for Media.pk2, the pack file set
+// of the file transfer manager another.
 class CAutoFileManager
 {
 public:
-    CAutoFileManager();
-    virtual ~CAutoFileManager();                                            // 0
+    CAutoFileManager()
+    {
+        m_hDll = NULL;
+        m_nRef = 0;
+    }
+    // Deleting destructor 0x401090: unloads the DLL like FreeDll.
+    virtual ~CAutoFileManager()                                             // 0
+    {
+        FreeDll();
+    }
 
     // 0x408560: unloads the current DLL (fails like FreeDll) and loads strPath.
     bool LoadDll(LString strPath);
@@ -30,18 +48,39 @@ public:
     // open (the manager is released again).
     IGFXFileManager* CreateObject(LString strName, DWORD dwType, int nMode, DWORD dwOption,
                                   const char* pszKey);
+    // Inline in its callers: hands pObject back to the DLL (when one is loaded) and counts it.
+    void ReleaseObject(IGFXFileManager* pObject);
+
+public:
+    HMODULE             m_hDll;             // +4
+    int                 m_nRef;             // +8
+};
+
+C_ASSERT(sizeof(CAutoFileManager) == 0xC);
+
+// The pack files of the file transfer manager: the DLL owner and the managers it created, by
+// container name (pack file name, or "WINDOWS_FILE_SYSTEM"). No vftable of its own.
+class CPackFileManager
+{
+public:
+    // 0x4010e0
+    CPackFileManager();
+    // 0x401140: ReleaseAll; then m_Dll's destructor unloads the DLL a second time, so a
+    // "Ref != 0" box can come up twice.
+    ~CPackFileManager();
+
     // 0x4011f0: releases every manager, empties the map and unloads the DLL.
     void ReleaseAll();
     // 0x401520: the manager stored under strName, NULL when there is none.
     IGFXFileManager* Find(const LString& strName);
 
 public:
-    HMODULE             m_hDll;             // +4
-    int                 m_nRef;             // +8
+    CAutoFileManager    m_Dll;              // +0
     GFXFileManagerMap   m_mapManagers;      // +C
 };
 
-C_ASSERT(sizeof(CAutoFileManager) == 0x18);
+C_ASSERT(FIELD_OFFSET(CPackFileManager, m_mapManagers) == 0xC);
+C_ASSERT(sizeof(CPackFileManager) == 0x18);
 
 // Policies of the launcher's file transfer manager. The packer holds the pack file managers.
 class CUncompZlib
@@ -62,7 +101,7 @@ public:
     BOOL Import(IFile* pFile);
 
 public:
-    CAutoFileManager    m_FileManager;      // +0
+    CPackFileManager    m_FileManager;      // +0
 };
 
 typedef CFileTransMgr<CUncompZlib, CPackerFM> CFileTransMgrFM;
@@ -86,6 +125,6 @@ template <> BOOL CFileTransMgr<CUncompZlib, CPackerFM>::CheckQueueFront(IFile* p
 // for an empty path or an empty part.
 BOOL SplitPackPath(LString strPath, LString* pstrContainer, LString* pstrInner);
 
-// 0x4012d0: last write time of a file of a container managed by pMgr (creation time is read and
+// 0x4012d0: last write time of a file of a container of pMgr (creation time is read and
 // dropped). Returns the manager's result, 0 when the file cannot be found or opened.
-int GetPackFileTime(const char* pszPath, CAutoFileManager* pMgr, FILETIME* pftLastWrite);
+int GetPackFileTime(const char* pszPath, CPackFileManager* pMgr, FILETIME* pftLastWrite);

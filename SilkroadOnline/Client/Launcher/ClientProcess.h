@@ -5,7 +5,7 @@
 #include "BSLib/thread/ServiceObject.h"
 #include "Launcher/LauncherStl.h"
 
-class CAutoFileManager;
+class CPackFileManager;
 class CMsg;
 
 namespace ServerFramework
@@ -167,6 +167,6 @@ void ReadShardList(CMsg* pMsg, DWORD dwFormat);
 // 0x4088a0: loads GFXFileManager.dll from pszDir, opens the directory and every *.pk2 file in
 // it and registers them in pManager (pack files by their lower-case file name). Also makes
 // pszDir the current directory.
-BOOL LoadPackFiles(const char* pszDir, CAutoFileManager* pManager);
+BOOL LoadPackFiles(const char* pszDir, CPackFileManager* pManager);
 // 0x40b1c0: "<date> <time>" in the user's long date and time formats.
 LString FormatDateTime(const SYSTEMTIME* pDate);

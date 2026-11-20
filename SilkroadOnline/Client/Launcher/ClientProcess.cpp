@@ -18,12 +18,6 @@
 
 using ServerFramework::CMassiveMsg;
 
-// Key of the client's pack files, handed to GFXFileManager.dll. Not part of the sources; the
-// build supplies it.
-#ifndef LAUNCHER_PACK_KEY
-#define LAUNCHER_PACK_KEY ""
-#endif
-
 BS_IMPLEMENT_DYNCREATE(CClientProcess, &CServiceObject::classCServiceObject)
 
 namespace
@@ -144,12 +138,6 @@ void ReadMassiveString(CMassiveMsg* pMassive, LString* pstr)
 LString GetGfxDllPath(LString strDir)
 {
     return strDir + "\\GFXFileManager.dll";
-}
-
-// Callback handed to the DLL with every container (a shared "return 1" function, 0x4215e0).
-int __cdecl PackCallback()
-{
-    return 1;
 }
 
 } // namespace
@@ -997,16 +985,16 @@ void ReadShardList(CMsg* pMsg, DWORD dwFormat)
 }
 
 // BUG(LD-021): the FindFirstFileA handle is never closed.
-BOOL LoadPackFiles(const char* pszDir, CAutoFileManager* pManager)
+BOOL LoadPackFiles(const char* pszDir, CPackFileManager* pManager)
 {
     SetCurrentDirectoryA(pszDir);
     LString strDll = GetGfxDllPath(LString(pszDir));
-    if (!pManager->LoadDll(strDll))
+    if (!pManager->m_Dll.LoadDll(strDll))
         return FALSE;
 
-    IGFXFileManager* pDirManager = pManager->CreateObject(LString(pszDir), 2, 1,
-                                                          (DWORD)(DWORD_PTR)&PackCallback,
-                                                          LAUNCHER_PACK_KEY);
+    IGFXFileManager* pDirManager = pManager->m_Dll.CreateObject(LString(pszDir), 2, 1,
+                                                                (DWORD)(DWORD_PTR)&PackCallback,
+                                                                LAUNCHER_PACK_KEY);
     if (!pDirManager)
         return FALSE;
     pManager->m_mapManagers.insert(
@@ -1024,9 +1012,9 @@ BOOL LoadPackFiles(const char* pszDir, CAutoFileManager* pManager)
         strPath.assign(pszDir, strlen(pszDir));
         strPath.append("\\", 1);
         strPath.append(fd.cFileName, strlen(fd.cFileName));
-        IGFXFileManager* pPack = pManager->CreateObject(LString(strPath.c_str()), 1, 1,
-                                                        (DWORD)(DWORD_PTR)&PackCallback,
-                                                        LAUNCHER_PACK_KEY);
+        IGFXFileManager* pPack = pManager->m_Dll.CreateObject(LString(strPath.c_str()), 1, 1,
+                                                              (DWORD)(DWORD_PTR)&PackCallback,
+                                                              LAUNCHER_PACK_KEY);
         if (!pPack)
             return FALSE;
         StringToLowerMbcs(fd.cFileName, strLower);

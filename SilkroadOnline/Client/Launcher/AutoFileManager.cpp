@@ -5,19 +5,19 @@
 
 #include "Launcher/GFXFileManager.h"
 
-// 0x4010e0
-CAutoFileManager::CAutoFileManager()
+// 0x4215e0
+int __cdecl PackCallback()
 {
-    m_hDll = NULL;
-    m_nRef = 0;
+    return 1;
 }
 
-// 0x401140. The original unloads the DLL a second time after the map is destroyed, so a
-// "Ref != 0" box can come up twice.
-CAutoFileManager::~CAutoFileManager()
+CPackFileManager::CPackFileManager()
+{
+}
+
+CPackFileManager::~CPackFileManager()
 {
     ReleaseAll();
-    FreeDll();
 }
 
 bool CAutoFileManager::LoadDll(LString strPath)
@@ -61,33 +61,34 @@ IGFXFileManager* CAutoFileManager::CreateObject(LString strName, DWORD dwType, i
         return pObject;
 
     if (m_hDll && pObject)
+        ReleaseObject(pObject);
+    return NULL;
+}
+
+void CAutoFileManager::ReleaseObject(IGFXFileManager* pObject)
+{
+    if (m_hDll)
     {
         PFN_GFXDLL_RELEASE_OBJECT pfnRelease =
             (PFN_GFXDLL_RELEASE_OBJECT)GetProcAddress(m_hDll, "GFXDllReleaseObject");
         pfnRelease(pObject);
         --m_nRef;
     }
-    return NULL;
 }
 
-void CAutoFileManager::ReleaseAll()
+void CPackFileManager::ReleaseAll()
 {
     for (GFXFileManagerMap::iterator it = m_mapManagers.begin(); it != m_mapManagers.end(); ++it)
     {
         IGFXFileManager* pObject = it->second;
-        if (m_hDll && pObject)
-        {
-            PFN_GFXDLL_RELEASE_OBJECT pfnRelease =
-                (PFN_GFXDLL_RELEASE_OBJECT)GetProcAddress(m_hDll, "GFXDllReleaseObject");
-            pfnRelease(pObject);
-            --m_nRef;
-        }
+        if (m_Dll.m_hDll && pObject)
+            m_Dll.ReleaseObject(pObject);
     }
     m_mapManagers.clear();
-    FreeDll();
+    m_Dll.FreeDll();
 }
 
-IGFXFileManager* CAutoFileManager::Find(const LString& strName)
+IGFXFileManager* CPackFileManager::Find(const LString& strName)
 {
     GFXFileManagerMap::iterator it = m_mapManagers.find(strName);
     if (it == m_mapManagers.end())
@@ -137,7 +138,7 @@ BOOL SplitPackPath(LString strPath, LString* pstrContainer, LString* pstrInner)
     return TRUE;
 }
 
-int GetPackFileTime(const char* pszPath, CAutoFileManager* pMgr, FILETIME* pftLastWrite)
+int GetPackFileTime(const char* pszPath, CPackFileManager* pMgr, FILETIME* pftLastWrite)
 {
     if (!pftLastWrite)
         return 0;
