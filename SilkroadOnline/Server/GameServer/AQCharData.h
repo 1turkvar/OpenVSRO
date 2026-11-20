@@ -107,8 +107,10 @@ public:
     // AQ_CharDataSaver::vf07 (0x4413c0) / vf08 (0x441420): always true.
     virtual bool OnComplete();                                              // 7
     virtual bool OnFail();                                                  // 8
-    // Provided by GS12 / GS11: slot 9 sub_44F420, slot 10 sub_44BE70.
+    // Provided by GS12: slot 9 sub_44F420.
     virtual void OnPost();                                                  // 9
+    // sub_44BE70 (shared with AQ_BindOptionWithItem): the player of the JID, when it is still
+    // the same player, is free again (slot 342 with 0).
     virtual void OnUnpost();                                                // 10
 
     // sub_441260 (player in ebx, job in esi, __stdcall (-1, 0) from the lobby): the number of

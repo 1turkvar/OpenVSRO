@@ -2,6 +2,7 @@
 
 #include "BSLib/DB/Database.h"
 #include "ServerCommon/ShardDB.h"
+#include "GameServer/AQCharData.h"
 #include "GameServer/GameExtern.h"
 #include "GameServer/GameServerExtern.h"
 
@@ -46,6 +47,29 @@ void AQ_AvatarSpecial::OnPost()
     CGObjPC* pPC = Game_FindPCByJID(m_dwJID);
     if (pPC)
         GObjChar_Slot342((CGObjChar*)pPC, 1);
+}
+
+bool AQ_AvatarSpecial::OnComplete()
+{
+    CGObjPC* pPC = Game_FindPCByJID(m_dwJID);
+    if (pPC)
+        GObjPC_OnCharDataLoaded(pPC, this, TRUE);
+    return true;
+}
+
+bool AQ_AvatarSpecial::OnFail()
+{
+    CGObjPC* pPC = Game_FindPCByJID(m_dwJID);
+    if (pPC)
+        GObjPC_OnCharDataLoaded(pPC, this, FALSE);
+    return true;
+}
+
+void AQ_AvatarSpecial::OnUnpost()
+{
+    CGObjPC* pPC = Game_FindPCByJID(m_dwJID);
+    if (pPC)
+        GObjChar_Slot342((CGObjChar*)pPC, 0);
 }
 
 BOOL AQ_AvatarSpecial::Init(DWORD dwJID, CDBRecord* pRecord, DWORD dw2C, CGItem* pItem)

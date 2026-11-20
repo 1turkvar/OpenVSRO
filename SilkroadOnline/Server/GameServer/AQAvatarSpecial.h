@@ -22,12 +22,14 @@ public:
     // sub_4395C0 (shared with AQ_MutatedItem slot 6): runs the statement on the shard
     // database.
     virtual bool Execute();                                                 // 6
-    // Provided by GS11: sub_44E310 / sub_44E340.
+    // sub_44E310 / sub_44E340 (shared with AQ_WhisperBlockingJob): the player of the JID gets
+    // the answer (slot 373). Always true.
     virtual bool OnComplete();                                              // 7
     virtual bool OnFail();                                                  // 8
     // AQ_AvatarSpecial::vf09 (0x439640): the player is busy (slot 342 with 1).
     virtual void OnPost();                                                  // 9
-    // Provided by GS11: sub_44E390.
+    // sub_44E390 (shared with AQ_TimedJob, AQ_TimedJobForPet, AQ_WhisperBlockingJob): the
+    // player of the JID is free again (slot 342 with 0).
     virtual void OnUnpost();                                                // 10
 
     // sub_439520 (job in eax, __stdcall): the owner task, the UPDATE of the record (all dirty
