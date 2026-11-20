@@ -206,7 +206,7 @@ BOOL CGItemEquip::Initialize(DWORD dwWorldLayer, DWORD dwGameID, CInstanceObj* p
         if (IsAccessory())
             SetBroken(FALSE);
         else
-            SetBroken(GetItemRecord()->Data == 0);
+            SetBroken(GetRecord()->Data == 0);
         UpdateStats(0);
     }
     m_dw1E0 = GItem_492680(this);
@@ -225,7 +225,7 @@ void CGItemEquip::SetBroken(BOOL bBroken)
 // CGItemEquip::vf300 (0x495910)
 BOOL CGItemEquip::vf300()
 {
-    BYTE byNum = GetItemRecord()->MagParamNum;
+    BYTE byNum = GetRecord()->MagParamNum;
     if (byNum > 12)
     {
         LogPrintf(0x2000001, "Item's MagParamNum(%d) is out of range", byNum);
@@ -248,7 +248,7 @@ void CGItemEquip::UpdateStats(BYTE byExtra)
     WORD wTypeID;
     if ((*GetTID(&wTypeID) & 0x780) != 0x700)
     {
-        CInstanceItem* pRecord = GetItemRecord();
+        CInstanceItem* pRecord = GetRecord();
         if ((unsigned int)m_nMaxDurability < (unsigned int)pRecord->Data)
             pRecord->SetColumn(&InstanceItemData::Data, m_nMaxDurability);
     }
@@ -259,7 +259,7 @@ float CGItemEquip::GetVariance(unsigned int nIndex)
 {
     if (nIndex >= 12)
         BSAssertFail();
-    __int64 nVariance = GetItemRecord()->Variance;
+    __int64 nVariance = GetRecord()->Variance;
     float fValue = (float)((double)(WORD)((nVariance >> (5 * nIndex)) & 0x1F) / 31.0);
     return fValue;
 }
@@ -343,7 +343,7 @@ void CGItemEquip::ApplyMagParams()
     int nDurPercent = 0;
     for (int i = 0;; ++i)
     {
-        BYTE byNum = GetItemRecord()->MagParamNum;
+        BYTE byNum = GetRecord()->MagParamNum;
         if (byNum > 12)
         {
             LogPrintf(0x2000001, "Item's MagParamNum(%d) is out of range", byNum);
@@ -352,9 +352,10 @@ void CGItemEquip::ApplyMagParams()
         if (i >= byNum)
             break;
 
-        WORD wID = 0;
+        WORD wHigh = 0;
         int nValue = 0;
-        const BYTE* pParam = GItem_GetMagParamAt(i, this, &wID, &nValue, 0);
+        const BYTE* pParam =
+            (const BYTE*)GItem_GetMagParamDesc(this, i, &wHigh, (DWORD*)&nValue, NULL);
         if (!pParam)
             continue;
         switch (*(const DWORD*)(pParam + 4))
@@ -394,7 +395,7 @@ int CGItemEquip::ChangeDurability(int nDelta)
 {
     if (IsAccessory())
         return 1;
-    int nDur = GetItemRecord()->Data + nDelta;
+    int nDur = GetRecord()->Data + nDelta;
     if (nDur < 0)
         BSAssertFail();
 
@@ -408,13 +409,13 @@ int CGItemEquip::ChangeDurability(int nDelta)
     {
         nDur = 0;
         SetBroken(TRUE);
-        GetItemRecord()->SetColumn(&InstanceItemData::Data, nDur);
+        GetRecord()->SetColumn(&InstanceItemData::Data, nDur);
         return nDur;
     }
     if (nDur >= m_nMaxDurability)
         nDur = m_nMaxDurability;
     SetBroken(nDur <= 0);
-    GetItemRecord()->SetColumn(&InstanceItemData::Data, nDur);
+    GetRecord()->SetColumn(&InstanceItemData::Data, nDur);
     return nDur;
 }
 
@@ -430,7 +431,7 @@ DWORD CGItemEquip::CalcRepair(__int64 nGold, int* pnRepair, WORD* pwResult)
         return 0;
     }
 
-    CInstanceItem* pRecord = GetItemRecord();
+    CInstanceItem* pRecord = GetRecord();
     int nDur = pRecord->Data;
     BOOL bBroken = FALSE;
     if (nDur == 0)
@@ -517,7 +518,7 @@ WORD CGItemEquip::vf317(CGObjPC* pPC, BYTE bySlot)
         return 0x1837;
 
     WORD wResult;
-    if (!GItem_CheckMastery(this, pPC, &wResult))
+    if (!GItem_CheckReqLevel(this, (CGObjChar*)pPC, &wResult))
         return wResult;
 
     int nReqStr = ((const RefObjItem*)m_pRecord->m_pRefObj)->ReqStr;
@@ -585,12 +586,12 @@ BOOL CGItemEquip::SetVariance(unsigned int nIndex, int nValue)
     int nShift = 5 * nIndex;
     unsigned __int64 nMask = ~((unsigned __int64)0x1F << nShift);
     unsigned __int64 nBits = (unsigned __int64)(__int64)(nValue & 0x1F) << nShift;
-    CInstanceItem* pRecord = GetItemRecord();
+    CInstanceItem* pRecord = GetRecord();
     pRecord->SetColumn(&InstanceItemData::Variance,
                        (__int64)(((unsigned __int64)pRecord->Variance & nMask) | nBits));
     UpdateStats(0);
     std::string strQuery;
-    GetItemRecord()->BuildUpdate(strQuery, -1);
+    GetRecord()->BuildUpdate(strQuery, -1);
     if (strQuery.size())
         AQ_BrutalQuery::Post(strQuery);
     return TRUE;
@@ -607,7 +608,7 @@ BOOL CGItemEquip::vf301(WORD* pwResult)
     }
     if (vf261() == TRUE)
     {
-        CGObjPC* pPC = m_pOwner;
+        CGObjPC* pPC = (CGObjPC*)m_pOwner;
         CGObj* pPlayer = GObj_Cast(pPC);
         if (pPlayer->m_pLifeState[6] == 7)
         {
@@ -666,7 +667,7 @@ BOOL CGItemEquip::vf302(WORD* pwResult)
     }
     if (vf261() == TRUE)
     {
-        CGObjPC* pPC = m_pOwner;
+        CGObjPC* pPC = (CGObjPC*)m_pOwner;
         CGObj* pPlayer = GObj_Cast(pPC);
         if (pPlayer->m_pLifeState[6] == 7)
         {
@@ -731,7 +732,7 @@ BOOL CGItemEquip::vf302(WORD* pwResult)
 // CGItemEquip::vf306 (0x497F20): the use of an avatar item (TypeID3 14) by its owner: TypeID4 1
 // runs slot 325, another TypeID4 is asserted and logged. *pdwResult becomes 1; 2 (asserted)
 // without a player owner.
-WORD CGItemEquip::vf306(DWORD* pdwResult, int nArg2, int nArg3)
+WORD CGItemEquip::vf306(DWORD* pdwResult, DWORD nArg2, DWORD nArg3)
 {
     if (!m_pOwner || !GObj_Cast(m_pOwner)->IsPC())
     {
@@ -759,10 +760,10 @@ WORD CGItemEquip::vf306(DWORD* pdwResult, int nArg2, int nArg3)
 // CGItemEquip::vf325 (0x498060): an unused avatar item of a player in state 0x11 == 1 gets its
 // end time (now + the first parameter of the reference item in seconds) in Data, written by an
 // AQ_AvatarSpecial job (0x1811 when it cannot be filled or posted).
-void CGItemEquip::vf325(int nArg1, WORD* pwResult, int nArg3)
+void CGItemEquip::vf325(DWORD nArg1, WORD* pwResult, DWORD nArg3)
 {
     *pwResult = 2;
-    CGObjPC* pPC = m_pOwner;
+    CGObjPC* pPC = (CGObjPC*)m_pOwner;
     if (!pPC)
         return;
     CGObj* pPlayer = GObj_Cast(pPC);
@@ -771,7 +772,7 @@ void CGItemEquip::vf325(int nArg1, WORD* pwResult, int nArg3)
         *pwResult = 0x186B;
         return;
     }
-    CInstanceItem* pRecord = GetItemRecord();
+    CInstanceItem* pRecord = GetRecord();
     if (pRecord->Data)
     {
         *pwResult = 2;
@@ -832,7 +833,7 @@ void GItemEquip_DetachOptLevelBonus(CGItemEquip* pItem, WORD* pwResult)
 // key is not compared, as in the original).
 WORD GItemEquip_AttachAbilityByItemOptLevel(CGItemEquip* pItem)
 {
-    CInstanceItem* pRecord = pItem->GetItemRecord();
+    CInstanceItem* pRecord = pItem->GetRecord();
     if (!pRecord)
         return 0x1811;
 
@@ -880,7 +881,7 @@ WORD GItemEquip_AttachAbilityByItemOptLevel(CGItemEquip* pItem)
 // for an owner).
 WORD GItemEquip_AttachMagicOptByItemOptLevel(CGItemEquip* pItem)
 {
-    CInstanceItem* pRecord = pItem->GetItemRecord();
+    CInstanceItem* pRecord = pItem->GetRecord();
     if (!pRecord)
         return 0x1811;
     std::vector<const BYTE*> vecRow;
@@ -904,7 +905,7 @@ WORD GItemEquip_AttachMagicOptByItemOptLevel(CGItemEquip* pItem)
 // sub_4984C0
 WORD GItemEquip_DetachMagicOptByItemOptLevel(CGItemEquip* pItem)
 {
-    CInstanceItem* pRecord = pItem->GetItemRecord();
+    CInstanceItem* pRecord = pItem->GetRecord();
     if (!pRecord)
         return 0x1811;
     std::vector<const BYTE*> vecRow;
@@ -936,7 +937,7 @@ BOOL GItem_498610(CGItem* pItem)
         return TRUE;
     }
     CDateTime timeEnd;
-    timeEnd.m_time = pItem->GetItemRecord()->Data;
+    timeEnd.m_time = pItem->GetRecord()->Data;
     CDateTime now = CDateTime::GetCurrent();
     return !(timeEnd.m_time < now.m_time);
 }
@@ -1157,7 +1158,7 @@ int GItem_FindMagParamByCode(WORD* pwID, CGItem* pItem, DWORD dwCode, WORD wID, 
 {
     for (int i = 0;; ++i)
     {
-        BYTE byNum = pItem->GetItemRecord()->MagParamNum;
+        BYTE byNum = pItem->GetRecord()->MagParamNum;
         if (byNum > 12)
         {
             LogPrintf(0x2000001, "Item's MagParamNum(%d) is out of range", byNum);
@@ -1165,7 +1166,7 @@ int GItem_FindMagParamByCode(WORD* pwID, CGItem* pItem, DWORD dwCode, WORD wID, 
         }
         if (i >= byNum)
             break;
-        __int64 nParam = pItem->GetItemRecord()->MagParam[i];
+        __int64 nParam = pItem->GetRecord()->MagParam[i];
         *pdwValue = (DWORD)(nParam >> 32);
         *pwID = (WORD)nParam;
         *pwHigh = (WORD)((DWORD)nParam >> 16);
@@ -1240,7 +1241,7 @@ BOOL RemoveParamKeeperItemEntry(CGItemEquip* pItem, CGObjPC* pPC)
         BYTE bySetType = 0;
         float fBonus = 0.0f;
         float fRest = 100.0f;
-        if (GObjPC_GetEquipSetType(pItem->m_pOwner, &bySetType))
+        if (GObjPC_GetEquipSetType((CGObjPC*)pItem->m_pOwner, &bySetType))
         {
             switch (bySetType)
             {
@@ -1288,16 +1289,16 @@ WORD GItemEquip_ApplyItemAbility(CGItemEquip* pItem, void* pAbilityMgr, int nTyp
     switch (nType)
     {
     case 1:
-        return ItemAbilityHandler_Slot3(pHandler, pItem->m_pOwner, pItem);
+        return ItemAbilityHandler_Slot3(pHandler, (CGObjPC*)pItem->m_pOwner, pItem);
     case 2:
         if (pItem->vf323() == TRUE)
-            return ItemAbilityHandler_Slot3(pHandler, pItem->m_pOwner, pItem);
+            return ItemAbilityHandler_Slot3(pHandler, (CGObjPC*)pItem->m_pOwner, pItem);
         return 1;
     case 3:
         if (nOp == 1)
-            ItemAbilityHandler_Slot6(pHandler, pItem->m_pOwner, pItem);
+            ItemAbilityHandler_Slot6(pHandler, (CGObjPC*)pItem->m_pOwner, pItem);
         else if (nOp == 2)
-            ItemAbilityHandler_Slot7(pHandler, pItem->m_pOwner, pItem);
+            ItemAbilityHandler_Slot7(pHandler, (CGObjPC*)pItem->m_pOwner, pItem);
         return 1;
     default:
         BSAssertFail();

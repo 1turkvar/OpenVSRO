@@ -9,6 +9,7 @@
 #include "GameServer/GameServerExtern.h"
 #include "GameServer/GObjFactory.h"
 #include "GameServer/GObjPoolT.h"
+#include "GameServer/GSkillObject.h"
 #include "GameServer/Transaction.h"
 
 CChunkAllocatorST<CGItemMonsterCapsule> CGItemMonsterCapsule::s_Pool(NULL, 0, 500,
@@ -59,7 +60,7 @@ void CGItemMonsterCapsule::WriteToStream(CByteStream* pStream, int nMode)
 
 // CGItemMonsterCapsule::vf306 (0x493B90): as CGItemCOSSummoner's slot for TypeID3 2; on success
 // *pdwResult is 0.
-WORD CGItemMonsterCapsule::vf306(DWORD* pdwResult, int nArg2, int nArg3)
+WORD CGItemMonsterCapsule::vf306(DWORD* pdwResult, DWORD nArg2, DWORD nArg3)
 {
     if (*pdwResult != 1)
         *pdwResult = 1;
@@ -79,7 +80,7 @@ WORD CGItemMonsterCapsule::vf306(DWORD* pdwResult, int nArg2, int nArg3)
 // CGItemMonsterCapsule::vf307 (0x493C30): 2 for an owner in body mode 4, without a skill code
 // name (first parameter of the reference item) or item Data, or an unknown skill; the skill on
 // the owner (with the item serial and Data), 5 when that fails, otherwise 1.
-void CGItemMonsterCapsule::vf307(int nArg1, WORD* pwResult, int nArg3)
+void CGItemMonsterCapsule::vf307(DWORD nArg1, WORD* pwResult, DWORD nArg3)
 {
     if (GObj_Cast(m_pOwner)->GetBodyMode() == 4)
     {
@@ -89,7 +90,7 @@ void CGItemMonsterCapsule::vf307(int nArg1, WORD* pwResult, int nArg3)
 
     std::string strCode(((const RefObjItem*)m_pRecord->m_pRefObj)->Params[0].Desc, 0,
                         std::string::npos);
-    if (GetItemRecord()->Data == 0 || strCode.size() == 0)
+    if (GetRecord()->Data == 0 || strCode.size() == 0)
     {
         *pwResult = 2;
         return;
@@ -102,16 +103,17 @@ void CGItemMonsterCapsule::vf307(int nArg1, WORD* pwResult, int nArg3)
         *pwResult = 2;
         return;
     }
-    int nData = GetItemRecord()->Data;
-    __int64 nSerial = vf319();
+    int nData = GetRecord()->Data;
+    __int64 nSerial = GetSerial();
     if (!GObjChar_59B8D0((BYTE*)m_pOwner + 0xA30, pSkill, (int)nSerial, (int)(nSerial >> 32),
                          nData))
     {
         *pwResult = 5;
         return;
     }
+    // sub_59EFF0 (Buff_End, GSkillObject.h) with 0 on the object at +0xC1C of the player.
     void* pC1C = *(void**)((BYTE*)m_pOwner + 0xC1C);
     if (pC1C)
-        GObjPCSkillC1C_59EFF0(pC1C, 0);
+        Buff_End(pC1C, 0);
     *pwResult = 1;
 }

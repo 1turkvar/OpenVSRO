@@ -17,6 +17,7 @@
 #include "GameServer/Game.h"
 #include "GameServer/GameNet.h"
 #include "GameServer/GameServerExtern.h"
+#include "GameServer/GItemEquip.h"
 #include "GameServer/LogBuilder.h"
 #include "GameServer/OpenMarket.h"
 #include "GameServer/TradeMgr.h"
@@ -280,18 +281,17 @@ WORD CGItem::vf306(DWORD* pdwArg1, DWORD dwArg2, DWORD dwArg3)
     return 2;
 }
 
-// vf307 / vf308 / vf309: the original returns what the assert leaves in eax.
-int CGItem::vf307(DWORD dwArg1, WORD* pwArg2, DWORD dwArg3)
+void CGItem::vf307(DWORD dwArg1, WORD* pwArg2, DWORD dwArg3)
 {
     BSAssertFail();
-    return 0;
 }
 
-int CGItem::vf308(DWORD dwArg1, WORD* pwArg2, DWORD dwArg3)
+void CGItem::vf308(DWORD dwArg1, WORD* pwArg2, DWORD dwArg3)
 {
     BSAssertFail();
-    return 0;
 }
+
+// vf309: the original returns what the assert leaves in eax.
 
 BOOL CGItem::vf309(DWORD dwArg1, DWORD dwArg2, DWORD dwArg3, DWORD dwArg4)
 {
@@ -460,6 +460,11 @@ void CGItem::SetOwner(CGObj* pOwner)
     m_pOwner = pOwner;
     if (pOwner)
         m_dwOwnerID = pOwner->m_dwGameID;
+}
+
+void CGItem::vf322(int nValue)
+{
+    m_dw15C = nValue;
 }
 
 BOOL CGItem::IsRentItem()
@@ -817,7 +822,7 @@ void GItem_UseRepairCount(CGItem* pItem)
     if (nIndex == -1 || dwValue <= 1)
         return;
     GItem_SetMagParam(nIndex, pItem, wID, dwValue - 1);
-    GItem_495CA0(pItem, 0);
+    static_cast<CGItemEquip*>(pItem)->UpdateStats(0);
     std::string strQuery;
     DBRecord_BuildUpdateQuery(pItem->GetRecord(), -1, &strQuery);
     if (strQuery.size())
@@ -910,7 +915,7 @@ BOOL GItem_490390(CGItem* pItem)
         return FALSE;
     if (pItem->vf277() == 1 || pItem->vf284() == 1)
         return TRUE;
-    int n = GItemEquip_496C20(pItem);
+    int n = GItem_GetEquipSlot(pItem);
     return n < 9 && n != -1;
 }
 

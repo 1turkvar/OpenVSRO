@@ -3,7 +3,9 @@
 #include "BSLib/BSDebug.h"
 #include "ServerFramework/ServerDataExtern.h"
 #include "ServerCommon/RecordT.h"
+#include "GameServer/GItemCOSSummoner.h"
 #include "GameServer/GObjFactory.h"
+#include "GameServer/GObjPoolT.h"
 
 // ---------------------------------------------------------------------------------------------
 // CGItemContainer
@@ -74,22 +76,7 @@ CGItemCOSSummoner::~CGItemCOSSummoner()
 
 void CGItemCOSSummoner::vf213(CGObj** ppObj)
 {
-    CGObj* pObj = *ppObj;
-    if (!pObj)
-        return;
-    if (pObj->m_by140)
-    {
-        pObj->m_by140 = 0;
-        pObj->Release();
-        g_COSSummonerPool.Free(static_cast<CGItemCOSSummoner*>(pObj));
-    }
-    else
-    {
-        LogPrintf(0x2000000, "why do you about to delete already deleted !!! [%s]",
-                  "CGItemCOSSummoner");
-        BSAssertFail();
-    }
-    *ppObj = NULL;
+    GObjPool_Delete(s_Pool, ppObj, "CGItemCOSSummoner");
 }
 
 void CGItemCOSSummoner::Release()
@@ -99,11 +86,11 @@ void CGItemCOSSummoner::Release()
     CGItemContainer::Release();
 }
 
-BYTE CGItemCOSSummoner::vf328(BYTE byFlags)
+BYTE CGItemCOSSummoner::GetSummonState(BYTE byState)
 {
-    if (!(byFlags & 1))
+    if (!(byState & 1))
         return 4;
-    if (byFlags & 2)
+    if (byState & 2)
         return 2;
     return 3;
 }
@@ -111,8 +98,5 @@ BYTE CGItemCOSSummoner::vf328(BYTE byFlags)
 // sub_492B70 (the factory's TypeID 3-2-1): a COS summoner from the pool, reset and in use.
 CGObj* GObjPool_New3_2_1()
 {
-    CGItemCOSSummoner* pItem = g_COSSummonerPool.Alloc();
-    pItem->Reset();
-    pItem->m_by140 = 1;
-    return pItem;
+    return GObjPool_New(CGItemCOSSummoner::s_Pool);
 }

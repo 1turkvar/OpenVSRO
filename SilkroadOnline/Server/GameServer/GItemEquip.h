@@ -38,11 +38,11 @@ public:
     // CGItemEquip::vf302 (0x497630)
     virtual BOOL vf302(WORD* pwResult);                                     // 302
     // CGItemEquip::vf306 (0x497F20, "CGItemEquip::DoJob")
-    virtual WORD vf306(DWORD* pdwResult, int nArg2, int nArg3);             // 306
+    virtual WORD vf306(DWORD* pdwResult, DWORD nArg2, DWORD nArg3);         // 306
     // ReturnConst_1_3 (0x5ECFD0)
     virtual BOOL vf314() { return TRUE; }                                   // 314
     // ReturnConst_1_4 (0x677A00)
-    virtual BOOL vf315() { return TRUE; }                                   // 315
+    virtual BOOL vf315(int nArg1) { return TRUE; }                          // 315
     // CGItemEquip::vf317 (0x497070): the item may go to equipment slot bySlot of the player.
     virtual WORD vf317(CGObjPC* pPC, BYTE bySlot);                          // 317
     // CGItemEquip::vf318 (0x4972C0)
@@ -50,7 +50,7 @@ public:
     // CGItemEquip::vf323 (0x495960): the reference item belongs to a set.
     virtual BOOL vf323();                                                   // 323
     // CGItemEquip::vf325 (0x498060): the use of an avatar item (TypeID3 14, TypeID4 1).
-    virtual void vf325(int nArg1, WORD* pwResult, int nArg3);               // 325
+    virtual void vf325(DWORD nArg1, WORD* pwResult, DWORD nArg3);           // 325
 
     // sub_495980 (item in esi): the broken flag (never for accessories and slots 277 / 284).
     void SetBroken(BOOL bBroken);
@@ -117,19 +117,6 @@ C_ASSERT(FIELD_OFFSET(CChunkAllocatorST<CGItemEquip>, m_FreeQue) == 0x10);
 int GItem_GetEquipSlot(CGItem* pItem);
 // sub_4959D0 (player in eax): the player is in a free battle team (+0x21EC 1 .. 5).
 BOOL GObjPC_IsInFreeBattleTeam(CGObjPC* pPC);
-
-// ---------------------------------------------------------------------------------------------
-// Provided by GS21 (CGItem helpers)
-
-// sub_492680 (item in eax): sub_845BA0 on the record.
-int GItem_492680(CGItem* pItem);
-// sub_4919E0 (__stdcall): the mastery requirement of the item for the player; FALSE with the
-// error in *pwResult.
-BOOL GItem_CheckMastery(CGItem* pItem, CGObjPC* pPC, WORD* pwResult);
-// sub_4904B0 (index in eax, item in ecx): the magic parameter nIndex of the record (the
-// RefMagicOpt row: +4 the code, +0x10 the value) with its ID and value; NULL without one.
-const BYTE* GItem_GetMagParamAt(int nIndex, CGItem* pItem, WORD* pwID, int* pnValue,
-                                DWORD dwArg);
 
 // ---------------------------------------------------------------------------------------------
 // Provided by the player parts (CGObjPC)

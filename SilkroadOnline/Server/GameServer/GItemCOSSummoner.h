@@ -6,7 +6,7 @@
 
 #include "BSLib/ChunkAllocator.h"
 #include "GameServer/CharData.h"
-#include "GameServer/GItem.h"
+#include "GameServer/GItemContainer.h"
 
 class CInstanceCOS;
 class RefObjCommon;
@@ -17,36 +17,38 @@ class RefObjCommon;
 class CGItemCOSSummoner : public CGItemContainer
 {
 public:
-    // Provided by GS21: CGItemCOSSummoner::ctor (0x492C10), sub_492C80 (deleting 0x495670 through
-    // the vector deleting destructor sub_494B80).
+    // CGItemCOSSummoner::ctor (0x492C10), sub_492C80 (deleting 0x495670 through the vector
+    // deleting destructor sub_494B80); GItemContainer.cpp.
     CGItemCOSSummoner();
     virtual ~CGItemCOSSummoner();
 
     // Provided by GS24: sub_4A2EF0 (shared with CGItemMonsterCapsule).
     virtual void Reset();                                                   // 0
-    // Provided by GS21 (0x492BB0): back to s_Pool.
+    // CGItemCOSSummoner::vf213 (0x492BB0, GItemContainer.cpp): back to s_Pool.
     virtual void vf213(CGObj** ppObj);                                      // 213
-    // Provided by GS21 (0x492CF0): an empty character data is released, then CGItem's slot.
+    // CGItemCOSSummoner::vf214 (0x492CF0, GItemContainer.cpp): a character data that is not
+    // empty is released, then CGItemContainer's slot.
     virtual void Release();                                                 // 214
     // 0x492D40
     virtual void WriteToStream(CByteStream* pStream, int nMode);            // 294
-    // Provided by GS21 (0x4929F0): &m_CharData.
-    virtual CharData* vf303();                                              // 303
+    // CGItemCOSSummoner::vf303 (0x4929F0)
+    virtual CharData* vf303() { return &m_CharData; }                       // 303
     // 0x493790
     virtual void vf304(std::vector<CharData>* pvecData);                    // 304
     // 0x4939F0
     virtual void vf305();                                                   // 305
     // 0x493070
-    virtual WORD vf306(DWORD* pdwResult, int nArg2, int nArg3);             // 306
+    virtual WORD vf306(DWORD* pdwResult, DWORD nArg2, DWORD nArg3);         // 306
     // 0x493100
-    virtual void vf307(int nArg1, WORD* pwResult, int nArg3);               // 307
+    virtual void vf307(DWORD nArg1, WORD* pwResult, DWORD nArg3);           // 307
     // 0x493960
     virtual int SendStateToOwner();                                         // 325
     // 0x493440
     virtual void SetEngagedCOS(CInstanceCOS* pCOS);                         // 326
     // 0x493590
     virtual void SetEngagedCOSforOpenMarket(CInstanceCOS* pCOS);            // 327
-    // Provided by GS21 (0x492D20): the state byte the client gets for the COS state bits.
+    // CGItemCOSSummoner::vf328 (0x492D20, GItemContainer.cpp): the state byte the client gets
+    // for the COS state bits: 4 without bit 0, 2 with bits 0 and 1, otherwise 3.
     virtual BYTE GetSummonState(BYTE byState);                              // 328
 
     // sub_493650 (item in eax; sub_4FB490): takes the lists of pData (the data is cleared).
@@ -57,7 +59,7 @@ public:
     DWORD           m_dw1FC;        // +1FC
 
     // 0xCCEED0 (dynamic initializer: CChunkAllocatorST ctor sub_493DC0, exit function
-    // sub_493E90).
+    // sub_493E90; Free sub_493F50, PopFree sub_494260, AllocItemBlock sub_494580).
     static CChunkAllocatorST<CGItemCOSSummoner> s_Pool;
 };
 
@@ -68,12 +70,7 @@ C_ASSERT(FIELD_OFFSET(CChunkAllocatorST<CGItemCOSSummoner>, m_FreeQue) == 0x10);
 // ---------------------------------------------------------------------------------------------
 // Provided by the player parts (CGObjPC, GS35 and later)
 
-// sub_4B84F0 (inventory in esi, __stdcall): the slot of the item in the inventory (+0x1C10 of
-// the player) from byFirstSlot on, 0xFF without one.
-BYTE Inventory_FindItemSlot(void* pInventory, CGItem* pItem, BYTE byFirstSlot);
-// sub_4EFA00: the item update of the slot to the player (byMask selects the field: 0x40 the
-// COS state byte, 0x80 the remaining seconds).
-int GObjPC_SendItemUpdate(CGObjPC* pPC, BYTE bySlot, BYTE byMask, BYTE byValue, DWORD dwValue);
+// sub_4B84F0 (Storage_FindItemSlotLogged) and sub_4EFA00 (GObjPC_SendItemChange): GItem.h.
 // sub_4EB2C0 (player in ecx, reference object in eax): 1 when the player may summon the COS of
 // the reference object, otherwise the error code.
 WORD GObjPC_CanSummonCOS(CGObjPC* pPC, const RefObjCommon* pRefCOS);

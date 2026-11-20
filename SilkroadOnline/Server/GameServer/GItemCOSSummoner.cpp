@@ -129,7 +129,7 @@ void CGItemCOSSummoner::vf304(std::vector<CharData>* pvecData)
 {
     if (!m_pRecord || !m_pOwner || !GObj_Cast(m_pOwner)->IsPC())
         return;
-    int nCOSID = GetItemRecord()->Data;
+    int nCOSID = GetRecord()->Data;
     if (!nCOSID)
         return;
 
@@ -183,7 +183,7 @@ void CGItemCOSSummoner::vf305()
 // CGItemCOSSummoner::vf306 (0x493070): the use of the item by its owner (a player): *pdwResult
 // becomes 1; 2 without a player owner, otherwise the result of slot 307 (0x183E when TypeID3 is
 // not 1, asserted).
-WORD CGItemCOSSummoner::vf306(DWORD* pdwResult, int nArg2, int nArg3)
+WORD CGItemCOSSummoner::vf306(DWORD* pdwResult, DWORD nArg2, DWORD nArg3)
 {
     if (*pdwResult != 1)
         *pdwResult = 1;
@@ -201,9 +201,9 @@ WORD CGItemCOSSummoner::vf306(DWORD* pdwResult, int nArg2, int nArg3)
 // CGItemCOSSummoner::vf307 (0x493100): the checks of the summon and the summon by the owner.
 // Without an engaged COS (item Data 0) a new COS of the code name in the first parameter of the
 // reference item is summoned (slot 329), otherwise the COS of the character data (slot 330).
-void CGItemCOSSummoner::vf307(int nArg1, WORD* pwResult, int nArg3)
+void CGItemCOSSummoner::vf307(DWORD nArg1, WORD* pwResult, DWORD nArg3)
 {
-    CGObjPC* pPC = m_pOwner;
+    CGObjPC* pPC = (CGObjPC*)m_pOwner;
     CGObj* pOwner = GObj_Cast(pPC);
     if (pOwner->QB_IsBlocked(0x10000))
     {
@@ -256,7 +256,7 @@ void CGItemCOSSummoner::vf307(int nArg1, WORD* pwResult, int nArg3)
         return;
     }
 
-    CInstanceItem* pRecord = GetItemRecord();
+    CInstanceItem* pRecord = GetRecord();
     if (pRecord->Data == 0)
     {
         const std::string& strCode = ((const RefObjItem*)pRecord->m_pRefObj)->Params[0].Desc;
@@ -287,7 +287,7 @@ void CGItemCOSSummoner::vf307(int nArg1, WORD* pwResult, int nArg3)
         *pwResult = GObjPC_CanSummonCOS(pPC, pRefCOS);
         if (*pwResult != 1)
             return;
-        if (GObjPC_SummonNewCOS(m_pOwner, pRefCOS, this, pwResult))
+        if (GObjPC_SummonNewCOS((CGObjPC*)m_pOwner, pRefCOS, this, pwResult))
             *pwResult = 1;
         return;
     }
@@ -321,7 +321,7 @@ void CGItemCOSSummoner::vf307(int nArg1, WORD* pwResult, int nArg3)
     *pwResult = GObjPC_CanSummonCOS(pPC, pRefCOS);
     if (*pwResult != 1)
         return;
-    GObjPC_SummonCOS(m_pOwner, &m_CharData, this, pwResult);
+    GObjPC_SummonCOS((CGObjPC*)m_pOwner, &m_CharData, this, pwResult);
     *pwResult = 1;
 }
 
@@ -334,14 +334,15 @@ int CGItemCOSSummoner::SendStateToOwner()
     if (GObj_Cast(m_pOwner)->IsPC() != TRUE)
         BSAssertFail();
     CInstanceCOS* pCOS = (CInstanceCOS*)m_CharData.m_pRecord;
-    CGObjPC* pPC = m_pOwner;
+    CGObjPC* pPC = (CGObjPC*)m_pOwner;
     if (!pCOS)
         BSAssertFail();
-    BYTE bySlot = Inventory_FindItemSlot((BYTE*)pPC + 0x1C10, this, 13);
+    CPCInventory* pInventory = (CPCInventory*)((BYTE*)pPC + 0x1C10);
+    BYTE bySlot = Storage_FindItemSlotLogged(pInventory, this, 13);
     if (bySlot == 0xFF)
         BSAssertFail();
     BYTE byState = GetSummonState(pCOS->State);
-    return GObjPC_SendItemUpdate(pPC, bySlot, 0x40, byState, 0);
+    return GObjPC_SendItemChange(pInventory, m_pOwner, bySlot, 0x40, byState, 0);
 }
 
 // CGItemCOSSummoner::vf326 (0x493440): the item record keeps the ID of the COS (Data); for a silk
@@ -350,7 +351,7 @@ void CGItemCOSSummoner::SetEngagedCOS(CInstanceCOS* pCOS)
 {
     if (GObj_Cast(m_pOwner)->IsPC() != TRUE)
         BSAssertFail();
-    GetItemRecord()->SetColumn(&InstanceItemData::Data, pCOS->ID);
+    GetRecord()->SetColumn(&InstanceItemData::Data, pCOS->ID);
     if (!pCOS->m_pRefObj)
         BSAssertFail();
     if (TypeID_IsSilkPet(pCOS->m_pRefObj->TypeID))
@@ -359,11 +360,12 @@ void CGItemCOSSummoner::SetEngagedCOS(CInstanceCOS* pCOS)
         const TIMESTAMP_STRUCT& end = pCOS->RentEndTime;
         CDateTime timeEnd(end.year, end.month, end.day, end.hour, end.minute, end.second);
         CTimeSpan span = timeEnd - now;
-        CGObjPC* pPC = m_pOwner;
-        BYTE bySlot = Inventory_FindItemSlot((BYTE*)pPC + 0x1C10, this, 13);
+        CGObjPC* pPC = (CGObjPC*)m_pOwner;
+        CPCInventory* pInventory = (CPCInventory*)((BYTE*)pPC + 0x1C10);
+        BYTE bySlot = Storage_FindItemSlotLogged(pInventory, this, 13);
         if (bySlot == 0xFF)
             BSAssertFail();
-        GObjPC_SendItemUpdate(pPC, bySlot, 0x80, 0, span.m_lSpan);
+        GObjPC_SendItemChange(pInventory, m_pOwner, bySlot, 0x80, 0, span.m_lSpan);
     }
     m_CharData.m_pRecord = pCOS;
 }
@@ -380,6 +382,6 @@ void CGItemCOSSummoner::SetEngagedCOSforOpenMarket(CInstanceCOS* pCOS)
                   "CGItemCOSSummoner::SetEngagedCOSforOpenMarket", 433);
         return;
     }
-    GetItemRecord()->SetColumn(&InstanceItemData::Data, pCOS->ID);
+    GetRecord()->SetColumn(&InstanceItemData::Data, pCOS->ID);
     m_CharData.m_pRecord = pCOS;
 }

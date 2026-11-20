@@ -4,6 +4,7 @@
 #include <windows.h>
 
 #include <string>
+#include <vector>
 
 #include "ServerCommon/InstanceRecords.h"
 #include "GameServer/GObj.h"
@@ -11,6 +12,8 @@
 class CByteStream;
 class CGItem;
 class CGObjChar;
+class CGObjPC;
+class CharData;
 class mfunc_desc;
 struct RefMagicOptGroupByName;
 struct RefMagicOptLevel;
@@ -59,14 +62,15 @@ public:
     virtual int vf301(WORD* pwError) = 0;                                   // 301
     virtual int vf302(WORD* pwError) = 0;                                   // 302
     // 0x559C70; CGItemCOSSummoner returns its CharData (+0x190).
-    virtual void* vf303() { return NULL; }                                  // 303
-    virtual void vf304(int* pnArg1) {}                                      // 304 0x9BF500
-    virtual int vf305() { return 0; }                                       // 305 0x66B100
+    virtual CharData* vf303() { return NULL; }                              // 303
+    virtual void vf304(std::vector<CharData>* pvecData) {}                  // 304 0x9BF500
+    // 0x66B100 (returns 0; no caller uses it).
+    virtual void vf305() {}                                                 // 305
     // CGItem::vf306 (0x491750): asserts, 2.
     virtual WORD vf306(DWORD* pdwArg1, DWORD dwArg2, DWORD dwArg3);         // 306
     // CGItem::vf307 (0x491760, also slot 308): asserts.
-    virtual int vf307(DWORD dwArg1, WORD* pwArg2, DWORD dwArg3);            // 307
-    virtual int vf308(DWORD dwArg1, WORD* pwArg2, DWORD dwArg3);            // 308
+    virtual void vf307(DWORD dwArg1, WORD* pwArg2, DWORD dwArg3);           // 307
+    virtual void vf308(DWORD dwArg1, WORD* pwArg2, DWORD dwArg3);           // 308
     // CGItem::vf309 (0x491770): asserts.
     virtual BOOL vf309(DWORD dwArg1, DWORD dwArg2, DWORD dwArg3, DWORD dwArg4); // 309
     // CGItem::vf310 (0x48FC70): pPicker picks the item up into the slot.
@@ -82,14 +86,14 @@ public:
     virtual int vf315(int nArg1) = 0;                                       // 315
     virtual int vf316(int nCount) { return 1; }                             // 316 0x677A00
     // CGItem::vf317 (0x4903E0): the error 0x180E.
-    virtual WORD vf317(DWORD dwArg1, DWORD dwArg2) { return 0x180E; }       // 317
-    virtual BOOL vf318(int nArg1) { return 0; }                             // 318 0x537ED0
+    virtual WORD vf317(CGObjPC* pPC, BYTE bySlot) { return 0x180E; }        // 317
+    virtual BOOL vf318(CGItem* pOther) { return 0; }                        // 318 0x537ED0
     // CGItem::vf319 / vf320 (0x48F6D0 / 0x48F6E0): Serial64 of the record.
     virtual __int64 GetSerial();                                            // 319
     virtual void SetSerial(__int64 nSerial);                                // 320
     // CGItem::vf321 (0x48F990): the owner (a character or a storage owner).
     virtual void SetOwner(CGObj* pOwner);                                   // 321
-    // 0x495950 (GS22): the value +0x15C.
+    // CGItem::vf322 (0x495950): the value +0x15C.
     virtual void vf322(int nValue);                                         // 322
     virtual int vf323() { return 0; }                                       // 323 0x559C70
     // CGItem::vf324 (0x4926A0): the record has rent info with a rent type.
@@ -274,18 +278,16 @@ CInstanceBindingOptionWithItem* InstanceItem_FindBindingOption(CInstanceItem* pR
                                                                BYTE bySlot);
 int InstanceItem_845BA0(CInstanceItem* pRecord);
 BYTE InstanceItem_AttachRentInfo(CInstanceItem* pRecord, CInstanceRentItemInfo* pRentInfo);
-// GS22: sub_496C20 (item in eax), sub_495CA0 (al 0, item in ecx).
-int GItemEquip_496C20(CGItem* pItem);
-void GItem_495CA0(CGItem* pItem, BYTE byZero);
 // GS203: sub_9742D0 (record in ecx; -1, string pushed): the UPDATE statement of the dirty groups.
 void DBRecord_BuildUpdateQuery(CDBRecord* pRecord, int nGroups, std::string* pstrQuery);
-// GS28: sub_4B84F0 (inventory in esi; item, 0 pushed): the slot of the item (logged, 0xFF when
-// it is not there).
+// GS28: sub_4B84F0 (inventory in esi; item, first slot pushed): the slot of the item from
+// byFirstSlot on (logged, 0xFF when it is not there).
 class CPCInventory;
-BYTE Storage_FindItemSlotLogged(CPCInventory* pInventory, CGItem* pItem, int nZero);
-// GS35: sub_4EFA00 (inventory in esi): the changed item of the slot to the player.
-void GObjPC_SendItemChange(CPCInventory* pInventory, CGObj* pOwner, BYTE bySlot, int nFlags,
-                           BYTE byZero1, BYTE byZero2);
+BYTE Storage_FindItemSlotLogged(CPCInventory* pInventory, CGItem* pItem, BYTE byFirstSlot);
+// GS35: sub_4EFA00 (inventory in esi): the changed item of the slot to the player (byMask selects
+// the field: 0x20 the item, 0x40 the COS state byte, 0x80 the remaining seconds).
+int GObjPC_SendItemChange(CPCInventory* pInventory, CGObj* pOwner, BYTE bySlot, BYTE byMask,
+                          BYTE byValue, DWORD dwValue);
 // GS63: sub_59E750 (mastery in eax, skill block pushed): the level of the mastery.
 BYTE SkillBlock_GetMasteryLevel(DWORD dwMastery, BYTE* pBlock);
 // GS34: CGObjPC::GetField_0x1C58 (player in eax).
@@ -302,99 +304,3 @@ inline BOOL TypeID_IsCashItem(const WORD* pwTypeID)
     WORD wTypeID = *pwTypeID;
     return !(wTypeID & 2) && (wTypeID & 0x1C) == 0xC && (wTypeID & 1);
 }
-
-// ---------------------------------------------------------------------------------------------
-// Provided by GS21: CGItem (vftable 0xAE9384, 325 slots, 0x190 bytes) and CGItemContainer
-// (vftable 0xAE9934). Provisional declaration of what the derived items of GS22 use; the layout
-// follows CGItem::ctor 0x48F750 / dtor 0x48F800 and slots 319 .. 322. GS21's classes replace
-// this block (argument types of the new slots 300 .. 324 are neutral where GS22 does not call
-// them).
-
-#include "GameServer/GObj.h"
-
-class CGObjPC;
-class CharData;
-
-class CGItem : public CGObj
-{
-public:
-    CGItem();                                               // 0x48F750
-    virtual ~CGItem();                                      // 0x48F800
-
-    virtual void Reset();                                   // 0 (sub_48F8A0)
-    virtual void Update(float fElapsed);                    // 211
-    virtual BOOL Initialize(DWORD dwWorldLayer, DWORD dwGameID, CInstanceObj* pRecord,
-                            DWORD dwArg4, DWORD dwArg5);    // 212
-    virtual void Release();                                 // 214
-    virtual void WriteToStream(CByteStream* pStream, int nMode); // 294
-
-    virtual BOOL vf300() = 0;                               // 300
-    virtual BOOL vf301(WORD* pwResult) = 0;                 // 301
-    virtual BOOL vf302(WORD* pwResult) = 0;                 // 302
-    virtual CharData* vf303() { return NULL; }              // 303
-    virtual void vf304(std::vector<CharData>* pvecData) {}  // 304
-    virtual void vf305() {}                                 // 305
-    virtual WORD vf306(DWORD* pdwResult, int nArg2, int nArg3); // 306
-    virtual void vf307(int nArg1, WORD* pwResult, int nArg3); // 307
-    virtual void vf308(int nArg1, WORD* pwResult, int nArg3); // 308
-    virtual BOOL vf309(DWORD dwArg1, DWORD dwArg2, DWORD dwArg3, DWORD dwArg4); // 309
-    virtual int vf310(BYTE byArg1, int nArg2);              // 310
-    virtual int vf311(DWORD dwArg1, DWORD dwArg2);          // 311
-    virtual int vf312(DWORD dwArg1);                        // 312
-    virtual int vf313(DWORD dwArg1);                        // 313
-    virtual BOOL vf314() = 0;                               // 314
-    virtual BOOL vf315() = 0;                               // 315
-    virtual BOOL vf316() { return TRUE; }                   // 316
-    virtual WORD vf317(CGObjPC* pPC, BYTE bySlot);          // 317
-    virtual BOOL vf318(CGItem* pOther) { return FALSE; }    // 318
-    virtual __int64 vf319();                                // 319 the serial (record +0xC0)
-    virtual void vf320(__int64 nSerial);                    // 320
-    virtual void vf321(CGObjPC* pOwner);                    // 321
-    virtual void vf322(DWORD dwValue);                      // 322
-    virtual BOOL vf323() { return FALSE; }                  // 323
-    virtual BOOL vf324();                                   // 324
-
-    CInstanceItem* GetItemRecord() { return (CInstanceItem*)m_pRecord; }
-
-public:
-    CGObjPC*        m_pOwner;           // +14C slot 321
-    DWORD           m_dw150;            // +150
-    DWORD           m_dwOwnerGameID;    // +154 slot 321 (owner +8)
-    DWORD           m_dw158;            // +158
-    DWORD           m_dw15C;            // +15C slot 322
-    __int64         m_n160;             // +160
-    __int64         m_nPrevSerial;      // +168 slot 320
-    std::string     m_str170;           // +170
-    BYTE            m_by18C;            // +18C m_pLifeState points here
-    BYTE            m_by18D;            // +18D
-    BYTE            m_pad18E[2];        // +18E
-};
-
-C_ASSERT(FIELD_OFFSET(CGItem, m_pOwner) == 0x14C);
-C_ASSERT(FIELD_OFFSET(CGItem, m_nPrevSerial) == 0x168);
-C_ASSERT(FIELD_OFFSET(CGItem, m_str170) == 0x170);
-C_ASSERT(sizeof(CGItem) == 0x190);
-
-class CGItemContainer : public CGItem
-{
-public:
-    CGItemContainer();                                      // 0x492A00
-    virtual ~CGItemContainer();                             // sub_492A80 (deleting 0x495680)
-
-    virtual void Reset();                                   // 0 (sub_49A990)
-    virtual BOOL Initialize(DWORD dwWorldLayer, DWORD dwGameID, CInstanceObj* pRecord,
-                            DWORD dwArg4, DWORD dwArg5);    // 212
-    virtual void Release();                                 // 214
-    virtual CGObj* CloneItem(const DWORD* pdwPlace);        // 216
-    virtual void WriteToStream(CByteStream* pStream, int nMode) = 0; // 294
-    virtual BOOL vf300() { return FALSE; }                  // 300
-    virtual BOOL vf301(WORD* pwResult);                     // 301 (sub_49A140)
-    virtual BOOL vf302(WORD* pwResult);                     // 302 (sub_49A140)
-    virtual WORD vf306(DWORD* pdwResult, int nArg2, int nArg3) = 0; // 306
-    virtual void vf307(int nArg1, WORD* pwResult, int nArg3) = 0; // 307
-    virtual BOOL vf314() { return TRUE; }                   // 314
-    virtual BOOL vf315() { return TRUE; }                   // 315
-    virtual void vf321(CGObjPC* pOwner);                    // 321
-};
-
-C_ASSERT(sizeof(CGItemContainer) == 0x190);

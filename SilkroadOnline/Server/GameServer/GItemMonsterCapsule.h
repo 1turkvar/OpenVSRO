@@ -6,7 +6,7 @@
 #include <string>
 
 #include "BSLib/ChunkAllocator.h"
-#include "GameServer/GItem.h"
+#include "GameServer/GItemContainer.h"
 
 // The monster capsule (RTTI CGItemMonsterCapsule, vftable 0xAEA394, 325 slots, 0x190 bytes;
 // TypeID 3-2-2, pool getter sub_493A10): using it puts the skill of the code name in the first
@@ -30,9 +30,9 @@ public:
     // 0x493B60: CGItem's slot.
     virtual void WriteToStream(CByteStream* pStream, int nMode);            // 294
     // 0x493B90
-    virtual WORD vf306(DWORD* pdwResult, int nArg2, int nArg3);             // 306
+    virtual WORD vf306(DWORD* pdwResult, DWORD nArg2, DWORD nArg3);         // 306
     // 0x493C30
-    virtual void vf307(int nArg1, WORD* pwResult, int nArg3);               // 307
+    virtual void vf307(DWORD nArg1, WORD* pwResult, DWORD nArg3);           // 307
 
 public:
     // 0xCCEF30 (CChunkAllocatorST ctor sub_493FF0, exit function sub_4940C0).
@@ -49,9 +49,3 @@ struct RefSkill;
 // one (also used by CGObjPC slots 200 / 204, CBattleArenaInfoFlag and the world events).
 const RefSkill* GameReferenceData_FindSkillByCodeName(CGameReferenceData* pRef,
                                                       const std::string& strCodeName);
-
-// ---------------------------------------------------------------------------------------------
-// Provided by the skill parts
-
-// sub_59EFF0: called with 0 on the object at +0xC1C of the player after the capsule skill.
-void GObjPCSkillC1C_59EFF0(void* pObject, int nArg);
