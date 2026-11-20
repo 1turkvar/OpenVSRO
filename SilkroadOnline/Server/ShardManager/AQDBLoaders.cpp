@@ -140,9 +140,8 @@ BYTE AQ_DB_SelectItems(__int64 qwOwnerID, int nOwnerType, CDBRecordList* pSlots,
                               "ItemID IS NOT NULL ORDER BY Slot ASC", qwOwnerID);
         break;
     default:
-        // The original returns whatever AL holds after the assertion.
         BSAssertFail();
-        return 0;
+        return 12;
     }
     if (hr != S_OK)
     {
@@ -180,13 +179,13 @@ BYTE AQ_DB_SelectItems(__int64 qwOwnerID, int nOwnerType, CDBRecordList* pSlots,
         case AQ_ITEMS_COS:
             hr = StringCchPrintfA(szQuery, 0xC00,
                 "SELECT IT.* FROM _InvCOS INV JOIN _ITEMS IT WITH (NOLOCK) ON INV.ItemID=IT.ID64 "
-                "\t\t\t\t\t\t\t\t\t\t\t\t\t  WHERE INV.COSID=%I64d AND INV.ItemID<>0 ORDER BY "
+                "\t\t\t\t\t\t\t\t\t\t\t\t\t\t  WHERE INV.COSID=%I64d AND INV.ItemID<>0 ORDER BY "
                 "INV.Slot ASC", qwOwnerID);
             break;
         case AQ_ITEMS_GUILD_CHEST:
             hr = StringCchPrintfA(szQuery, 0xC00,
                 "SELECT IT.* FROM _GuildChest INV JOIN _ITEMS IT WITH (NOLOCK) ON "
-                "INV.ItemID=IT.ID64 \t\t\t\t\t\t\t\t\t\t\t\t\t  WHERE INV.GuildID=%I64d AND "
+                "INV.ItemID=IT.ID64 \t\t\t\t\t\t\t\t\t\t\t\t\t\t  WHERE INV.GuildID=%I64d AND "
                 "INV.ItemID<>0 ORDER BY INV.Slot ASC", qwOwnerID);
             break;
         case AQ_ITEMS_AVATAR:
