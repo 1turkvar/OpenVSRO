@@ -5,6 +5,7 @@
 #include "GameServer/GameMath.h"
 #include "GameServer/GameServerExtern.h"
 #include "GameServer/GObjFactory.h"
+#include "GameServer/GObjPoolT.h"
 #include "ServerCommon/ByteStream.h"
 #include "ServerCommon/ReferenceData.h"
 
@@ -91,32 +92,14 @@ void CGSkillObject::Reset()
 
 void CGSkillObject::vf213(CGObj** ppObj)
 {
-    if (!*ppObj)
-        return;
-    if ((*ppObj)->m_by140)
-    {
-        (*ppObj)->m_by140 = 0;
-        (*ppObj)->Release();
-        g_SkillObjectPool.Free((CGSkillObject*)*ppObj);
-        *ppObj = NULL;
-    }
-    else
-    {
-        LogPrintf(0x2000000, "why do you about to delete already deleted !!! [%s]",
-                  "CGSkillObject");
-        BSAssertFail();
-        *ppObj = NULL;
-    }
+    GObjPool_Delete(g_SkillObjectPool, ppObj, "CGSkillObject");
 }
 
 // sub_48C950 (sub_489DE0, TypeID 5-2): a skill object from the pool, Reset (slot 0) and taken
 // (+0x140).
 CGObj* GObjPool_New5_2()
 {
-    CGSkillObject* pObj = g_SkillObjectPool.Alloc();
-    pObj->Reset();
-    pObj->m_by140 = 1;
-    return pObj;
+    return GObjPool_New(g_SkillObjectPool);
 }
 
 // CGSkillObject::vf212 (0x48CCC0)
