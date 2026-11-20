@@ -11,6 +11,7 @@
 #include "GameServer/CmdSource.h"
 #include "GameServer/GObjChar.h"            // Provided by GS25 (branch wt/gs25)
 #include "GameServer/GObjExtern.h"
+#include "GameServer/GObjPC.h"
 #include "GameServer/GObjSiegeStruct.h"
 #include "GameServer/GItemExpendable.h"
 #include "GameServer/GSkillObject.h"
@@ -1393,12 +1394,12 @@ WORD GObjChar_GetDefaultRange(CGObjChar* pChar)
 
 GOBJ_PLACE* GObjPC_CopyPlace2284(GOBJ_PLACE* pOut, CGObjChar* pPC)
 {
-    const BYTE* p = (const BYTE*)pPC;
-    pOut->dw00 = *(const DWORD*)(p + 0x2284);
-    pOut->dw04 = *(const DWORD*)(p + 0x2288);
-    pOut->wRegionID = *(const WORD*)(p + 0x228C);
-    pOut->x = *(const float*)(p + 0x2290);
-    pOut->y = *(const float*)(p + 0x2294);
-    pOut->z = *(const float*)(p + 0x2298);
+    const GOBJ_PLACE& place = static_cast<CGObjPC*>(pPC)->m_Place2284;
+    pOut->dw00 = place.dw00;
+    pOut->dw04 = place.dw04;
+    pOut->wRegionID = place.wRegionID;
+    pOut->x = place.x;
+    pOut->y = place.y;
+    pOut->z = place.z;
     return pOut;
 }

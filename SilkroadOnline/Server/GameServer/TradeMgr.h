@@ -137,11 +137,7 @@ inline CTradeMgr* GetSingleton_CTradeMgr()
     return g_pTradeMgr;
 }
 
-// The trade ID of a player (+0x1CC0, 0 without a trade).
-inline DWORD GObjPC_GetTradeID(CGObjPC* pPC)
-{
-    return *(DWORD*)((BYTE*)pPC + 0x1CC0);
-}
+// The trade ID of a player (+0x1CC0, 0 without a trade): CGObjPC::m_dwTradeID (GObjPC.h).
 
 // ---------------------------------------------------------------------------------------------
 // Provided by GS35 (CGObjPC)

@@ -1,4 +1,5 @@
 #include "GameServer/Game.h"
+#include "GameServer/GObjPC.h"
 
 #include <string>
 
@@ -318,7 +319,7 @@ void CGame::OnShardMsg_7025_Chat(CMsg* pMsg, WORD wOpcode)
             std::string strSender;
             std::string strText;
             *pMsg >> strSender >> strText;
-            if (GObjPC_CheckMessenger((BYTE*)pPC + 0x1FC0, strSender) != 2)
+            if (GObjPC_CheckMessenger((BYTE*)&pPC->m_WhisperMgr, strSender) != 2)
             {
                 CMsg* pOut = GObjPC_AllocClientMsg(pPC, 0x3026);
                 BYTE byOutType = 2;

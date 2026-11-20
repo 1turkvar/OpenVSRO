@@ -9,6 +9,7 @@
 #include "ServerFramework/ServerDataExtern.h"
 #include "GameServer/Formulae.h"
 #include "GameServer/GObjExtern.h"
+#include "GameServer/GObjPC.h"
 #include "GameServer/GSkillObject.h"
 #include "GameServer/GameServerExtern.h"
 #include "GameServer/GameWorldExtern.h"
@@ -460,7 +461,8 @@ void CGCharAbnormalStatusMgr::OnStatus02(BYTE byEvent, sGCharAbnormalStatus* pSt
         pCaster = NULL;
 
     if (GObj_Cast(m_pOwner)->IsPC() && pCaster && GObj_Cast(pCaster)->IsPC() &&
-        !GObjPC_Field2038(pCaster) && !GObjPC_CanDamageByAbnormal(m_pOwner, pCaster, 1))
+        !static_cast<CGObjPC*>(pCaster)->m_map2030.size() &&
+        !GObjPC_CanDamageByAbnormal(m_pOwner, pCaster, 1))
     {
         pCaster = NULL;
     }

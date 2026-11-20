@@ -17,6 +17,7 @@
 #include "GameServer/ClientConfig.h"
 #include "GameServer/FleaMarket.h"
 #include "GameServer/GItem.h"
+#include "GameServer/GObjPC.h"
 #include "GameServer/GameMath.h"
 #include "GameServer/GameServerExtern.h"
 #include "GameServer/GameWorldExtern.h"
@@ -263,7 +264,7 @@ void CTradeMgr::DeleteAll()
 
 WORD CTradeMgr::FindTrade(CGObjPC* pPC, TRADE_INFO** ppTrade)
 {
-    DWORD dwTradeID = GObjPC_GetTradeID(pPC);
+    DWORD dwTradeID = pPC->m_dwTradeID;
     if (!dwTradeID)
         return 0x181B;
     TradeMap::iterator it = m_mapTrade.find(dwTradeID);

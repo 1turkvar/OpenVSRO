@@ -235,11 +235,7 @@ void GObjChar_TakeDamage(CGObjChar* pChar, CGObjChar* pAttacker, int nDamage, in
 void GObjChar_StopActions(CGObjChar* pChar, BYTE byValue);                   // +0x570
 // The object at +0x188 of a character and its slot 7 (+0x1C; monsters only here).
 void GObjChar_CmdSourceOnEvent(CGObjChar* pChar, int nEvent, int nStatus, DWORD dwCasterID);
-// +0x2038 of a player (tested 0 before the PvP check).
-inline DWORD GObjPC_Field2038(CGObjChar* pChar)
-{
-    return *(DWORD*)((BYTE*)pChar + 0x2038);
-}
+// +0x2038 of a player (tested 0 before the PvP check): the size of CGObjPC::m_map2030.
 // +0xA0C of a character: set to the refresh flag when the states change.
 inline BYTE& GObjChar_SendAbnormalFlag(CGObjChar* pChar)
 {

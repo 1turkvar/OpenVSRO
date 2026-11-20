@@ -505,7 +505,7 @@ int CGObjChar::OnChatRequest(CMsg* pMsg)
             }
             else if (pTarget)
             {
-                BYTE* pMessenger = (BYTE*)pTarget + 0x1FC0;
+                BYTE* pMessenger = (BYTE*)&static_cast<CGObjPC*>(pTarget)->m_WhisperMgr;
                 if (!pMessenger)
                     BSAssertFail();
                 if (GObjPC_CheckMessenger(pMessenger, strName) == 2)

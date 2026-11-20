@@ -1,4 +1,5 @@
 #include "GameServer/GObj.h"
+#include "GameServer/GObjPC.h"
 
 #include <math.h>
 #include <stdarg.h>
@@ -1452,7 +1453,7 @@ BOOL GOBJ_SPAWN_X::Check(CGObj* pObj) const
         return FALSE;
     }
     // The trijob block of a player (+0x1FB4), tested against NULL as the original does.
-    BYTE* pTrijob = (BYTE*)pObj + 0x1FB4;
+    BYTE* pTrijob = (BYTE*)&static_cast<CGObjPC*>(pObj)->m_Trijob;
     if ((nKind == GOBJ_SPAWN_TRADER || nKind == GOBJ_SPAWN_HUNTER ||
          nKind == GOBJ_SPAWN_THIEF || nKind == GOBJ_SPAWN_TRADER_THIEF) && !pTrijob)
     {
