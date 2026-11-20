@@ -1,8 +1,16 @@
 #include "GameServer/AQItemXChanger.h"
 
+#include "BSLib/DB/Database.h"
+#include "ServerCommon/InstanceRecords.h"
+#include "ServerCommon/ShardDB.h"
+#include "GameServer/AQAvatarSpecial.h"
 #include "GameServer/AQCharData.h"
+#include "GameServer/BuyBackList.h"
 #include "GameServer/GameExtern.h"
 #include "GameServer/GameServerExtern.h"
+#include "GameServer/GameWorldExtern.h"
+
+#include <strsafe.h>
 
 AQ_JOB_POOL(AQ_ItemXChanger);
 
@@ -98,12 +106,284 @@ void AQ_ItemXChanger::ReleaseId()
 {
     COverlapJob::ReleaseId();
     m_Trade.Reset();
-    m_dwB8 = 0;
-    m_dwBC = 0;
-    m_anC0[0] = -1;
-    m_anC0[1] = -1;
-    m_anC0[2] = -1;
-    m_anC0[3] = -1;
+    m_nResult = 0;
+    m_anRemainGold[0] = -1;
+    m_anRemainGold[1] = -1;
+}
+
+// The equipment slots of an inventory (0 .. 12) cannot be traded.
+static const BYTE TRADE_FIRST_INVENTORY_SLOT = 0x0D;
+
+// The receiver of the items of side i.
+static CGObjChar* FindReceiver(const TRADE_INFO& trade, int i)
+{
+    return Game_FindObjectByID(trade.aSide[i == 0].dwID);
+}
+
+// The traded item in the receiver's inventory (the exchange is done in memory first).
+static CGItem* FindTradedItem(CGObjChar* pReceiver, const trade_item* pEntry)
+{
+    return Storage_FindItemByDBID(GObjPC_GetInventory((CGObjPC*)pReceiver), pEntry->m_n10);
+}
+
+// The _LogItem row of a traded item (log operations 57 / 58 / 115 / 116).
+static void LogTradedItem(BYTE byOperation, CGObjChar* pChar, CGObjChar* pOther,
+                          const trade_item* pEntry, CGItem* pItem)
+{
+    BYTE byTo = pEntry->m_by09;
+    BYTE byFrom = pEntry->m_bySlot;
+    CManager_D6A94C* pMgr = GetSingleton_D6A94C();
+    Manager_D6A94C_LogItem(pMgr, pChar, pOther, byOperation, byFrom, byTo, 0,
+                           GItem_Slot1(pItem), pItem, NULL, 0, 0);
+}
+
+BOOL AQ_ItemXChanger::Init(const STORAGE_UPDATE* pUpdate, const TRADE_INFO* pTrade)
+{
+    InitOwner();
+    m_nResult = 0;
+    pTrade->CopyTo(&m_Trade);
+    if (pUpdate &&
+        (m_Trade.n88 == TRADE_CONTEXT_PC_3 || m_Trade.n88 == TRADE_CONTEXT_PC_4))
+        m_Update = *pUpdate;
+
+    if ((unsigned int)m_Trade.n88 > TRADE_CONTEXT_PC_4)
+    {
+        LogPrintf(0x2000000, "unknown trading context usage: %d", m_Trade.n88);
+        return FALSE;
+    }
+
+    // TRADE_INFO::HasContent inlined.
+    BOOL bGold = FALSE;
+    size_t nItems = 0;
+    for (int i = 0; i < 2; ++i)
+    {
+        if (m_Trade.aSide[i].nGold)
+            bGold = TRUE;
+        nItems += m_Trade.aSide[i].listItem.size();
+    }
+    if (!bGold && !nItems)
+    {
+        LogPrintf(0x2000000, "nothing to exchange");
+        return FALSE;
+    }
+
+    for (int i = 0; i < 2; ++i)
+    {
+        const TRADE_SIDE& side = m_Trade.aSide[i];
+        if (!side.dw20)
+        {
+            LogPrintf(0x2000000, "Char DBID of trading participant is 0");
+            BSAssertFail();
+            return FALSE;
+        }
+        CGObjChar* pChar = Game_FindObjectByID(side.dwID);
+        if (!pChar)
+        {
+            LogPrintf(0x2000000, "can't find trading participant object");
+            BSAssertFail();
+            return FALSE;
+        }
+        if (side.nGold)
+        {
+            if (GObjChar_IsPC(pChar) != 1)
+                BSAssertFail();
+            if (GObjChar_IsPC(pChar) == 1)
+                m_anRemainGold[i] = GObjPC_GetRecord((CGObjPC*)pChar)->RemainGold;
+        }
+        else
+        {
+            m_anRemainGold[i] = -1;
+        }
+    }
+
+    for (int i = 0; i < 2; ++i)
+    {
+        const TRADE_SIDE& side = m_Trade.aSide[i];
+        Game_FindObjectByID(side.dwID);
+        CGObjChar* pReceiver = FindReceiver(m_Trade, i);
+        for (TRADE_SIDE::ItemList::const_iterator it = side.listItem.begin();
+             it != side.listItem.end(); ++it)
+        {
+            const trade_item* pEntry = *it;
+            bool bEquipSlot;
+            if (m_Trade.n88 == TRADE_CONTEXT_PC_3)
+                bEquipSlot = pEntry->m_bySlot < TRADE_FIRST_INVENTORY_SLOT;
+            else if (m_Trade.n88 == TRADE_CONTEXT_PC_4)
+                bEquipSlot = pEntry->m_by09 < TRADE_FIRST_INVENTORY_SLOT;
+            else
+                bEquipSlot = pEntry->m_bySlot < TRADE_FIRST_INVENTORY_SLOT ||
+                             pEntry->m_by09 < TRADE_FIRST_INVENTORY_SLOT;
+            if (bEquipSlot)
+            {
+                BSAssertFail();
+                LogPrintf(0x2000000,
+                          "[P2P exchange or Flemarket error] can't trade Equiped Item!! "
+                          "[from: %d, to: %d]",
+                          pEntry->m_bySlot, pEntry->m_by09);
+                return FALSE;
+            }
+
+            CGItem* pItem = FindTradedItem(pReceiver, pEntry);
+            if (!pItem)
+            {
+                BSAssertFail();
+                LogPrintf(0x2000000,
+                          "[P2P exchange or Flemarket error] given Item is NULL "
+                          "[%s, from: %d, to: %d]",
+                          GObjPC_GetName((CGObjPC*)pReceiver), pEntry->m_bySlot,
+                          pEntry->m_by09);
+                return FALSE;
+            }
+            if (GItem_Slot224(pItem) == 0)
+            {
+                BSAssertFail();
+                LogPrintf(0x2000000,
+                          "[P2P trade or Flemarket error] given Item DBID is 0 "
+                          "[char: %s, item: %s from: %d, to: %d]",
+                          GObjPC_GetName((CGObjPC*)pReceiver),
+                          GObj_GetCodeName((CGObj*)pItem), pEntry->m_bySlot, pEntry->m_by09);
+                return FALSE;
+            }
+        }
+    }
+
+    if (m_Trade.n88 != TRADE_CONTEXT_EXCHANGE && m_Trade.n88 != TRADE_CONTEXT_PC_3 &&
+        m_Trade.n88 != TRADE_CONTEXT_PC_4)
+        return TRUE;
+
+    for (int i = 0; i < 2; ++i)
+    {
+        const TRADE_SIDE& side = m_Trade.aSide[i];
+        CGObjChar* pGiver = Game_FindObjectByID(side.dwID);
+        CGObjChar* pReceiver = FindReceiver(m_Trade, i);
+        for (TRADE_SIDE::ItemList::const_iterator it = side.listItem.begin();
+             it != side.listItem.end(); ++it)
+        {
+            const trade_item* pEntry = *it;
+            CGItem* pItem = FindTradedItem(pReceiver, pEntry);
+            if (GObjChar_IsPC(pGiver) == 1 && GObjChar_IsPC(pReceiver) == 1)
+            {
+                LogTradedItem(57, pGiver, pReceiver, pEntry, pItem);
+                LogTradedItem(58, pReceiver, pGiver, pEntry, pItem);
+            }
+            else if (GObjChar_IsPC(pGiver) == 1)
+            {
+                LogTradedItem(115, pGiver, pReceiver, pEntry, pItem);
+            }
+            else if (GObjChar_IsPC(pReceiver) == 1)
+            {
+                LogTradedItem(116, pReceiver, pGiver, pEntry, pItem);
+            }
+        }
+        // BUG(GS-200): the gold of a side is logged only when it is negative, never for a
+        // real gold transfer.
+        if (side.nGold < 0)
+        {
+            if (GObjChar_IsPC(pGiver) != 1 || GObjChar_IsPC(pReceiver) != 1)
+                BSAssertFail();
+            if (GObjChar_IsPC(pGiver) == 1 && GObjChar_IsPC(pReceiver) == 1)
+            {
+                Manager_D6A94C_LogItem(GetSingleton_D6A94C(), pGiver, pReceiver, 59, 0xFE, 0xFE,
+                                       0, side.nGold, NULL, NULL, 0, 0);
+                Manager_D6A94C_LogItem(GetSingleton_D6A94C(), pReceiver, pGiver, 60, 0xFE, 0xFE,
+                                       0, side.nGold, NULL, NULL, 0, 0);
+            }
+        }
+    }
+    return TRUE;
+}
+
+// The SQL statement buffer of Execute (0xC00 characters).
+static const size_t XCHANGE_SQL_SIZE = 0xC00;
+
+bool AQ_ItemXChanger::Execute()
+{
+    char szSql[XCHANGE_SQL_SIZE];
+    if (m_nResult)
+        BSAssertFail();
+    for (int i = 0; i < 2; ++i)
+    {
+        const TRADE_SIDE& side = m_Trade.aSide[i];
+        const TRADE_SIDE& other = m_Trade.aSide[i == 0];
+        CGObjChar* pReceiver = Game_FindObjectByID(other.dwID);
+        if (!pReceiver)
+        {
+            BSAssertFail();
+            return false;
+        }
+        CPCInventory* pInventory = GObjPC_GetInventory((CGObjPC*)pReceiver);
+        for (TRADE_SIDE::ItemList::const_iterator it = side.listItem.begin();
+             it != side.listItem.end(); ++it)
+        {
+            const trade_item* pEntry = *it;
+            // No NULL check: Init found every item.
+            CGItem* pItem = Storage_FindItemByDBID(pInventory, pEntry->m_n10);
+            BYTE byOperation;
+            if ((unsigned int)(m_Trade.n88 - TRADE_CONTEXT_PC_3) > 1)
+                byOperation = 0x26;
+            else
+                byOperation = m_Update.m_byOperation;
+            const CInstanceItem* pRecord = *(CInstanceItem**)((BYTE*)pItem + 0x34);
+            if (StringCchPrintfA(szSql, XCHANGE_SQL_SIZE,
+                                 "{?=CALL _STRG_MOVEITEM_NEW (%d, %d, %d, %d, %d, %d, %d, %d, "
+                                 "%d)}",
+                                 byOperation, 0, side.dw20, other.dw20, pEntry->m_bySlot,
+                                 pEntry->m_by09, 0, pRecord->Data, 0))
+            {
+                BSAssertFail();
+                return false;
+            }
+            InterlockedIncrement(&g_lQueryCount);
+            if (!g_pShardDB)
+                BSAssertFail();
+            int nResult = CDatabase::ExecDirectWithReturnValue(g_pShardDB->GetSession(), 0, szSql,
+                                                               3, &m_nResult);
+            if (nResult & ~1)
+            {
+                LogPrintf(0x2000000, "DB Query Error(%d): %s", nResult, szSql);
+                return false;
+            }
+            if (*(int*)&m_nResult <= 0)
+            {
+                LogPrintf(0x2000000, "item exchange stored procedure returns error [%s, ret: %d]",
+                          szSql, *(int*)&m_nResult);
+                return false;
+            }
+        }
+
+        if (side.nGold)
+        {
+            if (m_anRemainGold[i] < 0)
+            {
+                BSAssertFail();
+                LogPrintf(0x2000000,
+                          "can't be assigned negative values for remaingold column "
+                          "[CharDBID: %d, Gold: %I64d]",
+                          side.dw20, m_anRemainGold[i]);
+            }
+            else
+            {
+                if (StringCchPrintfA(szSql, XCHANGE_SQL_SIZE,
+                                     "UPDATE _Char SET RemainGold = %I64d WHERE CharID = %d",
+                                     m_anRemainGold[i], side.dw20))
+                {
+                    BSAssertFail();
+                    return false;
+                }
+                InterlockedIncrement(&g_lQueryCount);
+                if (!g_pShardDB)
+                    BSAssertFail();
+                int nResult = CDatabase::ExecDirectWithReturnValue(g_pShardDB->GetSession(), 0,
+                                                                   szSql, 0, NULL);
+                if (nResult & ~1)
+                {
+                    LogPrintf(0x2000000, "DB Query Error(%d): %s", nResult, szSql);
+                    return false;
+                }
+            }
+        }
+    }
+    return true;
 }
 
 void AQ_ItemXChanger::OnPost()

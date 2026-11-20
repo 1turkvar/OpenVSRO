@@ -90,8 +90,18 @@ C_ASSERT(FIELD_OFFSET(TRADE_INFO, aSide) == 0x08);
 C_ASSERT(FIELD_OFFSET(TRADE_INFO, n88) == 0x88);
 C_ASSERT(sizeof(TRADE_INFO) == 0x90);
 
+// The kinds of a trade (TRADE_INFO::n88 of an AQ_ItemXChanger).
+enum
+{
+    TRADE_CONTEXT_EXCHANGE      = 0,    // two players (the trade manager 0xD6A95C)
+    TRADE_CONTEXT_FMARKET_SELL  = 1,
+    TRADE_CONTEXT_FMARKET_BUY   = 2,
+    TRADE_CONTEXT_PC_3          = 3,    // answered to the player of side 1 (slot 373)
+    TRADE_CONTEXT_PC_4          = 4,
+};
+
 // AQ_ItemXChanger (vftable 0xAE3544, 0x208 bytes): the database part of a trade between two
-// players. Only the constructor, the destructor, ReleaseId and the pool are of this part.
+// players.
 class AQ_ItemXChanger : public CGameAQJobT<AQ_ItemXChanger>
 {
 public:
@@ -102,7 +112,9 @@ public:
 
     // AQ_ItemXChanger::vf02 (0x43f3b0)
     virtual void ReleaseId();                                               // 2
-    // Pending (GS10 budget): vf06 0x43fb20.
+    // AQ_ItemXChanger::vf06 (0x43fb20): _STRG_MOVEITEM_NEW for every item of both sides
+    // (looked up in the receiver's inventory), then the remaining gold of each side that gives
+    // gold.
     virtual bool Execute();                                                 // 6
     // AQ_ItemXChanger::vf07 (0x43fe50) / vf08 (0x43ff40): OnUnpost, then the answer by the
     // context of the trade (m_Trade.n88): 0 the trade manager 0xD6A95C, 1 / 2 the flea market
@@ -114,16 +126,23 @@ public:
     // AQ_ItemXChanger::vf10 (0x43fad0): both players free again (slot 342 0).
     virtual void OnUnpost();                                                // 10
 
+    // sub_43F3F0 (update in eax; job, trade on the stack): the owner task, a copy of the
+    // trade (and of the update for the contexts 3 / 4), the remaining gold of the sides that
+    // give gold, the checks of every traded item (no equipment slot, found in the receiver's
+    // inventory, a DBID) and the item logs of the exchange contexts. FALSE (logged) when a
+    // check fails.
+    BOOL Init(const STORAGE_UPDATE* pUpdate, const TRADE_INFO* pTrade);
+
 public:
     TRADE_INFO      m_Trade;            // +028
-    DWORD           m_dwB8;             // +0B8
-    DWORD           m_dwBC;             // +0BC
-    int             m_anC0[4];          // +0C0 -1 after ReleaseId
+    __int64         m_nResult;          // +0B8 the return value of _STRG_MOVEITEM_NEW
+    __int64         m_anRemainGold[2];  // +0C0 per side, -1 when the side gives no gold
     STORAGE_UPDATE  m_Update;           // +0D0
 };
 
 C_ASSERT(FIELD_OFFSET(AQ_ItemXChanger, m_Trade) == 0x28);
-C_ASSERT(FIELD_OFFSET(AQ_ItemXChanger, m_anC0) == 0xC0);
+C_ASSERT(FIELD_OFFSET(AQ_ItemXChanger, m_nResult) == 0xB8);
+C_ASSERT(FIELD_OFFSET(AQ_ItemXChanger, m_anRemainGold) == 0xC0);
 C_ASSERT(FIELD_OFFSET(AQ_ItemXChanger, m_Update) == 0xD0);
 C_ASSERT(sizeof(AQ_ItemXChanger) == 0x208);
 
@@ -145,3 +164,22 @@ void FMarketManager_OnSold(CFMarketManager* pMgr, DWORD dwID);
 void FMarketManager_OnBought(CFMarketManager* pMgr, DWORD dwID);
 // sub_474320 (__stdcall): the flea market operation of the player ID failed with the error.
 void FMarketManager_OnFailed(CFMarketManager* pMgr, DWORD dwID, WORD wError);
+
+// ---------------------------------------------------------------------------------------------
+// Provided by GS15 (the manager 0xD6A94C) and the storage part
+
+// sub_468A80 (character in ecx, other character in edx, the rest on the stack): an _LogItem
+// row of the character (only for players): the operation, the from / to slots, the 64-bit
+// value (the item's slot 1 or a gold amount), the item. The caller asserts the manager first;
+// the manager itself is not passed (dropped by the optimizer).
+class CManager_D6A94C;
+class CGObjChar;
+class CGItem;
+void Manager_D6A94C_LogItem(CManager_D6A94C* pMgr, CGObjChar* pChar, CGObjChar* pOther,
+                            BYTE byOperation, BYTE byFrom, BYTE byTo, DWORD dwZero,
+                            __int64 nValue, CGItem* pItem, const char* pszDesc, DWORD dw11,
+                            DWORD dw12);
+// CGStorage::FindItemByDBID (0x4B85F0, storage in esi): the item with the DBID, NULL when
+// there is none.
+class CPCInventory;
+CGItem* Storage_FindItemByDBID(CPCInventory* pStorage, __int64 nDBID);
