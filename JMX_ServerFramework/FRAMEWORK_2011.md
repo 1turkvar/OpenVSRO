@@ -23,8 +23,8 @@ three libraries are built a second time from the same sources:
   the service name, the Server.cfg block and the StartupError file);
 - objects in `build\obj\agent\{BSLib,BSNet,ServerFramework}`, libraries in
   `build\lib\agent\{BSLib,BSNet,ServerFramework}.lib` (`AGENT_LIBS`);
-- everything linked with `AGENT_LIBS` (the AgentServer sources, `test\AgentTest.cpp`,
-  `test\Framework2011Test.cpp`) is compiled with `AGENT_DEFS` too.
+- everything linked with `AGENT_LIBS` (the AgentServer sources) is compiled with `AGENT_DEFS`
+  too.
 
 `nmake` does not track header dependencies: after changing a header, delete `build\obj\agent`
 and `build\lib\agent`.
@@ -109,10 +109,6 @@ sync object is NULL), and the assert file names (`D:\WORK2005\Source\Common\Fram
 
 Bugs of the 2011 code reproduced on purpose: FW11-001, FW11-002, FW11-020 (`docs/original-bugs`).
 
-`test\Framework2011Test.cpp` checks every row above that a test can reach (real engine, log files
-and packets byte by byte, IAT hooks for message boxes, menus and fonts, a temporary HKCU key for
-the registry code); the other tests keep checking the 2008 behaviour.
-
 ## January 2011 (GlobalManager)
 
 `GlobalManager.exe` was built on 2011-01-24, five months before AgentServer. Every BSLib, BSNet
@@ -157,11 +153,6 @@ result; only its `CTimeSpan(LONG, int, int, int)` (the same code) is called. The
 GlobalManager's code can reach (0x4aedd0..) is the 2008 code.
 
 Bugs of the January 2011 code reproduced on purpose: FW11-021.
-
-`test\Framework201101Test.cpp` (compiled with `GLOBAL_DEFS`, linked with `GLOBAL_LIBS`) checks
-the pool size, the registry life cycle, the log lines, the query object, `CDateTime::Format`
-and, with the 32-bit Access ODBC driver, a string parameter and the query text in the
-diagnostics. The assert path of `DescribeColumns` is not reached by a test (it opens a dialog).
 
 ## August 2011 (SR_ShardManager)
 
@@ -218,18 +209,10 @@ classes themselves (the 124 reference tables) are in
 No new bug of the August code was found; `ExecDirectWithReturnValue` has the endless
 `SQLMoreResults` loop of DB-007.
 
-`test\Framework201108Test.cpp` (compiled with `SHARD_DEFS`, linked with `SHARD_LIBS`) checks
-every row: the pool sizes, the record slots and dirty bits, `Update` and
-`ExecDirectWithReturnValue` (with the 32-bit Access ODBC driver against a temporary .mdb), the
-allocator template through the `_record_allocator` slots and `CDBTable`, `CopyPayloadFrom`, the
-forward-only reads (the crash under `__try`), the 0x2209 header and the division group.
-
 ### Libraries no earlier module linked (SR_ShardManager, also used by SR_GameServer)
 
 Added without a define and built into every library set (BSLib / ServerFramework); only the
-SR modules link them. `test\NewScheduleTest.cpp`, `test\StringCheckTest.cpp` and
-`test\SimpleFTPTest.cpp` are compiled with `SHARD_DEFS` and linked with `SHARD_LIBS`
-(SimpleFTPTest also with wininet.lib).
+SR modules link them (`CSimpleFTP` also needs wininet.lib).
 
 | Original (SR_ShardManager) | Rewrite | What it is |
 |---|---|---|

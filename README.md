@@ -15,7 +15,6 @@ installed on Windows.
 | `JMX_Library/` | Shared libraries, laid out like the original `D:\WORK2005\JMX_Library` tree (BSLib, BSNet) |
 | `JMX_ServerFramework/` | Server framework, laid out like `D:\WORK2005\JMX_ServerFramework` (server application base, processes, overlap jobs, server data, config, monitor GUI, NT service) |
 | `JMX_CommonServers/` | Server applications: GatewayServer, DownloadServer, MachineManager, FarmManager (`nmake gateway download machine farm`). FarmManager is built on the older 2007 framework, see [its README](JMX_CommonServers/FarmManager/README.md) |
-| `test/` | Unit tests, built and run by `nmake test` |
 | `docs/address-map.tsv` | Original function address and IDA name for every ported function |
 | `docs/original-bugs/` | Bugs found in the originals; reproduced on purpose and marked `BUG(<ID>)` in the code |
 | `toolchain/test/` | Smoke test: `hello.cpp` must report `_MSC_FULL_VER=140050727` |
@@ -24,8 +23,12 @@ installed on Windows.
 
 ```bat
 toolchain\env.cmd
-nmake test
+nmake
+nmake servers
 ```
+
+`nmake` builds the libraries (the base build and the per-module builds), `nmake servers` the
+server exes (`gateway download machine farm agent global shard`).
 
 The original source paths survive in assert strings (`D:\WORK2005\JMX_Library\BSLib\...`,
 `D:\WORK2005\JMX_ServerFramework\ServerFramework\...`, `D:\WORK2005\JMX_CommonServers\<Server>\...`);

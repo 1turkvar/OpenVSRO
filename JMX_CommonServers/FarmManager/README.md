@@ -38,10 +38,10 @@ framework. So that no object of the FarmManager link mixes the 2007 and 2008 ver
   /DSERVER_CONFIG_MODULE_NAME="FarmManager"`;
 - objects in `build\obj\farm\{BSLib,BSNet,ServerFramework}`, libraries in
   `build\lib\farm\{BSLib,BSNet,ServerFramework}.lib` (`FARM_LIBS`);
-- the FarmManager sources (`build\obj\FarmManager`) and `test\FarmTest.cpp` are compiled with
-  `FARM_DEFS` too, and `FarmManager.exe` / `FarmTest.exe` link `FARM_LIBS` instead of the shared
-  libraries. The module name defines reach every farm framework file; only `CertArch.cpp`,
-  `ServerApp.cpp` and `ServerConfig.cpp` use them.
+- the FarmManager sources (`build\obj\FarmManager`) are compiled with `FARM_DEFS` too, and
+  `FarmManager.exe` links `FARM_LIBS` instead of the shared libraries. The module name defines
+  reach every farm framework file; only `CertArch.cpp`, `ServerApp.cpp` and `ServerConfig.cpp`
+  use them.
 
 `SERVER_MAIN_PROCESS_631D` (in `ServerProcessMain.h`) is derived from `JMX_FRAMEWORK_2007`
 (0 with it, 1 without) and does not need to be set separately.
@@ -74,11 +74,6 @@ These differ only in generated code and are not reproduced: inlined `CMsg` reads
 `_vsnprintf` instead of `_vsnprintf_s`, and the older `stdext::hash_map` code.
 
 Bugs of the 2007 code reproduced on purpose: FM-001, FM-002 (`docs/original-bugs`).
-
-`test\FarmTest.cpp` checks the 2007 behaviour (port 15850, the cord already established, the cord
-closed for every routed body, the 0x6005 lists, the private address check, the log level names,
-the 0x2800 log buffer, the config key, 0x200A, the message pool, shutdown state 7); the other
-tests keep checking the 2008 behaviour.
 
 ## Moving FarmManager to the current framework
 

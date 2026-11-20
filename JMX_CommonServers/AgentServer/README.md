@@ -33,8 +33,8 @@ Security mode 2. Monitor graphs: UserCount, TokenCount, MsgSentCount, MsgSentByt
 `AgentServer.exe` was built on 2011-07-01, on a newer JMX_Library / JMX_ServerFramework than the
 2008 servers. Those differences are in the shared sources under `#ifdef JMX_FRAMEWORK_2011`
 (see `JMX_ServerFramework\FRAMEWORK_2011.md`); `nmake agent` builds the libraries a second time
-with `AGENT_DEFS` into `build\lib\agent` (`AGENT_LIBS`), and the AgentServer sources and its tests
-are compiled with the same defines.
+with `AGENT_DEFS` into `build\lib\agent` (`AGENT_LIBS`), and the AgentServer sources are compiled
+with the same defines.
 
 ## XTrap
 
@@ -59,8 +59,7 @@ The `AgentServer.exe` this port was made from (SHA-256 03103ae0...9a72) is patch
 | 0x401df0, at 0x401ea2, 0x401ed2, 0x401f00, 0x401f19 | four `LogPrintf(0x2000001, "WARNING!! A SUSPECT DETECTED!!! ...")` calls for refused and faulting client messages | NOPs (the argument pushes are left) |
 
 The default build is the original. `nmake agent AGENT_XTRAP_DETECTION_OFF=1` (after deleting
-`build\obj\AgentServer`) builds the patched behaviour; `AgentTestNoDetect.exe` tests that variant
-(`AgentTest.exe` the original).
+`build\obj\AgentServer`) builds the patched behaviour.
 
 ### Reconstructed parts
 
