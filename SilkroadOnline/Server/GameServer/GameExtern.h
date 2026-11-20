@@ -268,9 +268,9 @@ void GameSchedule_TickAllJobs();
 void QuestManager_Update();
 // sub_93B220 is the server body list of the framework (g_pServerBodyList).
 
-// --- the town guard (InitializeGame) --- provided by GS6 / GS19 / GS125
-// sub_426760 (name in eax, reference data in esi): the reference object of the code name
-// (+0x08 ID, +0x19C, +0x1A0).
+// --- the town guard (InitializeGame) --- provided by GS19 / GS125
+// sub_426760 (name in eax, reference data in esi; GameRefData.cpp): the reference object of the
+// code name (+0x08 ID, +0x19C HP, +0x1A0 MP), NULL without one.
 const BYTE* GameReferenceData_FindObjByCodeName(CGameReferenceData* pRef,
                                                 const std::string& strCodeName);
 // The character data the guard is created with: CharData (CharData.h). CDBConnPool_GetConnAt

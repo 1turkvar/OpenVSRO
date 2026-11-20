@@ -112,7 +112,8 @@ BOOL GameGate_ReadLeaveGate(GAME_POINT* pTarget, const BYTE* pWorldRef, GAME_POI
 // Provided by GS121 (the reference data) and the instance part (0xD6A9A8)
 
 // sub_4255F0 (name in ecx; reference data, parameter block, int*) / sub_4252B0 (float*): a
-// parameter of a world reference; FALSE when it is missing.
+// parameter of a world reference; FALSE when it is missing. Defined in GameRefData.cpp (the
+// parameter block is the std::string group name of the world reference).
 BOOL GameReferenceData_GetParamInt(const char* pszName, CGameReferenceData* pRef,
                                    const BYTE* pParams, int* pnValue);
 BOOL GameReferenceData_GetParamFloat(const char* pszName, CGameReferenceData* pRef,
@@ -121,8 +122,8 @@ BOOL GameReferenceData_GetParamFloat(const char* pszName, CGameReferenceData* pR
 // the world ID, DWORD +0x34).
 const BYTE* GameReferenceData_FindWorldByCodeName(const std::string& strCodeName,
                                                   CGameReferenceData* pRef);
-// sub_4257E0 (map +0x92C of the reference data in eax, ID pushed): the world reference of the
-// ID (std::string code name at +8).
+// sub_4257E0 (map +0x92C of the reference data in eax, ID pushed; GameRefData.cpp): the world
+// reference of the ID (std::string code name at +8), NULL without one.
 const BYTE* GameReferenceData_FindWorldRef(CGameReferenceData* pRef, DWORD dwWorldID);
 // sub_426DC0 (GS6; world in edi, buffer in esi, instance pushed): the world / instance DWORD;
 // a world ID of 0xFFFF or more asserts.

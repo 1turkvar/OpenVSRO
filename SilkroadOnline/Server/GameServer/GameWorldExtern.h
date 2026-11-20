@@ -139,7 +139,7 @@ void Manager_D6A94C_466F90(int nZero, CGObjPC* pPC, int nNine, int nZero2, int n
 // ---------------------------------------------------------------------------------------------
 // Provided by GS121 (the reference data) / GS125 (the database)
 
-// sub_425CD0 (map +0xD0 in eax): the reference entry of the ID.
+// sub_425CD0 (map +0xD0 in eax; GameRefData.cpp): the reference entry of the ID, NULL without one.
 const BYTE* GameReferenceData_Find0D0(CGameReferenceData* pRef, DWORD dwID);
 // sub_9724C0 (connection, 0, query, 0, 0): runs the query; bit 1 up: an error.
 DWORD DBConn_ExecDirect(void* pConn, int nZero, const char* pszQuery, int nZero2, int nZero3);
@@ -190,8 +190,8 @@ class CGObjCharEntry;
 CGObjCharEntry* GObjChar_FindEntry12(CGObjPC* pPC, DWORD dwRefID);
 __time32_t GObjCharEntry_GetTime(CGObjCharEntry* pEntry);                  // vf4
 DWORD GObjCharEntry_GetInstanceID(CGObjCharEntry* pEntry);                 // vf5
-// sub_425E10 (world ID, reference data): the reference ID of the game world; sub_425E30: the
-// reference entry of the game world (its DWORD +8 is the ID).
+// sub_425E10 (world ID, reference data): the reference ID of the game world (0 without one);
+// sub_425E30: the reference entry of the game world (its DWORD +8 is the ID). GameRefData.cpp.
 DWORD GameReferenceData_GetWorldRefID(WORD wWorldID, CGameReferenceData* pRef);
 const BYTE* GameReferenceData_FindWorld(CGameReferenceData* pRef, WORD wWorldID);
 // j_STL_vector_Xran_128 (world, instance ID): the instance (DWORD +0x70: its ID), NULL when
