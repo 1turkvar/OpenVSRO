@@ -10,20 +10,24 @@
 #include "GameServer/CharData.h"
 #include "GameServer/GObjNPCStub.h"     // Provided by GS29 (CGObjNPC)
 #include "GameServer/GStorage.h"
+#include "ServerCommon/InstanceRecords.h"
 
 class CDBRecord;
+class CGItem;
 class CGameReferenceData;
 class CSilkmallItem;
 
-// The price data of one item an NPC buys and sells at a fluctuating price (the map +0x1CE8, by
-// the RefItemID; built from the _ItemQuotation rows of the NPC, GS30b).
+// The price data of one item an NPC buys at a fluctuating price (the map +0x1CE8, by the
+// RefItemID; built by LoadQuotations from the _ItemQuotation rows of the NPC). The bounds are the
+// stock amounts at which the rate reaches Quot_UB / Quot_LB (LoadQuotations 0x4C8220, the
+// clamps of 0x4C8B90 and 0x4C8D10 compare them signed).
 struct NPC_ITEM_QUOTATION
 {
-    CDBRecord*  pRecord;        // +00 the _ItemQuotation row (released to table 9)
-    DWORD       dwBasePrice;    // +04 the price of the reference item (1 when it has none)
-    DWORD       dwPrice;        // +08 the current price
-    DWORD       dw0C;           // +0C
-    DWORD       dw10;           // +10 the upper limit of the row's counter (+0x3C)
+    CInstanceQuot*  pRecord;        // +00 the _ItemQuotation row (released to table 9)
+    DWORD           dwBasePrice;    // +04 the price of the reference item (1 when it has none)
+    DWORD           dwPrice;        // +08 the current price (UpdateQuotationPrice)
+    int             nLowerStock;    // +0C the lowest CurStockAmount (the rate at Quot_UB)
+    int             nUpperStock;    // +10 the highest CurStockAmount (the rate at Quot_LB)
 };
 
 C_ASSERT(sizeof(NPC_ITEM_QUOTATION) == 0x14);
@@ -75,8 +79,45 @@ public:
     // with the shop child 0x46C also interaction 12 and the quotations. 0 when the shop cannot
     // be made.
     BOOL InitShop();
-    // sub_4C8220 (__thiscall; InitShop): the _ItemQuotation rows of the NPC (GS30b, pending).
+    // sub_4C8220 (__thiscall; InitShop): the _ItemQuotation rows of the NPC (instance table 9,
+    // "WHERE AssocNPC=%d"). A row without Service or BaseStockAmount goes back to the table; the
+    // others become quotations (bounds and prices asserted). An item of the reference set +0x22C
+    // without a quotation that the shop does not list (SilkmallItem_Sub867660 0) shows a
+    // message box and ends the process (line 1596).
     void LoadQuotations();
+    // sub_4C5D60 (NPC in eax, RefItemID pushed; sub_4C8D10): the quotation of the item, NULL
+    // without one.
+    NPC_ITEM_QUOTATION* FindQuotation(DWORD dwRefItemID);
+    // sub_4C81F0 (NPC in eax, item in ecx; sub_4C8D10): SilkmallItem_Sub867660 of the shop and
+    // the RefObjID of the item (1: the price is the normal one); 0 without an item or a shop.
+    BOOL IsShopItem(CGItem* pItem);
+    // sub_4C8810 (quotation in esi): the price of the rate of the stock (BaseQuot minus 0.01 per
+    // FluctuateAmount above BaseStockAmount, clamped to Quot_LB .. Quot_UB, line 1617), cut to
+    // two decimals. TRUE when the price changed.
+    static BOOL UpdateQuotationPrice(NPC_ITEM_QUOTATION* pQuot);
+    // sub_4C8950 (__stdcall; sub_4C8B90): every price, then all quotations to the observers.
+    void UpdateAllQuotationPrices();
+    // sub_4C89D0 (__stdcall; sub_4C8950, sub_4C8D10): the quotation (NULL: all) to every
+    // player observing the NPC (the observer set of the relation manager).
+    void BroadcastQuotation(NPC_ITEM_QUOTATION* pQuot);
+    // sub_4C8A60 (quotation in eax, NPC in ecx, target pushed; sub_4C89D0, sub_510250): 0x30E0
+    // to the target when slot 186 allows: the count BYTE, then per quotation the RefItemID and
+    // the price (NULL: all of the map).
+    void SendQuotation(CGObjChar* pTarget, NPC_ITEM_QUOTATION* pQuot);
+    // sub_4C8B90 (__stdcall; sub_413FB0, the periodic update): each stock drops by
+    // FluctuateAmount (not below 0) and is clamped to the bounds (line 1759); then the prices
+    // and the save.
+    void UpdateQuotationStock();
+    // sub_4C8F90 (__stdcall; sub_4C8B90): the UPDATE of every changed row (group 2) is posted.
+    void SaveQuotations();
+    // sub_4C8D10 (item in eax; NPC, seller, count, two out pointers pushed; sub_6194E0): what the
+    // seller gets for nCount of the item, the fortress tax already taken (*pnTax). A specialty
+    // gets 75% of its reference price at an NPC with interaction 13, the quotation price at
+    // another NPC unless the shop lists it (*pnProfit: the part above the base price). An equip
+    // with an 'nrep' parameter returns 1 (*pnTax untouched); otherwise the reference sell price
+    // (+0xB0) times the count. 0 without an item.
+    __int64 CalcSellPrice(CGItem* pItem, CGObjChar* pSeller, int nCount, __int64* pnProfit,
+                          __int64* pnTax);
 
     static CChunkAllocatorST<CGObjNPCNPC> s_Pool;
 
@@ -112,3 +153,19 @@ BOOL SilkmallItem_HasChild(CSilkmallItem* pShop, const DWORD* pdwKey);
 // cannot be made.
 class CSilkmall;
 CSilkmallItem* Silkmall_AddItem(CSilkmall* pMall, const BYTE* pRef);
+
+// ---------------------------------------------------------------------------------------------
+// Provided by GS31 and later parts (the quotations, GS30b).
+
+// sub_4CC5A0 (record in eax, amount in ecx; sub_4C8D10): the CurStockAmount column (group 2).
+void InstanceQuot_SetCurStockAmount(CInstanceQuot* pRecord, int nAmount);
+// sub_867660 (shop in eax, RefItemID in ebx; sub_4C81F0, sub_4C8220): a search of the item in
+// the lists of the shop's children; 1 makes the sell price the normal one.
+BOOL SilkmallItem_Sub867660(CSilkmallItem* pShop, DWORD dwRefItemID);
+// sub_60E520 (trijob block in eax, BYTE pushed; sub_4C8D10, sub_51A960): for a trader (type 1)
+// the BYTE column +0x20 of the trijob record (+0x08, group 2); "I'm Not Trader" is logged for
+// another type. Asserts without the player (+0x04).
+void TrijobBlock_SetTraderValue20(void* pBlock, BYTE byValue);
+// sub_51A960 (__stdcall player, mask; sub_4C8D10): the trijob state 0x34D5 of the mask to the
+// player.
+void GObjPC_SendTrijobState(CGObjChar* pPC, DWORD dwMask);
