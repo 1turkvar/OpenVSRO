@@ -1,0 +1,236 @@
+#pragma once
+
+#include <winsock2.h>
+#include <windows.h>
+#include <list>
+
+#include "BSLib/ChunkAllocator.h"
+
+class CGObj;
+class CGObjChar;
+class CMsg;
+class CSkillData;
+struct GOBJ_PLACE;
+
+// GCharAutoCommandActor.cpp: the automatic commands of a character (attack, pick up, trace, skill,
+// buff cancel) that the client queues with 0x7074 and the server carries out over several
+// updates. The actor is the member +0x1BC0 of CGObjChar; it moves the character with the auto
+// navigator (+0x1BF4, GCharAutoNavigator.h) and casts through the command source (+0x188).
+
+// The kinds of a command (sAutoCommand +5, a BYTE of the 0x7074 request).
+enum
+{
+    AUTO_CMD_ATTACK         = 1,    // the basic attack of the weapon
+    AUTO_CMD_PICKUP         = 2,    // an item on the ground
+    AUTO_CMD_TRACE          = 3,    // follow a player
+    AUTO_CMD_SKILL          = 4,    // a skill of the character
+    AUTO_CMD_CANCEL_BUFF    = 5,    // ends a buff of the character
+};
+
+// The states of a command (sAutoCommand +0x1C).
+enum
+{
+    AUTO_CMD_STATE_INIT     = 0,    // ranges and target resolved by the handler
+    AUTO_CMD_STATE_APPROACH = 1,    // the navigator walks into range
+    AUTO_CMD_STATE_EXECUTE  = 2,    // the cast is pushed to the command source
+    AUTO_CMD_STATE_WAIT     = 3,    // waiting for the cast (and its chain) to end
+    AUTO_CMD_STATE_NEW      = 5,    // queued, not started
+};
+
+// ---------------------------------------------------------------------------------------------
+// sAutoCommand (vftable 0xAECD04, 0x34 bytes): one queued command. The objects come from
+// g_AutoCommandPool; slot 0 hands them back.
+
+class sAutoCommand
+{
+public:
+    // Inlined in CChunkAllocatorST<sAutoCommand>::AllocItemBlock (sub_4AFCA0).
+    sAutoCommand();
+
+    // sAutoCommand::vf00 (0x4AC980): frees the target block and gives the command back to the
+    // pool; a command that is not in use is logged and asserted.
+    virtual void Release();                                 // 0
+
+    // The fields Release resets (the order of sub_4AC920).
+    void ResetFields();
+
+public:
+    BYTE                m_bInUse;           // +04 1 while handed out
+    BYTE                m_byType;           // +05 AUTO_CMD_*
+    BYTE                m_pad06[2];         // +06
+    const CSkillData*   m_pSkill;           // +08 AUTO_CMD_SKILL / AUTO_CMD_CANCEL_BUFF
+    DWORD               m_dwBuffArg;        // +0C AUTO_CMD_CANCEL_BUFF: read when the skill +0x370
+    DWORD               m_dwStateTime;      // +10 GetTickCount() of the last state change
+    float               m_fMinRange;        // +14
+    float               m_fMaxRange;        // +18
+    int                 m_nState;           // +1C AUTO_CMD_STATE_*
+    const CSkillData*   m_pChainSkill;      // +20 the skill whose chain is running
+    DWORD               m_dwChainWait;      // +24 the duration left of the chain step
+    DWORD               m_dwChainTime;      // +28 500 after a reset
+    DWORD               m_dwChainExtra;     // +2C
+    BYTE*               m_pTarget;          // +30 the skill target block (sub_5AA0B0)
+};
+
+C_ASSERT(FIELD_OFFSET(sAutoCommand, m_pSkill) == 0x08);
+C_ASSERT(FIELD_OFFSET(sAutoCommand, m_nState) == 0x1C);
+C_ASSERT(FIELD_OFFSET(sAutoCommand, m_pTarget) == 0x30);
+C_ASSERT(sizeof(sAutoCommand) == 0x34);
+
+// The pool of the commands (0xCCF0B0; dynamic initializer sub_4AF630, exit destructor
+// sub_4AF6F0): no init function, 500 per block, no name ("Unknown").
+extern CChunkAllocatorST<sAutoCommand> g_AutoCommandPool;
+
+// sub_4AC910: a command of the pool, marked in use.
+sAutoCommand* AutoCommand_New();
+// sub_4AC920 (__cdecl): Release of slot 0 inlined without the log (a command that is not in use
+// is left alone); the pointer becomes NULL.
+void AutoCommand_Free(sAutoCommand** ppCmd);
+// sub_4AC920's state setter (GetTickCount_wrap_5: state in eax, command in esi).
+void AutoCommand_SetState(sAutoCommand* pCmd, int nState);
+
+// ---------------------------------------------------------------------------------------------
+// CGCharAutoCommandActor (vftable 0xAECD0C, 0x34 bytes; CGObjChar +0x1BC0)
+
+class CGCharAutoCommandActor
+{
+public:
+    // The handler of a kind (thiscall; the command and the error out pointer). FALSE ends the
+    // command.
+    typedef BOOL (CGCharAutoCommandActor::*PFN_HANDLER)(sAutoCommand* pCmd, WORD* pwError);
+    typedef std::list<sAutoCommand*> CommandList;
+
+    // sub_4AC9F0 (__stdcall; the CGObjChar constructor)
+    CGCharAutoCommandActor();
+    // sub_4ACB70 (deleting destructor vf00 0x4ACA90)
+    virtual ~CGCharAutoCommandActor();
+
+    // GetTickCount_wrap_6 (owner in eax, actor in esi; CGObjChar::vf212): 1.
+    BOOL Init(CGObjChar* pOwner);
+    // NoOp_3 (actor in edi; CGObjChar::vf214, the destructor): every command released.
+    void Release();
+    // sub_4AD7A0 (actor in esi, error out in ebx; CGObjChar::vf211): runs the first command;
+    // 0 nothing to do or ended, 1 running, 2 the handler failed.
+    int Update(WORD* pwError);
+    // sub_4ACC40 (actor in ebx; CGObjChar::vf385, CGObjPC::vf358): the 0x7074 request.
+    void OnRequest(CMsg* pMsg, BOOL bReject);
+    // sub_4AD320 (actor in eax; CGObjChar::vf348, CGObjPC::vf306 / vf307): ends every command;
+    // with bStopMove the navigator stops too.
+    void Stop(BOOL bStopMove);
+    // sub_4AD300 (actor in eax; sub_4B1480): motion 4 ends the commands.
+    void OnMotionChange(BYTE byMotion);
+    // j_STL_list_Xran_60 (0x4ACC10; CGObjPC::vf360): the first command runs a skill chain.
+    BOOL IsChainRunning();
+    // sub_4AEE20 (__stdcall; RemoveParamKeeperItemEntry_2, sub_4E3760): the ranges of the first
+    // command again after a parameter change; a navigator on its target gets them.
+    void RefreshRange();
+
+private:
+    // sub_4AD270 (actor in edi): the 0xB074 answer (result, count, error for 3).
+    void SendResult(BYTE byResult, WORD wError);
+    // sub_4AD630 (actor in eax): queues the command; 0 or the error.
+    WORD Push(sAutoCommand* pCmd);
+    // sub_4AD870 (command in eax, error in ebx, actor in edi): an instant skill runs at once;
+    // TRUE when the command is done (with *pwError).
+    BOOL RunInstant(sAutoCommand* pCmd, WORD* pwError);
+    // sub_4AD390 (actor in eax): ends the first command and stops the navigator.
+    void EndFirst();
+    // sub_4AD780 (flag in eax, actor in ecx): the navigator of the owner stops.
+    void StopNavigator(BOOL bStopMove);
+    // sub_4AD030 (command in eax, actor in ebx): the target of the command can be used.
+    BOOL CheckTarget(sAutoCommand* pCmd);
+    // sub_4AD230 (command in eax, actor pushed): a skill command's skill is still learned.
+    BOOL HasSkill(sAutoCommand* pCmd);
+    // sub_4AD4A0 (ID in eax; actor, range pushed): the target is at most nRange + 2 away.
+    BOOL IsInRange(DWORD dwTargetID, int nRange);
+    // sub_4AF3C0 (actor in ecx, command in esi): the fixed ranges of the weapons 6 / 12 and
+    // 10 / 11 / 14 / 15.
+    void SetWeaponRange(sAutoCommand* pCmd);
+    // sub_4AF430 (actor in ecx, command in esi): the ranges scaled for the weapons 6 and 12.
+    void ScaleWeaponRange(sAutoCommand* pCmd);
+    // sub_4AF4A0 (list in esi): every command released, the list emptied.
+    void ClearCommands();
+    // sub_4AF510 / sub_4AF560 (list in eax): the first / last command released (asserts an
+    // empty list).
+    void PopFront();
+    void PopBack();
+    // The handler slot of a kind: m_apfnHandler[byType - 1] (+0x18 + 4 * byType).
+    PFN_HANDLER& HandlerAt(BYTE byType);
+
+    // The handlers (sub_4AD8E0, sub_4AE0C0, sub_4AE3D0, sub_4AE590, sub_4AE520).
+    BOOL HandleAttack(sAutoCommand* pCmd, WORD* pwError);
+    BOOL HandlePickup(sAutoCommand* pCmd, WORD* pwError);
+    BOOL HandleTrace(sAutoCommand* pCmd, WORD* pwError);
+    BOOL HandleSkill(sAutoCommand* pCmd, WORD* pwError);
+    BOOL HandleCancelBuff(sAutoCommand* pCmd, WORD* pwError);
+
+public:
+    CommandList         m_listCmd;          // +04 (head +08, size +0C)
+    CGObjChar*          m_pOwner;           // +10
+    DWORD               m_dwLastUpdate;     // +14 Update runs every 30 ms
+    DWORD               m_dwRequestTime;    // +18 GetTickCount() of the last request
+    PFN_HANDLER         m_apfnHandler[6];   // +1C kinds 1 .. 5; [5] stays NULL
+};
+
+C_ASSERT(sizeof(CGCharAutoCommandActor::PFN_HANDLER) == 4);
+C_ASSERT(FIELD_OFFSET(CGCharAutoCommandActor, m_pOwner) == 0x10);
+C_ASSERT(FIELD_OFFSET(CGCharAutoCommandActor, m_apfnHandler) == 0x1C);
+C_ASSERT(sizeof(CGCharAutoCommandActor) == 0x34);
+
+// ---------------------------------------------------------------------------------------------
+// Helpers of this part used by the others
+
+// sub_4AD3E0 (__thiscall on the target; actor pushed): the distance of the owner to the target
+// (0 and an assert without a target).
+float AutoCmd_GetDistance(CGObj* pTarget, CGCharAutoCommandActor* pActor);
+// sub_4AC890 (character in eax): parameter 33 (the default attack range) as a WORD.
+WORD GObjChar_GetDefaultRange(CGObjChar* pChar);
+// sub_4AC8D0 (out in eax, player in ecx; sub_4AD4A0, sub_4B0490): the place +0x2284 of the
+// player (a copy of the place a structure is used from).
+GOBJ_PLACE* GObjPC_CopyPlace2284(GOBJ_PLACE* pOut, CGObjChar* pPC);
+
+// ---------------------------------------------------------------------------------------------
+// Provided by the skill part (GS60 .. GS65): the skill block of a character (CGObjChar +0xA30),
+// the target block of a cast (sub_5AA0B0: +08 skill ID, +0C flags, +10 target ID, +3C the
+// std::vector of 8-byte targets) and the checks.
+
+// sub_59E710 (block in esi; ecx unused): the basic attack skill of the equipped weapon.
+DWORD SkillBlock_GetBasicAttackSkillID(void* pBlock);
+// sub_59D600 (ID in edi, block in esi): the skill of the ID the character may use, NULL when not.
+const CSkillData* SkillBlock_GetUsableSkill(void* pBlock, DWORD dwSkillID);
+// sub_59D680 (block in eax, ID pushed): the learned skill entry, NULL when not learned.
+void* SkillBlock_FindLearnedSkill(void* pBlock, DWORD dwSkillID);
+// sub_59AD90 (block in eax, error pushed): the 0xB070 error to a player, slot 7 (4, -1, 0) of
+// the command source otherwise.
+void SkillBlock_SendError(void* pBlock, WORD wError);
+// sub_5A0330 (block in eax, ID pushed): the active parameter (+4 its value), NULL without one.
+const DWORD* SkillBlock_FindParam(void* pBlock, DWORD dwParamID);
+// GS21 names (GSkillObject.h): sub_59EF90 (block in eax, ID in ebx, argument in edi), sub_59EFF0
+// (__thiscall on the buff).
+void* SkillBlock_FindBuff(BYTE* pBlock, DWORD dwSkillID, DWORD dwZero);
+void Buff_End(void* pBuff, int nReason);
+// GS21 name: sub_5AA0B0 (a target block of the pool, marked in use).
+BYTE* SkillTargetBlock_New();
+// sub_5AA0C0 (pointer in esi): the block back to its pool, the pointer NULL.
+void SkillTargetBlock_Delete(BYTE** ppBlock);
+// sub_5AA480 (message in edi; block, bFromRequest pushed): reads the target block.
+WORD SkillTargetBlock_Read(CMsg* pMsg, BYTE* pBlock, int bFromRequest);
+// sub_5AA630 (block in eax, message in ebx): writes the target block.
+WORD SkillTargetBlock_Write(BYTE* pBlock, CMsg* pMsg);
+// CheckSkillPreEngageCondition_2 (__cdecl): 0 or the error of the check nKind.
+WORD CheckSkillPreEngageCondition_2(CGObjChar* pChar, BYTE* pTarget, int nKind,
+                                    const CSkillData* pSkill);
+// sub_58CC70 (__cdecl): 0 or the error of the targets of the cast.
+WORD Skill_CheckTargets(CGObjChar* pChar, BYTE* pTarget, const CSkillData* pSkill);
+// sub_4EAD40 (out in eax, character in ecx): the TypeID of the equipped weapon (bits 11 .. 15:
+// the weapon kind).
+WORD* GObjChar_GetWeaponTypeID(WORD* pOut, CGObjChar* pChar);
+// sub_4F10D0 (character in eax): the structure value (slot 402 of the target) can be used.
+BOOL GObjChar_CanUseStructure(CGObjChar* pChar, DWORD dwValue);
+// Slot 402 of a structure (vf248 objects: CGObjSiegeObject / CGObjSiegeStruct / CGObjCOS).
+DWORD GObjStruct_Slot402(CGObj* pStruct);
+// sub_5F88F0 (manager in ecx, the world / layer pushed): 1 scales the ranges of the weapons 6 / 12
+// against monsters (sub_4AE590).
+class CGameWorldMgr;
+int GameWorldMgr_5F88F0(CGameWorldMgr* pMgr, DWORD dwWorldLayer);
+// Provided by GS23 (GItemExpendable.h): sub_49A1B0 (block in eax).
+DWORD GObjPC_Sub49A1B0(const BYTE* pBlock);
