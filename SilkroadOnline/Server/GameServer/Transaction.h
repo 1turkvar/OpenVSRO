@@ -296,16 +296,8 @@ inline DWORD GObjChar_GetObjectID(CGObjChar* pChar)
 {
     return *(DWORD*)((BYTE*)pChar + 8);
 }
-// The lock count of a player (+0x1CE4; the counted Unlock of the guild / training camp jobs).
-inline int GObjPC_GetLockCount(CGObjPC* pPC)
-{
-    return *(int*)((BYTE*)pPC + 0x1CE4);
-}
-// The training camp of a player (+0x1CCC).
-inline CTrainingCampCommon* GObjPC_GetTrainingCamp(CGObjChar* pChar)
-{
-    return *(CTrainingCampCommon**)((BYTE*)pChar + 0x1CCC);
-}
+// The lock count of a player (+0x1CE4; the counted Unlock of the guild / training camp jobs)
+// and its training camp (+0x1CCC): CGObjPC::m_nLockCount / m_pTrainingCamp (GObjPC.h).
 // The block +0xA30 of a character (the active skills / buffs).
 inline BYTE* GObjChar_GetBlockA30(CGObjChar* pChar)
 {

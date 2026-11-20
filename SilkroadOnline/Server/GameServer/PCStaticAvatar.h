@@ -38,8 +38,4 @@ struct PC_STATIC_AVATAR
 
 C_ASSERT(sizeof(PC_STATIC_AVATAR) == 8);
 
-// The holder in the player (+0x1F20).
-inline PC_STATIC_AVATAR* GObjPC_GetStaticAvatar(void* pPC)
-{
-    return (PC_STATIC_AVATAR*)((BYTE*)pPC + 0x1F20);
-}
+// The holder in the player (+0x1F20): CGObjPC::m_StaticAvatar (GObjPC.h).

@@ -8,6 +8,7 @@
 #include "GameServer/GameServerExtern.h"
 #include "GameServer/GameWorldExtern.h"
 #include "GameServer/GObjExtern.h"
+#include "GameServer/GObjPC.h"
 #include "GameServer/LogBuilder.h"
 #include "GameServer/OverlappedJobMgr.h"
 #include "GameServer/TradeMgr.h"
@@ -74,7 +75,7 @@ void UnlockCounted(const trs_wait_response* pJob, DWORD dwJID, const char* pszFo
     CGObjPC* pPC = FindLockablePC(dwJID);
     if (!pPC)
         return;
-    if (GObjPC_GetLockCount(pPC) > 0)
+    if (pPC->m_nLockCount > 0)
     {
         GObjChar_SetAsyncQueryPending((CGObjChar*)pPC, 0);
         return;
@@ -82,7 +83,7 @@ void UnlockCounted(const trs_wait_response* pJob, DWORD dwJID, const char* pszFo
     BOOL bRegistered =
         GetSingleton_COverlappedJobMgr()->Find(pJob->m_dwOwnerID, 0) != NULL;
     // BUG(GS-310): the lock count is printed as the query type and the query type as the count.
-    LogPrintf(0x2000000, pszFormat, GObjPC_GetLockCount(pPC), pJob->m_byQueryType,
+    LogPrintf(0x2000000, pszFormat, pPC->m_nLockCount, pJob->m_byQueryType,
               bRegistered);
 }
 
@@ -299,7 +300,7 @@ void trs_wait_response::OnSuccess(CMsg* pMsg)
                 else
                     BSAssertFail();
             }
-            CTrainingCampCommon* pCamp = GObjPC_GetTrainingCamp(pTarget);
+            CTrainingCampCommon* pCamp = static_cast<CGObjPC*>(pTarget)->m_pTrainingCamp;
             if (pCamp && pCamp->IsMemberLeader(GObjPC_GetCharID((CGObjPC*)pTarget)) == 1)
                 TrainingCamp_5DD8B0(pCamp);
         }

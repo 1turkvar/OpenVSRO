@@ -15,6 +15,7 @@
 #include "GameServer/BuyBackList.h"
 #include "GameServer/GameServerExtern.h"
 #include "GameServer/GObjFactory.h"
+#include "GameServer/GObjPC.h"
 #include "GameServer/GObjPoolT.h"
 #include "GameServer/GParamKeeper.h"
 #include "GameServer/LogBuilder.h"
@@ -56,7 +57,7 @@ CGObj* GObjPool_New3_1()
 // sub_4959D0
 BOOL GObjPC_IsInFreeBattleTeam(CGObjPC* pPC)
 {
-    BYTE byTeam = *((BYTE*)pPC + 0x21EC);
+    BYTE byTeam = pPC->m_byFreeBattleTeam;
     return byTeam && byTeam <= 5;
 }
 
@@ -631,12 +632,12 @@ BOOL CGItemEquip::CheckUnequip(WORD* pwResult)
             *pwResult = 0x185A;
             return FALSE;
         }
-        if (*(DWORD*)((BYTE*)pPC + 0x2178) > 0)
+        if (pPC->m_dw2178 > 0)
         {
             *pwResult = 0x1847;
             return FALSE;
         }
-        if (GObjPC_GetPartyID(pPlayer) || *(DWORD*)((BYTE*)pPC + 0x1CD0))
+        if (GObjPC_GetPartyID(pPlayer) || pPC->m_dwPartyMatchingID)
         {
             *pwResult = 0x18A0;
             return FALSE;
@@ -720,7 +721,7 @@ BOOL CGItemEquip::CheckEquip(WORD* pwResult)
         }
         const RefObjCommon* pRef = m_pRecord->m_pRefObj;
         BYTE byTrijobLevel = pRef->ReqLevel[1].Type >= 0 ? pRef->ReqLevel[1].Level : 0;
-        if (byTrijobLevel > TrijobBlock_GetLevel((BYTE*)pPC + 0x1FB4))
+        if (byTrijobLevel > TrijobBlock_GetLevel(&pPC->m_Trijob))
         {
             *pwResult = 0x18A3;
             return FALSE;

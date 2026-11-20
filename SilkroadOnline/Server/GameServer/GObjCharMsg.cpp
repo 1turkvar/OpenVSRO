@@ -644,7 +644,7 @@ int CGObjChar::OnChatRequest(CMsg* pMsg)
 
     case 16:
         {
-            CTrainingCampCommon* pCamp = GObjPC_GetTrainingCamp(this);
+            CTrainingCampCommon* pCamp = static_cast<CGObjPC*>(this)->m_pTrainingCamp;
             if (!pCamp)
             {
                 wResult = 0x200F;

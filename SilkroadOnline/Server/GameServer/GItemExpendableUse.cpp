@@ -47,18 +47,6 @@ inline CGObjChar* GItem_GetOwner(CGItem* pItem)
     return (CGObjChar*)pItem->m_pOwner;
 }
 
-// +0x1CE0 of a player: the experience lost by the last death.
-inline int GObjPC_GetLostExp(CGObjChar* pPC)
-{
-    return *(int*)((BYTE*)pPC + 0x1CE0);
-}
-
-// +0x1CCC of a player: the training camp.
-inline CTrainingCampCommon* GObjPC_GetTrainingCamp(CGObjChar* pPC)
-{
-    return *(CTrainingCampCommon**)((BYTE*)pPC + 0x1CCC);
-}
-
 }
 
 // CGItemExpendable::vf325
@@ -423,7 +411,7 @@ WORD GItemExpendable_UseResurrection(DWORD dwAmount, CGObjChar* pPC, DWORD dwExp
     if (GObj_Cast(pPC)->GetLifeState() != 2)
         return 6279;
 
-    DWORD dwLostExp = (DWORD)abs(GObjPC_GetLostExp(pPC));
+    DWORD dwLostExp = (DWORD)abs((int)static_cast<CGObjPC*>(pPC)->m_dwLostExp); // +0x1CE0
     GObjChar_ReturnToTown(pPC, 1);
     float fRate = (float)((double)dwExpRate / 100.0);
     if (GObj_Cast(pPC)->m_pLifeState[0x0C] == 2)
@@ -451,7 +439,7 @@ WORD GItemExpendable_UseResurrection(DWORD dwAmount, CGObjChar* pPC, DWORD dwExp
     }
     GObjChar_Recover(pPC, nHP, nMP, 8);
 
-    CTrainingCampCommon* pCamp = GObjPC_GetTrainingCamp(pPC);
+    CTrainingCampCommon* pCamp = static_cast<CGObjPC*>(pPC)->m_pTrainingCamp;
     if (pCamp && pCamp->IsMemberLeader((DWORD)GObj_Cast(pPC)->GetID64()) == 1)
         TrainingCamp_5DD8B0(pCamp);
     return 1;

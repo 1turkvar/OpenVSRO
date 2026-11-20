@@ -955,7 +955,7 @@ void CGItemExpendable::UseSummonOrScroll(CMsg* pMsg, WORD* pwResult, DWORD dwArg
         return;
     case 4:
         pRef = static_cast<const RefObjItem*>(GItemExpendable_Record(this)->m_pRefObj);
-        *pwResult = ((PC_STATIC_AVATAR*)((BYTE*)OwnerPC() + 0x1F20))->SetParam(pRef->ID) ? 1 : 2;
+        *pwResult = OwnerPC()->m_StaticAvatar.SetParam(pRef->ID) ? 1 : 2;
         return;
     case 5:
     {
@@ -2091,7 +2091,7 @@ void CGItemExpendable::UsePetItem(CMsg* pMsg, WORD* pwResult, DWORD dwArg3)
         DWORD dwCOSID = pMsg->ReadForwardOnly<DWORD>();
         if (GObj_Cast(OwnerPC())->IsPC() != 1)
             BSAssertFail();
-        CGObj* pCOSObj = GObj_Cast(GObjPC_FindPetByID((BYTE*)OwnerPC() + 0x1CE8, dwCOSID));
+        CGObj* pCOSObj = GObj_Cast(GObjPC_FindPetByID((BYTE*)&OwnerPC()->m_COSManager, dwCOSID));
         if (!pCOSObj || !GObjChar_Slot270(pCOSObj))
         {
             *pwResult = 3;
