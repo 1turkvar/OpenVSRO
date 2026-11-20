@@ -6,7 +6,17 @@
 
 #include "BSNet/NetEngineLog.h"
 
-#ifdef JMX_FRAMEWORK_2007
+#if defined(JMX_FRAMEWORK_2007_CLIENT) && !defined(JMX_FRAMEWORK_2007)
+#error JMX_FRAMEWORK_2007_CLIENT needs JMX_FRAMEWORK_2007 (the launcher's framework)
+#endif
+
+// The 2007 framework of FarmManager logs integers; the copy in the launcher (silkroad.exe) logs
+// doubles like the later framework and names its own source tree.
+#if defined(JMX_FRAMEWORK_2007) && !defined(JMX_FRAMEWORK_2007_CLIENT)
+#define THREADMANAGER_CLAMP_INT
+#endif
+
+#ifdef THREADMANAGER_CLAMP_INT
 // FarmManager 0x47dbd0: the CLAMP() log with integers and the relative file name.
 static void ClampLog(int nMin, int nMax, int nLine)
 {
@@ -15,7 +25,13 @@ static void ClampLog(int nMin, int nMax, int nLine)
 }
 #else
 // The CLAMP() log names the original source file.
-#ifdef JMX_FRAMEWORK_2011
+#if defined(JMX_FRAMEWORK_2007_CLIENT)
+// silkroad.exe 0x42bbb0: lines 92 / 93.
+static const char s_szThreadManagerFile[] =
+    "E:\\vss_2005(jmx_ljhoonlee2)\\JMX_Library\\BSLib\\thread\\threadmanager.cpp";
+#define THREADMANAGER_CLAMP_LINE_MIN 92
+#define THREADMANAGER_CLAMP_LINE_MAX 93
+#elif defined(JMX_FRAMEWORK_2011)
 // AgentServer 0x48a100: the 2011 source tree, lines 94 / 95.
 static const char s_szThreadManagerFile[] =
     "D:\\WORK2005\\Source\\JMX_Library\\BSLib\\thread\\threadmanager.cpp";
@@ -199,7 +215,7 @@ BOOL CThreadManager::CreateThreads(THREAD_AFFINITY* pAffinity, int nCount, DWORD
 
             if (nMax < 0)
             {
-#ifdef JMX_FRAMEWORK_2007
+#ifdef THREADMANAGER_CLAMP_INT
                 ClampLog(0, nMax, 92);
 #else
                 ClampLog(0.0, (double)(int)si.dwNumberOfProcessors - 1.0,
@@ -216,7 +232,7 @@ BOOL CThreadManager::CreateThreads(THREAD_AFFINITY* pAffinity, int nCount, DWORD
 
             if (nMax < 0)
             {
-#ifdef JMX_FRAMEWORK_2007
+#ifdef THREADMANAGER_CLAMP_INT
                 ClampLog(0, nMax, 93);
 #else
                 ClampLog(0.0, (double)(int)si.dwNumberOfProcessors - 1.0,
