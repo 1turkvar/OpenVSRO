@@ -14,22 +14,6 @@ CFileTransMgrDefault g_FileTransMgr;
 FileTransEntryList g_FileTransPendingList;
 std::string g_strFileTransDir;
 
-// DynInit_CFileTransMgr_53B9AC (0x45aac0)
-template <class TUncomp, class TPacker>
-CFileTransMgr<TUncomp, TPacker>::CFileTransMgr()
-{
-    m_pEngine = NULL;
-    m_dwServerSession = 0;
-    m_dwFlags = 0;
-}
-
-// CFileTransMgr_CUncompDummy_CPackerDummy::dtor (0x45ab40), vf00 (0x45af30)
-template <class TUncomp, class TPacker>
-CFileTransMgr<TUncomp, TPacker>::~CFileTransMgr()
-{
-    Reset();
-}
-
 template <class TUncomp, class TPacker>
 BOOL CFileTransMgr<TUncomp, TPacker>::Init()
 {
@@ -39,14 +23,6 @@ BOOL CFileTransMgr<TUncomp, TPacker>::Init()
     m_pEngine = pEngine;
     m_dwFlags = FILETRANS_FLAG_SEND | FILETRANS_FLAG_RECV;
     return TRUE;
-}
-
-template <class TUncomp, class TPacker>
-void CFileTransMgr<TUncomp, TPacker>::Reset()
-{
-    m_RecvQueue.clear();
-    m_dwFlags = 0;
-    m_dwServerSession = 0;
 }
 
 template <class TUncomp, class TPacker>

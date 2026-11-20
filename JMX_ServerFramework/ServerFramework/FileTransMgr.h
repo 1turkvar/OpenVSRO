@@ -39,26 +39,32 @@ C_ASSERT(sizeof(FILE_TRANS_ENTRY) == 0x18);
 
 typedef std::list<FILE_TRANS_ENTRY> FileTransEntryList;
 
-// Decompression and packing policies; both do nothing in this build.
+// Decompression and packing policies, members of the manager. The servers use the empty ones;
+// the launcher's instance (CFileTransMgr<CUncompZlib, CPackerFM>, see the launcher's
+// AutoFileManager.h) owns the pack file manager. Reset is called by CFileTransMgr::Reset.
 class CUncompDummy
 {
 };
 
 class CPackerDummy
 {
+public:
+    void Reset() {}
 };
 
 template <class TUncomp, class TPacker>
 class CFileTransMgr
 {
 public:
+    // The constructor, destructor and Reset are defined below so that other modules can
+    // instantiate the template with their own policies.
     CFileTransMgr();
     virtual ~CFileTransMgr();
 
     // 0x45abe0: takes the engine (g_pBSNet, asserted) and enables sending and receiving.
     BOOL Init();
     // CFileTransMgr_ResetQueueAndState (0x45aba0): empties the receive queue and clears the
-    // flags and the serving session.
+    // flags and the serving session, then resets the packer.
     void Reset();
 
     // ServerProcessMain_HandleFileXferEvent1005 (0x45ad70): a transfer of pFile on the session
@@ -94,8 +100,36 @@ public:
     DWORD               m_dwFlags;          // +8   FILETRANS_FLAG_*
     FileTransEntryList  m_RecvQueue;        // +C
     DWORD               m_dwServerSession;  // +18  session the files are requested from
-    DWORD               m_dw1C;             // +1C  not used
+    TUncomp             m_Uncomp;           // +1C
+    TPacker             m_Packer;           // +1D with the empty policies, +20 in the launcher
 };
+
+// DynInit_CFileTransMgr_53B9AC (0x45aac0); launcher 0x4033e0
+template <class TUncomp, class TPacker>
+CFileTransMgr<TUncomp, TPacker>::CFileTransMgr()
+{
+    m_pEngine = NULL;
+    m_dwServerSession = 0;
+    m_dwFlags = 0;
+}
+
+// CFileTransMgr_CUncompDummy_CPackerDummy::dtor (0x45ab40), vf00 (0x45af30); launcher 0x403460,
+// vf00 0x403c20
+template <class TUncomp, class TPacker>
+CFileTransMgr<TUncomp, TPacker>::~CFileTransMgr()
+{
+    Reset();
+}
+
+// Launcher 0x404000
+template <class TUncomp, class TPacker>
+void CFileTransMgr<TUncomp, TPacker>::Reset()
+{
+    m_RecvQueue.clear();
+    m_dwFlags = 0;
+    m_dwServerSession = 0;
+    m_Packer.Reset();
+}
 
 typedef CFileTransMgr<CUncompDummy, CPackerDummy> CFileTransMgrDefault;
 
