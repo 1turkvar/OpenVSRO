@@ -10,6 +10,7 @@
 #define IDD_SILKROAD_DIALOG             102     // CBSClientDlg (modeless main window)
 #define IDD_AGREEMENT                   197     // CAgreement
 #define IDD_CONFIG_WINDOW               156     // CConfigWindow (panel of CBSClientDlg)
+#define IDD_ARTICLE_WINDOW              172     // CArticleWindow (panel of CBSClientDlg)
 #define IDD_DOWNLOAD_WINDOW             176     // CDownloadWindow
 #define IDD_SELECT_HOMEPAGE             198     // CDlgSelectHomePage
 
@@ -33,3 +34,6 @@
 // CDlgSelectHomePage controls
 #define IDC_HOMEPAGE_CHANNEL_1          1024    // link 1 of launcher\reflinkurl.txt
 #define IDC_HOMEPAGE_CHANNEL_2          1025    // link 7
+
+// CArticleWindow controls
+#define IDC_ARTICLE_SCROLLBAR           1005    // CImgScrollBar created by the code
