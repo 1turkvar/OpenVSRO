@@ -117,3 +117,12 @@ void sPartySetting::Read(CMsg* pMsg)
     *pMsg >> m_b05;
     *pMsg >> m_w06;
 }
+
+// ---------------------------------------------------------------------------------------------
+// sPartyMatchEntryData
+
+void sPartyMatchEntryData::WriteToMsg(CMsg* pMsg) const
+{
+    *pMsg << m_dwID << m_dwPartyID << m_byPartyType << m_byPurpose << m_byMinLevel
+          << m_byMaxLevel << m_strTitle.c_str();
+}

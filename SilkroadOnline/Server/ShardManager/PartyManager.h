@@ -83,20 +83,13 @@ C_ASSERT(FIELD_OFFSET(Party, m_vecMember) == 0x0C);
 C_ASSERT(sizeof(Party) == 28);
 
 // An entry of the party matching board (56 bytes, CChunkAllocatorST<PartyMatchEntry>).
-struct PartyMatchEntry
+struct PartyMatchEntry : public sPartyMatchEntryData
 {
     // PartyMatchEntry::ctor (0x454910, PartyMatchEntry::Init 0x455b60): empty title, settings
-    // and IDs zero; the party, master, time and pending flag are left alone. The destructor
-    // (0x4535f0 / 0x450920) only frees the title.
+    // and IDs zero (sPartyMatchEntryData); the party, master, time and pending flag are left
+    // alone. The destructor (0x4535f0 / 0x450920) only frees the title.
     PartyMatchEntry()
     {
-        m_strTitle.clear();
-        m_byMaxLevel = 0;
-        m_byMinLevel = 0;
-        m_byPurpose = 0;
-        m_byPartyType = 0;
-        m_dwPartyID = 0;
-        m_dwID = 0;
     }
 
     // PartyMatchEntry::Reset (0x44dec0)
@@ -107,13 +100,6 @@ struct PartyMatchEntry
     // master is not online (nothing written) or the party has lost its master (partly written).
     BOOL WriteToMsg(CMsg* pMsg);
 
-    DWORD       m_dwID;             // +0x00
-    DWORD       m_dwPartyID;        // +0x04
-    BYTE        m_byPartyType;      // +0x08
-    BYTE        m_byPurpose;        // +0x09
-    BYTE        m_byMinLevel;       // +0x0A
-    BYTE        m_byMaxLevel;       // +0x0B
-    std::string m_strTitle;         // +0x0C
     Party*      m_pParty;           // +0x28
     DWORD       m_dwMasterJID;      // +0x2C
     DWORD       m_dwRegTime;        // +0x30 time() of the registration / last change

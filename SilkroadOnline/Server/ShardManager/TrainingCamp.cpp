@@ -140,16 +140,6 @@ void NotifyTextUpdated(DWORD dwCampID, const std::string& strTitle,
 // ---------------------------------------------------------------------------------------------
 // TrainingCampRegData / TrainingCampApplyReq
 
-void TrainingCampRegData::ReadFromMsg(CMsg* pMsg)
-{
-    *pMsg >> m_dwID >> m_dw04 >> m_byFlags >> m_strText;
-}
-
-void TrainingCampRegData::WriteToMsg(CMsg* pMsg) const
-{
-    *pMsg << m_dwID << m_dw04 << m_byFlags << m_strText.c_str();
-}
-
 void TrainingCampRegData::WriteEntryToMsg(CMsg* pMsg) const
 {
     if (!FindUserByJID(m_dwJID))

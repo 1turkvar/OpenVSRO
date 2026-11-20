@@ -497,3 +497,16 @@ CInstanceTrainingCamp* TrainingCamp_DBLoadCamp(DWORD dwCampID)
         BSAssertFail();
     return (CInstanceTrainingCamp*)listRows.front();
 }
+
+// ---------------------------------------------------------------------------------------------
+// TrainingCampRegInfo
+
+void TrainingCampRegInfo::ReadFromMsg(CMsg* pMsg)
+{
+    *pMsg >> m_dwID >> m_dw04 >> m_byFlags >> m_strText;
+}
+
+void TrainingCampRegInfo::WriteToMsg(CMsg* pMsg) const
+{
+    *pMsg << m_dwID << m_dw04 << m_byFlags << m_strText.c_str();
+}

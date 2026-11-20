@@ -134,3 +134,37 @@ struct sPartySetting
 };
 
 C_ASSERT(sizeof(sPartySetting) == 8);
+
+// The settings of a party matching entry (0x28 bytes): the base of the shard manager's
+// PartyMatchEntry and the entry of the game server's trs_sm_partyjob (+0x54; SR_GameServer ctor
+// sub_471690, dtor sub_46D010).
+struct sPartyMatchEntryData
+{
+    // Inlined in PartyMatchEntry::ctor (0x454910) / sub_471690: empty title, settings and IDs
+    // zero.
+    sPartyMatchEntryData()
+    {
+        m_strTitle.clear();
+        m_byMaxLevel = 0;
+        m_byMinLevel = 0;
+        m_byPurpose = 0;
+        m_byPartyType = 0;
+        m_dwPartyID = 0;
+        m_dwID = 0;
+    }
+
+    // sub_470E70 (SR_GameServer; entry in ecx, packet in eax): ID, party ID, type, purpose,
+    // levels, title (the mirror of PartyMatchEntry_ReadFromMsg).
+    void WriteToMsg(CMsg* pMsg) const;
+
+    DWORD       m_dwID;             // +0x00
+    DWORD       m_dwPartyID;        // +0x04
+    BYTE        m_byPartyType;      // +0x08
+    BYTE        m_byPurpose;        // +0x09
+    BYTE        m_byMinLevel;       // +0x0A
+    BYTE        m_byMaxLevel;       // +0x0B
+    std::string m_strTitle;         // +0x0C
+};
+
+C_ASSERT(FIELD_OFFSET(sPartyMatchEntryData, m_strTitle) == 0x0C);
+C_ASSERT(sizeof(sPartyMatchEntryData) == 0x28);

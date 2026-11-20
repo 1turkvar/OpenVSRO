@@ -3,6 +3,7 @@
 #include <windows.h>
 
 #include <map>
+#include <string>
 #include <vector>
 
 #include "BSNet/Msg.h"
@@ -16,6 +17,33 @@
 
 class CUser;
 class CTrainingCampCommon;
+
+// ---------------------------------------------------------------------------------------------
+// The registration data of a recruit board entry (0x28 bytes): the base of the shard manager's
+// TrainingCampRegData and the entry of the game server's trs_sm_trainingcampjob (+0x54;
+// SR_GameServer ctor sub_471490, dtor sub_46D830).
+struct TrainingCampRegInfo
+{
+    // Inlined in TrainingCampRegData::ctor (0x45d630) / sub_471490.
+    TrainingCampRegInfo()
+    {
+        m_dwID = 0;
+        m_dw04 = 0;
+        m_byFlags = 0;
+        m_strText.clear();
+    }
+
+    // 0x45d4c0 / 0x45d5d0 (SR_GameServer 0x5e2cf0 / 0x470ef0): ID, DWORD, flags, text.
+    void ReadFromMsg(CMsg* pMsg);
+    void WriteToMsg(CMsg* pMsg) const;
+
+    DWORD           m_dwID;         // +00
+    DWORD           m_dw04;         // +04
+    BYTE            m_byFlags;      // +08 1 trainees wanted, 2 mentors wanted
+    std::string     m_strText;      // +0C
+};
+
+C_ASSERT(sizeof(TrainingCampRegInfo) == 0x28);
 
 // ---------------------------------------------------------------------------------------------
 // Record setters (the guards are the tables' update flags)

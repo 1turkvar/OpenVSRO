@@ -48,21 +48,14 @@ class CTrainingCamp;
 // Recruit board
 
 // An entry of the recruit board (0x38 bytes, pooled).
-struct TrainingCampRegData
+struct TrainingCampRegData : public TrainingCampRegInfo
 {
-    // TrainingCampRegData::ctor (0x45d630, ConstructItem 0x45ce60); the destructor (0x458200,
-    // DestroyItem 0x45c740) only frees the text.
+    // TrainingCampRegData::ctor (0x45d630, ConstructItem 0x45ce60): the values of
+    // TrainingCampRegInfo; the destructor (0x458200, DestroyItem 0x45c740) only frees the text.
     TrainingCampRegData()
     {
-        m_dwID = 0;
-        m_dw04 = 0;
-        m_byFlags = 0;
-        m_strText.clear();
     }
 
-    // 0x45d4c0 / 0x45d5d0: ID, DWORD, flags, text.
-    void ReadFromMsg(CMsg* pMsg);
-    void WriteToMsg(CMsg* pMsg) const;
     // 0x45aea0: the entry, its time and the camp summary, nothing when the registrant is
     // offline.
     void WriteEntryToMsg(CMsg* pMsg) const;
@@ -79,10 +72,6 @@ struct TrainingCampRegData
         m_bPending = 0;
     }
 
-    DWORD           m_dwID;         // +00
-    DWORD           m_dw04;         // +04
-    BYTE            m_byFlags;      // +08 1 trainees wanted, 2 mentors wanted
-    std::string     m_strText;      // +0C
     DWORD           m_dwRegTime;    // +28 time()
     CTrainingCamp*  m_pCamp;        // +2C
     DWORD           m_dwJID;        // +30 the registrant
