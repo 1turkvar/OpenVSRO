@@ -328,7 +328,7 @@ void CGCharAutoCommandActor::Stop(BOOL bStopMove)
     }
     if (m_pOwner && m_pOwner->m_pCmdSource)
     {
-        m_pOwner->m_pCmdSource->Slot07(0x10, NULL, 0);
+        m_pOwner->m_pCmdSource->Slot07(0x10, 0, 0);
         if (bStopMove)
             m_pOwner->m_AutoNavigator.Stop(TRUE);
     }
@@ -950,7 +950,7 @@ BOOL CGCharAutoCommandActor::HandlePickup(sAutoCommand* pCmd, WORD* pwError)
         *pwError = wResult;
         if (wResult != 1 && wResult != 4)
         {
-            m_pOwner->m_pCmdSource->Slot07(0x10, pCmd, wResult);
+            m_pOwner->m_pCmdSource->Slot07(0x10, (DWORD)pCmd, wResult);
             if (m_pOwner->IsPC() == 1)
             {
                 GObjPC_SendError((CGObjPC*)m_pOwner, 0xB034, *pwError);
@@ -1024,7 +1024,7 @@ BOOL CGCharAutoCommandActor::HandlePickup(sAutoCommand* pCmd, WORD* pwError)
             m_pOwner->m_pCmdSource->ReleaseCmdMsg(pMsg);
             return FALSE;
         }
-        m_pOwner->m_pCmdSource->Slot07(0x11, &pCmd, 0);
+        m_pOwner->m_pCmdSource->Slot07(0x11, (DWORD)&pCmd, 0);
         AutoCommand_SetState(pCmd, AUTO_CMD_STATE_WAIT);
         return TRUE;
     }

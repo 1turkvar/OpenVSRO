@@ -236,7 +236,7 @@ int CGObjChar::vf377(CMsg* pMsg)
     SaveLastPlace();
     SetMotionState((BYTE)((m_Move.bySpeedMode != 0) + 2), 0xFF, 0.0f);
     if (m_pCmdSource && !IsPC())
-        m_pCmdSource->Slot07(6, NULL, 0);
+        m_pCmdSource->Slot07(6, 0, 0);
     return 0;
 }
 
