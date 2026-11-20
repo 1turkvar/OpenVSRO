@@ -236,5 +236,5 @@ BOOL SiegeFortressMgr_Sub635440(CSiegeFortressMgr* pMgr, DWORD dwFortressID, DWO
 // sub_6353C0 (fortress ID in eax; __stdcall manager, kind; sub_4C93D0): sub_620310 of the
 // fortress with the kind (1, 2 or 4), FALSE without the fortress.
 BOOL SiegeFortressMgr_Sub6353C0(CSiegeFortressMgr* pMgr, DWORD dwFortressID, int nKind);
-// Slot 405 (+0x654) of a siege structure (sub_4C95C0).
-WORD GObjStruct_Slot405(CGObj* pStruct);
+// Slot 405 (+0x654) of a siege structure (sub_4C95C0): CGObjSiegeStruct::GetState
+// (GObjSiegeStruct.h).

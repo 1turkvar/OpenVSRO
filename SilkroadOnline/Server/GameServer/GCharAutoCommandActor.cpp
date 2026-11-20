@@ -11,6 +11,7 @@
 #include "GameServer/CmdSource.h"
 #include "GameServer/GObjChar.h"            // Provided by GS25 (branch wt/gs25)
 #include "GameServer/GObjExtern.h"
+#include "GameServer/GObjSiegeStruct.h"
 #include "GameServer/GItemExpendable.h"
 #include "GameServer/GSkillObject.h"
 #include "GameServer/GameMath.h"
@@ -844,7 +845,8 @@ BOOL CGCharAutoCommandActor::HandleAttack(sAutoCommand* pCmd, WORD* pwError)
         {
             pCmd->m_fMinRange = 0.0f;
             pCmd->m_fMaxRange = 0.0f;
-            if (!GObjChar_CanUseStructure(m_pOwner, GObjStruct_Slot402(pTarget)))
+            if (!GObjChar_CanUseStructure(m_pOwner,
+                                          ((CGObjSiegeStruct*)pTarget)->GetRefEventStructID()))
                 return FALSE;
         }
         else

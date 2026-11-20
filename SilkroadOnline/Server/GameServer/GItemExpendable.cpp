@@ -42,6 +42,7 @@
 #include "GameServer/GItemEquip.h"
 #include "GameServer/GItemMonsterCapsule.h"
 #include "GameServer/GObjChar.h"
+#include "GameServer/GObjSiegeObject.h"
 #include "GameServer/GObjSiegeStruct.h"
 #include "GameServer/GSkillObject.h"
 #include "GameServer/GStorageOP.h"
@@ -1424,7 +1425,7 @@ void CGItemExpendable::UpgradeFortressStruct(DWORD dwFortressID, const BYTE* pSp
     }
     DWORD dwSpotID = *(const DWORD*)pSpot;
     CGObj* pStruct = SiegeFortress_FindStruct(pFortress, dwSpotID);
-    if (!pStruct || (DWORD)GObjChar_Slot402(pStruct) != dwSpotID)
+    if (!pStruct || ((CGObjSiegeStruct*)pStruct)->GetRefEventStructID() != dwSpotID)
     {
         *pwResult = 2;
         return;
@@ -2276,10 +2277,10 @@ void CGItemExpendable::UseSiegeSkillOnEnemy(CMsg* pMsg, WORD* pwResult, DWORD dw
     {
         // A siege object: the guild of slot 402.
         CGuild* pGuild = GuildManager_FindGuild(GetSingleton_CGuildManager(),
-                                                (DWORD)GObjChar_Slot402(pTarget));
+                                                ((CGObjSiegeObject*)pTarget)->GetOwnerGuildID());
         if (pGuild)
         {
-            if ((DWORD)GObjChar_Slot402(pTarget) == GObjPC_GetGuildID(pPC))
+            if (((CGObjSiegeObject*)pTarget)->GetOwnerGuildID() == GObjPC_GetGuildID(pPC))
             {
                 *pwResult = 0x18EC;
                 return;

@@ -23,6 +23,7 @@
 #include "GameServer/GItemEquip.h"
 #include "GameServer/GItemExpendable.h"
 #include "GameServer/GObj.h"
+#include "GameServer/GObjSiegeStruct.h"
 #include "GameServer/GStorage.h"
 #include "GameServer/LogBuilder.h"
 #include "GameServer/MapFind.h"
@@ -369,6 +370,6 @@ BOOL GObjNPC_Sub4C95C0(CGObjChar* pNPC, WORD* pwOut)
     CGObj* pStruct = SiegeFortress_FindStruct(pFortress, *(const DWORD*)pZone);  // sub_62A3F0
     if (!pStruct)
         return 0;
-    *pwOut = GObjStruct_Slot405(pStruct);
+    *pwOut = ((CGObjSiegeStruct*)pStruct)->GetState();                // slot 405
     return 1;
 }
