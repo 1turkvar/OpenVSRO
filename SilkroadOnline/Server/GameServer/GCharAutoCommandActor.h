@@ -204,12 +204,9 @@ void* SkillBlock_FindLearnedSkill(void* pBlock, DWORD dwSkillID);
 void SkillBlock_SendError(void* pBlock, WORD wError);
 // sub_5A0330 (block in eax, ID pushed): the active parameter (+4 its value), NULL without one.
 const DWORD* SkillBlock_FindParam(void* pBlock, DWORD dwParamID);
-// GS21 names (GSkillObject.h): sub_59EF90 (block in eax, ID in ebx, argument in edi), sub_59EFF0
-// (__thiscall on the buff).
-void* SkillBlock_FindBuff(BYTE* pBlock, DWORD dwSkillID, DWORD dwZero);
-void Buff_End(void* pBuff, int nReason);
-// GS21 name: sub_5AA0B0 (a target block of the pool, marked in use).
-BYTE* SkillTargetBlock_New();
+// sub_59EF90 SkillBlock_FindBuff, sub_59EFF0 Buff_End, sub_5AA0B0 SkillTargetBlock_New:
+// GSkillObject.h (GS21).
+
 // sub_5AA0C0 (pointer in esi): the block back to its pool, the pointer NULL.
 void SkillTargetBlock_Delete(BYTE** ppBlock);
 // sub_5AA480 (message in edi; block, bFromRequest pushed): reads the target block.
@@ -232,5 +229,5 @@ DWORD GObjStruct_Slot402(CGObj* pStruct);
 // against monsters (sub_4AE590).
 class CGameWorldMgr;
 int GameWorldMgr_5F88F0(CGameWorldMgr* pMgr, DWORD dwWorldLayer);
-// Provided by GS23 (GItemExpendable.h): sub_49A1B0 (block in eax).
-DWORD GObjPC_Sub49A1B0(const BYTE* pBlock);
+// sub_49A1B0 GObjPC_Sub49A1B0: GItemExpendable.h (GS23).
+

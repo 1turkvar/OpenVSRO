@@ -184,8 +184,8 @@ void CGObjChar::Update(float fElapsed)
         }
         if (IsPC() && m_pLifeState[4] != 1)
         {
-            DWORD dwResult;
-            m_AutoCommandActor.Update(&dwResult);
+            WORD wError;
+            m_AutoCommandActor.Update(&wError);
             m_AutoNavigator.Update();
         }
         CGObjMobile::Update(fElapsed);

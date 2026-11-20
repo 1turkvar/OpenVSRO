@@ -11,6 +11,8 @@
 #include "GameServer/CmdSource.h"
 #include "GameServer/GObjChar.h"            // Provided by GS25 (branch wt/gs25)
 #include "GameServer/GObjExtern.h"
+#include "GameServer/GItemExpendable.h"
+#include "GameServer/GSkillObject.h"
 #include "GameServer/GameMath.h"
 #include "GameServer/GameServerExtern.h"
 #include "GameServer/GameWorldExtern.h"

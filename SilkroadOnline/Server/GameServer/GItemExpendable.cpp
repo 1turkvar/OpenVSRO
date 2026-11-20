@@ -41,6 +41,7 @@
 #include "GameServer/GItemCOSSummoner.h"
 #include "GameServer/GItemEquip.h"
 #include "GameServer/GItemMonsterCapsule.h"
+#include "GameServer/GObjChar.h"
 #include "GameServer/GSkillObject.h"
 #include "GameServer/GStorageOP.h"
 
@@ -961,7 +962,7 @@ void CGItemExpendable::vf307(CMsg* pMsg, WORD* pwResult, DWORD dwArg3)
             return;
         }
         std::string strText;
-        Msg_ReadLimitedString(pMsg, &strText);
+        GObjChar_ReadChatText(pMsg, strText);
         CMsg* pOut = g_pBSNet->AllocMsg(FALSE);
         pOut->SetOpcode(0x7808);
         BYTE byKind = 6;

@@ -266,9 +266,8 @@ struct RefSiegeFortress;
 // sub_4A0380 GItemExpendable_UseResurrectScroll, sub_4A00C0 GItemExpendable_UseReturnScroll:
 // GItemExpendableUse.h.
 
-// sub_4B16A0 (packet in ecx, string in esi; GS26): a string of the packet, cut to 0x80
-// characters plus "..." when longer.
-void Msg_ReadLimitedString(CMsg* pMsg, std::string* pStr);
+// sub_4B16A0 (GS26): GObjChar_ReadChatText (GObjChar.h).
+
 // sub_4F0A00 (GS36): GObjPC_4F0A00 (FleaMarket.h).
 
 // sub_5165F0 (player in eax; GS42): the object of the first entry of the target vector +0x1A8.

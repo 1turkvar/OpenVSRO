@@ -8,6 +8,8 @@
 
 #include "BSNet/Session.h"
 #include "GameServer/AsyncJob.h"
+#include "GameServer/GCharAutoCommandActor.h"
+#include "GameServer/GCharAutoNavigator.h"
 #include "GameServer/GCharAbnormalStatusMgr.h"     // Provided by GS24 (branch wt/gs24)
 #include "GameServer/GObjMobile.h"                 // Provided by GS20b (branch wt/gs20b)
 #include "GameServer/GParamKeeper.h"
@@ -109,37 +111,8 @@ C_ASSERT(sizeof(CGCharSkillBlock) == 0x300);
 
 // sub_5A1A20 SkillBlock_Roll: GCharAbnormalStatusMgr.h.
 
-// Provided by GS26: CGCharAutoCommandActor (+0x1BC0, 0x34 bytes) and CGCharAutoNavigator
-// (+0x1BF4, 0x1C bytes) of a character.
-class CGCharAutoCommandActor
-{
-public:
-    CGCharAutoCommandActor();                               // sub_4AC9F0
-    virtual ~CGCharAutoCommandActor();                      // sub_4ACB70
-
-    void Init(CGObjChar* pOwner);                           // GetTickCount_wrap_6 (in esi, eax)
-    void Release() {}                                       // NoOp_3
-    void Update(DWORD* pOut);                               // sub_4AD7A0 (in esi, out in ebx)
-    void Stop(BOOL bFlag);                                  // sub_4AD320 (in eax)
-
-    BYTE                m_ab04[0x30];       // +04
-};
-C_ASSERT(sizeof(CGCharAutoCommandActor) == 0x34);
-
-class CGCharAutoNavigator
-{
-public:
-    CGCharAutoNavigator();                                  // sub_4B02D0
-    virtual ~CGCharAutoNavigator();                         // sub_4B0310
-
-    void SetOwner(CGObjChar* pOwner);                       // CGObjChar::SetField_0x4
-    void Release();                                         // sub_4B0320 (in eax)
-    void Update();                                          // sub_4B0490 (in ebx)
-    void Stop(BOOL bFlag);                                  // sub_4B03F0 (in eax)
-
-    BYTE                m_ab04[0x18];       // +04
-};
-C_ASSERT(sizeof(CGCharAutoNavigator) == 0x1C);
+// CGCharAutoCommandActor (+0x1BC0, 0x34 bytes) and CGCharAutoNavigator (+0x1BF4, 0x1C bytes):
+// GCharAutoCommandActor.h / GCharAutoNavigator.h (GS26).
 
 // The bits of the dirty flags +0xA0E (sub_4A87D0 ORs its argument; slot 211 calls slot 313 while
 // set, 0x100: the abnormal states changed).
@@ -332,17 +305,18 @@ public:
     virtual void vf373(DWORD dwArg1, DWORD dwArg2) {}       // 373 (nullsub 0x9371F0)
     virtual int vf374() { return 0; }                       // 374 (0x559C70)
     virtual int vf375(DWORD dwArg1) { return 0; }           // 375 (0x537ED0)
-    // GS26 (0x4B0D70 .. 0x4B21E0)
+    // GObjCharMsg.cpp (GS26, 0x4B0D70 .. 0x4B21E0): the message slots; 0 where the original
+    // leaves eax.
     virtual int vf376(CMsg* pMsg);                          // 376
     virtual int vf377(CMsg* pMsg);                          // 377
-    virtual int vf378(DWORD dwArg1);                        // 378
-    virtual int vf379(DWORD dwArg1);                        // 379
-    virtual int vf380(DWORD dwArg1);                        // 380
-    virtual int vf381(DWORD dwArg1);                        // 381
-    virtual int vf382(DWORD dwArg1);                        // 382
-    virtual int vf383(DWORD dwArg1);                        // 383
-    virtual int vf384(DWORD dwArg1);                        // 384
-    virtual int vf385(DWORD dwArg1);                        // 385
+    virtual int vf378(CMsg* pMsg);                          // 378
+    virtual int vf379(CMsg* pMsg);                          // 379
+    virtual int vf380(CMsg* pMsg);                          // 380
+    virtual int vf381(CMsg* pMsg);                          // 381
+    virtual int vf382(CMsg* pMsg);                          // 382 the chat request
+    virtual int vf383(CMsg* pMsg);                          // 383
+    virtual int vf384(CMsg* pMsg);                          // 384
+    virtual int vf385(CMsg* pMsg);                          // 385
     // sub_825E50 (0x825E50): asserts.
     virtual void vf386(DWORD dwArg1);                       // 386
     virtual WORD vf387(DWORD dwArg1) { return 2; }          // 387 (0x4A6980)
@@ -414,7 +388,12 @@ public:
     void ReleaseBindingOptionOP(BYTE byIndex);
     void* GetBindingOptionOP(int nIndex);
 
-    // Provided by GS26: the scheduler callbacks (0x4AC6B0 .. 0x4AC710).
+    // GObjCharMsg.cpp (GS26): sub_4B0DD0 (__thiscall) a message without a handler is logged and
+    // dropped (0); sub_4B1480 (character in eax) the motion change of a move request.
+    int OnUnhandledMsg(CMsg* pMsg);
+    void ChangeMotion(BYTE byMotion);
+
+    // GObjCharMsg.cpp (GS26): the scheduler callbacks (0x4AC6B0 .. 0x4AC710).
     void OnSchedule1s();                                    // sub_4AC6B0
     void OnSchedule30s();                                   // sub_4AC6C0
     void OnSchedule10s();                                   // sub_4AC6D0
@@ -502,6 +481,10 @@ BOOL GObjChar_CanPickItem(DWORD dwItemID, CGObjChar* pChar, WORD* pwResult, floa
                           CGObj** ppItem);
 // sub_4AB370: GObjChar_ApplySetItemOptLevel2ThisGroup (GItemEquip.h).
 
+// sub_4B16A0 (message in ecx, text in esi; GObjCharMsg.cpp, CGObjChar::vf382 and
+// CGItemExpendable::vf307): the text of a chat request, cut to 0x80 characters with "..."
+// appended.
+void GObjChar_ReadChatText(CMsg* pMsg, std::string& strText);
 // sub_4AB100 (flag in eax, __stdcall character and object; sub_5829D0, sub_5830B0): adds or
 // removes an object that changes the character (its +0x304: mask, level).
 void GObjChar_SetModifier(BOOL bAdd, CGObjChar* pChar, void* pObj);
