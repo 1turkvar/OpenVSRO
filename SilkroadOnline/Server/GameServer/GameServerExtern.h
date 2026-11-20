@@ -127,10 +127,10 @@ void Game_OnCordClosed(CGame* pGame, SERVER_BODY* pPeer);
 void MainProcess_OnCordEstablished(SERVER_CORD* pCord, SERVER_BODY* pPeer);
 
 // ---------------------------------------------------------------------------------------------
-// Provided by GS7 / GS19 / GS41
+// Provided by GS19 / GS41 (MainProcess_SendToShardManager: GS7)
 
-// sub_430990 (GS7): sends the message to the shard manager session (logs and drops it without
-// one).
+// sub_430990 (GameNet.cpp): sends the message to the shard manager session and releases it;
+// without a session it is logged and only marked read (GS-120).
 void MainProcess_SendToShardManager(CMsg* pMsg);
 // sub_485DC0 (GS19): the player with the JID (the map of CGame + 0x2290), NULL when there is
 // none.

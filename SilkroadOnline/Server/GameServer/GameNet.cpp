@@ -1,0 +1,62 @@
+#include "GameServer/GameNet.h"
+
+#include "BSLib/BSDebug.h"
+#include "BSNet/IBSNet.h"
+#include "BSNet/Msg.h"
+#include "ServerFramework/MassiveMsg.h"
+#include "ServerFramework/ServerDataExtern.h"
+#include "GameServer/GameServerExtern.h"
+#include "GameServer/MainProcess.h"
+
+// sub_430990 (packet in esi)
+void MainProcess_SendToShardManager(CMsg* pMsg)
+{
+    if (pMsg)
+    {
+        if (g_dwShardManagerSession)
+        {
+            g_pBSNet->SendMsg(g_dwShardManagerSession, pMsg);
+            g_pBSNet->ReleaseMsg(pMsg);
+            return;
+        }
+    }
+    else
+    {
+        LogPrintf(0x2000000, "Trying to send shardmanager NULL message");
+        if (g_dwShardManagerSession)
+            return;
+    }
+    LogPrintf(0x2000000, "Trying to send msg invalid shardmanager session");
+    // BUG(GS-120): the packet is marked read but never given back to the pool.
+    if (pMsg)
+        pMsg->SkipRemaining();
+}
+
+CMsg* GameMsg_Alloc(WORD wOpcode)
+{
+    CMsg* pMsg = g_pBSNet->AllocMsg(FALSE);
+    pMsg->SetOpcode(wOpcode);
+    return pMsg;
+}
+
+void GObjPC_SendBufferSplit(const GAME_DATA_BUFFER* pBuffer, CGObjPC* pPC, WORD wOpcode)
+{
+    int nLeft = pBuffer->nSize;
+    int nOffset = 0;
+    while (nLeft > 0)
+    {
+        CMsg* pMsg = GObjPC_AllocClientMsg(pPC, wOpcode);
+        if ((int)pMsg->m_wWritePos > pMsg->m_nCapacity)
+            BSAssertFail();
+        WORD wChunk = (WORD)nLeft;
+        WORD wRoom = (WORD)((WORD)pMsg->m_nCapacity - pMsg->m_wWritePos - 0x20);
+        if ((int)wRoom <= nLeft)
+            wChunk = wRoom;
+        if (nOffset < 0 || nOffset >= pBuffer->nCapacity)
+            BSAssertFail();
+        pMsg->WriteBytes(pBuffer->pData + nOffset, wChunk);
+        GObjPC_SendClientMsg(pPC, pMsg);
+        nLeft -= wChunk;
+        nOffset += wChunk;
+    }
+}
