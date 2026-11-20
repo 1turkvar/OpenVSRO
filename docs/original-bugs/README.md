@@ -363,3 +363,6 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [GS-593](GS-593.md) | SR_GameServer NPCs | crash | The missing event zone log passes std::string objects to %s |
 | [GS-610](GS-610.md) | SR_GameServer siege objects | crash | A siege object with an unknown owner guild is written with the name of NULL |
 | [GS-611](GS-611.md) | SR_GameServer reference data | minor | The gacha codes "LOSE" and "WIN" are tested as prefixes |
+| [GS-630](GS-630.md) | SR_GameServer COS | minor | A turn / stop command of a COS the queue refused is never released |
+| [GS-631](GS-631.md) | SR_GameServer COS | wrong | A pet may give a picked item to a dead or far-away party member |
+| [GS-632](GS-632.md) | SR_GameServer COS | wrong | The damage of some attackers of a gold pet earns no experience |
