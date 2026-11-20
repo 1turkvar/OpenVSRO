@@ -9,6 +9,7 @@
 
 #include "BSNet/security/BlowFish.h"
 #include "Launcher/BSClientApp.h"
+#include "Launcher/ClientProcess.h"
 #include "Launcher/ConfigWindow.h"
 #include "Launcher/DXVersion.h"
 #include "Launcher/DialogUtil.h"
