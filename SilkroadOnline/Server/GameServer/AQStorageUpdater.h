@@ -93,7 +93,7 @@ private:
     // AQ_StorageUpdater::Init_6 (0x45c9a0): a move between two storages (the item ID given).
     BOOL BuildMoveBetweenStorages(STORAGE_UPDATE* pSub, CGStorage* pFrom, CGStorage* pTo,
                                   __int64 nItemID);
-    // AQ_StorageUpdater::Init_2 (0x45a840): the item of slot m_by03 leaves pStorage.
+    // AQ_StorageUpdater::Init_2 (0x45a840): the item of slot m_bySrcSlot leaves pStorage.
     BOOL BuildDeleteItem(CGObjPC* pPC, CGStorage* pStorage, __int64 nOwnerID);
     // sub_45A9A0: a new item in slot m_bySlot of pStorage (BuildQuery_AddItem).
     BOOL BuildAddItem(DWORD dwCharID, CGObjPC* pPC, CGStorage* pStorage);
@@ -167,7 +167,7 @@ bool AQ_ExecRentInfo(const std::string& strQuery, const char* pszFunction, int n
 // sub_4B87F0 (CGStorage::CountEmptySlot; 13, -1 pushed): GStorage_CountEmptySlot, GStorageOP.h.
 
 // +0x18 of a storage (asserted 0 for operation 4 of a move).
-inline DWORD GStorage_Field18(CGStorage* pStorage)
+inline DWORD GStorage_GetTypeDword(CGStorage* pStorage)
 {
     return *(DWORD*)((BYTE*)pStorage + 0x18);
 }

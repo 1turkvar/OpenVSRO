@@ -31,7 +31,7 @@ public:
     // CGStorageOP::vf01 (0x4B9BE0): the item goes into the empty slot and gets the owner.
     virtual BOOL SetItem(CGStorage* pStorage, int nSlot, CGItem* pItem);          // 1
     // 0x559000 (ReturnConst_0): CGMagicCubeStorageOP pops its items through this slot.
-    virtual CGItem* PopItem2(CGStorage* pStorage, int nSlot) { return NULL; }     // 2
+    virtual CGItem* PopItemByUpdate(CGStorage* pStorage, int nSlot) { return NULL; } // 2
     // CGStorageOP::vf03 (0x4B9B50): the item leaves the slot.
     virtual CGItem* PopItem(CGStorage* pStorage, int nSlot);                      // 3
     // CGStorageOP::vf04 (0x4B9AC0): the item moves into an empty slot.
@@ -219,7 +219,7 @@ void GStorage_ApplySetItemOptLevel2ThisGroup(CGStorage* pStorage, DWORD dwArg1,
 // sub_4B9150: 0 / 0.
 BOOL GStorage_PushItem(CGStorage* pStorage, DWORD dwArg1, DWORD dwArg2);
 // sub_4B91D0 (operation slot 2): NULL / NULL.
-CGItem* GStorage_PopItem2(CGStorage* pStorage, int nSlot);
+CGItem* GStorage_PopItemByUpdate(CGStorage* pStorage, int nSlot);
 // sub_4B9240: 0 / 0.
 BOOL GStorage_AttachLinkedStorageToItem(CGStorage* pStorage, DWORD dwArg);
 // sub_4B92B0: 0 / 0.

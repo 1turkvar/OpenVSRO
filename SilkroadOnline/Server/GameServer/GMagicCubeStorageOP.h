@@ -10,7 +10,7 @@ class CGMagicCubeStorageOP : public CGStorageOP
 {
 public:
     // CGMagicCubeStorageOP::vf02 (0x4BC370): nSlot is the STORAGE_UPDATE.
-    virtual CGItem* PopItem2(CGStorage* pStorage, int nSlot);                     // 2
+    virtual CGItem* PopItemByUpdate(CGStorage* pStorage, int nSlot);              // 2
     // CGMagicCubeStorageOP::vf20 (0x4BC570)
     virtual int CountItemsHasSameRefObj(CGStorage* pStorage, BOOL bInDB, int nFirst, int nEnd,
                                         RefObjCommon* pRefObj);                 // 20

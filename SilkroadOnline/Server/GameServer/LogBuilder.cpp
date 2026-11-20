@@ -898,22 +898,22 @@ void CLogBuilder::LogStorageUpdate(STORAGE_UPDATE* pUpdate)
     CGObjPC* pPC = pUpdate->m_pPC;
     CGObjPC* pPC2 = pUpdate->m_pPC2;
     CGObjChar* pOwner = NULL;
-    if (pUpdate->m_dw34)
-        pOwner = Game_FindObjectByID(pUpdate->m_dw34);
+    if (pUpdate->m_dwOwnerID)
+        pOwner = Game_FindObjectByID(pUpdate->m_dwOwnerID);
     if (!pPC || !pPC2)
         return;
     BYTE byLogOp;
     BYTE by1C;
-    GetStorageLogOperation(&byLogOp, &by1C, pUpdate->m_by01, pUpdate->m_byOperation);
+    GetStorageLogOperation(&byLogOp, &by1C, pUpdate->m_byMoveType, pUpdate->m_byOperation);
     _LogItem log;
     log.m_ab1C[1] = byLogOp;
     log.m_ab1C[0] = by1C;
     log.m_dwCharID = GObjPC_GetCharID(pPC);
-    log.m_ab1C[2] = pUpdate->m_by03;
+    log.m_ab1C[2] = pUpdate->m_bySrcSlot;
     log.m_ab1C[3] = pUpdate->m_bySlot;
     log.m_dw64 = (int)(short)pUpdate->m_wCount;
     log.m_n68 = pUpdate->m_List.anValue[0];
-    log.m_n70 = *(const __int64*)&pUpdate->m_adw38[4];
+    log.m_n70 = *(const __int64*)&pUpdate->m_adwParam[4];
     log.m_dw18 = (DWORD)(DWORD_PTR)pUpdate;
     log.m_dw78 = pUpdate->m_by08;
     log.m_dw10 = (DWORD)pUpdate->m_nItemSerial;
@@ -923,8 +923,8 @@ void CLogBuilder::LogStorageUpdate(STORAGE_UPDATE* pUpdate)
     BOOL bFilled;
     try
     {
-        bFilled = FillItemLog((CGItem*)pUpdate->m_adw38[1], (const void*)pUpdate->m_adw38[2],
-                              &log, (CGObjChar*)pPC, (CGObj*)pPC2, NULL, pUpdate->m_adw38[3]);
+        bFilled = FillItemLog((CGItem*)pUpdate->m_adwParam[1], (const void*)pUpdate->m_adwParam[2],
+                              &log, (CGObjChar*)pPC, (CGObj*)pPC2, NULL, pUpdate->m_adwParam[3]);
     }
     catch (...)
     {

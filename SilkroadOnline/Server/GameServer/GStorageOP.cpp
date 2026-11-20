@@ -134,7 +134,7 @@ void CGStorageOP::RemoveItemByUpdate(CGStorage* pStorage, STORAGE_UPDATE* pUpdat
     BYTE* pbyUpdate = (BYTE*)pUpdate;
     CGObj* pOwner = GStorage_GetOwner(pStorage);
     if ((pOwner->IsPC() || pOwner->IsCOS()) &&
-        GStorage_CheckType(pUpdate->m_byOperation, pUpdate->m_by01))
+        GStorage_CheckType(pUpdate->m_byOperation, pUpdate->m_byMoveType))
     {
         pUpdate->m_nItemSerial = 0;
         int nSlot = pbyUpdate[3 + nIndex];
@@ -1098,10 +1098,10 @@ BOOL GStorage_PushItem(CGStorage* pStorage, DWORD dwArg1, DWORD dwArg2)
 }
 
 // sub_4B91D0
-CGItem* GStorage_PopItem2(CGStorage* pStorage, int nSlot)
+CGItem* GStorage_PopItemByUpdate(CGStorage* pStorage, int nSlot)
 {
     GSTORAGE_DISPATCH("CGStorage::PopItem", 1988, NULL, NULL);
-    return pOP->PopItem2(pStorage, nSlot);
+    return pOP->PopItemByUpdate(pStorage, nSlot);
 }
 
 // sub_4B9240

@@ -26,9 +26,9 @@ static inline int Inventory_GetFirstSlot(CGStorage* pInventory)
 
 WORD InventoryOp_MoveItem(STORAGE_UPDATE* pUpdate, CGStorage* pStorage)
 {
-    if (pUpdate->m_by03 == pUpdate->m_bySlot)
+    if (pUpdate->m_bySrcSlot == pUpdate->m_bySlot)
         return 0x1806;
-    int nFrom = pUpdate->m_by03;
+    int nFrom = pUpdate->m_bySrcSlot;
     if (nFrom < 0 || nFrom >= pStorage->m_nSize)
         return 0x1806;
     int nTo = pUpdate->m_bySlot;
@@ -39,7 +39,7 @@ WORD InventoryOp_MoveItem(STORAGE_UPDATE* pUpdate, CGStorage* pStorage)
     if ((short)pUpdate->m_wCount <= 0)
         return 0x1829;
 
-    CGItem* pFrom = pStorage->GetItem(pUpdate->m_by03);
+    CGItem* pFrom = pStorage->GetItem(pUpdate->m_bySrcSlot);
     if (!pFrom || !GItem_HasID64(pFrom))
         return 3;
     CGItem* pTo = pStorage->GetItem(pUpdate->m_bySlot);
@@ -47,14 +47,14 @@ WORD InventoryOp_MoveItem(STORAGE_UPDATE* pUpdate, CGStorage* pStorage)
     {
         if (GObj_Cast(pFrom)->IsExpendables() != 1)
         {
-            pUpdate->m_by01 = 0;
-            pStorage->MoveItem(pUpdate->m_by03, pUpdate->m_bySlot);
+            pUpdate->m_byMoveType = 0;
+            pStorage->MoveItem(pUpdate->m_bySrcSlot, pUpdate->m_bySlot);
             return 1;
         }
         if ((short)pUpdate->m_wCount == pFrom->GetStockCount())
         {
-            pUpdate->m_by01 = 0;
-            pStorage->MoveItem(pUpdate->m_by03, pUpdate->m_bySlot);
+            pUpdate->m_byMoveType = 0;
+            pStorage->MoveItem(pUpdate->m_bySrcSlot, pUpdate->m_bySlot);
             return 1;
         }
         int nCount = (short)pUpdate->m_wCount;
@@ -62,8 +62,8 @@ WORD InventoryOp_MoveItem(STORAGE_UPDATE* pUpdate, CGStorage* pStorage)
             return 0x1814;
         if (pStorage->m_nType != 0)
             return 5;
-        pUpdate->m_by01 = 2;
-        if (!pStorage->SplitItemTo(pUpdate->m_by03, pUpdate->m_bySlot, nCount))
+        pUpdate->m_byMoveType = 2;
+        if (!pStorage->SplitItemTo(pUpdate->m_bySrcSlot, pUpdate->m_bySlot, nCount))
             return 2;
         return 1;
     }
@@ -73,8 +73,8 @@ WORD InventoryOp_MoveItem(STORAGE_UPDATE* pUpdate, CGStorage* pStorage)
     int nMerge = GStorage_CountCanBeMerged(pStorage, pUpdate->m_bySlot, pFrom);
     if (nMerge <= 0)
     {
-        pUpdate->m_by01 = 3;
-        GStorage_SwapItem(pStorage, pUpdate->m_by03, pUpdate->m_bySlot);
+        pUpdate->m_byMoveType = 3;
+        GStorage_SwapItem(pStorage, pUpdate->m_bySrcSlot, pUpdate->m_bySlot);
         return 1;
     }
     if (!GObj_Cast(pFrom)->IsExpendables() || !GObj_Cast(pTo)->IsExpendables())
@@ -82,17 +82,17 @@ WORD InventoryOp_MoveItem(STORAGE_UPDATE* pUpdate, CGStorage* pStorage)
         BSAssertFail();
         return 2;
     }
-    pUpdate->m_by01 = 1;
+    pUpdate->m_byMoveType = 1;
     pUpdate->m_wCount = (WORD)nMerge;
     pFrom->AddStockCount(-nMerge);
     pTo->AddStockCount(nMerge);
     if (!pFrom->GetStockCount())
     {
         GStorage_RemoveItemByUpdate(pStorage, pUpdate, 0);
-        pUpdate->m_adw38[0] = 0;
+        pUpdate->m_adwParam[0] = 0;
         return 1;
     }
-    pUpdate->m_adw38[0] = (GObj_Cast(pFrom)->IsGoldType1() == 0);
+    pUpdate->m_adwParam[0] = (GObj_Cast(pFrom)->IsGoldType1() == 0);
     if (GItem_Slot325(pTo))
         GetSingleton_CLogBuilder()->LogStorageUpdate(pUpdate);
     return 1;
@@ -198,14 +198,14 @@ WORD InventoryOp_PickItem(CGItem* pItem, CGObjPC* pPC, STORAGE_UPDATE* pUpdate)
         // CGItem +0x14C, the owner (slot 321)
         if (*(DWORD*)((BYTE*)pItem + 0x14C))
             BSAssertFail();
-        pUpdate->m_adw38[0] = 1;
+        pUpdate->m_adwParam[0] = 1;
         Game_RemoveObject(GObj_Cast(pItem));
         return 1;
     }
     CGStorage* pInventory = GObjPC_GetInventoryStorage(pPC);
     if (pInventory->GetItem(bySlot))
         BSAssertFail();
-    pUpdate->m_adw38[0] = 0;
+    pUpdate->m_adwParam[0] = 0;
     pInventory->SetItem(pUpdate->m_bySlot, pItem);
     return 1;
 }
@@ -213,7 +213,7 @@ WORD InventoryOp_PickItem(CGItem* pItem, CGObjPC* pPC, STORAGE_UPDATE* pUpdate)
 WORD InventoryOp_DropItem(CGObjPC* pPC, STORAGE_UPDATE* pUpdate)
 {
     CGStorage* pInventory = GObjPC_GetInventoryStorage(pPC);
-    int nSlot = pUpdate->m_by03;
+    int nSlot = pUpdate->m_bySrcSlot;
     if (nSlot < 0 || nSlot >= pInventory->m_nSize)
         return 0x1806;
     CGItem* pItem = pInventory->GetItem(nSlot);
@@ -231,10 +231,10 @@ WORD InventoryOp_DropItem(CGObjPC* pPC, STORAGE_UPDATE* pUpdate)
     if (!pObj->CanDrop())
         return 0x1838;
 
-    pUpdate->m_adw38[1] = (DWORD)pItem;
-    pUpdate->m_adw38[2] = pObj->m_dwGameID;
-    pUpdate->m_adw38[3] = pObj->GetRefObjID();
-    pInventory->PopItem(pUpdate->m_by03);
+    pUpdate->m_adwParam[1] = (DWORD)pItem;
+    pUpdate->m_adwParam[2] = pObj->m_dwGameID;
+    pUpdate->m_adwParam[3] = pObj->GetRefObjID();
+    pInventory->PopItem(pUpdate->m_bySrcSlot);
     GItem_SetPickOwner(pItem, (DWORD)-1);
     GOBJ_POSITION pos;
     DWORD dwWorld = *(DWORD*)GObj_Cast(pPC)->GetWorldID(&pos);
@@ -243,7 +243,7 @@ WORD InventoryOp_DropItem(CGObjPC* pPC, STORAGE_UPDATE* pUpdate)
                      place.z, 6) != 1)
     {
         Game_RemoveObject(pObj);
-        pUpdate->m_adw38[1] = 0;
+        pUpdate->m_adwParam[1] = 0;
     }
     return 1;
 }

@@ -42,9 +42,9 @@ struct STORAGE_UPDATE
     void Reset();
 
     BYTE                m_byOperation;  // +00 0xFF after Reset
-    BYTE                m_by01;         // +01 6 after Reset
+    BYTE                m_byMoveType;   // +01 6 after Reset
     BYTE                m_by02;         // +02
-    BYTE                m_by03;         // +03
+    BYTE                m_bySrcSlot;    // +03
     BYTE                m_bySlot;       // +04
     WORD                m_wCount;       // +06
     BYTE                m_by08;         // +08
@@ -56,15 +56,15 @@ struct STORAGE_UPDATE
     CGObjPC*            m_pPC;          // +28
     CGObjPC*            m_pPC2;         // +2C
     DWORD               m_dw30;         // +30
-    DWORD               m_dw34;         // +34
-    DWORD               m_adw38[6];     // +38
+    DWORD               m_dwOwnerID;    // +34
+    DWORD               m_adwParam[6];  // +38
     __int64             m_nValue;       // +50
     __int64             m_nItemSerial;  // +58
-    DWORD               m_dw60;         // +60
+    DWORD               m_dwPackageOrder; // +60
     std::vector<BYTE>   m_vec64;        // +64
     std::vector<DWORD>  m_vec74;        // +74
     STORAGE_UPDATE_LIST m_List;         // +88
-    DWORD               m_dw110;        // +110
+    DWORD               m_dwGuildID;    // +110
     DWORD               m_dw114;        // +114
     DWORD               m_dw118;        // +118
     std::string         m_str11C;       // +11C
@@ -76,6 +76,6 @@ C_ASSERT(FIELD_OFFSET(STORAGE_UPDATE, m_nValue) == 0x50);
 C_ASSERT(FIELD_OFFSET(STORAGE_UPDATE, m_vec64) == 0x64);
 C_ASSERT(FIELD_OFFSET(STORAGE_UPDATE, m_vec74) == 0x74);
 C_ASSERT(FIELD_OFFSET(STORAGE_UPDATE, m_List) == 0x88);
-C_ASSERT(FIELD_OFFSET(STORAGE_UPDATE, m_dw110) == 0x110);
+C_ASSERT(FIELD_OFFSET(STORAGE_UPDATE, m_dwGuildID) == 0x110);
 C_ASSERT(FIELD_OFFSET(STORAGE_UPDATE, m_str11C) == 0x11C);
 C_ASSERT(sizeof(STORAGE_UPDATE) == 0x138);

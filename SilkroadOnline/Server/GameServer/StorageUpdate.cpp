@@ -20,10 +20,10 @@ STORAGE_UPDATE::~STORAGE_UPDATE()
 void STORAGE_UPDATE::Reset()
 {
     m_byOperation = 0xFF;
-    m_by01 = 6;
+    m_byMoveType = 6;
     m_by02 = 0xFF;
     m_bySlot = 0xFF;
-    m_by03 = 0xFF;
+    m_bySrcSlot = 0xFF;
     m_wCount = 0;
     m_List.Reset();
     m_dw114 = 0;
@@ -32,15 +32,15 @@ void STORAGE_UPDATE::Reset()
     m_dw0C = 0;
     m_w12 = 0;
     m_by14 = 0;
-    m_dw110 = 0;
+    m_dwGuildID = 0;
     m_pPC = NULL;
     m_pPC2 = NULL;
     m_vecSub.clear();
     for (int i = 0; i < 6; ++i)
-        m_adw38[i] = 0;
+        m_adwParam[i] = 0;
     m_nValue = 0;
     m_nItemSerial = 0;
     m_dw30 = 0;
-    m_dw34 = 0;
+    m_dwOwnerID = 0;
     m_byIndex = 0xFF;
 }

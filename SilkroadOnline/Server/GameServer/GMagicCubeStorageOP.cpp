@@ -22,7 +22,7 @@ static int MagicCube_GetMaxStack(CInstanceItem* pRecord)
 // CGMagicCubeStorageOP::vf02 (0x4BC370): only a full last stack is popped. The sub-operation
 // (+3C the item from the update's +40, +40 / +44 the cube count before / after) goes into the
 // update first; sub_4BC5E0 is its push_back.
-CGItem* CGMagicCubeStorageOP::PopItem2(CGStorage* pStorage, int nSlot)
+CGItem* CGMagicCubeStorageOP::PopItemByUpdate(CGStorage* pStorage, int nSlot)
 {
     STORAGE_UPDATE* pUpdate = (STORAGE_UPDATE*)nSlot;
     int nLast = GetLatestAvailableSlot(pStorage);
@@ -35,16 +35,16 @@ CGItem* CGMagicCubeStorageOP::PopItem2(CGStorage* pStorage, int nSlot)
     update.m_byOperation = pUpdate->m_byOperation;
     update.m_pPC = pUpdate->m_pPC;
     update.m_pPC2 = pUpdate->m_pPC2;
-    update.m_adw38[1] = pUpdate->m_adw38[2];
-    update.m_adw38[2] = CountItemsHasSameRefObj(pStorage, 1, 0, 0, NULL);
-    update.m_adw38[3] = update.m_adw38[2] - (short)pUpdate->m_wCount;
+    update.m_adwParam[1] = pUpdate->m_adwParam[2];
+    update.m_adwParam[2] = CountItemsHasSameRefObj(pStorage, 1, 0, 0, NULL);
+    update.m_adwParam[3] = update.m_adwParam[2] - (short)pUpdate->m_wCount;
     if (nRoom)
         return NULL;
     update.m_bySlot = pUpdate->m_bySlot;
-    update.m_by01 = 0;
-    update.m_by03 = (BYTE)nLast;
+    update.m_byMoveType = 0;
+    update.m_bySrcSlot = (BYTE)nLast;
     pUpdate->m_vecSub.push_back(update);
-    return CGStorageOP::PopItem(pStorage, update.m_by03);
+    return CGStorageOP::PopItem(pStorage, update.m_bySrcSlot);
 }
 
 // CGMagicCubeStorageOP::vf20 (0x4BC570): the stack counts of every item from nFirst on (with
@@ -74,11 +74,11 @@ BOOL CGMagicCubeStorageOP::PushItem(CGStorage* pStorage, DWORD dwArg1, DWORD dwA
 {
     STORAGE_UPDATE* pUpdate = (STORAGE_UPDATE*)dwArg1;
     CGStorage* pSource = (CGStorage*)dwArg2;
-    CGItem* pItem = GStorage_GetItem(pSource, pUpdate->m_by03);
+    CGItem* pItem = GStorage_GetItem(pSource, pUpdate->m_bySrcSlot);
     if ((DWORD)GItem_GetRecord(pItem)->Data >= 0x7FFF)
         BSAssertFail();
     pUpdate->m_wCount = (WORD)GItem_GetRecord(pItem)->Data;
-    pUpdate->m_adw38[1] = (DWORD)pItem;
+    pUpdate->m_adwParam[1] = (DWORD)pItem;
     BYTE bySlot = GetLatestAvailableSlot(pStorage);
     if (bySlot == 0xFF)
         return 0;
@@ -99,15 +99,15 @@ BOOL CGMagicCubeStorageOP::PushItem(CGStorage* pStorage, DWORD dwArg1, DWORD dwA
     update.m_byOperation = pUpdate->m_byOperation;
     update.m_pPC = pUpdate->m_pPC;
     update.m_pPC2 = pUpdate->m_pPC2;
-    update.m_by03 = pUpdate->m_by03;
+    update.m_bySrcSlot = pUpdate->m_bySrcSlot;
     update.m_bySlot = bySlot;
-    update.m_adw38[1] = (DWORD)GStorage_GetItem(pSource, pUpdate->m_bySlot);
-    update.m_adw38[2] = CountItemsHasSameRefObj(pStorage, 1, 0, 0, NULL);
-    update.m_adw38[3] = update.m_adw38[2] + (short)pUpdate->m_wCount;
+    update.m_adwParam[1] = (DWORD)GStorage_GetItem(pSource, pUpdate->m_bySlot);
+    update.m_adwParam[2] = CountItemsHasSameRefObj(pStorage, 1, 0, 0, NULL);
+    update.m_adwParam[3] = update.m_adwParam[2] + (short)pUpdate->m_wCount;
     if (!pLast && nSlot < GStorage_GetSlotCount(pStorage))
     {
-        update.m_by01 = 0;
-        GStorage_PopItem(pSource, update.m_by03);
+        update.m_byMoveType = 0;
+        GStorage_PopItem(pSource, update.m_bySrcSlot);
         SetItem(pStorage, update.m_bySlot, pItem);
         pUpdate->m_vecSub.push_back(update);
         return 1;

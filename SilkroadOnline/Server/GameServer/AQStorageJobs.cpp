@@ -77,7 +77,7 @@ BOOL AQ_SlotUpdater::Init(STORAGE_UPDATE* pUpdate)
     InitOwner();
     m_listQuery.clear();
     m_Update = *pUpdate;
-    if (!m_Update.m_adw38[0])
+    if (!m_Update.m_adwParam[0])
     {
         nLine = 2314;
         goto LogFailure;
@@ -110,7 +110,7 @@ BOOL AQ_SlotUpdater::Init(STORAGE_UPDATE* pUpdate)
         case 0:
         case 1:
         case 16:
-            if (m_Update.m_by01 != 1)
+            if (m_Update.m_byMoveType != 1)
             {
                 BSAssertFail();
                 return FALSE;
@@ -118,7 +118,7 @@ BOOL AQ_SlotUpdater::Init(STORAGE_UPDATE* pUpdate)
             break;
         case 9:
         case 20:
-            pItem = GObjChar_GetEquippedItem((CGObjChar*)pOwner, m_Update.m_by03);
+            pItem = GObjChar_GetEquippedItem((CGObjChar*)pOwner, m_Update.m_bySrcSlot);
             break;
         case 6:
         case 17:
@@ -229,7 +229,7 @@ BOOL AQ_StorageExpander::Init(CGObjPC* pPC, int nAmount, int nKind)
     }
     else if (nKind == 3)
     {
-        CDBRecord* pRecord = GObjPC_GetRecord21D8(pPC);
+        CDBRecord* pRecord = GObjPC_GetChestRecord(pPC);
         DBRecord21D8_Slot9(pRecord, nAmount);
         if (!pRecord->BuildUpdate(m_strQuery, 2))
             return FALSE;
@@ -384,7 +384,7 @@ BOOL AQ_StorageUpdaterForPacakageItem::Init(STORAGE_UPDATE* pUpdate)
         m_dwJID = GObjPC_GetJID(pPC);
         m_dwCharID = GObjPC_GetCharID(pPC);
         m_dwOwnerID = GObj_GetObjectID(pOwner);
-        const BYTE* pOrder = (const BYTE*)(DWORD_PTR)m_Update.m_dw60;
+        const BYTE* pOrder = (const BYTE*)(DWORD_PTR)m_Update.m_dwPackageOrder;
         if (!pOrder)
             BSAssertFail();
         const RefPrice& price = StorageUpdate_GetPrice(m_Update);
@@ -617,7 +617,7 @@ bool AQ_StorageUpdaterForPacakageItem::OnComplete()
             BSAssertFail();
         if (!g_pGuildManager)
             BSAssertFail();
-        GuildManager_ChangeValue(g_pGuildManager, 6, m_Update.m_dw110, m_dwJID,
+        GuildManager_ChangeValue(g_pGuildManager, 6, m_Update.m_dwGuildID, m_dwJID,
                                  -(int)price.aCost[3]);
     }
     return true;

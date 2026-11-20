@@ -220,7 +220,7 @@ void GuildManager_ChangeValue(CGuildManager* pMgr, int nKind, DWORD dwGuildID, D
 // The record of a player at +0x21D8 (kind 3 of AQ_StorageExpander) and its slot 9 (+0x24, the
 // amount pushed).
 class CDBRecord;
-inline CDBRecord* GObjPC_GetRecord21D8(CGObjPC* pPC)
+inline CDBRecord* GObjPC_GetChestRecord(CGObjPC* pPC)
 {
     return *(CDBRecord**)((BYTE*)pPC + 0x21D8);
 }

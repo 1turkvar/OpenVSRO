@@ -280,7 +280,7 @@ BOOL AQ_StorageUpdater::HasItemResult() const
     case 0:
     case 1:
     case 16:
-        return m_Update.m_by01 == 2;
+        return m_Update.m_byMoveType == 2;
     case 6:
     case 8:
     case 14:
@@ -315,7 +315,7 @@ BOOL AQ_StorageUpdater::NeedsRentInfo() const
     switch (m_Update.m_byOperation)
     {
     case 0:
-        return m_Update.m_by01 == 2;
+        return m_Update.m_byMoveType == 2;
     case 6:
     case 14:
     case 17:
@@ -458,7 +458,7 @@ BOOL AQ_StorageUpdater::Init(STORAGE_UPDATE* pUpdate)
         {
             // The update of the caller gives the slot and the moves (the copy is the same).
             CGStorage* pInventory = GObjPC_GetStorage(pOwner, GOBJ_STORAGE_INVENTORY);
-            BYTE bySlot = m_Update.m_byOperation == 39 ? pUpdate->m_bySlot : pUpdate->m_by03;
+            BYTE bySlot = m_Update.m_byOperation == 39 ? pUpdate->m_bySlot : pUpdate->m_bySrcSlot;
             CGItem* pItem = GStorage_GetItem(pInventory, bySlot);
             if (!pItem || !GItem_IsLinkedStorageItem(pItem))
                 return FALSE;
@@ -483,7 +483,7 @@ BOOL AQ_StorageUpdater::Init(STORAGE_UPDATE* pUpdate)
     case 41:
         {
             CGItem* pItem = GStorage_GetItem(GObjPC_GetStorage(pOwner, GOBJ_STORAGE_INVENTORY),
-                                             (int)m_Update.m_adw38[2]);
+                                             (int)m_Update.m_adwParam[2]);
             if (!pItem || !GItem_IsLinkedStorageItem(pItem))
                 return FALSE;
             __int64 nItemID = GItem_GetID64(pItem);
@@ -537,7 +537,7 @@ BOOL AQ_StorageUpdater::BuildMoveInStorage(STORAGE_UPDATE* pSub, CGStorage* pSto
         goto LogFailure;
     }
     {
-        CGItem* pFrom = GStorage_GetItem(pStorage, pSub->m_by03);
+        CGItem* pFrom = GStorage_GetItem(pStorage, pSub->m_bySrcSlot);
         CGItem* pTo = GStorage_GetItem(pStorage, pSub->m_bySlot);
         int nFromData = pFrom ? GItem_GetRecord(pFrom)->Data : 0;
         int nToData = pTo ? GItem_GetRecord(pTo)->Data : 0;
@@ -549,20 +549,20 @@ BOOL AQ_StorageUpdater::BuildMoveInStorage(STORAGE_UPDATE* pSub, CGStorage* pSto
         if (!pPC)
             BSAssertFail();
         HRESULT hr;
-        switch (pSub->m_by01)
+        switch (pSub->m_byMoveType)
         {
         case 0:
         case 4:
             {
                 if (!pTo)
                     return FALSE;
-                int bFlag = pSub->m_by01 == 4;
-                if (bFlag == 1 && GStorage_Field18(pStorage))
+                int bFlag = pSub->m_byMoveType == 4;
+                if (bFlag == 1 && GStorage_GetTypeDword(pStorage))
                     BSAssertFail();
                 hr = StringCchPrintfA(szSql, STORAGE_SQL_SIZE,
                                       "{?=CALL _STRG_MOVE_ITEM (%d,%d,%d,%d,%d,%d,%d,%d)}",
                                       pSub->m_byOperation, dwJID, dwCharID, GObjPC_GetGuildID(pPC),
-                                      pSub->m_by03, pSub->m_bySlot, nToData, bFlag);
+                                      pSub->m_bySrcSlot, pSub->m_bySlot, nToData, bFlag);
             }
             break;
         case 1:
@@ -579,7 +579,7 @@ BOOL AQ_StorageUpdater::BuildMoveInStorage(STORAGE_UPDATE* pSub, CGStorage* pSto
             hr = StringCchPrintfA(szSql, STORAGE_SQL_SIZE,
                                   "{?=CALL _STRG_MERGE_ITEM (%d, %d,%d,%d, %d,%d, %d,%d)}",
                                   pSub->m_byOperation, dwJID, dwCharID, GObjPC_GetGuildID(pPC),
-                                  pSub->m_by03, pSub->m_bySlot, nFromData, nToData);
+                                  pSub->m_bySrcSlot, pSub->m_bySlot, nFromData, nToData);
             break;
         case 2:
             if (!pFrom || !pTo)
@@ -608,7 +608,7 @@ BOOL AQ_StorageUpdater::BuildMoveInStorage(STORAGE_UPDATE* pSub, CGStorage* pSto
             }
             if (StringCchPrintfA(szSql, STORAGE_SQL_SIZE,
                                  "{CALL _STRG_SPLIT_ITEM (?, ?, %d, %d,%d, %d,%d, %d,%d)}",
-                                 pSub->m_byOperation, dwJID, dwCharID, pSub->m_by03,
+                                 pSub->m_byOperation, dwJID, dwCharID, pSub->m_bySrcSlot,
                                  pSub->m_bySlot, nFromData, nToData))
             {
                 BSAssertFail();
@@ -628,7 +628,7 @@ BOOL AQ_StorageUpdater::BuildMoveInStorage(STORAGE_UPDATE* pSub, CGStorage* pSto
             hr = StringCchPrintfA(szSql, STORAGE_SQL_SIZE,
                                   "{?=CALL _STRG_SWAP_ITEM (%d, %d,%d,%d, %d,%d, %d,%d)}",
                                   pSub->m_byOperation, dwJID, dwCharID, GObjPC_GetGuildID(pPC),
-                                  pSub->m_bySlot, pSub->m_by03, nFromData, nToData);
+                                  pSub->m_bySlot, pSub->m_bySrcSlot, nFromData, nToData);
             break;
         default:
             nLine = 1041;
@@ -663,14 +663,14 @@ BOOL AQ_StorageUpdater::BuildMoveBetweenStorages(STORAGE_UPDATE* pSub, CGStorage
         BSAssertFail();
         return FALSE;
     }
-    CGItem* pFromItem = GStorage_GetItem(pFrom, pSub->m_by03);
+    CGItem* pFromItem = GStorage_GetItem(pFrom, pSub->m_bySrcSlot);
     CGItem* pToItem = GStorage_GetItem(pTo, pSub->m_bySlot);
     int nToData = pToItem ? GItem_GetRecord(pToItem)->Data : 0;
     if (pFromItem)
         GItem_ClearRecordDirty(pFromItem, 2);
     if (pToItem)
         GItem_ClearRecordDirty(pToItem, 2);
-    if (pSub->m_by01)
+    if (pSub->m_byMoveType)
     {
         LogPrintf(0x2000000, INIT_FAILED_1, 1575);
         BSAssertFail();
@@ -680,7 +680,7 @@ BOOL AQ_StorageUpdater::BuildMoveBetweenStorages(STORAGE_UPDATE* pSub, CGStorage
         return FALSE;
     if (StringCchPrintfA(szSql, STORAGE_SQL_SIZE,
                          "{?=CALL _STRG_MOVE_ITEM (%d,%d,%d,%I64d,%d,%d,%d,%d)}",
-                         pSub->m_byOperation, dwJID, dwCharID, nItemID, pSub->m_by03,
+                         pSub->m_byOperation, dwJID, dwCharID, nItemID, pSub->m_bySrcSlot,
                          pSub->m_bySlot, nToData, 0))
     {
         BSAssertFail();
@@ -695,7 +695,7 @@ BOOL AQ_StorageUpdater::BuildDeleteItem(CGObjPC* pPC, CGStorage* pStorage, __int
     char szSql[STORAGE_SQL_SIZE];
     int nLine;
 
-    BYTE bySlot = m_Update.m_by03;
+    BYTE bySlot = m_Update.m_bySrcSlot;
     if (bySlot == 0xFF)
         nLine = 406;
     else if (!nOwnerID)
@@ -707,7 +707,7 @@ BOOL AQ_StorageUpdater::BuildDeleteItem(CGObjPC* pPC, CGStorage* pStorage, __int
         m_nSerial = m_Update.m_nItemSerial;
         if (StringCchPrintfA(szSql, STORAGE_SQL_SIZE,
                              "{?=CALL _STRG_DEL_ITEM (%d, %I64d,%d, %I64d)}",
-                             m_Update.m_byOperation, nOwnerID, m_Update.m_by03,
+                             m_Update.m_byOperation, nOwnerID, m_Update.m_bySrcSlot,
                              GObjPC_GetRecord(pPC)->RemainGold))
         {
             BSAssertFail();
@@ -873,7 +873,7 @@ BOOL AQ_StorageUpdater::BuildChestMove(CGObjPC* pPC)
         BSAssertFail();
         return FALSE;
     }
-    if (m_Update.m_by03 == 0xFF && m_Update.m_bySlot == 0xFF)
+    if (m_Update.m_bySrcSlot == 0xFF && m_Update.m_bySlot == 0xFF)
     {
         // Gold only.
         BYTE byOperation = m_Update.m_byOperation;
@@ -910,7 +910,7 @@ BOOL AQ_StorageUpdater::BuildChestMove(CGObjPC* pPC)
         return TRUE;
     }
 
-    BYTE byFrom = m_Update.m_by03;
+    BYTE byFrom = m_Update.m_bySrcSlot;
     BYTE byTo = m_Update.m_bySlot;
     CGStorage* pStorage;
     switch (m_Update.m_byOperation)
@@ -996,7 +996,7 @@ BOOL AQ_StorageUpdater::BuildChestMove(CGObjPC* pPC)
             int nData = GItem_GetRecord(pItem)->Data;
             STORAGE_UPDATE& sub = m_Update.m_vecSub.at(i);
             BYTE bySubTo = m_Update.m_vecSub.at(i).m_bySlot;
-            BYTE bySubFrom = m_Update.m_vecSub.at(i).m_by03;
+            BYTE bySubFrom = m_Update.m_vecSub.at(i).m_bySrcSlot;
             if (StringCchPrintfA(szSql, STORAGE_SQL_SIZE,
                                  "{?=CALL _STRG_MOVE_ITEM (%d,%d,%d,%d,%d,%d,%d,0)}",
                                  sub.m_byOperation, dwJID, dwCharID, GObjPC_GetGuildID(pPC),
@@ -1011,7 +1011,7 @@ BOOL AQ_StorageUpdater::BuildChestMove(CGObjPC* pPC)
     if (StringCchPrintfA(szSql, STORAGE_SQL_SIZE,
                          "{?=CALL _STRG_MOVE_ITEM (%d,%d,%d,%d,%d,%d,%d,0)}",
                          m_Update.m_byOperation, dwJID, dwCharID, GObjPC_GetGuildID(pPC),
-                         m_Update.m_by03, m_Update.m_bySlot, GItem_GetRecord(pItem)->Data))
+                         m_Update.m_bySrcSlot, m_Update.m_bySlot, GItem_GetRecord(pItem)->Data))
     {
         BSAssertFail();
         return FALSE;
@@ -1267,12 +1267,12 @@ bool AQ_StorageUpdater::DoWorkBuyCashItem()
     param.llValue = m_nSerial;
     params.push_back(param);
     // The INTEGER parameters keep the high DWORD of the previous value (not bound).
-    param.nValue = (int)m_Update.m_adw38[1];
+    param.nValue = (int)m_Update.m_adwParam[1];
     param.nType = DBPARAM_INTEGER;
     params.push_back(param);
-    param.nValue = (int)m_Update.m_adw38[2];
+    param.nValue = (int)m_Update.m_adwParam[2];
     params.push_back(param);
-    param.nValue = (int)m_Update.m_adw38[3];
+    param.nValue = (int)m_Update.m_adwParam[3];
     params.push_back(param);
     if (m_listQuery.size() != 1)
         BSAssertFail();
@@ -1293,11 +1293,11 @@ bool AQ_StorageUpdater::DoWorkBuyCashItem()
     ++it;
     m_nSerial = it->llValue;
     ++it;
-    m_Update.m_adw38[1] = (DWORD)it->nValue;
+    m_Update.m_adwParam[1] = (DWORD)it->nValue;
     ++it;
-    m_Update.m_adw38[2] = (DWORD)it->nValue;
+    m_Update.m_adwParam[2] = (DWORD)it->nValue;
     ++it;
-    m_Update.m_adw38[3] = (DWORD)it->nValue;
+    m_Update.m_adwParam[3] = (DWORD)it->nValue;
     m_Update.m_nItemSerial = m_nSerial;
     return true;
 }
@@ -1526,7 +1526,7 @@ BOOL AQ_StorageUpdater::SetItemDBID(CGStorage* pStorage)
     if (!pItem)
     {
         LogPrintf(0x2000000, "There are no Item to set DBID! SP operation[%d] sub operation[%d]",
-                  m_Update.m_byOperation, m_Update.m_by01);
+                  m_Update.m_byOperation, m_Update.m_byMoveType);
         if (m_Update.m_pPC2)
         {
             CGObjPC* pOwner = m_Update.m_pPC2;
@@ -1580,7 +1580,7 @@ bool AQ_StorageUpdater::OnComplete()
             {
             case 0:
             case 16:
-                if (m_Update.m_by01 == 2)
+                if (m_Update.m_byMoveType == 2)
                     pStorage = GObjChar_GetStorage(pOwner, GOBJ_STORAGE_INVENTORY);
                 break;
             case 6:
@@ -1595,7 +1595,7 @@ bool AQ_StorageUpdater::OnComplete()
             case 1:
             case 29:
                 // Operation 29 (guild chest) also looks into the chest.
-                if (m_Update.m_by01 == 2)
+                if (m_Update.m_byMoveType == 2)
                 {
                     if (!GObjChar_IsPC(pOwner))
                         BSAssertFail();
