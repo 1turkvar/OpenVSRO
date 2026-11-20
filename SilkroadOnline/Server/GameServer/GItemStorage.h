@@ -48,7 +48,7 @@ public:
     virtual BOOL Initialize(DWORD dwWorldLayer, DWORD dwGameID, CInstanceObj* pRecord,
                             DWORD dwArg4, DWORD dwArg5);                            // 212
     // CGItemStorage::vf213 (0x4A2DB0): back to the pool.
-    virtual void vf213(CGObj** ppObj);                                              // 213
+    virtual void FreeToPool(CGObj** ppObj);                                         // 213
     // CGItemStorage::vf214 (0x4A2F00): the storage is emptied, then the container's slot 214.
     virtual void Release();                                                         // 214
     // CGItemStorage::vf294 (0x4A2F50): CGItem's, then in mode 1 the DWORD of slot 326.

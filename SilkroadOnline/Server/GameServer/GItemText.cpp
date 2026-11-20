@@ -330,7 +330,7 @@ void GItem_GetText(CGItem* pItem, BYTE byKind, std::string* pstrText)
         String_AppendIfAny(&strDetail, strVar);
         String_AppendIfAny(&strDetail, strParams);
     }
-    else if (pItem->vf274())
+    else if (pItem->IsTypeID_3_3_14_2())
     {
         if (byKind & 8)
         {

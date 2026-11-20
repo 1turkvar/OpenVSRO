@@ -75,7 +75,7 @@ void GameMsg_415EB0(CMsg* pMsg)
         pMsg->m_wReadPos = pMsg->m_wWritePos;
         return;
     }
-    if (wOpcode == 0x7030 && (GObjPC_Slot145(pPC, 0x20000) || GObjPC_Slot72(pPC)))
+    if (wOpcode == 0x7030 && (GObjPC_QB_IsBlocked(pPC, 0x20000) || GObjPC_GetTeleportState(pPC)))
         return;
 
     if (wOpcode == 0x751A)

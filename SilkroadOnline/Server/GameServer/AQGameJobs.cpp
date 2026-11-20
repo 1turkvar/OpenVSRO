@@ -528,7 +528,7 @@ BOOL AQ_COSManipulator::Init(DWORD_PTR dwSubject, int nKind, CGObjPC* pPC, DWORD
                 if (pItem)
                 {
                     CTimeSpan span = SummonItem_GetRentSpan(pItem);
-                    dwItemDBID = (DWORD)GItem_Slot224(pItem);
+                    dwItemDBID = (DWORD)GItem_GetID64(pItem);
                     m_dwTarget = (DWORD_PTR)pRef;
                     m_dwSubject = GameObj_GetID((DWORD_PTR)pItem);
                     dtRentEnd += span;
@@ -642,7 +642,7 @@ BOOL AQ_COSManipulator::Init(DWORD_PTR dwSubject, int nKind, CGObjPC* pPC, DWORD
                 BSAssertFail();
                 return FALSE;
             }
-            if (nKind == COS_OP_CHANGE_STATE_8 && !GObjChar_Slot271(COSTarget_GetCOS(dwTarget)))
+            if (nKind == COS_OP_CHANGE_STATE_8 && !GObjChar_IsSilkPet(COSTarget_GetCOS(dwTarget)))
                 break;
             m_strQuery.assign(szSql);
             if (m_listQuery.size())

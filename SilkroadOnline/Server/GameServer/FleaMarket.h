@@ -260,19 +260,19 @@ DWORD GObjPC_4F0F00(CGObjPC* pPC);
 void GObjPC_SetField21D4(CGObjPC* pPC, DWORD dwValue);
 void GObjPC_Slot426(CGObjPC* pPC);                              // slot 426 (+0x6A8)
 // slot 81 (+0x144): (0x21, 0, item) for the items of a sale with slot 46 set.
-inline void GObjChar_Slot81(CGObjChar* pChar, int nKind, int nZero, CGItem* pItem)
+inline void GObjChar_RaiseEvent2(CGObjChar* pChar, int nKind, int nZero, CGItem* pItem)
 {
     GObj_Cast(pChar)->RaiseEvent2(nKind, nZero, pItem);
 }
 // slot 303 (+0x4BC): an object whose +4 points to a block with the flags BYTE +0x38.
 void* GItem_Slot303(CGItem* pItem);
 // slot 284 (+0x470)
-inline int GItem_Slot284(CGItem* pItem)
+inline int GItem_IsDevilSpirit(CGItem* pItem)
 {
-    return GObj_Cast(pItem)->vf284();
+    return GObj_Cast(pItem)->IsDevilSpirit();
 }
 // slot 49 (+0xC4)
-inline int GItem_Slot49(CGItem* pItem)
+inline int GItem_CanTrade(CGItem* pItem)
 {
     return GObj_Cast(pItem)->CanTrade();
 }

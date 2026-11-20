@@ -74,7 +74,7 @@ CGItemCOSSummoner::~CGItemCOSSummoner()
 {
 }
 
-void CGItemCOSSummoner::vf213(CGObj** ppObj)
+void CGItemCOSSummoner::FreeToPool(CGObj** ppObj)
 {
     GObjPool_Delete(s_Pool, ppObj, "CGItemCOSSummoner");
 }

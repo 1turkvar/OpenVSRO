@@ -106,7 +106,7 @@ inline void GStorageOP_RefreshEquipParamEntry(CGStorage* pStorage, DWORD dwMode,
         if (!pItem)
             continue;
         CGObj* pObj = GObj_Cast(pItem);
-        if (bAvatar ? !(pObj->vf277() || pObj->vf284()) : !pObj->IsEquip())
+        if (bAvatar ? !(pObj->IsAvatarItem() || pObj->IsDevilSpirit()) : !pObj->IsEquip())
             continue;
         if (dwMode == 1)
             RemoveParamKeeperItemEntry_2(pItem, pOwner, 0);

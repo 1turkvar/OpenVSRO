@@ -177,7 +177,7 @@ void CGItemEquip::Reset()
 }
 
 // CGItemEquip::vf213 (0x495A30)
-void CGItemEquip::vf213(CGObj** ppObj)
+void CGItemEquip::FreeToPool(CGObj** ppObj)
 {
     GObjPool_Delete(s_Pool, ppObj, "CGItemEquip");
 }
@@ -197,7 +197,7 @@ BOOL CGItemEquip::Initialize(DWORD dwWorldLayer, DWORD dwGameID, CInstanceObj* p
 {
     if (!CGItem::Initialize(dwWorldLayer, dwGameID, pRecord, dwArg4, dwArg5))
         return FALSE;
-    if (vf260())
+    if (IsJobEquip())
     {
         SetBroken(FALSE);
         m_nMaxDurability = 1;
@@ -217,7 +217,7 @@ BOOL CGItemEquip::Initialize(DWORD dwWorldLayer, DWORD dwGameID, CInstanceObj* p
 // sub_495980
 void CGItemEquip::SetBroken(BOOL bBroken)
 {
-    if (IsAccessory() || vf277() || vf284())
+    if (IsAccessory() || IsAvatarItem() || IsDevilSpirit())
         m_bBroken = FALSE;
     else
         m_bBroken = bBroken;
@@ -330,7 +330,7 @@ void CGItemEquip::CalcBaseStats(BYTE byExtra)
         m_fPAR = CalcStat(pRef->PAR, pRef->PAR.Inc, fOpt, 0);
         m_fMAR = CalcStat(pRef->MAR, pRef->MAR.Inc, fOpt, 1);
     }
-    else if (vf277() != TRUE && vf284() != TRUE)
+    else if (IsAvatarItem() != TRUE && IsDevilSpirit() != TRUE)
     {
         BSAssertFail();
     }
@@ -533,9 +533,9 @@ WORD CGItemEquip::vf317(CGObjPC* pPC, BYTE bySlot)
     if (byCountry != pPlayer->m_pRecord->m_pRefObj->Country && byCountry != 3)
         return 0x182F;
 
-    if (vf261() == TRUE)
+    if (IsJobSuit() == TRUE)
         return bySlot != 8 ? 0x180E : 1;
-    if (vf277() == TRUE || vf284() == TRUE)
+    if (IsAvatarItem() == TRUE || IsDevilSpirit() == TRUE)
         return 1;
 
     int nSlot = GItem_GetEquipSlot(this);
@@ -562,7 +562,7 @@ BOOL CGItemEquip::vf318(CGItem* pOther)
 // above 1.
 int CGItemEquip::CanRepair()
 {
-    if (!IsEquip() || IsAccessory() || vf260() || !CGObj::CanRepair())
+    if (!IsEquip() || IsAccessory() || IsJobEquip() || !CGObj::CanRepair())
         return FALSE;
     BYTE byOut;
     DWORD dwCount = 0;
@@ -607,7 +607,7 @@ BOOL CGItemEquip::vf301(WORD* pwResult)
         *pwResult = 2;
         return FALSE;
     }
-    if (vf261() == TRUE)
+    if (IsJobSuit() == TRUE)
     {
         CGObjPC* pPC = (CGObjPC*)m_pOwner;
         CGObj* pPlayer = GObj_Cast(pPC);
@@ -666,7 +666,7 @@ BOOL CGItemEquip::vf302(WORD* pwResult)
         *pwResult = 0x183C;
         return FALSE;
     }
-    if (vf261() == TRUE)
+    if (IsJobSuit() == TRUE)
     {
         CGObjPC* pPC = (CGObjPC*)m_pOwner;
         CGObj* pPlayer = GObj_Cast(pPC);
@@ -691,10 +691,10 @@ BOOL CGItemEquip::vf302(WORD* pwResult)
             return FALSE;
         }
         BYTE byKind;
-        if (vf262() == TRUE)
+        if (IsTraderSuit() == TRUE)
             byKind = 1;
         else
-            byKind = (BYTE)((vf263() != TRUE) + 2);
+            byKind = (BYTE)((IsJobSuitType2() != TRUE) + 2);
         *pwResult = GObjPC_CheckTrijobEquip(pPC, byKind);
         if (*pwResult != 1)
             return FALSE;

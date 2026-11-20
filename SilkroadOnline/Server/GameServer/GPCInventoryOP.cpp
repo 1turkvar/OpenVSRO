@@ -100,7 +100,7 @@ BOOL CGPCInventoryOP::CheckEquipsetIntegrity(CGStorage* pStorage)
                 return 0;
             }
         }
-        if (pObj->vf277() == 1)
+        if (pObj->IsAvatarItem() == 1)
         {
             BSAssertFail();
             GStorageOP_LogIntegrity(

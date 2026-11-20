@@ -53,9 +53,9 @@ public:
     // CGItem::vf224 (0x48F6C0)
     virtual __int64 GetID64();                                              // 224
     // 0x490210 (the code of CGObj::vf219): slot 124 with (2, 0xFF, 0).
-    virtual BYTE vf226();                                                   // 226
+    virtual BYTE SetSpawnLifeState();                                       // 226
     // CGItem::vf293 (0x48FC10)
-    virtual void vf293(CByteStream* pStream, int nMode);                    // 293
+    virtual void WriteStateToStream(CByteStream* pStream, int nMode);       // 293
     // CGItem::vf294 (0x48FB60)
     virtual void WriteToStream(CByteStream* pStream, int nMode);            // 294
 

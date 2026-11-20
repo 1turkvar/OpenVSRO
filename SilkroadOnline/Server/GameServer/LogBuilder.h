@@ -163,12 +163,12 @@ struct RefSiegeFortress;
 
 // GObj_IsChar (slot 6): GameWorldExtern.h.
 // slot 15 (+0x3C): 1 for an object whose owner (+0x1CD8) is logged ("[His(%s) guild:[%s]").
-inline int GObj_Slot15(CGObj* pObj)
+inline int GObj_IsMercenary(CGObj* pObj)
 {
     return GObj_Cast(pObj)->IsMercenary();
 }
 // slot 1 (+0x04), RefObjID
-inline DWORD GObj_Slot1(CGObj* pObj)
+inline DWORD GObj_GetRefObjID(CGObj* pObj)
 {
     return GObj_Cast(pObj)->GetRefObjID();
 }
@@ -210,24 +210,24 @@ BOOL GStorage_IsValid(CGStorage* pStorage);
 // are declared as item slots here.
 
 // Item slots 27 .. 30 (+0x6C .. +0x78) and 37 (+0x94, 64-bit).
-inline DWORD GItem_Slot27(CGItem* pItem)
+inline DWORD GItem_IsBolt(CGItem* pItem)
 {
     return GObj_Cast(pItem)->IsBolt();
 }
-inline DWORD GItem_Slot28(CGItem* pItem)
+inline DWORD GItem_IsHPPotion(CGItem* pItem)
 {
     return GObj_Cast(pItem)->IsHPPotion();
 }
-inline DWORD GItem_Slot29(CGItem* pItem)
+inline DWORD GItem_IsMPPotion(CGItem* pItem)
 {
     return GObj_Cast(pItem)->IsMPPotion();
 }
-inline DWORD GItem_Slot30(CGItem* pItem)
+inline DWORD GItem_IsElixir(CGItem* pItem)
 {
     return GObj_Cast(pItem)->IsElixir();
 }
 // slot 37 (+0x94, IsTeleportGate): a BOOL, although FillItemSerial stores edx:eax (GS-382).
-inline BOOL GItem_Slot37(CGItem* pItem)
+inline BOOL GItem_IsTeleportGate(CGItem* pItem)
 {
     return GObj_Cast(pItem)->IsTeleportGate();
 }

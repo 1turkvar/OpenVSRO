@@ -154,7 +154,7 @@ WORD CBuyBackList::BuyBack(CGObjPC* pPC, CMsg* pMsg)
     updater.m_pPC2 = pPC;
     updater.m_byIndex = byIndex;
     updater.m_nValue = pItem->m_nValue;
-    if (GItem_Slot19(pGItem))
+    if (GItem_IsExpendables(pGItem))
         updater.m_wCount = GItem_Slot314(pGItem);
     else
         updater.m_wCount = 1;

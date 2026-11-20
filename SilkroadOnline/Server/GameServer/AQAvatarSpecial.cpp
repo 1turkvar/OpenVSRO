@@ -96,7 +96,7 @@ DWORD AQ_AvatarSpecial::GetItemSlot1()
 {
     if (!m_pItem)
         return 0;
-    return GItem_Slot1(m_pItem);
+    return GItem_GetRefObjID(m_pItem);
 }
 
 __int64 AQ_AvatarSpecial::GetItemSlot319()

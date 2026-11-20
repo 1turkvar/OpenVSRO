@@ -121,7 +121,7 @@ class CGObjFactory;
 CGItem* GObjFactory_CreateItem(void* pSource, CGObjFactory* pFactory, DWORD dwPosition,
                                int nZero, int nZero2, int nOne);
 // Item slots 19 (+0x4C), 314 (+0x4E8, the count when 19 is set) and 319 (+0x4FC).
-inline BOOL GItem_Slot19(CGItem* pItem)
+inline BOOL GItem_IsExpendables(CGItem* pItem)
 {
     return GObj_Cast(pItem)->IsExpendables();
 }

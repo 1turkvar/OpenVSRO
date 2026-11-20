@@ -73,7 +73,7 @@ public:
     // CGSkillObject::vf00 (0x48CB70): CGObj::Reset, the members cleared, the link linked again.
     virtual void Reset();                                                   // 0
     // 0x5ECFD0
-    virtual int vf048() { return 1; }                                       // 48
+    virtual int IsSkillObject() { return 1; }                               // 48
     // CGSkillObject::vf211 (0x48CEA0)
     virtual void Update(float fElapsed);                                    // 211
     // CGSkillObject::vf212 (0x48CCC0): dwArg5 is the SKILLOBJ_SPAWN.
@@ -81,7 +81,7 @@ public:
                             DWORD dwArg4, DWORD dwArg5);                    // 212
     // CGSkillObject::vf213 (0x48C990): back to g_SkillObjectPool when taken (+0x140), else
     // logged.
-    virtual void vf213(CGObj** ppObj);                                      // 213
+    virtual void FreeToPool(CGObj** ppObj);                                 // 213
     // CGSkillObject::vf214 (0x48CB90)
     virtual void Release();                                                 // 214
     virtual void SetID64(__int64 nID64) {}                                  // 223 0x9371F0

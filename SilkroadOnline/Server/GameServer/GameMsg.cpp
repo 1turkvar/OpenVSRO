@@ -54,7 +54,7 @@ void CGame::OnUnhandledMsg(CMsg* pMsg)
             break;
         }
         case 0x34BB:
-            GameMsg_4190C0(pMsg);
+            GameMsg_34BB_SpawnMonster(pMsg);
             break;
         case 0x34D2:
             GameMsg_667760(GetSingleton_CBattleArenaManager(), pMsg);
@@ -113,7 +113,7 @@ void CGame::OnUnhandledMsg(CMsg* pMsg)
             GameMsg_4187C0(pMsg);
             break;
         case 0x3C92:
-            GameMsg_4188E0(pMsg);
+            GameMsg_3C92_ChinsTombGate(pMsg);
             break;
         case 0x3CC3:
             GameMsg_419390(pMsg);
@@ -170,7 +170,7 @@ void CGame::OnUnhandledMsg(CMsg* pMsg)
             GameMsg_419520(pMsg);
             break;
         case 0xBCE6:
-            GameMsg_41A9C0(pMsg);
+            GameMsg_BCE6_TempleTeleport(pMsg);
             break;
         case 0xBD1B:
             GameMsg_41B3C0(pMsg);

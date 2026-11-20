@@ -22,7 +22,7 @@ public:
     // sub_4A2EF0 (GItemStorage.cpp; shared with CGItemStorage and CGItemCOSSummoner).
     virtual void Reset();                                                   // 0
     // 0x493A50
-    virtual void vf213(CGObj** ppObj);                                      // 213
+    virtual void FreeToPool(CGObj** ppObj);                                 // 213
     // 0x493B70: CGItem's slot (CGItemContainer's is skipped).
     virtual void Release();                                                 // 214
     // 0x493B80: CGObj's slot (CGItemContainer's is skipped).

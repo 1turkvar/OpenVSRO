@@ -701,7 +701,7 @@ BOOL CGCharAutoCommandActor::IsInRange(DWORD dwTargetID, int nRange)
         return FALSE;
 
     float afOffset[3];
-    if (pObj->vf248() && m_pOwner->IsPC())
+    if (pObj->IsSiegeStruct() && m_pOwner->IsPC())
     {
         // A structure is reached from the place +0x2284 of the player.
         float afFrom[3];
@@ -840,7 +840,7 @@ BOOL CGCharAutoCommandActor::HandleAttack(sAutoCommand* pCmd, WORD* pwError)
         CGObjChar* pTarget = Game_FindObjectByID(TargetID(pCmd->m_pTarget));
         if (!pTarget)
             return FALSE;
-        if (pTarget->vf248())
+        if (pTarget->IsSiegeStruct())
         {
             pCmd->m_fMinRange = 0.0f;
             pCmd->m_fMaxRange = 0.0f;
@@ -853,7 +853,7 @@ BOOL CGCharAutoCommandActor::HandleAttack(sAutoCommand* pCmd, WORD* pwError)
             pCmd->m_fMaxRange = (float)RadiusSum(m_pOwner, pTarget);
         }
         AddSkillRange(pCmd, m_pOwner, pSkill, FALSE);
-        if (pTarget->vf248() == 1)
+        if (pTarget->IsSiegeStruct() == 1)
             SetWeaponRange(pCmd);
         AutoCommand_SetState(pCmd, AUTO_CMD_STATE_APPROACH);
         return TRUE;
@@ -928,7 +928,7 @@ BOOL CGCharAutoCommandActor::HandleAttack(sAutoCommand* pCmd, WORD* pwError)
         pCmd->m_fMinRange = (float)RadiusSum(pTarget, m_pOwner);
         pCmd->m_fMaxRange = (float)RadiusSum(pTarget, m_pOwner);
         AddSkillRange(pCmd, m_pOwner, pSkill, FALSE);
-        if (pTarget->vf248() == 1)
+        if (pTarget->IsSiegeStruct() == 1)
             SetWeaponRange(pCmd);
         if (TargetFlags(pCmd->m_pTarget) & 0x10)
             TargetFlags(pCmd->m_pTarget) ^= 0x10;
@@ -1011,7 +1011,7 @@ BOOL CGCharAutoCommandActor::HandlePickup(sAutoCommand* pCmd, WORD* pwError)
         }
         else
         {
-            if (m_pOwner->vf271() != 1)
+            if (m_pOwner->IsSilkPet() != 1)
                 BSAssertFail();
             DWORD dwGameID = m_pOwner->m_dwGameID;
             byKind = 0x11;
@@ -1174,7 +1174,7 @@ BOOL CGCharAutoCommandActor::HandleSkill(sAutoCommand* pCmd, WORD* pwError)
         pCmd->m_fMinRange = (float)RadiusSum(pTarget, m_pOwner);
         pCmd->m_fMaxRange = (float)RadiusSum(pTarget, m_pOwner);
         AddSkillRange(pCmd, m_pOwner, pSkill, TRUE);
-        if (pTarget->vf238())
+        if (pTarget->IsMonsterType1())
         {
             GOBJ_POSITION pos;
             DWORD dwWorldLayer = *(DWORD*)m_pOwner->GetWorldID(&pos);

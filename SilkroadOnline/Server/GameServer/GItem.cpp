@@ -99,7 +99,7 @@ int GItem_GetDegree(CGItem* pItem)
     BYTE byClass = static_cast<RefObjItem*>(GItem_GetRecord(pItem)->m_pRefObj)->ItemClass;
     if (!byClass)
         return 0;
-    if (GItem_Slot33(pItem))
+    if (GItem_IsEquip(pItem))
         return (byClass - 1) / 3 + 1;
     return byClass;
 }
@@ -227,19 +227,19 @@ __int64 CGItem::GetID64()
 }
 
 // 0x490210 (CGItem slot 226 is the same code)
-void CGObj::vf219()
+void CGObj::Despawn()
 {
     SetLifeState(2, 0xFF, 0.0f);
 }
 
-BYTE CGItem::vf226()
+BYTE CGItem::SetSpawnLifeState()
 {
     return SetLifeState(2, 0xFF, 0.0f);
 }
 
-void CGItem::vf293(CByteStream* pStream, int nMode)
+void CGItem::WriteStateToStream(CByteStream* pStream, int nMode)
 {
-    CGObj::vf293(pStream, nMode);
+    CGObj::WriteStateToStream(pStream, nMode);
     if (nMode == 2 && !m_pOwner)
     {
         BYTE byHasPickOwner = m_dwPickOwnerJID != 0;
@@ -262,7 +262,7 @@ void CGItem::WriteToStream(CByteStream* pStream, int nMode)
     case 2:
         m_pRecord->Write(pStream, 2);
         if (!m_pOwner)
-            vf293(pStream, 2);
+            WriteStateToStream(pStream, 2);
         break;
     case 4:
         if (m_pOwner)
@@ -913,7 +913,7 @@ BOOL GItem_490390(CGItem* pItem)
 {
     if (!pItem->IsEquip())
         return FALSE;
-    if (pItem->vf277() == 1 || pItem->vf284() == 1)
+    if (pItem->IsAvatarItem() == 1 || pItem->IsDevilSpirit() == 1)
         return TRUE;
     int n = GItem_GetEquipSlot(pItem);
     return n < 9 && n != -1;

@@ -205,7 +205,7 @@ void GetSkillGrade(const BYTE* pSkill, int* pnGrade)
 float CFormulae::GetMobAttackRate(CGObjChar* pChar) const
 {
     float fRate = 1.0f;
-    switch (GObjChar_GetSlot192(pChar))
+    switch (GObjChar_GetMonsterType(pChar))
     {
     case 0:
         break;
@@ -951,7 +951,7 @@ unsigned __int64 CFormulae::CalcExp(CGObjChar* pSource, float* pfFull, CGObjChar
 {
     if (0.0 == fDamage)
         return 0;
-    if (!GObjChar_IsPC(pReceiver) && !GObjChar_GetSlot270(pReceiver))
+    if (!GObjChar_IsPC(pReceiver) && !GObjChar_IsGoldPet(pReceiver))
         return 0;
 
     float fMaxHP = (float)GObjChar_GetMaxHP(pSource);
@@ -971,7 +971,7 @@ unsigned __int64 CFormulae::CalcExp(CGObjChar* pSource, float* pfFull, CGObjChar
             *pfFull = fFull;
         dExp = (double)fFull * fDamage * fLevelRate * fExpRate * fBonus;
     }
-    else if (GObjChar_GetSlot270(pReceiver) == 1)
+    else if (GObjChar_IsGoldPet(pReceiver) == 1)
     {
         float fBase = (float)(double)GObjChar_GetSlot332(pSource);
         float fFull = (float)(GObjChar_GetSlot359(pSource) * fBase);
@@ -1022,7 +1022,7 @@ int CFormulae::CalcLevelValueRate(CGObjChar* pA, CGObjChar* pB) const
         fRate = 1.5f;
 
     float fValue = (float)(fValueB * fRate);
-    if (GObjChar_GetSlot71(pA) == 1)
+    if (GObjChar_GetJobState(pA) == 1)
         fValue = (float)(fValue * 0.5);
     if (!(0.0 < fValue))
         fValue = 1.0f;
@@ -1033,7 +1033,7 @@ int CFormulae::CalcLevelValueRate(CGObjChar* pA, CGObjChar* pB) const
 int CFormulae::CalcValueByKind(CGObjChar* pChar, __int64 nValue) const
 {
     float fRate;
-    switch (GObjChar_GetSlot71(pChar))
+    switch (GObjChar_GetJobState(pChar))
     {
     case 1:
         fRate = (float)(GObjChar_Sub5237A0(pChar, 1) == 1 ? 0.8 : 0.5);

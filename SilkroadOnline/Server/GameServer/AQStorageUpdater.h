@@ -186,43 +186,43 @@ inline DWORD GObjChar_GetRefID(CGObjChar* pChar)
     return GObj_Cast(pChar)->GetRefObjID();
 }
 // slot 11 (+0x2C) of the storage owner: tested for the pet operations 16 .. 20.
-inline int GObjChar_GetSlot11(CGObjChar* pChar)
+inline int GObjChar_IsCOS(CGObjChar* pChar)
 {
     return GObj_Cast(pChar)->IsCOS();
 }
 // CGItem slots.
 // slot 20 (+0x50)
-inline int GItem_Slot20(CGItem* pItem)
+inline int GItem_IsContainerItem(CGItem* pItem)
 {
     return GObj_Cast(pItem)->IsContainerItem();
 }
 // slot 21 (+0x54)
-inline int GItem_Slot21(CGItem* pItem)
+inline int GItem_IsContainerSummonerItem(CGItem* pItem)
 {
     return GObj_Cast(pItem)->IsContainerSummonerItem();
 }
 // slot 22 (+0x58) specialty
-inline int GItem_Slot22(CGItem* pItem)
+inline int GItem_IsSpecialty(CGItem* pItem)
 {
     return GObj_Cast(pItem)->IsSpecialty();
 }
 // slot 31 (+0x7C)
-inline int GItem_Slot31(CGItem* pItem)
+inline int GItem_IsGold(CGItem* pItem)
 {
     return GObj_Cast(pItem)->IsGold();
 }
 // slot 33 (+0x84) equipment
-inline int GItem_Slot33(CGItem* pItem)
+inline int GItem_IsEquip(CGItem* pItem)
 {
     return GObj_Cast(pItem)->IsEquip();
 }
 // slot 46 (+0xB8)
-inline int GItem_Slot46(CGItem* pItem)
+inline int GItem_IsQuest_n_EventItem(CGItem* pItem)
 {
     return GObj_Cast(pItem)->IsQuest_n_EventItem();
 }
 // slot 47 (+0xBC)
-inline int GItem_Slot47(CGItem* pItem)
+inline int GItem_IsCashItem(CGItem* pItem)
 {
     return GObj_Cast(pItem)->IsCashItem();
 }
@@ -232,14 +232,14 @@ inline void GItem_SetID64(CGItem* pItem, __int64 nID64)
     GObj_Cast(pItem)->SetID64(nID64);
 }
 // slot 259 (+0x40C)
-inline int GItem_Slot259(CGItem* pItem)
+inline int GItem_IsGoldType1(CGItem* pItem)
 {
-    return GObj_Cast(pItem)->vf259();
+    return GObj_Cast(pItem)->IsGoldType1();
 }
 // slot 274 (+0x448) magic
-inline int GItem_Slot274(CGItem* pItem)
+inline int GItem_IsTypeID_3_3_14_2(CGItem* pItem)
 {
-    return GObj_Cast(pItem)->vf274();
+    return GObj_Cast(pItem)->IsTypeID_3_3_14_2();
 }
 int GItem_Slot300(CGItem* pItem);                           // slot 300 (+0x4B0) magic
 void GItem_SetSerial(CGItem* pItem, __int64 nSerial);       // slot 320 (+0x500)

@@ -92,7 +92,7 @@ void CGame::OnShardManagerClosed()
     for (DWORD i = 0; i < dwCount; ++i)
     {
         CGObjPC* pPC = it->second;
-        GObjPC_Slot157(pPC, -1, 0);
+        GObjPC_BackupData(pPC, -1, 0);
         GObjPC_Disconnect(pPC, 4);
         ++it;
     }
@@ -110,7 +110,7 @@ void CGame::OnAgentServerClosed(WORD wAgentServerID)
     for (DWORD i = 0; i < dwCount; ++i)
     {
         CGObjPC* pPC = it->second;
-        GObjPC_Slot157(pPC, -1, 0);
+        GObjPC_BackupData(pPC, -1, 0);
         if (GObjPC_GetAgentServerID(pPC) == wAgentServerID)
             lstPC.push_back(pPC);
         ++it;

@@ -189,16 +189,16 @@ public:
     // CGObjChar::vf214 (0x4A72E0)
     virtual void Release();                                 // 214
     // CGObjChar::vf215 (0x4A8310)
-    virtual void vf215();                                   // 215
+    virtual void PostInitialize();                          // 215
     // CGObjChar::vf219 (0x4A8680): slot 9 of the world context controller.
-    virtual void vf219();                                   // 219
+    virtual void Despawn();                                 // 219
     // CGObjChar::vf227 (0x4A95A0)
     virtual void WriteAvailableInteractions(DWORD dwArg1, CMsg* pMsg); // 227
     // CGObjChar::vf291 / vf292 (0x4A9C70 / 0x4A9C60): CGObjMobile's.
-    virtual BYTE vf291(CMsg* pMsg);                         // 291
-    virtual void vf292(CMsg* pMsg, BYTE byValue);           // 292
+    virtual BYTE ReadMoveState(CMsg* pMsg);                 // 291
+    virtual void WriteMoveState(CMsg* pMsg, BYTE byValue);  // 292
     // CGObjChar::vf293 (0x4A9B70)
-    virtual void vf293(CByteStream* pStream, int nMode);    // 293
+    virtual void WriteStateToStream(CByteStream* pStream, int nMode); // 293
     // CGObjChar::vf299 (0x4A9410): the link, then slot 323 with 1 (CGObj's is not called).
     virtual void SetRegionLink(void* pLink, DWORD dwArg2);  // 299
     // CGObjChar::vf300 (0x4A9430)

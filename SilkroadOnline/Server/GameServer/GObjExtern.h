@@ -46,7 +46,7 @@ inline int GObjChar_GetMaxHP(CGObjChar* pChar)
     return GObj_Cast(pChar)->GetMaxHP();
 }
 // slot 71 (+0x11C)
-inline BYTE GObjChar_GetSlot71(CGObjChar* pChar)
+inline BYTE GObjChar_GetJobState(CGObjChar* pChar)
 {
     return GObj_Cast(pChar)->GetJobState();
 }
@@ -70,14 +70,14 @@ inline BYTE GObjChar_GetMobRarity(CGObjChar* pChar)
 // GObj_Cast(pChar)->OutputChatMsg(...) at the call sites.
 void GObjChar_DebugPrintf(CGObjChar* pChar, const char* pszFormat, ...);
 // slot 192 (+0x300)
-inline BYTE GObjChar_GetSlot192(CGObjChar* pChar)
+inline BYTE GObjChar_GetMonsterType(CGObjChar* pChar)
 {
     return GObj_Cast(pChar)->GetMonsterType();
 }
 // slot 270 (+0x438)
-inline int GObjChar_GetSlot270(CGObjChar* pChar)
+inline int GObjChar_IsGoldPet(CGObjChar* pChar)
 {
-    return GObj_Cast(pChar)->vf270();
+    return GObj_Cast(pChar)->IsGoldPet();
 }
 DWORD GObjChar_GetSlot332(CGObjChar* pChar);                // slot 332 (+0x530)
 CGItem* GObjChar_GetEquippedItem(CGObjChar* pChar, int nSlot);    // slot 350 (+0x578)

@@ -21,7 +21,7 @@ CGObj* GObjPool_New(CChunkAllocatorST<T>& pool)
 {
     T* pObj = pool.Alloc();
     pObj->Reset();
-    pObj->m_by140 = 1;
+    pObj->m_byInUse = 1;
     return pObj;
 }
 
@@ -34,9 +34,9 @@ void GObjPool_Delete(CChunkAllocatorST<T>& pool, CGObj** ppObj, const char* pszC
     CGObj* pObj = *ppObj;
     if (!pObj)
         return;
-    if (pObj->m_by140)
+    if (pObj->m_byInUse)
     {
-        pObj->m_by140 = 0;
+        pObj->m_byInUse = 0;
         pObj->Release();
         pool.Free(static_cast<T*>(pObj));
     }

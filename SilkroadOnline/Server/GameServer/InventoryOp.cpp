@@ -92,7 +92,7 @@ WORD InventoryOp_MoveItem(STORAGE_UPDATE* pUpdate, CGStorage* pStorage)
         pUpdate->m_adw38[0] = 0;
         return 1;
     }
-    pUpdate->m_adw38[0] = (GObj_Cast(pFrom)->vf259() == 0);
+    pUpdate->m_adw38[0] = (GObj_Cast(pFrom)->IsGoldType1() == 0);
     if (GItem_Slot325(pTo))
         GetSingleton_CLogBuilder()->LogStorageUpdate(pUpdate);
     return 1;

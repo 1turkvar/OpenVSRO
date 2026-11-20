@@ -35,7 +35,7 @@ BOOL CGAvatarInventoryOP::CheckAvatarsetIntegrity(CGStorage* pStorage)
             continue;
         CGObj* pOwner = GStorage_GetOwner(pStorage);
         CGObj* pObj = GObj_Cast(pItem);
-        if (!pObj->vf277() && !pObj->vf284())
+        if (!pObj->IsAvatarItem() && !pObj->IsDevilSpirit())
         {
             BSAssertFail();
             GStorageOP_LogIntegrity("Item is not AvatarItem but exist in AvatarInventory! "

@@ -282,7 +282,7 @@ void trs_wait_response::OnSuccess(CMsg* pMsg)
                                                 m_dwRequester);
             GObjChar_ReturnToTown(pTarget, 1);
             if (m_dw34)
-                GObjChar_Slot92(pTarget, 0, m_dw34, 0, 0, 0, 0);
+                GObjChar_OffsetExpPoint(pTarget, 0, m_dw34, 0, 0, 0, 0);
             if (m_dw38 || m_dw3C)
                 GObjChar_Recover(pTarget, (int)m_dw38, (int)m_dw3C, 8);
             if (m_dw40)

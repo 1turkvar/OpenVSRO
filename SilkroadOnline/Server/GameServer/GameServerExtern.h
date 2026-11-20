@@ -230,19 +230,19 @@ inline BYTE GObjChar_GetBodyMode(CGObjChar* pChar)
     return GObj_Cast(pChar)->GetBodyMode();
 }
 // slot 124 (+0x1F0)
-inline void GObjChar_Slot124(CGObjChar* pChar, BYTE byValue, BYTE byFF, float f)
+inline void GObjChar_SetLifeState(CGObjChar* pChar, BYTE byValue, BYTE byFF, float f)
 {
     GObj_Cast(pChar)->SetLifeState(byValue, byFF, f);
 }
 void GObjChar_Slot343(CGObjChar* pChar, BYTE byValue, BYTE byFF, float f);         // +0x55C
 // slot 198 (+0x318)
-inline void GObjChar_Slot198(CGObjChar* pChar, BYTE byValue, BYTE byFF, float f, DWORD dw)
+inline void GObjChar_SetBodyMode(CGObjChar* pChar, BYTE byValue, BYTE byFF, float f, DWORD dw)
 {
     GObj_Cast(pChar)->SetBodyMode(byValue, byFF, f, dw);
 }
 void GObjChar_Slot342(CGObjChar* pChar, BYTE byValue);                  // +0x558
 // slot 183 (+0x2DC)
-inline void GObjChar_Slot183(CGObjChar* pChar)
+inline void GObjChar_LeaveWorldReq(CGObjChar* pChar)
 {
     GObj_Cast(pChar)->LeaveWorldReq();
 }

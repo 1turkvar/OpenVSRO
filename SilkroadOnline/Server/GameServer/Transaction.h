@@ -312,7 +312,7 @@ inline BYTE* GObjChar_GetBlockA30(CGObjChar* pChar)
     return (BYTE*)pChar + 0xA30;
 }
 // slot 92 (+0x170): (0, the value, 0, 0, 0, 0) after the resurrection answer.
-inline void GObjChar_Slot92(CGObjChar* pChar, int nZero, DWORD dwValue, int nZero2, int nZero3,
+inline void GObjChar_OffsetExpPoint(CGObjChar* pChar, int nZero, DWORD dwValue, int nZero2, int nZero3,
                             int nZero4, int nZero5)
 {
     GObj_Cast(pChar)->OffsetExpPoint(nZero, dwValue, nZero2, nZero3, nZero4, nZero5);

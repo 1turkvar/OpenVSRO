@@ -96,7 +96,7 @@ BOOL GameGate_ReadLeaveGate(GAME_POINT* pTarget, const BYTE* pWorldRef, GAME_POI
 // sub_4188E0 (0x3C92): {BYTE 1 open / other close, WORD instance of floor 5, WORD instance of
 // floor 6}: the gate between the floors 5 and 6 of Chin's tomb; the notice 0xC10 / 0xC11
 // (0x300C) goes to every player.
-void GameMsg_4188E0(CMsg* pMsg)
+void GameMsg_3C92_ChinsTombGate(CMsg* pMsg)
 {
     CMsg* pOut = g_pBSNet->AllocMsg(FALSE);
     pOut->SetOpcode(0x300C);
@@ -197,7 +197,7 @@ void GameMsg_4188E0(CMsg* pMsg)
 // sub_4190C0 (0x34BB, packet in edi): {string code name, WORD region, float x, y, z}: a monster
 // (flags +0x80 of the reference object: bit 1, kind 4 in bits 2..4, 0x40 in bits 5..6) in the
 // default instance world (1 / 1).
-void GameMsg_4190C0(CMsg* pMsg)
+void GameMsg_34BB_SpawnMonster(CMsg* pMsg)
 {
     CGameWorld* pTemplate = GameWorldMgr_FindByCodeName(std::string("INS_DEFAULT"),
                                                         GetSingleton_CGameWorldMgr());
@@ -248,7 +248,7 @@ void GameMsg_4190C0(CMsg* pMsg)
 // sub_41A9C0 (0xBCE6): {BYTE 2: WORD world, WORD instance, WORD target world, WORD target
 // instance}: the teleports between a temple instance and its target (enter and leave gates of
 // the target's reference); {BYTE 5: BYTE result, DWORD JID}: the teleport answer of a player.
-void GameMsg_41A9C0(CMsg* pMsg)
+void GameMsg_BCE6_TempleTeleport(CMsg* pMsg)
 {
     BYTE byType = 0;
     pMsg->Read(byType);

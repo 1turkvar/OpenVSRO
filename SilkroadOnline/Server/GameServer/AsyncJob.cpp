@@ -151,7 +151,7 @@ int AJStateChanger::Update(float fElapsed)
     switch (m_byType)
     {
     case AJ_STATE_SLOT124:
-        GObjChar_Slot124(m_pOwner, m_byValue, 0xFF, 0.0f);
+        GObjChar_SetLifeState(m_pOwner, m_byValue, 0xFF, 0.0f);
         return 0;
     case AJ_STATE_SLOT343:
         GObjChar_Slot343(m_pOwner, m_byValue, 0xFF, 0.0f);
@@ -169,7 +169,7 @@ int AJStateChanger::Update(float fElapsed)
     case AJ_STATE_SLOT198:
         if (GObjChar_GetBodyMode(m_pOwner) == 4)
             return 0;
-        GObjChar_Slot198(m_pOwner, m_byValue, 0xFF, 0.0f, 0);
+        GObjChar_SetBodyMode(m_pOwner, m_byValue, 0xFF, 0.0f, 0);
         return 0;
     case AJ_STATE_SLOT342:
         GObjChar_Slot342(m_pOwner, m_byValue);
@@ -258,7 +258,7 @@ int AJStateChanger::Update(float fElapsed)
             break;
         }
         if (m_nTarget == AJ_TARGET_SLOT183)
-            GObjChar_Slot183(pOwner);
+            GObjChar_LeaveWorldReq(pOwner);
         else if (wRegion)
             GObjChar_MoveTo(pOwner, &dwWorldRegion, wRegion, afPos[0], afPos[1], afPos[2], 2);
         GObjChar_4E0B50(pOwner, 0, 0, 0xFF, 0.0f, 0);

@@ -25,7 +25,7 @@ public:
     // sub_4A2EF0 (GItemStorage.cpp; shared with CGItemStorage and CGItemMonsterCapsule).
     virtual void Reset();                                                   // 0
     // CGItemCOSSummoner::vf213 (0x492BB0, GItemContainer.cpp): back to s_Pool.
-    virtual void vf213(CGObj** ppObj);                                      // 213
+    virtual void FreeToPool(CGObj** ppObj);                                 // 213
     // CGItemCOSSummoner::vf214 (0x492CF0, GItemContainer.cpp): a character data that is not
     // empty is released, then CGItemContainer's slot.
     virtual void Release();                                                 // 214

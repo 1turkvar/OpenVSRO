@@ -213,7 +213,7 @@ BOOL CGStorage::IsMovableItem(CGItem* pItem)
         return FALSE;
     if (pObj->IsCashItem() == 1)
         return FALSE;
-    if (!pObj->vf286())
+    if (!pObj->CanDropFlag2())
         return FALSE;
     if (pObj->IsContainerItem() == 1)
         return FALSE;

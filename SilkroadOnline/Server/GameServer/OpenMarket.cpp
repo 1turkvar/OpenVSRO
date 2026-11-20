@@ -515,8 +515,8 @@ BOOL COpenMarketAgent::PutonGoods(GoodsList* pGoods, CGObjPC* pPC)
         (*it)->m_dwSellerCharID = GObjPC_GetCharID(pPC);
         if (!RegisterGoods(pPC, *it))
             return FALSE;
-        BOOL bEquipment = GItem_Slot33(pItem) == 1;
-        (*it)->ItemID = GItem_Slot224(pItem);
+        BOOL bEquipment = GItem_IsEquip(pItem) == 1;
+        (*it)->ItemID = GItem_GetID64(pItem);
         (*it)->Serial64 = GItem_Slot319(pItem);
         (*it)->ItemClass = (BYTE)GItem_GetDegree(pItem);
         if (bEquipment)
@@ -792,7 +792,7 @@ void COpenMarketMgr::OnPutonGoodsReq(DWORD dwObjectID, CMsg* pMsg)
                         wResult = CheckSetFeePayable(&list, pPC, &nFee);
                         if (wResult == 1)
                         {
-                            GObjPC_Slot157(pPC, 0xC0, 0);
+                            GObjPC_BackupData(pPC, 0xC0, 0);
                             GObjPC_Slot426(pPC);
                             if (!pAgent->PutonGoods(&list, pPC))
                             {
@@ -859,7 +859,7 @@ void COpenMarketMgr::OnPutoutGoodsReq(DWORD dwObjectID, CMsg* pMsg)
                 }
                 else
                 {
-                    GObjPC_Slot157(pPC, 0x80, 0);
+                    GObjPC_BackupData(pPC, 0x80, 0);
                     GObjPC_Slot426(pPC);
                     wResult = PostAsyncQeury(pPC, &list, nOperation, 0);
                     if (wResult == 1)
@@ -922,7 +922,7 @@ void COpenMarketMgr::OnPurchaseGoodsReq(DWORD dwObjectID, CMsg* pMsg)
                     pGoods->m_bySlot = bySlot;
                     pGoods->SetStatus(1);
                     OpenMarket_ToTimestamp(&pGoods->EndDate, &dtEnd);
-                    GObjPC_Slot157(pPC, 0x80, 0);
+                    GObjPC_BackupData(pPC, 0x80, 0);
                     GObjPC_Slot426(pPC);
                     list.push_back(pGoods);
                     wResult = PostAsyncQeury(pPC, &list, OPEN_MARKET_OP_PURCHASE, 0);
@@ -1098,7 +1098,7 @@ void COpenMarketMgr::OnReceiptReq(DWORD dwObjectID, CMsg* pMsg)
         }
         else
         {
-            GObjPC_Slot157(pPC, 0x80, 0);
+            GObjPC_BackupData(pPC, 0x80, 0);
             GObjPC_Slot426(pPC);
             BYTE byCount = pMsg->ReadForwardOnly<BYTE>();
             COpenMarketAgent* pAgent = GObjPC_GetOpenMarketAgent(pPC);
@@ -1292,7 +1292,7 @@ WORD COpenMarketMgr::CheckPutonItemList(GoodsList* pGoods, CGObjPC* pPC)
         GObj_GetTID(pItem, &wTypeID);
         if (!(wTypeID & 2) && (wTypeID & 0x1C) == 0xC && (wTypeID & 1))
             return 0x700A;
-        if (GItem_Slot21(pItem) == 1)
+        if (GItem_IsContainerSummonerItem(pItem) == 1)
         {
             BYTE* pSlot303 = (BYTE*)GItem_Slot303(pItem);
             if (pSlot303)
@@ -1303,7 +1303,7 @@ WORD COpenMarketMgr::CheckPutonItemList(GoodsList* pGoods, CGObjPC* pPC)
             }
         }
         // R (0x42FE50): item 3-3-8.
-        if (!GItem_Slot49(pItem) || InstanceItem_IsTypeID(wTypeID, 3, 8) == 1)
+        if (!GItem_CanTrade(pItem) || InstanceItem_IsTypeID(wTypeID, 3, 8) == 1)
             return 0x7010;
         if (GItem_Slot324(pItem) == 1)
             return 0x700B;
@@ -1311,12 +1311,12 @@ WORD COpenMarketMgr::CheckPutonItemList(GoodsList* pGoods, CGObjPC* pPC)
             return 0x700C;
         if (pEntry->Price < 1 || pEntry->Price > 9999999999i64)
             return 0x701C;
-        if (GItem_Slot33(pItem))
+        if (GItem_IsEquip(pItem))
         {
             if (pEntry->SellCnt != 1)
                 return 0x7018;
         }
-        else if (GItem_Slot19(pItem) && pEntry->SellCnt != (int)GItem_Slot314(pItem))
+        else if (GItem_IsExpendables(pItem) && pEntry->SellCnt != (int)GItem_Slot314(pItem))
         {
             // BUG(GS-352): the arguments do not follow the format (the CharID is read as %s).
             LogPrintf(0x2000001,
@@ -1384,7 +1384,7 @@ void COpenMarketMgr::WriteGoodsList(CMsg* pMsg, WORD wOpcode, GoodsList* pGoods,
                 GObjPC_Disconnect(pPC, 4);
                 return;
             }
-            if (GItem_Slot21(pItem) == 1 && pEntry->m_listCOS.size())
+            if (GItem_IsContainerSummonerItem(pItem) == 1 && pEntry->m_listCOS.size())
             {
                 CDBRecord* pCOS = pEntry->m_listCOS.front();
                 ((CInstanceCOS*)pCOS)->ResolveRefObj();
@@ -1680,7 +1680,7 @@ void COpenMarketMgr::AsyncQuerySucceeded(AQ_OpenMarket* pJob)
                 GObjPC_Disconnect(pPC, 4);
                 return;
             }
-            if (GItem_Slot21(pItem) == 1 && pEntry->m_listCOS.size())
+            if (GItem_IsContainerSummonerItem(pItem) == 1 && pEntry->m_listCOS.size())
             {
                 CDBRecord* pCOS = pEntry->m_listCOS.front();
                 ((CInstanceCOS*)pCOS)->ResolveRefObj();

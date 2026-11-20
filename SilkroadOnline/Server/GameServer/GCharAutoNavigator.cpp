@@ -165,7 +165,7 @@ void CGCharAutoNavigator::Update()
 
     // A structure is approached at the place +0x2284 of the player.
     GOBJ_PLACE dest;
-    if (pTarget->vf248() && m_pOwner->IsPC())
+    if (pTarget->IsSiegeStruct() && m_pOwner->IsPC())
     {
         GOBJ_PLACE place;
         dest = *GObjPC_CopyPlace2284(&place, m_pOwner);

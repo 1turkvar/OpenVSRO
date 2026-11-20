@@ -103,7 +103,7 @@ void GObjFactory_CountCreate(CGObjFactory* pFactory, CGObj* pObj)
 
 void GObjFactory_CountRelease(CGObjFactory* pFactory, CGObj* pObj)
 {
-    if (!g_nC82540 || !pObj || !pObj->m_pRecord || pObj->vf048() == 1)
+    if (!g_nC82540 || !pObj || !pObj->m_pRecord || pObj->IsSkillObject() == 1)
         return;
     int* pnCount = GObjFactory_FindCounter(pFactory, pObj);
     if (pnCount)
@@ -249,7 +249,7 @@ CGItem* GObjFactory_CreateItem(void* pSource, CGObjFactory* pFactory, DWORD dwPo
     if (!pObj->Initialize(dwPosition, dwGameID, pRecord, (DWORD)nZero, (DWORD)nZero2))
     {
         pObj->m_pRecord = NULL;
-        pObj->vf213(&pObj);
+        pObj->FreeToPool(&pObj);
         return NULL;
     }
     if (nOne == 1)
@@ -273,7 +273,7 @@ DWORD GObjFactory_Release(CGObjFactory* pFactory, CGObj* pObj)
         return 0;
     DWORD dwGameID = pObj->m_dwGameID;
     GObjFactory_CountRelease(pFactory, pObj);
-    pObj->vf213(&pObj);
+    pObj->FreeToPool(&pObj);
     return dwGameID;
 }
 

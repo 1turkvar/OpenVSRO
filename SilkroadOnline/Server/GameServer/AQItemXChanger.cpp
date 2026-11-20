@@ -153,7 +153,7 @@ static void LogTradedItem(BYTE byOperation, CGObjChar* pChar, CGObjChar* pOther,
     BYTE byTo = pEntry->m_by09;
     BYTE byFrom = pEntry->m_bySlot;
     CLogBuilder* pBuilder = GetSingleton_CLogBuilder();
-    pBuilder->LogItem(pChar, pOther, byOperation, byFrom, byTo, 0, GItem_Slot1(pItem), pItem,
+    pBuilder->LogItem(pChar, pOther, byOperation, byFrom, byTo, 0, GItem_GetRefObjID(pItem), pItem,
                       NULL, 0);
 }
 
@@ -254,7 +254,7 @@ BOOL AQ_ItemXChanger::Init(const STORAGE_UPDATE* pUpdate, const TRADE_INFO* pTra
                           pEntry->m_by09);
                 return FALSE;
             }
-            if (GItem_Slot224(pItem) == 0)
+            if (GItem_GetID64(pItem) == 0)
             {
                 BSAssertFail();
                 LogPrintf(0x2000000,

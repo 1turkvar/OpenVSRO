@@ -296,7 +296,7 @@ BOOL CGMsgFilter::Filter(CMsg* pMsg, CGObjChar* pChar)
     if (bPass)
     {
         wOpcode = pMsg->GetOpcode();
-        bPass = m_aEntry[1].Check(wOpcode, GObjChar_GetSlot63(pChar));
+        bPass = m_aEntry[1].Check(wOpcode, GObjChar_GetMotionState(pChar));
     }
     if (bPass)
     {
@@ -311,7 +311,7 @@ BOOL CGMsgFilter::Filter(CMsg* pMsg, CGObjChar* pChar)
             if (m_aEntry[4].Check(wOpcode, GObjChar_GetBodyMode(pChar)))
             {
                 wOpcode = pMsg->GetOpcode();
-                if (m_aEntry[11].Check(wOpcode, GObjPC_Slot72(pPC))
+                if (m_aEntry[11].Check(wOpcode, GObjPC_GetTeleportState(pPC))
                     && m_aEntry[12].Check(pMsg->GetOpcode(), GObjChar_GetStateBlock(pChar)[0x11])
                     && m_aEntry[13].Check(pMsg->GetOpcode(), GObjChar_GetStateBlock(pChar)[0x12])
                     && m_aEntry[15].Check(pMsg->GetOpcode(), GObjChar_GetStateBlock(pChar)[0x14]))

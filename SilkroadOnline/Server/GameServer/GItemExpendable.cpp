@@ -85,7 +85,7 @@ CGObj* GObjPool_New3_3()
 {
     CGItemExpendable* pItem = g_GItemExpendablePool.Alloc();
     pItem->Reset();
-    pItem->m_by140 = 1;
+    pItem->m_byInUse = 1;
     return pItem;
 }
 
@@ -108,13 +108,13 @@ void CGItemExpendable::Reset()
     CGItem::Reset();
 }
 
-void CGItemExpendable::vf213(CGObj** ppObj)
+void CGItemExpendable::FreeToPool(CGObj** ppObj)
 {
     if (!*ppObj)
         return;
-    if ((*ppObj)->m_by140)
+    if ((*ppObj)->m_byInUse)
     {
-        (*ppObj)->m_by140 = 0;
+        (*ppObj)->m_byInUse = 0;
         (*ppObj)->Release();
         g_GItemExpendablePool.Free(static_cast<CGItemExpendable*>(*ppObj));
         *ppObj = NULL;
@@ -1108,7 +1108,7 @@ void CGItemExpendable::vf307(CMsg* pMsg, WORD* pwResult, DWORD dwArg3)
         }
     }
     CGObj* pObj98 = *(CGObj* const*)((const BYTE*)pOwner + 0x98);
-    if (pObj98 && !pObj98->vf048())
+    if (pObj98 && !pObj98->IsSkillObject())
     {
         *pwResult = 0x1879;
         return;
@@ -1389,7 +1389,7 @@ void CGItemExpendable::BuildFortressStruct(DWORD dwFortressID, const BYTE* pSpot
     }
     DWORD dwSpotID = *(const DWORD*)pSpot;
     CGObj* pStruct = SiegeFortress_FindStruct(pFortress, dwSpotID);
-    if (pStruct && pStruct->vf254())
+    if (pStruct && pStruct->IsSiegeStructType6())
     {
         *pwResult = 0x18F4;
         return;
@@ -1946,7 +1946,7 @@ void CGItemExpendable::vf327(CMsg* pMsg, WORD* pwResult, DWORD dwArg3)
         // The status potion of a pet of the owner.
         DWORD dwTargetID = pMsg->ReadForwardOnly<DWORD>();
         CGObj* pTarget = GObj_Cast(Game_FindObjectByID(dwTargetID));
-        if (!pTarget || !pTarget->IsCOS() || GObjChar_Slot271((CGObjChar*)pTarget) == 1 ||
+        if (!pTarget || !pTarget->IsCOS() || GObjChar_IsSilkPet((CGObjChar*)pTarget) == 1 ||
             pTarget->IsMercenary() == 1 ||
             *(CGObjPC* const*)((const BYTE*)pTarget + 0x1CD8) != OwnerPC())
         {
@@ -2004,7 +2004,7 @@ void CGItemExpendable::vf327(CMsg* pMsg, WORD* pwResult, DWORD dwArg3)
             *pwResult = 3;
             return;
         }
-        if (GObjChar_Slot271((CGObjChar*)pTarget) == 1)
+        if (GObjChar_IsSilkPet((CGObjChar*)pTarget) == 1)
         {
             *pwResult = 3;
             return;
@@ -2220,7 +2220,7 @@ void CGItemExpendable::vf329(CMsg* pMsg, WORD* pwResult, DWORD dwArg3)
         *pwResult = 3;
         return;
     }
-    if (pTarget->vf244() || pTarget->vf248() || pTarget->IsNPCNPC())
+    if (pTarget->IsSiegeObjectType2() || pTarget->IsSiegeStruct() || pTarget->IsNPCNPC())
     {
         *pwResult = 0x18ED;
         return;
@@ -2270,7 +2270,7 @@ void CGItemExpendable::vf329(CMsg* pMsg, WORD* pwResult, DWORD dwArg3)
             return;
         }
     }
-    else if (pTarget->vf241())
+    else if (pTarget->IsSiegeObject())
     {
         // A siege object: the guild of slot 402.
         CGuild* pGuild = GuildManager_FindGuild(GetSingleton_CGuildManager(),
@@ -2322,7 +2322,7 @@ void CGItemExpendable::vf330(CMsg* pMsg, WORD* pwResult, DWORD dwArg3)
         *pwResult = 3;
         return;
     }
-    if (!pTarget->vf248() || (GObjChar_Slot405((CGObjChar*)pTarget) & 1) ||
+    if (!pTarget->IsSiegeStruct() || (GObjChar_Slot405((CGObjChar*)pTarget) & 1) ||
         pTarget->GetMaxHP() == pTarget->GetCurHP())
     {
         *pwResult = 0x18ED;
@@ -2431,7 +2431,7 @@ CDateTime* GItemExpendable_GetRentExtension(CGObj* pCOSObj, CGItem* pItem, int* 
 WORD GItemExpendable_CheckRentTime(CGObj* pCOSObj, CGItem* pItem, const RefObjItem* pRef)
 {
     WORD wTypeID;
-    if (!GObjChar_Slot271((CGObjChar*)pCOSObj) ||
+    if (!GObjChar_IsSilkPet((CGObjChar*)pCOSObj) ||
         !GItemExpendable_Is3_3_13_15(*pItem->GetTID(&wTypeID)) || !(pRef->Params[5].Param & 2))
     {
         return 3;
@@ -2482,7 +2482,7 @@ WORD __stdcall GItemExpendable_CheckDataStreams(CGItemExpendable* pItem, CGObj* 
             }
             else
             {
-                if (!GObjChar_Slot271((CGObjChar*)pTarget))
+                if (!GObjChar_IsSilkPet((CGObjChar*)pTarget))
                 {
                     BSAssertFail();
                     return 2;
@@ -2532,7 +2532,7 @@ WORD __stdcall GItemExpendable_CheckDataStreams(CGItemExpendable* pItem, CGObj* 
                 return 0x1894;
             if (!GObjChar_CanTakeSkill(*(const DWORD*)((const BYTE*)pSkill + 4), pTarget))
                 return 2;
-            if (GObjChar_Slot271((CGObjChar*)pTarget))
+            if (GObjChar_IsSilkPet((CGObjChar*)pTarget))
             {
                 WORD wResult = GItemExpendable_CheckRentTime(pTarget, pItem, pRef);
                 if (wResult != 1)

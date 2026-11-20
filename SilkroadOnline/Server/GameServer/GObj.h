@@ -188,7 +188,7 @@ public:
     virtual BOOL IsFreeBattleEquip();                       // 45
     virtual BOOL IsQuest_n_EventItem();                     // 46
     virtual BOOL IsCashItem();                              // 47
-    virtual int vf048() { return 0; }                       // 48 0x559c70 in both tables
+    virtual int IsSkillObject() { return 0; }               // 48 0x559c70 in both tables
     virtual int CanTrade();                                 // 49
     virtual int CanSell();                                  // 50
     virtual int CanBorrow();                                // 51
@@ -482,91 +482,91 @@ public:
     virtual BOOL Initialize(DWORD dwWorldLayer, DWORD dwGameID, CInstanceObj* pRecord,
                             DWORD dwArg4, DWORD dwArg5);
     // 213: back to the pool of the class; the factory passes the address of its pointer.
-    virtual void vf213(CGObj** ppObj) = 0;
+    virtual void FreeToPool(CGObj** ppObj) = 0;
     virtual void Release();                                 // 214
-    virtual void vf215() {}                                 // 215
+    virtual void PostInitialize() {}                        // 215
     virtual CGObj* CloneItem(const DWORD* pdwPlace);        // 216
     virtual void LeaveWorld();                              // 217
-    virtual BYTE vf218();                                   // 218
-    virtual void vf219();                                   // 219 0x490210 (GItem.cpp)
-    virtual int vf220(DWORD dwArg1, DWORD dwArg2) { return 0; } // 220
-    virtual int vf221() { return 0; }                       // 221
+    virtual BYTE OnDecayed();                               // 218
+    virtual void Despawn();                                 // 219 0x490210 (GItem.cpp)
+    virtual int CanChangeRegion(DWORD dwArg1, DWORD dwArg2) { return 0; } // 220
+    virtual int CanEnterProxyTerrain() { return 0; }        // 221
     // 222
     virtual int MoveTo(DWORD* pdwWorldRegion, WORD wRegionID, float x, float y, float z, int nMode);
     virtual void SetID64(__int64 nID64) = 0;                // 223
     virtual __int64 GetID64() = 0;                          // 224
     virtual void ClearDirty(unsigned int nGroup);           // 225
-    virtual BYTE vf226();                                   // 226
+    virtual BYTE SetSpawnLifeState();                       // 226
     virtual void WriteAvailableInteractions(DWORD dwArg1, CMsg* pMsg); // 227
     virtual BOOL HasAvailableInteraction(BYTE byKind);      // 228
     virtual void RemoveAvailableInteraction(BYTE byKind);   // 229
     virtual void SetDirection(float fAngle);                // 230
     virtual int MoveToPlace(GOBJ_PLACE place, BYTE byReason); // 231
     virtual BYTE vf232();                                   // 232
-    virtual int vf233() { return 0; }                       // 233
+    virtual int GetEventZoneID() { return 0; }              // 233
     virtual int GetRefPrice();                              // 234
     virtual void SetRegion(void* pRegion);                  // 235
     virtual BOOL ChangeRegionLink(void* pLink, DWORD dwArg2, BYTE byReason); // 236
-    virtual BOOL vf237();                                   // 237
-    virtual BOOL vf238();                                   // 238
-    virtual BOOL vf239();                                   // 239
-    virtual BOOL vf240();                                   // 240
-    virtual BOOL vf241();                                   // 241
-    virtual BOOL vf242();                                   // 242
-    virtual BOOL vf243();                                   // 243
-    virtual BOOL vf244();                                   // 244
-    virtual BOOL vf245();                                   // 245
-    virtual BOOL vf246();                                   // 246
-    virtual BOOL vf247();                                   // 247
-    virtual BOOL vf248();                                   // 248
-    virtual BOOL vf249();                                   // 249
-    virtual BOOL vf250();                                   // 250
-    virtual BOOL vf251();                                   // 251
-    virtual BOOL vf252();                                   // 252
-    virtual BOOL vf253();                                   // 253
-    virtual BOOL vf254();                                   // 254
-    virtual BOOL vf255();                                   // 255
-    virtual BOOL vf256();                                   // 256
-    virtual BOOL vf257();                                   // 257
-    virtual BOOL vf258();                                   // 258
-    virtual BOOL vf259();                                   // 259
-    virtual BOOL vf260();                                   // 260
-    virtual BOOL vf261();                                   // 261
-    virtual BOOL vf262();                                   // 262
-    virtual BOOL vf263();                                   // 263
-    virtual BOOL vf264();                                   // 264
-    virtual BOOL vf265();                                   // 265
-    virtual BOOL vf266();                                   // 266
-    virtual BOOL vf267();                                   // 267
-    virtual BOOL vf268();                                   // 268
-    virtual BOOL vf269();                                   // 269
-    virtual BOOL vf270();                                   // 270
-    virtual BOOL vf271();                                   // 271
-    virtual BOOL vf272();                                   // 272
-    virtual BOOL vf273();                                   // 273
-    virtual BOOL vf274();                                   // 274
-    virtual BOOL vf275();                                   // 275
-    virtual BOOL vf276();                                   // 276
-    virtual BOOL vf277();                                   // 277
+    virtual BOOL IsThiefMonster();                          // 237
+    virtual BOOL IsMonsterType1();                          // 238
+    virtual BOOL IsHunterMonster();                         // 239
+    virtual BOOL IsMonsterType5();                          // 240
+    virtual BOOL IsSiegeObject();                           // 241
+    virtual BOOL IsSiegeObjectType1();                      // 242
+    virtual BOOL IsSiegeObjectType4();                      // 243
+    virtual BOOL IsSiegeObjectType2();                      // 244
+    virtual BOOL IsSiegeObjectType3();                      // 245
+    virtual BOOL IsTypeID_3_3_6_2();                        // 246
+    virtual BOOL IsPotionType10();                          // 247
+    virtual BOOL IsSiegeStruct();                           // 248
+    virtual BOOL IsSiegeStructType1();                      // 249
+    virtual BOOL IsSiegeStructType2();                      // 250
+    virtual BOOL IsSiegeStructType3();                      // 251
+    virtual BOOL IsSiegeStructType4();                      // 252
+    virtual BOOL IsSiegeStructType5();                      // 253
+    virtual BOOL IsSiegeStructType6();                      // 254
+    virtual BOOL IsWeaponType16();                          // 255
+    virtual BOOL IsEventZone();                             // 256
+    virtual BOOL IsSpecialtyType2();                        // 257
+    virtual BOOL IsSpecialtyType1();                        // 258
+    virtual BOOL IsGoldType1();                             // 259
+    virtual BOOL IsJobEquip();                              // 260
+    virtual BOOL IsJobSuit();                               // 261
+    virtual BOOL IsTraderSuit();                            // 262
+    virtual BOOL IsJobSuitType2();                          // 263
+    virtual BOOL IsJobSuitType3();                          // 264
+    virtual BOOL IsAvatarType4();                           // 265
+    virtual BOOL IsLightArmor();                            // 266
+    virtual BOOL IsHeavyArmor();                            // 267
+    virtual BOOL IsReinforceType4();                        // 268
+    virtual BOOL IsAlchemyItem();                           // 269
+    virtual BOOL IsGoldPet();                               // 270
+    virtual BOOL IsSilkPet();                               // 271
+    virtual BOOL IsTypeID_3_3_14();                         // 272
+    virtual BOOL IsTypeID_3_3_14_1();                       // 273
+    virtual BOOL IsTypeID_3_3_14_2();                       // 274
+    virtual BOOL IsTypeID_3_3_15();                         // 275
+    virtual BOOL HasFortressID();                           // 276
+    virtual BOOL IsAvatarItem();                            // 277
     virtual BOOL vf278();                                   // 278
-    virtual BOOL vf279();                                   // 279
-    virtual BOOL vf280();                                   // 280
-    virtual BOOL vf281();                                   // 281
-    virtual BOOL vf282();                                   // 282
-    virtual BOOL vf283();                                   // 283
-    virtual BOOL vf284();                                   // 284
-    virtual BOOL vf285();                                   // 285
-    virtual int vf286();                                    // 286
-    virtual int vf287();                                    // 287
-    virtual int vf288();                                    // 288
-    virtual int vf289();                                    // 289
-    virtual int vf290();                                    // 290
-    virtual BYTE vf291(CMsg* pMsg);                         // 291
-    virtual void vf292(CMsg* pMsg, BYTE byValue);           // 292
-    virtual void vf293(CByteStream* pStream, int nMode);    // 293
+    virtual BOOL IsAvatarType3();                           // 279
+    virtual BOOL IsAvatarType1();                           // 280
+    virtual BOOL IsAvatarType2();                           // 281
+    virtual BOOL IsAvatarType3_2();                         // 282
+    virtual BOOL IsAvatarType4_2();                         // 283
+    virtual BOOL IsDevilSpirit();                           // 284
+    virtual BOOL IsScrollType10();                          // 285
+    virtual int CanDropFlag2();                             // 286
+    virtual int CanBeVehicle();                             // 287
+    virtual int CanControl();                               // 288
+    virtual int CanBorrowFlag80();                          // 289
+    virtual int CanBorrowFlag40();                          // 290
+    virtual BYTE ReadMoveState(CMsg* pMsg);                 // 291
+    virtual void WriteMoveState(CMsg* pMsg, BYTE byValue);  // 292
+    virtual void WriteStateToStream(CByteStream* pStream, int nMode); // 293
     virtual void WriteToStream(CByteStream* pStream, int nMode) = 0; // 294
-    virtual void vf295() {}                                 // 295
-    virtual void vf296();                                   // 296 drops slot 77
+    virtual void OnCustomTeleportChanged() {}               // 295
+    virtual void DetachCustomTeleportCapability();          // 296 drops slot 77
     virtual void RaiseEventToWorldUsers(int nEvent, int nArg2, void* pParam); // 297
     virtual void vf298(BYTE byValue);                       // 298
     virtual void SetRegionLink(void* pLink, DWORD dwArg2);  // 299
@@ -620,7 +620,7 @@ public:
     // +130 the available interactions (slots 89, 227 .. 229; sub_488AD0 / sub_488970).
     std::set<BYTE>      m_setInteraction;
     DWORD               m_dwEventResult;    // +13C slot 82, 1 after slot 0 / 80 / 81
-    BYTE                m_by140;            // +140
+    BYTE                m_byInUse;          // +140
     BYTE                m_pad141[3];        // +141
     CGObjEventHandlerList* m_pEventHandlerList; // +144 slots 78 .. 83
     DWORD               m_dwFortressID;     // +148 sub_486140

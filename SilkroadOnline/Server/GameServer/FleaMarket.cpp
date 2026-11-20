@@ -118,21 +118,21 @@ WORD FMARKET_SLOT::Set(CGObjPC* pOwner, BYTE byInvSlot, const FMARKET_INFO* pInf
     {
         wResult = 0x3C13;
     }
-    else if (GItem_Slot21(pGItem) == 1 && IsSlot303Flag2(pGItem))
+    else if (GItem_IsContainerSummonerItem(pGItem) == 1 && IsSlot303Flag2(pGItem))
     {
         wResult = 0x3C3A;
     }
-    else if (GItem_Slot284(pGItem) == 1 && GItem_498610(pGItem))
+    else if (GItem_IsDevilSpirit(pGItem) == 1 && GItem_498610(pGItem))
     {
         return 0x3C55;
     }
-    else if (!GItem_Slot49(pGItem) || GItem_Slot22(pGItem) == 1)
+    else if (!GItem_CanTrade(pGItem) || GItem_IsSpecialty(pGItem) == 1)
     {
         wResult = 0x3C2D;
     }
     else
     {
-        __int64 nItemSerial = GItem_Slot224(pGItem);
+        __int64 nItemSerial = GItem_GetID64(pGItem);
         pItem = pGItem;
         bySlot = byInvSlot;
         nSerial = nItemSerial;
@@ -262,7 +262,7 @@ void FMARKET_INFO::RelinkItems(CGObjPC* pOwner)
     {
         FMARKET_SLOT& slot = m_aSlot[i];
         CGItem* pItem = GObjChar_GetEquippedItem((CGObjChar*)pOwner, slot.bySlot);
-        if (pItem && GItem_Slot224(pItem) == slot.nSerial)
+        if (pItem && GItem_GetID64(pItem) == slot.nSerial)
             slot.pItem = pItem;
         else
             slot.pItem = NULL;
@@ -360,8 +360,8 @@ WORD CFleaMarket::SellFMarketItem(BYTE byIndex, CGObjPC* pBuyer)
     if (m_Trade.dw04 == 5 || m_Trade.dw00)
         return 0x3C2E;
 
-    GObjPC_Slot157(m_pOwner, 0x80, 0);
-    GObjPC_Slot157(pBuyer, 0x80, 0);
+    GObjPC_BackupData(m_pOwner, 0x80, 0);
+    GObjPC_BackupData(pBuyer, 0x80, 0);
     GObjPC_Slot426(m_pOwner);
     GObjPC_Slot426(pBuyer);
     m_Trade.Reset();
@@ -553,7 +553,7 @@ WORD CFleaMarket::OnChangeRequest(CMsg* pReq, CMsg* pAns)
             FMARKET_SLOT* pSlot = &m_Info.m_aSlot[byIndex];
             if (!pSlot->pItem)
                 return 0x3C10;
-            DWORD dwRefID = GItem_Slot1(pSlot->pItem);
+            DWORD dwRefID = GItem_GetRefObjID(pSlot->pItem);
             GetSingleton_CLogBuilder()->LogItem((CGObjChar*)m_pOwner, NULL, 0x49, byIndex,
                                                 pSlot->bySlot, 0, (__int64)dwRefID, NULL, NULL,
                                                 0);
@@ -668,11 +668,11 @@ void CFleaMarket::OnSold()
                 BSAssertFail();
                 continue;
             }
-            if (GItem_Slot46(pItem))
+            if (GItem_IsQuest_n_EventItem(pItem))
             {
-                GObjChar_Slot81((CGObjChar*)pBuyer, 0x21, 0, pItem);
+                GObjChar_RaiseEvent2((CGObjChar*)pBuyer, 0x21, 0, pItem);
                 if (pSeller)
-                    GObjChar_Slot81(pSeller, 0x21, 0, pItem);
+                    GObjChar_RaiseEvent2(pSeller, 0x21, 0, pItem);
             }
         }
     }
@@ -685,8 +685,8 @@ void CFleaMarket::OnSold()
     WriteBYTE(pMsg, byIndex);
     if (pBuyer)
     {
-        if (GObjChar_GetSlot71((CGObjChar*)pBuyer) == 4
-            || !GObjChar_GetSlot71((CGObjChar*)pBuyer))
+        if (GObjChar_GetJobState((CGObjChar*)pBuyer) == 4
+            || !GObjChar_GetJobState((CGObjChar*)pBuyer))
             *pMsg << GObjPC_GetName(pBuyer);
         else
             *pMsg << GObjPC_GetName2(pBuyer);
@@ -728,11 +728,11 @@ void CFleaMarket::OnBought()
                 BSAssertFail();
                 continue;
             }
-            if (GItem_Slot46(pItem))
+            if (GItem_IsQuest_n_EventItem(pItem))
             {
-                GObjChar_Slot81((CGObjChar*)pBuyer, 0x21, 0, pItem);
+                GObjChar_RaiseEvent2((CGObjChar*)pBuyer, 0x21, 0, pItem);
                 if (pSeller)
-                    GObjChar_Slot81(pSeller, 0x21, 0, pItem);
+                    GObjChar_RaiseEvent2(pSeller, 0x21, 0, pItem);
             }
         }
     }
@@ -764,8 +764,8 @@ void CFleaMarket::OnBought()
     WriteBYTE(pMsg, byIndex);
     if (pBuyer)
     {
-        if (GObjChar_GetSlot71((CGObjChar*)pBuyer) == 4
-            || !GObjChar_GetSlot71((CGObjChar*)pBuyer))
+        if (GObjChar_GetJobState((CGObjChar*)pBuyer) == 4
+            || !GObjChar_GetJobState((CGObjChar*)pBuyer))
             *pMsg << GObjPC_GetName(pBuyer);
         else
             *pMsg << GObjPC_GetName2(pBuyer);

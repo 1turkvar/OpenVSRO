@@ -67,7 +67,7 @@ AQ_JOB_POOL_DECL(AQ_AvatarSpecial);
 // Provided by the item part (CGItem): the virtual slots the job calls.
 
 // slot 1 (+0x04)
-inline DWORD GItem_Slot1(CGItem* pItem)
+inline DWORD GItem_GetRefObjID(CGItem* pItem)
 {
     return GObj_Cast(pItem)->GetRefObjID();
 }

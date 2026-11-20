@@ -140,7 +140,7 @@ BOOL PCData_ApplyItemEntry(PCData* pData, CGItem* pItem);
 // Provided by the item part (CGItem)
 
 // CGItem slot 224 (+0x380): the 64-bit key of the item (its serial).
-inline __int64 GItem_Slot224(CGItem* pItem)
+inline __int64 GItem_GetID64(CGItem* pItem)
 {
     return GObj_Cast(pItem)->GetID64();
 }

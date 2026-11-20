@@ -28,7 +28,7 @@ public:
     // 0x49A990 (shared with CGItemContainer slot 0): CGItem::Reset.
     virtual void Reset();                                       // 0
     // 0x49A880: back into the pool; logs a second delete. *ppObj becomes NULL.
-    virtual void vf213(CGObj** ppObj);                          // 213
+    virtual void FreeToPool(CGObj** ppObj);                     // 213
     // 0x49A9A0 (shared with CGItemContainer slot 214): CGItem::Release.
     virtual void Release();                                     // 214
 
@@ -325,7 +325,7 @@ int GServiceItem_Slot28(CGServiceItem* pItem);
 DWORD GServiceItem_GetRemain(int nEndTime, int nNow);
 
 // Provided by GS35 .. GS41 (CGObjChar / CGObjPC) for slot 327.
-// CGObjChar slot 270 (+0x438); slot 271 (+0x43C): GObjChar_Slot271 (AQGameJobs.h).
+// CGObjChar slot 270 (+0x438); slot 271 (+0x43C): GObjChar_IsSilkPet (AQGameJobs.h).
 int GObjChar_Slot270(CGObj* pObj);
 // sub_4FC0C0 (the COS list +0x1CE8): GObjPC_FindPetByID (AQStorageUpdater.h).
 

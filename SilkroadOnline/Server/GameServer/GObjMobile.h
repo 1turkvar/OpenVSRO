@@ -43,19 +43,19 @@ public:
     virtual void Release();                                 // 214
     // CGObjMobile::vf215 (0x48B4D0): the speeds of the reference object, a random direction,
     // run.
-    virtual void vf215();                                   // 215
+    virtual void PostInitialize();                          // 215
     // CGObjMobile::vf230 (0x48BA10): the direction, and the angle of a move by command.
     virtual void SetDirection(float fAngle);                // 230
     // CGObjMobile::vf231 (0x48B660): CGObj::MoveToPlace; a moving object stops (unless 2).
     virtual int MoveToPlace(GOBJ_PLACE place, BYTE byReason); // 231
     // CGObjMobile::vf291 (0x48B5D0): a byte from the message; 3 reads the move (with the speed
     // mode) and refreshes its mover.
-    virtual BYTE vf291(CMsg* pMsg);                         // 291
+    virtual BYTE ReadMoveState(CMsg* pMsg);                 // 291
     // CGObjMobile::vf292 (0x48B570): 2 / 3 write the position (+0xB4), then the byte; 3 the
     // move with the speed mode.
-    virtual void vf292(CMsg* pMsg, BYTE byValue);           // 292
+    virtual void WriteMoveState(CMsg* pMsg, BYTE byValue);  // 292
     // CGObjMobile::vf293 (0x48B630): CGObj::vf293, then the move.
-    virtual void vf293(CByteStream* pStream, int nMode);    // 293
+    virtual void WriteStateToStream(CByteStream* pStream, int nMode); // 293
 
     // CGObjMobile::vf300 (0x48B730): both movers stop (by destination first) facing the angle;
     // the second argument is not used.

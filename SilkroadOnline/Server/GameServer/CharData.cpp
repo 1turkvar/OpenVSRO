@@ -202,7 +202,7 @@ void CharDataVector_Release(std::vector<CharData>* pVector)
 // sub_4316F0
 BOOL PCData_ApplyItemEntry(PCData* pData, CGItem* pItem)
 {
-    __int64 nKey = GItem_Slot224(pItem);
+    __int64 nKey = GItem_GetID64(pItem);
     PCData::ItemEntryMap::iterator it = pData->m_mapItemEntry.find(nKey);
     if (it == pData->m_mapItemEntry.end())
         return TRUE;

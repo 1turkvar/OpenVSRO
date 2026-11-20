@@ -239,7 +239,7 @@ void CGame::ExpelObjectsOfWorld(const DWORD* pdwWorldRegion)
         CGObj* pObj = (CGObj*)(pLink - 0x178);
         GObjChar_GetPosition((CGObjChar*)pObj, &pos);
         if (*(DWORD*)&pos == *pdwWorldRegion)
-            GObj_Slot124(pObj, 3, 0xFF, 0.0f);
+            GObj_SetLifeState(pObj, 3, 0xFF, 0.0f);
     }
     for (GameItemMap::iterator it = m_mapItem.begin(); it != m_mapItem.end(); ++it)
     {
@@ -248,7 +248,7 @@ void CGame::ExpelObjectsOfWorld(const DWORD* pdwWorldRegion)
         {
             const BYTE* pData = GObj_Field34_18(pObj);
             if (pData)
-                GObj_Slot124(pObj, 2, 0xFF, *(const float*)(pData + 0x84));
+                GObj_SetLifeState(pObj, 2, 0xFF, *(const float*)(pData + 0x84));
         }
     }
     for (BYTE* pLink = GObjList_Begin(&g_GObjListB); pLink; pLink = GObjList_Next(&g_GObjListB))
@@ -256,7 +256,7 @@ void CGame::ExpelObjectsOfWorld(const DWORD* pdwWorldRegion)
         CGObj* pObj = (CGObj*)(pLink - 0x14C);
         GObjChar_GetPosition((CGObjChar*)pObj, &pos);
         if (*(DWORD*)&pos == *pdwWorldRegion)
-            GObj_Slot124(pObj, 3, 0xFF, 0.0f);
+            GObj_SetLifeState(pObj, 3, 0xFF, 0.0f);
     }
 }
 
@@ -271,8 +271,8 @@ CGObj* Game_FindListBObject(const DWORD* pdwWorldRegion, int nValue)
     {
         CGObj* pObj = (CGObj*)(pLink - 0x14C);
         GObjChar_GetPosition((CGObjChar*)pObj, &pos);
-        if (*(DWORD*)&pos == *pdwWorldRegion && GObj_Slot256(pObj) == 1 &&
-            GObj_Slot233(pObj) == nValue)
+        if (*(DWORD*)&pos == *pdwWorldRegion && GObj_IsEventZone(pObj) == 1 &&
+            GObj_GetEventZoneID(pObj) == nValue)
         {
             return pObj;
         }

@@ -440,7 +440,7 @@ int CLobby::OnPCLeftWorld(CGObjPC* pPC)
     }
 
     if (pPC)
-        GObjPC_Slot157(pPC, -1, 0);
+        GObjPC_BackupData(pPC, -1, 0);
     CMsg* pMsg = g_pBSNet->AllocMsg(FALSE);
     pMsg->SetOpcode(GS_MSG_LOGOUT_LOBBY_ACK);
     BYTE byResult = 4;

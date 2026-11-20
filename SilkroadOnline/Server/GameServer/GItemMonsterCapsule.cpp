@@ -35,7 +35,7 @@ CGObj* GObjPool_New3_2_2()
 }
 
 // CGItemMonsterCapsule::vf213 (0x493A50)
-void CGItemMonsterCapsule::vf213(CGObj** ppObj)
+void CGItemMonsterCapsule::FreeToPool(CGObj** ppObj)
 {
     GObjPool_Delete(s_Pool, ppObj, "CGItemMonsterCapsule");
 }

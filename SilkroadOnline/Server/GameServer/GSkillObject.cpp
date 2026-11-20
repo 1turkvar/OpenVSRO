@@ -90,7 +90,7 @@ void CGSkillObject::Reset()
     m_Link.Link();
 }
 
-void CGSkillObject::vf213(CGObj** ppObj)
+void CGSkillObject::FreeToPool(CGObj** ppObj)
 {
     GObjPool_Delete(g_SkillObjectPool, ppObj, "CGSkillObject");
 }
@@ -178,7 +178,7 @@ void CGSkillObject::WriteToStream(CByteStream* pStream, int nMode)
     m_pRecord->Write(pStream, nMode);
     pStream->Write<WORD>(0x54);
     pStream->Write<DWORD>(m_dwSkillID);
-    vf293(pStream, nMode);
+    WriteStateToStream(pStream, nMode);
 }
 
 // CGSkillObject::vf211 (0x48CEA0)
@@ -193,7 +193,7 @@ void CGSkillObject::Update(float fElapsed)
         return;
     }
 
-    if ((GObj_Cast(pCaster)->vf250() || GObj_Cast(pCaster)->vf252()) &&
+    if ((GObj_Cast(pCaster)->IsSiegeStructType2() || GObj_Cast(pCaster)->IsSiegeStructType4()) &&
         GObjChar_Slot405(pCaster) == 1)
     {
         // The caster cannot keep the object up: the buffs of the targets end.

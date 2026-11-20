@@ -355,7 +355,7 @@ const std::map<DWORD, const BYTE*>& GameReferenceData_GetSilkmallEntries(CGameRe
 void GameMsg_416D00(CMsg* pMsg);                                // 0x3122 (GS4)
 void GameMsg_644FA0(CFlagWorldManager* pMgr, CMsg* pMsg);       // 0x34B1
 void Manager_D6A9B0_OnMsg(CManager_D6A9B0* pMgr, DWORD dwValue, BYTE byValue);  // 0x34BA
-void GameMsg_4190C0(CMsg* pMsg);                                // 0x34BB (in edi)
+void GameMsg_34BB_SpawnMonster(CMsg* pMsg);                     // 0x34BB (in edi)
 void GameMsg_667760(CBattleArenaManager* pMgr, CMsg* pMsg);     // 0x34D2
 void GameMsg_66F3D0(CServerEvent_Middleman* pMgr, CMsg* pMsg);  // 0x34F2
 void GameMsg_41B320(CMsg* pMsg);                                // 0x34FE
@@ -373,7 +373,7 @@ void GameMsg_416BD0(CMsg* pMsg);                                // 0x3C04 (GS4)
 void GameMsg_5F7B50(CGameWorldMgr* pMgr, CMsg* pMsg);           // 0x3C15 (manager in ebx)
 void GameMsg_5E0190(CTrainingCampManager* pMgr, CMsg* pMsg);    // 0x3C80
 void GameMsg_4187C0(CMsg* pMsg);                                // 0x3C90 (GS4)
-void GameMsg_4188E0(CMsg* pMsg);                                // 0x3C92 (GS4)
+void GameMsg_3C92_ChinsTombGate(CMsg* pMsg);                    // 0x3C92 (GS4)
 void GameMsg_419390(CMsg* pMsg);                                // 0x3CC3
 void GameMsg_419900(CMsg* pMsg);                                // 0x3CDE
 void GameMsg_41B220(CMsg* pMsg);                                // 0x3CE8
@@ -386,7 +386,7 @@ void GameMsg_645910(CFlagWorldManager* pMgr, CMsg* pMsg);       // 0xB4B0
 void __stdcall GameMsg_667B40(CBattleArenaManager* pMgr, CMsg* pMsg);  // 0xB4D0 (msg in eax)
 void GameMsg_5F7730(CGameWorldMgr* pMgr, CMsg* pMsg);           // 0xBC10
 void GameMsg_419520(CMsg* pMsg);                                // 0xBCDC
-void GameMsg_41A9C0(CMsg* pMsg);                                // 0xBCE6
+void GameMsg_BCE6_TempleTeleport(CMsg* pMsg);                   // 0xBCE6
 void GameMsg_41B3C0(CMsg* pMsg);                                // 0xBD1B
 // The 0x3167 packet: the entry of the silkmall (sub_865D50 gets the BYTE).
 void SilkmallChild_OnMsg(void* pChild, BYTE byValue);

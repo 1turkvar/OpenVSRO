@@ -31,7 +31,7 @@ class CGObjFactory;
 // Provided by GS34 / GS36 / GS41 (CGObj, CGObjChar, CGObjPC)
 
 // slot 157 (+0x274): called with (-1, 0) for every player when a server cord closes.
-inline void GObjPC_Slot157(CGObjPC* pPC, int nMinusOne, int nZero)
+inline void GObjPC_BackupData(CGObjPC* pPC, int nMinusOne, int nZero)
 {
     GObj_Cast(pPC)->BackupData(nMinusOne, nZero);
 }
@@ -88,8 +88,8 @@ BOOL GObjPC_Activate(CGObjPC* pPC);
 // goes to slot 172.
 float GObjPC_PrepareWorldEntry(CGObjPC* pPC);
 // slot 124 (+0x1F0) of any object (2 or 3, 0xFF, a time in seconds): the object is told to
-// leave (GObjChar_Slot124 of GameServerExtern.h is the same slot).
-inline void GObj_Slot124(CGObj* pObj, BYTE byValue, BYTE byFF, float f)
+// leave (GObjChar_SetLifeState of GameServerExtern.h is the same slot).
+inline void GObj_SetLifeState(CGObj* pObj, BYTE byValue, BYTE byFF, float f)
 {
     GObj_Cast(pObj)->SetLifeState(byValue, byFF, f);
 }
@@ -106,13 +106,13 @@ inline int GObj_IsChar(CGObj* pObj)
 }
 int GObjChar_Slot309(CGObjChar* pChar, const BYTE* pRef, DWORD dwValue);
 // slot 256 (+0x400) / slot 233 (+0x3A4) of the objects of list B (sub_418380).
-inline int GObj_Slot256(CGObj* pObj)
+inline int GObj_IsEventZone(CGObj* pObj)
 {
-    return GObj_Cast(pObj)->vf256();
+    return GObj_Cast(pObj)->IsEventZone();
 }
-inline int GObj_Slot233(CGObj* pObj)
+inline int GObj_GetEventZoneID(CGObj* pObj)
 {
-    return GObj_Cast(pObj)->vf233();
+    return GObj_Cast(pObj)->GetEventZoneID();
 }
 // slot 58 (+0xE8): the code name of the object (NULL without one).
 inline const char* GObj_GetCodeName(CGObj* pObj)
@@ -174,11 +174,11 @@ inline CCmdSrcNet* GObjPC_GetCmdSource(CGObjPC* pPC)
     return *(CCmdSrcNet**)((BYTE*)pPC + 0x188);
 }
 // slot 145 (+0x244, 0x20000) / slot 72 (+0x120): the 0x7030 relay is dropped when one is set.
-inline int GObjPC_Slot145(CGObjPC* pPC, DWORD dwFlag)
+inline int GObjPC_QB_IsBlocked(CGObjPC* pPC, DWORD dwFlag)
 {
     return GObj_Cast(pPC)->QB_IsBlocked(dwFlag);
 }
-inline BYTE GObjPC_Slot72(CGObjPC* pPC)
+inline BYTE GObjPC_GetTeleportState(CGObjPC* pPC)
 {
     return GObj_Cast(pPC)->GetTeleportState();
 }

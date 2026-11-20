@@ -187,7 +187,7 @@ BOOL TRADE_INFO::VerifyLoadedItemValidity() const
             CGItem* pItem = Storage_FindItemByDBID(pInventory, pEntry->m_n10);
             if (!pItem)
                 return FALSE;
-            if (GItem_Slot224(pItem) != pEntry->m_n10)
+            if (GItem_GetID64(pItem) != pEntry->m_n10)
                 return FALSE;
 
             // A pet summon item (TypeID 3/2/1/1 or 3/2/1/2, not bionic) whose pet is out.
@@ -549,7 +549,7 @@ WORD CTradeMgr::Exchange(CGObjPC* pPC)
         int nOther = i == 0;
         CGObjPC* pSidePC = (CGObjPC*)Game_FindObjectByID(pTrade->aSide[i].dwID);
         apPC[i] = pSidePC;
-        GObjPC_Slot157(pSidePC, 0x80, 0);
+        GObjPC_BackupData(pSidePC, 0x80, 0);
         unsigned int nEmpty = (unsigned int)GStorage_CountEmptySlot(
             (CGStorage*)GObjPC_GetInventory(pSidePC), 13, -1);
         if (nEmpty < pTrade->aSide[nOther].listItem.size())
@@ -712,10 +712,10 @@ WORD CTradeMgr::OnExchanged(DWORD dwTradeID)
                 if (!pInventory)
                     BSAssertFail();
                 CGItem* pItem = Storage_FindItemByDBID(pInventory, pEntry->m_n10);
-                if (pItem && GItem_Slot46(pItem))
+                if (pItem && GItem_IsQuest_n_EventItem(pItem))
                 {
                     for (int i = 0; i < 2; ++i)
-                        GObjChar_Slot81(apChar[i], 0x21, 0, pItem);
+                        GObjChar_RaiseEvent2(apChar[i], 0x21, 0, pItem);
                 }
             }
         }
@@ -845,7 +845,7 @@ WORD CTradeMgr::AddTradeItem(CGObjPC* pPC, BYTE bySlot, BYTE* pbyIndex)
         return 0x181F;
 
     CGItem* pItem = GStorage_GetItem((CGStorage*)GObjPC_GetInventory(pPC), bySlot);
-    if (pTrade->HasItem(dwID, GItem_Slot224(pItem)))
+    if (pTrade->HasItem(dwID, GItem_GetID64(pItem)))
         return 0x182D;
     if (bySlot < 13)
         return 0x1806;
@@ -861,7 +861,7 @@ WORD CTradeMgr::AddTradeItem(CGObjPC* pPC, BYTE bySlot, BYTE* pbyIndex)
         return 0x1820;
     if (GStorage_CountEmptySlot((CGStorage*)GObjPC_GetInventory(pOther), 13, -1) < nCount + 1)
         return 0x1836;
-    if (GItem_Slot22(pItem))
+    if (GItem_IsSpecialty(pItem))
         return 0x1850;
 
     // The original sets the vftable, the slot and the DBID only; +04, +09 and +0C stay unset.
@@ -869,7 +869,7 @@ WORD CTradeMgr::AddTradeItem(CGObjPC* pPC, BYTE bySlot, BYTE* pbyIndex)
     if (pEntry)
     {
         pEntry->m_bySlot = bySlot;
-        pEntry->m_n10 = GItem_Slot224(pItem);
+        pEntry->m_n10 = GItem_GetID64(pItem);
     }
     pTrade->AddItem(dwID, pEntry, pbyIndex);
     if (*pbyIndex == 0xFF || *pbyIndex >= 12)
@@ -925,7 +925,7 @@ WORD CTradeMgr::RemoveTradeItem(CGObjPC* pPC, BYTE byIndex)
                   nDBID);
         BSAssertFail();
     }
-    DWORD dwRefID = GItem_Slot1(pItem);
+    DWORD dwRefID = GItem_GetRefObjID(pItem);
     BYTE bySlot = Storage_FindItemSlot(pInventory, pItem);
     wResult = SendSideItems(pTrade, dwID, 1);
     if (wResult != 1)

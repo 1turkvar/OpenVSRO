@@ -92,7 +92,7 @@ BOOL AQ_SlotUpdater::Init(STORAGE_UPDATE* pUpdate)
         }
         BYTE byOperation = m_Update.m_byOperation;
         if ((byOperation == 16 || byOperation == 17 || byOperation == 18 || byOperation == 19 ||
-             byOperation == 20) && !GObjChar_GetSlot11((CGObjChar*)pOwner))
+             byOperation == 20) && !GObjChar_IsCOS((CGObjChar*)pOwner))
         {
             nLine = 2330;
             goto LogFailure;
@@ -125,7 +125,7 @@ BOOL AQ_SlotUpdater::Init(STORAGE_UPDATE* pUpdate)
         case 28:
             // A stack that is not full yet keeps no statement.
             pItem = GObjChar_GetEquippedItem((CGObjChar*)pOwner, m_Update.m_bySlot);
-            if (pItem && !GItem_Slot47(pItem) && !GItem_Slot46(pItem) && !GItem_Slot259(pItem) &&
+            if (pItem && !GItem_IsCashItem(pItem) && !GItem_IsQuest_n_EventItem(pItem) && !GItem_IsGoldType1(pItem) &&
                 GItem_Slot314(pItem) < GItem_GetMaxStack(pItem))
             {
                 pItem = NULL;
@@ -370,7 +370,7 @@ BOOL AQ_StorageUpdaterForPacakageItem::Init(STORAGE_UPDATE* pUpdate)
     {
         BYTE byOperation = m_Update.m_byOperation;
         if ((byOperation == 16 || byOperation == 17 || byOperation == 18 || byOperation == 19 ||
-             byOperation == 20) && !GObjChar_GetSlot11((CGObjChar*)pOwner))
+             byOperation == 20) && !GObjChar_IsCOS((CGObjChar*)pOwner))
         {
             nLine = 2653;
             goto LogFailure;

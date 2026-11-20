@@ -54,14 +54,14 @@ BOOL CGItemStorage::Initialize(DWORD dwWorldLayer, DWORD dwGameID, CInstanceObj*
     return CGItem::Initialize(dwWorldLayer, dwGameID, pRecord, dwArg4, dwArg5) == 1;
 }
 
-void CGItemStorage::vf213(CGObj** ppObj)
+void CGItemStorage::FreeToPool(CGObj** ppObj)
 {
     CGObj* pObj = *ppObj;
     if (!pObj)
         return;
-    if (pObj->m_by140)
+    if (pObj->m_byInUse)
     {
-        pObj->m_by140 = 0;
+        pObj->m_byInUse = 0;
         pObj->Release();
         g_GItemStoragePool.Free((CGItemStorage*)pObj);
     }
@@ -114,7 +114,7 @@ CGObj* GObjPool_New3_2_3()
 {
     CGItemStorage* pObj = g_GItemStoragePool.Alloc();
     pObj->Reset();
-    pObj->m_by140 = 1;
+    pObj->m_byInUse = 1;
     return pObj;
 }
 

@@ -29,7 +29,7 @@ public:
     virtual BOOL Initialize(DWORD dwWorldLayer, DWORD dwGameID, CInstanceObj* pRecord,
                             DWORD dwArg4, DWORD dwArg5);                    // 212
     // CGItemEquip::vf213 (0x495A30)
-    virtual void vf213(CGObj** ppObj);                                      // 213
+    virtual void FreeToPool(CGObj** ppObj);                                 // 213
     // CGItemEquip::vf214 (0x495BE0)
     virtual void Release();                                                 // 214
     // CGItemEquip::vf300 (0x495910): the item has magic parameters.

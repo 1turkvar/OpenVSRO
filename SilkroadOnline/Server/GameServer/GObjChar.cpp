@@ -117,13 +117,13 @@ BOOL CGObjChar::Initialize(DWORD dwWorldLayer, DWORD dwGameID, CInstanceObj* pRe
         m_Scheduler.Add(this, 600.0f, &CGObjChar::OnSchedule600s);
         m_Scheduler.Add(this, 10.0f, &CGObjChar::OnSchedule10s);
     }
-    else if (vf271() == 1 || IsMercenary() == 1)
+    else if (IsSilkPet() == 1 || IsMercenary() == 1)
     {
         m_Scheduler.Add(this, 30.0f, &CGObjChar::OnSchedule30s);
-        if (vf271())
+        if (IsSilkPet())
             m_Scheduler.Add(this, 1.0f, &CGObjChar::OnSchedule1s);
     }
-    else if (vf270())
+    else if (IsGoldPet())
     {
         m_Scheduler.Add(this, 1.0f, &CGObjChar::OnSchedule1s);
     }
@@ -467,7 +467,7 @@ BYTE CGObjChar::SendVitalChange()
         return byChanged;
 
     BYTE byMode = 0;
-    if (vf240())
+    if (IsMonsterType5())
     {
         // +0x1CAC / +0x1CCC of the derived object.
         if ((*((BYTE*)this + 0x1CAC) & 4) && *((BYTE*)this + 0x1CCC) == 1)
@@ -616,7 +616,7 @@ int CGObjChar::vf319(int nArg1, int nArg2, int nArg3, int nArg4, int nArg5)
     return WorldContextController_Slot10(pController, this, nArg1, nArg2, nArg3, nArg4, nArg5);
 }
 
-void CGObjChar::vf219()
+void CGObjChar::Despawn()
 {
     void* pController = m_WorldContext.m_pController;
     if (!pController)
@@ -841,9 +841,9 @@ BOOL CGObjChar::EnterWorld(DWORD dwWorldRegion, GOBJ_PLACE place, GOBJ_PLACE pla
     return bResult;
 }
 
-void CGObjChar::vf215()
+void CGObjChar::PostInitialize()
 {
-    CGObjMobile::vf215();
+    CGObjMobile::PostInitialize();
     m_nLastHP = GetCurHP();
     m_nLastMP = GetCurMP();
 }
@@ -952,19 +952,19 @@ void CGObjChar::SendParam140()
     GObj_SendToRegion(this, pMsg);
 }
 
-BYTE CGObjChar::vf291(CMsg* pMsg)
+BYTE CGObjChar::ReadMoveState(CMsg* pMsg)
 {
-    return CGObjMobile::vf291(pMsg);
+    return CGObjMobile::ReadMoveState(pMsg);
 }
 
-void CGObjChar::vf292(CMsg* pMsg, BYTE byValue)
+void CGObjChar::WriteMoveState(CMsg* pMsg, BYTE byValue)
 {
-    CGObjMobile::vf292(pMsg, byValue);
+    CGObjMobile::WriteMoveState(pMsg, byValue);
 }
 
-void CGObjChar::vf293(CByteStream* pStream, int nMode)
+void CGObjChar::WriteStateToStream(CByteStream* pStream, int nMode)
 {
-    CGObjMobile::vf293(pStream, nMode);
+    CGObjMobile::WriteStateToStream(pStream, nMode);
     float fWalk;
     float fRun;
     if (IsPC() && GObjPC_HasFixedSpeed(this) == 1)
@@ -1257,7 +1257,7 @@ BOOL CGObjChar::IsAwayFromLastPlace(float fDist)
 
 void CGObjChar::UpdateStates()
 {
-    if (!m_by140)
+    if (!m_byInUse)
     {
         LogPrintf(0x2000001, "[ObjChar] Valid Error!!!");
         return;
@@ -1608,7 +1608,7 @@ int CGObjChar::vf309(const DWORD* pTarget, int nFlag)
     if (!g_pGame)
         BSAssertFail();
     CGObj* pObj = Game_FindListBObject((const DWORD*)&pos, pTarget[0]);
-    if (pObj && pObj->vf256() == 1 && ((CGObjChar*)pObj)->vf307() == 1)
+    if (pObj && pObj->IsEventZone() == 1 && ((CGObjChar*)pObj)->vf307() == 1)
     {
         StopMove(GetMoveAngle(), 1);
         return 1;

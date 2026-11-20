@@ -100,7 +100,7 @@ void CGObjMobile::Release()
     CGObj::Release();
 }
 
-void CGObjMobile::vf215()
+void CGObjMobile::PostInitialize()
 {
     const RefObjCommon* pRef = m_pRecord->m_pRefObj;
     m_fWalkSpeed = (float)(pRef ? pRef->Speed1 : 0);
@@ -130,7 +130,7 @@ int CGObjMobile::MoveToPlace(GOBJ_PLACE place, BYTE byReason)
     return nResult;
 }
 
-BYTE CGObjMobile::vf291(CMsg* pMsg)
+BYTE CGObjMobile::ReadMoveState(CMsg* pMsg)
 {
     BYTE byValue = pMsg->ReadForwardOnly<BYTE>();
     if (byValue == 3)
@@ -146,7 +146,7 @@ BYTE CGObjMobile::vf291(CMsg* pMsg)
     return byValue;
 }
 
-void CGObjMobile::vf292(CMsg* pMsg, BYTE byValue)
+void CGObjMobile::WriteMoveState(CMsg* pMsg, BYTE byValue)
 {
     if (byValue == 2 || byValue == 3)
         m_WorldContext.m_Context40.Write(pMsg);
@@ -155,9 +155,9 @@ void CGObjMobile::vf292(CMsg* pMsg, BYTE byValue)
         MoveInfo_Write(&m_Move, pMsg, TRUE);
 }
 
-void CGObjMobile::vf293(CByteStream* pStream, int nMode)
+void CGObjMobile::WriteStateToStream(CByteStream* pStream, int nMode)
 {
-    CGObj::vf293(pStream, nMode);
+    CGObj::WriteStateToStream(pStream, nMode);
     MoveInfo_WriteToStream(pStream, &m_Move);
 }
 

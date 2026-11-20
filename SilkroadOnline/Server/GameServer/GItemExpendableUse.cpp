@@ -472,9 +472,9 @@ WORD GItemExpendable_UseReturnScroll(CMsg* pMsg, CGObjPC* pPC, int nParam0, int 
     pMgr = GetSingleton_CGameWorldMgr();
     if (GameWorldMgr_Sub5F6C90(pMgr, *(const DWORD*)GObjPC_GetPosition(pPC, &pos)))
         return 6266;
-    if (GObjPC_Slot145(pPC, 0x20000))
+    if (GObjPC_QB_IsBlocked(pPC, 0x20000))
         return 6239;
-    if (GObjPC_Slot72(pPC))
+    if (GObjPC_GetTeleportState(pPC))
         return 6237;
     if (GObjPC_StateBlock(pPC)[0x0C] == 2)
         return 6261;
@@ -542,9 +542,9 @@ WORD GItemExpendable_UseReturnScroll(CMsg* pMsg, CGObjPC* pPC, int nParam0, int 
 WORD GItemExpendable_UseResurrectScroll(CGObjPC* pPC, int nParam0, int nParam1,
                                         const std::string* pDesc2, const std::string* pDesc3)
 {
-    if (GObjPC_Slot145(pPC, 0x20000))
+    if (GObjPC_QB_IsBlocked(pPC, 0x20000))
         return 6239;
-    if (GObjPC_Slot72(pPC))
+    if (GObjPC_GetTeleportState(pPC))
         return 6237;
     if (GObjPC_StateBlock(pPC)[0x0C] == 2)
         return 6261;
