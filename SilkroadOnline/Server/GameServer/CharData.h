@@ -37,23 +37,23 @@ public:
 
 public:
     CDBRecord*      m_pRecord;      // +04 CInstancePC (slot 1), a COS (slot 7) or a fortress
-    ValueVector     m_vec08;        // +08
+    ValueVector     m_vecInventorySlot; // +08
     CDBRecordList   m_listItem;     // +18 slot 4 (CInstanceItem)
-    ValueVector     m_vec24;        // +24
-    CDBRecordList   m_list34;       // +34 slot 4 (CInstanceItem): the avatar inventory (kind 5)
-    CDBRecordList   m_list40;       // +40 back to the table of its first record
+    ValueVector     m_vecAvatarSlot; // +24
+    CDBRecordList   m_listAvatarItem; // +34 slot 4 (CInstanceItem): the avatar inventory (kind 5)
+    CDBRecordList   m_listTimedJob; // +40 back to the table of its first record
     DWORD           m_dw4C;         // +4C
-    DWORD           m_dw50;         // +50
+    DWORD           m_dwSummonerGameID; // +50
     CDBRecordList   m_listBindingOption;    // +54 slot 0x33 (CInstanceBindingOptionWithItem)
     CDBRecordList   m_listRentItemInfo;     // +60 slot 0x34 (CInstanceRentItemInfo)
 };
 
 C_ASSERT(FIELD_OFFSET(CharData, m_pRecord) == 0x04);
-C_ASSERT(FIELD_OFFSET(CharData, m_vec08) == 0x08);
+C_ASSERT(FIELD_OFFSET(CharData, m_vecInventorySlot) == 0x08);
 C_ASSERT(FIELD_OFFSET(CharData, m_listItem) == 0x18);
-C_ASSERT(FIELD_OFFSET(CharData, m_vec24) == 0x24);
-C_ASSERT(FIELD_OFFSET(CharData, m_list34) == 0x34);
-C_ASSERT(FIELD_OFFSET(CharData, m_list40) == 0x40);
+C_ASSERT(FIELD_OFFSET(CharData, m_vecAvatarSlot) == 0x24);
+C_ASSERT(FIELD_OFFSET(CharData, m_listAvatarItem) == 0x34);
+C_ASSERT(FIELD_OFFSET(CharData, m_listTimedJob) == 0x40);
 C_ASSERT(FIELD_OFFSET(CharData, m_dw4C) == 0x4C);
 C_ASSERT(FIELD_OFFSET(CharData, m_listBindingOption) == 0x54);
 C_ASSERT(FIELD_OFFSET(CharData, m_listRentItemInfo) == 0x60);
@@ -101,8 +101,8 @@ public:
     CDBRecordList   m_listStaticAvatar;     // +90 slot 0x13 (CInstanceStaticAvatar)
     CDBRecordList   m_listGameWorldData;    // +9C slot 0x1A (CCharInstanceGameWorldData)
     CharDataVector  m_vecCharData;          // +A8 (CharDataVector_Release)
-    DWORD           m_dwB8;                 // +B8 the gold of a chest load (__int64, low part)
-    DWORD           m_dwBC;                 // +BC (high part)
+    DWORD           m_dwGoldLow;            // +B8 the gold of a chest load (__int64, low part)
+    DWORD           m_dwGoldHigh;           // +BC (high part)
     CDBRecord*      m_pTrijob;              // +C0 slot 0x1F (CInstanceCharTrijob)
     CDBRecordList   m_listClientConfig;     // +C4 slot 0x21 (CInstanceClientConfig)
     CDBRecord*      m_pChestInfo;           // +D0 slot 0x2F (CInstanceChestInfo)
@@ -114,7 +114,7 @@ public:
 C_ASSERT(FIELD_OFFSET(PCData, m_listSkill) == 0x6C);
 C_ASSERT(FIELD_OFFSET(PCData, m_listStaticAvatar) == 0x90);
 C_ASSERT(FIELD_OFFSET(PCData, m_vecCharData) == 0xA8);
-C_ASSERT(FIELD_OFFSET(PCData, m_dwB8) == 0xB8);
+C_ASSERT(FIELD_OFFSET(PCData, m_dwGoldLow) == 0xB8);
 C_ASSERT(FIELD_OFFSET(PCData, m_listClientConfig) == 0xC4);
 C_ASSERT(FIELD_OFFSET(PCData, m_pChestInfo) == 0xD0);
 C_ASSERT(FIELD_OFFSET(PCData, m_mapItemEntry) == 0xD4);

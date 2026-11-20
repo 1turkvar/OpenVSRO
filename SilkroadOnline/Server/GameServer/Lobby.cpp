@@ -45,7 +45,7 @@ LobbyEntry::LobbyEntry()
     m_dwPrepareTick = 0;
     m_dwLastTick = 0;
     m_dwPartyID = 0;
-    m_dw14C = 0;
+    m_dwPartyMatchingID = 0;
 }
 
 // sub_436FB0
@@ -309,7 +309,7 @@ void CLobby::OnCharDataLoadingCompleted(AQ_CharDataLoader* pLoader, BOOL bSuccee
                 {
                     CMsg* pMsg = pEntry->m_pMsg;
                     pEntry->m_dwPartyID = pMsg->ReadForwardOnly<DWORD>();
-                    pEntry->m_dw14C = pMsg->ReadForwardOnly<DWORD>();
+                    pEntry->m_dwPartyMatchingID = pMsg->ReadForwardOnly<DWORD>();
                 }
                 pEntry->m_pPC = pPC;
                 pData->Clear();

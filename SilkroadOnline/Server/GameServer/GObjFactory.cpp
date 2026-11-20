@@ -17,7 +17,7 @@
 #include "ServerCommon/RefDataObj.h"
 #include "ServerCommon/ShardDB.h"
 
-extern int g_nC82540;   // GameConfig.cpp: the object counts of the dump are kept
+extern int g_bGObjCountEnabled; // GameConfig.cpp: the object counts of the dump are kept
 
 CGObjFactory* g_pGObjFactory = NULL;
 
@@ -94,7 +94,7 @@ int* GObjFactory_FindCounter(CGObjFactory* pFactory, CGObj* pObj)
 
 void GObjFactory_CountCreate(CGObjFactory* pFactory, CGObj* pObj)
 {
-    if (!g_nC82540 || !pObj)
+    if (!g_bGObjCountEnabled || !pObj)
         return;
     int* pnCount = GObjFactory_FindCounter(pFactory, pObj);
     if (pnCount)
@@ -103,7 +103,7 @@ void GObjFactory_CountCreate(CGObjFactory* pFactory, CGObj* pObj)
 
 void GObjFactory_CountRelease(CGObjFactory* pFactory, CGObj* pObj)
 {
-    if (!g_nC82540 || !pObj || !pObj->m_pRecord || pObj->IsSkillObject() == 1)
+    if (!g_bGObjCountEnabled || !pObj || !pObj->m_pRecord || pObj->IsSkillObject() == 1)
         return;
     int* pnCount = GObjFactory_FindCounter(pFactory, pObj);
     if (pnCount)
@@ -277,12 +277,12 @@ DWORD GObjFactory_Release(CGObjFactory* pFactory, CGObj* pObj)
     return dwGameID;
 }
 
-// sub_489A10 (__stdcall; CGameServer::vf15): with g_nC82540 set, the object counts against the
+// sub_489A10 (__stdcall; CGameServer::vf15): with g_bGObjCountEnabled set, the object counts against the
 // record usage of their instance tables (a mismatch is logged as an error), then the usage of
 // every other instance table.
 void GObjFactory_Dump(CGObjFactory* pFactory)
 {
-    if (!g_nC82540)
+    if (!g_bGObjCountEnabled)
         return;
 
     std::string strUnused;

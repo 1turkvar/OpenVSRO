@@ -131,9 +131,9 @@ private:
     // OnUnhandledMsg handlers of this part (GameMsg.cpp)
     void OnShardMsg(CMsg* pMsg);                // sub_414890 (0xB808, game in edi)
     void OnShardMsg_AA00(CMsg* pMsg);           // sub_414930
-    void OnShardMsg_300C(CMsg* pMsg);           // sub_414970 (unique monsters)
-    void OnShardMsg_7025(CMsg* pMsg, WORD wOpcode);     // sub_414E40 (0x7025 / 0xB025)
-    void OnShardMsg_B010(CMsg* pMsg);           // sub_4152E0
+    void OnShardMsg_300C_Notice(CMsg* pMsg);    // sub_414970 (unique monsters)
+    void OnShardMsg_7025_Chat(CMsg* pMsg, WORD wOpcode); // sub_414E40 (0x7025 / 0xB025)
+    void OnShardMsg_B010_GMCommandAck(CMsg* pMsg); // sub_4152E0
     // sub_4154D0 (packet in ecx, game pushed): the GM commands 0x780B (GameGM.cpp).
     void OnGMCommand(CMsg* pMsg);
 
@@ -157,7 +157,7 @@ public:
     GamePCNameMap           m_mapPCByName;      // +2240
     GamePCNameMap           m_mapPCByName2;     // +2268
     GamePCMap               m_mapPCByJID;       // +2290
-    GamePCMap               m_map229C;          // +229C the players by CharID
+    GamePCMap               m_mapPCByCharID;    // +229C the players by CharID
     GamePCMap               m_map22A8;          // +22A8 by object ID, players of slot 335
     GameObjectMap           m_mapObject;        // +22B4
     DWORD                   m_dw22DC;           // +22DC

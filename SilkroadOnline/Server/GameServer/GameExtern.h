@@ -99,7 +99,7 @@ extern const char*  g_pszLatestCodename;        // 0xC825CC
 extern char         g_szGameDataPath[];         // 0xD6769C
 extern WORD         g_wGameServerIndex;         // 0xC82514
 extern BYTE*        g_pC82794;                  // 0xC82794 (DWORD +0xC4 gets bit 4)
-// g_nC82540, g_bDisplayWindowUpdate, g_dwC82570, GameConfig_GetValue and GameConfig_LoadRates
+// g_bGObjCountEnabled, g_bDisplayWindowUpdate, g_bEnableScheduleJobLogFatal, GameConfig_GetValue and GameConfig_LoadRates
 // (sub_427050): GameConfig.h.
 // sub_4B3960 (GParamKeeper.cpp): the parameter definitions into g_mapParamDef.
 void GameInit_ParamDefs();
@@ -185,13 +185,13 @@ extern CManager_D6A9A0* g_pManager_D6A9A0;      // 0xD6A9A0
 extern CManager_D6A998* g_pManager_D6A998;      // 0xD6A998
 extern CLobby*          g_pLobby;               // 0xD6A900 (Lobby.cpp)
 
-GAME_SINGLETON_GETTER(CManager_D6A998, GetSingleton_D6A998, g_pManager_D6A998)         // 0x41CE60
-GAME_SINGLETON_GETTER(CManager_D6A9A0, GetSingleton_D6A9A0, g_pManager_D6A9A0)         // 0x41CE80
+GAME_SINGLETON_GETTER(CManager_D6A998, GetSingleton_CMessengerMgr, g_pManager_D6A998)  // 0x41CE60
+GAME_SINGLETON_GETTER(CManager_D6A9A0, GetSingleton_CVoteManager, g_pManager_D6A9A0)   // 0x41CE80
 GAME_SINGLETON_GETTER(CTrainingCampManager, GetSingleton_CTrainingCampManager,
                       g_pTrainingCampManager)                                           // 0x41CEA0
 GAME_SINGLETON_GETTER(CDisplayWindowGame, GetSingleton_CDisplayWindowGame,
                       g_pDisplayWindowGame)                                             // 0x41CEC0
-GAME_SINGLETON_GETTER(CManager_D6A98C, GetSingleton_D6A98C, g_pManager_D6A98C)         // 0x41CEE0
+GAME_SINGLETON_GETTER(CManager_D6A98C, GetSingleton_CCallUserMgr, g_pManager_D6A98C)   // 0x41CEE0
 GAME_SINGLETON_GETTER(CSilkmall, GetSingleton_CSilkmall, g_pSilkmall)                  // 0x41D050
 GAME_SINGLETON_GETTER(CFlagWorldManager, GetSingleton_CFlagWorldManager,
                       g_pFlagWorldManager)                                              // 0x41D090
@@ -352,42 +352,42 @@ const std::map<DWORD, const BYTE*>& GameReferenceData_GetSilkmallEntries(CGameRe
 // takes the packet in is noted where it is not the first argument; the managers are the ones
 // the dispatcher fetches before the call.
 
-void GameMsg_416D00(CMsg* pMsg);                                // 0x3122 (GS4)
+void GameMsg_3122_PlayTime(CMsg* pMsg);                         // 0x3122 (GS4)
 void GameMsg_644FA0(CFlagWorldManager* pMgr, CMsg* pMsg);       // 0x34B1
 void Manager_D6A9B0_OnMsg(CManager_D6A9B0* pMgr, DWORD dwValue, BYTE byValue);  // 0x34BA
 void GameMsg_34BB_SpawnMonster(CMsg* pMsg);                     // 0x34BB (in edi)
 void GameMsg_667760(CBattleArenaManager* pMgr, CMsg* pMsg);     // 0x34D2
 void GameMsg_66F3D0(CServerEvent_Middleman* pMgr, CMsg* pMsg);  // 0x34F2
-void GameMsg_41B320(CMsg* pMsg);                                // 0x34FE
-void GameMsg_41B420(CMsg* pMsg);                                // 0x3542
+void GameMsg_34FE_ScheduleNotify(CMsg* pMsg);                   // 0x34FE
+void GameMsg_3542_SiegeFortressIntroduction(CMsg* pMsg);        // 0x3542
 void GameMsg_5BEB80(CPartyManager* pMgr, CMsg* pMsg);           // 0x3864
 void __stdcall GameMsg_5BA170(CMsg* pMsg);                      // 0x3833 (manager 0xD6A98C)
 void GameMsg_62EE90(CSiegeFortressMgr* pMgr, CMsg* pMsg);       // 0x385F
-void GameMsg_416DB0(CMsg* pMsg);                                // 0x38E9 (GS4)
+void GameMsg_38E9_SpecialGoodsSale(CMsg* pMsg);                 // 0x38E9 (GS4)
 void GameMsg_5C9BD0(CGuildManager* pMgr, CMsg* pMsg);           // 0x38F5
 void GameMsg_5E8140(CManager_D6A9A0* pMgr, CMsg* pMsg);         // 0x3908
 void GameMsg_5D7D20(CMsg* pMsg);                                // 0x3B07 (manager 0xD6A998)
-void GameMsg_4169D0(CMsg* pMsg);                                // 0x3C01 (GS4)
-void GameMsg_416AD0(CMsg* pMsg);                                // 0x3C03 (GS4)
-void GameMsg_416BD0(CMsg* pMsg);                                // 0x3C04 (GS4)
+void GameMsg_3C01_AuthorizeFailed(CMsg* pMsg);                  // 0x3C01 (GS4)
+void GameMsg_3C03_ShardTime(CMsg* pMsg);                        // 0x3C03 (GS4)
+void GameMsg_3C04_Punishment(CMsg* pMsg);                       // 0x3C04 (GS4)
 void GameMsg_5F7B50(CGameWorldMgr* pMgr, CMsg* pMsg);           // 0x3C15 (manager in ebx)
 void GameMsg_5E0190(CTrainingCampManager* pMgr, CMsg* pMsg);    // 0x3C80
-void GameMsg_4187C0(CMsg* pMsg);                                // 0x3C90 (GS4)
+void GameMsg_OnChangeExpRatioEvent(CMsg* pMsg);                 // 0x3C90 (GS4)
 void GameMsg_3C92_ChinsTombGate(CMsg* pMsg);                    // 0x3C92 (GS4)
-void GameMsg_419390(CMsg* pMsg);                                // 0x3CC3
+void GameMsg_3CC3_SuspectedUser(CMsg* pMsg);                    // 0x3CC3
 void GameMsg_419900(CMsg* pMsg);                                // 0x3CDE
-void GameMsg_41B220(CMsg* pMsg);                                // 0x3CE8
+void GameMsg_3CE8_GameWorldRemainTime(CMsg* pMsg);              // 0x3CE8
 void GameMsg_648360(CMsg* pMsg);                                // 0x74B7 (flag world, in edi)
 void GameMsg_667E60(CMsg* pMsg);                                // 0x74D1 (battle arena, in edi)
-void GameMsg_415EB0(CMsg* pMsg);                                // 0x7C00
-void GameMsg_4185A0(CMsg* pMsg);                                // 0x7C85 (GS4)
-void GameMsg_4186D0(CMsg* pMsg);                                // 0xB11B (GS4)
+void GameMsg_7C00_AuthorizeReq(CMsg* pMsg);                     // 0x7C00
+void GameMsg_7C85_MentorExpBuff(CMsg* pMsg);                    // 0x7C85 (GS4)
+void GameMsg_B11B_RelayToClient(CMsg* pMsg);                    // 0xB11B (GS4)
 void GameMsg_645910(CFlagWorldManager* pMgr, CMsg* pMsg);       // 0xB4B0
 void __stdcall GameMsg_667B40(CBattleArenaManager* pMgr, CMsg* pMsg);  // 0xB4D0 (msg in eax)
 void GameMsg_5F7730(CGameWorldMgr* pMgr, CMsg* pMsg);           // 0xBC10
-void GameMsg_419520(CMsg* pMsg);                                // 0xBCDC
+void GameMsg_BCDC_AssociationReputation(CMsg* pMsg);            // 0xBCDC
 void GameMsg_BCE6_TempleTeleport(CMsg* pMsg);                   // 0xBCE6
-void GameMsg_41B3C0(CMsg* pMsg);                                // 0xBD1B
+void GameMsg_BD1B_InstanceEnterCheckAck(CMsg* pMsg);            // 0xBD1B
 // The 0x3167 packet: the entry of the silkmall (sub_865D50 gets the BYTE).
 void SilkmallChild_OnMsg(void* pChild, BYTE byValue);
 // sub_5F8620: the packet to every player of the game worlds.

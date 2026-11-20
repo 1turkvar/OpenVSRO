@@ -121,16 +121,16 @@ public:
         return m_pMainTask;
     }
 
-    GS_MSG_HANDLER(OnMsg_6208);
-    GS_MSG_HANDLER(OnMsg_7802);
-    GS_MSG_HANDLER(OnMsg_7803);
-    GS_MSG_HANDLER(OnMsg_3012);
-    GS_MSG_HANDLER(OnMsg_7804);
-    GS_MSG_HANDLER(OnMsg_3C06);
-    GS_MSG_HANDLER(OnMsg_34B6);
-    GS_MSG_HANDLER(OnMsg_6903);
-    GS_MSG_HANDLER(OnMsg_3D02);
-    GS_MSG_HANDLER(OnMsg_3510);
+    GS_MSG_HANDLER(OnSwitchSessionReq);
+    GS_MSG_HANDLER(OnPrepareUserReq);
+    GS_MSG_HANDLER(OnEnterGameReq);
+    GS_MSG_HANDLER(OnReadyToPlay);
+    GS_MSG_HANDLER(OnLogoutReq);
+    GS_MSG_HANDLER(OnShardInfo);
+    GS_MSG_HANDLER(OnResetClientAck);
+    GS_MSG_HANDLER(OnBillingExtra);
+    GS_MSG_HANDLER(OnRelayMsgToClient);
+    GS_MSG_HANDLER(OnOpenMarketSoldItemNotice);
 
     CGame& GetGame()                            { return m_Game; }
     CLobby& GetLobby()                          { return m_Lobby; }

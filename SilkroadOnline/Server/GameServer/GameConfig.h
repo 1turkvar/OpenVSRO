@@ -25,12 +25,12 @@ extern int      g_bFormulaDebugMessage;         // 0xC82530 ShowFormulaDetail ==
 extern int      g_bDisplayWindowUpdate;         // 0xC82534 ShowGameServerDisplay == 1
 extern WORD     g_wGiantMonsterSpawnRatio;      // 0xC82538 (default 14)
 extern float    g_fPCSpeedRatio;                // 0xC8253C PCSpeedRatio, 1.0 .. 3.0
-extern int      g_nC82540;                      // 0xC82540 (1)
+extern int      g_bGObjCountEnabled;            // 0xC82540 (1)
 extern DWORD    g_dwC82544;                     // 0xC82544 (0)
 extern int      g_bWinterEvent2009;             // 0xC82564 WINTER_EVENT_2009 == EVENT_ON
-extern float    g_fC82568;                      // 0xC82568 (0)
-extern float    g_fC8256C;                      // 0xC8256C (0)
-extern DWORD    g_dwC82570;                     // 0xC82570 EnableScheduleJobLogFatal >= 1
+extern float    g_fServerEventExpBonus;         // 0xC82568 (0)
+extern float    g_fServerEventSPBonus;          // 0xC8256C (0)
+extern DWORD    g_bEnableScheduleJobLogFatal;   // 0xC82570 EnableScheduleJobLogFatal >= 1
 
 // sub_426410 (shard info in eax): TRUE when a battle arena kind (random, party, guild, job) is
 // enabled.

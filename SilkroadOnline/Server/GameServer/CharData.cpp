@@ -31,7 +31,7 @@ CharData::CharData()
 {
     m_pRecord = NULL;
     m_dw4C = 0;
-    m_dw50 = 0;
+    m_dwSummonerGameID = 0;
 }
 
 // CharData::dtor (0x426570): the call of slot 2 is direct, as in any destructor.
@@ -44,13 +44,13 @@ CharData::~CharData()
 void CharData::Clear()
 {
     m_pRecord = NULL;
-    m_vec08.clear();
+    m_vecInventorySlot.clear();
     m_listItem.clear();
-    m_vec24.clear();
-    m_list34.clear();
+    m_vecAvatarSlot.clear();
+    m_listAvatarItem.clear();
     m_dw4C = 0;
-    m_dw50 = 0;
-    m_list40.clear();
+    m_dwSummonerGameID = 0;
+    m_listTimedJob.clear();
     m_listBindingOption.clear();
     m_listRentItemInfo.clear();
 }
@@ -58,7 +58,7 @@ void CharData::Clear()
 // CharData::vf03 (0x424810)
 BOOL CharData::IsEmpty()
 {
-    return m_pRecord == NULL && m_vec08.empty() && m_listItem.empty() && m_listBindingOption.empty();
+    return m_pRecord == NULL && m_vecInventorySlot.empty() && m_listItem.empty() && m_listBindingOption.empty();
 }
 
 // CharData::vf02 (0x430EB0)
@@ -82,21 +82,21 @@ void CharData::Release()
             pTable->FreeRecord(m_pRecord);
         m_pRecord = NULL;
     }
-    if (m_list40.size())
+    if (m_listTimedJob.size())
     {
-        CDBTable* pTable = m_list40.front()->GetOwner();
+        CDBTable* pTable = m_listTimedJob.front()->GetOwner();
         if (pTable)
-            CDBObjectList_DetachAndClear(&m_list40, pTable);
-        m_list40.clear();
+            CDBObjectList_DetachAndClear(&m_listTimedJob, pTable);
+        m_listTimedJob.clear();
     }
-    m_vec08.erase(m_vec08.begin(), m_vec08.end());
+    m_vecInventorySlot.erase(m_vecInventorySlot.begin(), m_vecInventorySlot.end());
     ReleaseRecords(m_listItem, 4);
     ReleaseRecords(m_listBindingOption, 0x33);
     ReleaseRecords(m_listRentItemInfo, 0x34);
-    m_vec24.erase(m_vec24.begin(), m_vec24.end());
-    m_list34.clear();
+    m_vecAvatarSlot.erase(m_vecAvatarSlot.begin(), m_vecAvatarSlot.end());
+    m_listAvatarItem.clear();
     m_dw4C = 0;
-    m_dw50 = 0;
+    m_dwSummonerGameID = 0;
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -104,8 +104,8 @@ void CharData::Release()
 
 PCData::PCData()
 {
-    m_dwB8 = 0;
-    m_dwBC = 0;
+    m_dwGoldLow = 0;
+    m_dwGoldHigh = 0;
     m_pChestInfo = NULL;
 }
 
@@ -125,8 +125,8 @@ void PCData::Clear()
     m_listQuest.clear();
     m_listGameWorldData.clear();
     m_vecCharData.clear();
-    m_dwB8 = 0;
-    m_dwBC = 0;
+    m_dwGoldLow = 0;
+    m_dwGoldHigh = 0;
     m_pChestInfo = NULL;
     m_mapItemEntry.clear();
     m_listCollectionBook.clear();
@@ -134,9 +134,9 @@ void PCData::Clear()
 
 BOOL PCData::IsEmpty()
 {
-    return m_pRecord == NULL && m_vec08.empty() && m_listItem.empty() &&
+    return m_pRecord == NULL && m_vecInventorySlot.empty() && m_listItem.empty() &&
            m_listBindingOption.empty() && m_listSkill.empty() && m_listSkillMastery.empty() &&
-           m_dwB8 == 0 && m_dwBC == 0;
+           m_dwGoldLow == 0 && m_dwGoldHigh == 0;
 }
 
 // PCData::vf02 (0x431080)
@@ -151,8 +151,8 @@ void PCData::Release()
     ReleaseRecords(m_listStaticAvatar, 0x13);
     ReleaseRecords(m_listClientConfig, 0x21);
     CharDataVector_Release(&m_vecCharData);
-    m_dwB8 = 0;
-    m_dwBC = 0;
+    m_dwGoldLow = 0;
+    m_dwGoldHigh = 0;
     if (m_pChestInfo)
     {
         CDBTable* pTable = GetSingleton_CShardDB()->GetTable(0x2F);

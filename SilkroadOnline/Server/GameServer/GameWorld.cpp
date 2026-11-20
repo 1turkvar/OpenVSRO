@@ -63,7 +63,7 @@ BOOL CGame::EnterWorld(LobbyEntry* pEntry)
 
     if (pEntry->m_byMode == 2 || pEntry->m_byMode == 3)
         PartyManager_RejoinParty(GetSingleton_CPartyManager(), pEntry->m_dwPartyID, pPC);
-    *(DWORD*)((BYTE*)pPC + 0x1CD0) = pEntry->m_dw14C;
+    *(DWORD*)((BYTE*)pPC + 0x1CD0) = pEntry->m_dwPartyMatchingID;
 
     BYTE byFlag = pEntry->GetEnterFlag();
     if (!GObj_EnterWorld((CGObj*)pPC, dwWorldRegion, place, place, fEntry, byFlag))
@@ -83,7 +83,7 @@ BOOL CGame::EnterWorld(LobbyEntry* pEntry)
         return FALSE;
     }
 
-    MapInsertIfAbsent(m_map229C, GObjPC_GetCharID(pPC), pPC);
+    MapInsertIfAbsent(m_mapPCByCharID, GObjPC_GetCharID(pPC), pPC);
     MapInsertIfAbsent(m_mapPCByJID, pEntry->m_Info.dwJID, pPC);
     AddObject((CGObj*)pPC, *(DWORD*)((BYTE*)pPC + 8));
     m_mapPCByName.insert(GamePCNameMap::value_type(strName, pPC));
@@ -136,7 +136,7 @@ int CGame::OnPCDisconnected(CGObjPC* pPC)
     GetSingleton_CGameWorldMgr();
     GameWorldMgr_OnPCLeave(pPC);
 
-    MapDetachValue(m_map229C, GObjPC_GetCharID(pPC));
+    MapDetachValue(m_mapPCByCharID, GObjPC_GetCharID(pPC));
     MapDetachValue(m_mapPCByJID, dwJID);
     MapDetachValue(m_mapObject, dwID);
     MapDetachValue(m_map22A8, dwID);

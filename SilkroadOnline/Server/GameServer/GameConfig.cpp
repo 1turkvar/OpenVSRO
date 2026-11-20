@@ -20,12 +20,12 @@ int     g_bFormulaDebugMessage = 0;
 int     g_bDisplayWindowUpdate = 0;
 WORD    g_wGiantMonsterSpawnRatio = 0;
 float   g_fPCSpeedRatio = 0.0f;
-int     g_nC82540 = 0;
+int     g_bGObjCountEnabled = 0;
 DWORD   g_dwC82544 = 0;
 int     g_bWinterEvent2009 = 0;
-float   g_fC82568 = 0.0f;
-float   g_fC8256C = 0.0f;
-DWORD   g_dwC82570 = 0;
+float   g_fServerEventExpBonus = 0.0f;
+float   g_fServerEventSPBonus = 0.0f;
+DWORD   g_bEnableScheduleJobLogFatal = 0;
 
 // sub_426B00
 const char* GameConfig_GetValue(const char* pszName)
@@ -90,7 +90,7 @@ void GameConfig_LoadRates()
     g_fDropItemRatio = 1.0f;
     g_fDropGoldAmountCoef = 1.0f;
     g_fHwanGainFactor = 100.0f;
-    g_nC82540 = 1;
+    g_bGObjCountEnabled = 1;
     g_bDisplayWindowUpdate = 0;
     g_wGiantMonsterSpawnRatio = 14;
     g_fPCSpeedRatio = 1.0f;
@@ -142,11 +142,11 @@ void GameConfig_LoadRates()
         LogPrintf(0x2000000, "There is no %s info !!! is it ok?", "WINTER_EVENT_2009");
     }
 
-    g_fC8256C = 0.0f;
-    g_fC82568 = 0.0f;
+    g_fServerEventSPBonus = 0.0f;
+    g_fServerEventExpBonus = 0.0f;
     pszValue = GameConfig_GetValue("EnableScheduleJobLogFatal");
     if (pszValue)
-        g_dwC82570 = atol(pszValue) >= 1;
+        g_bEnableScheduleJobLogFatal = atol(pszValue) >= 1;
     char* pszFee = (char*)GameConfig_GetValue("SET_FEE_RATE");
     if (pszFee)
     {

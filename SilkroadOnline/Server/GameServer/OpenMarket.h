@@ -294,7 +294,7 @@ public:
     // is received (operation 1).
     void OnReceiptReq(DWORD dwObjectID, CMsg* pMsg);
 
-    // sub_479F00 (packet in ecx, player pushed; CMainProcess::OnMsg_3510 asserts the manager
+    // sub_479F00 (packet in ecx, player pushed; CMainProcess::OnOpenMarketSoldItemNotice asserts the manager
     // first): COpenMarketMgr::OnRELAY_OPEN_MARKET_SOLD_ITEM_NOTICE. Every entry (PersnalID, a
     // DWORD that is not used, status, end time) updates a goods on sale of the player; the
     // 0x350D answer lists them. An unknown goods or one not on sale is logged and disconnects

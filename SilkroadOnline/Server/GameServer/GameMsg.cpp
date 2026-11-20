@@ -20,7 +20,7 @@ void CGame::OnUnhandledMsg(CMsg* pMsg)
         switch (pMsg->GetOpcode())
         {
         case 0x3122:
-            GameMsg_416D00(pMsg);
+            GameMsg_3122_PlayTime(pMsg);
             break;
         case 0x3167:
         {
@@ -63,16 +63,16 @@ void CGame::OnUnhandledMsg(CMsg* pMsg)
             GameMsg_66F3D0(GetSingleton_CServerEventMiddleman(), pMsg);
             break;
         case 0x34FE:
-            GameMsg_41B320(pMsg);
+            GameMsg_34FE_ScheduleNotify(pMsg);
             break;
         case 0x3542:
-            GameMsg_41B420(pMsg);
+            GameMsg_3542_SiegeFortressIntroduction(pMsg);
             break;
         case 0x3809:
             m_Map.OnShardMsg(pMsg);                         // sub_414880
             break;
         case 0x3833:
-            GetSingleton_D6A98C();
+            GetSingleton_CCallUserMgr();
             GameMsg_5BA170(pMsg);
             break;
         case 0x385F:
@@ -82,26 +82,26 @@ void CGame::OnUnhandledMsg(CMsg* pMsg)
             GameMsg_5BEB80(GetSingleton_CPartyManager(), pMsg);
             break;
         case 0x38E9:
-            GameMsg_416DB0(pMsg);
+            GameMsg_38E9_SpecialGoodsSale(pMsg);
             break;
         case 0x38F5:
             GameMsg_5C9BD0(GetSingleton_CGuildManager(), pMsg);
             break;
         case 0x3908:
-            GameMsg_5E8140(GetSingleton_D6A9A0(), pMsg);
+            GameMsg_5E8140(GetSingleton_CVoteManager(), pMsg);
             break;
         case 0x3B07:
-            GetSingleton_D6A998();
+            GetSingleton_CMessengerMgr();
             GameMsg_5D7D20(pMsg);
             break;
         case 0x3C01:
-            GameMsg_4169D0(pMsg);
+            GameMsg_3C01_AuthorizeFailed(pMsg);
             break;
         case 0x3C03:
-            GameMsg_416AD0(pMsg);
+            GameMsg_3C03_ShardTime(pMsg);
             break;
         case 0x3C04:
-            GameMsg_416BD0(pMsg);
+            GameMsg_3C04_Punishment(pMsg);
             break;
         case 0x3C15:
             GameMsg_5F7B50(GetSingleton_CGameWorldMgr(), pMsg);
@@ -110,19 +110,19 @@ void CGame::OnUnhandledMsg(CMsg* pMsg)
             GameMsg_5E0190(GetSingleton_CTrainingCampManager(), pMsg);
             break;
         case 0x3C90:
-            GameMsg_4187C0(pMsg);
+            GameMsg_OnChangeExpRatioEvent(pMsg);
             break;
         case 0x3C92:
             GameMsg_3C92_ChinsTombGate(pMsg);
             break;
         case 0x3CC3:
-            GameMsg_419390(pMsg);
+            GameMsg_3CC3_SuspectedUser(pMsg);
             break;
         case 0x3CDE:
             GameMsg_419900(pMsg);
             break;
         case 0x3CE8:
-            GameMsg_41B220(pMsg);
+            GameMsg_3CE8_GameWorldRemainTime(pMsg);
             break;
         case 0x74B7:
             GetSingleton_CFlagWorldManager();
@@ -136,13 +136,13 @@ void CGame::OnUnhandledMsg(CMsg* pMsg)
             OnGMCommand(pMsg);
             break;
         case 0x7C00:
-            GameMsg_415EB0(pMsg);
+            GameMsg_7C00_AuthorizeReq(pMsg);
             break;
         case 0x7C85:
-            GameMsg_4185A0(pMsg);
+            GameMsg_7C85_MentorExpBuff(pMsg);
             break;
         case 0xB11B:
-            GameMsg_4186D0(pMsg);
+            GameMsg_B11B_RelayToClient(pMsg);
             break;
         case 0xB4B0:
             GameMsg_645910(GetSingleton_CFlagWorldManager(), pMsg);
@@ -167,13 +167,13 @@ void CGame::OnUnhandledMsg(CMsg* pMsg)
             GameMsg_5F7730(GetSingleton_CGameWorldMgr(), pMsg);
             break;
         case 0xBCDC:
-            GameMsg_419520(pMsg);
+            GameMsg_BCDC_AssociationReputation(pMsg);
             break;
         case 0xBCE6:
             GameMsg_BCE6_TempleTeleport(pMsg);
             break;
         case 0xBD1B:
-            GameMsg_41B3C0(pMsg);
+            GameMsg_BD1B_InstanceEnterCheckAck(pMsg);
             break;
         default:
             m_CmdDispatcher.Dispatch(pMsg);
@@ -203,18 +203,18 @@ void CGame::OnShardMsg(CMsg* pMsg)
         OnShardMsg_AA00(pMsg);
         break;
     case 0x300C:
-        OnShardMsg_300C(pMsg);
+        OnShardMsg_300C_Notice(pMsg);
         break;
     case 0xB010:
-        OnShardMsg_B010(pMsg);
+        OnShardMsg_B010_GMCommandAck(pMsg);
         break;
     case 0x7025:
     case 0xB025:
-        OnShardMsg_7025(pMsg, wOpcode);
+        OnShardMsg_7025_Chat(pMsg, wOpcode);
         break;
     case 0xB832:
         // Only the getter of the manager 0xD6A98C is left.
-        GetSingleton_D6A98C();
+        GetSingleton_CCallUserMgr();
         break;
     }
 }
@@ -234,7 +234,7 @@ void CGame::OnShardMsg_AA00(CMsg* pMsg)
 
 // sub_414970: a unique monster appeared (0xC05) or was killed (0xC06), or a notice (0xC16);
 // the packet goes to every player and the first two are logged.
-void CGame::OnShardMsg_300C(CMsg* pMsg)
+void CGame::OnShardMsg_300C_Notice(CMsg* pMsg)
 {
     CMsg* pOut;
     WORD wSubOpcode = pMsg->ReadForwardOnly<WORD>();
@@ -302,7 +302,7 @@ void CGame::OnShardMsg_300C(CMsg* pMsg)
 
 // sub_414E40: the messenger of the shard manager. 0x7025: a notice to everybody (6 / 7) or a
 // message to one player (2); 0xB025: the answer to a player's message.
-void CGame::OnShardMsg_7025(CMsg* pMsg, WORD wOpcode)
+void CGame::OnShardMsg_7025_Chat(CMsg* pMsg, WORD wOpcode)
 {
     BYTE byType;
     if (wOpcode == 0x7025)
@@ -393,7 +393,7 @@ void CGame::OnShardMsg_7025(CMsg* pMsg, WORD wOpcode)
 }
 
 // sub_4152E0: the answer of a GM request of the player (1: a text; 8 / 31: move the player).
-void CGame::OnShardMsg_B010(CMsg* pMsg)
+void CGame::OnShardMsg_B010_GMCommandAck(CMsg* pMsg)
 {
     DWORD dwJID = pMsg->ReadForwardOnly<DWORD>();
     WORD wType = pMsg->ReadForwardOnly<WORD>();

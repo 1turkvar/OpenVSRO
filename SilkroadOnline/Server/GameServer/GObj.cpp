@@ -44,7 +44,7 @@ CGObjPC* Game_FindPCByJID(DWORD dwJID)
 
 CGObjPC* Game_FindPCByCharID(DWORD dwCharID)
 {
-    return MapFindValue(GetSingleton_CGame()->m_map229C, dwCharID);
+    return MapFindValue(GetSingleton_CGame()->m_mapPCByCharID, dwCharID);
 }
 
 CGObjPC* Game_FindPCByName(const char* pszName)

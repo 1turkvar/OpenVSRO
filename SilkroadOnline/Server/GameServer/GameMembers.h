@@ -42,7 +42,7 @@ C_ASSERT(sizeof(CMap) == 0x28);
 
 // ---------------------------------------------------------------------------------------------
 // The object factory (CGame + 0xA0, 0x44 bytes; GObjFactory.cpp): the game IDs of the objects
-// and, with g_nC82540 set, the object counts of the dump.
+// and, with g_bGObjCountEnabled set, the object counts of the dump.
 
 // The game ID allocator of the factory (+4, 0x2C bytes; ctor sub_489500, dtor sub_489670).
 class CGObjIDAllocator

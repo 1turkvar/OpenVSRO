@@ -742,7 +742,7 @@ void CGItemExpendable::UseGuildItem(WORD* pwResult, CMsg* pMsg)
         }
         __int64 nID64 = GetSerial();
         if (GObjPC_RegisterTimedJob(pPC, 2, 3, nValue, pRef->ID, 0, 0, 0, 0, nID64, 0) == 1 &&
-            Manager_D6A98C_Sub5B9E00(GetSingleton_D6A98C(), pPC))
+            Manager_D6A98C_Sub5B9E00(GetSingleton_CCallUserMgr(), pPC))
         {
             *pwResult = 1;
             GetSingleton_CLogBuilder()->LogChar(NULL, pPC, 0x51, 0, 0);

@@ -155,8 +155,8 @@ BOOL DB_Select_CharCollectionBook(PCData* pData, DWORD dwCharID);
 // sub_44A9D0 (__stdcall): the vector resized to the number of slot records (new values 0),
 // then the slot (CInstanceSlot slot 9) of every record by its position.
 void SlotList_ToVector(CDBRecordList* pSlots, CharData::ValueVector* pVector);
-// sub_44A9A0 (flag in eax, data in edx, list in ecx): SlotList_ToVector into pData->m_vec08
-// (bAvatar 0) or pData->m_vec24 (bAvatar 1); any other value asserts.
+// sub_44A9A0 (flag in eax, data in edx, list in ecx): SlotList_ToVector into pData->m_vecInventorySlot
+// (bAvatar 0) or pData->m_vecAvatarSlot (bAvatar 1); any other value asserts.
 void CharData_SetItemSlots(int bAvatar, CharData* pData, CDBRecordList* pSlots);
 // sub_44A830 (__stdcall): the same code as SlotList_ToVector for the vector of a linked storage
 // entry.

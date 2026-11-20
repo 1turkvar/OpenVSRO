@@ -733,7 +733,7 @@ BOOL CGame::Initialize()
     g_wGameServerIndex = Game_GetGameServerIndex(g_pSelfBody->wID);
     GameInit_ParamDefs();
     GameConfig_LoadRates();
-    if (g_pC82794 && g_nC82540 == 1)
+    if (g_pC82794 && g_bGObjCountEnabled == 1)
         *(DWORD*)(g_pC82794 + 0xC4) |= 4;
 
     if (g_GameBufferLarge.pData)
@@ -874,7 +874,7 @@ BOOL CGame::Initialize()
     GObj_OnTownGuardCreated((CGObj*)m_pTownGuard);
     charData.Clear();
 
-    g_dwD16208 = g_dwC82570;
+    g_dwD16208 = g_bEnableScheduleJobLogFatal;
     GameInit_9757C0(g_D161F4);
     GameInit_676490(g_D161F4);
 

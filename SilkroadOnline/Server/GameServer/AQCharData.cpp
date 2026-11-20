@@ -124,7 +124,7 @@ bool AQ_CharDataLoader::OnComplete()
         if (!m_listMemo.size())
             return true;
         CMessenger_GS* pMessenger =
-            Manager_D6A998_FindMessenger(GetSingleton_D6A998(), m_dwJID, 0);
+            Manager_D6A998_FindMessenger(GetSingleton_CMessengerMgr(), m_dwJID, 0);
         if (pMessenger && Messenger_TakeMemos(&m_listMemo, pMessenger))
         {
             Messenger_OnMemosLoaded(pMessenger);
@@ -428,7 +428,7 @@ BOOL CharData_LoadStorage(int nKind, CharData* pData, DWORD dwStorageID)
     }
 
     CDBRecordList* pItemList =
-        nKind == CHAR_STORAGE_AVATAR ? &pData->m_list34 : &pData->m_listItem;
+        nKind == CHAR_STORAGE_AVATAR ? &pData->m_listAvatarItem : &pData->m_listItem;
     if (!SelectIntoOrRelease(pItemTable, szSql, pItemList))
         return FALSE;
     if (!SelectIntoOrRelease(pBindingTable, szBindingSql, &pData->m_listBindingOption))
@@ -611,7 +611,7 @@ bool AQ_CharDataLoader::LoadCOS(CDBRecordList* pCOSList, BOOL bLoadInventory)
                     return false;
                 }
             }
-            if (!CharData_LoadTimedJobForPet(&m_Data.m_vecCharData.at(i).m_list40, pCOS->ID, 1))
+            if (!CharData_LoadTimedJobForPet(&m_Data.m_vecCharData.at(i).m_listTimedJob, pCOS->ID, 1))
             {
                 // BUG(GS-182): as above.
                 CDBObjectList_DetachAndClear(&listCOS, pCOSTable);
@@ -729,7 +729,7 @@ bool AQ_CharDataLoader::Execute()
                 nLine = 834;
                 goto LFailAssert;
             }
-            pTable->SelectWhere(szSql, 1, &m_Data.m_list40, 0);
+            pTable->SelectWhere(szSql, 1, &m_Data.m_listTimedJob, 0);
 
             // The static avatar (0x13) must not be empty.
             InterlockedIncrement(&g_lQueryCount);
@@ -854,8 +854,8 @@ bool AQ_CharDataLoader::Execute()
                 LogPrintf(0x2000000, "DB Query Error(%d): %s", nResult, szSql);
                 return false;
             }
-            m_Data.m_dwB8 = (DWORD)nGold;
-            m_Data.m_dwBC = (DWORD)(nGold >> 32);
+            m_Data.m_dwGoldLow = (DWORD)nGold;
+            m_Data.m_dwGoldHigh = (DWORD)(nGold >> 32);
             if (!CharData_LoadStorage(CHAR_STORAGE_CHEST, &m_Data, m_dwJID))
                 return false;
             return LoadCOS(NULL, FALSE);
@@ -898,8 +898,8 @@ bool AQ_CharDataLoader::Execute()
                 LogPrintf(0x2000000, "DB Query Error(%d): %s", nResult, szSql);
                 return false;
             }
-            m_Data.m_dwB8 = (DWORD)nGold;
-            m_Data.m_dwBC = (DWORD)(nGold >> 32);
+            m_Data.m_dwGoldLow = (DWORD)nGold;
+            m_Data.m_dwGoldHigh = (DWORD)(nGold >> 32);
             if (!CharData_LoadStorage(CHAR_STORAGE_GUILD_CHEST, &m_Data, dwGuildID))
                 return false;
             return LoadCOS(NULL, FALSE);
@@ -1024,9 +1024,9 @@ void SlotList_ToVector(CDBRecordList* pSlots, CharData::ValueVector* pVector)
 void CharData_SetItemSlots(int bAvatar, CharData* pData, CDBRecordList* pSlots)
 {
     if (bAvatar == 0)
-        SlotList_ToVector(pSlots, &pData->m_vec08);
+        SlotList_ToVector(pSlots, &pData->m_vecInventorySlot);
     else if (bAvatar == 1)
-        SlotList_ToVector(pSlots, &pData->m_vec24);
+        SlotList_ToVector(pSlots, &pData->m_vecAvatarSlot);
     else
         BSAssertFail();
 }

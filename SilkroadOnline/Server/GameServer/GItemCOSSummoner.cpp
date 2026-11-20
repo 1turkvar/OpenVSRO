@@ -82,7 +82,7 @@ void CGItemCOSSummoner::WriteToStream(CByteStream* pStream, int nMode)
 
     // The timed jobs of the COS: category, job ID, remaining seconds; category 5 adds Data1 and
     // Data2 (the original calls GetData2 first).
-    CDBRecordList& listJob = m_CharData.m_list40;
+    CDBRecordList& listJob = m_CharData.m_listTimedJob;
     pStream->Write<BYTE>((BYTE)listJob.size());
     for (CDBRecordList::iterator it = listJob.begin(); it != listJob.end(); ++it)
     {
@@ -108,11 +108,11 @@ void CGItemCOSSummoner::WriteToStream(CByteStream* pStream, int nMode)
 // the avatar parts stay.
 void CGItemCOSSummoner::TakeCharData(CharData* pData)
 {
-    if (m_CharData.m_listItem.size() || m_CharData.m_vec08.size())
+    if (m_CharData.m_listItem.size() || m_CharData.m_vecInventorySlot.size())
         BSAssertFail();
     m_CharData.m_listItem = pData->m_listItem;
-    m_CharData.m_vec08 = pData->m_vec08;
-    m_CharData.m_list40 = pData->m_list40;
+    m_CharData.m_vecInventorySlot = pData->m_vecInventorySlot;
+    m_CharData.m_listTimedJob = pData->m_listTimedJob;
     m_CharData.m_listBindingOption = pData->m_listBindingOption;
     m_CharData.m_listRentItemInfo = pData->m_listRentItemInfo;
     pData->Clear();
@@ -147,7 +147,7 @@ void CGItemCOSSummoner::RefreshEngagedCOS(std::vector<CharData>* pvecData)
     CharData& data = (*pvecData)[i];
     m_CharData = data;
     data.Clear();
-    m_CharData.m_dw50 = m_dwGameID;
+    m_CharData.m_dwSummonerGameID = m_dwGameID;
 
     CInstanceCOS* pCOS = (CInstanceCOS*)m_CharData.m_pRecord;
     if (!(pCOS->State & 1) || !(pCOS->State & 2))
@@ -167,7 +167,7 @@ void CGItemCOSSummoner::RefreshEngagedCOS(std::vector<CharData>* pvecData)
     if (m_CharData.m_listItem.size())
     {
         CDBObjectList_DetachAndClear(&m_CharData.m_listItem, GetSingleton_CShardDB()->GetTable(4));
-        m_CharData.m_vec08.clear();
+        m_CharData.m_vecInventorySlot.clear();
     }
 }
 

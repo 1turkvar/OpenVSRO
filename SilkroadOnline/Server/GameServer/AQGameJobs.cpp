@@ -817,7 +817,7 @@ bool AQ_COSManipulator::Execute()
     }
 
 LoadTimedJob:
-    if (CharData_LoadTimedJobForPet(&m_Data.m_list40, (DWORD)m_dwTarget, 0))
+    if (CharData_LoadTimedJobForPet(&m_Data.m_listTimedJob, (DWORD)m_dwTarget, 0))
         return true;
     LogPrintf(0x2000000,
               "AQ_COSManipulator::DB Query Error For AQ_CharDataLoader::LoadTimedJobForPet");
@@ -888,7 +888,7 @@ BOOL AQ_COSManipulator::LoadStorage(CharData* pData, DWORD dwCOSID)
         return TRUE;
 
     InterlockedIncrement(&g_lQueryCount);
-    SlotList_ToVector(&listSlot, &pData->m_vec08);
+    SlotList_ToVector(&listSlot, &pData->m_vecInventorySlot);
     CDBObjectList_DetachAndClear(&listSlot, pSlotTable);
     if (!g_pShardDB)
         BSAssertFail();

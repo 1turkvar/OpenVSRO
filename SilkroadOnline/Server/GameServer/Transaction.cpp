@@ -934,17 +934,17 @@ trs_sm_messengerjob::~trs_sm_messengerjob()
 
 void trs_sm_messengerjob::OnTimeout()
 {
-    Manager_D6A998_OnTrsFailed(GetSingleton_D6A998(), this, 0x640A);
+    Manager_D6A998_OnTrsFailed(GetSingleton_CMessengerMgr(), this, 0x640A);
 }
 
 void trs_sm_messengerjob::OnFailure(WORD wError)
 {
-    Manager_D6A998_OnTrsFailed(GetSingleton_D6A998(), this, wError);
+    Manager_D6A998_OnTrsFailed(GetSingleton_CMessengerMgr(), this, wError);
 }
 
 void trs_sm_messengerjob::OnSuccess(CMsg* pMsg)
 {
-    Manager_D6A998_OnJobResult(GetSingleton_D6A998(), this, pMsg);
+    Manager_D6A998_OnJobResult(GetSingleton_CMessengerMgr(), this, pMsg);
 }
 
 int trs_sm_messengerjob::Request()

@@ -54,7 +54,7 @@ public:
     int             m_nState;                   // +144 -1 new, 0 loading, 1 prepared, 2 char
                                                 //      data sent, 3 from the world
     DWORD           m_dwPartyID;                // +148 the party of modes 2 and 3
-    DWORD           m_dw14C;                    // +14C copied to the player's +0x1CD0
+    DWORD           m_dwPartyMatchingID;        // +14C copied to the player's +0x1CD0
     DWORD           m_dwPrepareTick;            // +150 GetTickCount of the 0x7802
     DWORD           m_dwLastTick;               // +154 GetTickCount of the last step
 };
@@ -66,7 +66,7 @@ C_ASSERT(FIELD_OFFSET(LobbyEntry, m_pPC) == 0x138);
 C_ASSERT(FIELD_OFFSET(LobbyEntry, m_pMsg) == 0x13C);
 C_ASSERT(FIELD_OFFSET(LobbyEntry, m_byMode) == 0x140);
 C_ASSERT(FIELD_OFFSET(LobbyEntry, m_nState) == 0x144);
-C_ASSERT(FIELD_OFFSET(LobbyEntry, m_dw14C) == 0x14C);
+C_ASSERT(FIELD_OFFSET(LobbyEntry, m_dwPartyMatchingID) == 0x14C);
 C_ASSERT(FIELD_OFFSET(LobbyEntry, m_dwLastTick) == 0x154);
 C_ASSERT(sizeof(LobbyEntry) == 0x158);
 

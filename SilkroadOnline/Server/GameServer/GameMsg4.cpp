@@ -63,7 +63,7 @@ void GameMsg_SendBC00(CMsg* pMsg, WORD wOpcode)
 
 // sub_415EB0 (0x7C00): {WORD opcode, DWORD JID, payload} for the client of the player. The
 // instance entry request (0x751A) and its check (0x7D1B) are answered here.
-void GameMsg_415EB0(CMsg* pMsg)
+void GameMsg_7C00_AuthorizeReq(CMsg* pMsg)
 {
     WORD wOpcode;
     DWORD dwJID;
@@ -270,7 +270,7 @@ void GameMsg_415EB0(CMsg* pMsg)
 // sub_4169D0 (0x3C01, packet in eax): {DWORD JID, WORD request opcode, WORD error}: the failure
 // answer (opcode 0x8000 | low 14 bits, {2, error}) to the client. 0x706D also clears the BYTE
 // +7 of the player's state; a request without bit 0x4000 asserts.
-void GameMsg_4169D0(CMsg* pMsg)
+void GameMsg_3C01_AuthorizeFailed(CMsg* pMsg)
 {
     DWORD dwJID;
     WORD wRequest;
@@ -294,7 +294,7 @@ void GameMsg_4169D0(CMsg* pMsg)
 
 // sub_416AD0 (0x3C03, packet in esi): the shard's local time {year, month, day, hour, minute,
 // second}.
-void GameMsg_416AD0(CMsg* pMsg)
+void GameMsg_3C03_ShardTime(CMsg* pMsg)
 {
     SYSTEMTIME st;
     memset(&st, 0, sizeof(st));
@@ -309,7 +309,7 @@ void GameMsg_416AD0(CMsg* pMsg)
 
 // sub_416BD0 (0x3C04, packet in eax): {DWORD JID, BYTE 1: kind and time / 2: kind} sets or
 // clears the extra value of the player's command source.
-void GameMsg_416BD0(CMsg* pMsg)
+void GameMsg_3C04_Punishment(CMsg* pMsg)
 {
     DWORD dwJID;
     pMsg->Read(dwJID);
@@ -337,7 +337,7 @@ void GameMsg_416BD0(CMsg* pMsg)
 
 // sub_416D00 (0x3122, packet in eax): {DWORD JID, WORD value}: stored with the player, then
 // 0x3122 {value, the two meter rate hours} to the client.
-void GameMsg_416D00(CMsg* pMsg)
+void GameMsg_3122_PlayTime(CMsg* pMsg)
 {
     DWORD dwJID = pMsg->ReadForwardOnly<DWORD>();
     WORD wValue = pMsg->ReadForwardOnly<WORD>();
@@ -356,7 +356,7 @@ void GameMsg_416D00(CMsg* pMsg)
 
 // sub_416DB0 (0x38E9, packet in eax): the special goods sale (0xC09 started, 0xC0A finished,
 // 0xC08 a notice only; anything else asserts); the type goes to every player as 0x300C.
-void GameMsg_416DB0(CMsg* pMsg)
+void GameMsg_38E9_SpecialGoodsSale(CMsg* pMsg)
 {
     WORD wType;
     pMsg->Read(wType);
@@ -384,7 +384,7 @@ void GameMsg_416DB0(CMsg* pMsg)
 }
 
 // sub_4185A0 (0x7C85): {string name, DWORD, DWORD} for the player of the name.
-void GameMsg_4185A0(CMsg* pMsg)
+void GameMsg_7C85_MentorExpBuff(CMsg* pMsg)
 {
     std::string strName;
     DWORD dwFirst = 0;
@@ -399,7 +399,7 @@ void GameMsg_4185A0(CMsg* pMsg)
 
 // sub_4186D0 (0xB11B, packet in eax): {DWORD JID, DWORD object ID, payload} relayed as 0xB11A to
 // the player when the object is still the player.
-void GameMsg_4186D0(CMsg* pMsg)
+void GameMsg_B11B_RelayToClient(CMsg* pMsg)
 {
     DWORD dwJID = 0;
     DWORD dwID = 0;
@@ -423,7 +423,7 @@ void GameMsg_4186D0(CMsg* pMsg)
 
 // sub_4187C0 (0x3C90, packet in esi): the exp ratio event (1 start: 1.2, 2 stop: 1.0); the
 // notice 0x300C (0xC0E / 0xC0F) goes to every player, empty for an unknown type.
-void GameMsg_4187C0(CMsg* pMsg)
+void GameMsg_OnChangeExpRatioEvent(CMsg* pMsg)
 {
     CMsg* pOut = g_pBSNet->AllocMsg(FALSE);
     pOut->SetOpcode(0x300C);
@@ -485,7 +485,7 @@ static void OnSuspectUsers(CMsg* pMsg)
 }
 
 // sub_419390 (0x3CC3, packet in eax): {DWORD kind}; kind 0 is the suspected users.
-void GameMsg_419390(CMsg* pMsg)
+void GameMsg_3CC3_SuspectedUser(CMsg* pMsg)
 {
     DWORD dwKind = 0;
     pMsg->Read(dwKind);
@@ -494,7 +494,7 @@ void GameMsg_419390(CMsg* pMsg)
 }
 
 // sub_419520 (0xBCDC, packet in esi): {BYTE 0: two reputation blocks / 1: the check failed}.
-void GameMsg_419520(CMsg* pMsg)
+void GameMsg_BCDC_AssociationReputation(CMsg* pMsg)
 {
     BYTE byType;
     pMsg->Read(byType);
@@ -525,7 +525,7 @@ void GameMsg_419520(CMsg* pMsg)
 
 // sub_41B220 (0x3CE8, packet in eax): {WORD world, WORD instance, BYTE} as the notice 0xC1A
 // (0x300C) to the players of the instance.
-void GameMsg_41B220(CMsg* pMsg)
+void GameMsg_3CE8_GameWorldRemainTime(CMsg* pMsg)
 {
     WORD wWorldID;
     WORD wInstanceID;
@@ -546,13 +546,13 @@ void GameMsg_41B220(CMsg* pMsg)
 }
 
 // sub_41B320: a jump to sub_676AA0 (0x34FE).
-void GameMsg_41B320(CMsg* pMsg)
+void GameMsg_34FE_ScheduleNotify(CMsg* pMsg)
 {
     ServerEvent_OnMsg34FE(pMsg);
 }
 
 // sub_41B3C0 (0xBD1B, packet in esi): {DWORD JID}: the packet itself goes to the client.
-void GameMsg_41B3C0(CMsg* pMsg)
+void GameMsg_BD1B_InstanceEnterCheckAck(CMsg* pMsg)
 {
     DWORD dwJID;
     pMsg->Read(dwJID);
@@ -562,7 +562,7 @@ void GameMsg_41B3C0(CMsg* pMsg)
 }
 
 // sub_41B420 (0x3542, packet in esi): {BYTE 0: DWORD, string / 1: DWORD, BYTE} of the siege.
-void GameMsg_41B420(CMsg* pMsg)
+void GameMsg_3542_SiegeFortressIntroduction(CMsg* pMsg)
 {
     BYTE byType = 0xFF;
     DWORD dwID = 0xFFFFFFFF;
