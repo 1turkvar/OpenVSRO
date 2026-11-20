@@ -282,8 +282,9 @@ CInstanceBindingOptionWithItem* InstanceItem_FindBindingOption(CInstanceItem* pR
                                                                BYTE bySlot);
 int InstanceItem_845BA0(CInstanceItem* pRecord);
 BYTE InstanceItem_AttachRentInfo(CInstanceItem* pRecord, CInstanceRentItemInfo* pRentInfo);
-// GS203: sub_9742D0 (record in ecx; -1, string pushed): the UPDATE statement of the dirty groups.
-void DBRecord_BuildUpdateQuery(CDBRecord* pRecord, int nGroups, std::string* pstrQuery);
+// GS203: sub_9742D0 (record in ecx; -1, string pushed): the UPDATE statement of the dirty groups;
+// 1 when one was built (CGObjCOS_GoldPet::Update tests it).
+int DBRecord_BuildUpdateQuery(CDBRecord* pRecord, int nGroups, std::string* pstrQuery);
 // sub_4B84F0 (CGStorage::FindItemSlot from a first slot): GStorage_FindItemSlotFrom, GStorageOP.h.
 
 class CPCInventory;

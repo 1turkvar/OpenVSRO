@@ -3,6 +3,8 @@
 #include <winsock2.h>
 #include <windows.h>
 
+#include <map>
+
 #include "GameServer/GObjChar.h"
 
 class CByteStream;
@@ -38,12 +40,24 @@ public:
     virtual int vf397(DWORD dwArg1, DWORD dwArg2) { return 0; } // 397 (ReturnConst_0_5 0x559000)
     // 0x4C3F60: the drop of a killed NPC (the killer, "_QT_" / "MOB_RM_ROC" objects).
     virtual int vf398(CGObjChar* pKiller);                  // 398
-    // 0x4C44A0: the experience of the attackers (the damage map +0x1CA0).
-    virtual void vf399(DWORD dwArg1);                       // 399
+    // 0x4C44A0: the experience of the attackers (the damage map +0x1CA0); the attacker with
+    // the most damage.
+    virtual CGObjChar* vf399(DWORD dwArg1);                 // 399
 
 public:
-    BYTE                m_ab1CA0[0x38];     // +1CA0 (+1CA0 damage map, +1CB0 a std::string,
-                                            //        +1CCD the life state block of +0x30)
+    // The damage of each attacker (node +0x10 the game ID, +0x14 the damage).
+    struct DAMAGE_ENTRY
+    {
+        DWORD   dwGameID;
+        DWORD   dwDamage;
+    };
+    typedef std::map<DWORD, DAMAGE_ENTRY> DamageMap;
+
+    DamageMap           m_mapDamage;        // +1CA0
+    BYTE                m_ab1CAC[0x2C];     // +1CAC (+1CB0 a std::string, +1CCD the life state
+                                            //        block of +0x30)
 };
+
+C_ASSERT(FIELD_OFFSET(CGObjNPC, m_mapDamage) == 0x1CA0);
 
 C_ASSERT(sizeof(CGObjNPC) == 0x1CD8);
