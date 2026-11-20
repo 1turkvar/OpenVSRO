@@ -1,6 +1,9 @@
 #include "GameServer/GameMath.h"
 
 #include <math.h>
+#include <stdlib.h>
+
+#include "BSLib/BSDebug.h"
 
 const TOWN_POINT g_aTownPoint[2][3] =
 {
@@ -37,4 +40,182 @@ BOOL TownPoint_IsNear(BYTE byRace, const float* pPos, WORD wRegionID)
             return TRUE;
     }
     return FALSE;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Region coordinates
+
+namespace
+{
+
+inline BOOL Region_IsDungeon(WORD wRegion)
+{
+    return (wRegion >> 15) != 0;
+}
+
+inline int Region_X(WORD wRegion)
+{
+    return (BYTE)wRegion;
+}
+
+inline int Region_Z(WORD wRegion)
+{
+    return (BYTE)(wRegion >> 8);
+}
+
+} // namespace
+
+int Region_GetNeighborIndex(int nDX, int nDZ)
+{
+    if (abs(nDX) > 1 || abs(nDZ) > 1)
+        BSAssertFail();
+    if (nDX < 0 && nDZ < 0)
+        return 0;
+    if (nDX == 0 && nDZ < 0)
+        return 1;
+    if (nDX > 0 && nDZ < 0)
+        return 2;
+    if (nDX < 0 && nDZ == 0)
+        return 3;
+    if (nDX > 0 && nDZ == 0)
+        return 4;
+    if (nDX < 0 && nDZ > 0)
+        return 5;
+    if (nDX == 0 && nDZ > 0)
+        return 6;
+    if (nDX > 0 && nDZ > 0)
+        return 7;
+    return 8;
+}
+
+void Region_GetOffsetXZ(float* pOut, const float* pFrom, const float* pTo,
+                        const WORD* pFromRegion, const WORD* pToRegion)
+{
+    WORD wFrom = *pFromRegion;
+    WORD wTo = *pToRegion;
+    if ((wFrom >> 15) != (wTo >> 15))
+    {
+        pOut[0] = REGION_FAR_DISTANCE;
+        pOut[1] = REGION_FAR_DISTANCE;
+        pOut[2] = REGION_FAR_DISTANCE;
+        return;
+    }
+    if (Region_IsDungeon(wFrom))
+    {
+        pOut[0] = pTo[0] - pFrom[0];
+        pOut[1] = 0.0f;
+        pOut[2] = pTo[2] - pFrom[2];
+        return;
+    }
+    int nDZ = Region_Z(wTo) - Region_Z(wFrom);
+    int nDX = Region_X(wTo) - Region_X(wFrom);
+    pOut[0] = (float)((double)nDX * REGION_SIZE + pTo[0] - pFrom[0]);
+    pOut[1] = 0.0f;
+    pOut[2] = (float)(REGION_SIZE * nDZ + pTo[2] - pFrom[2]);
+}
+
+void Region_GetOffset(float* pOut, const float* pTo, const float* pFrom,
+                      const WORD* pFromRegion, const WORD* pToRegion)
+{
+    WORD wFrom = *pFromRegion;
+    WORD wTo = *pToRegion;
+    if ((wFrom >> 15) != (wTo >> 15))
+    {
+        pOut[0] = REGION_FAR_DISTANCE;
+        pOut[1] = REGION_FAR_DISTANCE;
+        pOut[2] = REGION_FAR_DISTANCE;
+        return;
+    }
+    if (Region_IsDungeon(wFrom))
+    {
+        pOut[0] = pTo[0] - pFrom[0];
+        pOut[1] = pTo[1] - pFrom[1];
+        pOut[2] = pTo[2] - pFrom[2];
+        return;
+    }
+    int nDZ = Region_Z(wTo) - Region_Z(wFrom);
+    int nDX = Region_X(wTo) - Region_X(wFrom);
+    pOut[0] = (float)((double)nDX * REGION_SIZE + pTo[0] - pFrom[0]);
+    pOut[1] = pTo[1] - pFrom[1];
+    pOut[2] = (float)(REGION_SIZE * nDZ + pTo[2] - pFrom[2]);
+}
+
+void Region_GetOffsetChecked(float* pOut, const float* pTo, const float* pFrom,
+                             const WORD* pFromRegion, const WORD* pToRegion)
+{
+    WORD wFrom = *pFromRegion;
+    WORD wTo = *pToRegion;
+    if ((wFrom >> 15) != (wTo >> 15))
+    {
+        BSAssertFail();
+        return;
+    }
+    if (Region_IsDungeon(wFrom))
+    {
+        pOut[0] = pTo[0] - pFrom[0];
+        pOut[1] = pTo[1] - pFrom[1];
+        pOut[2] = pTo[2] - pFrom[2];
+        return;
+    }
+    int nDZ = Region_Z(wTo) - Region_Z(wFrom);
+    int nDX = Region_X(wTo) - Region_X(wFrom);
+    pOut[0] = (float)((double)nDX * REGION_SIZE + pTo[0] - pFrom[0]);
+    pOut[1] = pTo[1] - pFrom[1];
+    pOut[2] = (float)(REGION_SIZE * nDZ + pTo[2] - pFrom[2]);
+}
+
+void Region_GetIndexOffset(const WORD* pFromRegion, const WORD* pToRegion, float* pOut)
+{
+    WORD wFrom = *pFromRegion;
+    WORD wTo = *pToRegion;
+    if ((wFrom >> 15) == (wTo >> 15) && !Region_IsDungeon(wFrom))
+    {
+        pOut[0] = (float)(Region_X(wTo) - Region_X(wFrom));
+        pOut[1] = (float)(Region_Z(wTo) - Region_Z(wFrom));
+        return;
+    }
+    pOut[1] = REGION_FAR_DISTANCE;
+    pOut[0] = REGION_FAR_DISTANCE;
+}
+
+BOOL Region_IsNear(const WORD* pRegion1, const WORD* pRegion2)
+{
+    WORD w1 = *pRegion1;
+    WORD w2 = *pRegion2;
+    if ((w1 >> 15) != (w2 >> 15))
+        return FALSE;
+    if (Region_IsDungeon(w1))
+        return TRUE;
+    if (abs(Region_X(w2) - Region_X(w1)) > 1)
+        return FALSE;
+    if (abs(Region_Z(w2) - Region_Z(w1)) > 1)
+        return FALSE;
+    return TRUE;
+}
+
+void Region_Normalize(float* pPos, WORD* pRegion)
+{
+    if (*pRegion & 0x8000)
+        return;
+    BYTE* pIndex = (BYTE*)pRegion;
+    while (pPos[0] < 0.0f)
+    {
+        --pIndex[0];
+        pPos[0] = (float)(pPos[0] + REGION_SIZE);
+    }
+    while (pPos[2] < 0.0f)
+    {
+        --pIndex[1];
+        pPos[2] = (float)(pPos[2] + REGION_SIZE);
+    }
+    while (pPos[0] >= REGION_SIZE)
+    {
+        ++pIndex[0];
+        pPos[0] = (float)(pPos[0] - REGION_SIZE);
+    }
+    while (pPos[2] >= REGION_SIZE)
+    {
+        ++pIndex[1];
+        pPos[2] = (float)(pPos[2] - REGION_SIZE);
+    }
 }
