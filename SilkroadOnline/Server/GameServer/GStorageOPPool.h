@@ -7,6 +7,8 @@
 #include "GameServer/GObj.h"
 #include "GameServer/GItem.h"
 #include "GameServer/GItemEquip.h"
+#include "GameServer/GParamKeeper.h"
+#include "GameServer/CharData.h"
 #include "GameServer/GStorageOP.h"
 
 // The shape the derived storage operations (GStorageOP.cpp) share: an in-use flag of their own
@@ -71,9 +73,9 @@ class PCData;
 // GS27: sub_4B3660 CParamKeeper::RemoveFromAllAndNotify (GParamKeeper.h); sub_4B7CF0
 // (CGStorage::IsMovableItem) / sub_4B7F10 (GStorage_PopItem): GStorage.h.
 
-// GS25 / the player part: owner slots 314 (+0x4E8) and 334 (+0x538).
-void GObjChar_Slot314(CGObj* pOwner);
-void GObjChar_Slot334(CGObj* pOwner);
+// GS25 / the player part: owner slots 314 (+0x4E8) and 334 (+0x538): GObjChar_Slot314 /
+// GObjChar_Slot334, GParamKeeper.h.
+
 
 // The parameter / ability part
 // RemoveParamKeeperItemEntry_2 (item in eax, owner and nMode pushed)
@@ -83,8 +85,7 @@ void GItem_4E3760(CGItem* pItem, CGObj* pOwner);
 // sub_59DEB0 (item in eax, the block +0xA30 of the player in ecx)
 void GObjPC_59DEB0(void* pBlock, CGItem* pItem);
 
-// CharData.cpp: sub_4316F0 (PCData_ApplyItemEntry).
-BOOL PCData_ApplyItemEntry(PCData* pData, CGItem* pItem);
+// CharData.cpp: sub_4316F0 (PCData_ApplyItemEntry): CharData.h.
 
 // ---------------------------------------------------------------------------------------------
 // The loops CGPCInventoryOP (slots 0 .. 12) and CGAvatarInventoryOP (slots 0 .. 4) share.
@@ -139,8 +140,8 @@ inline void GStorageOP_UpdateRentItems(CGStorage* pStorage, int nSlots)
     }
     if (bChanged == 1)
     {
-        GObjChar_Slot314(pOwner);
-        GObjChar_Slot334(pOwner);
+        GObjChar_Slot314((CGObjChar*)pOwner);
+        GObjChar_Slot334((CGObjChar*)pOwner);
     }
 }
 
