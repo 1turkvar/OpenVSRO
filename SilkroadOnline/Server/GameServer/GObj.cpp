@@ -231,49 +231,49 @@ GOBJ_TID_PREDICATE(IsPC,                TRUE,  1,  1, -1, -1)   // 7   0x482560
 GOBJ_TID_PREDICATE(IsNPC,               TRUE,  1,  2, -1, -1)   // 8   0x482590
 GOBJ_TID_PREDICATE(IsNPCNPC,            TRUE,  1,  2,  2, -1)   // 9   0x4825C0
 GOBJ_TID_PREDICATE(IsMonster,           TRUE,  1,  2,  1, -1)   // 10  0x482600
-GOBJ_TID_PREDICATE(IsThiefMonster,               TRUE,  1,  2,  1,  2) // 237 0x482640
-GOBJ_TID_PREDICATE(IsMonsterType1,               TRUE,  1,  2,  1,  1) // 238 0x482690
-GOBJ_TID_PREDICATE(IsHunterMonster,               TRUE,  1,  2,  1,  3) // 239 0x4826E0
-GOBJ_TID_PREDICATE(IsMonsterType5,               TRUE,  1,  2,  1,  5) // 240 0x482730
+GOBJ_TID_PREDICATE(IsThiefMonster,      TRUE,  1,  2,  1,  2)   // 237 0x482640
+GOBJ_TID_PREDICATE(IsMonsterType1,      TRUE,  1,  2,  1,  1)   // 238 0x482690
+GOBJ_TID_PREDICATE(IsHunterMonster,     TRUE,  1,  2,  1,  3)   // 239 0x4826E0
+GOBJ_TID_PREDICATE(IsMonsterType5,      TRUE,  1,  2,  1,  5)   // 240 0x482730
 GOBJ_TID_PREDICATE(IsCOS,               TRUE,  1,  2,  3, -1)   // 11  0x4827B0
 GOBJ_TID_PREDICATE(IsCart,              TRUE,  1,  2,  3,  2)   // 12  0x4827F0
 GOBJ_TID_PREDICATE(IsVehicle,           TRUE,  1,  2,  3,  1)   // 13  0x482840
-GOBJ_TID_PREDICATE(IsGoldPet,               TRUE,  1,  2,  3,  3) // 270 0x4838E0
-GOBJ_TID_PREDICATE(IsSilkPet,               TRUE,  1,  2,  3,  4) // 271 0x483930
+GOBJ_TID_PREDICATE(IsGoldPet,           TRUE,  1,  2,  3,  3)   // 270 0x4838E0
+GOBJ_TID_PREDICATE(IsSilkPet,           TRUE,  1,  2,  3,  4)   // 271 0x483930
 GOBJ_TID_PREDICATE(IsMercenary,         TRUE,  1,  2,  3,  5)   // 15  0x483980
-GOBJ_TID_PREDICATE(IsSiegeObject,               TRUE,  1,  2,  4, -1) // 241 0x482890
-GOBJ_TID_PREDICATE(IsSiegeObjectType1,               TRUE,  1,  2,  4,  1) // 242 0x4828D0
-GOBJ_TID_PREDICATE(IsSiegeObjectType2,               TRUE,  1,  2,  4,  2) // 244 0x482970
-GOBJ_TID_PREDICATE(IsSiegeObjectType3,               TRUE,  1,  2,  4,  3) // 245 0x4829C0
-GOBJ_TID_PREDICATE(IsSiegeObjectType4,               TRUE,  1,  2,  4,  4) // 243 0x482920
-GOBJ_TID_PREDICATE(IsSiegeStruct,               TRUE,  1,  2,  5, -1) // 248 0x482AB0
-GOBJ_TID_PREDICATE(IsSiegeStructType1,               TRUE,  1,  2,  5,  1) // 249 0x482AF0
-GOBJ_TID_PREDICATE(IsSiegeStructType2,               TRUE,  1,  2,  5,  2) // 250 0x482B40
-GOBJ_TID_PREDICATE(IsSiegeStructType3,               TRUE,  1,  2,  5,  3) // 251 0x482B90
-GOBJ_TID_PREDICATE(IsSiegeStructType4,               TRUE,  1,  2,  5,  4) // 252 0x482BE0
-GOBJ_TID_PREDICATE(IsSiegeStructType5,               TRUE,  1,  2,  5,  5) // 253 0x482C30
-GOBJ_TID_PREDICATE(IsSiegeStructType6,               TRUE,  1,  2,  5,  6) // 254 0x482C80
+GOBJ_TID_PREDICATE(IsSiegeObject,       TRUE,  1,  2,  4, -1)   // 241 0x482890
+GOBJ_TID_PREDICATE(IsSiegeObjectType1,  TRUE,  1,  2,  4,  1)   // 242 0x4828D0
+GOBJ_TID_PREDICATE(IsSiegeObjectType2,  TRUE,  1,  2,  4,  2)   // 244 0x482970
+GOBJ_TID_PREDICATE(IsSiegeObjectType3,  TRUE,  1,  2,  4,  3)   // 245 0x4829C0
+GOBJ_TID_PREDICATE(IsSiegeObjectType4,  TRUE,  1,  2,  4,  4)   // 243 0x482920
+GOBJ_TID_PREDICATE(IsSiegeStruct,       TRUE,  1,  2,  5, -1)   // 248 0x482AB0
+GOBJ_TID_PREDICATE(IsSiegeStructType1,  TRUE,  1,  2,  5,  1)   // 249 0x482AF0
+GOBJ_TID_PREDICATE(IsSiegeStructType2,  TRUE,  1,  2,  5,  2)   // 250 0x482B40
+GOBJ_TID_PREDICATE(IsSiegeStructType3,  TRUE,  1,  2,  5,  3)   // 251 0x482B90
+GOBJ_TID_PREDICATE(IsSiegeStructType4,  TRUE,  1,  2,  5,  4)   // 252 0x482BE0
+GOBJ_TID_PREDICATE(IsSiegeStructType5,  TRUE,  1,  2,  5,  5)   // 253 0x482C30
+GOBJ_TID_PREDICATE(IsSiegeStructType6,  TRUE,  1,  2,  5,  6)   // 254 0x482C80
 // Structures (TypeID1 4)
 GOBJ_TID_PREDICATE(IsStruct,            FALSE, 4, -1, -1, -1)   // 17  0x482D20
 GOBJ_TID_PREDICATE(IsTeleportGate,      FALSE, 4,  1, -1, -1)   // 37  0x483490
-GOBJ_TID_PREDICATE(IsEventZone,               FALSE, 4,  2, -1, -1) // 256 0x482D50
+GOBJ_TID_PREDICATE(IsEventZone,         FALSE, 4,  2, -1, -1)   // 256 0x482D50
 // Items (TypeID1 3): equipment (TypeID2 1)
 GOBJ_TID_PREDICATE(IsEquip,             FALSE, 3,  1, -1, -1)   // 33  0x483210
 GOBJ_TID_PREDICATE(IsWeapon,            FALSE, 3,  1,  6, -1)   // 34  0x4833E0
 GOBJ_TID_PREDICATE(IsBow,               FALSE, 3,  1,  6,  6)   // 40  0x4835D0
 GOBJ_TID_PREDICATE(IsCrossBow,          FALSE, 3,  1,  6, 12)   // 41  0x483620
-GOBJ_TID_PREDICATE(IsWeaponType16,               FALSE, 3,  1,  6, 16) // 255 0x482CD0
-GOBJ_TID_PREDICATE(IsJobEquip,               FALSE, 3,  1,  7, -1) // 260 0x483240
-GOBJ_TID_PREDICATE(IsTraderSuit,               FALSE, 3,  1,  7,  1) // 262 0x4832A0
-GOBJ_TID_PREDICATE(IsJobSuitType2,               FALSE, 3,  1,  7,  2) // 263 0x4832F0
-GOBJ_TID_PREDICATE(IsJobSuitType3,               FALSE, 3,  1,  7,  3) // 264 0x483340
+GOBJ_TID_PREDICATE(IsWeaponType16,      FALSE, 3,  1,  6, 16)   // 255 0x482CD0
+GOBJ_TID_PREDICATE(IsJobEquip,          FALSE, 3,  1,  7, -1)   // 260 0x483240
+GOBJ_TID_PREDICATE(IsTraderSuit,        FALSE, 3,  1,  7,  1)   // 262 0x4832A0
+GOBJ_TID_PREDICATE(IsJobSuitType2,      FALSE, 3,  1,  7,  2)   // 263 0x4832F0
+GOBJ_TID_PREDICATE(IsJobSuitType3,      FALSE, 3,  1,  7,  3)   // 264 0x483340
 GOBJ_TID_PREDICATE(IsFreeBattleEquip,   FALSE, 3,  1,  7,  5)   // 45  0x483800
-GOBJ_TID_PREDICATE(IsAvatarType4,               FALSE, 3,  1, 13,  4) // 265 0x483390
-GOBJ_TID_PREDICATE(IsAvatarItem,               FALSE, 3,  1, 13, -1) // 277 0x483B70
-GOBJ_TID_PREDICATE(IsAvatarType1,               FALSE, 3,  1, 13,  1) // 280 0x483BD0
-GOBJ_TID_PREDICATE(IsAvatarType2,               FALSE, 3,  1, 13,  2) // 281 0x483C20
-GOBJ_TID_PREDICATE(IsAvatarType3,               FALSE, 3,  1, 13,  3) // 279 0x483C70
-GOBJ_TID_PREDICATE(IsDevilSpirit,               FALSE, 3,  1, 14, -1) // 284 0x483CC0
+GOBJ_TID_PREDICATE(IsAvatarType4,       FALSE, 3,  1, 13,  4)   // 265 0x483390
+GOBJ_TID_PREDICATE(IsAvatarItem,        FALSE, 3,  1, 13, -1)   // 277 0x483B70
+GOBJ_TID_PREDICATE(IsAvatarType1,       FALSE, 3,  1, 13,  1)   // 280 0x483BD0
+GOBJ_TID_PREDICATE(IsAvatarType2,       FALSE, 3,  1, 13,  2)   // 281 0x483C20
+GOBJ_TID_PREDICATE(IsAvatarType3,       FALSE, 3,  1, 13,  3)   // 279 0x483C70
+GOBJ_TID_PREDICATE(IsDevilSpirit,       FALSE, 3,  1, 14, -1)   // 284 0x483CC0
 // Items: containers (TypeID2 2)
 GOBJ_TID_PREDICATE(IsContainerItem,     FALSE, 3,  2, -1, -1)   // 20  0x4839D0
 GOBJ_TID_PREDICATE(IsContainerSummonerItem, FALSE, 3, 2, 1, -1) // 21  0x483A00
@@ -283,27 +283,27 @@ GOBJ_TID_PREDICATE(IsExpendables,       FALSE, 3,  3, -1, -1)   // 19  0x482DB0
 GOBJ_TID_PREDICATE(IsHPPotion,          FALSE, 3,  3,  1,  1)   // 28  0x483030
 GOBJ_TID_PREDICATE(IsMPPotion,          FALSE, 3,  3,  1,  2)   // 29  0x483080
 GOBJ_TID_PREDICATE(IsElixir,            FALSE, 3,  3,  1,  3)   // 30  0x4830D0
-GOBJ_TID_PREDICATE(IsPotionType10,               FALSE, 3,  3,  1, 10) // 247 0x482A60
+GOBJ_TID_PREDICATE(IsPotionType10,      FALSE, 3,  3,  1, 10)   // 247 0x482A60
 GOBJ_TID_PREDICATE(IsScroll,            FALSE, 3,  3,  3, -1)   // 24  0x482F10
 GOBJ_TID_PREDICATE(IsTownPortal,        FALSE, 3,  3,  3,  1)   // 32  0x4831C0
 GOBJ_TID_PREDICATE(IsSummonScroll,      FALSE, 3,  3,  3,  2)   // 42  0x483670
 GOBJ_TID_PREDICATE(IsBullet,            FALSE, 3,  3,  4, -1)   // 25  0x482F50
 GOBJ_TID_PREDICATE(IsArrow,             FALSE, 3,  3,  4,  1)   // 26  0x482F90
 GOBJ_TID_PREDICATE(IsBolt,              FALSE, 3,  3,  4,  2)   // 27  0x482FE0
-GOBJ_TID_PREDICATE(IsGoldType1,               FALSE, 3,  3,  5,  1) // 259 0x483170
-GOBJ_TID_PREDICATE(IsTypeID_3_3_6_2,               FALSE, 3,  3,  6,  2) // 246 0x482A10
+GOBJ_TID_PREDICATE(IsGoldType1,         FALSE, 3,  3,  5,  1)   // 259 0x483170
+GOBJ_TID_PREDICATE(IsTypeID_3_3_6_2,    FALSE, 3,  3,  6,  2)   // 246 0x482A10
 GOBJ_TID_PREDICATE(IsSpecialty,         FALSE, 3,  3,  8, -1)   // 22  0x482DE0
-GOBJ_TID_PREDICATE(IsSpecialtyType1,               FALSE, 3,  3,  8,  1) // 258 0x482E70
-GOBJ_TID_PREDICATE(IsSpecialtyType2,               FALSE, 3,  3,  8,  2) // 257 0x482E20
+GOBJ_TID_PREDICATE(IsSpecialtyType1,    FALSE, 3,  3,  8,  1)   // 258 0x482E70
+GOBJ_TID_PREDICATE(IsSpecialtyType2,    FALSE, 3,  3,  8,  2)   // 257 0x482E20
 GOBJ_TID_PREDICATE(IsQuest_n_EventItem, FALSE, 3,  3,  9, -1)   // 46  0x483850
 GOBJ_TID_PREDICATE(IsReinforceRecipe,   FALSE, 3,  3, 10,  1)   // 43  0x4836C0
 GOBJ_TID_PREDICATE(IsReinforceProbUP,   FALSE, 3,  3, 10,  2)   // 44  0x4837B0
-GOBJ_TID_PREDICATE(IsReinforceType4,               FALSE, 3,  3, 10,  4) // 268 0x483710
-GOBJ_TID_PREDICATE(IsTypeID_3_3_14,               FALSE, 3,  3, 14, -1) // 272 0x483A40
-GOBJ_TID_PREDICATE(IsTypeID_3_3_14_1,               FALSE, 3,  3, 14,  1) // 273 0x483A80
-GOBJ_TID_PREDICATE(IsTypeID_3_3_14_2,               FALSE, 3,  3, 14,  2) // 274 0x483AD0
-GOBJ_TID_PREDICATE(IsTypeID_3_3_15,               FALSE, 3,  3, 15, -1) // 275 0x483B20
-GOBJ_TID_PREDICATE(IsScrollType10,               FALSE, 3,  3,  3, 10) // 285 0x483D00
+GOBJ_TID_PREDICATE(IsReinforceType4,    FALSE, 3,  3, 10,  4)   // 268 0x483710
+GOBJ_TID_PREDICATE(IsTypeID_3_3_14,     FALSE, 3,  3, 14, -1)   // 272 0x483A40
+GOBJ_TID_PREDICATE(IsTypeID_3_3_14_1,   FALSE, 3,  3, 14,  1)   // 273 0x483A80
+GOBJ_TID_PREDICATE(IsTypeID_3_3_14_2,   FALSE, 3,  3, 14,  2)   // 274 0x483AD0
+GOBJ_TID_PREDICATE(IsTypeID_3_3_15,     FALSE, 3,  3, 15, -1)   // 275 0x483B20
+GOBJ_TID_PREDICATE(IsScrollType10,      FALSE, 3,  3,  3, 10)   // 285 0x483D00
 
 #undef GOBJ_TID_PREDICATE
 
@@ -317,9 +317,9 @@ GOBJ_TID_PREDICATE(IsScrollType10,               FALSE, 3,  3,  3, 10) // 285 0x
 GOBJ_TID3_PREDICATE(IsPotion,    3,  1,  2)     // 23  0x482EC0
 GOBJ_TID3_PREDICATE(IsAccessory, 1,  5, 12)     // 36  0x483440
 GOBJ_TID3_PREDICATE(IsRobe,      1,  1,  9)     // 38  0x4834E0
-GOBJ_TID3_PREDICATE(IsLightArmor,       1,  2, 10) // 266 0x483530
-GOBJ_TID3_PREDICATE(IsHeavyArmor,       1,  3, 11) // 267 0x483580
-GOBJ_TID3_PREDICATE(IsAlchemyItem,       3, 10, 11) // 269 0x483760
+GOBJ_TID3_PREDICATE(IsLightArmor, 1,  2, 10)    // 266 0x483530
+GOBJ_TID3_PREDICATE(IsHeavyArmor, 1,  3, 11)    // 267 0x483580
+GOBJ_TID3_PREDICATE(IsAlchemyItem, 3, 10, 11)   // 269 0x483760
 
 #undef GOBJ_TID3_PREDICATE
 
@@ -1246,11 +1246,11 @@ GOBJ_REF_FLAG(CanRepair, IsItem(), 6)               // 54  0x483E80
 GOBJ_REF_FLAG(CanRevive, IsItem(), 7)               // 55  0x483EB0
 GOBJ_REF_FLAG(CanUse,    IsItem(), 8)               // 56  0x483EE0
 GOBJ_REF_FLAG(CanThrow,  IsItem(), 9)               // 57  0x483F10
-GOBJ_REF_FLAG(CanBeVehicle,     IsCOS(), 10)        // 287 0x483F40
-GOBJ_REF_FLAG(CanControl,     IsCOS(), 11)          // 288 0x483F70
-GOBJ_REF_FLAG(CanBorrowFlag80,     IsItem(), 12)    // 289 0x483FA0
-GOBJ_REF_FLAG(CanBorrowFlag40,     IsItem(), 13)    // 290 0x483FD0
-GOBJ_REF_FLAG(CanDropFlag2,     IsItem() && IsCashItem() != 1, 14) // 286 0x483E10
+GOBJ_REF_FLAG(CanBeVehicle, IsCOS(), 10)            // 287 0x483F40
+GOBJ_REF_FLAG(CanControl, IsCOS(), 11)              // 288 0x483F70
+GOBJ_REF_FLAG(CanBorrowFlag80, IsItem(), 12)        // 289 0x483FA0
+GOBJ_REF_FLAG(CanBorrowFlag40, IsItem(), 13)        // 290 0x483FD0
+GOBJ_REF_FLAG(CanDropFlag2, IsItem() && IsCashItem() != 1, 14) // 286 0x483E10
 
 #undef GOBJ_REF_FLAG
 
