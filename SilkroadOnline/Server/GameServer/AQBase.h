@@ -30,6 +30,7 @@ enum
     AQ_TYPE_GUILD_QUERY         = 11,
     AQ_TYPE_GAME_WORLD          = 12,
     AQ_TYPE_TRAINING_CAMP_QUERY = 21,
+    AQ_TYPE_WHISPER_BLOCKING    = 25,
     AQ_TYPE_AVATAR_SPECIAL      = 26,
 };
 
