@@ -101,7 +101,8 @@ inline CPCInventory* GObjPC_GetInventory(CGObjPC* pPC)
 }
 // sub_4B8260 (inventory in esi, 13): the first free slot, 0xFF when there is none.
 BYTE Inventory_FindFreeSlot(CPCInventory* pInventory, int nKind);
-// sub_4B7E90 (inventory in esi; slot, item): puts the item into the slot.
+// sub_4B7E90 (inventory in esi; slot, item; CGStorage::SetItem, GStorage.cpp): puts the item
+// into the slot.
 void Inventory_PutItem(CPCInventory* pInventory, BYTE bySlot, CGItem* pItem);
 // sub_4B81E0 (inventory in esi; updater, 1): undoes the operation of a failed update.
 void Inventory_UndoUpdate(CPCInventory* pInventory, STORAGE_UPDATE* pUpdate, int nOne);

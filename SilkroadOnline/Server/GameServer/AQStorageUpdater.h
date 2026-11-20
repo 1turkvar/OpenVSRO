@@ -160,11 +160,12 @@ bool AQ_ExecRentInfo(const std::string& strQuery, const char* pszFunction, int n
 // ---------------------------------------------------------------------------------------------
 // Provided by GS19 / GS20 / GS27 / GS34 .. GS41 (CGObj, CGObjChar, CGObjPC, CGItem, CGStorage)
 
-// sub_4B8000 (storage in esi, slot pushed; CGStorage::GetItem): NULL for an empty slot.
+// sub_4B8000 (storage in esi, slot pushed; CGStorage::GetItem, GStorage.cpp): NULL for an
+// empty slot.
 CGItem* GStorage_GetItem(CGStorage* pStorage, int nSlot);
 // sub_4B87F0 (storage in eax; 13, -1 pushed; GStorage.cpp CGStorage::CountEmptySlot): the
 // number of empty slots from nFirstSlot on; 0 (asserted) without an owner (+0x14) or when the
-// storage type (+0x18) is unknown (logged with the owner's name). Provided by GS27.
+// storage type (+0x18) is unknown (logged with the owner's name). Provided by GS28.
 int GStorage_CountEmptySlot(CGStorage* pStorage, int nFirstSlot, int nMinusOne);
 // +0x18 of a storage (asserted 0 for operation 4 of a move).
 inline DWORD GStorage_Field18(CGStorage* pStorage)
