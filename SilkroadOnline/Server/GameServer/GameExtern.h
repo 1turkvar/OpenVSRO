@@ -117,7 +117,7 @@ void Game_StoreQueryCounts();
 // ---------------------------------------------------------------------------------------------
 // Singletons of later parts (getter in the comment; every getter asserts without the object)
 
-class CPartyManager;            // 0xD6A990 sub_41BAA0 (GS4)
+class CPartyManager;            // 0xD6A990 sub_41BAA0
 class CFMarketManager;          // 0xD6A954 sub_41BAE0
 class CGuildManager;            // 0xD6A994 sub_41BAC0, vf1 Initialize
 class CTrainingCampManager;     // 0xD6A99C sub_41CEA0, vf1 Initialize, vf2 Clear
@@ -134,9 +134,35 @@ class CManager_D6A9B4;          // 0xD6A9B4
 class CGameAI;                  // 0xD6A96C
 class CGuildWarManager;         // 0xD6A988
 
-CPartyManager*          GetSingleton_CPartyManager();
-CFMarketManager*        GetSingleton_CFMarketManager();
-CGuildManager*          GetSingleton_CGuildManager();
+extern CPartyManager*   g_pPartyManager;        // 0xD6A990
+extern CFMarketManager* g_pFMarketManager;      // 0xD6A954
+extern CGuildManager*   g_pGuildManager;        // 0xD6A994
+extern CManager_D6A950* g_pManager_D6A950;      // 0xD6A950
+
+// sub_41BAA0
+inline CPartyManager* GetSingleton_CPartyManager()
+{
+    if (!g_pPartyManager)
+        BSAssertFail();
+    return g_pPartyManager;
+}
+
+// sub_41BAE0
+inline CFMarketManager* GetSingleton_CFMarketManager()
+{
+    if (!g_pFMarketManager)
+        BSAssertFail();
+    return g_pFMarketManager;
+}
+
+// sub_41BAC0
+inline CGuildManager* GetSingleton_CGuildManager()
+{
+    if (!g_pGuildManager)
+        BSAssertFail();
+    return g_pGuildManager;
+}
+
 CTrainingCampManager*   GetSingleton_CTrainingCampManager();
 CSilkmall*              GetSingleton_CSilkmall();
 CFlagWorldManager*      GetSingleton_CFlagWorldManager();
@@ -145,7 +171,6 @@ CDisplayWindowGame*     GetSingleton_CDisplayWindowGame();
 CManager_D6A98C*        GetSingleton_D6A98C();
 CManager_D6A9A0*        GetSingleton_D6A9A0();
 CManager_D6A998*        GetSingleton_D6A998();
-CManager_D6A950*        GetSingleton_D6A950();
 extern CManager_D6A9B0* g_pManager_D6A9B0;
 extern CManager_D6A9B4* g_pManager_D6A9B4;
 extern CGameAI*         g_pGameAI;
@@ -153,6 +178,38 @@ extern CGuildWarManager* g_pGuildWarManager;
 extern CDisplayWindowGame* g_pDisplayWindowGame;
 extern CTrainingCampManager* g_pTrainingCampManager;
 extern CLobby*          g_pLobby;               // 0xD6A900 (GS8)
+
+// sub_41BC80
+inline CManager_D6A950* GetSingleton_D6A950()
+{
+    if (!g_pManager_D6A950)
+        BSAssertFail();
+    return g_pManager_D6A950;
+}
+
+// sub_41BC40
+inline CGameAI* GetSingleton_CGameAI()
+{
+    if (!g_pGameAI)
+        BSAssertFail();
+    return g_pGameAI;
+}
+
+// sub_41BC60
+inline CLobby* GetSingleton_CLobby()
+{
+    if (!g_pLobby)
+        BSAssertFail();
+    return g_pLobby;
+}
+
+// sub_41BCA0
+inline CGObjFactory* GetSingleton_CGObjFactory()
+{
+    if (!g_pGObjFactory)
+        BSAssertFail();
+    return g_pGObjFactory;
+}
 
 void GuildManager_Initialize(CGuildManager* pMgr);                  // vf1
 void TrainingCampManager_Initialize(CTrainingCampManager* pMgr);    // vf1

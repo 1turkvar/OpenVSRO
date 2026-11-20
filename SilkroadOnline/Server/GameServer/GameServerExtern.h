@@ -104,16 +104,16 @@ inline CGameReferenceData* GetSingleton_CGameReferenceData()
 // SR_ShardManager's 0x401c10); g_pShardDB is the database object 0x730120 (GS125).
 
 // ---------------------------------------------------------------------------------------------
-// Provided by GS3 / GS4 (CGame, Game.h: Game_Initialize, Game_Update, Game_OnUnhandledMsg,
+// CGame (GS3 / GS4, Game.h: Game_Initialize, Game_Update, Game_OnUnhandledMsg,
 // Game_OnGameServerUp / Down are inline calls of the class there)
 
-// CGame::EnterWorld (no dump yet): the player of the lobby entry enters the game world; FALSE
-// on failure.
+// CGame::EnterWorld (0x417240, GameWorld.cpp): the player of the lobby entry enters the game
+// world; FALSE on failure.
 BOOL Game_EnterWorld(CGame* pGame, CLobbyEntry* pEntry);
-// sub_416F80 (GS4): a cord to a peer closed.
+// sub_416F80 (GameCord.cpp): a cord to a peer closed.
 void Game_OnCordClosed(CGame* pGame, SERVER_BODY* pPeer);
-// sub_416E90 (GS4): a cord to a peer was established ("Connected to ShardManager" sets
-// g_dwShardManagerSession).
+// sub_416E90 (GameCord.cpp): a cord to a peer was established ("Connected to ShardManager"
+// sets g_dwShardManagerSession).
 void MainProcess_OnCordEstablished(SERVER_CORD* pCord, SERVER_BODY* pPeer);
 
 // ---------------------------------------------------------------------------------------------

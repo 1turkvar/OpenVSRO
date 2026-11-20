@@ -40,8 +40,8 @@ typedef stdext::hash_map<DWORD, CGObj*>                 GameObjectMap;
 // filter and the timer jobs, and keeps the objects by ID, the players by JID and by name, and
 // the items on the ground.
 //
-// The functions 0x416xxx .. 0x418xxx of the class (RemoveObject, the logout, the server up /
-// down and cord handlers ...) are of GS4; their declarations are in the GS4 block below.
+// The functions 0x416xxx .. 0x41cxxx of the class (the world entry and exit, the server up /
+// down and cord handlers ...) are in GameCord.cpp, GameWorld.cpp and GameGM.cpp.
 class CGame : public CGameBase04, public CGameSingletonT<CGame, &g_pGame>
 {
 public:
@@ -87,17 +87,35 @@ public:
     void OnTimer_GuildWar();                    // MainTimer_BroadcastGuildWarState 0x41af40
     void OnTimer_Weather();                     // sub_414250, 600000 ms / regions
 
-    // --- GS4 (0x416xxx .. 0x41bxxx) -----------------------------------------------------
+    // --- GS4 (0x416xxx .. 0x41cxxx) -----------------------------------------------------
+    // CGame::EnterWorld (0x417240): the player of the lobby entry enters the game world and the
+    // maps of the game; FALSE when the object could not be activated.
+    BOOL EnterWorld(CLobbyEntry* pEntry);
     // sub_417090 (object in esi): removes the object from the world.
     void RemoveObject(CGObj* pObj);
-    // sub_4177D0: the player whose connection ended leaves the world.
-    void OnPCDisconnected(CGObjPC* pPC);
+    // sub_4177D0: the player whose connection ended leaves the world and the maps; the result
+    // of the lobby (0 for a NULL player).
+    int OnPCDisconnected(CGObjPC* pPC);
+    // sub_417A80 (game in eax) / sub_417B30: the cord to the shard manager or to an agent
+    // server closed (GameCord.cpp).
+    void OnShardManagerClosed();
+    void OnAgentServerClosed(WORD wAgentServerID);
+    // sub_417D30 (item in edi) / sub_417DB0 (item in eax): the items on the ground.
+    void AddItem(CGItem* pItem);
+    void RemoveItem(CGItem* pItem);
     // sub_417E10 (list in edi) / sub_417E80 (list in ebx): the save queries of the players and
     // their execution at shutdown.
     void CollectCharDataQueries(std::list<std::string>* pList);
     void RunCharDataQueries(std::list<std::string>* pList);
     void OnGameServerUp(WORD wBodyID);          // sub_418060 (game in esi)
     void OnGameServerDown(WORD wBodyID);        // sub_418090
+    // sub_4181D0 (the world / region DWORD in ebx): the objects of a game world that closes
+    // are told to leave.
+    void ExpelObjectsOfWorld(const DWORD* pdwWorldRegion);
+    // sub_4184A0 (name in ecx, game in edi): no blank, not taken, allowed by the name filter.
+    BYTE IsValidCharName(const std::string& strName);
+    // sub_41B330 (code name in eax): the first object with the code name, NULL when none.
+    CGObj* FindObjectByCodeName(const std::string& strCodeName);
 
 private:
     // InitializeGame steps
@@ -116,7 +134,7 @@ private:
     void OnShardMsg_300C(CMsg* pMsg);           // sub_414970 (unique monsters)
     void OnShardMsg_7025(CMsg* pMsg, WORD wOpcode);     // sub_414E40 (0x7025 / 0xB025)
     void OnShardMsg_B010(CMsg* pMsg);           // sub_4152E0
-    // sub_4154D0 (packet in ecx, game pushed): the GM commands 0x780B (pending).
+    // sub_4154D0 (packet in ecx, game pushed): the GM commands 0x780B (GameGM.cpp).
     void OnGMCommand(CMsg* pMsg);
 
 public:
