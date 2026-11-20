@@ -84,8 +84,8 @@ inline BOOL GObj_EnterWorld(CGObj* pObj, DWORD dwWorldRegion, GOBJ_PLACE place,
 }
 // slot 391 (+0x61C): ActivatePC; FALSE on failure.
 BOOL GObjPC_Activate(CGObjPC* pPC);
-// sub_48B840 (player in esi): the step before the world entry; the float it leaves on the FPU
-// stack goes to slot 172.
+// sub_48B840 (player in esi): CGObjMobile::GetMoveAngle (defined in GObjMobile.cpp); the angle
+// goes to slot 172.
 float GObjPC_PrepareWorldEntry(CGObjPC* pPC);
 // slot 124 (+0x1F0) of any object (2 or 3, 0xFF, a time in seconds): the object is told to
 // leave (GObjChar_Slot124 of GameServerExtern.h is the same slot).
