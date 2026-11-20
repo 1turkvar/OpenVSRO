@@ -12,6 +12,7 @@
 #include "BSLib/DB/Database.h"
 #include "ServerCommon/InstanceRecords.h"
 #include "ServerCommon/PartyInfo.h"
+#include "ServerCommon/GameWorldCommon.h"
 
 class CGameWorld;
 class CMsg;
@@ -59,40 +60,6 @@ C_ASSERT(FIELD_OFFSET(sUserLoginInfo, wGameServerBodyID) == 0x148);
 C_ASSERT(FIELD_OFFSET(sUserLoginInfo, strAccountID) == 0x154);
 C_ASSERT(FIELD_OFFSET(sUserLoginInfo, wPlayTime) == 0x176);
 C_ASSERT(sizeof(sUserLoginInfo) == 376);
-
-// The game world position of a user (GameWorldContext, 0x24 bytes).
-class GameWorldContext
-{
-public:
-    // Inlined in GameWorldContextEX::ctor (0x429210): world and layer 1, the rest 0.
-    GameWorldContext();
-    virtual ~GameWorldContext() {}                                      // 0
-
-    // GameWorldContext::vf01 (0x42daa0): world and layer (one DWORD), region, position.
-    virtual void Write(CMsg* pMsg) const;                               // 1
-    // GameWorldContext::vf02 (0x42da00): the mirror of Write.
-    virtual void Read(CMsg* pMsg);                                      // 2
-
-    // GameWorldContext_SetFromCharPos (0x4292e0): world, layer, region and position of the
-    // character's _CharInstanceWorldData record, the layer's create time packed.
-    void SetFromCharPos(const CCharInstanceGameWorldData* pPos);
-
-public:
-    WORD    m_wWorldID;         // +04
-    WORD    m_wLayerID;         // +06
-    DWORD   m_dw08;             // +08
-    DWORD   m_dw0C;             // +0C
-    WORD    m_wRegionID;        // +10
-    WORD    m_w12;              // +12
-    float   m_fX;               // +14
-    float   m_fY;               // +18
-    float   m_fZ;               // +1C
-    DWORD   m_dwCreateTime;     // +20 packed create time of the layer
-};
-
-C_ASSERT(FIELD_OFFSET(GameWorldContext, m_wRegionID) == 0x10);
-C_ASSERT(FIELD_OFFSET(GameWorldContext, m_dwCreateTime) == 0x20);
-C_ASSERT(sizeof(GameWorldContext) == 0x24);
 
 // The context of a user (GameWorldContextEX).
 class GameWorldContextEX : public GameWorldContext

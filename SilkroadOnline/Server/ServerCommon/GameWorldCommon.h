@@ -5,6 +5,7 @@
 #include <vector>
 
 class CMsg;
+class CCharInstanceGameWorldData;
 
 // The parameters of a game world layer (instance) the shard manager opens: read from the
 // request of a game server (0x7C14) or of a schedule job, kept by the layer. The game server
@@ -38,3 +39,42 @@ struct sGameWorldCreateParam
 
 C_ASSERT(FIELD_OFFSET(sGameWorldCreateParam, m_vecParam) == 0x1C);
 C_ASSERT(sizeof(sGameWorldCreateParam) == 0x2C);
+
+// ---------------------------------------------------------------------------------------------
+// GameWorldContext (0x24 bytes): the game world position of a user (SR_ShardManager, CUser) or of
+// a game object (SR_GameServer, the base of its GameWorldContextEX). The game server's copies:
+// scalar deleting destructor 0x488c00, Read 0x487e50, Write 0x487ef0.
+
+class GameWorldContext
+{
+public:
+    // Inlined in the GameWorldContextEX constructors: world and layer 1, the rest 0.
+    GameWorldContext();
+    virtual ~GameWorldContext() {}                                      // 0
+
+    // GameWorldContext::vf01 (0x42daa0): world and layer (one DWORD), region, position.
+    virtual void Write(CMsg* pMsg) const;                               // 1
+    // GameWorldContext::vf02 (0x42da00): the mirror of Write.
+    virtual void Read(CMsg* pMsg);                                      // 2
+
+    // GameWorldContext_SetFromCharPos (0x4292e0, SR_ShardManager only, ShardManager
+    // ClientManagerWorld1.cpp): world, layer, region and position of the character's
+    // _CharInstanceWorldData record, the layer's create time packed.
+    void SetFromCharPos(const CCharInstanceGameWorldData* pPos);
+
+public:
+    WORD    m_wWorldID;         // +04
+    WORD    m_wLayerID;         // +06
+    DWORD   m_dw08;             // +08
+    DWORD   m_dw0C;             // +0C
+    WORD    m_wRegionID;        // +10
+    WORD    m_w12;              // +12
+    float   m_fX;               // +14
+    float   m_fY;               // +18
+    float   m_fZ;               // +1C
+    DWORD   m_dwCreateTime;     // +20 packed create time of the layer
+};
+
+C_ASSERT(FIELD_OFFSET(GameWorldContext, m_wRegionID) == 0x10);
+C_ASSERT(FIELD_OFFSET(GameWorldContext, m_dwCreateTime) == 0x20);
+C_ASSERT(sizeof(GameWorldContext) == 0x24);

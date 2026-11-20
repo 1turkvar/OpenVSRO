@@ -65,3 +65,40 @@ void sGameWorldCreateParam::WriteToMsg(CMsg* pMsg) const
     for (DWORD i = 0; i < wCount; ++i)
         pMsg->WriteBytes(&m_vecParam.at(i), 4);
 }
+
+// ---------------------------------------------------------------------------------------------
+// GameWorldContext
+
+GameWorldContext::GameWorldContext()
+{
+    m_wWorldID = 1;
+    m_wLayerID = 1;
+    m_fZ = 0.0f;
+    m_fY = 0.0f;
+    m_fX = 0.0f;
+    m_dw08 = 0;
+    m_dw0C = 0;
+    m_wRegionID = 0;
+    m_dwCreateTime = 0;
+}
+
+void GameWorldContext::Write(CMsg* pMsg) const
+{
+    pMsg->WriteBytes(&m_wWorldID, 4);
+    pMsg->WriteBytes(&m_wRegionID, 2);
+    pMsg->WriteBytes(&m_fX, 4);
+    pMsg->WriteBytes(&m_fY, 4);
+    pMsg->WriteBytes(&m_fZ, 4);
+}
+
+void GameWorldContext::Read(CMsg* pMsg)
+{
+    DWORD dwWorldLayer;
+    pMsg->Read(dwWorldLayer);
+    m_wWorldID = LOWORD(dwWorldLayer);
+    m_wLayerID = HIWORD(dwWorldLayer);
+    pMsg->Read(m_wRegionID);
+    pMsg->Read(m_fX);
+    pMsg->Read(m_fY);
+    pMsg->Read(m_fZ);
+}
