@@ -2,6 +2,7 @@
 
 #include "BSNet/Msg.h"
 #include "ServerCommon/ByteStream.h"
+#include "GameServer/GameItem.h"
 #include "GameServer/MsgStream.h"
 #include "ServerCommon/RefDataObj.h"
 #include "ServerCommon/ShardDB.h"
@@ -49,7 +50,7 @@ BOOL BuyBackItem_Init(CBuyBackItem* pBuyBack, CInstanceItem* pItem, short nCount
     if (!pItem->m_pRefObj)
         BSAssertFail();
     if (InstanceItem_IsTypeID(pItem->m_pRefObj->GetTypeID(), 3))
-        InstanceItem_SetCount(pBuyBack, nCount);
+        pBuyBack->SetColumn(&InstanceItemData::Data, (int)nCount);
     return TRUE;
 }
 
@@ -134,7 +135,7 @@ WORD CBuyBackList::BuyBack(CGObjPC* pPC, CMsg* pMsg)
     BYTE bySlot = Inventory_FindFreeSlot(pInventory, 13);
     if (bySlot == 0xFF)
         return 0x1807;
-    void* pSource = InstanceItem_GetSource(pItem);
+    CDBRecord* pSource = DBRecord_Clone(pItem);
     if (!pSource)
         return 2;
     GOBJ_POSITION pos;

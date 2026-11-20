@@ -73,14 +73,12 @@ void BuyBackItem_Write(CMsg* pMsg, CBuyBackItem* pItem);
 void BuyBackItem_Read(CBuyBackItem* pItem, CMsg* pMsg);
 
 // ---------------------------------------------------------------------------------------------
-// Provided by GS7 (the packet streams and the item helpers of 0x42C000 .. 0x42FFFF)
+// Provided by the item part (0x846280 is not in GS7)
 
-// sub_846280 (item in eax; stream, mode): the parts of an item after its columns.
+// sub_846280 (item in eax; stream, mode): the parts of an item after its columns. Its call in
+// CInstanceItem slot 10 (0x42E230) shows it is CInstanceItem::WriteBindingOptions
+// (SR_ShardManager 0x637980, private in ServerCommon).
 void InstanceItem_WriteExtra(CInstanceItem* pItem, CByteStream* pStream, int nMode);
-// sub_42FC10 (item in eax, count in ecx): the stack count of the item.
-void InstanceItem_SetCount(CInstanceItem* pItem, int nCount);
-// sub_42F770 (item in esi): what the item object is made from, NULL without it.
-void* InstanceItem_GetSource(CInstanceItem* pItem);
 
 // ---------------------------------------------------------------------------------------------
 // Provided by the AQ job part: the storage update of an inventory operation (0x22: buy back).
