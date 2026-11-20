@@ -2,7 +2,10 @@
 
 #include "GameServer/AQCharData.h"
 
+#include "BSLib/Util/DateTimeUtil.h"
+#include "BSLib/Util/TimeSpan.h"
 #include "ServerFramework/ServerDataExtern.h"
+#include "ServerCommon/RefDataObj.h"
 #include "ServerCommon/ShardDB.h"
 #include "ServerCommon/TableKeeper.h"
 #include "GameServer/GameExtern.h"
@@ -20,8 +23,8 @@ AQ_JOB_POOL(AQ_BrutalQuery);
 AQ_COSManipulator::AQ_COSManipulator()
 {
     m_nType = AQ_TYPE_COS_MANIPULATOR;
-    m_dw2C = 0;
-    m_n28 = -1;
+    m_dwOwnerID = 0;
+    m_nKind = -1;
 }
 
 AQ_TrainingCampQuery::AQ_TrainingCampQuery()
@@ -279,31 +282,540 @@ bool AQ_BrutalQuery::Execute()
 // ---------------------------------------------------------------------------------------------
 // AQ_COSManipulator
 
+namespace
+{
+
+// The statement buffers of the COS jobs (0xC00 characters).
+enum { COS_SQL_SIZE = 0xC00 };
+
+// The object ID (+0x08) of a game object.
+inline DWORD GameObj_GetID(DWORD_PTR dwObj)
+{
+    return *(DWORD*)(dwObj + 0x08);
+}
+
+// The COS object of the kinds 4 / 8 / 9 (+0x0C of the target).
+inline CGObjChar* COSTarget_GetCOS(DWORD_PTR dwTarget)
+{
+    return *(CGObjChar**)(dwTarget + 0x0C);
+}
+
+// The record (+0x34) of a game object.
+inline CDBRecord* GameObj_GetRecord(DWORD_PTR dwObj)
+{
+    return *(CDBRecord**)(dwObj + 0x34);
+}
+
+// The rent time of a summon item: Params[0] of the item's reference object, in minutes.
+inline CTimeSpan SummonItem_GetRentSpan(CGItem* pItem)
+{
+    const CInstanceItem* pRecord = (const CInstanceItem*)GameObj_GetRecord((DWORD_PTR)pItem);
+    const RefObjItem* pRef = static_cast<const RefObjItem*>(pRecord->m_pRefObj);
+    return CTimeSpan(0, 0, pRef->Params[0].Param, 0);
+}
+
+// The end of the rent into RentEndTime of the record (written directly, no dirty bit).
+void SetRentEndTime(CInstanceCOS& cos, CDateTime& dtEnd)
+{
+    cos.RentEndTime.year = (SQLSMALLINT)dtEnd.GetYear();
+    cos.RentEndTime.month = (SQLUSMALLINT)dtEnd.GetMonth();
+    cos.RentEndTime.day = (SQLUSMALLINT)dtEnd.GetDay();
+    cos.RentEndTime.hour = (SQLUSMALLINT)dtEnd.GetHour();
+    cos.RentEndTime.minute = (SQLUSMALLINT)dtEnd.GetMinute();
+    cos.RentEndTime.second = (SQLUSMALLINT)dtEnd.GetSecond();
+}
+
+} // namespace
+
+BOOL AQ_COSManipulator::Init(DWORD_PTR dwSubject, int nKind, CGObjPC* pPC, DWORD_PTR dwTarget)
+{
+    char szSql[COS_SQL_SIZE];
+
+    InitOwner();
+    DWORD dwCharID = GObjPC_GetCharID(pPC);
+    if (!dwCharID)
+    {
+        BSAssertFail();
+        return FALSE;
+    }
+    if (m_Data.IsEmpty() != 1)
+        BSAssertFail();
+    m_Data.Release();
+    m_vecNewCOS.erase(m_vecNewCOS.begin(), m_vecNewCOS.end());
+    m_listQuery.clear();
+    m_strQuery.clear();
+    m_nKind = nKind;
+    m_dwOwnerID = GameObj_GetID((DWORD_PTR)pPC);
+    m_dwTarget = dwTarget;
+    m_dwSubject = dwSubject;
+    m_n88 = 0;
+
+    switch (nKind)
+    {
+    case COS_OP_ADD_NEW:
+        {
+            const RefObjChar* pRef = (const RefObjChar*)dwTarget;
+            CGItem* pItem = (CGItem*)dwSubject;
+            m_COS.InitData();
+            DWORD dwItemDBID = 0;
+            BYTE byPetOption = 0;
+            CDateTime dtRentEnd = CDateTime::GetCurrent();
+            BYTE byTypeID4 = (BYTE)((pRef->GetTypeID() >> 11) & 0x1F);
+            if (byTypeID4 == 3 || byTypeID4 == 4)
+            {
+                // The pets of TypeID4 3 / 4 are created without an owner CharID.
+                dwCharID = 0;
+                if (byTypeID4 == 4)
+                    byPetOption = 7;
+                else if (byTypeID4 == 3)
+                    byPetOption = 1;
+                if (pItem)
+                {
+                    CTimeSpan span = SummonItem_GetRentSpan(pItem);
+                    dwItemDBID = (DWORD)GItem_Slot224(pItem);
+                    m_dwTarget = (DWORD_PTR)pRef;
+                    m_dwSubject = GameObj_GetID((DWORD_PTR)pItem);
+                    dtRentEnd += span;
+                    SetRentEndTime(m_COS, dtRentEnd);
+                }
+            }
+            else if (byTypeID4 == 5)
+            {
+                void* p1CBC = *(void**)((BYTE*)pPC + 0x1CBC);
+                if (!p1CBC)
+                    BSAssertFail();
+                BYTE byOption = GObjPC_Sub5C56C0(p1CBC);
+                // m_dwSubject still holds the summon item here.
+                CGItem* pSummon = (CGItem*)m_dwSubject;
+                CTimeSpan span = SummonItem_GetRentSpan(pSummon);
+                __int64 nSlot319 = GItem_Slot319(pSummon);
+                m_dwSubject = byOption;
+                m_n88 = nSlot319;
+                dtRentEnd += span;
+                SetRentEndTime(m_COS, dtRentEnd);
+            }
+
+            m_COS.SetColumn(&InstanceCOSData::RefCharID, pRef->ID);
+            m_COS.SetColumn(&InstanceCOSData::HP, pRef->MaxHP);
+            // BUG(GS-201): the MP column of the new COS record gets MaxHP; the statement below
+            // writes MaxMP.
+            m_COS.SetColumn(&InstanceCOSData::MP, pRef->MaxHP);
+            m_COS.SetColumn(&InstanceCOSData::KeeperNPC, 0);
+            m_COS.SetColumn(&InstanceCOSData::Lvl, pRef->Lvl);
+            m_COS.SetColumn(&InstanceCOSData::State, (BYTE)3);
+            m_COS.SetColumn(&InstanceCOSData::HGP, (short)10000);
+            m_COS.SetColumn(&InstanceCOSData::PetOption, (int)byPetOption);
+
+            WORD wTypeID = pRef->GetTypeID();
+            int nInventorySize = pRef->InventorySize;
+            if (InstanceRecord_IsCOSTypeID4_3or4(wTypeID) == 1)
+            {
+                if (RefTypeID_Is(wTypeID, 1, 1, 2, 3, 4))
+                    nInventorySize = 0x1C;
+                else if (InstanceRecord_IsCOSTypeID4_3(wTypeID))
+                    nInventorySize = 0;
+                else
+                    BSAssertFail();
+            }
+
+            if (StringCchPrintfA(szSql, COS_SQL_SIZE,
+                                 "{?=CALL _AddNewCOS (%d,%d,%d,%d,%d,%d,1,%d,%d,%d,%d,"
+                                 "'%d-%d-%d %d:%d:%d')}",
+                                 dwCharID, pRef->ID, pRef->Lvl, pRef->MaxHP, pRef->MaxMP, 10000,
+                                 3, nInventorySize, dwItemDBID, byPetOption,
+                                 dtRentEnd.GetYear(), dtRentEnd.GetMonth(), dtRentEnd.GetDay(),
+                                 dtRentEnd.GetHour(), dtRentEnd.GetMinute(),
+                                 dtRentEnd.GetSecond()))
+            {
+                BSAssertFail();
+                return FALSE;
+            }
+            break;
+        }
+
+    case COS_OP_DELETE:
+        {
+            DWORD dwSubjectCharID = 0;
+            m_dwTarget = dwTarget;
+            m_dwSubject = 0;
+            if (dwSubject)
+            {
+                dwSubjectCharID = GObjPC_GetCharID((CGObjPC*)dwSubject);
+                m_dwSubject = GameObj_GetID(dwSubject);
+            }
+            if (StringCchPrintfA(szSql, COS_SQL_SIZE, "{?=CALL _DeleteCharCOS (%d,%d,%d)}",
+                                 dwCharID, dwTarget, dwSubjectCharID))
+            {
+                BSAssertFail();
+                return FALSE;
+            }
+            break;
+        }
+
+    case COS_OP_2:
+        // BUG(GS-202): no statement is formatted; the uninitialized buffer becomes the
+        // statement.
+        break;
+
+    case COS_OP_LOAD:
+        if (!dwSubject)
+        {
+            BSAssertFail();
+            return FALSE;
+        }
+        m_dwTarget = dwTarget;
+        m_dwSubject = GameObj_GetID(dwSubject);
+        if (StringCchPrintfA(szSql, COS_SQL_SIZE, "{?=CALL _ChangeCOSState (%d,%d)}", dwTarget,
+                             3))
+        {
+            BSAssertFail();
+            return FALSE;
+        }
+        break;
+
+    case COS_OP_CHANGE_STATE:
+    case COS_OP_CHANGE_STATE_8:
+        {
+            CGObjChar* pCOS = COSTarget_GetCOS(dwTarget);
+            DWORD dwCOSID = GObjPC_GetCharID((CGObjPC*)pCOS);
+            m_dwTarget = dwCOSID;
+            m_dwSubject = 0;
+            if (StringCchPrintfA(szSql, COS_SQL_SIZE, "{?=CALL _ChangeCOSState (%d,%d)}", dwCOSID,
+                                 (BYTE)dwSubject))
+            {
+                BSAssertFail();
+                return FALSE;
+            }
+            if (nKind == COS_OP_CHANGE_STATE_8 && !GObjChar_Slot271(COSTarget_GetCOS(dwTarget)))
+                break;
+            m_strQuery.assign(szSql);
+            if (m_listQuery.size())
+            {
+                BSAssertFail();
+                m_listQuery.clear();
+            }
+            pCOS = COSTarget_GetCOS(dwTarget);
+            GObjPC_BuildSaveQueries((CGObjPC*)pCOS, &m_listQuery, 12,
+                                    GameObj_GetID((DWORD_PTR)pCOS));
+            return TRUE;
+        }
+
+    case COS_OP_UPDATE:
+        m_dwTarget = GameObj_GetID(dwTarget);
+        if (!((CDBRecord*)dwSubject)->BuildUpdate(m_strQuery, -1))
+        {
+            BSAssertFail();
+            return FALSE;
+        }
+        return TRUE;
+
+    case COS_OP_UPDATE_HGP:
+        m_dwSubject = dwSubject;
+        m_dwTarget = GameObj_GetID(dwTarget);
+        if (GameObj_GetRecord(dwTarget)->BuildUpdate(m_strQuery, 9))
+            return TRUE;
+        BSAssertFail();
+        LogPrintf(0x1000000, "COS_DATA_GROUP_HGP AQ Failed!");
+        return FALSE;
+
+    case COS_OP_UPDATE_RENTTIME:
+        m_dwSubject = dwSubject;
+        m_dwTarget = ((CInstanceCOS*)dwTarget)->ID;
+        if (((CDBRecord*)dwTarget)->BuildUpdate(m_strQuery, -1))
+            return TRUE;
+        BSAssertFail();
+        LogPrintf(0x1000000, "COS_OP_UPDATE_RENTTIME AQ Failed!");
+        return FALSE;
+
+    case COS_OP_NAMING:
+        {
+            m_strName.assign((const char*)dwSubject);
+            CGObjChar* pCOS = COSTarget_GetCOS(dwTarget);
+            m_dwTarget = GameObj_GetID((DWORD_PTR)pCOS);
+            const CInstanceCOS* pRecord = (const CInstanceCOS*)GameObj_GetRecord((DWORD_PTR)pCOS);
+            if (StringCchPrintfA(szSql, COS_SQL_SIZE, "{?=CALL _COS_Naming (%d,'%s')}",
+                                 pRecord->ID, (const char*)dwSubject))
+            {
+                BSAssertFail();
+                return FALSE;
+            }
+            break;
+        }
+
+    default:
+        BSAssertFail();
+        return FALSE;
+    }
+
+    m_strQuery.assign(szSql);
+    return m_strQuery.size() != 0;
+}
+
+bool AQ_COSManipulator::Execute()
+{
+    if (!m_strQuery.size())
+    {
+        BSAssertFail();
+        LogPrintf(0x2000000, "AQ_COSManipulator::DoWork() - nothing to query");
+        return false;
+    }
+
+    int nResult;
+    switch (m_nKind)
+    {
+    case COS_OP_ADD_NEW:
+        {
+            BYTE byCount = 1;
+            WORD wTypeID = ((const RefObjChar*)m_dwTarget)->GetTypeID();
+            if (RefObj_IsGuildMercenary(wTypeID) == 1)
+                byCount = (BYTE)m_dwSubject;
+            for (BYTE i = 0; i < byCount; ++i)
+            {
+                m_nResult = 0;
+                InterlockedIncrement(&g_lQueryCount);
+                if (!g_pShardDB)
+                    BSAssertFail();
+                nResult = CDatabase::ExecDirectWithReturnValue(g_pShardDB->GetSession(), 0,
+                                                               m_strQuery.c_str(), 3, &m_nResult);
+                if (nResult & ~1)
+                    goto QueryError;
+                if (*(int*)&m_nResult <= 0)
+                    return false;
+                m_vecNewCOS.push_back(*(DWORD*)&m_nResult);
+            }
+            return true;
+        }
+
+    case COS_OP_LOAD:
+        m_nResult = 0;
+        InterlockedIncrement(&g_lQueryCount);
+        nResult = CDatabase::ExecDirectWithReturnValue(GetSingleton_CShardDB()->GetSession(), 0,
+                                                       m_strQuery.c_str(), 3, &m_nResult);
+        if (nResult & ~1)
+            goto QueryError;
+        if (*(int*)&m_nResult <= 0)
+            return false;
+        if (!LoadStorage(&m_Data, (DWORD)m_dwTarget))
+            return false;
+        goto LoadTimedJob;
+
+    case COS_OP_CHANGE_STATE:
+    case COS_OP_CHANGE_STATE_8:
+        InterlockedIncrement(&g_lQueryCount);
+        m_nResult = 0;
+        nResult = CDatabase::ExecDirectWithReturnValue(GetSingleton_CShardDB()->GetSession(), 0,
+                                                       m_strQuery.c_str(), 3, &m_nResult);
+        if (nResult & ~1)
+            goto QueryError;
+        if (*(int*)&m_nResult <= 0)
+            return false;
+        for (std::list<std::string>::iterator it = m_listQuery.begin(); it != m_listQuery.end();
+             ++it)
+        {
+            InterlockedIncrement(&g_lQueryCount);
+            nResult = CDatabase::ExecDirectWithReturnValue(GetSingleton_CShardDB()->GetSession(),
+                                                           0, it->c_str(), 0, NULL);
+            if (nResult & ~1)
+            {
+                LogPrintf(0x2000000, "AQ_COSManipulator::DB Query Error(%d): %s", nResult,
+                          it->c_str());
+                return false;
+            }
+        }
+        return true;
+
+    case COS_OP_UPDATE:
+    case COS_OP_UPDATE_HGP:
+    case COS_OP_UPDATE_RENTTIME:
+        InterlockedIncrement(&g_lQueryCount);
+        nResult = CDatabase::ExecDirectWithReturnValue(GetSingleton_CShardDB()->GetSession(), 0,
+                                                       m_strQuery.c_str(), 0, NULL);
+        if (nResult & ~1)
+            goto QueryError;
+        goto LoadTimedJob;
+
+    case COS_OP_NAMING:
+        m_nResult = 0;
+        InterlockedIncrement(&g_lQueryCount);
+        nResult = CDatabase::ExecDirectWithReturnValue(GetSingleton_CShardDB()->GetSession(), 0,
+                                                       m_strQuery.c_str(), 3, &m_nResult);
+        if (nResult & ~1)
+            goto QueryError;
+        return *(int*)&m_nResult == 1 || *(int*)&m_nResult == -2;
+
+    default:
+        m_nResult = 0;
+        InterlockedIncrement(&g_lQueryCount);
+        if (!g_pShardDB)
+            BSAssertFail();
+        nResult = CDatabase::ExecDirectWithReturnValue(g_pShardDB->GetSession(), 0,
+                                                       m_strQuery.c_str(), 3, &m_nResult);
+        if (nResult & ~1)
+            goto QueryError;
+        if (*(int*)&m_nResult <= 0)
+            return false;
+        // Never true here (kind 0 has its own case).
+        if (m_nKind == COS_OP_ADD_NEW)
+            m_COS.SetColumn(&InstanceCOSData::ID, *(int*)&m_nResult);
+        return true;
+    }
+
+LoadTimedJob:
+    if (CharData_LoadTimedJobForPet(&m_Data.m_list40, (DWORD)m_dwTarget, 0))
+        return true;
+    LogPrintf(0x2000000,
+              "AQ_COSManipulator::DB Query Error For AQ_CharDataLoader::LoadTimedJobForPet");
+    return false;
+
+QueryError:
+    LogPrintf(0x2000000, "AQ_COSManipulator::DB Query Error(%d): %s", nResult,
+              m_strQuery.c_str());
+    return false;
+}
+
+BOOL AQ_COSManipulator::LoadStorage(CharData* pData, DWORD dwCOSID)
+{
+    char szProc[COS_SQL_SIZE];
+    char szSql[COS_SQL_SIZE];
+    char szBindingSql[COS_SQL_SIZE];
+    char szRentSql[COS_SQL_SIZE];
+
+    InterlockedIncrement(&g_lQueryCount);
+    std::string strNow;
+    TIMESTAMP_STRUCT tsNow;
+    GM_GetLocalTimestamp(&tsNow);
+    GM_FormatTimestamp(&strNow, &tsNow);
+    if (StringCchPrintfA(szProc, COS_SQL_SIZE,
+                         "{?=CALL _DelExpiredRentItemInStorage (%d, %d,'%s')}", 2, dwCOSID,
+                         strNow.c_str()))
+    {
+        BSAssertFail();
+        return FALSE;
+    }
+
+    __int64 nReturn = 0;
+    if (!g_pShardDB)
+        BSAssertFail();
+    int nResult = CDatabase::ExecDirectWithReturnValue(g_pShardDB->GetSession(), 0, szProc, 3,
+                                                       &nReturn);
+    if ((nResult & ~1) != 0 && nResult != SQL_NO_DATA)
+    {
+        BSAssertFail();
+        LogPrintf(0x2000000,
+                  "CALL _DelExpiredRentItemInStorage failed!! StorageType[%d],StorageID[%d]", 2,
+                  dwCOSID);
+        return FALSE;
+    }
+    if (*(int*)&nReturn < 0)
+    {
+        BSAssertFail();
+        LogPrintf(0x2000000,
+                  "%s::%s _DelExpiredRentItemInStorage failed!! StorageType[%d],StorageID[%d]",
+                  "D:\\WORK2005\\Source\\SilkroadOnline\\Server\\SR_GameServer\\AsyncQuery.cpp",
+                  "AQ_COSManipulator::LoadStorage", 2, dwCOSID);
+        return FALSE;
+    }
+
+    CDBRecordList listSlot;
+    if (!g_pShardDB)
+        BSAssertFail();
+    CDBTable* pSlotTable = g_pShardDB->GetTable(8);
+    // The results of this format and of the slot select are not checked.
+    StringCchPrintfA(szSql, COS_SQL_SIZE,
+                     "SELECT SLOT FROM _INVCOS WHERE COSID=%d AND ItemID<>0 AND ItemID IS NOT "
+                     "NULL ORDER BY Slot ASC",
+                     dwCOSID);
+    InterlockedIncrement(&g_lQueryCount);
+    std::string strSlotQuery(szSql);
+    pSlotTable->SelectCustom(strSlotQuery, 0, &listSlot, 0);
+    if (!listSlot.size())
+        return TRUE;
+
+    InterlockedIncrement(&g_lQueryCount);
+    SlotList_ToVector(&listSlot, &pData->m_vec08);
+    CDBObjectList_DetachAndClear(&listSlot, pSlotTable);
+    if (!g_pShardDB)
+        BSAssertFail();
+    CDBTable* pItemTable = g_pShardDB->GetTable(4);
+    if (!g_pShardDB)
+        BSAssertFail();
+    CDBTable* pBindingTable = g_pShardDB->GetTable(0x33);
+    if (!g_pShardDB)
+        BSAssertFail();
+    CDBTable* pRentTable = g_pShardDB->GetTable(0x34);
+    if (StringCchPrintfA(szSql, COS_SQL_SIZE,
+                         "SELECT IT.* FROM _InvCOS INV JOIN _ITEMS IT ON INV.ItemID=IT.ID64 "
+                         "\t\t\t\t\t\t\t\t\t\t\t\t\t\tWHERE INV.COSID=%d AND INV.ItemID IS NOT "
+                         "NULL AND INV.ItemID<>0 ORDER BY INV.Slot ASC",
+                         dwCOSID) ||
+        StringCchPrintfA(szBindingSql, COS_SQL_SIZE,
+                         "SELECT BIND.* FROM _InvCOS INV JOIN _ITEMS IT ON INV.ItemID=IT.ID64 "
+                         "JOIN _BindingOptionWithItem BIND ON IT.ID64=BIND.nItemDBID "
+                         "\t\t\t\t\t\t\t\t\t\t\t\t\t\t   WHERE INV.COSID=%d AND INV.ItemID IS "
+                         "NOT NULL AND INV.ItemID<>0 ORDER BY INV.Slot ASC",
+                         dwCOSID) ||
+        StringCchPrintfA(szRentSql, COS_SQL_SIZE,
+                         "SELECT R.* FROM _InvCOS INV JOIN _ITEMS IT ON INV.ItemID=IT.ID64 JOIN "
+                         "_RentItemInfo R ON IT.ID64=R.nItemDBID "
+                         "\t\t\t\t\t\t\t\t\t\t\t\t\t\t\tWHERE INV.COSID=%d AND INV.ItemID IS NOT "
+                         "NULL AND INV.ItemID<>0 ORDER BY INV.Slot ASC",
+                         dwCOSID))
+    {
+        BSAssertFail();
+        return FALSE;
+    }
+
+    struct SELECT_STEP
+    {
+        CDBTable*       pTable;
+        const char*     pszSql;
+        CDBRecordList*  pList;
+    };
+    const SELECT_STEP aStep[] =
+    {
+        { pItemTable, szSql, &pData->m_listItem },
+        { pBindingTable, szBindingSql, &pData->m_listBindingOption },
+        { pRentTable, szRentSql, &pData->m_listRentItemInfo },
+    };
+    // One string object carries the three statements.
+    std::string strQuery;
+    for (int i = 0; i < 3; ++i)
+    {
+        strQuery.clear();
+        strQuery.assign(aStep[i].pszSql);
+        if (!aStep[i].pTable->SelectCustom(strQuery, 0, aStep[i].pList, 0))
+        {
+            if (aStep[i].pList->size())
+                CDBObjectList_DetachAndClear(aStep[i].pList, aStep[i].pTable);
+            return FALSE;
+        }
+    }
+    return TRUE;
+}
+
 void AQ_COSManipulator::ReleaseId()
 {
     COverlapJob::ReleaseId();
-    m_dw2C = 0;
-    m_n28 = -1;
-    m_adw30[2] = 0;
-    m_adw30[3] = 0;
-    m_adw30[0] = 0;
-    m_adw30[1] = 0;
-    m_adw84[1] = 0;
-    m_adw84[2] = 0;
-    m_list78.clear();
-    m_str5C.clear();
-    m_vec180.erase(m_vec180.begin(), m_vec180.end());
+    m_dwOwnerID = 0;
+    m_nKind = -1;
+    m_nResult = 0;
+    m_dwTarget = 0;
+    m_dwSubject = 0;
+    m_n88 = 0;
+    m_listQuery.clear();
+    m_strQuery.clear();
+    m_vecNewCOS.erase(m_vecNewCOS.begin(), m_vecNewCOS.end());
     m_Data.Release();
 }
 
 bool AQ_COSManipulator::OnComplete()
 {
-    if (!m_dw2C)
+    if (!m_dwOwnerID)
     {
         BSAssertFail();
         return true;
     }
-    CGObjChar* pChar = Game_FindObjectByID(m_dw2C);
+    CGObjChar* pChar = Game_FindObjectByID(m_dwOwnerID);
     if (pChar)
         GObjPC_OnCharDataLoaded((CGObjPC*)pChar, this, TRUE);
     return true;
@@ -311,12 +823,12 @@ bool AQ_COSManipulator::OnComplete()
 
 bool AQ_COSManipulator::OnFail()
 {
-    if (!m_dw2C)
+    if (!m_dwOwnerID)
     {
         BSAssertFail();
         return true;
     }
-    CGObjChar* pChar = Game_FindObjectByID(m_dw2C);
+    CGObjChar* pChar = Game_FindObjectByID(m_dwOwnerID);
     if (pChar)
         GObjPC_OnCharDataLoaded((CGObjPC*)pChar, this, FALSE);
     return true;
@@ -324,17 +836,17 @@ bool AQ_COSManipulator::OnFail()
 
 void AQ_COSManipulator::OnPost()
 {
-    if (!m_dw2C)
+    if (!m_dwOwnerID)
         BSAssertFail();
-    CGObjChar* pChar = Game_FindObjectByID(m_dw2C);
+    CGObjChar* pChar = Game_FindObjectByID(m_dwOwnerID);
     if (pChar)
         GObjChar_Slot342(pChar, 1);
 }
 
 void AQ_COSManipulator::OnUnpost()
 {
-    CGObjChar* pChar = Game_FindObjectByID(m_dw2C);
-    if (pChar && GObjChar_IsPC(pChar) && *(DWORD*)((BYTE*)pChar + 8) == m_dw2C)
+    CGObjChar* pChar = Game_FindObjectByID(m_dwOwnerID);
+    if (pChar && GObjChar_IsPC(pChar) && *(DWORD*)((BYTE*)pChar + 8) == m_dwOwnerID)
         GObjChar_Slot342(pChar, 0);
 }
 

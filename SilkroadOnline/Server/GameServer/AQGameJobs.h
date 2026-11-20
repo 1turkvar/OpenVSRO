@@ -9,11 +9,27 @@
 #include "GameServer/CharData.h"
 
 class CGuildMemberGS;
+class CGObjPC;
 
 // Five database jobs whose constructors and destructors are of the GS9 part; their slots 2 and
 // 6 .. 10 (unless defined here) are provided by GS10 (0x440060 .. 0x442050). Members that only
 // later code fills have neutral names; the element types of the lists and the vector follow
 // from the clear helpers (strings for 0x6c8ad0, trivial types otherwise) and are guesses.
+
+// The operations of an AQ_COSManipulator (m_nKind) and what the two arguments of Init are.
+enum
+{
+    COS_OP_ADD_NEW          = 0,    // target: the RefObjChar, subject: the summon item
+    COS_OP_DELETE           = 1,    // target: the COS ID, subject: an object (or NULL)
+    COS_OP_2                = 2,    // no statement of its own (see GS-202)
+    COS_OP_LOAD             = 3,    // target: the COS ID, subject: an object; then its storage
+    COS_OP_CHANGE_STATE     = 4,    // target: +0C the COS object, subject: the state (BYTE)
+    COS_OP_UPDATE           = 5,    // target: an object, subject: the record (all groups)
+    COS_OP_UPDATE_HGP       = 6,    // target: the COS object (record +34, group 9)
+    COS_OP_UPDATE_RENTTIME  = 7,    // target: the COS record
+    COS_OP_CHANGE_STATE_8   = 8,    // like 4, the save statements only when slot 271 is set
+    COS_OP_NAMING           = 9,    // target: +0C the COS object, subject: the name
+};
 
 // AQ_COSManipulator (vftable 0xAE3578): a COS (pet) of a player.
 class AQ_COSManipulator : public CGameAQJobT<AQ_COSManipulator>
@@ -27,7 +43,8 @@ public:
     // AQ_COSManipulator::vf02 (0x440080): the values, the list, the string +5C, the vector
     // and the COS data (CharData::Release).
     virtual void ReleaseId();                                               // 2
-    // Pending (GS10 budget): vf06 0x440870.
+    // AQ_COSManipulator::vf06 (0x440870): runs m_strQuery by the operation (the new COS once
+    // per guild mercenary, the storage load, the save statements of m_listQuery).
     virtual bool Execute();                                                 // 6
     // AQ_COSManipulator::vf07 (0x441180) / vf08 (0x4411c0): the object m_dw2C gets the answer
     // (slot 373). Always true.
@@ -38,21 +55,37 @@ public:
     // AQ_COSManipulator::vf10 (0x440830): a player m_dw2C free again (slot 342 0).
     virtual void OnUnpost();                                                // 10
 
+    // sub_440120 (subject in ecx, job in edx; kind, player, target on the stack): the owner
+    // task, the members reset, the statement of the operation into m_strQuery (kind 0 also
+    // fills m_COS; kinds 4 / 8 the save statements of the COS). FALSE (asserted) when the
+    // player has no CharID, the kind is unknown or a statement does not fit.
+    BOOL Init(DWORD_PTR dwSubject, int nKind, CGObjPC* pPC, DWORD_PTR dwTarget);
+
+    // sub_440CB0 (__stdcall): the expired rent items of the COS storage deleted, then its slots,
+    // items, binding options and rent infos into pData. FALSE on failure.
+    static BOOL LoadStorage(CharData* pData, DWORD dwCOSID);
+
 public:
-    int                     m_n28;          // +028 -1
-    DWORD                   m_dw2C;         // +02C
-    DWORD                   m_adw30[4];     // +030
-    std::string             m_str40;        // +040
-    std::string             m_str5C;        // +05C
-    std::list<std::string>  m_list78;       // +078
-    DWORD                   m_adw84[3];     // +084
+    int                     m_nKind;        // +028 COS_OP_*, -1
+    DWORD                   m_dwOwnerID;    // +02C the object ID of the player
+    DWORD_PTR               m_dwTarget;     // +030 by the kind (see COS_OP_*)
+    DWORD_PTR               m_dwSubject;    // +034
+    __int64                 m_nResult;      // +038 the return value of the procedure
+    std::string             m_strName;      // +040 the name of COS_OP_NAMING
+    std::string             m_strQuery;     // +05C
+    std::list<std::string>  m_listQuery;    // +078 the save statements of kinds 4 / 8
+    DWORD                   m_dw84;         // +084
+    __int64                 m_n88;          // +088 slot 319 of the summon item (kind 0)
     CharData                m_Data;         // +090
     CInstanceCOS            m_COS;          // +100
-    std::vector<DWORD>      m_vec180;       // +180
+    std::vector<DWORD>      m_vecNewCOS;    // +180 the IDs _AddNewCOS returned
 };
 
-C_ASSERT(FIELD_OFFSET(AQ_COSManipulator, m_str40) == 0x40);
-C_ASSERT(FIELD_OFFSET(AQ_COSManipulator, m_list78) == 0x78);
+C_ASSERT(FIELD_OFFSET(AQ_COSManipulator, m_nResult) == 0x38);
+C_ASSERT(FIELD_OFFSET(AQ_COSManipulator, m_strName) == 0x40);
+C_ASSERT(FIELD_OFFSET(AQ_COSManipulator, m_strQuery) == 0x5C);
+C_ASSERT(FIELD_OFFSET(AQ_COSManipulator, m_listQuery) == 0x78);
+C_ASSERT(FIELD_OFFSET(AQ_COSManipulator, m_n88) == 0x88);
 C_ASSERT(FIELD_OFFSET(AQ_COSManipulator, m_Data) == 0x90);
 C_ASSERT(FIELD_OFFSET(AQ_COSManipulator, m_COS) == 0x100);
 C_ASSERT(FIELD_OFFSET(AQ_COSManipulator, m_vec180) == 0x180);
@@ -221,3 +254,13 @@ void GuildManager_OnQueryDone(AQ_GuildQuery* pJob, BOOL bSucceeded);
 void GameWorldMgr_OnQueryDone(AQ_GameWorld* pJob, CGameWorldMgr* pMgr, BOOL bSucceeded);
 // sub_5E4390 (member in eax): the guild ID of a guild member.
 DWORD GuildMember_GetGuildID(CGuildMemberGS* pMember);
+
+// ---------------------------------------------------------------------------------------------
+// Provided by GS69 and GS34 / GS36 (the calls of AQ_COSManipulator::Init)
+
+class CGObjChar;
+// sub_5C56C0 (the object +0x1CBC of the player in edi, asserted): the pet option of a
+// guild mercenary (kind 0, TypeID4 5).
+BYTE GObjPC_Sub5C56C0(void* p1CBC);
+// CGObjChar slot 271 (+0x43C) of a COS object.
+int GObjChar_Slot271(CGObjChar* pChar);

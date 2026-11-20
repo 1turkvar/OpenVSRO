@@ -998,3 +998,40 @@ bool AQ_CharDataSaver::OnFail()
     Report(FALSE);
     return true;
 }
+
+// ---------------------------------------------------------------------------------------------
+// The slot lists
+
+namespace
+{
+
+// The body of sub_44A9D0 and sub_44A830.
+void CopySlots(CDBRecordList* pSlots, std::vector<DWORD>* pVector)
+{
+    pVector->resize(pSlots->size(), 0);
+    size_t i = 0;
+    for (CDBRecordList::iterator it = pSlots->begin(); it != pSlots->end(); ++it, ++i)
+        pVector->at(i) = static_cast<CInstanceSlot*>(*it)->GetSlot();
+}
+
+} // namespace
+
+void SlotList_ToVector(CDBRecordList* pSlots, CharData::ValueVector* pVector)
+{
+    CopySlots(pSlots, pVector);
+}
+
+void CharData_SetItemSlots(int bAvatar, CharData* pData, CDBRecordList* pSlots)
+{
+    if (bAvatar == 0)
+        SlotList_ToVector(pSlots, &pData->m_vec08);
+    else if (bAvatar == 1)
+        SlotList_ToVector(pSlots, &pData->m_vec24);
+    else
+        BSAssertFail();
+}
+
+void ItemEntry_SetSlots(PCDATA_ITEM_ENTRY* pEntry, CDBRecordList* pSlots)
+{
+    CopySlots(pSlots, &pEntry->vecValue);
+}

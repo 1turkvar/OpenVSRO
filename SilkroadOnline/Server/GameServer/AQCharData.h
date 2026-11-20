@@ -147,14 +147,21 @@ BOOL DB_Select_INVENTORYFORLINKEDSTORAGE(__int64 nLinkedItemID, PCDATA_ITEM_ENTR
 // (slot 0x37) into pData->m_listCollectionBook. FALSE on failure.
 BOOL DB_Select_CharCollectionBook(PCData* pData, DWORD dwCharID);
 
-// ---------------------------------------------------------------------------------------------
-// Provided by GS11 (the slot lists) and GS35 (CGObjPC)
+// The slot lists (GS11)
 
-// sub_44A9A0 (flag in eax, data in edx, list in ecx): the slots of the loaded slot records into
-// pData->m_vec08 (bAvatar 0) or pData->m_vec24 (bAvatar 1); any other value asserts.
+// sub_44A9D0 (__stdcall): the vector resized to the number of slot records (new values 0),
+// then the slot (CInstanceSlot slot 9) of every record by its position.
+void SlotList_ToVector(CDBRecordList* pSlots, CharData::ValueVector* pVector);
+// sub_44A9A0 (flag in eax, data in edx, list in ecx): SlotList_ToVector into pData->m_vec08
+// (bAvatar 0) or pData->m_vec24 (bAvatar 1); any other value asserts.
 void CharData_SetItemSlots(int bAvatar, CharData* pData, CDBRecordList* pSlots);
-// sub_44A830 (__stdcall): the same for the vector of a linked storage entry.
+// sub_44A830 (__stdcall): the same code as SlotList_ToVector for the vector of a linked storage
+// entry.
 void ItemEntry_SetSlots(PCDATA_ITEM_ENTRY* pEntry, CDBRecordList* pSlots);
+
+// ---------------------------------------------------------------------------------------------
+// Provided by GS35 (CGObjPC)
+
 // sub_4EA580 (player in eax): the guild ID of the player's guild member (+0x1CBC), 0 without.
 DWORD GObjPC_GetGuildID(CGObjPC* pPC);
 
