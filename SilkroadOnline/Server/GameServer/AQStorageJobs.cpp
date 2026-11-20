@@ -297,14 +297,17 @@ WORD PackageOrder_GetStockQuantity(const BYTE* pOrder)
 {
     if (!*(const BYTE* const*)(pOrder + 0x18))
         BSAssertFail();
-    const BYTE* pKey2 = *(const BYTE* const*)(pOrder + 0x18) + 0x20;
+    const std::string& strCodeName =
+        *(const std::string*)(*(const BYTE* const*)(pOrder + 0x18) + 0x20);
     const BYTE* pPackage = *(const BYTE* const*)(pOrder + 0x04);
-    const BYTE* pEntry = GameReferenceData_FindStockEntry(GetSingleton_CGameReferenceData(),
-                                                          pKey2,
-                                                          *(const DWORD*)(pPackage + 0x04));
-    if (!pEntry)
+    // sub_462880 is the game server's copy of RefData_FindShopGroup (the reference data of the
+    // game server starts with the CReferenceData members: the map +0x1F0).
+    RefShopGroup* pShopGroup = RefData_FindShopGroup(
+        reinterpret_cast<CReferenceData*>(GetSingleton_CGameReferenceData()), strCodeName,
+        *(const int*)(pPackage + 0x04));
+    if (!pShopGroup)
         BSAssertFail();
-    return *(const WORD*)(pEntry + 0x08);
+    return pShopGroup->ID;
 }
 
 DWORD PackageOrder_GetValue(const BYTE* pOrder)

@@ -10,7 +10,6 @@
 
 class CGObjPC;
 class CGuildManager;
-class CGameReferenceData;
 
 // The other storage jobs of AsyncQuery_Storage.cpp: AQ_SlotUpdater (the record of a stacked
 // item), AQ_StorageExpander (a larger inventory or storage) and AQ_StorageUpdaterForPacakageItem
@@ -194,19 +193,15 @@ C_ASSERT(sizeof(AQ_StorageUpdaterForPacakageItem) == 0x1F0);
 AQ_JOB_POOL_DECL(AQ_StorageUpdaterForPacakageItem);
 
 // The package order an update points to (STORAGE_UPDATE +0x60).
-// sub_459DB0 (order in eax): the stock quantity of the order (the order's +0x18 is asserted; the
-// entry of the reference data for the key at (+4)->+4 and +0x18 + 0x20, its WORD +8).
+// sub_459DB0 (order in eax): the ID of the shop group of the order, the key of its stock (code
+// name +0x18 -> +0x20, country (+4) -> +4; the order's +0x18 and the group are asserted).
 WORD PackageOrder_GetStockQuantity(const BYTE* pOrder);
 // sub_459E00 (order in esi): the DWORD +8 of the order's +4 (asserted).
 DWORD PackageOrder_GetValue(const BYTE* pOrder);
 
 // ---------------------------------------------------------------------------------------------
-// Provided by GS14 / GS21 / GS34 .. GS41 / GS70
+// Provided by GS21 / GS34 .. GS41 / GS70
 
-// sub_462880 (reference data in eax, second key in edi, key pushed): an entry of the map +0x1F0
-// of the reference data (both lookups asserted).
-const BYTE* GameReferenceData_FindStockEntry(CGameReferenceData* pRef, const void* pKey2,
-                                             DWORD dwKey);
 // sub_5C7AA0 (manager in ecx, kind in ebx; guild ID, JID, amount): a change of a guild value
 // (kind 6 by the package item job).
 void GuildManager_ChangeValue(CGuildManager* pMgr, int nKind, DWORD dwGuildID, DWORD dwJID,
