@@ -272,3 +272,10 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [SM-460](SM-460.md) | SR_ShardManager overlapped jobs | minor | A finished transaction gives its ID back while the pooled job keeps it |
 | [SM-461](SM-461.md) | SR_ShardManager overlapped jobs | minor | An answered transaction is released twice |
 | [SM-462](SM-462.md) | SR_ShardManager overlapped jobs | major | A rejected answer releases the transaction but leaves it registered |
+| [GS-391](GS-391.md) | SR_GameServer movers | minor | The destination mover passes the step pointer as the elapsed time of Turn |
+| [GS-392](GS-392.md) | SR_GameServer movers | crash | The move type read from a message is not range checked |
+| [GS-393](GS-393.md) | SR_GameServer movers | crash | StartMove checks the current move type and uses the new one unchecked |
+| [GS-394](GS-394.md) | SR_GameServer movers | wrong | The destination mover compares angles without wrapping them |
+| [GS-410](GS-410.md) | SR_GameServer skill objects | wrong | An area buff target in a far region keeps the buff |
+| [GS-411](GS-411.md) | SR_GameServer items | crash | The log of a missing magic option level passes its arguments swapped |
+| [GS-412](GS-412.md) | SR_GameServer items | minor | The item log text prints the 64-bit parameters with "%i64d" |
