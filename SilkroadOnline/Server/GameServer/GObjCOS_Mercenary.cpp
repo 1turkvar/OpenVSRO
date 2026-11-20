@@ -20,7 +20,7 @@ GOBJCOS_IMPLEMENT_POOL(CGObjCOS_Mercenary, GObjPool_New1_2_3_5)
 namespace
 {
 
-// flt_B462B0: the value of every guild bonus parameter.
+// flt_B462B0 (0x420C0000 in the binary): the value of every guild bonus parameter.
 const float MERCENARY_GUILD_BONUS = 35.0f;
 
 // The parameters of the guild bonus bits of slot 403: bit 0 four parameters 0x84 .. 0x87, bit 1

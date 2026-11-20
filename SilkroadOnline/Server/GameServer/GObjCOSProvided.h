@@ -29,7 +29,7 @@ public:
     virtual void Release();                                 // 214 CGObjNPC::vf214
     virtual void WriteToStream(CByteStream* pStream, int nMode); // 294 CGObjNPC::vf294
 
-    virtual int vf397(DWORD dwArg1);                        // 397 (count not read)
+    virtual int vf397(DWORD dwArg1, DWORD dwArg2) { return 0; } // 397 ReturnConst_0_5 0x559000 (retn 8)
     virtual int vf398(DWORD dwArg1);                        // 398
     virtual int vf399(DWORD dwArg1);                        // 399
 
@@ -62,7 +62,8 @@ public:
     virtual int IsEnemyDefault(DWORD dwArg1);               // 356 0x529AE0
     virtual int IsEnemyInSiege(DWORD dwArg1);               // 357 0x52CAD0
 
-    virtual int vf400(DWORD dwArg1);                        // 400 sub_825E50 (count not read)
+    // sub_825E50 (retn 4): asserted (GS32 names it UseItem(CMsg*); CGObjCOS_Pet::vf400).
+    virtual void vf400(DWORD dwArg1);                       // 400
     virtual int vf401();                                    // 401 0x4D2050
     virtual int vf402(DWORD dwArg1);                        // 402 0x4D1EA0
 
