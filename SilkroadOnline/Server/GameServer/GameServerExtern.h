@@ -132,13 +132,13 @@ void MainProcess_OnCordEstablished(SERVER_CORD* pCord, SERVER_BODY* pPeer);
 // sub_430990 (GameNet.cpp): sends the message to the shard manager session and releases it;
 // without a session it is logged and only marked read (GS-120).
 void MainProcess_SendToShardManager(CMsg* pMsg);
-// sub_485DC0 (GS19): the player with the JID (the map of CGame + 0x2290), NULL when there is
+// sub_485DC0 (GObj.cpp): the player with the JID (the map of CGame + 0x2290), NULL when there is
 // none.
 CGObjPC* Game_FindPCByJID(DWORD dwJID);
-// sub_485DF0 (GS19): the player with the CharID (the map of CGame + 0x229C), NULL when there is
+// sub_485DF0 (GObj.cpp): the player with the CharID (the map of CGame + 0x229C), NULL when there is
 // none.
 CGObjPC* Game_FindPCByCharID(DWORD dwCharID);
-// sub_485D90 (GS19): the object with the ID (CGame::FindObject after asserting g_pGame), NULL
+// sub_485D90 (GObj.cpp): the object with the ID (CGame::FindObject after asserting g_pGame), NULL
 // when there is none.
 CGObjChar* Game_FindObjectByID(DWORD dwID);
 // sub_50EF70 (GS41): logs the player out of the world (bSave 0 from the 0x7804 request).

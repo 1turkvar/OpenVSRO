@@ -278,7 +278,9 @@ void GObjPC_CreateItemByCodeName(CGObjPC* pPC, int nArg1, const char* pszCodeNam
 // ---------------------------------------------------------------------------------------------
 // Provided by GS19 / GS22 / GS28 / GS194
 
-// sub_484D90 (object in esi, packet in edi): the packet to the clients around the object.
+// sub_484D90 (object in esi, packet in edi; GObj.cpp): the packet to the region of the object
+// (slot 6 of the object at +0x12C, when there is one), then the packet is marked read and
+// released.
 void GObj_SendToRegion(CGObjChar* pObj, CMsg* pMsg);
 // sub_498610 (item in eax)
 BOOL GItem_498610(CGItem* pItem);

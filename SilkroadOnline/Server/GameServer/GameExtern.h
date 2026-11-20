@@ -271,10 +271,12 @@ const BYTE* GameReferenceData_FindObjByCodeName(CGameReferenceData* pRef,
 class CDBRecord;
 void* ShardDB_GetConnAt(CShardDB* pDB, int nIndex);
 CDBRecord* DBTable_CreateBoundHelper(void* pConn);
-// sub_485E70 (GS19, __cdecl): creates the NPC at the place (a player for CLobby: place
-// 0x00010001, its 0x7802 packet, nOne 0; the town guard: NULL packet).
-CGObjChar* GObjFactory_CreateNPC(DWORD dwPlace, CDBRecord* pRecord, CMsg* pMsg,
-                                 CharData* pCharData, int nOne);
+// sub_485E70 (GObj.cpp, __cdecl): CGObjFactory sub_489730 of g_pGObjFactory (asserted): the
+// object of the record at the place (a player for CLobby: place 0x00010001, its 0x7802
+// packet, nOne 0; the town guard: NULL packet; an open market goods item: its binding option
+// list as pInitData).
+CGObjChar* GObjFactory_CreateNPC(DWORD dwPlace, CDBRecord* pRecord, CMsg* pMsg, void* pInitData,
+                                 int nOne);
 // ShardInfo_IsBattleArenaEnabled (sub_426410): GameConfig.h.
 // sub_66F200 (middleman in esi): FALSE on failure.
 BOOL ServerEventMiddleman_Initialize(CServerEvent_Middleman* pMgr);

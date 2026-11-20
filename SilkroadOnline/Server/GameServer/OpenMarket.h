@@ -423,7 +423,7 @@ GOBJ_SERVICE_ENTRY* GObjServiceSet_FindByKind(GOBJ_SERVICE_SET* pSet, BYTE byKin
 // ---------------------------------------------------------------------------------------------
 // Provided by GS19 / GS27 (CGame, CGStorage)
 
-// sub_485E50 (object in esi): CGame::RemoveObject after asserting g_pGame.
+// sub_485E50 (object in esi; GObj.cpp): CGame::RemoveObject after asserting g_pGame.
 void Game_RemoveObject(CGObj* pObj);
 // sub_4B7F10 (storage in esi, slot pushed): CGStorage::PopItem, the item leaves the slot.
 CGItem* GStorage_PopItem(CGStorage* pStorage, int nSlot);

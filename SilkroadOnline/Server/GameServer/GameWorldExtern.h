@@ -141,7 +141,7 @@ int ShardDB_IsNameTaken(const std::string* pName, CShardDB* pDB, std::string* pR
 // ---------------------------------------------------------------------------------------------
 // The handlers of the shard manager's packets (GameMsg4.cpp)
 
-// sub_485E20 (GS19, __cdecl): the player with the name, NULL when there is none.
+// sub_485E20 (GObj.cpp, __cdecl): the player with the name, NULL when there is none.
 CGObjPC* Game_FindPCByName(const char* pszName);
 // sub_4E4580 (player in eax; 0, the second DWORD, the first DWORD of the 0x7C85 packet).
 void GObjPC_4E4580(CGObjPC* pPC, int nZero, DWORD dwSecond, DWORD dwFirst);

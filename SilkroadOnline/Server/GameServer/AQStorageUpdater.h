@@ -8,6 +8,7 @@
 #include <sqltypes.h>
 
 #include "GameServer/AQBase.h"
+#include "GameServer/GObj.h"
 #include "GameServer/StorageUpdate.h"
 
 class CGObjChar;
@@ -172,8 +173,11 @@ inline DWORD GStorage_Field18(CGStorage* pStorage)
 }
 // sub_4A31C0 (item in eax): the storage inside the item (+0x190), NULL when it has none.
 CGStorage* GItem_GetLinkedStorage(CGItem* pItem);
-// CGObj::GetTID (0x485c90, object in eax, buffer in edi): the TypeID of the reference object.
-const WORD* GObj_GetTID(CGItem* pItem, WORD* pwTypeID);
+// CGObj::GetTID (0x485c90, GObj.h) for an item.
+inline const WORD* GObj_GetTID(CGItem* pItem, WORD* pwTypeID)
+{
+    return GObj_GetTID((CGObj*)pItem, pwTypeID);
+}
 // sub_4FC0C0 (map owner in edi, ID pushed): the pet of a player (+0x1CE8) with the object ID.
 CGObjChar* GObjPC_FindPetByID(BYTE* pPetOwner, DWORD dwObjectID);
 // slot 1 (+0x04): the reference object ID.
