@@ -7,6 +7,7 @@
 #include "ServerCommon/TableKeeper.h"
 #include "GameServer/GameExtern.h"
 #include "GameServer/GameServerExtern.h"
+#include "GameServer/MainProcess.h"
 
 #include <strsafe.h>
 
@@ -335,4 +336,33 @@ void AQ_COSManipulator::OnUnpost()
     CGObjChar* pChar = Game_FindObjectByID(m_dw2C);
     if (pChar && GObjChar_IsPC(pChar) && *(DWORD*)((BYTE*)pChar + 8) == m_dw2C)
         GObjChar_Slot342(pChar, 0);
+}
+
+BOOL AQ_BrutalQuery::Init(const char* pszQuery)
+{
+    InitOwner();
+    m_strQuery.assign(pszQuery, strlen(pszQuery));
+    return TRUE;
+}
+
+bool AQ_BrutalQuery::Post(const char* pszQuery)
+{
+    if (lstrlenA(pszQuery) <= 0)
+        return false;
+    AQ_BrutalQuery* pJob = AQ_BrutalQuery::Alloc();
+    if (pJob->Init(pszQuery))
+    {
+        CMainProcess* pMain = GetSingleton_CMainProcess();
+        if (pMain->PostJobToTask(pJob, pMain->m_apOverlapTask[1]))
+            return true;
+    }
+    pJob->ReturnToPool();
+    return false;
+}
+
+bool AQ_BrutalQuery::Post(const std::string& strQuery)
+{
+    if (!strQuery.size())
+        return false;
+    return Post(strQuery.c_str());
 }

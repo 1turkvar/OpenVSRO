@@ -189,6 +189,16 @@ public:
     virtual void OnPost() {}                                                // 9
     virtual void OnUnpost() {}                                              // 10
 
+    // sub_442070 (job in ebx, text in edi): always TRUE.
+    BOOL Init(const char* pszQuery);
+
+    // sub_4420C0 (text in eax): a job for a non-empty statement, posted to the second overlap
+    // task; a job that cannot be filled or posted goes back to its pool (slot 3). The original
+    // returns whatever AL holds (the post result on the main path); callers ignore it.
+    static bool Post(const char* pszQuery);
+    // sub_442120 (string in eax): Post of a non-empty string.
+    static bool Post(const std::string& strQuery);
+
 public:
     std::string     m_strQuery;     // +28
 };
