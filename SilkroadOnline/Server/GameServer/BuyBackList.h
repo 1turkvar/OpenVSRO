@@ -75,17 +75,6 @@ void BuyBackItem_Read(CBuyBackItem* pItem, CMsg* pMsg);
 // ---------------------------------------------------------------------------------------------
 // Provided by GS7 (the packet streams and the item helpers of 0x42C000 .. 0x42FFFF)
 
-// sub_42C8F0 (stream in edi): the stream reads / writes the packet's buffer.
-void ByteStream_AttachMsg(CByteStream* pStream, CMsg* pMsg);
-// sub_42C820 (packet in eax, stream in esi): the positions go back to the packet, the stream
-// lets the buffer go (its destructor asserts that it did).
-void ByteStream_DetachMsg(CMsg* pMsg, CByteStream* pStream);
-// The destructor of such a stream (inlined; 0x42F7D0): asserts that it holds no buffer.
-inline void ByteStream_AssertDetached(CByteStream* pStream)
-{
-    if (*(BYTE**)((BYTE*)pStream + 0x10))
-        BSAssertFail();
-}
 // sub_846280 (item in eax; stream, mode): the parts of an item after its columns.
 void InstanceItem_WriteExtra(CInstanceItem* pItem, CByteStream* pStream, int nMode);
 // sub_42FC10 (item in eax, count in ecx): the stack count of the item.

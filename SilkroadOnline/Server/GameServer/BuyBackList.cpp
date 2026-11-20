@@ -2,6 +2,7 @@
 
 #include "BSNet/Msg.h"
 #include "ServerCommon/ByteStream.h"
+#include "GameServer/MsgStream.h"
 #include "ServerCommon/RefDataObj.h"
 #include "ServerCommon/ShardDB.h"
 #include "GameServer/GameExtern.h"
@@ -57,12 +58,10 @@ void BuyBackItem_Write(CMsg* pMsg, CBuyBackItem* pItem)
 {
     pMsg->WriteBytes(&pItem->m_nPrice, 8);
     pMsg->WriteBytes(&pItem->m_nValue, 8);
-    CByteStream stream;
-    ByteStream_AttachMsg(&stream, pMsg);
+    CMsgStream stream(pMsg);
     pItem->Write(&stream, 3);
     InstanceItem_WriteExtra(pItem, &stream, 3);
-    ByteStream_DetachMsg(pMsg, &stream);
-    ByteStream_AssertDetached(&stream);
+    stream.Detach(pMsg);
 }
 
 // sub_42A730: per binding option type (1, 2) a type byte that is skipped and the count.
@@ -70,8 +69,7 @@ void BuyBackItem_Read(CBuyBackItem* pItem, CMsg* pMsg)
 {
     pMsg->Read(pItem->m_nPrice);
     pMsg->Read(pItem->m_nValue);
-    CByteStream stream;
-    ByteStream_AttachMsg(&stream, pMsg);
+    CMsgStream stream(pMsg);
     pItem->Read(&stream, 3);
     for (BYTE byType = 1; byType < 3; ++byType)
     {
@@ -90,8 +88,7 @@ void BuyBackItem_Read(CBuyBackItem* pItem, CMsg* pMsg)
             pItem->AddBindingOption(pOption->bOptType, pOption);
         }
     }
-    ByteStream_DetachMsg(pMsg, &stream);
-    ByteStream_AssertDetached(&stream);
+    stream.Detach(pMsg);
 }
 
 // ---------------------------------------------------------------------------------------------
