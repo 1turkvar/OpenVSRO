@@ -1,10 +1,23 @@
 #include "GameServer/GItem.h"
 
+#include <math.h>
+#include <stdlib.h>
+
 #include "BSLib/BSDebug.h"
+#include "BSNet/Msg.h"
 #include "ServerFramework/ServerDataExtern.h"
+#include "ServerCommon/ByteStream.h"
 #include "ServerCommon/RefDataObj.h"
+#include "ServerCommon/ReferenceData.h"
+#include "GameServer/AQAvatarSpecial.h"
 #include "GameServer/AQStorageUpdater.h"
+#include "GameServer/BuyBackList.h"
+#include "GameServer/FleaMarket.h"
+#include "GameServer/Game.h"
+#include "GameServer/GameNet.h"
 #include "GameServer/GameServerExtern.h"
+#include "GameServer/OpenMarket.h"
+#include "GameServer/TradeMgr.h"
 
 const char* GItem_GetCreaterName(CGItem* pItem)
 {
@@ -17,12 +30,14 @@ BYTE GItem_GetOptLevel(CGItem* pItem, BOOL bTotal, BYTE byExtra)
         return GItem_GetRecord(pItem)->OptLevel;
     BYTE byOptLevel = GItem_GetRecord(pItem)->OptLevel;
     BYTE byLevel = (BYTE)(GItem_SumBindingOptionValues2(pItem) + byOptLevel + byExtra);
+    // The original passes the slot of byExtra for the high WORD (it is not read again).
+    WORD wHigh = 0;
     DWORD dwOut = 0;
-    DWORD dwOutEdi = 0;
-    const BYTE* pParam = NULL;
-    if (GItem_FindMagParam(pItem, 0x7265696E, &byExtra, &dwOut, &pParam, &dwOutEdi) == -1)
+    WORD wID = 0;
+    mfunc_desc* pDesc = NULL;
+    if (GItem_FindMagParam(pItem, 0x7265696E, &wHigh, &dwOut, &pDesc, &wID) == -1)
         return byLevel;
-    return (BYTE)(byLevel + pParam[0x10]);
+    return (BYTE)(byLevel + ((const BYTE*)pDesc)[0x10]);
 }
 
 BYTE GItem_SumBindingOptionValues2(CGItem* pItem)
@@ -84,4 +99,493 @@ int GItem_GetDegree(CGItem* pItem)
     if (GItem_Slot33(pItem))
         return (byClass - 1) / 3 + 1;
     return byClass;
+}
+
+// ---------------------------------------------------------------------------------------------
+// CGItem
+
+BS_IMPLEMENT_RUNTIME_CLASS(CGItem, NULL, NULL, &CGObj::classCGObj)
+
+CGItem::CGItem()
+{
+    m_byLifeState = 0;
+    m_by18D = 0;
+    m_pLifeState = &m_byLifeState;
+}
+
+CGItem::~CGItem()
+{
+}
+
+void CGItem::Reset()
+{
+    CGObj::Reset();
+    m_fPickOwnerTime = 0.0f;
+    m_pOwner = NULL;
+    m_dwPickOwnerID = 0;
+    m_dwOwnerID = 0;
+    m_dw15C = 0;
+    m_nID64 = 0;
+    m_nSerial = 0;
+}
+
+BOOL CGItem::EnterWorld(DWORD dwWorldRegion, GOBJ_PLACE place, GOBJ_PLACE place2, float f,
+                        DWORD dwFlag)
+{
+    GetSingleton_CMap();
+    Map_FitPlace(&place2, &dwWorldRegion, 1, place);
+    if (!CGObj::EnterWorld(dwWorldRegion, place, place2, f, dwFlag))
+        return FALSE;
+    m_fLifeStateTime = 0.0f;
+    GetSingleton_CGame()->AddItem(this);
+    return TRUE;
+}
+
+void CGItem::Update(float fElapsed)
+{
+    if (m_pOwner)
+        BSAssertFail();
+    if (GetLifeState() != 2)
+        BSAssertFail();
+    if (m_dwPickOwnerID && m_dwPickOwnerID != (DWORD)-1)
+    {
+        m_fPickOwnerTime = m_fPickOwnerTime + fElapsed;
+        if (m_fPickOwnerTime >= 30.0)
+            ReleasePickOwner();
+    }
+    CGObj::Update(fElapsed);
+}
+
+// sub_492480 (__stdcall): the options of the list that belong to the item (nItemDBID is its
+// ID64) move to the record.
+static void GItem_TakeBindingOptions(CGItem* pItem, CInstanceItem::BindingOptionList* pList)
+{
+    if (pList->empty())
+        return;
+    __int64 nID64 = pItem->GetID64();
+    CInstanceItem::BindingOptionList::iterator it = pList->begin();
+    while (it != pList->end())
+    {
+        CInstanceBindingOptionWithItem* pOption = *it;
+        if (nID64 != pOption->nItemDBID)
+        {
+            ++it;
+            continue;
+        }
+        BYTE byType = pOption->GetOptType();
+        if (!byType)
+        {
+            BSAssertFail();
+            LogPrintf(0x2000000, "Invalid bind option type value is used!! (%d)", 0);
+        }
+        pItem->GetRecord()->AddBindingOption(byType, pOption);
+        it = pList->erase(it);
+    }
+}
+
+BOOL CGItem::Initialize(DWORD dwWorldLayer, DWORD dwGameID, CInstanceObj* pRecord, DWORD dwArg4,
+                        DWORD dwArg5)
+{
+    if (!CGObj::Initialize(dwWorldLayer, dwGameID, pRecord, dwArg4, dwArg5))
+        return FALSE;
+    m_nID64 = static_cast<CInstanceItem*>(pRecord)->ID64;
+    if (dwArg5)
+        GItem_TakeBindingOptions(this, (CInstanceItem::BindingOptionList*)dwArg5);
+    return TRUE;
+}
+
+void CGItem::Release()
+{
+    InstanceItem_ReleaseBindingOptions(GetRecord());
+    InstanceItem_ReleaseRentInfo(GetRecord());
+    CGObj::Release();
+    m_strDropper.clear();
+    m_byLifeState = 0;
+    m_by18D = 0;
+}
+
+void CGItem::LeaveWorld()
+{
+    GetSingleton_CGame()->RemoveItem(this);
+    CGObj::LeaveWorld();
+}
+
+// The ID64 the item had goes to m_nID64; the record is set without a dirty group.
+void CGItem::SetID64(__int64 nID64)
+{
+    CInstanceItem* pRecord = GetRecord();
+    m_nID64 = pRecord->ID64;
+    DBRecord_SetColumn(pRecord, CInstanceItem::s_TableInfo, pRecord->ID64, nID64, 0);
+}
+
+__int64 CGItem::GetID64()
+{
+    return GetRecord()->ID64;
+}
+
+// 0x490210 (CGItem slot 226 is the same code)
+void CGObj::vf219()
+{
+    SetLifeState(2, 0xFF, 0.0f);
+}
+
+BYTE CGItem::vf226()
+{
+    return SetLifeState(2, 0xFF, 0.0f);
+}
+
+void CGItem::vf293(CByteStream* pStream, int nMode)
+{
+    CGObj::vf293(pStream, nMode);
+    if (nMode == 2 && !m_pOwner)
+    {
+        BYTE byHasPickOwner = m_dwPickOwnerID != 0;
+        pStream->Write<BYTE>(byHasPickOwner);
+        if (byHasPickOwner == 1)
+            pStream->Write<DWORD>(m_dwPickOwnerID);
+        pStream->Write<BYTE>(GetRarityFlags());
+    }
+}
+
+void CGItem::WriteToStream(CByteStream* pStream, int nMode)
+{
+    switch (nMode)
+    {
+    case 1:
+        if (!m_pOwner)
+            BSAssertFail();
+        m_pRecord->Write(pStream, 1);
+        break;
+    case 2:
+        m_pRecord->Write(pStream, 2);
+        if (!m_pOwner)
+            vf293(pStream, 2);
+        break;
+    case 4:
+        if (m_pOwner)
+            BSAssertFail();
+        m_pRecord->Write(pStream, 4);
+        break;
+    default:
+        BSAssertFail();
+        break;
+    }
+}
+
+WORD CGItem::vf306(DWORD* pdwArg1, DWORD dwArg2, DWORD dwArg3)
+{
+    BSAssertFail();
+    return 2;
+}
+
+// vf307 / vf308 / vf309: the original returns what the assert leaves in eax.
+int CGItem::vf307(DWORD dwArg1, WORD* pwArg2, DWORD dwArg3)
+{
+    BSAssertFail();
+    return 0;
+}
+
+int CGItem::vf308(DWORD dwArg1, WORD* pwArg2, DWORD dwArg3)
+{
+    BSAssertFail();
+    return 0;
+}
+
+BOOL CGItem::vf309(DWORD dwArg1, DWORD dwArg2, DWORD dwArg3, DWORD dwArg4)
+{
+    BSAssertFail();
+    return 0;
+}
+
+// 1 when the item is used up (gold, or merged into the picker's stack in the slot) and ends; 0
+// when it goes to the picker. An item that is not on the ground returns 1 at once.
+int CGItem::vf310(BYTE bySlot, CGObjChar* pPicker)
+{
+    if (GetLifeState() != 2)
+        return 1;
+    int nUsed = 0;
+    if (IsGold() == 1)
+    {
+        if (GetID64() || bySlot != 0xFE)
+            BSAssertFail();
+        if (GObj_Cast(pPicker)->IsPC() == 1)
+            GObjPC_AddGold(pPicker, GetRecord()->Data);
+        nUsed = 1;
+    }
+    else if (IsExpendables() == 1)
+    {
+        CGItem* pStack = GObjChar_Slot350(pPicker, bySlot);
+        if (pStack)
+        {
+            if (!pStack->GetRecord()->ID64)
+                BSAssertFail();
+            int nCount = 0;
+            if (GItem_GetMergeCount(pStack, this, &nCount) == 1)
+            {
+                if (nCount < vf314())
+                    BSAssertFail();
+                pStack->vf316(nCount);
+            }
+            else
+            {
+                BSAssertFail();
+            }
+            nUsed = 1;
+        }
+    }
+    if (!m_pRegion)
+        BSAssertFail();
+    if (nUsed == 1)
+    {
+        SetOwner(NULL);
+        SetLifeState(3, 0xFF, 0.0f);
+    }
+    else
+    {
+        SetOwner(GObj_Cast(pPicker));
+        SetLifeState(0, 0xFF, 0.0f);
+    }
+    GetSingleton_CGame()->RemoveItem(this);
+    LeaveWorld();
+    return nUsed;
+}
+
+// The item lands 8 .. 20 away from the position in a random direction (a monster owner by its
+// class: 3 / 8 10 .. 30, 4 10 .. 40, 5 20 .. 100); when it cannot enter there, it enters at the
+// position itself.
+int CGItem::vf311(DWORD dwWorldRegion, DWORD dwPlace00, DWORD dwPlace04, WORD wRegionID,
+                  float x, float y, float z, DWORD dwFlag)
+{
+    float fMin = 8.0f;
+    float fMax = 20.0f;
+    m_WorldContext.m_dw0C = dwPlace04;
+    m_WorldContext.m_wRegionID = wRegionID;
+    m_WorldContext.m_fX = x;
+    m_WorldContext.m_fY = y;
+    m_WorldContext.m_fZ = z;
+    m_WorldContext.m_dw08 = 0;
+    if (m_pOwner && m_pOwner->IsMonster() == 1)
+    {
+        switch (m_pOwner->GetMonsterClass())
+        {
+        case 3:
+        case 8:
+            fMin = 10.0f;
+            fMax = 30.0f;
+            break;
+        case 4:
+            fMin = 10.0f;
+            fMax = 40.0f;
+            break;
+        case 5:
+            fMin = 20.0f;
+            fMax = 100.0f;
+            break;
+        default:
+            fMin = 8.0f;
+            fMax = 20.0f;
+            break;
+        }
+    }
+    float fAngle = (float)((float)(rand() / 32767.0) * 6.283185482025146 + 0.0);
+    float fRandom = (float)(rand() / 32767.0);
+    float fDistance = fMin + (fMax - fMin) * fRandom;
+    float fDX = (float)cos(fAngle) * fDistance;
+    float fDZ = (float)sin(fAngle) * fDistance;
+    SetID64(0);
+    x = x + fDX;
+    z = z + fDZ;
+
+    if (m_pOwner)
+    {
+        if (m_pOwner->IsCOS() && !*(DWORD*)((BYTE*)m_pOwner + 0x1CD8))
+            m_strDropper.assign("unknown pc", 10);
+        else
+            m_strDropper.assign(m_pOwner->GetCharName());
+    }
+    else
+    {
+        m_strDropper.assign("unknown", 7);
+    }
+    SetOwner(NULL);
+
+    // The place is the stored one; the second place gets the offset position.
+    GOBJ_PLACE place = *(GOBJ_PLACE*)&m_WorldContext.m_dw08;
+    GOBJ_PLACE place2 = place;
+    place2.dw00 = dwPlace00;
+    place2.dw04 = dwPlace04;
+    place2.wRegionID = wRegionID;
+    place2.x = x;
+    place2.y = y;
+    place2.z = z;
+    float fDir = (float)((float)(rand() / 32767.0) * 6.283185482025146 + 0.0);
+    int nResult = EnterWorld(dwWorldRegion, place, place2, fDir, dwFlag);
+    if (nResult)
+        return nResult;
+
+    place = *(GOBJ_PLACE*)&m_WorldContext.m_dw08;
+    place2 = place;
+    fDir = (float)((float)(rand() / 32767.0) * 6.283185482025146 + 0.0);
+    return EnterWorld(dwWorldRegion, place, place2, fDir, dwFlag);
+}
+
+int CGItem::vf312(DWORD dwArg1)
+{
+    BSAssertFail();
+    return 0;
+}
+
+int CGItem::vf313(DWORD dwArg1)
+{
+    BSAssertFail();
+    return 1;
+}
+
+__int64 CGItem::GetSerial()
+{
+    return GetRecord()->Serial64;
+}
+
+void CGItem::SetSerial(__int64 nSerial)
+{
+    CInstanceItem* pRecord = GetRecord();
+    m_nSerial = pRecord->Serial64;
+    DBRecord_SetColumn(pRecord, CInstanceItem::s_TableInfo, pRecord->Serial64, nSerial, 0);
+}
+
+void CGItem::SetOwner(CGObj* pOwner)
+{
+    m_pOwner = pOwner;
+    if (pOwner)
+        m_dwOwnerID = pOwner->m_dwGameID;
+}
+
+BOOL CGItem::IsRentItem()
+{
+    return GItem_GetRentType(this) != 0;
+}
+
+// The original tests slot 49 (CanTrade) first.
+void CGItem::ReleasePickOwner()
+{
+    if (!CanTrade() || !m_dwPickOwnerID)
+        return;
+    m_dwPickOwnerID = 0;
+    CMsg* pMsg = GameMsg_Alloc(0x304D);
+    pMsg->WriteBytes(&m_dwGameID, 4);
+    GObj_SendToRegion((CGObjChar*)this, pMsg);
+}
+
+BYTE CGItem::GetRarityFlags()
+{
+    BYTE byRarity = m_pRecord->m_pRefObj->Rarity;
+    if (vf300() == 1 && !(byRarity & 2))
+        byRarity |= 1;
+    return byRarity;
+}
+
+// ---------------------------------------------------------------------------------------------
+// The item slot calls of the other parts
+
+int GItem_Slot300(CGItem* pItem)
+{
+    return pItem->vf300();
+}
+
+void* GItem_Slot303(CGItem* pItem)
+{
+    return pItem->vf303();
+}
+
+WORD GItem_Slot314(CGItem* pItem)
+{
+    return (WORD)pItem->vf314();
+}
+
+__int64 GItem_Slot319(CGItem* pItem)
+{
+    return pItem->GetSerial();
+}
+
+void GItem_SetSerial(CGItem* pItem, __int64 nSerial)
+{
+    pItem->SetSerial(nSerial);
+}
+
+void GItem_Slot321(CGItem* pItem, CGObjPC* pOwner)
+{
+    pItem->SetOwner(GObj_Cast(pOwner));
+}
+
+void GItem_Slot322(CGItem* pItem, int nValue)
+{
+    pItem->vf322(nValue);
+}
+
+int GItem_Slot324(CGItem* pItem)
+{
+    return pItem->IsRentItem();
+}
+
+// ---------------------------------------------------------------------------------------------
+// Stacks and rent
+
+// Util_StrCompareLocale (0x426F30, pszA in edi, pszB in esi): 0 when the strings are equal.
+static inline int Util_StrCompareLocale(const char* pszA, const char* pszB)
+{
+    int nLenB = lstrlenA(pszB);
+    int nLenA = lstrlenA(pszA);
+    return CompareStringA(0x400, 0, pszA, nLenA, pszB, nLenB) - 2;
+}
+
+BOOL GItem_GetMergeCount(CGItem* pDest, CGItem* pSrc, int* pnCount)
+{
+    *pnCount = 0;
+    if (!pSrc || !pDest)
+        return FALSE;
+    if (pSrc->IsExpendables() != 1 || pDest->IsExpendables() != 1)
+        return FALSE;
+    if (pSrc->GetRefObjID() != pDest->GetRefObjID())
+        return FALSE;
+    if (pDest->vf314() >= GItem_GetMaxStack(pDest))
+        return FALSE;
+    if (pSrc->IsSpecialty() &&
+        Util_StrCompareLocale(pSrc->GetRecord()->CreaterName.c_str(),
+                              pDest->GetRecord()->CreaterName.c_str()))
+    {
+        return FALSE;
+    }
+    WORD wTypeID;
+    if (TypeID_Is3_3_13_15(pDest->GetTID(&wTypeID)) &&
+        (((const BYTE*)pDest->m_pRecord->m_pRefObj)[0x340] & 2))
+    {
+        return FALSE;
+    }
+    int nSrcRent = GItem_GetRentType(pSrc);
+    int nDestRent = GItem_GetRentType(pDest);
+    if (nSrcRent != nDestRent || (nSrcRent & 2) ||
+        (nSrcRent == 1 && !GItem_IsSameRent(pDest, pSrc)))
+    {
+        return FALSE;
+    }
+    int nSrcCount = pSrc->vf314();
+    int nDestCount = pDest->vf314();
+    int nCount = GItem_GetMaxStack(pDest) - nDestCount;
+    *pnCount = nCount;
+    if (nCount > nSrcCount)
+        nCount = nSrcCount;
+    *pnCount = nCount;
+    return TRUE;
+}
+
+int GItem_GetRentType(CGItem* pItem)
+{
+    return InstanceItem_GetRentType(pItem->GetRecord());
+}
+
+BOOL GItem_IsSameRent(CGItem* pItem, CGItem* pOther)
+{
+    if (!pItem)
+        return FALSE;
+    return InstanceItem_IsSameRent(pOther->GetRecord(), pItem->GetRecord());
 }

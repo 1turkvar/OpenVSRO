@@ -383,7 +383,7 @@ C_ASSERT(sizeof(IGObj) == 4);
 // CGObj (vftable 0xAE7C44, 300 slots; CBase at +4 with vftable 0xAE80F8): the base of the
 // characters (CGObjMobile) and the items (CGItem). Runtime class 0xADEBB8 ("CGObj", size 0x14C,
 // no factory, base CBase). The type predicates test the TypeID of the reference object
-// (GetTID). Slot 219 (0x490210) is a body of a later part.
+// (GetTID). The body of slot 219 (0x490210) is in GItem.cpp.
 
 class CGObj : public IGObj, public CBase
 {
@@ -487,7 +487,7 @@ public:
     virtual CGObj* CloneItem(const DWORD* pdwPlace);        // 216
     virtual void LeaveWorld();                              // 217
     virtual BYTE vf218();                                   // 218
-    virtual void vf219();                                   // 219 0x490210, a later part
+    virtual void vf219();                                   // 219 0x490210 (GItem.cpp)
     virtual int vf220(DWORD dwArg1, DWORD dwArg2) { return 0; } // 220
     virtual int vf221() { return 0; }                       // 221
     // 222
