@@ -2,6 +2,7 @@
 
 #include <winsock2.h>
 #include <windows.h>
+#include <list>
 #include <string>
 
 #include "GameServer/GameServerExtern.h"
@@ -18,6 +19,12 @@ class CGObjChar;
 class CGItem;
 class CLobby;
 class CGameWorld;
+class CGameWorldMgr;
+class CGuildManager;
+class CGameReferenceData;
+class CShardDB;
+class CSiegeFortressMgr;
+class CGObjFactory;
 
 // ---------------------------------------------------------------------------------------------
 // Provided by GS34 / GS36 / GS41 (CGObj, CGObjChar, CGObjPC)
@@ -245,3 +252,26 @@ void GameWorldMgr_SpawnMonster(GOBJ_PLACE* pPlace, CGameWorldMgr* pMgr, DWORD dw
                                int nZero, const BYTE* pRefObj, int nZero2, int nZero3, float f1,
                                float f2, BYTE byThree, int nZero4, int nZero5, float f3,
                                int nOne);
+
+// ---------------------------------------------------------------------------------------------
+// The GM commands (GameGM.cpp)
+
+// sub_513F20 (GS41; text, player): the GM command log of the player.
+void GObjPC_LogGMCommand(const std::string* pText, CGObjPC* pPC);
+// The +0x128 block of a character: its +0x10 points to the data whose std::string +0x30 the
+// 0x780B "find player" answer shows.
+inline const std::string* GObjChar_GetBlock128Name(CGObjPC* pPC, BOOL* pbFound)
+{
+    BYTE* p = *(BYTE**)((BYTE*)pPC + 0x128);
+    *pbFound = p != NULL;
+    if (!p)
+        return NULL;
+    return (const std::string*)(*(BYTE**)(p + 0x10) + 0x30);
+}
+// sub_411600 (manager in ecx, ID pushed; the find of CTrainingCampMgrCommon::FindCamp): the
+// guild of the ID; sub_5C35E0 (guild in eax, position in ebx; world / instance and region
+// pushed) recalls its members; sub_5D0E60 (guild in eax, string in ecx): its name.
+class CGuild;
+CGuild* GuildManager_FindGuild(CGuildManager* pMgr, DWORD dwGuildID);
+void Guild_Recall(CGuild* pGuild, const float* pPos, DWORD* pdwWorldRegion, WORD wRegionID);
+void Guild_GetName(CGuild* pGuild, std::string* pName);

@@ -20,12 +20,11 @@
 namespace
 {
 
-// The unread part of the packet is appended to the message (no room check) and the packet is
-// marked as read.
-void AppendUnread(CMsg* pOut, CMsg* pMsg)
+// The unread part of the packet (no room check).
+inline void WriteUnread(CMsg* pOut, CMsg* pMsg)
 {
-    pOut->WriteBytes(pMsg->m_pData + pMsg->m_wReadPos, (WORD)(pMsg->m_wWritePos - pMsg->m_wReadPos));
-    pMsg->m_wReadPos = pMsg->m_wWritePos;
+    pOut->WriteBytes(pMsg->m_pData + pMsg->m_wReadPos,
+                     (WORD)(pMsg->m_wWritePos - pMsg->m_wReadPos));
 }
 
 // The relayed error of the instance entry: 0x3D02 {JID, 0xB51A, 2, error} to the shard manager.
@@ -57,7 +56,7 @@ void GameMsg_SendBC00(CMsg* pMsg, WORD wOpcode)
     pOut->WriteBytes(&dw1, 4);
     pOut->WriteBytes(&dw2, 4);
     pOut->WriteBytes(&wOpcode, 2);
-    pOut->WriteBytes(pMsg->m_pData + pMsg->m_wReadPos, (WORD)(pMsg->m_wWritePos - pMsg->m_wReadPos));
+    WriteUnread(pOut, pMsg);
     MainProcess_SendToShardManager(pOut);
     pMsg->m_wReadPos = pMsg->m_wWritePos;
 }
@@ -263,7 +262,7 @@ void GameMsg_415EB0(CMsg* pMsg)
     }
 
     CMsg* pOut = GObjPC_AllocClientMsg(pPC, wOpcode);
-    pOut->WriteBytes(pMsg->m_pData + pMsg->m_wReadPos, (WORD)(pMsg->m_wWritePos - pMsg->m_wReadPos));
+    WriteUnread(pOut, pMsg);
     GObjPC_SendClientMsg(pPC, pOut);
     pMsg->m_wReadPos = pMsg->m_wWritePos;
 }
