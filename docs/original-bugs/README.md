@@ -166,7 +166,7 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [SM-032](SM-032.md) | SR_ShardManager reference data | minor | A drop item of a country above 3 is added past the drop class tables |
 | [SM-033](SM-033.md) | SR_ShardManager reference data | wrong | A customizing drop of group 16 is written over the monster's Except columns |
 | [SM-040](SM-040.md) | SR_ShardManager reference data | minor | A _RefObjCommon row with a duplicate ID leaks its object |
-| [SM-041](SM-041.md) | SR_ShardManager reference data | major | An object item row that is missing crashes the reader |
+| [SM-041](SM-041.md) | SR_ShardManager reference data | none | Withdrawn: a missing object item row returns 0 after the assert; not a bug |
 | [SM-042](SM-042.md) | SR_ShardManager reference data | minor | A structure is added to its region twice |
 | [SM-050](SM-050.md) | SR_ShardManager reference data | major | A teleport link with an unknown owner teleport crashes the start-up |
 | [SM-051](SM-051.md) | SR_ShardManager reference data | minor | A teleport link out of service leaks |
