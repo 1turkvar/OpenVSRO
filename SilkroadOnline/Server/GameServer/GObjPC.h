@@ -18,6 +18,7 @@
 #include "GameServer/StorageUpdate.h"
 #include "GameServer/WhisperManager.h"
 
+class AlchemyMeritOp;
 class CByteStream;
 class CMsg;
 class CInstanceObj;
@@ -529,7 +530,7 @@ public:
     DWORD                       m_dw229C;           // +229C
     DWORD                       m_dw22A0;           // +22A0
     GObjPCTokenMap              m_mapToken;         // +22A4
-    std::vector<DWORD>          m_vec22B0;          // +22B0
+    std::vector<AlchemyMeritOp*> m_vecAlchemyMeritOp; // +22B0 AlchemyMeritOp.h
     PC_BLOCK_22C0               m_Block22C0;        // +22C0
     CPCClientConfig             m_ClientConfig;     // +22D0
     BYTE                        m_pad22FF;          // +22FF
@@ -570,7 +571,7 @@ C_ASSERT(FIELD_OFFSET(CGObjPC, m_MakeStuff) == 0x2210);
 C_ASSERT(FIELD_OFFSET(CGObjPC, m_fDropRate) == 0x2280);
 C_ASSERT(FIELD_OFFSET(CGObjPC, m_Place2284) == 0x2284);
 C_ASSERT(FIELD_OFFSET(CGObjPC, m_mapToken) == 0x22A4);
-C_ASSERT(FIELD_OFFSET(CGObjPC, m_vec22B0) == 0x22B0);
+C_ASSERT(FIELD_OFFSET(CGObjPC, m_vecAlchemyMeritOp) == 0x22B0);
 C_ASSERT(FIELD_OFFSET(CGObjPC, m_Block22C0) == 0x22C0);
 C_ASSERT(FIELD_OFFSET(CGObjPC, m_ClientConfig) == 0x22D0);
 C_ASSERT(sizeof(CGObjPC) == 0x2308);
