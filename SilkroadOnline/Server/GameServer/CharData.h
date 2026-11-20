@@ -69,14 +69,18 @@ struct PCDATA_ITEM_ENTRY
 
 C_ASSERT(sizeof(PCDATA_ITEM_ENTRY) == 0x1C);
 
-// The character data of a player (RTTI PCData). The constructor, the destructor (PCData::dtor)
-// and the code that fills the members are of later parts; the size is not known yet (at least
-// 0xE0).
+// The character data of a player (RTTI PCData, 0xF0 bytes: AQ_CharDataLoader embeds it at +0x40
+// before its list +0x130). The constructor, the destructor (PCData::dtor) and the code that
+// fills the members are of later parts.
 class PCData : public CharData
 {
 public:
     typedef std::vector<CharData>                       CharDataVector;
     typedef std::map<__int64, PCDATA_ITEM_ENTRY>        ItemEntryMap;
+
+    // Provided by the PCData part (PCData::ctor, PCData::dtor).
+    PCData();
+    virtual ~PCData();                                                      // 0
 
     // PCData::vf02 (0x431080): with a shard database CharData::Release, then the player's own
     // records and lists.
@@ -95,6 +99,7 @@ public:
     CDBRecordList   m_listClientConfig;     // +C4 slot 0x21 (CInstanceClientConfig)
     CDBRecord*      m_pChestInfo;           // +D0 slot 0x2F (CInstanceChestInfo)
     ItemEntryMap    m_mapItemEntry;         // +D4 by the 64-bit key of the item (slot 224)
+    DWORD           m_adwE0[4];             // +E0
 };
 
 C_ASSERT(FIELD_OFFSET(PCData, m_listSkill) == 0x6C);
@@ -104,6 +109,7 @@ C_ASSERT(FIELD_OFFSET(PCData, m_dwB8) == 0xB8);
 C_ASSERT(FIELD_OFFSET(PCData, m_listClientConfig) == 0xC4);
 C_ASSERT(FIELD_OFFSET(PCData, m_pChestInfo) == 0xD0);
 C_ASSERT(FIELD_OFFSET(PCData, m_mapItemEntry) == 0xD4);
+C_ASSERT(sizeof(PCData) == 0xF0);
 
 // sub_431340 (list in eax; AQ_CharDataLoader): the records of a memo list go back to slot 0x15
 // (CInstanceMemo), the list is emptied.
