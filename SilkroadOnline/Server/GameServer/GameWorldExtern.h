@@ -117,7 +117,8 @@ int SiegeFortressMgr_62EDF0(CSiegeFortressMgr* pMgr, DWORD dwFortressID);
 // The game world instance manager (0xD6A9A8, getter sub_41D070).
 class CGameWorldInstanceMgr;
 extern CGameWorldInstanceMgr* g_pGameWorldInstanceMgr;     // 0xD6A9A8
-CGameWorldInstanceMgr* GetSingleton_CGameWorldInstanceMgr();    // sub_41D070
+GAME_SINGLETON_GETTER(CGameWorldInstanceMgr, GetSingleton_CGameWorldInstanceMgr,
+                      g_pGameWorldInstanceMgr)                                          // 0x41D070
 // sub_411CC0 (manager in eax): clears the instances (the shard manager is gone).
 void GameWorldInstanceMgr_Clear(CGameWorldInstanceMgr* pMgr);
 // sub_5F7360 (player in eax): the player leaves the game worlds.
@@ -129,7 +130,9 @@ DWORD GObjFactory_Release(CGObjFactory* pFactory, CGObj* pObj);
 class CPartyManager;
 void PartyManager_RejoinParty(CPartyManager* pMgr, DWORD dwPartyID, CGObjPC* pPC);
 // sub_466F90 (0, player, 9, 0, 0) of the manager 0xD6A94C.
-extern void* g_pD6A94C;
+class CManager_D6A94C;
+extern CManager_D6A94C* g_pD6A94C;
+GAME_SINGLETON_GETTER(CManager_D6A94C, GetSingleton_D6A94C, g_pD6A94C)                 // 0x41CE40
 void Manager_D6A94C_466F90(int nZero, CGObjPC* pPC, int nNine, int nZero2, int nZero3);
 
 // ---------------------------------------------------------------------------------------------
@@ -223,7 +226,9 @@ BOOL GuildWarManager_SetReputation(ASSOCIATION_REPUTATION* pBlock, int nIndex,
                                    CGuildWarManager* pMgr);
 // The suspected users (0xD6A964): sub_5273C0 registers, sub_527420 unregisters the JID.
 class CSuspectUserManager;
-extern CSuspectUserManager* g_pSuspectUserManager;
+extern CSuspectUserManager* g_pSuspectUserManager;        // 0xD6A964
+GAME_SINGLETON_GETTER(CSuspectUserManager, GetSingleton_CSuspectUserManager,
+                      g_pSuspectUserManager)                                            // 0x41D0D0
 void SuspectUserManager_Register(CSuspectUserManager* pMgr, DWORD dwJID);
 void SuspectUserManager_Unregister(CSuspectUserManager* pMgr, DWORD dwJID);
 // sub_676AA0 (the jump target of sub_41B320): the 0x34FE packet.

@@ -111,7 +111,7 @@ void __stdcall GameInit_9757C0(BYTE* pObject);
 void GameInit_676490(BYTE* pObject);
 // Counter of the queries (the "DBQuery Count" monitor; summed by the 1 s job).
 extern volatile LONG g_lQueryCount;
-// sub_41D370 (GS5): every 10 s of the 1 s job.
+// sub_41D370 (Game.cpp): every 10 s of the 1 s job.
 void Game_StoreQueryCounts();
 
 // ---------------------------------------------------------------------------------------------
@@ -163,21 +163,35 @@ inline CGuildManager* GetSingleton_CGuildManager()
     return g_pGuildManager;
 }
 
-CTrainingCampManager*   GetSingleton_CTrainingCampManager();
-CSilkmall*              GetSingleton_CSilkmall();
-CFlagWorldManager*      GetSingleton_CFlagWorldManager();
-CBattleArenaManager*    GetSingleton_CBattleArenaManager();
-CDisplayWindowGame*     GetSingleton_CDisplayWindowGame();
-CManager_D6A98C*        GetSingleton_D6A98C();
-CManager_D6A9A0*        GetSingleton_D6A9A0();
-CManager_D6A998*        GetSingleton_D6A998();
 extern CManager_D6A9B0* g_pManager_D6A9B0;
-extern CManager_D6A9B4* g_pManager_D6A9B4;
+extern CManager_D6A9B4* g_pManager_D6A9B4;      // 0xD6A9B4
 extern CGameAI*         g_pGameAI;
-extern CGuildWarManager* g_pGuildWarManager;
-extern CDisplayWindowGame* g_pDisplayWindowGame;
-extern CTrainingCampManager* g_pTrainingCampManager;
+extern CGuildWarManager* g_pGuildWarManager;    // 0xD6A988
+extern CDisplayWindowGame* g_pDisplayWindowGame;        // 0xD6A980
+extern CTrainingCampManager* g_pTrainingCampManager;    // 0xD6A99C
+extern CSilkmall*       g_pSilkmall;            // 0xD6A9E4
+extern CFlagWorldManager* g_pFlagWorldManager;  // 0xD6A9F4
+extern CBattleArenaManager* g_pBattleArenaManager;      // 0xD6A9FC
+extern CManager_D6A98C* g_pManager_D6A98C;      // 0xD6A98C
+extern CManager_D6A9A0* g_pManager_D6A9A0;      // 0xD6A9A0
+extern CManager_D6A998* g_pManager_D6A998;      // 0xD6A998
 extern CLobby*          g_pLobby;               // 0xD6A900 (GS8)
+
+GAME_SINGLETON_GETTER(CManager_D6A998, GetSingleton_D6A998, g_pManager_D6A998)         // 0x41CE60
+GAME_SINGLETON_GETTER(CManager_D6A9A0, GetSingleton_D6A9A0, g_pManager_D6A9A0)         // 0x41CE80
+GAME_SINGLETON_GETTER(CTrainingCampManager, GetSingleton_CTrainingCampManager,
+                      g_pTrainingCampManager)                                           // 0x41CEA0
+GAME_SINGLETON_GETTER(CDisplayWindowGame, GetSingleton_CDisplayWindowGame,
+                      g_pDisplayWindowGame)                                             // 0x41CEC0
+GAME_SINGLETON_GETTER(CManager_D6A98C, GetSingleton_D6A98C, g_pManager_D6A98C)         // 0x41CEE0
+GAME_SINGLETON_GETTER(CSilkmall, GetSingleton_CSilkmall, g_pSilkmall)                  // 0x41D050
+GAME_SINGLETON_GETTER(CFlagWorldManager, GetSingleton_CFlagWorldManager,
+                      g_pFlagWorldManager)                                              // 0x41D090
+GAME_SINGLETON_GETTER(CBattleArenaManager, GetSingleton_CBattleArenaManager,
+                      g_pBattleArenaManager)                                            // 0x41D0B0
+GAME_SINGLETON_GETTER(CGuildWarManager, GetSingleton_CGuildWarManager,
+                      g_pGuildWarManager)                                               // 0x41D2E0
+GAME_SINGLETON_GETTER(CManager_D6A9B4, GetSingleton_D6A9B4, g_pManager_D6A9B4)         // 0x41D300
 
 // sub_41BC80
 inline CManager_D6A950* GetSingleton_D6A950()
@@ -299,8 +313,22 @@ struct GAME_MONITOR
 void ServerMonitor_Register(DWORD dwID, const char* pszName, GAME_MONITOR* pMonitor);
 // AgentServer_ReadUserCount: the "DBQuery Count" monitor.
 BYTE AgentServer_ReadUserCount(GAME_MONITOR* pMonitor);
-// GetTickCount_wrap_2 (in esi): the start of the slow pass (0xC669AC).
-void GameTick_Start(DWORD* pdwTick);
+// The timing record of a pass (Game.cpp; the slow pass at 0xC669AC). The update and the
+// message pass keep the same shape in single globals (0xC669C8 / 0xC669E4, inlined).
+struct GAME_TICK_STAT
+{
+    DWORD   dw00;           // +00 cleared with each new average
+    DWORD   dwStartTick;    // +04
+    DWORD   dwSum;          // +08
+    DWORD   dwCount;        // +0C
+    DWORD   dwAverage;      // +10
+    DWORD   dwPeriod;       // +14 passes per average (the settings part sets it)
+    DWORD   dwAverageCopy;  // +18
+};
+C_ASSERT(sizeof(GAME_TICK_STAT) == 0x1C);
+extern GAME_TICK_STAT g_SlowPassStat;            // 0xC669AC
+// GetTickCount_wrap_2 (0x41D3C0, Game.cpp)
+void GameTickStat_End(GAME_TICK_STAT* pStat);
 
 // ---------------------------------------------------------------------------------------------
 // Provided by the silkmall part (CSilkmall, the singleton 0xD6A9E4): the shop entries the game

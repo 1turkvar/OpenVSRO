@@ -44,6 +44,16 @@ extern CCgiCallForMuiltiFarmMgr*    g_pCgiCallForMuiltiFarmMgr; // 0xD6AA04 (GS1
 extern CGameReferenceData*          g_pGameReferenceData;       // 0xD6AA14 (GS121, 0x7158f0)
 extern COpenMarketMgr*              g_pOpenMarketMgr;           // 0xD6A958 (GS17)
 
+// The shape of every singleton getter of the game server (one small function per pointer in
+// the binary): assert when there is no object, then return the pointer.
+#define GAME_SINGLETON_GETTER(TYPE, FUNC, POINTER)  \
+    inline TYPE* FUNC()                             \
+    {                                               \
+        if (!POINTER)                               \
+            BSAssertFail();                         \
+        return POINTER;                             \
+    }
+
 // sub_401D10
 inline CGame* GetSingleton_CGame()
 {
