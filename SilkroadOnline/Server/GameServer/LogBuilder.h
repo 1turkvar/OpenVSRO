@@ -2,7 +2,9 @@
 
 #include <winsock2.h>
 #include <windows.h>
+#include <map>
 #include <string>
+#include <vector>
 
 #include "BSLib/BSDebug.h"
 
@@ -38,9 +40,10 @@ public:
                      DWORD dw14);
     // sub_468A80 (character in ecx, other character in edx, the rest pushed): an _LogItem of a
     // player (nothing for others): the operation, the from / to slots, +64, the 64-bit value,
-    // the item and its description, the second 64-bit value (+70).
+    // the item, a second object or value (its meaning depends on the operation, see
+    // FillItemLog), the second 64-bit value (+70).
     void LogItem(CGObjChar* pChar, CGObjChar* pOther, BYTE byOperation, BYTE byFrom, BYTE byTo,
-                 DWORD dw64, __int64 n68, CGItem* pItem, const char* pszDesc, __int64 n70);
+                 DWORD dw64, __int64 n68, CGItem* pItem, const void* pParam, __int64 n70);
     // sub_468BB0 (update in ecx): the _LogItem of an inventory / storage update (nothing
     // without both players +28 / +2C).
     void LogStorageUpdate(STORAGE_UPDATE* pUpdate);
@@ -90,15 +93,26 @@ private:
     // sub_467100 (record in ecx, description in edx, player pushed; 0x13cb bytes): the detail
     // text (+34) and the position (+18) of the operation (operations 9 .. 243).
     static void FillCharLog(_LogChar* pLog, const char* pszDesc, CGObjPC* pPC);
-    // DB_Insert_Skill (0x469100, item in ecx, description in edx; record, character, object,
-    // other character, value pushed; 0x1dce bytes): the item part of the record; FALSE when
-    // nothing is to be logged.
-    static BOOL FillItemLog(CGItem* pItem, const char* pszDesc, _LogItem* pLog, CGObjChar* pChar,
+    // DB_Insert_Skill (0x469100, item in ecx, parameter in edx; record, character, object,
+    // other character, value pushed; 0x1dce bytes): the item part of the record (operations
+    // 10 .. 170); FALSE when nothing is to be logged. The parameter is an item, a value or a
+    // record depending on the operation; the storage of the record (+1C) gives the items of
+    // the from / to slots (+1E / +1F).
+    static BOOL FillItemLog(CGItem* pItem, const void* pParam, _LogItem* pLog, CGObjChar* pChar,
                             CGObj* pObj, CGObjChar* pOther, DWORD dwValue);
     // sub_46B070 (record in ecx, goods in edx, player pushed): the goods text of the record.
     static BOOL FillOpenMarketLog(_LogItem* pLog, openmarket_goods* pGoods, CGObjPC* pPC);
     // The common end of sub_46B070: the text into +44 unless the record has one. TRUE.
     static BOOL FinishOpenMarketLog(_LogItem* pLog, const char* pszText);
+    // sub_468F00 (item in eax, from slot item in ecx, to slot item in edi, parameter in ebx,
+    // record pushed): the serial (+10 / +14) of the item the operation logs; both 0 for
+    // operations without one.
+    static void FillItemSerial(_LogItem* pLog, CGItem* pItem, CGItem* pFrom, CGItem* pTo,
+                               CGItem* pParam);
+    // sub_46B5C0 (from slot item in ecx, item in edx; text, operation, to slot item pushed): the
+    // rent info of the logged item ("@...@") appended to the text; FALSE when it does not fit.
+    static BOOL AppendRentInfo(CGItem* pFrom, CGItem* pItem, std::string* pstrText,
+                               BYTE byOperation, CGItem* pTo);
 };
 
 C_ASSERT(sizeof(CLogBuilder) == 4);
@@ -170,3 +184,72 @@ WORD GObjCOS_GetHGP(CGObj* pObj);
 // fortress of the ID in the fortress vector (+0x9FC), NULL when there is none.
 RefSiegeFortress* GameReferenceData_FindSiegeFortress(CGameReferenceData* pRef,
                                                       int nFortressID);
+
+// sub_466D70 (storage in eax; FillItemLog, sub_4E73D0): +0x14 is set and +0x18 is not -1.
+class CGStorage;
+BOOL GStorage_IsValid(CGStorage* pStorage);
+
+// ---------------------------------------------------------------------------------------------
+// Provided by GS21 / GS34 / GS36 / GS80 (CGItem, CGObjPC): the calls of FillItemLog. The
+// operations 100 .. 127 and 169 / 170 pass other objects as the item / parameter; their slots
+// are declared as item slots here.
+
+// Item slots 27 .. 30 (+0x6C .. +0x78) and 37 (+0x94, 64-bit).
+DWORD GItem_Slot27(CGItem* pItem);
+DWORD GItem_Slot28(CGItem* pItem);
+DWORD GItem_Slot29(CGItem* pItem);
+DWORD GItem_Slot30(CGItem* pItem);
+__int64 GItem_Slot37(CGItem* pItem);
+// sub_4909F0 (item in ecx; kind, string pushed): the text of the item into the string (cleared
+// first; kinds 8 and 12 here).
+void GItem_GetText(CGItem* pItem, BYTE byKind, std::string* pstrText);
+// sub_491BD0 (string in ecx, item pushed): appends the text of the item to the string.
+void GItem_AppendText(std::string* pstrText, CGItem* pItem);
+// sub_4925D0 (item in eax): +8 of the binding option 1 of the record, 0 without one.
+DWORD GItem_GetBindingOption1(CGItem* pItem);
+// Item fields: two 64-bit values (+0x160 / +0x168), a string (+0x170) and a WORD (+0x194).
+inline __int64 GItem_Field160(CGItem* pItem)
+{
+    return *(const __int64*)((BYTE*)pItem + 0x160);
+}
+inline __int64 GItem_Field168(CGItem* pItem)
+{
+    return *(const __int64*)((BYTE*)pItem + 0x168);
+}
+inline const std::string& GItem_Field170(CGItem* pItem)
+{
+    return *(const std::string*)((BYTE*)pItem + 0x170);
+}
+inline WORD GItem_Field194(CGItem* pItem)
+{
+    return *(const WORD*)((BYTE*)pItem + 0x194);
+}
+// sub_60E060 (block in esi; GS80): the trijob level of the trijob block of a player (+0x1FB4;
+// asserts its record +4, BYTE +0x1D of it).
+BYTE TrijobBlock_GetLevel(void* pBlock);
+// Player fields: two 64-bit values (+0x1CA8 / +0x2000) and three DWORDs (+0x2188 .. +0x2190).
+inline __int64 GObjPC_Field1CA8(CGObjChar* pChar)
+{
+    return *(const __int64*)((BYTE*)pChar + 0x1CA8);
+}
+inline __int64 GObjPC_Field2000(CGObjChar* pChar)
+{
+    return *(const __int64*)((BYTE*)pChar + 0x2000);
+}
+inline const DWORD* GObjPC_Field2188(CGObjChar* pChar)
+{
+    return (const DWORD*)((BYTE*)pChar + 0x2188);
+}
+// The tokens of a player (+0x22A4): by token kind (6 brass .. 10 medal), 12-byte entries with
+// the count at +8.
+struct GOBJPC_TOKEN
+{
+    DWORD   dw00;   // +0
+    DWORD   dw04;   // +4
+    int     nCount; // +8
+};
+typedef std::map<DWORD, std::vector<GOBJPC_TOKEN> > GObjPCTokenMap;
+inline const GObjPCTokenMap& GObjPC_GetTokens(CGObjChar* pChar)
+{
+    return *(const GObjPCTokenMap*)((BYTE*)pChar + 0x22A4);
+}
