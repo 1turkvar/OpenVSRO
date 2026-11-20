@@ -9,6 +9,9 @@
 // Dialogs
 #define IDD_SILKROAD_DIALOG             102     // CBSClientDlg (modeless main window)
 #define IDD_AGREEMENT                   197     // CAgreement
+#define IDD_CONFIG_WINDOW               156     // CConfigWindow (panel of CBSClientDlg)
+#define IDD_DOWNLOAD_WINDOW             176     // CDownloadWindow
+#define IDD_SELECT_HOMEPAGE             198     // CDlgSelectHomePage
 
 // CAgreement controls
 #define IDC_AGREEMENT_TEXT              1024    // the text of config\agreement.txt (DDX_Text)
@@ -23,3 +26,10 @@
 #define IDC_BTN_DIVISION                1004    // command only: shows the division window
 #define IDC_BTN_OPTION                  1006
 #define IDC_BTN_GUIDE                   1012
+
+// CConfigWindow controls
+#define IDC_CONFIG_OK                   1009
+
+// CDlgSelectHomePage controls
+#define IDC_HOMEPAGE_CHANNEL_1          1024    // link 1 of launcher\reflinkurl.txt
+#define IDC_HOMEPAGE_CHANNEL_2          1025    // link 7
