@@ -48,15 +48,18 @@ inline int GObj_IsPC(CGObj* pObj)
 // slot 320 (+0x500): appends the save queries of the player to the list (-1, 0).
 void GObjPC_CollectSaveQueries(CGObjPC* pPC, std::list<std::string>* pList, int nMinusOne,
                                int nZero);
-// slot 181 (+0x2D4): the event handler of the object; sub_63D190 (handler in ecx) fires the
-// event (0, 1, argument).
-class CGObjEventHandler;
+// slot 181 (+0x2D4): the event handlers of the object (CEventHandlers, GObj.h); sub_63D190
+// fires the event (0, 1, argument).
 class CEventArg;
-inline CGObjEventHandler* GObj_GetEventHandler(CGObj* pObj)
+inline CEventHandlers* GObj_GetEventHandler(CGObj* pObj)
 {
     return GObj_Cast(pObj)->GetEventHandlers();
 }
-void GObjEventHandler_Fire(CGObjEventHandler* pHandler, int nZero, int nOne, CEventArg* pArg);
+inline void GObjEventHandler_Fire(CEventHandlers* pHandlers, int nKind, int nEvent,
+                                  CEventArg* pArg)
+{
+    pHandlers->Fire(nKind, nEvent, pArg);
+}
 // slot 60 (+0xF0): the second name of the player (the map +0x2268), "" without one.
 inline const char* GObjPC_GetName2(CGObjPC* pPC)
 {
@@ -264,10 +267,11 @@ void __stdcall GObjPC_OnInstanceTeleport(CGObjPC* pPC, CMsg* pMsg);
 // sub_411660 (GS59; region in ax, the region map +8 of a world in ecx): the region (its +0xC
 // must be set), NULL when there is none.
 const BYTE* GameWorld_FindRegion(void* pRegions, WORD wRegionID);
-// 0xCC387C: vf11 (+0x2C) fills the DWORD +0 of the place (0 when it cannot).
+// 0xCC387C: vf11 (+0x2C, ResolveCellAndHeight in the log of CGObj slot 172) fills the DWORD +0
+// of the place; FALSE when it cannot. Slot 12: GameObjIDAllocator_ResolveMove (GObj.h).
 class CGameObjIDAllocator;
 extern CGameObjIDAllocator* g_pCC387C;
-void GameObjIDAllocator_Assign(CGameObjIDAllocator* pAlloc, GOBJ_PLACE* pPlace, int nZero);
+BOOL GameObjIDAllocator_Assign(CGameObjIDAllocator* pAlloc, GOBJ_PLACE* pPlace, int nZero);
 // sub_5F6EB0 (place in eax; world manager, world / instance, 0, reference object, 0, 0, 0.0f,
 // 60.0f, BYTE 3, 0, 0, 0.0f, 1): spawns the monster at the place.
 void GameWorldMgr_SpawnMonster(GOBJ_PLACE* pPlace, CGameWorldMgr* pMgr, DWORD dwWorldRegion,

@@ -1,21 +1,30 @@
 #include "GameServer/GObj.h"
 
 #include <math.h>
+#include <stdarg.h>
+#include <stdio.h>
 
 #include "BSLib/BSDebug.h"
 #include "BSNet/IBSNet.h"
 #include "BSNet/Msg.h"
 #include "ServerFramework/ServerDataExtern.h"
+#include "BSLib/Util/TimeSpan.h"
+#include "GameServer/AQSiege.h"
 #include "GameServer/BuyBackList.h"
+#include "GameServer/EventArg.h"
 #include "GameServer/FleaMarket.h"
 #include "GameServer/Game.h"
+#include "GameServer/GameConfig.h"
 #include "GameServer/GameExtern.h"
+#include "GameServer/GameMath.h"
 #include "GameServer/GameServerExtern.h"
 #include "GameServer/GameWorldExtern.h"
 #include "GameServer/MapFind.h"
 #include "GameServer/OpenMarket.h"
 #include "ServerCommon/InstanceRecords.h"
 #include "ServerCommon/RefDataObj.h"
+#include "ServerCommon/ReferenceData.h"
+#include "ServerCommon/ShardDB.h"
 
 // ---------------------------------------------------------------------------------------------
 // The lookups of the game world (CGame, g_pGame) and of the object factory
@@ -102,7 +111,7 @@ DWORD CGObj::GetRefObjID()
 // CGObj::vf05 (0x482510): the world / layer DWORD of the context (+0x78) into the buffer.
 GOBJ_POSITION* CGObj::GetWorldID(GOBJ_POSITION* pOut)
 {
-    *(DWORD*)pOut = *(const DWORD*)(m_WorldContext + 4);
+    *(DWORD*)pOut = *(const DWORD*)&m_WorldContext.m_wWorldID;
     return pOut;
 }
 
@@ -257,6 +266,11 @@ GOBJ_TID_PREDICATE(vf263,               FALSE, 3,  1,  7,  2)   // 263 0x4832F0
 GOBJ_TID_PREDICATE(vf264,               FALSE, 3,  1,  7,  3)   // 264 0x483340
 GOBJ_TID_PREDICATE(IsFreeBattleEquip,   FALSE, 3,  1,  7,  5)   // 45  0x483800
 GOBJ_TID_PREDICATE(vf265,               FALSE, 3,  1, 13,  4)   // 265 0x483390
+GOBJ_TID_PREDICATE(vf277,               FALSE, 3,  1, 13, -1)   // 277 0x483B70
+GOBJ_TID_PREDICATE(vf280,               FALSE, 3,  1, 13,  1)   // 280 0x483BD0
+GOBJ_TID_PREDICATE(vf281,               FALSE, 3,  1, 13,  2)   // 281 0x483C20
+GOBJ_TID_PREDICATE(vf279,               FALSE, 3,  1, 13,  3)   // 279 0x483C70
+GOBJ_TID_PREDICATE(vf284,               FALSE, 3,  1, 14, -1)   // 284 0x483CC0
 // Items: containers (TypeID2 2)
 GOBJ_TID_PREDICATE(IsContainerItem,     FALSE, 3,  2, -1, -1)   // 20  0x4839D0
 GOBJ_TID_PREDICATE(IsContainerSummonerItem, FALSE, 3, 2, 1, -1) // 21  0x483A00
@@ -283,6 +297,10 @@ GOBJ_TID_PREDICATE(IsReinforceRecipe,   FALSE, 3,  3, 10,  1)   // 43  0x4836C0
 GOBJ_TID_PREDICATE(IsReinforceProbUP,   FALSE, 3,  3, 10,  2)   // 44  0x4837B0
 GOBJ_TID_PREDICATE(vf268,               FALSE, 3,  3, 10,  4)   // 268 0x483710
 GOBJ_TID_PREDICATE(vf272,               FALSE, 3,  3, 14, -1)   // 272 0x483A40
+GOBJ_TID_PREDICATE(vf273,               FALSE, 3,  3, 14,  1)   // 273 0x483A80
+GOBJ_TID_PREDICATE(vf274,               FALSE, 3,  3, 14,  2)   // 274 0x483AD0
+GOBJ_TID_PREDICATE(vf275,               FALSE, 3,  3, 15, -1)   // 275 0x483B20
+GOBJ_TID_PREDICATE(vf285,               FALSE, 3,  3,  3, 10)   // 285 0x483D00
 
 #undef GOBJ_TID_PREDICATE
 
@@ -347,4 +365,949 @@ BOOL CGObj::IsCashItem()
 {
     WORD wTypeID = GObj_ReadTID(this);
     return (wTypeID & 2) == 0 && (wTypeID & 0x1C) == 0xC && (wTypeID & 1) != 0;
+}
+
+// ---------------------------------------------------------------------------------------------
+// GameWorldContextEX: the position of a game object and the _CharInstanceWorldData records
+
+namespace
+{
+
+// The slot of the _CharInstanceWorldData table (CCharInstanceGameWorldData) in g_pShardDB.
+const unsigned int GOBJ_CHAR_INSTANCE_WORLD_TABLE = 0x1A;
+
+} // namespace
+
+GameWorldContextEX::GameWorldContextEX()
+{
+    m_pLayer = NULL;
+    m_pGameWorld = NULL;
+    m_pActiveData = NULL;
+    m_pController = NULL;
+}
+
+GameWorldContextEX::~GameWorldContextEX()
+{
+    Clear();
+}
+
+void GameWorldContextEX::Clear()
+{
+    m_pLayer = NULL;
+    m_pGameWorld = NULL;
+    m_pController = NULL;
+    ReleaseInstanceData();
+    m_dw08 = 0;
+    m_fX = 0.0f;
+    m_wRegionID = 0;
+    m_fY = 0.0f;
+    m_fZ = 0.0f;
+}
+
+void GameWorldContextEX::AddInstanceData(std::list<CCharInstanceGameWorldData*>* pList)
+{
+    for (std::list<CCharInstanceGameWorldData*>::iterator it = pList->begin();
+         it != pList->end(); ++it)
+    {
+        CCharInstanceGameWorldData* pData = *it;
+        GetSingleton_CGameWorldMgr();
+        if (GameWorldMgr_IsInstanceDataOpen(pData) && pData->IsActivated == 1)
+            m_pActiveData = pData;
+        m_vecInstanceData.push_back(pData);
+    }
+}
+
+void GameWorldContextEX::CollectSaveQuery(std::list<std::string>* pList)
+{
+    CCharInstanceGameWorldData* pData = m_pActiveData;
+    if (!pData)
+        return;
+    if ((WORD)pData->WorldID >= 0xFFFF)
+        BSAssertFail();
+    const CDBTableInfo& info = CCharInstanceGameWorldData::s_TableInfo;
+    DBRecord_SetColumn(pData, info, pData->RegionID, (short)m_wRegionID, 3);
+    DBRecord_SetColumn(pData, info, pData->PosX, (int)m_fX, 3);
+    DBRecord_SetColumn(pData, info, pData->PosY, (int)m_fY, 3);
+    DBRecord_SetColumn(pData, info, pData->PosZ, (int)m_fZ, 3);
+    std::string strQuery;
+    pData->BuildUpdate(strQuery, -1);
+    if (strQuery.size() != 0)
+        pList->push_back(strQuery);
+}
+
+CCharInstanceGameWorldData* GameWorldContextEX::FindInstanceData(const WORD* pwWorldID)
+{
+    for (std::vector<CCharInstanceGameWorldData*>::iterator it = m_vecInstanceData.begin();
+         it != m_vecInstanceData.end(); ++it)
+    {
+        if ((DWORD)(*it)->WorldID == *pwWorldID)
+            return *it;
+    }
+    return NULL;
+}
+
+BOOL GameWorldContextEX::RemoveInstanceData(const WORD* pwWorldID)
+{
+    if (m_vecInstanceData.empty())
+        return FALSE;
+    CDBTable* pTable = GetSingleton_CShardDB()->GetTable(GOBJ_CHAR_INSTANCE_WORLD_TABLE);
+    if (!pTable)
+        BSAssertFail();
+    for (std::vector<CCharInstanceGameWorldData*>::iterator it = m_vecInstanceData.begin();
+         it != m_vecInstanceData.end(); ++it)
+    {
+        CCharInstanceGameWorldData* pData = *it;
+        if (pData && (DWORD)pData->WorldID == *pwWorldID)
+        {
+            if (pData == m_pActiveData)
+                m_pActiveData = NULL;
+            pTable->FreeRecord(pData);
+            m_vecInstanceData.erase(it);
+            return TRUE;
+        }
+    }
+    return FALSE;
+}
+
+void GameWorldContextEX::ReleaseInstanceData()
+{
+    if (!m_vecInstanceData.empty())
+    {
+        CDBTable* pTable = GetSingleton_CShardDB()->GetTable(GOBJ_CHAR_INSTANCE_WORLD_TABLE);
+        if (!pTable)
+            BSAssertFail();
+        for (std::vector<CCharInstanceGameWorldData*>::iterator it = m_vecInstanceData.begin();
+             it != m_vecInstanceData.end(); ++it)
+        {
+            if (pTable)
+                pTable->FreeRecord(*it);
+        }
+        m_vecInstanceData.erase(m_vecInstanceData.begin(), m_vecInstanceData.end());
+    }
+    m_pActiveData = NULL;
+}
+
+CCharInstanceGameWorldData* GameWorldContextEX::FindLastEnteredInstanceData()
+{
+    CCharInstanceGameWorldData* pLast = NULL;
+    for (std::vector<CCharInstanceGameWorldData*>::iterator it = m_vecInstanceData.begin();
+         it != m_vecInstanceData.end(); ++it)
+    {
+        CCharInstanceGameWorldData* pData = *it;
+        if (!pLast)
+            pLast = pData;
+        const TIMESTAMP_STRUCT& last = pLast->LastEnterTime;
+        CDateTime timeLast(last.year, last.month, last.day, last.hour, last.minute, last.second);
+        const TIMESTAMP_STRUCT& cur = pData->LastEnterTime;
+        CDateTime timeData(cur.year, cur.month, cur.day, cur.hour, cur.minute, cur.second);
+        if ((timeData - timeLast).m_lSpan > 0)
+            pLast = pData;
+    }
+    return pLast;
+}
+
+// ---------------------------------------------------------------------------------------------
+// CGObj: construction, reset, release
+
+BS_IMPLEMENT_RUNTIME_CLASS(CGObj, NULL, NULL, &CBase::classCBase)
+
+namespace
+{
+
+const char s_szGObjFile[] = "D:\\WORK2005\\Source\\SilkroadOnline\\Server\\SR_GameServer\\GObj.cpp";
+
+// The texts of slot 231 on the display window: "MoveTo failed : tries to go to a strange
+// region" (0xAE787C) and "MoveTo failed : collided" (0xAE78A8).
+const char s_szMoveToBadRegion[] =
+    "MoveTo\xBD\xC7\xC6\xD0 : \xC0\xCC\xBB\xF3\xC7\xD1 \xB8\xAE\xC0\xFC\xC0\xB8\xB7\xCE "
+    "\xB0\xA5\xB7\xC1\xB0\xED \xC7\xD1\xB4\xD9";
+const char s_szMoveToCollided[] = "MoveTo\xBD\xC7\xC6\xD0 : \xC3\xE6\xB5\xB9\xB3\xB5\xB4\xD9";
+
+// sub_4840B0 (region in edi, buffer in esi): the region ID (+0x10 points to it, asserted).
+WORD* GameRegion_GetID(void* pRegion, WORD* pwRegionID)
+{
+    if (!*(const WORD* const*)((const BYTE*)pRegion + 0x10))
+        BSAssertFail();
+    *pwRegionID = **(const WORD* const*)((const BYTE*)pRegion + 0x10);
+    return pwRegionID;
+}
+
+} // namespace
+
+CGObj::CGObj()
+    : m_dw0C(0), m_dw10(0), m_w14(0), m_f18(0.0f), m_f1C(0.0f), m_f20(0.0f)
+{
+    m_pLifeState = NULL;
+}
+
+CGObj::~CGObj()
+{
+}
+
+// sub_4848E0 (slot 0)
+void CGObj::Reset()
+{
+    m_dwGameID = 0;
+    m_pRecord = NULL;
+    m_WorldContext.Clear();
+    m_pRegion = NULL;
+    m_fLifeStateTime = 0.0f;
+    m_vDir[0] = 0.0f;
+    m_vDir[1] = 0.0f;
+    m_vDir[2] = 0.0f;
+    m_pRegionLink = NULL;
+    m_dw38 = 1;
+    m_pEventHandlerList = NULL;
+    m_setInteraction.clear();
+    m_by140 = 0;
+    m_dwFortressID = 0;
+    m_dwEventResult = 1;
+}
+
+// CGObj::vf212 (0x484B80): the game ID and the record; the world / layer DWORD last. A game ID
+// whose local part does not fit 21 bits is logged and refused (it cannot happen: the test
+// masks the ID with 21 bits first).
+BOOL CGObj::Initialize(DWORD dwWorldLayer, DWORD dwGameID, CInstanceObj* pRecord, DWORD dwArg4,
+                       DWORD dwArg5)
+{
+    if (!pRecord)
+        BSAssertFail();
+    if (!dwGameID)
+        BSAssertFail();
+    m_dwGameID = dwGameID;
+    if ((double)(dwGameID & 0x1FFFFF) >= pow(2.0, 21))
+    {
+        LogPrintf(0x2000000, "GOBJID is Overflow!! [Max: %d]", (unsigned int)(__int64)pow(2.0, 21));
+        if (!((double)(m_dwGameID & 0x1FFFFF) < pow(2.0, 21)) &&
+            !BSAssertDialog(382, s_szGObjFile,
+                            "m_GID._LocalID < ::pow((double)2, MAX_LOCALOBJID_BITS)"))
+        {
+            DebugBreak();
+        }
+        return FALSE;
+    }
+    if (m_pRecord)
+        BSAssertFail();
+    if (pRecord && m_pRecord)
+        BSAssertFail();
+    m_pRecord = pRecord;
+    if (!InitFortressID())
+        return FALSE;
+    *(DWORD*)&m_WorldContext.m_wWorldID = dwWorldLayer;
+    return TRUE;
+}
+
+// sub_486140
+BOOL CGObj::InitFortressID()
+{
+    const RefObjCommon* pRef = m_pRecord->m_pRefObj;
+    if (!pRef)
+    {
+        BSAssertFail();
+        return FALSE;
+    }
+    if (IsNPCNPC() || IsStruct())
+    {
+        std::string strName(pRef->AssocFile[3], 0, std::string::npos);
+        const char* pszName = strName.c_str();
+        if (CompareStringA(LOCALE_SYSTEM_DEFAULT, NORM_IGNORECASE | NORM_IGNOREKANATYPE, pszName,
+                           lstrlenA(pszName), "xxx", lstrlenA("xxx")) != CSTR_EQUAL)
+        {
+            m_dwFortressID =
+                GameReferenceData_FindFortressID(GetSingleton_CGameReferenceData(), strName);
+        }
+    }
+    return TRUE;
+}
+
+// CGObj::vf214 (0x484A80): leaves the world, gives the record back to its table (pets keep
+// theirs), drops the event handler list, the context, the game ID and the handlers.
+void CGObj::Release()
+{
+    if (!g_pGame || !g_pShardDB)
+        return;
+    LeaveWorld();
+    if (m_pRecord && !IsPet())
+    {
+        CDBTable* pTable = m_pRecord->GetOwner();
+        if (pTable)
+            pTable->FreeRecord(m_pRecord);
+        else
+            LogPrintf(0x2000000, "Cant't find OwnerTable to delete(PermanentData is not NULL)!");
+        m_pRecord = NULL;
+    }
+    if (m_pEventHandlerList)
+    {
+        GObjEventHandlerList_Delete(&m_pEventHandlerList);
+        m_pEventHandlerList = NULL;
+    }
+    m_WorldContext.Clear();
+    vf296();
+    if (m_dwGameID)
+    {
+        GObjFactory_ReleaseGameID(GetSingleton_CGObjFactory(), m_dwGameID);
+        m_dwGameID = 0;
+    }
+    m_EventHandlers.Clear();
+    m_setInteraction.clear();
+}
+
+// CGObj::vf216 (0x484FD0): a copy of the item (a new record of its table) at the place (the
+// item's own one when pdwPlace is NULL); the copy's record goes back to table 4 when the
+// factory fails.
+CGObj* CGObj::CloneItem(const DWORD* pdwPlace)
+{
+    if (!m_pRecord)
+        BSAssertFail();
+    if (IsItem() != 1)
+        BSAssertFail();
+    CInstanceObj* pRecord = m_pRecord;
+    if (!pRecord->GetTableInfo()->m_pTable)
+        return NULL;
+    CDBRecord* pClone = pRecord->GetTableInfo()->m_pTable->CreateRecord();
+    pRecord->CopyTo(pClone);
+    if (!pClone)
+        return NULL;
+    GOBJ_POSITION pos;
+    if (!pdwPlace)
+        pdwPlace = (const DWORD*)GetWorldID(&pos);
+    CGObjChar* pObj = GObjFactory_CreateNPC(*pdwPlace, pClone, NULL, NULL, 1);
+    if (pObj)
+    {
+        GObj_Cast(pObj)->SetID64(0);
+        pClone->ClearAllDirty();
+        return GObj_Cast(pObj);
+    }
+    GetSingleton_CShardDB()->GetTable(4)->FreeRecord(pClone);
+    return NULL;
+}
+
+// ---------------------------------------------------------------------------------------------
+// CGObj: the world
+
+// CGObj::vf172 (0x485360)
+BOOL CGObj::EnterWorld(DWORD dwWorldRegion, GOBJ_PLACE place, GOBJ_PLACE place2, float f,
+                       DWORD dwFlag)
+{
+    GOBJ_PLACE& cur = GObj_Place(this);
+    cur = place;
+    if (!cur.dw00 && !GameObjIDAllocator_Assign(g_pCC387C, &cur, 0))
+    {
+        LogPrintf(0x2000001,
+                  "CGObj::EnterWorld Failed!!! at ResolveCellAndHeight() GAMEWORLDID[%d,%d], "
+                  "Pos(%.3f,%.3f,%.3f)",
+                  LOWORD(dwWorldRegion), HIWORD(dwWorldRegion), (double)place.x,
+                  (double)place.y, (double)place.z);
+        return FALSE;
+    }
+    SetDirection(f);
+    vf226();
+    WORD wWorldID = LOWORD(dwWorldRegion);
+    WORD wLayerID = HIWORD(dwWorldRegion);
+    if (wWorldID < 1)
+        BSAssertFail();
+    CGameWorldMgr* pMgr = GetSingleton_CGameWorldMgr();
+    *(DWORD*)&m_WorldContext.m_wWorldID = dwWorldRegion;
+    m_WorldContext.m_pGameWorld = GameWorldMgr_FindWorld(pMgr, wWorldID);
+    if (!m_WorldContext.m_pGameWorld)
+    {
+        LogPrintf(0x2000001, "CGObj::EnterWorld Failed!!! at GetWorld() GAMEWORLDID[%d,%d]",
+                  wWorldID, wLayerID);
+        if (!m_WorldContext.m_pGameWorld)
+            BSAssertFail();
+        return FALSE;
+    }
+    m_WorldContext.m_pLayer = GameWorld_GetLayer(m_WorldContext.m_pGameWorld, wLayerID);
+    if (!m_WorldContext.m_pLayer)
+    {
+        LogPrintf(0x2000001, "CGObj::EnterWorld Failed!!! at GetWorldLayer() GAMEWORLDID[%d,%d]",
+                  wWorldID, wLayerID);
+        return FALSE;
+    }
+    m_WorldContext.m_pController =
+        GameWorld_GetWorldContextController(m_WorldContext.m_pGameWorld);
+    if (!m_WorldContext.m_pController)
+    {
+        LogPrintf(0x2000001,
+                  "CGObj::EnterWorld Failed!!! at GetWorldContextController() "
+                  "GAMEWORLDID[%d,%d]",
+                  wWorldID, wLayerID);
+        if (!m_WorldContext.m_pController)
+            BSAssertFail();
+        return FALSE;
+    }
+    if (!m_EventHandlers.IsEventBlocked(0, 3))
+    {
+        CGameEventArg arg;
+        arg.WriteDWORD((DWORD)this);
+        m_EventHandlers.Fire(0, 3, &arg);
+    }
+    if (!MoveToPlace(place2, (BYTE)dwFlag))
+    {
+        LogPrintf(0x2000001,
+                  "CGObj::EnterWorld Failed!!! at MoveTo() GAMEWORLDID[%d,%d] "
+                  "Pos(%.3f,%.3f, %.3f) Reason(%d) Err(%d)",
+                  wWorldID, wLayerID, (double)place2.x, (double)place2.y, (double)place2.z,
+                  (BYTE)dwFlag, 0);
+        return FALSE;
+    }
+    // The original tests kind 0 again before it fires kind 2.
+    if (!m_EventHandlers.IsEventBlocked(0, 3))
+    {
+        CGameEventArg arg;
+        arg.WriteDWORD((DWORD)this);
+        m_EventHandlers.Fire(2, 3, &arg);
+    }
+    BYTE byResult =
+        GameWorldMgr_EnterInstanceWorld(GetSingleton_CGameWorldMgr(), dwWorldRegion, this);
+    if (byResult == 1)
+        return TRUE;
+    BSAssertFail();
+    LogPrintf(0x2000001,
+              "CGame::EnterWorld Instance GameWorld Enter Failed!!! GAMEWORLDID[%d,%d] error[%d]",
+              wWorldID, wLayerID, byResult);
+    return FALSE;
+}
+
+// CGObj::vf217 (0x485150): the leave events (0 before, 2 after the link is dropped); the region
+// and its link are only dropped while the game is not closing.
+void CGObj::LeaveWorld()
+{
+    if (!m_EventHandlers.IsEventBlocked(0, 4))
+    {
+        CGameEventArg arg;
+        arg.WriteDWORD((DWORD)this);
+        m_EventHandlers.Fire(0, 4, &arg);
+    }
+    if (!g_pGame || g_pGame->m_bClosing == 1)
+        return;
+    if (!m_pRegionLink)
+    {
+        m_pRegion = NULL;
+        return;
+    }
+    ChangeRegionLink(NULL, 0, 0);
+    m_pRegion = NULL;
+    m_pRegionLink = NULL;
+    if (!m_EventHandlers.IsEventBlocked(2, 4))
+    {
+        CGameEventArg arg;
+        arg.WriteDWORD((DWORD)this);
+        m_EventHandlers.Fire(2, 4, &arg);
+    }
+}
+
+// CGObj::vf231 (0x485740): reason 7 places the object without the move check; otherwise the
+// move is resolved first (refused: 0). 2 after a clean move, 1 after a collision.
+int CGObj::MoveToPlace(GOBJ_PLACE place, BYTE byReason)
+{
+    DWORD dwResult = 0;
+    GOBJ_PLACE& cur = GObj_Place(this);
+    if (byReason == 7)
+    {
+        ChangeRegionLink(NULL, 0, 0);
+        if (!GameObjIDAllocator_Assign(g_pCC387C, &place, 0))
+            return 0;
+        cur = place;
+        m_pRegion = NULL;
+        m_pRegionLink = NULL;
+    }
+    else
+    {
+        if (IsPC() || IsCOS())
+            dwResult = GameObjIDAllocator_ResolveMove(g_pCC387C, 1, m_dw38, &cur, &place, 0, this);
+        else
+            dwResult = GameObjIDAllocator_ResolveMove(g_pCC387C, 0, m_dw38, &cur, &place, 0, this);
+        if (dwResult & 0x10000000)
+        {
+            place = cur;
+            AddDisplayEffect(s_szMoveToBadRegion);
+            return 0;
+        }
+    }
+    if (!UpdatePlace(place, byReason))
+        return 0;
+    if (!(dwResult & 1))
+        return 2;
+    AddDisplayEffect(s_szMoveToCollided);
+    return 1;
+}
+
+// sub_4858E0: the place is taken when the link of the current region keeps it (or reason 3);
+// otherwise the region of the place is entered: a region that refuses a player moves him with
+// slot 222 instead (mode 3).
+BOOL CGObj::UpdatePlace(GOBJ_PLACE place, BYTE byReason)
+{
+    void* pRegion = NULL;
+    if (!place.dw00)
+        return FALSE;
+    BOOL bEnterRegion = FALSE;
+    BOOL bSetRegion = FALSE;
+    GOBJ_PLACE& cur = GObj_Place(this);
+    if (m_pRegionLink)
+    {
+        if (cur.wRegionID != place.wRegionID)
+        {
+            if (byReason == 3)
+                goto Commit;
+            if (GObjRegionLink_Slot4(m_pRegionLink, place))
+                BSAssertFail();
+        }
+        if (byReason == 3)
+            goto Commit;
+        if (GObjRegionLink_Slot4(m_pRegionLink, place))
+            goto Commit;
+    }
+    bEnterRegion = TRUE;
+    GetSingleton_CMap();
+    pRegion = Map_FindRegion((DWORD*)&m_WorldContext.m_wWorldID, place.wRegionID);
+    if (!pRegion)
+        return FALSE;
+    if (pRegion == m_pRegion)
+        goto Commit;
+    if (m_pRegion && !vf220((DWORD)m_pRegion, (DWORD)pRegion))
+        return FALSE;
+    if (!GameRegion_Enter(pRegion, this, m_pRegion))
+        return FALSE;
+    if (GameRegion_Slot11(pRegion))
+    {
+        bSetRegion = TRUE;
+        goto Commit;
+    }
+    if (!IsPC())
+    {
+        BSAssertFail();
+        return FALSE;
+    }
+    {
+        WORD wRegionID;
+        GameRegion_GetID(pRegion, &wRegionID);
+        GOBJ_POSITION pos;
+        MoveTo((DWORD*)GetWorldID(&pos), wRegionID, place.x, place.y, place.z, 3);
+        return TRUE;
+    }
+
+Commit:
+    cur = place;
+    if (bEnterRegion == 1)
+    {
+        if (!pRegion)
+            BSAssertFail();
+        if (bSetRegion == 1)
+            SetRegion(pRegion);
+        void* pLink = GameRegion_GetLink(pRegion, cur);
+        if (!pLink)
+            BSAssertFail();
+        ChangeRegionLink(pLink, bSetRegion, byReason ? byReason : 4);
+    }
+    return TRUE;
+}
+
+// CGObj::vf236 (0x485BB0): the old link is left, the new one entered (with the old link and
+// the reason), then slot 299.
+BOOL CGObj::ChangeRegionLink(void* pLink, DWORD dwArg2, BYTE byReason)
+{
+    if (m_pRegionLink)
+        GObjRegionLink_Leave(m_pRegionLink, this, pLink);
+    if (pLink)
+        GObjRegionLink_Enter(pLink, this, m_pRegionLink, byReason);
+    SetRegionLink(pLink, dwArg2);
+    return TRUE;
+}
+
+// CGObj::vf299 (0x484040)
+void CGObj::SetRegionLink(void* pLink, DWORD dwArg2)
+{
+    m_pRegionLink = pLink;
+}
+
+// CGObj::vf183 (0x485B80)
+WORD CGObj::LeaveWorldReq()
+{
+    return GameWorldMgr_LeaveWorld(GetSingleton_CGameWorldMgr(), this);
+}
+
+// CGObj::vf150 (0x4850D0)
+int CGObj::GetWorldLayerData(DWORD dwArg1)
+{
+    CGameWorldLayer* pLayer = m_WorldContext.m_pLayer;
+    if (!pLayer)
+        BSAssertFail();
+    return GameWorldLayer_GetData(pLayer, dwArg1);
+}
+
+// CGObj::vf151 (0x485100)
+int CGObj::SetWorldLayerData(DWORD dwArg1, DWORD dwArg2)
+{
+    CGameWorldLayer* pLayer = m_WorldContext.m_pLayer;
+    if (!pLayer)
+        BSAssertFail();
+    return GameWorldLayer_SetData(pLayer, dwArg1, dwArg2);
+}
+
+// CGObj::vf152 (0x485130)
+GObjUserMap* CGObj::GetInstanceWorldUsers()
+{
+    CGameWorldLayer* pLayer = m_WorldContext.m_pLayer;
+    if (!pLayer)
+        BSAssertFail();
+    return GameWorldLayer_GetUsers(pLayer);
+}
+
+// CGObj::vf181 (0x485B60)
+CEventHandlers* CGObj::GetEventHandlers()
+{
+    return &m_EventHandlers;
+}
+
+// CGObj::vf182 (0x485B70)
+CEventHandlers* CGObj::GetWorldLayerEventHandlers()
+{
+    CGameWorldLayer* pLayer = m_WorldContext.m_pLayer;
+    if (!pLayer)
+        return NULL;
+    return GameWorldLayer_GetEventHandlers(pLayer);
+}
+
+// CGObj::vf297 (0x4860B0): slot 81 of every object of the layer.
+void CGObj::RaiseEventToWorldUsers(int nEvent, int nArg2, void* pParam)
+{
+    GObjUserMap* pUsers = GetInstanceWorldUsers();
+    for (GObjUserMap::iterator it = pUsers->begin(); it != pUsers->end(); ++it)
+    {
+        CGObj* pObj = it->second;
+        if (pObj)
+            pObj->RaiseEvent2(nEvent, nArg2, pParam);
+    }
+}
+
+// CGObj::vf61 (0x485EB0): region and position, packed (GOBJ_ENTRY_POINT).
+int CGObj::GetPosInfo(void* pOut)
+{
+    GOBJ_ENTRY_POINT* pPoint = (GOBJ_ENTRY_POINT*)pOut;
+    const GOBJ_PLACE& cur = GObj_Place(this);
+    pPoint->wRegionID = cur.wRegionID;
+    pPoint->afPos[0] = cur.x;
+    pPoint->afPos[1] = cur.y;
+    pPoint->afPos[2] = cur.z;
+    return (int)pOut;
+}
+
+WORD* CGObj::GetRegionID(WORD* pwRegionID)
+{
+    *pwRegionID = GObj_Place(this).wRegionID;
+    return pwRegionID;
+}
+
+// The intrinsic of the original (__CIatan2 through __cintrindisp2) takes Z and X of the offset.
+float CGObj::GetAngleTo(const float* pPos, WORD wRegionID)
+{
+    const GOBJ_PLACE& cur = GObj_Place(this);
+    float afFrom[3];
+    afFrom[0] = cur.x;
+    afFrom[1] = cur.y;
+    afFrom[2] = cur.z;
+    WORD wFromRegion;
+    GetRegionID(&wFromRegion);
+    float afOffset[3];
+    Region_GetOffsetXZ(afOffset, afFrom, pPos, &wFromRegion, &wRegionID);
+    return (float)atan2((double)afOffset[2], (double)afOffset[0]);
+}
+
+void CGObj::WritePositionAndID(CMsg* pMsg)
+{
+    GObj_WritePosition(this, pMsg);
+    DWORD dwGameID = m_dwGameID;
+    pMsg->WriteBytes(&dwGameID, 4);
+}
+
+// CGObj::vf293 (0x484FB0)
+void CGObj::vf293(CByteStream* pStream, int nMode)
+{
+    pStream->Write<DWORD>(m_dwGameID);
+    GObj_WritePositionToStream(this, pStream);
+}
+
+// ---------------------------------------------------------------------------------------------
+// CGObj: the life state (the block +0x30 belongs to the derived class)
+
+// CGObj::vf124 (0x484A20): 0 resets the time, 2 adds fTime to it.
+BYTE CGObj::SetLifeState(BYTE byState, BYTE byArg2, float fTime)
+{
+    if (!m_pLifeState)
+        BSAssertFail();
+    if (byState == 0)
+        m_fLifeStateTime = 0.0f;
+    else if (byState == 2)
+        m_fLifeStateTime += fTime;
+    if (m_pLifeState)
+        *m_pLifeState = byState;
+    return byState;
+}
+
+// CGObj::vf62 (0x485EE0)
+BYTE CGObj::GetLifeState()
+{
+    return *m_pLifeState;
+}
+
+// CGObj::vf232 (0x485EF0)
+BYTE CGObj::vf232()
+{
+    return m_pLifeState[1];
+}
+
+// CGObj::vf298 (0x484A60)
+void CGObj::vf298(BYTE byValue)
+{
+    if (m_pLifeState)
+        m_pLifeState[1] = byValue;
+}
+
+// CGObj::vf218 (0x484CF0)
+BYTE CGObj::vf218()
+{
+    return SetLifeState(3, 0xFF, 0.0f);
+}
+
+// CGObj::vf211 (0x484D10): in life state 2 the time runs; at the decay time of the reference
+// object slot 218.
+void CGObj::Update(float fElapsed)
+{
+    if (GetLifeState() == 2)
+    {
+        m_fLifeStateTime += fElapsed;
+        if (m_pRecord->m_pRefObj->DecayTime <= m_fLifeStateTime)
+            vf218();
+    }
+}
+
+// CGObj::vf04 (0x485CE0)
+WORD CGObj::GetTypeID()
+{
+    WORD wTypeID;
+    return *GetTID(&wTypeID);
+}
+
+// ---------------------------------------------------------------------------------------------
+// CGObj: the available interactions (+0x130)
+
+// CGObj::vf89 (0x484E40). The original returns the pointer the insert helper leaves in eax.
+int CGObj::AddAvailableInteraction(DWORD dwArg1)
+{
+    int nResult = HasAvailableInteraction((BYTE)dwArg1);
+    if (nResult)
+        return nResult;
+    m_setInteraction.insert((BYTE)dwArg1);
+    return 0;
+}
+
+// CGObj::vf228 (0x484DF0)
+BOOL CGObj::HasAvailableInteraction(BYTE byKind)
+{
+    return m_setInteraction.find(byKind) != m_setInteraction.end();
+}
+
+// CGObj::vf229 (0x484E80): a missing one is asserted.
+void CGObj::RemoveAvailableInteraction(BYTE byKind)
+{
+    std::set<BYTE>::iterator it = m_setInteraction.find(byKind);
+    if (it == m_setInteraction.end())
+        BSAssertFail();
+    else
+        m_setInteraction.erase(it);
+}
+
+// CGObj::vf227 (0x484F70): sub_484EE0 (object in eax, message in edi: the count as a BYTE,
+// then the kinds), then the spawn description with interaction 28.
+void CGObj::WriteAvailableInteractions(DWORD dwArg1, CMsg* pMsg)
+{
+    BYTE byCount = (BYTE)m_setInteraction.size();
+    pMsg->WriteBytes(&byCount, 1);
+    for (std::set<BYTE>::const_iterator it = m_setInteraction.begin();
+         it != m_setInteraction.end(); ++it)
+    {
+        pMsg->WriteBytes(&*it, 1);
+    }
+    if (HasAvailableInteraction(0x1C) == 1)
+        GObjSpawnInfo_Write(&m_SpawnInfo, pMsg);
+}
+
+BOOL CGObj::HasAnyInteraction_8_28_9_30()
+{
+    return HasAvailableInteraction(8) == 1 || HasAvailableInteraction(0x1C) == 1 ||
+           HasAvailableInteraction(9) == 1 || HasAvailableInteraction(0x1E) == 1;
+}
+
+// ---------------------------------------------------------------------------------------------
+// CGObj: the event handler list (+0x144). Without a list slots 79 .. 83 return what the
+// original leaves in eax; 0 here.
+
+// CGObj::vf78 (0x485F00)
+void* CGObj::RegisterEventHandler(DWORD dwArg1, DWORD dwArg2, DWORD dwArg3)
+{
+    if (!m_pEventHandlerList)
+    {
+        m_pEventHandlerList = GObjEventHandlerList_New();
+        GObjEventHandlerList_SetOwner(m_pEventHandlerList, this);
+    }
+    return GObjEventHandlerList_Register(m_pEventHandlerList, dwArg1, dwArg2, dwArg3);
+}
+
+// CGObj::vf79 (0x485F40)
+int CGObj::UnregisterEventHandler(DWORD dwArg1)
+{
+    if (!m_pEventHandlerList)
+        return 0;
+    return GObjEventHandlerList_Unregister(m_pEventHandlerList, dwArg1);
+}
+
+// CGObj::vf80 (0x485F90)
+int CGObj::RaiseEvent(DWORD dwArg1, DWORD dwArg2, DWORD dwArg3, DWORD dwArg4)
+{
+    m_dwEventResult = 1;
+    if (!m_pEventHandlerList)
+        return 0;
+    return GObjEventHandlerList_RaiseEvent(m_pEventHandlerList, dwArg1, dwArg2, dwArg3, dwArg4);
+}
+
+// CGObj::vf81 (0x485F60)
+int CGObj::RaiseEvent2(int nEvent, int nArg2, void* pParam)
+{
+    m_dwEventResult = 1;
+    if (!m_pEventHandlerList)
+        return 0;
+    return GObjEventHandlerList_RaiseEvent2(m_pEventHandlerList, nEvent, nArg2, pParam);
+}
+
+// CGObj::vf82 (0x484030)
+int CGObj::SetEventResult(DWORD dwArg1)
+{
+    m_dwEventResult = dwArg1;
+    return (int)dwArg1;
+}
+
+// CGObj::vf83 (0x486080)
+void* CGObj::RaiseEventSingle(DWORD dwArg1, DWORD dwArg2, DWORD dwArg3)
+{
+    if (!m_pEventHandlerList)
+        return NULL;
+    return GObjEventHandlerList_RaiseEventSingle(m_pEventHandlerList, dwArg1, dwArg2, dwArg3);
+}
+
+// CGObj::vf148 (0x485FD0): the text at the place of the object on the display window (only
+// with the display updates on).
+void CGObj::AddDisplayEffect(const char* pszFormat, ...)
+{
+    if (!g_bDisplayWindowUpdate || !g_pDisplayWindowGame)
+        return;
+    char szText[0x104];
+    va_list args;
+    va_start(args, pszFormat);
+    int nLength = _vsnprintf_s(szText, 0x104, 0x103, pszFormat, args);
+    va_end(args);
+    if (nLength < 0 || nLength > 0x103)
+    {
+        szText[0x103] = 0;
+        BSAssertFail();
+    }
+    else if (nLength == 0x103)
+    {
+        szText[0x103] = 0;
+    }
+    if (!g_pDisplayWindowGame)
+        BSAssertFail();
+    // BUG(GS-383): the formatted text is passed as the format of the display call.
+    DisplayWindowGame_AddEffect(g_pDisplayWindowGame, &GObj_Place(this), szText);
+}
+
+// ---------------------------------------------------------------------------------------------
+// CGObj: the reference object
+
+// The flag tests of the reference object (RefObjCommon::Flags): function, the slot that must
+// hold, the bit.
+#define GOBJ_REF_FLAG(func, gate, nBit)                                                    \
+    int CGObj::func()                                                                       \
+    {                                                                                       \
+        if (!(gate))                                                                        \
+            return 0;                                                                       \
+        return (m_pRecord->m_pRefObj->Flags >> nBit) & 1;                                   \
+    }
+
+GOBJ_REF_FLAG(CanTrade,  IsItem(), 0)               // 49  0x483D50
+GOBJ_REF_FLAG(CanSell,   IsItem() || IsCOS(), 1)    // 50  0x483D80
+GOBJ_REF_FLAG(CanBorrow, IsItem(), 3)               // 51  0x483DB0
+GOBJ_REF_FLAG(CanDrop,   IsItem(), 4)               // 52  0x483DE0
+GOBJ_REF_FLAG(CanPick,   IsItem(), 5)               // 53  0x483E50
+GOBJ_REF_FLAG(CanRepair, IsItem(), 6)               // 54  0x483E80
+GOBJ_REF_FLAG(CanRevive, IsItem(), 7)               // 55  0x483EB0
+GOBJ_REF_FLAG(CanUse,    IsItem(), 8)               // 56  0x483EE0
+GOBJ_REF_FLAG(CanThrow,  IsItem(), 9)               // 57  0x483F10
+GOBJ_REF_FLAG(vf287,     IsCOS(), 10)               // 287 0x483F40
+GOBJ_REF_FLAG(vf288,     IsCOS(), 11)               // 288 0x483F70
+GOBJ_REF_FLAG(vf289,     IsItem(), 12)              // 289 0x483FA0
+GOBJ_REF_FLAG(vf290,     IsItem(), 13)              // 290 0x483FD0
+GOBJ_REF_FLAG(vf286,     IsItem() && IsCashItem() != 1, 14) // 286 0x483E10
+
+#undef GOBJ_REF_FLAG
+
+// CGObj::vf276 (0x483B60)
+BOOL CGObj::vf276()
+{
+    return m_dwFortressID != 0;
+}
+
+// CGObj::vf278 (0x483BB0)
+BOOL CGObj::vf278()
+{
+    WORD wTypeID;
+    return TypeID_Is3_3_13_124(GetTID(&wTypeID));
+}
+
+RefTeleLink* CGObj::FindTeleportLink(DWORD dwTargetID)
+{
+    RefTeleportRow* pTeleport = m_pRecord->m_pRefObj->pTeleport;
+    if (!pTeleport)
+        return NULL;
+    return RefTeleport_FindLink(pTeleport, dwTargetID);
+}
+
+// The rate is the WORD +0x20 of the fortress data (+4, asserted).
+WORD CGObj::GetFortressTaxRate(DWORD dwGuildID)
+{
+    if (!m_dwFortressID)
+        return 0;
+    WORD wRate = 0;
+    CSiegeFortress* pFortress =
+        SiegeFortressMgr_FindFortress(GetSingleton_CSiegeFortressMgr(), m_dwFortressID);
+    if (pFortress)
+    {
+        if (!*(const BYTE* const*)((const BYTE*)pFortress + 4))
+            BSAssertFail();
+        wRate = *(const WORD*)(*(const BYTE* const*)((const BYTE*)pFortress + 4) + 0x20);
+        if ((short)wRate > 0)
+        {
+            if (SiegeFortress_GetOwnerGuild(pFortress) &&
+                dwGuildID == Guild_GetID(SiegeFortress_GetOwnerGuild(pFortress)))
+            {
+                wRate = 0;
+            }
+            else if (SiegeFortress_IsAllianceGuild(pFortress, dwGuildID))
+            {
+                wRate = 0;
+            }
+        }
+    }
+    return wRate;
+}
+
+// CGObj::vf291 (0x484000) / vf292 (0x484010): a BYTE from / into the message.
+BYTE CGObj::vf291(CMsg* pMsg)
+{
+    return pMsg->ReadForwardOnly<BYTE>();
+}
+
+void CGObj::vf292(CMsg* pMsg, BYTE byValue)
+{
+    pMsg->WriteBytes(&byValue, 1);
 }

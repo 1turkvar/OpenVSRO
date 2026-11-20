@@ -2,14 +2,31 @@
 
 #include <winsock2.h>
 #include <windows.h>
+#include <list>
+#include <map>
+#include <set>
 #include <string>
+#include <vector>
 
 #include "BSLib/thread/ServiceObject.h"
+#include "ServerCommon/GameWorldCommon.h"
+#include "GameServer/GameInstance.h"
 
 class CByteStream;
-class CGObjEventHandler;
+class CCharInstanceGameWorldData;
+class CEventArg;
+class CGameReferenceData;
+class CGameWorld;
+class CGameWorldLayer;
+class CGObj;
+class CGObjChar;
+class CGObjEventHandlerList;
+class CGuild;
 class CInstanceObj;
 class CMsg;
+class CSiegeFortress;
+struct RefTeleLink;
+struct RefTeleportRow;
 
 // GObj.cpp: the game object interface (IGObj), the game object (CGObj) and the non-virtual
 // helpers. Game_FindObjectByID / Game_FindPCByJID / Game_FindPCByCharID (GameServerExtern.h),
@@ -37,6 +54,81 @@ struct GOBJ_PLACE
     float   z;              // +14
 };
 C_ASSERT(sizeof(GOBJ_PLACE) == 0x18);
+
+// ---------------------------------------------------------------------------------------------
+// Provided by GS88: CEventHandlers (vftable 0xB04578, 0x34 bytes), the event handlers of a game
+// object (+0x40) and of a game world layer (+0x34). Kind 0 is fired before, kind 2 after an
+// action; the events used here: 3 (enter world), 4 (leave world).
+
+class CEventHandlers
+{
+public:
+    // sub_63CE10 (__stdcall)
+    CEventHandlers();
+    // sub_63CEF0 (scalar deleting 0x63CE80)
+    virtual ~CEventHandlers();
+
+    // sub_63D4A0 (kind in eax; handlers, event pushed): TRUE when the event is not fired.
+    BOOL IsEventBlocked(int nKind, int nEvent);
+    // sub_63D190 (handlers in ecx): fires the event with the argument.
+    void Fire(int nKind, int nEvent, CEventArg* pArg);
+    // sub_63CF70 (handlers in eax): drops every handler (CGObj slot 214).
+    void Clear();
+
+public:
+    BYTE                m_ab04[0x30];       // +04 three 0xC lists, the 0xC block +0x28
+};
+
+C_ASSERT(sizeof(CEventHandlers) == 0x34);
+
+// ---------------------------------------------------------------------------------------------
+// GameWorldContextEX of the game server (vftable 0xAE8104, 0x68 bytes; ctor 0x4840D0, dtor
+// 0x4841B0, scalar deleting 0x484190): the position of a game object (CGObj +0x74), the game
+// world and the layer it is in, and the _CharInstanceWorldData records of a player. The
+// SR_ShardManager class of the same name (ShardManager/User.h) is another one.
+
+class GameWorldContextEX : public GameWorldContext
+{
+public:
+    // 0x4840D0 (__stdcall)
+    GameWorldContextEX();
+    // 0x4841B0: Clear, then the members.
+    virtual ~GameWorldContextEX();
+
+    // sub_484240 (context in esi): no world, layer and controller, the records released,
+    // place 0 (the world / layer DWORD and +0C stay).
+    void Clear();
+    // sub_484290 (context in ebx; CGObjPC::vf212): takes the records of the list; an activated
+    // record whose layer is open becomes the active one.
+    void AddInstanceData(std::list<CCharInstanceGameWorldData*>* pList);
+    // sub_484300 (__fastcall; CGObjPC::vf320): the position into the active record (dirty group
+    // 3), its UPDATE statement appended to the list.
+    void CollectSaveQuery(std::list<std::string>* pList);
+    // sub_4844B0 (context in edx, world ID in ebx): the record of the world, NULL without one.
+    CCharInstanceGameWorldData* FindInstanceData(const WORD* pwWorldID);
+    // sub_484500 (__stdcall; CWicket::vf08): releases the record of the world; FALSE without
+    // one.
+    BOOL RemoveInstanceData(const WORD* pwWorldID);
+    // sub_484610 (__stdcall): every record back to the _CharInstanceWorldData table.
+    void ReleaseInstanceData();
+    // sub_484710 (context in eax): the record entered last (LastEnterTime), NULL without one.
+    CCharInstanceGameWorldData* FindLastEnteredInstanceData();
+
+public:
+    CGameWorld*                                 m_pGameWorld;       // +24 slot 172
+    CGameWorldLayer*                            m_pLayer;           // +28 slot 172
+    std::vector<CCharInstanceGameWorldData*>    m_vecInstanceData;  // +2C
+    CCharInstanceGameWorldData*                 m_pActiveData;      // +3C
+    GameWorldContext                            m_Context40;        // +40
+    void*                                       m_pController;      // +64 slot 172
+};
+
+C_ASSERT(FIELD_OFFSET(GameWorldContextEX, m_vecInstanceData) == 0x2C);
+C_ASSERT(FIELD_OFFSET(GameWorldContextEX, m_Context40) == 0x40);
+C_ASSERT(sizeof(GameWorldContextEX) == 0x68);
+
+// The objects of a game world layer (+8, CGObj slot 152): game ID -> object.
+typedef std::map<DWORD, CGObj*> GObjUserMap;
 
 // ---------------------------------------------------------------------------------------------
 // IGObj (vftable 0xAE78F4, 211 slots): the interface of every game object. The names are the
@@ -221,7 +313,7 @@ public:
                               DWORD dwArg6, DWORD dwArg7, DWORD dwArg8);
     virtual int GetWorldLayerData(DWORD dwArg1);            // 150
     virtual int SetWorldLayerData(DWORD dwArg1, DWORD dwArg2); // 151
-    virtual int GetInstanceWorldUsers();                    // 152
+    virtual GObjUserMap* GetInstanceWorldUsers();           // 152
     virtual void SaveCurPosAsLastTelPosition();             // 153
     virtual BOOL GetEquipedWeaponType(DWORD dwArg1, DWORD dwArg2); // 154
     virtual void RefreshEventGuideData();                   // 155
@@ -252,8 +344,8 @@ public:
     virtual int UseQuestByCompositeItem(DWORD dwArg1);      // 178
     virtual BYTE GetRemainCountOfQuestByCompositeItem(DWORD dwArg1); // 179
     virtual BYTE GetMaxCountOfQuestByCompositeItem(DWORD dwArg1); // 180
-    virtual CGObjEventHandler* GetEventHandlers();          // 181
-    virtual int GetWorldLayerEventHandlers();               // 182
+    virtual CEventHandlers* GetEventHandlers();             // 181
+    virtual CEventHandlers* GetWorldLayerEventHandlers();   // 182
     virtual WORD LeaveWorldReq();                           // 183
     virtual int REH_OnTrapped(DWORD dwArg1, DWORD dwArg2, DWORD dwArg3); // 184
     virtual int GetCurSelectedObj();                        // 185
@@ -375,23 +467,25 @@ public:
     virtual void AddDisplayEffect(const char* pszFormat, ...); // 148
     virtual int GetWorldLayerData(DWORD dwArg1);            // 150
     virtual int SetWorldLayerData(DWORD dwArg1, DWORD dwArg2); // 151
-    virtual int GetInstanceWorldUsers();                    // 152
+    virtual GObjUserMap* GetInstanceWorldUsers();           // 152
     virtual void SaveCurPosAsLastTelPosition() {}           // 153
     // 172
     virtual BOOL EnterWorld(DWORD dwWorldRegion, GOBJ_PLACE place, GOBJ_PLACE place2, float f,
                             DWORD dwFlag);
-    virtual CGObjEventHandler* GetEventHandlers();          // 181
-    virtual int GetWorldLayerEventHandlers();               // 182
+    virtual CEventHandlers* GetEventHandlers();             // 181
+    virtual CEventHandlers* GetWorldLayerEventHandlers();   // 182
     virtual WORD LeaveWorldReq();                           // 183
     virtual int IsChinsTombMonster();                       // 195 0x486ea0, provided by GS20
     virtual void Update(float fElapsed);                    // 211
-    virtual int vf212(DWORD dwArg1, DWORD dwArg2, DWORD dwArg3, DWORD dwArg4, DWORD dwArg5); // 212
+    // 212
+    virtual BOOL Initialize(DWORD dwWorldLayer, DWORD dwGameID, CInstanceObj* pRecord,
+                            DWORD dwArg4, DWORD dwArg5);
     virtual void vf213() = 0;                               // 213
-    virtual void vf214();                                   // 214
+    virtual void Release();                                 // 214
     virtual void vf215() {}                                 // 215
-    virtual int vf216(DWORD dwArg1);                        // 216
-    virtual BYTE vf217();                                   // 217
-    virtual int vf218();                                    // 218
+    virtual CGObj* CloneItem(const DWORD* pdwPlace);        // 216
+    virtual void LeaveWorld();                              // 217
+    virtual BYTE vf218();                                   // 218
     virtual void vf219();                                   // 219 0x490210, provided by GS20
     virtual int vf220(DWORD dwArg1, DWORD dwArg2) { return 0; } // 220
     virtual int vf221() { return 0; }                       // 221
@@ -401,18 +495,16 @@ public:
     virtual __int64 GetID64() = 0;                          // 224
     virtual void ClearDirty(unsigned int nGroup);           // 225
     virtual BYTE vf226();                                   // 226
-    virtual int vf227(DWORD dwArg1, DWORD dwArg2);          // 227
-    virtual BOOL vf228(DWORD dwArg1);                       // 228
-    virtual int vf229(DWORD dwArg1);                        // 229
+    virtual void WriteAvailableInteractions(DWORD dwArg1, CMsg* pMsg); // 227
+    virtual BOOL HasAvailableInteraction(BYTE byKind);      // 228
+    virtual void RemoveAvailableInteraction(BYTE byKind);   // 229
     virtual void SetDirection(float fAngle);                // 230
-    // 231
-    virtual int vf231(DWORD dwArg1, DWORD dwArg2, DWORD dwArg3, DWORD dwArg4, DWORD dwArg5,
-                      DWORD dwArg6, DWORD dwArg7);
+    virtual int MoveToPlace(GOBJ_PLACE place, BYTE byReason); // 231
     virtual BYTE vf232();                                   // 232
     virtual int vf233() { return 0; }                       // 233
     virtual int GetRefPrice();                              // 234
     virtual void SetRegion(void* pRegion);                  // 235
-    virtual int vf236(DWORD dwArg1, DWORD dwArg2, DWORD dwArg3); // 236
+    virtual BOOL ChangeRegionLink(void* pLink, DWORD dwArg2, BYTE byReason); // 236
     virtual BOOL vf237();                                   // 237
     virtual BOOL vf238();                                   // 238
     virtual BOOL vf239();                                   // 239
@@ -467,18 +559,40 @@ public:
     virtual int vf288();                                    // 288
     virtual int vf289();                                    // 289
     virtual int vf290();                                    // 290
-    virtual BYTE vf291(DWORD dwArg1);                       // 291
-    virtual WORD vf292(DWORD dwArg1, DWORD dwArg2);         // 292
-    virtual int vf293(DWORD dwArg1, DWORD dwArg2);          // 293
+    virtual BYTE vf291(CMsg* pMsg);                         // 291
+    virtual void vf292(CMsg* pMsg, BYTE byValue);           // 292
+    virtual void vf293(CByteStream* pStream, int nMode);    // 293
     virtual void WriteToStream(CByteStream* pStream, int nMode) = 0; // 294
     virtual void vf295() {}                                 // 295
     virtual void vf296();                                   // 296 0x486430, provided by GS20
-    virtual int vf297(DWORD dwArg1, DWORD dwArg2, DWORD dwArg3); // 297
-    virtual int vf298(DWORD dwArg1);                        // 298
-    virtual int vf299(DWORD dwArg1, DWORD dwArg2);          // 299
+    virtual void RaiseEventToWorldUsers(int nEvent, int nArg2, void* pParam); // 297
+    virtual void vf298(BYTE byValue);                       // 298
+    virtual void SetRegionLink(void* pLink, DWORD dwArg2);  // 299
 
     // CGObj::GetTID (0x485C90): GObj_GetTID.
     const WORD* GetTID(WORD* pwTypeID);
+    // sub_485C10 (buffer in eax): the region of the place.
+    WORD* GetRegionID(WORD* pwRegionID);
+    // sub_485C20 (position in esi): the angle of the direction to the position in the region.
+    float GetAngleTo(const float* pPos, WORD wRegionID);
+    // sub_484D60 (message in eax, object in esi; CGObjChar slots 316 / 361): the position
+    // (sub_487C80), then the game ID.
+    void WritePositionAndID(CMsg* pMsg);
+    // sub_485D00 (object in esi): one of the available interactions 8, 28, 9, 30.
+    BOOL HasAnyInteraction_8_28_9_30();
+    // sub_485D60 (object in eax, ID in edi): the link of the teleport of the reference object to
+    // the teleport dwTargetID, NULL when the object has no teleport.
+    RefTeleLink* FindTeleportLink(DWORD dwTargetID);
+    // sub_4862A0 (object in eax, guild in ebx): the tax rate of the fortress of the object, 0
+    // for the owner guild and its allies.
+    WORD GetFortressTaxRate(DWORD dwGuildID);
+
+protected:
+    // sub_4858E0 (__stdcall): the place, the region and its link of slot 231.
+    BOOL UpdatePlace(GOBJ_PLACE place, BYTE byReason);
+    // sub_486140 (object in edi): the fortress of an NPC or a structure (AssocFile1 of the
+    // reference object, "xxx": none) into +0x148.
+    BOOL InitFortressID();
 
 public:
     DWORD               m_dwGameID;         // +008 slot 3
@@ -494,22 +608,20 @@ public:
     CInstanceObj*       m_pRecord;          // +034 the instance record (+0x18 the reference)
     DWORD               m_dw38;             // +038 1 after slot 0
     float               m_fLifeStateTime;   // +03C slot 124
-    // +040 the event handlers (sub_63CE10 / sub_63CEF0; slots 78 .. 83, 181).
-    BYTE                m_EventHandlers[0x34];
-    // +074 GameWorldContextEX of the game server (0x4840D0 / 0x484190): +0x78 the world and the
-    // layer (slot 5), +0x7C the place (GOBJ_PLACE: +0x84 the region, +0x88 the position).
-    BYTE                m_WorldContext[0x68];
-    // +0DC the spawn description (GOBJ_SPAWN_INFO, GameInstance.h: sub_411370 / sub_418EC0).
-    BYTE                m_SpawnInfo[0x4C];
+    CEventHandlers      m_EventHandlers;    // +040 slot 181
+    // +074: +0x78 the world and the layer (slot 5), +0x7C the place (GOBJ_PLACE: +0x84 the
+    // region, +0x88 the position), +0x98 the world, +0x9C the layer.
+    GameWorldContextEX  m_WorldContext;
+    GOBJ_SPAWN_INFO     m_SpawnInfo;        // +0DC slot 227
     void*               m_pRegion;          // +128 slot 235
     void*               m_pRegionLink;      // +12C slot 299 (GObjRegionLink_Slot6)
-    // +130 a std::map (sub_488AD0 / sub_488970; head +0x134, size +0x138).
-    BYTE                m_map130[0xC];
-    DWORD               m_dw13C;            // +13C 1 after slot 0
+    // +130 the available interactions (slots 89, 227 .. 229; sub_488AD0 / sub_488970).
+    std::set<BYTE>      m_setInteraction;
+    DWORD               m_dwEventResult;    // +13C slot 82, 1 after slot 0 / 80 / 81
     BYTE                m_by140;            // +140
     BYTE                m_pad141[3];        // +141
-    void*               m_p144;             // +144 the object of slots 78 .. 83
-    DWORD               m_dw148;            // +148
+    CGObjEventHandlerList* m_pEventHandlerList; // +144 slots 78 .. 83
+    DWORD               m_dwFortressID;     // +148 sub_486140
 };
 
 C_ASSERT(FIELD_OFFSET(CGObj, m_dwGameID) == 0x08);
@@ -518,8 +630,8 @@ C_ASSERT(FIELD_OFFSET(CGObj, m_EventHandlers) == 0x40);
 C_ASSERT(FIELD_OFFSET(CGObj, m_WorldContext) == 0x74);
 C_ASSERT(FIELD_OFFSET(CGObj, m_SpawnInfo) == 0xDC);
 C_ASSERT(FIELD_OFFSET(CGObj, m_pRegion) == 0x128);
-C_ASSERT(FIELD_OFFSET(CGObj, m_map130) == 0x130);
-C_ASSERT(FIELD_OFFSET(CGObj, m_p144) == 0x144);
+C_ASSERT(FIELD_OFFSET(CGObj, m_setInteraction) == 0x130);
+C_ASSERT(FIELD_OFFSET(CGObj, m_pEventHandlerList) == 0x144);
 C_ASSERT(sizeof(CGObj) == 0x14C);
 
 // CGObj::GetTID (0x485C90, object in eax, buffer in edi): the TypeID of the reference object
@@ -556,3 +668,116 @@ BOOL TypeID_Is3_1_7_123(const WORD* pwTypeID);
 
 // slot 6 (+0x18): the packet for the region of the object.
 void GObjRegionLink_Slot6(void* pLink, WORD wRegionID, CMsg* pMsg);
+
+// ---------------------------------------------------------------------------------------------
+// Provided by GS20 (the helpers that follow GObj.cpp)
+
+// sub_488DF0 (TypeID in eax): TypeID 3-3-13 with TypeID4 1, 2 or 4 (slot 278).
+BOOL TypeID_Is3_3_13_124(const WORD* pwTypeID);
+// sub_487C80 (object in eax, message in edi): region, position and angle of the object.
+void GObj_WritePosition(CGObj* pObj, CMsg* pMsg);
+// sub_487CE0 (object in eax, stream pushed): the same into a byte stream (slot 293).
+void GObj_WritePositionToStream(CGObj* pObj, CByteStream* pStream);
+// sub_486AC0 (__stdcall): the spawn description into the message (slot 227).
+void __stdcall GObjSpawnInfo_Write(GOBJ_SPAWN_INFO* pInfo, CMsg* pMsg);
+// sub_4883B0 (reference data in edx, name pushed): the fortress ID of the code name (the list
+// +0x9FC of the reference data, compared without case), 0 without one.
+DWORD GameReferenceData_FindFortressID(CGameReferenceData* pRef,
+                                       const std::string& strCodeName);
+// sub_484050 (factory +4 in edi, ID pushed; it lies in GObj.cpp's code but works on the game ID
+// map of the factory: find, then erase when found): CGObj slot 214.
+class CGObjFactory;
+void GObjFactory_ReleaseGameID(CGObjFactory* pFactory, DWORD dwGameID);
+// sub_4884C0 (teleport in ecx, ID in edi): the link to the teleport dwTargetID (out of range
+// asserted).
+RefTeleLink* RefTeleport_FindLink(RefTeleportRow* pTeleport, DWORD dwTargetID);
+
+// ---------------------------------------------------------------------------------------------
+// Provided by GS55 / GS56: the event handler list of slots 78 .. 83 (CGObj +0x144)
+
+// sub_56ABC0: a new list from its pool (+4 = 1).
+CGObjEventHandlerList* GObjEventHandlerList_New();
+// sub_56ABD0 (the pointer in esi): returns the list to its pool, *ppList = NULL.
+void GObjEventHandlerList_Delete(CGObjEventHandlerList** ppList);
+// 0x9C0260 (a folded setter, list in eax, object in ecx): the owner (+8).
+inline void GObjEventHandlerList_SetOwner(CGObjEventHandlerList* pList, CGObj* pOwner)
+{
+    *(CGObj**)((BYTE*)pList + 8) = pOwner;
+}
+// sub_56B440 (third argument in edi), sub_56B4B0 (ID in eax), sub_56B570 (second argument in
+// eax, list in edi), sub_56B540 (list in edi, event in esi), sub_56B5A0 (list in edi).
+void* GObjEventHandlerList_Register(CGObjEventHandlerList* pList, DWORD dwArg1, DWORD dwArg2,
+                                    DWORD dwArg3);
+int GObjEventHandlerList_Unregister(CGObjEventHandlerList* pList, DWORD dwArg1);
+int GObjEventHandlerList_RaiseEvent(CGObjEventHandlerList* pList, DWORD dwArg1, DWORD dwArg2,
+                                    DWORD dwArg3, DWORD dwArg4);
+int GObjEventHandlerList_RaiseEvent2(CGObjEventHandlerList* pList, int nEvent, int nArg2,
+                                     void* pParam);
+void* GObjEventHandlerList_RaiseEventSingle(CGObjEventHandlerList* pList, DWORD dwArg1,
+                                            DWORD dwArg2, DWORD dwArg3);
+// sub_568090 (window in edx, place in ecx; __cdecl): the text at the place on the display
+// window (slot 148).
+class CDisplayWindowGame;
+void DisplayWindowGame_AddEffect(CDisplayWindowGame* pWnd, GOBJ_PLACE* pPlace,
+                                 const char* pszFormat, ...);
+
+// ---------------------------------------------------------------------------------------------
+// Provided by GS76 / GS77 (CGameWorldMgr, CGameWorld, CGameWorldLayer) and GS46 (CMap)
+
+class CGameWorldMgr;
+// sub_5F6E20 (record in eax): the world and the layer of the record are open (the layer's
+// create time matches the record's OpenedTime).
+BOOL GameWorldMgr_IsInstanceDataOpen(CCharInstanceGameWorldData* pData);
+// sub_5F7330 (manager in ecx): the object enters the instance world; 1 on success.
+BYTE GameWorldMgr_EnterInstanceWorld(CGameWorldMgr* pMgr, DWORD dwWorldLayer, CGObj* pObj);
+// sub_5F7580 (object in eax, manager in ebx): slot 183.
+WORD GameWorldMgr_LeaveWorld(CGameWorldMgr* pMgr, CGObj* pObj);
+// j_STL_vector_Xran_128 (world in eax, layer in ecx): the layer of the world, NULL without one.
+CGameWorldLayer* GameWorld_GetLayer(CGameWorld* pWorld, WORD wLayerID);
+// CGameWorld slot 23 (+0x5C): GetWorldContextController.
+void* GameWorld_GetWorldContextController(CGameWorld* pWorld);
+// CGameWorldLayer slots 2 (+8) / 3 (+0xC): the layer data of slots 150 / 151; +8 the objects
+// (slot 152), +0x34 the event handlers (slot 182).
+int GameWorldLayer_GetData(CGameWorldLayer* pLayer, DWORD dwArg1);
+int GameWorldLayer_SetData(CGameWorldLayer* pLayer, DWORD dwArg1, DWORD dwArg2);
+inline GObjUserMap* GameWorldLayer_GetUsers(CGameWorldLayer* pLayer)
+{
+    return (GObjUserMap*)((BYTE*)pLayer + 8);
+}
+inline CEventHandlers* GameWorldLayer_GetEventHandlers(CGameWorldLayer* pLayer)
+{
+    return (CEventHandlers*)((BYTE*)pLayer + 0x34);
+}
+// sub_530C70 (__stdcall; g_pMap asserted by the caller): the region of the world / layer, NULL
+// without one. Region slots 3 (+0xC, enter: object, old region), 6 (+0x18, the link of the
+// place), 11 (+0x2C); +0x10 points to the region ID.
+void* Map_FindRegion(DWORD* pdwWorldLayer, WORD wRegionID);
+int GameRegion_Enter(void* pRegion, CGObj* pObj, void* pOldRegion);
+void* GameRegion_GetLink(void* pRegion, GOBJ_PLACE place);
+int GameRegion_Slot11(void* pRegion);
+
+// ---------------------------------------------------------------------------------------------
+// Provided by the owner of the region link (the object at +0x12C): slots 2 (+8, enter: object,
+// old link, reason), 3 (+0xC, leave: object, new link), 4 (+0x10, 0 when the place is not in it)
+
+void GObjRegionLink_Enter(void* pLink, CGObj* pObj, void* pOldLink, BYTE byReason);
+void GObjRegionLink_Leave(void* pLink, CGObj* pObj, void* pNewLink);
+int GObjRegionLink_Slot4(void* pLink, GOBJ_PLACE place);
+
+// ---------------------------------------------------------------------------------------------
+// Provided by the owner of 0xCC387C (g_pCC387C, GameWorldExtern.h): slot 12 (+0x30), the move of
+// an object from pCur to pNew (bit 0x10000000: refused, pCur kept; bit 1: a collision).
+
+class CGameObjIDAllocator;
+DWORD GameObjIDAllocator_ResolveMove(CGameObjIDAllocator* pAlloc, int nPCorCOS, DWORD dwArg,
+                                     GOBJ_PLACE* pCur, GOBJ_PLACE* pNew, int nZero, CGObj* pObj);
+
+// ---------------------------------------------------------------------------------------------
+// Provided by GS83 / GS74 (the siege fortresses, the guilds)
+
+// sub_61D280 (fortress in eax): the owner guild, NULL without one.
+CGuild* SiegeFortress_GetOwnerGuild(CSiegeFortress* pFortress);
+// sub_5E4390 (guild in eax; GuildMember_GetGuildID of AQGameJobs.h is the same function).
+DWORD Guild_GetID(CGuild* pGuild);
+// sub_61D300 (fortress in eax): TRUE when the guild is in the alliance of the owner guild.
+BOOL SiegeFortress_IsAllianceGuild(CSiegeFortress* pFortress, DWORD dwGuildID);
