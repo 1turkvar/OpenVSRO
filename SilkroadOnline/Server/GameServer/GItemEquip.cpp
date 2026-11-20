@@ -976,6 +976,99 @@ int GItem_FindMagParamByCode(WORD* pwID, CGItem* pItem, DWORD dwCode, WORD wID, 
     return -1;
 }
 
+// RemoveParamKeeperItemEntry (0x497830): the common stats (ID 5 .. 16, 190 .. 193, 11), then by
+// kind: a weapon its range and the percentages 33 .. 37 (TypeID4 14: entry 4 = 50 in mode 1), an
+// armor piece the defence percentages 37 + TypeID4 / 43 + TypeID4 and the set bonus (23, 24 and
+// 141 by the set type), a shield 58 / 59; last the critical (12).
+BOOL RemoveParamKeeperItemEntry(CGItemEquip* pItem, CGObjPC* pPC)
+{
+    if (!pItem->IsEquip() || !pItem->m_pOwner || pItem->m_bBroken == TRUE)
+        return FALSE;
+
+    BYTE* pKeeper = (BYTE*)pPC + 0x1EC;
+#define EQUIP_STAT(member) (pItem->m_bBroken == TRUE ? 0.0f : pItem->member)
+    ParamKeeper_SetEntry(5, pKeeper, 0, pItem, pItem->m_fPD);
+    ParamKeeper_SetEntry(6, pKeeper, 0, pItem, EQUIP_STAT(m_fMD));
+    ParamKeeper_SetEntry(7, pKeeper, 0, pItem, EQUIP_STAT(m_fPAR));
+    ParamKeeper_SetEntry(8, pKeeper, 0, pItem, EQUIP_STAT(m_fMAR));
+    ParamKeeper_SetEntry(9, pKeeper, 0, pItem, EQUIP_STAT(m_fER));
+    ParamKeeper_SetEntry(10, pKeeper, 0, pItem, EQUIP_STAT(m_fBR));
+    ParamKeeper_SetEntry(13, pKeeper, 0, pItem, EQUIP_STAT(m_fPAttackMin));
+    ParamKeeper_SetEntry(14, pKeeper, 0, pItem, EQUIP_STAT(m_fPAttackMax));
+    ParamKeeper_SetEntry(191, pKeeper, 0, pItem, EQUIP_STAT(m_fPAttackMin));
+    ParamKeeper_SetEntry(190, pKeeper, 0, pItem, EQUIP_STAT(m_fPAttackMax));
+    ParamKeeper_SetEntry(193, pKeeper, 0, pItem, EQUIP_STAT(m_fMAttackMin));
+    ParamKeeper_SetEntry(192, pKeeper, 0, pItem, EQUIP_STAT(m_fMAttackMax));
+    ParamKeeper_SetEntry(15, pKeeper, 0, pItem, EQUIP_STAT(m_fMAttackMin));
+    ParamKeeper_SetEntry(16, pKeeper, 0, pItem, EQUIP_STAT(m_fMAttackMax));
+    ParamKeeper_SetEntry(11, pKeeper, 0, pItem, EQUIP_STAT(m_fHR));
+
+    WORD wTypeID;
+    if (pItem->IsWeapon())
+    {
+        DWORD dwRange = pItem->m_bBroken == TRUE
+                            ? 0
+                            : ((const RefObjItem*)pItem->m_pRecord->m_pRefObj)->Range;
+        ParamKeeper_SetEntry(33, pKeeper, 0, NULL, (float)(int)dwRange);
+        ParamKeeper_SetEntry(34, pKeeper, 0, NULL, (float)(EQUIP_STAT(m_fPAStrMin) * 100.0));
+        ParamKeeper_SetEntry(35, pKeeper, 0, NULL, (float)(EQUIP_STAT(m_fMAIntMin) * 100.0));
+        ParamKeeper_SetEntry(36, pKeeper, 0, NULL, (float)(EQUIP_STAT(m_fPAStrMax) * 100.0));
+        ParamKeeper_SetEntry(37, pKeeper, 0, NULL, (float)(EQUIP_STAT(m_fMAIntMax) * 100.0));
+        if ((*pItem->GetTID(&wTypeID) & 0xF800) == 0x7000)
+            ParamKeeper_SetEntry(4, pKeeper, 1, pItem, 50.0f);
+    }
+    else if (pItem->IsArmor())
+    {
+        float fValue = (float)(EQUIP_STAT(m_fPDStr) * 100.0);
+        ParamKeeper_SetEntry((WORD)((*pItem->GetTID(&wTypeID) >> 11) + 37), pKeeper, 0, NULL,
+                             fValue);
+        fValue = (float)(EQUIP_STAT(m_fMDInt) * 100.0);
+        ParamKeeper_SetEntry((WORD)((*pItem->GetTID(&wTypeID) >> 11) + 43), pKeeper, 0, NULL,
+                             fValue);
+
+        // The set bonus by the set type of the player.
+        BYTE bySetType = 0;
+        float fBonus = 0.0f;
+        float fRest = 100.0f;
+        if (GObjPC_GetEquipSetType(pItem->m_pOwner, &bySetType))
+        {
+            switch (bySetType)
+            {
+            case 3:
+            case 11:
+                break;
+            case 2:
+            case 10:
+                fBonus = 10.0f;
+                fRest = 90.0f;
+                break;
+            case 1:
+            case 9:
+                fBonus = 20.0f;
+                fRest = 80.0f;
+                break;
+            default:
+                BSAssertFail();
+                LogPrintf(0x2000000,
+                          "RemoveParamKeeperItemEntry() - What the hell this equip set type? -_-; "
+                          "(btType: %d)", bySetType);
+                break;
+            }
+        }
+        ParamKeeper_SetEntry(23, pKeeper, 2, NULL, fBonus);
+        ParamKeeper_SetEntry(24, pKeeper, 2, NULL, fBonus);
+        ParamKeeper_SetEntry(141, pKeeper, 0, NULL, fRest);
+    }
+    else if (pItem->IsShield())
+    {
+        ParamKeeper_SetEntry(58, pKeeper, 0, NULL, (float)(EQUIP_STAT(m_fPDStr) * 100.0));
+        ParamKeeper_SetEntry(59, pKeeper, 0, NULL, (float)(EQUIP_STAT(m_fMDInt) * 100.0));
+    }
+    ParamKeeper_SetEntry(12, pKeeper, 0, pItem, EQUIP_STAT(m_fCHR));
+#undef EQUIP_STAT
+    return TRUE;
+}
+
 // sub_4992E0
 WORD GItemEquip_ApplyItemAbility(CGItemEquip* pItem, void* pAbilityMgr, int nType, int nOp)
 {

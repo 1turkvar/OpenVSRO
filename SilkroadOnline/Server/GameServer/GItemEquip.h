@@ -173,6 +173,12 @@ int GItem_FindMagParamByCode(WORD* pwID, CGItem* pItem, DWORD dwCode, WORD wID, 
 // 7 for nOp 2) with the owner and the item. 2 without a handler.
 WORD GItemEquip_ApplyItemAbility(CGItemEquip* pItem, void* pAbilityMgr, int nType, int nOp);
 
+// RemoveParamKeeperItemEntry (0x497830, __stdcall; CGPCInventoryOP slot 42, sub_4E3760): the
+// stats of an equipped item into the parameter keeper of the player (+0x1EC); a broken item gives
+// 0 (the physical defence excepted). FALSE for an item that is not equipment, has no owner or is
+// broken.
+BOOL RemoveParamKeeperItemEntry(CGItemEquip* pItem, CGObjPC* pPC);
+
 // Pending in GS22: sub_498690 (option code in eax, value in edx): one magic option on the
 // owner's parameters (sub_4B3510 / sub_59DE70 per code; CAlchemyMagicOptionOP slot 3,
 // CSetMagicOptionOP slot 3).
@@ -196,6 +202,12 @@ BOOL GameReferenceData_GetMagicOptByItemOptLevel(BYTE byOptLevel, int nRefItemID
 // of a character (+0xA30).
 void ParamBlock_AttachMagicOpt(BYTE* pBlockA30, WORD wID);
 void ParamBlock_DetachMagicOpt(BYTE* pBlockA30, WORD wID);
+// sub_4B3510 (ID in edi, keeper in esi): an entry of the parameter keeper (nMode 0, 1 or 2;
+// pSource the item or NULL).
+void ParamKeeper_SetEntry(int nID, BYTE* pKeeper, int nMode, void* pSource, float fValue);
+// sub_4EF3B0 (player in eax, type out in ecx): the type of the equipment set the player wears;
+// FALSE without one.
+BOOL GObjPC_GetEquipSetType(CGObjPC* pPC, BYTE* pbyType);
 // sub_4AB390 (manager in eax, type in esi): the item ability handler of the type, NULL without
 // one; its slots 3 (+0xC, WORD), 6 (+0x18) and 7 (+0x1C) take the owner and the item.
 void* ItemAbilityMgr_FindHandler(void* pAbilityMgr, int nType);
