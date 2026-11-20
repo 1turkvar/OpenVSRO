@@ -532,14 +532,15 @@ CGStorageOP* GStorageOP_Get(int nType);
 BOOL GObjChar_IsSelfOrOwnCOS(CGObjChar* pPC, CGObjChar* pObj);
 // sub_4A8D90 (__cdecl): TypeID1 .. 4 of wFilter (0: any) match wTypeID.
 BOOL TypeID_MatchFilter(DWORD dwTypeID, DWORD dwFilter);
-// sub_4A8E10 (ID in al; character, out, filter pushed): the object of the ID for a command of
-// the character; 1 when it can be used, 2 / 3 / 4 the reasons.
-WORD GObjChar_FindTarget(BYTE byPad, DWORD dwTargetID, CGObjChar* pChar, CGObjChar** ppTarget,
+// sub_4A8E10 (ID in eax; character, out, filter pushed): the object of the ID for a command of
+// the character; 1 when it is in range, 0 no object (or a player of another party), 3 the type
+// filter or the region, 4 too far.
+WORD GObjChar_FindTarget(DWORD dwTargetID, CGObjChar* pChar, CGObjChar** ppTarget,
                          DWORD dwTypeFilter);
-// sub_4A9050 (ID in al, character in ecx, distance in st0; result, range, out pushed): the item
-// on the ground a character may pick up.
-BOOL GObjChar_CanPickItem(DWORD dwItemID, CGObjChar* pChar, float fDist, WORD* pwResult,
-                          float fRange, CGObj** ppItem);
+// sub_4A9050 (ID in eax, character in ecx; result, range, out pushed): the item on the ground a
+// character (or a pet for its owner) may pick up; the callers read *pwResult (1: yes).
+BOOL GObjChar_CanPickItem(DWORD dwItemID, CGObjChar* pChar, WORD* pwResult, float fRange,
+                          CGObj** ppItem);
 // sub_4AB370 (character in edx, argument in ecx, slot in eax): sub_4B90D0 of the first storage.
 void* GObjChar_FindStorage1Item(CGObjChar* pChar, void* pArg, int nSlot);
 // sub_4AB100 (flag in eax, __stdcall character and object; sub_5829D0, sub_5830B0): adds or
@@ -562,6 +563,23 @@ inline CGObjChar* GObjCOS_GetOwner(CGObjChar* pCOS)
 {
     return *(CGObjChar**)((BYTE*)pCOS + 0x1CD8);
 }
+// CGObjPC::vf424 / vf425 (0x4ED120 / 0x4ED160), the share slots of a player: 425 fills the
+// share of the party for the event ID (TRUE: shared), 424 gets the next member index of kind 0.
+void GObjPC_Slot424(CGObjChar* pPC, DWORD dwEventID, BYTE byNext, DWORD dwShare02);
+BOOL GObjPC_Slot425(CGObjChar* pPC, GOBJ_PARTY_SHARE* pShare, DWORD dwEventID);
+// sub_4EA200 (player in esi; GS35): BYTE +0x10 of the party (+0x1CB8, asserted); bit 1 lets the
+// members pick up the items of each other.
+BYTE GObjPC_GetPartyFlags(CGObjChar* pPC);
+// GS59: sub_580110 / sub_580120 (manager in eax) jump to slot 1 / slot 4 of the object +0x3C of
+// the quest manager with the arguments of the caller: the event IDs of the object / the IDs
+// of kind 53.
+namespace Quest { class CQuestManager; }
+BOOL QuestManager_GetObjEventIDs(Quest::CQuestManager* pMgr, CGObjChar* pObj,
+                                 std::vector<DWORD>* pvecID);
+BOOL QuestManager_GetKind53EventIDs(Quest::CQuestManager* pMgr, std::vector<DWORD>* pvecID);
+// GS56 / GS59: the event IDs every kill / pick is shared for (0xCE25FC; RegisterQuest,
+// sub_57FFE0, adds to it).
+extern std::vector<DWORD> g_vecGlobalEventID;
 // CGObjPC +0x1D18: the ridden object (slot 336 set).
 inline CGObjChar* GObjPC_GetRide(CGObjChar* pPC)
 {

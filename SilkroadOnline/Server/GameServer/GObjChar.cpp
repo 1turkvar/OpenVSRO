@@ -1664,6 +1664,172 @@ void CGObjChar::vf324(CGObjChar* pTarget, BYTE byKind)
     delete pInfo;
 }
 
+// The share of an event (kill 4 / 53, pick 6) between the members of a shared party: slot 425
+// of the target fills the share for each event ID, slot 326 hands the event out. IDs above
+// 10000 are not shared (slot 326 without a share: every member in range).
+void CGObjChar::vf325(CGObjChar* pTarget, BYTE byKind)
+{
+    GOBJ_PARTY_SHARE* pShare = new GOBJ_PARTY_SHARE;            // sub_4A65D0
+    if (byKind == 53)
+    {
+        std::vector<DWORD> vecID;                               // sub_4A7A30
+        if (QuestManager_GetKind53EventIDs(GetSingleton_CQuestManager(), &vecID))
+        {
+            std::vector<DWORD>::iterator itEnd = vecID.end();
+            for (std::vector<DWORD>::iterator it = vecID.begin(); it != itEnd; ++it)
+            {
+                if (*it <= 10000 && GObjPC_Slot425(pTarget, pShare, *it))
+                    vf326(pShare, pTarget, 53, *it);
+            }
+        }
+        // sub_4A7A80 destroys vecID.
+        delete pShare;                                          // sub_4A7BB0
+        return;
+    }
+
+    std::vector<DWORD>::iterator itEnd = g_vecGlobalEventID.end();
+    for (std::vector<DWORD>::iterator it = g_vecGlobalEventID.begin(); it != itEnd; ++it)
+    {
+        if (*it > 10000)
+            vf326(NULL, pTarget, byKind, *it);
+        else if (GObjPC_Slot425(pTarget, pShare, *it))
+            vf326(pShare, pTarget, byKind, *it);
+    }
+
+    std::vector<DWORD> vecID;
+    if (QuestManager_GetObjEventIDs(GetSingleton_CQuestManager(), this, &vecID))
+    {
+        std::vector<DWORD>::iterator itIDEnd = vecID.end();
+        for (std::vector<DWORD>::iterator it = vecID.begin(); it != itIDEnd; ++it)
+        {
+            if (*it > 10000)
+            {
+                // Not shared: the target alone (a kind other than 4 / 6 is dropped).
+                if (byKind == 4)
+                    pTarget->RaiseEvent2(4, *it, this);
+                else if (byKind == 6)
+                    RaiseEvent2(6, *it, pTarget);
+            }
+            else if (GObjPC_Slot425(pTarget, pShare, *it))
+            {
+                vf326(pShare, pTarget, byKind, *it);
+            }
+        }
+        pShare->vecMemberJID.clear();
+    }
+    vecID.clear();
+    // sub_4A7B40 destroys vecID.
+    delete pShare;                                              // sub_4A7BB0
+}
+
+void CGObjChar::vf326(GOBJ_PARTY_SHARE* pShare, CGObjChar* pTarget, BYTE byKind, int nArg4)
+{
+    DWORD dwEventID = (DWORD)nArg4;
+    if (!pShare)
+    {
+        // Every member of the party of the target in range.
+        GOBJ_PARTY_INFO info;                                   // sub_4A7630
+        if (!pTarget->GetPartyInfo((DWORD)&info))
+            BSAssertFail();
+        std::vector<DWORD>::iterator itEnd = info.vecMemberJID.end();
+        for (std::vector<DWORD>::iterator it = info.vecMemberJID.begin(); it != itEnd; ++it)
+        {
+            CGObjChar* pMember = (CGObjChar*)GObj_Cast(Game_FindPCByJID(*it));
+            if (!pMember || !IsInShareRange(pTarget, pMember))
+                continue;
+            if (byKind == 4 || byKind == 53)
+                pMember->RaiseEvent2(byKind, dwEventID, this);
+            else if (byKind == 6)
+                RaiseEvent2(6, dwEventID, pMember);
+        }
+        return;                                                 // sub_4A7680 destroys info
+    }
+
+    switch (pShare->byKind)
+    {
+    case 0:
+    {
+        // The members in turn from byNext.
+        BYTE byCount = (BYTE)pShare->vecMemberJID.size();
+        if (byCount <= pShare->byNext)
+            pShare->byNext = 0;
+        if (byKind == 4 || byKind == 53)
+        {
+            for (int i = 0; i < (int)byCount; ++i)
+            {
+                // BUG(GS-491): byNext only moves on for a member found on this server; a member
+                // whose turn it is and who is not here keeps the turn, so nobody gets the event.
+                CGObjChar* pMember =
+                    (CGObjChar*)GObj_Cast(Game_FindPCByJID(pShare->vecMemberJID.at(pShare->byNext)));
+                if (!pMember)
+                    continue;
+                if (IsInShareRange(pTarget, pMember))
+                {
+                    pMember->RaiseEvent2(byKind, dwEventID, this);
+                    BYTE byResult = pMember->GetEventResultInfo(dwEventID, byKind);
+                    if (byResult == 1)
+                    {
+                        // Taken: the next member gets the next turn.
+                        pShare->byNext = NextShareIndex(pShare->byNext, byCount);
+                        GObjPC_Slot424(pMember, dwEventID, pShare->byNext, pShare->dw02);
+                        return;
+                    }
+                    if (byResult != 2)
+                        continue;
+                }
+                // Out of range (or result 2): the turn passes on.
+                pShare->byNext = NextShareIndex(pShare->byNext, byCount);
+                GObjPC_Slot424(pMember, dwEventID, pShare->byNext, pShare->dw02);
+            }
+        }
+        else if (byKind == 6)
+        {
+            CGObjChar* pMember =
+                (CGObjChar*)GObj_Cast(Game_FindPCByJID(pShare->vecMemberJID.at(pShare->byNext)));
+            if (pMember)
+            {
+                RaiseEvent2(6, dwEventID, pMember);
+                BYTE byResult = pMember->GetEventResultInfo(dwEventID, 6);
+                if (byResult == 1 || byResult == 2)
+                    pShare->byNext =
+                        NextShareIndex(pShare->byNext, (BYTE)pShare->vecMemberJID.size());
+                GObjPC_Slot424(pMember, dwEventID, pShare->byNext, pShare->dw02);
+            }
+        }
+        break;
+    }
+    case 1:
+    case 4:
+    case 5:
+    {
+        // Every member of the share in range.
+        std::vector<DWORD>::iterator itEnd = pShare->vecMemberJID.end();
+        for (std::vector<DWORD>::iterator it = pShare->vecMemberJID.begin(); it != itEnd; ++it)
+        {
+            CGObjChar* pMember = (CGObjChar*)GObj_Cast(Game_FindPCByJID(*it));
+            if (!pMember || !IsInShareRange(pTarget, pMember))
+                continue;
+            if (byKind == 4 || byKind == 53)
+                pMember->RaiseEvent2(byKind, dwEventID, this);
+            else if (byKind == 6)
+                RaiseEvent2(6, dwEventID, pMember);
+        }
+        break;
+    }
+    case 2:
+    case 3:
+        // The target alone.
+        if (byKind == 4 || byKind == 53)
+            pTarget->RaiseEvent2(byKind, dwEventID, this);
+        else if (byKind == 6)
+            RaiseEvent2(6, dwEventID, pTarget);
+        break;
+    default:
+        BSAssertFail();
+        break;
+    }
+}
+
 // ---------------------------------------------------------------------------------------------
 // The equipment rolls of the skill part
 
@@ -1746,6 +1912,226 @@ BOOL TypeID_MatchFilter(DWORD dwTypeID, DWORD dwFilter)
     DWORD dwTID4 = (WORD)dwFilter >> 11;
     if (dwTID4 && (WORD)dwTypeID >> 11 != dwTID4)
         return FALSE;
+    return TRUE;
+}
+
+WORD GObjChar_FindTarget(DWORD dwTargetID, CGObjChar* pChar, CGObjChar** ppTarget,
+                         DWORD dwTypeFilter)
+{
+    *ppTarget = Game_FindObjectByID(dwTargetID);
+    if (!*ppTarget)
+        return 0;
+    if (pChar->IsPC() && (*ppTarget)->IsPC())
+    {
+        // A player that may not be attacked (sub_59E130) must be in the same party.
+        CGObjChar* pTarget = *ppTarget;
+        if (!pTarget->m_SkillBlock.IsIncompatibleWith(pChar))
+        {
+            if (!GObjPC_Field1CB8(pTarget))
+                return 0;
+            DWORD dwTargetParty = GObjPC_GetPartyID(pTarget);
+            if (GObjPC_GetPartyID(pChar) != dwTargetParty)
+                return 0;
+        }
+    }
+    if ((WORD)dwTypeFilter)
+    {
+        WORD wTypeID;
+        if (!TypeID_MatchFilter(*(*ppTarget)->GetTID(&wTypeID), dwTypeFilter))
+            return 3;
+    }
+    CGObjChar* pTarget = *ppTarget;
+    WORD wTargetRegion;
+    WORD wCharRegion;
+    const WORD* pwTargetRegion = pTarget->GetRegionID(&wTargetRegion);
+    const WORD* pwCharRegion = pChar->GetRegionID(&wCharRegion);
+    if (!Region_IsNear(pwCharRegion, pwTargetRegion))
+        return 3;
+
+    // The range by the kind of the target.
+    float fRange = 320.0f;
+    if (pTarget->IsPC() == 1)
+        fRange = 600.0f;
+    else if ((*ppTarget)->IsNPCNPC() == 1)
+        fRange = 300.0f;
+    else if ((*ppTarget)->IsMonster() == 1)
+        fRange = 500.0f;
+    else if ((*ppTarget)->IsCOS() == 1)
+        fRange = 1500.0f;
+    else if ((*ppTarget)->IsStruct() == 1)
+        fRange = 800.0f;
+    else if ((*ppTarget)->IsItem() == 1)
+        fRange = 10.0f;
+    else if ((*ppTarget)->IsPet() == 1)
+        fRange = 500.0f;
+
+    const GOBJ_PLACE& placeTarget = GObj_Place(*ppTarget);
+    const GOBJ_PLACE& placeChar = GObj_Place(pChar);
+    float vTo[3] = { placeTarget.x, placeTarget.y, placeTarget.z };
+    float vFrom[3] = { placeChar.x, placeChar.y, placeChar.z };
+    const WORD* pwToRegion = (*ppTarget)->GetRegionID(&wTargetRegion);
+    const WORD* pwFromRegion = pChar->GetRegionID(&wCharRegion);
+    float vOffset[3];
+    Region_GetOffset(vOffset, vTo, vFrom, pwFromRegion, pwToRegion);
+    float fSquare = vOffset[1] * vOffset[1] + vOffset[0] * vOffset[0] + vOffset[2] * vOffset[2];
+    if (fRange < (float)sqrt(fSquare))                          // __CIsqrt_wrap
+        return 4;
+    return 1;
+}
+
+BOOL GObjChar_CanPickItem(DWORD dwItemID, CGObjChar* pChar, WORD* pwResult, float fRange,
+                          CGObj** ppItem)
+{
+    *pwResult = 3;
+    *ppItem = Game_FindObjectByID(dwItemID);
+    if (!*ppItem || !(*ppItem)->IsItem())
+        return FALSE;
+    if (!(*ppItem)->CanPick())
+    {
+        *pwResult = 0x1839;
+        return FALSE;
+    }
+    if ((*ppItem)->IsQuest_n_EventItem())
+    {
+        // A quest item: slot 81 event 15 decides for the player (a pet: its owner).
+        if (pChar->IsPet() == 1)
+        {
+            CGObjChar* pOwner = GObjCOS_GetOwner(pChar);
+            if (!pOwner)
+                return FALSE;
+            pOwner->RaiseEvent2(15, 0, *ppItem);
+            if (!GObjCOS_GetOwner(pChar)->m_dwEventResult)
+            {
+                *pwResult = 0x1874;
+                return FALSE;
+            }
+        }
+        else
+        {
+            pChar->RaiseEvent2(15, 0, *ppItem);
+            if (!pChar->m_dwEventResult)
+            {
+                *pwResult = 0x1874;
+                return FALSE;
+            }
+        }
+    }
+    if (*ppItem == (CGObj*)pChar)
+        return *pwResult == 1;
+
+    const GOBJ_PLACE& placeItem = GObj_Place(*ppItem);
+    const GOBJ_PLACE& placeChar = GObj_Place(pChar);
+    float vTo[3] = { placeItem.x, placeItem.y, placeItem.z };
+    float vFrom[3] = { placeChar.x, placeChar.y, placeChar.z };
+    WORD wItemRegion;
+    WORD wCharRegion;
+    const WORD* pwToRegion = (*ppItem)->GetRegionID(&wItemRegion);
+    const WORD* pwFromRegion = pChar->GetRegionID(&wCharRegion);
+    float vOffset[3];
+    Region_GetOffset(vOffset, vTo, vFrom, pwFromRegion, pwToRegion);
+    if (fRange < Vec3_Length(vOffset))
+    {
+        *pwResult = 4;
+        return *pwResult == 1;
+    }
+    if ((*ppItem)->GetLifeState() != 2)
+    {
+        *pwResult = 3;
+        return *pwResult == 1;
+    }
+    CGItem* pItem = (CGItem*)*ppItem;
+    if (pItem->m_pOwner)
+    {
+        *pwResult = 0x1813;
+        return *pwResult == 1;
+    }
+    // The JID of the player the item is kept for (0: anybody, -1: nobody).
+    DWORD dwPickOwner = pItem->m_dwPickOwnerID;
+    if (dwPickOwner == 0xFFFFFFFF)
+    {
+        *pwResult = 3;
+        return FALSE;
+    }
+
+    CGObjChar* pPicker;
+    CGObjChar* pPickOwner;
+    if (pChar->IsPet() == 1)
+    {
+        // A pet: the item must be reachable; the owner of the pet picks.
+        GOBJ_PLACE placeTo = GObj_Place(*ppItem);                   // sub_4115D0
+        GOBJ_PLACE* pCur = &GObj_Place(pChar);
+        DWORD dwMove;
+        if (pChar->IsPC() || pChar->IsCOS())
+            dwMove = GameObjIDAllocator_ResolveMove(g_pCC387C, 1, 1, pCur, &placeTo, 0, NULL);
+        else
+            dwMove = GameObjIDAllocator_ResolveMove(g_pCC387C, 0, 1, pCur, &placeTo, 0, NULL);
+        if (dwMove & 1)
+        {
+            *pwResult = 0x1899;
+            return FALSE;
+        }
+        pPicker = GObjCOS_GetOwner(pChar);
+        if (!pPicker)
+            return FALSE;
+        DWORD dwJID = pPicker->GetJID();
+        if (!dwPickOwner || dwPickOwner == dwJID)
+        {
+            *pwResult = 1;
+            return TRUE;
+        }
+        pPickOwner = (CGObjChar*)GObj_Cast(Game_FindPCByJID(dwPickOwner));
+        if (!pPickOwner)
+        {
+            // The keeper is not on this server: anybody may pick (result 1, FALSE returned; the
+            // callers read the result).
+            *pwResult = 1;
+            return FALSE;
+        }
+    }
+    else
+    {
+        DWORD dwJID = pChar->GetJID();
+        if (!dwPickOwner || dwPickOwner == dwJID)
+        {
+            *pwResult = 1;
+            return TRUE;
+        }
+        pPickOwner = (CGObjChar*)GObj_Cast(Game_FindPCByJID(dwPickOwner));
+        if (!pPickOwner)
+        {
+            *pwResult = 1;
+            return FALSE;
+        }
+        if (!pChar->IsPC())
+        {
+            *pwResult = 0x1812;
+            return FALSE;
+        }
+        pPicker = pChar;
+    }
+
+    // Another player's item: any item but TypeID 3-3-9 (only ITEM_QNO_RM_ARCHEMY of those) goes
+    // to a member of the keeper's party when the party shares the items.
+    WORD wTypeID;
+    if (InstanceItem_IsTypeID(*(*ppItem)->GetTID(&wTypeID), 3, 9) == 1 &&
+        CompareStringA(0x400, 0, (*ppItem)->GetCodeName(), 19, "ITEM_QNO_RM_ARCHEMY", 19) !=
+            CSTR_EQUAL)
+    {
+        *pwResult = 0x1812;
+        return FALSE;
+    }
+    if (!GObjPC_Field1CB8(pPicker) || !GObjPC_Field1CB8(pPickOwner))
+    {
+        *pwResult = 0x1812;
+        return FALSE;
+    }
+    DWORD dwOwnerParty = GObjPC_GetPartyID(pPickOwner);
+    if (GObjPC_GetPartyID(pPicker) != dwOwnerParty || !(GObjPC_GetPartyFlags(pPicker) & 2))
+    {
+        *pwResult = 0x1812;
+        return FALSE;
+    }
+    *pwResult = 1;
     return TRUE;
 }
 
