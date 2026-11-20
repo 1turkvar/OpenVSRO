@@ -6,6 +6,7 @@
 #include "ServerFramework/ServerBody.h"
 #include "ServerFramework/ServerDataExtern.h"
 #include "ServerFramework/ServerFramework.h"
+#include "ServerCommon/PoolObject.h"
 #include "ShardManager/ShardExtern.h"
 
 using ServerFramework::CServerProcessBase;
@@ -23,8 +24,13 @@ enum
 };
 
 COneByOneProcessor* g_pOneByOneProcessor = NULL;
-CChunkAllocatorST<JOB_DATA> g_JobDataPool;
-CChunkAllocatorST<sSilkHistoryData> g_SilkHistoryDataPool;
+CChunkAllocatorST<JOB_DATA> JOB_DATA::s_Pool;
+CChunkAllocatorST<sSilkHistoryData> sSilkHistoryData::s_Pool;
+
+void sSilkHistoryData::Release()
+{
+    PoolObject_Release(this, "_HISTORY_FOR_BUYING_SILK_DATA");
+}
 
 void sSilkHistoryData_Write(const sSilkHistoryData* pData, CMsg* pMsg)
 {
@@ -60,6 +66,11 @@ JOB_DATA::JOB_DATA(const unsigned __int64& qwKey, sSilkHistoryData* pParam)
     m_qwStartMs = OneByOne_GetPerfMs();
 }
 
+void JOB_DATA::Release()
+{
+    PoolObject_Release(this, "_JOB_DATA");
+}
+
 // -------------------------------------------------------------------------------------------
 
 COneByOneProcessor::~COneByOneProcessor()
@@ -88,7 +99,7 @@ void COneByOneProcessor::OnCashRequest(CMsg* pMsg)
 
     if (byOperation == CASH_OP_REGISTER)
     {
-        sSilkHistoryData* pData = g_SilkHistoryDataPool.Alloc();
+        sSilkHistoryData* pData = PoolObject_Alloc<sSilkHistoryData>();
         pData->dwJID = dwJID;
         pData->by10 = by10;
         pData->qwKey = qwKey;
@@ -140,7 +151,7 @@ void COneByOneProcessor::RegisterJob(const unsigned __int64& qwKey, sSilkHistory
         // BUG(SM-306): the parameter of a repeated key is neither stored nor freed.
         return;
     }
-    JOB_DATA* pJob = g_JobDataPool.Alloc();
+    JOB_DATA* pJob = PoolObject_Alloc<JOB_DATA>();
     *pJob = JOB_DATA(qwKey, pParam);
     m_mapJob.insert(std::map<unsigned __int64, JOB_DATA*>::value_type(qwKey, pJob));
     m_deqPending.push_back(qwKey);
@@ -165,7 +176,7 @@ void COneByOneProcessor::CompleteJob(const unsigned __int64& qwKey)
         const JOB_HANDLER& h = m_aComplete[pJob->m_nType];
         (((COneByOneProcessor*)((BYTE*)this + h.nThisAdjust))->*h.pfn)(pJob);
     }
-    g_JobDataPool.Free(pJob);
+    PoolObject_FreePtr(pJob);
     m_mapJob.erase(qwKey);
 }
 
@@ -215,5 +226,6 @@ void COneByOneProcessor::FreeJobParam(JOB_DATA* pJob)
 {
     if (!pJob || !pJob->m_pParam)
         return;
-    g_SilkHistoryDataPool.Free(pJob->m_pParam);
+    sSilkHistoryData* pParam = pJob->m_pParam;
+    PoolObject_FreePtr(pParam);
 }

@@ -13,18 +13,48 @@
 // started one at a time (0x631A relayed to the GlobalManager) and completed by the answer
 // 0xB91F, a cancel (0xFF) or a 60 s timeout.
 
-// Silk history request (GM_SILK_HISTORY_REQ) kept as job parameter.
+// Silk history request (GM_SILK_HISTORY_REQ) kept as job parameter (RTTI
+// _HISTORY_FOR_BUYING_SILK_DATA, vftable 0x783518, 0x14 bytes, pooled).
+#pragma pack(push, 4)
 struct sSilkHistoryData
 {
-    DWORD               dw00;           // +00
+    // Inlined in the pool's AllocItemBlock (0x41e7c0); the in-use byte is left as it is.
+    sSilkHistoryData()
+    {
+        dwJID = 0;
+        qwKey = 0;
+        by10 = 0;
+        by11 = 0;
+    }
+
+    // _HISTORY_FOR_BUYING_SILK_DATA::vf00 (0x41c8d0): back to the pool ("why do you about to
+    // delete already deleted !!!" when it is not taken).
+    virtual void Release();                                                 // 0
+
+    // The reset of Release / SilkHistoryDataPool_Free (0x41c8a0).
+    void ResetForPool()
+    {
+        dwJID = 0;
+        qwKey = 0;
+        by10 = 0;
+        by11 = 0;
+    }
+
     DWORD               dwJID;          // +04
     unsigned __int64    qwKey;          // +08
     BYTE                by10;           // +10
     BYTE                by11;           // +11
+    BYTE                m_bInUse;       // +12 taken from the pool
+
+    // SilkHistoryDataPool_Alloc (0x41c870) / _Free (0x41c8a0)
+    static CChunkAllocatorST<sSilkHistoryData> s_Pool;
 };
+#pragma pack(pop)
 
 C_ASSERT(FIELD_OFFSET(sSilkHistoryData, qwKey) == 8);
 C_ASSERT(FIELD_OFFSET(sSilkHistoryData, by11) == 0x11);
+C_ASSERT(FIELD_OFFSET(sSilkHistoryData, m_bInUse) == 0x12);
+C_ASSERT(sizeof(sSilkHistoryData) == 0x14);
 
 // sSilkHistoryData_Write (0x41fbf0): three DWORDs and two BYTEs from +4.
 void sSilkHistoryData_Write(const sSilkHistoryData* pData, CMsg* pMsg);
@@ -36,23 +66,46 @@ enum
     ONE_BY_ONE_JOB_TIMEOUT      = 60000,    // ms
 };
 
-// _JOB_DATA (0x28 bytes).
+// _JOB_DATA (vftable 0x7834ac, 0x28 bytes, pooled).
 class JOB_DATA
 {
 public:
-    // JOB_DATA::ctor (0x41c790): type 1, the key, the parameter and the QPC time in ms.
+    // JOB_DATA::ctor (0x41c790): type 1, the key, the parameter and the QPC time in ms. The
+    // in-use byte is not set: RegisterJob copies the whole temporary over the pooled job, so
+    // its in-use byte becomes the uninitialized one of the temporary.
     JOB_DATA(const unsigned __int64& qwKey, sSilkHistoryData* pParam);
-    // Pool storage; RegisterJob copies a constructed job into it.
-    JOB_DATA() {}
-    virtual ~JOB_DATA() {}
+    // Inlined in the pool's AllocItemBlock (0x41eae0); +08 and +20 are left as they are.
+    JOB_DATA()
+    {
+        m_qwKey = 0;
+        m_nType = 0;
+        m_dw18 = 0;
+        m_pParam = NULL;
+    }
+
+    // _JOB_DATA::vf00 (0x41c950): back to the pool ("why do you about to delete already
+    // deleted !!!" when it is not taken).
+    virtual void Release();                                                 // 0
+
+    // The reset of Release / JobDataPool_Free (0x41c920): only the low DWORD of the key.
+    void ResetForPool()
+    {
+        m_nType = 0;
+        *(DWORD*)&m_qwKey = 0;
+        m_dw18 = 0;
+        m_pParam = NULL;
+    }
 
 public:
-    DWORD               m_dw08;         // +08
+    BYTE                m_bInUse;       // +08 taken from the pool
     int                 m_nType;        // +0C
     unsigned __int64    m_qwKey;        // +10
     DWORD               m_dw18;         // +18
     sSilkHistoryData*   m_pParam;       // +1C
     unsigned __int64    m_qwStartMs;    // +20
+
+    // OneByOneProcessor_PoolAlloc_41C910 / JobDataPool_Free (0x41c920)
+    static CChunkAllocatorST<JOB_DATA> s_Pool;
 };
 
 C_ASSERT(FIELD_OFFSET(JOB_DATA, m_nType) == 0xC);
@@ -136,7 +189,3 @@ extern COneByOneProcessor* g_pOneByOneProcessor;
 // GlobalManager_PostToSlave (0x413e90, the code of the GlobalManager helper): pMsg into the
 // queue of the processor's task (the processor asserted, nothing without task).
 void __stdcall OneByOneProcessor_PostMsg(CMsg* pMsg);
-// The pools of the jobs and of their parameters (OneByOneProcessor_PoolAlloc_41C910 /
-// JobDataPool_Free, SilkHistoryDataPool_Alloc / _Free).
-extern CChunkAllocatorST<JOB_DATA> g_JobDataPool;
-extern CChunkAllocatorST<sSilkHistoryData> g_SilkHistoryDataPool;
