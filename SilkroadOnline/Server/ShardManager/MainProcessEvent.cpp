@@ -16,6 +16,7 @@
 #include "ShardManager/AssociationReputation.h"
 #include "ShardManager/MainProcessWorld1.h"
 #include "ShardManager/AdminQueryJobs.h"
+#include "ShardManager/ShardTempleGate.h"
 
 using namespace ServerFramework;
 

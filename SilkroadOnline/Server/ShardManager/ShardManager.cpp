@@ -19,6 +19,7 @@
 #include "ShardManager/AssociationReputation.h"
 #include "ShardManager/OneByOneProcessor.h"
 #include "ShardManager/MultifarmBillingChecker.h"
+#include "ShardManager/MainProcessWorld1.h"
 
 using namespace ServerFramework;
 

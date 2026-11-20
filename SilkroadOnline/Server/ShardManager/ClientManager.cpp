@@ -6,7 +6,7 @@
 #include "ServerFramework/ServerBody.h"
 #include "ServerFramework/ServerDataExtern.h"
 #include "ShardManager/MainProcess.h"
-#include "ShardManager/ShardMainExtern.h"
+#include "ShardManager/ShardExtern.h"
 #include "ShardManager/GMLevelManager.h"
 
 namespace

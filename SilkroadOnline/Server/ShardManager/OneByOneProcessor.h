@@ -77,8 +77,8 @@ public:
         int     nThisAdjust;
     };
 
-    // Provided by SM_main2 (ctor 0x41c990, Run 0x41cbf0, InitMsgHandlers 0x41cbc0,
-    // OnMsg_B91F 0x41cdd0, vf09 0x41cd60).
+    // OneByOneProcessorMain.cpp: ctor 0x41c990, Run 0x41cbf0, InitMsgHandlers 0x41cbc0,
+    // OnMsg_B91F 0x41cdd0, vf09 0x41cd60.
     COneByOneProcessor();
     virtual ~COneByOneProcessor();                                      // 1 (0x41cb40)
     virtual DWORD Run(volatile LONG* pbStop, int nIndex);               // 3

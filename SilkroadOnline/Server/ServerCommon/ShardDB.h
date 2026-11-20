@@ -98,8 +98,8 @@ extern CShardDB* g_pShardDB;
 // GetSingleton_CShardDB (0x401c10): asserts when there is no object.
 CShardDB* GetSingleton_CShardDB();
 
-// The free-function names the main process, admin and character code use (ShardMainExtern.h of
-// sm-main, the admin query jobs), defined in ShardDB.cpp.
+// The free-function names the main process, admin and character code use, defined in
+// ShardDB.cpp.
 BOOL ShardDB_Connect(CShardDB* pDB, const char* pszShardDB, const char* pszLogDB);
 BOOL ShardDB_RegisterRefTables(CShardDB* pDB);
 BOOL ShardDB_RegisterInstanceTables(CShardDB* pDB);

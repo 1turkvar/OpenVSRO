@@ -10,7 +10,10 @@
 #include "ServerFramework/ServerProcessMain.h"
 #include "ShardManager/ClientManager.h"
 #include "ShardManager/Climate.h"
-#include "ShardManager/ShardMainExtern.h"
+#include "ServerCommon/ShardDB.h"
+#include "ShardManager/ShardData.h"
+#include "ShardManager/ShardDBQueries.h"
+#include "ShardManager/ShardMaintainer.h"
 
 // Packets of the main process of SR_ShardManager.
 enum
@@ -119,6 +122,7 @@ C_ASSERT(sizeof(sShardInfo) == 0xAC);
 // sShardInfo_Write (0x41b7f0, SM_main2)
 void sShardInfo_Write(const sShardInfo* pInfo, CMsg* pMsg);
 
+class AQ_Base;
 class CMainProcess;
 
 #define SHARD_MSG_HANDLER(name) \
@@ -169,7 +173,7 @@ public:
     void TickOverlappedJobMgr();                // 0x40dcd0
     void TickPartyMatchExpiry();                // 0x40dd10
     void OnTickUserPlayTime();                  // 0x40dd50
-    // Provided by other groups (callbacks registered here).
+    // The timers of the managers.
     // CClimateManager_BroadcastWeather_3809 (0x40da30, every 10 s) and
     // CClimateManager_BroadcastWeatherActive_3809 (0x40db50, vf43): the climates UpdateAll
     // reports (all of them for the active one) to the game servers as 0x3809.
@@ -190,7 +194,6 @@ public:
     static void SendCharLobbyAck(DWORD dwClientSession, DWORD dwAgentSession, BYTE byAction,
                                  WORD wResult);
 
-    // Provided by SM_main2 / SM_main3.
     static int BroadcastToGameServers(CMsg* pMsg, DWORD dwExceptSession);     // 0x412120
     static int BroadcastToAllGameServers(CMsg* pMsg);                         // 0x4121e0
     static BOOL SendToServerBody(CMsg* pMsg, WORD wBodyID, DWORD dwJID);      // 0x412290

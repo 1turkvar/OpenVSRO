@@ -25,7 +25,7 @@ public:
     virtual bool Execute();                                             // 6 (0x401930)
     virtual bool ReadRequest(CMsg* pMsg, DWORD dwRelayID);              // 9 (0x4016e0)
 
-    // Provided by SM_world1 (0x401990): updates the record, writes the answer and notifies the
+    // 0x401990 (SiegeDataUpdaterWorld1.cpp): updates the record, writes the answer and notifies the
     // game servers (0x3542).
     bool ExecuteAndReply();
 

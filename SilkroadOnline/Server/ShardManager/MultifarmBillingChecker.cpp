@@ -2,7 +2,7 @@
 
 #include "BSLib/BSDebug.h"
 #include "ServerFramework/ServerDataExtern.h"
-#include "ShardManager/ShardMainExtern.h"
+#include "ShardManager/ShardExtern.h"
 #include "ShardManager/CgiCallForMuiltiFarmMgr.h"
 
 BS_IMPLEMENT_DYNCREATE(CMultifarmBillingServerActivatedChecker,

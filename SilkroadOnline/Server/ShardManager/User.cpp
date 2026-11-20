@@ -1,7 +1,7 @@
 #include "ShardManager/User.h"
 
 #include "BSNet/Msg.h"
-#include "ShardManager/ShardMainExtern.h"
+#include "ShardManager/ShardExtern.h"
 #include "ShardManager/Guild.h"
 #include "ShardManager/TrainingCamp.h"
 #include "ShardManager/Messenger.h"

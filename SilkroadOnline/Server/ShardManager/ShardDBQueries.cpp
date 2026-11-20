@@ -13,7 +13,7 @@
 #include "ServerFramework/ServerDataExtern.h"
 #include "ShardManager/MainProcess.h"
 #include "ShardManager/ShardDBQueries.h"
-#include "ShardManager/ShardMainExtern.h"
+#include "ShardManager/ShardExtern.h"
 
 // DB_Select_Char (0x484ee0, CShardMaintainer::DeleteCharPermanently): the name of nCharID, empty
 // when the query fails, the name is empty or fills the whole 64-byte buffer.

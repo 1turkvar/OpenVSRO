@@ -268,8 +268,8 @@ public:
         return m_JobProxy.HasPendingOpcode(wOpcode);
     }
 
-    // Provided by SM_world1: CUser::NotifyStartPlayTime_2320 (0x42ad50) / SendPlayTime_3122
-    // (0x42acd0).
+    // CUser::NotifyStartPlayTime_2320 (0x42ad50) / SendPlayTime_3122 (0x42acd0), in
+    // ClientManagerWorld1.cpp.
     void NotifyStartPlayTime();
     BYTE SendPlayTime();
     // CUser_SetPlayTimeFlagAndSend (0x42ac00)

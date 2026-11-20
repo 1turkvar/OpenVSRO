@@ -8,7 +8,7 @@
 #include "ShardManager/ClientManager.h"
 #include "ShardManager/MainProcess.h"
 #include "ShardManager/OverlappedJobMgr.h"
-#include "ShardManager/ShardMainExtern.h"
+#include "ShardManager/ShardExtern.h"
 #include "ShardManager/Guild.h"
 #include "ShardManager/TrainingCamp.h"
 #include "ShardManager/Messenger.h"

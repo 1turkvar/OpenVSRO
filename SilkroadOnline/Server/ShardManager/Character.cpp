@@ -12,7 +12,7 @@
 #include "ServerFramework/ServerDataExtern.h"
 #include "ShardManager/MainProcess.h"
 #include "ShardManager/ShardData.h"
-#include "ShardManager/ShardMainExtern.h"
+#include "ShardManager/ShardExtern.h"
 #include "ShardManager/TrainingCamp.h"
 #include "ShardManager/Guild.h"
 
