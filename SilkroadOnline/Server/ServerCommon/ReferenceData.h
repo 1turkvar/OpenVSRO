@@ -1312,7 +1312,7 @@ public:
     typedef std::map<std::string, RefObjVector>                 RefObjListByCodeNameMap;
     typedef std::map<DWORD, RefObjVector>                       RefObjListByIDMap;
     typedef std::map<std::string, RefShardContentConfig*>       RefShardContentConfigMap;
-    typedef std::map<std::string, RefUIString*>                 RefUIStringMap;
+    typedef std::multimap<std::string, RefUIString*>            RefUIStringMap;
     typedef std::multimap<int, RefTriggerBind*>                 RefTriggerBindMap;
     typedef std::map<int, RefTriggerBind*>                      RefTriggerBindUniqueMap;
     typedef std::map<int, RefTriggerCategory*>                  RefTriggerCategoryMap;
@@ -1322,10 +1322,10 @@ public:
     typedef std::map<int, RefTriggerEvent*>                     RefTriggerEventMap;
     typedef std::map<int, RefTriggerCondition*>                 RefTriggerConditionMap;
     typedef std::map<int, RefTriggerAction*>                    RefTriggerActionMap;
-    typedef std::map<std::string, RefTriggerConditionParam*>    RefTriggerConditionParamMap;
-    typedef std::map<std::string, RefTriggerActionParam*>       RefTriggerActionParamMap;
+    typedef std::multimap<std::string, RefTriggerConditionParam*> RefTriggerConditionParamMap;
+    typedef std::multimap<std::string, RefTriggerActionParam*>  RefTriggerActionParamMap;
     typedef std::map<int, RefGameWorldGroup*>                   RefGameWorldGroupMap;
-    typedef std::map<std::string, RefGameWorldGroupConfig*>     RefGameWorldGroupConfigMap;
+    typedef std::multimap<std::string, RefGameWorldGroupConfig*> RefGameWorldGroupConfigMap;
     typedef std::vector<RefSiegeFortress*>                      RefSiegeFortressVector;
     typedef std::multimap<int, RefSiegeFortressGuardData*>      RefSiegeFortressGuardMap;
     typedef std::multimap<int, RefSiegeFortressItemForgeData*>  RefSiegeFortressItemForgeMap;
@@ -1515,7 +1515,7 @@ public:
     RefCollectionBookThemeByIDMap m_mapCollectionBookThemeByID;     // +B64  ValidateCollectionBook
     RefCollectionBookThemeMap   m_mapCollectionBookTheme;           // +B70  slot 0x68
     RefCollectionBookItemMap    m_mapCollectionBookItem;            // +B7C  slot 0x69
-    RefUIStringMap              m_mapUIString;                      // +B88  by GroupCodeName128
+    RefUIStringMap              m_mmapUIString;                     // +B88  by GroupCodeName128
     RefTriggerBindMap           m_mmapGameWorldBindTriggerCategory; // +B94
     RefTriggerCategoryMap       m_mapTriggerCategory;               // +BA0
     RefTriggerBindMap           m_mmapTriggerCategoryBindTrigger;   // +BAC
@@ -1528,11 +1528,11 @@ public:
     RefTriggerEventMap          m_mapTriggerEvent;                  // +C00
     RefTriggerConditionMap      m_mapTriggerCondition;              // +C0C
     RefTriggerActionMap         m_mapTriggerAction;                 // +C18
-    RefTriggerConditionParamMap m_mapTriggerConditionParam;         // +C24  by GroupCodeName128
-    RefTriggerActionParamMap    m_mapTriggerActionParam;            // +C30  by GroupCodeName128
+    RefTriggerConditionParamMap m_mmapTriggerConditionParam;        // +C24  by GroupCodeName128
+    RefTriggerActionParamMap    m_mmapTriggerActionParam;           // +C30  by GroupCodeName128
     RefTriggerBindUniqueMap     m_mapGameWorldBindGameWorldGroup;   // +C3C  unique keys (0x4b23e0)
     RefGameWorldGroupMap        m_mapGameWorldGroup;                // +C48
-    RefGameWorldGroupConfigMap  m_mapGameWorldGroupConfig;          // +C54  by GroupCodeName128
+    RefGameWorldGroupConfigMap  m_mmapGameWorldGroupConfig;         // +C54  by GroupCodeName128
 };
 
 #define REF_MEMBER_AT(member, offset) C_ASSERT(FIELD_OFFSET(CReferenceData, member) == offset)
@@ -1633,7 +1633,7 @@ REF_MEMBER_AT(m_mapEventRewardItems, 0xB58);
 REF_MEMBER_AT(m_mapCollectionBookThemeByID, 0xB64);
 REF_MEMBER_AT(m_mapCollectionBookTheme, 0xB70);
 REF_MEMBER_AT(m_mapCollectionBookItem, 0xB7C);
-REF_MEMBER_AT(m_mapUIString, 0xB88);
+REF_MEMBER_AT(m_mmapUIString, 0xB88);
 REF_MEMBER_AT(m_mmapGameWorldBindTriggerCategory, 0xB94);
 REF_MEMBER_AT(m_mapTriggerCategory, 0xBA0);
 REF_MEMBER_AT(m_mmapTriggerCategoryBindTrigger, 0xBAC);
@@ -1646,11 +1646,11 @@ REF_MEMBER_AT(m_mapTriggerCommon, 0xBF4);
 REF_MEMBER_AT(m_mapTriggerEvent, 0xC00);
 REF_MEMBER_AT(m_mapTriggerCondition, 0xC0C);
 REF_MEMBER_AT(m_mapTriggerAction, 0xC18);
-REF_MEMBER_AT(m_mapTriggerConditionParam, 0xC24);
-REF_MEMBER_AT(m_mapTriggerActionParam, 0xC30);
+REF_MEMBER_AT(m_mmapTriggerConditionParam, 0xC24);
+REF_MEMBER_AT(m_mmapTriggerActionParam, 0xC30);
 REF_MEMBER_AT(m_mapGameWorldBindGameWorldGroup, 0xC3C);
 REF_MEMBER_AT(m_mapGameWorldGroup, 0xC48);
-REF_MEMBER_AT(m_mapGameWorldGroupConfig, 0xC54);
+REF_MEMBER_AT(m_mmapGameWorldGroupConfig, 0xC54);
 #undef REF_MEMBER_AT
 C_ASSERT(sizeof(CReferenceData) == 0xC60);
 

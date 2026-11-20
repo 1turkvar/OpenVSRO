@@ -1092,7 +1092,7 @@ static const PFN_REF_BUILD s_apfnBuild[REF_TABLE_SLOT_COUNT] =
     RefData_BuildEventRewardItems,
     REF_LOADED(RefData_LoadCollectionBookTheme),                            // 0x68
     RefData_BuildCollectionBookItem,
-    REF_KEYED(RefUIString, RefUIStringMap, m_mapUIString, std::string, GroupCodeName128),
+    REF_KEYED(RefUIString, RefUIStringMap, m_mmapUIString, std::string, GroupCodeName128),
     REF_KEYED(RefTriggerBind, RefTriggerBindMap, m_mmapGameWorldBindTriggerCategory, int, ID1),
     REF_KEYED(RefTriggerCategory, RefTriggerCategoryMap, m_mapTriggerCategory, int, ID),
     REF_KEYED(RefTriggerBind, RefTriggerBindMap, m_mmapTriggerCategoryBindTrigger, int, ID1),
@@ -1106,14 +1106,14 @@ static const PFN_REF_BUILD s_apfnBuild[REF_TABLE_SLOT_COUNT] =
     REF_KEYED(RefTriggerEvent, RefTriggerEventMap, m_mapTriggerEvent, int, ID),
     REF_KEYED(RefTriggerCondition, RefTriggerConditionMap, m_mapTriggerCondition, int, ID),
     REF_KEYED(RefTriggerAction, RefTriggerActionMap, m_mapTriggerAction, int, ID),
-    REF_KEYED(RefTriggerConditionParam, RefTriggerConditionParamMap, m_mapTriggerConditionParam,
+    REF_KEYED(RefTriggerConditionParam, RefTriggerConditionParamMap, m_mmapTriggerConditionParam,
               std::string, GroupCodeName128),
-    REF_KEYED(RefTriggerActionParam, RefTriggerActionParamMap, m_mapTriggerActionParam,
+    REF_KEYED(RefTriggerActionParam, RefTriggerActionParamMap, m_mmapTriggerActionParam,
               std::string, GroupCodeName128),
     REF_KEYED(RefTriggerBind, RefTriggerBindUniqueMap, m_mapGameWorldBindGameWorldGroup, int,
               ID1),
     REF_KEYED(RefGameWorldGroup, RefGameWorldGroupMap, m_mapGameWorldGroup, int, ID),
-    REF_KEYED(RefGameWorldGroupConfig, RefGameWorldGroupConfigMap, m_mapGameWorldGroupConfig,
+    REF_KEYED(RefGameWorldGroupConfig, RefGameWorldGroupConfigMap, m_mmapGameWorldGroupConfig,
               std::string, GroupCodeName128),                               // 0x7B
 };
 
