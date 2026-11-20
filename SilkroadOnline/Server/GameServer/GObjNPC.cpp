@@ -58,7 +58,7 @@ void CGObjNPC::Release()
     m_abLifeState[3] = 0;
     m_abLifeState[4] = 0;
     m_abLifeState[5] = 0;
-    m_mapEntry.clear();
+    m_mapDamage.clear();
     CGObjChar::Release();
 }
 

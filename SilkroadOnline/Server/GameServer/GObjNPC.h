@@ -9,6 +9,7 @@
 
 class CByteStream;
 class CCmdSource;
+class CGItem;
 class CMsg;
 
 // GObjNPC.cpp: the non-player character (CGObjNPC), the base of the monsters (CGObjMob), the
@@ -26,15 +27,27 @@ enum
                                             // 2 a summoned monster)
 };
 
-// The entries of the map +0x1CA0 (the node value is 0xC bytes: the key at +0x0C, these at +0x10 /
-// +0x14). Read by CGObjNPC::vf399 (GS30): a game ID and a value (non-zero: in use).
-struct GOBJNPC_ENTRY
+// The damage one attacker did to the NPC (the value of the map +0x1CA0; the node value is 0xC
+// bytes: the key at +0x0C, these at +0x10 / +0x14). DistributeExp (0x4C44A0) looks the attacker
+// up by +0x10 (sub_485D90) and adds up +0x14 (0: skipped).
+struct GOBJ_NPC_DAMAGE
 {
-    DWORD   dwGameID;           // +0 (node +0x10)
-    DWORD   dwValue;            // +4 (node +0x14)
+    DWORD   dwAttackerID;       // +0 (node +0x10) the game ID of the attacker
+    DWORD   dwDamage;           // +4 (node +0x14)
 };
 
-typedef std::map<DWORD, GOBJNPC_ENTRY> GObjNPCEntryMap;
+typedef std::map<DWORD, GOBJ_NPC_DAMAGE> NPCDamageMap;
+
+// One argument of a chat by proxy (CGObjNPC slot 170; 0x28 bytes).
+struct GOBJ_PROXY_CHAT_ARG
+{
+    DWORD       dwKind;         // +00 0 .. 7
+    DWORD       dwValue;        // +04 DWORD (0, 1), WORD (2, 3) or BYTE (4, 5)
+    DWORD       dwValue2;       // +08 kind 6
+    std::string strValue;       // +0C kind 7
+};
+
+C_ASSERT(sizeof(GOBJ_PROXY_CHAT_ARG) == 0x28);
 
 // The block slot 333 fills (0x34 bytes; the reference object at +0, the rest cleared).
 struct GOBJNPC_INFO333
@@ -53,16 +66,16 @@ C_ASSERT(sizeof(GOBJNPC_INFO333) == 0x34);
 // ---------------------------------------------------------------------------------------------
 // CGObjNPC (vftable 0xAEE43C, 400 slots; CBase at +4 with vftable 0xAEEA80): runtime class
 // 0xADEB54 ("CGObjNPC", 0x1CD8 bytes, no factory, base CGObjChar 0xADEB7C). Slots 213, 223 and
-// 224 stay pure. The bodies of slots 169, 170, 311, 398 and 399 are of GS30 (0x4C3F60 ..), of
-// slots 317 / 318 of GS45 (0x52A940 / 0x52D770).
+// 224 stay pure. The bodies of slots 169, 170, 311, 398 and 399 are in GObjNPCSlots.cpp
+// (0x4C3F60 ..), of slots 317 / 318 of GS45 (0x52A940 / 0x52D770).
 //
 // Members (by offset):
-//   +1CA0 GObjNPCEntryMap m_mapEntry (0xC, ctor sub_4C4BE0 / dtor sub_4C3510 of GS30)
+//   +1CA0 NPCDamageMap m_mapDamage (0xC, ctor sub_4C4BE0 / dtor sub_4C3510; slot 399)
 //   +1CAC BYTE m_byNPCFlags (GOBJNPC_FLAG_*), +1CAD pad
 //   +1CB0 std::string m_strName (0x1C; slot 88)
 //   +1CCC BYTE m_bySpecialKind (with GOBJNPC_FLAG_SPECIAL)
 //   +1CCD BYTE m_abLifeState[6] (CGObj +0x30 points here), +1CD3 pad, sizeof 0x1CD8.
-// New slots: 397 vf397 (0 here, 0x559000), 398 vf398 (GS30), 399 vf399 (GS30).
+// New slots: 397 CanDropItem (0 here, 0x559000), 398 DropItems, 399 DistributeExp.
 
 class CGObjNPC : public CGObjChar
 {
@@ -80,9 +93,11 @@ public:
     virtual BOOL SetCharName(const char* pszName);          // 88
     // CGObjNPC::vf89 (0x4C3F50): the interactions go into the spawn stream.
     virtual int AddAvailableInteraction(DWORD dwArg1);      // 89
-    // Provided by GS30: sub_4C48D0 / sub_4C4940.
-    virtual BOOL ChattingByProxy(DWORD dwArg1);             // 169
-    virtual BOOL ChattingByProxyArg(DWORD dwArg1, DWORD dwArg2); // 170
+    // sub_4C48D0 (GObjNPCSlots.cpp): the text said by the NPC (0x3026 kind 13).
+    virtual BOOL ChattingByProxy(DWORD dwText);             // 169
+    // sub_4C4940 (GObjNPCSlots.cpp): the text with its arguments (0x3026 kind 15; dwArgs is a
+    // std::vector<GOBJ_PROXY_CHAT_ARG>*).
+    virtual BOOL ChattingByProxyArg(DWORD dwText, DWORD dwArgs); // 170
     // CGObjNPC::vf212 (0x4C36A0): CGObjChar::Initialize, then the skill block (sub_59A9D0).
     virtual BOOL Initialize(DWORD dwWorldLayer, DWORD dwGameID, CInstanceObj* pRecord,
                             DWORD dwArg4, DWORD dwArg5);    // 212
@@ -96,7 +111,7 @@ public:
     virtual BOOL SetCmdSource(CCmdSource* pSource);         // 308
     // CGObjNPC::vf310 (0x4C3E00): bit 1 never goes out.
     virtual void WriteVitalInfo(BYTE byMode, CMsg* pMsg);   // 310
-    // Provided by GS30: CGObjNPC::vf311 (0x4C42F0).
+    // CGObjNPC::vf311 (0x4C42F0, GObjNPCSlots.cpp): the death of the NPC.
     virtual void OnDeath(DWORD dwArg1);                     // 311
     // Provided by GS45: CGObjNPC::vf317 (0x52A940) / vf318 (0x52D770).
     virtual int TakeDamageDefault(int nArg1, int nArg2, int nArg3, int nArg4, int nArg5); // 317
@@ -108,15 +123,18 @@ public:
     // CGObjNPC::vf362 (0x4C3E70): 1.6 % of the max HP / MP while alive and standing.
     virtual void RegenerateHPMP();                          // 362
 
-    // 0x559000 (ReturnConst_0_5)
-    virtual BOOL vf397(CGObjChar* pChar, DWORD dwArg2) { return 0; } // 397
-    // Provided by GS30: CGObjNPC::vf398 (0x4C3F60; CGObjMob::vf398 and CGObjCOS::vf398 call it)
-    // and CGObjNPC::vf399 (0x4C44A0).
-    virtual int vf398(CGObjChar* pChar);                    // 398
-    virtual int vf399(DWORD dwArg1);                        // 399
+    // 0x559000 (ReturnConst_0_5, xor eax,eax / retn 8): may the item of the inventory drop for
+    // the killer (DropItems 0x4C414E pushes the item, then the killer).
+    virtual BOOL CanDropItem(CGObjChar* pKiller, CGItem* pItem) { return 0; } // 397
+    // CGObjNPC::vf398 (0x4C3F60, GObjNPCSlots.cpp; CGObjMob::vf398 and CGObjCOS::vf398 call it):
+    // the inventory drops at the NPC; 1 when an item went.
+    virtual int DropItems(CGObjChar* pKiller);              // 398
+    // CGObjNPC::vf399 (0x4C44A0, GObjNPCSlots.cpp): the experience of the damage map goes to the
+    // players and parties; the character of the biggest damage share.
+    virtual CGObjChar* DistributeExp(DWORD dwArg);          // 399
 
 public:
-    GObjNPCEntryMap     m_mapEntry;             // +1CA0
+    NPCDamageMap        m_mapDamage;            // +1CA0 slot 399
     BYTE                m_byNPCFlags;           // +1CAC GOBJNPC_FLAG_*
     BYTE                m_pad1CAD[3];           // +1CAD
     std::string         m_strName;              // +1CB0 slot 88
@@ -125,7 +143,7 @@ public:
     BYTE                m_pad1CD3[5];           // +1CD3
 };
 
-C_ASSERT(FIELD_OFFSET(CGObjNPC, m_mapEntry) == 0x1CA0);
+C_ASSERT(FIELD_OFFSET(CGObjNPC, m_mapDamage) == 0x1CA0);
 C_ASSERT(FIELD_OFFSET(CGObjNPC, m_byNPCFlags) == 0x1CAC);
 C_ASSERT(FIELD_OFFSET(CGObjNPC, m_strName) == 0x1CB0);
 C_ASSERT(FIELD_OFFSET(CGObjNPC, m_bySpecialKind) == 0x1CCC);

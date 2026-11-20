@@ -1,8 +1,8 @@
 // The slots of CGObjNPC in the GS30 range (0x4C3F60 .. 0x4C4BE0): the death of an NPC (slot
 // 311), the drop of its inventory (398), the experience of its damage map (399) and the chat by
-// proxy (169 / 170). The class is GS29's (GObjNPC.h; GObjNPCStub.h until it lands).
+// proxy (169 / 170). The class is in GObjNPC.h.
 
-#include "GameServer/GObjNPCStub.h"     // Provided by GS29 (CGObjNPC)
+#include "GameServer/GObjNPC.h"
 
 #include <map>
 #include <string>

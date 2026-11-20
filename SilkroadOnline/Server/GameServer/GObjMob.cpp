@@ -487,7 +487,7 @@ int CGObjMob::REH_OnTrapped(DWORD dwArg1, DWORD dwArg2, DWORD dwArg3)
     return 1;
 }
 
-BOOL CGObjMob::vf397(CGObjChar* pChar, DWORD dwArg2)
+BOOL CGObjMob::CanDropItem(CGObjChar* pChar, CGItem* pItem)
 {
     if (!pChar || !pChar->IsPC())
         return 0;
@@ -510,7 +510,7 @@ BOOL CGObjMob::vf397(CGObjChar* pChar, DWORD dwArg2)
     return rand() % 101 <= nValue;
 }
 
-int CGObjMob::vf398(CGObjChar* pChar)
+int CGObjMob::DropItems(CGObjChar* pChar)
 {
     CManager_D6A9B4* pMgr = GetSingleton_D6A9B4();
     if (Manager_D6A9B4_Sub615A60(pMgr, GetRefObjID()) == 1)
@@ -539,7 +539,7 @@ int CGObjMob::vf398(CGObjChar* pChar)
             MainProcess_SendToShardManager(pMsg);
         }
     }
-    return CGObjNPC::vf398(pChar);
+    return CGObjNPC::DropItems(pChar);
 }
 
 // ---------------------------------------------------------------------------------------------

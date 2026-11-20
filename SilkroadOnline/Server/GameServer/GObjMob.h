@@ -120,10 +120,10 @@ public:
     virtual int CheckAttackableDefault(int nArg1, int nArg2, int nArg3); // 394
     virtual int CheckAttackableInSiege(int nArg1, int nArg2, int nArg3); // 395
     // CGObjMob::vf397 (0x4C1840): the roll of a player (TRUE: it gets the drop).
-    virtual BOOL vf397(CGObjChar* pChar, DWORD dwArg2);     // 397
+    virtual BOOL CanDropItem(CGObjChar* pChar, CGItem* pItem); // 397
     // CGObjMob::vf398 (0x4C1C80): the kill notice of a unique monster (0x7808 / 0x300C to the
-    // shard manager), then CGObjNPC::vf398.
-    virtual int vf398(CGObjChar* pChar);                    // 398
+    // shard manager), then CGObjNPC::DropItems.
+    virtual int DropItems(CGObjChar* pChar);                // 398
 
     // sub_4C1550 (monster in esi): the scale of the rarity class.
     void InitRarityScale();

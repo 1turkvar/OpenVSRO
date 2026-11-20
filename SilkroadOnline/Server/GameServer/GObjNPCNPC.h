@@ -9,7 +9,7 @@
 
 #include "BSLib/ChunkAllocator.h"
 #include "GameServer/CharData.h"
-#include "GameServer/GObjNPCStub.h"     // Provided by GS29 (CGObjNPC)
+#include "GameServer/GObjNPC.h"
 #include "GameServer/GStorage.h"
 #include "ServerCommon/InstanceRecords.h"
 
