@@ -150,8 +150,8 @@ inline const float* GObj_GetPos(CGObj* pObj)
     return (const float*)((BYTE*)pObj + 0x88);
 }
 
-// Provided by GS36 (CGObjPC): sub_4F2B10 (player in eax), the days added to open market goods
-// paid with cash (0xA3 / 0xA4 / 0xA8 logs).
+// sub_4F2B10 (player in eax; GObjPC_TailHelpers.cpp): the days added to open market goods paid
+// with cash (0xA3 / 0xA4 / 0xA8 logs).
 int GObjPC_4F2B10(CGObjPC* pPC);
 
 // ---------------------------------------------------------------------------------------------
@@ -260,12 +260,12 @@ inline WORD GItem_GetMaxDurability(CGItem* pItem)
 BYTE TrijobBlock_GetLevel(void* pBlock);
 // The player fields of the logs (the chest gold +0x1CA8, the guild chest gold +0x2000, the three
 // DWORDs +0x2188, the tokens +0x22A4) are members of CGObjPC (GObjPC.h).
-// The tokens of a player (+0x22A4): by token kind (6 brass .. 10 medal), 12-byte entries with
-// the count at +8.
+// The tokens of a player (+0x22A4): by token kind (6 brass .. 10 medal), 12-byte entries: the
+// inventory slot, the item and its count (GObjPC_GetTokens, GObjPC_Token.h).
 struct GOBJPC_TOKEN
 {
-    DWORD   dw00;   // +0
-    DWORD   dw04;   // +4
+    int     nSlot;  // +0
+    CGItem* pItem;  // +4
     int     nCount; // +8
 };
 typedef std::map<DWORD, std::vector<GOBJPC_TOKEN> > GObjPCTokenMap;
