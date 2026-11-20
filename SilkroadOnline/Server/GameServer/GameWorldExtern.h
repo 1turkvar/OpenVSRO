@@ -141,6 +141,11 @@ void Manager_D6A94C_466F90(int nZero, CGObjPC* pPC, int nNine, int nZero2, int n
 
 // sub_425CD0 (map +0xD0 in eax; GameRefData.cpp): the reference entry of the ID, NULL without one.
 const BYTE* GameReferenceData_Find0D0(CGameReferenceData* pRef, DWORD dwID);
+// sub_431590 (region in eax; GameRefData.cpp): of the entries of the map +0xB8 whose region
+// (pointer +20, not 0) is a field region and whose reference object (+30) is a structure
+// (TypeID 1-4), the one nearest to the region in region steps (the first of equal ones); NULL
+// when there is none.
+const BYTE* GameReferenceData_FindNearestStruct(const WORD* pRegion);
 // sub_9724C0 (connection, 0, query, 0, 0): runs the query; bit 1 up: an error.
 DWORD DBConn_ExecDirect(void* pConn, int nZero, const char* pszQuery, int nZero2, int nZero3);
 void* ShardDB_GetQueryConn(CShardDB* pDB);                              // +8 of the object

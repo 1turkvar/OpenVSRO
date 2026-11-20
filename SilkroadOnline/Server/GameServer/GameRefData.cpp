@@ -1,11 +1,13 @@
 #include <winsock2.h>
 #include <windows.h>
+#include <math.h>
 #include <stdlib.h>
 #include <hash_map>
 #include <map>
 #include <string>
 
 #include "GameServer/GameExtern.h"
+#include "GameServer/GameMath.h"
 #include "GameServer/GameInstance.h"
 #include "GameServer/GameWorldExtern.h"
 
@@ -132,4 +134,40 @@ const BYTE* GameReferenceData_FindObjByCodeName(CGameReferenceData* pRef,
     if (it == map.end())
         return NULL;
     return it->second;
+}
+
+// sub_431590
+const BYTE* GameReferenceData_FindNearestStruct(const WORD* pRegion)
+{
+    CGameReferenceData* pRef = GetSingleton_CGameReferenceData();
+    RefByIDMap& map = *(RefByIDMap*)((BYTE*)pRef + 0xB8);
+    float fBest = REGION_FAR_DISTANCE;
+    const BYTE* pBest = NULL;
+    unsigned int nCount = map.size();
+    RefByIDMap::iterator it = map.begin();
+    for (unsigned int i = 0; i < nCount; ++i, ++it)
+    {
+        const BYTE* pEntry = it->second;
+        const WORD* pEntryRegion = *(const WORD* const*)(pEntry + 0x20);
+        if (!pEntryRegion || !*pEntryRegion)
+            continue;
+        const BYTE* pRefObj = *(const BYTE* const*)(pEntry + 0x30);
+        if (!pRefObj)
+            continue;
+        WORD wTypeID = *(const WORD*)(pRefObj + 0x80);
+        if ((wTypeID & 2) != 0 || (wTypeID & 0x1C) != 0x10)
+            continue;
+        WORD wEntryRegion = *pEntryRegion;
+        float afOffset[2];
+        Region_GetIndexOffset(pRegion, &wEntryRegion, afOffset);
+        float fSquare = (float)((double)afOffset[0] * afOffset[0] +
+                                (double)afOffset[1] * afOffset[1]);
+        float fDistance = (float)sqrt(fSquare);
+        if (!pBest || fBest > fDistance)
+        {
+            fBest = fDistance;
+            pBest = pEntry;
+        }
+    }
+    return pBest;
 }
