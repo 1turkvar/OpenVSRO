@@ -135,6 +135,9 @@ void MainProcess_SendToShardManager(CMsg* pMsg);
 // sub_485DC0 (GS19): the player with the JID (the map of CGame + 0x2290), NULL when there is
 // none.
 CGObjPC* Game_FindPCByJID(DWORD dwJID);
+// sub_485D90 (GS19): the object with the ID (CGame::FindObject after asserting g_pGame), NULL
+// when there is none.
+CGObjChar* Game_FindObjectByID(DWORD dwID);
 // sub_50EF70 (GS41): logs the player out of the world (bSave 0 from the 0x7804 request).
 void GObjPC_Logout(CGObjPC* pPC, BOOL bSave);
 

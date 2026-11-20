@@ -102,12 +102,16 @@ public:
 
     // AQ_ItemXChanger::vf02 (0x43f3b0)
     virtual void ReleaseId();                                               // 2
-    // Provided by GS10: vf06 0x43fb20, vf07 0x43fe50, vf08 0x43ff40, vf09 0x43fa80, vf10
-    // 0x43fad0.
+    // Pending (GS10 budget): vf06 0x43fb20.
     virtual bool Execute();                                                 // 6
+    // AQ_ItemXChanger::vf07 (0x43fe50) / vf08 (0x43ff40): OnUnpost, then the answer by the
+    // context of the trade (m_Trade.n88): 0 the trade manager 0xD6A95C, 1 / 2 the flea market
+    // manager, 3 / 4 the player of side 1 (slot 373; false without one). True otherwise.
     virtual bool OnComplete();                                              // 7
     virtual bool OnFail();                                                  // 8
+    // AQ_ItemXChanger::vf09 (0x43fa80): both players busy (slot 342 1).
     virtual void OnPost();                                                  // 9
+    // AQ_ItemXChanger::vf10 (0x43fad0): both players free again (slot 342 0).
     virtual void OnUnpost();                                                // 10
 
 public:
@@ -124,3 +128,20 @@ C_ASSERT(FIELD_OFFSET(AQ_ItemXChanger, m_Update) == 0xD0);
 C_ASSERT(sizeof(AQ_ItemXChanger) == 0x208);
 
 AQ_JOB_POOL_DECL(AQ_ItemXChanger);
+
+// ---------------------------------------------------------------------------------------------
+// Provided by the trade (GS19) and flea market (GS17) parts
+
+class CManager_D6A95C;
+class CFMarketManager;
+extern CManager_D6A95C* g_pManager_D6A95C;      // 0xD6A95C (the trade sessions)
+// sub_480530 (__stdcall): the trade of the player ID ended with the exchange done.
+void TradeManager_OnExchanged(CManager_D6A95C* pMgr, DWORD dwID);
+// CloseTradeSession (0x4806d0, manager in eax): closes the session of the player with the error.
+void TradeManager_CloseSession(CManager_D6A95C* pMgr, int nZero, DWORD dwID, WORD wError);
+// sub_4743E0 / sub_474430 (manager in edi): the flea market sale / purchase of the player ID
+// was saved.
+void FMarketManager_OnSold(CFMarketManager* pMgr, DWORD dwID);
+void FMarketManager_OnBought(CFMarketManager* pMgr, DWORD dwID);
+// sub_474320 (__stdcall): the flea market operation of the player ID failed with the error.
+void FMarketManager_OnFailed(CFMarketManager* pMgr, DWORD dwID, WORD wError);

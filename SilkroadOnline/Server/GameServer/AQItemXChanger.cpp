@@ -1,5 +1,9 @@
 #include "GameServer/AQItemXChanger.h"
 
+#include "GameServer/AQCharData.h"
+#include "GameServer/GameExtern.h"
+#include "GameServer/GameServerExtern.h"
+
 AQ_JOB_POOL(AQ_ItemXChanger);
 
 // ---------------------------------------------------------------------------------------------
@@ -100,4 +104,95 @@ void AQ_ItemXChanger::ReleaseId()
     m_anC0[1] = -1;
     m_anC0[2] = -1;
     m_anC0[3] = -1;
+}
+
+void AQ_ItemXChanger::OnPost()
+{
+    for (int i = 0; i < 2; ++i)
+    {
+        CGObjChar* pChar = Game_FindObjectByID(m_Trade.aSide[i].dwID);
+        if (pChar && GObjChar_IsPC(pChar) == 1)
+            GObjChar_Slot342(pChar, 1);
+    }
+}
+
+void AQ_ItemXChanger::OnUnpost()
+{
+    for (int i = 0; i < 2; ++i)
+    {
+        CGObjChar* pChar = Game_FindObjectByID(m_Trade.aSide[i].dwID);
+        if (pChar && GObjChar_IsPC(pChar) &&
+            *(DWORD*)((BYTE*)pChar + 8) == m_Trade.aSide[i].dwID)
+            GObjChar_Slot342(pChar, 0);
+    }
+}
+
+bool AQ_ItemXChanger::OnComplete()
+{
+    OnUnpost();
+    switch (m_Trade.n88)
+    {
+    case 0:
+        if (!g_pManager_D6A95C)
+            BSAssertFail();
+        TradeManager_OnExchanged(g_pManager_D6A95C, m_Trade.dw00);
+        return true;
+    case 1:
+        if (!g_pFMarketManager)
+            BSAssertFail();
+        FMarketManager_OnSold(g_pFMarketManager, m_Trade.dw00);
+        return true;
+    case 2:
+        if (!g_pFMarketManager)
+            BSAssertFail();
+        FMarketManager_OnBought(g_pFMarketManager, m_Trade.dw00);
+        return true;
+    case 3:
+    case 4:
+        {
+            CGObjChar* pChar = Game_FindObjectByID(m_Trade.dw00);
+            if (!pChar)
+                return false;
+            GObjPC_OnCharDataLoaded((CGObjPC*)pChar, this, TRUE);
+            return true;
+        }
+    default:
+        BSAssertFail();
+        return true;
+    }
+}
+
+bool AQ_ItemXChanger::OnFail()
+{
+    OnUnpost();
+    switch (m_Trade.n88)
+    {
+    case 0:
+        if (!g_pManager_D6A95C)
+            BSAssertFail();
+        TradeManager_CloseSession(g_pManager_D6A95C, 0, m_Trade.dw00, 0x1811);
+        return true;
+    case 1:
+        if (!g_pFMarketManager)
+            BSAssertFail();
+        FMarketManager_OnFailed(g_pFMarketManager, m_Trade.dw00, 0x3C2F);
+        return true;
+    case 2:
+        if (!g_pFMarketManager)
+            BSAssertFail();
+        FMarketManager_OnFailed(g_pFMarketManager, m_Trade.dw00, 0x3C48);
+        return true;
+    case 3:
+    case 4:
+        {
+            CGObjChar* pChar = Game_FindObjectByID(m_Trade.dw00);
+            if (!pChar)
+                return false;
+            GObjPC_OnCharDataLoaded((CGObjPC*)pChar, this, FALSE);
+            return true;
+        }
+    default:
+        BSAssertFail();
+        return true;
+    }
 }
