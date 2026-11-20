@@ -86,9 +86,9 @@ private:
     static bool PostSiegeFortressLog(_LogSiegeFortress* pLog);
     static bool PostServerEventLog(_LogServerEvent* pLog);
 
-    // The detail builders. Pending (GS15b, not defined yet): FillCharLog and FillItemLog.
+    // The detail builders.
     // sub_467100 (record in ecx, description in edx, player pushed; 0x13cb bytes): the detail
-    // text (+34) and the position (+18) of the operation.
+    // text (+34) and the position (+18) of the operation (operations 9 .. 243).
     static void FillCharLog(_LogChar* pLog, const char* pszDesc, CGObjPC* pPC);
     // DB_Insert_Skill (0x469100, item in ecx, description in edx; record, character, object,
     // other character, value pushed; 0x1dce bytes): the item part of the record; FALSE when
@@ -138,3 +138,35 @@ inline const float* GObj_GetPos(CGObj* pObj)
 // Provided by GS36 (CGObjPC): sub_4F2B10 (player in eax), the days added to open market goods
 // paid with cash (0xA3 / 0xA4 / 0xA8 logs).
 int GObjPC_4F2B10(CGObjPC* pPC);
+
+// ---------------------------------------------------------------------------------------------
+// The calls of FillCharLog / FillItemLog into the game objects. Provided by GS34 / GS36 (CGObj,
+// CGObjChar, CGObjPC, CGObjCOS); the owners turn them into the class's virtuals.
+
+class CGameReferenceData;
+struct RefSiegeFortress;
+
+int GObj_IsChar(CGObj* pObj);                                   // slot 6 (+0x18), no argument
+// slot 15 (+0x3C): 1 for an object whose owner (+0x1CD8) is logged ("[His(%s) guild:[%s]").
+int GObj_Slot15(CGObj* pObj);
+DWORD GObj_Slot1(CGObj* pObj);                                  // slot 1 (+0x04), RefObjID
+const char* GObj_GetName(CGObj* pObj);                          // slot 59 (+0xEC)
+// slot 94 (+0x178): the guild name into the string (left as it is without a guild).
+void GObjChar_GetGuildName(CGObjChar* pChar, std::string* pstrName);
+// The owner of a pet / mercenary (+0x1CD8).
+inline CGObjChar* GObjCOS_GetOwner(CGObj* pObj)
+{
+    return *(CGObjChar**)((BYTE*)pObj + 0x1CD8);
+}
+// The murder state of a character: the state block (+0x30), BYTE +0x0C.
+inline BYTE GObjChar_GetMurderState(CGObjChar* pChar)
+{
+    return *(*(BYTE**)((BYTE*)pChar + 0x30) + 0x0C);
+}
+// Provided by GS32: sub_4D4B80 (pet in eax), the HGP of the pet record (+0x34, WORD +0x68).
+WORD GObjCOS_GetHGP(CGObj* pObj);
+
+// sub_46C3E0 (reference data in ecx, fortress ID in edi; FillCharLog, sub_62A520): the
+// fortress of the ID in the fortress vector (+0x9FC), NULL when there is none.
+RefSiegeFortress* GameReferenceData_FindSiegeFortress(CGameReferenceData* pRef,
+                                                      int nFortressID);

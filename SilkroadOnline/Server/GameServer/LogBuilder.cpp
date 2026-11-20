@@ -1,9 +1,14 @@
 #include "GameServer/LogBuilder.h"
 
 #include "BSLib/Util/DateTimeUtil.h"
+#include "ServerCommon/GuildCommon.h"
 #include "ServerCommon/InstanceRecords.h"
+#include "ServerCommon/ReferenceData.h"
+#include "ServerFramework/ServerDataExtern.h"
+#include "GameServer/AQGameJobs.h"
 #include "GameServer/AQLogWriter.h"
 #include "GameServer/AQOpenMarket.h"
+#include "GameServer/AQTimedJob.h"
 #include "GameServer/BuyBackList.h"
 #include "GameServer/GameServerExtern.h"
 #include "GameServer/GObjExtern.h"
@@ -433,6 +438,417 @@ void CLogBuilder::LogCharByID(const char* pszDesc, DWORD dwCharID, BYTE byOperat
     log.m_dw14 = dw14;
     FillCharLog(&log, pszDesc, NULL);
     PostCharLog(&log);
+}
+
+// ---------------------------------------------------------------------------------------------
+// Char log details: the text (+34) and the position of the player (+18) by operation. Without
+// a text of its own the record takes the description. +10 / +14 are object IDs, pointers or
+// values depending on the operation.
+
+namespace
+{
+
+// The job, murder state and free battle team names of a character, as the kill logs print
+// them.
+struct LOG_CHAR_TEXTS
+{
+    std::string strJob;
+    std::string strMurder;
+    std::string strTeam;
+
+    void Fill(CGObjChar* pChar)
+    {
+        CLogBuilder::GetJobName(pChar, &strJob);
+        CLogBuilder::GetMurderStateName(GObjChar_GetMurderState(pChar), &strMurder);
+        CLogBuilder::GetFreeBattleTeamName((CGObjPC*)pChar, &strTeam);
+    }
+};
+
+// The "[My: ...] [His(name): ...]" text of a fight between two players.
+HRESULT FormatPlayerVsPlayer(char* pszText, CGObjChar* pMine, CGObjChar* pHis)
+{
+    LOG_CHAR_TEXTS mine;
+    LOG_CHAR_TEXTS his;
+    mine.Fill(pMine);
+    his.Fill(pHis);
+    return StringCchPrintfA(pszText, 0x400, "[My: %s, %s, %s] [His(%s): %s, %s, %s]",
+                            mine.strJob.c_str(), mine.strMurder.c_str(), mine.strTeam.c_str(),
+                            GObj_GetName((CGObj*)pHis), his.strJob.c_str(),
+                            his.strMurder.c_str(), his.strTeam.c_str());
+}
+
+} // namespace
+
+void CLogBuilder::FillCharLog(_LogChar* pLog, const char* pszDesc, CGObjPC* pPC)
+{
+    CGObjChar* pChar = (CGObjChar*)pPC;
+    char szText[0x400];
+    szText[0] = 0;
+    switch (pLog->m_by0C)
+    {
+    case 9:
+        if (StringCchPrintfA(szText, sizeof(szText), "%I64d",
+                             GObjPC_GetRecord(pPC)->RemainGold) != S_OK)
+            BSAssertFail();
+        pLog->m_str34 = szText;
+        FormatPosition(&pLog->m_str18, (CGObj*)pPC);
+        break;
+    case 11:
+        if (StringCchPrintfA(szText, sizeof(szText), "%I64d",
+                             GObjPC_GetRecord(pPC)->RemainGold) != S_OK)
+            BSAssertFail();
+        pLog->m_str34 = szText;
+        break;
+    case 19:
+    {
+        // +10 is the other player itself.
+        CGObjChar* pOther = (CGObjChar*)pLog->m_dw10;
+        if (!pOther || !GObjChar_IsPC(pOther))
+        {
+            BSAssertFail();
+            return;
+        }
+        if (pLog->m_dw14 == 5)
+        {
+            std::string strMyGuild("unknown guild");
+            std::string strHisGuild("unknown guild");
+            GObjChar_GetGuildName(pChar, &strMyGuild);
+            GObjChar_GetGuildName(pOther, &strHisGuild);
+            if (StringCchPrintfA(szText, sizeof(szText), "[%s vs %s(victim: %s)]",
+                                 strMyGuild.c_str(), strHisGuild.c_str(),
+                                 GObj_GetName((CGObj*)pOther)) != S_OK)
+                BSAssertFail();
+        }
+        else
+        {
+            if (FormatPlayerVsPlayer(szText, pChar, pOther) != S_OK)
+                BSAssertFail();
+        }
+        FormatPosition(&pLog->m_str18, (CGObj*)pPC);
+        pLog->m_str34 = szText;
+        break;
+    }
+    case 20:
+    case 101:
+    {
+        CGObjChar* pObj = Game_FindObjectByID(pLog->m_dw10);
+        if (!pObj || !GObj_IsChar((CGObj*)pObj))
+        {
+            pLog->m_str34 = "By Unknown Object";
+        }
+        else if (GObjChar_IsPC(pObj))
+        {
+            if (FormatPlayerVsPlayer(szText, pChar, pObj) != S_OK)
+                BSAssertFail();
+            pLog->m_str34 = szText;
+        }
+        else if (GObj_Slot15((CGObj*)pObj) != 1)
+        {
+            LOG_CHAR_TEXTS mine;
+            mine.Fill(pChar);
+            if (StringCchPrintfA(szText, sizeof(szText), "[My: %s, %s, %s] vs [Monster: %s]",
+                                 mine.strJob.c_str(), mine.strMurder.c_str(),
+                                 mine.strTeam.c_str(), GObj_GetName((CGObj*)pObj)) != S_OK)
+                BSAssertFail();
+            pLog->m_str34 = szText;
+        }
+        else
+        {
+            std::string strName("Unknown");
+            std::string strGuild("Unknown");
+            CGObjChar* pOwner = GObjCOS_GetOwner((CGObj*)pObj);
+            if (pOwner)
+            {
+                strName = GObj_GetName((CGObj*)pOwner);
+                GObjChar_GetGuildName(pOwner, &strGuild);
+            }
+            // BUG(GS-300): asserts when the text was written, not when it failed.
+            if (StringCchPrintfA(szText, sizeof(szText), "[His(%s) guild:[%s]", strName.c_str(),
+                                 strGuild.c_str()) == S_OK)
+                BSAssertFail();
+            pLog->m_str34 = szText;
+        }
+        FormatPosition(&pLog->m_str18, (CGObj*)pPC);
+        break;
+    }
+    case 21:
+        if (pLog->m_dw10 == 3 && pLog->m_dw14)
+        {
+            pLog->m_str34 = "Unknown(^^;)";
+            CGObjChar* pObj = Game_FindObjectByID(pLog->m_dw14);
+            if (pObj)
+                pLog->m_str34 = GObj_GetName((CGObj*)pObj);
+        }
+        break;
+    case 60:
+    case 103:
+    case 61:
+    case 104:
+        if (pszDesc && lstrlenA(pszDesc) > 0)
+            pLog->m_str34 = pszDesc;
+        else
+            BSAssertFail();
+        break;
+    case 67:
+    case 107:
+        if (pszDesc && lstrlenA(pszDesc) > 0)
+        {
+            pLog->m_str34 = pszDesc;
+        }
+        else
+        {
+            pLog->m_str34 = "unknown";
+            BSAssertFail();
+        }
+        break;
+    case 73:
+    {
+        std::string strGuild;
+        GObjChar_GetGuildName(pChar, &strGuild);
+        if (StringCchPrintfA(szText, sizeof(szText), "Invested %d SP to guild [%s]",
+                             pLog->m_dw10, strGuild.c_str()) != S_OK)
+            BSAssertFail();
+        pLog->m_str34 = szText;
+        break;
+    }
+    case 75:
+    {
+        const CInstanceGuildWar* pWar = (const CInstanceGuildWar*)pLog->m_dw10;
+        if (!pWar)
+        {
+            BSAssertFail();
+            return;
+        }
+        if (StringCchPrintfA(szText, sizeof(szText),
+                             "GuildWar Guild[%d,%d] Due[%d-%d-%d %d:%d:%d] Lodged[%d] VPoint[%d]",
+                             pWar->Guild[0], pWar->Guild[1], (int)pWar->WarEndTime.year,
+                             pWar->WarEndTime.month, pWar->WarEndTime.day,
+                             pWar->WarEndTime.hour, pWar->WarEndTime.minute,
+                             pWar->WarEndTime.second, pWar->LodgedGold,
+                             g_adwGuildWarVictoryPoint[pWar->VictoryPointIndex]) != S_OK)
+            BSAssertFail();
+        pLog->m_str34 = szText;
+        break;
+    }
+    case 76:
+    {
+        const CInstanceGuildWar* pWar = (const CInstanceGuildWar*)pLog->m_dw10;
+        if (!pWar)
+        {
+            BSAssertFail();
+            return;
+        }
+        if (StringCchPrintfA(szText, sizeof(szText), "GuildWar Guild[%d,%d] Surrendered Guild[%d]",
+                             pWar->Guild[0], pWar->Guild[1], pLog->m_dw14) != S_OK)
+            BSAssertFail();
+        pLog->m_str34 = szText;
+        break;
+    }
+    case 77:
+    {
+        // +14 is the name of the winner.
+        const CInstanceGuildWar* pWar = (const CInstanceGuildWar*)pLog->m_dw10;
+        if (!pWar)
+        {
+            BSAssertFail();
+            return;
+        }
+        HRESULT hr;
+        if (pLog->m_dw14)
+        {
+            hr = StringCchPrintfA(szText, sizeof(szText), "GuildWar Guild[%d,%d] Winner[%s]",
+                                  pWar->Guild[0], pWar->Guild[1], (const char*)pLog->m_dw14);
+        }
+        else
+        {
+            BSAssertFail();
+            hr = StringCchPrintfA(szText, sizeof(szText), "GuildWar Guild[%d,%d] Winner[Unknown]",
+                                  pWar->Guild[0], pWar->Guild[1]);
+        }
+        if (hr != S_OK)
+            BSAssertFail();
+        pLog->m_str34 = szText;
+        break;
+    }
+    case 80:
+        pLog->m_str34 = pszDesc;
+        break;
+    case 82:
+        StringCchPrintfA(szText, sizeof(szText), "Mercenary Count[%d]", pLog->m_dw14);
+        pLog->m_str34 = szText;
+        break;
+    case 85:
+        pLog->m_str34 = pszDesc;
+        break;
+    case 93:
+    case 94:
+    case 95:
+        if (!pszDesc)
+            BSAssertFail();
+        pLog->m_str34 = pszDesc;
+        break;
+    case 96:
+        if (StringCchPrintfA(szText, sizeof(szText), "Trijob Reward Received: %u gold",
+                             pLog->m_dw10) != S_OK)
+            BSAssertFail();
+        pLog->m_str34 = szText;
+        break;
+    case 97:
+        if (StringCchPrintfA(szText, sizeof(szText),
+                             "Trader Contributed to hunter guild: %u gold", pLog->m_dw10) != S_OK)
+            BSAssertFail();
+        pLog->m_str34 = szText;
+        break;
+    case 100:
+        FormatPosition(&pLog->m_str18, (CGObj*)pPC);
+        break;
+    case 106:
+    {
+        char szCamp[0x400];
+        memset(szCamp, 0, sizeof(szCamp));
+        if (StringCchPrintfA(szCamp, sizeof(szCamp), "CampID : %d", pLog->m_dw10) != S_OK)
+            BSAssertFail();
+        pLog->m_str34 = szCamp;
+        break;
+    }
+    case 210:
+    case 214:
+    case 216:
+    case 217:
+    case 218:
+    case 219:
+        // The (empty) text buffer; the description follows below.
+        if (pszDesc && lstrlenA(pszDesc) > 0)
+            pLog->m_str34 = szText;
+        break;
+    case 211:
+    case 212:
+        if (pszDesc && lstrlenA(pszDesc))
+            StringCchPrintfA(szText, sizeof(szText), "%s,%d", pszDesc, pLog->m_dw10);
+        else
+            StringCchPrintfA(szText, sizeof(szText), "##Nonamed##,%d", pLog->m_dw10);
+        pLog->m_str34 = szText;
+        break;
+    case 215:
+    {
+        // A pet (+14, the object) was killed by the object +10; both values are cleared.
+        CGObjChar* pPet = (CGObjChar*)pLog->m_dw14;
+        CGObjChar* pKiller = Game_FindObjectByID(pLog->m_dw10);
+        pLog->m_dw14 = 0;
+        pLog->m_dw10 = 0;
+        if (!pPet || GObjChar_Slot271(pPet) == 1)
+            return;
+        if (!GObjChar_GetSlot270(pPet))
+        {
+            LogPrintf(0x2000000, "who are you ? -_-+");
+            return;
+        }
+        if (!GObjCOS_GetHGP((CGObj*)pPet))
+        {
+            StringCchPrintfA(szText, sizeof(szText), "Starvation");
+        }
+        else if (!pKiller || !GObj_IsChar((CGObj*)pKiller))
+        {
+            StringCchPrintfA(szText, sizeof(szText), "By Unknown Obj[HP: %d, HGP: %d]",
+                             GObjChar_GetHP(pPet), (int)GObjCOS_GetHGP((CGObj*)pPet));
+        }
+        else
+        {
+            LOG_CHAR_TEXTS mine;
+            LOG_CHAR_TEXTS his;
+            if (GObjChar_IsPC(pKiller))
+            {
+                mine.Fill(pChar);
+                his.Fill(pKiller);
+                StringCchPrintfA(szText, sizeof(szText), "%s,%s,%s,%s vs %s(PC),%s,%s,%s",
+                                 mine.strJob.c_str(), mine.strMurder.c_str(),
+                                 mine.strTeam.c_str(), GObj_GetName((CGObj*)pPet),
+                                 GObj_GetName((CGObj*)pKiller), his.strJob.c_str(),
+                                 his.strMurder.c_str(), his.strTeam.c_str());
+            }
+            else if (GObj_IsCOS((CGObj*)pKiller))
+            {
+                // A pet of another player: its owner's names.
+                CGObjChar* pOwner = GObjCOS_GetOwner((CGObj*)pKiller);
+                if (pOwner)
+                {
+                    mine.Fill(pChar);
+                    his.Fill(pOwner);
+                    StringCchPrintfA(szText, sizeof(szText), "%s,%s,%s,%s vs %s(PET),%s,%s,%s",
+                                     mine.strJob.c_str(), mine.strMurder.c_str(),
+                                     mine.strTeam.c_str(), GObj_GetName((CGObj*)pPet),
+                                     GObj_GetName((CGObj*)pKiller), his.strJob.c_str(),
+                                     his.strMurder.c_str(), his.strTeam.c_str());
+                }
+            }
+            else if (GObjChar_IsMob(pKiller))
+            {
+                mine.Fill(pChar);
+                StringCchPrintfA(szText, sizeof(szText), "%s,%s,%s vs %s", mine.strJob.c_str(),
+                                 mine.strMurder.c_str(), mine.strTeam.c_str(),
+                                 GObj_GetName((CGObj*)pKiller));
+            }
+            else
+            {
+                StringCchPrintfA(szText, sizeof(szText), "By Unknown Obj[RefID: %d]",
+                                 GObj_Slot1((CGObj*)pKiller));
+            }
+        }
+        pLog->m_str34 = szText;
+        FormatPosition(&pLog->m_str18, (CGObj*)pPC);
+        break;
+    }
+    case 235:
+    case 236:
+    {
+        // +10 is the fortress ID; the description is the item name.
+        RefSiegeFortress* pFortress = GameReferenceData_FindSiegeFortress(
+            GetSingleton_CGameReferenceData(), (int)pLog->m_dw10);
+        if (!pFortress)
+        {
+            BSAssertFail();
+            if (pLog->m_by0C == 235)
+                LogPrintf(0x2000001, "[LOG_CHAREVENT_SIEGE_FORTRESS_REWARD_ADD_SUCCESS_ITEM] Not "
+                          "found SiegeFortress information!!. FortressID : %d", pLog->m_dw10);
+            else
+                LogPrintf(0x2000001, "[LOG_CHAREVENT_SIEGE_FORTRESS_REWARD_ADD_FAILED_ITEM] Not "
+                          "found SiegeFortress information!!. FortressID : %d", pLog->m_dw10);
+            break;
+        }
+        if (StringCchPrintfA(szText, sizeof(szText), "FortressName : %s, ItemName : %s",
+                             pFortress->CodeName128.c_str(), pszDesc) != S_OK)
+            BSAssertFail();
+        else
+            pLog->m_str34 = szText;
+        break;
+    }
+    case 237:
+        pLog->m_str34 = szText;
+        break;
+    case 243:
+        if (pszDesc && lstrlenA(pszDesc) > 0)
+            pLog->m_str34 = pszDesc;
+        else
+            BSAssertFail();
+        FormatPosition(&pLog->m_str18, (CGObj*)pPC);
+        break;
+    }
+    if (!pLog->m_str34.size() && pszDesc && lstrlenA(pszDesc) > 0)
+        pLog->m_str34 = pszDesc;
+}
+
+RefSiegeFortress* GameReferenceData_FindSiegeFortress(CGameReferenceData* pRef,
+                                                      int nFortressID)
+{
+    const CReferenceData::RefSiegeFortressVector& vec =
+        reinterpret_cast<CReferenceData*>(pRef)->m_vecSiegeFortress;
+    for (CReferenceData::RefSiegeFortressVector::const_iterator it = vec.begin();
+         it != vec.end(); ++it)
+    {
+        if ((*it)->FortressID == nFortressID)
+            return *it;
+    }
+    return NULL;
 }
 
 // ---------------------------------------------------------------------------------------------
