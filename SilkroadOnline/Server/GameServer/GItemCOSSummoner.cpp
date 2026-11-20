@@ -158,7 +158,8 @@ void CGItemCOSSummoner::vf304(std::vector<CharData>* pvecData)
 
     WORD wTypeID = InstanceObj_GetTypeID(pCOS);
     if (InstanceRecord_IsCOSTypeID4_3(wTypeID) == TRUE ||
-        (TypeID_IsSilkPet(wTypeID) == TRUE && COS_GetRemainingRentSeconds(pCOS, pCOS->RentEndTime.second) > 0))
+        (TypeID_IsSilkPet(wTypeID) == TRUE &&
+         COS_GetRemainingRentSeconds(pCOS, pCOS->RentEndTime.second) > 0))
     {
         // NoOp_4 (an empty function) is called with the owner and the data.
         return;
