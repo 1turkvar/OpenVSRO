@@ -250,14 +250,6 @@ void DisplayWindow_Create(ServerFramework::CServerChildWindowBase* pWindow, HINS
 void CgiCallForMuiltiFarmMgr_SetBaseURL(CCgiCallForMuiltiFarmMgr* pMgr, const char* pszURL);
 
 // ---------------------------------------------------------------------------------------------
-// Provided by the AQ job part (the game server's job classes)
-
-// Slot 9 of the job classes, called before a job goes to an overlap task
-// (CMainProcess::PostJobToTask).
-namespace ServerFramework { class COverlapJob_Local; }
-void GameJob_OnPost(ServerFramework::COverlapJob_Local* pJob);
-
-// ---------------------------------------------------------------------------------------------
 // Provided by GS121 (the reference data object g_pGameReferenceData)
 
 // The map at +4 of the object: region ID -> region data (looked up with MapFindValue, the

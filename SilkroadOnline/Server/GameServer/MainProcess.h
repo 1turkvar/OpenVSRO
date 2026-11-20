@@ -111,6 +111,15 @@ public:
     // this fails).
     bool PostJobToTask(ServerFramework::COverlapJob_Local* pJob, CTask* pTask);
 
+    // sub_4393A0 (main process in esi; inlined in the Init of the jobs): the main task, which
+    // owns the database jobs; asserts without one.
+    CTask* GetMainTask()
+    {
+        if (!m_pMainTask)
+            BSAssertFail();
+        return m_pMainTask;
+    }
+
     GS_MSG_HANDLER(OnMsg_6208);
     GS_MSG_HANDLER(OnMsg_7802);
     GS_MSG_HANDLER(OnMsg_7803);

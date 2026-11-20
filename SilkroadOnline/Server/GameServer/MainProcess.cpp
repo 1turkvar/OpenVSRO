@@ -9,6 +9,7 @@
 #include "ServerFramework/OverlapJob.h"
 #include "ServerFramework/ServerBody.h"
 #include "ServerFramework/ServerDataExtern.h"
+#include "GameServer/AQBase.h"
 #include "GameServer/GameServerExtern.h"
 
 using namespace ServerFramework;
@@ -67,8 +68,8 @@ bool CMainProcess::PostJobToTask(COverlapJob_Local* pJob, CTask* pTask)
 {
     if (!pJob || !pTask)
         return false;
-    // Slot 9 of the game server's job classes (the AQ job part).
-    GameJob_OnPost(pJob);
+    // Slot 9 of the game server's job classes.
+    static_cast<AQ_Base*>(pJob)->OnPost();
     return SendOverlapJob(pJob, pTask);
 }
 
