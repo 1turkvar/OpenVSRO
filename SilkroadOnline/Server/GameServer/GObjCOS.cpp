@@ -679,3 +679,8 @@ WORD GObjCOS_GetRarityFactor(const WORD* pwRarity)
         return 0;
     }
 }
+
+void InstanceSiegeFortressStruct_SetState(CInstanceSiegeFortressStruct* pRecord, short nState)
+{
+    pRecord->SetColumn(&InstanceSiegeFortressStructData::State, nState);
+}

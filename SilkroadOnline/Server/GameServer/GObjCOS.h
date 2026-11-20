@@ -131,6 +131,12 @@ C_ASSERT(sizeof(CGObjCOS) == 0x1CE0);
 // rarity (1: 40, 2: 30); another value is logged and asserted and gives 0.
 WORD GObjCOS_GetRarityFactor(const WORD* pwRarity);
 
+// sub_4D17F0 (record in eax, state in cx; CGObjSiegeStruct::vf404, sub_6232C0): the State
+// column of a siege fortress structure record (update group 3). It lies between the siege
+// structure code (GS31) and CGObjCOS; defined in GObjCOS.cpp.
+class CInstanceSiegeFortressStruct;
+void InstanceSiegeFortressStruct_SetState(CInstanceSiegeFortressStruct* pRecord, short nState);
+
 // ---------------------------------------------------------------------------------------------
 // Provided by later parts: what GObjCOS.cpp calls.
 
