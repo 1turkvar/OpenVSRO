@@ -8,8 +8,8 @@
 
 class IGFXFileManager;
 
-// Service of the client: the first quoted word of type.txt ("Korea", "Chinese", "Taiwan",
-// "Japan", "Global", "Vietnam").
+// Service of the client: the Country value of type.txt ("Korea", "Chinese", "Taiwan", "Japan",
+// "Global", "Vietnam").
 enum LAUNCHER_SERVICE
 {
     SERVICE_KOREA       = 0,
@@ -23,15 +23,17 @@ enum LAUNCHER_SERVICE
 // 0x4b8f90
 extern int g_nServiceType;
 
-// 0x444de0: reads type.txt from pMedia and sets g_nServiceType.
-void LoadServiceType(IGFXFileManager* pMedia);
+// 0x444de0: reads type.txt from pMedia (lines Key = "Value") and sets g_nLanguage (Language),
+// g_strServiceName (GameType) and g_nServiceType (Country). FALSE when type.txt does not open.
+BOOL LoadServiceType(IGFXFileManager* pMedia);
 // 0x446cb0: reads launcher\refresources.txt from pMedia.
 bool LoadRefResources(IGFXFileManager* pMedia);
 // 0x4470f0: reads launcher\reflinkurl.txt from pMedia.
 bool LoadRefLinkUrl(IGFXFileManager* pMedia);
 
 // 0x4b8f8c: language column of the text tables, from type.txt ("Korean" 0, "Chinese" 1,
-// "Taiwan" 2, ...). CBSClientDlg hands it to CTextStringManager::Load.
+// "Taiwan" 2, "Japan" 3, "English" 4, "Vietnam" 5). CBSClientDlg hands it to
+// CTextStringManager::Load.
 extern int g_nLanguage;
 
 // 0x4b43c8: name of the client installation: "Silkroad" (static initialiser 0x490c50), or
