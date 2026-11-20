@@ -2,21 +2,164 @@
 
 #include <winsock2.h>
 #include <windows.h>
+#include <hash_map>
+#include <list>
+#include <map>
+#include <string>
+#include <vector>
 
 #include "BSLib/BSDebug.h"
+#include "BSLib/Util/StringCheck.h"
+#include "GameServer/CmdSource.h"
+#include "GameServer/GameMembers.h"
+#include "GameServer/GameServerExtern.h"
+#include "GameServer/GameSingleton.h"
 
-// CGame: the game world of the server (CMainProcess + 0x400D0, 0x22E0 bytes, g_pGame).
-//
-// Provided by GS3 (CGame::ctor 0x412610, CGame::dtor 0x412860, CGame::vf00): only the size is
-// fixed here so that the main process can hold it; GS3 replaces the body with the class and
-// its calls (GameServerExtern.h, block GS3).
-class CGame
+class CMsg;
+class CGObj;
+class CGObjPC;
+class CGObjChar;
+class CGItem;
+class CLobbyEntry;
+
+// The first base of CGame (+4): only its place is known (the singleton base of the game is at
+// +8, see the unwind code of CGame::dtor); the game never touches it.
+class CGameBase04
 {
 public:
-    CGame();
-    virtual ~CGame();                           // 0
-
-    BYTE    m_abBody[0x22DC];                   // +004
+    DWORD   m_dw04;                             // +04
 };
 
+typedef std::map<DWORD, CGItem*>                        GameItemMap;
+typedef stdext::hash_map<std::string, CGObjPC*>         GamePCNameMap;
+typedef std::map<DWORD, CGObjPC*>                       GamePCMap;
+typedef stdext::hash_map<DWORD, CGObj*>                 GameObjectMap;
+
+// CGame: the game world of the server (CMainProcess + 0x400D0, 0x22E0 bytes, g_pGame 0xD6A8E8).
+// It owns the map, the command dispatcher, the object factory, the overlapped jobs, the name
+// filter and the timer jobs, and keeps the objects by ID, the players by JID and by name, and
+// the items on the ground.
+//
+// The functions 0x416xxx .. 0x418xxx of the class (RemoveObject, the logout, the server up /
+// down and cord handlers ...) are of GS4; their declarations are in the GS4 block below.
+class CGame : public CGameBase04, public CGameSingletonT<CGame, &g_pGame>
+{
+public:
+    CGame();                                    // CGame::ctor 0x412610
+    virtual ~CGame();                           // 0 CGame::dtor 0x412860 (vf00 0x4127a0)
+
+    // InitializeGame (0x412c20): the locale, the name filter, the managers, the timer jobs and
+    // the town guard. FALSE on the first failure (logged).
+    BOOL Initialize();
+    // sub_413840: one pass of the main loop (fElapsed seconds since the last one, 0 .. 1).
+    void Update(float fElapsed);
+    // sub_414260: the packets the main process has no handler for.
+    void OnUnhandledMsg(CMsg* pMsg);
+
+    // sub_4129F0 (from the destructor): removes every object, saves the players' data and
+    // clears the map.
+    void Shutdown();
+    // sub_4117E0: adds the object with the ID (players also to m_vecPC); FALSE when the ID is
+    // taken.
+    BOOL AddObject(CGObj* pObj, DWORD dwID);
+    // sub_41CCF0 (GS4, inline here): the object with the ID, NULL when there is none.
+    CGObj* FindObject(DWORD dwID)
+    {
+        GameObjectMap::iterator it = m_mapObject.find(dwID);
+        if (it == m_mapObject.end())
+            return NULL;
+        return it->second;
+    }
+    // sub_411780: TRUE while the game server with the body ID is up.
+    BOOL IsGameServerOnline(DWORD dwBodyID);
+    // sub_411870 (name in edx, game in esi): the player with the name, NULL when there is none.
+    CGObjPC* FindPCByName(const char* pszName);
+    // sub_412BE0 (hour in al): the hour of the game time (at most 23).
+    void SetHour(BYTE byHour);
+    // sub_4116C0: the number of active regions of game world 1.
+    static int CountActiveRegions();
+
+    // --- timer jobs ---------------------------------------------------------------------
+    void OnTimer_1s();                          // sub_414140, every 1000 ms
+    void OnTimer_AI();                          // 0x414100, every 300 ms
+    void OnTimer_10min();                       // sub_413FB0, every 600000 ms
+    void OnTimer_GameWorld();                   // 0x414120, every 300 ms
+    void OnTimer_GuildWar();                    // MainTimer_BroadcastGuildWarState 0x41af40
+    void OnTimer_Weather();                     // sub_414250, 600000 ms / regions
+
+    // --- GS4 (0x416xxx .. 0x41bxxx) -----------------------------------------------------
+    // sub_417090 (object in esi): removes the object from the world.
+    void RemoveObject(CGObj* pObj);
+    // sub_4177D0: the player whose connection ended leaves the world.
+    void OnPCDisconnected(CGObjPC* pPC);
+    // sub_417E10 (list in edi) / sub_417E80 (list in ebx): the save queries of the players and
+    // their execution at shutdown.
+    void CollectCharDataQueries(std::list<std::string>* pList);
+    void RunCharDataQueries(std::list<std::string>* pList);
+    void OnGameServerUp(WORD wBodyID);          // sub_418060 (game in esi)
+    void OnGameServerDown(WORD wBodyID);        // sub_418090
+
+private:
+    // InitializeGame steps
+    BOOL LoadInitialResources();                // sub_413670
+    static void InitializeMonitors();           // sub_413590
+    // sub_413B30: the network messages and the update of every object.
+    void UpdateObjects();
+    // sub_4139B0: the update of the items on the ground.
+    void UpdateItems(float fElapsed);
+    // sub_4140B0 (game in ebx): the slow pass (items, quests).
+    void UpdateSlow();
+
+public:
+    DWORD                   m_bClosing;         // +000C set by Shutdown
+    CGameTime               m_Time;             // +0010
+    SYSTEMTIME              m_LocalTime;        // +0030
+    float                   m_fFrameElapsed;    // +0040
+    float                   m_fFrameTime;       // +0044 1 / 30 s
+    int                     m_nFPS;             // +0048 30
+    CMap                    m_Map;              // +004C
+    CCmdDispatcher          m_CmdDispatcher;    // +0074
+    CGObjFactory            m_GObjFactory;      // +00A0
+    COverlappedJobMgr       m_OverlappedJobMgr; // +00E4
+    CGObjChar*              m_pTownGuard;       // +0114
+    CStringCheck            m_NameFilter;       // +0118
+    CScheduledCallbacker    m_Timer;            // +2200
+    std::vector<DWORD>      m_vecGameServer;    // +2214 the game servers that are up
+    std::vector<CGObjPC*>   m_vecPC;            // +2224
+    GameItemMap             m_mapItem;          // +2234
+    GamePCNameMap           m_mapPCByName;      // +2240
+    GamePCNameMap           m_mapPCByName2;     // +2268
+    GamePCMap               m_mapPCByJID;       // +2290
+    GamePCMap               m_map229C;          // +229C
+    GamePCMap               m_map22A8;          // +22A8
+    GameObjectMap           m_mapObject;        // +22B4
+    DWORD                   m_dw22DC;           // +22DC
+};
+
+C_ASSERT(FIELD_OFFSET(CGame, m_bClosing) == 0x0C);
+C_ASSERT(FIELD_OFFSET(CGame, m_Map) == 0x4C);
+C_ASSERT(FIELD_OFFSET(CGame, m_pTownGuard) == 0x114);
+C_ASSERT(FIELD_OFFSET(CGame, m_NameFilter) == 0x118);
+C_ASSERT(FIELD_OFFSET(CGame, m_Timer) == 0x2200);
+C_ASSERT(FIELD_OFFSET(CGame, m_mapItem) == 0x2234);
+C_ASSERT(FIELD_OFFSET(CGame, m_mapPCByJID) == 0x2290);
+C_ASSERT(FIELD_OFFSET(CGame, m_mapObject) == 0x22B4);
 C_ASSERT(sizeof(CGame) == 0x22E0);
+
+// The calls of the first part (MainProcess.cpp).
+inline BOOL Game_Initialize(CGame* pGame)                       { return pGame->Initialize(); }
+inline void Game_Update(CGame* pGame, float fElapsed)           { pGame->Update(fElapsed); }
+inline void Game_OnUnhandledMsg(CGame* pGame, CMsg* pMsg)       { pGame->OnUnhandledMsg(pMsg); }
+inline void Game_OnGameServerUp(CGame* pGame, WORD wBodyID)     { pGame->OnGameServerUp(wBodyID); }
+inline void Game_OnGameServerDown(CGame* pGame, WORD wBodyID)
+{
+    pGame->OnGameServerDown(wBodyID);
+}
+
+// The game server IDs of the shard by their 1-based position (0xCC3FD4, filled by
+// sub_412360 at the start). The shard manager has the same table (ShardManager\MainProcess);
+// the game server's lookup of a missing position gives 0 instead of -1.
+extern std::map<WORD, int> g_mapShardGameServerIndex;
+void Game_CollectGameServerIDs();                       // sub_412360
+BYTE Game_GetGameServerIndex(WORD wBodyID);             // sub_412530 (ID in ax), 0xFF if none
+WORD Game_GetGameServerIDByIndex(BYTE byIndex);         // sub_412590, 0 if none

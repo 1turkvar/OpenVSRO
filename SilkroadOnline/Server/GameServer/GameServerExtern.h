@@ -104,25 +104,17 @@ inline CGameReferenceData* GetSingleton_CGameReferenceData()
 // SR_ShardManager's 0x401c10); g_pShardDB is the database object 0x730120 (GS125).
 
 // ---------------------------------------------------------------------------------------------
-// Provided by GS3 (CGame, 0x412610 .. 0x418xxx)
+// Provided by GS3 / GS4 (CGame, Game.h: Game_Initialize, Game_Update, Game_OnUnhandledMsg,
+// Game_OnGameServerUp / Down are inline calls of the class there)
 
-// InitializeGame (CGame + 0 is CMainProcess + 0x400D0)
-BOOL Game_Initialize(CGame* pGame);
-// sub_413840: one pass of the game world (fElapsed seconds since the last one).
-void Game_Update(CGame* pGame, float fElapsed);
-// CGame::EnterWorld: the player of the lobby entry enters the game world; FALSE on failure.
+// CGame::EnterWorld (no dump yet): the player of the lobby entry enters the game world; FALSE
+// on failure.
 BOOL Game_EnterWorld(CGame* pGame, CLobbyEntry* pEntry);
-// sub_414260: the packets the main process has no handler for.
-void Game_OnUnhandledMsg(CGame* pGame, CMsg* pMsg);
-// sub_418060 / sub_418090 (GS4): another game server of the shard went up / down.
-void Game_OnGameServerUp(CGame* pGame, WORD wBodyID);
-void Game_OnGameServerDown(CGame* pGame, WORD wBodyID);
 // sub_416F80 (GS4): a cord to a peer closed.
 void Game_OnCordClosed(CGame* pGame, SERVER_BODY* pPeer);
 // sub_416E90 (GS4): a cord to a peer was established ("Connected to ShardManager" sets
 // g_dwShardManagerSession).
 void MainProcess_OnCordEstablished(SERVER_CORD* pCord, SERVER_BODY* pPeer);
-// CGame::ctor 0x412610 / CGame::dtor 0x412860 are the member's constructor and destructor.
 
 // ---------------------------------------------------------------------------------------------
 // Provided by GS7 / GS19 / GS41

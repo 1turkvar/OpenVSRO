@@ -1,0 +1,275 @@
+#pragma once
+
+#include <winsock2.h>
+#include <windows.h>
+#include <map>
+#include <string>
+#include <vector>
+
+#include "GameServer/GameServerExtern.h"
+
+// The calls CGame (Game.cpp, GameMsg.cpp) makes into the managers and objects of later parts.
+// Each block names the owner; the owner replaces the declarations with its class.
+
+class CMsg;
+class CGObj;
+class CGObjPC;
+class CGObjChar;
+class CGItem;
+class CLobby;
+
+// ---------------------------------------------------------------------------------------------
+// Provided by GS20 / GS34 (CGObj, the base of every object): virtual slots in the comments.
+
+int GObj_IsPlayer(CGObj* pObj);                             // slot 9 (+0x24): 1 for players
+BYTE GObj_GetState(CGObj* pObj);                            // slot 62 (+0xF8): 3 = to remove
+void GObj_Update(CGObj* pObj, float fElapsed);              // slot 211 (+0x34C)
+void GObj_OnRemoveRequested(CGObj* pObj);                   // slot 390 (+0x618)
+void GObj_OnTownGuardCreated(CGObj* pObj);                  // slot 391 (+0x61C)
+// +0x14C of an item: set while the item is still owned (asserted to be 0 on removal).
+inline DWORD GItem_Field14C(CGItem* pItem)
+{
+    return *(DWORD*)((BYTE*)pItem + 0x14C);
+}
+// sub_4A8AD0 (__stdcall): the network messages of the player.
+void __stdcall GObjPC_PumpNetMsg(CGObjPC* pPC);
+// +0x1CF0 of a player and sub_4C8B90 (__stdcall): the 10 minute job of the player.
+inline DWORD GObjPC_Field1CF0(CGObjPC* pPC)
+{
+    return *(DWORD*)((BYTE*)pPC + 0x1CF0);
+}
+void __stdcall GObjPC_OnTimer10Min(CGObjPC* pPC);
+// sub_4EB200 (player in eax): the day of the local time changed.
+void GObjPC_OnDayChanged(CGObjPC* pPC);
+
+// The global object lists (0x18 bytes each): intrusive lists of the objects with a cursor, so
+// that the visited object may leave its list (flag bit 0: the cursor already moved on).
+struct GOBJ_LIST
+{
+    DWORD   dw00;           // +00
+    DWORD   dw04;           // +04
+    BYTE*   pFirst;         // +08 the link of the first object
+    DWORD   dw0C;           // +0C
+    BYTE*   pCursor;        // +10
+    DWORD   dwFlags;        // +14
+};
+extern GOBJ_LIST g_GObjListA;       // 0xC825D8 (links at object + 0x14C)
+extern GOBJ_LIST g_GObjListPC;      // 0xC825F0 (links at object + 0x178)
+extern GOBJ_LIST g_GObjListB;       // 0xC82608 (links at object + 0x14C)
+extern GOBJ_LIST g_GObjListC;       // 0xC826DC (links at object + 0x14C)
+// The cursor moves to the next link (+0xC of a link) unless the visited object left already.
+inline BYTE* GObjList_Begin(GOBJ_LIST* pList)
+{
+    pList->pCursor = pList->pFirst;
+    pList->dwFlags &= ~1u;
+    return pList->pCursor;
+}
+// sub_41D460 (list in eax)
+inline BYTE* GObjList_Next(GOBJ_LIST* pList)
+{
+    if (pList->dwFlags & 1)
+        pList->dwFlags &= ~1u;
+    else
+        pList->pCursor = *(BYTE**)(pList->pCursor + 0x0C);
+    return pList->pCursor;
+}
+
+// The last object the update reached (written by the objects; 0xC825C4 .. 0xC825CC).
+extern DWORD        g_dwLatestUpdatedTID;       // 0xC825C4
+extern DWORD        g_dwLatestProcessedMsgID;   // 0xC825C8
+extern const char*  g_pszLatestCodename;        // 0xC825CC
+
+// ---------------------------------------------------------------------------------------------
+// Provided by the settings part of the game server (globals of the start-up)
+
+extern char         g_szGameDataPath[];         // 0xD6769C
+extern WORD         g_wGameServerIndex;         // 0xC82514
+extern BYTE*        g_pC82794;                  // 0xC82794 (DWORD +0xC4 gets bit 4)
+extern int          g_nC82540;                  // 0xC82540
+extern int          g_bDisplayWindowUpdate;     // 0xC82534
+extern DWORD        g_dwC82570;                 // 0xC82570
+// sub_426B00 (GS6): the value of the setting, NULL without one.
+const char* GameConfig_GetValue(const char* pszName);
+// sub_4B3960 (GS27) / sub_427050 (GS6): start-up steps after the server index.
+void GameInit_4B3960();
+void GameInit_427050();
+// The two start-up buffers 0xC66A04 (10000000 bytes) and 0xC66A18 (10000 bytes): pointer, two
+// positions, capacity.
+struct GAME_BUFFER
+{
+    BYTE*   pData;          // +00
+    int     nPos04;         // +04
+    int     nPos08;         // +08
+    int     nCapacity;      // +0C
+};
+extern GAME_BUFFER  g_GameBufferLarge;          // 0xC66A04
+extern GAME_BUFFER  g_GameBufferSmall;          // 0xC66A18
+// 0xD161F4 / 0xD16208 and sub_9757C0 (__stdcall), sub_676490 (in esi).
+extern BYTE         g_D161F4[];
+extern DWORD        g_dwD16208;
+void __stdcall GameInit_9757C0(BYTE* pObject);
+void GameInit_676490(BYTE* pObject);
+// Counter of the queries (the "DBQuery Count" monitor; summed by the 1 s job).
+extern volatile LONG g_lQueryCount;
+// sub_41D370 (GS5): every 10 s of the 1 s job.
+void Game_StoreQueryCounts();
+
+// ---------------------------------------------------------------------------------------------
+// Singletons of later parts (getter in the comment; every getter asserts without the object)
+
+class CPartyManager;            // 0xD6A990 sub_41BAA0 (GS4)
+class CFMarketManager;          // 0xD6A954 sub_41BAE0
+class CGuildManager;            // 0xD6A994 sub_41BAC0, vf1 Initialize
+class CTrainingCampManager;     // 0xD6A99C sub_41CEA0, vf1 Initialize, vf2 Clear
+class CSilkmall;                // 0xD6A9E4 sub_41D050
+class CFlagWorldManager;        // 0xD6A9F4 sub_41D090
+class CBattleArenaManager;      // 0xD6A9FC sub_41D0B0
+class CDisplayWindowGame;       // 0xD6A980 sub_41CEC0
+class CManager_D6A98C;          // 0xD6A98C sub_41CEE0
+class CManager_D6A9A0;          // 0xD6A9A0 sub_41CE80
+class CManager_D6A998;          // 0xD6A998 sub_41CE60
+class CManager_D6A950;          // 0xD6A950 sub_41BC80 (the overlapped job results)
+class CManager_D6A9B0;          // 0xD6A9B0
+class CManager_D6A9B4;          // 0xD6A9B4
+class CGameAI;                  // 0xD6A96C
+class CGuildWarManager;         // 0xD6A988
+
+CPartyManager*          GetSingleton_CPartyManager();
+CFMarketManager*        GetSingleton_CFMarketManager();
+CGuildManager*          GetSingleton_CGuildManager();
+CTrainingCampManager*   GetSingleton_CTrainingCampManager();
+CSilkmall*              GetSingleton_CSilkmall();
+CFlagWorldManager*      GetSingleton_CFlagWorldManager();
+CBattleArenaManager*    GetSingleton_CBattleArenaManager();
+CDisplayWindowGame*     GetSingleton_CDisplayWindowGame();
+CManager_D6A98C*        GetSingleton_D6A98C();
+CManager_D6A9A0*        GetSingleton_D6A9A0();
+CManager_D6A998*        GetSingleton_D6A998();
+CManager_D6A950*        GetSingleton_D6A950();
+extern CManager_D6A9B0* g_pManager_D6A9B0;
+extern CManager_D6A9B4* g_pManager_D6A9B4;
+extern CGameAI*         g_pGameAI;
+extern CGuildWarManager* g_pGuildWarManager;
+extern CDisplayWindowGame* g_pDisplayWindowGame;
+extern CTrainingCampManager* g_pTrainingCampManager;
+extern CLobby*          g_pLobby;               // 0xD6A900 (GS8)
+
+void GuildManager_Initialize(CGuildManager* pMgr);                  // vf1
+void TrainingCampManager_Initialize(CTrainingCampManager* pMgr);    // vf1
+void TrainingCampManager_Clear(CTrainingCampManager* pMgr);         // vf2
+// sub_644CB0: FALSE when the flag world cannot start.
+BOOL FlagWorldManager_Initialize(CFlagWorldManager* pMgr);
+// 0x5ECFD0 (a folded "return TRUE"): the overlapped message manager and the battle arena.
+BOOL OverlappedMsgManager_Create();
+BOOL BattleArenaManager_Initialize(CBattleArenaManager* pMgr);
+// sub_6157E0 (in eax), sub_5893E0 (skills), sub_829BE0 (security), sub_57FE70 (quests),
+// sub_62E980 (after the game worlds), sub_60C6C0, sub_60C610 (GS80).
+void Manager_D6A9B4_Initialize(CManager_D6A9B4* pMgr);
+void SkillSystem_Initialize();
+void SecurityManager_Initialize();
+void QuestManager_Initialize(Quest::CQuestManager* pMgr);
+void SiegeFortressMgr_OnGameWorldsCreated();
+void GameInit_60C6C0();
+void Game_Update60C610();
+// The siege fortress manager's vf1 (Initialize): FALSE on failure.
+BOOL SiegeFortressMgr_Initialize(CSiegeFortressMgr* pMgr);
+// sub_5F5B60: the game world instances (BYTE, 0 on failure).
+BYTE GameWorldMgr_Initialize(CGameWorldMgr* pMgr);
+// sub_5F7390 (in eax): the 300 ms pass of the game worlds.
+void GameWorldMgr_Update(CGameWorldMgr* pMgr);
+// The regions of a game world: the object +8 of the world holds them in a map at +0xC.
+class CRegion;
+const std::map<DWORD, CRegion*>* GameWorld_GetRegions(CGameWorld* pWorld);
+int Region_IsActive(CRegion* pRegion);                              // slot 11 (+0x2C)
+// sub_54B1D0 / sub_54B300: the AI system.
+BOOL GameAI_Initialize();
+void GameAI_Update(CGameAI* pAI);
+// sub_5B9840: the guild war state to everybody.
+void GuildWarManager_Broadcast();
+// sub_565C10 (__stdcall).
+void __stdcall DisplayWindowGame_Update(CDisplayWindowGame* pWindow);
+// GS8: CLobby::_RemoveStalePlayers_wrap (lobby in eax).
+void Lobby_RemoveStalePlayers(CLobby* pLobby, float fElapsed);
+// STL_tree_EraseSubtree_Proactor_wrap_2 (from CGame::Shutdown): clears a global map of the
+// game.
+void GameServer_ClearGlobalMap();
+// The game's schedule executor (NewSchedule::CScheduleExecutor::TickAllJobs of its object).
+void GameSchedule_TickAllJobs();
+// loc_580620: the quest scripts' pass (slot 0 of the object 0xC82578).
+void QuestManager_Update();
+// sub_93B220 is the server body list of the framework (g_pServerBodyList).
+
+// --- the town guard (InitializeGame) --- provided by GS6 / GS19 / GS125
+// sub_426760 (name in eax, reference data in esi): the reference object of the code name
+// (+0x08 ID, +0x19C, +0x1A0).
+const BYTE* GameReferenceData_FindObjByCodeName(CGameReferenceData* pRef,
+                                                const std::string& strCodeName);
+// The character data the guard is created with (sub_426690 ctor, sub_426440, sub_426570
+// dtor). Its size is fixed by GS6.
+class CCharData
+{
+public:
+    CCharData();
+    ~CCharData();
+    void Finish();                              // sub_426440
+
+    BYTE    m_ab[0x30];
+};
+// CDBConnPool_GetConnAt (0x4077F0, pool in ecx, index in esi), CDBTable::CreateBoundHelper
+// (0x9721E0, connection in edi) and the setters sub_426540 / sub_426510 / sub_4264E0 of the
+// bound values (helper in eax).
+class CDBBoundHelper;
+void* ShardDB_GetConnAt(CShardDB* pDB, int nIndex);
+CDBBoundHelper* DBTable_CreateBoundHelper(void* pConn);
+void DBBoundHelper_Reset(CDBBoundHelper* pHelper);                  // vf5 (+0x14)
+void DBBoundHelper_SetRefObjID(CDBBoundHelper* pHelper, DWORD dw);  // sub_426540
+void DBBoundHelper_Set426510(CDBBoundHelper* pHelper, DWORD dw);
+void DBBoundHelper_Set4264E0(CDBBoundHelper* pHelper, DWORD dw);
+// sub_485E70 (GS19, __cdecl): creates the NPC at the place.
+CGObjChar* GObjFactory_CreateNPC(DWORD dwPlace, CDBBoundHelper* pHelper, int nZero,
+                                 CCharData* pCharData, int nOne);
+// sub_426410 (GS6): TRUE when a battle arena kind is enabled in the shard info.
+struct sShardInfo;
+int ShardInfo_IsBattleArenaEnabled(const sShardInfo* pInfo);
+// sub_66F200 (middleman in esi): FALSE on failure.
+BOOL ServerEventMiddleman_Initialize(CServerEvent_Middleman* pMgr);
+// sub_94EAB0: a monitor value of the server window (record of 0x1C bytes, callback +0x18).
+struct GAME_MONITOR
+{
+    DWORD   adw[6];         // +00
+    BYTE    (*pfnRead)(GAME_MONITOR* pMonitor);   // +18 writes the float at +8
+};
+void ServerMonitor_Register(DWORD dwID, const char* pszName, GAME_MONITOR* pMonitor);
+// AgentServer_ReadUserCount: the "DBQuery Count" monitor.
+BYTE AgentServer_ReadUserCount(GAME_MONITOR* pMonitor);
+// GetTickCount_wrap_2 (in esi): the start of the slow pass (0xC669AC).
+void GameTick_Start(DWORD* pdwTick);
+
+// ---------------------------------------------------------------------------------------------
+// Provided by the silkmall part (CSilkmall, the singleton 0xD6A9E4): the shop entries the game
+// builds from the reference data at the start (sub_411B30 .. sub_411A80 are of this part).
+
+class CSilkmallItem;
+class CSilkmallChild;
+typedef std::map<DWORD, CSilkmallItem*> SilkmallItemMap;
+typedef std::map<DWORD, void*> SilkmallChildMap;
+// The members the build uses (the classes have vtables at +0).
+struct SILKMALL_VIEW
+{
+    void*               pVtbl;          // +00
+    SilkmallItemMap     mapItem;        // +04 by the WORD +8 of the reference entry
+};
+struct SILKMALL_ITEM_VIEW
+{
+    void*                           pVtbl;      // +00
+    const BYTE*                     pRef;       // +04 the reference entry
+    std::vector<CSilkmallChild*>    vecChild;   // +08
+    SilkmallChildMap                mapChild;   // +18 (sub_411AD0)
+};
+CSilkmallItem* Silkmall_CreateItem(CSilkmall* pMall);                       // vf1
+CSilkmallChild* SilkmallItem_CreateChild(CSilkmallItem* pItem);             // vf0
+void SilkmallChild_Init(CSilkmallChild* pChild, CSilkmallItem* pItem, DWORD dwID);  // vf2
+void SilkmallChild_OnBuilt(CSilkmallChild* pChild);                         // vf3
+// The reference entries: the map +0x170 of the reference data (entry: WORD +8 the key,
+// DWORD +0x28 skip when set, std::vector<DWORD> +0xAC the IDs of the children).
+const std::map<DWORD, const BYTE*>& GameReferenceData_GetSilkmallEntries(CGameReferenceData* pRef);
