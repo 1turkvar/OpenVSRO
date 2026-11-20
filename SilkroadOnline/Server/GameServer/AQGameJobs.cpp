@@ -1,5 +1,7 @@
 #include "GameServer/AQGameJobs.h"
 
+#include "GameServer/AQCharData.h"
+
 #include "ServerFramework/ServerDataExtern.h"
 #include "ServerCommon/ShardDB.h"
 #include "ServerCommon/TableKeeper.h"
@@ -271,4 +273,66 @@ bool AQ_BrutalQuery::Execute()
         return true;
     LogPrintf(0x2000000, "AQ_BrutalQuery::DB Query Error(%d): %s", nResult, m_strQuery.c_str());
     return false;
+}
+
+// ---------------------------------------------------------------------------------------------
+// AQ_COSManipulator
+
+void AQ_COSManipulator::ReleaseId()
+{
+    COverlapJob::ReleaseId();
+    m_dw2C = 0;
+    m_n28 = -1;
+    m_adw30[2] = 0;
+    m_adw30[3] = 0;
+    m_adw30[0] = 0;
+    m_adw30[1] = 0;
+    m_adw84[1] = 0;
+    m_adw84[2] = 0;
+    m_list78.clear();
+    m_str5C.clear();
+    m_vec180.erase(m_vec180.begin(), m_vec180.end());
+    m_Data.Release();
+}
+
+bool AQ_COSManipulator::OnComplete()
+{
+    if (!m_dw2C)
+    {
+        BSAssertFail();
+        return true;
+    }
+    CGObjChar* pChar = Game_FindObjectByID(m_dw2C);
+    if (pChar)
+        GObjPC_OnCharDataLoaded((CGObjPC*)pChar, this, TRUE);
+    return true;
+}
+
+bool AQ_COSManipulator::OnFail()
+{
+    if (!m_dw2C)
+    {
+        BSAssertFail();
+        return true;
+    }
+    CGObjChar* pChar = Game_FindObjectByID(m_dw2C);
+    if (pChar)
+        GObjPC_OnCharDataLoaded((CGObjPC*)pChar, this, FALSE);
+    return true;
+}
+
+void AQ_COSManipulator::OnPost()
+{
+    if (!m_dw2C)
+        BSAssertFail();
+    CGObjChar* pChar = Game_FindObjectByID(m_dw2C);
+    if (pChar)
+        GObjChar_Slot342(pChar, 1);
+}
+
+void AQ_COSManipulator::OnUnpost()
+{
+    CGObjChar* pChar = Game_FindObjectByID(m_dw2C);
+    if (pChar && GObjChar_IsPC(pChar) && *(DWORD*)((BYTE*)pChar + 8) == m_dw2C)
+        GObjChar_Slot342(pChar, 0);
 }

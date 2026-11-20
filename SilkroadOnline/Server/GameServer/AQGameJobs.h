@@ -24,13 +24,18 @@ public:
     // sub_43C9C0 (deleting vf00 0x446510): the members only (no ReleaseId).
     virtual ~AQ_COSManipulator() {}                                         // 0
 
-    // vf02 0x440080, vf06 0x440870, vf07 0x441180, vf08 0x4411c0, vf09 0x440800,
-    // vf10 0x440830 (GS10).
+    // AQ_COSManipulator::vf02 (0x440080): the values, the list, the string +5C, the vector
+    // and the COS data (CharData::Release).
     virtual void ReleaseId();                                               // 2
+    // Pending (GS10 budget): vf06 0x440870.
     virtual bool Execute();                                                 // 6
+    // AQ_COSManipulator::vf07 (0x441180) / vf08 (0x4411c0): the object m_dw2C gets the answer
+    // (slot 373). Always true.
     virtual bool OnComplete();                                              // 7
     virtual bool OnFail();                                                  // 8
+    // AQ_COSManipulator::vf09 (0x440800): the object m_dw2C busy (slot 342 1).
     virtual void OnPost();                                                  // 9
+    // AQ_COSManipulator::vf10 (0x440830): a player m_dw2C free again (slot 342 0).
     virtual void OnUnpost();                                                // 10
 
 public:
