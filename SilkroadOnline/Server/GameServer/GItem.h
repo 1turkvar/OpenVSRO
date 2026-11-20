@@ -302,3 +302,100 @@ inline BOOL TypeID_IsCashItem(const WORD* pwTypeID)
     WORD wTypeID = *pwTypeID;
     return !(wTypeID & 2) && (wTypeID & 0x1C) == 0xC && (wTypeID & 1);
 }
+
+// ---------------------------------------------------------------------------------------------
+// Provided by GS21: CGItem (vftable 0xAE9384, 325 slots, 0x190 bytes) and CGItemContainer
+// (vftable 0xAE9934). Provisional declaration of what the derived items of GS22 use; the layout
+// follows CGItem::ctor 0x48F750 / dtor 0x48F800 and slots 319 .. 322. GS21's classes replace
+// this block (argument types of the new slots 300 .. 324 are neutral where GS22 does not call
+// them).
+
+#include "GameServer/GObj.h"
+
+class CGObjPC;
+class CharData;
+
+class CGItem : public CGObj
+{
+public:
+    CGItem();                                               // 0x48F750
+    virtual ~CGItem();                                      // 0x48F800
+
+    virtual void Reset();                                   // 0 (sub_48F8A0)
+    virtual void Update(float fElapsed);                    // 211
+    virtual BOOL Initialize(DWORD dwWorldLayer, DWORD dwGameID, CInstanceObj* pRecord,
+                            DWORD dwArg4, DWORD dwArg5);    // 212
+    virtual void Release();                                 // 214
+    virtual void WriteToStream(CByteStream* pStream, int nMode); // 294
+
+    virtual BOOL vf300() = 0;                               // 300
+    virtual void vf301(WORD* pwResult) = 0;                 // 301
+    virtual void vf302(WORD* pwResult) = 0;                 // 302
+    virtual CharData* vf303() { return NULL; }              // 303
+    virtual void vf304(std::vector<CharData>* pvecData) {}  // 304
+    virtual void vf305() {}                                 // 305
+    virtual WORD vf306(DWORD* pdwResult, int nArg2, int nArg3); // 306
+    virtual void vf307(int nArg1, WORD* pwResult, int nArg3); // 307
+    virtual void vf308(int nArg1, WORD* pwResult, int nArg3); // 308
+    virtual BOOL vf309(DWORD dwArg1, DWORD dwArg2, DWORD dwArg3, DWORD dwArg4); // 309
+    virtual int vf310(BYTE byArg1, int nArg2);              // 310
+    virtual int vf311(DWORD dwArg1, DWORD dwArg2);          // 311
+    virtual int vf312(DWORD dwArg1);                        // 312
+    virtual int vf313(DWORD dwArg1);                        // 313
+    virtual BOOL vf314() = 0;                               // 314
+    virtual BOOL vf315() = 0;                               // 315
+    virtual BOOL vf316() { return TRUE; }                   // 316
+    virtual WORD vf317(CGObjPC* pPC, BYTE bySlot);          // 317
+    virtual BOOL vf318(CGItem* pOther) { return FALSE; }    // 318
+    virtual __int64 vf319();                                // 319 the serial (record +0xC0)
+    virtual void vf320(__int64 nSerial);                    // 320
+    virtual void vf321(CGObjPC* pOwner);                    // 321
+    virtual void vf322(DWORD dwValue);                      // 322
+    virtual BOOL vf323() { return FALSE; }                  // 323
+    virtual BOOL vf324();                                   // 324
+
+    CInstanceItem* GetItemRecord() { return (CInstanceItem*)m_pRecord; }
+
+public:
+    CGObjPC*        m_pOwner;           // +14C slot 321
+    DWORD           m_dw150;            // +150
+    DWORD           m_dwOwnerGameID;    // +154 slot 321 (owner +8)
+    DWORD           m_dw158;            // +158
+    DWORD           m_dw15C;            // +15C slot 322
+    DWORD           m_dw160;            // +160
+    DWORD           m_dw164;            // +164
+    __int64         m_nPrevSerial;      // +168 slot 320
+    std::string     m_str170;           // +170
+    BYTE            m_by18C;            // +18C m_pLifeState points here
+    BYTE            m_by18D;            // +18D
+    BYTE            m_pad18E[2];        // +18E
+};
+
+C_ASSERT(FIELD_OFFSET(CGItem, m_pOwner) == 0x14C);
+C_ASSERT(FIELD_OFFSET(CGItem, m_nPrevSerial) == 0x168);
+C_ASSERT(FIELD_OFFSET(CGItem, m_str170) == 0x170);
+C_ASSERT(sizeof(CGItem) == 0x190);
+
+class CGItemContainer : public CGItem
+{
+public:
+    CGItemContainer();                                      // 0x492A00
+    virtual ~CGItemContainer();                             // sub_492A80 (deleting 0x495680)
+
+    virtual void Reset();                                   // 0 (sub_49A990)
+    virtual BOOL Initialize(DWORD dwWorldLayer, DWORD dwGameID, CInstanceObj* pRecord,
+                            DWORD dwArg4, DWORD dwArg5);    // 212
+    virtual void Release();                                 // 214
+    virtual CGObj* CloneItem(const DWORD* pdwPlace);        // 216
+    virtual void WriteToStream(CByteStream* pStream, int nMode) = 0; // 294
+    virtual BOOL vf300() { return FALSE; }                  // 300
+    virtual void vf301(WORD* pwResult);                     // 301 (sub_49A140)
+    virtual void vf302(WORD* pwResult);                     // 302 (sub_49A140)
+    virtual WORD vf306(DWORD* pdwResult, int nArg2, int nArg3) = 0; // 306
+    virtual void vf307(int nArg1, WORD* pwResult, int nArg3) = 0; // 307
+    virtual BOOL vf314() { return TRUE; }                   // 314
+    virtual BOOL vf315() { return TRUE; }                   // 315
+    virtual void vf321(CGObjPC* pOwner);                    // 321
+};
+
+C_ASSERT(sizeof(CGItemContainer) == 0x190);
