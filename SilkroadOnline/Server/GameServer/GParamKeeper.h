@@ -222,6 +222,11 @@ class CParamKeeper
 public:
     // sub_4B33E0 (__stdcall): the list, then the table is cleared.
     CParamKeeper();
+    // sub_4A6640 (__stdcall; CGObjChar::dtor): Reset, then the list.
+    ~CParamKeeper()
+    {
+        Reset();
+    }
 
     // sub_4B3450 (keeper in eax, owner in ecx; CGObjChar::vf212): TRUE.
     BYTE Init(CGObjChar* pOwner)

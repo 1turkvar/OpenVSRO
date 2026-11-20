@@ -127,6 +127,11 @@ public:
 
     // sub_4A40C0 (manager in eax): the slots, the handlers; slots 12, 23 and 25 .. 31 get none.
     CGCharAbnormalStatusMgr();
+    // sub_4A41E0 (CGObjChar::dtor, GS25): Reset.
+    ~CGCharAbnormalStatusMgr()
+    {
+        Reset();
+    }
 
     // sub_4A41F0 (manager in edi, __stdcall; CGObjChar::vf212): the slot indexes and the owner.
     void Init(CGObjChar* pOwner);

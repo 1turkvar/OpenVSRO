@@ -255,8 +255,8 @@ inline int GStorage_GetSlotCount(CGStorage* pStorage)
 // sub_4B8000 (CGStorage::GetItem): GStorage_GetItem, GStorage.h. sub_4B7AE0 (the update is one
 // that the item log records): GStorage_CheckType, GStorage.h.
 
-// Provided by GS25: sub_4A6A50 (type in eax), the operation object of the storage type; NULL
-// (asserted) for an unknown type.
+// sub_4A6A50 (type in eax; GObjChar.cpp): the operation object of the storage type (-1 .. 6);
+// NULL (asserted) for an unknown type.
 CGStorageOP* GStorageOP_GetByType(int nType);
 
 // The CGItem slots the operations call (304 vf304, 312 vf312 split, 314 vf314 stack count,

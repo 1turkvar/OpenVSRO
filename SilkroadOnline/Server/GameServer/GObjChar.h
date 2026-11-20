@@ -10,6 +10,8 @@
 #include "GameServer/AsyncJob.h"
 #include "GameServer/GCharAbnormalStatusMgr.h"     // Provided by GS24 (branch wt/gs24)
 #include "GameServer/GObjMobile.h"                 // Provided by GS20b (branch wt/gs20b)
+#include "GameServer/GParamKeeper.h"
+#include "GameServer/GStorage.h"
 #include "GameServer/ObjRelation.h"
 #include "GameServer/ScheduledCallbackerM.h"
 
@@ -77,32 +79,8 @@ C_ASSERT(sizeof(GOBJ_PARTY_SHARE) == 0x16);
 // ---------------------------------------------------------------------------------------------
 // The parts of a character owned by other dumps (declared here with what this part calls).
 
-// Provided by GS27: the parameter block of a character (+0x1EC, 0x814 bytes; ctor sub_4B33E0,
-// Init sub_4B3450, Release sub_4B3460, Get sub_4B3740 = GObjChar_GetRefParam of GObjExtern.h,
-// Set sub_4B3510 / Remove sub_4B3570 = ParamBlock_Set / ParamBlock_Remove of GS24, Reset
-// sub_4B3780). Its destructor (sub_4A6640) is GS25's.
-class CGCharParamBlock
-{
-public:
-    CGCharParamBlock();                                     // sub_4B33E0 (block in eax)
-    // sub_4A6640 (__stdcall): Release, then the list +0x804.
-    ~CGCharParamBlock()
-    {
-        Release();
-    }
-
-    void Init(CGObjChar* pOwner);                           // sub_4B3450 (block in eax)
-    void Release();                                         // sub_4B3460 (__stdcall)
-    void Reset();                                           // sub_4B3780 (__stdcall)
-
-public:
-    BYTE                m_ab000[0x804];     // +000
-    std::list<DWORD>    m_list804;          // +804 (element type: GS27)
-    DWORD               m_dw810;            // +810
-};
-
-C_ASSERT(FIELD_OFFSET(CGCharParamBlock, m_list804) == 0x804);
-C_ASSERT(sizeof(CGCharParamBlock) == 0x814);
+// CParamKeeper (+0x1EC, 0x814 bytes): GParamKeeper.h. CGStorage (+0x1C10 / +0x1C34, 0x24
+// bytes each): GStorage.h.
 
 // Provided by GS62: the skill block of a character (+0xA30, 0x300 bytes).
 class CGCharSkillBlock
@@ -129,9 +107,7 @@ public:
 C_ASSERT(FIELD_OFFSET(CGCharSkillBlock, m_pCasting) == 0x1D8);
 C_ASSERT(sizeof(CGCharSkillBlock) == 0x300);
 
-// sub_5A1A20 (chance in eax, block in edx, flags in ecx; GS24's SkillBlock_Roll): TRUE when the
-// roll succeeds.
-BOOL SkillBlock_Roll(int nChance, void* pBlock, DWORD dwFlags);
+// sub_5A1A20 SkillBlock_Roll: GCharAbnormalStatusMgr.h.
 
 // Provided by GS26: CGCharAutoCommandActor (+0x1BC0, 0x34 bytes) and CGCharAutoNavigator
 // (+0x1BF4, 0x1C bytes) of a character.
@@ -164,25 +140,6 @@ public:
     BYTE                m_ab04[0x18];       // +04
 };
 C_ASSERT(sizeof(CGCharAutoNavigator) == 0x1C);
-
-// Provided by GS27 / GS28: CGStorage (0x24 bytes in a character; +0x14 the owner).
-class CGStorage
-{
-public:
-    CGStorage();                                            // sub_4B74E0
-    ~CGStorage();                                           // CGStorage::dtor
-
-    void Clear();                                           // sub_4B75D0 (__stdcall)
-    void* GetSlot(int nSlot);                               // sub_4B8000
-    void* GetFirst(int nZero);                              // sub_4B8970
-    void* FindItem(void* pArg, int nSlot);                  // sub_4B90D0
-
-    BYTE                m_ab00[0x14];       // +00
-    CGObjChar*          m_pOwner;           // +14
-    BYTE                m_ab18[0x0C];       // +18
-};
-C_ASSERT(FIELD_OFFSET(CGStorage, m_pOwner) == 0x14);
-C_ASSERT(sizeof(CGStorage) == 0x24);
 
 // The bits of the dirty flags +0xA0E (sub_4A87D0 ORs its argument; slot 211 calls slot 313 while
 // set, 0x100: the abnormal states changed).
@@ -342,12 +299,14 @@ public:
     // CGObjChar::vf348 (0x4AA340)
     virtual void vf348(BYTE byValue);                       // 348
     virtual int vf349(DWORD dwArg1) { return 1; }           // 349 (0x677A00)
-    // CGObjChar::vf350 .. vf354 (0x4A68E0 .. 0x4A6930): the two storages of the character.
-    virtual void* GetStorage1Slot(int nSlot);               // 350
-    virtual void* GetStorage1First();                       // 351
+    // CGObjChar::vf350 .. vf354 (0x4A68E0 .. 0x4A6930): the two storages of the character:
+    // the item of a slot (sub_4B8000 CGStorage::GetItem) and GStorage_ItemExists (sub_4B8970)
+    // from slot 0.
+    virtual CGItem* GetStorage1Item(int nSlot);             // 350
+    virtual BOOL Storage1ItemExists();                      // 351
     virtual int vf352(DWORD dwArg1) { return 1; }           // 352 (0x677A00)
-    virtual void* GetStorage2Slot(int nSlot);               // 353
-    virtual void* GetStorage2First();                       // 354
+    virtual CGItem* GetStorage2Item(int nSlot);             // 353
+    virtual BOOL Storage2ItemExists();                      // 354
     // CGObjChar::vf355 (0x4A98A0)
     virtual int vf355(int nArg, BYTE byValue);              // 355
     virtual int vf356(DWORD dwArg1);                        // 356 GS45 (0x5299E0)
@@ -469,7 +428,7 @@ public:
     CScheduledCallbackerM<CGObjChar>    m_Scheduler;        // +18C
     CGObjRelationMgr                    m_RelationMgr;      // +1A0
     CAsyncJobMgr                        m_AsyncJobMgr;      // +1D8
-    CGCharParamBlock                    m_Param;            // +1EC
+    CParamKeeper                        m_Param;            // +1EC
     int                                 m_nLastHP;          // +A00 slot 313
     int                                 m_nLastMP;          // +A04
     DWORD                               m_dwLastAbnormal;   // +A08
@@ -526,8 +485,8 @@ C_ASSERT(sizeof(CGObjChar) == 0x1CA0);
 
 // sub_4A69B0 (name in esi, __stdcall item): the CreaterName column of the item record.
 void GItem_SetCreaterName(const char* pszName, CGItem* pItem);
-// sub_4A6A50 (type in eax): the static storage operator of the type (-1 .. 6).
-CGStorageOP* GStorageOP_Get(int nType);
+// sub_4A6A50: GStorageOP_GetByType (GStorageOP.h).
+
 // sub_4A8200 (player in edi, object in esi): the same object, or a player and its COS.
 BOOL GObjChar_IsSelfOrOwnCOS(CGObjChar* pPC, CGObjChar* pObj);
 // sub_4A8D90 (__cdecl): TypeID1 .. 4 of wFilter (0: any) match wTypeID.
@@ -541,8 +500,8 @@ WORD GObjChar_FindTarget(DWORD dwTargetID, CGObjChar* pChar, CGObjChar** ppTarge
 // character (or a pet for its owner) may pick up; the callers read *pwResult (1: yes).
 BOOL GObjChar_CanPickItem(DWORD dwItemID, CGObjChar* pChar, WORD* pwResult, float fRange,
                           CGObj** ppItem);
-// sub_4AB370 (character in edx, argument in ecx, slot in eax): sub_4B90D0 of the first storage.
-void* GObjChar_FindStorage1Item(CGObjChar* pChar, void* pArg, int nSlot);
+// sub_4AB370: GObjChar_ApplySetItemOptLevel2ThisGroup (GItemEquip.h).
+
 // sub_4AB100 (flag in eax, __stdcall character and object; sub_5829D0, sub_5830B0): adds or
 // removes an object that changes the character (its +0x304: mask, level).
 void GObjChar_SetModifier(BOOL bAdd, CGObjChar* pChar, void* pObj);
@@ -558,11 +517,8 @@ class CSiegeFortressMgr;
 class CDBTable;
 class CDBRecord;
 
-// CGObjCOS +0x1CD8 (also read through a player in sub_4A8200): the owner of a COS.
-inline CGObjChar* GObjCOS_GetOwner(CGObjChar* pCOS)
-{
-    return *(CGObjChar**)((BYTE*)pCOS + 0x1CD8);
-}
+// CGObjCOS +0x1CD8 (also read through a player in sub_4A8200), the owner of a COS:
+// GObjCOS_GetOwner (LogBuilder.h).
 // CGObjPC::vf424 / vf425 (0x4ED120 / 0x4ED160), the share slots of a player: 425 fills the
 // share of the party for the event ID (TRUE: shared), 424 gets the next member index of kind 0.
 void GObjPC_Slot424(CGObjChar* pPC, DWORD dwEventID, BYTE byNext, DWORD dwShare02);

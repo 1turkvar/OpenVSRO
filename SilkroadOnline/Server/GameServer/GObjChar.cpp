@@ -25,6 +25,8 @@
 #include "GameServer/AQGameJobs.h"
 #include "GameServer/GMsgFilter.h"
 #include "GameServer/GObjExtern.h"
+#include "GameServer/GStorageOP.h"
+#include "GameServer/LogBuilder.h"
 #include "GameServer/FleaMarket.h"
 #include "ServerCommon/ByteStream.h"
 #include "ServerCommon/InstanceRecords.h"
@@ -148,7 +150,7 @@ void CGObjChar::Release()
         m_pCmdSource = NULL;
     }
     m_AsyncJobMgr.Clear();
-    m_Param.Release();
+    m_Param.Reset();
     m_SkillBlock.Release();
     m_RelationMgr.Release();
     m_AbnormalStatus.Reset();
@@ -753,8 +755,8 @@ void CGObjChar::SetMotionState(BYTE byState, BYTE byNext, float fTime)
     if (IsPC())
     {
         float fValue = (byState == 4) ? 8.0f : 0.8f;
-        ParamBlock_Set(25, &m_Param, 0, 2, fValue);
-        ParamBlock_Set(26, &m_Param, 0, 2, fValue);
+        ParamKeeper_SetEntry(25, &m_Param, 0, (void*)2, fValue);
+        ParamKeeper_SetEntry(26, &m_Param, 0, (void*)2, fValue);
     }
     if (byNext != 0xFF && fTime > 0.0f)
     {
@@ -773,7 +775,7 @@ void CGObjChar::SetMotionState(BYTE byState, BYTE byNext, float fTime)
 void CGObjChar::vf345()
 {
     vf346(1);
-    m_Param.Reset();
+    m_Param.Update();
     UpdateSpeed();
 }
 
@@ -792,24 +794,24 @@ void CGObjChar::vf348(BYTE byValue)
         m_SkillBlock.Stop(0);
 }
 
-void* CGObjChar::GetStorage1Slot(int nSlot)
+CGItem* CGObjChar::GetStorage1Item(int nSlot)
 {
-    return m_Storage1.GetSlot(nSlot);
+    return m_Storage1.GetItem(nSlot);
 }
 
-void* CGObjChar::GetStorage1First()
+BOOL CGObjChar::Storage1ItemExists()
 {
-    return m_Storage1.GetFirst(0);
+    return GStorage_ItemExists(&m_Storage1, 0);
 }
 
-void* CGObjChar::GetStorage2Slot(int nSlot)
+CGItem* CGObjChar::GetStorage2Item(int nSlot)
 {
-    return m_Storage2.GetSlot(nSlot);
+    return m_Storage2.GetItem(nSlot);
 }
 
-void* CGObjChar::GetStorage2First()
+BOOL CGObjChar::Storage2ItemExists()
 {
-    return m_Storage2.GetFirst(0);
+    return GStorage_ItemExists(&m_Storage2, 0);
 }
 
 BOOL CGObjChar::vf360()
@@ -1064,15 +1066,15 @@ void CGObjChar::ApplyHwanBonus(DWORD dwKind, float fValue)
     if (dwKind == HWAN_BONUS_DAMAGE)
     {
         float fNegative = -fValue;
-        ParamBlock_Set(174, &m_Param, 2, 3, fNegative);
-        ParamBlock_Set(175, &m_Param, 2, 3, fNegative);
-        ParamBlock_Set(176, &m_Param, 2, 3, fNegative);
-        ParamBlock_Set(177, &m_Param, 2, 3, fNegative);
+        ParamKeeper_SetEntry(174, &m_Param, 2, (void*)3, fNegative);
+        ParamKeeper_SetEntry(175, &m_Param, 2, (void*)3, fNegative);
+        ParamKeeper_SetEntry(176, &m_Param, 2, (void*)3, fNegative);
+        ParamKeeper_SetEntry(177, &m_Param, 2, (void*)3, fNegative);
     }
     else if (dwKind == HWAN_BONUS_SPEED)
     {
-        ParamBlock_Set(23, &m_Param, 3, 0, fValue);
-        ParamBlock_Set(24, &m_Param, 3, 0, fValue);
+        ParamKeeper_SetEntry(23, &m_Param, 3, (void*)0, fValue);
+        ParamKeeper_SetEntry(24, &m_Param, 3, (void*)0, fValue);
     }
     UpdateSpeed();                                                      // sub_4AB030
 }
@@ -1088,8 +1090,8 @@ void CGObjChar::RemoveHwanBonus(DWORD dwKind)
     }
     else if (dwKind == HWAN_BONUS_SPEED)
     {
-        ParamBlock_Set(23, &m_Param, 3, 0, 100.0f);
-        ParamBlock_Set(24, &m_Param, 3, 0, 100.0f);
+        ParamKeeper_SetEntry(23, &m_Param, 3, (void*)0, 100.0f);
+        ParamKeeper_SetEntry(24, &m_Param, 3, (void*)0, 100.0f);
         UpdateSpeed();
     }
 }
@@ -1131,7 +1133,7 @@ BOOL CGObjChar::SetBodyMode(BYTE byArg1, BYTE byArg2, float fArg3, DWORD dwArg4)
         }
     }
     if (byMode == 1 && byFlag == 1)
-        ParamBlock_Set(189, &m_Param, 0, 3, 0.3f);
+        ParamKeeper_SetEntry(189, &m_Param, 0, (void*)3, 0.3f);
     if (m_pLifeState[5] == 1 && byFlag != 1)
         ParamBlock_Remove(&m_Param, 189, 3);
     pLifeState = m_pLifeState;
@@ -1395,7 +1397,7 @@ void GItem_SetCreaterName(const char* pszName, CGItem* pItem)
     GItemRecord_SetCreaterName(pItem, strName);                         // sub_42FC40
 }
 
-CGStorageOP* GStorageOP_Get(int nType)
+CGStorageOP* GStorageOP_GetByType(int nType)
 {
     switch (nType)
     {
@@ -1430,11 +1432,6 @@ BOOL GObjChar_IsSelfOrOwnCOS(CGObjChar* pPC, CGObjChar* pObj)
     if (pPC->IsCOS() && pObj->IsPC() && GObjCOS_GetOwner(pPC) == pObj)
         return TRUE;
     return FALSE;
-}
-
-void* GObjChar_FindStorage1Item(CGObjChar* pChar, void* pArg, int nSlot)
-{
-    return pChar->m_Storage1.FindItem(pArg, nSlot);
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -1844,7 +1841,7 @@ void CGObjChar::RollStorageState(const int* pnArgs)
         bySlot = 7;
     else
         return;
-    BYTE* pItem = (BYTE*)m_Storage1.GetSlot(bySlot);
+    BYTE* pItem = (BYTE*)m_Storage1.GetItem(bySlot);
     if (!pItem)
         return;
     // The durability (Data) of the item's record.
