@@ -52,3 +52,10 @@ void SetWinHelpHandCursor(HWND hWnd, UINT uSetImage, HCURSOR& hCursor, UINT nDir
     if (hModule)
         FreeLibrary(hModule);
 }
+
+LRESULT SetStateAndRedraw(HWND hWnd, BOOL& bState)
+{
+    bState = TRUE;
+    ::InvalidateRect(hWnd, NULL, TRUE);
+    return 0;
+}

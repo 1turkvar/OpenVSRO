@@ -192,12 +192,10 @@ void CDivisionInfoButton::OnClose()
     CButton::OnClose();
 }
 
-// 0x452b00 is shared with another class's handler by identical code folding.
+// 0x452b00, the same function as CToolBarButton::OnMouseHover.
 LRESULT CDivisionInfoButton::OnSelect(WPARAM, LPARAM)
 {
-    m_bSelected = TRUE;
-    ::InvalidateRect(m_hWnd, NULL, TRUE);
-    return 0;
+    return SetStateAndRedraw(m_hWnd, m_bSelected);
 }
 
 LRESULT CDivisionInfoButton::OnDeselect(WPARAM, LPARAM)

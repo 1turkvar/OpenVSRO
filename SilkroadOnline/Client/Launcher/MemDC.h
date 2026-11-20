@@ -62,3 +62,8 @@ void TrackMouseHover(HWND hWnd, BOOL& bTracking);
 // 106 on current Windows: hCursor stays NULL and the controls' WM_SETCURSOR handlers hide the
 // mouse pointer.
 void SetWinHelpHandCursor(HWND hWnd, UINT uSetImage, HCURSOR& hCursor, UINT nDirSize);
+
+// 0x452b00: bState = TRUE and the whole window is invalidated; returns 0. The message handler
+// of two classes in the original (CDivisionInfoButton's DIVISION_WM_SELECT, CToolBarButton's
+// WM_MOUSEHOVER), folded into one function by the linker; both call this.
+LRESULT SetStateAndRedraw(HWND hWnd, BOOL& bState);
