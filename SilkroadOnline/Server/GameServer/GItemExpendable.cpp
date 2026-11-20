@@ -2,7 +2,12 @@
 
 #include <math.h>
 
+#include <strsafe.h>
+
 #include "BSLib/BSDebug.h"
+#include "BSLib/Util/DateTimeUtil.h"
+#include "BSNet/IBSNet.h"
+#include "ServerFramework/MassiveMsg.h"
 #include "ServerFramework/ServerDataExtern.h"
 #include "ServerCommon/InstanceRecords.h"
 #include "ServerCommon/RefDataObj.h"
@@ -16,6 +21,13 @@
 #include "GameServer/LogBuilder.h"
 #include "GameServer/GObjFactory.h"
 #include "GameServer/OpenMarket.h"
+#include "GameServer/AsyncJob.h"
+#include "GameServer/AQSiege.h"
+#include "GameServer/AQCharData.h"
+#include "GameServer/GameMath.h"
+#include "GameServer/GItemExpendableUse.h"
+#include "GameServer/GameRefDataLookup.h"
+#include "GameServer/PCStaticAvatar.h"
 
 namespace
 {
@@ -598,8 +610,9 @@ void CGItemExpendable::UseGuildItem(WORD* pwResult, CMsg* pMsg)
             return;
         }
         BYTE byLevel = pOwner->GetLevel();
-        const BYTE* pMercenary = RefMercenary_Find(
-            (BYTE*)GetSingleton_CGameReferenceData() + 0x8DC, strCodeName, byLevel);
+        const BYTE* pMercenary = (const BYTE*)RefValueListMap_Get(
+            strCodeName,
+            (RefValueListMap*)((BYTE*)GetSingleton_CGameReferenceData() + 0x8DC), byLevel);
         if (!pMercenary)
         {
             *pwResult = 0x1811;
@@ -773,4 +786,796 @@ BOOL CGItemExpendable::CheckSiegeAuthority(BYTE byMode, WORD* pwResult, const Re
         return FALSE;
     }
     return TRUE;
+}
+
+// ---------------------------------------------------------------------------------------------
+// The scrolls (slot 307) and the siege items
+
+namespace
+{
+
+// The first DWORD of the world position of an object (slot 5), as the world manager takes it.
+inline DWORD GItemExpendable_WorldRegion(CGObj* pObj)
+{
+    GOBJ_POSITION pos;
+    return *(const DWORD*)pObj->GetWorldID(&pos);
+}
+
+inline const GOBJ_PLACE* GItemExpendable_Place(CGObj* pObj)               // +0x7C
+{
+    return (const GOBJ_PLACE*)((const BYTE*)pObj + 0x7C);
+}
+
+// The target of a siege guard / object item: fortress ID, region, position.
+struct SIEGE_ITEM_TARGET
+{
+    DWORD   dwFortressID;
+    WORD    wRegionID;
+    float   afPos[3];
+};
+
+inline void GItemExpendable_ReadSiegeTarget(CMsg* pMsg, SIEGE_ITEM_TARGET* pTarget)
+{
+    pTarget->afPos[0] = 0.0f;
+    pTarget->afPos[1] = 0.0f;
+    pTarget->afPos[2] = 0.0f;
+    pTarget->dwFortressID = 0;
+    pTarget->wRegionID = 0;
+    pMsg->Read(pTarget->dwFortressID);
+    pMsg->Read(pTarget->wRegionID);
+    pMsg->Read(pTarget->afPos[0]);
+    pMsg->Read(pTarget->afPos[1]);
+    pMsg->Read(pTarget->afPos[2]);
+}
+
+// The distance from the owner to pPos in *pwRegion is not over wRange.
+inline BOOL GItemExpendable_IsInRange(CGObj* pOwner, const float* pPos, const WORD* pwRegion,
+                                      WORD wRange)
+{
+    const GOBJ_PLACE* pPlace = GItemExpendable_Place(pOwner);
+    float afFrom[3];
+    afFrom[0] = pPlace->x;
+    afFrom[1] = pPlace->y;
+    afFrom[2] = pPlace->z;
+    WORD wOwnerRegion;
+    float afOffset[3];
+    Region_GetOffsetXZ(afOffset, afFrom, pPos, pOwner->GetRegionID(&wOwnerRegion), pwRegion);
+    float fSquare = afOffset[1] * afOffset[1] + afOffset[0] * afOffset[0] +
+                    afOffset[2] * afOffset[2];
+    double dDistance = sqrt(fSquare);
+    return !((double)(int)wRange < dDistance);
+}
+
+// sub_49DC80 / sub_49E0B0: 0x18D8 out of the item's Range, 0x18D9 when the position is refused.
+BOOL GItemExpendable_CheckSiegeTarget(CGObj* pOwner, const SIEGE_ITEM_TARGET& target,
+                                      const RefObjItem* pRef, WORD* pwResult)
+{
+    float afPos[3];
+    afPos[0] = target.afPos[0];
+    afPos[1] = target.afPos[1];
+    afPos[2] = target.afPos[2];
+    WORD wRegion = target.wRegionID;
+    if (!GItemExpendable_IsInRange(pOwner, afPos, &wRegion, pRef->Range))
+    {
+        *pwResult = 0x18D8;
+        return FALSE;
+    }
+    GOBJ_PLACE place;
+    place.wRegionID = target.wRegionID;
+    place.x = afPos[0];
+    place.y = afPos[1];
+    place.dw00 = 0;
+    place.dw04 = 0;
+    place.z = afPos[2];
+    DWORD dwResult = GameObjIDAllocator_ResolveMove(
+        g_pCC387C, 0, 1, (GOBJ_PLACE*)GItemExpendable_Place(pOwner), &place, 0, NULL);
+    if ((dwResult & 0x10000000) || (dwResult & 1))
+    {
+        *pwResult = 0x18D9;
+        return FALSE;
+    }
+    return TRUE;
+}
+
+// The object of Params[0].Desc: NULL (5) for an empty or "xxx" name.
+const BYTE* GItemExpendable_FindParamObj(const RefObjItem* pRef, WORD* pwResult)
+{
+    const std::string& strCodeName = pRef->Params[0].Desc;
+    if (strCodeName.size())
+    {
+        if (!Util_StrCmpNoCase(strCodeName.c_str(), "xxx"))
+        {
+            *pwResult = 5;
+            return NULL;
+        }
+        const BYTE* pObj =
+            GameReferenceData_FindObjByCodeName(GetSingleton_CGameReferenceData(), strCodeName);
+        if (pObj)
+            return pObj;
+    }
+    *pwResult = 5;
+    return NULL;
+}
+
+} // namespace
+
+void CGItemExpendable::vf307(CMsg* pMsg, WORD* pwResult, DWORD dwArg3)
+{
+    CGObj* pOwner = GObj_Cast(m_pOwner);
+    if (pOwner->m_pLifeState[0x11] != 1)
+    {
+        *pwResult = 0x186B;
+        return;
+    }
+    const RefObjItem* pRef;
+    WORD wTypeID;
+    switch (*GetTID(&wTypeID) >> 11)
+    {
+    case 1:
+        pRef = static_cast<const RefObjItem*>(GItemExpendable_Record(this)->m_pRefObj);
+        *pwResult = GItemExpendable_UseResurrectScroll(m_pOwner, pRef->Params[0].Param,
+                                                       pRef->Params[1].Param,
+                                                       &pRef->Params[2].Desc,
+                                                       &pRef->Params[3].Desc);
+        return;
+    case 2:
+        break;
+    case 3:
+        pRef = static_cast<const RefObjItem*>(GItemExpendable_Record(this)->m_pRefObj);
+        *pwResult = GItemExpendable_UseReturnScroll(pMsg, m_pOwner, pRef->Params[0].Param,
+                                                    pRef->Params[1].Param);
+        return;
+    case 4:
+        pRef = static_cast<const RefObjItem*>(GItemExpendable_Record(this)->m_pRefObj);
+        *pwResult = ((PC_STATIC_AVATAR*)((BYTE*)m_pOwner + 0x1F20))->SetParam(pRef->ID) ? 1 : 2;
+        return;
+    case 5:
+    {
+        if (GObjPC_Sub4F0A00(m_pOwner, 0) == 1)
+        {
+            *pwResult = 2;
+            pMsg->SkipRemaining();
+            return;
+        }
+        std::string strText;
+        Msg_ReadLimitedString(pMsg, &strText);
+        CMsg* pOut = g_pBSNet->AllocMsg(FALSE);
+        pOut->SetOpcode(0x7808);
+        BYTE byKind = 6;
+        WORD wOpcode = 0x7025;
+        pOut->WriteBytes(&wOpcode, 2);
+        pOut->WriteBytes(&byKind, 1);
+        *pOut << GObj_Cast(m_pOwner)->GetCharName();
+        *pOut << strText.c_str();
+        MainProcess_SendToShardManager(pOut);
+        *pwResult = 1;
+        return;
+    }
+    case 6:
+    case 7:
+        SummonSiegeGuard(pMsg, pwResult, *GetTID(&wTypeID) >> 11);
+        return;
+    case 8:
+        UseFortressStructItem(pMsg, pwResult);
+        return;
+    case 9:
+        SummonSiegeObject(pMsg, pwResult);
+        return;
+    case 10:
+        GItemExpendable_UseTimedJobItem(this, pwResult);
+        return;
+    case 11:
+        SummonSiegeMonster(pwResult);
+        return;
+    default:
+        return;
+    }
+
+    // TypeID4 2: the summon scrolls.
+    CGObjPC* pPC = m_pOwner;
+    if (pOwner->QB_IsBlocked(0x10000))
+    {
+        *pwResult = 0x185F;
+        return;
+    }
+    if (pOwner->GetTeleportState() == 1)
+    {
+        *pwResult = 0x1869;
+        return;
+    }
+    if (pOwner->GetMotionState() == 4)
+    {
+        *pwResult = 5;
+        return;
+    }
+    AJStateChanger* pJob =
+        (AJStateChanger*)((CAsyncJobMgr*)((BYTE*)pPC + 0x1D8))->FindJob(AJ_STATE_SLOT343);
+    if (pJob && pJob->m_byValue == 4)
+    {
+        *pwResult = 5;
+        return;
+    }
+    BYTE byState = pOwner->m_pLifeState[0x13];
+    if (byState)
+    {
+        *pwResult = (byState == 2) ? 0x18AD : 0x189D;
+        return;
+    }
+    pRef = static_cast<const RefObjItem*>(GItemExpendable_Record(this)->m_pRefObj);
+    std::string strCodeName(pRef->Params[0].Desc);
+    if (pRef->m_setSlot.size())
+    {
+        // The level step of the owner: the largest entry not above the level.
+        BYTE byLevel = pOwner->GetLevel();
+        std::set<BYTE>::const_iterator it = pRef->m_setSlot.upper_bound(byLevel);
+        if (it == pRef->m_setSlot.begin() || it == pRef->m_setSlot.end())
+        {
+            BSAssertFail();
+            *pwResult = 5;
+            return;
+        }
+        --it;
+        char szStep[260];
+        if (FAILED(StringCchPrintfA(szStep, 0xFF, "_%d", *it)))
+        {
+            BSAssertFail();
+            *pwResult = 5;
+            return;
+        }
+        strCodeName.append(szStep);
+    }
+    if (!strCodeName.size())
+    {
+        *pwResult = 5;
+        return;
+    }
+    if (!Util_StrCmpNoCase(strCodeName.c_str(), "xxx"))
+    {
+        *pwResult = 5;
+        return;
+    }
+    const BYTE* pObj =
+        GameReferenceData_FindObjByCodeName(GetSingleton_CGameReferenceData(), strCodeName);
+    if (!pObj)
+    {
+        *pwResult = 5;
+        return;
+    }
+    if (pOwner->GetBodyMode() == 7 || pOwner->GetBodyMode() == 6)
+    {
+        *pwResult = 0x187A;
+        return;
+    }
+    DWORD dwWorldRegion = GItemExpendable_WorldRegion(pOwner);
+    WORD wObjTypeID;
+    if (GameWorldMgr_Sub5F6C90(GetSingleton_CGameWorldMgr(), dwWorldRegion))
+    {
+        wObjTypeID = *(const WORD*)(pObj + 0x80);
+        if (TypeID_Is1_2_3_2(&wObjTypeID))
+        {
+            *pwResult = 0x1879;
+            return;
+        }
+        wObjTypeID = *(const WORD*)(pObj + 0x80);
+        if (TypeID_Is1_2_3_1(&wObjTypeID))
+        {
+            *pwResult = 0x1879;
+            return;
+        }
+    }
+    if (pOwner->GetJobState() == 2 && pOwner->m_pRegion &&
+        !(*(const BYTE* const*)((const BYTE*)pOwner->m_pRegion + 0x10))[2])
+    {
+        wObjTypeID = *(const WORD*)(pObj + 0x80);
+        if (TypeID_Is1_2_3_2(&wObjTypeID))
+        {
+            *pwResult = 0x1895;
+            return;
+        }
+    }
+    WORD wRegionID;
+    if (pOwner->m_pRegion && (*pOwner->GetRegionID(&wRegionID) & 0x8000))
+    {
+        // In a dungeon only the automatic monster scroll.
+        if (Util_StrCmpNoCase(GetCodeName(), "ITEM_ETC_AUTOMOB"))
+        {
+            *pwResult = 0x1879;
+            return;
+        }
+    }
+    CGObj* pObj98 = *(CGObj* const*)((const BYTE*)pOwner + 0x98);
+    if (pObj98 && !pObj98->vf048())
+    {
+        *pwResult = 0x1879;
+        return;
+    }
+    if (pOwner->GetMotionState() == 0x11 || pOwner->GetMotionState() == 0xF)
+    {
+        *pwResult = 5;
+        return;
+    }
+    if (GObjPC_Slot360(pPC) || GObjPC_Field0C0C(pPC))
+    {
+        *pwResult = 5;
+        return;
+    }
+    BYTE* pPCBytes = (BYTE*)m_pOwner;
+    if (*(void**)(pPCBytes + 0xC20) && GObjPC_Sub49A1B0(pPCBytes + 0xA30) != 4)
+    {
+        void* pObjC20 = *(void**)((BYTE*)m_pOwner + 0xC20);
+        GObjPC_Sub59F020(pObjC20, (BYTE*)m_pOwner + 0xA30, pObjC20);
+    }
+    BYTE* pObjC1C = *(BYTE**)((BYTE*)m_pOwner + 0xC1C);
+    if (pObjC1C)
+        *(DWORD*)(pObjC1C + 0x10) = 0;
+    wObjTypeID = *(const WORD*)(pObj + 0x80);
+    if (TypeID_Is44B4B0(&wObjTypeID) == 1)
+    {
+        // A COS (horse, pet, ...).
+        WORD wResult = GObjPC_CanSummonCOS(m_pOwner, pObj);
+        *pwResult = wResult;
+        if (wResult != 1)
+            return;
+        switch (*(const WORD*)(pObj + 0x80) >> 11)
+        {
+        case 1:
+            if (pOwner->m_pLifeState[0xC] == 2)
+            {
+                *pwResult = 0x1876;
+                return;
+            }
+            // fall through
+        case 2:
+        {
+            if (pOwner->m_pLifeState[0xD])
+            {
+                *pwResult = 0x1878;
+                return;
+            }
+            AQ_COSManipulator* pCOSJob = AQ_COSManipulator::Alloc();
+            if (!pCOSJob->Init(0, COS_OP_ADD_NEW, m_pOwner, (DWORD_PTR)pObj))
+            {
+                pCOSJob->ReturnToPool();
+                *pwResult = 0x1811;
+                return;
+            }
+            if (GameDBJob_Post(pCOSJob, 1))
+                *pwResult = 1;
+            else
+                *pwResult = 0x1811;
+            return;
+        }
+        case 3:
+        case 4:
+            BSAssertFail();
+            LogPrintf(0x2000001, "Invalid Summon Scroll Item!! RefObjCodeName[%s]",
+                      pRef->CodeName128.c_str());
+            *pwResult = 0x1811;
+            return;
+        default:
+            return;
+        }
+    }
+    // A monster next to the first target of the owner.
+    CGObj* pTarget = GObjChar_GetFirstTarget(m_pOwner);
+    if (!pTarget || pTarget == GObj_Cast(m_pOwner) || !pTarget->IsChar())
+    {
+        *pwResult = 0x1873;
+        return;
+    }
+    if (!GObjPC_StartSummonDelay(m_pOwner))
+    {
+        *pwResult = 0x185B;
+        return;
+    }
+    GOBJ_PLACE place = *GItemExpendable_Place(pTarget);
+    dwWorldRegion = GItemExpendable_WorldRegion(GObj_Cast(m_pOwner));
+    GameWorldMgr_SpawnMonster(&place, GetSingleton_CGameWorldMgr(), dwWorldRegion, 0, pObj, 0, 0,
+                              0.0f, 70.0f, 0, 0, 0, 0.0f, 1);
+    *pwResult = 1;
+}
+
+void CGItemExpendable::SummonSiegeGuard(CMsg* pMsg, WORD* pwResult, int nTID4)
+{
+    SIEGE_ITEM_TARGET target;
+    GItemExpendable_ReadSiegeTarget(pMsg, &target);
+    *pwResult = 1;
+    const RefObjItem* pRef =
+        static_cast<const RefObjItem*>(GItemExpendable_Record(this)->m_pRefObj);
+    if (!pRef)
+    {
+        *pwResult = 2;
+        return;
+    }
+    BYTE byMode;
+    if (nTID4 == 6)
+    {
+        if (!SiegeFortressMgr_IsSiegeRunning(GetSingleton_CSiegeFortressMgr()))
+        {
+            *pwResult = 0x18E2;
+            return;
+        }
+        byMode = 0;
+    }
+    else
+    {
+        if (SiegeFortressMgr_IsSiegeRunning(GetSingleton_CSiegeFortressMgr()))
+        {
+            *pwResult = 0x18EE;
+            return;
+        }
+        byMode = 1;
+    }
+    if (!CheckSiegeAuthority(byMode, pwResult, pRef))
+        return;
+    CGObj* pOwner = GObj_Cast(m_pOwner);
+    if (!GItemExpendable_CheckSiegeTarget(pOwner, target, pRef, pwResult))
+        return;
+    const BYTE* pObj = GItemExpendable_FindParamObj(pRef, pwResult);
+    if (!pObj)
+        return;
+    if (!GameReferenceData_HasA0CValue(GetSingleton_CGameReferenceData(),
+                                       *(const DWORD*)(pObj + 8), target.dwFortressID))
+    {
+        *pwResult = 0x18E7;
+        return;
+    }
+    BYTE byLevel = pOwner->GetLevel();
+    const BYTE* pGuard = (const BYTE*)RefValueListMap_Get(
+        pRef->Params[0].Desc,
+        (RefValueListMap*)((BYTE*)GetSingleton_CGameReferenceData() + 0x904), byLevel);
+    if (!pGuard)
+    {
+        *pwResult = 0x1811;
+        LogPrintf(0x2000001, "Trying to summon unknown SiegeGuarder codename[%s] level[%d]",
+                  pRef->Params[0].Desc.c_str(), byLevel);
+        return;
+    }
+    CSiegeFortress* pFortress =
+        SiegeFortressMgr_FindFortress(GetSingleton_CSiegeFortressMgr(), target.dwFortressID);
+    if (!pFortress)
+    {
+        *pwResult = 0x18D7;
+        return;
+    }
+    if (nTID4 == 7 &&
+        SiegeFortress_CountGuards(pFortress) >= SiegeFortress_GetRef(pFortress)->MaxGuard)
+    {
+        *pwResult = 0x18EF;
+        return;
+    }
+    CGObjPC* pPC = m_pOwner;
+    byLevel = GObj_Cast(pPC)->GetLevel();
+    SiegeFortress_SpawnGuard(pFortress, target.afPos, pPC, GObjPC_GetGuildID(pPC),
+                             *(const DWORD*)(pGuard + 8), *(const DWORD*)(pGuard + 0x19C),
+                             target.wRegionID, 0.0f, byLevel);
+}
+
+void CGItemExpendable::SummonSiegeObject(CMsg* pMsg, WORD* pwResult)
+{
+    SIEGE_ITEM_TARGET target;
+    GItemExpendable_ReadSiegeTarget(pMsg, &target);
+    *pwResult = 1;
+    if (!SiegeFortressMgr_IsSiegeRunning(GetSingleton_CSiegeFortressMgr()))
+    {
+        *pwResult = 0x18E2;
+        return;
+    }
+    const RefObjItem* pRef =
+        static_cast<const RefObjItem*>(GItemExpendable_Record(this)->m_pRefObj);
+    if (!pRef)
+    {
+        *pwResult = 2;
+        return;
+    }
+    if (!CheckSiegeAuthority(0, pwResult, pRef))
+        return;
+    if (!GItemExpendable_CheckSiegeTarget(GObj_Cast(m_pOwner), target, pRef, pwResult))
+        return;
+    const BYTE* pObj = GItemExpendable_FindParamObj(pRef, pwResult);
+    if (!pObj)
+        return;
+    CSiegeFortress* pFortress =
+        SiegeFortressMgr_FindFortress(GetSingleton_CSiegeFortressMgr(), target.dwFortressID);
+    if (!pFortress)
+    {
+        *pwResult = 0x18D7;
+        return;
+    }
+    CGObjPC* pPC = m_pOwner;
+    BYTE byLevel = GObj_Cast(pPC)->GetLevel();
+    SiegeFortress_SpawnGuard(pFortress, target.afPos, pPC, GObjPC_GetGuildID(pPC),
+                             *(const DWORD*)(pObj + 8), *(const DWORD*)(pObj + 0x19C),
+                             target.wRegionID, 0.0f, byLevel);
+}
+
+void CGItemExpendable::UseFortressStructItem(CMsg* pMsg, WORD* pwResult)
+{
+    DWORD dwFortressID = 0;
+    DWORD dwSpotID = 0;
+    pMsg->Read(dwFortressID);
+    pMsg->Read(dwSpotID);
+    *pwResult = 1;
+    if (!SiegeFortressMgr_IsSiegeRunning(GetSingleton_CSiegeFortressMgr()))
+    {
+        *pwResult = 0x18E2;
+        return;
+    }
+    const BYTE* pSpot = GameReferenceData_Find0D0(GetSingleton_CGameReferenceData(), dwSpotID);
+    const RefObjItem* pRef =
+        pSpot ? static_cast<const RefObjItem*>(GItemExpendable_Record(this)->m_pRefObj) : NULL;
+    if (!pRef)
+    {
+        *pwResult = 2;
+        return;
+    }
+    // The position of the spot: +0xDC, its region +0xC and position +0x10.
+    const BYTE* pSpotPos = *(const BYTE* const*)(pSpot + 0xDC);
+    if (!GItemExpendable_IsInRange(GObj_Cast(m_pOwner), (const float*)(pSpotPos + 0x10),
+                                   (const WORD*)(pSpotPos + 0xC), pRef->Range))
+    {
+        *pwResult = 0x18D8;
+        return;
+    }
+    const BYTE* pObj = GameReferenceData_FindObjByCodeName(
+        GetSingleton_CGameReferenceData(), *(const std::string*)(pSpot + 0x50));
+    if (!pObj)
+    {
+        *pwResult = 2;
+        return;
+    }
+    WORD wObjTypeID = *(const WORD*)(pObj + 0x80);
+    if (TypeID_Is1_2_5_6(&wObjTypeID))
+    {
+        if (CheckSiegeAuthority(1, pwResult, pRef))
+            BuildFortressStruct(dwFortressID, pSpot, pObj, pwResult);
+        return;
+    }
+    wObjTypeID = *(const WORD*)(pObj + 0x80);
+    if (TypeID_Is1_2_5_5(&wObjTypeID))
+    {
+        if (CheckSiegeAuthority(2, pwResult, pRef))
+            UpgradeFortressStruct(dwFortressID, pSpot, pObj, pwResult);
+        return;
+    }
+    *pwResult = 0x18D6;
+}
+
+void CGItemExpendable::BuildFortressStruct(DWORD dwFortressID, const BYTE* pSpot,
+                                           const BYTE* pObj, WORD* pwResult)
+{
+    if (GameReferenceData_FindFortressIDOfWorld(GetSingleton_CGameReferenceData(),
+                                                *(const std::string*)(pSpot + 0x6C)) !=
+        dwFortressID)
+    {
+        *pwResult = 0x18D7;
+        return;
+    }
+    CSiegeFortress* pFortress =
+        SiegeFortressMgr_FindFortress(GetSingleton_CSiegeFortressMgr(), dwFortressID);
+    if (!pFortress)
+    {
+        *pwResult = 0x18D7;
+        return;
+    }
+    if (SiegeFortress_CountBarricades(pFortress) >= SiegeFortress_GetRef(pFortress)->MaxBarricade)
+    {
+        *pwResult = 0x18EF;
+        return;
+    }
+    DWORD dwSpotID = *(const DWORD*)pSpot;
+    CGObj* pStruct = SiegeFortress_FindStruct(pFortress, dwSpotID);
+    if (pStruct && pStruct->vf254())
+    {
+        *pwResult = 0x18F4;
+        return;
+    }
+    CGObjPC* pPC = m_pOwner;
+    SiegeFortress_BuildStruct(pFortress, pPC, GObjPC_GetGuildID(pPC), dwSpotID,
+                              *(const DWORD*)(pObj + 8), *(const DWORD*)(pObj + 0x19C));
+}
+
+void CGItemExpendable::UpgradeFortressStruct(DWORD dwFortressID, const BYTE* pSpot,
+                                             const BYTE* pObj, WORD* pwResult)
+{
+    if (dwFortressID != GameReferenceData_FindFortressIDOfWorld(
+                            GetSingleton_CGameReferenceData(), *(const std::string*)(pSpot + 0x6C)))
+    {
+        *pwResult = 0x18D7;
+        return;
+    }
+    CSiegeFortress* pFortress =
+        SiegeFortressMgr_FindFortress(GetSingleton_CSiegeFortressMgr(), dwFortressID);
+    if (!pFortress)
+    {
+        *pwResult = 0x18D7;
+        return;
+    }
+    if (SiegeFortress_Sub620270(pFortress, GObjPC_GetGuildID(m_pOwner)))
+    {
+        *pwResult = 0x18E8;
+        return;
+    }
+    DWORD dwSpotID = *(const DWORD*)pSpot;
+    CGObj* pStruct = SiegeFortress_FindStruct(pFortress, dwSpotID);
+    if (!pStruct || (DWORD)GObjChar_Slot402(pStruct) != dwSpotID)
+    {
+        *pwResult = 2;
+        return;
+    }
+    if (pStruct->GetLevel())
+    {
+        *pwResult = 0x18F1;
+        return;
+    }
+    const BYTE* pEntry = GameReferenceData_FindA34ByName(GetSingleton_CGameReferenceData(),
+                                                         std::string(pStruct->GetCodeName()));
+    if (!pEntry)
+    {
+        *pwResult = 2;
+        return;
+    }
+    const BYTE* pNext = GameReferenceData_FindObjByCodeName(
+        GetSingleton_CGameReferenceData(), *(const std::string*)(pEntry + 0x3C));
+    if (!pObj)
+    {
+        *pwResult = 2;
+        return;
+    }
+    if (SiegeFortress_IsAllianceGuild(pFortress, GObjPC_GetGuildID(m_pOwner)))
+    {
+        *pwResult = 0x18E3;
+        return;
+    }
+    BYTE* pRequest = SiegeRequest_Alloc();
+    *(DWORD*)(pRequest + 0x08) = dwFortressID;
+    *(DWORD*)(pRequest + 0x0C) = GObjPC_GetGuildID(m_pOwner);
+    *(DWORD*)(pRequest + 0x10) = *(const DWORD*)pSpot;
+    // BUG(GS-451): pNext is not checked (pObj is): an entry without a known next object crashes.
+    *(DWORD*)(pRequest + 0x14) = *(const DWORD*)(pNext + 8);
+    *(DWORD*)(pRequest + 0x18) = *(const DWORD*)(pNext + 0x19C);
+    *(WORD*)(pRequest + 0x2C) = 0;
+    GM_GetLocalTimestamp((TIMESTAMP_STRUCT*)(pRequest + 0x1C));
+    SiegeFortress_AddRequest(pFortress, m_pOwner, pRequest, 0);
+}
+
+void CGItemExpendable::SummonSiegeMonster(WORD* pwResult)
+{
+    if (!m_pOwner)
+    {
+        BSAssertFail();
+        LogPrintf(0x2000001, "SiegeSummonMonster Scroll Owner is NULL!!. ");
+        *pwResult = 5;
+        return;
+    }
+    if (!GObj_Cast(m_pOwner)->IsPC())
+    {
+        BSAssertFail();
+        LogPrintf(0x2000001, "SiegeSummonMonster Scroll Owner is not PC. ");
+        *pwResult = 5;
+        return;
+    }
+    *pwResult = 1;
+    const RefObjItem* pRef =
+        static_cast<const RefObjItem*>(GItemExpendable_Record(this)->m_pRefObj);
+    if (!pRef)
+    {
+        BSAssertFail();
+        *pwResult = 2;
+        return;
+    }
+    if (!CheckSiegeAuthority(1, pwResult, pRef))
+        return;
+    const std::string& strCodeName = pRef->Params[0].Desc;
+    if (!strCodeName.size())
+    {
+        BSAssertFail();
+        LogPrintf(0x2000001, "SiegeSummonMonster is NULL");
+        *pwResult = 5;
+        return;
+    }
+    if (!Util_StrCmpNoCase(strCodeName.c_str(), "xxx"))
+    {
+        BSAssertFail();
+        LogPrintf(0x2000001, "Abnormal siege summon monster Original code name : xxx");
+        *pwResult = 5;
+        return;
+    }
+    const BYTE* pSummon = (const BYTE*)GameReferenceData_GetObjListValue(
+        strCodeName, GetSingleton_CGameReferenceData(), GObj_Cast(m_pOwner)->GetLevel());
+    if (!pSummon)
+    {
+        BSAssertFail();
+        LogPrintf(0x2000001,
+                  "Not found RefsummonMonster. Item Owner Level : %d, SiegeSummonMonster Org "
+                  "CodeName : %s",
+                  GObj_Cast(m_pOwner)->GetLevel(), strCodeName.c_str());
+        *pwResult = 5;
+        return;
+    }
+    const BYTE* pMonster =
+        GameReferenceData_FindObj(GetSingleton_CGameReferenceData(), *(const DWORD*)(pSummon + 4));
+    if (!pMonster)
+    {
+        BSAssertFail();
+        LogPrintf(0x2000001,
+                  "Not found pRefSiegeSummonMonster. ObjID : %d, SiegeSummonMonster Org "
+                  "CodeName : %s",
+                  *(const DWORD*)(pSummon + 4), strCodeName.c_str());
+        *pwResult = 5;
+        return;
+    }
+    switch (pRef->Params[2].Param)                                  // e_SISFPI_Time
+    {
+    case 0:
+        break;
+    case 1:
+        if (!SiegeFortressMgr_IsSiegeRunning(GetSingleton_CSiegeFortressMgr()))
+        {
+            *pwResult = 0x18E2;
+            return;
+        }
+        break;
+    case 2:
+        if (SiegeFortressMgr_IsSiegeRunning(GetSingleton_CSiegeFortressMgr()) == 1)
+        {
+            *pwResult = 0x18EE;
+            return;
+        }
+        break;
+    default:
+        BSAssertFail();
+        LogPrintf(0x2000001, "Check FreeParam[ (%d)e_SISFPI_Time ] of RefItem", 2);
+        *pwResult = 5;
+        return;
+    }
+    GOBJ_POSITION pos;
+    switch (pRef->Params[1].Param)                                  // e_SISFPI_Place
+    {
+    case 0:
+        break;
+    case 1:
+        if (!GameWorldMgr_IsSiegeWorld(GetSingleton_CGameWorldMgr(),
+                                       GObj_Cast(m_pOwner)->GetWorldID(&pos)->wGameWorldID))
+        {
+            *pwResult = 0x18E1;
+            return;
+        }
+        break;
+    case 2:
+        if (GameWorldMgr_IsSiegeWorld(GetSingleton_CGameWorldMgr(),
+                                      GObj_Cast(m_pOwner)->GetWorldID(&pos)->wGameWorldID) == 1)
+        {
+            *pwResult = 0x18F3;
+            return;
+        }
+        break;
+    default:
+        BSAssertFail();
+        LogPrintf(0x2000001, "Check FreeParam[ (%d)e_SISFPI_Place ] of RefItem", 1);
+        *pwResult = 5;
+        return;
+    }
+    BYTE byRarity = (BYTE)(pMonster[0x89] & 0xF);
+    CGObj* pOwner = GObj_Cast(m_pOwner);
+    DWORD dwWorldRegion = GItemExpendable_WorldRegion(pOwner);
+    if (!GameWorldMgr_SpawnMonster((GOBJ_PLACE*)GItemExpendable_Place(pOwner),
+                                   GetSingleton_CGameWorldMgr(), dwWorldRegion, 0, pMonster, 0, 0,
+                                   0.0f, 0.0f, byRarity, 0, 0, 0.0f, 1))
+    {
+        BSAssertFail();
+        // BUG(GS-452): the code name goes to "%s" as the std::string object itself (0x1C
+        // bytes by value): the format reads its first DWORD, not the text.
+        struct STRING_COPY
+        {
+            DWORD adw[7];
+        } codeName;
+        memcpy(&codeName, pMonster + 0x10, sizeof(codeName));
+        LogPrintf(0x2000001,
+                  "Failed to SpawnNPC. It's Siege Summon Monster. RefObjID : %d, CodeName : %s",
+                  *(const DWORD*)(pMonster + 8), codeName);
+        *pwResult = 5;
+        return;
+    }
+    GetSingleton_CLogBuilder()->LogChar(pRef->ObjName128.c_str(), m_pOwner, 0xED, 0, 0);
 }

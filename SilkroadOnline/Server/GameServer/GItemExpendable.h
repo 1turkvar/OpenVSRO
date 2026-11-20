@@ -93,8 +93,12 @@ public:
     // count less the used amount (1, or what slot 309 / 328 say) when the result is 1. A
     // TypeID3 9 or 15 item is used up without an effect.
     virtual WORD vf306(int* pnCount, CMsg* pMsg, DWORD dwArg3); // 306
-    // Pending (GS23b).
-    virtual void vf307(CMsg* pMsg, WORD* pwResult, DWORD dwArg3); // 307 0x49B9F0
+    // 0x49B9F0: the scrolls (TypeID3 3; the owner must be alive) by TypeID4: 1 resurrection /
+    // thief den, 2 the summon scrolls (a COS of Params[0].Desc, "_<n>" of the m_setSlot level
+    // step appended, or a monster next to the first target), 3 return, 4 the static avatar,
+    // 5 the 0x7025 message to the shard manager, 6 .. 9 and 11 the siege items, 10 a timed
+    // job.
+    virtual void vf307(CMsg* pMsg, WORD* pwResult, DWORD dwArg3); // 307
     // 0x49B710: the potions (TypeID3 1: HP / MP potions, TypeID4 8 the cure of the body mode;
     // TypeID3 2: the status potions) with their cooldown.
     virtual void vf308(CMsg* pMsg, WORD* pwResult, DWORD dwArg3); // 308
@@ -148,6 +152,32 @@ private:
     // mode 1 needs sub_5C5730 of the guild (0x18E5), mode 2 its absence (0x18E3); the member's
     // siege authority must share a bit with the low byte of Params[4] (0x18E6).
     BOOL CheckSiegeAuthority(BYTE byMode, WORD* pwResult, const RefObjItem* pRef);
+
+    // The siege items of slot 307 (TypeID3 3). Each needs the siege authority of
+    // CheckSiegeAuthority.
+    // sub_49DC80 (packet in eax; TypeID4 6 / 7): a siege guard of the fortress (DWORD), at the
+    // region (WORD) and position (3 floats) of the packet within Range of the owner; the guard is
+    // the list entry (reference +0x904) of Params[0].Desc at the owner's level. TypeID4 6 needs
+    // the siege running, 7 needs it stopped and the fortress below its MaxGuard.
+    void SummonSiegeGuard(CMsg* pMsg, WORD* pwResult, int nTID4);
+    // sub_49E0B0 (packet in eax; TypeID4 9): the same during the siege with the object of
+    // Params[0].Desc itself.
+    void SummonSiegeObject(CMsg* pMsg, WORD* pwResult);
+    // sub_49E3F0 (packet in eax; TypeID4 8): the fortress structure of the spot (reference
+    // +0xD0 entry of the packet's ID) during the siege: a 1-2-5-6 object is built, a 1-2-5-5
+    // object upgrades the structure there.
+    void UseFortressStructItem(CMsg* pMsg, WORD* pwResult);
+    // sub_49EA20 (fortress ID in eax, spot in edi): builds the structure (below MaxBarricade).
+    void BuildFortressStruct(DWORD dwFortressID, const BYTE* pSpot, const BYTE* pObj,
+                             WORD* pwResult);
+    // sub_49EB10 (__stdcall): the upgrade of the structure at the spot (the next object of the
+    // reference +0xA34 entry of its code name) as a request of the fortress.
+    void UpgradeFortressStruct(DWORD dwFortressID, const BYTE* pSpot, const BYTE* pObj,
+                               WORD* pwResult);
+    // sub_49E620 (__stdcall; TypeID4 11): the siege summon monster of Params[0].Desc at the
+    // owner's level; Params[2] (e_SISFPI_Time) 1 / 2: during / outside the siege, Params[1]
+    // (e_SISFPI_Place) 1 / 2: in / outside a siege world.
+    void SummonSiegeMonster(WORD* pwResult);
 };
 
 // sub_49A840 (GObjFactory.h): an expendable from the pool (grown when empty; the pool's in-use
@@ -221,15 +251,8 @@ inline BYTE* GObjPC_GetStatusBlock(CGObjPC* pPC)                    // +0xD30
     return (BYTE*)pPC + 0xD30;
 }
 
-// Provided by GS24 (GItemExpendableUse.h, 0x49F590 ..): the use helpers of the expendables.
-BOOL GItemExpendable_IsFullStack(CGItem* pItem);                    // 0x4A0740 (slot 325)
-WORD GItemExpendable_UseResurrection(DWORD dwAmount, CGObjChar* pPC, DWORD dwExpRate,
-                                     DWORD dwRecoverRate);          // sub_49FF20
-void GItemExpendable_UseTimedJobItem(CGItem* pItem, WORD* pwResult); // sub_4A0650
-void GItemExpendable_RegisterCollectionBook(CGObjChar* pPC, CGItem* pItem,
-                                            WORD* pwResult);        // sub_4A0780
-void __stdcall GItemExpendable_EnterInstanceWorld(CGItem* pItem, CGObjChar* pPC,
-                                                  WORD* pwResult);  // sub_4A08E0
+// GS24 (GItemExpendableUse.h, GameRefDataLookup.h, PCStaticAvatar.h): the use helpers of the
+// expendables, the reference data lookups and the static avatar (included by the .cpp).
 
 // Provided by GS74 / GS76 / GS22 / GS24 and the guild manager part (0x5C7600 ..), for slot 306.
 class CGuildCommon;
@@ -271,8 +294,55 @@ BOOL TypeID_Is44B4B0(const WORD* pwTypeID);
 // sub_4EB2C0 (reference object in eax, player in ecx): the player may summon it (1) or the
 // error code.
 WORD GObjPC_CanSummonCOS(CGObjPC* pPC, const BYTE* pRefObj);
-// sub_4A2CE0 (code name in eax, mercenary table (reference data +0x8DC) in ecx, level pushed;
-// GS24): the mercenary row, NULL without one.
-const BYTE* RefMercenary_Find(BYTE* pTable, const std::string& strCodeName, BYTE byLevel);
 // Util_StrCmpNoCase (0x41C0B0, ShardManager\ShardData.h): 0 when equal.
 int Util_StrCmpNoCase(const char* psz1, const char* psz2);
+
+// ---------------------------------------------------------------------------------------------
+// Provided by GS24 (pending there: 0x4A00C0, 0x4A0380), GS26, GS31, GS35 .. GS42, GS63, GS76
+// and the siege part (GS83 ..) for slot 307.
+
+class CSiegeFortress;
+class CGameWorldMgr;
+struct RefSiegeFortress;
+// sub_4A0380 (player in ebx; TypeID4 1): Params[0] / [1] and the descriptions of Params[2] / [3].
+WORD GItemExpendable_UseResurrectScroll(CGObjPC* pPC, int nParam0, int nParam1,
+                                        const std::string* pDesc2, const std::string* pDesc3);
+// sub_4A00C0 (packet in eax, player in ebx; TypeID4 3): the return scroll.
+WORD GItemExpendable_UseReturnScroll(CMsg* pMsg, CGObjPC* pPC, int nParam0, int nParam1);
+// sub_4B16A0 (packet in ecx, string in esi; GS26): a string of the packet, cut to 0x80
+// characters plus "..." when longer.
+void Msg_ReadLimitedString(CMsg* pMsg, std::string* pStr);
+// sub_4F0A00 (player in edi; GS36): 1 when the player may not send it (the 0x3405 answer).
+int GObjPC_Sub4F0A00(CGObjPC* pPC, BYTE byKind);
+// sub_5165F0 (player in eax; GS42): the object of the first entry of the target vector +0x1A8.
+CGObj* GObjChar_GetFirstTarget(CGObjPC* pPC);
+// sub_4EB3F0 (player in eax; GS35): FALSE while the DWORD +0x2180 is set; else sets it to 60.
+BOOL GObjPC_StartSummonDelay(CGObjPC* pPC);
+// sub_59F020 (ecx and the second argument: the object +0xC20 of the player; GS63): ends the
+// skill state of the block +0xA30.
+void GObjPC_Sub59F020(void* pObj, BYTE* pBlock, void* pObj2);
+// sub_5F6C90 (manager in ecx; GS76): a game world kind of the position.
+BOOL GameWorldMgr_Sub5F6C90(CGameWorldMgr* pMgr, DWORD dwWorldRegion);
+// sub_62A520 (fortress in eax): the reference row of the fortress.
+const RefSiegeFortress* SiegeFortress_GetRef(CSiegeFortress* pFortress);
+// sub_620450 / sub_6203E0 (fortress in eax): the counts of the guards / of the barricades.
+BYTE SiegeFortress_CountGuards(CSiegeFortress* pFortress);
+BYTE SiegeFortress_CountBarricades(CSiegeFortress* pFortress);
+// sub_62A3F0 (fortress in eax): the structure object of the spot ID, NULL without one.
+CGObj* SiegeFortress_FindStruct(CSiegeFortress* pFortress, DWORD dwSpotID);
+// sub_620270 (fortress in eax): TRUE when the guild may not ask for the upgrade.
+BOOL SiegeFortress_Sub620270(CSiegeFortress* pFortress, DWORD dwGuildID);
+// Initialize_13 (0x621ED0; fortress in ecx, position in eax): spawns a guard.
+void SiegeFortress_SpawnGuard(CSiegeFortress* pFortress, const float* pPos, CGObjPC* pPC,
+                              DWORD dwGuildID, DWORD dwRefObjID, DWORD dwMaxHP, DWORD dwRegion,
+                              float fAngle, BYTE byLevel);
+// Initialize_20 (0x6226B0; fortress in eax): builds the structure of the spot.
+void SiegeFortress_BuildStruct(CSiegeFortress* pFortress, CGObjPC* pPC, DWORD dwGuildID,
+                               DWORD dwSpotID, DWORD dwRefObjID, DWORD dwMaxHP);
+// sub_4CED70 (GS31): a new request block (+4 set to 1); Initialize_23 (0x6228F0; fortress in
+// eax): queues the request of the player.
+BYTE* SiegeRequest_Alloc();
+// CGObjChar slot 402 (+0x648): the spot ID of a fortress structure.
+int GObjChar_Slot402(CGObj* pObj);
+void SiegeFortress_AddRequest(CSiegeFortress* pFortress, CGObjPC* pPC, BYTE* pRequest,
+                              int nZero);

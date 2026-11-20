@@ -273,11 +273,12 @@ class CGameObjIDAllocator;
 extern CGameObjIDAllocator* g_pCC387C;
 BOOL GameObjIDAllocator_Assign(CGameObjIDAllocator* pAlloc, GOBJ_PLACE* pPlace, int nZero);
 // sub_5F6EB0 (place in eax; world manager, world / instance, 0, reference object, 0, 0, 0.0f,
-// 60.0f, BYTE 3, 0, 0, 0.0f, 1): spawns the monster at the place.
-void GameWorldMgr_SpawnMonster(GOBJ_PLACE* pPlace, CGameWorldMgr* pMgr, DWORD dwWorldRegion,
-                               int nZero, const BYTE* pRefObj, int nZero2, int nZero3, float f1,
-                               float f2, BYTE byThree, int nZero4, int nZero5, float f3,
-                               int nOne);
+// 60.0f, BYTE 3, 0, 0, 0.0f, 1): spawns the monster at the place; the new object, NULL on
+// failure (tested by sub_49E620).
+void* GameWorldMgr_SpawnMonster(GOBJ_PLACE* pPlace, CGameWorldMgr* pMgr, DWORD dwWorldRegion,
+                                int nZero, const BYTE* pRefObj, int nZero2, int nZero3, float f1,
+                                float f2, BYTE byThree, int nZero4, int nZero5, float f3,
+                                int nOne);
 
 // ---------------------------------------------------------------------------------------------
 // The GM commands (GameGM.cpp)
