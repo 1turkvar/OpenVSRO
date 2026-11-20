@@ -43,7 +43,8 @@ public:
     // A message for a command of the source / its release.
     virtual CMsg* AllocCmdMsg(WORD wOpcode) = 0;                            // 5
     virtual LONG ReleaseCmdMsg(CMsg* pMsg) = 0;                             // 6
-    virtual void Slot07() = 0;                                              // 7
+    // The AI events of the source (CGObjChar slots 125 / 300: 15 / 8, 0, 0).
+    virtual void Slot07(int nEvent, int nArg2, int nArg3) = 0;              // 7
     virtual void Destroy() = 0;                                             // 8
     virtual void Slot09() = 0;                                              // 9
     virtual BOOL Register() = 0;                                            // 10

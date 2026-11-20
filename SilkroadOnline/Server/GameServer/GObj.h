@@ -70,8 +70,9 @@ public:
 
     // sub_63D4A0 (kind in eax; handlers, event pushed): TRUE when the event is not fired.
     BOOL IsEventBlocked(int nKind, int nEvent);
-    // sub_63D190 (handlers in ecx): fires the event with the argument.
-    void Fire(int nKind, int nEvent, CEventArg* pArg);
+    // sub_63D190 (handlers in ecx): fires the event with the argument; 3: a handler took it
+    // (CGObjChar slot 309).
+    int Fire(int nKind, int nEvent, CEventArg* pArg);
     // sub_63CF70 (handlers in eax): drops every handler (CGObj slot 214).
     void Clear();
 
