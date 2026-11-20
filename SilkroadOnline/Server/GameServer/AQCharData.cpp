@@ -7,6 +7,7 @@
 #include "ServerCommon/TableKeeper.h"
 #include "GameServer/GameExtern.h"
 #include "GameServer/GameServerExtern.h"
+#include "GameServer/GObjPC.h"
 #include "GameServer/Lobby.h"
 #include "GameServer/WhisperManager.h"
 
@@ -14,12 +15,6 @@
 
 AQ_JOB_POOL(AQ_CharDataLoader);
 AQ_JOB_POOL(AQ_CharDataSaver);
-
-// The whisper manager of a player (CGObjPC + 0x1FC0).
-static inline WMGR::CWhisperManager* GObjPC_GetWhisperManager(CGObjPC* pPC)
-{
-    return (WMGR::CWhisperManager*)((BYTE*)pPC + 0x1FC0);
-}
 
 // ---------------------------------------------------------------------------------------------
 // AQ_CharDataLoader
@@ -96,7 +91,7 @@ bool AQ_CharDataLoader::OnComplete()
         else
         {
             // Never NULL: the manager is a member of the player.
-            WMGR::CWhisperManager* pMgr = GObjPC_GetWhisperManager(pEntry->m_pPC);
+            WMGR::CWhisperManager* pMgr = &pEntry->m_pPC->m_WhisperMgr;  // +0x1FC0
             if (pMgr)
             {
                 for (CDBRecordList::iterator it = m_listBlocked.begin();

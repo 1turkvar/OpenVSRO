@@ -13,6 +13,7 @@
 #include "GameServer/GObjExtern.h"
 #include "GameServer/GameExtern.h"
 #include "GameServer/GameServerExtern.h"
+#include "GameServer/GObjPC.h"
 #include "GameServer/GameWorldExtern.h"
 
 #include <strsafe.h>
@@ -229,7 +230,7 @@ BOOL AQ_StorageExpander::Init(CGObjPC* pPC, int nAmount, int nKind)
     }
     else if (nKind == 3)
     {
-        CDBRecord* pRecord = GObjPC_GetChestRecord(pPC);
+        CDBRecord* pRecord = pPC->m_pRecord21D8;
         DBRecord21D8_Slot9(pRecord, nAmount);
         if (!pRecord->BuildUpdate(m_strQuery, 2))
             return FALSE;

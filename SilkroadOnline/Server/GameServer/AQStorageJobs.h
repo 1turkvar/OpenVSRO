@@ -217,11 +217,7 @@ DWORD PackageOrder_GetValue(const BYTE* pOrder);
 // (kind 6 by the package item job).
 void GuildManager_ChangeValue(CGuildManager* pMgr, int nKind, DWORD dwGuildID, DWORD dwJID,
                               int nAmount);
-// The record of a player at +0x21D8 (kind 3 of AQ_StorageExpander) and its slot 9 (+0x24, the
-// amount pushed).
+// The record of a player at +0x21D8 (CGObjPC::m_pRecord21D8, kind 3 of AQ_StorageExpander) and
+// its slot 9 (+0x24, the amount pushed).
 class CDBRecord;
-inline CDBRecord* GObjPC_GetChestRecord(CGObjPC* pPC)
-{
-    return *(CDBRecord**)((BYTE*)pPC + 0x21D8);
-}
 void DBRecord21D8_Slot9(CDBRecord* pRecord, int nAmount);

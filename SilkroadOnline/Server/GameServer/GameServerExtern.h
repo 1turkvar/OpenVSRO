@@ -193,11 +193,7 @@ inline __int64 GObjPC_GetCharID64(CGObjPC* pPC)
 {
     return GObj_Cast(pPC)->GetID64();
 }
-// The DWORD at +0x2300 written by the 0x6903 packet.
-inline DWORD& GObjPC_Field2300(CGObjPC* pPC)
-{
-    return *(DWORD*)((BYTE*)pPC + 0x2300);
-}
+// The DWORD at +0x2300 written by the 0x6903 packet: CGObjPC::m_dw2300 (GObjPC.h).
 // sub_4DEE90: the WORD of the 0x7803 request.
 void GObjPC_SetEnterGameValue(CGObjPC* pPC, WORD wValue);
 // sub_4E08A0 (the player in ebx): the saved return point (region, position, world), region 0

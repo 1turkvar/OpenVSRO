@@ -11,6 +11,7 @@
 #include "ServerFramework/ServerDataExtern.h"
 #include "GameServer/AQBase.h"
 #include "GameServer/GameServerExtern.h"
+#include "GameServer/GObjPC.h"
 #include "GameServer/OpenMarket.h"
 
 using namespace ServerFramework;
@@ -581,7 +582,7 @@ void CMainProcess::OnBillingExtra(CMsg* pMsg, DWORD, DWORD, CMassiveMsg*)
     pMsg->Read(dwValue);
     CGObjPC* pPC = Game_FindPCByJID(dwJID);
     if (pPC)
-        GObjPC_Field2300(pPC) = dwValue;
+        pPC->m_dw2300 = dwValue;
 }
 
 void sShardInfo_Read(sShardInfo* pInfo, CMsg* pMsg)

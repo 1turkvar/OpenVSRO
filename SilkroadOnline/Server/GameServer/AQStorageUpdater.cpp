@@ -11,6 +11,7 @@
 #include "GameServer/GItem.h"
 #include "GameServer/GObjExtern.h"
 #include "GameServer/GameServerExtern.h"
+#include "GameServer/GObjPC.h"
 #include "GameServer/GameWorldExtern.h"
 
 #include <strsafe.h>
@@ -32,17 +33,6 @@ const char* const INIT_FAILED       = "AQ_StorageUpdater::Init() Failed - Line: 
 const char* const INIT_FAILED_1     = "AQ_StorageUpdater::Init() Failed! - Line: %d";
 const char* const INIT_FAILED_2     = "AQ_StorageUpdater::Init() Failed!! - Line: %d";
 const char* const DOWORK_FAILED     = "AQ_StorageUpdater::DoWork() Failed!! - Line: %d";
-
-// The gold of the chests of a player.
-inline __int64 GObjPC_GetChestGold(CGObjPC* pPC)
-{
-    return *(__int64*)((BYTE*)pPC + 0x1CA8);
-}
-
-inline __int64 GObjPC_GetGuildChestGold(CGObjPC* pPC)
-{
-    return *(__int64*)((BYTE*)pPC + 0x2000);
-}
 
 inline DWORD GObj_GetObjectID(void* pObj)
 {
@@ -882,7 +872,7 @@ BOOL AQ_StorageUpdater::BuildChestMove(CGObjPC* pPC)
             GObj_ClearRecordDirty(pPC, 3);
             if (StringCchPrintfA(szSql, STORAGE_SQL_SIZE,
                                  "{?=CALL _UPDATE_USER_N_CHAR_GOLD (%d,%I64d, %d,%I64d)}", dwJID,
-                                 GObjPC_GetChestGold(pPC), dwCharID,
+                                 pPC->m_nChestGold, dwCharID,
                                  GObjPC_GetRecord(pPC)->RemainGold))
             {
                 BSAssertFail();
@@ -894,7 +884,7 @@ BOOL AQ_StorageUpdater::BuildChestMove(CGObjPC* pPC)
             GObj_ClearRecordDirty(pPC, 3);
             if (StringCchPrintfA(szSql, STORAGE_SQL_SIZE,
                                  "{?=CALL _UPDATE_GUILD_N_CHAR_GOLD (%d,%I64d, %d,%I64d)}",
-                                 GObjPC_GetGuildID(pPC), GObjPC_GetGuildChestGold(pPC), dwCharID,
+                                 GObjPC_GetGuildID(pPC), pPC->m_nGuildChestGold, dwCharID,
                                  GObjPC_GetRecord(pPC)->RemainGold))
             {
                 BSAssertFail();
@@ -1022,7 +1012,7 @@ BOOL AQ_StorageUpdater::BuildChestMove(CGObjPC* pPC)
         GObj_ClearRecordDirty(pPC, 3);
         if (StringCchPrintfA(szSql, STORAGE_SQL_SIZE,
                              "{?=CALL _UPDATE_USER_N_CHAR_GOLD (%d,%I64d, %d,%I64d)}", dwJID,
-                             GObjPC_GetChestGold(pPC), dwCharID,
+                             pPC->m_nChestGold, dwCharID,
                              GObjPC_GetRecord(pPC)->RemainGold))
         {
             BSAssertFail();
