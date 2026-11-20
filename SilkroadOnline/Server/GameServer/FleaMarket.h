@@ -284,7 +284,5 @@ void GObj_SendToRegion(CGObjChar* pObj, CMsg* pMsg);
 BOOL TradeInfo_Verify(TRADE_INFO* pTrade);
 // sub_498610 (item in eax)
 BOOL GItem_498610(CGItem* pItem);
-// sub_4B87F0 (inventory in eax; 13, -1 pushed): FALSE when the inventory has no free slot.
-BOOL Inventory_HasFreeSlot(CPCInventory* pInventory, int nKind, int nMinusOne);
 // sub_9378C0 (file name in esi, __cdecl): appends the formatted line to the file.
 void File_LogPrintf(const char* pszFile, const char* pszFormat, ...);

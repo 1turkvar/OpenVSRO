@@ -354,7 +354,7 @@ WORD CFleaMarket::SellFMarketItem(BYTE byIndex, CGObjPC* pBuyer)
     if (GObjPC_GetRecord(pBuyer)->RemainGold < pSlot->nPrice)
         return 0x3C11;
     CPCInventory* pInventory = GObjPC_GetInventory(pBuyer);
-    if (!Inventory_HasFreeSlot(pInventory, 13, -1))
+    if (!GStorage_CountEmptySlot((CGStorage*)pInventory, 13, -1))
         return 0x3C12;
     if (m_Trade.dw04 == 5 || m_Trade.dw00)
         return 0x3C2E;

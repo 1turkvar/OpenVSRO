@@ -427,9 +427,6 @@ GOBJ_SERVICE_ENTRY* GObjServiceSet_FindByKind(GOBJ_SERVICE_SET* pSet, BYTE byKin
 void Game_RemoveObject(CGObj* pObj);
 // sub_4B7F10 (storage in esi, slot pushed): CGStorage::PopItem, the item leaves the slot.
 CGItem* GStorage_PopItem(CGStorage* pStorage, int nSlot);
-// sub_4B87F0 (storage in eax; 13, -1 pushed): CGStorage::CountEmptySlot (the result is not
-// used by the open market).
-int GStorage_CountEmptySlot(CGStorage* pStorage, int nFirstSlot, int nMinusOne);
 // sub_4B7E90 (storage in esi; slot, item pushed): the item into the empty slot; FALSE on
 // failure.
 BOOL GStorage_PutItem(CGStorage* pStorage, int nSlot, CGItem* pItem);
