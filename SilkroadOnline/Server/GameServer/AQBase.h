@@ -7,6 +7,8 @@
 #include "BSLib/ChunkAllocator.h"
 #include "ServerFramework/OverlapJob.h"
 
+class CGObjPC;
+
 // The database jobs of the game server (AQ_*): the main process fills a job from its pool,
 // posts it to an overlap task (CMainProcess::PostJobToTask calls OnPost first), the task runs
 // Prepare and Execute on the database and the main process calls OnComplete or OnFail with the
@@ -60,8 +62,9 @@ public:
     virtual void OnPost() = 0;                                              // 9
     // Slot 10: the counterpart of OnPost (slot 342 with 0).
     virtual void OnUnpost() = 0;                                            // 10
-    // Slot 11 (nullsub_4 0x9bf500).
-    virtual void Slot11() {}                                                // 11
+    // Slot 11 (nullsub_4 0x9bf500, retn 4): the player of a job is set again
+    // (AQ_StorageUpdater::vf11 0x45d940 overrides it).
+    virtual void Slot11(CGObjPC* pPC) {}                                    // 11
 
     // The inlined start of every Init: the main task of the main process (sub_4393A0) owns
     // the job.
