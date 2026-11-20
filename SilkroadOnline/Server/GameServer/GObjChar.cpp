@@ -922,10 +922,10 @@ void CGObjChar::UpdateSpeed()
     else
     {
         bRiding = FALSE;
-        if (IsPC() && GObjPC_HasFixedSpeed(this) == 1)
+        if (IsPC() && static_cast<CGObjPC*>(this)->m_Transform.bFixedSpeed == 1)
         {
-            m_fWalkSpeed = GObjPC_GetFixedWalkSpeed(this);
-            m_fRunSpeed = GObjPC_GetFixedRunSpeed(this);
+            m_fWalkSpeed = static_cast<CGObjPC*>(this)->m_Transform.fWalkSpeed;
+            m_fRunSpeed = static_cast<CGObjPC*>(this)->m_Transform.fRunSpeed;
         }
         else
         {
@@ -968,10 +968,10 @@ void CGObjChar::WriteStateToStream(CByteStream* pStream, int nMode)
     CGObjMobile::WriteStateToStream(pStream, nMode);
     float fWalk;
     float fRun;
-    if (IsPC() && GObjPC_HasFixedSpeed(this) == 1)
+    if (IsPC() && static_cast<CGObjPC*>(this)->m_Transform.bFixedSpeed == 1)
     {
-        fWalk = GObjPC_GetFixedWalkSpeed(this);
-        fRun = GObjPC_GetFixedRunSpeed(this);
+        fWalk = static_cast<CGObjPC*>(this)->m_Transform.fWalkSpeed;
+        fRun = static_cast<CGObjPC*>(this)->m_Transform.fRunSpeed;
     }
     else
     {
@@ -1456,7 +1456,7 @@ void CGObjChar::WriteAvailableInteractions(DWORD dwArg1, CMsg* pMsg)
     if (pPC->IsPC() && IsNPCNPC())
     {
         GObjNPC_PrepareTalk(this, pPC);                                 // sub_4C93D0
-        GObjPC_SetTalking(pPC);                                         // +0x1CA0 = 1
+        static_cast<CGObjPC*>(pPC)->m_bTalking = 1;                     // +0x1CA0
         if (IsFirstTalkMenuEnable())
         {
             // The talk menu items of the NPC (+0x1D24, 12-byte entries).
@@ -1680,7 +1680,7 @@ void CGObjChar::SharePartyEvent(CGObjChar* pTarget, BYTE byKind)
             std::vector<DWORD>::iterator itEnd = vecID.end();
             for (std::vector<DWORD>::iterator it = vecID.begin(); it != itEnd; ++it)
             {
-                if (*it <= 10000 && GObjPC_Slot425(pTarget, pShare, *it))
+                if (*it <= 10000 && static_cast<CGObjPC*>(pTarget)->vf425(pShare, *it))
                     DistributePartyEvent(pShare, pTarget, 53, *it);
             }
         }
@@ -1694,7 +1694,7 @@ void CGObjChar::SharePartyEvent(CGObjChar* pTarget, BYTE byKind)
     {
         if (*it > 10000)
             DistributePartyEvent(NULL, pTarget, byKind, *it);
-        else if (GObjPC_Slot425(pTarget, pShare, *it))
+        else if (static_cast<CGObjPC*>(pTarget)->vf425(pShare, *it))
             DistributePartyEvent(pShare, pTarget, byKind, *it);
     }
 
@@ -1712,7 +1712,7 @@ void CGObjChar::SharePartyEvent(CGObjChar* pTarget, BYTE byKind)
                 else if (byKind == 6)
                     RaiseEvent2(6, *it, pTarget);
             }
-            else if (GObjPC_Slot425(pTarget, pShare, *it))
+            else if (static_cast<CGObjPC*>(pTarget)->vf425(pShare, *it))
             {
                 DistributePartyEvent(pShare, pTarget, byKind, *it);
             }
@@ -1773,7 +1773,8 @@ void CGObjChar::DistributePartyEvent(GOBJ_PARTY_SHARE* pShare, CGObjChar* pTarge
                     {
                         // Taken: the next member gets the next turn.
                         pShare->byNext = NextShareIndex(pShare->byNext, byCount);
-                        GObjPC_Slot424(pMember, dwEventID, pShare->byNext, pShare->dw02);
+                        static_cast<CGObjPC*>(pMember)->vf424(dwEventID, pShare->byNext,
+                                                              pShare->dw02);
                         return;
                     }
                     if (byResult != 2)
@@ -1781,7 +1782,7 @@ void CGObjChar::DistributePartyEvent(GOBJ_PARTY_SHARE* pShare, CGObjChar* pTarge
                 }
                 // Out of range (or result 2): the turn passes on.
                 pShare->byNext = NextShareIndex(pShare->byNext, byCount);
-                GObjPC_Slot424(pMember, dwEventID, pShare->byNext, pShare->dw02);
+                static_cast<CGObjPC*>(pMember)->vf424(dwEventID, pShare->byNext, pShare->dw02);
             }
         }
         else if (byKind == 6)
@@ -1795,7 +1796,7 @@ void CGObjChar::DistributePartyEvent(GOBJ_PARTY_SHARE* pShare, CGObjChar* pTarge
                 if (byResult == 1 || byResult == 2)
                     pShare->byNext =
                         NextShareIndex(pShare->byNext, (BYTE)pShare->vecMemberJID.size());
-                GObjPC_Slot424(pMember, dwEventID, pShare->byNext, pShare->dw02);
+                static_cast<CGObjPC*>(pMember)->vf424(dwEventID, pShare->byNext, pShare->dw02);
             }
         }
         break;

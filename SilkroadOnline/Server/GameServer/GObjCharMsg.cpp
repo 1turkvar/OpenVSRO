@@ -23,6 +23,7 @@
 #include "GameServer/GameNet.h"
 #include "GameServer/GameServerExtern.h"
 #include "GameServer/GameWorldExtern.h"
+#include "GameServer/GObjPC.h"
 #include "GameServer/Transaction.h"
 
 // The message handlers of a character, indexed by the low 11 bits of the opcode (0xCCF110, 8-byte
@@ -44,10 +45,10 @@ void __stdcall SkillBlock_5A16C0(void* pBlock, int nArg, int nZero);
 BYTE SuspectUserManager_IsLogged(CSuspectUserManager* pMgr, DWORD dwJID);
 void SuspectUserManager_LogPacket(CSuspectUserManager* pMgr, DWORD dwJID, CMsg* pMsg);
 
-// Provided by the CGObjPC (0x4F0C20) / CGObjCOS (0x4D1FD0) parts: slot 398 of the object
-// (vf382 calls it on a CGObjChar; CGObjChar itself has 397 slots): > 0 the region chat is
-// allowed, 0 refused with 0x200D, < 0 dropped silently.
-int GObjChar_Slot398(CGObjChar* pChar);
+// Slot 398 of the sender (vf382 calls it on a CGObjChar, 0x4B1981, no argument; CGObjChar itself
+// has 397 slots) is CGObjPC::CheckChatLimit (0x4F0C20, GObjPC.h): > 0 the region chat is
+// allowed, 0 refused with 0x200D, < 0 dropped silently. (Slot 398 of CGObjNPC / CGObjCOS is
+// DropItems, another vtable.)
 // Provided by GS67: sub_5BB8C0 (text in eax, sender name in ecx, party pushed): the party chat.
 void Party_SendChat(const std::string& strText, const std::string& strName, void* pParty);
 // Provided by GS68: sub_5C36C0 (text in eax, sender name in ecx; guild, type pushed): the guild
@@ -447,7 +448,7 @@ int CGObjChar::OnChatRequest(CMsg* pMsg)
             else
             {
                 byType = 1;
-                int nAllowed = GObjChar_Slot398(this);
+                int nAllowed = static_cast<CGObjPC*>(this)->CheckChatLimit();
                 if (nAllowed <= 0)
                 {
                     pMsg->SkipRemaining();

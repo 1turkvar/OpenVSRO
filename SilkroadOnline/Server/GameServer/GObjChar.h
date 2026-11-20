@@ -502,10 +502,9 @@ class CDBRecord;
 
 // CGObjCOS +0x1CD8 (also read through a player in sub_4A8200), the owner of a COS:
 // GObjCOS_GetOwner (LogBuilder.h).
-// CGObjPC::vf424 / vf425 (0x4ED120 / 0x4ED160), the share slots of a player: 425 fills the
-// share of the party for the event ID (TRUE: shared), 424 gets the next member index of kind 0.
-void GObjPC_Slot424(CGObjChar* pPC, DWORD dwEventID, BYTE byNext, DWORD dwShare02);
-BOOL GObjPC_Slot425(CGObjChar* pPC, GOBJ_PARTY_SHARE* pShare, DWORD dwEventID);
+// CGObjPC::vf424 / vf425 (0x4ED120 / 0x4ED160, GObjPC.h), the share slots of a player: 425
+// fills the share of the party for the event ID (TRUE: shared), 424 gets the next member index
+// of kind 0.
 // sub_4EA200 (player in esi; GS35): BYTE +0x10 of the party (+0x1CB8, asserted); bit 1 lets the
 // members pick up the items of each other.
 BYTE GObjPC_GetPartyFlags(CGObjChar* pPC);
@@ -524,24 +523,9 @@ inline CGObjChar* GObjPC_GetRide(CGObjChar* pPC)
 {
     return *(CGObjChar**)((BYTE*)pPC + 0x1D18);
 }
-// CGObjPC +0x21A4 / +0x21A8 / +0x21AC: the fixed walk and run speeds.
-inline BYTE GObjPC_HasFixedSpeed(CGObjChar* pPC)
-{
-    return *((BYTE*)pPC + 0x21A4);
-}
-inline float GObjPC_GetFixedWalkSpeed(CGObjChar* pPC)
-{
-    return *(float*)((BYTE*)pPC + 0x21A8);
-}
-inline float GObjPC_GetFixedRunSpeed(CGObjChar* pPC)
-{
-    return *(float*)((BYTE*)pPC + 0x21AC);
-}
-// CGObjPC +0x1CA0: set when a talk starts (slot 227).
-inline void GObjPC_SetTalking(CGObjChar* pPC)
-{
-    *(DWORD*)((BYTE*)pPC + 0x1CA0) = 1;
-}
+// CGObjPC +0x21A4 / +0x21A8 / +0x21AC (the fixed walk and run speeds) are m_Transform's
+// bFixedSpeed / fWalkSpeed / fRunSpeed, +0x1CA0 (set when a talk starts, slot 227) m_bTalking
+// (GObjPC.h).
 // GS34 .. GS36 (CGObjPC): j_STL_tree_Xiter_56 on +0x1CE8 (the exchange of the player, NULL
 // without one) and its slot 219 (+0x36C); sub_4DF050 (player in ecx, 4 pushed).
 void* GObjPC_GetExchange(CGObjChar* pPC);

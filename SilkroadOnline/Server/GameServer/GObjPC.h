@@ -195,7 +195,7 @@ C_ASSERT(sizeof(PC_CHAT_LIMITER) == 0x14);
 
 // The look of another object a player takes (+0x21A0, 0x34): the reference object (NULL when
 // the player looks like himself), the fixed walk / run speeds (CGObjChar::UpdateSpeed reads
-// +04 / +08 / +0C through GObjPC_HasFixedSpeed ..) and nine DWORDs (item IDs; the nonzero ones
+// +04 / +08 / +0C) and nine DWORDs (item IDs; the nonzero ones
 // are written by PCTransform_Write).
 struct PC_TRANSFORM
 {
@@ -446,7 +446,9 @@ public:
     virtual int CheckAttackableDefault(int nArg1, int nArg2, int nArg3); // 394 0x5293A0
     virtual int CheckAttackableInSiege(int nArg1, int nArg2, int nArg3); // 395 0x52BF90
     virtual int vf397(DWORD dwArg1);                        // 397 0x4E5960
-    virtual int vf398();                                    // 398 0x4F0C20
+    // 0x4F0C20 (no argument, plain retn): the chat limiter m_ChatLimiter of a region chat
+    // (CGObjChar::vf382).
+    virtual int CheckChatLimit();                           // 398 0x4F0C20
     virtual int vf399();                                    // 399 0x4EC5D0
     virtual int vf400(DWORD dwArg1);                        // 400 0x4EC600
     virtual int vf401(DWORD dwArg1, DWORD dwArg2);          // 401 0x529770
