@@ -15,7 +15,7 @@ public:
     // 0x4305e0. The destructor (0x4306c0, deleting 0x430740) is the generated one.
     CAgreement(CWnd* pParent = NULL);
 
-    // 0x4317e0 (the same code serves CBSClientDlg): swallows the Escape key.
+    // 0x4317e0, PreTranslateDialogMessage (shared with CBSClientDlg): swallows the Escape key.
     virtual BOOL PreTranslateMessage(MSG* pMsg);                            // 64
 
 protected:

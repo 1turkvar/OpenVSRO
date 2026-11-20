@@ -5,6 +5,7 @@
 #include <string.h>
 
 #include "Launcher/BSClientApp.h"
+#include "Launcher/DialogUtil.h"
 #include "Launcher/GFXFileManager.h"
 #include "Launcher/LauncherStl.h"
 
@@ -49,9 +50,7 @@ void CAgreement::OnBnClickedAgree()
 
 BOOL CAgreement::PreTranslateMessage(MSG* pMsg)
 {
-    if (pMsg->message == WM_KEYDOWN && pMsg->wParam == VK_ESCAPE)
-        return TRUE;
-    return CDialog::PreTranslateMessage(pMsg);
+    return PreTranslateDialogMessage(this, pMsg);
 }
 
 BOOL CAgreement::OnInitDialog()
