@@ -160,27 +160,10 @@ BOOL CGPCInventoryOP::CheckEquipsetIntegrity(CGStorage* pStorage)
     return 1;
 }
 
-// CGPCInventoryOP::vf39 (0x4BB580): the bag items of TypeID 3-2-3-1 hand their entries to the
-// PCData; 0 when one fails.
+// CGPCInventoryOP::vf39 (0x4BB580)
 BOOL CGPCInventoryOP::AttachLinkedStorageToItem(CGStorage* pStorage, DWORD dwArg)
 {
-    int nCount = GStorage_GetSlotCount(pStorage);
-    if (nCount < 13)
-    {
-        BSAssertFail();
-        return 0;
-    }
-    std::vector<CGItem*>& vecSlots = GStorage_GetSlots(pStorage);
-    for (int i = 13; i < nCount; ++i)
-    {
-        if (!vecSlots.at(i))
-            continue;
-        WORD wTypeID;
-        if (RefTypeID_Is(*GObj_Cast(vecSlots.at(i))->GetTID(&wTypeID), 0, 3, 2, 3, 1) &&
-            !PCData_ApplyItemEntry((PCData*)dwArg, vecSlots.at(i)))
-            return 0;
-    }
-    return 1;
+    return GStorageOP_AttachLinkedStorages(pStorage, (PCData*)dwArg, 13);
 }
 
 // CGPCInventoryOP::vf42 (0x4BB680): the equipped set items of the set get the OptLevel and

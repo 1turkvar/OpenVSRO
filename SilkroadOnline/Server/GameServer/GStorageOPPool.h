@@ -3,6 +3,7 @@
 #include "BSLib/BSDebug.h"
 #include "BSLib/ChunkAllocator.h"
 #include "ServerFramework/LogQueue.h"
+#include "ServerCommon/RefDataObj.h"
 #include "GameServer/GObj.h"
 #include "GameServer/GStorageOP.h"
 
@@ -172,4 +173,28 @@ inline void GStorageOP_LogIntegrity(const char* pszFormat, const char* pszItem, 
                                     CGObj* pOwner)
 {
     LogPrintf(0x2000000, pszFormat, pOwner->GetCharName(), nSlot, pszItem);
+}
+
+// Slot 39 (CGPCInventoryOP 0x4BB580 from the bag slot 13, CGChestOP 0x4BBF50 from slot 0): the
+// storage items (TypeID 3-2-3-1) from nFirst on hand their entries to the PCData; 0 when one
+// fails, 0 (asserted) when the storage has fewer than nFirst slots.
+inline BOOL GStorageOP_AttachLinkedStorages(CGStorage* pStorage, PCData* pData, int nFirst)
+{
+    int nCount = GStorage_GetSlotCount(pStorage);
+    if (nCount < nFirst)
+    {
+        BSAssertFail();
+        return 0;
+    }
+    std::vector<CGItem*>& vecSlots = GStorage_GetSlots(pStorage);
+    for (int i = nFirst; i < nCount; ++i)
+    {
+        if (!vecSlots.at(i))
+            continue;
+        WORD wTypeID;
+        if (RefTypeID_Is(*GObj_Cast(vecSlots.at(i))->GetTID(&wTypeID), 0, 3, 2, 3, 1) &&
+            !PCData_ApplyItemEntry(pData, vecSlots.at(i)))
+            return 0;
+    }
+    return 1;
 }
