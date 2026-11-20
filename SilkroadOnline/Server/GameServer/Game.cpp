@@ -331,10 +331,10 @@ void CGame::SetHour(BYTE byHour)
 {
     if (byHour >= 23)
         byHour = 23;
-    BYTE byValue13 = m_Time.GetValue13();
-    WORD wValue10 = m_Time.GetValue10();
+    BYTE byMinute = m_Time.GetMinute();
+    WORD wDay = m_Time.GetDay();
     m_Time.SetHourField(byHour);
-    m_Time.SetTime(wValue10, byHour, byValue13);
+    m_Time.SetTime(wDay, byHour, byMinute);
     m_Map.OnTimeChanged(TRUE);
 }
 

@@ -5,6 +5,7 @@
 #include <vector>
 
 #include "BSLib/BSDebug.h"
+#include "GameServer/GameTime.h"
 
 // The members of CGame that are classes of later parts. Only the size and the calls of the
 // game are fixed here; each owner replaces its block with the class.
@@ -15,25 +16,7 @@ class CMsg;
 class __multiple_inheritance CGame;
 
 // ---------------------------------------------------------------------------------------------
-// Provided by GS6: the game time of the server (CGame + 0x10, 0x20 bytes).
-class CGameTime
-{
-public:
-    CGameTime();                                // sub_427630
-    void Start();                               // GetTickCount_wrap_3 (0x427660, in esi)
-    void Restart();                             // GetTickCount_wrap_4 (in esi)
-    void Advance();                             // sub_427720 (in edi)
-    // sub_427690 (edi: the WORD +0x10, esi: the object): sets the hour.
-    void SetTime(WORD wValue10, BYTE byHour, BYTE byValue13);
-
-    WORD GetValue10() const                     { return *(const WORD*)(m_ab + 0x10); }
-    BYTE GetHour() const                        { return m_ab[0x12]; }
-    void SetHourField(BYTE byHour)              { m_ab[0x12] = byHour; }
-    BYTE GetValue13() const                     { return m_ab[0x13]; }
-
-    BYTE    m_ab[0x20];
-};
-C_ASSERT(sizeof(CGameTime) == 0x20);
+// The game time of the server (CGame + 0x10): CGameTime of GameTime.h.
 
 // ---------------------------------------------------------------------------------------------
 // Provided by GS46: the map of the game world (CGame + 0x4C, 0x28 bytes).
