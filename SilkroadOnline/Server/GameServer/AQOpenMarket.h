@@ -5,6 +5,7 @@
 
 #include "GameServer/AQBase.h"
 #include "BSLib/DB/Database.h"
+#include "GameServer/OpenMarket.h"
 
 class CGObjPC;
 class COpenMarketMgr;
@@ -149,56 +150,8 @@ C_ASSERT(sizeof(AQ_OpenMarket) == 0x68);
 AQ_JOB_POOL_DECL(AQ_OpenMarket);
 
 // ---------------------------------------------------------------------------------------------
-// Provided by GS17 / GS18 (the open market manager, 0xD6A958)
+// Provided by GS18 (the open market manager, 0xD6A958; openmarket_goods is in OpenMarket.h)
 
-// openmarket_goods (vftable 0xAE71EC, ctor sub_4772F0, dtor 0x4773b0): one entry of the open
-// market. Only the members this part reads; the columns follow _OpenMarket.
-class openmarket_goods
-{
-public:
-    virtual ~openmarket_goods();                                            // 1
-
-public:
-    DWORD               m_dw04;                 // +04
-    BYTE                m_byInUse;              // +08 (sub_4775F0)
-    BYTE                m_bySlot;               // +09 the inventory slot
-    WORD                m_w0A;                  // +0A
-    DWORD               m_dwSellerCharID;       // +0C set by the purchase
-    int                 JID;                    // +10
-    int                 PersnalID;              // +14
-    std::string         CharName16;             // +18
-    BYTE                Status;                 // +34
-    int                 RefItemID;              // +38
-    int                 TidGroupID;             // +3C
-    BYTE                ItemClass;              // +40
-    __int64             ItemID;                 // +48
-    int                 SellCnt;                // +50
-    __int64             Price;                  // +58
-    __int64             Deposit;                // +60
-    __int64             SellFee;                // +68
-    TIMESTAMP_STRUCT    RegDate;                // +70
-    TIMESTAMP_STRUCT    EndDate;                // +80
-    int                 UseCash;                // +90
-    __int64             Serial64;               // +98
-    CDBRecordList       m_listItem;             // +A0 CInstanceItem
-    CDBRecordList       m_listBindingOption;    // +AC CInstanceBindingOptionWithItem
-    CDBRecordList       m_listCOS;              // +B8 CInstanceCOS
-    std::string         m_strC4;                // +C4
-};
-
-C_ASSERT(FIELD_OFFSET(openmarket_goods, m_dwSellerCharID) == 0x0C);
-C_ASSERT(FIELD_OFFSET(openmarket_goods, CharName16) == 0x18);
-C_ASSERT(FIELD_OFFSET(openmarket_goods, Status) == 0x34);
-C_ASSERT(FIELD_OFFSET(openmarket_goods, ItemID) == 0x48);
-C_ASSERT(FIELD_OFFSET(openmarket_goods, RegDate) == 0x70);
-C_ASSERT(FIELD_OFFSET(openmarket_goods, Serial64) == 0x98);
-C_ASSERT(FIELD_OFFSET(openmarket_goods, m_listItem) == 0xA0);
-C_ASSERT(FIELD_OFFSET(openmarket_goods, m_listCOS) == 0xB8);
-C_ASSERT(FIELD_OFFSET(openmarket_goods, m_strC4) == 0xC4);
-
-// sub_4775F0 (manager in ecx, the pointer in esi): the goods back to the manager's pool (when
-// in use); the pointer becomes NULL.
-void OpenMarketGoods_Release(openmarket_goods** ppGoods);
 // sub_47B2C0 (job in eax, manager in esi): the answer of a job (TRUE: sub_47B300, FALSE:
 // sub_47BC90).
 void OpenMarketMgr_OnQueryDone(COpenMarketMgr* pMgr, AQ_OpenMarket* pJob, BOOL bSucceeded);
