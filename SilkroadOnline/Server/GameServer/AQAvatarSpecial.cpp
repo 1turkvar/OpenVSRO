@@ -1,0 +1,83 @@
+#include "GameServer/AQAvatarSpecial.h"
+
+#include "BSLib/DB/Database.h"
+#include "ServerCommon/ShardDB.h"
+#include "GameServer/GameExtern.h"
+#include "GameServer/GameServerExtern.h"
+
+AQ_JOB_POOL(AQ_AvatarSpecial);
+
+AQ_AvatarSpecial::AQ_AvatarSpecial()
+{
+    m_nType = AQ_TYPE_AVATAR_SPECIAL;
+    m_dwJID = 0;
+}
+
+AQ_AvatarSpecial::~AQ_AvatarSpecial()
+{
+}
+
+void AQ_AvatarSpecial::ReleaseId()
+{
+    COverlapJob::ReleaseId();
+    m_strQuery.clear();
+    m_dwJID = 0;
+    m_byOp = 0;
+    m_pItem = NULL;
+}
+
+bool AQ_AvatarSpecial::Execute()
+{
+    InterlockedIncrement(&g_lQueryCount);
+    if (!g_pShardDB)
+        BSAssertFail();
+    int nResult = CDatabase::ExecDirectWithReturnValue(g_pShardDB->GetSession(), 0,
+                                                       m_strQuery.c_str(), 1, NULL);
+    if ((nResult & ~1) == 0)
+        return true;
+    LogPrintf(0x2000000, "DB Query Error(%d): %s", nResult, m_strQuery.c_str());
+    return false;
+}
+
+void AQ_AvatarSpecial::OnPost()
+{
+    if (!m_dwJID)
+        BSAssertFail();
+    CGObjPC* pPC = Game_FindPCByJID(m_dwJID);
+    if (pPC)
+        GObjChar_Slot342((CGObjChar*)pPC, 1);
+}
+
+BOOL AQ_AvatarSpecial::Init(DWORD dwJID, CDBRecord* pRecord, DWORD dw2C, CGItem* pItem)
+{
+    InitOwner();
+    if (!BuildQuery(pRecord))
+        return FALSE;
+    m_dw2C = dw2C;
+    m_byOp = 0x10;
+    m_dwJID = dwJID;
+    m_pItem = pItem;
+    return TRUE;
+}
+
+BOOL AQ_AvatarSpecial::BuildQuery(CDBRecord* pRecord)
+{
+    m_strQuery.clear();
+    if (!pRecord->BuildUpdate(m_strQuery, -1))
+        return FALSE;
+    return m_strQuery.size() != 0;
+}
+
+DWORD AQ_AvatarSpecial::GetItemSlot1()
+{
+    if (!m_pItem)
+        return 0;
+    return GItem_Slot1(m_pItem);
+}
+
+__int64 AQ_AvatarSpecial::GetItemSlot319()
+{
+    if (!m_pItem)
+        return 0;
+    return GItem_Slot319(m_pItem);
+}
