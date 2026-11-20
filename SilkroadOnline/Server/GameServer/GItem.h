@@ -329,8 +329,8 @@ public:
     virtual void WriteToStream(CByteStream* pStream, int nMode); // 294
 
     virtual BOOL vf300() = 0;                               // 300
-    virtual void vf301(WORD* pwResult) = 0;                 // 301
-    virtual void vf302(WORD* pwResult) = 0;                 // 302
+    virtual BOOL vf301(WORD* pwResult) = 0;                 // 301
+    virtual BOOL vf302(WORD* pwResult) = 0;                 // 302
     virtual CharData* vf303() { return NULL; }              // 303
     virtual void vf304(std::vector<CharData>* pvecData) {}  // 304
     virtual void vf305() {}                                 // 305
@@ -362,8 +362,7 @@ public:
     DWORD           m_dwOwnerGameID;    // +154 slot 321 (owner +8)
     DWORD           m_dw158;            // +158
     DWORD           m_dw15C;            // +15C slot 322
-    DWORD           m_dw160;            // +160
-    DWORD           m_dw164;            // +164
+    __int64         m_n160;             // +160
     __int64         m_nPrevSerial;      // +168 slot 320
     std::string     m_str170;           // +170
     BYTE            m_by18C;            // +18C m_pLifeState points here
@@ -389,8 +388,8 @@ public:
     virtual CGObj* CloneItem(const DWORD* pdwPlace);        // 216
     virtual void WriteToStream(CByteStream* pStream, int nMode) = 0; // 294
     virtual BOOL vf300() { return FALSE; }                  // 300
-    virtual void vf301(WORD* pwResult);                     // 301 (sub_49A140)
-    virtual void vf302(WORD* pwResult);                     // 302 (sub_49A140)
+    virtual BOOL vf301(WORD* pwResult);                     // 301 (sub_49A140)
+    virtual BOOL vf302(WORD* pwResult);                     // 302 (sub_49A140)
     virtual WORD vf306(DWORD* pdwResult, int nArg2, int nArg3) = 0; // 306
     virtual void vf307(int nArg1, WORD* pwResult, int nArg3) = 0; // 307
     virtual BOOL vf314() { return TRUE; }                   // 314

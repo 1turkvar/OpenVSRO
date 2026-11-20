@@ -1,0 +1,791 @@
+#include "GameServer/GItemEquip.h"
+
+#include <string>
+
+#include "BSLib/BSDebug.h"
+#include "BSLib/Util/TimeSpan.h"
+#include "ServerCommon/InstanceRecords.h"
+#include "ServerCommon/RefDataObj.h"
+#include "ServerCommon/RefDataShop.h"
+#include "ServerFramework/ServerDataExtern.h"
+#include "GameServer/AQAvatarSpecial.h"
+#include "GameServer/AQGameJobs.h"
+#include "GameServer/BuyBackList.h"
+#include "GameServer/GObjFactory.h"
+#include "GameServer/GObjPoolT.h"
+#include "GameServer/LogBuilder.h"
+
+CChunkAllocatorST<CGItemEquip> CGItemEquip::s_Pool(NULL, 0, 500, "CGItemEquip");
+
+namespace
+{
+
+const char s_szGItemEquipFile[] =
+    "D:\\WORK2005\\Source\\SilkroadOnline\\Server\\SR_GameServer\\GItemEquip.cpp";
+
+// The codes of the magic parameters (RefMagicOpt +4) used here.
+enum
+{
+    MAGPARAM_ER         = 0x6572,       // 'er'   ER +n%
+    MAGPARAM_HR         = 0x6872,       // 'hr'   HR +n%
+    MAGPARAM_DURA       = 0x64757261,   // 'dura' durability -n%
+    MAGPARAM_DURU       = 0x64757275,   // 'duru' durability +n%
+    MAGPARAM_NREP       = 0x6E726570,   // 'nrep' durability +(the row's value)% / not repairable
+    MAGPARAM_REP        = 0x726570,     // 'rep'  repair count
+};
+
+// The CLAMP() log of the original (sub_96CDB0 is NetEngineLog).
+void ClampLog(double dMin, double dMax, int nLine)
+{
+    NetEngineLog(0x2000001, "CLAMP() ==> min(%.3f) exceeded max(%.3f) value), File: %s, Line: %d",
+                 dMin, dMax, s_szGItemEquipFile, nLine);
+}
+
+} // namespace
+
+// sub_4959F0 (GObjFactory_NewObject, TypeID 3-1)
+CGObj* GObjPool_New3_1()
+{
+    return GObjPool_New(CGItemEquip::s_Pool);
+}
+
+// sub_4959D0
+BOOL GObjPC_IsInFreeBattleTeam(CGObjPC* pPC)
+{
+    BYTE byTeam = *((BYTE*)pPC + 0x21EC);
+    return byTeam && byTeam <= 5;
+}
+
+// sub_496C20: TypeID 3-1 (asserted otherwise). Clothes, light and heavy armor (TypeID3 1 .. 3,
+// 9 .. 11) by TypeID4: 1 -> 0, 2 -> 2, 3 -> 1, 4 -> 4, 5 -> 3, 6 -> 5; the shield (4, TypeID4 1
+// or 2) and the TypeID2 3 items of TypeID3 4: 7; the weapons (6): 6; TypeID3 7: 8; the
+// accessories (5, 12): 1 -> 9, 2 -> 10, 3 -> 11 (an unknown one is asserted and gives 8).
+int GItem_GetEquipSlot(CGItem* pItem)
+{
+    CInstanceObj* pRecord = pItem->m_pRecord;
+    if (!pRecord->m_pRefObj)
+        BSAssertFail();
+    WORD wTypeID = pRecord->m_pRefObj->TypeID;
+    if ((wTypeID & 2) || (wTypeID & 0x1C) != 0xC)
+        BSAssertFail();
+
+    unsigned int nTID2 = ((BYTE)wTypeID >> 5) & 3;
+    unsigned int nTID4 = wTypeID >> 11;
+    if (nTID2 == 1)
+    {
+        switch ((wTypeID >> 7) & 0xF)
+        {
+        case 1:
+        case 2:
+        case 3:
+        case 9:
+        case 10:
+        case 11:
+            switch (nTID4)
+            {
+            case 1:
+                return 0;
+            case 2:
+                return 2;
+            case 3:
+                return 1;
+            case 4:
+                return 4;
+            case 5:
+                return 3;
+            case 6:
+                return 5;
+            default:
+                BSAssertFail();
+                // falls into the shield case
+                if (nTID4 - 1 <= 1)
+                    return 7;
+                BSAssertFail();
+                BSAssertFail();
+                return -1;
+            }
+        case 4:
+            if (nTID4 - 1 <= 1)
+                return 7;
+            BSAssertFail();
+            BSAssertFail();
+            return -1;
+        case 5:
+        case 12:
+            switch (nTID4)
+            {
+            case 1:
+                return 9;
+            case 2:
+                return 10;
+            case 3:
+                return 11;
+            default:
+                BSAssertFail();
+                return 8;
+            }
+        case 6:
+            return 6;
+        case 7:
+            return 8;
+        default:
+            BSAssertFail();
+            return -1;
+        }
+    }
+    if (nTID2 == 3)
+    {
+        if ((wTypeID & 0x780) == 0x200)
+            return 7;
+        BSAssertFail();
+    }
+    BSAssertFail();
+    return -1;
+}
+
+// CGItemEquip::vf00 (0x495B40): CGItem's reset (sub_48F8A0), then no owner, the durability and
+// the stats 0, +0x1E0 3.
+void CGItemEquip::Reset()
+{
+    CGItem::Reset();
+    m_fPD = 0.0f;
+    m_fER = 0.0f;
+    m_pOwner = NULL;
+    m_fPAR = 0.0f;
+    m_bBroken = FALSE;
+    m_fBR = 0.0f;
+    m_nMaxDurability = 0;
+    m_fMD = 0.0f;
+    m_dw1E0 = 3;
+    m_fMAR = 0.0f;
+    m_fPDStr = 0.0f;
+    m_fMDInt = 0.0f;
+    m_fPAttackMin = 0.0f;
+    m_fPAttackMax = 0.0f;
+    m_fMAttackMin = 0.0f;
+    m_fMAttackMax = 0.0f;
+    m_fPAStrMin = 0.0f;
+    m_fPAStrMax = 0.0f;
+    m_fMAIntMin = 0.0f;
+    m_fMAIntMax = 0.0f;
+    m_fHR = 0.0f;
+    m_fCHR = 0.0f;
+}
+
+// CGItemEquip::vf213 (0x495A30)
+void CGItemEquip::vf213(CGObj** ppObj)
+{
+    GObjPool_Delete(s_Pool, ppObj, "CGItemEquip");
+}
+
+// CGItemEquip::vf214 (0x495BE0)
+void CGItemEquip::Release()
+{
+    CGItem::Release();
+    m_dw1E0 = 3;
+}
+
+// CGItemEquip::vf212 (0x495C00): CGItem's part; a slot-260 item is never broken and has the
+// maximum durability 1, any other gets the broken flag (durability 0, not for accessories) and
+// its stats.
+BOOL CGItemEquip::Initialize(DWORD dwWorldLayer, DWORD dwGameID, CInstanceObj* pRecord,
+                             DWORD dwArg4, DWORD dwArg5)
+{
+    if (!CGItem::Initialize(dwWorldLayer, dwGameID, pRecord, dwArg4, dwArg5))
+        return FALSE;
+    if (vf260())
+    {
+        SetBroken(FALSE);
+        m_nMaxDurability = 1;
+    }
+    else
+    {
+        if (IsAccessory())
+            SetBroken(FALSE);
+        else
+            SetBroken(GetItemRecord()->Data == 0);
+        UpdateStats(0);
+    }
+    m_dw1E0 = GItem_492680(this);
+    return TRUE;
+}
+
+// sub_495980
+void CGItemEquip::SetBroken(BOOL bBroken)
+{
+    if (IsAccessory() || vf277() || vf284())
+        m_bBroken = FALSE;
+    else
+        m_bBroken = bBroken;
+}
+
+// CGItemEquip::vf300 (0x495910)
+BOOL CGItemEquip::vf300()
+{
+    BYTE byNum = GetItemRecord()->MagParamNum;
+    if (byNum > 12)
+    {
+        LogPrintf(0x2000001, "Item's MagParamNum(%d) is out of range", byNum);
+        BSAssertFail();
+    }
+    return byNum != 0;
+}
+
+// CGItemEquip::vf323 (0x495960)
+BOOL CGItemEquip::vf323()
+{
+    return ((const RefObjItem*)m_pRecord->m_pRefObj)->SetID != 0;
+}
+
+// sub_495CA0
+void CGItemEquip::UpdateStats(BYTE byExtra)
+{
+    CalcBaseStats(byExtra);
+    ApplyMagParams();
+    WORD wTypeID;
+    if ((*GetTID(&wTypeID) & 0x780) != 0x700)
+    {
+        CInstanceItem* pRecord = GetItemRecord();
+        if ((unsigned int)m_nMaxDurability < (unsigned int)pRecord->Data)
+            pRecord->SetColumn(&InstanceItemData::Data, m_nMaxDurability);
+    }
+}
+
+// sub_495D10: the TypeID the original passes along is not used.
+float CGItemEquip::GetVariance(unsigned int nIndex)
+{
+    if (nIndex >= 12)
+        BSAssertFail();
+    __int64 nVariance = GetItemRecord()->Variance;
+    float fValue = (float)((double)(WORD)((nVariance >> (5 * nIndex)) & 0x1F) / 31.0);
+    return fValue;
+}
+
+float CGItemEquip::CalcStat(const RefObjItemRange& range, float fInc, float fOptLevel,
+                            unsigned int nVariance)
+{
+    float fPlus = fInc * fOptLevel;
+    float fL = range.L;
+    float fU = range.U;
+    if (fL > fU)
+        BSAssertFail();
+    WORD wTypeID;
+    GetTID(&wTypeID);
+    float fRoll = (fU - fL) * GetVariance(nVariance) + fPlus;
+    return fL + fRoll;
+}
+
+// sub_495D60: armor (slot 39), weapon (34), shield (35) and accessory (36); any other item must
+// be a slot-277 or slot-284 item (asserted). The durability is truncated to an integer.
+void CGItemEquip::CalcBaseStats(BYTE byExtra)
+{
+    BYTE byOptLevel = GItem_GetOptLevel(this, TRUE, byExtra);
+    if (IsArmor() == TRUE)
+    {
+        const RefObjItem* pRef = (const RefObjItem*)m_pRecord->m_pRefObj;
+        float fOpt = (float)(int)byOptLevel;
+        m_nMaxDurability = (int)(__int64)CalcStat(pRef->Dur, pRef->Dur.Inc, fOpt, 0);
+        m_fPDStr = CalcStat(pRef->PDStr, pRef->PDStr.Inc, fOpt, 1);
+        m_fMDInt = CalcStat(pRef->MDInt, pRef->MDInt.Inc, fOpt, 2);
+        m_fPD = CalcStat(pRef->PD, pRef->PD.Inc, fOpt, 3);
+        m_fMD = CalcStat(pRef->MD, pRef->MD.Inc, fOpt, 4);
+        m_fER = CalcStat(pRef->ER, pRef->ER.Inc, fOpt, 5);
+    }
+    else if (IsWeapon() == TRUE)
+    {
+        const RefObjItem* pRef = (const RefObjItem*)m_pRecord->m_pRefObj;
+        float fOpt = (float)(int)byOptLevel;
+        m_nMaxDurability = (int)(__int64)CalcStat(pRef->Dur, pRef->Dur.Inc, fOpt, 0);
+        // The minimum and the maximum of a pair grow by the Inc of the maximum.
+        m_fPAStrMin = CalcStat(pRef->PAStrMin, pRef->PAStrMax.Inc, fOpt, 1);
+        m_fPAStrMax = CalcStat(pRef->PAStrMax, pRef->PAStrMax.Inc, fOpt, 1);
+        m_fMAIntMin = CalcStat(pRef->MAIntMin, pRef->MAIntMax.Inc, fOpt, 2);
+        m_fMAIntMax = CalcStat(pRef->MAIntMax, pRef->MAIntMax.Inc, fOpt, 2);
+        m_fHR = CalcStat(pRef->HR, pRef->HR.Inc, fOpt, 3);
+        m_fPAttackMin = CalcStat(pRef->PAttackMin, pRef->PAttackMax.Inc, fOpt, 4);
+        m_fPAttackMax = CalcStat(pRef->PAttackMax, pRef->PAttackMax.Inc, fOpt, 4);
+        m_fMAttackMin = CalcStat(pRef->MAttackMin, pRef->MAttackMax.Inc, fOpt, 5);
+        m_fMAttackMax = CalcStat(pRef->MAttackMax, pRef->MAttackMax.Inc, fOpt, 5);
+        m_fCHR = CalcStat(pRef->CHR, pRef->CHR.Inc, fOpt, 6);
+    }
+    else if (IsShield() == TRUE)
+    {
+        const RefObjItem* pRef = (const RefObjItem*)m_pRecord->m_pRefObj;
+        float fOpt = (float)(int)byOptLevel;
+        m_nMaxDurability = (int)(__int64)CalcStat(pRef->Dur, pRef->Dur.Inc, fOpt, 0);
+        m_fPDStr = CalcStat(pRef->PDStr, pRef->PDStr.Inc, fOpt, 1);
+        m_fMDInt = CalcStat(pRef->MDInt, pRef->MDInt.Inc, fOpt, 2);
+        m_fBR = CalcStat(pRef->BR, pRef->BR.Inc, fOpt, 3);
+        m_fPD = CalcStat(pRef->PD, pRef->PD.Inc, fOpt, 4);
+        m_fMD = CalcStat(pRef->MD, pRef->MD.Inc, fOpt, 5);
+    }
+    else if (IsAccessory() == TRUE)
+    {
+        const RefObjItem* pRef = (const RefObjItem*)m_pRecord->m_pRefObj;
+        float fOpt = (float)(int)byOptLevel;
+        m_fPAR = CalcStat(pRef->PAR, pRef->PAR.Inc, fOpt, 0);
+        m_fMAR = CalcStat(pRef->MAR, pRef->MAR.Inc, fOpt, 1);
+    }
+    else if (vf277() != TRUE && vf284() != TRUE)
+    {
+        BSAssertFail();
+    }
+}
+
+// sub_496A70: per magic parameter 'er' / 'hr' raise ER / HR by n%, 'duru' / 'nrep' and 'dura'
+// add to / take from the durability percentage, which scales the maximum durability (at least
+// 1 when it ends at 0).
+void CGItemEquip::ApplyMagParams()
+{
+    int nDurPercent = 0;
+    for (int i = 0;; ++i)
+    {
+        BYTE byNum = GetItemRecord()->MagParamNum;
+        if (byNum > 12)
+        {
+            LogPrintf(0x2000001, "Item's MagParamNum(%d) is out of range", byNum);
+            BSAssertFail();
+        }
+        if (i >= byNum)
+            break;
+
+        WORD wID = 0;
+        int nValue = 0;
+        const BYTE* pParam = GItem_GetMagParamAt(i, this, &wID, &nValue, 0);
+        if (!pParam)
+            continue;
+        switch (*(const DWORD*)(pParam + 4))
+        {
+        case MAGPARAM_DURU:
+            nDurPercent += nValue;
+            break;
+        case MAGPARAM_NREP:
+            nDurPercent += *(const int*)(pParam + 0x10);
+            break;
+        case MAGPARAM_ER:
+            m_fER = (float)((double)(DWORD)nValue / 100.0 * m_fER + m_fER);
+            break;
+        case MAGPARAM_HR:
+            m_fHR = (float)((double)(DWORD)nValue / 100.0 * m_fHR + m_fHR);
+            break;
+        case MAGPARAM_DURA:
+            if (nValue)
+                nDurPercent -= nValue;
+            break;
+        }
+    }
+
+    if (nDurPercent)
+    {
+        DWORD dwMax = (DWORD)m_nMaxDurability;
+        int nAdd = (int)(__int64)((double)nDurPercent / 100.0 * (double)dwMax);
+        m_nMaxDurability = nAdd + (int)dwMax;
+        if ((DWORD)m_nMaxDurability < 1)
+            m_nMaxDurability = 1;
+    }
+}
+
+// sub_496D90: accessories always 1. The new durability is asserted non-negative, clamped to
+// 0 .. maximum (CLAMP log when the maximum is negative) and stored; 0 makes the item broken.
+int CGItemEquip::ChangeDurability(int nDelta)
+{
+    if (IsAccessory())
+        return 1;
+    int nDur = GetItemRecord()->Data + nDelta;
+    if (nDur < 0)
+        BSAssertFail();
+
+    int nMax = m_nMaxDurability;
+    if (nMax < 0)
+    {
+        ClampLog(0.0, (double)nMax, 925);
+        nDur = 0;
+    }
+    else if (nDur < 0)
+    {
+        nDur = 0;
+        SetBroken(TRUE);
+        GetItemRecord()->SetColumn(&InstanceItemData::Data, nDur);
+        return nDur;
+    }
+    if (nDur >= m_nMaxDurability)
+        nDur = m_nMaxDurability;
+    SetBroken(nDur <= 0);
+    GetItemRecord()->SetColumn(&InstanceItemData::Data, nDur);
+    return nDur;
+}
+
+// sub_496E60: nothing for no gold (0x1C07) or full durability (0x1C09). The price per point is
+// the repair cost of the reference item / the maximum durability (1 .. 1e38); the points are
+// what the gold buys (0 .. 100000) up to the missing durability, the price at most 100000000. A
+// broken item gets one point more (1 .. maximum).
+DWORD CGItemEquip::CalcRepair(__int64 nGold, int* pnRepair, WORD* pwResult)
+{
+    if (nGold <= 0)
+    {
+        *pwResult = 0x1C07;
+        return 0;
+    }
+
+    CInstanceItem* pRecord = GetItemRecord();
+    int nDur = pRecord->Data;
+    BOOL bBroken = FALSE;
+    if (nDur == 0)
+    {
+        nDur = 1;
+        bBroken = TRUE;
+    }
+    int nMissing = m_nMaxDurability - nDur;
+    if (nMissing <= 0)
+    {
+        *pnRepair = 0;
+        *pwResult = 0x1C09;
+        return 0;
+    }
+
+    if (!pRecord->m_pRefObj)
+        BSAssertFail();
+    float fRate = (float)((double)(DWORD)pRecord->m_pRefObj->CostRepair /
+                          (double)(DWORD)m_nMaxDurability);
+    if (fRate < 1.0f)
+        fRate = 1.0f;
+    else if (fRate >= 9.9999997e37f)
+        fRate = 9.9999997e37f;
+
+    __int64 nPoints = (__int64)((double)nGold / fRate);
+    if (nPoints < 0)
+        nPoints = 0;
+    else if (nPoints >= 100000)
+        nPoints = 100000;
+    int nRepair = ((__int64)nMissing > nPoints) ? (int)nPoints : nMissing;
+    *pnRepair = nRepair;
+
+    DWORD dwPrice = (DWORD)(__int64)(fRate * (double)nRepair);
+    if (dwPrice >= 100000000)
+        dwPrice = 100000000;
+
+    if (bBroken == TRUE)
+    {
+        if (nDur != 1)
+            BSAssertFail();
+        ++*pnRepair;
+        int nMax = m_nMaxDurability;
+        if (nMax < 1)
+        {
+            ClampLog(1.0, (double)nMax, 991);
+            *pnRepair = 1;
+            if (*pnRepair >= m_nMaxDurability)
+                *pnRepair = m_nMaxDurability;
+        }
+        else if (*pnRepair < 1)
+        {
+            *pnRepair = 1;
+        }
+        else if (*pnRepair >= m_nMaxDurability)
+        {
+            *pnRepair = m_nMaxDurability;
+        }
+    }
+    *pwResult = 1;
+    return dwPrice;
+}
+
+// CGItemEquip::vf317 (0x497070)
+WORD CGItemEquip::vf317(CGObjPC* pPC, BYTE bySlot)
+{
+    if (!pPC)
+        BSAssertFail();
+    CGObj* pPlayer = GObj_Cast(pPC);
+    if (pPlayer->IsPC() != TRUE)
+        BSAssertFail();
+    if (bySlot == 0xFF || bySlot >= 13)
+        return 0x1806;
+    if (GItem_492680(this) != 1)
+        return 0x183C;
+
+    const RefObjItem* pRef = (const RefObjItem*)m_pRecord->m_pRefObj;
+    BYTE byGender = pRef->ReqGender;
+    if (byGender != pPlayer->GetGender() &&
+        ((const RefObjItem*)m_pRecord->m_pRefObj)->ReqGender != 2)
+    {
+        return 0x1816;
+    }
+    if (!IsAccessory() && m_bBroken == TRUE)
+        return 0x1837;
+
+    WORD wResult;
+    if (!GItem_CheckMastery(this, pPC, &wResult))
+        return wResult;
+
+    int nReqStr = ((const RefObjItem*)m_pRecord->m_pRefObj)->ReqStr;
+    if ((DWORD)nReqStr > (DWORD)(__int64)pPlayer->GetParam(1))
+        return 0x1830;
+    int nReqInt = ((const RefObjItem*)m_pRecord->m_pRefObj)->ReqInt;
+    if ((DWORD)nReqInt > (DWORD)(__int64)pPlayer->GetParam(2))
+        return 0x1831;
+
+    BYTE byCountry = m_pRecord->m_pRefObj->Country;
+    if (byCountry != pPlayer->m_pRecord->m_pRefObj->Country && byCountry != 3)
+        return 0x182F;
+
+    if (vf261() == TRUE)
+        return bySlot != 8 ? 0x180E : 1;
+    if (vf277() == TRUE || vf284() == TRUE)
+        return 1;
+
+    int nSlot = GItem_GetEquipSlot(this);
+    if (nSlot == -1)
+        return 0x180E;
+    if (nSlot == 11)
+    {
+        if (bySlot == 11 || bySlot == 12)
+            return 1;
+        return 0x180E;
+    }
+    return nSlot != bySlot ? 0x180E : 1;
+}
+
+// CGItemEquip::vf318 (0x4972C0): two armor pieces must both be robes or both not.
+BOOL CGItemEquip::vf318(CGItem* pOther)
+{
+    return !IsArmor() || !pOther->IsArmor() || (IsRobe() == TRUE && pOther->IsRobe() == TRUE) ||
+           (!IsRobe() && !pOther->IsRobe());
+}
+
+// CGItemEquip::vf54 (0x497340): equipment that is not an accessory or a slot-260 item and that
+// CGObj allows; not with the magic parameter 'nrep', and with 'rep' only while its count is
+// above 1.
+int CGItemEquip::CanRepair()
+{
+    if (!IsEquip() || IsAccessory() || vf260() || !CGObj::CanRepair())
+        return FALSE;
+    BYTE byOut;
+    DWORD dwCount = 0;
+    DWORD dwOutEdi = 0;
+    if (GItem_FindMagParam(this, MAGPARAM_NREP, &byOut, &dwCount, NULL, &dwOutEdi) != -1)
+        return FALSE;
+    if (GItem_FindMagParam(this, MAGPARAM_REP, &byOut, &dwCount, NULL, &dwOutEdi) == -1)
+        return TRUE;
+    return dwCount > 1;
+}
+
+// sub_4973F0: nIndex 0 .. 12 and nValue up to 31 (asserted otherwise); the record's Variance
+// gets the 5 bits, the stats are rebuilt and the dirty groups of the record are written by an
+// AQ_BrutalQuery.
+BOOL CGItemEquip::SetVariance(unsigned int nIndex, int nValue)
+{
+    if ((int)nIndex < 0 || nIndex > 12 || nValue > 31)
+    {
+        BSAssertFail();
+        return FALSE;
+    }
+    int nShift = 5 * nIndex;
+    unsigned __int64 nMask = ~((unsigned __int64)0x1F << nShift);
+    unsigned __int64 nBits = (unsigned __int64)(__int64)(nValue & 0x1F) << nShift;
+    CInstanceItem* pRecord = GetItemRecord();
+    pRecord->SetColumn(&InstanceItemData::Variance,
+                       (__int64)(((unsigned __int64)pRecord->Variance & nMask) | nBits));
+    UpdateStats(0);
+    std::string strQuery;
+    GetItemRecord()->BuildUpdate(strQuery, -1);
+    if (strQuery.size())
+        AQ_BrutalQuery::Post(strQuery);
+    return TRUE;
+}
+
+// CGItemEquip::vf301 (0x497510): FALSE with the error when the owner is not a player or, for a
+// slot-261 item, in one of the states that block it.
+BOOL CGItemEquip::vf301(WORD* pwResult)
+{
+    if (!GObj_Cast(m_pOwner)->IsPC())
+    {
+        *pwResult = 2;
+        return FALSE;
+    }
+    if (vf261() == TRUE)
+    {
+        CGObjPC* pPC = m_pOwner;
+        CGObj* pPlayer = GObj_Cast(pPC);
+        if (pPlayer->m_pLifeState[6] == 7)
+        {
+            *pwResult = 0x18CD;
+            return FALSE;
+        }
+        if (GObjPC_Slot336(pPC))
+        {
+            *pwResult = 0x18CA;
+            return FALSE;
+        }
+        if (pPlayer->m_pLifeState[0x0D])
+        {
+            *pwResult = 0x1848;
+            return FALSE;
+        }
+        if (pPlayer->IHaveCart() == TRUE)
+        {
+            *pwResult = 0x185A;
+            return FALSE;
+        }
+        if (*(DWORD*)((BYTE*)pPC + 0x2178) > 0)
+        {
+            *pwResult = 0x1847;
+            return FALSE;
+        }
+        if (GObjPC_GetPartyID(pPlayer) || *(DWORD*)((BYTE*)pPC + 0x1CD0))
+        {
+            *pwResult = 0x18A0;
+            return FALSE;
+        }
+        const BYTE* pRegionInfo = *(const BYTE**)((BYTE*)pPlayer->m_pRegion + 0x10);
+        if (pRegionInfo[2])
+        {
+            *pwResult = 0x18A2;
+            return FALSE;
+        }
+    }
+    *pwResult = 1;
+    return TRUE;
+}
+
+// CGItemEquip::vf302 (0x497630): as slot 301 with the job (slot 71 4), the free battle team,
+// the trijob, gender, country, level and trijob level requirements.
+BOOL CGItemEquip::vf302(WORD* pwResult)
+{
+    if (!GObj_Cast(m_pOwner)->IsPC())
+    {
+        *pwResult = 2;
+        return FALSE;
+    }
+    if (GItem_492680(this) != 1)
+    {
+        *pwResult = 0x183C;
+        return FALSE;
+    }
+    if (vf261() == TRUE)
+    {
+        CGObjPC* pPC = m_pOwner;
+        CGObj* pPlayer = GObj_Cast(pPC);
+        if (pPlayer->m_pLifeState[6] == 7)
+        {
+            *pwResult = 0x18CD;
+            return FALSE;
+        }
+        if (GObjPC_Slot336(pPC))
+        {
+            *pwResult = 0x18CA;
+            return FALSE;
+        }
+        if (pPlayer->GetJobState() != 4)
+        {
+            *pwResult = 0x1847;
+            return FALSE;
+        }
+        if (GObjPC_IsInFreeBattleTeam(pPC) == TRUE)
+        {
+            *pwResult = 0x18A3;
+            return FALSE;
+        }
+        BYTE byKind;
+        if (vf262() == TRUE)
+            byKind = 1;
+        else
+            byKind = (BYTE)((vf263() != TRUE) + 2);
+        *pwResult = GObjPC_CheckTrijobEquip(pPC, byKind);
+        if (*pwResult != 1)
+            return FALSE;
+
+        BYTE byGender = ((const RefObjItem*)m_pRecord->m_pRefObj)->ReqGender;
+        if (byGender != pPlayer->GetGender() &&
+            ((const RefObjItem*)m_pRecord->m_pRefObj)->ReqGender != 2)
+        {
+            *pwResult = 0x1816;
+            return FALSE;
+        }
+        BYTE byCountry = m_pRecord->m_pRefObj->Country;
+        if (byCountry != pPlayer->m_pRecord->m_pRefObj->Country && byCountry != 3)
+        {
+            *pwResult = 0x182F;
+            return FALSE;
+        }
+        BYTE byLevel = pPlayer->GetLevel();
+        if (GItem_GetReqLevel(this, 0) > byLevel)
+        {
+            *pwResult = 0x1810;
+            return FALSE;
+        }
+        const RefObjCommon* pRef = m_pRecord->m_pRefObj;
+        BYTE byTrijobLevel = pRef->ReqLevel[1].Type >= 0 ? pRef->ReqLevel[1].Level : 0;
+        if (byTrijobLevel > TrijobBlock_GetLevel((BYTE*)pPC + 0x1FB4))
+        {
+            *pwResult = 0x18A3;
+            return FALSE;
+        }
+    }
+    *pwResult = 1;
+    return TRUE;
+}
+
+// CGItemEquip::vf306 (0x497F20): the use of an avatar item (TypeID3 14) by its owner: TypeID4 1
+// runs slot 325, another TypeID4 is asserted and logged. *pdwResult becomes 1; 2 (asserted)
+// without a player owner.
+WORD CGItemEquip::vf306(DWORD* pdwResult, int nArg2, int nArg3)
+{
+    if (!m_pOwner || !GObj_Cast(m_pOwner)->IsPC())
+    {
+        BSAssertFail();
+        return 2;
+    }
+    WORD wResult = 0x183E;
+    WORD wTypeID;
+    if ((*GetTID(&wTypeID) & 0x780) == 0x700)
+    {
+        if ((*GetTID(&wTypeID) >> 11) != 1)
+        {
+            BSAssertFail();
+            LogPrintf(0x1000000, "##Unregister TID4(%d) is used!!## %s %s %d",
+                      *GetTID(&wTypeID) >> 11, s_szGItemEquipFile, "CGItemEquip::DoJob", 2024);
+            *pdwResult = 1;
+            return wResult;
+        }
+        vf325(nArg2, &wResult, nArg3);
+    }
+    *pdwResult = 1;
+    return wResult;
+}
+
+// CGItemEquip::vf325 (0x498060): an unused avatar item of a player in state 0x11 == 1 gets its
+// end time (now + the first parameter of the reference item in seconds) in Data, written by an
+// AQ_AvatarSpecial job (0x1811 when it cannot be filled or posted).
+void CGItemEquip::vf325(int nArg1, WORD* pwResult, int nArg3)
+{
+    *pwResult = 2;
+    CGObjPC* pPC = m_pOwner;
+    if (!pPC)
+        return;
+    CGObj* pPlayer = GObj_Cast(pPC);
+    if (pPlayer->m_pLifeState[0x11] != 1)
+    {
+        *pwResult = 0x186B;
+        return;
+    }
+    CInstanceItem* pRecord = GetItemRecord();
+    if (pRecord->Data)
+    {
+        *pwResult = 2;
+        return;
+    }
+
+    CTimeSpan span(0, 0, 0, ((const RefObjItem*)pRecord->m_pRefObj)->Params[0].Param);
+    CDateTime timeEnd = CDateTime::GetCurrent();
+    timeEnd += span;
+    pRecord->SetColumn(&InstanceItemData::Data, (int)timeEnd.m_time);
+
+    AQ_AvatarSpecial* pJob = AQ_AvatarSpecial::Alloc();
+    if (!pJob->Init(pPlayer->GetJID(), pRecord, 2, this))
+    {
+        pJob->ReturnToPool();
+        *pwResult = 0x1811;
+        return;
+    }
+    *pwResult = GameDBJob_Post(pJob, 1) ? 1 : 0x1811;
+}
