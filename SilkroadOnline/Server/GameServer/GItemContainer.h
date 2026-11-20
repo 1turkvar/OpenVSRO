@@ -44,9 +44,10 @@ public:
 C_ASSERT(sizeof(CGItemContainer) == 0x190);
 
 // ---------------------------------------------------------------------------------------------
-// CGItemCOSSummoner (vftable 0xAE9E5C, 329 slots; CBase 0xAEA384; 0x1FC bytes): the item that summons a COS; its
-// CharData (+0x190) holds the COS. The class layout and slots 294, 304 .. 307, 325 .. 327 are
-// GS22's; the ctor, the dtor, slots 213, 214, 303, 328 and the pool getter are GS21's.
+// CGItemCOSSummoner (vftable 0xAE9E5C, 329 slots; CBase 0xAEA384; 0x1FC bytes): the item that
+// summons a COS; its CharData (+0x190) holds the COS. The class layout and slots 294, 304 .. 307,
+// 325 .. 327 are GS22's; the ctor, the dtor, slots 213, 214, 303, 328 and the pool getter are
+// GS21's.
 
 class CGItemCOSSummoner : public CGItemContainer
 {
