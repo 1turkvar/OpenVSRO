@@ -191,12 +191,7 @@ BOOL GameReferenceData_GetMagicOptByItemOptLevel(BYTE byOptLevel, int nRefItemID
 // of a character (+0xA30).
 void ParamBlock_AttachMagicOpt(BYTE* pBlockA30, WORD wID);
 void ParamBlock_DetachMagicOpt(BYTE* pBlockA30, WORD wID);
-// sub_4B3510 (ID in edi, keeper in esi): an entry of the parameter keeper (nMode 0, 1 or 2;
-// pSource the item or NULL).
-void ParamKeeper_SetEntry(int nID, BYTE* pKeeper, int nMode, void* pSource, float fValue);
-// sub_4B3830 (ID in ax, keeper in ecx; provided by GS27 as CGParamKeeper::GetBaseModifier): the
-// base modifier of the key, 0 without the parameter.
-float ParamKeeper_GetBaseModifier(WORD wID, BYTE* pKeeper, void* pKey);
+// ParamKeeper_SetEntry (sub_4B3510) / ParamKeeper_GetBaseModifier (sub_4B3830): GParamKeeper.h.
 // sub_59DE70 (index in eax, value in edx, source in ecx): the (source, value) pair into the list
 // nIndex (24 bytes each, from +0x20) of the parameter block of a character (+0xA30).
 void ParamBlock_AddSourceValue(int nIndex, DWORD dwValue, void* pSource, BYTE* pBlockA30);

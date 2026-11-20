@@ -16,6 +16,7 @@
 #include "GameServer/GameServerExtern.h"
 #include "GameServer/GObjFactory.h"
 #include "GameServer/GObjPoolT.h"
+#include "GameServer/GParamKeeper.h"
 #include "GameServer/LogBuilder.h"
 
 CChunkAllocatorST<CGItemEquip> CGItemEquip::s_Pool(NULL, 0, 500, "CGItemEquip");

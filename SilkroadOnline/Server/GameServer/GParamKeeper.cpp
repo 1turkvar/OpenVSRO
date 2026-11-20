@@ -6,6 +6,7 @@
 #include "ServerCommon/PoolObject.h"
 #include "GameServer/GObj.h"
 #include "GameServer/GameExtern.h"
+#include "GameServer/GObjExtern.h"
 
 // The parameter definitions (0xC64110): ID, minimum, maximum, base value, neutral value.
 const PARAM_DEF g_aParamDef[] =
