@@ -3,6 +3,7 @@
 #include "Launcher/ToolBarManager.h"
 
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 #include "Launcher/LauncherConfig.h"
@@ -46,7 +47,7 @@ void CToolBarManager::Create(CWnd* pParent, const char* pszClientPath)
 
     REF_RECT ref = GetRefRect(REF_TOOLBAR);
     CRect rc(ref.nX, ref.nY, ref.nX + ref.nWidth, ref.nY + ref.nHeight);
-    for (int i = 0; i < _countof(TOOLBAR_BUTTONS); ++i)
+    for (int i = 0; i < (int)_countof(TOOLBAR_BUTTONS); ++i)
     {
         CToolBarButton* pButton = new CToolBarButton(TOOLBAR_BUTTONS[i]);
         pButton->Create(NULL, WS_CHILD | WS_VISIBLE | BS_BITMAP | BS_OWNERDRAW, rc, m_pParent, 0);

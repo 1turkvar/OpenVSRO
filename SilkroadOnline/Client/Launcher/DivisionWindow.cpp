@@ -252,7 +252,7 @@ void CDivisionWindow::OnDestroy()
 // wParam: index of the clicked button.
 LRESULT CDivisionWindow::OnSelect(WPARAM wParam, LPARAM)
 {
-    if (g_byDivision < m_vecButtons.size())
+    if ((size_t)g_byDivision < m_vecButtons.size())
     {
         CDivisionInfoButton* pOld = m_vecButtons.at(g_byDivision);
         ::SendMessageA(pOld ? pOld->m_hWnd : NULL, DIVISION_WM_DESELECT, 0, 0);

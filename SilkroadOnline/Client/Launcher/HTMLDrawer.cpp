@@ -696,7 +696,7 @@ void CHTMLDrawer::ParseTag(CString* pstrTag, CHTMLFont* pFont, CObArray* pFontSt
             }
             else if (!_mbsicmp(pszName, (const unsigned char*)"color"))
             {
-                for (int n = 0; n < _countof(COLOR_NAMES); ++n)
+                for (int n = 0; n < (int)_countof(COLOR_NAMES); ++n)
                 {
                     if (!_mbsicmp((const unsigned char*)(LPCSTR)strValue,
                                   (const unsigned char*)COLOR_NAMES[n].pszName))
