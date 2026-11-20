@@ -2,11 +2,21 @@
 
 #include <string.h>
 
+#include <algorithm>
+
 #include "BSLib/Util/DateTimeUtil.h"
 #include "BSLib/Util/TimeSpan.h"
 #include "ServerFramework/ServerDataExtern.h"
 #include "ServerCommon/InstanceRecords.h"
+#include "ServerCommon/RefDataObj.h"
 #include "ServerCommon/ShardDB.h"
+#include "GameServer/AQAvatarSpecial.h"
+#include "GameServer/AQStorageUpdater.h"
+#include "GameServer/BuyBackList.h"
+#include "GameServer/CharData.h"
+#include "GameServer/GItem.h"
+#include "GameServer/GameExtern.h"
+#include "GameServer/LogBuilder.h"
 
 // The static objects of the open market, in the order of the binary.
 CChunkAllocatorST<openmarket_goods> g_OpenMarketGoodsPool;           // 0xCCED50
@@ -35,6 +45,28 @@ LONG SecondsSinceEnd(const TIMESTAMP_STRUCT& end, const TIMESTAMP_STRUCT& now)
     CDateTime dtNow(now.year, now.month, now.day, now.hour, now.minute, now.second);
     return (dtNow - dtEnd).GetTotalSeconds();
 }
+
+// The sale time of a new goods (3 days, plus slot 30 of the player's service) and the time a
+// goods over its end is kept for its owner (28 days), in seconds.
+const LONG OPEN_MARKET_SALE_SECONDS = 3 * 24 * 60 * 60;
+const LONG OPEN_MARKET_KEEP_SECONDS = 28 * 24 * 60 * 60;
+
+// The ID64 and serial of a goods taken out: 0 < value < 0x7FFFFFFFFFFFFFFF.
+inline BOOL IsValidDBValue(__int64 nValue)
+{
+    return nValue > 0 && nValue < 0x7FFFFFFFFFFFFFFFi64;
+}
+
+// The predicate of the find_if of PutoutItemWithDBIDX (sub_47E7F0).
+struct GoodsHasPersnalID
+{
+    explicit GoodsHasPersnalID(DWORD dwPersnalID) : m_dwPersnalID(dwPersnalID) {}
+    bool operator()(const openmarket_goods* pGoods) const
+    {
+        return (DWORD)pGoods->PersnalID == m_dwPersnalID;
+    }
+    DWORD m_dwPersnalID;
+};
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -346,6 +378,245 @@ BOOL COpenMarketAgent::RemoveGoods(int nPersnalID)
     OpenMarketGoods_Release(&pGoods);
     m_listGoods.erase(it);
     return TRUE;
+}
+
+BOOL COpenMarketAgent::RegisterGoods(CGObjPC* pPC, openmarket_goods* pGoods)
+{
+    LONG lExtra = 0;
+    int nUseCash = 0;
+    GOBJ_SERVICE_ENTRY* pEntry = GObjServiceSet_FindByKind(GObjPC_GetServiceSet(pPC), 11);
+    if (pEntry)
+    {
+        lExtra = GServiceItem_Slot30(pEntry->pItem);
+        nUseCash = GServiceItem_Slot27(pEntry->pItem);
+    }
+    pGoods->UseCash = nUseCash;
+    if (!g_pOpenMarketMgr)
+        BSAssertFail();
+    pGoods->SellFee = g_pOpenMarketMgr->CalcSellFee(pPC, pGoods->Price);
+    CTimeSpan span(0, 0, 0, lExtra + OPEN_MARKET_SALE_SECONDS);
+    CDateTime now = CDateTime::GetCurrent();
+    // Both stamps are the inlined sub_47EC50.
+    OpenMarket_ToTimestamp(&pGoods->RegDate, &now);
+    now += span;
+    OpenMarket_ToTimestamp(&pGoods->EndDate, &now);
+    pGoods->SetStatus(0);
+    m_listGoods.push_back(pGoods);
+    return TRUE;
+}
+
+BOOL COpenMarketAgent::PutonGoods(GoodsList* pGoods, CGObjPC* pPC)
+{
+    CGStorage* pInventory = (CGStorage*)GObjPC_GetInventory(pPC);
+    for (GoodsList::iterator it = pGoods->begin(); it != pGoods->end(); ++it)
+    {
+        CGItem* pItem = GStorage_GetItem(pInventory, (*it)->m_bySlot);
+        if (!pItem)
+            return FALSE;
+        (*it)->JID = GObjPC_GetJID(pPC);
+        (*it)->m_dwSellerCharID = GObjPC_GetCharID(pPC);
+        if (!RegisterGoods(pPC, *it))
+            return FALSE;
+        BOOL bEquipment = GItem_Slot33(pItem) == 1;
+        (*it)->ItemID = GItem_Slot224(pItem);
+        (*it)->Serial64 = GItem_Slot319(pItem);
+        (*it)->ItemClass = (BYTE)GItem_GetDegree(pItem);
+        if (bEquipment)
+            GItem_GetText(pItem, 8, &(*it)->m_strC4);
+        GStorage_PopItem(pInventory, (*it)->m_bySlot);
+        Game_RemoveObject((CGObj*)pItem);
+    }
+    return TRUE;
+}
+
+WORD COpenMarketAgent::PutoutItemWithDBIDX(CGObjPC* pPC, DWORD dwPersnalID, GoodsList* pOut)
+{
+    BYTE bySlot = Inventory_FindFreeSlot(GObjPC_GetInventory(pPC), 13);
+    if (bySlot == 0xFF)
+        return 0x700E;
+    GoodsList::iterator it = std::find_if(m_listGoods.begin(), m_listGoods.end(),
+                                          GoodsHasPersnalID(dwPersnalID));
+    if (it == m_listGoods.end())
+        return 3;
+    if (!*it)
+    {
+        // BUG(GS-331): the log reads JID and PersnalID through the NULL entry.
+        LogPrintf(0x2000001, "##%s %d## Put out requested item is null. [JID:%d] [PersnalID:%d]",
+                  "COpenMarketAgent::PutoutItemWithDBIDX", 416, (*it)->JID, (*it)->PersnalID);
+        return 2;
+    }
+    if ((*it)->Status && (*it)->Status != 2)
+        return 0x7020;
+    if (!IsValidDBValue((*it)->ItemID))
+    {
+        LogPrintf(0x2000001, "##%s %d## Put out requested item db id is invalid value(%I64d)",
+                  "COpenMarketAgent::PutoutItemWithDBIDX", 429, (*it)->ItemID);
+        return 3;
+    }
+    if (!IsValidDBValue((*it)->Serial64))
+    {
+        LogPrintf(0x2000001, "##%s %d## Put out requested item serial is invalid value(%I64d)",
+                  "COpenMarketAgent::PutoutItemWithDBIDX", 435, (*it)->Serial64);
+        return 3;
+    }
+    (*it)->m_bySlot = bySlot;
+    pOut->push_back(*it);
+    m_listGoods.erase(it);
+    return 1;
+}
+
+WORD COpenMarketAgent::PutoutItemOverTime(CGObjPC* pPC, GoodsList* pOut)
+{
+    // Read and not used.
+    TIMESTAMP_STRUCT now;
+    GM_GetLocalTimestamp(&now);
+    BYTE byFrom = 13;
+    GoodsList::iterator it = m_listGoods.begin();
+    while (it != m_listGoods.end())
+    {
+        openmarket_goods* pGoods = *it;
+        if (!pGoods)
+        {
+            // BUG(GS-331): the log reads JID and PersnalID through the NULL entry.
+            LogPrintf(0x2000001,
+                      "##%s %d## Put out requested item is null. [JID:%d] [PersnalID:%d]",
+                      "COpenMarketAgent::PutoutItemOverTime", 468, pGoods->JID,
+                      pGoods->PersnalID);
+            return 2;
+        }
+        if (pGoods->Status != 2)
+        {
+            ++it;
+            continue;
+        }
+        if (!IsValidDBValue(pGoods->ItemID))
+        {
+            DWORD dwJID = GObjPC_GetJID(pPC);
+            LogPrintf(0x2000001,
+                      "##%s %d## Put out requested item db id is invalid value(%I64d) / "
+                      "PersnalID(%d) / status(%d) / JID(%d)",
+                      "COpenMarketAgent::PutoutItemOverTime", 486, pGoods->ItemID,
+                      pGoods->PersnalID, pGoods->Status, dwJID);
+            return 2;
+        }
+        if (!IsValidDBValue(pGoods->Serial64))
+        {
+            DWORD dwJID = GObjPC_GetJID(pPC);
+            LogPrintf(0x2000001,
+                      "##%s %d## Put out requested item serial is invalid value(%I64d) / "
+                      "PersnalID(%d) / status(%d) / JID(%d)",
+                      "COpenMarketAgent::PutoutItemOverTime", 493, pGoods->Serial64,
+                      pGoods->PersnalID, pGoods->Status, dwJID);
+            return 2;
+        }
+        BYTE bySlot = Inventory_FindFreeSlot(GObjPC_GetInventory(pPC), byFrom);
+        if (bySlot == 0xFF)
+            return 1;
+        pGoods->m_bySlot = bySlot;
+        byFrom = (BYTE)(bySlot + 1);
+        pOut->push_back(pGoods);
+        it = m_listGoods.erase(it);
+    }
+    return 1;
+}
+
+BOOL COpenMarketAgent::OnServiceEnded(GoodsList* pOut, DWORD dwServiceRefID)
+{
+    const BYTE* pRef = GameReferenceData_FindObj(GetSingleton_CGameReferenceData(),
+                                                 dwServiceRefID);
+    if (!pRef)
+        return FALSE;
+    CTimeSpan spanService(0, 0, 0, reinterpret_cast<const RefObjItem*>(pRef)->Params[1].Param);
+    CTimeSpan spanKeep(0, 0, 0, OPEN_MARKET_KEEP_SECONDS);
+    TIMESTAMP_STRUCT now;
+    GM_GetLocalTimestamp(&now);
+    for (GoodsList::iterator it = m_listGoods.begin(); it != m_listGoods.end(); ++it)
+    {
+        openmarket_goods* pGoods = *it;
+        if (!pGoods)
+            return FALSE;
+        // Every goods on sale loses the period, with or without the service.
+        if (pGoods->Status && dwServiceRefID != (DWORD)pGoods->UseCash)
+            continue;
+        CDateTime dtEnd(pGoods->EndDate.year, pGoods->EndDate.month, pGoods->EndDate.day,
+                        pGoods->EndDate.hour, pGoods->EndDate.minute, pGoods->EndDate.second);
+        dtEnd -= spanService;
+        // Inlined sub_47EC50.
+        OpenMarket_ToTimestamp(&pGoods->EndDate, &dtEnd);
+        if (pGoods->IsExpiredAt(&now) == TRUE)
+        {
+            dtEnd += spanKeep;
+            OpenMarket_ToTimestamp(&pGoods->EndDate, &dtEnd);
+            pGoods->SetStatus(2);
+        }
+        pOut->push_back(pGoods);
+    }
+    return TRUE;
+}
+
+BOOL COpenMarketAgent::CheckExpired(GoodsList* pOut)
+{
+    CTimeSpan spanKeep(0, 0, 0, OPEN_MARKET_KEEP_SECONDS);
+    TIMESTAMP_STRUCT now;
+    GM_GetLocalTimestamp(&now);
+    GoodsList::iterator it = m_listGoods.begin();
+    while (it != m_listGoods.end())
+    {
+        openmarket_goods* pGoods = *it;
+        if (!pGoods)
+            return FALSE;
+        BYTE byStatus = pGoods->Status;
+        if (!byStatus)
+        {
+            if (pGoods->IsExpiredAt(&now) == TRUE)
+            {
+                CDateTime dtEnd(pGoods->EndDate.year, pGoods->EndDate.month,
+                                pGoods->EndDate.day, pGoods->EndDate.hour,
+                                pGoods->EndDate.minute, pGoods->EndDate.second);
+                dtEnd += spanKeep;
+                // Inlined sub_47EC50.
+                OpenMarket_ToTimestamp(&pGoods->EndDate, &dtEnd);
+                pGoods->SetStatus(2);
+                pOut->push_back(pGoods);
+            }
+        }
+        else if ((byStatus == 2 || byStatus == 1) && pGoods->IsExpiredAt(&now) == TRUE)
+        {
+            pGoods->SetStatus(0xFF);
+            pOut->push_back(pGoods);
+            it = m_listGoods.erase(it);
+            continue;
+        }
+        ++it;
+    }
+    return TRUE;
+}
+
+WORD COpenMarketAgent::ReceiptGoods(DWORD dwPersnalID, __int64* pnGold, GoodsList* pOut)
+{
+    GoodsList::iterator it = m_listGoods.begin();
+    for (; it != m_listGoods.end(); ++it)
+    {
+        if ((DWORD)(*it)->PersnalID == dwPersnalID)
+            break;
+    }
+    if (it == m_listGoods.end())
+        return 0x701E;
+    openmarket_goods* pGoods = *it;
+    if (!pGoods)
+        return 2;
+    switch (pGoods->Status)
+    {
+    case 1:
+        pGoods->SetStatus(0xFF);
+        *pnGold += pGoods->Deposit - pGoods->SellFee + pGoods->Price;
+        pOut->push_back(pGoods);
+        return 1;
+    case 0xFF:
+        return 0x701E;
+    default:
+        return 2;
+    }
 }
 
 // ---------------------------------------------------------------------------------------------

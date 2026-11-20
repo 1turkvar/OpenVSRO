@@ -16,8 +16,12 @@
 #include "GameServer/GameServerExtern.h"
 #include "GameServer/GameSingleton.h"
 
+class CGItem;
+class CGObj;
 class CGObjPC;
+class CGStorage;
 class CInstanceOpenMarket;
+class CMsg;
 
 // The open market (consignment trade) of the game server: the goods of a player
 // (COpenMarketAgent, CGObjPC + 0x21DC), the search results of a player (OpenMarketContext) and
@@ -53,6 +57,10 @@ public:
     BOOL IsBeforeEnd() const;
     // sub_477B30 (goods in eax, time in edi): (time - EndDate) > 1 second.
     BOOL IsExpiredAt(const TIMESTAMP_STRUCT* pTime) const;
+
+    // Provided by GS18: sub_47E830 (goods in eax, packet in edi): the inventory slot,
+    // SellCnt, RefItemID, TidGroupID and Price of one entry of a puton request.
+    void ReadPutonRequest(CMsg* pMsg);
 
 public:
     DWORD               m_dw04;                 // +04
@@ -177,6 +185,34 @@ public:
     // sub_477FE0 (pool in ecx; agent, player, record pushed): a goods of the pool with the
     // record (CopyFromRecord) at the end of the list; NULL when the pool has none.
     openmarket_goods* AddGoods(CGObjPC* pPC, const CInstanceOpenMarket* pRecord);
+    // sub_478050 (player in eax; agent, goods pushed): UseCash (slot 27 of the player's
+    // service of kind 11), the sell fee, RegDate now, EndDate now + 3 days + slot 30 of the
+    // service (seconds), status 0; the goods at the end of the list. Always 1.
+    BOOL RegisterGoods(CGObjPC* pPC, openmarket_goods* pGoods);
+    // sub_4781C0 (__stdcall; agent, goods, player): every goods of the request takes its item
+    // out of the inventory: JID, CharID, RegisterGoods, the item's ID64, serial, degree (and
+    // for an equipment its text); the item is popped and removed from the game. FALSE when a
+    // slot is empty (the goods before it stay registered).
+    BOOL PutonGoods(GoodsList* pGoods, CGObjPC* pPC);
+    // sub_478380 (player in eax; agent, PersnalID, list pushed): the goods with the PersnalID
+    // (on sale or expired) gets the first free inventory slot and moves to pOut. 1, 0x700E
+    // without a free slot, 3 when there is none or its ID64 / serial is invalid, 0x7020 for
+    // another status, 2 for a NULL entry.
+    WORD PutoutItemWithDBIDX(CGObjPC* pPC, DWORD dwPersnalID, GoodsList* pOut);
+    // sub_478590 (__stdcall; agent, player, list): every expired goods (status 2) gets the
+    // next free inventory slot and moves to pOut, until the inventory is full. 1, 2 for a NULL
+    // entry or an invalid ID64 / serial.
+    WORD PutoutItemOverTime(CGObjPC* pPC, GoodsList* pOut);
+    // sub_4787F0 (__stdcall; agent, list, service RefItemID; COpenMarketMgr::
+    // UpdateOpenMarketGoods sub_47A2E0): the service of the player ended. The goods on sale
+    // and the goods registered with the service lose its period (Params[1] of the service's
+    // reference item, seconds); the ones that are over then get 28 more days with status 2.
+    // All of them go to pOut. FALSE for an unknown service or a NULL entry.
+    BOOL OnServiceEnded(GoodsList* pOut, DWORD dwServiceRefID);
+    // sub_4789D0 (__stdcall; agent, list; sub_47A2E0): the goods on sale that are over get 28
+    // more days with status 2; sold and expired goods (status 1 / 2) that are over get status
+    // 0xFF and leave the list. Both go to pOut. FALSE for a NULL entry.
+    BOOL CheckExpired(GoodsList* pOut);
     // sub_478C00 (agent in eax, player in ecx): the goods the player can still register on
     // the current page of 10 (the limit is 10 plus slot 29 of his service of kind 11); 0 at the
     // limit.
@@ -187,6 +223,11 @@ public:
     // sub_478DB0 (agent in eax, PersnalID in edx): the goods is released (not reset) and its
     // entry erased; 1, 0 when there is none.
     BOOL RemoveGoods(int nPersnalID);
+    // sub_478C60 (agent in eax, gold in ecx, PersnalID in edi, list pushed): a sold goods
+    // (status 1) gets status 0xFF, its price and deposit less the sell fee go to *pnGold and
+    // it goes to pOut (it stays in the list). 1, 0x701E when there is none or it has status
+    // 0xFF, 2 otherwise.
+    WORD ReceiptGoods(DWORD dwPersnalID, __int64* pnGold, GoodsList* pOut);
     // Obj::FieldPtr_0x4 (0x478d40, agent in eax)
     GoodsList* GetGoodsList() { return &m_listGoods; }
 
@@ -196,6 +237,12 @@ public:
 
 C_ASSERT(FIELD_OFFSET(COpenMarketAgent, m_listGoods) == 0x04);
 C_ASSERT(sizeof(COpenMarketAgent) == 0x10);
+
+// The open market agent of a player (+0x21DC).
+inline COpenMarketAgent* GObjPC_GetOpenMarketAgent(CGObjPC* pPC)
+{
+    return (COpenMarketAgent*)((BYTE*)pPC + 0x21DC);
+}
 
 // ---------------------------------------------------------------------------------------------
 // COpenMarketMgr
@@ -207,12 +254,70 @@ class COpenMarketMgr : public CGameSingletonT<COpenMarketMgr, &g_pOpenMarketMgr>
 {
 public:
     typedef std::map<DWORD, OpenMarketContext*> ContextMap;
+    typedef std::list<openmarket_goods*> GoodsList;
 
     // sub_478E30 (the static initializer of 0xCCEE0C)
     COpenMarketMgr();
     // sub_478F60 (deleting vf00 0x478ef0; atexit 0x47c2b0 clears g_pOpenMarketMgr): the map
     // (sub_478F10).
     virtual ~COpenMarketMgr() {}                                            // 0
+
+    // The requests of the client (the object ID of the requester, the packet). The player
+    // must be in interaction mode 9 (0x7009 otherwise). A request that fails is answered by
+    // OnRequestFailed with the opcode of its answer; a posted job answers later.
+    // sub_478FC0 (manager, ID, packet pushed): 0xB508, the goods of the request go on sale
+    // (job operation 0).
+    void OnPutonGoodsReq(DWORD dwObjectID, CMsg* pMsg);
+    // sub_479280 (ID, packet pushed; the manager is not used): 0xB509, mode 1 takes one goods
+    // back (operation 3), any other mode every expired goods (operation 2).
+    void OnPutoutGoodsReq(DWORD dwObjectID, CMsg* pMsg);
+    // sub_479480 (manager in ecx; ID, packet pushed): 0xB50A, a goods of the search results
+    // is bought (operation 5).
+    void OnPurchaseGoodsReq(DWORD dwObjectID, CMsg* pMsg);
+    // sub_479780 (manager in ecx, packet in edx, ID pushed): 0xB50C, operation 1 a new search,
+    // 2 a new search after dropping the old results, 3 a page of the results (no job).
+    void OnSearchReq(DWORD dwObjectID, CMsg* pMsg);
+    // sub_4799E0 (ID in eax, packet pushed; the manager is not used): 0xB50E, the goods of the
+    // player are selected (operation 6).
+    void OnSelectGoodsReq(DWORD dwObjectID, CMsg* pMsg);
+    // sub_479A40 (packet in ecx; manager, ID pushed): 0xB506, the items of one goods of the
+    // search results (kind 0) or of the player (kind 1) (operation 7).
+    void OnGoodsDetailDataReq(DWORD dwObjectID, CMsg* pMsg);
+    // sub_479CE0 (ID, packet pushed; the manager is not used): 0xB50B, the money of sold goods
+    // is received (operation 1).
+    void OnReceiptReq(DWORD dwObjectID, CMsg* pMsg);
+
+    // Provided by GS18.
+    // sub_47A4F0 (player in edx; manager, price pushed): the sell fee of a price.
+    __int64 CalcSellFee(CGObjPC* pPC, __int64 nPrice);
+    // sub_47A580 (fee in ebx; manager, list, player pushed): COpenMarketMgr::
+    // CheckSetFeePayable, the sum of the set fees into *pnFee; 1 when the player can pay it.
+    WORD CheckSetFeePayable(GoodsList* pGoods, CGObjPC* pPC, __int64* pnFee);
+    // sub_47AA80 (__stdcall; list, player): COpenMarketMgr::CheckPutonItemList; 1 when every
+    // entry matches an item of the inventory.
+    static WORD CheckPutonItemList(GoodsList* pGoods, CGObjPC* pPC);
+    // sub_47AD60 (manager in eax; CharID, value pushed): the search context of the CharID
+    // (created when there is none) gets +05 = byValue.
+    void PrepareContext(DWORD dwCharID, BYTE byValue);
+    // sub_47AEE0 (player in eax; manager, page pushed): the 0xB50C answer with a page of the
+    // search results.
+    void SendSearchPage(CGObjPC* pPC, BYTE byPage);
+    // sub_47AF70 (manager in eax, CharID pushed): the search context of the CharID is cleared,
+    // released and erased.
+    BOOL RemoveContext(DWORD dwCharID);
+    // sub_47B230 (player in ecx, list in ebx; operation, argument pushed): COpenMarketMgr::
+    // PostAsyncQeury, an AQ_OpenMarket job for the goods; 1, 2 when it cannot be posted.
+    static WORD PostAsyncQeury(CGObjPC* pPC, GoodsList* pGoods, int nOperation, DWORD dwArg);
+    // sub_47BE40 (packet in eax, list in ebx; error, opcode, player pushed): the read cursor
+    // of the packet is reset, the goods of the list (when given) are released; the error 2,
+    // 0x7018 or 0x701D disconnects the player (reason 4), any other is answered with the
+    // opcode.
+    static void OnRequestFailed(CMsg* pMsg, GoodsList* pGoods, WORD wError, WORD wOpcode,
+                                CGObjPC* pPC);
+    // sub_47BEE0 (manager in eax; CharID, name, PersnalID pushed): the goods of the search
+    // results of the CharID (OpenMarketContext::FindItem), NULL when there is none.
+    openmarket_goods* FindContextGoods(DWORD dwCharID, const std::string& strCharName,
+                                       int nPersnalID);
 
 public:
     ContextMap      m_mapContext;   // +04 the search results by CharID
@@ -246,8 +351,26 @@ struct GOBJ_SERVICE_SET
 };
 GOBJ_SERVICE_SET* GObjPC_GetServiceSet(CGObjPC* pPC);                // slot 374 (+0x5D8)
 BYTE GServiceItem_GetKind(CGServiceItem* pItem);                     // slot 26 (+0x68)
+int GServiceItem_Slot27(CGServiceItem* pItem);                       // slot 27 (+0x6C)
 int GServiceItem_Slot29(CGServiceItem* pItem);                       // slot 29 (+0x74)
+int GServiceItem_Slot30(CGServiceItem* pItem);                       // slot 30 (+0x78)
 
 // sub_477520 (set in eax, kind in bl; CGObjPC::vf175 / vf176, CGItemExpendable::vf309, the
 // open market ...): the first entry whose service has the kind, NULL when there is none.
 GOBJ_SERVICE_ENTRY* GObjServiceSet_FindByKind(GOBJ_SERVICE_SET* pSet, BYTE byKind);
+
+// ---------------------------------------------------------------------------------------------
+// Provided by GS19 / GS27 (CGame, CGStorage)
+
+// sub_485E50 (object in esi): CGame::RemoveObject after asserting g_pGame.
+void Game_RemoveObject(CGObj* pObj);
+// sub_4B7F10 (storage in esi, slot pushed): CGStorage::PopItem, the item leaves the slot.
+CGItem* GStorage_PopItem(CGStorage* pStorage, int nSlot);
+
+// ---------------------------------------------------------------------------------------------
+// Provided by GS19 / GS27 (CGame, CGStorage)
+
+// sub_485E50 (object in esi): CGame::RemoveObject after asserting g_pGame.
+void Game_RemoveObject(CGObj* pObj);
+// sub_4B7F10 (storage in esi, slot pushed): CGStorage::PopItem, the item leaves the slot.
+CGItem* GStorage_PopItem(CGStorage* pStorage, int nSlot);
