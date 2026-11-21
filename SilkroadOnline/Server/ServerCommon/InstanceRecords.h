@@ -987,10 +987,11 @@ public:
 
     // 0x6377b0: appends the option to the list of its type.
     void AddBindingOption(BYTE byType, CInstanceBindingOptionWithItem* pOption);
+    // 0x637770 (WriteMagicParamByMode of the analysis; the game server's copy 0x845B30 is also
+    // called by sub_4E9480): the rent info (modes 1 and 4).
+    void WriteRentItemInfo(CByteStream* pStream, int nMode);
 
 private:
-    // 0x637770 (WriteMagicParamByMode of the analysis): the rent info (modes 1 and 4).
-    void WriteRentItemInfo(CByteStream* pStream, int nMode);
     // 0x637900: adds the option values of type 2 to bySum (sets it to 0 when there is none).
     void SumBindingOptionValues(BYTE& bySum);
     // 0x637980: count and options of the types 1 and 2.

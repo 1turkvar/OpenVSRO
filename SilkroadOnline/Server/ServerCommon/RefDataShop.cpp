@@ -256,7 +256,7 @@ __int64 RefPrice_GetSilkCost(const RefPrice& price)
 }
 
 // RefPrice_SetCost (0x49f5b0): a second silk price is refused.
-static void RefPrice_SetCost(RefPrice& price, int nCurrency, __int64 nCost)
+void RefPrice_SetCost(RefPrice& price, int nCurrency, __int64 nCost)
 {
     if (nCurrency >= REF_PRICE_CURRENCY_COUNT)
         BSAssertFail();

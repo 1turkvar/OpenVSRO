@@ -426,3 +426,6 @@ const int* RefPrice_GetCurrencyTypeTable();
 // RefPrice_GetSilkCost (0x49f780): the amount of the first silk price, 0 without one (also used
 // by the storage jobs of the game server).
 __int64 RefPrice_GetSilkCost(const RefPrice& price);
+// RefPrice_SetCost (0x49f5b0; the game server's copy 0x4B2BD0 is also called by sub_4E73D0): the
+// cost of the currency; a second silk price is refused.
+void RefPrice_SetCost(RefPrice& price, int nCurrency, __int64 nCost);
