@@ -418,3 +418,8 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [GS-832](GS-832.md) | SR_GameServer stall | minor | A blocked stall visit is answered with 0xB0B1 instead of 0xB0B3 |
 | [GS-833](GS-833.md) | SR_GameServer party | minor | A party invite refused by the party manager is answered with 0xB060 instead of 0xB062 |
 | [GS-834](GS-834.md) | SR_GameServer guild | minor | Guild disband answers its first 3 refusals with the kick answer 0xB0F4 |
+| [GS-850](GS-850.md) | SR_GameServer training camp | minor | Camp request 0xB471 answers the refusals of its check with 0xB470 |
+| [GS-851](GS-851.md) | SR_GameServer training camp | minor | The camp leave refusal 0x6821 is answered with 0xB473 |
+| [GS-852](GS-852.md) | SR_GameServer training camp | crash | Camp request 0xB477 from a player without a camp dereferences a NULL camp |
+| [GS-853](GS-853.md) | SR_GameServer GM command | minor | GM KillMob on an unknown or non-monster target leaks the answer packet and returns without a log |
+| [GS-854](GS-854.md) | SR_GameServer GM command | minor | The GM Invisible / Invincible log names the mode twice |
