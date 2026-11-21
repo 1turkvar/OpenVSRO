@@ -10,6 +10,7 @@
 #include "ServerCommon/GuildCommon.h"
 #include "ServerCommon/InstanceRecords.h"
 #include "ServerCommon/RefDataObj.h"
+#include "ServerCommon/ReferenceData.h"
 #include "ServerCommon/ShardDB.h"
 #include "GameServer/AQGameJobs.h"
 #include "GameServer/BuyBackList.h"
@@ -31,6 +32,7 @@
 #include "GameServer/GObjPC_Calls.h"       // GObjPC_MountCOS / GObjPC_DismountCOS
 #include "GameServer/GStorageOP.h"
 #include "GameServer/LogBuilder.h"
+#include "GameServer/MapFind.h"
 #include "GameServer/MsgStream.h"
 #include "GameServer/ObjRelation.h"
 
@@ -1653,4 +1655,11 @@ CGObjChar* GObjPC_FindPetByID(BYTE* pPetOwner, DWORD dwObjectID)
 CGObjCOS* GObjPC_FindPickupPet(BYTE* pCOSList)
 {
     return ((CGObjPC_COSManager*)pCOSList)->FindSilkPet();
+}
+
+// sub_501AC0 (map in eax, key pushed): MapFindValue of the tactics map (CReferenceData
+// m_mapTactics, +0x238).
+void* RefDataMap238_Find(void* pMap, DWORD dwKey)
+{
+    return MapFindValue(*static_cast<CReferenceData::RefTacticsMap*>(pMap), dwKey);
 }
