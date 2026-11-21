@@ -14,8 +14,8 @@
 #include "GameServer/GObjPC_Calls.h"
 
 // GObjPC_Quest.cpp: the quest, spot and catch slots of CGObjPC (0x4ECE50 .. 0x4ED660, 0x4ED100
-// .. 0x4ED160, 0x4EF030, 0x4F03B0 .. 0x4F0400). Most of them hand their arguments to the quest manager (+0x1D98), the spot
-// manager (+0x1DE8) or the COS of the player (+0x1CE8).
+// .. 0x4ED160, 0x4EF030, 0x4F03B0 .. 0x4F0400). Most of them hand their arguments to the quest
+// manager (+0x1D98), the spot manager (+0x1DE8) or the COS of the player (+0x1CE8).
 
 namespace
 {

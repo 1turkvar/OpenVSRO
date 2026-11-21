@@ -496,7 +496,8 @@ int CGObjPC::DelItem_EXT(DWORD dwArg1, DWORD dwArg2, DWORD dwArg3, DWORD dwArg4,
         return 0;
     }
     WORD wTypeID;
-    if (nKind == PC_ITEM_KIND_LINKED && InstanceItem_IsTypeID(*GObj_GetTID(pItem, &wTypeID), 2, 3, 1))
+    if (nKind == PC_ITEM_KIND_LINKED &&
+        InstanceItem_IsTypeID(*GObj_GetTID(pItem, &wTypeID), 2, 3, 1))
     {
         pStorage = GItem_GetLinkedStorage(pItem);
         BYTE bySub = GStorage_GetLatestAvailableSlot(pStorage);

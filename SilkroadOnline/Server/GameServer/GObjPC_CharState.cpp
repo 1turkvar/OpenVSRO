@@ -11,8 +11,9 @@
 #include "GameServer/Observer.h"
 #include "GameServer/GObjPC_Calls.h"
 
-// GObjPC_CharState.cpp: the state slots and the small helpers of CGObjPC of 0x4EBD50 .. 0x4EBE20,
-// 0x4EF470, 0x4F0550, 0x4F09D0 .. 0x4F0C20, 0x4F0E80 .. 0x4F0F20 and 0x4F14C0 .. 0x4F1560.
+// GObjPC_CharState.cpp: the state slots and the small helpers of CGObjPC of 0x4EBD50 ..
+// 0x4EBE20, 0x4ECB70, 0x4EF470, 0x4F0550, 0x4F09D0 .. 0x4F0C20, 0x4F0E80 .. 0x4F0F20 and
+// 0x4F14C0 .. 0x4F1560.
 
 // 323 (0x4EBD50): the relations, then the party and (bit 0 only) the training camp hear the
 // notice.
@@ -48,6 +49,19 @@ void CGObjPC::vf426()
 BYTE CGObjPC::GetMaxLevel()
 {
     return static_cast<CInstancePC*>(m_pRecord)->MaxLevel;
+}
+
+// 90 (0x4ECB70): the gold of the character record against the amount (as an int): 1 more, 0
+// equal, -1 less.
+int CGObjPC::CompareGold(DWORD dwArg1)
+{
+    __int64 nGold = static_cast<CInstancePC*>(m_pRecord)->RemainGold;
+    __int64 nAmount = (int)dwArg1;
+    if (nGold > nAmount)
+        return 1;
+    if (nGold == nAmount)
+        return 0;
+    return -1;
 }
 
 // 70 (0x4F0550): the first own relation has a publisher. Without relations both asserts fire
