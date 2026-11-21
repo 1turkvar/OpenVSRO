@@ -138,6 +138,16 @@ LONG Timestamp_GetSpanToNow(int nUnit, const TIMESTAMP_STRUCT* pFrom);
 // GS38: sub_4F76E0 (message in eax; update, 0 pushed): the update as a storage request of the
 // client (for slot 386).
 void StorageUpdate_WriteRequest(CMsg* pMsg, STORAGE_UPDATE* pUpdate, int nZero);
+// GS38: sub_4F8A50 (name in edx, reference data in esi): the binding option list of the name
+// (BindingOptionList_Apply, GObjChar.h), NULL without one.
+class CGameReferenceData;
+void* GameReferenceData_FindBindingOptionList(const char* pszName, CGameReferenceData* pRef);
+// GS104: sub_6AD800 (list in eax): the items of the list may go onto a stack (CGObjPC::vf139).
+BOOL BindingOptionList_Sub6AD800(void* pList);
+// GS107: sub_6BEA80 (reference data from sub_404CA0, record in ecx): the random magic options of
+// a new item record.
+class CInstanceItem;
+void GameReferenceData_RollMagicOptions(CGameReferenceData* pRef, CInstanceItem* pRecord);
 // GS63: sub_59E650 (block in eax, TypeID pushed): the mastery skill of the weapon TypeID;
 // sub_59E770 (skill in eax, block in edi): its level.
 class CSkillData;
