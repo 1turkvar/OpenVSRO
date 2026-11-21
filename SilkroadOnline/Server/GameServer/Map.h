@@ -126,8 +126,8 @@ BOOL Region_IsState4ZeroOrOne(const CRegion* pRegion);
 int __cdecl Map_OnEventZoneObject(void* pZone, DWORD dwArg, void* pObj);
 
 // ---------------------------------------------------------------------------------------------
-// Provided by GS47 (CWorldMap, vftable of 0x53B300; 0x2C bytes, the regions in the map +0xC)
-// and the region classes
+// Provided by GS48 (CWorldMap at 0x53B280 .., vftable of 0x53B300; 0x2C bytes, the regions in
+// the map +0xC). The region wrappers below are defined in Region.cpp (GS47).
 
 CWorldMap* WorldMap_New();                                              // new + sub_53B280
 // sub_53B4B0 (map in esi, world ID in eax, WorldMaxCount in ecx): creates the regions; FALSE on
@@ -138,8 +138,8 @@ BOOL WorldMap_InitializeStructures(CWorldMap* pMap);                    // sub_5
 void WorldMap_OnShardMsg(CWorldMap* pMap, CMsg* pMsg);                  // sub_53BDB0
 WORD WorldMap_GetWorldID(CWorldMap* pMap);                              // WORD +4
 RegionMap* WorldMap_GetRegions(CWorldMap* pMap);                        // +0xC
-// The region slots 7 (+0x1C: 1, the 0x3027 message), 8 (+0x20: the cells around the place);
-// slot 11 is GameRegion_Slot11 (GObj.h).
+// The region slots 7 (+0x1C: CRegion::SendToLayer, layer 1, the 0x3027 message), 8 (+0x20:
+// CRegion::CollectBlocks, the blocks around the place); slot 11 is GameRegion_Slot11 (GObj.h).
 void Region_WriteTime(CRegion* pRegion, int nOne, CMsg* pMsg);
 void* Region_CollectCells(void* pRegion, DWORD* pdwWorldLayer, const GOBJ_PLACE* pPlace,
                           float fRadius, std::vector<void*>* pVec);
