@@ -28,6 +28,9 @@ public:
     // sub_432A10 (object in eax, argument in ebx): every observer leaves (slot 1 with the
     // argument; that removes it from the set), then the set is emptied.
     void DetachAll(DWORD dwArg);
+    // sub_4F9A30 (publisher in edi, observer pushed; sub_4F9A90, sub_4FBAE0): an observer that
+    // is not registered yet observes the publisher.
+    void AddObserver(CObserver* pObserver);
 
 public:
     CGObjChar*      m_pOwner;       // +04 the character of the relation manager

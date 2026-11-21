@@ -4,6 +4,7 @@
 
 #include "ServerFramework/ServerDataExtern.h"
 #include "GameServer/GameMath.h"
+#include "GameServer/GObjChar.h"
 #include "GameServer/GameServerExtern.h"
 
 CChunkAllocatorST<CGObjRelation> CGObjRelation::s_Pool(NULL, 0, 500, "CGObjRelation");
@@ -214,4 +215,16 @@ CGObjRelation* CGObjRelationMgr::GetRelation(int nIndex)
         return &m_vecRelation[nIndex];
     BSAssertFail();
     return NULL;
+}
+
+// sub_4F9A90
+void CGObjRelation::Observe(CGObjChar* pTarget, DWORD dwMask, int nRange)
+{
+    m_dwMask = dwMask;
+    m_nRange = nRange;
+    if (m_pOwner && m_pOwner != pTarget->m_RelationMgr.m_pOwner)
+    {
+        Detach(0);
+        pTarget->m_RelationMgr.m_Publisher.AddObserver(this);
+    }
 }

@@ -31,3 +31,13 @@ void CObserver::Detach(DWORD /*dwArg*/)
         m_pPublisher = NULL;
     }
 }
+
+// sub_4F9A30
+void CPublisher::AddObserver(CObserver* pObserver)
+{
+    if (m_setObservers.find(pObserver) == m_setObservers.end())
+    {
+        pObserver->m_pPublisher = this;
+        m_setObservers.insert(pObserver);                           // sub_4FDD00
+    }
+}

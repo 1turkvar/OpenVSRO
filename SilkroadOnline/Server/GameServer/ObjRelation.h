@@ -47,6 +47,11 @@ public:
     // sub_432C50 (pointer in esi): releases the relation when it is in use and clears the
     // pointer.
     static void Destroy(CGObjRelation** ppRelation);
+    // sub_4F9A90 (relation in esi, mask in eax, character in edx, range in ecx; EngageSkill,
+    // sub_50FAF0, sub_52B040, sub_5830B0, inlined in sub_4FBAE0): the mask and the range; a
+    // relation with a character other than pTarget leaves its publisher (slot 1) and observes
+    // the relation manager of pTarget.
+    void Observe(CGObjChar* pTarget, DWORD dwMask, int nRange);
 
     // sub_432D10 (relation in edi, character in esi): asserts without a character.
     void SetOwner(CGObjChar* pOwner)
