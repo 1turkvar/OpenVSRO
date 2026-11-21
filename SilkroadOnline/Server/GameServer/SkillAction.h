@@ -105,3 +105,24 @@ void SkillBlock_59E430(BYTE* pBlock, CSkillAction* pAction);
 class CManager_D6A9B4;
 int Manager_D6A9B4_Sub6159E0(CManager_D6A9B4* pMgr, DWORD dwRefObjID);
 int Manager_D6A9B4_Sub615A20(CManager_D6A9B4* pMgr, DWORD dwRefObjID);
+
+// sub_5862E0 (first in eax, action in ebx, character in edi; 'tel2', 'tel3' pushed): the
+// destination of a moving attack ('tele' / 'tel2' / 'tel3'); 1 and the place in the parameter
+// block, 0 when there is no target or the move is refused.
+int SkillAction_CalcMoveDest(const DWORD* pTel, CSkillAction* pAction, CGObjChar* pChar,
+                             const DWORD* pTel2, const DWORD* pTel3);
+
+// ---------------------------------------------------------------------------------------------
+// Provided by GS62 / GS63 / GS65 / GS90
+
+// sub_59AE10 (block in eax; kind, error, action ID, 0 pushed): the result of a cast to the
+// player (0xB070) or the command source.
+void SkillBlock_SendResult(BYTE* pBlock, BYTE byKind, WORD wError, DWORD dwActionID, int nZero);
+// sub_59E8F0 (__stdcall block, state, target block; parameter block in eax): the cast is
+// announced.
+void SkillBlock_59E8F0(BYTE* pBlock, WORD wState, BYTE* pTargetBlock, BYTE* pParams);
+// sub_5AA270: a place block (+6 region, +8 .. +10 the integer position) from its pool.
+BYTE* SkillPlace_New();
+// sub_64C700 (the cool times of a player at +0x1F40 in ecx, skill in edx): the reuse delay
+// starts.
+void GObjPC_StartCoolTime(BYTE* pCoolTimes, const CSkillData* pSkill);

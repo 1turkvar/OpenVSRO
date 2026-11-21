@@ -222,7 +222,7 @@ BYTE* SkillParamBlock_New();
 DWORD SkillData_5A9DF0(const CSkillData* pSkill);
 // GS61: sub_58CB70 (caster in ebx, target block in edi; __cdecl), sub_58E5F0 (__cdecl),
 // sub_593800 (parameter block in ecx).
-void SkillAttack_58CB70(CGObjChar* pCaster, BYTE* pTargetBlock, const CSkillData* pSkill,
+WORD SkillAttack_58CB70(CGObjChar* pCaster, BYTE* pTargetBlock, const CSkillData* pSkill,
                         DWORD dwValue, int nZero);
 void SkillAttack_58E5F0(CGObjChar* pCaster, BYTE* pTargetBlock, BYTE* pParamBlock);
 void SkillAttack_593800(BYTE* pParamBlock, CGObjChar* pCaster, BYTE* pTargetBlock);
