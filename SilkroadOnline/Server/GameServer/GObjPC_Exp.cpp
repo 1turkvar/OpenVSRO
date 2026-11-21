@@ -290,6 +290,7 @@ BOOL CGObjPC::OffsetExpPoint(int nArg1, DWORD dwValue, int nArg3, int nArg4, int
                 __int64 nLevelExp = LevelRow_GetExp(pRow);
                 if (nRemain < nLevelExp)
                     break;
+                // BUG(GS-691): the offset is a multiple of 4 and never 0x1B6.
                 if (nOffset == LEVEL_ROW_OFFSET_STOP)
                 {
                     nRemain = nLevelExp - 1;

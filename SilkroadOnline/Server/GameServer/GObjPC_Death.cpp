@@ -154,7 +154,7 @@ void GObjPC_TrijobDeathPenalty(CGObjPC* pPC, CGObjChar* pKiller)
     if (!g_pGameReferenceData)
         BSAssertFail();
     const BYTE* pRow = GameReferenceData_GetLevelData(g_pGameReferenceData, byLevel);
-    // The original reads the row also when there is none (NULL + 0x1C).
+    // BUG(GS-690): the row is read also when there is none (NULL + 0x1C).
     int nBase = 6 * LevelRow_GetPenaltyBase(pRow);
     int nReduce = (int)(pPC->m_Param.GetValue(PARAM_DEATH_PENALTY_REDUCE) / 100.0 * nBase);
     if (nReduce > 0)

@@ -132,6 +132,7 @@ void GObjPC_SendError(CGObjPC* pPC, WORD wOpcode, WORD wError)
 // player in the relation map of the NPC): 1, else 0x1C0D; otherwise the result of the find.
 WORD GObjPC_FindInteractionNPC(CGObjPC* pPC, CGObjChar** ppNPC, DWORD dwTargetID)
 {
+    // BUG(GS-692): the original sets only the low word of the pushed filter.
     DWORD dwFilter = INTERACTION_NPC_TYPE_FILTER;
     *ppNPC = NULL;
     WORD wResult = GObjChar_FindTarget(dwTargetID, pPC, ppNPC, dwFilter);

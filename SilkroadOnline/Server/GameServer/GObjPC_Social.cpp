@@ -243,6 +243,7 @@ void GObjPC_SetGuild(void* pGuild, CGObjPC* pPC)
         dwGuildID = Guild_GetID((CGuild*)pGuild);
     if ((int)dwGuildID == nOld)
         return;
+    // BUG(GS-693): stored without the dirty bit of the column group.
     if (PCTableUpdatable())
         pRecord->GuildID = (int)dwGuildID;
     else
