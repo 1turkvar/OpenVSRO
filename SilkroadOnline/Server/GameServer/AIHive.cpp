@@ -37,13 +37,12 @@ int AI::CAIHive::Init(const RefHiveRow* pRef, WORD wWorldID, DWORD dwIndex)
         return 0;
     m_dwIndex = dwIndex;
     m_dwMaxCount = 0;
-    // The entries of the row's nest vector are read as NestIDs (the keys of the reference
-    // nest map +244).
+    // The row's nest vector holds NestIDs (the keys of the reference nest map +244).
     DWORD dwNestIndex = 0;
-    for (std::vector<RefNestRow*>::const_iterator it = pRef->vecNest.begin();
+    for (std::vector<DWORD>::const_iterator it = pRef->vecNest.begin();
          it != pRef->vecNest.end(); ++it)
     {
-        DWORD dwNestID = (DWORD)(DWORD_PTR)*it;
+        DWORD dwNestID = *it;
         CReferenceData::RefNestMap& mapNest =
             reinterpret_cast<CReferenceData*>(GetSingleton_CGameReferenceData())->m_mapNest;
         CReferenceData::RefNestMap::iterator itNest = mapNest.find(dwNestID);

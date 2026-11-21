@@ -167,7 +167,9 @@ int RefData_LoadNest(CReferenceData* pData, RefTableEntry*, unsigned int)
         if (!pHive)
             BSAssertFail();
         // BUG(SM-060): a nest of an unknown hive is appended through a NULL hive.
-        pHive->vecNest.push_back(pNest);
+        // The vector holds the NestID (the first DWORD of the row), not the row (SR_ShardManager
+        // 0x4A9E80 and SR_GameServer 0x6BAEA0 both push *pNest).
+        pHive->vecNest.push_back(pNest->NestID);
     }
     return 1;
 }

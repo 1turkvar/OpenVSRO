@@ -651,7 +651,7 @@ struct RefHiveRow
     BYTE             Flag;                       // +18  not initialised
     WORD             GameWorldID;                // +1A
     WORD             HatchObjType;               // +1C
-    std::vector<RefNestRow*> vecNest;            // +20  not owned (LoadNest)
+    std::vector<DWORD> vecNest;                  // +20  NestIDs of the hive's nests (LoadNest)
 };
 
 C_ASSERT(sizeof(RefHiveRow) == 0x30);
