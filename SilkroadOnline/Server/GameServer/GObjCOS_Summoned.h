@@ -78,7 +78,7 @@ C_ASSERT(sizeof(CGObjCOS_Summoned) == 0x1CE0);
 // GS35: sub_4EA670 (player in eax): BYTE +0x98 of the guild (+4 of the guild member +0x1CBC),
 // 0 without a guild member.
 BYTE GObjPC_GetGuildMercenaryFlags(CGObjPC* pPC);
-// GS41: PC::RelaseCOS (0x511F00; reason block in eax, flag in cl, edx, player in esi, the game ID
+// GObjPC_Requests.cpp: PC::RelaseCOS (0x511F00; reason block in eax, flag in cl, edx, player in esi, the game ID
 // of the COS pushed): the COS of the player is released.
 void PC_ReleaseCOS(DWORD* pdwReason, BYTE byFlag, DWORD dwArg, CGObjPC* pPC, DWORD dwCOSGameID);
 // GS49: sub_540100 (command source in eax): slot 1 of the source (WORD, the AI kind).
