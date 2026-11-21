@@ -29,6 +29,10 @@ BOOL GObjPC_AddPetData(CGObjPC* pPC, CharData* pData);
 void GObjPC_OnSelectTargetOfReq(CGObjPC* pPC, CMsg* pMsg);
 // sub_50FE50 (__thiscall player): an object is selected through the world controller (slot 13).
 void GObjPC_OnWorldSelectReq(CGObjPC* pPC, CMsg* pMsg);
+// sub_52B040 (__fastcall object, player; GS45, GObjPC_Select.cpp): the select of an object by
+// the siege world controller (slot 13 through sub_52DA40).
+class CGObjChar;
+int GObjPC_SelectObject(CGObjChar* pObj, CGObjPC* pPC);
 // sub_50FEE0 (__thiscall player): the resurrection option of a dead player.
 void GObjPC_OnResurrectReq(CGObjPC* pPC, CMsg* pMsg);
 
