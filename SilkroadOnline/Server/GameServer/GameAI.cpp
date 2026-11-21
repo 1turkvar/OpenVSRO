@@ -530,11 +530,12 @@ int GameWorldInstance_BuildHiveSlots(CGameWorldInstance* pInstance, CGameAI::Hiv
         AI::CAIHive* pHive = it->second;
         AI::AI_HIVE_SLOT& slot = pSlots->at(pHive->m_dwIndex);
         AI::AI_NEST_SLOT init;
-        init.af04[0] = 0.0f;
-        init.af04[1] = 0.0f;
-        init.af04[2] = 0.0f;
-        init.dw00 = 0;
-        init.dw10 = 0;
+        // The original stores +04 .. +0C as the float 0.
+        init.dwDelay = 0;
+        init.dwCount = 0;
+        init.fRate = 0.0f;
+        init.dwLastTime = 0;
+        init.dwRateDelay = 0;
         init.bNoRespawnType = 1;
         init.dwRespawn = 1;
         init.dwMaxTotalCount = 0;
@@ -542,19 +543,19 @@ int GameWorldInstance_BuildHiveSlots(CGameWorldInstance* pInstance, CGameAI::Hiv
         slot.vecNest.assign(pHive->m_mapNest.size(), init);
 
         std::vector<AI::CNest*>::iterator itNest = pHive->m_vecNest.begin();
-        DWORD dwCount = pHive->m_dwNestCount;
+        DWORD dwCount = (DWORD)pHive->m_mapNest.size();
         for (DWORD i = 0; i < dwCount; ++i, ++itNest)
         {
             AI::CNest* pNest = *itNest;
             AI::AI_NEST_SLOT& nest = slot.vecNest.at(i);
-            nest.dw00 = 0;
+            nest.dwLastTime = 0;
             const RefNestRow* pRef = pNest->m_pRef;
             nest.bNoRespawnType = pRef->Type == 0;
             nest.dwRespawn = pRef->Respawn;
             nest.dwMaxTotalCount = pRef->MaxTotalCount;
-            AI::Nest_BindSlot(pNest, &nest);
+            pNest->BindSlot(&nest);
         }
-        slot.dw3C = pHive->GetSlotValue();
+        slot.pSpawnNest = pHive->GetSlotValue();
     }
     return 1;
 }
@@ -583,7 +584,7 @@ BYTE CGameAI::StartHives()
         HiveMap* pHives = it->second;
         for (HiveMap::iterator itHive = pHives->begin(); itHive != pHives->end(); ++itHive)
         {
-            if (!itHive->second->Start())
+            if (!itHive->second->Start(it->first))
                 return 0;
         }
     }
