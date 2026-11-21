@@ -487,7 +487,7 @@ int CGameAI::CreateHives(WORD wWorldID, HiveMap* pFirstMap, HiveMap* pAllMap)
             continue;
         AI::CAIHive* pHive = new AI::CAIHive;
         pHive->Init(pRef, wWorldID, (DWORD)pFirstMap->size());
-        if (!pHive->m_dwNestCount)
+        if (!pHive->m_mapNest.size())
         {
             delete pHive;
             continue;
@@ -506,7 +506,7 @@ int CGameAI::CreateHives(WORD wWorldID, HiveMap* pFirstMap, HiveMap* pAllMap)
             continue;
         AI::CAIHive* pHive = new AI::CAIHive;
         pHive->Init(pRef, wWorldID, (DWORD)pAllMap->size());
-        if (!pHive->m_dwNestCount)
+        if (!pHive->m_mapNest.size())
         {
             delete pHive;
             continue;
@@ -539,7 +539,7 @@ int GameWorldInstance_BuildHiveSlots(CGameWorldInstance* pInstance, CGameAI::Hiv
         init.dwRespawn = 1;
         init.dwMaxTotalCount = 0;
         slot.dw34 = 0;
-        slot.vecNest.assign(pHive->m_dwNestCount, init);
+        slot.vecNest.assign(pHive->m_mapNest.size(), init);
 
         std::vector<AI::CNest*>::iterator itNest = pHive->m_vecNest.begin();
         DWORD dwCount = pHive->m_dwNestCount;
