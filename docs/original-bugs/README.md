@@ -366,6 +366,12 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [GS-630](GS-630.md) | SR_GameServer COS | minor | A turn / stop command of a COS the queue refused is never released |
 | [GS-631](GS-631.md) | SR_GameServer COS | wrong | A pet may give a picked item to a dead or far-away party member |
 | [GS-632](GS-632.md) | SR_GameServer COS | wrong | The damage of some attackers of a gold pet earns no experience |
+| [GS-670](GS-670.md) | SR_GameServer player | wrong | The revive of a PK player can drop the wrong partner of another player |
+| [GS-671](GS-671.md) | SR_GameServer player | wrong | The camp buff list of the world entry counts other slots than its count |
+| [GS-672](GS-672.md) | SR_GameServer player | minor | A failed inventory expansion leaks its database job |
+| [GS-673](GS-673.md) | SR_GameServer player | wrong | A new PK partner can refresh another partner instead of being added |
+| [GS-674](GS-674.md) | SR_GameServer player | wrong | Taking off a weapon swaps the base values of the parameters 35 and 36 |
+| [GS-675](GS-675.md) | SR_GameServer player | wrong | An overflowing skill point gain sets the skill points to 0 |
 | [GS-730](GS-730.md) | SR_GameServer alchemy merit | crash | The alchemy merit of an item reads the option of an unknown magic parameter through NULL |
 | [GS-731](GS-731.md) | SR_GameServer tokens | crash | Paying with tokens without token stacks of the kind dereferences NULL |
 | [GS-732](GS-732.md) | SR_GameServer tokens | wrong | A token search that finds nothing keeps the stacks of the last search |
