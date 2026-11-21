@@ -21,13 +21,6 @@
 std::vector<void*> g_vecAICells;
 
 // ---------------------------------------------------------------------------------------------
-// Provided by GS50 / GS53: the AI message factory of CGameAI and the squad.
-
-// sub_54C6A0 (CGameAI in eax, type pushed): a message of the factory (+9C) with the type,
-// reset; NULL (asserted) when the factory is empty. Provided by GS50.
-AI::CAIMsg* GameAI_AllocAIMsg(CGameAI* pAI, WORD wType);
-
-// ---------------------------------------------------------------------------------------------
 // The helpers
 
 // sub_540B90 (object in esi, mask pushed): TRUE when the object is of a kind of the mask (1 a

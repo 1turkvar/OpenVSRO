@@ -2,19 +2,24 @@
 
 #include <winsock2.h>
 #include <windows.h>
+#include <hash_map>
 #include <map>
 #include <vector>
 
 #include "BSLib/ChunkAllocator.h"
+#include "BSNet/Msg.h"
+#include "GameServer/AIHive.h"
 #include "GameServer/AITactics.h"
+#include "GameServer/InstancePool.h"
+#include "GameServer/RefClassFactory.h"
+#include "GameServer/ScheduledCallbackerM.h"
 
 class CGObj;
-class CMsg;
+struct RefTacticsRow;
 
-// GameAI.h: the parts of the AI system (CGameAI 0xD6A96C, the squads of AI::CSquadManager) that
-// SR_GameServer part 48 defines: the delete list of the tactics, the squad join, the direction
-// index of a vector and the distance of two objects. The classes belong to GS50 / GS53, which
-// supply the rest of their members.
+// GameAI.h: the AI system: CGameAI (0xD6A96C) with its tactics, AI messages, hives and tactics
+// groups, the squads of AI::CSquadManager and the direction helpers. AI::CSquad belongs to GS53,
+// which supplies the rest of its members.
 
 namespace AI
 {
@@ -65,38 +70,86 @@ C_ASSERT(FIELD_OFFSET(CSquad, m_mapMember) == 0x14);
 C_ASSERT(FIELD_OFFSET(CSquad, m_apPlace) == 0x20);
 
 // ---------------------------------------------------------------------------------------------
-// AI::CSquadManager (vftable 0xAF967C, 0xCC bytes; CGameAI +3C, made by GameAI_Initialize).
-// Provided by GS50 but for JoinSquad.
+// AI::CSquadManager (vftable 0xAF967C, 0xCC bytes; CGameAI +3C, made by CGameAI::Initialize).
 
 class CSquadManager
 {
 public:
-    // AI::CSquadManager::vf00 (0x54AAA0)
+    // sub_54A890 (__stdcall)
+    CSquadManager();
+    // sub_54A900 (deleting AI::CSquadManager::vf00 0x54AAA0): the squads are forgotten, then
+    // the members go.
     virtual ~CSquadManager();                                                   // 0
 
     // sub_53D940 (manager in eax; target ID, tactics, bForce pushed): the tactics joins the
     // squad of the target, a new one when the target has none. The squad, NULL when it did not
     // join (asserts without a tactics, or without a target and a tactics).
     CSquad* JoinSquad(DWORD dwTargetID, CTactics* pTactics, BYTE bForce);
+    // sub_54A990 (in eax): the 8 unit directions (X, 0, Z) of the squad places, 22 + 45 * n
+    // degrees. Returns the X of the last one (left in eax).
+    DWORD InitPlaceDirections();
 
 public:
     std::map<DWORD, CSquad*>        m_mapSquad;             // +04 by target ID
     CChunkAllocatorST<CSquad>       m_SquadAlloc;           // +10 (sub_542950 / sub_5429A0)
+    float                           m_avPlaceDir[8][3];     // +6C
 };
 
 C_ASSERT(FIELD_OFFSET(CSquadManager, m_SquadAlloc) == 0x10);
+C_ASSERT(FIELD_OFFSET(CSquadManager, m_avPlaceDir) == 0x6C);
+C_ASSERT(sizeof(CSquadManager) == 0xCC);
 
 } // namespace AI
 
 // ---------------------------------------------------------------------------------------------
-// CGameAI (vftable 0xAF968C; 0xD6A96C). Provided by GS50 but for ReserveDeleteTactics and
-// GetDirectionIndex.
+// CGameAI (vftable 0xAF968C, 0x16C bytes; the object 0xCE1EC0, 0xD6A96C points to it): the
+// tactics, their squads, the AI messages and the hives of every game world.
 
-class CGameAI
+// The reference tactics of one monster kind (stdext::hash_map +140 of CGameAI, keyed by the
+// row's dw04, a RefObjID; 0x20 bytes, sub_54BFA0). vecWithFlag holds the rows with dw8C set.
+struct AI_TACTICS_GROUP
+{
+    std::vector<RefTacticsRow*>     vecWithFlag;            // +00
+    std::vector<RefTacticsRow*>     vecWithoutFlag;         // +10
+};
+
+C_ASSERT(sizeof(AI_TACTICS_GROUP) == 0x20);
+
+// The singleton registration of CGameAI: inlined first by its constructor (sub_54AC20 asserts
+// that 0xD6A96C is free and points it at the object) and last by its destructor (NULL).
+class CGameAISingleton
+{
+protected:
+    CGameAISingleton();
+    ~CGameAISingleton();
+};
+
+class CGameAI : public CGameAISingleton
 {
 public:
-    // CGameAI::vf00 (0x54AD30)
+    typedef std::map<DWORD, AI::CAIHive*>                       HiveMap;
+    typedef std::map<WORD, HiveMap*>                            WorldHiveMap;
+    typedef stdext::hash_map<DWORD, AI_TACTICS_GROUP*>          TacticsGroupMap;
+
+    // sub_54AC20 (the static constructor of the object 0xCE1EC0): the registration, the members,
+    // no squad manager. Returns the object.
+    CGameAI();
+    // CGameAI::dtor (0x54AE40, deleting CGameAI::vf00 0x54AD30): Release, then the members;
+    // 0xD6A96C becomes NULL last.
     virtual ~CGameAI();                                                         // 0
+
+    // sub_54B1D0 (in esi; GameAI_Initialize): the AI tick, the tactics groups, the hives of the
+    // game worlds, 10000 AI messages, the squad manager and its place directions, the tactics
+    // blocks, the dungeon data and the custom states, the 30 s callback, the obstacle
+    // directions and the start of every hive. FALSE on a failure.
+    BOOL Initialize();
+    // DB_Update_tactics (0x54B300, __stdcall; GameAI_Update): the AI pass. The hives of every
+    // world instance, the reserved tactics deleted, every tactics updated, the callbacks
+    // ticked. Returns the new AI tick.
+    DWORD Update();
+    // sub_54AF40 (__stdcall): the hives and their maps deleted, the AI messages, the tactics
+    // and the squad manager given back, the tactics groups deleted; 1.
+    int Release();
 
     // sub_53DA50 (in eax): the tactics is deleted after the pass (its ID goes to the delete
     // list); FALSE (asserted and logged) when CGameAI has no tactics of the ID.
@@ -106,24 +159,81 @@ public:
     // then clamped).
     int GetDirectionIndex(const float* pvDir);
 
+    // sub_54B710 (__stdcall): the hives of every game world (+118); 1.
+    int BuildWorldHives();
+    // sub_54B8D0 (__stdcall; world ID, map of the first instance, map of all pushed): every
+    // _RefHive row of the world with HatchObjType 2 goes to both maps, with HatchObjType 1 to
+    // the second one; hives without nests are deleted. 1.
+    int CreateHives(WORD wWorldID, HiveMap* pFirstMap, HiveMap* pAllMap);
+    // sub_54BB60 (__stdcall; world ID, map of the first instance, map of all pushed): the
+    // spawn slots of the first instance of the world and of every instance of its list; 0
+    // without the world or its first instance, else 1.
+    int CreateHiveSlots(WORD wWorldID, HiveMap* pFirstMap, HiveMap* pAllMap);
+    // sub_54BDE0 (__stdcall): the reference tactics with a dw04 (or the ID 3000) go to the
+    // tactics group of their dw04. Returns 1.
+    BYTE BuildTacticsGroups();
+    // sub_54C000 (__stdcall): Start of every hive; 0 when one fails, else 1.
+    BYTE StartHives();
+    // sub_54C300 (__stdcall): the tactics groups deleted, the hash map emptied; 1.
+    int ReleaseTacticsGroups();
+    // sub_54C2A0 (in edi; key pushed): the tactics group of the key, NULL without one.
+    AI_TACTICS_GROUP* FindTacticsGroup(DWORD dwKey);
+    // sub_54C450 (in eax; world ID, hive ID, nest ID pushed): the nest of the hive of the
+    // world, NULL without one.
+    AI::CNest* FindNest(WORD wWorldID, DWORD dwHiveID, DWORD dwNestID);
+    // sub_54C4F0 (in eax; world ID, nest ID pushed): the first hive of the world that knows the
+    // nest answers; NULL without one (a NULL hive or map is asserted).
+    AI::CNest* FindNestInWorld(WORD wWorldID, DWORD dwNestID);
+    // sub_54C5B0 (in eax; world ID, hive ID pushed): the hive of the world, NULL without one.
+    AI::CAIHive* FindHive(WORD wWorldID, DWORD dwHiveID);
+    // sub_54C6E0: the 30 s callback of the scheduler. Provided by GS51.
+    void OnSchedule();
+
 public:
-    BYTE                            m_ab04[0x3C - 0x04];    // +04
-    AI::CSquadManager*              m_pSquadManager;        // +3C
-    BYTE                            m_ab40[0x124 - 0x40];   // +40 +40 the command messages
-    std::map<DWORD, AI::CTactics*>  m_mapTactics;           // +124 by tactics ID
-    std::vector<DWORD>              m_vecDeleteTactics;     // +130
+    CInstancePool<AI::CTactics>         m_TacticsPool;          // +04
+    CScheduledCallbackerM<CGameAI>      m_Scheduler;            // +28
+    AI::CSquadManager*                  m_pSquadManager;        // +3C
+    CChunkAllocatorST<CMsg>             m_MsgPool;              // +40 "AI::CMsg"
+    CRefClassFactory<AI::CAIMsg>        m_AIMsgFactory;         // +9C
+    WorldHiveMap                        m_mapWorldHive;         // +118 by world ID
+    std::map<DWORD, AI::CTactics*>      m_mapTactics;           // +124 by tactics ID
+    std::vector<DWORD>                  m_vecDeleteTactics;     // +130
+    TacticsGroupMap                     m_mapTacticsGroup;      // +140 by RefObjID
+    DWORD                               m_dwLastUpdate;         // +168 the AI tick of the last pass
 };
 
+C_ASSERT(FIELD_OFFSET(CGameAI, m_TacticsPool) == 0x04);
+C_ASSERT(FIELD_OFFSET(CGameAI, m_Scheduler) == 0x28);
 C_ASSERT(FIELD_OFFSET(CGameAI, m_pSquadManager) == 0x3C);
+C_ASSERT(FIELD_OFFSET(CGameAI, m_MsgPool) == 0x40);
+C_ASSERT(FIELD_OFFSET(CGameAI, m_AIMsgFactory) == 0x9C);
+C_ASSERT(FIELD_OFFSET(CGameAI, m_mapWorldHive) == 0x118);
 C_ASSERT(FIELD_OFFSET(CGameAI, m_mapTactics) == 0x124);
 C_ASSERT(FIELD_OFFSET(CGameAI, m_vecDeleteTactics) == 0x130);
+C_ASSERT(FIELD_OFFSET(CGameAI, m_mapTacticsGroup) == 0x140);
+C_ASSERT(sizeof(CGameAI) == 0x16C);
 
-// Provided by GS50: the command message pool of CGameAI (+40).
+// 0xCE1EC0: the CGameAI object (constructed by sub_54AC20, a static initializer).
+extern CGameAI g_GameAI;
+
 // sub_54C640 (in eax): a message of the pool, reset.
 CMsg* GameAI_AllocCmdMsg(CGameAI* pAI);
-// sub_54C660 (message in edi, CGameAI in esi): the message back to the pool (asserts NULL);
-// what the pool leaves in eax.
+// sub_54C660 (message in edi, CGameAI in esi): the message is reset and goes back to the pool
+// (a NULL message is reset, then asserted). Returns 0 (the original leaves the free queue's
+// eax; the callers ignore it).
 LONG GameAI_ReleaseCmdMsg(CGameAI* pAI, CMsg* pMsg);
+// sub_54C6A0 (CGameAI in eax, type pushed): a message of the AI message factory (+9C) with the
+// type, reset (slot 3); NULL (asserted) when the factory is empty.
+AI::CAIMsg* GameAI_AllocAIMsg(CGameAI* pAI, WORD wType);
+// sub_54C1C0 (group in eax, bWithoutFlag pushed): a random row of one vector of the group
+// (the only one without rand); NULL when it is empty.
+RefTacticsRow* TacticsGroup_Pick(const AI_TACTICS_GROUP* pGroup, BYTE bWithoutFlag);
+
+// sub_54AB10: the 36 obstacle directions g_afAIDirection (5 + 10 * n degrees). Returns the X
+// of the last one (left in eax).
+DWORD AI_InitDirections();
+// sub_54A680 (out in eax, pA in edx, pB in ecx): the cross product pA x pB.
+float* Vec3_Cross(float* pOut, const float* pA, const float* pB);
 
 // sub_545450 (pA in eax, pB in ecx): the angle (radians, acos of the normalised dot product
 // clamped to -1 .. 1) between two vectors.

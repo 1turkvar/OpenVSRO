@@ -273,8 +273,8 @@ void COSItem_SendRentTime(DWORD dwItemID, CGObjPC_COSManager* pMgr, DWORD dwCOSI
 class CGameAI;
 class CGameWorldMgr;
 class CGObjCharEntry;
-// GS50: sub_54C0E0 (reference in eax, AI in ecx, 0 pushed): the AI of the reference, NULL
-// without one.
+// sub_54C0E0 (reference in eax, AI in ecx, 0 pushed; GameAI.cpp): the reference tactics of
+// the reference, NULL without one.
 void* GameAI_FindForRef(const RefObjCommon* pRef, CGameAI* pAI, int nZero);
 // sub_501AC0 (map in eax, key pushed; GObjPC_COSManager.cpp): the value of the key (the map
 // at the reference data +0x238; key 1001 is the default AI).
