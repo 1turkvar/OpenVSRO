@@ -4,6 +4,8 @@
 #include <windows.h>
 #include <string>
 
+#include "GameServer/GObjPC.h"
+
 // MakeStuff.h: the alchemy make-stuff objects of a player (the 0x7155 request; answer 0xB155).
 // A request creates a temporary object of its kind, the object checks the inventory items of
 // the request and stores them in the player's make-stuff block (CGObjPC +0x2210: vecOwned the
@@ -15,7 +17,6 @@
 class CGItem;
 class CGObjPC;
 class CMsg;
-struct PC_MAKESTUFF_ENTRY;
 class RefObjItem;
 
 // The make-stuff kinds of the 0x7155 request (PC_MAKESTUFF_STATE::by01).
@@ -35,6 +36,10 @@ enum
     MAKESTUFF_ERR_NO_COUNT          = 0x5810,   // a request with no item
     MAKESTUFF_ERR_INVALID_SLOT      = 0x5811,
     MAKESTUFF_ERR_ITEM_SET          = 0x5812,   // CMakeStuff_ResolveEquip: an item is set
+    MAKESTUFF_ERR_MAGPARAM_NREP     = 0x5813,   // the equipment has the 'nrep' parameter
+    MAKESTUFF_ERR_MAGPARAM_REP      = 0x5815,   // the equipment has the 'rep' parameter
+    MAKESTUFF_ERR_AVATAR            = 0x5816,
+    MAKESTUFF_ERR_DEVIL_SPIRIT      = 0x5817,
 };
 
 // The base of the make-stuff objects (no vftable of its own; 4 slots).
@@ -125,9 +130,76 @@ public:
 };
 C_ASSERT(sizeof(CMakeStuff_Compound) == 8);
 
+// The result of an equipment resolution (0xBC; ctor sub_50A5B0, dtor sub_50BFD0): two pairs of
+// elements (index 0 .. 3 = earth / water / fire / wind) with their counts, up to two materials
+// of each of two kinds with a parameter byte, the grade item of the alchemy merit.
+struct ALCHEMY_RESOLVE_RESULT
+{
+    // sub_50A5B0 (__stdcall): adwElemB[0] stays unset (the original zeroes adwElemB[1] twice).
+    ALCHEMY_RESOLVE_RESULT();
+
+    DWORD       adwElemA[2];        // +00
+    int         anCountA[2];        // +08
+    DWORD       adwElemB[2];        // +10
+    int         anCountB[2];        // +18
+    int         nMatA;              // +20 at most 2 are added
+    int         nMatB;              // +24
+    std::string astrMatA[2];        // +28 3-3-11-2 items
+    BYTE        abyMatA[2];         // +60
+    std::string astrMatB[2];        // +64 3-3-11-1 / 3-3-11-7 items
+    BYTE        abyMatB[2];         // +9C
+    std::string strGradeItem;       // +A0
+};
+
+// CMakeStuff_ResolveEquip (vftable 0xAF6B8C, 0x74): an equipment is resolved into elements,
+// materials and a grade item for rondos (ITEM_ETC_ARCHEMY_RONDO_02): price / 20000 + 1. The
+// 0x7157 request (answer 0xB157) runs it at once.
+class CMakeStuff_ResolveEquip : public CMakeStuff
+{
+public:
+    // sub_50A680 (object in eax, player in ecx): nine {0xFF, 0, 0} entries.
+    explicit CMakeStuff_ResolveEquip(CGObjPC* pPC);
+
+    WORD AddItem(CGItem* pItem, BYTE bySlot);                       // 0 0x50A6F0
+    WORD Prepare();                                                 // 1 0x50A740
+    WORD Execute();                                                 // 2 0x50BE60
+    WORD CheckItem(CGItem* pItem, int nIndex, BYTE bySlot);         // 3 0x50C070
+
+    // sub_50A8C0 (object in eax): the equipment (an item 3-1) needs *pdwNeeded rondos; the
+    // rondo stacks up to the first one that is no longer a rondo hold as many.
+    BOOL HasEnoughRondo(DWORD* pdwNeeded);
+    // sub_50AA50 (object in eax): CheckRondoStacks of the rondo 02.
+    BOOL CheckRondo(DWORD dwNeeded);
+    // sub_50ABA0 (__thiscall): a test add of the whole result counts the new stacks; the
+    // inventory has as many empty slots.
+    BOOL HasRoomForResult(ALCHEMY_RESOLVE_RESULT* pResult);
+    // sub_50AFB0 (object in edi): nCount of the element item ITEM_ETC_ARCHEMY_ELEMENT_<element>
+    // <degree> in full stacks, then the rest; each new stack (result 1) counts.
+    BOOL AddElement(BYTE byElement, int nDegree, int nCount, int nTest, BYTE* pbyCount,
+                    int nArg10);
+    // sub_50B2C0 (count in edi, test in esi): one material item with its parameter byte.
+    BOOL AddMaterial(BYTE* pbyCount, int nTest, std::string strCodeName, BYTE byParam,
+                     int nArg10);
+    // sub_50B3D0 (count in edi, test in esi): one grade item.
+    BOOL AddGradeItem(BYTE* pbyCount, int nTest, std::string strCodeName, int nArg10);
+    // sub_50B4E0 (__stdcall): the result of the equipment (random elements and counts from the
+    // price, the plus, the degree and the magic parameter count).
+    BOOL CalcResult(ALCHEMY_RESOLVE_RESULT* pResult);
+    // sub_50BAF0 (__stdcall): the result is added.
+    BOOL AddResult(ALCHEMY_RESOLVE_RESULT* pResult);
+    // sub_50BD30 (object in edi): the rondos are deleted, then the equipment.
+    BOOL ConsumeRondo(DWORD dwNeeded);
+
+    PC_MAKESTUFF_ENTRY  m_aEntry[9];    // +08 entry 0 the equipment, the others unused
+};
+
 // sub_509BC0 (__stdcall; sub_509D00): a random nonzero byte of Params[1].Param of the reference
 // item (0 without a reference).
 BYTE MakeStuff_PickParamByte(const RefObjItem* pRef);
+
+// sub_50AE10 (__cdecl; sub_50B4E0): a random nonzero byte of Params[1] / Params[2].Param of
+// the reference item (0 without a reference or a byte).
+BYTE MakeStuff_PickElementByte(const RefObjItem* pRef);
 
 // sub_50A100 (player in ecx): the 0x7155 request: byte 2 starts a job of the kind that follows
 // (unless one is active), anything else cancels (answer 0xB155 {1, 1}).
@@ -137,3 +209,5 @@ void GObjPC_OnMakeStuffReq(CGObjPC* pPC, CMsg* pMsg);
 void GObjPC_StartMakeStuff(CGObjPC* pPC, BYTE byKind, CMsg* pMsg);
 // sub_50A460 (player in edi; CGObjPC::vf415): the next step of the stored job.
 void GObjPC_ContinueMakeStuff(CGObjPC* pPC);
+// sub_50C160 (__stdcall): the 0x7157 request: the equipment resolution (answer 0xB157 {1}).
+void GObjPC_OnResolveEquipReq(CGObjPC* pPC, CMsg* pMsg);
