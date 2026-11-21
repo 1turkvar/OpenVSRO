@@ -41,6 +41,18 @@ public:
         m_dwSize += 4;
     }
 
+    void WriteBYTE(BYTE byValue)
+    {
+        if (m_dwPos + 1 > m_dwCapacity)
+            BSAssertFail();
+        if (m_bLocked == 1)
+            BSAssertFail();
+        m_bWritten = 1;
+        m_abData[m_dwPos] = byValue;
+        m_dwPos += 1;
+        m_dwSize += 1;
+    }
+
     // sub_4C0D10 (size in edi, argument in esi; the event handlers): the next nSize bytes. The
     // first read rewinds the written argument and locks it; an unwritten argument asserts and
     // reads nothing, a read past the capacity asserts and crashes.
