@@ -464,3 +464,6 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [GS-1096](GS-1096.md) | SR_GameServer display window | minor | Create registers a global WM_KEYDOWN handler that returns 0; no window gets WM_KEYDOWN |
 | [GS-1110](GS-1110.md) | SR_GameServer quest manager | crash | UpdateStartDataAll reads contents 1 .. count via operator[]; a gap inserts NULL and dereferences it |
 | [GS-1111](GS-1111.md) | SR_GameServer quest manager | crash | UpdateQuestStatus only asserts a missing quest, then uses the NULL pointer |
+| [GS-1130](GS-1130.md) | SR_GameServer quest manager | crash | AddAchievementCount only asserts a missing quest, then uses it |
+| [GS-1131](GS-1131.md) | SR_GameServer quest manager | crash | SetAchievementCount only asserts a missing quest, then uses it |
+| [GS-1132](GS-1132.md) | SR_GameServer quest manager | crash | A new quest without a quest reference is only asserted and kept with a NULL reference |
