@@ -52,8 +52,10 @@ public:
     virtual __int64 GetID64() { return 0; }                 // 224
     // 294 (0x52F000): the record, the state, the life state bytes and the structure info.
     virtual void WriteToStream(CByteStream* pStream, int nMode);
-    // 298 (0x52F0E0): a changed value is sent (slot 305, kind 16), then CGObj's.
-    virtual void vf298(BYTE byValue);
+    // 298 (0x52F0E0): a changed value is sent (slot 305, kind 16), then CGObj's (its result);
+    // an unchanged value returns slot 232's eax (the high bytes of the life state pointer and
+    // the value).
+    virtual int vf298(BYTE byValue);
 
     // The slots of CGObjStruct
     // CGObjStruct::vf300 (0x52DAE0): the four values and the name.

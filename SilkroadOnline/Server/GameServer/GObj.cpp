@@ -1065,10 +1065,11 @@ BYTE CGObj::vf232()
 }
 
 // CGObj::vf298 (0x484A60)
-void CGObj::vf298(BYTE byValue)
+int CGObj::vf298(BYTE byValue)
 {
     if (m_pLifeState)
         m_pLifeState[1] = byValue;
+    return (int)(DWORD_PTR)m_pLifeState;
 }
 
 // CGObj::vf218 (0x484CF0)

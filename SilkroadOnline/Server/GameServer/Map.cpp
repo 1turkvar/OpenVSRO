@@ -145,17 +145,15 @@ MapDataCleaner s_MapDataCleaner;
 // ---------------------------------------------------------------------------------------------
 // CMap
 
+CMap* g_pMap = NULL;
+
 CMap::CMap()
 {
-    if (g_pMap)
-        BSAssertFail();
-    g_pMap = this;
 }
 
 CMap::~CMap()
 {
     Clear();
-    g_pMap = NULL;
 }
 
 void CMap::Clear()

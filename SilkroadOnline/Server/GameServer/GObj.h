@@ -568,7 +568,8 @@ public:
     virtual void OnCustomTeleportChanged() {}               // 295
     virtual void DetachCustomTeleportCapability();          // 296 drops slot 77
     virtual void RaiseEventToWorldUsers(int nEvent, int nArg2, void* pParam); // 297
-    virtual void vf298(BYTE byValue);                       // 298
+    // 298: returns the life state pointer (what the original leaves in eax).
+    virtual int vf298(BYTE byValue);
     virtual void SetRegionLink(void* pLink, DWORD dwArg2);  // 299
 
     // CGObj::GetTID (0x485C90): GObj_GetTID.

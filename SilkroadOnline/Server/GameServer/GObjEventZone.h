@@ -35,8 +35,9 @@ public:
     virtual int GetEventZoneID();                           // 233 (0x52DEB0)
     // 294 (0x52DE20): CGObjStruct's, the zone ID and the state.
     virtual void WriteToStream(CByteStream* pStream, int nMode);
-    // 306 (0x52DE60): 1 / 2 is slot 298 with 0 / 1 (another state is asserted).
-    virtual void SetZoneState(int nState);
+    // 306 (0x52DE60): 1 / 2 is slot 298 with 0 / 1 (another state is asserted); the result of
+    // slot 298 or of the assert.
+    virtual int SetZoneState(int nState);
     virtual int GetZoneState();                             // 307 (0x52DEA0)
 
     static CChunkAllocatorST<CGObjEventZone> s_Pool;        // 0xCD7D30

@@ -135,12 +135,12 @@ void CGObjStruct::WriteToStream(CByteStream* pStream, int nMode)
     }
 }
 
-void CGObjStruct::vf298(BYTE byValue)
+int CGObjStruct::vf298(BYTE byValue)
 {
     if (byValue == vf232())
-        return;
+        return (int)(((DWORD_PTR)m_pLifeState & ~(DWORD_PTR)0xFF) | byValue);
     SendStateChange(16, byValue);
-    CGObj::vf298(byValue);
+    return CGObj::vf298(byValue);
 }
 
 void CGObjStruct::SendStateChange(BYTE byKind, BYTE byValue)

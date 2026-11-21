@@ -5,6 +5,8 @@
 #include <map>
 #include <vector>
 
+#include "GameServer/GameSingleton.h"
+
 class CMsg;
 class CRegion;
 class CWorldMap;
@@ -28,12 +30,17 @@ struct MAP_ENTRY_10
     BYTE    ab[0x10];
 };
 
-class CMap
+class CMap;
+extern CMap* g_pMap;        // 0xD6A968
+
+// The singleton base sits at +4 (the constructor stores this + 4 - 4); its destructor clears
+// g_pMap after the members are destroyed.
+class CMap : public CGameSingletonT<CMap, &g_pMap>
 {
 public:
-    // CMap::ctor (0x530240): g_pMap (asserted when already set).
+    // CMap::ctor (0x530240): g_pMap (asserted when already set), then the members.
     CMap();
-    // sub_5303A0 (deleting CMap::vf00 0x5302E0): Clear, g_pMap NULL.
+    // sub_5303A0 (deleting CMap::vf00 0x5302E0): Clear, the members, then g_pMap NULL.
     virtual ~CMap();
 
     // sub_5304E0 (path in eax): the navigation data of the path, the world maps, the region

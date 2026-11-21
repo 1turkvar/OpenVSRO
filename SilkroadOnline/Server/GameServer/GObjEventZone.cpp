@@ -81,16 +81,14 @@ void CGObjEventZone::WriteToStream(CByteStream* pStream, int nMode)
     pStream->Write<BYTE>(byState);
 }
 
-// The original returns what slot 298 or the assert leaves in eax.
-void CGObjEventZone::SetZoneState(int nState)
+int CGObjEventZone::SetZoneState(int nState)
 {
     m_nState = nState;
     if (nState == 1)
-        CGObjStruct::vf298(0);
-    else if (nState == 2)
-        CGObjStruct::vf298(1);
-    else
-        BSAssertFail();
+        return CGObjStruct::vf298(0);
+    if (nState == 2)
+        return CGObjStruct::vf298(1);
+    return BSAssertFail();
 }
 
 int CGObjEventZone::GetZoneState()
