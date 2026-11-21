@@ -79,3 +79,7 @@ BOOL GObjPC_CanAttackInRelation(int nRelation, CGObjPC* pA, CGObjPC* pB,
                                 int nFlag);                         // sub_4E23E0
 BOOL GObjPC_IsHostileTo(CGObjPC* pB, CGObjPC* pA);                  // sub_4E2200
 void GObjPC_OnAttackPC(CGObjPC* pPC, CGObjChar* pOther, int nFlag); // sub_4E25C0
+
+// GObjPC_Params.cpp: sub_4E2C30 (__cdecl, place in edi; CGObjPC::vf215).
+struct GOBJ_PLACE;
+BOOL GObjPC_RandomizeSpawnPlace(GOBJ_PLACE* pPlace, BYTE byRace, GOBJ_PLACE* pOut, int nFlag);
