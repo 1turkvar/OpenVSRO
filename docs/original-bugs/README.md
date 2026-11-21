@@ -443,3 +443,5 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [GS-951](GS-951.md) | SR_GameServer AI | crash | AI::CTactics::Update logs m_pRef->TacticsID when the owner is NULL, and m_pRef is NULL then too |
 | [GS-970](GS-970.md) | SR_GameServer AI | crash | AI::CTactics::MoveInDungeon asserts a NULL portal point, then reads it |
 | [GS-971](GS-971.md) | SR_GameServer AI | minor | AI::CTactics::GetWanderDirection uses the Z component of the owner's direction as its angle |
+| [GS-990](GS-990.md) | SR_GameServer AI | crash | GameAI_ReleaseCmdMsg resets the message before its NULL check |
+| [GS-991](GS-991.md) | SR_GameServer AI | wrong | AI action 9 tests GetHPGrade() >= 0, always true, so monsters never call for help |
