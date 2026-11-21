@@ -159,3 +159,21 @@ void Party_ShareTrijobExp(CGObjPC* pPC, void* pParty, CGObjChar* pTarget);
 void GObjPC_GuildSub5C6FB0(CGObjChar* pHit, CGObjPC* pPC, CGObjChar* pTarget);
 // sub_5C5760 (guild in esi; sub_4E2260): the guild takes part in the siege of the world.
 BOOL Guild_Sub5C5760(void* pGuild);
+
+// ---------------------------------------------------------------------------------------------
+// Provided by the quest, serialisation and manager parts (sub_4E3BB0)
+
+namespace Quest { class CQuestManager; }
+class CManager_D6A9B0;
+// sub_580900 (name in ecx, quest manager pushed): the quest of the code name (+4 its ID), NULL
+// without one. GItemExpendable.h declares the same address as QuestManager_Sub580900 (BOOL).
+const BYTE* QuestManager_FindQuestByName(const char* pszName, Quest::CQuestManager* pMgr);
+// sub_56FF50 (manager in eax, ID pushed; GS36 GObjPC_Calls.h): the quest data, NULL without.
+BYTE* QuestMgr_FindQuestData(CGObjPC_QuestManager* pMgr, DWORD dwQuestID);
+// sub_4F0E80 (player in eax; GS36 / GS37): the client configuration into g_PCDataStream.
+void GObjPC_WriteClientConfig(CGObjPC* pPC);
+// sub_6149E0 (__stdcall): the manager 0xD6A9B0 writes into g_PCDataStream.
+void Manager_D6A9B0_Sub6149E0(CManager_D6A9B0* pMgr);
+// The game server's copy of PackedDateTime_GetLocal (SR_ShardManager 0x43F8C0,
+// ShardManager/PackedDateTime.h): the local time packed into a DWORD.
+void PackedDateTime_GetLocal(DWORD* pdwOut);

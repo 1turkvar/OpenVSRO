@@ -9,6 +9,8 @@
 #include "GameServer/AQGameJobs.h"
 #include "GameServer/ClientConfig.h"
 #include "GameServer/EventArg.h"
+#include "GameServer/Game.h"
+#include "GameServer/GameTime.h"
 #include "GameServer/GameExtern.h"
 #include "GameServer/GameNet.h"
 #include "GameServer/GameServerExtern.h"
@@ -24,6 +26,7 @@
 #include "GameServer/MsgStream.h"
 #include "GameServer/StorageUpdate.h"
 #include "GameServer/Transaction.h"
+#include "GameServer/WhisperManager.h"
 
 extern IBSNet* g_pBSNet;
 
@@ -345,4 +348,81 @@ int CGObjPC::OnTownGuardCreated()
     NotifyClientAPIconStatus();
     CGObjChar::OnTownGuardCreated();
     return 1;
+}
+
+// ---------------------------------------------------------------------------------------------
+// The data of the world entry (sub_403020)
+
+// sub_4E3BB0 (player in edi): the player data through g_PCDataStream (the attach / detach and
+// the writes are inlined): the local packed time, slot 294 (mode 1), the 64-bit value +0x11 of
+// the quest data of "QEVENT_GUIDE" (0 without), the JID, the flags (1 a GM, 2 a client of kind
+// 3), the client configuration (sub_4F0E80), the whisper names, the world / layer and
+// sub_6149E0; sent as 0x34A5, the data in parts (0x3013), 0x34A6.
+void GObjPC_PrepareEnterWorld(CGObjPC* pPC)
+{
+    g_PCDataBuffer.nSize = 0;
+    g_PCDataBuffer.dw08 = 0;
+    CMsgStream& stream = static_cast<CMsgStream&>(g_PCDataStream);
+    stream.AttachBuffer(&g_PCDataBuffer);
+    DWORD dwNow = 0;
+    PackedDateTime_GetLocal(&dwNow);
+    stream.Write<DWORD>(dwNow);
+    pPC->WriteToStream(&g_PCDataStream, 1);
+    if (!g_pQuestManager)
+        BSAssertFail();
+    const BYTE* pQuest = QuestManager_FindQuestByName("QEVENT_GUIDE", g_pQuestManager);
+    if (!pQuest)
+        BSAssertFail();
+    const BYTE* pData = QuestMgr_FindQuestData(&pPC->m_QuestManager,
+                                               *(const DWORD*)(pQuest + 4));
+    __int64 nValue;
+    if (pData)
+        nValue = *(const __int64*)(pData + 0x11);
+    else
+        nValue = 0;
+    stream.Write<__int64>(nValue);        // ByteStream_WriteQword
+    stream.Write<DWORD>(pPC->GetJID());
+    BYTE byFlags = pPC->IsGM() != 0;
+    if (GObjPC_IsClientKind3(pPC))
+        byFlags |= 2;
+    stream.Write<BYTE>(byFlags);
+    GObjPC_WriteClientConfig(pPC);
+    pPC->m_WhisperMgr.Write();
+    GOBJ_POSITION pos;
+    stream.Write<DWORD>(*(const DWORD*)pPC->GetWorldID(&pos));
+    if (!g_pManager_D6A9B0)
+        BSAssertFail();
+    Manager_D6A9B0_Sub6149E0(g_pManager_D6A9B0);
+    stream.DetachBuffer(&g_PCDataBuffer);
+    pPC->SendMsgToPeer(pPC->AllocMsgForPeer(0x34A5));
+    GObjPC_SendBufferSplit(&g_PCDataBuffer, pPC, 0x3013);
+    pPC->SendMsgToPeer(pPC->AllocMsgForPeer(0x34A6));
+}
+
+// sub_4E3EB0 (player in ebx): 0x3020 with the game ID and the game time (day, hour, minute).
+void GObjPC_SendEnterWorldData(CGObjPC* pPC)
+{
+    CMsg* pMsg = pPC->AllocMsgForPeer(0x3020);
+    pMsg->WriteBytes(&pPC->m_dwGameID, 4);
+    CGameTime* pTime = &GetSingleton_CGame()->m_Time;
+    pMsg->WriteBytes(&pTime->m_wDay, 2);
+    pMsg->WriteBytes(&pTime->m_byHour, 1);
+    pMsg->WriteBytes(&pTime->m_byMinute, 1);
+    pPC->SendMsgToPeer(pMsg);
+}
+
+// CGObjPC::vf313 (0x4E3F30): the vital change of CGObjChar's slot 313 also goes to the client
+// (0x3057: game ID, the dirty WORD +0xA0E, slot 310).
+BYTE CGObjPC::SendVitalChange()
+{
+    BYTE byMode = CGObjChar::SendVitalChange();
+    if (byMode)
+    {
+        CMsg* pMsg = AllocMsgForPeer(0x3057);
+        pMsg->WriteBytes(&m_dwGameID, 4);
+        pMsg->WriteBytes(&m_wDirty, 2);
+        WriteVitalInfo(byMode, pMsg);
+        SendMsgToPeer(pMsg);
+    }
+    return byMode;
 }
