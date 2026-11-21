@@ -437,3 +437,5 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [GS-893](GS-893.md) | SR_GameServer combat | wrong | The self-defence map test uses lower_bound != end and skips the PK limits for the wrong players |
 | [GS-894](GS-894.md) | SR_GameServer combat | minor | The COS refuses an out-of-sight target without writing the error code |
 | [GS-910](GS-910.md) | SR_GameServer map | minor | CMap::OnTimeChanged reads the 0x3027 message's refcount after ReleaseMsg |
+| [GS-930](GS-930.md) | SR_GameServer regions | wrong | CMsgBlock::SendToLayerPCs with layer 0xFFFF stops at the first layer without players |
+| [GS-931](GS-931.md) | SR_GameServer regions | crash | CRgnObject::CollectBlocks checks cell index <= block count; index == count throws out_of_range |
