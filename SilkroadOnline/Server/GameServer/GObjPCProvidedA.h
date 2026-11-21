@@ -40,8 +40,7 @@ int SpotManager_Clear(CGObjPC_SpotManager* pMgr);
 // player from the list (PCData +0x40). sub_655AC0 (CTimedJobManagerForPet::Clear, the same code
 // for the player): TimedJobMgr_Clear.
 void TimedJobMgr_Clear(CTimedJobManagerForPC* pMgr);
-// sub_656500 (manager in ?, value pushed; sub_4E2940): the PK state of the owner changed.
-void TimedJobMgr_OnPKStateChanged(CTimedJobManagerForPC* pMgr, BYTE byState);
+// sub_656500: CTimedJobManagerForPC::OnPKStateChanged (TimedJob.h).
 // sub_59A680 (skill list in eax; block, player, mastery list pushed; CGObjPC::vf212): the
 // learned skills and masteries of the player. FALSE on failure.
 BOOL SkillBlock_LoadPCSkills(void* pSkillList, void* pBlock, CGObjPC* pOwner,

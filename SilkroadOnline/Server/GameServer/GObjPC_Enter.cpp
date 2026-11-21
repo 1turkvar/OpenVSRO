@@ -348,7 +348,7 @@ int CGObjPC::OnTownGuardCreated()
         pJob->ReturnToPool();
     }
 
-    TimedJobMgr_Start(&m_TimedJobMgr);
+    m_TimedJobMgr.Start();
     Block1F40_OnEnterWorld(&m_Block1F40);
     GObjPC_SendTrijobState(this, 0x51);
     NotifyClientAPIconStatus();

@@ -75,11 +75,17 @@ BOOL CEventHandlers::HasNoHandler(int nKind, int nEvent)
     return handlers.find(nEvent) == handlers.end();
 }
 
+// sub_63E5D0: push eax (the event), eax = the pushed kind, call sub_63D450.
+BOOL CEventHandlers::HasNoHandlerOfEvent(int nEvent, int nKind)
+{
+    return HasNoHandler(nKind, nEvent);
+}
+
 // sub_63D4A0: the global handlers (sub_63E5D0, the pointer is not checked), then the own ones
 // (the check of sub_63D450 inlined). al as in HasNoHandler.
 BOOL CEventHandlers::IsEventBlocked(int nKind, int nEvent)
 {
-    BOOL bResult = g_pGlobalEventHandlers->HasNoHandler(nKind, nEvent);
+    BOOL bResult = g_pGlobalEventHandlers->HasNoHandlerOfEvent(nEvent, nKind);
     if (!bResult)
         return bResult;
     return HasNoHandler(nKind, nEvent);

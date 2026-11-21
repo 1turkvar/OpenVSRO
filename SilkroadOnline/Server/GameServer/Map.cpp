@@ -28,7 +28,8 @@
 // slots 1 (+4, the load of the path), 2 (+8, clear), 3 (+0xC), 7 (+0x1C, the event zone
 // callback), 9 (+0x24, the object of an event zone: ID, code name, 1) and 26 (+0x68).
 // Provided by GS76 (CGameWorld slot 9, +0x24: the world map of the world) and GS10x
-// (sub_6A2E20: the "OBJECT" event zone joins its reference region).
+// (sub_6A2E20 RefRegionRow::AddEventZone, defined below: the "OBJECT" event zone joins its
+// reference region).
 
 BOOL GameObjIDAllocator_Load(CGameObjIDAllocator* pAlloc, int nZero, const char* pszPath,
                              int nOne, int nZero2);
@@ -40,7 +41,6 @@ BYTE* GameObjIDAllocator_CreateZoneObject(CGameObjIDAllocator* pAlloc, DWORD dwZ
                                           std::string* pCodeName, int nOne);
 void GameObjIDAllocator_Slot26(CGameObjIDAllocator* pAlloc, int nZero);
 void GameWorld_SetWorldMap(CGameWorld* pWorld, CWorldMap* pMap);
-void RefRegion_AddEventZone(RefRegionRow* pRegion, RefTeleportLinkedEvent* pZone);
 
 namespace
 {
@@ -217,7 +217,7 @@ BOOL CMap::Initialize(const char* pszPath)
             RefRegionRow* pRegion = MapFindValue(pRef2->m_mapRegion,
                                                  (DWORD)*(WORD*)((BYTE*)pZone->dwDC + 12));
             if (pRegion)
-                RefRegion_AddEventZone(pRegion, pZone);
+                pRegion->AddEventZone(pZone);
         }
         ++i;
         ++it;
@@ -537,4 +537,10 @@ int Map_GetServerRegionsOfWorld(WORD wWorldID, std::vector<DWORD>* pVec)
             ++itRegion;
     }
     return (int)pVec->size();
+}
+
+// sub_6A2E20 (RefRegionRow, ServerCommon/ReferenceData.h; only the game server has it)
+void RefRegionRow::AddEventZone(RefTeleportLinkedEvent* pZone)
+{
+    vecEventZone.push_back(pZone);
 }

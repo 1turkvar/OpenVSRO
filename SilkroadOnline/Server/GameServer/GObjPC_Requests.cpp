@@ -44,9 +44,6 @@ WORD ServiceObj_OnRequest2(void* pObj);
 // battle arena request of the player.
 void BattleArenaManager_Sub669350(CBattleArenaManager* pMgr, DWORD dwJID, BYTE byValue,
                                   CMsg* pMsg);
-// Provided by GS91: sub_653560 (entry in esi, BYTE in al): the request on a service entry of
-// the player.
-void ServiceEntry_Sub653560(GOBJ_SERVICE_ENTRY* pEntry, BYTE byValue);
 
 namespace
 {
@@ -540,7 +537,7 @@ void GObjPC_OnServiceEntryReq(CGObjPC* pPC, CMsg* pMsg)
     GOBJ_SERVICE_ENTRY* pEntry =
         GObjServiceSet_FindByKind((GOBJ_SERVICE_SET*)&pPC->m_TimedJobMgr, byKind);
     if (pEntry)
-        ServiceEntry_Sub653560(pEntry, byValue);
+        ((CTJ_PremiumKeeper*)pEntry)->OnServiceEntryReq(byValue);   // sub_653560
 }
 
 void GObjPC_OnItemQuotationReq(CGObjPC* pPC, CMsg* pMsg)

@@ -376,6 +376,8 @@ typedef RefSkillMasteryData RefSkillMasteryRow;
 
 // _RefRegion row (176 bytes, RefData_RecCtor_RefRegion 0x4dd630 / RecDtor 0x4dd520), read by
 // RefData_ReadRegionLinkRow (0x48eb80, RefDataTeleport.cpp).
+struct RefTeleportLinkedEvent;
+
 struct RefRegionRow
 {
     WORD                wRegionID;               // +0
@@ -389,9 +391,13 @@ struct RefRegionRow
     std::string         ContinentName;           // +4C
     RefRegionRow*       apLinkedRegion[10];      // +68  LinkedRegion_1..10
     std::vector<RefObjCommon*> vecStruct;        // +90  the structures (RefObj_AddUniqueLinkedID)
-    std::vector<DWORD>  vecA0;                   // +A0  not filled by SR_ShardManager
+    std::vector<RefTeleportLinkedEvent*> vecEventZone; // +A0  the game server's "OBJECT" zones
 
     RefRegionRow();
+
+    // sub_6A2E20 (region in eax, zone pushed; CMap::Initialize, game server only, Map.cpp):
+    // vecEventZone.push_back.
+    void AddEventZone(RefTeleportLinkedEvent* pZone);
 };
 
 C_ASSERT(FIELD_OFFSET(RefRegionRow, AreaName) == 0x30);
@@ -597,6 +603,10 @@ struct RefTacticsRow
     DWORD            dw90;                       // +90
     std::string      str94;                      // +94
     std::map<DWORD, RefAISkill*> mapAISkill;     // +B0  skill ID -> its _RefAISkill row
+
+    // sub_6AB1D0 (row in eax, skill ID pushed; AI::CTactics::AddSkill, game server only,
+    // AITactics.cpp): the _RefAISkill row of the skill, NULL without one.
+    RefAISkill* FindAISkill(DWORD dwSkillID);
 };
 
 C_ASSERT(FIELD_OFFSET(RefTacticsRow, str94) == 0x94);
@@ -1415,6 +1425,17 @@ public:
     // (into a map that is dropped afterwards), then the magic option (+0x134) and skill (+0x128)
     // rows by item option level; keys 0 and ~0 are inserted first.
     int LoadByItemOptLevelTables();
+
+    // Game server only (GameServer/GameTrigger.cpp; the game server reaches its reference
+    // data, 0xD6AA14, through these):
+    // sub_68FD20 (reference data in eax, ID pushed; CGameTriggerAction / ...Condition /
+    // ...Event slot 5 ...): the _RefTriggerCommon row of the ID, NULL without one.
+    RefTriggerCommon* FindTriggerCommon(int nID);
+    // sub_68FE60 (trigger ID in eax, reference data in ecx, name pushed; the VARIABLE actions'
+    // slot 3, CGameTriggerCondition_VARIABLE_SINGLE::vf05): the variable of the trigger whose
+    // CodeName128 equals strName (CompareStringA, system locale, case-sensitive), NULL without
+    // one.
+    RefTriggerVariable* FindTriggerVariable(int nTriggerID, const std::string& strName);
 
 public:
     RefTableVector*             m_pTables;                          // +000

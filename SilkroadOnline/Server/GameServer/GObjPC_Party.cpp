@@ -12,6 +12,7 @@
 #include "BSNet/Msg.h"
 #include "ServerCommon/PartyInfo.h"
 #include "ServerFramework/MassiveMsg.h"
+#include "GameServer/BattleArena.h"
 #include "GameServer/Game.h"
 #include "GameServer/GameExtern.h"
 #include "GameServer/GameServerExtern.h"
@@ -143,11 +144,11 @@ WORD GObjPC_CheckPartyInvitee(CGObjPC* pInviter, CGObjPC* pTarget)
     {
         GOBJ_POSITION pos;
         DWORD dwWorld = *(const DWORD*)pTarget->GetWorldID(&pos);
-        void* pArena = BattleArenaMgr_FindArena(GetSingleton_CBattleArenaManager(), dwWorld);
+        CBattleArenaInfo* pArena = GetSingleton_CBattleArenaManager()->FindArena(dwWorld);
         if (pArena)
         {
-            BYTE byInviterTeam = BattleArenaInfo_GetTeam(pArena, pInviter->GetJID());
-            if (BattleArenaInfo_GetTeam(pArena, pTarget->GetJID()) != byInviterTeam)
+            BYTE byInviterTeam = pArena->GetTeam(pInviter->GetJID());
+            if (pArena->GetTeam(pTarget->GetJID()) != byInviterTeam)
                 return PARTY_ERROR_ARENA_TEAM;
         }
     }

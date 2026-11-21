@@ -942,7 +942,7 @@ CGObjCOS* CGObjPC_COSManager::SpawnCOS(const RefObjCommon* pRef, CharData* pData
     {
         if (!TimedJobMgr_Init((void*)pCOS->vf374(), pCOS, &pData->m_listTimedJob))
             return NULL;
-        TimedJobMgr_Start((void*)pCOS->vf374());
+        ((CTimedJobManager*)pCOS->vf374())->Start();
     }
     return pCOS;
 }

@@ -53,10 +53,6 @@ inline GameRefExtraSkillMap& GameReferenceData_GetExtraSkillMap(CGameReferenceDa
 
 } // namespace
 
-// sub_6AB1D0 (tactics in eax, skill ID pushed): the _RefAISkill row of the skill in the map +B0
-// of the tactics, NULL without one. Provided by GS104.
-const RefAISkill* RefTactics_FindAISkill(RefTacticsRow* pRef, DWORD dwSkillID);
-
 // The bits of the monster types (0xC64060, index GetMonsterType) and of the monster classes
 // (0xC64068, index GetMonsterClass) a skill's masks are tested with. They are one table in the
 // original: a type above 1 reads the class bits.
@@ -523,7 +519,7 @@ void AI::CTactics::AddSkill(const CSkillData* pSkill)
         m_wMaxSkillRange = wRange;
     if (m_pRef->dw14 && (float)(int)wRange > m_fBattleRange)
         m_fBattleRange = (float)(int)wRange;
-    m_pSkill->AddSkill(pSkill, RefTactics_FindAISkill(m_pRef, SkillData_GetID(pSkill)));
+    m_pSkill->AddSkill(pSkill, m_pRef->FindAISkill(SkillData_GetID(pSkill)));
 }
 
 int AI::CTactics::ResetSquad()
@@ -608,4 +604,13 @@ CAIState* AI::CTactics::ChangeState(int nState, DWORD dwParam1, DWORD dwParam2)
         m_pCurState->Enter(dwParam1, dwParam2);
     }
     return m_pCurState;
+}
+
+// sub_6AB1D0 (RefTacticsRow, ServerCommon/ReferenceData.h; only the game server has it)
+RefAISkill* RefTacticsRow::FindAISkill(DWORD dwSkillID)
+{
+    std::map<DWORD, RefAISkill*>::iterator it = mapAISkill.find(dwSkillID);
+    if (it == mapAISkill.end())
+        return NULL;
+    return it->second;
 }

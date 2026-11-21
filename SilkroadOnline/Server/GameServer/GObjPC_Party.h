@@ -62,11 +62,5 @@ void PartyManager_SendJobErrorB06A(trs_wait_response* pJob, WORD wError);
 void PartyManager_SendJobErrorB06B(trs_wait_response* pJob, WORD wError);
 void PartyManager_SendJobErrorB06C(trs_wait_response* pJob, WORD wError);
 
-// ---------------------------------------------------------------------------------------------
-// Provided by GS93 / GS94 (the battle arena)
-
-// sub_6675C0 (manager in edi, world / layer DWORD pushed): the arena of the world, NULL without
-// one.
-void* BattleArenaMgr_FindArena(CBattleArenaManager* pMgr, DWORD dwWorld);
-// sub_662290 (arena in eax, JID pushed): the team of the player in the arena.
-BYTE BattleArenaInfo_GetTeam(void* pArena, DWORD dwJID);
+// The battle arena (sub_6675C0 / sub_662290): CBattleArenaManager::FindArena /
+// CBattleArenaInfo::GetTeam (BattleArena.h).

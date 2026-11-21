@@ -73,6 +73,9 @@ public:
     // sub_63D450 (kind in eax, handlers in ecx, event pushed; through sub_63E5D0): TRUE when
     // no handler of the kind is registered for the event.
     BOOL HasNoHandler(int nKind, int nEvent);
+    // sub_63E5D0 (handlers in ecx, event in eax, kind pushed; sub_63D4A0 with the global
+    // handlers): HasNoHandler with the registers swapped.
+    BOOL HasNoHandlerOfEvent(int nEvent, int nKind);
     // sub_63D190 (handlers in ecx): fires the event with the argument; 3: a handler took it
     // (CGObjChar slot 309).
     int Fire(int nKind, int nEvent, CEventArg* pArg);

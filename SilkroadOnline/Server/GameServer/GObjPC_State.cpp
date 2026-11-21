@@ -189,7 +189,7 @@ void GObjPC_SetPKState(CGObjPC* pPC, BYTE byValue)
     pState[PC_STATE_PK] = byValue;
     pPC->SendStateChange(7, byValue);
     pPC->m_COSManager.SendOwnerState(2);
-    TimedJobMgr_OnPKStateChanged(&pPC->m_TimedJobMgr, byValue);
+    pPC->m_TimedJobMgr.OnPKStateChanged(byValue);
 }
 
 // ---------------------------------------------------------------------------------------------

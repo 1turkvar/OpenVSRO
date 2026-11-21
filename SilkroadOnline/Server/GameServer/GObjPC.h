@@ -19,6 +19,7 @@
 #include "GameServer/PCStaticAvatar.h"
 #include "GameServer/PotionRecovery.h"
 #include "GameServer/StorageUpdate.h"
+#include "GameServer/TimedJob.h"            // CTimedJobManagerForPC (+0x1DFC)
 #include "GameServer/WhisperManager.h"
 
 class AlchemyMeritOp;
@@ -48,18 +49,8 @@ struct GOBJ_SERVICE_SET;
 
 // CGObjPC_SpotManager (+0x1DE8, 0x14): GObjPC_SpotManager.h (included above).
 
-// Provided by the timed job part (GS9x): CTimedJobManagerForPC (+0x1DFC, 0x124; ctor
-// CTimedJobManagerForPC::ctor, dtor sub_656750). Slot 374 returns it (OpenMarket.h reads it as
-// GOBJ_SERVICE_SET).
-class CTimedJobManagerForPC
-{
-public:
-    CTimedJobManagerForPC();
-    ~CTimedJobManagerForPC();                   // sub_656750
-
-    BYTE    m_ab00[0x124];                      // +00
-};
-C_ASSERT(sizeof(CTimedJobManagerForPC) == 0x124);
+// CTimedJobManagerForPC (+0x1DFC, 0x124): TimedJob.h (included above). Slot 374 returns it
+// (OpenMarket.h reads it as GOBJ_SERVICE_SET).
 
 // Provided by GS90: the block +0x1F40 (0x60; ctor sub_64B140, dtor sub_64B2C0): a DWORD, then
 // containers at +04 (sub_64CE90), +10 / +1C (sub_64D060), +28 (sub_64D160) and four DWORDs

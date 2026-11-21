@@ -1,0 +1,45 @@
+#pragma once
+
+#include <winsock2.h>
+#include <windows.h>
+
+class CMsg;
+class CTimedJob;
+
+// CompositeItemWork.h: CCompositeItemWork (vftable 0xB050DC, 7 slots), the base of the works of
+// a composite item keeper (CBuffItem, CBuffCharacterStatus, CUsedObjectLimit, ...). m_pJob is
+// the timed job (CTJ_CompositeItemKeeper) whose peer (+0x10) carries the messages. Only the
+// members of chunk 4 are defined; the other slots come with later chunks.
+
+class CCompositeItemWork
+{
+public:
+    // 0x653890 (work in eax; the constructors of the derived works): the vftable, then the
+    // body of Reset (slot 3, called directly).
+    CCompositeItemWork();
+    // 0x650640 (scalar deleting)
+    virtual ~CCompositeItemWork();                                          // 0
+
+    virtual int Slot01() = 0;                                               // 1
+    // 0x6538A0: m_fValue += fValue.
+    virtual void AddValue(float fValue);                                    // 2
+    // 0x6538B0: m_fValue 0, m_dw0C 1, m_pJob NULL, m_f04 the default (flt_B45BA8).
+    virtual void Reset();                                                   // 3
+    virtual int Slot04() = 0;                                               // 4
+    virtual int Slot05();                                                   // 5  0x6505E0
+    virtual int Slot06();                                                   // 6  0x650610
+
+    // sub_653920 (work in eax, opcode pushed; tail jump): slot 7 of the job's peer.
+    CMsg* AllocMsg(WORD wOpcode);
+    // sub_653930 (work in eax, message pushed; tail jump): slot 8 of the job's peer. The
+    // binary leaves the peer's return value in eax; the derived works' slots ignore it.
+    void SendMsg(CMsg* pMsg);
+
+public:
+    float       m_f04;      // +04
+    float       m_fValue;   // +08
+    DWORD       m_dw0C;     // +0C
+    CTimedJob*  m_pJob;     // +10
+};
+
+C_ASSERT(FIELD_OFFSET(CCompositeItemWork, m_pJob) == 0x10);
