@@ -446,3 +446,7 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [GS-990](GS-990.md) | SR_GameServer AI | crash | GameAI_ReleaseCmdMsg resets the message before its NULL check |
 | [GS-991](GS-991.md) | SR_GameServer AI | wrong | AI action 9 tests GetHPGrade() >= 0, always true, so monsters never call for help |
 | [GS-1010](GS-1010.md) | SR_GameServer AI | minor | CRefClassFactory::Alloc's CLAMP re-reads the upper bound; with fewer than 4 IDs it grows by 1 and fails |
+| [GS-1030](GS-1030.md) | SR_GameServer AI navigation | minor | CRefDungeon::GetBlock's out-of-range assert is inverted; a bad ID silently returns NULL |
+| [GS-1031](GS-1031.md) | SR_GameServer AI navigation | wrong | CRefBlock::GetPortalPoints returns the current cell ID for an out-of-range cell instead of -1 |
+| [GS-1032](GS-1032.md) | SR_GameServer AI navigation | minor | LoadNavData returns without FindClose when a file fails to load |
+| [GS-1033](GS-1033.md) | SR_GameServer AI navigation | minor | LoadSimpleDungeonData leaks the entry it loads when the end marker is invalid |
