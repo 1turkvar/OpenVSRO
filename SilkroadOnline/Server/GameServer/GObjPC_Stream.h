@@ -20,11 +20,12 @@ struct PC_BLOCK_22C0;
 // Provided by later parts: what GObjPC_Stream.cpp calls
 
 // GS38: sub_4FD7E0 is CGObjPC_COSManager::GetRideID.
-// sub_570010 (stream in eax, quest manager pushed; GObjPC_QuestManager.cpp); GS58: sub_579A60 (stream in eax, spot
-// manager in ecx); GS63: sub_59D040 (stream in esi, skill block pushed); GS103: sub_69E530
-// (stream in eax; block, mode pushed): their parts of the mode 1 stream (slot 294).
+// sub_570010 (stream in eax, quest manager pushed; GObjPC_QuestManager.cpp); sub_579A60
+// (stream in eax, spot manager in ecx; GObjPC_SpotManager.cpp, returns the stream); GS63:
+// sub_59D040 (stream in esi, skill block pushed); GS103: sub_69E530 (stream in eax; block, mode
+// pushed): their parts of the mode 1 stream (slot 294).
 void QuestManager_WriteToStream(CByteStream* pStream, CGObjPC_QuestManager* pMgr);
-void SpotManager_WriteToStream(CByteStream* pStream, CGObjPC_SpotManager* pMgr);
+CByteStream* SpotManager_WriteToStream(CByteStream* pStream, CGObjPC_SpotManager* pMgr);
 void SkillBlock_WriteToStream(CByteStream* pStream, CGCharSkillBlock* pBlock);
 void PCBlock22C0_WriteToStream(CByteStream* pStream, PC_BLOCK_22C0* pBlock, int nMode);
 // GS80: sub_60E370 (block in edi, stream in esi, mode pushed): the trijob block (slot 293).

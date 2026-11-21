@@ -33,8 +33,9 @@ struct PC_BLOCK_22C0;
 BOOL QuestManager_Init(CGObjPC_QuestManager* pMgr, CGObjPC* pOwner, void* pQuestList);
 // sub_56F9A0 (__stdcall; CGObjPC::vf214): every quest let go.
 void QuestManager_Clear(CGObjPC_QuestManager* pMgr);
-// sub_579AC0 (__stdcall; CGObjPC::vf214): every spot let go.
-void SpotManager_Clear(CGObjPC_SpotManager* pMgr);
+// sub_579AC0 (__stdcall; CGObjPC::vf214; GObjPC_SpotManager.cpp): every spot let go; the
+// list's head node.
+int SpotManager_Clear(CGObjPC_SpotManager* pMgr);
 // TimedJobMgr_Init (sub_655F10, GObjPC_COSManager.h; CGObjPC::vf212): the timed jobs of the
 // player from the list (PCData +0x40). sub_655AC0 (CTimedJobManagerForPet::Clear, the same code
 // for the player): TimedJobMgr_Clear.

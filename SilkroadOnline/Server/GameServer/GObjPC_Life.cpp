@@ -230,7 +230,7 @@ BOOL CGObjPC::Initialize(DWORD dwWorldLayer, DWORD dwGameID, CInstanceObj* pReco
         return FALSE;
     ReadMoveState(pMsg);
     // CGObjPC::SetField_0x10 (0x5797D0): the spot manager's owner (+0x10).
-    *(CGObjPC**)(m_SpotManager.m_ab04 + 0x0C) = this;
+    m_SpotManager.SetOwner(this);
     // CTJ_PenaltyKeeper::SetField_0x0 (0x9753F0): the owner of the block +0x1F40 (+0x00).
     *(CGObjPC**)m_Block1F40.m_ab00 = this;
 

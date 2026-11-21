@@ -12,6 +12,7 @@
 #include "GameServer/GObjChar.h"
 #include "GameServer/GObjPC_COSManager.h"
 #include "GameServer/GObjPC_QuestManager.h"
+#include "GameServer/GObjPC_SpotManager.h"
 #include "GameServer/GStorage.h"
 #include "GameServer/LogBuilder.h"          // GObjPCTokenMap (+0x22A4)
 #include "GameServer/OpenMarket.h"          // COpenMarketAgent (+0x21DC)
@@ -45,17 +46,7 @@ struct GOBJ_SERVICE_SET;
 
 // CGObjPC_QuestManager (+0x1D98, 0x50): GObjPC_QuestManager.h (included above).
 
-// Provided by GS58: CGObjPC_SpotManager (+0x1DE8, 0x14; ctor sub_5796F0, dtor
-// CGObjPC_SpotManager::dtor): a std::list at +04.
-class CGObjPC_SpotManager
-{
-public:
-    CGObjPC_SpotManager();                      // sub_5796F0
-    virtual ~CGObjPC_SpotManager();
-
-    BYTE    m_ab04[0x10];                       // +04
-};
-C_ASSERT(sizeof(CGObjPC_SpotManager) == 0x14);
+// CGObjPC_SpotManager (+0x1DE8, 0x14): GObjPC_SpotManager.h (included above).
 
 // Provided by the timed job part (GS9x): CTimedJobManagerForPC (+0x1DFC, 0x124; ctor
 // CTimedJobManagerForPC::ctor, dtor sub_656750). Slot 374 returns it (OpenMarket.h reads it as

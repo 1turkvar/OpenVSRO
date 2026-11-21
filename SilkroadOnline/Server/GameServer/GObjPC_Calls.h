@@ -83,15 +83,15 @@ int QuestMgr_IsInteractionAble(CGObjPC_QuestManager* pMgr, DWORD dwArg1);
 BYTE QuestManager_Sub580AB0(DWORD dwArg1, Quest::CQuestManager* pMgr);
 
 // ---------------------------------------------------------------------------------------------
-// Provided by GS58: the spot manager of a player (CGObjPC::m_SpotManager, +0x1DE8).
+// GObjPC_SpotManager.cpp: the spot manager of a player (CGObjPC::m_SpotManager, +0x1DE8).
 
 // sub_5797E0 (the first argument in eax; manager, kind, the third, the object ID, the fifth and
 // the place pushed): registers a spot; 0x82 / 2 the kind of an object spot, 1 of a position.
 int SpotMgr_RegisterSpot(DWORD dwArg1, CGObjPC_SpotManager* pMgr, BYTE byKind, DWORD dwArg3,
                          DWORD dwObjID, DWORD dwArg5, GOBJ_PLACE place);
-// sub_5798B0 (ID in ecx, manager pushed)
+// sub_5798B0 (ID in ecx, manager pushed): the head node or a stack address (see there)
 BOOL SpotMgr_UnregisterSpot(DWORD dwSpotID, CGObjPC_SpotManager* pMgr);
-// sub_579950 (manager, quest pushed)
+// sub_579950 (manager, quest pushed): the address of the list
 BOOL SpotMgr_UnregisterSpotByQuest(CGObjPC_SpotManager* pMgr, DWORD dwQuestID);
 
 // The COS of a player (CGObjPC::m_COSManager, +0x1CE8) is CGObjPC_COSManager (GS38): sub_4FD150
