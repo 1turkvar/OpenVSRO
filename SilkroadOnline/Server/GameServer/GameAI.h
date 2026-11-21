@@ -91,7 +91,7 @@ public:
 
 public:
     std::map<DWORD, CSquad*>        m_mapSquad;             // +04 by target ID
-    CChunkAllocatorST<CSquad>       m_SquadAlloc;           // +10 (sub_542950 / sub_5429A0)
+    CChunkAllocatorST<CSquad>       m_SquadAlloc;           // +10 (sub_542950 / sub_5429A0) "AI::CSquad"
     float                           m_avPlaceDir[8][3];     // +6C
 };
 

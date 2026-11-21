@@ -249,7 +249,10 @@ float* Vec3_Cross(float* pOut, const float* pA, const float* pB)
 // ---------------------------------------------------------------------------------------------
 // AI::CSquadManager: construction
 
+// The pool's constructor is sub_54D2A0 (CChunkAllocatorST<CSquad> with every argument folded in:
+// no init function, 5000 squads per block, the name).
 AI::CSquadManager::CSquadManager()
+    : m_SquadAlloc(NULL, 0, 5000, "AI::CSquad")
 {
 }
 
