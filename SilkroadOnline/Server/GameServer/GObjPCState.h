@@ -51,3 +51,12 @@ void GObjPC_GetSavedPlace(CGObjPC* pPC, WORD* pwRegion, float* pPos, WORD* pwWor
 void GObjPC_GetTeleportPoint(const void* pTeleport, WORD* pwRegion, float* pPos,
                              WORD* pwWorld);                        // sub_4E0A40
 void GObjPC_SaveDeathPoint(CGObjPC* pPC);                           // sub_4E0330
+
+// GObjPC_Enter.cpp (CGObjPC::vf391): the siege fortress notices 0x385F.
+void GObjPC_SendFortressGuildInfo(CGObjPC* pPC);                    // sub_4E04D0
+void GObjPC_SendFortressInfoA(CGObjPC* pPC, DWORD dwFortress);      // sub_4E05A0
+void GObjPC_SendFortressInfoB(CGObjPC* pPC, DWORD dwFortress);      // sub_4E0680
+void GObjPC_SendFortressInfoC(CGObjPC* pPC, DWORD dwFortress);      // sub_4E0750
+// GObjPC_Buffs.cpp: sub_4E4410 (player in esi, kind pushed; CGObjPC::vf391): the camp buff of
+// slot 0 of the member (kind 1 while minutes are left, 7 when it expired).
+void GObjPC_Sub4E4410(CGObjPC* pPC, BYTE byKind);

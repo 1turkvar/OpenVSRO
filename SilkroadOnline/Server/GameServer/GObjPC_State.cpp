@@ -13,6 +13,7 @@
 #include "GameServer/GameServerExtern.h"
 #include "GameServer/GameWorldExtern.h"
 #include "GameServer/GObjPCProvidedA.h"
+#include "GameServer/GItemExpendable.h"
 #include "GameServer/GObjPCState.h"
 
 extern IBSNet* g_pBSNet;
@@ -264,4 +265,32 @@ void CGObjPC::SetAsyncQueryPending(BYTE byValue)
 void GObjChar_SetAsyncQueryPending(CGObjChar* pChar, BYTE byValue)
 {
     pChar->SetAsyncQueryPending(byValue);
+}
+
+// ---------------------------------------------------------------------------------------------
+// The item cooldowns
+
+// sub_4E0AB0 (player in eax, cooldown mask in ebx, delay pushed; CGItemExpendable): a mask not
+// set yet in the DWORD +08 of the state block is set, and a state changer of type 6 clears it
+// (its low byte) after the delay. A mask byte 0xFF or a delay not above 0 is asserted.
+void GObjPC_StartItemCooldown(CGObjPC* pPC, int nCoolID, float fDelay)
+{
+    DWORD dwMask = (DWORD)nCoolID;
+    if (!dwMask)
+        return;
+    DWORD* pdwFlags = (DWORD*)(pPC->m_pLifeState + 8);
+    if (*pdwFlags & dwMask)
+        return;
+    *pdwFlags |= dwMask;
+    if ((BYTE)dwMask >= 0xFF)
+        BSAssertFail();
+    if (!(fDelay > 0.0f))
+        BSAssertFail();
+    AJStateChanger* pJob = AJStateChanger_New(pPC);
+    pJob->m_fTimer = fDelay;
+    pJob->m_byType = AJ_STATE_PC_CLEAR_FLAGS;
+    pJob->m_byValue = (BYTE)dwMask;
+    pJob->m_nTarget = 0;
+    pJob->m_pTarget = NULL;
+    pPC->m_AsyncJobMgr.AddJob(pJob);
 }
