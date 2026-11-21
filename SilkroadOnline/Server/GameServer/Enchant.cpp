@@ -658,6 +658,11 @@ WORD CEnchant_EnchantMagicStone::Execute(DWORD* pdwFlags)
     return ExecuteStoneEnchant(pdwFlags, LOG_ENCHANT_MAGIC_STONE_FAIL, FALSE);
 }
 
+WORD CEnchant_EnchantMagicStone::CheckItems()
+{
+    return CEnchant::CheckItems();
+}
+
 ENCHANT_DEFINE_SLOT05(CEnchant_EnchantMagicStone)
 
 int CEnchant_EnchantMagicStone::GetSuccessRatio()
@@ -847,6 +852,97 @@ int CEnchant_EnchantAvatarItem::GetSuccessRatio()
 
 ENCHANT_DEFINE_SUM_SUCCESS_RATIO(CEnchant_EnchantAvatarItem)
 
+WORD CEnchant_EnchantAvatarItem::BlessItem(DWORD* /*pdwFlags*/)
+{
+    CGItem* pTarget = GetTarget();
+    if (!pTarget->IsAvatarItem() && !pTarget->IsEquip())
+        return 2;
+    BYTE byMagParamNum = GItem_GetRecord(pTarget)->MagParamNum;
+    if (byMagParamNum > 12)
+    {
+        LogPrintf(0x2000001, "Item's MagParamNum(%d) is out of range", byMagParamNum);
+        BSAssertFail();
+    }
+    if (byMagParamNum > GItem_GetMagParamCapacity(pTarget))
+        return 2;
+    std::string strName;
+    strName.assign(m_strText, 0, std::string::npos);
+    if (!strName.size())
+        return 2;
+    RefMagicOptGroupByName* pGroup = GameRef_GetMagicOpt().FindMagicOptByCodeName(strName);
+    if (!pGroup)
+    {
+        LogPrintf(0x2000001,
+                  "CEnchant_EnchantAvatarItem::_BlessItem() Can't find Magic [%s] option from "
+                  "Ref Table!",
+                  strName.c_str());
+        return 2;
+    }
+    int nDegree = GItem_GetDegree(pTarget);
+    if (!MagicOpt_IsApplicableByName(strName, &GameRef_GetMagicOpt(),
+                                     GItem_GetRecord(pTarget)->m_pRefObj))
+    {
+        return ENCHANT_ERR_MAGOPT_UNAVAILABLE;
+    }
+    RefMagicOptLevel* pLevel = MagOptEachLevel_FindByID(pGroup, nDegree);
+    if (!pLevel)
+        return 2;
+
+    // Only a parameter with the ID of this level counts as present.
+    WORD wID = 0;
+    DWORD dwValue = 0;
+    WORD wHigh;
+    int nIndex = GItem_FindMagParamByCode(&wID, pTarget, pLevel->pDesc->m_dwCode, pLevel->ID,
+                                          &wHigh, &dwValue);
+    if (nIndex == -1)
+        wID = pLevel->ID;
+    DWORD dwCode = pLevel->pDesc->m_dwCode;
+    if (dwCode == MAGPARAM_REP && nIndex == -1)
+        return ENCHANT_ERR_NO_REP;
+    if (dwCode == MAGPARAM_ASTR)
+    {
+        WORD wAthaID = 0;
+        DWORD dwAtha = 0;
+        WORD wAthaHigh;
+        if (GItem_FindMagParam(pTarget, MAGPARAM_ATHA, &wAthaHigh, &dwAtha, NULL, &wAthaID) ==
+                -1 ||
+            dwAtha <= dwValue)
+        {
+            return ENCHANT_ERR_ASTR_ABOVE_ATHA;
+        }
+    }
+    DWORD dwNew;
+    dwCode = pLevel->pDesc->m_dwCode;
+    if (dwCode == MAGPARAM_ATHA || dwCode == MAGPARAM_LUCK || dwCode == MAGPARAM_SOLI ||
+        dwCode == MAGPARAM_ASTR)
+    {
+        dwNew = dwValue + 1;
+        if (dwNew > 6)
+            return ENCHANT_ERR_MAX_VALUE;
+    }
+    else if (dwCode == MAGPARAM_REP)
+    {
+        dwNew = dwValue + 1;
+        if (dwNew > 7)
+            return ENCHANT_ERR_MAX_VALUE;
+    }
+    else
+    {
+        dwNew = pLevel->pDesc->Random();
+    }
+    if (dwNew < 1)
+        dwNew = 1;
+    else if (dwNew >= ENCHANT_MAX_PARAM_VALUE)
+        dwNew = ENCHANT_MAX_PARAM_VALUE;
+
+    BOOL bResult = 0;
+    if (nIndex != -1)
+        bResult = GItem_SetMagParam(nIndex, pTarget, wID, dwNew);
+    else if (byMagParamNum < GItem_GetMagParamCapacity(pTarget))
+        bResult = GItem_AddMagParam(pTarget, wID, dwNew);
+    return (bResult != 1) + 1;
+}
+
 void CEnchant_EnchantAvatarItem::SetText(std::string str)
 {
     m_strText.assign(str, 0, std::string::npos);
@@ -857,4 +953,40 @@ std::string CEnchant_EnchantAvatarItem::GetText()
     std::string str;
     str.assign(m_strText, 0, std::string::npos);
     return str;
+}
+
+// ---------------------------------------------------------------------------------------------
+// MagParamCodeList
+
+MagParamCodeList::MagParamCodeList()
+{
+    // sub_508350: the codes in this order (an index is what the logs keep).
+    static const DWORD s_adwCode[32] =
+    {
+        0x00737472, 0x00696E74, 0x61746861, 0x736F6C69, 0x6C75636B, 0x0000667A, 0x00006573,
+        0x00006275, 0x00007073, 0x00007A62, 0x64757261, 0x6E726570, 0x7265696E, 0x64757275,
+        0x00006872, 0x6576626C, 0x65766372, 0x00006572, 0x00006870, 0x00006D70, 0x61737472,
+        0x00726570, 0x00637269, 0x00627269, 0x68706D70, 0x72737469, 0x72637369, 0x72646969,
+        0x72736C69, 0x72666569, 0x756D6475, 0x00617065,
+    };
+    m_vecCode.clear();
+    for (int i = 0; i < 32; ++i)
+        m_vecCode.push_back(s_adwCode[i]);
+}
+
+BYTE MagParamCodeList::IndexOf(DWORD dwCode)
+{
+    size_t nIndex = 0;
+    size_t nSize = m_vecCode.size();
+    if (nSize)
+    {
+        do
+        {
+            if (m_vecCode.at(nIndex) == dwCode)
+                return (BYTE)nIndex;
+        }
+        while (++nIndex < nSize);
+    }
+    BSAssertFail();
+    return 0;
 }

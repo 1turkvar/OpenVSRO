@@ -158,8 +158,8 @@ public:
     virtual WORD SetItem(DWORD dwSlot, CGItem* pItem);                      // 0
     // CEnchant_EnchantMagicStone::vf01 (0x503680).
     virtual WORD Execute(DWORD* pdwFlags);                                  // 1
-    // CEnchant::vf04_wrap (0x504DB0, folded with CEnchant_SocketStoneInserter slot 4).
-    // Provided by GS40.
+    // CEnchant::vf04_wrap (0x504DB0, folded with CEnchant_SocketStoneInserter slot 4):
+    // CEnchant::CheckItems.
     virtual WORD CheckItems();                                              // 4
     virtual WORD Slot05();                                                  // 5 0x506380
     // CEnchant_EnchantMagicStone::vf06 (0x503650): Params[3].Param of the stone.
@@ -190,7 +190,8 @@ public:
     // CEnchant_EnchantAvatarItem::vf06 (0x503FB0): asserted, 100.
     virtual int GetSuccessRatio();                                          // 6
     virtual int SumSuccessRatio();                                          // 7 sub_503D30
-    // CEnchant_EnchantAvatarItem::vf09 (0x504170). Provided by GS40.
+    // CEnchant_EnchantAvatarItem::vf09 (0x504170): adds or raises the magic option named by
+    // m_strText on an avatar item or equipment (no degree test, no log).
     virtual WORD BlessItem(DWORD* pdwFlags);                                // 9
     // CEnchant_EnchantAvatarItem::vf13 (0x503DF0): m_strText = str.
     virtual void SetText(std::string str);                                  // 13
@@ -204,22 +205,25 @@ public:
 C_ASSERT(sizeof(CEnchant_EnchantAvatarItem) == 0x60);
 
 // ---------------------------------------------------------------------------------------------
-// Provided by later parts
+// Magic parameter codes
 
 class RefMagicOptTables;
 class RefObjCommon;
 
-// Provided by GS40: sub_5082F0 (__stdcall) fills the list with the 32 magic parameter codes of
-// sub_508350 (the enchant logs a code by its index); sub_5082B0 (code in edi, list in esi): the
-// index of the code, asserted and 0 when it is not there. The vector's destructor is
-// sub_5022E0.
+// The magic parameter codes the enchant logs write by their index (sub_5082F0 __stdcall:
+// the vector, then sub_508350 fills it with 32 codes). The vector's destructor is sub_5022E0.
 struct MagParamCodeList
 {
     MagParamCodeList();
+    // sub_5082B0 (code in edi, list in esi): the index of the code; asserted and 0 when it is
+    // not there.
     BYTE IndexOf(DWORD dwCode);
 
     std::vector<DWORD> m_vecCode;   // +00
 };
+
+// ---------------------------------------------------------------------------------------------
+// Provided by later parts
 
 // Provided by GS123: sub_727EF0 (name in eax, tables in ecx, object pushed): level 1 of the
 // magic option of the code name applies to the object (RefMagicOpt_CountApplicableParams);
