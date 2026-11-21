@@ -78,6 +78,9 @@ void GObjPC_OffsetDailyPK(int nAmount, CGObjPC* pPC, BOOL bSave);
 // the party, 0 when it is not shared; sub_5B9350 (alliance in esi): CurCrestRev of the record
 // (asserted).
 BOOL Party_ShareGold(void* pParty, CGObjPC* pPC, DWORD dwAmount, GOBJ_PLACE place);
+// sub_5BDB30 (place in eax, character in ecx; GObjPC_Social.cpp): TRUE when the character is
+// within 1000 of the place (FALSE without a character).
+BOOL Party_IsInShareRange(const GOBJ_PLACE* pPlace, CGObjChar* pChar);
 DWORD Alliance_GetCurCrestRev(CAlliance* pAlliance);
 // GS69 / GS74: slot 9 (+0x24) of the guild manager: the alliance of the ID, NULL without one.
 CAlliance* GuildManager_FindAlliance(CGuildManager* pMgr, DWORD dwAllianceID);

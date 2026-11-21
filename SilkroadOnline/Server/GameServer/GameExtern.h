@@ -257,6 +257,8 @@ BOOL GameAI_Initialize();
 void GameAI_Update(CGameAI* pAI);
 // sub_5B9840: the guild war state to everybody.
 void GuildWarManager_Broadcast();
+// sub_5B9810 (GuildWarManager.cpp): the request 0x7CDC to the shard manager.
+int GuildWarManager_RequestState();
 // sub_565C10 (__stdcall).
 void __stdcall DisplayWindowGame_Update(CDisplayWindow* pWindow);
 // CLobby::_RemoveStalePlayers_wrap (0x437A30, lobby in eax; Lobby.cpp).

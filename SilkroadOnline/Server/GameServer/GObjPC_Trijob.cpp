@@ -42,7 +42,7 @@ void TrijobBlock_ClearReward(PC_TRIJOB_BLOCK* pBlock);
 // record for the state 0x34D5 (sub_60E4D0 0: no safe trade running).
 BYTE TrijobBlock_Sub60E3D0(void* pBlock);
 BYTE TrijobBlock_Sub60E4D0(void* pBlock);
-// Provided by GS67: sub_5B9750 (block in eax, index in dl, manager in ecx): the association
+// sub_5B9750 (GuildWarManager.cpp; block in eax, index in dl, manager in ecx): the association
 // reputation values of the index (0, 1); FALSE on failure.
 BOOL GuildWarManager_GetReputation(ASSOCIATION_REPUTATION* pOut, BYTE byIndex,
                                    CGuildWarManager* pMgr);

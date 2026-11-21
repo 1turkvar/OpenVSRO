@@ -88,8 +88,8 @@ CMsg* SkillPlace_Write(const BYTE* pPlace, CMsg* pMsg);
 // esi 1).
 int SkillBlock_59DF20(BYTE* pBlock, DWORD dwMask, DWORD dwActionID, DWORD dwValue1,
                       DWORD dwValue2, int nOne);
-// sub_59DE00 (block in edx, value in edi, esi 0 or 1).
-void SkillBlock_59DE00(BYTE* pBlock, DWORD dwValue, int nFlag);
+// sub_59DE00 (block in edx, value in edi, the parameter block or NULL in esi): GCharSkillBlock.cpp.
+void SkillBlock_59DE00(BYTE* pBlock, DWORD dwValue, BYTE* pParams);
 // sub_59DC00 (block in edi; value, flag pushed).
 void SkillBlock_59DC00(BYTE* pBlock, DWORD dwValue, int nFlag);
 // sub_59E3C0 / sub_59E350 / sub_59E430 (block in eax, action pushed): the action leaves the

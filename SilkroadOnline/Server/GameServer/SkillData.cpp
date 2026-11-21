@@ -1,0 +1,169 @@
+#include "GameServer/SkillData.h"
+
+#include "GameServer/GCharAbnormalStatusMgr.h"
+#include "GameServer/GSkillObject.h"
+#include "GameServer/SkillAction.h"
+
+// SkillData.cpp: the New / Delete helpers of the skill data pools, the slot index of an abnormal
+// status and the first fill of a target block (skill\SkillData.cpp of the original tree).
+
+// 0xC63EC8: the mask bit of every abnormal status index. Indexes 2 and 3 have their bits swapped.
+const DWORD g_adwAbnormalStatusMask[32] =
+{
+    0x00000001, 0x00000002, 0x00000008, 0x00000004,
+    0x00000010, 0x00000020, 0x00000040, 0x00000080,
+    0x00000100, 0x00000200, 0x00000400, 0x00000800,
+    0x00001000, 0x00002000, 0x00004000, 0x00008000,
+    0x00010000, 0x00020000, 0x00040000, 0x00080000,
+    0x00100000, 0x00200000, 0x00400000, 0x00800000,
+    0x01000000, 0x02000000, 0x04000000, 0x08000000,
+    0x10000000, 0x20000000, 0x40000000, 0x80000000,
+};
+
+namespace
+{
+
+// The Delete helpers: the block goes back only while its in-use byte is set; the pointer is
+// cleared either way.
+template <class T>
+inline void SkillData_Delete(CChunkAllocatorST<T>& pool, T** ppData)
+{
+    T* pData = *ppData;
+    if (!pData)
+        return;
+    if (Skill::Data_InUse(pData))
+    {
+        Skill::Data_InUse(pData) = 0;
+        pool.Free(*ppData);
+    }
+    *ppData = NULL;
+}
+
+} // namespace
+
+// sub_599E60
+void SkillMastery_Delete(Skill::sSkillMastery** ppMastery)
+{
+    SkillData_Delete(g_SkillMasteryPool, ppMastery);
+}
+
+// sub_599EB0
+Skill::sSkill* Skill_New()
+{
+    Skill::sSkill* pSkill = g_SkillPool.Alloc();
+    pSkill->byInUse = 1;
+    return pSkill;
+}
+
+// sub_599EC0
+void Skill_Delete(Skill::sSkill** ppSkill)
+{
+    SkillData_Delete(g_SkillPool, ppSkill);
+}
+
+// sub_5A9CC0
+Skill::sParasiteData* SkillParasiteData_New()
+{
+    Skill::sParasiteData* pData = g_SkillParasiteDataPool.Alloc();
+    pData->dw0C = 0;
+    pData->dw08 = 0;
+    pData->dw10 = 0;
+    pData->map14.clear();
+    pData->byInUse = 1;
+    return pData;
+}
+
+// sub_5A9D60
+Skill::sLinkSkillData* SkillLinkData_New()
+{
+    Skill::sLinkSkillData* pData = g_SkillLinkSkillDataPool.Alloc();
+    pData->dw08 = 0;
+    pData->dw0C = 0;
+    pData->dw10 = 0;
+    pData->dw14 = 0;
+    pData->dw18 = 0;
+    pData->dw38 = 0;
+    pData->dw3C = 0;
+    pData->dw40 = 0;
+    pData->dw44 = 0;
+    pData->dw48 = 0;
+    pData->dw4C = 0;
+    pData->strName.clear();
+    pData->byInUse = 1;
+    return pData;
+}
+
+// sub_5A9E60
+CSkillAction* SkillAction_New()
+{
+    Skill::sSkillActor* pActor = g_SkillActorPool.Alloc();
+    pActor->dw10 = 1;
+    pActor->byInUse = 1;
+    return (CSkillAction*)pActor;
+}
+
+// sub_5AA0B0
+BYTE* SkillTargetBlock_New()
+{
+    Skill::sSkillPreEngageData* pBlock = g_SkillPreEngageDataPool.Alloc();
+    pBlock->byInUse = 1;
+    return (BYTE*)pBlock;
+}
+
+// sub_5AA140
+void SkillSingleHitResult_Delete(Skill::sSingleHitResult** ppResult)
+{
+    SkillData_Delete(g_SkillSingleHitResultPool, ppResult);
+}
+
+// sub_5AA1A0
+void SkillAbnormalStatus_Delete(Skill::sAbnormalStatus** ppStatus)
+{
+    SkillData_Delete(g_SkillAbnormalStatusPool, ppStatus);
+}
+
+// sub_5AA270
+BYTE* SkillPlace_New()
+{
+    Skill::sMoveResult* pPlace = g_SkillMoveResultPool.Alloc();
+    pPlace->byInUse = 1;
+    return (BYTE*)pPlace;
+}
+
+// sub_5AA2D0
+BYTE* SkillFlight_New()
+{
+    Skill::sBowShotResult* pFlight = g_SkillBowShotResultPool.Alloc();
+    pFlight->byInUse = 1;
+    return (BYTE*)pFlight;
+}
+
+// sub_5AA450: the binary leaves the status in eax (the callers ignore it).
+void AbnormalStatus_SetIndex(Skill::sAbnormalStatus* pStatus, BYTE byIndex)
+{
+    pStatus->byIndex = byIndex;
+    DWORD dwMask = g_adwAbnormalStatusMask[byIndex];
+    pStatus->dwMask = dwMask;
+    pStatus->byKind = 0;
+    if (dwMask & 0x3F)
+        pStatus->byKind = 1;
+    else if (dwMask & 0x17FEFC0)
+        pStatus->byKind = 2;
+}
+
+// sub_5AA600: the binary leaves the target ID or the eax of the push_back in eax (the callers
+// ignore it).
+void SkillTargetBlock_Init(BYTE* pBlock, DWORD dwSkillID, DWORD dwTargetID, BYTE bTarget)
+{
+    Skill::sSkillPreEngageData* pData = (Skill::sSkillPreEngageData*)pBlock;
+    if (bTarget == 1 && dwTargetID)
+    {
+        SKILLOBJ_TARGET target;
+        target.dwGameID = dwTargetID;
+        target.by04 = 0;
+        target.by05 = 100;
+        pData->vecTargets.push_back(target);
+    }
+    pData->dwSkillID = dwSkillID;
+    pData->byFlag = bTarget;
+}

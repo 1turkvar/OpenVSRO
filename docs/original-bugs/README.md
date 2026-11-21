@@ -478,3 +478,4 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [GS-1192](GS-1192.md) | SR_GameServer skills | crash | The skill character tests check the character pointer only in the first test |
 | [GS-1193](GS-1193.md) | SR_GameServer skills | crash | An unknown Basic_ChainCode makes SkillSystem_Initialize write through NULL |
 | [GS-1194](GS-1194.md) | SR_GameServer skills | crash | The PK loop of CheckSkillPreEngageCondition calls IsPC on a target that left |
+| [GS-1210](GS-1210.md) | SR_GameServer skills | crash | The damage share of a link reads the skill and its 'lkag' value without a NULL check |

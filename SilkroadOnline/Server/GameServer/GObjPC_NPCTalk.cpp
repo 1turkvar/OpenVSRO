@@ -23,8 +23,8 @@
 #include "GameServer/Observer.h"
 #include "GameServer/GObjPC_OpenMarket.h"  // GObjPC_StartOpenMarketSearch
 
-// Provided by GS63: sub_59EFF0 (buff in ecx, 0 pushed): the buff ends.
-void SkillBuff_End(void* pBuff, int nZero);
+// sub_59EFF0 (buff in ecx, 0 pushed): the buff ends (Buff_End, GSkillObject.h).
+void Buff_End(void* pBuff, int nReason);
 // Provided by GS80: sub_60E800 (trijob block in eax, NPC in edi): the trijob part of the end of
 // a talk with the NPC.
 void TrijobBlock_OnTalkEnd(void* pBlock, CGObj* pNPC);
@@ -116,7 +116,7 @@ void GObjPC_OnNPCTalkReq(CGObjPC* pPC, CMsg* pMsg)
 {
     void* pBuff = GObjPC_GetBuffC1C(pPC);
     if (pBuff)
-        SkillBuff_End(pBuff, 0);
+        Buff_End(pBuff, 0);
     if (pPC->IsMoving() == 1)
         pPC->StopMove(pPC->GetMoveAngle(), 1);
     if (pPC->m_pLifeState[6] || pPC->IsCasting())

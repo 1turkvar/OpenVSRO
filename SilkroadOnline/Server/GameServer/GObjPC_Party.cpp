@@ -369,3 +369,45 @@ void GObjPC_OnPartyMatchingRelayReq(CGObjPC* pPC, CMsg* pMsg)
     pRelay->SkipRemaining();
     g_pBSNet->ReleaseMsg(pRelay);
 }
+
+// ---------------------------------------------------------------------------------------------
+// The failed party jobs of the query types 10 .. 13 (helpers of CPartyManager, sub_5BEAC0)
+
+namespace
+{
+
+void PartyJob_SendError(trs_wait_response* pJob, WORD wOpcode, WORD wError, BOOL bClearState)
+{
+    CGObjPC* pPC = Game_FindPCByJID(pJob->m_dwRequester);
+    if (!pPC)
+        return;
+    GObjPC_SendError(pPC, wOpcode, wError);
+    if (bClearState && !pPC->m_pParty)
+        GObj_Cast(pPC)->m_pLifeState[7] = 0;
+}
+
+} // namespace
+
+// sub_5BF9E0
+void PartyManager_SendJobErrorB069(trs_wait_response* pJob, WORD wError)
+{
+    PartyJob_SendError(pJob, 0xB069, wError, TRUE);
+}
+
+// sub_5BFA20
+void PartyManager_SendJobErrorB06A(trs_wait_response* pJob, WORD wError)
+{
+    PartyJob_SendError(pJob, 0xB06A, wError, FALSE);
+}
+
+// sub_5BFA50
+void PartyManager_SendJobErrorB06B(trs_wait_response* pJob, WORD wError)
+{
+    PartyJob_SendError(pJob, 0xB06B, wError, TRUE);
+}
+
+// sub_5BFA90
+void PartyManager_SendJobErrorB06C(trs_wait_response* pJob, WORD wError)
+{
+    PartyJob_SendError(pJob, 0xB06C, wError, FALSE);
+}

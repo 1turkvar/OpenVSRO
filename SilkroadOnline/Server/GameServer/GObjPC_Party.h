@@ -6,6 +6,7 @@
 class CGObjPC;
 class CMsg;
 class CBattleArenaManager;
+class trs_wait_response;
 
 // GObjPC_Party.cpp (part 42): the party requests of a player (answers 0xB060 / 0xB062 / 0xB06C /
 // 0xB06D) and the checks CPartyManager asks for. GObjPC_LeaveParty (sub_5144E0) is declared in
@@ -52,6 +53,14 @@ WORD PartyManager_InviteToParty(CGObjPC* pInviter, CGObjPC* pTarget, BYTE byFlag
 // sub_5BF560 / sub_5BF570 (request in ecx, player in ebx): the party matching requests.
 WORD PartyManager_Sub5BF560(CMsg* pMsg, CGObjPC* pPC);
 WORD PartyManager_Sub5BF570(CMsg* pMsg, CGObjPC* pPC);
+// sub_5BF9E0 / sub_5BFA20 / sub_5BFA50 / sub_5BFA90 (job in eax, error pushed; the failure of a
+// party job of the query types 10 .. 13, sub_5BEAC0): the error 0xB069 / 0xB06A / 0xB06B /
+// 0xB06C to the requester (+0x2C) when he is online; 0xB069 and 0xB06B also clear BYTE 7 of his
+// state block when he has no party. eax: not used by the caller (GObjPC_Party.cpp).
+void PartyManager_SendJobErrorB069(trs_wait_response* pJob, WORD wError);
+void PartyManager_SendJobErrorB06A(trs_wait_response* pJob, WORD wError);
+void PartyManager_SendJobErrorB06B(trs_wait_response* pJob, WORD wError);
+void PartyManager_SendJobErrorB06C(trs_wait_response* pJob, WORD wError);
 
 // ---------------------------------------------------------------------------------------------
 // Provided by GS93 / GS94 (the battle arena)

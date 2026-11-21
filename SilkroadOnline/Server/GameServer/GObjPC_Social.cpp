@@ -1,5 +1,6 @@
 #include "GameServer/GObjPC_Social.h"
 
+#include <math.h>
 #include <string>
 #include <string.h>
 
@@ -13,6 +14,7 @@
 #include "GameServer/FleaMarket.h"
 #include "GameServer/Formulae.h"
 #include "GameServer/GameExtern.h"
+#include "GameServer/GameMath.h"           // Region_GetOffset
 #include "GameServer/GameNet.h"
 #include "GameServer/GameServerExtern.h"
 #include "GameServer/GameWorldExtern.h"
@@ -200,6 +202,22 @@ DWORD GObjPC_GetPartyID(CGObj* pPC)
     if (!pParty)
         return 0;
     return *(DWORD*)(pParty + 0x08);
+}
+
+// sub_5BDB30: the distance with the Y offset, its square summed as a float.
+BOOL Party_IsInShareRange(const GOBJ_PLACE* pPlace, CGObjChar* pChar)
+{
+    if (!pChar)
+        return FALSE;
+    CGObj* pObj = GObj_Cast(pChar);
+    const GOBJ_PLACE* pCharPlace = (const GOBJ_PLACE*)((const BYTE*)pObj + 0x7C);
+    float vFrom[3] = { pCharPlace->x, pCharPlace->y, pCharPlace->z };
+    WORD wRegion;
+    const WORD* pCharRegion = pObj->GetRegionID(&wRegion);
+    float vOffset[3];
+    Region_GetOffset(vOffset, &pPlace->x, vFrom, pCharRegion, &pPlace->wRegionID);
+    float fSquare = vOffset[1] * vOffset[1] + vOffset[0] * vOffset[0] + vOffset[2] * vOffset[2];
+    return sqrt((double)fSquare) <= 1000.0;
 }
 
 // sub_4EA5C0

@@ -264,6 +264,9 @@ C_ASSERT(sizeof(ASSOCIATION_REPUTATION) == 0x14);
 class CGuildWarManager;
 BOOL GuildWarManager_SetReputation(ASSOCIATION_REPUTATION* pBlock, int nIndex,
                                    CGuildWarManager* pMgr);
+// sub_5B9750 (block in eax, index in dl, manager in ecx): the reverse copy (GuildWarManager.cpp).
+BOOL GuildWarManager_GetReputation(ASSOCIATION_REPUTATION* pOut, BYTE byIndex,
+                                   CGuildWarManager* pMgr);
 // The suspected users (0xD6A964, CUserMsgDumpMgr, UserMsgDumpMgr.h): sub_5273C0 registers,
 // sub_527420 unregisters the JID.
 class CUserMsgDumpMgr;

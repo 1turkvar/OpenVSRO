@@ -17,6 +17,11 @@ class CGameReferenceData;
 // sub_69EB00): the entry of the map +0xB7C (std::map<std::string, ...*>), NULL without one.
 const BYTE* GameReferenceData_FindQuestByName(CGameReferenceData* pRef,
                                               const std::string& strName);
+// sub_5991A0 (reference data in eax, code name in edi; CBattleArenaInfoFlag::vf01,
+// CBattleArenaInfoPoint::vf01, CDataDrivenGameWorld::vf57, sub_5990F0): the entry of the map
+// +0xAA4 (std::map<std::string, std::vector<0x4C-byte record>>; the record's std::string +4 is
+// a code name): a pointer to the vector, NULL without one.
+const BYTE* GameReferenceData_FindAA4ByName(CGameReferenceData* pRef, const std::string& strName);
 // sub_4A1F00 (map in eax): MapFindValue of a std::map<DWORD, ...*> (the optional teleports
 // +0xA8C of the reference data for sub_4A00C0).
 const BYTE* GameReferenceData_FindOptionalTeleport(CGameReferenceData* pRef, DWORD dwID);

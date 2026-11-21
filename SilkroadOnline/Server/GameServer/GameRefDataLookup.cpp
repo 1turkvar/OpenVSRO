@@ -17,6 +17,16 @@ typedef std::vector<const BYTE*> RefVector;
 // +0x20, value +0x3C, type +0x58).
 typedef std::multimap<std::string, const BYTE*> RefParamMap;
 
+// The records of the map +0xAA4 (0x4C bytes, a code name at +4).
+struct REF_AA4_RECORD
+{
+    DWORD           dw00;           // +00
+    std::string     strCodeName;    // +04
+    BYTE            ab20[0x2C];     // +20
+};
+C_ASSERT(sizeof(REF_AA4_RECORD) == 0x4C);
+typedef std::map<std::string, std::vector<REF_AA4_RECORD> > RefAA4Map;
+
 template <class T>
 inline T& RefData_Member(CGameReferenceData* pRef, DWORD dwOffset)
 {
@@ -43,6 +53,16 @@ const BYTE* GameReferenceData_FindQuestByName(CGameReferenceData* pRef,
                                               const std::string& strName)
 {
     return MapFindValue(RefData_Member<RefByNameMap>(pRef, 0xB7C), strName);
+}
+
+// sub_5991A0
+const BYTE* GameReferenceData_FindAA4ByName(CGameReferenceData* pRef, const std::string& strName)
+{
+    RefAA4Map& map = RefData_Member<RefAA4Map>(pRef, 0xAA4);
+    RefAA4Map::iterator it = map.find(strName);
+    if (it == map.end())
+        return NULL;
+    return (const BYTE*)&it->second;
 }
 
 // sub_4A1F00

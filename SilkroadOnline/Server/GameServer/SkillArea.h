@@ -21,3 +21,16 @@ DWORD SkillArea_CollectAroundCaster(CGObjChar* pCaster, CGObjChar* pExcluded,
 DWORD SkillArea_CollectAroundTarget(CGObjChar* pCaster, CGObjChar* pTarget,
                                     const CSkillData* pSkill, BYTE* pTargetBlock,
                                     const SKILL_AREA* pArea, BYTE byFlag);
+// sub_58BEF0 (__cdecl; one of the kinds 3 .. 7 of the table): the caster (area flag 1) and the
+// living members of the caster's party (any member with 'resu') in the near regions of the same
+// world within the area radius. eax: 0 when the caster is no player or has no party, else the
+// head node of the party's member list (what the loop leaves).
+DWORD SkillArea_CollectParty(CGObjChar* pCaster, CGObjChar* pExcluded, const CSkillData* pSkill,
+                             BYTE* pTargetBlock, const SKILL_AREA* pArea, BYTE byFlag);
+// sub_58AF60 (caster in ebx, target in edi; direction, width pushed): TRUE when the target lies
+// within nWidth plus its BC radius of the line from the caster along the direction (Y ignored)
+// and not farther than both BC radii plus the direction's length (kinds 3 / 4).
+BOOL SkillArea_IsInLine(CGObjChar* pCaster, CGObjChar* pTarget, float fDirX, float fDirY,
+                        float fDirZ, int nWidth);
+// sub_58C0E0 (character in edi, other in esi): TRUE when the other's HP percentage is higher.
+BOOL SkillArea_HasLowerHPRate(CGObjChar* pChar, CGObjChar* pOther);

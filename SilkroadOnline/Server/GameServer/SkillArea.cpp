@@ -1,10 +1,13 @@
 #include "GameServer/SkillArea.h"
 
 #include <math.h>
+#include <list>
 #include <vector>
 
 #include "GameServer/GameMath.h"
+#include "GameServer/GameServerExtern.h"    // Game_FindPCByJID
 #include "GameServer/GObjChar.h"
+#include "GameServer/GObjPC.h"
 #include "GameServer/GObjPCState.h"
 #include "GameServer/GSkillObject.h"
 #include "GameServer/SkillGlobal.h"
@@ -244,4 +247,114 @@ DWORD SkillArea_CollectAroundTarget(CGObjChar* pCaster, CGObjChar* pTarget,
     CollectTargets(pCaster, pTarget, pSkill, pTargetBlock, pArea, byFlag, GObj_Cast(pTarget),
                    TRUE, &dwResult);
     return dwResult;
+}
+
+// sub_58BEF0: the party list is the std::list of the members (+0x14 of the party; a member's
+// info +4 starts with the JID).
+DWORD SkillArea_CollectParty(CGObjChar* pCaster, CGObjChar* pExcluded, const CSkillData* pSkill,
+                             BYTE* pTargetBlock, const SKILL_AREA* pArea, BYTE byFlag)
+{
+    CGObj* pCasterObj = GObj_Cast(pCaster);
+    if (!pCasterObj->IsPC())
+        return 0;
+    SkillTargetVector& vec = TargetsOf(pTargetBlock);
+    if (pArea->dwFlags & SKILL_AREA_CASTER)
+    {
+        SKILLOBJ_TARGET target;
+        target.dwGameID = pCasterObj->m_dwGameID;
+        target.by04 = byFlag;
+        target.by05 = 100;
+        vec.push_back(target);
+    }
+    if (!GObjPC_GetPartyID(pCasterObj))
+        return 0;
+    typedef std::list<BYTE*> PartyMemberList;
+    PartyMemberList& members = *(PartyMemberList*)(GObjPC_GetParty(pCaster) + 0x14);
+    for (PartyMemberList::iterator it = members.begin(); it != members.end(); ++it)
+    {
+        CGObjPC* pMember = Game_FindPCByJID(*(DWORD*)(*it + 4));
+        if (!pMember)
+            continue;
+        CGObj* pMemberObj = GObj_Cast(pMember);
+        if (pMemberObj == pCasterObj)
+            continue;
+        if (!SkillData_Ptr(pSkill, SKILLPTR_resu) && pMemberObj->GetLifeState() != 1)
+            continue;
+        WORD wMemberRegion;
+        WORD wCasterRegion;
+        const WORD* pMemberRegion = pMemberObj->GetRegionID(&wMemberRegion);
+        const WORD* pCasterRegion = pCasterObj->GetRegionID(&wCasterRegion);
+        if (!Region_IsNear(pCasterRegion, pMemberRegion))
+            continue;
+        GOBJ_POSITION posCaster;
+        GOBJ_POSITION posMember;
+        DWORD dwCasterWorld = *(DWORD*)pCasterObj->GetWorldID(&posCaster);
+        if (dwCasterWorld != *(DWORD*)pMemberObj->GetWorldID(&posMember))
+            continue;
+        float vTo[3] = { PlaceOf(pMemberObj)->x, PlaceOf(pMemberObj)->y, PlaceOf(pMemberObj)->z };
+        float vFrom[3] = { PlaceOf(pCasterObj)->x, PlaceOf(pCasterObj)->y,
+                           PlaceOf(pCasterObj)->z };
+        WORD wMemberRegion2;
+        WORD wCasterRegion2;
+        const WORD* pMemberRegion2 = pMemberObj->GetRegionID(&wMemberRegion2);
+        const WORD* pCasterRegion2 = pCasterObj->GetRegionID(&wCasterRegion2);
+        float vOffset[3];
+        Region_GetOffset(vOffset, vTo, vFrom, pCasterRegion2, pMemberRegion2);
+        if ((double)pArea->dwRadius >= Vec3_Length(vOffset))
+        {
+            SKILLOBJ_TARGET target;
+            target.dwGameID = pMemberObj->m_dwGameID;
+            target.by04 = byFlag;
+            target.by05 = 100;
+            vec.push_back(target);
+        }
+    }
+    return *(DWORD*)(GObjPC_GetParty(pCaster) + 0x18);
+}
+
+// sub_58AF60: the x87 order of the original is kept (the squares, the sums, the float stores).
+BOOL SkillArea_IsInLine(CGObjChar* pCaster, CGObjChar* pTarget, float fDirX, float fDirY,
+                        float fDirZ, int nWidth)
+{
+    CGObj* pCasterObj = GObj_Cast(pCaster);
+    CGObj* pTargetObj = GObj_Cast(pTarget);
+    float vTo[3] = { PlaceOf(pTargetObj)->x, PlaceOf(pTargetObj)->y, PlaceOf(pTargetObj)->z };
+    float vFrom[3] = { PlaceOf(pCasterObj)->x, PlaceOf(pCasterObj)->y, PlaceOf(pCasterObj)->z };
+    WORD wTargetRegion;
+    WORD wCasterRegion;
+    const WORD* pTargetRegion = pTargetObj->GetRegionID(&wTargetRegion);
+    const WORD* pCasterRegion = pCasterObj->GetRegionID(&wCasterRegion);
+    float vOffset[3];
+    Region_GetOffset(vOffset, vTo, vFrom, pCasterRegion, pTargetRegion);
+    vOffset[1] = 0.0f;
+    float fSquare = vOffset[0] * vOffset[0] + 0.0f * 0.0f + vOffset[2] * vOffset[2];
+    float fDistance = (float)sqrt((double)fSquare);
+    float fDirSquare = fDirY * fDirY + fDirX * fDirX + fDirZ * fDirZ;
+    float fDirLength = (float)sqrt((double)fDirSquare);
+    double dReach = (double)(int)pCaster->GetBCRadius() + fDirLength;
+    double dDistance = fDistance;
+    if ((double)(int)pTarget->GetBCRadius() + dReach < dDistance)
+        return FALSE;
+    float vDir[3] = { fDirX, fDirY, fDirZ };
+    Vec3_Normalize(vDir);
+    float fSavedDistance = fDistance;
+    Vec3_Normalize(vOffset);
+    float fDot = vDir[0] * vOffset[0] + vDir[1] * vOffset[1] + vDir[2] * vOffset[2];
+    if (fDot < -1.0f)
+        fDot = -1.0f;
+    else if (!(fDot < 1.0f))
+        fDot = 1.0f;
+    float fAngle = (float)acos((double)fDot);
+    float fSide = (float)(sin((double)fAngle) * fSavedDistance);
+    DWORD dwWidth = (DWORD)(pTarget->GetBCRadius() + nWidth);
+    return fSide < (double)dwWidth;
+}
+
+// sub_58C0E0
+BOOL SkillArea_HasLowerHPRate(CGObjChar* pChar, CGObjChar* pOther)
+{
+    int nHP = pChar->GetCurHP();
+    double dRate = (double)nHP / (double)pChar->GetMaxHP() * 100.0;
+    int nOtherHP = pOther->GetCurHP();
+    return (double)nOtherHP / (double)pOther->GetMaxHP() * 100.0 > dRate;
 }
