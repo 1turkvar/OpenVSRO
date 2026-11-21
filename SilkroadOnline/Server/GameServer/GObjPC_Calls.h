@@ -125,11 +125,30 @@ BOOL COSManager_CheckStep(CGObjPC_COSManager* pMgr, const float* pStep, BYTE* pb
 void Party_SetAddCountByPublicQuest(void* pParty, DWORD dwEventID, BYTE byNext,
                                     DWORD dwShare02);
 BOOL Party_FillShare(void* pParty, GOBJ_PARTY_SHARE* pShare, DWORD dwEventID);
+// sub_5BC730 (player in eax; party, flags pushed; CGObjPC::vf323): the notice of a member.
+void Party_OnMemberNotify(CGObjPC* pPC, void* pParty, DWORD dwFlags);
+// GS68: sub_5BDD70 (party in eax, argument pushed; CGObjPC::vf76).
+void Party_GetInfo(void* pParty, DWORD dwArg1);
+
+// ---------------------------------------------------------------------------------------------
+// Provided by GS72: sub_5DCE80 (player in eax, camp pushed; CGObjPC::vf323): the notice of a
+// training camp member.
+void TrainingCamp_OnMemberNotify(CGObjPC* pPC, CTrainingCampCommon* pCamp);
 
 // ---------------------------------------------------------------------------------------------
 // Provided by GS35 / GS38 / GS74: the helpers of the other CGObjPC parts and of the training camp.
 
 class TrainingCampMember;
+// GS34: sub_4E2940 (__thiscall player, value pushed), sub_4E2910 (player in eax, value in cl),
+// sub_4E0C20 (player in eax, value in bl), sub_4E0DB0 (player in eax, value in dl): the states
+// 7 / 8 / 13 / 15 of CGObjPC::vf171 (sub_4E0B20 / sub_4E0B50 are GameServerExtern.h's).
+void GObjPC_Sub4E2940(CGObjPC* pPC, DWORD dwValue);
+void GObjPC_Sub4E2910(CGObjPC* pPC, BYTE byValue);
+void GObjPC_Sub4E0C20(CGObjPC* pPC, BYTE byValue);
+void GObjPC_Sub4E0DB0(CGObjPC* pPC, BYTE byValue);
+// PackedDateTime_GetLocal (0x4F9320, the code of SR_ShardManager 0x43F8C0,
+// ShardManager/PackedDateTime.h).
+void PackedDateTime_GetLocal(DWORD* pdwOut);
 // GS35: sub_4E4410 (player in esi, kind pushed).
 void GObjPC_Sub4E4410(CGObjPC* pPC, int nKind);
 // GS38: sub_4F9820 (unit in ebx, stamp pushed): Timestamp_GetSpan (GameTime.h) from the stamp to
@@ -198,6 +217,15 @@ BOOL GObjChar_HasCartAndJobState1(CGObjChar* pChar);
 BOOL GObjPC_SaveMutatedItem(CGObjPC* pPC, BYTE bySlot, BYTE byFlags, DWORD dw28, WORD w50,
                             DWORD dw54);
 void GObjPC_SendGachaNotice(CGItem* pItem, CGObjPC* pPC, const BYTE* pRequest);
+// sub_4F0E80 (player in eax; sub_4E3BB0), sub_4F14C0 (player in eax; CUsedItemLimit::vf07),
+// sub_4F14D0 (player in eax; CGObjPC::vf394), sub_4F1550 (player in eax; CGObjPC::vf365),
+// sub_4F1560 (player in esi; CGObjPC::vf367) (GObjPC_State.cpp). sub_4F0F00 / 0x4F0F20 are
+// FleaMarket.h's GObjPC_4F0F00 / GObjPC_SetField21D4.
+void GObjPC_SerializeClientConfig(CGObjPC* pPC);
+GOBJ_SERVICE_ENTRY* GObjPC_FindKind10Service(CGObjPC* pPC);
+BOOL GObjPC_IsMap2030Total1(CGObjPC* pPC);
+void GObjPC_CheckAvatarRentalItems(CGObjPC* pPC);
+void GObjPC_SendLocalTime(CGObjPC* pPC);
 // sub_4F0540 (player in eax; CGObjPC::vf214, sub_4F0420, sub_5107C0; GObjPC_Talk.cpp). sub_4F0420
 // is GObjPC_ShowTalkMenu (GObjChar.h).
 void GObjPC_ClearTalkMenu(CGObjPC* pPC);
