@@ -147,7 +147,7 @@ void GObjPC_OnQuestReq5167D0(CGObjPC* pPC, CMsg* pMsg);
 void GObjPC_OnEventGuideReq(CGObjPC* pPC, CMsg* pMsg);
 
 class CGObjPC_QuestManager;
-// Provided by GS57: sub_571B80 (__thiscall quest manager +0x1D98, quest ID).
+// sub_571B80 (__thiscall quest manager +0x1D98, quest ID): GObjPC_QuestManager.cpp.
 int QuestMgr_Sub571B80(CGObjPC_QuestManager* pMgr, DWORD dwQuestID);
 
 // ---------------------------------------------------------------------------------------------

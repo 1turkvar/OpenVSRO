@@ -13,11 +13,13 @@
 #include "GameServer/AQGameJobs.h"              // AQ_BrutalQuery
 #include "GameServer/AQQuestDataManager.h"
 #include "GameServer/BuyBackList.h"             // GameDBJob_Post
+#include "GameServer/EventArg.h"
 #include "GameServer/GameExtern.h"              // DBTable_CreateBoundHelper
 #include "GameServer/GameServerExtern.h"
 #include "GameServer/GObjPC.h"
 #include "GameServer/GObjPC_Calls.h"
 #include "GameServer/GObjPC_Jobs.h"
+#include "GameServer/GObjPC_Query.h"            // QuestManager_OnQuestDataJob
 #include "GameServer/GObjPC_Requests.h"
 #include "GameServer/GObjPC_Stream.h"
 #include "GameServer/GObjPCProvidedA.h"
@@ -1006,5 +1008,250 @@ int QuestMgr_RemoveCompletedQuestID(CGObjPC_QuestManager* pMgr, DWORD dwQuestID)
     if (it == vec.end())
         return VectorEndEax(vec);
     vec.erase(it);
+    return 0;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Part 57: the quest requests of the player, the NPC interaction blocks, the instance dungeon and
+// event result infos.
+
+namespace
+{
+
+// The raise of sub_5804B0 the quest requests make: no player in edi, 0 in ebx; the owner and the
+// event pushed.
+inline int QuestMgr_RaiseEvent(CGObjPC_QuestManager* pMgr, DWORD dwQuestID, int nEvent)
+{
+    return QuestManager_OnQuestDataJob(GetSingleton_CQuestManager(), dwQuestID, NULL, 0,
+                                       pMgr->m_pOwner, nEvent, 0);
+}
+
+// The answer {by1, by2} of the quest requests.
+int QuestMgr_SendAnswer(CGObjPC_QuestManager* pMgr, CMsg* pMsg, BYTE by1, BYTE by2)
+{
+    pMsg->WriteBytes(&by1, 1);
+    pMsg->WriteBytes(&by2, 1);
+    return pMgr->m_pOwner->SendMsgToPeer(pMsg);
+}
+
+// sub_571970 / sub_571A80: the answer (not checked for NULL) to the request of the quest:
+// {2, 1} without it, {2, 2} when bAllowed is FALSE (the send result); else {1, ID} and the event
+// raised (its result).
+int QuestMgr_AnswerAndRaise(CGObjPC_QuestManager* pMgr, DWORD dwQuestID, WORD wOpcode,
+                            BOOL (*pfnAllowed)(BYTE byStatus), int nEvent)
+{
+    sQuestManagerData* pData = (sQuestManagerData*)QuestMgr_FindQuestData(pMgr, dwQuestID);
+    CMsg* pMsg = pMgr->m_pOwner->AllocMsgForPeer(wOpcode);
+    if (!pData)
+        return QuestMgr_SendAnswer(pMgr, pMsg, 2, 1);
+    if (!pfnAllowed(pData->m_pRecord->Status))
+        return QuestMgr_SendAnswer(pMgr, pMsg, 2, 2);
+    BYTE byOK = 1;
+    pMsg->WriteBytes(&byOK, 1);
+    pMsg->WriteBytes(&dwQuestID, 4);
+    pMgr->m_pOwner->SendMsgToPeer(pMsg);
+    return QuestMgr_RaiseEvent(pMgr, dwQuestID, nEvent);
+}
+
+BOOL IsActiveStatus(BYTE byStatus)
+{
+    return byStatus == 1 || byStatus == 7 || byStatus == 8;
+}
+
+BOOL IsStatus2(BYTE byStatus)
+{
+    return byStatus == 2;
+}
+
+// The first accepted / completed ID of the owner sub_580100 says yes to.
+BOOL AnyQuestKeepsJob(std::vector<DWORD>& vec)
+{
+    for (std::vector<DWORD>::iterator it = vec.begin(); it != vec.end(); ++it)
+    {
+        if (QuestManager_Sub580100(GetSingleton_CQuestManager(), *it))
+            return TRUE;
+    }
+    return FALSE;
+}
+
+} // namespace
+
+// sub_571970 (no callers): 0xB0DB, an active quest (1 / 7 / 8) raises event 23.
+int QuestMgr_RequestB0DB(CGObjPC_QuestManager* pMgr, DWORD dwQuestID)
+{
+    return QuestMgr_AnswerAndRaise(pMgr, dwQuestID, 0xB0DB, IsActiveStatus, 23);
+}
+
+// sub_571A80 (no callers): 0xB0D8, a quest of status 2 raises event 7.
+int QuestMgr_RequestB0D8(CGObjPC_QuestManager* pMgr, DWORD dwQuestID)
+{
+    return QuestMgr_AnswerAndRaise(pMgr, dwQuestID, 0xB0D8, IsStatus2, 7);
+}
+
+// sub_571B80 (__thiscall manager, quest ID; sub_5167D0): the time limit of the quest goes; event
+// 18 of kind 0 to the global handlers with (owner, ID) (3: taken, eax 3). Then 0xB0D9: {2, 2}
+// for a quest that is not active, {2, 5} while the owner talks (the send result), else {1, ID},
+// event 18 of kind 2 (3: eax 3) and event 8 raised (its result). 0 without the quest.
+int QuestMgr_Sub571B80(CGObjPC_QuestManager* pMgr, DWORD dwQuestID)
+{
+    sQuestManagerData* pData = (sQuestManagerData*)QuestMgr_FindQuestData(pMgr, dwQuestID);
+    if (!pData)
+        return 0;
+    if (pData->m_dwTimeLimit != (DWORD)-1)
+        pData->m_dwTimeLimit = (DWORD)-1;
+
+    {
+        CGameEventArg arg;
+        arg.WriteDWORD((DWORD)pMgr->m_pOwner);
+        arg.WriteDWORD(dwQuestID);
+        int nResult = EventHandlers_FireChecked(&arg, 0, 18, g_pGlobalEventHandlers);
+        if (nResult == 3)
+            return nResult;
+    }
+
+    CMsg* pMsg = pMgr->m_pOwner->AllocMsgForPeer(0xB0D9);
+    if (!IsActiveStatus(pData->m_pRecord->Status))
+        return QuestMgr_SendAnswer(pMgr, pMsg, 2, 2);
+    if (pMgr->m_pOwner->m_bTalking)
+        return QuestMgr_SendAnswer(pMgr, pMsg, 2, 5);
+
+    QuestRefMap& refs = GameRef_QuestMap();
+    refs.find(dwQuestID);                                           // sub_5793B0, unused
+    BYTE byOK = 1;
+    pMsg->WriteBytes(&byOK, 1);
+    pMsg->WriteBytes(&dwQuestID, 4);
+    pMgr->m_pOwner->SendMsgToPeer(pMsg);
+
+    // memset_wrap: the argument made again in place.
+    CGameEventArg arg;
+    arg.WriteDWORD((DWORD)pMgr->m_pOwner);
+    arg.WriteDWORD(dwQuestID);
+    int nResult = EventHandlers_FireChecked(&arg, 2, 18, g_pGlobalEventHandlers);
+    if (nResult == 3)
+        return nResult;
+    return QuestMgr_RaiseEvent(pMgr, dwQuestID, 8);
+}
+
+// sub_571F10 (__stdcall; CGObjPC slot 165): +0x217C of the owner 0, every active quest (1 / 7 /
+// 8) raises event 20. eax: the address of the list.
+int QuestMgr_ResetQuestBlock(CGObjPC_QuestManager* pMgr)
+{
+    pMgr->m_pOwner->m_dw217C = 0;
+    for (CGObjPC_QuestManager::QuestList::iterator it = pMgr->m_listQuest.begin();
+         it != pMgr->m_listQuest.end(); ++it)
+    {
+        sQuestManagerData* pData = *it;
+        if (IsActiveStatus(pData->m_pRecord->Status))
+            QuestMgr_RaiseEvent(pMgr, QuestData_GetQuestID(pData), 20);
+    }
+    return (int)(INT_PTR)&pMgr->m_listQuest;
+}
+
+// sub_571FB0 (name in ecx, manager in edx, value pushed; slot 166): the block of the name (a
+// std::string) with its value; asserted and 0 when it is there already, else 1.
+BYTE QuestMgr_RegisterNPCInteractionBlock(DWORD dwArg1, CGObjPC_QuestManager* pMgr, DWORD dwArg2)
+{
+    const std::string& strName = *(const std::string*)dwArg1;
+    if (pMgr->m_mapNpcBlock.find(strName) != pMgr->m_mapNpcBlock.end())
+    {
+        BSAssertFail();
+        return 0;
+    }
+    pMgr->m_mapNpcBlock.insert(CGObjPC_QuestManager::NpcBlockMap::value_type(strName, dwArg2));
+    return 1;
+}
+
+// sub_572080 (name in ecx, manager in eax, value pushed; slot 167): the block of the name goes
+// (another value is asserted); asserted and 0 without it, else 1.
+BYTE QuestMgr_UnregisterNPCInteractionBlock(DWORD dwArg1, CGObjPC_QuestManager* pMgr,
+                                            DWORD dwArg2)
+{
+    const std::string& strName = *(const std::string*)dwArg1;
+    CGObjPC_QuestManager::NpcBlockMap::iterator it = pMgr->m_mapNpcBlock.find(strName);
+    if (it == pMgr->m_mapNpcBlock.end())
+    {
+        BSAssertFail();
+        return 0;
+    }
+    if (dwArg2 != it->second)
+        BSAssertFail();
+    pMgr->m_mapNpcBlock.erase(it);
+    return 1;
+}
+
+// sub_572100 (manager in eax, name in edi; slot 168): 1 when the name has no block.
+int QuestMgr_IsInteractionAble(CGObjPC_QuestManager* pMgr, DWORD dwArg1)
+{
+    const std::string& strName = *(const std::string*)dwArg1;
+    return pMgr->m_mapNpcBlock.find(strName) == pMgr->m_mapNpcBlock.end();
+}
+
+// sub_572150 (manager in eax; key, value pushed; slot 126): the instance dungeon info of the key.
+// eax: the address of the insert's result (a stack address) for a new key, else the value's.
+BOOL QuestMgr_SetInsDungeonInfo(CGObjPC_QuestManager* pMgr, DWORD dwArg1, DWORD dwArg2)
+{
+    CGObjPC_QuestManager::InsDungeonMap& mapInfo = pMgr->m_mapInsDungeon;
+    if (mapInfo.find(dwArg1) == mapInfo.end())
+    {
+        std::pair<CGObjPC_QuestManager::InsDungeonMap::iterator, bool> res =
+            mapInfo.insert(CGObjPC_QuestManager::InsDungeonMap::value_type(dwArg1, dwArg2));
+        return (BOOL)(INT_PTR)&res;
+    }
+    DWORD& dwValue = mapInfo[dwArg1];
+    dwValue = dwArg2;
+    return (BOOL)(INT_PTR)&dwValue;
+}
+
+// sub_5721D0 (manager in eax, key pushed; slot 127): the info of the key, 0 without one.
+int QuestMgr_GetInsDungeonInfo(CGObjPC_QuestManager* pMgr, DWORD dwArg1)
+{
+    CGObjPC_QuestManager::InsDungeonMap& mapInfo = pMgr->m_mapInsDungeon;
+    if (mapInfo.find(dwArg1) == mapInfo.end())
+        return 0;
+    return (int)mapInfo[dwArg1];
+}
+
+// sub_572230 (manager in eax; event, kind, result pushed; slot 128): the result info of the event
+// (new from the pool for a new event). eax: the address of the insert's result (a stack address)
+// for a new event, else the info.
+BOOL QuestMgr_SetEventResultInfo(CGObjPC_QuestManager* pMgr, DWORD dwArg1, DWORD dwArg2,
+                                 DWORD dwArg3)
+{
+    CGObjPC_QuestManager::EventResultMap& mapInfo = pMgr->m_mapEventResult;
+    if (mapInfo.find(dwArg1) == mapInfo.end())
+    {
+        sEventResult* pResult = EventResult_New();
+        pResult->m_byResult = (BYTE)dwArg3;
+        pResult->m_byKind = (BYTE)dwArg2;
+        std::pair<CGObjPC_QuestManager::EventResultMap::iterator, bool> res =
+            mapInfo.insert(CGObjPC_QuestManager::EventResultMap::value_type(dwArg1, pResult));
+        return (BOOL)(INT_PTR)&res;
+    }
+    mapInfo[dwArg1]->m_byKind = (BYTE)dwArg2;
+    sEventResult* pResult = mapInfo[dwArg1];
+    pResult->m_byResult = (BYTE)dwArg3;
+    return (BOOL)(INT_PTR)pResult;
+}
+
+// sub_5722D0 (manager in eax; event, kind pushed; slot 129): the result of the event when its
+// kind matches, else 0.
+BYTE QuestMgr_GetEventResultInfo(CGObjPC_QuestManager* pMgr, DWORD dwArg1, DWORD dwArg2)
+{
+    CGObjPC_QuestManager::EventResultMap& mapInfo = pMgr->m_mapEventResult;
+    if (mapInfo.find(dwArg1) == mapInfo.end())
+        return 0;
+    if (mapInfo[dwArg1]->m_byKind != (BYTE)dwArg2)
+        return 0;
+    return mapInfo[dwArg1]->m_byResult;
+}
+
+// sub_572340 (manager in ebx; CGObjPC slot 203, sub_5122B0): 1 when sub_580100 says yes to an
+// accepted or completed quest ID of the owner (leaving the job is refused), else 0.
+int QuestManager_Sub572340(CGObjPC_QuestManager* pMgr)
+{
+    if (AnyQuestKeepsJob(pMgr->m_pOwner->m_vec21F0))
+        return 1;
+    if (AnyQuestKeepsJob(pMgr->m_pOwner->m_vec2200))
+        return 1;
     return 0;
 }

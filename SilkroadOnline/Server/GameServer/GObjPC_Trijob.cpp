@@ -32,7 +32,7 @@
 // Provided by GS1: sub_404B60 (string in eax, message in ecx): a string of the message (WORD
 // length, characters).
 void Msg_ReadString(std::string* pstrOut, CMsg* pMsg);
-// Provided by GS57: sub_572340 (quest manager in eax): 1 refuses leaving the job (0x482E).
+// sub_572340 (quest manager in ebx; GObjPC_QuestManager.cpp): 1 refuses leaving the job (0x482E).
 int QuestManager_Sub572340(CGObjPC_QuestManager* pMgr);
 // Provided by GS80: sub_60E1E0 (block in esi) the reward the job holds for the player;
 // sub_60E200 (block in esi) clears it.
