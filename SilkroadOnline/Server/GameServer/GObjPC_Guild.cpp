@@ -4,6 +4,7 @@
 
 #include "GameServer/GObjPC_Guild.h"
 
+#include <hash_map>
 #include <string>
 #include <vector>
 
@@ -691,4 +692,17 @@ void GObjPC_OnGuildReqB114(CGObjPC* pPC, CMsg* pMsg)
 void GObjPC_OnGuildReqB113(CGObjPC* pPC, CMsg* pMsg)
 {
     PC_OnGuildNPCRequest(pPC, pMsg, s_ReqB113);
+}
+
+// ---------------------------------------------------------------------------------------------
+// Part 43
+
+void* GuildManager_FindGuildByName(const std::string& strName, CGuildManager* pMgr)
+{
+    typedef stdext::hash_map<std::string, void*> GuildNameMap;
+    GuildNameMap& map = *(GuildNameMap*)((BYTE*)pMgr + 0x2C);
+    GuildNameMap::iterator it = map.find(strName);
+    if (it == map.end())
+        return NULL;
+    return it->second;
 }

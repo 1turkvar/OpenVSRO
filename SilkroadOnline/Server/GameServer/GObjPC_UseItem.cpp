@@ -16,13 +16,11 @@
 #include "GameServer/GObjChar.h"
 #include "GameServer/GObjPC.h"
 #include "GameServer/GObjPC_Requests.h"
+#include "GameServer/GObj.h"
 #include "GameServer/GStorage.h"
 #include "GameServer/LogBuilder.h"
 
-// Provided by GS43: sub_51DC70 / sub_51DC30 (TypeID in eax): the item TypeIDs 3-3-12-1 .. 3
-// and 3-3-1-8 (not bionic).
-BOOL TypeID_Is3_3_12_1to3(const WORD* pwTypeID);
-BOOL TypeID_Is3_3_1_8(const WORD* pwTypeID);
+// sub_51DC70 / sub_51DC30 (TypeID_Is3_3_12_1to3 / TypeID_Is3_3_1_8): GObj.h.
 // Provided by GS59: sub_580380 (__stdcall): the use of the item raises the item event of the
 // quests of the player; TRUE when a quest took it.
 BOOL __stdcall QuestManager_RaiseUseItemEvent(Quest::CQuestManager* pMgr, CGObjPC* pPC,

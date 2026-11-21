@@ -69,6 +69,11 @@ void GObjPC_OnGuildWarReq(CGObjPC* pPC, CMsg* pMsg);
 void GObjPC_OnGuildReqB114(CGObjPC* pPC, CMsg* pMsg);
 void GObjPC_OnGuildReqB113(CGObjPC* pPC, CMsg* pMsg);
 
+class CGuildManager;
+// sub_51DD40 (name in eax, manager in esi; sub_51DE90, sub_5C6B60; part 43): the guild of the
+// name in the hash map +0x2C of the guild manager, NULL without one.
+void* GuildManager_FindGuildByName(const std::string& strName, CGuildManager* pMgr);
+
 // ---------------------------------------------------------------------------------------------
 // Provided by GS69 (CGuildManager 0xD6A994; the callers assert the manager, it is not passed).
 // Each is the only callee of its request handler.

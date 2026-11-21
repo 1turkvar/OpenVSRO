@@ -1766,6 +1766,7 @@ GOBJ_TYPEID_TEST(TypeID_Is1_2_1_3,  TRUE,  1, 2, 1, 3)     // sub_489390
 GOBJ_TYPEID_TEST(TypeID_Is1_2_1_2,  TRUE,  1, 2, 1, 2)     // sub_4893D0
 GOBJ_TYPEID_TEST(TypeID_Is1_2_1,    TRUE,  1, 2, 1, -1)    // sub_489410
 GOBJ_TYPEID_TEST(TypeID_Is1_2_2,    TRUE,  1, 2, 2, -1)    // sub_489440
+GOBJ_TYPEID_TEST(TypeID_Is3_3_1_8,  FALSE, 3, 3, 1, 8)     // sub_51DC30 (part 43)
 
 #undef GOBJ_TYPEID_TEST
 
@@ -1777,6 +1778,16 @@ BOOL TypeID_Is3_1_13_124(const WORD* pwTypeID)
         return FALSE;
     WORD wTID4 = (WORD)(wTypeID >> 11);
     return wTID4 == 1 || wTID4 == 2 || wTID4 == 4;
+}
+
+// sub_51DC70 (TypeID in eax; part 43, sub_510980): TypeID 3-3-12 with TypeID4 1, 2 or 3.
+BOOL TypeID_Is3_3_12_1to3(const WORD* pwTypeID)
+{
+    WORD wTypeID = *pwTypeID;
+    if (!TypeID_Is(wTypeID, FALSE, 3, 3, 12, -1))
+        return FALSE;
+    WORD wTID4 = (WORD)(wTypeID >> 11);
+    return wTID4 == 1 || wTID4 == 2 || wTID4 == 3;
 }
 
 BOOL TypeID_IsArmor(const WORD* pwTypeID)

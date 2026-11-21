@@ -682,6 +682,9 @@ BOOL TypeID_Is1_2_1_3(const WORD* pwTypeID);        // sub_489390 (bit 1 set)
 BOOL TypeID_Is1_2_1_2(const WORD* pwTypeID);        // sub_4893D0 (bit 1 set)
 BOOL TypeID_Is1_2_1(const WORD* pwTypeID);          // sub_489410 (bit 1 set)
 BOOL TypeID_Is1_2_2(const WORD* pwTypeID);          // sub_489440 (bit 1 set)
+BOOL TypeID_Is3_3_1_8(const WORD* pwTypeID);        // sub_51DC30
+// sub_51DC70: TypeID 3-3-12 with TypeID4 1, 2 or 3.
+BOOL TypeID_Is3_3_12_1to3(const WORD* pwTypeID);
 
 // ---------------------------------------------------------------------------------------------
 // The position helpers of GObj.cpp

@@ -326,6 +326,15 @@ CGObjPC* CGame::FindPCByName(const char* pszName)
     return it->second;
 }
 
+// sub_51DD90 (part 43)
+CGObjPC* CGame::FindPCByName2(const char* pszName)
+{
+    GamePCNameMap::iterator it = m_mapPCByName2.find(std::string(pszName));
+    if (it == m_mapPCByName2.end())
+        return NULL;
+    return it->second;
+}
+
 // sub_412BE0
 void CGame::SetHour(BYTE byHour)
 {

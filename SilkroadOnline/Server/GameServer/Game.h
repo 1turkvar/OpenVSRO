@@ -74,6 +74,9 @@ public:
     BOOL IsGameServerOnline(DWORD dwBodyID);
     // sub_411870 (name in edx, game in esi): the player with the name, NULL when there is none.
     CGObjPC* FindPCByName(const char* pszName);
+    // sub_51DD90 (name in edx, game in esi; sub_521050): the same in the second name map
+    // (+0x2268).
+    CGObjPC* FindPCByName2(const char* pszName);
     // sub_412BE0 (hour in al): the hour of the game time (at most 23).
     void SetHour(BYTE byHour);
     // sub_4116C0: the number of active regions of game world 1.
