@@ -17,7 +17,8 @@
 // with its members (the register conventions of the original are in the comments).
 
 // ---------------------------------------------------------------------------------------------
-// Provided by GS56 / GS57: the quest manager of a player (CGObjPC::m_QuestManager, +0x1D98).
+// The quest manager of a player (CGObjPC::m_QuestManager, +0x1D98): GObjPC_QuestManager.cpp
+// defines sub_56FF50 .. sub_570C90; the others are Provided by GS57.
 
 // sub_56FF50 (manager in eax, ID pushed): the quest data of the quest ID, NULL without one.
 BYTE* QuestMgr_FindQuestData(CGObjPC_QuestManager* pMgr, DWORD dwQuestID);

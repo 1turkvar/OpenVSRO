@@ -11,6 +11,7 @@
 #include "GameServer/ClientConfig.h"
 #include "GameServer/GObjChar.h"
 #include "GameServer/GObjPC_COSManager.h"
+#include "GameServer/GObjPC_QuestManager.h"
 #include "GameServer/GStorage.h"
 #include "GameServer/LogBuilder.h"          // GObjPCTokenMap (+0x22A4)
 #include "GameServer/OpenMarket.h"          // COpenMarketAgent (+0x21DC)
@@ -42,17 +43,7 @@ struct GOBJ_SERVICE_SET;
 
 // CGObjPC_COSManager (+0x1CE8, 0x70): GObjPC_COSManager.h (included above).
 
-// Provided by GS56: CGObjPC_QuestManager (+0x1D98, 0x50; ctor sub_56F290, dtor
-// CGObjPC_QuestManager::dtor).
-class CGObjPC_QuestManager
-{
-public:
-    CGObjPC_QuestManager();                     // sub_56F290
-    virtual ~CGObjPC_QuestManager();
-
-    BYTE    m_ab04[0x4C];                       // +04
-};
-C_ASSERT(sizeof(CGObjPC_QuestManager) == 0x50);
+// CGObjPC_QuestManager (+0x1D98, 0x50): GObjPC_QuestManager.h (included above).
 
 // Provided by GS58: CGObjPC_SpotManager (+0x1DE8, 0x14; ctor sub_5796F0, dtor
 // CGObjPC_SpotManager::dtor): a std::list at +04.

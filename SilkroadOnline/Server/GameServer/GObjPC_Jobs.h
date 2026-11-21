@@ -28,7 +28,7 @@ WORD GObjPC_FindInteractionNPC(CGObjPC* pPC, CGObjChar** ppNPC, DWORD dwTargetID
 
 // GS38: sub_4FC770 (list, mask, game ID pushed) is CGObjPC_COSManager::BackupDB (slot 320 of
 // the COS with the list and the mask).
-// GS56: sub_56FDF0 (list in ecx, quest manager pushed).
+// sub_56FDF0 (list in ecx, quest manager pushed): GObjPC_QuestManager.cpp.
 void QuestManager_CollectUpdateQueries(std::list<std::string>* pList,
                                        CGObjPC_QuestManager* pMgr);
 // GS80: sub_60E240 (block in ecx, list in edx).

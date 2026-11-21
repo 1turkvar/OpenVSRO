@@ -1,0 +1,197 @@
+#pragma once
+
+#include <winsock2.h>
+#include <windows.h>
+#include <list>
+#include <map>
+#include <string>
+#include <vector>
+
+#include "BSLib/ChunkAllocator.h"
+
+class CByteStream;
+class CGObjPC;
+class CInstanceQuest;
+class CMsg;
+namespace Quest { class CQuestManager; }
+
+// GObjPC_QuestManager.cpp: the quest manager of a player (CGObjPC::m_QuestManager, +0x1D98) and
+// its pooled records: sQuestManagerData (one quest of the player with its _CHARQUEST record),
+// sQuestContents (one contents string of a quest), sEventData (the volatile data of an event)
+// and sEventResult. The pools themselves (the allocators, their block constructors, Alloc /
+// Free) are GS57's. The free functions of the manager are declared where their callers have
+// them (GObjPC_Calls.h, GObjPCProvidedA.h, GObjPC_Jobs.h, GObjPC_Stream.h).
+
+struct sQuestContents;
+
+// The containers of the packed records, instantiated here with the default packing (a class
+// template is laid out with the packing in effect where it is first instantiated).
+C_ASSERT(sizeof(std::map<BYTE, sQuestContents*>) == 0x0C);
+C_ASSERT(sizeof(std::vector<DWORD>) == 0x10);
+C_ASSERT(sizeof(std::string) == 0x1C);
+
+#pragma pack(push, 1)
+
+// sQuestContents (vftable 1 slot, 0x33 bytes, packed).
+struct sQuestContents
+{
+    // sub_56EF50 (the pool's block constructor).
+    sQuestContents();
+
+    // sQuestContents::vf00 (0x56F200): back to the pool (nothing reset); logged and asserted
+    // when it is there already.
+    virtual void Release();                                                 // 0
+
+    void ResetForPool()
+    {
+    }
+
+    BYTE        m_bInUse;           // +04
+    std::string m_strText;          // +05
+    DWORD       m_dwState;          // +21 1 once set (UpdateContentsString)
+    BYTE        m_by25;             // +25
+    DWORD       m_dw26;             // +26
+    DWORD       m_dw2A;             // +2A
+    DWORD       m_dw2E;             // +2E
+    BYTE        m_by32;             // +32 1 from the constructor
+
+    // Provided by GS57 ("sQuestContents"; Alloc sub_5733E0, Free sub_573440 ..).
+    static CChunkAllocatorST<sQuestContents> s_Pool;
+};
+
+C_ASSERT(FIELD_OFFSET(sQuestContents, m_strText) == 0x05);
+C_ASSERT(FIELD_OFFSET(sQuestContents, m_dwState) == 0x21);
+C_ASSERT(FIELD_OFFSET(sQuestContents, m_by32) == 0x32);
+C_ASSERT(sizeof(sQuestContents) == 0x33);
+
+// sQuestManagerData (vftable 1 slot, 0x9D bytes, packed): the head is PC_QUEST_DATA_HEAD
+// (GObjPC_Requests.h).
+struct sQuestManagerData
+{
+    typedef std::map<BYTE, sQuestContents*> ContentsMap;
+
+    // sub_56EFB0 (the pool's block constructor): the containers, +99 = 0, then Reset.
+    sQuestManagerData();
+
+    // sQuestManagerData::vf00 (0x56F130): Reset, back to the pool; logged and asserted when it
+    // is there already.
+    virtual void Release();                                                 // 0
+
+    // sub_56F030 (this in esi): the head and the block +21 zero, the contents map emptied (the
+    // contents are not released here), the NPC IDs cleared, the time limit -1.
+    void Reset();
+    void ResetForPool()
+    {
+        Reset();
+    }
+
+    BYTE            m_bInUse;           // +04
+    CGObjPC*        m_pOwner;           // +05
+    const BYTE*     m_pQuestRef;        // +09 the quest of the reference data (ID +04)
+    CInstanceQuest* m_pRecord;          // +0D the _CHARQUEST record
+    __int64         m_nQuestData1;      // +11
+    __int64         m_nQuestData2;      // +19
+    BYTE            m_ab21[0x5C];       // +21
+    ContentsMap     m_mapContents;      // +7D contents index -> contents
+    std::vector<DWORD> m_vecNpcID;      // +89 (UpdateNpcID)
+    DWORD           m_dwTimeLimit;      // +99 -1: none (UpdateTimeLimit)
+
+    // Provided by GS57 ("sQuestManagerData"; Alloc sub_572C60, Free sub_572CC0 ..).
+    static CChunkAllocatorST<sQuestManagerData> s_Pool;
+};
+
+C_ASSERT(FIELD_OFFSET(sQuestManagerData, m_pRecord) == 0x0D);
+C_ASSERT(FIELD_OFFSET(sQuestManagerData, m_nQuestData1) == 0x11);
+C_ASSERT(FIELD_OFFSET(sQuestManagerData, m_mapContents) == 0x7D);
+C_ASSERT(FIELD_OFFSET(sQuestManagerData, m_vecNpcID) == 0x89);
+C_ASSERT(FIELD_OFFSET(sQuestManagerData, m_dwTimeLimit) == 0x99);
+C_ASSERT(sizeof(sQuestManagerData) == 0x9D);
+
+// sEventData (vftable 1 slot, 0x41 bytes, packed): the volatile data of an event of the player.
+struct sEventData
+{
+    // sEventData::vf00 (0x56F1A0): back to the pool (nothing reset).
+    virtual void Release();                                                 // 0
+
+    void ResetForPool()
+    {
+    }
+
+    BYTE        m_bInUse;           // +04
+    BYTE        m_abData[0x3C];     // +05 zeroed when made (AddAutoQuests)
+
+    // Provided by GS57 ("sEventData"; Alloc sub_572EE0, Free sub_572F40 ..).
+    static CChunkAllocatorST<sEventData> s_Pool;
+};
+
+C_ASSERT(sizeof(sEventData) == 0x41);
+
+// sEventResult (vftable 1 slot): the event result infos (GS57's QuestMgr_SetEventResultInfo).
+struct sEventResult
+{
+    // sEventResult::vf00 (0x56F260): back to the pool (nothing reset).
+    virtual void Release();                                                 // 0
+
+    void ResetForPool()
+    {
+    }
+
+    BYTE        m_bInUse;           // +04
+    // The rest: Provided by GS57.
+
+    // Provided by GS57 ("sEventResult"; Alloc sub_573160, Free sub_5731C0 ..).
+    static CChunkAllocatorST<sEventResult> s_Pool;
+};
+
+#pragma pack(pop)
+
+// The pool getters (the pool's Alloc, in use = 1; __thiscall, this unused) and releases (the
+// pointer in edi / esi; *pp = NULL).
+sQuestManagerData* QuestManagerData_New();          // sub_56F0F0
+void QuestManagerData_Delete(sQuestManagerData** pp); // sub_56F100 (edi)
+sEventData* EventData_New();                        // sub_56F170
+void EventData_Delete(sEventData** pp);             // sub_56F180 (esi)
+sQuestContents* QuestContents_New();                // sub_56F1D0
+void QuestContents_Delete(sQuestContents** pp);     // sub_56F1E0 (esi)
+sEventResult* EventResult_New();                    // sub_56F230
+void EventResult_Delete(sEventResult** pp);         // sub_56F240 (esi)
+
+// CGObjPC_QuestManager (vftable 1 slot, 0x50 bytes).
+class CGObjPC_QuestManager
+{
+public:
+    typedef std::map<DWORD, sQuestManagerData*> QuestMap;
+    typedef std::list<sQuestManagerData*>       QuestList;
+    typedef std::map<DWORD, sEventData*>        EventDataMap;
+    typedef std::map<DWORD, sEventResult*>      EventResultMap;
+
+    // sub_56F290 (__stdcall; CGObjPC::ctor): the containers (the owner +28 is not set).
+    CGObjPC_QuestManager();
+    // CGObjPC_QuestManager::dtor (0x56F440; vf00 0x56F330 the deleting one).
+    virtual ~CGObjPC_QuestManager();                                        // 0
+
+    // sub_56F770 (__stdcall; WriteToStream): the automatic quests the player has not got and
+    // whose level he has are added (prepared, status 1, saved, announced); the events he has no
+    // data for get their data. 0 (asserted) when a quest cannot be prepared.
+    BOOL AddAutoQuests();
+
+    QuestMap        m_mapQuest;         // +04 quest ID -> data
+    QuestList       m_listQuest;        // +10 the same data in load order
+    EventDataMap    m_mapEventData;     // +1C event ID -> volatile data
+    CGObjPC*        m_pOwner;           // +28 (QuestManager_Init, NULL in QuestManager_Clear)
+    // +2C: the node value is destroyed by sub_578CD0 (0x1C bytes after the key); Provided by
+    // GS57 (a std::string assumed).
+    std::map<DWORD, std::string> m_map2C;
+    EventResultMap  m_mapEventResult;   // +38
+    // +44: Provided by GS57 (QuestMgr_RegisterNPCInteractionBlock; 8-byte node values).
+    std::map<DWORD, DWORD> m_map44;
+};
+
+C_ASSERT(FIELD_OFFSET(CGObjPC_QuestManager, m_mapQuest) == 0x04);
+C_ASSERT(FIELD_OFFSET(CGObjPC_QuestManager, m_listQuest) == 0x10);
+C_ASSERT(FIELD_OFFSET(CGObjPC_QuestManager, m_mapEventData) == 0x1C);
+C_ASSERT(FIELD_OFFSET(CGObjPC_QuestManager, m_pOwner) == 0x28);
+C_ASSERT(FIELD_OFFSET(CGObjPC_QuestManager, m_map2C) == 0x2C);
+C_ASSERT(FIELD_OFFSET(CGObjPC_QuestManager, m_mapEventResult) == 0x38);
+C_ASSERT(FIELD_OFFSET(CGObjPC_QuestManager, m_map44) == 0x44);
+C_ASSERT(sizeof(CGObjPC_QuestManager) == 0x50);

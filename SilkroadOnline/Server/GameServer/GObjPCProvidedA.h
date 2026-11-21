@@ -29,7 +29,7 @@ struct PC_BLOCK_22C0;
 // ---------------------------------------------------------------------------------------------
 // Provided by GS56 / GS58 / GS63 / GS80 / GS90 / GS103 (the member blocks of CGObjPC)
 
-// sub_56F4F0 (__stdcall; CGObjPC::vf212): the quests of the player from the list (PCData +0x84).
+// GObjPC_QuestManager.cpp: sub_56F4F0 (__stdcall; CGObjPC::vf212): the quests of the player from the list (PCData +0x84).
 BOOL QuestManager_Init(CGObjPC_QuestManager* pMgr, CGObjPC* pOwner, void* pQuestList);
 // sub_56F9A0 (__stdcall; CGObjPC::vf214): every quest let go.
 void QuestManager_Clear(CGObjPC_QuestManager* pMgr);
