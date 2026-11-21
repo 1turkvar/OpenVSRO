@@ -15,6 +15,7 @@
 #include "GameServer/ScheduledCallbackerM.h"
 
 class CGObj;
+class CGameWorldInstance;
 struct RefTacticsRow;
 
 // GameAI.h: the AI system: CGameAI (0xD6A96C) with its tactics, AI messages, hives and tactics
@@ -91,7 +92,8 @@ public:
 
 public:
     std::map<DWORD, CSquad*>        m_mapSquad;             // +04 by target ID
-    CChunkAllocatorST<CSquad>       m_SquadAlloc;           // +10 (sub_542950 / sub_5429A0) "AI::CSquad"
+    // +10 (sub_542950 / sub_5429A0) "AI::CSquad"
+    CChunkAllocatorST<CSquad>       m_SquadAlloc;
     float                           m_avPlaceDir[8][3];     // +6C
 };
 
@@ -186,15 +188,21 @@ public:
     AI::CNest* FindNestInWorld(WORD wWorldID, DWORD dwNestID);
     // sub_54C5B0 (in eax; world ID, hive ID pushed): the hive of the world, NULL without one.
     AI::CAIHive* FindHive(WORD wWorldID, DWORD dwHiveID);
-    // sub_54C6E0: the 30 s callback of the scheduler. Provided by GS51.
+    // sub_54C6E0 (__thiscall): the 30 s callback of the scheduler: every hive but those of
+    // HatchObjType 2 runs its pass (AI::CAIHive::OnSchedule) in every instance but the first
+    // one of its world (a world that does not exist is asserted).
     void OnSchedule();
+    // sub_54C8C0 (in eax; instance, world ID pushed; CGameWorldLayer::vf04): the spawn slots of
+    // the hives of the world in the new instance. 0 when CGameAI has no hives of the world,
+    // else the answer of the slot builder (sub_54BBF0) when it is 1, else 0.
+    int CreateInstanceHiveSlots(CGameWorldInstance* pInstance, WORD wWorldID);
 
 public:
-    CInstancePool<AI::CTactics>         m_TacticsPool;          // +04
+    AI::CInstancePool<AI::CTactics>     m_TacticsPool;          // +04
     CScheduledCallbackerM<CGameAI>      m_Scheduler;            // +28
     AI::CSquadManager*                  m_pSquadManager;        // +3C
     CChunkAllocatorST<CMsg>             m_MsgPool;              // +40 "AI::CMsg"
-    CRefClassFactory<AI::CAIMsg>        m_AIMsgFactory;         // +9C
+    AI::CRefClassFactory<AI::CAIMsg>    m_AIMsgFactory;         // +9C
     WorldHiveMap                        m_mapWorldHive;         // +118 by world ID
     std::map<DWORD, AI::CTactics*>      m_mapTactics;           // +124 by tactics ID
     std::vector<DWORD>                  m_vecDeleteTactics;     // +130
@@ -212,6 +220,8 @@ C_ASSERT(FIELD_OFFSET(CGameAI, m_mapTactics) == 0x124);
 C_ASSERT(FIELD_OFFSET(CGameAI, m_vecDeleteTactics) == 0x130);
 C_ASSERT(FIELD_OFFSET(CGameAI, m_mapTacticsGroup) == 0x140);
 C_ASSERT(sizeof(CGameAI) == 0x16C);
+C_ASSERT(sizeof(AI::CInstancePool<AI::CTactics>) == 0x24);
+C_ASSERT(sizeof(AI::CRefClassFactory<AI::CAIMsg>) == 0x7C);
 
 // 0xCE1EC0: the CGameAI object (constructed by sub_54AC20, a static initializer).
 extern CGameAI g_GameAI;
