@@ -366,3 +366,6 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [GS-630](GS-630.md) | SR_GameServer COS | minor | A turn / stop command of a COS the queue refused is never released |
 | [GS-631](GS-631.md) | SR_GameServer COS | wrong | A pet may give a picked item to a dead or far-away party member |
 | [GS-632](GS-632.md) | SR_GameServer COS | wrong | The damage of some attackers of a gold pet earns no experience |
+| [GS-750](GS-750.md) | SR_GameServer COS manager | minor | The COSData entry of a cart that despawns with its dead owner is never freed |
+| [GS-751](GS-751.md) | SR_GameServer COS manager | crash | The rent time answer calls a slot on a NULL summon item |
+| [GS-752](GS-752.md) | SR_GameServer COS manager | minor | A mercenary whose release fails loses its COSData entry without destroying it |
