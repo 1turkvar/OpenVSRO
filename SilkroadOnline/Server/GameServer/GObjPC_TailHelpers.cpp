@@ -8,7 +8,7 @@
 #include "BSNet/Msg.h"
 #include "GameServer/GItemExpendableUse.h"  // GObjPC_RegisterCollectionBookItem
 #include "GameServer/GObjPC.h"
-#include "GameServer/LogBuilder.h"          // GObjPC_4F2B10
+#include "GameServer/LogBuilder.h"          // GObjPC_GetService11Days
 #include "GameServer/OpenMarket.h"          // GOBJ_SERVICE_SET
 
 namespace
@@ -65,7 +65,7 @@ int CGObjPC::IsRegisteredCollectionBook_Item2(DWORD dwArg1)
 // Helpers
 
 // sub_4F2B10: the time of the first service of kind 11 in whole days.
-int GObjPC_4F2B10(CGObjPC* pPC)
+int GObjPC_GetService11Days(CGObjPC* pPC)
 {
     GOBJ_SERVICE_ENTRY* pEntry =
         GObjServiceSet_FindByKind((GOBJ_SERVICE_SET*)&pPC->m_TimedJobMgr, SERVICE_KIND_11);

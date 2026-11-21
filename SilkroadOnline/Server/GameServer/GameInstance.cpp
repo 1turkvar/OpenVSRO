@@ -357,7 +357,7 @@ void GameMsg_BCE6_TempleTeleport(CMsg* pMsg)
             GameWorldMgr_ToErrorCode(&wError, &dwResult);
             GObjPC_SendError(pPC, 0xB05A, wError);
         }
-        GObjPC_OnInstanceTeleport(pPC, pMsg);
+        GObjPC_OnTeleportRequest(pPC, pMsg);
     }
     else
     {

@@ -526,10 +526,8 @@ inline CGObjChar* GObjPC_GetRide(CGObjChar* pPC)
 // CGObjPC +0x21A4 / +0x21A8 / +0x21AC (the fixed walk and run speeds) are m_Transform's
 // bFixedSpeed / fWalkSpeed / fRunSpeed, +0x1CA0 (set when a talk starts, slot 227) m_bTalking
 // (GObjPC.h).
-// GS34 .. GS36 (CGObjPC): j_STL_tree_Xiter_56 on +0x1CE8 (the exchange of the player, NULL
-// without one) and its slot 219 (+0x36C); sub_4DF050 (player in ecx, 4 pushed).
-void* GObjPC_GetExchange(CGObjChar* pPC);
-void GObjPCExchange_Cancel(void* pExchange);
+// j_STL_tree_Xiter_56 on +0x1CE8 is CGObjPC_COSManager::GetCart (the cart, NULL without one;
+// its slot 219 is Despawn). GS34 (CGObjPC): sub_4DF050 (player in ecx, 4 pushed).
 void GObjPC_Sub4DF050(CGObjChar* pPC, int nReason);
 // sub_4F0420 (count in eax, player in ecx, the items pushed): the talk menu to the player.
 struct GOBJ_TALK_MENU_ITEM

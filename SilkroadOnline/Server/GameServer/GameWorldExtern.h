@@ -262,8 +262,8 @@ void ServerEvent_OnMsg34FE(CMsg* pMsg);
 
 // sub_4E7250 (opcode in ecx, player in esi, error pushed): the failure answer to the client.
 void GObjPC_SendError(CGObjPC* pPC, WORD wOpcode, WORD wError);
-// sub_4F2B50 (__stdcall): the 0xBCE6 teleport answer of the player.
-void __stdcall GObjPC_OnInstanceTeleport(CGObjPC* pPC, CMsg* pMsg);
+// sub_4F2B50 (__stdcall): the teleport request 0x705A of a player (answer 0xB05A).
+void __stdcall GObjPC_OnTeleportRequest(CGObjPC* pPC, CMsg* pMsg);
 // sub_411660 (GS59; region in ax, the region map +8 of a world in ecx): the region (its +0xC
 // must be set), NULL when there is none.
 const BYTE* GameWorld_FindRegion(void* pRegions, WORD wRegionID);

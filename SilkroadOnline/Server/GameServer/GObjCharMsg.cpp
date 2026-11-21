@@ -23,6 +23,7 @@
 #include "GameServer/GameNet.h"
 #include "GameServer/GameServerExtern.h"
 #include "GameServer/GameWorldExtern.h"
+#include "GameServer/GObjCOS.h"            // CGObjCOS::Despawn (the cart, slot 219)
 #include "GameServer/GObjPC.h"
 #include "GameServer/Transaction.h"
 
@@ -155,10 +156,10 @@ int CGObjChar::OnUnhandledMsg(CMsg* pMsg)
     SetLifeState(3, 0xFF, 0.0f);
     if (IsPC() == 1)
     {
-        void* pExchange = GObjPC_GetExchange(this);
-        if (pExchange)
+        CGObjCOS* pCart = static_cast<CGObjPC*>(this)->m_COSManager.GetCart();
+        if (pCart)
         {
-            GObjPCExchange_Cancel(pExchange);
+            pCart->Despawn();
             LogPrintf(0x2000001, "It has been detected to abuse trade (char_name: %s)",
                       GetCharName());
         }

@@ -9,7 +9,7 @@ class CSiegeFortressMgr;
 struct RefTeleLink;
 
 // GObjPC_Teleport.cpp: the teleport request 0x705A of a player at a teleport object (answer
-// 0xB05A): GObjPC_OnInstanceTeleport (sub_4F2B50, GameWorldExtern.h). The kinds of the request:
+// 0xB05A): GObjPC_OnTeleportRequest (sub_4F2B50, GameWorldExtern.h). The kinds of the request:
 // 1 back to the town, 2 a link of the teleport (gold, siege, job gates and the instance worlds),
 // 3 a point of the spawn description of the object (or the instance world of its first link with
 // RunTimeTeleportMethod 1), 5 a return point (BYTE 2 / 3 of the request).

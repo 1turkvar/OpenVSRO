@@ -152,7 +152,7 @@ inline const float* GObj_GetPos(CGObj* pObj)
 
 // sub_4F2B10 (player in eax; GObjPC_TailHelpers.cpp): the days added to open market goods paid
 // with cash (0xA3 / 0xA4 / 0xA8 logs).
-int GObjPC_4F2B10(CGObjPC* pPC);
+int GObjPC_GetService11Days(CGObjPC* pPC);
 
 // ---------------------------------------------------------------------------------------------
 // The calls of FillCharLog / FillItemLog into the game objects. Provided by GS34 / GS36 (CGObj,

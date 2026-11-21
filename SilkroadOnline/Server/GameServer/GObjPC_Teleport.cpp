@@ -107,7 +107,7 @@ typedef std::list<BYTE*> PartyMemberList;
 
 } // namespace
 
-void __stdcall GObjPC_OnInstanceTeleport(CGObjPC* pPC, CMsg* pMsg)
+void __stdcall GObjPC_OnTeleportRequest(CGObjPC* pPC, CMsg* pMsg)
 {
     DWORD dwTargetID;
     BYTE byKind = 0;
@@ -159,7 +159,7 @@ void __stdcall GObjPC_OnInstanceTeleport(CGObjPC* pPC, CMsg* pMsg)
             {
                 // BUG(GS-733): without the cart object the distance of an unset vector is used.
                 float vOffset[3];
-                void* pCart = GObjPC_GetExchange(pPC);
+                CGObjCOS* pCart = pPC->m_COSManager.GetCart();
                 if (pCart)
                     Region_GetOffsetChecked(vOffset, Obj_Pos(pCart), Obj_Pos(pPC),
                                             Obj_Region(pPC), Obj_Region(pCart));

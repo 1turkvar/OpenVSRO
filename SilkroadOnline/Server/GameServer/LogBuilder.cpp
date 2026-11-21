@@ -1987,7 +1987,7 @@ BOOL CLogBuilder::FillOpenMarketLog(_LogItem* pLog, openmarket_goods* pGoods, CG
         int nDays = 0;
         GM_FormatTimestamp(&strText, &pGoods->RegDate);
         if (pGoods->UseCash)
-            nDays = GObjPC_4F2B10(pPC);
+            nDays = GObjPC_GetService11Days(pPC);
         if (StringCchPrintfA(szText, sizeof(szText), "(+%d Day),", nDays) != S_OK)
             break;
         strText.append(szText, strlen(szText));
