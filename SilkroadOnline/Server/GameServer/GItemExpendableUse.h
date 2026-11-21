@@ -71,8 +71,9 @@ void __stdcall GItemExpendable_EnterInstanceWorld(CGItem* pItem, CGObjChar* pPC,
 
 // sub_4F2A80 (player in ecx, code name in eax): registers the item in the collection book.
 BOOL GObjPC_RegisterCollectionBookItem(CGObjChar* pPC, const char* pszCodeName);
-// sub_4E4D00 (player in eax, value in esi, 0 pushed).
-void GObjPC_4E4D00(CGObjChar* pPC, BYTE byValue, int nZero);
+// sub_4E4D00 (player in eax, value in esi, argument pushed; GObjPC_Exp.cpp): the Hwan count
+// (RemainHwanCount) offset by the signed value.
+void GObjPC_4E4D00(CGObjChar* pPC, int nValue, int nArg);
 // sub_5F7440 (player in ecx, manager in edx): creates the instance world of the parameters and
 // moves the player in; 1 on success, 7 when the world is full.
 WORD GameWorldMgr_CreateInstanceWorld(CGObjChar* pPC, CGameWorldMgr* pMgr, const DWORD* pdwKey,
