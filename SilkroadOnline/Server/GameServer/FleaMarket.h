@@ -240,14 +240,36 @@ C_ASSERT(FIELD_OFFSET(CFMarketManager, m_mapMarket) == 0x5C);
 extern std::vector<std::string> g_vecFMarketTitleSuffix;
 
 // ---------------------------------------------------------------------------------------------
-// Provided by GS42 (the stall requests of CGObjPC)
+// The stall of CGObjPC (GObjPC_FMarket.cpp, part 42; GObjPC_CloseOwnFMarket / _LeaveFMarket are
+// declared in GObjPCProvidedA.h)
 
+// sub_515D10 (player in eax; sub_515F10, sub_516270): slot 7 of the world context controller
+// (asserted FALSE without one): a stall may be opened or visited here.
+BOOL GObjPC_IsFMarketAllowed(CGObjPC* pPC);
 // sub_515D40 (player in ecx): the player owns his stall (+0x1CC4 set, state block +6 == 4 and
 // the owner of the stall).
 BOOL GObjPC_IsFMarketOwner(CGObjPC* pPC);
+// sub_515D70 (owner in ecx, visitor in edi; sub_516270): CFleaMarket::CanEnter of the stall of
+// the owner, 3 when he does not own one.
+WORD GObjPC_CanEnterFMarket(CGObjPC* pOwner, CGObjPC* pVisitor);
 // sub_515E90 (stall in eax, owner flag in ecx, player in edi): the stall of the player
-// (+0x1CC4) and the state block +6 (4 owner, 2 visitor, 0 none).
+// (+0x1CC4) and the state block +6 (4 owner, 2 visitor, 0 none); the inventory of an owner is
+// protected from the penalty drop while the stall is open.
 void GObjPC_SetFMarket(CGObjPC* pPC, CFleaMarket* pMarket, BOOL bOwner);
+// Request handlers (__thiscall player, request pushed; the player's message table):
+// sub_515F10 the stall opens (0xB0B1), sub_5161B0 a change of the owner (0xB0BA, the answer
+// goes to every participant), sub_516270 a visitor enters the stall of the target (0xB0B3),
+// sub_5164C0 a visitor leaves (0xB0B5; a player who is no visitor is disconnected).
+void GObjPC_OnFMarketOpenReq(CGObjPC* pPC, CMsg* pMsg);
+void GObjPC_OnFMarketChangeReq(CGObjPC* pPC, CMsg* pMsg);
+void GObjPC_OnFMarketEnterReq(CGObjPC* pPC, CMsg* pMsg);
+void GObjPC_OnFMarketLeaveReq(CGObjPC* pPC, CMsg* pMsg);
+// sub_516250 (__stdcall request): the request is skipped (a handler of the message table).
+void GObjPC_OnSkippedReq(CGObjPC* pPC, CMsg* pMsg);
+
+// Provided by GS76 / GS77: slot 7 (+0x1C) of the world context controller (GameWorldContextEX
+// +0x64).
+int WorldContextController_Slot7(void* pController, CGObjChar* pChar);
 
 // ---------------------------------------------------------------------------------------------
 // Defined by GS36 / GS34 (CGObjPC, CGObjChar, CGItem)

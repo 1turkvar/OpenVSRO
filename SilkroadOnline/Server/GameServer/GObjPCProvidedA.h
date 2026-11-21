@@ -65,11 +65,13 @@ void CollectionBook_Release(PC_BLOCK_22C0* pBlock);
 // (AlchemyMeritOp.h).
 
 // ---------------------------------------------------------------------------------------------
-// Provided by GS42 / GS43 (the stall, the party and the open market of the player)
+// The stall and the party of the player (part 42: GObjPC_FMarket.cpp / GObjPC_Party.cpp) and
+// the open market search (provided by GS43)
 
-// sub_515DA0 (error in eax, player in esi; sub_4DEF00): the owner closes his stall.
+// sub_515DA0 (error in eax, player in esi; sub_4DEF00): the owner closes his stall (the manager
+// closes it with the error; the log 0x47 with the kind of the reason).
 void GObjPC_CloseOwnFMarket(CGObjPC* pPC, WORD wError);
-// sub_515EE0 (player in eax; sub_4DEF00): a visitor leaves the stall.
+// sub_515EE0 (player in eax; sub_4DEF00): a visitor (or the owner) leaves the stall.
 void GObjPC_LeaveFMarket(CGObjPC* pPC);
 // sub_51B5D0 (player in esi; sub_4DEF00, sub_4DF050): the open market search of the player ends.
 void GObjPC_EndOpenMarketSearch(CGObjPC* pPC);
