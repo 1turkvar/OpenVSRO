@@ -403,3 +403,8 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [GS-772](GS-772.md) | SR_GameServer enchant | wrong | The magic stone assimilation can pick an attribute index past the item's attributes |
 | [GS-773](GS-773.md) | SR_GameServer enchant | minor | The shield's PDStr / MDInt are logged without their fraction |
 | [GS-774](GS-774.md) | SR_GameServer enchant | wrong | A magic assimilation is refused on an item whose parameters are full |
+| [GS-790](GS-790.md) | SR_GameServer make-stuff | minor | The make-stuff factory frees the enchant objects without their destructors |
+| [GS-791](GS-791.md) | SR_GameServer enchant | crash | The socket stone eraser's log of an invalid socket misses its arguments |
+| [GS-792](GS-792.md) | SR_GameServer enchant | wrong | A weapon socket stone fits every item with TypeID4 3 .. 15 |
+| [GS-793](GS-793.md) | SR_GameServer enchant | minor | The socket stone inserter reseeds the global random generator |
+| [GS-794](GS-794.md) | SR_GameServer enchant | crash | The upper reinforce posts its job after returning it to the pool |
