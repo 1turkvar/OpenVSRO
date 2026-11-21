@@ -21,7 +21,6 @@ class CGameWorldLayer;
 class CGObj;
 class CGObjChar;
 class CGObjEventHandler;                    // GObjEventHandler.h
-typedef CGObjEventHandler CGObjEventHandlerList;
 class CGuild;
 class CInstanceObj;
 class CMsg;
@@ -624,7 +623,7 @@ public:
     DWORD               m_dwEventResult;    // +13C slot 82, 1 after slot 0 / 80 / 81
     BYTE                m_byInUse;          // +140
     BYTE                m_pad141[3];        // +141
-    CGObjEventHandlerList* m_pEventHandlerList; // +144 slots 78 .. 83
+    CGObjEventHandler*  m_pEventHandlerList; // +144 slots 78 .. 83
     DWORD               m_dwFortressID;     // +148 sub_486140
 };
 
@@ -751,29 +750,29 @@ void GObjFactory_ReleaseGameID(CGObjFactory* pFactory, DWORD dwGameID);
 void GObjRegionLink_Slot6(void* pLink, WORD wRegionID, CMsg* pMsg);
 
 // ---------------------------------------------------------------------------------------------
-// The event handler list of slots 78 .. 83 (CGObj +0x144): GObjEventHandler.cpp (GS55) and
-// Provided by GS56
+// The event handler list of slots 78 .. 83 (CGObj +0x144): GObjEventHandler.cpp
 
 // sub_56ABC0: a new list from its pool (+4 = 1).
-CGObjEventHandlerList* GObjEventHandlerList_New();
+CGObjEventHandler* GObjEventHandlerList_New();
 // sub_56ABD0 (the pointer in esi): the handlers released, the list back to its pool,
 // *ppList = NULL.
-void GObjEventHandlerList_Delete(CGObjEventHandlerList** ppList);
+void GObjEventHandlerList_Delete(CGObjEventHandler** ppList);
 // 0x9C0260 (a folded setter, list in eax, object in ecx): the owner (+8).
-inline void GObjEventHandlerList_SetOwner(CGObjEventHandlerList* pList, CGObj* pOwner)
+inline void GObjEventHandlerList_SetOwner(CGObjEventHandler* pList, CGObj* pOwner)
 {
     *(CGObj**)((BYTE*)pList + 8) = pOwner;
 }
-// sub_56B440 (third argument in edi), sub_56B4B0 (ID in eax), sub_56B570 (second argument in
-// eax, list in edi), sub_56B540 (list in edi, event in esi), sub_56B5A0 (list in edi).
-void* GObjEventHandlerList_Register(CGObjEventHandlerList* pList, DWORD dwArg1, DWORD dwArg2,
-                                    DWORD dwArg3);
-int GObjEventHandlerList_Unregister(CGObjEventHandlerList* pList, DWORD dwArg1);
-int GObjEventHandlerList_RaiseEvent(CGObjEventHandlerList* pList, DWORD dwArg1, DWORD dwArg2,
+// sub_56B440 (event in edi; type, ID pushed), sub_56B4B0 (handler in eax), sub_56B570 (event in
+// eax, list in edi; ID, argument 3, argument 4 pushed), sub_56B540 (list in edi, event in esi;
+// filter ID, argument pushed), sub_56B5A0 (list in edi; handler, argument 2, argument 3 pushed).
+void* GObjEventHandlerList_Register(CGObjEventHandler* pList, DWORD dwType, DWORD dwID,
+                                    DWORD dwEvent);
+int GObjEventHandlerList_Unregister(CGObjEventHandler* pList, DWORD dwHandler);
+int GObjEventHandlerList_RaiseEvent(CGObjEventHandler* pList, DWORD dwID, DWORD dwEvent,
                                     DWORD dwArg3, DWORD dwArg4);
-int GObjEventHandlerList_RaiseEvent2(CGObjEventHandlerList* pList, int nEvent, int nArg2,
+int GObjEventHandlerList_RaiseEvent2(CGObjEventHandler* pList, int nEvent, int nArg2,
                                      void* pParam);
-void* GObjEventHandlerList_RaiseEventSingle(CGObjEventHandlerList* pList, DWORD dwArg1,
+void* GObjEventHandlerList_RaiseEventSingle(CGObjEventHandler* pList, DWORD dwHandler,
                                             DWORD dwArg2, DWORD dwArg3);
 // sub_568090 (window in edx, place in ecx; __cdecl; DisplayWindow.cpp): the text at the place
 // on the display window (slot 148).
