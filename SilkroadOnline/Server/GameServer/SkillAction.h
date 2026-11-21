@@ -46,3 +46,62 @@ int __cdecl SkillActionHandler_Kind3(int nEvent, CGObjChar* pChar, CSkillAction*
 // sub_587210, others asserted, 1).
 int __cdecl SkillActionHandler_Kind4(int nEvent, CGObjChar* pChar, CSkillAction* pAction,
                                      int nZero);
+
+// ---------------------------------------------------------------------------------------------
+// The helpers (SkillAction.cpp, SkillAction_Kind*.cpp)
+
+class CGObjRelation;
+class CGObjRelationMgr;
+
+// sub_587210 (action in ecx, character in edx): the end (event 6) of a kind 4 action: 'dmgr'
+// clears +0xC34 of the character, 'real' goes back through sub_59DF20 (its eax), else eax is the
+// skill.
+INT_PTR SkillAction_587210(CSkillAction* pAction, CGObjChar* pChar);
+// sub_5872C0 (manager in eax; EngageSkill): a relation of the manager's character (m_dw10 1) in
+// the manager's set; NULL (asserted) when the pool has none.
+CGObjRelation* GObjRelationMgr_NewRelation(CGObjRelationMgr* pMgr);
+// sub_5826B0 (manager in eax, relation pushed; sub_5829D0): a relation of sub_5872C0 leaves and
+// goes back to the pool (asserted when it is not in the set), any other one only leaves.
+void GObjRelationMgr_ReleaseRelation(CGObjRelationMgr* pMgr, CGObjRelation* pRelation);
+// sub_5875D0 (owner in eax, key pushed; sub_58CA60, sub_5A0650): the value of the key in the
+// std::map<DWORD, void*> at +4 of the owner, NULL without one.
+void* SkillOwnerMap_Find(BYTE* pOwner, DWORD dwKey);
+// sub_582750 (character in eax, action pushed; sub_5830B0): the summoned object of the action
+// hits its target with the fixed damage of 'summ' every interval (0x30D1 to the region).
+void SkillAction_SummonTick(CGObjChar* pChar, CSkillAction* pAction);
+// sub_5829D0 (__cdecl; sub_5830B0): the end of an action (state +0x20 of the parameter block 1
+// done, 2 cancelled): its summon or area buff, the marks on the skill block, HP / MP caps. 3.
+int SkillAction_End(CGObjChar* pChar, CSkillAction* pAction);
+// sub_585730 (result in eax, message in ebx), sub_5856D0 (target in eax, message in ecx),
+// sub_5855F0 (hit in eax, message in esi): the attack result into the message; eax the message.
+CMsg* SkillResult_Write(BYTE* pResult, CMsg* pMsg);
+CMsg* SkillResultTarget_Write(BYTE* pTarget, CMsg* pMsg);
+CMsg* SkillResultHit_Write(const BYTE* pHit, CMsg* pMsg);
+// sub_5862B0 (place in eax, message in esi): the region (+6) and the position (+8).
+CMsg* SkillPlace_Write(const BYTE* pPlace, CMsg* pMsg);
+
+// ---------------------------------------------------------------------------------------------
+// Provided by GS63: the skill block of a character (CGObjChar +0xA30). SkillBlock_FindBuff
+// (sub_59EF90), Buff_End (sub_59EFF0) and SkillBlock_AddAction (sub_59E220): GSkillObject.h.
+
+// sub_59DF20 (__stdcall block, mask, action ID; edi, ebx the second and third value of 'real',
+// esi 1).
+int SkillBlock_59DF20(BYTE* pBlock, DWORD dwMask, DWORD dwActionID, DWORD dwValue1,
+                      DWORD dwValue2, int nOne);
+// sub_59DE00 (block in edx, value in edi, esi 0 or 1).
+void SkillBlock_59DE00(BYTE* pBlock, DWORD dwValue, int nFlag);
+// sub_59DC00 (block in edi; value, flag pushed).
+void SkillBlock_59DC00(BYTE* pBlock, DWORD dwValue, int nFlag);
+// sub_59E3C0 / sub_59E350 / sub_59E430 (block in eax, action pushed): the action leaves the
+// lists +0x2D4 / +0x2C8 / +0x2E0 of the block.
+void SkillBlock_59E3C0(BYTE* pBlock, CSkillAction* pAction);
+void SkillBlock_59E350(BYTE* pBlock, CSkillAction* pAction);
+void SkillBlock_59E430(BYTE* pBlock, CSkillAction* pAction);
+
+// ---------------------------------------------------------------------------------------------
+// Provided by GS81: the manager 0xD6A9B4 (GetSingleton_D6A9B4, GameExtern.h). sub_6159E0
+// (manager in ecx, RefObjID in edx): 1 for a monster with a fixed damage; sub_615A20 (manager in
+// ecx, RefObjID in esi): that damage.
+class CManager_D6A9B4;
+int Manager_D6A9B4_Sub6159E0(CManager_D6A9B4* pMgr, DWORD dwRefObjID);
+int Manager_D6A9B4_Sub615A20(CManager_D6A9B4* pMgr, DWORD dwRefObjID);
