@@ -18,9 +18,9 @@ namespace Quest { class CQuestManager; }
 // GObjPC_QuestManager.cpp: the quest manager of a player (CGObjPC::m_QuestManager, +0x1D98) and
 // its pooled records: sQuestManagerData (one quest of the player with its _CHARQUEST record),
 // sQuestContents (one contents string of a quest), sEventData (the volatile data of an event)
-// and sEventResult. The pools themselves (the allocators, their block constructors, Alloc /
-// Free) are GS57's. The free functions of the manager are declared where their callers have
-// them (GObjPC_Calls.h, GObjPCProvidedA.h, GObjPC_Jobs.h, GObjPC_Stream.h).
+// and sEventResult (the result infos of the events), with their pools. The free functions of
+// the manager are declared where their callers have them (GObjPC_Calls.h, GObjPCProvidedA.h,
+// GObjPC_Jobs.h, GObjPC_Stream.h, GObjPC_Requests.h, GObjPC_Trijob.cpp).
 
 struct sQuestContents;
 
@@ -55,7 +55,7 @@ struct sQuestContents
     DWORD       m_dw2E;             // +2E
     BYTE        m_by32;             // +32 1 from the constructor
 
-    // Provided by GS57 ("sQuestContents"; Alloc sub_5733E0, Free sub_573440 ..).
+    // "sQuestContents" (initializer 0x572FE0, AllocItemBlock 0x575890).
     static CChunkAllocatorST<sQuestContents> s_Pool;
 };
 
@@ -96,7 +96,7 @@ struct sQuestManagerData
     std::vector<DWORD> m_vecNpcID;      // +89 (UpdateNpcID)
     DWORD           m_dwTimeLimit;      // +99 -1: none (UpdateTimeLimit)
 
-    // Provided by GS57 ("sQuestManagerData"; Alloc sub_572C60, Free sub_572CC0 ..).
+    // "sQuestManagerData" (initializer 0x572AE0, AllocItemBlock 0x575340).
     static CChunkAllocatorST<sQuestManagerData> s_Pool;
 };
 
@@ -120,15 +120,22 @@ struct sEventData
     BYTE        m_bInUse;           // +04
     BYTE        m_abData[0x3C];     // +05 zeroed when made (AddAutoQuests)
 
-    // Provided by GS57 ("sEventData"; Alloc sub_572EE0, Free sub_572F40 ..).
+    // "sEventData" (initializer 0x572D60, AllocItemBlock 0x5755E0).
     static CChunkAllocatorST<sEventData> s_Pool;
 };
 
 C_ASSERT(sizeof(sEventData) == 0x41);
 
-// sEventResult (vftable 1 slot): the event result infos (GS57's QuestMgr_SetEventResultInfo).
+// sEventResult (vftable 1 slot, 7 bytes, packed): the result info of an event
+// (QuestMgr_SetEventResultInfo / QuestMgr_GetEventResultInfo).
 struct sEventResult
 {
+    // Inlined in the pool's block constructor (AllocItemBlock 0x575BB0): +05 and +06 zero.
+    sEventResult()
+        : m_byKind(0), m_byResult(0)
+    {
+    }
+
     // sEventResult::vf00 (0x56F260): back to the pool (nothing reset).
     virtual void Release();                                                 // 0
 
@@ -137,11 +144,15 @@ struct sEventResult
     }
 
     BYTE        m_bInUse;           // +04
-    // The rest: Provided by GS57.
+    BYTE        m_byKind;           // +05 compared by GetEventResultInfo
+    BYTE        m_byResult;         // +06 its answer
 
-    // Provided by GS57 ("sEventResult"; Alloc sub_573160, Free sub_5731C0 ..).
+    // "sEventResult" (initializer 0x573260, AllocItemBlock 0x575BB0).
     static CChunkAllocatorST<sEventResult> s_Pool;
 };
+
+C_ASSERT(FIELD_OFFSET(sEventResult, m_byResult) == 0x06);
+C_ASSERT(sizeof(sEventResult) == 0x07);
 
 #pragma pack(pop)
 
@@ -194,3 +205,9 @@ C_ASSERT(FIELD_OFFSET(CGObjPC_QuestManager, m_mapNpcBlock) == 0x2C);
 C_ASSERT(FIELD_OFFSET(CGObjPC_QuestManager, m_mapEventResult) == 0x38);
 C_ASSERT(FIELD_OFFSET(CGObjPC_QuestManager, m_mapInsDungeon) == 0x44);
 C_ASSERT(sizeof(CGObjPC_QuestManager) == 0x50);
+
+// sub_571970 / sub_571A80 (manager in eax, quest ID pushed; no callers in the binary): the answers
+// 0xB0DB (an active quest: event 23) and 0xB0D8 (a quest of status 2: event 7) of the quest
+// manager: {1, ID} and the event, {2, 1} without the quest, {2, 2} for another status.
+int QuestMgr_RequestB0DB(CGObjPC_QuestManager* pMgr, DWORD dwQuestID);
+int QuestMgr_RequestB0D8(CGObjPC_QuestManager* pMgr, DWORD dwQuestID);

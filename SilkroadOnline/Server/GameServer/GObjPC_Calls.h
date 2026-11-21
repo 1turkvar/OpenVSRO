@@ -18,7 +18,7 @@
 
 // ---------------------------------------------------------------------------------------------
 // The quest manager of a player (CGObjPC::m_QuestManager, +0x1D98): GObjPC_QuestManager.cpp
-// defines sub_56FF50 .. sub_570C90; the others are Provided by GS57.
+// defines them (parts 56 and 57).
 
 // sub_56FF50 (manager in eax, ID pushed): the quest data of the quest ID, NULL without one.
 BYTE* QuestMgr_FindQuestData(CGObjPC_QuestManager* pMgr, DWORD dwQuestID);
@@ -38,8 +38,8 @@ BOOL QuestMgr_UpdateQuestStatus(CGObjPC_QuestManager* pMgr, DWORD dwArg1, DWORD 
 BOOL QuestMgr_SaveQuestNow(DWORD dwQuestID, CGObjPC_QuestManager* pMgr);
 // sub_5713D0 (ID in eax, manager pushed)
 WORD QuestMgr_GetAchievementCount(DWORD dwQuestID, CGObjPC_QuestManager* pMgr);
-// sub_5713F0 (ID in eax, out in esi, manager pushed): the end date of the quest into pOut.
-void QuestMgr_GetQuestEndDate(DWORD dwQuestID, void* pOut, CGObjPC_QuestManager* pMgr);
+// sub_5713F0 (ID in eax, out in esi, manager pushed): the end date of the quest into pOut; pOut.
+void* QuestMgr_GetQuestEndDate(DWORD dwQuestID, void* pOut, CGObjPC_QuestManager* pMgr);
 // sub_571450 (name in esi, manager pushed)
 WORD QuestMgr_GetAchievementCountByName(DWORD dwName, CGObjPC_QuestManager* pMgr);
 // sub_571520 (ID in eax, manager pushed)

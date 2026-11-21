@@ -1,11 +1,19 @@
 #include "GameServer/GObjPC_QuestManager.h"
 
+#include <algorithm>
+
 #include "BSLib/BSDebug.h"
+#include "BSLib/Util/DateTimeUtil.h"
 #include "BSNet/Msg.h"
 #include "ServerCommon/ByteStream.h"
 #include "ServerCommon/InstanceRecords.h"
 #include "ServerCommon/PoolObject.h"
 #include "ServerCommon/ShardDB.h"
+#include "ServerFramework/ServerDataExtern.h"   // LogPrintf
+#include "GameServer/AQGameJobs.h"              // AQ_BrutalQuery
+#include "GameServer/AQQuestDataManager.h"
+#include "GameServer/BuyBackList.h"             // GameDBJob_Post
+#include "GameServer/GameExtern.h"              // DBTable_CreateBoundHelper
 #include "GameServer/GameServerExtern.h"
 #include "GameServer/GObjPC.h"
 #include "GameServer/GObjPC_Calls.h"
@@ -15,7 +23,7 @@
 #include "GameServer/GObjPCProvidedA.h"
 
 // ---------------------------------------------------------------------------------------------
-// Provided by GS57: the members of the quest manager and its records that follow this part.
+// Defined in part 57 (at the end of this file).
 
 // sub_571770 (manager in esi, ID pushed): the ID into the accepted quest IDs of the owner
 // (+0x21F0) when it is not there (and to the party).
@@ -27,7 +35,11 @@ int QuestMgr_AddCompletedQuestID(CGObjPC_QuestManager* pMgr, DWORD dwQuestID);
 // sub_5718F0 (manager in eax, ID in edi): the ID out of the completed quest IDs.
 int QuestMgr_RemoveCompletedQuestID(CGObjPC_QuestManager* pMgr, DWORD dwQuestID);
 // sub_5716E0 (__stdcall): the accepted / completed quest IDs of the owner from the quests.
-void QuestMgr_FillQuestIDVectors(CGObjPC_QuestManager* pMgr);
+int QuestMgr_FillQuestIDVectors(CGObjPC_QuestManager* pMgr);
+
+// ---------------------------------------------------------------------------------------------
+// Provided by GS58: the quest data writers.
+
 // sub_578140 (stream in eax; data, mask pushed) / sub_5785E0 (__stdcall data, message, mask):
 // the parts of the quest the mask selects (4 time limit, 8 status, 0x10 contents, 0x40 NPCs).
 void QuestData_WriteToStream(CByteStream* pStream, sQuestManagerData* pData, BYTE byMask);
@@ -46,12 +58,35 @@ void QuestManager_OnEventAdded(DWORD dwEventID, CGObjPC* pPC);
 // sub_580A90 (quest ID in eax, manager pushed): slot 10 of the quest object, 0 without one.
 BYTE QuestManager_Sub580A90(DWORD dwQuestID, Quest::CQuestManager* pMgr);
 // The automatic quests (0xCE25DC) and the event objects (0xCE25EC) of the quest manager.
+// sub_580100 (manager in eax, quest ID pushed): slot 5 of the object +0x3C of the manager; non-zero
+// keeps the player in his job (QuestManager_Sub572340).
+int QuestManager_Sub580100(Quest::CQuestManager* pMgr, DWORD dwQuestID);
+// sub_580900 (code name in ecx, manager pushed): the quest object of the code name (ID +04), NULL
+// without one.
+const BYTE* QuestManager_FindQuestByCodeName(const char* pszCodeName, Quest::CQuestManager* pMgr);
 class CQuestObject;
 extern std::vector<CQuestObject*> g_vecAutoQuest;
 extern std::vector<CQuestObject*> g_vecEventObject;
 // Slot 6 (+0x18) the ID and slot 8 (+0x20) the minimum level of a quest / event object.
 DWORD QuestObject_GetID(CQuestObject* pObj);
 int QuestObject_GetMinLevel(CQuestObject* pObj);
+
+// ---------------------------------------------------------------------------------------------
+// Provided by GS68: the party of the owner hears the accepted quest IDs.
+
+// sub_5BBD80 (player in ecx; party, quest ID pushed) / sub_5BC090 (party in eax; player, quest ID
+// pushed): a quest ID added to / removed from the accepted IDs of a member.
+int Party_OnMemberQuestAccepted(CGObjPC* pPC, void* pParty, DWORD dwQuestID);
+int Party_OnMemberQuestRemoved(void* pParty, CGObjPC* pPC, DWORD dwQuestID);
+
+// ---------------------------------------------------------------------------------------------
+// Provided by GS88: the global event handlers.
+
+// sub_63E560 (argument in eax, kind in edx, event in ecx; handlers pushed): CEventHandlers::Fire
+// of the handlers; a result above 3 is asserted. The result.
+int EventHandlers_FireChecked(CEventArg* pArg, int nKind, int nEvent, CEventHandlers* pHandlers);
+// 0xD6A9F0: the event handlers of the game the quest manager fires event 18 to.
+extern CEventHandlers* g_pGlobalEventHandlers;
 
 namespace
 {
@@ -704,4 +739,272 @@ BYTE QuestMgr_GetQuestStatus(DWORD dwQuestID, CGObjPC_QuestManager* pMgr)
     if (!pData)
         return 4;
     return pData->m_pRecord->Status;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Part 57: the quest records of the manager (new quests, achievement counts, end dates, saving)
+// and the quest ID vectors of the owner.
+
+namespace
+{
+
+// What a vector find leaves in eax when the value is not there: the end pointer.
+inline int VectorEndEax(std::vector<DWORD>& vec)
+{
+    return (int)(INT_PTR)vec.end()._Myptr;
+}
+
+// sub_570CB0 / sub_570F10 / sub_571170: 1 when the player has the quest. Else a new _CHARQUEST
+// record of table 10 (InitData; the character ID (slot 224) and the quest ID, start and end time
+// now, the achievement count, the quest data 0; the dirty bits reset, then the status), its quest
+// data into the map and the list, and the AQ_QuestDataManager operation posted; 0.
+int QuestMgr_AddNewQuest(CGObjPC_QuestManager* pMgr, DWORD dwQuestID, BYTE byOp, short nCount,
+                         BYTE byStatus)
+{
+    if (QuestMgr_FindQuestData(pMgr, dwQuestID))
+        return 1;
+
+    CInstanceQuest* pRecord = (CInstanceQuest*)DBTable_CreateBoundHelper(
+        GetSingleton_CShardDB()->GetTable(10));
+    pRecord->InitData();
+    pRecord->SetColumn(&InstanceQuestData::CharID, (int)pMgr->m_pOwner->GetID64());
+    pRecord->SetColumn(&InstanceQuestData::QuestID, (int)dwQuestID);
+    GM_GetLocalTimestamp(&pRecord->StartTime);
+    GM_GetLocalTimestamp(&pRecord->EndTime);
+    pRecord->SetColumn(&InstanceQuestData::AchievementCount, nCount);
+    pRecord->SetColumn(&InstanceQuestData::QuestData1, (__int64)0);
+    pRecord->SetColumn(&InstanceQuestData::QuestData2, (__int64)0);
+    pRecord->m_qwDirty = 0;
+    pRecord->SetColumn(&InstanceQuestData::Status, byStatus);
+
+    QuestRefMap& refs = GameRef_QuestMap();
+    QuestRefMap::iterator itRef = refs.find(dwQuestID);
+    const BYTE* pQuestRef = itRef == refs.end() ? NULL : itRef->second;   // sub_5793B0
+    // BUG(GS-1132): a quest ID without a reference is only asserted; the quest data keeps NULL.
+    if (!pQuestRef)
+        BSAssertFail();
+
+    sQuestManagerData* pData = QuestManagerData_New();
+    pData->m_pOwner = pMgr->m_pOwner;
+    pData->m_pRecord = pRecord;
+    pData->m_nQuestData1 = pRecord->QuestData1;
+    pData->m_nQuestData2 = pRecord->QuestData2;
+    pData->m_pQuestRef = pQuestRef;
+    pMgr->m_mapQuest.insert(CGObjPC_QuestManager::QuestMap::value_type(dwQuestID, pData));
+    pMgr->m_listQuest.push_back(pData);
+
+    AQ_QuestDataManager* pJob = AQ_QuestDataManager::Alloc();       // sub_455F10
+    DWORD dwOwnerID = pMgr->m_pOwner->m_dwGameID;
+    DWORD dwCharID = (DWORD)pMgr->m_pOwner->GetID64();
+    pJob->Init(byOp, dwOwnerID, dwCharID, dwQuestID);
+    GameDBJob_Post(pJob, 1);
+    return 0;
+}
+
+} // namespace
+
+// The pools, in the order of their dynamic initializers (0x572AE0, 0x572D60, 0x572FE0, 0x573260;
+// the exit functions 0x572BA0, 0x572E20, 0x5730A0, 0x573320).
+CChunkAllocatorST<sQuestManagerData> sQuestManagerData::s_Pool(NULL, 0, 500,
+                                                               "sQuestManagerData");
+CChunkAllocatorST<sEventData> sEventData::s_Pool(NULL, 0, 500, "sEventData");
+CChunkAllocatorST<sQuestContents> sQuestContents::s_Pool(NULL, 0, 500, "sQuestContents");
+CChunkAllocatorST<sEventResult> sEventResult::s_Pool(NULL, 0, 500, "sEventResult");
+
+// sub_570CB0 (CGObjPC slot 98, AddAutoQuests, sub_4E4D90): operation 0, count 0, status 4.
+int QuestMgr_PrepareQuestData(CGObjPC_QuestManager* pMgr, DWORD dwQuestID)
+{
+    return QuestMgr_AddNewQuest(pMgr, dwQuestID, QUEST_MANAGE_OP_0, 0, 4);
+}
+
+// sub_570F10 (slot 99): operation 1, count 0, status 5.
+int QuestMgr_PrepareClosedQuestData(CGObjPC_QuestManager* pMgr, DWORD dwQuestID)
+{
+    return QuestMgr_AddNewQuest(pMgr, dwQuestID, QUEST_MANAGE_OP_1, 0, 5);
+}
+
+// sub_571170 (slot 100): operation 2, count 1, status 4.
+int QuestMgr_SaveClearQuestNow(CGObjPC_QuestManager* pMgr, DWORD dwQuestID)
+{
+    return QuestMgr_AddNewQuest(pMgr, dwQuestID, QUEST_MANAGE_OP_2, 1, 4);
+}
+
+// sub_5713D0: the achievement count of the quest, 0 without it.
+WORD QuestMgr_GetAchievementCount(DWORD dwQuestID, CGObjPC_QuestManager* pMgr)
+{
+    sQuestManagerData* pData = (sQuestManagerData*)QuestMgr_FindQuestData(pMgr, dwQuestID);
+    if (!pData)
+        return 0;
+    return (WORD)pData->m_pRecord->AchievementCount;
+}
+
+// sub_5713F0: the end time of the quest (zero without it) into pOut; pOut.
+void* QuestMgr_GetQuestEndDate(DWORD dwQuestID, void* pOut, CGObjPC_QuestManager* pMgr)
+{
+    sQuestManagerData* pData = (sQuestManagerData*)QuestMgr_FindQuestData(pMgr, dwQuestID);
+    if (pData)
+        memcpy(pOut, &pData->m_pRecord->EndTime, sizeof(TIMESTAMP_STRUCT));
+    else
+        memset(pOut, 0, sizeof(TIMESTAMP_STRUCT));
+    return pOut;
+}
+
+// sub_571450: the achievement count of the quest of the code name; a code name the quest manager
+// does not know is logged.
+WORD QuestMgr_GetAchievementCountByName(DWORD dwName, CGObjPC_QuestManager* pMgr)
+{
+    const char* pszCodeName = (const char*)dwName;
+    const BYTE* pQuest = QuestManager_FindQuestByCodeName(pszCodeName,
+                                                          GetSingleton_CQuestManager());
+    if (!pQuest)
+    {
+        LogPrintf(0x2000000, "QuestCodeName(%s) is not RefQuest in Database.", pszCodeName);
+        return 0;
+    }
+    sQuestManagerData* pData =
+        (sQuestManagerData*)QuestMgr_FindQuestData(pMgr, *(const DWORD*)(pQuest + 4));
+    if (!pData)
+        return 0;
+    return (WORD)pData->m_pRecord->AchievementCount;
+}
+
+// sub_5714B0 (manager in ecx): the quests of reference IDs up to 10000 whose status is not 4, 5
+// or 6 (entries without a reference or record are skipped); 0xFF without an owner.
+BYTE QuestMgr_GetRecvQuestCount(CGObjPC_QuestManager* pMgr)
+{
+    if (!pMgr->m_pOwner)
+        return 0xFF;
+    BYTE byCount = 0;
+    for (CGObjPC_QuestManager::QuestList::iterator it = pMgr->m_listQuest.begin();
+         it != pMgr->m_listQuest.end(); ++it)
+    {
+        sQuestManagerData* pData = *it;
+        if (!pData || !pData->m_pQuestRef || QuestData_GetQuestID(pData) > 10000 ||
+            !pData->m_pRecord)
+        {
+            continue;
+        }
+        BYTE byStatus = pData->m_pRecord->Status;
+        if (byStatus != 5 && byStatus != 4 && byStatus != 6)
+            ++byCount;
+    }
+    return byCount;
+}
+
+// sub_571520: the end time now, the achievement count + 1 (written without a compare). eax: the
+// record, the assert's result when the table may not be updated.
+BOOL QuestMgr_AddAchievementCount(DWORD dwQuestID, CGObjPC_QuestManager* pMgr)
+{
+    sQuestManagerData* pData = (sQuestManagerData*)QuestMgr_FindQuestData(pMgr, dwQuestID);
+    // BUG(GS-1130): a quest the player does not have is only asserted, then dereferenced.
+    if (!pData)
+        BSAssertFail();
+    GM_GetLocalTimestamp(&pData->m_pRecord->EndTime);
+    CInstanceQuest* pRecord = pData->m_pRecord;
+    short nCount = (short)(pRecord->AchievementCount + 1);
+    if (!(CInstanceQuest::s_TableInfo.m_dwFlags & DBTABLE_UPDATE))
+        return BSAssertFail();
+    pRecord->m_qwDirty |= 4;
+    pRecord->AchievementCount = nCount;
+    return (BOOL)(INT_PTR)pRecord;
+}
+
+// sub_571590: the end time now, the achievement count = byCount. eax as AddAchievementCount.
+BOOL QuestMgr_SetAchievementCount(DWORD dwQuestID, CGObjPC_QuestManager* pMgr, BYTE byCount)
+{
+    sQuestManagerData* pData = (sQuestManagerData*)QuestMgr_FindQuestData(pMgr, dwQuestID);
+    // BUG(GS-1131): a quest the player does not have is only asserted, then dereferenced.
+    if (!pData)
+        BSAssertFail();
+    GM_GetLocalTimestamp(&pData->m_pRecord->EndTime);
+    return QuestRecord_SetColumnEax(pData->m_pRecord, &InstanceQuestData::AchievementCount,
+                                    (short)byCount);
+}
+
+// sub_571600 (ID in ecx, manager pushed; CGObjPC slot 104, AddAutoQuests): the quest data into
+// the record and the UPDATE of its dirty group 2 posted as a brutal query. eax: 0 without the
+// quest, BuildUpdate's result for an empty statement, else the post's; a statement of 16
+// characters or more is freed last and leaves free's undefined eax (the post's here).
+BOOL QuestMgr_SaveQuestNow(DWORD dwQuestID, CGObjPC_QuestManager* pMgr)
+{
+    sQuestManagerData* pData = (sQuestManagerData*)QuestMgr_FindQuestData(pMgr, dwQuestID);
+    if (!pData)
+        return FALSE;
+    PCQuest_StoreQuestData((PC_QUEST_DATA_HEAD*)pData);
+    std::string strQuery;
+    int nResult = ((CDBRecord*)pData->m_pRecord)->BuildUpdate(strQuery, 2);
+    if (!strQuery.size())
+        return nResult;
+    return AQ_BrutalQuery::Post(strQuery);                          // sub_442120
+}
+
+// sub_5716E0 (__stdcall): per quest of the list the ID into the accepted (status 1 / 7, +0x21F0)
+// or completed (8, +0x2200) IDs of the owner, without a duplicate check. eax: the list's head
+// node, the last data, or the last push's.
+int QuestMgr_FillQuestIDVectors(CGObjPC_QuestManager* pMgr)
+{
+    int nEax = (int)(INT_PTR)pMgr->m_listQuest.end()._Mynode();
+    for (CGObjPC_QuestManager::QuestList::iterator it = pMgr->m_listQuest.begin();
+         it != pMgr->m_listQuest.end(); ++it)
+    {
+        sQuestManagerData* pData = *it;
+        nEax = (int)(INT_PTR)pData;
+        BYTE byStatus = pData->m_pRecord->Status;
+        if (byStatus == 1 || byStatus == 7)
+            nEax = VectorPushBackEax(pMgr->m_pOwner->m_vec21F0, QuestData_GetQuestID(pData));
+        else if (byStatus == 8)
+            nEax = VectorPushBackEax(pMgr->m_pOwner->m_vec2200, QuestData_GetQuestID(pData));
+    }
+    return nEax;
+}
+
+// sub_571770 (manager in esi, ID pushed): the ID into the accepted IDs unless it is there (eax:
+// the vector), then the party hears it (eax: its result, the owner without a party).
+int QuestMgr_AddAcceptedQuestID(CGObjPC_QuestManager* pMgr, DWORD dwQuestID)
+{
+    std::vector<DWORD>& vec = pMgr->m_pOwner->m_vec21F0;
+    if (std::find(vec.begin(), vec.end(), dwQuestID) != vec.end())
+        return (int)(INT_PTR)&vec;
+    VectorPushBackEax(vec, dwQuestID);
+    CGObjPC* pOwner = pMgr->m_pOwner;
+    if (!pOwner->m_pParty)
+        return (int)(INT_PTR)pOwner;
+    return Party_OnMemberQuestAccepted(pOwner, pOwner->m_pParty, dwQuestID);
+}
+
+// sub_5717F0 (ID in ebx, manager in edi): the ID out of the accepted IDs (eax: the end pointer
+// when it is not there), then the party hears it (its result, the owner without a party).
+int QuestMgr_RemoveAcceptedQuestID(DWORD dwQuestID, CGObjPC_QuestManager* pMgr)
+{
+    std::vector<DWORD>& vec = pMgr->m_pOwner->m_vec21F0;
+    std::vector<DWORD>::iterator it = std::find(vec.begin(), vec.end(), dwQuestID);
+    if (it == vec.end())
+        return VectorEndEax(vec);
+    vec.erase(it);
+    CGObjPC* pOwner = pMgr->m_pOwner;
+    if (!pOwner->m_pParty)
+        return (int)(INT_PTR)pOwner;
+    return Party_OnMemberQuestRemoved(pOwner->m_pParty, pOwner, dwQuestID);
+}
+
+// sub_571880 (manager in eax, ID pushed): the ID into the completed IDs unless it is there.
+// eax: the vector, else the push's.
+int QuestMgr_AddCompletedQuestID(CGObjPC_QuestManager* pMgr, DWORD dwQuestID)
+{
+    std::vector<DWORD>& vec = pMgr->m_pOwner->m_vec2200;
+    if (std::find(vec.begin(), vec.end(), dwQuestID) != vec.end())
+        return (int)(INT_PTR)&vec;
+    return VectorPushBackEax(vec, dwQuestID);
+}
+
+// sub_5718F0 (manager in eax, ID in edi): the ID out of the completed IDs. eax: the end pointer
+// when it is not there, else 0 (memmove_s or the empty tail).
+int QuestMgr_RemoveCompletedQuestID(CGObjPC_QuestManager* pMgr, DWORD dwQuestID)
+{
+    std::vector<DWORD>& vec = pMgr->m_pOwner->m_vec2200;
+    std::vector<DWORD>::iterator it = std::find(vec.begin(), vec.end(), dwQuestID);
+    if (it == vec.end())
+        return VectorEndEax(vec);
+    vec.erase(it);
+    return 0;
 }
