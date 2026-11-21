@@ -414,3 +414,7 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [GS-813](GS-813.md) | SR_GameServer make-stuff | wrong | The equipment resolution request lets avatar items through |
 | [GS-814](GS-814.md) | SR_GameServer COS requests | crash | The pet store request uses the COS of a COSData entry without the NULL test the release request makes |
 | [GS-830](GS-830.md) | SR_GameServer job requests | crash | The job nick name request (kind 0) does not limit the name length; strcpy_s into 64 bytes terminates the server |
+| [GS-831](GS-831.md) | SR_GameServer teleport | minor | The relayed teleport also answers 0xB05A {2, 1} after posting 0x7CE6 |
+| [GS-832](GS-832.md) | SR_GameServer stall | minor | A blocked stall visit is answered with 0xB0B1 instead of 0xB0B3 |
+| [GS-833](GS-833.md) | SR_GameServer party | minor | A party invite refused by the party manager is answered with 0xB060 instead of 0xB062 |
+| [GS-834](GS-834.md) | SR_GameServer guild | minor | Guild disband answers its first 3 refusals with the kick answer 0xB0F4 |
