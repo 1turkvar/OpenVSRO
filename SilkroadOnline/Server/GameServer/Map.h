@@ -24,11 +24,9 @@ struct GOBJ_PLACE;
 typedef std::map<DWORD, CWorldMap*>     WorldMapMap;
 typedef std::map<DWORD, CRegion*>       RegionMap;
 
-// The value of the map +0x10 (0x14-byte pairs; not used by this part).
-struct MAP_ENTRY_10
-{
-    BYTE    ab[0x10];
-};
+// The regions by climate ID (CWorldMap +0x20; CMap +0x10 is the same type, sub_531460 /
+// sub_530350, not used by CMap).
+typedef std::map<DWORD, std::vector<CRegion*> >  ClimateRegionMap;
 
 class CMap;
 extern CMap* g_pMap;        // 0xD6A968
@@ -66,7 +64,7 @@ protected:
 
 public:
     WorldMapMap                     m_mapWorld;     // +04 by world ID
-    std::map<DWORD, MAP_ENTRY_10>   m_map10;        // +10
+    ClimateRegionMap                m_map10;        // +10
     RegionMap::iterator             m_itRegion;     // +1C the round of OnTimeChanged (world 1)
     DWORD                           m_dw24;         // +24
 };
@@ -76,8 +74,8 @@ C_ASSERT(sizeof(RegionMap::iterator) == 8);
 C_ASSERT(sizeof(CMap) == 0x28);
 
 // ---------------------------------------------------------------------------------------------
-// The data 0xCD7DF0 (dynamic initializer sub_5301F0, exit sub_530020): entries by DWORD, each a
-// vector of items with a buffer. Cleared with the map (sub_530070, also by sub_556610).
+// The data 0xCD7DF0 (dynamic initializer sub_5301F0, exit sub_530020): entries by region ID,
+// each a vector of items with a buffer. Cleared with the map (sub_530070, also by sub_556610).
 
 struct MAP_DATA_ITEM
 {
@@ -96,10 +94,14 @@ struct MAP_DATA_ENTRY
     std::vector<MAP_DATA_ITEM*>     vecItem;        // +04
 };
 
-typedef std::map<DWORD, MAP_DATA_ENTRY*> MapDataMap;
+// The key is a WORD (the region ID; the lookup sub_53C210 compares WORDs).
+typedef std::map<WORD, MAP_DATA_ENTRY*> MapDataMap;
 
 // sub_530070: every entry (its items first) deleted, the map emptied.
 void MapData_Clear();
+// sub_53B220 (__stdcall; also inlined in CWorldMap::LoadRegions): the entry of the region ID,
+// NULL without one.
+MAP_DATA_ENTRY* MapData_Find(WORD wRegionID);
 extern MapDataMap g_mapMapData;     // 0xCD7DF0
 
 // ---------------------------------------------------------------------------------------------
@@ -126,8 +128,8 @@ BOOL Region_IsState4ZeroOrOne(const CRegion* pRegion);
 int __cdecl Map_OnEventZoneObject(void* pZone, DWORD dwArg, void* pObj);
 
 // ---------------------------------------------------------------------------------------------
-// Provided by GS48 (CWorldMap at 0x53B280 .., vftable of 0x53B300; 0x2C bytes, the regions in
-// the map +0xC). The region wrappers below are defined in Region.cpp (GS47).
+// CWorldMap (WorldMap.h): these calls of CMap are defined in WorldMap.cpp. The region wrappers
+// below are defined in Region.cpp.
 
 CWorldMap* WorldMap_New();                                              // new + sub_53B280
 // sub_53B4B0 (map in esi, world ID in eax, WorldMaxCount in ecx): creates the regions; FALSE on

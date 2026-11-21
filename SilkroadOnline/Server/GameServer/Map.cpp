@@ -132,6 +132,11 @@ void MapData_Clear()
     g_mapMapData.clear();
 }
 
+MAP_DATA_ENTRY* MapData_Find(WORD wRegionID)
+{
+    return MapFindValue(g_mapMapData, wRegionID);
+}
+
 // The exit function sub_530020: cleared, then the map destroyed.
 namespace
 {
