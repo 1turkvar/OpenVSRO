@@ -54,3 +54,19 @@ C_ASSERT(sizeof(PC_QUEST_DATA_HEAD) == 0x21);
 // sub_50CDE0 (entry in eax; sub_516870, sub_56FDF0, sub_571600): QuestData1 / QuestData2 into
 // the _CHARQUEST record (dirty group 2; asserted when the table may not be updated).
 void PCQuest_StoreQuestData(PC_QUEST_DATA_HEAD* pQuest);
+
+// ---------------------------------------------------------------------------------------------
+// GObjPC_NPCTalk.cpp (part 41); GObjPC_TerminateMenu (sub_5107C0) is declared in GObjPC_Calls.h.
+
+class CGObjChar;
+
+// sub_50CD80 (__stdcall; the NPC requests 0x510250 .. 0x515340): the character offers the
+// interaction kind (the set +0x1C78); kind 0 asserts.
+BOOL __stdcall GObjChar_HasInteraction(CGObjChar* pChar, BYTE byKind);
+// sub_510250 (__thiscall player): the interaction request of an NPC (answer 0xB046).
+void GObjPC_OnNPCTalkReq(CGObjPC* pPC, CMsg* pMsg);
+// sub_510660 (__thiscall player): the close request of an NPC talk.
+void GObjPC_OnCloseNPCReq(CGObjPC* pPC, CMsg* pMsg);
+// sub_5106D0 (character in eax; sub_594AC0): the menu end to the players observing the
+// character, then every observer leaves.
+void GObjChar_EndObserverMenus(CGObjChar* pChar);

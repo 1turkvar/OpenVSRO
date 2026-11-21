@@ -234,7 +234,7 @@ void GObjPC_CheckSiegeWeaponAuthority(CGObjPC* pPC, WORD* pwResult);
 void GObjPC_ClearTalkMenu(CGObjPC* pPC);
 
 // ---------------------------------------------------------------------------------------------
-// Provided by GS41: the menu end of a player.
+// The menu end of a player (GObjPC_NPCTalk.cpp).
 
 // sub_5107C0 (__thiscall player; CGObjPC::vf85 / vf163): the menu ends (the talk menu items go).
 void GObjPC_TerminateMenu(CGObjPC* pPC);
