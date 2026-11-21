@@ -144,15 +144,16 @@ public:
     // vf03 (0x5614D0): a skill of the owner with its _RefAISkill row (NULL without one).
     virtual void AddSkill(const CSkillData* pSkill, const RefAISkill* pAISkill); // 3
     // The parameters of slots 4 .. 11 are guesses where AI::CTactics does not call them.
-    // Obj::GetField_0x11 (0x561060)
-    virtual BYTE Slot04();                                                      // 4
+    // Obj::GetField_0x11 (0x561060): the current skill (+44, a CSkillData*).
+    virtual DWORD GetCurrentSkill();                                            // 4
     // nullsub_4 (0x9BF500)
     virtual void Slot05();                                                      // 5
     // nullsub_4 (0x9BF500): the summon kinds act for the tactics (sub_540CF0).
     virtual int Slot06(CTactics* pTactics);                                     // 6
-    // vf07 (0x561070, slots 7 and 8)
-    virtual int Slot07(DWORD dwParam);                                          // 7
-    virtual int Slot08(DWORD dwParam);                                          // 8
+    // vf07 (0x561070, slots 7 and 8: 0): the skill to use against the target (*pdwSkill, a
+    // CSkillData*), and whether the skill may be used now.
+    virtual BYTE ChooseSkill(CTactics* pTactics, CGObjChar* pTarget, DWORD* pdwSkill); // 7
+    virtual BYTE CanUseSkill(CTactics* pTactics, CGObjChar* pTarget, DWORD dwSkill);   // 8
     // nullsub_4 (0x9BF500): called with 1 after a move of the dungeon path (sub_542030).
     virtual int Slot09(int nParam);                                             // 9
     // vf10 (0x561080)
@@ -165,11 +166,15 @@ public:
     void SendSkillCmds(CTactics* pTactics);
     // sub_5616A0 (skill in eax, owner pushed): the dead skill against the last attacker.
     void UseDeadSkill(CGObjChar* pOwner);
+    // sub_561890 (AI skill in ecx, skill in edx; Act_5472A0): bit 0 of +4C is set when the
+    // skill's +578 is nonzero (it waits for timer 5); returns that.
+    bool SetCurrentSkill(const CSkillData* pSkill);
 
 public:
     BYTE            m_ab04[0x44 - 0x04];    // +04
-    DWORD           m_dwTarget;             // +44 cleared by the tactics; set: its +78 is a
-                                            //     range (sub_540D80)
+    DWORD           m_dwTarget;             // +44 the current skill (CSkillData*, slot 4);
+                                            //     cleared by the tactics; its +78 is a range
+                                            //     (sub_540D80)
     DWORD           m_dw48;                 // +48 the range without a target (sub_540D80)
     BYTE            m_b4C;                  // +4C bit 0: waits for timer 5 (sub_542670)
     BYTE            m_ab4D[3];              // +4D
@@ -307,11 +312,17 @@ public:
     // vf17 (0x53FC00): the actions of the reference tactics and of the owner's region; returns
     // the owner (left in eax by the region test).
     virtual CGObjChar* SetupActions();                                          // 17
-    // Provided by GS50: vf18 (0x5471B0), vf19 (0x547200), vf20 (0x547240), vf21 (0x547280),
-    // more actions.
+    // vf18 (0x5471B0; AITacticsExtRoutine.cpp): the actions of a pet (8, 10, 11, 13), else
+    // action 8 of a monster; returns IsPet.
     virtual int Slot18();                                                       // 18
+    // vf19 (0x547200): the actions 4 and 8 of a COS, with 10 and 13 for a mercenary; returns
+    // IsMercenary.
     virtual int Slot19();                                                       // 19
+    // vf20 (0x547240): no actions 1, 2, 4, 6, 7, 9, 11; action 8 follows the leader. Returns
+    // the empty action.
     virtual PFN_ACTION Slot20();                                                // 20
+    // vf21 (0x547280): kind 16 scans the monsters (action 4); other kinds assert (the assert's
+    // result). Kind 16 returns 0 (the original leaves the caller's eax).
     virtual BOOL Slot21(DWORD dwParam1, DWORD dwParam2);                        // 21
     // vf22 (0x53D850): the tactics ID; returns it.
     virtual DWORD SetID(DWORD dwID);                                            // 22
@@ -493,13 +504,15 @@ public:
     // move went out, 1 on a failure (asserted, mostly logged).
     int MoveInDungeon(GOBJ_PLACE* pDest, GOBJ_PLACE* pPlace);
 
-    // Provided by GS50: the actions (+E8) and handlers (+128).
+    // AITacticsExtRoutine.cpp: the actions (+E8).
     int Act_5472A0(DWORD dwParam1, DWORD dwParam2);
     int Act_5473C0(DWORD dwParam1, DWORD dwParam2);
     int Act_547570(DWORD dwParam1, DWORD dwParam2);
     int Act_547860(DWORD dwParam1, DWORD dwParam2);
     int Act_5478F0(DWORD dwParam1, DWORD dwParam2);
     int Act_547AD0(DWORD dwParam1, DWORD dwParam2);
+    int Act_547C70(DWORD dwParam1, DWORD dwParam2);
+    int Act_547F40(DWORD dwParam1, DWORD dwParam2);
     int Act_548090(DWORD dwParam1, DWORD dwParam2);
     int Act_548120(DWORD dwParam1, DWORD dwParam2);
     int Act_5481A0(DWORD dwParam1, DWORD dwParam2);
@@ -508,15 +521,22 @@ public:
     int Act_5483C0(DWORD dwParam1, DWORD dwParam2);
     int Act_5484B0(DWORD dwParam1, DWORD dwParam2);
     int Act_5485B0(DWORD dwParam1, DWORD dwParam2);
+    int Act_5487B0(DWORD dwParam1, DWORD dwParam2);
+    int Act_5488B0(DWORD dwParam1, DWORD dwParam2);
     int Act_548950(DWORD dwParam1, DWORD dwParam2);
     int Act_5489B0(DWORD dwParam1, DWORD dwParam2);
+    int Act_548A30(DWORD dwParam1, DWORD dwParam2);
     int Act_548BE0(DWORD dwParam1, DWORD dwParam2);
+    int Act_549040(DWORD dwParam1, DWORD dwParam2);
     int Act_549460(DWORD dwParam1, DWORD dwParam2);
     int Act_5496C0(DWORD dwParam1, DWORD dwParam2);
     int Act_549970(DWORD dwParam1, DWORD dwParam2);
     int Act_549AC0(DWORD dwParam1, DWORD dwParam2);
+    int Act_549F80(DWORD dwParam1, DWORD dwParam2);
     int Act_54A440(DWORD dwParam1, DWORD dwParam2);
     int Act_54A570(DWORD dwParam1, DWORD dwParam2);
+    // AITacticsHandler.cpp: the scan handlers (+128; flags, result vector, object, range,
+    // best distance).
     int Handler_546330(DWORD dwParam1, DWORD dwParam2, DWORD dwParam3, DWORD dwParam4,
                        DWORD dwParam5);
     int Handler_546460(DWORD dwParam1, DWORD dwParam2, DWORD dwParam3, DWORD dwParam4,
