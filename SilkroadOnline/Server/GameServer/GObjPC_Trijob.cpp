@@ -1,0 +1,448 @@
+// GObjPC_Trijob.cpp: the job (trader / hunter / thief) requests of a player at the job NPCs
+// (part 42, 0xB0E1 .. 0xB0E6). The database work goes through AQ_Trijob (AQTrijob.h), its
+// answers through GObjPC_Query.cpp.
+
+#include <string>
+#include <string.h>
+
+#include "BSLib/BSDebug.h"
+#include "BSNet/Msg.h"
+#include "ServerFramework/ServerDataExtern.h"
+#include "ServerCommon/InstanceRecords.h"
+#include "GameServer/AQTrijob.h"
+#include "GameServer/BuyBackList.h"
+#include "GameServer/Game.h"
+#include "GameServer/GameServerExtern.h"
+#include "GameServer/GameWorldExtern.h"
+#include "GameServer/GItemExpendable.h"
+#include "GameServer/GObjChar.h"
+#include "GameServer/GObjPC.h"
+#include "GameServer/GObjPC_Jobs.h"
+#include "GameServer/GObjPC_Query.h"
+#include "GameServer/GObjPC_Requests.h"
+#include "GameServer/LogBuilder.h"
+
+// Provided by GS1: sub_404B60 (string in eax, message in ecx): a string of the message (WORD
+// length, characters).
+void Msg_ReadString(std::string* pstrOut, CMsg* pMsg);
+// Provided by GS57: sub_572340 (quest manager in eax): 1 refuses leaving the job (0x482E).
+int QuestManager_Sub572340(CGObjPC_QuestManager* pMgr);
+// Provided by GS80: sub_60E1E0 (block in esi) the reward the job holds for the player;
+// sub_60E200 (block in esi) clears it.
+DWORD TrijobBlock_GetReward(PC_TRIJOB_BLOCK* pBlock);
+void TrijobBlock_ClearReward(PC_TRIJOB_BLOCK* pBlock);
+
+namespace
+{
+
+const WORD MSG_TRIJOB_JOIN_ACK      = 0xB0E1;
+const WORD MSG_TRIJOB_LEAVE_ACK     = 0xB0E2;
+const WORD MSG_TRIJOB_NICKNAME_ACK  = 0xB0E3;
+const WORD MSG_TRIJOB_RANKING_ACK   = 0xB0E4;
+const WORD MSG_TRIJOB_REWARD_ACK    = 0xB0E5;
+const WORD MSG_TRIJOB_OLD_DATA_ACK  = 0xB0E6;
+
+// The interaction kinds of the job NPCs (GObjChar_HasInteraction): job types 1 .. 3.
+const BYTE INTERACTION_TRIJOB_FIRST = 20;
+
+const WORD TRIJOB_ERR_GOLD          = 0x4807;
+const WORD TRIJOB_ERR_INTERACTION   = 0x480F;
+const WORD TRIJOB_ERR_LEVEL         = 0x4819;
+const WORD TRIJOB_ERR_HAS_JOB       = 0x4820;
+const WORD TRIJOB_ERR_NO_JOB_STATE  = 0x4822;
+const WORD TRIJOB_ERR_NAME          = 0x4823;
+const WORD TRIJOB_ERR_SERVICE       = 0x4824;
+const WORD TRIJOB_ERR_TYPE          = 0x4828;
+const WORD TRIJOB_ERR_NO_REWARD     = 0x482A;
+const WORD TRIJOB_ERR_QUEST         = 0x482E;
+
+// The lowest level that may join a job; the fee is 5000 per level above it.
+const BYTE TRIJOB_MIN_LEVEL         = 20;
+const int  TRIJOB_JOIN_FEE          = 5000;
+// A new nick name costs 50000 per level when the player has one.
+const int  TRIJOB_RENAME_FEE        = 50000;
+// The length of a nick name (2 .. 12).
+const size_t TRIJOB_NAME_MIN        = 2;
+const size_t TRIJOB_NAME_MAX        = 12;
+// The job state slot 71 answers for a player in a job.
+const BYTE TRIJOB_JOB_STATE         = 4;
+// A player who leaves a hunter / thief job may not join for a week (timed job 2 / 2).
+const DWORD TRIJOB_REJOIN_DELAY     = 604800;
+
+// The ranking data of the reference data (CGameReferenceData +0x990 by job type for kind 0,
+// +0x9A0 for kind 1): the packet bytes of one ranking.
+struct TRIJOB_RANKING_DATA
+{
+    void*   pVtbl;          // +00
+    BYTE*   pData;          // +04
+    int     nPos;           // +08
+    int     nSize;          // +0C
+    int     nCapacity;      // +10
+};
+
+inline std::vector<TRIJOB_RANKING_DATA*>* RefData_TrijobRankings(CGameReferenceData* pRef,
+                                                                 int nOffset)
+{
+    return (std::vector<TRIJOB_RANKING_DATA*>*)((BYTE*)pRef + nOffset);
+}
+
+// The answer of the job request with the job data, posted with the flag; 2 when the job cannot be
+// built or posted.
+BOOL PostTrijobJob(CGObjPC* pPC, int nKind, const TRIJOB_JOB_DATA& data, int nPostFlag)
+{
+    AQ_Trijob* pJob = AQ_Trijob::Alloc();
+    if (!pJob->Init(pPC, nKind, data))
+    {
+        pJob->ReturnToPool();
+        return FALSE;
+    }
+    return GameDBJob_Post(pJob, nPostFlag);
+}
+
+void SendNickNameError(CGObjPC* pPC, WORD wError, BYTE byKind, const std::string& strName)
+{
+    CMsg* pAck = pPC->AllocMsgForPeer(MSG_TRIJOB_NICKNAME_ACK);
+    BYTE byFlag = 2;
+    pAck->WriteBytes(&byFlag, 1);
+    pAck->WriteBytes(&wError, 2);
+    pAck->WriteBytes(&byKind, 1);
+    *pAck << strName.c_str();
+    pPC->SendMsgToPeer(pAck);
+}
+
+void SendRankingError(CGObjPC* pPC, WORD wError, BYTE byType, BYTE byKind)
+{
+    CMsg* pAck = pPC->AllocMsgForPeer(MSG_TRIJOB_RANKING_ACK);
+    BYTE byFlag = 2;
+    pAck->WriteBytes(&byFlag, 1);
+    pAck->WriteBytes(&wError, 2);
+    pAck->WriteBytes(&byType, 1);
+    pAck->WriteBytes(&byKind, 1);
+    pPC->SendMsgToPeer(pAck);
+}
+
+void SendRewardError(CGObjPC* pPC, WORD wError, BYTE byOp)
+{
+    CMsg* pAck = pPC->AllocMsgForPeer(MSG_TRIJOB_REWARD_ACK);
+    BYTE byFlag = 2;
+    pAck->WriteBytes(&byFlag, 1);
+    pAck->WriteBytes(&wError, 2);
+    pAck->WriteBytes(&byOp, 1);
+    pPC->SendMsgToPeer(pAck);
+}
+
+} // namespace
+
+// The NPC ID and the job type (1 .. 3) are read. A player from level 20 without a job, with the
+// fee of 5000 x (level - 20) and without the rejoin delay joins: a trader through
+// _InsertCharTrijobSafeTradeData (kind 6, posted with 1), the others through
+// _QueryOldTrijobInfo (kind 0, posted with 0). Only byte 0 of the job data is set.
+void GObjPC_OnTrijobJoinReq(CGObjPC* pPC, CMsg* pMsg)
+{
+    DWORD dwTargetID = pMsg->ReadForwardOnly<DWORD>();
+    BYTE byType = pMsg->ReadForwardOnly<BYTE>();
+    CGObjChar* pNPC = NULL;
+    if (GObjPC_FindInteractionNPC(pPC, &pNPC, dwTargetID) != 1)
+    {
+        GObjPC_SendError(pPC, MSG_TRIJOB_JOIN_ACK, 3);
+        return;
+    }
+    BYTE byInteraction;
+    switch (byType)
+    {
+    case 1:
+    case 2:
+    case 3:
+        byInteraction = (BYTE)(INTERACTION_TRIJOB_FIRST + byType - 1);
+        break;
+    default:
+        GObjPC_SendError(pPC, MSG_TRIJOB_JOIN_ACK, TRIJOB_ERR_TYPE);
+        return;
+    }
+    if (!GObjChar_HasInteraction(pNPC, byInteraction))
+    {
+        GObjPC_SendError(pPC, MSG_TRIJOB_JOIN_ACK, TRIJOB_ERR_INTERACTION);
+        return;
+    }
+    if (pPC->GetLevel() < TRIJOB_MIN_LEVEL)
+    {
+        GObjPC_SendError(pPC, MSG_TRIJOB_JOIN_ACK, TRIJOB_ERR_LEVEL);
+        return;
+    }
+    if (TrijobBlock_GetType(&pPC->m_Trijob))
+    {
+        GObjPC_SendError(pPC, MSG_TRIJOB_JOIN_ACK, TRIJOB_ERR_HAS_JOB);
+        return;
+    }
+    CInstancePC* pRecord = (CInstancePC*)pPC->m_pRecord;
+    if (pRecord->RemainGold < (__int64)(TRIJOB_JOIN_FEE * (pPC->GetLevel() - TRIJOB_MIN_LEVEL)))
+    {
+        GObjPC_SendError(pPC, MSG_TRIJOB_JOIN_ACK, TRIJOB_ERR_GOLD);
+        return;
+    }
+    if (GObjServiceSet_HasEntry((GOBJ_SERVICE_SET*)&pPC->m_TimedJobMgr, 2, 2) == 1)
+    {
+        GObjPC_SendError(pPC, MSG_TRIJOB_JOIN_ACK, TRIJOB_ERR_SERVICE);
+        return;
+    }
+    TRIJOB_JOB_DATA data;
+    data.byValue = byType;
+    BOOL bPosted;
+    if (byType == 1)
+        bPosted = PostTrijobJob(pPC, TRIJOB_INSERT_SAFE_TRADE, data, 1);
+    else
+        bPosted = PostTrijobJob(pPC, TRIJOB_QUERY_OLD_INFO, data, 0);
+    if (!bPosted)
+        GObjPC_SendError(pPC, MSG_TRIJOB_JOIN_ACK, 2);
+}
+
+// The NPC ID is read; the player leaves his job at its NPC. A trader leaves through
+// _DeleteCharTrijobSafeTradeData (kind 7); a hunter / thief at once with the rejoin delay, the
+// save and {1}.
+void GObjPC_OnTrijobLeaveReq(CGObjPC* pPC, CMsg* pMsg)
+{
+    DWORD dwTargetID = pMsg->ReadForwardOnly<DWORD>();
+    CGObjChar* pNPC = NULL;
+    if (GObjPC_FindInteractionNPC(pPC, &pNPC, dwTargetID) != 1)
+    {
+        GObjPC_SendError(pPC, MSG_TRIJOB_LEAVE_ACK, 3);
+        return;
+    }
+    BYTE byType = TrijobBlock_GetType(&pPC->m_Trijob);
+    if (byType < 1 || byType > 3)
+    {
+        GObjPC_SendError(pPC, MSG_TRIJOB_LEAVE_ACK, TRIJOB_ERR_TYPE);
+        return;
+    }
+    if (!GObjChar_HasInteraction(pNPC, (BYTE)(INTERACTION_TRIJOB_FIRST + byType - 1)))
+    {
+        GObjPC_SendError(pPC, MSG_TRIJOB_LEAVE_ACK, TRIJOB_ERR_INTERACTION);
+        return;
+    }
+    if (pPC->GetJobState() != TRIJOB_JOB_STATE)
+    {
+        GObjPC_SendError(pPC, MSG_TRIJOB_LEAVE_ACK, TRIJOB_ERR_NO_JOB_STATE);
+        return;
+    }
+    if (QuestManager_Sub572340(&pPC->m_QuestManager) == 1)
+    {
+        GObjPC_SendError(pPC, MSG_TRIJOB_LEAVE_ACK, TRIJOB_ERR_QUEST);
+        return;
+    }
+    if (TrijobBlock_GetType(&pPC->m_Trijob) == 1)
+    {
+        TRIJOB_JOB_DATA data;
+        data.byValue = TrijobBlock_GetType(&pPC->m_Trijob);
+        if (!PostTrijobJob(pPC, TRIJOB_DELETE_SAFE_TRADE, data, 0))
+            GObjPC_SendError(pPC, MSG_TRIJOB_LEAVE_ACK, 2);
+        return;
+    }
+    GObjPC_RegisterTimedJob(pPC, 2, 2, TRIJOB_REJOIN_DELAY, 0, 0, 0, 0, 0, 0, 0);
+    TrijobBlock_Sub60DB70(&pPC->m_Trijob);
+    // byte_AE07FC: the empty text.
+    GObj_PassTextToRecord("", pPC);
+    pPC->BackupData(0x480, 0);
+    CMsg* pAck = pPC->AllocMsgForPeer(MSG_TRIJOB_LEAVE_ACK);
+    BYTE byOk = 1;
+    pAck->WriteBytes(&byOk, 1);
+    pPC->SendMsgToPeer(pAck);
+}
+
+// The NPC ID, the kind and the nick name are read. Kind 0 asks whether the name may be taken
+// (_CanAssignThisNickName, kind 1), kind 1 takes it (_AssignNickName, kind 2; 2 .. 12
+// characters, 50000 x level gold when the player has a nick name). Both are posted with 1. An
+// error answers {2, error, kind, name}.
+void GObjPC_OnTrijobNickNameReq(CGObjPC* pPC, CMsg* pMsg)
+{
+    DWORD dwTargetID = pMsg->ReadForwardOnly<DWORD>();
+    BYTE byKind = pMsg->ReadForwardOnly<BYTE>();
+    std::string strName;
+    Msg_ReadString(&strName, pMsg);
+    CGObjChar* pNPC = NULL;
+    if (GObjPC_FindInteractionNPC(pPC, &pNPC, dwTargetID) != 1)
+    {
+        SendNickNameError(pPC, 3, byKind, strName);
+        return;
+    }
+    BYTE byType = TrijobBlock_GetType(&pPC->m_Trijob);
+    if (byType < 1 || byType > 3)
+    {
+        SendNickNameError(pPC, TRIJOB_ERR_TYPE, byKind, strName);
+        return;
+    }
+    if (!GObjChar_HasInteraction(pNPC, (BYTE)(INTERACTION_TRIJOB_FIRST + byType - 1)))
+    {
+        SendNickNameError(pPC, TRIJOB_ERR_INTERACTION, byKind, strName);
+        return;
+    }
+    if (pPC->GetJobState() != TRIJOB_JOB_STATE)
+    {
+        SendNickNameError(pPC, TRIJOB_ERR_NO_JOB_STATE, byKind, strName);
+        return;
+    }
+    if (!g_pGame)
+        BSAssertFail();
+    if (!g_pGame->IsValidCharName(strName))
+    {
+        SendNickNameError(pPC, TRIJOB_ERR_NAME, byKind, strName);
+        return;
+    }
+    int nJobKind = TRIJOB_ASSIGN_NICKNAME;
+    if (!byKind)
+    {
+        nJobKind = TRIJOB_CAN_ASSIGN_NICKNAME;
+    }
+    else if (byKind == 1)
+    {
+        if (strName.size() > TRIJOB_NAME_MAX || strName.size() < TRIJOB_NAME_MIN)
+        {
+            SendNickNameError(pPC, TRIJOB_ERR_NAME, byKind, strName);
+            return;
+        }
+        CInstancePC* pRecord = (CInstancePC*)pPC->m_pRecord;
+        if (lstrlenA(pPC->GetNickName()) > 0 &&
+            pRecord->RemainGold < (__int64)(TRIJOB_RENAME_FEE * pPC->GetLevel()))
+        {
+            SendNickNameError(pPC, TRIJOB_ERR_GOLD, byKind, strName);
+            return;
+        }
+    }
+    else
+    {
+        SendNickNameError(pPC, TRIJOB_ERR_INTERACTION, byKind, strName);
+        return;
+    }
+    char szName[0x40];
+    // BUG(GS-830): kind 0 does not limit the name length; strcpy_s fails on 64 characters.
+    strcpy_s(szName, sizeof(szName), strName.c_str());
+    TRIJOB_JOB_DATA data;
+    memcpy(&data, szName, sizeof(data));
+    if (!PostTrijobJob(pPC, nJobKind, data, 1))
+        SendNickNameError(pPC, 2, byKind, strName);
+}
+
+// The NPC ID, the job type (1 .. 3) and the kind (0, 1) are read; the ranking data of the
+// reference data is answered {1, type, kind, the bytes}.
+void GObjPC_OnTrijobRankingReq(CGObjPC* pPC, CMsg* pMsg)
+{
+    DWORD dwTargetID = pMsg->ReadForwardOnly<DWORD>();
+    BYTE byType = pMsg->ReadForwardOnly<BYTE>();
+    BYTE byKind = pMsg->ReadForwardOnly<BYTE>();
+    CGObjChar* pNPC = NULL;
+    if (GObjPC_FindInteractionNPC(pPC, &pNPC, dwTargetID) != 1)
+    {
+        SendRankingError(pPC, 3, byType, byKind);
+        return;
+    }
+    if (!byType || byType > 3)
+    {
+        SendRankingError(pPC, TRIJOB_ERR_TYPE, byType, byKind);
+        return;
+    }
+    TRIJOB_RANKING_DATA* pData;
+    if (!byKind)
+    {
+        pData = RefData_TrijobRankings(GetSingleton_CGameReferenceData(), 0x990)->at(byType - 1);
+    }
+    else if (byKind == 1)
+    {
+        pData = RefData_TrijobRankings(GetSingleton_CGameReferenceData(), 0x9A0)->at(byType - 1);
+    }
+    else
+    {
+        SendRankingError(pPC, TRIJOB_ERR_INTERACTION, byType, byKind);
+        return;
+    }
+    pData->nPos = 0;
+    CMsg* pAck = pPC->AllocMsgForPeer(MSG_TRIJOB_RANKING_ACK);
+    BYTE byOk = 1;
+    pAck->WriteBytes(&byOk, 1);
+    pAck->WriteBytes(&byType, 1);
+    pAck->WriteBytes(&byKind, 1);
+    int nPos = pData->nPos;
+    int nSize = pData->nSize;
+    if (nPos < 0 || nPos >= pData->nCapacity)
+        BSAssertFail();
+    pAck->WriteBytes(pData->pData + nPos, (WORD)nSize);
+    pPC->SendMsgToPeer(pAck);
+}
+
+// The NPC ID and the operation are read. A hunter / thief sees the reward of his job (op 0,
+// {1, 0, reward}) or takes it as gold (op 1, {1, 1, reward}, the save and the log 96).
+void GObjPC_OnTrijobRewardReq(CGObjPC* pPC, CMsg* pMsg)
+{
+    DWORD dwTargetID = pMsg->ReadForwardOnly<DWORD>();
+    BYTE byOp = pMsg->ReadForwardOnly<BYTE>();
+    CGObjChar* pNPC = NULL;
+    if (GObjPC_FindInteractionNPC(pPC, &pNPC, dwTargetID) != 1)
+    {
+        SendRewardError(pPC, 3, byOp);
+        return;
+    }
+    BYTE byInteraction;
+    switch (TrijobBlock_GetType(&pPC->m_Trijob))
+    {
+    case 2:
+        byInteraction = 21;
+        break;
+    case 3:
+        byInteraction = 22;
+        break;
+    default:
+        SendRewardError(pPC, TRIJOB_ERR_TYPE, byOp);
+        return;
+    }
+    if (!GObjChar_HasInteraction(pNPC, byInteraction))
+    {
+        SendRewardError(pPC, TRIJOB_ERR_INTERACTION, byOp);
+        return;
+    }
+    if (!byOp)
+    {
+        DWORD dwReward = TrijobBlock_GetReward(&pPC->m_Trijob);
+        CMsg* pAck = pPC->AllocMsgForPeer(MSG_TRIJOB_REWARD_ACK);
+        BYTE byOk = 1;
+        pAck->WriteBytes(&byOk, 1);
+        pAck->WriteBytes(&byOp, 1);
+        pAck->WriteBytes(&dwReward, 4);
+        pPC->SendMsgToPeer(pAck);
+        return;
+    }
+    if (byOp != 1)
+    {
+        SendRewardError(pPC, TRIJOB_ERR_INTERACTION, byOp);
+        return;
+    }
+    DWORD dwReward = TrijobBlock_GetReward(&pPC->m_Trijob);
+    if (!dwReward)
+    {
+        SendRewardError(pPC, TRIJOB_ERR_NO_REWARD, byOp);
+        return;
+    }
+    pPC->OffsetGold((__int64)dwReward, 12, 1, 0);
+    TrijobBlock_ClearReward(&pPC->m_Trijob);
+    CMsg* pAck = pPC->AllocMsgForPeer(MSG_TRIJOB_REWARD_ACK);
+    BYTE byOk = 1;
+    pAck->WriteBytes(&byOk, 1);
+    pAck->WriteBytes(&byOp, 1);
+    pAck->WriteBytes(&dwReward, 4);
+    pPC->SendMsgToPeer(pAck);
+    pPC->BackupData(0x480, 0);
+    GetSingleton_CLogBuilder()->LogChar(NULL, pPC, 0x60, dwReward, 0);
+}
+
+// The NPC ID is read; the old jobs of the player are queried (_GetOldTrijobData, kind 5).
+void GObjPC_OnTrijobOldDataReq(CGObjPC* pPC, CMsg* pMsg)
+{
+    DWORD dwTargetID = pMsg->ReadForwardOnly<DWORD>();
+    CGObjChar* pNPC = NULL;
+    if (GObjPC_FindInteractionNPC(pPC, &pNPC, dwTargetID) != 1)
+    {
+        GObjPC_SendError(pPC, MSG_TRIJOB_OLD_DATA_ACK, 3);
+        return;
+    }
+    TRIJOB_JOB_DATA data;
+    memset(&data, 0, sizeof(data));
+    if (!PostTrijobJob(pPC, TRIJOB_GET_OLD_DATA, data, 0))
+        GObjPC_SendError(pPC, MSG_TRIJOB_OLD_DATA_ACK, 2);
+}

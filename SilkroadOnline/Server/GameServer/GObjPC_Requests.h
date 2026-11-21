@@ -110,3 +110,24 @@ void GObjPC_OnPetOptionReq(CGObjPC* pPC, CMsg* pMsg);
 void GObjPC_OnCOSReleaseReq(CGObjPC* pPC, CMsg* pMsg);
 // sub_511F40 (__thiscall player): the cart is sold to an NPC (0xB0C7).
 void GObjPC_OnCOSSellReq(CGObjPC* pPC, CMsg* pMsg);
+
+// ---------------------------------------------------------------------------------------------
+// GObjPC_Trijob.cpp (part 42): the job requests at the job NPCs.
+
+// sub_5120F0 / sub_5122B0 / sub_512540 / sub_512C20 / sub_512E70 / sub_513190 (__thiscall
+// player): join a job (0xB0E1), leave it (0xB0E2), the nick name (0xB0E3), the ranking
+// (0xB0E4), the reward (0xB0E5) and the old jobs (0xB0E6).
+void GObjPC_OnTrijobJoinReq(CGObjPC* pPC, CMsg* pMsg);
+void GObjPC_OnTrijobLeaveReq(CGObjPC* pPC, CMsg* pMsg);
+void GObjPC_OnTrijobNickNameReq(CGObjPC* pPC, CMsg* pMsg);
+void GObjPC_OnTrijobRankingReq(CGObjPC* pPC, CMsg* pMsg);
+void GObjPC_OnTrijobRewardReq(CGObjPC* pPC, CMsg* pMsg);
+void GObjPC_OnTrijobOldDataReq(CGObjPC* pPC, CMsg* pMsg);
+
+// ---------------------------------------------------------------------------------------------
+// GObjPC_NPCService.cpp (part 42)
+
+// sub_513250 (__thiscall player): the repair requests 0x703E / 0x703F (0xB03E / 0xB03F).
+void GObjPC_OnRepairReq(CGObjPC* pPC, CMsg* pMsg);
+// sub_513410 (__thiscall player): the NPC becomes the designated return point (0xB059).
+void GObjPC_OnDesignateReq(CGObjPC* pPC, CMsg* pMsg);
