@@ -94,7 +94,8 @@ const GOBJ_PARAM_VALUE* GObjChar_FindParamValue(CGObjChar* pChar, DWORD dwID);
 // sub_4B3740 (ID in eax, the block +0x1EC of the character in edi; GParamKeeper.cpp): a value of
 // the parameter keeper.
 float GObjChar_GetRefParam(CGObjChar* pChar, DWORD dwID);
-// sub_5237A0 (character in ecx, one argument).
+// sub_5237A0 (character in ecx, one argument; GObjPC_Trijob.cpp): the trijob value of the
+// character when nValue is not 0, else 0.
 BYTE GObjChar_Sub5237A0(CGObjChar* pChar, int nValue);
 // sub_4A86A0 (__stdcall): the character gets the amount back (flag 0x40 from the absorb
 // formula).

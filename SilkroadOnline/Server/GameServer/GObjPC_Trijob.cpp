@@ -20,7 +20,9 @@
 #include "GameServer/GameExtern.h"
 #include "GameServer/GameInstance.h"       // GameReferenceData_FindWorldRef
 #include "GameServer/MainProcess.h"
+#include "GameServer/GObjCOS.h"             // GObjPC_GetTrijobValue
 #include "GameServer/GObjChar.h"
+#include "GameServer/GObjExtern.h"          // GObjChar_Sub5237A0
 #include "GameServer/GObjPC.h"
 #include "GameServer/GObjPC_Jobs.h"
 #include "GameServer/GObjPC_Query.h"
@@ -721,4 +723,45 @@ void GObjPC_OnAssociationReputationReq(CGObjPC* pPC, CMsg* /*pMsg*/)
     pAck->WriteBytes(&repSecond.dw0C, 4);
     pAck->WriteBytes(&repSecond.dw10, 4);
     pPC->SendMsgToPeer(pAck);
+}
+
+// ---------------------------------------------------------------------------------------------
+// The trader state (part 44)
+
+namespace
+{
+
+const WORD MSG_TRADER_STATE         = 0x30E8;
+
+// sub_523810 (player in esi, value pushed): 0x30E8 {value} to the player; slot 402 of its COS.
+void SendTraderState(CGObjPC* pPC, BYTE byValue)
+{
+    CMsg* pMsg = pPC->AllocMsgForPeer(MSG_TRADER_STATE);
+    pMsg->WriteBytes(&byValue, 1);
+    pPC->SendMsgToPeer(pMsg);
+    pPC->m_COSManager.SendOwnerState(4);
+}
+
+} // namespace
+
+BYTE GObjChar_Sub5237A0(CGObjChar* pChar, int nValue)
+{
+    if (nValue)
+        return GObjPC_GetTrijobValue(pChar);
+    return 0;
+}
+
+void GObjPC_UpdateTraderState(CGObjPC* pPC, int nMode, BYTE byFlag)
+{
+    if (!nMode)
+        return;
+    BYTE byValue = GObjChar_Sub5237A0(pPC, nMode);
+    if (byFlag == byValue)
+        return;
+    SendTraderState(pPC, byValue);
+    if (byValue != 1 && pPC)
+    {
+        TrijobBlock_SetTraderValue20(&pPC->m_Trijob, 0);
+        GObjPC_SendTrijobState(pPC, 0x40);
+    }
 }
