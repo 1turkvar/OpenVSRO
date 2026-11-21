@@ -25,6 +25,7 @@
 #include "GameServer/AQGameJobs.h"
 #include "GameServer/GMsgFilter.h"
 #include "GameServer/GObjCOS.h"             // CGObjCOS::Despawn (the cart, slot 219)
+#include "GameServer/GObjEventZone.h"       // CGObjEventZone::GetZoneState (slot 307)
 #include "GameServer/GObjExtern.h"
 #include "GameServer/GObjPC.h"
 #include "GameServer/GStorageOP.h"
@@ -1615,7 +1616,8 @@ int CGObjChar::UseTeleport(const DWORD* pTarget, int nFlag)
     if (!g_pGame)
         BSAssertFail();
     CGObj* pObj = Game_FindListBObject((const DWORD*)&pos, pTarget[0]);
-    if (pObj && pObj->IsEventZone() == 1 && ((CGObjChar*)pObj)->DieInSiege() == 1)
+    // Slot 307 of an event zone: its state (1 closed, 2 open).
+    if (pObj && pObj->IsEventZone() == 1 && ((CGObjEventZone*)pObj)->GetZoneState() == 1)
     {
         StopMove(GetMoveAngle(), 1);
         return 1;
