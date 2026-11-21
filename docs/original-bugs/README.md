@@ -431,3 +431,8 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [GS-875](GS-875.md) | SR_GameServer storage | wrong | The silk mall lookup uses lower_bound without a key check; an unregistered shop group buys from the next group |
 | [GS-876](GS-876.md) | SR_GameServer storage | crash | Storage ops 0x19, 0x1C, 0x25, 0x26, 0x29 and 0x2C..0x35 call an empty table entry |
 | [GS-877](GS-877.md) | SR_GameServer storage | wrong | A failed 0x20 / 0x21 post rolls back the chest gold instead of the guild chest gold |
+| [GS-890](GS-890.md) | SR_GameServer combat | minor | The player's slot 307 trade-state switch has no case for the open market search |
+| [GS-891](GS-891.md) | SR_GameServer combat | wrong | The NPC damage map uses lower_bound without a key check; damage goes to another attacker |
+| [GS-892](GS-892.md) | SR_GameServer combat | crash | The siege structure's slot 318 calls IsPC on a NULL attacker |
+| [GS-893](GS-893.md) | SR_GameServer combat | wrong | The self-defence map test uses lower_bound != end and skips the PK limits for the wrong players |
+| [GS-894](GS-894.md) | SR_GameServer combat | minor | The COS refuses an out-of-sight target without writing the error code |
