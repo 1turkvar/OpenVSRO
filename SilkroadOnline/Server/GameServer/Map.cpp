@@ -320,6 +320,7 @@ void CMap::OnTimeChanged(BOOL bForced)
             Region_WriteTime(it->second, 1, pMsg);
         pMsg->m_wReadPos = pMsg->m_wWritePos;
         g_pBSNet->ReleaseMsg(pMsg);
+        // BUG(GS-910): the reference count is read after the message went back to the pool.
         if (pMsg->m_lRefCount)
             BSAssertFail();
         return;
