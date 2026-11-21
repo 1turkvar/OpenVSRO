@@ -9050,3 +9050,15 @@ SR_GameServer	0x54c5b0	sub_54C5B0	CGameAI::FindHive
 SR_GameServer	0x54c640	sub_54C640	GameAI_AllocCmdMsg
 SR_GameServer	0x54c660	sub_54C660	GameAI_ReleaseCmdMsg
 SR_GameServer	0x54c6a0	sub_54C6A0	GameAI_AllocAIMsg
+SR_GameServer	0x54c6e0	sub_54C6E0	CGameAI::OnSchedule
+SR_GameServer	0x54c8c0	sub_54C8C0	CGameAI::CreateInstanceHiveSlots
+SR_GameServer	0x54cb30	sub_54CB30	AI::CRefClassFactory<T>::Free
+SR_GameServer	0x54d4f0	sub_54D4F0	AI::CInstancePool<T>::CInstancePool
+SR_GameServer	0x54d560	CInstancePool_CTactics_AI_AI::dtor	AI::CInstancePool<T>::~CInstancePool
+SR_GameServer	0x54d5e0	sub_54D5E0	AI::CInstancePool<T>::Initialize
+SR_GameServer	0x54d700	sub_54D700	AI::CInstancePool<T>::Clear
+SR_GameServer	0x54d770	sub_54D770	AI::CInstancePool<T>::Free
+SR_GameServer	0x54d9e0	sub_54D9E0	AI::CRefClassFactory<T>::CRefClassFactory
+SR_GameServer	0x54da70	CRefClassFactory_CAIMsg_AI_AI::dtor	AI::CRefClassFactory<T>::~CRefClassFactory
+SR_GameServer	0x54daf0	sub_54DAF0	AI::CRefClassFactory<T>::Alloc
+SR_GameServer	0x54f0a0	sub_54F0A0	AI::CRefClassFactory<T>::Initialize
