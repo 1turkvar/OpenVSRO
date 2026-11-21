@@ -376,9 +376,12 @@ void Game_RemovePCName2(const char* pszName, CGame* pGame)
         pGame->m_mapPCByName2.erase(it);
 }
 
-DWORD PackBytes3Dword(const BYTE* pData)
+unsigned __int64 PackBytes3Dword(const BYTE* pData)
 {
-    return pData[0] | ((pData[1] | ((pData[2] | (*(const DWORD*)(pData + 4) << 8)) << 8)) << 8);
+    unsigned __int64 n = *(const DWORD*)(pData + 4);
+    n = (n << 8) | pData[2];
+    n = (n << 8) | pData[1];
+    return (n << 8) | pData[0];
 }
 
 BOOL ShopGoods_IsSingleScrap(const void* pGoods)

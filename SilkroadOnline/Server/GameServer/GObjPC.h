@@ -620,8 +620,8 @@ void Game_AddPCName2(const char* pszName, CGame* pGame, CGObjPC* pPC);
 // sub_4DDFC0 (name in edx, game in edi; sub_4E73D0): the name out of the second name map.
 void Game_RemovePCName2(const char* pszName, CGame* pGame);
 // sub_4DE0A0 (__thiscall; sub_4EDD20): bytes 0 / 1 / 2 and the DWORD +4 (shifted by 24) as one
-// DWORD.
-DWORD PackBytes3Dword(const BYTE* pData);
+// 64-bit value (edx:eax).
+unsigned __int64 PackBytes3Dword(const BYTE* pData);
 // sub_4DE0F0 (goods in eax; sub_4E73D0, sub_617A50): the package item of the shop goods (+04)
 // has exactly one scrap.
 BOOL ShopGoods_IsSingleScrap(const void* pGoods);

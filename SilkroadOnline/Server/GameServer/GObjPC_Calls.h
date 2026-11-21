@@ -148,6 +148,24 @@ BOOL BindingOptionList_Sub6AD800(void* pList);
 // a new item record.
 class CInstanceItem;
 void GameReferenceData_RollMagicOptions(CGameReferenceData* pRef, CInstanceItem* pRecord);
+// GS38: sub_4F8E90 (values in eax): the values a gacha capsule gives (dwFlags bit 0 the
+// variance, 1 the magic parameters, 2 the plus, 3 the data) cleared; GS123: sub_725720 (record
+// in esi, values pushed; the reference data asserted by the caller): they go into the record.
+struct PC_ITEM_MUTATION
+{
+    DWORD       dwFlags;            // +00
+    BYTE        byOptLevel;         // +04
+    __int64     nVariance;          // +08
+    DWORD       dwData;             // +10
+    BYTE        byMagParamNum;      // +14
+    __int64     anMagParam[12];     // +18
+};
+C_ASSERT(FIELD_OFFSET(PC_ITEM_MUTATION, nVariance) == 0x08);
+C_ASSERT(FIELD_OFFSET(PC_ITEM_MUTATION, dwData) == 0x10);
+C_ASSERT(FIELD_OFFSET(PC_ITEM_MUTATION, anMagParam) == 0x18);
+C_ASSERT(sizeof(PC_ITEM_MUTATION) == 0x78);
+void ItemMutation_Init(PC_ITEM_MUTATION* pMutation);
+void ItemMutation_Apply(CInstanceItem* pRecord, const PC_ITEM_MUTATION* pMutation);
 // GS63: sub_59E650 (block in eax, TypeID pushed): the mastery skill of the weapon TypeID;
 // sub_59E770 (skill in eax, block in edi): its level.
 class CSkillData;
@@ -174,6 +192,12 @@ int GObjPC_ReloadAmmo(CGItem* pAmmo, CGObjPC* pPC);
 BOOL GObjPC_MountCOS(WORD* pwResult, CGObjPC* pPC);
 BOOL GObjPC_DismountCOS(WORD* pwResult, CGObjPC* pPC);
 BOOL GObjChar_HasCartAndJobState1(CGObjChar* pChar);
+// sub_4EF8B0 (__stdcall; sub_4ED910, sub_4EDD20) / sub_4EDF80 (capsule in eax, player in edi,
+// request pushed; sub_4E73D0) (GObjPC_Gacha.cpp). sub_4ED910 / sub_4EDD20 are GObjPC_Sub4ED910
+// / GObjPC_ExchangeGachaItem (GObjNPCNPC.h).
+BOOL GObjPC_SaveMutatedItem(CGObjPC* pPC, BYTE bySlot, BYTE byFlags, DWORD dw28, WORD w50,
+                            DWORD dw54);
+void GObjPC_SendGachaNotice(CGItem* pItem, CGObjPC* pPC, const BYTE* pRequest);
 // sub_4F0540 (player in eax; CGObjPC::vf214, sub_4F0420, sub_5107C0; GObjPC_Talk.cpp). sub_4F0420
 // is GObjPC_ShowTalkMenu (GObjChar.h).
 void GObjPC_ClearTalkMenu(CGObjPC* pPC);
