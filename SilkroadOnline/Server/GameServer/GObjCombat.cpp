@@ -41,27 +41,37 @@ namespace
 {
 
 // The damage notice (0x3058): the game ID of the hit character and the damage.
-void SendDamageNotice(CGObjChar* pTo, CGObjChar* pChar, int nDamage)
+BOOL SendDamageNotice(CGObjChar* pTo, CGObjChar* pChar, int nDamage)
 {
     CMsg* pMsg = pTo->AllocMsgForPeer(0x3058);
     pMsg->WriteBytes(&pChar->m_dwGameID, 4);
     pMsg->WriteBytes(&nDamage, 4);
-    pTo->SendMsgToPeer(pMsg);
+    return pTo->SendMsgToPeer(pMsg);
 }
 
 // The common start of CGObjChar slots 317 / 318: HP down, the last attacker, the notices and
 // the attacker's slot 322. TRUE when the hit killed the character (it had HP before).
+// *pnLast is what the original has in eax at the end (slot 317 returns it when the hit did not
+// kill): the damage, the result of the HP change, the HP, IsChar / IsPC or the notice's send;
+// after the attacker's slot 322 (void here) 0.
 BOOL ApplyDamage(CGObjChar* pChar, CGObjChar* pAttacker, int nDamage, WORD wHitKind,
-                 BYTE* pHitInfo)
+                 BYTE* pHitInfo, int* pnLast)
 {
+    int nLast = nDamage;
     if (nDamage > 0)
-        pChar->OffsetHPMP(-nDamage, 0, wHitKind);                       // sub_4A87D0
+        nLast = pChar->OffsetHPMP(-nDamage, 0, wHitKind);               // sub_4A87D0
     BOOL bHadHP = pChar->m_nLastHP != 0;
     pChar->m_dwLastAttackerID = 0;
     BOOL bKilled = 0;
-    if (bHadHP && pChar->GetCurHP() <= 0)
-        bKilled = 1;
-    if (pAttacker && pAttacker->IsChar())
+    if (bHadHP)
+    {
+        nLast = pChar->GetCurHP();
+        if (nLast <= 0)
+            bKilled = 1;
+    }
+    if (pAttacker)
+        nLast = pAttacker->IsChar();
+    if (pAttacker && nLast)
     {
         if (pHitInfo && wHitKind == 2)
         {
@@ -77,11 +87,15 @@ BOOL ApplyDamage(CGObjChar* pChar, CGObjChar* pAttacker, int nDamage, WORD wHitK
         }
         pChar->m_dwLastAttackerID = pAttacker->m_dwGameID;
         pAttacker->OnDamageDealt((DWORD)pChar, bKilled, (DWORD)pHitInfo);
+        nLast = 0;
     }
-    else if (wHitKind == 2 && pChar->IsPC())
+    else if (wHitKind == 2)
     {
-        SendDamageNotice(pChar, pChar, nDamage);
+        nLast = pChar->IsPC();
+        if (nLast)
+            nLast = SendDamageNotice(pChar, pChar, nDamage);
     }
+    *pnLast = nLast;
     return bKilled;
 }
 
@@ -142,12 +156,18 @@ void ReleaseFromOwner(CGObjCOS* pCOS, BYTE byOperation, DWORD dw10, DWORD dw14, 
     pCOS->m_pOwner = NULL;
 }
 
-// The record ID of a dead COS is cleared (asserted when the table is not updatable).
-void ClearCOSRecordID(CGObjCOS* pCOS)
+// The record ID of a dead COS is cleared (asserted when the table is not updatable). Returns
+// nLast, or the assert's result (slot 306 ends with a jump to it).
+int ClearCOSRecordID(CGObjCOS* pCOS, int nLast)
 {
     CInstanceCOS* pRecord = (CInstanceCOS*)pCOS->m_pRecord;
     if (pRecord->ID)
+    {
+        if (!(CInstanceCOS::s_TableInfo.m_dwFlags & DBTABLE_UPDATE))
+            return BSAssertFail();
         DBRecord_SetColumn(pRecord, CInstanceCOS::s_TableInfo, pRecord->ID, 0, 0);
+    }
+    return nLast;
 }
 
 // The siege structure death of slots 306 / 307 after the state check: the state and the
@@ -189,8 +209,10 @@ void SiegeStructStop(CGObjSiegeStruct* pStruct)
 } // namespace
 
 // ---------------------------------------------------------------------------------------------
-// The death slots (306 default, 307 siege). The originals return what their last call leaves
-// in eax; 0 here.
+// The death slots (306 default, 307 siege). The originals are void-like: they return what their
+// last call leaves in eax. That value is returned where the call has one here; after a call
+// that is void here (StopActions, BreakMobLink, SendRemovedToOwner) 0. A dead character (life
+// state 2) leaves GetLifeState's eax: the high bytes of a pointer and the state; 0 here.
 
 // CGObjChar::vf306 (0x529DE0): despawned, the death handler, the command source of a
 // non-player; a player raises event 25, a monster breaks its pair link.
@@ -209,6 +231,7 @@ int CGObjChar::DieDefault()
         RaiseEvent2(25, 0, this);
     if (IsMonster() && GObjMob_Sub4C2700(this))
         ((CGObjMob*)this)->BreakMobLink((int)Game_FindObjectByID(m_dwLastAttackerID));
+    // IsMonster or sub_4C2700 is 0 when BreakMobLink is not called.
     return 0;
 }
 
@@ -230,15 +253,15 @@ int CGObjChar::DieInSiege()
 // CGObjCOS::vf306 (0x52A000, also the cart): log 101 (the last attacker, the RefObjID).
 int CGObjCOS::DieDefault()
 {
-    CGObjChar::DieDefault();
+    int nLast = CGObjChar::DieDefault();
     if (m_pOwner)
     {
         GetSingleton_CLogBuilder();
         DWORD dwRefObjID = GetRefObjID();
         ReleaseFromOwner(this, 101, m_dwLastAttackerID, dwRefObjID, 1);
+        nLast = 0;
     }
-    ClearCOSRecordID(this);
-    return 0;
+    return ClearCOSRecordID(this, nLast);
 }
 
 // CGObjCOS::vf307 (0x52D1B0): the owner first, then CGObjChar's.
@@ -250,7 +273,7 @@ int CGObjCOS::DieInSiege()
         DWORD dwRefObjID = GetRefObjID();
         ReleaseFromOwner(this, 101, m_dwLastAttackerID, dwRefObjID, 1);
     }
-    ClearCOSRecordID(this);
+    ClearCOSRecordID(this, 0);
     return CGObjChar::DieInSiege();
 }
 
@@ -259,19 +282,25 @@ int CGObjCOS::DieInSiege()
 int CGObjCOS_Pet::DieDefault()
 {
     CGObjChar::DieDefault();
-    SetLifeState(2, 0xFF, 0.0f);
+    int nLast = SetLifeState(2, 0xFF, 0.0f);
     if (m_pOwner)
+    {
         ReleaseFromOwner(this, 215, m_dwLastAttackerID, (DWORD)this, 8);
-    return 0;
+        nLast = 0;
+    }
+    return nLast;
 }
 
 int CGObjCOS_Pet::DieInSiege()
 {
     CGObjChar::DieInSiege();
-    SetLifeState(2, 0xFF, 0.0f);
+    int nLast = SetLifeState(2, 0xFF, 0.0f);
     if (m_pOwner)
+    {
         ReleaseFromOwner(this, 215, m_dwLastAttackerID, (DWORD)this, 8);
-    return 0;
+        nLast = 0;
+    }
+    return nLast;
 }
 
 // The body at 0x529F10 / 0x52D0C0 (CGObjCOS_Summoned slots 306 / 307, also the slot 307 of the
@@ -279,29 +308,31 @@ int CGObjCOS_Pet::DieInSiege()
 int CGObjCOS_Summoned::DieDefault()
 {
     CGObjChar::DieDefault();
-    SetLifeState(2, 0xFF, 0.0f);
+    int nLast = SetLifeState(2, 0xFF, 0.0f);
     if (m_pOwner)
     {
         DWORD dwReason = 2;
         PC_ReleaseCOS(&dwReason, 1, 1, (CGObjPC*)m_pOwner, m_dwGameID);
         SendRemovedToOwner();
         m_pOwner = NULL;
+        nLast = 0;
     }
-    return 0;
+    return nLast;
 }
 
 int CGObjCOS_Summoned::DieInSiege()
 {
     CGObjChar::DieInSiege();
-    SetLifeState(2, 0xFF, 0.0f);
+    int nLast = SetLifeState(2, 0xFF, 0.0f);
     if (m_pOwner)
     {
         DWORD dwReason = 2;
         PC_ReleaseCOS(&dwReason, 1, 1, (CGObjPC*)m_pOwner, m_dwGameID);
         SendRemovedToOwner();
         m_pOwner = NULL;
+        nLast = 0;
     }
-    return 0;
+    return nLast;
 }
 
 // CGObjCOS_Mercenary::vf306 / vf307 (0x529ED0 / 0x52D080): log 0x53 {2, 0}, then the summoned
@@ -325,8 +356,7 @@ int CGObjCOS_Captured::DieDefault()
 {
     if (m_pOwner)
         return m_pOwner->RaiseEvent2(25, 0, this);
-    BSAssertFail();
-    return 0;
+    return BSAssertFail();
 }
 
 // CGObjSiegeObject::vf306 (0x52D260, slot 307 too): the fortress removes the object.
@@ -371,8 +401,9 @@ int CGObjSiegeStruct::DieInSiege()
         return 0;
     if (IsSiegeStructType6())
     {
-        if (GetState() == 1)
-            return 0;
+        WORD wState = GetState();
+        if (wState == 1)
+            return wState;
         SetState(1, 0);
         SiegeStructDestroyed(this);
     }
@@ -386,18 +417,25 @@ int CGObjSiegeStruct::DieInSiege()
 
 // ---------------------------------------------------------------------------------------------
 // The damage slots (317 default, 318 siege). nArg1 the attacker, nArg2 the damage, nArg4 the hit
-// kind (WORD), nArg5 the hit info. The originals return what their last call leaves; 3 when a
-// handler of event 2 took the kill, else 0 here.
+// kind (WORD), nArg5 the hit info. The originals are void-like: they return what their last call
+// leaves in eax (3 when a handler of event 2 took the kill). That value is returned where the
+// call has one here; after a call that is void here 0. Undefined (0 here): the attacker is the
+// character itself in the slots that compare it first (eax is still the caller's), and a dead
+// character (GetLifeState: the high bytes of a pointer and the state).
 
 // CGObjChar::vf317 (0x52A240)
 int CGObjChar::TakeDamageDefault(int nArg1, int nArg2, int nArg3, int nArg4, int nArg5)
 {
     CGObjChar* pAttacker = (CGObjChar*)nArg1;
-    if (pAttacker == this || GetLifeState() == 2)
+    // The hit info was loaded into eax before the compare.
+    if (pAttacker == this)
+        return nArg5;
+    if (GetLifeState() == 2)
         return 0;
-    BOOL bKilled = ApplyDamage(this, pAttacker, nArg2, (WORD)nArg4, (BYTE*)nArg5);
+    int nLast;
+    BOOL bKilled = ApplyDamage(this, pAttacker, nArg2, (WORD)nArg4, (BYTE*)nArg5, &nLast);
     if (!bKilled)
-        return 0;
+        return nLast;
 
     if (!m_EventHandlers.IsEventBlocked(0, 2) && FireKillEvent(this, 0, pAttacker) == 3)
         return 3;
@@ -413,7 +451,12 @@ int CGObjChar::TakeDamageDefault(int nArg1, int nArg2, int nArg3, int nArg4, int
     DieDefault();
     if (!m_EventHandlers.IsEventBlocked(2, 2) && FireKillEvent(this, 2, pAttacker) == 3)
         return 3;
-    if (IsMonster() && pAttacker && pAttacker->IsPC())
+    int nMonster = IsMonster();
+    if (!nMonster)
+        return 0;
+    if (!pAttacker)
+        return nMonster;
+    if (pAttacker->IsPC())
     {
         // The world event 0x10401: the world, the killer's JID, the game ID, the class.
         CGameEventArg arg;
@@ -442,13 +485,24 @@ int CGObjChar::TakeDamageInSiege(int nArg1, int nArg2, int nArg3, int nArg4, int
     int nDamage = nArg2;
     if (pAttacker == this || GetLifeState() == 2)
         return 0;
-    BOOL bKilled = ApplyDamage(this, pAttacker, nDamage, (WORD)nArg4, (BYTE*)nArg5);
+    int nLast;
+    BOOL bKilled = ApplyDamage(this, pAttacker, nDamage, (WORD)nArg4, (BYTE*)nArg5, &nLast);
     GetSingleton_CSiegeFortressMgr();
     void* pEntry = SiegeFortressMgr_Sub630F90(this);
-    if (pAttacker && pAttacker->IsPC() && pEntry)
-        SiegeFortressMgr_Sub6317D0(pAttacker, GetSingleton_CSiegeFortressMgr(), this, nDamage);
+    // eax: the entry without an attacker, IsPC, the entry, or after sub_6317D0 (void here) 0.
+    nLast = (int)pEntry;
+    if (pAttacker)
+    {
+        nLast = pAttacker->IsPC();
+        if (nLast && pEntry)
+        {
+            SiegeFortressMgr_Sub6317D0(pAttacker, GetSingleton_CSiegeFortressMgr(), this,
+                                       nDamage);
+            nLast = 0;
+        }
+    }
     if (!bKilled)
-        return 0;
+        return nLast;
     GOBJ_POSITION pos;
     CGameWorldMgr* pWorldMgr = GetSingleton_CGameWorldMgr();
     GetWorldID(&pos);
@@ -456,10 +510,7 @@ int CGObjChar::TakeDamageInSiege(int nArg1, int nArg2, int nArg3, int nArg4, int
     if (SiegeFortressMgr_IsSiegeRunning(GetSingleton_CSiegeFortressMgr()) && IsPC())
     {
         if (!pAttacker)
-        {
-            DieInSiege();
-            return 0;
-        }
+            return DieInSiege();
         if (pAttacker->IsPC())
             SiegeFortressMgr_Sub635290(dwFortressID, GetSingleton_CSiegeFortressMgr(),
                                        pAttacker, this);
@@ -467,8 +518,7 @@ int CGObjChar::TakeDamageInSiege(int nArg1, int nArg2, int nArg3, int nArg4, int
     if (pAttacker && pAttacker->IsPC() && pEntry)
         SiegeFortressMgr_Sub631050(GetSingleton_CSiegeFortressMgr(), dwFortressID, pAttacker,
                                    this, pEntry);
-    DieInSiege();
-    return 0;
+    return DieInSiege();
 }
 
 // CGObjNPC::vf317 / vf318 (0x52A940 / 0x52D770): the damage map, then CGObjChar's with the
@@ -489,17 +539,23 @@ int CGObjNPC::TakeDamageInSiege(int nArg1, int nArg2, int nArg3, int nArg4, int 
 int CGObjMob::TakeDamageDefault(int nArg1, int nArg2, int nArg3, int nArg4, int nArg5)
 {
     CGObjNPC::TakeDamageDefault(nArg1, nArg2, nArg3, nArg4, nArg5);
-    if (IsThiefMonster() || IsHunterMonster())
+    int nResult = IsThiefMonster();
+    if (!nResult)
+        nResult = IsHunterMonster();
+    if (nResult)
         m_dwLifeTime = 20000;
-    return 0;
+    return nResult;
 }
 
 int CGObjMob::TakeDamageInSiege(int nArg1, int nArg2, int nArg3, int nArg4, int nArg5)
 {
     CGObjNPC::TakeDamageInSiege(nArg1, nArg2, nArg3, nArg4, nArg5);
-    if (IsThiefMonster() || IsHunterMonster())
+    int nResult = IsThiefMonster();
+    if (!nResult)
+        nResult = IsHunterMonster();
+    if (nResult)
         m_dwLifeTime = 20000;
-    return 0;
+    return nResult;
 }
 
 // CGObjCOS::vf317 / vf318 (0x52A1E0 / 0x52D400): the owner is attacked (by the owner of an
@@ -515,8 +571,7 @@ int CGObjCOS::TakeDamageDefault(int nArg1, int nArg2, int nArg3, int nArg4, int 
             pAttacker = COSOwnerOf(pAttacker);
         GObjPC_OnAttacked(pAttacker, (CGObjPC*)m_pOwner);
     }
-    CGObjNPC::TakeDamageDefault((int)pAttacker, nArg2, nArg3, nArg4, nArg5);
-    return 0;
+    return CGObjNPC::TakeDamageDefault((int)pAttacker, nArg2, nArg3, nArg4, nArg5);
 }
 
 int CGObjCOS::TakeDamageInSiege(int nArg1, int nArg2, int nArg3, int nArg4, int nArg5)
@@ -530,8 +585,7 @@ int CGObjCOS::TakeDamageInSiege(int nArg1, int nArg2, int nArg3, int nArg4, int 
             pAttacker = COSOwnerOf(pAttacker);
         GObjPC_OnAttacked(pAttacker, (CGObjPC*)m_pOwner);
     }
-    CGObjNPC::TakeDamageInSiege((int)pAttacker, nArg2, nArg3, nArg4, nArg5);
-    return 0;
+    return CGObjNPC::TakeDamageInSiege((int)pAttacker, nArg2, nArg3, nArg4, nArg5);
 }
 
 // j_CGObjNPC::vf317 (0x52AA80): slot 317 of both siege classes jumps to CGObjNPC's.
@@ -559,8 +613,9 @@ int CGObjSiegeObject::TakeDamageInSiege(int nArg1, int nArg2, int nArg3, int nAr
     if (pAttacker && pAttacker->IsPC() && IsSiegeObjectType2())
     {
         DWORD dwSkillID = GObjChar_GetCurSkillID(pAttacker);
-        if (SkillBlock_GetBasicAttackSkillID(&pAttacker->m_SkillBlock) != dwSkillID)
-            return 0;
+        DWORD dwBasicID = SkillBlock_GetBasicAttackSkillID(&pAttacker->m_SkillBlock);
+        if (dwBasicID != dwSkillID)
+            return dwBasicID;
     }
     return CGObjNPC::TakeDamageInSiege(nArg1, nArg2, nArg3, nArg4, nArg5);
 }
@@ -574,14 +629,16 @@ int CGObjSiegeStruct::TakeDamageInSiege(int nArg1, int nArg2, int nArg3, int nAr
     if (!pAttacker->IsPC())
         return 0;
     DWORD dwSkillID = GObjChar_GetCurSkillID(pAttacker);
-    if (SkillBlock_GetBasicAttackSkillID(&pAttacker->m_SkillBlock) != dwSkillID)
-        return 0;
+    DWORD dwBasicID = SkillBlock_GetBasicAttackSkillID(&pAttacker->m_SkillBlock);
+    if (dwBasicID != dwSkillID)
+        return dwBasicID;
     CGObjNPC::TakeDamageInSiege(nArg1, nArg2, nArg3, nArg4, nArg5);
     if (IsSiegeStructType1())
     {
         CSiegeFortressMgr* pMgr = GetSingleton_CSiegeFortressMgr();
         SiegeFortressMgr_Sub6352C0(GetFortressID(), pAttacker, nArg2, pMgr);
     }
+    // IsSiegeStructType1's 0, or after sub_6352C0 (void here) 0.
     return 0;
 }
 

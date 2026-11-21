@@ -117,7 +117,8 @@ BOOL SendDeathNotice(CGObjPC* pPC)
 } // namespace
 
 // ---------------------------------------------------------------------------------------------
-// The death slots
+// The death slots. A player not in life state 1 leaves GetLifeState's eax (the high bytes of a
+// pointer and the state; 0 here).
 
 // CGObjPC::vf306 (0x529B10): the death point (outside the worlds of sub_5F6C90), the ride, the
 // commands, the stall and the trade states; a mounted body mode ends; saved, the death notice.
@@ -174,7 +175,8 @@ int CGObjPC::DieInSiege()
 // The damage slots
 
 // CGObjPC::vf317 / vf318 (0x52AA30 / 0x52D860): the player is attacked (by the owner of an
-// attacking COS), then CGObjChar's.
+// attacking COS), then CGObjChar's. The player itself as the attacker leaves the caller's eax
+// (0 here).
 int CGObjPC::TakeDamageDefault(int nArg1, int nArg2, int nArg3, int nArg4, int nArg5)
 {
     CGObjChar* pAttacker = (CGObjChar*)nArg1;
@@ -186,8 +188,7 @@ int CGObjPC::TakeDamageDefault(int nArg1, int nArg2, int nArg3, int nArg4, int n
             pAttacker = ((CGObjCOS*)pAttacker)->m_pOwner;
         GObjPC_OnAttacked(pAttacker, this);                             // sub_4E1DF0
     }
-    CGObjChar::TakeDamageDefault((int)pAttacker, nArg2, nArg3, nArg4, nArg5);
-    return 0;
+    return CGObjChar::TakeDamageDefault((int)pAttacker, nArg2, nArg3, nArg4, nArg5);
 }
 
 int CGObjPC::TakeDamageInSiege(int nArg1, int nArg2, int nArg3, int nArg4, int nArg5)
@@ -201,8 +202,7 @@ int CGObjPC::TakeDamageInSiege(int nArg1, int nArg2, int nArg3, int nArg4, int n
             pAttacker = ((CGObjCOS*)pAttacker)->m_pOwner;
         GObjPC_OnAttacked(pAttacker, this);
     }
-    CGObjChar::TakeDamageInSiege((int)pAttacker, nArg2, nArg3, nArg4, nArg5);
-    return 0;
+    return CGObjChar::TakeDamageInSiege((int)pAttacker, nArg2, nArg3, nArg4, nArg5);
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -920,21 +920,26 @@ int CGObjPC::vf415()
                     bNear = 1;
             }
             if (m_pLifeState[5] != bNear)
-                SetBodyMode(1, 0xFF, 0.0f, bNear);
+                return SetBodyMode(1, 0xFF, 0.0f, bNear);
+            // The original leaves what the last test of the member loop had in eax (the list
+            // head when the party is empty); 0 here.
+            return 0;
         }
+        // The party flags not set: eax is still the party.
+        return (int)pParty;
     }
-    else if (m_pLifeState[5] == 1)
-    {
-        SetBodyMode(1, 0xFF, 0.0f, 0);
-    }
-    // The original returns what the last call leaves in eax.
-    return 0;
+    if (m_pLifeState[5] == 1)
+        return SetBodyMode(1, 0xFF, 0.0f, 0);
+    // No party: eax is still the life state block.
+    return (int)m_pLifeState;
 }
 
 // CGObjPC::vf416 (0x52D9B0; the tick of the siege world): slot 415; a dead player in a running
 // siege returns to town after the 180 ticks of slot 307 (+0x1CD4), log 21 {2, 0}.
 int CGObjPC::vf416()
 {
+    // The original returns the 0 of sub_62EB50 when no siege runs; else GetLifeState's eax (the
+    // high bytes of a pointer and the state) or after the log (void here) 0.
     vf415();
     if (SiegeFortressMgr_IsSiegeRunning(GetSingleton_CSiegeFortressMgr()) &&
         GetLifeState() == 2)
