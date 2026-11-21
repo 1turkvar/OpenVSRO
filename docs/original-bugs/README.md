@@ -366,6 +366,13 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [GS-630](GS-630.md) | SR_GameServer COS | minor | A turn / stop command of a COS the queue refused is never released |
 | [GS-631](GS-631.md) | SR_GameServer COS | wrong | A pet may give a picked item to a dead or far-away party member |
 | [GS-632](GS-632.md) | SR_GameServer COS | wrong | The damage of some attackers of a gold pet earns no experience |
+| [GS-730](GS-730.md) | SR_GameServer alchemy merit | crash | The alchemy merit of an item reads the option of an unknown magic parameter through NULL |
+| [GS-731](GS-731.md) | SR_GameServer tokens | crash | Paying with tokens without token stacks of the kind dereferences NULL |
+| [GS-732](GS-732.md) | SR_GameServer tokens | wrong | A token search that finds nothing keeps the stacks of the last search |
+| [GS-733](GS-733.md) | SR_GameServer teleport | wrong | The cart distance of a teleport can come from an unset vector |
+| [GS-734](GS-734.md) | SR_GameServer teleport | wrong | A refused instance world is answered with the error code 1 |
+| [GS-735](GS-735.md) | SR_GameServer teleport | crash | A spawn teleport to an unknown game world dereferences NULL |
+| [GS-736](GS-736.md) | SR_GameServer teleport | wrong | A spawn teleport checks the last link when none starts an instance world |
 | [GS-750](GS-750.md) | SR_GameServer COS manager | minor | The COSData entry of a cart that despawns with its dead owner is never freed |
 | [GS-751](GS-751.md) | SR_GameServer COS manager | crash | The rent time answer calls a slot on a NULL summon item |
 | [GS-752](GS-752.md) | SR_GameServer COS manager | minor | A mercenary whose release fails loses its COSData entry without destroying it |
