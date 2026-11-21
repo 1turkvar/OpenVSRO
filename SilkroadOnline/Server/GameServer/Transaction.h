@@ -137,6 +137,36 @@ C_ASSERT(FIELD_OFFSET(trs_wait_response, m_dwParam4) == 0x40);
 C_ASSERT(FIELD_OFFSET(trs_wait_response, m_GuildJob) == 0x48);
 C_ASSERT(sizeof(trs_wait_response) == 0x54);
 
+// GameServerExtern.h / GameWorldExtern.h
+CGObjPC* Game_FindPCByJID(DWORD dwJID);
+void GObjPC_SendError(CGObjPC* pPC, WORD wOpcode, WORD wError);
+
+// The failure answers of the guild and training camp jobs (the helpers of their managers'
+// failure handlers sub_5CC8D0 / sub_5E0FA0, job in a register): the requester (+2C, a JID) gets
+// the error under the answer opcode when he is still online. One function per opcode in the
+// binary; every caller ignores eax (the result of sub_4E7250 or the NULL player).
+template <WORD wOpcode>
+void WaitResponse_SendError(trs_wait_response* pJob, WORD wError)
+{
+    CGObjPC* pPC = Game_FindPCByJID(pJob->m_dwRequester);
+    if (pPC)
+        GObjPC_SendError(pPC, wOpcode, wError);
+}
+
+// The same with the opcode chosen by the second parameter (+38): wOpcode1 when it is 1.
+template <WORD wOpcode1, WORD wOpcodeOther>
+void WaitResponse_SendErrorByParam2(trs_wait_response* pJob, WORD wError)
+{
+    CGObjPC* pPC = Game_FindPCByJID(pJob->m_dwRequester);
+    if (pPC)
+    {
+        WORD wOpcode = wOpcode1;
+        if (pJob->m_dwParam2 != 1)
+            wOpcode = wOpcodeOther;
+        GObjPC_SendError(pPC, wOpcode, wError);
+    }
+}
+
 // ---------------------------------------------------------------------------------------------
 // The jobs to the shard manager. Each packet: opcode, BYTE query type, DWORD owner ID, the data
 // of the query type; it goes to the shard manager (MainProcess_SendToShardManager) and the job

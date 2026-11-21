@@ -63,7 +63,7 @@ WORD TrainingCampManager_Sub5DEF20(CGObjPC* pPC, TrainingCampMember* pMember, BY
                                    int nValue);
 // sub_5DF070 (player in eax, second name in ebx, first name pushed): 1 or the error.
 WORD TrainingCampManager_Sub5DF070(CGObjPC* pPC, std::string* pSecond, std::string* pFirst);
-// sub_5DF010 (player in edi, manager pushed): 1 or the error.
+// sub_5DF010 (player in edi, manager pushed): 1 or the error (TrainingCamp.cpp).
 WORD TrainingCampManager_Sub5DF010(CGObjPC* pPC, CTrainingCampManager* pMgr);
 // sub_5DF240 (request in ecx, player in ebx) / sub_5DF260 (request in ebx, player in edi): the
 // requests 0xB47D / 0xB47E; 1 or the error.
@@ -72,6 +72,7 @@ WORD TrainingCampManager_Sub5DF260(CGObjPC* pPC, CMsg* pMsg);
 // sub_5DD3F0 / sub_5DD490 (member in eax): the member may be kicked / may leave.
 BOOL TrainingCampMember_Sub5DD3F0(TrainingCampMember* pMember);
 BOOL TrainingCampMember_Sub5DD490(TrainingCampMember* pMember);
-// sub_5E42C0 (name in ebx, camp pushed): the member of the name, NULL without one.
+// sub_5E42C0 (name in ebx, camp pushed): the member of the name, NULL without one
+// (TrainingCamp.cpp).
 TrainingCampMember* TrainingCamp_FindMemberByName(CTrainingCampCommon* pCamp,
                                                   const char* pszName);

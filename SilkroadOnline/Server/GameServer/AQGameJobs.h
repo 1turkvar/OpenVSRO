@@ -316,7 +316,7 @@ void TrainingCampManager_OnQueryDone(AQ_TrainingCampQuery* pJob, CTrainingCampMa
 void GuildManager_OnQueryDone(AQ_GuildQuery* pJob, BOOL bSucceeded);
 // sub_5F7660 (job in eax): the answer of a game world job.
 void GameWorldMgr_OnQueryDone(AQ_GameWorld* pJob, CGameWorldMgr* pMgr, BOOL bSucceeded);
-// sub_5E4390 (member in eax): the guild ID of a guild member.
+// sub_5E4390 (member in eax): the guild ID of a guild member (Guild_GetID, Guild.cpp).
 DWORD GuildMember_GetGuildID(CGuildMemberGS* pMember);
 
 class CTrainingCampCommon;

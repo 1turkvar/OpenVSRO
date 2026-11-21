@@ -54,9 +54,10 @@ void Party_SendChat(const std::string& strText, const std::string& strName, void
 // (5) / alliance (11) chat through the shard manager.
 void Guild_SendChat(const std::string& strText, const std::string& strName, CGuildCommon* pGuild,
                     int nType);
-// Provided by GS71: sub_5D0E90 (guild in eax): the alliance ID of the record, 0 without one;
-// sub_5D0F80 (guild in ecx, CharID in eax, mask in esi): the member has every bit of the mask.
-DWORD Guild_GetAllianceIDSafe(CGuildCommon* pGuild);
+// sub_5D0E90 (guild in eax; Guild.cpp): the alliance ID of the record, 0 without one;
+// Provided by GS71: sub_5D0F80 (guild in ecx, CharID in eax, mask in esi): the member has every
+// bit of the mask.
+DWORD Guild_GetAllianceID(CGuild* pGuild);
 BOOL Guild_HasPermission(CGuildCommon* pGuild, DWORD dwCharID, DWORD dwMask);
 // Provided by GS73: sub_5DE760 (text in eax, sender name in ecx, camp pushed): the training camp
 // chat.
@@ -617,7 +618,7 @@ int CGObjChar::OnChatRequest(CMsg* pMsg)
                 break;
             }
             CGuildMgrCommon* pMgr = (CGuildMgrCommon*)GetSingleton_CGuildManager();
-            if (!pMgr->FindAlliance(Guild_GetAllianceIDSafe(pGuild)))
+            if (!pMgr->FindAlliance(Guild_GetAllianceID((CGuild*)pGuild)))
             {
                 wResult = 0x200C;
                 break;

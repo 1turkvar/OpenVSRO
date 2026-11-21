@@ -836,7 +836,8 @@ DWORD GameObjIDAllocator_ResolveMove(CGameObjIDAllocator* pAlloc, int nPCorCOS, 
 
 // sub_61D280 (fortress in eax): the owner guild, NULL without one.
 CGuild* SiegeFortress_GetOwnerGuild(CSiegeFortress* pFortress);
-// sub_5E4390 (guild in eax; GuildMember_GetGuildID of AQGameJobs.h is the same function).
+// sub_5E4390 (guild in eax; GuildMember_GetGuildID of AQGameJobs.h is the same function;
+// Guild.cpp).
 DWORD Guild_GetID(CGuild* pGuild);
 // sub_61D300 (fortress in eax): TRUE when the guild is in the alliance of the owner guild.
 BOOL SiegeFortress_IsAllianceGuild(CSiegeFortress* pFortress, DWORD dwGuildID);

@@ -87,7 +87,8 @@ WORD GuildManager_RemoveMember(CGObjPC* pPC, CGuildMember* pMember, int nMode);
 // sub_5C6870 (player in esi): the guild of the player is disbanded.
 WORD GuildManager_Disband(CGObjPC* pPC);
 // sub_5C63D0 / sub_5C6AC0 / sub_5C7440 / sub_5C74D0 / sub_5C72A0 / sub_5C7330 (player in a
-// register): the NPC requests 0xB0FA / 0xB105 / 0xB250 / 0xB251 / 0xB114 / 0xB113.
+// register): the NPC requests 0xB0FA / 0xB105 / 0xB250 / 0xB251 / 0xB114 / 0xB113 (sub_5C72A0:
+// Guild.cpp).
 WORD GuildManager_Sub5C63D0(CGObjPC* pPC);
 WORD GuildManager_Sub5C6AC0(CGObjPC* pPC);
 WORD GuildManager_Sub5C7440(CGObjPC* pPC);
@@ -120,7 +121,7 @@ WORD GuildManager_RequestWar(const std::string* pGuildName, CGObjPC* pPC,
 
 // sub_5D0F80 (CharID in eax, guild in ecx, permission in esi): the member has the permission.
 BOOL Guild_HasPermission(DWORD dwCharID, CGuildCommon* pGuild, DWORD dwPermission);
-// sub_5D0CF0 (name in ebx, guild pushed): the member of the name, NULL without one.
+// sub_5D0CF0 (name in ebx, guild pushed): the member of the name, NULL without one (Guild.cpp).
 CGuildMember* Guild_FindMemberByName(const char* pszName, CGuildCommon* pGuild);
 // sub_5D1560 (guild in eax, packet pushed): the guild data into the packet.
 void Guild_WriteInfo(CGuildCommon* pGuild, CMsg* pMsg);

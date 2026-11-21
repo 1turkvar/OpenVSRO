@@ -244,7 +244,8 @@ inline const BYTE* GameWorld_GetRef(CGameWorld* pWorld)
 void GameWorldMgr_ToErrorCode(WORD* pwError, const DWORD* pdwResult);
 // slot 25 (+0x64) of a game world: the packet to the players of an instance.
 void GameWorld_SendToInstance(CGameWorld* pWorld, DWORD dwInstanceID, CMsg* pMsg);
-// sub_5F6BF0 (code name, world manager): the game world template of the code name; its +4 is
+// sub_5F6BF0 (code name, world manager; GameWorldMgr.cpp): the game world template of the code
+// name; its +4 is
 // the reference (WORD +0 the world ID), its +8 the regions.
 CGameWorld* GameWorldMgr_FindByCodeName(const std::string& strCodeName, CGameWorldMgr* pMgr);
 // sub_631FE0 (ID in eax, BYTE in bl, manager pushed) / sub_631FB0 (ID in eax, manager and name

@@ -226,7 +226,7 @@ inline CGuildCommon* GObjPC_GetGuild(CGObjPC* pPC)                  // +0x1CBC
 {
     return *(CGuildCommon**)((BYTE*)pPC + 0x1CBC);
 }
-// sub_5D0E80 (guild in eax; GS74): the level of the guild.
+// sub_5D0E80 (guild in eax): the level of the guild (Guild.cpp).
 BYTE Guild_GetLevel(CGuildCommon* pGuild);
 // sub_5B9E00 (manager in eax, player in ecx).
 BOOL Manager_D6A98C_Sub5B9E00(CManager_D6A98C* pMgr, CGObjPC* pPC);
@@ -333,7 +333,7 @@ int GObjChar_Slot270(CGObj* pObj);
 // slots 329 / 330.
 // sub_4EA630 (player in eax): the alliance ID of the player's guild, 0 without.
 DWORD GObjPC_GetAllianceID(CGObjPC* pPC);
-// sub_5D0E90 (guild in eax): the alliance ID of the guild.
+// sub_5D0E90 (guild in eax): the alliance ID of the guild (Guild.cpp).
 DWORD Guild_GetAllianceID(CGuild* pGuild);
 // CGObjChar slot 405 (+0x654): GObjChar_Slot405 (GSkillObject.h).
 
