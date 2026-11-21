@@ -451,3 +451,7 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [GS-1032](GS-1032.md) | SR_GameServer AI navigation | minor | LoadNavData returns without FindClose when a file fails to load |
 | [GS-1033](GS-1033.md) | SR_GameServer AI navigation | minor | LoadSimpleDungeonData leaks the entry it loads when the end marker is invalid |
 | [GS-1050](GS-1050.md) | SR_GameServer AI | wrong | AI_GetDirectionSlot divides the angle by 180, so the slot is always 0 and places are handed out in a fixed order |
+| [GS-1070](GS-1070.md) | SR_GameServer AI hive | minor | GetSlotValue: a random pick of 0 gives no spawn nest |
+| [GS-1071](GS-1071.md) | SR_GameServer AI hive | minor | OnNestLeave clamps a pick % (n+1), so the last nest is chosen twice as often |
+| [GS-1072](GS-1072.md) | SR_GameServer AI hive | minor | CNest::OnLeave reads the hive index before the NULL assert |
+| [GS-1073](GS-1073.md) | SR_GameServer AI hive | wrong | UpdateSpawnRate divides by a MaxCount of 0 |
