@@ -250,7 +250,7 @@ BOOL GObjPC_IsFMarketOwner(CGObjPC* pPC);
 void GObjPC_SetFMarket(CGObjPC* pPC, CFleaMarket* pMarket, BOOL bOwner);
 
 // ---------------------------------------------------------------------------------------------
-// Provided by GS36 / GS34 (CGObjPC, CGObjChar, CGItem)
+// Defined by GS36 / GS34 (CGObjPC, CGObjChar, CGItem)
 
 // sub_4F0A00 (player in edi, BYTE pushed): 1 for the players whose stall title is generated.
 int GObjPC_4F0A00(CGObjPC* pPC, BYTE byKind);

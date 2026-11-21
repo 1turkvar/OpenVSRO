@@ -155,7 +155,7 @@ inline const float* GObj_GetPos(CGObj* pObj)
 int GObjPC_GetService11Days(CGObjPC* pPC);
 
 // ---------------------------------------------------------------------------------------------
-// The calls of FillCharLog / FillItemLog into the game objects. Provided by GS34 / GS36 (CGObj,
+// The calls of FillCharLog / FillItemLog into the game objects. Defined by GS34 / GS36 (CGObj,
 // CGObjChar, CGObjPC, CGObjCOS); the owners turn them into the class's virtuals.
 
 class CGameReferenceData;

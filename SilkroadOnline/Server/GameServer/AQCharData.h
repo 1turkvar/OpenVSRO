@@ -163,7 +163,7 @@ void CharData_SetItemSlots(int bAvatar, CharData* pData, CDBRecordList* pSlots);
 void ItemEntry_SetSlots(PCDATA_ITEM_ENTRY* pEntry, CDBRecordList* pSlots);
 
 // ---------------------------------------------------------------------------------------------
-// Provided by GS35 (CGObjPC)
+// Defined by GS35 (CGObjPC)
 
 // sub_4EA580 (player in eax): the guild ID of the player's guild member (+0x1CBC), 0 without.
 DWORD GObjPC_GetGuildID(CGObjPC* pPC);

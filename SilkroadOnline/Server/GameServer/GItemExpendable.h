@@ -196,7 +196,7 @@ int GObjServiceSet_Sub655BE0(GOBJ_SERVICE_SET* pSet, int nArg1, int nArg2, int n
 int GObjServiceSet_Sub656570(GOBJ_SERVICE_SET* pSet, BYTE byKind);
 
 // ---------------------------------------------------------------------------------------------
-// Provided by the CGObjPC part (GS34 .. GS36: 0x4E0AB0 .. 0x4EF450) and GS24 / GS25.
+// Defined by the CGObjPC part (GS34 .. GS36: 0x4E0AB0 .. 0x4EF450) and GS24 / GS25.
 
 class CGObjChar;
 // sub_4EB410 (item in esi; player, out pushed): the cooldown of the item allows its use;

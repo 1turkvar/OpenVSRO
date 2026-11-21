@@ -140,7 +140,7 @@ inline CTradeMgr* GetSingleton_CTradeMgr()
 // The trade ID of a player (+0x1CC0, 0 without a trade): CGObjPC::m_dwTradeID (GObjPC.h).
 
 // ---------------------------------------------------------------------------------------------
-// Provided by GS35 (CGObjPC)
+// Defined by GS35 (CGObjPC)
 
 // sub_4EA050 (player in esi): the player can start a trade (not in state 0x100 of slot 145,
 // alive, state block +6 0 and +7 not 1); a trade ID (+0x1CC0) is asserted to be 0.

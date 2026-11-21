@@ -132,7 +132,7 @@ C_ASSERT(sizeof(AQ_Trijob) == 0xB0);
 AQ_JOB_POOL_DECL(AQ_Trijob);
 
 // ---------------------------------------------------------------------------------------------
-// Provided by GS34 / GS36 (CGObjPC): the trijob records of the character data.
+// Defined by GS34 / GS36 (CGObjPC): the trijob records of the character data.
 
 // +0x1FB8: the CInstanceCharTrijob record, +0x1FBC: the CInstanceCharTrijobSafeTrade record.
 inline CDBRecord* GObjPC_GetTrijobRecord(CGObjPC* pPC)

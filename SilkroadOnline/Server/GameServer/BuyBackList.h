@@ -88,12 +88,12 @@ void InstanceItem_WriteExtra(CInstanceItem* pItem, CByteStream* pStream, int nMo
 // The storage update of an inventory operation (0x22: buy back) goes to an AQ_StorageUpdater
 // (AQStorageUpdater.h: sub_459E20 is AQ_StorageUpdater::Alloc, slot 3 ReturnToPool).
 
-// Provided by GS35: sub_4E7350 (job in eax, 1) posts the job (FALSE on failure).
+// Defined by GS35: sub_4E7350 (job in eax, 1) posts the job (FALSE on failure).
 class AQ_Base;
 BOOL GameDBJob_Post(AQ_Base* pJob, int nOne);
 
 // ---------------------------------------------------------------------------------------------
-// Provided by GS34 / GS41 (CGObjPC), GS20 (CGObjFactory) and the inventory part
+// Defined by GS34 / GS41 (CGObjPC), GS20 (CGObjFactory) and the inventory part
 
 // The inventory of a player (+0x1C10).
 class CPCInventory;

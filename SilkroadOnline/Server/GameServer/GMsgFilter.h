@@ -97,7 +97,7 @@ C_ASSERT(sizeof(CGMsgFilter) == 0x1E0);
 extern CGMsgFilter g_GMsgFilter;
 
 // ---------------------------------------------------------------------------------------------
-// Provided by the CGObjChar part (GS34 / GS36): the states the filter reads.
+// Defined by the CGObjChar part (GS34 / GS36): the states the filter reads.
 
 // slot 63 (+0xFC) of a character.
 inline BYTE GObjChar_GetMotionState(CGObjChar* pChar)

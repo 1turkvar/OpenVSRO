@@ -146,7 +146,7 @@ CGObjChar* Game_FindObjectByID(DWORD dwID);
 void GObjPC_Logout(CGObjPC* pPC, BOOL bSave);
 
 // ---------------------------------------------------------------------------------------------
-// Provided by GS34 / GS36 (CGObjPC). The virtual slots of the calls are in the comments; the
+// Defined by GS34 / GS36 (CGObjPC). The virtual slots of the calls are in the comments; the
 // owner turns them into the class's virtuals.
 
 // slot 158 (+0x278)

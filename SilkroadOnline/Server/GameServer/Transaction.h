@@ -289,7 +289,7 @@ C_ASSERT(sizeof(trs_sm_gameworldjob) == 0x80);
 CMsg* Transaction_NewMsg7C00(DWORD dwID, WORD wValue);
 
 // ---------------------------------------------------------------------------------------------
-// Provided by GS34 / GS36 (CGObjChar / CGObjPC)
+// Defined by GS34 / GS36 (CGObjChar / CGObjPC)
 
 // The object ID of a character (+0x08).
 inline DWORD GObjChar_GetObjectID(CGObjChar* pChar)
