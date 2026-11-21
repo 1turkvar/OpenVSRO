@@ -10,6 +10,7 @@
 #include "ServerCommon/ReferenceData.h"         // RefTacticsRow, RefHiveRow
 #include "ServerFramework/ServerDataExtern.h"   // LogPrintf
 #include "GameServer/AINavDataManager.h"
+#include "GameServer/AIStateManager.h"
 #include "GameServer/GameExtern.h"              // g_pGameAI
 #include "GameServer/GameMath.h"                // Region_GetOffset, Vec3_Normalize
 #include "GameServer/GameServerExtern.h"        // GetSingleton_CGameWorldMgr
@@ -172,10 +173,7 @@ float Vec3_Angle(const float* pA, const float* pB)
 }
 
 // ---------------------------------------------------------------------------------------------
-// Provided by GS53 / GS76: what CGameAI calls.
-
-// sub_55B380 (__stdcall manager): the allocators of the custom states. Provided by GS53.
-int AIStateManager_Initialize(CAIStateManager* pMgr);
+// Provided by GS76: what CGameAI calls.
 
 // The game worlds and their instances. Provided by GS76.
 class CGameWorldInstance;
@@ -315,7 +313,7 @@ BOOL CGameAI::Initialize()
     if (!g_pAINavDataManager)
         BSAssertFail();
     g_pAINavDataManager->LoadNavData();
-    AIStateManager_Initialize(GetSingleton_CAIStateManager());
+    GetSingleton_CAIStateManager()->Initialize();
     m_Scheduler.Add(this, 30.0f, &CGameAI::OnSchedule);
     m_dwLastUpdate = 0;
     AI_InitDirections();

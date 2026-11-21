@@ -9,6 +9,7 @@
 #include "ServerFramework/ServerDataExtern.h"   // LogPrintf
 #include "ServerCommon/RefDataObj.h"            // RefObjChar
 #include "ServerCommon/ReferenceData.h"         // RefTacticsRow, RefNestRow, RefObjCharExtraSkill
+#include "GameServer/AIStateManager.h"
 #include "GameServer/GameAI.h"
 #include "GameServer/GameExtern.h"              // GetSingleton_CGameAI
 #include "GameServer/GameServerExtern.h"        // GetSingleton_CGameReferenceData
@@ -261,8 +262,7 @@ INT_PTR AI::CTactics::Reset()
     if (m_pOwner)
     {
         ReleaseNest();
-        AIStateManager_RestoreStates(GetSingleton_CAIStateManager(), this, &m_vecState,
-                                     &m_vecSavedState);
+        GetSingleton_CAIStateManager()->RestoreStates(this, &m_vecState, &m_vecSavedState);
         m_pOwner = NULL;
         LeaveSquad();
         m_pRef = NULL;
@@ -303,8 +303,7 @@ int AI::CTactics::Start()
         return BSAssertFail();
     SetupSkills();
     ResetSquad();
-    AIStateManager_InstallCustomStates(GetSingleton_CAIStateManager(), this, &m_vecState,
-                                       &m_vecSavedState);
+    GetSingleton_CAIStateManager()->InstallCustomStates(this, &m_vecState, &m_vecSavedState);
     if (m_pRef->dw14 && m_pOwner->IsMonster() == 1 && !(0.0f < m_pOwner->m_fRunSpeed))
     {
         // A monster that does not move: the battle range goes into the reference tactics.
