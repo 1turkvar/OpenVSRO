@@ -16,6 +16,7 @@
 #include "GameServer/GItemExpendableUse.h"
 #include "GameServer/GObjExtern.h"
 #include "GameServer/GObjPCProvidedA.h"
+#include "GameServer/GObjPCRecord.h"        // InstancePC_SetPosition
 #include "GameServer/GObjPCState.h"
 #include "GameServer/GStorageOP.h"
 #include "GameServer/MapFind.h"
@@ -33,22 +34,11 @@ inline CInstancePC* PCRecord(CInstanceObj* pRecord)
     return (CInstancePC*)pRecord;
 }
 
-#define PC_SET_COLUMN(pRec, member, value, group)                                              \
-    DBRecord_SetColumn(pRec, CInstancePC::s_TableInfo, (pRec)->member, value, group)
-
 // The world / layer of the object (CGObj +0x78) as the DWORD of slot 5.
 inline DWORD WorldLayerOf(CGObj* pObj)
 {
     GOBJ_POSITION pos;
     return *(const DWORD*)pObj->GetWorldID(&pos);
-}
-
-// sub_4F9850 (position in edi, record in esi): PosX / PosY / PosZ of the record (group 5).
-void SetRecordPos(CInstancePC* pRec, const float* pPos)
-{
-    PC_SET_COLUMN(pRec, PosX, pPos[0], 5);
-    PC_SET_COLUMN(pRec, PosY, pPos[1], 5);
-    PC_SET_COLUMN(pRec, PosZ, pPos[2], 5);
 }
 
 } // namespace
@@ -131,7 +121,7 @@ void GObjPC_LeaveWorldMembers(CGObjPC* pPC, BYTE byReason)
     pPC->m_pTrainingCamp = NULL;
     GObjPC_CloseTradeAndStall(pPC);
     pPC->BackupData(12, 0);
-    COSManager_OnOwnerLeave(&pPC->m_COSManager, byReason);
+    pPC->m_COSManager.RemoveAll(byReason);
 }
 
 // sub_4E0050 (player in edx, reason pushed; sub_4DF050): byte 0x11 becomes 2 / 3 / 5 (reason 2,
@@ -194,9 +184,9 @@ void GObjPC_Disconnect(CGObjPC* pPC, int nReason)
                 WORD wRegion = 0;
                 DWORD dwWorld = 0;
                 GObjPC_GetReturnPoint(pPC, &wRegion, afPos, &dwWorld);
-                PC_SET_COLUMN(PCRecord(pPC->m_pRecord), WorldID, (short)dwWorld, 5);
-                PC_SET_COLUMN(PCRecord(pPC->m_pRecord), LatestRegion, (short)wRegion, 5);
-                SetRecordPos(PCRecord(pPC->m_pRecord), afPos);
+                PCRecord(pPC->m_pRecord)->SetColumn(&InstancePCData::WorldID, (short)dwWorld);
+                PCRecord(pPC->m_pRecord)->SetColumn(&InstancePCData::LatestRegion, (short)wRegion);
+                InstancePC_SetPosition(PCRecord(pPC->m_pRecord), afPos);
             }
         }
         else if (byReason == 4)
@@ -206,10 +196,11 @@ void GObjPC_Disconnect(CGObjPC* pPC, int nReason)
                 pPC->m_WorldContext.m_wLayerID == 1)
             {
                 CInstancePC* pRec = PCRecord(pPC->m_pRecord);
-                PC_SET_COLUMN(pRec, LatestRegion, (short)pPC->m_WorldContext.m_wRegionID, 5);
-                SetRecordPos(PCRecord(pPC->m_pRecord), &pPC->m_WorldContext.m_fX);
-                PC_SET_COLUMN(PCRecord(pPC->m_pRecord), WorldID,
-                              (short)pPC->m_WorldContext.m_wWorldID, 5);
+                pRec->SetColumn(&InstancePCData::LatestRegion,
+                                (short)pPC->m_WorldContext.m_wRegionID);
+                InstancePC_SetPosition(PCRecord(pPC->m_pRecord), &pPC->m_WorldContext.m_fX);
+                PCRecord(pPC->m_pRecord)->SetColumn(&InstancePCData::WorldID,
+                                                    (short)pPC->m_WorldContext.m_wWorldID);
             }
         }
 
@@ -420,12 +411,12 @@ void CGObjPC::SaveCurPosAsLastTelPosition()
     if (!GameWorldMgr_CanReturnTo(GetSingleton_CGameWorldMgr(), PCRecord(m_pRecord)->WorldID))
         return;
     CInstancePC* pRec = PCRecord(m_pRecord);
-    PC_SET_COLUMN(pRec, TelRegion, pRec->LatestRegion, 11);
-    PC_SET_COLUMN(PCRecord(m_pRecord), TelPosX, PCRecord(m_pRecord)->PosX, 11);
-    PC_SET_COLUMN(PCRecord(m_pRecord), TelPosY, PCRecord(m_pRecord)->PosY, 11);
-    PC_SET_COLUMN(PCRecord(m_pRecord), TelPosZ, PCRecord(m_pRecord)->PosZ, 11);
+    pRec->SetColumn(&InstancePCData::TelRegion, pRec->LatestRegion);
+    PCRecord(m_pRecord)->SetColumn(&InstancePCData::TelPosX, PCRecord(m_pRecord)->PosX);
+    PCRecord(m_pRecord)->SetColumn(&InstancePCData::TelPosY, PCRecord(m_pRecord)->PosY);
+    PCRecord(m_pRecord)->SetColumn(&InstancePCData::TelPosZ, PCRecord(m_pRecord)->PosZ);
     pRec = PCRecord(m_pRecord);
-    PC_SET_COLUMN(pRec, TelWorldID, pRec->WorldID, 11);
+    pRec->SetColumn(&InstancePCData::TelWorldID, pRec->WorldID);
 }
 
 // sub_4E0330 (player in esi; CGObjPC::vf306 / vf307): in a world one can return to, the saved
@@ -436,12 +427,12 @@ void GObjPC_SaveDeathPoint(CGObjPC* pPC)
                                  PCRecord(pPC->m_pRecord)->WorldID) != 1)
         return;
     CInstancePC* pRec = PCRecord(pPC->m_pRecord);
-    PC_SET_COLUMN(pRec, DiedRegion, pRec->LatestRegion, 12);
-    PC_SET_COLUMN(PCRecord(pPC->m_pRecord), DiedPosX, PCRecord(pPC->m_pRecord)->PosX, 12);
-    PC_SET_COLUMN(PCRecord(pPC->m_pRecord), DiedPosY, PCRecord(pPC->m_pRecord)->PosY, 12);
-    PC_SET_COLUMN(PCRecord(pPC->m_pRecord), DiedPosZ, PCRecord(pPC->m_pRecord)->PosZ, 12);
+    pRec->SetColumn(&InstancePCData::DiedRegion, pRec->LatestRegion);
+    PCRecord(pPC->m_pRecord)->SetColumn(&InstancePCData::DiedPosX, PCRecord(pPC->m_pRecord)->PosX);
+    PCRecord(pPC->m_pRecord)->SetColumn(&InstancePCData::DiedPosY, PCRecord(pPC->m_pRecord)->PosY);
+    PCRecord(pPC->m_pRecord)->SetColumn(&InstancePCData::DiedPosZ, PCRecord(pPC->m_pRecord)->PosZ);
     pRec = PCRecord(pPC->m_pRecord);
-    PC_SET_COLUMN(pRec, DiedWorldID, pRec->WorldID, 12);
+    pRec->SetColumn(&InstancePCData::DiedWorldID, pRec->WorldID);
 }
 
 // sub_4E0410 (position in eax, region in dx, world in cx, player pushed; sub_403020,
@@ -456,9 +447,9 @@ void GObjPC_SetPosition(const float* pPos, WORD wRegion, DWORD dwWorld, CGObjPC*
     pPC->m_WorldContext.m_fX = pPos[0];
     pPC->m_WorldContext.m_fY = pPos[1];
     pPC->m_WorldContext.m_fZ = pPos[2];
-    PC_SET_COLUMN(PCRecord(pPC->m_pRecord), WorldID, (short)wWorld, 5);
-    PC_SET_COLUMN(PCRecord(pPC->m_pRecord), LatestRegion, (short)wRegion, 5);
-    SetRecordPos(PCRecord(pPC->m_pRecord), pPos);
+    PCRecord(pPC->m_pRecord)->SetColumn(&InstancePCData::WorldID, (short)wWorld);
+    PCRecord(pPC->m_pRecord)->SetColumn(&InstancePCData::LatestRegion, (short)wRegion);
+    InstancePC_SetPosition(PCRecord(pPC->m_pRecord), pPos);
     pPC->BackupData(0x80, 0);
 }
 
@@ -496,9 +487,9 @@ int CGObjPC::MoveTo(DWORD* pdwWorldRegion, WORD wRegionID, float x, float y, flo
     {
         // The position is passed as the address of the argument x (x, y, z follow it).
         float afPos[3] = { x, y, z };
-        PC_SET_COLUMN(PCRecord(m_pRecord), LatestRegion, (short)wRegionID, 5);
-        SetRecordPos(PCRecord(m_pRecord), afPos);
-        PC_SET_COLUMN(PCRecord(m_pRecord), WorldID, (short)next.m_wWorldID, 5);
+        PCRecord(m_pRecord)->SetColumn(&InstancePCData::LatestRegion, (short)wRegionID);
+        InstancePC_SetPosition(PCRecord(m_pRecord), afPos);
+        PCRecord(m_pRecord)->SetColumn(&InstancePCData::WorldID, (short)next.m_wWorldID);
     }
     GObjPC_Disconnect(this, (BYTE)nMode);
     return 1;

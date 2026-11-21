@@ -2604,7 +2604,7 @@ WORD __stdcall GItemExpendable_CheckDataStreams(CGItemExpendable* pItem, CGObj* 
         case 'UQL1':
             if (!g_pQuestManager)
                 BSAssertFail();
-            if (!QuestManager_Sub580900(pStream->m_strName.c_str(), g_pQuestManager))
+            if (!QuestManager_FindQuestByName(pStream->m_strName.c_str(), g_pQuestManager))
             {
                 BSAssertFail();
                 return 2;

@@ -5,6 +5,7 @@
 #include "BSNet/Msg.h"
 #include "ServerCommon/InstanceRecords.h"
 #include "ServerCommon/TrainingCampCommon.h"
+#include "ShardManager/PackedDateTime.h"   // the game server copy 0x4F9320
 #include "GameServer/AQGDBSelector.h"
 #include "GameServer/AQGameJobs.h"
 #include "GameServer/ClientConfig.h"
@@ -17,10 +18,13 @@
 #include "GameServer/GameWorldExtern.h"
 #include "GameServer/GCharAutoCommandActor.h"
 #include "GameServer/GItemExpendable.h"
+#include "GameServer/GItemExpendableUse.h"   // QuestManager_FindQuestByName
 #include "GameServer/GObjNPCNPC.h"
 #include "GameServer/GObjPCProvidedA.h"
 #include "GameServer/GObjPCProvidedB.h"
+#include "GameServer/GObjPCRecord.h"        // Timestamp_GetSpanToNow
 #include "GameServer/GObjPCState.h"
+#include "GameServer/GObjPC_StorageMsg.h"    // Msg_WriteStorageUpdate
 #include "GameServer/GStorageOP.h"
 #include "GameServer/MainProcess.h"
 #include "GameServer/MsgStream.h"
@@ -142,7 +146,7 @@ void __stdcall GObjPC_OnEnteredWorld(CGObjPC* pPC)
         }
     }
 
-    COSManager_SpawnLoaded(&pPC->m_COSManager);
+    pPC->m_COSManager.SpawnLoaded();
     if (pPC->m_EventHandlers.IsEventBlocked(1, 23) != TRUE)
     {
         CGameEventArg arg;

@@ -17,9 +17,8 @@ struct RefTeleLink;
 // ---------------------------------------------------------------------------------------------
 // Provided by GS34 / GS42 / GS77 / GS86
 
-// sub_4E0A40 (GS34; record in edi, region in esi; position, world pushed): the point of a
-// teleport record (asserted).
-void GObjPC_GetTeleportPoint(const void* pTeleport, WORD* pwRegion, float* pPos, WORD* pwWorld);
+// GObjPC_GetTeleportPoint (sub_4E0A40): GObjPCState.h (GS34).
+
 // sub_513A70 (GS42; player in ebx, link pushed; CGObjPC::vf309): the restrictions of the link
 // for the player; 1 when they pass, else the error code.
 WORD GObjPC_CheckTeleportLink(CGObjPC* pPC, const RefTeleLink* pLink);

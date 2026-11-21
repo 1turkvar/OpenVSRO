@@ -368,5 +368,5 @@ BOOL GObjServiceSet_HasEntry(GOBJ_SERVICE_SET* pSet, BYTE byKind, int nID);
 BYTE DataStream_GetBCSKind(const sDataStream* pStream);
 // sub_650D40 (skill ID in eax, target in ebx): the target may take the skill.
 BOOL GObjChar_CanTakeSkill(DWORD dwSkillID, CGObj* pTarget);
-// sub_580900 (name in ecx, quest manager pushed): the quest of the name allows the use.
-BOOL QuestManager_Sub580900(const char* pszName, Quest::CQuestManager* pMgr);
+// sub_580900 is QuestManager_FindQuestByName (GItemExpendableUse.h; it returns the quest data,
+// NULL without one).

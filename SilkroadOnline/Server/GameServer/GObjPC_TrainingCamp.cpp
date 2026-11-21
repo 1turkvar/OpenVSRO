@@ -11,6 +11,7 @@
 #include "GameServer/GItemExpendable.h"
 #include "GameServer/GObj.h"
 #include "GameServer/GObjPCProvidedB.h"
+#include "GameServer/GObjPCRecord.h"        // Timestamp_GetSpanToNow
 #include "GameServer/GObjPCState.h"
 #include "GameServer/OpenMarket.h"
 

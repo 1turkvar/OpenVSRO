@@ -20,6 +20,7 @@
 #include "GameServer/GItemExpendableUse.h"  // GameWorldMgr_CreateInstanceWorld
 #include "GameServer/GObjNPCNPC.h"          // SiegeFortressMgr_Sub6353F0 / _Sub635440
 #include "GameServer/GObjPC.h"
+#include "GameServer/GObjPCState.h"         // GObjPC_GetTeleportPoint
 #include "GameServer/GObjPC_TailHelpers.h"
 #include "GameServer/LogBuilder.h"
 

@@ -50,7 +50,7 @@ void GObjChar_4E0B20(CGObjChar* pChar, BYTE byValue)
     if (byValue == pPC->GetJobState())
         return;
     pPC->m_pLifeState[PC_STATE_JOB] = byValue;
-    COSManager_OnOwnerStateChanged(&pPC->m_COSManager, 1);
+    pPC->m_COSManager.SendOwnerState(1);
 }
 
 // sub_4E0B50 (player in eax, target data in edi; the teleport state, the delay, the target kind
@@ -188,7 +188,7 @@ void GObjPC_SetPKState(CGObjPC* pPC, BYTE byValue)
         return;
     pState[PC_STATE_PK] = byValue;
     pPC->SendStateChange(7, byValue);
-    COSManager_OnOwnerStateChanged(&pPC->m_COSManager, 2);
+    pPC->m_COSManager.SendOwnerState(2);
     TimedJobMgr_OnPKStateChanged(&pPC->m_TimedJobMgr, byValue);
 }
 

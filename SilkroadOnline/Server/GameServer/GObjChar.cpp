@@ -562,7 +562,7 @@ void CGObjChar::PumpCmds()
                 LogPrintf(0x2000001, "It has been detected to abuse trade (char_name: %s)",
                           GetCharName());
             }
-            GObjPC_Sub4DF050(this, 4);
+            GObjPC_Disconnect(static_cast<CGObjPC*>(this), 4);
         }
     }
 }
@@ -1279,7 +1279,7 @@ void CGObjChar::UpdateStates()
         if (IsMonster() == 1)
             SetLifeState(3, 0xFF, 0.0f);
         else if (IsPC() == 1)
-            GObjPC_Sub4DF050(this, 4);
+            GObjPC_Disconnect(static_cast<CGObjPC*>(this), 4);
     }
 }
 

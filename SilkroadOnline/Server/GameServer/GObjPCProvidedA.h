@@ -21,25 +21,10 @@ struct PC_BLOCK_22C0;
 // other GObjPC_*.cpp files of this part call in classes and parts that come later. Each block
 // names its owner; the owner replaces the declaration with its definition (or a member).
 
-// ---------------------------------------------------------------------------------------------
-// Provided by GS38 (CGObjPC_COSManager, 0x4F8B50 ..)
-
-// sub_4F9FA0 (__stdcall; CGObjPC::vf214, the manager's dtor): every COS let go, the lists and
-// maps emptied.
-void COSManager_Clear(CGObjPC_COSManager* pMgr);
-// sub_4F9DC0 (__thiscall on the manager; player, the CharData vector of the COS pushed;
-// CGObjPC::vf212): the COS of the player from the loaded data. FALSE on failure.
-BOOL COSManager_Init(CGObjPC_COSManager* pMgr, CGObjPC* pOwner, void* pvecCharData);
-// sub_4FC880 (manager in eax, kind pushed; sub_4E0B20 1, sub_4E2940 2): the COS follow a state
-// change of the owner.
-void COSManager_OnOwnerStateChanged(CGObjPC_COSManager* pMgr, int nKind);
-// sub_4FA1F0 (__stdcall; manager, reason; sub_4DEF90): the COS leave with the owner.
-void COSManager_OnOwnerLeave(CGObjPC_COSManager* pMgr, BYTE byReason);
-
-// ---------------------------------------------------------------------------------------------
-// Provided by GS38: the column setters of the player record (CInstancePC) are the
-// DBRecord_SetColumn instances of RecordT.h (sub_4F95A0 / sub_4F95D0 / sub_4F9600 /
-// sub_4F9850 / sub_4F9920 / sub_4F9950 ...); GObjPC_*.cpp call DBRecord_SetColumn directly.
+// The COS manager of the player is CGObjPC_COSManager (GObjPC_COSManager.h: Initialize
+// sub_4F9DC0, Release sub_4F9FA0, RemoveAll sub_4FA1F0, SendOwnerState sub_4FC880). The column
+// setters of the player record (sub_4F95A0 .. sub_4F9950) are CDBRecordT<CInstancePC>::SetColumn,
+// sub_4F9850 is InstancePC_SetPosition (GObjPCRecord.h).
 
 // ---------------------------------------------------------------------------------------------
 // Provided by GS56 / GS58 / GS63 / GS80 / GS90 / GS103 (the member blocks of CGObjPC)
@@ -50,10 +35,9 @@ BOOL QuestManager_Init(CGObjPC_QuestManager* pMgr, CGObjPC* pOwner, void* pQuest
 void QuestManager_Clear(CGObjPC_QuestManager* pMgr);
 // sub_579AC0 (__stdcall; CGObjPC::vf214): every spot let go.
 void SpotManager_Clear(CGObjPC_SpotManager* pMgr);
-// sub_655F10 (__stdcall; CGObjPC::vf212): the timed jobs of the player from the list (PCData
-// +0x40); sub_655AC0 (CTimedJobManagerForPet::Clear, the same code for the player):
-// TimedJobMgr_Clear.
-BOOL TimedJobMgr_Init(CTimedJobManagerForPC* pMgr, CGObjPC* pOwner, void* pTimedJobList);
+// TimedJobMgr_Init (sub_655F10, GObjPC_COSManager.h; CGObjPC::vf212): the timed jobs of the
+// player from the list (PCData +0x40). sub_655AC0 (CTimedJobManagerForPet::Clear, the same code
+// for the player): TimedJobMgr_Clear.
 void TimedJobMgr_Clear(CTimedJobManagerForPC* pMgr);
 // sub_656500 (manager in ?, value pushed; sub_4E2940): the PK state of the owner changed.
 void TimedJobMgr_OnPKStateChanged(CTimedJobManagerForPC* pMgr, BYTE byState);
@@ -76,18 +60,12 @@ BOOL CollectionBook_Init(PC_BLOCK_22C0* pBlock, CGObjPC* pOwner, void* pList);
 void CollectionBook_Release(PC_BLOCK_22C0* pBlock);
 
 // ---------------------------------------------------------------------------------------------
-// Provided by GS36 / GS37 (CGObjPC, 0x4EB860 .. 0x4F8B50)
+// Provided by GS36 (CGObjPC, 0x4EB860 .. 0x4F1A2F)
 
 // sub_4F0540 (player in eax; CGObjPC::vf214, sub_4F0420, sub_5107C0): m_lst2194 emptied.
 void GObjPC_ClearList2194(CGObjPC* pPC);
-// sub_4F1DA0 (__cdecl, the player in a register; CGObjPC::vf214 ..): the token map +0x22A4
-// let go.
-void GObjPC_ReleaseTokens(CGObjPC* pPC);
-// sub_4F23C0 (player in edi; CGObjPC::vf214): the vector +0x22B0 let go.
-void GObjPC_ReleaseVector22B0(CGObjPC* pPC);
-// OptLvGroupOp::ctor (0x4F2250, IDA's name; __stdcall; CGObjPC::vf212): the last step of the
-// creation, 0 on failure.
-int __stdcall GObjPC_InitOptLvGroups(CGObjPC* pPC);
+// sub_4F1DA0 GObjPC_ReleaseTokens (GObjPC_Token.h), sub_4F23C0 GObjPC_DeleteAlchemyMeritOps /
+// 0x4F2250 GObjPC_CreateAlchemyMeritOps (AlchemyMeritOp.h) are GS37's.
 
 // sub_4EB860 (__thiscall on the player, 1 pushed; sub_4DEF90, sub_4E4410, sub_5E1B10) /
 // sub_4EBA60 (__stdcall; player, 1; sub_4DEF90, sub_4E4580): parts of the world leave.

@@ -27,22 +27,9 @@ struct STORAGE_UPDATE;
 // files of the second run of this part call in later parts. Each block names its owner; the
 // owner replaces the declaration with its definition (or a member).
 
-// ---------------------------------------------------------------------------------------------
-// Provided by GS37 / GS38
-
-// sub_4F76E0 (message in eax; update, mode pushed; sub_4DF6B0): the update as a storage request.
-void Msg_WriteStorageUpdate(CMsg* pMsg, STORAGE_UPDATE* pUpdate, int nMode);
-// sub_4FA430 (__stdcall; sub_4DF6B0): the COS of the loaded data are spawned
-// (CGObjPC_COSManager::SpawnLoaded of GS38).
-void COSManager_SpawnLoaded(CGObjPC_COSManager* pMgr);
-// sub_4F9820 (unit in ebx, stamp pushed; CGObjPC::vf391, sub_4E4410): Timestamp_GetSpan from the
-// stamp to the local time now (GS38 GObjPCRecord.h).
-LONG Timestamp_GetSpanToNow(int nUnit, const TIMESTAMP_STRUCT* pFrom);
-
-// sub_4F9380 (__fastcall, reference data in edx; sub_4E13B0): the ID of the quest with the code
-// name, 0 when there is none (GS38 GObjPCRecord.h).
-class CGameReferenceData;
-DWORD GameRefData_FindQuestID(CGameReferenceData* pRef, const std::string* pstrCodeName);
+// GS37 / GS38: sub_4F76E0 Msg_WriteStorageUpdate (GObjPC_StorageMsg.h), sub_4FA430
+// CGObjPC_COSManager::SpawnLoaded, sub_4F9820 Timestamp_GetSpanToNow / sub_4F9380
+// GameRefData_FindQuestID (GObjPCRecord.h).
 
 // ---------------------------------------------------------------------------------------------
 // Provided by GS56 (CGObjPC_QuestManager; GS36 GObjPC_Calls.h has the same names)
@@ -128,8 +115,7 @@ void GameWorldMgr_Sub5F88C0(CGameWorldMgr* pMgr, DWORD dwWorldLayer, CGObjPC* pP
 // ---------------------------------------------------------------------------------------------
 // Provided by GS90 / GS9x (the member blocks of CGObjPC)
 
-// sub_656060 (manager in eax; CGObjPC::vf391): the timed jobs start.
-void TimedJobMgr_Start(CTimedJobManagerForPC* pMgr);
+// sub_656060 (manager in eax; CGObjPC::vf391): TimedJobMgr_Start (GObjPC_COSManager.h).
 // sub_64BAE0 (__stdcall; CGObjPC::vf391): the block +0x1F40 after the world entry.
 void Block1F40_OnEnterWorld(PC_BLOCK_1F40* pBlock);
 
@@ -177,18 +163,15 @@ BOOL Guild_Sub5C5760(void* pGuild);
 
 namespace Quest { class CQuestManager; }
 class CManager_D6A9B0;
-// sub_580900 (name in ecx, quest manager pushed): the quest of the code name (+4 its ID), NULL
-// without one. GItemExpendable.h declares the same address as QuestManager_Sub580900 (BOOL).
-const BYTE* QuestManager_FindQuestByName(const char* pszName, Quest::CQuestManager* pMgr);
+// sub_580900 QuestManager_FindQuestByName: GItemExpendableUse.h.
 // sub_56FF50 (manager in eax, ID pushed; GS36 GObjPC_Calls.h): the quest data, NULL without.
 BYTE* QuestMgr_FindQuestData(CGObjPC_QuestManager* pMgr, DWORD dwQuestID);
 // sub_4F0E80 (player in eax; GS36 / GS37): the client configuration into g_PCDataStream.
 void GObjPC_WriteClientConfig(CGObjPC* pPC);
 // sub_6149E0 (__stdcall): the manager 0xD6A9B0 writes into g_PCDataStream.
 void Manager_D6A9B0_Sub6149E0(CManager_D6A9B0* pMgr);
-// The game server's copy of PackedDateTime_GetLocal (SR_ShardManager 0x43F8C0,
-// ShardManager/PackedDateTime.h): the local time packed into a DWORD.
-void PackedDateTime_GetLocal(DWORD* pdwOut);
+// The game server's copy of PackedDateTime_GetLocal (0x4F9320) is declared by
+// ShardManager/PackedDateTime.h (SR_ShardManager 0x43F8C0).
 
 // ---------------------------------------------------------------------------------------------
 // Provided by the owners of the service set (0x4114D0) and of the date-time class (0x4B51D0,

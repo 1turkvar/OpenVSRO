@@ -10,6 +10,7 @@
 #include "ServerCommon/RecordT.h"
 #include "ServerCommon/ShardDB.h"
 #include "ServerCommon/TableKeeper.h"
+#include "GameServer/AlchemyMeritOp.h"     // GObjPC_CreateAlchemyMeritOps / _Delete..
 #include "GameServer/CharData.h"
 #include "GameServer/GameServerExtern.h"
 #include "GameServer/GameWorldExtern.h"
@@ -17,6 +18,7 @@
 #include "GameServer/GItemExpendable.h"
 #include "GameServer/GObjPCProvidedA.h"
 #include "GameServer/GObjPCState.h"
+#include "GameServer/GObjPC_Token.h"       // GObjPC_ReleaseTokens
 #include "GameServer/GStorageOP.h"
 #include "GameServer/OpenMarket.h"
 
@@ -31,10 +33,6 @@ inline CInstancePC* PCRecord(CInstanceObj* pRecord)
 {
     return (CInstancePC*)pRecord;
 }
-
-// The setter of a column of the player record (the DBRecord_SetColumn instances of GS38).
-#define PC_SET_COLUMN(pRec, member, value, group)                                              \
-    DBRecord_SetColumn(pRec, CInstancePC::s_TableInfo, (pRec)->member, value, group)
 
 // The binding option operators of CGObjChar (+0x1C78 ..): slot 0 takes the owner.
 // Provided by the binding option part (its class replaces this view).
@@ -138,7 +136,7 @@ void CGObjPC::Reset()
 // CGObjChar::Release.
 void CGObjPC::Release()
 {
-    COSManager_Clear(&m_COSManager);
+    m_COSManager.Release();
     m_PotionRecovery.Clear();
     m_Chest.Clear();
     QuestManager_Clear(&m_QuestManager);
@@ -191,7 +189,7 @@ void CGObjPC::Release()
     }
 
     GObjPC_ReleaseTokens(this);
-    GObjPC_ReleaseVector22B0(this);
+    GObjPC_DeleteAlchemyMeritOps(this);
     m_OpenMarketAgent.Clear();
     CollectionBook_Release(&m_Block22C0);
     CGObjChar::Release();
@@ -223,7 +221,7 @@ BOOL CGObjPC::Initialize(DWORD dwWorldLayer, DWORD dwGameID, CInstanceObj* pReco
                   "%d]",
                   GetCharName(), pPCRecord->ExpOffset, (int)pPCRecord->CurLevel,
                   (int)pPCRecord->MaxLevel);
-        PC_SET_COLUMN(PCRecord(m_pRecord), ExpOffset, 0, 2);
+        PCRecord(m_pRecord)->SetColumn(&InstancePCData::ExpOffset, 0);      // group 2
     }
 
     if (!SkillBlock_LoadPCSkills(&pData->m_listSkill, &m_SkillBlock, this,
@@ -258,7 +256,7 @@ BOOL CGObjPC::Initialize(DWORD dwWorldLayer, DWORD dwGameID, CInstanceObj* pReco
     }
 
     std::vector<CharData>* pvecCharData = &pData->m_vecCharData;
-    if (!COSManager_Init(&m_COSManager, this, pvecCharData))
+    if (!m_COSManager.Initialize(this, pvecCharData))
         return FALSE;
 
     InitParams();
@@ -283,7 +281,7 @@ BOOL CGObjPC::Initialize(DWORD dwWorldLayer, DWORD dwGameID, CInstanceObj* pReco
     if (tsNow.year != pRec->LastLogout.year || tsNow.month != pRec->LastLogout.month ||
         tsNow.day != pRec->LastLogout.day)
     {
-        PC_SET_COLUMN(pRec, DailyPK, 0, 9);
+        pRec->SetColumn(&InstancePCData::DailyPK, 0);         // group 9
     }
 
     GObjPC_InitStates(this);
@@ -311,7 +309,7 @@ BOOL CGObjPC::Initialize(DWORD dwWorldLayer, DWORD dwGameID, CInstanceObj* pReco
     pData->m_pChestInfo = NULL;
     if (!GStorage_AttachLinkedStorageToItem(&m_Inventory, (DWORD)pData))
         return FALSE;
-    return GObjPC_InitOptLvGroups(this) != 0;
+    return GObjPC_CreateAlchemyMeritOps(this) != 0;
 }
 
 // sub_4E1120 (player in edi; CGObjPC::vf212): an empty HP / MP of the record becomes 40 % of
@@ -340,7 +338,7 @@ void GObjPC_InitStates(CGObjPC* pPC)
                 LogPrintf(0x2000001, "kek! Penalty ( record empty ) -_-; [ID: %s]",
                           pPC->GetCharName());
                 CInstancePC* pPCRec = PCRecord(pPC->m_pRecord);
-                PC_SET_COLUMN(pPCRec, PKPenaltyPoint, 1, 9);
+                pPCRec->SetColumn(&InstancePCData::PKPenaltyPoint, 1);   // group 9
                 GObjPC_SetPKState(pPC, 2);
             }
         }

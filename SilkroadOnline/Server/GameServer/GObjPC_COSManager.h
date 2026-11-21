@@ -279,10 +279,11 @@ void* GameAI_FindForRef(const RefObjCommon* pRef, CGameAI* pAI, int nZero);
 // GS39: sub_501AC0 (map in eax, key pushed): the value of the key (the map at the reference
 // data +0x238; key 1001 is the default AI).
 void* RefDataMap238_Find(void* pMap, DWORD dwKey);
-// GS92: sub_655F10 (timed job manager, COS, the list of the character data +0x40): the timed
-// jobs of the COS; FALSE on failure. sub_656060 (manager in eax): starts them.
-BOOL TimedJobMgr_LoadForCOS(int nMgr, CGObjCOS* pCOS, CDBRecordList* pList);
-void TimedJobMgr_Start(int nMgr);
+// GS92: sub_655F10 (__stdcall; the timed job manager of a player, CGObjPC +0x1DFC, or of a COS,
+// slot 374; its owner; the list of the character data +0x40): the timed jobs; FALSE on
+// failure. sub_656060 (manager in eax; CGObjPC::vf391): starts them.
+BOOL TimedJobMgr_Init(void* pMgr, CGObjChar* pOwner, CDBRecordList* pList);
+void TimedJobMgr_Start(void* pMgr);
 // GS121: j_STL_vector_Xran_12 (level in eax, reference data in ecx): the entry of the level
 // (+0x1C: the gold experience of a gold pet).
 class CGameReferenceData;

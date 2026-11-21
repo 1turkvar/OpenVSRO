@@ -527,8 +527,7 @@ inline CGObjChar* GObjPC_GetRide(CGObjChar* pPC)
 // bFixedSpeed / fWalkSpeed / fRunSpeed, +0x1CA0 (set when a talk starts, slot 227) m_bTalking
 // (GObjPC.h).
 // j_STL_tree_Xiter_56 on +0x1CE8 is CGObjPC_COSManager::GetCart (the cart, NULL without one;
-// its slot 219 is Despawn). GS34 (CGObjPC): sub_4DF050 (player in ecx, 4 pushed).
-void GObjPC_Sub4DF050(CGObjChar* pPC, int nReason);
+// its slot 219 is Despawn). sub_4DF050 is GObjPC_Disconnect (GameWorldExtern.h).
 // sub_4F0420 (count in eax, player in ecx, the items pushed): the talk menu to the player.
 struct GOBJ_TALK_MENU_ITEM
 {
