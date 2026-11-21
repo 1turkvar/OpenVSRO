@@ -26,11 +26,11 @@ int QuestManager_CheckEventSlot3(Quest::CQuestManager* pMgr, DWORD dwID, int nEv
 
 // sub_5804B0 is QuestManager_OnQuestDataJob (GObjPC_Query.h): ID in ecx, the argument of the
 // raise in edi, the filter / third argument in ebx; object, event, 0 pushed (0: only the quest
-// or event of the ID).
-static void RaiseToQuestManager(DWORD dwID, DWORD dwArg, DWORD dwArgEbx, CGObj* pObj,
-                                int nEvent)
+// or event of the ID). Its eax is passed on.
+static int RaiseToQuestManager(DWORD dwID, DWORD dwArg, DWORD dwArgEbx, CGObj* pObj,
+                               int nEvent)
 {
-    QuestManager_OnQuestDataJob(GetSingleton_CQuestManager(), dwID, (CGObjPC*)dwArg,
+    return QuestManager_OnQuestDataJob(GetSingleton_CQuestManager(), dwID, (CGObjPC*)dwArg,
                                 (int)dwArgEbx, static_cast<CGObjPC*>(pObj), nEvent, 0);
 }
 
@@ -128,10 +128,12 @@ static int EventHandlerList_RaiseAll(CEventHandlerList* pList, CGObj* pObj, int 
 }
 
 // sub_56B0D0 (object in eax; list, handler, argument 2, argument 3 pushed): the one handler, the
-// first time it is found in the list and passes the check.
-static void EventHandlerList_RaiseOne(CEventHandlerList* pList, CGObj* pObj,
-                                      sEventHandler* pTarget, DWORD dwArg2, DWORD dwArg3)
+// first time it is found in the list and passes the check. eax: the raise's result; else the
+// list's head node (eax before the walk), 0 once the handler was found but failed the check.
+static int EventHandlerList_RaiseOne(CEventHandlerList* pList, CGObj* pObj,
+                                     sEventHandler* pTarget, DWORD dwArg2, DWORD dwArg3)
 {
+    int nEax = (int)(INT_PTR)pList->m_listHandler.end()._Mynode();
     for (std::list<sEventHandler*>::iterator it = pList->m_listHandler.begin();
          it != pList->m_listHandler.end(); ++it)
     {
@@ -140,13 +142,14 @@ static void EventHandlerList_RaiseOne(CEventHandlerList* pList, CGObj* pObj,
             continue;
         if (pHandler->m_dwType != 1)
             BSAssertFail();
-        if (EventHandler_CanRaise((int)pHandler->m_dwEvent, pObj, pHandler->m_dwID, dwArg3))
+        nEax = EventHandler_CanRaise((int)pHandler->m_dwEvent, pObj, pHandler->m_dwID, dwArg3);
+        if (nEax)
         {
-            RaiseToQuestManager(pHandler->m_dwID, dwArg3, dwArg2, pObj,
-                                (int)pHandler->m_dwEvent);
-            return;
+            return RaiseToQuestManager(pHandler->m_dwID, dwArg3, dwArg2, pObj,
+                                       (int)pHandler->m_dwEvent);
         }
     }
+    return nEax;
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -266,8 +269,9 @@ void* GObjEventHandlerList_Register(CGObjEventHandler* pList, DWORD dwType, DWOR
 }
 
 // sub_56B4B0 (handler in eax, list pushed): the registered handler out of its list and the set,
-// back to the pool. The original leaves 0 for a NULL handler or list and pointers otherwise
-// (the set's head node when not registered, the pool's Free result after the release); 1 here.
+// back to the pool. eax: 0 for a NULL handler or list, the set's head node when it is not
+// registered; after the release the handler when it was not in use, else the pool's Free
+// result (the free queue's push or the pool's limit: library internals, 1 here).
 int GObjEventHandlerList_Unregister(CGObjEventHandler* pList, DWORD dwHandler)
 {
     sEventHandler* pHandler = (sEventHandler*)dwHandler;
@@ -275,21 +279,21 @@ int GObjEventHandlerList_Unregister(CGObjEventHandler* pList, DWORD dwHandler)
         return 0;
     CGObjEventHandler::HandlerSet::iterator it = pList->m_setHandler.find(pHandler);
     if (it == pList->m_setHandler.end())
-        return 1;
+        return (int)(INT_PTR)it._Mynode();
     pHandler = *it;
     CEventHandlerList* pEventList = pList->GetList(pHandler->m_dwEvent);
     if (!pEventList)
         return 0;
     pEventList->Remove(pHandler);
     pList->m_setHandler.erase(it);
+    int nEax = pHandler->m_bInUse ? 1 : (int)(INT_PTR)pHandler;
     EventHandler_Delete(&pHandler);
-    return 1;
+    return nEax;
 }
 
 // sub_56B570 (event in eax, list in edi; ID, argument 3, argument 4 pushed) -> sub_56B080: the
 // list of the event is looked up (made) but not walked: only the ID of the call is raised.
-// eax: the check's result; after the raise the original leaves sub_5804B0's BYTE result with
-// undefined upper bits (the check's non-zero value here).
+// eax: 0 without a list, the check's 0, else the raise's result (sub_5804B0's eax).
 int GObjEventHandlerList_RaiseEvent(CGObjEventHandler* pList, DWORD dwID, DWORD dwEvent,
                                     DWORD dwArg3, DWORD dwArg4)
 {
@@ -298,7 +302,7 @@ int GObjEventHandlerList_RaiseEvent(CGObjEventHandler* pList, DWORD dwID, DWORD 
     CGObj* pObj = pList->m_pOwner;
     int nResult = EventHandler_CanRaise((int)dwEvent, pObj, dwID, dwArg4);
     if (nResult)
-        RaiseToQuestManager(dwID, dwArg4, dwArg3, pObj, (int)dwEvent);
+        return RaiseToQuestManager(dwID, dwArg4, dwArg3, pObj, (int)dwEvent);
     return nResult;
 }
 
@@ -314,8 +318,8 @@ int GObjEventHandlerList_RaiseEvent2(CGObjEventHandler* pList, int nEvent, int n
 }
 
 // sub_56B5A0 (list in edi; handler, argument 2, argument 3 pushed): the one registered handler.
-// The original leaves NULL for a NULL handler or list and pointers / the raise's result
-// otherwise; NULL here.
+// eax: NULL for a NULL handler or list, the set's head node when it is not registered, else
+// the result of the walk (EventHandlerList_RaiseOne).
 void* GObjEventHandlerList_RaiseEventSingle(CGObjEventHandler* pList, DWORD dwHandler,
                                             DWORD dwArg2, DWORD dwArg3)
 {
@@ -324,10 +328,10 @@ void* GObjEventHandlerList_RaiseEventSingle(CGObjEventHandler* pList, DWORD dwHa
         return NULL;
     CGObjEventHandler::HandlerSet::iterator it = pList->m_setHandler.find(pHandler);
     if (it == pList->m_setHandler.end())
-        return NULL;
+        return it._Mynode();
     CEventHandlerList* pEventList = pList->GetList((*it)->m_dwEvent);
     if (!pEventList)
         return NULL;
-    EventHandlerList_RaiseOne(pEventList, pList->m_pOwner, pHandler, dwArg2, dwArg3);
-    return NULL;
+    return (void*)(INT_PTR)EventHandlerList_RaiseOne(pEventList, pList->m_pOwner, pHandler,
+                                                     dwArg2, dwArg3);
 }

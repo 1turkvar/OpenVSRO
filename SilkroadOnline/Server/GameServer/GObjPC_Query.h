@@ -49,9 +49,10 @@ void __stdcall GObjPC_OnEquipMoved(CGObjPC* pPC, STORAGE_UPDATE* pUpdate,
 // CGObjPC_COSManager::OnCOSJob; sub_418100 Game_OnTraderCart (GObjPC_COSManager.h).
 
 // GS59: sub_5804B0 (manager in eax, quest ID in ecx, player in edi, kind in ebx; player, 5, 0
-// pushed): the answer of an AQ_QuestDataManager (kinds 0 .. 2).
-void QuestManager_OnQuestDataJob(Quest::CQuestManager* pMgr, DWORD dwQuestID, CGObjPC* pPC,
-                                 int nKind, CGObjPC* pPC2, int nFive, int nZero);
+// pushed): the answer of an AQ_QuestDataManager (kinds 0 .. 2). Returns what it leaves in eax
+// (the log's or the last virtual call's result; the event raises pass it on).
+int QuestManager_OnQuestDataJob(Quest::CQuestManager* pMgr, DWORD dwQuestID, CGObjPC* pPC,
+                                int nKind, CGObjPC* pPC2, int nFive, int nZero);
 // GS74: sub_5E3760 (member in esi, offset in edx): HonorPoint of the member's record offset
 // (asserted below 0, dirty bit 8 on a change); the HonorPoint, 0 without a record.
 int TrainingCampMember_OffsetHonorPoint(TrainingCampMember* pMember, int nOffset);

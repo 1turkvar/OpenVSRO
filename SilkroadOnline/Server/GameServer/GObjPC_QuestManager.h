@@ -164,6 +164,8 @@ public:
     typedef std::list<sQuestManagerData*>       QuestList;
     typedef std::map<DWORD, sEventData*>        EventDataMap;
     typedef std::map<DWORD, sEventResult*>      EventResultMap;
+    typedef std::map<std::string, DWORD>        NpcBlockMap;
+    typedef std::map<DWORD, DWORD>              InsDungeonMap;
 
     // sub_56F290 (__stdcall; CGObjPC::ctor): the containers (the owner +28 is not set).
     CGObjPC_QuestManager();
@@ -179,19 +181,16 @@ public:
     QuestList       m_listQuest;        // +10 the same data in load order
     EventDataMap    m_mapEventData;     // +1C event ID -> volatile data
     CGObjPC*        m_pOwner;           // +28 (QuestManager_Init, NULL in QuestManager_Clear)
-    // +2C: the node value is destroyed by sub_578CD0 (0x1C bytes after the key); Provided by
-    // GS57 (a std::string assumed).
-    std::map<DWORD, std::string> m_map2C;
+    NpcBlockMap     m_mapNpcBlock;      // +2C the NPC interaction blocks (name -> value)
     EventResultMap  m_mapEventResult;   // +38
-    // +44: Provided by GS57 (QuestMgr_RegisterNPCInteractionBlock; 8-byte node values).
-    std::map<DWORD, DWORD> m_map44;
+    InsDungeonMap   m_mapInsDungeon;    // +44 the instance dungeon infos
 };
 
 C_ASSERT(FIELD_OFFSET(CGObjPC_QuestManager, m_mapQuest) == 0x04);
 C_ASSERT(FIELD_OFFSET(CGObjPC_QuestManager, m_listQuest) == 0x10);
 C_ASSERT(FIELD_OFFSET(CGObjPC_QuestManager, m_mapEventData) == 0x1C);
 C_ASSERT(FIELD_OFFSET(CGObjPC_QuestManager, m_pOwner) == 0x28);
-C_ASSERT(FIELD_OFFSET(CGObjPC_QuestManager, m_map2C) == 0x2C);
+C_ASSERT(FIELD_OFFSET(CGObjPC_QuestManager, m_mapNpcBlock) == 0x2C);
 C_ASSERT(FIELD_OFFSET(CGObjPC_QuestManager, m_mapEventResult) == 0x38);
-C_ASSERT(FIELD_OFFSET(CGObjPC_QuestManager, m_map44) == 0x44);
+C_ASSERT(FIELD_OFFSET(CGObjPC_QuestManager, m_mapInsDungeon) == 0x44);
 C_ASSERT(sizeof(CGObjPC_QuestManager) == 0x50);
