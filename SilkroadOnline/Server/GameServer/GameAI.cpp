@@ -23,6 +23,30 @@ BYTE AI::CSquad::AddTactics(CTactics* pTactics, BYTE bForce)
     return TRUE;
 }
 
+AI::CSquad* AI::CSquad::ReleasePlace(DWORD dwPlace, CTactics* pTactics)
+{
+    if (dwPlace <= 7 && m_apPlace[dwPlace] == pTactics)
+    {
+        m_apPlace[dwPlace] = NULL;
+        --m_nPlaceCount;
+    }
+    return this;
+}
+
+int AI::CSquad::ChangePlace(CTactics* pTactics)
+{
+    DWORD dwPlace = pTactics->m_dwSquadSlot;
+    if (dwPlace == 0xFFFFFFFF && m_mapMember.size() >= 8)
+        return -1;
+    if (dwPlace <= 7 && m_apPlace[dwPlace] == pTactics)
+    {
+        m_apPlace[dwPlace] = NULL;
+        --m_nPlaceCount;
+    }
+    TakePlace(pTactics);
+    return 0;
+}
+
 // ---------------------------------------------------------------------------------------------
 // AI::CSquadManager
 
@@ -120,4 +144,21 @@ float AI_GetDistance(CGObj* pFrom, CGObj* pTo)
     float fSquare = afOffset[1] * afOffset[1] + afOffset[0] * afOffset[0]
                   + afOffset[2] * afOffset[2];
     return (float)sqrt((double)fSquare);
+}
+
+float Vec3_Angle(const float* pA, const float* pB)
+{
+    float fDot = pA[0] * pB[0] + pA[1] * pB[1] + pA[2] * pB[2];
+    float fSquareB = pB[1] * pB[1] + pB[0] * pB[0] + pB[2] * pB[2];
+    float fLengthB = (float)sqrt((double)fSquareB);
+    float fSquareA = pA[1] * pA[1] + pA[0] * pA[0] + pA[2] * pA[2];
+    float fLengthA = (float)sqrt((double)fSquareA);
+    float fLengths = fLengthA * fLengthB;
+    float fCos = fDot / fLengths;
+    if (fCos < -1.0f)
+        return (float)acos(-1.0);
+    // Not below 1 (a zero vector's NaN included): 0.
+    if (!(fCos < 1.0f))
+        return (float)acos(1.0);
+    return (float)acos((double)fCos);
 }

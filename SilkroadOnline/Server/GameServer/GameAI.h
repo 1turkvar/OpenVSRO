@@ -37,6 +37,16 @@ public:
     // sub_55DF10 (squad in eax, tactics pushed): the place (0 .. 7) of the tactics around the
     // target (+A8 of the tactics), -1 when there is none.
     int TakePlace(CTactics* pTactics);
+    // sub_55DE60 (squad in esi; the squad pointer of the caller, tactics pushed): the tactics
+    // leaves the squad (an empty squad goes back to the manager and *ppSquad becomes NULL).
+    BYTE Leave(CSquad** ppSquad, CTactics* pTactics);
+
+    // sub_545660 (squad in eax, place in ecx, tactics pushed): the place is freed when the
+    // tactics holds it; returns the squad.
+    CSquad* ReleasePlace(DWORD dwPlace, CTactics* pTactics);
+    // sub_545620 (squad in eax, tactics in edx): the tactics gives up its place (if it holds
+    // it) and takes a new one; -1 without a place while the squad has 8 members, else 0.
+    int ChangePlace(CTactics* pTactics);
 
     // sub_53D8A0 (tactics in edi; squad, bForce pushed): the tactics joins (not beyond the
     // owner's squad size unless bForced, not twice) when it gets a place; FALSE otherwise.
@@ -115,8 +125,8 @@ CMsg* GameAI_AllocCmdMsg(CGameAI* pAI);
 // what the pool leaves in eax.
 LONG GameAI_ReleaseCmdMsg(CGameAI* pAI, CMsg* pMsg);
 
-// Provided by GS49: sub_545450 (pA in eax, pB in ecx): the angle (radians, acos of the
-// normalised dot product clamped to -1 .. 1) between two vectors.
+// sub_545450 (pA in eax, pB in ecx): the angle (radians, acos of the normalised dot product
+// clamped to -1 .. 1) between two vectors.
 float Vec3_Angle(const float* pA, const float* pB);
 
 // sub_53D7A0 (pFrom in eax, pTo in ecx): the distance of two objects across their regions.
