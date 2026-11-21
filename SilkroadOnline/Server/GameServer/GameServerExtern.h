@@ -298,7 +298,7 @@ void SendServerEventRemainRewardTimeForEnterGame(CServerEvent_Middleman* pMgr, C
 int Map_SetGameServerOnline(WORD wBodyID, BOOL bOnline);
 // sub_489A10 / sub_580AD0: the custom dump and the quest script reset of the server window.
 void GObjFactory_Dump(CGObjFactory* pFactory);
-void QuestManager_ResetScripts(Quest::CQuestManager* pMgr);
+int QuestManager_ResetScripts(Quest::CQuestManager* pMgr);
 // sub_565220: CDisplayWindow (0x9D8 bytes, the game server's view of the server window).
 // DisplayWindow_New: new CDisplayWindow (CDisplayWindow::ctor), as the frame window's view.
 namespace ServerFramework { class CServerChildWindowBase; }

@@ -20,6 +20,7 @@
 #include "GameServer/GObjPC_Calls.h"
 #include "GameServer/GObjPC_Jobs.h"
 #include "GameServer/GObjPC_Query.h"            // QuestManager_OnQuestDataJob
+#include "GameServer/QuestManager.h"
 #include "GameServer/GObjPC_Requests.h"
 #include "GameServer/GObjPC_Stream.h"
 #include "GameServer/GObjPCProvidedA.h"
@@ -47,31 +48,8 @@ int QuestMgr_FillQuestIDVectors(CGObjPC_QuestManager* pMgr);
 void QuestData_WriteToStream(CByteStream* pStream, sQuestManagerData* pData, BYTE byMask);
 void __stdcall QuestData_WriteToMsg(sQuestManagerData* pData, CMsg* pMsg, BYTE byMask);
 
-// ---------------------------------------------------------------------------------------------
-// Provided by GS59: the quest reference manager (g_pQuestManager).
-
-// sub_580630 (__stdcall manager, quest ID, player): the quest of the player is announced to the
-// quest object (slot 3) when the event 17 passes.
-void __stdcall QuestManager_OnQuestAdded(Quest::CQuestManager* pMgr, DWORD dwQuestID,
-                                         CGObjPC* pPC);
-// sub_580A70 (event ID in eax, player pushed; the manager asserted by the caller): slot 3 of the
-// event object with the player.
-void QuestManager_OnEventAdded(DWORD dwEventID, CGObjPC* pPC);
-// sub_580A90 (quest ID in eax, manager pushed): slot 10 of the quest object, 0 without one.
-BYTE QuestManager_Sub580A90(DWORD dwQuestID, Quest::CQuestManager* pMgr);
-// The automatic quests (0xCE25DC) and the event objects (0xCE25EC) of the quest manager.
-// sub_580100 (manager in eax, quest ID pushed): slot 5 of the object +0x3C of the manager; non-zero
-// keeps the player in his job (QuestManager_Sub572340).
-int QuestManager_Sub580100(Quest::CQuestManager* pMgr, DWORD dwQuestID);
-// sub_580900 (code name in ecx, manager pushed): the quest object of the code name (ID +04), NULL
-// without one.
-const BYTE* QuestManager_FindQuestByCodeName(const char* pszCodeName, Quest::CQuestManager* pMgr);
-class CQuestObject;
-extern std::vector<CQuestObject*> g_vecAutoQuest;
-extern std::vector<CQuestObject*> g_vecEventObject;
-// Slot 6 (+0x18) the ID and slot 8 (+0x20) the minimum level of a quest / event object.
-DWORD QuestObject_GetID(CQuestObject* pObj);
-int QuestObject_GetMinLevel(CQuestObject* pObj);
+// QuestManager.h: the quest reference manager (g_pQuestManager), its quest / event objects
+// (CQuestBase) and g_vecAutoQuest / g_vecEventObject.
 
 // ---------------------------------------------------------------------------------------------
 // Provided by GS68: the party of the owner hears the accepted quest IDs.
@@ -338,10 +316,10 @@ BOOL QuestManager_Init(CGObjPC_QuestManager* pMgr, CGObjPC* pOwner, void* pQuest
 
 BOOL CGObjPC_QuestManager::AddAutoQuests()
 {
-    for (std::vector<CQuestObject*>::iterator it = g_vecAutoQuest.begin();
+    for (std::vector<CQuestBase*>::iterator it = g_vecAutoQuest.begin();
          it != g_vecAutoQuest.end(); ++it)
     {
-        CQuestObject* pQuest = *it;
+        CQuestBase* pQuest = *it;
         if (m_mapQuest.find(QuestObject_GetID(pQuest)) != m_mapQuest.end())
             continue;
         if (m_pOwner->GetLevel() < QuestObject_GetMinLevel(pQuest))
@@ -358,10 +336,10 @@ BOOL CGObjPC_QuestManager::AddAutoQuests()
         QuestManager_OnQuestAdded(pQuestMgr, QuestObject_GetID(pQuest), pOwner);
     }
 
-    for (std::vector<CQuestObject*>::iterator it = g_vecEventObject.begin();
+    for (std::vector<CQuestBase*>::iterator it = g_vecEventObject.begin();
          it != g_vecEventObject.end(); ++it)
     {
-        CQuestObject* pEvent = *it;
+        CQuestBase* pEvent = *it;
         if (m_mapEventData.find(QuestObject_GetID(pEvent)) != m_mapEventData.end())
             continue;
         sEventData* pData = EventData_New();

@@ -238,7 +238,7 @@ BOOL BattleArenaManager_Initialize(CBattleArenaManager* pMgr);
 void Manager_D6A9B4_Initialize(CManager_D6A9B4* pMgr);
 void SkillSystem_Initialize();
 void SecurityManager_Initialize();
-void QuestManager_Initialize(Quest::CQuestManager* pMgr);
+BYTE QuestManager_Initialize(Quest::CQuestManager* pMgr);
 void SiegeFortressMgr_OnGameWorldsCreated();
 void GameInit_60C6C0();
 void Game_Update60C610();
@@ -267,7 +267,7 @@ void GameServer_ClearGlobalMap();
 // The game's schedule executor (NewSchedule::CScheduleExecutor::TickAllJobs of its object).
 void GameSchedule_TickAllJobs();
 // loc_580620: the quest scripts' pass (slot 0 of the object 0xC82578).
-void QuestManager_Update();
+int QuestManager_Update();
 // sub_93B220 is the server body list of the framework (g_pServerBodyList).
 
 // --- the town guard (InitializeGame) --- provided by GS19 / GS125
