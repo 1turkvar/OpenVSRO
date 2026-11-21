@@ -259,9 +259,9 @@ C_ASSERT(sizeof(AI_TARGET) == 0x14);
 class CTactics : public CCmdSource
 {
 public:
-    // The actions (+E8, 16 per tactics, chosen by SetupActions and slots 18 .. 21) and the
-    // handlers (+128, 8, set by the constructor). They are members of GS50 (0x546330 ..
-    // 0x54A570) with two / five DWORD parameters.
+    // The actions (+E8, 16 per tactics, chosen by SetupActions and slots 18 .. 21;
+    // AITacticsExtRoutine.cpp) and the scan handlers (+128, 8, set by the constructor;
+    // AITacticsHandler.cpp), with two / five DWORD parameters.
     typedef int (CTactics::*PFN_ACTION)(DWORD dwParam1, DWORD dwParam2);
     typedef int (CTactics::*PFN_HANDLER)(DWORD dwParam1, DWORD dwParam2, DWORD dwParam3,
                                          DWORD dwParam4, DWORD dwParam5);

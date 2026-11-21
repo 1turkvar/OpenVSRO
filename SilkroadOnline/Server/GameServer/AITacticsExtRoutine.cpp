@@ -9,6 +9,7 @@
 #include "ServerCommon/RefDataObj.h"            // RefObjChar
 #include "ServerCommon/ReferenceData.h"         // RefTacticsRow
 #include "GameServer/GameAI.h"
+#include "GameServer/GameConfig.h"              // g_fMonsterAggroLinkDecreaseRatio
 #include "GameServer/GameExtern.h"              // GetSingleton_CGameAI
 #include "GameServer/GameMath.h"
 #include "GameServer/GameServerExtern.h"        // Game_FindObjectByID, Game_FindPCByJID
