@@ -57,6 +57,21 @@ void GObjPC_RelayRequestB02E(CGObjPC* pPC, CMsg* pMsg)
     g_pBSNet->ReleaseMsg(pMsg);
 }
 
+// sub_51BF10 (__thiscall player, request pushed; part 43): the same relay as 0xBC00 / 0xB51A
+// (the party call answers of the shard manager, GObjPC_CallUser.cpp).
+void GObjPC_RelayRequestB51A(CGObjPC* pPC, CMsg* pMsg)
+{
+    DWORD dwFirst;
+    DWORD dwSecond;
+    *pMsg >> dwFirst;
+    *pMsg >> dwSecond;
+    CMsg* pRelay = PC_BuildRelay(pPC, pMsg, dwFirst);
+    GetSingleton_CGame();
+    GameMsg_SendBC00(pRelay, 0xB51A);
+    pMsg->SkipRemaining();
+    g_pBSNet->ReleaseMsg(pMsg);
+}
+
 // sub_4EE1D0 (__thiscall player, request pushed; a handler of the request table): 0xB031 2 /
 // 0x18C1 while the player is blocked (0x20000), dead, teleporting, in state +0x0C 2, with a cart
 // or trading (+6 above 1); otherwise the request goes to the shard manager as 0xBC00 / 0xB030

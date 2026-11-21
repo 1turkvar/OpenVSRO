@@ -221,6 +221,8 @@ void __stdcall GObjPC_EndTransform(CGObjPC* pPC);
 // sub_4E9AE0, sub_618930) (GObjPC_Shard.cpp). sub_4F0750 is GameExtern.h's
 // GObjPC_OnShardMsgAA00.
 void GObjPC_RelayRequestB02E(CGObjPC* pPC, CMsg* pMsg);
+// sub_51BF10 (GObjPC_Shard.cpp, part 43): the same relay as 0xBC00 / 0xB51A.
+void GObjPC_RelayRequestB51A(CGObjPC* pPC, CMsg* pMsg);
 void GObjPC_RelayRequestB030(CGObjPC* pPC, CMsg* pMsg);
 void GObjPC_SetSilk(int nSilk0, int nSilk1, int nSilk2, CGObjPC* pPC, int nSend);
 // sub_4F0E90 (__thiscall player, team pushed; sub_4F0C90), sub_4F1130 (player in edi, result
