@@ -450,3 +450,4 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [GS-1031](GS-1031.md) | SR_GameServer AI navigation | wrong | CRefBlock::GetPortalPoints returns the current cell ID for an out-of-range cell instead of -1 |
 | [GS-1032](GS-1032.md) | SR_GameServer AI navigation | minor | LoadNavData returns without FindClose when a file fails to load |
 | [GS-1033](GS-1033.md) | SR_GameServer AI navigation | minor | LoadSimpleDungeonData leaks the entry it loads when the end marker is invalid |
+| [GS-1050](GS-1050.md) | SR_GameServer AI | wrong | AI_GetDirectionSlot divides the angle by 180, so the slot is always 0 and places are handed out in a fixed order |
