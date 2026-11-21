@@ -20,7 +20,8 @@ class CGameWorld;
 class CGameWorldLayer;
 class CGObj;
 class CGObjChar;
-class CGObjEventHandlerList;
+class CGObjEventHandler;                    // GObjEventHandler.h
+typedef CGObjEventHandler CGObjEventHandlerList;
 class CGuild;
 class CInstanceObj;
 class CMsg;
@@ -750,11 +751,13 @@ void GObjFactory_ReleaseGameID(CGObjFactory* pFactory, DWORD dwGameID);
 void GObjRegionLink_Slot6(void* pLink, WORD wRegionID, CMsg* pMsg);
 
 // ---------------------------------------------------------------------------------------------
-// Provided by GS55 / GS56: the event handler list of slots 78 .. 83 (CGObj +0x144)
+// The event handler list of slots 78 .. 83 (CGObj +0x144): GObjEventHandler.cpp (GS55) and
+// Provided by GS56
 
 // sub_56ABC0: a new list from its pool (+4 = 1).
 CGObjEventHandlerList* GObjEventHandlerList_New();
-// sub_56ABD0 (the pointer in esi): returns the list to its pool, *ppList = NULL.
+// sub_56ABD0 (the pointer in esi): the handlers released, the list back to its pool,
+// *ppList = NULL.
 void GObjEventHandlerList_Delete(CGObjEventHandlerList** ppList);
 // 0x9C0260 (a folded setter, list in eax, object in ecx): the owner (+8).
 inline void GObjEventHandlerList_SetOwner(CGObjEventHandlerList* pList, CGObj* pOwner)
@@ -772,8 +775,8 @@ int GObjEventHandlerList_RaiseEvent2(CGObjEventHandlerList* pList, int nEvent, i
                                      void* pParam);
 void* GObjEventHandlerList_RaiseEventSingle(CGObjEventHandlerList* pList, DWORD dwArg1,
                                             DWORD dwArg2, DWORD dwArg3);
-// sub_568090 (window in edx, place in ecx; __cdecl): the text at the place on the display
-// window (slot 148).
+// sub_568090 (window in edx, place in ecx; __cdecl; DisplayWindow.cpp): the text at the place
+// on the display window (slot 148).
 class CDisplayWindow;
 void DisplayWindowGame_AddEffect(CDisplayWindow* pWnd, GOBJ_PLACE* pPlace,
                                  const char* pszFormat, ...);
