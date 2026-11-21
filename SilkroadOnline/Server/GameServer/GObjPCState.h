@@ -57,7 +57,7 @@ void GObjPC_SendFortressGuildInfo(CGObjPC* pPC);                    // sub_4E04D
 void GObjPC_SendFortressInfoA(CGObjPC* pPC, DWORD dwFortress);      // sub_4E05A0
 void GObjPC_SendFortressInfoB(CGObjPC* pPC, DWORD dwFortress);      // sub_4E0680
 void GObjPC_SendFortressInfoC(CGObjPC* pPC, DWORD dwFortress);      // sub_4E0750
-// GObjPC_Buffs.cpp: sub_4E4410 (player in esi, kind pushed; CGObjPC::vf391): the camp buff of
+// GObjPC_TrainingCamp.cpp: sub_4E4410 (player in esi, kind pushed; CGObjPC::vf391): the camp buff of
 // slot 0 of the member (kind 1 while minutes are left, 7 when it expired).
 void GObjPC_Sub4E4410(CGObjPC* pPC, BYTE byKind);
 
@@ -83,3 +83,29 @@ void GObjPC_OnAttackPC(CGObjPC* pPC, CGObjChar* pOther, int nFlag); // sub_4E25C
 // GObjPC_Params.cpp: sub_4E2C30 (__cdecl, place in edi; CGObjPC::vf215).
 struct GOBJ_PLACE;
 BOOL GObjPC_RandomizeSpawnPlace(GOBJ_PLACE* pPlace, BYTE byRace, GOBJ_PLACE* pOut, int nFlag);
+
+// GObjPC_Gold.cpp
+void GObjPC_SendStatUpdate(CGObjPC* pPC, BYTE byKind, DWORD dwValue);  // sub_4E3FB0
+void GObjPC_PayGold500000(CGObjPC* pPC);                             // sub_4E4140
+void GObjPC_PayGold100000(CGObjPC* pPC);                             // sub_4E4650
+
+// GObjPC_TrainingCamp.cpp (sub_4E4410 above)
+// sub_4E4580: GObjPC_4E4580 (GameWorldExtern.h).
+void GObjPC_Sub4E4170(CGObjPC* pPC);                                 // sub_4E4170
+void GObjPC_SaveUpExp(CGObjPC* pPC, int* pnExp);                     // sub_4E4250
+void GObjPC_TakeDonorBuffPoints(CGObjPC* pPC, int* pnLeft, int* pnTaken,
+                                DWORD* pdwDonor);                    // sub_4E42B0
+void GObjPC_Sub4E4340(CGObjPC* pPC);                                 // sub_4E4340
+int GObjPC_Sub4E4360(CGObjPC* pPC);                                  // sub_4E4360
+int GObjPC_Sub4E43A0(CGObjPC* pPC);                                  // sub_4E43A0
+int GObjPC_Sub4E43E0(CGObjPC* pPC);                                  // sub_4E43E0
+void GObjPC_OnGainExpInCamp(CGObjPC* pPC, int* pnExp, int* pnLeft, int* pnTaken,
+                            DWORD* pdwDonor, BYTE byKind);           // sub_4E41F0
+WORD GObjPC_CheckCreateCamp(CGObjPC* pPC, DWORD* pdwOut);            // sub_4E4680
+WORD GObjPC_CheckCampLeaderRequest(CGObjPC* pPC, DWORD* pdwOut);     // sub_4E4780
+WORD GObjPC_CheckCampInvite(CGObjPC* pPC, DWORD dwGameID);           // sub_4E4800
+WORD GObjPC_CheckCampJoin(CGObjPC* pPC, CGObjPC* pInviter);          // sub_4E4890
+WORD GObjPC_CheckCampLeaderAction(CGObjPC* pPC);                     // 0x4E4950
+WORD GObjPC_CheckCampLeader(CGObjPC* pPC);                           // sub_4E4A10
+WORD GObjPC_CheckCampLeader2(CGObjPC* pPC);                          // sub_4E4A90
+WORD GObjPC_CheckCampApply(CGObjPC* pPC);                            // sub_4E4AA0

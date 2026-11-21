@@ -83,12 +83,24 @@ extern GAME_DATA_BUFFER g_PCDataBuffer;
 void TrainingCamp_Sub5DCDE0(CTrainingCampCommon* pCamp, CGObjPC* pPC);
 // sub_5DE820 (camp in ecx, CharID in edi)
 void TrainingCamp_Sub5DE820(CTrainingCampCommon* pCamp, DWORD dwCharID);
-// sub_5E3A00 (__thiscall; IDA's j_STL_vector_Xran_85): the buff of slot 0 (the vector +0x3C,
-// at(0): out_of_range when it is empty).
-TrainingCampMemberBuffData* TrainingCampMember_GetFirstBuff(TrainingCampMember* pMember);
+// 0x5E3A00 (IDA's j_STL_vector_Xran_85) is TrainingCampMember_GetSaveUpBuff (AQGameJobs.h).
 // sub_5E3A20 (member in edi): the buffs of type 4 with a donor among the slots from 1, -1 (logged)
 // for a NULL buff or buff record.
 int TrainingCampMember_CountDonorBuffs(TrainingCampMember* pMember);
+// sub_5E3900 (member in ecx): the first buff of type 4 with a record from slot 1, NULL without.
+TrainingCampMemberBuffData* TrainingCampMember_FindDonorBuff(TrainingCampMember* pMember);
+// 0x5E3AB0 (IDA's NoOp_7, member in ecx): the save-up buff (slot 0) is of type 2, 0 without it.
+BOOL TrainingCampMember_IsSaveUpBuffType2(TrainingCampMember* pMember);
+// sub_5DD350 (camp in eax; sub_4E4780).
+DWORD TrainingCamp_Sub5DD350(CTrainingCampCommon* pCamp);
+class CTrainingCampManager;
+// sub_5E1870 (__stdcall manager, CharID, kind; sub_4E4410): the manager takes the buff kind.
+BOOL TrainingCampManager_Sub5E1870(CTrainingCampManager* pMgr, DWORD dwCharID, BYTE byKind);
+// sub_5E1E50 (__stdcall manager, kind, value, donor, out; sub_4E4580).
+BOOL TrainingCampManager_Sub5E1E50(CTrainingCampManager* pMgr, int nKind, DWORD dwValue,
+                                   DWORD dwDonor, DWORD* pdwResult);
+// GS35: sub_4EA5F0 (player in eax): the ID of the training camp (+0x1CCC), 0 without one.
+DWORD GObjPC_GetTrainingCampID(CGObjPC* pPC);
 
 // ---------------------------------------------------------------------------------------------
 // Provided by the siege fortress and game world parts
@@ -177,3 +189,25 @@ void Manager_D6A9B0_Sub6149E0(CManager_D6A9B0* pMgr);
 // The game server's copy of PackedDateTime_GetLocal (SR_ShardManager 0x43F8C0,
 // ShardManager/PackedDateTime.h): the local time packed into a DWORD.
 void PackedDateTime_GetLocal(DWORD* pdwOut);
+
+// ---------------------------------------------------------------------------------------------
+// Provided by the owners of the service set (0x4114D0) and of the date-time class (0x4B51D0,
+// 0x975530; sub_4E4680)
+
+struct GOBJ_SERVICE_SET;
+class CGObjCharEntry;
+// sub_4114D0 (set in eax; kind, ID pushed): the entry of the kind for the ID, NULL without one.
+CGObjCharEntry* GObjServiceSet_FindEntry(GOBJ_SERVICE_SET* pSet, BYTE byKind, int nID);
+// The date-time object of the game server (0x28 bytes on the stack of sub_4E4680; its owner
+// replaces this view).
+struct GS_DATETIME
+{
+    BYTE    ab[0x28];
+};
+// CDateTime::GetCurrent_4B51D0 (out in esi): now.
+void DateTime_GetCurrent(GS_DATETIME* pOut);
+// IDA's CTJ_PenaltyKeeper::SetField_0x24 (out in eax, time in ecx): the date-time of a time.
+void DateTime_FromTime(GS_DATETIME* pOut, __time32_t tTime);
+// sub_975530 (out in eax, the first in ecx, the second in edx): the seconds from the second to
+// the first (IDA's CTJ_PenaltyKeeper::GetField_0x0 reads them).
+void DateTime_Diff(int* pnOut, const GS_DATETIME* pA, const GS_DATETIME* pB);
