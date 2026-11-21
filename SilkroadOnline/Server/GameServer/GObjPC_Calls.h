@@ -152,6 +152,8 @@ void GObjPC_Sub4E0DB0(CGObjPC* pPC, BYTE byValue);
 // PackedDateTime_GetLocal (0x4F9320, the code of SR_ShardManager 0x43F8C0,
 // ShardManager/PackedDateTime.h).
 void PackedDateTime_GetLocal(DWORD* pdwOut);
+// GS35: sub_4E3FB0 (player in edi; kind, value pushed; CGObjPC::vf201).
+void GObjPC_Sub4E3FB0(CGObjPC* pPC, int nKind, DWORD dwValue);
 // GS35: sub_4E4410 (player in esi, kind pushed).
 void GObjPC_Sub4E4410(CGObjPC* pPC, int nKind);
 // GS38: sub_4F9820 (unit in ebx, stamp pushed): Timestamp_GetSpan (GameTime.h) from the stamp to
@@ -241,6 +243,13 @@ void GObjPC_SendLocalTime(CGObjPC* pPC);
 BOOL GObjPC_TransformToObject(CGObjChar* pObj, CGObjPC* pPC);
 void GObjPC_TransformToRef(const RefObjCommon* pRef, CGObjPC* pPC);
 void __stdcall GObjPC_EndTransform(CGObjPC* pPC);
+// sub_4EE090 / sub_4EE1D0 (__thiscall player, request pushed; handlers of the request table),
+// sub_4F0940 (the amounts in eax / edx / ecx, player in esi, flag pushed; sub_4E73D0,
+// sub_4E9AE0, sub_618930) (GObjPC_Shard.cpp). sub_4F0750 is GameExtern.h's
+// GObjPC_OnShardMsgAA00.
+void GObjPC_RelayRequestB02E(CGObjPC* pPC, CMsg* pMsg);
+void GObjPC_RelayRequestB030(CGObjPC* pPC, CMsg* pMsg);
+void GObjPC_SetSilk(int nSilk0, int nSilk1, int nSilk2, CGObjPC* pPC, int nSend);
 // sub_4F0540 (player in eax; CGObjPC::vf214, sub_4F0420, sub_5107C0; GObjPC_Talk.cpp). sub_4F0420
 // is GObjPC_ShowTalkMenu (GObjChar.h).
 void GObjPC_ClearTalkMenu(CGObjPC* pPC);
