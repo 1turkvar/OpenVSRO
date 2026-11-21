@@ -439,3 +439,4 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [GS-910](GS-910.md) | SR_GameServer map | minor | CMap::OnTimeChanged reads the 0x3027 message's refcount after ReleaseMsg |
 | [GS-930](GS-930.md) | SR_GameServer regions | wrong | CMsgBlock::SendToLayerPCs with layer 0xFFFF stops at the first layer without players |
 | [GS-931](GS-931.md) | SR_GameServer regions | crash | CRgnObject::CollectBlocks checks cell index <= block count; index == count throws out_of_range |
+| [GS-950](GS-950.md) | SR_GameServer regions | minor | CWorldMap::Release deletes the regions only for world 1; every other world's regions leak |
