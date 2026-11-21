@@ -413,3 +413,4 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [GS-812](GS-812.md) | SR_GameServer make-stuff | minor | The material resolution object is freed without destroying its names |
 | [GS-813](GS-813.md) | SR_GameServer make-stuff | wrong | The equipment resolution request lets avatar items through |
 | [GS-814](GS-814.md) | SR_GameServer COS requests | crash | The pet store request uses the COS of a COSData entry without the NULL test the release request makes |
+| [GS-830](GS-830.md) | SR_GameServer job requests | crash | The job nick name request (kind 0) does not limit the name length; strcpy_s into 64 bytes terminates the server |
