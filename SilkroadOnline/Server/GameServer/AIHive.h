@@ -91,6 +91,9 @@ public:
     DWORD GetSlotValue();
     // sub_55F080 (hive; ID pushed): the nest of the hive with the ID, NULL without one.
     CNest* FindNest(DWORD dwNestID);
+    // sub_55F0E0 (__stdcall hive; world ID / instance ID pair, slot pushed): the 30 s pass of
+    // the hive in one instance (CGameAI::OnSchedule). Returns 1. Provided by GS54.
+    int OnSchedule(const WORD* pwWorldInstanceID, AI_HIVE_SLOT* pSlot);
 
 public:
     const RefHiveRow*       m_pRef;                 // +04

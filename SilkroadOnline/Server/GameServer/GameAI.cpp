@@ -172,7 +172,7 @@ float Vec3_Angle(const float* pA, const float* pB)
 }
 
 // ---------------------------------------------------------------------------------------------
-// Provided by GS51 / GS52 / GS53 / GS76: what CGameAI calls.
+// Provided by GS52 / GS53 / GS76: what CGameAI calls.
 
 // sub_5560E0 (manager in ebx): the AINavData*.* files of DATA\navmesh. Provided by GS52.
 BYTE AINavData_Load(CManager_D6A974* pMgr);
@@ -642,6 +642,54 @@ AI::CAIHive* CGameAI::FindHive(WORD wWorldID, DWORD dwHiveID)
     if (itHive == pHives->end())
         return NULL;
     return itHive->second;
+}
+
+int CGameAI::CreateInstanceHiveSlots(CGameWorldInstance* pInstance, WORD wWorldID)
+{
+    WorldHiveMap::iterator it = m_mapWorldHive.find(wWorldID);
+    if (it == m_mapWorldHive.end())
+        return 0;
+    int nResult = GameWorldInstance_BuildHiveSlots(pInstance, it->second);
+    if (nResult != 1)
+        return 0;
+    return nResult;
+}
+
+void CGameAI::OnSchedule()
+{
+    // The world ID and the instance ID, passed to the hives by address.
+    WORD awID[2];
+    awID[0] = 1;
+    awID[1] = 1;
+    for (WorldHiveMap::iterator it = m_mapWorldHive.begin(); it != m_mapWorldHive.end(); ++it)
+    {
+        WORD wWorldID = it->first;
+        HiveMap* pHives = it->second;
+        awID[0] = wWorldID;
+        CGameWorld* pWorld = GameWorldMgr_FindWorld(GetSingleton_CGameWorldMgr(), wWorldID);
+        if (!pWorld)
+        {
+            BSAssertFail();
+            continue;
+        }
+        std::vector<CGameWorldInstance*>* pInstances = GameWorld_GetInstances(pWorld);
+        WORD wCount = (WORD)pInstances->size();
+        for (WORD i = 1; i < wCount; ++i)
+        {
+            CGameWorldInstance* pInstance = pInstances->at(i);
+            if (!pInstance)
+                continue;
+            awID[1] = GameWorldInstance_GetID(pInstance);
+            for (HiveMap::iterator itHive = pHives->begin(); itHive != pHives->end(); ++itHive)
+            {
+                AI::CAIHive* pHive = itHive->second;
+                if (pHive->m_pRef->HatchObjType == 2)
+                    continue;
+                std::vector<AI::AI_HIVE_SLOT>* pSlots = GameWorldInstance_GetHiveSlots(pInstance);
+                pHive->OnSchedule(awID, &pSlots->at(pHive->m_dwIndex));
+            }
+        }
+    }
 }
 
 // ---------------------------------------------------------------------------------------------
