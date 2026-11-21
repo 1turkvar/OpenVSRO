@@ -1,7 +1,11 @@
 #include "GameServer/GObjPC.h"
 
+#include <list>
+
 #include "BSLib/BSDebug.h"
+#include "BSNet/IBSNet.h"
 #include "BSNet/Msg.h"
+#include "ServerFramework/MassiveMsg.h"     // g_pBSNet
 #include "ServerCommon/GuildCommon.h"
 #include "ServerCommon/InstanceRecords.h"
 #include "GameServer/AQCharData.h"              // GObjPC_GetGuildID
@@ -21,16 +25,19 @@
 #include "GameServer/GObjPCState.h"
 #include "GameServer/GObjPC_Basic.h"            // GObjPC_ResetOnDie
 #include "GameServer/GObjPC_Calls.h"            // GObjPC_TerminateMenu
+#include "GameServer/GObjPC_MakeStuff.h"        // GObjPC_ExecuteMakeStuff / _ExecuteSocketInsert
 #include "GameServer/GObjPC_Social.h"           // the guild, job, arena and flag world checks
 #include "GameServer/GObjPC_Teleport.h"         // GObjPC_OnTeleportCancelReq
 #include "GameServer/GObjSiegeObject.h"
 #include "GameServer/GObjSiegeStruct.h"
 #include "GameServer/LogBuilder.h"
 #include "GameServer/MainProcess.h"            // the teenage flag of the shard
+#include "GameServer/MakeStuff.h"              // GObjPC_ContinueMakeStuff
 #include "GameServer/TradeMgr.h"
 
 // GObjPC_Combat.cpp: the death, damage and attack check slots of the player (306 / 307,
-// 317 / 318, 394 / 395) and the new check slots 401 .. 411 (GObjCombat.h).
+// 317 / 318, 394 / 395), the new check slots 401 .. 413 (GObjCombat.h) and the tick slots
+// 415 .. 418.
 
 namespace
 {
@@ -704,4 +711,252 @@ BOOL GObjPC_IsFreeForJobMode(CGObjPC* pPC)
 BOOL SiegeWorldContext_RefuseJobMode(WORD* pwError)
 {
     return Refuse(pwError, 0x18A2);
+}
+
+// ---------------------------------------------------------------------------------------------
+// The tick slots of the player (415 .. 418)
+
+namespace
+{
+
+// The answer of a stored alchemy job that a dead player loses (CGObjPC slot 415): the opcode
+// of the kind, {1, 1} (kind 9 {1, 1, 9}); kinds 1 / 2 send an empty 0x3156.
+void SendMakeStuffAbort(CGObjPC* pPC, BYTE byKind)
+{
+    CMsg* pMsg = NULL;
+    BYTE byOne = 1;
+    BYTE byNine = 9;
+    switch (byKind)
+    {
+    case 1:
+    case 2:
+        pMsg = pPC->AllocMsgForPeer(0x3156);
+        break;
+    case 3:
+    case 8:
+    case 6:
+        pMsg = pPC->AllocMsgForPeer(0xB150);
+        pMsg->WriteBytes(&byOne, 1);
+        pMsg->WriteBytes(&byOne, 1);
+        break;
+    case 4:
+    case 5:
+        pMsg = pPC->AllocMsgForPeer(0xB151);
+        pMsg->WriteBytes(&byOne, 1);
+        pMsg->WriteBytes(&byOne, 1);
+        break;
+    case 7:
+        pMsg = pPC->AllocMsgForPeer(0x34A8);
+        pMsg->WriteBytes(&byOne, 1);
+        pMsg->WriteBytes(&byOne, 1);
+        break;
+    case 9:
+        pMsg = pPC->AllocMsgForPeer(0xB16A);
+        pMsg->WriteBytes(&byOne, 1);
+        pMsg->WriteBytes(&byOne, 1);
+        pMsg->WriteBytes(&byNine, 1);
+        break;
+    default:
+        BSAssertFail();
+        return;
+    }
+    if (pMsg)
+        pPC->SendMsgToPeer(pMsg);
+}
+
+} // namespace
+
+// CGObjPC::vf415 (0x52AA90; the tick of 1 s): the counters +0x2180 / +0x203C / +0x2178, the
+// attackers of the self-defence map +0x2030 (the countdown +4 of each; a party member's entry
+// ends at once) and the PK state from them, the session time of state 0x11 4 (+0x202C: at 0
+// the shard manager gets 0x7808 {0x300A, JID} and the player is cut, reason 4), the potions, the
+// timed jobs, event 24, the stored alchemy job (+0x2210: lost by a dead player, run at the third
+// tick), and the berserk bonus of a party with the flags 1 | 2: a member within 200 in body mode
+// 1 with a hwan level turns the bonus (state byte 5) on.
+int CGObjPC::vf415()
+{
+    if (m_dw2180)
+        m_dw2180--;
+
+    int nMinCount = 1000000;
+    std::map<DWORD, PC_MAP2030_VALUE>::iterator it = m_map2030.begin();
+    while (it != m_map2030.end())
+    {
+        --it->second.dw04;
+        if (m_pParty)
+        {
+            CGObjChar* pAttacker = Game_FindObjectByID(it->first);
+            if (pAttacker)
+            {
+                DWORD dwPartyID = GObjPC_GetPartyID(pAttacker);
+                if (GObjPC_GetPartyID(this) == dwPartyID)
+                    it->second.dw04 = 0;
+            }
+        }
+        int nCount = (int)it->second.dw04;
+        if (nCount <= 0)
+        {
+            m_map2030.erase(it++);                                      // sub_4F3AB0
+            continue;
+        }
+        if (nMinCount > nCount)
+            nMinCount = nCount;
+        ++it;
+    }
+
+    CInstancePC* pRecord = (CInstancePC*)m_pRecord;
+    size_t nAttackers = m_map2030.size();
+    if (nAttackers == 1)
+    {
+        if (nMinCount == 1)
+        {
+            if (pRecord->PKPenaltyPoint)
+                GObjPC_SetPKState(this, 2);
+            else
+                GObjPC_SetPKState(this, 0);
+            m_dw229C = 1;
+        }
+    }
+    else if (m_dw229C)
+    {
+        ReleaseRelations();
+        m_dw229C = 0;
+    }
+    else if (nAttackers == 0 && GetLifeState() != 2)
+    {
+        if (pRecord->PKPenaltyPoint)
+            GObjPC_SetPKState(this, 2);
+        else
+            GObjPC_SetPKState(this, 0);
+    }
+
+    int n203C = (int)m_dw203C;
+    if (n203C > 0)
+    {
+        m_dw203C = n203C - 1;
+        if (n203C == 1)
+            GObjPC_SetStateByte0D(0, this);
+    }
+    DWORD dw2178 = m_dw2178;
+    if (dw2178)
+    {
+        m_dw2178 = dw2178 - 1;
+        if (dw2178 == 1)
+            GObjPC_ClearState2178(this);
+    }
+
+    if (m_pLifeState[0x11] == 4)
+    {
+        m_adw2018[5]--;
+        if ((int)m_adw2018[5] <= 0)
+        {
+            CMsg* pMsg = g_pBSNet->AllocMsg(FALSE);
+            pMsg->SetOpcode(0x7808);
+            DWORD dwJID = GetJID();
+            WORD wKind = 0x300A;
+            pMsg->WriteBytes(&wKind, 2);
+            pMsg->WriteBytes(&dwJID, 4);
+            MainProcess_SendToShardManager(pMsg);
+            GObjPC_Disconnect(this, 4);
+        }
+    }
+
+    m_PotionRecovery.Tick();                                            // sub_49A510
+    TimedJobManager_Update(&m_TimedJobMgr, 1.0f);
+    RaiseEvent2(24, 0, this);
+
+    if (m_MakeStuff.dw02 == 1)
+    {
+        if (GetLifeState() == 2)
+        {
+            SetCharacterState(15, 0);
+            SendMakeStuffAbort(this, m_MakeStuff.by01);
+            m_MakeStuff.Reset();                                        // sub_4DD990
+        }
+        if (m_MakeStuff.dw06 == 3)
+        {
+            switch (m_MakeStuff.by01)
+            {
+            case 1:
+            case 2:
+                GObjPC_ContinueMakeStuff(this);                         // sub_50A460
+                break;
+            case 3:
+            case 4:
+            case 5:
+            case 6:
+            case 7:
+            case 8:
+                GObjPC_ExecuteMakeStuff(this);                          // sub_506740
+                break;
+            case 9:
+                GObjPC_ExecuteSocketInsert(this);                       // sub_5076A0
+                break;
+            default:
+                BSAssertFail();
+                break;
+            }
+        }
+        if (m_MakeStuff.dw02 == 1)
+            m_MakeStuff.dw06++;
+    }
+
+    BYTE* pParty = (BYTE*)m_pParty;
+    if (pParty)
+    {
+        BYTE byFlags = pParty[0x10];
+        if ((byFlags & 1) && (byFlags & 2))
+        {
+            // The members of the party (+0x14, the JID at +4 of each).
+            std::list<BYTE*>& lstMember = *(std::list<BYTE*>*)(pParty + 0x14);
+            BYTE bNear = 0;
+            for (std::list<BYTE*>::iterator itMember = lstMember.begin();
+                 itMember != lstMember.end(); ++itMember)
+            {
+                CGObjPC* pMember = Game_FindPCByJID(*(DWORD*)(*itMember + 4));
+                if (pMember != this && pMember && GetBodyMode() == 1 && m_byHwanLevel &&
+                    pMember->m_byHwanLevel && pMember->GetBodyMode() == 1 &&
+                    GObj_IsInRange(pMember, this, 200.0f))
+                    bNear = 1;
+            }
+            if (m_pLifeState[5] != bNear)
+                SetBodyMode(1, 0xFF, 0.0f, bNear);
+        }
+    }
+    else if (m_pLifeState[5] == 1)
+    {
+        SetBodyMode(1, 0xFF, 0.0f, 0);
+    }
+    // The original returns what the last call leaves in eax.
+    return 0;
+}
+
+// CGObjPC::vf416 (0x52D9B0; the tick of the siege world): slot 415; a dead player in a running
+// siege returns to town after the 180 ticks of slot 307 (+0x1CD4), log 21 {2, 0}.
+int CGObjPC::vf416()
+{
+    vf415();
+    if (SiegeFortressMgr_IsSiegeRunning(GetSingleton_CSiegeFortressMgr()) &&
+        GetLifeState() == 2)
+    {
+        m_dw1CD4--;
+        if ((int)m_dw1CD4 <= 0)
+        {
+            GObjChar_ReturnToTown(this, 0);                             // sub_4DF290
+            GetSingleton_CLogBuilder()->LogChar(NULL, this, 21, 2, 0);
+        }
+    }
+    return 0;
+}
+
+// CGObjPC::vf417 (0x52B030): event 14.
+int CGObjPC::vf417()
+{
+    return RaiseEvent2(14, 0, this);
+}
+
+// CGObjPC::vf418 (0x52DA30): slot 417.
+int CGObjPC::vf418()
+{
+    return vf417();
 }
