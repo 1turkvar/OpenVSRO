@@ -473,3 +473,8 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [GS-1170](GS-1170.md) | SR_GameServer quest server | crash | Quest::CGameServer::LogChar uses Game_FindObjectByID's result without a NULL check |
 | [GS-1171](GS-1171.md) | SR_GameServer quest manager | crash | sub_580240 erases inside a ++ loop; erasing the last value steps past the end and throws out_of_range |
 | [GS-1172](GS-1172.md) | SR_GameServer quest manager | crash | ResetScripts calls slots 13 / 14 on the quest object without a NULL check |
+| [GS-1190](GS-1190.md) | SR_GameServer skills | crash | An unknown skill param or 'getv' value reloads the parse position from stale globals; the server start loops forever |
+| [GS-1191](GS-1191.md) | SR_GameServer skills | minor | The "unknown get param" log shows the 'getv' code, not the bad value |
+| [GS-1192](GS-1192.md) | SR_GameServer skills | crash | The skill character tests check the character pointer only in the first test |
+| [GS-1193](GS-1193.md) | SR_GameServer skills | crash | An unknown Basic_ChainCode makes SkillSystem_Initialize write through NULL |
+| [GS-1194](GS-1194.md) | SR_GameServer skills | crash | The PK loop of CheckSkillPreEngageCondition calls IsPC on a target that left |
