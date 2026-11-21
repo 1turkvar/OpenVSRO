@@ -79,7 +79,7 @@ public:
     // memcpy / memset return.
     void* Read(void* pDest, WORD wSize);
 
-    // Inlined by the readers of GS49: a read still open is asserted and closed, then the
+    // Inlined by OnMsg1 .. OnMsg4: a read still open is asserted and closed, then the
     // stream is read from the start.
     void BeginRead()
     {
@@ -97,8 +97,8 @@ public:
         m_bReading = 0;
         m_nReadPos = m_nSize;
     }
-    // Inlined by the writers of GS49: the value is appended (throws (int)0 beyond the
-    // capacity).
+    // Inlined by CallForHelp / CallMonstersAround: the value is appended (throws (int)0
+    // beyond the capacity).
     template <typename T> void Write(const T& value)
     {
         if (m_nSize + (int)sizeof(T) > (int)m_dwCapacity)
@@ -133,7 +133,7 @@ public:
     virtual int Slot02();                                                       // 2
     // vf03 (0x5614D0): a skill of the owner with its _RefAISkill row (NULL without one).
     virtual void AddSkill(const CSkillData* pSkill, const RefAISkill* pAISkill); // 3
-    // The parameters of slots 4 .. 11 are guesses where GS49 does not call them.
+    // The parameters of slots 4 .. 11 are guesses where AI::CTactics does not call them.
     // Obj::GetField_0x11 (0x561060)
     virtual BYTE Slot04();                                                      // 4
     // nullsub_4 (0x9BF500)
@@ -318,7 +318,7 @@ public:
     // otherwise.
     virtual float Slot25();                                                     // 25
 
-    // sub_53D860 (in eax): every m_wPosCheckInterval ms the position check of GS49
+    // sub_53D860 (in eax): every m_wPosCheckInterval ms the position check
     // (sub_540E60); -1 between two checks, else 1 when the check gives 1, 0 otherwise.
     int CheckPositionTimer();
     // sub_53F780 (__stdcall): the summon skill of the summoning tactics, the skills of the
