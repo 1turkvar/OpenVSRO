@@ -55,6 +55,9 @@ public:
     // CEnchant_SocketMaker::vf09 (0x504650): a new binding option (type 1) for the socket.
     virtual WORD BlessItem(DWORD* pdwFlags);                                // 9
 
+    // sub_5048E0 (__stdcall): the first socket maker 3-3-11-10 of the inventory goes to entry 1.
+    WORD FindStone();
+
 public:
     BYTE        m_bySocket;         // +44
 };
@@ -81,6 +84,9 @@ public:
     virtual int SumSuccessRatio();                                          // 7 0x504D00
     // CEnchant_SocketStoneEraser::vf09 (0x504A50): the option of the socket back to 0.
     virtual WORD BlessItem(DWORD* pdwFlags);                                // 9
+
+    // sub_504C00 (__stdcall): the first socket eraser 3-3-11-9 of the inventory goes to entry 1.
+    WORD FindStone();
 
 public:
     BYTE        m_bySocket;         // +44

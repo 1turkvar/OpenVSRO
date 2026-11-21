@@ -116,6 +116,26 @@ WORD CheckStoneKind(CGItem* pStone, CGItem* pTarget)
     return 1;
 }
 
+// sub_5048E0 / sub_504C00: the first item 3-3-11-nTypeID4 of the inventory (slots 13 up to
+// the inventory size, inclusive) goes to entry 1 of the object.
+WORD SocketFindStone(CEnchant* pEnchant, int nTypeID4)
+{
+    CGObjPC* pPC = pEnchant->m_pPC;
+    int nLast = pPC->m_Inventory.m_nSize;
+    for (int nSlot = 13; nSlot <= nLast; ++nSlot)
+    {
+        CGItem* pItem = pPC->GetInventoryItem(nSlot);
+        if (pItem && InstanceItem_IsTypeID(GetTypeID(pItem), 3, 11, nTypeID4))
+        {
+            pEnchant->m_aEntry[1].dwSlot = nSlot;
+            pEnchant->m_aEntry[1].dw4 = (DWORD)pItem;
+            pEnchant->m_aEntry[1].dw8 = 1;
+            break;
+        }
+    }
+    return pEnchant->m_aEntry[1].dw4 != 0 ? 1 : SOCKET_ERR_NO_STONE;
+}
+
 } // namespace
 
 // 0x506380 / 0x504D00 for the three socket classes.
@@ -213,6 +233,11 @@ WORD CEnchant_SocketMaker::BlessItem(DWORD* pdwFlags)
     return 1;
 }
 
+WORD CEnchant_SocketMaker::FindStone()
+{
+    return SocketFindStone(this, 10);
+}
+
 // ---------------------------------------------------------------------------------------------
 // CEnchant_SocketStoneEraser
 
@@ -288,6 +313,11 @@ WORD CEnchant_SocketStoneEraser::BlessItem(DWORD* pdwFlags)
                                         (__int64)byOldOptLvl, (CGItem*)pJob, (const void*)3, 0);
     *pdwFlags = 1;
     return 1;
+}
+
+WORD CEnchant_SocketStoneEraser::FindStone()
+{
+    return SocketFindStone(this, 9);
 }
 
 // ---------------------------------------------------------------------------------------------
