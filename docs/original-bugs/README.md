@@ -381,6 +381,13 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [GS-696](GS-696.md) | SR_GameServer player | wrong | The WORD of a package result is compared with two 32-bit codes |
 | [GS-697](GS-697.md) | SR_GameServer player | wrong | The out-of-stock error of a package purchase is cut to a byte |
 | [GS-698](GS-698.md) | SR_GameServer player | minor | The expand storage logs pass a 64-bit ID for a %d |
+| [GS-710](GS-710.md) | SR_GameServer player | crash | The volatile quest / event data of an unknown ID is a small bogus pointer |
+| [GS-711](GS-711.md) | SR_GameServer player | minor | AddItem_EXT logs the character name as a format string |
+| [GS-712](GS-712.md) | SR_GameServer player | wrong | AddItem_EXT for a pet stacks the items in the player's inventory |
+| [GS-713](GS-713.md) | SR_GameServer player | crash | CountEmptyInventory of a pet counts on no storage |
+| [GS-714](GS-714.md) | SR_GameServer player | minor | The gacha code takes messages it never gives back |
+| [GS-715](GS-715.md) | SR_GameServer player | minor | A mutated item job that cannot be posted is lost |
+| [GS-716](GS-716.md) | SR_GameServer player | crash | IsTargeting of a player without relations reads a NULL relation |
 | [GS-730](GS-730.md) | SR_GameServer alchemy merit | crash | The alchemy merit of an item reads the option of an unknown magic parameter through NULL |
 | [GS-731](GS-731.md) | SR_GameServer tokens | crash | Paying with tokens without token stacks of the kind dereferences NULL |
 | [GS-732](GS-732.md) | SR_GameServer tokens | wrong | A token search that finds nothing keeps the stacks of the last search |
