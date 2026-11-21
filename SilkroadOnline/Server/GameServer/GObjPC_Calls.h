@@ -164,3 +164,12 @@ int GObjPC_ReloadAmmo(CGItem* pAmmo, CGObjPC* pPC);
 BOOL GObjPC_MountCOS(WORD* pwResult, CGObjPC* pPC);
 BOOL GObjPC_DismountCOS(WORD* pwResult, CGObjPC* pPC);
 BOOL GObjChar_HasCartAndJobState1(CGObjChar* pChar);
+// sub_4F0540 (player in eax; CGObjPC::vf214, sub_4F0420, sub_5107C0; GObjPC_Talk.cpp). sub_4F0420
+// is GObjPC_ShowTalkMenu (GObjChar.h).
+void GObjPC_ClearTalkMenu(CGObjPC* pPC);
+
+// ---------------------------------------------------------------------------------------------
+// Provided by GS41: the menu end of a player.
+
+// sub_5107C0 (__thiscall player; CGObjPC::vf85 / vf163): the menu ends (the talk menu items go).
+void GObjPC_TerminateMenu(CGObjPC* pPC);
