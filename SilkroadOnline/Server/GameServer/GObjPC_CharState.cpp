@@ -11,7 +11,7 @@
 #include "GameServer/Observer.h"
 #include "GameServer/GObjPC_Calls.h"
 
-// GObjPC_State.cpp: the state slots and the small helpers of CGObjPC of 0x4EBD50 .. 0x4EBE20,
+// GObjPC_CharState.cpp: the state slots and the small helpers of CGObjPC of 0x4EBD50 .. 0x4EBE20,
 // 0x4EF470, 0x4F0550, 0x4F09D0 .. 0x4F0C20, 0x4F0E80 .. 0x4F0F20 and 0x4F14C0 .. 0x4F1560.
 
 // 323 (0x4EBD50): the relations, then the party and (bit 0 only) the training camp hear the

@@ -252,7 +252,7 @@ BOOL GObjPC_SaveMutatedItem(CGObjPC* pPC, BYTE bySlot, BYTE byFlags, DWORD dw28,
 void GObjPC_SendGachaNotice(CGItem* pItem, CGObjPC* pPC, const BYTE* pRequest);
 // sub_4F0E80 (player in eax; sub_4E3BB0), sub_4F14C0 (player in eax; CUsedItemLimit::vf07),
 // sub_4F14D0 (player in eax; CGObjPC::vf394), sub_4F1550 (player in eax; CGObjPC::vf365),
-// sub_4F1560 (player in esi; CGObjPC::vf367) (GObjPC_State.cpp). sub_4F0F00 / 0x4F0F20 are
+// sub_4F1560 (player in esi; CGObjPC::vf367) (GObjPC_CharState.cpp). sub_4F0F00 / 0x4F0F20 are
 // FleaMarket.h's GObjPC_4F0F00 / GObjPC_SetField21D4.
 void GObjPC_SerializeClientConfig(CGObjPC* pPC);
 GOBJ_SERVICE_ENTRY* GObjPC_FindKind10Service(CGObjPC* pPC);
