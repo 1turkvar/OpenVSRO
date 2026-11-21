@@ -134,7 +134,7 @@ class CTrainingCampManager;     // 0xD6A99C sub_41CEA0, vf1 Initialize, vf2 Clea
 class CSilkmall;                // 0xD6A9E4 sub_41D050
 class CFlagWorldManager;        // 0xD6A9F4 sub_41D090
 class CBattleArenaManager;      // 0xD6A9FC sub_41D0B0
-class CDisplayWindowGame;       // 0xD6A980 sub_41CEC0
+class CDisplayWindow;           // 0xD6A980 sub_41CEC0 (DisplayWindow.h)
 class CManager_D6A98C;          // 0xD6A98C sub_41CEE0
 class CManager_D6A9A0;          // 0xD6A9A0 sub_41CE80
 class CManager_D6A998;          // 0xD6A998 sub_41CE60
@@ -175,7 +175,7 @@ extern CManager_D6A9B0* g_pManager_D6A9B0;
 extern CManager_D6A9B4* g_pManager_D6A9B4;      // 0xD6A9B4
 extern CGameAI*         g_pGameAI;
 extern CGuildWarManager* g_pGuildWarManager;    // 0xD6A988
-extern CDisplayWindowGame* g_pDisplayWindowGame;        // 0xD6A980
+extern CDisplayWindow* g_pDisplayWindowGame;            // 0xD6A980
 extern CTrainingCampManager* g_pTrainingCampManager;    // 0xD6A99C
 extern CSilkmall*       g_pSilkmall;            // 0xD6A9E4
 extern CFlagWorldManager* g_pFlagWorldManager;  // 0xD6A9F4
@@ -189,7 +189,7 @@ GAME_SINGLETON_GETTER(CManager_D6A998, GetSingleton_CMessengerMgr, g_pManager_D6
 GAME_SINGLETON_GETTER(CManager_D6A9A0, GetSingleton_CVoteManager, g_pManager_D6A9A0)   // 0x41CE80
 GAME_SINGLETON_GETTER(CTrainingCampManager, GetSingleton_CTrainingCampManager,
                       g_pTrainingCampManager)                                           // 0x41CEA0
-GAME_SINGLETON_GETTER(CDisplayWindowGame, GetSingleton_CDisplayWindowGame,
+GAME_SINGLETON_GETTER(CDisplayWindow, GetSingleton_CDisplayWindowGame,
                       g_pDisplayWindowGame)                                             // 0x41CEC0
 GAME_SINGLETON_GETTER(CManager_D6A98C, GetSingleton_CCallUserMgr, g_pManager_D6A98C)   // 0x41CEE0
 GAME_SINGLETON_GETTER(CSilkmall, GetSingleton_CSilkmall, g_pSilkmall)                  // 0x41D050
@@ -258,7 +258,7 @@ void GameAI_Update(CGameAI* pAI);
 // sub_5B9840: the guild war state to everybody.
 void GuildWarManager_Broadcast();
 // sub_565C10 (__stdcall).
-void __stdcall DisplayWindowGame_Update(CDisplayWindowGame* pWindow);
+void __stdcall DisplayWindowGame_Update(CDisplayWindow* pWindow);
 // CLobby::_RemoveStalePlayers_wrap (0x437A30, lobby in eax; Lobby.cpp).
 bool Lobby_RemoveStalePlayers(CLobby* pLobby, float fElapsed);
 // STL_tree_EraseSubtree_Proactor_wrap_2 (from CGame::Shutdown): clears a global map of the

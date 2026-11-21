@@ -774,8 +774,8 @@ void* GObjEventHandlerList_RaiseEventSingle(CGObjEventHandlerList* pList, DWORD 
                                             DWORD dwArg2, DWORD dwArg3);
 // sub_568090 (window in edx, place in ecx; __cdecl): the text at the place on the display
 // window (slot 148).
-class CDisplayWindowGame;
-void DisplayWindowGame_AddEffect(CDisplayWindowGame* pWnd, GOBJ_PLACE* pPlace,
+class CDisplayWindow;
+void DisplayWindowGame_AddEffect(CDisplayWindow* pWnd, GOBJ_PLACE* pPlace,
                                  const char* pszFormat, ...);
 
 // ---------------------------------------------------------------------------------------------
