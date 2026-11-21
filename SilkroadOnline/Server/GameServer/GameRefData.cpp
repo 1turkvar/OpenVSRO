@@ -25,6 +25,8 @@ typedef stdext::hash_map<std::string, const BYTE*> RefByNameMap;
 // The parameters of the world references: group name -> parameter record (name +0x24, value
 // +0x40, type +0x5C, std::string each).
 typedef std::multimap<std::string, const BYTE*> RefParamMap;
+// The configuration values (+0xA98): name -> record with the same value / type strings.
+typedef std::map<std::string, const BYTE*> RefConfigMap;
 
 inline const std::string& RefParam_Name(const BYTE* pParam)
 {
@@ -236,4 +238,43 @@ const BYTE* GameReferenceData_PickFortressStruct(CGameReferenceData* pRef, WORD 
         return NULL;
     BYTE byIndex = (BYTE)(rand() % byFound);
     return vecFound.at(byIndex);
+}
+
+// sub_51D0B0 (the map +0xA98)
+const BYTE* GameReferenceData_FindConfig(CGameReferenceData* pRef, const std::string& strName)
+{
+    RefConfigMap& map = *(RefConfigMap*)((BYTE*)pRef + 0xA98);
+    RefConfigMap::iterator it = map.find(strName);
+    if (it == map.end())
+        return NULL;
+    return it->second;
+}
+
+// sub_51CF70
+BOOL GameReferenceData_GetConfigIntStr(std::string strName, int* pnValue)
+{
+    std::string strKey(strName.c_str());
+    if (!g_pGameReferenceData)
+        BSAssertFail();
+    const BYTE* pConfig = GameReferenceData_FindConfig(g_pGameReferenceData, strKey);
+    if (!pConfig)
+    {
+        BSAssertFail();
+        BSAssertFail();
+        return FALSE;
+    }
+    if (!IsSameString(RefParam_Type(pConfig).c_str(), "INT32"))
+    {
+        BSAssertFail();
+        return FALSE;
+    }
+    *pnValue = atol(RefParam_Value(pConfig).c_str());
+    return TRUE;
+}
+
+// sub_51CEC0
+BOOL GameReferenceData_GetConfigInt(const char* pszName, int* pnValue)
+{
+    std::string strName(pszName);
+    return GameReferenceData_GetConfigIntStr(strName, pnValue);
 }

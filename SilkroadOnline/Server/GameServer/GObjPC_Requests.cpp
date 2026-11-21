@@ -21,6 +21,8 @@
 #include "GameServer/GObjCOS.h"
 #include "GameServer/GObjPC_Jobs.h"
 #include "GameServer/ClientConfig.h"
+#include "GameServer/AQItemQuotation.h"
+#include "GameServer/OpenMarket.h"          // GObjServiceSet_FindByKind
 #include "BSNet/IBSNet.h"
 
 // Provided by GS1: sub_404B60 (string in eax, message in ecx): a string of the message (WORD
@@ -38,6 +40,13 @@ BYTE ServiceObj_GetCount(void* pObj);
 void ServiceObj_Use(void* pObj);
 WORD ServiceObj_OnRequest(void* pObj, CMsg* pMsg);
 WORD ServiceObj_OnRequest2(void* pObj);
+// Provided by GS95: sub_669350 (manager in ebx, JID in ecx, BYTE in al, request in edi): the
+// battle arena request of the player.
+void BattleArenaManager_Sub669350(CBattleArenaManager* pMgr, DWORD dwJID, BYTE byValue,
+                                  CMsg* pMsg);
+// Provided by GS91: sub_653560 (entry in esi, BYTE in al): the request on a service entry of
+// the player.
+void ServiceEntry_Sub653560(GOBJ_SERVICE_ENTRY* pEntry, BYTE byValue);
 
 namespace
 {
@@ -507,4 +516,44 @@ void GObjPC_RelayRequest711B(CGObjPC* pPC, CMsg* pMsg)
     pRelay->WriteBytes(&abyValue[0], 1);
     pRelay->WriteBytes(&abyValue[1], 1);
     MainProcess_SendToShardManager(pRelay);
+}
+
+// ---------------------------------------------------------------------------------------------
+// Part 43: the battle arena, service entry and item quotation requests
+
+void GObjPC_OnBattleArenaReq(CGObjPC* pPC, CMsg* pMsg)
+{
+    BYTE byValue;
+    *pMsg >> byValue;
+    if (!g_pBattleArenaManager)
+        BSAssertFail();
+    CBattleArenaManager* pMgr = g_pBattleArenaManager;
+    BattleArenaManager_Sub669350(pMgr, pPC->GetJID(), byValue, pMsg);
+}
+
+void GObjPC_OnServiceEntryReq(CGObjPC* pPC, CMsg* pMsg)
+{
+    BYTE byKind;
+    BYTE byValue;
+    *pMsg >> byKind;
+    *pMsg >> byValue;
+    GOBJ_SERVICE_ENTRY* pEntry =
+        GObjServiceSet_FindByKind((GOBJ_SERVICE_SET*)&pPC->m_TimedJobMgr, byKind);
+    if (pEntry)
+        ServiceEntry_Sub653560(pEntry, byValue);
+}
+
+void GObjPC_OnItemQuotationReq(CGObjPC* pPC, CMsg* pMsg)
+{
+    DWORD dwNpcID = 0;
+    *pMsg >> dwNpcID;
+    AQ_ItemQuotation* pJob = AQ_ItemQuotation::Alloc();
+    if (!pJob->Init(dwNpcID, pPC->GetJID()))
+    {
+        // Init always succeeds; the job would still be posted after its return to the pool.
+        LogPrintf(0x1000000, "Failed to initialize ItemQuotation Data");
+        pJob->ReturnToPool();
+    }
+    if (!GameDBJob_Post(pJob, 0))
+        LogPrintf(0x1000000, "Failed to initialize ItemQuotation Data");
 }

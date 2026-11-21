@@ -15,6 +15,11 @@
 #include "GameServer/GameServerExtern.h"
 #include "GameServer/GameWorldExtern.h"
 #include "GameServer/GItemExpendable.h"
+#include "GameServer/GObj.h"              // TrijobBlock_GetType
+#include "GameServer/GObjNPCNPC.h"         // GObjPC_SendTrijobState, TrijobBlock_SetTraderValue20
+#include "GameServer/GameExtern.h"
+#include "GameServer/GameInstance.h"       // GameReferenceData_FindWorldRef
+#include "GameServer/MainProcess.h"
 #include "GameServer/GObjChar.h"
 #include "GameServer/GObjPC.h"
 #include "GameServer/GObjPC_Jobs.h"
@@ -31,6 +36,14 @@ int QuestManager_Sub572340(CGObjPC_QuestManager* pMgr);
 // sub_60E200 (block in esi) clears it.
 DWORD TrijobBlock_GetReward(PC_TRIJOB_BLOCK* pBlock);
 void TrijobBlock_ClearReward(PC_TRIJOB_BLOCK* pBlock);
+// Provided by GS80: sub_60E3D0 / sub_60E4D0 (block in eax): BYTE values of the trader's trijob
+// record for the state 0x34D5 (sub_60E4D0 0: no safe trade running).
+BYTE TrijobBlock_Sub60E3D0(void* pBlock);
+BYTE TrijobBlock_Sub60E4D0(void* pBlock);
+// Provided by GS67: sub_5B9750 (block in eax, index in dl, manager in ecx): the association
+// reputation values of the index (0, 1); FALSE on failure.
+BOOL GuildWarManager_GetReputation(ASSOCIATION_REPUTATION* pOut, BYTE byIndex,
+                                   CGuildWarManager* pMgr);
 
 namespace
 {
@@ -445,4 +458,267 @@ void GObjPC_OnTrijobOldDataReq(CGObjPC* pPC, CMsg* pMsg)
     memset(&data, 0, sizeof(data));
     if (!PostTrijobJob(pPC, TRIJOB_GET_OLD_DATA, data, 0))
         GObjPC_SendError(pPC, MSG_TRIJOB_OLD_DATA_ACK, 2);
+}
+
+// ---------------------------------------------------------------------------------------------
+// Part 43: the trijob state, the AP icon and the association reputation
+
+namespace
+{
+
+const WORD MSG_TRIJOB_STATE         = 0x34D5;
+const WORD MSG_AP_ICON_STATUS       = 0x34E1;
+const WORD MSG_ASSOCIATION_INFO_ACK = 0xB4DF;
+const WORD MSG_ASSOCIATION_REP_ACK  = 0xB4E0;
+
+// The level from which the AP icon and the association data are shown.
+const BYTE ASSOCIATION_MIN_LEVEL    = 0x69;
+
+// The temples whose game world shows the AP icon (INS_TEMPLE_SELK is compared first, with
+// CompareStringA inline).
+const char* const s_apszTempleWorld[] =
+{
+    "INS_TEMPLE_NEIT", "INS_TEMPLE_ANUB", "INS_TEMPLE_ISIS", "INS_TEMPLE_HARO",
+    "INS_TEMPLE_SETH", "INS_TEMPLE_DEFAULT",
+};
+
+void WriteReputation(CMsg* pMsg, const ASSOCIATION_REPUTATION& rep)
+{
+    for (int i = 0; i < 9; ++i)
+        pMsg->WriteBytes(&rep.ab[i], 1);
+    pMsg->WriteBytes(&rep.dw0C, 4);
+    pMsg->WriteBytes(&rep.dw10, 4);
+}
+
+void SendAssociationFailure(CGObjPC* pPC, CMsg* pAck, BYTE byError)
+{
+    BYTE byFailed = 1;
+    pAck->WriteBytes(&byFailed, 1);
+    pAck->WriteBytes(&byError, 1);
+    pPC->SendMsgToPeer(pAck);
+}
+
+} // namespace
+
+// sub_51A960 (__stdcall player, mask; sub_4C8D10, sub_4F0C90, sub_5237B0, sub_526090,
+// sub_60E800, CGObjPC::vf391): only for a trader (type 1). The mask 0x40 / 0x41 ends the safe
+// trade, 0x50 starts it (with the values and TRADE_SAFETY_NUM of the reference data), 0x51
+// tells it; another mask ends it and asserts.
+void GObjPC_SendTrijobState(CGObjChar* pChar, DWORD dwMask)
+{
+    CGObjPC* pPC = (CGObjPC*)pChar;
+    BYTE byMask = (BYTE)dwMask;
+    PC_TRIJOB_BLOCK* pBlock = &pPC->m_Trijob;
+    if (!pBlock || TrijobBlock_GetType(pBlock) != 1)
+        return;
+    BYTE bySafetyNum = 0;
+    int nSafetyNum = 0;
+    if (!g_pGameReferenceData)
+        BSAssertFail();
+    if (GameReferenceData_GetConfigInt("TRADE_SAFETY_NUM", &nSafetyNum))
+        bySafetyNum = (BYTE)nSafetyNum;
+    else
+        BSAssertFail();
+    CMsg* pMsg = pPC->AllocMsgForPeer(MSG_TRIJOB_STATE);
+    BYTE byState;
+    BYTE byValue;
+    BYTE byEnd = 0x40;
+    switch (byMask)
+    {
+    case 0x40:
+    case 0x41:
+        TrijobBlock_SetTraderValue20(pBlock, 0);
+        byState = TrijobBlock_Sub60E4D0(pBlock);
+        pMsg->WriteBytes(&byState, 1);
+        pMsg->WriteBytes(&byMask, 1);
+        break;
+    case 0x50:
+        TrijobBlock_SetTraderValue20(pBlock, 1);
+        byValue = TrijobBlock_Sub60E3D0(pBlock);
+        byState = TrijobBlock_Sub60E4D0(pBlock);
+        pMsg->WriteBytes(&byState, 1);
+        pMsg->WriteBytes(&byMask, 1);
+        pMsg->WriteBytes(&byValue, 1);
+        pMsg->WriteBytes(&bySafetyNum, 1);
+        break;
+    case 0x51:
+        if (TrijobBlock_Sub60E4D0(pBlock))
+        {
+            byValue = TrijobBlock_Sub60E3D0(pBlock);
+            byState = TrijobBlock_Sub60E4D0(pBlock);
+            pMsg->WriteBytes(&byState, 1);
+            pMsg->WriteBytes(&byMask, 1);
+            pMsg->WriteBytes(&byValue, 1);
+            pMsg->WriteBytes(&bySafetyNum, 1);
+        }
+        else
+        {
+            byState = TrijobBlock_Sub60E4D0(pBlock);
+            pMsg->WriteBytes(&byState, 1);
+            pMsg->WriteBytes(&byEnd, 1);
+        }
+        break;
+    default:
+        TrijobBlock_SetTraderValue20(pBlock, 0);
+        byState = TrijobBlock_Sub60E4D0(pBlock);
+        pMsg->WriteBytes(&byState, 1);
+        pMsg->WriteBytes(&byEnd, 1);
+        BSAssertFail();
+        break;
+    }
+    pPC->SendMsgToPeer(pMsg);
+}
+
+// 203 (0x51ABB0): not on a teenage shard; from MaxLevel 105 the player gets 0x34E1 with 1 in a
+// temple world (INS_TEMPLE_*) or when sub_572340 of his quests says so, else 0. A world without
+// reference asserts and sends nothing.
+void CGObjPC::NotifyClientAPIconStatus()
+{
+    if (!g_pMainProcess)
+        BSAssertFail();
+    if (g_pMainProcess->m_ShardInfo.bTeenage == 1)
+        return;
+    BYTE byStatus = 0;
+    if (GetMaxLevel() < ASSOCIATION_MIN_LEVEL)
+        return;
+    if (!g_pGameReferenceData)
+        BSAssertFail();
+    CGameReferenceData* pRef = g_pGameReferenceData;
+    GOBJ_POSITION pos;
+    const BYTE* pWorld = GameReferenceData_FindWorldRef(pRef, GetWorldID(&pos)->wGameWorldID);
+    if (!pWorld)
+    {
+        BSAssertFail();
+        return;
+    }
+    const std::string& strName = *(const std::string*)(pWorld + 8);
+    int nTempleLen = lstrlenA("INS_TEMPLE_SELK");
+    int nNameLen = lstrlenA(strName.c_str());
+    BOOL bTemple = CompareStringA(0x400, NORM_IGNORECASE | NORM_IGNOREKANATYPE, strName.c_str(),
+                                  nNameLen, "INS_TEMPLE_SELK", nTempleLen) == CSTR_EQUAL;
+    const int nTemples = sizeof(s_apszTempleWorld) / sizeof(s_apszTempleWorld[0]);
+    for (int i = 0; !bTemple && i < nTemples; ++i)
+        bTemple = Util_StrCmpNoCase(strName.c_str(), s_apszTempleWorld[i]) == 0;
+    if (bTemple)
+        byStatus = 1;
+    if (QuestManager_Sub572340(&m_QuestManager) == 1)
+        byStatus = 1;
+    CMsg* pMsg = AllocMsgForPeer(MSG_AP_ICON_STATUS);
+    pMsg->WriteBytes(&byStatus, 1);
+    SendMsgToPeer(pMsg);
+}
+
+// sub_51AD80 (__thiscall player, request pushed): {kind; kind 0: the NPC ID}: the reputation of
+// the two associations (0xB4DF {0, the two blocks}); kind 0 needs an association NPC of another
+// side than the player's job (a hunter at the merchant / hunter NPC, a trader or thief at the
+// thief NPC: {1, 1}). {1, error}: 3 no job, 4 below MaxLevel 105, 2 no such NPC, 0 a failure.
+void GObjPC_OnAssociationInfoReq(CGObjPC* pPC, CMsg* pMsg)
+{
+    ASSOCIATION_REPUTATION repFirst;
+    ASSOCIATION_REPUTATION repSecond;
+    memset(&repFirst, 0, sizeof(repFirst));
+    memset(&repSecond, 0, sizeof(repSecond));
+    BYTE byKind = 0xFF;
+    CGObjChar* pNPC = NULL;
+    CMsg* pAck = pPC->AllocMsgForPeer(MSG_ASSOCIATION_INFO_ACK);
+    PC_TRIJOB_BLOCK* pBlock = &pPC->m_Trijob;
+    if (!pBlock)
+    {
+        SendAssociationFailure(pPC, pAck, 0);
+        return;
+    }
+    if (!TrijobBlock_GetType(pBlock))
+    {
+        SendAssociationFailure(pPC, pAck, 3);
+        return;
+    }
+    if (pPC->GetMaxLevel() < ASSOCIATION_MIN_LEVEL)
+    {
+        SendAssociationFailure(pPC, pAck, 4);
+        return;
+    }
+    *pMsg >> byKind;
+    if (byKind == 0)
+    {
+        DWORD dwNPCID;
+        *pMsg >> dwNPCID;
+        if (GObjChar_FindTarget(dwNPCID, pPC, &pNPC, 0) != 1)
+        {
+            SendAssociationFailure(pPC, pAck, 2);
+            return;
+        }
+        if (Util_StrCmpNoCase(pNPC->GetCodeName(), "NPC_SD_M_AREA_MERCHANT") &&
+            Util_StrCmpNoCase(pNPC->GetCodeName(), "NPC_SD_M_AREA_HUNTER"))
+        {
+            if (Util_StrCmpNoCase(pNPC->GetCodeName(), "NPC_SD_T_AREA_THIEF"))
+            {
+                SendAssociationFailure(pPC, pAck, 2);
+                return;
+            }
+            if (TrijobBlock_GetType(&pPC->m_Trijob) == 3 ||
+                TrijobBlock_GetType(&pPC->m_Trijob) == 1)
+            {
+                SendAssociationFailure(pPC, pAck, 1);
+                return;
+            }
+        }
+        else if (TrijobBlock_GetType(&pPC->m_Trijob) == 2)
+        {
+            SendAssociationFailure(pPC, pAck, 1);
+            return;
+        }
+    }
+    else if (byKind != 1)
+    {
+        BSAssertFail();
+        SendAssociationFailure(pPC, pAck, 0);
+        return;
+    }
+    if (!GuildWarManager_GetReputation(&repFirst, 0, GetSingleton_CGuildWarManager()))
+    {
+        BSAssertFail();
+        SendAssociationFailure(pPC, pAck, 0);
+        return;
+    }
+    if (!GuildWarManager_GetReputation(&repSecond, 1, GetSingleton_CGuildWarManager()))
+    {
+        BSAssertFail();
+        SendAssociationFailure(pPC, pAck, 0);
+        return;
+    }
+    BYTE byOk = 0;
+    pAck->WriteBytes(&byOk, 1);
+    WriteReputation(pAck, repFirst);
+    WriteReputation(pAck, repSecond);
+    pPC->SendMsgToPeer(pAck);
+}
+
+// sub_51B240 (__thiscall player): the two DWORDs of both association reputations (0xB4E0); a
+// failure of the manager asserts and sends nothing.
+void GObjPC_OnAssociationReputationReq(CGObjPC* pPC, CMsg* /*pMsg*/)
+{
+    ASSOCIATION_REPUTATION repFirst;
+    ASSOCIATION_REPUTATION repSecond;
+    memset(&repFirst, 0, sizeof(repFirst));
+    memset(&repSecond, 0, sizeof(repSecond));
+    if (!g_pGuildWarManager)
+        BSAssertFail();
+    if (!GuildWarManager_GetReputation(&repFirst, 0, g_pGuildWarManager))
+    {
+        BSAssertFail();
+        return;
+    }
+    if (!g_pGuildWarManager)
+        BSAssertFail();
+    if (!GuildWarManager_GetReputation(&repSecond, 1, g_pGuildWarManager))
+    {
+        BSAssertFail();
+        return;
+    }
+    CMsg* pAck = pPC->AllocMsgForPeer(MSG_ASSOCIATION_REP_ACK);
+    pAck->WriteBytes(&repFirst.dw0C, 4);
+    pAck->WriteBytes(&repFirst.dw10, 4);
+    pAck->WriteBytes(&repSecond.dw0C, 4);
+    pAck->WriteBytes(&repSecond.dw10, 4);
+    pPC->SendMsgToPeer(pAck);
 }

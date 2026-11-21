@@ -156,3 +156,19 @@ void GObjPC_RelayRequest711B(CGObjPC* pPC, CMsg* pMsg);
 // sub_518DB0 (__thiscall player): the whisper block list (kind 1 add, 2 remove, a name; 0xB30D
 // {kind, result}; no answer when the block list posted the job).
 void GObjPC_OnWhisperBlockReq(CGObjPC* pPC, CMsg* pMsg);
+// sub_51A7E0 (__thiscall player): a BYTE to the battle arena manager (sub_669350 with the JID
+// and the request); no answer here.
+void GObjPC_OnBattleArenaReq(CGObjPC* pPC, CMsg* pMsg);
+// sub_51A840 (__thiscall player): {kind, BYTE}: the service entry of the kind of the player's
+// timed job manager gets the BYTE (sub_653560); nothing without one.
+void GObjPC_OnServiceEntryReq(CGObjPC* pPC, CMsg* pMsg);
+// sub_51A8C0 (__thiscall player): {NPC ID}: AQ_ItemQuotation selects the quotation of the NPC
+// for the player (posted with 0; a failure is logged).
+void GObjPC_OnItemQuotationReq(CGObjPC* pPC, CMsg* pMsg);
+
+// GObjPC_Trijob.cpp (part 43; GObjPC_SendTrijobState is declared in GObjNPCNPC.h)
+
+// sub_51AD80 (__thiscall player): the association reputation at an association NPC (0xB4DF).
+void GObjPC_OnAssociationInfoReq(CGObjPC* pPC, CMsg* pMsg);
+// sub_51B240 (__thiscall player): the two values of both association reputations (0xB4E0).
+void GObjPC_OnAssociationReputationReq(CGObjPC* pPC, CMsg* pMsg);

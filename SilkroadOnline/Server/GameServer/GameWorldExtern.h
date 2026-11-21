@@ -160,6 +160,17 @@ const BYTE* GameReferenceData_FindNearestStruct(const WORD* pRegion);
 // TypeID 1-4-1-2 with the WORD +0x48 equal to wValue. NULL without one; another mode asserts.
 const BYTE* GameReferenceData_PickFortressStruct(CGameReferenceData* pRef, WORD wValue,
                                                  BYTE byMode, DWORD dwFortressID);
+// sub_51D0B0 (reference data in eax, name pushed; GameRefData.cpp): the entry of the name in the
+// map +0xA98 of the configuration values (name -> record: value +0x40, type +0x5C), NULL
+// without one.
+const BYTE* GameReferenceData_FindConfig(CGameReferenceData* pRef, const std::string& strName);
+// sub_51CF70 (__stdcall name by value, out; GameRefData.cpp): the INT32 value of the
+// configuration entry of the name into *pnValue; a missing entry asserts twice, another type
+// once; FALSE then.
+BOOL GameReferenceData_GetConfigIntStr(std::string strName, int* pnValue);
+// sub_51CEC0 (name in edx, out pushed; sub_51A960, sub_60C6C0, sub_60E450, sub_60E690,
+// sub_60E890): the same for a C string.
+BOOL GameReferenceData_GetConfigInt(const char* pszName, int* pnValue);
 // sub_9724C0 (connection, 0, query, 0, 0): runs the query; bit 1 up: an error.
 DWORD DBConn_ExecDirect(void* pConn, int nZero, const char* pszQuery, int nZero2, int nZero3);
 void* ShardDB_GetQueryConn(CShardDB* pDB);                              // +8 of the object
