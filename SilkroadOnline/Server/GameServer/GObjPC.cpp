@@ -217,7 +217,7 @@ void PC_MAKESTUFF_STATE::Reset()
     dw06 = 0;
     dw0A = 0;
     dw0E = 0;
-    for (std::vector<void*>::iterator it = vecOwned.begin(); it != vecOwned.end(); ++it)
+    for (std::vector<PC_MAKESTUFF_ENTRY*>::iterator it = vecOwned.begin(); it != vecOwned.end(); ++it)
     {
         if (*it)
             ::operator delete(*it);

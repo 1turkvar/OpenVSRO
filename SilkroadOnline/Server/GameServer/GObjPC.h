@@ -156,8 +156,8 @@ struct PC_MAKESTUFF_STATE
     DWORD                   dw06;           // +06
     DWORD                   dw0A;           // +0A
     DWORD                   dw0E;           // +0E
-    std::vector<void*>      vecOwned;       // +12 (elements freed by Reset)
-    std::vector<DWORD>      vec22;          // +22
+    std::vector<PC_MAKESTUFF_ENTRY*> vecOwned; // +12 the new'd entries (freed by Reset)
+    std::vector<PC_MAKESTUFF_ENTRY> vec22;   // +22 the rondo stacks (CMakeStuff_ResolveMaterial)
     PC_MAKESTUFF_ENTRY      aEntry[5];      // +32
 };
 #pragma pack(pop)
