@@ -144,6 +144,8 @@ CGObjPC* Game_FindPCByCharID(DWORD dwCharID);
 CGObjChar* Game_FindObjectByID(DWORD dwID);
 // sub_50EF70 (GS41): logs the player out of the world (bSave 0 from the 0x7804 request).
 void GObjPC_Logout(CGObjPC* pPC, BOOL bSave);
+// sub_50EFF0 (GObjPC_Msg.cpp): the 0x7005 logout request (answer 0xB005).
+void GObjPC_OnLogoutReq(CGObjPC* pPC, CMsg* pMsg);
 
 // ---------------------------------------------------------------------------------------------
 // Defined by GS34 / GS36 (CGObjPC). The virtual slots of the calls are in the comments; the
