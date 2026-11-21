@@ -52,11 +52,7 @@ void GObjPC_Sub4EB860(CGObjPC* pPC, int nZero);
 void __stdcall GObjPC_Sub4EBA60(CGObjPC* pPC, int nZero);
 void GObjPC_Sub4F1550(CGObjPC* pPC);
 void GObjPC_Sub4F1560(CGObjPC* pPC);
-// GS38: sub_4FCEF0 (reference object in eax, manager in ecx): 1 when the COS of the reference
-// object may be summoned, else the error; sub_4FCDA0 (__stdcall manager, killed object): the
-// COS of the player share the kill.
-WORD COSManager_CanSummonCOS(CGObjPC_COSManager* pMgr, const RefObjCommon* pRefCOS);
-void __stdcall COSManager_OnKill(CGObjPC_COSManager* pMgr, CGObjChar* pKilled);
+// GS38: sub_4FCEF0 / sub_4FCDA0 are CGObjPC_COSManager::CanSummon / ShareGoldExp.
 // GS63: sub_59E650 (skill block in eax, weapon TypeID pushed).
 int SkillBlock_Sub59E650(void* pBlock, WORD wWeaponTypeID);
 // GS76 / GS77: the slots of the world context controller (GameWorldContextEX +0x64) beyond

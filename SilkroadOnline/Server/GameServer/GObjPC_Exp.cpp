@@ -22,6 +22,8 @@
 #include "GameServer/GObjExtern.h"
 #include "GameServer/GObjNPC.h"
 #include "GameServer/GObjPC.h"
+#include "GameServer/GObjPCProvidedB.h"      // TrainingCampMember_CountDonorBuffs
+#include "GameServer/GObjPCState.h"
 #include "GameServer/GParamKeeper.h"
 #include "GameServer/GStorageOP.h"
 #include "GameServer/LogBuilder.h"
@@ -87,7 +89,7 @@ void GObjPC_4E4D00(CGObjChar* pChar, int nValue, int nArg)
     if (nCount == nOld)
         return;
     pRecord->SetColumn(&InstancePCData::RemainHwanCount, (BYTE)nCount);
-    GObjPC_SendStatUpdate(pPC, 4, (BYTE)nArg);
+    GObjPC_SendStatUpdate(pPC, 4, (DWORD)nArg);
 }
 
 // sub_4E4D90 (__stdcall): the level of the record, the guild and the training camp (kind 6,
@@ -132,7 +134,7 @@ void GObjPC_SetLevel(CGObjPC* pPC, BYTE byOldLevel, BYTE byLevel)
         PCRecord(pPC)->SetColumn(&InstancePCData::RemainStatPoint,
                                  (WORD)(wStatPoint + STAT_POINTS_PER_LEVEL * nGained));
         GObjPC_Sub511470(nGained, pPC, nGained);
-        COSManager_OnLevelUp(&pPC->m_COSManager);
+        pPC->m_COSManager.RefreshCartInventory();
         if (byLevel > LEVEL_AUTO_INVEST)
             GObjPC_Sub518B80(pPC, PCRecord(pPC)->AutoInvestExp & 0xFE);
 
@@ -149,9 +151,10 @@ void GObjPC_SetLevel(CGObjPC* pPC, BYTE byOldLevel, BYTE byLevel)
                 continue;
             if (!g_pQuestManager)
                 BSAssertFail();
-            void* pQuest = QuestManager_FindQuestByName(pRow->Name.c_str(), g_pQuestManager);
+            const BYTE* pQuest =
+                QuestManager_FindQuestByName(pRow->Name.c_str(), g_pQuestManager);
             if (pQuest)
-                QuestManager_AddDefaultQuest(&pPC->m_QuestManager, *(DWORD*)((BYTE*)pQuest + 4));
+                QuestManager_AddDefaultQuest(&pPC->m_QuestManager, *(const DWORD*)(pQuest + 4));
         }
     }
 
@@ -521,8 +524,9 @@ int CGObjPC::GainKillExp(CGObjChar* pTarget, DWORD dwDamage, float fRate, int nF
                 if (dwCampPercent >= KILL_CAMP_PERCENT_MAX)
                     dwCampPercent = KILL_CAMP_PERCENT_MAX;
                 DWORD dwBonus = 0;
-                GObjPC_Sub4E41F0(this, &dwCampPercent, &dwCampDone, &dwBonus, &dwCampValue,
-                                 pMember->m_pRecord->MemberClass);
+                GObjPC_OnGainExpInCamp(this, (int*)&dwCampPercent, (int*)&dwCampDone,
+                                       (int*)&dwBonus, &dwCampValue,
+                                       pMember->m_pRecord->MemberClass);
                 if (TrainingCampMember_CountDonorBuffs(pMember) > 0)
                 {
                     double dRate = (double)dwBonus / 100.0;
@@ -546,8 +550,8 @@ int CGObjPC::GainKillExp(CGObjChar* pTarget, DWORD dwDamage, float fRate, int nF
         OffsetExpPoint((int)pTarget->m_dwGameID, (DWORD)nExp, (int)(nExp >> 32), nSP, nSP >> 31,
                        (int)&dwCampValue);
     }
-    COSManager_ShareExpWithGoldPet(&m_COSManager, pTarget, dwDamage, fRate, nExpBonus, nSpBonus,
-                                   (BYTE)nFlags);
+    m_COSManager.ShareExpWithGoldPet(pTarget, dwDamage, fRate, nExpBonus, nSpBonus,
+                                     (BYTE)nFlags);
     return 0;
 }
 

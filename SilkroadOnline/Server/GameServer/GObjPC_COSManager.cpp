@@ -1644,16 +1644,6 @@ void CGObjPC_COSManager::ApplyMercenaryGuildBonus()
 // ---------------------------------------------------------------------------------------------
 // The free functions the earlier parts declared
 
-void* COSManager_FindEntry(CGObjPC_COSManager* pMgr, DWORD dwID)
-{
-    return pMgr->FindDataByCOSID(dwID);
-}
-
-int COSManager_Sub4FD760(CGObjPC_COSManager* pMgr)
-{
-    return pMgr->HasMercenary();
-}
-
 CGObjChar* GObjPC_FindPetByID(BYTE* pPetOwner, DWORD dwObjectID)
 {
     return (CGObjChar*)((CGObjPC_COSManager*)pPetOwner)->FindCOS(dwObjectID);

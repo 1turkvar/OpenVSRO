@@ -88,9 +88,8 @@ void GObjPC_LeaveParty(CGObjPC* pPC, int nMode);
 // ---------------------------------------------------------------------------------------------
 // Provided by the guild, training camp, messenger, battle arena, skill and game world parts
 
-// sub_5C62E0 (player in edi, the value +0x2184 pushed; after the guild manager is asserted) /
-// sub_5C6080 (__thiscall on the player): the guild member leaves (sub_4DEF90).
-void GObjPC_GuildSub5C62E0(CGObjPC* pPC, DWORD dwValue);
+// sub_5C6080 (__thiscall on the player): the guild member leaves (sub_4DEF90; sub_5C62E0 before
+// it is Guild_GatherSkillPoints, GObjPC_Exp.h).
 void GObjPC_GuildSub5C6080(CGObjPC* pPC);
 // sub_5DEE80 (__thiscall on the player, after the training camp manager is asserted).
 void GObjPC_TrainingCampSub5DEE80(CGObjPC* pPC);

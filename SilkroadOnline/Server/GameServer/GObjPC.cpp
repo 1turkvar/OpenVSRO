@@ -131,7 +131,7 @@ int CGObjPC::QB_IsBlocked(DWORD dwFlag)
 // CGObjPC::vf189 (0x4DDC70): sub_4FD760 on the COS manager.
 int CGObjPC::IHaveMercenary()
 {
-    return COSManager_Sub4FD760(&m_COSManager);
+    return m_COSManager.HasMercenary();
 }
 
 // CGObjPC::vf205 (0x4DDD00): RemainSkillPoint of the record.
@@ -177,7 +177,7 @@ int CGObjPC::vf374()
 // CGObjPC::vf375 (0x4DDBA0): the COS with the ID (+0x0C of its entry), 0 without one.
 int CGObjPC::vf375(DWORD dwArg1)
 {
-    BYTE* pEntry = (BYTE*)COSManager_FindEntry(&m_COSManager, dwArg1);
+    BYTE* pEntry = (BYTE*)m_COSManager.FindDataByCOSID(dwArg1);
     if (!pEntry)
         return 0;
     return *(int*)(pEntry + 0x0C);

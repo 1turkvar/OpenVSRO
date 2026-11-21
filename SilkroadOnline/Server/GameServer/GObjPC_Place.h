@@ -11,8 +11,7 @@ class CInstancePC;
 // ---------------------------------------------------------------------------------------------
 // Provided by later parts: what GObjPC_Place.cpp calls
 
-// GS38: sub_4F9850 (record in esi, position in edi): PosX / PosY / PosZ of the record (dirty
-// group 5).
-void PCRecord_SetPos(CInstancePC* pRecord, const float* pPos);
+// GS38: sub_4F9850 InstancePC_SetPosition (GObjPCRecord.h).
+
 // GS63: sub_59F0E0 (skill block pushed): the skills follow the changed equipment.
 void SkillBlock_Sub59F0E0(void* pBlock);

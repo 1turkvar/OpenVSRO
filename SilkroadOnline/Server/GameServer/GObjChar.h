@@ -217,7 +217,7 @@ public:
     virtual void WriteVitalInfo(BYTE byMode, CMsg* pMsg) = 0; // 310
     virtual void OnDeath(DWORD dwArg1) {}                   // 311 (nullsub 0x9BF500)
     // sub_4A66B0 (0x4A66B0): asserts.
-    virtual void OffsetItemDurability(DWORD dwArg1, DWORD dwArg2); // 312
+    virtual int OffsetItemDurability(DWORD dwArg1, DWORD dwArg2); // 312 (asserts, 0)
     // CGObjChar::vf313 (0x4A8510): the HP / MP / abnormal change message (0x3057).
     virtual BYTE SendVitalChange();                         // 313
     // CGObjChar::vf314 (0x4AA410): the walk / run speeds (0x30D0).

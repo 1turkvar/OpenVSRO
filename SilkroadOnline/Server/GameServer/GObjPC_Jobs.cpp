@@ -75,7 +75,7 @@ void CGObjPC::BackupDB(int nArg1, int nArg2, DWORD dwGameID)
         CGObjChar::BackupDB(nArg1, nArg2, 0);
     if (nArg2 & 0x40)
         m_Inventory.CollectUpdateQueries(pList);
-    COSManager_CollectUpdateQueries(&m_COSManager, pList, nArg2, dwGameID);
+    m_COSManager.BackupDB((int)pList, (BYTE)nArg2, dwGameID);
     if (nArg2 & 0x10)
         QuestManager_CollectUpdateQueries(pList, &m_QuestManager);
     if (nArg2 & 0x01)

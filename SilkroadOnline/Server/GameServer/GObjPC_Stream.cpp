@@ -86,7 +86,7 @@ void CGObjPC::WriteStateToStream(CByteStream* pStream, int nMode)
     TrijobBlock_WriteToStream(&m_Trijob, pStream, nMode);
 
     BYTE byRide = m_pLifeState[0x0E];
-    DWORD dwRideID = COSManager_GetRideID(&m_COSManager);
+    DWORD dwRideID = m_COSManager.GetRideID();
     if (byRide == 1 && !dwRideID)
     {
         LogPrintf(0x2000001, "On OBJ_RIDESTATE_RIDE state ride cos is null!!!");

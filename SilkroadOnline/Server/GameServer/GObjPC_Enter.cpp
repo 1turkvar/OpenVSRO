@@ -24,6 +24,7 @@
 #include "GameServer/GObjPCProvidedB.h"
 #include "GameServer/GObjPCRecord.h"        // Timestamp_GetSpanToNow
 #include "GameServer/GObjPCState.h"
+#include "GameServer/GObjPC_Social.h"       // GuildManager_FindAlliance
 #include "GameServer/GObjPC_StorageMsg.h"    // Msg_WriteStorageUpdate
 #include "GameServer/GStorageOP.h"
 #include "GameServer/MainProcess.h"

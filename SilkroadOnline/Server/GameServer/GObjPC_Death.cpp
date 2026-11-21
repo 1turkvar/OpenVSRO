@@ -15,7 +15,9 @@
 #include "GameServer/GCharAbnormalStatusMgr.h"
 #include "GameServer/GObjExtern.h"
 #include "GameServer/GObjPC.h"
+#include "GameServer/GObjPCState.h"         // GObjPC_OffsetTrijobExp
 #include "GameServer/GObjPC_Social.h"
+#include "GameServer/GObjPC_StorageMsg.h"    // Msg_WriteStorageUpdate
 #include "GameServer/GParamKeeper.h"
 #include "GameServer/GStorageOP.h"
 #include "GameServer/StorageUpdate.h"

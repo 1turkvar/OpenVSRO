@@ -18,6 +18,7 @@
 #include "GameServer/GObjPCProvidedA.h"
 #include "GameServer/GObjPCRecord.h"        // InstancePC_SetPosition
 #include "GameServer/GObjPCState.h"
+#include "GameServer/GObjPC_Exp.h"         // Guild_GatherSkillPoints
 #include "GameServer/GStorageOP.h"
 #include "GameServer/MapFind.h"
 #include "GameServer/TradeMgr.h"
@@ -106,7 +107,7 @@ void GObjPC_LeaveWorldMembers(CGObjPC* pPC, BYTE byReason)
     if ((int)pPC->m_dw2184 > 0 && pPC->m_pGuildMember)
     {
         GetSingleton_CGuildManager();
-        GObjPC_GuildSub5C62E0(pPC, pPC->m_dw2184);
+        Guild_GatherSkillPoints(pPC, (int)pPC->m_dw2184);
         pPC->m_dw2184 = 0;
     }
     GObjPC_LeaveParty(pPC, 2 * (byReason != 4) + 1);

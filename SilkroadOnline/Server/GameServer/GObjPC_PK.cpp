@@ -20,6 +20,8 @@
 #include "GameServer/GObjPCProvidedA.h"
 #include "GameServer/GObjPCProvidedB.h"
 #include "GameServer/GObjPCState.h"
+#include "GameServer/GObjPC_Basic.h"        // GObjPC_CallController8
+#include "GameServer/GObjPC_Social.h"
 #include "GameServer/FleaMarket.h"
 #include "GameServer/LogBuilder.h"
 

@@ -388,7 +388,7 @@ public:
     virtual int UseTeleport(const DWORD* pTarget, int nFlag); // 309 0x4EF480
     virtual void WriteVitalInfo(BYTE byMode, CMsg* pMsg);   // 310 0x4E6330
     virtual void OnDeath(DWORD dwArg1);                     // 311 0x4E67E0
-    virtual void OffsetItemDurability(DWORD dwArg1, DWORD dwArg2); // 312 0x4E7100
+    virtual int OffsetItemDurability(DWORD dwArg1, DWORD dwArg2); // 312 0x4E7100
     virtual BYTE SendVitalChange();                         // 313 0x4E3F30
     // 317 0x52AA30
     virtual int TakeDamageDefault(int nArg1, int nArg2, int nArg3, int nArg4, int nArg5);
@@ -640,10 +640,6 @@ void Msg_ReadStorageUpdate(CMsg* pMsg, STORAGE_UPDATE* pUpdate);
 // ---------------------------------------------------------------------------------------------
 // Provided by later parts: what GObjPC.cpp calls.
 
-// GS38 (GObjPC_COSManager.cpp): CGObjPC_COSManager::FindDataByCOSID (sub_4FBFD0) and
-// HasMercenary (sub_4FD760).
-void* COSManager_FindEntry(CGObjPC_COSManager* pMgr, DWORD dwID);
-int COSManager_Sub4FD760(CGObjPC_COSManager* pMgr);
 // GS38 (GObjPCRecord.cpp): sub_4F9980 (record in esi, the text by value): the NickName16 column
 // of the CInstancePC record.
 void Record_Sub4F9980(CInstanceObj* pRecord, std::string strText);

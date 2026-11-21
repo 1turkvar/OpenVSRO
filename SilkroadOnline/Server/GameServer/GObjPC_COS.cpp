@@ -76,10 +76,10 @@ int CGObjPC::vf330(DWORD dwArg1, DWORD dwArg2, DWORD dwArg3)
     }
     DWORD dwCOSID = *(DWORD*)((BYTE*)pData->m_pRecord + 0x20);
     CGObjPC_COSManager* pMgr = &m_COSManager;
-    BYTE* pEntry = (BYTE*)COSManager_FindEntry(pMgr, dwCOSID);
+    BYTE* pEntry = (BYTE*)pMgr->FindDataByCOSID(dwCOSID);
     if (!pEntry)
     {
-        COSManager_PostLoadJob(pMgr, dwCOSID, (CGItem*)dwArg2);
+        pMgr->PostLoadJob(dwCOSID, dwArg2);
         *pwResult = 1;
         return 1;
     }
@@ -105,7 +105,7 @@ int CGObjPC::vf330(DWORD dwArg1, DWORD dwArg2, DWORD dwArg3)
         *pwResult = COS_ERROR_TOO_FAR;
         return 0;
     }
-    int nResult = COSManager_StoreCOS(pMgr, pEntry);
+    int nResult = pMgr->StoreCOS((COSData*)pEntry);
     if (nResult)
     {
         *pwResult = 1;

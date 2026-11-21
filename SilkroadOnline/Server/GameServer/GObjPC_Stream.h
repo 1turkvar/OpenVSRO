@@ -19,8 +19,7 @@ struct PC_BLOCK_22C0;
 // ---------------------------------------------------------------------------------------------
 // Provided by later parts: what GObjPC_Stream.cpp calls
 
-// GS38: sub_4FD7E0 (manager in eax): the game ID of the ridden COS, 0 without one.
-DWORD COSManager_GetRideID(CGObjPC_COSManager* pMgr);
+// GS38: sub_4FD7E0 is CGObjPC_COSManager::GetRideID.
 // GS57: sub_570010 (stream in eax, quest manager pushed); GS58: sub_579A60 (stream in eax, spot
 // manager in ecx); GS63: sub_59D040 (stream in esi, skill block pushed); GS103: sub_69E530
 // (stream in eax; block, mode pushed): their parts of the mode 1 stream (slot 294).

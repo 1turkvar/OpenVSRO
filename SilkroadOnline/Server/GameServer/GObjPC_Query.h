@@ -49,14 +49,9 @@ void GObjPC_SetSilk(int nSilk0, int nSilk1, int nSilk2, CGObjPC* pPC, int nSend)
 // GS36: sub_4EDF80 (capsule in eax, player in edi, request pushed): the gacha notice of a
 // mutated capsule (GObjPC_Gacha.cpp there).
 void GObjPC_SendGachaNotice(CGItem* pItem, CGObjPC* pPC, const BYTE* pRequest);
-// GS37: sub_4F1DA0 (player in ecx): the tokens of the player go (GObjPC_Token.cpp there).
-void GObjPC_ReleaseTokens(CGObjPC* pPC);
-// GS38 (members of CGObjPC_COSManager there): sub_4FAF60 (__stdcall) OnCOSJob, the answer of
-// an AQ_COSManipulator (1 when it is handled).
-WORD COSManager_OnCOSJob(CGObjPC_COSManager* pMgr, AQ_COSManipulator* pJob);
-// GS3 / GS38: sub_418100 (game ID in eax, CGame asserted): the player becomes a trader of the
-// game.
-void Game_OnTraderCart(DWORD dwGameID);
+// GS37: sub_4F1DA0 GObjPC_ReleaseTokens (GObjPC_Token.h). GS38: sub_4FAF60
+// CGObjPC_COSManager::OnCOSJob; sub_418100 Game_OnTraderCart (GObjPC_COSManager.h).
+
 // GS59: sub_5804B0 (manager in eax, quest ID in ecx, player in edi, kind in ebx; player, 5, 0
 // pushed): the answer of an AQ_QuestDataManager (kinds 0 .. 2).
 void QuestManager_OnQuestDataJob(Quest::CQuestManager* pMgr, DWORD dwQuestID, CGObjPC* pPC,

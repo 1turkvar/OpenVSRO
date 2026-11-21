@@ -45,7 +45,8 @@ DWORD GObjPC_GetTrainingCampID(CGObjPC* pPC);
 // sub_4EA600 (player in esi): HonorPoint of the player's training camp member record, 0
 // without a camp or a member.
 DWORD GObjPC_GetHonorPoint(CGObjPC* pPC);
-// sub_4EA690 (player in eax): sub_4FDC70 of the COS manager.
+// sub_4EA690 (player in eax): sub_4FDC70 of the COS manager (void there: the original returns
+// what it leaves in eax, 0 here; no caller reads it).
 int GObjPC_Sub4EA690(CGObjPC* pPC);
 // sub_4EB390 (character in esi, other player pushed): the character is a player and the guild
 // of the other is hostile to his guild (CGuildCommon slot 7 of the other's guild).
@@ -70,13 +71,9 @@ void GObjPC_OffsetDailyPK(int nAmount, CGObjPC* pPC, BOOL bSave);
 // ---------------------------------------------------------------------------------------------
 // Provided by later parts: what GObjPC_Social.cpp calls
 
-// GS34: sub_4E2940 (player in esi, state pushed): byte 0x0C of the state block (the murder
-// state, slot 321); a change is sent (CGObjChar::SendStateChange kind 7) and passed to the COS
-// manager (sub_4FC880, 2) and the timed job manager (sub_656500).
-void GObjPC_SetPKState(CGObjPC* pPC, BYTE byState);
-// GS38: sub_4FDC70 (manager in eax).
-class CGObjPC_COSManager;
-int COSManager_Sub4FDC70(CGObjPC_COSManager* pMgr);
+// GS34: sub_4E2940 GObjPC_SetPKState (GObjPCState.h). GS38: sub_4FDC70 is
+// CGObjPC_COSManager::ApplyMercenaryGuildBonus.
+
 // GS67: sub_5BC7F0 (__stdcall party, player, amount, place of the player): the gold shared by
 // the party, 0 when it is not shared; sub_5B9350 (alliance in esi): CurCrestRev of the record
 // (asserted).

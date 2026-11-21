@@ -211,7 +211,7 @@ WORD GObjPC_CheckTrijobEquip(CGObjPC* pPC, BYTE byKind)
 // sub_4EB2C0
 WORD GObjPC_CanSummonCOS(CGObjPC* pPC, const RefObjCommon* pRefCOS)
 {
-    return COSManager_CanSummonCOS(&pPC->m_COSManager, pRefCOS);
+    return pPC->m_COSManager.CanSummon(pRefCOS);
 }
 
 // sub_4EB3F0
@@ -388,7 +388,7 @@ int CGObjPC::vf421(DWORD dwArg1, DWORD dwArg2)
         return 0;
     __int64 nExp = (int)dwArg2;
     OffsetExpPoint((int)pKilled->m_dwGameID, (DWORD)nExp, (int)(nExp >> 32), 0, 0, 0);
-    COSManager_OnKill(&m_COSManager, pKilled);
+    m_COSManager.ShareGoldExp(pKilled);
     return 0;
 }
 

@@ -24,6 +24,7 @@
 #include "GameServer/GObjCOS_Summoned.h"
 #include "GameServer/GObjNPC.h"
 #include "GameServer/GObjPC.h"
+#include "GameServer/GObjPCState.h"         // GObjPC_SetPKState
 #include "GameServer/GStorageOP.h"
 #include "GameServer/OpenMarket.h"
 #include "GameServer/OverlappedJobMgr.h"
@@ -384,7 +385,8 @@ DWORD GObjPC_GetHonorPoint(CGObjPC* pPC)
 // sub_4EA690
 int GObjPC_Sub4EA690(CGObjPC* pPC)
 {
-    return COSManager_Sub4FDC70(&pPC->m_COSManager);
+    pPC->m_COSManager.ApplyMercenaryGuildBonus();
+    return 0;
 }
 
 // ---------------------------------------------------------------------------------------------

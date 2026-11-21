@@ -10,6 +10,7 @@
 #include "GameServer/GItemEquip.h"
 #include "GameServer/GItemExpendable.h"
 #include "GameServer/GObjPC.h"
+#include "GameServer/GObjPCRecord.h"        // InstancePC_SetPosition
 #include "GameServer/GStorage.h"
 #include "GameServer/GStorageOPPool.h"
 
@@ -47,7 +48,7 @@ void CGObjPC::SetRegion(void* pRegion)
     {
         PCRecord(this)->SetColumn(&InstancePCData::LatestRegion,
                                   (short)m_WorldContext.m_wRegionID);
-        PCRecord_SetPos(PCRecord(this), &m_WorldContext.m_fX);
+        InstancePC_SetPosition(PCRecord(this), &m_WorldContext.m_fX);
         PCRecord(this)->SetColumn(&InstancePCData::WorldID, (short)m_WorldContext.m_wWorldID);
     }
     if (pOld)
@@ -67,17 +68,17 @@ void CGObjPC::SetRegionLink(void* pLink, DWORD dwArg2)
         // sub_4F9920 / sub_4F9950: the column setters of LatestRegion / WorldID.
         PCRecord(this)->SetColumn(&InstancePCData::LatestRegion,
                                   (short)m_WorldContext.m_wRegionID);
-        PCRecord_SetPos(PCRecord(this), &m_WorldContext.m_fX);
+        InstancePC_SetPosition(PCRecord(this), &m_WorldContext.m_fX);
         PCRecord(this)->SetColumn(&InstancePCData::WorldID, (short)m_WorldContext.m_wWorldID);
     }
     CGObjChar::SetRegionLink(pLink, dwArg2);
 }
 
-// CGObjPC::vf312 (0x4E7100): the slot returns its int through GObjPC_OffsetItemDurability (the
-// slot of the base classes is void).
-void CGObjPC::OffsetItemDurability(DWORD dwArg1, DWORD dwArg2)
+// CGObjPC::vf312 (0x4E7100): the body is GObjPC_OffsetItemDurability (its callers call the
+// free function); the slot returns its int.
+int CGObjPC::OffsetItemDurability(DWORD dwArg1, DWORD dwArg2)
 {
-    GObjPC_OffsetItemDurability(this, (int)dwArg1, (int)dwArg2);
+    return GObjPC_OffsetItemDurability(this, (int)dwArg1, (int)dwArg2);
 }
 
 // The body of slot 312: an equipment of the inventory slot (the byte of nSlot) changes its

@@ -52,6 +52,9 @@
 #include "GameServer/GObjPC_Basic.h"
 #include "GameServer/GObjPC_Death.h"
 #include "GameServer/GObjPC_Exp.h"
+#include "GameServer/GObjPC_StorageMsg.h"    // Msg_WriteStorageUpdate
+#include "GameServer/GObjPC_Token.h"         // GObjPC_ReleaseTokens
+#include "GameServer/GObjPCRecord.h"         // InstanceItem_CopyColumns
 #include "GameServer/GStorage.h"
 #include "GameServer/GStorageOP.h"
 #include "GameServer/LogBuilder.h"
@@ -59,9 +62,6 @@
 #include "GameServer/OpenMarket.h"
 #include "GameServer/StorageUpdate.h"
 #include "GameServer/WhisperManager.h"
-
-// Provided by GS38 (GObjPCRecord.h there): sub_4F8FF0 (destination in esi, source pushed).
-void InstanceItem_CopyColumns(CInstanceItem* pDest, const CInstanceItem* pSrc);
 
 namespace
 {
@@ -246,7 +246,7 @@ QUERY_RESULT OnItemExchanged(CGObjPC* pPC, AQ_Base* pBase)
 QUERY_RESULT OnCOSJob(CGObjPC* pPC, AQ_Base* pBase)
 {
     AQ_COSManipulator* pJob = static_cast<AQ_COSManipulator*>(pBase);
-    WORD wResult = COSManager_OnCOSJob(&pPC->m_COSManager, pJob);
+    WORD wResult = pPC->m_COSManager.OnCOSJob(pJob);
     if (wResult == 1)
         return QUERY_DONE;
     LogPrintf(0x1000000,

@@ -53,8 +53,7 @@ inline BYTE Guild_GetByte44(CGuild* pGuild)
 {
     return *((BYTE*)pGuild + 0x44);
 }
-// CGuildManager slot 9 (+0x24; alliance ID pushed): the alliance, NULL without one.
-void* GuildManager_FindAlliance(CGuildManager* pMgr, DWORD dwAllianceID);
+// CGuildManager slot 9: GuildManager_FindAlliance (GObjPC_Social.h).
 // sub_5B8EB0 (message in ebx, alliance in edi): the alliance into the message.
 void Alliance_WriteToMsg(CMsg* pMsg, void* pAlliance);
 // sub_5C4BA0 (member in eax; sub_4E1AD0): the slots of the guild chest of the member's guild.
@@ -86,8 +85,6 @@ BOOL TrainingCampManager_Sub5E1870(CTrainingCampManager* pMgr, DWORD dwCharID, B
 // sub_5E1E50 (__stdcall manager, kind, value, donor, out; sub_4E4580).
 BOOL TrainingCampManager_Sub5E1E50(CTrainingCampManager* pMgr, int nKind, DWORD dwValue,
                                    DWORD dwDonor, DWORD* pdwResult);
-// GS35: sub_4EA5F0 (player in eax): the ID of the training camp (+0x1CCC), 0 without one.
-DWORD GObjPC_GetTrainingCampID(CGObjPC* pPC);
 
 // ---------------------------------------------------------------------------------------------
 // Provided by the siege fortress and game world parts
@@ -119,28 +116,9 @@ void GameWorldMgr_Sub5F88C0(CGameWorldMgr* pMgr, DWORD dwWorldLayer, CGObjPC* pP
 // sub_64BAE0 (__stdcall; CGObjPC::vf391): the block +0x1F40 after the world entry.
 void Block1F40_OnEnterWorld(PC_BLOCK_1F40* pBlock);
 
-// ---------------------------------------------------------------------------------------------
-// Provided by GS35 (the same names in its GObjPC_Basic.h / GObjPC_Social.h)
-
-class CGObjChar;
-class CFlagWorldManager;
-class CBattleArenaManager;
-// sub_4EB590 (player in eax, value in esi): slot 8 of the world context controller.
-int GObjPC_CallController8(CGObjPC* pPC, int nValue);
-// sub_4EAFD0 / sub_4EAE70 / sub_4EB140: the TotalPK / PKPenaltyPoint / DailyPK offsets.
-int GObjPC_OffsetTotalPK(int nAmount, CGObjPC* pPC, BOOL bSave);
-void GObjPC_OffsetPKPenaltyPoint(int nAmount, CGObjPC* pPC);
-void GObjPC_OffsetDailyPK(int nAmount, CGObjPC* pPC, BOOL bSave);
-// sub_4EB620 (player in edi, other in esi) / sub_4EB390 (character in esi, other pushed).
-BOOL GObjPC_IsJobEnemyOf(CGObjChar* pPC, CGObjChar* pOther);
-BOOL GObjPC_IsHostileGuild(CGObjChar* pChar, CGObjPC* pOther);
-// GS90 / GS96: sub_648220 (IDA's CPartyManager::FindParty_wrap) / sub_646160, sub_6676C0 /
-// sub_669C80.
-BOOL FlagWorldManager_HasWorld(CFlagWorldManager* pMgr, const DWORD* pdwWorldLayer);
-BOOL FlagWorldManager_Sub646160(CGObjChar* pOwner, CGObjChar* pCaster, CFlagWorldManager* pMgr);
-BOOL BattleArenaManager_HasWorld(CBattleArenaManager* pMgr, const DWORD* pdwWorldLayer);
-BOOL BattleArenaManager_Sub669C80(CGObjChar* pOwner, CGObjChar* pCaster,
-                                  CBattleArenaManager* pMgr);
+// GS35: GObjPC_CallController8 (GObjPC_Basic.h), GObjPC_OffsetTotalPK / _OffsetPKPenaltyPoint
+// / _OffsetDailyPK, GObjPC_IsJobEnemyOf, GObjPC_IsHostileGuild, GObjPC_GetTrainingCampID and the
+// flag world / battle arena calls (GObjPC_Social.h).
 
 // ---------------------------------------------------------------------------------------------
 // Provided by GS80 (the trijob block, +0x1FB4) and the party / guild parts
@@ -164,6 +142,7 @@ BOOL Guild_Sub5C5760(void* pGuild);
 namespace Quest { class CQuestManager; }
 class CManager_D6A9B0;
 // sub_580900 QuestManager_FindQuestByName: GItemExpendableUse.h.
+
 // sub_56FF50 (manager in eax, ID pushed; GS36 GObjPC_Calls.h): the quest data, NULL without.
 BYTE* QuestMgr_FindQuestData(CGObjPC_QuestManager* pMgr, DWORD dwQuestID);
 // sub_4F0E80 (player in eax; GS36 / GS37): the client configuration into g_PCDataStream.

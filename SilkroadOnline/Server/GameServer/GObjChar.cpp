@@ -723,9 +723,10 @@ BYTE CGObjChar::NextShareIndex(BYTE byIndex, BYTE byCount)
     return byNext;
 }
 
-void CGObjChar::OffsetItemDurability(DWORD dwArg1, DWORD dwArg2)
+int CGObjChar::OffsetItemDurability(DWORD dwArg1, DWORD dwArg2)
 {
     BSAssertFail();
+    return 0;
 }
 
 void CGObjChar::StorageOperation(DWORD dwArg1)

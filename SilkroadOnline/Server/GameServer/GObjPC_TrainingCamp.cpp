@@ -13,6 +13,7 @@
 #include "GameServer/GObjPCProvidedB.h"
 #include "GameServer/GObjPCRecord.h"        // Timestamp_GetSpanToNow
 #include "GameServer/GObjPCState.h"
+#include "GameServer/GObjPC_Social.h"       // GObjPC_GetTrainingCampID
 #include "GameServer/OpenMarket.h"
 
 // GObjPC_TrainingCamp.cpp: the training camp (academy) of a player: the buffs of his member
