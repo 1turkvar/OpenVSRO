@@ -190,6 +190,28 @@ C_ASSERT(FIELD_OFFSET(PC_ITEM_MUTATION, anMagParam) == 0x18);
 C_ASSERT(sizeof(PC_ITEM_MUTATION) == 0x78);
 void ItemMutation_Init(PC_ITEM_MUTATION* pMutation);
 void ItemMutation_Apply(CInstanceItem* pRecord, const PC_ITEM_MUTATION* pMutation);
+// GS38: sub_4F89F0 (the teleport map +0xB8 of the reference data in eax, ID pushed) / sub_4F88D0
+// (teleport in eax): the teleport of the ID and its first link (the DWORD of the link the
+// player goes to).
+struct RefTeleportRow;
+const RefTeleportRow* GameReferenceData_FindTeleport(void* pMap, DWORD dwTeleportID);
+const DWORD* RefTeleport_GetFirstLink(const RefTeleportRow* pTeleport);
+// GS42: sub_513A70 (player in ebx, link pushed): 1 when the player may take the link.
+WORD GObjPC_CheckTeleportLink(CGObjPC* pPC, const DWORD* pLink);
+// GS77: sub_5F9890 (the world pushed, the argument in esi, the event in ebx; the manager
+// asserted by the caller): the event of the world (CGObjPC::vf309, 0x10301).
+class CGameEventArg;
+void GameWorld_RaiseEvent(DWORD dwWorld, CGameEventArg* pArg, const DWORD* pdwEvent);
+// GS91: the timed job of a service entry (+0x14): sub_653F70 / sub_653F90 (job in eax) the uses
+// left / at the start, slot 7 (+0x1C), sub_653F20 (job in eax) one use; sub_653510 (entry in
+// esi) the bonus time runs; slot 32 (+0x80) of a service item (sub_653540).
+BYTE TimedJob_GetRemainCount(void* pJob);
+BYTE TimedJob_GetMaxCount(void* pJob);
+WORD TimedJob_Slot7(void* pJob, int nZero);
+void TimedJob_UseOnce(void* pJob);
+BOOL ServiceEntry_IsBonusTime(GOBJ_SERVICE_ENTRY* pEntry);
+class CGServiceItem;
+int GServiceItem_Slot32(CGServiceItem* pItem);
 // GS63: sub_59E650 (block in eax, TypeID pushed): the mastery skill of the weapon TypeID;
 // sub_59E770 (skill in eax, block in edi): its level.
 class CSkillData;
