@@ -765,8 +765,9 @@ void GObjPC_OnGMCommandReq(CGObjPC* pPC, CMsg* pMsg)
         *pMsg >> wRegion;
         pMsg->Read(pos);
         *pMsg >> wWorld;
-        // The original passes the DWORD whose low WORD holds the world (the high WORD is left
-        // from earlier commands); the world ID is passed here.
+        // The original loads the whole DWORD of the world local into eax (its high WORD is never
+        // written in this call); sub_5F85A0 takes the world in ax and reads only that WORD, so
+        // passing the world ID is exact.
         if (!GameWorldMgr_CanReturnTo(GetSingleton_CGameWorldMgr(), wWorld))
         {
             WriteResult(pAck, 2, GM_ERROR_MOVE);

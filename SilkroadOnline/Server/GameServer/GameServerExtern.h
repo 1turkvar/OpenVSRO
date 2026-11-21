@@ -282,6 +282,7 @@ CGameWorld* GameWorldMgr_FindWorld(CGameWorldMgr* pMgr, WORD wWorldID);
 BOOL GameWorldMgr_IsSiegeWorld(CGameWorldMgr* pMgr, WORD wGameWorldID);
 // sub_5F8920 also returns the fortress ID of the world (CGItemExpendable::vf330).
 DWORD GameWorldMgr_OnLoginInSiegeWorld(CGameWorldMgr* pMgr, WORD wGameWorldID);
+// sub_5F85A0 takes the world ID in ax and reads only its low WORD.
 BOOL GameWorldMgr_CanReturnTo(CGameWorldMgr* pMgr, DWORD dwWorldID);
 // CGameWorld slots 20 (+0x50) and 50 (+0xC8).
 WORD GameWorld_CheckEnter(CGameWorld* pWorld, CGObjPC* pPC, WORD wRegionID);
