@@ -423,3 +423,6 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [GS-852](GS-852.md) | SR_GameServer training camp | crash | Camp request 0xB477 from a player without a camp dereferences a NULL camp |
 | [GS-853](GS-853.md) | SR_GameServer GM command | minor | GM KillMob on an unknown or non-monster target leaks the answer packet and returns without a log |
 | [GS-854](GS-854.md) | SR_GameServer GM command | minor | The GM Invisible / Invincible log names the mode twice |
+| [GS-870](GS-870.md) | SR_GameServer event daemon | minor | ED_Job frees its actions through a base without a virtual destructor; EDA_ShowMsg texts leak |
+| [GS-871](GS-871.md) | SR_GameServer event daemon | crash | EDA_SpawnGObj::Read does not check the BYTE count against its 140-entry array |
+| [GS-872](GS-872.md) | SR_GameServer event daemon | minor | EDA_SpawnGObj writes the field at +0x270 as a BYTE but reads it as a DWORD |
