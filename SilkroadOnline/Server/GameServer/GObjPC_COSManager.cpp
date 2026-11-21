@@ -185,7 +185,7 @@ BOOL CGObjPC_COSManager::Initialize(CGObjPC* pOwner, std::vector<CharData>* pvec
     m_Positioner.Reset();
     for (std::vector<CharData>::iterator it = pvecData->begin(); it != pvecData->end(); ++it)
     {
-        WORD wTypeID = it->m_pRecord->m_pRefObj->TypeID;
+        WORD wTypeID = static_cast<CInstanceObj*>(it->m_pRecord)->m_pRefObj->TypeID;
         if (TypeID_IsCOS4(wTypeID, 1) || TypeID_IsCOS4(wTypeID, 2) || TypeID_IsCOS4(wTypeID, 5))
         {
             CharData* pData = s_CharDataPool.Alloc();
