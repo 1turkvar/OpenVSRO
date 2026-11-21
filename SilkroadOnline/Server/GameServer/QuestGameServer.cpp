@@ -18,6 +18,14 @@
 #include "GameServer/GameWorldExtern.h"         // GameWorld_FindRegion, GameWorldMgr_SpawnMonster
 #include "GameServer/GObjChar.h"
 #include "GameServer/GObjPC_Query.h"            // QuestManager_OnQuestDataJob
+#include "GameServer/Formulae.h"
+#include "GameServer/GItemExpendableUse.h"       // GameWorldMgr_CreateInstanceWorld
+#include "GameServer/GObjPC.h"
+#include "GameServer/LogBuilder.h"
+#include "GameServer/MainProcess.h"
+#include "GameServer/MapFind.h"
+#include "GameServer/QuestManager.h"
+#include "ServerCommon/ShardDB.h"
 
 // ---------------------------------------------------------------------------------------------
 // Defined elsewhere
@@ -28,24 +36,18 @@ BOOL TypeID_Is44B4B0(const WORD* pwTypeID);
 // the game reference data), NULL without one.
 void* RefDataMap238_Find(void* pMap, DWORD dwKey);
 
-// ---------------------------------------------------------------------------------------------
-// Provided by GS59: the quest reference manager (g_pQuestManager).
+// The game AI entry of a reference object (sub_54C0E0, GObjPC_COSManager.h).
+class RefObjCommon;
+void* GameAI_FindForRef(const RefObjCommon* pRef, CGameAI* pAI, int nZero);
 
-// sub_580900 (code name in ecx, manager pushed): the quest of the code name (ID +04, level
-// +24), NULL without one.
-const BYTE* QuestManager_FindQuestByCodeName(const char* pszCodeName, Quest::CQuestManager* pMgr);
-// sub_57FFE0 (__stdcall manager, the two arguments).
-int __stdcall QuestManager_Sub57FFE0(Quest::CQuestManager* pMgr, DWORD dwArg1, DWORD dwArg2);
-// sub_580130 (argument in eax, manager pushed).
-int QuestManager_Sub580130(DWORD dwArg1, Quest::CQuestManager* pMgr);
-// sub_580150 (manager in eax, the two arguments pushed).
-int QuestManager_Sub580150(Quest::CQuestManager* pMgr, DWORD dwArg1, DWORD dwArg2);
-// sub_5801E0 (manager in eax, argument pushed).
-int QuestManager_Sub5801E0(Quest::CQuestManager* pMgr, DWORD dwArg1);
-// sub_580240 (manager in eax, the second argument in ebx, the first pushed).
-int QuestManager_Sub580240(Quest::CQuestManager* pMgr, DWORD dwArg2, DWORD dwArg1);
-// sub_5802D0 (manager in ecx, argument in edi).
-int QuestManager_Sub5802D0(Quest::CQuestManager* pMgr, DWORD dwArg1);
+// ---------------------------------------------------------------------------------------------
+// Provided by GS77: sub_5F75F0 (manager in ecx, key in edi).
+BYTE GameWorldMgr_Sub5F75F0(CGameWorldMgr* pMgr, const WORD* pwKey);
+// Provided by GS106: sub_6BC0E0 (key in eax, reference data in ecx) / sub_6BC3B0 (reference
+// data in eax; key, kind pushed): a random row of the lists of the key (+0x9C0 / by kind
+// +0x9CC .. +0x9F0, the key counting down), NULL without one.
+const BYTE* GameRefData_PickRandomRow9C0(CGameReferenceData* pRef, const DWORD* pdwKey);
+const BYTE* GameRefData_PickRandomRowByKind(CGameReferenceData* pRef, int nKey, BYTE byKind);
 
 namespace
 {
@@ -459,9 +461,222 @@ int Quest::CGameServer::QuestMgrSub5802D0(DWORD dwArg1)
     return QuestManager_Sub5802D0(GetSingleton_CQuestManager(), dwArg1);
 }
 
+// The count of every stack first, then stack by stack (the out parameter reuses the stack slot
+// of dwJID in the original).
+int Quest::CGameServer::RemoveAllItems(DWORD dwJID, DWORD dwItem)
+{
+    CGObjPC* pPC = Game_FindPCByJID(dwJID);
+    if (!pPC)
+        return 0;
+    int nCount = InquireItem(pPC, dwItem, 2, -1);
+    if (nCount <= 0)
+        return 1;
+    DWORD dwResult = dwJID;
+    for (;;)
+    {
+        int nStack = InquireItem(pPC, dwItem, 1, -1);
+        int nSlot = InquireItem(pPC, dwItem, 0, -1);
+        if (!DelItem(pPC, nSlot, nStack, &dwResult, 0))
+            return 0;
+        nCount -= nStack;
+        if (nCount <= 0)
+            return 1;
+    }
+}
+
+int Quest::CGameServer::GetPlaceByJID(DWORD dwJID, GOBJ_PLACE* pOut)
+{
+    CGObjPC* pPC = Game_FindPCByJID(dwJID);
+    if (!pPC)
+        return 0;
+    *pOut = *(const GOBJ_PLACE*)((const BYTE*)pPC + 0x7C);
+    return 1;
+}
+
+CGObjPC* Quest::CGameServer::FindPCByJID(DWORD dwJID)
+{
+    return Game_FindPCByJID(dwJID);
+}
+
+BOOL Quest::CGameServer::CreateInstanceWorld(const DWORD* pdwData)
+{
+    CGObjPC* pPC = MapFindValue(GetSingleton_CGame()->m_mapPCByJID, pdwData[1]);
+    if (!pPC)
+    {
+        BSAssertFail();
+        return 0;
+    }
+    return GameWorldMgr_CreateInstanceWorld(pPC, GetSingleton_CGameWorldMgr(), pdwData,
+                                            (sGameWorldCreateParam*)(pdwData + 1)) == 1;
+}
+
+BYTE Quest::CGameServer::GameWorldMgrSub5F75F0(const WORD* pwKey)
+{
+    return GameWorldMgr_Sub5F75F0(GetSingleton_CGameWorldMgr(), pwKey);
+}
+
+int Quest::CGameServer::LeaveWorld(std::vector<CGObjChar*>* pvecObj, DWORD dwArg2)
+{
+    std::vector<CGObjChar*>::iterator it = pvecObj->begin();
+    for (; it != pvecObj->end(); ++it)
+    {
+        CGObjChar* pObj = *it;
+        if (!pObj)
+        {
+            BSAssertFail();
+            continue;
+        }
+        if (pObj->IsPC() != 1)
+            BSAssertFail();
+        GameWorldMgr_LeaveWorld(GetSingleton_CGameWorldMgr(), pObj);
+    }
+    return (int)(INT_PTR)pvecObj->end()._Myptr;
+}
+
+CGObjChar* Quest::CGameServer::CreateNPCByCodeName(const std::string& strCodeName,
+                                                   DWORD dwPlace)
+{
+    CDBTable* pTable = GetSingleton_CShardDB()->GetTable(27);
+    if (!pTable)
+        return NULL;
+    const BYTE* pRef = GameReferenceData_FindObjByCodeName(GetSingleton_CGameReferenceData(),
+                                                           strCodeName);
+    if (!pRef)
+        return NULL;
+    DWORD dwRefObjID = *(const DWORD*)(pRef + 8);
+    CDBRecord* pRecord = DBTable_CreateBoundHelper(pTable);
+    *(DWORD*)((BYTE*)pRecord + 0x20) = dwRefObjID;                  // the RefObjID column
+    if (!dwRefObjID)
+        BSAssertFail();
+    CGObjChar* pObj = GObjFactory_CreateNPC(dwPlace, pRecord, NULL, NULL, 1);
+    if (!pObj)
+    {
+        DBTable_ReleaseRecord(pTable, pRecord);
+        return NULL;
+    }
+    return pObj;
+}
+
+// Quest::CGameServer::SetField_0x3C (0x5800C0, manager in eax, handler in ecx) inlined.
+int Quest::CGameServer::SetQuestEventHandler(IQuestEventHandler* pHandler)
+{
+    Quest::CQuestManager* pMgr = GetSingleton_CQuestManager();
+    pMgr->m_pEventHandler = pHandler;
+    return (int)(INT_PTR)pMgr;
+}
+
+void Quest::CGameServer::LogChar(IGObj* pObj, BYTE byOperation, DWORD dw10, DWORD dw14,
+                                 const char* pszDesc)
+{
+    // BUG(GS-1170): the object of the game ID is used without a NULL check.
+    CGObjChar* pChar = Game_FindObjectByID(pObj->GetGameID());
+    if (!pChar->IsPC())
+    {
+        Log(0x2000000, "To save quest log, target entity is not PC!!");
+        return;
+    }
+    GetSingleton_CLogBuilder()->LogChar(pszDesc, (CGObjPC*)pChar, byOperation, dw10, dw14);
+}
+
+int Quest::CGameServer::GetLevelBand(BYTE byB, BYTE byA)
+{
+    GetSingleton_CFormulae();
+    return CFormulae::GetLevelBand(byA, byB);
+}
+
+int Quest::CGameServer::GetLevelGrade(BYTE byB, BYTE byA)
+{
+    GetSingleton_CFormulae();
+    return CFormulae::GetLevelGrade(byA, byB);
+}
+
+float Quest::CGameServer::GetExpLevelRate(CGObjChar* pReceiver, CGObjChar* pSource)
+{
+    if (!pReceiver->IsChar() || !pSource->IsChar())
+        return 1.0f;
+    return GetSingleton_CFormulae()->GetExpLevelRate(pReceiver, pSource);
+}
+
 float* Quest::CGameServer::GetExpRatio()
 {
     return &g_fExpRatio;
+}
+
+sShardInfo* Quest::CGameServer::GetShardInfo()
+{
+    if (!g_pMainProcess)
+        BSAssertFail();
+    return &g_pMainProcess->GetShardInfo();
+}
+
+// (rand2 << 15 | rand1) % 1000000 / 1000000.0 as a float.
+BOOL Quest::CGameServer::CheckPercent(float fPercent)
+{
+    m_nRand1 = rand();
+    m_nRand2 = rand();
+    DWORD dwValue = ((DWORD)(m_nRand2 << 15) | (DWORD)m_nRand1) % 1000000;
+    float fValue = (float)((double)dwValue / 1000000.0);
+    float fAbs = (float)fabs(fValue);
+    if (fAbs < 0.000001f)
+        return FALSE;
+    return fPercent / 100.0 >= fValue;
+}
+
+BOOL Quest::CGameServer::IsRefObjCodeName(const char* pszCodeName)
+{
+    std::string strCodeName(pszCodeName);
+    return GameReferenceData_FindObjByCodeName(GetSingleton_CGameReferenceData(),
+                                               strCodeName) != NULL;
+}
+
+// The original passes on the al of sub_418410 (void in the rewrite): 0 here.
+int Quest::CGameServer::SendNoticeToShard(const std::string& strText, BYTE byValue)
+{
+    GetSingleton_CGame();
+    Game_SendNoticeToShard(strText, byValue);
+    return 0;
+}
+
+DWORD Quest::CGameServer::GetAIOfCodeName(const std::string& strCodeName, BYTE byArg)
+{
+    const BYTE* pRef = GameReferenceData_FindObjByCodeName(GetSingleton_CGameReferenceData(),
+                                                           strCodeName);
+    if (pRef)
+    {
+        const DWORD* pEntry = (const DWORD*)GameAI_FindForRef((const RefObjCommon*)pRef,
+                                                              GetSingleton_CGameAI(), byArg);
+        if (pEntry)
+            return *pEntry;
+    }
+    BSAssertFail();
+    return 0;
+}
+
+DWORD Quest::CGameServer::GetRandomRow9C0(const DWORD* pdwKey)
+{
+    const BYTE* pRow = GameRefData_PickRandomRow9C0(GetSingleton_CGameReferenceData(), pdwKey);
+    if (!pRow)
+        return 0;
+    return *(const DWORD*)(pRow + 8);
+}
+
+DWORD Quest::CGameServer::GetRandomRowByKind(int nKey, BYTE byKind)
+{
+    const BYTE* pRow = GameRefData_PickRandomRowByKind(GetSingleton_CGameReferenceData(), nKey,
+                                                       byKind);
+    if (!pRow)
+        return 0;
+    return *(const DWORD*)(pRow + 8);
+}
+
+std::string Quest::CGameServer::GetRandomRowNameByKind(int nKey, BYTE byKind)
+{
+    const BYTE* pRow = GameRefData_PickRandomRowByKind(GetSingleton_CGameReferenceData(), nKey,
+                                                       byKind);
+    std::string str;
+    if (pRow)
+        str.assign(*(const std::string*)(pRow + 0x10), 0, std::string::npos);
+    return str;
 }
 
 // Only one item (another count is asserted, then the first item is used).

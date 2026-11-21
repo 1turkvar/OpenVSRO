@@ -3,12 +3,15 @@
 #include <winsock2.h>
 #include <windows.h>
 #include <list>
+#include <string>
 #include <vector>
 
 #include "BSLib/ChunkAllocator.h"
 #include "GameServer/GObj.h"                    // GOBJ_PLACE, IGObj
 
 class CGObjChar;
+class CGObjPC;
+struct sShardInfo;
 
 // QuestGameServer.cpp: Quest::CGameServer, what the quest scripts call in the game server (the
 // object 0xCE25C4, made by the dynamic initializer 0x57A9B0, which also sets
@@ -18,6 +21,8 @@ class CGObjChar;
 
 namespace Quest
 {
+
+class IQuestEventHandler;                // QuestManager.h
 
 // Quest::sTimer (vftable 0xAFA75C, 1 slot, 0x14 bytes): one timer of a quest (AddTimer).
 struct sTimer
@@ -48,8 +53,7 @@ C_ASSERT(sizeof(sTimer) == 0x14);
 sTimer* Timer_New();
 void Timer_Delete(sTimer** pp);
 
-// Quest::CGameServer (vftable 0xAFA76C, 51 slots, 0x10 bytes). Slots 26 .. 37 and 39 .. 46
-// belong to part 59 (0x57BC30 ..), which gives them their signatures and bodies.
+// Quest::CGameServer (vftable 0xAFA76C, 51 slots, 0x18 bytes).
 class CGameServer
 {
 public:
@@ -113,30 +117,56 @@ public:
     virtual int QuestMgrSub580240(DWORD dwArg1, DWORD dwArg2);              // 24
     virtual int QuestMgrSub5802D0(DWORD dwArg1);                            // 25
 
-    // Provided by GS59: slots 26 .. 37 (0x57BC30 ..).
-    virtual int vf26();                                                     // 26
-    virtual int vf27();                                                     // 27
-    virtual int vf28();                                                     // 28
-    virtual int vf29();                                                     // 29
-    virtual int vf30();                                                     // 30
-    virtual int vf31();                                                     // 31
-    virtual int vf32();                                                     // 32
-    virtual int vf33();                                                     // 33
-    virtual int vf34();                                                     // 34
-    virtual int vf35();                                                     // 35
-    virtual int vf36();                                                     // 36
-    virtual int vf37();                                                     // 37
+    // 26 (0x57BC30): every stack of the item removed from the player of the JID (slots 137 /
+    // 140); 1 when all went (or there was none), 0 when a removal failed or without player.
+    virtual int RemoveAllItems(DWORD dwJID, DWORD dwItem);                  // 26
+    // 27 (0x57BCE0): the place (+0x7C) of the player of the JID; 1, 0 without one.
+    virtual int GetPlaceByJID(DWORD dwJID, GOBJ_PLACE* pOut);               // 27
+    // 28 (0x57BD40): Game_FindPCByJID.
+    virtual CGObjPC* FindPCByJID(DWORD dwJID);                              // 28
+    // 29 (0x57C0A0): the player of the JID (+4 of the data) into the instance world of the
+    // data (GameWorldMgr_CreateInstanceWorld, the parameters from +4); TRUE on result 1.
+    // Without the player it asserts and returns 0.
+    virtual BOOL CreateInstanceWorld(const DWORD* pdwData);                 // 29
+    // 30 (0x57C190): sub_5F75F0 of the game world manager with the key.
+    virtual BYTE GameWorldMgrSub5F75F0(const WORD* pwKey);                  // 30
+    // 31 (0x57C110): every player of the vector leaves its world (a NULL entry or another
+    // object is asserted). Returns the end pointer of the vector.
+    virtual int LeaveWorld(std::vector<CGObjChar*>* pvecObj, DWORD dwArg2); // 31
+    // 32 (0x57BFE0): an NPC of the code name at the place (a record of table 27, its RefObjID
+    // from the reference object); NULL without the table, the reference or on failure.
+    virtual CGObjChar* CreateNPCByCodeName(const std::string& strCodeName, DWORD dwPlace); // 32
+    // 33 (0x57BD50): the event handler of the quest manager (+0x3C). Returns the manager.
+    virtual int SetQuestEventHandler(IQuestEventHandler* pHandler);         // 33
+    // 34 (0x57BD70): an _LogChar of the object when it is a player, else a log line.
+    virtual void LogChar(IGObj* pObj, BYTE byOperation, DWORD dw10, DWORD dw14,
+                         const char* pszDesc);                              // 34
+    // 35 (0x57BDE0) / 36 (0x57BE00): CFormulae::GetLevelBand / GetLevelGrade of the second
+    // level minus the first.
+    virtual int GetLevelBand(BYTE byB, BYTE byA);                           // 35
+    virtual int GetLevelGrade(BYTE byB, BYTE byA);                          // 36
+    // 37 (0x57BE20): CFormulae::GetExpLevelRate; 1.0 unless both are characters.
+    virtual float GetExpLevelRate(CGObjChar* pReceiver, CGObjChar* pSource); // 37
     // 38 (0x57AA20): &g_fExpRatio.
     virtual float* GetExpRatio();                                           // 38
-    // Provided by GS59: slots 39 .. 46.
-    virtual int vf39();                                                     // 39
-    virtual int vf40();                                                     // 40
-    virtual int vf41();                                                     // 41
-    virtual int vf42();                                                     // 42
-    virtual int vf43();                                                     // 43
-    virtual int vf44();                                                     // 44
-    virtual int vf45();                                                     // 45
-    virtual int vf46();                                                     // 46
+    // 39 (0x57C230): the shard information of the main process.
+    virtual sShardInfo* GetShardInfo();                                     // 39
+    // 40 (0x57BE70): a random value of 0 .. 0.999999 (two rand() kept at +10 / +14) below the
+    // percentage; FALSE for a value under 0.000001.
+    virtual BOOL CheckPercent(float fPercent);                              // 40
+    // 41 (0x57BF00): TRUE when there is a reference object of the code name.
+    virtual BOOL IsRefObjCodeName(const char* pszCodeName);                 // 41
+    // 42 (0x57BFC0): Game_SendNoticeToShard.
+    virtual int SendNoticeToShard(const std::string& strText, BYTE byValue); // 42
+    // 43 (0x57C1C0): the first DWORD of the AI entry of the reference object of the code name
+    // (GameAI_FindForRef); asserted and 0 without one.
+    virtual DWORD GetAIOfCodeName(const std::string& strCodeName, BYTE byArg); // 43
+    // 44 (0x57C250) / 45 (0x57C280): +8 of a random row of the reference data's lists of the
+    // key (sub_6BC0E0 / sub_6BC3B0 with the kind), 0 without one.
+    virtual DWORD GetRandomRow9C0(const DWORD* pdwKey);                     // 44
+    virtual DWORD GetRandomRowByKind(int nKey, BYTE byKind);                // 45
+    // 46 (0x57C2B0): the string +0x10 of such a row, empty without one.
+    virtual std::string GetRandomRowNameByKind(int nKey, BYTE byKind);      // 46
 
     // 47 .. 50 (0x57B2B0 ..): the items of the IDs removed from the object (slots 137
     // InquireSameItem and 140 DelItem_EXT); a check pass first, the real pass unless
@@ -155,10 +185,15 @@ public:
                               int nMode, int* pnOut1, int* pnOut2, BOOL bCheckOnly); // 50
 
     TimerList   m_listTimer;        // +04
+    // The two rand() values of slot 40 (0xCE25D4 / 0xCE25D8, between the object and
+    // g_vecAutoQuest 0xCE25DC; nothing else uses them).
+    int         m_nRand1;           // +10
+    int         m_nRand2;           // +14
 };
 
 C_ASSERT(sizeof(std::list<sTimer*>) == 0x0C);
-C_ASSERT(sizeof(CGameServer) == 0x10);
+C_ASSERT(FIELD_OFFSET(CGameServer, m_nRand1) == 0x10);
+C_ASSERT(sizeof(CGameServer) == 0x18);
 
 }   // namespace Quest
 
