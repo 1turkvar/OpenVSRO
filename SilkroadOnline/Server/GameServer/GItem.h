@@ -262,7 +262,7 @@ inline BOOL TypeID_Is3_3_13(const WORD* pwTypeID)
 }
 
 // ---------------------------------------------------------------------------------------------
-// Provided by GS46 (CMap), GS157 (CInstanceItem), GS34 / GS35 (CGObjChar, CGObjPC)
+// Map.cpp (Map_FitPlace); provided by GS157 (CInstanceItem), GS34 / GS35 (CGObjChar, CGObjPC)
 
 // sub_530A00 (place2 in ebx; world / region, 1 and the place pushed): fits the place the item
 // enters at to the map (g_pMap asserted by the caller).

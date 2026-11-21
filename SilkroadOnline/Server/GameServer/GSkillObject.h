@@ -251,7 +251,7 @@ inline BYTE* GObjChar_GetSkillBlock(CGObjChar* pChar)
 }
 
 // ---------------------------------------------------------------------------------------------
-// Provided by GS46 / GS47 (CMap and its region cells)
+// Map_CollectCells: Map.cpp; provided by GS47 (the region cells)
 
 // sub_531180 (vector in eax, place in edi; __cdecl): the cells of the world / layer around the
 // place within fRadius.

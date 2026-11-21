@@ -8,6 +8,7 @@
 #include "BSLib/BSDebug.h"
 #include "GameServer/GameSingleton.h"
 #include "GameServer/GameTime.h"
+#include "GameServer/Map.h"
 #include "GameServer/OverlappedJobMgr.h"
 
 // The members of CGame that are classes of later parts. Only the size and the calls of the
@@ -22,23 +23,7 @@ class __multiple_inheritance CGame;
 // The game time of the server (CGame + 0x10): CGameTime of GameTime.h.
 
 // ---------------------------------------------------------------------------------------------
-// Provided by GS46: the map of the game world (CGame + 0x4C, 0x28 bytes).
-class CMap
-{
-public:
-    CMap();                                     // CMap::ctor
-    ~CMap();                                    // sub_5303A0
-    BOOL Initialize();                          // sub_5304E0
-    BOOL InitializeStructures();                // sub_530890
-    void Clear();                               // sub_530420 (the singleton in eax)
-    // sub_530D60: the time of the regions changed (bForced 1 after a time command).
-    void OnTimeChanged(BOOL bForced);
-    // sub_530CC0 (0x3809 packets of the shard manager).
-    void OnShardMsg(CMsg* pMsg);
-
-    BYTE    m_ab[0x28];
-};
-C_ASSERT(sizeof(CMap) == 0x28);
+// The map of the game world (CGame + 0x4C, 0x28 bytes): CMap of Map.h.
 
 // ---------------------------------------------------------------------------------------------
 // The object factory (CGame + 0xA0, 0x44 bytes; GObjFactory.cpp): the game IDs of the objects

@@ -293,8 +293,9 @@ BOOL SiegeFortressMgr_IsSiegeRunning(CSiegeFortressMgr* pMgr);
 // SendServerEventDataForEnterGame / SendServerEventRemainRewardTimeForEnterGame
 void SendServerEventDataForEnterGame(CServerEvent_Middleman* pMgr, CGObjPC* pPC);
 void SendServerEventRemainRewardTimeForEnterGame(CServerEvent_Middleman* pMgr, CGObjPC* pPC);
-// sub_530910: a game server of the shard is up (1) or down (0).
-void Map_SetGameServerOnline(WORD wBodyID, BOOL bOnline);
+// sub_530910 (Map.cpp): a game server of the shard is up (1) or down (0); the regions of world
+// 1 it serves get the state; their count.
+int Map_SetGameServerOnline(WORD wBodyID, BOOL bOnline);
 // sub_489A10 / sub_580AD0: the custom dump and the quest script reset of the server window.
 void GObjFactory_Dump(CGObjFactory* pFactory);
 void QuestManager_ResetScripts(Quest::CQuestManager* pMgr);

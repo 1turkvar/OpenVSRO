@@ -671,11 +671,11 @@ void CGame::InitializeMonitors()
 // sub_413670
 BOOL CGame::LoadInitialResources()
 {
-    // The path is built and not used.
+    // The data path of the map.
     std::string strPath(g_szGameDataPath);
     strPath.append("\\");
 
-    if (!m_Map.Initialize())
+    if (!m_Map.Initialize(strPath.c_str()))
     {
         LogPrintf(0x2000000, "Failed to initialize Map");
         return FALSE;
