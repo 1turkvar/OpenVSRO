@@ -90,6 +90,7 @@ public:
 
     WORD GetUnreadSize() const            { return (WORD)(m_wWritePos - m_wReadPos); }
     void SkipRemaining()                  { m_wReadPos = m_wWritePos; }
+    WORD GetWritePos() const              { return m_wWritePos; }
     BYTE* PtrAt(int nOffset);
 
     // buffers

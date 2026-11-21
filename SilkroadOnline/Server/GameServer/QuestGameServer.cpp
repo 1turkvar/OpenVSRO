@@ -629,12 +629,11 @@ BOOL Quest::CGameServer::IsRefObjCodeName(const char* pszCodeName)
                                                strCodeName) != NULL;
 }
 
-// The original passes on the al of sub_418410 (void in the rewrite): 0 here.
+// eax of sub_418410 is passed on.
 int Quest::CGameServer::SendNoticeToShard(const std::string& strText, BYTE byValue)
 {
     GetSingleton_CGame();
-    Game_SendNoticeToShard(strText, byValue);
-    return 0;
+    return Game_SendNoticeToShard(strText, byValue);
 }
 
 DWORD Quest::CGameServer::GetAIOfCodeName(const std::string& strCodeName, BYTE byArg)

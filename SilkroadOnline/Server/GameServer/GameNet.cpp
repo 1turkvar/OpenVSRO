@@ -9,28 +9,33 @@
 #include "GameServer/GameServerExtern.h"
 #include "GameServer/MainProcess.h"
 
-// sub_430990 (packet in esi)
-void MainProcess_SendToShardManager(CMsg* pMsg)
+// sub_430990 (packet in esi): eax is the result of ReleaseMsg, of the last LogPrintf, or that
+// result with the write position in ax when the packet is only marked read.
+int MainProcess_SendToShardManager(CMsg* pMsg)
 {
+    int nResult;
     if (pMsg)
     {
         if (g_dwShardManagerSession)
         {
             g_pBSNet->SendMsg(g_dwShardManagerSession, pMsg);
-            g_pBSNet->ReleaseMsg(pMsg);
-            return;
+            return g_pBSNet->ReleaseMsg(pMsg);
         }
     }
     else
     {
-        LogPrintf(0x2000000, "Trying to send shardmanager NULL message");
+        nResult = LogPrintf(0x2000000, "Trying to send shardmanager NULL message");
         if (g_dwShardManagerSession)
-            return;
+            return nResult;
     }
-    LogPrintf(0x2000000, "Trying to send msg invalid shardmanager session");
+    nResult = LogPrintf(0x2000000, "Trying to send msg invalid shardmanager session");
     // BUG(GS-120): the packet is marked read but never given back to the pool.
     if (pMsg)
+    {
         pMsg->SkipRemaining();
+        nResult = (nResult & ~0xFFFF) | pMsg->GetWritePos();
+    }
+    return nResult;
 }
 
 CMsg* GameMsg_Alloc(WORD wOpcode)

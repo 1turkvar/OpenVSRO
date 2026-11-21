@@ -305,8 +305,9 @@ BOOL Game_IsRef0D0FortressFree(DWORD dwRefID)
     return TRUE;
 }
 
-// sub_418410 (text in eax): the notice 0xC07 (0x300C) through the shard manager (0x7808).
-void Game_SendNoticeToShard(const std::string& strText, BYTE byValue)
+// sub_418410 (text in eax): the notice 0xC07 (0x300C) through the shard manager (0x7808); eax
+// is the result of the send.
+int Game_SendNoticeToShard(const std::string& strText, BYTE byValue)
 {
     CMsg* pOut = g_pBSNet->AllocMsg(FALSE);
     pOut->SetOpcode(0x7808);
@@ -316,7 +317,7 @@ void Game_SendNoticeToShard(const std::string& strText, BYTE byValue)
     pOut->WriteBytes(&wType, 2);
     pOut->WriteBytes(&byValue, 1);
     *pOut << strText.c_str();
-    MainProcess_SendToShardManager(pOut);
+    return MainProcess_SendToShardManager(pOut);
 }
 
 // sub_4184A0

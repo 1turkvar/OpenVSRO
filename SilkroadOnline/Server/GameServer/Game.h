@@ -199,7 +199,7 @@ WORD Game_GetGameServerIDByIndex(BYTE byIndex);         // sub_412590, 0 if none
 CGObj* Game_FindListBObject(const DWORD* pdwWorldRegion, int nValue);      // sub_418380
 int Game_ApplyRef0D0(CGObjChar* pChar, DWORD dwRefID, DWORD dwArg);  // sub_418110
 BOOL Game_IsRef0D0FortressFree(DWORD dwRefID);                              // sub_418170
-void Game_SendNoticeToShard(const std::string& strText, BYTE byValue);     // sub_418410
+int Game_SendNoticeToShard(const std::string& strText, BYTE byValue);      // sub_418410
 // sub_4168F0 (message in edi, GameMsg4.cpp): 0xBC00 {the first two DWORDs of the message, the
 // opcode, the rest} to the shard manager.
 void GameMsg_SendBC00(CMsg* pMsg, WORD wOpcode);
