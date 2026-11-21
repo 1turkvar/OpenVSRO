@@ -231,9 +231,13 @@ public:
     RefNestRow*     m_pRef;                 // +08
     DWORD           m_dw0C;                 // +0C
     GOBJ_PLACE      m_Place;                // +10
+    DWORD           m_dw28;                 // +28
+    DWORD           m_dw2C;                 // +2C
+    DWORD           m_dw30;                 // +30 1 after a monster of it died (kind >= 2)
 };
 
 C_ASSERT(FIELD_OFFSET(CNest, m_Place) == 0x10);
+C_ASSERT(FIELD_OFFSET(CNest, m_dw30) == 0x30);
 
 // ---------------------------------------------------------------------------------------------
 // A target of a tactics (20 bytes; +BC the current one, +D0 the one in reserve). sub_545550 is
