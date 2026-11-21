@@ -464,9 +464,10 @@ public:
     BYTE SendWarpCmd(GOBJ_PLACE place);
     // sub_5411A0 (tactics in edi): the 0x7070 skill command (target, 1, skill).
     BOOL SendSkillCmd(DWORD dwTarget, DWORD dwSkillID);
-    // sub_541820 (tactics in esi, ecx unused): action 10 with the parameter; the 0x704F
-    // command (2 or 3) when the owner's run mode (+155) differs from its result; 0.
-    int UpdateRunMode(BYTE byParam);
+    // sub_541820 (tactics in esi, ecx unused): action 10 with the address of the parameter (a
+    // float distance; the pet / mercenary action reads it); the 0x704F command (2 or 3) when
+    // the owner's run mode (+155) differs from its result; 0.
+    int UpdateRunMode(float fParam);
     // sub_541730 (tactics in eax): a move of a monster that can run, by more than 0.01: the
     // place is kept (+19C, and +184 when it stands) and the move command goes out; 0.
     int MoveTo(float* pvDir, float fDist);

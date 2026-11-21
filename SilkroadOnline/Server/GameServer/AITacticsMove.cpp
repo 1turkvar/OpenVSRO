@@ -145,10 +145,10 @@ BOOL AI::CTactics::SendSkillCmd(DWORD dwTarget, DWORD dwSkillID)
     return PushCmd(pMsg);
 }
 
-int AI::CTactics::UpdateRunMode(BYTE byParam)
+int AI::CTactics::UpdateRunMode(float fParam)
 {
     BYTE byRunMode = 0;
-    (this->*m_apfnAction[10])((DWORD)(DWORD_PTR)&byParam, (DWORD)(DWORD_PTR)&byRunMode);
+    (this->*m_apfnAction[10])((DWORD)(DWORD_PTR)&fParam, (DWORD)(DWORD_PTR)&byRunMode);
     if (m_pOwner->m_Move.bySpeedMode != byRunMode)
     {
         BYTE byKind = (BYTE)((byRunMode == 1) + 2);
