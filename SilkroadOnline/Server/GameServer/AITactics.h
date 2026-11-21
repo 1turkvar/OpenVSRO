@@ -372,9 +372,10 @@ public:
     // 2 .. 4 and (not 6 / 7 or the tactics flag 0x200); else 0.
     CGObjChar* IsValidTarget(CGObjChar* pChar);
     // sub_545680 (bMode in al, tactics in ecx, ID pushed): the target to attack. Mode 0: the
-    // current one; mode 1: the current one while valid, else the reserve takes over (or
-    // replaces it when it has more aggro or the current one is older than twice the skill
-    // range +48); other modes: the ID becomes the target when the current one is not valid.
+    // current one. Mode 1: the reserve takes over when the current one is not valid; a valid
+    // reserve swaps with the current one when it has more aggro or the current one was set
+    // twice the skill value +48 ms ago. Other modes: the ID becomes the target (the current
+    // one goes into reserve) when the current one is not valid or is farther away.
     CGObjChar* SelectTarget(BYTE bMode, DWORD dwID);
     // sub_541E00 (tactics in eax, out in ebx, target in edi): the scan range: the home range,
     // grown or shrunk by the level difference to the target; 1.

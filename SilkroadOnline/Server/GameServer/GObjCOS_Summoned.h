@@ -81,5 +81,6 @@ BYTE GObjPC_GetGuildMercenaryFlags(CGObjPC* pPC);
 // GObjPC_Requests.cpp: PC::RelaseCOS (0x511F00; reason block in eax, flag in cl, edx, player in esi, the game ID
 // of the COS pushed): the COS of the player is released.
 void PC_ReleaseCOS(DWORD* pdwReason, BYTE byFlag, DWORD dwArg, CGObjPC* pPC, DWORD dwCOSGameID);
-// GS49: sub_540100 (command source in eax): slot 1 of the source (WORD, the AI kind).
+// AITacticsState.cpp: sub_540100 (tactics in eax): the ID of the current AI state of the
+// command source (an AI::CTactics).
 WORD CmdSource_GetKind(CCmdSource* pSource);
