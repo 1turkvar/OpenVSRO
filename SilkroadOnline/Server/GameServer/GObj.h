@@ -134,8 +134,8 @@ typedef std::map<DWORD, CGObj*> GObjUserMap;
 // ---------------------------------------------------------------------------------------------
 // IGObj (vftable 0xAE78F4, 211 slots): the interface of every game object. The names are the
 // ones of the log strings of its stubs; slots without a log string have neutral names. Every
-// stub logs "## Illegal ##  IGObj::<name> Entered! TypeID: %u" with slot 4 and asserts; their
-// bodies are provided by GS59. Slot 0 is pure, slot 48 (0x559C70) returns 0.
+// stub logs "## Illegal ##  IGObj::<name> Entered! TypeID: %u" with slot 4 and asserts (IGObj.cpp,
+// 0x57D480 ..). Slot 0 is pure, slot 48 (0x559C70) returns 0.
 
 class IGObj
 {
