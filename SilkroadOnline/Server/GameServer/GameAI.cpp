@@ -288,7 +288,8 @@ CGameAISingleton::~CGameAISingleton()
     g_pGameAI = NULL;
 }
 
-// The pool's constructor arguments are those of sub_54C950 (GS51): no init function, the name.
+// The pool's constructor is sub_54C950 (CChunkAllocatorST<CMsg>, called with no init function and
+// the name; parameter 0 and 500 items per block are folded into that copy).
 CGameAI::CGameAI()
     : m_MsgPool(NULL, 0, 500, "AI::CMsg")
 {

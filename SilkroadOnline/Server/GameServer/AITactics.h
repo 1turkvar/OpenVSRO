@@ -462,8 +462,8 @@ public:
     // sub_541110 (tactics in eax; the place by value): the 0x7022 warp command; refused (and
     // logged) from the field into a dungeon.
     BYTE SendWarpCmd(GOBJ_PLACE place);
-    // sub_5411A0 (tactics in edi): the 0x7070 skill command (target, 1, skill).
-    BOOL SendSkillCmd(DWORD dwTarget, DWORD dwSkillID);
+    // sub_5411A0 (tactics in edi): the 0x7070 skill command (skill, 1, target game ID).
+    BOOL SendSkillCmd(DWORD dwSkillID, DWORD dwTarget);
     // sub_541820 (tactics in esi, ecx unused): action 10 with the address of the parameter (a
     // float distance; the pet / mercenary action reads it); the 0x704F command (2 or 3) when
     // the owner's run mode (+155) differs from its result; 0.

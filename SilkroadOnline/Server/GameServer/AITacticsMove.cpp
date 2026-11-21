@@ -135,13 +135,13 @@ BYTE AI::CTactics::SendWarpCmd(GOBJ_PLACE place)
     return (BYTE)PushCmd(pMsg);
 }
 
-BOOL AI::CTactics::SendSkillCmd(DWORD dwTarget, DWORD dwSkillID)
+BOOL AI::CTactics::SendSkillCmd(DWORD dwSkillID, DWORD dwTarget)
 {
     CMsg* pMsg = AllocCmdMsg(0x7070);
     BYTE byOne = 1;
-    pMsg->WriteBytes(&dwTarget, 4);
-    pMsg->WriteBytes(&byOne, 1);
     pMsg->WriteBytes(&dwSkillID, 4);
+    pMsg->WriteBytes(&byOne, 1);
+    pMsg->WriteBytes(&dwTarget, 4);
     return PushCmd(pMsg);
 }
 
