@@ -2,14 +2,18 @@
 
 #include <list>
 #include <string>
+#include <vector>
 
 #include "BSLib/BSDebug.h"
+#include "BSNet/IBSNet.h"
 #include "BSNet/Msg.h"
 #include "ServerCommon/InstanceRecords.h"
 #include "ServerCommon/RefDataObj.h"
 #include "ServerCommon/ReferenceData.h"
+#include "ServerFramework/MassiveMsg.h"
 #include "ServerFramework/ServerDataExtern.h"
 #include "GameServer/AQCharData.h"          // GObjPC_GetGuildID
+#include "GameServer/AsyncJob.h"
 #include "GameServer/GameExtern.h"          // GameReferenceData_FindObj
 #include "GameServer/GameInstance.h"        // GameReferenceData_FindWorldRef, GameWorld_MakeKey
 #include "GameServer/GameMath.h"
@@ -22,6 +26,7 @@
 #include "GameServer/GObjPC.h"
 #include "GameServer/GObjPCState.h"         // GObjPC_GetTeleportPoint
 #include "GameServer/GObjPC_TailHelpers.h"
+#include "GameServer/GStorageOP.h"          // GStorage_FindItemHasSameRefObj
 #include "GameServer/LogBuilder.h"
 
 namespace
@@ -552,5 +557,326 @@ void __stdcall GObjPC_OnTeleportRequest(CGObjPC* pPC, CMsg* pMsg)
     default:
         SendTeleportError(pPC, pMsg, TELEPORT_ERROR_UNKNOWN_KIND);
         return;
+    }
+}
+
+// ---------------------------------------------------------------------------------------------
+// Part 42: the restrictions of a link, the relayed teleport request and the teleport cancel
+
+namespace
+{
+
+// The restrictions of a teleport link (RefTeleLinkRestrict::Restrict).
+enum
+{
+    LINK_RESTRICT_LEVEL         = 1,    // Data1 .. Data2 the level range
+    LINK_RESTRICT_NO_CART       = 2,
+    LINK_RESTRICT_STATE         = 3,    // Data1 the refused bits of the state byte +0x0C
+    LINK_RESTRICT_HAS_ITEM      = 4,    // Data1 the reference object of the item
+    LINK_RESTRICT_TAKE_ITEM     = 5,    // the same, the item is taken
+    LINK_RESTRICT_NO_JOB        = 6,    // Data1 / Data2 must be 0
+    LINK_RESTRICT_JOB_SUIT_CART = 7
+};
+
+const WORD LINK_ERROR_LEVEL         = 0x1C15;
+const WORD LINK_ERROR_STATE         = 0x1C19;
+const WORD LINK_ERROR_NO_ITEM       = 0x1C23;
+const WORD LINK_ERROR_JOB           = 0x1C24;
+
+// The first inventory slot after the equipment.
+const int INVENTORY_FIRST_BAG_SLOT  = 13;
+// The job state without a job (slot 71).
+const BYTE JOB_STATE_NONE           = 4;
+
+const WORD MSG_TELEPORT_CANCEL_ANSWER = 0xB05B;
+// The relayed teleport request to the shard manager and its kind.
+const WORD MSG_SM_TELEPORT_RELAY    = 0x7CE6;
+const BYTE SM_TELEPORT_RELAY_KIND   = 4;
+
+} // namespace
+
+WORD GObjPC_CheckTeleportLink(CGObjPC* pPC, const RefTeleLink* pLink)
+{
+    std::vector<BYTE> vecTakeSlot;
+    typedef std::vector<RefTeleLinkRestrict>::const_iterator RestrictIter;
+    for (RestrictIter it = pLink->vecRestrict.begin(); it != pLink->vecRestrict.end(); ++it)
+    {
+        int nResult = 1;
+        switch (it->Restrict)
+        {
+        case LINK_RESTRICT_LEVEL:
+            {
+                BYTE byLevel = pPC->GetLevel();
+                if (byLevel < it->Data1 || byLevel > it->Data2)
+                    nResult = LINK_ERROR_LEVEL;
+            }
+            break;
+        case LINK_RESTRICT_NO_CART:
+            if (pPC->IHaveCart() == 1)
+                nResult = TELEPORT_ERROR_HAS_CART;
+            break;
+        case LINK_RESTRICT_STATE:
+            if ((1 << pPC->m_pLifeState[0x0C]) & it->Data1)
+                nResult = LINK_ERROR_STATE;
+            break;
+        case LINK_RESTRICT_HAS_ITEM:
+        case LINK_RESTRICT_TAKE_ITEM:
+            if (it->Data1)
+            {
+                const BYTE* pRef =
+                    GameReferenceData_FindObj(GetSingleton_CGameReferenceData(), it->Data1);
+                if (!pRef)
+                    nResult = TELEPORT_ERROR_INVALID;
+                // A missing reference object is searched as NULL all the same.
+                BYTE bySlot = 0xFF;
+                GStorage_FindItemHasSameRefObj(&pPC->m_Inventory, INVENTORY_FIRST_BAG_SLOT,
+                                               pPC->m_Inventory.m_nSize, (RefObjCommon*)pRef,
+                                               &bySlot);
+                if (bySlot == 0xFF)
+                    nResult = LINK_ERROR_NO_ITEM;
+                else if (it->Restrict == LINK_RESTRICT_TAKE_ITEM)
+                    vecTakeSlot.push_back(bySlot);
+            }
+            break;
+        case LINK_RESTRICT_NO_JOB:
+            if (it->Data1 || it->Data2)
+                BSAssertFail();
+            else if (pPC->GetJobState() != JOB_STATE_NONE)
+                nResult = LINK_ERROR_JOB;
+            break;
+        case LINK_RESTRICT_JOB_SUIT_CART:
+            {
+                CGItem* pSuit = pPC->m_Inventory.GetItem(INVENTORY_SLOT_JOB_SUIT);
+                if (pSuit && pSuit->IsJobSuitType2() == 1 && pPC->IHaveCart() == 1)
+                    nResult = TELEPORT_ERROR_HAS_CART;
+            }
+            break;
+        }
+        if (!pLink->RestrictBindMethod && (WORD)nResult != 1)
+            return (WORD)nResult;
+    }
+
+    // The bind method 1 (any one of the restrictions) is not supported.
+    if (pLink->RestrictBindMethod == 1)
+    {
+        BSAssertFail();
+        return TELEPORT_ERROR_INVALID;
+    }
+    for (size_t i = 0; i < vecTakeSlot.size(); ++i)
+    {
+        DWORD dwCount = 1;
+        if (!pPC->DelItem_EXT(0, vecTakeSlot[i], 1, (DWORD)&dwCount, 3, 0))
+            return LINK_ERROR_NO_ITEM;
+    }
+    return 1;
+}
+
+void GObjPC_OnTeleportRelayReq(CGObjPC* pPC, CMsg* pMsg)
+{
+    DWORD dwTargetID;
+    BYTE byKind = 0;
+    DWORD dwKey = MAKELONG(1, 1);
+    *pMsg >> dwTargetID;
+    *pMsg >> byKind;
+
+    CGObjChar* pNPC = Game_FindObjectByID(dwTargetID);
+    if (!pNPC)
+        return;
+
+    DWORD dwFilter = pNPC->IsNPCNPC() ? TELEPORT_FILTER_NPCNPC : TELEPORT_FILTER_OTHER;
+    WORD wResult;
+    if (pPC->GetTeleportState())
+    {
+        wResult = TELEPORT_ERROR_TELEPORTING;
+    }
+    else
+    {
+        wResult = GObjChar_FindTarget(dwTargetID, pPC, &pNPC, dwFilter);
+        if (wResult == 1)
+        {
+            if (!pNPC->HasAnyInteraction_8_28_9_30())
+            {
+                wResult = TELEPORT_ERROR_FAILED;
+            }
+            else
+            {
+                BOOL bRelay = FALSE;
+                switch (byKind)
+                {
+                case TELEPORT_KIND_TOWN:
+                    bRelay = TRUE;
+                    break;
+
+                case TELEPORT_KIND_LINK:
+                    {
+                        DWORD dwLinkID;
+                        *pMsg >> dwLinkID;
+                        RefTeleLink* pLink = pNPC->FindTeleportLink(dwLinkID);
+                        if (!pLink || !pLink->pTargetTeleport)
+                        {
+                            wResult = TELEPORT_ERROR_INVALID;
+                            break;
+                        }
+                        DWORD dwFee = pLink->Fee;
+                        if (pPC->GetMaxLevel() <= TELEPORT_FREE_LEVEL)
+                            dwFee = 0;
+                        if (pPC->GetMaxLevel() <= TELEPORT_FREE_LEVEL2)
+                            dwFee = 0;
+                        if (pNPC->HasFortressID())
+                        {
+                            DWORD dwGuildID = GObjPC_GetGuildID(pPC);
+                            dwFee += (DWORD)GObj_GetFortressTax(pNPC, dwGuildID, dwFee);
+                        }
+                        if (((CInstancePC*)pPC->m_pRecord)->RemainGold < (__int64)dwFee)
+                        {
+                            pMsg->SkipRemaining();
+                            wResult = TELEPORT_ERROR_NO_GOLD;
+                            break;
+                        }
+                        if (!pLink->pTargetTeleport)
+                            BSAssertFail();
+                        float vPos[3];
+                        DWORD dwRegion;
+                        DWORD dwWorld = 0;
+                        GObjPC_GetTeleportPoint(pLink->pTargetTeleport, (WORD*)&dwRegion, vPos,
+                                                (WORD*)&dwWorld);
+                        WORD wWorldID = (WORD)dwWorld;
+                        // The siege test of the target world; its result is not used.
+                        GameWorldMgr_IsSiegeWorld(GetSingleton_CGameWorldMgr(), wWorldID);
+                        CGameWorld* pWorld =
+                            GameWorldMgr_FindWorld(GetSingleton_CGameWorldMgr(), wWorldID);
+                        if (!pWorld)
+                        {
+                            wResult = TELEPORT_ERROR_INVALID;
+                            break;
+                        }
+                        DWORD dwInstance = 0;
+                        DWORD dwEntry = GameWorld_CheckEnter(pWorld, pPC, 0);
+                        if ((WORD)dwEntry == 1)
+                        {
+                            switch (GameWorld_GetEntryKind(pWorld, pPC, &dwInstance))
+                            {
+                            case 1:
+                                dwKey = MAKELONG(*(const WORD*)GameWorld_GetRef(pWorld),
+                                                 (WORD)dwInstance);
+                                bRelay = TRUE;
+                                break;
+                            case 3:
+                                dwEntry = GameWorld_CreateRelayEntry(pWorld, pPC, &dwInstance);
+                                if ((WORD)dwEntry == 1)
+                                {
+                                    dwKey = GameWorld_MakeKey(
+                                        *(const WORD*)GameWorld_GetRef(pWorld), (WORD)dwInstance);
+                                    bRelay = TRUE;
+                                }
+                                else if ((WORD)dwEntry == 15)
+                                {
+                                    LogPrintf(0x2000000, "CREATE GAMEWORLD SUCCESSED!!!");
+                                    return;
+                                }
+                                break;
+                            case 30:
+                                wResult = TELEPORT_ERROR_WORLD_REFUSED;
+                                break;
+                            default:
+                                BSAssertFail();
+                                wResult = TELEPORT_ERROR_INVALID;
+                                break;
+                            }
+                            if (bRelay || (WORD)dwEntry == 1)
+                                break;
+                        }
+                        GetSingleton_CGameWorldMgr();
+                        GameWorldMgr_ToErrorCode(&wResult, &dwEntry);
+                    }
+                    break;
+
+                case TELEPORT_KIND_SPAWN:
+                    {
+                        BYTE byPoint = 0;
+                        *pMsg >> byPoint;
+                        DWORD dwSpawnKey = MAKELONG(1, 1);
+                        DWORD dwRegion;
+                        float vPos[3];
+                        if (!pNPC->m_SpawnInfo.GetTarget(byPoint, pPC, (WORD*)&dwSpawnKey,
+                                                        (WORD*)&dwRegion, vPos))
+                        {
+                            wResult = TELEPORT_ERROR_INVALID;
+                            break;
+                        }
+                        dwKey = dwSpawnKey;
+                        bRelay = TRUE;
+                    }
+                    break;
+
+                case TELEPORT_KIND_RETURN:
+                    {
+                        BYTE byPoint = pMsg->ReadForwardOnly<BYTE>();
+                        if (byPoint != 2 && byPoint != 3)
+                        {
+                            wResult = TELEPORT_ERROR_INVALID;
+                            break;
+                        }
+                        float vPos[3];
+                        DWORD dwWorld = 0;
+                        DWORD dwRegion = 0;
+                        BOOL bFound = (byPoint == 2)
+                            ? GObjChar_GetReturnPointA(pPC, (WORD*)&dwRegion, vPos,
+                                                       (WORD*)&dwWorld)
+                            : GObjChar_GetReturnPointB(pPC, (WORD*)&dwRegion, vPos,
+                                                       (WORD*)&dwWorld);
+                        if (!bFound)
+                        {
+                            wResult = TELEPORT_ERROR_INVALID;
+                            break;
+                        }
+                        if ((WORD)dwRegion == 0)
+                        {
+                            wResult = TELEPORT_ERROR_NO_RETURN_POINT;
+                            break;
+                        }
+                        dwKey = GameWorld_MakeKey((WORD)dwWorld, 1);
+                        bRelay = TRUE;
+                    }
+                    break;
+
+                default:
+                    wResult = TELEPORT_ERROR_UNKNOWN_KIND;
+                    break;
+                }
+
+                if (bRelay)
+                {
+                    CMsg* pRelay = g_pBSNet->AllocMsg(FALSE);
+                    pRelay->SetOpcode(MSG_SM_TELEPORT_RELAY);
+                    BYTE byRelayKind = SM_TELEPORT_RELAY_KIND;
+                    pRelay->WriteBytes(&byRelayKind, 1);
+                    DWORD dwJID = pPC->GetJID();
+                    pRelay->WriteBytes(&dwKey, 4);
+                    pRelay->WriteBytes(&dwJID, 4);
+                    pRelay->CopyPayloadFrom(pMsg, 0);
+                    MainProcess_SendToShardManager(pRelay);
+                    // BUG(GS-831): the relayed request falls through to the failure answer
+                    // with the error 1 (the result of the target search).
+                }
+            }
+        }
+    }
+    pMsg->SkipRemaining();
+    GObjPC_SendError(pPC, MSG_TELEPORT_ANSWER, wResult);
+}
+
+void GObjPC_OnTeleportCancelReq(CGObjPC* pPC, CMsg* /*pMsg*/)
+{
+    if (!pPC->GetTeleportState())
+    {
+        GObjPC_SendError(pPC, MSG_TELEPORT_CANCEL_ANSWER, 6);
+        return;
+    }
+    AJStateChanger* pJob = (AJStateChanger*)pPC->m_AsyncJobMgr.FindJob(AJ_STATE_TELEPORT);
+    if (!pJob || pJob->m_nTarget != AJ_TARGET_SLOT183)
+    {
+        pPC->m_AsyncJobMgr.RemoveJob(AJ_STATE_TELEPORT, AJ_STATE_TELEPORT, 0);
+        GObjChar_4E0B50(pPC, 0, 0, 0xFF, 0.0f, 0);
     }
 }

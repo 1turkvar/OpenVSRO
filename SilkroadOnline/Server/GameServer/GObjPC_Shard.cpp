@@ -10,6 +10,7 @@
 #include "GameServer/Game.h"
 #include "GameServer/GameExtern.h"
 #include "GameServer/GameServerExtern.h"
+#include "GameServer/GameWorldExtern.h"
 #include "GameServer/GObjPC_Calls.h"
 
 // GObjPC_Shard.cpp: the requests a player sends through the shard manager (0xBC00 relays
@@ -179,4 +180,21 @@ void GObjPC_SetSilk(int nSilk0, int nSilk1, int nSilk2, CGObjPC* pPC, int nSend)
     pMsg->WriteBytes(&pPC->m_adw2188[1], 4);
     pMsg->WriteBytes(&pPC->m_adw2188[2], 4);
     pPC->SendMsgToPeer(pMsg);
+}
+
+// sub_513F20 (text in eax, player in ebx; sub_4154D0, sub_51DE90): a GM command of the player
+// goes to the log of the shard manager (0x7808: WORD 0x302C, the JID, the text); nothing for an
+// empty text.
+void GObjPC_LogGMCommand(const std::string* pText, CGObjPC* pPC)
+{
+    if (pText->empty())
+        return;
+    CMsg* pMsg = PC_AllocNetMsg();
+    pMsg->SetOpcode(0x7808);
+    DWORD dwJID = pPC->GetJID();
+    WORD wKind = 0x302C;
+    pMsg->WriteBytes(&wKind, 2);
+    pMsg->WriteBytes(&dwJID, 4);
+    *pMsg << *pText;
+    MainProcess_SendToShardManager(pMsg);
 }

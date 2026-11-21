@@ -283,7 +283,7 @@ void* GameWorldMgr_SpawnMonster(GOBJ_PLACE* pPlace, CGameWorldMgr* pMgr, DWORD d
 // ---------------------------------------------------------------------------------------------
 // The GM commands (GameGM.cpp)
 
-// sub_513F20 (GS41; text, player): the GM command log of the player.
+// sub_513F20 (GObjPC_Shard.cpp; text, player): the GM command log of the player.
 void GObjPC_LogGMCommand(const std::string* pText, CGObjPC* pPC);
 // The +0x128 block of a character: its +0x10 points to the data whose std::string +0x30 the
 // 0x780B "find player" answer shows.
