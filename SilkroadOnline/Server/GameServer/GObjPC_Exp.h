@@ -3,13 +3,16 @@
 #include <winsock2.h>
 #include <windows.h>
 
-// GObjPC_Exp.cpp: CGObjPC slot 92 (OffsetExpPoint), sub_4E4D90 and sub_4E4D00
-// (GObjPC_4E4D00, declared in GItemExpendableUse.h).
+// GObjPC_Exp.cpp: CGObjPC slot 92 (OffsetExpPoint), slot 420 (GainKillExp; GObjNPC.h's
+// GObjPC_GainKillExp calls it), sub_4E4D90 and sub_4E4D00 (GObjPC_4E4D00, declared in
+// GItemExpendableUse.h).
 
 class CGObjPC;
 class CGObjPC_COSManager;
 class CGObjPC_QuestManager;
 class CTrainingCampCommon;
+class TrainingCampMember;
+class CGObjChar;
 namespace Quest { class CQuestManager; }
 
 // ---------------------------------------------------------------------------------------------
@@ -50,6 +53,18 @@ void* QuestManager_FindQuestByName(const char* pszName, Quest::CQuestManager* pM
 void __stdcall Guild_OnMemberLevel(void* pGuild, DWORD dwCharID, BYTE byLevel);
 // GS69: sub_5C62E0 (player in edi, points pushed): the gathered skill points to the guild.
 void Guild_GatherSkillPoints(CGObjPC* pPC, int nPoints);
-// GS73: sub_5DE6C0 (__stdcall camp, CharID, kind, level): the level of the camp member.
+// GS73: sub_5DE6C0 (__stdcall camp, CharID, kind, value): the value of the kind of the camp
+// member (2 / 6 the level, 3 the honor points of sub_4E9AE0).
 void __stdcall TrainingCamp_OnMemberLevel(CTrainingCampCommon* pCamp, DWORD dwCharID, int nKind,
-                                          BYTE byLevel);
+                                          DWORD dwValue);
+// GS34: sub_4E41F0 (player in ecx, *pdwPercent in eax; CGObjPC::vf420): the training camp bonus
+// of the kill experience for the percent and the member class (*pdwBonus the bonus percent,
+// *pdwDone 0 lets vf420 send sub_4E4580 kind 5 with *pdwValue).
+void GObjPC_Sub4E41F0(CGObjPC* pPC, DWORD* pdwPercent, DWORD* pdwDone, DWORD* pdwBonus,
+                      DWORD* pdwValue, BYTE byMemberClass);
+// GS74: sub_5E3A20 (member in edi): the buffs of type 4 with a donor (GObjPCProvidedB.h of GS34).
+int TrainingCampMember_CountDonorBuffs(TrainingCampMember* pMember);
+// GS38: sub_4FCB00 (manager in eax; CGObjPC::vf420) CGObjPC_COSManager::ShareExpWithGoldPet: the
+// gold pet gets the experience of the kill.
+void COSManager_ShareExpWithGoldPet(CGObjPC_COSManager* pMgr, CGObjChar* pTarget, DWORD dwDamage,
+                                    float fRate, int nExpBonus, int nSpBonus, BYTE byFlags);

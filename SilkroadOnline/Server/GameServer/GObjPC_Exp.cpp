@@ -9,13 +9,18 @@
 #include "BSNet/NetEngineLog.h"
 #include "ServerCommon/InstanceRecords.h"
 #include "ServerCommon/ReferenceData.h"
+#include "ServerCommon/TrainingCampCommon.h"
 #include "ServerFramework/MassiveMsg.h"
 #include "GameServer/FleaMarket.h"
+#include "GameServer/Formulae.h"
+#include "GameServer/GameConfig.h"
 #include "GameServer/GameExtern.h"
 #include "GameServer/GameNet.h"
 #include "GameServer/GameServerExtern.h"
+#include "GameServer/GameWorldExtern.h"
 #include "GameServer/GItemExpendableUse.h"
 #include "GameServer/GObjExtern.h"
+#include "GameServer/GObjNPC.h"
 #include "GameServer/GObjPC.h"
 #include "GameServer/GParamKeeper.h"
 #include "GameServer/GStorageOP.h"
@@ -395,4 +400,160 @@ BOOL CGObjPC::OffsetExpPoint(int nArg1, DWORD dwValue, int nArg3, int nArg4, int
     if (nNewLevel > nOldLevel)
         *pMsg << PCRecord(this)->RemainStatPoint;
     return SendMsgToPeer(pMsg);
+}
+
+// ---------------------------------------------------------------------------------------------
+// Slot 420: the experience of a kill
+
+namespace
+{
+
+// The parameters of the kill experience (CParamKeeper IDs): the experience / skill experience
+// bonus percents (flag 1) and the premium skill experience percent (flags 1 / 2).
+const WORD PARAM_KILL_EXP_BONUS = 0x100;
+const WORD PARAM_KILL_SP_BONUS = 0x102;
+const WORD PARAM_KILL_EXP_BONUS2 = 0xBA;
+const WORD PARAM_KILL_SP_BONUS2 = 0xCA;
+const WORD PARAM_KILL_PREMIUM_SP = 0xC2;
+
+// The share of the training camp bonus is at most 30% of the experience (0.3f, held as a
+// double constant 0xB45CE0) and the camp percent is 10% of the damage share (0.1f, 0xB45EC0).
+const double KILL_CAMP_CAP_RATE = 0.300000011920929;
+const double KILL_CAMP_PERCENT_RATE = 0.1000000014901161;
+const DWORD KILL_CAMP_PERCENT_MAX = 30;
+
+} // namespace
+
+// CGObjPC::vf420 (0x4EA6A0): the experience and skill experience for the damage dwDamage on
+// pTarget, scaled by fRate; with flag 2 the experience ratio of the settings (the party one
+// for a party member), with flag 1 the bonus parameters, the premium skill experience, the
+// event bonuses and the training camp bonus of a trainee. The gold pets share the kill in any
+// case. The original leaves eax of sub_4FCB00 (void).
+int CGObjPC::GainKillExp(CGObjChar* pTarget, DWORD dwDamage, float fRate, int nFlags)
+{
+    if (!dwDamage)
+        return 0;
+
+    __int64 nPartyExp = 0;
+    __int64 nPartySP = 0;
+    __int64 nBonusExp = 0;
+    __int64 nBonusSP = 0;
+    int nExpBonus = 0;
+    int nSpBonus = 0;
+    if (nFlags & 1)
+    {
+        nExpBonus = (int)m_Param.GetValue(PARAM_KILL_EXP_BONUS);
+        nSpBonus = (int)m_Param.GetValue(PARAM_KILL_SP_BONUS);
+        nExpBonus += (int)m_Param.GetValue(PARAM_KILL_EXP_BONUS2);
+        nSpBonus += (int)m_Param.GetValue(PARAM_KILL_SP_BONUS2);
+    }
+    __int64 nPremium = 0;
+    if (nFlags & 3)
+        nPremium = (int)m_Param.GetValue(PARAM_KILL_PREMIUM_SP);
+
+    float fFullExp = 0.0f;
+    if (!g_pFormulae)
+        BSAssertFail();
+    float fDamage = (float)dwDamage;
+    __int64 nExp = (__int64)g_pFormulae->CalcExp(pTarget, &fFullExp, this, fDamage);
+    if (!g_pFormulae)
+        BSAssertFail();
+    int nSP = g_pFormulae->CalcSkillExp(this, pTarget, fDamage);
+    float fExp = (float)nExp;
+    DWORD dwExpCap = (DWORD)(__int64)(fExp * KILL_CAMP_CAP_RATE);
+    float fSP = (float)nSP;
+    DWORD dwSPCap = (DWORD)(__int64)(fSP * KILL_CAMP_CAP_RATE);
+    __int64 nDamageExp = nExp;
+
+    if (nExp > 0 || nSP > 0)
+    {
+        nExp = (__int64)(fExp * fRate);
+        nSP = (int)(fSP * fRate);
+        if (nFlags & 2)
+        {
+            float fRatio = m_pParty ? g_fExpRatio2 : g_fExpRatio;
+            if (fRatio >= 1.01f)
+            {
+                nPartyExp = (__int64)((double)nExp * (fRatio - 1.0));
+                nPartySP = (int)((fRatio - 1.0) * nSP);
+            }
+        }
+        if (nExpBonus > 0 || nSpBonus > 0)
+        {
+            nBonusExp = (__int64)(nExpBonus / 100.0 * (double)nExp);
+            nBonusSP = (int)(nSpBonus / 100.0 * nSP);
+        }
+        __int64 nPremiumSP = 0;
+        if (nPremium >= 0)
+        {
+            if (nPremium >= 100)
+                nPremium = 100;
+            if (nPremium)
+                nPremiumSP = (__int64)((double)nPremium / 100.0 * nSP);
+        }
+        if (nPartyExp < 0)
+            nPartyExp = 0;
+        if (nPartySP < 0)
+            nPartySP = 0;
+        if (nBonusExp < 0)
+            nBonusExp = 0;
+        if (nBonusSP < 0)
+            nBonusSP = 0;
+        nExp += nBonusExp + nPartyExp;
+        nSP += (int)nPartySP + (int)nPremiumSP + (int)nBonusSP;
+        if (g_fServerEventExpBonus > 0.0f)
+            nExp += (__int64)(g_fServerEventExpBonus * (double)nExp);
+        if (g_fServerEventSPBonus > 0.0f)
+            nSP += (int)(g_fServerEventSPBonus * nSP);
+
+        // A trainee of a training camp: the camp bonus, at most 30% of the experience.
+        DWORD dwCampPercent = 0;
+        DWORD dwCampDone = 0;
+        DWORD dwCampValue = 0;
+        CTrainingCampCommon* pCamp = m_pTrainingCamp;
+        if (pCamp)
+        {
+            TrainingCampMember* pMember = pCamp->FindMember((DWORD)GetID64());
+            if (pMember && !pMember->IsMentor())
+            {
+                dwCampPercent = (DWORD)(__int64)((double)nDamageExp / fFullExp * 100.0 *
+                                                 KILL_CAMP_PERCENT_RATE);
+                if (dwCampPercent >= KILL_CAMP_PERCENT_MAX)
+                    dwCampPercent = KILL_CAMP_PERCENT_MAX;
+                DWORD dwBonus = 0;
+                GObjPC_Sub4E41F0(this, &dwCampPercent, &dwCampDone, &dwBonus, &dwCampValue,
+                                 pMember->m_pRecord->MemberClass);
+                if (TrainingCampMember_CountDonorBuffs(pMember) > 0)
+                {
+                    double dRate = (double)dwBonus / 100.0;
+                    __int64 nCampExp = (__int64)((double)nExp * dRate);
+                    __int64 nCampSP = (__int64)(dRate * nSP);
+                    if (nCampExp < 0)
+                        nCampExp = 0;
+                    else if (nCampExp >= (__int64)dwExpCap)
+                        nCampExp = dwExpCap;
+                    if (nCampSP < 0)
+                        nCampSP = 0;
+                    else if (nCampSP >= (__int64)dwSPCap)
+                        nCampSP = dwSPCap;
+                    nExp += nCampExp;
+                    nSP += (int)nCampSP;
+                }
+                if (!dwCampDone)
+                    GObjPC_4E4580(this, 5, 0, dwCampValue);
+            }
+        }
+        OffsetExpPoint((int)pTarget->m_dwGameID, (DWORD)nExp, (int)(nExp >> 32), nSP, nSP >> 31,
+                       (int)&dwCampValue);
+    }
+    COSManager_ShareExpWithGoldPet(&m_COSManager, pTarget, dwDamage, fRate, nExpBonus, nSpBonus,
+                                   (BYTE)nFlags);
+    return 0;
+}
+
+// GObjNPC.h: the slot call of the NPC parts.
+void GObjPC_GainKillExp(CGObjChar* pPC, CGObjChar* pNPC, DWORD dwDamage, float fRate,
+                        int nArg4)
+{
+    static_cast<CGObjPC*>(pPC)->GainKillExp(pNPC, dwDamage, fRate, nArg4);
 }

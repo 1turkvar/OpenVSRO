@@ -461,7 +461,8 @@ public:
     virtual int vf417();                                    // 417 0x52B030
     virtual int vf418();                                    // 418 0x52DA30
     virtual int vf419(DWORD dwArg1, DWORD dwArg2);          // 419 0x4EF120
-    virtual int vf420(DWORD dwArg1, DWORD dwArg2, DWORD dwArg3, DWORD dwArg4); // 420 0x4EA6A0
+    // 420 0x4EA6A0 (GObjPC_Exp.cpp): the experience of a killed character for the damage.
+    virtual int GainKillExp(CGObjChar* pTarget, DWORD dwDamage, float fRate, int nFlags);
     virtual int vf421(DWORD dwArg1, DWORD dwArg2);          // 421 0x4EAC40
     virtual int vf422(DWORD dwArg1);                        // 422 0x50F1A0
     virtual int vf423(DWORD dwArg1);                        // 423 0x4ED100
