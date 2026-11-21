@@ -462,3 +462,5 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [GS-1094](GS-1094.md) | SR_GameServer display window | crash | DrawAI counts in a BYTE; more than 255 nearest monsters hang the loop |
 | [GS-1095](GS-1095.md) | SR_GameServer display window | minor | Destroy drops the effects without giving them back to the pool |
 | [GS-1096](GS-1096.md) | SR_GameServer display window | minor | Create registers a global WM_KEYDOWN handler that returns 0; no window gets WM_KEYDOWN |
+| [GS-1110](GS-1110.md) | SR_GameServer quest manager | crash | UpdateStartDataAll reads contents 1 .. count via operator[]; a gap inserts NULL and dereferences it |
+| [GS-1111](GS-1111.md) | SR_GameServer quest manager | crash | UpdateQuestStatus only asserts a missing quest, then uses the NULL pointer |
