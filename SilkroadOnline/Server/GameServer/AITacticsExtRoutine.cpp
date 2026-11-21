@@ -829,18 +829,12 @@ int AI::CTactics::Act_548A30(DWORD dwParam1, DWORD dwParam2)
 }
 
 // ---------------------------------------------------------------------------------------------
-// Provided by GS52 / GS53: the places around a target.
+// Provided by GS53: the places around a target.
 
 // sub_55E090 (slot in eax, tactics in ecx, place in ebx; target pushed): the place of the
 // slot around the target (the target's place for a slot below 0; else 0.8 of slot 25 of the
 // tactics along the squad direction of the slot, made reachable). Provided by GS53.
 char AI_GetSquadPlace(int nSlot, AI::CTactics* pTactics, GOBJ_PLACE* pPlace, CGObjChar* pTarget);
-// sub_5554B0 (positioner in eax, slot in ecx; tactics pushed): the tactics gives up the slot.
-// sub_555460 (positioner in eax, slot in ecx, tactics in esi; place pushed): the slot is taken
-// around the place. Provided by GS52.
-void Positioner_Leave(CPositioner* pPositioner, DWORD dwSlot, AI::CTactics* pTactics);
-void Positioner_Take(CPositioner* pPositioner, DWORD dwSlot, AI::CTactics* pTactics,
-                     const GOBJ_PLACE* pPlace);
 
 namespace
 {
@@ -1198,7 +1192,7 @@ int AI::CTactics::Act_549F80(DWORD dwParam1, DWORD dwParam2)
     GOBJ_PLACE ownerPlace = GObj_Place(pOwner);
     if (!Region_IsNear(&ownerPlace.wRegionID, &masterPlace.wRegionID))
     {
-        Positioner_Leave(pPositioner, m_dwE4, this);
+        pPositioner->Leave(m_dwE4, this);
         SendWarpCmd(masterPlace);
         return 2;
     }
@@ -1208,11 +1202,11 @@ int AI::CTactics::Act_549F80(DWORD dwParam1, DWORD dwParam2)
     float fMasterDist = AI_LengthXZ(afOffset);
     if (!(fMasterDist > 60.0))
     {
-        Positioner_Leave(pPositioner, m_dwE4, this);
+        pPositioner->Leave(m_dwE4, this);
         return 2;
     }
     UpdateRunMode(fMasterDist);
-    Positioner_Take(pPositioner, m_dwE4, this, &masterPlace);
+    pPositioner->Take(m_dwE4, this, &masterPlace);
     GOBJ_PLACE dest;
     dest.dw00 = 0;
     dest.dw04 = 0;
@@ -1223,7 +1217,7 @@ int AI::CTactics::Act_549F80(DWORD dwParam1, DWORD dwParam2)
     AI_GetSquadPlace((int)m_dwE4, this, &dest, pTarget);
     if (!Region_IsNear(&ownerPlace.wRegionID, &dest.wRegionID))
     {
-        Positioner_Leave(pPositioner, m_dwE4, this);
+        pPositioner->Leave(m_dwE4, this);
         return 1;
     }
     float afDir[3];
