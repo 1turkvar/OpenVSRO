@@ -54,7 +54,9 @@ public:
         return 0;
     }
     virtual void Destroy() = 0;                                             // 8
-    virtual void Slot09() = 0;                                              // 9
+    // An ID of the source (AI::CTactics::vf09 0x53D840: the tactics ID; CCmdSrcNet: 0,
+    // ReturnConst_0_6 0x559C70).
+    virtual DWORD Slot09() = 0;                                             // 9
     virtual BOOL Register() = 0;                                            // 10
     // vf11 (0x40a950): the base only handles what is queued (the result of slot 4 is left in
     // eax: 0, the last failed pop).
