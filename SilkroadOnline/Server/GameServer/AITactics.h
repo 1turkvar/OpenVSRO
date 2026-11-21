@@ -5,6 +5,7 @@
 #include <vector>
 
 #include "BSLib/BSDebug.h"
+#include "GameServer/AINest.h"                // AI::CNest
 #include "GameServer/AIState.h"
 #include "GameServer/AITimeManager.h"
 #include "GameServer/CmdSource.h"
@@ -212,32 +213,6 @@ public:
 C_ASSERT(sizeof(CAISkill_Basic) == 0x5C);
 C_ASSERT(sizeof(CAISkill_Unique_Summon_A) == 0x70);
 C_ASSERT(sizeof(CAISkill_Unique_Summon_C) == 0x9C);
-
-// ---------------------------------------------------------------------------------------------
-// Provided by GS54: AI::CNest (vftable 0xAF9C3C), the nest a monster was spawned from.
-
-class CNest
-{
-public:
-    virtual ~CNest();                                                           // 0
-    virtual BYTE Slot01(DWORD dwParam1, DWORD dwParam2, DWORD dwParam3);        // 1
-    virtual BOOL Slot02();                                                      // 2
-    virtual BOOL Slot03();                                                      // 3
-    // vf04 (0x560D00): the monster with the tactics ID left the nest.
-    virtual BYTE OnLeave(CGObjChar* pOwner, DWORD dwTacticsID);                 // 4
-
-public:
-    DWORD           m_dw04;                 // +04
-    RefNestRow*     m_pRef;                 // +08
-    DWORD           m_dw0C;                 // +0C
-    GOBJ_PLACE      m_Place;                // +10
-    DWORD           m_dw28;                 // +28
-    DWORD           m_dw2C;                 // +2C
-    DWORD           m_dw30;                 // +30 1 after a monster of it died (kind >= 2)
-};
-
-C_ASSERT(FIELD_OFFSET(CNest, m_Place) == 0x10);
-C_ASSERT(FIELD_OFFSET(CNest, m_dw30) == 0x30);
 
 // ---------------------------------------------------------------------------------------------
 // A target of a tactics (20 bytes; +BC the current one, +D0 the one in reserve). sub_545550 is
