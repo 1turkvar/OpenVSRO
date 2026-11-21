@@ -478,9 +478,10 @@ public:
     // sub_545F70 (place in eax, tactics in ecx): TRUE when the place is within the home radius
     // (x 1.5 for the tactics kind +80 == 1).
     bool IsInHomeRadius(const GOBJ_PLACE* pPlace);
-    // sub_542030 (dest in ecx, place in ebx, distance in st0; tactics pushed): a move through
-    // the portals of a dungeon; 0 when the move went out, 1 on a failure (logged).
-    int MoveInDungeon(GOBJ_PLACE* pDest, GOBJ_PLACE* pPlace, double dDist);
+    // sub_542030 (dest in ecx, place in ebx; tactics pushed): a move towards the destination
+    // through the portals of the dungeon blocks (pDest becomes the portal point); 0 when the
+    // move went out, 1 on a failure (asserted, mostly logged).
+    int MoveInDungeon(GOBJ_PLACE* pDest, GOBJ_PLACE* pPlace);
 
     // Provided by GS50: the actions (+E8) and handlers (+128).
     int Act_5472A0(DWORD dwParam1, DWORD dwParam2);
