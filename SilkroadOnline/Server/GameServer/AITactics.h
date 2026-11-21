@@ -25,8 +25,8 @@ struct RefTacticsRow;
 // SPAWN state; Update runs the AI message of the pass or the current state; Reset gives
 // everything back.
 
-// 0xC82620: the AI tick (GetTickCount of the AI pass, set by CGameAI's update and
-// GameAI_Initialize). Provided by GS50.
+// 0xC82620: the AI tick (GetTickCount of the AI pass, set by CGameAI::Update and
+// CGameAI::Initialize; GameAI.cpp).
 extern DWORD g_dwAITick;
 
 // 0xCE1EB0: the region cells the AI scans around a monster (cleared and filled by
@@ -34,7 +34,7 @@ extern DWORD g_dwAITick;
 extern std::vector<void*> g_vecAICells;
 
 // 0xCE2030: the 36 unit directions in steps of 10 degrees (X, 0, Z) the AI walks around an
-// obstacle. Provided by GS50 (filled by sub_54AB10).
+// obstacle (GameAI.cpp, filled by AI_InitDirections).
 extern float g_afAIDirection[36][3];
 
 // Provided by GS75: CGameWorld::vf29 (0x5EB2E0), the squad size of the monsters of a world.
@@ -47,17 +47,22 @@ class __single_inheritance CTactics;
 class CSquad;
 
 // ---------------------------------------------------------------------------------------------
-// Provided by GS50: AI::CFactoryObj / AI::CAIMsg (vftables 0xAF9658 / 0xAF9668), the reference
-// counted AI messages of the factory 0x54CB30. A message is a type (+10) and a byte stream
-// (+18 read position, +1C size, +20 data) that the handlers read while +12 is set.
+// AI::CFactoryObj / AI::CAIMsg (vftables 0xAF9658 / 0xAF9668; AIMsg.cpp), the reference counted
+// AI messages of CGameAI's factory (+9C). A message is a type (+10) and a byte stream (+18 read
+// position, +1C size, +20 data, 256 bytes) that the handlers read while +12 is set.
 
 class CFactoryObj
 {
 public:
+    // Inlined by AI::CAIMsg::ctor (0x54A730): +04 .. +0C 0.
+    CFactoryObj()
+        : m_dw04(0), m_nRefCount(0), m_pFactory(NULL)
+    {
+    }
     // AI::CFactoryObj::scalar_deleting_dtor (0x54A710)
-    virtual ~CFactoryObj();                                                     // 0
-    // vf01 (0x54A6C0): +04 .. +0C 0.
-    virtual void Init();                                                        // 1
+    virtual ~CFactoryObj() {}                                                   // 0
+    // vf01 (0x54A6C0): +04 .. +0C 0; 0.
+    virtual int Init();                                                         // 1
     // vf02 (0x54A6D0): one reference less (asserts at 0); the last one gives the object back
     // to its factory. The references left.
     virtual LONG Release();                                                     // 2
@@ -71,8 +76,12 @@ public:
 class CAIMsg : public CFactoryObj
 {
 public:
-    // vf03 (0x54A7F0): the stream is empty and not read.
-    virtual void Reset();                                                       // 3
+    // AI::CAIMsg::ctor (0x54A730): no type, an empty stream of 256 bytes.
+    CAIMsg();
+    // AI::CAIMsg::dtor (0x54A7A0, vector deleting 0x5534C0)
+    virtual ~CAIMsg();                                                          // 0
+    // vf03 (0x54A7F0): the stream is empty and not read; 0.
+    virtual int Reset();                                                        // 3
 
     // sub_53D360 (size in ax, destination in edx, message in esi): wSize bytes of the stream
     // (zeros when the message is not being read; throws (int)0 past the end). Returns what
@@ -114,11 +123,12 @@ public:
     DWORD           m_dwCapacity;           // +14 the size of m_abData
     int             m_nReadPos;             // +18
     int             m_nSize;                // +1C
-    BYTE            m_abData[1];            // +20 (the size is the factory's)
+    BYTE            m_abData[0x100];        // +20
 };
 
 C_ASSERT(FIELD_OFFSET(CAIMsg, m_wType) == 0x10);
 C_ASSERT(FIELD_OFFSET(CAIMsg, m_abData) == 0x20);
+C_ASSERT(sizeof(CAIMsg) == 0x120);
 
 // ---------------------------------------------------------------------------------------------
 // Provided by GS54: AI::CAISkill (vftable 0xAF9CF0) and its kinds, the skills a tactics uses.
