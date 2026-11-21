@@ -19,18 +19,9 @@ class CGameWorldMgr;
 void GObjPC_OnGMCommandReq(CGObjPC* pPC, CMsg* pMsg);
 
 // ---------------------------------------------------------------------------------------------
-// Provided by GS44 (ED_Job, the jobs of the event daemon), GS81 (the event daemon manager
-// 0xD6A9AC) and GS77 (the game world manager)
+// Provided by GS81 (the event daemon manager 0xD6A9AC) and GS77 (the game world manager)
 
 class ED_Job;
-// operator new(0x40) and ED_Job::ctor (sub_5235D0); NULL when the allocation fails.
-ED_Job* ED_Job_Create();
-// slot 1 (+4): the job from the request; FALSE on failure.
-BOOL ED_Job_ReadFromMsg(ED_Job* pJob, CMsg* pMsg);
-// The name of the job (std::string +0x08).
-const char* ED_Job_GetName(ED_Job* pJob);
-// sub_520330 (job in esi; between the dump parts 42 and 43): the job is destroyed and freed.
-void ED_Job_Delete(ED_Job* pJob);
 // CEventDaemonMgr::CheckEventJobValidity_wrap (job in eax; manager, world / layer pushed): the
 // job is registered; FALSE when it is not valid.
 BOOL EventDaemonMgr_CheckEventJobValidity(ED_Job* pJob, CManager_D6A9AC* pMgr,

@@ -21,6 +21,7 @@
 #include "ServerCommon/ShardDB.h"
 #include "ServerFramework/ServerDataExtern.h"
 #include "GameServer/AQGameJobs.h"          // AQ_BrutalQuery
+#include "GameServer/ED_Job.h"
 #include "GameServer/Game.h"
 #include "GameServer/GameExtern.h"
 #include "GameServer/GameInstance.h"        // GameWorld_MakeKey
@@ -897,9 +898,9 @@ void GObjPC_OnGMCommandReq(CGObjPC* pPC, CMsg* pMsg)
     case 21:
     {
         // A job of the event daemon from the request.
-        ED_Job* pJob = ED_Job_Create();
+        ED_Job* pJob = new ED_Job;
         BOOL bRegistered = FALSE;
-        if (ED_Job_ReadFromMsg(pJob, pMsg))
+        if (pJob->Read(pMsg))
         {
             GOBJ_POSITION pos;
             DWORD dwWorldLayer = *(const DWORD*)pPC->GetWorldID(&pos);
@@ -908,12 +909,12 @@ void GObjPC_OnGMCommandReq(CGObjPC* pPC, CMsg* pMsg)
         }
         if (bRegistered)
         {
-            GMFormat(szLog, GM_LOG_SIZE, "EventDaemon Registered: [%s]", ED_Job_GetName(pJob));
+            GMFormat(szLog, GM_LOG_SIZE, "EventDaemon Registered: [%s]", pJob->m_strName.c_str());
             WriteResult(pAck, 1, wCommand);
         }
         else
         {
-            ED_Job_Delete(pJob);
+            delete pJob;
             WriteResult(pAck, 2, wCommand);
         }
         break;
