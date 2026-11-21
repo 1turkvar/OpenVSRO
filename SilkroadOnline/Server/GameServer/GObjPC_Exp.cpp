@@ -134,7 +134,7 @@ void GObjPC_SetLevel(CGObjPC* pPC, BYTE byOldLevel, BYTE byLevel)
             BSAssertFail();
         PCRecord(pPC)->SetColumn(&InstancePCData::RemainStatPoint,
                                  (WORD)(wStatPoint + STAT_POINTS_PER_LEVEL * nGained));
-        GObjPC_Sub511470(nGained, pPC, nGained);
+        GObjPC_InvestStatPoints(nGained, pPC, nGained);
         pPC->m_COSManager.RefreshCartInventory();
         if (byLevel > LEVEL_AUTO_INVEST)
             GObjPC_Sub518B80(pPC, PCRecord(pPC)->AutoInvestExp & 0xFE);

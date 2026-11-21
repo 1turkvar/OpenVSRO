@@ -70,3 +70,37 @@ void GObjPC_OnCloseNPCReq(CGObjPC* pPC, CMsg* pMsg);
 // sub_5106D0 (character in eax; sub_594AC0): the menu end to the players observing the
 // character, then every observer leaves.
 void GObjChar_EndObserverMenus(CGObjChar* pChar);
+
+// ---------------------------------------------------------------------------------------------
+// GObjPC_StatPoints.cpp (part 41); GObjPC_InvestStatPoints (sub_511470) is in GObjPC_Exp.h.
+
+// sub_5112F0 / sub_5113B0 (__thiscall player): one stat point into strength (0xB050) /
+// intellect (0xB051).
+void GObjPC_OnStrPointReq(CGObjPC* pPC, CMsg* pMsg);
+void GObjPC_OnIntPointReq(CGObjPC* pPC, CMsg* pMsg);
+
+// ---------------------------------------------------------------------------------------------
+// GObjPC_Requests.cpp (part 41): the service, item mall, buy back, chest and COS requests.
+
+// sub_511640 / sub_511730 (__thiscall player): the two service requests (0xB15F / 0xB160).
+void GObjPC_OnServiceUseReq(CGObjPC* pPC, CMsg* pMsg);
+void GObjPC_OnServiceUse2Req(CGObjPC* pPC, CMsg* pMsg);
+// sub_511800 (__thiscall player): the item mall shop of an ID (0xB121 on an error).
+void GObjPC_OnSilkmallShopReq(CGObjPC* pPC, CMsg* pMsg);
+// sub_511860 (ID in eax, player in edi; sub_5118A0): the NPC of the ID for a player's request;
+// 1, its error or 3 when it does not offer interaction 1.
+WORD GObjPC_FindTradeNPC(DWORD dwTargetID, CGObjPC* pPC);
+// sub_5118A0 (__thiscall player): the buy back request (0xB168 on an error).
+void GObjPC_OnBuyBackReq(CGObjPC* pPC, CMsg* pMsg);
+// sub_511910 (__thiscall player): the chest request of an NPC (0xB03C on an error).
+void GObjPC_OnChestReq(CGObjPC* pPC, CMsg* pMsg);
+// sub_511A60 (__thiscall player): a pet goes back into its item (0xB116 on an error).
+void GObjPC_OnCOSStoreReq(CGObjPC* pPC, CMsg* pMsg);
+// sub_511BB0 (__thiscall player): the name of a COS (0xB117 on an error).
+void GObjPC_OnCOSRenameReq(CGObjPC* pPC, CMsg* pMsg);
+// sub_511D10 (__thiscall player): the option of a gold / silk pet (0xB420).
+void GObjPC_OnPetOptionReq(CGObjPC* pPC, CMsg* pMsg);
+// sub_511E00 (__thiscall player): the release of a COS (0xB0C6).
+void GObjPC_OnCOSReleaseReq(CGObjPC* pPC, CMsg* pMsg);
+// sub_511F40 (__thiscall player): the cart is sold to an NPC (0xB0C7).
+void GObjPC_OnCOSSellReq(CGObjPC* pPC, CMsg* pMsg);

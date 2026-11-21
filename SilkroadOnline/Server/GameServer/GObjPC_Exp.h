@@ -28,8 +28,9 @@ void GObjPC_SetLevel(CGObjPC* pPC, BYTE byOldLevel, BYTE byLevel);
 // GObjPC_UpdateExpRates (sub_4E30D0), GObjPC_SetStateByte0D (sub_4E2910), GObjPC_Sub4E4360 /
 // _Sub4E43E0 / _Sub4E43A0, GObjPC_OnGainExpInCamp (sub_4E41F0). GS38: sub_4FC960 / sub_4FCB00
 // are CGObjPC_COSManager::RefreshCartInventory / ShareExpWithGoldPet.
-// GS41: sub_511470 (gained levels in eax, player in ebx, gained levels pushed).
-void GObjPC_Sub511470(int nLevels, CGObjPC* pPC, int nLevels2);
+// sub_511470 (strength points in eax, player in ebx, intellect points pushed;
+// GObjPC_StatPoints.cpp): the stat points are invested; 1 on success.
+int GObjPC_InvestStatPoints(int nStr, CGObjPC* pPC, int nInt);
 // GS43: sub_518B80 (player in eax, auto invest byte pushed).
 void GObjPC_Sub518B80(CGObjPC* pPC, BYTE byAutoInvest);
 // GS57: sub_570CB0 (quest manager, quest ID pushed) QuestMgr_PrepareQuestData (GObjPC_Calls.h):
