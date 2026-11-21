@@ -311,3 +311,45 @@ void GObjPC_TerminateMenu(CGObjPC* pPC)
     }
     GObjPC_ClearTalkMenu(pPC);
 }
+
+// sub_516670 (__thiscall player; part 42): the menu entry the player chose in the talk with his
+// target NPC. The BYTE goes to the unaligned DWORD +0x201D of the player. With a running menu
+// event (+0x2028) the target hears (event, 2, player); otherwise entry 5 and later select the
+// entries of the list +0x2194 (the target hears (entry DWORD +4, 0, player)). Without an NPC
+// target or for an entry out of range the menu ends.
+void GObjPC_OnTalkMenuSelectReq(CGObjPC* pPC, CMsg* pMsg)
+{
+    DWORD dwChoice = pMsg->ReadForwardOnly<BYTE>();
+    *(DWORD*)((BYTE*)pPC + 0x201D) = dwChoice;
+    CGObj* pTarget = GObjChar_GetFirstTarget(pPC);
+    if (!pTarget || !pTarget->IsNPCNPC())
+    {
+        GObjPC_TerminateMenu(pPC);
+        return;
+    }
+    DWORD dwMenuEvent = pPC->m_adw2018[4];
+    if (dwMenuEvent)
+    {
+        pTarget->RaiseEventSingle(dwMenuEvent, 2, (DWORD)pPC);
+        return;
+    }
+    size_t nCount = pPC->m_lst2194.size();
+    if (!nCount || dwChoice - 5 > nCount - 1)
+    {
+        GObjPC_TerminateMenu(pPC);
+        return;
+    }
+    int nIndex = (int)dwChoice - 5;
+    int i = 0;
+    for (std::list<PC_LIST2194_ENTRY>::iterator it = pPC->m_lst2194.begin();
+         it != pPC->m_lst2194.end(); ++it, ++i)
+    {
+        if (i > nIndex)
+            return;
+        if (i == nIndex)
+        {
+            pTarget->RaiseEventSingle(it->adw[1], 0, (DWORD)pPC);
+            return;
+        }
+    }
+}

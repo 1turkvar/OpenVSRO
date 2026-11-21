@@ -432,3 +432,48 @@ void PCQuest_StoreQuestData(PC_QUEST_DATA_HEAD* pQuest)
     pRecord = pQuest->pRecord;
     pRecord->SetColumn(&InstanceQuestData::QuestData2, pQuest->nQuestData2);
 }
+
+// ---------------------------------------------------------------------------------------------
+// Part 42
+
+// sub_5167D0 (player in esi, request pushed): the quest of the ID goes to the quest manager of
+// the player (sub_571B80; no answer here).
+void GObjPC_OnQuestReq5167D0(CGObjPC* pPC, CMsg* pMsg)
+{
+    DWORD dwQuestID;
+    *pMsg >> dwQuestID;
+    QuestMgr_Sub571B80(&pPC->m_QuestManager, dwQuestID);
+}
+
+// sub_516870 (__thiscall player): the bits of the QWORD go into QuestData1 of the player's
+// QEVENT_GUIDE quest (stored at once; 0xB1EA {1, the bits}); without the quest {2, 0x5C01}.
+void GObjPC_OnEventGuideReq(CGObjPC* pPC, CMsg* pMsg)
+{
+    unsigned __int64 nBits;
+    *pMsg >> nBits;
+    CMsg* pAck = pPC->AllocMsgForPeer(0xB1EA);
+    const BYTE* pQuest = QuestManager_FindQuestByName("QEVENT_GUIDE", GetSingleton_CQuestManager());
+    PC_QUEST_DATA_HEAD* pData = NULL;
+    if (pQuest)
+        pData = (PC_QUEST_DATA_HEAD*)QuestMgr_FindQuestData(&pPC->m_QuestManager,
+                                                            *(const DWORD*)(pQuest + 4));
+    BYTE byResult;
+    WORD wLen;
+    if (pData)
+    {
+        pData->nQuestData1 |= nBits;
+        PCQuest_StoreQuestData(pData);
+        byResult = 1;
+        pAck->WriteBytes(&byResult, 1);
+        wLen = 8;
+    }
+    else
+    {
+        *(DWORD*)&nBits = 0x5C01;
+        byResult = 2;
+        pAck->WriteBytes(&byResult, 1);
+        wLen = 2;
+    }
+    pAck->WriteBytes(&nBits, wLen);
+    pPC->SendMsgToPeer(pAck);
+}

@@ -131,3 +131,17 @@ void GObjPC_OnTrijobOldDataReq(CGObjPC* pPC, CMsg* pMsg);
 void GObjPC_OnRepairReq(CGObjPC* pPC, CMsg* pMsg);
 // sub_513410 (__thiscall player): the NPC becomes the designated return point (0xB059).
 void GObjPC_OnDesignateReq(CGObjPC* pPC, CMsg* pMsg);
+
+// ---------------------------------------------------------------------------------------------
+// Part 42: GObjPC_NPCTalk.cpp / GObjPC_Quest.cpp
+
+// sub_516670 (__thiscall player): the menu entry chosen in the talk with the target NPC.
+void GObjPC_OnTalkMenuSelectReq(CGObjPC* pPC, CMsg* pMsg);
+// sub_5167D0 (player, request): the quest of the ID to the quest manager (sub_571B80).
+void GObjPC_OnQuestReq5167D0(CGObjPC* pPC, CMsg* pMsg);
+// sub_516870 (__thiscall player): QuestData1 bits of the QEVENT_GUIDE quest (0xB1EA).
+void GObjPC_OnEventGuideReq(CGObjPC* pPC, CMsg* pMsg);
+
+class CGObjPC_QuestManager;
+// Provided by GS57: sub_571B80 (__thiscall quest manager +0x1D98, quest ID).
+int QuestMgr_Sub571B80(CGObjPC_QuestManager* pMgr, DWORD dwQuestID);
