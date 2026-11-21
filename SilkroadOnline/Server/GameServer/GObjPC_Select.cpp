@@ -13,6 +13,7 @@
 #include "GameServer/GameWorldExtern.h"
 #include "GameServer/LogBuilder.h"
 #include "GameServer/ObjRelation.h"
+#include "GameServer/Observer.h"
 
 // Provided by GS76 / GS77: slot 13 (+0x34) of the world context controller (GameWorldContextEX
 // +0x64): the select of an object in the world.
@@ -181,4 +182,18 @@ void GObjPC_OnResurrectReq(CGObjPC* pPC, CMsg* pMsg)
         GObjChar_ReturnToTown(pPC, 0);
         GetSingleton_CLogBuilder()->LogChar(NULL, pPC, 21, 2, 0);
     }
+}
+
+// sub_5165F0 (player in eax; part 42): the character of the publisher the first own relation of
+// the player observes (the selected target), NULL when it observes none. A player without
+// relations asserts twice and crashes on the NULL relation.
+CGObj* GObjChar_GetFirstTarget(CGObjPC* pPC)
+{
+    if (pPC->m_RelationMgr.m_vecRelation.empty())
+        BSAssertFail();
+    CGObjRelation* pRelation = pPC->m_RelationMgr.GetRelation(0);
+    CPublisher* pPublisher = pRelation->m_pPublisher;
+    if (pPublisher)
+        return pPublisher->m_pOwner;
+    return NULL;
 }

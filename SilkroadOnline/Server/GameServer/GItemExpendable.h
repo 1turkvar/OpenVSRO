@@ -270,7 +270,8 @@ struct RefSiegeFortress;
 
 // sub_4F0A00 (GS36): GObjPC_4F0A00 (FleaMarket.h).
 
-// sub_5165F0 (player in eax; GS42): the object of the first entry of the target vector +0x1A8.
+// sub_5165F0 (player in eax; GObjPC_Select.cpp): the character the first relation of the player
+// observes (+0x1A8 the relations), NULL without one.
 CGObj* GObjChar_GetFirstTarget(CGObjPC* pPC);
 // sub_4EB3F0 (player in eax; GS35): FALSE while the DWORD +0x2180 is set; else sets it to 60.
 BOOL GObjPC_StartSummonDelay(CGObjPC* pPC);
