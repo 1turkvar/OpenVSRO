@@ -145,3 +145,14 @@ void GObjPC_OnEventGuideReq(CGObjPC* pPC, CMsg* pMsg);
 class CGObjPC_QuestManager;
 // Provided by GS57: sub_571B80 (__thiscall quest manager +0x1D98, quest ID).
 int QuestMgr_Sub571B80(CGObjPC_QuestManager* pMgr, DWORD dwQuestID);
+
+// ---------------------------------------------------------------------------------------------
+// Part 43: GObjPC_Requests.cpp / GObjPC_Messenger.cpp (GObjPC_OnClientConfigRequest is in
+// GObjPC_Calls.h, the auto invest request in GObjPC_Exp.h)
+
+// sub_518CD0 (__thiscall player): two BYTEs of the request go to the shard manager as 0x711B
+// {JID, GameID, BYTE, BYTE}; no answer.
+void GObjPC_RelayRequest711B(CGObjPC* pPC, CMsg* pMsg);
+// sub_518DB0 (__thiscall player): the whisper block list (kind 1 add, 2 remove, a name; 0xB30D
+// {kind, result}; no answer when the block list posted the job).
+void GObjPC_OnWhisperBlockReq(CGObjPC* pPC, CMsg* pMsg);

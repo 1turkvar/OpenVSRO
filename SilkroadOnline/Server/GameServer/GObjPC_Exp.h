@@ -13,6 +13,7 @@ class CGObjPC_QuestManager;
 class CTrainingCampCommon;
 class TrainingCampMember;
 class CGObjChar;
+class CMsg;
 namespace Quest { class CQuestManager; }
 
 // ---------------------------------------------------------------------------------------------
@@ -31,8 +32,12 @@ void GObjPC_SetLevel(CGObjPC* pPC, BYTE byOldLevel, BYTE byLevel);
 // sub_511470 (strength points in eax, player in ebx, intellect points pushed;
 // GObjPC_StatPoints.cpp): the stat points are invested; 1 on success.
 int GObjPC_InvestStatPoints(int nStr, CGObjPC* pPC, int nInt);
-// GS43: sub_518B80 (player in eax, auto invest byte pushed).
-void GObjPC_Sub518B80(CGObjPC* pPC, BYTE byAutoInvest);
+// sub_518B80 (player in eax, auto invest byte pushed; sub_4E4D90, sub_518B50): the auto invest
+// setting of the record (AutoInvestExp; bit 0 only up to MaxLevel 19), told to the region as
+// 0xB402 {GameID, setting}; nothing when it is refused or unchanged.
+void GObjPC_SetAutoInvest(CGObjPC* pPC, BYTE byAutoInvest);
+// sub_518B50 (__thiscall player, request pushed): the auto invest request (BYTE setting).
+void GObjPC_OnAutoInvestReq(CGObjPC* pPC, CMsg* pMsg);
 // GS57: sub_570CB0 (quest manager, quest ID pushed) QuestMgr_PrepareQuestData (GObjPC_Calls.h):
 // the default quest of a new level.
 

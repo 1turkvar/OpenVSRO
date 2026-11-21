@@ -137,7 +137,7 @@ void GObjPC_SetLevel(CGObjPC* pPC, BYTE byOldLevel, BYTE byLevel)
         GObjPC_InvestStatPoints(nGained, pPC, nGained);
         pPC->m_COSManager.RefreshCartInventory();
         if (byLevel > LEVEL_AUTO_INVEST)
-            GObjPC_Sub518B80(pPC, PCRecord(pPC)->AutoInvestExp & 0xFE);
+            GObjPC_SetAutoInvest(pPC, PCRecord(pPC)->AutoInvestExp & 0xFE);
 
         if (!g_pGameReferenceData)
             BSAssertFail();
@@ -561,4 +561,28 @@ void GObjPC_GainKillExp(CGObjChar* pPC, CGObjChar* pNPC, DWORD dwDamage, float f
                         int nArg4)
 {
     static_cast<CGObjPC*>(pPC)->GainKillExp(pNPC, dwDamage, fRate, nArg4);
+}
+
+// ---------------------------------------------------------------------------------------------
+// The auto invest setting (part 43)
+
+void GObjPC_SetAutoInvest(CGObjPC* pPC, BYTE byAutoInvest)
+{
+    CInstancePC* pRecord = PCRecord(pPC);
+    if ((byAutoInvest & 1) && pRecord->MaxLevel > 0x13)
+        return;
+    if (pRecord->AutoInvestExp == byAutoInvest)
+        return;
+    pRecord->SetColumn(&InstancePCData::AutoInvestExp, byAutoInvest);
+    CMsg* pMsg = GameMsg_Alloc(0xB402);
+    DWORD dwGameID = pPC->m_dwGameID;
+    pMsg->WriteBytes(&dwGameID, 4);
+    pMsg->WriteBytes(&byAutoInvest, 1);
+    GObj_SendToRegion(pPC, pMsg);
+}
+
+void GObjPC_OnAutoInvestReq(CGObjPC* pPC, CMsg* pMsg)
+{
+    BYTE byAutoInvest = pMsg->ReadForwardOnly<BYTE>();
+    GObjPC_SetAutoInvest(pPC, byAutoInvest);
 }

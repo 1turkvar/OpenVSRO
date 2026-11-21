@@ -167,8 +167,8 @@ void SkillBlock_ResetForOwner(void* pBlock, CGObjChar* pChar);
 // GS49: slot 16 (+0x40) of the command source of a COS (sub_4EFD10).
 class CCmdSource;
 void CmdSource_Slot16(CCmdSource* pSource);
-// GS43: sub_518C20 (__thiscall player, request pushed; CGObjPC::vf358): the 0x7158 request of
-// the client configuration (ClientConfig.h).
+// sub_518C20 (__thiscall player, request pushed; CGObjPC::vf358; GObjPC_Requests.cpp): the
+// 0x7158 request of the client configuration (ClientConfig.h).
 void GObjPC_OnClientConfigRequest(CGObjPC* pPC, CMsg* pMsg);
 // The owner of 0xCC387C (g_pCC387C, GameWorldExtern.h): slot 28 (+0x70; the place, the second
 // place, the value pushed).

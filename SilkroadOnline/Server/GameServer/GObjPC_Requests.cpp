@@ -20,6 +20,8 @@
 #include "GameServer/GItemExpendable.h"
 #include "GameServer/GObjCOS.h"
 #include "GameServer/GObjPC_Jobs.h"
+#include "GameServer/ClientConfig.h"
+#include "BSNet/IBSNet.h"
 
 // Provided by GS1: sub_404B60 (string in eax, message in ecx): a string of the message (WORD
 // length, characters).
@@ -466,4 +468,43 @@ void GObjPC_OnCOSSellReq(CGObjPC* pPC, CMsg* pMsg)
     pAck->WriteBytes(&byOk, 1);
     pAck->WriteBytes(&byKind, 1);
     pPC->SendMsgToPeer(pAck);
+}
+
+// ---------------------------------------------------------------------------------------------
+// Part 43: the client configuration and the 0x711B relay
+
+void GObjPC_OnClientConfigRequest(CGObjPC* pPC, CMsg* pMsg)
+{
+    BYTE byKind = 0;
+    *pMsg >> byKind;
+    switch (byKind)
+    {
+    case 0:
+        pPC->m_ClientConfig.Reset(pMsg);
+        return;
+    case 1:
+        pPC->m_ClientConfig.OnSetQuickSlot(pMsg);
+        return;
+    case 2:
+        pPC->m_ClientConfig.OnSetOptions(pMsg);
+        return;
+    }
+    LogPrintf(0x2000001, "Unhandled Client Config Data Msg Type was Detected!!! (%d)", byKind);
+    BSAssertFail();
+}
+
+void GObjPC_RelayRequest711B(CGObjPC* pPC, CMsg* pMsg)
+{
+    BYTE abyValue[2] = { 0, 0 };
+    *pMsg >> abyValue[0];
+    *pMsg >> abyValue[1];
+    CMsg* pRelay = g_pBSNet->AllocMsg(FALSE);
+    pRelay->SetOpcode(0x711B);
+    DWORD dwJID = pPC->GetJID();
+    DWORD dwGameID = pPC->m_dwGameID;
+    pRelay->WriteBytes(&dwJID, 4);
+    pRelay->WriteBytes(&dwGameID, 4);
+    pRelay->WriteBytes(&abyValue[0], 1);
+    pRelay->WriteBytes(&abyValue[1], 1);
+    MainProcess_SendToShardManager(pRelay);
 }

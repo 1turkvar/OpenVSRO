@@ -16,6 +16,8 @@
 #include "GameServer/GItemExpendable.h"     // Guild_GetLevel
 #include "GameServer/GObjPC.h"
 #include "GameServer/GObjPC_Guild.h"        // Guild_FindMemberByName
+#include "GameServer/GObjPC_Requests.h"     // GObjPC_OnWhisperBlockReq
+#include "GameServer/WhisperManager.h"
 
 namespace
 {
@@ -169,4 +171,55 @@ void GObjPC_OnMessengerReqB30A(CGObjPC* pPC, CMsg* pMsg)
     WORD wResult = MessengerMgr_Sub5D7A90(pPC, byValue);
     if (wResult != 1)
         GObjPC_SendError(pPC, MSG_MESSENGER_B30A_ACK, wResult);
+}
+
+// ---------------------------------------------------------------------------------------------
+// The whisper block list (part 43)
+
+void GObjPC_OnWhisperBlockReq(CGObjPC* pPC, CMsg* pMsg)
+{
+    BYTE byKind = 0;
+    BYTE byResult = 4;
+    pPC->GetID64();
+    std::string strName;
+    WMGR::CWhisperManager* pMgr = &pPC->m_WhisperMgr;
+    if (!pMgr)
+        BSAssertFail();
+    *pMsg >> byKind;
+    *pMsg >> strName;
+    if (byKind == 1)
+    {
+        switch (pMgr->AddBlock(strName))
+        {
+        case 0:
+            return;
+        case 1:
+            byResult = 3;
+            break;
+        case 2:
+            byResult = 1;
+            break;
+        case 3:
+            byResult = 2;
+            break;
+        default:
+            byResult = 4;
+            break;
+        }
+    }
+    else if (byKind == 2)
+    {
+        int nResult = pMgr->DelBlock(strName);
+        if (nResult == 0)
+            return;
+        byResult = (BYTE)(2 * (nResult != 3) + 2);
+    }
+    else
+    {
+        BSAssertFail();
+    }
+    CMsg* pAck = pPC->AllocMsgForPeer(0xB30D);
+    pAck->WriteBytes(&byKind, 1);
+    pAck->WriteBytes(&byResult, 1);
+    pPC->SendMsgToPeer(pAck);
 }
