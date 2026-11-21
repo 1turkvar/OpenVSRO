@@ -310,8 +310,8 @@ BYTE CDisplayWindow::Create(HINSTANCE hInstance, HWND hParent)
     // The wheel goes to the focus window: the handler is a global one.
     ServerFramework::WindowHandlerMap_Insert(
         this, WM_MOUSEWHEEL, static_cast<PFN_WINDOW_HANDLER>(&CDisplayWindow::OnMouseWheel));
-    // BUG(GS-1096): a global WM_KEYDOWN handler that answers 0: the message loop drops every
-    // key press of the process before TranslateMessage (no typing in any window).
+    // BUG(GS-1096): a global WM_KEYDOWN handler that answers 0: the message loop dispatches no
+    // WM_KEYDOWN to any window of the process (keys without a character do nothing).
     ServerFramework::WindowHandlerMap_Insert(
         this, WM_KEYDOWN, static_cast<PFN_WINDOW_HANDLER>(&CDisplayWindow::OnReturn0));
     InsertMsgHandler(WM_LBUTTONDOWN, &CDisplayWindow::OnLButtonDown);
