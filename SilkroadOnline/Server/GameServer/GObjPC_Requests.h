@@ -80,6 +80,12 @@ void GObjPC_OnStrPointReq(CGObjPC* pPC, CMsg* pMsg);
 void GObjPC_OnIntPointReq(CGObjPC* pPC, CMsg* pMsg);
 
 // ---------------------------------------------------------------------------------------------
+// GObjPC_UseItem.cpp (part 41)
+
+// sub_510980 (__thiscall player; "PC::UseItem"): the use of an inventory item (0xB04C).
+void GObjPC_OnUseItemReq(CGObjPC* pPC, CMsg* pMsg);
+
+// ---------------------------------------------------------------------------------------------
 // GObjPC_Requests.cpp (part 41): the service, item mall, buy back, chest and COS requests.
 
 // sub_511640 / sub_511730 (__thiscall player): the two service requests (0xB15F / 0xB160).
