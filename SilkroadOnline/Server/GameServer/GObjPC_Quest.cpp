@@ -5,6 +5,7 @@
 #include "BSLib/BSDebug.h"
 #include "ServerFramework/ServerDataExtern.h"
 #include "BSNet/Msg.h"
+#include "ServerCommon/InstanceRecords.h"
 #include "GameServer/GameNet.h"
 #include "GameServer/GameServerExtern.h"
 #include "GameServer/GameWorldExtern.h"
@@ -12,6 +13,7 @@
 #include "GameServer/GItemExpendable.h"
 #include "GameServer/GItemExpendableUse.h"
 #include "GameServer/GObjPC_Calls.h"
+#include "GameServer/GObjPC_Requests.h"
 
 // GObjPC_Quest.cpp: the quest, spot and catch slots of CGObjPC (0x4ECE50 .. 0x4ED660, 0x4ED100
 // .. 0x4ED160, 0x4EF030, 0x4F03B0 .. 0x4F0400). Most of them hand their arguments to the quest
@@ -421,4 +423,12 @@ BOOL CGObjPC::vf425(GOBJ_PARTY_SHARE* pShare, DWORD dwEventID)
         return FALSE;
     }
     return Party_FillShare(m_pParty, pShare, dwEventID);
+}
+
+void PCQuest_StoreQuestData(PC_QUEST_DATA_HEAD* pQuest)
+{
+    CInstanceQuest* pRecord = pQuest->pRecord;
+    pRecord->SetColumn(&InstanceQuestData::QuestData1, pQuest->nQuestData1);
+    pRecord = pQuest->pRecord;
+    pRecord->SetColumn(&InstanceQuestData::QuestData2, pQuest->nQuestData2);
 }

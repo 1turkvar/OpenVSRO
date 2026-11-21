@@ -27,6 +27,18 @@ struct sAbnormalStatus
         : byInUse(0), w54(0)
     {
     }
+    // sub_50FDA0 (target in eax, source in ecx): the copy leaves by07, by19, w26, w32 and w56
+    // out.
+    sAbnormalStatus(const sAbnormalStatus& other)
+        : byInUse(other.byInUse), byIndex(other.byIndex), byKind(other.byKind),
+          dwMask(other.dwMask), dwDuration(other.dwDuration), dwInterval(other.dwInterval),
+          dw14(other.dw14), byLevel(other.byLevel), wLevel2(other.wLevel2), dw1C(other.dw1C),
+          f20(other.f20), w24(other.w24), dw28(other.dw28), dw2C(other.dw2C), w30(other.w30),
+          dw34(other.dw34), dw38(other.dw38), dw3C(other.dw3C), dw40(other.dw40),
+          dw44(other.dw44), dw48(other.dw48), dwCasterID(other.dwCasterID), dw50(other.dw50),
+          w54(other.w54), dw58(other.dw58), dwPvPValue(other.dwPvPValue)
+    {
+    }
     // Skill::sAbnormalStatus::vf00 (0x5AA1C0): back to the pool (+4 cleared), or logged.
     virtual void Release();                                                         // 0
 
@@ -78,6 +90,16 @@ extern const DWORD g_adwAbnormalStatusMask[32];                                 
 
 struct sGCharAbnormalStatus : public Skill::sAbnormalStatus
 {
+    sGCharAbnormalStatus() {}
+    // sGCharAbnormalStatus::ctor (0x50FD60, source in edi, target in esi): the base copy, then
+    // the fields (by63 and the padding stay out).
+    sGCharAbnormalStatus(const sGCharAbnormalStatus& other)
+        : Skill::sAbnormalStatus(other), byActive(other.byActive), byCured(other.byCured),
+          byRefreshed(other.byRefreshed), dwStartTick(other.dwStartTick),
+          dwLastTick(other.dwLastTick), byCasterLost(other.byCasterLost)
+    {
+    }
+
     BYTE            byActive;       // +60
     BYTE            byCured;        // +61 ended by a cure (1) instead of by time (0)
     BYTE            byRefreshed;    // +62 replaced by a stronger one while active

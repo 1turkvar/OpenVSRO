@@ -21,3 +21,36 @@ WORD GObjPC_OnCOSCommandReq(CGObjPC* pPC, CMsg* pMsg);
 // NoOp_4 (0x511EF0; player in ecx, data in edi; CGItemCOSSummoner::vf304): the pet data goes to
 // the COS manager (CGObjPC_COSManager::AddPetData).
 BOOL GObjPC_AddPetData(CGObjPC* pPC, CharData* pData);
+
+// ---------------------------------------------------------------------------------------------
+// GObjPC_Select.cpp (part 41)
+
+// sub_50FAF0 (__thiscall player): the first target of another player is selected (0xB045).
+void GObjPC_OnSelectTargetOfReq(CGObjPC* pPC, CMsg* pMsg);
+// sub_50FE50 (__thiscall player): an object is selected through the world controller (slot 13).
+void GObjPC_OnWorldSelectReq(CGObjPC* pPC, CMsg* pMsg);
+// sub_50FEE0 (__thiscall player): the resurrection option of a dead player.
+void GObjPC_OnResurrectReq(CGObjPC* pPC, CMsg* pMsg);
+
+// ---------------------------------------------------------------------------------------------
+// GObjPC_Quest.cpp (part 41)
+
+class CInstanceQuest;
+
+#pragma pack(push, 1)
+// The head of a quest entry as sub_50CDE0 reads it (the owner parts own the rest): the record
+// and the two quest data values.
+struct PC_QUEST_DATA_HEAD
+{
+    BYTE            ab00[0x0D];     // +00
+    CInstanceQuest* pRecord;        // +0D
+    __int64         nQuestData1;    // +11
+    __int64         nQuestData2;    // +19
+};
+#pragma pack(pop)
+
+C_ASSERT(sizeof(PC_QUEST_DATA_HEAD) == 0x21);
+
+// sub_50CDE0 (entry in eax; sub_516870, sub_56FDF0, sub_571600): QuestData1 / QuestData2 into
+// the _CHARQUEST record (dirty group 2; asserted when the table may not be updated).
+void PCQuest_StoreQuestData(PC_QUEST_DATA_HEAD* pQuest);
