@@ -455,3 +455,10 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [GS-1071](GS-1071.md) | SR_GameServer AI hive | minor | OnNestLeave clamps a pick % (n+1), so the last nest is chosen twice as often |
 | [GS-1072](GS-1072.md) | SR_GameServer AI hive | minor | CNest::OnLeave reads the hive index before the NULL assert |
 | [GS-1073](GS-1073.md) | SR_GameServer AI hive | wrong | UpdateSpawnRate divides by a MaxCount of 0 |
+| [GS-1090](GS-1090.md) | SR_GameServer display window | minor | DrawEffects draws the effect text as a format string |
+| [GS-1091](GS-1091.md) | SR_GameServer display window | minor | Create calls GetDeviceCaps on a DC it already released |
+| [GS-1092](GS-1092.md) | SR_GameServer display window | minor | The ctor writes CharDrawOption_* values to the next free slot; one missing key shifts the rest |
+| [GS-1093](GS-1093.md) | SR_GameServer display window | minor | DrawAI never advances the nearest-monster iterator; only the first monster gets lines |
+| [GS-1094](GS-1094.md) | SR_GameServer display window | crash | DrawAI counts in a BYTE; more than 255 nearest monsters hang the loop |
+| [GS-1095](GS-1095.md) | SR_GameServer display window | minor | Destroy drops the effects without giving them back to the pool |
+| [GS-1096](GS-1096.md) | SR_GameServer display window | minor | Create registers a global WM_KEYDOWN handler that returns 0; no window gets WM_KEYDOWN |
