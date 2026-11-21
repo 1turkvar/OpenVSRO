@@ -467,3 +467,6 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [GS-1130](GS-1130.md) | SR_GameServer quest manager | crash | AddAchievementCount only asserts a missing quest, then uses it |
 | [GS-1131](GS-1131.md) | SR_GameServer quest manager | crash | SetAchievementCount only asserts a missing quest, then uses it |
 | [GS-1132](GS-1132.md) | SR_GameServer quest manager | crash | A new quest without a quest reference is only asserted and kept with a NULL reference |
+| [GS-1150](GS-1150.md) | SR_GameServer quest server | crash | Quest::CGameServer::SpawnMonster never checks the game world for NULL |
+| [GS-1151](GS-1151.md) | SR_GameServer quest server | minor | Quest::CGameServer::Log passes the formatted text as the LogPrintf format |
+| [GS-1152](GS-1152.md) | SR_GameServer quest server | crash | DelItemsMode2 writes past a 10-int stack array when given more than 10 items |
