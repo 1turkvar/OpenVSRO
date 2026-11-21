@@ -343,6 +343,8 @@ void CGObjPC::StorageOperation(DWORD dwArg1)
                     if (update.m_pPC != this)
                         BSAssertFail();
                     __int64 nAmount = update.m_List.anValue[0];
+                    // BUG(GS-877): the guild chest gold goes back into the chest gold (+0x1CA8),
+                    // not into the guild chest gold (+0x2000).
                     m_nChestGold += update.m_byOperation == 0x20 ? -nAmount : nAmount;
                     OffsetGold(update.m_byOperation == 0x20 ? nAmount : -nAmount, 0, 1, 0);
                 }
