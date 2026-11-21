@@ -470,3 +470,6 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [GS-1150](GS-1150.md) | SR_GameServer quest server | crash | Quest::CGameServer::SpawnMonster never checks the game world for NULL |
 | [GS-1151](GS-1151.md) | SR_GameServer quest server | minor | Quest::CGameServer::Log passes the formatted text as the LogPrintf format |
 | [GS-1152](GS-1152.md) | SR_GameServer quest server | crash | DelItemsMode2 writes past a 10-int stack array when given more than 10 items |
+| [GS-1170](GS-1170.md) | SR_GameServer quest server | crash | Quest::CGameServer::LogChar uses Game_FindObjectByID's result without a NULL check |
+| [GS-1171](GS-1171.md) | SR_GameServer quest manager | crash | sub_580240 erases inside a ++ loop; erasing the last value steps past the end and throws out_of_range |
+| [GS-1172](GS-1172.md) | SR_GameServer quest manager | crash | ResetScripts calls slots 13 / 14 on the quest object without a NULL check |
