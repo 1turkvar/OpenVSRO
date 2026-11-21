@@ -5,11 +5,14 @@
 #include <hash_map>
 #include <map>
 #include <string>
+#include <vector>
 
 #include "GameServer/GameExtern.h"
 #include "GameServer/GameMath.h"
+#include "GameServer/GameServerExtern.h"
 #include "GameServer/GameInstance.h"
 #include "GameServer/GameWorldExtern.h"
+#include "GameServer/GObj.h"              // GameReferenceData_FindFortressID
 
 // The lookups of the game server's reference data (CGameReferenceData, GS121) that the game
 // uses: the maps are reached by their offsets until the class is ported.
@@ -170,4 +173,67 @@ const BYTE* GameReferenceData_FindNearestStruct(const WORD* pRegion)
         }
     }
     return pBest;
+}
+
+// sub_51D260 (the map +0xB8)
+const BYTE* GameReferenceData_PickFortressStruct(CGameReferenceData* pRef, WORD wValue,
+                                                 BYTE byMode, DWORD dwFortressID)
+{
+    std::vector<const BYTE*> vecFound;
+    RefByIDMap& map = *(RefByIDMap*)((BYTE*)pRef + 0xB8);
+    unsigned int nCount = map.size();
+    RefByIDMap::iterator it = map.begin();
+    for (unsigned int i = 0; i < nCount; ++i, ++it)
+    {
+        const BYTE* pEntry = it->second;
+        const BYTE* pRefObj = *(const BYTE* const*)(pEntry + 0x30);
+        WORD wEntryValue = *(const WORD*)(pEntry + 0x48);
+        BOOL bMatch = FALSE;
+        if (byMode == 1)
+        {
+            if (!pRefObj)
+                continue;
+            if (wValue == 1)
+            {
+                if (!g_pGameReferenceData)
+                    BSAssertFail();
+                DWORD dwID = GameReferenceData_FindFortressID(
+                    g_pGameReferenceData, *(const std::string*)(pRefObj + 0x164));
+                WORD wTypeID = *(const WORD*)(pRefObj + 0x80);
+                bMatch = (wTypeID & 2) == 0 && (wTypeID & 0x1C) == 0x10 &&
+                         (wTypeID & 0x60) == 0x20 && (wTypeID & 0x780) == 0x80 &&
+                         (wTypeID & 0xF800) == 0x800 && wEntryValue == 1 &&
+                         dwFortressID == dwID;
+            }
+            else
+            {
+                WORD wTypeID = *(const WORD*)(pRefObj + 0x80);
+                bMatch = (wTypeID & 2) == 0 && (wTypeID & 0x1C) == 0x10 &&
+                         (wTypeID & 0x60) == 0x20 && (wTypeID & 0x780) == 0x80 &&
+                         (wTypeID & 0xF800) == 0x800 && wEntryValue == wValue;
+            }
+        }
+        else if (byMode == 2)
+        {
+            if (!pRefObj)
+                continue;
+            WORD wTypeID = *(const WORD*)(pRefObj + 0x80);
+            bMatch = (wTypeID & 2) == 0 && (wTypeID & 0x1C) == 0x10 &&
+                     (wTypeID & 0x60) == 0x20 && (wTypeID & 0x780) == 0x80 &&
+                     (wTypeID & 0xF800) == 0x1000 && wEntryValue == wValue;
+        }
+        else
+        {
+            BSAssertFail();
+            return NULL;
+        }
+        if (bMatch)
+            vecFound.push_back(pEntry);
+    }
+    // The count is taken as a BYTE.
+    BYTE byFound = (BYTE)vecFound.size();
+    if (vecFound.empty() || !byFound)
+        return NULL;
+    BYTE byIndex = (BYTE)(rand() % byFound);
+    return vecFound.at(byIndex);
 }

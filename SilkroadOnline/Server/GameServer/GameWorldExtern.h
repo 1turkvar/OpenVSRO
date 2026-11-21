@@ -153,6 +153,13 @@ const BYTE* GameReferenceData_Find0D0(CGameReferenceData* pRef, DWORD dwID);
 // (TypeID 1-4), the one nearest to the region in region steps (the first of equal ones); NULL
 // when there is none.
 const BYTE* GameReferenceData_FindNearestStruct(const WORD* pRegion);
+// sub_51D260 (__stdcall; sub_51A5B0, CGameWorld_Siege::vf36, sub_601400, sub_601C90;
+// GameRefData.cpp): a random one of the entries of the map +0xB8 whose reference object is a
+// structure of the fortress kind: mode 1 TypeID 1-4-1-1 with the WORD +0x48 equal to wValue
+// (for wValue 1 also the fortress ID of the object's code name equal to dwFortressID), mode 2
+// TypeID 1-4-1-2 with the WORD +0x48 equal to wValue. NULL without one; another mode asserts.
+const BYTE* GameReferenceData_PickFortressStruct(CGameReferenceData* pRef, WORD wValue,
+                                                 BYTE byMode, DWORD dwFortressID);
 // sub_9724C0 (connection, 0, query, 0, 0): runs the query; bit 1 up: an error.
 DWORD DBConn_ExecDirect(void* pConn, int nZero, const char* pszQuery, int nZero2, int nZero3);
 void* ShardDB_GetQueryConn(CShardDB* pDB);                              // +8 of the object
