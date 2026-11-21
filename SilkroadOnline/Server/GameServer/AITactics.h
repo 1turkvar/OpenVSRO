@@ -6,6 +6,7 @@
 
 #include "BSLib/BSDebug.h"
 #include "GameServer/AINest.h"                // AI::CNest
+#include "GameServer/AISkill.h"               // AI::CAISkill
 #include "GameServer/AIState.h"
 #include "GameServer/AITimeManager.h"
 #include "GameServer/CmdSource.h"
@@ -130,89 +131,6 @@ public:
 C_ASSERT(FIELD_OFFSET(CAIMsg, m_wType) == 0x10);
 C_ASSERT(FIELD_OFFSET(CAIMsg, m_abData) == 0x20);
 C_ASSERT(sizeof(CAIMsg) == 0x120);
-
-// ---------------------------------------------------------------------------------------------
-// Provided by GS54: AI::CAISkill (vftable 0xAF9CF0) and its kinds, the skills a tactics uses.
-
-class CAISkill
-{
-public:
-    // vf00 (0x561320)
-    virtual ~CAISkill();                                                        // 0
-    // vf01 (0x561400; Basic 0x5619C0): forgets the skills.
-    virtual void Reset();                                                       // 1
-    virtual int Slot02();                                                       // 2
-    // vf03 (0x5614D0): a skill of the owner with its _RefAISkill row (NULL without one).
-    virtual void AddSkill(const CSkillData* pSkill, const RefAISkill* pAISkill); // 3
-    // The parameters of slots 4 .. 11 are guesses where AI::CTactics does not call them.
-    // Obj::GetField_0x11 (0x561060): the current skill (+44, a CSkillData*).
-    virtual DWORD GetCurrentSkill();                                            // 4
-    // nullsub_4 (0x9BF500)
-    virtual void Slot05();                                                      // 5
-    // nullsub_4 (0x9BF500): the summon kinds act for the tactics (sub_540CF0).
-    virtual int Slot06(CTactics* pTactics);                                     // 6
-    // vf07 (0x561070, slots 7 and 8: 0): the skill to use against the target (*pdwSkill, a
-    // CSkillData*), and whether the skill may be used now.
-    virtual BYTE ChooseSkill(CTactics* pTactics, CGObjChar* pTarget, DWORD* pdwSkill); // 7
-    virtual BYTE CanUseSkill(CTactics* pTactics, CGObjChar* pTarget, DWORD dwSkill);   // 8
-    // nullsub_4 (0x9BF500): called with 1 after a move of the dungeon path (sub_542030).
-    virtual int Slot09(int nParam);                                             // 9
-    // vf10 (0x561080)
-    virtual int Slot10(DWORD dwParam);                                          // 10
-    // vf11 (0x5615A0): sub_541810.
-    virtual int Slot11();                                                       // 11
-
-    // sub_5615F0 (skill in ecx, tactics in edi): a 0x7070 command of every skill of the vector
-    // +24 to the tactics.
-    void SendSkillCmds(CTactics* pTactics);
-    // sub_5616A0 (skill in eax, owner pushed): the dead skill against the last attacker.
-    void UseDeadSkill(CGObjChar* pOwner);
-    // sub_561890 (AI skill in ecx, skill in edx; Act_5472A0): bit 0 of +4C is set when the
-    // skill's +578 is nonzero (it waits for timer 5); returns that.
-    bool SetCurrentSkill(const CSkillData* pSkill);
-
-public:
-    BYTE            m_ab04[0x44 - 0x04];    // +04
-    DWORD           m_dwTarget;             // +44 the current skill (CSkillData*, slot 4);
-                                            //     cleared by the tactics; its +78 is a range
-                                            //     (sub_540D80)
-    DWORD           m_dw48;                 // +48 the range without a target (sub_540D80)
-    BYTE            m_b4C;                  // +4C bit 0: waits for timer 5 (sub_542670)
-    BYTE            m_ab4D[3];              // +4D
-};
-
-C_ASSERT(FIELD_OFFSET(CAISkill, m_dw48) == 0x48);
-C_ASSERT(sizeof(CAISkill) == 0x50);
-
-// AI::CAISkill_Basic::ctor and the summon kinds (vftables 0xAF9D24 .. 0xAF9DCC).
-class CAISkill_Basic : public CAISkill
-{
-public:
-    CAISkill_Basic();
-    BYTE            m_ab50[0x5C - 0x50];
-};
-class CAISkill_Unique_Summon_A : public CAISkill
-{
-public:
-    CAISkill_Unique_Summon_A();
-    BYTE            m_ab50[0x70 - 0x50];
-};
-class CAISkill_Unique_Summon_B : public CAISkill
-{
-public:
-    CAISkill_Unique_Summon_B();
-    BYTE            m_ab50[0x70 - 0x50];
-};
-class CAISkill_Unique_Summon_C : public CAISkill
-{
-public:
-    CAISkill_Unique_Summon_C();
-    BYTE            m_ab50[0x9C - 0x50];
-};
-
-C_ASSERT(sizeof(CAISkill_Basic) == 0x5C);
-C_ASSERT(sizeof(CAISkill_Unique_Summon_A) == 0x70);
-C_ASSERT(sizeof(CAISkill_Unique_Summon_C) == 0x9C);
 
 // ---------------------------------------------------------------------------------------------
 // A target of a tactics (20 bytes; +BC the current one, +D0 the one in reserve). sub_545550 is
