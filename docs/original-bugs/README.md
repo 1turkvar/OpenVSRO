@@ -408,3 +408,7 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [GS-792](GS-792.md) | SR_GameServer enchant | wrong | A weapon socket stone fits every item with TypeID4 3 .. 15 |
 | [GS-793](GS-793.md) | SR_GameServer enchant | minor | The socket stone inserter reseeds the global random generator |
 | [GS-794](GS-794.md) | SR_GameServer enchant | crash | The upper reinforce posts its job after returning it to the pool |
+| [GS-810](GS-810.md) | SR_GameServer make-stuff | minor | The alchemy make-stuff objects leak the entry of a refused item |
+| [GS-811](GS-811.md) | SR_GameServer make-stuff | crash | The compound result picks from an empty byte list (rand() % 0) |
+| [GS-812](GS-812.md) | SR_GameServer make-stuff | minor | The material resolution object is freed without destroying its names |
+| [GS-813](GS-813.md) | SR_GameServer make-stuff | wrong | The equipment resolution request lets avatar items through |
