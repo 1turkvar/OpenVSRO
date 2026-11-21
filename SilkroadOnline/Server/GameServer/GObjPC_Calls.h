@@ -90,8 +90,8 @@ BOOL SpotMgr_UnregisterSpotByQuest(CGObjPC_SpotManager* pMgr, DWORD dwQuestID);
 // ---------------------------------------------------------------------------------------------
 // Provided by GS38: the COS of a player (CGObjPC::m_COSManager, +0x1CE8).
 
-// sub_4FD150 (manager in eax, out in edi): the COS whose inventory a player uses (the pet with
-// an inventory); *pdwOut set when it is usable. NULL without one.
+// sub_4FD150 (manager in eax, out in edi): the first cart with inventory slots (its size into
+// *pdwOut), NULL without one.
 CGObjChar* COSManager_GetInventoryCOS(CGObjPC_COSManager* pMgr, DWORD* pdwOut);
 // sub_4FD990 (the COS in edi, manager pushed): the catched monster COS of the quest.
 int COSManager_SpawnCatchCOS(CGObjChar* pCOS, CGObjPC_COSManager* pMgr);
@@ -159,10 +159,10 @@ void GObjPC_Sub4E4410(CGObjPC* pPC, int nKind);
 // GS38: sub_4F9820 (unit in ebx, stamp pushed): Timestamp_GetSpan (GameTime.h) from the stamp to
 // the local time now.
 LONG Timestamp_GetSpanToNow(int nUnit, const TIMESTAMP_STRUCT* pFrom);
-// GS38: sub_4F76E0 (message in eax; update, 0 pushed): the update as a storage request of the
+// GS37: sub_4F76E0 (message in eax; update, 0 pushed): the update as a storage request of the
 // client (for slot 386).
 void StorageUpdate_WriteRequest(CMsg* pMsg, STORAGE_UPDATE* pUpdate, int nZero);
-// GS38: sub_4F8A50 (name in edx, reference data in esi): the binding option list of the name
+// GS37: sub_4F8A50 (name in edx, reference data in esi): the binding option list of the name
 // (BindingOptionList_Apply, GObjChar.h), NULL without one.
 class CGameReferenceData;
 void* GameReferenceData_FindBindingOptionList(const char* pszName, CGameReferenceData* pRef);
@@ -190,7 +190,7 @@ C_ASSERT(FIELD_OFFSET(PC_ITEM_MUTATION, anMagParam) == 0x18);
 C_ASSERT(sizeof(PC_ITEM_MUTATION) == 0x78);
 void ItemMutation_Init(PC_ITEM_MUTATION* pMutation);
 void ItemMutation_Apply(CInstanceItem* pRecord, const PC_ITEM_MUTATION* pMutation);
-// GS38: sub_4F89F0 (the teleport map +0xB8 of the reference data in eax, ID pushed) / sub_4F88D0
+// GS37: sub_4F89F0 (the teleport map +0xB8 of the reference data in eax, ID pushed) / sub_4F88D0
 // (teleport in eax): the teleport of the ID and its first link (the DWORD of the link the
 // player goes to).
 struct RefTeleportRow;
@@ -223,6 +223,16 @@ void SkillBlock_ResetForOwner(void* pBlock, CGObjChar* pChar);
 // GS49: slot 16 (+0x40) of the command source of a COS (sub_4EFD10).
 class CCmdSource;
 void CmdSource_Slot16(CCmdSource* pSource);
+// GS37: sub_4F8860 (time in ecx, out in esi; sub_4F0A00): the time packed into one DWORD.
+DWORD* SystemTime_Pack(const SYSTEMTIME* pTime, DWORD* pdwOut);
+// GS43: sub_518C20 (__thiscall player, request pushed; CGObjPC::vf358): the 0x7158 request of
+// the client configuration (ClientConfig.h).
+void GObjPC_OnClientConfigRequest(CGObjPC* pPC, CMsg* pMsg);
+// The owner of 0xCC387C (g_pCC387C, GameWorldExtern.h): slot 28 (+0x70; the place, the second
+// place, the value pushed).
+class CGameObjIDAllocator;
+BOOL GameObjIDAllocator_Slot28(CGameObjIDAllocator* pAlloc, const GOBJ_PLACE* pPlace,
+                               const GOBJ_PLACE* pPlace2, DWORD dwValue);
 // GS74: sub_5E3A20 (member in edi).
 void TrainingCampMember_Sub5E3A20(TrainingCampMember* pMember);
 
@@ -272,6 +282,12 @@ void __stdcall GObjPC_EndTransform(CGObjPC* pPC);
 void GObjPC_RelayRequestB02E(CGObjPC* pPC, CMsg* pMsg);
 void GObjPC_RelayRequestB030(CGObjPC* pPC, CMsg* pMsg);
 void GObjPC_SetSilk(int nSilk0, int nSilk1, int nSilk2, CGObjPC* pPC, int nSend);
+// sub_4F0E90 (__thiscall player, team pushed; sub_4F0C90), sub_4F1130 (player in edi, result
+// pushed; sub_58D480) (GObjPC_Cmd.cpp). sub_4F0A00 / sub_4F0C90 / sub_4F10D0 are FleaMarket.h's
+// GObjPC_4F0A00, GameServerExtern.h's GObjChar_4F0C90 and GCharAutoCommandActor.h's
+// GObjChar_CanUseStructure.
+void GObjPC_SetFreeBattleTeam(CGObjPC* pPC, BYTE byTeam);
+void GObjPC_CheckSiegeWeaponAuthority(CGObjPC* pPC, WORD* pwResult);
 // sub_4F0540 (player in eax; CGObjPC::vf214, sub_4F0420, sub_5107C0; GObjPC_Talk.cpp). sub_4F0420
 // is GObjPC_ShowTalkMenu (GObjChar.h).
 void GObjPC_ClearTalkMenu(CGObjPC* pPC);
