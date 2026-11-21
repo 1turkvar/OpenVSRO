@@ -21,9 +21,8 @@
 #include "GameServer/MainProcess.h"
 #include "GameServer/ObjRelation.h"
 #include "GameServer/Observer.h"
+#include "GameServer/GObjPC_OpenMarket.h"  // GObjPC_StartOpenMarketSearch
 
-// Provided by GS43: sub_51B580 (player in eax): interaction 35 of an NPC; 1 or the error.
-WORD GObjPC_CheckInteraction35(CGObjPC* pPC);
 // Provided by GS63: sub_59EFF0 (buff in ecx, 0 pushed): the buff ends.
 void SkillBuff_End(void* pBuff, int nZero);
 // Provided by GS80: sub_60E800 (trijob block in eax, NPC in edi): the trijob part of the end of
@@ -110,7 +109,7 @@ BOOL __stdcall GObjChar_HasInteraction(CGObjChar* pChar, BYTE byKind)
 }
 
 // The ID of an NPC and the interaction kind are read. Kind 1 opens the item mall shop of the
-// NPC (and checks the trijob for the two job changers), kind 35 is checked by sub_51B580. The
+// NPC (and checks the trijob for the two job changers), kind 35 starts the open market search (sub_51B580). The
 // answer is {1, kind} (kind 10 is sent as 2; kind 12 adds a byte of the main process); then
 // the talk state: 5 for kinds 2 and 10, 6 for the others (12 only with quotations; 35 none).
 void GObjPC_OnNPCTalkReq(CGObjPC* pPC, CMsg* pMsg)
@@ -181,7 +180,7 @@ void GObjPC_OnNPCTalkReq(CGObjPC* pPC, CMsg* pMsg)
         }
         else if (byKind == 35)
         {
-            wResult = GObjPC_CheckInteraction35(pPC);
+            wResult = GObjPC_StartOpenMarketSearch(pPC);
         }
     }
     if (wResult != 1)

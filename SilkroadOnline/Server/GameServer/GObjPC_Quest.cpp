@@ -6,6 +6,8 @@
 #include "ServerFramework/ServerDataExtern.h"
 #include "BSNet/Msg.h"
 #include "ServerCommon/InstanceRecords.h"
+#include "ServerCommon/RefDataQuest.h"
+#include "ServerCommon/ReferenceData.h"
 #include "GameServer/GameNet.h"
 #include "GameServer/GameServerExtern.h"
 #include "GameServer/GameWorldExtern.h"
@@ -475,5 +477,84 @@ void GObjPC_OnEventGuideReq(CGObjPC* pPC, CMsg* pMsg)
         wLen = 2;
     }
     pAck->WriteBytes(&nBits, wLen);
+    pPC->SendMsgToPeer(pAck);
+}
+
+// ---------------------------------------------------------------------------------------------
+// Part 43: the reward selection
+
+// sub_51B370 (__thiscall player, request pushed): {ID, count, count x item ID}: the reward items
+// chosen for the quest (ID below 10000) or event reward (10000 and up) of the ID go to the NPC
+// the player talks to (state 5): slot 80 (ID, 60, item, player) per item, then slot 83 with the
+// running menu event or slot 81 (1, 2, player). The menu ends; 0xB515 {1}, or {2, 1} for an
+// unknown ID and {2, 2} for a count other than the reward's (+5).
+void GObjPC_OnRewardSelectReq(CGObjPC* pPC, CMsg* pMsg)
+{
+    DWORD dwID;
+    BYTE byCount;
+    *pMsg >> dwID;
+    *pMsg >> byCount;
+    BYTE byResult = 1;
+    BYTE byError = 0;
+    BYTE byRewardCount;
+    BOOL bFound;
+    if (dwID < 10000)
+    {
+        if (!g_pGameReferenceData)
+            BSAssertFail();
+        RefQuestReward* pReward =
+            RefData_FindQuestReward((CReferenceData*)g_pGameReferenceData, dwID);
+        bFound = pReward != NULL;
+        byRewardCount = pReward ? pReward->b05 : 0;
+    }
+    else
+    {
+        if (!g_pGameReferenceData)
+            BSAssertFail();
+        RefEventRewardRow* pReward =
+            RefData_FindEventReward((CReferenceData*)g_pGameReferenceData, dwID);
+        bFound = pReward != NULL;
+        byRewardCount = pReward ? pReward->b05 : 0;
+    }
+    if (!bFound)
+    {
+        byResult = 2;
+        byError = 1;
+    }
+    else if (byCount != byRewardCount)
+    {
+        byResult = 2;
+        byError = 2;
+    }
+    else
+    {
+        CGObj* pNPC = GObjChar_GetFirstTarget(pPC);
+        if (pNPC && pPC->m_pLifeState[6] == 5)
+        {
+            DWORD dwItem = 0;
+            for (int i = byCount; i; --i)
+            {
+                *pMsg >> dwItem;
+                pNPC->RaiseEvent(dwID, 60, dwItem, (DWORD)pPC);
+            }
+            DWORD dwMenuEvent = pPC->m_adw2018[4];
+            if (dwMenuEvent)
+                pNPC->RaiseEventSingle(dwMenuEvent, 2, (DWORD)pPC);
+            else
+                pNPC->RaiseEvent2(1, 2, pPC);
+        }
+    }
+    GObjPC_TerminateMenu(pPC);
+    CMsg* pAck = pPC->AllocMsgForPeer(0xB515);
+    if (byResult == 2)
+    {
+        pAck->WriteBytes(&byResult, 1);
+        pAck->WriteBytes(&byError, 1);
+    }
+    else
+    {
+        BYTE byOk = 1;
+        pAck->WriteBytes(&byOk, 1);
+    }
     pPC->SendMsgToPeer(pAck);
 }

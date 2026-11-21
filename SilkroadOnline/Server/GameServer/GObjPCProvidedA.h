@@ -66,7 +66,7 @@ void CollectionBook_Release(PC_BLOCK_22C0* pBlock);
 
 // ---------------------------------------------------------------------------------------------
 // The stall and the party of the player (part 42: GObjPC_FMarket.cpp / GObjPC_Party.cpp) and
-// the open market search (provided by GS43)
+// the open market search (part 43: GObjPC_OpenMarket.cpp)
 
 // sub_515DA0 (error in eax, player in esi; sub_4DEF00): the owner closes his stall (the manager
 // closes it with the error; the log 0x47 with the kind of the reason).

@@ -172,3 +172,8 @@ void GObjPC_OnItemQuotationReq(CGObjPC* pPC, CMsg* pMsg);
 void GObjPC_OnAssociationInfoReq(CGObjPC* pPC, CMsg* pMsg);
 // sub_51B240 (__thiscall player): the two values of both association reputations (0xB4E0).
 void GObjPC_OnAssociationReputationReq(CGObjPC* pPC, CMsg* pMsg);
+
+// GObjPC_Quest.cpp (part 43)
+
+// sub_51B370 (__thiscall player): the reward items chosen at the talk NPC (0xB515).
+void GObjPC_OnRewardSelectReq(CGObjPC* pPC, CMsg* pMsg);
