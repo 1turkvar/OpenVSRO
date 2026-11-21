@@ -112,8 +112,8 @@ DWORD Party_RotateMembers(BYTE* pParty);
 
 // sub_4D8BF0 (CGObjCOS_Pet::vf386, CGObjPC::vf386): Msg_ReadStorageUpdate, GObjPC.h.
 
-// GS46: sub_50FA50 (update in edi; CGObjPC::vf386, sub_4F0C90): the storage updater job of the
-// update; 1 when it is posted.
+// sub_50FA50 (update in edi; CGObjPC::vf386, sub_4F0C90): the storage updater job of the
+// update; 1 when it is posted (GObjPC_StorageOp.cpp).
 WORD StorageUpdate_Post(STORAGE_UPDATE* pUpdate);
 // GS67: sub_5BDC80 (update in eax, party pushed): the pick-up message of a party member.
 void Party_NotifyPickedItem(STORAGE_UPDATE* pUpdate, BYTE* pParty);
