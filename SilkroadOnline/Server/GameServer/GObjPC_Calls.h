@@ -134,6 +134,9 @@ void Party_GetInfo(void* pParty, DWORD dwArg1);
 // Provided by GS72: sub_5DCE80 (player in eax, camp pushed; CGObjPC::vf323): the notice of a
 // training camp member.
 void TrainingCamp_OnMemberNotify(CGObjPC* pPC, CTrainingCampCommon* pCamp);
+// sub_5DE6C0 (__stdcall camp, CharID, 7, RefObjID; DB_Update_CHAR): the new model of a member.
+void TrainingCamp_OnMemberChanged(CTrainingCampCommon* pCamp, DWORD dwCharID, int nKind,
+                                  DWORD dwValue);
 
 // ---------------------------------------------------------------------------------------------
 // Provided by GS35 / GS38 / GS74: the helpers of the other CGObjPC parts and of the training camp.
@@ -190,6 +193,12 @@ void ItemMutation_Apply(CInstanceItem* pRecord, const PC_ITEM_MUTATION* pMutatio
 class CSkillData;
 DWORD SkillBlock_GetWeaponSkillID(void* pBlock, WORD wTypeID);
 BYTE SkillData_GetMasteryLevel(const CSkillData* pSkill, void* pBlock);
+// GS63: sub_59EB30 (block in eax, character pushed; sub_4EFD10): the skills of a COS that
+// became another reference object.
+void SkillBlock_ResetForOwner(void* pBlock, CGObjChar* pChar);
+// GS49: slot 16 (+0x40) of the command source of a COS (sub_4EFD10).
+class CCmdSource;
+void CmdSource_Slot16(CCmdSource* pSource);
 // GS74: sub_5E3A20 (member in edi).
 void TrainingCampMember_Sub5E3A20(TrainingCampMember* pMember);
 
@@ -226,6 +235,12 @@ GOBJ_SERVICE_ENTRY* GObjPC_FindKind10Service(CGObjPC* pPC);
 BOOL GObjPC_IsMap2030Total1(CGObjPC* pPC);
 void GObjPC_CheckAvatarRentalItems(CGObjPC* pPC);
 void GObjPC_SendLocalTime(CGObjPC* pPC);
+// sub_4F0040 (object in eax, player pushed) / sub_4F00F0 (reference object in ecx, player in ebx)
+// (sub_593F50), sub_4F0210 (__stdcall; sub_5829D0) (GObjPC_Transform.cpp). sub_4EFD10 is
+// GObjPC_MutateCOS (GObjCOS_GoldPet.h), DB_Update_CHAR is GItemExpendable.h's.
+BOOL GObjPC_TransformToObject(CGObjChar* pObj, CGObjPC* pPC);
+void GObjPC_TransformToRef(const RefObjCommon* pRef, CGObjPC* pPC);
+void __stdcall GObjPC_EndTransform(CGObjPC* pPC);
 // sub_4F0540 (player in eax; CGObjPC::vf214, sub_4F0420, sub_5107C0; GObjPC_Talk.cpp). sub_4F0420
 // is GObjPC_ShowTalkMenu (GObjChar.h).
 void GObjPC_ClearTalkMenu(CGObjPC* pPC);
