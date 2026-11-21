@@ -412,3 +412,4 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [GS-811](GS-811.md) | SR_GameServer make-stuff | crash | The compound result picks from an empty byte list (rand() % 0) |
 | [GS-812](GS-812.md) | SR_GameServer make-stuff | minor | The material resolution object is freed without destroying its names |
 | [GS-813](GS-813.md) | SR_GameServer make-stuff | wrong | The equipment resolution request lets avatar items through |
+| [GS-814](GS-814.md) | SR_GameServer COS requests | crash | The pet store request uses the COS of a COSData entry without the NULL test the release request makes |
