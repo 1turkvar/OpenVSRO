@@ -30,9 +30,10 @@ void SkillBuff_End(void* pBuff, int nZero);
 // a talk with the NPC.
 void TrijobBlock_OnTalkEnd(void* pBlock, CGObj* pNPC);
 // Provided by GS82: sub_619C10 (__thiscall mall; RefObjID pushed): the shop of the NPC, NULL
-// without one; sub_6199A0 (shop in eax, player pushed): the shop data to the player (0xB121).
+// without one; sub_6199A0 (shop in eax, player pushed): the shop data to the player (0xB121), 0
+// on failure.
 void* Silkmall_FindShopByNPC(CSilkmall* pMall, DWORD dwRefObjID);
-void SilkmallShop_SendTo(void* pShop, CGObjPC* pPC);
+int SilkmallShop_SendTo(void* pShop, CGObjPC* pPC);
 // Provided by GS92: sub_656170 (__stdcall; the block +0x1DFC of the player): before the timed
 // job of kind 7 is registered again.
 void GObjPC_ResetTimedJob7(void* pBlock);
