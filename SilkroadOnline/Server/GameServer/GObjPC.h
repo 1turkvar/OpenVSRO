@@ -443,7 +443,7 @@ public:
     virtual int vf399();                                    // 399 0x4EC5D0
     virtual int vf400(DWORD dwArg1);                        // 400 0x4EC600
     virtual int vf401(DWORD dwArg1, DWORD dwArg2);          // 401 0x529770
-    virtual int vf402();                                    // 402 0x52CA40
+    virtual int vf402(DWORD dwArg1, DWORD dwArg2);          // 402 0x52CA40 (jumps to 401)
     virtual int vf403(DWORD dwArg1);                        // 403 0x52B6D0
     virtual int vf404(DWORD dwArg1);                        // 404 0x52DA50
     virtual int vf405(DWORD dwArg1);                        // 405 0x52BC10

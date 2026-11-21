@@ -2,13 +2,19 @@
 
 #include "BSLib/BSDebug.h"
 #include "BSNet/Msg.h"
+#include "ServerCommon/GuildCommon.h"
 #include "ServerCommon/InstanceRecords.h"
 #include "ServerCommon/RecordT.h"
+#include "ServerCommon/RefDataObj.h"         // RefTypeID_Is
 #include "GameServer/CmdSource.h"
+#include "GameServer/AQCharData.h"              // GObjPC_GetGuildID
 #include "GameServer/EventArg.h"
+#include "GameServer/GameExtern.h"
 #include "GameServer/GameServerExtern.h"
 #include "GameServer/GameWorldExtern.h"
 #include "GameServer/GCharAutoCommandActor.h"   // SkillBlock_GetBasicAttackSkillID
+#include "GameServer/GItemEquip.h"              // GObjPC_IsInFreeBattleTeam
+#include "GameServer/GItemExpendable.h"         // GameObjIDAllocator_CanSee, the guild IDs
 #include "GameServer/GObjCOS.h"
 #include "GameServer/GObjCOS_Captured.h"
 #include "GameServer/GObjCOS_Mercenary.h"
@@ -19,6 +25,7 @@
 #include "GameServer/GObjPC.h"
 #include "GameServer/GObjPC_Calls.h"           // GameWorld_RaiseEvent
 #include "GameServer/GObjPCState.h"             // GObjPC_OnAttacked
+#include "GameServer/GObjPC_Social.h"           // the arena checks
 #include "GameServer/GObjSiegeBase.h"
 #include "GameServer/GObjSiegeObject.h"
 #include "GameServer/GObjSiegeStruct.h"
@@ -576,4 +583,593 @@ int CGObjSiegeStruct::TakeDamageInSiege(int nArg1, int nArg2, int nArg3, int nAr
         SiegeFortressMgr_Sub6352C0(GetFortressID(), pAttacker, nArg2, pMgr);
     }
     return 0;
+}
+
+// ---------------------------------------------------------------------------------------------
+// The enemy slots (356 default, 357 siege): may the character (its AI) take the object as an
+// enemy. dwArg1 is the object (CGObjChar*).
+
+namespace
+{
+
+// The command source +0x2C -> +0x90 (the flags of the AI of a monster); 0x200: it attacks the
+// objects of body mode 6 / 7.
+DWORD CmdSource_GetAIFlags(CCmdSource* pSource)
+{
+    return *(DWORD*)(*(BYTE**)((BYTE*)pSource + 0x2C) + 0x90);
+}
+
+// The guild of a siege class (its owner guild ID).
+CGuild* FindOwnerGuild(DWORD dwGuildID)
+{
+    return GuildManager_FindGuild(GetSingleton_CGuildManager(), dwGuildID);   // sub_411600
+}
+
+} // namespace
+
+// CGObjChar::vf356 (0x5299E0, also NPCs and players): not a silk pet, not in a safe body mode
+// (2 .. 4); body modes 6 / 7 only for a monster whose AI takes them; not the caster of status 9
+// on the character, and the forced target when there is one.
+int CGObjChar::IsEnemyDefault(DWORD dwArg1)
+{
+    CGObjChar* pTarget = (CGObjChar*)dwArg1;
+    if (!pTarget || pTarget->IsSilkPet() == 1)
+        return 0;
+    BYTE byMode = pTarget->GetBodyMode();
+    if (byMode >= 2 && byMode <= 4)
+        return 0;
+    if (byMode == 7 || byMode == 6)
+    {
+        if (IsMonster() == 1)
+        {
+            if (!m_pCmdSource)
+            {
+                BSAssertFail();
+                return 0;
+            }
+            if (CmdSource_GetAIFlags(m_pCmdSource) & 0x200)
+                return 1;
+        }
+        return 0;
+    }
+    if (!(m_AbnormalStatus.m_dwMask & 0x200) || !m_AbnormalStatus.m_aStatus[9].byActive ||
+        pTarget->m_dwGameID != m_AbnormalStatus.m_aStatus[9].dwCasterID)
+    {
+        void* pForced = GObjChar_GetForcedTarget(this);
+        if (!pForced || ForcedTarget_GetTargetID(pForced) == pTarget->m_dwGameID)
+            return 1;
+    }
+    return 0;
+}
+
+// CGObjChar::vf357 (0x52CAB0): a jump to slot 356's body.
+int CGObjChar::IsEnemyInSiege(DWORD dwArg1)
+{
+    return CGObjChar::IsEnemyDefault(dwArg1);
+}
+
+// CGObjMob::vf356 (0x5298C0): no player of slot 360 and no mercenary; with the filter on, a
+// monster of type 1 spares the modified characters (+0x1C84 .. +0x1C8C; a COS for its owner)
+// by its rarity class: 0 bit 0, 1 bit 1, 3 bit 2, 6 bit 3, while its level is not above the
+// highest modifier.
+int CGObjMob::IsEnemyDefault(DWORD dwArg1)
+{
+    CGObjChar* pTarget = (CGObjChar*)dwArg1;
+    if (!CGObjChar::IsEnemyDefault(dwArg1) ||
+        (pTarget->IsPC() && pTarget->m_SkillBlock.m_dw214) || pTarget->IsMercenary() == 1)
+        return 0;
+    if (m_byAllowFilter)
+    {
+        CGObjChar* pChar = pTarget;
+        if (pTarget->IsNPC() && pTarget->IsCOS())
+            pChar = COSOwnerOf(pTarget);
+        if (IsMonsterType1() && pChar && pChar->m_bModified)
+        {
+            DWORD dwMask = pChar->m_dwModifierMask;
+            DWORD dwMax = pChar->m_dwModifierMax;
+            BOOL bClear;
+            switch (m_byRarity & 0xF)
+            {
+            case 0:
+                return !(dwMask & 1) || GetLevel() > dwMax;
+            case 1:
+                bClear = !(dwMask & 2);
+                break;
+            case 3:
+                bClear = !(dwMask & 4);
+                break;
+            case 6:
+                bClear = !(dwMask & 8);
+                break;
+            default:
+                return 1;
+            }
+            if (!bClear && GetLevel() <= dwMax)
+                return 0;
+        }
+    }
+    return 1;
+}
+
+// CGObjMob::vf357 (0x52CA70): no siege structure and no siege object of type 2.
+int CGObjMob::IsEnemyInSiege(DWORD dwArg1)
+{
+    CGObjChar* pTarget = (CGObjChar*)dwArg1;
+    return pTarget->IsSiegeStruct() != 1 && pTarget->IsSiegeObjectType2() != 1 &&
+           CGObjMob::IsEnemyDefault(dwArg1);
+}
+
+// CGObjCOS::vf356 (0x529AE0): not the owner.
+int CGObjCOS::IsEnemyDefault(DWORD dwArg1)
+{
+    int nResult = CGObjChar::IsEnemyDefault(dwArg1);
+    if (nResult)
+        return m_pOwner != (CGObjChar*)dwArg1;
+    return nResult;
+}
+
+// CGObjCOS::vf357 (0x52CAD0): slot 356's body; NULL is asserted.
+int CGObjCOS::IsEnemyInSiege(DWORD dwArg1)
+{
+    if (dwArg1)
+        return CGObjCOS::IsEnemyDefault(dwArg1);
+    BSAssertFail();
+    return 0;
+}
+
+// CGObjCOS_Mercenary::vf356 / vf357 (0x529AA0 / 0x52CAC0): no mercenary whose command source is
+// of kind 9.
+int CGObjCOS_Mercenary::IsEnemyDefault(DWORD dwArg1)
+{
+    CGObjChar* pTarget = (CGObjChar*)dwArg1;
+    return CGObjCOS::IsEnemyDefault(dwArg1) &&
+           (pTarget->IsMercenary() != 1 || CmdSource_GetKind(pTarget->m_pCmdSource) != 9);
+}
+
+int CGObjCOS_Mercenary::IsEnemyInSiege(DWORD dwArg1)
+{
+    return CGObjCOS_Mercenary::IsEnemyDefault(dwArg1);
+}
+
+// CGObjSiegeStruct::vf357 (0x52CD50): only during a siege, no siege object or structure.
+int CGObjSiegeStruct::IsEnemyInSiege(DWORD dwArg1)
+{
+    CGObjChar* pTarget = (CGObjChar*)dwArg1;
+    if (!SiegeFortressMgr_IsSiegeRunning(GetSingleton_CSiegeFortressMgr()))
+        return 0;
+    if (pTarget->IsSiegeObject() || pTarget->IsSiegeStruct())
+        return 0;
+    return CGObjChar::IsEnemyDefault(dwArg1) != 0;
+}
+
+// CGObjSiegeObject::vf357 (0x52CAF0): the members of the owner guild and of its alliance are
+// friends. During a siege: players, COS (for the owner) and the siege objects of other guilds;
+// outside: only players of a hostile guild or in the murderer state (byte 0x0C 2).
+int CGObjSiegeObject::IsEnemyInSiege(DWORD dwArg1)
+{
+    CGObjChar* pTarget = (CGObjChar*)dwArg1;
+    if (SiegeFortressMgr_IsSiegeRunning(GetSingleton_CSiegeFortressMgr()))
+    {
+        if (!CGObjChar::IsEnemyDefault(dwArg1))
+            return 0;
+        GetSingleton_CGuildManager();
+        CGuild* pGuild = FindOwnerGuild(GetOwnerGuildID());
+        if (!pGuild)
+        {
+            BSAssertFail();
+            return 0;
+        }
+        if (pTarget->IsPC())
+        {
+            DWORD dwGuildID = Guild_GetID(pGuild);
+            if (dwGuildID == GObjPC_GetGuildID((CGObjPC*)pTarget))
+                return 0;
+            if (!Guild_GetAllianceID(pGuild))
+                return 1;
+            DWORD dwAllianceID = Guild_GetAllianceID(pGuild);
+            return GObjPC_GetAllianceID((CGObjPC*)pTarget) != dwAllianceID;
+        }
+        if (pTarget->IsCOS())
+        {
+            CGObjPC* pOwner = (CGObjPC*)COSOwnerOf(pTarget);
+            DWORD dwGuildID = GObjPC_GetGuildID(pOwner);
+            if (Guild_GetID(pGuild) == dwGuildID)
+                return 0;
+            if (!Guild_GetAllianceID(pGuild))
+                return 1;
+            DWORD dwAllianceID = GObjPC_GetAllianceID(pOwner);
+            return dwAllianceID != Guild_GetAllianceID(pGuild);
+        }
+        if (pTarget->IsSiegeObject())
+        {
+            CGObjSiegeObject* pObject = (CGObjSiegeObject*)pTarget;
+            DWORD dwGuildID = pObject->GetOwnerGuildID();
+            if (Guild_GetID(pGuild) == dwGuildID)
+                return 0;
+            CGuild* pOtherGuild = FindOwnerGuild(pObject->GetOwnerGuildID());
+            if (!pOtherGuild)
+                return 0;
+            if (!Guild_GetAllianceID(pGuild))
+                return 1;
+            DWORD dwAllianceID = Guild_GetAllianceID(pOtherGuild);
+            return Guild_GetAllianceID(pGuild) != dwAllianceID;
+        }
+        return 1;
+    }
+    if (!GetOwnerGuildID())
+        return 0;
+    GetSingleton_CGuildManager();
+    CGuild* pGuild = FindOwnerGuild(GetOwnerGuildID());
+    if (!pGuild)
+    {
+        BSAssertFail();
+        return 0;
+    }
+    if (!pTarget->IsPC())
+        return 0;
+    DWORD dwGuildID = Guild_GetID(pGuild);
+    if (dwGuildID == GObjPC_GetGuildID((CGObjPC*)pTarget))
+        return 0;
+    if (Guild_GetAllianceID(pGuild))
+    {
+        DWORD dwAllianceID = Guild_GetAllianceID(pGuild);
+        if (GObjPC_GetAllianceID((CGObjPC*)pTarget) == dwAllianceID)
+            return 0;
+    }
+    if (pTarget->m_pLifeState[0x0C] == 2)
+        return 1;
+    return ((CGuildCommon*)pGuild)->IsHostileGuild(GObjPC_GetGuildID((CGObjPC*)pTarget)) == 1;
+}
+
+// ---------------------------------------------------------------------------------------------
+// The attack check slots (394 default, 395 siege, 396 battle arena): may the character attack
+// the target. nArg1 the target, nArg2 the flags (bit 0: no PK, bit 1: no murder), nArg3 the
+// WORD error out (GObjCombat.h).
+
+// The body mode test of the checks: either side in a safe body mode (the character 2, the
+// target 2 .. 4).
+BOOL GObjChar_IsSafeBodyMode(CGObjChar* pChar, CGObjChar* pTarget)
+{
+    return pChar->GetBodyMode() == 2 || pTarget->GetBodyMode() == 2 ||
+           pTarget->GetBodyMode() == 3 || pTarget->GetBodyMode() == 4;
+}
+
+namespace
+{
+
+BOOL Refuse(WORD* pwError, WORD wError)
+{
+    *pwError = wError;
+    return 0;
+}
+
+} // namespace
+
+BOOL TypeID_Is1_2_3_7(const WORD* pwTypeID)
+{
+    return RefTypeID_Is(*pwTypeID, 1, 1, 2, 3, 7);
+}
+
+// CGObjChar::vf394 (0x5291D0, also NPCs): no skill object, silk pet or COS 1-2-3-7, no safe body
+// mode; a target of body mode 6 / 7 only when its skill block allows the character; two
+// players of one free battle team (5: none) are friends; a COS in a safe body mode of its owner
+// is refused.
+int CGObjChar::CheckAttackableDefault(int nArg1, int nArg2, int nArg3)
+{
+    CGObjChar* pTarget = (CGObjChar*)nArg1;
+    WORD* pwError = (WORD*)nArg3;
+    *pwError = 0;
+    if (!pTarget || pTarget == this || pTarget->IsSkillObject() || pTarget->IsSilkPet())
+        return Refuse(pwError, 0x3006);
+    WORD wTypeID;
+    if (TypeID_Is1_2_3_7(pTarget->GetTID(&wTypeID)))
+        return Refuse(pwError, 0x3006);
+    if (GObjChar_IsSafeBodyMode(this, pTarget))
+        return Refuse(pwError, 0x3020);
+    if (pTarget->GetBodyMode() == 7 || pTarget->GetBodyMode() == 6)
+    {
+        // The test of the skill block's address (a pointer adjustment of the original).
+        CGCharSkillBlock* pBlock = &pTarget->m_SkillBlock;
+        if (!pBlock)
+            return Refuse(pwError, 0x3009);
+        if (!pBlock->IsIncompatibleWith(this))                          // sub_59E130
+            return Refuse(pwError, 0x3006);
+    }
+    if (pTarget->IsPC() && IsPC() && GObjPC_IsInFreeBattleTeam((CGObjPC*)this))
+    {
+        BYTE byTeam = ((CGObjPC*)this)->m_byFreeBattleTeam;
+        if (byTeam != 5 && byTeam == ((CGObjPC*)pTarget)->m_byFreeBattleTeam)
+            return Refuse(pwError, 0x3020);
+    }
+    if (pTarget->IsCOS())
+    {
+        CGObjChar* pOwner = COSOwnerOf(pTarget);
+        if (pOwner)
+        {
+            BYTE byMode = pOwner->GetBodyMode();
+            if (byMode == 2 || byMode == 3 || byMode == 4)
+                return Refuse(pwError, 0x3020);
+            // The target is a COS here, so its IsPC is never TRUE (and the team test is the
+            // opposite of the one above).
+            if (pOwner->IsPC() && pTarget->IsPC() && GObjPC_IsInFreeBattleTeam((CGObjPC*)pOwner))
+            {
+                BYTE byTeam = ((CGObjPC*)pOwner)->m_byFreeBattleTeam;
+                if (byTeam != 5 && byTeam != ((CGObjPC*)pTarget)->m_byFreeBattleTeam)
+                    return Refuse(pwError, 0x3020);
+            }
+        }
+    }
+    return 1;
+}
+
+// CGObjChar::vf395 (0x52BF80): a jump to slot 394's body.
+int CGObjChar::CheckAttackableInSiege(int nArg1, int nArg2, int nArg3)
+{
+    return CGObjChar::CheckAttackableDefault(nArg1, nArg2, nArg3);
+}
+
+// CGObjChar::vf396 (0x528D70, every class): in an arena world (sub_667700), in sight (0x3010),
+// no NPC NPC, and the two are enemies in the arena.
+int CGObjChar::CheckAttackableInBattleArena(int nArg1, int nArg2, int nArg3)
+{
+    CGObjChar* pTarget = (CGObjChar*)nArg1;
+    WORD* pwError = (WORD*)nArg3;
+    if (!pTarget)
+        return Refuse(pwError, 0x3006);
+    CBattleArenaManager* pMgr = GetSingleton_CBattleArenaManager();
+    GOBJ_POSITION pos;
+    if (!BattleArenaManager_Sub667700(pMgr, (const DWORD*)pTarget->GetWorldID(&pos)))
+        return Refuse(pwError, 0x3006);
+    if (GObjChar_IsSafeBodyMode(this, pTarget))
+        return Refuse(pwError, 0x3020);
+    if (!GameObjIDAllocator_CanSee(g_pCC387C, (GOBJ_PLACE*)&m_WorldContext.m_dw08,
+                                   (GOBJ_PLACE*)&pTarget->m_WorldContext.m_dw08, 0))
+        return Refuse(pwError, 0x3010);
+    if (pTarget->IsNPCNPC())
+        return Refuse(pwError, 0x3006);
+    if (BattleArenaManager_Sub669C80(pTarget, this, GetSingleton_CBattleArenaManager()))
+        return 1;
+    return Refuse(pwError, 0x3006);
+}
+
+// CGObjMob::vf394 (0x529110): no player of slot 360, a hunter monster spares traders, a thief
+// monster thieves; a monster attacks a monster only when one of them is under status 16.
+int CGObjMob::CheckAttackableDefault(int nArg1, int nArg2, int nArg3)
+{
+    CGObjChar* pTarget = (CGObjChar*)nArg1;
+    if (!CGObjChar::CheckAttackableDefault(nArg1, nArg2, nArg3) ||
+        (pTarget->IsPC() && pTarget->m_SkillBlock.m_dw214) ||
+        (IsHunterMonster() == 1 && pTarget->IsTraderSideJob() == 1) ||
+        (IsThiefMonster() == 1 && pTarget->IsThiefSideJob() == 1))
+        return 0;
+    if (!(m_AbnormalStatus.m_dwMask & 0x10000) && pTarget->IsMonster() &&
+        !(pTarget->m_AbnormalStatus.m_dwMask & 0x10000))
+        return Refuse((WORD*)nArg3, 0x3006);
+    return 1;
+}
+
+// CGObjMob::vf395 (0x52BF20): no siege structure and no siege object of type 2.
+int CGObjMob::CheckAttackableInSiege(int nArg1, int nArg2, int nArg3)
+{
+    CGObjChar* pTarget = (CGObjChar*)nArg1;
+    if (pTarget->IsSiegeStruct() != 1 && pTarget->IsSiegeObjectType2() != 1)
+        return CGObjMob::CheckAttackableDefault(nArg1, nArg2, nArg3);
+    return Refuse((WORD*)nArg3, 0x3006);
+}
+
+// CGObjCOS::vf394 (0x528F40): the owner's check (slot 394); a refusal goes to the command source
+// (event 19) and a gold pet tells its owner (0xB0C5 {2, 2, 0x3009, game ID}).
+int CGObjCOS::CheckAttackableDefault(int nArg1, int nArg2, int nArg3)
+{
+    CGObjChar* pTarget = (CGObjChar*)nArg1;
+    WORD* pwError = (WORD*)nArg3;
+    if (!m_pOwner || !pTarget)
+        return Refuse(pwError, 0x3006);
+    if (GObjChar_IsSafeBodyMode(this, pTarget))
+        return Refuse(pwError, 0x3020);
+    BYTE byTeam = ((CGObjPC*)m_pOwner)->m_byFreeBattleTeam;
+    if (pTarget->IsPC() && m_pOwner->IsPC() && GObjPC_IsInFreeBattleTeam((CGObjPC*)m_pOwner) &&
+        byTeam != 5 && byTeam == ((CGObjPC*)pTarget)->m_byFreeBattleTeam)
+        return Refuse(pwError, 0x3020);
+    if (m_pOwner->CheckAttackableDefault(nArg1, nArg2, nArg3))
+        return 1;
+    if (m_pCmdSource)
+        m_pCmdSource->OnEvent(19, (DWORD)pTarget, *pwError);
+    if (IsGoldPet())
+    {
+        CMsg* pMsg = m_pOwner->AllocMsgForPeer(0xB0C5);
+        BYTE byResult = 2;
+        BYTE byKind = 2;
+        WORD wError = 0x3009;
+        pMsg->WriteBytes(&byResult, 1);
+        pMsg->WriteBytes(&byKind, 1);
+        pMsg->WriteBytes(&wError, 2);
+        pMsg->WriteBytes(&m_dwGameID, 4);
+        m_pOwner->SendMsgToPeer(pMsg);
+    }
+    return 0;
+}
+
+// CGObjCOS::vf395 (0x52BDC0): a player or COS target must be in sight, then the owner's slot
+// 395; no siege structure otherwise (0x3045).
+int CGObjCOS::CheckAttackableInSiege(int nArg1, int nArg2, int nArg3)
+{
+    CGObjChar* pTarget = (CGObjChar*)nArg1;
+    WORD* pwError = (WORD*)nArg3;
+    if (!m_pOwner || !pTarget)
+        return Refuse(pwError, 0x3006);
+    if (GObjChar_IsSafeBodyMode(this, pTarget))
+        return Refuse(pwError, 0x3020);
+    if (!pTarget->IsPC() && !pTarget->IsCOS())
+    {
+        if (pTarget->IsSiegeStruct())
+            return Refuse(pwError, 0x3045);
+    }
+    else if (!GameObjIDAllocator_CanSee(g_pCC387C, (GOBJ_PLACE*)&m_WorldContext.m_dw08,
+                                        (GOBJ_PLACE*)&pTarget->m_WorldContext.m_dw08, 1))
+    {
+        // BUG(GS-894): out of sight is refused without an error code (*pwError is left).
+        if (m_pCmdSource)
+            m_pCmdSource->OnEvent(19, (DWORD)pTarget, *pwError);
+        return 0;
+    }
+    if (m_pOwner->CheckAttackableInSiege(nArg1, nArg2, nArg3))
+        return 1;
+    if (m_pCmdSource)
+        m_pCmdSource->OnEvent(19, (DWORD)pTarget, *pwError);
+    return 0;
+}
+
+// CGObjSiegeStruct::vf395 (0x52C500): only during a siege (0x3043); a structure without an owner
+// guild may be attacked by anyone; the owner guild, its alliance and their COS may not (0x303C).
+int CGObjSiegeStruct::CheckAttackableInSiege(int nArg1, int nArg2, int nArg3)
+{
+    CGObjChar* pTarget = (CGObjChar*)nArg1;
+    WORD* pwError = (WORD*)nArg3;
+    if (!SiegeFortressMgr_IsSiegeRunning(GetSingleton_CSiegeFortressMgr()))
+        return Refuse(pwError, 0x3043);
+    if (!GetOwnerGuildID())
+        return 1;
+    GetSingleton_CGuildManager();
+    CGuild* pGuild = FindOwnerGuild(GetOwnerGuildID());
+    if (!pGuild)
+    {
+        BSAssertFail();
+        return Refuse(pwError, 0x3042);
+    }
+    if (pTarget->IsPC())
+    {
+        if (GObjChar_IsSafeBodyMode(this, pTarget))
+            return Refuse(pwError, 0x3020);
+        DWORD dwGuildID = GetOwnerGuildID();
+        if (GObjPC_GetGuildID((CGObjPC*)pTarget) == dwGuildID)
+            return Refuse(pwError, 0x303C);
+        if (!GObjPC_GetAllianceID((CGObjPC*)pTarget))
+            return 1;
+        DWORD dwAllianceID = Guild_GetAllianceID(pGuild);
+        if (GObjPC_GetAllianceID((CGObjPC*)pTarget) == dwAllianceID)
+            return Refuse(pwError, 0x303C);
+        return 1;
+    }
+    if (pTarget->IsCOS())
+    {
+        CGObjPC* pOwner = (CGObjPC*)COSOwnerOf(pTarget);
+        DWORD dwGuildID = GetOwnerGuildID();
+        if (GObjPC_GetGuildID(pOwner) == dwGuildID)
+            return Refuse(pwError, 0x303C);
+        if (!GObjPC_GetAllianceID(pOwner))
+            return 1;
+        DWORD dwAllianceID = GObjPC_GetAllianceID(pOwner);
+        if (dwAllianceID == Guild_GetAllianceID(pGuild))
+            return Refuse(pwError, 0x303C);
+        return 1;
+    }
+    return 1;
+}
+
+// CGObjSiegeObject::vf395 (0x52C6A0): during a siege the owner guild and its alliance (and their
+// COS / siege objects) are friends, players and COS must be in sight unless the object is of
+// type 2, and siege structures are refused (0x3042). Outside a siege only players of a hostile
+// guild or in the murderer state; *pwError is 0x3042 on those paths, also when they succeed.
+int CGObjSiegeObject::CheckAttackableInSiege(int nArg1, int nArg2, int nArg3)
+{
+    CGObjChar* pTarget = (CGObjChar*)nArg1;
+    WORD* pwError = (WORD*)nArg3;
+    if (SiegeFortressMgr_IsSiegeRunning(GetSingleton_CSiegeFortressMgr()))
+    {
+        if (!GetOwnerGuildID())
+            return 1;
+        GetSingleton_CGuildManager();
+        CGuild* pGuild = FindOwnerGuild(GetOwnerGuildID());
+        if (!pGuild)
+        {
+            BSAssertFail();
+            return Refuse(pwError, 0x3042);
+        }
+        if (pTarget->IsPC())
+        {
+            if (GObjChar_IsSafeBodyMode(this, pTarget))
+                return Refuse(pwError, 0x3020);
+            if (!IsSiegeObjectType2() &&
+                !GameObjIDAllocator_CanSee(g_pCC387C, (GOBJ_PLACE*)&m_WorldContext.m_dw08,
+                                           (GOBJ_PLACE*)&pTarget->m_WorldContext.m_dw08, 1))
+                return Refuse(pwError, 0x3042);
+            DWORD dwGuildID = Guild_GetID(pGuild);
+            if (dwGuildID == GObjPC_GetGuildID((CGObjPC*)pTarget))
+                return Refuse(pwError, 0x303C);
+            if (!Guild_GetAllianceID(pGuild))
+                return 1;
+            DWORD dwAllianceID = Guild_GetAllianceID(pGuild);
+            if (GObjPC_GetAllianceID((CGObjPC*)pTarget) != dwAllianceID)
+                return 1;
+            return Refuse(pwError, 0x303C);
+        }
+        if (pTarget->IsCOS())
+        {
+            if (!IsSiegeObjectType2() &&
+                !GameObjIDAllocator_CanSee(g_pCC387C, (GOBJ_PLACE*)&m_WorldContext.m_dw08,
+                                           (GOBJ_PLACE*)&pTarget->m_WorldContext.m_dw08, 1))
+                return Refuse(pwError, 0x3042);
+            CGObjPC* pOwner = (CGObjPC*)COSOwnerOf(pTarget);
+            DWORD dwGuildID = GObjPC_GetGuildID(pOwner);
+            if (Guild_GetID(pGuild) == dwGuildID)
+                return Refuse(pwError, 0x303C);
+            if (!Guild_GetAllianceID(pGuild))
+                return 1;
+            DWORD dwAllianceID = GObjPC_GetAllianceID(pOwner);
+            if (dwAllianceID != Guild_GetAllianceID(pGuild))
+                return 1;
+            return Refuse(pwError, 0x303C);
+        }
+        if (pTarget->IsSiegeObject())
+        {
+            CGObjSiegeObject* pObject = (CGObjSiegeObject*)pTarget;
+            if (pObject->IsSiegeObjectType2())
+                return Refuse(pwError, 0x3042);
+            DWORD dwGuildID = pObject->GetOwnerGuildID();
+            if (Guild_GetID(pGuild) == dwGuildID)
+                return Refuse(pwError, 0x303C);
+            CGuild* pOtherGuild = FindOwnerGuild(pObject->GetOwnerGuildID());
+            if (!pOtherGuild)
+            {
+                BSAssertFail();
+                return Refuse(pwError, 0x3042);
+            }
+            if (!Guild_GetAllianceID(pGuild))
+                return 1;
+            DWORD dwAllianceID = Guild_GetAllianceID(pOtherGuild);
+            if (Guild_GetAllianceID(pGuild) != dwAllianceID)
+                return 1;
+            return Refuse(pwError, 0x303C);
+        }
+        if (pTarget->IsSiegeStruct())
+            return Refuse(pwError, 0x3042);
+        return 1;
+    }
+    if (!GetOwnerGuildID())
+        return Refuse(pwError, 0x3043);
+    GetSingleton_CGuildManager();
+    CGuild* pGuild = FindOwnerGuild(GetOwnerGuildID());
+    if (!pGuild)
+    {
+        BSAssertFail();
+        return Refuse(pwError, 0x3042);
+    }
+    if (!pTarget->IsPC())
+        return Refuse(pwError, 0x3043);
+    *pwError = 0x3042;
+    DWORD dwGuildID = Guild_GetID(pGuild);
+    if (dwGuildID == GObjPC_GetGuildID((CGObjPC*)pTarget))
+        return 0;
+    if (Guild_GetAllianceID(pGuild))
+    {
+        DWORD dwAllianceID = Guild_GetAllianceID(pGuild);
+        if (GObjPC_GetAllianceID((CGObjPC*)pTarget) == dwAllianceID)
+            return 0;
+    }
+    if (pTarget->m_pLifeState[0x0C] == 2)
+        return 1;
+    if (((CGuildCommon*)pGuild)->IsHostileGuild(GObjPC_GetGuildID((CGObjPC*)pTarget)) == 1)
+        return 1;
+    return Refuse(pwError, 0x3043);
 }
