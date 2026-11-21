@@ -60,3 +60,8 @@ void GObjPC_SendFortressInfoC(CGObjPC* pPC, DWORD dwFortress);      // sub_4E075
 // GObjPC_Buffs.cpp: sub_4E4410 (player in esi, kind pushed; CGObjPC::vf391): the camp buff of
 // slot 0 of the member (kind 1 while minutes are left, 7 when it expired).
 void GObjPC_Sub4E4410(CGObjPC* pPC, BYTE byKind);
+
+// GObjPC_Inventory.cpp
+BOOL __stdcall GObjPC_HasExInventoryQuest(CGObjPC* pPC);            // sub_4E13B0
+BOOL GObjPC_SendChest(CGObjPC* pPC);                                // sub_4E1B70
+BOOL GObjPC_SendGuildChest(CGObjPC* pPC);                           // sub_4E1CB0

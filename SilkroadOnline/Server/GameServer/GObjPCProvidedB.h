@@ -4,6 +4,7 @@
 #include <windows.h>
 #include <sql.h>
 #include <sqlext.h>
+#include <string>
 
 class CByteStream;
 class CGameWorldMgr;
@@ -38,6 +39,20 @@ void COSManager_SpawnLoaded(CGObjPC_COSManager* pMgr);
 // stamp to the local time now (GS38 GObjPCRecord.h).
 LONG Timestamp_GetSpanToNow(int nUnit, const TIMESTAMP_STRUCT* pFrom);
 
+// sub_4F9380 (__fastcall, reference data in edx; sub_4E13B0): the ID of the quest with the code
+// name, 0 when there is none (GS38 GObjPCRecord.h).
+class CGameReferenceData;
+DWORD GameRefData_FindQuestID(CGameReferenceData* pRef, const std::string* pstrCodeName);
+
+// ---------------------------------------------------------------------------------------------
+// Provided by GS56 (CGObjPC_QuestManager; GS36 GObjPC_Calls.h has the same names)
+
+class CGObjPC_QuestManager;
+// sub_570C90 (ID in eax, manager pushed): the status of the quest.
+BYTE QuestMgr_GetQuestStatus(DWORD dwQuestID, CGObjPC_QuestManager* pMgr);
+// sub_5713D0 (ID in eax, manager pushed)
+WORD QuestMgr_GetAchievementCount(DWORD dwQuestID, CGObjPC_QuestManager* pMgr);
+
 // ---------------------------------------------------------------------------------------------
 // Provided by the guild part (CGuild, CGuildManager, the alliance)
 
@@ -55,6 +70,8 @@ inline BYTE Guild_GetByte44(CGuild* pGuild)
 void* GuildManager_FindAlliance(CGuildManager* pMgr, DWORD dwAllianceID);
 // sub_5B8EB0 (message in ebx, alliance in edi): the alliance into the message.
 void Alliance_WriteToMsg(CMsg* pMsg, void* pAlliance);
+// sub_5C4BA0 (member in eax; sub_4E1AD0): the slots of the guild chest of the member's guild.
+int GuildMember_GetGuildChestSize(void* pGuildMember);
 // The data buffer 0xC66A00 that g_PCDataStream (0xCD3A80) attaches to; its +08 / +0C are
 // cleared before the attach.
 extern GAME_DATA_BUFFER g_PCDataBuffer;
