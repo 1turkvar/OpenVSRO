@@ -441,3 +441,5 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [GS-931](GS-931.md) | SR_GameServer regions | crash | CRgnObject::CollectBlocks checks cell index <= block count; index == count throws out_of_range |
 | [GS-950](GS-950.md) | SR_GameServer regions | minor | CWorldMap::Release deletes the regions only for world 1; every other world's regions leak |
 | [GS-951](GS-951.md) | SR_GameServer AI | crash | AI::CTactics::Update logs m_pRef->TacticsID when the owner is NULL, and m_pRef is NULL then too |
+| [GS-970](GS-970.md) | SR_GameServer AI | crash | AI::CTactics::MoveInDungeon asserts a NULL portal point, then reads it |
+| [GS-971](GS-971.md) | SR_GameServer AI | minor | AI::CTactics::GetWanderDirection uses the Z component of the owner's direction as its angle |
