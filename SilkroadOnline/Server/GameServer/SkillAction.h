@@ -126,3 +126,5 @@ BYTE* SkillPlace_New();
 // sub_64C700 (the cool times of a player at +0x1F40 in ecx, skill in edx): the reuse delay
 // starts.
 void GObjPC_StartCoolTime(BYTE* pCoolTimes, const CSkillData* pSkill);
+// sub_5AA2D0: a flight block (+8 the start tick, +0xC the flight time) from its pool.
+BYTE* SkillFlight_New();

@@ -224,7 +224,7 @@ int __cdecl CheckSkillPreEngageCondition(int nEvent, CGObjChar* pChar, CSkillAct
         if (pObj->IsPC())
         {
             DWORD& dwMP = ParamDword(SkillAction_Params(pAction), 0x14);
-            dwMP = (int)(pObj->GetParam(0x8D) / 100.0 * (double)dwMP);
+            dwMP = (DWORD)(__int64)(pObj->GetParam(0x8D) / 100.0 * (double)dwMP);
         }
         static const int s_anMPReduce[] = { SKILLPTR_GET_WIMD, SKILLPTR_GET_BDMD,
                                             SKILLPTR_GET_HLMD };
@@ -237,17 +237,18 @@ int __cdecl CheckSkillPreEngageCondition(int nEvent, CGObjChar* pChar, CSkillAct
             if (!pParam)
                 continue;
             DWORD& dwMP = ParamDword(SkillAction_Params(pAction), 0x14);
-            dwMP = (int)((1.0 - (double)pParam[1] / 100.0) * (double)dwMP);
+            dwMP = (DWORD)(__int64)((1.0 - (double)pParam[1] / 100.0) * (double)dwMP);
         }
         if (*(DWORD*)(pBlock + 0x2F8) && pObj->IsPC())
         {
-            float fChance = pChar->m_Param.GetValue(0xC4);
+            double dChance = pChar->m_Param.GetValue(0xC4);
             int nRoll = rand() % 100;
-            if ((float)nRoll < fChance)
+            if ((double)nRoll < dChance)
             {
                 DWORD& dwMP = ParamDword(SkillAction_Params(pAction), 0x14);
-                float fMP = (float)(double)dwMP;
-                dwMP = (int)(fMP - pChar->m_Param.GetValue(0xC5) / 100.0 * (double)dwMP);
+                double dMP = (double)dwMP;
+                dwMP = (DWORD)(__int64)(dMP - pChar->m_Param.GetValue(0xC5) / 100.0
+                                               * (double)dwMP);
             }
         }
         if (!pRow->Action_CastingTime)
