@@ -1,0 +1,103 @@
+#include "GameServer/BasicQuest.h"
+
+#include <map>
+
+namespace
+{
+
+template <class T>
+inline T& BasicQuest_Member(CBasicQuest* pQuest, DWORD dwOffset)
+{
+    return *(T*)((BYTE*)pQuest + dwOffset);
+}
+
+inline void* BasicQuest_Slot(CBasicQuest* pQuest, int nSlot)
+{
+    return (*(void***)pQuest)[nSlot];
+}
+
+typedef int (__thiscall* PFN_SLOT_1)(CBasicQuest*, DWORD);
+typedef int (__thiscall* PFN_SLOT_2)(CBasicQuest*, DWORD, DWORD);
+
+} // namespace
+
+// Obj::SetField_0x56C (0x927A40)
+CBasicQuest* BasicQuest_Set56C(CBasicQuest* pQuest, BYTE byValue)
+{
+    BasicQuest_Member<BYTE>(pQuest, 0x56C) = byValue;
+    return pQuest;
+}
+
+// Obj::SetField_0x484 (0x927A50)
+CBasicQuest* BasicQuest_Set484(CBasicQuest* pQuest, DWORD dwValue)
+{
+    BasicQuest_Member<DWORD>(pQuest, 0x484) = dwValue;
+    return pQuest;
+}
+
+// Obj::GetField_0x48C (0x9286D0)
+DWORD BasicQuest_Get48C(CBasicQuest* pQuest)
+{
+    return BasicQuest_Member<DWORD>(pQuest, 0x48C);
+}
+
+// sub_9286E0
+void BasicQuest_Sub9286E0(DWORD dwValue, CBasicQuest* pQuest)
+{
+    ((PFN_SLOT_1)BasicQuest_Slot(pQuest, 57))(pQuest, dwValue);
+    std::map<BYTE, DWORD>& values = BasicQuest_Member<std::map<BYTE, DWORD> >(pQuest, 0x3FC);
+    values.insert(std::map<BYTE, DWORD>::value_type(BasicQuest_Member<BYTE>(pQuest, 0x495),
+                                                    dwValue));
+}
+
+// sub_928720
+int BasicQuest_CallSlot93(CBasicQuest* pQuest, DWORD dwValue)
+{
+    return ((PFN_SLOT_2)BasicQuest_Slot(pQuest, 93))(pQuest, dwValue, 1);
+}
+
+// sub_928730
+BASIC_QUEST_570* BasicQuest_Get570(BASIC_QUEST_570* pOut, CBasicQuest* pQuest)
+{
+    *pOut = BasicQuest_Member<BASIC_QUEST_570>(pQuest, 0x570);
+    return pOut;
+}
+
+// sub_928740
+CBasicQuest* BasicQuest_Set570(CBasicQuest* pQuest, WORD wValue)
+{
+    BASIC_QUEST_570& value = BasicQuest_Member<BASIC_QUEST_570>(pQuest, 0x570);
+    value.wValue = wValue;
+    value.wSet = 1;
+    return pQuest;
+}
+
+// sub_928760: the arguments go to the slot in the other order.
+int BasicQuest_CallSlot70(CBasicQuest* pQuest, DWORD dwFirst, DWORD dwSecond)
+{
+    return ((PFN_SLOT_2)BasicQuest_Slot(pQuest, 70))(pQuest, dwSecond, dwFirst);
+}
+
+// sub_928780
+int BasicQuest_CallSlot59(CBasicQuest* pQuest, DWORD dwValue)
+{
+    return ((PFN_SLOT_1)BasicQuest_Slot(pQuest, 59))(pQuest, dwValue);
+}
+
+// sub_928790
+int BasicQuest_CallSlot63(CBasicQuest* pQuest, DWORD dwValue)
+{
+    return ((PFN_SLOT_2)BasicQuest_Slot(pQuest, 63))(pQuest, dwValue, 0);
+}
+
+// Obj::GetField_0x308 (0x9287A0)
+DWORD BasicQuest_Get308(CBasicQuest* pQuest)
+{
+    return BasicQuest_Member<DWORD>(pQuest, 0x308);
+}
+
+// Obj::GetField_0x300 (0x9287B0)
+DWORD BasicQuest_Get300(CBasicQuest* pQuest)
+{
+    return BasicQuest_Member<DWORD>(pQuest, 0x300);
+}

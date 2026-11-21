@@ -86,3 +86,9 @@ C_ASSERT(FIELD_OFFSET(CGObjStruct, m_byLifeState) == 0x15C);
 C_ASSERT(FIELD_OFFSET(CGObjStruct, m_by15E) == 0x15E);
 C_ASSERT(FIELD_OFFSET(CGObjStruct, m_strName) == 0x168);
 C_ASSERT(sizeof(CGObjStruct) == 0x184);
+
+// sub_64A890 (__stdcall; sub_64A740, the closing of the Roc world): the first structure of the
+// class link (slot 17 IsStruct) whose world ID (slot 5, as a DWORD) is dwWorldID and whose code
+// name (slot 58) equals strCodeName (case-insensitive) loses its custom teleport (slot 296).
+// TRUE when one was found.
+BOOL GObjStruct_DetachTeleportByCodeName(DWORD dwWorldID, const std::string& strCodeName);

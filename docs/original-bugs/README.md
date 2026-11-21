@@ -479,3 +479,4 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [GS-1193](GS-1193.md) | SR_GameServer skills | crash | An unknown Basic_ChainCode makes SkillSystem_Initialize write through NULL |
 | [GS-1194](GS-1194.md) | SR_GameServer skills | crash | The PK loop of CheckSkillPreEngageCondition calls IsPC on a target that left |
 | [GS-1210](GS-1210.md) | SR_GameServer skills | crash | The damage share of a link reads the skill and its 'lkag' value without a NULL check |
+| [GS-1250](GS-1250.md) | SR_GameServer Roc world | crash | The Roc notice to the shard manager releases its packet a second time after MainProcess_SendToShardManager |

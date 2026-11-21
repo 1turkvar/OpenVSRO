@@ -52,3 +52,20 @@ BOOL GameReferenceData_HasA0CValue(CGameReferenceData* pRef, DWORD dwValue, DWOR
 // key, 0 when the list is not longer than byIndex.
 typedef stdext::hash_map<std::string, std::vector<DWORD>*> RefValueListMap;
 DWORD RefValueListMap_Get(const std::string& strKey, RefValueListMap* pMap, BYTE byIndex);
+
+// The siege lookups of the reference data (chunk 3).
+
+// sub_63BBC0 (reference data in edx, fortress ID and name pushed; sub_633910, sub_633C40): the
+// siege fortress of the ID in the vector +0x9FC has the request NPC (RequestNPCName128, compared
+// without case) strName.
+BOOL GameReferenceData_IsFortressRequestNPC(CGameReferenceData* pRef, DWORD dwFortressID,
+                                            const std::string& strName);
+// sub_63BCA0 (reference data in eax, RefItemID in esi, fortress ID pushed; sub_632660,
+// sub_632A50): the item forge entry of the fortress (multimap +0xA18) whose RefItemID (+8) is
+// dwRefItemID, NULL without one.
+const BYTE* GameReferenceData_FindItemForge(CGameReferenceData* pRef, DWORD dwRefItemID,
+                                            DWORD dwFortressID);
+// sub_63C1B0 (reference data in eax, skill ID in ebx; sub_62FE70): one of the bless buffs (map
+// +0xA5C) has the RefBlessBuffID (+0xC) dwRefBuffID. al is the result; the upper bits of eax
+// are those of the found entry pointer or of the map (what the binary leaves there).
+DWORD GameReferenceData_IsSiegeBlessBuff(CGameReferenceData* pRef, DWORD dwRefBuffID);

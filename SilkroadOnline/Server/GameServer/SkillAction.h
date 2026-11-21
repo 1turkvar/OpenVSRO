@@ -100,7 +100,7 @@ void SkillBlock_59E430(BYTE* pBlock, CSkillAction* pAction);
 
 // ---------------------------------------------------------------------------------------------
 // Provided by GS81: the manager 0xD6A9B4 (GetSingleton_D6A9B4, GameExtern.h). sub_6159E0
-// (manager in ecx, RefObjID in edx): 1 for a monster with a fixed damage; sub_615A20 (manager in
+// (Manager_D6A9B4.cpp; manager in ecx, RefObjID in edx): 1 for a monster with a fixed damage; sub_615A20 (manager in
 // ecx, RefObjID in esi): that damage.
 class CManager_D6A9B4;
 int Manager_D6A9B4_Sub6159E0(CManager_D6A9B4* pMgr, DWORD dwRefObjID);

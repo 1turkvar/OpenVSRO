@@ -184,3 +184,29 @@ DWORD CGObjStruct::GetDword164()
 {
     return m_dw164;
 }
+
+// sub_64A890
+BOOL GObjStruct_DetachTeleportByCodeName(DWORD dwWorldID, const std::string& strCodeName)
+{
+    typedef CClassLink<CGObjStruct> StructLink;
+    for (StructLink* pLink = StructLink::IterFirst(); pLink; pLink = StructLink::IterNext())
+    {
+        CGObjStruct* pStruct = (CGObjStruct*)((BYTE*)pLink - FIELD_OFFSET(CGObjStruct, m_Link));
+        if (!pStruct->IsStruct())
+            continue;
+        GOBJ_POSITION pos;
+        if (*(const DWORD*)pStruct->GetWorldID(&pos) != dwWorldID)
+            continue;
+        const char* pszName = strCodeName.c_str();
+        const char* pszCodeName = pStruct->GetCodeName();
+        int nNameLen = lstrlenA(pszName);
+        int nCodeNameLen = lstrlenA(pszCodeName);
+        if (CompareStringA(0x400, 0x10001, pszCodeName, nCodeNameLen, pszName, nNameLen) ==
+            CSTR_EQUAL)
+        {
+            pStruct->DetachCustomTeleportCapability();
+            return TRUE;
+        }
+    }
+    return FALSE;
+}

@@ -183,3 +183,48 @@ DWORD RefValueListMap_Get(const std::string& strKey, RefValueListMap* pMap, BYTE
         return 0;
     return pList->at(byIndex - 1);
 }
+
+// sub_63BBC0
+BOOL GameReferenceData_IsFortressRequestNPC(CGameReferenceData* pRef, DWORD dwFortressID,
+                                            const std::string& strName)
+{
+    RefVector& vec = RefData_Member<RefVector>(pRef, 0x9FC);
+    RefVector::iterator itEnd = vec.end();
+    for (RefVector::iterator it = vec.begin(); it != itEnd; ++it)
+    {
+        const BYTE* pFortress = *it;
+        if (*(const DWORD*)(pFortress + 4) != dwFortressID)
+            continue;
+        // RefSiegeFortress::RequestNPCName128 (+0xA0)
+        if (IsSameString(RefData_String(pFortress, 0xA0).c_str(), strName.c_str(), 0x10001))
+            return TRUE;
+    }
+    return FALSE;
+}
+
+// sub_63BCA0
+const BYTE* GameReferenceData_FindItemForge(CGameReferenceData* pRef, DWORD dwRefItemID,
+                                            DWORD dwFortressID)
+{
+    RefByIDMultiMap& forges = RefData_Member<RefByIDMultiMap>(pRef, 0xA18);
+    std::pair<RefByIDMultiMap::iterator, RefByIDMultiMap::iterator> range =
+        forges.equal_range(dwFortressID);
+    for (RefByIDMultiMap::iterator it = range.first; it != range.second; ++it)
+    {
+        if (*(const DWORD*)(it->second + 8) == dwRefItemID)
+            return it->second;
+    }
+    return NULL;
+}
+
+// sub_63C1B0
+DWORD GameReferenceData_IsSiegeBlessBuff(CGameReferenceData* pRef, DWORD dwRefBuffID)
+{
+    RefByIDMap& buffs = RefData_Member<RefByIDMap>(pRef, 0xA5C);
+    for (RefByIDMap::iterator it = buffs.begin(); it != buffs.end(); ++it)
+    {
+        if (*(const DWORD*)(it->second + 0xC) == dwRefBuffID)
+            return ((DWORD)(DWORD_PTR)it->second & ~0xFFu) | 1;
+    }
+    return (DWORD)(DWORD_PTR)&buffs & ~0xFFu;
+}

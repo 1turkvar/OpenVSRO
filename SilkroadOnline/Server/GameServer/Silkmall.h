@@ -35,3 +35,11 @@ C_ASSERT(sizeof(CSilkmall) == 0x10);
 
 // 0xCC41C0
 extern CSilkmall g_Silkmall;
+
+// ---------------------------------------------------------------------------------------------
+// The shops of the game's item mall (g_pSilkmall 0xD6A9E4, GameExtern.h; the shop class comes
+// with a later chunk)
+
+// sub_619AF0 (shop in eax; sub_619C10 = Silkmall_FindShopByNPC): slot 1 of the shop's object
+// +0x30 (the RefObjID of the shop's NPC), 0 without an object.
+DWORD SilkmallShop_GetNPCRefObjID(void* pShop);

@@ -188,9 +188,10 @@ CGEventDaemon* GObjMob_FindEventDaemon(CGObjMob* pMob);
 
 // ---------------------------------------------------------------------------------------------
 // Provided by GS88: the event handler objects (CEVENTHandler, vftable 0xB0456C, 0x24 bytes:
-// constructor GetTickCount_wrap_8 0x63CC30, destructor sub_63CC90, slot 1 0x63CCA0) and
-// sub_63D070 (kind in eax, event in ecx, handler in edi; handlers, list pushed): the handler
-// is added to the event of the handlers (pList NULL: the handlers' own list +0x28).
+// constructor GetTickCount_wrap_8 0x63CC30 and the timer helpers in EventHandlers.cpp,
+// destructor sub_63CC90, slot 1 0x63CCA0) and sub_63D070 (kind in eax, event in ecx, handler in
+// edi; handlers, list pushed): the handler is added to the event of the handlers (pList NULL:
+// the handlers' own list +0x28).
 
 class CEVENTHandler
 {
@@ -199,10 +200,19 @@ public:
     virtual ~CEVENTHandler();                               // 0 (sub_63CC90)
     virtual int Handle(CGameEventArg* pArg);                // 1 (0x63CCA0)
 
+    // GetTickCount_wrap_9 (handler in esi; the timer handlers of the Roc top world and the
+    // quest NPCs): the next fire time is now + dwDelay, then every dwInterval (0: once). Returns
+    // the next fire time.
+    DWORD SetTimer(DWORD dwDelay, DWORD dwInterval);
+    // GetTickCount_wrap_10 (handler in esi; sub_63D190): the tick is taken; TRUE without a
+    // fire time or when it passed (the next one is moved by the interval). al is the result;
+    // the upper bits of eax are those of the tick or the new fire time (see EventHandlers.cpp).
+    DWORD CheckTimer();
+
 public:
     DWORD               m_dwTick;               // +04 GetTickCount()
-    DWORD               m_dw08;                 // +08
-    DWORD               m_dw0C;                 // +0C
+    DWORD               m_dwNextTick;           // +08 0: no timer
+    DWORD               m_dwInterval;           // +0C 0: fires once
     DWORD               m_dwKind;               // +10 3
     DWORD               m_dwEvent;              // +14 32
     void*               m_pList;                // +18

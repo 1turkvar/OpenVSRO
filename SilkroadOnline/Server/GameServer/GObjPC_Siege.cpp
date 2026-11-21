@@ -175,7 +175,7 @@ void GObjPC_OnFortressTeleportReq(CGObjPC* pPC, CMsg* pMsg)
     if (!SiegeFortressMgr_Sub635370(AssertedSiegeMgr(), dwID, &wResult, pPC))
         goto refused;
     {
-        WORD wFortressID = SiegeFortressMgr_Sub6353A0(AssertedSiegeMgr(), dwID);
+        WORD wFortressID = (WORD)SiegeFortressMgr_Sub6353A0(AssertedSiegeMgr(), dwID);
         if (!wFortressID)
         {
             wResult = FORTRESS_ERROR_FORTRESS;

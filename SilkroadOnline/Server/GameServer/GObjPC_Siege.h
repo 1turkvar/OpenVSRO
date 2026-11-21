@@ -106,5 +106,6 @@ int SiegeFortressMgr_Sub634020(CSiegeFortressMgr* pMgr, CGObjPC* pPC, CMsg* pMsg
 // the fortress of the ID; FALSE with the error in *pwResult.
 BOOL SiegeFortressMgr_Sub635370(CSiegeFortressMgr* pMgr, DWORD dwID, WORD* pwResult,
                                 CGObjPC* pPC);
-// sub_6353A0 (ID in eax, manager pushed): the fortress ID of the ID, 0 without one.
-WORD SiegeFortressMgr_Sub6353A0(CSiegeFortressMgr* pMgr, DWORD dwID);
+// sub_6353A0 (ID in eax, manager pushed; SiegeFortress.cpp): the WORD +0x10 of the fortress of
+// the ID, 0 without one (ax; the upper half of eax is that of the fortress pointer).
+DWORD SiegeFortressMgr_Sub6353A0(CSiegeFortressMgr* pMgr, DWORD dwID);
