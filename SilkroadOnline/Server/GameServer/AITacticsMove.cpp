@@ -347,7 +347,7 @@ BYTE AI::CTactics::GetWanderDirection(float* pvDir, float* pfDist)
     int nSign = rand() % 2;
     int nDistance = rand() % 40;
     *pfDist = (float)((double)((nSign != 0 ? 1 : -1) * nDistance) + 85.0);
-    // +2C of the owner (the direction's Z) is taken as the angle.
+    // BUG(GS-971): the Z component of the owner's direction (+2C) is taken as its angle.
     float fBase = m_pOwner->m_vDir[2];
     int nDegree = abs(rand()) % 91 + 45;
     int nTurn = (rand() % 2 != 0) ? 1 : -1;
@@ -640,6 +640,7 @@ int AI::CTactics::MoveInDungeon(GOBJ_PLACE* pDest, GOBJ_PLACE* pPlace)
         {
             // In the portal cell: straight to the portal point.
             const float* pPoint = DungeonRegion_GetPoint(pRegion, pPortal[1], pPortal[2]);
+            // BUG(GS-970): a missing portal point is asserted, then read through NULL.
             if (!pPoint)
                 BSAssertFail();
             pDest->x = pPoint[0];
