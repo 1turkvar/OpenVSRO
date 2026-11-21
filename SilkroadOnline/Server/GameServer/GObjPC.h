@@ -10,6 +10,7 @@
 #include "GameServer/BuyBackList.h"
 #include "GameServer/ClientConfig.h"
 #include "GameServer/GObjChar.h"
+#include "GameServer/GObjPC_COSManager.h"
 #include "GameServer/GStorage.h"
 #include "GameServer/LogBuilder.h"          // GObjPCTokenMap (+0x22A4)
 #include "GameServer/OpenMarket.h"          // COpenMarketAgent (+0x21DC)
@@ -37,19 +38,7 @@ struct GOBJ_SERVICE_SET;
 // Provided by later parts: the member objects of CGObjPC that have no class yet. Each is the
 // size the constructor leaves for it; the owning part replaces the block with the class.
 
-// Provided by GS38: CGObjPC_COSManager (+0x1CE8, 0x70; ctor sub_4F9B50, dtor sub_4F9D10, the
-// deleting destructor CGObjPC_COSManager::vf00). The COS of the player (sub_4FBFD0 find by ID,
-// sub_4FC0C0 GObjPC_FindPetByID, sub_4FD760); +0x08 (player +0x1CF0) the 10 minute job, +0x30
-// (player +0x1D18) the ridden object.
-class CGObjPC_COSManager
-{
-public:
-    CGObjPC_COSManager();                       // sub_4F9B50
-    virtual ~CGObjPC_COSManager();              // sub_4F9D10
-
-    BYTE    m_ab04[0x6C];                       // +04
-};
-C_ASSERT(sizeof(CGObjPC_COSManager) == 0x70);
+// CGObjPC_COSManager (+0x1CE8, 0x70): GObjPC_COSManager.h (included above).
 
 // Provided by GS56: CGObjPC_QuestManager (+0x1D98, 0x50; ctor sub_56F290, dtor
 // CGObjPC_QuestManager::dtor).
@@ -649,10 +638,10 @@ void Msg_ReadStorageUpdate(CMsg* pMsg, STORAGE_UPDATE* pUpdate);
 // ---------------------------------------------------------------------------------------------
 // Provided by later parts: what GObjPC.cpp calls.
 
-// GS38: sub_4FBFD0 (manager in eax, ID pushed; CGObjPC::vf330 / vf375): the entry of the COS
-// with the ID (the COS at +0x0C), NULL when there is none; sub_4FD760 (manager in eax;
-// CGObjPC::vf189).
+// GS38 (GObjPC_COSManager.cpp): CGObjPC_COSManager::FindDataByCOSID (sub_4FBFD0) and
+// HasMercenary (sub_4FD760).
 void* COSManager_FindEntry(CGObjPC_COSManager* pMgr, DWORD dwID);
 int COSManager_Sub4FD760(CGObjPC_COSManager* pMgr);
-// GS38: sub_4F9980 (record in esi, the text by value).
+// GS38 (GObjPCRecord.cpp): sub_4F9980 (record in esi, the text by value): the NickName16 column
+// of the CInstancePC record.
 void Record_Sub4F9980(CInstanceObj* pRecord, std::string strText);
