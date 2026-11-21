@@ -5,6 +5,7 @@
 #include "ServerFramework/ServerDataExtern.h"   // LogPrintf
 #include "ServerCommon/RefRecords.h"            // RefClimateData
 #include "ServerCommon/ReferenceData.h"         // CReferenceData, RefRegionRow
+#include "GameServer/AINavDataManager.h"
 #include "GameServer/GameExtern.h"              // g_wGameServerIndex
 #include "GameServer/GameServerExtern.h"        // g_pMap, g_pGameWorldMgr, g_pGameReferenceData
 #include "GameServer/GameWorldExtern.h"         // g_pCC387C
@@ -148,9 +149,9 @@ BOOL CWorldMap::LoadRegions()
         }
     }
 
-    if (!g_pManager_D6A974)
+    if (!g_pAINavDataManager)
         BSAssertFail();
-    if (!MapData_LoadObjectRegions(&vecObjectRegionID))
+    if (!g_pAINavDataManager->LoadSimpleDungeonData(vecObjectRegionID))
         return 0;
 
     for (UINT i = 0; i < vecObjectRegionID.size(); ++i)

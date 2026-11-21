@@ -76,21 +76,28 @@ C_ASSERT(sizeof(CMap) == 0x28);
 // ---------------------------------------------------------------------------------------------
 // The data 0xCD7DF0 (dynamic initializer sub_5301F0, exit sub_530020): entries by region ID,
 // each a vector of items with a buffer. Cleared with the map (sub_530070, also by sub_556610).
+// Filled from the SimpleDungeonData files by CAINavDataManager::LoadSimpleDungeonData.
 
 struct MAP_DATA_ITEM
 {
-    DWORD   dw00;           // +00
+    DWORD   dw00;           // +00 the count of 12-byte items
     BYTE*   pBuffer;        // +04 delete[]
 };
 
 struct MAP_DATA_ENTRY
 {
+    // sub_555DD0 (__stdcall; AINavDataManager.cpp): the vector, then the region ID.
+    MAP_DATA_ENTRY();
     // sub_52FF00 (__stdcall): the items, then the vector.
     ~MAP_DATA_ENTRY() { FreeItems(); }
     // sub_52FF70 (__stdcall): every item and its buffer deleted, the vector emptied.
     void FreeItems();
+    // sub_555E20 (entry in ecx, index in edi; AINavDataManager.cpp): a new item for a free
+    // index; for a taken one 0 after an assert.
+    MAP_DATA_ITEM* SetItem(DWORD dwIndex, DWORD dwCount, BYTE* pBuffer);
 
-    DWORD                           dw00;           // +00
+    WORD                            wRegionID;      // +00
+    WORD                            w02;            // +02 never set
     std::vector<MAP_DATA_ITEM*>     vecItem;        // +04
 };
 

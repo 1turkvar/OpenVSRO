@@ -78,9 +78,3 @@ C_ASSERT(sizeof(CWorldMap) == 0x2C);
 
 int GameObjIDAllocator_LoadRegion(CGameObjIDAllocator* pAlloc, WORD wRegionID, int nZero);
 void GameObjIDAllocator_ReleaseRegion(CGameObjIDAllocator* pAlloc, WORD wRegionID, int nZero);
-
-// Provided by GS52: sub_556610 (thiscall on the vector): the cell tables of the dungeon regions
-// into the data 0xCD7DF0; false on a failure. The object 0xD6A974 is only asserted before it.
-bool MapData_LoadObjectRegions(std::vector<WORD>* pvecRegionID);
-class CManager_D6A974;
-extern CManager_D6A974* g_pManager_D6A974;     // 0xD6A974

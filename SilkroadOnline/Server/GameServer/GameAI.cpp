@@ -9,11 +9,11 @@
 #include "ServerCommon/RefDataObj.h"            // RefObjCommon
 #include "ServerCommon/ReferenceData.h"         // RefTacticsRow, RefHiveRow
 #include "ServerFramework/ServerDataExtern.h"   // LogPrintf
+#include "GameServer/AINavDataManager.h"
 #include "GameServer/GameExtern.h"              // g_pGameAI
 #include "GameServer/GameMath.h"                // Region_GetOffset, Vec3_Normalize
 #include "GameServer/GameServerExtern.h"        // GetSingleton_CGameWorldMgr
 #include "GameServer/GameWorldExtern.h"         // GObj_Place
-#include "GameServer/WorldMap.h"                // g_pManager_D6A974
 
 // ---------------------------------------------------------------------------------------------
 // AI::CSquad
@@ -172,10 +172,8 @@ float Vec3_Angle(const float* pA, const float* pB)
 }
 
 // ---------------------------------------------------------------------------------------------
-// Provided by GS52 / GS53 / GS76: what CGameAI calls.
+// Provided by GS53 / GS76: what CGameAI calls.
 
-// sub_5560E0 (manager in ebx): the AINavData*.* files of DATA\navmesh. Provided by GS52.
-BYTE AINavData_Load(CManager_D6A974* pMgr);
 // sub_55B380 (__stdcall manager): the allocators of the custom states. Provided by GS53.
 int AIStateManager_Initialize(CAIStateManager* pMgr);
 
@@ -314,9 +312,9 @@ BOOL CGameAI::Initialize()
     m_pSquadManager = new AI::CSquadManager;
     m_pSquadManager->InitPlaceDirections();
     m_TacticsPool.Initialize();
-    if (!g_pManager_D6A974)
+    if (!g_pAINavDataManager)
         BSAssertFail();
-    AINavData_Load(g_pManager_D6A974);
+    g_pAINavDataManager->LoadNavData();
     AIStateManager_Initialize(GetSingleton_CAIStateManager());
     m_Scheduler.Add(this, 30.0f, &CGameAI::OnSchedule);
     m_dwLastUpdate = 0;

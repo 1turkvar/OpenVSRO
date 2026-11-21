@@ -8,6 +8,7 @@
 #include "BSNet/Msg.h"
 #include "ServerFramework/ServerDataExtern.h"   // LogPrintf
 #include "ServerCommon/ReferenceData.h"         // RefTacticsRow, RefNestRow
+#include "GameServer/AINavDataManager.h"
 #include "GameServer/GameAI.h"
 #include "GameServer/GameExtern.h"              // GetSingleton_CGameAI
 #include "GameServer/GameMath.h"
@@ -16,29 +17,16 @@
 #include "GameServer/GObjChar.h"
 #include "GameServer/GObjMover.h"               // GOBJ_MOVE_INFO
 #include "GameServer/GObjMobile.h"              // MoveInfo_Write
-#include "GameServer/WorldMap.h"                // g_pManager_D6A974
+#include "GameServer/RefBlock.h"
+#include "GameServer/RefDungeon.h"
 
 // AITacticsMove.cpp: the move, turn and warp commands of AI::CTactics and the checks of the
 // places it moves to (the free steps, the home and the pursuit range).
 
 // ---------------------------------------------------------------------------------------------
-// Provided by GS52 and the owner of the navigation data (0xCC387C): the dungeon blocks and
-// their portals, as MoveInDungeon calls them.
+// Provided by the owner of the navigation data (0xCC387C): the dungeon regions and the cells,
+// as MoveInDungeon calls them.
 
-// sub_5564F0 (region in ax, manager in ecx): the reference dungeon of the region (the map +4
-// of the manager; asserts without one).
-void* RefDungeon_Find(WORD wRegionID, CManager_D6A974* pManager);
-// The block count (the vector +8, STL_vector_size_4546E0) and the region ID (+4).
-DWORD RefDungeon_GetBlockCount(void* pRefDungeon);
-WORD RefDungeon_GetRegionID(void* pRefDungeon);
-// vf04 (+0x10): the block; vf05 (+0x14): the portal cell of the block on the fastest way to
-// the destination block, -1 when there is none.
-void* RefDungeon_GetBlock(void* pRefDungeon, DWORD dwBlockID);
-int RefDungeon_GetFastestCell(void* pRefDungeon, DWORD dwCurBlockID, DWORD dwDestBlockID);
-// Block vf07 (+0x1C): the portal of the cell (cell ID, block, point), NULL without one;
-// vf06 (+0x18): the two portal points between two cells (HIWORD first, LOWORD second), -1.
-const WORD* RefDungeonBlock_GetPortal(void* pBlock, int nCellID);
-DWORD RefDungeonBlock_GetPortalPoints(void* pBlock, DWORD dwCurCellID, DWORD dwDestCellID);
 // Region vf13 (+0x34): the position of the point of the block, NULL without one.
 const float* DungeonRegion_GetPoint(void* pRegion, DWORD dwBlockID, DWORD dwPointID);
 // The navigation cell of a place (+0): vf00 its ID, vf05 (+0x14) the block of the place's +4.
@@ -511,7 +499,7 @@ inline float DungeonStep_Clamp(float fLength)
 
 // The two path logs of MoveInDungeon: the blocks, the places, the world, the reference object
 // and the tactics (pdwFastest: the portal cell, only in the second format).
-void DungeonPath_Log(AI::CTactics* pTactics, void* pRefDungeon, const char* pszFormat,
+void DungeonPath_Log(AI::CTactics* pTactics, CRefDungeon* pRefDungeon, const char* pszFormat,
                      const char* pszLog, DWORD dwCurBlock, DWORD dwDestBlock,
                      const DWORD* pdwFastest, const GOBJ_PLACE* pPlace,
                      const GOBJ_PLACE* pDest)
@@ -530,7 +518,7 @@ void DungeonPath_Log(AI::CTactics* pTactics, void* pRefDungeon, const char* pszF
         dwTacticsID = pTactics->m_pRef->TacticsID;
     }
     char szArg[0x400];
-    DWORD dwBlocks = RefDungeon_GetBlockCount(pRefDungeon);
+    DWORD dwBlocks = pRefDungeon->GetBlockCount();
     const BYTE* pbPlaceRegion = (const BYTE*)&pPlace->wRegionID;
     const BYTE* pbDestRegion = (const BYTE*)&pDest->wRegionID;
     if (pdwFastest)
@@ -578,9 +566,9 @@ int AI::CTactics::MoveInDungeon(GOBJ_PLACE* pDest, GOBJ_PLACE* pPlace)
         BSAssertFail();
     GOBJ_POSITION pos;
     void* pRegion = Map_FindRegion((DWORD*)m_pOwner->GetWorldID(&pos), pPlace->wRegionID);
-    if (!g_pManager_D6A974)
+    if (!g_pAINavDataManager)
         BSAssertFail();
-    void* pRefDungeon = RefDungeon_Find(pPlace->wRegionID, g_pManager_D6A974);
+    CRefDungeon* pRefDungeon = g_pAINavDataManager->FindDungeon(pPlace->wRegionID);
     if (!pRegion)
     {
         BSAssertFail();
@@ -612,7 +600,7 @@ int AI::CTactics::MoveInDungeon(GOBJ_PLACE* pDest, GOBJ_PLACE* pPlace)
 
     if (dwCurBlock != dwDestBlock)
     {
-        int nFastest = RefDungeon_GetFastestCell(pRefDungeon, dwCurBlock, dwDestBlock);
+        int nFastest = pRefDungeon->GetFastestCell(dwCurBlock, dwDestBlock);
         if (nFastest == -1)
         {
             DungeonPath_Log(this, pRefDungeon, DUNGEON_PATH_FORMAT,
@@ -620,15 +608,15 @@ int AI::CTactics::MoveInDungeon(GOBJ_PLACE* pDest, GOBJ_PLACE* pPlace)
                             dwDestBlock, NULL, pPlace, pDest);
             return 1;
         }
-        void* pBlock = RefDungeon_GetBlock(pRefDungeon, dwCurBlock);
+        CRefBlock* pBlock = pRefDungeon->GetBlock(dwCurBlock);
         if (!pBlock)
         {
             BSAssertFail();
             LogPrintf(0x2000001, "pRefBlock == NULL. RegionID : %d, BlockID : %d",
-                      (DWORD)RefDungeon_GetRegionID(pRefDungeon), dwCurBlock);
+                      (DWORD)pRefDungeon->GetRegionID(), dwCurBlock);
             return 1;
         }
-        const WORD* pPortal = RefDungeonBlock_GetPortal(pBlock, nFastest);
+        const REF_PORTAL* pPortal = pBlock->GetPortal((DWORD)nFastest);
         if (!pPortal)
         {
             DWORD dwFastest = (DWORD)nFastest;
@@ -636,10 +624,11 @@ int AI::CTactics::MoveInDungeon(GOBJ_PLACE* pDest, GOBJ_PLACE* pPlace)
                             dwCurBlock, dwDestBlock, &dwFastest, pPlace, pDest);
             return 1;
         }
-        if (dwCurCell == pPortal[0])
+        if (dwCurCell == pPortal->wCellID)
         {
             // In the portal cell: straight to the portal point.
-            const float* pPoint = DungeonRegion_GetPoint(pRegion, pPortal[1], pPortal[2]);
+            const float* pPoint = DungeonRegion_GetPoint(pRegion, pPortal->wBlockID,
+                                                         pPortal->wPointID);
             // BUG(GS-970): a missing portal point is asserted, then read through NULL.
             if (!pPoint)
                 BSAssertFail();
@@ -658,18 +647,18 @@ int AI::CTactics::MoveInDungeon(GOBJ_PLACE* pDest, GOBJ_PLACE* pPlace)
         }
         // Towards the portal cell inside the current block.
         dwDestBlock = dwCurBlock;
-        dwDestCell = pPortal[0];
+        dwDestCell = pPortal->wCellID;
     }
 
-    void* pBlock = RefDungeon_GetBlock(pRefDungeon, dwCurBlock);
+    CRefBlock* pBlock = pRefDungeon->GetBlock(dwCurBlock);
     if (!pBlock)
     {
         BSAssertFail();
         LogPrintf(0x2000001, "pRefBlock == NULL. RegionID : %d, BlockID : %d",
-                  (DWORD)RefDungeon_GetRegionID(pRefDungeon), dwCurBlock);
+                  (DWORD)pRefDungeon->GetRegionID(), dwCurBlock);
         return 1;
     }
-    DWORD dwPoints = RefDungeonBlock_GetPortalPoints(pBlock, dwCurCell, dwDestCell);
+    DWORD dwPoints = pBlock->GetPortalPoints(dwCurCell, dwDestCell);
     if (dwPoints != 0xFFFFFFFF)
     {
         const float* pPoint = DungeonRegion_GetPoint(pRegion, dwDestBlock, dwPoints >> 16);
