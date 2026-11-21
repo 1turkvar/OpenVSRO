@@ -80,6 +80,22 @@ void* CRegion::GetCellData(UINT /*nRow*/, UINT /*nColumn*/)
     return NULL;
 }
 
+int CRegion::GetLayerPCCountAt(DWORD dwWorldLayer, GOBJ_PLACE place)
+{
+    CMsgBlock* pBlock = FindBlock(place);
+    if (!pBlock)
+        return 0;
+    return pBlock->GetLayerPCCount((const WORD*)&dwWorldLayer);
+}
+
+int CRegion::GetObjLayerPCCountAt(CGObj* pObj, GOBJ_PLACE place)
+{
+    CMsgBlock* pBlock = FindBlock(place);
+    if (!pBlock)
+        return 0;
+    return pBlock->GetObjLayerPCCount(pObj);
+}
+
 BOOL CRegion::CreateRefNPCs(WORD wWorldLayer)
 {
     CShardDB* pDB = g_pShardDB;

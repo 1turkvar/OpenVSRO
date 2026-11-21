@@ -63,6 +63,13 @@ public:
     // The difference lists of the blocks.
     virtual DWORD BuildBlockDiffs() = 0;                                        // 17
 
+    // sub_5380B0: the player count of the layer (the WORD +2 of dwWorldLayer) in the block of
+    // the place, 0 without a block.
+    int GetLayerPCCountAt(DWORD dwWorldLayer, GOBJ_PLACE place);
+    // sub_538100: the player count of the object's layer in the block of the place, 0 without
+    // a block.
+    int GetObjLayerPCCountAt(CGObj* pObj, GOBJ_PLACE place);
+
 protected:
     // sub_538C10 (CRgnObject::vf10, CRgnTerrain::vf10): an NPC for each spawn entry of the
     // reference region (the record of instance table 27 with the entry's ID), entered into the
