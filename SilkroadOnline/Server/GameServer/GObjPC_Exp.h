@@ -26,11 +26,12 @@ void GObjPC_SetLevel(CGObjPC* pPC, BYTE byOldLevel, BYTE byLevel);
 // (player in esi): the parameters of the level; sub_4E2910 (value in cl, player in eax): byte
 // 0x0D of the state block (a change sends the state kind 8; 1 also sets +0x203C to 20);
 // sub_4E4360 / sub_4E43E0 / sub_4E43A0 (player in esi): the training camp bonus checks of
-// slot 92.
+// slot 92. (GObjPC_SetStateByte0D / GObjPC_UpdateExpRates / GObjPC_SetPKState: GS34 names,
+// GObjPCState.h there.)
 void GObjPC_SendStatUpdate(CGObjPC* pPC, BYTE byKind, BYTE byValue);
 void GObjPC_Sub4E4170(CGObjPC* pPC);
-void GObjPC_Sub4E30D0(CGObjPC* pPC);
-void GObjPC_SetState0D(BYTE byValue, CGObjPC* pPC);
+void GObjPC_UpdateExpRates(CGObjPC* pPC);
+void GObjPC_SetStateByte0D(BYTE byValue, CGObjPC* pPC);
 int GObjPC_Sub4E4360(CGObjPC* pPC);
 int GObjPC_Sub4E43E0(CGObjPC* pPC);
 int GObjPC_Sub4E43A0(CGObjPC* pPC);

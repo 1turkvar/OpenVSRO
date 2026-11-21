@@ -200,7 +200,7 @@ void GObjPC_SetLevel(CGObjPC* pPC, BYTE byOldLevel, BYTE byLevel)
     pPC->m_Param.Set(0x37, 3, 0, fRate);
     GStorage_RefreshEquipParamEntryForPC(&pPC->m_Inventory, 1);
     GStorage_RefreshEquipParamEntryForPC(&pPC->m_AvatarInventory, 1);
-    GObjPC_Sub4E30D0(pPC);
+    GObjPC_UpdateExpRates(pPC);
     pPC->SendCharStats();
     pPC->NotifyRelations(8);
 }
@@ -390,7 +390,7 @@ BOOL CGObjPC::OffsetExpPoint(int nArg1, DWORD dwValue, int nArg3, int nArg4, int
     }
     BYTE* pParty = (BYTE*)m_pParty;
     if (pParty && (pParty[0x10] & 1))
-        GObjPC_SetState0D(1, this);
+        GObjPC_SetStateByte0D(1, this);
     if (nNewLevel > nOldLevel)
         *pMsg << PCRecord(this)->RemainStatPoint;
     return SendMsgToPeer(pMsg);
