@@ -7,6 +7,7 @@
 #include "GameServer/GObjPC.h"
 #include "GameServer/GObjPCState.h"
 #include "GameServer/GObjPC_Social.h"
+#include "GameServer/UserMsgDumpMgr.h"
 
 // The message handlers of a player, indexed by the low 11 bits of the opcode (0xCD3D08, 8-byte
 // member pointers; zero in the image, filled at run time by code outside the dumps).
@@ -17,9 +18,7 @@ WORD g_wLastPCMsgIndex;
 
 C_ASSERT(sizeof(PFN_PC_MSG_HANDLER) == 8);
 
-// Provided by GS44: sub_527710 (manager in ecx, player in edx, message pushed): the message of a
-// suspected user is logged.
-void SuspectUserManager_LogMsg(CSuspectUserManager* pMgr, CGObjPC* pPC, CMsg* pMsg);
+// The message of a suspected user (sub_527710): UserMsgDumpMgr.h.
 
 namespace
 {

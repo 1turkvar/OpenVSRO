@@ -26,6 +26,7 @@
 #include "GameServer/GObjCOS.h"            // CGObjCOS::Despawn (the cart, slot 219)
 #include "GameServer/GObjPC.h"
 #include "GameServer/Transaction.h"
+#include "GameServer/UserMsgDumpMgr.h"
 
 // The message handlers of a character, indexed by the low 11 bits of the opcode (0xCCF110, 8-byte
 // member pointers; zero in the image, filled at run time by code outside the dumps).
@@ -41,10 +42,7 @@ C_ASSERT(sizeof(PFN_CHAR_MSG_HANDLER) == 8);
 void SkillBlock_OnRequest(void* pBlock, CMsg* pMsg);
 // Provided by GS63: sub_5A16C0 (__stdcall; CGObjChar::vf377 after a move starts with (1, 0)).
 void __stdcall SkillBlock_5A16C0(void* pBlock, int nArg, int nZero);
-// Provided by the suspect user manager (GS43): sub_527C80 (manager in eax, JID pushed): the JID
-// is already logged; sub_527D40 (manager in eax; JID, message pushed): logs the packet.
-BYTE SuspectUserManager_IsLogged(CSuspectUserManager* pMgr, DWORD dwJID);
-void SuspectUserManager_LogPacket(CSuspectUserManager* pMgr, DWORD dwJID, CMsg* pMsg);
+// The message count of a user (sub_527C80) and its log (sub_527D40): UserMsgDumpMgr.h.
 
 // Slot 398 of the sender (vf382 calls it on a CGObjChar, 0x4B1981, no argument; CGObjChar itself
 // has 397 slots) is CGObjPC::CheckChatLimit (0x4F0C20, GObjPC.h): > 0 the region chat is

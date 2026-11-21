@@ -264,8 +264,10 @@ C_ASSERT(sizeof(ASSOCIATION_REPUTATION) == 0x14);
 class CGuildWarManager;
 BOOL GuildWarManager_SetReputation(ASSOCIATION_REPUTATION* pBlock, int nIndex,
                                    CGuildWarManager* pMgr);
-// The suspected users (0xD6A964): sub_5273C0 registers, sub_527420 unregisters the JID.
-class CSuspectUserManager;
+// The suspected users (0xD6A964, CUserMsgDumpMgr, UserMsgDumpMgr.h): sub_5273C0 registers,
+// sub_527420 unregisters the JID.
+class CUserMsgDumpMgr;
+typedef CUserMsgDumpMgr CSuspectUserManager;
 extern CSuspectUserManager* g_pSuspectUserManager;        // 0xD6A964
 GAME_SINGLETON_GETTER(CSuspectUserManager, GetSingleton_CSuspectUserManager,
                       g_pSuspectUserManager)                                            // 0x41D0D0
