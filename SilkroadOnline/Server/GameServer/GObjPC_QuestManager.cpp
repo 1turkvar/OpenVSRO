@@ -40,7 +40,7 @@ int QuestMgr_RemoveCompletedQuestID(CGObjPC_QuestManager* pMgr, DWORD dwQuestID)
 int QuestMgr_FillQuestIDVectors(CGObjPC_QuestManager* pMgr);
 
 // ---------------------------------------------------------------------------------------------
-// Provided by GS58: the quest data writers.
+// Defined in part 58 (at the end of this file): the quest data writers.
 
 // sub_578140 (stream in eax; data, mask pushed) / sub_5785E0 (__stdcall data, message, mask):
 // the parts of the quest the mask selects (4 time limit, 8 status, 0x10 contents, 0x40 NPCs).
@@ -1254,4 +1254,116 @@ int QuestManager_Sub572340(CGObjPC_QuestManager* pMgr)
     if (AnyQuestKeepsJob(pMgr->m_pOwner->m_vec2200))
         return 1;
     return 0;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Part 58: the quest data writers. The callers drop what they leave in eax (the last write's
+// or the vector erase's internals), so they return nothing here.
+
+namespace
+{
+
+// The contents whose state is set (written once, then the state is cleared).
+BYTE QuestData_CountChangedContents(const sQuestManagerData* pData)
+{
+    BYTE byCount = 0;
+    for (sQuestManagerData::ContentsMap::const_iterator it = pData->m_mapContents.begin();
+         it != pData->m_mapContents.end(); ++it)
+    {
+        if (it->second->m_dwState)
+            ++byCount;
+    }
+    return byCount;
+}
+
+// The DWORDs from +26 on; m_by25 is not checked against the three of the record (a larger
+// count reads on past the end of the contents).
+inline DWORD QuestContents_GetValue(const sQuestContents* pContents, int i)
+{
+    return (&pContents->m_dw26)[i];
+}
+
+}   // namespace
+
+// sub_578140
+void QuestData_WriteToStream(CByteStream* pStream, sQuestManagerData* pData, BYTE byMask)
+{
+    pStream->Write<BYTE>(byMask);
+    if (byMask & 0x01)
+        BSAssertFail();
+    if (byMask & 0x04)
+        pStream->Write<DWORD>(pData->m_dwTimeLimit);
+    if (byMask & 0x08)
+        pStream->Write<BYTE>(pData->m_pRecord->Status);
+    if (byMask & 0x10)
+    {
+        pStream->Write<BYTE>(QuestData_CountChangedContents(pData));
+        for (sQuestManagerData::ContentsMap::iterator it = pData->m_mapContents.begin();
+             it != pData->m_mapContents.end(); ++it)
+        {
+            sQuestContents* pContents = it->second;
+            if (!pContents->m_dwState)
+                continue;
+            pStream->Write<BYTE>(it->first);
+            pStream->Write<BYTE>(pContents->m_by32);
+            pStream->WriteString(pContents->m_strText.c_str());
+            pStream->Write<BYTE>(pContents->m_by25);
+            for (int i = 0; i < pContents->m_by25; ++i)
+                pStream->Write<DWORD>(QuestContents_GetValue(pContents, i));
+            it->second->m_dwState = 0;
+        }
+    }
+    if (byMask & 0x40)
+    {
+        pStream->Write<BYTE>((BYTE)pData->m_vecNpcID.size());
+        for (std::vector<DWORD>::iterator it = pData->m_vecNpcID.begin();
+             it != pData->m_vecNpcID.end(); ++it)
+        {
+            pStream->Write<DWORD>(*it);
+        }
+        pData->m_vecNpcID.erase(pData->m_vecNpcID.begin(), pData->m_vecNpcID.end());
+    }
+}
+
+// sub_5785E0: the same into a message (the contents text with CMsg's WORD-length string).
+void __stdcall QuestData_WriteToMsg(sQuestManagerData* pData, CMsg* pMsg, BYTE byMask)
+{
+    pMsg->WriteBytes(&byMask, 1);
+    if (byMask & 0x01)
+        BSAssertFail();
+    if (byMask & 0x04)
+        pMsg->WriteBytes(&pData->m_dwTimeLimit, 4);
+    if (byMask & 0x08)
+        pMsg->WriteBytes(&pData->m_pRecord->Status, 1);
+    if (byMask & 0x10)
+    {
+        BYTE byCount = QuestData_CountChangedContents(pData);
+        pMsg->WriteBytes(&byCount, 1);
+        for (sQuestManagerData::ContentsMap::iterator it = pData->m_mapContents.begin();
+             it != pData->m_mapContents.end(); ++it)
+        {
+            sQuestContents* pContents = it->second;
+            if (!pContents->m_dwState)
+                continue;
+            pMsg->WriteBytes(&it->first, 1);
+            pMsg->WriteBytes(&pContents->m_by32, 1);
+            *pMsg << pContents->m_strText;
+            pMsg->WriteBytes(&pContents->m_by25, 1);
+            for (int i = 0; i < pContents->m_by25; ++i)
+                pMsg->WriteBytes(&pContents->m_dw26 + i, 4);
+            it->second->m_dwState = 0;
+        }
+    }
+    if (byMask & 0x40)
+    {
+        BYTE byCount = (BYTE)pData->m_vecNpcID.size();
+        pMsg->WriteBytes(&byCount, 1);
+        for (std::vector<DWORD>::iterator it = pData->m_vecNpcID.begin();
+             it != pData->m_vecNpcID.end(); ++it)
+        {
+            DWORD dwNpcID = *it;
+            pMsg->WriteBytes(&dwNpcID, 4);
+        }
+        pData->m_vecNpcID.erase(pData->m_vecNpcID.begin(), pData->m_vecNpcID.end());
+    }
 }
