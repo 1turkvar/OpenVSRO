@@ -192,11 +192,11 @@ int AI::CTactics::OnEvent(int nEvent, DWORD dwParam1, DWORD dwParam2)
     return m_pCurState->OnEvent(nEvent, dwParam1, dwParam2);
 }
 
-void AI::CTactics::Destroy()
+DWORD_PTR AI::CTactics::Destroy()
 {
-    // The original returns the result of the delete reservation in al.
+    // The upper bytes of the original's eax are left over from the reservation.
     Reset();
-    GetSingleton_CGameAI()->ReserveDeleteTactics(m_dwID);
+    return GetSingleton_CGameAI()->ReserveDeleteTactics(m_dwID);
 }
 
 DWORD AI::CTactics::Slot09()
@@ -234,14 +234,15 @@ BYTE AI::CTactics::Init(CGObjChar* pOwner, RefTacticsRow* pRef, CNest* pNest,
     return TRUE;
 }
 
-void AI::CTactics::Reset()
+INT_PTR AI::CTactics::Reset()
 {
-    // The original leaves the eax of the last step (0 with an owner).
+    // The result is the eax of the last step (ProcessCmds leaves 0).
+    INT_PTR nResult = 0;
     CCmdSource::ProcessCmds();
     m_bStarted = 0;
     if (m_pMsg)
     {
-        m_pMsg->Release();
+        nResult = m_pMsg->Release();
         m_pMsg = NULL;
     }
     if (m_pSavedSkill)
@@ -255,6 +256,7 @@ void AI::CTactics::Reset()
         }
         m_pSkill = m_pSavedSkill;
         m_pSavedSkill = NULL;
+        nResult = (INT_PTR)m_pSkill;
     }
     if (m_pOwner)
     {
@@ -267,7 +269,9 @@ void AI::CTactics::Reset()
         m_TimeManager.Reset();
         for (int i = 0; i < 10; ++i)
             m_adwSquadData[i] = 0;
+        nResult = 0;
     }
+    return nResult;
 }
 
 BYTE AI::CTactics::Update()
@@ -355,9 +359,8 @@ RefTacticsRow* AI::CTactics::InitSkills()
     return SetupSkills();
 }
 
-void AI::CTactics::SetupActions()
+CGObjChar* AI::CTactics::SetupActions()
 {
-    // The original leaves the owner in eax.
     RefTacticsRow* pRef = m_pRef;
     m_apfnAction[0] = &CTactics::Act_5472A0;
     m_apfnAction[1] = &CTactics::Act_5473C0;
@@ -399,6 +402,7 @@ void AI::CTactics::SetupActions()
         m_apfnAction[12] = &CTactics::Act_549970;
         m_apfnAction[15] = &CTactics::Act_None;
     }
+    return m_pOwner;
 }
 
 DWORD AI::CTactics::SetID(DWORD dwID)
@@ -409,7 +413,6 @@ DWORD AI::CTactics::SetID(DWORD dwID)
 
 void AI::CTactics::SetMsg(CAIMsg* pMsg)
 {
-    // The original leaves no defined value in eax.
     if (pMsg)
     {
         if (m_pMsg)
@@ -536,10 +539,12 @@ int AI::CTactics::ResetSquad()
     return 0;
 }
 
-void AI::CTactics::ClearSkillTarget()
+AI::CAISkill* AI::CTactics::ClearSkillTarget()
 {
-    if (m_pSkill)
-        m_pSkill->m_dwTarget = 0;
+    CAISkill* pSkill = m_pSkill;
+    if (pSkill)
+        pSkill->m_dwTarget = 0;
+    return pSkill;
 }
 
 void AI::CTactics::SendSkillCmds()
@@ -554,12 +559,14 @@ void AI::CTactics::UseDeadSkill()
         m_pSkill->UseDeadSkill(m_pOwner);
 }
 
-void AI::CTactics::ReleaseNest()
+BYTE AI::CTactics::ReleaseNest()
 {
+    BYTE byResult = 0;
     if (m_pNest)
-        m_pNest->OnLeave(m_pOwner, GetID());
+        byResult = m_pNest->OnLeave(m_pOwner, Slot09());
     m_pNest = NULL;
     m_b148 = 0;
+    return byResult;
 }
 
 int AI::CTactics::ProcessMsg()

@@ -183,7 +183,8 @@ public:
     // vf07 (0x53FDD0): to the current state (asserts and answers 1 without one).
     virtual int OnEvent(int nEvent, DWORD dwParam1, DWORD dwParam2);            // 7
     // vf08 (0x53F3B0): Reset (slot 13), then CGameAI deletes the tactics after the pass.
-    virtual void Destroy();                                                     // 8
+    // Returns the delete reservation's result (only al is defined in the original).
+    virtual DWORD_PTR Destroy();                                                // 8
     // vf09 (0x53D840): the tactics ID (slot 23).
     virtual DWORD Slot09();                                                     // 9
     // ReturnConst_1_3 (0x5ECFD0)
@@ -198,8 +199,10 @@ public:
     virtual BYTE Init(CGObjChar* pOwner, RefTacticsRow* pRef, CNest* pNest,
                       const GOBJ_PLACE* pPlace, float fRadius);                 // 12
     // vf13 (0x53F3E0): the queued commands, the message and the summon skill go; with an owner
-    // the nest, the custom states, the squad and the timers are released.
-    virtual void Reset();                                                       // 13
+    // the nest, the custom states, the squad and the timers are released. Returns what the
+    // original leaves in eax: 0 with an owner, else the restored basic skill, else the result
+    // of the message's release, else 0 (the command queue's).
+    virtual INT_PTR Reset();                                                    // 13
     // vf14 (0x53FEA0): the pass of the tactics; always 1.
     virtual BYTE Update();                                                      // 14
     // vf15 (0x53F4D0): the skills, the custom states, the actions and the timers are set up
@@ -208,8 +211,9 @@ public:
     virtual int Start();                                                        // 15
     // vf16 (0x53FB90): SetupSkills.
     virtual RefTacticsRow* InitSkills();                                        // 16
-    // vf17 (0x53FC00): the actions of the reference tactics and of the owner's region.
-    virtual void SetupActions();                                                // 17
+    // vf17 (0x53FC00): the actions of the reference tactics and of the owner's region; returns
+    // the owner (left in eax by the region test).
+    virtual CGObjChar* SetupActions();                                          // 17
     // Provided by GS50: vf18 (0x5471B0), vf19 (0x547200), vf20 (0x547240), vf21 (0x547280),
     // more actions.
     virtual int Slot18();                                                       // 18
@@ -224,7 +228,8 @@ public:
         return m_dwID;
     }
     // vf24 (0x53FE00): the AI message of the next pass (one reference more; the previous one
-    // released). NULL changes nothing.
+    // released). NULL changes nothing. No result: the original leaves the previous message's
+    // release result in eax when there was one, otherwise the caller's eax.
     virtual void SetMsg(CAIMsg* pMsg);                                          // 24
     // Provided by GS49: vf25 (0x5400C0), the battle range (+160) in BATTLE, three times the
     // range +158 otherwise.
@@ -241,14 +246,18 @@ public:
     void AddSkill(const CSkillData* pSkill);
     // sub_53FB20 (in eax): out of the squad, the squad data cleared; 0.
     int ResetSquad();
-    // sub_53FBA0 (in eax): the target of the AI skill cleared.
-    void ClearSkillTarget();
-    // sub_53FBC0 (in eax; CAIState_SPAWN::Enter): the skill commands of the AI skill.
+    // sub_53FBA0 (in eax): the target of the AI skill cleared; returns the AI skill.
+    CAISkill* ClearSkillTarget();
+    // sub_53FBC0 (in eax; CAIState_SPAWN::Enter): the skill commands of the AI skill. No
+    // result: the original leaves the tactics or CAISkill::SendSkillCmds' eax (callers ignore
+    // it).
     void SendSkillCmds();
-    // sub_53FBE0 (CAIState_DEAD::Update): the dead skill of the AI skill.
+    // sub_53FBE0 (CAIState_DEAD::Update): the dead skill of the AI skill. No result: the
+    // original leaves the AI skill or CAISkill::UseDeadSkill's eax (callers ignore it).
     void UseDeadSkill();
-    // sub_53FD40 (in esi): the nest is told that the monster left; no nest any more.
-    void ReleaseNest();
+    // sub_53FD40 (in esi): the nest is told that the monster left (the ID by slot 9); no nest
+    // any more. Returns the nest's answer, 0 without a nest.
+    BYTE ReleaseNest();
     // sub_53FE30 (in esi): the handler of the AI message's type (GS49), then the message is
     // released; 1, 0 without a message.
     int ProcessMsg();

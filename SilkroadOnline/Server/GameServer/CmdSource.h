@@ -53,7 +53,10 @@ public:
     {
         return 0;
     }
-    virtual void Destroy() = 0;                                             // 8
+    // Gives the source up. The result is what the original leaves in eax (callers ignore it):
+    // CCmdSrcNet the pointer its deleting destructor returns, AI::CTactics the delete
+    // reservation's result in al.
+    virtual DWORD_PTR Destroy() = 0;                                        // 8
     // An ID of the source (AI::CTactics::vf09 0x53D840: the tactics ID; CCmdSrcNet: 0,
     // ReturnConst_0_6 0x559C70).
     virtual DWORD Slot09() = 0;                                             // 9
@@ -134,8 +137,9 @@ public:
     virtual CMsg* AllocCmdMsg(WORD wOpcode);                                // 5
     // vf06 (0x40b770)
     virtual LONG ReleaseCmdMsg(CMsg* pMsg);                                 // 6
-    // vf08 (0x40b510)
-    virtual void Destroy();                                                 // 8
+    // vf08 (0x40b510): deletes the source; returns the pointer (what the deleting destructor
+    // leaves in eax).
+    virtual DWORD_PTR Destroy();                                            // 8
     // vf10 (0x40b6c0): the source of the JID at the dispatcher (FALSE when the JID has one).
     virtual BOOL Register();                                                // 10
     // vf11 (0x40b6f0): TRUE when the dispatcher had a source for the JID.
