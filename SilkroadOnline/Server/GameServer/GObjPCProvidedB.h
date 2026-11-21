@@ -120,3 +120,42 @@ void GameWorldMgr_Sub5F88C0(CGameWorldMgr* pMgr, DWORD dwWorldLayer, CGObjPC* pP
 void TimedJobMgr_Start(CTimedJobManagerForPC* pMgr);
 // sub_64BAE0 (__stdcall; CGObjPC::vf391): the block +0x1F40 after the world entry.
 void Block1F40_OnEnterWorld(PC_BLOCK_1F40* pBlock);
+
+// ---------------------------------------------------------------------------------------------
+// Provided by GS35 (the same names in its GObjPC_Basic.h / GObjPC_Social.h)
+
+class CGObjChar;
+class CFlagWorldManager;
+class CBattleArenaManager;
+// sub_4EB590 (player in eax, value in esi): slot 8 of the world context controller.
+int GObjPC_CallController8(CGObjPC* pPC, int nValue);
+// sub_4EAFD0 / sub_4EAE70 / sub_4EB140: the TotalPK / PKPenaltyPoint / DailyPK offsets.
+int GObjPC_OffsetTotalPK(int nAmount, CGObjPC* pPC, BOOL bSave);
+void GObjPC_OffsetPKPenaltyPoint(int nAmount, CGObjPC* pPC);
+void GObjPC_OffsetDailyPK(int nAmount, CGObjPC* pPC, BOOL bSave);
+// sub_4EB620 (player in edi, other in esi) / sub_4EB390 (character in esi, other pushed).
+BOOL GObjPC_IsJobEnemyOf(CGObjChar* pPC, CGObjChar* pOther);
+BOOL GObjPC_IsHostileGuild(CGObjChar* pChar, CGObjPC* pOther);
+// GS90 / GS96: sub_648220 (IDA's CPartyManager::FindParty_wrap) / sub_646160, sub_6676C0 /
+// sub_669C80.
+BOOL FlagWorldManager_HasWorld(CFlagWorldManager* pMgr, const DWORD* pdwWorldLayer);
+BOOL FlagWorldManager_Sub646160(CGObjChar* pOwner, CGObjChar* pCaster, CFlagWorldManager* pMgr);
+BOOL BattleArenaManager_HasWorld(CBattleArenaManager* pMgr, const DWORD* pdwWorldLayer);
+BOOL BattleArenaManager_Sub669C80(CGObjChar* pOwner, CGObjChar* pCaster,
+                                  CBattleArenaManager* pMgr);
+
+// ---------------------------------------------------------------------------------------------
+// Provided by GS80 (the trijob block, +0x1FB4) and the party / guild parts
+
+// sub_60DD90 (block in eax, amount pushed; sub_4E2830): the trijob experience offset, nonzero
+// when the value changed. sub_60E080 (block in esi): the trijob experience.
+BOOL TrijobBlock_OffsetExp(void* pBlock, int nAmount);
+DWORD TrijobBlock_GetExp(void* pBlock);
+// sub_5BD7F0 (__thiscall on the player; party, target pushed; sub_4E1F60): the trijob
+// experience of a kill shared in the party.
+void Party_ShareTrijobExp(CGObjPC* pPC, void* pParty, CGObjChar* pTarget);
+// sub_5C6FB0 (object hit in ebx, player in edi, target in esi; sub_4E1F60 kind 5, after the
+// guild manager is asserted).
+void GObjPC_GuildSub5C6FB0(CGObjChar* pHit, CGObjPC* pPC, CGObjChar* pTarget);
+// sub_5C5760 (guild in esi; sub_4E2260): the guild takes part in the siege of the world.
+BOOL Guild_Sub5C5760(void* pGuild);

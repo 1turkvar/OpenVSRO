@@ -65,3 +65,17 @@ void GObjPC_Sub4E4410(CGObjPC* pPC, BYTE byKind);
 BOOL __stdcall GObjPC_HasExInventoryQuest(CGObjPC* pPC);            // sub_4E13B0
 BOOL GObjPC_SendChest(CGObjPC* pPC);                                // sub_4E1B70
 BOOL GObjPC_SendGuildChest(CGObjPC* pPC);                           // sub_4E1CB0
+
+// GObjPC_PK.cpp
+void GObjPC_ClearState2178(CGObjPC* pPC);                           // sub_4E1EF0
+void GObjPC_OnAttacked(CGObjChar* pAttacker, CGObjPC* pPC);         // sub_4E1DF0
+void GObjPC_OffsetTrijobExp(CGObjPC* pPC, int nAmount);             // sub_4E2830
+void GObjPC_OnKill(const BYTE* pAttack, CGObjPC* pPC, CGObjChar* pTarget,
+                   CGObjChar* pHit);                                // sub_4E1F60
+BYTE __stdcall GObjPC_GetRelationMask(CGObjPC* pPC, DWORD* pdwLast); // sub_4E2260
+int GObjPC_GetCommonRelation(BYTE byMaskA, BYTE byMaskB, CGObjPC* pA,
+                             CGObjPC* pB);                          // sub_4E2730
+BOOL GObjPC_CanAttackInRelation(int nRelation, CGObjPC* pA, CGObjPC* pB,
+                                int nFlag);                         // sub_4E23E0
+BOOL GObjPC_IsHostileTo(CGObjPC* pB, CGObjPC* pA);                  // sub_4E2200
+void GObjPC_OnAttackPC(CGObjPC* pPC, CGObjChar* pOther, int nFlag); // sub_4E25C0
