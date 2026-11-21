@@ -4,40 +4,56 @@
 #include <windows.h>
 #include <string>
 
+#include "BSLib/ChunkAllocator.h"
+#include "BSNet/Session.h"                  // CClassLink
 #include "GameServer/GObj.h"
 
 class CByteStream;
+class CGObjStruct;
 
 // GObjStruct.cpp: CGObjStruct, the structure objects of the world (TypeID 4-1; the event zones,
 // CGObjEventZone, derive from it).
 
+// The structures are linked in CClassLink<CGObjStruct> (0xC82608 .. 0xC8261C) from slot 212 on;
+// its Unlink (sub_52F1E0) asserts that the list has a head.
+template <>
+struct CClassLinkTraits<CGObjStruct>
+{
+    enum { bAssertHead = 1 };
+};
+
 // ---------------------------------------------------------------------------------------------
 // CGObjStruct (vftable 0xAF7A2C, 306 slots; CBase at +4 with vftable 0xAF7EF8, CGObj's
-// GetRuntimeClass; 0x184 bytes). Provided by GS46: the constructor (sub_52EBC0), the destructor
-// (sub_52EC90), the pool (CQue_CGObjStruct 0xAF7F0C, the class link) and the slots 0, 172, 212,
-// 213, 214, 220, 221, 294, 298 and 305 (0x52ED40 ..); the owning part completes the class. The
-// slots 300 .. 304 (0x52DAE0 .. 0x52DB60) and slot 224 (0x52DB70, folded: 0) are of GS45.
+// GetRuntimeClass and the deleting destructor 0x52FEF0; 0x184 bytes). Pool s_Pool (0xCD7D90,
+// 500 per block, "CGObjStruct"; ctor sub_52F270, exit sub_52F340, CQue_CGObjStruct 0xAF7F0C).
 
 class CGObjStruct : public CGObj
 {
 public:
-    CGObjStruct();                                          // Provided by GS46 (sub_52EBC0)
-    virtual ~CGObjStruct();                                 // Provided by GS46 (sub_52EC90)
+    // sub_52EBC0
+    CGObjStruct();
+    // sub_52EC90 (vector deleting sub_52F980)
+    virtual ~CGObjStruct();
 
-    virtual void Reset();                                   // 0 Provided by GS46 (0x52ED40)
-    // 172 Provided by GS46
+    virtual void Reset();                                   // 0 (0x52ED40)
+    // 172 (0x52EF10): CGObj's (a failure and a flag other than 1 are asserted); a structure
+    // that is not of TypeID 4-1-2-2 keeps the y of the place at +0x8C.
     virtual BOOL EnterWorld(DWORD dwWorldRegion, GOBJ_PLACE place, GOBJ_PLACE place2, float f,
                             DWORD dwFlag);
-    // 212 Provided by GS46
+    // 212 (0x52EDF0): CGObj's; the teleport flags of the reference object become available
+    // interactions; linked.
     virtual BOOL Initialize(DWORD dwWorldLayer, DWORD dwGameID, CInstanceObj* pRecord,
                             DWORD dwArg4, DWORD dwArg5);
-    virtual void FreeToPool(CGObj** ppObj);                 // 213 Provided by GS46
-    virtual void Release();                                 // 214 Provided by GS46
+    virtual void FreeToPool(CGObj** ppObj);                 // 213 (0x52EB60)
+    virtual void Release();                                 // 214 (0x52EDA0)
+    virtual void SetID64(__int64 nID64) {}                  // 223 0x9371F0
     // ReturnConst_0_3 (0x52DB70, folded with the siege classes and CGEventDaemon): xor eax, eax
     // (the high DWORD is what edx holds; 0 here).
     virtual __int64 GetID64() { return 0; }                 // 224
-    virtual void WriteToStream(CByteStream* pStream, int nMode); // 294 Provided by GS46
-    virtual void vf298(BYTE byValue);                       // 298 Provided by GS46 (0x52F0E0)
+    // 294 (0x52F000): the record, the state, the life state bytes and the structure info.
+    virtual void WriteToStream(CByteStream* pStream, int nMode);
+    // 298 (0x52F0E0): a changed value is sent (slot 305, kind 16), then CGObj's.
+    virtual void vf298(BYTE byValue);
 
     // The slots of CGObjStruct
     // CGObjStruct::vf300 (0x52DAE0): the four values and the name.
@@ -47,17 +63,24 @@ public:
     virtual BYTE GetByte15F();                              // 302 (0x52DB40)
     virtual DWORD GetDword160();                            // 303 (0x52DB50)
     virtual DWORD GetDword164();                            // 304 (0x52DB60)
-    virtual void vf305();                                   // 305 Provided by GS46 (0x52F120)
+    // 305 (0x52F120): 0x351E (the game ID, the two bytes) to the region.
+    virtual void SendStateChange(BYTE byKind, BYTE byValue);
+
+    static CChunkAllocatorST<CGObjStruct> s_Pool;           // 0xCD7D90
 
 public:
-    BYTE                m_ab14C[0x12];      // +14C Provided by GS46
+    CClassLink<CGObjStruct> m_Link;         // +14C
+    BYTE                m_byLifeState;      // +15C (CGObj +0x30 points here)
+    BYTE                m_by15D;            // +15D
     BYTE                m_by15E;            // +15E slot 300
-    BYTE                m_by15F;            // +15F
+    BYTE                m_by15F;            // +15F 1 after the reset; 6: the name is sent
     DWORD               m_dw160;            // +160
     DWORD               m_dw164;            // +164
     std::string         m_strName;          // +168
 };
 
+C_ASSERT(FIELD_OFFSET(CGObjStruct, m_Link) == 0x14C);
+C_ASSERT(FIELD_OFFSET(CGObjStruct, m_byLifeState) == 0x15C);
 C_ASSERT(FIELD_OFFSET(CGObjStruct, m_by15E) == 0x15E);
 C_ASSERT(FIELD_OFFSET(CGObjStruct, m_strName) == 0x168);
 C_ASSERT(sizeof(CGObjStruct) == 0x184);
