@@ -210,7 +210,7 @@ inline DWORD SkillData_GetOneShot(const CSkillData* pSkill)
     return *(const DWORD*)((const BYTE*)pSkill + 0x4A0);
 }
 
-// GS60: sub_589D20 (skill in eax).
+// sub_589D20 (skill in eax): SkillGlobal.cpp.
 BOOL SkillData_589D20(const CSkillData* pSkill);
 // GS65: sub_5A9E60 (a new skill action), sub_5A9E80 (the pointer in esi: frees the action),
 // sub_5AA0B0 / sub_5A9AE0 (its target block +0x1C / +0x14 and parameter block +0x20 / +0x18),

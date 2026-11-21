@@ -244,7 +244,7 @@ public:
 // ---------------------------------------------------------------------------------------------
 // Provided by other parts: what GObjMob.cpp calls.
 
-// GS60 (sub_5893E0, skill globals): the RefObjID of MOB_AUTOMOB (0xC82628).
+// SkillGlobal.h (sub_5893E0): the RefObjID of MOB_AUTOMOB (0xC82628).
 extern DWORD g_dwAutoMobRefObjID;
 // GS81: the event daemon manager (0xD6A9AC); sub_4C27B0 is its getter.
 class CManager_D6A9AC;
