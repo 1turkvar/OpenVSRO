@@ -40,3 +40,14 @@ void GObjPC_InitStates(CGObjPC* pPC);
 // sub_4E30D0 (player in esi; CGObjPC::vf212, sub_4E4D90, sub_59C4E0, sub_59FD60): the
 // experience / skill point rates from the level and the highest mastery level.
 void GObjPC_UpdateExpRates(CGObjPC* pPC);
+
+// GObjPC_World.cpp
+void GObjPC_CloseTradeAndStall(CGObjPC* pPC);                       // sub_4DEF00
+void GObjPC_LeaveWorldMembers(CGObjPC* pPC, BYTE byReason);         // sub_4DEF90
+int GObjPC_ReleaseCmdSource(CGObjPC* pPC, BYTE byReason);           // sub_4E0050
+void GObjPC_EraseFromMap2030(CGObjPC* pPC, DWORD dwGameID);         // sub_4E2570
+// sub_4E00F0
+void GObjPC_GetSavedPlace(CGObjPC* pPC, WORD* pwRegion, float* pPos, WORD* pwWorld);
+void GObjPC_GetTeleportPoint(const void* pTeleport, WORD* pwRegion, float* pPos,
+                             WORD* pwWorld);                        // sub_4E0A40
+void GObjPC_SaveDeathPoint(CGObjPC* pPC);                           // sub_4E0330

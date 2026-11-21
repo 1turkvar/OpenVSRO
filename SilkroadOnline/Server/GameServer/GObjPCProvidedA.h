@@ -10,6 +10,9 @@ class CGObjPC_QuestManager;
 class CGObjPC_SpotManager;
 class CTimedJobManagerForPC;
 class CMsg;
+class CGameWorld;
+class CBattleArenaManager;
+class CManager_D6A998;
 struct PC_BLOCK_1F40;
 struct PC_TRIJOB_BLOCK;
 struct PC_BLOCK_22C0;
@@ -30,7 +33,7 @@ BOOL COSManager_Init(CGObjPC_COSManager* pMgr, CGObjPC* pOwner, void* pvecCharDa
 // sub_4FC880 (manager in eax, kind pushed; sub_4E0B20 1, sub_4E2940 2): the COS follow a state
 // change of the owner.
 void COSManager_OnOwnerStateChanged(CGObjPC_COSManager* pMgr, int nKind);
-// sub_4FA1F0 (manager in ecx, reason in bl; sub_4DEF90): the COS leave with the owner.
+// sub_4FA1F0 (__stdcall; manager, reason; sub_4DEF90): the COS leave with the owner.
 void COSManager_OnOwnerLeave(CGObjPC_COSManager* pMgr, BYTE byReason);
 
 // ---------------------------------------------------------------------------------------------
@@ -85,6 +88,45 @@ void GObjPC_ReleaseVector22B0(CGObjPC* pPC);
 // OptLvGroupOp::ctor (0x4F2250, IDA's name; __stdcall; CGObjPC::vf212): the last step of the
 // creation, 0 on failure.
 int __stdcall GObjPC_InitOptLvGroups(CGObjPC* pPC);
+
+// sub_4EB860 (__thiscall on the player, 1 pushed; sub_4DEF90, sub_4E4410, sub_5E1B10) /
+// sub_4EBA60 (__stdcall; player, 1; sub_4DEF90, sub_4E4580): parts of the world leave.
+void GObjPC_Sub4EB860(CGObjPC* pPC, int nArg);
+void GObjPC_Sub4EBA60(CGObjPC* pPC, int nArg);
+
+// ---------------------------------------------------------------------------------------------
+// Provided by GS42 / GS43 (the stall, the party and the open market of the player)
+
+// sub_515DA0 (error in eax, player in esi; sub_4DEF00): the owner closes his stall.
+void GObjPC_CloseOwnFMarket(CGObjPC* pPC, WORD wError);
+// sub_515EE0 (player in eax; sub_4DEF00): a visitor leaves the stall.
+void GObjPC_LeaveFMarket(CGObjPC* pPC);
+// sub_51B5D0 (player in esi; sub_4DEF00, sub_4DF050): the open market search of the player ends.
+void GObjPC_EndOpenMarketSearch(CGObjPC* pPC);
+// sub_5144E0 (player in esi, mode pushed; sub_4DEF90): the player leaves his party (mode 3, 1
+// for the leave reason 4).
+void GObjPC_LeaveParty(CGObjPC* pPC, int nMode);
+
+// ---------------------------------------------------------------------------------------------
+// Provided by the guild, training camp, messenger, battle arena, skill and game world parts
+
+// sub_5C62E0 (player in edi, the value +0x2184 pushed; after the guild manager is asserted) /
+// sub_5C6080 (__thiscall on the player): the guild member leaves (sub_4DEF90).
+void GObjPC_GuildSub5C62E0(CGObjPC* pPC, DWORD dwValue);
+void GObjPC_GuildSub5C6080(CGObjPC* pPC);
+// sub_5DEE80 (__thiscall on the player, after the training camp manager is asserted).
+void GObjPC_TrainingCampSub5DEE80(CGObjPC* pPC);
+// sub_5D7580 (__thiscall on the player, the messenger manager pushed; sub_4DF050).
+void GObjPC_MessengerSub5D7580(CGObjPC* pPC, CManager_D6A998* pMgr);
+// sub_669C20 (player in esi; manager, 4 pushed; sub_4DF050): the battle arena game of the
+// player ends.
+void BattleArenaMgr_Sub669C20(CBattleArenaManager* pMgr, int nReason, CGObjPC* pPC);
+// sub_59ACD0 (__stdcall, the skill block +0xA30; sub_4DF290, CGObjPC::vf391).
+void SkillBlock_Sub59ACD0(void* pBlock);
+// CGameWorld slot 36 (+0x90): the return point of the player in the world (world, region,
+// position); FALSE without one.
+BOOL GameWorld_GetReturnPoint(CGameWorld* pWorld, CGObjPC* pPC, WORD* pwWorld, WORD* pwRegion,
+                              float* pPos);
 
 // ---------------------------------------------------------------------------------------------
 // Provided by GS194
