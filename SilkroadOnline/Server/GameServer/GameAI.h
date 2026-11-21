@@ -19,8 +19,8 @@ class CGameWorldInstance;
 struct RefTacticsRow;
 
 // GameAI.h: the AI system: CGameAI (0xD6A96C) with its tactics, AI messages, hives and tactics
-// groups, the squads of AI::CSquadManager and the direction helpers. AI::CSquad belongs to GS53,
-// which supplies the rest of its members.
+// groups, the squads of AI::CSquadManager and the direction helpers. The members of AI::CSquad
+// but AddTactics / ReleasePlace / ChangePlace are in AISquad.cpp.
 
 namespace AI
 {
@@ -29,12 +29,15 @@ class CSquadManager;
 
 // ---------------------------------------------------------------------------------------------
 // AI::CSquad (vftable 0xAF9B30): the monsters that attack one target, each on one of the 8
-// places around it. Provided by GS53 but for AddTactics.
+// places around it.
 
 class CSquad
 {
 public:
-    // AI::CSquad::vector_deleting_dtor (0x421BD0, identical code folded)
+    // sub_55DD60 (the element constructor of the squad pool): no target, no places counted;
+    // the manager and the places are left as they are.
+    CSquad();
+    // sub_55DDD0 (AI::CSquad::vector_deleting_dtor 0x421BD0, identical code folded)
     virtual ~CSquad();                                                          // 0
 
     // sub_55DE20 (target ID in edi, squad in esi, manager pushed): FALSE when the target does
@@ -46,6 +49,12 @@ public:
     // sub_55DE60 (squad in esi; the squad pointer of the caller, tactics pushed): the tactics
     // leaves the squad (an empty squad goes back to the manager and *ppSquad becomes NULL).
     BYTE Leave(CSquad** ppSquad, CTactics* pTactics);
+    // sub_55DC30 (tactics in edi, squad pushed): the tactics leaves the members and its place;
+    // FALSE when it was no member.
+    BYTE RemoveMember(CTactics* pTactics);
+    // sub_55DB40 (try counter in eax, slot in ecx, squad in ebx, tactics pushed): the next free
+    // place nTry steps after or before the slot; -1 when both are taken (or the slot is -1).
+    int FindFreePlace(int* pnTry, int nSlot, CTactics* pTactics);
 
     // sub_545660 (squad in eax, place in ecx, tactics pushed): the place is freed when the
     // tactics holds it; returns the squad.
@@ -89,6 +98,10 @@ public:
     // sub_54A990 (in eax): the 8 unit directions (X, 0, Z) of the squad places, 22 + 45 * n
     // degrees. Returns the X of the last one (left in eax).
     DWORD InitPlaceDirections();
+    // sub_55DCC0 (squad pointer in eax, manager in edi; AISquad.cpp): the squad of the target of
+    // *ppSquad goes back to the pool and out of the map; FALSE (asserted) when the map has
+    // none.
+    BYTE ReleaseSquad(CSquad** ppSquad);
 
 public:
     std::map<DWORD, CSquad*>        m_mapSquad;             // +04 by target ID
@@ -251,3 +264,10 @@ float Vec3_Angle(const float* pA, const float* pB);
 
 // sub_53D7A0 (pFrom in eax, pTo in ecx): the distance of two objects across their regions.
 float AI_GetDistance(CGObj* pFrom, CGObj* pTo);
+
+// sub_55E3B0 (vector in eax; AISquad.cpp): the place slot 0 .. 7 of an X / Z offset (see
+// GS-1050: 0, 1 only for the exactly reversed +X).
+int AI_GetDirectionSlot(const float* pvOffset);
+// sub_55E090 (slot in eax, tactics in ecx, place in ebx; target pushed; AISquad.cpp): the place
+// of the squad slot around the target (the target's place for a slot below 0); 1.
+char AI_GetSquadPlace(int nSlot, AI::CTactics* pTactics, GOBJ_PLACE* pPlace, CGObjChar* pTarget);

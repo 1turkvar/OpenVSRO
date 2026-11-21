@@ -828,14 +828,6 @@ int AI::CTactics::Act_548A30(DWORD dwParam1, DWORD dwParam2)
     return 0;
 }
 
-// ---------------------------------------------------------------------------------------------
-// Provided by GS53: the places around a target.
-
-// sub_55E090 (slot in eax, tactics in ecx, place in ebx; target pushed): the place of the
-// slot around the target (the target's place for a slot below 0; else 0.8 of slot 25 of the
-// tactics along the squad direction of the slot, made reachable). Provided by GS53.
-char AI_GetSquadPlace(int nSlot, AI::CTactics* pTactics, GOBJ_PLACE* pPlace, CGObjChar* pTarget);
-
 namespace
 {
 

@@ -2,12 +2,10 @@
 
 #include "BSLib/BSDebug.h"
 #include "GameServer/AITactics.h"
+#include "GameServer/GameAI.h"                  // AI_GetDirectionSlot
 #include "GameServer/GameMath.h"                // Region_IsNear, Region_GetOffsetXZ
 #include "GameServer/GameWorldExtern.h"         // GObj_Place
 #include "GameServer/GObjChar.h"
-
-// sub_55E3B0 (vector in eax): the direction slot 0 .. 7 of an X / Z offset. Provided by GS53.
-int AI_GetDirectionSlot(const float* pvOffset);
 
 CPositioner::~CPositioner()
 {
