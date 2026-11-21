@@ -95,7 +95,7 @@ int GObjPC_ReloadAmmo(CGItem* pAmmo, CGObjPC* pPC)
         update.m_wCount = (WORD)pNext->GetStockCount();
         CMsg msg;
         msg.Reset(0);
-        StorageUpdate_WriteRequest(&msg, &update, 0);
+        Msg_WriteStorageUpdate(&msg, &update, 0);
         pPC->StorageOperation((DWORD)&msg);
         return 1;
     }
@@ -286,5 +286,5 @@ BOOL GObjPC_GetEquipSetType(CGObjPC* pPC, BYTE* pbyType)
 // potion recovery +0x1D58.
 void GObjPC_AddPotionRecovery(CGObjPC* pPC, int nHP, int nMP, BOOL bOverTime)
 {
-    reinterpret_cast<CPotionRecovery*>(pPC->m_alst1D58)->Add(bOverTime, nHP, nMP);
+    pPC->m_PotionRecovery.Add(bOverTime, nHP, nMP);
 }

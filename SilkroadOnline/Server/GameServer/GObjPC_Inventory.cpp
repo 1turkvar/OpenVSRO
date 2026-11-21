@@ -14,6 +14,7 @@
 #include "GameServer/GameServerExtern.h"
 #include "GameServer/GObjNPCNPC.h"
 #include "GameServer/GObjPCProvidedB.h"
+#include "GameServer/GObjPC_Calls.h"       // QuestMgr_GetQuestStatus, ..
 #include "GameServer/GObjPCRecord.h"        // GameRefData_FindQuestID
 #include "GameServer/GStorageOP.h"
 #include "GameServer/MsgStream.h"

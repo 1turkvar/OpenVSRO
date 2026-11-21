@@ -37,13 +37,13 @@ inline void* PC_GetTransformBuff(CGObjPC* pPC)
 
 } // namespace
 
-// sub_4EC640 (result in ecx, player pushed; sub_4FA430, sub_4FB2C0, sub_5119B0): the player
-// mounts the COS of the manager (sub_4FC4D0): the transform buff ends, slot 426, the state
-// byte +0x0E becomes 1, the speed and the COS follow, 0xB0CB to the region. 0 when the manager
-// refuses or (asserted, result 2) there is no ridden object.
-BOOL GObjPC_MountCOS(WORD* pwResult, CGObjPC* pPC)
+// sub_4EC640 (ID in eax, result in ecx, player pushed; sub_4FA430, sub_4FB2C0, sub_5119B0): the
+// player mounts the COS of the ID (CGObjPC_COSManager::Mount, sub_4FC4D0): the transform buff
+// ends, slot 426, the state byte +0x0E becomes 1, the speed and the COS follow, 0xB0CB to the
+// region. 0 when the manager refuses or (asserted, result 2) there is no ridden object.
+BOOL GObjPC_MountCOS(WORD* pwResult, DWORD dwGameID, CGObjPC* pPC)
 {
-    if (!COSManager_PrepareMount(&pPC->m_COSManager, pwResult))
+    if (!pPC->m_COSManager.Mount(dwGameID, pwResult))
         return FALSE;
     CGObjChar* pRide = GObjPC_GetRide(pPC);
     if (!pRide)
@@ -79,10 +79,10 @@ BOOL GObjPC_DismountCOS(WORD* pwResult, CGObjPC* pPC)
         *pwResult = 3;
         return FALSE;
     }
-    if (!COSManager_Dismount(pwResult, &pPC->m_COSManager))
+    if (!pPC->m_COSManager.Dismount(pwResult))
         return FALSE;
     if (pRide->IsVehicle() == 1)
-        COSManager_Sub4FBE20(&pPC->m_COSManager, pRide->m_dwGameID, 0, 1, pwResult);
+        pPC->m_COSManager.ReleaseCOSByID(pRide->m_dwGameID, 0, 1, (DWORD)pwResult);
     PC_SendRideState(pPC, 0, pRide);
     return TRUE;
 }
@@ -91,7 +91,7 @@ BOOL GObjPC_DismountCOS(WORD* pwResult, CGObjPC* pPC)
 void CGObjPC::SetSpeedMode(BYTE byMode)
 {
     if (IsRiding())
-        COSManager_SetSpeedMode(&m_COSManager, byMode);
+        m_COSManager.SetRideSpeedMode(byMode);
     else
         CGObjChar::SetSpeedMode(byMode);
 }
@@ -105,19 +105,19 @@ BOOL GObjChar_HasCartAndJobState1(CGObjChar* pChar)
 // 186 (0x4EC890)
 int CGObjPC::IHaveTradeItem()
 {
-    return COSManager_HasTradeItem(&m_COSManager);
+    return m_COSManager.CartHasTradeItem();
 }
 
 // 187 (0x4EC8A0)
 int CGObjPC::IHaveCart()
 {
-    return COSManager_HasCart(&m_COSManager);
+    return m_COSManager.HasCart();
 }
 
 // 188 (0x4EC8B0)
 int CGObjPC::GetWorldLayerEventHandlers2()
 {
-    return COSManager_Sub4FD6A0(&m_COSManager);
+    return m_COSManager.CartHas188();
 }
 
 // 300 (0x4EF340): a riding player stops the COS too.
@@ -125,7 +125,7 @@ void CGObjPC::StopMove(float fAngle, int nArg2)
 {
     CGObjChar::StopMove(fAngle, nArg2);
     if (IsRiding() == 1)
-        COSManager_StopMove(&m_COSManager, &fAngle, &nArg2);
+        m_COSManager.StopRide(&fAngle, &nArg2);
 }
 
 // 304 (0x4EF380): the ridden object moves while the player rides.
@@ -164,7 +164,7 @@ BOOL CGObjPC::IsCasting()
 int CGObjPC::vf392(DWORD dwArg1)
 {
     BYTE byError = 0;
-    if (COSManager_CheckStep(&m_COSManager, (const float*)dwArg1, &byError))
+    if (m_COSManager.CanMoveBy((const float*)dwArg1, &byError))
         return 1;
     CMsg* pMsg = AllocMsgForPeer(0x30E7);
     pMsg->WriteBytes(&byError, 1);

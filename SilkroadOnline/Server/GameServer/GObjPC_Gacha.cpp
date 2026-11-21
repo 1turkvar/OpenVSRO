@@ -53,7 +53,7 @@ enum
     GACHA_VALUE_VARIANCE    = 'V',
 };
 
-// The values of a PC_ITEM_MUTATION that are set.
+// The values of a ITEM_OPTION_BLOCK that are set.
 enum
 {
     ITEM_MUTATION_VARIANCE  = 0x01,
@@ -139,8 +139,8 @@ BOOL GObjPC_Sub4ED910(CGObjChar* pChar)
         else
             DBRecord_SetColumn(pRecord, info, pRecord->Data, 0, 2);
 
-        PC_ITEM_MUTATION mutation;
-        ItemMutation_Init(&mutation);
+        ITEM_OPTION_BLOCK mutation;
+        ItemOptionBlock_Reset(&mutation);
         BYTE byParamNum = pRecord->MagParamNum;
         if (byParamNum <= 2)
         {

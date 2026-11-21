@@ -51,6 +51,7 @@
 #include "GameServer/GObjPC.h"
 #include "GameServer/GObjPC_Basic.h"
 #include "GameServer/GObjPC_Death.h"
+#include "GameServer/GObjPC_Calls.h"
 #include "GameServer/GObjPC_Exp.h"
 #include "GameServer/GObjPC_StorageMsg.h"    // Msg_WriteStorageUpdate
 #include "GameServer/GObjPC_Token.h"         // GObjPC_ReleaseTokens
@@ -1401,7 +1402,7 @@ void GObjPC_ApplyUpdatePrice(CGObjPC* pPC, STORAGE_UPDATE* pUpdate)
     if (!pMember)
         return;
     int nHonor = TrainingCampMember_OffsetHonorPoint(pMember, -(int)price.aCost[5]);
-    TrainingCamp_OnMemberLevel(pCamp, dwCharID, 3, nHonor);
+    TrainingCamp_OnMemberChanged(pCamp, dwCharID, 3, nHonor);
 }
 
 void __stdcall GObjPC_OnEquipMoved(CGObjPC* pPC, STORAGE_UPDATE* pUpdate,

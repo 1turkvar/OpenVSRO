@@ -14,6 +14,7 @@
 #include "GameServer/GSkillObject.h"
 #include "GameServer/MainProcess.h"
 #include "GameServer/Transaction.h"
+#include "GameServer/GObjPC_Teleport.h"     // GObjPC_CheckTeleportLink
 #include "GameServer/GObjPC_Calls.h"
 
 // GObjPC_Events.cpp: the slots of CGObjPC that fire the events of the player (19 / 22 / 26 of
@@ -101,7 +102,7 @@ int CGObjPC::UseTeleport(const DWORD* pTarget, int nFlag)
     {
         wError = 0x0C03;
     }
-    else if (GObjPC_GetRide(this) || GObjPC_GetExchange(this))
+    else if (GObjPC_GetRide(this) || m_COSManager.GetCart())
     {
         wError = 0x0C04;
     }
@@ -110,8 +111,8 @@ int CGObjPC::UseTeleport(const DWORD* pTarget, int nFlag)
         DWORD dwTeleportID = pTarget[0x13];
         if (!dwTeleportID)
             BSAssertFail();
-        const RefTeleportRow* pTeleport = GameReferenceData_FindTeleport(
-            (BYTE*)GetSingleton_CGameReferenceData() + 0xB8, dwTeleportID);
+        const RefTeleportRow* pTeleport = (const RefTeleportRow*)DwordPtrMap_Find(
+            (DwordPtrMap*)((BYTE*)GetSingleton_CGameReferenceData() + 0xB8), dwTeleportID);
         if (GetSingleton_CMainProcess()->m_ShardInfo.bTeenage == 1)
         {
             const std::string& strCodeName =
@@ -121,13 +122,13 @@ int CGObjPC::UseTeleport(const DWORD* pTarget, int nFlag)
         }
         if (RefTeleport_GetLinkCount(pTeleport) != 1)
             BSAssertFail();
-        const DWORD* pLink = RefTeleport_GetFirstLink(pTeleport);
+        const DWORD* pLink = (const DWORD*)Vector3C_Front(pTeleport);
         if (!pLink || !*pLink)
         {
             BSAssertFail();
             return 0;
         }
-        WORD wResult = GObjPC_CheckTeleportLink(this, pLink);
+        WORD wResult = GObjPC_CheckTeleportLink(this, (const RefTeleLink*)pLink);
         if (wResult != 1)
         {
             GObjPC_SendError(this, 0xB05A, wResult);

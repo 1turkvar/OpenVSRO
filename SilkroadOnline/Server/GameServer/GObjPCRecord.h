@@ -17,20 +17,22 @@ class CGameReferenceData;
 // CDBRecordT<CInstancePC>::SetColumn.
 
 // The magic option block of an item operation (0x78 bytes, a local of sub_4ED910): a mask of
-// the set fields, then the values and the 12 magic parameters.
+// the set fields (GS36: bit 0 the variance, 1 the magic parameters, 2 the plus, 3 the data),
+// then the values and the 12 magic parameters.
 struct ITEM_OPTION_BLOCK
 {
-    DWORD       dwMask;             // +00
-    BYTE        by04;               // +04
-    DWORD       dw08;               // +08
-    DWORD       dw0C;               // +0C
-    DWORD       dw10;               // +10
-    BYTE        by14;               // +14
-    __int64     anParam[12];        // +18
+    DWORD       dwFlags;            // +00
+    BYTE        byOptLevel;         // +04
+    __int64     nVariance;          // +08
+    DWORD       dwData;             // +10
+    BYTE        byMagParamNum;      // +14
+    __int64     anMagParam[12];     // +18
 };
 
-C_ASSERT(FIELD_OFFSET(ITEM_OPTION_BLOCK, by14) == 0x14);
-C_ASSERT(FIELD_OFFSET(ITEM_OPTION_BLOCK, anParam) == 0x18);
+C_ASSERT(FIELD_OFFSET(ITEM_OPTION_BLOCK, nVariance) == 0x08);
+C_ASSERT(FIELD_OFFSET(ITEM_OPTION_BLOCK, dwData) == 0x10);
+C_ASSERT(FIELD_OFFSET(ITEM_OPTION_BLOCK, byMagParamNum) == 0x14);
+C_ASSERT(FIELD_OFFSET(ITEM_OPTION_BLOCK, anMagParam) == 0x18);
 C_ASSERT(sizeof(ITEM_OPTION_BLOCK) == 0x78);
 
 // sub_4F8E90 (block in eax; sub_4ED910): every field 0 (the mask is set field by field and

@@ -240,7 +240,7 @@ int CGObjPC::SpawnCatchCOSForCatchQuest(DWORD dwArg1, DWORD /*dwArg2*/)
 {
     CGObj* pCOS = (CGObj*)dwArg1;
     if (pCOS && pCOS->IsCOS())
-        return COSManager_SpawnCatchCOS((CGObjChar*)pCOS, &m_COSManager);
+        return CGObjPC_COSManager::AddMonster((CGObjCOS*)pCOS, &m_COSManager);
     BSAssertFail();
     return 0;
 }
@@ -248,13 +248,13 @@ int CGObjPC::SpawnCatchCOSForCatchQuest(DWORD dwArg1, DWORD /*dwArg2*/)
 // 122 (0x4ED430)
 int CGObjPC::SearchHaveCatchMob(DWORD dwArg1)
 {
-    return COSManager_SearchCatchCOS(&m_COSManager, dwArg1) != NULL;
+    return m_COSManager.FindMonster(dwArg1) != NULL;
 }
 
 // 123 (0x4ED450)
 BOOL CGObjPC::DeleteCatchCOS(DWORD dwArg1)
 {
-    return COSManager_DeleteCatchCOS(&m_COSManager, dwArg1);
+    return m_COSManager.RemoveMonster(dwArg1);
 }
 
 // 126 (0x4ED460)

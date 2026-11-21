@@ -10,18 +10,17 @@
 
 void ItemOptionBlock_Reset(ITEM_OPTION_BLOCK* pBlock)
 {
-    pBlock->dwMask |= 0xF;
-    pBlock->by04 = 0;
-    pBlock->dw08 = 0;
-    pBlock->dw0C = 0;
-    pBlock->dw10 = 0;
-    pBlock->by14 = 0;
+    pBlock->dwFlags |= 0xF;
+    pBlock->byOptLevel = 0;
+    pBlock->nVariance = 0;
+    pBlock->dwData = 0;
+    pBlock->byMagParamNum = 0;
     for (int i = 0; i < 12; ++i)
     {
-        pBlock->dwMask |= 2;
-        pBlock->anParam[i] = 0;
+        pBlock->dwFlags |= 2;
+        pBlock->anMagParam[i] = 0;
     }
-    pBlock->dwMask = 0;
+    pBlock->dwFlags = 0;
 }
 
 void InstanceItem_CopyColumns(CInstanceItem* pDest, const CInstanceItem* pSrc)

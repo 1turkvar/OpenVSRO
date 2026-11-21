@@ -17,6 +17,7 @@
 #include "GameServer/GItemEquip.h"
 #include "GameServer/GItemExpendable.h"
 #include "GameServer/GObjPC.h"
+#include "GameServer/GObjPC_Calls.h"
 #include "GameServer/GStorageOP.h"
 #include "GameServer/OpenMarket.h"
 #include "GameServer/PotionRecovery.h"
@@ -135,7 +136,7 @@ BYTE CGObjPC::OnDecayed()
 // sub_4E67B0
 void GObjPC_ResetOnDie(CGObjPC* pPC)
 {
-    ((CPotionRecovery*)pPC->m_alst1D58)->Clear();
+    pPC->m_PotionRecovery.Clear();
     pPC->m_AsyncJobMgr.RemoveJob(0, 6, 6);
     *(DWORD*)(pPC->m_pLifeState + 8) = 0;
 }
@@ -322,7 +323,7 @@ void CGObjPC::OnTick1s()
 // CGObjPC::vf365 (0x4EB7A0): sub_4F1550; the controller is only asserted.
 void CGObjPC::OnTick10s()
 {
-    GObjPC_Sub4F1550(this);
+    GObjPC_CheckAvatarRentalItems(this);
     if (!m_WorldContext.m_pController)
         BSAssertFail();
 }
@@ -332,8 +333,8 @@ void CGObjPC::OnTick10s()
 // controller slot 12.
 void CGObjPC::OnTick60s()
 {
-    GObjPC_Sub4EB860(this, 0);
-    GObjPC_Sub4EBA60(this, 0);
+    GObjPC_NotifyTrainingCampExpBuff(this, 0);
+    GObjPC_NotifyTrainingCampBuffs(this, 0);
     GStorage_UpdateRentItemInEquipSlot(&m_Inventory);
     GStorage_UpdateRentItemInEquipSlot(&m_AvatarInventory);
     time(NULL);
@@ -352,7 +353,7 @@ void CGObjPC::OnTick60s()
 // CGObjPC::vf367 (0x4EB850)
 void CGObjPC::OnTick600s()
 {
-    GObjPC_Sub4F1560(this);
+    GObjPC_SendLocalTime(this);
 }
 
 // ---------------------------------------------------------------------------------------------

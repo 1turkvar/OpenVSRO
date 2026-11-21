@@ -293,7 +293,4 @@ const BYTE* GameRefData_GetLevelEntry(CGameReferenceData* pRef, BYTE byLevel);
 void Game_OnTraderCart(DWORD dwGameID);
 // GS44: sub_5237B0 (owner in ecx, mode in eax, flag pushed): the trader state of the owner.
 void GObjPC_UpdateTraderState(CGObjPC* pPC, int nMode, BYTE byFlag);
-// GS35 / GS36: sub_4EC640 (player pushed, ID in eax, error in ecx): the owner mounts the COS;
-// sub_4EC750 (player in ecx, error in eax): the owner leaves the ride.
-void GObjPC_RideCOS(WORD* pwError, DWORD dwGameID, CGObjPC* pPC);
-void GObjPC_LeaveRide(WORD* pwError, CGObjPC* pPC);
+// GS36: sub_4EC640 GObjPC_MountCOS / sub_4EC750 GObjPC_DismountCOS (GObjPC_Calls.h).

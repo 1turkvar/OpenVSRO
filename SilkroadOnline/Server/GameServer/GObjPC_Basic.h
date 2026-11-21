@@ -45,13 +45,10 @@ void GObjPC_OnQueryFailed(AQ_Base* pJob, CGObjPC* pPC);
 // ---------------------------------------------------------------------------------------------
 // Provided by later parts: what GObjPC_Basic.cpp calls
 
-// GS36: sub_4EB860 (__thiscall, 0 pushed) / sub_4EBA60 (__stdcall player, 0): the training camp
-// jobs of the 60 s tick ("Failed TO Post AQ_TrainingCamp!"); sub_4F1550 (player in eax): the
-// avatar inventory (sub_4B9060) of the 10 s tick; sub_4F1560 (player in esi): the 600 s tick.
-void GObjPC_Sub4EB860(CGObjPC* pPC, int nZero);
-void __stdcall GObjPC_Sub4EBA60(CGObjPC* pPC, int nZero);
-void GObjPC_Sub4F1550(CGObjPC* pPC);
-void GObjPC_Sub4F1560(CGObjPC* pPC);
+// GS36 (GObjPC_Calls.h): sub_4EB860 / sub_4EBA60 GObjPC_NotifyTrainingCampExpBuff / _Buffs (the
+// 60 s tick), sub_4F1550 GObjPC_CheckAvatarRentalItems (10 s), sub_4F1560 GObjPC_SendLocalTime
+// (600 s).
+
 // GS38: sub_4FCEF0 / sub_4FCDA0 are CGObjPC_COSManager::CanSummon / ShareGoldExp.
 // GS63: sub_59E650 (skill block in eax, weapon TypeID pushed).
 int SkillBlock_Sub59E650(void* pBlock, WORD wWeaponTypeID);

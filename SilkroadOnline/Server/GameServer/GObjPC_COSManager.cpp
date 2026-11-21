@@ -28,6 +28,7 @@
 #include "GameServer/GObjCOS.h"
 #include "GameServer/GObjCOS_Mercenary.h"
 #include "GameServer/GObjPC.h"
+#include "GameServer/GObjPC_Calls.h"       // GObjPC_MountCOS / GObjPC_DismountCOS
 #include "GameServer/GStorageOP.h"
 #include "GameServer/LogBuilder.h"
 #include "GameServer/MsgStream.h"
@@ -306,7 +307,7 @@ void CGObjPC_COSManager::SpawnLoaded()
                 if (pNew->CanBeVehicle() && !m_pRide)
                 {
                     WORD wError;
-                    GObjPC_RideCOS(&wError, pNew->m_dwGameID, m_pOwner);
+                    GObjPC_MountCOS(&wError, pNew->m_dwGameID, m_pOwner);
                 }
             }
             else
@@ -713,7 +714,7 @@ BOOL CGObjPC_COSManager::SpawnNewCOS(CDBRecord* pRecord, DWORD dwItemID)
     if (pCOS->CanBeVehicle() && !m_pRide)
     {
         WORD wError;
-        GObjPC_RideCOS(&wError, pCOS->m_dwGameID, m_pOwner);
+        GObjPC_MountCOS(&wError, pCOS->m_dwGameID, m_pOwner);
     }
     BYTE byMask = 3;
     if (pCOS->IsCart() == 1)
@@ -952,7 +953,7 @@ BYTE CGObjPC_COSManager::OnCOSLeave(COSData* pData, BOOL bKeepCOS)
         if (m_pOwner->IsRiding() != 1)
             BSAssertFail();
         WORD wError = 0;
-        GObjPC_LeaveRide(&wError, m_pOwner);
+        GObjPC_DismountCOS(&wError, m_pOwner);
     }
     if (!bKeepCOS)
         pCOS->DetachFromOwner();

@@ -18,6 +18,7 @@
 #include "GameServer/GItemExpendable.h"
 #include "GameServer/GObjPCProvidedA.h"
 #include "GameServer/GObjPCState.h"
+#include "GameServer/GObjPC_Calls.h"       // GObjPC_ClearTalkMenu
 #include "GameServer/GObjPC_Token.h"       // GObjPC_ReleaseTokens
 #include "GameServer/GStorageOP.h"
 #include "GameServer/OpenMarket.h"
@@ -155,7 +156,7 @@ void CGObjPC::Release()
     TrijobBlock_Release(&m_Trijob);
     m_GuildChest.Clear();
     m_nGuildChestGold = 0;
-    GObjPC_ClearList2194(this);
+    GObjPC_ClearTalkMenu(this);
 
     m_Transform.fWalkSpeed = 0.0f;
     m_Transform.fRunSpeed = 0.0f;

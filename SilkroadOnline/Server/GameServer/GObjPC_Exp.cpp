@@ -22,6 +22,7 @@
 #include "GameServer/GObjExtern.h"
 #include "GameServer/GObjNPC.h"
 #include "GameServer/GObjPC.h"
+#include "GameServer/GObjPC_Calls.h"        // QuestMgr_PrepareQuestData
 #include "GameServer/GObjPCProvidedB.h"      // TrainingCampMember_CountDonorBuffs
 #include "GameServer/GObjPCState.h"
 #include "GameServer/GParamKeeper.h"
@@ -111,12 +112,12 @@ void GObjPC_SetLevel(CGObjPC* pPC, BYTE byOldLevel, BYTE byLevel)
     }
     if (pPC->m_pTrainingCamp)
     {
-        TrainingCamp_OnMemberLevel(pPC->m_pTrainingCamp, (DWORD)pPC->GetID64(), 6, byLevel);
+        TrainingCamp_OnMemberChanged(pPC->m_pTrainingCamp, (DWORD)pPC->GetID64(), 6, byLevel);
         if (byLevel > byMaxLevel)
         {
             if (byLevel >= LEVEL_MASTERY_40)
                 GObjPC_Sub4E4170(pPC);
-            TrainingCamp_OnMemberLevel(pPC->m_pTrainingCamp, (DWORD)pPC->GetID64(), 2,
+            TrainingCamp_OnMemberChanged(pPC->m_pTrainingCamp, (DWORD)pPC->GetID64(), 2,
                                        byLevel);
         }
     }
@@ -154,7 +155,7 @@ void GObjPC_SetLevel(CGObjPC* pPC, BYTE byOldLevel, BYTE byLevel)
             const BYTE* pQuest =
                 QuestManager_FindQuestByName(pRow->Name.c_str(), g_pQuestManager);
             if (pQuest)
-                QuestManager_AddDefaultQuest(&pPC->m_QuestManager, *(const DWORD*)(pQuest + 4));
+                QuestMgr_PrepareQuestData(&pPC->m_QuestManager, *(const DWORD*)(pQuest + 4));
         }
     }
 

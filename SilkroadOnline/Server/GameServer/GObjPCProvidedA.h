@@ -59,18 +59,10 @@ void Block1F40_Clear(PC_BLOCK_1F40* pBlock);
 BOOL CollectionBook_Init(PC_BLOCK_22C0* pBlock, CGObjPC* pOwner, void* pList);
 void CollectionBook_Release(PC_BLOCK_22C0* pBlock);
 
-// ---------------------------------------------------------------------------------------------
-// Provided by GS36 (CGObjPC, 0x4EB860 .. 0x4F1A2F)
-
-// sub_4F0540 (player in eax; CGObjPC::vf214, sub_4F0420, sub_5107C0): m_lst2194 emptied.
-void GObjPC_ClearList2194(CGObjPC* pPC);
-// sub_4F1DA0 GObjPC_ReleaseTokens (GObjPC_Token.h), sub_4F23C0 GObjPC_DeleteAlchemyMeritOps /
-// 0x4F2250 GObjPC_CreateAlchemyMeritOps (AlchemyMeritOp.h) are GS37's.
-
-// sub_4EB860 (__thiscall on the player, 1 pushed; sub_4DEF90, sub_4E4410, sub_5E1B10) /
-// sub_4EBA60 (__stdcall; player, 1; sub_4DEF90, sub_4E4580): parts of the world leave.
-void GObjPC_Sub4EB860(CGObjPC* pPC, int nArg);
-void GObjPC_Sub4EBA60(CGObjPC* pPC, int nArg);
+// GS36 (GObjPC_Calls.h): sub_4F0540 GObjPC_ClearTalkMenu, sub_4EB860 / sub_4EBA60
+// GObjPC_NotifyTrainingCampExpBuff / _Buffs. GS37: sub_4F1DA0 GObjPC_ReleaseTokens
+// (GObjPC_Token.h), sub_4F23C0 / 0x4F2250 GObjPC_DeleteAlchemyMeritOps / _Create..
+// (AlchemyMeritOp.h).
 
 // ---------------------------------------------------------------------------------------------
 // Provided by GS42 / GS43 (the stall, the party and the open market of the player)

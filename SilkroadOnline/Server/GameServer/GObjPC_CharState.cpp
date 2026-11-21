@@ -105,10 +105,10 @@ BOOL CGObjPC::SetCharacterState(DWORD dwArg1, DWORD dwArg2)
         *(DWORD*)(m_pLifeState + 8) = dwArg2;
         break;
     case 7:
-        GObjPC_Sub4E2940(this, dwArg2);
+        GObjPC_SetPKState(this, (BYTE)dwArg2);
         break;
     case 8:
-        GObjPC_Sub4E2910(this, (BYTE)dwArg2);
+        GObjPC_SetStateByte0D((BYTE)dwArg2, this);
         break;
     case 9:
         m_pLifeState[0x0E] = (BYTE)dwArg2;
@@ -123,12 +123,12 @@ BOOL CGObjPC::SetCharacterState(DWORD dwArg1, DWORD dwArg2)
         m_pLifeState[0x11] = (BYTE)dwArg2;
         break;
     case 13:
-        GObjPC_Sub4E0C20(this, (BYTE)dwArg2);
+        GObjPC_SetStateByte12(this, (BYTE)dwArg2);
         break;
     case 15:
         if (dwArg2 == 1 || dwArg2 == 2)
             StopMove(GetMoveAngle(), 1);
-        GObjPC_Sub4E0DB0(this, (BYTE)dwArg2);
+        GObjPC_SetStateByte14(this, (BYTE)dwArg2);
         break;
     default:
         BSAssertFail();

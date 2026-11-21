@@ -110,7 +110,7 @@ int CGObjPC::InquireSameItem(DWORD dwArg1, DWORD dwArg2, DWORD dwArg3, DWORD dwA
     case PC_ITEM_KIND_COS:
         {
             DWORD dwUsable = 0;
-            CGObjChar* pCOS = COSManager_GetInventoryCOS(&m_COSManager, &dwUsable);
+            CGObjChar* pCOS = (CGObjChar*)m_COSManager.FindCartWithInventory((int*)&dwUsable);
             if (!pCOS)
                 return 0;
             pStorage = &pCOS->m_Inventory;
@@ -172,7 +172,7 @@ BYTE CGObjPC::FindEmptySlotNum(DWORD dwArg1, DWORD dwArg2)
     case PC_ITEM_KIND_COS:
         {
             DWORD dwUsable = 0;
-            pOwner = COSManager_GetInventoryCOS(&m_COSManager, &dwUsable);
+            pOwner = (CGObjChar*)m_COSManager.FindCartWithInventory((int*)&dwUsable);
             if (!pOwner || !dwUsable)
             {
                 *pwResult = 0x1843;
@@ -229,7 +229,7 @@ int CGObjPC::AddItem_EXT(int nArg1, const char* pszCodeName, int nCount, DWORD* 
     void* pBindingOptions = NULL;
     if (pszBindingOptions)
     {
-        pBindingOptions = GameReferenceData_FindBindingOptionList(
+        pBindingOptions = (void*)GameReferenceData_FindB0CByName(
             pszBindingOptions, GetSingleton_CGameReferenceData());
         if (!pBindingOptions)
         {
@@ -265,7 +265,7 @@ int CGObjPC::AddItem_EXT(int nArg1, const char* pszCodeName, int nCount, DWORD* 
     case PC_ITEM_KIND_COS:
         {
             DWORD dwUsable = 0;
-            CGObjChar* pCOS = COSManager_GetInventoryCOS(&m_COSManager, &dwUsable);
+            CGObjChar* pCOS = (CGObjChar*)m_COSManager.FindCartWithInventory((int*)&dwUsable);
             if (!pCOS || !dwUsable)
                 return 0;
             pOwner = pCOS;
@@ -466,7 +466,7 @@ int CGObjPC::DelItem_EXT(DWORD dwArg1, DWORD dwArg2, DWORD dwArg3, DWORD dwArg4,
     case PC_ITEM_KIND_COS:
         {
             DWORD dwUsable = 0;
-            CGObjChar* pCOS = COSManager_GetInventoryCOS(&m_COSManager, &dwUsable);
+            CGObjChar* pCOS = (CGObjChar*)m_COSManager.FindCartWithInventory((int*)&dwUsable);
             if (!pCOS || !dwUsable)
                 return 0;
             update.m_byOperation = 0x16;

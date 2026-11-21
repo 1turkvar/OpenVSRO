@@ -101,7 +101,7 @@ int CGObjPC::PostTempleReputationSetReq(std::string strArg1, DWORD dwArg2)
     pMsg->WriteBytes(&byJobState, 1);
     pMsg->WriteBytes(&dwArg2, 4);
     MainProcess_SendToShardManager(pMsg);
-    GObjPC_Sub4E3FB0(this, 16, dwArg2);
+    GObjPC_SendStatUpdate(this, 16, dwArg2);
     return 1;
 }
 

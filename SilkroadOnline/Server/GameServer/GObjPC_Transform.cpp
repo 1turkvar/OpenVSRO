@@ -19,6 +19,7 @@
 #include "GameServer/GItemExpendable.h"
 #include "GameServer/GObjCOS.h"
 #include "GameServer/GObjCOS_GoldPet.h"
+#include "GameServer/GObjPC_Exp.h"         // TrainingCamp_OnMemberChanged
 #include "GameServer/MsgStream.h"
 #include "GameServer/GObjPC_Calls.h"
 

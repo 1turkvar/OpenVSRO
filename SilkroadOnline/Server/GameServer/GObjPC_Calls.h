@@ -5,6 +5,12 @@
 #include <sqltypes.h>
 
 #include "GameServer/GObjPC.h"
+#include "ShardManager/PackedDateTime.h"   // PackedDateTime_GetLocal (game server copy 0x4F9320)
+#include "GameServer/GObjPCProvidedB.h"    // TrainingCampMember_CountDonorBuffs
+#include "GameServer/GObjPCRecord.h"       // ITEM_OPTION_BLOCK, Timestamp_GetSpanToNow
+#include "GameServer/GObjPCState.h"        // the GS34 state setters, GObjPC_SendStatUpdate
+#include "GameServer/GObjPC_StorageMsg.h"   // Msg_WriteStorageUpdate
+#include "GameServer/GObjPC_TailHelpers.h"  // SystemTime_Pack, Vector3C_Front, DwordPtrMap_Find
 
 // What the CGObjPC slot bodies of 0x4EB860 .. 0x4F1A2F (GObjPC_*.cpp) call in the classes of
 // later parts. Each block names the part that owns the declarations; the owner replaces them
@@ -87,36 +93,11 @@ BOOL SpotMgr_UnregisterSpot(DWORD dwSpotID, CGObjPC_SpotManager* pMgr);
 // sub_579950 (manager, quest pushed)
 BOOL SpotMgr_UnregisterSpotByQuest(CGObjPC_SpotManager* pMgr, DWORD dwQuestID);
 
-// ---------------------------------------------------------------------------------------------
-// Provided by GS38: the COS of a player (CGObjPC::m_COSManager, +0x1CE8).
-
-// sub_4FD150 (manager in eax, out in edi): the first cart with inventory slots (its size into
-// *pdwOut), NULL without one.
-CGObjChar* COSManager_GetInventoryCOS(CGObjPC_COSManager* pMgr, DWORD* pdwOut);
-// sub_4FD990 (the COS in edi, manager pushed): the catched monster COS of the quest.
-int COSManager_SpawnCatchCOS(CGObjChar* pCOS, CGObjPC_COSManager* pMgr);
-// sub_4FDA20 (manager in eax, ID pushed) / sub_4FDA80 (manager in eax, ID pushed)
-void* COSManager_SearchCatchCOS(CGObjPC_COSManager* pMgr, DWORD dwArg1);
-BOOL COSManager_DeleteCatchCOS(CGObjPC_COSManager* pMgr, DWORD dwArg1);
-// sub_4FC4D0 (manager in ecx, result pushed): the ride can start (GObjPC_MountCOS).
-BOOL COSManager_PrepareMount(CGObjPC_COSManager* pMgr, WORD* pwResult);
-// sub_4FC6D0 (result in eax, manager in edi): the ride ends (GObjPC_DismountCOS).
-BOOL COSManager_Dismount(WORD* pwResult, CGObjPC_COSManager* pMgr);
-// sub_4FBE20 (manager in edi; the COS ID, 0, 1 and the result pushed)
-void COSManager_Sub4FBE20(CGObjPC_COSManager* pMgr, DWORD dwCOSID, int nZero, int nOne,
-                          WORD* pwResult);
-// sub_4FD820 (manager in eax, mode pushed): the speed mode of the ridden COS.
-void COSManager_SetSpeedMode(CGObjPC_COSManager* pMgr, BYTE byMode);
-// sub_4FD620 (manager in eax) / sub_4FD720 (manager in ecx) / sub_4FD6A0 (manager in eax):
-// CGObjPC slots 186 / 187 / 188.
-int COSManager_HasTradeItem(CGObjPC_COSManager* pMgr);
-BOOL COSManager_HasCart(CGObjPC_COSManager* pMgr);
-int COSManager_Sub4FD6A0(CGObjPC_COSManager* pMgr);
-// sub_4FD5E0 (manager in esi; the angle and the second argument by address): the ridden COS
-// stops too.
-void COSManager_StopMove(CGObjPC_COSManager* pMgr, float* pfAngle, int* pnArg2);
-// sub_4FD1D0 (manager in ebx, step in edi, error out pushed): the step of a player is allowed.
-BOOL COSManager_CheckStep(CGObjPC_COSManager* pMgr, const float* pStep, BYTE* pbyError);
+// The COS of a player (CGObjPC::m_COSManager, +0x1CE8) is CGObjPC_COSManager (GS38): sub_4FD150
+// FindCartWithInventory, sub_4FD990 AddMonster, sub_4FDA20 FindMonster, sub_4FDA80
+// RemoveMonster, sub_4FC4D0 Mount, sub_4FC6D0 Dismount, sub_4FBE20 ReleaseCOSByID, sub_4FD820
+// SetRideSpeedMode, sub_4FD620 CartHasTradeItem, sub_4FD720 HasCart, sub_4FD6A0 CartHas188,
+// sub_4FD5E0 StopRide, sub_4FD1D0 CanMoveBy; j_STL_tree_Xiter_56 GetCart.
 
 // ---------------------------------------------------------------------------------------------
 // Provided by GS67: the party (CGObjPC::m_pParty, +0x1CB8).
@@ -134,70 +115,33 @@ void Party_GetInfo(void* pParty, DWORD dwArg1);
 // Provided by GS72: sub_5DCE80 (player in eax, camp pushed; CGObjPC::vf323): the notice of a
 // training camp member.
 void TrainingCamp_OnMemberNotify(CGObjPC* pPC, CTrainingCampCommon* pCamp);
-// sub_5DE6C0 (__stdcall camp, CharID, 7, RefObjID; DB_Update_CHAR): the new model of a member.
-void TrainingCamp_OnMemberChanged(CTrainingCampCommon* pCamp, DWORD dwCharID, int nKind,
-                                  DWORD dwValue);
+// sub_5DE6C0 (DB_Update_CHAR: kind 7, the RefObjID of the new model): TrainingCamp_OnMemberChanged
+// (GObjPC_Exp.h).
 
 // ---------------------------------------------------------------------------------------------
-// Provided by GS35 / GS38 / GS74: the helpers of the other CGObjPC parts and of the training camp.
+// Provided by later parts: the helpers of the training camp, the reference data and the others.
 
 class TrainingCampMember;
-// GS34: sub_4E2940 (__thiscall player, value pushed), sub_4E2910 (player in eax, value in cl),
-// sub_4E0C20 (player in eax, value in bl), sub_4E0DB0 (player in eax, value in dl): the states
-// 7 / 8 / 13 / 15 of CGObjPC::vf171 (sub_4E0B20 / sub_4E0B50 are GameServerExtern.h's).
-void GObjPC_Sub4E2940(CGObjPC* pPC, DWORD dwValue);
-void GObjPC_Sub4E2910(CGObjPC* pPC, BYTE byValue);
-void GObjPC_Sub4E0C20(CGObjPC* pPC, BYTE byValue);
-void GObjPC_Sub4E0DB0(CGObjPC* pPC, BYTE byValue);
-// PackedDateTime_GetLocal (0x4F9320, the code of SR_ShardManager 0x43F8C0,
-// ShardManager/PackedDateTime.h).
-void PackedDateTime_GetLocal(DWORD* pdwOut);
-// GS35: sub_4E3FB0 (player in edi; kind, value pushed; CGObjPC::vf201).
-void GObjPC_Sub4E3FB0(CGObjPC* pPC, int nKind, DWORD dwValue);
-// GS35: sub_4E4410 (player in esi, kind pushed).
-void GObjPC_Sub4E4410(CGObjPC* pPC, int nKind);
-// GS38: sub_4F9820 (unit in ebx, stamp pushed): Timestamp_GetSpan (GameTime.h) from the stamp to
-// the local time now.
-LONG Timestamp_GetSpanToNow(int nUnit, const TIMESTAMP_STRUCT* pFrom);
-// GS37: sub_4F76E0 (message in eax; update, 0 pushed): the update as a storage request of the
-// client (for slot 386).
-void StorageUpdate_WriteRequest(CMsg* pMsg, STORAGE_UPDATE* pUpdate, int nZero);
-// GS37: sub_4F8A50 (name in edx, reference data in esi): the binding option list of the name
-// (BindingOptionList_Apply, GObjChar.h), NULL without one.
-class CGameReferenceData;
-void* GameReferenceData_FindBindingOptionList(const char* pszName, CGameReferenceData* pRef);
+// GS34 (GObjPCState.h): the states 7 / 8 / 13 / 15 of CGObjPC::vf171 are GObjPC_SetPKState
+// (sub_4E2940), GObjPC_SetStateByte0D (sub_4E2910), GObjPC_SetStateByte12 (sub_4E0C20) and
+// GObjPC_SetStateByte14 (sub_4E0DB0); sub_4E3FB0 GObjPC_SendStatUpdate, sub_4E4410
+// GObjPC_Sub4E4410. GS37 / GS38 (included above): sub_4F9820 Timestamp_GetSpanToNow, sub_4F76E0
+// Msg_WriteStorageUpdate, sub_4F8A50 GameReferenceData_FindB0CByName (the binding option list of
+// a name), sub_4F89F0 DwordPtrMap_Find (the teleport map +0xB8), sub_4F88D0 Vector3C_Front (the
+// first link of a teleport), sub_4F8860 SystemTime_Pack, sub_4F8E90 ItemOptionBlock_Reset.
+
 // GS104: sub_6AD800 (list in eax): the items of the list may go onto a stack (CGObjPC::vf139).
 BOOL BindingOptionList_Sub6AD800(void* pList);
 // GS107: sub_6BEA80 (reference data from sub_404CA0, record in ecx): the random magic options of
 // a new item record.
 class CInstanceItem;
 void GameReferenceData_RollMagicOptions(CGameReferenceData* pRef, CInstanceItem* pRecord);
-// GS38: sub_4F8E90 (values in eax): the values a gacha capsule gives (dwFlags bit 0 the
-// variance, 1 the magic parameters, 2 the plus, 3 the data) cleared; GS123: sub_725720 (record
-// in esi, values pushed; the reference data asserted by the caller): they go into the record.
-struct PC_ITEM_MUTATION
-{
-    DWORD       dwFlags;            // +00
-    BYTE        byOptLevel;         // +04
-    __int64     nVariance;          // +08
-    DWORD       dwData;             // +10
-    BYTE        byMagParamNum;      // +14
-    __int64     anMagParam[12];     // +18
-};
-C_ASSERT(FIELD_OFFSET(PC_ITEM_MUTATION, nVariance) == 0x08);
-C_ASSERT(FIELD_OFFSET(PC_ITEM_MUTATION, dwData) == 0x10);
-C_ASSERT(FIELD_OFFSET(PC_ITEM_MUTATION, anMagParam) == 0x18);
-C_ASSERT(sizeof(PC_ITEM_MUTATION) == 0x78);
-void ItemMutation_Init(PC_ITEM_MUTATION* pMutation);
-void ItemMutation_Apply(CInstanceItem* pRecord, const PC_ITEM_MUTATION* pMutation);
-// GS37: sub_4F89F0 (the teleport map +0xB8 of the reference data in eax, ID pushed) / sub_4F88D0
-// (teleport in eax): the teleport of the ID and its first link (the DWORD of the link the
-// player goes to).
+// GS123: sub_725720 (record in esi, values pushed; the reference data asserted by the caller):
+// the values of a gacha capsule (ITEM_OPTION_BLOCK, GObjPCRecord.h) go into the record.
+void ItemMutation_Apply(CInstanceItem* pRecord, const ITEM_OPTION_BLOCK* pMutation);
+// The teleport rows of the reference data (RefTeleport_GetLinkCount, GameRefDataLookup2.h);
+// sub_513A70 GObjPC_CheckTeleportLink (GS42) is declared in GObjPC_Teleport.h.
 struct RefTeleportRow;
-const RefTeleportRow* GameReferenceData_FindTeleport(void* pMap, DWORD dwTeleportID);
-const DWORD* RefTeleport_GetFirstLink(const RefTeleportRow* pTeleport);
-// GS42: sub_513A70 (player in ebx, link pushed): 1 when the player may take the link.
-WORD GObjPC_CheckTeleportLink(CGObjPC* pPC, const DWORD* pLink);
 // GS77: sub_5F9890 (the world pushed, the argument in esi, the event in ebx; the manager
 // asserted by the caller): the event of the world (CGObjPC::vf309, 0x10301).
 class CGameEventArg;
@@ -223,8 +167,6 @@ void SkillBlock_ResetForOwner(void* pBlock, CGObjChar* pChar);
 // GS49: slot 16 (+0x40) of the command source of a COS (sub_4EFD10).
 class CCmdSource;
 void CmdSource_Slot16(CCmdSource* pSource);
-// GS37: sub_4F8860 (time in ecx, out in esi; sub_4F0A00): the time packed into one DWORD.
-DWORD* SystemTime_Pack(const SYSTEMTIME* pTime, DWORD* pdwOut);
 // GS43: sub_518C20 (__thiscall player, request pushed; CGObjPC::vf358): the 0x7158 request of
 // the client configuration (ClientConfig.h).
 void GObjPC_OnClientConfigRequest(CGObjPC* pPC, CMsg* pMsg);
@@ -233,8 +175,7 @@ void GObjPC_OnClientConfigRequest(CGObjPC* pPC, CMsg* pMsg);
 class CGameObjIDAllocator;
 BOOL GameObjIDAllocator_Slot28(CGameObjIDAllocator* pAlloc, const GOBJ_PLACE* pPlace,
                                const GOBJ_PLACE* pPlace2, DWORD dwValue);
-// GS74: sub_5E3A20 (member in edi).
-void TrainingCampMember_Sub5E3A20(TrainingCampMember* pMember);
+// GS74: sub_5E3A20 TrainingCampMember_CountDonorBuffs (GObjPCProvidedB.h).
 
 // ---------------------------------------------------------------------------------------------
 // Defined in GObjPC_*.cpp for the other parts (the callers are named in the comments).
@@ -248,10 +189,10 @@ CGItem* GObjPC_GetAmmo(CGObjPC* pPC);
 int GObjPC_GetAmmoCount(CGObjPC* pPC);
 int GObjPC_AutoReloadMagazine(CGObjPC* pPC, int nUsed);
 int GObjPC_ReloadAmmo(CGItem* pAmmo, CGObjPC* pPC);
-// sub_4EC640 (result in ecx, player pushed; sub_4FA430, sub_4FB2C0, sub_5119B0) / sub_4EC750
-// (result in eax, player in ecx; sub_4FBDD0, sub_5119B0) / sub_4EC860 (character in esi;
-// sub_6182A0) (GObjPC_Ride.cpp).
-BOOL GObjPC_MountCOS(WORD* pwResult, CGObjPC* pPC);
+// sub_4EC640 (ID in eax, result in ecx, player pushed; sub_4FA430, sub_4FB2C0, sub_5119B0) /
+// sub_4EC750 (result in eax, player in ecx; sub_4FBDD0, sub_5119B0) / sub_4EC860 (character in
+// esi; sub_6182A0) (GObjPC_Ride.cpp).
+BOOL GObjPC_MountCOS(WORD* pwResult, DWORD dwGameID, CGObjPC* pPC);
 BOOL GObjPC_DismountCOS(WORD* pwResult, CGObjPC* pPC);
 BOOL GObjChar_HasCartAndJobState1(CGObjChar* pChar);
 // sub_4EF8B0 (__stdcall; sub_4ED910, sub_4EDD20) / sub_4EDF80 (capsule in eax, player in edi,

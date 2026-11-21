@@ -31,14 +31,8 @@ struct STORAGE_UPDATE;
 // CGObjPC_COSManager::SpawnLoaded, sub_4F9820 Timestamp_GetSpanToNow / sub_4F9380
 // GameRefData_FindQuestID (GObjPCRecord.h).
 
-// ---------------------------------------------------------------------------------------------
-// Provided by GS56 (CGObjPC_QuestManager; GS36 GObjPC_Calls.h has the same names)
-
-class CGObjPC_QuestManager;
-// sub_570C90 (ID in eax, manager pushed): the status of the quest.
-BYTE QuestMgr_GetQuestStatus(DWORD dwQuestID, CGObjPC_QuestManager* pMgr);
-// sub_5713D0 (ID in eax, manager pushed)
-WORD QuestMgr_GetAchievementCount(DWORD dwQuestID, CGObjPC_QuestManager* pMgr);
+// GS56: the quest manager calls (QuestMgr_GetQuestStatus, QuestMgr_GetAchievementCount,
+// QuestMgr_FindQuestData, ..) are declared in GObjPC_Calls.h (GS36).
 
 // ---------------------------------------------------------------------------------------------
 // Provided by the guild part (CGuild, CGuildManager, the alliance)
@@ -143,10 +137,8 @@ namespace Quest { class CQuestManager; }
 class CManager_D6A9B0;
 // sub_580900 QuestManager_FindQuestByName: GItemExpendableUse.h.
 
-// sub_56FF50 (manager in eax, ID pushed; GS36 GObjPC_Calls.h): the quest data, NULL without.
-BYTE* QuestMgr_FindQuestData(CGObjPC_QuestManager* pMgr, DWORD dwQuestID);
-// sub_4F0E80 (player in eax; GS36 / GS37): the client configuration into g_PCDataStream.
-void GObjPC_WriteClientConfig(CGObjPC* pPC);
+// sub_4F0E80 GObjPC_SerializeClientConfig (GS36, GObjPC_Calls.h).
+
 // sub_6149E0 (__stdcall): the manager 0xD6A9B0 writes into g_PCDataStream.
 void Manager_D6A9B0_Sub6149E0(CManager_D6A9B0* pMgr);
 // The game server's copy of PackedDateTime_GetLocal (0x4F9320) is declared by

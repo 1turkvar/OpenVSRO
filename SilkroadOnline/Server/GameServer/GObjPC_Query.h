@@ -43,12 +43,8 @@ void __stdcall GObjPC_OnEquipMoved(CGObjPC* pPC, STORAGE_UPDATE* pUpdate,
 // ---------------------------------------------------------------------------------------------
 // Provided by later parts: what GObjPC_Query.cpp calls
 
-// GS36: sub_4F0940 (the amounts in eax / edx / ecx, player in esi, flag pushed): the three silk
-// amounts, 0x3153 to the player with the flag 1 (GObjPC_Shard.cpp there).
-void GObjPC_SetSilk(int nSilk0, int nSilk1, int nSilk2, CGObjPC* pPC, int nSend);
-// GS36: sub_4EDF80 (capsule in eax, player in edi, request pushed): the gacha notice of a
-// mutated capsule (GObjPC_Gacha.cpp there).
-void GObjPC_SendGachaNotice(CGItem* pItem, CGObjPC* pPC, const BYTE* pRequest);
+// GS36 (GObjPC_Calls.h): sub_4F0940 GObjPC_SetSilk, sub_4EDF80 GObjPC_SendGachaNotice.
+
 // GS37: sub_4F1DA0 GObjPC_ReleaseTokens (GObjPC_Token.h). GS38: sub_4FAF60
 // CGObjPC_COSManager::OnCOSJob; sub_418100 Game_OnTraderCart (GObjPC_COSManager.h).
 

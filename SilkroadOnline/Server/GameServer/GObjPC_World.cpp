@@ -18,6 +18,7 @@
 #include "GameServer/GObjPCProvidedA.h"
 #include "GameServer/GObjPCRecord.h"        // InstancePC_SetPosition
 #include "GameServer/GObjPCState.h"
+#include "GameServer/GObjPC_Calls.h"       // GObjPC_NotifyTrainingCamp*
 #include "GameServer/GObjPC_Exp.h"         // Guild_GatherSkillPoints
 #include "GameServer/GStorageOP.h"
 #include "GameServer/MapFind.h"
@@ -115,8 +116,8 @@ void GObjPC_LeaveWorldMembers(CGObjPC* pPC, BYTE byReason)
     GetSingleton_CGuildManager();
     GObjPC_GuildSub5C6080(pPC);
     pPC->m_pGuildMember = NULL;
-    GObjPC_Sub4EB860(pPC, 1);
-    GObjPC_Sub4EBA60(pPC, 1);
+    GObjPC_NotifyTrainingCampExpBuff(pPC, 1);
+    GObjPC_NotifyTrainingCampBuffs(pPC, 1);
     GetSingleton_CTrainingCampManager();
     GObjPC_TrainingCampSub5DEE80(pPC);
     pPC->m_pTrainingCamp = NULL;

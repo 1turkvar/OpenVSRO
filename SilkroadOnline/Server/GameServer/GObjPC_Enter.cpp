@@ -24,6 +24,7 @@
 #include "GameServer/GObjPCProvidedB.h"
 #include "GameServer/GObjPCRecord.h"        // Timestamp_GetSpanToNow
 #include "GameServer/GObjPCState.h"
+#include "GameServer/GObjPC_Calls.h"       // QuestMgr_FindQuestData, ..
 #include "GameServer/GObjPC_Social.h"       // GuildManager_FindAlliance
 #include "GameServer/GObjPC_StorageMsg.h"    // Msg_WriteStorageUpdate
 #include "GameServer/GStorageOP.h"
@@ -391,7 +392,7 @@ void GObjPC_PrepareEnterWorld(CGObjPC* pPC)
     if (GObjPC_IsClientKind3(pPC))
         byFlags |= 2;
     stream.Write<BYTE>(byFlags);
-    GObjPC_WriteClientConfig(pPC);
+    GObjPC_SerializeClientConfig(pPC);
     pPC->m_WhisperMgr.Write();
     GOBJ_POSITION pos;
     stream.Write<DWORD>(*(const DWORD*)pPC->GetWorldID(&pos));
