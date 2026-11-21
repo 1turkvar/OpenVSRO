@@ -21,11 +21,67 @@
 #include "GameServer/StorageUpdate.h"
 
 // The storage operation handlers of a player, indexed by the operation byte (0xCD3B58, 0x36
-// 8-byte member pointers; zero in the image, filled at run time by code outside the dumps).
+// 8-byte member pointers; zero in the image, filled by the dynamic initializer below).
 typedef WORD (CGObjPC::*PFN_PC_STORAGE_OP)(STORAGE_UPDATE* pUpdate);
 PFN_PC_STORAGE_OP g_apfnPCStorageOp[0x36];
 
 C_ASSERT(sizeof(PFN_PC_STORAGE_OP) == 8);
+
+namespace
+{
+
+// The empty static object (0xCD3B54, right before the table) whose constructor fills the table
+// (CGObjPC::InitStorageOpTable 0x50CE80, reached from the dynamic initializer 0xACBC20; it
+// returns the object). The operations 0x0E, 0x0F, 0x15, 0x16, 0x19, 0x1C, 0x22, 0x25, 0x26,
+// 0x29 and 0x2C .. 0x35 keep a null handler (StorageOperation refuses 0x0E / 0x0F / 0x15 /
+// 0x16 / 0x22 before the call). The order of the stores is the original's.
+// BUG(GS-876): the other empty entries are called: operations 0x19, 0x1C, 0x25, 0x26, 0x29 and
+// 0x2C .. 0x35 jump to address 0.
+struct PC_STORAGE_OP_TABLE_INIT
+{
+    PC_STORAGE_OP_TABLE_INIT()
+    {
+        g_apfnPCStorageOp[0x00] = &CGObjPC::StorageOp_MoveItem;
+        g_apfnPCStorageOp[0x01] = &CGObjPC::StorageOp_ChestMoveItem;
+        g_apfnPCStorageOp[0x02] = &CGObjPC::StorageOp_InventoryToChest;
+        g_apfnPCStorageOp[0x03] = &CGObjPC::StorageOp_ChestToInventory;
+        g_apfnPCStorageOp[0x04] = &CGObjPC::StorageOp_TradeAddItem;
+        g_apfnPCStorageOp[0x05] = &CGObjPC::StorageOp_TradeRemoveItem;
+        g_apfnPCStorageOp[0x06] = &CGObjPC::StorageOp_PickItem;
+        g_apfnPCStorageOp[0x07] = &CGObjPC::StorageOp_DropItem;
+        g_apfnPCStorageOp[0x08] = &CGObjPC::StorageOp_BuyItem;
+        g_apfnPCStorageOp[0x18] = &CGObjPC::StorageOp_BuySilkmallItem;
+        g_apfnPCStorageOp[0x09] = &CGObjPC::StorageOp_SellItem;
+        g_apfnPCStorageOp[0x0A] = &CGObjPC::StorageOp_DropGold;
+        g_apfnPCStorageOp[0x0B] = &CGObjPC::StorageOp_ChestGold;
+        g_apfnPCStorageOp[0x0C] = &CGObjPC::StorageOp_ChestGold;
+        g_apfnPCStorageOp[0x0D] = &CGObjPC::StorageOp_TradeSetGold;
+        g_apfnPCStorageOp[0x10] = &CGObjPC::StorageOp_MoveItem;
+        g_apfnPCStorageOp[0x11] = &CGObjPC::StorageOp_PickItem;
+        g_apfnPCStorageOp[0x12] = &CGObjPC::StorageOp_DropItem;
+        g_apfnPCStorageOp[0x13] = &CGObjPC::StorageOp_BuyItem;
+        g_apfnPCStorageOp[0x14] = &CGObjPC::StorageOp_SellItem;
+        g_apfnPCStorageOp[0x17] = &CGObjPC::StorageOp_DropItem;
+        g_apfnPCStorageOp[0x1A] = &CGObjPC::StorageOp_MoveAlliedStorage;
+        g_apfnPCStorageOp[0x1B] = &CGObjPC::StorageOp_MoveAlliedStorage;
+        g_apfnPCStorageOp[0x20] = &CGObjPC::StorageOp_GuildChestGold;
+        g_apfnPCStorageOp[0x21] = &CGObjPC::StorageOp_GuildChestGold;
+        g_apfnPCStorageOp[0x1E] = &CGObjPC::StorageOp_InventoryToGuildChest;
+        g_apfnPCStorageOp[0x1F] = &CGObjPC::StorageOp_GuildChestToInventory;
+        g_apfnPCStorageOp[0x1D] = &CGObjPC::StorageOp_GuildChestMoveItem;
+        g_apfnPCStorageOp[0x23] = &CGObjPC::StorageOp_AvatarItem;
+        g_apfnPCStorageOp[0x24] = &CGObjPC::StorageOp_AvatarItem;
+        g_apfnPCStorageOp[0x27] = &CGObjPC::StorageOp_PushToLinkedStorage;
+        g_apfnPCStorageOp[0x28] = &CGObjPC::StorageOp_PopFromLinkedStorage;
+        g_apfnPCStorageOp[0x2A] = &CGObjPC::StorageOp_CheckItemData;
+        g_apfnPCStorageOp[0x2B] = &CGObjPC::StorageOp_BuyItem;
+    }
+};
+
+// 0xCD3B54. Defined after the table in the same file, so the table exists when it runs.
+PC_STORAGE_OP_TABLE_INIT g_PCStorageOpTableInit;
+
+} // namespace
 
 // Provided by GS62: sub_59F0E0 (__stdcall, the skill block +0xA30 of the player): the passive
 // skills are applied again after the equipment changed.

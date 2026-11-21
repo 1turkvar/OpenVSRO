@@ -470,6 +470,33 @@ public:
     virtual BOOL vf425(GOBJ_PARTY_SHARE* pShare, DWORD dwEventID); // 425 0x4ED160
     virtual void vf426();                                   // 426 0x4EBE20
 
+    // The storage operation handlers of g_apfnPCStorageOp (GObjPC_StorageManipulator.cpp; the
+    // table is filled by the dynamic initializer of GObjPC_StorageOp.cpp). The operations of
+    // each handler follow its address.
+    WORD StorageOp_MoveItem(STORAGE_UPDATE* pUpdate);              // 0x523860 0x00 / 0x10
+    WORD StorageOp_MoveAlliedStorage(STORAGE_UPDATE* pUpdate);     // 0x523AA0 0x1A / 0x1B
+    WORD StorageOp_ChestMoveItem(STORAGE_UPDATE* pUpdate);         // 0x523EC0 0x01
+    WORD StorageOp_ChestToInventory(STORAGE_UPDATE* pUpdate);      // 0x524090 0x03
+    WORD StorageOp_InventoryToChest(STORAGE_UPDATE* pUpdate);      // 0x524160 0x02
+    WORD StorageOp_GuildChestGold(STORAGE_UPDATE* pUpdate);        // 0x5243D0 0x20 / 0x21
+    WORD StorageOp_InventoryToGuildChest(STORAGE_UPDATE* pUpdate); // 0x524510 0x1E
+    WORD StorageOp_GuildChestToInventory(STORAGE_UPDATE* pUpdate); // 0x5247D0 0x1F
+    WORD StorageOp_GuildChestMoveItem(STORAGE_UPDATE* pUpdate);    // 0x5248A0 0x1D
+    WORD StorageOp_PickItem(STORAGE_UPDATE* pUpdate);              // 0x526090 0x06 / 0x11
+    WORD StorageOp_DropItem(STORAGE_UPDATE* pUpdate);              // 0x5264E0 0x07 / 0x12 / 0x17
+    WORD StorageOp_BuySilkmallItem(STORAGE_UPDATE* pUpdate);       // 0x526610 0x18
+    WORD StorageOp_BuyItem(STORAGE_UPDATE* pUpdate);               // 0x5266A0 0x08 / 0x13 / 0x2B
+    WORD StorageOp_SellItem(STORAGE_UPDATE* pUpdate);              // 0x5267F0 0x09 / 0x14
+    WORD StorageOp_TradeAddItem(STORAGE_UPDATE* pUpdate);          // 0x526910 0x04
+    WORD StorageOp_TradeRemoveItem(STORAGE_UPDATE* pUpdate);       // 0x526A50 0x05
+    WORD StorageOp_DropGold(STORAGE_UPDATE* pUpdate);              // 0x526B00 0x0A
+    WORD StorageOp_ChestGold(STORAGE_UPDATE* pUpdate);             // 0x526CE0 0x0B / 0x0C
+    WORD StorageOp_TradeSetGold(STORAGE_UPDATE* pUpdate);          // 0x526E20 0x0D
+    WORD StorageOp_AvatarItem(STORAGE_UPDATE* pUpdate);            // 0x526ED0 0x23 / 0x24
+    WORD StorageOp_PushToLinkedStorage(STORAGE_UPDATE* pUpdate);   // 0x526F20 0x27
+    WORD StorageOp_PopFromLinkedStorage(STORAGE_UPDATE* pUpdate);  // 0x527090 0x28
+    WORD StorageOp_CheckItemData(STORAGE_UPDATE* pUpdate);         // 0x527180 0x2A
+
     static CChunkAllocatorST<CGObjPC>   s_Pool;                 // 0xCD3A20
 
 public:
