@@ -16,6 +16,7 @@
 #include "GameServer/GItem.h"               // Map_FitPlace
 #include "GameServer/GObj.h"                // GameObjIDAllocator_ResolveMove
 #include "GameServer/Map.h"                 // Map_RandomOffset
+#include "GameServer/GObjPC.h"             // m_WorldContext
 
 CGameWorld* CGameWorldMgr::FindByCodeName(const std::string& strCodeName)
 {
@@ -199,3 +200,83 @@ DWORD CGameWorldMgr::GetSiegeWorldSlot45(DWORD dwWorldKey)
     }
     return GameWorld_Slot45(pWorld);
 }
+
+// sub_5F7360
+void CGameWorldMgr::OnPCLeave(CGObjPC* pPC)
+{
+    CGameWorld* pWorld = pPC->m_WorldContext.m_pGameWorld;
+    if (pWorld)
+        GameWorld_OnPCLeave(pWorld, pPC, pPC->m_WorldContext.m_wLayerID);
+    else
+        BSAssertFail();
+}
+
+// sub_5F6D80
+int CGameWorldMgr::ResetWorlds()
+{
+    for (WorldMap::iterator it = m_mapWorld.begin(); it != m_mapWorld.end(); ++it)
+    {
+        if (it->second)
+            GameWorld_Slot05(it->second);
+    }
+    return BoxOffice_vf03(GetBoxOffice());
+}
+
+// sub_5F9950
+void CGameWorldMgr::ToErrorCode(WORD* pwError, const DWORD* pdwResult)
+{
+    switch (*(const WORD*)pdwResult)
+    {
+    case 2:
+    case 6:
+        *pwError = 3;
+        break;
+    case 7:
+        *pwError = 0x1C29;
+        break;
+    case 0x0E:
+        *pwError = 0x1C25;
+        break;
+    case 0x10:
+    case 0x19:
+    case 0x1B:
+        *pwError = 0x1C2F;
+        break;
+    case 0x11:
+        *pwError = 0x1C27;
+        break;
+    case 0x12:
+        *pwError = 0x1C28;
+        break;
+    case 0x13:
+        *pwError = 0x1C2A;
+        break;
+    case 0x14:
+        *pwError = 0x1C2C;
+        break;
+    case 0x15:
+        *pwError = 0x1C2D;
+        break;
+    case 0x16:
+    case 0x1C:
+        *pwError = 0x1C2B;
+        break;
+    case 0x17:
+    case 0x1D:
+        *pwError = 0x1C2E;
+        break;
+    case 0x18:
+        *pwError = 0x1C10;
+        break;
+    case 0x1A:
+        *pwError = 0x1C30;
+        break;
+    case 0x1F:
+        *pwError = 0x1C32;
+        break;
+    default:
+        *pwError = 2;
+        break;
+    }
+}
+

@@ -20,6 +20,7 @@
 class CMsg;
 
 class CGObjChar;
+class AQ_TimedJob;
 class CTimedJobManager;
 class ITimedJobCommonData;
 
@@ -177,7 +178,8 @@ public:
     // 0x6565F0 (chunk 59): a new job of the category and job ID, NULL for an unknown one.
     virtual CTimedJob* CreateJob(BYTE byCategory, int nJobID);              // 1
     virtual void* CreateRecord() = 0;                                       // 2
-    virtual int Slot03() = 0;                                               // 3
+    // Slot 3: a new insert job for a timed job (AQ_TimedJob of the manager's class).
+    virtual AQ_TimedJob* CreateInsertJob() = 0;                             // 3
     // Slot 4: the record of a removed job is deleted (CTimedJobManagerForPC: "DELETE _TIMEDJOB
     // WHERE ID = %d").
     virtual BYTE DeleteJobRecord(CTimedJob* pJob) = 0;                      // 4
@@ -185,7 +187,8 @@ public:
     virtual void Slot06() = 0;                                              // 6
     virtual CMsg* AllocMsg(WORD wOpcode) = 0;                               // 7
     virtual void SendMsg(CMsg* pMsg) = 0;                                   // 8
-    virtual int Slot09() = 0;                                               // 9
+    // Slot 9: posts the insert job (the second argument 1); nonzero on success.
+    virtual BOOL PostInsertJob(AQ_TimedJob* pJob, int nArg2) = 0;           // 9
 
     // sub_655AC0 (__stdcall; CGObjPC::Release, CGObjCOS_Pet::Release): the owner is cleared,
     // the vectors are emptied, every job goes back to its pool (slot 10), the set is emptied.
@@ -214,6 +217,14 @@ public:
     // sub_656370 (manager in esi, result in ebx, timed job in edi; slot 373 for AQ type 10;
     // Provided by chunk 59): the inserted timed job gets its record ID.
     BOOL OnJobInserted(DWORD dwResult, CTimedJob* pTimedJob);
+    // sub_655DA0 (manager in edi, CharID pushed; CGuild::RemoveMember for a member that is not
+    // online, through the manager of an online member): a job of category 2, job ID 1 (slot 1)
+    // with a new record (slot 2: the CharID, category 2, job ID 1, 259200 seconds, Data1 1, the
+    // rest 0, the dirty bits cleared), initialized for the owner (the record freed when the job
+    // took none), then an insert job (slot 3) that releases the timed job when the player is not
+    // found, posted with slot 9. TRUE when posted (then the insert job's slot 10); FALSE when a
+    // step fails (the jobs go back to their pools).
+    BOOL AddGuildLeaveJob(DWORD dwCharID);
 
 public:
     CGObjChar*              m_pOwner;                                   // +04
@@ -235,13 +246,13 @@ public:
 
     // Slots 2 .. 9 (0x6567A0 .. 0x656940): chunk 83.
     virtual void* CreateRecord();                                           // 2
-    virtual int Slot03();                                                   // 3
+    virtual AQ_TimedJob* CreateInsertJob();                                 // 3
     virtual BYTE DeleteJobRecord(CTimedJob* pJob);                          // 4
     virtual void OnJobEvent(int nEvent, int nArg1, int nArg2, int nArg3, int nValue); // 5
     virtual void Slot06();                                                  // 6
     virtual CMsg* AllocMsg(WORD wOpcode);                                   // 7
     virtual void SendMsg(CMsg* pMsg);                                       // 8
-    virtual int Slot09();                                                   // 9
+    virtual BOOL PostInsertJob(AQ_TimedJob* pJob, int nArg2);               // 9
 
     // sub_656500 (manager in eax, state pushed; sub_4E2940 GObjPC_SetPKState): slot 14 (7,
     // state) of every job of kind 7. The binary leaves the end pointer of that vector in eax

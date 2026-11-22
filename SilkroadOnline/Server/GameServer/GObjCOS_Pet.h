@@ -29,13 +29,13 @@ public:
     // Slots 1 .. 9 (0x660470 .. 0x660710).
     virtual CTimedJob* CreateJob(BYTE byCategory, int nJobID);              // 1
     virtual void* CreateRecord();                                           // 2
-    virtual int Slot03();                                                   // 3
+    virtual AQ_TimedJob* CreateInsertJob();                                 // 3
     virtual BYTE DeleteJobRecord(CTimedJob* pJob);                          // 4
     virtual void OnJobEvent(int nEvent, int nArg1, int nArg2, int nArg3, int nValue); // 5
     virtual void Slot06();                                                  // 6
     virtual CMsg* AllocMsg(WORD wOpcode);                                   // 7
     virtual void SendMsg(CMsg* pMsg);                                       // 8
-    virtual int Slot09();                                                   // 9
+    virtual BOOL PostInsertJob(AQ_TimedJob* pJob, int nArg2);               // 9
 };
 
 C_ASSERT(sizeof(CTimedJobManagerForPet) == 0x124);

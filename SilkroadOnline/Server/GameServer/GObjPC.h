@@ -608,7 +608,8 @@ void GObj_PassTextToRecord(const char* pszText, CGObj* pObj);
 // std::vector of 4-byte elements at +0x3C of the object.
 int Vector3C_Size(const void* pObj);
 // sub_4DDDE0 (__thiscall; CQue_CGObjNPCNPC::vf01, sub_4E4A10, sub_5DFCC0 ..): the value of the
-// std::map<DWORD, void*> +0x14 at lower_bound of the key; NULL for key 0 or the end.
+// std::map<DWORD, void*> +0x14 for the key (the lower_bound helper checks the key: a find);
+// NULL for key 0 or an unknown key.
 void* Map14_GetAtLowerBound(void* pObj, DWORD dwKey);
 // sub_4DDE40 (name in esi; game and player pushed; sub_4E73D0): the player under the name in the
 // second name map of the game unless the name is there already.

@@ -28,6 +28,7 @@ const BYTE GUILD_NOTIFY_PERMISSIONS     = 20;
 const BYTE GUILD_NOTIFY_WAR_BEGUN       = 25;
 const BYTE GUILD_NOTIFY_WAR_SURRENDERED = 26;
 const BYTE GUILD_NOTIFY_WAR_WON         = 27;
+const BYTE GUILD_NOTIFY_WAR_WON_RESULT  = 28;
 const BYTE GUILD_NOTIFY_WAR_KILL        = 29;
 const BYTE GUILD_NOTIFY_WAR_TIME_LEFT   = 31;
 
@@ -731,4 +732,103 @@ void CGuildManager::OnGPHistoryAdded(CMsg* pMsg)
     }
     // BUG(GS-1735): the new record is not released.
     BSAssertFail();
+}
+
+// sub_5CC750
+void CGuildManager::OnSiegeAuthoritiesReset(CMsg* pMsg)
+{
+    DWORD dwGuildID;
+    *pMsg >> dwGuildID;
+    CGuild* pGuild = FindGuild(dwGuildID);
+    if (pGuild)
+        pGuild->ResetSiegeAuthorities();
+    else
+        BSAssertFail();
+}
+
+// sub_5CC840
+void CGuildManager::OnGPHistoryPopped(CMsg* pMsg)
+{
+    if (!pMsg)
+    {
+        BSAssertFail();
+        return;
+    }
+    DWORD dwGuildID = 0;
+    BYTE byCount = 0;
+    *pMsg >> dwGuildID;
+    *pMsg >> byCount;
+    CGuild* pGuild = FindGuild(dwGuildID);
+    if (pGuild)
+        pGuild->PopGPHistory(byCount);
+}
+
+// sub_5CA3B0
+void CGuildManager::OnGuildCreated(CMsg* pMsg)
+{
+    DWORD dwGuildID = pMsg->ReadForwardOnly<DWORD>();
+    CInstanceGuild* pRecord = LoadGuildById(dwGuildID);
+    if (pRecord)
+        CreateGuild(pRecord);
+    else
+        LogPrintf(0x2000001, "LoadGuild Data Failed!! GUILDID[%d]", dwGuildID);
+}
+
+// sub_5CA360
+void CGuildManager::OnMemberLeft(CMsg* pMsg)
+{
+    DWORD dwGuildID = pMsg->ReadForwardOnly<DWORD>();
+    DWORD dwCharID = pMsg->ReadForwardOnly<DWORD>();
+    BYTE byReason = pMsg->ReadForwardOnly<BYTE>();
+    CGuild* pGuild = FindGuild(dwGuildID);
+    if (pGuild)
+        pGuild->RemoveMember(dwCharID, byReason);
+}
+
+// sub_5CB1E0
+void CGuildManager::OnGuildWarWon(CMsg* pMsg)
+{
+    DWORD dwWarID;
+    DWORD dwWinnerID;
+    *pMsg >> dwWarID;
+    *pMsg >> dwWinnerID;
+    CInstanceGuildWar* pWar = FindGuildWar(dwWarID);
+    if (!pWar)
+    {
+        BSAssertFail();
+        LogPrintf(0x2000001, "GAME-SERVER HAS NO INFORMATION ABOUT GUILDWAR!![%d]", dwWarID);
+        return;
+    }
+    CGuild* pWinner = FindGuild(dwWinnerID);
+    if (!pWinner)
+    {
+        BSAssertFail();
+        LogPrintf(0x2000001, "WINNER GUILD IS NOT EXISTS!!! WARID[%d] GUILDID[%d]", dwWarID,
+                  dwWinnerID);
+        return;
+    }
+    pWinner->AddBooty(pWar->LodgedGold);
+    std::string strWinnerName;
+    pWinner->GetName(strWinnerName);
+    for (int i = 0; i < 2; ++i)
+    {
+        CMsg* pNotify = GameMsg_Alloc(MSG_GUILD_NOTIFY);
+        Msg_WriteByte(pNotify, GUILD_NOTIFY_WAR_WON_RESULT);
+        pNotify->WriteBytes(&dwWarID, 4);
+        pNotify->WriteBytes(&dwWinnerID, 4);
+        CGuild* pGuild;
+        if ((DWORD)pWar->Guild[i] == dwWinnerID)
+            pGuild = pWinner;
+        else
+            pGuild = FindGuild(pWar->Guild[i]);
+        if (pGuild)
+        {
+            pGuild->BroadcastToLocalMember(pNotify, 0);
+            DWORD dwMasterID = pGuild->m_pMasterRecord->CharID;
+            GetSingleton_CLogBuilder()->LogCharByID(NULL, dwMasterID, 77, (DWORD)pWar,
+                                                    (DWORD)strWinnerName.c_str());
+        }
+        // BUG(GS-1750): without the guild the notification is never sent nor freed.
+    }
+    RemoveGuildWar(pWar);
 }

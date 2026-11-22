@@ -22,6 +22,7 @@
 #include "GameServer/GObjPCRecord.h"        // Timestamp_GetSpanToNow
 #include "GameServer/GObjPCState.h"         // GObjPC_CheckCreateCamp ..
 #include "GameServer/GObjPC_Jobs.h"         // GObjPC_FindInteractionNPC
+#include "GameServer/TrainingCamp.h"
 
 namespace
 {
@@ -401,7 +402,7 @@ void GObjPC_OnCampReqB478(CGObjPC* pPC, CMsg* pMsg)
         return;
     }
     AssertCampManager();
-    WORD wResult = TrainingCampManager_Sub5DF010(pPC, g_pTrainingCampManager);
+    WORD wResult = g_pTrainingCampManager->SendRecruitBoard(pPC);
     if (wResult != 1)
         GObjPC_SendError(pPC, MSG_CAMP_B478_ACK, wResult);
 }

@@ -89,6 +89,9 @@ public:
     }
     // GuildMember_SetNickname (0x43fca0): record only, asserts without a record.
     void SetNickname(const std::string& strNickname);
+    // sub_5D0090 (game server, GameServer\Guild.cpp; __thiscall member, name pushed): the
+    // record's CharName (dirty group 9; the setter is sub_5D6120), asserts without a record.
+    void SetCharName(const std::string& strName);
     // GuildMember_WriteToMsgWithState (0x43fbe0) / GuildMember_Serialize_43FBC0 (0x43fbc0):
     // the record and the state byte.
     void WriteToMsg(CMsg* pMsg) const;

@@ -136,7 +136,7 @@ class CFlagWorldManager;        // 0xD6A9F4 sub_41D090
 class CBattleArenaManager;      // 0xD6A9FC sub_41D0B0
 class CDisplayWindow;           // 0xD6A980 sub_41CEC0 (DisplayWindow.h)
 class CManager_D6A98C;          // 0xD6A98C sub_41CEE0
-class CManager_D6A9A0;          // 0xD6A9A0 sub_41CE80
+class CVoteManager;          // 0xD6A9A0 sub_41CE80
 class CManager_D6A998;          // 0xD6A998 sub_41CE60
 class CManager_D6A9B0;          // 0xD6A9B0
 class CManager_D6A9B4;          // 0xD6A9B4
@@ -181,12 +181,12 @@ extern CSilkmall*       g_pSilkmall;            // 0xD6A9E4
 extern CFlagWorldManager* g_pFlagWorldManager;  // 0xD6A9F4
 extern CBattleArenaManager* g_pBattleArenaManager;      // 0xD6A9FC
 extern CManager_D6A98C* g_pManager_D6A98C;      // 0xD6A98C
-extern CManager_D6A9A0* g_pManager_D6A9A0;      // 0xD6A9A0
+extern CVoteManager* g_pManager_D6A9A0;      // 0xD6A9A0
 extern CManager_D6A998* g_pManager_D6A998;      // 0xD6A998
 extern CLobby*          g_pLobby;               // 0xD6A900 (Lobby.cpp)
 
 GAME_SINGLETON_GETTER(CManager_D6A998, GetSingleton_CMessengerMgr, g_pManager_D6A998)  // 0x41CE60
-GAME_SINGLETON_GETTER(CManager_D6A9A0, GetSingleton_CVoteManager, g_pManager_D6A9A0)   // 0x41CE80
+GAME_SINGLETON_GETTER(CVoteManager, GetSingleton_CVoteManager, g_pManager_D6A9A0)   // 0x41CE80
 GAME_SINGLETON_GETTER(CTrainingCampManager, GetSingleton_CTrainingCampManager,
                       g_pTrainingCampManager)                                           // 0x41CEA0
 GAME_SINGLETON_GETTER(CDisplayWindow, GetSingleton_CDisplayWindowGame,
@@ -225,9 +225,6 @@ inline CGObjFactory* GetSingleton_CGObjFactory()
     return g_pGObjFactory;
 }
 
-void GuildManager_Initialize(CGuildManager* pMgr);                  // vf1
-void TrainingCampManager_Initialize(CTrainingCampManager* pMgr);    // vf1
-void TrainingCampManager_Clear(CTrainingCampManager* pMgr);         // vf2
 // sub_644CB0: FALSE when the flag world cannot start.
 BOOL FlagWorldManager_Initialize(CFlagWorldManager* pMgr);
 // 0x5ECFD0 (a folded "return TRUE"): the overlapped message manager and the battle arena.
@@ -239,7 +236,7 @@ void SkillSystem_Initialize();
 void SecurityManager_Initialize();
 BYTE QuestManager_Initialize(Quest::CQuestManager* pMgr);
 void SiegeFortressMgr_OnGameWorldsCreated();
-void GameInit_60C6C0();
+// GameInit_60C6C0: Caravan.h.
 void Game_Update60C610();
 // The siege fortress manager's vf1 (Initialize): FALSE on failure.
 BOOL SiegeFortressMgr_Initialize(CSiegeFortressMgr* pMgr);
@@ -366,7 +363,7 @@ void __stdcall GameMsg_5BA170(CMsg* pMsg);                      // 0x3833 (manag
 void GameMsg_62EE90(CSiegeFortressMgr* pMgr, CMsg* pMsg);       // 0x385F
 void GameMsg_38E9_SpecialGoodsSale(CMsg* pMsg);                 // 0x38E9 (GS4)
 void GameMsg_5C9BD0(CGuildManager* pMgr, CMsg* pMsg);           // 0x38F5
-void GameMsg_5E8140(CManager_D6A9A0* pMgr, CMsg* pMsg);         // 0x3908
+void GameMsg_5E8140(CVoteManager* pMgr, CMsg* pMsg);         // 0x3908
 void GameMsg_5D7D20(CMsg* pMsg);                                // 0x3B07 (manager 0xD6A998)
 void GameMsg_3C01_AuthorizeFailed(CMsg* pMsg);                  // 0x3C01 (GS4)
 void GameMsg_3C03_ShardTime(CMsg* pMsg);                        // 0x3C03 (GS4)

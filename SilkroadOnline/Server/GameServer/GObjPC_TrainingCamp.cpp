@@ -15,6 +15,7 @@
 #include "GameServer/GObjPCState.h"
 #include "GameServer/GObjPC_Social.h"       // GObjPC_GetTrainingCampID
 #include "GameServer/OpenMarket.h"
+#include "GameServer/TrainingCamp.h"
 
 // GObjPC_TrainingCamp.cpp: the training camp (academy) of a player: the buffs of his member
 // (0x3C82, 0xB483), the experience save-up buff, and the checks of the camp requests (the error
@@ -60,7 +61,7 @@ void GObjPC_Sub4E4410(CGObjPC* pPC, BYTE byKind)
     if (!g_pTrainingCampManager)
         BSAssertFail();
     CTrainingCampManager* pMgr = g_pTrainingCampManager;
-    if (!TrainingCampManager_Sub5E1870(pMgr, (DWORD)pPC->GetID64(), byKind))
+    if (!pMgr->OnSaveUpBuffChanged((DWORD)pPC->GetID64(), byKind))
         return;
     if (TrainingCamp_IsBuffWithoutDonor(byKind) == 1)
     {

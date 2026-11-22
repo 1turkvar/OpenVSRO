@@ -22,3 +22,8 @@ BOOL GameMsg3833_TeleportAndReport(CGObjPC* pPC, const float* pPos,
 // (asserted) when the point cannot be allocated.
 BOOL GameMsg3833_Teleport(CGObjPC* pPC, const float* pPos, const DWORD* pdwWorldRegion,
                           WORD wRegionID);
+// sub_5BA490 (player in edi, world / layer key in esi; kind 4): 2 for an unknown world, 0x1C0B
+// for a player in state 6 of its state block, 1 when the world's slot 20 lets the player into
+// the layer, else the error code of its entry result (CGameWorldMgr::ToErrorCode) (ax).
+WORD GameMsg3833_CheckEnterWorld(CGObjPC* pPC, const WORD* pwWorldLayer);
+

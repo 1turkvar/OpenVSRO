@@ -73,8 +73,7 @@ BOOL TrainingCampMember_IsSaveUpBuffType2(TrainingCampMember* pMember);
 // sub_5DD350 (camp in eax; sub_4E4780).
 DWORD TrainingCamp_Sub5DD350(CTrainingCampCommon* pCamp);
 class CTrainingCampManager;
-// sub_5E1870 (__stdcall manager, CharID, kind; sub_4E4410): the manager takes the buff kind.
-BOOL TrainingCampManager_Sub5E1870(CTrainingCampManager* pMgr, DWORD dwCharID, BYTE byKind);
+// sub_5E1870: CTrainingCampManager::OnSaveUpBuffChanged (TrainingCamp.h).
 // sub_5E1E50 (__stdcall manager, kind, value, donor, out; sub_4E4580).
 BOOL TrainingCampManager_Sub5E1E50(CTrainingCampManager* pMgr, int nKind, DWORD dwValue,
                                    DWORD dwDonor, DWORD* pdwResult);
@@ -135,8 +134,7 @@ class CManager_D6A9B0;
 
 // sub_4F0E80 GObjPC_SerializeClientConfig (GS36, GObjPC_Calls.h).
 
-// sub_6149E0 (__stdcall): the manager 0xD6A9B0 writes into g_PCDataStream.
-void Manager_D6A9B0_Sub6149E0(CManager_D6A9B0* pMgr);
+// sub_6149E0: CManager_D6A9B0::WriteToPCDataStream (Manager_D6A9B0.h).
 // The game server's copy of PackedDateTime_GetLocal (0x4F9320) is declared by
 // ShardManager/PackedDateTime.h (SR_ShardManager 0x43F8C0).
 

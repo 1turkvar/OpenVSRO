@@ -11,8 +11,11 @@
 #include "ServerCommon/InstanceRecords.h"
 #include "ServerCommon/ShardDB.h"
 #include "ServerCommon/ShardInfo.h"
+#include "GameServer/Caravan.h"            // GameInit_60C6C0
 #include "GameServer/GameExtern.h"
 #include "GameServer/GObjExtern.h"
+#include "GameServer/Guild.h"               // CGuildManager::Load
+#include "GameServer/TrainingCamp.h"        // CTrainingCampManager::Load / Clear
 #include "GameServer/MainProcess.h"
 #include "GameServer/Manager_D6A9B4.h"
 
@@ -292,7 +295,7 @@ void CGame::Shutdown()
     GetSingleton_CMap()->Clear();
     if (!g_pTrainingCampManager)
         BSAssertFail();
-    TrainingCampManager_Clear(g_pTrainingCampManager);
+    g_pTrainingCampManager->Clear();
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -835,9 +838,9 @@ BOOL CGame::Initialize()
     LogPrintf(0, "Party Manager is successfully created");
     GetSingleton_CFMarketManager();
     LogPrintf(0, "FMarket Manager is successfully created");
-    GuildManager_Initialize(GetSingleton_CGuildManager());
+    GetSingleton_CGuildManager()->Load();
     LogPrintf(0, "Guild Manager is successfully created");
-    TrainingCampManager_Initialize(GetSingleton_CTrainingCampManager());
+    GetSingleton_CTrainingCampManager()->Load();
     LogPrintf(0, "Training Camp Manager is successfully created");
     Silkmall_Build(GetSingleton_CSilkmall());
     LogPrintf(0, "Silkmall is successfully initialized");

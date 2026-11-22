@@ -31,6 +31,24 @@ C_ASSERT(FIELD_OFFSET(AI_SPAWN_ENTRY, dw20) == 0x20);
 class CManager_D6A9B4
 {
 public:
+    // sub_6156F0 (the static constructor of 0xD155F4): asserts that there is no manager yet and
+    // sets g_pManager_D6A9B4; the table is empty.
+    CManager_D6A9B4();
+    // sub_615760 (registered at exit): Clear, the table's buffer is freed and g_pManager_D6A9B4
+    // cleared.
+    ~CManager_D6A9B4();
+
+    // sub_615860: every entry is deleted, the table emptied.
+    void Clear();
+    // sub_6159A0 (__fastcall in, key): an entry has the key (+00).
+    BOOL HasKey(DWORD dwKey);
+    // sub_6158D0 (in esi, entry pushed): the entry joins the table; FALSE (asserted) for NULL,
+    // FALSE when its key is there already (the entry is not freed), else TRUE.
+    BOOL AddEntry(AI_SPAWN_ENTRY* pEntry);
+    // sub_615910 (in esi, weight pushed; Initialize with 50): a new entry (zeroed, 0x24 bytes)
+    // for the winter snowman (InitSnowmanEntry), then AddEntry; its result.
+    BOOL AddSnowmanEntry(float fWeight);
+
     // sub_6159E0 (in ecx, RefObjID in edx; AI::CAIHive::SpawnNests, sub_582750, sub_5830B0,
     // sub_58E5F0): an entry has the RefObjID.
     BOOL HasRefObj(DWORD dwRefObjID);
@@ -38,7 +56,10 @@ public:
     // RefObjID, 0 without one (ax; the upper half of eax is the entry pointer's or 0).
     WORD GetFixedDamage(DWORD dwRefObjID);
 
-    // Provided by later chunks: sub_6157E0 (in eax; chunk 15) the table, sub_615A60 (in ecx,
+    // sub_6157E0 (in eax; InitializeGame, which ignores eax): the table is emptied (the entries
+    // are not freed); with WINTER_EVENT_2009 on the snowman entry (weight 50) is added, else
+    // "Failed to InsertNewSpawnData(). Winter event 2009" (asserted, 0).
+    // Provided by later chunks: sub_615A60 (in ecx,
     // RefObjID in esi; chunk 24) the +0x20 value of the entry of the RefObjID, sub_615AA0 (in
     // ecx; chunk 58) the total weight.
     void Initialize();
@@ -50,3 +71,8 @@ public:
 };
 
 C_ASSERT(sizeof(CManager_D6A9B4) == 0x10);
+
+// sub_615B20 (entry in edi, weight pushed; sub_615910): the entry of the monster
+// MOB_EV_WINTER_SNOWMAN: weight, 20000, flags 1, kind 1, fixed damage 1, +20 1; TRUE, or the
+// assert's result without the monster.
+BOOL AISpawnEntry_InitSnowman(AI_SPAWN_ENTRY* pEntry, float fWeight);

@@ -11,7 +11,7 @@ class CMsg;
 class CGuildCommon;
 class CGuildMember;
 class CSiegeFortressMgr;
-class CManager_D6A9A0;
+class CVoteManager;
 struct GUILD_WAR_REQUEST;
 
 // GObjPC_Guild.cpp (part 42): the guild and union requests of a player. The handlers are
@@ -129,8 +129,7 @@ void Guild_WriteInfo(CGuildCommon* pGuild, CMsg* pMsg);
 
 // Provided by GS74 / GS86
 
-// sub_5E7EA0 (value in eax, CharID in ecx; vote manager, BYTE pushed): the vote request.
-WORD VoteManager_Sub5E7EA0(DWORD dwValue, DWORD dwCharID, CManager_D6A9A0* pMgr, BYTE byValue);
+// sub_5E7EA0: CVoteManager::Vote (Vote.h).
 // sub_635470 (manager in eax, guild ID in ebx): the guild may change its members while a siege
 // runs.
 BOOL SiegeFortressMgr_Sub635470(CSiegeFortressMgr* pMgr, DWORD dwGuildID);

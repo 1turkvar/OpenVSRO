@@ -71,6 +71,19 @@ public:
     // sub_662DD0 (arena in eax, player in ecx; sub_663910; Provided by chunk 30): the name the
     // arena shows for the player: slot 60 for the arena kind 3 (m_byKind), else slot 59.
     const char* GetMemberName(CGObj* pPC);
+    // sub_662180 (JID in eax, team in cl, arena pushed; sub_6688F0): the JID's team into the
+    // map +0x10 (nothing when the JID is there). The caller ignores eax.
+    void AddTeamMember(DWORD dwJID, BYTE byTeam);
+    // sub_6621B0 (arena in eax, JID pushed; sub_6687B0): the JID joins the list +04; a JID that
+    // is there asserts. The caller ignores eax.
+    void AddMember(DWORD dwJID);
+    // sub_6622F0 (arena in eax, BYTE +0x32 in dl, kind in cl; sub_6685E0): returns the arena.
+    CBattleArenaInfo* SetKind(BYTE byKind, BYTE by32);
+    // sub_662300 (arena in eax, +0x2E in dx, +0x2C in cx; sub_6685E0): returns the arena.
+    CBattleArenaInfo* SetWorld(WORD w2C, WORD w2E);
+    // sub_6627E0 (arena in esi, value in bl; sub_668A70): +0x30 (asserted above 6), then slot 1.
+    // The caller ignores eax.
+    void SetTeamAndInitialize(BYTE byValue);
 
 public:
     std::list<DWORD>        m_listMember;       // +04 (sub_662230 finds a DWORD in it)
@@ -81,6 +94,7 @@ public:
     WORD                    m_w2E;              // +2E 1
     BYTE                    m_by30;             // +30 (the team of the arena's NPC data)
     BYTE                    m_byKind;           // +31 (3: GetMemberName uses slot 60)
+    BYTE                    m_by32;             // +32 sub_6622F0
     float                   m_afRate[3];        // +34 1.0 each (the win / lose / draw rewards)
     BYTE                    m_byTicketDropRate; // +40 1 (BATTLE_ARENA_TICKET_DROP_RATE)
     CZoeZoeRnd              m_Rnd;              // +44 the ticket roll (key 1111, DropTicket)
@@ -230,13 +244,19 @@ public:
     // else the WORDs +0x10E | +0x10C. 0 otherwise (ax; the 0x8000 / 0 paths keep the upper
     // half of eax).
     WORD GetNPCFlags(CGObjChar* pPC, CGObjChar* pNPC);
+    // sub_667620 (row in al, column in dl, manager in ecx; sub_6685E0): the BYTE of the
+    // table +00 and the DWORD of the table +0x68 (3 columns a row) are reset (0 / -1). The
+    // caller ignores eax (the index).
+    void ResetSlot(BYTE byRow, BYTE byColumn);
 
 public:
-    BYTE                                        m_ab00[0x18];       // +00
+    BYTE                                        m_ab00[0x18];       // +00 (BYTE [row * 3 + col])
     BYTE                                        m_abTable[4][3];    // +18
     stdext::hash_map<DWORD, CBattleArenaInfo*>  m_hmArena;          // +24 world -> arena
     std::map<DWORD, DWORD>                      m_mapRegistered;    // +4C JID -> value
-    BYTE                                        m_ab58[0xB4];       // +58
+    BYTE                                        m_ab58[0x10];       // +58
+    DWORD                                       m_adw68[12];        // +68 [row * 3 + col]
+    BYTE                                        m_ab98[0x74];       // +98
     WORD                                        m_w10C;             // +10C
     WORD                                        m_w10E;             // +10E
 };
@@ -244,3 +264,12 @@ C_ASSERT(FIELD_OFFSET(CBattleArenaManager, m_w10C) == 0x10C);
 
 C_ASSERT(FIELD_OFFSET(CBattleArenaManager, m_hmArena) == 0x24);
 C_ASSERT(FIELD_OFFSET(CBattleArenaManager, m_mapRegistered) == 0x4C);
+C_ASSERT(FIELD_OFFSET(CBattleArenaManager, m_adw68) == 0x68);
+
+// sub_669270 (player in esi, value pushed; the arena code): 0x34D2 {0xFF, value} to the player;
+// nothing without one.
+void BattleArena_SendNotify(CGObj* pPC, BYTE byValue);
+// sub_6692D0 (player in edi, two values pushed; sub_667B40): 0x34D2 {0xFF, 0, value 1, value 2}
+// to the player; nothing without one.
+void BattleArena_SendNotify2(CGObj* pPC, BYTE byValue1, BYTE byValue2);
+

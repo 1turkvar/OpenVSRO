@@ -356,7 +356,8 @@ void* Map14_GetAtLowerBound(void* pObj, DWORD dwKey)
     if (!dwKey)
         return NULL;
     std::map<DWORD, void*>& map = *(std::map<DWORD, void*>*)((BYTE*)pObj + 0x14);
-    std::map<DWORD, void*>::iterator it = map.lower_bound(dwKey);
+    // STL_tree_LowerBound_3 (0x5A2090) checks the key: a find.
+    std::map<DWORD, void*>::iterator it = map.find(dwKey);
     if (it == map.end())
         return NULL;
     return it->second;

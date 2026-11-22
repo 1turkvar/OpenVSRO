@@ -530,3 +530,55 @@ BOOL CTJ_SkillKeeper::CanEngage(DWORD dwSkillID, CGObjChar* pChar)
     }
     return wError == 0;
 }
+
+// sub_655DA0
+BOOL CTimedJobManager::AddGuildLeaveJob(DWORD dwCharID)
+{
+    CTimedJob* pJob = CreateJob(2, 1);
+    if (!pJob)
+        return FALSE;
+    ITimedJobCommonData* pRecord = static_cast<ITimedJobCommonData*>(CreateRecord());
+    if (!pRecord)
+        return FALSE;
+    pRecord->SetCharID(dwCharID);
+    pRecord->SetCategory(2);
+    pRecord->SetJobID(1);
+    pRecord->SetTimeToKeep(259200);
+    pRecord->SetData1(1);
+    pRecord->SetData2(0);
+    pRecord->SetData3(0);
+    pRecord->SetData4(0);
+    pRecord->SetData5(0);
+    pRecord->SetData6(0);
+    pRecord->SetData7(0);
+    pRecord->SetData8(0);
+    pRecord->SetSerial64(0);
+    pRecord->ClearAllDirty();
+    if (!pJob->Initialize(this, m_pOwner, pRecord, 1))
+    {
+        if (!pJob->m_pRecord)
+        {
+            pRecord->GetOwner()->FreeRecord(pRecord);
+            pJob->ReturnToPool();
+            return FALSE;
+        }
+        pJob->ReturnToPool();
+        return FALSE;
+    }
+    AQ_TimedJob* pInsert = CreateInsertJob();
+    if (!pInsert->Init((CGObj*)m_pOwner, pJob))
+    {
+        pInsert->ReturnToPool();
+        pJob->ReturnToPool();
+        return FALSE;
+    }
+    pInsert->m_dwReleaseIfNoPC = 1;
+    if (!PostInsertJob(pInsert, 1))
+    {
+        pInsert->ReturnToPool();
+        pJob->ReturnToPool();
+        return FALSE;
+    }
+    pInsert->OnUnpost();
+    return TRUE;
+}

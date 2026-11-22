@@ -7,7 +7,10 @@
 #include "BSNet/Msg.h"
 #include "ServerFramework/MassiveMsg.h"     // g_pBSNet
 #include "GameServer/AsyncJob.h"            // AJ_TELEPORT_POINT
+#include "GameServer/GameExtern.h"          // GameMsg_5BA170
 #include "GameServer/GameServerExtern.h"    // GObjChar_4E0B50, MainProcess_SendToShardManager
+#include "GameServer/GameWorldExtern.h"     // GObjPC_SendError
+#include "GameServer/GameWorldMgr.h"
 #include "GameServer/GObjPC.h"
 #include "GameServer/GObjPCState.h"         // PC_STATE_PK
 #include "GameServer/LogBuilder.h"
@@ -97,3 +100,120 @@ BOOL GameMsg3833_Teleport(CGObjPC* pPC, const float* pPos, const DWORD* pdwWorld
     StartTeleport(pPC, pPoint, 0.0f);
     return TRUE;
 }
+
+namespace
+{
+
+const WORD MSG_TELEPORT_3833_ACK    = 0xB51C;
+
+const BYTE MSG3833_TELEPORT         = 1;
+const BYTE MSG3833_TELEPORT_ANSWER  = 4;
+
+const WORD TELEPORT_ERROR_STATE     = 0x1C0B;
+
+// The 12-byte position block of the 0x3833 message.
+struct MSG3833_POS
+{
+    float   afPos[3];
+};
+
+} // namespace
+
+// sub_5BA490
+WORD GameMsg3833_CheckEnterWorld(CGObjPC* pPC, const WORD* pwWorldLayer)
+{
+    CGameWorld* pWorld = GetSingleton_CGameWorldMgr()->FindWorld(pwWorldLayer[0]);
+    if (!pWorld)
+        return 2;
+    if (pPC->m_pLifeState[6])
+        return TELEPORT_ERROR_STATE;
+    DWORD dwResult = GameWorld_CheckEnter(pWorld, pPC, pwWorldLayer[1]);
+    if (dwResult == 1)
+        return 1;
+    WORD wError;
+    GetSingleton_CGameWorldMgr()->ToErrorCode(&wError, &dwResult);
+    return wError;
+}
+
+// sub_5BA170 (__stdcall packet): kind 1 teleports the player of the JID; kind 4 is the shard
+// manager's answer to a teleport request of the player: 0xB51C {1} (the packet released after
+// the send) or the error. The dispatcher ignores eax.
+void __stdcall GameMsg_5BA170(CMsg* pMsg)
+{
+    BYTE byKind = pMsg->ReadForwardOnly<BYTE>();
+    if (byKind == MSG3833_TELEPORT)
+    {
+        DWORD dwWorldRegion = 0x10001;
+        DWORD dwJID;
+        WORD wRegionID;
+        MSG3833_POS pos;
+        DWORD dwValue;
+        *pMsg >> dwJID;
+        *pMsg >> dwWorldRegion;
+        *pMsg >> wRegionID;
+        *pMsg >> pos;
+        *pMsg >> dwValue;
+        CGObjPC* pPC = Game_FindPCByJID(dwJID);
+        if (pPC)
+            GameMsg3833_Teleport(pPC, pos.afPos, &dwWorldRegion, wRegionID);
+        return;
+    }
+    if (byKind != MSG3833_TELEPORT_ANSWER)
+    {
+        BSAssertFail();
+        return;
+    }
+
+    // The answer byte is read into the low byte of the DWORD that held the packet pointer.
+    DWORD dwAnswer = (DWORD)(UINT_PTR)pMsg;
+    DWORD dwWorldRegion = 0x10001;
+    WORD wError = 2;
+    DWORD dwJID;
+    WORD wRegionID;
+    MSG3833_POS pos;
+    DWORD dwValue;
+    BYTE byAnswer;
+    *pMsg >> byAnswer;
+    dwAnswer = (dwAnswer & ~0xFFu) | byAnswer;
+    *pMsg >> dwJID;
+    *pMsg >> dwWorldRegion;
+    *pMsg >> wRegionID;
+    *pMsg >> pos;
+    *pMsg >> dwValue;
+    CGObjPC* pPC = Game_FindPCByJID(dwJID);
+    if (!pPC)
+    {
+        BSAssertFail();
+        pMsg->SkipRemaining();
+        return;
+    }
+    if (byAnswer != 1)
+    {
+        pMsg->SkipRemaining();
+        // BUG(GS-1753): the entry result is the DWORD whose upper bytes are those of the packet
+        // pointer, so the error code depends on the packet's address (mostly 2).
+        GetSingleton_CGameWorldMgr()->ToErrorCode(&wError, &dwAnswer);
+        GObjPC_SendError(pPC, MSG_TELEPORT_3833_ACK, wError);
+        return;
+    }
+    WORD wResult = GameMsg3833_CheckEnterWorld(pPC, (const WORD*)&dwWorldRegion);
+    if (wResult != 1)
+    {
+        pMsg->SkipRemaining();
+        GObjPC_SendError(pPC, MSG_TELEPORT_3833_ACK, wResult);
+        return;
+    }
+    if (!GameMsg3833_TeleportAndReport(pPC, pos.afPos, &dwWorldRegion, wRegionID))
+    {
+        BSAssertFail();
+        pMsg->SkipRemaining();
+        GObjPC_SendError(pPC, MSG_TELEPORT_3833_ACK, 2);
+        return;
+    }
+    CMsg* pAck = pPC->AllocMsgForPeer(MSG_TELEPORT_3833_ACK);
+    BYTE byResult = 1;
+    pAck->WriteBytes(&byResult, 1);
+    pPC->SendMsgToPeer(pAck);
+    g_pBSNet->ReleaseMsg(pAck);
+}
+

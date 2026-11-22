@@ -1,3 +1,4 @@
+#include "GameServer/Manager_D6A9B0.h"
 #include "GameServer/GObjPC.h"
 
 #include "BSLib/BSDebug.h"
@@ -399,7 +400,7 @@ void GObjPC_PrepareEnterWorld(CGObjPC* pPC)
     stream.Write<DWORD>(*(const DWORD*)pPC->GetWorldID(&pos));
     if (!g_pManager_D6A9B0)
         BSAssertFail();
-    Manager_D6A9B0_Sub6149E0(g_pManager_D6A9B0);
+    g_pManager_D6A9B0->WriteToPCDataStream();
     stream.DetachBuffer(&g_PCDataBuffer);
     pPC->SendMsgToPeer(pPC->AllocMsgForPeer(0x34A5));
     GObjPC_SendBufferSplit(&g_PCDataBuffer, pPC, 0x3013);

@@ -1,13 +1,25 @@
 #include "GameServer/TrainingCamp.h"
 
+#include <stdlib.h>
+#include <string.h>
+
 #include <map>
 
+#include "BSLib/BSDebug.h"
+#include "BSLib/Util/DateTimeUtil.h"        // GM_GetLocalTimestamp
 #include "BSNet/IBSNet.h"
 #include "BSNet/Msg.h"
 #include "ServerFramework/MassiveMsg.h"     // g_pBSNet
+#include "ServerFramework/ServerDataExtern.h"   // LogPrintf
+#include "ServerCommon/RefRecords.h"        // RefSkill
+#include "GameServer/AQGameJobs.h"          // AQ_TrainingCampQuery
+#include "GameServer/GameNet.h"             // GameMsg_Alloc
 #include "GameServer/GameServerExtern.h"    // MainProcess_SendToShardManager
+#include "GameServer/GCharSkillBlock.h"
+#include "GameServer/GItemMonsterCapsule.h" // GameReferenceData_FindSkillByCodeName
 #include "GameServer/Guild.h"               // Guild_GetID (sub_5E4390)
 #include "GameServer/GObjPC.h"
+#include "GameServer/MainProcess.h"
 
 // sub_ACC430: the four rank codes, then the empty one. In the binary the first string is not
 // put in its empty state before its assign (its capacity stays 0 from the zeroed data, so the
@@ -25,20 +37,6 @@ namespace
 {
 
 const WORD MSG_CAMP_B478_ACK = 0xB478;
-
-// The map +0x20 of the camp manager: CharID -> camp.
-typedef std::map<DWORD, CTrainingCampCommon*> TrainingCampCharMap;
-
-inline TrainingCampCharMap& TrainingCampManager_CharMap(CTrainingCampManager* pMgr)
-{
-    return *(TrainingCampCharMap*)((BYTE*)pMgr + 0x20);
-}
-
-// The packet +0x2C of the camp manager (the 0xB478 payload).
-inline CMsg* TrainingCampManager_Msg2C(CTrainingCampManager* pMgr)
-{
-    return *(CMsg**)((BYTE*)pMgr + 0x2C);
-}
 
 } // namespace
 
@@ -91,22 +89,29 @@ void GObjPC_TrainingCampSub5DEE80(CGObjPC* pPC)
         pMember->m_pUser = NULL;
 }
 
-CTrainingCampCommon* TrainingCampManager_FindCampByChar(CTrainingCampManager* pMgr,
-                                                        DWORD dwCharID)
+// sub_5DCB70
+CTrainingCampCommon* CTrainingCampManager::FindCampByChar(DWORD dwCharID)
 {
-    TrainingCampCharMap& map = TrainingCampManager_CharMap(pMgr);
-    TrainingCampCharMap::iterator it = map.find(dwCharID);
-    if (it == map.end())
+    TrainingCampCharMap::iterator it = m_mapCampByChar.find(dwCharID);
+    if (it == m_mapCampByChar.end())
         return NULL;
     return it->second;
 }
 
-WORD TrainingCampManager_Sub5DF010(CGObjPC* pPC, CTrainingCampManager* pMgr)
+// sub_5E1860 (CharID in eax, manager pushed): FindCampByChar.
+CTrainingCampCommon* TrainingCampManager_FindCampByCharID(DWORD dwCharID,
+                                                          CTrainingCampManager* pMgr)
+{
+    return pMgr->FindCampByChar(dwCharID);
+}
+
+// sub_5DF010
+WORD CTrainingCampManager::SendRecruitBoard(CGObjPC* pPC)
 {
     CMsg* pMsg = pPC->AllocMsgForPeer(MSG_CAMP_B478_ACK);
     BYTE byResult = 1;
     pMsg->WriteBytes(&byResult, 1);
-    pMsg->CopyPayloadFrom(TrainingCampManager_Msg2C(pMgr), 0);
+    pMsg->CopyPayloadFrom(m_pBoardMsg, 0);
     pPC->SendMsgToPeer(pMsg);
     return 1;
 }
@@ -122,3 +127,440 @@ template void WaitResponse_SendError<0xB47A>(trs_wait_response* pJob, WORD wErro
 template void WaitResponse_SendError<0xB47B>(trs_wait_response* pJob, WORD wError);
 template void WaitResponse_SendError<0xB47C>(trs_wait_response* pJob, WORD wError);
 template void WaitResponse_SendError<0xB47D>(trs_wait_response* pJob, WORD wError);
+
+// ---------------------------------------------------------------------------------------------
+// CTrainingCamp
+
+namespace
+{
+
+const WORD MSG_CAMP_NOTIFY              = 0x3C80;
+const WORD MSG_CAMP_CHAT_LOCAL          = 0x3026;
+const WORD MSG_CAMP_B47E_ACK            = 0xB47E;
+
+// The 0x3C80 kinds and the member fields of kind 5.
+const BYTE CAMP_NOTIFY_MEMBER_JOINED    = 2;
+const BYTE CAMP_NOTIFY_MEMBER_INFO      = 5;
+const BYTE CAMP_NOTIFY_COMMENT          = 7;
+const BYTE CAMP_MEMBER_STATUS           = 1;
+const BYTE CAMP_MEMBER_MAX_LEVEL        = 2;
+const BYTE CAMP_MEMBER_HONOR_POINT      = 3;
+const BYTE CAMP_MEMBER_NAME             = 5;
+const BYTE CAMP_MEMBER_CUR_LEVEL        = 6;
+const BYTE CAMP_MEMBER_REFOBJID         = 7;
+
+// The kinds of AQ_TrainingCampQuery.
+const int CAMP_QUERY_HONOR_RANKS        = 0;
+const int CAMP_QUERY_SAVE_UP_BUFF       = 1;
+
+// The job state of a player whose name is his character name (else his nickname is shown).
+const BYTE JOB_STATE_CHAR_NAME          = 4;
+
+inline void Msg_WriteByte(CMsg* pMsg, BYTE byValue)
+{
+    pMsg->WriteBytes(&byValue, 1);
+}
+
+// The skill of an honor buff code: the skill (CSkillData) of the code name, NULL when the code
+// is unknown or the entry holds none.
+const CSkillData* FindHonorBuffSkill(const std::string& strCode)
+{
+    // The map find (sub_4956E0) of GameReferenceData_FindSkillByCodeName, inlined here.
+    const RefSkill* pSkill =
+        GameReferenceData_FindSkillByCodeName(GetSingleton_CGameReferenceData(), strCode);
+    return reinterpret_cast<const CSkillData*>(pSkill);
+}
+
+} // namespace
+
+// sub_5DD8F0
+void TrainingCamp_CancelHonorBuffs(CGObjPC* pPC)
+{
+    for (int i = 0; i < TRAINING_CAMP_HONOR_BUFF_COUNT; ++i)
+    {
+        const std::string& strCode = g_astrTrainingCampHonorBuffSkill[i];
+        const RefSkill* pSkill = reinterpret_cast<const RefSkill*>(FindHonorBuffSkill(strCode));
+        if (pSkill)
+        {
+            pPC->m_SkillBlock.EndBuff(pSkill->ID);
+        }
+        else if (strCode.size())
+        {
+            LogPrintf(0x2000001, "[CancelHonorBuffSkill] pOfferingSkill is NULL!! (%s)",
+                      strCode.c_str());
+        }
+    }
+}
+
+// sub_5DD9B0
+BYTE CTrainingCamp::EngageHonorBuffs(CGObjPC* pPC)
+{
+    if (!m_pCamp)
+        return (BYTE)LogPrintf(0x2000001, "m_pTrainingCampData is NULL!!");
+    BYTE byRank = m_pCamp->Rank;
+    for (int i = TRAINING_CAMP_HONOR_BUFF_COUNT - 1; i >= 0; --i)
+    {
+        const std::string& strCode = g_astrTrainingCampHonorBuffSkill[i];
+        const CSkillData* pSkill = FindHonorBuffSkill(strCode);
+        if (pSkill)
+        {
+            if (!pPC->m_SkillBlock.UseSkill(pSkill, 0, 0))
+            {
+                const RefSkill* pRef = reinterpret_cast<const RefSkill*>(pSkill);
+                LogPrintf(0x2000001, "EngageBuffSkill Failed (%s)", pRef->Basic_Code.c_str());
+            }
+        }
+        else if (strCode.size())
+        {
+            LogPrintf(0x2000001, "[EngageHonorBuffSkill] pOfferingSkill is NULL!! (%s)",
+                      strCode.c_str());
+        }
+        if (byRank == i + 1)
+            return byRank;
+    }
+    // The low byte of the address the loop ends at (the table 0xC67418).
+    return 0x18;
+}
+
+// sub_5DE080
+void CTrainingCamp::AddMemberAndNotify(CInstanceTrainingCampMember* pRecord,
+                                       CDBRecordList* pBuffs)
+{
+    AddMember(1, pRecord, NULL, pBuffs);
+    TrainingCampMember* pMember = FindMember(pRecord->CharID);
+    CMsg* pMsg = GameMsg_Alloc(MSG_CAMP_NOTIFY);
+    Msg_WriteByte(pMsg, CAMP_NOTIFY_MEMBER_JOINED);
+    pMember->WriteToMsg(pMsg);
+    std::string strName;
+    CGObjPC* pPC = (CGObjPC*)pMember->m_pUser;
+    if (pPC)
+    {
+        const char* pszName;
+        if (pPC->GetJobState() == JOB_STATE_CHAR_NAME)
+            pszName = pPC->GetCharName();
+        else
+            pszName = pPC->GetNickName();
+        strName.assign(pszName, strlen(pszName));
+    }
+    *pMsg << strName.c_str();
+    BroadcastToLocalMember(pMsg, pRecord->CharID);
+}
+
+// sub_5DE2D0
+BOOL CTrainingCamp::SendChatToLocal(const std::string& strText, const std::string& strName,
+                                    BYTE byType)
+{
+    CMsg* pMsg = GameMsg_Alloc(MSG_CAMP_CHAT_LOCAL);
+    pMsg->WriteBytes(&byType, 1);
+    *pMsg << strName.c_str();
+    *pMsg << strText.c_str();
+    return BroadcastToLocalMember(pMsg, 0);
+}
+
+// sub_5DD660
+void CTrainingCamp::OnCommentChanged(CMsg* pMsg)
+{
+    std::string strTitle;
+    std::string strComment;
+    *pMsg >> strTitle;
+    *pMsg >> strComment;
+    TrainingCampRecord_SetCommentTitle(m_pCamp, std::string(strTitle));     // sub_5E3100
+    TrainingCampRecord_SetComment(m_pCamp, std::string(strComment));        // sub_5E3050
+    CMsg* pNotify = GameMsg_Alloc(MSG_CAMP_NOTIFY);
+    Msg_WriteByte(pNotify, CAMP_NOTIFY_COMMENT);
+    *pNotify << strTitle.c_str();
+    *pNotify << strComment.c_str();
+    BroadcastToLocalMember(pNotify, 0);
+}
+
+// sub_5DD4F0
+void CTrainingCamp::OnMemberValueChanged(CMsg* pMsg)
+{
+    DWORD dwCharID = pMsg->ReadForwardOnly<DWORD>();
+    TrainingCampMember* pMember = FindMember(dwCharID);
+    if (!pMember)
+        return;
+    BYTE byKind = pMsg->ReadForwardOnly<BYTE>();
+    CMsg* pNotify = GameMsg_Alloc(MSG_CAMP_NOTIFY);
+    Msg_WriteByte(pNotify, CAMP_NOTIFY_MEMBER_INFO);
+    pNotify->WriteBytes(&dwCharID, 4);
+    pNotify->WriteBytes(&byKind, 1);
+    switch (byKind)
+    {
+    case CAMP_MEMBER_STATUS:
+    {
+        BYTE byValue = pMsg->ReadForwardOnly<BYTE>();
+        pMember->m_dwStatus = byValue;
+        pNotify->WriteBytes(&byValue, 1);
+        break;
+    }
+    case CAMP_MEMBER_MAX_LEVEL:
+    {
+        BYTE byValue = pMsg->ReadForwardOnly<BYTE>();
+        TrainingCampMemberRecord_SetMaxLevel(pMember->m_pRecord, byValue);  // sub_5E3280
+        pNotify->WriteBytes(&byValue, 1);
+        break;
+    }
+    case CAMP_MEMBER_HONOR_POINT:
+    {
+        int nValue = (int)pMsg->ReadForwardOnly<DWORD>();                   // sub_5E3200
+        TrainingCampMemberRecord_SetHonorPoint(pMember->m_pRecord, nValue);
+        pNotify->WriteBytes(&nValue, 4);
+        break;
+    }
+    case CAMP_MEMBER_CUR_LEVEL:
+    {
+        BYTE byValue = pMsg->ReadForwardOnly<BYTE>();
+        TrainingCampMemberRecord_SetCurLevel(pMember->m_pRecord, byValue);  // sub_5E3250
+        pNotify->WriteBytes(&byValue, 1);
+        break;
+    }
+    case CAMP_MEMBER_REFOBJID:
+    {
+        int nValue = (int)pMsg->ReadForwardOnly<DWORD>();
+        TrainingCampMemberRecord_SetRefObjID(pMember->m_pRecord, nValue);   // sub_5E31B0
+        pNotify->WriteBytes(&nValue, 4);
+        break;
+    }
+    default:
+        // BUG(GS-1751): the notification is neither sent nor freed.
+        BSAssertFail();
+        return;
+    }
+    BroadcastToLocalMember(pNotify, 0);
+}
+
+// sub_5DE510
+void CTrainingCamp::SetMemberName(DWORD dwCharID, std::string strName)
+{
+    TrainingCampMemberMap::iterator it = m_mapMember.find(dwCharID);
+    if (it == m_mapMember.end())
+    {
+        BSAssertFail();
+        return;
+    }
+    CInstanceTrainingCampMember* pRecord = it->second->m_pRecord;
+    pRecord->SetColumn(&InstanceTrainingCampMemberData::CharName,
+                       std::string(strName.c_str()));                       // sub_5E2F90
+    pRecord->ClearAllDirty();
+    CMsg* pMsg = GameMsg_Alloc(MSG_CAMP_NOTIFY);
+    Msg_WriteByte(pMsg, CAMP_NOTIFY_MEMBER_INFO);
+    pMsg->WriteBytes(&dwCharID, 4);
+    Msg_WriteByte(pMsg, CAMP_MEMBER_NAME);
+    *pMsg << strName.c_str();
+    BroadcastToLocalMember(pMsg, 0);
+}
+
+// ---------------------------------------------------------------------------------------------
+// CTrainingCampManager
+
+// sub_5DCAF0
+void CTrainingCampManager::AddCampByChar(DWORD dwCharID, CTrainingCampCommon* pCamp)
+{
+    m_mapCampByChar.insert(TrainingCampCharMap::value_type(dwCharID, pCamp));
+}
+
+// sub_5E0E80
+BOOL CTrainingCampManager::PostHonorRankQuery()
+{
+    AQ_TrainingCampQuery* pJob = AQ_TrainingCampQuery::Alloc();         // sub_441480
+    BOOL bInitFailed;
+    {
+        std::string str("");
+        bInitFailed = !pJob->Init(CAMP_QUERY_HONOR_RANKS, 0, 0, 0, &str, -1);
+    }
+    if (!bInitFailed)
+    {
+        CMainProcess* pMain = GetSingleton_CMainProcess();
+        CTask* pTask = pMain->m_apOverlapTask[0];
+        if (!pTask)
+            BSAssertFail();
+        else if (pMain->PostJobToTask(pJob, pTask))
+            return TRUE;
+    }
+    pJob->ReturnToPool();
+    LogPrintf(0x1000000, "Failed TO Post AQ_TrainingCamp!");
+    return FALSE;
+}
+
+// sub_5E1870
+BOOL CTrainingCampManager::OnSaveUpBuffChanged(DWORD dwCharID, BYTE byKind)
+{
+    CTrainingCampCommon* pCamp = TrainingCampManager_FindCampByCharID(dwCharID, this);
+    if (!pCamp)
+        return FALSE;
+    TrainingCampMember* pMember = pCamp->FindMember(dwCharID);
+    if (!pMember || !pMember->IsTrainee())
+        return FALSE;
+
+    DWORD dwOn;
+    if (!byKind)
+    {
+        if (pMember->m_dwBuffType12 == 1)
+            return FALSE;
+        dwOn = 1;
+    }
+    else
+    {
+        if (!pMember->m_dwBuffType12)
+            return FALSE;
+        dwOn = (byKind == 1 || byKind == 7) ? 1 : 0;
+    }
+    pMember->m_dwBuffType12 = dwOn;
+    if (byKind == 1 || !pMember->m_pRecord)
+        return TRUE;
+
+    TIMESTAMP_STRUCT tsStart;
+    if (dwOn == 1)
+    {
+        GM_GetLocalTimestamp(&tsStart);
+    }
+    else
+    {
+        tsStart.year = 2000;
+        tsStart.month = 1;
+        tsStart.day = 1;
+        tsStart.hour = 0;
+        tsStart.minute = 0;
+        tsStart.second = 0;
+        // Not set by the binary (stack garbage); only copied into the record.
+        tsStart.fraction = 0;
+    }
+    TrainingCampMemberBuffData* pBuff = pMember->m_vecBuff.at(0);
+    if (!pBuff || !pBuff->m_pRecord)
+        return FALSE;
+
+    BYTE byBuffType = 0;
+    switch (byKind)
+    {
+    case 0:
+        byBuffType = 1;
+        break;
+    case 5:
+    case 8:
+    case 9:
+        byBuffType = 0;
+        break;
+    case 7:
+        byBuffType = 2;
+        break;
+    default:
+        BSAssertFail();
+        break;
+    }
+    CInstanceTrainingCampMember* pLeader = pCamp->m_pLeader;
+    if (!pLeader)
+        BSAssertFail();
+    CInstanceTrainingCampBuffStatus* pStatus = pBuff->m_pRecord;
+    int nOldPoint = pStatus->RemainBuffPoint;
+    if (byBuffType == 0 || byBuffType == 1)
+    {
+        int nDonor = (byBuffType == 1) ? pLeader->CharID : 0;
+        pStatus->SetColumn(&InstanceTrainingCampBuffStatusData::DonorCharID, nDonor);   // sub_44A330
+        pStatus->SetColumn(&InstanceTrainingCampBuffStatusData::StartingTime, tsStart); // sub_5E2D90
+        pBuff->m_pRecord->SetColumn(&InstanceTrainingCampBuffStatusData::RemainBuffPoint,
+                                    0);                                                 // sub_44A300
+    }
+    pBuff->m_pRecord->SetColumn(&InstanceTrainingCampBuffStatusData::BuffType,
+                                byBuffType);                                            // sub_5E2D60
+
+    BOOL bPosted = FALSE;
+    AQ_TrainingCampQuery* pJob;
+    {
+        char szPoint[0x10] = { 0 };
+        // BUG(GS-1752): the string is the one character _itoa_s returns (0), not szPoint.
+        std::string strPoint;
+        strPoint.assign(1, (char)_itoa_s(nOldPoint, szPoint, sizeof(szPoint), 10)); // sub_5E25A0
+        pJob = AQ_TrainingCampQuery::Alloc();                           // sub_441480
+        if (pJob->Init(CAMP_QUERY_SAVE_UP_BUFF, dwCharID, 0, byKind, &strPoint, -1))
+        {
+            CTask* pTask = GetSingleton_CMainProcess()->m_apOverlapTask[1];
+            if (pTask && GetSingleton_CMainProcess()->PostJobToTask(pJob, pTask))
+                bPosted = TRUE;
+        }
+        if (!bPosted)
+            BSAssertFail();
+    }
+    if (bPosted)
+        return TRUE;
+    if (pJob)
+        pJob->ReturnToPool();
+    LogPrintf(0x1000000, "Failed TO Post AQ_TrainingCamp!");
+    return FALSE;
+}
+
+// sub_5E03C0
+void CTrainingCampManager::OnChat(CMsg* pMsg)
+{
+    CTrainingCamp* pCamp = FindCampByID(pMsg->ReadForwardOnly<DWORD>());
+    if (!pCamp)
+    {
+        pMsg->SkipRemaining();
+        return;
+    }
+    BYTE byType = pMsg->ReadForwardOnly<BYTE>();
+    std::string strName;
+    std::string strText;
+    *pMsg >> strName;
+    *pMsg >> strText;
+    pCamp->SendChatToLocal(strText, strName, byType);
+}
+
+// sub_5E0940
+void CTrainingCampManager::OnRequestAnswer(CMsg* pMsg)
+{
+    DWORD dwJID;
+    BYTE byValue1;
+    BYTE byValue2;
+    *pMsg >> dwJID;
+    *pMsg >> byValue1;
+    *pMsg >> byValue2;
+    CGObjPC* pPC = Game_FindPCByJID(dwJID);
+    if (pPC)
+    {
+        CMsg* pAck = pPC->AllocMsgForPeer(MSG_CAMP_B47E_ACK);
+        pAck->WriteBytes(&byValue1, 1);
+        pAck->WriteBytes(&byValue2, 1);
+        pPC->SendMsgToPeer(pAck);
+    }
+    pMsg->SkipRemaining();
+}
+
+// sub_5E0900
+void CTrainingCampManager::OnCommentChanged(CMsg* pMsg)
+{
+    CTrainingCamp* pCamp = FindCampByID(pMsg->ReadForwardOnly<DWORD>());
+    if (pCamp)
+        pCamp->OnCommentChanged(pMsg);
+    else
+        pMsg->SkipRemaining();
+}
+
+// sub_5E0C40
+void CTrainingCampManager::OnMemberValueChanged(CMsg* pMsg)
+{
+    CTrainingCamp* pCamp = FindCampByID(pMsg->ReadForwardOnly<DWORD>());
+    if (pCamp)
+        pCamp->OnMemberValueChanged(pMsg);
+    else
+        pMsg->SkipRemaining();
+}
+
+// sub_5E06D0
+void CTrainingCampManager::OnCampCreated(CMsg* pMsg)
+{
+    DWORD dwCampID = pMsg->ReadForwardOnly<DWORD>();
+    CInstanceTrainingCamp* pRecord = TrainingCamp_DBLoadCamp(dwCampID);    // sub_5E4970
+    if (!pRecord)
+    {
+        LogPrintf(0x2000001, "LoadTrainingCamp Data Failed!! TrainingCampID[%d]", dwCampID);
+        return;
+    }
+    AddCamp(pRecord);
+    CTrainingCamp* pCamp = FindCampByID(dwCampID);
+    for (TrainingCampMemberMap::iterator it = pCamp->m_mapMember.begin();
+         it != pCamp->m_mapMember.end(); ++it)
+    {
+        m_mapCampByChar.insert(TrainingCampCharMap::value_type(it->first, pCamp));
+    }
+}

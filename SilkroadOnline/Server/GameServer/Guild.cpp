@@ -18,8 +18,11 @@
 #include "GameServer/GameNet.h"             // GameMsg_Alloc
 #include "GameServer/GameWorldExtern.h"     // Game_FindPCByName
 #include "GameServer/GObjPC.h"
+#include "GameServer/GItemExpendable.h"     // GObjPC_RegisterTimedJob
 #include "GameServer/GObjPC_Social.h"       // GObjPC_SetGuild, GObjPC_SendGuildInfo
 #include "GameServer/LogBuilder.h"
+#include "GameServer/TimedJob.h"
+#include "GameServer/Vote.h"
 
 namespace
 {
@@ -313,6 +316,7 @@ const WORD MSG_GUILD_SIEGE_AUTH_REGION  = 0x3103;
 // The 0x38F5 kinds.
 const BYTE GUILD_NOTIFY_DISBANDED       = 1;
 const BYTE GUILD_NOTIFY_MEMBER_JOINED   = 2;
+const BYTE GUILD_NOTIFY_MEMBER_LEFT     = 3;
 const BYTE GUILD_NOTIFY_GUILD_INFO      = 5;
 const BYTE GUILD_NOTIFY_MEMBER_INFO     = 6;
 const BYTE GUILD_NOTIFY_ALLY_JOINED     = 13;
@@ -333,6 +337,8 @@ const BYTE GUILD_MASTER_CLASS           = 0;
 const BYTE GUILD_MEMBER_CLASS_DEFAULT   = 10;
 const DWORD GUILD_PERMISSION_LOCKABLE   = 4;
 const size_t GUILD_MAX_LOCKABLE_MEMBERS = 12;
+// The guild timed job of a member who left (kind 2): three days.
+const DWORD GUILD_LEAVE_JOB_SECONDS     = 259200;
 
 // The guild chest size by guild level (0xC6B5F0).
 const int g_anGuildChestSize[6] = { 0, 0, 30, 60, 90, 120 };
@@ -899,4 +905,94 @@ void CGuild::OnInfoChanged(CMsg* pMsg)
         if (pAlliance)
             pAlliance->NotifyGuildInfo(this, byAllyMask);
     }
+}
+
+// sub_5D1350 / sub_5D13C0
+BOOL CGuild::HasMemberWithSiegeAuthority(BYTE byAuthority)
+{
+    for (GuildMemberMap::iterator it = m_mapMember.begin(); it != m_mapMember.end(); ++it)
+    {
+        if (GuildMember_GetSiegeAuthority(it->second) == byAuthority)
+            return TRUE;
+    }
+    return FALSE;
+}
+
+// sub_5D1120
+BOOL CGuild::IsCandidateOfMasterVote(DWORD dwCharID)
+{
+    for (std::vector<CVote*>::iterator it = m_vecCandidate.begin(); it != m_vecCandidate.end();
+         ++it)
+    {
+        if (!(*it)->m_byKind)
+            return (*it)->IsCandidate(dwCharID);
+    }
+    return FALSE;
+}
+
+// sub_5D0090
+void CGuildMember::SetCharName(const std::string& strName)
+{
+    if (!m_pRecord)
+    {
+        BSAssertFail();
+        return;
+    }
+    m_pRecord->SetColumn(&InstanceGuildMemberData::CharName, std::string(strName));
+}
+
+// sub_5C5570
+void CGuild::SetMemberCharName(DWORD dwCharID, const std::string& strName)
+{
+    CGuildMember* pMember = FindMember(dwCharID);
+    if (pMember)
+        pMember->SetCharName(strName);
+}
+
+// sub_5C3EA0
+void CGuild::RemoveMember(DWORD dwCharID, BYTE byReason)
+{
+    GuildMemberMap::iterator it = m_mapMember.find(dwCharID);
+    if (it == m_mapMember.end())
+        return;
+
+    CGuildMember* pMember = it->second;
+    CGObjPC* pPC = Member_PC(pMember);
+    if (pPC)
+        GObjPC_SetGuild(NULL, pPC);
+
+    CMsg* pMsg = GameMsg_Alloc(MSG_GUILD_NOTIFY);
+    Msg_WriteByte(pMsg, GUILD_NOTIFY_MEMBER_LEFT);
+    pMsg->WriteBytes(&dwCharID, 4);
+    pMsg->WriteBytes(&byReason, 1);
+    BroadcastToLocalMember(pMsg, 0);
+
+    if (pPC)
+    {
+        CMsg* pLeft = GameMsg_Alloc(MSG_GUILD_LEFT_REGION);
+        Msg_WriteDword(pLeft, pPC->m_dwGameID);
+        GObj_SendToRegion((CGObjChar*)pPC, pLeft);
+        GObjPC_RegisterTimedJob(pPC, 2, 1, GUILD_LEAVE_JOB_SECONDS, 1, 0, 0, 0, 0, 0, 0);
+    }
+    else
+    {
+        for (GuildMemberMap::iterator itOnline = m_mapMember.begin();
+             itOnline != m_mapMember.end(); ++itOnline)
+        {
+            CGObjPC* pOnline = Member_PC(itOnline->second);
+            if (pOnline)
+            {
+                CTimedJobManager* pJobMgr = (CTimedJobManager*)pOnline->vf374();
+                pJobMgr->AddGuildLeaveJob(dwCharID);
+                break;
+            }
+        }
+    }
+
+    GuildMember_FreePtr(pMember);
+    m_mapMember.erase(it);
+    CAlliance* pAlliance = GetSingleton_CGuildManager()->FindAlliance(m_pRecord->Alliance);
+    if (pAlliance)
+        pAlliance->NotifyGuildInfo(this, 8);
+    CountMembers();
 }

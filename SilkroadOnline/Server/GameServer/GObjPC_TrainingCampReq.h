@@ -63,8 +63,7 @@ WORD TrainingCampManager_Sub5DEF20(CGObjPC* pPC, TrainingCampMember* pMember, BY
                                    int nValue);
 // sub_5DF070 (player in eax, second name in ebx, first name pushed): 1 or the error.
 WORD TrainingCampManager_Sub5DF070(CGObjPC* pPC, std::string* pSecond, std::string* pFirst);
-// sub_5DF010 (player in edi, manager pushed): 1 or the error (TrainingCamp.cpp).
-WORD TrainingCampManager_Sub5DF010(CGObjPC* pPC, CTrainingCampManager* pMgr);
+// sub_5DF010: CTrainingCampManager::SendRecruitBoard (TrainingCamp.h).
 // sub_5DF240 (request in ecx, player in ebx) / sub_5DF260 (request in ebx, player in edi): the
 // requests 0xB47D / 0xB47E; 1 or the error.
 WORD TrainingCampManager_Sub5DF240(CGObjPC* pPC, CMsg* pMsg);

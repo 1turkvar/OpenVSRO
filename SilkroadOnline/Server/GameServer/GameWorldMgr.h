@@ -93,8 +93,13 @@ public:
                        int nResultPtr, float f3, int bNotify);
     // sub_5F7330 (chunk 80): the object enters the instance world; 1 on success.
     BYTE EnterInstanceWorld(DWORD dwWorldLayer, CGObj* pObj);
-    // sub_5F7360 (player in eax; chunk 28): the player leaves the game worlds.
+    // sub_5F7360 (player in eax): slot 15 of the player's game world (+0x98) with the player and
+    // its layer; asserted without a world. The caller ignores al (the slot's result, 6 without
+    // a world).
     void OnPCLeave(CGObjPC* pPC);
+    // sub_5F6D80 (manager in ebx; sub_5F7730): slot 5 of every world of the map +0x04 (a NULL
+    // entry is skipped), then slot 3 of the box office +0x38; its result.
+    int ResetWorlds();
     // sub_5F7440 (player in ecx, manager in edx; chunk 108): creates the instance world of the
     // parameters and moves the player in; 1 on success, 7 when the world is full.
     WORD CreateInstanceWorld(CGObjChar* pPC, const DWORD* pdwKey, sGameWorldCreateParam* pParam);
@@ -150,8 +155,8 @@ public:
     // NoOp_9 (0x5F9930; world ID in ax; chunk 94): slot 53 (+0xD4) of the game world (0 without
     // one); when set a monster above level 110 is not spawned.
     int Sub5F9930(WORD wWorldID);
-    // sub_5F9950 (result in eax, entry result in ecx; chunk 28): the error code of an entry
-    // result (eax: pwError, the callers ignore it).
+    // sub_5F9950 (result in eax, entry result in ecx): the error code of an entry result (the
+    // WORD at pdwResult; eax: pwError, the callers ignore it).
     void ToErrorCode(WORD* pwError, const DWORD* pdwResult);
     // sub_5F9A20 (name in ecx; world / layer, JID pushed; chunk 108): 1 on success.
     int Sub5F9A20(const std::string* pName, DWORD dwWorldLayer, DWORD dwJID);
@@ -181,6 +186,14 @@ BOOL GameWorld_Slot30(CGameWorld* pWorld);
 void* GameWorld_SpawnObject(CGameWorld* pWorld, DWORD dwWorldRegion, int nOwner,
                             const BYTE* pRefObj, int nArg6, int nAI, GOBJ_PLACE* pPlace,
                             float fAngle, DWORD dwFlags, int nArg11, float f3);
+// Slot 5 (+0x14; CGameWorldMgr::ResetWorlds), slot 15 (+0x3C; CGameWorldMgr::OnPCLeave: the
+// player leaves, the layer; al) and slot 20 (+0x50; GameMsg3833_CheckEnterWorld: the player may
+// enter the layer, 1 or an entry result) of a game world. Provided by the chunk of CGameWorld.
+void GameWorld_Slot05(CGameWorld* pWorld);
+BYTE GameWorld_OnPCLeave(CGameWorld* pWorld, CGObjPC* pPC, WORD wLayerID);
+DWORD GameWorld_CheckEnter(CGameWorld* pWorld, CGObjPC* pPC, WORD wLayerID);
+// CBoxOffice::vf03 (+0x0C; CGameWorldMgr::ResetWorlds). Provided by chunk 47.
+int BoxOffice_vf03(CBoxOffice* pBoxOffice);
 // Slot 45 (+0xB4) of a game world (CGameWorld_Siege: 0x601C80, a folded DWORD getter; Provided
 // by the chunk of CGameWorld).
 DWORD GameWorld_Slot45(CGameWorld* pWorld);

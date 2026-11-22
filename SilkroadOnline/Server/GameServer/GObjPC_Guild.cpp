@@ -26,6 +26,7 @@
 #include "GameServer/GObjPCProvidedB.h"     // GObjServiceSet_FindEntry, GS_DATETIME
 #include "GameServer/GObjPC_Jobs.h"         // GObjPC_FindInteractionNPC
 #include "GameServer/GObjPC_Requests.h"     // GObjChar_HasInteraction
+#include "GameServer/Vote.h"                // CVoteManager::Vote
 
 namespace
 {
@@ -541,8 +542,8 @@ void GObjPC_OnGuildVoteReq(CGObjPC* pPC, CMsg* pMsg)
     BYTE byValue;
     *pMsg >> dwValue;
     *pMsg >> byValue;
-    CManager_D6A9A0* pVoteMgr = GetSingleton_CVoteManager();
-    WORD wResult = VoteManager_Sub5E7EA0(dwValue, PC_CharID(pPC), pVoteMgr, byValue);
+    CVoteManager* pVoteMgr = GetSingleton_CVoteManager();
+    WORD wResult = pVoteMgr->Vote(dwValue, PC_CharID(pPC), byValue);
     if (wResult != 1)
         SendRefused(pPC, pMsg, MSG_GUILD_VOTE_ACK, wResult);
 }

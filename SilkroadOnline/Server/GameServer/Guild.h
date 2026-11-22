@@ -152,6 +152,23 @@ public:
     // (GuildRecord_ReadFromMsg), 0x38F5 {5, mask, the fields} to the local members, then the
     // alliance's NotifyGuildInfo (name 1, level 2).
     void OnInfoChanged(CMsg* pMsg);
+
+    // sub_5D1350 / sub_5D13C0 (guild in eax; the siege code sub_632A50 / sub_632660): a member
+    // has the siege authority (one function per authority in the binary: 16 / 8).
+    BOOL HasMemberWithSiegeAuthority(BYTE byAuthority);
+    // sub_5D1120 (__fastcall, ecx unused, guild in edx, CharID pushed; sub_5C60B0): the first
+    // master candidate vote of kind 0 has the CharID as a candidate; 0 without such a vote.
+    BOOL IsCandidateOfMasterVote(DWORD dwCharID);
+    // sub_5C5570 (CharID in eax, guild in ecx, name pushed; sub_5CC070): the member's
+    // CGuildMember::SetCharName; nothing for an unknown member. The caller ignores eax.
+    void SetMemberCharName(DWORD dwCharID, const std::string& strName);
+    // sub_5C3EA0 (__stdcall guild, CharID, reason; sub_5CA360): 0x38F5 {3, CharID, reason} to the
+    // local members; an online member loses the guild (0x3100 to its region) and gets the
+    // three-day guild timed job (kind 2), an offline one gets it through the timed job manager
+    // of the first online member (none: no job); the member is freed and erased, the alliance's
+    // NotifyGuildInfo with mask 8, CountMembers. Nothing for an unknown member. Every caller
+    // ignores eax (the head node / the CountMembers result).
+    void RemoveMember(DWORD dwCharID, BYTE byReason);
 };
 
 C_ASSERT(sizeof(CGuild) == 0x50);
@@ -254,6 +271,24 @@ public:
     // the packet goes to the front of its guild's history. Asserts for no packet or nothing to
     // read. BUG(GS-1735): the record leaks when its guild is not found.
     void OnGPHistoryAdded(CMsg* pMsg);
+    // sub_5CC750 (packet in eax, manager pushed): guild ID; ResetSiegeAuthorities (asserted for
+    // an unknown guild).
+    void OnSiegeAuthoritiesReset(CMsg* pMsg);
+    // sub_5CC840 (packet in esi, manager pushed): guild ID, count; PopGPHistory. Asserts for no
+    // packet; nothing for an unknown guild.
+    void OnGPHistoryPopped(CMsg* pMsg);
+    // sub_5CA3B0 (packet in eax, manager in edi): guild ID (forward only); the record from the
+    // DB (LoadGuildById) and slot 4 (CreateGuild), else "LoadGuild Data Failed!! GUILDID[%d]".
+    void OnGuildCreated(CMsg* pMsg);
+    // sub_5CA360 (packet in eax, manager pushed): guild ID, CharID, reason (forward only); the
+    // guild's RemoveMember.
+    void OnMemberLeft(CMsg* pMsg);
+    // sub_5CB1E0 (__fastcall manager, packet): war ID, winner guild ID; the winner gets the
+    // lodged gold as booty, both guilds of the war get 0x38F5 {28, war ID, winner} and log 77
+    // for their masters (the war record, the winner's name), then RemoveGuildWar. An unknown war
+    // or winner asserts and logs. BUG(GS-1750): the notification leaks when a guild of the war
+    // is not found.
+    void OnGuildWarWon(CMsg* pMsg);
 
 public:
     DWORD               m_dw28;             // +28

@@ -337,3 +337,83 @@ int CBattleArenaInfoPoint::UpdateTopFive(DWORD dwJID, DWORD dwPoints)
     }
     return i;
 }
+
+// sub_662180
+void CBattleArenaInfo::AddTeamMember(DWORD dwJID, BYTE byTeam)
+{
+    m_mapTeamByJID.insert(std::map<DWORD, BYTE>::value_type(dwJID, byTeam));
+}
+
+// sub_6621B0
+void CBattleArenaInfo::AddMember(DWORD dwJID)
+{
+    for (std::list<DWORD>::iterator it = m_listMember.begin(); it != m_listMember.end(); ++it)
+    {
+        if (*it == dwJID)
+        {
+            BSAssertFail();
+            return;
+        }
+    }
+    m_listMember.push_back(dwJID);
+}
+
+// sub_6622F0
+CBattleArenaInfo* CBattleArenaInfo::SetKind(BYTE byKind, BYTE by32)
+{
+    m_byKind = byKind;
+    m_by32 = by32;
+    return this;
+}
+
+// sub_662300
+CBattleArenaInfo* CBattleArenaInfo::SetWorld(WORD w2C, WORD w2E)
+{
+    m_w2C = w2C;
+    m_w2E = w2E;
+    return this;
+}
+
+// sub_6627E0
+void CBattleArenaInfo::SetTeamAndInitialize(BYTE byValue)
+{
+    if (byValue > 6)
+        BSAssertFail();
+    m_by30 = byValue;
+    Initialize();
+}
+
+// sub_667620
+void CBattleArenaManager::ResetSlot(BYTE byRow, BYTE byColumn)
+{
+    int nIndex = byRow * 3 + byColumn;
+    m_ab00[nIndex] = 0;
+    m_adw68[nIndex] = (DWORD)-1;
+}
+
+// sub_669270
+void BattleArena_SendNotify(CGObj* pPC, BYTE byValue)
+{
+    if (!pPC)
+        return;
+    CMsg* pMsg = pPC->AllocMsgForPeer(0x34D2);
+    BYTE byFlag = 0xFF;
+    pMsg->WriteBytes(&byFlag, 1);
+    pMsg->WriteBytes(&byValue, 1);
+    pPC->SendMsgToPeer(pMsg);
+}
+
+// sub_6692D0
+void BattleArena_SendNotify2(CGObj* pPC, BYTE byValue1, BYTE byValue2)
+{
+    if (!pPC)
+        return;
+    CMsg* pMsg = pPC->AllocMsgForPeer(0x34D2);
+    BYTE abHead[2] = { 0xFF, 0 };
+    pMsg->WriteBytes(&abHead[0], 1);
+    pMsg->WriteBytes(&abHead[1], 1);
+    pMsg->WriteBytes(&byValue1, 1);
+    pMsg->WriteBytes(&byValue2, 1);
+    pPC->SendMsgToPeer(pMsg);
+}
+
