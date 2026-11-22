@@ -10335,3 +10335,7 @@ SR_GameServer	0x5d7620	sub_5D7620	Messenger_RequestAddFriend
 SR_GameServer	0x5e0c80	sub_5E0C80	CTrainingCampManager::OnMemberNameUpdated
 SR_GameServer	0x865d50	sub_865D50	ShopStock_ReduceQuantity
 SR_GameServer	0x5ec640	j_STL_vector_Xran_128	CGameWorld::GetLayer
+SR_GameServer	0x5e3a00	j_STL_vector_Xran_85	TrainingCampMember::GetSaveUpBuff
+SR_GameServer	0x616e50	j_STL_vector_Xran_74_2	ShopGoods_GetFirstItem
+SR_GameServer	0x620f30	j_STL_vector_Xran_181	CReferenceData::GetSiegeFortressBattleRank
+SR_GameServer	0x69ed80	j_STL_vector_Xran_198	sThemeData::SetSlot

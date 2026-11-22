@@ -391,6 +391,16 @@ BOOL ShopGoods_IsSingleScrap(const void* pGoods)
     return pPackage->m_vecAssignedScrapOfPackageItems.size() == 1;
 }
 
+// 0x616E50
+CGItem* ShopGoods_GetFirstItem(const void* pGoods)
+{
+    const std::vector<CGItem*>& vecItem =
+        *(const std::vector<CGItem*>*)((const BYTE*)pGoods + 0x2C);
+    if (vecItem.empty())
+        return NULL;
+    return vecItem.at(0);
+}
+
 void ShopStock_SetQuantity(short nQuantity, void* pStock)
 {
     CInstanceShopItemStockQuantity* pRecord =

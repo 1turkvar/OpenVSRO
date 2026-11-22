@@ -12,7 +12,7 @@
 #include "ServerCommon/InstanceRecords.h"
 #include "ServerCommon/ShardDB.h"
 #include "ServerCommon/TrainingCampCommon.h"
-#include "GameServer/AQGameJobs.h"          // TrainingCampMember_GetSaveUpBuff
+#include "GameServer/AQGameJobs.h"
 #include "GameServer/FleaMarket.h"          // GObjPC_4F0A00
 #include "GameServer/GameExtern.h"
 #include "GameServer/GameServerExtern.h"
@@ -431,7 +431,7 @@ void GObjPC_OnCampBuffNoticeReq(CGObjPC* pPC, CMsg* /*pMsg*/)
     TrainingCampMember* pMember = pCamp->FindMember(PC_CharID(pPC));
     if (!pMember || pMember->IsLeader() == 1)
         return;
-    TrainingCampMemberBuffData* pBuff = TrainingCampMember_GetSaveUpBuff(pMember);
+    TrainingCampMemberBuffData* pBuff = pMember->GetSaveUpBuff();
     if (!pBuff || !pBuff->m_pRecord)
         return;
     TIMESTAMP_STRUCT start = pBuff->m_pRecord->StartingTime;

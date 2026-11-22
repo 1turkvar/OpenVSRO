@@ -622,6 +622,10 @@ unsigned __int64 PackBytes3Dword(const BYTE* pData);
 // sub_4DE0F0 (goods in eax; sub_4E73D0, sub_617A50): the package item of the shop goods (+04)
 // has exactly one scrap.
 BOOL ShopGoods_IsSingleScrap(const void* pGoods);
+// 0x616E50 (IDA's j_STL_vector_Xran_74_2, goods in eax; sub_617A50): the first item object of
+// the goods' vector at +0x2C, NULL when the vector is empty (the binary repeats the empty check
+// of a checked [0]; it never throws).
+CGItem* ShopGoods_GetFirstItem(const void* pGoods);
 // sub_4DE120 (quantity in cx, stock in esi; sub_4E73D0, sub_6186D0, sub_865D50): the stock
 // quantity of the record +0x18 (asserted without the update flag of the table), then its dirty
 // bits cleared.

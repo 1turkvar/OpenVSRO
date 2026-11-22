@@ -116,7 +116,7 @@ BOOL AQ_TrainingCampQuery::Init(int nKind, DWORD dwCharID, DWORD dwDonorCharID, 
             LogPrintf(0x2000000, "QUERY_UPDATE_EXP_SAVEUP ( NULL == pMember )");
             return FALSE;
         }
-        TrainingCampMemberBuffData* pBuff = TrainingCampMember_GetSaveUpBuff(pMember);
+        TrainingCampMemberBuffData* pBuff = pMember->GetSaveUpBuff();
         if (!pBuff)
         {
             LogPrintf(0x2000000, "QUERY_UPDATE_EXP_SAVEUP ( NULL == pBuffData )");

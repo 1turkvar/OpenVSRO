@@ -197,6 +197,12 @@ public:
     int GetBuffSlotCount() const;
     // 0x45dd00
     void LoadBuffs(CDBRecordList* pBuffs);
+    // SR_GameServer 0x5e3a00 (IDA's j_STL_vector_Xran_85, member in ecx): the exp save-up buff,
+    // slot 0 (checked: an empty vector throws out_of_range).
+    TrainingCampMemberBuffData* GetSaveUpBuff()
+    {
+        return m_vecBuff.at(0);
+    }
 
 public:
     DWORD                                       m_dwStatus;     // +04 -1 when free

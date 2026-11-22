@@ -304,7 +304,7 @@ int CGObjPC::OnTownGuardCreated()
                     BSAssertFail();
                     return 0;
                 }
-                TrainingCampMemberBuffData* pFirst = TrainingCampMember_GetSaveUpBuff(pMember);
+                TrainingCampMemberBuffData* pFirst = pMember->GetSaveUpBuff();
                 if (!pFirst || !pFirst->m_pRecord)
                     return 0;
                 TIMESTAMP_STRUCT start = pFirst->m_pRecord->StartingTime;

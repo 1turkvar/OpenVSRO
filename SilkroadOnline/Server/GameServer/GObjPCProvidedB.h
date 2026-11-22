@@ -62,7 +62,7 @@ extern GAME_DATA_BUFFER g_PCDataBuffer;
 void TrainingCamp_Sub5DCDE0(CTrainingCampCommon* pCamp, CGObjPC* pPC);
 // sub_5DE820 (camp in ecx, CharID in edi)
 void TrainingCamp_Sub5DE820(CTrainingCampCommon* pCamp, DWORD dwCharID);
-// 0x5E3A00 (IDA's j_STL_vector_Xran_85) is TrainingCampMember_GetSaveUpBuff (AQGameJobs.h).
+// 0x5E3A00 (IDA's j_STL_vector_Xran_85) is TrainingCampMember::GetSaveUpBuff (TrainingCampCommon.h).
 // sub_5E3A20 (member in edi): the buffs of type 4 with a donor among the slots from 1, -1 (logged)
 // for a NULL buff or buff record.
 int TrainingCampMember_CountDonorBuffs(TrainingCampMember* pMember);

@@ -1468,6 +1468,11 @@ public:
                                  RefItemOptLevelVector& vecRow);
     BOOL FindItemOptLevelRows134(BYTE byOptLevel, DWORD dwRefItemID,
                                  RefItemOptLevelVector& vecRow);
+    // 0x620F30 (IDA's j_STL_vector_Xran_181; rank in al, reference data in ecx;
+    // GameServer/GameRefDataLookup2.cpp; the siege battle sub_61F580): the battle rank row of a
+    // 1-based rank, m_vecSiegeFortressBattleRank[byRank - 1] (checked: out of range throws);
+    // NULL for rank 0.
+    RefSiegeFortressBattleRank* GetSiegeFortressBattleRank(BYTE byRank);
 
 public:
     RefTableVector*             m_pTables;                          // +000

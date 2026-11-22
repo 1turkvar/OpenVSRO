@@ -331,8 +331,7 @@ TrainingCampMemberBuffData* TrainingCampMember_FindBuffByDonor(TrainingCampMembe
                                                                DWORD dwDonorCharID);
 // sub_5E38A0 (member in edi): a free buff slot, NULL without one.
 TrainingCampMemberBuffData* TrainingCampMember_FindFreeBuff(TrainingCampMember* pMember);
-// 0x5E3A00: m_vecBuff.at(0), the exp save-up buff.
-TrainingCampMemberBuffData* TrainingCampMember_GetSaveUpBuff(TrainingCampMember* pMember);
+// 0x5E3A00: TrainingCampMember::GetSaveUpBuff (ServerCommon/TrainingCampCommon.h).
 // sub_5E1E90 (type in al): TRUE for the buff types 5, 8 and 9.
 BOOL TrainingCamp_IsBuffWithoutDonor(BYTE byBuffType);
 

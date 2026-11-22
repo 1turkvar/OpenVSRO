@@ -75,7 +75,7 @@ void GObjPC_Sub4E4410(CGObjPC* pPC, BYTE byKind)
     TrainingCampMember* pMember = pPC->m_pTrainingCamp->FindMember((DWORD)pPC->GetID64());
     if (!pMember)
         return;
-    TrainingCampMemberBuffData* pBuff = TrainingCampMember_GetSaveUpBuff(pMember);
+    TrainingCampMemberBuffData* pBuff = pMember->GetSaveUpBuff();
     if (!pBuff || !pBuff->m_pRecord)
         return;
     int nLeft = MinutesLeft(pBuff->m_pRecord->StartingTime);
@@ -137,7 +137,7 @@ void GObjPC_SaveUpExp(CGObjPC* pPC, int* pnExp)
         return;
     if (!pMember->IsTrainee())
         return;
-    TrainingCampMemberBuffData* pBuff = TrainingCampMember_GetSaveUpBuff(pMember);
+    TrainingCampMemberBuffData* pBuff = pMember->GetSaveUpBuff();
     if (!pBuff)
         return;
     CInstanceTrainingCampBuffStatus* pRec = pBuff->m_pRecord;

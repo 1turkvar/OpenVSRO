@@ -182,3 +182,11 @@ BOOL CReferenceData::FindItemOptLevelRows134(BYTE byOptLevel, DWORD dwRefItemID,
 {
     return RefData_FindItemOptLevelRows(m_mapItemOptLevel134, byOptLevel, dwRefItemID, vecRow);
 }
+
+// 0x620F30
+RefSiegeFortressBattleRank* CReferenceData::GetSiegeFortressBattleRank(BYTE byRank)
+{
+    if (byRank == 0)
+        return NULL;
+    return m_vecSiegeFortressBattleRank.at(byRank - 1);
+}
