@@ -18,13 +18,13 @@
 #include "SR_GameServer/GObjRelationMgr.h"
 #include "SR_GameServer/GameWorldExtern.h"     // Game_FindPCByName
 #include "SR_GameServer/GObjPC.h"
-#include "SR_GameServer/GItemExpendable.h"     // GObjPC_RegisterTimedJob
+#include "SR_GameServer/GItemExpendable.h"     // CGObjPC::RegisterTimedJob
 #include "SR_GameServer/Transaction.h"
 #include "SR_GameServer/TJ_PenaltyKeeper.h"
 #include "SR_GameServer/TJ_PremiumKeeper.h"
 #include "SR_GameServer/TJ_CharParamKeeper.h"
 #include "SR_GameServer/TradeMgr.h"            // Trs_PostWaitResponse
-#include "SR_GameServer/AsyncQuery_CharDataLoader.h"          // GObjPC_GetGuildID
+#include "SR_GameServer/AsyncQuery_CharDataLoader.h"          // CGObjPC::GetGuildID
 #include "SR_GameServer/Object/GObjPC_MsgHandler.h"        // GuildManager_CheckAllianceInvite
 #include "SR_GameServer/Vote.h"
 
@@ -55,11 +55,6 @@ const WORD GUILD_ERROR_NOT_ENOUGH_GP    = 0x4C32;
 const __int64 GUILD_LEVEL_UP_GOLD[5] = { 0, 3000000, 9000000, 15000000, 21000000 };
 
 const int GUILD_LEVEL_UP_GP[5] = { 0, 5400, 50400, 135000, 378000 };
-
-inline CGuildCommon* PC_Guild(CGObjPC* pPC)                         // +0x1CBC
-{
-    return (CGuildCommon*)pPC->m_pGuildMember;
-}
 
 }  // namespace
 
@@ -1250,15 +1245,15 @@ BOOL GuildMember_IsSiegeAuthority4(CGuildMember* pMember)
     return GuildMember_GetSiegeAuthority(pMember) == 4;
 }
 
-void GObjPC_GuildSub5C6080(CGObjPC* pPC)
+void CGObjPC::GuildSub5C6080()
 {
-    if (!pPC)
+    if (!this)
         return;
-    CGuildCommon* pGuild = PC_Guild(pPC);
+    CGuildCommon* pGuild = Guild();
     if (!pGuild)
         return;
     // Slot 224 (GetID64): its low DWORD is the CharID.
-    CGuildMember* pMember = pGuild->FindMember((DWORD)pPC->GetID64());
+    CGuildMember* pMember = pGuild->FindMember((DWORD)GetID64());
     if (pMember)
         pMember->m_pUser = NULL;
 }
@@ -1270,7 +1265,7 @@ WORD GuildManager_Sub5C72A0(CGObjPC* pPC)
 {
     if (!pPC)
         return GUILD_ERROR_FAILED;
-    CGuildCommon* pGuild = PC_Guild(pPC);
+    CGuildCommon* pGuild = pPC->Guild();
     if (!pGuild)
         return GUILD_ERROR_NO_GUILD;
     DWORD dwBooty = pGuild->m_pRecord->Booty;
@@ -1310,7 +1305,7 @@ WORD Guild_CheckLevelUpCost(CGObjPC* pPC, BYTE byLevel)
         return GUILD_ERROR_FAILED;
     }
     __int64 nGold = GObjPC_GetRecord(pPC)->RemainGold;
-    int nGP = PC_Guild(pPC)->m_pRecord->GatheredSP;
+    int nGP = pPC->Guild()->m_pRecord->GatheredSP;
     switch (byLevel)
     {
     case 1:
@@ -1382,7 +1377,7 @@ void CGuild::OnDisbanded()
         CGObjPC* pPC = Member_PC(pMember);
         if (pPC)
         {
-            GObjPC_SetGuild(NULL, pPC);
+            pPC->SetGuild(NULL);
             CMsg* pLeft = GameMsg_Alloc(MSG_GUILD_LEFT_REGION);
             Msg_WriteDword(pLeft, pPC->m_dwGameID);
             GObj_SendToRegion((CGObjChar*)pPC, pLeft);
@@ -1781,7 +1776,7 @@ void CGuild::Rename(const std::string& strName)
         if (Member_PC(pMember) != pPC)
             BSAssertFail();
         if (pPC)
-            GObjPC_SendGuildInfo(pPC);
+            pPC->SendGuildInfo();
     }
 
     if (m_pRecord->Alliance)
@@ -1916,7 +1911,7 @@ void CGuild::RemoveMember(DWORD dwCharID, BYTE byReason)
     CGuildMember* pMember = it->second;
     CGObjPC* pPC = Member_PC(pMember);
     if (pPC)
-        GObjPC_SetGuild(NULL, pPC);
+        pPC->SetGuild(NULL);
 
     CMsg* pMsg = GameMsg_Alloc(MSG_GUILD_NOTIFY);
     Msg_WriteByte(pMsg, GUILD_NOTIFY_MEMBER_LEFT);
@@ -1929,7 +1924,7 @@ void CGuild::RemoveMember(DWORD dwCharID, BYTE byReason)
         CMsg* pLeft = GameMsg_Alloc(MSG_GUILD_LEFT_REGION);
         Msg_WriteDword(pLeft, pPC->m_dwGameID);
         GObj_SendToRegion((CGObjChar*)pPC, pLeft);
-        GObjPC_RegisterTimedJob(pPC, 2, 1, GUILD_LEAVE_JOB_SECONDS, 1, 0, 0, 0, 0, 0, 0);
+        pPC->RegisterTimedJob(2, 1, GUILD_LEAVE_JOB_SECONDS, 1, 0, 0, 0, 0, 0, 0);
     }
     else
     {
@@ -1963,7 +1958,7 @@ void CGuild::AttachPC(CGObjPC* pPC)
     if (!pMember)
         return;
     pMember->m_pUser = (CUser*)pPC;
-    GObjPC_SetGuild(this, pPC);
+    pPC->SetGuild(this);
 }
 
 // sub_5C62E0
@@ -2028,7 +2023,7 @@ WORD GuildManager_CheckAllianceInvite(CGObjPC* pPC, DWORD dwTargetID)
     if (!pTargetGuild->IsMemberMaster((DWORD)pTarget->GetID64()))
         return 0x4C24;
 
-    DWORD dwGuildID = GObjPC_GetGuildID(pPC);
+    DWORD dwGuildID = pPC->GetGuildID();
     return Trs_PostWaitResponse(TRS_QUERY_ALLIANCE_INVITE, 0, pTarget, GObj_Cast(pPC)->m_dwGameID,
                                 dwGuildID, 0, 0, 0) ? 1 : 3;
 }

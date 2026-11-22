@@ -488,7 +488,7 @@ BOOL CMakeStuff_ResolveEquip::CalcResult(ALCHEMY_RESOLVE_RESULT* pResult)
         pResult->astrMatB[i].assign(pRef->CodeName128.c_str());
     }
     // The merit is truncated to an integer; its low byte decides and goes to the grade.
-    int nMerit = (int)GObjPC_CalcAlchemyMerit(m_pPC, pItem);
+    int nMerit = (int)m_pPC->CalcAlchemyMerit(pItem);
     if ((BYTE)nMerit)
     {
         ITEM_GRADE_INFO info;
@@ -624,9 +624,9 @@ BYTE MakeStuff_PickElementByte(const RefObjItem* pRef)
 
 // The request runs the resolution at once; slot 1's result is not looked at (no rondo makes
 // slot 2 fail with 0x5807).
-void GObjPC_OnResolveEquipReq(CGObjPC* pPC, CMsg* pMsg)
+void CGObjPC::OnResolveEquipReq(CMsg* pMsg)
 {
-    CMakeStuff* pMakeStuff = new CMakeStuff_ResolveEquip(pPC);
+    CMakeStuff* pMakeStuff = new CMakeStuff_ResolveEquip(this);
     if (!pMakeStuff)
     {
         pMsg->SkipRemaining();
@@ -648,7 +648,7 @@ void GObjPC_OnResolveEquipReq(CGObjPC* pPC, CMsg* pMsg)
             wResult = MAKESTUFF_ERR_INVALID_SLOT;
             goto Fail;
         }
-        CGItem* pItem = pPC->GetInventoryItem(bySlot);
+        CGItem* pItem = GetInventoryItem(bySlot);
         if (!pItem)
         {
             wResult = 3;
@@ -675,16 +675,16 @@ void GObjPC_OnResolveEquipReq(CGObjPC* pPC, CMsg* pMsg)
     if (wResult != 1)
         goto Fail;
     {
-        pPC->m_MakeStuff.Reset();
-        CMsg* pAns = pPC->AllocMsgForPeer(MSG_RESOLVE_EQUIP_ACK);
+        m_MakeStuff.Reset();
+        CMsg* pAns = AllocMsgForPeer(MSG_RESOLVE_EQUIP_ACK);
         BYTE byResult = 1;
         pAns->WriteBytes(&byResult, 1);
         FreeMakeStuff(pMakeStuff);
-        pPC->SendMsgToPeer(pAns);
+        SendMsgToPeer(pAns);
     }
     return;
 
 Fail:
     FreeMakeStuff(pMakeStuff);
-    GObjPC_SendError(pPC, MSG_RESOLVE_EQUIP_ACK, wResult);
+    SendError(MSG_RESOLVE_EQUIP_ACK, wResult);
 }

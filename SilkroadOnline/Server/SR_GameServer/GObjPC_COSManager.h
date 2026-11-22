@@ -270,7 +270,4 @@ const BYTE* GameRefData_GetLevelEntry(CGameReferenceData* pRef, BYTE byLevel);
 // becomes a trader of the game.
 void Game_OnTraderCart(DWORD dwGameID);
 
-// sub_5237B0 (owner in ecx, mode in eax, flag pushed; GObjPC_Trijob.cpp): the trader state of
-// the owner: on a change 0x30E8 {state}; a player who is no trader any more loses value +0x20.
-void GObjPC_UpdateTraderState(CGObjPC* pPC, int nMode, BYTE byFlag);
-// GS36: sub_4EC640 GObjPC_MountCOS / sub_4EC750 GObjPC_DismountCOS (GObjPC_Calls.h).
+// GS36: sub_4EC640 CGObjPC::MountCOS / sub_4EC750 CGObjPC::DismountCOS (GObjPC_Calls.h).

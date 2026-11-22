@@ -20,7 +20,7 @@ class CMsg;
 class CBattleArenaManager
 {
 public:
-    // sub_6675C0 (manager in edi, world / layer DWORD pushed; GObjPC_CheckPartyInvitee, the
+    // sub_6675C0 (manager in edi, world / layer DWORD pushed; CGObjPC::CheckPartyInvitee, the
     // game world ...): the arena of the world, NULL without one.
     CBattleArenaInfo* FindArena(DWORD dwWorld);
     // sub_669C80 (owner in eax, caster in ecx, manager pushed; the attack / buff checks): the two

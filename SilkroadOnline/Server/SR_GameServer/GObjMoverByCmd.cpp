@@ -12,6 +12,7 @@
 
 #include "SR_GameServer/GObjMoverByDest.h"
 #include "EngineCommon/EngineMath.h"
+#include "SR_GameServer/GObjPC.h"
 
 // ---------------------------------------------------------------------------------------------
 // CGObjMobile: construction, reset
@@ -268,9 +269,9 @@ void CGObjMobile::SetCurrentSpeed(BYTE byMode)
 }
 
 // sub_48B840 called for a player before the world entry (GameWorldExtern.h).
-float GObjPC_PrepareWorldEntry(CGObjPC* pPC)
+float CGObjPC::PrepareWorldEntry()
 {
-    return ((CGObjMobile*)GObj_Cast(pPC))->GetMoveAngle();
+    return ((CGObjMobile*)GObj_Cast(this))->GetMoveAngle();
 }
 
 void MoveInfo_Write(const GOBJ_MOVE_INFO* pInfo, CMsg* pMsg, BOOL bSpeedMode)

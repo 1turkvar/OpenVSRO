@@ -141,7 +141,7 @@ void CGObjCOS_Mercenary::OnTick30s()
 
     GetSingleton_CLogBuilder()->LogChar(NULL, (CGObjPC*)m_pOwner, 0x53, 1, 0);
     DWORD dwReason = 2;
-    PC_ReleaseCOS(&dwReason, 1, 0, (CGObjPC*)m_pOwner, m_dwGameID);
+    ((CGObjPC*)m_pOwner)->ReleaseCOS(&dwReason, 1, 0, m_dwGameID);
     m_pOwner = NULL;
 }
 
@@ -150,7 +150,7 @@ void CGObjCOS_Mercenary::OnTick30s()
 // removed; the parameters are updated either way except for no bits without bRemoveWithout.
 void CGObjCOS_Mercenary::ApplyOwnerGuildBonus(BOOL bRemoveWithout)
 {
-    BYTE byFlags = GObjPC_GetGuildMercenaryFlags((CGObjPC*)m_pOwner);
+    BYTE byFlags = ((CGObjPC*)m_pOwner)->GetGuildMercenaryFlags();
     if (!byFlags)
     {
         if (bRemoveWithout)

@@ -28,6 +28,7 @@
 #include <string.h>
 #include <strsafe.h>
 #include "SR_GameServer/GameExtern.h"
+#include "SR_GameServer/GObjPC.h"
 
 // The texts of an item for the logs (LogBuilder): GItem_GetText (sub_4909F0) and
 // GItem_AppendText (sub_491BD0). The magic parameters are named by the parameter code of their
@@ -76,7 +77,7 @@ static inline int Util_StrCompareLocale(const char* pszA, const char* pszB)
 
 static inline RefMagicOptTables& GameRef_GetMagicOpt()
 {
-    return reinterpret_cast<CReferenceData*>(GetSingleton_CGameReferenceData())->m_MagicOpt;
+    return reinterpret_cast<CReferenceData*>GetSingleton_CGameReferenceData()->m_MagicOpt;
 }
 
 // The MagParamNum of the record; above 12 it is logged and asserted (and used).
@@ -623,7 +624,7 @@ int CGItem::PickUp(BYTE bySlot, CGObjChar* pPicker)
         if (GetID64() || bySlot != 0xFE)
             BSAssertFail();
         if (GObj_Cast(pPicker)->IsPC() == 1)
-            GObjPC_AddGold(pPicker, GetRecord()->Data);
+            static_cast<CGObjPC*>(pPicker)->AddGold(GetRecord()->Data);
         nUsed = 1;
     }
     else if (IsExpendables() == 1)
@@ -1155,7 +1156,7 @@ void GItem_UseRepairCount(CGItem* pItem)
         BYTE bySlot = GStorage_FindItemSlotFrom((CGStorage*)pInventory, pItem, 0);
         if (bySlot == 0xFF)
             BSAssertFail();
-        GObjPC_SendItemChange(pInventory, pOwner, bySlot, 0x20, 0, 0);
+        static_cast<CGObjPC*>(pOwner)->SendItemChange(pInventory, bySlot, 0x20, 0, 0);
     }
 }
 

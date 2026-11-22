@@ -10,7 +10,7 @@
 #include "ServerFramework/ServerDataExtern.h"   // LogPrintf
 #include "ServerCommon/InstanceRecords.h"
 #include "SR_GameServer/AsyncQuery_Siege.h"             // AQ_Siege
-#include "SR_GameServer/AsyncQuery_CharDataLoader.h"          // GObjPC_GetGuildID
+#include "SR_GameServer/AsyncQuery_CharDataLoader.h"          // CGObjPC::GetGuildID
 #include "SR_GameServer/Game.h"                // Game_GetGameServerIDByIndex
 #include "SR_GameServer/GameExtern.h"          // GetSingleton_CGuildManager
 #include "SR_GameServer/GObjRelationMgr.h"
@@ -154,7 +154,7 @@ BOOL CSiegeFortress::CheckGuildMember(CGObjPC* pPC, WORD* pwError)
         dwGuildID = (DWORD)AssertedRecord(m_pRecord)->TempGuildID;
     else
         dwGuildID = (DWORD)AssertedRecord(m_pRecord)->GuildID;
-    if (GObjPC_GetGuildID(pPC) != dwGuildID)
+    if (pPC->GetGuildID() != dwGuildID)
     {
         *pwError = 0x7C07;
         return FALSE;

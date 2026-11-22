@@ -87,7 +87,7 @@ BOOL AISpawnEntry_InitSnowman(AI_SPAWN_ENTRY* pEntry, float fWeight);
 class CManager_D6A9B0
 {
 public:
-    // sub_6149E0 (__stdcall; GObjPC_PrepareEnterWorld): the count of the entries with a value
+    // sub_6149E0 (__stdcall; CGObjPC::PrepareEnterWorld): the count of the entries with a value
     // (BYTE, asserted above 255), then the key of each into g_PCDataStream. The caller ignores
     // eax.
     void WriteToPCDataStream();

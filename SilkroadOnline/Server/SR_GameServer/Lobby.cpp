@@ -19,6 +19,7 @@
 #include "BSLib/BSDebug.h"
 #include "Common/Framework/MassiveMsg.h"
 #include "ServerCommon/ByteStream.h"
+#include "SR_GameServer/GObjPC.h"
 
 // Provided by the server framework part: CMainProcess_GetServerBodyField13 (agent server ID in
 // esi), the code of SR_ShardManager's 0x40ded0 (MainProcess_GetBodySession there): the session
@@ -31,9 +32,9 @@ DWORD MainProcess_GetBodySession(WORD wBodyID);
 void GObjPC_WriteMoveData(CGObjPC* pPC, CMsg* pMsg, BYTE byMode);
 
 // The character record of a player (+0x34).
-static inline CInstancePC* GObjPC_GetPCRecord(CGObjPC* pPC)
+CInstancePC* CGObjPC::GetPCRecord()
 {
-    return *(CInstancePC**)((BYTE*)pPC + 0x34);
+    return *(CInstancePC**)((BYTE*)this + 0x34);
 }
 
 // The 0x110 bytes of GAME_USER_INFO from +0x1C, read as one value (CMsg::Read_Bytes272).
@@ -443,7 +444,7 @@ int CLobby::OnPCLeftWorld(CGObjPC* pPC)
     {
         TIMESTAMP_STRUCT tsNow;
         GM_GetLocalTimestamp(&tsNow);
-        GObjPC_GetPCRecord(pPC)->SetColumn(&InstancePCData::LastLogout, tsNow);
+        pPC->GetPCRecord()->SetColumn(&InstancePCData::LastLogout, tsNow);
         if (CanEnter(dwJID) == 0x401 && Enter(pEntry))
         {
             AQ_CharDataSaver* pJob = AQ_CharDataSaver::Alloc();
@@ -503,7 +504,7 @@ void CLobby::OnCharDataSaved(DWORD dwJID, BOOL bSucceeded)
         return;
     }
     CMsg* pMsg = GObjPC_AllocClientMsg(pPC, GS_MSG_RESET_CLIENT);
-    pMsg->WriteBytes(&GObjPC_GetPCRecord(pPC)->LatestRegion, 2);
+    pMsg->WriteBytes(&pPC->GetPCRecord()->LatestRegion, 2);
     GObjPC_SendClientMsg(pPC, pMsg);
 }
 

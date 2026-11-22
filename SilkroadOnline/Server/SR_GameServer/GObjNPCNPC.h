@@ -222,7 +222,7 @@ public:
     // lose reward is rolled; the item is exchanged and logged (112).
     WORD OnGachaRequest(CGObjChar* pPC, CMsg* pMsg);
     // sub_4C8130 (NPC in ecx, player in esi; sub_5115E0): interaction 18, then
-    // GObjPC_Sub4ED910 (1, 5 when it fails); 0x1C0F without the interaction.
+    // CGObjPC::Sub4ED910 (1, 5 when it fails); 0x1C0F without the interaction.
     WORD OnInteraction18Request(CGObjChar* pPC);
     // sub_4C8180 (job in ecx, player in eax; sub_4E73D0): the loaded storage of the NPC
     // requests to the player: the chest (1), the COS (2: nothing, 1), the avatar inventory (5);
@@ -286,28 +286,8 @@ BOOL SilkmallItem_Sub867660(CSilkmallItem* pShop, DWORD dwRefItemID);
 // another type. Asserts without the player (+0x04).
 void TrijobBlock_SetTraderValue20(void* pBlock, BYTE byValue);
 
-// sub_51A960 (__stdcall player, mask; sub_4C8D10): the trijob state 0x34D5 of the mask to the
-// player.
-void GObjPC_SendTrijobState(CGObjChar* pPC, DWORD dwMask);
-
 // ---------------------------------------------------------------------------------------------
 // Provided by GS35 (CGObjPC) and the siege parts (the NPC requests, GS30b).
-
-// sub_4E7210 (slot in dl, repair points in ecx, player in esi, gold pushed; sub_4C7AF0): the
-// repair of the inventory slot is paid and sent.
-void GObjPC_ApplyRepair(CGObjChar* pPC, BYTE bySlot, int nRepair, __int64 nGold);
-
-// sub_4ED910 (__stdcall player; sub_4C8130): the request of interaction 18, 0 on failure.
-BOOL GObjPC_Sub4ED910(CGObjChar* pPC);
-
-BOOL GObjPC_ExchangeGachaItem(BOOL bWin, CGObjChar* pPC, BYTE bySlot, DWORD dwRefItemID,
-                              WORD wCount, const RefGachaItemSetRow* pReward);
-
-// sub_4E1A30 / sub_4E1AD0 (player in eax, the job's data +0x40 in edi; sub_4C8180): the loaded
-// chest / avatar inventory to the player.
-BOOL GObjPC_OnChestLoaded(CGObjChar* pPC, PCData* pData);
-
-BOOL GObjPC_OnAvatarInventoryLoaded(CGObjChar* pPC, PCData* pData);
 
 // sub_4CC5D0 / sub_4CC9D0 (the gacha rewards) and sub_4CC460 (the event zone of the name):
 // GameRefDataLookup2.h.

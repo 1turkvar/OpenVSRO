@@ -17,7 +17,7 @@
 #include "SR_GameServer/InstanceItem.h"             // GameDBJob_Post
 #include "SR_GameServer/EventHandlers.h"
 #include "SR_GameServer/GameServerExtern.h"        // GetSingleton_CGameReferenceData
-#include "SR_GameServer/GameWorldExtern.h"         // GObjPC_Disconnect
+#include "SR_GameServer/GameWorldExtern.h"         // CGObjPC::Disconnect
 #include "SR_GameServer/GObjPC.h"
 
 #include <stdlib.h>
@@ -215,7 +215,7 @@ void PC_BLOCK_22C0::WriteToStream(CByteStream* pStream, int nMode)
             LogPrintf(0x2000001, "ThemeData is NULL! ThemeID : %u, Character : %s", it->first,
                       m_pOwner->GetCharName());
             BSAssertFail();
-            GObjPC_Disconnect(m_pOwner, COLLECTION_BOOK_DISCONNECT_REASON);
+            m_pOwner->Disconnect(COLLECTION_BOOK_DISCONNECT_REASON);
             return;
         }
         if (pTheme->m_vecSlotBits.empty())
@@ -223,7 +223,7 @@ void PC_BLOCK_22C0::WriteToStream(CByteStream* pStream, int nMode)
             LogPrintf(0x2000001, "Size of SlotData is 0! ThemeID : %u, Character : %s", it->first,
                       m_pOwner->GetCharName());
             BSAssertFail();
-            GObjPC_Disconnect(m_pOwner, COLLECTION_BOOK_DISCONNECT_REASON);
+            m_pOwner->Disconnect(COLLECTION_BOOK_DISCONNECT_REASON);
             return;
         }
         for (DWORD i = 0; i < pTheme->m_vecSlotBits.size(); ++i)
@@ -270,7 +270,7 @@ BOOL PC_BLOCK_22C0::RegisterItem(const char* pszCodeName)
         {
             LogPrintf(0x2000001, "Registered instance CollectionBook_Theme is NULL! ThemeID : %u",
                       dwThemeID);
-            GObjPC_Disconnect(m_pOwner, COLLECTION_BOOK_DISCONNECT_REASON);
+            m_pOwner->Disconnect(COLLECTION_BOOK_DISCONNECT_REASON);
             return FALSE;
         }
     }
@@ -366,7 +366,7 @@ BOOL PC_BLOCK_22C0::IsItemSlotRegistered(const RefCollectionBookItem* pRefItem)
     {
         LogPrintf(0x2000001, "RefCollectionBook_Item is NULL!!");
         BSAssertFail();
-        GObjPC_Disconnect(m_pOwner, COLLECTION_BOOK_DISCONNECT_REASON);
+        m_pOwner->Disconnect(COLLECTION_BOOK_DISCONNECT_REASON);
         return FALSE;
     }
     CollectionBookThemeMap::iterator it = m_mapTheme.find(pRefItem->ThemeID);
@@ -386,7 +386,7 @@ BOOL PC_BLOCK_22C0::IsSlotSet(DWORD dwSlot, const std::vector<DWORD>* pvecBits)
     LogPrintf(0x2000001, "Requested invalid CollectionBook_Item SlotIndex! CharName : %s",
               m_pOwner->GetCharName());
     BSAssertFail();
-    GObjPC_Disconnect(m_pOwner, COLLECTION_BOOK_DISCONNECT_REASON);
+    m_pOwner->Disconnect(COLLECTION_BOOK_DISCONNECT_REASON);
     return FALSE;
 }
 

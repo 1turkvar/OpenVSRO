@@ -174,12 +174,6 @@ CGObjPC* Game_FindPCByCharID(DWORD dwCharID);
 // when there is none.
 CGObjChar* Game_FindObjectByID(DWORD dwID);
 
-// sub_50EF70 (GS41): logs the player out of the world (bSave 0 from the 0x7804 request).
-void GObjPC_Logout(CGObjPC* pPC, BOOL bSave);
-
-// sub_50EFF0 (GObjPC_Msg.cpp): the 0x7005 logout request (answer 0xB005).
-void GObjPC_OnLogoutReq(CGObjPC* pPC, CMsg* pMsg);
-
 // ---------------------------------------------------------------------------------------------
 // Defined by GS34 / GS36 (CGObjPC). The virtual slots of the calls are in the comments; the
 // owner turns them into the class's virtuals.
@@ -235,22 +229,6 @@ inline __int64 GObjPC_GetCharID64(CGObjPC* pPC)
 {
     return GObj_Cast(pPC)->GetID64();
 }
-
-// The DWORD at +0x2300 written by the 0x6903 packet: CGObjPC::m_dw2300 (GObjPC.h).
-// sub_4DEE90: the WORD of the 0x7803 request.
-void GObjPC_SetEnterGameValue(CGObjPC* pPC, WORD wValue);
-
-// sub_4E08A0 (the player in ebx): the saved return point (region, position, world), region 0
-// without one.
-void GObjPC_GetReturnPoint(CGObjPC* pPC, WORD* pwRegion, Vector3* pPos, DWORD* pdwWorld);
-
-// sub_4E0410: moves the player to the position.
-void GObjPC_SetPosition(const Vector3* pPos, WORD wRegion, DWORD dwWorld, CGObjPC* pPC);
-
-// sub_4E3BB0 / sub_4E3EB0: the steps of the world entry.
-void GObjPC_PrepareEnterWorld(CGObjPC* pPC);
-
-void GObjPC_SendEnterWorldData(CGObjPC* pPC);
 
 // ---------------------------------------------------------------------------------------------
 // Provided by GS34 / GS36 (CGObjChar, the base of the players, monsters and NPCs): the calls of

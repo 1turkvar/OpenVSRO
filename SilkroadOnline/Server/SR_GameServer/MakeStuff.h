@@ -143,20 +143,6 @@ BYTE MakeStuff_PickParamByte(const RefObjItem* pRef);
 // the reference item (0 without a reference or a byte).
 BYTE MakeStuff_PickElementByte(const RefObjItem* pRef);
 
-// sub_50A100 (player in ecx): the 0x7155 request: byte 2 starts a job of the kind that follows
-// (unless one is active), anything else cancels (answer 0xB155 {1, 1}).
-void GObjPC_OnMakeStuffReq(CGObjPC* pPC, CMsg* pMsg);
-
-// sub_50A1B0 (__stdcall; sub_50A100): the request of the kind is checked, stored and its first
-// step run.
-void GObjPC_StartMakeStuff(CGObjPC* pPC, BYTE byKind, CMsg* pMsg);
-
-// sub_50A460 (player in edi; CGObjPC::vf415): the next step of the stored job.
-void GObjPC_ContinueMakeStuff(CGObjPC* pPC);
-
-// sub_50C160 (__stdcall): the 0x7157 request: the equipment resolution (answer 0xB157 {1}).
-void GObjPC_OnResolveEquipReq(CGObjPC* pPC, CMsg* pMsg);
-
 // ---------------------------------------------------------------------------------------------
 // Magic parameter codes
 

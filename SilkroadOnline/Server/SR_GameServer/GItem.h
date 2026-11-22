@@ -287,15 +287,9 @@ BYTE InstanceItem_AttachRentInfo(CInstanceItem* pRecord, CInstanceRentItemInfo* 
 // sub_4B84F0 (CGStorage::FindItemSlot from a first slot): GStorage_FindItemSlotFrom, GStorageOP.h.
 
 class CPCInventory;
-// GS35: sub_4EFA00 (inventory in esi): the changed item of the slot to the player (byMask selects
-// the field: 0x20 the item, 0x40 the COS state byte, 0x80 the remaining seconds).
-int GObjPC_SendItemChange(CPCInventory* pInventory, CGObj* pOwner, BYTE bySlot, BYTE byMask,
-                          BYTE byValue, DWORD dwValue);
 // sub_59E750: CGCharSkillBlock::GetMasteryLevel (GObjChar.h).
 // GS34: CGObjPC::GetField_0x1C58 (player in eax).
 BYTE GObjPC_GetField1C58(CGObjChar* pPC);
-// sub_4EACA0 (player in eax, amount in edi): the gold of a picked-up gold item.
-void GObjPC_AddGold(CGObjChar* pPC, int nAmount);
 // slot 350 (+0x578) of a character: the item in the inventory slot, NULL for an empty one.
 CGItem* GObjChar_GetInventoryItem(CGObjChar* pChar, BYTE bySlot);
 

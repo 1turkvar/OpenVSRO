@@ -88,13 +88,5 @@ inline DWORD ForcedTarget_GetTargetID(void* pForced)
 BOOL GObjChar_IsSafeBodyMode(CGObjChar* pChar, CGObjChar* pTarget);
 // sub_52BBD0 (TypeID in eax; CGObjChar slot 394): a COS of TypeID 1-2-3-7.
 BOOL TypeID_Is1_2_3_7(const WORD* pwTypeID);
-// sub_5297E0 (job in bl, player in edi, error pushed; sub_605120): the player may enter the job
-// mode byJob: *pwError 1 and TRUE; 4 gives 1 and FALSE; else 0x189E (another trijob), 0x189F (no
-// nickname: FALSE is the 0 of lstrlenA), 0x18A2 (a PK region), 0x18A0 (in a party or a party
-// matching).
-BOOL GObjPC_CanEnterJobMode(BYTE byJob, CGObjPC* pPC, WORD* pwError);
-// sub_529880 (player in esi; sub_52CA60 jumps to it for CSiegeWorldContextController::vf07,
-// sub_604E40): no stall, alive, no trade state and the state byte 7 not 1 / 3.
-BOOL GObjPC_IsFreeForJobMode(CGObjPC* pPC);
 // sub_52CA50 (error in eax; CSiegeWorldContextController::vf06): 0x18A2, FALSE.
 BOOL SiegeWorldContext_RefuseJobMode(WORD* pwError);

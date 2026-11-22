@@ -17,7 +17,7 @@
 #include <algorithm>
 #include <new>
 #include "SR_GameServer/AgentMsg.h"
-#include "SR_GameServer/FleaMarket.h"              // GObjPC_GetClientContext
+#include "SR_GameServer/FleaMarket.h"              // CGObjPC::GetClientContext
 #include "EngineCommon/EngineMath.h"                // Vec3_Normalize
 #include "SR_GameServer/GObj.h"
 #include "SR_GameServer/GObjPC.h"

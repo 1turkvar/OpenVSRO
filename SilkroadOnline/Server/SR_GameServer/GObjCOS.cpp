@@ -662,7 +662,7 @@ void CGObjCOS::OnDeath(DWORD dwArg1)
     if (m_pOwner && IsVehicle() == 1)
     {
         CGObjChar* pAttacker = Game_FindObjectByID(m_dwLastAttackerID);
-        if ((BYTE)GObjPC_GetAbnormalPvPValue(pAttacker, m_pOwner) == 2)
+        if ((BYTE)CGObjPC::GetAbnormalPvPValue(pAttacker, m_pOwner) == 2)
             return;
     }
     CGObjNPC::OnDeath(dwArg1);

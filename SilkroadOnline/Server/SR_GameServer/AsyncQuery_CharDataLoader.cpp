@@ -1035,7 +1035,7 @@ bool AQ_CharDataLoader::Execute()
             CGObjPC* pPC = Game_FindPCByJID(m_dwJID);
             if (!pPC)
                 return false;
-            DWORD dwGuildID = GObjPC_GetGuildID(pPC);
+            DWORD dwGuildID = pPC->GetGuildID();
             __int64 nGold = 0;
             if (StringCchPrintfA(szSql, LOAD_SQL_SIZE, "{CALL _GET_GUILD_GOLD (%d, ?)}",
                                  dwGuildID))

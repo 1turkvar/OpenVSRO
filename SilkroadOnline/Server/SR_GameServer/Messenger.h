@@ -29,7 +29,7 @@ void Messenger_SendShardRequest6(CGObjPC* pPC);
 // Returns 1 (al).
 BYTE Messenger_SendFriendRequest(CGObjPC* pPC, const char* pszName);
 
-// sub_5D7620 (player in ecx, name in ebx; the friend request 0x7302 of GObjPC_OnMessengerReqB302,
+// sub_5D7620 (player in ecx, name in ebx; the friend request 0x7302 of CGObjPC::OnMessengerReqB302,
 // which asserts the messenger manager 0xD6A998 without passing it): 2 without a player or for a
 // name of 0 or more than 32 characters, 0x6407 without a messenger, 3 for the player's own name
 // or a name CheckSqlInjection refuses, 0x6409 for a friend's name, 0x6408 with 20 friends,

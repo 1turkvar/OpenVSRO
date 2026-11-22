@@ -50,7 +50,7 @@ public:
     // a NULL check and tests the returned pointer afterwards). Returns the arena.
     CBattleArenaInfo* Set58(DWORD dwValue);
     // sub_662290 (arena in eax, JID pushed; slots 4 of CBattleArenaInfo / 7 of ...Flag / 9 of
-    // ...Occupy, GObjPC_CheckPartyInvitee ...): the team of the player, 0xFF without one. The
+    // ...Occupy, CGObjPC::CheckPartyInvitee ...): the team of the player, 0xFF without one. The
     // binary returns al; the upper bits of eax are the tree node or the container address.
     BYTE GetTeam(DWORD dwJID);
     // sub_662830 (index in al, arena in ecx; sub_669070): the rate of the index (x87), 1.0 for

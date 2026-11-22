@@ -8,14 +8,14 @@
 #include "ServerCommon/RefDataObj.h"         // RefTypeID_Is
 #include "SR_GameServer/BattleArena.h"          // CBattleArenaManager::AreEnemies / WriteToStream
 #include "SR_GameServer/CmdSrcNet.h"
-#include "SR_GameServer/AsyncQuery_CharDataLoader.h"              // GObjPC_GetGuildID
+#include "SR_GameServer/AsyncQuery_CharDataLoader.h"              // CGObjPC::GetGuildID
 #include "SR_GameServer/Game.h"
 #include "SR_GameServer/GameEventArg.h"
 #include "SR_GameServer/GameExtern.h"
 #include "SR_GameServer/GameServerExtern.h"
 #include "SR_GameServer/GameWorldExtern.h"
 #include "SR_GameServer/GCharAutoCommandActor.h"
-#include "SR_GameServer/GItemEquip.h"              // GObjPC_IsInFreeBattleTeam
+#include "SR_GameServer/GItemEquip.h"              // CGObjPC::IsInFreeBattleTeam
 #include "SR_GameServer/GItemExpendable.h"         // the guild IDs
 #include "SR_GameServer/GObjCOS.h"
 #include "SR_GameServer/GObjCOS_Mercenary.h"
@@ -25,7 +25,7 @@
 #include "SR_GameServer/GObjNPC.h"
 #include "SR_GameServer/GObjPC.h"
 #include "SR_GameServer/GObjPC_Calls.h"           // GameWorld_RaiseEvent
-#include "SR_GameServer/GObjPCState.h"             // GObjPC_OnAttacked
+#include "SR_GameServer/GObjPCState.h"             // CGObjPC::OnAttacked
 #include "SR_GameServer/GObjSiegeBase.h"
 #include "SR_GameServer/GObjSiegeObject.h"
 #include "SR_GameServer/GObjSiegeStruct.h"
@@ -38,13 +38,14 @@
 #include "Common/Framework/MassiveMsg.h"     // g_pBSNet
 #include "SR_GameServer/AsyncQuery_Siege.h"                 // CSiegeFortressMgr::FindFortress
 #include "SR_GameServer/TriggeredActor.h"
-#include "SR_GameServer/FleaMarket.h"              // GObjPC_IsFMarketOwner
+#include "SR_GameServer/FleaMarket.h"              // CGObjPC::IsFMarketOwner
 #include "SR_GameServer/GCharAbnormalStatusMgr.h"
-#include "SR_GameServer/GObjPCProvidedA.h"         // GObjPC_CloseOwnFMarket / _LeaveFMarket
-#include "SR_GameServer/Enchant_SocketStoneInserter.h"        // GObjPC_ExecuteMakeStuff / _ExecuteSocketInsert
-#include "SR_GameServer/GObjPC_Teleport.h"         // GObjPC_OnTeleportCancelReq
+#include "SR_GameServer/GObjPCProvidedA.h"         // CGObjPC::CloseOwnFMarket / _LeaveFMarket
+// CGObjPC::ExecuteMakeStuff / _ExecuteSocketInsert
+#include "SR_GameServer/Enchant_SocketStoneInserter.h"
+#include "SR_GameServer/GObjPC_Teleport.h"         // CGObjPC::OnTeleportCancelReq
 #include "SR_GameServer/MainProcess.h"            // the teenage flag of the shard
-#include "SR_GameServer/MakeStuff.h"              // GObjPC_ContinueMakeStuff
+#include "SR_GameServer/MakeStuff.h"              // CGObjPC::ContinueMakeStuff
 #include "SR_GameServer/TradeMgr.h"
 #include <string>
 #include "SR_GameServer/GObj.h"
@@ -183,7 +184,7 @@ void ReleaseFromOwner(CGObjCOS* pCOS, BYTE byOperation, DWORD dw10, DWORD dw14, 
     GetSingleton_CLogBuilder()->LogChar(NULL, (CGObjPC*)pCOS->m_pOwner, byOperation, dw10,
                                         dw14);
     DWORD dwReason = 2;
-    PC_ReleaseCOS(&dwReason, byFlag, 1, (CGObjPC*)pCOS->m_pOwner, pCOS->m_dwGameID);
+    ((CGObjPC*)pCOS->m_pOwner)->ReleaseCOS(&dwReason, byFlag, 1, pCOS->m_dwGameID);
     pCOS->SendRemovedToOwner();                                         // sub_4D2140
     pCOS->m_pOwner = NULL;
 }
@@ -243,7 +244,7 @@ void SiegeStructStop(CGObjSiegeStruct* pStruct)
 // The skill a character uses (skill block +0x2EC).
 static DWORD GObjChar_GetCurSkillID(CGObjChar* pChar)
 {
-    return *(DWORD*)((BYTE*)pChar + 0xD1C);
+    return pChar->m_SkillBlock.m_dwLastSkillID;
 }
 
 namespace
@@ -281,14 +282,14 @@ void LeaveRideAndTeleport(CGObjPC* pPC)
     if (dwRideID)
     {
         DWORD dwReason = 2;
-        PC_ReleaseCOS(&dwReason, 1, 0, pPC, dwRideID);
+        pPC->ReleaseCOS(&dwReason, 1, 0, dwRideID);
     }
     if (pPC->GetTeleportState())
     {
         CMsg msg;
         msg.Reset(0);
         msg.SetOpcode(0x705B);
-        GObjPC_OnTeleportCancelReq(pPC, &msg);                          // sub_513EA0
+        pPC->OnTeleportCancelReq(&msg);                          // sub_513EA0
     }
 }
 
@@ -296,10 +297,10 @@ void LeaveRideAndTeleport(CGObjPC* pPC)
 // player. bOpenMarket: state 9 ends the open market search (slot 306 only).
 void LeaveTradeStates(CGObjPC* pPC, BOOL bOpenMarket)
 {
-    if (GObjPC_IsFMarketOwner(pPC))
-        GObjPC_CloseOwnFMarket(pPC, 0x3C0E);
+    if (pPC->IsFMarketOwner())
+        pPC->CloseOwnFMarket(0x3C0E);
     else
-        GObjPC_LeaveFMarket(pPC);
+        pPC->LeaveFMarket();
     BYTE byState = pPC->m_pLifeState[6];
     if (!byState)
         return;
@@ -319,12 +320,12 @@ void LeaveTradeStates(CGObjPC* pPC, BOOL bOpenMarket)
         break;
     case 5:
     case 6:
-        GObjPC_TerminateMenu(pPC);
+        pPC->TerminateMenuReq();
         break;
     case 9:
         if (bOpenMarket)
         {
-            GObjPC_EndOpenMarketSearch(pPC);
+            pPC->EndOpenMarketSearch();
             break;
         }
         // BUG(GS-890): slot 307 has no case 9: a player who dies in a siege world while
@@ -443,7 +444,7 @@ int Util_StrCompareLocale(const char* psz1, const char* psz2)
 // The error answer of the select; the original returns what sub_4E7250 leaves.
 int RefuseSelect(CGObjPC* pPC, WORD wError)
 {
-    GObjPC_SendError(pPC, MSG_SELECT_ACK, wError);
+    pPC->SendError(MSG_SELECT_ACK, wError);
     return 0;
 }
 
@@ -463,8 +464,8 @@ int CGObjPC::DieDefault()
     GOBJ_POSITION pos;
     GetWorldID(&pos);
     if (!pWorldMgr->Sub5F6C90(*(DWORD*)&pos))
-        GObjPC_SaveDeathPoint(this);                                    // sub_4E0330
-    GObjPC_ResetOnDie(this);                                            // sub_4E67B0
+        SaveDeathPoint();                                    // sub_4E0330
+    ResetOnDie();                                            // sub_4E67B0
     LeaveRideAndTeleport(this);
     // +0x22A0 survives the stop of the skill block only while slot 360 is set.
     DWORD dwKeep = 0;
@@ -473,7 +474,7 @@ int CGObjPC::DieDefault()
     m_AutoCommandActor.Stop(1);                                         // sub_4AD320
     m_SkillBlock.Stop(1);                                               // sub_59FF80
     m_dw22A0 = dwKeep;
-    GObjPC_SetStateByte0D(0, this);
+    SetStateByte0D(0);
     LeaveTradeStates(this, 1);
     CGObjChar::DieDefault();
     if (GetBodyMode() == 1)
@@ -520,52 +521,52 @@ int CGObjChar::DieDefault()
 // teenage server), the Seth temple teleport two BYTEs of the INS_TEMPLE_SETH world. A character
 // or structure is observed (range 320, a monster 910) with its interactions, the tax rate of a
 // fortress object and the trijob data; anything else gets {2, result}.
-int GObjPC_SelectObject(CGObjChar* pObj, CGObjPC* pPC)
+int CGObjPC::SelectObject(CGObjChar* pObj)
 {
-    BYTE byState = pPC->m_pLifeState[6];
-    if (byState && (byState != 1 || !pPC->m_dwTradeID))
-        return RefuseSelect(pPC, SELECT_ERR_TARGET);
-    void* pForced = GObjChar_GetForcedTarget(pPC);
+    BYTE byState = m_pLifeState[6];
+    if (byState && (byState != 1 || !m_dwTradeID))
+        return RefuseSelect(this, SELECT_ERR_TARGET);
+    void* pForced = GObjChar_GetForcedTarget(this);
     if (pForced && ForcedTarget_GetTargetID(pForced) != pObj->GetGameID())
-        return RefuseSelect(pPC, SELECT_ERR_TARGET);
-    if (pPC->m_AbnormalStatus.m_dwMask & (1 << SELECT_BLOCKING_STATUS))
+        return RefuseSelect(this, SELECT_ERR_TARGET);
+    if (m_AbnormalStatus.m_dwMask & (1 << SELECT_BLOCKING_STATUS))
     {
-        Skill::sAbnormalStatus status(pPC->m_AbnormalStatus.m_aStatus[SELECT_BLOCKING_STATUS]);
+        Skill::sAbnormalStatus status(m_AbnormalStatus.m_aStatus[SELECT_BLOCKING_STATUS]);
         if (Game_FindObjectByID(status.dwCasterID) == pObj)
-            return RefuseSelect(pPC, SELECT_ERR_TARGET);
+            return RefuseSelect(this, SELECT_ERR_TARGET);
     }
-    if (!pPC->m_EventHandlers.IsEventBlocked(EVENT_KIND_PC, 28))
+    if (!m_EventHandlers.IsEventBlocked(EVENT_KIND_PC, 28))
     {
         CGameEventArg arg;
-        arg.WriteDWORD((DWORD)pPC);
+        arg.WriteDWORD((DWORD)this);
         arg.WriteDWORD((DWORD)pObj);
-        if (pPC->m_EventHandlers.Fire(EVENT_KIND_PC, 28, &arg) == 3)
-            return RefuseSelect(pPC, SELECT_ERR_TARGET);
+        if (m_EventHandlers.Fire(EVENT_KIND_PC, 28, &arg) == 3)
+            return RefuseSelect(this, SELECT_ERR_TARGET);
     }
 
-    CMsg* pAck = pPC->AllocMsgForPeer(MSG_SELECT_ACK);
+    CMsg* pAck = AllocMsgForPeer(MSG_SELECT_ACK);
     CGObjChar* pTarget = NULL;
-    WORD wResult = GObjChar_FindTarget(pObj->GetGameID(), pPC, &pTarget, 0);
+    WORD wResult = GObjChar_FindTarget(pObj->GetGameID(), this, &pTarget, 0);
     BYTE byResult;
     if (wResult != 1)
     {
         byResult = 2;
         pAck->WriteBytes(&byResult, 1);
         pAck->WriteBytes(&wResult, 2);
-        return pPC->SendMsgToPeer(pAck);
+        return SendMsgToPeer(pAck);
     }
     if (pTarget->IsSiegeStructType4() || pTarget->IsSiegeStructType5())
     {
         if (!pTarget->GetLevel())
         {
             g_pBSNet->ReleaseMsg(pAck);
-            return RefuseSelect(pPC, 0x6008);
+            return RefuseSelect(this, 0x6008);
         }
     }
     else if (pTarget->IsSiegeStructType3() && ((CGObjSiegeStruct*)pTarget)->GetState())
     {
         g_pBSNet->ReleaseMsg(pAck);
-        return RefuseSelect(pPC, 0x6008);
+        return RefuseSelect(this, 0x6008);
     }
     DWORD dwTargetID = pTarget->GetGameID();
     byResult = 1;
@@ -576,11 +577,11 @@ int GObjPC_SelectObject(CGObjChar* pObj, CGObjPC* pPC)
         if (!Util_StrCompareLocale(pTarget->GetCodeName(), "STORE_TOMB_GATE_IN"))
         {
             BYTE byGate = 0;
-            if (pPC->GetLevel() >= 100)
+            if (GetLevel() >= 100)
                 byGate = 1;
-            if (QuestMgr_GetAchievementCountByName((DWORD)"QNO_SD_MA_021", &pPC->m_QuestManager))
+            if (QuestMgr_GetAchievementCountByName((DWORD)"QNO_SD_MA_021", &m_QuestManager))
                 byGate = 2;
-            if (QuestMgr_GetAchievementCountByName((DWORD)"QNO_SD_HW_008", &pPC->m_QuestManager))
+            if (QuestMgr_GetAchievementCountByName((DWORD)"QNO_SD_HW_008", &m_QuestManager))
                 byGate = 3;
             pAck->WriteBytes(&byGate, 1);
         }
@@ -592,7 +593,7 @@ int GObjPC_SelectObject(CGObjChar* pObj, CGObjPC* pPC)
                 !Util_StrCompareLocale(pTarget->GetCodeName(), "STORE_DESERT_THIEF_GATE"))
             {
                 g_pBSNet->ReleaseMsg(pAck);
-                return RefuseSelect(pPC, SELECT_ERR_TARGET);
+                return RefuseSelect(this, SELECT_ERR_TARGET);
             }
             BYTE* pWarMgr = (BYTE*)GetSingleton_CGuildWarManager();
             DWORD dwCount = (WORD)(*(WORD*)(pWarMgr + 0x34) + *(WORD*)(pWarMgr + 0x40));
@@ -625,16 +626,16 @@ int GObjPC_SelectObject(CGObjChar* pObj, CGObjPC* pPC)
     }
     if (pTarget->IsChar() == 1 || pTarget->IsStruct())
     {
-        pPC->m_RelationMgr.DetachFirst(0);
-        if (pTarget != pPC)
+        m_RelationMgr.DetachFirst(0);
+        if (pTarget != this)
         {
-            pTarget->WriteAvailableInteractions((DWORD)pPC, pAck);
+            pTarget->WriteAvailableInteractions((DWORD)this, pAck);
             if (pTarget->IsChar() && !pTarget->IsPet())
             {
                 int nRange = 0x140;
                 if (pTarget->IsMonster())
                     nRange = 0x38E;
-                pPC->m_RelationMgr.GetRelation(0)->Observe(pTarget, 2, nRange);   // sub_4F9A90
+                m_RelationMgr.GetRelation(0)->Observe(pTarget, 2, nRange);   // sub_4F9A90
             }
         }
         if (pTarget->HasFortressID())
@@ -642,7 +643,7 @@ int GObjPC_SelectObject(CGObjChar* pObj, CGObjPC* pPC)
             DWORD dwTaxRate = pTarget->GetFortressTaxRate(0);                   // sub_4862A0
             pAck->WriteBytes(&dwTaxRate, 2);
         }
-        TrijobBlock_Sub60E690(pTarget, &pPC->m_Trijob, pAck);
+        TrijobBlock_Sub60E690(pTarget, &m_Trijob, pAck);
     }
     else
     {
@@ -650,7 +651,7 @@ int GObjPC_SelectObject(CGObjChar* pObj, CGObjPC* pPC)
         pAck->WriteBytes(&byResult, 1);
         pAck->WriteBytes(&wResult, 2);
     }
-    return pPC->SendMsgToPeer(pAck);
+    return SendMsgToPeer(pAck);
 }
 
 // CGObjPC::vf307 (0x52CDB0): the death point always; the stall of a revive after 180 ticks of
@@ -659,13 +660,13 @@ int CGObjPC::DieInSiege()
 {
     if (GetLifeState() != 1)
         return 0;
-    GObjPC_SaveDeathPoint(this);
-    GObjPC_ResetOnDie(this);
+    SaveDeathPoint();
+    ResetOnDie();
     LeaveRideAndTeleport(this);
     m_AutoCommandActor.Stop(1);
     m_SkillBlock.Stop(1);
     m_AbnormalStatus.SetClearPending(1);
-    GObjPC_SetStateByte0D(0, this);
+    SetStateByte0D(0);
     LeaveTradeStates(this, 0);
     CGObjChar::DieInSiege();
     BackupData(-1, 0);
@@ -689,7 +690,7 @@ int CGObjPC::TakeDamageDefault(int nArg1, int nArg2, int nArg3, int nArg4, int n
     {
         if (pAttacker->IsCOS())
             pAttacker = ((CGObjCOS*)pAttacker)->m_pOwner;
-        GObjPC_OnAttacked(pAttacker, this);                             // sub_4E1DF0
+        OnAttacked(pAttacker);                             // sub_4E1DF0
     }
     return CGObjChar::TakeDamageDefault((int)pAttacker, nArg2, nArg3, nArg4, nArg5);
 }
@@ -771,7 +772,7 @@ int CGObjCOS_Summoned::DieDefault()
     if (m_pOwner)
     {
         DWORD dwReason = 2;
-        PC_ReleaseCOS(&dwReason, 1, 1, (CGObjPC*)m_pOwner, m_dwGameID);
+        ((CGObjPC*)m_pOwner)->ReleaseCOS(&dwReason, 1, 1, m_dwGameID);
         SendRemovedToOwner();
         m_pOwner = NULL;
         nLast = 0;
@@ -786,7 +787,7 @@ int CGObjCOS_Summoned::DieInSiege()
     if (m_pOwner)
     {
         DWORD dwReason = 2;
-        PC_ReleaseCOS(&dwReason, 1, 1, (CGObjPC*)m_pOwner, m_dwGameID);
+        ((CGObjPC*)m_pOwner)->ReleaseCOS(&dwReason, 1, 1, m_dwGameID);
         SendRemovedToOwner();
         m_pOwner = NULL;
         nLast = 0;
@@ -1028,7 +1029,7 @@ int CGObjCOS::TakeDamageDefault(int nArg1, int nArg2, int nArg3, int nArg4, int 
     {
         if (pAttacker->IsCOS())
             pAttacker = COSOwnerOf(pAttacker);
-        GObjPC_OnAttacked(pAttacker, (CGObjPC*)m_pOwner);
+        ((CGObjPC*)m_pOwner)->OnAttacked(pAttacker);
     }
     return CGObjNPC::TakeDamageDefault((int)pAttacker, nArg2, nArg3, nArg4, nArg5);
 }
@@ -1042,7 +1043,7 @@ int CGObjCOS::TakeDamageInSiege(int nArg1, int nArg2, int nArg3, int nArg4, int 
     {
         if (pAttacker->IsCOS())
             pAttacker = COSOwnerOf(pAttacker);
-        GObjPC_OnAttacked(pAttacker, (CGObjPC*)m_pOwner);
+        ((CGObjPC*)m_pOwner)->OnAttacked(pAttacker);
     }
     return CGObjNPC::TakeDamageInSiege((int)pAttacker, nArg2, nArg3, nArg4, nArg5);
 }
@@ -1062,7 +1063,7 @@ int CGObjPC::TakeDamageInSiege(int nArg1, int nArg2, int nArg3, int nArg4, int n
     {
         if (pAttacker->IsCOS())
             pAttacker = ((CGObjCOS*)pAttacker)->m_pOwner;
-        GObjPC_OnAttacked(pAttacker, this);
+        OnAttacked(pAttacker);
     }
     return CGObjChar::TakeDamageInSiege((int)pAttacker, nArg2, nArg3, nArg4, nArg5);
 }
@@ -1101,27 +1102,27 @@ int CGObjPC::CheckAttackableDefault(int nArg1, int nArg2, int nArg3)
             return Refuse(pwError, 0x3018);
         if (m_pParty)
         {
-            DWORD dwPartyID = GObjPC_GetPartyID(pTarget);
-            if (GObjPC_GetPartyID(this) == dwPartyID)
+            DWORD dwPartyID = static_cast<CGObjPC*>(pTarget)->GetPartyID();
+            if (GetPartyID() == dwPartyID)
                 return Refuse(pwError, 0x3022);
         }
-        if (GObjPC_IsMap2030Total1(pPC))                                // sub_4F14D0
+        if (pPC->IsMap2030Total1())                                // sub_4F14D0
             return Refuse(pwError, 0x3009);
-        if (GObjPC_CanDamageByAbnormal(this, pTarget, 0) == 1)          // sub_4EB320
+        if (CanDamageByAbnormal(pTarget, 0) == 1)          // sub_4EB320
             return 1;
         if (!CheckTraderAgainstHunter(pPC, this, pwError))
             return 0;
-        if (GObjPC_IsHostileGuild(pTarget, this) == 1)                  // sub_4EB390
+        if (CGObjPC::IsHostileGuild(pTarget, this) == 1)                  // sub_4EB390
             return 1;
         if (GetSingleton_CMainProcess()->m_ShardInfo.bTeenage)
             return Refuse(pwError, 0x3025);
-        if (GObjPC_IsJobEnemyOf(this, pTarget))
+        if (IsJobEnemyOf(pTarget))
             return 1;
         if ((nArg2 & 2) && m_pLifeState[0x0C] == 0 && pTarget->m_pLifeState[0x0C] == 1)
             return 0;
-        if (GObjPC_CallController8(this, (int)pTarget))                 // sub_4EB590
+        if (CallController8((int)pTarget))                 // sub_4EB590
         {
-            if (m_dw2178 && GObjPC_IsJobEnemyOf(this, pTarget) == 1)
+            if (m_dw2178 && IsJobEnemyOf(pTarget) == 1)
                 return Refuse(pwError, 0x3019);
             return 1;
         }
@@ -1200,7 +1201,7 @@ int CGObjPC::CheckAttackableInSiege(int nArg1, int nArg2, int nArg3)
     if (pTarget->IsSiegeStruct())
     {
         CGObjSiegeStruct* pStruct = (CGObjSiegeStruct*)pTarget;
-        DWORD dwSkillID = *(DWORD*)((BYTE*)this + 0xD1C);
+        DWORD dwSkillID = m_SkillBlock.m_dwLastSkillID;
         if (m_SkillBlock.GetBasicAttackSkillID() != dwSkillID)
             return Refuse(pwError, 0x3006);
         if (pStruct->GetOwnerGuildID())
@@ -1214,12 +1215,12 @@ int CGObjPC::CheckAttackableInSiege(int nArg1, int nArg2, int nArg3)
             if (pStruct->IsSiegeStructType5())
             {
                 DWORD dwGuildID = pStruct->GetOwnerGuildID();
-                if (dwGuildID == GObjPC_GetGuildID(this))
+                if (dwGuildID == GetGuildID())
                     return Refuse(pwError, 0x303E);
-                if (GObjPC_GetAllianceID(this))
+                if (GetAllianceID())
                 {
                     DWORD dwAllianceID = Guild_GetAllianceID(pGuild);
-                    if (GObjPC_GetAllianceID(this) == dwAllianceID)
+                    if (GetAllianceID() == dwAllianceID)
                         return Refuse(pwError, 0x303E);
                 }
                 if (!pStruct->GetLevel())
@@ -1233,12 +1234,12 @@ int CGObjPC::CheckAttackableInSiege(int nArg1, int nArg2, int nArg3)
             else
             {
                 DWORD dwGuildID = pStruct->GetOwnerGuildID();
-                if (dwGuildID == GObjPC_GetGuildID(this))
+                if (dwGuildID == GetGuildID())
                     return Refuse(pwError, 0x303F);
-                if (GObjPC_GetAllianceID(this))
+                if (GetAllianceID())
                 {
                     DWORD dwAllianceID = Guild_GetAllianceID(pGuild);
-                    if (GObjPC_GetAllianceID(this) == dwAllianceID)
+                    if (GetAllianceID() == dwAllianceID)
                         return Refuse(pwError, 0x303F);
                 }
             }
@@ -1266,18 +1267,18 @@ int CGObjPC::CheckAttackableInSiege(int nArg1, int nArg2, int nArg3)
                 return Refuse(pwError, 0x3042);
             }
             DWORD dwGuildID = pObject->GetOwnerGuildID();
-            if (dwGuildID == GObjPC_GetGuildID(this))
+            if (dwGuildID == GetGuildID())
                 return Refuse(pwError, 0x303C);
-            if (GObjPC_GetAllianceID(this))
+            if (GetAllianceID())
             {
                 DWORD dwAllianceID = Guild_GetAllianceID(pGuild);
-                if (GObjPC_GetAllianceID(this) == dwAllianceID)
+                if (GetAllianceID() == dwAllianceID)
                     return Refuse(pwError, 0x303C);
             }
         }
         if (pObject->IsSiegeObjectType2())
         {
-            DWORD dwSkillID = *(DWORD*)((BYTE*)this + 0xD1C);
+            DWORD dwSkillID = m_SkillBlock.m_dwLastSkillID;
             if (m_SkillBlock.GetBasicAttackSkillID() == dwSkillID)
                 return 1;
             return Refuse(pwError, 0x3006);
@@ -1292,19 +1293,19 @@ int CGObjPC::CheckAttackableInSiege(int nArg1, int nArg2, int nArg3)
     {
         if (GObjChar_IsSafeBodyMode(this, pTarget))
             return Refuse(pwError, 0x3020);
-        if (GObjPC_GetAllianceID(this))
+        if (GetAllianceID())
         {
-            DWORD dwAllianceID = GObjPC_GetAllianceID((CGObjPC*)pTarget);
-            if (GObjPC_GetAllianceID(this) == dwAllianceID)
+            DWORD dwAllianceID = ((CGObjPC*)pTarget)->GetAllianceID();
+            if (GetAllianceID() == dwAllianceID)
                 return Refuse(pwError, 0x303C);
         }
-        DWORD dwGuildID = GObjPC_GetGuildID((CGObjPC*)pTarget);
-        if (GObjPC_GetGuildID(this) == dwGuildID)
+        DWORD dwGuildID = ((CGObjPC*)pTarget)->GetGuildID();
+        if (GetGuildID() == dwGuildID)
             return Refuse(pwError, 0x303C);
         if (m_pParty)
         {
-            DWORD dwPartyID = GObjPC_GetPartyID(pTarget);
-            if (GObjPC_GetPartyID(this) == dwPartyID)
+            DWORD dwPartyID = static_cast<CGObjPC*>(pTarget)->GetPartyID();
+            if (GetPartyID() == dwPartyID)
                 return Refuse(pwError, 0x3022);
         }
         return 1;
@@ -1315,13 +1316,13 @@ int CGObjPC::CheckAttackableInSiege(int nArg1, int nArg2, int nArg3)
         CGObjPC* pOwner = (CGObjPC*)((CGObjCOS*)pTarget)->m_pOwner;
         if (!pOwner)
             return Refuse(pwError, 0x3042);
-        DWORD dwGuildID = GObjPC_GetGuildID(pOwner);
-        if (dwGuildID == GObjPC_GetGuildID(this))
+        DWORD dwGuildID = pOwner->GetGuildID();
+        if (dwGuildID == GetGuildID())
             return Refuse(pwError, 0x303C);
-        if (GObjPC_GetAllianceID(this))
+        if (GetAllianceID())
         {
-            DWORD dwAllianceID = GObjPC_GetAllianceID(pOwner);
-            if (GObjPC_GetAllianceID(this) == dwAllianceID)
+            DWORD dwAllianceID = pOwner->GetAllianceID();
+            if (GetAllianceID() == dwAllianceID)
                 return Refuse(pwError, 0x303C);
         }
         if (!g_pRegionManager->CanSee((GOBJ_PLACE*)&m_WorldContext.m_dw08,
@@ -1373,11 +1374,11 @@ int CGObjPC::vf403(DWORD dwArg1)
             return 1;
         if (pTarget->m_pLifeState[0x0C] == 2)
             return 1;
-        if (GObjPC_IsJobEnemyOf(this, pTarget))
+        if (IsJobEnemyOf(pTarget))
             return 1;
         if (m_pGuildMember &&
             ((CGuildCommon*)m_pGuildMember)->IsHostileGuild(
-                GObjPC_GetGuildID((CGObjPC*)pTarget)) == 1)
+                ((CGObjPC*)pTarget)->GetGuildID()) == 1)
             return 1;
     }
     return 0;
@@ -1580,22 +1581,22 @@ int CGObjSiegeObject::IsEnemyInSiege(DWORD dwArg1)
         if (pTarget->IsPC())
         {
             DWORD dwGuildID = Guild_GetID(pGuild);
-            if (dwGuildID == GObjPC_GetGuildID((CGObjPC*)pTarget))
+            if (dwGuildID == ((CGObjPC*)pTarget)->GetGuildID())
                 return 0;
             if (!Guild_GetAllianceID(pGuild))
                 return 1;
             DWORD dwAllianceID = Guild_GetAllianceID(pGuild);
-            return GObjPC_GetAllianceID((CGObjPC*)pTarget) != dwAllianceID;
+            return ((CGObjPC*)pTarget)->GetAllianceID() != dwAllianceID;
         }
         if (pTarget->IsCOS())
         {
             CGObjPC* pOwner = (CGObjPC*)COSOwnerOf(pTarget);
-            DWORD dwGuildID = GObjPC_GetGuildID(pOwner);
+            DWORD dwGuildID = pOwner->GetGuildID();
             if (Guild_GetID(pGuild) == dwGuildID)
                 return 0;
             if (!Guild_GetAllianceID(pGuild))
                 return 1;
-            DWORD dwAllianceID = GObjPC_GetAllianceID(pOwner);
+            DWORD dwAllianceID = pOwner->GetAllianceID();
             return dwAllianceID != Guild_GetAllianceID(pGuild);
         }
         if (pTarget->IsSiegeObject())
@@ -1626,17 +1627,17 @@ int CGObjSiegeObject::IsEnemyInSiege(DWORD dwArg1)
     if (!pTarget->IsPC())
         return 0;
     DWORD dwGuildID = Guild_GetID(pGuild);
-    if (dwGuildID == GObjPC_GetGuildID((CGObjPC*)pTarget))
+    if (dwGuildID == ((CGObjPC*)pTarget)->GetGuildID())
         return 0;
     if (Guild_GetAllianceID(pGuild))
     {
         DWORD dwAllianceID = Guild_GetAllianceID(pGuild);
-        if (GObjPC_GetAllianceID((CGObjPC*)pTarget) == dwAllianceID)
+        if (((CGObjPC*)pTarget)->GetAllianceID() == dwAllianceID)
             return 0;
     }
     if (pTarget->m_pLifeState[0x0C] == 2)
         return 1;
-    return ((CGuildCommon*)pGuild)->IsHostileGuild(GObjPC_GetGuildID((CGObjPC*)pTarget)) == 1;
+    return ((CGuildCommon*)pGuild)->IsHostileGuild(((CGObjPC*)pTarget)->GetGuildID()) == 1;
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -1682,7 +1683,7 @@ int CGObjChar::CheckAttackableDefault(int nArg1, int nArg2, int nArg3)
         if (!pBlock->IsIncompatibleWith(this))                          // sub_59E130
             return Refuse(pwError, 0x3006);
     }
-    if (pTarget->IsPC() && IsPC() && GObjPC_IsInFreeBattleTeam((CGObjPC*)this))
+    if (pTarget->IsPC() && IsPC() && ((CGObjPC*)this)->IsInFreeBattleTeam())
     {
         BYTE byTeam = ((CGObjPC*)this)->m_byFreeBattleTeam;
         if (byTeam != 5 && byTeam == ((CGObjPC*)pTarget)->m_byFreeBattleTeam)
@@ -1698,7 +1699,7 @@ int CGObjChar::CheckAttackableDefault(int nArg1, int nArg2, int nArg3)
                 return Refuse(pwError, 0x3020);
             // The target is a COS here, so its IsPC is never TRUE (and the team test is the
             // opposite of the one above).
-            if (pOwner->IsPC() && pTarget->IsPC() && GObjPC_IsInFreeBattleTeam((CGObjPC*)pOwner))
+            if (pOwner->IsPC() && pTarget->IsPC() && ((CGObjPC*)pOwner)->IsInFreeBattleTeam())
             {
                 BYTE byTeam = ((CGObjPC*)pOwner)->m_byFreeBattleTeam;
                 if (byTeam != 5 && byTeam != ((CGObjPC*)pTarget)->m_byFreeBattleTeam)
@@ -1775,7 +1776,7 @@ int CGObjCOS::CheckAttackableDefault(int nArg1, int nArg2, int nArg3)
     if (GObjChar_IsSafeBodyMode(this, pTarget))
         return Refuse(pwError, 0x3020);
     BYTE byTeam = ((CGObjPC*)m_pOwner)->m_byFreeBattleTeam;
-    if (pTarget->IsPC() && m_pOwner->IsPC() && GObjPC_IsInFreeBattleTeam((CGObjPC*)m_pOwner) &&
+    if (pTarget->IsPC() && m_pOwner->IsPC() && ((CGObjPC*)m_pOwner)->IsInFreeBattleTeam() &&
         byTeam != 5 && byTeam == ((CGObjPC*)pTarget)->m_byFreeBattleTeam)
         return Refuse(pwError, 0x3020);
     if (m_pOwner->CheckAttackableDefault(nArg1, nArg2, nArg3))
@@ -1849,12 +1850,12 @@ int CGObjSiegeStruct::CheckAttackableInSiege(int nArg1, int nArg2, int nArg3)
         if (GObjChar_IsSafeBodyMode(this, pTarget))
             return Refuse(pwError, 0x3020);
         DWORD dwGuildID = GetOwnerGuildID();
-        if (GObjPC_GetGuildID((CGObjPC*)pTarget) == dwGuildID)
+        if (((CGObjPC*)pTarget)->GetGuildID() == dwGuildID)
             return Refuse(pwError, 0x303C);
-        if (!GObjPC_GetAllianceID((CGObjPC*)pTarget))
+        if (!((CGObjPC*)pTarget)->GetAllianceID())
             return 1;
         DWORD dwAllianceID = Guild_GetAllianceID(pGuild);
-        if (GObjPC_GetAllianceID((CGObjPC*)pTarget) == dwAllianceID)
+        if (((CGObjPC*)pTarget)->GetAllianceID() == dwAllianceID)
             return Refuse(pwError, 0x303C);
         return 1;
     }
@@ -1862,11 +1863,11 @@ int CGObjSiegeStruct::CheckAttackableInSiege(int nArg1, int nArg2, int nArg3)
     {
         CGObjPC* pOwner = (CGObjPC*)COSOwnerOf(pTarget);
         DWORD dwGuildID = GetOwnerGuildID();
-        if (GObjPC_GetGuildID(pOwner) == dwGuildID)
+        if (pOwner->GetGuildID() == dwGuildID)
             return Refuse(pwError, 0x303C);
-        if (!GObjPC_GetAllianceID(pOwner))
+        if (!pOwner->GetAllianceID())
             return 1;
-        DWORD dwAllianceID = GObjPC_GetAllianceID(pOwner);
+        DWORD dwAllianceID = pOwner->GetAllianceID();
         if (dwAllianceID == Guild_GetAllianceID(pGuild))
             return Refuse(pwError, 0x303C);
         return 1;
@@ -1902,12 +1903,12 @@ int CGObjSiegeObject::CheckAttackableInSiege(int nArg1, int nArg2, int nArg3)
                                           (GOBJ_PLACE*)&pTarget->m_WorldContext.m_dw08, 1))
                 return Refuse(pwError, 0x3042);
             DWORD dwGuildID = Guild_GetID(pGuild);
-            if (dwGuildID == GObjPC_GetGuildID((CGObjPC*)pTarget))
+            if (dwGuildID == ((CGObjPC*)pTarget)->GetGuildID())
                 return Refuse(pwError, 0x303C);
             if (!Guild_GetAllianceID(pGuild))
                 return 1;
             DWORD dwAllianceID = Guild_GetAllianceID(pGuild);
-            if (GObjPC_GetAllianceID((CGObjPC*)pTarget) != dwAllianceID)
+            if (((CGObjPC*)pTarget)->GetAllianceID() != dwAllianceID)
                 return 1;
             return Refuse(pwError, 0x303C);
         }
@@ -1918,12 +1919,12 @@ int CGObjSiegeObject::CheckAttackableInSiege(int nArg1, int nArg2, int nArg3)
                                           (GOBJ_PLACE*)&pTarget->m_WorldContext.m_dw08, 1))
                 return Refuse(pwError, 0x3042);
             CGObjPC* pOwner = (CGObjPC*)COSOwnerOf(pTarget);
-            DWORD dwGuildID = GObjPC_GetGuildID(pOwner);
+            DWORD dwGuildID = pOwner->GetGuildID();
             if (Guild_GetID(pGuild) == dwGuildID)
                 return Refuse(pwError, 0x303C);
             if (!Guild_GetAllianceID(pGuild))
                 return 1;
-            DWORD dwAllianceID = GObjPC_GetAllianceID(pOwner);
+            DWORD dwAllianceID = pOwner->GetAllianceID();
             if (dwAllianceID != Guild_GetAllianceID(pGuild))
                 return 1;
             return Refuse(pwError, 0x303C);
@@ -1966,17 +1967,17 @@ int CGObjSiegeObject::CheckAttackableInSiege(int nArg1, int nArg2, int nArg3)
         return Refuse(pwError, 0x3043);
     *pwError = 0x3042;
     DWORD dwGuildID = Guild_GetID(pGuild);
-    if (dwGuildID == GObjPC_GetGuildID((CGObjPC*)pTarget))
+    if (dwGuildID == ((CGObjPC*)pTarget)->GetGuildID())
         return 0;
     if (Guild_GetAllianceID(pGuild))
     {
         DWORD dwAllianceID = Guild_GetAllianceID(pGuild);
-        if (GObjPC_GetAllianceID((CGObjPC*)pTarget) == dwAllianceID)
+        if (((CGObjPC*)pTarget)->GetAllianceID() == dwAllianceID)
             return 0;
     }
     if (pTarget->m_pLifeState[0x0C] == 2)
         return 1;
-    if (((CGuildCommon*)pGuild)->IsHostileGuild(GObjPC_GetGuildID((CGObjPC*)pTarget)) == 1)
+    if (((CGuildCommon*)pGuild)->IsHostileGuild(((CGObjPC*)pTarget)->GetGuildID()) == 1)
         return 1;
     return Refuse(pwError, 0x3043);
 }
@@ -1991,14 +1992,14 @@ int CGObjPC::vf404(DWORD dwArg1)
     if (pTarget->IsMonster() || ((CGObjPC*)pTarget)->m_map2030.size() ||
         pTarget->m_pLifeState[0x0C] == 2)
         return 1;
-    if (GObjPC_GetAllianceID(this))
+    if (GetAllianceID())
     {
-        DWORD dwAllianceID = GObjPC_GetAllianceID((CGObjPC*)pTarget);
-        if (GObjPC_GetAllianceID(this) == dwAllianceID)
+        DWORD dwAllianceID = ((CGObjPC*)pTarget)->GetAllianceID();
+        if (GetAllianceID() == dwAllianceID)
             return 0;
     }
-    DWORD dwGuildID = GObjPC_GetGuildID((CGObjPC*)pTarget);
-    if (GObjPC_GetGuildID(this) == dwGuildID)
+    DWORD dwGuildID = ((CGObjPC*)pTarget)->GetGuildID();
+    if (GetGuildID() == dwGuildID)
         return 0;
     return GetSingleton_CSiegeFortressMgr()->IsSiegeRunning();
 }
@@ -2093,34 +2094,34 @@ int CGObjPC::vf411(DWORD dwArg1, DWORD dwArg2)
 // ---------------------------------------------------------------------------------------------
 // The job mode checks of the siege world context controller and the trijob part
 
-BOOL GObjPC_CanEnterJobMode(BYTE byJob, CGObjPC* pPC, WORD* pwError)
+BOOL CGObjPC::CanEnterJobMode(BYTE byJob, WORD* pwError)
 {
     if (byJob == 4)
     {
         *pwError = 1;
         return 0;
     }
-    if (TrijobBlock_GetType(&pPC->m_Trijob) != byJob)                   // sub_60E040
+    if (TrijobBlock_GetType(&m_Trijob) != byJob)                   // sub_60E040
         return Refuse(pwError, 0x189E);
-    int nLength = lstrlenA(pPC->GetNickName());
+    int nLength = lstrlenA(GetNickName());
     if (!nLength)
     {
         *pwError = 0x189F;
         return nLength;
     }
-    if (Region_AllowsPK(pPC->m_pRegion))
+    if (Region_AllowsPK(m_pRegion))
         return Refuse(pwError, 0x18A2);
-    if (GObjPC_GetPartyID(pPC) || pPC->m_dwPartyMatchingID)
+    if (GetPartyID() || m_dwPartyMatchingID)
         return Refuse(pwError, 0x18A0);
     *pwError = 1;
     return 1;
 }
 
-BOOL GObjPC_IsFreeForJobMode(CGObjPC* pPC)
+BOOL CGObjPC::IsFreeForJobMode()
 {
-    if (!pPC->m_pStall && pPC->GetLifeState() == 1)
+    if (!m_pStall && GetLifeState() == 1)
     {
-        BYTE* pState = pPC->m_pLifeState;
+        BYTE* pState = m_pLifeState;
         if (!pState[6] && pState[7] != 1 && pState[7] != 3)
             return 1;
     }
@@ -2154,8 +2155,8 @@ int CGObjPC::vf415()
             CGObjChar* pAttacker = Game_FindObjectByID(it->first);
             if (pAttacker)
             {
-                DWORD dwPartyID = GObjPC_GetPartyID(pAttacker);
-                if (GObjPC_GetPartyID(this) == dwPartyID)
+                DWORD dwPartyID = static_cast<CGObjPC*>(pAttacker)->GetPartyID();
+                if (GetPartyID() == dwPartyID)
                     it->second.dw04 = 0;
             }
         }
@@ -2177,9 +2178,9 @@ int CGObjPC::vf415()
         if (nMinCount == 1)
         {
             if (pRecord->PKPenaltyPoint)
-                GObjPC_SetPKState(this, 2);
+                SetPKState(2);
             else
-                GObjPC_SetPKState(this, 0);
+                SetPKState(0);
             m_dw229C = 1;
         }
     }
@@ -2191,9 +2192,9 @@ int CGObjPC::vf415()
     else if (nAttackers == 0 && GetLifeState() != 2)
     {
         if (pRecord->PKPenaltyPoint)
-            GObjPC_SetPKState(this, 2);
+            SetPKState(2);
         else
-            GObjPC_SetPKState(this, 0);
+            SetPKState(0);
     }
 
     int n203C = (int)m_dw203C;
@@ -2201,14 +2202,14 @@ int CGObjPC::vf415()
     {
         m_dw203C = n203C - 1;
         if (n203C == 1)
-            GObjPC_SetStateByte0D(0, this);
+            SetStateByte0D(0);
     }
     DWORD dw2178 = m_dw2178;
     if (dw2178)
     {
         m_dw2178 = dw2178 - 1;
         if (dw2178 == 1)
-            GObjPC_ClearState2178(this);
+            ClearState2178();
     }
 
     if (m_pLifeState[0x11] == 4)
@@ -2223,7 +2224,7 @@ int CGObjPC::vf415()
             pMsg->WriteBytes(&wKind, 2);
             pMsg->WriteBytes(&dwJID, 4);
             MainProcess_SendToShardManager(pMsg);
-            GObjPC_Disconnect(this, 4);
+            Disconnect(4);
         }
     }
 
@@ -2245,7 +2246,7 @@ int CGObjPC::vf415()
             {
             case 1:
             case 2:
-                GObjPC_ContinueMakeStuff(this);                         // sub_50A460
+                ContinueMakeStuff();                         // sub_50A460
                 break;
             case 3:
             case 4:
@@ -2253,10 +2254,10 @@ int CGObjPC::vf415()
             case 6:
             case 7:
             case 8:
-                GObjPC_ExecuteMakeStuff(this);                          // sub_506740
+                ExecuteMakeStuff();                          // sub_506740
                 break;
             case 9:
-                GObjPC_ExecuteSocketInsert(this);                       // sub_5076A0
+                ExecuteSocketInsert();                       // sub_5076A0
                 break;
             default:
                 BSAssertFail();

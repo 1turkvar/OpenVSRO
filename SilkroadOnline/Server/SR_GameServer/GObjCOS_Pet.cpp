@@ -275,7 +275,7 @@ void CGObjCOS_Pet::OnAsyncQueryResult(DWORD dwArg1, DWORD dwArg2)
         return;
     }
     LogPrintf(0x1000000, "AQ Failed! Log out!! [AQType: %d]", nType);
-    GObjPC_Disconnect((CGObjPC*)m_pOwner, 4);
+    ((CGObjPC*)m_pOwner)->Disconnect(4);
 }
 
 BOOL CGObjCOS_Pet::Initialize(DWORD dwWorldLayer, DWORD dwGameID, CInstanceObj* pRecord,
@@ -453,7 +453,7 @@ WORD CGObjCOS_Pet::SelectPickReceiver(CGItem* pItem, STORAGE_UPDATE* pUpdate)
         pUpdate->m_dw30 = pReceiver->m_dwGameID;
         if (GStorage_FindFirstEmptySlot(&pReceiver->m_Inventory, 13) == 0xFF)
         {
-            CGObjCOS* pPet = GObjPC_FindPickupPet((BYTE*)pReceiver + 0x1CE8);
+            CGObjCOS* pPet = static_cast<CGObjPC*>(pReceiver)->m_COSManager.FindSilkPet();
             if (!pPet)
                 return 0x1807;
             pUpdate->m_pPC = (CGObjPC*)pPet->m_pOwner;
@@ -705,7 +705,7 @@ void CGObjCOS_Pet::UseItem(CMsg* pMsg)
     if (wResult == 0x1814 || wResult == 0x1811)
     {
         LogPrintf(0x1000000, "COS::UseItem error occurred!! [error_code: %d]", wResult);
-        GObjPC_Disconnect((CGObjPC*)m_pOwner, 4);
+        ((CGObjPC*)m_pOwner)->Disconnect(4);
     }
 }
 
@@ -918,7 +918,7 @@ void CGObjCOS_GoldPet::LevelUp(BYTE byOldLevel, BYTE byNewLevel)
     if (!pNewRef)
         return;
 
-    if (GObjPC_MutateCOS(this, (const BYTE*)pNewRef, m_pOwner) != 1)
+    if (CGObjPC::MutateCOS(this, (const BYTE*)pNewRef, m_pOwner) != 1)
     {
         LogPrintf(0x2000001, "Mutate COS Failed!!! COS[%d] Lvl[%d -> %d]", pRef->ID, byOldLevel,
                   byNewLevel);
@@ -1050,7 +1050,7 @@ void CGObjCOS_GoldPet::LoseExpOnDeath(CGObjChar* pKiller)
 {
     if (!pKiller)
         return;
-    BYTE byPvP = (BYTE)GObjPC_GetAbnormalPvPValue(pKiller, m_pOwner);
+    BYTE byPvP = (BYTE)CGObjPC::GetAbnormalPvPValue(pKiller, m_pOwner);
     if (byPvP == 2 || byPvP == 6)
         return;
     BOOL bMurderer = FALSE;
@@ -1118,7 +1118,7 @@ void CGObjCOS_GoldPet::OnDeath(DWORD dwArg1)
         return;
     CGObjChar* pKiller = DistributeExp(dwArg1);
     if (pKiller && pKiller->IsPC() == 1)
-        GObjPC_OnKillNPC(this, pKiller);
+        static_cast<CGObjPC*>(pKiller)->OnKillNPC(this);
     LoseExpOnDeath(pKiller);
 }
 
@@ -1211,13 +1211,11 @@ CGObjChar* CGObjCOS_GoldPet::DistributeExp(DWORD dwArg1)
         float fRate = 1.0f;
         if (pChar->IsPC() == 1 && GObjPC_GetParty(pChar))
         {
-            fRate = (float)((double)(GObjPC_GetPartyMemberCount(
-                                (CGObjChar*)itShare->second.pKey) - 1)
                             * 0.029999999329447746 + 1.0);
         }
         if (pChar->IsPC() == 1)
-            GObjPC_GainKillExp((CGObjChar*)itShare->second.pKey, this, itShare->second.dwDamage,
-                               fRate, -1);
+            static_cast<CGObjPC*>((CGObjChar*)itShare->second.pKey)->GainKillExp(
+                this, itShare->second.dwDamage, fRate, -1);
     }
     return pTopAttacker;
 }

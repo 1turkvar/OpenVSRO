@@ -263,14 +263,6 @@ inline CGStorage* GObjPC_GetInventoryStorage(CGObjPC* pPC)
 // swap).
 WORD InventoryOp_MoveItem(STORAGE_UPDATE* pUpdate, CGStorage* pStorage);
 
-// sub_4B26C0 (__fastcall; CGObjPC::vf139, sub_508950): the inventory slot of a stack of the
-// item with the code name that takes nCount more, 0xFF when there is none.
-BYTE GObjPC_FindStackSlotByCodeName(const char* pszCodeName, CGObjPC* pPC, int nCount);
-
-// sub_4B2890 (player in eax, item pushed): the inventory slot for the item: a stack it merges
-// into completely, else the first empty slot; 0xFF when there is none.
-BYTE GObjPC_FindSlotForItem(CGObjPC* pPC, CGItem* pItem);
-
 // sub_4B29A0 (item in edi; player, update pushed; CGObjCOS_Pet::vf386, sub_526090): the item
 // goes into the inventory (gold to the price block, slot 0xFE).
 WORD InventoryOp_PickItem(CGItem* pItem, CGObjPC* pPC, STORAGE_UPDATE* pUpdate);

@@ -45,6 +45,19 @@ struct GOBJ_SERVICE_ENTRY;
 
 struct GOBJ_SERVICE_SET;
 
+// Parameter types of the R4a members (CGObjPC former free functions).
+struct AGENT_CLIENT_CONTEXT;
+
+class CFleaMarket;
+
+class CGuild;
+
+class CParty;
+
+struct GUILD_NPC_REQUEST;
+
+struct RefGachaItemSetRow;
+
 // GObjPC.cpp: CGObjPC, the player character. The class layout follows the constructor
 // (CGObjPC::ctor 0x4DE300; sizeof 0x2308 from the pool block sub_4F6530); the slots follow the
 // vftable 0xAF59FC (427 slots; CBase at +4 with vftable 0xAF60AC). Slot bodies other than the
@@ -86,10 +99,10 @@ struct PC_TRIJOB_BLOCK
     // sub_60D9D0 (block in esi; owner, trijob record, safe trade record pushed; CGObjPC::vf212):
     // each member asserted NULL, then set. Returns 1.
     BOOL Init(CGObjPC* pOwner, CDBRecord* pTrijob, CDBRecord* pSafeTrade);
-    // sub_60E1E0 (block in esi; GObjPC_OnTrijobRewardReq): the Reward of the trijob record
+    // sub_60E1E0 (block in esi; CGObjPC::OnTrijobRewardReq): the Reward of the trijob record
     // (asserted to exist).
     int GetReward();
-    // sub_60E200 (block in esi; GObjPC_OnTrijobRewardReq): the Reward set to 0 (update group 4).
+    // sub_60E200 (block in esi; CGObjPC::OnTrijobRewardReq): the Reward set to 0 (update group 4).
     // eax: the record; the caller ignores it.
     void ClearReward();
     // sub_60E370 (block in edi, stream in ebx, mode pushed; CGObjPC::WriteStateToStream): the job
@@ -135,7 +148,7 @@ struct PC_BLOCK_22C0
     // theme. A NULL theme or one without slot words is logged, asserted and disconnects the
     // player (the stream stops there). eax: a leftover; the caller ignores it.
     void WriteToStream(CByteStream* pStream, int nMode);
-    // sub_69E790 (__stdcall block, code name; GObjPC_RegisterCollectionBookItem): the item of the
+    // sub_69E790 (__stdcall block, code name; CGObjPC::RegisterCollectionBookItem): the item of the
     // code name into its theme (made when needed) unless its slot is set already, then
     // AQ_CollectionBook posted. FALSE for an unknown item, a NULL theme (disconnect), a set slot
     // or a job that cannot be built. BUG(GS-2053): a theme that fails its Init is released and
@@ -557,6 +570,883 @@ public:
     WORD StorageOp_PopFromLinkedStorage(STORAGE_UPDATE* pUpdate);  // 0x527090 0x28
     WORD StorageOp_CheckItemData(STORAGE_UPDATE* pUpdate);         // 0x527180 0x2A
 
+    // Former free functions (R4a, CGObjPC / PC placeholders): the address of each body,
+    // "rewrite helper" where the original has no function of its own. The static ones
+    // take no CGObjPC.
+    // sub_430A20 (__cdecl): sends the size bytes of the buffer to the player's client in packets of
+    // the opcode (slots 158 / 159), each filled up to 0x20 bytes below its capacity.
+    void SendBufferSplit(const GAME_DATA_BUFFER* pBuffer, WORD wOpcode); // 0x430A20
+    // sub_4959D0 (player in eax): the player is in a free battle team (+0x21EC 1 .. 5).
+    BOOL IsInFreeBattleTeam();                              // 0x4959D0
+    // sub_49A390 (player in esi, 11 arguments): sub_655BE0 on the service set (the timed job
+    // manager of the player, slot 374) registers a timed job; 0 without one, 1 on success.
+    // 0x49A390
+    int RegisterTimedJob(int nKind, DWORD dwRefID, DWORD dwEndTime, int nArg5, int nArg6, int nArg7,
+                         int nArg8, int nArg9, __int64 nItemID, int nArg12);
+    // sub_49A400 (player in esi, kind in bl): sub_656570 on the service set, 0 without one.
+    int HasServiceOfKind(BYTE byKind);                      // 0x49A400
+    // sub_49A430 (player in esi, value in ebx; CUsedItemLimit::vf07): GObjServiceSet_HasKind10 on
+    // the service set, 0 without one.
+    BOOL HasServiceKind10(int nValue);                      // 0x49A430
+    // sub_49A460 (player in esi; CUsedItemLimit::vf07): GObjServiceSet_FindKind5 found an entry.
+    BOOL HasServiceKind5(int nValue29, int nValue30);       // 0x49A460
+    // sub_4AC8D0 (out in eax, player in ecx; sub_4AD4A0, sub_4B0490): the place +0x2284 of the
+    // player (a copy of the place a structure is used from).
+    GOBJ_PLACE* CopyPlace2284(GOBJ_PLACE* pOut);            // 0x4AC8D0
+    // sub_4B26C0 (__fastcall; CGObjPC::vf139, sub_508950): the inventory slot of a stack of the
+    // item with the code name that takes nCount more, 0xFF when there is none.
+    BYTE FindStackSlotByCodeName(const char* pszCodeName, int nCount); // 0x4B26C0
+    // sub_4B2890 (player in eax, item pushed): the inventory slot for the item: a stack it merges
+    // into completely, else the first empty slot; 0xFF when there is none.
+    BYTE FindSlotForItem(CGItem* pItem);                    // 0x4B2890
+    // The DWORD at +0x2300 written by the 0x6903 packet: CGObjPC::m_dw2300 (GObjPC.h).
+    // sub_4DEE90: the WORD of the 0x7803 request.
+    void SetEnterGameValue(WORD wValue);                    // 0x4DEE90
+    // GObjPC_World.cpp
+    // sub_4DEF00
+    void CloseTradeAndStall();                              // 0x4DEF00
+    // sub_4DEF90
+    void LeaveWorldMembers(BYTE byReason);                  // 0x4DEF90
+    // sub_4DF050 (player in ecx, 4 pushed): closes the connection of the player (reason 4 when
+    // the shard manager or the agent server is gone).
+    void Disconnect(int nReason);                           // 0x4DF050
+    // sub_4DF6B0 (__stdcall): the last step of the world entry.
+    void OnEnteredWorld();                                  // 0x4DF6B0
+    // sub_4E0050
+    int ReleaseCmdSource(BYTE byReason);                    // 0x4E0050
+    // sub_4E00A0 (player in eax): the ID of the agent server the player is connected through.
+    WORD GetAgentServerID();                                // 0x4E00A0
+    const AGENT_CLIENT_CONTEXT* GetClientContext();         // 0x4E00C0
+    // sub_4E00D0
+    BOOL IsClientKind3();                                   // 0x4E00D0
+    // sub_4E00F0
+    void GetSavedPlace(WORD* pwRegion, Vector3* pPos, WORD* pwWorld); // 0x4E00F0
+    // sub_4E0330
+    void SaveDeathPoint();                                  // 0x4E0330
+    // sub_4E0410: moves the player to the position.
+    void SetPosition(const Vector3* pPos, WORD wRegion, DWORD dwWorld); // 0x4E0410
+    // GObjPC_Enter.cpp (CGObjPC::vf391): the siege fortress notices 0x385F.
+    // sub_4E04D0
+    void SendFortressGuildInfo();                           // 0x4E04D0
+    // sub_4E05A0
+    void SendFortressInfoA(DWORD dwFortress);               // 0x4E05A0
+    // sub_4E0680
+    void SendFortressInfoB(DWORD dwFortress);               // 0x4E0680
+    // sub_4E0750
+    void SendFortressInfoC(DWORD dwFortress);               // 0x4E0750
+    // sub_4E08A0 (the player in ebx): the saved return point (region, position, world), region 0
+    // without one.
+    void GetReturnPoint(WORD* pwRegion, Vector3* pPos, DWORD* pdwWorld); // 0x4E08A0
+    // sub_4E0A40
+    // 0x4E0A40
+    static void GetTeleportPoint(const void* pTeleport, WORD* pwRegion, Vector3* pPos,
+                                 WORD* pwWorld);
+    // sub_4E0AB0 (player in eax, cooldown ID in ebx, delay pushed): starts the cooldown.
+    void StartItemCooldown(int nCoolID, float fDelay);      // 0x4E0AB0
+    // GObjPC_State.cpp
+    // sub_4E0C20
+    void SetStateByte12(BYTE byValue);                      // 0x4E0C20
+    // sub_4E0D50
+    void StartState13Job(void* pTarget);                    // 0x4E0D50
+    // sub_4E0DB0
+    void SetStateByte14(BYTE byValue);                      // 0x4E0DB0
+    // GObjPC_Life.cpp
+    // sub_4E1120 (player in edi; CGObjPC::vf212): HP / MP of an empty record, the PK state, the
+    // penalty, the job state and the job of the equipped suit.
+    void InitStates();                                      // 0x4E1120
+    // GObjPC_Inventory.cpp
+    // sub_4E13B0
+    BOOL HasExInventoryQuest();                             // 0x4E13B0
+    // sub_4E1A30 / sub_4E1AD0 (player in eax, the job's data +0x40 in edi; sub_4C8180): the loaded
+    // chest / avatar inventory to the player.
+    BOOL OnChestLoaded(PCData* pData);                      // 0x4E1A30
+    BOOL OnAvatarInventoryLoaded(PCData* pData);            // 0x4E1AD0
+    // sub_4E1B70
+    BOOL SendChest();                                       // 0x4E1B70
+    // sub_4E1CB0
+    BOOL SendGuildChest();                                  // 0x4E1CB0
+    // sub_4E1DF0
+    void OnAttacked(CGObjChar* pAttacker);                  // 0x4E1DF0
+    // GObjPC_PK.cpp
+    // sub_4E1EF0
+    void ClearState2178();                                  // 0x4E1EF0
+    // sub_4E1F60
+    void OnKill(const BYTE* pAttack, CGObjChar* pTarget, CGObjChar* pHit); // 0x4E1F60
+    // sub_4E2200
+    BOOL IsHostileTo(CGObjPC* pA);                          // 0x4E2200
+    // sub_4E2260
+    BYTE GetRelationMask(DWORD* pdwLast);                   // 0x4E2260
+    // sub_4E23E0
+    BOOL CanAttackInRelation(int nRelation, CGObjPC* pB, int nFlag); // 0x4E23E0
+    // sub_4E2570
+    void EraseFromMap2030(DWORD dwGameID);                  // 0x4E2570
+    // sub_4E25C0
+    void OnAttackPC(CGObjChar* pOther, int nFlag);          // 0x4E25C0
+    // sub_4E2730
+    int GetCommonRelation(BYTE byMaskA, BYTE byMaskB, CGObjPC* pB); // 0x4E2730
+    // sub_4E2830
+    void OffsetTrijobExp(int nAmount);                      // 0x4E2830
+    // sub_4E2910
+    void SetStateByte0D(BYTE byValue);                      // 0x4E2910
+    // sub_4E2940
+    void SetPKState(BYTE byValue);                          // 0x4E2940
+    // 0x4E2C30
+    static BOOL RandomizeSpawnPlace(GOBJ_PLACE* pPlace, BYTE byRace, GOBJ_PLACE* pOut, int nFlag);
+    // sub_4E30D0 (player in esi; CGObjPC::vf212, sub_4E4D90, sub_59C4E0, sub_59FD60): the
+    // experience / skill point rates from the level and the highest mastery level.
+    void UpdateExpRates();                                  // 0x4E30D0
+    // sub_4E3BB0 / sub_4E3EB0: the steps of the world entry.
+    void PrepareEnterWorld();                               // 0x4E3BB0
+    void SendEnterWorldData();                              // 0x4E3EB0
+    // GObjPC_Gold.cpp
+    // sub_4E3FB0
+    void SendStatUpdate(BYTE byKind, DWORD dwValue);        // 0x4E3FB0
+    // sub_4E4140
+    void PayGold500000();                                   // 0x4E4140
+    // GObjPC_TrainingCamp.cpp (sub_4E4410 above)
+    // sub_4E4580: GObjPC_4E4580 (GameWorldExtern.h).
+    // sub_4E4170
+    void Sub4E4170();                                       // 0x4E4170
+    // sub_4E41F0
+    // 0x4E41F0
+    void OnGainExpInCamp(int* pnExp, int* pnLeft, int* pnTaken, DWORD* pdwDonor, BYTE byKind);
+    // sub_4E4250
+    void SaveUpExp(int* pnExp);                             // 0x4E4250
+    // sub_4E42B0
+    void TakeDonorBuffPoints(int* pnLeft, int* pnTaken, DWORD* pdwDonor); // 0x4E42B0
+    // sub_4E4340
+    void Sub4E4340();                                       // 0x4E4340
+    // sub_4E4360
+    int Sub4E4360();                                        // 0x4E4360
+    // sub_4E43A0
+    int Sub4E43A0();                                        // 0x4E43A0
+    // sub_4E43E0
+    int Sub4E43E0();                                        // 0x4E43E0
+    // GObjPC_TrainingCamp.cpp: sub_4E4410 (player in esi, kind pushed; CGObjPC::vf391): the camp
+    // buff of
+    // slot 0 of the member (kind 1 while minutes are left, 7 when it expired).
+    void Sub4E4410(BYTE byKind);                            // 0x4E4410
+    // sub_4E4650
+    void PayGold100000();                                   // 0x4E4650
+    // sub_4E4680
+    WORD CheckCreateCamp(DWORD* pdwOut);                    // 0x4E4680
+    // sub_4E4780
+    WORD CheckCampLeaderRequest(DWORD* pdwOut);             // 0x4E4780
+    // sub_4E4800
+    WORD CheckCampInvite(DWORD dwGameID);                   // 0x4E4800
+    // sub_4E4890
+    WORD CheckCampJoin(CGObjPC* pInviter);                  // 0x4E4890
+    // 0x4E4950
+    WORD CheckCampLeaderAction();                           // 0x4E4950
+    // sub_4E4A10
+    WORD CheckCampLeader();                                 // 0x4E4A10
+    // sub_4E4A90
+    WORD CheckCampLeader2();                                // 0x4E4A90
+    // sub_4E4AA0
+    WORD CheckCampApply();                                  // 0x4E4AA0
+    // sub_4E4D90 (__stdcall player, old level, new level; CGObjPC::vf92): the level change.
+    void SetLevel(BYTE byOldLevel, BYTE byLevel);           // 0x4E4D90
+    // sub_4E5940 (player in eax): byte 0x11 of the state block is 1.
+    BOOL IsStateByte11Set();                                // 0x4E5940
+    // +0xA30 of a character, the skill state block (sub_59B300): GObjChar_GetSkillBlock,
+    // GSkillObject.h; its roll (sub_5A1A20) is CGCharSkillBlock::Roll (GObjChar.h).
+    // sub_59B300 (status in eax, block in ebx): CGCharSkillBlock::OnStatus24End.
+    // sub_4E6590 (caster in eax, owner in ecx): the PvP value of a state between two players.
+    static DWORD GetAbnormalPvPValue(CGObjChar* pCaster, CGObjChar* pOwner); // 0x4E6590
+    // sub_4E67B0 (player in esi; CGObjPC::vf306 / vf307): the potion recoveries emptied, the
+    // asynchronous job of type 0 with (6, 6) removed, the DWORD +8 of the state block 0.
+    void ResetOnDie();                                      // 0x4E67B0
+    // sub_4E6820 (player in eax, killer pushed)
+    void TrijobDeathPenalty(CGObjChar* pKiller);            // 0x4E6820
+    // sub_4E6930 (player in eax)
+    int GetDeathDropChance();                               // 0x4E6930
+    // sub_4E6980 (killer in ecx, player pushed)
+    void DeathPenalty(CGObjChar* pKiller);                  // 0x4E6980
+    // sub_4E6D60 (killer in eax, player in ebx)
+    void SiegeDeathPenalty(CGObjChar* pKiller);             // 0x4E6D60
+    // sub_4E6EC0 (player in eax, killer in esi)
+    void ApplyDeathPenalty(CGObjChar* pKiller);             // 0x4E6EC0
+    // sub_4E7210 (slot in dl, repair points in ecx, player in esi, gold pushed; sub_4C7AF0): the
+    // repair of the inventory slot is paid and sent.
+    void ApplyRepair(BYTE bySlot, int nRepair, __int64 nGold); // 0x4E7210
+    // sub_4E7250 (opcode in ecx, player in esi, error pushed): the failure answer to the client.
+    void SendError(WORD wOpcode, WORD wError);              // 0x4E7250
+    // sub_4E72A0 (out in esi, player in edi, ID pushed; the NPC requests 0x511860 .. 0x513190): the
+    // NPC of the ID the player talks to; 1, 0x1C0D when the NPC has no relation to the player, or
+    // the error of the find.
+    WORD FindInteractionNPC(CGObjChar** ppNPC, DWORD dwTargetID); // 0x4E72A0
+    void OnQuerySucceeded(AQ_Base* pJob);                   // 0x4E73D0
+    void OnQueryFailed(AQ_Base* pBase);                     // 0x4E9110
+    // sub_4E9480 (owner ID in eax; player, update pushed; sub_4E73D0): the 0xB034 answer of a
+    // storage update to the player (the storage of the owner: the player's chest for operation 2,
+    // else the inventory of the owner), with the item data, the events and the pet notices of the
+    // operation. Operations 4 / 5 assert.
+    void SendStorageUpdate(DWORD dwOwnerID, STORAGE_UPDATE* pUpdate); // 0x4E9480
+    // sub_4E9AE0 (player in eax, update in edi; sub_4E9480): the currencies of the price block:
+    // the silk amounts (bits 2 / 4 / 0x10), the guild points (bit 8) and the honor points of the
+    // training camp (bit 0x20).
+    void ApplyUpdatePrice(STORAGE_UPDATE* pUpdate);         // 0x4E9AE0
+    // sub_4E9C40 (__stdcall; sub_50F1xx): the equipment moves of an inventory / avatar update:
+    // 0x3038 / 0x3039 to the region, the items put on into pvecEquipped and the items taken off
+    // into pvecUnequipped, the binding options and the job state of a job suit.
+    // 0x4E9C40
+    void OnEquipMoved(STORAGE_UPDATE* pUpdate, std::vector<CGItem*>* pvecEquipped,
+                      std::vector<CGItem*>* pvecUnequipped);
+    // sub_4EA050 (player in esi): the player can start a trade (not in state 0x100 of slot 145,
+    // alive, state block +6 0 and +7 not 1); a trade ID (+0x1CC0) is asserted to be 0.
+    BOOL CanStartTrade();                                   // 0x4EA050
+    // sub_4EA0A0 (trade ID in eax, player in ecx): +0x1CC0 and the trade flag of the inventory
+    // (sub_4B8F50, 1 for a trade ID, 0 for none).
+    void SetTradeID(DWORD dwTradeID);                       // 0x4EA0A0
+    // CGObjCOS +0x1CD8 (also read through a player in sub_4A8200), the owner of a COS:
+    // GObjCOS_GetOwner (LogBuilder.h).
+    // CGObjPC::vf424 / vf425 (0x4ED120 / 0x4ED160, GObjPC.h), the share slots of a player: 425
+    // fills the share of the party for the event ID (TRUE: shared), 424 gets the next member index
+    // of kind 0.
+    // sub_4EA200 (player in esi; GS35): BYTE +0x10 of the party (+0x1CB8, asserted); bit 1 lets the
+    // members pick up the items of each other.
+    BYTE GetPartyFlags();                                   // 0x4EA200
+    // sub_4EA230 (player in esi): the member count of the party of the player (+0x1CB8).
+    int GetPartyMemberCount();                              // 0x4EA230
+    // sub_4EA260 (party in eax, player in ecx): the party (+0x1CB8); byte 7 of the state block is
+    // 2 with a party, 0 without.
+    void SetParty(CParty* pParty);                            // 0x4EA260
+    // sub_4EA280 (player in eax): the ID (+8) of the party of the player (+0x1CB8), 0 without one.
+    DWORD GetPartyID();                                     // 0x4EA280
+    // sub_4EA290 (guild in ecx, player in esi): the guild (+0x1CBC); a changed guild ID goes into
+    // GuildID of the record (the update flag of the table asserted, no dirty bit) and slot 323
+    // gets 0x10.
+    void SetGuild(CGuild* pGuild);                            // 0x4EA290
+    // sub_4EA2F0 (__thiscall; CGObjPC::vf391, the guild parts): the guild of the player (0x30FF) to
+    // the region; nothing without a guild.
+    void SendGuildInfo();                                   // 0x4EA2F0
+    // sub_4EA580 (player in eax): the guild ID of the player's guild member (+0x1CBC), 0 without.
+    DWORD GetGuildID();                                     // 0x4EA580
+    // sub_4EA590 (__thiscall): the player is the master of his guild
+    // (CGuildCommon::IsMemberMaster),
+    // 0 without a guild.
+    BOOL IsGuildMaster();                                   // 0x4EA590
+    // sub_4EA5C0 (__thiscall): the player is the master (+0x0C) of his party.
+    BOOL IsPartyMaster();                                   // 0x4EA5C0
+    // sub_4EA5F0 (player in eax): the ID of the training camp (+0x1CCC), 0 without one.
+    DWORD GetTrainingCampID();                              // 0x4EA5F0
+    // sub_4EA600 (player in esi): HonorPoint of the player's training camp member record, 0
+    // without a camp or a member.
+    DWORD GetHonorPoint();                                  // 0x4EA600
+    // Provided by GS35 .. GS41 (CGObjChar / CGObjPC), GS63, GS74 and the owner of 0xCC387C for
+    // slots 329 / 330.
+    // sub_4EA630 (player in eax): the alliance ID of the player's guild, 0 without.
+    DWORD GetAllianceID();                                  // 0x4EA630
+    // GS45: the slots 306 / 307 / 356 / 357 of the COS classes (0x529xxx / 0x52Cxxx / 0x52Dxxx).
+    // GS35: sub_4EA670 (player in eax): BYTE +0x98 of the guild (+4 of the guild member +0x1CBC),
+    // 0 without a guild member.
+    BYTE GetGuildMercenaryFlags();                          // 0x4EA670
+    // sub_4EA690 (player in eax): sub_4FDC70 of the COS manager (void there: the original returns
+    // what it leaves in eax, 0 here; no caller reads it).
+    int Sub4EA690();                                        // 0x4EA690
+    // sub_4EACA0 (player in eax, amount in edi): the gold of a picked-up gold item.
+    void AddGold(int nAmount);                              // 0x4EACA0
+    // sub_4EAE70 (amount in eax, player in ecx): PKPenaltyPoint offset (0 .. 200000), the murder
+    // state, the penalty job of a murderer and 0x30CD.
+    void OffsetPKPenaltyPoint(int nAmount);                 // 0x4EAE70
+    // sub_4EAFD0 (amount in edx, player in edi, save flag pushed): TotalPK offset (0 .. 15) and
+    // 0x30D3; returns the new value.
+    int OffsetTotalPK(int nAmount, BOOL bSave);             // 0x4EAFD0
+    // sub_4EB080 (player in esi, save flag pushed): TotalPK and PKPenaltyPoint back to 0 and
+    // 0x30D3.
+    void ClearPK(BOOL bSave);                               // 0x4EB080
+    // sub_4EB140 (amount in eax, player in esi, save flag pushed): DailyPK offset (the amount at
+    // most 15, the value 0 .. 15) and 0x30CE.
+    void OffsetDailyPK(int nAmount, BOOL bSave);            // 0x4EB140
+    // sub_4EB200 (player in eax): the day of the local time changed.
+    void OnDayChanged();                                    // 0x4EB200
+    // sub_4EB2C0 (player in ecx, reference object in eax): 1 when the player may summon the COS of
+    // the reference object, otherwise the error code.
+    WORD CanSummonCOS(const RefObjCommon* pRefCOS);         // 0x4EB2C0
+    // sub_4EB2D0 (player in eax): the trijob requirement (1 .. 3 by slots 262 / 263) of an
+    // equipment item; 1 or the error.
+    WORD CheckTrijobEquip(BYTE byKind);                     // 0x4EB2D0
+    // sub_4EB320 (owner in edi, caster in esi): the PvP check of a damage tick.
+    BOOL CanDamageByAbnormal(CGObjChar* pOther, BYTE bIgnoreParty); // 0x4EB320
+    // sub_4EB390 (character in esi, other player pushed): the character is a player and the guild
+    // of the other is hostile to his guild (CGuildCommon slot 7 of the other's guild).
+    static BOOL IsHostileGuild(CGObjChar* pChar, CGObjPC* pOther); // 0x4EB390
+    // sub_4EB3D0 (player in eax): the byte +0x44 of the guild, 0 without a guild.
+    BYTE GetGuildByte44();                                  // 0x4EB3D0
+    // sub_4EB3F0 (player in eax; GS35): FALSE while the DWORD +0x2180 is set; else sets it to 60.
+    BOOL StartSummonDelay();                                // 0x4EB3F0
+    // sub_4EB410 (item in esi; player, out pushed): the cooldown of the item allows its use;
+    // *pnCoolID gets its cooldown ID.
+    BOOL CheckItemCooldown(int* pnCoolID, CGItem* pItem);   // 0x4EB410
+    // sub_4EB590 (player in eax, value in esi): slot 8 (+0x20) of the world context controller
+    // with the value (asserted, 0 without a controller).
+    int CallController8(int nValue);                        // 0x4EB590
+    // sub_4EB620 (player in edi, other in esi): the other is a player whose job is the enemy of
+    // the player's (thief 3 against trader / hunter, trader / hunter 1 / 2 against thief).
+    BOOL IsJobEnemyOf(CGObjChar* pOther);                   // 0x4EB620
+    // The CGObjPC parts (GS35 ..) and the party part (GS67): the kill of an NPC (DistributeExp /
+    // OnDeath of CGObjNPC and CGObjCOS_GoldPet).
+    // sub_4EB6B0 (NPC in ecx, player in esi): the player killed the NPC (a pet too).
+    void OnKillNPC(CGObjChar* pNPC);                        // 0x4EB6B0
+    // sub_4EB860 / sub_4EBA60 (CGObjPC::vf366, sub_4DEF90; GObjPC_TrainingCampBuff.cpp).
+    void NotifyTrainingCampExpBuff(int bForce);             // 0x4EB860
+    void NotifyTrainingCampBuffs(int bForce);               // 0x4EBA60
+    // sub_4EC220 / sub_4EC250 (player in eax; CheckSkillPreEngageCondition_2, sub_5857B0),
+    // AutoReloadMagazine (0x4EC290, player in ebx; sub_5857B0), sub_4EC340 (GObjPC_Equipment.cpp).
+    CGItem* GetAmmo();                                      // 0x4EC220
+    int GetAmmoCount();                                     // 0x4EC250
+    int AutoReloadMagazine(int nUsed);                      // 0x4EC290
+    int ReloadAmmo(CGItem* pAmmo);                          // 0x4EC340
+    // sub_4EC640 (ID in eax, result in ecx, player pushed; sub_4FA430, sub_4FB2C0, sub_5119B0) /
+    // sub_4EC750 (result in eax, player in ecx; sub_4FBDD0, sub_5119B0) / sub_4EC860 (character in
+    // esi; sub_6182A0) (GObjPC_Ride.cpp).
+    BOOL MountCOS(WORD* pwResult, DWORD dwGameID);          // 0x4EC640
+    BOOL DismountCOS(WORD* pwResult);                       // 0x4EC750
+    // sub_4ED910 (__stdcall player; sub_4C8130): the request of interaction 18, 0 on failure.
+    BOOL Sub4ED910();                                       // 0x4ED910
+    // 0x4EDD20
+    BOOL ExchangeGachaItem(BOOL bWin, BYTE bySlot, DWORD dwRefItemID, WORD wCount,
+                           const RefGachaItemSetRow* pReward);
+    void SendGachaNotice(CGItem* pItem, const BYTE* pRequest); // 0x4EDF80
+    // sub_4EE090 / sub_4EE1D0 (__thiscall player, request pushed; handlers of the request table),
+    // sub_4F0940 (the amounts in eax / edx / ecx, player in esi, flag pushed; sub_4E73D0,
+    // sub_4E9AE0, sub_618930) (GObjPC_Shard.cpp). sub_4F0750 is GameExtern.h's
+    // CGObjPC::OnShardMsgAA00.
+    void RelayRequestB02E(CMsg* pMsg);                      // 0x4EE090
+    void RelayRequestB030(CMsg* pMsg);                      // 0x4EE1D0
+    // sub_4EF3B0 (player in eax, type out in ecx): the type of the equipment set the player wears;
+    // FALSE without one.
+    BOOL GetEquipSetType(BYTE* pbyType);                    // 0x4EF3B0
+    // sub_4EF450 (HP in ecx, MP in eax, flag in edx, player pushed): CPotionRecovery::Add of the
+    // player.
+    void AddPotionRecovery(int nHP, int nMP, BOOL bOverTime); // 0x4EF450
+    // sub_4EF8B0 (__stdcall; sub_4ED910, sub_4EDD20) / sub_4EDF80 (capsule in eax, player in edi,
+    // request pushed; sub_4E73D0) (GObjPC_Gacha.cpp). sub_4ED910 / sub_4EDD20 are
+    // CGObjPC::Sub4ED910
+    // / CGObjPC::ExchangeGachaItem (GObjNPCNPC.h).
+    BOOL SaveMutatedItem(BYTE bySlot, BYTE byFlags, DWORD dw28, WORD w50, DWORD dw54); // 0x4EF8B0
+    // GS35: sub_4EFA00 (inventory in esi): the changed item of the slot to the player (byMask
+    // selects
+    // the field: 0x20 the item, 0x40 the COS state byte, 0x80 the remaining seconds).
+    // 0x4EFA00
+    int SendItemChange(CPCInventory* /*pInventory*/, BYTE bySlot, BYTE byMask, BYTE byValue,
+                       DWORD dwValue);
+    // GS35 / GS36 (CGObjPC): the experience rate of the pets of a player is CGObjPC::m_fDropRate
+    // (+0x2280); sub_4EFD10 (pet in eax, reference object in ebx, owner pushed): the pet becomes
+    // the
+    // reference object (1: done). The kill calls sub_4EB6B0 / sub_4EA230 / slot 420 / sub_5BCA60
+    // are declared in GObjNPC.h (CGObjPC::OnKillNPC, CGObjPC::GetPartyMemberCount: +0.03 of the
+    // experience bonus for each member above 1, CGObjPC::GainKillExp, CParty::ShareKillExp).
+    static WORD MutateCOS(CGObjCOS* pCOS, const BYTE* pRefObj, CGObjChar* pOwner); // 0x4EFD10
+    // sub_4F0040 (object in eax, player pushed) / sub_4F00F0 (reference object in ecx, player in
+    // ebx)
+    // (sub_593F50), sub_4F0210 (__stdcall; sub_5829D0) (GObjPC_Transform.cpp). sub_4EFD10 is
+    // CGObjPC::MutateCOS (GObjCOS_GoldPet.h), DB_Update_CHAR is GItemExpendable.h's.
+    BOOL TransformToObject(CGObjChar* pObj);                // 0x4F0040
+    void TransformToRef(const RefObjCommon* pRef);          // 0x4F00F0
+    void EndTransform();                                    // 0x4F0210
+    void ShowTalkMenu(DWORD dwCount, GOBJ_TALK_MENU_ITEM* pItems); // 0x4F0420
+    // sub_4F0540 (player in eax; CGObjPC::vf214, sub_4F0420, sub_5107C0; GObjPC_Talk.cpp).
+    // sub_4F0420
+    // is CGObjPC::ShowTalkMenu (GObjChar.h).
+    void ClearTalkMenu();                                   // 0x4F0540
+    // sub_4F0750 (packet in eax, player in ecx): the 0xAA00 request of the shard manager.
+    void OnShardMsgAA00(CMsg* pMsg);                        // 0x4F0750
+    void SetSilk(int nSilk0, int nSilk1, int nSilk2, int nSend); // 0x4F0940
+    // sub_4F0E80 (player in eax; sub_4E3BB0), sub_4F14C0 (player in eax; CUsedItemLimit::vf07),
+    // sub_4F14D0 (player in eax; CGObjPC::vf394), sub_4F1550 (player in eax; CGObjPC::vf365),
+    // sub_4F1560 (player in esi; CGObjPC::vf367) (GObjPC_CharState.cpp). sub_4F0F00 / 0x4F0F20 are
+    // FleaMarket.h's GObjPC_4F0F00 / CGObjPC::SetField21D4.
+    void SerializeClientConfig();                           // 0x4F0E80
+    // sub_4F0E90 (__thiscall player, team pushed; sub_4F0C90), sub_4F1130 (player in edi, result
+    // pushed; sub_58D480) (GObjPC_Cmd.cpp). sub_4F0A00 / sub_4F0C90 / sub_4F10D0 are FleaMarket.h's
+    // GObjPC_4F0A00, GameServerExtern.h's GObjChar_4F0C90 and GCharAutoCommandActor.h's
+    // GObjChar_CanUseStructure.
+    void SetFreeBattleTeam(BYTE byTeam);                    // 0x4F0E90
+    // Obj::SetField_0x21D4 (0x4F0F20, player in eax, value in ecx)
+    void SetField21D4(DWORD dwValue);                       // 0x4F0F20
+    void CheckSiegeWeaponAuthority(WORD* pwResult);         // 0x4F1130
+    GOBJ_SERVICE_ENTRY* FindKind10Service();                // 0x4F14C0
+    BOOL IsMap2030Total1();                                 // 0x4F14D0
+    void CheckAvatarRentalItems();                          // 0x4F1550
+    void SendLocalTime();                                   // 0x4F1560
+    // sub_4F1DA0 (player in ecx; CGObjPC::vf214, sub_4E73D0, sub_4E9110, sub_4E9480, sub_617360,
+    // sub_617950, sub_618FE0): the token map emptied.
+    void ReleaseTokens();                                   // 0x4F1DA0
+    // sub_4F1EE0 (player in ecx, update in edx, kind pushed; sub_618930): the price of the kind
+    // (the value nKind of the price block of the update) is taken from the stacks of the kind in
+    // their order; one sub-update 0x0F per stack used goes into the update.
+    void PayWithTokens(STORAGE_UPDATE* pUpdate, int nKind); // 0x4F1EE0
+    // OptLvGroupOp::ctor (0x4F2250, __stdcall; CGObjPC::vf212): the seven operations into
+    // m_vecAlchemyMeritOp in group order (Rarity, OptLv, ATTR, three AlchemyMeritOp, Class); a
+    // failed allocation is stored as NULL. 1.
+    BOOL CreateAlchemyMeritOps();                           // 0x4F2250
+    // sub_4F23C0 (player in edi; CGObjPC::vf214): every operation freed, the vector emptied.
+    void DeleteAlchemyMeritOps();                           // 0x4F23C0
+    // sub_4F2640 (__stdcall; sub_50B4E0): the alchemy merit of an item: the merits of the groups
+    // (but 2 and 5), the attribute merits weighed by the variance, the magic parameters weighed by
+    // group 4, the sum looked up in the table of group 5. 0 for an item that cannot be traded or
+    // has no category.
+    float CalcAlchemyMerit(CGItem* pItem);                  // 0x4F2640
+    // sub_4F2A80 (player in ecx, code name in eax): registers the item in the collection book.
+    BOOL RegisterCollectionBookItem(const char* pszCodeName); // 0x4F2A80
+    // sub_4F2B10 (player in eax; GObjPC_TailHelpers.cpp): the days added to open market goods paid
+    // with cash (0xA3 / 0xA4 / 0xA8 logs).
+    int GetService11Days();                                 // 0x4F2B10
+    // sub_4F2B50 (__stdcall): the teleport request 0x705A of a player (answer 0xB05A).
+    void OnTeleportRequest(CMsg* pMsg);                     // 0x4F2B50
+    // sub_506740 (__stdcall; CGObjPC::vf415): runs the stored request (kinds 3 .. 8); answers
+    // 0xB150 / 0xB151 / 0x34A8.
+    void ExecuteMakeStuff();                                // 0x506740
+    // sub_506E20 (player in ecx): the 0x7150 request (answer 0xB150): byte 2 starts a request of
+    // the kind that follows, anything else cancels a running one.
+    void OnReinforceReq(CMsg* pMsg);                        // 0x506E20
+    // sub_506EE0 (player in ecx): the 0x7151 request (answer 0xB151), the same way.
+    void OnStoneEnchantReq(CMsg* pMsg);                     // 0x506EE0
+    // sub_506FA0 (player in ecx): the 0x716A socket request: 1 cancels, 2 an insertion, 3 / 4 a
+    // new socket or an erased stone (by the kind byte).
+    void OnSocketReq(CMsg* pMsg);                           // 0x506FA0
+    // sub_5070C0 (__stdcall): a new socket (kind 8) or an erased socket stone (kind 10), run at
+    // once.
+    void SocketMakeOrErase(BYTE byKind, CMsg* pMsg);        // 0x5070C0
+    // sub_507420 (packet in ebx; player, kind pushed): stores a socket stone insertion (kind 9).
+    void PrepareSocketInsert(BYTE byKind, CMsg* pMsg);      // 0x507420
+    // sub_5076A0 (__stdcall; CGObjPC::vf415): runs the stored socket stone insertion (kind 9);
+    // answers 0xB16A.
+    void ExecuteSocketInsert();                             // 0x5076A0
+    // sub_507910 (player in ecx): the 0x34A8 avatar enchant request (kind 7).
+    void OnAvatarEnchantReq(CMsg* pMsg);                    // 0x507910
+    // sub_5079C0 (player in ecx): the 0x34AA request: an NPC blesses an avatar item.
+    void OnBlessAvatarItemReq(CMsg* pMsg);                  // 0x5079C0
+    // sub_507CF0 (__stdcall): stores a make-stuff request of the kind (the item count, then the
+    // inventory slots).
+    void PrepareMakeStuff(BYTE byKind, CMsg* pMsg);         // 0x507CF0
+    // sub_50A100 (player in ecx): the 0x7155 request: byte 2 starts a job of the kind that follows
+    // (unless one is active), anything else cancels (answer 0xB155 {1, 1}).
+    void OnMakeStuffReq(CMsg* pMsg);                        // 0x50A100
+    // sub_50A1B0 (__stdcall; sub_50A100): the request of the kind is checked, stored and its first
+    // step run.
+    void StartMakeStuff(BYTE byKind, CMsg* pMsg);           // 0x50A1B0
+    // sub_50A460 (player in edi; CGObjPC::vf415): the next step of the stored job.
+    void ContinueMakeStuff();                               // 0x50A460
+    // sub_50C160 (__stdcall): the 0x7157 request: the equipment resolution (answer 0xB157 {1}).
+    void OnResolveEquipReq(CMsg* pMsg);                     // 0x50C160
+    // sub_50EF70 (GS41): logs the player out of the world (bSave 0 from the 0x7804 request).
+    void Logout(BOOL bSave);                                // 0x50EF70
+    // sub_50EFF0 (GObjPC_Msg.cpp): the 0x7005 logout request (answer 0xB005).
+    void OnLogoutReq(CMsg* pMsg);                           // 0x50EFF0
+    void ApplyEquipChanges(STORAGE_UPDATE* pUpdate, WORD* pwResult); // 0x50F1F0
+    // sub_50FAF0 (__thiscall player): the first target of another player is selected (0xB045).
+    void OnSelectTargetOfReq(CMsg* pMsg);                   // 0x50FAF0
+    // sub_50FE50 (__thiscall player): an object is selected through the world controller (slot 13).
+    void OnWorldSelectReq(CMsg* pMsg);                      // 0x50FE50
+    // sub_50FEE0 (__thiscall player): the resurrection option of a dead player.
+    void OnResurrectReq(CMsg* pMsg);                        // 0x50FEE0
+    // sub_510250 (__thiscall player): the interaction request of an NPC (answer 0xB046).
+    void OnNPCTalkReq(CMsg* pMsg);                          // 0x510250
+    // sub_510660 (__thiscall player): the close request of an NPC talk.
+    void OnCloseNPCReq(CMsg* pMsg);                         // 0x510660
+    // sub_5107C0 (__thiscall player; CGObjPC::vf85 / vf163): the menu ends (the talk menu items
+    // go).
+    void TerminateMenuReq();                                // 0x5107C0
+    // sub_510980 (__thiscall player; "PC::UseItem"): the use of an inventory item (0xB04C).
+    void OnUseItemReq(CMsg* pMsg);                          // 0x510980
+    // sub_5112F0 / sub_5113B0 (__thiscall player): one stat point into strength (0xB050) /
+    // intellect (0xB051).
+    void OnStrPointReq(CMsg* /*pMsg*/);                     // 0x5112F0
+    void OnIntPointReq(CMsg* /*pMsg*/);                     // 0x5113B0
+    // GS34 (GObjPCState.h): CGObjPC::SendStatUpdate (sub_4E3FB0), CGObjPC::Sub4E4170,
+    // CGObjPC::UpdateExpRates (sub_4E30D0), CGObjPC::SetStateByte0D (sub_4E2910),
+    // CGObjPC::Sub4E4360 /
+    // _Sub4E43E0 / _Sub4E43A0, CGObjPC::OnGainExpInCamp (sub_4E41F0). GS38: sub_4FC960 / sub_4FCB00
+    // are CGObjPC_COSManager::RefreshCartInventory / ShareExpWithGoldPet.
+    // sub_511470 (strength points in eax, player in ebx, intellect points pushed;
+    // GObjPC_StatPoints.cpp): the stat points are invested; 1 on success.
+    int InvestStatPoints(int nStr, int nInt);               // 0x511470
+    // sub_511570 (player in ecx): the gacha request of an NPC (answer 0xB118 on an error).
+    void OnGachaReq(CMsg* pMsg);                            // 0x511570
+    // sub_5115E0 (player in ecx): interaction 18 of an NPC (answer 0xB119 on an error).
+    void OnInteraction18Req(CMsg* pMsg);                    // 0x5115E0
+    // sub_511640 / sub_511730 (__thiscall player): the two service requests (0xB15F / 0xB160).
+    void OnServiceUseReq(CMsg* pMsg);                       // 0x511640
+    void OnServiceUse2Req(CMsg* pMsg);                      // 0x511730
+    // sub_511800 (__thiscall player): the item mall shop of an ID (0xB121 on an error).
+    void OnSilkmallShopReq(CMsg* pMsg);                     // 0x511800
+    // sub_511860 (ID in eax, player in edi; sub_5118A0): the NPC of the ID for a player's request;
+    // 1, its error or 3 when it does not offer interaction 1.
+    WORD FindTradeNPC(DWORD dwTargetID);                    // 0x511860
+    // sub_5118A0 (__thiscall player): the buy back request (0xB168 on an error).
+    void OnBuyBackReq(CMsg* pMsg);                          // 0x5118A0
+    // sub_511910 (__thiscall player): the chest request of an NPC (0xB03C on an error).
+    void OnChestReq(CMsg* pMsg);                            // 0x511910
+    // sub_5119B0 (player in ecx): mounting / dismounting a COS (answer 0xB0CB on an error).
+    void OnMountReq(CMsg* pMsg);                            // 0x5119B0
+    // sub_511A60 (__thiscall player): a pet goes back into its item (0xB116 on an error).
+    void OnCOSStoreReq(CMsg* pMsg);                         // 0x511A60
+    // sub_511BB0 (__thiscall player): the name of a COS (0xB117 on an error).
+    void OnCOSRenameReq(CMsg* pMsg);                        // 0x511BB0
+    // sub_511D10 (__thiscall player): the option of a gold / silk pet (0xB420).
+    void OnPetOptionReq(CMsg* pMsg);                        // 0x511D10
+    // sub_511DE0 (player in ecx): a command for the player's COS of the ID.
+    WORD OnCOSCommandReq(CMsg* pMsg);                       // 0x511DE0
+    // sub_511E00 (__thiscall player): the release of a COS (0xB0C6).
+    void OnCOSReleaseReq(CMsg* pMsg);                       // 0x511E00
+    // NoOp_4 (0x511EF0; player in ecx, data in edi; CGItemCOSSummoner::vf304): the pet data goes to
+    // the COS manager (CGObjPC_COSManager::AddPetData).
+    BOOL AddPetData(CharData* pData);                       // 0x511EF0
+    // GObjPC_Requests.cpp: PC::RelaseCOS (0x511F00; reason block in eax, flag in cl, edx, player in
+    // esi, the game ID
+    // of the COS pushed): the COS of the player is released.
+    void ReleaseCOS(DWORD* pdwReason, BYTE byFlag, DWORD dwArg, DWORD dwCOSGameID); // 0x511F00
+    // sub_511F40 (__thiscall player): the cart is sold to an NPC (0xB0C7).
+    void OnCOSSellReq(CMsg* pMsg);                          // 0x511F40
+    // sub_5120F0 / sub_5122B0 / sub_512540 / sub_512C20 / sub_512E70 / sub_513190 (__thiscall
+    // player): join a job (0xB0E1), leave it (0xB0E2), the nick name (0xB0E3), the ranking
+    // (0xB0E4), the reward (0xB0E5) and the old jobs (0xB0E6).
+    void OnTrijobJoinReq(CMsg* pMsg);                       // 0x5120F0
+    void OnTrijobLeaveReq(CMsg* pMsg);                      // 0x5122B0
+    void OnTrijobNickNameReq(CMsg* pMsg);                   // 0x512540
+    void OnTrijobRankingReq(CMsg* pMsg);                    // 0x512C20
+    void OnTrijobRewardReq(CMsg* pMsg);                     // 0x512E70
+    void OnTrijobOldDataReq(CMsg* pMsg);                    // 0x513190
+    // sub_513250 (__thiscall player): the repair requests 0x703E / 0x703F (0xB03E / 0xB03F).
+    void OnRepairReq(CMsg* pMsg);                           // 0x513250
+    // sub_513410 (__thiscall player): the NPC becomes the designated return point (0xB059).
+    void OnDesignateReq(CMsg* pMsg);                        // 0x513410
+    // sub_513590 (__thiscall player; a handler of the message table): the teleport request of a
+    // player whose target is handled by the shard manager: the world / instance DWORD of the target
+    // and the JID go with the whole request to the shard manager (0x7CE6 kind 4); errors 0xB05A.
+    void OnTeleportRelayReq(CMsg* pMsg);                    // 0x513590
+    // Part 42 (GObjPC_Teleport.cpp as well):
+    // sub_513A70 (player in ebx, link pushed; CGObjPC::vf309, sub_4F2B50): the restrictions of the
+    // link for the player (RestrictBindMethod 0: the first failing one is returned; 1 asserts and
+    // returns 2); the items of the restrictions 5 are taken from the inventory. 1 when they pass,
+    // else the error code.
+    WORD CheckTeleportLink(const RefTeleLink* pLink);       // 0x513A70
+    // sub_513EA0 (__thiscall player, request unused): the running teleport is cancelled unless its
+    // target is AJ_TARGET_SLOT183; 0xB05B 6 when the player does not teleport.
+    void OnTeleportCancelReq(CMsg* /*pMsg*/);               // 0x513EA0
+    // sub_513F20 (GObjPC_Shard.cpp; text, player): the GM command log of the player.
+    void LogGMCommand(const std::string* pText);            // 0x513F20
+    // sub_513F90 (player in esi; sub_5143B0): the player may found a party (1 or the error).
+    WORD CheckPartyMaster();                                // 0x513F90
+    // sub_514010 (inviter in eax, target in esi; sub_5143B0, sub_514560): the target may be invited
+    // (in a battle arena only into his own team).
+    WORD CheckPartyInvitee(CGObjPC* pTarget);               // 0x514010
+    // sub_514170 / sub_514260 / sub_5142C0 / sub_514300 (player in esi; CPartyManager sub_5BF4D0 /
+    // sub_5BF500 / sub_5BF530 / sub_5BF570): the party matching checks: a new entry, the master of
+    // an entry, an entry, the join of a matching party.
+    WORD CheckPartyMatchingForm();                          // 0x514170
+    WORD CheckPartyMatchingMaster();                        // 0x514260
+    WORD CheckPartyMatchingEntry();                         // 0x5142C0
+    WORD CheckPartyMatchingJoin();                          // 0x514300
+    // Request handlers (__thiscall player, request pushed; the player's message table):
+    // sub_5143B0: a party with the target is founded (target ID, party type; 0xB060).
+    void OnPartyCreateReq(CMsg* pMsg);                      // 0x5143B0
+    // sub_5144E0 (player in esi, mode pushed; sub_4DEF90): the player leaves his party (mode 3, 1
+    // for the leave reason 4).
+    void LeaveParty(int nMode);                             // 0x5144E0
+    // sub_514560: the target is invited into the party (0xB062).
+    void OnPartyInviteReq(CMsg* pMsg);                      // 0x514560
+    // sub_5146D0: the master kicks the member of the JID (no answer).
+    void OnPartyKickReq(CMsg* pMsg);                        // 0x5146D0
+    // sub_514860 / sub_5148B0: two party matching requests handled by the party manager (0xB06C /
+    // 0xB06D on a refusal).
+    void OnPartyMatchingReqA(CMsg* pMsg);                   // 0x514860
+    void OnPartyMatchingReqB(CMsg* pMsg);                   // 0x5148B0
+    // sub_514900: a party matching request relayed to the shard manager (0xBC00 / 0xB06D); a player
+    // without a party adds his member info when the request's BYTE is 1.
+    void OnPartyMatchingRelayReq(CMsg* pMsg);               // 0x514900
+    // sub_514B20 (player in eax, out pushed; sub_514CE0): the player may found a guild; a running
+    // guild penalty (timed job 2 / 1) gives 0x4C3C with its seconds left in *pdwPenalty.
+    WORD CheckGuildCreate(DWORD* pdwPenalty);               // 0x514B20
+    // sub_514C40 (target in esi, inviter pushed; sub_514F10): the target may join the guild.
+    WORD CheckGuildInvitee(CGObjPC* pInviter);              // 0x514C40
+    // sub_514CE0: a guild is founded at a guild NPC (the penalty answer {2, 0x4C3C, seconds};
+    // 0xB0F0).
+    void OnGuildCreateReq(CMsg* pMsg);                      // 0x514CE0
+    // sub_514F10: a player is invited into the guild (0xB0F3).
+    void OnGuildInviteReq(CMsg* pMsg);                      // 0x514F10
+    // sub_515070: the player leaves his guild (0xB0F2; the master gets no answer).
+    void OnGuildLeaveReq(CMsg* pMsg);                       // 0x515070
+    // sub_5151D0: a member of the name is kicked (0xB0F4).
+    void OnGuildKickReq(CMsg* pMsg);                        // 0x5151D0
+    // sub_515340: the master disbands the guild (0xB0F1; the checks before the NPC answer 0xB0F4).
+    void OnGuildDisbandReq(CMsg* pMsg);                     // 0x515340
+    // sub_515490 (error in ax; sub_515820, sub_5158F0, sub_526910, sub_526A50, sub_526E20): the
+    // result of a trade step ends the trade (2, 3, 5, 0x1811, 0x181B, 0x181C, 0x181F, 0x1820,
+    // 0x1823, 0x1825, 0x1841).
+    static BOOL IsTradeCloseError(WORD wError);             // 0x515490
+    // sub_5154E0: a trade with the target player (closer than 320; a running trade with another
+    // player is cancelled first; 0xB081).
+    void OnTradeReq(CMsg* pMsg);                            // 0x5154E0
+    // sub_515820 / sub_5158F0: the confirm (0xB082) and the exchange (0xB083) of the trade.
+    void OnTradeConfirmReq(CMsg* pMsg);                     // 0x515820
+    void OnTradeExchangeReq(CMsg* pMsg);                    // 0x5158F0
+    // sub_5159C0 (also sub_5154E0 with a message of its own): the trade is cancelled (0x182C;
+    // 0xB084).
+    void OnTradeCancelReq(CMsg* pMsg);                      // 0x5159C0
+    // sub_515AB0: the mastery request (DWORD mastery ID, BYTE); the relations hear 0x20 when the
+    // skill block took it (no answer here).
+    void OnMasteryReq(CMsg* pMsg);                          // 0x515AB0
+    // sub_515B30: the berserk request (kind 1 starts it with a full gauge; 0xB0A7 on a refusal).
+    void OnBerserkReq(CMsg* pMsg);                          // 0x515B30
+    // sub_515D10 (player in eax; sub_515F10, sub_516270): slot 7 of the world context controller
+    // (asserted FALSE without one): a stall may be opened or visited here.
+    BOOL IsFMarketAllowed();                                // 0x515D10
+    // sub_515D40 (player in ecx): the player owns his stall (+0x1CC4 set, state block +6 == 4 and
+    // the owner of the stall).
+    BOOL IsFMarketOwner();                                  // 0x515D40
+    // sub_515D70 (owner in ecx, visitor in edi; sub_516270): CFleaMarket::CanEnter of the stall of
+    // the owner, 3 when he does not own one.
+    WORD CanEnterFMarket(CGObjPC* pVisitor);                // 0x515D70
+    // sub_515DA0 (error in eax, player in esi; sub_4DEF00): the owner closes his stall (the manager
+    // closes it with the error; the log 0x47 with the kind of the reason).
+    void CloseOwnFMarket(WORD wError);                      // 0x515DA0
+    // sub_515E90 (stall in eax, owner flag in ecx, player in edi): the stall of the player
+    // (+0x1CC4) and the state block +6 (4 owner, 2 visitor, 0 none); the inventory of an owner is
+    // protected from the penalty drop while the stall is open.
+    void SetFMarket(CFleaMarket* pMarket, BOOL bOwner);     // 0x515E90
+    // sub_515EE0 (player in eax; sub_4DEF00): a visitor (or the owner) leaves the stall.
+    void LeaveFMarket();                                    // 0x515EE0
+    // Request handlers (__thiscall player, request pushed; the player's message table):
+    // sub_515F10 the stall opens (0xB0B1), sub_5161B0 a change of the owner (0xB0BA, the answer
+    // goes to every participant), sub_516270 a visitor enters the stall of the target (0xB0B3),
+    // sub_5164C0 a visitor leaves (0xB0B5; a player who is no visitor is disconnected).
+    void OnFMarketOpenReq(CMsg* pMsg);                      // 0x515F10
+    void OnFMarketChangeReq(CMsg* pMsg);                    // 0x5161B0
+    // sub_516250 (__stdcall request): the request is skipped (a handler of the message table).
+    void OnSkippedReq(CMsg* pMsg);                          // 0x516250
+    void OnFMarketEnterReq(CMsg* pMsg);                     // 0x516270
+    void OnFMarketLeaveReq(CMsg* /*pMsg*/);                 // 0x5164C0
+    // sub_516670 (__thiscall player): the menu entry chosen in the talk with the target NPC.
+    void OnTalkMenuSelectReq(CMsg* pMsg);                   // 0x516670
+    // sub_5167D0 (player, request): the quest of the ID to the quest manager (sub_571B80).
+    void OnQuestReq5167D0(CMsg* pMsg);                      // 0x5167D0
+    // sub_516870 (__thiscall player): QuestData1 bits of the QEVENT_GUIDE quest (0xB1EA).
+    void OnEventGuideReq(CMsg* pMsg);                       // 0x516870
+    // sub_5169D0 / sub_516BB0: the skill restoration items (the item's RefObjID, a DWORD, a BYTE;
+    // 0xB202 / 0xB203 {2, error} unless the skill block posted the job).
+    void OnSkillRestoreReq(CMsg* pMsg);                     // 0x5169D0
+    void OnSkillRestore2Req(CMsg* pMsg);                    // 0x516BB0
+    // sub_516DA0 / sub_516EA0 / sub_5170B0 / sub_517250 / sub_517300 / sub_5173E0 / sub_517600:
+    // the guild requests answered with 0xB0FA / 0xB0F9 (two names) / 0xB0FB (a target) / 0xB0FD (a
+    // guild ID) / 0xB103 / 0xB104 (pairs) / 0xB105.
+    void OnGuildReqB0FA(CMsg* pMsg);                        // 0x516DA0
+    void OnGuildReqB0F9(CMsg* pMsg);                        // 0x516EA0
+    void OnGuildReqB0FB(CMsg* pMsg);                        // 0x5170B0
+    void OnGuildReqB0FD(CMsg* pMsg);                        // 0x517250
+    void OnGuildReqB103(CMsg* pMsg);                        // 0x517300
+    void OnGuildReqB104(CMsg* pMsg);                        // 0x5173E0
+    void OnGuildReqB105(CMsg* pMsg);                        // 0x517600
+    // sub_517730: a vote of the guild through the vote manager (0xB107).
+    void OnGuildVoteReq(CMsg* pMsg);                        // 0x517730
+    // sub_5178B0 / sub_517980: 0xB250 / 0xB251 at a guild NPC.
+    void OnGuildReqB250(CMsg* pMsg);                        // 0x5178B0
+    void OnGuildReqB251(CMsg* pMsg);                        // 0x517980
+    // sub_517A50: the guild storage at a guild NPC for the member that holds the guild lock
+    // (CGObjNPCNPC::OnAvatarStorageRequest; 0xB252).
+    void OnGuildStorageReq(CMsg* pMsg);                     // 0x517A50
+    // sub_517B70 / sub_517CC0 / sub_517D60 / sub_517E30: 0xB256 (DWORD, text) / 0xB258 (DWORD) /
+    // 0xB259 (NPC, BYTE) / 0xB0FF (DWORD, BYTE).
+    void OnGuildReqB256(CMsg* pMsg);                        // 0x517B70
+    void OnGuildReqB258(CMsg* pMsg);                        // 0x517CC0
+    void OnGuildReqB259(CMsg* pMsg);                        // 0x517D60
+    void OnGuildReqB0FF(CMsg* pMsg);                        // 0x517E30
+    // sub_517E90: the guild data at a guild NPC ({1, the guild}; 0xB501).
+    void OnGuildInfoReq(CMsg* pMsg);                        // 0x517E90
+    // sub_517F90 / sub_5180B0: 0xB302 (a name) / 0xB304 (a DWORD).
+    void OnMessengerReqB302(CMsg* pMsg);                    // 0x517F90
+    void OnMessengerReqB304(CMsg* pMsg);                    // 0x5180B0
+    // sub_518120: two names through the name check (the first refused: 2, the second: 0x6410;
+    // 0xB309).
+    void OnMessengerReqB309(CMsg* pMsg);                    // 0x518120
+    // sub_518330: a mail to the members of the guild (kind 1: the listed names that are members,
+    // guild level 3; kind 2: every listed name, guild level 4); a name or text the check refuses
+    // ends the request without an answer (0xB30C).
+    void OnGuildMailReq(CMsg* pMsg);                        // 0x518330
+    // sub_518780 / sub_5187D0: 0xB308 / 0xB30A (a BYTE).
+    void OnMessengerReqB308(CMsg* pMsg);                    // 0x518780
+    void OnMessengerReqB30A(CMsg* pMsg);                    // 0x5187D0
+    // sub_518820: a guild war against the guild of the name (0xB110).
+    void OnGuildWarReq(CMsg* pMsg);                         // 0x518820
+    // sub_5189A0 / sub_518A80: 0xB114 / 0xB113 at a guild NPC.
+    void OnGuildReqB114(CMsg* pMsg);                        // 0x5189A0
+    void OnGuildReqB113(CMsg* pMsg);                        // 0x518A80
+    // sub_518B50 (__thiscall player, request pushed): the auto invest request (BYTE setting).
+    void OnAutoInvestReq(CMsg* pMsg);                       // 0x518B50
+    // sub_518B80 (player in eax, auto invest byte pushed; sub_4E4D90, sub_518B50): the auto invest
+    // setting of the record (AutoInvestExp; bit 0 only up to MaxLevel 19), told to the region as
+    // 0xB402 {GameID, setting}; nothing when it is refused or unchanged.
+    void SetAutoInvest(BYTE byAutoInvest);                  // 0x518B80
+    // sub_518C20 (__thiscall player, request pushed; CGObjPC::vf358; GObjPC_Requests.cpp): the
+    // 0x7158 request of the client configuration (ClientConfig.h).
+    void OnClientConfigRequest(CMsg* pMsg);                 // 0x518C20
+    // sub_518CD0 (__thiscall player): two BYTEs of the request go to the shard manager as 0x711B
+    // {JID, GameID, BYTE, BYTE}; no answer.
+    void RelayRequest711B(CMsg* pMsg);                      // 0x518CD0
+    // sub_518DB0 (__thiscall player): the whisper block list (kind 1 add, 2 remove, a name; 0xB30D
+    // {kind, result}; no answer when the block list posted the job).
+    void OnWhisperBlockReq(CMsg* pMsg);                     // 0x518DB0
+    // sub_518FD0: a camp is founded at an NPC with interaction 3 (0xB470; the refusal 0x681C
+    // carries the DWORD of the check: {2, 0x681C, DWORD}).
+    void OnCampCreateReq(CMsg* pMsg);                       // 0x518FD0
+    // sub_519120: the leader request 0xB471 (the refusal 0x681D carries the DWORD of the check).
+    void OnCampReqB471(CMsg* pMsg);                         // 0x519120
+    // sub_519230: the leader invites the player of the game ID (0xB472; a level up to 39 joins as
+    // a trainee, up to 59 as a mentor).
+    void OnCampInviteReq(CMsg* pMsg);                       // 0x519230
+    // sub_5193A0: the leader removes the member of the name (0xB473).
+    void OnCampKickReq(CMsg* pMsg);                         // 0x5193A0
+    // sub_519510: a member leaves the camp (0xB474).
+    void OnCampLeaveReq(CMsg* pMsg);                        // 0x519510
+    // sub_519600: a member graduates (0xB475; a trainee rates with a BYTE index 0 .. 4).
+    void OnCampGraduateReq(CMsg* pMsg);                     // 0x519600
+    // sub_519770: the leader graduates the member of the name (0xB476).
+    void OnCampGraduateMemberReq(CMsg* pMsg);               // 0x519770
+    // sub_519900: the leader sends two names (0xB477; a name taken in the shard database ends the
+    // request without an answer).
+    void OnCampReqB477(CMsg* pMsg);                         // 0x519900
+    // sub_519AD0: the request 0xB478 at an NPC with interaction 3.
+    void OnCampReqB478(CMsg* pMsg);                         // 0x519AD0
+    // sub_519C70 / sub_519CC0: the requests 0xB47D / 0xB47E, read by the manager.
+    void OnCampReqB47D(CMsg* pMsg);                         // 0x519C70
+    void OnCampReqB47E(CMsg* pMsg);                         // 0x519CC0
+    // sub_519D40: a member (not the leader) whose save-up buff runs 60 minutes or more tells the
+    // shard manager 0x7C84 {own name, leader name, RemainBuffPoint}; no answer.
+    void OnCampBuffNoticeReq(CMsg* /*pMsg*/);               // 0x519D40
+    // sub_519E60 (__thiscall player, request pushed): {NPC game ID, kind, ...}: the NPC must offer
+    // the interaction of the kind (23 .. 27, 31, 40; not for the kinds 22 / 23, which take the
+    // game ID itself); a refusal is answered {kind, 2, WORD error} (3 interaction, 5 kind).
+    void OnSiegeNPCReq(CMsg* pMsg);                         // 0x519E60
+    // sub_51A4F0 (player in eax, kind in cl, request in esi; the GM command 32): the jobs 10, 11,
+    // 12
+    // and 21 of the manager without an NPC; 0 for the other kinds.
+    int RunSiegeGMJob(CMsg* pMsg, BYTE byKind);             // 0x51A4F0
+    // sub_51A5B0 (__thiscall player, request pushed): {DWORD}: the player is moved to a random
+    // structure of the fortress (timed job 2 / 5 of 600 seconds); 0xB05D {2, WORD error} on a
+    // refusal (3 no fortress, 2 no structure, 0x7C09 the world, 0x7C08 the timed job runs, or the
+    // result of the manager's check).
+    void OnFortressTeleportReq(CMsg* pMsg);                 // 0x51A5B0
+    // sub_51A7E0 (__thiscall player): a BYTE to the battle arena manager (sub_669350 with the JID
+    // and the request); no answer here.
+    void OnBattleArenaReq(CMsg* pMsg);                      // 0x51A7E0
+    // sub_51A840 (__thiscall player): {kind, BYTE}: the service entry of the kind of the player's
+    // timed job manager gets the BYTE (sub_653560); nothing without one.
+    void OnServiceEntryReq(CMsg* pMsg);                     // 0x51A840
+    // sub_51A8C0 (__thiscall player): {NPC ID}: AQ_ItemQuotation selects the quotation of the NPC
+    // for the player (posted with 0; a failure is logged).
+    void OnItemQuotationReq(CMsg* pMsg);                    // 0x51A8C0
+    // sub_51A960 (__stdcall player, mask; sub_4C8D10): the trijob state 0x34D5 of the mask to the
+    // player.
+    void SendTrijobState(DWORD dwMask);                     // 0x51A960
+    // sub_51AD80 (__thiscall player): the association reputation at an association NPC (0xB4DF).
+    void OnAssociationInfoReq(CMsg* pMsg);                  // 0x51AD80
+    // sub_51B240 (__thiscall player): the two values of both association reputations (0xB4E0).
+    void OnAssociationReputationReq(CMsg* /*pMsg*/);        // 0x51B240
+    // sub_51B370 (__thiscall player): the reward items chosen at the talk NPC (0xB515).
+    void OnRewardSelectReq(CMsg* pMsg);                     // 0x51B370
+    // sub_51B580 (player in eax; the NPC talk kind 35, GObjPC_NPCTalk.cpp): 0x7016 while
+    // GObjPC_4F0A00 (kind 1) refuses; else the motion 4 ends, slot 426 runs and the search starts
+    // (state 9); 1.
+    WORD StartOpenMarketSearch();                           // 0x51B580
+    // sub_51B5D0 (player in esi; sub_4DEF00, sub_4DF050): the open market search of the player
+    // ends.
+    void EndOpenMarketSearch();                             // 0x51B5D0
+    // sub_51B610 (__thiscall player): the search ends (0xB507 {1}).
+    void OnOpenMarketSearchEndReq(CMsg* /*pMsg*/);          // 0x51B610
+    // sub_51B7B0 (__thiscall player, request pushed; GObjPC_FreeBattle.cpp, part 43): {team 0 ..
+    // 5}:
+    // the player joins the free battle team (0x3041 {GameID, 2, 1, 10} to the region while the
+    // state 0x13 job runs) or leaves it with team 0 while the job runs. A refusal is 0xB516 with
+    // 0x8006 (join), 0x8008 (leave), 0x800A (state) or 0x8007 (a job suit is worn).
+    void OnFreeBattleTeamReq(CMsg* pMsg);                   // 0x51B7B0
+    BOOL WearsJobSuit();                                    // 0x51BA00
+    void RefuseFreeBattle(BYTE byTeam, BYTE byCurrentTeam); // 0x51BA30
+    // sub_51BA80 (__thiscall player): an NPC with interaction 38 answers 0xB518 {1}.
+    void OnCallUserNPCReq(CMsg* pMsg);                      // 0x51BA80
+    // sub_51BB70 (__thiscall player): {NPC ID}: the party master (2 members or more) calls the
+    // party: 0x7C00 / 0x7D1B {position, 15.0} to the shard manager (0xB519 on a refusal: 0x1C33
+    // no party, 0x1C34 not the master).
+    void OnPartyCallReq(CMsg* pMsg);                        // 0x51BB70
+    // sub_51BD60 (__thiscall player): {JID}: the party master calls the member of the JID (0xB51A
+    // on a refusal; 0x1C35 the member is in the same world); the log 0xF4.
+    void OnPartyCallMemberReq(CMsg* pMsg);                  // 0x51BD60
+    // sub_51BF10 (GObjPC_Shard.cpp, part 43): the same relay as 0xBC00 / 0xB51A.
+    void RelayRequestB51A(CMsg* pMsg);                      // 0x51BF10
+    // sub_51C050 (__thiscall player): {NPC ID}: the player returns to his saved place (0xB51D {1};
+    // 0x1C36 dead, 0x1C10 with a cart).
+    void OnReturnToSavedPlaceReq(CMsg* pMsg);               // 0x51C050
+    // sub_51DE90 (__thiscall player, request pushed)
+    void OnGMCommandReq(CMsg* pMsg);                        // 0x51DE90
+    // sub_5237B0 (owner in ecx, mode in eax, flag pushed; GObjPC_Trijob.cpp): the trader state of
+    // the owner: on a change 0x30E8 {state}; a player who is no trader any more loses value +0x20.
+    void UpdateTraderState(int nMode, BYTE byFlag);         // 0x5237B0
+    // 0x523960
+    static WORD CheckAlliedStorageMove(CGItem** ppItem, STORAGE_UPDATE* pUpdate,
+                                       CGStorage* pInventory, CGStorage* pPetInventory);
+    WORD AttachJobEquipItem(STORAGE_UPDATE* pUpdate);       // 0x524950
+    WORD DetachJobEquipItem(STORAGE_UPDATE* pUpdate);       // 0x524B20
+    WORD AttachEquipItem(STORAGE_UPDATE* pUpdate);          // 0x524CD0
+    WORD DetachEquipItem(STORAGE_UPDATE* pUpdate);          // 0x5255E0
+    WORD AttachAvatarItem(STORAGE_UPDATE* pUpdate);         // 0x525950
+    WORD DetachAvatarItem(STORAGE_UPDATE* pUpdate);         // 0x525AC0
+    WORD DetachAvatarAttachment(STORAGE_UPDATE* pUpdate);   // 0x525C50
+    WORD SelectPickReceiver(CGItem* pItem, STORAGE_UPDATE* pUpdate); // 0x525DC0
+    // sub_5297E0 (job in bl, player in edi, error pushed; sub_605120): the player may enter the job
+    // mode byJob: *pwError 1 and TRUE; 4 gives 1 and FALSE; else 0x189E (another trijob), 0x189F
+    // (no
+    // nickname: FALSE is the 0 of lstrlenA), 0x18A2 (a PK region), 0x18A0 (in a party or a party
+    // matching).
+    BOOL CanEnterJobMode(BYTE byJob, WORD* pwError);        // 0x5297E0
+    // sub_529880 (player in esi; sub_52CA60 jumps to it for CSiegeWorldContextController::vf07,
+    // sub_604E40): no stall, alive, no trade state and the state byte 7 not 1 / 3.
+    BOOL IsFreeForJobMode();                                // 0x529880
+    int SelectObject(CGObjChar* pObj);                      // 0x52B040
+    // sub_5C6080 (__thiscall on the player; sub_4DEF90): the player's entry in his guild forgets
+    // the
+    // player (member +0x10). The caller ignores eax.
+    // sub_5C6080 (__thiscall on the player): the guild member leaves (sub_4DEF90; sub_5C62E0 before
+    // it is Guild_GatherSkillPoints, GObjPC_Exp.h). Guild.cpp.
+    void GuildSub5C6080();                                  // 0x5C6080
+    // sub_5DEE80 (__thiscall on the player; sub_4DEF90): the player's entry in his camp forgets the
+    // player (member +0x38). The caller ignores eax.
+    // sub_5DEE80 (__thiscall on the player, after the training camp manager is asserted;
+    // TrainingCamp.cpp).
+    void TrainingCampSub5DEE80();                           // 0x5DEE80
+    void* GetBuffC1C();                                     // rewrite helper
+    CInstancePC* GetPCRecord();                             // rewrite helper
+    CGStorage* GetStorage(DWORD dwOffset);                  // rewrite helper
+    void* GetTrijobBlock();                                 // rewrite helper
+    // sub_48B840 (player in esi): CGObjMobile::GetMoveAngle (defined in GObjMobile.cpp); the angle
+    // goes to slot 172.
+    float PrepareWorldEntry();                              // rewrite helper
+    // sub_4A8AD0 (__stdcall): the network messages of the player.
+    void PumpNetMsg();                                      // rewrite helper
+    BYTE& RidingFlag();                                     // rewrite helper
+    // slot 330 (+0x528): summons the COS of the character data for the item.
+    void SummonCOS(CharData* pData, CGItem* pItem, WORD* pwResult); // rewrite helper
+    // slot 329 (+0x524): summons a new COS of the reference object for the item.
+    BOOL SummonNewCOS(const RefObjCommon* pRefCOS, CGItem* pItem, WORD* pwResult); // rewrite helper
+    CMsg* BuildRelay(CMsg* pMsg, DWORD dwFirst);            // rewrite helper
+    DWORD CharID();                                         // rewrite helper
+    BOOL FindCallNPC(CMsg* pMsg, BYTE byInteraction);       // rewrite helper
+    BOOL FindCampNPC(CMsg* pMsg);                           // rewrite helper
+    BOOL FindGuildNPC(CMsg* pMsg, CGObjChar** ppNPC);       // rewrite helper
+    void FinishTradeStep(CMsg* pMsg, WORD wAck, WORD wResult); // rewrite helper
+    CFleaMarket* GetStall();                                // rewrite helper
+    void* GetTransformBuff();                               // rewrite helper
+    CGuildCommon* Guild();                                  // rewrite helper
+    CPCInventory* Inventory();                              // rewrite helper
+    BOOL IsInNoPartyWorld();                                // rewrite helper
+    BOOL IsSlotUsable(int nSlot);                           // rewrite helper
+    BOOL MenuAllowed();                                     // rewrite helper
+    DWORD* MenuContext();                                   // rewrite helper
+    void OnGuildNPCRequest(CMsg* pMsg, const GUILD_NPC_REQUEST& request); // rewrite helper
+    void SendRideState(BYTE byRiding, CGObjChar* pRide);    // rewrite helper
+    void SendTransform();                                   // rewrite helper
+    GOBJ_SERVICE_SET* ServiceSet();                         // rewrite helper
+
     static CChunkAllocatorST<CGObjPC>   s_Pool;                 // 0xCD3A20
 
 public:
@@ -565,10 +1455,10 @@ public:
     __int64                     m_nChestGold;       // +1CA8 the gold of the chest
     DWORD                       m_dw1CB0;           // +1CB0
     DWORD                       m_dw1CB4;           // +1CB4
-    void*                       m_pParty;           // +1CB8 the party (+08 ID, +10 flags)
-    void*                       m_pGuildMember;     // +1CBC the guild member / guild
+    CParty*                     m_pParty;           // +1CB8 the party (+08 ID, +10 flags)
+    CGuild*                     m_pGuildMember;     // +1CBC the guild (CGuild, Guild.h)
     DWORD                       m_dwTradeID;        // +1CC0 0 without a trade
-    void*                       m_pStall;           // +1CC4 the stall (FleaMarket.h)
+    CFleaMarket*                m_pStall;           // +1CC4 the stall (FleaMarket.h)
     DWORD                       m_dw1CC8;           // +1CC8
     CTrainingCampCommon*        m_pTrainingCamp;    // +1CCC
     DWORD                       m_dwPartyMatchingID; // +1CD0
@@ -800,7 +1690,7 @@ class CGObjPC;
 class CGameReferenceData;
 
 // AlchemyMeritOp.cpp: the alchemy merit operations of a player (the vector +0x22B0 of CGObjPC,
-// seven 8-byte objects made by GObjPC_CreateAlchemyMeritOps). Each one reads one value of an
+// seven 8-byte objects made by CGObjPC::CreateAlchemyMeritOps). Each one reads one value of an
 // item (slot 0) and looks the merit of that value up in the merit table of its group (slots 1 /
 // 2, CGameReferenceData). The classes have no destructor slot: the player frees them with
 // operator delete.
@@ -862,7 +1752,7 @@ public:
     // ATTRGroupOp::vf00 (0x4F24E0): the Variance of the item record.
     virtual __int64 GetValue(CGItem* pItem);                                // 0
     // ATTRGroupOp::vf02 (0x4DDB90): always 0 (the variance is weighed per attribute by
-    // GObjPC_CalcAlchemyMerit).
+    // CGObjPC::CalcAlchemyMerit).
     virtual float GetItemMerit(CGItem* pItem) { return 0.0f; }              // 2
 };
 
@@ -879,20 +1769,6 @@ public:
 
 // ---------------------------------------------------------------------------------------------
 // The operations of a player
-
-// OptLvGroupOp::ctor (0x4F2250, __stdcall; CGObjPC::vf212): the seven operations into
-// m_vecAlchemyMeritOp in group order (Rarity, OptLv, ATTR, three AlchemyMeritOp, Class); a
-// failed allocation is stored as NULL. 1.
-BOOL __stdcall GObjPC_CreateAlchemyMeritOps(CGObjPC* pPC);
-
-// sub_4F23C0 (player in edi; CGObjPC::vf214): every operation freed, the vector emptied.
-void GObjPC_DeleteAlchemyMeritOps(CGObjPC* pPC);
-
-// sub_4F2640 (__stdcall; sub_50B4E0): the alchemy merit of an item: the merits of the groups
-// (but 2 and 5), the attribute merits weighed by the variance, the magic parameters weighed by
-// group 4, the sum looked up in the table of group 5. 0 for an item that cannot be traded or
-// has no category.
-float __stdcall GObjPC_CalcAlchemyMerit(CGObjPC* pPC, CGItem* pItem);
 
 // ---------------------------------------------------------------------------------------------
 // Provided by GS107 (CGameReferenceData)
@@ -922,13 +1798,6 @@ class RefObjCommon;
 // ---------------------------------------------------------------------------------------------
 // Defined in GObjPC_Basic.cpp, not declared elsewhere yet
 
-// sub_4E5940 (player in eax): byte 0x11 of the state block is 1.
-BOOL GObjPC_IsStateByte11Set(CGObjPC* pPC);
-
-// sub_4E67B0 (player in esi; CGObjPC::vf306 / vf307): the potion recoveries emptied, the
-// asynchronous job of type 0 with (6, 6) removed, the DWORD +8 of the state block 0.
-void GObjPC_ResetOnDie(CGObjPC* pPC);
-
 // sub_4EAD80 (out in eax, player in ecx): the TypeID of the item in inventory slot 7 (the
 // shield / second hand), 0 without one or for a broken one.
 WORD* GObjChar_GetSlot7TypeID(WORD* pOut, CGObjChar* pChar);
@@ -942,23 +1811,15 @@ WORD* GObjChar_GetArmorTypeID(int nIndex, CGObjChar* pChar, WORD* pOut);
 // one.
 WORD* GObjChar_GetAvatarSlot4TypeID(WORD* pOut, CGObjChar* pChar);
 
-// sub_4EB590 (player in eax, value in esi): slot 8 (+0x20) of the world context controller
-// with the value (asserted, 0 without a controller).
-int GObjPC_CallController8(CGObjPC* pPC, int nValue);
-
 // sub_4E73D0 (job in edx, player in ecx) / sub_4E9110 (job in eax, player pushed): the
 // asynchronous query of the player succeeded / failed (CGObjPC::vf373).
 class AQ_Base;
 
-void GObjPC_OnQuerySucceeded(CGObjPC* pPC, AQ_Base* pJob);
-
-void GObjPC_OnQueryFailed(AQ_Base* pJob, CGObjPC* pPC);
-
 // ---------------------------------------------------------------------------------------------
 // Provided by later parts: what GObjPC_Basic.cpp calls
 
-// GS36 (GObjPC_Calls.h): sub_4EB860 / sub_4EBA60 GObjPC_NotifyTrainingCampExpBuff / _Buffs (the
-// 60 s tick), sub_4F1550 GObjPC_CheckAvatarRentalItems (10 s), sub_4F1560 GObjPC_SendLocalTime
+// GS36 (GObjPC_Calls.h): sub_4EB860 / sub_4EBA60 CGObjPC::NotifyTrainingCampExpBuff / _Buffs (the
+// 60 s tick), sub_4F1550 CGObjPC::CheckAvatarRentalItems (10 s), sub_4F1560 CGObjPC::SendLocalTime
 // (600 s).
 
 // GS38: sub_4FCEF0 / sub_4FCDA0 are CGObjPC_COSManager::CanSummon / ShareGoldExp.
@@ -977,8 +1838,8 @@ void WorldContextController_Slot11(void* pController, CGObjChar* pChar);
 
 void WorldContextController_Slot12(void* pController, CGObjChar* pChar);
 
-// GObjPC_COS.cpp: CGObjPC slots 329 / 330 (the COS summons) and the wrappers GObjPC_SummonNewCOS
-// / GObjPC_SummonCOS (GItemCOSSummoner.h).
+// GObjPC_COS.cpp: CGObjPC slots 329 / 330 (the COS summons) and the wrappers CGObjPC::SummonNewCOS
+// / CGObjPC::SummonCOS (GItemCOSSummoner.h).
 
 class CGItem;
 
@@ -1000,29 +1861,14 @@ struct STORAGE_UPDATE;
 // ---------------------------------------------------------------------------------------------
 // Defined in GObjPC_Death.cpp
 
-// sub_4E6EC0 (player in eax, killer in esi)
-void GObjPC_ApplyDeathPenalty(CGObjPC* pPC, CGObjChar* pKiller);
-
-// sub_4E6820 (player in eax, killer pushed)
-void GObjPC_TrijobDeathPenalty(CGObjPC* pPC, CGObjChar* pKiller);
-
-// sub_4E6930 (player in eax)
-int GObjPC_GetDeathDropChance(CGObjPC* pPC);
-
-// sub_4E6980 (killer in ecx, player pushed)
-void GObjPC_DeathPenalty(CGObjChar* pKiller, CGObjPC* pPC);
-
-// sub_4E6D60 (killer in eax, player in ebx)
-void GObjPC_SiegeDeathPenalty(CGObjChar* pKiller, CGObjPC* pPC);
-
 // ---------------------------------------------------------------------------------------------
 // Provided by later parts: what GObjPC_Death.cpp calls
 
-// GS34: sub_4E2830 GObjPC_OffsetTrijobExp (GObjPCState.h). GS37: sub_4F76E0
+// GS34: sub_4E2830 CGObjPC::OffsetTrijobExp (GObjPCState.h). GS37: sub_4F76E0
 // Msg_WriteStorageUpdate (GObjPC_StorageMsg.h).
 
 // GObjPC_Exp.cpp: CGObjPC slot 92 (OffsetExpPoint), slot 420 (GainKillExp; GObjNPC.h's
-// GObjPC_GainKillExp calls it), sub_4E4D90 and sub_4E4D00 (GObjPC_4E4D00, declared in
+// CGObjPC::GainKillExp calls it), sub_4E4D90 and sub_4E4D00 (GObjPC_4E4D00, declared in
 // GItemExpendableUse.h).
 
 class CGObjPC;
@@ -1044,27 +1890,8 @@ namespace Quest { class CQuestManager; }
 // ---------------------------------------------------------------------------------------------
 // Defined in GObjPC_Exp.cpp
 
-// sub_4E4D90 (__stdcall player, old level, new level; CGObjPC::vf92): the level change.
-void GObjPC_SetLevel(CGObjPC* pPC, BYTE byOldLevel, BYTE byLevel);
-
 // ---------------------------------------------------------------------------------------------
 // Provided by later parts: what GObjPC_Exp.cpp calls
-
-// GS34 (GObjPCState.h): GObjPC_SendStatUpdate (sub_4E3FB0), GObjPC_Sub4E4170,
-// GObjPC_UpdateExpRates (sub_4E30D0), GObjPC_SetStateByte0D (sub_4E2910), GObjPC_Sub4E4360 /
-// _Sub4E43E0 / _Sub4E43A0, GObjPC_OnGainExpInCamp (sub_4E41F0). GS38: sub_4FC960 / sub_4FCB00
-// are CGObjPC_COSManager::RefreshCartInventory / ShareExpWithGoldPet.
-// sub_511470 (strength points in eax, player in ebx, intellect points pushed;
-// GObjPC_StatPoints.cpp): the stat points are invested; 1 on success.
-int GObjPC_InvestStatPoints(int nStr, CGObjPC* pPC, int nInt);
-
-// sub_518B80 (player in eax, auto invest byte pushed; sub_4E4D90, sub_518B50): the auto invest
-// setting of the record (AutoInvestExp; bit 0 only up to MaxLevel 19), told to the region as
-// 0xB402 {GameID, setting}; nothing when it is refused or unchanged.
-void GObjPC_SetAutoInvest(CGObjPC* pPC, BYTE byAutoInvest);
-
-// sub_518B50 (__thiscall player, request pushed): the auto invest request (BYTE setting).
-void GObjPC_OnAutoInvestReq(CGObjPC* pPC, CMsg* pMsg);
 
 // GS57: sub_570CB0 (quest manager, quest ID pushed) QuestMgr_PrepareQuestData (GObjPC_Calls.h):
 // the default quest of a new level.
@@ -1085,8 +1912,8 @@ void __stdcall TrainingCamp_OnMemberChanged(CTrainingCampCommon* pCamp, DWORD dw
 
 
 // GObjPC_Jobs.cpp: CGObjPC slots 157 and 320 and the job helpers of 0x4E7210 .. 0x4E7350.
-// GameDBJob_Post (sub_4E7350) is declared in BuyBackList.h, GObjPC_SendError (sub_4E7250) in
-// GameWorldExtern.h, GObjPC_ApplyRepair (sub_4E7210) in GObjNPCNPC.h.
+// GameDBJob_Post (sub_4E7350) is declared in BuyBackList.h, CGObjPC::SendError (sub_4E7250) in
+// GameWorldExtern.h, CGObjPC::ApplyRepair (sub_4E7210) in GObjNPCNPC.h.
 
 class CGObjChar;
 
@@ -1101,11 +1928,6 @@ struct PC_TRIJOB_BLOCK;
 // ---------------------------------------------------------------------------------------------
 // Defined in GObjPC_Jobs.cpp, not declared elsewhere yet
 
-// sub_4E72A0 (out in esi, player in edi, ID pushed; the NPC requests 0x511860 .. 0x513190): the
-// NPC of the ID the player talks to; 1, 0x1C0D when the NPC has no relation to the player, or
-// the error of the find.
-WORD GObjPC_FindInteractionNPC(CGObjPC* pPC, CGObjChar** ppNPC, DWORD dwTargetID);
-
 // ---------------------------------------------------------------------------------------------
 // Provided by later parts: what GObjPC_Jobs.cpp calls (slot 320)
 
@@ -1118,7 +1940,7 @@ void QuestManager_CollectUpdateQueries(std::list<std::string>* pList,
 // GS80: sub_60E240 (block in ecx, list in edx).
 void TrijobBlock_CollectUpdateQueries(PC_TRIJOB_BLOCK* pBlock, std::list<std::string>* pList);
 
-// GObjPC_Place.cpp: CGObjPC slots 235, 299 and 312. GObjPC_OffsetItemDurability (the body of
+// GObjPC_Place.cpp: CGObjPC slots 235, 299 and 312. CGObjPC::OffsetItemDurability (the body of
 // slot 312) is declared in GItemExpendable.h.
 
 class CInstancePC;
@@ -1132,7 +1954,7 @@ class CInstancePC;
 // (GCharSkillBlock.h).
 
 // GObjPC_Query.cpp: the answers of the asynchronous queries of a player (CGObjPC::vf373 calls
-// GObjPC_OnQuerySucceeded / GObjPC_OnQueryFailed, declared in GObjPC_Basic.h), the storage
+// CGObjPC::OnQuerySucceeded / CGObjPC::OnQueryFailed, declared in GObjPC_Basic.h), the storage
 // update answer they send and the equipment swap of a storage update.
 
 class CGObjPC;
@@ -1160,30 +1982,12 @@ namespace Quest { class CQuestManager; }
 // ---------------------------------------------------------------------------------------------
 // Defined in GObjPC_Query.cpp
 
-// sub_4E9480 (owner ID in eax; player, update pushed; sub_4E73D0): the 0xB034 answer of a
-// storage update to the player (the storage of the owner: the player's chest for operation 2,
-// else the inventory of the owner), with the item data, the events and the pet notices of the
-// operation. Operations 4 / 5 assert.
-void GObjPC_SendStorageUpdate(DWORD dwOwnerID, CGObjPC* pPC, STORAGE_UPDATE* pUpdate);
-
-// sub_4E9AE0 (player in eax, update in edi; sub_4E9480): the currencies of the price block:
-// the silk amounts (bits 2 / 4 / 0x10), the guild points (bit 8) and the honor points of the
-// training camp (bit 0x20).
-void GObjPC_ApplyUpdatePrice(CGObjPC* pPC, STORAGE_UPDATE* pUpdate);
-
-// sub_4E9C40 (__stdcall; sub_50F1xx): the equipment moves of an inventory / avatar update:
-// 0x3038 / 0x3039 to the region, the items put on into pvecEquipped and the items taken off
-// into pvecUnequipped, the binding options and the job state of a job suit.
-void __stdcall GObjPC_OnEquipMoved(CGObjPC* pPC, STORAGE_UPDATE* pUpdate,
-                                   std::vector<CGItem*>* pvecEquipped,
-                                   std::vector<CGItem*>* pvecUnequipped);
-
 // ---------------------------------------------------------------------------------------------
 // Provided by later parts: what GObjPC_Query.cpp calls
 
-// GS36 (GObjPC_Calls.h): sub_4F0940 GObjPC_SetSilk, sub_4EDF80 GObjPC_SendGachaNotice.
+// GS36 (GObjPC_Calls.h): sub_4F0940 CGObjPC::SetSilk, sub_4EDF80 CGObjPC::SendGachaNotice.
 
-// GS37: sub_4F1DA0 GObjPC_ReleaseTokens (GObjPC_Token.h). GS38: sub_4FAF60
+// GS37: sub_4F1DA0 CGObjPC::ReleaseTokens (GObjPC_Token.h). GS38: sub_4FAF60
 // CGObjPC_COSManager::OnCOSJob; sub_418100 Game_OnTraderCart (GObjPC_COSManager.h).
 
 // GS59: sub_5804B0 (manager in eax, quest ID in ecx, player in edi, kind in ebx; player, 5, 0
@@ -1251,67 +2055,10 @@ struct GOBJ_PLACE;
 // asserted); when it does not start, its slot 3 gets the error 2 and the result is FALSE.
 BOOL Trs_Start(transaction* pJob);
 
-// sub_4EA260 (party in eax, player in ecx): the party (+0x1CB8); byte 7 of the state block is
-// 2 with a party, 0 without.
-void GObjPC_SetParty(void* pParty, CGObjPC* pPC);
-
-// sub_4EA290 (guild in ecx, player in esi): the guild (+0x1CBC); a changed guild ID goes into
-// GuildID of the record (the update flag of the table asserted, no dirty bit) and slot 323
-// gets 0x10.
-void GObjPC_SetGuild(void* pGuild, CGObjPC* pPC);
-
-// sub_4EA2F0 (__thiscall; CGObjPC::vf391, the guild parts): the guild of the player (0x30FF) to
-// the region; nothing without a guild.
-void GObjPC_SendGuildInfo(CGObjPC* pPC);
-
-// sub_4EA590 (__thiscall): the player is the master of his guild (CGuildCommon::IsMemberMaster),
-// 0 without a guild.
-BOOL GObjPC_IsGuildMaster(CGObjPC* pPC);
-
-// sub_4EA5C0 (__thiscall): the player is the master (+0x0C) of his party.
-BOOL GObjPC_IsPartyMaster(CGObjPC* pPC);
-
-// sub_4EA5F0 (player in eax): the ID of the training camp (+0x1CCC), 0 without one.
-DWORD GObjPC_GetTrainingCampID(CGObjPC* pPC);
-
-// sub_4EA600 (player in esi): HonorPoint of the player's training camp member record, 0
-// without a camp or a member.
-DWORD GObjPC_GetHonorPoint(CGObjPC* pPC);
-
-// sub_4EA690 (player in eax): sub_4FDC70 of the COS manager (void there: the original returns
-// what it leaves in eax, 0 here; no caller reads it).
-int GObjPC_Sub4EA690(CGObjPC* pPC);
-
-// sub_4EB390 (character in esi, other player pushed): the character is a player and the guild
-// of the other is hostile to his guild (CGuildCommon slot 7 of the other's guild).
-BOOL GObjPC_IsHostileGuild(CGObjChar* pChar, CGObjPC* pOther);
-
-// sub_4EB3D0 (player in eax): the byte +0x44 of the guild, 0 without a guild.
-BYTE GObjPC_GetGuildByte44(CGObjPC* pPC);
-
-// sub_4EB620 (player in edi, other in esi): the other is a player whose job is the enemy of
-// the player's (thief 3 against trader / hunter, trader / hunter 1 / 2 against thief).
-BOOL GObjPC_IsJobEnemyOf(CGObjChar* pPC, CGObjChar* pOther);
-
-// sub_4EAE70 (amount in eax, player in ecx): PKPenaltyPoint offset (0 .. 200000), the murder
-// state, the penalty job of a murderer and 0x30CD.
-void GObjPC_OffsetPKPenaltyPoint(int nAmount, CGObjPC* pPC);
-
-// sub_4EAFD0 (amount in edx, player in edi, save flag pushed): TotalPK offset (0 .. 15) and
-// 0x30D3; returns the new value.
-int GObjPC_OffsetTotalPK(int nAmount, CGObjPC* pPC, BOOL bSave);
-
-// sub_4EB080 (player in esi, save flag pushed): TotalPK and PKPenaltyPoint back to 0 and 0x30D3.
-void GObjPC_ClearPK(CGObjPC* pPC, BOOL bSave);
-
-// sub_4EB140 (amount in eax, player in esi, save flag pushed): DailyPK offset (the amount at
-// most 15, the value 0 .. 15) and 0x30CE.
-void GObjPC_OffsetDailyPK(int nAmount, CGObjPC* pPC, BOOL bSave);
-
 // ---------------------------------------------------------------------------------------------
 // Provided by later parts: what GObjPC_Social.cpp calls
 
-// GS34: sub_4E2940 GObjPC_SetPKState (GObjPCState.h). GS38: sub_4FDC70 is
+// GS34: sub_4E2940 CGObjPC::SetPKState (GObjPCState.h). GS38: sub_4FDC70 is
 // CGObjPC_COSManager::ApplyMercenaryGuildBonus.
 
 // sub_5BC7F0: CParty::ShareGold (Party.h); sub_5B9350 (alliance in esi): CurCrestRev of the
@@ -1375,7 +2122,7 @@ struct PC_BLOCK_22C0;
 
 // GObjPC_TailHelpers.cpp: small helpers the compiler emitted after the members of CGObjPC
 // (0x4F2A80 .. 0x4F8A50): inlined members of other classes, and the collection book calls of
-// the player (CGObjPC slots 207 .. 210 and GObjPC_RegisterCollectionBookItem).
+// the player (CGObjPC slots 207 .. 210 and CGObjPC::RegisterCollectionBookItem).
 
 // The request of an instance world (0x30 bytes): the world and the layer, then the create
 // parameters (CGameWorldMgr::CreateInstanceWorld takes the first DWORD as the key and the
@@ -1442,11 +2189,3 @@ struct STORAGE_UPDATE;
 // one leaves it). NULL without an entry. Another kind is asserted (no item name then).
 std::vector<GOBJPC_TOKEN>* __stdcall GObjPC_GetTokens(CGObjPC* pPC, int nKind, int bRefresh);
 
-// sub_4F1DA0 (player in ecx; CGObjPC::vf214, sub_4E73D0, sub_4E9110, sub_4E9480, sub_617360,
-// sub_617950, sub_618FE0): the token map emptied.
-void GObjPC_ReleaseTokens(CGObjPC* pPC);
-
-// sub_4F1EE0 (player in ecx, update in edx, kind pushed; sub_618930): the price of the kind
-// (the value nKind of the price block of the update) is taken from the stacks of the kind in
-// their order; one sub-update 0x0F per stack used goes into the update.
-void GObjPC_PayWithTokens(CGObjPC* pPC, STORAGE_UPDATE* pUpdate, int nKind);

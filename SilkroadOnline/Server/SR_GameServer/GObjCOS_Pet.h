@@ -134,13 +134,6 @@ C_ASSERT(sizeof(CGObjCOS_GoldPet) == 0x1E10);
 // ---------------------------------------------------------------------------------------------
 // Provided by later parts: what GObjCOS_GoldPet.cpp calls.
 
-// GS35 / GS36 (CGObjPC): the experience rate of the pets of a player is CGObjPC::m_fDropRate
-// (+0x2280); sub_4EFD10 (pet in eax, reference object in ebx, owner pushed): the pet becomes the
-// reference object (1: done). The kill calls sub_4EB6B0 / sub_4EA230 / slot 420 / sub_5BCA60
-// are declared in GObjNPC.h (GObjPC_OnKillNPC, GObjPC_GetPartyMemberCount: +0.03 of the
-// experience bonus for each member above 1, GObjPC_GainKillExp, CParty::ShareKillExp).
-WORD GObjPC_MutateCOS(CGObjCOS* pCOS, const BYTE* pRefObj, CGObjChar* pOwner);
-
 // GObjCOS_SilkPet.cpp: the pick-up pet of the item mall (TypeID 1-2-3, the factory's fourth COS
 // pool): a fixed inventory of 28 slots and a rent end.
 
@@ -244,15 +237,6 @@ C_ASSERT(sizeof(CGObjCOS_Summoned) == 0x1CE0);
 
 // ---------------------------------------------------------------------------------------------
 // Provided by later parts: what the summoned COS classes call.
-
-// GS45: the slots 306 / 307 / 356 / 357 of the COS classes (0x529xxx / 0x52Cxxx / 0x52Dxxx).
-// GS35: sub_4EA670 (player in eax): BYTE +0x98 of the guild (+4 of the guild member +0x1CBC),
-// 0 without a guild member.
-BYTE GObjPC_GetGuildMercenaryFlags(CGObjPC* pPC);
-
-// GObjPC_Requests.cpp: PC::RelaseCOS (0x511F00; reason block in eax, flag in cl, edx, player in esi, the game ID
-// of the COS pushed): the COS of the player is released.
-void PC_ReleaseCOS(DWORD* pdwReason, BYTE byFlag, DWORD dwArg, CGObjPC* pPC, DWORD dwCOSGameID);
 
 // AITacticsState.cpp: sub_540100 (tactics in eax): the ID of the current AI state of the
 // command source (an AI::CTactics).

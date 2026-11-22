@@ -595,14 +595,14 @@ void CGObjChar::PumpCmds()
                 LogPrintf(0x2000001, "It has been detected to abuse trade (char_name: %s)",
                           GetCharName());
             }
-            GObjPC_Disconnect(static_cast<CGObjPC*>(this), 4);
+            (static_cast<CGObjPC*>(this))->Disconnect(4);
         }
     }
 }
 
-void __stdcall GObjPC_PumpNetMsg(CGObjPC* pPC)
+void CGObjPC::PumpNetMsg()
 {
-    ((CGObjChar*)GObj_Cast(pPC))->PumpCmds();
+    ((CGObjChar*)GObj_Cast(this))->PumpCmds();
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -1306,7 +1306,7 @@ void CGObjChar::UpdateStates()
         if (IsMonster() == 1)
             SetLifeState(3, 0xFF, 0.0f);
         else if (IsPC() == 1)
-            GObjPC_Disconnect(static_cast<CGObjPC*>(this), 4);
+            (static_cast<CGObjPC*>(this))->Disconnect(4);
     }
 }
 
@@ -1490,7 +1490,8 @@ void CGObjChar::WriteAvailableInteractions(DWORD dwArg1, CMsg* pMsg)
             // The talk menu items of the NPC (+0x1D24, 12-byte entries).
             std::vector<GOBJ_TALK_MENU_ITEM>& vecMenu = GObjNPC_GetTalkMenu(this);
             DWORD dwCount = (DWORD)vecMenu.size();
-            GObjPC_ShowTalkMenu(dwCount, pPC, &vecMenu.at(0));          // sub_4F0420
+            // sub_4F0420
+            static_cast<CGObjPC*>(pPC)->ShowTalkMenu(dwCount, &vecMenu.at(0));
         }
         RaiseEvent2(11, 0, pPC);
         GObjNPC_Slot400(this, pPC);
@@ -1961,8 +1962,8 @@ WORD GObjChar_FindTarget(DWORD dwTargetID, CGObjChar* pChar, CGObjChar** ppTarge
         {
             if (!GObjPC_GetParty(pTarget))
                 return 0;
-            DWORD dwTargetParty = GObjPC_GetPartyID(pTarget);
-            if (GObjPC_GetPartyID(pChar) != dwTargetParty)
+            DWORD dwTargetParty = static_cast<CGObjPC*>(pTarget)->GetPartyID();
+            if (static_cast<CGObjPC*>(pChar)->GetPartyID() != dwTargetParty)
                 return 0;
         }
     }
@@ -2157,8 +2158,7 @@ BOOL GObjChar_CanPickItem(DWORD dwItemID, CGObjChar* pChar, WORD* pwResult, floa
         *pwResult = 0x1812;
         return FALSE;
     }
-    DWORD dwOwnerParty = GObjPC_GetPartyID(pPickOwner);
-    if (GObjPC_GetPartyID(pPicker) != dwOwnerParty || !(GObjPC_GetPartyFlags(pPicker) & 2))
+    DWORD dwOwnerParty = static_cast<CGObjPC*>(pPickOwner)->GetPartyID();
     {
         *pwResult = 0x1812;
         return FALSE;

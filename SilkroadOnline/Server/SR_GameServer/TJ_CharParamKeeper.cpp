@@ -16,7 +16,7 @@
 #include "SR_GameServer/AsyncQuery.h"          // AQ_BrutalQuery
 #include "SR_GameServer/AsyncQuery_TimedJob.h"          // TimedJob_GetRecordID
 #include "SR_GameServer/GameServerExtern.h"
-#include "SR_GameServer/GameWorldExtern.h"     // GObjPC_Disconnect
+#include "SR_GameServer/GameWorldExtern.h"     // CGObjPC::Disconnect
 #include "SR_GameServer/ZoeZoeRnd.h"
 #include "SR_GameServer/GObjCOS.h"
 #include "SR_GameServer/GObjPC.h"

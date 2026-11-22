@@ -35,7 +35,8 @@ struct sTargetHitResult;
 // GObjChar.cpp: the character (CGObjChar), the base of the players, the NPCs, the monsters, the
 // COS and the siege objects: HP / MP, the motion and body states, the scheduler, the command
 // source, the class link, the share of the party and the helpers of its parts.
-// GObjChar_Recover (GObjExtern.h), GObjPC_PumpNetMsg (GameExtern.h) and GObjChar_GetRestrictState ..
+// GObjChar_Recover (GObjExtern.h), CGObjPC::PumpNetMsg (GameExtern.h) and GObjChar_GetRestrictState
+// ..
 // GObjChar_IsStatus6State (GMsgFilter.h) are defined in GObjChar.cpp.
 
 // The pointers to members of CGObjChar (scheduler callbacks) are 8 bytes (two bases).
@@ -485,14 +486,6 @@ class CSiegeFortressMgr;
 class CDBTable;
 class CDBRecord;
 
-// CGObjCOS +0x1CD8 (also read through a player in sub_4A8200), the owner of a COS:
-// GObjCOS_GetOwner (LogBuilder.h).
-// CGObjPC::vf424 / vf425 (0x4ED120 / 0x4ED160, GObjPC.h), the share slots of a player: 425
-// fills the share of the party for the event ID (TRUE: shared), 424 gets the next member index
-// of kind 0.
-// sub_4EA200 (player in esi; GS35): BYTE +0x10 of the party (+0x1CB8, asserted); bit 1 lets the
-// members pick up the items of each other.
-BYTE GObjPC_GetPartyFlags(CGObjChar* pPC);
 // GS59: sub_580110 / sub_580120 (manager in eax) jump to slot 1 / slot 4 of the object +0x3C of
 // the quest manager with the arguments of the caller: the event IDs of the object / the IDs
 // of kind 53.
@@ -512,13 +505,12 @@ inline CGObjChar* GObjPC_GetRide(CGObjChar* pPC)
 // bFixedSpeed / fWalkSpeed / fRunSpeed, +0x1CA0 (set when a talk starts, slot 227) m_bTalking
 // (GObjPC.h).
 // j_STL_tree_Xiter_56 on +0x1CE8 is CGObjPC_COSManager::GetCart (the cart, NULL without one;
-// its slot 219 is Despawn). sub_4DF050 is GObjPC_Disconnect (GameWorldExtern.h).
+// its slot 219 is Despawn). sub_4DF050 is CGObjPC::Disconnect (GameWorldExtern.h).
 // sub_4F0420 (count in eax, player in ecx, the items pushed): the talk menu to the player.
 struct GOBJ_TALK_MENU_ITEM
 {
     DWORD   adw[3];
 };
-void GObjPC_ShowTalkMenu(DWORD dwCount, CGObjChar* pPC, GOBJ_TALK_MENU_ITEM* pItems);
 // CGObjNPC (GS37 ..): +0x1D24 the talk menu items, sub_4C93D0 (__stdcall NPC, player),
 // sub_4C95C0 (NPC in eax, out pushed), slot 400 (+0x640).
 inline std::vector<GOBJ_TALK_MENU_ITEM>& GObjNPC_GetTalkMenu(CGObjChar* pNPC)

@@ -97,7 +97,7 @@ int CGObjChar::OnUnhandledMsg(CMsg* pMsg)
         LogPrintf(0x2000001,
                   "unknown packet sender detected!!! will be disconnected (char_name: %s)",
                   GetCharName());
-        GObjPC_Disconnect((CGObjPC*)this, 4);
+        ((CGObjPC*)this)->Disconnect(4);
     }
     return 0;
 }
@@ -596,7 +596,7 @@ int CGObjChar::OnChatRequest(CMsg* pMsg)
         if (IsPC() == 1)
         {
             pMsg->SkipRemaining();
-            GObjPC_Disconnect((CGObjPC*)this, 4);
+            ((CGObjPC*)this)->Disconnect(4);
             return 0;
         }
         break;
@@ -657,7 +657,7 @@ int CGObjChar::OnAutoCommandRequest(CMsg* pMsg)
             BSAssertFail();
         if (!SuspectUserManager_IsLogged(g_pSuspectUserManager, dwJID))
             SuspectUserManager_LogPacket(GetSingleton_CSuspectUserManager(), dwJID, pMsg);
-        GObjPC_Disconnect((CGObjPC*)this, 4);
+        ((CGObjPC*)this)->Disconnect(4);
     }
     pMsg->SkipRemaining();
     return 0;

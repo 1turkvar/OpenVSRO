@@ -8,7 +8,7 @@
 #include "BSNet/Msg.h"
 #include "Common/Framework/MassiveMsg.h"         // g_pBSNet
 #include "SR_GameServer/AgentMsg.h"
-#include "SR_GameServer/FleaMarket.h"              // GObjPC_GetClientContext
+#include "SR_GameServer/FleaMarket.h"              // CGObjPC::GetClientContext
 #include "SR_GameServer/FMarketManager.h"
 #include "EngineCommon/EngineMath.h"                // Vec3_Normalize
 #include "SR_GameServer/GObjRelationMgr.h"
@@ -794,7 +794,7 @@ int CMsgBlock::SendObjectsTo(CGObj* pObj, BYTE byMode)
     CGObjPC* pPC = static_cast<CGObjPC*>(pObj);
     if (byMode == 2)
     {
-        nResult = GObjPC_IsStateByte11Set(pPC);
+        nResult = pPC->IsStateByte11Set();
         if (!nResult || !static_cast<CGObjChar*>(pObj)->m_pCmdSource)
             return nResult;
         nResult = WriteGameIDs(pObj);
@@ -815,7 +815,7 @@ int CMsgBlock::SendObjectsTo(CGObj* pObj, BYTE byMode)
     pMsg->WriteBytes(&byMode, 1);
     pMsg->WriteBytes(&wCount, 2);
     pObj->SendMsgToPeer(pMsg);
-    GObjPC_SendBufferSplit(&g_PCDataBuffer, pPC, 0x3019);
+    pPC->SendBufferSplit(&g_PCDataBuffer, 0x3019);
     pMsg = pObj->AllocMsgForPeer(0x3018);
     if (!pMsg)
         return 0;
@@ -973,7 +973,7 @@ void CMsgBlock::SendToPCs(WORLD_LAYER_OBJS* pLayer, CMsg* pMsg)
         CGObjPC* pPC = it->second;
         if (static_cast<CGObj*>(pPC)->IsPC() != 1)
             BSAssertFail();
-        s_BlockAgentMsg.AddTargetClient(GObjPC_GetClientContext(pPC));
+        s_BlockAgentMsg.AddTargetClient(pPC->GetClientContext());
     }
     s_BlockAgentMsg.Send(pMsg);
 }

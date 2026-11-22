@@ -20,6 +20,7 @@
 #include "SR_GameServer/InstanceItem.h"
 #include "SR_GameServer/AsyncQuery_Storage.h"
 #include "SR_ShardManager/AQBase.h"
+#include "SR_GameServer/GObjPC.h"
 
 // "CLAMP() ==> ..." names the original source file (line 301).
 static const char s_szParamKeeperFile[] =
@@ -108,9 +109,9 @@ WORD InventoryOp_MoveItem(STORAGE_UPDATE* pUpdate, CGStorage* pStorage)
     return 1;
 }
 
-BYTE GObjPC_FindStackSlotByCodeName(const char* pszCodeName, CGObjPC* pPC, int nCount)
+BYTE CGObjPC::FindStackSlotByCodeName(const char* pszCodeName, int nCount)
 {
-    CGStorage* pInventory = GObjPC_GetInventoryStorage(pPC);
+    CGStorage* pInventory = GObjPC_GetInventoryStorage(this);
     int nLast = pInventory->m_nSize;
     int nFirst = Inventory_GetFirstSlot(pInventory);
     BYTE bySlot = 0xFF;
@@ -141,9 +142,9 @@ BYTE GObjPC_FindStackSlotByCodeName(const char* pszCodeName, CGObjPC* pPC, int n
     return 0xFF;
 }
 
-BYTE GObjPC_FindSlotForItem(CGObjPC* pPC, CGItem* pItem)
+BYTE CGObjPC::FindSlotForItem(CGItem* pItem)
 {
-    CGStorage* pInventory = GObjPC_GetInventoryStorage(pPC);
+    CGStorage* pInventory = GObjPC_GetInventoryStorage(this);
     if (!GObj_Cast(pItem)->IsExpendables())
         return GStorage_FindFirstEmptySlot(pInventory, Inventory_GetFirstSlot(pInventory));
 
@@ -197,7 +198,7 @@ WORD InventoryOp_PickItem(CGItem* pItem, CGObjPC* pPC, STORAGE_UPDATE* pUpdate)
     }
     else
     {
-        bySlot = GObjPC_FindSlotForItem(pPC, pItem);
+        bySlot = pPC->FindSlotForItem(pItem);
         if (bySlot == 0xFF)
             return 0x1807;
     }

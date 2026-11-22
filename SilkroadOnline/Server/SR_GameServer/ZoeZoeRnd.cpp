@@ -20,7 +20,7 @@
 #include "ServerCommon/ShardDB.h"
 #include "ServerCommon/TableKeeper.h"         // CDBObjectList_DetachAndClear
 #include "SR_GameServer/AITactics.h"               // AI::CTactics (m_pOwner)
-#include "SR_GameServer/AsyncQuery_CharDataLoader.h"              // GObjPC_GetGuildID
+#include "SR_GameServer/AsyncQuery_CharDataLoader.h"              // CGObjPC::GetGuildID
 #include "SR_GameServer/AsyncQuery_SkillManager.h"
 #include "SR_GameServer/InstanceItem.h"             // GameDBJob_Post, GObjPC_GetRecord
 #include "SR_GameServer/CmdSrcNet.h"
@@ -32,14 +32,14 @@
 #include "SR_GameServer/GameExtern.h"              // GetSingleton_CGameAI, ShardDB_GetConnAt
 #include "EngineCommon/EngineMath.h"                // Region_GetOffset, Vec3_Length
 #include "SR_GameServer/GameServerExtern.h"        // Game_FindObjectByID
-#include "SR_GameServer/GameWorldExtern.h"         // GObjPC_Disconnect
+#include "SR_GameServer/GameWorldExtern.h"         // CGObjPC::Disconnect
 #include "SR_GameServer/GCharAbnormalStatusMgr.h"
-#include "SR_GameServer/GItemExpendable.h"         // GObjPC_RegisterTimedJob
+#include "SR_GameServer/GItemExpendable.h"         // CGObjPC::RegisterTimedJob
 #include "SR_GameServer/GObjChar.h"
 #include "SR_GameServer/GObjCOS.h"
 #include "SR_GameServer/GObjExtern.h"              // GameReferenceData_GetLevelData
 #include "SR_GameServer/GObjPC.h"                  // GObjPC_GetParty
-#include "SR_GameServer/GObjPCState.h"             // GObjPC_UpdateExpRates
+#include "SR_GameServer/GObjPCState.h"             // CGObjPC::UpdateExpRates
 #include "SR_GameServer/GObjSiegeObject.h"
 #include "SR_GameServer/GObjSiegeStruct.h"
 #include "SR_GameServer/GSkillObject.h"
@@ -51,9 +51,9 @@
 #include "SR_GameServer/AINest.h"                  // RefTypeID_IsMobTID4_4
 #include "SR_GameServer/EventHandlers.h"
 #include "SR_GameServer/GItem.h"
-#include "SR_GameServer/GItemEquip.h"              // GObjPC_IsInFreeBattleTeam
+#include "SR_GameServer/GItemEquip.h"              // CGObjPC::IsInFreeBattleTeam
 #include "SR_GameServer/GObjMob.h"                 // CGObjMob::SetSummoned
-#include "SR_GameServer/GObjPC_Calls.h"            // GObjPC_CheckSiegeWeaponAuthority
+#include "SR_GameServer/GObjPC_Calls.h"            // CGObjPC::CheckSiegeWeaponAuthority
 #include "SR_GameServer/Object/GObjPC_MsgHandler.h"
 #include "SR_GameServer/MsgBlockTerrain.h"                // CMsgBlock::GetObjLayerObjs
 #include "SR_GameServer/GObjRelationMgr.h"
@@ -232,7 +232,7 @@ void ReturnDamage(Skill::sTargetHitResult* pHit, Skill::sSingleHitResult* pSingl
 const CSkillData* FindRefSkill(DWORD dwSkillID)
 {
     const CReferenceData::RefSkillMap& skills =
-        reinterpret_cast<CReferenceData*>(GetSingleton_CGameReferenceData())->m_mapSkill;
+        reinterpret_cast<CReferenceData*>GetSingleton_CGameReferenceData()->m_mapSkill;
     CReferenceData::RefSkillMap::const_iterator it = skills.find(dwSkillID);
     return it == skills.end() ? NULL : reinterpret_cast<const CSkillData*>(it->second);
 }
@@ -582,7 +582,7 @@ BOOL CollectTargets(CGObjChar* pCaster, CGObjChar* pExcluded, const CSkillData* 
                         }
                     }
                     else if (pCasterObj->IsPC() && pObj->IsPC()
-                             && GObjPC_IsHostileTo((CGObjPC*)pTarget, (CGObjPC*)pCaster))
+                             && ((CGObjPC*)pTarget)->IsHostileTo((CGObjPC*)pCaster))
                     {
                         continue;
                     }
@@ -602,7 +602,7 @@ BOOL CollectTargets(CGObjChar* pCaster, CGObjChar* pExcluded, const CSkillData* 
                     {
                         bRelA = pCaster->m_SkillBlock.IsAttackableTarget(pTarget);
                         if (pCasterObj->IsPC() && pObj->IsPC()
-                            && !GObjPC_IsHostileTo((CGObjPC*)pTarget, (CGObjPC*)pCaster))
+                            && !((CGObjPC*)pTarget)->IsHostileTo((CGObjPC*)pCaster))
                         {
                             continue;
                         }
@@ -714,7 +714,7 @@ BOOL IsChainCandidate(CGObjChar* pCaster, CGObjChar* pObj, const CSkillData* pSk
             }
         }
         else if (pCasterObj->IsPC() && pObjObj->IsPC()
-                 && GObjPC_IsHostileTo((CGObjPC*)pObj, (CGObjPC*)pCaster))
+                 && ((CGObjPC*)pObj)->IsHostileTo((CGObjPC*)pCaster))
         {
             return FALSE;
         }
@@ -736,7 +736,7 @@ BOOL IsChainCandidate(CGObjChar* pCaster, CGObjChar* pObj, const CSkillData* pSk
         {
             if (!pCasterObj->IsPC() || !pObjObj->IsPC())
                 return TRUE;
-            return GObjPC_IsHostileTo((CGObjPC*)pObj, (CGObjPC*)pCaster) != FALSE;
+            return ((CGObjPC*)pObj)->IsHostileTo((CGObjPC*)pCaster) != FALSE;
         }
         if (bRelA)
             return TRUE;
@@ -848,16 +848,15 @@ WORD CheckPKRelation(CGObjChar* pChar, CGObjChar* pTarget, const CSkillData* pSk
         pOther = COSOwnerOf(pTarget);
     DWORD dwLastSelf;
     DWORD dwLastOther;
-    BYTE byMaskSelf = GObjPC_GetRelationMask((CGObjPC*)pChar, &dwLastSelf);
-    BYTE byMaskOther = GObjPC_GetRelationMask((CGObjPC*)pOther, &dwLastOther);
+    BYTE byMaskSelf = ((CGObjPC*)pChar)->GetRelationMask(&dwLastSelf);
+    BYTE byMaskOther = ((CGObjPC*)pOther)->GetRelationMask(&dwLastOther);
     int nRelation =
-        GObjPC_GetCommonRelation(byMaskSelf, byMaskOther, (CGObjPC*)pChar, (CGObjPC*)pOther);
-    if (GObjPC_GetPartyID(Obj(pOther)) == GObjPC_GetPartyID(Obj(pChar))
-        && GObjPC_GetPartyID(Obj(pOther)))
+        ((CGObjPC*)pChar)->GetCommonRelation(byMaskSelf, byMaskOther, (CGObjPC*)pOther);
+        && static_cast<CGObjPC*>(Obj(pOther))->GetPartyID())
     {
         return 0;
     }
-    if (GObjPC_CanAttackInRelation(nRelation, (CGObjPC*)pChar, (CGObjPC*)pOther, 1))
+    if (((CGObjPC*)pChar)->CanAttackInRelation(nRelation, (CGObjPC*)pOther, 1))
     {
         if (!SkillData_589D20(pSkill))
             return 0x3006;
@@ -2326,7 +2325,7 @@ int SkillActionHandler(int nEvent, CGObjChar* pChar, CSkillAction* pAction)
         if (!nEvent)
         {
             if (pObj->IsPC())
-                GObjPC_Disconnect((CGObjPC*)pChar, 4);
+                ((CGObjPC*)pChar)->Disconnect(4);
             LogPrintf(0x2000001, "Macro Detected! Skill ID: %d, CharName:%s Handler(%d:%d)",
                       SkillRow(SkillAction_GetSkill(pAction))->ID, pObj->GetCharName(),
                       g_dwSkillActionKind, 0);
@@ -2344,7 +2343,7 @@ int SkillActionHandler(int nEvent, CGObjChar* pChar, CSkillAction* pAction)
     }
 NoHandler:
     if (pObj->IsPC())
-        GObjPC_Disconnect((CGObjPC*)pChar, 4);
+        ((CGObjPC*)pChar)->Disconnect(4);
     LogPrintf(0x2000001, "ActionList empty! Action ID: %d, CharName:%s", g_dwSkillActionKind,
               pObj->GetCharName());
     return 2;
@@ -2440,7 +2439,7 @@ DWORD SkillArea_CollectParty(CGObjChar* pCaster, CGObjChar* pExcluded, const CSk
         target.by05 = 100;
         vec.push_back(target);
     }
-    if (!GObjPC_GetPartyID(pCasterObj))
+    if (!static_cast<CGObjPC*>(pCasterObj)->GetPartyID())
         return 0;
     typedef std::list<BYTE*> PartyMemberList;
     PartyMemberList& members = *(PartyMemberList*)(GObjPC_GetParty(pCaster) + 0x14);
@@ -2833,7 +2832,7 @@ WORD SkillArea_CollectTargets(CGObjChar* pCaster, BYTE* pTargetBlock, const CSki
 }
 
 // sub_58CC70 (__cdecl). The target vector is walked with checked iterators (Xinvarg / Xran).
-// The relation part reads the out values of GObjPC_GetRelationMask in the binary's order.
+// The relation part reads the out values of CGObjPC::GetRelationMask in the binary's order.
 WORD Skill_CheckTargets(CGObjChar* pChar, BYTE* pTarget, const CSkillData* pSkill)
 {
     if (!pSkill)
@@ -2959,7 +2958,6 @@ WORD Skill_CheckTargets(CGObjChar* pChar, BYTE* pTarget, const CSkillData* pSkil
                 if ((pReqc[0] & 1) && Obj(pTargetChar)->GetMotionState() != 8)
                     return 0x3006;
                 if ((*(const BYTE*)Ptr(pSkill, SKILLPTR_reqc) & 8)
-                    && GObjPC_GetPartyID(Obj(pChar)) != GObjPC_GetPartyID(Obj(pTargetChar)))
                 {
                     return 0x3006;
                 }
@@ -2972,7 +2970,7 @@ WORD Skill_CheckTargets(CGObjChar* pChar, BYTE* pTarget, const CSkillData* pSkil
                     CGItem* pItem = pTargetChar->GetInventoryItem(8);
                     if (pItem && GObj_Cast(pItem)->IsJobSuit())
                         return 0x3039;
-                    if (GObjPC_IsInFreeBattleTeam((CGObjPC*)pTargetChar))
+                    if (((CGObjPC*)pTargetChar)->IsInFreeBattleTeam())
                         return 0x3039;
                 }
                 if (Ptr(pSkill, SKILLPTR_msch)[1] < (DWORD)Obj(pTargetChar)->GetLevel())
@@ -3171,7 +3169,7 @@ Failed:
         if (k == 2)
             wErrorB = 0x300D;
         else if (byKind == 16)
-            GObjPC_CheckSiegeWeaponAuthority((CGObjPC*)pChar, &wErrorB);
+            ((CGObjPC*)pChar)->CheckSiegeWeaponAuthority(&wErrorB);
     }
     if (!pChar->vf372())
         return 0x300F;
@@ -3211,7 +3209,6 @@ BOOL Skill_IsValidTarget(CGObjChar* pChar, CGObjChar* pTarget, const CSkillData*
     {
         if (!PartyOf(pChar) || !PartyOf(pTarget))
             return FALSE;
-        if (GObjPC_GetPartyID(Obj(pChar)) != GObjPC_GetPartyID(Obj(pTarget)))
             return FALSE;
     }
     return Obj(pTarget)->GetMotionState() != 8 || Ptr(pSkill, SKILLPTR_da);
@@ -3277,7 +3274,7 @@ WORD CheckSkillPreEngageCondition_2(CGObjChar* pChar, BYTE* pTarget, int nKind,
         {
             CGItem* pSuit = pChar->GetInventoryItem(8);
             if ((pSuit && GObj_Cast(pSuit)->IsJobSuit())
-                || GObjPC_IsInFreeBattleTeam((CGObjPC*)pChar))
+                || ((CGObjPC*)pChar)->IsInFreeBattleTeam())
             {
                 return 0x3039;
             }
@@ -3429,7 +3426,7 @@ WORD CheckSkillPreEngageCondition_2(CGObjChar* pChar, BYTE* pTarget, int nKind,
     const DWORD* pCnsm = Ptr(pSkill, SKILLPTR_cnsm);
     if ((nKind & 0x20) && Obj(pChar)->IsPC() && pCnsm)
     {
-        CGItem* pAmmo = GObjPC_GetAmmo((CGObjPC*)pChar);
+        CGItem* pAmmo = ((CGObjPC*)pChar)->GetAmmo();
         if (!pAmmo || !GObj_Cast(pAmmo)->IsBullet())
             return 0x300E;
         WORD wTypeID;
@@ -3437,7 +3434,7 @@ WORD CheckSkillPreEngageCondition_2(CGObjChar* pChar, BYTE* pTarget, int nKind,
             return 0x300E;
         if (pCnsm[1] && (DWORD)(*GObj_Cast(pAmmo)->GetTID(&wTypeID) >> 11) != pCnsm[1])
             return 0x300E;
-        if (GObjPC_GetAmmoCount((CGObjPC*)pChar) <= 0)
+        if (((CGObjPC*)pChar)->GetAmmoCount() <= 0)
             return 0x300E;
     }
 
@@ -4270,14 +4267,14 @@ void SkillEngage_ApplyEffects(CGObjChar* pChar, CSkillAction* pAction)
                 const RefObjCommon* pRef = reinterpret_cast<CReferenceData*>(
                     GetSingleton_CGameReferenceData())->FindRefObj(*(int*)(pTarget + 0x20));
                 if (pRef)
-                    GObjPC_TransformToRef(pRef, (CGObjPC*)pChar);
+                    ((CGObjPC*)pChar)->TransformToRef(pRef);
             }
             break;
         case 2:
             {
                 CGObjChar* pObj = Game_FindObjectByID(*(DWORD*)(pTarget + 0x20));
                 if (pObj && Obj(pObj)->IsPC())
-                    GObjPC_TransformToObject(pObj, (CGObjPC*)pChar);
+                    ((CGObjPC*)pChar)->TransformToObject(pObj);
             }
             break;
         case 5:
@@ -5334,7 +5331,7 @@ const CSkillData* CGCharSkillBlock::FindTopSkillOfGroup(DWORD dwGroupID)
     for (SkillIDVector::iterator it = vecSkill.begin(); it != vecSkill.end(); ++it)
     {
         const CReferenceData::RefSkillMap& skills =
-            reinterpret_cast<CReferenceData*>(GetSingleton_CGameReferenceData())->m_mapSkill;
+            reinterpret_cast<CReferenceData*>GetSingleton_CGameReferenceData()->m_mapSkill;
         CReferenceData::RefSkillMap::const_iterator itSkill = skills.find(*it);
         const RefSkill* pSkill = itSkill == skills.end() ? NULL : itSkill->second;
         // BUG(GS-1310): a learned skill ID the reference data does not know is read through NULL.
@@ -5358,7 +5355,7 @@ void CGCharSkillBlock::RemovePartyLink(CSkillAction* pAction)
 WORD CGCharSkillBlock::CanLearnSkill(DWORD dwSkillID)
 {
     const CReferenceData::RefSkillMap& skills =
-        reinterpret_cast<CReferenceData*>(GetSingleton_CGameReferenceData())->m_mapSkill;
+        reinterpret_cast<CReferenceData*>GetSingleton_CGameReferenceData()->m_mapSkill;
     CReferenceData::RefSkillMap::const_iterator itSkill = skills.find(dwSkillID);
     const RefSkill* pSkill = itSkill == skills.end() ? NULL : itSkill->second;
     if (!pSkill)
@@ -5667,8 +5664,8 @@ BOOL CGCharSkillBlock::IsPartyMember(CGObjChar* pChar)
     // BUG(GS-1331): pChar need not be a player; its +0x1CB8 is read as a party all the same.
     if (!GObjPC_GetParty(pOwner) || !GObjPC_GetParty(pChar))
         return FALSE;
-    DWORD dwPartyID = GObjPC_GetPartyID(GObj_Cast(pOwner));
-    return dwPartyID == GObjPC_GetPartyID(GObj_Cast(pChar));
+    DWORD dwPartyID = static_cast<CGObjPC*>(GObj_Cast(pOwner))->GetPartyID();
+    return dwPartyID == static_cast<CGObjPC*>(GObj_Cast(pChar))->GetPartyID();
 }
 
 // sub_5A1BB0
@@ -5686,7 +5683,7 @@ BOOL CGCharSkillBlock::IsOwnGuildSiegeObject(CGObjChar* pChar)
             return FALSE;
         dwGuildID = ((CGObjSiegeStruct*)pOwner)->GetOwnerGuildID();
     }
-    if (dwGuildID && dwGuildID == GObjPC_GetGuildID((CGObjPC*)pChar))
+    if (dwGuildID && dwGuildID == ((CGObjPC*)pChar)->GetGuildID())
         return TRUE;
     return FALSE;
 }
@@ -6584,7 +6581,7 @@ BOOL CGCharSkillBlock::UseSkill(const CSkillData* pSkill, __int64 nItemSerial, D
     const DWORD* pDura = SkillData_Ptr(pSkill, SKILLPTR_dura);
     if (SkillData_Ptr(pSkill, SKILLPTR_cbuf) && pDura)
     {
-        if (!GObjPC_RegisterTimedJob((CGObjPC*)m_pOwner, 0, SkillData_GetID(pSkill), *pDura / 1000,
+        if (!((CGObjPC*)m_pOwner)->RegisterTimedJob(0, SkillData_GetID(pSkill), *pDura / 1000,
                                      0, 0, 0, 0, 0, nItemSerial, 0))
         {
             return FALSE;
@@ -6971,7 +6968,7 @@ WORD CGCharSkillBlock::WithdrawMastery(DWORD dwFlags, const char* pszCodeName, D
     BYTE byOldLevel = pRecord->Level;
     pRecord->SetColumn(&InstanceSkillMasteryData::Level, byLevel);
     pRecord->ClearAllDirty();
-    GObjPC_UpdateExpRates((CGObjPC*)pOwner);
+    ((CGObjPC*)pOwner)->UpdateExpRates();
     CGObj* pObj = GObj_Cast(pOwner);
     pObj->BackupData(0x20, 0);
     AQ_SkillManager* pJob = AQ_SkillManager::Alloc();
@@ -7176,7 +7173,7 @@ void CGCharSkillBlock::ApplyDamageReturn(Skill::sDamageReturnData* pData)
         {
             if (GObj_Cast(m_pOwner)->IsPC() && GObj_Cast(pSource)->IsPC())
             {
-                if (!GObjPC_CanDamageByAbnormal(m_pOwner, pSource, 1))
+                if (!static_cast<CGObjPC*>(m_pOwner)->CanDamageByAbnormal(pSource, 1))
                     pSource = NULL;
             }
             else if (GObj_Cast(m_pOwner)->IsCOS())
@@ -7351,13 +7348,13 @@ void CGCharSkillBlock::LearnSkill(DWORD dwSkillID)
     {
         LogPrintf(0x2000001, "Skill Learn Abuser!! (CharName : %s, SkillID : %d)",
                   pOwner->GetCharName(), dwSkillID);
-        GObjPC_Disconnect((CGObjPC*)pOwner, 4);
+        ((CGObjPC*)pOwner)->Disconnect(4);
         return;
     }
     if (wResult == 0x3400)
     {
         const CReferenceData::RefSkillMap& skills =
-            reinterpret_cast<CReferenceData*>(GetSingleton_CGameReferenceData())->m_mapSkill;
+            reinterpret_cast<CReferenceData*>GetSingleton_CGameReferenceData()->m_mapSkill;
         const CSkillData* pRefSkill =
             reinterpret_cast<const CSkillData*>(skills.find(dwSkillID)->second);
         DWORD dwPrevID = 0;
@@ -7529,7 +7526,7 @@ int CGCharSkillBlock::RaiseMastery(DWORD dwMasteryID, BYTE byAmount)
         pRecord->SetColumn(&InstanceSkillMasteryData::Level, (BYTE)1);     // sub_5A8BF0
     }
     MasteryRecord(pEntry)->ClearAllDirty();
-    GObjPC_UpdateExpRates((CGObjPC*)m_pOwner);
+    ((CGObjPC*)m_pOwner)->UpdateExpRates();
     pOwner->BackupData(0x20, 0);
     AQ_SkillManager* pJob = AQ_SkillManager::Alloc();
     pJob->Init((CGObjPC*)m_pOwner, 1, (DWORD)MasteryRecord(pEntry)->MasteryID,

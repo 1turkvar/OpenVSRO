@@ -187,8 +187,7 @@ inline const WORD* GObj_GetTID(CGItem* pItem, WORD* pwTypeID)
     return GObj_GetTID((CGObj*)pItem, pwTypeID);
 }
 
-// sub_4FC0C0 (map owner in edi, ID pushed): the pet of a player (+0x1CE8) with the object ID.
-CGObjChar* GObjPC_FindPetByID(BYTE* pPetOwner, DWORD dwObjectID);
+// sub_4FC0C0 (the pet of a player with the object ID): CGObjPC_COSManager::FindCOS.
 
 // slot 1 (+0x04): the reference object ID.
 inline DWORD GObjChar_GetRefID(CGObjChar* pChar)

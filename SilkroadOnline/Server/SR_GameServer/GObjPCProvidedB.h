@@ -58,7 +58,8 @@ extern GAME_DATA_BUFFER g_PCDataBuffer;
 
 // sub_5DCDE0: CTrainingCamp::AttachPC (TrainingCamp.h).
 // sub_5DE820: CTrainingCamp::ReloadMemberBuffs (TrainingCamp.h).
-// 0x5E3A00 (IDA's j_STL_vector_Xran_85) is TrainingCampMember::GetSaveUpBuff (TrainingCampCommon.h).
+// 0x5E3A00 (IDA's j_STL_vector_Xran_85) is TrainingCampMember::GetSaveUpBuff
+// (TrainingCampCommon.h).
 // sub_5E3A20 / 0x5E3AB0: TrainingCampMember::CountDonorBuffs / IsSaveUpBuffType2
 // (TrainingCampCommon.h).
 // sub_5E3900 (member in ecx): the first buff of type 4 with a record from slot 1, NULL without.
@@ -94,8 +95,9 @@ BOOL TrainingCampManager_Sub5E1E50(CTrainingCampManager* pMgr, int nKind, DWORD 
 // sub_656060 (manager in eax; CGObjPC::vf391): CTimedJobManager::Start (TimedJob.h).
 // sub_64BAE0 (CGObjPC::vf391): PC_BLOCK_1F40::OnEnterWorld (CoolTime.h).
 
-// GS35: GObjPC_CallController8 (GObjPC_Basic.h), GObjPC_OffsetTotalPK / _OffsetPKPenaltyPoint
-// / _OffsetDailyPK, GObjPC_IsJobEnemyOf, GObjPC_IsHostileGuild, GObjPC_GetTrainingCampID and the
+// GS35: CGObjPC::CallController8 (GObjPC_Basic.h), CGObjPC::OffsetTotalPK / _OffsetPKPenaltyPoint
+// / _OffsetDailyPK, CGObjPC::IsJobEnemyOf, CGObjPC::IsHostileGuild, CGObjPC::GetTrainingCampID and
+// the
 // flag world / battle arena calls (GObjPC_Social.h).
 
 // ---------------------------------------------------------------------------------------------
@@ -121,7 +123,7 @@ namespace Quest { class CQuestManager; }
 class CManager_D6A9B0;
 // sub_580900 QuestManager_FindQuestByName: GItemExpendableUse.h.
 
-// sub_4F0E80 GObjPC_SerializeClientConfig (GS36, GObjPC_Calls.h).
+// sub_4F0E80 CGObjPC::SerializeClientConfig (GS36, GObjPC_Calls.h).
 
 // sub_6149E0: CManager_D6A9B0::WriteToPCDataStream (Manager_D6A9B0.h).
 // The game server's copy of PackedDateTime_GetLocal (0x4F9320) is declared by

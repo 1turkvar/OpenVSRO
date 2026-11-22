@@ -18,10 +18,7 @@ class CGameWorldMgr;
 // the GM commands a player sends (0x7010, answer 0xB010 {1, command, ...} / {2, error} or
 // {2, command}). Slot 397 decides whether the player may use the command (0x1403 otherwise).
 // Commands about a player who is not on this game server go to the shard manager as 0x7808
-// {0x7010, JID, command, arguments}. The log text of the command goes to GObjPC_LogGMCommand.
-
-// sub_51DE90 (__thiscall player, request pushed)
-void GObjPC_OnGMCommandReq(CGObjPC* pPC, CMsg* pMsg);
+// {0x7010, JID, command, arguments}. The log text of the command goes to CGObjPC::LogGMCommand.
 
 // ---------------------------------------------------------------------------------------------
 // Provided by GS81 (the event daemon manager 0xD6A9AC) and GS77 (the game world manager)

@@ -11,6 +11,7 @@
 #include "SR_GameServer/SkillData.h"
 #include "ServerCommon/ByteStream.h"
 #include "ServerCommon/ReferenceData.h"
+#include "SR_GameServer/GObjPC.h"
 
 CChunkAllocatorST<CGSkillObject> g_SkillObjectPool(NULL, 0, 500, "CGSkillObject");
 
@@ -110,7 +111,7 @@ BOOL CGSkillObject::Initialize(DWORD dwWorldLayer, DWORD dwGameID, CInstanceObj*
 
     // sub_46C1F0: find in the skill map +0x888, NULL for an unknown ID.
     const CReferenceData::RefSkillMap& skills =
-        reinterpret_cast<CReferenceData*>(GetSingleton_CGameReferenceData())->m_mapSkill;
+        reinterpret_cast<CReferenceData*>GetSingleton_CGameReferenceData()->m_mapSkill;
     CReferenceData::RefSkillMap::const_iterator it = skills.find(m_dwSkillID);
     m_pSkill = it == skills.end() ? NULL : (CSkillData*)it->second;
     if (!m_pSkill)
@@ -138,7 +139,7 @@ BOOL CGSkillObject::Initialize(DWORD dwWorldLayer, DWORD dwGameID, CInstanceObj*
     if (!EnterWorld(dwWorldLayer, place, place, 0.0f, 1))
         return FALSE;
     if (GObj_Cast(pSpawn->pCaster)->IsPC())
-        m_dwPartyID = GObjPC_GetPartyID(GObj_Cast(pSpawn->pCaster));
+        m_dwPartyID = static_cast<CGObjPC*>(GObj_Cast(pSpawn->pCaster))->GetPartyID();
     return TRUE;
 }
 

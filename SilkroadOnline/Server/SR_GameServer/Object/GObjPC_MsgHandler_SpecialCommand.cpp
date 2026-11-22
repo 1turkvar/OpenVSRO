@@ -26,7 +26,7 @@
 #include "SR_GameServer/GameWorld.h"
 #include "SR_GameServer/GameWorldExtern.h"
 #include "SR_GameServer/GItemExpendable.h"
-#include "SR_GameServer/GObj.h"                // GObjPC_GetPartyID
+#include "SR_GameServer/GObj.h"                // CGObjPC::GetPartyID
 #include "SR_GameServer/GObjChar.h"
 #include "SR_GameServer/GObjMob.h"             // GetSingleton_D6A9AC
 #include "SR_GameServer/GObjPC.h"
@@ -553,12 +553,12 @@ const DWORD ED_JOB_VERSION = 100;
 
 }  // namespace
 
-void GObjPC_OnGMCommandReq(CGObjPC* pPC, CMsg* pMsg)
+void CGObjPC::OnGMCommandReq(CMsg* pMsg)
 {
     WORD wCommand = pMsg->ReadForwardOnly<WORD>();
-    if (!pPC->vf397(wCommand))
+    if (!vf397(wCommand))
     {
-        GObjPC_SendError(pPC, MSG_GM_COMMAND_ACK, GM_ERROR_NOT_ALLOWED);
+        SendError(MSG_GM_COMMAND_ACK, GM_ERROR_NOT_ALLOWED);
         pMsg->SkipRemaining();
         return;
     }
@@ -566,7 +566,7 @@ void GObjPC_OnGMCommandReq(CGObjPC* pPC, CMsg* pMsg)
     char szLog[GM_LOG_SIZE];
     memset(szLog, 0, sizeof(szLog));
     BOOL bAnswer = TRUE;
-    CMsg* pAck = pPC->AllocMsgForPeer(MSG_GM_COMMAND_ACK);
+    CMsg* pAck = AllocMsgForPeer(MSG_GM_COMMAND_ACK);
     GM_END nEnd = GM_END_SEND;
 
     switch (wCommand)
@@ -600,16 +600,16 @@ void GObjPC_OnGMCommandReq(CGObjPC* pPC, CMsg* pMsg)
         }
         else
         {
-            RelayGMCommandByName(pPC, wCommand, strName);
+            RelayGMCommandByName(this, wCommand, strName);
             bAnswer = FALSE;
         }
         nEnd = GM_END_CHECK;
         break;
     }
     case 2:
-        GObjChar_ReturnToTown(pPC, 0);
+        GObjChar_ReturnToTown(this, 0);
         WriteResult(pAck, 1, wCommand);
-        if (GMFormat(szLog, GM_LOG_SIZE, "MoveToTown: %s", pPC->GetCharName()))
+        if (GMFormat(szLog, GM_LOG_SIZE, "MoveToTown: %s", GetCharName()))
             BSAssertFail();
         break;
     case 3:
@@ -626,7 +626,7 @@ void GObjPC_OnGMCommandReq(CGObjPC* pPC, CMsg* pMsg)
         }
         else
         {
-            RelayGMCommandByName(pPC, wCommand, strName);
+            RelayGMCommandByName(this, wCommand, strName);
             bAnswer = FALSE;
         }
         nEnd = GM_END_CHECK;
@@ -676,7 +676,7 @@ void GObjPC_OnGMCommandReq(CGObjPC* pPC, CMsg* pMsg)
         break;
     }
     case 6:
-        GMSummonMonster(pMsg, pPC, pAck, wCommand, szLog, &cchLog, 0);
+        GMSummonMonster(pMsg, this, pAck, wCommand, szLog, &cchLog, 0);
         break;
     case 7:
     {
@@ -691,7 +691,7 @@ void GObjPC_OnGMCommandReq(CGObjPC* pPC, CMsg* pMsg)
             if (RefObj_TypeIdIsClass0C(wTypeID))
             {
                 BYTE byPlus;
-                GMDropItem(pPC, pRefObj, byCount, &byPlus, NULL, FALSE, 0x2A0);
+                GMDropItem(this, pRefObj, byCount, &byPlus, NULL, FALSE, 0x2A0);
             }
         }
         WriteResult(pAck, 1, wCommand);
@@ -710,7 +710,7 @@ void GObjPC_OnGMCommandReq(CGObjPC* pPC, CMsg* pMsg)
         {
             GOBJ_PLACE place = GObj_Place(pTarget);
             GOBJ_POSITION pos;
-            if (pPC->MoveTo((DWORD*)pTarget->GetWorldID(&pos), place.wRegionID, place.x,
+            if (MoveTo((DWORD*)pTarget->GetWorldID(&pos), place.wRegionID, place.x,
                             place.y, place.z, 2) == 1)
             {
                 WriteResult(pAck, 1, wCommand);
@@ -726,7 +726,7 @@ void GObjPC_OnGMCommandReq(CGObjPC* pPC, CMsg* pMsg)
         }
         else
         {
-            RelayGMCommandByName(pPC, wCommand, strName);
+            RelayGMCommandByName(this, wCommand, strName);
             bAnswer = FALSE;
         }
         nEnd = GM_END_CHECK;
@@ -736,7 +736,7 @@ void GObjPC_OnGMCommandReq(CGObjPC* pPC, CMsg* pMsg)
     {
         // SetGameTime: the hour goes to the shard manager.
         BYTE byHour = pMsg->ReadForwardOnly<BYTE>();
-        CMsg* pRelay = NewGMRelay(pPC, wCommand);
+        CMsg* pRelay = NewGMRelay(this, wCommand);
         pRelay->WriteBytes(&byHour, 1);
         MainProcess_SendToShardManager(pRelay);
         if (GMFormat(szLog, GM_LOG_SIZE, "SetGameTime to %d", byHour))
@@ -745,7 +745,7 @@ void GObjPC_OnGMCommandReq(CGObjPC* pPC, CMsg* pMsg)
         break;
     }
     case 12:
-        GMSummonMonster(pMsg, pPC, pAck, wCommand, szLog, &cchLog, 1);
+        GMSummonMonster(pMsg, this, pAck, wCommand, szLog, &cchLog, 1);
         break;
     case 13:
     {
@@ -755,7 +755,7 @@ void GObjPC_OnGMCommandReq(CGObjPC* pPC, CMsg* pMsg)
         CGObjPC* pTarget = GetSingleton_CGame()->FindPCByName(strName.c_str());
         if (pTarget)
         {
-            GObjPC_Disconnect(pTarget, 4);
+            pTarget->Disconnect(4);
             WriteResult(pAck, 1, wCommand);
             if (GMFormat(szLog, GM_LOG_SIZE, "BanPlayer: %s", strName.c_str()))
                 BSAssertFail();
@@ -768,7 +768,7 @@ void GObjPC_OnGMCommandReq(CGObjPC* pPC, CMsg* pMsg)
     }
     case 14:
     case 15:
-        GMSetBodyMode(pPC, pAck, wCommand, szLog, &cchLog);
+        GMSetBodyMode(this, pAck, wCommand, szLog, &cchLog);
         break;
     case 16:
     {
@@ -788,7 +788,7 @@ void GObjPC_OnGMCommandReq(CGObjPC* pPC, CMsg* pMsg)
             break;
         }
         DWORD dwWorldKey = GameWorld_MakeKey(wWorld, 1);
-        if (pPC->MoveTo(&dwWorldKey, wRegion, pos.x, pos.y, pos.z, 2) == 1)
+        if (MoveTo(&dwWorldKey, wRegion, pos.x, pos.y, pos.z, 2) == 1)
         {
             WriteResult(pAck, 1, wCommand);
             if (GMFormat(szLog, GM_LOG_SIZE, "MoveTo: [%d, (%f, %f, %f)]", wRegion,
@@ -809,7 +809,7 @@ void GObjPC_OnGMCommandReq(CGObjPC* pPC, CMsg* pMsg)
         *pMsg >> strName;
         if (strName.size() && (WORD)strName.size() < 0x14)
         {
-            GOBJ_PLACE place = GObj_Place(pPC);
+            GOBJ_PLACE place = GObj_Place(this);
             DWORD dwWorldLayer = MAKELONG(1, 1);
             if (pMsg->m_wWritePos - pMsg->m_wReadPos)
             {
@@ -820,9 +820,9 @@ void GObjPC_OnGMCommandReq(CGObjPC* pPC, CMsg* pMsg)
             else
             {
                 GOBJ_POSITION pos;
-                dwWorldLayer = *(const DWORD*)pPC->GetWorldID(&pos);
+                dwWorldLayer = *(const DWORD*)GetWorldID(&pos);
             }
-            CMsg* pRelay = NewGMRelay(pPC, wCommand);
+            CMsg* pRelay = NewGMRelay(this, wCommand);
             *pRelay << strName.c_str();
             pRelay->WriteBytes(&place.wRegionID, 2);
             pRelay->WriteBytes(&place.x, 0x0C);
@@ -847,14 +847,14 @@ void GObjPC_OnGMCommandReq(CGObjPC* pPC, CMsg* pMsg)
             CMsg* pRelay = g_pBSNet->AllocMsg(FALSE);
             pRelay->SetOpcode(MSG_SHARD_GM_RELAY);
             DWORD dwGuildID = Guild_GetID((CGuild*)pGuild);
-            DWORD dwJID = pPC->GetJID();
+            DWORD dwJID = GetJID();
             WORD wKind = GM_RELAY_KIND;
             pRelay->WriteBytes(&wKind, 2);
             pRelay->WriteBytes(&dwJID, 4);
             pRelay->WriteBytes(&wCommand, 2);
             pRelay->WriteBytes(&dwGuildID, 4);
-            pRelay->WriteBytes(&GObj_Place(pPC).wRegionID, 2);
-            pRelay->WriteBytes(&GObj_Place(pPC).x, 0x0C);
+            pRelay->WriteBytes(&GObj_Place(this).wRegionID, 2);
+            pRelay->WriteBytes(&GObj_Place(this).x, 0x0C);
             MainProcess_SendToShardManager(pRelay);
             if (GMFormat(szLog, GM_LOG_SIZE, "Recall Guild: %s", strName.c_str()))
                 BSAssertFail();
@@ -873,16 +873,16 @@ void GObjPC_OnGMCommandReq(CGObjPC* pPC, CMsg* pMsg)
         WORD wWorld = pMsg->ReadForwardOnly<WORD>();
         WORD wInstance = pMsg->ReadForwardOnly<WORD>();
         sGameWorldCreateParam param;
-        param.m_dw0 = pPC->GetJID();
+        param.m_dw0 = GetJID();
         param.m_b12 = 1;
         *(DWORD*)&param.m_b4 = 2;
         DWORD dwKey = GameWorld_MakeKey(wWorld, wInstance);
         WORD wResult;
         if (!wInstance)
-            wResult = GetSingleton_CGameWorldMgr()->CreateInstanceWorld(pPC, &dwKey,
+            wResult = GetSingleton_CGameWorldMgr()->CreateInstanceWorld(this, &dwKey,
                                                                         &param);
         else
-            wResult = GetSingleton_CGameWorldMgr()->Sub5F7520(pPC, &dwKey);
+            wResult = GetSingleton_CGameWorldMgr()->Sub5F7520(this, &dwKey);
         BYTE byResult = wResult == 1 ? 1 : 2;
         pAck->WriteBytes(&byResult, 1);
         pAck->WriteBytes(&wCommand, 2);
@@ -904,7 +904,7 @@ void GObjPC_OnGMCommandReq(CGObjPC* pPC, CMsg* pMsg)
         if (pMsg->ReadForwardOnly<BYTE>())
             pMob->SetLifeState(3, 0xFF, 0.0f);
         else
-            pMob->TakeDamage((int)pPC, pMob->GetMaxHP(), 0, 1, 0);
+            pMob->TakeDamage((int)this, pMob->GetMaxHP(), 0, 1, 0);
         GMFormat(szLog, GM_LOG_SIZE, "KillMob: [%s]", strCodeName.c_str());
         break;
     }
@@ -916,7 +916,7 @@ void GObjPC_OnGMCommandReq(CGObjPC* pPC, CMsg* pMsg)
         if (pJob->Read(pMsg))
         {
             GOBJ_POSITION pos;
-            DWORD dwWorldLayer = *(const DWORD*)pPC->GetWorldID(&pos);
+            DWORD dwWorldLayer = *(const DWORD*)GetWorldID(&pos);
             bRegistered = EventDaemonMgr_CheckEventJobValidity(pJob, GetSingleton_D6A9AC(),
                                                                dwWorldLayer);
         }
@@ -949,10 +949,10 @@ void GObjPC_OnGMCommandReq(CGObjPC* pPC, CMsg* pMsg)
     case 28:
     case 29:
     case 30:
-        GMQuestCommand(pPC, pMsg, pAck, s_aQuestCommand[wCommand - 27]);
+        GMQuestCommand(this, pMsg, pAck, s_aQuestCommand[wCommand - 27]);
         break;
     case 31:
-        if (!GMMoveToNPC(pMsg, pAck, pPC, wCommand, &bAnswer))
+        if (!GMMoveToNPC(pMsg, pAck, this, wCommand, &bAnswer))
             return;
         nEnd = GM_END_CHECK;
         break;
@@ -960,13 +960,13 @@ void GObjPC_OnGMCommandReq(CGObjPC* pPC, CMsg* pMsg)
     {
         // The jobs 10, 11, 12 and 21 of the siege fortress manager.
         BYTE byKind = pMsg->ReadForwardOnly<BYTE>();
-        WriteResult(pAck, GObjPC_RunSiegeGMJob(pPC, pMsg, byKind) ? 1 : 2, wCommand);
+        WriteResult(pAck, RunSiegeGMJob(pMsg, byKind) ? 1 : 2, wCommand);
         break;
     }
     case 33:
     {
         BYTE byValue = pMsg->ReadForwardOnly<BYTE>();
-        CMsg* pRelay = NewGMRelay(pPC, wCommand);
+        CMsg* pRelay = NewGMRelay(this, wCommand);
         pRelay->WriteBytes(&byValue, 1);
         MainProcess_SendToShardManager(pRelay);
         WriteResult(pAck, 1, wCommand);
@@ -995,7 +995,7 @@ void GObjPC_OnGMCommandReq(CGObjPC* pPC, CMsg* pMsg)
             break;
         }
         BYTE byPlus;
-        if (!GMDropItem(pPC, pRefObj, byCount, &byPlus, pRent, TRUE, 0x416))
+        if (!GMDropItem(this, pRefObj, byCount, &byPlus, pRent, TRUE, 0x416))
         {
             WriteResult(pAck, 2, wCommand);
             break;
@@ -1049,7 +1049,7 @@ void GObjPC_OnGMCommandReq(CGObjPC* pPC, CMsg* pMsg)
         {
             BYTE byValue;
             *pMsg >> byValue;
-            DWORD dwJID = pPC->GetJID();
+            DWORD dwJID = GetJID();
             pShard->WriteBytes(&dwJID, 4);
             pShard->WriteBytes(&byMode, 1);
             pShard->WriteBytes(&byValue, 1);
@@ -1057,17 +1057,17 @@ void GObjPC_OnGMCommandReq(CGObjPC* pPC, CMsg* pMsg)
             {
                 if (byMode == 1)
                 {
-                    DWORD dwPartyID = GObjPC_GetPartyID(pPC);
+                    DWORD dwPartyID = GetPartyID();
                     pShard->WriteBytes(&dwPartyID, 4);
                 }
                 else if (byMode == 2)
                 {
-                    DWORD dwGuildID = GObjPC_GetGuildID(pPC);
+                    DWORD dwGuildID = GetGuildID();
                     pShard->WriteBytes(&dwGuildID, 4);
                 }
                 else
                 {
-                    BYTE byMaxLevel = pPC->GetMaxLevel();
+                    BYTE byMaxLevel = GetMaxLevel();
                     pShard->WriteBytes(&byMaxLevel, 1);
                 }
             }
@@ -1087,9 +1087,9 @@ void GObjPC_OnGMCommandReq(CGObjPC* pPC, CMsg* pMsg)
         std::string strName;
         *pMsg >> strName;
         GOBJ_POSITION pos;
-        DWORD dwWorldLayer = *(const DWORD*)pPC->GetWorldID(&pos);
+        DWORD dwWorldLayer = *(const DWORD*)GetWorldID(&pos);
         BYTE byResult =
-            GetSingleton_CGameWorldMgr()->Sub5F9A20(&strName, dwWorldLayer, pPC->GetJID()) == 1
+            GetSingleton_CGameWorldMgr()->Sub5F9A20(&strName, dwWorldLayer, GetJID()) == 1
                 ? 1
                 : 2;
         pAck->WriteBytes(&byResult, 1);
@@ -1097,7 +1097,7 @@ void GObjPC_OnGMCommandReq(CGObjPC* pPC, CMsg* pMsg)
         break;
     }
     default:
-        GObjPC_SendError(pPC, MSG_GM_COMMAND_ACK, GM_ERROR_STATE);
+        SendError(MSG_GM_COMMAND_ACK, GM_ERROR_STATE);
         break;
     }
 
@@ -1111,10 +1111,10 @@ void GObjPC_OnGMCommandReq(CGObjPC* pPC, CMsg* pMsg)
             g_pBSNet->ReleaseMsg(pAck);
     }
     if (nEnd == GM_END_SEND)
-        pPC->SendMsgToPeer(pAck);
+        SendMsgToPeer(pAck);
     pMsg->SkipRemaining();
     std::string strLog(szLog, strlen(szLog));
-    GObjPC_LogGMCommand(&strLog, pPC);
+    LogGMCommand(&strLog);
 }
 
 ED_Job::~ED_Job()

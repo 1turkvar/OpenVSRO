@@ -29,6 +29,7 @@
 #include "SR_GameServer/GameExtern.h"
 #include "SR_GameServer/GameWorldExtern.h"
 #include "SR_GameServer/Transaction.h"
+#include "SR_GameServer/GObjPC.h"
 
 namespace
 {
@@ -578,7 +579,7 @@ void COpenMarketMgr::OnSoldItemNotice(CMsg* pMsg, CGObjPC* pPC)
                       "##%s %d## Invalid sold item status! [JID:%d],[PersnalID:%d],[Status:%d]",
                       "COpenMarketMgr::OnRELAY_OPEN_MARKET_SOLD_ITEM_NOTICE", 1568,
                       GObjPC_GetJID(pPC), dwPersnalID, byStatus);
-            GObjPC_Disconnect(pPC, 4);
+            pPC->Disconnect(4);
             return;
         }
         pGoods->SetStatus(byStatus);
@@ -607,7 +608,7 @@ void COpenMarketMgr::UpdateOpenMarketGoods(DWORD dwServiceRefID, DWORD dwJID)
     else
         pAgent->CheckExpired(&list);
     if (!list.empty() && PostAsyncQeury(pPC, &list, OPEN_MARKET_OP_UPDATE, 0) != 1)
-        GObjPC_Disconnect(pPC, 4);
+        pPC->Disconnect(4);
 }
 
 int COpenMarketMgr::GetPriceTier(__int64 nPrice)
@@ -765,7 +766,7 @@ void COpenMarketMgr::WriteGoodsList(CMsg* pMsg, WORD wOpcode, GoodsList* pGoods,
                 CGItem* pItem = GObjChar_GetEquippedItem((CGObjChar*)pPC, pEntry->m_bySlot);
                 if (!pItem)
                 {
-                    GObjPC_Disconnect(pPC, 4);
+                    pPC->Disconnect(4);
                     return;
                 }
                 CMsgStream stream(pMsg);
@@ -778,14 +779,14 @@ void COpenMarketMgr::WriteGoodsList(CMsg* pMsg, WORD wOpcode, GoodsList* pGoods,
         {
             if (pGoods->empty())
             {
-                GObjPC_Disconnect(pPC, 4);
+                pPC->Disconnect(4);
                 return;
             }
             openmarket_goods* pEntry = pGoods->front();
             CGItem* pItem = CreateGoodsItem(pPC, pEntry);
             if (!pItem)
             {
-                GObjPC_Disconnect(pPC, 4);
+                pPC->Disconnect(4);
                 return;
             }
             if (GItem_IsContainerSummonerItem(pItem) == 1 && pEntry->m_listCOS.size())
@@ -859,7 +860,7 @@ void COpenMarketMgr::SendSearchPage(CGObjPC* pPC, BYTE byPage)
     if (!WriteSearchPage(pMsg, GObjPC_GetCharID(pPC), byPage))
     {
         g_pBSNet->ReleaseMsg(pMsg);
-        GObjPC_SendError(pPC, 0xB50C, 0x701B);
+        pPC->SendError(0xB50C, 0x701B);
         return;
     }
     GObjPC_SendClientMsg(pPC, pMsg);
@@ -1009,7 +1010,7 @@ void COpenMarketMgr::AsyncQuerySucceeded(AQ_OpenMarket* pJob)
                 if (!pItem)
                 {
                     g_pBSNet->ReleaseMsg(pMsg);
-                    GObjPC_Disconnect(pPC, 4);
+                    pPC->Disconnect(4);
                     return;
                 }
                 pEntry->m_listItem.clear();
@@ -1019,7 +1020,7 @@ void COpenMarketMgr::AsyncQuerySucceeded(AQ_OpenMarket* pJob)
                     !GStorage_PutItem(pInventory, pEntry->m_bySlot, pItem))
                 {
                     g_pBSNet->ReleaseMsg(pMsg);
-                    GObjPC_Disconnect(pPC, 4);
+                    pPC->Disconnect(4);
                     return;
                 }
             }
@@ -1064,7 +1065,7 @@ void COpenMarketMgr::AsyncQuerySucceeded(AQ_OpenMarket* pJob)
             if (pGoods->empty() || !pGoods->front()->m_listItem.size())
             {
                 g_pBSNet->ReleaseMsg(pMsg);
-                GObjPC_Disconnect(pPC, 4);
+                pPC->Disconnect(4);
                 return;
             }
             openmarket_goods* pEntry = pGoods->front();
@@ -1072,7 +1073,7 @@ void COpenMarketMgr::AsyncQuerySucceeded(AQ_OpenMarket* pJob)
             if (!pItem)
             {
                 g_pBSNet->ReleaseMsg(pMsg);
-                GObjPC_Disconnect(pPC, 4);
+                pPC->Disconnect(4);
                 return;
             }
             pEntry->m_listItem.clear();
@@ -1081,7 +1082,7 @@ void COpenMarketMgr::AsyncQuerySucceeded(AQ_OpenMarket* pJob)
                 !GStorage_PutItem(pInventory, pEntry->m_bySlot, pItem))
             {
                 g_pBSNet->ReleaseMsg(pMsg);
-                GObjPC_Disconnect(pPC, 4);
+                pPC->Disconnect(4);
                 return;
             }
             if (GItem_IsContainerSummonerItem(pItem) == 1 && pEntry->m_listCOS.size())
@@ -1133,7 +1134,7 @@ void COpenMarketMgr::AsyncQuerySucceeded(AQ_OpenMarket* pJob)
                     LogPrintf(0x2000000,
                               "LOADTARGET__OPEN_MARKET_SELECT Create OpenMarket info failed (%d)",
                               2570);
-                    GObjPC_Disconnect(pPC, 4);
+                    pPC->Disconnect(4);
                     return;
                 }
             }
@@ -1163,7 +1164,7 @@ void COpenMarketMgr::AsyncQuerySucceeded(AQ_OpenMarket* pJob)
                 openmarket_goods* pEntry = *it;
                 if (!pEntry)
                 {
-                    GObjPC_Disconnect(pPC, 4);
+                    pPC->Disconnect(4);
                     return;
                 }
                 if (pEntry->Status == 0xFF)
@@ -1203,16 +1204,16 @@ void COpenMarketMgr::AsyncQueryFailed(AQ_OpenMarket* pJob)
     case OPEN_MARKET_OP_CANCLE_2:
     case OPEN_MARKET_OP_CANCLE_3:
     case OPEN_MARKET_OP_UPDATE:
-        GObjPC_Disconnect(pPC, 4);
+        pPC->Disconnect(4);
         break;
     case OPEN_MARKET_OP_SEARCH:
-        GObjPC_SendError(pPC, 0xB50C, 2);
+        pPC->SendError(0xB50C, 2);
         break;
     case OPEN_MARKET_OP_SELECT:
-        GObjPC_SendError(pPC, 0xB50E, 2);
+        pPC->SendError(0xB50E, 2);
         break;
     case OPEN_MARKET_OP_SELECT_ITEMS:
-        GObjPC_SendError(pPC, 0xB506, 2);
+        pPC->SendError(0xB506, 2);
         break;
     case OPEN_MARKET_OP_PURCHASE:
         {
@@ -1226,7 +1227,7 @@ void COpenMarketMgr::AsyncQueryFailed(AQ_OpenMarket* pJob)
                           "\xBF\xA9\xB1\xE2\xBC\xAD \xBB\xB8\xB3\xC4?? AQ OP (%d) : SP RESULT(%d)",
                           "COpenMarketMgr::AsyncQueryFailed", 2768, OPEN_MARKET_OP_PURCHASE,
                           nResult);
-                GObjPC_Disconnect(pPC, 4);
+                pPC->Disconnect(4);
                 break;
             }
             GoodsList* pGoods = &pJob->m_listGoods;
@@ -1245,7 +1246,7 @@ void COpenMarketMgr::AsyncQueryFailed(AQ_OpenMarket* pJob)
                     pEntry->Status = 1;
                 else
                     BSAssertFail();
-                GObjPC_SendError(pPC, 0xB50A, 0x701A);
+                pPC->SendError(0xB50A, 0x701A);
             }
         }
         break;
@@ -1269,9 +1270,9 @@ void COpenMarketMgr::OnRequestFailed(CMsg* pMsg, GoodsList* pGoods, WORD wError,
         }
     }
     if (wError == 2 || wError == 0x7018 || wError == 0x701D)
-        GObjPC_Disconnect(pPC, 4);
+        pPC->Disconnect(4);
     else
-        GObjPC_SendError(pPC, wOpcode, wError);
+        pPC->SendError(wOpcode, wError);
 }
 
 openmarket_goods* COpenMarketMgr::FindContextGoods(DWORD dwCharID, const std::string& strCharName,

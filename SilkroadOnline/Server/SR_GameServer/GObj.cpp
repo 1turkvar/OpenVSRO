@@ -1017,9 +1017,9 @@ BOOL GOBJ_SPAWN_X::Check(CGObj* pObj) const
     case GOBJ_SPAWN_ID:
         return (DWORD)pObj->GetID64() == dwValue;
     case GOBJ_SPAWN_PARTY:
-        return GObjPC_GetPartyID(pObj) == dwValue;
+        return static_cast<CGObjPC*>(pObj)->GetPartyID() == dwValue;
     case GOBJ_SPAWN_GUILD:
-        return GObjPC_GetGuildID((CGObjPC*)pObj) == dwValue;
+        return ((CGObjPC*)pObj)->GetGuildID() == dwValue;
     default:
         {
             DWORD dwID = (DWORD)pObj->GetID64();
@@ -1049,10 +1049,10 @@ BOOL GOBJ_SPAWN_X::SetValueFrom(CGObj* pObj)
         dwValue = (DWORD)pObj->GetID64();
         break;
     case GOBJ_SPAWN_PARTY:
-        dwValue = GObjPC_GetPartyID(pObj);
+        dwValue = static_cast<CGObjPC*>(pObj)->GetPartyID();
         break;
     case GOBJ_SPAWN_GUILD:
-        dwValue = GObjPC_GetGuildID((CGObjPC*)pObj);
+        dwValue = ((CGObjPC*)pObj)->GetGuildID();
         break;
     default:
         break;

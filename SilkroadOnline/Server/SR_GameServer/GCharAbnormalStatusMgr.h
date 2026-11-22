@@ -182,15 +182,6 @@ inline BYTE& GObjChar_SendAbnormalFlag(CGObjChar* pChar)
     return *((BYTE*)pChar + 0xA0C);
 }
 
-// +0xA30 of a character, the skill state block (sub_59B300): GObjChar_GetSkillBlock,
-// GSkillObject.h; its roll (sub_5A1A20) is CGCharSkillBlock::Roll (GObjChar.h).
-// sub_59B300 (status in eax, block in ebx): CGCharSkillBlock::OnStatus24End.
-// sub_4E6590 (caster in eax, owner in ecx): the PvP value of a state between two players.
-DWORD GObjPC_GetAbnormalPvPValue(CGObjChar* pCaster, CGObjChar* pOwner);
-
-// sub_4EB320 (owner in edi, caster in esi): the PvP check of a damage tick.
-BOOL GObjPC_CanDamageByAbnormal(CGObjChar* pOwner, CGObjChar* pCaster, BYTE byValue);
-
 class CInstanceStaticAvatar;
 
 // PCStaticAvatar.cpp: the static avatar of a player (CGObjPC +0x1F20, 8 bytes): the record of

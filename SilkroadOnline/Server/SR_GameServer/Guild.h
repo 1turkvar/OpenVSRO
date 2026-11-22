@@ -57,7 +57,7 @@ public:
     // sub_5C34D0 (text in eax, name in ecx; guild, type pushed; sub_5CA040, CAlliance::
     // SendChatToLocal): 0x3026 {type, name, text} to the local members; the broadcast's result.
     BOOL SendChatToLocal(const std::string& strText, const std::string& strName, BYTE byType);
-    // sub_5C3540 (__stdcall guild, CharID, level; GObjPC_SetLevel): 0x78FE {6, guild ID, CharID,
+    // sub_5C3540 (__stdcall guild, CharID, level; CGObjPC::SetLevel): 0x78FE {6, guild ID, CharID,
     // 1, level (DWORD)} to the shard manager. The caller ignores eax.
     void OnMemberLevel(DWORD dwCharID, DWORD dwLevel);
     // sub_5C35E0 (guild in eax, position in ebx; world region pointer, region pushed; the GM
@@ -65,7 +65,7 @@ public:
     void Recall(const Vector3* pPos, DWORD* pdwWorldRegion, WORD wRegionID);
     // sub_5C3770 (player in eax, guild in edi; CGObjPC::vf391, sub_5C8BF0, sub_5C8D40): the
     // member of the player's CharID gets the player (+0x10) and the player the guild
-    // (GObjPC_SetGuild). Nothing for no player or no member. eax: the last call's leftover.
+    // (CGObjPC::SetGuild). Nothing for no player or no member. eax: the last call's leftover.
     void AttachPC(CGObjPC* pPC);
     // sub_5C3D80 (guild in eax; sub_5CA1B0): 0x38F5 {1} to the local members; a guild in a war
     // asserts (the low byte of the hostile count); then for every member log 63 (master flag)
@@ -99,7 +99,7 @@ public:
     // sub_5C49A0 (__stdcall guild, changes; sub_5C69F0): the members with permission 4, changed
     // by the (CharID, permission) pairs, are at most 12.
     BOOL CanApplyPermissions(const GuildValuePairVector& vecChange);
-    // sub_5C4BA0 (guild in eax; GObjPC_OnAvatarInventoryLoaded): the guild chest size of the
+    // sub_5C4BA0 (guild in eax; CGObjPC::OnAvatarInventoryLoaded): the guild chest size of the
     // guild's level (0 / 0 / 30 / 60 / 90 / 120 for level 0 .. 5).
     int GetChestSize();
     // sub_5C4BB0 (__stdcall guild, changes; sub_5CAA20): every (CharID, permission) pair sets the
@@ -414,10 +414,6 @@ BOOL GuildMember_IsSiegeCommander(CGuildMember* pMember);
 BOOL GuildMember_IsSiegeDeputy(CGuildMember* pMember);
 
 BOOL GuildMember_IsSiegeAuthority4(CGuildMember* pMember);
-
-// sub_5C6080 (__thiscall on the player; sub_4DEF90): the player's entry in his guild forgets the
-// player (member +0x10). The caller ignores eax.
-void GObjPC_GuildSub5C6080(CGObjPC* pPC);
 
 // ---------------------------------------------------------------------------------------------
 // The guild manager

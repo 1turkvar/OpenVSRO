@@ -21,7 +21,7 @@ struct sPartyMember
     // sub_5BB0B0 (member in eax, packet in esi; sub_5BB0A0 only forwards to it): m_Info.Read.
     BYTE ReadInfo(CMsg* pMsg);
     // sub_5BAE20 (member in eax, party in esi; sub_5BC210): +00 = the party, and the player of
-    // the member's ID (when online) gets it (GObjPC_SetParty). The caller ignores eax.
+    // the member's ID (when online) gets it (CGObjPC::SetParty). The caller ignores eax.
     void SetParty(CParty* pParty);
     // sub_5BB0C0 (member in edi, player in esi; flags pushed; sub_5BC730, Party.cpp): the parts
     // of the info the flags ask for, from the player (8 level, 2 HP / MP tenths, 1 region /
@@ -101,7 +101,7 @@ public:
     // sub_5BB9E0 (party in eax; share, event ID pushed; CGObjPC::vf425): copies the share of the
     // event (the JIDs one by one). FALSE without a share; a share without JIDs is asserted.
     BOOL FillShare(GOBJ_PARTY_SHARE* pShare, DWORD dwEventID);
-    // sub_5BC7F0 (__stdcall party, player, amount, place of the player; GObjPC_AddGold): a party
+    // sub_5BC7F0 (__stdcall party, player, amount, place of the player; CGObjPC::AddGold): a party
     // that shares the items (type bit 1, else an assert and FALSE) splits a positive amount over
     // the player and every member in the player's world within 1000 of the place (reason 23);
     // the player also gets the rest. FALSE when no member takes part, else TRUE.

@@ -19,7 +19,7 @@
 #include "ServerFramework/ServerDataExtern.h"   // LogPrintf
 #include "SR_GameServer/AsyncQuery_TimedJob.h"          // TimedJob_GetRecordID
 #include "SR_GameServer/GameServerExtern.h"
-#include "SR_GameServer/GameWorldExtern.h"     // GObjPC_Disconnect
+#include "SR_GameServer/GameWorldExtern.h"     // CGObjPC::Disconnect
 #include "SR_GameServer/ZoeZoeRnd.h"
 #include "SR_GameServer/GObjCOS.h"
 #include "SR_GameServer/GSkillObject.h"        // Buff_End, SkillParamBlock_New
@@ -32,7 +32,7 @@
 #include <list>
 #include <map>
 #include "ServerCommon/ByteStream.h"
-#include "SR_GameServer/GItemEquip.h"          // GObjPC_IsInFreeBattleTeam
+#include "SR_GameServer/GItemEquip.h"          // CGObjPC::IsInFreeBattleTeam
 #include "SR_GameServer/GItemMonsterCapsule.h" // GameReferenceData_FindSkillByCodeName
 #include "SR_GameServer/GObj.h"
 #include "SR_GameServer/MainProcess.h"         // GetSingleton_CMainProcess (m_ShardInfo)
@@ -126,7 +126,7 @@ inline ITimedJobCommonData* RecordOf(CTimedJob* pJob)
 const CSkillData* FindRefSkill(DWORD dwSkillID)
 {
     const CReferenceData::RefSkillMap& skills =
-        reinterpret_cast<CReferenceData*>(GetSingleton_CGameReferenceData())->m_mapSkill;
+        reinterpret_cast<CReferenceData*>GetSingleton_CGameReferenceData()->m_mapSkill;
     CReferenceData::RefSkillMap::const_iterator it = skills.find(dwSkillID);
     return it == skills.end() ? NULL : reinterpret_cast<const CSkillData*>(it->second);
 }
@@ -170,7 +170,7 @@ BOOL CFlagWorldManager::CanParticipate(DWORD dwJID)
         return FALSE;
     BYTE byState = pObj->m_pLifeState[6];
     if (byState == 7 || byState == 4 || byState == 6 || byState == 2 || pObj->GetJobState() != 4
-        || GObjPC_IsInFreeBattleTeam(pPC) || GObjPC_GetGuildByte44(pPC))
+        || pPC->IsInFreeBattleTeam() || pPC->GetGuildByte44())
     {
         return FALSE;
     }

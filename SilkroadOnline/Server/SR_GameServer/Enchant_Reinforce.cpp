@@ -86,7 +86,7 @@ inline int GetRefParam(const RefObjItem* pRef, int nIndex)
 
 inline RefMagicOptTables& GameRef_GetMagicOpt()
 {
-    return reinterpret_cast<CReferenceData*>(GetSingleton_CGameReferenceData())->m_MagicOpt;
+    return reinterpret_cast<CReferenceData*>GetSingleton_CGameReferenceData()->m_MagicOpt;
 }
 
 // The target record back to the database (sub_9742D0 + AQ_BrutalQuery).
@@ -135,14 +135,14 @@ void SendMakeStuffError(CGObjPC* pPC, BYTE byKind, WORD wResult)
     case 3:
     case 6:
     case 8:
-        GObjPC_SendError(pPC, MSG_REINFORCE_ACK, wResult);
+        pPC->SendError(MSG_REINFORCE_ACK, wResult);
         break;
     case 4:
     case 5:
-        GObjPC_SendError(pPC, MSG_STONE_ENCHANT_ACK, wResult);
+        pPC->SendError(MSG_STONE_ENCHANT_ACK, wResult);
         break;
     case 7:
-        GObjPC_SendError(pPC, MSG_AVATAR_ENCHANT, wResult);
+        pPC->SendError(MSG_AVATAR_ENCHANT, wResult);
         break;
     }
 }
@@ -376,7 +376,7 @@ int CEnchant_Reinforce::GetItemRatio(CGItem* pItem, int nOptLevel)
 
 int CEnchant_Reinforce::GetSuccessRatio()
 {
-    int nOptLevel = GItem_GetRecord(GetTarget())->OptLevel;
+    int nOptLevel = GItem_GetRecordGetTarget()->OptLevel;
     int nRatio = GetItemRatio(GetStone(), nOptLevel);
     CGItem* pProb = (CGItem*)GetEntry(3)->dw4;
     if (pProb)
@@ -397,9 +397,9 @@ int CEnchant_Reinforce::GetSuccessRatio()
 // ---------------------------------------------------------------------------------------------
 // The steps of the tick
 
-void GObjPC_ExecuteMakeStuff(CGObjPC* pPC)
+void CGObjPC::ExecuteMakeStuff()
 {
-    PC_MAKESTUFF_STATE& state = pPC->m_MakeStuff;
+    PC_MAKESTUFF_STATE& state = m_MakeStuff;
     WORD wResult;
     CEnchant* pEnchant = NULL;
     switch (state.by01)
@@ -409,7 +409,7 @@ void GObjPC_ExecuteMakeStuff(CGObjPC* pPC)
     case MAKESTUFF_KIND_ATTR_STONE:
     case MAKESTUFF_KIND_AVATAR:
     case MAKESTUFF_KIND_UPPER_REINFORCE:
-        pEnchant = CreateEnchant(pPC, state.by01);
+        pEnchant = CreateEnchant(this, state.by01);
         break;
     case 6:
         break;
@@ -437,18 +437,18 @@ void GObjPC_ExecuteMakeStuff(CGObjPC* pPC)
             {
             case MAKESTUFF_KIND_REINFORCE:
             case MAKESTUFF_KIND_UPPER_REINFORCE:
-                pMsg = pPC->AllocMsgForPeer(MSG_REINFORCE_ACK);
+                pMsg = AllocMsgForPeer(MSG_REINFORCE_ACK);
                 break;
             case MAKESTUFF_KIND_MAGIC_STONE:
             case MAKESTUFF_KIND_ATTR_STONE:
-                pMsg = pPC->AllocMsgForPeer(MSG_STONE_ENCHANT_ACK);
+                pMsg = AllocMsgForPeer(MSG_STONE_ENCHANT_ACK);
                 break;
             case 6:
                 BSAssertFail();
                 bKnownKind = FALSE;
                 break;
             case MAKESTUFF_KIND_AVATAR:
-                pMsg = pPC->AllocMsgForPeer(MSG_AVATAR_ENCHANT);
+                pMsg = AllocMsgForPeer(MSG_AVATAR_ENCHANT);
                 break;
             }
             if (bKnownKind)
@@ -478,18 +478,18 @@ void GObjPC_ExecuteMakeStuff(CGObjPC* pPC)
                 if (bLast)
                 {
                     state.Reset();
-                    pPC->SetCharacterState(CHAR_STATE_MAKESTUFF, 0);
+                    SetCharacterState(CHAR_STATE_MAKESTUFF, 0);
                 }
                 FreeEnchant(pEnchant);
-                pPC->SendMsgToPeer(pMsg);
+                SendMsgToPeer(pMsg);
                 return;
             }
         }
     }
-    pPC->SetCharacterState(CHAR_STATE_MAKESTUFF, 0);
+    SetCharacterState(CHAR_STATE_MAKESTUFF, 0);
     if (pEnchant)
         FreeEnchant(pEnchant);
-    SendMakeStuffError(pPC, state.by01, wResult);
+    SendMakeStuffError(this, state.by01, wResult);
     state.Reset();
 }
 
@@ -552,7 +552,7 @@ void CEnchant_Reinforce::DecreaseMaxDurability()
 
 void CEnchant_Reinforce::OnFail(DWORD* pdwFlags)
 {
-    int nOptLevel = GItem_GetRecord(GetTarget())->OptLevel;
+    int nOptLevel = GItem_GetRecordGetTarget()->OptLevel;
     *pdwFlags = 8;
     if (nOptLevel >= 5)
     {
@@ -725,7 +725,7 @@ void CEnchant_UpperReinforce::PostBindOption(DWORD* pdwFlags)
     if (*pdwFlags & 0x10)
         return;
     if (*pdwFlags)
-        static_cast<CGItemEquip*>(GetTarget())->UpdateStats(0);
+        static_cast<CGItemEquip*>GetTarget()->UpdateStats(0);
     AQ_BindOptionWithItem* pJob = AQ_BindOptionWithItem::Alloc();
     if (!pJob->Init(m_pPC, BIND_OPTION_KIND_0, m_pOption))
     {

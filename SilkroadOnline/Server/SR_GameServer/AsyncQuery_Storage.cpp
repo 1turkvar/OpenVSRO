@@ -82,11 +82,6 @@ const char* const INIT_FAILED_2     = "AQ_StorageUpdater::Init() Failed!! - Line
 
 const char* const DOWORK_FAILED     = "AQ_StorageUpdater::DoWork() Failed!! - Line: %d";
 
-inline CGStorage* GObjPC_GetStorage(CGObjPC* pPC, DWORD dwOffset)
-{
-    return GObjChar_GetStorage((CGObjChar*)pPC, dwOffset);
-}
-
 // CGObj slot 225 on an item: its dirty group 2 is cleared.
 inline void GItem_ClearRecordDirty(CGItem* pItem, unsigned int nGroup)
 {
@@ -185,6 +180,11 @@ void PushBindOptionParams(DBParamList* pParams, CInstanceBindingOptionWithItem* 
 }
 
 }  // namespace
+
+CGStorage* CGObjPC::GetStorage(DWORD dwOffset)
+{
+    return GObjChar_GetStorage((CGObjChar*)this, dwOffset);
+}
 
 AQ_JOB_POOL(AQ_StorageUpdater);
 
@@ -383,7 +383,7 @@ void AQ_StorageUpdater::SetPlayer(CGObjPC* pPC)
     m_Update.m_pPC = pPC;
     CGObjPC* pOwner = pPC;
     if (!bSame)
-        pOwner = (CGObjPC*)GObjPC_FindPetByID((BYTE*)pPC + 0x1CE8, m_dwOwnerID);
+        pOwner = (CGObjPC*)(CGObjChar*)pPC->m_COSManager.FindCOS(m_dwOwnerID);
     m_Update.m_pPC2 = pOwner;
 }
 
@@ -491,7 +491,7 @@ BOOL AQ_StorageUpdater::Init(STORAGE_UPDATE* pUpdate)
     case 0:
     case 16:
         {
-            CGStorage* pStorage = GObjPC_GetStorage(pOwner, GOBJ_STORAGE_INVENTORY);
+            CGStorage* pStorage = pOwner->GetStorage(GOBJ_STORAGE_INVENTORY);
             bResult = BuildMoveInStorage(&m_Update, pStorage, dwJID, dwCharID);
             if (!bResult)
                 return FALSE;
@@ -506,13 +506,13 @@ BOOL AQ_StorageUpdater::Init(STORAGE_UPDATE* pUpdate)
     case 1:
         if (GObjChar_IsPC((CGObjChar*)pPC) != 1)
             BSAssertFail();
-        bResult = BuildMoveInStorage(&m_Update, GObjPC_GetStorage(pPC, GOBJ_STORAGE_CHEST), dwJID,
+        bResult = BuildMoveInStorage(&m_Update, pPC->GetStorage(GOBJ_STORAGE_CHEST), dwJID,
                                      dwCharID);
         break;
     case 29:
         if (GObjChar_IsPC((CGObjChar*)pPC) != 1)
             BSAssertFail();
-        bResult = BuildMoveInStorage(&m_Update, GObjPC_GetStorage(pPC, GOBJ_STORAGE_GUILD_CHEST),
+        bResult = BuildMoveInStorage(&m_Update, pPC->GetStorage(GOBJ_STORAGE_GUILD_CHEST),
                                      dwJID, dwCharID);
         break;
     case 6:
@@ -520,24 +520,24 @@ BOOL AQ_StorageUpdater::Init(STORAGE_UPDATE* pUpdate)
     case 17:
     case 21:
     case 28:
-        bResult = BuildAddItem(dwCharID, pPC, GObjPC_GetStorage(pOwner, GOBJ_STORAGE_INVENTORY));
+        bResult = BuildAddItem(dwCharID, pPC, pOwner->GetStorage(GOBJ_STORAGE_INVENTORY));
         break;
     case 7:
     case 15:
     case 18:
     case 22:
-        bResult = BuildDeleteItem(pPC, GObjPC_GetStorage(pOwner, GOBJ_STORAGE_INVENTORY),
+        bResult = BuildDeleteItem(pPC, pOwner->GetStorage(GOBJ_STORAGE_INVENTORY),
                                   (__int64)dwCharID);
         break;
     case 8:
     case 19:
-        bResult = BuildAddItem(dwCharID, pPC, GObjPC_GetStorage(pOwner, GOBJ_STORAGE_INVENTORY));
+        bResult = BuildAddItem(dwCharID, pPC, pOwner->GetStorage(GOBJ_STORAGE_INVENTORY));
         if (bResult == 1)
             GObj_ClearRecordDirty(pPC, 3);
         break;
     case 9:
     case 20:
-        bResult = BuildDeleteItem(pPC, GObjPC_GetStorage(pOwner, GOBJ_STORAGE_INVENTORY),
+        bResult = BuildDeleteItem(pPC, pOwner->GetStorage(GOBJ_STORAGE_INVENTORY),
                                   (__int64)dwCharID);
         if (bResult == 1)
             GObj_ClearRecordDirty(pPC, 3);
@@ -546,7 +546,7 @@ BOOL AQ_StorageUpdater::Init(STORAGE_UPDATE* pUpdate)
         bResult = BuildBuyCashItem(pPC);
         break;
     case 34:
-        bResult = BuildRestoreSoldItem(pPC, GObjPC_GetStorage(pOwner, GOBJ_STORAGE_INVENTORY),
+        bResult = BuildRestoreSoldItem(pPC, pOwner->GetStorage(GOBJ_STORAGE_INVENTORY),
                                        dwCharID);
         if (bResult == 1)
             GObj_ClearRecordDirty(pPC, 3);
@@ -571,7 +571,7 @@ BOOL AQ_StorageUpdater::Init(STORAGE_UPDATE* pUpdate)
     case 40:
         {
             // The update of the caller gives the slot and the moves (the copy is the same).
-            CGStorage* pInventory = GObjPC_GetStorage(pOwner, GOBJ_STORAGE_INVENTORY);
+            CGStorage* pInventory = pOwner->GetStorage(GOBJ_STORAGE_INVENTORY);
             BYTE bySlot = m_Update.m_byOperation == 39 ? pUpdate->m_bySlot : pUpdate->m_bySrcSlot;
             CGItem* pItem = GStorage_GetItem(pInventory, bySlot);
             if (!pItem || !GItem_IsLinkedStorageItem(pItem))
@@ -596,7 +596,7 @@ BOOL AQ_StorageUpdater::Init(STORAGE_UPDATE* pUpdate)
         break;
     case 41:
         {
-            CGItem* pItem = GStorage_GetItem(GObjPC_GetStorage(pOwner, GOBJ_STORAGE_INVENTORY),
+            CGItem* pItem = GStorage_GetItem(pOwner->GetStorage(GOBJ_STORAGE_INVENTORY),
                                              (int)m_Update.m_adwParam[2]);
             if (!pItem || !GItem_IsLinkedStorageItem(pItem))
                 return FALSE;
@@ -606,7 +606,7 @@ BOOL AQ_StorageUpdater::Init(STORAGE_UPDATE* pUpdate)
         break;
     case 42:
         {
-            m_pItem = GStorage_GetItem(GObjPC_GetStorage(pPC, GOBJ_STORAGE_INVENTORY),
+            m_pItem = GStorage_GetItem(pPC->GetStorage(GOBJ_STORAGE_INVENTORY),
                                        m_Update.m_bySlot);
             if (!m_pItem)
                 return FALSE;
@@ -675,7 +675,7 @@ BOOL AQ_StorageUpdater::BuildMoveInStorage(STORAGE_UPDATE* pSub, CGStorage* pSto
                     BSAssertFail();
                 hr = StringCchPrintfA(szSql, STORAGE_SQL_SIZE,
                                       "{?=CALL _STRG_MOVE_ITEM (%d,%d,%d,%d,%d,%d,%d,%d)}",
-                                      pSub->m_byOperation, dwJID, dwCharID, GObjPC_GetGuildID(pPC),
+                                      pSub->m_byOperation, dwJID, dwCharID, pPC->GetGuildID(),
                                       pSub->m_bySrcSlot, pSub->m_bySlot, nToData, bFlag);
             }
             break;
@@ -692,7 +692,7 @@ BOOL AQ_StorageUpdater::BuildMoveInStorage(STORAGE_UPDATE* pSub, CGStorage* pSto
             }
             hr = StringCchPrintfA(szSql, STORAGE_SQL_SIZE,
                                   "{?=CALL _STRG_MERGE_ITEM (%d, %d,%d,%d, %d,%d, %d,%d)}",
-                                  pSub->m_byOperation, dwJID, dwCharID, GObjPC_GetGuildID(pPC),
+                                  pSub->m_byOperation, dwJID, dwCharID, pPC->GetGuildID(),
                                   pSub->m_bySrcSlot, pSub->m_bySlot, nFromData, nToData);
             break;
         case 2:
@@ -741,7 +741,7 @@ BOOL AQ_StorageUpdater::BuildMoveInStorage(STORAGE_UPDATE* pSub, CGStorage* pSto
             // The target slot comes before the source slot here.
             hr = StringCchPrintfA(szSql, STORAGE_SQL_SIZE,
                                   "{?=CALL _STRG_SWAP_ITEM (%d, %d,%d,%d, %d,%d, %d,%d)}",
-                                  pSub->m_byOperation, dwJID, dwCharID, GObjPC_GetGuildID(pPC),
+                                  pSub->m_byOperation, dwJID, dwCharID, pPC->GetGuildID(),
                                   pSub->m_bySlot, pSub->m_bySrcSlot, nFromData, nToData);
             break;
         default:
@@ -1008,7 +1008,7 @@ BOOL AQ_StorageUpdater::BuildChestMove(CGObjPC* pPC)
             GObj_ClearRecordDirty(pPC, 3);
             if (StringCchPrintfA(szSql, STORAGE_SQL_SIZE,
                                  "{?=CALL _UPDATE_GUILD_N_CHAR_GOLD (%d,%I64d, %d,%I64d)}",
-                                 GObjPC_GetGuildID(pPC), pPC->m_nGuildChestGold, dwCharID,
+                                 pPC->GetGuildID(), pPC->m_nGuildChestGold, dwCharID,
                                  GObjPC_GetRecord(pPC)->RemainGold))
             {
                 BSAssertFail();
@@ -1037,7 +1037,7 @@ BOOL AQ_StorageUpdater::BuildChestMove(CGObjPC* pPC)
                       GObjPC_GetName(pPC), byFrom, byTo);
             return FALSE;
         }
-        pStorage = GObjPC_GetStorage(pPC, GOBJ_STORAGE_CHEST);
+        pStorage = pPC->GetStorage(GOBJ_STORAGE_CHEST);
         break;
     case 3:
         if (byTo < 13)
@@ -1048,7 +1048,7 @@ BOOL AQ_StorageUpdater::BuildChestMove(CGObjPC* pPC)
                       GObjPC_GetName(pPC), byFrom, byTo);
             return FALSE;
         }
-        pStorage = GObjPC_GetStorage(pPC, GOBJ_STORAGE_INVENTORY);
+        pStorage = pPC->GetStorage(GOBJ_STORAGE_INVENTORY);
         break;
     case 30:
         if (byFrom < 13)
@@ -1059,7 +1059,7 @@ BOOL AQ_StorageUpdater::BuildChestMove(CGObjPC* pPC)
                       GObjPC_GetName(pPC), byFrom, byTo);
             return FALSE;
         }
-        pStorage = GObjPC_GetStorage(pPC, GOBJ_STORAGE_GUILD_CHEST);
+        pStorage = pPC->GetStorage(GOBJ_STORAGE_GUILD_CHEST);
         break;
     case 31:
         if (byTo < 13)
@@ -1070,7 +1070,7 @@ BOOL AQ_StorageUpdater::BuildChestMove(CGObjPC* pPC)
                       GObjPC_GetName(pPC), byFrom, byTo);
             return FALSE;
         }
-        pStorage = GObjPC_GetStorage(pPC, GOBJ_STORAGE_INVENTORY);
+        pStorage = pPC->GetStorage(GOBJ_STORAGE_INVENTORY);
         break;
     case 35:
         if (byTo < 13)
@@ -1081,7 +1081,7 @@ BOOL AQ_StorageUpdater::BuildChestMove(CGObjPC* pPC)
                       GObjPC_GetName(pPC), byFrom, byTo);
             return FALSE;
         }
-        pStorage = GObjPC_GetStorage(pPC, GOBJ_STORAGE_INVENTORY);
+        pStorage = pPC->GetStorage(GOBJ_STORAGE_INVENTORY);
         break;
     case 36:
         if (byFrom < 13)
@@ -1092,7 +1092,7 @@ BOOL AQ_StorageUpdater::BuildChestMove(CGObjPC* pPC)
                       GObjPC_GetName(pPC), byFrom, byTo);
             return FALSE;
         }
-        pStorage = GObjPC_GetStorage(pPC, GOBJ_STORAGE_AVATAR);
+        pStorage = pPC->GetStorage(GOBJ_STORAGE_AVATAR);
         break;
     default:
         LogPrintf(0x2000000, INIT_FAILED_1, 814);
@@ -1113,7 +1113,7 @@ BOOL AQ_StorageUpdater::BuildChestMove(CGObjPC* pPC)
             BYTE bySubFrom = m_Update.m_vecSub.at(i).m_bySrcSlot;
             if (StringCchPrintfA(szSql, STORAGE_SQL_SIZE,
                                  "{?=CALL _STRG_MOVE_ITEM (%d,%d,%d,%d,%d,%d,%d,0)}",
-                                 sub.m_byOperation, dwJID, dwCharID, GObjPC_GetGuildID(pPC),
+                                 sub.m_byOperation, dwJID, dwCharID, pPC->GetGuildID(),
                                  bySubFrom, bySubTo, nData))
             {
                 BSAssertFail();
@@ -1124,7 +1124,7 @@ BOOL AQ_StorageUpdater::BuildChestMove(CGObjPC* pPC)
     }
     if (StringCchPrintfA(szSql, STORAGE_SQL_SIZE,
                          "{?=CALL _STRG_MOVE_ITEM (%d,%d,%d,%d,%d,%d,%d,0)}",
-                         m_Update.m_byOperation, dwJID, dwCharID, GObjPC_GetGuildID(pPC),
+                         m_Update.m_byOperation, dwJID, dwCharID, pPC->GetGuildID(),
                          m_Update.m_bySrcSlot, m_Update.m_bySlot, GItem_GetRecord(pItem)->Data))
     {
         BSAssertFail();
@@ -1306,7 +1306,7 @@ BOOL AQ_StorageUpdater::BuildBuyCashItem(CGObjPC* pPC)
 {
     char szSql[STORAGE_SQL_SIZE];
 
-    CGItem* pItem = GStorage_GetItem(GObjPC_GetStorage(pPC, GOBJ_STORAGE_INVENTORY),
+    CGItem* pItem = GStorage_GetItem(pPC->GetStorage(GOBJ_STORAGE_INVENTORY),
                                      m_Update.m_bySlot);
     if (!pItem)
     {
@@ -1497,7 +1497,7 @@ bool AQ_StorageUpdater::Execute()
             BSAssertFail();
             return false;
         }
-        CGItem* pItem = GStorage_GetItem(GObjPC_GetStorage(pOwner, GOBJ_STORAGE_INVENTORY),
+        CGItem* pItem = GStorage_GetItem(pOwner->GetStorage(GOBJ_STORAGE_INVENTORY),
                                          m_Update.m_bySlot);
         if (!pItem)
         {
@@ -1521,7 +1521,7 @@ bool AQ_StorageUpdater::Execute()
             BSAssertFail();
             return false;
         }
-        CGItem* pItem = GStorage_GetItem(GObjPC_GetStorage(pOwner, GOBJ_STORAGE_INVENTORY),
+        CGItem* pItem = GStorage_GetItem(pOwner->GetStorage(GOBJ_STORAGE_INVENTORY),
                                          m_Update.m_bySlot);
         if (!pItem)
         {
@@ -1720,9 +1720,9 @@ bool AQ_StorageUpdater::OnComplete()
             if (pStorage && !SetItemDBID(pStorage))
             {
                 // BUG(GS-261): the query owner is disconnected without a check that it exists.
-                GObjPC_Disconnect(pPC, 4);
+                pPC->Disconnect(4);
                 if (GObjChar_IsPC(pOwner))
-                    GObjPC_Disconnect((CGObjPC*)pOwner, 4);
+                    ((CGObjPC*)pOwner)->Disconnect(4);
             }
         }
         if (pPC && GObjPC_GetJID(pPC) == m_dwJID)

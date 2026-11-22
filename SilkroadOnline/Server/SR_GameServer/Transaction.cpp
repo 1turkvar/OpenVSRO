@@ -1898,7 +1898,7 @@ BOOL CLogBuilder::FillItemLog(CGItem* pItem, const void* pParam, _LogItem* pLog,
         else if (dwKind == 2 || dwKind == 3)
         {
             const CReferenceData::RefSkillMap& skills =
-                reinterpret_cast<CReferenceData*>(GetSingleton_CGameReferenceData())->m_mapSkill;
+                reinterpret_cast<CReferenceData*>GetSingleton_CGameReferenceData()->m_mapSkill;
             // sub_46C1F0: STL_tree_LowerBound_3 compares the key, so this is find() (an
             // unknown ID gives NULL).
             CReferenceData::RefSkillMap::const_iterator it = skills.find(pLog->m_dw64);
@@ -2060,7 +2060,7 @@ BOOL CLogBuilder::FillOpenMarketLog(_LogItem* pLog, openmarket_goods* pGoods, CG
         int nDays = 0;
         GM_FormatTimestamp(&strText, &pGoods->RegDate);
         if (pGoods->UseCash)
-            nDays = GObjPC_GetService11Days(pPC);
+            nDays = pPC->GetService11Days();
         if (StringCchPrintfA(szText, sizeof(szText), "(+%d Day),", nDays) != S_OK)
             break;
         strText.append(szText, strlen(szText));
@@ -2166,7 +2166,7 @@ void transaction::OnTimeout()
     if (pOwner && GObjChar_IsPC(pOwner) && GObjChar_GetObjectID(pOwner) == m_dwOwnerID)
     {
         LogPrintf(0x1000000, "DISCONNECT FROM transaction::OnTimeout() ");
-        GObjPC_Disconnect((CGObjPC*)pOwner, 4);
+        ((CGObjPC*)pOwner)->Disconnect(4);
     }
 }
 
@@ -2174,7 +2174,7 @@ void transaction::OnFailure(WORD /*wError*/)
 {
     CGObjChar* pOwner = GetOwner();
     if (pOwner)
-        GObjPC_SendError((CGObjPC*)pOwner, m_wOpcode, 0x1811);
+        ((CGObjPC*)pOwner)->SendError(m_wOpcode, 0x1811);
 }
 
 CGObjChar* transaction::GetOwner()

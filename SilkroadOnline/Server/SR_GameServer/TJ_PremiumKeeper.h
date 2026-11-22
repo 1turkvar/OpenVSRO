@@ -9,7 +9,7 @@
 
 // ---------------------------------------------------------------------------------------------
 // CTJ_PremiumKeeper (vftable 0xB04FBC, 16 slots, 0x24 bytes; ctor 0x650260): the premium
-// service ticket of a player (the service set entry of GObjPC_OnServiceEntryReq). Only the
+// service ticket of a player (the service set entry of CGObjPC::OnServiceEntryReq). Only the
 // members of chunk 4 are defined; slots 8 / 9 / 10 / 12 / 15 come later.
 
 class CTJ_PremiumKeeper : public CTimedJob
@@ -25,7 +25,7 @@ public:
     // 0x6537A0: a BYTE of the owner's slot 7 object (+0x30, then +0x0D); 0 without one.
     virtual BYTE Slot15();                                                  // 15
 
-    // sub_653560 (job in esi, value in al; sub_51A840 GObjPC_OnServiceEntryReq): the player's
+    // sub_653560 (job in esi, value in al; sub_51A840 CGObjPC::OnServiceEntryReq): the player's
     // request on the ticket. 1 when it was accepted (m_dw20 = 1), else 0 after an answer
     // 0x3206 or a disconnect.
     int OnServiceEntryReq(BYTE byValue);

@@ -81,7 +81,6 @@ static void GObjNPC_GiveExpToPC(CGObjChar* pPC, CGObjNPC* pNPC, DWORD dwDamage)
 {
     float fRate = 1.0f;
     if (GObjPC_GetParty(pPC))
-        fRate = (float)((double)(GObjPC_GetPartyMemberCount(pPC) - 1) * (double)0.03f + 1.0);
     if (pNPC->IsMonster() && pNPC->IsPartySupportMonster())
     {
         if (!g_pFormulae)
@@ -89,7 +88,7 @@ static void GObjNPC_GiveExpToPC(CGObjChar* pPC, CGObjNPC* pNPC, DWORD dwDamage)
         int nPCLevel = pPC->GetLevel();
         fRate = CFormulae::GetReachedRate(pNPC->GetLevel(), nPCLevel) * fRate;  // sub_410FD0
     }
-    GObjPC_GainKillExp(pPC, pNPC, dwDamage, fRate, -1);
+    static_cast<CGObjPC*>(pPC)->GainKillExp(pNPC, dwDamage, fRate, -1);
 }
 
 // Record 0xADEB54: name 0xAEE418, size 0x1CD8, no factory, base CGObjChar (0xADEB7C).
@@ -363,7 +362,8 @@ void CGObjNPC::OnDeath(DWORD dwArg1)
         return;
     CGObjChar* pKiller = DistributeExp(dwArg1);                         // slot 399
     if (pKiller && pKiller->IsPC())
-        GObjPC_OnKillNPC(this, pKiller);                                // sub_4EB6B0
+        // sub_4EB6B0
+        static_cast<CGObjPC*>(pKiller)->OnKillNPC(this);
     if (!m_EventHandlers.IsEventBlocked(0, 30))
     {
         CGameEventArg arg;

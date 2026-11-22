@@ -17,7 +17,7 @@
 #include "SR_GameServer/Transaction.h"
 #include "SR_GameServer/Game.h"                // CGame::m_mapPCByJID
 #include "SR_GameServer/MapFind.h"             // MapFindValue
-#include "SR_GameServer/GItemEquip.h"          // GObjPC_IsInFreeBattleTeam
+#include "SR_GameServer/GItemEquip.h"          // CGObjPC::IsInFreeBattleTeam
 #include "SR_GameServer/GObj.h"
 #include "SR_GameServer/GObjCOS.h"            // CGObjCOS::m_pOwner
 #include "SR_GameServer/GObjChar.h"           // GObjPC_GetRide
@@ -330,11 +330,11 @@ BYTE CBattleArenaManager::CanJoin(DWORD dwJID, BYTE byKind)
         return 9;
     if (pObj->GetLifeState() != 1)
         return 9;
-    if (GObjPC_IsInFreeBattleTeam(pPC))
+    if (pPC->IsInFreeBattleTeam())
         return 9;
     BYTE byState = pObj->m_pLifeState[6];
     if (byState == 7 || byState == 4 || byState == 6 || byState == 2
-        || GObjPC_GetGuildByte44(pPC))
+        || pPC->GetGuildByte44())
     {
         return 9;
     }

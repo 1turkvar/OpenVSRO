@@ -113,19 +113,8 @@ C_ASSERT(FIELD_OFFSET(CChunkAllocatorST<CGItemCOSSummoner>, m_FreeQue) == 0x10);
 // ---------------------------------------------------------------------------------------------
 // Provided by the player parts (CGObjPC, GS35 and later)
 
-// sub_4B84F0 (GStorage_FindItemSlotFrom): GStorageOP.h; sub_4EFA00 (GObjPC_SendItemChange):
+// sub_4B84F0 (GStorage_FindItemSlotFrom): GStorageOP.h; sub_4EFA00 (CGObjPC::SendItemChange):
 // GItem.h.
-
-// sub_4EB2C0 (player in ecx, reference object in eax): 1 when the player may summon the COS of
-// the reference object, otherwise the error code.
-WORD GObjPC_CanSummonCOS(CGObjPC* pPC, const RefObjCommon* pRefCOS);
-
-// slot 329 (+0x524): summons a new COS of the reference object for the item.
-BOOL GObjPC_SummonNewCOS(CGObjPC* pPC, const RefObjCommon* pRefCOS, CGItem* pItem,
-                         WORD* pwResult);
-
-// slot 330 (+0x528): summons the COS of the character data for the item.
-void GObjPC_SummonCOS(CGObjPC* pPC, CharData* pData, CGItem* pItem, WORD* pwResult);
 
 // slot 360 (+0x5A0)
 int GObjPC_IsCasting(CGObjPC* pPC);

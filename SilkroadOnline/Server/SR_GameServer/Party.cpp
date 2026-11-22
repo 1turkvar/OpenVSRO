@@ -12,7 +12,7 @@
 #include "EngineCommon/EngineMath.h"            // Region_GetOffsetXZ
 #include "SR_GameServer/GameServerExtern.h"    // Game_FindPCByJID
 #include "SR_GameServer/GObjPC.h"
-#include "SR_GameServer/GObjPCState.h"         // GObjPC_OffsetTrijobExp
+#include "SR_GameServer/GObjPCState.h"         // CGObjPC::OffsetTrijobExp
 
 #include "SR_GameServer/GObjPC_Party.h"
 #include <windows.h>
@@ -23,7 +23,7 @@
 #include "SR_GameServer/Game.h"
 #include "SR_GameServer/GameExtern.h"
 #include "SR_GameServer/GameWorldExtern.h"
-#include "SR_GameServer/GObj.h"                // GObjPC_GetPartyID
+#include "SR_GameServer/GObj.h"                // CGObjPC::GetPartyID
 #include "SR_GameServer/GObjChar.h"
 #include "SR_GameServer/GObjPCProvidedA.h"
 #include "SR_GameServer/Transaction.h"         // sPartyMember
@@ -92,7 +92,7 @@ inline DWORD WorldOf(CGObjChar* pChar)
     return *(DWORD*)pChar->GetWorldID(&pos);
 }
 
-// The party byte of the state block (GObjPC_SetParty: 2 in a party, else 0; the matching join
+// The party byte of the state block (CGObjPC::SetParty: 2 in a party, else 0; the matching join
 // answer clears a 1).
 const int PC_STATE_PARTY                = 7;
 
@@ -105,7 +105,7 @@ void PartyJob_SendError(trs_wait_response* pJob, WORD wOpcode, WORD wError, BOOL
     CGObjPC* pPC = Game_FindPCByJID(pJob->m_dwRequester);
     if (!pPC)
         return;
-    GObjPC_SendError(pPC, wOpcode, wError);
+    pPC->SendError(wOpcode, wError);
     if (bClearState && !pPC->m_pParty)
         GObj_Cast(pPC)->m_pLifeState[7] = 0;
 }
@@ -282,21 +282,21 @@ void __stdcall GameMsg_5BA170(CMsg* pMsg)
         // BUG(GS-1753): the entry result is the DWORD whose upper bytes are those of the packet
         // pointer, so the error code depends on the packet's address (mostly 2).
         GetSingleton_CGameWorldMgr()->ToErrorCode(&wError, &dwAnswer);
-        GObjPC_SendError(pPC, MSG_TELEPORT_3833_ACK, wError);
+        pPC->SendError(MSG_TELEPORT_3833_ACK, wError);
         return;
     }
     WORD wResult = GameMsg3833_CheckEnterWorld(pPC, (const WORD*)&dwWorldRegion);
     if (wResult != 1)
     {
         pMsg->SkipRemaining();
-        GObjPC_SendError(pPC, MSG_TELEPORT_3833_ACK, wResult);
+        pPC->SendError(MSG_TELEPORT_3833_ACK, wResult);
         return;
     }
     if (!GameMsg3833_TeleportAndReport(pPC, &pos.vPos, &dwWorldRegion, wRegionID))
     {
         BSAssertFail();
         pMsg->SkipRemaining();
-        GObjPC_SendError(pPC, MSG_TELEPORT_3833_ACK, 2);
+        pPC->SendError(MSG_TELEPORT_3833_ACK, 2);
         return;
     }
     CMsg* pAck = pPC->AllocMsgForPeer(MSG_TELEPORT_3833_ACK);
@@ -327,7 +327,7 @@ void sPartyMember::SetParty(CParty* pParty)
     m_dw00 = (DWORD)pParty;
     CGObjPC* pPC = Game_FindPCByJID(m_Info.m_dwID);
     if (pPC)
-        GObjPC_SetParty(pParty, pPC);
+        pPC->SetParty(pParty);
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -938,7 +938,7 @@ BOOL CParty::ShareTradeExp(CGObjPC* pPC, __int64 nValue)
         CollectJobMembersInRange(JOB_TRADER, pPC, &vecMember);
         if (!g_pFormulae)
             BSAssertFail();
-        GObjPC_OffsetTrijobExp(pPC, g_pFormulae->CalcValueByKind(pPC, nValue));
+        pPC->OffsetTrijobExp(g_pFormulae->CalcValueByKind(pPC, nValue));
 
         // The same vector, emptied, collects the hunters.
         vecMember.clear();
@@ -952,7 +952,7 @@ BOOL CParty::ShareTradeExp(CGObjPC* pPC, __int64 nValue)
             if (!g_pFormulae)
                 BSAssertFail();
             int nExp = g_pFormulae->CalcValueByKind(pHunter, nValue);
-            GObjPC_OffsetTrijobExp(pHunter, (int)((double)nExp * fRate));
+            pHunter->OffsetTrijobExp((int)((double)nExp * fRate));
         }
         return TRUE;
     }
@@ -966,7 +966,7 @@ BOOL CParty::ShareTradeExp(CGObjPC* pPC, __int64 nValue)
         int nExp = g_pFormulae->CalcValueByKind(pPC, nValue);
         int nShare = (int)((double)nExp * fRate / (double)(DWORD)vecThief.size());
         for (std::vector<CGObjPC*>::iterator it = vecThief.begin(); it != vecThief.end(); ++it)
-            GObjPC_OffsetTrijobExp(*it, nShare);
+            (*it)->OffsetTrijobExp(nShare);
         return TRUE;
     }
     return FALSE;

@@ -116,15 +116,10 @@ C_ASSERT(FIELD_OFFSET(CChunkAllocatorST<CGItemEquip>, m_FreeQue) == 0x10);
 // sub_496C20 (item in eax; CGItemEquip slot 317, sub_490390): the equipment slot of the item's
 // TypeID (-1 asserted for an unknown one).
 int GItem_GetEquipSlot(CGItem* pItem);
-// sub_4959D0 (player in eax): the player is in a free battle team (+0x21EC 1 .. 5).
-BOOL GObjPC_IsInFreeBattleTeam(CGObjPC* pPC);
 
 // ---------------------------------------------------------------------------------------------
 // Provided by the player parts (CGObjPC)
 
-// sub_4EB2D0 (player in eax): the trijob requirement (1 .. 3 by slots 262 / 263) of an
-// equipment item; 1 or the error.
-WORD GObjPC_CheckTrijobEquip(CGObjPC* pPC, BYTE byKind);
 // slot 336 (+0x540)
 int GObjPC_IsRiding(CGObjPC* pPC);
 
@@ -194,9 +189,6 @@ inline void GObjChar_ApplySetItemOptLevel2ThisGroup(CGObjChar* pChar, int nValue
     GStorage_ApplySetItemOptLevel2ThisGroup((CGStorage*)((BYTE*)pChar + 0x1C10), (DWORD)pArg,
                                             (DWORD)nValue);
 }
-// sub_4EF3B0 (player in eax, type out in ecx): the type of the equipment set the player wears;
-// FALSE without one.
-BOOL GObjPC_GetEquipSetType(CGObjPC* pPC, BYTE* pbyType);
 // sub_4AB390 (manager in eax, type in esi): the item ability handler of the type, NULL without
 // one; its slots 3 (+0xC, WORD), 6 (+0x18) and 7 (+0x1C) take the owner and the item.
 void* ItemAbilityMgr_FindHandler(void* pAbilityMgr, int nType);

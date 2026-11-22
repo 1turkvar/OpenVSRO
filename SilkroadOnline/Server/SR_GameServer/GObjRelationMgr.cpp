@@ -31,6 +31,7 @@
 #include "SR_GameServer/Game.h"
 #include "SR_GameServer/GameWorldExtern.h"
 #include "SR_GameServer/GObj.h"              // GameReferenceData_FindFortressID
+#include "SR_GameServer/GObjPC.h"
 
 // The lookups of the game server's reference data (CGameReferenceData, GS121) that the game
 // uses: the maps are reached by their offsets until the class is ported.
@@ -128,13 +129,13 @@ CMsg* GameMsg_Alloc(WORD wOpcode)
     return pMsg;
 }
 
-void GObjPC_SendBufferSplit(const GAME_DATA_BUFFER* pBuffer, CGObjPC* pPC, WORD wOpcode)
+void CGObjPC::SendBufferSplit(const GAME_DATA_BUFFER* pBuffer, WORD wOpcode)
 {
     int nLeft = pBuffer->nSize;
     int nOffset = 0;
     while (nLeft > 0)
     {
-        CMsg* pMsg = GObjPC_AllocClientMsg(pPC, wOpcode);
+        CMsg* pMsg = GObjPC_AllocClientMsg(this, wOpcode);
         if ((int)pMsg->m_wWritePos > pMsg->m_nCapacity)
             BSAssertFail();
         WORD wChunk = (WORD)nLeft;
@@ -144,7 +145,7 @@ void GObjPC_SendBufferSplit(const GAME_DATA_BUFFER* pBuffer, CGObjPC* pPC, WORD 
         if (nOffset < 0 || nOffset >= pBuffer->nCapacity)
             BSAssertFail();
         pMsg->WriteBytes(pBuffer->pData + nOffset, wChunk);
-        GObjPC_SendClientMsg(pPC, pMsg);
+        GObjPC_SendClientMsg(this, pMsg);
         nLeft -= wChunk;
         nOffset += wChunk;
     }

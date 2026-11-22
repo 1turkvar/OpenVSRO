@@ -115,7 +115,7 @@ public:
     virtual int Slot35(DWORD a1, DWORD a2);                                         // 35
     // Slot 36 (+0x90): the return point of the player in the world (world, region,
     // position); FALSE without one.
-    virtual BOOL GetReturnPoint(CGObjPC* pPC, WORD* pwWorld, WORD* pwRegion,
+    virtual BOOL GetReturnPoint(CGObjPC* pPC, WORD* pwWorld, WORD* pwRegion, 
                                 Vector3* pPos);                                       // 36
     virtual int Slot37();                                                           // 37
     virtual void Slot38(DWORD a1);                                                  // 38

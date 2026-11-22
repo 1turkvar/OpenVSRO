@@ -41,6 +41,7 @@
 #include "ServerCommon/RefDataTeleport.h"
 #include "ServerCommon/RefRecords.h"
 #include "SR_GameServer/SiegeFortressMgr.h"
+#include "SR_GameServer/GObjPC.h"
 
 // CGObjNPCNPC: the NPC parts of the player's requests (0x4C7A10 .. 0x4C8180, 0x4C90D0, 0x4C9110)
 // and the talk helpers of GObjChar.h (0x4C93D0, 0x4C95C0).
@@ -367,7 +368,8 @@ WORD CGObjNPCNPC::RepairItem(CGObjChar* pPC, BYTE bySlot)
     {
         if (!dwRevive)
             return 0x1C07;
-        GObjPC_ApplyRepair(pPC, bySlot, 1, (__int64)dwRevive);          // sub_4E7210
+        // sub_4E7210
+        static_cast<CGObjPC*>(pPC)->ApplyRepair(bySlot, 1, (__int64)dwRevive);
     }
     else
     {
@@ -391,7 +393,8 @@ WORD CGObjNPCNPC::RepairItem(CGObjChar* pPC, BYTE bySlot)
         {
             nTotal = nMax;
         }
-        GObjPC_ApplyRepair(pPC, bySlot, nRepair, nTotal);               // sub_4E7210
+        // sub_4E7210
+        static_cast<CGObjPC*>(pPC)->ApplyRepair(bySlot, nRepair, nTotal);
     }
     GItem_UseRepairCount(pItem);                                        // sub_491890
     return 1;
@@ -449,7 +452,7 @@ WORD CGObjNPCNPC::OnGachaRequest(CGObjChar* pPC, CMsg* pMsg)
         if (!pReward)                                                   // sub_4CC5D0
             return 2;
     }
-    if (!GObjPC_ExchangeGachaItem(bWin, pPC, bySlot, *(const DWORD*)(pReward + 8),
+    if (!static_cast<CGObjPC*>(pPC)->ExchangeGachaItem(bWin, bySlot, *(const DWORD*)(pReward + 8),
                                   *(const WORD*)(pReward + 0x0E),
                                   (const RefGachaItemSetRow*)pReward))  // sub_4EDD20
         return 5;
@@ -466,7 +469,7 @@ WORD CGObjNPCNPC::OnInteraction18Request(CGObjChar* pPC)
         return 0x1C0F;
     if (!pPC || !pPC->GetID64())
         BSAssertFail();
-    return GObjPC_Sub4ED910(pPC) ? 1 : 5;
+    return static_cast<CGObjPC*>(pPC)->Sub4ED910() ? 1 : 5;
 }
 
 BOOL CGObjNPCNPC::OnStorageLoaded(AQ_CharDataLoader* pJob, CGObjChar* pPC)
@@ -474,11 +477,13 @@ BOOL CGObjNPCNPC::OnStorageLoaded(AQ_CharDataLoader* pJob, CGObjChar* pPC)
     switch (pJob->m_nTarget)
     {
     case CHAR_STORAGE_CHEST:
-        return GObjPC_OnChestLoaded(pPC, &pJob->m_Data);                // sub_4E1A30
+        // sub_4E1A30
+        return static_cast<CGObjPC*>(pPC)->OnChestLoaded(&pJob->m_Data);
     case CHAR_STORAGE_COS:
         return 1;
     case CHAR_STORAGE_AVATAR:
-        return GObjPC_OnAvatarInventoryLoaded(pPC, &pJob->m_Data);      // sub_4E1AD0
+        // sub_4E1AD0
+        return static_cast<CGObjPC*>(pPC)->OnAvatarInventoryLoaded(&pJob->m_Data);
     }
     BSAssertFail();
     return 0;
@@ -748,7 +753,7 @@ __int64 CGObjNPCNPC::CalcSellPrice(CGItem* pItem, CGObjChar* pSeller, int nCount
                     if (pTrijob && TrijobBlock_GetType(pTrijob) == 1)
                     {
                         TrijobBlock_SetTraderValue20(pTrijob, 0);
-                        GObjPC_SendTrijobState(pSeller, 0x40);
+                        static_cast<CGObjPC*>(pSeller)->SendTrijobState(0x40);
                     }
                 }
                 NPC_ITEM_QUOTATION* pQuot = FindQuotation(pItem->GetRefObjID());
@@ -773,7 +778,7 @@ __int64 CGObjNPCNPC::CalcSellPrice(CGItem* pItem, CGObjChar* pSeller, int nCount
         // A stolen specialty gets nothing (the tax of 0 is still asked).
         if (*pnProfit < 0)
             *pnProfit = 0;
-        *pnTax = GObj_GetFortressTax(this, GObjPC_GetGuildID((CGObjPC*)pSeller), nGet);
+        *pnTax = GObj_GetFortressTax(this, ((CGObjPC*)pSeller)->GetGuildID(), nGet);
         return nGet - *pnTax;
     }
 
@@ -793,7 +798,7 @@ NormalPrice:
             BSAssertFail();
         DWORD dwPrice = *(const DWORD*)(pRef + 0xB0) * nCount;
         __int64 nPrice = (unsigned __int64)dwPrice;
-        *pnTax = GObj_GetFortressTax(this, GObjPC_GetGuildID((CGObjPC*)pSeller), nPrice);
+        *pnTax = GObj_GetFortressTax(this, ((CGObjPC*)pSeller)->GetGuildID(), nPrice);
         return nPrice - *pnTax;
     }
 }
@@ -1075,10 +1080,10 @@ void GObjNPC_PrepareTalk(CGObjChar* pNPC, CGObjChar* pPC)
     {
         if (!g_pSiegeFortressMgr)
             BSAssertFail();
-        DWORD dwGuildID = GObjPC_GetGuildID((CGObjPC*)pPC);
+        DWORD dwGuildID = ((CGObjPC*)pPC)->GetGuildID();
         if (g_pSiegeFortressMgr->Sub6353F0(dwFortressID, dwGuildID))
             return;
-        dwGuildID = GObjPC_GetGuildID((CGObjPC*)pPC);
+        dwGuildID = ((CGObjPC*)pPC)->GetGuildID();
         bKeep = GetSingleton_CSiegeFortressMgr()->Sub635440(dwFortressID,
                                            dwGuildID);
     }
@@ -1086,7 +1091,7 @@ void GObjNPC_PrepareTalk(CGObjChar* pNPC, CGObjChar* pPC)
     {
         if (!g_pSiegeFortressMgr)
             BSAssertFail();
-        DWORD dwGuildID = GObjPC_GetGuildID((CGObjPC*)pPC);
+        DWORD dwGuildID = ((CGObjPC*)pPC)->GetGuildID();
         bKeep = g_pSiegeFortressMgr->Sub6353F0(dwFortressID, dwGuildID)
                 && GetSingleton_CSiegeFortressMgr()->Sub6353C0(dwFortressID,
                                               nKind);

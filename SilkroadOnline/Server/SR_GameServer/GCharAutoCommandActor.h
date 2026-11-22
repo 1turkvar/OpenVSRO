@@ -198,10 +198,6 @@ float AutoCmd_GetDistance(CGObj* pTarget, CGCharAutoCommandActor* pActor);
 // sub_4AC890 (character in eax): parameter 33 (the default attack range) as a WORD.
 WORD GObjChar_GetDefaultRange(CGObjChar* pChar);
 
-// sub_4AC8D0 (out in eax, player in ecx; sub_4AD4A0, sub_4B0490): the place +0x2284 of the
-// player (a copy of the place a structure is used from).
-GOBJ_PLACE* GObjPC_CopyPlace2284(GOBJ_PLACE* pOut, CGObjChar* pPC);
-
 // ---------------------------------------------------------------------------------------------
 // Provided by the skill part (GS60 .. GS65): the skill block of a character (CGObjChar +0xA30),
 // the target block of a cast (sub_5AA0B0: +08 skill ID, +0C flags, +10 target ID, +3C the
@@ -228,7 +224,7 @@ BOOL GObjChar_CanUseStructure(CGObjChar* pChar, DWORD dwValue);
 // against monsters (sub_4AE590).
 class CGameWorldMgr;
 // CGameWorldMgr::IsSiegeWorld: GameWorldMgr.h.
-// sub_49A1B0 GObjPC_Sub49A1B0: GItemExpendable.h (GS23).
+// sub_49A1B0: CGCharSkillBlock::Sub49A1B0 (ZoeZoeRnd.h, defined in GItemExpendable.cpp).
 
 class CGObjChar;
 

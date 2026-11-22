@@ -383,7 +383,7 @@ const BASIC_ATTACK_DEF s_aBasicAttack[] =
 
 CReferenceData::RefSkillMap& RefSkills()
 {
-    return reinterpret_cast<CReferenceData*>(GetSingleton_CGameReferenceData())->m_mapSkill;
+    return reinterpret_cast<CReferenceData*>GetSingleton_CGameReferenceData()->m_mapSkill;
 }
 
 }  // namespace
@@ -456,10 +456,10 @@ inline double UnsignedToDouble(DWORD dwValue)
 BOOL UseAmmunition(CGObjChar* pChar, const CSkillData* pSkill)
 {
     CGObjPC* pPC = (CGObjPC*)pChar;
-    CGObj* pAmmo = GObj_Cast(GObjPC_GetAmmo(pPC));
+    CGObj* pAmmo = GObj_Cast(pPC->GetAmmo());
     if (!pAmmo || !pAmmo->IsBullet())
         return FALSE;
-    int nCount = GObjPC_GetAmmoCount(pPC);
+    int nCount = pPC->GetAmmoCount();
     int nUsed = (int)SkillData_Ptr(pSkill, SKILLPTR_cnsm)[2];
     const DWORD* pMc = SkillData_Ptr(pSkill, SKILLPTR_mc);
     if (pMc)
@@ -474,7 +474,7 @@ BOOL UseAmmunition(CGObjChar* pChar, const CSkillData* pSkill)
     DWORD dwCount = (WORD)nCount;
     pMsg->WriteBytes(&dwCount, 2);
     pObj->SendMsgToPeer(pMsg);
-    GObjPC_AutoReloadMagazine(pPC, nUsed);
+    pPC->AutoReloadMagazine(nUsed);
     return TRUE;
 }
 
@@ -728,7 +728,7 @@ int SkillAction_End(CGObjChar* pChar, CSkillAction* pAction)
     if (pMsch)
     {
         if (*pMsch == 1 || *pMsch == 2)
-            GObjPC_EndTransform((CGObjPC*)pChar);
+            ((CGObjPC*)pChar)->EndTransform();
         pSkillBlock->m_pTransformBuff = NULL;
     }
     if ((SkillData_Ptr(pSkill, SKILLPTR_ao) || SkillData_Ptr(pSkill, SKILLPTR_pw))
@@ -1428,7 +1428,7 @@ int __cdecl CheckSkillPreEngageCondition(int nEvent, CGObjChar* pChar, CSkillAct
                 // BUG(GS-1194): a target that left the game is not checked.
                 CGObj* pTarget = (CGObj*)Game_FindObjectByID(it->dwGameID);
                 if (pTarget->IsPC() && pObj->IsPC() && !SkillData_589D20(pSkill))
-                    GObjPC_OnAttackPC((CGObjPC*)pChar, (CGObjChar*)pTarget, 0);
+                    ((CGObjPC*)pChar)->OnAttackPC((CGObjChar*)pTarget, 0);
             }
         }
         const DWORD* p2EC = SkillData_Ptr(pSkill, SKILLPTR_tele);

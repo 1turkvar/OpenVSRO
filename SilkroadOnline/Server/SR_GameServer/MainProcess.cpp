@@ -365,7 +365,7 @@ void MainProcess_CheckLoginGameWorld(CGObjPC* pPC, BYTE byMode)
     if (pWorld->GetEntryPoint(pPC, &wWorldID, &point) == 1)
     {
         Vector3 vPos = { point.vPos.x, point.vPos.y, point.vPos.z };
-        GObjPC_SetPosition(&vPos, point.wRegionID, wWorldID, pPC);
+        pPC->SetPosition(&vPos, point.wRegionID, wWorldID);
     }
     else
     {
@@ -395,7 +395,7 @@ WORD CMainProcess::EnterGame(CMsg* pMsg, LobbyEntry* pEntry)
         CGObjPC* pPC = pEntry->m_pPC;
         WORD wValue = 0;
         pMsg->Read(wValue);
-        GObjPC_SetEnterGameValue(pPC, wValue);
+        pPC->SetEnterGameValue(wValue);
         if (byMode == 1)
         {
             CMsg* pBegin = GObjPC_AllocClientMsg(pPC, GS_MSG_CHAR_DATA_BEGIN);
@@ -427,7 +427,7 @@ WORD CMainProcess::EnterGame(CMsg* pMsg, LobbyEntry* pEntry)
                 Vector3 vPos = { 0.0f, 0.0f, 0.0f };
                 DWORD dwRegion = 0;
                 DWORD dwWorld = 0;
-                GObjPC_GetReturnPoint(pPC, (WORD*)&dwRegion, &vPos, &dwWorld);
+                pPC->GetReturnPoint((WORD*)&dwRegion, &vPos, &dwWorld);
                 if (!(WORD)dwRegion
                     || !MapFindValue(GameReferenceData_GetRegionMap(
                                          GetSingleton_CGameReferenceData()),
@@ -437,11 +437,11 @@ WORD CMainProcess::EnterGame(CMsg* pMsg, LobbyEntry* pEntry)
                     wResult = GS_LOGIN_ENTER_WORLD_FAILED;
                     break;
                 }
-                GObjPC_SetPosition(&vPos, (WORD)dwRegion, dwWorld, pPC);
+                pPC->SetPosition(&vPos, (WORD)dwRegion, dwWorld);
             }
             MainProcess_CheckLoginGameWorld(pPC, byMode);
-            GObjPC_PrepareEnterWorld(pPC);
-            GObjPC_SendEnterWorldData(pPC);
+            pPC->PrepareEnterWorld();
+            pPC->SendEnterWorldData();
             if (m_ShardInfo.bServerEventSystem == 1)
             {
                 GetSingleton_CServerEventMiddleman()->SendServerEventDataForEnterGame(pPC);
@@ -452,7 +452,7 @@ WORD CMainProcess::EnterGame(CMsg* pMsg, LobbyEntry* pEntry)
             return GS_LOGIN_OK;
         }
         case 3:
-            GObjPC_SendEnterWorldData(pPC);
+            pPC->SendEnterWorldData();
             if (Game_EnterWorld(GetSingleton_CGame(), pEntry))
             {
                 wResult = GS_LOGIN_OK;
@@ -564,7 +564,7 @@ void CMainProcess::OnLogoutReq(CMsg* pMsg, DWORD dwRelayID, DWORD, CMassiveMsg*)
     {
         CGObjPC* pPC = Game_FindPCByJID(dwJID);
         if (pPC)
-            GObjPC_Logout(pPC, FALSE);
+            pPC->Logout(FALSE);
         pReply = g_pBSNet->AllocMsg(FALSE);
         pReply->SetOpcode(GS_MSG_LOGOUT_ACK);
         byResult = 1;

@@ -206,7 +206,7 @@ public:
     // a passive skill is engaged, the _skill_manage job (op 0) is posted, the skill points are
     // paid and logged (27). An error goes to the peer as 0xB0A1 {2, error}.
     void LearnSkill(DWORD dwSkillID);
-    // sub_59C4E0 (__thiscall; mastery ID, levels; GObjPC_OnMasteryReq): the mastery rises by
+    // sub_59C4E0 (__thiscall; mastery ID, levels; CGObjPC::OnMasteryReq): the mastery rises by
     // byAmount: the race limits (0: a sum of 330, 1: 240 and twice the level), the level, the
     // skill points of the levels (record), the _skill_manage job (op 1); the points are paid and
     // logged (26). 1; an error goes to the peer as 0xB0A2 {2, error} and returns 0.
@@ -313,6 +313,10 @@ public:
     // sub_59AD90 (block in eax, error pushed): 0xB070 {2, error} to a player's peer, else event
     // 4 (-1, 0) of the command source. eax: the result of that call.
     int SendError(WORD wError);
+    // sub_49A1B0 (block in eax; GItemExpendable.cpp, CGItemExpendable::vf307 with player
+    // +0xA30, sub_4AE590): the DWORD at the reference of the transform buff m_pTransformBuff
+    // (+0x1F0; its +0x18, then +8 and the pointer at +0x4A4), 0 without one.
+    DWORD Sub49A1B0() const;
     // sub_59AE10 (block in eax; kind, error, action ID, bForce pushed): a non-player's command
     // source gets event 5 (kind, 0); a gold pet (slot 270) or a monster sends only with bForce.
     // 0xB071 {kind; 1: action ID, DWORD 0, BYTE 0; else: error, action ID} to the region. eax:
@@ -465,14 +469,14 @@ public:
     // bit 1).
     WORD CheckMasteryWithdraw(const char* pszCodeName, DWORD dwMasteryID, BYTE byLevel,
                               DWORD dwFlags);
-    // sub_59F8B0 (__stdcall block; code name, skill ID, level, flags; GObjPC_OnSkillRestoreReq):
+    // sub_59F8B0 (__stdcall block; code name, skill ID, level, flags; CGObjPC::OnSkillRestoreReq):
     // the skill goes down to byLevel (the level of its chain, or away): its buffs end, its
     // record is released, the lower level gets a new record (a passive one is engaged), the
     // _skill_manage job (op 2) is posted, then the items, the gold (flags bit 0) and the skill
     // points. 0x7800, 0x7801 for a bad code name, else the check's error or 0x7803.
     WORD WithdrawSkill(const char* pszCodeName, DWORD dwSkillID, BYTE byLevel, DWORD dwFlags);
     // sub_59FD60 (flags in eax; block, code name, mastery ID, level pushed;
-    // GObjPC_OnSkillRestore2Req): the mastery goes down to byLevel (op 3), the same way.
+    // CGObjPC::OnSkillRestore2Req): the mastery goes down to byLevel (op 3), the same way.
     WORD WithdrawMastery(DWORD dwFlags, const char* pszCodeName, DWORD dwMasteryID,
                          BYTE byLevel);
     // sub_59D3B0 (__stdcall): for a player the ID vectors rebuilt from the maps: m_vec2B8 the

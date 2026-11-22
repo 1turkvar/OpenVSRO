@@ -28,7 +28,7 @@
 #include "SR_GameServer/GObjCOS.h"
 #include "SR_GameServer/GObjCOS_Mercenary.h"
 #include "SR_GameServer/GObjPC.h"
-#include "SR_GameServer/GObjPC_Calls.h"       // GObjPC_MountCOS / GObjPC_DismountCOS
+#include "SR_GameServer/GObjPC_Calls.h"       // CGObjPC::MountCOS / CGObjPC::DismountCOS
 #include "SR_GameServer/GStorageOP.h"
 #include "SR_GameServer/Transaction.h"
 #include "SR_GameServer/MapFind.h"
@@ -84,17 +84,6 @@ inline GOBJ_PLACE& GObj_PlaceOf(void* pObj)
     return *(GOBJ_PLACE*)((BYTE*)pObj + 0x7C);
 }
 
-// The byte +0x0E of the state block of a player (CGObj +0x30): 1 while it rides.
-inline BYTE& GObjPC_RidingFlag(CGObjPC* pPC)
-{
-    return pPC->m_pLifeState[0x0E];
-}
-
-inline CPCInventory* PC_Inventory(CGObjPC* pPC)
-{
-    return (CPCInventory*)&pPC->m_Inventory;
-}
-
 // The distance on X / Z of a Region_GetOffsetChecked offset (Y counts as 0).
 inline float Offset_LengthXZ(const Vector3* pOffset)
 {
@@ -119,6 +108,17 @@ inline CMsgStream& PCDataStream_Attach(CMsg* pMsg)
 }
 
 }  // namespace
+
+CPCInventory* CGObjPC::Inventory()
+{
+    return (CPCInventory*)&m_Inventory;
+}
+
+// The byte +0x0E of the state block of a player (CGObj +0x30): 1 while it rides.
+BYTE& CGObjPC::RidingFlag()
+{
+    return m_pLifeState[0x0E];
+}
 
 // ---------------------------------------------------------------------------------------------
 // CGObjPC_COSManager: construction, the loaded data and the release
@@ -268,7 +268,7 @@ void CGObjPC_COSManager::SpawnLoaded()
                 if (pNew->CanBeVehicle() && !m_pRide)
                 {
                     WORD wError;
-                    GObjPC_MountCOS(&wError, pNew->m_dwGameID, m_pOwner);
+                    m_pOwner->MountCOS(&wError, pNew->m_dwGameID);
                 }
             }
             else
@@ -337,7 +337,7 @@ void CGObjPC_COSManager::AddCOS(COSData* pData)
             if (!g_pGame)
                 BSAssertFail();
             Game_OnTraderCart(m_pOwner->m_dwGameID);
-            GObjPC_UpdateTraderState(m_pOwner, 1, 0);
+            m_pOwner->UpdateTraderState(1, 0);
         }
     }
     else
@@ -361,8 +361,7 @@ BOOL CGObjPC_COSManager::ReleaseCOS(COSData* pData, BOOL bKeepCOS, BYTE byKind, 
                 byState = 3;
             else
                 byState = 4;
-            GObjPC_SendItemChange(PC_Inventory(m_pOwner), GObj_Cast(m_pOwner), bySlot, 0x40,
-                                  byState, 0);
+                                  byState, 0)
         }
     }
 
@@ -433,8 +432,7 @@ BOOL CGObjPC_COSManager::StoreCOS(COSData* pData)
     {
         BYTE bySlot = GStorage_FindItemSlotFrom(&m_pOwner->m_Inventory, (CGItem*)pItem, 13);
         if (bySlot != 0xFF)
-            GObjPC_SendItemChange(PC_Inventory(m_pOwner), GObj_Cast(m_pOwner), bySlot, 0x40, 3,
-                                  0);
+                                  0)
     }
     DWORD dwRefObjID = pData->m_pCOS->GetRefObjID();
     const char* pszName = pData->m_pCOS->GetCharName();
@@ -579,7 +577,7 @@ WORD CGObjPC_COSManager::OnCOSJob(AQ_COSManipulator* pJob)
             if (GObjChar_HasEntry(m_pOwner, 2, 4))
                 BSAssertFail();
             GetSingleton_CLogBuilder()->LogChar(NULL, m_pOwner, 0x52, pRef->ID, byCount);
-            if (!GObjPC_RegisterTimedJob(m_pOwner, 2, 4, 1200, 0, 0, 0, 0, 0,
+            if (!m_pOwner->RegisterTimedJob(2, 4, 1200, 0, 0, 0, 0, 0,
                                          pJob->m_nItemSerial, 0))
             {
                 LogPrintf(0x2000000,
@@ -623,7 +621,7 @@ WORD CGObjPC_COSManager::OnCOSJob(AQ_COSManipulator* pJob)
     case COS_OP_NAMING:
         if ((DWORD)pJob->m_nResult == 0xFFFFFFFE)
         {
-            GObjPC_SendError(m_pOwner, 0xB117, 0x440F);
+            m_pOwner->SendError(0xB117, 0x440F);
             return 1;
         }
         OnRenamed((DWORD)pJob->m_dwTarget, &pJob->m_strName);
@@ -655,8 +653,7 @@ BOOL CGObjPC_COSManager::SpawnNewCOS(CDBRecord* pRecord, DWORD dwItemID)
         ((CGItemCOSSummoner*)pObj)->SetEngagedCOS(static_cast<CInstanceCOS*>(pRecord));
         bySlot = GStorage_FindItemSlotFrom(&m_pOwner->m_Inventory, (CGItem*)pObj, 13);
         if (bySlot != 0xFF)
-            GObjPC_SendItemChange(PC_Inventory(m_pOwner), GObj_Cast(m_pOwner), bySlot, 0x40, 2,
-                                  0);
+                                  0)
     }
     const RefObjCommon* pRef = static_cast<CInstanceObj*>(pRecord)->m_pRefObj;
     if (!pRef)
@@ -675,7 +672,7 @@ BOOL CGObjPC_COSManager::SpawnNewCOS(CDBRecord* pRecord, DWORD dwItemID)
     if (pCOS->CanBeVehicle() && !m_pRide)
     {
         WORD wError;
-        GObjPC_MountCOS(&wError, pCOS->m_dwGameID, m_pOwner);
+        m_pOwner->MountCOS(&wError, pCOS->m_dwGameID);
     }
     BYTE byMask = 3;
     if (pCOS->IsCart() == 1)
@@ -726,8 +723,7 @@ BOOL CGObjPC_COSManager::SpawnLoadedPet(CharData* pData, DWORD dwItemID)
     if (!(pRecord->State & 2))
         pRecord->SetColumn(&InstanceCOSData::State, (BYTE)(pRecord->State | 2));
     BYTE byState = pItem->GetSummonState(pRecord->State);
-    GObjPC_SendItemChange(PC_Inventory(m_pOwner), GObj_Cast(m_pOwner), bySlot, 0x40, byState,
-                          0);
+                          0)
     COSData* pEntry = COSData::New();
     pEntry->m_dwItemID = dwItemID;
     pEntry->m_pCOS = pCOS;
@@ -846,8 +842,7 @@ void COSItem_SendRentTime(DWORD dwItemID, CGObjPC_COSManager* pMgr, DWORD dwCOSI
     CDateTime timeEnd(end.year, end.month, end.day, end.hour, end.minute, end.second);
     CTimeSpan span = timeEnd - now;
     BYTE byState = pItem->GetSummonState(pRecord->State);
-    GObjPC_SendItemChange(PC_Inventory(pMgr->m_pOwner), GObj_Cast(pMgr->m_pOwner), bySlot, 0xC0,
-                          byState, span.m_lSpan);
+                          byState, span.m_lSpan)
 }
 
 CGObjCOS* CGObjPC_COSManager::SpawnCOS(const RefObjCommon* pRef, CharData* pData, BYTE bySlot)
@@ -914,7 +909,7 @@ BYTE CGObjPC_COSManager::OnCOSLeave(COSData* pData, BOOL bKeepCOS)
         if (m_pOwner->IsRiding() != 1)
             BSAssertFail();
         WORD wError = 0;
-        GObjPC_DismountCOS(&wError, m_pOwner);
+        m_pOwner->DismountCOS(&wError);
     }
     if (!bKeepCOS)
         pCOS->DetachFromOwner();
@@ -1066,7 +1061,7 @@ BOOL CGObjPC_COSManager::Mount(DWORD dwGameID, WORD* pwError)
         *pwError = 2;
         return FALSE;
     }
-    if (GObjPC_RidingFlag(m_pOwner) == 1 || m_pRide)
+    if (m_pOwner->RidingFlag() == 1 || m_pRide)
     {
         *pwError = 5;
         return FALSE;
@@ -1117,13 +1112,13 @@ BOOL CGObjPC_COSManager::Dismount(WORD* pwError)
         *pwError = 3;
         return FALSE;
     }
-    if (GObjPC_RidingFlag(m_pOwner) != 1)
+    if (m_pOwner->RidingFlag() != 1)
     {
         *pwError = 5;
         return FALSE;
     }
     m_pRide->StopMove(m_pOwner->GetMoveAngle(), 1);
-    GObjPC_RidingFlag(m_pOwner) = 0;
+    m_pOwner->RidingFlag() = 0;
     m_pOwner->SetSpeedMode(*((BYTE*)m_pRide + 0x155));
     m_pRide->NotifyCmdSource10();
     m_pOwner->StopMove(m_pOwner->GetMoveAngle(), 0);
@@ -1606,15 +1601,6 @@ void CGObjPC_COSManager::ApplyMercenaryGuildBonus()
 // ---------------------------------------------------------------------------------------------
 // The free functions the earlier parts declared
 
-CGObjChar* GObjPC_FindPetByID(BYTE* pPetOwner, DWORD dwObjectID)
-{
-    return (CGObjChar*)((CGObjPC_COSManager*)pPetOwner)->FindCOS(dwObjectID);
-}
-
-CGObjCOS* GObjPC_FindPickupPet(BYTE* pCOSList)
-{
-    return ((CGObjPC_COSManager*)pCOSList)->FindSilkPet();
-}
 
 // sub_501AC0 (map in eax, key pushed): MapFindValue of the tactics map (CReferenceData
 // m_mapTactics, +0x238).

@@ -36,10 +36,6 @@ TrainingCampMember* TrainingCamp_FindMemberByName(CTrainingCampCommon* pCamp,
 void TrainingCamp_SendChat(const std::string& strText, const std::string& strName,
                            CTrainingCampCommon* pCamp);
 
-// sub_5DEE80 (__thiscall on the player; sub_4DEF90): the player's entry in his camp forgets the
-// player (member +0x38). The caller ignores eax.
-void GObjPC_TrainingCampSub5DEE80(CGObjPC* pPC);
-
 // The failure answers of sub_5E0FA0 (job in eax / edi, error pushed / in ebx), Transaction.h:
 //   sub_5E1110 WaitResponse_SendError<0xB471>, sub_5E10B0 WaitResponse_SendErrorByParam2<0xB474,
 //   0xB473>, sub_5E10E0 <0xB475, 0xB476>, sub_5E12A0 <0xB477>, sub_5E12D0 <0xB47A>, sub_5E1300

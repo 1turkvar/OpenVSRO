@@ -47,13 +47,6 @@ inline void GObjPC_BackupData(CGObjPC* pPC, int nMinusOne, int nZero)
     GObj_Cast(pPC)->BackupData(nMinusOne, nZero);
 }
 
-// sub_4DF050 (player in ecx, 4 pushed): closes the connection of the player (reason 4 when
-// the shard manager or the agent server is gone).
-void GObjPC_Disconnect(CGObjPC* pPC, int nReason);
-
-// sub_4E00A0 (player in eax): the ID of the agent server the player is connected through.
-WORD GObjPC_GetAgentServerID(CGObjPC* pPC);
-
 // slot 7 (+0x1C) of an object: 1 for a player (the save queries).
 inline int GObj_IsPC(CGObj* pObj)
 {
@@ -89,9 +82,6 @@ inline const char* GObjPC_GetName2(CGObjPC* pPC)
 // (sub_59AC40) on its block +0xA30.
 int GObjPC_IsGM(CGObjPC* pPC);
 
-// sub_4DF6B0 (__stdcall): the last step of the world entry.
-void __stdcall GObjPC_OnEnteredWorld(CGObjPC* pPC);
-
 // The place of an object (+0x7C): GOBJ_PLACE (GObj.h).
 inline GOBJ_PLACE& GObj_Place(CGObj* pObj)
 {
@@ -108,10 +98,6 @@ inline BOOL GObj_EnterWorld(CGObj* pObj, DWORD dwWorldRegion, GOBJ_PLACE place,
 
 // slot 391 (+0x61C): ActivatePC; FALSE on failure.
 BOOL GObjPC_Activate(CGObjPC* pPC);
-
-// sub_48B840 (player in esi): CGObjMobile::GetMoveAngle (defined in GObjMobile.cpp); the angle
-// goes to slot 172.
-float GObjPC_PrepareWorldEntry(CGObjPC* pPC);
 
 // slot 124 (+0x1F0) of any object (2 or 3, 0xFF, a time in seconds): the object is told to
 // leave (GObjChar_SetLifeState of GameServerExtern.h is the same slot).
@@ -353,12 +339,6 @@ void ServerEvent_OnMsg34FE(CMsg* pMsg);
 // ---------------------------------------------------------------------------------------------
 // The instance handlers (GameInstance.cpp)
 
-// sub_4E7250 (opcode in ecx, player in esi, error pushed): the failure answer to the client.
-void GObjPC_SendError(CGObjPC* pPC, WORD wOpcode, WORD wError);
-
-// sub_4F2B50 (__stdcall): the teleport request 0x705A of a player (answer 0xB05A).
-void __stdcall GObjPC_OnTeleportRequest(CGObjPC* pPC, CMsg* pMsg);
-
 // sub_411660 (GS59; region in ax, the region map +8 of a world in ecx): the region (its +0xC
 // must be set), NULL when there is none.
 const BYTE* GameWorld_FindRegion(void* pRegions, WORD wRegionID);
@@ -380,9 +360,6 @@ extern IRegionManager* g_pRegionManager;
 
 // ---------------------------------------------------------------------------------------------
 // The GM commands (GameGM.cpp)
-
-// sub_513F20 (GObjPC_Shard.cpp; text, player): the GM command log of the player.
-void GObjPC_LogGMCommand(const std::string* pText, CGObjPC* pPC);
 
 // The +0x128 block of a character: its +0x10 points to the data whose std::string +0x30 the
 // 0x780B "find player" answer shows.

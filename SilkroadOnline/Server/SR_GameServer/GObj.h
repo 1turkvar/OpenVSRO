@@ -1052,9 +1052,6 @@ DWORD Guild_GetID(CGuild* pGuild);
 // a player (+0x1FB4).
 BYTE TrijobBlock_GetType(void* pBlock);
 
-// sub_4EA280 (player in eax): the ID (+8) of the party of the player (+0x1CB8), 0 without one.
-DWORD GObjPC_GetPartyID(CGObj* pPC);
-
 // ---------------------------------------------------------------------------------------------
 // The game time of the server (CGame + 0x10): CGameTime of GameTime.h.
 

@@ -15,7 +15,7 @@
 #include "ServerFramework/ServerDataExtern.h"   // LogPrintf
 #include "ServerCommon/ByteStream.h"
 #include "SR_GameServer/GameServerExtern.h"    // MainProcess_SendToShardManager, Game_FindPCByJID
-#include "SR_GameServer/GItemEquip.h"          // GObjPC_IsInFreeBattleTeam
+#include "SR_GameServer/GItemEquip.h"          // CGObjPC::IsInFreeBattleTeam
 #include "SR_GameServer/GItemMonsterCapsule.h" // GameReferenceData_FindSkillByCodeName
 #include "SR_GameServer/GObj.h"
 #include "SR_GameServer/GObjPC.h"

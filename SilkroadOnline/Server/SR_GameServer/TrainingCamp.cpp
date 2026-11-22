@@ -35,7 +35,7 @@
 #include "SR_GameServer/Game.h"                // CGame::FindPCByName
 #include "SR_GameServer/GameExtern.h"          // GetSingleton_CGuildManager
 #include "SR_GameServer/GameWorldExtern.h"     // Game_FindPCByName
-#include "SR_GameServer/GItemExpendable.h"     // GObjPC_RegisterTimedJob
+#include "SR_GameServer/GItemExpendable.h"     // CGObjPC::RegisterTimedJob
 #include "SR_GameServer/TJ_PenaltyKeeper.h"
 #include "SR_GameServer/TJ_PremiumKeeper.h"
 #include "SR_GameServer/TJ_CharParamKeeper.h"
@@ -253,15 +253,15 @@ TrainingCampMember* TrainingCamp_FindMemberByName(CTrainingCampCommon* pCamp,
     return NULL;
 }
 
-void GObjPC_TrainingCampSub5DEE80(CGObjPC* pPC)
+void CGObjPC::TrainingCampSub5DEE80()
 {
-    if (!pPC)
+    if (!this)
         return;
-    CTrainingCampCommon* pCamp = pPC->m_pTrainingCamp;
+    CTrainingCampCommon* pCamp = m_pTrainingCamp;
     if (!pCamp)
         return;
     // Slot 224 (GetID64): its low DWORD is the CharID.
-    TrainingCampMember* pMember = pCamp->FindMember((DWORD)pPC->GetID64());
+    TrainingCampMember* pMember = pCamp->FindMember((DWORD)GetID64());
     if (pMember)
         pMember->m_pUser = NULL;
 }

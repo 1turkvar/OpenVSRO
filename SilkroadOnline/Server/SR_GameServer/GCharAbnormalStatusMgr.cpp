@@ -221,7 +221,7 @@ BOOL CGCharAbnormalStatusMgr::AddStatus(const Skill::sAbnormalStatus* pStatus)
         return FALSE;
     DWORD dwPvP = 0;
     if (GObj_Cast(m_pOwner)->IsPC() && GObj_Cast(pCaster)->IsPC())
-        dwPvP = GObjPC_GetAbnormalPvPValue(pCaster, m_pOwner);
+        dwPvP = CGObjPC::GetAbnormalPvPValue(pCaster, m_pOwner);
 
     // The whole 0x60-byte description is copied, its vftable pointer included.
     memcpy(pEntry, pStatus, sizeof(Skill::sAbnormalStatus));
@@ -549,7 +549,7 @@ void CGCharAbnormalStatusMgr::OnStatus02(BYTE byEvent, sGCharAbnormalStatus* pSt
 
     if (GObj_Cast(m_pOwner)->IsPC() && pCaster && GObj_Cast(pCaster)->IsPC() &&
         !static_cast<CGObjPC*>(pCaster)->m_map2030.size() &&
-        !GObjPC_CanDamageByAbnormal(m_pOwner, pCaster, 1))
+        !static_cast<CGObjPC*>(m_pOwner)->CanDamageByAbnormal(pCaster, 1))
     {
         pCaster = NULL;
     }
@@ -621,7 +621,7 @@ void CGCharAbnormalStatusMgr::OnStatus06(BYTE byEvent, sGCharAbnormalStatus* pSt
 void CGCharAbnormalStatusMgr::OnStatus07(BYTE byEvent, sGCharAbnormalStatus* pStatus)
 {
     if (byEvent == EVENT_START && GObjChar_Slot304(m_pOwner))
-        GObjChar_Slot300(m_pOwner, GObjPC_PrepareWorldEntry((CGObjPC*)m_pOwner), 1);
+        GObjChar_Slot300(m_pOwner, ((CGObjPC*)m_pOwner)->PrepareWorldEntry(), 1);
 }
 
 void CGCharAbnormalStatusMgr::OnStatus08(BYTE byEvent, sGCharAbnormalStatus* pStatus)

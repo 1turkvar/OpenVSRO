@@ -27,34 +27,6 @@ enum
     MAKESTUFF_KIND_SOCKET_ERASE     = 10,
 };
 
-// sub_506740 (__stdcall; CGObjPC::vf415): runs the stored request (kinds 3 .. 8); answers
-// 0xB150 / 0xB151 / 0x34A8.
-void GObjPC_ExecuteMakeStuff(CGObjPC* pPC);
-// sub_5076A0 (__stdcall; CGObjPC::vf415): runs the stored socket stone insertion (kind 9);
-// answers 0xB16A.
-void GObjPC_ExecuteSocketInsert(CGObjPC* pPC);
-
-// sub_506E20 (player in ecx): the 0x7150 request (answer 0xB150): byte 2 starts a request of
-// the kind that follows, anything else cancels a running one.
-void GObjPC_OnReinforceReq(CGObjPC* pPC, CMsg* pMsg);
-// sub_506EE0 (player in ecx): the 0x7151 request (answer 0xB151), the same way.
-void GObjPC_OnStoneEnchantReq(CGObjPC* pPC, CMsg* pMsg);
-// sub_506FA0 (player in ecx): the 0x716A socket request: 1 cancels, 2 an insertion, 3 / 4 a
-// new socket or an erased stone (by the kind byte).
-void GObjPC_OnSocketReq(CGObjPC* pPC, CMsg* pMsg);
-// sub_507910 (player in ecx): the 0x34A8 avatar enchant request (kind 7).
-void GObjPC_OnAvatarEnchantReq(CGObjPC* pPC, CMsg* pMsg);
-// sub_5079C0 (player in ecx): the 0x34AA request: an NPC blesses an avatar item.
-void GObjPC_OnBlessAvatarItemReq(CGObjPC* pPC, CMsg* pMsg);
-
-// sub_5070C0 (__stdcall): a new socket (kind 8) or an erased socket stone (kind 10), run at
-// once.
-void GObjPC_SocketMakeOrErase(CGObjPC* pPC, BYTE byKind, CMsg* pMsg);
-// sub_507420 (packet in ebx; player, kind pushed): stores a socket stone insertion (kind 9).
-void GObjPC_PrepareSocketInsert(CGObjPC* pPC, BYTE byKind, CMsg* pMsg);
-// sub_507CF0 (__stdcall): stores a make-stuff request of the kind (the item count, then the
-// inventory slots).
-void GObjPC_PrepareMakeStuff(CGObjPC* pPC, BYTE byKind, CMsg* pMsg);
 // sub_507FE0 (item in esi): the target of an enchantment is an equipment but no job equipment;
 // a devil spirit only with Params[1] 1.
 WORD MakeStuff_CheckTarget(CGItem* pItem);

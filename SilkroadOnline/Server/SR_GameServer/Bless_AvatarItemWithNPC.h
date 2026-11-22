@@ -6,7 +6,7 @@
 
 // BlessAvatarItemWithNPC.cpp: the magic option an NPC puts on an avatar item (RTTI
 // CBless_AvatarItemWithNPC, vftable 0xAF69E4, 10 slots, 0x2C bytes). The 0x34AA request
-// (GObjPC_OnBlessAvatarItemReq) creates one, runs it and deletes it; the text names the magic
+// (CGObjPC::OnBlessAvatarItemReq) creates one, runs it and deletes it; the text names the magic
 // option. It is no CEnchant.
 
 class CGItem;

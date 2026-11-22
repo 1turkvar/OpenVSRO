@@ -17,6 +17,7 @@
 #include "SR_GameServer/GObjFactory.h"
 #include "SR_GameServer/GObjPoolT.h"
 #include "SR_GameServer/GItem.h"
+#include "SR_GameServer/GObjPC.h"
 
 // ---------------------------------------------------------------------------------------------
 // CGItemContainer
@@ -380,10 +381,10 @@ void CGItemCOSSummoner::UseSummonOrScroll(CMsg* pMsg, WORD* pwResult, DWORD nArg
             *pwResult = 0x18A5;
             return;
         }
-        *pwResult = GObjPC_CanSummonCOS(pPC, pRefCOS);
+        *pwResult = pPC->CanSummonCOS(pRefCOS);
         if (*pwResult != 1)
             return;
-        if (GObjPC_SummonNewCOS((CGObjPC*)m_pOwner, pRefCOS, this, pwResult))
+        if (((CGObjPC*)m_pOwner)->SummonNewCOS(pRefCOS, this, pwResult))
             *pwResult = 1;
         return;
     }
@@ -414,10 +415,10 @@ void CGItemCOSSummoner::UseSummonOrScroll(CMsg* pMsg, WORD* pwResult, DWORD nArg
             return;
         }
     }
-    *pwResult = GObjPC_CanSummonCOS(pPC, pRefCOS);
+    *pwResult = pPC->CanSummonCOS(pRefCOS);
     if (*pwResult != 1)
         return;
-    GObjPC_SummonCOS((CGObjPC*)m_pOwner, &m_CharData, this, pwResult);
+    ((CGObjPC*)m_pOwner)->SummonCOS(&m_CharData, this, pwResult);
     *pwResult = 1;
 }
 
@@ -438,7 +439,7 @@ int CGItemCOSSummoner::SendStateToOwner()
     if (bySlot == 0xFF)
         BSAssertFail();
     BYTE byState = GetSummonState(pCOS->State);
-    return GObjPC_SendItemChange(pInventory, m_pOwner, bySlot, 0x40, byState, 0);
+    return static_cast<CGObjPC*>(m_pOwner)->SendItemChange(pInventory, bySlot, 0x40, byState, 0);
 }
 
 // CGItemCOSSummoner::vf326 (0x493440): the item record keeps the ID of the COS (Data); for a silk
@@ -461,7 +462,7 @@ void CGItemCOSSummoner::SetEngagedCOS(CInstanceCOS* pCOS)
         BYTE bySlot = GStorage_FindItemSlotFrom((CGStorage*)pInventory, this, 13);
         if (bySlot == 0xFF)
             BSAssertFail();
-        GObjPC_SendItemChange(pInventory, m_pOwner, bySlot, 0x80, 0, span.m_lSpan);
+        static_cast<CGObjPC*>(m_pOwner)->SendItemChange(pInventory, bySlot, 0x80, 0, span.m_lSpan);
     }
     m_CharData.m_pRecord = pCOS;
 }

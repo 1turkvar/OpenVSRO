@@ -817,7 +817,7 @@ void CGame::OnShardMsg_AA00(CMsg* pMsg)
         pMsg->SkipRemaining();
         return;
     }
-    GObjPC_OnShardMsgAA00(pPC, pMsg);
+    pPC->OnShardMsgAA00(pMsg);
 }
 
 // sub_414970: a unique monster appeared (0xC05) or was killed (0xC06), or a notice (0xC16);
@@ -1192,7 +1192,7 @@ void CGame::OnGMCommand(CMsg* pMsg)
     if (pGM)
     {
         std::string strLog(szLog, strlen(szLog));
-        GObjPC_LogGMCommand(&strLog, pGM);
+        pGM->LogGMCommand(&strLog);
     }
 }
 
@@ -1495,7 +1495,7 @@ void GameMsg_3122_PlayTime(CMsg* pMsg)
     CGObjPC* pPC = Game_FindPCByJID(dwJID);
     if (!pPC)
         return;
-    GObjPC_SetEnterGameValue(pPC, wValue);
+    pPC->SetEnterGameValue(wValue);
     CMsg* pOut = GObjPC_AllocClientMsg(pPC, 0x3122);
     pOut->WriteBytes(&wValue, 2);
     BYTE abHours[2];
@@ -1627,7 +1627,7 @@ BOOL CGame::EnterWorld(LobbyEntry* pEntry)
         return FALSE;
     }
 
-    float fEntry = GObjPC_PrepareWorldEntry(pPC);
+    float fEntry = pPC->PrepareWorldEntry();
     GOBJ_PLACE place = GObj_Place((CGObj*)pPC);
 
     DWORD dwWorldRegion;
@@ -1681,7 +1681,7 @@ BOOL CGame::EnterWorld(LobbyEntry* pEntry)
         MapInsertIfAbsent(m_map22A8, *(DWORD*)((BYTE*)pPC + 8), pPC);
         pPC->m_SkillBlock.AddHarmonySkills();
     }
-    GObjPC_OnEnteredWorld(pPC);
+    pPC->OnEnteredWorld();
     pEntry->m_pPC = NULL;
     GetSingleton_CLogBuilder()->LogChar(NULL, pPC, 9, 0, 0);
     return TRUE;
@@ -1745,7 +1745,7 @@ void CGame::OnShardManagerClosed()
     {
         CGObjPC* pPC = it->second;
         GObjPC_BackupData(pPC, -1, 0);
-        GObjPC_Disconnect(pPC, 4);
+        pPC->Disconnect(4);
         ++it;
     }
     GetSingleton_CSiegeFortressMgr()->OnServerClosed();
@@ -1763,14 +1763,14 @@ void CGame::OnAgentServerClosed(WORD wAgentServerID)
     {
         CGObjPC* pPC = it->second;
         GObjPC_BackupData(pPC, -1, 0);
-        if (GObjPC_GetAgentServerID(pPC) == wAgentServerID)
+        if (pPC->GetAgentServerID() == wAgentServerID)
             lstPC.push_back(pPC);
         ++it;
     }
     GetSingleton_CSiegeFortressMgr()->OnServerClosed();
     LogPrintf(0x1000000, "Disconnected to AgentServer, all user connections are closed!!");
     for (std::list<CGObjPC*>::iterator itPC = lstPC.begin(); itPC != lstPC.end(); ++itPC)
-        GObjPC_Disconnect(*itPC, 4);
+        (*itPC)->Disconnect(4);
     lstPC.clear();
     GetSingleton_CLobby()->OnAgentServerClosed(wAgentServerID);
 }
@@ -2358,9 +2358,9 @@ void GameMsg_BCE6_TempleTeleport(CMsg* pMsg)
             DWORD dwResult = byResult;
             WORD wError;
             GetSingleton_CGameWorldMgr()->ToErrorCode(&wError, &dwResult);
-            GObjPC_SendError(pPC, 0xB05A, wError);
+            pPC->SendError(0xB05A, wError);
         }
-        GObjPC_OnTeleportRequest(pPC, pMsg);
+        pPC->OnTeleportRequest(pMsg);
     }
     else
     {
@@ -2560,7 +2560,7 @@ void CGame::OnTimer_10min()
         GamePCMap::iterator it = m_mapPCByJID.begin();
         size_t nPlayers = m_mapPCByJID.size();
         for (size_t n = 0; n < nPlayers; ++n, ++it)
-            GObjPC_OnDayChanged(it->second);
+            it->second->OnDayChanged();
     }
 }
 
@@ -2635,7 +2635,7 @@ void CGame::UpdateObjects()
         for (BYTE* pLink = GObjList_Begin(&g_GObjListPC); pLink; )
         {
             CGObj* pObj = (CGObj*)(pLink - 0x178);
-            GObjPC_PumpNetMsg((CGObjPC*)pObj);
+            ((CGObjPC*)pObj)->PumpNetMsg();
             if (GObj_GetState(pObj) == 3)
             {
                 GObj_OnRemoveRequested(pObj);

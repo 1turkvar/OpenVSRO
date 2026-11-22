@@ -70,8 +70,9 @@ public:
     // found, posted with slot 9. TRUE when posted (then the insert job's slot 10); FALSE when a
     // step fails (the jobs go back to their pools).
     BOOL AddGuildLeaveJob(DWORD dwCharID);
-    // sub_656570 (manager in eax, category in bl; CGObjPC::vf175 / vf176, GObjPC_HasServiceOfKind,
-    // GObjPC_InitStates): 1 when a job's record has the category, else 0.
+    // sub_656570 (manager in eax, category in bl; CGObjPC::vf175 / vf176,
+    // CGObjPC::HasServiceOfKind,
+    // CGObjPC::InitStates): 1 when a job's record has the category, else 0.
     int HasJobOfCategory(BYTE byCategory);
 
 public:
@@ -105,7 +106,7 @@ public:
     virtual void SendMsg(CMsg* pMsg);                                       // 8
     virtual BOOL PostInsertJob(AQ_TimedJob* pJob, int nArg2);               // 9
 
-    // sub_656500 (manager in eax, state pushed; sub_4E2940 GObjPC_SetPKState): slot 14 (7,
+    // sub_656500 (manager in eax, state pushed; sub_4E2940 CGObjPC::SetPKState): slot 14 (7,
     // state) of every job of kind 7. The binary leaves the end pointer of that vector in eax
     // (NULL when it never held a job); the only caller returns it from a function the rewrite
     // keeps void, so void here.

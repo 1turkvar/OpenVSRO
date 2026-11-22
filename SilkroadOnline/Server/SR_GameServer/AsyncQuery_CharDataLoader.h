@@ -132,9 +132,6 @@ void ItemEntry_SetSlots(PCDATA_ITEM_ENTRY* pEntry, CDBRecordList* pSlots);
 // ---------------------------------------------------------------------------------------------
 // Defined by GS35 (CGObjPC)
 
-// sub_4EA580 (player in eax): the guild ID of the player's guild member (+0x1CBC), 0 without.
-DWORD GObjPC_GetGuildID(CGObjPC* pPC);
-
 // ---------------------------------------------------------------------------------------------
 // Provided by GS72 (the messenger manager 0xD6A998) and GS34 / GS36 (CGObjPC)
 

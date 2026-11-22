@@ -211,14 +211,6 @@ inline CTradeMgr* GetSingleton_CTradeMgr()
 // ---------------------------------------------------------------------------------------------
 // Defined by GS35 (CGObjPC)
 
-// sub_4EA050 (player in esi): the player can start a trade (not in state 0x100 of slot 145,
-// alive, state block +6 0 and +7 not 1); a trade ID (+0x1CC0) is asserted to be 0.
-BOOL GObjPC_CanStartTrade(CGObjPC* pPC);
-
-// sub_4EA0A0 (trade ID in eax, player in ecx): +0x1CC0 and the trade flag of the inventory
-// (sub_4B8F50, 1 for a trade ID, 0 for none).
-void GObjPC_SetTradeID(CGObjPC* pPC, DWORD dwTradeID);
-
 // sub_4EA0D0 (query type in bl, value in edi; target, requester ID, request value, three
 // DWORDs pushed): posts a trs_wait_response (opcode 0x3080) owned by the target; FALSE when
 // it fails.

@@ -391,12 +391,12 @@ WORD CFleaMarket::SellFMarketItem(BYTE byIndex, CGObjPC* pBuyer)
         return 2;
     if (m_pOwner == pBuyer)
         return 5;
-    if (!GObjPC_IsFMarketOwner(m_pOwner) || GObjPC_StateBlock(pBuyer)[6] != 2)
+    if (!m_pOwner->IsFMarketOwner() || GObjPC_StateBlock(pBuyer)[6] != 2)
     {
         LogAbuser(408, m_pOwner);
-        GObjPC_Disconnect(m_pOwner, 4);
+        m_pOwner->Disconnect(4);
         LogAbuser(415, pBuyer);
-        GObjPC_Disconnect(pBuyer, 4);
+        pBuyer->Disconnect(4);
         return 2;
     }
     if (!m_Info.m_byOpen)
@@ -458,9 +458,9 @@ WORD CFleaMarket::SellFMarketItem(BYTE byIndex, CGObjPC* pBuyer)
     if (!CTradeMgr::DealIt(&m_Trade))
     {
         LogAbuser(549, m_pOwner);
-        GObjPC_Disconnect(m_pOwner, 4);
+        m_pOwner->Disconnect(4);
         LogAbuser(556, pBuyer);
-        GObjPC_Disconnect(pBuyer, 4);
+        pBuyer->Disconnect(4);
         return 2;
     }
 
@@ -493,8 +493,8 @@ WORD CFleaMarket::SellFMarketItem(BYTE byIndex, CGObjPC* pBuyer)
               "SellFMarketItem(): failed to post AQ_ItemXChanger. both of participants will be "
               "logout! [CharDBIDs: %d, %d]",
               m_Trade.aSide[0].dwCharID, m_Trade.aSide[1].dwCharID);
-    GObjPC_Disconnect(m_pOwner, 4);
-    GObjPC_Disconnect(pBuyer, 4);
+    m_pOwner->Disconnect(4);
+    pBuyer->Disconnect(4);
     GetSingleton_CFMarketManager()->Close(m_Trade.dwContextID, 0x3C2F);
     return 0x3C2F;
 }
@@ -506,9 +506,9 @@ void CFleaMarket::Close(WORD wReason)
     {
         CGObjPC* pPC = vec[i];
         if (pPC)
-            GObjPC_SetFMarket(pPC, NULL, GObjPC_StateBlock(pPC)[6] == 4);
+            pPC->SetFMarket(NULL, GObjPC_StateBlock(pPC)[6] == 4);
     }
-    GObjPC_SetField21D4(m_pOwner, 0);
+    m_pOwner->SetField21D4(0);
 
     CMsg* pNotice = GameMsg_Alloc(0x30B9);
     WriteDWORD(pNotice, GObjChar_GetObjectID((CGObjChar*)m_pOwner));
@@ -521,7 +521,7 @@ void CFleaMarket::Close(WORD wReason)
         {
             CGObjPC* pPC = (CGObjPC*)Game_FindObjectByID(m_Trade.aSide[i].dwID);
             if (pPC)
-                GObjPC_Disconnect(pPC, 4);
+                pPC->Disconnect(4);
         }
         LogPrintf(0x1000000,
                   "FMarket: Close FMarket is requested.. Logout all associated users [reason: %d]",
@@ -858,14 +858,14 @@ void CFleaMarket::BroadcastToParticipants(CMsg* pMsg)
     FMARKET_INFO::ParticipantVector& vec = m_Info.m_vecParticipant;
     for (size_t i = 0; i < vec.size(); ++i)
     {
-        if (!GObjPC_GetClientContext(vec.at(i)))
+        if (!(vec.at(i))->GetClientContext())
         {
             LogPrintf(0x2000001,
                       "CFleaMarket::BroadcastToParticipants() - Cant get client context from "
                       "PC!!!");
             continue;
         }
-        s_AgentMsg.AddTargetClient(GObjPC_GetClientContext(vec[i]));
+        s_AgentMsg.AddTargetClient((vec[i])->GetClientContext());
         ++nCount;
     }
     if (nCount > 0)

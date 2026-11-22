@@ -55,9 +55,6 @@ inline DWORD GItem_Field14C(CGItem* pItem)
     return *(DWORD*)((BYTE*)pItem + 0x14C);
 }
 
-// sub_4A8AD0 (__stdcall): the network messages of the player.
-void __stdcall GObjPC_PumpNetMsg(CGObjPC* pPC);
-
 // +0x1CF0 of a player and sub_4C8B90 (__stdcall): the 10 minute job of the player.
 inline DWORD GObjPC_Field1CF0(CGObjPC* pPC)
 {
@@ -65,9 +62,6 @@ inline DWORD GObjPC_Field1CF0(CGObjPC* pPC)
 }
 
 void __stdcall GObjPC_OnTimer10Min(CGObjPC* pPC);
-
-// sub_4EB200 (player in eax): the day of the local time changed.
-void GObjPC_OnDayChanged(CGObjPC* pPC);
 
 // The global object lists (0x18 bytes each): intrusive lists of the objects with a cursor, so
 // that the visited object may leave its list (flag bit 0: the cursor already moved on).
@@ -528,9 +522,6 @@ void GameMsg_BD1B_InstanceEnterCheckAck(CMsg* pMsg);            // 0xBD1B
 // CGameWorldMgr::Broadcast: GameWorldMgr.h.
 // RefData_HashFindAt108: the reference object of the ID (std::string code name at +0x10).
 const BYTE* GameReferenceData_FindObj(CGameReferenceData* pRef, DWORD dwRefObjID);
-
-// sub_4F0750 (packet in eax, player in ecx): the 0xAA00 request of the shard manager.
-void GObjPC_OnShardMsgAA00(CGObjPC* pPC, CMsg* pMsg);
 
 // sub_435DB0 (the block +0x1FC0 of the player, the name by value): 2 = the sender is blocked.
 int GObjPC_CheckMessenger(BYTE* pBlock, std::string strName);

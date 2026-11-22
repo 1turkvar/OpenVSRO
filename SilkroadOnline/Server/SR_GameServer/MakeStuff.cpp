@@ -376,7 +376,7 @@ BOOL CMakeStuff_ResolveMaterial::HasRoomForMaterials(CGItem* pItem)
         }
         else if (dwTotal < dwMaxStack)
         {
-            if (GObjPC_FindStackSlotByCodeName(strCodeName.c_str(), m_pPC, dwTotal) != 0xFF)
+            if (m_pPC->FindStackSlotByCodeName(strCodeName.c_str(), dwTotal) != 0xFF)
                 ++byFree;
         }
         if (++i >= 4)
@@ -760,33 +760,33 @@ BYTE MakeStuff_PickParamByte(const RefObjItem* pRef)
 // ---------------------------------------------------------------------------------------------
 // The requests
 
-void GObjPC_OnMakeStuffReq(CGObjPC* pPC, CMsg* pMsg)
+void CGObjPC::OnMakeStuffReq(CMsg* pMsg)
 {
     if (pMsg->ReadForwardOnly<BYTE>() == 2)
     {
-        if (pPC->m_MakeStuff.dw02 != 1)
+        if (m_MakeStuff.dw02 != 1)
         {
             BYTE byKind = pMsg->ReadForwardOnly<BYTE>();
-            GObjPC_StartMakeStuff(pPC, byKind, pMsg);
+            StartMakeStuff(byKind, pMsg);
         }
         return;
     }
-    pPC->m_MakeStuff.Reset();
-    pPC->SetCharacterState(CHAR_STATE_MAKESTUFF, 0);
-    CMsg* pAns = pPC->AllocMsgForPeer(MSG_MAKESTUFF_ACK);
+    m_MakeStuff.Reset();
+    SetCharacterState(CHAR_STATE_MAKESTUFF, 0);
+    CMsg* pAns = AllocMsgForPeer(MSG_MAKESTUFF_ACK);
     BYTE byOp = 1;
     BYTE byResult = 1;
     pAns->WriteBytes(&byResult, 1);
     pAns->WriteBytes(&byOp, 1);
-    pPC->SendMsgToPeer(pAns);
+    SendMsgToPeer(pAns);
 }
 
 // Kind 1 has one step per item (the character state only for more than one), kind 2 one.
-void GObjPC_StartMakeStuff(CGObjPC* pPC, BYTE byKind, CMsg* pMsg)
+void CGObjPC::StartMakeStuff(BYTE byKind, CMsg* pMsg)
 {
     CMakeStuff* pMakeStuff = NULL;
     if (byKind == MAKESTUFF_KIND_RESOLVE_MATERIAL || byKind == MAKESTUFF_KIND_COMPOUND)
-        pMakeStuff = CreateMakeStuff(pPC, byKind);
+        pMakeStuff = CreateMakeStuff(this, byKind);
     else
         BSAssertFail();
     if (!pMakeStuff)
@@ -800,7 +800,7 @@ void GObjPC_StartMakeStuff(CGObjPC* pPC, BYTE byKind, CMsg* pMsg)
     if (byKind == MAKESTUFF_KIND_COMPOUND)
         dwSteps = 1;
     else if (byCount > 1)
-        pPC->SetCharacterState(CHAR_STATE_MAKESTUFF, 1);
+        SetCharacterState(CHAR_STATE_MAKESTUFF, 1);
     if (!byCount)
     {
         wResult = MAKESTUFF_ERR_NO_COUNT;
@@ -820,7 +820,7 @@ void GObjPC_StartMakeStuff(CGObjPC* pPC, BYTE byKind, CMsg* pMsg)
             wResult = MAKESTUFF_ERR_INVALID_SLOT;
             goto Fail;
         }
-        CGItem* pItem = pPC->GetInventoryItem(bySlot);
+        CGItem* pItem = GetInventoryItem(bySlot);
         if (!pItem)
         {
             wResult = 3;
@@ -839,7 +839,7 @@ void GObjPC_StartMakeStuff(CGObjPC* pPC, BYTE byKind, CMsg* pMsg)
     if (wResult != 1)
         goto Fail;
     {
-        PC_MAKESTUFF_STATE& state = pPC->m_MakeStuff;
+        PC_MAKESTUFF_STATE& state = m_MakeStuff;
         state.by01 = byKind;
         state.dw02 = 1;
         state.dw06 = 0;
@@ -852,19 +852,19 @@ void GObjPC_StartMakeStuff(CGObjPC* pPC, BYTE byKind, CMsg* pMsg)
     return;
 
 Fail:
-    pPC->m_MakeStuff.Reset();
-    pPC->SetCharacterState(CHAR_STATE_MAKESTUFF, 0);
+    m_MakeStuff.Reset();
+    SetCharacterState(CHAR_STATE_MAKESTUFF, 0);
     FreeMakeStuff(pMakeStuff);
-    GObjPC_SendError(pPC, MSG_MAKESTUFF_ACK, wResult);
+    SendError(MSG_MAKESTUFF_ACK, wResult);
 }
 
-void GObjPC_ContinueMakeStuff(CGObjPC* pPC)
+void CGObjPC::ContinueMakeStuff()
 {
-    PC_MAKESTUFF_STATE& state = pPC->m_MakeStuff;
+    PC_MAKESTUFF_STATE& state = m_MakeStuff;
     CMakeStuff* pMakeStuff = NULL;
     WORD wResult;
     if (state.by01 == MAKESTUFF_KIND_RESOLVE_MATERIAL || state.by01 == MAKESTUFF_KIND_COMPOUND)
-        pMakeStuff = CreateMakeStuff(pPC, state.by01);
+        pMakeStuff = CreateMakeStuff(this, state.by01);
     else
         BSAssertFail();
     if (!pMakeStuff)
@@ -881,7 +881,7 @@ void GObjPC_ContinueMakeStuff(CGObjPC* pPC)
         if (bDone)
         {
             state.Reset();
-            pPC->SetCharacterState(CHAR_STATE_MAKESTUFF, 0);
+            SetCharacterState(CHAR_STATE_MAKESTUFF, 0);
         }
     }
     FreeMakeStuff(pMakeStuff);
@@ -889,9 +889,9 @@ void GObjPC_ContinueMakeStuff(CGObjPC* pPC)
 
 Fail:
     state.Reset();
-    pPC->SetCharacterState(CHAR_STATE_MAKESTUFF, 0);
+    SetCharacterState(CHAR_STATE_MAKESTUFF, 0);
     if (pMakeStuff)
         FreeMakeStuff(pMakeStuff);
     // The error goes out as 0x3156, not as the 0xB155 of the request.
-    GObjPC_SendError(pPC, MSG_MAKESTUFF_STEP_ERR, wResult);
+    SendError(MSG_MAKESTUFF_STEP_ERR, wResult);
 }

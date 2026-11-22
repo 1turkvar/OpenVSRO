@@ -310,9 +310,9 @@ BOOL CTradeMgr::IsParticipant(DWORD dwTradeID, DWORD dwObjectID)
 
 WORD CTradeMgr::OpenTradeSession(CGObjPC* pRequester, DWORD dwTargetID, DWORD* pdwTradeID)
 {
-    if (GObjPC_CanStartTrade(pRequester) != 1)
+    if (pRequester->CanStartTrade() != 1)
         BSAssertFail();
-    if (!GObjPC_CanStartTrade(pRequester))
+    if (!pRequester->CanStartTrade())
     {
         LogAbuser("CTradeMgr::OpenTradeSession", 236, pRequester);
         return 0x1811;
@@ -321,7 +321,7 @@ WORD CTradeMgr::OpenTradeSession(CGObjPC* pRequester, DWORD dwTargetID, DWORD* p
     if (!pTargetChar || !GObjChar_IsPC(pTargetChar))
         return 3;
     CGObjPC* pTarget = (CGObjPC*)pTargetChar;
-    if (!GObjPC_CanStartTrade(pTarget))
+    if (!pTarget->CanStartTrade())
         return 0x181E;
 
     if (++m_dwLastTradeID == 0)
@@ -354,9 +354,9 @@ WORD CTradeMgr::OpenTradeSession(CGObjPC* pRequester, DWORD dwTargetID, DWORD* p
     m_mapTrade.insert(TradeMap::value_type(*pdwTradeID, pTrade));
 
     GObjChar_GetStateBlock((CGObjChar*)pRequester)[6] = 1;
-    GObjPC_SetTradeID(pRequester, *pdwTradeID);
+    pRequester->SetTradeID(*pdwTradeID);
     GObjChar_GetStateBlock(pTargetChar)[6] = 1;
-    GObjPC_SetTradeID(pTarget, *pdwTradeID);
+    pTarget->SetTradeID(*pdwTradeID);
     GetSingleton_CLogBuilder()->LogItem((CGObjChar*)pRequester, pTargetChar, 50, 0xFF, 0xFF, 0,
                                         0, NULL, NULL, 0);
     GetSingleton_CLogBuilder()->LogItem(pTargetChar, (CGObjChar*)pRequester, 51, 0xFF, 0xFF, 0,
@@ -434,7 +434,7 @@ void CTradeMgr::EstablishTradeSession(DWORD dwTargetID, DWORD dwTradeID)
                         }
                         GObjPC_Slot426(pPC);
                         pState[6] = 2;
-                        GObjPC_SetTradeID(pPC, dwTradeID);
+                        pPC->SetTradeID(dwTradeID);
                         CMsg* pMsg;
                         if (i == 0)
                         {
@@ -620,7 +620,7 @@ WORD CTradeMgr::Exchange(CGObjPC* pPC)
               "[CharDBIDs: %d, %d]",
               pTrade->aSide[0].dwCharID, pTrade->aSide[1].dwCharID);
     for (int i = 0; i < 2; ++i)
-        GObjPC_Disconnect(apPC[i], 4);
+        (apPC[i])->Disconnect(4);
     // BUG(GS-372): the first disconnect closes the trade (0x182B) and deletes it; the ID is
     // read from the freed trade.
     CloseTradeSession(0, pTrade->dwContextID, 0x1811);
@@ -776,8 +776,8 @@ WORD CTradeMgr::CloseTradeSession(DWORD dwObjectID, DWORD dwTradeID, WORD wError
             CGObjPC* pPC = (CGObjPC*)Game_FindObjectByID(pTrade->aSide[i].dwID);
             if (pPC)
             {
-                GObjPC_SetTradeID(pPC, 0);
-                GObjPC_Disconnect(pPC, 4);
+                pPC->SetTradeID(0);
+                pPC->Disconnect(4);
             }
         }
     }
@@ -795,7 +795,7 @@ WORD CTradeMgr::CloseTradeSession(DWORD dwObjectID, DWORD dwTradeID, WORD wError
             if (!pPC)
                 continue;
             GObjChar_GetStateBlock((CGObjChar*)pPC)[6] = 0;
-            GObjPC_SetTradeID(pPC, 0);
+            pPC->SetTradeID(0);
             CMsg* pMsg;
             if (wError == 1)
             {

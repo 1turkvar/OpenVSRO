@@ -160,8 +160,6 @@ C_ASSERT(sizeof(trs_wait_response) == 0x54);
 // GameServerExtern.h / GameWorldExtern.h
 CGObjPC* Game_FindPCByJID(DWORD dwJID);
 
-void GObjPC_SendError(CGObjPC* pPC, WORD wOpcode, WORD wError);
-
 // The failure answers of the guild and training camp jobs (the helpers of their managers'
 // failure handlers sub_5CC8D0 / sub_5E0FA0, job in a register): the requester (+2C, a JID) gets
 // the error under the answer opcode when he is still online. One function per opcode in the
@@ -171,7 +169,7 @@ void WaitResponse_SendError(trs_wait_response* pJob, WORD wError)
 {
     CGObjPC* pPC = Game_FindPCByJID(pJob->m_dwRequester);
     if (pPC)
-        GObjPC_SendError(pPC, wOpcode, wError);
+        pPC->SendError(wOpcode, wError);
 }
 
 // The same with the opcode chosen by the second parameter (+38): wOpcode1 when it is 1.
@@ -184,7 +182,7 @@ void WaitResponse_SendErrorByParam2(trs_wait_response* pJob, WORD wError)
         WORD wOpcode = wOpcode1;
         if (pJob->m_dwParam2 != 1)
             wOpcode = wOpcodeOther;
-        GObjPC_SendError(pPC, wOpcode, wError);
+        pPC->SendError(wOpcode, wError);
     }
 }
 
@@ -595,10 +593,6 @@ inline const Vector3* GObj_GetPos(CGObj* pObj)
 {
     return (const Vector3*)((BYTE*)pObj + 0x88);
 }
-
-// sub_4F2B10 (player in eax; GObjPC_TailHelpers.cpp): the days added to open market goods paid
-// with cash (0xA3 / 0xA4 / 0xA8 logs).
-int GObjPC_GetService11Days(CGObjPC* pPC);
 
 // ---------------------------------------------------------------------------------------------
 // The calls of FillCharLog / FillItemLog into the game objects. Defined by GS34 / GS36 (CGObj,

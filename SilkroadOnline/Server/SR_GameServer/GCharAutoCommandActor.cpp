@@ -48,7 +48,7 @@ inline const DWORD* SkillExtPtr(const CSkillData* pSkill, int nOffset)
 const CSkillData* FindRefSkill(DWORD dwSkillID)
 {
     const CReferenceData::RefSkillMap& skills =
-        reinterpret_cast<CReferenceData*>(GetSingleton_CGameReferenceData())->m_mapSkill;
+        reinterpret_cast<CReferenceData*>GetSingleton_CGameReferenceData()->m_mapSkill;
     CReferenceData::RefSkillMap::const_iterator it = skills.find(dwSkillID);
     return it == skills.end() ? NULL : reinterpret_cast<const CSkillData*>(it->second);
 }
@@ -798,8 +798,8 @@ BOOL CGCharAutoCommandActor::IsInRange(DWORD dwTargetID, int nRange)
         vFrom.z = GObj_Place(m_pOwner).z;
         GOBJ_PLACE placePos;
         GOBJ_PLACE placeRegion;
-        GObjPC_CopyPlace2284(&placePos, m_pOwner);
-        GObjPC_CopyPlace2284(&placeRegion, m_pOwner);
+        static_cast<CGObjPC*>(m_pOwner)->CopyPlace2284(&placePos);
+        static_cast<CGObjPC*>(m_pOwner)->CopyPlace2284(&placeRegion);
         const WORD* pOwnerRegion = m_pOwner->GetRegionID(&wOwnerRegion);
         Region_GetOffset(&vOffset, &placePos.pos, &vFrom, pOwnerRegion, &placeRegion.wRegionID);
     }
@@ -1011,7 +1011,7 @@ BOOL CGCharAutoCommandActor::HandlePickup(sAutoCommand* pCmd, WORD* pwError)
             m_pOwner->m_pCmdSource->OnEvent(0x10, (DWORD)pCmd, wResult);
             if (m_pOwner->IsPC() == 1)
             {
-                GObjPC_SendError((CGObjPC*)m_pOwner, 0xB034, *pwError);
+                ((CGObjPC*)m_pOwner)->SendError(0xB034, *pwError);
                 return FALSE;
             }
         }
@@ -1166,7 +1166,7 @@ BOOL CGCharAutoCommandActor::HandleSkill(sAutoCommand* pCmd, WORD* pwError)
             return FALSE;
         }
         BYTE* pBlock = (BYTE*)SkillBlockOf(m_pOwner);
-        if (GObjPC_Sub49A1B0(pBlock) == 1)
+        if (((CGCharSkillBlock*)pBlock)->Sub49A1B0() == 1)
         {
             ((CGCharSkillBlock*)pBlock)->SendError(0x3030);
             return FALSE;
@@ -1444,8 +1444,9 @@ WORD GObjChar_GetDefaultRange(CGObjChar* pChar)
     return (WORD)(int)GObjChar_GetRefParam(pChar, 33);
 }
 
-GOBJ_PLACE* GObjPC_CopyPlace2284(GOBJ_PLACE* pOut, CGObjChar* pPC)
+GOBJ_PLACE* CGObjPC::CopyPlace2284(GOBJ_PLACE* pOut)
 {
+    CGObjChar* pPC = this;
     const GOBJ_PLACE& place = static_cast<CGObjPC*>(pPC)->m_Place2284;
     pOut->dw00 = place.dw00;
     pOut->dw04 = place.dw04;
@@ -1562,7 +1563,7 @@ void CGCharAutoNavigator::Update()
     if (pTarget->IsSiegeStruct() && m_pOwner->IsPC())
     {
         GOBJ_PLACE place;
-        dest = *GObjPC_CopyPlace2284(&place, m_pOwner);
+        dest = *static_cast<CGObjPC*>(m_pOwner)->CopyPlace2284(&place);
     }
     else
     {

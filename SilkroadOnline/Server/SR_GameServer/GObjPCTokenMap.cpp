@@ -35,7 +35,7 @@
 #include "SR_GameServer/GItemExpendable.h"
 #include "SR_GameServer/GObjCOS.h"
 #include "SR_GameServer/GObjCOS_Mercenary.h"
-#include "SR_GameServer/GObjPC_Calls.h"       // GObjPC_MountCOS / GObjPC_DismountCOS
+#include "SR_GameServer/GObjPC_Calls.h"       // CGObjPC::MountCOS / CGObjPC::DismountCOS
 #include "SR_GameServer/GStorageOP.h"
 #include "SR_GameServer/MapFind.h"
 #include "SR_GameServer/GObjRelationMgr.h"
@@ -423,7 +423,8 @@ void InstanceItem_CopyColumns(CInstanceItem* pDest, const CInstanceItem* pSrc)
     pDest->SetColumn(&InstanceItemData::OptLevel, pSrc->OptLevel);
     pDest->SetColumn(&InstanceItemData::Variance, pSrc->Variance);
     pDest->SetColumn(&InstanceItemData::Data, pSrc->Data);
-    pDest->SetColumn(&InstanceItemData::CreaterName, std::string(pSrc->CreaterName));  // sub_42FC40
+    // sub_42FC40
+    pDest->SetColumn(&InstanceItemData::CreaterName, std::string(pSrc->CreaterName));
     pDest->SetColumn(&InstanceItemData::MagParamNum, pSrc->MagParamNum);
     if (pSrc->MagParamNum)
     {

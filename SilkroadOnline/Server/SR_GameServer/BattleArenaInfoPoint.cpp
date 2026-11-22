@@ -17,7 +17,7 @@
 #include "SR_GameServer/Transaction.h"
 #include "SR_GameServer/Game.h"                // CGame::m_mapPCByJID
 #include "SR_GameServer/MapFind.h"             // MapFindValue
-#include "SR_GameServer/GItemEquip.h"          // GObjPC_IsInFreeBattleTeam
+#include "SR_GameServer/GItemEquip.h"          // CGObjPC::IsInFreeBattleTeam
 #include "SR_GameServer/GObj.h"
 #include "SR_GameServer/GObjCOS.h"            // CGObjCOS::m_pOwner
 #include "SR_GameServer/GObjChar.h"           // GObjPC_GetRide

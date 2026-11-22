@@ -96,9 +96,9 @@ CGObj* GObjPool_New3_1()
 }
 
 // sub_4959D0
-BOOL GObjPC_IsInFreeBattleTeam(CGObjPC* pPC)
+BOOL CGObjPC::IsInFreeBattleTeam()
 {
-    BYTE byTeam = pPC->m_byFreeBattleTeam;
+    BYTE byTeam = m_byFreeBattleTeam;
     return byTeam && byTeam <= 5;
 }
 
@@ -678,7 +678,7 @@ BOOL CGItemEquip::CheckUnequip(WORD* pwResult)
             *pwResult = 0x1847;
             return FALSE;
         }
-        if (GObjPC_GetPartyID(pPlayer) || pPC->m_dwPartyMatchingID)
+        if (static_cast<CGObjPC*>(pPlayer)->GetPartyID() || pPC->m_dwPartyMatchingID)
         {
             *pwResult = 0x18A0;
             return FALSE;
@@ -727,7 +727,7 @@ BOOL CGItemEquip::CheckEquip(WORD* pwResult)
             *pwResult = 0x1847;
             return FALSE;
         }
-        if (GObjPC_IsInFreeBattleTeam(pPC) == TRUE)
+        if (pPC->IsInFreeBattleTeam() == TRUE)
         {
             *pwResult = 0x18A3;
             return FALSE;
@@ -737,7 +737,7 @@ BOOL CGItemEquip::CheckEquip(WORD* pwResult)
             byKind = 1;
         else
             byKind = (BYTE)((IsJobSuitType2() != TRUE) + 2);
-        *pwResult = GObjPC_CheckTrijobEquip(pPC, byKind);
+        *pwResult = pPC->CheckTrijobEquip(byKind);
         if (*pwResult != 1)
             return FALSE;
 
@@ -1265,7 +1265,7 @@ BOOL RemoveParamKeeperItemEntry(CGItemEquip* pItem, CGObjPC* pPC)
         BYTE bySetType = 0;
         float fBonus = 0.0f;
         float fRest = 100.0f;
-        if (GObjPC_GetEquipSetType((CGObjPC*)pItem->m_pOwner, &bySetType))
+        if (((CGObjPC*)pItem->m_pOwner)->GetEquipSetType(&bySetType))
         {
             switch (bySetType)
             {

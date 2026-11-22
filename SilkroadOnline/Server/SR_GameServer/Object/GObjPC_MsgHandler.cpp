@@ -10,7 +10,7 @@
 #include "ServerCommon/InstanceRecords.h"
 #include "ServerCommon/ShardDB.h"
 #include "SR_ShardManager/Guild.h"             // GUILD_WAR_REQUEST, GuildWarRequest_ReadFromMsg
-#include "SR_GameServer/AsyncQuery_CharDataLoader.h"          // GObjPC_GetGuildID
+#include "SR_GameServer/AsyncQuery_CharDataLoader.h"          // CGObjPC::GetGuildID
 #include "SR_GameServer/FleaMarket.h"          // GObjPC_4F0A00
 #include "SR_GameServer/FMarketManager.h"
 #include "SR_GameServer/GameExtern.h"
@@ -43,14 +43,14 @@
 #include "Common/Framework/MassiveMsg.h"
 #include "SR_GameServer/BattleArena.h"
 #include "SR_GameServer/BattleArenaInfoPoint.h"
-#include "SR_GameServer/GObj.h"                // GObjPC_GetPartyID
+#include "SR_GameServer/GObj.h"                // CGObjPC::GetPartyID
 #include "SR_GameServer/GObjPCProvidedA.h"
 #include "SR_GameServer/Transaction.h"         // sPartyMember
 #include <set>
 #include "ServerCommon/TrainingCampCommon.h"
 #include "SR_GameServer/AsyncQuery.h"
 #include "SR_GameServer/GObjPCTokenMap.h"        // Timestamp_GetSpanToNow
-#include "SR_GameServer/GObjPCState.h"         // GObjPC_CheckCreateCamp ..
+#include "SR_GameServer/GObjPCState.h"         // CGObjPC::CheckCreateCamp ..
 #include "SR_GameServer/TrainingCamp.h"
 #include "SR_GameServer/GStorageOP.h"
 #include "SR_GameServer/GObjRelationMgr.h"     // GObjChar_GetPlacePos
@@ -188,7 +188,7 @@
 // NPC (part 42).
 
 // GObjPC_FreeBattle.cpp: the free battle team request of a player (part 43, 0xB516). Joining a
-// team (1 .. 5) starts the state 0x13 job (GObjPC_StartState13Job); team 0 while the state runs
+// team (1 .. 5) starts the state 0x13 job (CGObjPC::StartState13Job); team 0 while the state runs
 // ends it (GObjChar_4E0C60). The team itself is set when the job is done (GObjPC_Cmd.cpp).
 
 // GObjPC_UseItem.cpp: the item use request of a player (part 41, "PC::UseItem").
@@ -322,34 +322,6 @@ const int GUILD_REMOVE_LEAVE        = 1;
 
 const int GUILD_REMOVE_KICK         = 2;
 
-inline CGuildCommon* PC_Guild(CGObjPC* pPC)
-{
-    return (CGuildCommon*)pPC->m_pGuildMember;
-}
-
-// The CharID of the player (slot 224).
-inline DWORD PC_CharID(CGObjPC* pPC)
-{
-    return (DWORD)pPC->GetID64();
-}
-
-inline GOBJ_SERVICE_SET* PC_ServiceSet(CGObjPC* pPC)
-{
-    return (GOBJ_SERVICE_SET*)&pPC->m_TimedJobMgr;
-}
-
-// The NPC of the request's first DWORD for an interaction of the player and its interaction 15
-// (the find of the set +0x1C78 is inlined in the handlers).
-BOOL PC_FindGuildNPC(CGObjPC* pPC, CMsg* pMsg, CGObjChar** ppNPC)
-{
-    DWORD dwNPCID = pMsg->ReadForwardOnly<DWORD>();
-    *ppNPC = NULL;
-    if (GObjPC_FindInteractionNPC(pPC, ppNPC, dwNPCID) != 1)
-        return FALSE;
-    const std::set<BYTE>& setInteraction = (*ppNPC)->m_setInteractionPerGObj;
-    return setInteraction.find(NPC_INTERACTION_GUILD) != setInteraction.end();
-}
-
 // The siege test of the guild requests: while a siege runs the guild of the ID must pass
 // sub_635470.
 inline BOOL PC_PassesSiegeGuild(DWORD dwGuildID)
@@ -364,12 +336,15 @@ inline BOOL PC_PassesSiegeGuild(DWORD dwGuildID)
 void SendRefused(CGObjPC* pPC, CMsg* pMsg, WORD wOpcode, WORD wError)
 {
     pMsg->SkipRemaining();
-    GObjPC_SendError(pPC, wOpcode, wError);
+    pPC->SendError(wOpcode, wError);
 }
+
+}  // namespace
 
 // The requests of one shape: the guild NPC of the request, then the job of the guild manager.
 // An NPC that is not found or offers no guild interaction is answered with 3 (the rest of the
-// request skipped when bSkipOnNPCError is set); a refusal of the manager with its error.
+// request skipped when bSkipOnNPCError is set); a refusal of the manager with its error
+// (CGObjPC::OnGuildNPCRequest; GObjPC.h declares the struct).
 typedef WORD (*GUILD_NPC_JOB)(CGObjPC* pPC);
 
 struct GUILD_NPC_REQUEST
@@ -379,21 +354,8 @@ struct GUILD_NPC_REQUEST
     BOOL            bSkipOnNPCError;
 };
 
-void PC_OnGuildNPCRequest(CGObjPC* pPC, CMsg* pMsg, const GUILD_NPC_REQUEST& request)
+namespace
 {
-    CGObjChar* pNPC;
-    if (!PC_FindGuildNPC(pPC, pMsg, &pNPC))
-    {
-        if (request.bSkipOnNPCError)
-            pMsg->SkipRemaining();
-        GObjPC_SendError(pPC, request.wAck, GUILD_ERROR_INVALID);
-        return;
-    }
-    GetSingleton_CGuildManager();
-    WORD wResult = request.pfnJob(pPC);
-    if (wResult != 1)
-        GObjPC_SendError(pPC, request.wAck, wResult);
-}
 
 const GUILD_NPC_REQUEST s_ReqB0FA = { MSG_GUILD_B0FA_ACK, GuildManager_Sub5C63D0, FALSE };
 
@@ -408,6 +370,45 @@ const GUILD_NPC_REQUEST s_ReqB114 = { MSG_GUILD_B114_ACK, GuildManager_Sub5C72A0
 const GUILD_NPC_REQUEST s_ReqB113 = { MSG_GUILD_B113_ACK, GuildManager_Sub5C7330, TRUE };
 
 }  // namespace
+
+void CGObjPC::OnGuildNPCRequest(CMsg* pMsg, const GUILD_NPC_REQUEST& request)
+{
+    CGObjChar* pNPC;
+    if (!FindGuildNPC(pMsg, &pNPC))
+    {
+        if (request.bSkipOnNPCError)
+            pMsg->SkipRemaining();
+        SendError(request.wAck, GUILD_ERROR_INVALID);
+        return;
+    }
+    GetSingleton_CGuildManager();
+    WORD wResult = request.pfnJob(this);
+    if (wResult != 1)
+        SendError(request.wAck, wResult);
+}
+
+// The NPC of the request's first DWORD for an interaction of the player and its interaction 15
+// (the find of the set +0x1C78 is inlined in the handlers).
+BOOL CGObjPC::FindGuildNPC(CMsg* pMsg, CGObjChar** ppNPC)
+{
+    DWORD dwNPCID = pMsg->ReadForwardOnly<DWORD>();
+    *ppNPC = NULL;
+    if (FindInteractionNPC(ppNPC, dwNPCID) != 1)
+        return FALSE;
+    const std::set<BYTE>& setInteraction = (*ppNPC)->m_setInteractionPerGObj;
+    return setInteraction.find(NPC_INTERACTION_GUILD) != setInteraction.end();
+}
+
+// The CharID of the player (slot 224).
+DWORD CGObjPC::CharID()
+{
+    return (DWORD)GetID64();
+}
+
+CGuildCommon* CGObjPC::Guild()
+{
+    return (CGuildCommon*)m_pGuildMember;
+}
 
 // Provided by GS1: sub_404B60 (string in eax, message in ecx): a string of the message (WORD
 // length, characters).
@@ -539,27 +540,19 @@ const BYTE PARTY_FLAG_ANY_INVITES   = 0x04;
 // The kick of a member by the master (CPartyManager's leave mode).
 const int PARTY_LEAVE_KICKED        = 4;
 
-inline DWORD Party_GetMasterJID(const void* pParty)
+inline DWORD Party_GetMasterJID(const CParty* pParty)
 {
-    return *(const DWORD*)((const BYTE*)pParty + 0x0C);
+    return pParty->m_dwMasterJID;
 }
 
-inline BYTE Party_GetFlags(const void* pParty)
+inline BYTE Party_GetFlags(const CParty* pParty)
 {
-    return *((const BYTE*)pParty + 0x10);
+    return pParty->m_byType;
 }
 
-inline int Party_GetMemberCount(const void* pParty)
+inline int Party_GetMemberCount(const CParty* pParty)
 {
-    return *(const int*)((const BYTE*)pParty + 0x1C);
-}
-
-// The world / layer DWORD of the player is one where the party manager refuses parties.
-inline BOOL PC_IsInNoPartyWorld(CGObjPC* pPC)
-{
-    GOBJ_POSITION pos;
-    DWORD dwWorld = *(const DWORD*)pPC->GetWorldID(&pos);
-    return GetSingleton_CGameWorldMgr()->Sub5F6C90(dwWorld);
+    return (int)pParty->m_listMember.size();
 }
 
 // The trade / stall states of the state block (+7 the trade kind, +6 the stall state) that
@@ -643,18 +636,6 @@ void SendRefusedWithValue(CGObjPC* pPC, WORD wOpcode, WORD wError, DWORD dwValue
     pPC->SendMsgToPeer(pAck);
 }
 
-// The NPC of the request's first DWORD for an interaction of the player and its interaction 3
-// (the find of the set +0x1C78 is inlined in the handlers).
-BOOL PC_FindCampNPC(CGObjPC* pPC, CMsg* pMsg)
-{
-    DWORD dwNPCID = pMsg->ReadForwardOnly<DWORD>();
-    CGObjChar* pNPC = NULL;
-    if (GObjPC_FindInteractionNPC(pPC, &pNPC, dwNPCID) != 1)
-        return FALSE;
-    const std::set<BYTE>& setInteraction = pNPC->m_setInteractionPerGObj;
-    return setInteraction.find(NPC_INTERACTION_CAMP) != setInteraction.end();
-}
-
 inline void AssertCampManager()
 {
     if (!g_pTrainingCampManager)
@@ -713,11 +694,6 @@ const double FMARKET_MAX_DISTANCE   = 100.0;
 
 const BYTE MOTION_STATE_SIT         = 4;
 
-inline CFleaMarket* PC_GetStall(CGObjPC* pPC)
-{
-    return (CFleaMarket*)pPC->m_pStall;
-}
-
 // The answer {1} of a request.
 void SendOk(CGObjPC* pPC, WORD wOpcode)
 {
@@ -728,6 +704,31 @@ void SendOk(CGObjPC* pPC, WORD wOpcode)
 }
 
 }  // namespace
+
+// The NPC of the request's first DWORD for an interaction of the player and its interaction 3
+// (the find of the set +0x1C78 is inlined in the handlers).
+BOOL CGObjPC::FindCampNPC(CMsg* pMsg)
+{
+    DWORD dwNPCID = pMsg->ReadForwardOnly<DWORD>();
+    CGObjChar* pNPC = NULL;
+    if (FindInteractionNPC(&pNPC, dwNPCID) != 1)
+        return FALSE;
+    const std::set<BYTE>& setInteraction = pNPC->m_setInteractionPerGObj;
+    return setInteraction.find(NPC_INTERACTION_CAMP) != setInteraction.end();
+}
+
+// The world / layer DWORD of the player is one where the party manager refuses parties.
+BOOL CGObjPC::IsInNoPartyWorld()
+{
+    GOBJ_POSITION pos;
+    DWORD dwWorld = *(const DWORD*)GetWorldID(&pos);
+    return GetSingleton_CGameWorldMgr()->Sub5F6C90(dwWorld);
+}
+
+CFleaMarket* CGObjPC::GetStall()
+{
+    return (CFleaMarket*)m_pStall;
+}
 
 // sub_572340 (quest manager in ebx; GObjPC_QuestManager.cpp): 1 refuses leaving the job (0x482E).
 int QuestManager_Sub572340(CGObjPC_QuestManager* pMgr);
@@ -991,25 +992,13 @@ inline int Util_StrCompareLocale(const char* pszA, const char* pszB)
     return CompareStringA(0x400, 0, pszA, nLenA, pszB, nLenB) - 2;
 }
 
-// The buff of the skill block +0x1EC (+0xC1C of the player).
-void* GObjPC_GetBuffC1C(CGObjPC* pPC)
-{
-    return pPC->m_SkillBlock.m_pHideBuff;
-}
-
-// The block of the trijob of a player (+0x1FB4); the original tests its address for NULL.
-void* GObjPC_GetTrijobBlock(CGObjPC* pPC)
-{
-    return (BYTE*)pPC + 0x1FB4;
-}
-
 // The timed job of kind 7 of a player is registered again when it has one.
 void RenewTradeTimedJob(CGObjPC* pPC)
 {
     if (GObjChar_HasEntry(pPC, TIMED_JOB_KIND_TRADE, 0))
     {
         pPC->m_TimedJobMgr.RemoveTradeJob();
-        if (!GObjPC_RegisterTimedJob(pPC, TIMED_JOB_KIND_TRADE, 1, 0, 0, 0, 0, 0, 0, 0, 0))
+        if (!pPC->RegisterTimedJob(TIMED_JOB_KIND_TRADE, 1, 0, 0, 0, 0, 0, 0, 0, 0))
             BSAssertFail();
     }
 }
@@ -1023,6 +1012,18 @@ void SendMenuEnd(CGObjChar* pChar)
 }
 
 }  // namespace
+
+// The block of the trijob of a player (+0x1FB4); the original tests its address for NULL.
+void* CGObjPC::GetTrijobBlock()
+{
+    return &m_Trijob;
+}
+
+// The buff of the skill block +0x1EC (+0xC1C of the player).
+void* CGObjPC::GetBuffC1C()
+{
+    return m_SkillBlock.m_pHideBuff;
+}
 
 // The storage operation handlers of a player, indexed by the operation byte (0xCD3B58, 0x36
 // 8-byte member pointers; zero in the image, filled by the dynamic initializer below).
@@ -1139,17 +1140,6 @@ const DWORD QB_BLOCK_TRADE          = 0x100;
 
 const float TRADE_MAX_DISTANCE      = 320.0f;
 
-// The answer of a trade step; a result that ends the trade closes it.
-void PC_FinishTradeStep(CGObjPC* pPC, CMsg* pMsg, WORD wAck, WORD wResult)
-{
-    if (wResult == 1)
-        SendOk(pPC, wAck);
-    else
-        SendRefused(pPC, pMsg, wAck, wResult);
-    if (GObjPC_IsTradeCloseError(wResult) == 1)
-        GetSingleton_CTradeMgr()->CloseTradeSession(pPC->m_dwGameID, pPC->m_dwTradeID, wResult);
-}
-
 typedef std::map<DWORD, const BYTE*> RefByIDMap;
 
 // The configuration values (+0xA98): name -> record with the same value / type strings.
@@ -1225,19 +1215,30 @@ inline BOOL NPC_HasInteraction(CGObjChar* pNPC, BYTE byKind)
     return setInteraction.find(byKind) != setInteraction.end();
 }
 
+}  // namespace
+
+// The answer of a trade step; a result that ends the trade closes it.
+void CGObjPC::FinishTradeStep(CMsg* pMsg, WORD wAck, WORD wResult)
+{
+    if (wResult == 1)
+        SendOk(this, wAck);
+    else
+        SendRefused(this, pMsg, wAck, wResult);
+    if (CGObjPC::IsTradeCloseError(wResult) == 1)
+        GetSingleton_CTradeMgr()->CloseTradeSession(m_dwGameID, m_dwTradeID, wResult);
+}
+
 // The NPC of the request's DWORD as a target of the player (filter 0x146) that is an NPC and
 // offers the interaction.
-BOOL PC_FindCallNPC(CGObjPC* pPC, CMsg* pMsg, BYTE byInteraction)
+BOOL CGObjPC::FindCallNPC(CMsg* pMsg, BYTE byInteraction)
 {
     DWORD dwTargetID;
     *pMsg >> dwTargetID;
     CGObjChar* pNPC = NULL;
-    if (GObjChar_FindTarget(dwTargetID, pPC, &pNPC, TARGET_FILTER_NPC) != 1 || !pNPC->IsNPCNPC())
+    if (GObjChar_FindTarget(dwTargetID, this, &pNPC, TARGET_FILTER_NPC) != 1 || !pNPC->IsNPCNPC())
         return FALSE;
     return NPC_HasInteraction(pNPC, byInteraction);
 }
-
-}  // namespace
 
 // Provided by GS76 / GS77: slot 13 (+0x34) of the world context controller (GameWorldContextEX
 // +0x64): the select of an object in the world.
@@ -1263,7 +1264,7 @@ const BYTE RESURRECT_MAX_LEVEL      = 10;
 void SendSelectError(CGObjPC* pPC, CMsg* pMsg)
 {
     pMsg->SkipRemaining();
-    GObjPC_SendError(pPC, MSG_SELECT_ACK, SELECT_ERR_TARGET);
+    pPC->SendError(MSG_SELECT_ACK, SELECT_ERR_TARGET);
 }
 
 // The common tail of both resurrections: back to town with 40% of the maximum HP / MP (the
@@ -1354,7 +1355,7 @@ void SendRestoreError(CGObjPC* pPC, WORD wOpcode, WORD wError)
 // +0x4A4 -> DWORD), 0 without one.
 DWORD SkillBlock_GetRunningSkillType(CGCharSkillBlock* pBlock)
 {
-    BYTE* pRunning = *(BYTE**)((BYTE*)pBlock + 0x1F0);
+    BYTE* pRunning = (BYTE*)pBlock->m_pTransformBuff;
     if (!pRunning)
         return 0;
     BYTE* pSkill = *(BYTE**)(pRunning + 0x18);
@@ -1478,7 +1479,7 @@ void InvestOnePoint(CGObjPC* pPC, WORD wAck, int nStr, int nInt, BYTE byLogOpera
 {
     CMsg* pAck = pPC->AllocMsgForPeer(wAck);
     BYTE byResult;
-    if (GObjPC_InvestStatPoints(nStr, pPC, nInt) == 1)
+    if (pPC->InvestStatPoints(nStr, nInt) == 1)
     {
         CInstancePC* pRecord = PCRecord(pPC);
         WORD wStat = nStr ? (WORD)pRecord->Strength : (WORD)pRecord->Intellect;
@@ -1607,19 +1608,6 @@ inline CMsg* PC_AllocNetMsg()
     return g_pBSNet->AllocMsg(FALSE);
 }
 
-// The relayed request: the first DWORD of the request, the JID of the player, the rest of the
-// request; the opcode stays.
-CMsg* PC_BuildRelay(CGObjPC* pPC, CMsg* pMsg, DWORD dwFirst)
-{
-    CMsg* pRelay = PC_AllocNetMsg();
-    *pRelay->m_pOpcode = *pMsg->m_pOpcode;
-    DWORD dwJID = pPC->GetJID();
-    pRelay->WriteBytes(&dwFirst, 4);
-    pRelay->WriteBytes(&dwJID, 4);
-    pRelay->CopyPayloadFrom(pMsg, 1);
-    return pRelay;
-}
-
 const WORD MSG_REPAIR_REQ           = 0x703E;
 
 const WORD MSG_REPAIR_ALL_REQ       = 0x703F;
@@ -1662,33 +1650,33 @@ const WORD FREE_BATTLE_ERROR_STATE      = 0x800A;
 
 const BYTE FREE_BATTLE_MAX_TEAM         = 5;
 
-// sub_51BA00 (player in eax): the player wears a job suit.
-BOOL PC_WearsJobSuit(CGObjPC* pPC)
-{
-    CGItem* pItem = pPC->m_Inventory.GetItem(INVENTORY_SLOT_JOB_SUIT);
-    return pItem && pItem->IsJobSuit();
-}
+}  // namespace
 
 // sub_51BA30 (team in al, player in ecx, current team pushed): the refusal of the request.
-void PC_RefuseFreeBattle(BYTE byTeam, CGObjPC* pPC, BYTE byCurrentTeam)
+void CGObjPC::RefuseFreeBattle(BYTE byTeam, BYTE byCurrentTeam)
 {
     if (byCurrentTeam)
     {
         if (!byTeam)
         {
-            GObjPC_SendError(pPC, MSG_FREE_BATTLE_ACK, FREE_BATTLE_ERROR_LEAVE);
+            SendError(MSG_FREE_BATTLE_ACK, FREE_BATTLE_ERROR_LEAVE);
             return;
         }
     }
     else if (byTeam)
     {
-        GObjPC_SendError(pPC, MSG_FREE_BATTLE_ACK, FREE_BATTLE_ERROR_JOIN);
+        SendError(MSG_FREE_BATTLE_ACK, FREE_BATTLE_ERROR_JOIN);
         return;
     }
-    GObjPC_SendError(pPC, MSG_FREE_BATTLE_ACK, FREE_BATTLE_ERROR_STATE);
+    SendError(MSG_FREE_BATTLE_ACK, FREE_BATTLE_ERROR_STATE);
 }
 
-}  // namespace
+// sub_51BA00 (player in eax): the player wears a job suit.
+BOOL CGObjPC::WearsJobSuit()
+{
+    CGItem* pItem = m_Inventory.GetItem(INVENTORY_SLOT_JOB_SUIT);
+    return pItem && pItem->IsJobSuit();
+}
 
 // sub_51DC70 / sub_51DC30 (TypeID_Is3_3_12_1to3 / TypeID_Is3_3_1_8): GObj.h.
 // Provided by GS59: sub_580380 (__stdcall): the use of the item raises the item event of the
@@ -1764,7 +1752,7 @@ void SendUseItemError(CGObjPC* pPC, CMsg* pMsg, DWORD dwResult)
     if (wResult == USE_ITEM_ERR_COUNT || wResult == USE_ITEM_ERR_DELETE)
     {
         LogPrintf(0x1000000, "PC::UseItem error occurred!! [error_code: %d]", wResult);
-        GObjPC_Disconnect(pPC, 4);
+        pPC->Disconnect(4);
     }
 }
 
@@ -1829,73 +1817,73 @@ int CGObjPC::vf422(DWORD dwArg1)
 
 // sub_50EF70 (player in esi): the countdown (+0x202C) is 5 s, 20 s when the player is not safe
 // (bSave 0 only: an active state 1 / 2 or a job state other than 4) and 60 s with a trade item.
-void GObjPC_Logout(CGObjPC* pPC, BOOL bSave)
+void CGObjPC::Logout(BOOL bSave)
 {
-    pPC->vf426();
-    GObjChar_4E0C10(pPC, 4);
-    pPC->m_adw2018[5] = 5;
+    vf426();
+    GObjChar_4E0C10(this, 4);
+    m_adw2018[5] = 5;
     if (!bSave)
     {
-        BYTE* pState = pPC->m_pLifeState;
+        BYTE* pState = m_pLifeState;
         if (pState[13])
         {
             BYTE byState = pState[12];
-            if (byState == 1 || byState == 2 || pPC->GetJobState() != 4)
-                pPC->m_adw2018[5] = 20;
+            if (byState == 1 || byState == 2 || GetJobState() != 4)
+                m_adw2018[5] = 20;
         }
     }
-    if (pPC->IHaveTradeItem() == 1)
-        pPC->m_adw2018[5] = 60;
-    GObjPC_CloseTradeAndStall(pPC);
+    if (IHaveTradeItem() == 1)
+        m_adw2018[5] = 60;
+    CloseTradeAndStall();
 }
 
 // sub_50EFF0 (player in ecx): the 0x7005 request: refused (0x801) in an active state 1 / 2, with
 // a job state other than 4, in a free battle team, in a siege world during a siege or with a
 // guild byte +0x44; refused (0x802) while teleporting. The answer echoes the request byte.
-void GObjPC_OnLogoutReq(CGObjPC* pPC, CMsg* pMsg)
+void CGObjPC::OnLogoutReq(CMsg* pMsg)
 {
-    BYTE* pState = pPC->m_pLifeState;
+    BYTE* pState = m_pLifeState;
     if (pState[13])
     {
         BYTE byState = pState[12];
-        BOOL bRefused = byState == 1 || byState == 2 || pPC->GetJobState() != 4 ||
-                        pPC->m_byFreeBattleTeam;
+        BOOL bRefused = byState == 1 || byState == 2 || GetJobState() != 4 ||
+                        m_byFreeBattleTeam;
         if (!bRefused)
         {
             GOBJ_POSITION pos;
-            DWORD dwWorld = *(DWORD*)pPC->GetWorldID(&pos);
+            DWORD dwWorld = *(DWORD*)GetWorldID(&pos);
             if (GetSingleton_CGameWorldMgr()->IsSiegeWorld((WORD)dwWorld) == 1 &&
                 GetSingleton_CSiegeFortressMgr()->IsSiegeRunning())
             {
                 bRefused = TRUE;
             }
-            else if (GObjPC_GetGuildByte44(pPC))
+            else if (GetGuildByte44())
             {
                 bRefused = TRUE;
             }
         }
         if (bRefused)
         {
-            GObjPC_SendError(pPC, MSG_LOGOUT_ACK, LOGOUT_ERR_STATE);
+            SendError(MSG_LOGOUT_ACK, LOGOUT_ERR_STATE);
             pMsg->SkipRemaining();
             return;
         }
     }
-    if (pPC->GetTeleportState())
+    if (GetTeleportState())
     {
-        GObjPC_SendError(pPC, MSG_LOGOUT_ACK, LOGOUT_ERR_TELEPORT);
+        SendError(MSG_LOGOUT_ACK, LOGOUT_ERR_TELEPORT);
         pMsg->SkipRemaining();
         return;
     }
-    GObjPC_Logout(pPC, TRUE);
+    Logout(TRUE);
     BYTE byMode = pMsg->ReadForwardOnly<BYTE>();
-    CMsg* pAns = pPC->AllocMsgForPeer(MSG_LOGOUT_ACK);
-    BYTE byCountdown = (BYTE)pPC->m_adw2018[5];
+    CMsg* pAns = AllocMsgForPeer(MSG_LOGOUT_ACK);
+    BYTE byCountdown = (BYTE)m_adw2018[5];
     BYTE byResult = 1;
     pAns->WriteBytes(&byResult, 1);
     pAns->WriteBytes(&byCountdown, 1);
     pAns->WriteBytes(&byMode, 1);
-    pPC->SendMsgToPeer(pAns);
+    SendMsgToPeer(pAns);
 }
 
 PFN_PC_STORAGE_OP g_apfnPCStorageOp[0x36];
@@ -1908,7 +1896,7 @@ C_ASSERT(sizeof(PFN_PC_STORAGE_OP) == 8);
 // keeper and lose their plus / set abilities; the items put on are attached. Any change applies
 // the passive skills again and sends the character stats (slot 334). IDA named it after its log
 // string; it is not a CGItemEquip method.
-void GObjPC_ApplyEquipChanges(STORAGE_UPDATE* pUpdate, CGObjPC* pPC, WORD* pwResult)
+void CGObjPC::ApplyEquipChanges(STORAGE_UPDATE* pUpdate, WORD* pwResult)
 {
     std::vector<CGItem*> vecEquipped;
     std::vector<CGItem*> vecUnequipped;
@@ -1917,23 +1905,23 @@ void GObjPC_ApplyEquipChanges(STORAGE_UPDATE* pUpdate, CGObjPC* pPC, WORD* pwRes
                               || pUpdate->m_bySlot < STORAGE_FIRST_INV_SLOT))
         || (byOperation == 7 && pUpdate->m_bySrcSlot < STORAGE_FIRST_INV_SLOT))
     {
-        GObjPC_OnEquipMoved(pPC, pUpdate, &vecEquipped, &vecUnequipped);
+        OnEquipMoved(pUpdate, &vecEquipped, &vecUnequipped);
         for (size_t i = 0; i < pUpdate->m_vecSub.size(); ++i)
-            GObjPC_OnEquipMoved(pPC, &pUpdate->m_vecSub.at(i), &vecEquipped, &vecUnequipped);
+            OnEquipMoved(&pUpdate->m_vecSub.at(i), &vecEquipped, &vecUnequipped);
     }
     else
     {
         if (byOperation != 0x23 && byOperation != 0x24)
             return;
         for (size_t i = 0; i < pUpdate->m_vecSub.size(); ++i)
-            GObjPC_OnEquipMoved(pPC, &pUpdate->m_vecSub.at(i), &vecEquipped, &vecUnequipped);
-        GObjPC_OnEquipMoved(pPC, pUpdate, &vecEquipped, &vecUnequipped);
+            OnEquipMoved(&pUpdate->m_vecSub.at(i), &vecEquipped, &vecUnequipped);
+        OnEquipMoved(pUpdate, &vecEquipped, &vecUnequipped);
     }
 
     for (size_t i = 0; i < vecUnequipped.size(); ++i)
     {
         CGItem* pItem = vecUnequipped[i];
-        RemoveParamKeeperItemEntry_2(pItem, pPC, 0);
+        RemoveParamKeeperItemEntry_2(pItem, this, 0);
         if (pItem->IsDevilSpirit() == 1)
         {
             // The DWORD 2 is compared as a WORD.
@@ -1946,21 +1934,21 @@ void GObjPC_ApplyEquipChanges(STORAGE_UPDATE* pUpdate, CGObjPC* pPC, WORD* pwRes
         // A set item taken off while nothing is put on loses its set ability first.
         if (pItem->IsSetItem() == 1 && vecEquipped.empty())
         {
-            *pwResult = GItemEquip_ApplyItemAbility((CGItemEquip*)pItem, pPC, 2, 0);
+            *pwResult = GItemEquip_ApplyItemAbility((CGItemEquip*)pItem, this, 2, 0);
             if (*pwResult != 1)
                 return;
         }
-        *pwResult = GItemEquip_ApplyItemAbility((CGItemEquip*)pItem, pPC, 3, 2);
+        *pwResult = GItemEquip_ApplyItemAbility((CGItemEquip*)pItem, this, 3, 2);
         if (*pwResult != 1)
             return;
     }
 
     for (size_t i = 0; i < vecEquipped.size(); ++i)
-        GItem_4E3760(vecEquipped[i], pPC);
+        GItem_4E3760(vecEquipped[i], this);
     if (!vecEquipped.empty() || !vecUnequipped.empty())
     {
-        pPC->m_SkillBlock.ReapplyItemBuffs();
-        pPC->SendCharStats();
+        m_SkillBlock.ReapplyItemBuffs();
+        SendCharStats();
     }
 }
 
@@ -2074,7 +2062,7 @@ void CGObjPC::StorageOperation(DWORD dwArg1)
             if (!GStorage_CheckEquipsetIntegrity(&m_Inventory)
                 || !GStorage_CheckAvatarsetIntegrity(&m_AvatarInventory))
             {
-                GObjPC_Disconnect(this, 4);
+                Disconnect(4);
                 return;
             }
             if (wResult == STORAGE_RESULT_SILENT)
@@ -2102,7 +2090,7 @@ void CGObjPC::StorageOperation(DWORD dwArg1)
                     break;
                 }
 
-                GObjPC_ApplyEquipChanges(&update, this, &wResult);
+                ApplyEquipChanges(&update, &wResult);
                 if (wResult != 1)
                     goto Error;
                 wResult = StorageUpdate_Post(&update);
@@ -2134,50 +2122,50 @@ void CGObjPC::StorageOperation(DWORD dwArg1)
 
 Error:
     pMsg->SkipRemaining();
-    GObjPC_SendError(this, MSG_STORAGE_ACK, wResult);
+    SendError(MSG_STORAGE_ACK, wResult);
     if (wResult == STORAGE_ERR_POST_FAILED)
     {
         LogPrintf(0x1000000,
                   "PC::StorageOperation posting AsyncQuery failed. will be disconnected!!! "
                   "[op: %d][MsgProcState: %d]",
                   update.m_byOperation, m_pLifeState[4]);
-        GObjPC_Disconnect(this, 4);
+        Disconnect(4);
     }
 }
 
 // The ID of a player is read; the first target of that player is selected for this one. A
 // player in a state other than 0 (state 1 with a trade excepted) and the caster of the abnormal
 // state 9 are refused. A target that is neither a character nor a structure gets {1, ID, 2, 1}.
-void GObjPC_OnSelectTargetOfReq(CGObjPC* pPC, CMsg* pMsg)
+void CGObjPC::OnSelectTargetOfReq(CMsg* pMsg)
 {
-    BYTE byState = pPC->m_pLifeState[6];
-    if (byState && (byState != 1 || !pPC->m_dwTradeID))
+    BYTE byState = m_pLifeState[6];
+    if (byState && (byState != 1 || !m_dwTradeID))
     {
-        SendSelectError(pPC, pMsg);
+        SendSelectError(this, pMsg);
         return;
     }
     DWORD dwID;
     *pMsg >> dwID;
-    if (pPC->m_AbnormalStatus.m_dwMask & (1 << SELECT_BLOCKING_STATUS))
+    if (m_AbnormalStatus.m_dwMask & (1 << SELECT_BLOCKING_STATUS))
     {
-        Skill::sAbnormalStatus status(pPC->m_AbnormalStatus.m_aStatus[SELECT_BLOCKING_STATUS]);
+        Skill::sAbnormalStatus status(m_AbnormalStatus.m_aStatus[SELECT_BLOCKING_STATUS]);
         CGObjChar* pCaster = Game_FindObjectByID(status.dwCasterID);
         if (pCaster == Game_FindObjectByID(dwID))
         {
-            SendSelectError(pPC, pMsg);
+            SendSelectError(this, pMsg);
             return;
         }
     }
     CGObjChar* pOther = Game_FindObjectByID(dwID);
     if (!pOther || !pOther->IsPC() || !GObjChar_GetFirstTarget((CGObjPC*)pOther))
     {
-        SendSelectError(pPC, pMsg);
+        SendSelectError(this, pMsg);
         return;
     }
     DWORD dwTargetID = GObjChar_GetFirstTarget((CGObjPC*)pOther)->m_dwGameID;
-    CMsg* pAck = pPC->AllocMsgForPeer(MSG_SELECT_ACK);
+    CMsg* pAck = AllocMsgForPeer(MSG_SELECT_ACK);
     CGObjChar* pTarget = NULL;
-    WORD wResult = GObjChar_FindTarget(dwTargetID, pPC, &pTarget, 0);
+    WORD wResult = GObjChar_FindTarget(dwTargetID, this, &pTarget, 0);
     BYTE byResult;
     if (wResult == 1)
     {
@@ -2186,94 +2174,94 @@ void GObjPC_OnSelectTargetOfReq(CGObjPC* pPC, CMsg* pMsg)
         pAck->WriteBytes(&dwTargetID, 4);
         if (pTarget->IsChar() == 1 || pTarget->IsStruct())
         {
-            pPC->m_RelationMgr.DetachFirst(0);
-            if (pTarget != pPC)
+            m_RelationMgr.DetachFirst(0);
+            if (pTarget != this)
             {
-                pTarget->WriteAvailableInteractions((DWORD)pPC, pAck);
+                pTarget->WriteAvailableInteractions((DWORD)this, pAck);
                 if (pTarget->IsChar() && !pTarget->IsPet())
                 {
                     // The index 0 is what the IsPet test leaves in eax.
-                    pPC->m_RelationMgr.GetRelation(0)->Observe(pTarget, 2, 0x140);
+                    m_RelationMgr.GetRelation(0)->Observe(pTarget, 2, 0x140);
                 }
             }
-            pPC->SendMsgToPeer(pAck);
+            SendMsgToPeer(pAck);
             return;
         }
     }
     byResult = 2;
     pAck->WriteBytes(&byResult, 1);
     pAck->WriteBytes(&wResult, 2);
-    pPC->SendMsgToPeer(pAck);
+    SendMsgToPeer(pAck);
 }
 
 // The ID of an object is read; the world controller of the player selects it (an unknown ID
 // answers 0xB045 error 3, a missing controller asserts).
-void GObjPC_OnWorldSelectReq(CGObjPC* pPC, CMsg* pMsg)
+void CGObjPC::OnWorldSelectReq(CMsg* pMsg)
 {
     DWORD dwID;
     *pMsg >> dwID;
     CGObjChar* pObj = Game_FindObjectByID(dwID);
     if (!pObj)
     {
-        SendSelectError(pPC, pMsg);
+        SendSelectError(this, pMsg);
         return;
     }
-    void* pController = pPC->m_WorldContext.m_pController;
+    void* pController = m_WorldContext.m_pController;
     if (!pController)
     {
         BSAssertFail();
         return;
     }
-    WorldContextController_Slot13(pController, pPC, pObj);
+    WorldContextController_Slot13(pController, this, pObj);
 }
 
 // The resurrection option of a dead player (1: to town, 2: at the place of death up to level 10).
 // An empty request disconnects; a handler of event 29 may take the request. During a siege a
 // player in a siege world with the DWORD +0x1CD4 above 165 is ignored; the byte +0x1CB4 == 2
 // resurrects at once.
-void GObjPC_OnResurrectReq(CGObjPC* pPC, CMsg* pMsg)
+void CGObjPC::OnResurrectReq(CMsg* pMsg)
 {
     if (pMsg->GetUnreadSize() == 0)
     {
-        GObjPC_Disconnect(pPC, 4);
+        Disconnect(4);
         return;
     }
     BYTE byOption = 0;
     *pMsg >> byOption;
-    if (!pPC->m_EventHandlers.IsEventBlocked(EVENT_KIND_PC, EVENT_RESURRECT))
+    if (!m_EventHandlers.IsEventBlocked(EVENT_KIND_PC, EVENT_RESURRECT))
     {
         CGameEventArg arg;
-        arg.WriteDWORD((DWORD)pPC);
-        if (pPC->m_EventHandlers.Fire(EVENT_KIND_PC, EVENT_RESURRECT, &arg) == 3)
+        arg.WriteDWORD((DWORD)this);
+        if (m_EventHandlers.Fire(EVENT_KIND_PC, EVENT_RESURRECT, &arg) == 3)
         {
             pMsg->SkipRemaining();
             return;
         }
     }
-    if (pPC->GetLifeState() != 2)
+    if (GetLifeState() != 2)
         return;
     if (GetSingleton_CSiegeFortressMgr()->IsSiegeRunning())
     {
         CGameWorldMgr* pMgr = GetSingleton_CGameWorldMgr();
         GOBJ_POSITION pos;
-        WORD wWorldID = pPC->GetWorldID(&pos)->wGameWorldID;
-        if (pMgr->IsSiegeWorld(wWorldID) && (int)pPC->m_dw1CD4 > 165)
+        WORD wWorldID = GetWorldID(&pos)->wGameWorldID;
+        if (pMgr->IsSiegeWorld(wWorldID) && (int)m_dw1CD4 > 165)
             return;
     }
-    if (*(BYTE*)&pPC->m_dw1CB4 == 2)
+    if (*(BYTE*)&m_dw1CB4 == 2)
     {
-        ResurrectWithRecovery(pPC);
+        ResurrectWithRecovery(this);
         return;
     }
     if (byOption == 2)
     {
-        if (pPC->GetMaxLevel() <= RESURRECT_MAX_LEVEL)
-            ResurrectWithRecovery(pPC);
+        if (GetMaxLevel() <= RESURRECT_MAX_LEVEL)
+            ResurrectWithRecovery(this);
     }
     else if (byOption == 1)
     {
-        GObjChar_ReturnToTown(pPC, 0);
-        GetSingleton_CLogBuilder()->LogChar(NULL, pPC, 21, 2, 0);
+        GObjChar_ReturnToTown(this, 0);
+        GetSingleton_CLogBuilder()->LogChar(NULL, this, 21, 2, 0);
     }
 }
 
@@ -2281,17 +2269,17 @@ void GObjPC_OnResurrectReq(CGObjPC* pPC, CMsg* pMsg)
 // NPC (and checks the trijob for the two job changers), kind 35 starts the open market search (sub_51B580). The
 // answer is {1, kind} (kind 10 is sent as 2; kind 12 adds a byte of the main process); then
 // the talk state: 5 for kinds 2 and 10, 6 for the others (12 only with quotations; 35 none).
-void GObjPC_OnNPCTalkReq(CGObjPC* pPC, CMsg* pMsg)
+void CGObjPC::OnNPCTalkReq(CMsg* pMsg)
 {
-    void* pBuff = GObjPC_GetBuffC1C(pPC);
+    void* pBuff = GetBuffC1C();
     if (pBuff)
         Buff_End(pBuff, 0);
-    if (pPC->IsMoving() == 1)
-        pPC->StopMove(pPC->GetMoveAngle(), 1);
-    if (pPC->m_pLifeState[6] || pPC->IsCasting())
+    if (IsMoving() == 1)
+        StopMove(GetMoveAngle(), 1);
+    if (m_pLifeState[6] || IsCasting())
     {
         pMsg->SkipRemaining();
-        GObjPC_SendError(pPC, MSG_NPC_TALK_ACK, NPC_TALK_ERR_BUSY);
+        SendError(MSG_NPC_TALK_ACK, NPC_TALK_ERR_BUSY);
         return;
     }
 
@@ -2300,7 +2288,7 @@ void GObjPC_OnNPCTalkReq(CGObjPC* pPC, CMsg* pMsg)
     *pMsg >> dwTargetID;
     BYTE byKind;
     *pMsg >> byKind;
-    WORD wResult = GObjChar_FindTarget(dwTargetID, pPC, &pNPC, TARGET_FILTER_NPC);
+    WORD wResult = GObjChar_FindTarget(dwTargetID, this, &pNPC, TARGET_FILTER_NPC);
     if (wResult == 1)
     {
         if (!pNPC->IsNPCNPC())
@@ -2311,7 +2299,7 @@ void GObjPC_OnNPCTalkReq(CGObjPC* pPC, CMsg* pMsg)
         {
             void* pShop = Silkmall_FindShopByNPC(GetSingleton_CSilkmall(), pNPC->GetRefObjID());
             if (pShop)
-                SilkmallShop_SendTo(pShop, pPC);
+                SilkmallShop_SendTo(pShop, this);
             else
                 wResult = NPC_TALK_ERR_TARGET;
             // The merchant changer refuses no job (0) and job 2, the thief agent changer every
@@ -2321,9 +2309,9 @@ void GObjPC_OnNPCTalkReq(CGObjPC* pPC, CMsg* pMsg)
             if (Util_StrCompareLocale(pNPC->GetCodeName(), "NPC_SD_MERCHANT_CHANGER") == 0)
             {
                 bChanger = TRUE;
-                if (GObjPC_GetTrijobBlock(pPC))
+                if (GetTrijobBlock())
                 {
-                    BYTE byType = TrijobBlock_GetType(GObjPC_GetTrijobBlock(pPC));
+                    BYTE byType = TrijobBlock_GetType(GetTrijobBlock());
                     bRefused = byType == 0 || byType == 2;
                 }
             }
@@ -2331,13 +2319,13 @@ void GObjPC_OnNPCTalkReq(CGObjPC* pPC, CMsg* pMsg)
                      == 0)
             {
                 bChanger = TRUE;
-                if (GObjPC_GetTrijobBlock(pPC))
+                if (GetTrijobBlock())
                 {
-                    BYTE byType = TrijobBlock_GetType(GObjPC_GetTrijobBlock(pPC));
+                    BYTE byType = TrijobBlock_GetType(GetTrijobBlock());
                     bRefused = byType <= 1 || byType == 3;
                 }
             }
-            if (bChanger && !GObjPC_GetTrijobBlock(pPC))
+            if (bChanger && !GetTrijobBlock())
             {
                 BSAssertFail();
                 wResult = NPC_TALK_ERR_TARGET;
@@ -2349,72 +2337,72 @@ void GObjPC_OnNPCTalkReq(CGObjPC* pPC, CMsg* pMsg)
         }
         else if (byKind == 35)
         {
-            wResult = GObjPC_StartOpenMarketSearch(pPC);
+            wResult = StartOpenMarketSearch();
         }
     }
     if (wResult != 1)
     {
         pMsg->SkipRemaining();
-        GObjPC_SendError(pPC, MSG_NPC_TALK_ACK, wResult);
+        SendError(MSG_NPC_TALK_ACK, wResult);
         return;
     }
 
     BYTE byAnswerKind = byKind;
     if (byKind == 10)
         byAnswerKind = 2;
-    CMsg* pAck = pPC->AllocMsgForPeer(MSG_NPC_TALK_ACK);
+    CMsg* pAck = AllocMsgForPeer(MSG_NPC_TALK_ACK);
     BYTE byOk = 1;
     pAck->WriteBytes(&byOk, 1);
     pAck->WriteBytes(&byAnswerKind, 1);
     if (byKind == 12)
         pAck->WriteBytes((BYTE*)GetSingleton_CMainProcess() + 0x42405, 1);
-    pPC->SendMsgToPeer(pAck);
+    SendMsgToPeer(pAck);
     if (byKind == 12)
-        RenewTradeTimedJob(pPC);
+        RenewTradeTimedJob(this);
 
     switch (byKind)
     {
     case 2:
-        pPC->m_pLifeState[6] = PC_STATE_TALK;
+        m_pLifeState[6] = PC_STATE_TALK;
         if (pNPC->IsFirstTalkMenuEnable())
-            pPC->ShowFirstTalkMenu();
+            ShowFirstTalkMenu();
         else
-            pNPC->RaiseEvent2(1, 0, pPC);
+            pNPC->RaiseEvent2(1, 0, this);
         break;
     case 10:
-        pPC->m_pLifeState[6] = PC_STATE_TALK;
-        pNPC->RaiseEvent2(18, 0, pPC);
+        m_pLifeState[6] = PC_STATE_TALK;
+        pNPC->RaiseEvent2(18, 0, this);
         break;
     case 12:
         if (!static_cast<CGObjNPCNPC*>(pNPC)->m_mapQuotation.empty())
         {
-            static_cast<CGObjNPCNPC*>(pNPC)->SendQuotation(pPC, NULL);
-            pPC->m_pLifeState[6] = PC_STATE_MENU;
+            static_cast<CGObjNPCNPC*>(pNPC)->SendQuotation(this, NULL);
+            m_pLifeState[6] = PC_STATE_MENU;
         }
         break;
     case 35:
         break;
     default:
-        pPC->m_pLifeState[6] = PC_STATE_MENU;
+        m_pLifeState[6] = PC_STATE_MENU;
         break;
     }
 }
 
 // The close request: the NPC of a talk (state 5) gets event 1 (slot 81, or slot 83 with the
 // DWORD +0x2028 when it is set); the menu ends in every case.
-void GObjPC_OnCloseNPCReq(CGObjPC* pPC, CMsg* pMsg)
+void CGObjPC::OnCloseNPCReq(CMsg* pMsg)
 {
     pMsg->SkipRemaining();
-    CGObj* pNPC = GObjChar_GetFirstTarget(pPC);
-    if (pNPC && pPC->m_pLifeState[6] == PC_STATE_TALK)
+    CGObj* pNPC = GObjChar_GetFirstTarget(this);
+    if (pNPC && m_pLifeState[6] == PC_STATE_TALK)
     {
-        DWORD dwEvent = pPC->m_adw2018[4];
+        DWORD dwEvent = m_adw2018[4];
         if (dwEvent)
-            pNPC->RaiseEventSingle(dwEvent, 1, (DWORD)pPC);
+            pNPC->RaiseEventSingle(dwEvent, 1, (DWORD)this);
         else
-            pNPC->RaiseEvent2(1, 1, pPC);
+            pNPC->RaiseEvent2(1, 1, this);
     }
-    GObjPC_TerminateMenu(pPC);
+    TerminateMenuReq();
 }
 
 // Every player observing the character that is alive (life state other than 3) gets the menu
@@ -2436,164 +2424,164 @@ void GObjChar_EndObserverMenus(CGObjChar* pChar)
 // registers the trader and renews the timed job of kind 7; another NPC gets event 10), the state
 // goes to 0 and the first relation leaves; a pending talk flag (+0x1CA0) in state 0 only clears.
 // Both answer {1}; any other state answers error 0x1C0D. The talk menu is cleared at the end.
-void GObjPC_TerminateMenu(CGObjPC* pPC)
+void CGObjPC::TerminateMenuReq()
 {
-    BYTE byState = pPC->m_pLifeState[6];
+    BYTE byState = m_pLifeState[6];
     if (byState == PC_STATE_MENU || byState == PC_STATE_TALK)
     {
-        CGObj* pNPC = GObjChar_GetFirstTarget(pPC);
+        CGObj* pNPC = GObjChar_GetFirstTarget(this);
         if (pNPC)
         {
-            TrijobBlock_OnTalkEnd(GObjPC_GetTrijobBlock(pPC), pNPC);
+            TrijobBlock_OnTalkEnd(GetTrijobBlock(), pNPC);
             if (pNPC->IsNPCNPC() && !((CGObjNPCNPC*)pNPC)->m_mapQuotation.empty()
-                && pPC->IHaveTradeItem())
+                && IHaveTradeItem())
             {
                 GetSingleton_CGame();
-                Game_OnTraderCart(pPC->m_dwGameID);
+                Game_OnTraderCart(m_dwGameID);
                 char szDesc[0x100];
                 sprintf_s(szDesc, 0x100, "Trader Registered, TradeRisk: %d",
-                          GObjPC_GetTrijobValue(pPC));
-                GetSingleton_CLogBuilder()->LogChar(szDesc, pPC, 98, 0, 0);
-                RenewTradeTimedJob(pPC);
+                          GObjPC_GetTrijobValue(this));
+                GetSingleton_CLogBuilder()->LogChar(szDesc, this, 98, 0, 0);
+                RenewTradeTimedJob(this);
             }
             else if (pNPC->IsNPCNPC())
             {
-                pNPC->RaiseEvent2(10, 0, pPC);
+                pNPC->RaiseEvent2(10, 0, this);
             }
         }
-        BYTE* pState = pPC->m_pLifeState;
+        BYTE* pState = m_pLifeState;
         if (pState[6] == PC_STATE_TALK)
-            pPC->m_bTalking = 0;
+            m_bTalking = 0;
         pState[6] = 0;
-        pPC->m_RelationMgr.DetachFirst(0);
-        SendMenuEnd(pPC);
+        m_RelationMgr.DetachFirst(0);
+        SendMenuEnd(this);
     }
-    else if (byState == 0 && pPC->m_bTalking)
+    else if (byState == 0 && m_bTalking)
     {
-        pPC->m_bTalking = 0;
-        SendMenuEnd(pPC);
+        m_bTalking = 0;
+        SendMenuEnd(this);
     }
     else
     {
-        GObjPC_SendError(pPC, MSG_NPC_MENU_END, NPC_MENU_ERR_NOT_TALKING);
+        SendError(MSG_NPC_MENU_END, NPC_MENU_ERR_NOT_TALKING);
     }
-    GObjPC_ClearTalkMenu(pPC);
+    ClearTalkMenu();
 }
 
 // The slot byte and the TypeID WORD of the item are read; the item is used through its slot 306
 // (DoJob) while it is locked. The answer is {1, slot, count left, TypeID}; 0x305C {player ID,
 // RefObjID} goes to the region and the cool time of the item starts. A handler that takes one of
 // the use events answers the error with the result so far (1 for the first event).
-void GObjPC_OnUseItemReq(CGObjPC* pPC, CMsg* pMsg)
+void CGObjPC::OnUseItemReq(CMsg* pMsg)
 {
-    if (pPC->m_SkillBlock.m_pStoneBuff)
+    if (m_SkillBlock.m_pStoneBuff)
     {
-        GObjPC_SendError(pPC, MSG_USE_ITEM_ACK, (WORD)USE_ITEM_ERR_CANT_USE);
+        SendError(MSG_USE_ITEM_ACK, (WORD)USE_ITEM_ERR_CANT_USE);
         return;
     }
     // The request of an older client is logged; the player is disconnected and the item is
     // still used.
     if (!(*pMsg->m_pSize & 0x8000))
     {
-        GObjPC_Disconnect(pPC, 4);
-        LogPrintf(0x2000000, "Not Encoded Item Request (%s)", pPC->GetCharName());
+        Disconnect(4);
+        LogPrintf(0x2000000, "Not Encoded Item Request (%s)", GetCharName());
     }
-    if (pPC->QB_IsBlocked(QB_USE_ITEM))
+    if (QB_IsBlocked(QB_USE_ITEM))
     {
         pMsg->SkipRemaining();
-        GObjPC_SendError(pPC, MSG_USE_ITEM_ACK, (WORD)USE_ITEM_ERR_BLOCKED);
+        SendError(MSG_USE_ITEM_ACK, (WORD)USE_ITEM_ERR_BLOCKED);
         return;
     }
-    BYTE* pLifeState = pPC->m_pLifeState;
+    BYTE* pLifeState = m_pLifeState;
     if (pLifeState[6] != 0 && pLifeState[6] != 1)
     {
         pMsg->SkipRemaining();
-        GObjPC_SendError(pPC, MSG_USE_ITEM_ACK, (WORD)USE_ITEM_ERR_STATE);
+        SendError(MSG_USE_ITEM_ACK, (WORD)USE_ITEM_ERR_STATE);
         return;
     }
     if (pLifeState[4] == 1)
     {
         pMsg->SkipRemaining();
-        GObjPC_SendError(pPC, MSG_USE_ITEM_ACK, 2);
+        SendError(MSG_USE_ITEM_ACK, 2);
         return;
     }
 
     int nCount = 0;
     WORD wTypeID = 0;
-    DWORD dwSourceID = pPC->m_dwGameID;
+    DWORD dwSourceID = m_dwGameID;
     BYTE bySlot;
     *pMsg >> bySlot;
     *pMsg >> wTypeID;
     DWORD dwResult = 1;
     if ((BYTE)(bySlot - USE_ITEM_FIRST_SLOT) > USE_ITEM_SLOT_RANGE)
     {
-        SendUseItemError(pPC, pMsg, USE_ITEM_ERR_SLOT);
+        SendUseItemError(this, pMsg, USE_ITEM_ERR_SLOT);
         return;
     }
-    CGItem* pItem = pPC->m_Inventory.GetItem(bySlot);
+    CGItem* pItem = m_Inventory.GetItem(bySlot);
     if (!pItem)
     {
-        SendUseItemError(pPC, pMsg, USE_ITEM_ERR_NO_ITEM);
+        SendUseItemError(this, pMsg, USE_ITEM_ERR_NO_ITEM);
         return;
     }
     if (GItem_GetRentState(pItem) != 1)
     {
-        SendUseItemError(pPC, pMsg, USE_ITEM_ERR_RENT);
+        SendUseItemError(this, pMsg, USE_ITEM_ERR_RENT);
         return;
     }
-    if (!pPC->m_EventHandlers.IsEventBlocked(0, EVENT_USE_ITEM) &&
-        FireUseItemEvent(pPC, 0, pItem))
+    if (!m_EventHandlers.IsEventBlocked(0, EVENT_USE_ITEM) &&
+        FireUseItemEvent(this, 0, pItem))
     {
-        SendUseItemError(pPC, pMsg, dwResult);
+        SendUseItemError(this, pMsg, dwResult);
         return;
     }
 
     WORD wTID;
     BOOL bJobItem = TypeID_Is3_3_13(GObj_GetTID(pItem, &wTID)) &&
                     (*GObj_GetTID(pItem, &wTID) & 0xF800) == 0x3000;
-    if (pPC->GetLifeState() != 1 && (pPC->GetLifeState() != 2 || !bJobItem))
+    if (GetLifeState() != 1 && (GetLifeState() != 2 || !bJobItem))
     {
         pMsg->SkipRemaining();
-        SendUseItemError(pPC, pMsg, USE_ITEM_ERR_LIFE);
+        SendUseItemError(this, pMsg, USE_ITEM_ERR_LIFE);
         return;
     }
     if (!pItem->CanUse())
     {
-        SendUseItemError(pPC, pMsg, USE_ITEM_ERR_CANT_USE);
+        SendUseItemError(this, pMsg, USE_ITEM_ERR_CANT_USE);
         return;
     }
     if (*GObj_GetTID(pItem, &wTID) != wTypeID)
     {
-        SendUseItemError(pPC, pMsg, 3);
+        SendUseItemError(this, pMsg, 3);
         return;
     }
     if (!GItem_HasID64(pItem))
     {
-        SendUseItemError(pPC, pMsg, 3);
+        SendUseItemError(this, pMsg, 3);
         return;
     }
     if (pItem->IsExpendables() == 1 && pItem->GetStockCount() <= 0)
     {
         BSAssertFail();
         pItem->SetStockCount(1);
-        SendUseItemError(pPC, pMsg, USE_ITEM_ERR_COUNT);
+        SendUseItemError(this, pMsg, USE_ITEM_ERR_COUNT);
         return;
     }
     const RefObjItem* pRef = static_cast<const RefObjItem*>(GItem_GetRecord(pItem)->m_pRefObj);
     if ((DWORD)pRef->CoolTime > 0 &&
-        !pPC->m_Block1F40.IsCoolTimeOver(pRef->CoolTimeID, pItem->GetRefObjID()))
+        !m_Block1F40.IsCoolTimeOver(pRef->CoolTimeID, pItem->GetRefObjID()))
     {
-        SendUseItemError(pPC, pMsg, USE_ITEM_ERR_COOL_TIME);
+        SendUseItemError(this, pMsg, USE_ITEM_ERR_COOL_TIME);
         return;
     }
     if ((WORD)dwResult == 1 && (pItem->IsQuest_n_EventItem() || pItem->IsTypeID_3_3_15()))
     {
-        pPC->StopMove(pPC->GetMoveAngle(), 1);
+        StopMove(GetMoveAngle(), 1);
         GOBJ_POSITION pos;
-        DWORD dwWorld = *(const DWORD*)pPC->GetWorldID(&pos);
+        DWORD dwWorld = *(const DWORD*)GetWorldID(&pos);
         if (GetSingleton_CGameWorldMgr()->IsSiegeWorld((WORD)dwWorld))
         {
-            SendUseItemError(pPC, pMsg, USE_ITEM_ERR_SIEGE);
+            SendUseItemError(this, pMsg, USE_ITEM_ERR_SIEGE);
             return;
         }
         if (pRef->SpecialFlag1 & SPECIAL_FLAG_FLAG_EVENT)
@@ -2601,39 +2589,39 @@ void GObjPC_OnUseItemReq(CGObjPC* pPC, CMsg* pMsg)
             if (!pItem->m_pOwner)
             {
                 BSAssertFail();
-                SendUseItemError(pPC, pMsg, dwResult);
+                SendUseItemError(this, pMsg, dwResult);
                 return;
             }
-            if (!GetSingleton_CFlagWorldManager()->AddEventParticipant(pPC))
+            if (!GetSingleton_CFlagWorldManager()->AddEventParticipant(this))
             {
-                SendUseItemError(pPC, pMsg, 2);
+                SendUseItemError(this, pMsg, 2);
                 return;
             }
         }
-        else if (!QuestManager_RaiseUseItemEvent(GetSingleton_CQuestManager(), pPC, pItem))
+        else if (!QuestManager_RaiseUseItemEvent(GetSingleton_CQuestManager(), this, pItem))
         {
-            SendUseItemError(pPC, pMsg, 2);
+            SendUseItemError(this, pMsg, 2);
             return;
         }
     }
-    if (!GItem_CheckReqLevel(pItem, pPC, (WORD*)&dwResult))
+    if (!GItem_CheckReqLevel(pItem, this, (WORD*)&dwResult))
     {
-        SendUseItemError(pPC, pMsg, dwResult);
+        SendUseItemError(this, pMsg, dwResult);
         return;
     }
     if (pRef->GP > 0)
     {
-        CGuildCommon* pGuild = (CGuildCommon*)pPC->m_pGuildMember;
-        if (!pGuild || !pGuild->IsMemberMaster((DWORD)pPC->GetID64()))
+        CGuildCommon* pGuild = (CGuildCommon*)m_pGuildMember;
+        if (!pGuild || !pGuild->IsMemberMaster((DWORD)GetID64()))
         {
-            SendUseItemError(pPC, pMsg, USE_ITEM_ERR_GUILD);
+            SendUseItemError(this, pMsg, USE_ITEM_ERR_GUILD);
             return;
         }
     }
     if ((pRef->SpecialFlag1 & SPECIAL_FLAG_OWNED) && !pItem->m_pOwner)
     {
         BSAssertFail();
-        SendUseItemError(pPC, pMsg, dwResult);
+        SendUseItemError(this, pMsg, dwResult);
         return;
     }
 
@@ -2644,10 +2632,10 @@ void GObjPC_OnUseItemReq(CGObjPC* pPC, CMsg* pMsg)
     pItem->SetItemLock(1);
     dwResult = pItem->DoJob(&nCount, pMsg, (DWORD)&dwSourceID);
     pItem->SetItemLock(0);
-    if (!pPC->m_EventHandlers.IsEventBlocked(2, EVENT_USE_ITEM) &&
-        FireUseItemEvent(pPC, 2, pItem))
+    if (!m_EventHandlers.IsEventBlocked(2, EVENT_USE_ITEM) &&
+        FireUseItemEvent(this, 2, pItem))
     {
-        SendUseItemError(pPC, pMsg, dwResult);
+        SendUseItemError(this, pMsg, dwResult);
         return;
     }
     if ((WORD)dwResult == 1 &&
@@ -2655,54 +2643,54 @@ void GObjPC_OnUseItemReq(CGObjPC* pPC, CMsg* pMsg)
          TypeID_Is3_3_1_8(&wTypeID)) &&
         !TypeID_Is3_3_1_1(&wTypeID) && !TypeID_Is3_3_1_2(&wTypeID))
     {
-        GetSingleton_CLogBuilder()->LogItem(pPC, NULL, LOG_OP_USE_ITEM, bySlot, 0xFF, nCount,
+        GetSingleton_CLogBuilder()->LogItem(this, NULL, LOG_OP_USE_ITEM, bySlot, 0xFF, nCount,
                                             dwRefObjID, NULL, NULL, 0);
     }
     if (nCount)
     {
         if ((WORD)dwResult != 1)
         {
-            SendUseItemError(pPC, pMsg, dwResult);
+            SendUseItemError(this, pMsg, dwResult);
             return;
         }
         pItem->SetStockCount(nCount);
     }
     // The last item of the stack is deleted whatever slot 306 answered.
-    else if (!pPC->DelItem_EXT(0, bySlot, (DWORD)-1, (DWORD)&dwResult, 2, 0))
+    else if (!DelItem_EXT(0, bySlot, (DWORD)-1, (DWORD)&dwResult, 2, 0))
     {
-        SendUseItemError(pPC, pMsg, USE_ITEM_ERR_DELETE);
+        SendUseItemError(this, pMsg, USE_ITEM_ERR_DELETE);
         return;
     }
     if ((WORD)dwResult != 1)
     {
-        SendUseItemError(pPC, pMsg, dwResult);
+        SendUseItemError(this, pMsg, dwResult);
         return;
     }
 
-    CMsg* pAck = pPC->AllocMsgForPeer(MSG_USE_ITEM_ACK);
+    CMsg* pAck = AllocMsgForPeer(MSG_USE_ITEM_ACK);
     DWORD dwCount = (WORD)nCount;
     BYTE byOk = 1;
     pAck->WriteBytes(&byOk, 1);
     pAck->WriteBytes(&bySlot, 1);
     pAck->WriteBytes(&dwCount, 2);
     pAck->WriteBytes(&dwTID, 2);
-    pPC->SendMsgToPeer(pAck);
+    SendMsgToPeer(pAck);
     CMsg* pRegion = GameMsg_Alloc(MSG_USE_ITEM_REGION);
     pRegion->WriteBytes(&dwSourceID, 4);
     pRegion->WriteBytes(&dwRefObjID, 4);
-    GObj_SendToRegion(pPC, pRegion);
+    GObj_SendToRegion(this, pRegion);
     if ((DWORD)pRef->CoolTime > 0)
-        pPC->m_Block1F40.StartItemCoolTime(dwRefObjID, pRef->CoolTimeID, pRef->CoolTime, nSerial);
+        m_Block1F40.StartItemCoolTime(dwRefObjID, pRef->CoolTimeID, pRef->CoolTime, nSerial);
 }
 
 // The points come from RemainStatPoint (0 when there are none or too few; negative arguments
 // assert); each stat is written to the record and to the parameter keeper, then the character
 // stats are sent (slot 334). 1 on success.
-int GObjPC_InvestStatPoints(int nStr, CGObjPC* pPC, int nInt)
+int CGObjPC::InvestStatPoints(int nStr, int nInt)
 {
     if (nStr < 0 || nInt < 0)
         BSAssertFail();
-    short sPoints = PCRecord(pPC)->RemainStatPoint;
+    short sPoints = PCRecord(this)->RemainStatPoint;
     if (!sPoints || sPoints < nStr + nInt)
         return 0;
     if (nStr)
@@ -2710,134 +2698,134 @@ int GObjPC_InvestStatPoints(int nStr, CGObjPC* pPC, int nInt)
         sPoints = (short)(sPoints - nStr);
         if (sPoints < 0)
             BSAssertFail();
-        PCRecord(pPC)->SetColumn(&InstancePCData::RemainStatPoint, sPoints);
-        PCRecord(pPC)->SetColumn(&InstancePCData::Strength,
-                                 (short)(nStr + PCRecord(pPC)->Strength));
-        ParamKeeper_SetEntry(PARAM_STRENGTH, &pPC->m_Param, 0, NULL,
-                             (float)(WORD)PCRecord(pPC)->Strength);
+        PCRecord(this)->SetColumn(&InstancePCData::RemainStatPoint, sPoints);
+        PCRecord(this)->SetColumn(&InstancePCData::Strength,
+                                 (short)(nStr + PCRecord(this)->Strength));
+        ParamKeeper_SetEntry(PARAM_STRENGTH, &m_Param, 0, NULL,
+                             (float)(WORD)PCRecord(this)->Strength);
     }
     if (nInt)
     {
         sPoints = (short)(sPoints - nInt);
         if (sPoints < 0)
             BSAssertFail();
-        PCRecord(pPC)->SetColumn(&InstancePCData::RemainStatPoint, sPoints);
-        PCRecord(pPC)->SetColumn(&InstancePCData::Intellect,
-                                 (short)(nInt + PCRecord(pPC)->Intellect));
-        ParamKeeper_SetEntry(PARAM_INTELLECT, &pPC->m_Param, 0, NULL,
-                             (float)(WORD)PCRecord(pPC)->Intellect);
+        PCRecord(this)->SetColumn(&InstancePCData::RemainStatPoint, sPoints);
+        PCRecord(this)->SetColumn(&InstancePCData::Intellect,
+                                 (short)(nInt + PCRecord(this)->Intellect));
+        ParamKeeper_SetEntry(PARAM_INTELLECT, &m_Param, 0, NULL,
+                             (float)(WORD)PCRecord(this)->Intellect);
     }
-    pPC->SendCharStats();
+    SendCharStats();
     return 1;
 }
 
-void GObjPC_OnStrPointReq(CGObjPC* pPC, CMsg* /*pMsg*/)
+void CGObjPC::OnStrPointReq(CMsg* /*pMsg*/)
 {
-    InvestOnePoint(pPC, MSG_STR_POINT_ACK, 1, 0, 24);
+    InvestOnePoint(this, MSG_STR_POINT_ACK, 1, 0, 24);
 }
 
-void GObjPC_OnIntPointReq(CGObjPC* pPC, CMsg* /*pMsg*/)
+void CGObjPC::OnIntPointReq(CMsg* /*pMsg*/)
 {
-    InvestOnePoint(pPC, MSG_INT_POINT_ACK, 0, 1, 25);
+    InvestOnePoint(this, MSG_INT_POINT_ACK, 0, 1, 25);
 }
 
-void GObjPC_OnGachaReq(CGObjPC* pPC, CMsg* pMsg)
+void CGObjPC::OnGachaReq(CMsg* pMsg)
 {
     DWORD dwTargetID = pMsg->ReadForwardOnly<DWORD>();
     CGObjChar* pTarget = NULL;
-    WORD wResult = GObjChar_FindTarget(dwTargetID, pPC, &pTarget, TARGET_FILTER_NPC);
+    WORD wResult = GObjChar_FindTarget(dwTargetID, this, &pTarget, TARGET_FILTER_NPC);
     if (wResult != 1)
     {
-        GObjPC_SendError(pPC, MSG_GACHA_ACK, wResult);
+        SendError(MSG_GACHA_ACK, wResult);
         return;
     }
-    wResult = static_cast<CGObjNPCNPC*>(pTarget)->OnGachaRequest(pPC, pMsg);
+    wResult = static_cast<CGObjNPCNPC*>(pTarget)->OnGachaRequest(this, pMsg);
     if (wResult != 1)
-        GObjPC_SendError(pPC, MSG_GACHA_ACK, wResult);
+        SendError(MSG_GACHA_ACK, wResult);
 }
 
-void GObjPC_OnInteraction18Req(CGObjPC* pPC, CMsg* pMsg)
+void CGObjPC::OnInteraction18Req(CMsg* pMsg)
 {
     DWORD dwTargetID = pMsg->ReadForwardOnly<DWORD>();
     CGObjChar* pTarget = NULL;
-    WORD wResult = GObjChar_FindTarget(dwTargetID, pPC, &pTarget, TARGET_FILTER_NPC);
+    WORD wResult = GObjChar_FindTarget(dwTargetID, this, &pTarget, TARGET_FILTER_NPC);
     if (wResult != 1)
     {
-        GObjPC_SendError(pPC, MSG_INTERACTION18_ACK, wResult);
+        SendError(MSG_INTERACTION18_ACK, wResult);
         return;
     }
-    wResult = static_cast<CGObjNPCNPC*>(pTarget)->OnInteraction18Request(pPC);
+    wResult = static_cast<CGObjNPCNPC*>(pTarget)->OnInteraction18Request(this);
     if (wResult != 1)
-        GObjPC_SendError(pPC, MSG_INTERACTION18_ACK, wResult);
+        SendError(MSG_INTERACTION18_ACK, wResult);
 }
 
 // Byte 1 mounts the COS of the ID (refused with 5 in motion state, 11 in an active state), byte 0
 // dismounts (refused with 5 unless the state byte 14 is 1); anything else answers 2.
-void GObjPC_OnMountReq(CGObjPC* pPC, CMsg* pMsg)
+void CGObjPC::OnMountReq(CMsg* pMsg)
 {
     BYTE byMount = pMsg->ReadForwardOnly<BYTE>();
     DWORD dwGameID = pMsg->ReadForwardOnly<DWORD>();
     WORD wResult = 2;
     if (byMount == 1)
     {
-        if (pPC->GetMotionState())
+        if (GetMotionState())
         {
-            GObjPC_SendError(pPC, MSG_MOUNT_ACK, 5);
+            SendError(MSG_MOUNT_ACK, 5);
             return;
         }
-        if (pPC->m_pLifeState[13])
+        if (m_pLifeState[13])
         {
-            GObjPC_SendError(pPC, MSG_MOUNT_ACK, 11);
+            SendError(MSG_MOUNT_ACK, 11);
             return;
         }
-        if (GObjPC_MountCOS(&wResult, dwGameID, pPC))
+        if (MountCOS(&wResult, dwGameID))
             return;
     }
     else if (!byMount)
     {
-        if (pPC->m_pLifeState[14] != 1)
+        if (m_pLifeState[14] != 1)
         {
-            GObjPC_SendError(pPC, MSG_MOUNT_ACK, 5);
+            SendError(MSG_MOUNT_ACK, 5);
             return;
         }
-        if (GObjPC_DismountCOS(&wResult, pPC))
+        if (DismountCOS(&wResult))
             return;
     }
-    GObjPC_SendError(pPC, MSG_MOUNT_ACK, wResult);
+    SendError(MSG_MOUNT_ACK, wResult);
 }
 
-WORD GObjPC_OnCOSCommandReq(CGObjPC* pPC, CMsg* pMsg)
+WORD CGObjPC::OnCOSCommandReq(CMsg* pMsg)
 {
     DWORD dwGameID = pMsg->ReadForwardOnly<DWORD>();
-    return pPC->m_COSManager.OnCOSCommand(dwGameID, pMsg);
+    return m_COSManager.OnCOSCommand(dwGameID, pMsg);
 }
 
-BOOL GObjPC_AddPetData(CGObjPC* pPC, CharData* pData)
+BOOL CGObjPC::AddPetData(CharData* pData)
 {
-    return pPC->m_COSManager.AddPetData(pData);
+    return m_COSManager.AddPetData(pData);
 }
 
 // The reason block goes to the unused fourth argument of ReleaseCOSByID; a failure disconnects
 // the player (4).
-void PC_ReleaseCOS(DWORD* pdwReason, BYTE byFlag, DWORD dwArg, CGObjPC* pPC, DWORD dwCOSGameID)
+void CGObjPC::ReleaseCOS(DWORD* pdwReason, BYTE byFlag, DWORD dwArg, DWORD dwCOSGameID)
 {
-    if (!pPC->m_COSManager.ReleaseCOSByID(dwCOSGameID, dwArg, byFlag, (DWORD)pdwReason))
+    if (!m_COSManager.ReleaseCOSByID(dwCOSGameID, dwArg, byFlag, (DWORD)pdwReason))
     {
         LogPrintf(0x1000000, "PC::RelaseCOS() Failed!!!");
-        GObjPC_Disconnect(pPC, 4);
+        Disconnect(4);
     }
 }
 
 // The two DWORDs of the request are read; the service of kind 5 with the values
 // (SERVICE_KIND_USE, the second DWORD) handles the message when it has a count left (0x18C6
 // without one) and is used once; the answer is {1, both DWORDs}, an error 2 without a service.
-void GObjPC_OnServiceUseReq(CGObjPC* pPC, CMsg* pMsg)
+void CGObjPC::OnServiceUseReq(CMsg* pMsg)
 {
     WORD wResult = 2;
     DWORD dwArg1 = pMsg->ReadForwardOnly<DWORD>();
     DWORD dwArg2 = pMsg->ReadForwardOnly<DWORD>();
     GOBJ_SERVICE_ENTRY* pEntry = GObjServiceSet_FindKind5(
-        (GOBJ_SERVICE_SET*)((BYTE*)pPC + 0x1DFC), SERVICE_KIND_USE, dwArg2);
+        ServiceSet(), SERVICE_KIND_USE, dwArg2);
     if (pEntry)
     {
         void* pObj = *(void**)((BYTE*)pEntry + 0x14);
@@ -2849,12 +2837,12 @@ void GObjPC_OnServiceUseReq(CGObjPC* pPC, CMsg* pMsg)
                 if (wResult == 1)
                 {
                     ServiceObj_Use(pObj);
-                    CMsg* pAck = pPC->AllocMsgForPeer(MSG_SERVICE_USE_ACK);
+                    CMsg* pAck = AllocMsgForPeer(MSG_SERVICE_USE_ACK);
                     BYTE byOk = 1;
                     pAck->WriteBytes(&byOk, 1);
                     pAck->WriteBytes(&dwArg1, 4);
                     pAck->WriteBytes(&dwArg2, 4);
-                    pPC->SendMsgToPeer(pAck);
+                    SendMsgToPeer(pAck);
                     return;
                 }
             }
@@ -2864,264 +2852,264 @@ void GObjPC_OnServiceUseReq(CGObjPC* pPC, CMsg* pMsg)
             }
         }
     }
-    GObjPC_SendError(pPC, MSG_SERVICE_USE_ACK, wResult);
+    SendError(MSG_SERVICE_USE_ACK, wResult);
 }
 
 // The same for the service SERVICE_KIND_USE2 through sub_654790; the answer is {result byte,
 // both DWORDs}.
-void GObjPC_OnServiceUse2Req(CGObjPC* pPC, CMsg* pMsg)
+void CGObjPC::OnServiceUse2Req(CMsg* pMsg)
 {
     WORD wResult = 2;
     DWORD dwArg1 = pMsg->ReadForwardOnly<DWORD>();
     DWORD dwArg2 = pMsg->ReadForwardOnly<DWORD>();
     GOBJ_SERVICE_ENTRY* pEntry = GObjServiceSet_FindKind5(
-        (GOBJ_SERVICE_SET*)((BYTE*)pPC + 0x1DFC), SERVICE_KIND_USE2, dwArg2);
+        ServiceSet(), SERVICE_KIND_USE2, dwArg2);
     if (!pEntry)
     {
-        GObjPC_SendError(pPC, MSG_SERVICE_USE2_ACK, wResult);
+        SendError(MSG_SERVICE_USE2_ACK, wResult);
         return;
     }
     void* pObj = *(void**)((BYTE*)pEntry + 0x14);
     if (!pObj)
     {
-        GObjPC_SendError(pPC, MSG_SERVICE_USE2_ACK, wResult);
+        SendError(MSG_SERVICE_USE2_ACK, wResult);
         return;
     }
     wResult = ServiceObj_OnRequest2(pObj);
     if (wResult != 1)
     {
-        GObjPC_SendError(pPC, MSG_SERVICE_USE2_ACK, wResult);
+        SendError(MSG_SERVICE_USE2_ACK, wResult);
         return;
     }
-    CMsg* pAck = pPC->AllocMsgForPeer(MSG_SERVICE_USE2_ACK);
+    CMsg* pAck = AllocMsgForPeer(MSG_SERVICE_USE2_ACK);
     BYTE byResult = (BYTE)wResult;
     pAck->WriteBytes(&byResult, 1);
     pAck->WriteBytes(&dwArg1, 4);
     pAck->WriteBytes(&dwArg2, 4);
-    pPC->SendMsgToPeer(pAck);
+    SendMsgToPeer(pAck);
 }
 
 // The item mall shop of the WORD ID is sent (error 2 without a shop or when sending fails).
-void GObjPC_OnSilkmallShopReq(CGObjPC* pPC, CMsg* pMsg)
+void CGObjPC::OnSilkmallShopReq(CMsg* pMsg)
 {
     WORD wShopID = pMsg->ReadForwardOnly<WORD>();
     void* pShop = Silkmall_FindShop(GetSingleton_CSilkmall(), wShopID);
-    if (!pShop || !SilkmallShop_SendTo(pShop, pPC))
-        GObjPC_SendError(pPC, MSG_SILKMALL_SHOP_ACK, 2);
+    if (!pShop || !SilkmallShop_SendTo(pShop, this))
+        SendError(MSG_SILKMALL_SHOP_ACK, 2);
 }
 
-WORD GObjPC_FindTradeNPC(DWORD dwTargetID, CGObjPC* pPC)
+WORD CGObjPC::FindTradeNPC(DWORD dwTargetID)
 {
     CGObjChar* pNPC = NULL;
-    WORD wResult = GObjPC_FindInteractionNPC(pPC, &pNPC, dwTargetID);
+    WORD wResult = FindInteractionNPC(&pNPC, dwTargetID);
     if (wResult != 1)
         return wResult;
     return GObjChar_HasInteraction(pNPC, 1) ? 1 : 3;
 }
 
 // The buy back from an NPC: the buy back list of the player handles the rest of the message.
-void GObjPC_OnBuyBackReq(CGObjPC* pPC, CMsg* pMsg)
+void CGObjPC::OnBuyBackReq(CMsg* pMsg)
 {
     DWORD dwTargetID = pMsg->ReadForwardOnly<DWORD>();
-    WORD wResult = GObjPC_FindTradeNPC(dwTargetID, pPC);
+    WORD wResult = FindTradeNPC(dwTargetID);
     if (wResult != 1)
     {
         pMsg->SkipRemaining();
-        GObjPC_SendError(pPC, MSG_BUY_BACK_ACK, wResult);
+        SendError(MSG_BUY_BACK_ACK, wResult);
         return;
     }
-    wResult = pPC->m_BuyBackList.BuyBack(pPC, pMsg);
+    wResult = m_BuyBackList.BuyBack(this, pMsg);
     if (wResult != 1)
-        GObjPC_SendError(pPC, MSG_BUY_BACK_ACK, wResult);
+        SendError(MSG_BUY_BACK_ACK, wResult);
 }
 
 // The chest of an NPC: a player whose chest is not loaded (+0x1D88 0 or +0x1D8C -1) asks the
 // NPC (interaction 3); a loaded chest answers 0x1C0E unless the flag byte is 1.
-void GObjPC_OnChestReq(CGObjPC* pPC, CMsg* pMsg)
+void CGObjPC::OnChestReq(CMsg* pMsg)
 {
     DWORD dwTargetID = pMsg->ReadForwardOnly<DWORD>();
     CGObjChar* pNPC = NULL;
-    WORD wResult = GObjChar_FindTarget(dwTargetID, pPC, &pNPC, TARGET_FILTER_NPC);
+    WORD wResult = GObjChar_FindTarget(dwTargetID, this, &pNPC, TARGET_FILTER_NPC);
     if (wResult == 1)
     {
         BYTE byFlag = pMsg->ReadForwardOnly<BYTE>();
-        const DWORD* pdwChest = (const DWORD*)((BYTE*)&pPC->m_Chest + 0x14);
+        const DWORD* pdwChest = (const DWORD*)((BYTE*)&m_Chest + 0x14);
         if (pdwChest[0] && pdwChest[1] != 0xFFFFFFFF)
         {
             if (byFlag != 1)
-                GObjPC_SendError(pPC, MSG_CHEST_ACK, 0x1C0E);
+                SendError(MSG_CHEST_ACK, 0x1C0E);
             return;
         }
-        wResult = static_cast<CGObjNPCNPC*>(pNPC)->OnChestRequest(pPC);
+        wResult = static_cast<CGObjNPCNPC*>(pNPC)->OnChestRequest(this);
         if (wResult == 1)
             return;
     }
-    GObjPC_SendError(pPC, MSG_CHEST_ACK, wResult);
+    SendError(MSG_CHEST_ACK, wResult);
 }
 
 // A pet of the player goes back into its item: only a living player (life state 1) without the
 // state bytes 13 / 19 (0x440D / 0x4420; else 0x4411), the pet within 100 units and its command
 // source not busy (+0xBC; 0x440D); errors 3 (no pet), 4 (too far), 2 (no item object or the
 // job failed).
-void GObjPC_OnCOSStoreReq(CGObjPC* pPC, CMsg* pMsg)
+void CGObjPC::OnCOSStoreReq(CMsg* pMsg)
 {
-    if (pPC->m_pLifeState[13])
+    if (m_pLifeState[13])
     {
         pMsg->SkipRemaining();
-        GObjPC_SendError(pPC, MSG_COS_STORE_ACK, 0x440D);
+        SendError(MSG_COS_STORE_ACK, 0x440D);
         return;
     }
-    if (pPC->GetLifeState() != 1)
+    if (GetLifeState() != 1)
     {
         pMsg->SkipRemaining();
-        GObjPC_SendError(pPC, MSG_COS_STORE_ACK, 0x4411);
+        SendError(MSG_COS_STORE_ACK, 0x4411);
         return;
     }
-    if (pPC->m_pLifeState[19] == 2)
+    if (m_pLifeState[19] == 2)
     {
         pMsg->SkipRemaining();
-        GObjPC_SendError(pPC, MSG_COS_STORE_ACK, 0x4420);
+        SendError(MSG_COS_STORE_ACK, 0x4420);
         return;
     }
     DWORD dwGameID = pMsg->ReadForwardOnly<DWORD>();
-    COSData* pData = pPC->m_COSManager.FindData(dwGameID);
+    COSData* pData = m_COSManager.FindData(dwGameID);
     if (!pData)
     {
-        GObjPC_SendError(pPC, MSG_COS_STORE_ACK, 3);
+        SendError(MSG_COS_STORE_ACK, 3);
         return;
     }
     // BUG(GS-814): the COS of the entry is used without a NULL test.
     CGObjCOS* pCOS = pData->m_pCOS;
     GOBJ_PLACE& cosPlace = GObj_Place(pCOS);
-    GOBJ_PLACE& pcPlace = GObj_Place(pPC);
+    GOBJ_PLACE& pcPlace = GObj_Place(this);
     Vector3 vOffset;
     Region_GetOffsetXZ(&vOffset, &cosPlace.pos, &pcPlace.pos, &cosPlace.wRegionID,
                        &pcPlace.wRegionID);
     if (Vec3_Length(&vOffset) >= 100.0)
     {
-        GObjPC_SendError(pPC, MSG_COS_STORE_ACK, 4);
+        SendError(MSG_COS_STORE_ACK, 4);
         return;
     }
     if (*(DWORD*)((BYTE*)pCOS->m_pCmdSource + 0xBC))
     {
-        GObjPC_SendError(pPC, MSG_COS_STORE_ACK, 0x440D);
+        SendError(MSG_COS_STORE_ACK, 0x440D);
         return;
     }
-    if (!Game_FindObjectByID(pData->m_dwItemID) || !pPC->m_COSManager.StoreCOS(pData))
-        GObjPC_SendError(pPC, MSG_COS_STORE_ACK, 2);
+    if (!Game_FindObjectByID(pData->m_dwItemID) || !m_COSManager.StoreCOS(pData))
+        SendError(MSG_COS_STORE_ACK, 2);
 }
 
 // The name of a COS without one: 1 .. 12 characters (else 5), a valid character name (else
 // 0x440E), then the naming job (its error otherwise).
-void GObjPC_OnCOSRenameReq(CGObjPC* pPC, CMsg* pMsg)
+void CGObjPC::OnCOSRenameReq(CMsg* pMsg)
 {
     DWORD dwGameID = pMsg->ReadForwardOnly<DWORD>();
     std::string strName;
     Msg_ReadString(&strName, pMsg);
     if (strName.size() == 0 || strName.size() > COS_NAME_MAX)
     {
-        GObjPC_SendError(pPC, MSG_COS_RENAME_ACK, 5);
+        SendError(MSG_COS_RENAME_ACK, 5);
         return;
     }
     if (!GetSingleton_CGame()->IsValidCharName(strName))
     {
-        GObjPC_SendError(pPC, MSG_COS_RENAME_ACK, 0x440E);
+        SendError(MSG_COS_RENAME_ACK, 0x440E);
         return;
     }
     WORD wError = 1;
-    if (!pPC->m_COSManager.RequestRename(dwGameID, &strName, &wError))
-        GObjPC_SendError(pPC, MSG_COS_RENAME_ACK, wError);
+    if (!m_COSManager.RequestRename(dwGameID, &strName, &wError))
+        SendError(MSG_COS_RENAME_ACK, wError);
 }
 
 // The option of a gold / silk pet: {1, ID, kind, option} or the error of SetPetOption.
-void GObjPC_OnPetOptionReq(CGObjPC* pPC, CMsg* pMsg)
+void CGObjPC::OnPetOptionReq(CMsg* pMsg)
 {
     DWORD dwGameID = pMsg->ReadForwardOnly<DWORD>();
     BYTE byKind = pMsg->ReadForwardOnly<BYTE>();
     DWORD dwOption = pMsg->ReadForwardOnly<DWORD>();
-    WORD wResult = CGObjPC_COSManager::SetPetOption(dwOption, &pPC->m_COSManager, dwGameID,
+    WORD wResult = CGObjPC_COSManager::SetPetOption(dwOption, &m_COSManager, dwGameID,
                                                     byKind);
     if (wResult != 1)
     {
-        GObjPC_SendError(pPC, MSG_PET_OPTION_ACK, wResult);
+        SendError(MSG_PET_OPTION_ACK, wResult);
         return;
     }
-    CMsg* pAck = pPC->AllocMsgForPeer(MSG_PET_OPTION_ACK);
+    CMsg* pAck = AllocMsgForPeer(MSG_PET_OPTION_ACK);
     BYTE byOk = 1;
     pAck->WriteBytes(&byOk, 1);
     pAck->WriteBytes(&dwGameID, 4);
     pAck->WriteBytes(&byKind, 1);
     pAck->WriteBytes(&dwOption, 4);
-    pPC->SendMsgToPeer(pAck);
+    SendMsgToPeer(pAck);
 }
 
 // The release of a COS that is not a pet (error 5): a cart drops its items first (slot 398);
 // the entry is released (error 2 when that fails), answer {1}.
-void GObjPC_OnCOSReleaseReq(CGObjPC* pPC, CMsg* pMsg)
+void CGObjPC::OnCOSReleaseReq(CMsg* pMsg)
 {
     DWORD dwGameID = pMsg->ReadForwardOnly<DWORD>();
-    COSData* pData = pPC->m_COSManager.FindData(dwGameID);
+    COSData* pData = m_COSManager.FindData(dwGameID);
     if (!pData || !pData->m_pCOS || pData->m_pCOS->IsPet() == 1)
     {
-        GObjPC_SendError(pPC, MSG_COS_RELEASE_ACK, 5);
+        SendError(MSG_COS_RELEASE_ACK, 5);
         return;
     }
     if (pData->m_pCOS->IsCart() == 1)
         pData->m_pCOS->DropItems(NULL);
     // The error DWORD goes to the unused fourth argument; it stays 2.
     DWORD dwError = 2;
-    if (!pPC->m_COSManager.ReleaseCOSByID(dwGameID, FALSE, 1, (DWORD)&dwError))
+    if (!m_COSManager.ReleaseCOSByID(dwGameID, FALSE, 1, (DWORD)&dwError))
     {
-        GObjPC_SendError(pPC, MSG_COS_RELEASE_ACK, (WORD)dwError);
+        SendError(MSG_COS_RELEASE_ACK, (WORD)dwError);
         return;
     }
-    CMsg* pAck = pPC->AllocMsgForPeer(MSG_COS_RELEASE_ACK);
+    CMsg* pAck = AllocMsgForPeer(MSG_COS_RELEASE_ACK);
     BYTE byOk = 1;
     pAck->WriteBytes(&byOk, 1);
-    pPC->SendMsgToPeer(pAck);
+    SendMsgToPeer(pAck);
 }
 
 // The cart is sold to an NPC in a menu (state 6) that offers interaction 11 (else 3): kind 3
 // only (else 5), a sellable cart (0x440A) without items (0x440B), the state byte 14 not 1
 // (0x4409). The player gets the price of the reference (1 .. 10,000,000; reason 8) and the
 // cart is released; answer {1, kind}. Other states are ignored.
-void GObjPC_OnCOSSellReq(CGObjPC* pPC, CMsg* pMsg)
+void CGObjPC::OnCOSSellReq(CMsg* pMsg)
 {
-    if (pPC->m_pLifeState[6] != 6)
+    if (m_pLifeState[6] != 6)
         return;
     DWORD dwTargetID = pMsg->ReadForwardOnly<DWORD>();
     CGObjChar* pNPC = NULL;
-    if (GObjPC_FindInteractionNPC(pPC, &pNPC, dwTargetID) != 1
+    if (FindInteractionNPC(&pNPC, dwTargetID) != 1
         || pNPC->m_setInteractionPerGObj.find(11) == pNPC->m_setInteractionPerGObj.end())
     {
-        GObjPC_SendError(pPC, MSG_COS_SELL_ACK, 3);
+        SendError(MSG_COS_SELL_ACK, 3);
         return;
     }
-    CGObjCOS* pCart = pPC->m_COSManager.GetCart();
+    CGObjCOS* pCart = m_COSManager.GetCart();
     if (!pCart)
     {
-        GObjPC_SendError(pPC, MSG_COS_SELL_ACK, 5);
+        SendError(MSG_COS_SELL_ACK, 5);
         return;
     }
     BYTE byKind = pMsg->ReadForwardOnly<BYTE>();
     if (byKind != 3)
     {
-        GObjPC_SendError(pPC, MSG_COS_SELL_ACK, 5);
+        SendError(MSG_COS_SELL_ACK, 5);
         return;
     }
     if (!pCart->CanSell())
     {
-        GObjPC_SendError(pPC, MSG_COS_SELL_ACK, 0x440A);
+        SendError(MSG_COS_SELL_ACK, 0x440A);
         return;
     }
     if (pCart->InventoryHasItem() == 1)
     {
-        GObjPC_SendError(pPC, MSG_COS_SELL_ACK, 0x440B);
+        SendError(MSG_COS_SELL_ACK, 0x440B);
         return;
     }
-    if (pPC->m_pLifeState[14] == 1)
+    if (m_pLifeState[14] == 1)
     {
-        GObjPC_SendError(pPC, MSG_COS_SELL_ACK, 0x4409);
+        SendError(MSG_COS_SELL_ACK, 0x4409);
         return;
     }
     const BYTE* pRef = *(const BYTE**)((BYTE*)pCart->m_pRecord + 0x18);
@@ -3130,28 +3118,28 @@ void GObjPC_OnCOSSellReq(CGObjPC* pPC, CMsg* pMsg)
         nPrice = 1;
     else if (nPrice >= COS_SELL_PRICE_MAX)
         nPrice = COS_SELL_PRICE_MAX;
-    pPC->OffsetGold(nPrice, 8, 1, 0);
+    OffsetGold(nPrice, 8, 1, 0);
     DWORD dwReason = 1;
-    PC_ReleaseCOS(&dwReason, 0, 1, pPC, pCart->m_dwGameID);
-    CMsg* pAck = pPC->AllocMsgForPeer(MSG_COS_SELL_ACK);
+    ReleaseCOS(&dwReason, 0, 1, pCart->m_dwGameID);
+    CMsg* pAck = AllocMsgForPeer(MSG_COS_SELL_ACK);
     BYTE byOk = 1;
     pAck->WriteBytes(&byOk, 1);
     pAck->WriteBytes(&byKind, 1);
-    pPC->SendMsgToPeer(pAck);
+    SendMsgToPeer(pAck);
 }
 
 // The NPC ID and the job type (1 .. 3) are read. A player from level 20 without a job, with the
 // fee of 5000 x (level - 20) and without the rejoin delay joins: a trader through
 // _InsertCharTrijobSafeTradeData (kind 6, posted with 1), the others through
 // _QueryOldTrijobInfo (kind 0, posted with 0). Only byte 0 of the job data is set.
-void GObjPC_OnTrijobJoinReq(CGObjPC* pPC, CMsg* pMsg)
+void CGObjPC::OnTrijobJoinReq(CMsg* pMsg)
 {
     DWORD dwTargetID = pMsg->ReadForwardOnly<DWORD>();
     BYTE byType = pMsg->ReadForwardOnly<BYTE>();
     CGObjChar* pNPC = NULL;
-    if (GObjPC_FindInteractionNPC(pPC, &pNPC, dwTargetID) != 1)
+    if (FindInteractionNPC(&pNPC, dwTargetID) != 1)
     {
-        GObjPC_SendError(pPC, MSG_TRIJOB_JOIN_ACK, 3);
+        SendError(MSG_TRIJOB_JOIN_ACK, 3);
         return;
     }
     BYTE byInteraction;
@@ -3163,135 +3151,135 @@ void GObjPC_OnTrijobJoinReq(CGObjPC* pPC, CMsg* pMsg)
         byInteraction = (BYTE)(INTERACTION_TRIJOB_FIRST + byType - 1);
         break;
     default:
-        GObjPC_SendError(pPC, MSG_TRIJOB_JOIN_ACK, TRIJOB_ERR_TYPE);
+        SendError(MSG_TRIJOB_JOIN_ACK, TRIJOB_ERR_TYPE);
         return;
     }
     if (!GObjChar_HasInteraction(pNPC, byInteraction))
     {
-        GObjPC_SendError(pPC, MSG_TRIJOB_JOIN_ACK, TRIJOB_ERR_INTERACTION);
+        SendError(MSG_TRIJOB_JOIN_ACK, TRIJOB_ERR_INTERACTION);
         return;
     }
-    if (pPC->GetLevel() < TRIJOB_MIN_LEVEL)
+    if (GetLevel() < TRIJOB_MIN_LEVEL)
     {
-        GObjPC_SendError(pPC, MSG_TRIJOB_JOIN_ACK, TRIJOB_ERR_LEVEL);
+        SendError(MSG_TRIJOB_JOIN_ACK, TRIJOB_ERR_LEVEL);
         return;
     }
-    if (TrijobBlock_GetType(&pPC->m_Trijob))
+    if (TrijobBlock_GetType(&m_Trijob))
     {
-        GObjPC_SendError(pPC, MSG_TRIJOB_JOIN_ACK, TRIJOB_ERR_HAS_JOB);
+        SendError(MSG_TRIJOB_JOIN_ACK, TRIJOB_ERR_HAS_JOB);
         return;
     }
-    CInstancePC* pRecord = (CInstancePC*)pPC->m_pRecord;
-    if (pRecord->RemainGold < (__int64)(TRIJOB_JOIN_FEE * (pPC->GetLevel() - TRIJOB_MIN_LEVEL)))
+    CInstancePC* pRecord = (CInstancePC*)m_pRecord;
+    if (pRecord->RemainGold < (__int64)(TRIJOB_JOIN_FEE * (GetLevel() - TRIJOB_MIN_LEVEL)))
     {
-        GObjPC_SendError(pPC, MSG_TRIJOB_JOIN_ACK, TRIJOB_ERR_GOLD);
+        SendError(MSG_TRIJOB_JOIN_ACK, TRIJOB_ERR_GOLD);
         return;
     }
-    if (GObjServiceSet_HasEntry((GOBJ_SERVICE_SET*)&pPC->m_TimedJobMgr, 2, 2) == 1)
+    if (GObjServiceSet_HasEntry((GOBJ_SERVICE_SET*)&m_TimedJobMgr, 2, 2) == 1)
     {
-        GObjPC_SendError(pPC, MSG_TRIJOB_JOIN_ACK, TRIJOB_ERR_SERVICE);
+        SendError(MSG_TRIJOB_JOIN_ACK, TRIJOB_ERR_SERVICE);
         return;
     }
     TRIJOB_JOB_DATA data;
     data.byValue = byType;
     BOOL bPosted;
     if (byType == 1)
-        bPosted = PostTrijobJob(pPC, TRIJOB_INSERT_SAFE_TRADE, data, 1);
+        bPosted = PostTrijobJob(this, TRIJOB_INSERT_SAFE_TRADE, data, 1);
     else
-        bPosted = PostTrijobJob(pPC, TRIJOB_QUERY_OLD_INFO, data, 0);
+        bPosted = PostTrijobJob(this, TRIJOB_QUERY_OLD_INFO, data, 0);
     if (!bPosted)
-        GObjPC_SendError(pPC, MSG_TRIJOB_JOIN_ACK, 2);
+        SendError(MSG_TRIJOB_JOIN_ACK, 2);
 }
 
 // The NPC ID is read; the player leaves his job at its NPC. A trader leaves through
 // _DeleteCharTrijobSafeTradeData (kind 7); a hunter / thief at once with the rejoin delay, the
 // save and {1}.
-void GObjPC_OnTrijobLeaveReq(CGObjPC* pPC, CMsg* pMsg)
+void CGObjPC::OnTrijobLeaveReq(CMsg* pMsg)
 {
     DWORD dwTargetID = pMsg->ReadForwardOnly<DWORD>();
     CGObjChar* pNPC = NULL;
-    if (GObjPC_FindInteractionNPC(pPC, &pNPC, dwTargetID) != 1)
+    if (FindInteractionNPC(&pNPC, dwTargetID) != 1)
     {
-        GObjPC_SendError(pPC, MSG_TRIJOB_LEAVE_ACK, 3);
+        SendError(MSG_TRIJOB_LEAVE_ACK, 3);
         return;
     }
-    BYTE byType = TrijobBlock_GetType(&pPC->m_Trijob);
+    BYTE byType = TrijobBlock_GetType(&m_Trijob);
     if (byType < 1 || byType > 3)
     {
-        GObjPC_SendError(pPC, MSG_TRIJOB_LEAVE_ACK, TRIJOB_ERR_TYPE);
+        SendError(MSG_TRIJOB_LEAVE_ACK, TRIJOB_ERR_TYPE);
         return;
     }
     if (!GObjChar_HasInteraction(pNPC, (BYTE)(INTERACTION_TRIJOB_FIRST + byType - 1)))
     {
-        GObjPC_SendError(pPC, MSG_TRIJOB_LEAVE_ACK, TRIJOB_ERR_INTERACTION);
+        SendError(MSG_TRIJOB_LEAVE_ACK, TRIJOB_ERR_INTERACTION);
         return;
     }
-    if (pPC->GetJobState() != TRIJOB_JOB_STATE)
+    if (GetJobState() != TRIJOB_JOB_STATE)
     {
-        GObjPC_SendError(pPC, MSG_TRIJOB_LEAVE_ACK, TRIJOB_ERR_NO_JOB_STATE);
+        SendError(MSG_TRIJOB_LEAVE_ACK, TRIJOB_ERR_NO_JOB_STATE);
         return;
     }
-    if (QuestManager_Sub572340(&pPC->m_QuestManager) == 1)
+    if (QuestManager_Sub572340(&m_QuestManager) == 1)
     {
-        GObjPC_SendError(pPC, MSG_TRIJOB_LEAVE_ACK, TRIJOB_ERR_QUEST);
+        SendError(MSG_TRIJOB_LEAVE_ACK, TRIJOB_ERR_QUEST);
         return;
     }
-    if (TrijobBlock_GetType(&pPC->m_Trijob) == 1)
+    if (TrijobBlock_GetType(&m_Trijob) == 1)
     {
         TRIJOB_JOB_DATA data;
-        data.byValue = TrijobBlock_GetType(&pPC->m_Trijob);
-        if (!PostTrijobJob(pPC, TRIJOB_DELETE_SAFE_TRADE, data, 0))
-            GObjPC_SendError(pPC, MSG_TRIJOB_LEAVE_ACK, 2);
+        data.byValue = TrijobBlock_GetType(&m_Trijob);
+        if (!PostTrijobJob(this, TRIJOB_DELETE_SAFE_TRADE, data, 0))
+            SendError(MSG_TRIJOB_LEAVE_ACK, 2);
         return;
     }
-    GObjPC_RegisterTimedJob(pPC, 2, 2, TRIJOB_REJOIN_DELAY, 0, 0, 0, 0, 0, 0, 0);
-    TrijobBlock_Sub60DB70(&pPC->m_Trijob);
+    RegisterTimedJob(2, 2, TRIJOB_REJOIN_DELAY, 0, 0, 0, 0, 0, 0, 0);
+    TrijobBlock_Sub60DB70(&m_Trijob);
     // byte_AE07FC: the empty text.
-    GObj_PassTextToRecord("", pPC);
-    pPC->BackupData(0x480, 0);
-    CMsg* pAck = pPC->AllocMsgForPeer(MSG_TRIJOB_LEAVE_ACK);
+    GObj_PassTextToRecord("", this);
+    BackupData(0x480, 0);
+    CMsg* pAck = AllocMsgForPeer(MSG_TRIJOB_LEAVE_ACK);
     BYTE byOk = 1;
     pAck->WriteBytes(&byOk, 1);
-    pPC->SendMsgToPeer(pAck);
+    SendMsgToPeer(pAck);
 }
 
 // The NPC ID, the kind and the nick name are read. Kind 0 asks whether the name may be taken
 // (_CanAssignThisNickName, kind 1), kind 1 takes it (_AssignNickName, kind 2; 2 .. 12
 // characters, 50000 x level gold when the player has a nick name). Both are posted with 1. An
 // error answers {2, error, kind, name}.
-void GObjPC_OnTrijobNickNameReq(CGObjPC* pPC, CMsg* pMsg)
+void CGObjPC::OnTrijobNickNameReq(CMsg* pMsg)
 {
     DWORD dwTargetID = pMsg->ReadForwardOnly<DWORD>();
     BYTE byKind = pMsg->ReadForwardOnly<BYTE>();
     std::string strName;
     Msg_ReadString(&strName, pMsg);
     CGObjChar* pNPC = NULL;
-    if (GObjPC_FindInteractionNPC(pPC, &pNPC, dwTargetID) != 1)
+    if (FindInteractionNPC(&pNPC, dwTargetID) != 1)
     {
-        SendNickNameError(pPC, 3, byKind, strName);
+        SendNickNameError(this, 3, byKind, strName);
         return;
     }
-    BYTE byType = TrijobBlock_GetType(&pPC->m_Trijob);
+    BYTE byType = TrijobBlock_GetType(&m_Trijob);
     if (byType < 1 || byType > 3)
     {
-        SendNickNameError(pPC, TRIJOB_ERR_TYPE, byKind, strName);
+        SendNickNameError(this, TRIJOB_ERR_TYPE, byKind, strName);
         return;
     }
     if (!GObjChar_HasInteraction(pNPC, (BYTE)(INTERACTION_TRIJOB_FIRST + byType - 1)))
     {
-        SendNickNameError(pPC, TRIJOB_ERR_INTERACTION, byKind, strName);
+        SendNickNameError(this, TRIJOB_ERR_INTERACTION, byKind, strName);
         return;
     }
-    if (pPC->GetJobState() != TRIJOB_JOB_STATE)
+    if (GetJobState() != TRIJOB_JOB_STATE)
     {
-        SendNickNameError(pPC, TRIJOB_ERR_NO_JOB_STATE, byKind, strName);
+        SendNickNameError(this, TRIJOB_ERR_NO_JOB_STATE, byKind, strName);
         return;
     }
     if (!g_pGame)
         BSAssertFail();
     if (!g_pGame->IsValidCharName(strName))
     {
-        SendNickNameError(pPC, TRIJOB_ERR_NAME, byKind, strName);
+        SendNickNameError(this, TRIJOB_ERR_NAME, byKind, strName);
         return;
     }
     int nJobKind = TRIJOB_ASSIGN_NICKNAME;
@@ -3303,20 +3291,20 @@ void GObjPC_OnTrijobNickNameReq(CGObjPC* pPC, CMsg* pMsg)
     {
         if (strName.size() > TRIJOB_NAME_MAX || strName.size() < TRIJOB_NAME_MIN)
         {
-            SendNickNameError(pPC, TRIJOB_ERR_NAME, byKind, strName);
+            SendNickNameError(this, TRIJOB_ERR_NAME, byKind, strName);
             return;
         }
-        CInstancePC* pRecord = (CInstancePC*)pPC->m_pRecord;
-        if (lstrlenA(pPC->GetNickName()) > 0 &&
-            pRecord->RemainGold < (__int64)(TRIJOB_RENAME_FEE * pPC->GetLevel()))
+        CInstancePC* pRecord = (CInstancePC*)m_pRecord;
+        if (lstrlenA(GetNickName()) > 0 &&
+            pRecord->RemainGold < (__int64)(TRIJOB_RENAME_FEE * GetLevel()))
         {
-            SendNickNameError(pPC, TRIJOB_ERR_GOLD, byKind, strName);
+            SendNickNameError(this, TRIJOB_ERR_GOLD, byKind, strName);
             return;
         }
     }
     else
     {
-        SendNickNameError(pPC, TRIJOB_ERR_INTERACTION, byKind, strName);
+        SendNickNameError(this, TRIJOB_ERR_INTERACTION, byKind, strName);
         return;
     }
     char szName[0x40];
@@ -3324,26 +3312,26 @@ void GObjPC_OnTrijobNickNameReq(CGObjPC* pPC, CMsg* pMsg)
     strcpy_s(szName, sizeof(szName), strName.c_str());
     TRIJOB_JOB_DATA data;
     memcpy(&data, szName, sizeof(data));
-    if (!PostTrijobJob(pPC, nJobKind, data, 1))
-        SendNickNameError(pPC, 2, byKind, strName);
+    if (!PostTrijobJob(this, nJobKind, data, 1))
+        SendNickNameError(this, 2, byKind, strName);
 }
 
 // The NPC ID, the job type (1 .. 3) and the kind (0, 1) are read; the ranking data of the
 // reference data is answered {1, type, kind, the bytes}.
-void GObjPC_OnTrijobRankingReq(CGObjPC* pPC, CMsg* pMsg)
+void CGObjPC::OnTrijobRankingReq(CMsg* pMsg)
 {
     DWORD dwTargetID = pMsg->ReadForwardOnly<DWORD>();
     BYTE byType = pMsg->ReadForwardOnly<BYTE>();
     BYTE byKind = pMsg->ReadForwardOnly<BYTE>();
     CGObjChar* pNPC = NULL;
-    if (GObjPC_FindInteractionNPC(pPC, &pNPC, dwTargetID) != 1)
+    if (FindInteractionNPC(&pNPC, dwTargetID) != 1)
     {
-        SendRankingError(pPC, 3, byType, byKind);
+        SendRankingError(this, 3, byType, byKind);
         return;
     }
     if (!byType || byType > 3)
     {
-        SendRankingError(pPC, TRIJOB_ERR_TYPE, byType, byKind);
+        SendRankingError(this, TRIJOB_ERR_TYPE, byType, byKind);
         return;
     }
     TRIJOB_RANKING_DATA* pData;
@@ -3357,11 +3345,11 @@ void GObjPC_OnTrijobRankingReq(CGObjPC* pPC, CMsg* pMsg)
     }
     else
     {
-        SendRankingError(pPC, TRIJOB_ERR_INTERACTION, byType, byKind);
+        SendRankingError(this, TRIJOB_ERR_INTERACTION, byType, byKind);
         return;
     }
     pData->nPos = 0;
-    CMsg* pAck = pPC->AllocMsgForPeer(MSG_TRIJOB_RANKING_ACK);
+    CMsg* pAck = AllocMsgForPeer(MSG_TRIJOB_RANKING_ACK);
     BYTE byOk = 1;
     pAck->WriteBytes(&byOk, 1);
     pAck->WriteBytes(&byType, 1);
@@ -3371,23 +3359,23 @@ void GObjPC_OnTrijobRankingReq(CGObjPC* pPC, CMsg* pMsg)
     if (nPos < 0 || nPos >= pData->nCapacity)
         BSAssertFail();
     pAck->WriteBytes(pData->pData + nPos, (WORD)nSize);
-    pPC->SendMsgToPeer(pAck);
+    SendMsgToPeer(pAck);
 }
 
 // The NPC ID and the operation are read. A hunter / thief sees the reward of his job (op 0,
 // {1, 0, reward}) or takes it as gold (op 1, {1, 1, reward}, the save and the log 96).
-void GObjPC_OnTrijobRewardReq(CGObjPC* pPC, CMsg* pMsg)
+void CGObjPC::OnTrijobRewardReq(CMsg* pMsg)
 {
     DWORD dwTargetID = pMsg->ReadForwardOnly<DWORD>();
     BYTE byOp = pMsg->ReadForwardOnly<BYTE>();
     CGObjChar* pNPC = NULL;
-    if (GObjPC_FindInteractionNPC(pPC, &pNPC, dwTargetID) != 1)
+    if (FindInteractionNPC(&pNPC, dwTargetID) != 1)
     {
-        SendRewardError(pPC, 3, byOp);
+        SendRewardError(this, 3, byOp);
         return;
     }
     BYTE byInteraction;
-    switch (TrijobBlock_GetType(&pPC->m_Trijob))
+    switch (TrijobBlock_GetType(&m_Trijob))
     {
     case 2:
         byInteraction = 21;
@@ -3396,67 +3384,67 @@ void GObjPC_OnTrijobRewardReq(CGObjPC* pPC, CMsg* pMsg)
         byInteraction = 22;
         break;
     default:
-        SendRewardError(pPC, TRIJOB_ERR_TYPE, byOp);
+        SendRewardError(this, TRIJOB_ERR_TYPE, byOp);
         return;
     }
     if (!GObjChar_HasInteraction(pNPC, byInteraction))
     {
-        SendRewardError(pPC, TRIJOB_ERR_INTERACTION, byOp);
+        SendRewardError(this, TRIJOB_ERR_INTERACTION, byOp);
         return;
     }
     if (!byOp)
     {
-        DWORD dwReward = pPC->m_Trijob.GetReward();
-        CMsg* pAck = pPC->AllocMsgForPeer(MSG_TRIJOB_REWARD_ACK);
+        DWORD dwReward = m_Trijob.GetReward();
+        CMsg* pAck = AllocMsgForPeer(MSG_TRIJOB_REWARD_ACK);
         BYTE byOk = 1;
         pAck->WriteBytes(&byOk, 1);
         pAck->WriteBytes(&byOp, 1);
         pAck->WriteBytes(&dwReward, 4);
-        pPC->SendMsgToPeer(pAck);
+        SendMsgToPeer(pAck);
         return;
     }
     if (byOp != 1)
     {
-        SendRewardError(pPC, TRIJOB_ERR_INTERACTION, byOp);
+        SendRewardError(this, TRIJOB_ERR_INTERACTION, byOp);
         return;
     }
-    DWORD dwReward = pPC->m_Trijob.GetReward();
+    DWORD dwReward = m_Trijob.GetReward();
     if (!dwReward)
     {
-        SendRewardError(pPC, TRIJOB_ERR_NO_REWARD, byOp);
+        SendRewardError(this, TRIJOB_ERR_NO_REWARD, byOp);
         return;
     }
-    pPC->OffsetGold((__int64)dwReward, 12, 1, 0);
-    pPC->m_Trijob.ClearReward();
-    CMsg* pAck = pPC->AllocMsgForPeer(MSG_TRIJOB_REWARD_ACK);
+    OffsetGold((__int64)dwReward, 12, 1, 0);
+    m_Trijob.ClearReward();
+    CMsg* pAck = AllocMsgForPeer(MSG_TRIJOB_REWARD_ACK);
     BYTE byOk = 1;
     pAck->WriteBytes(&byOk, 1);
     pAck->WriteBytes(&byOp, 1);
     pAck->WriteBytes(&dwReward, 4);
-    pPC->SendMsgToPeer(pAck);
-    pPC->BackupData(0x480, 0);
-    GetSingleton_CLogBuilder()->LogChar(NULL, pPC, 0x60, dwReward, 0);
+    SendMsgToPeer(pAck);
+    BackupData(0x480, 0);
+    GetSingleton_CLogBuilder()->LogChar(NULL, this, 0x60, dwReward, 0);
 }
 
 // The NPC ID is read; the old jobs of the player are queried (_GetOldTrijobData, kind 5).
-void GObjPC_OnTrijobOldDataReq(CGObjPC* pPC, CMsg* pMsg)
+void CGObjPC::OnTrijobOldDataReq(CMsg* pMsg)
 {
     DWORD dwTargetID = pMsg->ReadForwardOnly<DWORD>();
     CGObjChar* pNPC = NULL;
-    if (GObjPC_FindInteractionNPC(pPC, &pNPC, dwTargetID) != 1)
+    if (FindInteractionNPC(&pNPC, dwTargetID) != 1)
     {
-        GObjPC_SendError(pPC, MSG_TRIJOB_OLD_DATA_ACK, 3);
+        SendError(MSG_TRIJOB_OLD_DATA_ACK, 3);
         return;
     }
     TRIJOB_JOB_DATA data;
     memset(&data, 0, sizeof(data));
-    if (!PostTrijobJob(pPC, TRIJOB_GET_OLD_DATA, data, 0))
-        GObjPC_SendError(pPC, MSG_TRIJOB_OLD_DATA_ACK, 2);
+    if (!PostTrijobJob(this, TRIJOB_GET_OLD_DATA, data, 0))
+        SendError(MSG_TRIJOB_OLD_DATA_ACK, 2);
 }
 
 // The NPC ID is read. 0x703E repairs through the NPC (CGObjNPCNPC 0x4C7A10), 0x703F answers 5;
 // the save (0xC0), {1} on the answer opcode and the log of the gold spent.
-void GObjPC_OnRepairReq(CGObjPC* pPC, CMsg* pMsg)
+void CGObjPC::OnRepairReq(CMsg* pMsg)
 {
     CGObjChar* pNPC = NULL;
     DWORD dwTargetID;
@@ -3469,8 +3457,8 @@ void GObjPC_OnRepairReq(CGObjPC* pPC, CMsg* pMsg)
         wAck = MSG_REPAIR_ALL_ACK;
     else
         BSAssertFail();
-    __int64 nGoldBefore = ((CInstancePC*)pPC->m_pRecord)->RemainGold;
-    WORD wResult = GObjChar_FindTarget(dwTargetID, pPC, &pNPC, TARGET_FILTER_REPAIR);
+    __int64 nGoldBefore = ((CInstancePC*)m_pRecord)->RemainGold;
+    WORD wResult = GObjChar_FindTarget(dwTargetID, this, &pNPC, TARGET_FILTER_REPAIR);
     if (wResult == 1)
     {
         if (pNPC->IsNPCNPC() != 1)
@@ -3480,41 +3468,41 @@ void GObjPC_OnRepairReq(CGObjPC* pPC, CMsg* pMsg)
         else
         {
             if (pMsg->GetOpcode() == MSG_REPAIR_REQ)
-                wResult = ((CGObjNPCNPC*)pNPC)->OnRepairRequest(pPC, pMsg);
+                wResult = ((CGObjNPCNPC*)pNPC)->OnRepairRequest(this, pMsg);
             else
                 wResult = RepairAllStub();
             if (wResult == 1)
             {
-                pPC->BackupData(0xC0, 0);
-                CMsg* pAck = pPC->AllocMsgForPeer(wAck);
+                BackupData(0xC0, 0);
+                CMsg* pAck = AllocMsgForPeer(wAck);
                 BYTE byOk = 1;
                 pAck->WriteBytes(&byOk, 1);
-                pPC->SendMsgToPeer(pAck);
-                __int64 nSpent = nGoldBefore - ((CInstancePC*)pPC->m_pRecord)->RemainGold;
+                SendMsgToPeer(pAck);
+                __int64 nSpent = nGoldBefore - ((CInstancePC*)m_pRecord)->RemainGold;
                 if (nSpent < 0)
                     BSAssertFail();
-                GetSingleton_CLogBuilder()->LogItem(pPC, NULL, LOG_OP_REPAIR, 0xFE, 0xFE, 6,
+                GetSingleton_CLogBuilder()->LogItem(this, NULL, LOG_OP_REPAIR, 0xFE, 0xFE, 6,
                                                     -nSpent, NULL, NULL, 0);
                 return;
             }
         }
     }
     pMsg->SkipRemaining();
-    GObjPC_SendError(pPC, wAck, wResult);
+    SendError(wAck, wResult);
 }
 
 // The NPC ID is read; a teleport NPC with the designate flag becomes the return point of the
 // player (AppointedTeleport = its RefObjID) and {1} is answered.
-void GObjPC_OnDesignateReq(CGObjPC* pPC, CMsg* pMsg)
+void CGObjPC::OnDesignateReq(CMsg* pMsg)
 {
     CGObjChar* pNPC = NULL;
     DWORD dwTargetID;
     *pMsg >> dwTargetID;
-    WORD wResult = GObjChar_FindTarget(dwTargetID, pPC, &pNPC, TARGET_FILTER_DESIGNATE);
+    WORD wResult = GObjChar_FindTarget(dwTargetID, this, &pNPC, TARGET_FILTER_DESIGNATE);
     if (wResult != 1)
     {
         pMsg->SkipRemaining();
-        GObjPC_SendError(pPC, MSG_DESIGNATE_ACK, wResult);
+        SendError(MSG_DESIGNATE_ACK, wResult);
         return;
     }
     const RefObjCommon* pRef = (const RefObjCommon*)pNPC->m_pRecord->m_pRefObj;
@@ -3522,21 +3510,21 @@ void GObjPC_OnDesignateReq(CGObjPC* pPC, CMsg* pMsg)
     if (pNPC->IsTeleportGate() != 1 || it == pRef->TeleportFlags.end())
     {
         pMsg->SkipRemaining();
-        GObjPC_SendError(pPC, MSG_DESIGNATE_ACK, 3);
+        SendError(MSG_DESIGNATE_ACK, 3);
         return;
     }
     int nRefObjID = (int)pNPC->GetRefObjID();
-    CInstancePC* pRecord = (CInstancePC*)pPC->m_pRecord;
+    CInstancePC* pRecord = (CInstancePC*)m_pRecord;
     // sub_51DB20 (GS43): the column setter of AppointedTeleport.
     if (nRefObjID != pRecord->AppointedTeleport)
         pRecord->SetColumn(&InstancePCData::AppointedTeleport, nRefObjID);
-    CMsg* pAck = pPC->AllocMsgForPeer(MSG_DESIGNATE_ACK);
+    CMsg* pAck = AllocMsgForPeer(MSG_DESIGNATE_ACK);
     BYTE byOk = 1;
     pAck->WriteBytes(&byOk, 1);
-    pPC->SendMsgToPeer(pAck);
+    SendMsgToPeer(pAck);
 }
 
-WORD GObjPC_CheckTeleportLink(CGObjPC* pPC, const RefTeleLink* pLink)
+WORD CGObjPC::CheckTeleportLink(const RefTeleLink* pLink)
 {
     std::vector<BYTE> vecTakeSlot;
     typedef std::vector<RefTeleLinkRestrict>::const_iterator RestrictIter;
@@ -3547,17 +3535,17 @@ WORD GObjPC_CheckTeleportLink(CGObjPC* pPC, const RefTeleLink* pLink)
         {
         case LINK_RESTRICT_LEVEL:
             {
-                BYTE byLevel = pPC->GetLevel();
+                BYTE byLevel = GetLevel();
                 if (byLevel < it->Data1 || byLevel > it->Data2)
                     nResult = LINK_ERROR_LEVEL;
             }
             break;
         case LINK_RESTRICT_NO_CART:
-            if (pPC->IHaveCart() == 1)
+            if (IHaveCart() == 1)
                 nResult = TELEPORT_ERROR_HAS_CART;
             break;
         case LINK_RESTRICT_STATE:
-            if ((1 << pPC->m_pLifeState[0x0C]) & it->Data1)
+            if ((1 << m_pLifeState[0x0C]) & it->Data1)
                 nResult = LINK_ERROR_STATE;
             break;
         case LINK_RESTRICT_HAS_ITEM:
@@ -3570,8 +3558,8 @@ WORD GObjPC_CheckTeleportLink(CGObjPC* pPC, const RefTeleLink* pLink)
                     nResult = TELEPORT_ERROR_INVALID;
                 // A missing reference object is searched as NULL all the same.
                 BYTE bySlot = 0xFF;
-                GStorage_FindItemHasSameRefObj(&pPC->m_Inventory, INVENTORY_FIRST_BAG_SLOT,
-                                               pPC->m_Inventory.m_nSize, (RefObjCommon*)pRef,
+                GStorage_FindItemHasSameRefObj(&m_Inventory, INVENTORY_FIRST_BAG_SLOT,
+                                               m_Inventory.m_nSize, (RefObjCommon*)pRef,
                                                &bySlot);
                 if (bySlot == 0xFF)
                     nResult = LINK_ERROR_NO_ITEM;
@@ -3582,13 +3570,13 @@ WORD GObjPC_CheckTeleportLink(CGObjPC* pPC, const RefTeleLink* pLink)
         case LINK_RESTRICT_NO_JOB:
             if (it->Data1 || it->Data2)
                 BSAssertFail();
-            else if (pPC->GetJobState() != JOB_STATE_NONE)
+            else if (GetJobState() != JOB_STATE_NONE)
                 nResult = LINK_ERROR_JOB;
             break;
         case LINK_RESTRICT_JOB_SUIT_CART:
             {
-                CGItem* pSuit = pPC->m_Inventory.GetItem(INVENTORY_SLOT_JOB_SUIT);
-                if (pSuit && pSuit->IsJobSuitType2() == 1 && pPC->IHaveCart() == 1)
+                CGItem* pSuit = m_Inventory.GetItem(INVENTORY_SLOT_JOB_SUIT);
+                if (pSuit && pSuit->IsJobSuitType2() == 1 && IHaveCart() == 1)
                     nResult = TELEPORT_ERROR_HAS_CART;
             }
             break;
@@ -3606,13 +3594,13 @@ WORD GObjPC_CheckTeleportLink(CGObjPC* pPC, const RefTeleLink* pLink)
     for (size_t i = 0; i < vecTakeSlot.size(); ++i)
     {
         DWORD dwCount = 1;
-        if (!pPC->DelItem_EXT(0, vecTakeSlot[i], 1, (DWORD)&dwCount, 3, 0))
+        if (!DelItem_EXT(0, vecTakeSlot[i], 1, (DWORD)&dwCount, 3, 0))
             return LINK_ERROR_NO_ITEM;
     }
     return 1;
 }
 
-void GObjPC_OnTeleportRelayReq(CGObjPC* pPC, CMsg* pMsg)
+void CGObjPC::OnTeleportRelayReq(CMsg* pMsg)
 {
     DWORD dwTargetID;
     BYTE byKind = 0;
@@ -3626,13 +3614,13 @@ void GObjPC_OnTeleportRelayReq(CGObjPC* pPC, CMsg* pMsg)
 
     DWORD dwFilter = pNPC->IsNPCNPC() ? TELEPORT_FILTER_NPCNPC : TELEPORT_FILTER_OTHER;
     WORD wResult;
-    if (pPC->GetTeleportState())
+    if (GetTeleportState())
     {
         wResult = TELEPORT_ERROR_TELEPORTING;
     }
     else
     {
-        wResult = GObjChar_FindTarget(dwTargetID, pPC, &pNPC, dwFilter);
+        wResult = GObjChar_FindTarget(dwTargetID, this, &pNPC, dwFilter);
         if (wResult == 1)
         {
             if (!pNPC->HasAnyInteraction_8_28_9_30())
@@ -3659,16 +3647,16 @@ void GObjPC_OnTeleportRelayReq(CGObjPC* pPC, CMsg* pMsg)
                             break;
                         }
                         DWORD dwFee = pLink->Fee;
-                        if (pPC->GetMaxLevel() <= TELEPORT_FREE_LEVEL)
+                        if (GetMaxLevel() <= TELEPORT_FREE_LEVEL)
                             dwFee = 0;
-                        if (pPC->GetMaxLevel() <= TELEPORT_FREE_LEVEL2)
+                        if (GetMaxLevel() <= TELEPORT_FREE_LEVEL2)
                             dwFee = 0;
                         if (pNPC->HasFortressID())
                         {
-                            DWORD dwGuildID = GObjPC_GetGuildID(pPC);
+                            DWORD dwGuildID = GetGuildID();
                             dwFee += (DWORD)GObj_GetFortressTax(pNPC, dwGuildID, dwFee);
                         }
-                        if (((CInstancePC*)pPC->m_pRecord)->RemainGold < (__int64)dwFee)
+                        if (((CInstancePC*)m_pRecord)->RemainGold < (__int64)dwFee)
                         {
                             pMsg->SkipRemaining();
                             wResult = TELEPORT_ERROR_NO_GOLD;
@@ -3679,7 +3667,7 @@ void GObjPC_OnTeleportRelayReq(CGObjPC* pPC, CMsg* pMsg)
                         Vector3 vPos;
                         DWORD dwRegion;
                         DWORD dwWorld = 0;
-                        GObjPC_GetTeleportPoint(pLink->pTargetTeleport, (WORD*)&dwRegion, &vPos,
+                        CGObjPC::GetTeleportPoint(pLink->pTargetTeleport, (WORD*)&dwRegion, &vPos,
                                                 (WORD*)&dwWorld);
                         WORD wWorldID = (WORD)dwWorld;
                         // The siege test of the target world; its result is not used.
@@ -3692,10 +3680,10 @@ void GObjPC_OnTeleportRelayReq(CGObjPC* pPC, CMsg* pMsg)
                             break;
                         }
                         DWORD dwInstance = 0;
-                        DWORD dwEntry = pWorld->CheckEnter(pPC, 0);
+                        DWORD dwEntry = pWorld->CheckEnter(this, 0);
                         if ((WORD)dwEntry == 1)
                         {
-                            switch (pWorld->GetEntryKind(pPC, &dwInstance))
+                            switch (pWorld->GetEntryKind(this, &dwInstance))
                             {
                             case 1:
                                 dwKey = MAKELONG(*(const WORD*)pWorld->GetRef(),
@@ -3703,7 +3691,7 @@ void GObjPC_OnTeleportRelayReq(CGObjPC* pPC, CMsg* pMsg)
                                 bRelay = TRUE;
                                 break;
                             case 3:
-                                dwEntry = pWorld->CreateRelayEntry(pPC, &dwInstance);
+                                dwEntry = pWorld->CreateRelayEntry(this, &dwInstance);
                                 if ((WORD)dwEntry == 1)
                                 {
                                     dwKey = GameWorld_MakeKey(
@@ -3738,7 +3726,7 @@ void GObjPC_OnTeleportRelayReq(CGObjPC* pPC, CMsg* pMsg)
                         DWORD dwSpawnKey = MAKELONG(1, 1);
                         DWORD dwRegion;
                         Vector3 vPos;
-                        if (!pNPC->m_SpawnInfo.GetTarget(byPoint, pPC, (WORD*)&dwSpawnKey,
+                        if (!pNPC->m_SpawnInfo.GetTarget(byPoint, this, (WORD*)&dwSpawnKey,
                                                         (WORD*)&dwRegion, &vPos))
                         {
                             wResult = TELEPORT_ERROR_INVALID;
@@ -3761,9 +3749,9 @@ void GObjPC_OnTeleportRelayReq(CGObjPC* pPC, CMsg* pMsg)
                         DWORD dwWorld = 0;
                         DWORD dwRegion = 0;
                         BOOL bFound = (byPoint == 2)
-                            ? GObjChar_GetReturnPointA(pPC, (WORD*)&dwRegion, &vPos,
+                            ? GObjChar_GetReturnPointA(this, (WORD*)&dwRegion, &vPos,
                                                        (WORD*)&dwWorld)
-                            : GObjChar_GetReturnPointB(pPC, (WORD*)&dwRegion, &vPos,
+                            : GObjChar_GetReturnPointB(this, (WORD*)&dwRegion, &vPos,
                                                        (WORD*)&dwWorld);
                         if (!bFound)
                         {
@@ -3791,7 +3779,7 @@ void GObjPC_OnTeleportRelayReq(CGObjPC* pPC, CMsg* pMsg)
                     pRelay->SetOpcode(MSG_SM_TELEPORT_RELAY);
                     BYTE byRelayKind = SM_TELEPORT_RELAY_KIND;
                     pRelay->WriteBytes(&byRelayKind, 1);
-                    DWORD dwJID = pPC->GetJID();
+                    DWORD dwJID = GetJID();
                     pRelay->WriteBytes(&dwKey, 4);
                     pRelay->WriteBytes(&dwJID, 4);
                     pRelay->CopyPayloadFrom(pMsg, 0);
@@ -3803,45 +3791,45 @@ void GObjPC_OnTeleportRelayReq(CGObjPC* pPC, CMsg* pMsg)
         }
     }
     pMsg->SkipRemaining();
-    GObjPC_SendError(pPC, MSG_TELEPORT_ANSWER, wResult);
+    SendError(MSG_TELEPORT_ANSWER, wResult);
 }
 
-void GObjPC_OnTeleportCancelReq(CGObjPC* pPC, CMsg* /*pMsg*/)
+void CGObjPC::OnTeleportCancelReq(CMsg* /*pMsg*/)
 {
-    if (!pPC->GetTeleportState())
+    if (!GetTeleportState())
     {
-        GObjPC_SendError(pPC, MSG_TELEPORT_CANCEL_ANSWER, 6);
+        SendError(MSG_TELEPORT_CANCEL_ANSWER, 6);
         return;
     }
-    AJStateChanger* pJob = (AJStateChanger*)pPC->m_AsyncJobMgr.FindJob(AJ_STATE_TELEPORT);
+    AJStateChanger* pJob = (AJStateChanger*)m_AsyncJobMgr.FindJob(AJ_STATE_TELEPORT);
     if (!pJob || pJob->m_nTarget != AJ_TARGET_SLOT183)
     {
-        pPC->m_AsyncJobMgr.RemoveJob(AJ_STATE_TELEPORT, AJ_STATE_TELEPORT, 0);
-        GObjChar_4E0B50(pPC, 0, 0, 0xFF, 0.0f, 0);
+        m_AsyncJobMgr.RemoveJob(AJ_STATE_TELEPORT, AJ_STATE_TELEPORT, 0);
+        GObjChar_4E0B50(this, 0, 0, 0xFF, 0.0f, 0);
     }
 }
 
-WORD GObjPC_CheckPartyMaster(CGObjPC* pPC)
+WORD CGObjPC::CheckPartyMaster()
 {
-    if (pPC->QB_IsBlocked(QB_BLOCK_PARTY))
+    if (QB_IsBlocked(QB_BLOCK_PARTY))
         return PARTY_ERROR_BLOCKED;
-    BYTE* pState = GObjPC_StateBlock(pPC);
+    BYTE* pState = GObjPC_StateBlock(this);
     if (pState[4] == 1)
         return PARTY_ERROR_STATE;
-    if (pPC->GetLifeState() != LIFE_STATE_ALIVE)
+    if (GetLifeState() != LIFE_STATE_ALIVE)
         return PARTY_ERROR_STATE;
-    pState = GObjPC_StateBlock(pPC);
+    pState = GObjPC_StateBlock(this);
     BYTE byTrade = pState[7];
     if (byTrade && byTrade != 4 && pState[6])
         return PARTY_ERROR_STATE;
-    if (pPC->GetLevel() < PARTY_MIN_LEVEL)
+    if (GetLevel() < PARTY_MIN_LEVEL)
         return PARTY_ERROR_LEVEL;
-    if (pPC->m_pParty)
+    if (m_pParty)
         BSAssertFail();
     return 1;
 }
 
-WORD GObjPC_CheckPartyInvitee(CGObjPC* pInviter, CGObjPC* pTarget)
+WORD CGObjPC::CheckPartyInvitee(CGObjPC* pTarget)
 {
     if (GObjPC_StateBlock(pTarget)[4] == 1)
         return PARTY_ERROR_BUSY;
@@ -3850,8 +3838,8 @@ WORD GObjPC_CheckPartyInvitee(CGObjPC* pInviter, CGObjPC* pTarget)
         return PARTY_ERROR_INVALID;
     if (pTarget->m_pParty)
     {
-        DWORD dwInviterParty = GObjPC_GetPartyID(pInviter);
-        return GObjPC_GetPartyID(pTarget) != dwInviterParty ? PARTY_ERROR_OTHER_PARTY
+        DWORD dwInviterParty = GetPartyID();
+        return pTarget->GetPartyID() != dwInviterParty ? PARTY_ERROR_OTHER_PARTY
                                                             : PARTY_ERROR_IN_PARTY;
     }
     if (pTarget->m_dwPartyMatchingID)
@@ -3859,14 +3847,14 @@ WORD GObjPC_CheckPartyInvitee(CGObjPC* pInviter, CGObjPC* pTarget)
     BYTE* pState = GObjPC_StateBlock(pTarget);
     if (pState[7] || pState[6])
         return PC_CheckTradeState(pState[7]);
-    if (PC_IsInNoPartyWorld(pTarget))
+    if (pTarget->IsInNoPartyWorld())
     {
         GOBJ_POSITION pos;
         DWORD dwWorld = *(const DWORD*)pTarget->GetWorldID(&pos);
         CBattleArenaInfo* pArena = GetSingleton_CBattleArenaManager()->FindArena(dwWorld);
         if (pArena)
         {
-            BYTE byInviterTeam = pArena->GetTeam(pInviter->GetJID());
+            BYTE byInviterTeam = pArena->GetTeam(GetJID());
             if (pArena->GetTeam(pTarget->GetJID()) != byInviterTeam)
                 return PARTY_ERROR_ARENA_TEAM;
         }
@@ -3874,118 +3862,118 @@ WORD GObjPC_CheckPartyInvitee(CGObjPC* pInviter, CGObjPC* pTarget)
     return 1;
 }
 
-WORD GObjPC_CheckPartyMatchingForm(CGObjPC* pPC)
+WORD CGObjPC::CheckPartyMatchingForm()
 {
-    if (GObjPC_StateBlock(pPC)[4] == 1 || pPC->GetLifeState() != LIFE_STATE_ALIVE)
+    if (GObjPC_StateBlock(this)[4] == 1 || GetLifeState() != LIFE_STATE_ALIVE)
         return PARTY_ERROR_STATE;
-    if (GObjPC_StateBlock(pPC)[0x13])
+    if (GObjPC_StateBlock(this)[0x13])
         return PARTY_ERROR_STATE_13;
-    if (pPC->GetJobState() != JOB_STATE_NONE && !lstrlenA(pPC->GetNickName()))
+    if (GetJobState() != JOB_STATE_NONE && !lstrlenA(GetNickName()))
         return 5;
-    BYTE byTrade = GObjPC_StateBlock(pPC)[7];
+    BYTE byTrade = GObjPC_StateBlock(this)[7];
     if (byTrade && byTrade != 2)
         return PARTY_ERROR_JOB;
-    void* pParty = pPC->m_pParty;
+    CParty* pParty = m_pParty;
     if (pParty)
     {
-        if (pPC->GetJID() != Party_GetMasterJID(pParty))
+        if (GetJID() != Party_GetMasterJID(pParty))
             return PARTY_ERROR_NOT_MASTER;
     }
-    else if (pPC->GetLevel() < PARTY_MIN_LEVEL)
+    else if (GetLevel() < PARTY_MIN_LEVEL)
     {
         return PARTY_ERROR_LEVEL;
     }
-    return PC_IsInNoPartyWorld(pPC) ? PARTY_ERROR_WORLD : 1;
+    return IsInNoPartyWorld() ? PARTY_ERROR_WORLD : 1;
 }
 
-WORD GObjPC_CheckPartyMatchingMaster(CGObjPC* pPC)
+WORD CGObjPC::CheckPartyMatchingMaster()
 {
-    if (GObjPC_StateBlock(pPC)[4] == 1 || pPC->GetLifeState() != LIFE_STATE_ALIVE)
+    if (GObjPC_StateBlock(this)[4] == 1 || GetLifeState() != LIFE_STATE_ALIVE)
         return PARTY_ERROR_STATE;
-    void* pParty = pPC->m_pParty;
-    if (pParty && pPC->GetJID() != Party_GetMasterJID(pParty))
+    CParty* pParty = m_pParty;
+    if (pParty && GetJID() != Party_GetMasterJID(pParty))
         return PARTY_ERROR_NOT_MASTER;
-    return pPC->m_dwPartyMatchingID ? 1 : PARTY_ERROR_NO_MATCHING;
+    return m_dwPartyMatchingID ? 1 : PARTY_ERROR_NO_MATCHING;
 }
 
-WORD GObjPC_CheckPartyMatchingEntry(CGObjPC* pPC)
+WORD CGObjPC::CheckPartyMatchingEntry()
 {
-    if (GObjPC_StateBlock(pPC)[4] == 1 || pPC->GetLifeState() != LIFE_STATE_ALIVE)
+    if (GObjPC_StateBlock(this)[4] == 1 || GetLifeState() != LIFE_STATE_ALIVE)
         return PARTY_ERROR_STATE;
-    return pPC->m_dwPartyMatchingID ? 1 : PARTY_ERROR_NO_MATCHING;
+    return m_dwPartyMatchingID ? 1 : PARTY_ERROR_NO_MATCHING;
 }
 
-WORD GObjPC_CheckPartyMatchingJoin(CGObjPC* pPC)
+WORD CGObjPC::CheckPartyMatchingJoin()
 {
-    if (GObjPC_StateBlock(pPC)[4] == 1)
+    if (GObjPC_StateBlock(this)[4] == 1)
         return PARTY_ERROR_BUSY;
-    if (pPC->GetLifeState() != LIFE_STATE_ALIVE && pPC->GetLifeState() != LIFE_STATE_DEAD)
+    if (GetLifeState() != LIFE_STATE_ALIVE && GetLifeState() != LIFE_STATE_DEAD)
         return PARTY_ERROR_INVALID;
-    if (pPC->m_pParty)
+    if (m_pParty)
         return PARTY_ERROR_IN_PARTY;
-    BYTE* pState = GObjPC_StateBlock(pPC);
+    BYTE* pState = GObjPC_StateBlock(this);
     if (!pState[7] && !pState[6])
-        return PC_IsInNoPartyWorld(pPC) ? PARTY_ERROR_WORLD : 1;
+        return IsInNoPartyWorld() ? PARTY_ERROR_WORLD : 1;
     return PC_CheckTradeState(pState[7]);
 }
 
-void GObjPC_OnPartyCreateReq(CGObjPC* pPC, CMsg* pMsg)
+void CGObjPC::OnPartyCreateReq(CMsg* pMsg)
 {
-    WORD wResult = GObjPC_CheckPartyMaster(pPC);
+    WORD wResult = CheckPartyMaster();
     if (wResult != 1)
     {
         pMsg->SkipRemaining();
-        GObjPC_SendError(pPC, MSG_PARTY_CREATE_ACK, wResult);
+        SendError(MSG_PARTY_CREATE_ACK, wResult);
         return;
     }
     DWORD dwTargetID;
     BYTE byType;
     *pMsg >> dwTargetID;
     *pMsg >> byType;
-    if (dwTargetID == pPC->m_dwGameID)
+    if (dwTargetID == m_dwGameID)
         return;
     CGObjChar* pTarget = NULL;
-    wResult = GObjChar_FindTarget(dwTargetID, pPC, &pTarget, TARGET_FILTER_PARTY);
+    wResult = GObjChar_FindTarget(dwTargetID, this, &pTarget, TARGET_FILTER_PARTY);
     if (wResult == 1)
     {
         if (!pTarget->IsPC())
             wResult = PARTY_ERROR_INVALID;
         else
         {
-            wResult = GObjPC_CheckPartyInvitee(pPC, (CGObjPC*)pTarget);
+            wResult = CheckPartyInvitee((CGObjPC*)pTarget);
             if (wResult == 1)
             {
                 GetSingleton_CPartyManager();
-                wResult = PartyManager_InviteToNewParty(pPC, (CGObjPC*)pTarget, byType);
+                wResult = PartyManager_InviteToNewParty(this, (CGObjPC*)pTarget, byType);
                 if (wResult == 1)
                     return;
             }
         }
     }
     pMsg->SkipRemaining();
-    GObjPC_SendError(pPC, MSG_PARTY_CREATE_ACK, wResult);
+    SendError(MSG_PARTY_CREATE_ACK, wResult);
 }
 
-void GObjPC_LeaveParty(CGObjPC* pPC, int nMode)
+void CGObjPC::LeaveParty(int nMode)
 {
-    if (!pPC->m_pParty)
+    if (!m_pParty)
         return;
     GetSingleton_CPartyManager();
-    PartyManager_RemoveMember(pPC->GetJID(), pPC->m_pParty, nMode);
-    GObjPC_SetParty(NULL, pPC);
+    PartyManager_RemoveMember(GetJID(), m_pParty, nMode);
+    SetParty(NULL);
 }
 
-void GObjPC_OnPartyInviteReq(CGObjPC* pPC, CMsg* pMsg)
+void CGObjPC::OnPartyInviteReq(CMsg* pMsg)
 {
     DWORD dwTargetID;
     *pMsg >> dwTargetID;
-    void* pParty = pPC->m_pParty;
+    CParty* pParty = m_pParty;
     if (!pParty)
         return;
-    if (pPC->GetJID() != Party_GetMasterJID(pParty) &&
+    if (GetJID() != Party_GetMasterJID(pParty) &&
         !(Party_GetFlags(pParty) & PARTY_FLAG_ANY_INVITES))
         return;
-    if (dwTargetID == pPC->m_dwGameID)
+    if (dwTargetID == m_dwGameID)
         return;
     BOOL bFull = (Party_GetFlags(pParty) & PARTY_FLAG_SHARE_EXP)
         ? Party_GetMemberCount(pParty) == 8
@@ -3993,73 +3981,73 @@ void GObjPC_OnPartyInviteReq(CGObjPC* pPC, CMsg* pMsg)
     if (bFull)
     {
         if (Party_GetFlags(pParty) & PARTY_FLAG_SHARE_EXP)
-            GObjPC_SendError(pPC, MSG_PARTY_INVITE_ACK, PARTY_ERROR_FULL_EXP);
+            SendError(MSG_PARTY_INVITE_ACK, PARTY_ERROR_FULL_EXP);
         else
-            GObjPC_SendError(pPC, MSG_PARTY_INVITE_ACK, PARTY_ERROR_FULL);
+            SendError(MSG_PARTY_INVITE_ACK, PARTY_ERROR_FULL);
         return;
     }
     CGObjChar* pTarget = NULL;
-    WORD wResult = GObjChar_FindTarget(dwTargetID, pPC, &pTarget, TARGET_FILTER_PARTY);
+    WORD wResult = GObjChar_FindTarget(dwTargetID, this, &pTarget, TARGET_FILTER_PARTY);
     if (wResult == 1 && !pTarget->IsPC())
         wResult = PARTY_ERROR_INVALID;
     if (wResult == 1)
-        wResult = GObjPC_CheckPartyInvitee(pPC, (CGObjPC*)pTarget);
+        wResult = CheckPartyInvitee((CGObjPC*)pTarget);
     if (wResult != 1)
     {
-        GObjPC_SendError(pPC, MSG_PARTY_INVITE_ACK, wResult);
+        SendError(MSG_PARTY_INVITE_ACK, wResult);
         return;
     }
-    BYTE byFlags = Party_GetFlags(pPC->m_pParty);
+    BYTE byFlags = Party_GetFlags(m_pParty);
     GetSingleton_CPartyManager();
-    wResult = PartyManager_InviteToParty(pPC, (CGObjPC*)pTarget, byFlags);
+    wResult = PartyManager_InviteToParty(this, (CGObjPC*)pTarget, byFlags);
     if (wResult != 1)
     {
         pMsg->SkipRemaining();
         // BUG(GS-833): the refusal of the party manager goes out with the opcode of the
         // party creation answer.
-        GObjPC_SendError(pPC, MSG_PARTY_CREATE_ACK, wResult);
+        SendError(MSG_PARTY_CREATE_ACK, wResult);
     }
 }
 
-void GObjPC_OnPartyKickReq(CGObjPC* pPC, CMsg* pMsg)
+void CGObjPC::OnPartyKickReq(CMsg* pMsg)
 {
     DWORD dwJID;
     *pMsg >> dwJID;
-    if (!pPC->m_pParty)
+    if (!m_pParty)
         return;
-    if (pPC->GetJID() != Party_GetMasterJID(pPC->m_pParty))
+    if (GetJID() != Party_GetMasterJID(m_pParty))
         return;
-    if (dwJID == pPC->GetJID())
+    if (dwJID == GetJID())
         return;
     GetSingleton_CPartyManager();
-    PartyManager_RemoveMember(dwJID, pPC->m_pParty, PARTY_LEAVE_KICKED);
+    PartyManager_RemoveMember(dwJID, m_pParty, PARTY_LEAVE_KICKED);
 }
 
-void GObjPC_OnPartyMatchingReqA(CGObjPC* pPC, CMsg* pMsg)
+void CGObjPC::OnPartyMatchingReqA(CMsg* pMsg)
 {
     GetSingleton_CPartyManager();
-    WORD wResult = PartyManager_Sub5BF560(pMsg, pPC);
+    WORD wResult = PartyManager_Sub5BF560(pMsg, this);
     if (wResult != 1)
     {
         pMsg->SkipRemaining();
-        GObjPC_SendError(pPC, MSG_PARTY_MATCHING_A_ACK, wResult);
+        SendError(MSG_PARTY_MATCHING_A_ACK, wResult);
     }
 }
 
-void GObjPC_OnPartyMatchingReqB(CGObjPC* pPC, CMsg* pMsg)
+void CGObjPC::OnPartyMatchingReqB(CMsg* pMsg)
 {
     GetSingleton_CPartyManager();
-    WORD wResult = PartyManager_Sub5BF570(pMsg, pPC);
+    WORD wResult = PartyManager_Sub5BF570(pMsg, this);
     if (wResult != 1)
     {
         pMsg->SkipRemaining();
-        GObjPC_SendError(pPC, MSG_PARTY_MATCHING_B_ACK, wResult);
+        SendError(MSG_PARTY_MATCHING_B_ACK, wResult);
     }
 }
 
-void GObjPC_OnPartyMatchingRelayReq(CGObjPC* pPC, CMsg* pMsg)
+void CGObjPC::OnPartyMatchingRelayReq(CMsg* pMsg)
 {
-    if (GObjPC_GetPartyID(pPC))
+    if (GetPartyID())
     {
         GetSingleton_CGame();
         GameMsg_SendBC00(pMsg, MSG_PARTY_MATCHING_B_ACK);
@@ -4079,7 +4067,7 @@ void GObjPC_OnPartyMatchingRelayReq(CGObjPC* pPC, CMsg* pMsg)
     if (byWithInfo == 1)
     {
         sPartyMember member;
-        PartyMember_FillFromPC(&member, pPC);
+        PartyMember_FillFromPC(&member, this);
         member.m_Info.Write(pRelay, PARTY_MEMBER_ALL);
     }
     if (pMsg->GetUnreadSize())
@@ -4090,22 +4078,22 @@ void GObjPC_OnPartyMatchingRelayReq(CGObjPC* pPC, CMsg* pMsg)
     g_pBSNet->ReleaseMsg(pRelay);
 }
 
-WORD GObjPC_CheckGuildCreate(CGObjPC* pPC, DWORD* pdwPenalty)
+WORD CGObjPC::CheckGuildCreate(DWORD* pdwPenalty)
 {
-    if (pPC->m_pLifeState[4] == 1)
+    if (m_pLifeState[4] == 1)
         return GUILD_ERROR_STATE;
-    if (pPC->GetLifeState() != 1)
+    if (GetLifeState() != 1)
         return GUILD_ERROR_DEAD;
-    if (pPC->GetLevel() < GUILD_MIN_LEVEL)
+    if (GetLevel() < GUILD_MIN_LEVEL)
         return GUILD_ERROR_LEVEL;
-    if (((CInstancePC*)pPC->m_pRecord)->RemainGold < GUILD_CREATE_GOLD)
+    if (((CInstancePC*)m_pRecord)->RemainGold < GUILD_CREATE_GOLD)
         return GUILD_ERROR_GOLD;
-    if (pPC->GetJobState() != JOB_STATE_NONE)
+    if (GetJobState() != JOB_STATE_NONE)
         return GUILD_ERROR_JOB;
     CGObjCharEntry* pEntry =
-        GObjServiceSet_FindEntry(PC_ServiceSet(pPC), TIMED_JOB_PENALTY, TIMED_JOB_GUILD_PENALTY);
+        GObjServiceSet_FindEntry(ServiceSet(), TIMED_JOB_PENALTY, TIMED_JOB_GUILD_PENALTY);
     if (!pEntry)
-        return pPC->m_pGuildMember ? GUILD_ERROR_IN_GUILD : 1;
+        return m_pGuildMember ? GUILD_ERROR_IN_GUILD : 1;
     GS_DATETIME now;
     DateTime_GetCurrent(&now);
     GS_DATETIME end;
@@ -4116,102 +4104,102 @@ WORD GObjPC_CheckGuildCreate(CGObjPC* pPC, DWORD* pdwPenalty)
     return GUILD_ERROR_PENALTY;
 }
 
-WORD GObjPC_CheckGuildInvitee(CGObjPC* pTarget, CGObjPC* pInviter)
+WORD CGObjPC::CheckGuildInvitee(CGObjPC* pInviter)
 {
-    BYTE* pState = pTarget->m_pLifeState;
+    BYTE* pState = m_pLifeState;
     if (pState[4] == 1 || pState[6])
         return GUILD_ERROR_BUSY;
-    if (pTarget->GetLifeState() != 1)
+    if (GetLifeState() != 1)
         return GUILD_ERROR_INVALID;
-    if (GObjServiceSet_HasEntry(PC_ServiceSet(pTarget), TIMED_JOB_PENALTY,
+    if (GObjServiceSet_HasEntry(ServiceSet(), TIMED_JOB_PENALTY,
                                 TIMED_JOB_GUILD_PENALTY) == 1)
         return GUILD_ERROR_JOIN_PENALTY;
-    if (pTarget->m_pGuildMember)
+    if (m_pGuildMember)
     {
-        DWORD dwInviterGuild = GObjPC_GetGuildID(pInviter);
-        return GObjPC_GetGuildID(pTarget) != dwInviterGuild ? GUILD_ERROR_IN_GUILD
+        DWORD dwInviterGuild = pInviter->GetGuildID();
+        return GetGuildID() != dwInviterGuild ? GUILD_ERROR_IN_GUILD
                                                             : GUILD_ERROR_SAME_GUILD;
     }
-    return pTarget->GetJobState() != JOB_STATE_NONE ? GUILD_ERROR_TARGET_JOB : 1;
+    return GetJobState() != JOB_STATE_NONE ? GUILD_ERROR_TARGET_JOB : 1;
 }
 
-void GObjPC_OnGuildCreateReq(CGObjPC* pPC, CMsg* pMsg)
+void CGObjPC::OnGuildCreateReq(CMsg* pMsg)
 {
     DWORD dwPenalty = 0;
-    WORD wResult = GObjPC_CheckGuildCreate(pPC, &dwPenalty);
+    WORD wResult = CheckGuildCreate(&dwPenalty);
     if (wResult == GUILD_ERROR_PENALTY)
     {
         pMsg->SkipRemaining();
-        CMsg* pAck = pPC->AllocMsgForPeer(MSG_GUILD_CREATE_ACK);
+        CMsg* pAck = AllocMsgForPeer(MSG_GUILD_CREATE_ACK);
         BYTE byResult = 2;
         pAck->WriteBytes(&byResult, 1);
         pAck->WriteBytes(&wResult, 2);
         pAck->WriteBytes(&dwPenalty, 4);
-        pPC->SendMsgToPeer(pAck);
+        SendMsgToPeer(pAck);
         return;
     }
     if (wResult != 1)
     {
-        SendRefused(pPC, pMsg, MSG_GUILD_CREATE_ACK, wResult);
+        SendRefused(this, pMsg, MSG_GUILD_CREATE_ACK, wResult);
         return;
     }
     DWORD dwNPCID = pMsg->ReadForwardOnly<DWORD>();
     CGObjChar* pNPC = NULL;
-    if (GObjPC_FindInteractionNPC(pPC, &pNPC, dwNPCID) != 1 ||
+    if (FindInteractionNPC(&pNPC, dwNPCID) != 1 ||
         !GObjChar_HasInteraction(pNPC, NPC_INTERACTION_GUILD))
     {
-        GObjPC_SendError(pPC, MSG_GUILD_CREATE_ACK, GUILD_ERROR_INVALID);
+        SendError(MSG_GUILD_CREATE_ACK, GUILD_ERROR_INVALID);
         return;
     }
     std::string strName;
     *pMsg >> strName;
     if (strName.size() - 2 > 10)
     {
-        SendRefused(pPC, pMsg, MSG_GUILD_CREATE_ACK, GUILD_ERROR_NAME_LENGTH);
+        SendRefused(this, pMsg, MSG_GUILD_CREATE_ACK, GUILD_ERROR_NAME_LENGTH);
         return;
     }
     std::string strResult;
     if (GetSingleton_CShardDB()->CheckSqlInjection(strName, strResult) == 1)
     {
-        GObjPC_SendError(pPC, MSG_GUILD_CREATE_ACK, GUILD_ERROR_INVALID);
+        SendError(MSG_GUILD_CREATE_ACK, GUILD_ERROR_INVALID);
         return;
     }
     GetSingleton_CGuildManager();
-    wResult = GuildManager_CreateGuild(pPC, &strName);
+    wResult = GuildManager_CreateGuild(this, &strName);
     if (wResult != 1)
-        SendRefused(pPC, pMsg, MSG_GUILD_CREATE_ACK, wResult);
+        SendRefused(this, pMsg, MSG_GUILD_CREATE_ACK, wResult);
 }
 
-void GObjPC_OnGuildInviteReq(CGObjPC* pPC, CMsg* pMsg)
+void CGObjPC::OnGuildInviteReq(CMsg* pMsg)
 {
     DWORD dwTargetID;
     *pMsg >> dwTargetID;
-    CGuildCommon* pGuild = PC_Guild(pPC);
+    CGuildCommon* pGuild = Guild();
     if (!pGuild)
         return;
-    if (!Guild_HasPermission(PC_CharID(pPC), pGuild, GUILD_PERMISSION_INVITE))
+    if (!Guild_HasPermission(CharID(), pGuild, GUILD_PERMISSION_INVITE))
     {
-        GObjPC_SendError(pPC, MSG_GUILD_INVITE_ACK, GUILD_ERROR_PERMISSION);
+        SendError(MSG_GUILD_INVITE_ACK, GUILD_ERROR_PERMISSION);
         return;
     }
-    if (dwTargetID == pPC->m_dwGameID)
+    if (dwTargetID == m_dwGameID)
         return;
     if (pGuild->IsMemberCountFull())
     {
-        GObjPC_SendError(pPC, MSG_GUILD_INVITE_ACK, GUILD_ERROR_FULL);
+        SendError(MSG_GUILD_INVITE_ACK, GUILD_ERROR_FULL);
         return;
     }
     if (GetSingleton_CSiegeFortressMgr()->IsSiegeRunning())
     {
-        DWORD dwGuildID = GObjPC_GetGuildID(pPC);
+        DWORD dwGuildID = GetGuildID();
         if (!GetSingleton_CSiegeFortressMgr()->Sub635470(dwGuildID))
         {
-            GObjPC_SendError(pPC, MSG_GUILD_INVITE_ACK, GUILD_ERROR_SIEGE_INVITE);
+            SendError(MSG_GUILD_INVITE_ACK, GUILD_ERROR_SIEGE_INVITE);
             return;
         }
     }
     CGObjChar* pTarget = NULL;
-    WORD wResult = GObjChar_FindTarget(dwTargetID, pPC, &pTarget, TARGET_FILTER_PLAYER);
+    WORD wResult = GObjChar_FindTarget(dwTargetID, this, &pTarget, TARGET_FILTER_PLAYER);
     if (wResult == 1)
     {
         if (!pTarget->IsPC())
@@ -4220,324 +4208,324 @@ void GObjPC_OnGuildInviteReq(CGObjPC* pPC, CMsg* pMsg)
         }
         else
         {
-            wResult = GObjPC_CheckGuildInvitee((CGObjPC*)pTarget, pPC);
+            wResult = ((CGObjPC*)pTarget)->CheckGuildInvitee(this);
             if (wResult == 1)
             {
                 GetSingleton_CGuildManager();
-                wResult = GuildManager_Invite(pPC, (CGObjPC*)pTarget, PC_Guild(pPC));
+                wResult = GuildManager_Invite(this, (CGObjPC*)pTarget, Guild());
                 if (wResult == 1)
                     return;
                 pMsg->SkipRemaining();
             }
         }
     }
-    GObjPC_SendError(pPC, MSG_GUILD_INVITE_ACK, wResult);
+    SendError(MSG_GUILD_INVITE_ACK, wResult);
 }
 
-void GObjPC_OnGuildLeaveReq(CGObjPC* pPC, CMsg* pMsg)
+void CGObjPC::OnGuildLeaveReq(CMsg* pMsg)
 {
-    if (!pPC->m_pGuildMember)
+    if (!m_pGuildMember)
         return;
-    if (!PC_PassesSiegeGuild(GObjPC_GetGuildID(pPC)))
+    if (!PC_PassesSiegeGuild(GetGuildID()))
     {
-        SendRefused(pPC, pMsg, MSG_GUILD_LEAVE_ACK, GUILD_ERROR_SIEGE_LEAVE);
+        SendRefused(this, pMsg, MSG_GUILD_LEAVE_ACK, GUILD_ERROR_SIEGE_LEAVE);
         return;
     }
     DWORD dwNPCID;
     *pMsg >> dwNPCID;
     CGObjChar* pNPC = NULL;
-    if (GObjChar_FindTarget(dwNPCID, pPC, &pNPC, TARGET_FILTER_NPC) != 1)
+    if (GObjChar_FindTarget(dwNPCID, this, &pNPC, TARGET_FILTER_NPC) != 1)
     {
-        GObjPC_SendError(pPC, MSG_GUILD_LEAVE_ACK, GUILD_ERROR_INVALID);
+        SendError(MSG_GUILD_LEAVE_ACK, GUILD_ERROR_INVALID);
         return;
     }
     // The master cannot leave (no answer).
-    if (PC_Guild(pPC)->IsMemberMaster(PC_CharID(pPC)) == 1)
+    if (Guild()->IsMemberMaster(CharID()) == 1)
         return;
-    CGuildMember* pMember = PC_Guild(pPC)->FindMember(PC_CharID(pPC));
+    CGuildMember* pMember = Guild()->FindMember(CharID());
     if (!pMember)
         return;
     GetSingleton_CGuildManager();
-    WORD wResult = GuildManager_RemoveMember(pPC, pMember, GUILD_REMOVE_LEAVE);
+    WORD wResult = GuildManager_RemoveMember(this, pMember, GUILD_REMOVE_LEAVE);
     if (wResult != 1)
-        SendRefused(pPC, pMsg, MSG_GUILD_LEAVE_ACK, wResult);
+        SendRefused(this, pMsg, MSG_GUILD_LEAVE_ACK, wResult);
 }
 
-void GObjPC_OnGuildKickReq(CGObjPC* pPC, CMsg* pMsg)
+void CGObjPC::OnGuildKickReq(CMsg* pMsg)
 {
-    CGuildCommon* pGuild = PC_Guild(pPC);
+    CGuildCommon* pGuild = Guild();
     if (!pGuild)
         return;
-    if (!Guild_HasPermission(PC_CharID(pPC), pGuild, GUILD_PERMISSION_KICK))
+    if (!Guild_HasPermission(CharID(), pGuild, GUILD_PERMISSION_KICK))
     {
-        GObjPC_SendError(pPC, MSG_GUILD_KICK_ACK, GUILD_ERROR_PERMISSION);
+        SendError(MSG_GUILD_KICK_ACK, GUILD_ERROR_PERMISSION);
         return;
     }
     std::string strName;
     *pMsg >> strName;
-    CGuildMember* pMember = Guild_FindMemberByName(strName.c_str(), PC_Guild(pPC));
+    CGuildMember* pMember = Guild_FindMemberByName(strName.c_str(), Guild());
     if (!pMember)
         return;
-    if (!PC_PassesSiegeGuild(GObjPC_GetGuildID(pPC)))
+    if (!PC_PassesSiegeGuild(GetGuildID()))
     {
-        SendRefused(pPC, pMsg, MSG_GUILD_KICK_ACK, GUILD_ERROR_SIEGE_KICK);
+        SendRefused(this, pMsg, MSG_GUILD_KICK_ACK, GUILD_ERROR_SIEGE_KICK);
         return;
     }
     GetSingleton_CGuildManager();
-    WORD wResult = GuildManager_RemoveMember(pPC, pMember, GUILD_REMOVE_KICK);
+    WORD wResult = GuildManager_RemoveMember(this, pMember, GUILD_REMOVE_KICK);
     if (wResult != 1)
-        SendRefused(pPC, pMsg, MSG_GUILD_KICK_ACK, wResult);
+        SendRefused(this, pMsg, MSG_GUILD_KICK_ACK, wResult);
 }
 
-void GObjPC_OnGuildDisbandReq(CGObjPC* pPC, CMsg* pMsg)
+void CGObjPC::OnGuildDisbandReq(CMsg* pMsg)
 {
-    if (!pPC->m_pGuildMember)
+    if (!m_pGuildMember)
         return;
     // BUG(GS-834): the refusals before the NPC check go out with the opcode of the kick answer.
-    if (!PC_Guild(pPC)->IsMemberMaster(PC_CharID(pPC)))
+    if (!Guild()->IsMemberMaster(CharID()))
     {
-        GObjPC_SendError(pPC, MSG_GUILD_KICK_ACK, GUILD_ERROR_PERMISSION);
+        SendError(MSG_GUILD_KICK_ACK, GUILD_ERROR_PERMISSION);
         return;
     }
-    if (Guild_Sub5C5730(PC_Guild(pPC)))
+    if (Guild_Sub5C5730(Guild()))
     {
-        SendRefused(pPC, pMsg, MSG_GUILD_KICK_ACK, GUILD_ERROR_DISBAND);
+        SendRefused(this, pMsg, MSG_GUILD_KICK_ACK, GUILD_ERROR_DISBAND);
         return;
     }
     // Without the siege test of the other requests: sub_635470 decides alone.
     CSiegeFortressMgr* pSiegeMgr = GetSingleton_CSiegeFortressMgr();
-    if (!pSiegeMgr->Sub635470(GObjPC_GetGuildID(pPC)))
+    if (!pSiegeMgr->Sub635470(GetGuildID()))
     {
-        SendRefused(pPC, pMsg, MSG_GUILD_KICK_ACK, GUILD_ERROR_SIEGE_DISBAND);
+        SendRefused(this, pMsg, MSG_GUILD_KICK_ACK, GUILD_ERROR_SIEGE_DISBAND);
         return;
     }
     DWORD dwNPCID = pMsg->ReadForwardOnly<DWORD>();
     CGObjChar* pNPC = NULL;
-    if (GObjPC_FindInteractionNPC(pPC, &pNPC, dwNPCID) != 1 ||
+    if (FindInteractionNPC(&pNPC, dwNPCID) != 1 ||
         !GObjChar_HasInteraction(pNPC, NPC_INTERACTION_GUILD))
     {
-        GObjPC_SendError(pPC, MSG_GUILD_DISBAND_ACK, GUILD_ERROR_INVALID);
+        SendError(MSG_GUILD_DISBAND_ACK, GUILD_ERROR_INVALID);
         return;
     }
     GetSingleton_CGuildManager();
-    WORD wResult = GuildManager_Disband(pPC);
+    WORD wResult = GuildManager_Disband(this);
     if (wResult != 1)
-        SendRefused(pPC, pMsg, MSG_GUILD_DISBAND_ACK, wResult);
+        SendRefused(this, pMsg, MSG_GUILD_DISBAND_ACK, wResult);
 }
 
-BOOL GObjPC_IsTradeCloseError(WORD wError)
+BOOL CGObjPC::IsTradeCloseError(WORD wError)
 {
     return wError == 2 || wError == 3 || wError == 5 || wError == 0x181B || wError == 0x1825 ||
            wError == 0x181F || wError == 0x1820 || wError == 0x1823 || wError == 0x1841 ||
            wError == 0x1811 || wError == 0x181C;
 }
 
-void GObjPC_OnTradeReq(CGObjPC* pPC, CMsg* pMsg)
+void CGObjPC::OnTradeReq(CMsg* pMsg)
 {
-    if (GObjPC_4F0A00(pPC, 1) == 1)
+    if (GObjPC_4F0A00(this, 1) == 1)
     {
         pMsg->SkipRemaining();
         return;
     }
-    if (pPC->QB_IsBlocked(QB_BLOCK_TRADE))
+    if (QB_IsBlocked(QB_BLOCK_TRADE))
     {
-        SendRefused(pPC, pMsg, MSG_TRADE_REQUEST_ACK, TRADE_ERROR_BLOCKED);
+        SendRefused(this, pMsg, MSG_TRADE_REQUEST_ACK, TRADE_ERROR_BLOCKED);
         return;
     }
-    GObjPC_Slot426(pPC);
+    GObjPC_Slot426(this);
     DWORD dwTargetID;
     *pMsg >> dwTargetID;
-    if (dwTargetID == pPC->m_dwGameID)
+    if (dwTargetID == m_dwGameID)
     {
-        SendRefused(pPC, pMsg, MSG_TRADE_REQUEST_ACK, 3);
+        SendRefused(this, pMsg, MSG_TRADE_REQUEST_ACK, 3);
         return;
     }
     CGObjChar* pTarget = Game_FindObjectByID(dwTargetID);
     if (!pTarget || !pTarget->IsPC())
     {
-        SendRefused(pPC, pMsg, MSG_TRADE_REQUEST_ACK, 3);
+        SendRefused(this, pMsg, MSG_TRADE_REQUEST_ACK, 3);
         return;
     }
-    if (!GObjPC_CanStartTrade(pPC))
+    if (!CanStartTrade())
     {
-        BYTE* pState = pPC->m_pLifeState;
-        if (pPC->GetLifeState() != 1 || pState[7] == 1)
+        BYTE* pState = m_pLifeState;
+        if (GetLifeState() != 1 || pState[7] == 1)
         {
-            SendRefused(pPC, pMsg, MSG_TRADE_REQUEST_ACK, TRADE_ERROR_CANNOT);
+            SendRefused(this, pMsg, MSG_TRADE_REQUEST_ACK, TRADE_ERROR_CANNOT);
             return;
         }
         BYTE byState = pState[6];
         if (byState == 2 || byState == 7)
         {
-            SendRefused(pPC, pMsg, MSG_TRADE_REQUEST_ACK, TRADE_ERROR_STALL);
+            SendRefused(this, pMsg, MSG_TRADE_REQUEST_ACK, TRADE_ERROR_STALL);
             return;
         }
         if (byState != 1)
         {
-            SendRefused(pPC, pMsg, MSG_TRADE_REQUEST_ACK, TRADE_ERROR_CANNOT);
+            SendRefused(this, pMsg, MSG_TRADE_REQUEST_ACK, TRADE_ERROR_CANNOT);
             return;
         }
         // A trade is running already: with the same player nothing happens, another trade is
         // cancelled first (its answer read from a message of its own).
-        if (!pPC->m_dwTradeID)
+        if (!m_dwTradeID)
             BSAssertFail();
-        DWORD dwTradeID = pPC->m_dwTradeID;
+        DWORD dwTradeID = m_dwTradeID;
         if (GetSingleton_CTradeMgr()->IsParticipant(dwTradeID, dwTargetID) == 1)
             return;
         CMsg msgCancel;
-        GObjPC_OnTradeCancelReq(pPC, &msgCancel);
+        OnTradeCancelReq(&msgCancel);
     }
 
     Vector3 vTo;
-    vTo.x = GObjChar_GetPlacePos(pPC)->x;
-    vTo.y = GObjChar_GetPlacePos(pPC)->y;
-    vTo.z = GObjChar_GetPlacePos(pPC)->z;
+    vTo.x = GObjChar_GetPlacePos(this)->x;
+    vTo.y = GObjChar_GetPlacePos(this)->y;
+    vTo.z = GObjChar_GetPlacePos(this)->z;
     Vector3 vFrom;
     vFrom.x = GObjChar_GetPlacePos(pTarget)->x;
     vFrom.y = GObjChar_GetPlacePos(pTarget)->y;
     vFrom.z = GObjChar_GetPlacePos(pTarget)->z;
     WORD wRegion;
     WORD wTargetRegion;
-    const WORD* pRegion = pPC->GetRegionID(&wRegion);
+    const WORD* pRegion = GetRegionID(&wRegion);
     const WORD* pTargetRegion = pTarget->GetRegionID(&wTargetRegion);
     Vector3 vOffset;
     Region_GetOffset(&vOffset, &vTo, &vFrom, pTargetRegion, pRegion);
     if (!(Vec3_Length(&vOffset) < TRADE_MAX_DISTANCE))
     {
-        SendRefused(pPC, pMsg, MSG_TRADE_REQUEST_ACK, 4);
+        SendRefused(this, pMsg, MSG_TRADE_REQUEST_ACK, 4);
         return;
     }
     DWORD dwTradeID = 0;
-    WORD wResult = GetSingleton_CTradeMgr()->OpenTradeSession(pPC, dwTargetID, &dwTradeID);
+    WORD wResult = GetSingleton_CTradeMgr()->OpenTradeSession(this, dwTargetID, &dwTradeID);
     if (wResult != 1)
-        SendRefused(pPC, pMsg, MSG_TRADE_REQUEST_ACK, wResult);
+        SendRefused(this, pMsg, MSG_TRADE_REQUEST_ACK, wResult);
 }
 
-void GObjPC_OnTradeConfirmReq(CGObjPC* pPC, CMsg* pMsg)
+void CGObjPC::OnTradeConfirmReq(CMsg* pMsg)
 {
-    GObjPC_Slot426(pPC);
-    WORD wResult = GetSingleton_CTradeMgr()->ConfirmTrade(pPC);
-    PC_FinishTradeStep(pPC, pMsg, MSG_TRADE_CONFIRM_ACK, wResult);
+    GObjPC_Slot426(this);
+    WORD wResult = GetSingleton_CTradeMgr()->ConfirmTrade(this);
+    FinishTradeStep(pMsg, MSG_TRADE_CONFIRM_ACK, wResult);
 }
 
-void GObjPC_OnTradeExchangeReq(CGObjPC* pPC, CMsg* pMsg)
+void CGObjPC::OnTradeExchangeReq(CMsg* pMsg)
 {
-    GObjPC_Slot426(pPC);
-    WORD wResult = GetSingleton_CTradeMgr()->Exchange(pPC);
-    PC_FinishTradeStep(pPC, pMsg, MSG_TRADE_EXCHANGE_ACK, wResult);
+    GObjPC_Slot426(this);
+    WORD wResult = GetSingleton_CTradeMgr()->Exchange(this);
+    FinishTradeStep(pMsg, MSG_TRADE_EXCHANGE_ACK, wResult);
 }
 
-void GObjPC_OnTradeCancelReq(CGObjPC* pPC, CMsg* pMsg)
+void CGObjPC::OnTradeCancelReq(CMsg* pMsg)
 {
-    DWORD dwTradeID = pPC->m_dwTradeID;
-    WORD wResult = GetSingleton_CTradeMgr()->CloseTradeSession(pPC->m_dwGameID, dwTradeID,
+    DWORD dwTradeID = m_dwTradeID;
+    WORD wResult = GetSingleton_CTradeMgr()->CloseTradeSession(m_dwGameID, dwTradeID,
                                                                TRADE_ERROR_CANCELLED);
     if (wResult == 1)
-        SendOk(pPC, MSG_TRADE_CANCEL_ACK);
+        SendOk(this, MSG_TRADE_CANCEL_ACK);
     else
-        SendRefused(pPC, pMsg, MSG_TRADE_CANCEL_ACK, wResult);
+        SendRefused(this, pMsg, MSG_TRADE_CANCEL_ACK, wResult);
 }
 
-void GObjPC_OnMasteryReq(CGObjPC* pPC, CMsg* pMsg)
+void CGObjPC::OnMasteryReq(CMsg* pMsg)
 {
     DWORD dwMasteryID;
     BYTE byValue;
     *pMsg >> dwMasteryID;
     *pMsg >> byValue;
-    if (pPC->m_SkillBlock.RaiseMastery(dwMasteryID, byValue) == 1)
-        pPC->NotifyRelations(NOTIFY_SKILLS);
+    if (m_SkillBlock.RaiseMastery(dwMasteryID, byValue) == 1)
+        NotifyRelations(NOTIFY_SKILLS);
 }
 
-void GObjPC_OnBerserkReq(CGObjPC* pPC, CMsg* pMsg)
+void CGObjPC::OnBerserkReq(CMsg* pMsg)
 {
     BYTE byKind;
     *pMsg >> byKind;
-    if (pPC->GetBodyMode() == BODY_MODE_BERSERK)
+    if (GetBodyMode() == BODY_MODE_BERSERK)
     {
-        GObjPC_SendError(pPC, MSG_BERSERK_ACK, 4);
+        SendError(MSG_BERSERK_ACK, 4);
         return;
     }
     if (byKind == 0)
     {
-        GObjPC_SendError(pPC, MSG_BERSERK_ACK, 3);
+        SendError(MSG_BERSERK_ACK, 3);
         return;
     }
     if (byKind == 1)
     {
-        DWORD dwType = SkillBlock_GetRunningSkillType(&pPC->m_SkillBlock);
+        DWORD dwType = SkillBlock_GetRunningSkillType(&m_SkillBlock);
         if (dwType == 1 || dwType == 2 || dwType == 3 || dwType == 4)
         {
-            GObjPC_SendError(pPC, MSG_BERSERK_ACK, 5);
+            SendError(MSG_BERSERK_ACK, 5);
             return;
         }
-        if (pPC->GetBodyMode() == BODY_MODE_6 || pPC->GetBodyMode() == BODY_MODE_7)
+        if (GetBodyMode() == BODY_MODE_6 || GetBodyMode() == BODY_MODE_7)
         {
-            GObjPC_SendError(pPC, MSG_BERSERK_ACK, 5);
+            SendError(MSG_BERSERK_ACK, 5);
             return;
         }
-        if (pPC->GetBodyMode() == BODY_MODE_1)
+        if (GetBodyMode() == BODY_MODE_1)
         {
-            GObjPC_SendError(pPC, MSG_BERSERK_ACK, 3);
+            SendError(MSG_BERSERK_ACK, 3);
             return;
         }
     }
-    if (((CInstancePC*)pPC->m_pRecord)->RemainHwanCount < BERSERK_GAUGE_FULL)
+    if (((CInstancePC*)m_pRecord)->RemainHwanCount < BERSERK_GAUGE_FULL)
     {
-        GObjPC_SendError(pPC, MSG_BERSERK_ACK, 1);
+        SendError(MSG_BERSERK_ACK, 1);
         return;
     }
-    if (pPC->GetBodyMode() == BODY_MODE_3 || pPC->GetBodyMode() == BODY_MODE_4)
+    if (GetBodyMode() == BODY_MODE_3 || GetBodyMode() == BODY_MODE_4)
     {
-        GObjPC_SendError(pPC, MSG_BERSERK_ACK, 3);
+        SendError(MSG_BERSERK_ACK, 3);
         return;
     }
     if (byKind != 1)
     {
         BSAssertFail();
-        pPC->SetBodyMode(byKind, 0xFF, 0.0f, 0);
+        SetBodyMode(byKind, 0xFF, 0.0f, 0);
         return;
     }
-    pPC->m_SkillBlock.EndBuffsByFlags(4, NULL);
-    GObjPC_4E4D00(pPC, -5, 0);
-    float fTime = pPC->m_Param.GetValue(PARAM_BERSERK_TIME);
-    float fBonus = pPC->m_Param.GetValue(PARAM_BERSERK_TIME_BONUS);
+    m_SkillBlock.EndBuffsByFlags(4, NULL);
+    GObjPC_4E4D00(this, -5, 0);
+    float fTime = m_Param.GetValue(PARAM_BERSERK_TIME);
+    float fBonus = m_Param.GetValue(PARAM_BERSERK_TIME_BONUS);
     if (fBonus >= 0.0f && (fBonus >= 100.0 || fBonus != 0.0f))
-        fTime = pPC->m_Param.GetValue(PARAM_BERSERK_TIME_BONUS) + fTime;
-    pPC->SetBodyMode(1, 0, fTime, 0);
+        fTime = m_Param.GetValue(PARAM_BERSERK_TIME_BONUS) + fTime;
+    SetBodyMode(1, 0, fTime, 0);
 }
 
-BOOL GObjPC_IsFMarketAllowed(CGObjPC* pPC)
+BOOL CGObjPC::IsFMarketAllowed()
 {
-    void* pController = pPC->m_WorldContext.m_pController;
+    void* pController = m_WorldContext.m_pController;
     if (!pController)
     {
         BSAssertFail();
         return FALSE;
     }
-    return WorldContextController_Slot7(pController, pPC);
+    return WorldContextController_Slot7(pController, this);
 }
 
-BOOL GObjPC_IsFMarketOwner(CGObjPC* pPC)
+BOOL CGObjPC::IsFMarketOwner()
 {
-    CFleaMarket* pMarket = PC_GetStall(pPC);
-    return pMarket && GObjPC_StateBlock(pPC)[6] == FMARKET_STATE_OWNER &&
-           pMarket->m_pOwner == pPC;
+    CFleaMarket* pMarket = GetStall();
+    return pMarket && GObjPC_StateBlock(this)[6] == FMARKET_STATE_OWNER &&
+           pMarket->m_pOwner == this;
 }
 
-WORD GObjPC_CanEnterFMarket(CGObjPC* pOwner, CGObjPC* pVisitor)
+WORD CGObjPC::CanEnterFMarket(CGObjPC* pVisitor)
 {
-    CFleaMarket* pMarket = PC_GetStall(pOwner);
-    if (pMarket && GObjPC_IsFMarketOwner(pOwner))
+    CFleaMarket* pMarket = GetStall();
+    if (pMarket && IsFMarketOwner())
         return pMarket->CanEnter(pVisitor);
     return 3;
 }
 
-void GObjPC_CloseOwnFMarket(CGObjPC* pPC, WORD wError)
+void CGObjPC::CloseOwnFMarket(WORD wError)
 {
-    if (!GObjPC_IsFMarketOwner(pPC))
+    if (!IsFMarketOwner())
         return;
-    GetSingleton_CFMarketManager()->Close(pPC->m_dwGameID, wError);
-    GObjPC_StateBlock(pPC)[6] = FMARKET_STATE_NONE;
+    GetSingleton_CFMarketManager()->Close(m_dwGameID, wError);
+    GObjPC_StateBlock(this)[6] = FMARKET_STATE_NONE;
     DWORD dwKind;
     __int64 nValue = 0;
     switch (wError)
@@ -4556,100 +4544,100 @@ void GObjPC_CloseOwnFMarket(CGObjPC* pPC, WORD wError)
         nValue = wError;
         break;
     }
-    GetSingleton_CLogBuilder()->LogItem(pPC, NULL, LOG_OP_FMARKET_CLOSE, 0xFF, 0xFF, dwKind,
+    GetSingleton_CLogBuilder()->LogItem(this, NULL, LOG_OP_FMARKET_CLOSE, 0xFF, 0xFF, dwKind,
                                         nValue, NULL, NULL, 0);
 }
 
-void GObjPC_SetFMarket(CGObjPC* pPC, CFleaMarket* pMarket, BOOL bOwner)
+void CGObjPC::SetFMarket(CFleaMarket* pMarket, BOOL bOwner)
 {
-    pPC->m_pStall = pMarket;
+    m_pStall = pMarket;
     if (pMarket)
     {
         if (bOwner == 1)
         {
-            GObjPC_StateBlock(pPC)[6] = FMARKET_STATE_OWNER;
-            GStorage_ProtectItemsFromPenaltyDrop(&pPC->m_Inventory, 1);
+            GObjPC_StateBlock(this)[6] = FMARKET_STATE_OWNER;
+            GStorage_ProtectItemsFromPenaltyDrop(&m_Inventory, 1);
         }
         else
         {
-            GObjPC_StateBlock(pPC)[6] = FMARKET_STATE_VISITOR;
+            GObjPC_StateBlock(this)[6] = FMARKET_STATE_VISITOR;
         }
     }
     else
     {
         if (bOwner == 1)
-            GStorage_ProtectItemsFromPenaltyDrop(&pPC->m_Inventory, 0);
-        GObjPC_StateBlock(pPC)[6] = FMARKET_STATE_NONE;
+            GStorage_ProtectItemsFromPenaltyDrop(&m_Inventory, 0);
+        GObjPC_StateBlock(this)[6] = FMARKET_STATE_NONE;
     }
 }
 
-void GObjPC_LeaveFMarket(CGObjPC* pPC)
+void CGObjPC::LeaveFMarket()
 {
-    CFleaMarket* pMarket = PC_GetStall(pPC);
+    CFleaMarket* pMarket = GetStall();
     if (!pMarket)
         return;
-    pMarket->RemoveParticipant(pPC);
-    GObjPC_SetFMarket(pPC, NULL, GObjPC_StateBlock(pPC)[6] == FMARKET_STATE_OWNER);
+    pMarket->RemoveParticipant(this);
+    SetFMarket(NULL, GObjPC_StateBlock(this)[6] == FMARKET_STATE_OWNER);
 }
 
-void GObjPC_OnFMarketOpenReq(CGObjPC* pPC, CMsg* pMsg)
+void CGObjPC::OnFMarketOpenReq(CMsg* pMsg)
 {
-    if (GObjPC_4F0A00(pPC, 1) == 1)
+    if (GObjPC_4F0A00(this, 1) == 1)
     {
         pMsg->SkipRemaining();
         return;
     }
-    if (pPC->QB_IsBlocked(QB_BLOCK_FMARKET))
+    if (QB_IsBlocked(QB_BLOCK_FMARKET))
     {
-        SendRefused(pPC, pMsg, MSG_FMARKET_OPEN_ACK, FMARKET_ERROR_BLOCKED);
+        SendRefused(this, pMsg, MSG_FMARKET_OPEN_ACK, FMARKET_ERROR_BLOCKED);
         return;
     }
-    if (!GObjPC_IsFMarketAllowed(pPC))
+    if (!IsFMarketAllowed())
     {
-        SendRefused(pPC, pMsg, MSG_FMARKET_OPEN_ACK, FMARKET_ERROR_NOT_HERE);
+        SendRefused(this, pMsg, MSG_FMARKET_OPEN_ACK, FMARKET_ERROR_NOT_HERE);
         return;
     }
-    BYTE* pState = GObjPC_StateBlock(pPC);
+    BYTE* pState = GObjPC_StateBlock(this);
     if (pState[0x0E])
     {
-        SendRefused(pPC, pMsg, MSG_FMARKET_OPEN_ACK, FMARKET_ERROR_RIDING);
+        SendRefused(this, pMsg, MSG_FMARKET_OPEN_ACK, FMARKET_ERROR_RIDING);
         return;
     }
     if (pState[0x0C] == 2)
     {
-        SendRefused(pPC, pMsg, MSG_FMARKET_OPEN_ACK, FMARKET_ERROR_STATE_C);
+        SendRefused(this, pMsg, MSG_FMARKET_OPEN_ACK, FMARKET_ERROR_STATE_C);
         return;
     }
-    if (pPC->GetJobState() != JOB_STATE_NONE)
+    if (GetJobState() != JOB_STATE_NONE)
     {
-        SendRefused(pPC, pMsg, MSG_FMARKET_OPEN_ACK, FMARKET_ERROR_JOB);
+        SendRefused(this, pMsg, MSG_FMARKET_OPEN_ACK, FMARKET_ERROR_JOB);
         return;
     }
-    if (pPC->GetMotionState() == MOTION_STATE_SIT)
-        pPC->ChangeMotion(MOTION_STATE_SIT);
-    GObjPC_Slot426(pPC);
+    if (GetMotionState() == MOTION_STATE_SIT)
+        ChangeMotion(MOTION_STATE_SIT);
+    GObjPC_Slot426(this);
     CFleaMarket* pMarket = NULL;
-    WORD wResult = GetSingleton_CFMarketManager()->Open(pPC, pMsg, &pMarket);
+    WORD wResult = GetSingleton_CFMarketManager()->Open(this, pMsg, &pMarket);
     if (wResult != 1)
     {
-        SendRefused(pPC, pMsg, MSG_FMARKET_OPEN_ACK, wResult);
+        SendRefused(this, pMsg, MSG_FMARKET_OPEN_ACK, wResult);
         return;
     }
-    GObjPC_SetFMarket(pPC, pMarket, 1);
-    SendOk(pPC, MSG_FMARKET_OPEN_ACK);
-    GetSingleton_CLogBuilder()->LogItem(pPC, NULL, LOG_OP_FMARKET_OPEN, 0xFF, 0xFF, 0, 0, NULL,
+    SetFMarket(pMarket, 1);
+    SendOk(this, MSG_FMARKET_OPEN_ACK);
+    GetSingleton_CLogBuilder()->LogItem(this, NULL, LOG_OP_FMARKET_OPEN, 0xFF, 0xFF, 0, 0, NULL,
                                         NULL, 0);
 }
 
-void GObjPC_OnFMarketChangeReq(CGObjPC* pPC, CMsg* pMsg)
+void CGObjPC::OnFMarketChangeReq(CMsg* pMsg)
 {
-    if (!GObjPC_IsFMarketOwner(pPC))
+    if (!IsFMarketOwner())
     {
-        SendRefused(pPC, pMsg, MSG_FMARKET_CHANGE_ACK, FMARKET_ERROR_CLOSED);
+        SendRefused(this, pMsg, MSG_FMARKET_CHANGE_ACK, FMARKET_ERROR_CLOSED);
         return;
     }
     CMsg* pAns = GameMsg_Alloc(MSG_FMARKET_CHANGE_ACK);
-    CFleaMarket* pMarket = PC_GetStall(pPC);
+    CFleaMarket* pMarket = GetStall();
     WORD wResult = pMarket->OnChangeRequest(pMsg, pAns);
     if (wResult == 1)
     {
@@ -4658,38 +4646,38 @@ void GObjPC_OnFMarketChangeReq(CGObjPC* pPC, CMsg* pMsg)
     }
     pMsg->SkipRemaining();
     g_pBSNet->ReleaseMsg(pAns);
-    GObjPC_SendError(pPC, MSG_FMARKET_CHANGE_ACK, wResult);
+    SendError(MSG_FMARKET_CHANGE_ACK, wResult);
 }
 
-void GObjPC_OnSkippedReq(CGObjPC* /*pPC*/, CMsg* pMsg)
+void CGObjPC::OnSkippedReq(CMsg* pMsg)
 {
     pMsg->SkipRemaining();
 }
 
-void GObjPC_OnFMarketEnterReq(CGObjPC* pPC, CMsg* pMsg)
+void CGObjPC::OnFMarketEnterReq(CMsg* pMsg)
 {
-    if (GObjPC_4F0A00(pPC, 1) == 1)
+    if (GObjPC_4F0A00(this, 1) == 1)
     {
         pMsg->SkipRemaining();
         return;
     }
-    if (pPC->QB_IsBlocked(QB_BLOCK_FMARKET))
+    if (QB_IsBlocked(QB_BLOCK_FMARKET))
     {
         // BUG(GS-832): the refusal goes out with the opcode of the open answer.
-        SendRefused(pPC, pMsg, MSG_FMARKET_OPEN_ACK, FMARKET_ERROR_BLOCKED2);
+        SendRefused(this, pMsg, MSG_FMARKET_OPEN_ACK, FMARKET_ERROR_BLOCKED2);
         return;
     }
     DWORD dwTargetID = 0;
     CGObjChar* pTarget = NULL;
     WORD wResult;
-    if (!GObjPC_IsFMarketAllowed(pPC))
+    if (!IsFMarketAllowed())
     {
         wResult = FMARKET_ERROR_NOT_HERE;
     }
     else
     {
         *pMsg >> dwTargetID;
-        wResult = GObjChar_FindTarget(dwTargetID, pPC, &pTarget, TARGET_FILTER_FMARKET);
+        wResult = GObjChar_FindTarget(dwTargetID, this, &pTarget, TARGET_FILTER_FMARKET);
         if (wResult == 1)
         {
             Vector3 vTo;
@@ -4697,13 +4685,13 @@ void GObjPC_OnFMarketEnterReq(CGObjPC* pPC, CMsg* pMsg)
             vTo.y = GObjChar_GetPlacePos(pTarget)->y;
             vTo.z = GObjChar_GetPlacePos(pTarget)->z;
             Vector3 vFrom;
-            vFrom.x = GObjChar_GetPlacePos(pPC)->x;
-            vFrom.y = GObjChar_GetPlacePos(pPC)->y;
-            vFrom.z = GObjChar_GetPlacePos(pPC)->z;
+            vFrom.x = GObjChar_GetPlacePos(this)->x;
+            vFrom.y = GObjChar_GetPlacePos(this)->y;
+            vFrom.z = GObjChar_GetPlacePos(this)->z;
             WORD wTargetRegion;
             WORD wRegion;
             const WORD* pTargetRegion = pTarget->GetRegionID(&wTargetRegion);
-            const WORD* pRegion = pPC->GetRegionID(&wRegion);
+            const WORD* pRegion = GetRegionID(&wRegion);
             Vector3 vOffset;
             Region_GetOffset(&vOffset, &vTo, &vFrom, pRegion, pTargetRegion);
             CGObjPC* pOwner = (CGObjPC*)pTarget;
@@ -4715,51 +4703,51 @@ void GObjPC_OnFMarketEnterReq(CGObjPC* pPC, CMsg* pMsg)
             {
                 wResult = 3;
             }
-            else if (!GObjPC_IsFMarketOwner(pOwner) ||
-                     GObjPC_CanEnterFMarket(pOwner, pPC) != 1)
+            else if (!pOwner->IsFMarketOwner() ||
+                     pOwner->CanEnterFMarket(this) != 1)
             {
                 wResult = FMARKET_ERROR_CLOSED;
             }
             else
             {
-                GObjPC_Slot426(pPC);
-                if (GObjPC_StateBlock(pPC)[6] || pPC->m_pStall)
+                GObjPC_Slot426(this);
+                if (GObjPC_StateBlock(this)[6] || m_pStall)
                     BSAssertFail();
-                CFleaMarket* pMarket = PC_GetStall(pOwner);
+                CFleaMarket* pMarket = pOwner->GetStall();
                 if (!pMarket)
                     BSAssertFail();
-                wResult = pMarket->AddParticipant(pPC);
+                wResult = pMarket->AddParticipant(this);
                 if (wResult == 1)
                 {
-                    GObjPC_SetFMarket(pPC, pMarket, 0);
-                    CMsg* pAck = pPC->AllocMsgForPeer(MSG_FMARKET_ENTER_ACK);
+                    SetFMarket(pMarket, 0);
+                    CMsg* pAck = AllocMsgForPeer(MSG_FMARKET_ENTER_ACK);
                     BYTE byOk = 1;
                     pAck->WriteBytes(&byOk, 1);
-                    pMarket->WriteInfo(pAck, pPC);
-                    pPC->SendMsgToPeer(pAck);
+                    pMarket->WriteInfo(pAck, this);
+                    SendMsgToPeer(pAck);
                     return;
                 }
             }
         }
     }
-    SendRefused(pPC, pMsg, MSG_FMARKET_ENTER_ACK, wResult);
+    SendRefused(this, pMsg, MSG_FMARKET_ENTER_ACK, wResult);
 }
 
-void GObjPC_OnFMarketLeaveReq(CGObjPC* pPC, CMsg* /*pMsg*/)
+void CGObjPC::OnFMarketLeaveReq(CMsg* /*pMsg*/)
 {
-    if (GObjPC_StateBlock(pPC)[6] != FMARKET_STATE_VISITOR)
+    if (GObjPC_StateBlock(this)[6] != FMARKET_STATE_VISITOR)
     {
-        GObjPC_SendError(pPC, MSG_FMARKET_LEAVE_ACK, FMARKET_ERROR_NOT_IN);
-        GObjPC_Disconnect(pPC, 4);
+        SendError(MSG_FMARKET_LEAVE_ACK, FMARKET_ERROR_NOT_IN);
+        Disconnect(4);
         return;
     }
-    if (!pPC->m_pStall)
+    if (!m_pStall)
     {
-        GObjPC_SendError(pPC, MSG_FMARKET_LEAVE_ACK, FMARKET_ERROR_NOT_IN);
+        SendError(MSG_FMARKET_LEAVE_ACK, FMARKET_ERROR_NOT_IN);
         return;
     }
-    GObjPC_LeaveFMarket(pPC);
-    SendOk(pPC, MSG_FMARKET_LEAVE_ACK);
+    LeaveFMarket();
+    SendOk(this, MSG_FMARKET_LEAVE_ACK);
 }
 
 // sub_5165F0 (player in eax; part 42): the character of the publisher the first own relation of
@@ -4781,38 +4769,38 @@ CGObj* GObjChar_GetFirstTarget(CGObjPC* pPC)
 // event (+0x2028) the target hears (event, 2, player); otherwise entry 5 and later select the
 // entries of the list +0x2194 (the target hears (entry DWORD +4, 0, player)). Without an NPC
 // target or for an entry out of range the menu ends.
-void GObjPC_OnTalkMenuSelectReq(CGObjPC* pPC, CMsg* pMsg)
+void CGObjPC::OnTalkMenuSelectReq(CMsg* pMsg)
 {
     DWORD dwChoice = pMsg->ReadForwardOnly<BYTE>();
-    *(DWORD*)((BYTE*)pPC + 0x201D) = dwChoice;
-    CGObj* pTarget = GObjChar_GetFirstTarget(pPC);
+    *(DWORD*)((BYTE*)this + 0x201D) = dwChoice;
+    CGObj* pTarget = GObjChar_GetFirstTarget(this);
     if (!pTarget || !pTarget->IsNPCNPC())
     {
-        GObjPC_TerminateMenu(pPC);
+        TerminateMenuReq();
         return;
     }
-    DWORD dwMenuEvent = pPC->m_adw2018[4];
+    DWORD dwMenuEvent = m_adw2018[4];
     if (dwMenuEvent)
     {
-        pTarget->RaiseEventSingle(dwMenuEvent, 2, (DWORD)pPC);
+        pTarget->RaiseEventSingle(dwMenuEvent, 2, (DWORD)this);
         return;
     }
-    size_t nCount = pPC->m_lst2194.size();
+    size_t nCount = m_lst2194.size();
     if (!nCount || dwChoice - 5 > nCount - 1)
     {
-        GObjPC_TerminateMenu(pPC);
+        TerminateMenuReq();
         return;
     }
     int nIndex = (int)dwChoice - 5;
     int i = 0;
-    for (std::list<PC_LIST2194_ENTRY>::iterator it = pPC->m_lst2194.begin();
-         it != pPC->m_lst2194.end(); ++it, ++i)
+    for (std::list<PC_LIST2194_ENTRY>::iterator it = m_lst2194.begin();
+         it != m_lst2194.end(); ++it, ++i)
     {
         if (i > nIndex)
             return;
         if (i == nIndex)
         {
-            pTarget->RaiseEventSingle(it->adw[1], 0, (DWORD)pPC);
+            pTarget->RaiseEventSingle(it->adw[1], 0, (DWORD)this);
             return;
         }
     }
@@ -4823,24 +4811,24 @@ void GObjPC_OnTalkMenuSelectReq(CGObjPC* pPC, CMsg* pMsg)
 
 // sub_5167D0 (player in esi, request pushed): the quest of the ID goes to the quest manager of
 // the player (sub_571B80; no answer here).
-void GObjPC_OnQuestReq5167D0(CGObjPC* pPC, CMsg* pMsg)
+void CGObjPC::OnQuestReq5167D0(CMsg* pMsg)
 {
     DWORD dwQuestID;
     *pMsg >> dwQuestID;
-    QuestMgr_Sub571B80(&pPC->m_QuestManager, dwQuestID);
+    QuestMgr_Sub571B80(&m_QuestManager, dwQuestID);
 }
 
 // sub_516870 (__thiscall player): the bits of the QWORD go into QuestData1 of the player's
 // QEVENT_GUIDE quest (stored at once; 0xB1EA {1, the bits}); without the quest {2, 0x5C01}.
-void GObjPC_OnEventGuideReq(CGObjPC* pPC, CMsg* pMsg)
+void CGObjPC::OnEventGuideReq(CMsg* pMsg)
 {
     unsigned __int64 nBits;
     *pMsg >> nBits;
-    CMsg* pAck = pPC->AllocMsgForPeer(0xB1EA);
+    CMsg* pAck = AllocMsgForPeer(0xB1EA);
     const BYTE* pQuest = QuestManager_FindQuestByName("QEVENT_GUIDE", GetSingleton_CQuestManager());
     PC_QUEST_DATA_HEAD* pData = NULL;
     if (pQuest)
-        pData = (PC_QUEST_DATA_HEAD*)QuestMgr_FindQuestData(&pPC->m_QuestManager,
+        pData = (PC_QUEST_DATA_HEAD*)QuestMgr_FindQuestData(&m_QuestManager,
                                                             *(const DWORD*)(pQuest + 4));
     BYTE byResult;
     WORD wLen;
@@ -4860,10 +4848,10 @@ void GObjPC_OnEventGuideReq(CGObjPC* pPC, CMsg* pMsg)
         wLen = 2;
     }
     pAck->WriteBytes(&nBits, wLen);
-    pPC->SendMsgToPeer(pAck);
+    SendMsgToPeer(pAck);
 }
 
-void GObjPC_OnSkillRestoreReq(CGObjPC* pPC, CMsg* pMsg)
+void CGObjPC::OnSkillRestoreReq(CMsg* pMsg)
 {
     DWORD dwRefItemID;
     DWORD dwValue;
@@ -4877,13 +4865,13 @@ void GObjPC_OnSkillRestoreReq(CGObjPC* pPC, CMsg* pMsg)
     int nKind = GetRestoreKind(RefObj_GetCodeName(pRef));
     if (!nKind)
         return;
-    WORD wResult = pPC->m_SkillBlock.WithdrawSkill(RefObj_GetCodeName(pRef), dwValue, byValue,
+    WORD wResult = m_SkillBlock.WithdrawSkill(RefObj_GetCodeName(pRef), dwValue, byValue,
                                                    (DWORD)nKind);
     if (wResult != SKILL_RESULT_POSTED)
-        SendRestoreError(pPC, MSG_SKILL_RESTORE_ACK, wResult);
+        SendRestoreError(this, MSG_SKILL_RESTORE_ACK, wResult);
 }
 
-void GObjPC_OnSkillRestore2Req(CGObjPC* pPC, CMsg* pMsg)
+void CGObjPC::OnSkillRestore2Req(CMsg* pMsg)
 {
     DWORD dwRefItemID;
     DWORD dwValue;
@@ -4897,22 +4885,22 @@ void GObjPC_OnSkillRestore2Req(CGObjPC* pPC, CMsg* pMsg)
     int nKind = GetRestoreKind(RefObj_GetCodeName(pRef));
     if (!nKind)
         return;
-    WORD wResult = pPC->m_SkillBlock.WithdrawMastery((DWORD)nKind, RefObj_GetCodeName(pRef),
+    WORD wResult = m_SkillBlock.WithdrawMastery((DWORD)nKind, RefObj_GetCodeName(pRef),
                                                      dwValue, byValue);
     if (wResult == SKILL_RESULT_POSTED)
-        pPC->NotifyRelations(NOTIFY_SKILLS);
+        NotifyRelations(NOTIFY_SKILLS);
     else
-        SendRestoreError(pPC, MSG_SKILL_RESTORE2_ACK, wResult);
+        SendRestoreError(this, MSG_SKILL_RESTORE2_ACK, wResult);
 }
 
-void GObjPC_OnGuildReqB0FA(CGObjPC* pPC, CMsg* pMsg)
+void CGObjPC::OnGuildReqB0FA(CMsg* pMsg)
 {
-    PC_OnGuildNPCRequest(pPC, pMsg, s_ReqB0FA);
+    OnGuildNPCRequest(pMsg, s_ReqB0FA);
 }
 
-void GObjPC_OnGuildReqB0F9(CGObjPC* pPC, CMsg* pMsg)
+void CGObjPC::OnGuildReqB0F9(CMsg* pMsg)
 {
-    if (GObjPC_4F0A00(pPC, 0) == 1)
+    if (GObjPC_4F0A00(this, 0) == 1)
     {
         pMsg->SkipRemaining();
         return;
@@ -4926,79 +4914,79 @@ void GObjPC_OnGuildReqB0F9(CGObjPC* pPC, CMsg* pMsg)
     if (GetSingleton_CShardDB()->CheckSqlInjection(strName2, strResult) == 1)
         return;
     GetSingleton_CGuildManager();
-    WORD wResult = GuildManager_Sub5C6480(pPC, &strName1, &strName2);
+    WORD wResult = GuildManager_Sub5C6480(this, &strName1, &strName2);
     if (wResult != 1)
-        GObjPC_SendError(pPC, MSG_GUILD_B0F9_ACK, wResult);
+        SendError(MSG_GUILD_B0F9_ACK, wResult);
 }
 
-void GObjPC_OnGuildReqB0FB(CGObjPC* pPC, CMsg* pMsg)
+void CGObjPC::OnGuildReqB0FB(CMsg* pMsg)
 {
     DWORD dwTargetID;
     *pMsg >> dwTargetID;
     CGObjChar* pTarget = NULL;
-    if (GObjChar_FindTarget(dwTargetID, pPC, &pTarget, TARGET_FILTER_PLAYER) != 1)
+    if (GObjChar_FindTarget(dwTargetID, this, &pTarget, TARGET_FILTER_PLAYER) != 1)
     {
-        GObjPC_SendError(pPC, MSG_GUILD_B0FB_ACK, GUILD_ERROR_INVALID);
+        SendError(MSG_GUILD_B0FB_ACK, GUILD_ERROR_INVALID);
         return;
     }
     if (GetSingleton_CSiegeFortressMgr()->IsSiegeRunning())
     {
-        DWORD dwGuildID = GObjPC_GetGuildID(pPC);
+        DWORD dwGuildID = GetGuildID();
         if (!GetSingleton_CSiegeFortressMgr()->Sub635470(dwGuildID))
         {
-            GObjPC_SendError(pPC, MSG_GUILD_B0FB_ACK, GUILD_ERROR_SIEGE_B0FB);
+            SendError(MSG_GUILD_B0FB_ACK, GUILD_ERROR_SIEGE_B0FB);
             return;
         }
         // The target is used as a player whatever object the ID found.
-        dwGuildID = GObjPC_GetGuildID((CGObjPC*)pTarget);
+        dwGuildID = ((CGObjPC*)pTarget)->GetGuildID();
         if (!GetSingleton_CSiegeFortressMgr()->Sub635470(dwGuildID))
         {
-            GObjPC_SendError(pPC, MSG_GUILD_B0FB_ACK, GUILD_ERROR_SIEGE_B0FB);
+            SendError(MSG_GUILD_B0FB_ACK, GUILD_ERROR_SIEGE_B0FB);
             return;
         }
     }
     GetSingleton_CGuildManager();
-    WORD wResult = GuildManager_CheckAllianceInvite(pPC, dwTargetID);
+    WORD wResult = GuildManager_CheckAllianceInvite(this, dwTargetID);
     if (wResult != 1)
-        GObjPC_SendError(pPC, MSG_GUILD_B0FB_ACK, wResult);
+        SendError(MSG_GUILD_B0FB_ACK, wResult);
 }
 
-void GObjPC_OnGuildReqB0FD(CGObjPC* pPC, CMsg* pMsg)
+void CGObjPC::OnGuildReqB0FD(CMsg* pMsg)
 {
     DWORD dwGuildID = pMsg->ReadForwardOnly<DWORD>();
     if (GetSingleton_CSiegeFortressMgr()->IsSiegeRunning())
     {
-        DWORD dwOwnGuildID = GObjPC_GetGuildID(pPC);
+        DWORD dwOwnGuildID = GetGuildID();
         if (!GetSingleton_CSiegeFortressMgr()->Sub635470(dwOwnGuildID) ||
             !GetSingleton_CSiegeFortressMgr()->Sub635470(dwGuildID))
         {
-            GObjPC_SendError(pPC, MSG_GUILD_B0FD_ACK, GUILD_ERROR_SIEGE_B0FD);
+            SendError(MSG_GUILD_B0FD_ACK, GUILD_ERROR_SIEGE_B0FD);
             return;
         }
     }
     GetSingleton_CGuildManager();
-    WORD wResult = GuildManager_Sub5C67A0(pPC, dwGuildID);
+    WORD wResult = GuildManager_Sub5C67A0(this, dwGuildID);
     if (wResult != 1)
-        GObjPC_SendError(pPC, MSG_GUILD_B0FD_ACK, wResult);
+        SendError(MSG_GUILD_B0FD_ACK, wResult);
 }
 
-void GObjPC_OnGuildReqB103(CGObjPC* pPC, CMsg* pMsg)
+void CGObjPC::OnGuildReqB103(CMsg* pMsg)
 {
     CGObjChar* pNPC;
-    if (!PC_FindGuildNPC(pPC, pMsg, &pNPC))
+    if (!FindGuildNPC(pMsg, &pNPC))
     {
-        GObjPC_SendError(pPC, MSG_GUILD_B103_ACK, GUILD_ERROR_INVALID);
+        SendError(MSG_GUILD_B103_ACK, GUILD_ERROR_INVALID);
         return;
     }
     DWORD dwValue;
     *pMsg >> dwValue;
     GetSingleton_CGuildManager();
-    WORD wResult = GuildManager_Sub5C6900(pPC, dwValue);
+    WORD wResult = GuildManager_Sub5C6900(this, dwValue);
     if (wResult != 1)
-        GObjPC_SendError(pPC, MSG_GUILD_B103_ACK, wResult);
+        SendError(MSG_GUILD_B103_ACK, wResult);
 }
 
-void GObjPC_OnGuildReqB104(CGObjPC* pPC, CMsg* pMsg)
+void CGObjPC::OnGuildReqB104(CMsg* pMsg)
 {
     BYTE byCount;
     *pMsg >> byCount;
@@ -5009,22 +4997,22 @@ void GObjPC_OnGuildReqB104(CGObjPC* pPC, CMsg* pMsg)
         *pMsg >> vecPair[i].second;
     }
     GetSingleton_CGuildManager();
-    WORD wResult = GuildManager_Sub5C69F0(&vecPair, pPC);
+    WORD wResult = GuildManager_Sub5C69F0(&vecPair, this);
     if (wResult != 1)
-        GObjPC_SendError(pPC, MSG_GUILD_B104_ACK, wResult);
+        SendError(MSG_GUILD_B104_ACK, wResult);
 }
 
-void GObjPC_OnGuildReqB105(CGObjPC* pPC, CMsg* pMsg)
+void CGObjPC::OnGuildReqB105(CMsg* pMsg)
 {
-    PC_OnGuildNPCRequest(pPC, pMsg, s_ReqB105);
+    OnGuildNPCRequest(pMsg, s_ReqB105);
 }
 
-void GObjPC_OnGuildVoteReq(CGObjPC* pPC, CMsg* pMsg)
+void CGObjPC::OnGuildVoteReq(CMsg* pMsg)
 {
     CGObjChar* pNPC;
-    if (!PC_FindGuildNPC(pPC, pMsg, &pNPC))
+    if (!FindGuildNPC(pMsg, &pNPC))
     {
-        SendRefused(pPC, pMsg, MSG_GUILD_VOTE_ACK, GUILD_ERROR_INVALID);
+        SendRefused(this, pMsg, MSG_GUILD_VOTE_ACK, GUILD_ERROR_INVALID);
         return;
     }
     DWORD dwValue;
@@ -5032,60 +5020,60 @@ void GObjPC_OnGuildVoteReq(CGObjPC* pPC, CMsg* pMsg)
     *pMsg >> dwValue;
     *pMsg >> byValue;
     CVoteManager* pVoteMgr = GetSingleton_CVoteManager();
-    WORD wResult = pVoteMgr->Vote(dwValue, PC_CharID(pPC), byValue);
+    WORD wResult = pVoteMgr->Vote(dwValue, CharID(), byValue);
     if (wResult != 1)
-        SendRefused(pPC, pMsg, MSG_GUILD_VOTE_ACK, wResult);
+        SendRefused(this, pMsg, MSG_GUILD_VOTE_ACK, wResult);
 }
 
-void GObjPC_OnGuildReqB250(CGObjPC* pPC, CMsg* pMsg)
+void CGObjPC::OnGuildReqB250(CMsg* pMsg)
 {
-    PC_OnGuildNPCRequest(pPC, pMsg, s_ReqB250);
+    OnGuildNPCRequest(pMsg, s_ReqB250);
 }
 
-void GObjPC_OnGuildReqB251(CGObjPC* pPC, CMsg* pMsg)
+void CGObjPC::OnGuildReqB251(CMsg* pMsg)
 {
-    PC_OnGuildNPCRequest(pPC, pMsg, s_ReqB251);
+    OnGuildNPCRequest(pMsg, s_ReqB251);
 }
 
-void GObjPC_OnGuildStorageReq(CGObjPC* pPC, CMsg* pMsg)
+void CGObjPC::OnGuildStorageReq(CMsg* pMsg)
 {
     CGObjChar* pNPC;
     WORD wResult;
-    if (!PC_FindGuildNPC(pPC, pMsg, &pNPC))
+    if (!FindGuildNPC(pMsg, &pNPC))
     {
         wResult = GUILD_ERROR_INVALID;
     }
-    else if (!pPC->m_pGuildMember)
+    else if (!m_pGuildMember)
     {
         wResult = GUILD_ERROR_NO_GUILD;
     }
-    else if (Guild_GetLevel(PC_Guild(pPC)) < 2)
+    else if (Guild_GetLevel(Guild()) < 2)
     {
         wResult = GUILD_ERROR_GUILD_LEVEL;
     }
     else
     {
         // Only the member that holds the guild lock opens the storage.
-        CGuildMember* pLock = PC_Guild(pPC)->m_pLockMember;
-        if (!pLock || (__int64)pLock->GetCharID() != pPC->GetID64())
+        CGuildMember* pLock = Guild()->m_pLockMember;
+        if (!pLock || (__int64)pLock->GetCharID() != GetID64())
         {
             wResult = GUILD_ERROR_NOT_LOCKER;
         }
         else
         {
-            wResult = ((CGObjNPCNPC*)pNPC)->OnAvatarStorageRequest(pPC);
+            wResult = ((CGObjNPCNPC*)pNPC)->OnAvatarStorageRequest(this);
             if (wResult == 1)
                 return;
         }
     }
-    SendRefused(pPC, pMsg, MSG_GUILD_STORAGE_ACK, wResult);
+    SendRefused(this, pMsg, MSG_GUILD_STORAGE_ACK, wResult);
 }
 
-void GObjPC_OnGuildReqB256(CGObjPC* pPC, CMsg* pMsg)
+void CGObjPC::OnGuildReqB256(CMsg* pMsg)
 {
-    if (!pPC->m_pGuildMember)
+    if (!m_pGuildMember)
     {
-        SendRefused(pPC, pMsg, MSG_GUILD_B256_ACK, GUILD_ERROR_NO_GUILD);
+        SendRefused(this, pMsg, MSG_GUILD_B256_ACK, GUILD_ERROR_NO_GUILD);
         return;
     }
     DWORD dwValue;
@@ -5093,60 +5081,60 @@ void GObjPC_OnGuildReqB256(CGObjPC* pPC, CMsg* pMsg)
     *pMsg >> dwValue;
     *pMsg >> strText;
     GetSingleton_CGuildManager();
-    WORD wResult = GuildManager_Sub5C7560(&strText, pPC, dwValue);
+    WORD wResult = GuildManager_Sub5C7560(&strText, this, dwValue);
     if (wResult != 1)
-        SendRefused(pPC, pMsg, MSG_GUILD_B256_ACK, wResult);
+        SendRefused(this, pMsg, MSG_GUILD_B256_ACK, wResult);
 }
 
-void GObjPC_OnGuildReqB258(CGObjPC* pPC, CMsg* pMsg)
+void CGObjPC::OnGuildReqB258(CMsg* pMsg)
 {
     DWORD dwValue = pMsg->ReadForwardOnly<DWORD>();
     GetSingleton_CGuildManager();
-    WORD wResult = GuildManager_Sub5C7880(dwValue, pPC);
+    WORD wResult = GuildManager_Sub5C7880(dwValue, this);
     if (wResult != 1)
-        SendRefused(pPC, pMsg, MSG_GUILD_B258_ACK, wResult);
+        SendRefused(this, pMsg, MSG_GUILD_B258_ACK, wResult);
 }
 
-void GObjPC_OnGuildReqB259(CGObjPC* pPC, CMsg* pMsg)
+void CGObjPC::OnGuildReqB259(CMsg* pMsg)
 {
     CGObjChar* pNPC;
-    if (!PC_FindGuildNPC(pPC, pMsg, &pNPC))
+    if (!FindGuildNPC(pMsg, &pNPC))
     {
-        SendRefused(pPC, pMsg, MSG_GUILD_B259_ACK, GUILD_ERROR_INVALID);
+        SendRefused(this, pMsg, MSG_GUILD_B259_ACK, GUILD_ERROR_INVALID);
         return;
     }
     BYTE byValue = pMsg->ReadForwardOnly<BYTE>();
     GetSingleton_CGuildManager();
-    WORD wResult = GuildManager_Sub5C7900(byValue, pPC);
+    WORD wResult = GuildManager_Sub5C7900(byValue, this);
     if (wResult != 1)
-        SendRefused(pPC, pMsg, MSG_GUILD_B259_ACK, wResult);
+        SendRefused(this, pMsg, MSG_GUILD_B259_ACK, wResult);
 }
 
-void GObjPC_OnGuildReqB0FF(CGObjPC* pPC, CMsg* pMsg)
+void CGObjPC::OnGuildReqB0FF(CMsg* pMsg)
 {
     DWORD dwValue = pMsg->ReadForwardOnly<DWORD>();
     BYTE byValue = pMsg->ReadForwardOnly<BYTE>();
     GetSingleton_CGuildManager();
-    WORD wResult = GuildManager_Sub5C7BB0(byValue, pPC, dwValue);
+    WORD wResult = GuildManager_Sub5C7BB0(byValue, this, dwValue);
     if (wResult != 1)
-        SendRefused(pPC, pMsg, MSG_GUILD_B0FF_ACK, wResult);
+        SendRefused(this, pMsg, MSG_GUILD_B0FF_ACK, wResult);
 }
 
-void GObjPC_OnGuildInfoReq(CGObjPC* pPC, CMsg* pMsg)
+void CGObjPC::OnGuildInfoReq(CMsg* pMsg)
 {
     CGObjChar* pNPC;
-    if (!PC_FindGuildNPC(pPC, pMsg, &pNPC))
+    if (!FindGuildNPC(pMsg, &pNPC))
     {
-        GObjPC_SendError(pPC, MSG_GUILD_INFO_ACK, GUILD_ERROR_INVALID);
+        SendError(MSG_GUILD_INFO_ACK, GUILD_ERROR_INVALID);
         return;
     }
-    CGuildCommon* pGuild = PC_Guild(pPC);
+    CGuildCommon* pGuild = Guild();
     if (!pGuild)
     {
-        GObjPC_SendError(pPC, MSG_GUILD_INFO_ACK, GUILD_ERROR_NO_GUILD);
+        SendError(MSG_GUILD_INFO_ACK, GUILD_ERROR_NO_GUILD);
         return;
     }
-    CMsg* pAck = pPC->AllocMsgForPeer(MSG_GUILD_INFO_ACK);
+    CMsg* pAck = AllocMsgForPeer(MSG_GUILD_INFO_ACK);
     if (!pAck)
     {
         BSAssertFail();
@@ -5155,31 +5143,31 @@ void GObjPC_OnGuildInfoReq(CGObjPC* pPC, CMsg* pMsg)
     BYTE byOk = 1;
     pAck->WriteBytes(&byOk, 1);
     Guild_WriteInfo(pGuild, pAck);
-    pPC->SendMsgToPeer(pAck);
+    SendMsgToPeer(pAck);
 }
 
-void GObjPC_OnMessengerReqB302(CGObjPC* pPC, CMsg* pMsg)
+void CGObjPC::OnMessengerReqB302(CMsg* pMsg)
 {
     std::string strName;
     *pMsg >> strName;
     GetSingleton_CMessengerMgr();
-    WORD wResult = Messenger_RequestAddFriend(pPC, strName);
+    WORD wResult = Messenger_RequestAddFriend(this, strName);
     if (wResult != 1)
-        GObjPC_SendError(pPC, MSG_MESSENGER_B302_ACK, wResult);
+        SendError(MSG_MESSENGER_B302_ACK, wResult);
 }
 
-void GObjPC_OnMessengerReqB304(CGObjPC* pPC, CMsg* pMsg)
+void CGObjPC::OnMessengerReqB304(CMsg* pMsg)
 {
     DWORD dwValue = pMsg->ReadForwardOnly<DWORD>();
     GetSingleton_CMessengerMgr();
-    WORD wResult = MessengerMgr_Sub5D77D0(pPC, dwValue);
+    WORD wResult = MessengerMgr_Sub5D77D0(this, dwValue);
     if (wResult != 1)
-        GObjPC_SendError(pPC, MSG_MESSENGER_B304_ACK, wResult);
+        SendError(MSG_MESSENGER_B304_ACK, wResult);
 }
 
-void GObjPC_OnMessengerReqB309(CGObjPC* pPC, CMsg* pMsg)
+void CGObjPC::OnMessengerReqB309(CMsg* pMsg)
 {
-    if (GObjPC_4F0A00(pPC, 0) == 1)
+    if (GObjPC_4F0A00(this, 0) == 1)
     {
         pMsg->SkipRemaining();
         return;
@@ -5190,31 +5178,31 @@ void GObjPC_OnMessengerReqB309(CGObjPC* pPC, CMsg* pMsg)
     std::string strResult;
     if (GetSingleton_CShardDB()->CheckSqlInjection(strName1, strResult) == 1)
     {
-        GObjPC_SendError(pPC, MSG_MESSENGER_B309_ACK, 2);
+        SendError(MSG_MESSENGER_B309_ACK, 2);
         return;
     }
     if (GetSingleton_CShardDB()->CheckSqlInjection(strName2, strResult) == 1)
     {
-        GObjPC_SendError(pPC, MSG_MESSENGER_B309_ACK, MESSENGER_ERROR_NAME);
+        SendError(MSG_MESSENGER_B309_ACK, MESSENGER_ERROR_NAME);
         return;
     }
     GetSingleton_CMessengerMgr();
-    WORD wResult = MessengerMgr_Sub5D7890(pPC, &strName1, &strName2);
+    WORD wResult = MessengerMgr_Sub5D7890(this, &strName1, &strName2);
     if (wResult != 1)
-        GObjPC_SendError(pPC, MSG_MESSENGER_B309_ACK, wResult);
+        SendError(MSG_MESSENGER_B309_ACK, wResult);
 }
 
-void GObjPC_OnGuildMailReq(CGObjPC* pPC, CMsg* pMsg)
+void CGObjPC::OnGuildMailReq(CMsg* pMsg)
 {
-    if (GObjPC_4F0A00(pPC, 0) == 1)
+    if (GObjPC_4F0A00(this, 0) == 1)
     {
         pMsg->SkipRemaining();
         return;
     }
-    CGuildCommon* pGuild = (CGuildCommon*)pPC->m_pGuildMember;
+    CGuildCommon* pGuild = (CGuildCommon*)m_pGuildMember;
     if (!pGuild)
     {
-        SendRefused(pPC, pMsg, MSG_MESSENGER_MAIL_ACK, MESSENGER_ERROR_NO_GUILD);
+        SendRefused(this, pMsg, MSG_MESSENGER_MAIL_ACK, MESSENGER_ERROR_NO_GUILD);
         return;
     }
     BYTE byKind;
@@ -5223,7 +5211,7 @@ void GObjPC_OnGuildMailReq(CGObjPC* pPC, CMsg* pMsg)
     {
         if (Guild_GetLevel(pGuild) < 3)
         {
-            SendRefused(pPC, pMsg, MSG_MESSENGER_MAIL_ACK, MESSENGER_ERROR_LEVEL);
+            SendRefused(this, pMsg, MSG_MESSENGER_MAIL_ACK, MESSENGER_ERROR_LEVEL);
             return;
         }
     }
@@ -5231,13 +5219,13 @@ void GObjPC_OnGuildMailReq(CGObjPC* pPC, CMsg* pMsg)
     {
         if (Guild_GetLevel(pGuild) < 4)
         {
-            SendRefused(pPC, pMsg, MSG_MESSENGER_MAIL_ACK, MESSENGER_ERROR_LEVEL);
+            SendRefused(this, pMsg, MSG_MESSENGER_MAIL_ACK, MESSENGER_ERROR_LEVEL);
             return;
         }
     }
     else
     {
-        SendRefused(pPC, pMsg, MSG_MESSENGER_MAIL_ACK, 5);
+        SendRefused(this, pMsg, MSG_MESSENGER_MAIL_ACK, 5);
         return;
     }
     BYTE byCount;
@@ -5262,30 +5250,30 @@ void GObjPC_OnGuildMailReq(CGObjPC* pPC, CMsg* pMsg)
     if (GetSingleton_CShardDB()->CheckSqlInjection(strText, strResult) == 1)
         return;
     GetSingleton_CMessengerMgr();
-    WORD wResult = MessengerMgr_SendGuildMail(&vecName, pPC, &strText);
+    WORD wResult = MessengerMgr_SendGuildMail(&vecName, this, &strText);
     if (wResult != 1)
-        GObjPC_SendError(pPC, MSG_MESSENGER_MAIL_ACK, wResult);
+        SendError(MSG_MESSENGER_MAIL_ACK, wResult);
 }
 
-void GObjPC_OnMessengerReqB308(CGObjPC* pPC, CMsg* pMsg)
+void CGObjPC::OnMessengerReqB308(CMsg* pMsg)
 {
     BYTE byValue = pMsg->ReadForwardOnly<BYTE>();
     GetSingleton_CMessengerMgr();
-    WORD wResult = MessengerMgr_Sub5D79C0(pPC, byValue);
+    WORD wResult = MessengerMgr_Sub5D79C0(this, byValue);
     if (wResult != 1)
-        GObjPC_SendError(pPC, MSG_MESSENGER_B308_ACK, wResult);
+        SendError(MSG_MESSENGER_B308_ACK, wResult);
 }
 
-void GObjPC_OnMessengerReqB30A(CGObjPC* pPC, CMsg* pMsg)
+void CGObjPC::OnMessengerReqB30A(CMsg* pMsg)
 {
     BYTE byValue = pMsg->ReadForwardOnly<BYTE>();
     GetSingleton_CMessengerMgr();
-    WORD wResult = MessengerMgr_Sub5D7A90(pPC, byValue);
+    WORD wResult = MessengerMgr_Sub5D7A90(this, byValue);
     if (wResult != 1)
-        GObjPC_SendError(pPC, MSG_MESSENGER_B30A_ACK, wResult);
+        SendError(MSG_MESSENGER_B30A_ACK, wResult);
 }
 
-void GObjPC_OnGuildWarReq(CGObjPC* pPC, CMsg* pMsg)
+void CGObjPC::OnGuildWarReq(CMsg* pMsg)
 {
     std::string strGuildName;
     *pMsg >> strGuildName;
@@ -5296,84 +5284,77 @@ void GObjPC_OnGuildWarReq(CGObjPC* pPC, CMsg* pMsg)
     request.dwLodgedGold = 0;
     GuildWarRequest_ReadFromMsg(request, pMsg);
     GetSingleton_CGuildManager();
-    WORD wResult = GuildManager_RequestWar(&strGuildName, pPC, &request);
+    WORD wResult = GuildManager_RequestWar(&strGuildName, this, &request);
     if (wResult != 1)
-        GObjPC_SendError(pPC, MSG_GUILD_WAR_ACK, wResult);
+        SendError(MSG_GUILD_WAR_ACK, wResult);
 }
 
-void GObjPC_OnGuildReqB114(CGObjPC* pPC, CMsg* pMsg)
+void CGObjPC::OnGuildReqB114(CMsg* pMsg)
 {
-    PC_OnGuildNPCRequest(pPC, pMsg, s_ReqB114);
+    OnGuildNPCRequest(pMsg, s_ReqB114);
 }
 
-void GObjPC_OnGuildReqB113(CGObjPC* pPC, CMsg* pMsg)
+void CGObjPC::OnGuildReqB113(CMsg* pMsg)
 {
-    PC_OnGuildNPCRequest(pPC, pMsg, s_ReqB113);
-}
-
-// GObjNPC.h: the slot call of the NPC parts.
-void GObjPC_GainKillExp(CGObjChar* pPC, CGObjChar* pNPC, DWORD dwDamage, float fRate,
-                        int nArg4)
-{
-    static_cast<CGObjPC*>(pPC)->GainKillExp(pNPC, dwDamage, fRate, nArg4);
+    OnGuildNPCRequest(pMsg, s_ReqB113);
 }
 
 // ---------------------------------------------------------------------------------------------
 // The auto invest setting (part 43)
 
-void GObjPC_SetAutoInvest(CGObjPC* pPC, BYTE byAutoInvest)
+void CGObjPC::SetAutoInvest(BYTE byAutoInvest)
 {
-    CInstancePC* pRecord = PCRecord(pPC);
+    CInstancePC* pRecord = PCRecord(this);
     if ((byAutoInvest & 1) && pRecord->MaxLevel > 0x13)
         return;
     if (pRecord->AutoInvestExp == byAutoInvest)
         return;
     pRecord->SetColumn(&InstancePCData::AutoInvestExp, byAutoInvest);
     CMsg* pMsg = GameMsg_Alloc(0xB402);
-    DWORD dwGameID = pPC->m_dwGameID;
+    DWORD dwGameID = m_dwGameID;
     pMsg->WriteBytes(&dwGameID, 4);
     pMsg->WriteBytes(&byAutoInvest, 1);
-    GObj_SendToRegion(pPC, pMsg);
+    GObj_SendToRegion(this, pMsg);
 }
 
-void GObjPC_OnAutoInvestReq(CGObjPC* pPC, CMsg* pMsg)
+void CGObjPC::OnAutoInvestReq(CMsg* pMsg)
 {
     BYTE byAutoInvest = pMsg->ReadForwardOnly<BYTE>();
-    GObjPC_SetAutoInvest(pPC, byAutoInvest);
+    SetAutoInvest(byAutoInvest);
 }
 
 // ---------------------------------------------------------------------------------------------
 // Part 43: the client configuration and the 0x711B relay
 
-void GObjPC_OnClientConfigRequest(CGObjPC* pPC, CMsg* pMsg)
+void CGObjPC::OnClientConfigRequest(CMsg* pMsg)
 {
     BYTE byKind = 0;
     *pMsg >> byKind;
     switch (byKind)
     {
     case 0:
-        pPC->m_ClientConfig.Reset(pMsg);
+        m_ClientConfig.Reset(pMsg);
         return;
     case 1:
-        pPC->m_ClientConfig.OnSetQuickSlot(pMsg);
+        m_ClientConfig.OnSetQuickSlot(pMsg);
         return;
     case 2:
-        pPC->m_ClientConfig.OnSetOptions(pMsg);
+        m_ClientConfig.OnSetOptions(pMsg);
         return;
     }
     LogPrintf(0x2000001, "Unhandled Client Config Data Msg Type was Detected!!! (%d)", byKind);
     BSAssertFail();
 }
 
-void GObjPC_RelayRequest711B(CGObjPC* pPC, CMsg* pMsg)
+void CGObjPC::RelayRequest711B(CMsg* pMsg)
 {
     BYTE abyValue[2] = { 0, 0 };
     *pMsg >> abyValue[0];
     *pMsg >> abyValue[1];
     CMsg* pRelay = g_pBSNet->AllocMsg(FALSE);
     pRelay->SetOpcode(0x711B);
-    DWORD dwJID = pPC->GetJID();
-    DWORD dwGameID = pPC->m_dwGameID;
+    DWORD dwJID = GetJID();
+    DWORD dwGameID = m_dwGameID;
     pRelay->WriteBytes(&dwJID, 4);
     pRelay->WriteBytes(&dwGameID, 4);
     pRelay->WriteBytes(&abyValue[0], 1);
@@ -5384,13 +5365,13 @@ void GObjPC_RelayRequest711B(CGObjPC* pPC, CMsg* pMsg)
 // ---------------------------------------------------------------------------------------------
 // The whisper block list (part 43)
 
-void GObjPC_OnWhisperBlockReq(CGObjPC* pPC, CMsg* pMsg)
+void CGObjPC::OnWhisperBlockReq(CMsg* pMsg)
 {
     BYTE byKind = 0;
     BYTE byResult = 4;
-    pPC->GetID64();
+    GetID64();
     std::string strName;
-    WMGR::CWhisperManager* pMgr = &pPC->m_WhisperMgr;
+    WMGR::CWhisperManager* pMgr = &m_WhisperMgr;
     if (!pMgr)
         BSAssertFail();
     *pMsg >> byKind;
@@ -5426,211 +5407,211 @@ void GObjPC_OnWhisperBlockReq(CGObjPC* pPC, CMsg* pMsg)
     {
         BSAssertFail();
     }
-    CMsg* pAck = pPC->AllocMsgForPeer(0xB30D);
+    CMsg* pAck = AllocMsgForPeer(0xB30D);
     pAck->WriteBytes(&byKind, 1);
     pAck->WriteBytes(&byResult, 1);
-    pPC->SendMsgToPeer(pAck);
+    SendMsgToPeer(pAck);
 }
 
-void GObjPC_OnCampCreateReq(CGObjPC* pPC, CMsg* pMsg)
+void CGObjPC::OnCampCreateReq(CMsg* pMsg)
 {
     DWORD dwValue = 0;
-    WORD wResult = GObjPC_CheckCreateCamp(pPC, &dwValue);
+    WORD wResult = CheckCreateCamp(&dwValue);
     if (wResult != 1)
     {
         pMsg->SkipRemaining();
         if (wResult == CAMP_ERROR_CREATE_WAIT)
-            SendRefusedWithValue(pPC, MSG_CAMP_CREATE_ACK, wResult, dwValue);
+            SendRefusedWithValue(this, MSG_CAMP_CREATE_ACK, wResult, dwValue);
         else
-            GObjPC_SendError(pPC, MSG_CAMP_CREATE_ACK, wResult);
+            SendError(MSG_CAMP_CREATE_ACK, wResult);
         return;
     }
-    if (!PC_FindCampNPC(pPC, pMsg))
+    if (!FindCampNPC(pMsg))
     {
-        GObjPC_SendError(pPC, MSG_CAMP_CREATE_ACK, CAMP_ERROR_INVALID);
+        SendError(MSG_CAMP_CREATE_ACK, CAMP_ERROR_INVALID);
         return;
     }
     AssertCampManager();
-    wResult = TrainingCampManager_Sub5DEDC0(pPC);
+    wResult = TrainingCampManager_Sub5DEDC0(this);
     if (wResult != 1)
-        SendRefused(pPC, pMsg, MSG_CAMP_CREATE_ACK, wResult);
+        SendRefused(this, pMsg, MSG_CAMP_CREATE_ACK, wResult);
 }
 
-void GObjPC_OnCampReqB471(CGObjPC* pPC, CMsg* pMsg)
+void CGObjPC::OnCampReqB471(CMsg* pMsg)
 {
     DWORD dwValue = 0;
-    WORD wResult = GObjPC_CheckCampLeaderRequest(pPC, &dwValue);
+    WORD wResult = CheckCampLeaderRequest(&dwValue);
     if (wResult == CAMP_ERROR_B471_WAIT)
     {
         pMsg->SkipRemaining();
-        SendRefusedWithValue(pPC, MSG_CAMP_B471_ACK, wResult, dwValue);
+        SendRefusedWithValue(this, MSG_CAMP_B471_ACK, wResult, dwValue);
         return;
     }
     if (wResult != 1)
     {
         // BUG(GS-850): the refusal of the check is answered with the create opcode 0xB470.
-        SendRefused(pPC, pMsg, MSG_CAMP_CREATE_ACK, wResult);
+        SendRefused(this, pMsg, MSG_CAMP_CREATE_ACK, wResult);
         return;
     }
     AssertCampManager();
-    wResult = TrainingCampManager_Sub5DF140(pPC);
+    wResult = TrainingCampManager_Sub5DF140(this);
     if (wResult != 1)
-        SendRefused(pPC, pMsg, MSG_CAMP_B471_ACK, wResult);
+        SendRefused(this, pMsg, MSG_CAMP_B471_ACK, wResult);
 }
 
-void GObjPC_OnCampInviteReq(CGObjPC* pPC, CMsg* pMsg)
+void CGObjPC::OnCampInviteReq(CMsg* pMsg)
 {
     DWORD dwGameID;
     *pMsg >> dwGameID;
-    WORD wResult = GObjPC_CheckCampInvite(pPC, dwGameID);
+    WORD wResult = CheckCampInvite(dwGameID);
     if (wResult != 1)
     {
-        GObjPC_SendError(pPC, MSG_CAMP_INVITE_ACK, wResult);
+        SendError(MSG_CAMP_INVITE_ACK, wResult);
         return;
     }
     CGObjChar* pTarget = NULL;
-    wResult = GObjChar_FindTarget(dwGameID, pPC, &pTarget, TARGET_FILTER_PLAYER);
+    wResult = GObjChar_FindTarget(dwGameID, this, &pTarget, TARGET_FILTER_PLAYER);
     if (wResult != 1)
     {
-        GObjPC_SendError(pPC, MSG_CAMP_INVITE_ACK, wResult);
+        SendError(MSG_CAMP_INVITE_ACK, wResult);
         return;
     }
     if (!pTarget->IsPC())
     {
-        GObjPC_SendError(pPC, MSG_CAMP_INVITE_ACK, CAMP_ERROR_INVALID);
+        SendError(MSG_CAMP_INVITE_ACK, CAMP_ERROR_INVALID);
         return;
     }
     if (pTarget->GetLevel() > CAMP_TRAINEE_MAX_LEVEL)
     {
         if (pTarget->GetLevel() > CAMP_MENTOR_MAX_LEVEL)
         {
-            GObjPC_SendError(pPC, MSG_CAMP_INVITE_ACK, CAMP_ERROR_INVALID);
+            SendError(MSG_CAMP_INVITE_ACK, CAMP_ERROR_INVALID);
             return;
         }
-        if (pPC->m_pTrainingCamp->IsMentorFull())
+        if (m_pTrainingCamp->IsMentorFull())
         {
-            GObjPC_SendError(pPC, MSG_CAMP_INVITE_ACK, CAMP_ERROR_MENTOR_FULL);
+            SendError(MSG_CAMP_INVITE_ACK, CAMP_ERROR_MENTOR_FULL);
             return;
         }
     }
-    else if (pPC->m_pTrainingCamp->IsTraineeFull())
+    else if (m_pTrainingCamp->IsTraineeFull())
     {
-        GObjPC_SendError(pPC, MSG_CAMP_INVITE_ACK, CAMP_ERROR_TRAINEE_FULL);
+        SendError(MSG_CAMP_INVITE_ACK, CAMP_ERROR_TRAINEE_FULL);
         return;
     }
     CGObjPC* pTargetPC = (CGObjPC*)pTarget;
-    wResult = GObjPC_CheckCampJoin(pTargetPC, pPC);
+    wResult = pTargetPC->CheckCampJoin(this);
     if (wResult != 1)
     {
-        GObjPC_SendError(pPC, MSG_CAMP_INVITE_ACK, wResult);
+        SendError(MSG_CAMP_INVITE_ACK, wResult);
         return;
     }
     GetSingleton_CTrainingCampManager();
-    wResult = TrainingCampManager_Sub5DF8B0(pTargetPC, pPC, pPC->m_pTrainingCamp);
+    wResult = TrainingCampManager_Sub5DF8B0(pTargetPC, this, m_pTrainingCamp);
     if (wResult != 1)
-        SendRefused(pPC, pMsg, MSG_CAMP_INVITE_ACK, wResult);
+        SendRefused(this, pMsg, MSG_CAMP_INVITE_ACK, wResult);
 }
 
-void GObjPC_OnCampKickReq(CGObjPC* pPC, CMsg* pMsg)
+void CGObjPC::OnCampKickReq(CMsg* pMsg)
 {
-    CTrainingCampCommon* pCamp = pPC->m_pTrainingCamp;
+    CTrainingCampCommon* pCamp = m_pTrainingCamp;
     if (!pCamp)
     {
-        SendRefused(pPC, pMsg, MSG_CAMP_KICK_ACK, CAMP_ERROR_NO_CAMP);
+        SendRefused(this, pMsg, MSG_CAMP_KICK_ACK, CAMP_ERROR_NO_CAMP);
         return;
     }
-    if (!pCamp->IsMemberLeader(PC_CharID(pPC)))
+    if (!pCamp->IsMemberLeader(CharID()))
     {
-        SendRefused(pPC, pMsg, MSG_CAMP_KICK_ACK, CAMP_ERROR_NOT_LEADER);
+        SendRefused(this, pMsg, MSG_CAMP_KICK_ACK, CAMP_ERROR_NOT_LEADER);
         return;
     }
     std::string strName;
     *pMsg >> strName;
     TrainingCampMember* pMember =
-        TrainingCamp_FindMemberByName(pPC->m_pTrainingCamp, strName.c_str());
+        TrainingCamp_FindMemberByName(m_pTrainingCamp, strName.c_str());
     if (!pMember)
     {
-        GObjPC_SendError(pPC, MSG_CAMP_KICK_ACK, CAMP_ERROR_NO_MEMBER);
+        SendError(MSG_CAMP_KICK_ACK, CAMP_ERROR_NO_MEMBER);
         return;
     }
-    DWORD dwCharID = PC_CharID(pPC);
+    DWORD dwCharID = CharID();
     if (pMember->GetCharID() == dwCharID)
     {
-        GObjPC_SendError(pPC, MSG_CAMP_KICK_ACK, CAMP_ERROR_NOT_LEADER);
+        SendError(MSG_CAMP_KICK_ACK, CAMP_ERROR_NOT_LEADER);
         return;
     }
     if (!TrainingCampMember_Sub5DD3F0(pMember))
     {
-        GObjPC_SendError(pPC, MSG_CAMP_KICK_ACK, CAMP_ERROR_KICK);
+        SendError(MSG_CAMP_KICK_ACK, CAMP_ERROR_KICK);
         return;
     }
     GetSingleton_CTrainingCampManager();
-    WORD wResult = TrainingCampManager_Sub5DEEB0(pPC, pMember, 2);
+    WORD wResult = TrainingCampManager_Sub5DEEB0(this, pMember, 2);
     if (wResult != 1)
-        GObjPC_SendError(pPC, MSG_CAMP_KICK_ACK, wResult);
+        SendError(MSG_CAMP_KICK_ACK, wResult);
 }
 
-void GObjPC_OnCampLeaveReq(CGObjPC* pPC, CMsg* pMsg)
+void CGObjPC::OnCampLeaveReq(CMsg* pMsg)
 {
-    if (!pPC->m_pTrainingCamp)
+    if (!m_pTrainingCamp)
     {
-        SendRefused(pPC, pMsg, MSG_CAMP_LEAVE_ACK, CAMP_ERROR_NO_CAMP);
+        SendRefused(this, pMsg, MSG_CAMP_LEAVE_ACK, CAMP_ERROR_NO_CAMP);
         return;
     }
-    DWORD dwCharID = PC_CharID(pPC);
-    if (pPC->m_pTrainingCamp->IsMemberLeader(dwCharID) == 1)
+    DWORD dwCharID = CharID();
+    if (m_pTrainingCamp->IsMemberLeader(dwCharID) == 1)
     {
-        GObjPC_SendError(pPC, MSG_CAMP_LEAVE_ACK, CAMP_ERROR_NOT_LEADER);
+        SendError(MSG_CAMP_LEAVE_ACK, CAMP_ERROR_NOT_LEADER);
         return;
     }
-    TrainingCampMember* pMember = pPC->m_pTrainingCamp->FindMember(dwCharID);
+    TrainingCampMember* pMember = m_pTrainingCamp->FindMember(dwCharID);
     if (!pMember)
     {
-        SendRefused(pPC, pMsg, MSG_CAMP_LEAVE_ACK, CAMP_ERROR_NO_MEMBER);
+        SendRefused(this, pMsg, MSG_CAMP_LEAVE_ACK, CAMP_ERROR_NO_MEMBER);
         return;
     }
     if (!TrainingCampMember_Sub5DD490(pMember))
     {
         // BUG(GS-851): this refusal is answered with the kick opcode 0xB473.
-        GObjPC_SendError(pPC, MSG_CAMP_KICK_ACK, CAMP_ERROR_LEAVE);
+        SendError(MSG_CAMP_KICK_ACK, CAMP_ERROR_LEAVE);
         return;
     }
     GetSingleton_CTrainingCampManager();
-    WORD wResult = TrainingCampManager_Sub5DEEB0(pPC, pMember, 1);
+    WORD wResult = TrainingCampManager_Sub5DEEB0(this, pMember, 1);
     if (wResult != 1)
-        GObjPC_SendError(pPC, MSG_CAMP_LEAVE_ACK, wResult);
+        SendError(MSG_CAMP_LEAVE_ACK, wResult);
 }
 
-void GObjPC_OnCampGraduateReq(CGObjPC* pPC, CMsg* pMsg)
+void CGObjPC::OnCampGraduateReq(CMsg* pMsg)
 {
-    if (!pPC->m_pTrainingCamp)
+    if (!m_pTrainingCamp)
     {
-        SendRefused(pPC, pMsg, MSG_CAMP_GRADUATE_ACK, CAMP_ERROR_NO_CAMP);
+        SendRefused(this, pMsg, MSG_CAMP_GRADUATE_ACK, CAMP_ERROR_NO_CAMP);
         return;
     }
-    DWORD dwCharID = PC_CharID(pPC);
-    if (pPC->m_pTrainingCamp->IsMemberLeader(dwCharID) == 1)
+    DWORD dwCharID = CharID();
+    if (m_pTrainingCamp->IsMemberLeader(dwCharID) == 1)
     {
-        SendRefused(pPC, pMsg, MSG_CAMP_GRADUATE_ACK, CAMP_ERROR_STATE);
+        SendRefused(this, pMsg, MSG_CAMP_GRADUATE_ACK, CAMP_ERROR_STATE);
         return;
     }
-    TrainingCampMember* pMember = pPC->m_pTrainingCamp->FindMember(dwCharID);
+    TrainingCampMember* pMember = m_pTrainingCamp->FindMember(dwCharID);
     if (!pMember)
     {
-        SendRefused(pPC, pMsg, MSG_CAMP_GRADUATE_ACK, CAMP_ERROR_NO_MEMBER);
+        SendRefused(this, pMsg, MSG_CAMP_GRADUATE_ACK, CAMP_ERROR_NO_MEMBER);
         return;
     }
     BOOL bCheckLevel = TRUE;
     BOOL bTooLow = FALSE;
     if (pMember->IsTrainee())
-        bTooLow = pPC->GetMaxLevel() < CAMP_TRAINEE_MAX_LEVEL + 1;
+        bTooLow = GetMaxLevel() < CAMP_TRAINEE_MAX_LEVEL + 1;
     else if (pMember->IsMentor())
-        bTooLow = pPC->GetMaxLevel() < CAMP_MENTOR_MAX_LEVEL + 1;
+        bTooLow = GetMaxLevel() < CAMP_MENTOR_MAX_LEVEL + 1;
     else
         bCheckLevel = FALSE;
     if (bCheckLevel && bTooLow)
     {
-        SendRefused(pPC, pMsg, MSG_CAMP_GRADUATE_ACK, CAMP_ERROR_LEVEL);
+        SendRefused(this, pMsg, MSG_CAMP_GRADUATE_ACK, CAMP_ERROR_LEVEL);
         return;
     }
     BYTE byRating = pMsg->ReadForwardOnly<BYTE>();
@@ -5639,43 +5620,43 @@ void GObjPC_OnCampGraduateReq(CGObjPC* pPC, CMsg* pMsg)
     {
         if (byRating >= 5)
         {
-            GObjPC_SendError(pPC, MSG_CAMP_GRADUATE_ACK, CAMP_ERROR_STATE);
+            SendError(MSG_CAMP_GRADUATE_ACK, CAMP_ERROR_STATE);
             return;
         }
         nValue = s_anTraineeRating[byRating];
     }
     GetSingleton_CTrainingCampManager();
-    WORD wResult = TrainingCampManager_Sub5DEF20(pPC, pMember, 1, nValue);
+    WORD wResult = TrainingCampManager_Sub5DEF20(this, pMember, 1, nValue);
     if (wResult != 1)
-        GObjPC_SendError(pPC, MSG_CAMP_GRADUATE_ACK, wResult);
+        SendError(MSG_CAMP_GRADUATE_ACK, wResult);
 }
 
-void GObjPC_OnCampGraduateMemberReq(CGObjPC* pPC, CMsg* pMsg)
+void CGObjPC::OnCampGraduateMemberReq(CMsg* pMsg)
 {
-    CTrainingCampCommon* pCamp = pPC->m_pTrainingCamp;
+    CTrainingCampCommon* pCamp = m_pTrainingCamp;
     if (!pCamp)
     {
-        SendRefused(pPC, pMsg, MSG_CAMP_GRADUATE2_ACK, CAMP_ERROR_NO_CAMP);
+        SendRefused(this, pMsg, MSG_CAMP_GRADUATE2_ACK, CAMP_ERROR_NO_CAMP);
         return;
     }
-    if (!pCamp->IsMemberLeader(PC_CharID(pPC)))
+    if (!pCamp->IsMemberLeader(CharID()))
     {
-        SendRefused(pPC, pMsg, MSG_CAMP_GRADUATE2_ACK, CAMP_ERROR_NOT_LEADER);
+        SendRefused(this, pMsg, MSG_CAMP_GRADUATE2_ACK, CAMP_ERROR_NOT_LEADER);
         return;
     }
     std::string strName;
     *pMsg >> strName;
     TrainingCampMember* pMember =
-        TrainingCamp_FindMemberByName(pPC->m_pTrainingCamp, strName.c_str());
+        TrainingCamp_FindMemberByName(m_pTrainingCamp, strName.c_str());
     if (!pMember)
     {
-        GObjPC_SendError(pPC, MSG_CAMP_GRADUATE2_ACK, CAMP_ERROR_NO_MEMBER);
+        SendError(MSG_CAMP_GRADUATE2_ACK, CAMP_ERROR_NO_MEMBER);
         return;
     }
-    DWORD dwCharID = PC_CharID(pPC);
+    DWORD dwCharID = CharID();
     if (pMember->GetCharID() == dwCharID)
     {
-        GObjPC_SendError(pPC, MSG_CAMP_GRADUATE2_ACK, CAMP_ERROR_STATE);
+        SendError(MSG_CAMP_GRADUATE2_ACK, CAMP_ERROR_STATE);
         return;
     }
     // The record is read before the class tests (which allow a member without record).
@@ -5683,26 +5664,26 @@ void GObjPC_OnCampGraduateMemberReq(CGObjPC* pPC, CMsg* pMsg)
     if ((pMember->IsTrainee() && byMaxLevel <= CAMP_TRAINEE_MAX_LEVEL + 1) ||
         (pMember->IsMentor() && byMaxLevel <= CAMP_MENTOR_MAX_LEVEL + 1))
     {
-        GObjPC_SendError(pPC, MSG_CAMP_GRADUATE2_ACK, CAMP_ERROR_GRADUATE);
+        SendError(MSG_CAMP_GRADUATE2_ACK, CAMP_ERROR_GRADUATE);
         return;
     }
     GetSingleton_CTrainingCampManager();
-    WORD wResult = TrainingCampManager_Sub5DEF20(pPC, pMember, 0, 1);
+    WORD wResult = TrainingCampManager_Sub5DEF20(this, pMember, 0, 1);
     if (wResult != 1)
-        GObjPC_SendError(pPC, MSG_CAMP_GRADUATE2_ACK, wResult);
+        SendError(MSG_CAMP_GRADUATE2_ACK, wResult);
 }
 
-void GObjPC_OnCampReqB477(CGObjPC* pPC, CMsg* pMsg)
+void CGObjPC::OnCampReqB477(CMsg* pMsg)
 {
-    if (GObjPC_4F0A00(pPC, 0) == 1)
+    if (GObjPC_4F0A00(this, 0) == 1)
     {
         pMsg->SkipRemaining();
         return;
     }
     // BUG(GS-852): the camp is not tested; a player without one crashes the server here.
-    if (!pPC->m_pTrainingCamp->IsMemberLeader(PC_CharID(pPC)))
+    if (!m_pTrainingCamp->IsMemberLeader(CharID()))
     {
-        SendRefused(pPC, pMsg, MSG_CAMP_B477_ACK, CAMP_ERROR_NOT_LEADER);
+        SendRefused(this, pMsg, MSG_CAMP_B477_ACK, CAMP_ERROR_NOT_LEADER);
         return;
     }
     std::string strFirst;
@@ -5715,46 +5696,46 @@ void GObjPC_OnCampReqB477(CGObjPC* pPC, CMsg* pMsg)
     if (GetSingleton_CShardDB()->CheckSqlInjection(strSecond, strResult) == 1)
         return;
     GetSingleton_CTrainingCampManager();
-    WORD wResult = TrainingCampManager_Sub5DF070(pPC, &strSecond, &strFirst);
+    WORD wResult = TrainingCampManager_Sub5DF070(this, &strSecond, &strFirst);
     if (wResult != 1)
-        GObjPC_SendError(pPC, MSG_CAMP_B477_ACK, wResult);
+        SendError(MSG_CAMP_B477_ACK, wResult);
 }
 
-void GObjPC_OnCampReqB478(CGObjPC* pPC, CMsg* pMsg)
+void CGObjPC::OnCampReqB478(CMsg* pMsg)
 {
-    if (!PC_FindCampNPC(pPC, pMsg))
+    if (!FindCampNPC(pMsg))
     {
-        GObjPC_SendError(pPC, MSG_CAMP_B478_ACK, CAMP_ERROR_INVALID);
+        SendError(MSG_CAMP_B478_ACK, CAMP_ERROR_INVALID);
         return;
     }
     AssertCampManager();
-    WORD wResult = g_pTrainingCampManager->SendRecruitBoard(pPC);
+    WORD wResult = g_pTrainingCampManager->SendRecruitBoard(this);
     if (wResult != 1)
-        GObjPC_SendError(pPC, MSG_CAMP_B478_ACK, wResult);
+        SendError(MSG_CAMP_B478_ACK, wResult);
 }
 
-void GObjPC_OnCampReqB47D(CGObjPC* pPC, CMsg* pMsg)
+void CGObjPC::OnCampReqB47D(CMsg* pMsg)
 {
     AssertCampManager();
-    WORD wResult = TrainingCampManager_Sub5DF240(pPC, pMsg);
+    WORD wResult = TrainingCampManager_Sub5DF240(this, pMsg);
     if (wResult != 1)
-        SendRefused(pPC, pMsg, MSG_CAMP_B47D_ACK, wResult);
+        SendRefused(this, pMsg, MSG_CAMP_B47D_ACK, wResult);
 }
 
-void GObjPC_OnCampReqB47E(CGObjPC* pPC, CMsg* pMsg)
+void CGObjPC::OnCampReqB47E(CMsg* pMsg)
 {
     AssertCampManager();
-    WORD wResult = TrainingCampManager_Sub5DF260(pPC, pMsg);
+    WORD wResult = TrainingCampManager_Sub5DF260(this, pMsg);
     if (wResult != 1)
-        SendRefused(pPC, pMsg, MSG_CAMP_B47E_ACK, wResult);
+        SendRefused(this, pMsg, MSG_CAMP_B47E_ACK, wResult);
 }
 
-void GObjPC_OnCampBuffNoticeReq(CGObjPC* pPC, CMsg* /*pMsg*/)
+void CGObjPC::OnCampBuffNoticeReq(CMsg* /*pMsg*/)
 {
-    CTrainingCampCommon* pCamp = pPC->m_pTrainingCamp;
+    CTrainingCampCommon* pCamp = m_pTrainingCamp;
     if (!pCamp)
         return;
-    TrainingCampMember* pMember = pCamp->FindMember(PC_CharID(pPC));
+    TrainingCampMember* pMember = pCamp->FindMember(CharID());
     if (!pMember || pMember->IsLeader() == 1)
         return;
     TrainingCampMemberBuffData* pBuff = pMember->GetSaveUpBuff();
@@ -5763,20 +5744,20 @@ void GObjPC_OnCampBuffNoticeReq(CGObjPC* pPC, CMsg* /*pMsg*/)
     TIMESTAMP_STRUCT start = pBuff->m_pRecord->StartingTime;
     if ((DWORD)Timestamp_GetSpanToNow(2, &start) < 60)
         return;
-    CInstanceTrainingCampMember* pLeader = pPC->m_pTrainingCamp->m_pLeader;
+    CInstanceTrainingCampMember* pLeader = m_pTrainingCamp->m_pLeader;
     if (!pLeader)
         return;
     CMsg* pMsg = g_pBSNet->AllocMsg(FALSE);
     pMsg->SetOpcode(0x7C84);
     const int* pnPoints = &pBuff->m_pRecord->RemainBuffPoint;
     const char* pszLeader = pLeader->CharName.c_str();
-    *pMsg << pPC->GetCharName();
+    *pMsg << GetCharName();
     *pMsg << pszLeader;
     pMsg->WriteBytes(pnPoints, 4);
     MainProcess_SendToShardManager(pMsg);
 }
 
-void GObjPC_OnSiegeNPCReq(CGObjPC* pPC, CMsg* pMsg)
+void CGObjPC::OnSiegeNPCReq(CMsg* pMsg)
 {
     DWORD dwGameID = pMsg->ReadForwardOnly<DWORD>();
     BYTE byKind = pMsg->ReadForwardOnly<BYTE>();
@@ -5785,7 +5766,7 @@ void GObjPC_OnSiegeNPCReq(CGObjPC* pPC, CMsg* pMsg)
     if (byKind != SIEGE_KIND_BY_ID_A && byKind != SIEGE_KIND_BY_ID_B)
     {
         CGObjChar* pFound = NULL;
-        wResult = GObjPC_FindInteractionNPC(pPC, &pFound, dwGameID);
+        wResult = FindInteractionNPC(&pFound, dwGameID);
         if (wResult != 1)
             goto refused;
         pNPC = pFound;
@@ -5797,12 +5778,12 @@ void GObjPC_OnSiegeNPCReq(CGObjPC* pPC, CMsg* pMsg)
     }
     if (byKind == SIEGE_KIND_BY_ID_A)
     {
-        GetSingleton_CSiegeFortressMgr()->Sub633EC0(pPC, pMsg, dwGameID);
+        GetSingleton_CSiegeFortressMgr()->Sub633EC0(this, pMsg, dwGameID);
         return;
     }
     if (byKind == SIEGE_KIND_BY_ID_B)
     {
-        GetSingleton_CSiegeFortressMgr()->Sub634020(pPC, pMsg, dwGameID);
+        GetSingleton_CSiegeFortressMgr()->Sub634020(this, pMsg, dwGameID);
         return;
     }
     {
@@ -5815,40 +5796,40 @@ void GObjPC_OnSiegeNPCReq(CGObjPC* pPC, CMsg* pMsg)
         CSiegeFortressMgr* pMgr = GetSingleton_CSiegeFortressMgr();
         if (byKind == SIEGE_KIND_CHECK_ONLY)
             return;
-        (pMgr->*entry.pfnJob)(pPC, pMsg, pNPC);
+        (pMgr->*entry.pfnJob)(this, pMsg, pNPC);
         return;
     }
 
 refused:
     pMsg->SkipRemaining();
     {
-        CMsg* pAck = pPC->AllocMsgForPeer(MSG_SIEGE_NPC_ACK);
+        CMsg* pAck = AllocMsgForPeer(MSG_SIEGE_NPC_ACK);
         BYTE byFailed = 2;
         pAck->WriteBytes(&byKind, 1);
         pAck->WriteBytes(&byFailed, 1);
         pAck->WriteBytes(&wResult, 2);
-        pPC->SendMsgToPeer(pAck);
+        SendMsgToPeer(pAck);
     }
 }
 
-int GObjPC_RunSiegeGMJob(CGObjPC* pPC, CMsg* pMsg, BYTE byKind)
+int CGObjPC::RunSiegeGMJob(CMsg* pMsg, BYTE byKind)
 {
     switch (byKind)
     {
     case 10:
-        return AssertedSiegeMgr()->Sub6341B0(pPC, pMsg, NULL);
+        return AssertedSiegeMgr()->Sub6341B0(this, pMsg, NULL);
     case 11:
-        return AssertedSiegeMgr()->Sub634350(pPC, pMsg, NULL);
+        return AssertedSiegeMgr()->Sub634350(this, pMsg, NULL);
     case 12:
-        return AssertedSiegeMgr()->Sub634950(pPC, pMsg, NULL);
+        return AssertedSiegeMgr()->Sub634950(this, pMsg, NULL);
     case 21:
-        return AssertedSiegeMgr()->Sub634E30(pPC, pMsg, pPC);
+        return AssertedSiegeMgr()->Sub634E30(this, pMsg, this);
     default:
         return 0;
     }
 }
 
-void GObjPC_OnFortressTeleportReq(CGObjPC* pPC, CMsg* pMsg)
+void CGObjPC::OnFortressTeleportReq(CMsg* pMsg)
 {
     WORD wResult = 1;
     DWORD dwID = pMsg->ReadForwardOnly<DWORD>();
@@ -5856,7 +5837,7 @@ void GObjPC_OnFortressTeleportReq(CGObjPC* pPC, CMsg* pMsg)
     WORD wRegion = 0;
     Vector3 vPos;
     const BYTE* pStruct;
-    if (!AssertedSiegeMgr()->Sub635370(dwID, &wResult, pPC))
+    if (!AssertedSiegeMgr()->Sub635370(dwID, &wResult, this))
         goto refused;
     {
         WORD wFortressID = (WORD)AssertedSiegeMgr()->Sub6353A0(dwID);
@@ -5879,18 +5860,18 @@ void GObjPC_OnFortressTeleportReq(CGObjPC* pPC, CMsg* pMsg)
             BSAssertFail();
         CGameWorldMgr* pWorldMgr = g_pGameWorldMgr;
         GOBJ_POSITION pos;
-        if (pWorldMgr->Sub5F6C90(*(const DWORD*)pPC->GetWorldID(&pos)))
+        if (pWorldMgr->Sub5F6C90(*(const DWORD*)GetWorldID(&pos)))
         {
             wResult = FORTRESS_ERROR_WORLD;
             goto refused;
         }
     }
-    if (GObjChar_HasEntry(pPC, TIMED_JOB_KIND, TIMED_JOB_FORTRESS_TELEPORT))
+    if (GObjChar_HasEntry(this, TIMED_JOB_KIND, TIMED_JOB_FORTRESS_TELEPORT))
     {
         wResult = FORTRESS_ERROR_TIMED_JOB;
         goto refused;
     }
-    if (!GObjPC_RegisterTimedJob(pPC, TIMED_JOB_KIND, TIMED_JOB_FORTRESS_TELEPORT,
+    if (!RegisterTimedJob(TIMED_JOB_KIND, TIMED_JOB_FORTRESS_TELEPORT,
                                  FORTRESS_TELEPORT_TIME, 0, 0, 0, 0, 0, 0, 0))
         BSAssertFail();
     {
@@ -5900,52 +5881,52 @@ void GObjPC_OnFortressTeleportReq(CGObjPC* pPC, CMsg* pMsg)
         dwRegion = wRegion;
         wWorld = wPointWorld;
         DWORD dwWorldRegion = MAKELONG(wWorld, 1);
-        pPC->MoveTo(&dwWorldRegion, (WORD)dwRegion, vPos.x, vPos.y, vPos.z, 2);
+        MoveTo(&dwWorldRegion, (WORD)dwRegion, vPos.x, vPos.y, vPos.z, 2);
     }
     return;
 
 refused:
     pMsg->SkipRemaining();
     {
-        CMsg* pAck = pPC->AllocMsgForPeer(MSG_FORTRESS_TELEPORT_ACK);
+        CMsg* pAck = AllocMsgForPeer(MSG_FORTRESS_TELEPORT_ACK);
         BYTE byFailed = 2;
         pAck->WriteBytes(&byFailed, 1);
         pAck->WriteBytes(&wResult, 2);
-        pPC->SendMsgToPeer(pAck);
+        SendMsgToPeer(pAck);
     }
 }
 
 // ---------------------------------------------------------------------------------------------
 // Part 43: the battle arena, service entry and item quotation requests
 
-void GObjPC_OnBattleArenaReq(CGObjPC* pPC, CMsg* pMsg)
+void CGObjPC::OnBattleArenaReq(CMsg* pMsg)
 {
     BYTE byValue;
     *pMsg >> byValue;
     if (!g_pBattleArenaManager)
         BSAssertFail();
     CBattleArenaManager* pMgr = g_pBattleArenaManager;
-    BattleArenaManager_Sub669350(pMgr, pPC->GetJID(), byValue, pMsg);
+    BattleArenaManager_Sub669350(pMgr, GetJID(), byValue, pMsg);
 }
 
-void GObjPC_OnServiceEntryReq(CGObjPC* pPC, CMsg* pMsg)
+void CGObjPC::OnServiceEntryReq(CMsg* pMsg)
 {
     BYTE byKind;
     BYTE byValue;
     *pMsg >> byKind;
     *pMsg >> byValue;
     GOBJ_SERVICE_ENTRY* pEntry =
-        GObjServiceSet_FindByKind((GOBJ_SERVICE_SET*)&pPC->m_TimedJobMgr, byKind);
+        GObjServiceSet_FindByKind((GOBJ_SERVICE_SET*)&m_TimedJobMgr, byKind);
     if (pEntry)
         ((CTJ_PremiumKeeper*)pEntry)->OnServiceEntryReq(byValue);   // sub_653560
 }
 
-void GObjPC_OnItemQuotationReq(CGObjPC* pPC, CMsg* pMsg)
+void CGObjPC::OnItemQuotationReq(CMsg* pMsg)
 {
     DWORD dwNpcID = 0;
     *pMsg >> dwNpcID;
     AQ_ItemQuotation* pJob = AQ_ItemQuotation::Alloc();
-    if (!pJob->Init(dwNpcID, pPC->GetJID()))
+    if (!pJob->Init(dwNpcID, GetJID()))
     {
         // Init always succeeds; the job would still be posted after its return to the pool.
         LogPrintf(0x1000000, "Failed to initialize ItemQuotation Data");
@@ -5959,8 +5940,9 @@ void GObjPC_OnItemQuotationReq(CGObjPC* pPC, CMsg* pMsg)
 // sub_60E800, CGObjPC::vf391): only for a trader (type 1). The mask 0x40 / 0x41 ends the safe
 // trade, 0x50 starts it (with the values and TRADE_SAFETY_NUM of the reference data), 0x51
 // tells it; another mask ends it and asserts.
-void GObjPC_SendTrijobState(CGObjChar* pChar, DWORD dwMask)
+void CGObjPC::SendTrijobState(DWORD dwMask)
 {
+    CGObjChar* pChar = this;
     CGObjPC* pPC = (CGObjPC*)pChar;
     BYTE byMask = (BYTE)dwMask;
     PC_TRIJOB_BLOCK* pBlock = &pPC->m_Trijob;
@@ -6067,7 +6049,7 @@ void CGObjPC::NotifyClientAPIconStatus()
 // the two associations (0xB4DF {0, the two blocks}); kind 0 needs an association NPC of another
 // side than the player's job (a hunter at the merchant / hunter NPC, a trader or thief at the
 // thief NPC: {1, 1}). {1, error}: 3 no job, 4 below MaxLevel 105, 2 no such NPC, 0 a failure.
-void GObjPC_OnAssociationInfoReq(CGObjPC* pPC, CMsg* pMsg)
+void CGObjPC::OnAssociationInfoReq(CMsg* pMsg)
 {
     ASSOCIATION_REPUTATION repFirst;
     ASSOCIATION_REPUTATION repSecond;
@@ -6075,21 +6057,21 @@ void GObjPC_OnAssociationInfoReq(CGObjPC* pPC, CMsg* pMsg)
     memset(&repSecond, 0, sizeof(repSecond));
     BYTE byKind = 0xFF;
     CGObjChar* pNPC = NULL;
-    CMsg* pAck = pPC->AllocMsgForPeer(MSG_ASSOCIATION_INFO_ACK);
-    PC_TRIJOB_BLOCK* pBlock = &pPC->m_Trijob;
+    CMsg* pAck = AllocMsgForPeer(MSG_ASSOCIATION_INFO_ACK);
+    PC_TRIJOB_BLOCK* pBlock = &m_Trijob;
     if (!pBlock)
     {
-        SendAssociationFailure(pPC, pAck, 0);
+        SendAssociationFailure(this, pAck, 0);
         return;
     }
     if (!TrijobBlock_GetType(pBlock))
     {
-        SendAssociationFailure(pPC, pAck, 3);
+        SendAssociationFailure(this, pAck, 3);
         return;
     }
-    if (pPC->GetMaxLevel() < ASSOCIATION_MIN_LEVEL)
+    if (GetMaxLevel() < ASSOCIATION_MIN_LEVEL)
     {
-        SendAssociationFailure(pPC, pAck, 4);
+        SendAssociationFailure(this, pAck, 4);
         return;
     }
     *pMsg >> byKind;
@@ -6097,9 +6079,9 @@ void GObjPC_OnAssociationInfoReq(CGObjPC* pPC, CMsg* pMsg)
     {
         DWORD dwNPCID;
         *pMsg >> dwNPCID;
-        if (GObjChar_FindTarget(dwNPCID, pPC, &pNPC, 0) != 1)
+        if (GObjChar_FindTarget(dwNPCID, this, &pNPC, 0) != 1)
         {
-            SendAssociationFailure(pPC, pAck, 2);
+            SendAssociationFailure(this, pAck, 2);
             return;
         }
         if (Util_StrCmpNoCase(pNPC->GetCodeName(), "NPC_SD_M_AREA_MERCHANT") &&
@@ -6107,50 +6089,50 @@ void GObjPC_OnAssociationInfoReq(CGObjPC* pPC, CMsg* pMsg)
         {
             if (Util_StrCmpNoCase(pNPC->GetCodeName(), "NPC_SD_T_AREA_THIEF"))
             {
-                SendAssociationFailure(pPC, pAck, 2);
+                SendAssociationFailure(this, pAck, 2);
                 return;
             }
-            if (TrijobBlock_GetType(&pPC->m_Trijob) == 3 ||
-                TrijobBlock_GetType(&pPC->m_Trijob) == 1)
+            if (TrijobBlock_GetType(&m_Trijob) == 3 ||
+                TrijobBlock_GetType(&m_Trijob) == 1)
             {
-                SendAssociationFailure(pPC, pAck, 1);
+                SendAssociationFailure(this, pAck, 1);
                 return;
             }
         }
-        else if (TrijobBlock_GetType(&pPC->m_Trijob) == 2)
+        else if (TrijobBlock_GetType(&m_Trijob) == 2)
         {
-            SendAssociationFailure(pPC, pAck, 1);
+            SendAssociationFailure(this, pAck, 1);
             return;
         }
     }
     else if (byKind != 1)
     {
         BSAssertFail();
-        SendAssociationFailure(pPC, pAck, 0);
+        SendAssociationFailure(this, pAck, 0);
         return;
     }
     if (!GuildWarManager_GetReputation(&repFirst, 0, GetSingleton_CGuildWarManager()))
     {
         BSAssertFail();
-        SendAssociationFailure(pPC, pAck, 0);
+        SendAssociationFailure(this, pAck, 0);
         return;
     }
     if (!GuildWarManager_GetReputation(&repSecond, 1, GetSingleton_CGuildWarManager()))
     {
         BSAssertFail();
-        SendAssociationFailure(pPC, pAck, 0);
+        SendAssociationFailure(this, pAck, 0);
         return;
     }
     BYTE byOk = 0;
     pAck->WriteBytes(&byOk, 1);
     WriteReputation(pAck, repFirst);
     WriteReputation(pAck, repSecond);
-    pPC->SendMsgToPeer(pAck);
+    SendMsgToPeer(pAck);
 }
 
 // sub_51B240 (__thiscall player): the two DWORDs of both association reputations (0xB4E0); a
 // failure of the manager asserts and sends nothing.
-void GObjPC_OnAssociationReputationReq(CGObjPC* pPC, CMsg* /*pMsg*/)
+void CGObjPC::OnAssociationReputationReq(CMsg* /*pMsg*/)
 {
     ASSOCIATION_REPUTATION repFirst;
     ASSOCIATION_REPUTATION repSecond;
@@ -6170,12 +6152,12 @@ void GObjPC_OnAssociationReputationReq(CGObjPC* pPC, CMsg* /*pMsg*/)
         BSAssertFail();
         return;
     }
-    CMsg* pAck = pPC->AllocMsgForPeer(MSG_ASSOCIATION_REP_ACK);
+    CMsg* pAck = AllocMsgForPeer(MSG_ASSOCIATION_REP_ACK);
     pAck->WriteBytes(&repFirst.dw0C, 4);
     pAck->WriteBytes(&repFirst.dw10, 4);
     pAck->WriteBytes(&repSecond.dw0C, 4);
     pAck->WriteBytes(&repSecond.dw10, 4);
-    pPC->SendMsgToPeer(pAck);
+    SendMsgToPeer(pAck);
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -6186,7 +6168,7 @@ void GObjPC_OnAssociationReputationReq(CGObjPC* pPC, CMsg* /*pMsg*/)
 // the player talks to (state 5): slot 80 (ID, 60, item, player) per item, then slot 83 with the
 // running menu event or slot 81 (1, 2, player). The menu ends; 0xB515 {1}, or {2, 1} for an
 // unknown ID and {2, 2} for a count other than the reward's (+5).
-void GObjPC_OnRewardSelectReq(CGObjPC* pPC, CMsg* pMsg)
+void CGObjPC::OnRewardSelectReq(CMsg* pMsg)
 {
     DWORD dwID;
     BYTE byCount;
@@ -6226,24 +6208,24 @@ void GObjPC_OnRewardSelectReq(CGObjPC* pPC, CMsg* pMsg)
     }
     else
     {
-        CGObj* pNPC = GObjChar_GetFirstTarget(pPC);
-        if (pNPC && pPC->m_pLifeState[6] == 5)
+        CGObj* pNPC = GObjChar_GetFirstTarget(this);
+        if (pNPC && m_pLifeState[6] == 5)
         {
             DWORD dwItem = 0;
             for (int i = byCount; i; --i)
             {
                 *pMsg >> dwItem;
-                pNPC->RaiseEvent(dwID, 60, dwItem, (DWORD)pPC);
+                pNPC->RaiseEvent(dwID, 60, dwItem, (DWORD)this);
             }
-            DWORD dwMenuEvent = pPC->m_adw2018[4];
+            DWORD dwMenuEvent = m_adw2018[4];
             if (dwMenuEvent)
-                pNPC->RaiseEventSingle(dwMenuEvent, 2, (DWORD)pPC);
+                pNPC->RaiseEventSingle(dwMenuEvent, 2, (DWORD)this);
             else
-                pNPC->RaiseEvent2(1, 2, pPC);
+                pNPC->RaiseEvent2(1, 2, this);
         }
     }
-    GObjPC_TerminateMenu(pPC);
-    CMsg* pAck = pPC->AllocMsgForPeer(0xB515);
+    TerminateMenuReq();
+    CMsg* pAck = AllocMsgForPeer(0xB515);
     if (byResult == 2)
     {
         pAck->WriteBytes(&byResult, 1);
@@ -6254,217 +6236,217 @@ void GObjPC_OnRewardSelectReq(CGObjPC* pPC, CMsg* pMsg)
         BYTE byOk = 1;
         pAck->WriteBytes(&byOk, 1);
     }
-    pPC->SendMsgToPeer(pAck);
+    SendMsgToPeer(pAck);
 }
 
-WORD GObjPC_StartOpenMarketSearch(CGObjPC* pPC)
+WORD CGObjPC::StartOpenMarketSearch()
 {
-    if (GObjPC_4F0A00(pPC, 1) == 1)
+    if (GObjPC_4F0A00(this, 1) == 1)
         return OPEN_MARKET_ERROR_STATE;
-    if (pPC->GetMotionState() == 4)
-        pPC->ChangeMotion(4);
-    pPC->vf426();
-    pPC->m_pLifeState[6] = PC_STATE_OPEN_MARKET_SEARCH;
+    if (GetMotionState() == 4)
+        ChangeMotion(4);
+    vf426();
+    m_pLifeState[6] = PC_STATE_OPEN_MARKET_SEARCH;
     return 1;
 }
 
 // sub_51B5D0 (player in esi; sub_4DEF00, sub_4DF050, sub_51B610)
-void GObjPC_EndOpenMarketSearch(CGObjPC* pPC)
+void CGObjPC::EndOpenMarketSearch()
 {
-    pPC->m_pLifeState[6] = PC_STATE_NONE;
+    m_pLifeState[6] = PC_STATE_NONE;
     if (!g_pOpenMarketMgr)
         BSAssertFail();
     COpenMarketMgr* pMgr = g_pOpenMarketMgr;
-    pMgr->RemoveContext((DWORD)pPC->GetID64());
+    pMgr->RemoveContext((DWORD)GetID64());
 }
 
-void GObjPC_OnOpenMarketSearchEndReq(CGObjPC* pPC, CMsg* /*pMsg*/)
+void CGObjPC::OnOpenMarketSearchEndReq(CMsg* /*pMsg*/)
 {
-    GObjPC_EndOpenMarketSearch(pPC);
-    CMsg* pAck = pPC->AllocMsgForPeer(MSG_OPEN_MARKET_SEARCH_END_ACK);
+    EndOpenMarketSearch();
+    CMsg* pAck = AllocMsgForPeer(MSG_OPEN_MARKET_SEARCH_END_ACK);
     BYTE byOk = 1;
     pAck->WriteBytes(&byOk, 1);
-    pPC->SendMsgToPeer(pAck);
+    SendMsgToPeer(pAck);
 }
 
-void GObjPC_OnFreeBattleTeamReq(CGObjPC* pPC, CMsg* pMsg)
+void CGObjPC::OnFreeBattleTeamReq(CMsg* pMsg)
 {
     BYTE byTeam = pMsg->ReadForwardOnly<BYTE>();
-    BYTE byCurrentTeam = pPC->m_byFreeBattleTeam;
+    BYTE byCurrentTeam = m_byFreeBattleTeam;
     if (byTeam > FREE_BATTLE_MAX_TEAM)
     {
-        PC_RefuseFreeBattle(byTeam, pPC, byCurrentTeam);
+        RefuseFreeBattle(byTeam, byCurrentTeam);
         return;
     }
-    if (pPC->m_pLifeState[0x13])
+    if (m_pLifeState[0x13])
     {
         if (!byTeam)
-            GObjChar_4E0C60(pPC, 0);
+            GObjChar_4E0C60(this, 0);
         else
-            PC_RefuseFreeBattle(byTeam, pPC, byCurrentTeam);
+            RefuseFreeBattle(byTeam, byCurrentTeam);
         return;
     }
-    if (byCurrentTeam == byTeam || pPC->GetLifeState() != 1)
+    if (byCurrentTeam == byTeam || GetLifeState() != 1)
     {
-        PC_RefuseFreeBattle(byTeam, pPC, byCurrentTeam);
+        RefuseFreeBattle(byTeam, byCurrentTeam);
         return;
     }
-    if (PC_WearsJobSuit(pPC) == 1)
+    if (WearsJobSuit() == 1)
     {
-        GObjPC_SendError(pPC, MSG_FREE_BATTLE_ACK, FREE_BATTLE_ERROR_JOB_SUIT);
+        SendError(MSG_FREE_BATTLE_ACK, FREE_BATTLE_ERROR_JOB_SUIT);
         return;
     }
-    if (pPC->IsCasting() || pPC->IsMoving() || pPC->m_pLifeState[0x0D] == 1)
+    if (IsCasting() || IsMoving() || m_pLifeState[0x0D] == 1)
     {
-        PC_RefuseFreeBattle(byTeam, pPC, byCurrentTeam);
+        RefuseFreeBattle(byTeam, byCurrentTeam);
         return;
     }
-    BYTE byState = pPC->m_pLifeState[6];
+    BYTE byState = m_pLifeState[6];
     if (byState == 4 || byState == 2 || byState == 7)
     {
-        PC_RefuseFreeBattle(byTeam, pPC, byCurrentTeam);
+        RefuseFreeBattle(byTeam, byCurrentTeam);
         return;
     }
     GOBJ_POSITION pos;
-    pPC->GetWorldID(&pos);
+    GetWorldID(&pos);
     if (GetSingleton_CGameWorldMgr()->IsSiegeWorld(pos.wGameWorldID) == 1 &&
         GetSingleton_CSiegeFortressMgr()->IsSiegeRunning())
     {
-        PC_RefuseFreeBattle(byTeam, pPC, byCurrentTeam);
+        RefuseFreeBattle(byTeam, byCurrentTeam);
         return;
     }
     if (GetSingleton_CFlagWorldManager()->HasWorld((const DWORD*)&pos) ||
         BattleArenaManager_HasWorld(GetSingleton_CBattleArenaManager(), (const DWORD*)&pos) ||
-        pPC->m_COSManager.m_pRide || pPC->m_COSManager.GetCart())
+        m_COSManager.m_pRide || m_COSManager.GetCart())
     {
-        PC_RefuseFreeBattle(byTeam, pPC, byCurrentTeam);
+        RefuseFreeBattle(byTeam, byCurrentTeam);
         return;
     }
-    pPC->StopMove(pPC->GetMoveAngle(), 1);
-    GObjPC_StartState13Job(pPC, (void*)(DWORD)byTeam);
+    StopMove(GetMoveAngle(), 1);
+    StartState13Job((void*)(DWORD)byTeam);
     CMsg* pState = GameMsg_Alloc(MSG_FREE_BATTLE_STATE);
     BYTE byKind = 2;
     BYTE byValue = 1;
     BYTE bySeconds = 10;
-    pState->WriteBytes(&pPC->m_dwGameID, 4);
+    pState->WriteBytes(&m_dwGameID, 4);
     pState->WriteBytes(&byKind, 1);
     pState->WriteBytes(&byValue, 1);
     pState->WriteBytes(&bySeconds, 1);
-    GObj_SendToRegion(pPC, pState);
+    GObj_SendToRegion(this, pState);
 }
 
-void GObjPC_OnCallUserNPCReq(CGObjPC* pPC, CMsg* pMsg)
+void CGObjPC::OnCallUserNPCReq(CMsg* pMsg)
 {
     DWORD dwNPCID = pMsg->ReadForwardOnly<DWORD>();
     CGObjChar* pNPC = NULL;
-    if (GObjPC_FindInteractionNPC(pPC, &pNPC, dwNPCID) != 1 ||
+    if (FindInteractionNPC(&pNPC, dwNPCID) != 1 ||
         !NPC_HasInteraction(pNPC, NPC_INTERACTION_CALL_A))
     {
-        SendRefused(pPC, pMsg, MSG_CALL_USER_NPC_ACK, CALL_ERROR_INVALID);
+        SendRefused(this, pMsg, MSG_CALL_USER_NPC_ACK, CALL_ERROR_INVALID);
         return;
     }
-    CMsg* pAck = pPC->AllocMsgForPeer(MSG_CALL_USER_NPC_ACK);
+    CMsg* pAck = AllocMsgForPeer(MSG_CALL_USER_NPC_ACK);
     BYTE byOk = 1;
     pAck->WriteBytes(&byOk, 1);
-    pPC->SendMsgToPeer(pAck);
+    SendMsgToPeer(pAck);
 }
 
-void GObjPC_OnPartyCallReq(CGObjPC* pPC, CMsg* pMsg)
+void CGObjPC::OnPartyCallReq(CMsg* pMsg)
 {
-    if (!PC_FindCallNPC(pPC, pMsg, NPC_INTERACTION_CALL_B))
+    if (!FindCallNPC(pMsg, NPC_INTERACTION_CALL_B))
     {
-        SendRefused(pPC, pMsg, MSG_PARTY_CALL_ACK, CALL_ERROR_INVALID);
+        SendRefused(this, pMsg, MSG_PARTY_CALL_ACK, CALL_ERROR_INVALID);
         return;
     }
-    void* pParty = pPC->m_pParty;
+    CParty* pParty = m_pParty;
     if (!pParty)
     {
-        SendRefused(pPC, pMsg, MSG_PARTY_CALL_ACK, CALL_ERROR_NO_PARTY);
+        SendRefused(this, pMsg, MSG_PARTY_CALL_ACK, CALL_ERROR_NO_PARTY);
         return;
     }
     void* pMaster = Party_GetMemberByJID(pParty, Party_GetMasterJID(pParty));
-    if (!pMaster || pPC->GetJID() != PartyMember_GetJID(pMaster))
+    if (!pMaster || GetJID() != PartyMember_GetJID(pMaster))
     {
-        SendRefused(pPC, pMsg, MSG_PARTY_CALL_ACK, CALL_ERROR_NOT_MASTER);
+        SendRefused(this, pMsg, MSG_PARTY_CALL_ACK, CALL_ERROR_NOT_MASTER);
         return;
     }
-    if (*(const int*)((const BYTE*)pParty + 0x1C) < 2)
+    if ((int)pParty->m_listMember.size() < 2)
     {
-        SendRefused(pPC, pMsg, MSG_PARTY_CALL_ACK, CALL_ERROR_FAILED);
+        SendRefused(this, pMsg, MSG_PARTY_CALL_ACK, CALL_ERROR_FAILED);
         return;
     }
     GetSingleton_COverlappedJobMgr();
-    CMsg* pTransaction = Transaction_NewMsg7C00(pPC->GetJID(), TRANSACTION_PARTY_CALL);
+    CMsg* pTransaction = Transaction_NewMsg7C00(GetJID(), TRANSACTION_PARTY_CALL);
     if (!pTransaction)
     {
-        SendRefused(pPC, pMsg, MSG_PARTY_CALL_ACK, CALL_ERROR_FAILED);
+        SendRefused(this, pMsg, MSG_PARTY_CALL_ACK, CALL_ERROR_FAILED);
         return;
     }
     GOBJ_POSITION pos;
-    pTransaction->WriteBytes(pPC->GetWorldID(&pos), 4);
+    pTransaction->WriteBytes(GetWorldID(&pos), 4);
     float fRange = PARTY_CALL_RANGE;
     pTransaction->WriteBytes(&fRange, 4);
     MainProcess_SendToShardManager(pTransaction);
 }
 
-void GObjPC_OnPartyCallMemberReq(CGObjPC* pPC, CMsg* pMsg)
+void CGObjPC::OnPartyCallMemberReq(CMsg* pMsg)
 {
     DWORD dwJID;
     *pMsg >> dwJID;
-    void* pParty = pPC->m_pParty;
+    CParty* pParty = m_pParty;
     if (!pParty)
     {
-        SendRefused(pPC, pMsg, MSG_PARTY_CALL_MEMBER_ACK, CALL_ERROR_NO_PARTY);
+        SendRefused(this, pMsg, MSG_PARTY_CALL_MEMBER_ACK, CALL_ERROR_NO_PARTY);
         return;
     }
     void* pMaster = Party_GetMemberByJID(pParty, Party_GetMasterJID(pParty));
-    if (!pMaster || pPC->GetJID() != PartyMember_GetJID(pMaster))
+    if (!pMaster || GetJID() != PartyMember_GetJID(pMaster))
     {
-        SendRefused(pPC, pMsg, MSG_PARTY_CALL_MEMBER_ACK, CALL_ERROR_NOT_MASTER);
+        SendRefused(this, pMsg, MSG_PARTY_CALL_MEMBER_ACK, CALL_ERROR_NOT_MASTER);
         return;
     }
-    if (pPC->GetJID() == dwJID)
+    if (GetJID() == dwJID)
     {
-        SendRefused(pPC, pMsg, MSG_PARTY_CALL_MEMBER_ACK, CALL_ERROR_INVALID);
+        SendRefused(this, pMsg, MSG_PARTY_CALL_MEMBER_ACK, CALL_ERROR_INVALID);
         return;
     }
     // The member count is a DWORD (sub_51BB70); only its low byte is tested here.
-    if (*((const BYTE*)pParty + 0x1C) < 2)
+    if ((BYTE)pParty->m_listMember.size() < 2)
     {
-        SendRefused(pPC, pMsg, MSG_PARTY_CALL_MEMBER_ACK, CALL_ERROR_FAILED);
+        SendRefused(this, pMsg, MSG_PARTY_CALL_MEMBER_ACK, CALL_ERROR_FAILED);
         return;
     }
     void* pMember = Party_GetMemberByJID(pParty, dwJID);
     if (!pMember)
     {
-        SendRefused(pPC, pMsg, MSG_PARTY_CALL_MEMBER_ACK, CALL_ERROR_INVALID);
+        SendRefused(this, pMsg, MSG_PARTY_CALL_MEMBER_ACK, CALL_ERROR_INVALID);
         return;
     }
     DWORD dwMemberWorld = PartyMember_GetWorldLayer(pMember);
     GOBJ_POSITION pos;
-    if (*(const DWORD*)pPC->GetWorldID(&pos) == dwMemberWorld)
+    if (*(const DWORD*)GetWorldID(&pos) == dwMemberWorld)
     {
-        SendRefused(pPC, pMsg, MSG_PARTY_CALL_MEMBER_ACK, CALL_ERROR_SAME_WORLD);
+        SendRefused(this, pMsg, MSG_PARTY_CALL_MEMBER_ACK, CALL_ERROR_SAME_WORLD);
         return;
     }
     GetSingleton_CCallUserMgr();
-    if (!CallUserMgr_Sub5B9F70(pPC, dwJID))
+    if (!CallUserMgr_Sub5B9F70(this, dwJID))
     {
-        SendRefused(pPC, pMsg, MSG_PARTY_CALL_MEMBER_ACK, CALL_ERROR_FAILED);
+        SendRefused(this, pMsg, MSG_PARTY_CALL_MEMBER_ACK, CALL_ERROR_FAILED);
         return;
     }
-    GetSingleton_CLogBuilder()->LogChar(NULL, pPC, 0xF4, 0, 0);
+    GetSingleton_CLogBuilder()->LogChar(NULL, this, 0xF4, 0, 0);
 }
 
 // sub_51BF10 (__thiscall player, request pushed; part 43): the same relay as 0xBC00 / 0xB51A
 // (the party call answers of the shard manager, GObjPC_CallUser.cpp).
-void GObjPC_RelayRequestB51A(CGObjPC* pPC, CMsg* pMsg)
+void CGObjPC::RelayRequestB51A(CMsg* pMsg)
 {
     DWORD dwFirst;
     DWORD dwSecond;
     *pMsg >> dwFirst;
     *pMsg >> dwSecond;
-    CMsg* pRelay = PC_BuildRelay(pPC, pMsg, dwFirst);
+    CMsg* pRelay = BuildRelay(pMsg, dwFirst);
     GetSingleton_CGame();
     GameMsg_SendBC00(pRelay, 0xB51A);
     pMsg->SkipRemaining();
@@ -6474,13 +6456,13 @@ void GObjPC_RelayRequestB51A(CGObjPC* pPC, CMsg* pMsg)
 // sub_513F20 (text in eax, player in ebx; sub_4154D0, sub_51DE90): a GM command of the player
 // goes to the log of the shard manager (0x7808: WORD 0x302C, the JID, the text); nothing for an
 // empty text.
-void GObjPC_LogGMCommand(const std::string* pText, CGObjPC* pPC)
+void CGObjPC::LogGMCommand(const std::string* pText)
 {
     if (pText->empty())
         return;
     CMsg* pMsg = PC_AllocNetMsg();
     pMsg->SetOpcode(0x7808);
-    DWORD dwJID = pPC->GetJID();
+    DWORD dwJID = GetJID();
     WORD wKind = 0x302C;
     pMsg->WriteBytes(&wKind, 2);
     pMsg->WriteBytes(&dwJID, 4);
@@ -6488,61 +6470,61 @@ void GObjPC_LogGMCommand(const std::string* pText, CGObjPC* pPC)
     MainProcess_SendToShardManager(pMsg);
 }
 
-void GObjPC_OnReturnToSavedPlaceReq(CGObjPC* pPC, CMsg* pMsg)
+void CGObjPC::OnReturnToSavedPlaceReq(CMsg* pMsg)
 {
-    if (!PC_FindCallNPC(pPC, pMsg, NPC_INTERACTION_RETURN))
+    if (!FindCallNPC(pMsg, NPC_INTERACTION_RETURN))
     {
-        SendRefused(pPC, pMsg, MSG_RETURN_SAVED_ACK, CALL_ERROR_INVALID);
+        SendRefused(this, pMsg, MSG_RETURN_SAVED_ACK, CALL_ERROR_INVALID);
         return;
     }
-    if (pPC->QB_IsBlocked(QB_BLOCK_RETURN))
+    if (QB_IsBlocked(QB_BLOCK_RETURN))
     {
-        SendRefused(pPC, pMsg, MSG_RETURN_SAVED_ACK, CALL_ERROR_FAILED);
+        SendRefused(this, pMsg, MSG_RETURN_SAVED_ACK, CALL_ERROR_FAILED);
         return;
     }
-    if (pPC->GetLifeState() == 2)
+    if (GetLifeState() == 2)
     {
-        SendRefused(pPC, pMsg, MSG_RETURN_SAVED_ACK, CALL_ERROR_DEAD);
+        SendRefused(this, pMsg, MSG_RETURN_SAVED_ACK, CALL_ERROR_DEAD);
         return;
     }
-    if (pPC->IHaveCart())
+    if (IHaveCart())
     {
-        SendRefused(pPC, pMsg, MSG_RETURN_SAVED_ACK, CALL_ERROR_CART);
+        SendRefused(this, pMsg, MSG_RETURN_SAVED_ACK, CALL_ERROR_CART);
         return;
     }
-    if (pPC->m_pLifeState[6] > 1)
+    if (m_pLifeState[6] > 1)
     {
-        SendRefused(pPC, pMsg, MSG_RETURN_SAVED_ACK, CALL_ERROR_FAILED);
+        SendRefused(this, pMsg, MSG_RETURN_SAVED_ACK, CALL_ERROR_FAILED);
         return;
     }
     WORD wRegion;
     Vector3 vPos;
     WORD wWorld;
-    GObjPC_GetSavedPlace(pPC, &wRegion, &vPos, &wWorld);
+    GetSavedPlace(&wRegion, &vPos, &wWorld);
     CGameWorld* pWorld = GetSingleton_CGameWorldMgr()->FindWorld(wWorld);
     if (!GetSingleton_CGameWorldMgr()->CanReturnTo(wWorld) || !pWorld)
     {
-        SendRefused(pPC, pMsg, MSG_RETURN_SAVED_ACK, CALL_ERROR_FAILED);
+        SendRefused(this, pMsg, MSG_RETURN_SAVED_ACK, CALL_ERROR_FAILED);
         return;
     }
-    DWORD dwResult = pWorld->CheckEnter(pPC, 1);
+    DWORD dwResult = pWorld->CheckEnter(this, 1);
     if (dwResult != 1)
     {
         WORD wError;
         GetSingleton_CGameWorldMgr()->ToErrorCode(&wError, &dwResult);
-        SendRefused(pPC, pMsg, MSG_RETURN_SAVED_ACK, wError);
+        SendRefused(this, pMsg, MSG_RETURN_SAVED_ACK, wError);
         return;
     }
     DWORD dwWorldKey = GameWorld_MakeKey(wWorld, 1);
-    if (!pPC->MoveTo(&dwWorldKey, wRegion, vPos.x, vPos.y, vPos.z, 2))
+    if (!MoveTo(&dwWorldKey, wRegion, vPos.x, vPos.y, vPos.z, 2))
     {
-        SendRefused(pPC, pMsg, MSG_RETURN_SAVED_ACK, CALL_ERROR_FAILED);
+        SendRefused(this, pMsg, MSG_RETURN_SAVED_ACK, CALL_ERROR_FAILED);
         return;
     }
-    CMsg* pAck = pPC->AllocMsgForPeer(MSG_RETURN_SAVED_ACK);
+    CMsg* pAck = AllocMsgForPeer(MSG_RETURN_SAVED_ACK);
     BYTE byOk = 1;
     pAck->WriteBytes(&byOk, 1);
-    pPC->SendMsgToPeer(pAck);
+    SendMsgToPeer(pAck);
 }
 
 // sub_51D260 (the map +0xB8)

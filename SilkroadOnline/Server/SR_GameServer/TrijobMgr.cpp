@@ -25,7 +25,8 @@
 #include "SR_GameServer/InstanceItem.h"
 #include "SR_GameServer/GItemExpendable.h"
 #include "SR_GameServer/GObj.h"              // TrijobBlock_GetType
-#include "SR_GameServer/GObjNPCNPC.h"         // GObjPC_SendTrijobState, TrijobBlock_SetTraderValue20
+// CGObjPC::SendTrijobState, TrijobBlock_SetTraderValue20
+#include "SR_GameServer/GObjNPCNPC.h"
 #include "SR_GameServer/GameExtern.h"
 #include "SR_GameServer/MainProcess.h"
 #include "SR_GameServer/GObjChar.h"

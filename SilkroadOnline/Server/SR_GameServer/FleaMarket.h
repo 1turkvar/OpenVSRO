@@ -225,40 +225,8 @@ C_ASSERT(sizeof(CFleaMarket) == 0x238);
 extern std::vector<std::string> g_vecFMarketTitleSuffix;
 
 // ---------------------------------------------------------------------------------------------
-// The stall of CGObjPC (GObjPC_FMarket.cpp, part 42; GObjPC_CloseOwnFMarket / _LeaveFMarket are
+// The stall of CGObjPC (GObjPC_FMarket.cpp, part 42; CGObjPC::CloseOwnFMarket / _LeaveFMarket are
 // declared in GObjPCProvidedA.h)
-
-// sub_515D10 (player in eax; sub_515F10, sub_516270): slot 7 of the world context controller
-// (asserted FALSE without one): a stall may be opened or visited here.
-BOOL GObjPC_IsFMarketAllowed(CGObjPC* pPC);
-
-// sub_515D40 (player in ecx): the player owns his stall (+0x1CC4 set, state block +6 == 4 and
-// the owner of the stall).
-BOOL GObjPC_IsFMarketOwner(CGObjPC* pPC);
-
-// sub_515D70 (owner in ecx, visitor in edi; sub_516270): CFleaMarket::CanEnter of the stall of
-// the owner, 3 when he does not own one.
-WORD GObjPC_CanEnterFMarket(CGObjPC* pOwner, CGObjPC* pVisitor);
-
-// sub_515E90 (stall in eax, owner flag in ecx, player in edi): the stall of the player
-// (+0x1CC4) and the state block +6 (4 owner, 2 visitor, 0 none); the inventory of an owner is
-// protected from the penalty drop while the stall is open.
-void GObjPC_SetFMarket(CGObjPC* pPC, CFleaMarket* pMarket, BOOL bOwner);
-
-// Request handlers (__thiscall player, request pushed; the player's message table):
-// sub_515F10 the stall opens (0xB0B1), sub_5161B0 a change of the owner (0xB0BA, the answer
-// goes to every participant), sub_516270 a visitor enters the stall of the target (0xB0B3),
-// sub_5164C0 a visitor leaves (0xB0B5; a player who is no visitor is disconnected).
-void GObjPC_OnFMarketOpenReq(CGObjPC* pPC, CMsg* pMsg);
-
-void GObjPC_OnFMarketChangeReq(CGObjPC* pPC, CMsg* pMsg);
-
-void GObjPC_OnFMarketEnterReq(CGObjPC* pPC, CMsg* pMsg);
-
-void GObjPC_OnFMarketLeaveReq(CGObjPC* pPC, CMsg* pMsg);
-
-// sub_516250 (__stdcall request): the request is skipped (a handler of the message table).
-void GObjPC_OnSkippedReq(CGObjPC* pPC, CMsg* pMsg);
 
 // Provided by GS76 / GS77: slot 7 (+0x1C) of the world context controller (GameWorldContextEX
 // +0x64).
@@ -272,9 +240,6 @@ int GObjPC_4F0A00(CGObjPC* pPC, BYTE byKind);
 
 // sub_4F0F00 (player in edx): the DWORD of the 0x30B8 notice (+0x21D4 when set).
 DWORD GObjPC_4F0F00(CGObjPC* pPC);
-
-// Obj::SetField_0x21D4 (0x4F0F20, player in eax, value in ecx)
-void GObjPC_SetField21D4(CGObjPC* pPC, DWORD dwValue);
 
 void GObjPC_Slot426(CGObjPC* pPC);                              // slot 426 (+0x6A8)
 
@@ -307,8 +272,6 @@ inline void GItem_WriteToStream(CGItem* pItem, CByteStream* pStream, int nMode)
 
 // sub_4E00C0 (player in eax): the client context of the player (CAgentMsg), NULL without one.
 struct AGENT_CLIENT_CONTEXT;
-
-const AGENT_CLIENT_CONTEXT* GObjPC_GetClientContext(CGObjPC* pPC);
 
 // slot 139 (+0x22C): creates the item of the code name for the player; *pdwResult is written.
 // CFleaMarket::OnBought passes (0, "ITEM_ETC_WARENETWORK_EVENT", 1, &dw, 5, 0, 0, 0, 0, 1, 0, 0).

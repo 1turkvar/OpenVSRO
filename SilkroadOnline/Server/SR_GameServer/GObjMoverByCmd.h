@@ -113,7 +113,7 @@ class CByteStream;
 class CMsg;
 
 // GObjMobile.cpp: CGObjMobile, the base of the objects that move (CGObjChar and its classes),
-// and the readers / writers of its move. GObjPC_PrepareWorldEntry (GameWorldExtern.h) is
+// and the readers / writers of its move. CGObjPC::PrepareWorldEntry (GameWorldExtern.h) is
 // GetMoveAngle and is defined here too.
 
 // ---------------------------------------------------------------------------------------------

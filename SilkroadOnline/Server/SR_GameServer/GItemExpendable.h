@@ -180,27 +180,6 @@ BOOL GObjServiceSet_HasKind10(GOBJ_SERVICE_SET* pSet, int nValue);
 // slot 29 / slot 30 values, NULL when there is none.
 GOBJ_SERVICE_ENTRY* GObjServiceSet_FindKind5(GOBJ_SERVICE_SET* pSet, int nValue29, int nValue30);
 
-// sub_49A390 (player in esi, 11 arguments): sub_655BE0 on the service set (the timed job
-// manager of the player, slot 374) registers a timed job; 0 without one, 1 on success.
-int GObjPC_RegisterTimedJob(CGObjPC* pPC, int nKind, DWORD dwRefID, DWORD dwEndTime, int nArg5,
-                            int nArg6, int nArg7, int nArg8, int nArg9, __int64 nItemID,
-                            int nArg12);
-
-// sub_49A400 (player in esi, kind in bl): sub_656570 on the service set, 0 without one.
-int GObjPC_HasServiceOfKind(CGObjPC* pPC, BYTE byKind);
-
-// sub_49A430 (player in esi, value in ebx; CUsedItemLimit::vf07): GObjServiceSet_HasKind10 on
-// the service set, 0 without one.
-BOOL GObjPC_HasServiceKind10(CGObjPC* pPC, int nValue);
-
-// sub_49A460 (player in esi; CUsedItemLimit::vf07): GObjServiceSet_FindKind5 found an entry.
-BOOL GObjPC_HasServiceKind5(CGObjPC* pPC, int nValue29, int nValue30);
-
-// sub_49A1B0 (block in eax; CGItemExpendable::vf307 with player +0xA30, sub_4AE590): the
-// DWORD at the reference of the object the block points to (+0x1F0, its +0x18, then +8 and
-// the pointer at +0x4A4), 0 without one.
-DWORD GObjPC_Sub49A1B0(const BYTE* pBlock);
-
 // Provided by the service set part (0x655BE0, 0x656570; GS90 range).
 int GObjServiceSet_Sub655BE0(GOBJ_SERVICE_SET* pSet, int nArg1, int nArg2, int nArg3, int nArg4,
                              int nArg5, int nArg6, int nArg7, int nArg8, __int64 nID64,
@@ -212,17 +191,6 @@ int GObjServiceSet_Sub655BE0(GOBJ_SERVICE_SET* pSet, int nArg1, int nArg2, int n
 // Defined by the CGObjPC part (GS34 .. GS36: 0x4E0AB0 .. 0x4EF450) and GS24 / GS25.
 
 class CGObjChar;
-
-// sub_4EB410 (item in esi; player, out pushed): the cooldown of the item allows its use;
-// *pnCoolID gets its cooldown ID.
-BOOL GObjPC_CheckItemCooldown(CGObjPC* pPC, int* pnCoolID, CGItem* pItem);
-
-// sub_4E0AB0 (player in eax, cooldown ID in ebx, delay pushed): starts the cooldown.
-void GObjPC_StartItemCooldown(CGObjPC* pPC, int nCoolID, float fDelay);
-
-// sub_4EF450 (HP in ecx, MP in eax, flag in edx, player pushed): CPotionRecovery::Add of the
-// player.
-void GObjPC_AddPotionRecovery(CGObjPC* pPC, int nHP, int nMP, BOOL bOverTime);
 
 // sub_4E4D00: GObjPC_4E4D00 (GItemExpendableUse.h). sub_4A56C0 (the status block +0xD30):
 // CGCharAbnormalStatusMgr::CureStatus (GCharAbnormalStatusMgr.h).
@@ -277,8 +245,8 @@ class CGuildMember;
 
 BYTE GuildMember_GetSiegeAuthority(CGuildMember* pMember);
 
-// CGObjPC slot 360, +0xC0C (GObjPC_IsCasting, GObjPC_GetC0C), sub_4EB2C0 GObjPC_CanSummonCOS:
-// GItemCOSSummoner.h. sub_4959D0 GObjPC_IsInFreeBattleTeam, slot 336: GItemEquip.h.
+// CGObjPC slot 360, +0xC0C (GObjPC_IsCasting, GObjPC_GetC0C), sub_4EB2C0 CGObjPC::CanSummonCOS:
+// GItemCOSSummoner.h. sub_4959D0 CGObjPC::IsInFreeBattleTeam, slot 336: GItemEquip.h.
 
 // sub_44B4B0 (TypeID pointer): the TypeID of a summonable COS.
 BOOL TypeID_Is44B4B0(const WORD* pwTypeID);
@@ -309,9 +277,6 @@ struct RefSiegeFortress;
 // sub_5165F0 (player in eax; GObjPC_Select.cpp): the character the first relation of the player
 // observes (+0x1A8 the relations), NULL without one.
 CGObj* GObjChar_GetFirstTarget(CGObjPC* pPC);
-
-// sub_4EB3F0 (player in eax; GS35): FALSE while the DWORD +0x2180 is set; else sets it to 60.
-BOOL GObjPC_StartSummonDelay(CGObjPC* pPC);
 
 // sub_59F020 (ecx and the second argument: the object +0xC20 of the player; GS63): ends the
 // skill state of the block +0xA30.
@@ -352,8 +317,8 @@ class CGServiceItem;
 // character.
 WORD DB_Update_CHAR(DWORD dwRefObjID, CGObjPC* pPC, BYTE byScale);
 
-// CGObjPC slot 312 (+0x4E0): repairs the item of the inventory slot by nDelta; 1 on success.
-int GObjPC_OffsetItemDurability(CGObjPC* pPC, int nSlot, int nDelta);
+// CGObjPC slot 312 (+0x4E0, CGObjPC::OffsetItemDurability): repairs the item of the inventory
+// slot by nDelta; 1 on success.
 
 // CGObjPC slot 375 (+0x5DC): GObjPC_FindCOS (AQTimedJob.h).
 
@@ -369,12 +334,7 @@ DWORD GServiceItem_GetRemain(int nEndTime, int nNow);
 // CGObjChar slot 270 (+0x438); slot 271 (+0x43C): GObjChar_IsSilkPet (AQGameJobs.h).
 int GObjChar_Slot270(CGObj* pObj);
 
-// sub_4FC0C0 (the COS list +0x1CE8): GObjPC_FindPetByID (AQStorageUpdater.h).
-
-// Provided by GS35 .. GS41 (CGObjChar / CGObjPC), GS63, GS74 and the owner of 0xCC387C for
-// slots 329 / 330.
-// sub_4EA630 (player in eax): the alliance ID of the player's guild, 0 without.
-DWORD GObjPC_GetAllianceID(CGObjPC* pPC);
+// sub_4FC0C0 (the COS list +0x1CE8): CGObjPC_COSManager::FindCOS.
 
 // sub_5D0E90 (guild in eax): the alliance ID of the guild (Guild.cpp).
 DWORD Guild_GetAllianceID(CGuild* pGuild);
@@ -499,13 +459,10 @@ void __stdcall GItemExpendable_EnterInstanceWorld(CGItem* pItem, CGObjChar* pPC,
 // ---------------------------------------------------------------------------------------------
 // Provided by GS23 (CGItemExpendable) / GS21 (CGItem) / GS34 .. GS41 (CGObjPC) / GS77
 
-// sub_49A260 GObjServiceSet_HasKind10, sub_49A390 GObjPC_RegisterTimedJob: GItemExpendable.h.
+// sub_49A260 GObjServiceSet_HasKind10, sub_49A390 CGObjPC::RegisterTimedJob: GItemExpendable.h.
 // CGObjPC slot 374 (+0x5D8), the timed job manager: GObjPC_GetServiceSet (OpenMarket.h).
 
 // CGItem slot 319 (+0x4FC, CGItem::vf319 0x48F6D0): CGItem::GetSerial, GItem.h.
-
-// sub_4F2A80 (player in ecx, code name in eax): registers the item in the collection book.
-BOOL GObjPC_RegisterCollectionBookItem(CGObjChar* pPC, const char* pszCodeName);
 
 // sub_4E4D00 (player in eax, value in esi, argument pushed; GObjPC_Exp.cpp): the Hwan count
 // (RemainHwanCount) offset by the signed value.

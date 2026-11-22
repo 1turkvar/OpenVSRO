@@ -44,35 +44,18 @@ int SpotManager_Clear(CGObjPC_SpotManager* pMgr);
 // sub_64B340 (CGObjPC::vf214): PC_BLOCK_1F40::Clear (CoolTime.h).
 // sub_69E1F0 / sub_69E210: PC_BLOCK_22C0::Init / Release (GObjPC.h, CollectionBook.cpp).
 
-// GS36 (GObjPC_Calls.h): sub_4F0540 GObjPC_ClearTalkMenu, sub_4EB860 / sub_4EBA60
-// GObjPC_NotifyTrainingCampExpBuff / _Buffs. GS37: sub_4F1DA0 GObjPC_ReleaseTokens
-// (GObjPC_Token.h), sub_4F23C0 / 0x4F2250 GObjPC_DeleteAlchemyMeritOps / _Create..
+// GS36 (GObjPC_Calls.h): sub_4F0540 CGObjPC::ClearTalkMenu, sub_4EB860 / sub_4EBA60
+// CGObjPC::NotifyTrainingCampExpBuff / _Buffs. GS37: sub_4F1DA0 CGObjPC::ReleaseTokens
+// (GObjPC_Token.h), sub_4F23C0 / 0x4F2250 CGObjPC::DeleteAlchemyMeritOps / _Create..
 // (AlchemyMeritOp.h).
 
 // ---------------------------------------------------------------------------------------------
 // The stall and the party of the player (part 42: GObjPC_FMarket.cpp / GObjPC_Party.cpp) and
 // the open market search (part 43: GObjPC_OpenMarket.cpp)
 
-// sub_515DA0 (error in eax, player in esi; sub_4DEF00): the owner closes his stall (the manager
-// closes it with the error; the log 0x47 with the kind of the reason).
-void GObjPC_CloseOwnFMarket(CGObjPC* pPC, WORD wError);
-// sub_515EE0 (player in eax; sub_4DEF00): a visitor (or the owner) leaves the stall.
-void GObjPC_LeaveFMarket(CGObjPC* pPC);
-// sub_51B5D0 (player in esi; sub_4DEF00, sub_4DF050): the open market search of the player ends.
-void GObjPC_EndOpenMarketSearch(CGObjPC* pPC);
-// sub_5144E0 (player in esi, mode pushed; sub_4DEF90): the player leaves his party (mode 3, 1
-// for the leave reason 4).
-void GObjPC_LeaveParty(CGObjPC* pPC, int nMode);
-
 // ---------------------------------------------------------------------------------------------
 // Provided by the guild, training camp, messenger, battle arena, skill and game world parts
 
-// sub_5C6080 (__thiscall on the player): the guild member leaves (sub_4DEF90; sub_5C62E0 before
-// it is Guild_GatherSkillPoints, GObjPC_Exp.h). Guild.cpp.
-void GObjPC_GuildSub5C6080(CGObjPC* pPC);
-// sub_5DEE80 (__thiscall on the player, after the training camp manager is asserted;
-// TrainingCamp.cpp).
-void GObjPC_TrainingCampSub5DEE80(CGObjPC* pPC);
 // sub_5D7580 (__thiscall on the player, the messenger manager pushed; sub_4DF050).
 void GObjPC_MessengerSub5D7580(CGObjPC* pPC, CManager_D6A998* pMgr);
 // sub_669C20 (player in esi; manager, 4 pushed; sub_4DF050): the battle arena game of the

@@ -8,7 +8,7 @@
 #include "SR_ShardManager/PackedDateTime.h"   // PackedDateTime_GetLocal (game server copy 0x4F9320)
 #include "SR_GameServer/GObjPCProvidedB.h"
 #include "SR_GameServer/GObjPCTokenMap.h"       // ITEM_OPTION_BLOCK, Timestamp_GetSpanToNow
-#include "SR_GameServer/GObjPCState.h"        // the GS34 state setters, GObjPC_SendStatUpdate
+#include "SR_GameServer/GObjPCState.h"        // the GS34 state setters, CGObjPC::SendStatUpdate
 
 // What the CGObjPC slot bodies of 0x4EB860 .. 0x4F1A2F (GObjPC_*.cpp) call in the classes of
 // later parts. Each block names the part that owns the declarations; the owner replaces them
@@ -144,10 +144,10 @@ void Party_OnMemberNotify(CGObjPC* pPC, void* pParty, DWORD dwFlags);
 
 class TrainingCampMember;
 
-// GS34 (GObjPCState.h): the states 7 / 8 / 13 / 15 of CGObjPC::vf171 are GObjPC_SetPKState
-// (sub_4E2940), GObjPC_SetStateByte0D (sub_4E2910), GObjPC_SetStateByte12 (sub_4E0C20) and
-// GObjPC_SetStateByte14 (sub_4E0DB0); sub_4E3FB0 GObjPC_SendStatUpdate, sub_4E4410
-// GObjPC_Sub4E4410. GS37 / GS38 (included above): sub_4F9820 Timestamp_GetSpanToNow, sub_4F76E0
+// GS34 (GObjPCState.h): the states 7 / 8 / 13 / 15 of CGObjPC::vf171 are CGObjPC::SetPKState
+// (sub_4E2940), CGObjPC::SetStateByte0D (sub_4E2910), CGObjPC::SetStateByte12 (sub_4E0C20) and
+// CGObjPC::SetStateByte14 (sub_4E0DB0); sub_4E3FB0 CGObjPC::SendStatUpdate, sub_4E4410
+// CGObjPC::Sub4E4410. GS37 / GS38 (included above): sub_4F9820 Timestamp_GetSpanToNow, sub_4F76E0
 // Msg_WriteStorageUpdate, sub_4F8A50 GameReferenceData_FindB0CByName (the binding option list of
 // a name), sub_4F89F0 DwordPtrMap_Find (the teleport map +0xB8), sub_4F88D0 Vector3C_Front (the
 // first link of a teleport), sub_4F8860 SystemTime_Pack, sub_4F8E90 ItemOptionBlock_Reset.
@@ -166,7 +166,7 @@ void GameReferenceData_RollMagicOptions(CGameReferenceData* pRef, CInstanceItem*
 void ItemMutation_Apply(CInstanceItem* pRecord, const ITEM_OPTION_BLOCK* pMutation);
 
 // The teleport rows of the reference data (RefTeleport_GetLinkCount, GameRefDataLookup2.h);
-// sub_513A70 GObjPC_CheckTeleportLink (GS42) is declared in GObjPC_Teleport.h.
+// sub_513A70 CGObjPC::CheckTeleportLink (GS42) is declared in GObjPC_Teleport.h.
 struct RefTeleportRow;
 
 // GS77: sub_5F9890 (the world pushed, the argument in esi, the event in ebx; the manager
@@ -196,97 +196,13 @@ class CCmdSource;
 
 void CmdSource_Slot16(CCmdSource* pSource);
 
-// sub_518C20 (__thiscall player, request pushed; CGObjPC::vf358; GObjPC_Requests.cpp): the
-// 0x7158 request of the client configuration (ClientConfig.h).
-void GObjPC_OnClientConfigRequest(CGObjPC* pPC, CMsg* pMsg);
-
 // sub_5E3A20: TrainingCampMember::CountDonorBuffs (TrainingCampCommon.h).
 
 // ---------------------------------------------------------------------------------------------
 // Defined in GObjPC_*.cpp for the other parts (the callers are named in the comments).
 
-// sub_4EB860 / sub_4EBA60 (CGObjPC::vf366, sub_4DEF90; GObjPC_TrainingCampBuff.cpp).
-void GObjPC_NotifyTrainingCampExpBuff(CGObjPC* pPC, int bForce);
-
-void __stdcall GObjPC_NotifyTrainingCampBuffs(CGObjPC* pPC, int bForce);
-
-// sub_4EC220 / sub_4EC250 (player in eax; CheckSkillPreEngageCondition_2, sub_5857B0),
-// AutoReloadMagazine (0x4EC290, player in ebx; sub_5857B0), sub_4EC340 (GObjPC_Equipment.cpp).
-CGItem* GObjPC_GetAmmo(CGObjPC* pPC);
-
-int GObjPC_GetAmmoCount(CGObjPC* pPC);
-
-int GObjPC_AutoReloadMagazine(CGObjPC* pPC, int nUsed);
-
-int GObjPC_ReloadAmmo(CGItem* pAmmo, CGObjPC* pPC);
-
-// sub_4EC640 (ID in eax, result in ecx, player pushed; sub_4FA430, sub_4FB2C0, sub_5119B0) /
-// sub_4EC750 (result in eax, player in ecx; sub_4FBDD0, sub_5119B0) / sub_4EC860 (character in
-// esi; sub_6182A0) (GObjPC_Ride.cpp).
-BOOL GObjPC_MountCOS(WORD* pwResult, DWORD dwGameID, CGObjPC* pPC);
-
-BOOL GObjPC_DismountCOS(WORD* pwResult, CGObjPC* pPC);
-
 BOOL GObjChar_HasCartAndJobState1(CGObjChar* pChar);
-
-// sub_4EF8B0 (__stdcall; sub_4ED910, sub_4EDD20) / sub_4EDF80 (capsule in eax, player in edi,
-// request pushed; sub_4E73D0) (GObjPC_Gacha.cpp). sub_4ED910 / sub_4EDD20 are GObjPC_Sub4ED910
-// / GObjPC_ExchangeGachaItem (GObjNPCNPC.h).
-BOOL GObjPC_SaveMutatedItem(CGObjPC* pPC, BYTE bySlot, BYTE byFlags, DWORD dw28, WORD w50,
-                            DWORD dw54);
-
-void GObjPC_SendGachaNotice(CGItem* pItem, CGObjPC* pPC, const BYTE* pRequest);
-
-// sub_4F0E80 (player in eax; sub_4E3BB0), sub_4F14C0 (player in eax; CUsedItemLimit::vf07),
-// sub_4F14D0 (player in eax; CGObjPC::vf394), sub_4F1550 (player in eax; CGObjPC::vf365),
-// sub_4F1560 (player in esi; CGObjPC::vf367) (GObjPC_CharState.cpp). sub_4F0F00 / 0x4F0F20 are
-// FleaMarket.h's GObjPC_4F0F00 / GObjPC_SetField21D4.
-void GObjPC_SerializeClientConfig(CGObjPC* pPC);
-
-GOBJ_SERVICE_ENTRY* GObjPC_FindKind10Service(CGObjPC* pPC);
-
-BOOL GObjPC_IsMap2030Total1(CGObjPC* pPC);
-
-void GObjPC_CheckAvatarRentalItems(CGObjPC* pPC);
-
-void GObjPC_SendLocalTime(CGObjPC* pPC);
-
-// sub_4F0040 (object in eax, player pushed) / sub_4F00F0 (reference object in ecx, player in ebx)
-// (sub_593F50), sub_4F0210 (__stdcall; sub_5829D0) (GObjPC_Transform.cpp). sub_4EFD10 is
-// GObjPC_MutateCOS (GObjCOS_GoldPet.h), DB_Update_CHAR is GItemExpendable.h's.
-BOOL GObjPC_TransformToObject(CGObjChar* pObj, CGObjPC* pPC);
-
-void GObjPC_TransformToRef(const RefObjCommon* pRef, CGObjPC* pPC);
-
-void __stdcall GObjPC_EndTransform(CGObjPC* pPC);
-
-// sub_4EE090 / sub_4EE1D0 (__thiscall player, request pushed; handlers of the request table),
-// sub_4F0940 (the amounts in eax / edx / ecx, player in esi, flag pushed; sub_4E73D0,
-// sub_4E9AE0, sub_618930) (GObjPC_Shard.cpp). sub_4F0750 is GameExtern.h's
-// GObjPC_OnShardMsgAA00.
-void GObjPC_RelayRequestB02E(CGObjPC* pPC, CMsg* pMsg);
-
-// sub_51BF10 (GObjPC_Shard.cpp, part 43): the same relay as 0xBC00 / 0xB51A.
-void GObjPC_RelayRequestB51A(CGObjPC* pPC, CMsg* pMsg);
-
-void GObjPC_RelayRequestB030(CGObjPC* pPC, CMsg* pMsg);
-
-void GObjPC_SetSilk(int nSilk0, int nSilk1, int nSilk2, CGObjPC* pPC, int nSend);
-
-// sub_4F0E90 (__thiscall player, team pushed; sub_4F0C90), sub_4F1130 (player in edi, result
-// pushed; sub_58D480) (GObjPC_Cmd.cpp). sub_4F0A00 / sub_4F0C90 / sub_4F10D0 are FleaMarket.h's
-// GObjPC_4F0A00, GameServerExtern.h's GObjChar_4F0C90 and GCharAutoCommandActor.h's
-// GObjChar_CanUseStructure.
-void GObjPC_SetFreeBattleTeam(CGObjPC* pPC, BYTE byTeam);
-
-void GObjPC_CheckSiegeWeaponAuthority(CGObjPC* pPC, WORD* pwResult);
-
-// sub_4F0540 (player in eax; CGObjPC::vf214, sub_4F0420, sub_5107C0; GObjPC_Talk.cpp). sub_4F0420
-// is GObjPC_ShowTalkMenu (GObjChar.h).
-void GObjPC_ClearTalkMenu(CGObjPC* pPC);
 
 // ---------------------------------------------------------------------------------------------
 // The menu end of a player (GObjPC_NPCTalk.cpp).
 
-// sub_5107C0 (__thiscall player; CGObjPC::vf85 / vf163): the menu ends (the talk menu items go).
-void GObjPC_TerminateMenu(CGObjPC* pPC);
