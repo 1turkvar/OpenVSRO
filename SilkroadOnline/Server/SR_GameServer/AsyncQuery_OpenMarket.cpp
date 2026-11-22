@@ -255,8 +255,8 @@ void AQ_OpenMarket::OnUnpost()
         return;
     CGObjPC* pPC = CGame::FindPCByCharID(m_dwCharID);
     // All 64 bits of slot 224 are compared with the zero-extended CharID.
-    if (pPC && GObjChar_IsPC((CGObjChar*)pPC) &&
-        GObjPC_GetCharID64(pPC) == (__int64)(unsigned __int64)m_dwCharID)
+    if (pPC && GObj_Cast((CGObjChar*)pPC)->IsPC() &&
+        pPC->GetCharID64() == (__int64)(unsigned __int64)m_dwCharID)
         ((CGObjChar*)pPC)->SetAsyncQueryPending(0);
 }
 
@@ -436,7 +436,7 @@ BOOL AQ_OpenMarket::FillSelect(CGObjPC* pPC)
     char szClause[OPEN_MARKET_SQL_SIZE];
     memset(szClause, 0, sizeof(szClause));
     if (StringCchPrintfA(szClause, sizeof(szClause), "WHERE JID=%d AND Status<%d",
-                         GObjPC_GetJID(pPC), 0xFF) != S_OK)
+                         GObj_Cast(pPC)->GetJID(), 0xFF) != S_OK)
     {
         BSAssertFail();
         return FALSE;
@@ -581,7 +581,7 @@ bool AQ_OpenMarket::DoWorkPurchase()
             return false;
         }
     }
-    GObjPC_ChangeGold(pPC, -nTotal, 44, 1, 0);
+    pPC->ChangeGold(-nTotal, 44, 1, 0);
     pPC->ClearRecordDirty(3);
     if (!UpdateGold())
     {
@@ -747,7 +747,7 @@ BOOL AQ_OpenMarket::UpdateGold()
     memset(szQuery, 0, sizeof(szQuery));
     if (StringCchPrintfA(szQuery, sizeof(szQuery),
                          "UPDATE _Char SET RemainGold = %I64d WHERE CharID = %d",
-                         GObjPC_GetRecord(pPC)->RemainGold, m_dwCharID) != S_OK)
+                         pPC->GetRecord()->RemainGold, m_dwCharID) != S_OK)
     {
         BSAssertFail();
         return FALSE;

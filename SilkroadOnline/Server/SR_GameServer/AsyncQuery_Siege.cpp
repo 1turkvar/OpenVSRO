@@ -11,6 +11,7 @@
 #include "SR_GameServer/MapFind.h"
 #include "SR_GameServer/GObjChar.h"
 #include "SR_GameServer/Game.h"
+#include "SR_GameServer/GObjPC.h"
 
 #include <map>
 #include <strsafe.h>
@@ -123,8 +124,8 @@ BOOL AQ_Siege::Init(void* pSubject, CGObjPC* pPC, int nKind, DWORD dwFortressID,
     m_nKind = nKind;
     m_dwFortressID = dwFortressID;
     m_pSubject = pSubject;
-    m_dwJID = pPC ? GObjPC_GetJID(pPC) : 0;
-    m_dwCharID = pPC ? GObjPC_GetCharID(pPC) : 0;
+    m_dwJID = pPC ? GObj_Cast(pPC)->GetJID() : 0;
+    m_dwCharID = pPC ? pPC->GetCharID() : 0;
     m_nValue = nValue;
     m_wValue = wValue;
     m_byOut4 = 0;
@@ -159,7 +160,7 @@ BOOL AQ_Siege::Init(void* pSubject, CGObjPC* pPC, int nKind, DWORD dwFortressID,
     case QUERY_SIEGE_REQUEST_ADD:
         if (!pPC)
             BSAssertFail();
-        bOk = ((SiegeFortressRequest*)pSubject)->BuildAdd(&m_strQuery, GObjPC_GetCharID(pPC));
+        bOk = ((SiegeFortressRequest*)pSubject)->BuildAdd(&m_strQuery, pPC->GetCharID());
         break;
     case QUERY_SIEGE_REQUEST_REMOVE:
         bOk = ((SiegeFortressRequest*)pSubject)->BuildRemove(&m_strQuery);

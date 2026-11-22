@@ -499,6 +499,36 @@ public:
     // target in 2 .. 4 (0x3020).
     BOOL IsSafeBodyMode(CGObjChar* pTarget);                // rewrite helper
     void RefreshIfPC();                                     // rewrite helper
+
+public:
+    // Former free functions (R4b3, CGObjChar): the GS address of the body when it has one copy,
+    // else see the comment at the definition (SR_ShardManager address).
+    // sub_4E0B20 / sub_4E0B50 / sub_4E0C10 / sub_4E0C60 / sub_4F0C90
+    // sub_4E0B50: character in eax, dwData in edi (freed when the teleport state equals b2 and dw
+    // is 5), the other four pushed (ret 0x10).
+    void 4E0B20(BYTE byValue);                              // SM address at the definition
+    void 4E0B50(DWORD dwData, BYTE b2, BYTE b3, float f, DWORD dw); // SM address at the definition
+    void 4E0C10(BYTE byValue);                              // SM address at the definition
+    void 4E0C60(BYTE byValue);                              // SM address at the definition
+    void 4F0C90();                                          // SM address at the definition
+    // sub_589C60 (character in esi): TRUE for a mercenary, the siege objects 1, 4 (slot 243) and 3
+    // (slot 245) and a monster. Only the first test checks the pointer.
+    int 589C60();                                           // SM address at the definition
+    // sub_589CC0 (character in esi): sub_589C60 with "alive (life state 1) siege object 1" first.
+    int 589CC0();                                           // SM address at the definition
+    void ApplySetItemOptLevel2ThisGroup(int nValue, void* pArg); // SM address at the definition
+    BYTE* GetBlockA30();                                    // SM address at the definition
+    void* GetForcedTarget();                                // SM address at the definition
+    int GetHP();                                            // SM address at the definition
+    BYTE GetMobRarity();                                    // SM address at the definition
+    BYTE GetMurderState();                                  // SM address at the definition
+    DWORD GetObjectID();                                    // SM address at the definition
+    const Vector3* GetPlacePos();                           // SM address at the definition
+    const GOBJ_POSITION* GetPosition(GOBJ_POSITION* pBuffer); // SM address at the definition
+    DWORD GetRefID();                                       // SM address at the definition
+    BYTE* GetSkillBlock();                                  // SM address at the definition
+    int IsMob();                                            // SM address at the definition
+    BYTE& SendAbnormalFlag();                               // SM address at the definition
 };
 
 C_ASSERT(FIELD_OFFSET(CGObjChar, m_Link) == 0x178);
@@ -528,7 +558,7 @@ C_ASSERT(sizeof(CGObjChar) == 0x1CA0);
 
 // sub_4A8D90 (__cdecl): TypeID1 .. 4 of wFilter (0: any) match wTypeID.
 BOOL TypeID_MatchFilter(DWORD dwTypeID, DWORD dwFilter);
-// sub_4AB370: GObjChar_ApplySetItemOptLevel2ThisGroup (GItemEquip.h).
+// sub_4AB370: CGObjChar::ApplySetItemOptLevel2ThisGroup (GItemEquip.h).
 
 // ---------------------------------------------------------------------------------------------
 // Provided by later parts: what GObjChar.cpp calls. Raw offsets are fields of the derived

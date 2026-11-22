@@ -8,6 +8,7 @@
 #include "SR_GameServer/GameServerExtern.h"
 #include "SR_GameServer/GObjChar.h"
 #include "SR_GameServer/Game.h"
+#include "SR_GameServer/GObjPC.h"
 
 #include <strsafe.h>
 
@@ -76,18 +77,18 @@ void AQ_Trijob::ReleaseId()
 
 BOOL AQ_Trijob::Init(CGObjPC* pPC, int nKind, TRIJOB_JOB_DATA data)
 {
-    if (!pPC || !GObjPC_GetCharID64(pPC))
+    if (!pPC || !pPC->GetCharID64())
     {
         BSAssertFail();
         return FALSE;
     }
     m_byKind = (BYTE)nKind;
-    m_dwJID = GObjPC_GetJID(pPC);
+    m_dwJID = GObj_Cast(pPC)->GetJID();
     m_Data = data;
     m_nResult = 0;
     memset(m_aOldJob, 0, sizeof(m_aOldJob));
-    CDBRecord* pTrijob = GObjPC_GetTrijobRecord(pPC);
-    CDBRecord* pSafeTrade = GObjPC_GetTrijobSafeTradeRecord(pPC);
+    CDBRecord* pTrijob = pPC->GetTrijobRecord();
+    CDBRecord* pSafeTrade = pPC->GetTrijobSafeTradeRecord();
     if (!pTrijob)
     {
         BSAssertFail();

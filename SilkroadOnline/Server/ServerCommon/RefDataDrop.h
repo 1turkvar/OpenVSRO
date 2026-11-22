@@ -218,29 +218,3 @@ typedef std::vector<RefCustomizingReservedItemDropEntry> RefObjCustomizingDropVe
 // ---------------------------------------------------------------------------------------------
 // Builders (entries of the BuildFromTable switch, see ReferenceData.cpp)
 
-// RefData_BuildRefDropGold (0x4cf5d0), slot 0x28.
-int RefData_BuildDropGold(CReferenceData* pData, RefTableEntry* pTable, unsigned int nSlot);
-// RefData_BuildRefDropOptLevelSel (0x4cf640), slot 0x29.
-int RefData_BuildDropOptLevelSel(CReferenceData* pData, RefTableEntry* pTable,
-                                 unsigned int nSlot);
-// RefData_BuildRefDropClassSel (0x4cf6b0), slots 0x2A..0x33.
-int RefData_BuildDropClassSel(CReferenceData* pData, RefTableEntry* pTable, unsigned int nSlot);
-// CRefInstanceGenerator::BuildDropClassTables (0x51a050), slot 0x34 (_RefDropItemAssign).
-int RefData_BuildDropClassTables(CReferenceData* pData, RefTableEntry* pTable,
-                                 unsigned int nSlot);
-// RefData_BuildRefDropItemGroup (0x4d0290), slot 0x35.
-int RefData_BuildDropItemGroup(CReferenceData* pData, RefTableEntry* pTable, unsigned int nSlot);
-// RefData_BuildRefMonster_AssignedItemRndDrop (0x4d0300), slot 0x36.
-int RefData_BuildMonsterAssignedItemRndDrop(CReferenceData* pData, RefTableEntry* pTable,
-                                            unsigned int nSlot);
-// RefData_BuildRefMonster_AssignedItemDrop (0x4d0160), slot 0x56.
-int RefData_BuildMonsterAssignedItemDrop(CReferenceData* pData, RefTableEntry* pTable,
-                                         unsigned int nSlot);
-// RefData_BuildRefCustomizingReservedItemDropForMonster (0x4d01c0), slot 0x57.
-int RefData_BuildCustomizingReservedItemDrop(CReferenceData* pData, RefTableEntry* pTable,
-                                             unsigned int nSlot);
-
-// CRefInstanceGenerator::GetDropItemGroup (0x4ad930): copies the rows of a drop item group;
-// FALSE when there is no such group.
-BOOL RefData_GetDropItemGroup(CReferenceData* pData, DWORD dwGroupID,
-                              std::vector<RefDropItemGroupRow*>& vecRow);

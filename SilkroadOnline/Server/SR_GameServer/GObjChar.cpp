@@ -57,6 +57,11 @@
 #include "SR_GameServer/QuestManager.h"
 #include "NavMesh_new/RegionID.h"
 #include "SR_GameServer/GObjMob.h"
+#include "SR_GameServer/AsyncQuery_Storage.h"
+#include "SR_GameServer/GCharAbnormalStatusMgr.h"
+#include "SR_GameServer/GItemEquip.h"
+#include "SR_GameServer/GObjPC_2.h"
+#include "SR_GameServer/GSkillObject.h"
 
 // GObjCharMsg.cpp: the message slots of CGObjChar (376 .. 385; 0x4B0D70 .. 0x4B22A2, with the
 // chat text reader sub_4B16A0), the scheduler callbacks the constructor registers (0x4AC6B0 ..
@@ -1933,7 +1938,7 @@ WORD CGObjChar::FindTarget(DWORD dwTargetID, CGObjChar** ppTarget, DWORD dwTypeF
         CGObjChar* pTarget = *ppTarget;
         if (!pTarget->m_SkillBlock.IsIncompatibleWith(this))
         {
-            if (!GObjPC_GetParty(pTarget))
+            if (!static_cast<CGObjPC*>(pTarget)->GetParty())
                 return 0;
             DWORD dwTargetParty = static_cast<CGObjPC*>(pTarget)->GetPartyID();
             if (static_cast<CGObjPC*>(this)->GetPartyID() != dwTargetParty)
@@ -2125,7 +2130,7 @@ BOOL CGObjChar::CanPickItem(DWORD dwItemID, WORD* pwResult, float fRange, CGObj*
         *pwResult = 0x1812;
         return FALSE;
     }
-    if (!GObjPC_GetParty(pPicker) || !GObjPC_GetParty(pPickOwner))
+    if (!static_cast<CGObjPC*>(pPicker)->GetParty() || !static_cast<CGObjPC*>(pPickOwner)->GetParty())
     {
         *pwResult = 0x1812;
         return FALSE;
@@ -2200,4 +2205,105 @@ const std::vector<GOBJ_HWAN_BONUS>* GameReferenceData_GetHwanBonus(CGameReferenc
         return NULL;
     }
     return vec[byLevel];
+}
+
+// ---------------------------------------------------------------------------------------------
+// Former inline wrappers (R4b3), defined here because their headers cannot see the class
+
+// (moved from AsyncQuery_Storage.h: the class is incomplete there)
+// slot 1 (+0x04): the reference object ID.
+DWORD CGObjChar::GetRefID()
+{
+    return GObj_Cast(this)->GetRefObjID();
+}
+
+// (moved from GCharAbnormalStatusMgr.h: the class is incomplete there)
+// +0x2038 of a player (tested 0 before the PvP check): the size of CGObjPC::m_map2030.
+// +0xA0C of a character: set to the refresh flag when the states change.
+BYTE& CGObjChar::SendAbnormalFlag()
+{
+    return *((BYTE*)this + 0xA0C);
+}
+
+// (moved from GItemEquip.h: the class is incomplete there)
+// sub_4AB370 (character in edx, value in eax, argument in ecx; GS25's CGObjChar part):
+// CGStorage::ApplySetItemOptLevel2ThisGroup (sub_4B90D0, operation slot 42) of the inventory
+// (+0x1C10) with (pArg, nValue): ecx is pushed last, so it is the first argument.
+void CGObjChar::ApplySetItemOptLevel2ThisGroup(int nValue, void* pArg)
+{
+    (&m_Inventory)->ApplySetItemOptLevel2ThisGroup((DWORD)pArg,
+                                            (DWORD)nValue);
+}
+
+// (moved from GObjExtern.h: the class is incomplete there)
+// slot 10 (+0x28)
+int CGObjChar::IsMob()
+{
+    return GObj_Cast(this)->IsMonster();
+}
+
+// (moved from GObjExtern.h: the class is incomplete there)
+// slot 66 (+0x108)
+int CGObjChar::GetHP()
+{
+    return GObj_Cast(this)->GetCurHP();
+}
+
+// (moved from GObjExtern.h: the class is incomplete there)
+// slot 75 (+0x12C), 3: unique
+BYTE CGObjChar::GetMobRarity()
+{
+    return GObj_Cast(this)->GetMonsterClass();
+}
+
+// (moved from GObjPC_2.h: the class is incomplete there)
+// The skill block (CGObjChar +0xA30) +0x1E8: the object that forces the target of a character
+// (+0x18 -> +0x28: the game ID of the target), NULL without one.
+void* CGObjChar::GetForcedTarget()
+{
+    return *(void**)((BYTE*)this + 0xC18);
+}
+
+// (moved from GObjRelationMgr.h: the class is incomplete there)
+// +0x88: the position of the object (GOBJ_PLACE + 0x0C, GS4).
+const Vector3* CGObjChar::GetPlacePos()
+{
+    return (const Vector3*)((const BYTE*)this + 0x88);
+}
+
+// (moved from GSkillObject.h: the class is incomplete there)
+// The skill block of a character (+0xA30, the active skills and buffs).
+BYTE* CGObjChar::GetSkillBlock()
+{
+    return (BYTE*)this + 0xA30;
+}
+
+// (moved from GameServerExtern.h: the class is incomplete there)
+// slot 5
+const GOBJ_POSITION* CGObjChar::GetPosition(GOBJ_POSITION* pBuffer)
+{
+    return GObj_Cast(this)->GetWorldID(pBuffer);
+}
+
+// (moved from Transaction.h: the class is incomplete there)
+// The object ID of a character (+0x08).
+DWORD CGObjChar::GetObjectID()
+{
+    return m_dwGameID;
+}
+
+// (moved from Transaction.h: the class is incomplete there)
+// The lock count of a player (+0x1CE4; the counted Unlock of the guild / training camp jobs)
+// and its training camp (+0x1CCC): CGObjPC::m_nLockCount / m_pTrainingCamp (GObjPC.h).
+// The block +0xA30 of a character (the active skills / buffs).
+BYTE* CGObjChar::GetBlockA30()
+{
+    return (BYTE*)this + 0xA30;
+}
+
+// (moved from Transaction.h: the class is incomplete there)
+// The murder state of a character: the state block (+0x30), BYTE +0x0C.
+BYTE CGObjChar::GetMurderState()
+{
+    return *(m_pLifeState + 0x0C);
 }

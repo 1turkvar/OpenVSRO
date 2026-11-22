@@ -815,7 +815,7 @@ void CGItemExpendable::UsePotion(CMsg* pMsg, WORD* pwResult, DWORD dwArg3)
                 *pwResult = 0x18CE;
                 return;
             }
-            GObjPC_4E4D00((CGObjChar*)OwnerPC(), 5, 0);
+            static_cast<CGObjPC*>((CGObjChar*)OwnerPC())->4E4D00(5, 0);
             *pwResult = 1;
             return;
         }
@@ -946,7 +946,7 @@ void CGItemExpendable::UseGuildItem(WORD* pwResult, CMsg* pMsg)
             *pwResult = 5;
             return;
         }
-        if (GObjPC_IsCasting(pPC) || GObjPC_GetC0C(pPC))
+        if (GObjPC_IsCasting(pPC) || pPC->GetC0C())
         {
             *pwResult = 5;
             return;
@@ -1054,7 +1054,7 @@ void CGItemExpendable::UseGuildItem(WORD* pwResult, CMsg* pMsg)
             *pwResult = 0x18C1;
             return;
         }
-        if (!GObjPC_GetGuild(pPC)->IsMemberMaster(GObjPC_GetCharID(pPC)))
+        if (!GObjPC_GetGuild(pPC)->IsMemberMaster(pPC->GetCharID()))
         {
             *pwResult = 0x18BC;
             return;
@@ -1140,7 +1140,7 @@ BOOL CGItemExpendable::CheckSiegeAuthority(BYTE byMode, WORD* pwResult, const Re
             return FALSE;
         }
     }
-    CGuildMember* pMember = pGuild->FindMember(GObjPC_GetCharID(pPC));
+    CGuildMember* pMember = pGuild->FindMember(pPC->GetCharID());
     if (!pMember)
     {
         *pwResult = 2;
@@ -1186,7 +1186,7 @@ void CGItemExpendable::UseSummonOrScroll(CMsg* pMsg, WORD* pwResult, DWORD dwArg
         return;
     case 5:
     {
-        if (GObjPC_4F0A00(OwnerPC(), 0) == 1)
+        if (OwnerPC()->4F0A00(0) == 1)
         {
             *pwResult = 2;
             pMsg->SkipRemaining();
@@ -1349,7 +1349,7 @@ void CGItemExpendable::UseSummonOrScroll(CMsg* pMsg, WORD* pwResult, DWORD dwArg
         *pwResult = 5;
         return;
     }
-    if (GObjPC_IsCasting(pPC) || GObjPC_GetC0C(pPC))
+    if (GObjPC_IsCasting(pPC) || pPC->GetC0C())
     {
         *pwResult = 5;
         return;
@@ -2177,7 +2177,7 @@ void CGItemExpendable::UsePetItem(CMsg* pMsg, WORD* pwResult, DWORD dwArg3)
         // The status potion of a pet of the owner.
         DWORD dwTargetID = pMsg->ReadForwardOnly<DWORD>();
         CGObj* pTarget = GObj_Cast(CGame::FindObjectByID(dwTargetID));
-        if (!pTarget || !pTarget->IsCOS() || GObjChar_IsSilkPet((CGObjChar*)pTarget) == 1 ||
+        if (!pTarget || !pTarget->IsCOS() || GObj_Cast((CGObjChar*)pTarget)->IsSilkPet() == 1 ||
             pTarget->IsMercenary() == 1 ||
             *(CGObjPC* const*)((const BYTE*)pTarget + 0x1CD8) != OwnerPC())
         {
@@ -2235,7 +2235,7 @@ void CGItemExpendable::UsePetItem(CMsg* pMsg, WORD* pwResult, DWORD dwArg3)
             *pwResult = 3;
             return;
         }
-        if (GObjChar_IsSilkPet((CGObjChar*)pTarget) == 1)
+        if (GObj_Cast((CGObjChar*)pTarget)->IsSilkPet() == 1)
         {
             *pwResult = 3;
             return;
@@ -2587,7 +2587,7 @@ void CGItemExpendable::UseSiegeSkillOnStruct(CMsg* pMsg, WORD* pwResult, DWORD d
         *pwResult = 2;
         return;
     }
-    CGuildMember* pMember = GObjPC_GetGuild(pPC)->FindMember(GObjPC_GetCharID(pPC));
+    CGuildMember* pMember = GObjPC_GetGuild(pPC)->FindMember(pPC->GetCharID());
     if (!pMember)
         BSAssertFail();
     if (!(pMember->GetSiegeAuthority() & *(const BYTE*)&pRef->Params[4].Param))
@@ -2644,7 +2644,7 @@ CDateTime* CGItemExpendable::GetRentExtension(CGObj* pCOSObj, CGItem* pItem, int
 WORD CGItemExpendable::CheckRentTime(CGObj* pCOSObj, CGItem* pItem, const RefObjItem* pRef)
 {
     WORD wTypeID;
-    if (!GObjChar_IsSilkPet((CGObjChar*)pCOSObj) ||
+    if (!GObj_Cast((CGObjChar*)pCOSObj)->IsSilkPet() ||
         !CGItemExpendable::Is3_3_13_15(*pItem->GetTID(&wTypeID)) || !(pRef->Params[5].Param & 2))
     {
         return 3;
@@ -2695,7 +2695,7 @@ WORD CGItemExpendable::CheckDataStreams(CGObj* pTarget)
             }
             else
             {
-                if (!GObjChar_IsSilkPet((CGObjChar*)pTarget))
+                if (!GObj_Cast((CGObjChar*)pTarget)->IsSilkPet())
                 {
                     BSAssertFail();
                     return 2;
@@ -2745,7 +2745,7 @@ WORD CGItemExpendable::CheckDataStreams(CGObj* pTarget)
                 return 0x1894;
             if (!GObjChar_CanTakeSkill(*(const DWORD*)((const BYTE*)pSkill + 4), pTarget))
                 return 2;
-            if (GObjChar_IsSilkPet((CGObjChar*)pTarget))
+            if (GObj_Cast((CGObjChar*)pTarget)->IsSilkPet())
             {
                 WORD wResult = CGItemExpendable::CheckRentTime(pTarget, this, pRef);
                 if (wResult != 1)
@@ -3161,16 +3161,16 @@ WORD CGItemExpendable::UseReturnScroll(CMsg* pMsg, CGObjPC* pPC, int nParam0, in
 {
     GOBJ_POSITION pos;
     CGameWorldMgr* pMgr = GetSingleton_CGameWorldMgr();
-    if (!pMgr->CanReturnTo(GObjPC_GetPosition(pPC, &pos)->wGameWorldID))
+    if (!pMgr->CanReturnTo(GObj_Cast(pPC)->GetWorldID(&pos)->wGameWorldID))
         return 6389;
     pMgr = GetSingleton_CGameWorldMgr();
-    if (pMgr->Sub5F6C90(*(const DWORD*)GObjPC_GetPosition(pPC, &pos)))
+    if (pMgr->Sub5F6C90(*(const DWORD*)GObj_Cast(pPC)->GetWorldID(&pos)))
         return 6266;
-    if (GObjPC_QB_IsBlocked(pPC, 0x20000))
+    if (GObj_Cast(pPC)->QB_IsBlocked(0x20000))
         return 6239;
-    if (GObjPC_GetTeleportState(pPC))
+    if (GObj_Cast(pPC)->GetTeleportState())
         return 6237;
-    if (GObjPC_StateBlock(pPC)[0x0C] == 2)
+    if (pPC->StateBlock()[0x0C] == 2)
         return 6261;
     if (GObj_Cast(pPC)->IHaveCart())
         return 6238;
@@ -3203,7 +3203,7 @@ WORD CGItemExpendable::UseReturnScroll(CMsg* pMsg, CGObjPC* pPC, int nParam0, in
             BSAssertFail();
             return 2;
         }
-        if (!pTeleport->IsLevelInRange(GObjPC_GetLevel(pPC)))
+        if (!pTeleport->IsLevelInRange(GObj_Cast(pPC)->GetLevel()))
             return 6397;
         wWorldID = pTeleport->WorldID;
         break;
@@ -3226,7 +3226,7 @@ WORD CGItemExpendable::UseReturnScroll(CMsg* pMsg, CGObjPC* pPC, int nParam0, in
     }
 
     GObjChar_Slot300((CGObjChar*)pPC, pPC->PrepareWorldEntry(), 1);
-    GObjChar_4E0B50((CGObjChar*)pPC, (DWORD)pTeleport, (BYTE)((nParam1 == 0) + 1), 3,
+    ((CGObjChar*)pPC)->4E0B50((DWORD)pTeleport, (BYTE)((nParam1 == 0) + 1), 3,
                     (float)(DWORD)nParam0, byKind);
     GetSingleton_CLogBuilder()->LogChar(NULL, pPC, 11, 4, byKind);
     return 1;
@@ -3236,21 +3236,21 @@ WORD CGItemExpendable::UseReturnScroll(CMsg* pMsg, CGObjPC* pPC, int nParam0, in
 WORD CGItemExpendable::UseResurrectScroll(CGObjPC* pPC, int nParam0, int nParam1,
                                           const std::string* pDesc2, const std::string* pDesc3)
 {
-    if (GObjPC_QB_IsBlocked(pPC, 0x20000))
+    if (GObj_Cast(pPC)->QB_IsBlocked(0x20000))
         return 6239;
-    if (GObjPC_GetTeleportState(pPC))
+    if (GObj_Cast(pPC)->GetTeleportState())
         return 6237;
-    if (GObjPC_StateBlock(pPC)[0x0C] == 2)
+    if (pPC->StateBlock()[0x0C] == 2)
         return 6261;
     GOBJ_POSITION pos;
     if (GetSingleton_CSiegeFortressMgr()->IsSiegeRunning() == 1)
     {
-        WORD wWorldID = GObjPC_GetPosition(pPC, &pos)->wGameWorldID;
+        WORD wWorldID = GObj_Cast(pPC)->GetWorldID(&pos)->wGameWorldID;
         if (GetSingleton_CGameWorldMgr()->IsSiegeWorld(wWorldID) == 1)
             return 6379;
     }
     CGameWorldMgr* pMgr = GetSingleton_CGameWorldMgr();
-    if (pMgr->Sub5F6C90(*(const DWORD*)GObjPC_GetPosition(pPC, &pos)))
+    if (pMgr->Sub5F6C90(*(const DWORD*)GObj_Cast(pPC)->GetWorldID(&pos)))
         return 6266;
 
     BYTE byState = (BYTE)((nParam1 == 0) + 1);
@@ -3285,7 +3285,7 @@ WORD CGItemExpendable::UseResurrectScroll(CGObjPC* pPC, int nParam0, int nParam1
     }
     GObj_Cast(pPC)->SaveCurPosAsLastTelPosition();
     GObjChar_Slot300((CGObjChar*)pPC, pPC->PrepareWorldEntry(), 1);
-    GObjChar_4E0B50((CGObjChar*)pPC, dwTeleport, byState, 3, (float)(DWORD)nParam0,
+    ((CGObjChar*)pPC)->4E0B50(dwTeleport, byState, 3, (float)(DWORD)nParam0,
                     dwThiefDen);
     return 1;
 }
@@ -3309,7 +3309,7 @@ WORD CGItemExpendable::UseHwanItem(CGObjChar* pPC, BYTE byValue)
     if (wResult == 1)
     {
         GObjChar_Slot300(pPC, ((CGObjPC*)pPC)->PrepareWorldEntry(), 1);
-        GObjPC_4E4D00(pPC, byValue, 0);
+        static_cast<CGObjPC*>(pPC)->4E4D00(byValue, 0);
     }
     return wResult;
 }
@@ -3405,7 +3405,7 @@ void __stdcall CGItemExpendable::EnterInstanceWorld(CGItem* pItem, CGObjChar* pP
     }
     if ((BYTE)pRef->Params[5].Param == 7)
     {
-        const BYTE* pParty = GObjPC_GetParty(pPC);
+        const BYTE* pParty = static_cast<CGObjPC*>(pPC)->GetParty();
         if (!pParty || GObj_Cast(pPC)->GetJID() != *(const DWORD*)(pParty + 0x0C))
         {
             *pwResult = 6223;

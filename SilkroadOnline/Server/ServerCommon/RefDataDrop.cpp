@@ -6,6 +6,7 @@
 #include "ServerCommon/InstanceRecords.h"
 #include "ServerCommon/RefDataObj.h"
 #include "ServerFramework/ServerDataExtern.h"
+#include "ServerCommon/RefInstanceGenerator.h"
 
 // TID1 3 (item), not a cash item (bit 1).
 static BOOL RefDrop_IsItem(WORD wTypeID)
@@ -174,19 +175,21 @@ static int RefDrop_AddDropClassSel(CReferenceData* pData, CRefRow& row, unsigned
     return RefDrop_InsertUnique(map, pRow, dwKey);
 }
 
-int RefData_BuildDropGold(CReferenceData* pData, RefTableEntry* pTable, unsigned int nSlot)
+int CRefInstanceGenerator::BuildDropGold(RefTableEntry* pTable, unsigned int nSlot)
 {
+    CReferenceData* pData = this;
     return RefDrop_BuildRows<RefDrop_AddDropGold>(pData, pTable, nSlot);
 }
 
-int RefData_BuildDropOptLevelSel(CReferenceData* pData, RefTableEntry* pTable,
-                                 unsigned int nSlot)
+int CRefInstanceGenerator::BuildDropOptLevelSel(RefTableEntry* pTable, unsigned int nSlot)
 {
+    CReferenceData* pData = this;
     return RefDrop_BuildRows<RefDrop_AddDropOptLevelSel>(pData, pTable, nSlot);
 }
 
-int RefData_BuildDropClassSel(CReferenceData* pData, RefTableEntry* pTable, unsigned int nSlot)
+int CRefInstanceGenerator::BuildDropClassSel(RefTableEntry* pTable, unsigned int nSlot)
 {
+    CReferenceData* pData = this;
     return RefDrop_BuildRows<RefDrop_AddDropClassSel>(pData, pTable, nSlot);
 }
 
@@ -306,8 +309,9 @@ static int RefDrop_GetDropClass(const RefObjCommonRow* pItem)
 // CRefInstanceGenerator::BuildDropClassTables (0x51a050): sizes the 22 drop classes (2 groups
 // of 11), then adds every _RefDropItemAssign row to the class of its item in the first group
 // whose bit the row has. Always TRUE.
-int RefData_BuildDropClassTables(CReferenceData* pData, RefTableEntry* pTable, unsigned int)
+int CRefInstanceGenerator::BuildDropClassTables(RefTableEntry* pTable, unsigned int)
 {
+    CReferenceData* pData = this;
     RefMagicOptTables& tables = pData->m_MagicOpt;
     for (int nGroup = 0; nGroup < REF_DROP_GROUP_COUNT; ++nGroup)
     {
@@ -424,16 +428,16 @@ static int RefDrop_LoadDropItemGroup(CReferenceData* pData, CRefRow& row, unsign
     return 1;
 }
 
-int RefData_BuildDropItemGroup(CReferenceData* pData, RefTableEntry* pTable, unsigned int nSlot)
+int CRefInstanceGenerator::BuildDropItemGroup(RefTableEntry* pTable, unsigned int nSlot)
 {
+    CReferenceData* pData = this;
     return RefDrop_BuildRows<RefDrop_LoadDropItemGroup>(pData, pTable, nSlot);
 }
 
-BOOL RefData_GetDropItemGroup(CReferenceData* pData, DWORD dwGroupID,
-                              std::vector<RefDropItemGroupRow*>& vecRow)
+BOOL CReferenceData::GetDropItemGroup(DWORD dwGroupID, std::vector<RefDropItemGroupRow*>& vecRow)
 {
-    CReferenceData::RefDropItemGroupMap::iterator it = pData->m_mapDropItemGroup.find(dwGroupID);
-    if (it == pData->m_mapDropItemGroup.end())
+    CReferenceData::RefDropItemGroupMap::iterator it = m_mapDropItemGroup.find(dwGroupID);
+    if (it == m_mapDropItemGroup.end())
         return FALSE;
     vecRow = it->second;
     return TRUE;
@@ -513,8 +517,7 @@ static DWORD RefMonsterAssignedItemDrop_Read(CRefRow& row, RefMonsterAssignedIte
         e.pRentItem = NULL;
         return r.RefMonsterID;
     }
-    RefRentItem* pRent = RefData_FindRentItem(CReferenceData::GetInstance(),
-                                              strRentCodeName.c_str());
+    RefRentItem* pRent = CReferenceData::GetInstance()->FindRentItem(strRentCodeName.c_str());
     if (!pRent)
     {
         BSMessageBoxPrintf("Can't find RentTime(%s) within _RefRentItem", strRentCodeName.c_str());
@@ -550,9 +553,9 @@ static int RefDrop_LoadMonsterAssignedItemDrop(CReferenceData*, CRefRow& row, un
     return 1;
 }
 
-int RefData_BuildMonsterAssignedItemDrop(CReferenceData* pData, RefTableEntry* pTable,
-                                         unsigned int nSlot)
+int CRefInstanceGenerator::BuildMonsterAssignedItemDrop(RefTableEntry* pTable, unsigned int nSlot)
 {
+    CReferenceData* pData = this;
     return RefDrop_BuildRows<RefDrop_LoadMonsterAssignedItemDrop>(pData, pTable, nSlot);
 }
 
@@ -584,7 +587,7 @@ static DWORD RefMonsterAssignedItemRndDrop_Read(CRefRow& row, RefMonsterAssigned
         return 0;
     }
     std::vector<RefDropItemGroupRow*> vecGroup;
-    if (!RefData_GetDropItemGroup(CReferenceData::GetInstance(), e.ItemGroupID, vecGroup))
+    if (!CReferenceData::GetInstance()->GetDropItemGroup(e.ItemGroupID, vecGroup))
     {
         BSMessageBoxPrintf("Can't find ItemGroupID(%d) within _RefMonster_AssignedItemRndDrop "
                            "Table", e.ItemGroupID);
@@ -614,9 +617,10 @@ static int RefDrop_LoadMonsterAssignedItemRndDrop(CReferenceData* pData, CRefRow
     return 1;
 }
 
-int RefData_BuildMonsterAssignedItemRndDrop(CReferenceData* pData, RefTableEntry* pTable,
-                                            unsigned int nSlot)
+int CRefInstanceGenerator::BuildMonsterAssignedItemRndDrop(RefTableEntry* pTable,
+                                                           unsigned int nSlot)
 {
+    CReferenceData* pData = this;
     return RefDrop_BuildRows<RefDrop_LoadMonsterAssignedItemRndDrop>(pData, pTable, nSlot);
 }
 
@@ -664,8 +668,9 @@ static int RefDrop_LoadCustomizingReservedItemDrop(CReferenceData*, CRefRow& row
     return 0;
 }
 
-int RefData_BuildCustomizingReservedItemDrop(CReferenceData* pData, RefTableEntry* pTable,
-                                             unsigned int nSlot)
+int CRefInstanceGenerator::BuildCustomizingReservedItemDrop(RefTableEntry* pTable,
+                                                            unsigned int nSlot)
 {
+    CReferenceData* pData = this;
     return RefDrop_BuildRows<RefDrop_LoadCustomizingReservedItemDrop>(pData, pTable, nSlot);
 }

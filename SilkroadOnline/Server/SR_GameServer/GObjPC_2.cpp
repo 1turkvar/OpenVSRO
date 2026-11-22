@@ -527,7 +527,7 @@ int CGObjPC::SelectObject(CGObjChar* pObj)
     BYTE byState = m_pLifeState[6];
     if (byState && (byState != 1 || !m_dwTradeID))
         return RefuseSelect(this, SELECT_ERR_TARGET);
-    void* pForced = GObjChar_GetForcedTarget(this);
+    void* pForced = GetForcedTarget();
     if (pForced && ForcedTarget_GetTargetID(pForced) != pObj->GetGameID())
         return RefuseSelect(this, SELECT_ERR_TARGET);
     if (m_AbnormalStatus.m_dwMask & (1 << SELECT_BLOCKING_STATUS))
@@ -1455,7 +1455,7 @@ int CGObjChar::IsEnemyDefault(DWORD dwArg1)
     if (!(m_AbnormalStatus.m_dwMask & 0x200) || !m_AbnormalStatus.m_aStatus[9].byActive ||
         pTarget->m_dwGameID != m_AbnormalStatus.m_aStatus[9].dwCasterID)
     {
-        void* pForced = GObjChar_GetForcedTarget(this);
+        void* pForced = GetForcedTarget();
         if (!pForced || ForcedTarget_GetTargetID(pForced) == pTarget->m_dwGameID)
             return 1;
     }

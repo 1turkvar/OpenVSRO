@@ -26,6 +26,7 @@
 #include "SR_GameServer/MainProcess.h"
 #include "SR_GameServer/TradeMgr.h"
 #include "SR_GameServer/Transaction.h"
+#include "SR_GameServer/GObjChar.h"
 
 // ---------------------------------------------------------------------------------------------
 // CFMarketManager
@@ -45,7 +46,7 @@ WORD CFMarketManager::Open(CGObjPC* pOwner, CMsg* pMsg, CFleaMarket** ppMarket)
 {
     if (!pOwner)
         BSAssertFail();
-    if (m_mapMarket.find(GObjChar_GetObjectID((CGObjChar*)pOwner)) != m_mapMarket.end())
+    if (m_mapMarket.find(((CGObjChar*)pOwner)->GetObjectID()) != m_mapMarket.end())
         return 0x3C14;
     if (*ppMarket)
         BSAssertFail();
@@ -59,7 +60,7 @@ WORD CFMarketManager::Open(CGObjPC* pOwner, CMsg* pMsg, CFleaMarket** ppMarket)
         m_Pool.Free(*ppMarket);
         return wResult;
     }
-    m_mapMarket.insert(MarketMap::value_type(GObjChar_GetObjectID((CGObjChar*)pOwner),
+    m_mapMarket.insert(MarketMap::value_type(((CGObjChar*)pOwner)->GetObjectID(),
                                              *ppMarket));
     return 1;
 }

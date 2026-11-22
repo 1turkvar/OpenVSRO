@@ -255,7 +255,7 @@ int GObjServiceSet_Sub655BE0(GOBJ_SERVICE_SET* pSet, int nArg1, int nArg2, int n
 
 class CGObjChar;
 
-// sub_4E4D00: GObjPC_4E4D00 (GItemExpendableUse.h). sub_4A56C0 (the status block +0xD30):
+// sub_4E4D00: CGObjPC::4E4D00 (GItemExpendableUse.h). sub_4A56C0 (the status block +0xD30):
 // CGCharAbnormalStatusMgr::CureStatus (GCharAbnormalStatusMgr.h).
 
 inline BYTE* GObjPC_GetStatusBlock(CGObjPC* pPC)                    // +0xD30
@@ -303,7 +303,7 @@ BOOL Guild_Sub5C5730(CGuildCommon* pGuild);
 // CGuildMember::GetSiegeAuthority (member in eax; GS74).
 class CGuildMember;
 
-// CGObjPC slot 360, +0xC0C (GObjPC_IsCasting, GObjPC_GetC0C), sub_4EB2C0 CGObjPC::CanSummonCOS:
+// CGObjPC slot 360, +0xC0C (GObjPC_IsCasting, CGObjPC::GetC0C), sub_4EB2C0 CGObjPC::CanSummonCOS:
 // GItemCOSSummoner.h. sub_4959D0 CGObjPC::IsInFreeBattleTeam, slot 336: GItemEquip.h.
 
 // sub_44B4B0 (TypeID pointer): the TypeID of a summonable COS.
@@ -330,7 +330,7 @@ struct RefSiegeFortress;
 
 // sub_4B16A0 (GS26): CGObjChar::ReadChatText (GObjChar.h).
 
-// sub_4F0A00 (GS36): GObjPC_4F0A00 (FleaMarket.h).
+// sub_4F0A00 (GS36): CGObjPC::4F0A00 (FleaMarket.h).
 
 // sub_59F020 (ecx and the second argument: the object +0xC20 of the player; GS63): ends the
 // skill state of the block +0xA30.
@@ -385,7 +385,7 @@ int GServiceItem_Slot28(CGServiceItem* pItem);
 DWORD GServiceItem_GetRemain(int nEndTime, int nNow);
 
 // Provided by GS35 .. GS41 (CGObjChar / CGObjPC) for slot 327.
-// CGObjChar slot 270 (+0x438); slot 271 (+0x43C): GObjChar_IsSilkPet (AQGameJobs.h).
+// CGObjChar slot 270 (+0x438); slot 271 (+0x43C): CGObjChar::IsSilkPet (AQGameJobs.h).
 int GObjChar_Slot270(CGObj* pObj);
 
 // sub_4FC0C0 (the COS list +0x1CE8): CGObjPC_COSManager::FindCOS.
@@ -452,10 +452,6 @@ namespace Quest { class CQuestManager; }
 // CGObjPC slot 374 (+0x5D8), the timed job manager: GObjPC_GetServiceSet (OpenMarket.h).
 
 // CGItem slot 319 (+0x4FC, CGItem::vf319 0x48F6D0): CGItem::GetSerial, GItem.h.
-
-// sub_4E4D00 (player in eax, value in esi, argument pushed; GObjPC_Exp.cpp): the Hwan count
-// (RemainHwanCount) offset by the signed value.
-void GObjPC_4E4D00(CGObjChar* pPC, int nValue, int nArg);
 
 // sub_5F7440 (player in ecx, manager in edx): creates the instance world of the parameters and
 // moves the player in; 1 on success, 7 when the world is full.

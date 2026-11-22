@@ -250,13 +250,6 @@ struct STORAGE_UPDATE;
 // (0x4B2450 .. 0x4B2AB0): moving inside a storage, a free slot for an item, the pick up and the
 // drop of an item. The results are the error codes of the storage packets (1: done).
 
-// The inventory of a player (CGObjPC +0x1C10); its first 13 slots are the equipment when the
-// storage type is 0.
-inline CGStorage* GObjPC_GetInventoryStorage(CGObjPC* pPC)
-{
-    return (CGStorage*)((BYTE*)pPC + 0x1C10);
-}
-
 // sub_4B2450 (update in edi, storage pushed; sub_523860, sub_523EC0, sub_5248A0, sub_526F20):
 // moves the count of the update from slot +3 to slot +4: a move into an empty slot, a split, a
 // merge into a stack of the same item or a swap (+1 the kind: 0 move, 1 merge, 2 split, 3

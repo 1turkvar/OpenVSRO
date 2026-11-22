@@ -51,27 +51,9 @@ typedef std::map<DWORD, RefRankingContribution*> RefRankingContributionMap;
 // ---------------------------------------------------------------------------------------------
 // Lookups (NULL when there is no such row)
 
-// CRefInstanceGenerator::FindQuestReward (0x49e340).
-RefQuestReward* RefData_FindQuestReward(CReferenceData* pData, DWORD dwQuestID);
-// CRefInstanceGenerator::FindEventReward (0x49e150).
-RefEventRewardRow* RefData_FindEventReward(CReferenceData* pData, DWORD dwID);
-
 // ---------------------------------------------------------------------------------------------
 // Builders (the PFN_REF_BUILD entries of their slots)
 
-// Slot 0x38 (RefData_BuildRefHive 0x4cf4f0): the hives by HiveID.
-int RefData_BuildHive(CReferenceData* pData, RefTableEntry* pTable, unsigned int nSlot);
-// Slot 0x3A (RefData_BuildRefTactics 0x4cf480): the tactics by TacticsID.
-int RefData_BuildTactics(CReferenceData* pData, RefTableEntry* pTable, unsigned int nSlot);
-// Slot 0x3B (CRefInstanceGenerator::LoadNest 0x4a9e80): the nests by NestID, each appended to
-// the nests of its hive.
-int RefData_LoadNest(CReferenceData* pData, RefTableEntry* pTable, unsigned int nSlot);
-// Slots 0x40 / 0x42 / 0x44 (CRefInstanceGenerator::LoadRankingActivity 0x4a9f80) and 0x41 /
-// 0x43 / 0x45 (LoadRankingContribution 0x4aa010): the rows of the trader, robber and hunter
-// tables are written into the ranking packet of their type (CReferenceData+0x990).
-int RefData_LoadRankingActivity(CReferenceData* pData, RefTableEntry* pTable, unsigned int nSlot);
-int RefData_LoadRankingContribution(CReferenceData* pData, RefTableEntry* pTable,
-                                    unsigned int nSlot);
 // CRefInstanceGenerator::BuildRankingActivityTable (0x4a9240) / BuildRankingContributionTable
 // (0x4a9550): the packet of a type (1..3) is rewritten: the row count (BYTE), then per rank the
 // rank, the name (WORD length + characters) and the other columns. A packet that overflows
@@ -80,16 +62,4 @@ int RefData_BuildRankingActivityTable(RefRankingPackets& packets, BYTE byType,
                                       const RefRankingActivityMap& mapRow);
 int RefData_BuildRankingContributionTable(RefRankingPackets& packets, BYTE byType,
                                           const RefRankingContributionMap& mapRow);
-// Slot 0x65 (RefData_BuildRefQuestRewardItems 0x4d07f0): quest ID -> group BYTE -> the items.
-int RefData_BuildQuestRewardItems(CReferenceData* pData, RefTableEntry* pTable,
-                                  unsigned int nSlot);
-// Slot 0x66 (RefData_BuildRefEventReward 0x4d0860): the event rewards by ID.
-int RefData_BuildEventReward(CReferenceData* pData, RefTableEntry* pTable, unsigned int nSlot);
-// Slot 0x67 (RefData_BuildRefEventRewardItems 0x4d08d0): event reward ID -> item -> row.
-int RefData_BuildEventRewardItems(CReferenceData* pData, RefTableEntry* pTable,
-                                  unsigned int nSlot);
 
-// CRefInstanceGenerator::BuildEventItemList (0x4ab0a0, part of PostProcessObjCommon): the event
-// equipment of the objects by item class band, country 0 into +0x9CC, country 2 into +0x9D8 /
-// +0x9E4 / +0x9F0 by the item class within its band.
-void RefData_BuildEventItemList(CReferenceData* pData);

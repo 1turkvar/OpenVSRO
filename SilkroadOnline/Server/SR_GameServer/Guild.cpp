@@ -11,7 +11,7 @@
 #include "Common/Framework/MassiveMsg.h"     // g_pBSNet
 #include "SR_GameServer/GameServerExtern.h"    // CMainProcess::SendToShardManager
 #include "ServerFramework/ServerDataExtern.h"   // LogPrintf
-#include "SR_GameServer/InstanceItem.h"         // GObjPC_GetRecord
+#include "SR_GameServer/InstanceItem.h"         // CGObjPC::GetRecord
 #include "SR_GameServer/FleaMarket.h"          // CGObj::SendToRegion
 #include "SR_GameServer/Game.h"                // CGame::FindPCByName
 #include "SR_GameServer/GameExtern.h"          // GetSingleton_CGuildManager
@@ -1305,7 +1305,7 @@ WORD CGuild::CheckLevelUpCost(CGObjPC* pPC, BYTE byLevel)
         BSAssertFail();
         return GUILD_ERROR_FAILED;
     }
-    __int64 nGold = GObjPC_GetRecord(pPC)->RemainGold;
+    __int64 nGold = pPC->GetRecord()->RemainGold;
     int nGP = pPC->Guild()->m_pRecord->GatheredSP;
     switch (byLevel)
     {

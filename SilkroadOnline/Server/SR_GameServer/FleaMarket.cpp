@@ -69,7 +69,7 @@ void LogAbuser(int nLine, CGObjPC* pPC)
 {
     LogFile_AppendTimestampedLine("InteractionAbuser.log", "%s, %s, %d, %s",
                                   "CFleaMarket::SellFMarketItem", s_szSourceFile, nLine,
-                                  GObjPC_GetName(pPC));
+                                  GObj_Cast(pPC)->GetCharName());
 }
 
 void WriteBYTE(CMsg* pMsg, BYTE byValue)
@@ -90,11 +90,11 @@ void WriteDWORD(CMsg* pMsg, DWORD dwValue)
 // The 0x30B7 notice of a visitor who entered (2) or left (1) to one participant.
 void SendParticipantNotice(CGObjPC* pTo, BYTE byKind, CGObjPC* pPC)
 {
-    CMsg* pMsg = GObjPC_AllocClientMsg(pTo, 0x30B7);
-    DWORD dwID = GObjChar_GetObjectID((CGObjChar*)pPC);
+    CMsg* pMsg = pTo->AllocClientMsg(0x30B7);
+    DWORD dwID = ((CGObjChar*)pPC)->GetObjectID();
     WriteBYTE(pMsg, byKind);
     WriteDWORD(pMsg, dwID);
-    GObjPC_SendClientMsg(pTo, pMsg);
+    pTo->SendClientMsg(pMsg);
 }
 
 // The block of the item (slot 303, +4) has the flag 2 (+0x38).
@@ -248,9 +248,9 @@ WORD FMARKET_INFO::Open(CMsg* pMsg, CGObjPC* pOwner)
     *pMsg >> m_strTitle;
     if (!m_strTitle.size() || m_strTitle.size() > 0x40)
         return 0x3C09;
-    if (GObjPC_4F0A00(pOwner, 0) == 1)
+    if (pOwner->4F0A00(0) == 1)
     {
-        m_strTitle = GObjPC_GetName(pOwner);
+        m_strTitle = GObj_Cast(pOwner)->GetCharName();
         size_t nCount = g_vecFMarketTitleSuffix.size();
         const std::string& strSuffix = g_vecFMarketTitleSuffix[rand() % nCount];
         m_strTitle.append(strSuffix.c_str());
@@ -285,7 +285,7 @@ void FMARKET_INFO::Write(CMsg* pMsg, CGObjPC* pExclude)
     {
         CGObjPC* pPC = m_vecParticipant[i];
         if (pPC != pExclude)
-            WriteDWORD(pMsg, GObjChar_GetObjectID((CGObjChar*)pPC));
+            WriteDWORD(pMsg, ((CGObjChar*)pPC)->GetObjectID());
     }
 }
 
@@ -353,10 +353,10 @@ WORD CFleaMarket::Open(CGObjPC* pOwner, CMsg* pMsg)
     if (wResult != 1)
         return wResult;
 
-    m_dwOwnerID = GObjChar_GetObjectID((CGObjChar*)pOwner);
+    m_dwOwnerID = ((CGObjChar*)pOwner)->GetObjectID();
     CMsg* pNotice = GameMsg_Alloc(0x30B8);
-    DWORD dwValue = GObjPC_4F0F00(m_pOwner);
-    WriteDWORD(pNotice, GObjChar_GetObjectID((CGObjChar*)m_pOwner));
+    DWORD dwValue = m_pOwner->4F0F00();
+    WriteDWORD(pNotice, ((CGObjChar*)m_pOwner)->GetObjectID());
     *pNotice << m_Info.m_strTitle.c_str();
     WriteDWORD(pNotice, dwValue);
     CGObj::SendToRegion((CGObjChar*)m_pOwner, pNotice);
@@ -391,7 +391,7 @@ WORD CFleaMarket::SellFMarketItem(BYTE byIndex, CGObjPC* pBuyer)
         return 2;
     if (m_pOwner == pBuyer)
         return 5;
-    if (!m_pOwner->IsFMarketOwner() || GObjPC_StateBlock(pBuyer)[6] != 2)
+    if (!m_pOwner->IsFMarketOwner() || pBuyer->StateBlock()[6] != 2)
     {
         LogAbuser(408, m_pOwner);
         m_pOwner->Disconnect(4);
@@ -401,7 +401,7 @@ WORD CFleaMarket::SellFMarketItem(BYTE byIndex, CGObjPC* pBuyer)
     }
     if (!m_Info.m_byOpen)
         return 0x3C2E;
-    if (GObjPC_StateBlock(m_pOwner)[4] == 1 || m_Trade.dwStep == 5)
+    if (m_pOwner->StateBlock()[4] == 1 || m_Trade.dwStep == 5)
         return 2;
 
     FMARKET_INFO::ParticipantVector& vec = m_Info.m_vecParticipant;
@@ -413,16 +413,16 @@ WORD CFleaMarket::SellFMarketItem(BYTE byIndex, CGObjPC* pBuyer)
     if (!pSlot->pItem || pSlot->bySlot == 0xFF)
         return 0x3C10;
     WORD wCount = (WORD)pSlot->pItem->GetStockCount();
-    if (GObjPC_GetRecord(pBuyer)->RemainGold < pSlot->nPrice)
+    if (pBuyer->GetRecord()->RemainGold < pSlot->nPrice)
         return 0x3C11;
-    CPCInventory* pInventory = GObjPC_GetInventory(pBuyer);
+    CPCInventory* pInventory = pBuyer->GetInventory();
     if (!((CGStorage*)pInventory)->CountEmptySlot(13, -1))
         return 0x3C12;
     if (m_Trade.dwStep == 5 || m_Trade.dwContextID)
         return 0x3C2E;
 
-    GObjPC_BackupData(m_pOwner, 0x80, 0);
-    GObjPC_BackupData(pBuyer, 0x80, 0);
+    GObj_Cast(m_pOwner)->BackupData(0x80, 0);
+    GObj_Cast(pBuyer)->BackupData(0x80, 0);
     GObjPC_Slot426(m_pOwner);
     GObjPC_Slot426(pBuyer);
     m_Trade.Reset();
@@ -432,13 +432,13 @@ WORD CFleaMarket::SellFMarketItem(BYTE byIndex, CGObjPC* pBuyer)
     m_Trade.nContext = TRADE_CONTEXT_FMARKET_SELL;
     TRADE_SIDE& buyer = m_Trade.aSide[0];
     TRADE_SIDE& seller = m_Trade.aSide[1];
-    buyer.dwID = GObjChar_GetObjectID((CGObjChar*)pBuyer);
-    buyer.strName = GObjPC_GetName(pBuyer);
-    buyer.dwCharID = GObjPC_GetCharID(pBuyer);
-    seller.dwID = GObjChar_GetObjectID((CGObjChar*)m_pOwner);
-    seller.strName = GObjPC_GetName(m_pOwner);
-    seller.dwCharID = GObjPC_GetCharID(m_pOwner);
-    if (GObjPC_GetRecord(pBuyer)->RemainGold < pSlot->nPrice)
+    buyer.dwID = ((CGObjChar*)pBuyer)->GetObjectID();
+    buyer.strName = GObj_Cast(pBuyer)->GetCharName();
+    buyer.dwCharID = pBuyer->GetCharID();
+    seller.dwID = ((CGObjChar*)m_pOwner)->GetObjectID();
+    seller.strName = GObj_Cast(m_pOwner)->GetCharName();
+    seller.dwCharID = m_pOwner->GetCharID();
+    if (pBuyer->GetRecord()->RemainGold < pSlot->nPrice)
         BSAssertFail();
     seller.nGold = pSlot->nPrice;
     buyer.nGold = -pSlot->nPrice;
@@ -451,7 +451,7 @@ WORD CFleaMarket::SellFMarketItem(BYTE byIndex, CGObjPC* pBuyer)
     }
     pEntry->m_byDestSlot = ((CGStorage*)pInventory)->FindFirstEmptySlot(13);
     BYTE byItemIndex;
-    m_Trade.AddItem(GObjChar_GetObjectID((CGObjChar*)m_pOwner), pEntry, &byItemIndex);
+    m_Trade.AddItem(((CGObjChar*)m_pOwner)->GetObjectID(), pEntry, &byItemIndex);
     if (m_Trade.dwSlotIndex >= FMARKET_INFO::SLOT_COUNT)
         BSAssertFail();
 
@@ -506,12 +506,12 @@ void CFleaMarket::Close(WORD wReason)
     {
         CGObjPC* pPC = vec[i];
         if (pPC)
-            pPC->SetFMarket(NULL, GObjPC_StateBlock(pPC)[6] == 4);
+            pPC->SetFMarket(NULL, pPC->StateBlock()[6] == 4);
     }
     m_pOwner->SetField21D4(0);
 
     CMsg* pNotice = GameMsg_Alloc(0x30B9);
-    WriteDWORD(pNotice, GObjChar_GetObjectID((CGObjChar*)m_pOwner));
+    WriteDWORD(pNotice, ((CGObjChar*)m_pOwner)->GetObjectID());
     pNotice->WriteBytes(&wReason, 2);
     CGObj::SendToRegion((CGObjChar*)m_pOwner, pNotice);
 
@@ -535,7 +535,7 @@ WORD CFleaMarket::OnChangeRequest(CMsg* pReq, CMsg* pAns)
     BYTE byOp = pReq->ReadForwardOnly<BYTE>();
     if (byOp != 5 && byOp != 4 && byOp != 6 && m_Info.m_byOpen)
         return 0x3C2B;
-    if (GObjPC_StateBlock(m_pOwner)[4] == 1 || m_Trade.dwStep == 5)
+    if (m_pOwner->StateBlock()[4] == 1 || m_Trade.dwStep == 5)
         return 5;
 
     switch (byOp)
@@ -674,7 +674,7 @@ WORD CFleaMarket::OnChangeRequest(CMsg* pReq, CMsg* pAns)
                 return 0x3C09;
             m_Info.m_strTitle.assign(strTitle, 0, std::string::npos);
             CMsg* pNotice = GameMsg_Alloc(0x30BB);
-            WriteDWORD(pNotice, GObjChar_GetObjectID((CGObjChar*)m_pOwner));
+            WriteDWORD(pNotice, ((CGObjChar*)m_pOwner)->GetObjectID());
             *pNotice << strTitle.c_str();
             CGObj::SendToRegion((CGObjChar*)m_pOwner, pNotice);
             WriteBYTE(pAns, 1);
@@ -697,7 +697,7 @@ WORD CFleaMarket::CanEnter(CGObjPC* pPC)
 
 void CFleaMarket::WriteInfo(CMsg* pMsg, CGObjPC* pExclude)
 {
-    WriteDWORD(pMsg, GObjChar_GetObjectID((CGObjChar*)m_pOwner));
+    WriteDWORD(pMsg, ((CGObjChar*)m_pOwner)->GetObjectID());
     m_Info.Write(pMsg, pExclude);
 }
 
@@ -708,11 +708,11 @@ void CFleaMarket::OnSold()
     CGObjPC* pBuyer = (CGObjPC*)CGame::FindObjectByID(m_Trade.aSide[0].dwID);
     if (pBuyer)
     {
-        CMsg* pAnswer = GObjPC_AllocClientMsg(pBuyer, 0xB0B4);
+        CMsg* pAnswer = pBuyer->AllocClientMsg(0xB0B4);
         BYTE byIndex = (BYTE)m_Trade.dwSlotIndex;
         WriteBYTE(pAnswer, 1);
         WriteBYTE(pAnswer, byIndex);
-        GObjPC_SendClientMsg(pBuyer, pAnswer);
+        pBuyer->SendClientMsg(pAnswer);
 
         // The sold items are in the inventory of the buyer now.
         CGObjChar* pSeller = CGame::FindObjectByID(m_Trade.aSide[1].dwID);
@@ -720,7 +720,7 @@ void CFleaMarket::OnSold()
         for (TRADE_SIDE::ItemList::iterator it = list.begin(); it != list.end(); ++it)
         {
             trade_item* pEntry = *it;
-            CPCInventory* pInventory = GObjPC_GetInventory(pBuyer);
+            CPCInventory* pInventory = pBuyer->GetInventory();
             if (!pInventory)
                 BSAssertFail();
             CGItem* pItem = Storage_FindItemByDBID(pInventory, pEntry->m_nDBID);
@@ -731,9 +731,9 @@ void CFleaMarket::OnSold()
             }
             if (GObj_Cast(pItem)->IsQuest_n_EventItem())
             {
-                GObjChar_RaiseEvent2((CGObjChar*)pBuyer, 0x21, 0, pItem);
+                GObj_Cast((CGObjChar*)pBuyer)->RaiseEvent2(0x21, 0, pItem);
                 if (pSeller)
-                    GObjChar_RaiseEvent2(pSeller, 0x21, 0, pItem);
+                    GObj_Cast(pSeller)->RaiseEvent2(0x21, 0, pItem);
             }
         }
     }
@@ -746,11 +746,11 @@ void CFleaMarket::OnSold()
     WriteBYTE(pMsg, byIndex);
     if (pBuyer)
     {
-        if (GObjChar_GetJobState((CGObjChar*)pBuyer) == 4
-            || !GObjChar_GetJobState((CGObjChar*)pBuyer))
-            *pMsg << GObjPC_GetName(pBuyer);
+        if (GObj_Cast((CGObjChar*)pBuyer)->GetJobState() == 4
+            || !GObj_Cast((CGObjChar*)pBuyer)->GetJobState())
+            *pMsg << GObj_Cast(pBuyer)->GetCharName();
         else
-            *pMsg << GObjPC_GetName2(pBuyer);
+            *pMsg << pBuyer->GetName2();
     }
     else
     {
@@ -770,9 +770,9 @@ void CFleaMarket::OnBought()
     CGObjPC* pBuyer = (CGObjPC*)CGame::FindObjectByID(m_Trade.aSide[0].dwID);
     if (pBuyer)
     {
-        CMsg* pAnswer = GObjPC_AllocClientMsg(pBuyer, 0xB463);
+        CMsg* pAnswer = pBuyer->AllocClientMsg(0xB463);
         WriteBYTE(pAnswer, 1);
-        GObjPC_SendClientMsg(pBuyer, pAnswer);
+        pBuyer->SendClientMsg(pAnswer);
 
         // The items of side 1 are in the inventory of side 0 now.
         CGObjChar* pSeller = CGame::FindObjectByID(m_Trade.aSide[1].dwID);
@@ -780,7 +780,7 @@ void CFleaMarket::OnBought()
         for (TRADE_SIDE::ItemList::iterator it = list.begin(); it != list.end(); ++it)
         {
             trade_item* pEntry = *it;
-            CPCInventory* pInventory = GObjPC_GetInventory(pBuyer);
+            CPCInventory* pInventory = pBuyer->GetInventory();
             if (!pInventory)
                 BSAssertFail();
             CGItem* pItem = Storage_FindItemByDBID(pInventory, pEntry->m_nDBID);
@@ -791,9 +791,9 @@ void CFleaMarket::OnBought()
             }
             if (GObj_Cast(pItem)->IsQuest_n_EventItem())
             {
-                GObjChar_RaiseEvent2((CGObjChar*)pBuyer, 0x21, 0, pItem);
+                GObj_Cast((CGObjChar*)pBuyer)->RaiseEvent2(0x21, 0, pItem);
                 if (pSeller)
-                    GObjChar_RaiseEvent2(pSeller, 0x21, 0, pItem);
+                    GObj_Cast(pSeller)->RaiseEvent2(0x21, 0, pItem);
             }
         }
     }
@@ -806,12 +806,12 @@ void CFleaMarket::OnBought()
             DWORD dwResult = 0;
             if (rand() % 1000 == 1 && pBuyer)
             {
-                GObjPC_CreateItemByCodeName(pBuyer, 0, "ITEM_ETC_WARENETWORK_EVENT", 1, &dwResult,
+                pBuyer->CreateItemByCodeName(0, "ITEM_ETC_WARENETWORK_EVENT", 1, &dwResult,
                                             5, 0, 0, 0, 0, 1, 0, 0);
             }
             if (rand() % 1000 == 1)
             {
-                GObjPC_CreateItemByCodeName(pSeller, 0, "ITEM_ETC_WARENETWORK_EVENT", 1,
+                pSeller->CreateItemByCodeName(0, "ITEM_ETC_WARENETWORK_EVENT", 1,
                                             &dwResult, 5, 0, 0, 0, 0, 1, 0, 0);
             }
         }
@@ -825,11 +825,11 @@ void CFleaMarket::OnBought()
     WriteBYTE(pMsg, byIndex);
     if (pBuyer)
     {
-        if (GObjChar_GetJobState((CGObjChar*)pBuyer) == 4
-            || !GObjChar_GetJobState((CGObjChar*)pBuyer))
-            *pMsg << GObjPC_GetName(pBuyer);
+        if (GObj_Cast((CGObjChar*)pBuyer)->GetJobState() == 4
+            || !GObj_Cast((CGObjChar*)pBuyer)->GetJobState())
+            *pMsg << GObj_Cast(pBuyer)->GetCharName();
         else
-            *pMsg << GObjPC_GetName2(pBuyer);
+            *pMsg << pBuyer->GetName2();
     }
     else
     {

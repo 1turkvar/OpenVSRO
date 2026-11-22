@@ -384,7 +384,7 @@ public:
     const DWORD* FindParam(DWORD dwParamID);
     // sub_5A0650 (__stdcall block, character, skill, amount): a heal ('H' skill, BYTE +0x166) by
     // the block's character: the members of the AI squad of the owner's game ID that are
-    // mercenaries / siege objects / monsters (GObjChar_589CC0) get event 2 from pChar with half
+    // mercenaries / siege objects / monsters (CGObjChar::589CC0) get event 2 from pChar with half
     // the amount (for a player pChar the block's link takes its share first). eax: 0 after the
     // squad, else the find result or the skill.
     INT_PTR OnHeal(CGObjChar* pChar, const CSkillData* pSkill, int nAmount);

@@ -138,7 +138,7 @@ float ClampPercent(float fRate)
 // The parameter of the character's table as a multiplier (0 leaves the value).
 float ApplyParamFactor(float fValue, CGObjChar* pChar, int nParam)
 {
-    float fFactor = GObjChar_GetParam(pChar, nParam);
+    float fFactor = GObj_Cast(pChar)->GetParam((WORD)nParam);
     if (fFactor != 0.0)
         fValue = (float)(fFactor * fValue);
     return fValue;
@@ -148,7 +148,7 @@ float ApplyCritical(float fValue, CGObjChar* pAttacker, BYTE byFlags, BOOL bDoub
 {
     float fCritical = 1.0f;
     if (byFlags & 0x04)
-        fCritical = (float)(GObjChar_GetParam(pAttacker, 0xBD) + 2.0);
+        fCritical = (float)(GObj_Cast(pAttacker)->GetParam((WORD)0xBD) + 2.0);
     if (bDouble && (byFlags & 0x02))
         fCritical = (float)(fCritical + fCritical);
     return (float)(fCritical * fValue);
@@ -207,7 +207,7 @@ void GetSkillGrade(const BYTE* pSkill, int* pnGrade)
 float CFormulae::GetMobAttackRate(CGObjChar* pChar) const
 {
     float fRate = 1.0f;
-    switch (GObjChar_GetMonsterType(pChar))
+    switch (GObj_Cast(pChar)->GetMonsterType())
     {
     case 0:
         break;
@@ -226,11 +226,11 @@ float CFormulae::GetMobAttackRate(CGObjChar* pChar) const
 // sub_40DB50
 float CFormulae::GetPhyAttackPoint(CGObjChar* pChar, BOOL bMax, const CSkillData* pSkill) const
 {
-    float fPoint = GObjChar_GetParam(pChar, (bMax != 0) + 13);
+    float fPoint = GObj_Cast(pChar)->GetParam((WORD)(bMax != 0) + 13);
     const SKILL_ATTACK* pAttack = SkillData_GetAttack(pSkill);
     if (pAttack && (pAttack->dwFlags & SKILL_ATTACK_PHYSICAL))
         fPoint = (float)((double)(bMax ? pAttack->dwMax : pAttack->dwMin) + fPoint);
-    if (GObjChar_IsMob(pChar))
+    if (pChar->IsMob())
         fPoint = (float)(GetMobAttackRate(pChar) * fPoint);
     return ClampAttackPoint(fPoint);
 }
@@ -239,12 +239,12 @@ float CFormulae::GetPhyAttackPoint(CGObjChar* pChar, BOOL bMax, const CSkillData
 // physical version keeps it.
 float CFormulae::GetMagAttackPoint(CGObjChar* pChar, BOOL bMax, const CSkillData* pSkill) const
 {
-    float fParam = GObjChar_GetParam(pChar, (bMax != 0) + 15);
+    float fParam = GObj_Cast(pChar)->GetParam((WORD)(bMax != 0) + 15);
     float fPoint = 0.0f;
     const SKILL_ATTACK* pAttack = SkillData_GetAttack(pSkill);
     if (pAttack && (pAttack->dwFlags & SKILL_ATTACK_MAGICAL))
         fPoint = (float)((double)(bMax ? pAttack->dwMax : pAttack->dwMin) + fParam + 0.0);
-    if (GObjChar_IsMob(pChar))
+    if (pChar->IsMob())
         fPoint = (float)(GetMobAttackRate(pChar) * fPoint);
     return ClampAttackPoint(fPoint);
 }
@@ -326,7 +326,7 @@ int CFormulae::CalcPhyDamage(const CSkillData* pSkill, CGObjChar* pTarget, BYTE 
                              const CSkillData* pTargetSkill) const
 {
     const SKILL_ATTACK* pAttack = SkillData_GetAttack(pSkill);
-    if (!pAttack || GObjChar_GetState(pAttacker) != 1 || GObjChar_GetState(pTarget) != 1
+    if (!pAttack || GObj_Cast(pAttacker)->GetLifeState() != 1 || GObj_Cast(pTarget)->GetLifeState() != 1
         || !(SkillData_GetAttack(pSkill)->dwFlags & SKILL_ATTACK_PHYSICAL))
         return 0;
 
@@ -345,9 +345,9 @@ int CFormulae::CalcPhyDamage(const CSkillData* pSkill, CGObjChar* pTarget, BYTE 
     }
     else
     {
-        float fDefence = GObjChar_GetParam(pTarget, 5);
+        float fDefence = GObj_Cast(pTarget)->GetParam((WORD)5);
         float fPowerCopy = fPower;
-        float fDefenceRate = (float)(GObjChar_GetParam(pTarget, 7) / 100.0);
+        float fDefenceRate = (float)(GObj_Cast(pTarget)->GetParam((WORD)7) / 100.0);
         fDamage = (float)(fPowerCopy / (fDefenceRate + 1.0) - fDefence);
     }
     if (fDamage < 0.0)
@@ -357,13 +357,13 @@ int CFormulae::CalcPhyDamage(const CSkillData* pSkill, CGObjChar* pTarget, BYTE 
     float fParamRate = 0.0f;
     fDamage = (float)((double)pAttack->dwPercent * fDamage / 100.0);
     if (pAttack->dwFlags & SKILL_ATTACK_RATE_A)
-        fParamRate = GObjChar_GetParam(pAttacker, 0x80);
+        fParamRate = GObj_Cast(pAttacker)->GetParam((WORD)0x80);
     else if (pAttack->dwFlags & SKILL_ATTACK_RATE_B)
-        fParamRate = GObjChar_GetParam(pAttacker, 0x81);
+        fParamRate = GObj_Cast(pAttacker)->GetParam((WORD)0x81);
 
     float fUnique = 0.0f;
-    if (GObjChar_IsMob(pTarget) && GObjChar_GetMobRarity(pTarget) == 3)
-        fUnique = (float)(GObjChar_GetParam(pAttacker, 0x103) / 100.0 * fDamage);
+    if (pTarget->IsMob() && pTarget->GetMobRarity() == 3)
+        fUnique = (float)(GObj_Cast(pAttacker)->GetParam((WORD)0x103) / 100.0 * fDamage);
 
     float fResist = GetResistRate(SkillData_GetAttack(pSkill)->dwFlags,
                                   SkillData_GetAttack(pTargetSkill)->dwFlags, pTarget);
@@ -374,8 +374,8 @@ int CFormulae::CalcPhyDamage(const CSkillData* pSkill, CGObjChar* pTarget, BYTE 
 
     fDamage = ApplyCritical(fDamage, pAttacker, byFlags, TRUE);
 
-    BYTE byAttackerLevel = GObjChar_GetLevel(pAttacker);
-    if (byAttackerLevel > GObjChar_GetLevel(pTarget))
+    BYTE byAttackerLevel = GObj_Cast(pAttacker)->GetLevel();
+    if (byAttackerLevel > GObj_Cast(pTarget)->GetLevel())
         fDamage = (float)((GetLevelAdvantage(pAttacker, pTarget) + 1.0) * fDamage);
 
     float fStrRate = GetStrRate(pAttacker);
@@ -396,7 +396,7 @@ int CFormulae::CalcMagDamage(const CSkillData* pSkill, CGObjChar* pTarget, BYTE 
                              const CSkillData* pTargetSkill) const
 {
     const SKILL_ATTACK* pAttack = SkillData_GetAttack(pSkill);
-    if (!pAttack || GObjChar_GetState(pAttacker) != 1 || GObjChar_GetState(pTarget) != 1
+    if (!pAttack || GObj_Cast(pAttacker)->GetLifeState() != 1 || GObj_Cast(pTarget)->GetLifeState() != 1
         || !(SkillData_GetAttack(pSkill)->dwFlags & SKILL_ATTACK_MAGICAL))
         return 0;
 
@@ -409,9 +409,9 @@ int CFormulae::CalcMagDamage(const CSkillData* pSkill, CGObjChar* pTarget, BYTE 
     }
     else
     {
-        float fDefence = GObjChar_GetParam(pTarget, 6);
+        float fDefence = GObj_Cast(pTarget)->GetParam((WORD)6);
         float fPowerCopy = fPower;
-        float fDefenceRate = (float)(GObjChar_GetParam(pTarget, 8) / 100.0);
+        float fDefenceRate = (float)(GObj_Cast(pTarget)->GetParam((WORD)8) / 100.0);
         fDamage = (float)(fPowerCopy / (fDefenceRate + 1.0) - fDefence);
     }
     if (fDamage < 0.0)
@@ -421,13 +421,13 @@ int CFormulae::CalcMagDamage(const CSkillData* pSkill, CGObjChar* pTarget, BYTE 
     float fParamRate = 0.0f;
     fDamage = (float)((double)pAttack->dwPercent * fDamage / 100.0);
     if (pAttack->dwFlags & SKILL_ATTACK_RATE_A)
-        fParamRate = GObjChar_GetParam(pAttacker, 0x82);
+        fParamRate = GObj_Cast(pAttacker)->GetParam((WORD)0x82);
     else if (pAttack->dwFlags & SKILL_ATTACK_RATE_B)
-        fParamRate = GObjChar_GetParam(pAttacker, 0x83);
+        fParamRate = GObj_Cast(pAttacker)->GetParam((WORD)0x83);
 
     float fUnique = 0.0f;
-    if (GObjChar_IsMob(pTarget) && GObjChar_GetMobRarity(pTarget) == 3)
-        fUnique = (float)(GObjChar_GetParam(pAttacker, 0x103) / 100.0 * fDamage);
+    if (pTarget->IsMob() && pTarget->GetMobRarity() == 3)
+        fUnique = (float)(GObj_Cast(pAttacker)->GetParam((WORD)0x103) / 100.0 * fDamage);
 
     float fResist = GetResistRate(SkillData_GetAttack(pSkill)->dwFlags,
                                   SkillData_GetAttack(pTargetSkill)->dwFlags, pTarget);
@@ -438,8 +438,8 @@ int CFormulae::CalcMagDamage(const CSkillData* pSkill, CGObjChar* pTarget, BYTE 
 
     fDamage = ApplyCritical(fDamage, pAttacker, byFlags, FALSE);
 
-    BYTE byAttackerLevel = GObjChar_GetLevel(pAttacker);
-    if (byAttackerLevel > GObjChar_GetLevel(pTarget))
+    BYTE byAttackerLevel = GObj_Cast(pAttacker)->GetLevel();
+    if (byAttackerLevel > GObj_Cast(pTarget)->GetLevel())
         fDamage = (float)((GetLevelAdvantage(pAttacker, pTarget) + 1.0) * fDamage);
 
     float fIntRate = GetIntRate(pAttacker);
@@ -463,8 +463,8 @@ int CFormulae::CalcPhyDamageToObject(const CSkillData* pSkill, CGObjChar* pAttac
                                      const FORMULA_DEFENCE* pDefence) const
 {
     BYTE byFlags = (BYTE)dwFlags;
-    if (!SkillData_GetAttack(pSkill) || GObjChar_GetState(pAttacker) != 1
-        || GObjChar_GetState(pTarget) != 1
+    if (!SkillData_GetAttack(pSkill) || GObj_Cast(pAttacker)->GetLifeState() != 1
+        || GObj_Cast(pTarget)->GetLifeState() != 1
         || !(SkillData_GetAttack(pSkill)->dwFlags & SKILL_ATTACK_PHYSICAL)
         || !(pDefence->dwFlags & SKILL_ATTACK_PHYSICAL))
         return 0;
@@ -494,9 +494,9 @@ int CFormulae::CalcPhyDamageToObject(const CSkillData* pSkill, CGObjChar* pAttac
     float fParamRate = 0.0f;
     fDamage = (float)((double)pAttack->dwPercent * fDamage / 100.0);
     if (pAttack->dwFlags & SKILL_ATTACK_RATE_A)
-        fParamRate = GObjChar_GetParam(pAttacker, 0x80);
+        fParamRate = GObj_Cast(pAttacker)->GetParam((WORD)0x80);
     else if (pAttack->dwFlags & SKILL_ATTACK_RATE_B)
-        fParamRate = GObjChar_GetParam(pAttacker, 0x81);
+        fParamRate = GObj_Cast(pAttacker)->GetParam((WORD)0x81);
     fDamage = (float)((fParamRate / 100.0 + 1.0) * fDamage);
 
     fDamage = (float)(GetStrRate(pAttacker) * fDamage);
@@ -519,8 +519,8 @@ int CFormulae::CalcMagDamageToObject(const CSkillData* pSkill, CGObjChar* pAttac
                                      const FORMULA_DEFENCE* pDefence) const
 {
     BYTE byFlags = (BYTE)dwFlags;
-    if (!SkillData_GetAttack(pSkill) || GObjChar_GetState(pAttacker) != 1
-        || GObjChar_GetState(pTarget) != 1
+    if (!SkillData_GetAttack(pSkill) || GObj_Cast(pAttacker)->GetLifeState() != 1
+        || GObj_Cast(pTarget)->GetLifeState() != 1
         || !(SkillData_GetAttack(pSkill)->dwFlags & SKILL_ATTACK_MAGICAL)
         || !(pDefence->dwFlags & SKILL_ATTACK_MAGICAL))
         return 0;
@@ -544,9 +544,9 @@ int CFormulae::CalcMagDamageToObject(const CSkillData* pSkill, CGObjChar* pAttac
     float fParamRate = 0.0f;
     fDamage = (float)((double)pAttack->dwPercent * fDamage / 100.0);
     if (pAttack->dwFlags & SKILL_ATTACK_RATE_A)
-        fParamRate = GObjChar_GetParam(pAttacker, 0x82);
+        fParamRate = GObj_Cast(pAttacker)->GetParam((WORD)0x82);
     else if (pAttack->dwFlags & SKILL_ATTACK_RATE_B)
-        fParamRate = GObjChar_GetParam(pAttacker, 0x83);
+        fParamRate = GObj_Cast(pAttacker)->GetParam((WORD)0x83);
     fDamage = (float)((fParamRate / 100.0 + 1.0) * fDamage);
 
     fDamage = (float)(GetIntRate(pAttacker) * fDamage);
@@ -571,14 +571,14 @@ int CFormulae::CalcMagDamageToObject(const CSkillData* pSkill, CGObjChar* pAttac
 int CFormulae::CalcPhyFixedDamage(CGObjChar* pTarget, CGObjChar* pAttacker,
                                   const FORMULA_FIXED_DAMAGE* pDamage, BYTE byBonus) const
 {
-    if (!pDamage->dwPhysical || GObjChar_GetState(pAttacker) != 1
-        || GObjChar_GetState(pTarget) != 1)
+    if (!pDamage->dwPhysical || GObj_Cast(pAttacker)->GetLifeState() != 1
+        || GObj_Cast(pTarget)->GetLifeState() != 1)
         return 0;
 
     float fPower = (float)(((double)byBonus / 100.0 + 1.0) * (double)pDamage->dwPhysical);
-    float fDefence = GObjChar_GetParam(pTarget, 5);
+    float fDefence = GObj_Cast(pTarget)->GetParam((WORD)5);
     double dPower = fPower;
-    float fDefenceRate = (float)(GObjChar_GetParam(pTarget, 7) / 100.0);
+    float fDefenceRate = (float)(GObj_Cast(pTarget)->GetParam((WORD)7) / 100.0);
     float fDamage = (float)(dPower / (fDefenceRate + 1.0) - fDefence);
     if (0.0 > fDamage)
         fDamage = 0.0f;
@@ -605,14 +605,14 @@ int CFormulae::CalcPhyFixedDamage(CGObjChar* pTarget, CGObjChar* pAttacker,
 int CFormulae::CalcMagFixedDamage(CGObjChar* pTarget, CGObjChar* pAttacker,
                                   const FORMULA_FIXED_DAMAGE* pDamage, BYTE byBonus) const
 {
-    if (!pDamage->dwMagical || GObjChar_GetState(pAttacker) != 1
-        || GObjChar_GetState(pTarget) != 1)
+    if (!pDamage->dwMagical || GObj_Cast(pAttacker)->GetLifeState() != 1
+        || GObj_Cast(pTarget)->GetLifeState() != 1)
         return 0;
 
     float fPower = (float)(((double)byBonus / 100.0 + 1.0) * (double)pDamage->dwMagical);
-    float fDefence = GObjChar_GetParam(pTarget, 6);
+    float fDefence = GObj_Cast(pTarget)->GetParam((WORD)6);
     double dPower = fPower;
-    float fDefenceRate = (float)(GObjChar_GetParam(pTarget, 8) / 100.0);
+    float fDefenceRate = (float)(GObj_Cast(pTarget)->GetParam((WORD)8) / 100.0);
     float fDamage = (float)(dPower / (fDefenceRate + 1.0) - fDefence);
     if (0.0 > fDamage)
         fDamage = 0.0f;
@@ -647,8 +647,8 @@ int CFormulae::CalcLevelReducedValue(const DWORD* pdwParamID, CGObjChar* pTarget
             nValue += pValue->dwValue;
     }
 
-    int nAttackerLevel = GObjChar_GetLevel(pAttacker);
-    int nDiff = GObjChar_GetLevel(pTarget) - nAttackerLevel;
+    int nAttackerLevel = GObj_Cast(pAttacker)->GetLevel();
+    int nDiff = GObj_Cast(pTarget)->GetLevel() - nAttackerLevel;
     if (nDiff <= 0)
         return nValue;
 
@@ -671,7 +671,7 @@ int CFormulae::CalcLevelReducedValue(const DWORD* pdwParamID, CGObjChar* pTarget
 // sub_40F6F0
 int CFormulae::GetMaxHPPercent(CGObjChar* pChar, const DWORD* pdwPercent) const
 {
-    return (int)((double)GObjChar_GetMaxHP(pChar) * ((double)*pdwPercent / 100.0));
+    return (int)((double)GObj_Cast(pChar)->GetMaxHP() * ((double)*pdwPercent / 100.0));
 }
 
 // sub_40F750
@@ -686,17 +686,17 @@ int CFormulae::CalcAbsorb(const CSkillData* pSkill, CGObjChar* pTarget, CGObjCha
     if (pdwWeapon)
         nValue += CalcWeaponMagValue(pAttacker, *pdwWeapon);
 
-    int nAttackerLevel = GObjChar_GetLevel(pAttacker);
-    int nDiff = GObjChar_GetLevel(pTarget) - nAttackerLevel;
+    int nAttackerLevel = GObj_Cast(pAttacker)->GetLevel();
+    int nDiff = GObj_Cast(pTarget)->GetLevel() - nAttackerLevel;
     int nReduced = nValue;
     if (nDiff > 0)
         nReduced = (int)((1.0 - nDiff * 2.5 / 100.0) * nValue);
     int nMin = (int)(nValue * (double)0.1f);
 
     int nResult;
-    if (nReduced > GObjChar_GetHP(pTarget) || nMin > GObjChar_GetHP(pTarget))
+    if (nReduced > pTarget->GetHP() || nMin > pTarget->GetHP())
     {
-        nResult = GObjChar_GetHP(pTarget);
+        nResult = pTarget->GetHP();
     }
     else
     {
@@ -711,16 +711,16 @@ int CFormulae::CalcAbsorb(const CSkillData* pSkill, CGObjChar* pTarget, CGObjCha
 // sub_40F890
 int CFormulae::RandomByLevel(CGObjChar* pChar) const
 {
-    int nMin = 5 * GObjChar_GetLevel(pChar);
-    int nMax = 10 * GObjChar_GetLevel(pChar);
+    int nMin = 5 * GObj_Cast(pChar)->GetLevel();
+    int nMax = 10 * GObj_Cast(pChar)->GetLevel();
     return rand() % (nMax - nMin) + nMin;
 }
 
 // sub_40F8D0
 int CFormulae::RandomParamRangeA(CGObjChar* pChar) const
 {
-    int nMin = (int)GObjChar_GetParam(pChar, 0xBF);
-    int nRange = (int)GObjChar_GetParam(pChar, 0xBE) - nMin;
+    int nMin = (int)GObj_Cast(pChar)->GetParam((WORD)0xBF);
+    int nRange = (int)GObj_Cast(pChar)->GetParam((WORD)0xBE) - nMin;
     // BUG(GS-040): an empty range (maximum = minimum) gives 0 instead of the minimum.
     if (nRange <= 0)
         return 0;
@@ -730,8 +730,8 @@ int CFormulae::RandomParamRangeA(CGObjChar* pChar) const
 // sub_40F930
 int CFormulae::RandomParamRangeB(CGObjChar* pChar) const
 {
-    int nMin = (int)GObjChar_GetParam(pChar, 0xC1);
-    int nRange = (int)GObjChar_GetParam(pChar, 0xC0) - nMin;
+    int nMin = (int)GObj_Cast(pChar)->GetParam((WORD)0xC1);
+    int nRange = (int)GObj_Cast(pChar)->GetParam((WORD)0xC0) - nMin;
     // BUG(GS-040): the same for the second range.
     if (nRange <= 0)
         return 0;
@@ -806,7 +806,7 @@ int CFormulae::CalcValueByType(CGObjChar* pChar, WORD wType) const
 BYTE CFormulae::CalcLevelShareRate(CGObjChar* pChar, DWORD dwA, DWORD dwB) const
 {
     double dTwice = (double)dwA + (double)dwA;
-    DWORD dwSum = GObjChar_GetLevel(pChar) + dwA;
+    DWORD dwSum = GObj_Cast(pChar)->GetLevel() + dwA;
     float fRate = (float)(dTwice / (double)dwSum * (double)dwB);
     if (fRate < 0.0)
         fRate = 0.0f;
@@ -818,8 +818,8 @@ BYTE CFormulae::CalcLevelShareRate(CGObjChar* pChar, DWORD dwA, DWORD dwB) const
 // sub_40FD60
 float CFormulae::GetLevelAdvantage(CGObjChar* pA, CGObjChar* pB) const
 {
-    int nA = GObjChar_GetLevel(pA);
-    float fAdvantage = (float)((nA - GObjChar_GetLevel(pB)) * (double)0.03f);
+    int nA = GObj_Cast(pA)->GetLevel();
+    float fAdvantage = (float)((nA - GObj_Cast(pB)->GetLevel()) * (double)0.03f);
     if (fAdvantage < 0.0)
         return 0.0f;
     if (fAdvantage < 0.3f)
@@ -830,8 +830,8 @@ float CFormulae::GetLevelAdvantage(CGObjChar* pA, CGObjChar* pB) const
 // sub_40FDD0
 float CFormulae::GetAttackRate(CGObjChar* pTarget, CGObjChar* pAttacker) const
 {
-    double dHit = GObjChar_GetParam(pAttacker, 11);
-    float fRate = (float)(dHit / GObjChar_GetParam(pTarget, 9) * 0.5);
+    double dHit = GObj_Cast(pAttacker)->GetParam((WORD)11);
+    float fRate = (float)(dHit / GObj_Cast(pTarget)->GetParam((WORD)9) * 0.5);
     fRate = (float)(GetLevelAdvantage(pAttacker, pTarget) + fRate);
     fRate = (float)(fRate * 100.0);
     if (fRate < 10.0f)
@@ -868,8 +868,8 @@ int CFormulae::GetLevelGrade(BYTE byA, BYTE byB)
 // sub_40FED0
 float CFormulae::GetExpLevelRate(CGObjChar* pReceiver, CGObjChar* pSource) const
 {
-    int nReceiver = GObjChar_GetLevel(pReceiver);
-    int nSource = GObjChar_GetLevel(pSource);
+    int nReceiver = GObj_Cast(pReceiver)->GetLevel();
+    int nSource = GObj_Cast(pSource)->GetLevel();
     float fRate = 1.0f;
     switch (GetLevelBand((BYTE)nSource, (BYTE)nReceiver))
     {
@@ -903,12 +903,12 @@ float CFormulae::GetExpLevelRate(CGObjChar* pReceiver, CGObjChar* pSource) const
 // sub_40FFE0
 float CFormulae::GetExpBonusRate(CGObjChar* pSource, CGObjChar* pReceiver) const
 {
-    int nReceiver = GObjChar_GetLevel(pReceiver);
-    int nSource = GObjChar_GetLevel(pSource);
+    int nReceiver = GObj_Cast(pReceiver)->GetLevel();
+    int nSource = GObj_Cast(pSource)->GetLevel();
     float fBonus = 0.0f;
-    if (GObjChar_IsPC(pReceiver))
+    if (GObj_Cast(pReceiver)->IsPC())
     {
-        const BYTE* pObject = GObjPC_GetParty(pReceiver);
+        const BYTE* pObject = static_cast<CGObjPC*>(pReceiver)->GetParty();
         if (pObject && (pObject[0x10] & 1))
         {
             int nDiff = nSource - nReceiver;
@@ -953,14 +953,14 @@ unsigned __int64 CFormulae::CalcExp(CGObjChar* pSource, float* pfFull, CGObjChar
 {
     if (0.0 == fDamage)
         return 0;
-    if (!GObjChar_IsPC(pReceiver) && !GObjChar_IsGoldPet(pReceiver))
+    if (!GObj_Cast(pReceiver)->IsPC() && !GObj_Cast(pReceiver)->IsGoldPet())
         return 0;
 
-    float fMaxHP = (float)GObjChar_GetMaxHP(pSource);
+    float fMaxHP = (float)GObj_Cast(pSource)->GetMaxHP();
     fDamage = ClampToMaxHP(fDamage, fMaxHP, 1479);
 
     double dExp;
-    if (GObjChar_IsPC(pReceiver) == 1)
+    if (GObj_Cast(pReceiver)->IsPC() == 1)
     {
         float fBase = (float)(double)GObjChar_GetSlot332(pSource);
         float fFull = (float)(GObjChar_GetSlot359(pSource) * fBase);
@@ -973,7 +973,7 @@ unsigned __int64 CFormulae::CalcExp(CGObjChar* pSource, float* pfFull, CGObjChar
             *pfFull = fFull;
         dExp = (double)fFull * fDamage * fLevelRate * fExpRate * fBonus;
     }
-    else if (GObjChar_IsGoldPet(pReceiver) == 1)
+    else if (GObj_Cast(pReceiver)->IsGoldPet() == 1)
     {
         float fBase = (float)(double)GObjChar_GetSlot332(pSource);
         float fFull = (float)(GObjChar_GetSlot359(pSource) * fBase);
@@ -999,10 +999,10 @@ unsigned __int64 CFormulae::CalcExp(CGObjChar* pSource, float* pfFull, CGObjChar
 // sub_410370
 int CFormulae::GetPCLevelValue(CGObjChar* pChar) const
 {
-    if (!GObjChar_IsPC(pChar))
+    if (!GObj_Cast(pChar)->IsPC())
         return 0;
     CGameReferenceData* pRef = GetSingleton_CGameReferenceData();
-    int nLevel = GObjChar_GetLevel(pChar);
+    int nLevel = GObj_Cast(pChar)->GetLevel();
     return 3 * GetLevelValue(pRef, nLevel);
 }
 
@@ -1010,10 +1010,10 @@ int CFormulae::GetPCLevelValue(CGObjChar* pChar) const
 int CFormulae::CalcLevelValueRate(CGObjChar* pA, CGObjChar* pB) const
 {
     CGameReferenceData* pRef = GetSingleton_CGameReferenceData();
-    int nLevelB = GObjChar_GetLevel(pB);
+    int nLevelB = GObj_Cast(pB)->GetLevel();
     int nValueB = GetLevelValue(pRef, nLevelB);
     pRef = GetSingleton_CGameReferenceData();
-    int nLevelA = GObjChar_GetLevel(pA);
+    int nLevelA = GObj_Cast(pA)->GetLevel();
     float fValueB = (float)nValueB;
     int nValueA = GetLevelValue(pRef, nLevelA);
 
@@ -1024,7 +1024,7 @@ int CFormulae::CalcLevelValueRate(CGObjChar* pA, CGObjChar* pB) const
         fRate = 1.5f;
 
     float fValue = (float)(fValueB * fRate);
-    if (GObjChar_GetJobState(pA) == 1)
+    if (GObj_Cast(pA)->GetJobState() == 1)
         fValue = (float)(fValue * 0.5);
     if (!(0.0 < fValue))
         fValue = 1.0f;
@@ -1035,7 +1035,7 @@ int CFormulae::CalcLevelValueRate(CGObjChar* pA, CGObjChar* pB) const
 int CFormulae::CalcValueByKind(CGObjChar* pChar, __int64 nValue) const
 {
     float fRate;
-    switch (GObjChar_GetJobState(pChar))
+    switch (GObj_Cast(pChar)->GetJobState())
     {
     case 1:
         fRate = (float)(pChar->Sub5237A0(1) == 1 ? 0.8 : 0.5);
@@ -1062,11 +1062,11 @@ int CFormulae::CalcValueByKind(CGObjChar* pChar, __int64 nValue) const
 // sub_4105D0
 int CFormulae::CalcPCExp(CGObjChar* pA, CGObjChar* pB) const
 {
-    if (!GObjChar_IsPC(pA) || !GObjChar_IsPC(pB))
+    if (!GObj_Cast(pA)->IsPC() || !GObj_Cast(pB)->IsPC())
         return 0;
 
-    int nLevel = GObjChar_GetLevel(pA);
-    int nLevelB = GObjChar_GetLevel(pB);
+    int nLevel = GObj_Cast(pA)->GetLevel();
+    int nLevelB = GObj_Cast(pB)->GetLevel();
     if (nLevel > nLevelB)
         nLevel = nLevelB;
     const BYTE* pLevelData = GameReferenceData_GetLevelData(GetSingleton_CGameReferenceData(),
@@ -1089,10 +1089,10 @@ int CFormulae::CalcSkillExp(CGObjChar* pReceiver, CGObjChar* pSource, float fDam
 {
     if (0.0 == fDamage)
         return 0;
-    if (!GObjChar_IsPC(pReceiver))
+    if (!GObj_Cast(pReceiver)->IsPC())
         return 0;
 
-    float fMaxHP = (float)GObjChar_GetMaxHP(pSource);
+    float fMaxHP = (float)GObj_Cast(pSource)->GetMaxHP();
     fDamage = ClampToMaxHP(fDamage, fMaxHP, 1690);
     fDamage = (float)(fDamage / fMaxHP);
     float fLevelRate = GetExpLevelRate(pReceiver, pSource);
@@ -1102,7 +1102,7 @@ int CFormulae::CalcSkillExp(CGObjChar* pReceiver, CGObjChar* pSource, float fDam
 
     // The level data is used without the NULL check of CalcPCExp.
     CGameReferenceData* pRef = GetSingleton_CGameReferenceData();
-    const BYTE* pLevelData = GameReferenceData_GetLevelData(pRef, GObjChar_GetLevel(pReceiver));
+    const BYTE* pLevelData = GameReferenceData_GetLevelData(pRef, GObj_Cast(pReceiver)->GetLevel());
     float fRate = (float)(GObjChar_GetSlot359(pSource) * 100.0);
     float fResult = (float)((double)GObjChar_GetSlot332(pSource) * fRate
                             / (double)*(const DWORD*)(pLevelData + 0x1C)
@@ -1120,11 +1120,11 @@ WORD CFormulae::CalcLevelWeight(CGObjChar* pA, CGObjChar* pB, DWORD* pdwKind) co
     float fWeight = 8.0f;
     GetSingleton_CFormulae();
 
-    BYTE byA = GObjChar_GetLevel(pA);
-    if (GetLevelBand(byA, GObjChar_GetLevel(pB)) == 2)
+    BYTE byA = GObj_Cast(pA)->GetLevel();
+    if (GetLevelBand(byA, GObj_Cast(pB)->GetLevel()) == 2)
     {
-        int nB = GObjChar_GetLevel(pB);
-        int nDiff = nB - GObjChar_GetLevel(pA) - 5;
+        int nB = GObj_Cast(pB)->GetLevel();
+        int nDiff = nB - GObj_Cast(pA)->GetLevel() - 5;
         fWeight = (float)(8.0 - nDiff * 0.25);
         if (fWeight < 0.25f)
             fWeight = 0.25f;
@@ -1133,9 +1133,9 @@ WORD CFormulae::CalcLevelWeight(CGObjChar* pA, CGObjChar* pB, DWORD* pdwKind) co
     }
 
     int nWeight = (int)(fWeight * 100.0);
-    if (GObjChar_IsMob(pA))
+    if (pA->IsMob())
     {
-        switch (GObjChar_GetMobRarity(pA))
+        switch (pA->GetMobRarity())
         {
         case 3:
         case 8:
@@ -1152,7 +1152,7 @@ WORD CFormulae::CalcLevelWeight(CGObjChar* pA, CGObjChar* pB, DWORD* pdwKind) co
         }
     }
 
-    int nParam = (int)GObjChar_GetParam(pB, 0xB8);
+    int nParam = (int)GObj_Cast(pB)->GetParam((WORD)0xB8);
     if (nParam)
         return (WORD)(nParam * nWeight / 100);
     return (WORD)nWeight;
@@ -1161,11 +1161,11 @@ WORD CFormulae::CalcLevelWeight(CGObjChar* pA, CGObjChar* pB, DWORD* pdwKind) co
 // sub_410A00
 float CFormulae::GetStrRate(CGObjChar* pChar) const
 {
-    if (!GObjChar_IsPC(pChar))
+    if (!GObj_Cast(pChar)->IsPC())
         return 1.0f;
-    float fLevel = (float)GObjChar_GetMaxLevel(pChar);
+    float fLevel = (float)GObj_Cast(pChar)->GetMaxLevel();
     double dLevel = fLevel - 1.0;
-    double dStr = GObjChar_GetParam(pChar, 1) + 16.0;
+    double dStr = GObj_Cast(pChar)->GetParam((WORD)1) + 16.0;
     float fRate = (float)((dStr + (dLevel + dLevel))
                           / ((dLevel * 7.0 + 56.0) * (double)0.85714287f));
     if (fRate < 0.0)
@@ -1178,10 +1178,10 @@ float CFormulae::GetStrRate(CGObjChar* pChar) const
 // sub_410AB0
 float CFormulae::GetIntRate(CGObjChar* pChar) const
 {
-    if (!GObjChar_IsPC(pChar))
+    if (!GObj_Cast(pChar)->IsPC())
         return 1.0f;
-    float fLevel = (float)GObjChar_GetMaxLevel(pChar);
-    double dInt = GObjChar_GetParam(pChar, 2);
+    float fLevel = (float)GObj_Cast(pChar)->GetMaxLevel();
+    double dInt = GObj_Cast(pChar)->GetParam((WORD)2);
     float fRate = (float)(dInt / (((fLevel - 1.0) * 5.0 + 40.0) * (double)0.8f));
     if (fRate < 0.0)
         return 0.0f;
@@ -1264,7 +1264,7 @@ int CFormulae::SumSkillLevelCost(const BYTE* pSkill, BYTE byLevel, CGObjChar* pC
 {
     int nSum = 0;
     CGameReferenceData* pRef = GetSingleton_CGameReferenceData();
-    int nValue = ((CReferenceData*)pRef)->m_MagicOpt.GetDropGoldMin(GObjChar_GetMaxLevel(pChar));
+    int nValue = ((CReferenceData*)pRef)->m_MagicOpt.GetDropGoldMin(GObj_Cast(pChar)->GetMaxLevel());
     // BUG(GS-041): a level without a grade (both DWORDs at +0xA0 zero) uses the grade of the
     // previous level, or an uninitialised one for the first.
     int nGrade;
@@ -1296,7 +1296,7 @@ int CFormulae::SumLevelCost(CGObjChar* pChar, BYTE byFrom, BYTE byTo) const
 {
     int nSum = 0;
     CGameReferenceData* pRef = GetSingleton_CGameReferenceData();
-    int nValue = ((CReferenceData*)pRef)->m_MagicOpt.GetDropGoldMin(GObjChar_GetMaxLevel(pChar));
+    int nValue = ((CReferenceData*)pRef)->m_MagicOpt.GetDropGoldMin(GObj_Cast(pChar)->GetMaxLevel());
     if (byFrom > byTo)
     {
         float fBase = (float)((double)nValue / 0.8 * 80.0);

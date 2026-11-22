@@ -119,8 +119,3 @@ C_ASSERT(FIELD_OFFSET(CChunkAllocatorST<CGItemCOSSummoner>, m_FreeQue) == 0x10);
 // slot 360 (+0x5A0)
 int GObjPC_IsCasting(CGObjPC* pPC);
 
-// +0xC0C of the player (non-zero blocks the summon).
-inline DWORD GObjPC_GetC0C(CGObjPC* pPC)
-{
-    return *(DWORD*)((BYTE*)pPC + 0xC0C);
-}

@@ -9,6 +9,7 @@
 #include "BSLib/BSDebug.h"
 #include "BSLib/Util/StringCheck.h"
 #include "ServerFramework/ServerDataExtern.h"
+#include "ServerCommon/RefInstanceGenerator.h"
 
 static const char s_szReferenceDataFile[] =
     "D:\\WORK2005\\Source\\SilkroadOnline\\Server\\ServerCommon\\ReferenceData.cpp";
@@ -28,19 +29,17 @@ static typename TMap::mapped_type RefTeleport_FindValue(TMap& map, const TKey& k
     return it->second;
 }
 
-typedef int (*PFN_REF_TELEPORT_LOAD)(CReferenceData* pData, CDBRecord* pRecord);
 
 // The row loop of the RefData_BuildRef<Table> builders: 0 for an empty table, a row the loader
 // fails asserts and stops the loop (0).
-static int RefTeleport_BuildRows(CReferenceData* pData, RefTableEntry* pTable,
-                                 PFN_REF_TELEPORT_LOAD pfnLoad)
+int CRefInstanceGenerator::BuildTeleportRows(RefTableEntry* pTable, PFN_REF_TELEPORT_LOAD pfnLoad)
 {
     if (pTable->m_listRows.size() == 0)
         return 0;
     for (CDBRecordList::iterator it = pTable->m_listRows.begin(); it != pTable->m_listRows.end();
          ++it)
     {
-        if (!pfnLoad(pData, *it))
+        if (!(this->*pfnLoad)(*it))
         {
             BSAssertFail();
             return 0;
@@ -76,8 +75,9 @@ static int RefTeleport_AddRowUnique(TMap& map, CDBRecord* pRecord)
 // _RefRegionBindAssocServer (slot 2)
 
 // CRefInstanceGenerator::LoadStringList (0x4a54a0): a copy of every row with an AssocServer.
-static int RefData_LoadRegionBindAssocServer(CReferenceData* pData, CDBRecord* pRecord)
+int CRefInstanceGenerator::LoadRegionBindAssocServer(CDBRecord* pRecord)
 {
+    CReferenceData* pData = this;
     RefRegionBindAssocServerData* pRow = new RefRegionBindAssocServerData;
     *pRow = *static_cast<CRefRegionBindAssocServer*>(pRecord);
     if (pRow->AssocServer)
@@ -87,18 +87,17 @@ static int RefData_LoadRegionBindAssocServer(CReferenceData* pData, CDBRecord* p
     return 1;
 }
 
-int RefData_BuildRegionBindAssocServer(CReferenceData* pData, RefTableEntry* pTable,
-                                       unsigned int)
+int CRefInstanceGenerator::BuildRegionBindAssocServer(RefTableEntry* pTable, unsigned int)
 {
-    int nResult = RefTeleport_BuildRows(pData, pTable, RefData_LoadRegionBindAssocServer);
+    int nResult = BuildTeleportRows(pTable, &CRefInstanceGenerator::LoadRegionBindAssocServer);
     if (nResult != 1)
         return nResult;
-    return RefData_CheckRegionAssocServerSetting(pData);
+    return CheckRegionAssocServerSetting();
 }
 
-int RefData_FindAssocServerByAreaName(CReferenceData* pData, const std::string& strName)
+int CReferenceData::FindAssocServerByAreaName(const std::string& strName)
 {
-    CReferenceData::RefRegionBindAssocServerVector& vec = pData->m_vecRegionBindAssocServer;
+    CReferenceData::RefRegionBindAssocServerVector& vec = m_vecRegionBindAssocServer;
     for (CReferenceData::RefRegionBindAssocServerVector::iterator it = vec.begin();
          it != vec.end(); ++it)
     {
@@ -126,8 +125,9 @@ static const char* const s_apszFortressRegion[][2] =
     { "FORT_SK_AREA", "Ca" },
 };
 
-int RefData_CheckRegionAssocServerSetting(CReferenceData* pData)
+int CRefInstanceGenerator::CheckRegionAssocServerSetting()
 {
+    CReferenceData* pData = this;
     // AreaName -> AssocServer, the first row of a name wins.
     std::map<std::string, int> mapAssoc;
     CReferenceData::RefRegionBindAssocServerVector& vec = pData->m_vecRegionBindAssocServer;
@@ -200,7 +200,7 @@ int CRefRow::Read(RefRegionRow& r)
     *this >> r.wRegionID >> bX >> bZ >> r.ContinentName >> r.AreaName >> r.IsBattleField >>
         dwClimate >> r.MaxCapacity >> r.AssocObjID >> r.AssocServer >> r.AssocFile256;
     CReferenceData* pData = CReferenceData::GetInstance();
-    r.AssocServer = RefData_FindAssocServerByAreaName(pData, r.ContinentName);
+    r.AssocServer = pData->FindAssocServerByAreaName(r.ContinentName);
     if (!r.AssocServer)
         return 0;
     if (dwClimate)
@@ -225,15 +225,17 @@ int CRefRow::ReadLinkedRegions(RefRegionRow& r)
     return 1;
 }
 
-static int RefData_AddRowRegion(CReferenceData* pData, CDBRecord* pRecord)
+int CRefInstanceGenerator::AddRowRegion(CDBRecord* pRecord)
 {
+    CReferenceData* pData = this;
     return RefTeleport_AddRowUnique<RefRegionRow>(pData->m_mapRegion, pRecord);
 }
 
 // CRefInstanceGenerator::FindRowInTable (0x4a9830) for slot 3: the _RefRegion record whose
 // region ID (+0x30) is wID.
-static CDBRecord* RefData_FindRegionRecord(CReferenceData* pData, WORD wID)
+CDBRecord* CRefInstanceGenerator::FindRegionRecord(WORD wID)
 {
+    CReferenceData* pData = this;
     RefTableEntry* pTable = pData->m_pTables->at(3);
     if (!pTable)
         BSAssertFail();
@@ -246,15 +248,16 @@ static CDBRecord* RefData_FindRegionRecord(CReferenceData* pData, WORD wID)
     return NULL;
 }
 
-int RefData_LinkRegions(CReferenceData* pData)
+int CRefInstanceGenerator::LinkRegions()
 {
+    CReferenceData* pData = this;
     for (CReferenceData::RefRegionMap::iterator it = pData->m_mapRegion.begin();
          it != pData->m_mapRegion.end(); ++it)
     {
         RefRegionRow* pRegion = it->second;
         if (!pRegion->wRegionID)
             BSAssertFail();
-        CDBRecord* pRecord = RefData_FindRegionRecord(pData, pRegion->wRegionID);
+        CDBRecord* pRecord = FindRegionRecord(pRegion->wRegionID);
         if (!pRecord)
         {
             BSAssertFail();
@@ -267,11 +270,11 @@ int RefData_LinkRegions(CReferenceData* pData)
     return 1;
 }
 
-int RefData_BuildRegion(CReferenceData* pData, RefTableEntry* pTable, unsigned int)
+int CRefInstanceGenerator::BuildRegion(RefTableEntry* pTable, unsigned int)
 {
-    if (RefTeleport_BuildRows(pData, pTable, RefData_AddRowRegion) != 1)
+    if (BuildTeleportRows(pTable, &CRefInstanceGenerator::AddRowRegion) != 1)
         return 0;
-    return RefData_LinkRegions(pData);
+    return LinkRegions();
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -335,13 +338,15 @@ int CRefRow::Read(RefTeleportRow& r)
     return (int)r.ID;
 }
 
-static int RefData_AddRowTeleport(CReferenceData* pData, CDBRecord* pRecord)
+int CRefInstanceGenerator::AddRowTeleport(CDBRecord* pRecord)
 {
+    CReferenceData* pData = this;
     return RefTeleport_AddRowUnique<RefTeleportRow>(pData->m_mapTeleport, pRecord);
 }
 
-void RefData_IndexTeleportByCodeName(CReferenceData* pData)
+void CRefInstanceGenerator::IndexTeleportByCodeName()
 {
+    CReferenceData* pData = this;
     CReferenceData::RefTeleportByCodeNameMap& mapByCodeName = pData->m_mapTeleportByCodeName;
     for (CReferenceData::RefTeleportMap::iterator it = pData->m_mapTeleport.begin();
          it != pData->m_mapTeleport.end(); ++it)
@@ -358,11 +363,11 @@ void RefData_IndexTeleportByCodeName(CReferenceData* pData)
     }
 }
 
-int RefData_BuildTeleport(CReferenceData* pData, RefTableEntry* pTable, unsigned int)
+int CRefInstanceGenerator::BuildTeleport(RefTableEntry* pTable, unsigned int)
 {
-    if (RefTeleport_BuildRows(pData, pTable, RefData_AddRowTeleport) != 1)
+    if (BuildTeleportRows(pTable, &CRefInstanceGenerator::AddRowTeleport) != 1)
         return 0;
-    RefData_IndexTeleportByCodeName(pData);
+    IndexTeleportByCodeName();
     return 1;
 }
 
@@ -409,8 +414,9 @@ void RefTeleportRow::AddLink(RefTeleLink* pLink)
         teleport.pAssocRefObj->TeleportFlags.insert(8);
 }
 
-static int RefData_LoadTeleLink(CReferenceData* pData, CDBRecord* pRecord)
+int CRefInstanceGenerator::LoadTeleLink(CDBRecord* pRecord)
 {
+    CReferenceData* pData = this;
     CRefRow row(static_cast<CDBRecStream*>(pRecord));
     RefTeleLink* pLink = new RefTeleLink;
     DWORD dwOwnerTeleport = (DWORD)row.Read(*pLink);
@@ -427,9 +433,9 @@ static int RefData_LoadTeleLink(CReferenceData* pData, CDBRecord* pRecord)
 }
 
 // The switch also constructs and destroys an unused RefTeleLink around the build.
-int RefData_BuildTeleLink(CReferenceData* pData, RefTableEntry* pTable, unsigned int)
+int CRefInstanceGenerator::BuildTeleLink(RefTableEntry* pTable, unsigned int)
 {
-    return RefTeleport_BuildRows(pData, pTable, RefData_LoadTeleLink);
+    return BuildTeleportRows(pTable, &CRefInstanceGenerator::LoadTeleLink);
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -446,8 +452,9 @@ void CRefRow::Read(RefGameWorldPositionRow& r)
 
 // CRefInstanceGenerator::LoadGameWorldPositions (0x4adb60): seven maps, the rows in service by
 // their index and key. An index of 7 or more throws std::out_of_range.
-static void RefData_LoadGameWorldPositions(CReferenceData* pData, RefTableEntry* pTable)
+void CRefInstanceGenerator::LoadGameWorldPositions(RefTableEntry* pTable)
 {
+    CReferenceData* pData = this;
     CReferenceData::RefGameWorldPositionVector& vec = pData->m_vecGameWorldPosition;
     vec.clear();
     vec.resize(7);
@@ -466,11 +473,11 @@ static void RefData_LoadGameWorldPositions(CReferenceData* pData, RefTableEntry*
     }
 }
 
-int RefData_BuildAlchemyMerit(CReferenceData* pData, RefTableEntry* pTable, unsigned int)
+int CRefInstanceGenerator::BuildAlchemyMerit(RefTableEntry* pTable, unsigned int)
 {
     if (pTable->m_listRows.size() == 0)
         BSMessageBoxPrintf("!!warning!! _RefAlchemyMerit Empty!! 'EquipReslove' will be fail!!");
-    RefData_LoadGameWorldPositions(pData, pTable);
+    LoadGameWorldPositions(pTable);
     return 1;
 }
 

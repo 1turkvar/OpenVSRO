@@ -233,12 +233,6 @@ void SkillParamBlock_Delete(BYTE** ppParams);
 // IsOwnGuildSiegeObject (GObjChar.h).
 void Buff_End(void* pBuff, int nReason);
 
-// The skill block of a character (+0xA30, the active skills and buffs).
-inline BYTE* GObjChar_GetSkillBlock(CGObjChar* pChar)
-{
-    return (BYTE*)pChar + 0xA30;
-}
-
 // ---------------------------------------------------------------------------------------------
 // CMap::CollectCells: Map.cpp; provided by GS47 (the region cells)
 

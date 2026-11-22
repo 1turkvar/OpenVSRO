@@ -704,7 +704,7 @@ public:
     // sub_4E4140
     void PayGold500000();                                   // 0x4E4140
     // GObjPC_TrainingCamp.cpp (sub_4E4410 above)
-    // sub_4E4580: GObjPC_4E4580 (GameWorldExtern.h).
+    // sub_4E4580: CGObjPC::4E4580 (GameWorldExtern.h).
     // sub_4E4170
     void Sub4E4170();                                       // 0x4E4170
     // sub_4E41F0
@@ -748,7 +748,7 @@ public:
     void SetLevel(BYTE byOldLevel, BYTE byLevel);           // 0x4E4D90
     // sub_4E5940 (player in eax): byte 0x11 of the state block is 1.
     BOOL IsStateByte11Set();                                // 0x4E5940
-    // +0xA30 of a character, the skill state block (sub_59B300): GObjChar_GetSkillBlock,
+    // +0xA30 of a character, the skill state block (sub_59B300): CGObjChar::GetSkillBlock,
     // GSkillObject.h; its roll (sub_5A1A20) is CGCharSkillBlock::Roll (GObjChar.h).
     // sub_59B300 (status in eax, block in ebx): CGCharSkillBlock::OnStatus24End.
     // sub_4E6590 (caster in eax, owner in ecx): the PvP value of a state between two players.
@@ -956,11 +956,11 @@ public:
     // sub_4F0E80 (player in eax; sub_4E3BB0), sub_4F14C0 (player in eax; CUsedItemLimit::vf07),
     // sub_4F14D0 (player in eax; CGObjPC::vf394), sub_4F1550 (player in eax; CGObjPC::vf365),
     // sub_4F1560 (player in esi; CGObjPC::vf367) (GObjPC_CharState.cpp). sub_4F0F00 / 0x4F0F20 are
-    // FleaMarket.h's GObjPC_4F0F00 / CGObjPC::SetField21D4.
+    // FleaMarket.h's CGObjPC::4F0F00 / CGObjPC::SetField21D4.
     void SerializeClientConfig();                           // 0x4F0E80
     // sub_4F0E90 (__thiscall player, team pushed; sub_4F0C90), sub_4F1130 (player in edi, result
     // pushed; sub_58D480) (GObjPC_Cmd.cpp). sub_4F0A00 / sub_4F0C90 / sub_4F10D0 are FleaMarket.h's
-    // GObjPC_4F0A00, GameServerExtern.h's GObjChar_4F0C90 and GCharAutoCommandActor.h's
+    // CGObjPC::4F0A00, GameServerExtern.h's CGObjChar::4F0C90 and GCharAutoCommandActor.h's
     // CGObjChar::CanUseStructure.
     void SetFreeBattleTeam(BYTE byTeam);                    // 0x4F0E90
     // Obj::SetField_0x21D4 (0x4F0F20, player in eax, value in ecx)
@@ -1347,7 +1347,7 @@ public:
     // sub_51B370 (__thiscall player): the reward items chosen at the talk NPC (0xB515).
     void OnRewardSelectReq(CMsg* pMsg);                     // 0x51B370
     // sub_51B580 (player in eax; the NPC talk kind 35, GObjPC_NPCTalk.cpp): 0x7016 while
-    // GObjPC_4F0A00 (kind 1) refuses; else the motion 4 ends, slot 426 runs and the search starts
+    // CGObjPC::4F0A00 (kind 1) refuses; else the motion 4 ends, slot 426 runs and the search starts
     // (state 9); 1.
     WORD StartOpenMarketSearch();                           // 0x51B580
     // sub_51B5D0 (player in esi; sub_4DEF00, sub_4DF050): the open market search of the player
@@ -1519,6 +1519,48 @@ public:
     // Former free functions (R4b2, CGObjPC placeholders): the address of each body,
     // "rewrite helper" where the original has no function of its own.
     void ClearRecordDirty(unsigned int nGroup);             // rewrite helper
+
+public:
+    // Former free functions (R4b3, CGObjPC): the GS address of the body when it has one copy,
+    // else see the comment at the definition (SR_ShardManager address).
+    const std::string* GetBlock128Name(BOOL* pbFound);      // SM address at the definition
+    // sub_4E4580 (player in eax; 0, the second DWORD, the first DWORD of the 0x7C85 packet).
+    void 4E4580(int nKind, DWORD dwValue, DWORD dwDonor);   // SM address at the definition
+    // sub_4E4D00 (player in eax, value in esi, argument pushed; GObjPC_Exp.cpp): the Hwan count
+    // (RemainHwanCount) offset by the signed value.
+    void 4E4D00(int nValue, int nArg);                      // SM address at the definition
+    // sub_4F0A00 (player in edi, BYTE pushed): 1 for the players whose stall title is generated.
+    int 4F0A00(BYTE byKind);                                // SM address at the definition
+    // sub_4F0F00 (player in edx): the DWORD of the 0x30B8 notice (+0x21D4 when set).
+    DWORD 4F0F00();                                         // SM address at the definition
+    CMsg* AllocClientMsg(WORD wOpcode);                     // SM address at the definition
+    void ChangeGold(__int64 nAmount, int nReason, int n1, int n2); // SM address at the definition
+    // SM address at the definition
+    void CreateItemByCodeName(int nArg1, const char* pszCodeName, int nCount, DWORD* pdwResult,
+                              int nArg5, int nArg6, int nArg7, int nArg8, int nArg9, int nArg10,
+                              int nArg11, int nArg12);
+    DWORD Field1CF0();                                      // SM address at the definition
+    DWORD GetC0C();                                         // SM address at the definition
+    DWORD GetCharID();                                      // SM address at the definition
+    __int64 GetCharID64();                                  // SM address at the definition
+    CCmdSrcNet* GetCmdSource();                             // SM address at the definition
+    CPCInventory* GetInventory();                           // SM address at the definition
+    CGStorage* GetInventoryStorage();                       // SM address at the definition
+    const char* GetName2();                                 // SM address at the definition
+    COpenMarketAgent* GetOpenMarketAgent();                 // SM address at the definition
+    BYTE* GetParty();                                       // SM address at the definition
+    CInstancePC* GetRecord();                               // SM address at the definition
+    // sub_4F1A30 (__stdcall; sub_4F1EE0, sub_617360): the stacks of the kind; with bRefresh 1 the
+    // inventory (from slot 13) is searched first and a non-empty result replaces the entry (an empty
+    // one leaves it). NULL without an entry. Another kind is asserted (no item name then).
+    std::vector<GOBJPC_TOKEN>* GetTokens(int nKind, int bRefresh); // SM address at the definition
+    CDBRecord* GetTrijobRecord();                           // SM address at the definition
+    CDBRecord* GetTrijobSafeTradeRecord();                  // SM address at the definition
+    BOOL IsBusy1CBC();                                      // SM address at the definition
+    BOOL IsInSpecialState128();                             // SM address at the definition
+    BOOL IsSaveReportedToPC();                              // SM address at the definition
+    void SendClientMsg(CMsg* pMsg);                         // SM address at the definition
+    BYTE* StateBlock();                                     // SM address at the definition
 };
 
 C_ASSERT(FIELD_OFFSET(CGObjPC, m_bTalking) == 0x1CA0);
@@ -1599,8 +1641,9 @@ C_ASSERT(sizeof(CGObjPC) == 0x2308);
 
 // The party of a player (+0x1CB8; BYTE +0x10 bit 0: the experience is shared, bit 1: the items,
 // DWORD +0x0C the JID of the master, +0x1C the member count). pChar must be a player.
-inline BYTE* GObjPC_GetParty(CGObjChar* pChar)
+inline BYTE* CGObjPC::GetParty()
 {
+    CGObjChar* pChar = this;
     return (BYTE*)static_cast<CGObjPC*>(pChar)->m_pParty;
 }
 
@@ -1845,7 +1888,7 @@ struct STORAGE_UPDATE;
 // Msg_WriteStorageUpdate (GObjPC_StorageMsg.h).
 
 // GObjPC_Exp.cpp: CGObjPC slot 92 (OffsetExpPoint), slot 420 (GainKillExp; GObjNPC.h's
-// CGObjPC::GainKillExp calls it), sub_4E4D90 and sub_4E4D00 (GObjPC_4E4D00, declared in
+// CGObjPC::GainKillExp calls it), sub_4E4D90 and sub_4E4D00 (CGObjPC::4E4D00, declared in
 // GItemExpendableUse.h).
 
 class CGObjPC;
@@ -2127,11 +2170,6 @@ struct STORAGE_UPDATE;
 // GObjPC_Token.cpp: the token items of a player (CGObjPC::m_mapToken, +0x22A4): per kind the
 // inventory stacks of the token item (6 .. 9 ITEM_ETC_SD_TOKEN_01 .. 04, 10 ITEM_ETC_ARENA_COIN)
 // that the token shops are paid with.
-
-// sub_4F1A30 (__stdcall; sub_4F1EE0, sub_617360): the stacks of the kind; with bRefresh 1 the
-// inventory (from slot 13) is searched first and a non-empty result replaces the entry (an empty
-// one leaves it). NULL without an entry. Another kind is asserted (no item name then).
-std::vector<GOBJPC_TOKEN>* __stdcall GObjPC_GetTokens(CGObjPC* pPC, int nKind, int bRefresh);
 
 // CGObj::vf225 (0x4823e0, slot 225 +0x384): clears dirty group nGroup (0 .. 63, asserted) of
 // the object's record (+0x34). (R4b2: formerly GObj_ClearRecordDirty, AsyncQuery_OpenMarket.h.)

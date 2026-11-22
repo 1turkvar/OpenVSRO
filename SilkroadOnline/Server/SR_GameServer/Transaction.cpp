@@ -65,7 +65,7 @@ void WriteBYTE(CMsg* pMsg, DWORD dwValue)
 CGObjPC* FindLockablePC(DWORD dwJID)
 {
     CGObjPC* pPC = CGame::FindPCByJID(dwJID);
-    if (!pPC || !GObjChar_IsPC((CGObjChar*)pPC) || GObjPC_GetJID(pPC) != dwJID)
+    if (!pPC || !GObj_Cast((CGObjChar*)pPC)->IsPC() || GObj_Cast(pPC)->GetJID() != dwJID)
         return NULL;
     return pPC;
 }
@@ -122,7 +122,7 @@ struct LOG_CHAR_TEXTS
     void Fill(CGObjChar* pChar)
     {
         CLogBuilder::GetJobName(pChar, &strJob);
-        CLogBuilder::GetMurderStateName(GObjChar_GetMurderState(pChar), &strMurder);
+        CLogBuilder::GetMurderStateName(pChar->GetMurderState(), &strMurder);
         CLogBuilder::GetFreeBattleTeamName((CGObjPC*)pChar, &strTeam);
     }
 };
@@ -166,7 +166,7 @@ DWORD MakeLong(WORD wHigh, WORD wLow)
 
 __int64 GetRemainGold(CGObjChar* pChar)
 {
-    return GObjPC_GetRecord((CGObjPC*)pChar)->RemainGold;
+    return ((CGObjPC*)pChar)->GetRecord()->RemainGold;
 }
 
 // The token kinds 6 .. 10: the remaining count of a token exchange (operation 41) and the sum
@@ -264,7 +264,7 @@ CLogBuilder::~CLogBuilder()
 
 void CLogBuilder::GetJobName(CGObjChar* pChar, std::string* pstrName)
 {
-    switch (GObjChar_GetJobState(pChar))
+    switch (GObj_Cast(pChar)->GetJobState())
     {
     case 1:
         pstrName->assign("Trader", 6);
@@ -643,7 +643,7 @@ void CLogBuilder::LogChar(const char* pszDesc, CGObjPC* pPC, BYTE byOperation, D
     if (!pPC)
         return;
     _LogChar log;
-    log.m_dwCharID = GObjPC_GetCharID(pPC);
+    log.m_dwCharID = pPC->GetCharID();
     log.m_byOperation = byOperation;
     log.m_dwData1 = dw10;
     log.m_dwData2 = dw14;
@@ -674,14 +674,14 @@ void CLogBuilder::FillCharLog(_LogChar* pLog, const char* pszDesc, CGObjPC* pPC)
     {
     case 9:
         if (StringCchPrintfA(szText, sizeof(szText), "%I64d",
-                             GObjPC_GetRecord(pPC)->RemainGold) != S_OK)
+                             pPC->GetRecord()->RemainGold) != S_OK)
             BSAssertFail();
         pLog->m_strDesc = szText;
         FormatPosition(&pLog->m_strPos, (CGObj*)pPC);
         break;
     case 11:
         if (StringCchPrintfA(szText, sizeof(szText), "%I64d",
-                             GObjPC_GetRecord(pPC)->RemainGold) != S_OK)
+                             pPC->GetRecord()->RemainGold) != S_OK)
             BSAssertFail();
         pLog->m_strDesc = szText;
         break;
@@ -689,7 +689,7 @@ void CLogBuilder::FillCharLog(_LogChar* pLog, const char* pszDesc, CGObjPC* pPC)
     {
         // +10 is the other player itself.
         CGObjChar* pOther = (CGObjChar*)pLog->m_dwData1;
-        if (!pOther || !GObjChar_IsPC(pOther))
+        if (!pOther || !GObj_Cast(pOther)->IsPC())
         {
             BSAssertFail();
             return;
@@ -698,8 +698,8 @@ void CLogBuilder::FillCharLog(_LogChar* pLog, const char* pszDesc, CGObjPC* pPC)
         {
             std::string strMyGuild("unknown guild");
             std::string strHisGuild("unknown guild");
-            GObjChar_GetGuildName(pChar, &strMyGuild);
-            GObjChar_GetGuildName(pOther, &strHisGuild);
+            GObj_Cast(pChar)->GetGuildName(&strMyGuild);
+            GObj_Cast(pOther)->GetGuildName(&strHisGuild);
             if (StringCchPrintfA(szText, sizeof(szText), "[%s vs %s(victim: %s)]",
                                  strMyGuild.c_str(), strHisGuild.c_str(),
                                  ((CGObj*)pOther)->GetName()) != S_OK)
@@ -722,7 +722,7 @@ void CLogBuilder::FillCharLog(_LogChar* pLog, const char* pszDesc, CGObjPC* pPC)
         {
             pLog->m_strDesc = "By Unknown Object";
         }
-        else if (GObjChar_IsPC(pObj))
+        else if (GObj_Cast(pObj)->IsPC())
         {
             if (FormatPlayerVsPlayer(szText, pChar, pObj) != S_OK)
                 BSAssertFail();
@@ -746,7 +746,7 @@ void CLogBuilder::FillCharLog(_LogChar* pLog, const char* pszDesc, CGObjPC* pPC)
             if (pOwner)
             {
                 strName = ((CGObj*)pOwner)->GetName();
-                GObjChar_GetGuildName(pOwner, &strGuild);
+                GObj_Cast(pOwner)->GetGuildName(&strGuild);
             }
             // BUG(GS-300): asserts when the text was written, not when it failed.
             if (StringCchPrintfA(szText, sizeof(szText), "[His(%s) guild:[%s]", strName.c_str(),
@@ -790,7 +790,7 @@ void CLogBuilder::FillCharLog(_LogChar* pLog, const char* pszDesc, CGObjPC* pPC)
     case 73:
     {
         std::string strGuild;
-        GObjChar_GetGuildName(pChar, &strGuild);
+        GObj_Cast(pChar)->GetGuildName(&strGuild);
         if (StringCchPrintfA(szText, sizeof(szText), "Invested %d SP to guild [%s]",
                              pLog->m_dwData1, strGuild.c_str()) != S_OK)
             BSAssertFail();
@@ -922,9 +922,9 @@ void CLogBuilder::FillCharLog(_LogChar* pLog, const char* pszDesc, CGObjPC* pPC)
         CGObjChar* pKiller = CGame::FindObjectByID(pLog->m_dwData1);
         pLog->m_dwData2 = 0;
         pLog->m_dwData1 = 0;
-        if (!pPet || GObjChar_IsSilkPet(pPet) == 1)
+        if (!pPet || GObj_Cast(pPet)->IsSilkPet() == 1)
             return;
-        if (!GObjChar_IsGoldPet(pPet))
+        if (!GObj_Cast(pPet)->IsGoldPet())
         {
             LogPrintf(0x2000000, "who are you ? -_-+");
             return;
@@ -936,13 +936,13 @@ void CLogBuilder::FillCharLog(_LogChar* pLog, const char* pszDesc, CGObjPC* pPC)
         else if (!pKiller || !GObj_Cast((CGObj*)pKiller)->IsChar())
         {
             StringCchPrintfA(szText, sizeof(szText), "By Unknown Obj[HP: %d, HGP: %d]",
-                             GObjChar_GetHP(pPet), (int)CGObjCOS::GetHGP((CGObj*)pPet));
+                             pPet->GetHP(), (int)CGObjCOS::GetHGP((CGObj*)pPet));
         }
         else
         {
             LOG_CHAR_TEXTS mine;
             LOG_CHAR_TEXTS his;
-            if (GObjChar_IsPC(pKiller))
+            if (GObj_Cast(pKiller)->IsPC())
             {
                 mine.Fill(pChar);
                 his.Fill(pKiller);
@@ -967,7 +967,7 @@ void CLogBuilder::FillCharLog(_LogChar* pLog, const char* pszDesc, CGObjPC* pPC)
                                      his.strMurder.c_str(), his.strTeam.c_str());
                 }
             }
-            else if (GObjChar_IsMob(pKiller))
+            else if (pKiller->IsMob())
             {
                 mine.Fill(pChar);
                 StringCchPrintfA(szText, sizeof(szText), "%s,%s,%s vs %s", mine.strJob.c_str(),
@@ -1045,12 +1045,12 @@ void CLogBuilder::LogItem(CGObjChar* pChar, CGObjChar* pOther, BYTE byOperation,
                           BYTE byTo, DWORD dw64, __int64 n68, CGItem* pItem, const void* pParam,
                           __int64 n70)
 {
-    if (!pChar || !GObjChar_IsPC(pChar))
+    if (!pChar || !GObj_Cast(pChar)->IsPC())
         return;
     _LogItem log;
     log.m_abyStorageOpFromTo[1] = byOperation;
     log.m_abyStorageOpFromTo[0] = 0xFF;
-    log.m_dwCharID = GObjPC_GetCharID((CGObjPC*)pChar);
+    log.m_dwCharID = ((CGObjPC*)pChar)->GetCharID();
     log.m_abyStorageOpFromTo[2] = byFrom;
     log.m_abyStorageOpFromTo[3] = byTo;
     log.m_dw64 = dw64;
@@ -1087,7 +1087,7 @@ void CLogBuilder::LogStorageUpdate(STORAGE_UPDATE* pUpdate)
     _LogItem log;
     log.m_abyStorageOpFromTo[1] = byLogOp;
     log.m_abyStorageOpFromTo[0] = by1C;
-    log.m_dwCharID = GObjPC_GetCharID(pPC);
+    log.m_dwCharID = pPC->GetCharID();
     log.m_abyStorageOpFromTo[2] = pUpdate->m_bySrcSlot;
     log.m_abyStorageOpFromTo[3] = pUpdate->m_bySlot;
     log.m_dw64 = (int)(short)pUpdate->m_wCount;
@@ -1098,7 +1098,7 @@ void CLogBuilder::LogStorageUpdate(STORAGE_UPDATE* pUpdate)
     log.m_dwSerialLow = (DWORD)pUpdate->m_nItemSerial;
     log.m_dwSerialHigh = (DWORD)(pUpdate->m_nItemSerial >> 32);
     if (pOwner)
-        log.m_dwOwnerCharID = GObjPC_GetCharID((CGObjPC*)pOwner);
+        log.m_dwOwnerCharID = ((CGObjPC*)pOwner)->GetCharID();
     BOOL bFilled;
     try
     {
@@ -1116,7 +1116,7 @@ void CLogBuilder::LogStorageUpdate(STORAGE_UPDATE* pUpdate)
 
 void CLogBuilder::LogOpenMarketGoods(BYTE byOperation, CGObjPC* pPC, openmarket_goods* pGoods)
 {
-    if (!pPC || !GObjChar_IsPC((CGObjChar*)pPC))
+    if (!pPC || !GObj_Cast((CGObjChar*)pPC)->IsPC())
         return;
     _LogItem log;
     log.m_abyStorageOpFromTo[1] = byOperation;
@@ -1133,13 +1133,13 @@ void CLogBuilder::LogOpenMarketGoods(BYTE byOperation, CGObjPC* pPC, openmarket_
     switch (byOperation)
     {
     case 0xA3:
-        dwCharID = GObjPC_GetCharID(pPC);
+        dwCharID = pPC->GetCharID();
         log.m_abyStorageOpFromTo[2] = pGoods->m_bySlot;
         break;
     case 0xA4:
     case 0xA6:
     case 0xA7:
-        dwCharID = GObjPC_GetCharID(pPC);
+        dwCharID = pPC->GetCharID();
         log.m_abyStorageOpFromTo[3] = pGoods->m_bySlot;
         break;
     case 0xA5:
@@ -1147,7 +1147,7 @@ void CLogBuilder::LogOpenMarketGoods(BYTE byOperation, CGObjPC* pPC, openmarket_
         dwCharID = pGoods->m_dwSellerCharID;
         break;
     default:
-        dwCharID = GObjPC_GetCharID(pPC);
+        dwCharID = pPC->GetCharID();
         break;
     }
     log.m_dwCharID = dwCharID;
@@ -1316,7 +1316,7 @@ BOOL CLogBuilder::AppendRentInfo(CGItem* pFrom, CGItem* pItem, std::string* pstr
 BOOL CLogBuilder::FillItemLog(CGItem* pItem, const void* pParam, _LogItem* pLog,
                               CGObjChar* pChar, CGObj* pObj, CGObjChar* pOther, DWORD dwValue)
 {
-    if (!pChar || !GObjChar_IsPC(pChar) || !pObj || !GObj_Cast(pObj)->IsChar())
+    if (!pChar || !GObj_Cast(pChar)->IsPC() || !pObj || !GObj_Cast(pObj)->IsChar())
         return FALSE;
 
     // The storage the from / to slots belong to.
@@ -1628,7 +1628,7 @@ BOOL CLogBuilder::FillItemLog(CGItem* pItem, const void* pParam, _LogItem* pLog,
 
     case 50:
     case 51:
-        if (!pOther || !GObjChar_IsPC(pOther))
+        if (!pOther || !GObj_Cast(pOther)->IsPC())
             return AssertFalse();
         if (StringCchPrintfA(szText, sizeof(szText), "%s", ((CGObj*)pOther)->GetName()) != S_OK)
             return AssertFalse();
@@ -2020,7 +2020,7 @@ BOOL CLogBuilder::FillItemLog(CGItem* pItem, const void* pParam, _LogItem* pLog,
         // A pet (the other character) took or gave the item.
         if (!pItem)
             break;
-        if (GObjChar_IsCOS(pOther) != 1)
+        if (GObj_Cast(pOther)->IsCOS() != 1)
             BSAssertFail();
         pLog->m_strDesc.clear();
         if (GObj_Cast(pItem)->IsEquip())
@@ -2029,7 +2029,7 @@ BOOL CLogBuilder::FillItemLog(CGItem* pItem, const void* pParam, _LogItem* pLog,
         if (!strName.size())
             strName = "NoName";
         if (StringCchPrintfA(szText, sizeof(szText), "%s PET_ID[%d] Name[%s]",
-                             pLog->m_strDesc.c_str(), GObjPC_GetCharID((CGObjPC*)pOther),
+                             pLog->m_strDesc.c_str(), ((CGObjPC*)pOther)->GetCharID(),
                              strName.c_str()) != S_OK)
             return AssertFalse();
         pLog->m_strDesc = szText;
@@ -2082,7 +2082,7 @@ BOOL CLogBuilder::FillOpenMarketLog(_LogItem* pLog, openmarket_goods* pGoods, CG
     }
     case 0xA5:
         GM_FormatTimestamp(&strText, &pGoods->RegDate);
-        if (StringCchPrintfA(szText, sizeof(szText), ",%s", GObjPC_GetName(pPC)) != S_OK)
+        if (StringCchPrintfA(szText, sizeof(szText), ",%s", GObj_Cast(pPC)->GetCharName()) != S_OK)
             break;
         strText += szText;
         szText[0] = 0;
@@ -2097,7 +2097,7 @@ BOOL CLogBuilder::FillOpenMarketLog(_LogItem* pLog, openmarket_goods* pGoods, CG
             break;
         strText += szText;
         szText[0] = 0;
-        CInstancePC* pRecord = GObjPC_GetRecord(pPC);
+        CInstancePC* pRecord = pPC->GetRecord();
         if (StringCchPrintfA(szText, sizeof(szText), "%I64d,", pRecord->RemainGold) != S_OK)
             break;
         strText += szText;
@@ -2164,7 +2164,7 @@ transaction::~transaction()
 void transaction::OnTimeout()
 {
     CGObjChar* pOwner = GetOwner();
-    if (pOwner && GObjChar_IsPC(pOwner) && GObjChar_GetObjectID(pOwner) == m_dwOwnerID)
+    if (pOwner && GObj_Cast(pOwner)->IsPC() && pOwner->GetObjectID() == m_dwOwnerID)
     {
         LogPrintf(0x1000000, "DISCONNECT FROM transaction::OnTimeout() ");
         ((CGObjPC*)pOwner)->Disconnect(4);
@@ -2313,7 +2313,7 @@ void trs_wait_response::OnSuccess(CMsg* pMsg)
     switch (m_byQueryType)
     {
     case 1:
-        if (GObjChar_GetState(pTarget) != 1)
+        if (GObj_Cast(pTarget)->GetLifeState() != 1)
         {
             GetSingleton_CTradeMgr()->CloseTradeSession(0, m_dwSubjectID, 0x1840);
             return;
@@ -2334,13 +2334,13 @@ void trs_wait_response::OnSuccess(CMsg* pMsg)
     case 4:
     case 8:
         // The resurrection: the target accepted and is dead.
-        if (byAnswer && GObjChar_GetState(pTarget) == 2)
+        if (byAnswer && GObj_Cast(pTarget)->GetLifeState() == 2)
         {
             GetSingleton_CLogBuilder()->LogChar(NULL, (CGObjPC*)pTarget, 0x15, 3,
                                                 m_dwRequester);
             pTarget->ReturnToTown(1);
             if (m_dwParam1)
-                GObjChar_OffsetExpPoint(pTarget, 0, m_dwParam1, 0, 0, 0, 0);
+                GObj_Cast(pTarget)->OffsetExpPoint(0, m_dwParam1, 0, 0, 0, 0);
             if (m_dwParam2 || m_dwParam3)
                 pTarget->Recover((int)m_dwParam2, (int)m_dwParam3, (WORD)8);
             if (m_dwParam4)
@@ -2358,7 +2358,7 @@ void trs_wait_response::OnSuccess(CMsg* pMsg)
                     BSAssertFail();
             }
             CTrainingCampCommon* pCamp = static_cast<CGObjPC*>(pTarget)->m_pTrainingCamp;
-            if (pCamp && pCamp->IsMemberLeader(GObjPC_GetCharID((CGObjPC*)pTarget)) == 1)
+            if (pCamp && pCamp->IsMemberLeader(((CGObjPC*)pTarget)->GetCharID()) == 1)
                 TrainingCamp_5DD8B0(pCamp);
         }
         break;
@@ -2386,7 +2386,7 @@ int trs_wait_response::Request()
         return 0;
     if (m_byQueryType == 0xFF)
         BSAssertFail();
-    CMsg* pMsg = GObjPC_AllocClientMsg((CGObjPC*)pTarget, 0x3080);
+    CMsg* pMsg = ((CGObjPC*)pTarget)->AllocClientMsg(0x3080);
     pMsg->WriteBytes(&m_byQueryType, 1);
     pMsg->WriteBytes(&m_dwRequester, 4);
     switch (m_byQueryType)
@@ -2401,7 +2401,7 @@ int trs_wait_response::Request()
         break;
     case 4:
     case 8:
-        if (GObjChar_GetState(pTarget) != 2)
+        if (GObj_Cast(pTarget)->GetLifeState() != 2)
         {
             g_pBSNet->ReleaseMsg(pMsg);
             return 0;
@@ -2415,7 +2415,7 @@ int trs_wait_response::Request()
         std::string strName;
         CGObjChar* pRequester = CGame::FindObjectByID(m_dwRequester);
         if (pRequester)
-            strName = GObjPC_GetName((CGObjPC*)pRequester);
+            strName = GObj_Cast((CGObjPC*)pRequester)->GetCharName();
         *pMsg << strName.c_str();
         break;
     }
@@ -2433,7 +2433,7 @@ int trs_wait_response::Request()
         BSAssertFail();
         break;
     }
-    GObjPC_SendClientMsg((CGObjPC*)pTarget, pMsg);
+    ((CGObjPC*)pTarget)->SendClientMsg(pMsg);
     return 1;
 }
 

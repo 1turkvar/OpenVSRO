@@ -5,6 +5,7 @@
 #include "SR_GameServer/GameServerExtern.h"
 #include "SR_GameServer/GameWorldExtern.h"
 #include "SR_GameServer/MainProcess.h"
+#include "SR_GameServer/GObjPC.h"
 
 namespace WMGR
 {
@@ -51,7 +52,7 @@ int CWhisperManager::AddBlock(std::string strName)
     if (!m_pOwner)
         return 4;
     const char* pszName = strName.c_str();
-    const char* pszOwner = GObjPC_GetName(m_pOwner);
+    const char* pszOwner = GObj_Cast(m_pOwner)->GetCharName();
     int nOwnerLength = lstrlenA(pszOwner);
     if (CompareStringA(0x400, 0, pszName, lstrlenA(pszName), pszOwner, nOwnerLength) == 2)
         return 3;

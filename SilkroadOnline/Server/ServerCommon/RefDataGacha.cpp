@@ -9,6 +9,7 @@
 #include "BSNet/NetEngineLog.h"
 #include "ServerCommon/InstanceRecords.h"
 #include "ServerCommon/RefDataObj.h"
+#include "ServerCommon/RefInstanceGenerator.h"
 
 // The gacha item sets (slot 0x47), read against the item rows of RefDataObj.h.
 
@@ -122,8 +123,9 @@ int CRefRow::Read(RefGachaItemSetRow& r)
     return r.Service;
 }
 
-int RefData_LoadGachaItemSet(CReferenceData* pData, CDBRecord* pRecord)
+int CRefInstanceGenerator::LoadGachaItemSet(CDBRecord* pRecord)
 {
+    CReferenceData* pData = this;
     CRefRow row(static_cast<CDBRecStream*>(pRecord));
     RefGachaItemSetRow* pRow = new RefGachaItemSetRow;
     if (row.Read(*pRow))
@@ -133,21 +135,21 @@ int RefData_LoadGachaItemSet(CReferenceData* pData, CDBRecord* pRecord)
     return 1;
 }
 
-int RefData_BuildGachaItemSet(CReferenceData* pData, RefTableEntry* pTable, unsigned int)
+int CRefInstanceGenerator::BuildGachaItemSet(RefTableEntry* pTable, unsigned int)
 {
     if (pTable->m_listRows.size() == 0)
         return 0;
     for (CDBRecordList::iterator it = pTable->m_listRows.begin(); it != pTable->m_listRows.end();
          ++it)
     {
-        if (!RefData_LoadGachaItemSet(pData, *it))
+        if (!LoadGachaItemSet(*it))
         {
             BSAssertFail();
             return 0;
         }
     }
     // BuildFromTable runs BuildWinLoseRewardTable when the rows are loaded.
-    RefData_BuildWinLoseRewardTable(pData);
+    BuildWinLoseRewardTable();
     return 1;
 }
 
@@ -266,8 +268,9 @@ static void RefGacha_BuildLoseSet(CReferenceData* pData, DWORD dwSetID,
         BSAssertFail();
 }
 
-void RefData_BuildWinLoseRewardTable(CReferenceData* pData)
+void CRefInstanceGenerator::BuildWinLoseRewardTable()
 {
+    CReferenceData* pData = this;
     CReferenceData::RefGachaItemSetVector& vecRow = pData->m_vecGachaItemSet;
     CReferenceData::RefGachaItemSetVector::iterator itRow;
     RefWinLoseWeightMap mapWeight;

@@ -1233,7 +1233,7 @@ int AI::CTactics::Act_547570(DWORD dwParam1, DWORD dwParam2)
     CGObjChar* pAttacker = CGame::FindObjectByID((DWORD)pnAttack[0]);
     if (!pAttacker || !pAttacker->IsPC())
         return 1;
-    BYTE* pParty = GObjPC_GetParty(pAttacker);
+    BYTE* pParty = static_cast<CGObjPC*>(pAttacker)->GetParty();
     if (!pParty || !(pParty[0x10] & 1))
         return 0;
 

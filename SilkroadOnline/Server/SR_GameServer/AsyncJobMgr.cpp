@@ -127,35 +127,35 @@ int AJStateChanger::Update(float fElapsed)
         return 1;
     // The owner's game world and region (kept for AJ_STATE_TELEPORT).
     DWORD dwWorldRegion;
-    GObjChar_GetPosition(m_pOwner, (GOBJ_POSITION*)&dwWorldRegion);
+    m_pOwner->GetPosition((GOBJ_POSITION*)&dwWorldRegion);
     switch (m_byType)
     {
     case AJ_STATE_SLOT124:
-        GObjChar_SetLifeState(m_pOwner, m_byValue, 0xFF, 0.0f);
+        GObj_Cast(m_pOwner)->SetLifeState(m_byValue, 0xFF, 0.0f);
         return 0;
     case AJ_STATE_SLOT343:
         GObjChar_SetMotionState(m_pOwner, m_byValue, 0xFF, 0.0f);
         return 0;
     case AJ_STATE_PC_BYTE6:
-        if (GObjChar_IsPC(m_pOwner) != 1)
+        if (GObj_Cast(m_pOwner)->IsPC() != 1)
             BSAssertFail();
         GObjChar_GetStateBlock(m_pOwner)[6] = m_byValue;
         return 0;
     case AJ_STATE_PC_BYTE7:
-        if (GObjChar_IsPC(m_pOwner) != 1)
+        if (GObj_Cast(m_pOwner)->IsPC() != 1)
             BSAssertFail();
         GObjChar_GetStateBlock(m_pOwner)[7] = m_byValue;
         return 0;
     case AJ_STATE_SLOT198:
-        if (GObjChar_GetBodyMode(m_pOwner) == 4)
+        if (GObj_Cast(m_pOwner)->GetBodyMode() == 4)
             return 0;
-        GObjChar_SetBodyMode(m_pOwner, m_byValue, 0xFF, 0.0f, 0);
+        GObj_Cast(m_pOwner)->SetBodyMode(m_byValue, 0xFF, 0.0f, 0);
         return 0;
     case AJ_STATE_SLOT342:
         m_pOwner->SetAsyncQueryPending(m_byValue);
         return 0;
     case AJ_STATE_PC_CLEAR_FLAGS:
-        if (GObjChar_IsPC(m_pOwner) == 1)
+        if (GObj_Cast(m_pOwner)->IsPC() == 1)
         {
             // The byte is cleared and stored as a DWORD (the three bytes after it become 0).
             BYTE* pState = GObjChar_GetStateBlock(m_pOwner);
@@ -164,15 +164,15 @@ int AJStateChanger::Update(float fElapsed)
         }
         break;
     case AJ_STATE_PC_4E0B20:
-        if (m_pOwner && GObjChar_IsPC(m_pOwner) == 1)
+        if (m_pOwner && GObj_Cast(m_pOwner)->IsPC() == 1)
         {
-            GObjChar_4E0B20(m_pOwner, m_byValue);
+            m_pOwner->4E0B20(m_byValue);
             return 0;
         }
         break;
     case AJ_STATE_TELEPORT:
     {
-        if (!GObjChar_IsPC(m_pOwner))
+        if (!GObj_Cast(m_pOwner)->IsPC())
             break;
         CGObjChar* pOwner = m_pOwner;
         if (GObjChar_GetStateBlock(pOwner)[4] == 1)
@@ -238,24 +238,24 @@ int AJStateChanger::Update(float fElapsed)
             break;
         }
         if (m_nTarget == AJ_TARGET_SLOT183)
-            GObjChar_LeaveWorldReq(pOwner);
+            GObj_Cast(pOwner)->LeaveWorldReq();
         else if (wRegion)
-            GObjChar_MoveTo(pOwner, &dwWorldRegion, wRegion, vPos.x, vPos.y, vPos.z, 2);
-        GObjChar_4E0B50(pOwner, 0, 0, 0xFF, 0.0f, 0);
+            GObj_Cast(pOwner)->MoveTo(&dwWorldRegion, wRegion, vPos.x, vPos.y, vPos.z, 2);
+        pOwner->4E0B50(0, 0, 0xFF, 0.0f, 0);
         return 0;
     }
     case AJ_STATE_PC_4E0C10:
-        if (!m_pOwner || GObjChar_IsPC(m_pOwner) != 1)
+        if (!m_pOwner || GObj_Cast(m_pOwner)->IsPC() != 1)
             return 0;
-        GObjChar_4E0C10(m_pOwner, m_byValue);
+        m_pOwner->4E0C10(m_byValue);
         return 0;
     case AJ_STATE_4E0C60:
     {
         CGObjChar* pOwner = m_pOwner;
-        GObjChar_4F0C90(pOwner);
+        pOwner->4F0C90();
         if (m_byValue)
             BSAssertFail();
-        GObjChar_4E0C60(pOwner, m_byValue);
+        pOwner->4E0C60(m_byValue);
         return 0;
     }
     default:

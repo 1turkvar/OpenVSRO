@@ -29,12 +29,6 @@ const RegionPos g_aTownPoint[2][3] =
     },
 };
 
-float Vector3::Length() const
-{
-    float fSquare = this->y * this->y + this->x * this->x + this->z * this->z;
-    return (float)sqrt(fSquare);
-}
-
 BOOL TownPoint_IsNear(BYTE byRace, const Vector3* pPos, WORD wRegionID)
 {
     for (int i = 0; i < 3; ++i)

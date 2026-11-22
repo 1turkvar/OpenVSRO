@@ -195,3 +195,41 @@ float Vector3::Angle(const Vector3* pA, const Vector3* pB)
         return (float)acos(1.0);
     return (float)acos((double)fCos);
 }
+
+// 0x405270: in the binary linked in SR_GameServer (AgentMsg.cpp range).
+float Vector3::Length() const
+{
+    float fSquare = this->y * this->y + this->x * this->x + this->z * this->z;
+    return (float)sqrt(fSquare);
+}
+
+// 0x4328C0: in the binary linked in SR_GameServer (GObjRelationMgr.cpp range).
+// sub_4328C0: a zero (or negative) length gives the scale 0, so the vector becomes 0 / 0 / 0.
+void Vector3::Normalize()
+{
+    float fSquare = this->y * this->y + this->x * this->x + this->z * this->z;
+    float fLength = (float)sqrt(fSquare);
+    float fScale = 0.0f;
+    if (fLength > 0.0f)
+        fScale = 1.0f / fLength;
+    this->x = this->x * fScale;
+    this->y = fScale * this->y;
+    this->z = fScale * this->z;
+}
+
+// 0x48C930: in the binary linked in SR_GameServer (GObjIDAllocator_2.cpp range).
+void Vector3::ToInt(Vector3i* pOut) const
+{
+    pOut->x = (int)this->x;
+    pOut->y = (int)this->y;
+    pOut->z = (int)this->z;
+}
+
+// 0x54A680: in the binary linked in SR_GameServer (AIFactoryObj.cpp range).
+Vector3* Vector3::Cross(Vector3* pOut, const Vector3* pA, const Vector3* pB)
+{
+    pOut->x = pB->z * pA->y - pB->y * pA->z;
+    pOut->y = pA->z * pB->x - pA->x * pB->z;
+    pOut->z = pB->y * pA->x - pB->x * pA->y;
+    return pOut;
+}

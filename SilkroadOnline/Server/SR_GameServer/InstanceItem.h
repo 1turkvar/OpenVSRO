@@ -164,26 +164,9 @@ BOOL GameDBJob_Post(AQ_Base* pJob, int nOne);
 // The inventory of a player (+0x1C10).
 class CPCInventory;
 
-inline CPCInventory* GObjPC_GetInventory(CGObjPC* pPC)
-{
-    return (CPCInventory*)((BYTE*)pPC + 0x1C10);
-}
-
 // sub_4B8260 (CGStorage::FindFirstEmptySlot) / sub_4B81E0 (CGStorage::RemoveItem with an
 // update): CGStorage::FindFirstEmptySlot / CGStorage::RemoveItemByUpdate, GStorageOP.h.
 // sub_4B7E90 (CGStorage::SetItem): Inventory_PutItem, GStorage.h.
-
-// The character record of a player (+0x34).
-inline CInstancePC* GObjPC_GetRecord(CGObjPC* pPC)
-{
-    return *(CInstancePC**)((BYTE*)pPC + 0x34);
-}
-
-// slot 91 (+0x16C): the gold of the player changes (amount, reason 0x23, 1, 1).
-inline void GObjPC_ChangeGold(CGObjPC* pPC, __int64 nAmount, int nReason, int n1, int n2)
-{
-    GObj_Cast(pPC)->OffsetGold(nAmount, nReason, n1, n2);
-}
 
 // sub_489730 (source in ecx; factory, the first DWORD of the position, 0, 0, 1): a new item
 // object, NULL on failure.

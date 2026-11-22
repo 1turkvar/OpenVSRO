@@ -68,7 +68,7 @@ BOOL AQ_BindOptionWithItem::Init(CGObjPC* pPC, int nKind, CInstanceBindingOption
     m_nType = AQ_TYPE_BIND_OPTION_WITH_ITEM;
     memset(szSql, 0, sizeof(szSql));
     m_dwOwnerID = *(DWORD*)((BYTE*)pPC + 0x08);
-    m_dwJID = GObjPC_GetJID(pPC);
+    m_dwJID = GObj_Cast(pPC)->GetJID();
     m_nKind = nKind;
     m_listOption.push_back(pOption);
     if (StringCchPrintfA(szSql, BIND_OPTION_SQL_SIZE,
@@ -199,7 +199,7 @@ void AQ_BindOptionWithItem::OnPost()
 void AQ_BindOptionWithItem::OnUnpost()
 {
     CGObjPC* pPC = CGame::FindPCByJID(m_dwJID);
-    if (pPC && GObjChar_IsPC((CGObjChar*)pPC) && GObjPC_GetJID(pPC) == m_dwJID)
+    if (pPC && GObj_Cast((CGObjChar*)pPC)->IsPC() && GObj_Cast(pPC)->GetJID() == m_dwJID)
         ((CGObjChar*)pPC)->SetAsyncQueryPending(0);
 }
 
@@ -218,6 +218,6 @@ void AQ_CharDataSaver::OnPost()
 void AQ_CharDataSaver::OnUnpost()
 {
     CGObjPC* pPC = CGame::FindPCByJID(m_dwJID);
-    if (pPC && GObjChar_IsPC((CGObjChar*)pPC) && GObjPC_GetJID(pPC) == m_dwJID)
+    if (pPC && GObj_Cast((CGObjChar*)pPC)->IsPC() && GObj_Cast(pPC)->GetJID() == m_dwJID)
         ((CGObjChar*)pPC)->SetAsyncQueryPending(0);
 }

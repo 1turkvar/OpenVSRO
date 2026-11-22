@@ -33,12 +33,6 @@ void GObj_OnTownGuardCreated(CGObj* pObj);                  // slot 391 (+0x61C)
 
 // +0x14C of an item (CGItem::Field14C, GItem.h).
 
-// +0x1CF0 of a player and sub_4C8B90 (__stdcall): the 10 minute job of the player.
-inline DWORD GObjPC_Field1CF0(CGObjPC* pPC)
-{
-    return *(DWORD*)((BYTE*)pPC + 0x1CF0);
-}
-
 void __stdcall GObjPC_OnTimer10Min(CGObjPC* pPC);
 
 // The global object lists (0x18 bytes each): intrusive lists of the objects with a cursor, so

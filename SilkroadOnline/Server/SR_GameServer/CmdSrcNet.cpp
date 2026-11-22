@@ -3,6 +3,7 @@
 #include "BSNet/IBSNet.h"
 #include "BSNet/Msg.h"
 #include "SR_GameServer/GameServerExtern.h"
+#include "SR_GameServer/GObjChar.h"
 
 extern IBSNet* g_pBSNet;
 
@@ -111,7 +112,7 @@ BOOL CCmdSrcNet::Unregister()
 
 BOOL CCmdSrcNet::Init(CGObjChar* pOwner, const GAME_USER_INFO* pInfo)
 {
-    if (GObjChar_IsPC(pOwner) != 1)
+    if (GObj_Cast(pOwner)->IsPC() != 1)
         BSAssertFail();
     m_pOwner = pOwner;
     memcpy(&m_Info, pInfo, sizeof(m_Info));

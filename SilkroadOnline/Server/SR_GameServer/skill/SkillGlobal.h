@@ -301,13 +301,6 @@ extern DWORD g_dwSkillActionKind;
 // event ("Macro Detected!") and for a kind without a handler ("ActionList empty!").
 int SkillActionHandler(int nEvent, CGObjChar* pChar, CSkillAction* pAction);
 
-// sub_589C60 (character in esi): TRUE for a mercenary, the siege objects 1, 4 (slot 243) and 3
-// (slot 245) and a monster. Only the first test checks the pointer.
-int GObjChar_589C60(CGObjChar* pChar);
-
-// sub_589CC0 (character in esi): sub_589C60 with "alive (life state 1) siege object 1" first.
-int GObjChar_589CC0(CGObjChar* pChar);
-
 // ---------------------------------------------------------------------------------------------
 // The start of the skill system
 

@@ -80,7 +80,7 @@ namespace
 void CGObjNPC::GiveExpToPC(CGObjChar* pPC, DWORD dwDamage)
 {
     float fRate = 1.0f;
-    if (GObjPC_GetParty(pPC))
+    if (static_cast<CGObjPC*>(pPC)->GetParty())
     if (IsMonster() && IsPartySupportMonster())
     {
         if (!g_pFormulae)
@@ -453,7 +453,7 @@ CGObjChar* CGObjNPC::DistributeExp(DWORD dwArg)
             pChar = GObjCOS_GetOwner(pChar);                            // +0x1CD8
         if (!pChar || !pChar->IsPC())
             continue;
-        const BYTE* pParty = GObjPC_GetParty(pChar);
+        const BYTE* pParty = static_cast<CGObjPC*>(pChar)->GetParty();
         if (pParty && (pParty[0x10] & 1))
         {
             share.bParty = 1;

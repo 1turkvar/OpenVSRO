@@ -15,6 +15,7 @@
 #include "SR_GameServer/GObjChar.h"
 #include "SR_GameServer/Game.h"
 #include "SR_GameServer/GItem.h"
+#include "SR_GameServer/GObjPC.h"
 
 #include <strsafe.h>
 
@@ -32,7 +33,7 @@ static CGObjChar* FindReceiver(const TRADE_INFO& trade, int i)
 // The traded item in the receiver's inventory (the exchange is done in memory first).
 static CGItem* FindTradedItem(CGObjChar* pReceiver, const trade_item* pEntry)
 {
-    return Storage_FindItemByDBID(GObjPC_GetInventory((CGObjPC*)pReceiver), pEntry->m_nDBID);
+    return Storage_FindItemByDBID(((CGObjPC*)pReceiver)->GetInventory(), pEntry->m_nDBID);
 }
 
 // The _LogItem row of a traded item (log operations 57 / 58 / 115 / 116).
@@ -106,10 +107,10 @@ BOOL AQ_ItemXChanger::Init(const STORAGE_UPDATE* pUpdate, const TRADE_INFO* pTra
         }
         if (side.nGold)
         {
-            if (GObjChar_IsPC(pChar) != 1)
+            if (GObj_Cast(pChar)->IsPC() != 1)
                 BSAssertFail();
-            if (GObjChar_IsPC(pChar) == 1)
-                m_anRemainGold[i] = GObjPC_GetRecord((CGObjPC*)pChar)->RemainGold;
+            if (GObj_Cast(pChar)->IsPC() == 1)
+                m_anRemainGold[i] = ((CGObjPC*)pChar)->GetRecord()->RemainGold;
         }
         else
         {
@@ -151,7 +152,7 @@ BOOL AQ_ItemXChanger::Init(const STORAGE_UPDATE* pUpdate, const TRADE_INFO* pTra
                 LogPrintf(0x2000000,
                           "[P2P exchange or Flemarket error] given Item is NULL "
                           "[%s, from: %d, to: %d]",
-                          GObjPC_GetName((CGObjPC*)pReceiver), pEntry->m_bySlot,
+                          GObj_Cast((CGObjPC*)pReceiver)->GetCharName(), pEntry->m_bySlot,
                           pEntry->m_byDestSlot);
                 return FALSE;
             }
@@ -161,7 +162,7 @@ BOOL AQ_ItemXChanger::Init(const STORAGE_UPDATE* pUpdate, const TRADE_INFO* pTra
                 LogPrintf(0x2000000,
                           "[P2P trade or Flemarket error] given Item DBID is 0 "
                           "[char: %s, item: %s from: %d, to: %d]",
-                          GObjPC_GetName((CGObjPC*)pReceiver),
+                          GObj_Cast((CGObjPC*)pReceiver)->GetCharName(),
                           GObj_Cast((CGObj*)pItem)->GetCodeName(), pEntry->m_bySlot, pEntry->m_byDestSlot);
                 return FALSE;
             }
@@ -182,16 +183,16 @@ BOOL AQ_ItemXChanger::Init(const STORAGE_UPDATE* pUpdate, const TRADE_INFO* pTra
         {
             const trade_item* pEntry = *it;
             CGItem* pItem = FindTradedItem(pReceiver, pEntry);
-            if (GObjChar_IsPC(pGiver) == 1 && GObjChar_IsPC(pReceiver) == 1)
+            if (GObj_Cast(pGiver)->IsPC() == 1 && GObj_Cast(pReceiver)->IsPC() == 1)
             {
                 LogTradedItem(57, pGiver, pReceiver, pEntry, pItem);
                 LogTradedItem(58, pReceiver, pGiver, pEntry, pItem);
             }
-            else if (GObjChar_IsPC(pGiver) == 1)
+            else if (GObj_Cast(pGiver)->IsPC() == 1)
             {
                 LogTradedItem(115, pGiver, pReceiver, pEntry, pItem);
             }
-            else if (GObjChar_IsPC(pReceiver) == 1)
+            else if (GObj_Cast(pReceiver)->IsPC() == 1)
             {
                 LogTradedItem(116, pReceiver, pGiver, pEntry, pItem);
             }
@@ -200,9 +201,9 @@ BOOL AQ_ItemXChanger::Init(const STORAGE_UPDATE* pUpdate, const TRADE_INFO* pTra
         // real gold transfer.
         if (side.nGold < 0)
         {
-            if (GObjChar_IsPC(pGiver) != 1 || GObjChar_IsPC(pReceiver) != 1)
+            if (GObj_Cast(pGiver)->IsPC() != 1 || GObj_Cast(pReceiver)->IsPC() != 1)
                 BSAssertFail();
-            if (GObjChar_IsPC(pGiver) == 1 && GObjChar_IsPC(pReceiver) == 1)
+            if (GObj_Cast(pGiver)->IsPC() == 1 && GObj_Cast(pReceiver)->IsPC() == 1)
             {
                 GetSingleton_CLogBuilder()->LogItem(pGiver, pReceiver, 59, 0xFE, 0xFE, 0,
                                                     side.nGold, NULL, NULL, 0);
@@ -229,7 +230,7 @@ bool AQ_ItemXChanger::Execute()
             BSAssertFail();
             return false;
         }
-        CPCInventory* pInventory = GObjPC_GetInventory((CGObjPC*)pReceiver);
+        CPCInventory* pInventory = ((CGObjPC*)pReceiver)->GetInventory();
         for (TRADE_SIDE::ItemList::const_iterator it = side.listItem.begin();
              it != side.listItem.end(); ++it)
         {
@@ -309,7 +310,7 @@ void AQ_ItemXChanger::OnPost()
     for (int i = 0; i < 2; ++i)
     {
         CGObjChar* pChar = CGame::FindObjectByID(m_Trade.aSide[i].dwID);
-        if (pChar && GObjChar_IsPC(pChar) == 1)
+        if (pChar && GObj_Cast(pChar)->IsPC() == 1)
             pChar->SetAsyncQueryPending(1);
     }
 }
@@ -319,7 +320,7 @@ void AQ_ItemXChanger::OnUnpost()
     for (int i = 0; i < 2; ++i)
     {
         CGObjChar* pChar = CGame::FindObjectByID(m_Trade.aSide[i].dwID);
-        if (pChar && GObjChar_IsPC(pChar) &&
+        if (pChar && GObj_Cast(pChar)->IsPC() &&
             pChar->m_dwGameID == m_Trade.aSide[i].dwID)
             pChar->SetAsyncQueryPending(0);
     }

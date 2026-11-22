@@ -69,12 +69,6 @@ void TrijobBlock_Sub60E690(CGObjChar* pTarget, PC_TRIJOB_BLOCK* pBlock, CMsg* pM
 // GS85: the DWORD +0x0C of a fortress: CSiegeFortressCommon::GetDword0C (SiegeFortress.h).
 // sub_6560C0: CTimedJobManager::Update (TimedJob.h).
 
-// The skill block (CGObjChar +0xA30) +0x1E8: the object that forces the target of a character
-// (+0x18 -> +0x28: the game ID of the target), NULL without one.
-inline void* GObjChar_GetForcedTarget(CGObjChar* pChar)
-{
-    return *(void**)((BYTE*)pChar + 0xC18);
-}
 inline DWORD ForcedTarget_GetTargetID(void* pForced)
 {
     return *(DWORD*)(*(BYTE**)((BYTE*)pForced + 0x18) + 0x28);

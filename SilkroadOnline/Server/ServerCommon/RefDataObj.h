@@ -308,7 +308,7 @@ C_ASSERT(sizeof(RefObjItem) == 0x540);
 // RefObj_IsEquipItem (0x51ac90): asserts a NULL object and returns FALSE.
 BOOL RefObj_IsEquipItem(const RefObjCommon* pObj);
 // RefObj_IsEquipOfCountry (0x4eaa20, the name of the analysis): equipment of this Rarity (+0x89,
-// not Country); RefData_BuildEventItemList asks for 0 and 2.
+// not Country); CRefInstanceGenerator::BuildEventItemList asks for 0 and 2.
 BOOL RefObj_IsEquipOfCountry(const RefObjCommon* pObj, BYTE btRarity);
 // RefObj_IsValidSlotForItem (0x51ada0): equipment below slot 12, anything else slot 0.
 BOOL RefObj_IsValidSlotForItem(const RefObjCommon* pObj, BYTE btSlot);
@@ -406,16 +406,6 @@ void RefObj_AddUniqueLinkedID(RefRegionRow* pRegion, RefObjCommon* pObj);
 // ---------------------------------------------------------------------------------------------
 // Slot 0xB and its post-processing
 
-// CRefInstanceGenerator::FindRowInTable (0x4a9830): the row of a registered table whose key is
-// nID (slots 3 / 0x11: the record's +0x30; slots 0xC..0xE: the first column), NULL when there is
-// none.
-CDBRecStream* RefData_FindRowInTable(CReferenceData* pData, unsigned int nSlot, int nID);
-
-// Slot 0xB: RefData_BuildRefObjCommon (0x4cf170) + CRefInstanceGenerator::PostProcessObjCommon
-// (0x4aa0a0).
-int RefData_BuildRefObjCommon(CReferenceData* pData, RefTableEntry* pTable, unsigned int nSlot);
-void RefData_PostProcessObjCommon(CReferenceData* pData);
-
 // CReferenceData::CreateDummyObj (0x4ec330) / CreateEventDaemonObj (0x4ebef0): the object of
 // id -1 / -2 copied from the template.
 void RefData_CreateDummyObj(const RefObjCommon* pTemplate, RefObjCommon* pObj);
@@ -435,8 +425,6 @@ BOOL RefData_RegisterMercenaryRef(const std::string& strCodeName,
 
 void CRefCharGen_AddItemByRace(BYTE btGender, CRefCharGenRace& race, int nRefObjID);
 void CRefCharGen_AddItemToRaceList(CRefCharGenGender& gender, int nRefObjID);
-// Slot 0x37: RefData_BuildRefCharGenData (0x4cf0f0).
-int RefData_BuildRefCharGenData(CReferenceData* pData, RefTableEntry* pTable, unsigned int nSlot);
 
 // ---------------------------------------------------------------------------------------------
 // Skill tables (slots 4 and 5)
@@ -445,9 +433,3 @@ int RefData_BuildRefCharGenData(CReferenceData* pData, RefTableEntry* pTable, un
 int RefRec_Read(const CRefSkillMastery& rec, RefSkillMasteryData& r);
 // RefSkill_LoadRow_4971B0 + RefSkill::CopyFrom (0x4971d0): 0 for a skill out of service.
 int RefRec_Read(const CRefSkill& rec, RefSkill& r);
-// Slot 4: RefData_BuildRefSkillMastery (0x4cf730).
-int RefData_BuildRefSkillMastery(CReferenceData* pData, RefTableEntry* pTable, unsigned int nSlot);
-// Slot 5: RefData_BuildRefSkill (0x4cf7a0, CRefInstanceGenerator::LoadSkill 0x4a42a0 / AddSkill
-// 0x4afdb0) + CReferenceData::BuildRefSkillByCodename (0x4e9820).
-int RefData_BuildRefSkill(CReferenceData* pData, RefTableEntry* pTable, unsigned int nSlot);
-void RefData_BuildRefSkillByCodename(CReferenceData* pData);

@@ -20,13 +20,6 @@
 
 CChunkAllocatorST<CGSkillObject> g_SkillObjectPool(NULL, 0, 500, "CGSkillObject");
 
-void Vector3::ToInt(Vector3i* pOut) const
-{
-    pOut->x = (int)this->x;
-    pOut->y = (int)this->y;
-    pOut->z = (int)this->z;
-}
-
 // sub_48C950 (sub_489DE0, TypeID 5-2): a skill object from the pool, Reset (slot 0) and taken
 // (+0x140).
 CGObj* GObjPool_New5_2()

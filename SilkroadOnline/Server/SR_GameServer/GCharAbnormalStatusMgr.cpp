@@ -299,7 +299,7 @@ void CGCharAbnormalStatusMgr::Update()
     }
     else if (byRefresh || m_dwMask != dwNewMask)
     {
-        GObjChar_SendAbnormalFlag(m_pOwner) = byRefresh;
+        m_pOwner->SendAbnormalFlag() = byRefresh;
         m_dwMask = dwNewMask;
         SendUpdate();
     }

@@ -99,8 +99,3 @@ extern CGMsgFilter g_GMsgFilter;
 // ---------------------------------------------------------------------------------------------
 // Defined by the CGObjChar part (GS34 / GS36): the states the filter reads.
 
-// slot 63 (+0xFC) of a character.
-inline BYTE GObjChar_GetMotionState(CGObjChar* pChar)
-{
-    return GObj_Cast(pChar)->GetMotionState();
-}

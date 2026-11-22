@@ -122,9 +122,9 @@ C_ASSERT(sizeof(ObjAngle) == 0x02);
 // ---------------------------------------------------------------------------------------------
 // Vector helpers
 //
-// Vector3::Length / Normalize / Cross / ToInt are defined at their addresses in SR_GameServer
-// (AgentMsg.cpp, GObjRelationMgr.cpp, AIFactoryObj.cpp, GObjIDAllocator_2.cpp), the region ID
-// helpers likewise (RegionID, NavMesh_new\RegionID.h); no shared code calls them.
+// Vector3::Length / Normalize / Cross / ToInt are defined in EngineMath.cpp (in the binary they
+// are linked in SR_GameServer: AgentMsg.cpp, GObjRelationMgr.cpp, AIFactoryObj.cpp,
+// GObjIDAllocator_2.cpp), the region ID helpers in NavMesh_new\RegionID.cpp.
 
 // sub_99EAD0 (out in edi, matrix in esi): the inverse of an affine 4x4 row matrix (column 3 must
 // be 0 / 0 / 0 / 1 within 0.001, else pOut stays the identity; the determinant is not checked);

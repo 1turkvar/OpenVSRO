@@ -7,6 +7,7 @@
 #include "ServerCommon/RefDataMisc.h"
 #include "ServerCommon/RefDataObj.h"
 #include "ServerFramework/ServerDataExtern.h"
+#include "ServerCommon/RefInstanceGenerator.h"
 
 // The code name of a reward that is no rent item (0x783f08).
 static const char s_szNoRentItem[] = "xxx";
@@ -15,13 +16,14 @@ static const char s_szNoRentItem[] = "xxx";
 // Helpers
 
 // The reward check of the item readers: "xxx" (case sensitive) or a known rent item.
-static BOOL RefQuest_IsKnownRentCode(CReferenceData* pData, const std::string& strCodeName)
+BOOL CRefInstanceGenerator::IsKnownRentCode(const std::string& strCodeName)
 {
+    CReferenceData* pData = this;
     const char* psz = strCodeName.c_str();
     if (CompareStringA(0x400, 0, psz, lstrlenA(psz), s_szNoRentItem, lstrlenA(s_szNoRentItem)) ==
         CSTR_EQUAL)
         return TRUE;
-    return RefData_FindRentItem(pData, psz) != NULL;
+    return pData->FindRentItem(psz) != NULL;
 }
 
 // RefData_AddRow<Table> (0x4d1e40, 0x4d1f20, 0x4d2000, 0x4d2620, 0x4d2700): a row the reader
@@ -68,16 +70,15 @@ static int RefQuest_BuildUnique(TMap& map, RefTableEntry* pTable)
 }
 
 // The builders of the tables with a loader per row (0x4d07f0, 0x4d0860, 0x4d08d0).
-typedef int (*PFN_QUEST_LOAD)(CReferenceData* pData, CDBRecStream* pRecord);
 
-static int RefQuest_BuildRows(CReferenceData* pData, RefTableEntry* pTable, PFN_QUEST_LOAD pfnLoad)
+int CRefInstanceGenerator::BuildQuestRows(RefTableEntry* pTable, PFN_QUEST_LOAD pfnLoad)
 {
     if (pTable->m_listRows.size() == 0)
         return 0;
     for (CDBRecordList::iterator it = pTable->m_listRows.begin(); it != pTable->m_listRows.end();
          ++it)
     {
-        if (!pfnLoad(pData, static_cast<CDBRecStream*>(*it)))
+        if (!(this->*pfnLoad)(static_cast<CDBRecStream*>(*it)))
         {
             BSAssertFail();
             return 0;
@@ -144,18 +145,21 @@ int CRefRow::Read(RefNestRow& r)
     return (int)r.NestID;
 }
 
-int RefData_BuildHive(CReferenceData* pData, RefTableEntry* pTable, unsigned int)
+int CRefInstanceGenerator::BuildHive(RefTableEntry* pTable, unsigned int)
 {
+    CReferenceData* pData = this;
     return RefQuest_BuildUnique<RefHiveRow>(pData->m_mapHive, pTable);
 }
 
-int RefData_BuildTactics(CReferenceData* pData, RefTableEntry* pTable, unsigned int)
+int CRefInstanceGenerator::BuildTactics(RefTableEntry* pTable, unsigned int)
 {
+    CReferenceData* pData = this;
     return RefQuest_BuildUnique<RefTacticsRow>(pData->m_mapTactics, pTable);
 }
 
-int RefData_LoadNest(CReferenceData* pData, RefTableEntry*, unsigned int)
+int CRefInstanceGenerator::LoadNest(RefTableEntry*, unsigned int)
 {
+    CReferenceData* pData = this;
     if (!RefQuest_BuildUnique<RefNestRow>(pData->m_mapNest, pData->m_pTables->at(0x3B)))
         return 0;
     for (CReferenceData::RefNestMap::iterator it = pData->m_mapNest.begin();
@@ -294,8 +298,9 @@ int RefData_BuildRankingContributionTable(RefRankingPackets& packets, BYTE byTyp
 }
 
 // The packet is written even when the table fails; the rows stay allocated.
-int RefData_LoadRankingActivity(CReferenceData* pData, RefTableEntry*, unsigned int nSlot)
+int CRefInstanceGenerator::LoadRankingActivity(RefTableEntry*, unsigned int nSlot)
 {
+    CReferenceData* pData = this;
     RefRankingActivityMap mapRow;
     int nResult = RefQuest_BuildUnique<RefRankingActivity>(mapRow, pData->m_pTables->at(nSlot));
     RefData_BuildRankingActivityTable(pData->m_RankingPackets, (BYTE)((nSlot - 0x40) / 2 + 1),
@@ -304,8 +309,9 @@ int RefData_LoadRankingActivity(CReferenceData* pData, RefTableEntry*, unsigned 
     return nResult;
 }
 
-int RefData_LoadRankingContribution(CReferenceData* pData, RefTableEntry*, unsigned int nSlot)
+int CRefInstanceGenerator::LoadRankingContribution(RefTableEntry*, unsigned int nSlot)
 {
+    CReferenceData* pData = this;
     RefRankingContributionMap mapRow;
     int nResult =
         RefQuest_BuildUnique<RefRankingContribution>(mapRow, pData->m_pTables->at(nSlot));
@@ -318,18 +324,18 @@ int RefData_LoadRankingContribution(CReferenceData* pData, RefTableEntry*, unsig
 // ---------------------------------------------------------------------------------------------
 // Quest and event reward tables
 
-RefQuestReward* RefData_FindQuestReward(CReferenceData* pData, DWORD dwQuestID)
+RefQuestReward* CReferenceData::FindQuestReward(DWORD dwQuestID)
 {
-    CReferenceData::RefQuestRewardMap::iterator it = pData->m_mapQuestReward.find(dwQuestID);
-    if (it == pData->m_mapQuestReward.end())
+    CReferenceData::RefQuestRewardMap::iterator it = m_mapQuestReward.find(dwQuestID);
+    if (it == m_mapQuestReward.end())
         return NULL;
     return it->second;
 }
 
-RefEventRewardRow* RefData_FindEventReward(CReferenceData* pData, DWORD dwID)
+RefEventRewardRow* CReferenceData::FindEventReward(DWORD dwID)
 {
-    CReferenceData::RefEventRewardMap::iterator it = pData->m_mapEventReward.find(dwID);
-    if (it == pData->m_mapEventReward.end())
+    CReferenceData::RefEventRewardMap::iterator it = m_mapEventReward.find(dwID);
+    if (it == m_mapEventReward.end())
         return NULL;
     return it->second;
 }
@@ -341,7 +347,7 @@ int CRefRow::Read(RefQuestRewardItemsRow& r)
     if (!bService)
         return 0;
     *this >> r.QuestID;
-    if (!RefData_FindQuestReward(CReferenceData::GetInstance(), r.QuestID))
+    if (!CReferenceData::GetInstance()->FindQuestReward(r.QuestID))
         return 0;
     Skip();
     std::string strItemCodeName;
@@ -350,7 +356,7 @@ int CRefRow::Read(RefQuestRewardItemsRow& r)
     CReferenceData* pData = CReferenceData::GetInstance();
     RefObjCommonRow* pObj = pData->FindRefObjByCodeName(strItemCodeName);
     r.ItemObjID = pObj ? pObj->ID : 0;
-    return RefQuest_IsKnownRentCode(CReferenceData::GetInstance(), r.str30);
+    return static_cast<CRefInstanceGenerator*>(CReferenceData::GetInstance())->IsKnownRentCode(r.str30);
 }
 
 int CRefRow::Read(RefEventRewardRow& r)
@@ -376,7 +382,7 @@ int CRefRow::Read(RefEventRewardItemsRow& r)
     if (!bService)
         return 0;
     *this >> r.EventRewardID;
-    if (!RefData_FindEventReward(CReferenceData::GetInstance(), r.EventRewardID))
+    if (!CReferenceData::GetInstance()->FindEventReward(r.EventRewardID))
         return 0;
     Skip();
     std::string strItemCodeName;
@@ -386,13 +392,14 @@ int CRefRow::Read(RefEventRewardItemsRow& r)
     if (!pObj)
         return 0;
     r.ItemObjID = pObj->ID;
-    return RefQuest_IsKnownRentCode(CReferenceData::GetInstance(), r.str10);
+    return static_cast<CRefInstanceGenerator*>(CReferenceData::GetInstance())->IsKnownRentCode(r.str10);
 }
 
 // CRefInstanceGenerator::LoadQuestRewardItems (0x4a6f60): the items of a quest and group in the
 // order of the table (keyed by their index).
-static int RefQuest_LoadQuestRewardItems(CReferenceData* pData, CDBRecStream* pRecord)
+int CRefInstanceGenerator::LoadQuestRewardItems(CDBRecStream* pRecord)
 {
+    CReferenceData* pData = this;
     CRefRow row(pRecord);
     RefQuestRewardItemsRow* pRow = new RefQuestRewardItemsRow;
     if (!row.Read(*pRow))
@@ -427,8 +434,9 @@ static int RefQuest_LoadQuestRewardItems(CReferenceData* pData, CDBRecStream* pR
 }
 
 // CRefInstanceGenerator::LoadEventReward (0x4a7230).
-static int RefQuest_LoadEventReward(CReferenceData* pData, CDBRecStream* pRecord)
+int CRefInstanceGenerator::LoadEventReward(CDBRecStream* pRecord)
 {
+    CReferenceData* pData = this;
     CRefRow row(pRecord);
     RefEventRewardRow* pRow = new RefEventRewardRow;
     if (!row.Read(*pRow))
@@ -442,8 +450,9 @@ static int RefQuest_LoadEventReward(CReferenceData* pData, CDBRecStream* pRecord
 }
 
 // CRefInstanceGenerator::LoadEventRewardItems (0x4a7350).
-static int RefQuest_LoadEventRewardItems(CReferenceData* pData, CDBRecStream* pRecord)
+int CRefInstanceGenerator::LoadEventRewardItems(CDBRecStream* pRecord)
 {
+    CReferenceData* pData = this;
     CRefRow row(pRecord);
     RefEventRewardItemsRow* pRow = new RefEventRewardItemsRow;
     if (!row.Read(*pRow))
@@ -465,19 +474,19 @@ static int RefQuest_LoadEventRewardItems(CReferenceData* pData, CDBRecStream* pR
     return 1;
 }
 
-int RefData_BuildQuestRewardItems(CReferenceData* pData, RefTableEntry* pTable, unsigned int)
+int CRefInstanceGenerator::BuildQuestRewardItems(RefTableEntry* pTable, unsigned int)
 {
-    return RefQuest_BuildRows(pData, pTable, RefQuest_LoadQuestRewardItems);
+    return BuildQuestRows(pTable, &CRefInstanceGenerator::LoadQuestRewardItems);
 }
 
-int RefData_BuildEventReward(CReferenceData* pData, RefTableEntry* pTable, unsigned int)
+int CRefInstanceGenerator::BuildEventReward(RefTableEntry* pTable, unsigned int)
 {
-    return RefQuest_BuildRows(pData, pTable, RefQuest_LoadEventReward);
+    return BuildQuestRows(pTable, &CRefInstanceGenerator::LoadEventReward);
 }
 
-int RefData_BuildEventRewardItems(CReferenceData* pData, RefTableEntry* pTable, unsigned int)
+int CRefInstanceGenerator::BuildEventRewardItems(RefTableEntry* pTable, unsigned int)
 {
-    return RefQuest_BuildRows(pData, pTable, RefQuest_LoadEventRewardItems);
+    return BuildQuestRows(pTable, &CRefInstanceGenerator::LoadEventRewardItems);
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -497,8 +506,9 @@ static const char* const s_apszNoEventItem[] =
     "ITEM_EVENT_E081126_SILKROAD_PLAG_W",
 };
 
-void RefData_BuildEventItemList(CReferenceData* pData)
+void CRefInstanceGenerator::BuildEventItemList()
 {
+    CReferenceData* pData = this;
     for (CReferenceData::RefObjHashMap::iterator it = pData->m_hashRefObj.begin();
          it != pData->m_hashRefObj.end(); ++it)
     {

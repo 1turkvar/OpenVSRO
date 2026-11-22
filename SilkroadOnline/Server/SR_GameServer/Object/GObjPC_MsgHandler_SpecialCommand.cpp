@@ -582,7 +582,7 @@ void CGObjPC::OnGMCommandReq(CMsg* pMsg)
         if (pTarget)
         {
             BOOL bRegion;
-            const std::string* pRegionName = GObjChar_GetBlock128Name(pTarget, &bRegion);
+            const std::string* pRegionName = pTarget->GetBlock128Name(&bRegion);
             if (!bRegion)
             {
                 g_pBSNet->ReleaseMsg(pAck);

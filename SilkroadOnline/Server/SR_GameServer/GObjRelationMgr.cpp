@@ -42,8 +42,8 @@ static void ObjRelation_GetOffset(Vector3* pOut, CGObjChar* pFrom, CGObjChar* pT
 {
     Vector3 vTo;
     Vector3 vFrom;
-    const Vector3* pToPos = GObjChar_GetPlacePos(pTo);
-    const Vector3* pFromPos = GObjChar_GetPlacePos(pFrom);
+    const Vector3* pToPos = pTo->GetPlacePos();
+    const Vector3* pFromPos = pFrom->GetPlacePos();
     vTo.x = pToPos->x;
     vTo.y = pToPos->y;
     vTo.z = pToPos->z;
@@ -58,25 +58,6 @@ static void ObjRelation_GetOffset(Vector3* pOut, CGObjChar* pFrom, CGObjChar* pT
 
 namespace
 {
-
-// ---------------------------------------------------------------------------------------------
-// Region coordinates
-
-
-inline BOOL Region_IsDungeon(WORD wRegion)
-{
-    return (wRegion >> 15) != 0;
-}
-
-inline int Region_X(WORD wRegion)
-{
-    return (BYTE)wRegion;
-}
-
-inline int Region_Z(WORD wRegion)
-{
-    return (BYTE)(wRegion >> 8);
-}
 
 // The records of a non-empty list go back to the table of the slot (when there is one), the list
 // is emptied (the inlined block of every list of CharData / PCData).
@@ -136,7 +117,7 @@ void CGObjPC::SendBufferSplit(const GAME_DATA_BUFFER* pBuffer, WORD wOpcode)
     int nOffset = 0;
     while (nLeft > 0)
     {
-        CMsg* pMsg = GObjPC_AllocClientMsg(this, wOpcode);
+        CMsg* pMsg = AllocClientMsg(wOpcode);
         if ((int)pMsg->m_wWritePos > pMsg->m_nCapacity)
             BSAssertFail();
         WORD wChunk = (WORD)nLeft;
@@ -146,7 +127,7 @@ void CGObjPC::SendBufferSplit(const GAME_DATA_BUFFER* pBuffer, WORD wOpcode)
         if (nOffset < 0 || nOffset >= pBuffer->nCapacity)
             BSAssertFail();
         pMsg->WriteBytes(pBuffer->pData + nOffset, wChunk);
-        GObjPC_SendClientMsg(this, pMsg);
+        SendClientMsg(pMsg);
         nLeft -= wChunk;
         nOffset += wChunk;
     }
@@ -299,174 +280,6 @@ BOOL PCData::ApplyItemEntry(CGItem* pItem)
     return TRUE;
 }
 
-// sub_4328C0: a zero (or negative) length gives the scale 0, so the vector becomes 0 / 0 / 0.
-void Vector3::Normalize()
-{
-    float fSquare = this->y * this->y + this->x * this->x + this->z * this->z;
-    float fLength = (float)sqrt(fSquare);
-    float fScale = 0.0f;
-    if (fLength > 0.0f)
-        fScale = 1.0f / fLength;
-    this->x = this->x * fScale;
-    this->y = fScale * this->y;
-    this->z = fScale * this->z;
-}
-
-int RegionID::GetNeighborIndex(int nDX, int nDZ)
-{
-    if (abs(nDX) > 1 || abs(nDZ) > 1)
-        BSAssertFail();
-    if (nDX < 0 && nDZ < 0)
-        return 0;
-    if (nDX == 0 && nDZ < 0)
-        return 1;
-    if (nDX > 0 && nDZ < 0)
-        return 2;
-    if (nDX < 0 && nDZ == 0)
-        return 3;
-    if (nDX > 0 && nDZ == 0)
-        return 4;
-    if (nDX < 0 && nDZ > 0)
-        return 5;
-    if (nDX == 0 && nDZ > 0)
-        return 6;
-    if (nDX > 0 && nDZ > 0)
-        return 7;
-    return 8;
-}
-
-void RegionID::GetOffsetXZ(Vector3* pOut, const Vector3* pFrom, const Vector3* pTo,
-                          const WORD* pFromRegion, const WORD* pToRegion)
-{
-    WORD wFrom = *pFromRegion;
-    WORD wTo = *pToRegion;
-    if ((wFrom >> 15) != (wTo >> 15))
-    {
-        pOut->x = REGION_FAR_DISTANCE;
-        pOut->y = REGION_FAR_DISTANCE;
-        pOut->z = REGION_FAR_DISTANCE;
-        return;
-    }
-    if (Region_IsDungeon(wFrom))
-    {
-        pOut->x = pTo->x - pFrom->x;
-        pOut->y = 0.0f;
-        pOut->z = pTo->z - pFrom->z;
-        return;
-    }
-    int nDZ = Region_Z(wTo) - Region_Z(wFrom);
-    int nDX = Region_X(wTo) - Region_X(wFrom);
-    pOut->x = (float)((double)nDX * REGION_SIZE + pTo->x - pFrom->x);
-    pOut->y = 0.0f;
-    pOut->z = (float)(REGION_SIZE * nDZ + pTo->z - pFrom->z);
-}
-
-void RegionID::GetOffset(Vector3* pOut, const Vector3* pTo, const Vector3* pFrom,
-                        const WORD* pFromRegion, const WORD* pToRegion)
-{
-    WORD wFrom = *pFromRegion;
-    WORD wTo = *pToRegion;
-    if ((wFrom >> 15) != (wTo >> 15))
-    {
-        pOut->x = REGION_FAR_DISTANCE;
-        pOut->y = REGION_FAR_DISTANCE;
-        pOut->z = REGION_FAR_DISTANCE;
-        return;
-    }
-    if (Region_IsDungeon(wFrom))
-    {
-        pOut->x = pTo->x - pFrom->x;
-        pOut->y = pTo->y - pFrom->y;
-        pOut->z = pTo->z - pFrom->z;
-        return;
-    }
-    int nDZ = Region_Z(wTo) - Region_Z(wFrom);
-    int nDX = Region_X(wTo) - Region_X(wFrom);
-    pOut->x = (float)((double)nDX * REGION_SIZE + pTo->x - pFrom->x);
-    pOut->y = pTo->y - pFrom->y;
-    pOut->z = (float)(REGION_SIZE * nDZ + pTo->z - pFrom->z);
-}
-
-void RegionID::GetOffsetChecked(Vector3* pOut, const Vector3* pTo, const Vector3* pFrom,
-                               const WORD* pFromRegion, const WORD* pToRegion)
-{
-    WORD wFrom = *pFromRegion;
-    WORD wTo = *pToRegion;
-    if ((wFrom >> 15) != (wTo >> 15))
-    {
-        BSAssertFail();
-        return;
-    }
-    if (Region_IsDungeon(wFrom))
-    {
-        pOut->x = pTo->x - pFrom->x;
-        pOut->y = pTo->y - pFrom->y;
-        pOut->z = pTo->z - pFrom->z;
-        return;
-    }
-    int nDZ = Region_Z(wTo) - Region_Z(wFrom);
-    int nDX = Region_X(wTo) - Region_X(wFrom);
-    pOut->x = (float)((double)nDX * REGION_SIZE + pTo->x - pFrom->x);
-    pOut->y = pTo->y - pFrom->y;
-    pOut->z = (float)(REGION_SIZE * nDZ + pTo->z - pFrom->z);
-}
-
-void RegionID::GetIndexOffset(const WORD* pFromRegion, const WORD* pToRegion, float* pOut)
-{
-    WORD wFrom = *pFromRegion;
-    WORD wTo = *pToRegion;
-    if ((wFrom >> 15) == (wTo >> 15) && !Region_IsDungeon(wFrom))
-    {
-        pOut[0] = (float)(Region_X(wTo) - Region_X(wFrom));
-        pOut[1] = (float)(Region_Z(wTo) - Region_Z(wFrom));
-        return;
-    }
-    pOut[1] = REGION_FAR_DISTANCE;
-    pOut[0] = REGION_FAR_DISTANCE;
-}
-
-BOOL RegionID::IsNear(const WORD* pRegion1, const WORD* pRegion2)
-{
-    WORD w1 = *pRegion1;
-    WORD w2 = *pRegion2;
-    if ((w1 >> 15) != (w2 >> 15))
-        return FALSE;
-    if (Region_IsDungeon(w1))
-        return TRUE;
-    if (abs(Region_X(w2) - Region_X(w1)) > 1)
-        return FALSE;
-    if (abs(Region_Z(w2) - Region_Z(w1)) > 1)
-        return FALSE;
-    return TRUE;
-}
-
-void RegionID::Normalize(Vector3* pPos, WORD* pRegion)
-{
-    if (*pRegion & 0x8000)
-        return;
-    BYTE* pIndex = (BYTE*)pRegion;
-    while (pPos->x < 0.0f)
-    {
-        --pIndex[0];
-        pPos->x = (float)(pPos->x + REGION_SIZE);
-    }
-    while (pPos->z < 0.0f)
-    {
-        --pIndex[1];
-        pPos->z = (float)(pPos->z + REGION_SIZE);
-    }
-    while (pPos->x >= REGION_SIZE)
-    {
-        ++pIndex[0];
-        pPos->x = (float)(pPos->x - REGION_SIZE);
-    }
-    while (pPos->z >= REGION_SIZE)
-    {
-        ++pIndex[1];
-        pPos->z = (float)(pPos->z - REGION_SIZE);
-    }
-}
-
 // sub_432A10: the first observer is taken again after every call, so the loop ends only when
 // the observers remove themselves.
 void CPublisher::DetachAll(DWORD dwArg)
@@ -557,7 +370,7 @@ BOOL CGObjRelationMgr::Init(CGObjChar* pOwner)
     if (!pOwner)
         BSAssertFail();
     m_pOwner = pOwner;
-    if (GObjChar_IsPC(pOwner) == 1)
+    if (GObj_Cast(pOwner)->IsPC() == 1)
     {
         m_vecRelation.resize(7);                // sub_4335B0
         for (int i = 0; i < 7; ++i)

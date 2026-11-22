@@ -235,33 +235,10 @@ int WorldContextController_Slot7(void* pController, CGObjChar* pChar);
 // ---------------------------------------------------------------------------------------------
 // Defined by GS36 / GS34 (CGObjPC, CGObjChar, CGItem)
 
-// sub_4F0A00 (player in edi, BYTE pushed): 1 for the players whose stall title is generated.
-int GObjPC_4F0A00(CGObjPC* pPC, BYTE byKind);
-
-// sub_4F0F00 (player in edx): the DWORD of the 0x30B8 notice (+0x21D4 when set).
-DWORD GObjPC_4F0F00(CGObjPC* pPC);
-
 void GObjPC_Slot426(CGObjPC* pPC);                              // slot 426 (+0x6A8)
-
-// slot 81 (+0x144): (0x21, 0, item) for the items of a sale with slot 46 set.
-inline void GObjChar_RaiseEvent2(CGObjChar* pChar, int nKind, int nZero, CGItem* pItem)
-{
-    GObj_Cast(pChar)->RaiseEvent2(nKind, nZero, pItem);
-}
 
 // sub_4E00C0 (player in eax): the client context of the player (CAgentMsg), NULL without one.
 struct AGENT_CLIENT_CONTEXT;
-
-// slot 139 (+0x22C): creates the item of the code name for the player; *pdwResult is written.
-// CFleaMarket::OnBought passes (0, "ITEM_ETC_WARENETWORK_EVENT", 1, &dw, 5, 0, 0, 0, 0, 1, 0, 0).
-inline void GObjPC_CreateItemByCodeName(CGObjPC* pPC, int nArg1, const char* pszCodeName,
-                                        int nCount, DWORD* pdwResult, int nArg5, int nArg6,
-                                        int nArg7, int nArg8, int nArg9, int nArg10, int nArg11,
-                                        int nArg12)
-{
-    GObj_Cast(pPC)->AddItem_EXT(nArg1, pszCodeName, nCount, pdwResult, nArg5, nArg6, nArg7,
-                                nArg8, nArg9, nArg10, nArg11, nArg12);
-}
 
 // ---------------------------------------------------------------------------------------------
 // Provided by GS19 / GS22 / GS28 / GS194

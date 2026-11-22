@@ -20,24 +20,6 @@ void RefData_ReadIdBytePairs5(CRefRow& row, RefIdBytePairs& r);
 // ---------------------------------------------------------------------------------------------
 // Table loaders and builders (slots of CRefInstanceGenerator::BuildFromTable)
 
-// CRefInstanceGenerator::LoadIdBytePairsTable (0x4a5600, slot 0x53 through
-// RefData_BuildRefHWANLevel 0x4cfa90): every row is appended.
-int RefData_LoadIdBytePairsTable(CReferenceData* pData, CDBRecord* pRecord);
-// CRefInstanceGenerator::LoadCollectionBookTheme (0x4a7520, slot 0x68 through
-// RefData_BuildRefCollectionBook_Theme 0x4d0940): a row out of service is freed; a CodeName that
-// is already there is logged, freed and fails the build.
-int RefData_LoadCollectionBookTheme(CReferenceData* pData, CDBRecord* pRecord);
-// CRefInstanceGenerator::LoadCollectionBookItem (0x4a7700, slot 0x69): the same by ItemCodeName.
-int RefData_LoadCollectionBookItem(CReferenceData* pData, CDBRecord* pRecord);
-// Slot 0x69 (RefData_BuildRefCollectionBook_Item 0x4d09b0): the items, then
-// ValidateCollectionBook.
-int RefData_BuildCollectionBookItem(CReferenceData* pData, RefTableEntry* pTable,
-                                    unsigned int nSlot);
-// CRefInstanceGenerator::ValidateCollectionBook (0x4add80): puts every item into the slot of its
-// theme and indexes the themes by ID. Every problem is logged and makes the result FALSE; the
-// checks go on.
-BOOL RefData_ValidateCollectionBook(CReferenceData* pData);
-
 // ---------------------------------------------------------------------------------------------
 // Gacha item sets (slot 0x47)
 class RefObjItem;
@@ -127,32 +109,8 @@ C_ASSERT(sizeof(RefGachaItemSetRow) == 0x9C);
 // rows (RefDataObj.h): RefObjItem::IsValidDurabilityOrStack (0x51adc0) and RefObj_IsValidSlotForItem
 // (0x51ada0).
 
-// CRefInstanceGenerator::LoadGachaItemSet (0x4a44b0): a row in service is appended to
-// m_vecGachaItemSet, any other freed.
-int RefData_LoadGachaItemSet(CReferenceData* pData, CDBRecord* pRecord);
-// Slot 0x47 (RefData_BuildRefGachaItemSet 0x4cfb90): the rows, then BuildWinLoseRewardTable.
-int RefData_BuildGachaItemSet(CReferenceData* pData, RefTableEntry* pTable, unsigned int nSlot);
-// CRefInstanceGenerator::BuildWinLoseRewardTable (0x4ab710): m_mapWinLoseReward from the gacha
-// item sets. WIN sets: rows by their second ID (+0x10); LOSE sets: rows by the running total of
-// their share of 10000 points. m_vecGachaItemSet is emptied afterwards.
-void RefData_BuildWinLoseRewardTable(CReferenceData* pData);
-
-// CRefInstanceGenerator::FindObjByCodeName (0x4a0980, the name of the analysis): the rent item
-// of a code name (m_hashRentItem), NULL when there is none.
-RefRentItem* RefData_FindRentItem(CReferenceData* pData, const char* pszCodeName);
-
 // ---------------------------------------------------------------------------------------------
 // Monster lists by kind (CRefInstanceGenerator::PostProcessObjCommon)
-
-// BuildHunterMonsterList (0x4ab320) / BuildThiefMonsterList (0x4aa8e0): the hunter (TypeID
-// 1/2/1/3) / thief (1/2/1/2) monsters into 3 kinds x 140 levels: MOB_HUNTER / MOB_THIEF 0,
-// MOB_EU_HUNTER / MOB_EU_THIEF 1, any other 2. A level above 140 asserts.
-void RefData_BuildHunterMonsterList(CReferenceData* pData);
-void RefData_BuildThiefMonsterList(CReferenceData* pData);
-// BuildTrapMonsterList (0x4aae20, called with "TQ"): the monsters (TypeID 1/2/1, not thieves or
-// hunters, Rarity not 3 or 8) whose code name starts with "MOB_" + strKind, except
-// MOB_TQ_QINSHITRAP* and MOB_TQ_SNAKETRAP*, into m_mapTrapMonster[strKind].
-void RefData_BuildTrapMonsterList(CReferenceData* pData, const std::string& strKind);
 
 // ---------------------------------------------------------------------------------------------
 // Special item / monster code lists (singletons dword_8a893c / dword_8a8940)

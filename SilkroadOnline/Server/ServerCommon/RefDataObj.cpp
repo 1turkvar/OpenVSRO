@@ -11,6 +11,7 @@
 #include "BSLib/Util/StringCheck.h"
 #include "ServerCommon/RefDataQuest.h"
 #include "ServerFramework/ServerDataExtern.h"
+#include "ServerCommon/RefInstanceGenerator.h"
 
 static const char s_szReferenceDataFile[] =
     "D:\\WORK2005\\Source\\SilkroadOnline\\Server\\ServerCommon\\ReferenceData.cpp";
@@ -351,7 +352,7 @@ int RefObjItem::Read(CRefRow& row, int nReserved)
     }
     if (!nID || !Link)
         BSAssertFail();
-    CDBRecStream* pItemRow = RefData_FindRowInTable(RefObj_GetData(), 0xC, Link);
+    CDBRecStream* pItemRow = static_cast<CRefInstanceGenerator*>(RefObj_GetData())->FindRowInTableByID(0xC, Link);
     if (!pItemRow)
     {
         LogPrintf(0x2000000, "Can't find associated item data [RefObjCommon ID: %d, RefItem ID: %d]",
@@ -690,7 +691,7 @@ int RefObjChar::Read(CRefRow& row, int nReserved)
                                                "dwObjCommon != NULL && m_dwLink != NULL"))
             DebugBreak();
     }
-    CDBRecStream* pCharRow = RefData_FindRowInTable(RefObj_GetData(), 0xD, Link);
+    CDBRecStream* pCharRow = static_cast<CRefInstanceGenerator*>(RefObj_GetData())->FindRowInTableByID(0xD, Link);
     if (!pCharRow)
     {
         LogPrintf(0x2000000,
@@ -793,7 +794,7 @@ int RefObjStruct::Read(CRefRow& row, int nReserved)
     int nID = RefObjCommon::Read(row, nReserved);
     if (!nID || !Link)
         BSAssertFail();
-    CDBRecStream* pStructRow = RefData_FindRowInTable(RefObj_GetData(), 0xE, Link);
+    CDBRecStream* pStructRow = static_cast<CRefInstanceGenerator*>(RefObj_GetData())->FindRowInTableByID(0xE, Link);
     if (!pStructRow)
     {
         BSAssertFail();
@@ -814,8 +815,9 @@ int RefObjStruct::Read(CRefRow& row, int nReserved)
 // ---------------------------------------------------------------------------------------------
 // Slot 0xB
 
-CDBRecStream* RefData_FindRowInTable(CReferenceData* pData, unsigned int nSlot, int nID)
+CDBRecStream* CRefInstanceGenerator::FindRowInTableByID(unsigned int nSlot, int nID)
 {
+    CReferenceData* pData = this;
     RefTableEntry* pTable = pData->m_pTables->at(nSlot);
     if (!pTable)
         BSAssertFail();
@@ -897,8 +899,9 @@ int RefObjCommon::ReadAndCreate(CReferenceData* pData, CDBRecord* pRecord)
     return 1;
 }
 
-int RefData_BuildRefObjCommon(CReferenceData* pData, RefTableEntry* pTable, unsigned int)
+int CRefInstanceGenerator::BuildRefObjCommon(RefTableEntry* pTable, unsigned int)
 {
+    CReferenceData* pData = this;
     if (pTable->m_listRows.size() == 0)
         return 0;
     for (CDBRecordList::iterator it = pTable->m_listRows.begin(); it != pTable->m_listRows.end();
@@ -910,7 +913,7 @@ int RefData_BuildRefObjCommon(CReferenceData* pData, RefTableEntry* pTable, unsi
             return 0;
         }
     }
-    RefData_PostProcessObjCommon(pData);
+    PostProcessObjCommon();
     return 1;
 }
 
@@ -985,8 +988,9 @@ BOOL RefData_RegisterMercenaryRef(const std::string& strCodeName,
     return RefData_RegisterByLevel(hash, strCodeName, pObj);
 }
 
-void RefData_PostProcessObjCommon(CReferenceData* pData)
+void CRefInstanceGenerator::PostProcessObjCommon()
 {
+    CReferenceData* pData = this;
     CReferenceData::RefObjHashMap& hashObj = pData->m_hashRefObj;
     CReferenceData::RefObjHashMap::iterator it;
 
@@ -1018,8 +1022,8 @@ void RefData_PostProcessObjCommon(CReferenceData* pData)
             pObj->OrgObjID = pOrg->ID;
     }
     // BuildHunterMonsterList / BuildThiefMonsterList (RefDataMisc.cpp).
-    RefData_BuildHunterMonsterList(pData);
-    RefData_BuildThiefMonsterList(pData);
+    BuildHunterMonsterList();
+    BuildThiefMonsterList();
     // BuildMercenaryList (0x4aaaa0).
     for (it = hashObj.begin(); it != hashObj.end(); ++it)
     {
@@ -1047,8 +1051,8 @@ void RefData_PostProcessObjCommon(CReferenceData* pData)
         pData->m_vecMonsterByLevel.at(nLevel).push_back(pObj);
     }
     // BuildTrapMonsterList (RefDataMisc.cpp) and BuildEventItemList (0x4ab0a0, RefDataQuest.cpp).
-    RefData_BuildTrapMonsterList(pData, std::string("TQ"));
-    RefData_BuildEventItemList(pData);
+    BuildTrapMonsterList(std::string("TQ"));
+    BuildEventItemList();
     // BuildSiegeGuarderList (0x4aab70): the first failure stops the list.
     for (it = hashObj.begin(); it != hashObj.end(); ++it)
     {
@@ -1221,8 +1225,9 @@ BOOL CRefCharGen::ValidateNewCharacter(int nRefObjID, const int* anItemID)
     return TRUE;
 }
 
-int RefData_BuildRefCharGenData(CReferenceData* pData, RefTableEntry* pTable, unsigned int)
+int CRefInstanceGenerator::BuildRefCharGenData(RefTableEntry* pTable, unsigned int)
 {
+    CReferenceData* pData = this;
     if (pTable->m_listRows.size() == 0)
         return 0;
     for (CDBRecordList::iterator it = pTable->m_listRows.begin(); it != pTable->m_listRows.end();
@@ -1256,8 +1261,9 @@ int RefRec_Read(const CRefSkill& rec, RefSkill& r)
 }
 
 template <class TRec, class T, class TMap, TMap CReferenceData::*pMap>
-static int RefData_BuildUnique(CReferenceData* pData, RefTableEntry* pTable)
+int CRefInstanceGenerator::BuildUnique(RefTableEntry* pTable)
 {
+    CReferenceData* pData = this;
     if (pTable->m_listRows.size() == 0)
         return 0;
     for (CDBRecordList::iterator it = pTable->m_listRows.begin(); it != pTable->m_listRows.end();
@@ -1283,22 +1289,25 @@ static int RefData_BuildUnique(CReferenceData* pData, RefTableEntry* pTable)
     return 1;
 }
 
-int RefData_BuildRefSkillMastery(CReferenceData* pData, RefTableEntry* pTable, unsigned int)
+int CRefInstanceGenerator::BuildRefSkillMastery(RefTableEntry* pTable, unsigned int)
 {
-    return RefData_BuildUnique<CRefSkillMastery, RefSkillMasteryData,
+    CReferenceData* pData = this;
+    return &CRefInstanceGenerator::BuildUnique<CRefSkillMastery, RefSkillMasteryData,
         CReferenceData::RefSkillMasteryMap, &CReferenceData::m_mapSkillMastery>(pData, pTable);
 }
 
-int RefData_BuildRefSkill(CReferenceData* pData, RefTableEntry* pTable, unsigned int)
+int CRefInstanceGenerator::BuildRefSkill(RefTableEntry* pTable, unsigned int)
 {
-    RefData_BuildUnique<CRefSkill, RefSkill, CReferenceData::RefSkillMap,
+    CReferenceData* pData = this;
+    &CRefInstanceGenerator::BuildUnique<CRefSkill, RefSkill, CReferenceData::RefSkillMap,
         &CReferenceData::m_mapSkill>(pData, pTable);
-    RefData_BuildRefSkillByCodename(pData);
+    BuildRefSkillByCodename();
     return 1;
 }
 
-void RefData_BuildRefSkillByCodename(CReferenceData* pData)
+void CRefInstanceGenerator::BuildRefSkillByCodename()
 {
+    CReferenceData* pData = this;
     for (CReferenceData::RefSkillMap::iterator it = pData->m_mapSkill.begin();
          it != pData->m_mapSkill.end(); ++it)
     {

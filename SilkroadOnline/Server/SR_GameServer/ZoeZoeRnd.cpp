@@ -22,7 +22,7 @@
 #include "SR_GameServer/AITactics.h"               // AI::CTactics (m_pOwner)
 #include "SR_GameServer/AsyncQuery_CharDataLoader.h"              // CGObjPC::GetGuildID
 #include "SR_GameServer/AsyncQuery_SkillManager.h"
-#include "SR_GameServer/InstanceItem.h"             // GameDBJob_Post, GObjPC_GetRecord
+#include "SR_GameServer/InstanceItem.h"             // GameDBJob_Post, CGObjPC::GetRecord
 #include "SR_GameServer/CmdSrcNet.h"
 #include "SR_GameServer/FleaMarket.h"              // CGObj::SendToRegion
 #include "SR_GameServer/FMarketManager.h"
@@ -38,7 +38,7 @@
 #include "SR_GameServer/GObjChar.h"
 #include "SR_GameServer/GObjCOS.h"
 #include "SR_GameServer/GObjExtern.h"              // GameReferenceData_GetLevelData
-#include "SR_GameServer/GObjPC.h"                  // GObjPC_GetParty
+#include "SR_GameServer/GObjPC.h"                  // CGObjPC::GetParty
 #include "SR_GameServer/GObjPCState.h"             // CGObjPC::UpdateExpRates
 #include "SR_GameServer/GObjSiegeObject.h"
 #include "SR_GameServer/GObjSiegeStruct.h"
@@ -2351,9 +2351,9 @@ NoHandler:
 }
 
 // sub_589C60
-int GObjChar_589C60(CGObjChar* pChar)
+int CGObjChar::589C60()
 {
-    CGObj* pObj = GObj_Cast(pChar);
+    CGObj* pObj = GObj_Cast(this);
     // BUG(GS-1192): only the first test checks the pointer; NULL goes on to slot 242.
     if (pObj && pObj->IsMercenary())
         return 1;
@@ -2370,9 +2370,9 @@ int GObjChar_589C60(CGObjChar* pChar)
 }
 
 // sub_589CC0
-int GObjChar_589CC0(CGObjChar* pChar)
+int CGObjChar::589CC0()
 {
-    CGObj* pObj = GObj_Cast(pChar);
+    CGObj* pObj = GObj_Cast(this);
     // BUG(GS-1192): as sub_589C60.
     if (pObj && pObj->GetLifeState() == 1 && pObj->IsSiegeObjectType1())
         return 1;
@@ -2443,7 +2443,7 @@ DWORD SkillArea_CollectParty(CGObjChar* pCaster, CGObjChar* pExcluded, const CSk
     if (!static_cast<CGObjPC*>(pCasterObj)->GetPartyID())
         return 0;
     typedef std::list<BYTE*> PartyMemberList;
-    PartyMemberList& members = *(PartyMemberList*)(GObjPC_GetParty(pCaster) + 0x14);
+    PartyMemberList& members = *(PartyMemberList*)(static_cast<CGObjPC*>(pCaster)->GetParty() + 0x14);
     for (PartyMemberList::iterator it = members.begin(); it != members.end(); ++it)
     {
         CGObjPC* pMember = CGame::FindPCByJID(*(DWORD*)(*it + 4));
@@ -2483,7 +2483,7 @@ DWORD SkillArea_CollectParty(CGObjChar* pCaster, CGObjChar* pExcluded, const CSk
             vec.push_back(target);
         }
     }
-    return *(DWORD*)(GObjPC_GetParty(pCaster) + 0x18);
+    return *(DWORD*)(static_cast<CGObjPC*>(pCaster)->GetParty() + 0x18);
 }
 
 // sub_58AF60: the x87 order of the original is kept (the squares, the sums, the float stores).
@@ -2630,7 +2630,7 @@ DWORD SkillArea_CollectChain(CGObjChar* pCaster, CGObjChar* pTarget, const CSkil
         if (dwFlags & SKILL_AREA_CASTER)
             g_vecSkillChain.push_back(pCaster);
         // BUG(GS-1331): the party pointer (+0x1CB8) is read for any caster.
-        BYTE* pParty = GObjPC_GetParty(pCaster);
+        BYTE* pParty = static_cast<CGObjPC*>(pCaster)->GetParty();
         if (pParty)
         {
             typedef std::list<BYTE*> PartyMemberList;
@@ -3898,7 +3898,7 @@ void SkillAttack_HitTargets(CGObjChar* pCaster, BYTE* pTargetBlock, BYTE* pParam
 
             // The threat: the damage, raised by 'tant' / 'tnt2', 'pwtt' / 'mwtt' and the
             // caster's parameter 187.
-            if (GObjChar_589CC0(pTarget))
+            if (pTarget->589CC0())
             {
                 pHit->dw1C += pSingle->dwDamage;
                 DWORD dwThreat = pHit->dw1C;
@@ -3949,7 +3949,7 @@ void EngageSkill(CGObjChar* pChar, CSkillAction* pAction)
     const CSkillData* pSkill = *(const CSkillData**)(pParams + 8);
     pChar->ConsumeHpMp(*(DWORD*)(pParams + 0x10), *(DWORD*)(pParams + 0x14), 4);
     if (SkillAction_Params(pAction)[0x18] && Obj(pChar)->IsPC())
-        GObjPC_4E4D00(pChar, -(int)SkillAction_Params(pAction)[0x18], 0);
+        static_cast<CGObjPC*>(pChar)->4E4D00(-(int)SkillAction_Params(pAction)[0x18], 0);
     if (*(DWORD*)(pParams + 0x50))
     {
         SkillAttack_ApplyHitResult(SkillAction_Params(pAction), pChar,
@@ -4055,7 +4055,7 @@ void SkillAttack_ApplyHitResult(BYTE* pParamBlock, CGObjChar* pCaster, BYTE* pTa
         DeliverDamageReturn(&pHit->pLinkShare);
         if (pHit->pPartySplit && GObj_Cast(pTarget)->IsPC())
         {
-            BYTE* pParty = GObjPC_GetParty(pTarget);
+            BYTE* pParty = static_cast<CGObjPC*>(pTarget)->GetParty();
             if (pParty && (pParty[0x10] & 1))
             {
                 // Every living member of the split gets its own copy of the block.
@@ -4124,14 +4124,14 @@ void SkillAttack_ApplyHitResult(BYTE* pParamBlock, CGObjChar* pCaster, BYTE* pTa
                         BYTE* pParty;
                         if (GObj_Cast(pTarget)->IsMonster()
                             && GObj_Cast(pTarget)->IsPartySupportMonster()
-                            && (pParty = GObjPC_GetParty(pCaster)) != NULL
+                            && (pParty = static_cast<CGObjPC*>(pCaster)->GetParty()) != NULL
                             && (pParty[0x10] & 1))
                         {
                             ((CParty*)pParty)->GiveHwanPoints(pTarget, dwCount);
                         }
                         else
                         {
-                            GObjPC_4E4D00(pCaster, (int)dwCount, (int)pHit->dwTargetID);
+                            static_cast<CGObjPC*>(pCaster)->4E4D00((int)dwCount, (int)pHit->dwTargetID);
                         }
                     }
                 }
@@ -4182,7 +4182,7 @@ void SkillAttack_ApplyHitResult(BYTE* pParamBlock, CGObjChar* pCaster, BYTE* pTa
         if (pHit->dw3C)
             pTarget->SetMotionState(pHit->byMoveKind, pHit->by45, pHit->fMoveTime);
 
-        if (GObjChar_589C60(pTarget))
+        if (pTarget->589C60())
         {
             SKILL_DAMAGE_EVENT ev;
             ev.dwDamage2 = 0;
@@ -4196,7 +4196,7 @@ void SkillAttack_ApplyHitResult(BYTE* pParamBlock, CGObjChar* pCaster, BYTE* pTa
             else
                 ev.dwSourceID = GObj_Cast(pCaster)->m_dwGameID;
             ev.dwDamage = pHit->dwDamage;
-            if (GObjChar_589CC0(pTarget))
+            if (pTarget->589CC0())
             {
                 // The threat, less the skill's 'dtnt' and the weapon parts of 'pwdt' / 'mwdt'.
                 ev.dwDamage2 = pHit->dw1C;
@@ -4221,7 +4221,7 @@ void SkillAttack_ApplyHitResult(BYTE* pParamBlock, CGObjChar* pCaster, BYTE* pTa
         }
         else if (GObj_Cast(pTarget)->IsPC() == 1)
         {
-            GObjChar_4E0C60(pTarget, 0);
+            pTarget->4E0C60(0);
         }
     }
 }
@@ -4992,7 +4992,7 @@ void CGCharSkillBlock::OnStatus24End(sGCharAbnormalStatus* pStatus)
         pAttacker = CGame::FindObjectByID(pStatus->dwCasterID);
         GObjChar_TakeDamage(m_pOwner, pAttacker, pStatus->dw1C, pStatus->dw1C, 1,
                             pStatus);
-        if (GObjChar_589C60(m_pOwner))
+        if (m_pOwner->589C60())
         {
             SKILL_DAMAGE_EVENT ev;
             ev.dwDamage2 = 0;
@@ -5001,7 +5001,7 @@ void CGCharSkillBlock::OnStatus24End(sGCharAbnormalStatus* pStatus)
             ev.dw10 = 0;
             ev.dwSourceID = pStatus->dwCasterID;
             ev.dwDamage = pStatus->dw1C;
-            if (GObjChar_589CC0(m_pOwner))
+            if (m_pOwner->589CC0())
             {
                 ev.dwDamage2 = pStatus->dw1C;
                 if (pAttacker && GObj_Cast(pAttacker)->IsPC())
@@ -5663,7 +5663,7 @@ BOOL CGCharSkillBlock::IsPartyMember(CGObjChar* pChar)
     if (!GObj_Cast(pOwner)->IsPC())
         return FALSE;
     // BUG(GS-1331): pChar need not be a player; its +0x1CB8 is read as a party all the same.
-    if (!GObjPC_GetParty(pOwner) || !GObjPC_GetParty(pChar))
+    if (!static_cast<CGObjPC*>(pOwner)->GetParty() || !static_cast<CGObjPC*>(pChar)->GetParty())
         return FALSE;
     DWORD dwPartyID = static_cast<CGObjPC*>(GObj_Cast(pOwner))->GetPartyID();
     return dwPartyID == static_cast<CGObjPC*>(GObj_Cast(pChar))->GetPartyID();
@@ -5849,7 +5849,7 @@ void CGCharSkillBlock::ApplyDefenderBuffs(CGObjChar* pAttacker, const CSkillData
         BYTE* pSplitBuff = (BYTE*)m_pPartySplitBuff;
         if (pSplitBuff)
         {
-            BYTE* pParty = GObjPC_GetParty(pOwner);
+            BYTE* pParty = static_cast<CGObjPC*>(pOwner)->GetParty();
             if (pParty && (pParty[0x10] & 1))
             {
                 const DWORD* pLkdd = SkillData_Ptr(Buff_Skill(pSplitBuff), SKILLPTR_lkdd);
@@ -6478,7 +6478,7 @@ INT_PTR CGCharSkillBlock::OnHeal(CGObjChar* pChar, const CSkillData* pSkill, int
     for (DWORD n = 0; n < dwCount; ++n, ++it)
     {
         CGObjChar* pMember = it->second->m_pOwner;
-        if (GObjChar_589CC0(pMember))
+        if (pMember->589CC0())
             vecMember.push_back(pMember);
     }
     for (std::vector<CGObjChar*>::iterator itMember = vecMember.begin();
@@ -6737,7 +6737,7 @@ WORD CGCharSkillBlock::CheckSkillWithdraw(BYTE byLevel, const char* pszCodeName,
             GetSingleton_CFormulae()->SumSkillLevelCost((const BYTE*)pSkill, byLevel, pOwner);
         if (!nCost)
             return 0x7803;
-        if (GObjPC_GetRecord((CGObjPC*)pOwner)->RemainGold < nCost)
+        if (((CGObjPC*)pOwner)->GetRecord()->RemainGold < nCost)
             return 0x7804;
     }
     int nCount = Row(pSkill)->Basic_Level - byLevel;
@@ -6783,7 +6783,7 @@ WORD CGCharSkillBlock::CheckMasteryWithdraw(const char* pszCodeName, DWORD dwMas
         __int64 nCost = GetSingleton_CFormulae()->SumLevelCost(pOwner, byCurLevel, byLevel);
         if (!nCost)
             return 0x7803;
-        if (GObjPC_GetRecord((CGObjPC*)pOwner)->RemainGold < nCost)
+        if (((CGObjPC*)pOwner)->GetRecord()->RemainGold < nCost)
             return 0x7804;
     }
     if (dwFlags & 2)

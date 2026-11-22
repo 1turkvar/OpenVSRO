@@ -354,27 +354,6 @@ CMsg* Transaction_NewMsg7C00(DWORD dwID, WORD wValue);
 // ---------------------------------------------------------------------------------------------
 // Defined by GS34 / GS36 (CGObjChar / CGObjPC)
 
-// The object ID of a character (+0x08).
-inline DWORD GObjChar_GetObjectID(CGObjChar* pChar)
-{
-    return pChar->m_dwGameID;
-}
-
-// The lock count of a player (+0x1CE4; the counted Unlock of the guild / training camp jobs)
-// and its training camp (+0x1CCC): CGObjPC::m_nLockCount / m_pTrainingCamp (GObjPC.h).
-// The block +0xA30 of a character (the active skills / buffs).
-inline BYTE* GObjChar_GetBlockA30(CGObjChar* pChar)
-{
-    return (BYTE*)pChar + 0xA30;
-}
-
-// slot 92 (+0x170): (0, the value, 0, 0, 0, 0) after the resurrection answer.
-inline void GObjChar_OffsetExpPoint(CGObjChar* pChar, int nZero, DWORD dwValue, int nZero2, int nZero3,
-                            int nZero4, int nZero5)
-{
-    GObj_Cast(pChar)->OffsetExpPoint(nZero, dwValue, nZero2, nZero3, nZero4, nZero5);
-}
-
 // ---------------------------------------------------------------------------------------------
 // Provided by GS62 / GS67 / GS68 / GS69 / GS70 / GS72 / GS73 / GS77 / GS18 (the managers that
 // own the query types). The managers pass the job; the getters before the calls only assert.
@@ -609,22 +588,10 @@ inline const char* CGObj::GetName()
     return GObj_Cast(this)->GetCharName();
 }
 
-// slot 94 (+0x178): the guild name into the string (left as it is without a guild).
-inline void GObjChar_GetGuildName(CGObjChar* pChar, std::string* pstrName)
-{
-    GObj_Cast(pChar)->GetGuildName(pstrName);
-}
-
 // The owner of a pet / mercenary (+0x1CD8).
 inline CGObjChar* GObjCOS_GetOwner(CGObj* pObj)
 {
     return *(CGObjChar**)((BYTE*)pObj + 0x1CD8);
-}
-
-// The murder state of a character: the state block (+0x30), BYTE +0x0C.
-inline BYTE GObjChar_GetMurderState(CGObjChar* pChar)
-{
-    return *(pChar->m_pLifeState + 0x0C);
 }
 
 // sub_46C3E0 (reference data in ecx, fortress ID in edi; FillCharLog, sub_62A520): the
@@ -650,7 +617,7 @@ BYTE TrijobBlock_GetLevel(void* pBlock);
 // The player fields of the logs (the chest gold +0x1CA8, the guild chest gold +0x2000, the three
 // DWORDs +0x2188, the tokens +0x22A4) are members of CGObjPC (GObjPC.h).
 // The tokens of a player (+0x22A4): by token kind (6 brass .. 10 medal), 12-byte entries: the
-// inventory slot, the item and its count (GObjPC_GetTokens, GObjPC_Token.h).
+// inventory slot, the item and its count (CGObjPC::GetTokens, GObjPC_Token.h).
 struct GOBJPC_TOKEN
 {
     int     nSlot;  // +0

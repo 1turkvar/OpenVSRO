@@ -14,9 +14,9 @@
 #include "SR_GameServer/AsyncQuery_CharDataLoader.h"
 #include "SR_GameServer/AsyncQuery_ItemXChanger.h"
 #include "SR_GameServer/AsyncQuery_Storage.h"
-#include "SR_GameServer/InstanceItem.h"          // GameDBJob_Post, GObjPC_GetRecord
+#include "SR_GameServer/InstanceItem.h"          // GameDBJob_Post, CGObjPC::GetRecord
 #include "SR_GameServer/InstanceCOS.h"
-#include "SR_GameServer/FleaMarket.h"           // LogFile_AppendTimestampedLine, GObjPC_4F0A00, CGObj::SendToRegion
+#include "SR_GameServer/FleaMarket.h"           // LogFile_AppendTimestampedLine, CGObjPC::4F0A00, CGObj::SendToRegion
 #include "SR_GameServer/GameExtern.h"           // g_pSilkmall, SILKMALL_VIEW, CGObjFactory::CreateNPC
 #include "EngineCommon/EngineMath.h"
 #include "SR_GameServer/GObjRelationMgr.h"
@@ -148,7 +148,7 @@ WORD CheckStorageNPC(CGObjPC* pPC, STORAGE_UPDATE* pUpdate, BYTE byInteraction)
 // the storage answer).
 WORD SendJobSuitChange(CGObjPC* pPC, STORAGE_UPDATE* pUpdate)
 {
-    GObjChar_4E0C60(pPC, 1);
+    pPC->4E0C60(1);
     pPC->m_StorageUpdate = *pUpdate;
     CMsg* pMsg = GameMsg_Alloc(0x3041);
     BYTE abyState[2] = { 0x02, 0x0A };
@@ -622,7 +622,7 @@ Equip:
                 CGuildCommon* pGuild = GObjPC_GetGuild(this);
                 if (!pGuild)
                     return 0x18E0;
-                CGuildMember* pMember = pGuild->FindMember(GObjPC_GetCharID(this));
+                CGuildMember* pMember = pGuild->FindMember(GetCharID());
                 if (!pMember)
                     return 0x18E0;
                 if (!(pMember->GetSiegeAuthority() & *(const BYTE*)&pRef->Params[4].Param))
@@ -1286,7 +1286,7 @@ WORD CGObjPC::StorageOp_InventoryToChest(STORAGE_UPDATE* pUpdate)
     StorageUpdate_SetGold(pUpdate,
                           (DWORD)((short)pUpdate->m_wCount * pItem->GetKeepingFee()));
     StorageUpdate_ClampFee(pUpdate);
-    if (pUpdate->m_List.anValue[0] > GObjPC_GetRecord(this)->RemainGold)
+    if (pUpdate->m_List.anValue[0] > GetRecord()->RemainGold)
         return 0x180F;
     wResult = m_Inventory.MoveItemTo(pUpdate, &m_Chest);
     if (wResult == 1)
@@ -1306,7 +1306,7 @@ WORD CGObjPC::StorageOp_GuildChestGold(STORAGE_UPDATE* pUpdate)
     if (nAmount <= 0)
         return 0x1829;
     BOOL bDeposit = pUpdate->m_byOperation == 0x20;
-    __int64 nLimit = bDeposit ? GObjPC_GetRecord(this)->RemainGold : m_nGuildChestGold;
+    __int64 nLimit = bDeposit ? GetRecord()->RemainGold : m_nGuildChestGold;
     if (nAmount > nLimit)
         return 0x180F;
     m_nGuildChestGold += bDeposit ? nAmount : -nAmount;
@@ -1315,7 +1315,7 @@ WORD CGObjPC::StorageOp_GuildChestGold(STORAGE_UPDATE* pUpdate)
                pUpdate->m_byOperation != 0x20 ? 39 : 29, 1, 0);
     if (m_nGuildChestGold < 0)
         BSAssertFail();
-    if (GObjPC_GetRecord(this)->RemainGold < 0)
+    if (GetRecord()->RemainGold < 0)
         BSAssertFail();
     pUpdate->m_bySlot = SLOT_NONE;
     pUpdate->m_bySrcSlot = SLOT_NONE;
@@ -1345,7 +1345,7 @@ WORD CGObjPC::StorageOp_InventoryToGuildChest(STORAGE_UPDATE* pUpdate)
                                              * (short)pUpdate->m_wCount) * 0.5);
     StorageUpdate_SetGold(pUpdate, nFee);
     StorageUpdate_ClampFee(pUpdate);
-    if (pUpdate->m_List.anValue[0] > GObjPC_GetRecord(this)->RemainGold)
+    if (pUpdate->m_List.anValue[0] > GetRecord()->RemainGold)
         return 0x180F;
     wResult = m_Inventory.MoveItemTo(pUpdate, &m_GuildChest);
     if (wResult == 1)
@@ -1487,7 +1487,7 @@ WORD CGObjPC::StorageOp_PickItem(STORAGE_UPDATE* pUpdate)
 // teenage shard and not for the weapon) and 0x12 (a cart item to the ground).
 WORD CGObjPC::StorageOp_DropItem(STORAGE_UPDATE* pUpdate)
 {
-    if (GObjPC_4F0A00(this, 1) == 1)
+    if (4F0A00(1) == 1)
         return 2;
     if (QB_IsBlocked(2))
         return 0x185F;
@@ -1692,7 +1692,7 @@ WORD CGObjPC::StorageOp_DropGold(STORAGE_UPDATE* pUpdate)
         return 0x1829;
     if ((DWORD)nAmount > 100000000)
         return 2;
-    if (nAmount > GObjPC_GetRecord(this)->RemainGold)
+    if (nAmount > GetRecord()->RemainGold)
         return 0x180F;
 
     void* pTable = ShardDB_GetConnAt(GetSingleton_CShardDB(), 4);
@@ -1744,7 +1744,7 @@ WORD CGObjPC::StorageOp_ChestGold(STORAGE_UPDATE* pUpdate)
     if (nAmount <= 0)
         return 0x1829;
     BOOL bDeposit = pUpdate->m_byOperation == 0x0C;
-    __int64 nLimit = bDeposit ? GObjPC_GetRecord(this)->RemainGold : m_nChestGold;
+    __int64 nLimit = bDeposit ? GetRecord()->RemainGold : m_nChestGold;
     if (nAmount > nLimit)
         return 0x180F;
     m_nChestGold += bDeposit ? nAmount : -nAmount;
@@ -1753,7 +1753,7 @@ WORD CGObjPC::StorageOp_ChestGold(STORAGE_UPDATE* pUpdate)
                4 * (pUpdate->m_byOperation != 0x0C) + 33, 1, 0);
     if (m_nChestGold < 0)
         BSAssertFail();
-    if (GObjPC_GetRecord(this)->RemainGold < 0)
+    if (GetRecord()->RemainGold < 0)
         BSAssertFail();
     pUpdate->m_bySlot = SLOT_NONE;
     pUpdate->m_bySrcSlot = SLOT_NONE;

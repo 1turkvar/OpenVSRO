@@ -322,12 +322,6 @@ class CGObjChar;
 // guild mercenary (kind 0, TypeID4 5).
 BYTE GObjPC_Sub5C56C0(void* p1CBC);
 
-// CGObjChar slot 271 (+0x43C) of a COS object.
-inline int GObjChar_IsSilkPet(CGObjChar* pChar)
-{
-    return GObj_Cast(pChar)->IsSilkPet();
-}
-
 class CGObjPC;
 
 // AQ_CharDataSaver (vftable 0xAE35AC, 0x40 bytes): runs the save statements of a player (the

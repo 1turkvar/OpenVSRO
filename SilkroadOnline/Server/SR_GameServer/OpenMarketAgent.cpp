@@ -41,6 +41,7 @@
 #include "SR_GameServer/GItemEquip.h"
 #include "SR_GameServer/GObjChar.h"
 #include "SR_GameServer/TradeMgr.h"
+#include "SR_GameServer/GObjPC.h"
 
 namespace
 {
@@ -175,7 +176,7 @@ void openmarket_goods::CopyFromRecord(CGObjPC* pPC, const CInstanceOpenMarket* p
     SellFee = pRecord->SellFee;
     UseCash = pRecord->UseCash;
     Serial64 = pRecord->Serial64;
-    m_dwSellerCharID = GObjPC_GetCharID(pPC);
+    m_dwSellerCharID = pPC->GetCharID();
 }
 
 void openmarket_goods::CopyFromSearchRecord(const CInstanceOpenMarket* pRecord)
@@ -445,14 +446,14 @@ BOOL COpenMarketAgent::RegisterGoods(CGObjPC* pPC, openmarket_goods* pGoods)
 
 BOOL COpenMarketAgent::PutonGoods(GoodsList* pGoods, CGObjPC* pPC)
 {
-    CGStorage* pInventory = (CGStorage*)GObjPC_GetInventory(pPC);
+    CGStorage* pInventory = (CGStorage*)pPC->GetInventory();
     for (GoodsList::iterator it = pGoods->begin(); it != pGoods->end(); ++it)
     {
         CGItem* pItem = pInventory->GetItem((*it)->m_bySlot);
         if (!pItem)
             return FALSE;
-        (*it)->JID = GObjPC_GetJID(pPC);
-        (*it)->m_dwSellerCharID = GObjPC_GetCharID(pPC);
+        (*it)->JID = GObj_Cast(pPC)->GetJID();
+        (*it)->m_dwSellerCharID = pPC->GetCharID();
         if (!RegisterGoods(pPC, *it))
             return FALSE;
         BOOL bEquipment = GObj_Cast(pItem)->IsEquip() == 1;
@@ -469,7 +470,7 @@ BOOL COpenMarketAgent::PutonGoods(GoodsList* pGoods, CGObjPC* pPC)
 
 WORD COpenMarketAgent::PutoutItemWithDBIDX(CGObjPC* pPC, DWORD dwPersnalID, GoodsList* pOut)
 {
-    BYTE bySlot = ((CGStorage*)GObjPC_GetInventory(pPC))->FindFirstEmptySlot(13);
+    BYTE bySlot = ((CGStorage*)pPC->GetInventory())->FindFirstEmptySlot(13);
     if (bySlot == 0xFF)
         return 0x700E;
     GoodsList::iterator it = std::find_if(m_listGoods.begin(), m_listGoods.end(),
@@ -529,7 +530,7 @@ WORD COpenMarketAgent::PutoutItemOverTime(CGObjPC* pPC, GoodsList* pOut)
         }
         if (!IsValidDBValue(pGoods->ItemID))
         {
-            DWORD dwJID = GObjPC_GetJID(pPC);
+            DWORD dwJID = GObj_Cast(pPC)->GetJID();
             LogPrintf(0x2000001,
                       "##%s %d## Put out requested item db id is invalid value(%I64d) / "
                       "PersnalID(%d) / status(%d) / JID(%d)",
@@ -539,7 +540,7 @@ WORD COpenMarketAgent::PutoutItemOverTime(CGObjPC* pPC, GoodsList* pOut)
         }
         if (!IsValidDBValue(pGoods->Serial64))
         {
-            DWORD dwJID = GObjPC_GetJID(pPC);
+            DWORD dwJID = GObj_Cast(pPC)->GetJID();
             LogPrintf(0x2000001,
                       "##%s %d## Put out requested item serial is invalid value(%I64d) / "
                       "PersnalID(%d) / status(%d) / JID(%d)",
@@ -547,7 +548,7 @@ WORD COpenMarketAgent::PutoutItemOverTime(CGObjPC* pPC, GoodsList* pOut)
                       pGoods->PersnalID, pGoods->Status, dwJID);
             return 2;
         }
-        BYTE bySlot = ((CGStorage*)GObjPC_GetInventory(pPC))->FindFirstEmptySlot(byFrom);
+        BYTE bySlot = ((CGStorage*)pPC->GetInventory())->FindFirstEmptySlot(byFrom);
         if (bySlot == 0xFF)
             return 1;
         pGoods->m_bySlot = bySlot;

@@ -11,6 +11,7 @@
 
 #include "SR_GameServer/GObjRelationMgr.h"
 #include "SR_GameServer/GItem.h"
+#include "SR_GameServer/GObjPC.h"
 
 // The binding options of an item are records of table slot 51 (_BindingOptionWithItem).
 static const int BUYBACK_BINDING_OPTION_TABLE = 0x33;
@@ -120,9 +121,9 @@ WORD CBuyBackList::BuyBack(CGObjPC* pPC, CMsg* pMsg)
     CBuyBackItem* pItem = &m_vecItems[byIndex];
     if (!pItem || pItem->m_nPrice < 0)
         return 2;
-    if (GObjPC_GetRecord(pPC)->RemainGold < pItem->m_nPrice)
+    if (pPC->GetRecord()->RemainGold < pItem->m_nPrice)
         return 0x180F;
-    CPCInventory* pInventory = GObjPC_GetInventory(pPC);
+    CPCInventory* pInventory = pPC->GetInventory();
     BYTE bySlot = ((CGStorage*)pInventory)->FindFirstEmptySlot(13);
     if (bySlot == 0xFF)
         return 0x1807;
@@ -130,7 +131,7 @@ WORD CBuyBackList::BuyBack(CGObjPC* pPC, CMsg* pMsg)
     if (!pSource)
         return 2;
     GOBJ_POSITION pos;
-    DWORD dwPosition = *(const DWORD*)GObjPC_GetPosition(pPC, &pos);
+    DWORD dwPosition = *(const DWORD*)GObj_Cast(pPC)->GetWorldID(&pos);
     CGItem* pGItem = GetSingleton_CGObjFactory()->CreateItem(pSource, dwPosition, 0, 0,
                                             1);
     if (!pGItem)
@@ -149,7 +150,7 @@ WORD CBuyBackList::BuyBack(CGObjPC* pPC, CMsg* pMsg)
         updater.m_wCount = 1;
     updater.m_nItemSerial = pGItem->GetSerial();
     Inventory_PutItem(pInventory, bySlot, pGItem);
-    GObjPC_ChangeGold(pPC, -pItem->m_nPrice, 0x23, 1, 1);
+    pPC->ChangeGold(-pItem->m_nPrice, 0x23, 1, 1);
     m_vecItems.erase(m_vecItems.begin() + byIndex);
 
     AQ_StorageUpdater* pJob = AQ_StorageUpdater::Alloc();

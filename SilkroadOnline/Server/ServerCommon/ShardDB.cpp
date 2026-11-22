@@ -6,6 +6,7 @@
 #include "BSLib/Util/StringCheck.h"
 #include "ServerCommon/InstanceRecords.h"
 #include "ServerCommon/ReferenceData.h"
+#include "ServerCommon/RefInstanceGenerator.h"
 #include "ServerCommon/RefRecords.h"
 
 static const char s_szShardDBFile[] =
@@ -450,7 +451,7 @@ BOOL CShardDB::RegisterRefTables()
     {
         CReferenceData* pData = CReferenceData::GetInstance();
         pData->m_pTables = &vecEntries;
-        if (pData->BuildAllTables())
+        if (static_cast<CRefInstanceGenerator*>(pData)->BuildAllTables())
         {
             RefTableVector_DeleteAll(CReferenceData::GetInstance());
             keeper.DeleteAllTables();

@@ -59,4 +59,4 @@ void Party_NotifyPickedItem(STORAGE_UPDATE* pUpdate, BYTE* pParty);
 
 // GS35 / GS36: sub_4FC320 (a pet of the player that can take the item):
 // CGObjPC_COSManager::FindSilkPet.
-// The party of a player: GObjPC_GetParty (GObjPC.h).
+// The party of a player: CGObjPC::GetParty (GObjPC.h).

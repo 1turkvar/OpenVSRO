@@ -11,6 +11,7 @@
 #include "SR_GameServer/GObjChar.h"
 #include "SR_GameServer/Game.h"
 #include "SR_GameServer/TJ_PenaltyKeeper.h"
+#include "SR_GameServer/GObjPC.h"
 
 AQ_JOB_POOL(AQ_TimedJob);
 
@@ -43,7 +44,7 @@ BOOL AQ_TimedJob::Init(CGObj* pObj, CTimedJob* pTimedJob)
         BSAssertFail();
         return FALSE;
     }
-    if (!GObjPC_GetCharID64((CGObjPC*)pObj) || !pTimedJob || !pTimedJob->GetRecord() ||
+    if (!((CGObjPC*)pObj)->GetCharID64() || !pTimedJob || !pTimedJob->GetRecord() ||
         TimedJob_GetRecordID(pTimedJob))
     {
         BSAssertFail();
@@ -52,7 +53,7 @@ BOOL AQ_TimedJob::Init(CGObj* pObj, CTimedJob* pTimedJob)
     InitOwner();
     if (!TimedJob_BuildQuery(pTimedJob, &m_strQuery))
         return FALSE;
-    m_dwJID = GObjPC_GetJID((CGObjPC*)pObj);
+    m_dwJID = GObj_Cast((CGObjPC*)pObj)->GetJID();
     m_pTimedJob = pTimedJob;
     m_dwReleaseIfNoPC = 0;
     return TRUE;

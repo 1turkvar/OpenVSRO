@@ -175,13 +175,6 @@ void GObjChar_StopActions(CGObjChar* pChar, BYTE byValue);                   // 
 // The object at +0x188 of a character and its slot 7 (+0x1C; monsters only here).
 void GObjChar_CmdSourceOnEvent(CGObjChar* pChar, int nEvent, int nStatus, DWORD dwCasterID);
 
-// +0x2038 of a player (tested 0 before the PvP check): the size of CGObjPC::m_map2030.
-// +0xA0C of a character: set to the refresh flag when the states change.
-inline BYTE& GObjChar_SendAbnormalFlag(CGObjChar* pChar)
-{
-    return *((BYTE*)pChar + 0xA0C);
-}
-
 class CInstanceStaticAvatar;
 
 // PCStaticAvatar.cpp: the static avatar of a player (CGObjPC +0x1F20, 8 bytes): the record of

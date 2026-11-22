@@ -30,7 +30,7 @@
 #include <set>
 #include <vector>
 #include "BSLib/Util/TimeSpan.h"
-#include "SR_GameServer/InstanceItem.h"         // GObjPC_GetRecord
+#include "SR_GameServer/InstanceItem.h"         // CGObjPC::GetRecord
 #include "SR_GameServer/FleaMarket.h"          // CGObj::SendToRegion
 #include "SR_GameServer/Game.h"                // CGame::FindPCByName
 #include "SR_GameServer/GameExtern.h"          // GetSingleton_CGuildManager

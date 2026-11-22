@@ -27,14 +27,6 @@
 // ---------------------------------------------------------------------------------------------
 // AI::CSquad
 
-Vector3* Vector3::Cross(Vector3* pOut, const Vector3* pA, const Vector3* pB)
-{
-    pOut->x = pB->z * pA->y - pB->y * pA->z;
-    pOut->y = pA->z * pB->x - pA->x * pB->z;
-    pOut->z = pB->y * pA->x - pB->x * pA->y;
-    return pOut;
-}
-
 int AI::CFactoryObj::Init()
 {
     m_dw04 = 0;

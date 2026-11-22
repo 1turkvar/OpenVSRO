@@ -209,7 +209,7 @@ public:
     DWORD Read(RefMappingShopWithTab& r);                   // rewrite helper
     DWORD Read(RefShopItemStockPeriod& r);                  // rewrite helper
     // RefData_ReadRegionLinkRow (0x48eb80): the region ID, 0 for a region without AssocServer. The
-    // ID is also stored in the record (+0x30) for RefData_LinkRegions.
+    // ID is also stored in the record (+0x30) for CRefInstanceGenerator::LinkRegions.
     int Read(RefRegionRow& r);                              // rewrite helper
     // RefTeleport::Read (0x493870): the ID, 0 out of service. Registers the teleport with its
     // associated object.
@@ -278,7 +278,7 @@ public:
     DWORD Read(RefDropGold& r);                             // 0x4961E0
     int Read(RefDropItemAssign& r, int& nClass);            // 0x4964A0
     void ReadRange(RefObjItemRange& r, BOOL bInc, BOOL bPermill); // rewrite helper
-    template <class T, T* (*pfnFind)(CReferenceData*, const std::string&, int)>
+    template <class T, T* (CReferenceData::*pfnFind)(const std::string&, int)>
     BOOL ReadLink(BYTE& btService, DWORD& dwCountry, DWORD& dwLinkID,
                   const char* pszFormat);                   // rewrite helper
     void ReadParams(RefParam* pParam);                      // rewrite helper
@@ -1569,12 +1569,6 @@ public:
     // GetSingleton_CRefInstanceGenerator (0x41c5c0): asserts when there is no object.
     static CReferenceData* GetInstance();
 
-    // CRefInstanceGenerator::BuildAllTables (0x4ad5a0): builds every registered table in slot
-    // order. An empty table is logged ("there is no record") and skipped; the first table that
-    // fails stops the build with a message box. FALSE then, TRUE otherwise.
-    BOOL BuildAllTables();
-    // CRefInstanceGenerator::BuildFromTable (0x4ac550): the builder of one slot.
-    int BuildFromTable(RefTableEntry* pTable, unsigned int nSlot);
 
     // RefData_HashFindAt108 (0x42e280): the object row of an id, NULL when there is none.
     RefObjCommonRow* FindRefObj(int nRefObjID);
@@ -1764,6 +1758,36 @@ public:
     RefTriggerBindUniqueMap     m_mapGameWorldBindGameWorldGroup;   // +C3C  unique keys (0x4b23e0)
     RefGameWorldGroupMap        m_mapGameWorldGroup;                // +C48
     RefGameWorldGroupConfigMap  m_mmapGameWorldGroupConfig;         // +C54  by GroupCodeName128
+
+public:
+    // Former free functions (R4b3): the GS address of the body when it has one copy,
+    // else see the comment at the definition (SR_ShardManager address).
+    // The lookups by country and code name (CRefInstanceGenerator::Find*): NULL when there is none.
+    // 0x49e870
+    RefShopGroup* FindShopGroup(const std::string& strCodeName, int nCountry); // GS 0x462880
+    // CRefInstanceGenerator::FindEventReward (0x49e150).
+    RefEventRewardRow* FindEventReward(DWORD dwID);         // GS 0x51CBB0
+    // CRefInstanceGenerator::FindQuestReward (0x49e340).
+    RefQuestReward* FindQuestReward(DWORD dwQuestID);       // GS 0x51CD30
+    // CRefInstanceGenerator::FindRegionIdByName (0x4a1c80): AssocServer of the first
+    // _RefRegionBindAssocServer row whose AreaName equals strName (CompareStringA, user locale, case
+    // ignored); 0 when there is none.
+    int FindAssocServerByAreaName(const std::string& strName); // GS 0x5FBA80
+    // 0x49ef90
+    RefShopTabGroup* FindShopTabGroup(const std::string& strCodeName, int nCountry); // GS 0x6B13C0
+    // 0x49f2a0
+    RefShopTab* FindShopTab(const std::string& strCodeName, int nCountry); // GS 0x6B16D0
+    // 0x49fba0
+    RefPackageItem* FindPackageItem(const std::string& strCodeName, int nCountry); // GS 0x6B1DA0
+    // 0x49fef0
+    RefShop* FindShop(const std::string& strCodeName, int nCountry); // GS 0x6B20F0
+    // CRefInstanceGenerator::GetDropItemGroup (0x4ad930): copies the rows of a drop item group;
+    // FALSE when there is no such group.
+    // GS 0x6BEE50
+    BOOL GetDropItemGroup(DWORD dwGroupID, std::vector<RefDropItemGroupRow*>& vecRow);
+    // CRefInstanceGenerator::FindObjByCodeName (0x4a0980, the name of the analysis): the rent item
+    // of a code name (m_hashRentItem), NULL when there is none.
+    RefRentItem* FindRentItem(const char* pszCodeName);     // SM address at the definition
 };
 
 #define REF_MEMBER_AT(member, offset) C_ASSERT(FIELD_OFFSET(CReferenceData, member) == offset)

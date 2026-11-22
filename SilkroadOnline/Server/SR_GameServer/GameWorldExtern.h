@@ -41,12 +41,6 @@ class CGObjFactory;
 // ---------------------------------------------------------------------------------------------
 // Provided by GS34 / GS36 / GS41 (CGObj, CGObjChar, CGObjPC)
 
-// slot 157 (+0x274): called with (-1, 0) for every player when a server cord closes.
-inline void GObjPC_BackupData(CGObjPC* pPC, int nMinusOne, int nZero)
-{
-    GObj_Cast(pPC)->BackupData(nMinusOne, nZero);
-}
-
 // slot 320 (+0x500): appends the save queries of the player to the list (-1, 0).
 void GObjPC_CollectSaveQueries(CGObjPC* pPC, std::list<std::string>* pList, int nMinusOne,
                                int nZero);
@@ -64,12 +58,6 @@ inline void GObjEventHandler_Fire(CEventHandlers* pHandlers, int nKind, int nEve
                                   CEventArg* pArg)
 {
     pHandlers->Fire(nKind, nEvent, pArg);
-}
-
-// slot 60 (+0xF0): the second name of the player (the map +0x2268), "" without one.
-inline const char* GObjPC_GetName2(CGObjPC* pPC)
-{
-    return GObj_Cast(pPC)->GetNickName();
 }
 
 // slot 335 (+0x53C): 1 for a player of the +0x22A8 map; then CGCharSkillBlock::AddHarmonySkills
@@ -161,53 +149,8 @@ void* ShardDB_GetQueryConn(CShardDB* pDB);                              // +8 of
 // ---------------------------------------------------------------------------------------------
 // The handlers of the shard manager's packets (GameMsg4.cpp)
 
-// sub_4E4580 (player in eax; 0, the second DWORD, the first DWORD of the 0x7C85 packet).
-void GObjPC_4E4580(CGObjPC* pPC, int nZero, DWORD dwSecond, DWORD dwFirst);
-
 // The CCmdSrcNet of a player (+0x188).
 class CCmdSrcNet;
-
-inline CCmdSrcNet* GObjPC_GetCmdSource(CGObjPC* pPC)
-{
-    return *(CCmdSrcNet**)((BYTE*)pPC + 0x188);
-}
-
-// slot 145 (+0x244, 0x20000) / slot 72 (+0x120): the 0x7030 relay is dropped when one is set.
-inline int GObjPC_QB_IsBlocked(CGObjPC* pPC, DWORD dwFlag)
-{
-    return GObj_Cast(pPC)->QB_IsBlocked(dwFlag);
-}
-
-inline BYTE GObjPC_GetTeleportState(CGObjPC* pPC)
-{
-    return GObj_Cast(pPC)->GetTeleportState();
-}
-
-// slot 73 (+0x124): the BYTE of the 0x7D1B answer (the level).
-inline BYTE GObjPC_GetLevel(CGObjPC* pPC)
-{
-    return GObj_Cast(pPC)->GetLevel();
-}
-
-// The state block of a player (+0x30): BYTE +6, +7 (cleared by 0x706D), +0xD.
-inline BYTE* GObjPC_StateBlock(CGObjPC* pPC)
-{
-    return *(BYTE**)((BYTE*)pPC + 0x30);
-}
-
-// +0x128 (its +0x10 block, BYTE +2 == 1) and +0x1CBC (BYTE +0x44) of a player: the checks of the
-// instance entry.
-inline BOOL GObjPC_IsInSpecialState128(CGObjPC* pPC)
-{
-    BYTE* p = *(BYTE**)((BYTE*)pPC + 0x128);
-    return p && (*(BYTE**)(p + 0x10))[2] == 1;
-}
-
-inline BOOL GObjPC_IsBusy1CBC(CGObjPC* pPC)
-{
-    BYTE* p = *(BYTE**)((BYTE*)pPC + 0x1CBC);
-    return p && p[0x44];
-}
 
 // sub_411560 (slot 374 then sub_411440): 1 when the character holds an entry of the kind for
 // the reference ID; sub_4115A0: that entry (vf4 +0x10: its time, vf5 +0x14: its instance).
@@ -307,17 +250,6 @@ extern IRegionManager* g_pRegionManager;
 
 // ---------------------------------------------------------------------------------------------
 // The GM commands (GameGM.cpp)
-
-// The +0x128 block of a character: its +0x10 points to the data whose std::string +0x30 the
-// 0x780B "find player" answer shows.
-inline const std::string* GObjChar_GetBlock128Name(CGObjPC* pPC, BOOL* pbFound)
-{
-    BYTE* p = *(BYTE**)((BYTE*)pPC + 0x128);
-    *pbFound = p != NULL;
-    if (!p)
-        return NULL;
-    return (const std::string*)(*(BYTE**)(p + 0x10) + 0x30);
-}
 
 // sub_411600 is CGuildManager::FindGuild and sub_5C35E0 CGuild::Recall (Guild.h); sub_5D0E60
 // (guild in eax, string in ecx): its name.

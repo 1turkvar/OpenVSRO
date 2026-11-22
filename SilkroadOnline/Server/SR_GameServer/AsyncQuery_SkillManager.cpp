@@ -4,6 +4,7 @@
 #include "SR_GameServer/GameExtern.h"
 #include "SR_GameServer/GameServerExtern.h"
 #include "SR_GameServer/Game.h"
+#include "SR_GameServer/GObjPC.h"
 
 #include <strsafe.h>
 
@@ -24,7 +25,7 @@ BOOL AQ_SkillManager::Init(CGObjPC* pPC, int nOp, DWORD dwSkillID, DWORD dwValue
     m_nOp = nOp;
     m_dwValue = dwValue;
     if (StringCchPrintfA(m_szQuery, sizeof(m_szQuery), "exec _skill_manage %d, %d, %d, %d", nOp,
-                         GObjPC_GetCharID(pPC), dwSkillID, dwValue))
+                         pPC->GetCharID(), dwSkillID, dwValue))
     {
         BSAssertFail();
         return FALSE;

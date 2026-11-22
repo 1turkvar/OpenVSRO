@@ -180,18 +180,6 @@ inline DWORD CGStorage::GetTypeDword()
 
 // sub_4FC0C0 (the pet of a player with the object ID): CGObjPC_COSManager::FindCOS.
 
-// slot 1 (+0x04): the reference object ID.
-inline DWORD GObjChar_GetRefID(CGObjChar* pChar)
-{
-    return GObj_Cast(pChar)->GetRefObjID();
-}
-
-// slot 11 (+0x2C) of the storage owner: tested for the pet operations 16 .. 20.
-inline int GObjChar_IsCOS(CGObjChar* pChar)
-{
-    return GObj_Cast(pChar)->IsCOS();
-}
-
 BOOL GItem_SetRentItemID(CGItem* pItem, __int64 nID64);     // slot 325 (+0x514)
 
 // ---------------------------------------------------------------------------------------------

@@ -7,6 +7,7 @@
 #include "SR_GameServer/GameExtern.h"
 #include "SR_GameServer/GameServerExtern.h"
 #include "SR_GameServer/Game.h"
+#include "SR_GameServer/GObjChar.h"
 
 #include <strsafe.h>
 
@@ -79,7 +80,7 @@ bool AQ_CollectionBook::Execute()
 bool AQ_CollectionBook::OnComplete()
 {
     CGObjChar* pChar = CGame::FindObjectByID(m_dwOwnerID);
-    if (pChar && GObjChar_IsPC(pChar))
+    if (pChar && GObj_Cast(pChar)->IsPC())
         GObjPC_OnCharDataLoaded((CGObjPC*)pChar, this, TRUE);
     return true;
 }
@@ -87,7 +88,7 @@ bool AQ_CollectionBook::OnComplete()
 bool AQ_CollectionBook::OnFail()
 {
     CGObjChar* pChar = CGame::FindObjectByID(m_dwOwnerID);
-    if (pChar && GObjChar_IsPC(pChar))
+    if (pChar && GObj_Cast(pChar)->IsPC())
         GObjPC_OnCharDataLoaded((CGObjPC*)pChar, this, FALSE);
     return true;
 }

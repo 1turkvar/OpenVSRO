@@ -1111,7 +1111,7 @@ void CGItem::UseRepairCount()
     CGObj* pOwner = m_pOwner;
     if (pOwner)
     {
-        CPCInventory* pInventory = GObjPC_GetInventory((CGObjPC*)pOwner);
+        CPCInventory* pInventory = ((CGObjPC*)pOwner)->GetInventory();
         BYTE bySlot = ((CGStorage*)pInventory)->FindItemSlotFrom(this, 0);
         if (bySlot == 0xFF)
             BSAssertFail();

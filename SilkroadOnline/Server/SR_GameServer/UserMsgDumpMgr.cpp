@@ -11,7 +11,7 @@
 #include "BSNet/Msg.h"
 #include "ServerCommon/InstanceRecords.h"
 #include "SR_GameServer/AsyncQuery.h"          // GS_FormatTimestamp
-#include "SR_GameServer/InstanceItem.h"         // GObjPC_GetRecord
+#include "SR_GameServer/InstanceItem.h"         // CGObjPC::GetRecord
 #include "SR_GameServer/GItem.h"
 #include "SR_GameServer/GObjCOS.h"
 #include "SR_GameServer/GObjPC.h"
@@ -181,7 +181,7 @@ void SuspectUserManager_LogMsg(CUserMsgDumpMgr* pMgr, CGObjPC* pPC, CMsg* pMsg)
     sprintf_s(szLine, 0x2000,
               "%d\t%s\t%d\t%04X\t%d\t%I64d\t%I64d\t%I64d\t%s\t%s\t%s\t%s\r\n",
               rdwCount, strTime.c_str(), (int)pPC->GetID64(), *pMsg->m_pOpcode,
-              pPC->m_pLifeState[6], GObjPC_GetRecord(pPC)->RemainGold, pPC->m_nChestGold,
+              pPC->m_pLifeState[6], pPC->GetRecord()->RemainGold, pPC->m_nChestGold,
               pPC->m_nGuildChestGold, strHex.c_str(), strInventory.c_str(), strSilkPet.c_str(),
               strChest.c_str());
     WriteDumpFile(pPC->GetCharName(), pMgr, dwJID, szLine);

@@ -5,7 +5,7 @@
 
 #include "BSLib/BSDebug.h"
 #include "ServerCommon/RefDataObj.h"            // RefObjCommon
-#include "ServerCommon/RefDataQuest.h"          // RefData_FindEventReward
+#include "ServerCommon/RefDataQuest.h"          // CReferenceData::FindEventReward
 #include "ServerCommon/ReferenceData.h"
 #include "SR_GameServer/GameExtern.h"              // GameReferenceData_FindObj
 #include "SR_GameServer/GameServerExtern.h"        // g_pGameReferenceData
@@ -462,7 +462,7 @@ int CNormalEvent::LoadReward(DWORD dwEventID)
     if (!g_pGameReferenceData)
         BSAssertFail();
     RefEventRewardRow* pRow =
-        RefData_FindEventReward((CReferenceData*)g_pGameReferenceData, dwEventID);
+        ((CReferenceData*)g_pGameReferenceData)->FindEventReward(dwEventID);
     if (!pRow)
         return 0;
     BOOL bNoRef = g_pGameReferenceData == NULL;

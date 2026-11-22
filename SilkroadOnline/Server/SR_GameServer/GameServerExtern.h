@@ -141,8 +141,8 @@ inline CGameReferenceData* GetSingleton_CGameReferenceData()
 // SR_ShardManager's 0x401c10); g_pShardDB is the database object 0x730120 (GS125).
 
 // ---------------------------------------------------------------------------------------------
-// CGame (GS3 / GS4, Game.h: Game_Initialize, Game_Update, Game_OnUnhandledMsg,
-// Game_OnGameServerUp / Down are inline calls of the class there)
+// CGame (GS3 / GS4, Game.h: CGame::Initialize, CGame::Update, CGame::OnUnhandledMsg,
+// CGame::OnGameServerUp / Down are inline calls of the class there)
 
 // ---------------------------------------------------------------------------------------------
 // Provided by GS19 / GS41 (CMainProcess::SendToShardManager: GS7)
@@ -150,18 +150,6 @@ inline CGameReferenceData* GetSingleton_CGameReferenceData()
 // ---------------------------------------------------------------------------------------------
 // Defined by GS34 / GS36 (CGObjPC). The virtual slots of the calls are in the comments; the
 // owner turns them into the class's virtuals.
-
-// slot 158 (+0x278)
-inline CMsg* GObjPC_AllocClientMsg(CGObjPC* pPC, WORD wOpcode)
-{
-    return GObj_Cast(pPC)->AllocMsgForPeer(wOpcode);
-}
-
-// slot 159 (+0x27C)
-inline void GObjPC_SendClientMsg(CGObjPC* pPC, CMsg* pMsg)
-{
-    GObj_Cast(pPC)->SendMsgToPeer(pMsg);
-}
 
 // slot 5 (+0x14): GOBJ_POSITION (GObj.h).
 // The entry point of a game world (slot 50 of CGameWorld): region and position, packed.
@@ -173,86 +161,13 @@ struct GOBJ_ENTRY_POINT
 };
 #pragma pack(pop)
 
-inline const GOBJ_POSITION* GObjPC_GetPosition(CGObjPC* pPC, GOBJ_POSITION* pBuffer)
-{
-    return GObj_Cast(pPC)->GetWorldID(pBuffer);
-}
-
-// slot 2 (+0x08)
-inline DWORD GObjPC_GetJID(CGObjPC* pPC)
-{
-    return GObj_Cast(pPC)->GetJID();
-}
-
-// slot 59 (+0xEC)
-inline const char* GObjPC_GetName(CGObjPC* pPC)
-{
-    return GObj_Cast(pPC)->GetCharName();
-}
-
-// slot 224 (+0x380)
-inline DWORD GObjPC_GetCharID(CGObjPC* pPC)
-{
-    return (DWORD)GObj_Cast(pPC)->GetID64();
-}
-
-// Slot 224 returns a 64-bit value (edx:eax); GObjPC_GetCharID is its low DWORD. Callers that
-// test or compare all 64 bits in the original use this one.
-inline __int64 GObjPC_GetCharID64(CGObjPC* pPC)
-{
-    return GObj_Cast(pPC)->GetID64();
-}
-
 // ---------------------------------------------------------------------------------------------
 // Provided by GS34 / GS36 (CGObjChar, the base of the players, monsters and NPCs): the calls of
 // AJStateChanger. Slots in the comments.
 
 class CGObjChar;
 
-// slot 5
-inline const GOBJ_POSITION* GObjChar_GetPosition(CGObjChar* pChar, GOBJ_POSITION* pBuffer)
-{
-    return GObj_Cast(pChar)->GetWorldID(pBuffer);
-}
-
-// slot 7 (+0x1C), 1
-inline int GObjChar_IsPC(CGObjChar* pChar)
-{
-    return GObj_Cast(pChar)->IsPC();
-}
-
-// slot 64 (+0x100, GetBodyMode)
-inline BYTE GObjChar_GetBodyMode(CGObjChar* pChar)
-{
-    return GObj_Cast(pChar)->GetBodyMode();
-}
-
-// slot 124 (+0x1F0)
-inline void GObjChar_SetLifeState(CGObjChar* pChar, BYTE byValue, BYTE byFF, float f)
-{
-    GObj_Cast(pChar)->SetLifeState(byValue, byFF, f);
-}
-
 void GObjChar_SetMotionState(CGObjChar* pChar, BYTE byValue, BYTE byFF, float f);  // +0x55C
-
-// slot 198 (+0x318)
-inline void GObjChar_SetBodyMode(CGObjChar* pChar, BYTE byValue, BYTE byFF, float f, DWORD dw)
-{
-    GObj_Cast(pChar)->SetBodyMode(byValue, byFF, f, dw);
-}
-
-// slot 183 (+0x2DC)
-inline void GObjChar_LeaveWorldReq(CGObjChar* pChar)
-{
-    GObj_Cast(pChar)->LeaveWorldReq();
-}
-
-// slot 222 (+0x378): moves the character (world / region, region, position, 2).
-inline void GObjChar_MoveTo(CGObjChar* pChar, DWORD* pdwWorldRegion, WORD wRegionID, float x,
-                            float y, float z, int nMode)
-{
-    GObj_Cast(pChar)->MoveTo(pdwWorldRegion, wRegionID, x, y, z, nMode);
-}
 
 // The state block of a player (+0x30): BYTE +4 (1: dead), +6, +7, DWORD +8.
 BYTE* GObjChar_GetStateBlock(CGObjChar* pChar);
@@ -261,19 +176,6 @@ BYTE* GObjChar_GetStateBlock(CGObjChar* pChar);
 WORD GObjChar_GetHomeRegion(CGObjChar* pChar);
 
 const Vector3* GObjChar_GetHomePos(CGObjChar* pChar);
-
-// sub_4E0B20 / sub_4E0B50 / sub_4E0C10 / sub_4E0C60 / sub_4F0C90
-// sub_4E0B50: character in eax, dwData in edi (freed when the teleport state equals b2 and dw
-// is 5), the other four pushed (ret 0x10).
-void GObjChar_4E0B20(CGObjChar* pChar, BYTE byValue);
-
-void GObjChar_4E0B50(CGObjChar* pChar, DWORD dwData, BYTE b2, BYTE b3, float f, DWORD dw);
-
-void GObjChar_4E0C10(CGObjChar* pChar, BYTE byValue);
-
-void GObjChar_4E0C60(CGObjChar* pChar, BYTE byValue);
-
-void GObjChar_4F0C90(CGObjChar* pChar);
 
 // ---------------------------------------------------------------------------------------------
 // Provided by GS76 / GS85 / GS96 / GS46 / GS17

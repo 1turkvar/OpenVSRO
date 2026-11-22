@@ -424,22 +424,3 @@ C_ASSERT(sizeof(RefShopItemStockPeriod) == 0x68);
 // ---------------------------------------------------------------------------------------------
 // Builders and lookups
 
-// CRefInstanceGenerator::LoadShopGroup (0x4a9a50), the builder of slot 0x27: the package item,
-// tab group, tab, shop and shop group tables, the scrap item rules and the stock periods, then
-// ValidatePackageItemPrices. The first table that is empty or fails stops it (FALSE).
-int RefData_BuildShopTables(CReferenceData* pData, RefTableEntry* pTable, unsigned int nSlot);
-// The builder of slots 0x15..0x26 and 0x5B: nothing (LoadShopGroup reads them).
-int RefData_BuildWithShopTables(CReferenceData* pData, RefTableEntry* pTable, unsigned int nSlot);
-
-// The lookups by country and code name (CRefInstanceGenerator::Find*): NULL when there is none.
-RefShopGroup* RefData_FindShopGroup(CReferenceData* pData, const std::string& strCodeName,
-                                    int nCountry);                              // 0x49e870
-RefShopTabGroup* RefData_FindShopTabGroup(CReferenceData* pData, const std::string& strCodeName,
-                                          int nCountry);                        // 0x49ef90
-RefShopTab* RefData_FindShopTab(CReferenceData* pData, const std::string& strCodeName,
-                                int nCountry);                                  // 0x49f2a0
-RefPackageItem* RefData_FindPackageItem(CReferenceData* pData, const std::string& strCodeName,
-                                        int nCountry);                          // 0x49fba0
-RefShop* RefData_FindShop(CReferenceData* pData, const std::string& strCodeName,
-                          int nCountry);                                        // 0x49fef0
-

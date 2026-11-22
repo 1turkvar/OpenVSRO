@@ -108,7 +108,7 @@ BOOL LobbyEntry::Create(CMsg* pMsg, const GAME_USER_INFO* pInfo, BYTE byMode)
 // sub_4370A0
 BOOL LobbyEntry::CreateForPC(CGObjPC* pPC, BYTE byMode)
 {
-    m_Info.dwJID = GObjPC_GetJID(pPC);
+    m_Info.dwJID = GObj_Cast(pPC)->GetJID();
     m_fElapsed = 0.0f;
     m_byMode = byMode;
     m_nState = 3;
@@ -132,7 +132,7 @@ BYTE LobbyEntry::GetEnterFlag()
     case 1:
         return 1;
     case 2:
-        return (BYTE)((GObjChar_GetHP((CGObjChar*)m_pPC) != 0) + 2);
+        return (BYTE)((((CGObjChar*)m_pPC)->GetHP() != 0) + 2);
     case 3:
         return 4;
     case 4:
@@ -422,8 +422,8 @@ bool CLobby::RemoveStalePlayers(float fElapsed)
 // pointer that is NULL on every other path still holds the player there).
 int CLobby::OnPCLeftWorld(CGObjPC* pPC)
 {
-    DWORD dwJID = GObjPC_GetJID(pPC);
-    BYTE byState = GObjPC_StateBlock(pPC)[0x11];
+    DWORD dwJID = GObj_Cast(pPC)->GetJID();
+    BYTE byState = pPC->StateBlock()[0x11];
     int nResult = 0;
     BYTE byMode = 4;
     if (byState == 2)
@@ -457,7 +457,7 @@ int CLobby::OnPCLeftWorld(CGObjPC* pPC)
     }
 
     if (pPC)
-        GObjPC_BackupData(pPC, -1, 0);
+        GObj_Cast(pPC)->BackupData(-1, 0);
     CMsg* pMsg = g_pBSNet->AllocMsg(FALSE);
     pMsg->SetOpcode(GS_MSG_LOGOUT_LOBBY_ACK);
     BYTE byResult = 4;
@@ -496,9 +496,9 @@ void CLobby::OnCharDataSaved(DWORD dwJID, BOOL bSucceeded)
         OnCharDataSavingCompleted(dwJID, bSucceeded);
         return;
     }
-    CMsg* pMsg = GObjPC_AllocClientMsg(pPC, GS_MSG_RESET_CLIENT);
+    CMsg* pMsg = pPC->AllocClientMsg(GS_MSG_RESET_CLIENT);
     pMsg->WriteBytes(&pPC->GetPCRecord()->LatestRegion, 2);
-    GObjPC_SendClientMsg(pPC, pMsg);
+    pPC->SendClientMsg(pMsg);
 }
 
 // CharDataSavingCompleted (0x437E80)

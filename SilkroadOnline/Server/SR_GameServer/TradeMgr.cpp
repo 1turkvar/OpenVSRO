@@ -42,7 +42,7 @@ const char s_szSourceFile[] =
 void LogAbuser(const char* pszFunction, int nLine, CGObjPC* pPC)
 {
     LogFile_AppendTimestampedLine("InteractionAbuser.log", "%s, %s, %d, %s", pszFunction,
-                                  s_szSourceFile, nLine, GObjPC_GetName(pPC));
+                                  s_szSourceFile, nLine, GObj_Cast(pPC)->GetCharName());
 }
 
 // The stream 0xCD3A80 is the game server's 0x18-byte CMsgStream (+14 the source, 0xCD3A94).
@@ -106,7 +106,7 @@ void TRADE_SIDE::WriteItems(CMsg* pMsg, BOOL bWithSlot) const
         CGObjPC* pPC = (CGObjPC*)CGame::FindObjectByID(dwID);
         if (!pPC)
             BSAssertFail();
-        CPCInventory* pInventory = GObjPC_GetInventory(pPC);
+        CPCInventory* pInventory = pPC->GetInventory();
         if (!pInventory)
             BSAssertFail();
         CGItem* pItem = Storage_FindItemByDBID(pInventory, pEntry->m_nDBID);
@@ -204,7 +204,7 @@ BOOL TRADE_INFO::VerifyLoadedItemValidity() const
             CGObjPC* pPC = (CGObjPC*)CGame::FindObjectByID(side.dwID);
             if (!pPC)
                 BSAssertFail();
-            CPCInventory* pInventory = GObjPC_GetInventory(pPC);
+            CPCInventory* pInventory = pPC->GetInventory();
             if (!pInventory)
                 BSAssertFail();
             CGItem* pItem = Storage_FindItemByDBID(pInventory, pEntry->m_nDBID);
@@ -225,7 +225,7 @@ BOOL TRADE_INFO::VerifyLoadedItemValidity() const
                 {
                     LogFile_AppendTimestampedLine("InteractionAbuser.log",
                                    "%s, %s, %d, CharID:%d", "trade_p2p::VerifyLoadedItemValidity",
-                                   s_szSourceFile, 142, GObjPC_GetCharID64(pPC));
+                                   s_szSourceFile, 142, pPC->GetCharID64());
                     return FALSE;
                 }
             }
@@ -241,7 +241,7 @@ BOOL TRADE_INFO::AssignReceiverSlots()
     apPC[1] = (CGObjPC*)CGame::FindObjectByID(aSide[1].dwID);
     for (int i = 0; i < 2; ++i)
     {
-        CPCInventory* pInventory = GObjPC_GetInventory(apPC[i == 0]);
+        CPCInventory* pInventory = (apPC[i == 0])->GetInventory();
         TRADE_SIDE& side = aSide[i != 0];
         if (side.listItem.size()
             > (unsigned int)((CGStorage*)pInventory)->CountEmptySlot(13, -1))
@@ -294,7 +294,7 @@ WORD CTradeMgr::FindTrade(CGObjPC* pPC, TRADE_INFO** ppTrade)
         return 0x181B;
     TRADE_INFO* pTrade = it->second;
     *ppTrade = pTrade;
-    DWORD dwID = GObjChar_GetObjectID((CGObjChar*)pPC);
+    DWORD dwID = ((CGObjChar*)pPC)->GetObjectID();
     if (pTrade->aSide[0].dwID == dwID || pTrade->aSide[1].dwID == dwID)
         return 1;
     return 0x1825;
@@ -319,7 +319,7 @@ WORD CTradeMgr::OpenTradeSession(CGObjPC* pRequester, DWORD dwTargetID, DWORD* p
         return 0x1811;
     }
     CGObjChar* pTargetChar = CGame::FindObjectByID(dwTargetID);
-    if (!pTargetChar || !GObjChar_IsPC(pTargetChar))
+    if (!pTargetChar || !GObj_Cast(pTargetChar)->IsPC())
         return 3;
     CGObjPC* pTarget = (CGObjPC*)pTargetChar;
     if (!pTarget->CanStartTrade())
@@ -330,7 +330,7 @@ WORD CTradeMgr::OpenTradeSession(CGObjPC* pRequester, DWORD dwTargetID, DWORD* p
     *pdwTradeID = m_dwLastTradeID;
     if (m_mapTrade.find(*pdwTradeID) != m_mapTrade.end())
         return 0x1811;
-    if (!Trs_PostWaitResponse(1, 0, pTargetChar, GObjChar_GetObjectID((CGObjChar*)pRequester),
+    if (!Trs_PostWaitResponse(1, 0, pTargetChar, ((CGObjChar*)pRequester)->GetObjectID(),
                               *pdwTradeID, 0, 0, 0))
         return 2;
 
@@ -342,9 +342,9 @@ WORD CTradeMgr::OpenTradeSession(CGObjPC* pRequester, DWORD dwTargetID, DWORD* p
     for (int i = 0; i < 2; ++i)
     {
         CGObjPC* pPC = i ? pTarget : pRequester;
-        DWORD dwID = GObjChar_GetObjectID((CGObjChar*)pPC);
-        strName.assign(GObjPC_GetName(pPC));
-        DWORD dwCharID = GObjPC_GetCharID(pPC);
+        DWORD dwID = ((CGObjChar*)pPC)->GetObjectID();
+        strName.assign(GObj_Cast(pPC)->GetCharName());
+        DWORD dwCharID = pPC->GetCharID();
         DWORD dwSideStep = i ? 0 : 1;
         TRADE_SIDE& side = pTrade->aSide[i];
         side.dwID = dwID;
@@ -403,8 +403,8 @@ void CTradeMgr::EstablishTradeSession(DWORD dwTargetID, DWORD dwTradeID)
             }
             if (!wError)
             {
-                const Vector3* pPos1 = GObjChar_GetPlacePos((CGObjChar*)apPC[1]);
-                const Vector3* pPos0 = GObjChar_GetPlacePos((CGObjChar*)apPC[0]);
+                const Vector3* pPos1 = ((CGObjChar*)apPC[1])->GetPlacePos();
+                const Vector3* pPos0 = ((CGObjChar*)apPC[0])->GetPlacePos();
                 Vector3 vTo = { pPos1->x, pPos1->y, pPos1->z };
                 Vector3 vFrom = { pPos0->x, pPos0->y, pPos0->z };
                 WORD wRegion1;
@@ -439,17 +439,17 @@ void CTradeMgr::EstablishTradeSession(DWORD dwTargetID, DWORD dwTradeID)
                         CMsg* pMsg;
                         if (i == 0)
                         {
-                            pMsg = GObjPC_AllocClientMsg(pPC, 0xB081);
+                            pMsg = pPC->AllocClientMsg(0xB081);
                             BYTE byResult = 1;
                             pMsg->WriteBytes(&byResult, 1);
                             pMsg->WriteBytes(&pTrade->aSide[1].dwID, 4);
                         }
                         else
                         {
-                            pMsg = GObjPC_AllocClientMsg(pPC, 0x3085);
+                            pMsg = pPC->AllocClientMsg(0x3085);
                             pMsg->WriteBytes(&pTrade->aSide[0].dwID, 4);
                         }
-                        GObjPC_SendClientMsg(pPC, pMsg);
+                        pPC->SendClientMsg(pMsg);
                         GetSingleton_CLogBuilder()->LogItem((CGObjChar*)pPC, NULL, 52, 0xFF, 0xFF,
                                                             0, 0, NULL, NULL, 0);
                     }
@@ -465,7 +465,7 @@ void CTradeMgr::EstablishTradeSession(DWORD dwTargetID, DWORD dwTradeID)
 WORD CTradeMgr::SetSideStep(CGObjPC* pPC, DWORD dwStep, DWORD dwSideStep, TRADE_INFO** ppTrade,
                             CGObjPC** ppOther, BOOL* pbBoth)
 {
-    DWORD dwID = GObjChar_GetObjectID((CGObjChar*)pPC);
+    DWORD dwID = ((CGObjChar*)pPC)->GetObjectID();
     WORD wResult = FindTrade(pPC, ppTrade);
     if (wResult != 1)
         return wResult;
@@ -517,20 +517,20 @@ WORD CTradeMgr::ConfirmTrade(CGObjPC* pPC)
         pTrade->dwStep = 3;
     if (!pPC)
         return 2;
-    DWORD dwID = GObjChar_GetObjectID((CGObjChar*)pPC);
+    DWORD dwID = ((CGObjChar*)pPC)->GetObjectID();
     if (!dwID)
         return 2;
     wResult = SendSideItems(pTrade, dwID, 0);
     if (wResult != 1)
         return wResult;
 
-    CMsg* pMsg = GObjPC_AllocClientMsg(pOther, 0x3089);
+    CMsg* pMsg = pOther->AllocClientMsg(0x3089);
     __int64 nGold = pTrade->aSide[pTrade->aSide[1].dwID == dwID].nGold;
     BYTE byKind = 2;
     pMsg->WriteBytes(&byKind, 1);
     pMsg->WriteBytes(&nGold, 8);
-    GObjPC_SendClientMsg(pOther, pMsg);
-    GObjPC_SendClientMsg(pOther, GObjPC_AllocClientMsg(pOther, 0x3086));
+    pOther->SendClientMsg(pMsg);
+    pOther->SendClientMsg(pOther->AllocClientMsg(0x3086));
     return wResult;
 }
 
@@ -572,12 +572,12 @@ WORD CTradeMgr::Exchange(CGObjPC* pPC)
         int nOther = i == 0;
         CGObjPC* pSidePC = (CGObjPC*)CGame::FindObjectByID(pTrade->aSide[i].dwID);
         apPC[i] = pSidePC;
-        GObjPC_BackupData(pSidePC, 0x80, 0);
-        unsigned int nEmpty = (unsigned int)((CGStorage*)GObjPC_GetInventory(pSidePC))->CountEmptySlot(13, -1);
+        GObj_Cast(pSidePC)->BackupData(0x80, 0);
+        unsigned int nEmpty = (unsigned int)((CGStorage*)pSidePC->GetInventory())->CountEmptySlot(13, -1);
         if (nEmpty < pTrade->aSide[nOther].listItem.size())
             return 0x1841;
         __int64 nGain = pTrade->aSide[nOther].nGold - pTrade->aSide[i].nGold;
-        if (GObjPC_GetRecord(pSidePC)->RemainGold + nGain < 0)
+        if (pSidePC->GetRecord()->RemainGold + nGain < 0)
             return 0x1841;
         anGain[i] = nGain;
     }
@@ -644,28 +644,28 @@ BOOL CTradeMgr::DealIt(TRADE_INFO* pTrade)
         if (!pReceiver)
             BSAssertFail();
         TRADE_SIDE& side = pTrade->aSide[i != 0];
-        CPCInventory* pReceiverInventory = GObjPC_GetInventory(pReceiver);
+        CPCInventory* pReceiverInventory = pReceiver->GetInventory();
 
         // The gold of the side is what its player gains (set by Exchange).
         if (side.nGold != 0)
         {
-            if (GObjChar_IsPC((CGObjChar*)apPC[i]) != 1)
+            if (GObj_Cast((CGObjChar*)apPC[i])->IsPC() != 1)
                 BSAssertFail();
-            if (GObjChar_IsPC((CGObjChar*)apPC[i]) == 1)
+            if (GObj_Cast((CGObjChar*)apPC[i])->IsPC() == 1)
             {
-                GObjPC_ChangeGold(apPC[i], side.nGold, 0x22, 1, 0);
+                (apPC[i])->ChangeGold(side.nGold, 0x22, 1, 0);
                 (apPC[i])->ClearRecordDirty(3);
             }
         }
 
         // Slot 7 of the receiver inventory's owner (+0x14); the result is not used.
-        GObjChar_IsPC(*(CGObjChar**)((BYTE*)pReceiverInventory + 0x14));
+        GObj_Cast(*(CGObjChar**)((BYTE*)pReceiverInventory + 0x14))->IsPC();
 
         for (TRADE_SIDE::ItemList::iterator it = side.listItem.begin();
              it != side.listItem.end(); ++it)
         {
             trade_item* pEntry = *it;
-            CPCInventory* pGiverInventory = GObjPC_GetInventory(pGiver);
+            CPCInventory* pGiverInventory = pGiver->GetInventory();
             CGItem* pItem = Storage_FindItemByDBID(pGiverInventory, pEntry->m_nDBID);
             if (!pItem)
             {
@@ -683,8 +683,8 @@ BOOL CTradeMgr::DealIt(TRADE_INFO* pTrade)
                 if ((wTypeID4 == 2 || wTypeID4 == 1)
                     && GObjPC_FindCOS(pGiver, (DWORD)pItem->GetRecord()->Data))
                 {
-                    __int64 nReceiverCharID = GObjPC_GetCharID64(pReceiver);
-                    __int64 nGiverCharID = GObjPC_GetCharID64(pGiver);
+                    __int64 nReceiverCharID = pReceiver->GetCharID64();
+                    __int64 nGiverCharID = pGiver->GetCharID64();
                     // BUG(GS-370): two 64-bit IDs for two %d: the acceptor is the giver's
                     // high DWORD.
                     LogFile_AppendTimestampedLine("InteractionAbuser.log",
@@ -730,14 +730,14 @@ WORD CTradeMgr::OnExchanged(DWORD dwTradeID)
                  itItem != side.listItem.end(); ++itItem)
             {
                 const trade_item* pEntry = *itItem;
-                CPCInventory* pInventory = GObjPC_GetInventory(pGiver);
+                CPCInventory* pInventory = pGiver->GetInventory();
                 if (!pInventory)
                     BSAssertFail();
                 CGItem* pItem = Storage_FindItemByDBID(pInventory, pEntry->m_nDBID);
                 if (pItem && GObj_Cast(pItem)->IsQuest_n_EventItem())
                 {
                     for (int i = 0; i < 2; ++i)
-                        GObjChar_RaiseEvent2(apChar[i], 0x21, 0, pItem);
+                        GObj_Cast(apChar[i])->RaiseEvent2(0x21, 0, pItem);
                 }
             }
         }
@@ -799,14 +799,14 @@ WORD CTradeMgr::CloseTradeSession(DWORD dwObjectID, DWORD dwTradeID, WORD wError
             CMsg* pMsg;
             if (wError == 1)
             {
-                pMsg = GObjPC_AllocClientMsg(pPC, 0x3087);
+                pMsg = pPC->AllocClientMsg(0x3087);
             }
             else
             {
-                pMsg = GObjPC_AllocClientMsg(pPC, 0x3088);
+                pMsg = pPC->AllocClientMsg(0x3088);
                 pMsg->WriteBytes(&wError, 2);
             }
-            GObjPC_SendClientMsg(pPC, pMsg);
+            pPC->SendClientMsg(pMsg);
             LogTradeClosed(pPC, wError, i == 0);
         }
     }
@@ -853,7 +853,7 @@ WORD CTradeMgr::AddTradeItem(CGObjPC* pPC, BYTE bySlot, BYTE* pbyIndex)
     if (bySlot == 0xFF)
         BSAssertFail();
     *pbyIndex = 0xFF;
-    DWORD dwID = GObjChar_GetObjectID((CGObjChar*)pPC);
+    DWORD dwID = ((CGObjChar*)pPC)->GetObjectID();
     TRADE_INFO* pTrade = NULL;
     WORD wResult = FindTrade(pPC, &pTrade);
     if (wResult != 1)
@@ -863,10 +863,10 @@ WORD CTradeMgr::AddTradeItem(CGObjPC* pPC, BYTE bySlot, BYTE* pbyIndex)
     if (pTrade->dwStep != 2)
         return 0x181F;
     // FindTrade made sure the player is a side (the original reads +0x24 of NULL otherwise).
-    if (pTrade->FindSide(GObjChar_GetObjectID((CGObjChar*)pPC))->dwStep != 2)
+    if (pTrade->FindSide(((CGObjChar*)pPC)->GetObjectID())->dwStep != 2)
         return 0x181F;
 
-    CGItem* pItem = ((CGStorage*)GObjPC_GetInventory(pPC))->GetItem(bySlot);
+    CGItem* pItem = ((CGStorage*)pPC->GetInventory())->GetItem(bySlot);
     if (pTrade->HasItem(dwID, GObj_Cast(pItem)->GetID64()))
         return 0x182D;
     if (bySlot < 13)
@@ -881,7 +881,7 @@ WORD CTradeMgr::AddTradeItem(CGObjPC* pPC, BYTE bySlot, BYTE* pbyIndex)
     CGObjPC* pOther = (CGObjPC*)CGame::FindObjectByID(dwOtherID);
     if (!pOther)
         return 0x1820;
-    if (((CGStorage*)GObjPC_GetInventory(pOther))->CountEmptySlot(13, -1) < nCount + 1)
+    if (((CGStorage*)pOther->GetInventory())->CountEmptySlot(13, -1) < nCount + 1)
         return 0x1836;
     if (GObj_Cast(pItem)->IsSpecialty())
         return 0x1850;
@@ -910,7 +910,7 @@ WORD CTradeMgr::RemoveTradeItem(CGObjPC* pPC, BYTE byIndex)
 {
     if (byIndex == 0xFF)
         BSAssertFail();
-    DWORD dwID = GObjChar_GetObjectID((CGObjChar*)pPC);
+    DWORD dwID = ((CGObjChar*)pPC)->GetObjectID();
     TRADE_INFO* pTrade = NULL;
     WORD wResult = FindTrade(pPC, &pTrade);
     if (wResult != 1)
@@ -920,7 +920,7 @@ WORD CTradeMgr::RemoveTradeItem(CGObjPC* pPC, BYTE byIndex)
     if (pTrade->dwStep != 2)
         return 0x181F;
     // FindTrade made sure the player is a side (the original reads +0x24 of NULL otherwise).
-    if (pTrade->FindSide(GObjChar_GetObjectID((CGObjChar*)pPC))->dwStep != 2)
+    if (pTrade->FindSide(((CGObjChar*)pPC)->GetObjectID())->dwStep != 2)
         return 0x181F;
 
     DWORD dwCount = pTrade->GetItemCount(dwID);
@@ -938,7 +938,7 @@ WORD CTradeMgr::RemoveTradeItem(CGObjPC* pPC, BYTE byIndex)
     if (!pTrade->RemoveItem(dwID, byIndex, &nDBID))
         return 0x1809;
 
-    CPCInventory* pInventory = GObjPC_GetInventory(pPC);
+    CPCInventory* pInventory = pPC->GetInventory();
     CGItem* pItem = Storage_FindItemByDBID(pInventory, nDBID);
     if (!pItem)
     {
@@ -963,7 +963,7 @@ WORD CTradeMgr::SetTradeGold(CGObjPC* pPC, __int64 nGold)
         return 0x1829;
     if (nGold > 1000000000)
         return 2;
-    DWORD dwID = GObjChar_GetObjectID((CGObjChar*)pPC);
+    DWORD dwID = ((CGObjChar*)pPC)->GetObjectID();
     TRADE_INFO* pTrade = NULL;
     WORD wResult = FindTrade(pPC, &pTrade);
     if (wResult != 1)
@@ -971,7 +971,7 @@ WORD CTradeMgr::SetTradeGold(CGObjPC* pPC, __int64 nGold)
     if (!pTrade)
         BSAssertFail();
     if (pTrade->dwStep != 2
-        || pTrade->FindSide(GObjChar_GetObjectID((CGObjChar*)pPC))->dwStep != 2)
+        || pTrade->FindSide(((CGObjChar*)pPC)->GetObjectID())->dwStep != 2)
         return 0x181F;
     DWORD dwOtherID = pTrade->aSide[0].dwID == dwID ? pTrade->aSide[1].dwID
                                                      : pTrade->aSide[0].dwID;
@@ -979,7 +979,7 @@ WORD CTradeMgr::SetTradeGold(CGObjPC* pPC, __int64 nGold)
         BSAssertFail();
     if (!CGame::FindObjectByID(dwOtherID))
         return 0x1820;
-    if (nGold > GObjPC_GetRecord(pPC)->RemainGold)
+    if (nGold > pPC->GetRecord()->RemainGold)
         return 0x180F;
     pTrade->SetGold(dwID, nGold);
     GetSingleton_CLogBuilder()->LogItem((CGObjChar*)pPC, NULL, 56, 0xFE, 0xFE, 0, nGold, NULL,
@@ -1006,9 +1006,9 @@ WORD CTradeMgr::SendSideItems(TRADE_INFO* pTrade, DWORD dwID, int nMode)
             return 0x1820;
         if (nMode != 1 || pTrade->aSide[i].dwID == dwID)
         {
-            CMsg* pMsg = GObjPC_AllocClientMsg(pPC, 0x308C);
-            side.WriteItems(pMsg, GObjChar_GetObjectID((CGObjChar*)pPC) == dwID);
-            GObjPC_SendClientMsg(pPC, pMsg);
+            CMsg* pMsg = pPC->AllocClientMsg(0x308C);
+            side.WriteItems(pMsg, ((CGObjChar*)pPC)->GetObjectID() == dwID);
+            pPC->SendClientMsg(pMsg);
         }
     }
     return 1;

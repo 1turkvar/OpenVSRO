@@ -92,7 +92,7 @@ void CheckOptLevel(CGItem* pItem, CGObjPC* pPC)
     BYTE byOptLevel = pRecord->OptLevel;
     DWORD dwRefID = GObj_Cast(pItem)->GetRefObjID();
     LogPrintf(0x2000000, "Invalid Item!!! - Owner: %s, RefID: %d, OptLevel: %d",
-              GObjPC_GetName(pPC), dwRefID, byOptLevel);
+              GObj_Cast(pPC)->GetCharName(), dwRefID, byOptLevel);
     BSAssertFail();
     pItem->GetRecord()->SetColumn(&InstanceItemData::OptLevel, (BYTE)0xFA);
 }
@@ -373,7 +373,7 @@ void AQ_StorageUpdater::OnPost()
 void AQ_StorageUpdater::OnUnpost()
 {
     CGObjPC* pPC = CGame::FindPCByJID(m_dwJID);
-    if (pPC && GObjChar_IsPC((CGObjChar*)pPC) && GObjPC_GetJID(pPC) == m_dwJID)
+    if (pPC && GObj_Cast((CGObjChar*)pPC)->IsPC() && GObj_Cast(pPC)->GetJID() == m_dwJID)
         ((CGObjChar*)pPC)->SetAsyncQueryPending(0);
 }
 
@@ -464,14 +464,14 @@ BOOL AQ_StorageUpdater::Init(STORAGE_UPDATE* pUpdate)
     }
     BYTE byOperation = m_Update.m_byOperation;
     if ((byOperation == 16 || byOperation == 17 || byOperation == 18 || byOperation == 19 ||
-         byOperation == 20) && !GObjChar_IsCOS((CGObjChar*)pOwner))
+         byOperation == 20) && !GObj_Cast((CGObjChar*)pOwner)->IsCOS())
     {
         LogPrintf(0x2000000, INIT_FAILED_2, 92);
         BSAssertFail();
         return FALSE;
     }
     // Only the low DWORD of slot 224 is tested.
-    DWORD dwCharID = GObjPC_GetCharID(pOwner);
+    DWORD dwCharID = pOwner->GetCharID();
     if (!dwCharID)
     {
         LogPrintf(0x2000000, INIT_FAILED_2, 100);
@@ -479,11 +479,11 @@ BOOL AQ_StorageUpdater::Init(STORAGE_UPDATE* pUpdate)
         return FALSE;
     }
     m_dwCharID = dwCharID;
-    m_dwJID = GObjPC_GetJID(pPC);
+    m_dwJID = GObj_Cast(pPC)->GetJID();
     m_dwOwnerID = GObj_GetObjectID(pOwner);
     CGame::FindPCByJID(m_dwJID);
     CGame::FindObjectByID(m_dwOwnerID);
-    DWORD dwJID = GObjPC_GetJID(pPC);
+    DWORD dwJID = GObj_Cast(pPC)->GetJID();
 
     BOOL bResult;
     switch (m_Update.m_byOperation)
@@ -504,13 +504,13 @@ BOOL AQ_StorageUpdater::Init(STORAGE_UPDATE* pUpdate)
         }
         break;
     case 1:
-        if (GObjChar_IsPC((CGObjChar*)pPC) != 1)
+        if (GObj_Cast((CGObjChar*)pPC)->IsPC() != 1)
             BSAssertFail();
         bResult = BuildMoveInStorage(&m_Update, pPC->GetStorage(GOBJ_STORAGE_CHEST), dwJID,
                                      dwCharID);
         break;
     case 29:
-        if (GObjChar_IsPC((CGObjChar*)pPC) != 1)
+        if (GObj_Cast((CGObjChar*)pPC)->IsPC() != 1)
             BSAssertFail();
         bResult = BuildMoveInStorage(&m_Update, pPC->GetStorage(GOBJ_STORAGE_GUILD_CHEST),
                                      dwJID, dwCharID);
@@ -553,7 +553,7 @@ BOOL AQ_StorageUpdater::Init(STORAGE_UPDATE* pUpdate)
         break;
     case 35:
     case 36:
-        if (GObjChar_IsPC((CGObjChar*)pPC) != 1)
+        if (GObj_Cast((CGObjChar*)pPC)->IsPC() != 1)
             BSAssertFail();
         // fall through
     case 2:
@@ -616,7 +616,7 @@ BOOL AQ_StorageUpdater::Init(STORAGE_UPDATE* pUpdate)
             memset(szSql, 0, sizeof(szSql));
             if (StringCchPrintfA(szSql, STORAGE_SQL_SIZE,
                                  "{CALL _STRG_ADD_LINKED_STORAGE (?, %d, %d )}",
-                                 GObjPC_GetCharID(pPC), m_Update.m_bySlot))
+                                 pPC->GetCharID(), m_Update.m_bySlot))
             {
                 BSAssertFail();
                 return FALSE;
@@ -767,8 +767,8 @@ BOOL AQ_StorageUpdater::BuildMoveBetweenStorages(STORAGE_UPDATE* pSub, CGStorage
     char szSql[STORAGE_SQL_SIZE];
 
     CGObjPC* pPC = pSub->m_pPC;
-    DWORD dwJID = GObjPC_GetJID(pPC);
-    DWORD dwCharID = GObjPC_GetCharID(pPC);
+    DWORD dwJID = GObj_Cast(pPC)->GetJID();
+    DWORD dwCharID = pPC->GetCharID();
     if (!dwJID || !dwCharID)
     {
         LogPrintf(0x2000000, INIT_FAILED, 1466);
@@ -820,7 +820,7 @@ BOOL AQ_StorageUpdater::BuildDeleteItem(CGObjPC* pPC, CGStorage* pStorage, __int
         if (StringCchPrintfA(szSql, STORAGE_SQL_SIZE,
                              "{?=CALL _STRG_DEL_ITEM (%d, %I64d,%d, %I64d)}",
                              m_Update.m_byOperation, nOwnerID, m_Update.m_bySrcSlot,
-                             GObjPC_GetRecord(pPC)->RemainGold))
+                             pPC->GetRecord()->RemainGold))
         {
             BSAssertFail();
             return FALSE;
@@ -977,8 +977,8 @@ BOOL AQ_StorageUpdater::BuildChestMove(CGObjPC* pPC)
 {
     char szSql[STORAGE_SQL_SIZE];
 
-    DWORD dwJID = GObjPC_GetJID(pPC);
-    DWORD dwCharID = GObjPC_GetCharID(pPC);
+    DWORD dwJID = GObj_Cast(pPC)->GetJID();
+    DWORD dwCharID = pPC->GetCharID();
     if (!dwJID || !dwCharID)
     {
         LogPrintf(0x2000000, INIT_FAILED, 693);
@@ -995,7 +995,7 @@ BOOL AQ_StorageUpdater::BuildChestMove(CGObjPC* pPC)
             if (StringCchPrintfA(szSql, STORAGE_SQL_SIZE,
                                  "{?=CALL _UPDATE_USER_N_CHAR_GOLD (%d,%I64d, %d,%I64d)}", dwJID,
                                  pPC->m_nChestGold, dwCharID,
-                                 GObjPC_GetRecord(pPC)->RemainGold))
+                                 pPC->GetRecord()->RemainGold))
             {
                 BSAssertFail();
                 return FALSE;
@@ -1007,7 +1007,7 @@ BOOL AQ_StorageUpdater::BuildChestMove(CGObjPC* pPC)
             if (StringCchPrintfA(szSql, STORAGE_SQL_SIZE,
                                  "{?=CALL _UPDATE_GUILD_N_CHAR_GOLD (%d,%I64d, %d,%I64d)}",
                                  pPC->GetGuildID(), pPC->m_nGuildChestGold, dwCharID,
-                                 GObjPC_GetRecord(pPC)->RemainGold))
+                                 pPC->GetRecord()->RemainGold))
             {
                 BSAssertFail();
                 return FALSE;
@@ -1032,7 +1032,7 @@ BOOL AQ_StorageUpdater::BuildChestMove(CGObjPC* pPC)
         {
             LogPrintf(0x2000000,
                       "Ooops! Trying to store equiped item to chest! [char: %s, from: %d, to: %d]",
-                      GObjPC_GetName(pPC), byFrom, byTo);
+                      GObj_Cast(pPC)->GetCharName(), byFrom, byTo);
             return FALSE;
         }
         pStorage = pPC->GetStorage(GOBJ_STORAGE_CHEST);
@@ -1043,7 +1043,7 @@ BOOL AQ_StorageUpdater::BuildChestMove(CGObjPC* pPC)
             LogPrintf(0x2000000,
                       "Ooops! Trying to get item from chest to equipset! [char: %s, from: %d, "
                       "to: %d]",
-                      GObjPC_GetName(pPC), byFrom, byTo);
+                      GObj_Cast(pPC)->GetCharName(), byFrom, byTo);
             return FALSE;
         }
         pStorage = pPC->GetStorage(GOBJ_STORAGE_INVENTORY);
@@ -1054,7 +1054,7 @@ BOOL AQ_StorageUpdater::BuildChestMove(CGObjPC* pPC)
             LogPrintf(0x2000000,
                       "Ooops! Trying to store equiped item to guild chest! [char: %s, from: %d, "
                       "to: %d]",
-                      GObjPC_GetName(pPC), byFrom, byTo);
+                      GObj_Cast(pPC)->GetCharName(), byFrom, byTo);
             return FALSE;
         }
         pStorage = pPC->GetStorage(GOBJ_STORAGE_GUILD_CHEST);
@@ -1065,7 +1065,7 @@ BOOL AQ_StorageUpdater::BuildChestMove(CGObjPC* pPC)
             LogPrintf(0x2000000,
                       "Ooops! Trying to get item from guildchest to equipset! [char: %s, from: "
                       "%d, to: %d]",
-                      GObjPC_GetName(pPC), byFrom, byTo);
+                      GObj_Cast(pPC)->GetCharName(), byFrom, byTo);
             return FALSE;
         }
         pStorage = pPC->GetStorage(GOBJ_STORAGE_INVENTORY);
@@ -1076,7 +1076,7 @@ BOOL AQ_StorageUpdater::BuildChestMove(CGObjPC* pPC)
             LogPrintf(0x2000000,
                       "Ooops! Trying to get item from AvatarInventory to equipset! [char: %s, "
                       "from: %d, to: %d]",
-                      GObjPC_GetName(pPC), byFrom, byTo);
+                      GObj_Cast(pPC)->GetCharName(), byFrom, byTo);
             return FALSE;
         }
         pStorage = pPC->GetStorage(GOBJ_STORAGE_INVENTORY);
@@ -1087,7 +1087,7 @@ BOOL AQ_StorageUpdater::BuildChestMove(CGObjPC* pPC)
             LogPrintf(0x2000000,
                       "Ooops! Trying to move equiped item to AvatarInventory! [char: %s, from: "
                       "%d, to: %d]",
-                      GObjPC_GetName(pPC), byFrom, byTo);
+                      GObj_Cast(pPC)->GetCharName(), byFrom, byTo);
             return FALSE;
         }
         pStorage = pPC->GetStorage(GOBJ_STORAGE_AVATAR);
@@ -1135,7 +1135,7 @@ BOOL AQ_StorageUpdater::BuildChestMove(CGObjPC* pPC)
         if (StringCchPrintfA(szSql, STORAGE_SQL_SIZE,
                              "{?=CALL _UPDATE_USER_N_CHAR_GOLD (%d,%I64d, %d,%I64d)}", dwJID,
                              pPC->m_nChestGold, dwCharID,
-                             GObjPC_GetRecord(pPC)->RemainGold))
+                             pPC->GetRecord()->RemainGold))
         {
             BSAssertFail();
             return FALSE;
@@ -1147,7 +1147,7 @@ BOOL AQ_StorageUpdater::BuildChestMove(CGObjPC* pPC)
         pPC->ClearRecordDirty(3);
         if (StringCchPrintfA(szSql, STORAGE_SQL_SIZE,
                              "{?=CALL _UPDATE_CHAR_GOLD_FOR_GUILDCHEST (%d,%I64d)}", dwCharID,
-                             GObjPC_GetRecord(pPC)->RemainGold))
+                             pPC->GetRecord()->RemainGold))
         {
             BSAssertFail();
             return FALSE;
@@ -1178,7 +1178,7 @@ BOOL AQ_StorageUpdater::BuildRestoreSoldItem(CGObjPC* pPC, CGStorage* pStorage, 
     if (GObj_Cast(pItem)->IsGold())
         BSAssertFail();
     {
-        __int64 nGold = GObjPC_GetRecord(pPC)->RemainGold;
+        __int64 nGold = pPC->GetRecord()->RemainGold;
         __int64 nID64 = GObj_Cast(pItem)->GetID64();
         m_nSerial = pItem->GetSerial();
         if (nID64)
@@ -1329,8 +1329,8 @@ BOOL AQ_StorageUpdater::BuildBuyCashItem(CGObjPC* pPC)
         m_nSerial = 0;
         int nData = pItem->GetRecord()->Data;
         DWORD dwRefID = GObj_Cast(pItem)->GetRefObjID();
-        DWORD dwCharID = GObjPC_GetCharID(pPC);
-        DWORD dwJID = GObjPC_GetJID(pPC);
+        DWORD dwCharID = pPC->GetCharID();
+        DWORD dwJID = GObj_Cast(pPC)->GetJID();
         if (StringCchPrintfA(szSql, STORAGE_SQL_SIZE,
                              "{CALL _STRG_BUY_CASHITEM_EXP (?, ?, %d,%d,%d, %d,%d, ?,?,?)}", dwJID,
                              dwCharID, m_Update.m_bySlot, dwRefID, nData))
@@ -1349,8 +1349,8 @@ BOOL AQ_StorageUpdater::BuildBuyCashItem(CGObjPC* pPC)
         }
         m_nSerial = 0;
         DWORD dwRefID = GObj_Cast(pItem)->GetRefObjID();
-        DWORD dwCharID = GObjPC_GetCharID(pPC);
-        DWORD dwJID = GObjPC_GetJID(pPC);
+        DWORD dwCharID = pPC->GetCharID();
+        DWORD dwJID = GObj_Cast(pPC)->GetJID();
         if (StringCchPrintfA(szSql, STORAGE_SQL_SIZE,
                              "{CALL _STRG_BUY_CASHITEM_EQUIP_NORMAL (?, ?, %d,%d,%d, "
                              "%d,%d,%I64d, %d, ?,?,?)}",
@@ -1639,14 +1639,14 @@ BOOL AQ_StorageUpdater::SetItemDBID(CGStorage* pStorage)
         if (m_Update.m_pPC2)
         {
             CGObjPC* pOwner = m_Update.m_pPC2;
-            const char* pszName = GObjPC_GetName(pOwner);
-            DWORD dwRefID = GObjChar_GetRefID((CGObjChar*)pOwner);
+            const char* pszName = GObj_Cast(pOwner)->GetCharName();
+            DWORD dwRefID = ((CGObjChar*)pOwner)->GetRefID();
             LogPrintf(0x2000001, "StorageOwner : RefID(%d), CharName(%s)", dwRefID, pszName);
         }
         if (m_Update.m_pPC)
         {
             // The 64-bit CharID is passed to a %d.
-            LogPrintf(0x2000001, "QueryOwner CharID(%d)", GObjPC_GetCharID64(m_Update.m_pPC));
+            LogPrintf(0x2000001, "QueryOwner CharID(%d)", m_Update.m_pPC->GetCharID64());
         }
         return FALSE;
     }
@@ -1706,7 +1706,7 @@ bool AQ_StorageUpdater::OnComplete()
                 // Operation 29 (guild chest) also looks into the chest.
                 if (m_Update.m_byMoveType == 2)
                 {
-                    if (!GObjChar_IsPC(pOwner))
+                    if (!GObj_Cast(pOwner)->IsPC())
                         BSAssertFail();
                     pStorage = GObjChar_GetStorage(pOwner, GOBJ_STORAGE_CHEST);
                 }
@@ -1716,11 +1716,11 @@ bool AQ_StorageUpdater::OnComplete()
             {
                 // BUG(GS-261): the query owner is disconnected without a check that it exists.
                 pPC->Disconnect(4);
-                if (GObjChar_IsPC(pOwner))
+                if (GObj_Cast(pOwner)->IsPC())
                     ((CGObjPC*)pOwner)->Disconnect(4);
             }
         }
-        if (pPC && GObjPC_GetJID(pPC) == m_dwJID)
+        if (pPC && GObj_Cast(pPC)->GetJID() == m_dwJID)
             GObjPC_OnCharDataLoaded(pPC, this, TRUE);
     }
     return true;
@@ -1741,7 +1741,7 @@ bool AQ_StorageUpdater::OnFail()
         LogPrintf(0x1000000, "Query: %s", strQuery.c_str());
     }
     CGObjPC* pPC = CGame::FindPCByJID(m_dwJID);
-    if (pPC && GObjChar_IsPC((CGObjChar*)pPC) && GObjPC_GetJID(pPC) == m_dwJID)
+    if (pPC && GObj_Cast((CGObjChar*)pPC)->IsPC() && GObj_Cast(pPC)->GetJID() == m_dwJID)
         GObjPC_OnCharDataLoaded(pPC, this, FALSE);
     return true;
 }
@@ -1777,17 +1777,17 @@ BOOL AQ_SlotUpdater::Init(STORAGE_UPDATE* pUpdate)
         }
         BYTE byOperation = m_Update.m_byOperation;
         if ((byOperation == 16 || byOperation == 17 || byOperation == 18 || byOperation == 19 ||
-             byOperation == 20) && !GObjChar_IsCOS((CGObjChar*)pOwner))
+             byOperation == 20) && !GObj_Cast((CGObjChar*)pOwner)->IsCOS())
         {
             nLine = 2330;
             goto LogFailure;
         }
-        if (!GObjPC_GetCharID(pOwner))
+        if (!pOwner->GetCharID())
         {
             nLine = 2338;
             goto LogFailure;
         }
-        m_dwJID = GObjPC_GetJID(pPC);
+        m_dwJID = GObj_Cast(pPC)->GetJID();
         m_dwOwnerID = GObj_GetObjectID(pOwner);
         CGItem* pItem = NULL;
         switch (m_Update.m_byOperation)
@@ -1820,7 +1820,7 @@ BOOL AQ_SlotUpdater::Init(STORAGE_UPDATE* pUpdate)
             BSAssertFail();
             return FALSE;
         }
-        m_dwJID = GObjPC_GetJID(pPC);
+        m_dwJID = GObj_Cast(pPC)->GetJID();
         m_dwOwnerID = GObj_GetObjectID(pOwner);
         if (pItem)
         {
@@ -1874,7 +1874,7 @@ bool AQ_SlotUpdater::OnComplete()
 bool AQ_SlotUpdater::OnFail()
 {
     CGObjPC* pPC = CGame::FindPCByJID(m_dwJID);
-    if (pPC && GObjChar_IsPC((CGObjChar*)pPC) && GObjPC_GetJID(pPC) == m_dwJID)
+    if (pPC && GObj_Cast((CGObjChar*)pPC)->IsPC() && GObj_Cast(pPC)->GetJID() == m_dwJID)
         GObjPC_OnCharDataLoaded(pPC, this, FALSE);
     return true;
 }
@@ -1902,12 +1902,12 @@ BOOL AQ_StorageExpander::Init(CGObjPC* pPC, int nAmount, int nKind)
     InitOwner();
     if (!pPC)
         return FALSE;
-    m_dwJID = GObjPC_GetJID(pPC);
+    m_dwJID = GObj_Cast(pPC)->GetJID();
     m_dwOwnerID = GObj_GetObjectID(pPC);
     m_nKind = nKind;
     if (nKind == 0)
     {
-        CInstancePC* pRecord = GObjPC_GetRecord(pPC);
+        CInstancePC* pRecord = pPC->GetRecord();
         pRecord->SetColumn(&InstancePCData::InventorySize, pRecord->InventorySize + nAmount);
         if (!pRecord->BuildUpdate(m_strQuery, 8))
             return FALSE;
@@ -1986,10 +1986,9 @@ WORD PackageOrder_GetStockQuantity(const BYTE* pOrder)
     const std::string& strCodeName =
         *(const std::string*)(*(const BYTE* const*)(pOrder + 0x18) + 0x20);
     const BYTE* pPackage = *(const BYTE* const*)(pOrder + 0x04);
-    // sub_462880 is the game server's copy of RefData_FindShopGroup (the reference data of the
+    // sub_462880 is the game server's copy of CReferenceData::FindShopGroup (the reference data of the
     // game server starts with the CReferenceData members: the map +0x1F0).
-    RefShopGroup* pShopGroup = RefData_FindShopGroup(
-        reinterpret_cast<CReferenceData*>(GetSingleton_CGameReferenceData()), strCodeName,
+    RefShopGroup* pShopGroup = (reinterpret_cast<CReferenceData*>(GetSingleton_CGameReferenceData()))->FindShopGroup(strCodeName,
         *(const int*)(pPackage + 0x04));
     if (!pShopGroup)
         BSAssertFail();
@@ -2055,33 +2054,33 @@ BOOL AQ_StorageUpdaterForPacakageItem::Init(STORAGE_UPDATE* pUpdate)
     {
         BYTE byOperation = m_Update.m_byOperation;
         if ((byOperation == 16 || byOperation == 17 || byOperation == 18 || byOperation == 19 ||
-             byOperation == 20) && !GObjChar_IsCOS((CGObjChar*)pOwner))
+             byOperation == 20) && !GObj_Cast((CGObjChar*)pOwner)->IsCOS())
         {
             nLine = 2653;
             goto LogFailure;
         }
-        DWORD dwOwnerCharID = GObjPC_GetCharID(pOwner);
+        DWORD dwOwnerCharID = pOwner->GetCharID();
         if (!dwOwnerCharID)
         {
             nLine = 2661;
             goto LogFailure;
         }
-        m_dwJID = GObjPC_GetJID(pPC);
-        m_dwCharID = GObjPC_GetCharID(pPC);
+        m_dwJID = GObj_Cast(pPC)->GetJID();
+        m_dwCharID = pPC->GetCharID();
         m_dwOwnerID = GObj_GetObjectID(pOwner);
         const BYTE* pOrder = (const BYTE*)(DWORD_PTR)m_Update.m_dwPackageOrder;
         if (!pOrder)
             BSAssertFail();
         const RefPrice& price = StorageUpdate_GetPrice(m_Update);
         __int64 nSilk = price.GetSilkCost();
-        __int64 nGold = GObjPC_GetRecord(pPC)->RemainGold;
+        __int64 nGold = pPC->GetRecord()->RemainGold;
         if (nGold < 0 || price.aCost[1] < 0 || price.aCost[2] < 0 || nSilk < 0 ||
             price.aCost[4] < 0)
         {
             BSAssertFail();
         }
         DWORD dwMask = price.dwMask;
-        const char* pszName = GObjPC_GetName2(pPC);
+        const char* pszName = pPC->GetName2();
         HRESULT hr;
         if (*(const DWORD*)(pOrder + 0x18))
         {

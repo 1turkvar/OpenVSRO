@@ -6,6 +6,7 @@
 #include "SR_GameServer/GameServerExtern.h"
 #include "SR_GameServer/GameWorldExtern.h"
 #include "SR_GameServer/GObjChar.h"
+#include "SR_GameServer/GObjPC.h"
 
 CGMsgFilter* g_pGMsgFilter = NULL;
 CGMsgFilter g_GMsgFilter;
@@ -284,7 +285,7 @@ void CGMsgFilter::Initialize()
 BOOL CGMsgFilter::Filter(CMsg* pMsg, CGObjChar* pChar)
 {
     WORD wOpcode = pMsg->GetOpcode();
-    BOOL bPass = m_aEntry[0].Check(wOpcode, GObjChar_GetState(pChar));
+    BOOL bPass = m_aEntry[0].Check(wOpcode, GObj_Cast(pChar)->GetLifeState());
     if (bPass && pChar->GetRestrictState() != 21)
     {
         if ((BYTE)pChar->IsFrozenState() && !m_aEntry[1].Check(pMsg->GetOpcode(), 10))
@@ -297,11 +298,11 @@ BOOL CGMsgFilter::Filter(CMsg* pMsg, CGObjChar* pChar)
     if (bPass)
     {
         wOpcode = pMsg->GetOpcode();
-        bPass = m_aEntry[1].Check(wOpcode, GObjChar_GetMotionState(pChar));
+        bPass = m_aEntry[1].Check(wOpcode, GObj_Cast(pChar)->GetMotionState());
     }
     if (bPass)
     {
-        if (GObjChar_IsPC(pChar) != 1)
+        if (GObj_Cast(pChar)->IsPC() != 1)
             return TRUE;
         CGObjPC* pPC = (CGObjPC*)pChar;
         const BYTE* pState = GObjChar_GetStateBlock(pChar);
@@ -309,10 +310,10 @@ BOOL CGMsgFilter::Filter(CMsg* pMsg, CGObjChar* pChar)
             && m_aEntry[3].Check(pMsg->GetOpcode(), GObjChar_GetStateBlock(pChar)[7]))
         {
             wOpcode = pMsg->GetOpcode();
-            if (m_aEntry[4].Check(wOpcode, GObjChar_GetBodyMode(pChar)))
+            if (m_aEntry[4].Check(wOpcode, GObj_Cast(pChar)->GetBodyMode()))
             {
                 wOpcode = pMsg->GetOpcode();
-                if (m_aEntry[11].Check(wOpcode, GObjPC_GetTeleportState(pPC))
+                if (m_aEntry[11].Check(wOpcode, GObj_Cast(pPC)->GetTeleportState())
                     && m_aEntry[12].Check(pMsg->GetOpcode(), GObjChar_GetStateBlock(pChar)[0x11])
                     && m_aEntry[13].Check(pMsg->GetOpcode(), GObjChar_GetStateBlock(pChar)[0x12])
                     && m_aEntry[15].Check(pMsg->GetOpcode(), GObjChar_GetStateBlock(pChar)[0x14]))

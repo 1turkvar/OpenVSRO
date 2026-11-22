@@ -140,12 +140,6 @@ void GObjPC_OnCharDataLoaded(CGObjPC* pPC, AQ_Base* pJob, BOOL bSucceeded);
 // slot 320 (+0x500) of the player: appends its save statements to pList.
 void GObjPC_BuildSaveQueries(CGObjPC* pPC, std::list<std::string>* pList, int nArg1, int nArg2);
 
-// The BYTE +0x11 of the object +0x30 of the player (1: AQ_CharDataSaver reports to the player).
-inline BOOL GObjPC_IsSaveReportedToPC(CGObjPC* pPC)
-{
-    return *(*(BYTE**)((BYTE*)pPC + 0x30) + 0x11) == 1;
-}
-
 class CMsg;
 
 // One item of a trade side (RTTI trade_item, vftable 0xAE3508, 0x18 bytes; deleting destructor

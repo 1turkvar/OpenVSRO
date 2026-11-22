@@ -8,6 +8,7 @@
 #include "ServerCommon/InstanceRecords.h"
 #include "ServerCommon/RefDataObj.h"
 #include "ServerFramework/ServerDataExtern.h"
+#include "ServerCommon/RefInstanceGenerator.h"
 
 // The source file the original's assert dialogs name.
 static const char s_szReferenceDataFile[] =
@@ -137,8 +138,9 @@ int CRefRow::Read(RefCollectionBookItem& r)
 // ---------------------------------------------------------------------------------------------
 // Loaders and builders
 
-int RefData_LoadIdBytePairsTable(CReferenceData* pData, CDBRecord* pRecord)
+int CRefInstanceGenerator::LoadIdBytePairsTable(CDBRecord* pRecord)
 {
+    CReferenceData* pData = this;
     CRefRow row(static_cast<CDBRecStream*>(pRecord));
     RefIdBytePairs* pRow = new RefIdBytePairs;
     RefData_ReadIdBytePairs5(row, *pRow);
@@ -168,34 +170,36 @@ static int RefData_LoadCollectionBookRow(CDBRecord* pRecord, TMap& map,
     return 0;
 }
 
-int RefData_LoadCollectionBookTheme(CReferenceData* pData, CDBRecord* pRecord)
+int CRefInstanceGenerator::LoadCollectionBookTheme(CDBRecord* pRecord)
 {
+    CReferenceData* pData = this;
     return RefData_LoadCollectionBookRow(pRecord, pData->m_mapCollectionBookTheme,
                                          &RefCollectionBookTheme::CodeName,
                                          "Already exists '_RefCollectionBook_Theme' CodeName : %s");
 }
 
-int RefData_LoadCollectionBookItem(CReferenceData* pData, CDBRecord* pRecord)
+int CRefInstanceGenerator::LoadCollectionBookItem(CDBRecord* pRecord)
 {
+    CReferenceData* pData = this;
     return RefData_LoadCollectionBookRow(pRecord, pData->m_mapCollectionBookItem,
                                          &RefCollectionBookItem::ItemCodeName,
                                          "Already exists '_RefCollectionBook_Item' CodeName : %s");
 }
 
-int RefData_BuildCollectionBookItem(CReferenceData* pData, RefTableEntry* pTable, unsigned int)
+int CRefInstanceGenerator::BuildCollectionBookItem(RefTableEntry* pTable, unsigned int)
 {
     if (pTable->m_listRows.size() == 0)
         return 0;
     for (CDBRecordList::iterator it = pTable->m_listRows.begin(); it != pTable->m_listRows.end();
          ++it)
     {
-        if (!RefData_LoadCollectionBookItem(pData, *it))
+        if (!LoadCollectionBookItem(*it))
         {
             BSAssertFail();
             return 0;
         }
     }
-    return RefData_ValidateCollectionBook(pData);
+    return ValidateCollectionBook();
 }
 
 // TypeID 3/3/12/5 (not bionic): the collection book items.
@@ -205,8 +209,9 @@ static BOOL RefTID_IsCollectionBookItem(WORD wTypeID)
            (wTypeID & 0x780) == 0x600 && (wTypeID & 0xF800) == 0x2800;
 }
 
-BOOL RefData_ValidateCollectionBook(CReferenceData* pData)
+BOOL CRefInstanceGenerator::ValidateCollectionBook()
 {
+    CReferenceData* pData = this;
     BOOL bResult = TRUE;
     if (pData->m_mapCollectionBookTheme.size() == 0)
     {
@@ -324,11 +329,11 @@ BOOL RefData_ValidateCollectionBook(CReferenceData* pData)
     return bResult;
 }
 
-RefRentItem* RefData_FindRentItem(CReferenceData* pData, const char* pszCodeName)
+RefRentItem* CReferenceData::FindRentItem(const char* pszCodeName)
 {
     CReferenceData::RefRentItemHashMap::iterator it =
-        pData->m_hashRentItem.find(std::string(pszCodeName));
-    if (it == pData->m_hashRentItem.end())
+        m_hashRentItem.find(std::string(pszCodeName));
+    if (it == m_hashRentItem.end())
         return NULL;
     return it->second;
 }
@@ -352,10 +357,10 @@ static unsigned int RefData_MonsterKind(const std::string& strCodeName, const ch
     return (_strnicmp(strCodeName.c_str(), psz2, lstrlenA(psz2)) != 0) + 1;
 }
 
-static void RefData_BuildMonsterKindList(CReferenceData* pData,
-                                         CReferenceData::RefObjBandVector& vecKind, WORD wTID4,
-                                         const char* psz1, const char* psz2)
+void CRefInstanceGenerator::BuildMonsterKindList(CReferenceData::RefObjBandVector& vecKind,
+                                                 WORD wTID4, const char* psz1, const char* psz2)
 {
+    CReferenceData* pData = this;
     vecKind.resize(3);
     for (unsigned int i = 0; i < 3; ++i)
         vecKind.at(i).resize(140);
@@ -377,20 +382,23 @@ static void RefData_BuildMonsterKindList(CReferenceData* pData,
     }
 }
 
-void RefData_BuildHunterMonsterList(CReferenceData* pData)
+void CRefInstanceGenerator::BuildHunterMonsterList()
 {
-    RefData_BuildMonsterKindList(pData, pData->m_vecHunterMonster, 0x1800, "MOB_HUNTER",
+    CReferenceData* pData = this;
+    BuildMonsterKindList(pData->m_vecHunterMonster, 0x1800, "MOB_HUNTER",
                                  "MOB_EU_HUNTER");
 }
 
-void RefData_BuildThiefMonsterList(CReferenceData* pData)
+void CRefInstanceGenerator::BuildThiefMonsterList()
 {
-    RefData_BuildMonsterKindList(pData, pData->m_vecThiefMonster, 0x1000, "MOB_THIEF",
+    CReferenceData* pData = this;
+    BuildMonsterKindList(pData->m_vecThiefMonster, 0x1000, "MOB_THIEF",
                                  "MOB_EU_THIEF");
 }
 
-void RefData_BuildTrapMonsterList(CReferenceData* pData, const std::string& strKind)
+void CRefInstanceGenerator::BuildTrapMonsterList(const std::string& strKind)
 {
+    CReferenceData* pData = this;
     std::string strPrefix = std::string("MOB_") + strKind;
     for (CReferenceData::RefObjHashMap::iterator it = pData->m_hashRefObj.begin();
          it != pData->m_hashRefObj.end(); ++it)

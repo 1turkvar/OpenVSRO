@@ -155,7 +155,7 @@ void CGObj::SendToRegion(CGObjChar* pObj, CMsg* pMsg)
     if (pLink)
     {
         GOBJ_POSITION pos;
-        WORD wRegionID = GObjChar_GetPosition(pObj, &pos)->wRegionID;
+        WORD wRegionID = pObj->GetPosition(&pos)->wRegionID;
         GObjRegionLink_Slot6(pLink, wRegionID, pMsg);
     }
     pMsg->SkipRemaining();

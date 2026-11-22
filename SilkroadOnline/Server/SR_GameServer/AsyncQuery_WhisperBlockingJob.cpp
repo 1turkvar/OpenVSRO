@@ -18,6 +18,7 @@
 #include "SR_GameServer/AsyncQuery_LogWriter.h"
 #include "BSLib/DB/Database.h"
 #include "SR_GameServer/GObjChar.h"
+#include "SR_GameServer/GObjPC.h"
 
 // ---------------------------------------------------------------------------------------------
 // AQ_WhisperBlockingJob
@@ -50,14 +51,14 @@ BOOL AQ_WhisperBlockingJob::Init(int nKind, const char* pszName, CGObjPC* pPC)
     char szSql[0xC00];
 
     // The CharID test uses all 64 bits of slot 224; the statement gets its low DWORD.
-    if (!GObjChar_IsPC((CGObjChar*)pPC) || !GObjPC_GetCharID64(pPC) || !pszName ||
+    if (!GObj_Cast((CGObjChar*)pPC)->IsPC() || !pPC->GetCharID64() || !pszName ||
         strlen(pszName) >= 0x80)
     {
         BSAssertFail();
         return FALSE;
     }
     InitOwner();
-    DWORD dwCharID = GObjPC_GetCharID(pPC);
+    DWORD dwCharID = pPC->GetCharID();
     m_nKind = nKind;
     if (nKind == 1)
         strcpy_s(szProc, sizeof(szProc), "_BlockedWhisperer_Add");
@@ -72,7 +73,7 @@ BOOL AQ_WhisperBlockingJob::Init(int nKind, const char* pszName, CGObjPC* pPC)
         return FALSE;
     }
     m_strQuery.assign(szSql);
-    m_dwJID = GObjPC_GetJID(pPC);
+    m_dwJID = GObj_Cast(pPC)->GetJID();
     strcpy_s(m_szName, sizeof(m_szName), pszName);
     return TRUE;
 }

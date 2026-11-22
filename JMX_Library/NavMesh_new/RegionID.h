@@ -17,8 +17,9 @@ struct RegionID
     BYTE Z() const          { return (BYTE)(wID >> 8); }
     bool IsDungeon() const  { return (short)wID < 0; }
 
-    // The region ID arithmetic of SR_GameServer (defined at their addresses in GObjRelationMgr.cpp;
-    // the regions are passed as WORD pointers, as the binary does). Shared knowledge of the
+    // The region ID arithmetic of SR_GameServer (defined in RegionID.cpp; in the binary they are
+    // linked in the GObjRelationMgr.cpp range; the regions are passed as WORD pointers, as the
+    // binary does). Shared knowledge of the
     // region packing: no server types.
     // sub_430900 (dx in edi, dz in esi; each -1 .. 1, asserted): the neighbour index 0 .. 7 of the
     // step (row by row from -1 / -1, the centre left out), 8 for 0 / 0.

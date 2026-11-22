@@ -11,7 +11,7 @@
 #include "ServerCommon/ShardDB.h"
 #include "SR_ShardManager/Guild.h"             // GUILD_WAR_REQUEST, GuildWarRequest_ReadFromMsg
 #include "SR_GameServer/AsyncQuery_CharDataLoader.h"          // CGObjPC::GetGuildID
-#include "SR_GameServer/FleaMarket.h"          // GObjPC_4F0A00
+#include "SR_GameServer/FleaMarket.h"          // CGObjPC::4F0A00
 #include "SR_GameServer/FMarketManager.h"
 #include "SR_GameServer/GameExtern.h"
 #include "SR_GameServer/GameServerExtern.h"
@@ -53,7 +53,7 @@
 #include "SR_GameServer/GObjPCState.h"         // CGObjPC::CheckCreateCamp ..
 #include "SR_GameServer/TrainingCamp.h"
 #include "SR_GameServer/GStorageOP.h"
-#include "SR_GameServer/GObjRelationMgr.h"     // GObjChar_GetPlacePos
+#include "SR_GameServer/GObjRelationMgr.h"     // CGObjChar::GetPlacePos
 #include <string.h>
 #include "ServerCommon/ByteStream.h"
 #include "SR_GameServer/AsyncQuery_Trijob.h"
@@ -192,7 +192,7 @@
 
 // GObjPC_FreeBattle.cpp: the free battle team request of a player (part 43, 0xB516). Joining a
 // team (1 .. 5) starts the state 0x13 job (CGObjPC::StartState13Job); team 0 while the state runs
-// ends it (GObjChar_4E0C60). The team itself is set when the job is done (GObjPC_Cmd.cpp).
+// ends it (CGObjChar::4E0C60). The team itself is set when the job is done (GObjPC_Cmd.cpp).
 
 // GObjPC_UseItem.cpp: the item use request of a player (part 41, "PC::UseItem").
 
@@ -1820,7 +1820,7 @@ int CGObjPC::vf422(DWORD dwArg1)
 void CGObjPC::Logout(BOOL bSave)
 {
     vf426();
-    GObjChar_4E0C10(this, 4);
+    4E0C10(4);
     m_adw2018[5] = 5;
     if (!bSave)
     {
@@ -2051,7 +2051,7 @@ void CGObjPC::StorageOperation(DWORD dwArg1)
     {
         if (m_pLifeState[0x13])
         {
-            GObjChar_4E0C60(this, 0);
+            4E0C60(0);
             wResult = STORAGE_ERR_DENIED;
         }
         else
@@ -3805,7 +3805,7 @@ void CGObjPC::OnTeleportCancelReq(CMsg* /*pMsg*/)
     if (!pJob || pJob->m_nTarget != AJ_TARGET_SLOT183)
     {
         m_AsyncJobMgr.RemoveJob(AJ_STATE_TELEPORT, AJ_STATE_TELEPORT, 0);
-        GObjChar_4E0B50(this, 0, 0, 0xFF, 0.0f, 0);
+        4E0B50(0, 0, 0xFF, 0.0f, 0);
     }
 }
 
@@ -3813,12 +3813,12 @@ WORD CGObjPC::CheckPartyMaster()
 {
     if (QB_IsBlocked(QB_BLOCK_PARTY))
         return PARTY_ERROR_BLOCKED;
-    BYTE* pState = GObjPC_StateBlock(this);
+    BYTE* pState = StateBlock();
     if (pState[4] == 1)
         return PARTY_ERROR_STATE;
     if (GetLifeState() != LIFE_STATE_ALIVE)
         return PARTY_ERROR_STATE;
-    pState = GObjPC_StateBlock(this);
+    pState = StateBlock();
     BYTE byTrade = pState[7];
     if (byTrade && byTrade != 4 && pState[6])
         return PARTY_ERROR_STATE;
@@ -3831,7 +3831,7 @@ WORD CGObjPC::CheckPartyMaster()
 
 WORD CGObjPC::CheckPartyInvitee(CGObjPC* pTarget)
 {
-    if (GObjPC_StateBlock(pTarget)[4] == 1)
+    if (pTarget->StateBlock()[4] == 1)
         return PARTY_ERROR_BUSY;
     if (pTarget->GetLifeState() != LIFE_STATE_ALIVE &&
         pTarget->GetLifeState() != LIFE_STATE_DEAD)
@@ -3844,7 +3844,7 @@ WORD CGObjPC::CheckPartyInvitee(CGObjPC* pTarget)
     }
     if (pTarget->m_dwPartyMatchingID)
         return PARTY_ERROR_STALL;
-    BYTE* pState = GObjPC_StateBlock(pTarget);
+    BYTE* pState = pTarget->StateBlock();
     if (pState[7] || pState[6])
         return PC_CheckTradeState(pState[7]);
     if (pTarget->IsInNoPartyWorld())
@@ -3864,13 +3864,13 @@ WORD CGObjPC::CheckPartyInvitee(CGObjPC* pTarget)
 
 WORD CGObjPC::CheckPartyMatchingForm()
 {
-    if (GObjPC_StateBlock(this)[4] == 1 || GetLifeState() != LIFE_STATE_ALIVE)
+    if (StateBlock()[4] == 1 || GetLifeState() != LIFE_STATE_ALIVE)
         return PARTY_ERROR_STATE;
-    if (GObjPC_StateBlock(this)[0x13])
+    if (StateBlock()[0x13])
         return PARTY_ERROR_STATE_13;
     if (GetJobState() != JOB_STATE_NONE && !lstrlenA(GetNickName()))
         return 5;
-    BYTE byTrade = GObjPC_StateBlock(this)[7];
+    BYTE byTrade = StateBlock()[7];
     if (byTrade && byTrade != 2)
         return PARTY_ERROR_JOB;
     CParty* pParty = m_pParty;
@@ -3888,7 +3888,7 @@ WORD CGObjPC::CheckPartyMatchingForm()
 
 WORD CGObjPC::CheckPartyMatchingMaster()
 {
-    if (GObjPC_StateBlock(this)[4] == 1 || GetLifeState() != LIFE_STATE_ALIVE)
+    if (StateBlock()[4] == 1 || GetLifeState() != LIFE_STATE_ALIVE)
         return PARTY_ERROR_STATE;
     CParty* pParty = m_pParty;
     if (pParty && GetJID() != pParty->GetMasterJID())
@@ -3898,20 +3898,20 @@ WORD CGObjPC::CheckPartyMatchingMaster()
 
 WORD CGObjPC::CheckPartyMatchingEntry()
 {
-    if (GObjPC_StateBlock(this)[4] == 1 || GetLifeState() != LIFE_STATE_ALIVE)
+    if (StateBlock()[4] == 1 || GetLifeState() != LIFE_STATE_ALIVE)
         return PARTY_ERROR_STATE;
     return m_dwPartyMatchingID ? 1 : PARTY_ERROR_NO_MATCHING;
 }
 
 WORD CGObjPC::CheckPartyMatchingJoin()
 {
-    if (GObjPC_StateBlock(this)[4] == 1)
+    if (StateBlock()[4] == 1)
         return PARTY_ERROR_BUSY;
     if (GetLifeState() != LIFE_STATE_ALIVE && GetLifeState() != LIFE_STATE_DEAD)
         return PARTY_ERROR_INVALID;
     if (m_pParty)
         return PARTY_ERROR_IN_PARTY;
-    BYTE* pState = GObjPC_StateBlock(this);
+    BYTE* pState = StateBlock();
     if (!pState[7] && !pState[6])
         return IsInNoPartyWorld() ? PARTY_ERROR_WORLD : 1;
     return PC_CheckTradeState(pState[7]);
@@ -4322,7 +4322,7 @@ BOOL CGObjPC::IsTradeCloseError(WORD wError)
 
 void CGObjPC::OnTradeReq(CMsg* pMsg)
 {
-    if (GObjPC_4F0A00(this, 1) == 1)
+    if (4F0A00(1) == 1)
     {
         pMsg->SkipRemaining();
         return;
@@ -4377,13 +4377,13 @@ void CGObjPC::OnTradeReq(CMsg* pMsg)
     }
 
     Vector3 vTo;
-    vTo.x = GObjChar_GetPlacePos(this)->x;
-    vTo.y = GObjChar_GetPlacePos(this)->y;
-    vTo.z = GObjChar_GetPlacePos(this)->z;
+    vTo.x = GetPlacePos()->x;
+    vTo.y = GetPlacePos()->y;
+    vTo.z = GetPlacePos()->z;
     Vector3 vFrom;
-    vFrom.x = GObjChar_GetPlacePos(pTarget)->x;
-    vFrom.y = GObjChar_GetPlacePos(pTarget)->y;
-    vFrom.z = GObjChar_GetPlacePos(pTarget)->z;
+    vFrom.x = pTarget->GetPlacePos()->x;
+    vFrom.y = pTarget->GetPlacePos()->y;
+    vFrom.z = pTarget->GetPlacePos()->z;
     WORD wRegion;
     WORD wTargetRegion;
     const WORD* pRegion = GetRegionID(&wRegion);
@@ -4486,7 +4486,7 @@ void CGObjPC::OnBerserkReq(CMsg* pMsg)
         return;
     }
     m_SkillBlock.EndBuffsByFlags(4, NULL);
-    GObjPC_4E4D00(this, -5, 0);
+    4E4D00(-5, 0);
     float fTime = m_Param.GetValue(PARAM_BERSERK_TIME);
     float fBonus = m_Param.GetValue(PARAM_BERSERK_TIME_BONUS);
     if (fBonus >= 0.0f && (fBonus >= 100.0 || fBonus != 0.0f))
@@ -4508,7 +4508,7 @@ BOOL CGObjPC::IsFMarketAllowed()
 BOOL CGObjPC::IsFMarketOwner()
 {
     CFleaMarket* pMarket = GetStall();
-    return pMarket && GObjPC_StateBlock(this)[6] == FMARKET_STATE_OWNER &&
+    return pMarket && StateBlock()[6] == FMARKET_STATE_OWNER &&
            pMarket->m_pOwner == this;
 }
 
@@ -4525,7 +4525,7 @@ void CGObjPC::CloseOwnFMarket(WORD wError)
     if (!IsFMarketOwner())
         return;
     GetSingleton_CFMarketManager()->Close(m_dwGameID, wError);
-    GObjPC_StateBlock(this)[6] = FMARKET_STATE_NONE;
+    StateBlock()[6] = FMARKET_STATE_NONE;
     DWORD dwKind;
     __int64 nValue = 0;
     switch (wError)
@@ -4555,19 +4555,19 @@ void CGObjPC::SetFMarket(CFleaMarket* pMarket, BOOL bOwner)
     {
         if (bOwner == 1)
         {
-            GObjPC_StateBlock(this)[6] = FMARKET_STATE_OWNER;
+            StateBlock()[6] = FMARKET_STATE_OWNER;
             m_Inventory.ProtectItemsFromPenaltyDrop(1);
         }
         else
         {
-            GObjPC_StateBlock(this)[6] = FMARKET_STATE_VISITOR;
+            StateBlock()[6] = FMARKET_STATE_VISITOR;
         }
     }
     else
     {
         if (bOwner == 1)
             m_Inventory.ProtectItemsFromPenaltyDrop(0);
-        GObjPC_StateBlock(this)[6] = FMARKET_STATE_NONE;
+        StateBlock()[6] = FMARKET_STATE_NONE;
     }
 }
 
@@ -4577,12 +4577,12 @@ void CGObjPC::LeaveFMarket()
     if (!pMarket)
         return;
     pMarket->RemoveParticipant(this);
-    SetFMarket(NULL, GObjPC_StateBlock(this)[6] == FMARKET_STATE_OWNER);
+    SetFMarket(NULL, StateBlock()[6] == FMARKET_STATE_OWNER);
 }
 
 void CGObjPC::OnFMarketOpenReq(CMsg* pMsg)
 {
-    if (GObjPC_4F0A00(this, 1) == 1)
+    if (4F0A00(1) == 1)
     {
         pMsg->SkipRemaining();
         return;
@@ -4597,7 +4597,7 @@ void CGObjPC::OnFMarketOpenReq(CMsg* pMsg)
         SendRefused(this, pMsg, MSG_FMARKET_OPEN_ACK, FMARKET_ERROR_NOT_HERE);
         return;
     }
-    BYTE* pState = GObjPC_StateBlock(this);
+    BYTE* pState = StateBlock();
     if (pState[0x0E])
     {
         SendRefused(this, pMsg, MSG_FMARKET_OPEN_ACK, FMARKET_ERROR_RIDING);
@@ -4656,7 +4656,7 @@ void CGObjPC::OnSkippedReq(CMsg* pMsg)
 
 void CGObjPC::OnFMarketEnterReq(CMsg* pMsg)
 {
-    if (GObjPC_4F0A00(this, 1) == 1)
+    if (4F0A00(1) == 1)
     {
         pMsg->SkipRemaining();
         return;
@@ -4681,13 +4681,13 @@ void CGObjPC::OnFMarketEnterReq(CMsg* pMsg)
         if (wResult == 1)
         {
             Vector3 vTo;
-            vTo.x = GObjChar_GetPlacePos(pTarget)->x;
-            vTo.y = GObjChar_GetPlacePos(pTarget)->y;
-            vTo.z = GObjChar_GetPlacePos(pTarget)->z;
+            vTo.x = pTarget->GetPlacePos()->x;
+            vTo.y = pTarget->GetPlacePos()->y;
+            vTo.z = pTarget->GetPlacePos()->z;
             Vector3 vFrom;
-            vFrom.x = GObjChar_GetPlacePos(this)->x;
-            vFrom.y = GObjChar_GetPlacePos(this)->y;
-            vFrom.z = GObjChar_GetPlacePos(this)->z;
+            vFrom.x = GetPlacePos()->x;
+            vFrom.y = GetPlacePos()->y;
+            vFrom.z = GetPlacePos()->z;
             WORD wTargetRegion;
             WORD wRegion;
             const WORD* pTargetRegion = pTarget->GetRegionID(&wTargetRegion);
@@ -4711,7 +4711,7 @@ void CGObjPC::OnFMarketEnterReq(CMsg* pMsg)
             else
             {
                 GObjPC_Slot426(this);
-                if (GObjPC_StateBlock(this)[6] || m_pStall)
+                if (StateBlock()[6] || m_pStall)
                     BSAssertFail();
                 CFleaMarket* pMarket = pOwner->GetStall();
                 if (!pMarket)
@@ -4735,7 +4735,7 @@ void CGObjPC::OnFMarketEnterReq(CMsg* pMsg)
 
 void CGObjPC::OnFMarketLeaveReq(CMsg* /*pMsg*/)
 {
-    if (GObjPC_StateBlock(this)[6] != FMARKET_STATE_VISITOR)
+    if (StateBlock()[6] != FMARKET_STATE_VISITOR)
     {
         SendError(MSG_FMARKET_LEAVE_ACK, FMARKET_ERROR_NOT_IN);
         Disconnect(4);
@@ -4900,7 +4900,7 @@ void CGObjPC::OnGuildReqB0FA(CMsg* pMsg)
 
 void CGObjPC::OnGuildReqB0F9(CMsg* pMsg)
 {
-    if (GObjPC_4F0A00(this, 0) == 1)
+    if (4F0A00(0) == 1)
     {
         pMsg->SkipRemaining();
         return;
@@ -5167,7 +5167,7 @@ void CGObjPC::OnMessengerReqB304(CMsg* pMsg)
 
 void CGObjPC::OnMessengerReqB309(CMsg* pMsg)
 {
-    if (GObjPC_4F0A00(this, 0) == 1)
+    if (4F0A00(0) == 1)
     {
         pMsg->SkipRemaining();
         return;
@@ -5194,7 +5194,7 @@ void CGObjPC::OnMessengerReqB309(CMsg* pMsg)
 
 void CGObjPC::OnGuildMailReq(CMsg* pMsg)
 {
-    if (GObjPC_4F0A00(this, 0) == 1)
+    if (4F0A00(0) == 1)
     {
         pMsg->SkipRemaining();
         return;
@@ -5675,7 +5675,7 @@ void CGObjPC::OnCampGraduateMemberReq(CMsg* pMsg)
 
 void CGObjPC::OnCampReqB477(CMsg* pMsg)
 {
-    if (GObjPC_4F0A00(this, 0) == 1)
+    if (4F0A00(0) == 1)
     {
         pMsg->SkipRemaining();
         return;
@@ -6183,7 +6183,7 @@ void CGObjPC::OnRewardSelectReq(CMsg* pMsg)
         if (!g_pGameReferenceData)
             BSAssertFail();
         RefQuestReward* pReward =
-            RefData_FindQuestReward((CReferenceData*)g_pGameReferenceData, dwID);
+            ((CReferenceData*)g_pGameReferenceData)->FindQuestReward(dwID);
         bFound = pReward != NULL;
         byRewardCount = pReward ? pReward->b05 : 0;
     }
@@ -6192,7 +6192,7 @@ void CGObjPC::OnRewardSelectReq(CMsg* pMsg)
         if (!g_pGameReferenceData)
             BSAssertFail();
         RefEventRewardRow* pReward =
-            RefData_FindEventReward((CReferenceData*)g_pGameReferenceData, dwID);
+            ((CReferenceData*)g_pGameReferenceData)->FindEventReward(dwID);
         bFound = pReward != NULL;
         byRewardCount = pReward ? pReward->b05 : 0;
     }
@@ -6241,7 +6241,7 @@ void CGObjPC::OnRewardSelectReq(CMsg* pMsg)
 
 WORD CGObjPC::StartOpenMarketSearch()
 {
-    if (GObjPC_4F0A00(this, 1) == 1)
+    if (4F0A00(1) == 1)
         return OPEN_MARKET_ERROR_STATE;
     if (GetMotionState() == 4)
         ChangeMotion(4);
@@ -6281,7 +6281,7 @@ void CGObjPC::OnFreeBattleTeamReq(CMsg* pMsg)
     if (m_pLifeState[0x13])
     {
         if (!byTeam)
-            GObjChar_4E0C60(this, 0);
+            4E0C60(0);
         else
             RefuseFreeBattle(byTeam, byCurrentTeam);
         return;

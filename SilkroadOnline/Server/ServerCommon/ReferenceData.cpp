@@ -12,11 +12,12 @@
 #include "ServerCommon/RefDataTeleport.h"
 #include "ServerFramework/ServerDataExtern.h"
 #include "BSLib/Util/DateTimeUtil.h"
+#include "ServerCommon/RefInstanceGenerator.h"
 
 CReferenceData* g_pReferenceData = NULL;
 
 // The static object of the original (0x89b020).
-static CReferenceData s_ReferenceData;
+static CRefInstanceGenerator s_ReferenceData;
 
 // ---------------------------------------------------------------------------------------------
 // Row reader
@@ -499,15 +500,14 @@ int RefRec_Read(const CRefSiegeQuestReward& rec, RefSiegeQuestRewardData& r)
 // ---------------------------------------------------------------------------------------------
 // Table builders
 
-typedef int (*PFN_REF_BUILD)(CReferenceData* pData, RefTableEntry* pTable, unsigned int nSlot);
-
 // The builder of a table whose rows go into a map / multimap of the object, keyed by a column
 // of the row (RefData_Build<Table> + CRefInstanceGenerator::Load<Table>, e.g. 0x4d0b40 /
 // 0x4a7b10, or the builders that read the row themselves, 0x4d0a90 / 0x4d0fc0): FALSE for an
 // empty table; a row the reader rejects is freed.
 template <class T, class TMap, TMap CReferenceData::*pMap, class TKey, TKey T::*pKey>
-int RefData_BuildKeyed(CReferenceData* pData, RefTableEntry* pTable, unsigned int)
+int CRefInstanceGenerator::BuildKeyed(RefTableEntry* pTable, unsigned int)
 {
+    CReferenceData* pData = this;
     if (pTable->m_listRows.size() == 0)
         return 0;
     for (CDBRecordList::iterator it = pTable->m_listRows.begin(); it != pTable->m_listRows.end();
@@ -529,21 +529,20 @@ int RefData_BuildKeyed(CReferenceData* pData, RefTableEntry* pTable, unsigned in
 }
 
 #define REF_KEYED(T, map_type, member, key_type, key)                                           \
-    &RefData_BuildKeyed<T, CReferenceData::map_type, &CReferenceData::member, key_type, &T::key>
+    &CRefInstanceGenerator::BuildKeyed<T, CReferenceData::map_type, &CReferenceData::member,       \
+                                       key_type, &T::key>
 
 // The builder of a table with a loader per row (RefData_BuildRef<Table>, e.g. 0x4cfc70): FALSE
 // for an empty table; a row the loader fails asserts and stops the build (FALSE).
-typedef int (*PFN_REF_LOAD)(CReferenceData* pData, CDBRecord* pRecord);
-
-template <PFN_REF_LOAD pfnLoad>
-int RefData_BuildLoaded(CReferenceData* pData, RefTableEntry* pTable, unsigned int)
+template <CRefInstanceGenerator::PFN_REF_LOAD pfnLoad>
+int CRefInstanceGenerator::BuildLoaded(RefTableEntry* pTable, unsigned int)
 {
     if (pTable->m_listRows.size() == 0)
         return 0;
     for (CDBRecordList::iterator it = pTable->m_listRows.begin(); it != pTable->m_listRows.end();
          ++it)
     {
-        if (!pfnLoad(pData, *it))
+        if (!(this->*pfnLoad)(*it))
         {
             BSAssertFail();
             return 0;
@@ -552,7 +551,9 @@ int RefData_BuildLoaded(CReferenceData* pData, RefTableEntry* pTable, unsigned i
     return 1;
 }
 
-#define REF_LOADED(load) &RefData_BuildLoaded<load>
+// A variadic macro: the loader may be a template instance with commas (VC2005 has __VA_ARGS__);
+// a pointer to member template argument takes no parentheses.
+#define REF_LOADED(...) &CRefInstanceGenerator::BuildLoaded<__VA_ARGS__>
 
 // ---------------------------------------------------------------------------------------------
 // Siege table loaders (CRefInstanceGenerator::LoadSiege*, slots 0x48..0x52)
@@ -560,8 +561,9 @@ int RefData_BuildLoaded(CReferenceData* pData, RefTableEntry* pTable, unsigned i
 // LoadSiegeFortress (0x4a4980), LoadSiegeFortressBattleRank (0x4a4ca0), LoadSiegeStructUpgrade
 // (0x4a4dd0): rows in service are appended to a vector, the others freed.
 template <class TRec, class T, std::vector<T*> CReferenceData::*pVector>
-int RefData_LoadSiegeVector(CReferenceData* pData, CDBRecord* pRecord)
+int CRefInstanceGenerator::LoadSiegeVector(CDBRecord* pRecord)
 {
+    CReferenceData* pData = this;
     T* pRow = new T;
     if (RefRec_Read(*static_cast<TRec*>(pRecord), *pRow))
         (pData->*pVector).push_back(pRow);
@@ -573,8 +575,9 @@ int RefData_LoadSiegeVector(CReferenceData* pData, CDBRecord* pRecord)
 // LoadSiegeFortressGuard (0x4a4b50), LoadSiegeFortressItemForge (0x4a4bf0): keyed by
 // FortressID; a row without one is freed.
 template <class TRec, class T, std::multimap<int, T*> CReferenceData::*pMap>
-int RefData_LoadSiegeByFortress(CReferenceData* pData, CDBRecord* pRecord)
+int CRefInstanceGenerator::LoadSiegeByFortress(CDBRecord* pRecord)
 {
+    CReferenceData* pData = this;
     T* pRow = new T;
     // BUG(SM-009): the Service column is not looked at.
     int nFortressID = RefRec_Read(*static_cast<TRec*>(pRecord), *pRow);
@@ -588,8 +591,9 @@ int RefData_LoadSiegeByFortress(CReferenceData* pData, CDBRecord* pRecord)
 // LoadSiegeLvlSummonMonster (0x4a4f10): per original monster (RefOrgObjID) a vector of 140
 // rows, indexed by the level of the summoned monster - 1. A row without RefOrgObjID, with an
 // unknown monster or with a level that is already taken fails the build.
-int RefData_LoadSiegeLvlSummonMonster(CReferenceData* pData, CDBRecord* pRecord)
+int CRefInstanceGenerator::LoadSiegeLvlSummonMonster(CDBRecord* pRecord)
 {
+    CReferenceData* pData = this;
     RefSiegeLvlSummonMonsterData* pRow = new RefSiegeLvlSummonMonsterData;
     // BUG(SM-009): the Service column is not looked at.
     DWORD dwOrgObjID = (DWORD)RefRec_Read(*static_cast<CRefSiegeLvlSummonMonster*>(pRecord),
@@ -623,8 +627,9 @@ int RefData_LoadSiegeLvlSummonMonster(CReferenceData* pData, CDBRecord* pRecord)
 }
 
 // LoadSiegeFortressRewards (0x4a50b0): every row, keyed by FortressID.
-int RefData_LoadSiegeFortressRewards(CReferenceData* pData, CDBRecord* pRecord)
+int CRefInstanceGenerator::LoadSiegeFortressRewards(CDBRecord* pRecord)
 {
+    CReferenceData* pData = this;
     RefSiegeFortressRewardsData* pRow = new RefSiegeFortressRewardsData;
     // BUG(SM-009): the Service column is not looked at.
     RefRec_Read(*static_cast<CRefSiegeFortressRewards*>(pRecord), *pRow);
@@ -635,8 +640,9 @@ int RefData_LoadSiegeFortressRewards(CReferenceData* pData, CDBRecord* pRecord)
 // LoadSiegeBlessBuff (0x4a5170), LoadSiegeDungeon (0x4a5250): unique key in the second column
 // (BlessID / FortressID); a duplicate is freed and fails the build.
 template <class TRec, class T, int T::*pKey, std::map<DWORD, T*> CReferenceData::*pMap>
-int RefData_LoadSiegeUnique(CReferenceData* pData, CDBRecord* pRecord)
+int CRefInstanceGenerator::LoadSiegeUnique(CDBRecord* pRecord)
 {
+    CReferenceData* pData = this;
     T* pRow = new T;
     // BUG(SM-008): a row out of service is neither stored nor freed.
     if (!RefRec_Read(*static_cast<TRec*>(pRecord), *pRow))
@@ -651,8 +657,9 @@ int RefData_LoadSiegeUnique(CReferenceData* pData, CDBRecord* pRecord)
 }
 
 // LoadSiegeQuest (0x4a5330): rows in service, keyed by QuestType.
-int RefData_LoadSiegeQuest(CReferenceData* pData, CDBRecord* pRecord)
+int CRefInstanceGenerator::LoadSiegeQuest(CDBRecord* pRecord)
 {
+    CReferenceData* pData = this;
     RefSiegeQuest* pRow = new RefSiegeQuest;
     // BUG(SM-008): a row out of service is neither stored nor freed.
     if (RefRec_Read(*static_cast<CRefSiegeQuest*>(pRecord), *pRow))
@@ -661,8 +668,9 @@ int RefData_LoadSiegeQuest(CReferenceData* pData, CDBRecord* pRecord)
 }
 
 // LoadSiegeQuestReward (0x4a53e0): rows in service, keyed by QuestID.
-int RefData_LoadSiegeQuestReward(CReferenceData* pData, CDBRecord* pRecord)
+int CRefInstanceGenerator::LoadSiegeQuestReward(CDBRecord* pRecord)
 {
+    CReferenceData* pData = this;
     RefSiegeQuestRewardData* pRow = new RefSiegeQuestRewardData;
     // BUG(SM-008): a row out of service is neither stored nor freed.
     if (RefRec_Read(*static_cast<CRefSiegeQuestReward*>(pRecord), *pRow))
@@ -672,8 +680,9 @@ int RefData_LoadSiegeQuestReward(CReferenceData* pData, CDBRecord* pRecord)
 
 // CRefInstanceGenerator::LoadGameWorldNPC (0x4a63f0): the rows of one key are collected in a
 // vector (copies of the row part after the key).
-int RefData_LoadGameWorldNPC(CReferenceData* pData, CDBRecord* pRecord)
+int CRefInstanceGenerator::LoadGameWorldNPC(CDBRecord* pRecord)
 {
+    CReferenceData* pData = this;
     CRefRow row(static_cast<CDBRecStream*>(pRecord));
     RefGameWorldNPC* pRow = new RefGameWorldNPC;
     if (!row.Read(*pRow))
@@ -703,8 +712,9 @@ int RefData_LoadGameWorldNPC(CReferenceData* pData, CDBRecord* pRecord)
 // RefData_AddRow<Table> (e.g. RefData_AddRowRefQuest 0x4d2ad0): a row the reader rejects is
 // freed; a key that is already in the map frees the row and fails the build.
 template <class T, class TMap, TMap CReferenceData::*pMap>
-int RefData_InsertUnique(CReferenceData* pData, T* pRow, typename TMap::key_type key)
+int CRefInstanceGenerator::InsertUnique(T* pRow, typename TMap::key_type key)
 {
+    CReferenceData* pData = this;
     if (!key)
     {
         delete pRow;
@@ -723,27 +733,30 @@ int RefData_InsertUnique(CReferenceData* pData, T* pRow, typename TMap::key_type
 
 // For a CDBRecord table.
 template <class TRec, class T, class TMap, TMap CReferenceData::*pMap>
-int RefData_AddRowUnique(CReferenceData* pData, CDBRecord* pRecord)
+int CRefInstanceGenerator::AddRowUnique(CDBRecord* pRecord)
 {
+    CReferenceData* pData = this;
     T* pRow = new T;
     typename TMap::key_type key = RefRec_Read(*static_cast<TRec*>(pRecord), *pRow);
-    return RefData_InsertUnique<T, TMap, pMap>(pData, pRow, key);
+    return &CRefInstanceGenerator::InsertUnique<T, TMap, pMap>(pData, pRow, key);
 }
 
 // For a stream table.
 template <class T, class TMap, TMap CReferenceData::*pMap>
-int RefData_AddRowUniqueStream(CReferenceData* pData, CDBRecord* pRecord)
+int CRefInstanceGenerator::AddRowUniqueStream(CDBRecord* pRecord)
 {
+    CReferenceData* pData = this;
     CRefRow row(static_cast<CDBRecStream*>(pRecord));
     T* pRow = new T;
     typename TMap::key_type key = row.Read(*pRow);
-    return RefData_InsertUnique<T, TMap, pMap>(pData, pRow, key);
+    return &CRefInstanceGenerator::InsertUnique<T, TMap, pMap>(pData, pRow, key);
 }
 
 // CRefInstanceGenerator::LoadServerEvent (0x4a69a0): rows in service that have not ended; a
 // duplicate ID fails the build.
-int RefData_LoadServerEvent(CReferenceData* pData, CDBRecord* pRecord)
+int CRefInstanceGenerator::LoadServerEvent(CDBRecord* pRecord)
 {
+    CReferenceData* pData = this;
     CRefRow row(static_cast<CDBRecStream*>(pRecord));
     RefServerEvent* pRow = new RefServerEvent;
     if (!row.Read(*pRow))
@@ -763,8 +776,9 @@ int RefData_LoadServerEvent(CReferenceData* pData, CDBRecord* pRecord)
 
 // CRefInstanceGenerator::LoadServerEventReward (0x4a6ad0): the base row decides the class of
 // the reward; the reward is also listed under its server event.
-int RefData_LoadServerEventReward(CReferenceData* pData, CDBRecord* pRecord)
+int CRefInstanceGenerator::LoadServerEventReward(CDBRecord* pRecord)
 {
+    CReferenceData* pData = this;
     CRefRow row(static_cast<CDBRecStream*>(pRecord));
     RefServerEventReward base;
     if (!base.Read(row))
@@ -799,8 +813,9 @@ int RefData_LoadServerEventReward(CReferenceData* pData, CDBRecord* pRecord)
 
 // CRefInstanceGenerator::ReadServerEventRewardDetail (0x4a6c90): the derived columns of a
 // reward (its class reads them); a row of an unknown reward is skipped.
-int RefData_ReadServerEventRewardDetail(CReferenceData* pData, CDBRecord* pRecord)
+int CRefInstanceGenerator::ReadServerEventRewardDetail(CDBRecord* pRecord)
 {
+    CReferenceData* pData = this;
     CRefRow row(static_cast<CDBRecStream*>(pRecord));
     DWORD dwID;
     row >> dwID;
@@ -813,8 +828,7 @@ int RefData_ReadServerEventRewardDetail(CReferenceData* pData, CDBRecord* pRecor
 
 // RefData_BuildRefServerEventReward (0x4d0650), slots 0x61..0x63: the base table, then the two
 // detail tables. A failing row asserts twice and stops the build.
-static int RefData_BuildServerEventReward(CReferenceData* pData, RefTableEntry* pTable,
-                                          unsigned int nSlot)
+int CRefInstanceGenerator::BuildServerEventReward(RefTableEntry* pTable, unsigned int nSlot)
 {
     if (pTable->m_listRows.size() == 0)
         return 0;
@@ -825,9 +839,9 @@ static int RefData_BuildServerEventReward(CReferenceData* pData, RefTableEntry* 
         if (*it)
         {
             if (nSlot == 0x61)
-                nResult = RefData_LoadServerEventReward(pData, *it);
+                nResult = LoadServerEventReward(*it);
             else if (nSlot > 0x61 && nSlot <= 0x63)
-                nResult = RefData_ReadServerEventRewardDetail(pData, *it);
+                nResult = ReadServerEventRewardDetail(*it);
         }
         if (!nResult)
         {
@@ -840,8 +854,9 @@ static int RefData_BuildServerEventReward(CReferenceData* pData, RefTableEntry* 
 }
 
 // CRefInstanceGenerator::LoadRentItem (0x4a6d10): keyed by the key column.
-int RefData_LoadRentItem(CReferenceData* pData, CDBRecord* pRecord)
+int CRefInstanceGenerator::LoadRentItem(CDBRecord* pRecord)
 {
+    CReferenceData* pData = this;
     CRefRow row(static_cast<CDBRecStream*>(pRecord));
     std::string strKey;
     RefRentItem* pRow = new RefRentItem;
@@ -853,8 +868,9 @@ int RefData_LoadRentItem(CReferenceData* pData, CDBRecord* pRecord)
 }
 
 // CRefInstanceGenerator::LoadQuestReward (0x4a6e30): keyed by QuestID.
-int RefData_LoadQuestReward(CReferenceData* pData, CDBRecord* pRecord)
+int CRefInstanceGenerator::LoadQuestReward(CDBRecord* pRecord)
 {
+    CReferenceData* pData = this;
     CRefRow row(static_cast<CDBRecStream*>(pRecord));
     RefQuestReward* pRow = new RefQuestReward;
     if (row.Read(*pRow))
@@ -867,9 +883,10 @@ int RefData_LoadQuestReward(CReferenceData* pData, CDBRecord* pRecord)
 // Slot 0x3D (RefData_BuildRefGameWorld 0x4cf880, RefData_AddRowRefGameWorld 0x4d2bb0): the game
 // worlds by ID, then CRefInstanceGenerator::IndexSkillsByCodeName (0x4aa550), which indexes
 // them by WorldCodeName128.
-static int RefData_BuildGameWorld(CReferenceData* pData, RefTableEntry* pTable, unsigned int nSlot)
+int CRefInstanceGenerator::BuildGameWorld(RefTableEntry* pTable, unsigned int nSlot)
 {
-    int nResult = RefData_BuildLoaded<RefData_AddRowUnique<CRefGameWorld, RefGameWorld,
+    CReferenceData* pData = this;
+    int nResult = &CRefInstanceGenerator::BuildLoaded<&CRefInstanceGenerator::AddRowUnique<CRefGameWorld, RefGameWorld,
         CReferenceData::RefGameWorldMap, &CReferenceData::m_mapGameWorld> >(pData, pTable, nSlot);
     if (nResult == 1)
     {
@@ -906,8 +923,9 @@ static BOOL RefData_KeepCopy(const RefInstanceWorldStartPosData&)
 }
 
 template <class TRec, class T, std::vector<T*> CReferenceData::*pVector>
-int RefData_BuildCopyVector(CReferenceData* pData, RefTableEntry* pTable, unsigned int)
+int CRefInstanceGenerator::BuildCopyVector(RefTableEntry* pTable, unsigned int)
 {
+    CReferenceData* pData = this;
     if (pTable->m_listRows.size() == 0)
         return 0;
     for (CDBRecordList::iterator it = pTable->m_listRows.begin(); it != pTable->m_listRows.end();
@@ -924,14 +942,15 @@ int RefData_BuildCopyVector(CReferenceData* pData, RefTableEntry* pTable, unsign
 }
 
 // A table whose builder is not ported yet: nothing is built and the build goes on.
-static int RefData_BuildPending(CReferenceData*, RefTableEntry*, unsigned int)
+int CRefInstanceGenerator::BuildPending(RefTableEntry*, unsigned int)
 {
     return 1;
 }
 
 // Slot 7 (_RefMagicOpt): a table of fewer than 0x44 rows is an old one and fails the build.
-static int RefData_BuildMagicOpt(CReferenceData* pData, RefTableEntry* pTable, unsigned int)
+int CRefInstanceGenerator::BuildMagicOpt(RefTableEntry* pTable, unsigned int)
 {
+    CReferenceData* pData = this;
     if (pTable->m_listRows.size() < 0x44)
     {
         BSMessageBoxPrintf("ssiba crazy DOWOOL copy newest magic option table!!!!");
@@ -943,17 +962,18 @@ static int RefData_BuildMagicOpt(CReferenceData* pData, RefTableEntry* pTable, u
 }
 
 // Slot 8 (_RefMagicOptAssign).
-static int RefData_BuildMagicOptAssign(CReferenceData* pData, RefTableEntry* pTable,
-                                       unsigned int)
+int CRefInstanceGenerator::BuildMagicOptAssign(RefTableEntry* pTable, unsigned int)
 {
+    CReferenceData* pData = this;
     pData->m_MagicOpt.BuildMagicOptAssignTables(pTable->m_listRows);
     return 1;
 }
 
 // CRefInstanceGenerator::LoadMagicOptGroup (0x4a5c30): a row the reader rejects is freed; the
 // others are appended to the rows of their group key.
-int RefData_LoadMagicOptGroup(CReferenceData* pData, CDBRecord* pRecord)
+int CRefInstanceGenerator::LoadMagicOptGroup(CDBRecord* pRecord)
 {
+    CReferenceData* pData = this;
     RefMagicOptGroupRow* pRow = new RefMagicOptGroupRow;
     if (!pRow)
     {
@@ -983,115 +1003,116 @@ int RefData_LoadMagicOptGroup(CReferenceData* pData, CDBRecord* pRecord)
 
 // Slot 0x11 (_RefAbilityByItemOptLevel): builds the three item option level tables; slots 0xF
 // and 0x10 build nothing themselves.
-static int RefData_BuildItemOptLevel(CReferenceData* pData, RefTableEntry*, unsigned int)
+int CRefInstanceGenerator::BuildItemOptLevel(RefTableEntry*, unsigned int)
 {
+    CReferenceData* pData = this;
     return pData->LoadByItemOptLevelTables();
 }
 
-#define P RefData_BuildPending
+#define P &CRefInstanceGenerator::BuildPending
 // Read by the builder of slot 0x27 (RefDataShop.cpp).
-#define S RefData_BuildWithShopTables
+#define S &CRefInstanceGenerator::BuildWithShopTables
 
 // The switch of CRefInstanceGenerator::BuildFromTable (0x4ac550), one entry per slot.
-static const PFN_REF_BUILD s_apfnBuild[REF_TABLE_SLOT_COUNT] =
+static const CRefInstanceGenerator::PFN_REF_BUILD s_apfnBuild[REF_TABLE_SLOT_COUNT] =
 {
-    &RefData_BuildCopyVector<CRefLevel, RefLevelData, &CReferenceData::m_vecLevel>,  // 0x00
-    REF_LOADED((RefData_AddRowUnique<CRefClimate, RefClimateData, CReferenceData::RefClimateMap,
-                &CReferenceData::m_mapClimate>)),                           // 0x01
-    RefData_BuildRegionBindAssocServer,                                     // 0x02
-    RefData_BuildRegion,
-    RefData_BuildRefSkillMastery, RefData_BuildRefSkill,
-    REF_LOADED((RefData_AddRowUnique<CRefGachaNpcMap, RefGachaNpcMapData,
+    &CRefInstanceGenerator::BuildCopyVector<CRefLevel, RefLevelData, &CReferenceData::m_vecLevel>,  // 0x00
+    REF_LOADED(&CRefInstanceGenerator::AddRowUnique<CRefClimate, RefClimateData, CReferenceData::RefClimateMap,
+                &CReferenceData::m_mapClimate>),                           // 0x01
+    &CRefInstanceGenerator::BuildRegionBindAssocServer,                                     // 0x02
+    &CRefInstanceGenerator::BuildRegion,
+    &CRefInstanceGenerator::BuildRefSkillMastery, &CRefInstanceGenerator::BuildRefSkill,
+    REF_LOADED(&CRefInstanceGenerator::AddRowUnique<CRefGachaNpcMap, RefGachaNpcMapData,
                 CReferenceData::RefGachaNpcMapMap,
-                &CReferenceData::m_mapGachaNpcMap>)),                       // 0x06
-    RefData_BuildMagicOpt,                                                  // 0x07
-    RefData_BuildMagicOptAssign,
-    REF_LOADED(RefData_LoadMagicOptGroup),
-    REF_LOADED((RefData_AddRowUniqueStream<RefSetItemGroup, CReferenceData::RefSetItemGroupMap,
-                &CReferenceData::m_mapSetItemGroup>)),                      // 0x0A
-    RefData_BuildRefObjCommon, P, P, P, P,
-    P, RefData_BuildItemOptLevel,                                           // 0x10
-    RefData_BuildTeleport,                                                  // 0x12
-    RefData_BuildTeleLink,
-    REF_LOADED((RefData_AddRowUniqueStream<RefEventZoneRow, CReferenceData::RefEventZoneMap,
-                &CReferenceData::m_mapEventZone>)),                         // 0x14
+                &CReferenceData::m_mapGachaNpcMap>),                       // 0x06
+    &CRefInstanceGenerator::BuildMagicOpt,                                                  // 0x07
+    &CRefInstanceGenerator::BuildMagicOptAssign,
+    REF_LOADED(&CRefInstanceGenerator::LoadMagicOptGroup),
+    REF_LOADED(&CRefInstanceGenerator::AddRowUniqueStream<RefSetItemGroup, CReferenceData::RefSetItemGroupMap,
+                &CReferenceData::m_mapSetItemGroup>),                      // 0x0A
+    &CRefInstanceGenerator::BuildRefObjCommon, P, P, P, P,
+    P, &CRefInstanceGenerator::BuildItemOptLevel,                                           // 0x10
+    &CRefInstanceGenerator::BuildTeleport,                                                  // 0x12
+    &CRefInstanceGenerator::BuildTeleLink,
+    REF_LOADED(&CRefInstanceGenerator::AddRowUniqueStream<RefEventZoneRow, CReferenceData::RefEventZoneMap,
+                &CReferenceData::m_mapEventZone>),                         // 0x14
     S, S, S,
     S, S, S, S, S, S, S, S,                                                 // 0x18
-    S, S, S, S, S, S, S, RefData_BuildShopTables,                           // 0x20
-    RefData_BuildDropGold,                                                  // 0x28
-    RefData_BuildDropOptLevelSel,
-    RefData_BuildDropClassSel, RefData_BuildDropClassSel, RefData_BuildDropClassSel,
-    RefData_BuildDropClassSel, RefData_BuildDropClassSel, RefData_BuildDropClassSel,
-    RefData_BuildDropClassSel, RefData_BuildDropClassSel, RefData_BuildDropClassSel,
-    RefData_BuildDropClassSel,                                              // 0x33
-    RefData_BuildDropClassTables,
-    RefData_BuildDropItemGroup,
-    RefData_BuildMonsterAssignedItemRndDrop,                                // 0x36
-    RefData_BuildRefCharGenData,
-    RefData_BuildHive,                                                      // 0x38
+    S, S, S, S, S, S, S, &CRefInstanceGenerator::BuildShopTables,                           // 0x20
+    &CRefInstanceGenerator::BuildDropGold,                                                  // 0x28
+    &CRefInstanceGenerator::BuildDropOptLevelSel,
+    &CRefInstanceGenerator::BuildDropClassSel, &CRefInstanceGenerator::BuildDropClassSel, &CRefInstanceGenerator::BuildDropClassSel,
+    &CRefInstanceGenerator::BuildDropClassSel, &CRefInstanceGenerator::BuildDropClassSel, &CRefInstanceGenerator::BuildDropClassSel,
+    &CRefInstanceGenerator::BuildDropClassSel, &CRefInstanceGenerator::BuildDropClassSel, &CRefInstanceGenerator::BuildDropClassSel,
+    &CRefInstanceGenerator::BuildDropClassSel,                                              // 0x33
+    &CRefInstanceGenerator::BuildDropClassTables,
+    &CRefInstanceGenerator::BuildDropItemGroup,
+    &CRefInstanceGenerator::BuildMonsterAssignedItemRndDrop,                                // 0x36
+    &CRefInstanceGenerator::BuildRefCharGenData,
+    &CRefInstanceGenerator::BuildHive,                                                      // 0x38
     REF_KEYED(RefAISkill, RefAISkillMap, m_mmapAISkill, DWORD, TacticsID),  // 0x39
-    RefData_BuildTactics,
-    RefData_LoadNest,
-    REF_LOADED((RefData_AddRowUnique<CRefQuest, RefQuest, CReferenceData::RefQuestMap,
-                &CReferenceData::m_mapQuest>)),                             // 0x3C
-    RefData_BuildGameWorld,
-    &RefData_BuildCopyVector<CRefInstanceWorldRegion, RefInstanceWorldRegionData,
+    &CRefInstanceGenerator::BuildTactics,
+    &CRefInstanceGenerator::LoadNest,
+    REF_LOADED(&CRefInstanceGenerator::AddRowUnique<CRefQuest, RefQuest, CReferenceData::RefQuestMap,
+                &CReferenceData::m_mapQuest>),                             // 0x3C
+    &CRefInstanceGenerator::BuildGameWorld,
+    &CRefInstanceGenerator::BuildCopyVector<CRefInstanceWorldRegion, RefInstanceWorldRegionData,
                              &CReferenceData::m_vecInstanceWorldRegion>,    // 0x3E
-    &RefData_BuildCopyVector<CRefInstanceWorldStartPos, RefInstanceWorldStartPosData,
+    &CRefInstanceGenerator::BuildCopyVector<CRefInstanceWorldStartPos, RefInstanceWorldStartPosData,
                              &CReferenceData::m_vecInstanceWorldStartPos>,
-    RefData_LoadRankingActivity, RefData_LoadRankingContribution,           // 0x40
-    RefData_LoadRankingActivity, RefData_LoadRankingContribution,
-    RefData_LoadRankingActivity, RefData_LoadRankingContribution,
-    REF_LOADED((RefData_AddRowUnique<CRefGachaCode, RefGachaCode, CReferenceData::RefGachaCodeMap,
-                &CReferenceData::m_mapGachaCode>)),                         // 0x46
-    RefData_BuildGachaItemSet,
-    REF_LOADED((RefData_LoadSiegeVector<CRefSiegeFortress, RefSiegeFortress,
-                &CReferenceData::m_vecSiegeFortress>)),                     // 0x48
-    REF_LOADED((RefData_LoadSiegeByFortress<CRefSiegeFortressGuard, RefSiegeFortressGuardData,
-                &CReferenceData::m_mmapSiegeFortressGuard>)),
-    REF_LOADED((RefData_LoadSiegeByFortress<CRefSiegeFortressItemForge,
-                RefSiegeFortressItemForgeData, &CReferenceData::m_mmapSiegeFortressItemForge>)),
-    REF_LOADED((RefData_LoadSiegeVector<CRefSiegeFortressBattleRank, RefSiegeFortressBattleRank,
-                &CReferenceData::m_vecSiegeFortressBattleRank>)),
-    REF_LOADED((RefData_LoadSiegeVector<CRefSiegeStructUpgrade, RefSiegeStructUpgrade,
-                &CReferenceData::m_vecSiegeStructUpgrade>)),
-    REF_LOADED(RefData_LoadSiegeLvlSummonMonster),                          // 0x4D
-    REF_LOADED(RefData_LoadSiegeFortressRewards),
-    REF_LOADED((RefData_LoadSiegeUnique<CRefSiegeBlessBuff, RefSiegeBlessBuffData,
-                &RefSiegeBlessBuffData::BlessID, &CReferenceData::m_mapSiegeBlessBuff>)),
-    REF_LOADED((RefData_LoadSiegeUnique<CRefSiegeDungeon, RefSiegeDungeonData,
-                &RefSiegeDungeonData::FortressID, &CReferenceData::m_mapSiegeDungeon>)),
-    REF_LOADED(RefData_LoadSiegeQuest),                                     // 0x51
-    REF_LOADED(RefData_LoadSiegeQuestReward),
-    REF_LOADED(RefData_LoadIdBytePairsTable),                               // 0x53
-    REF_LOADED((RefData_AddRowUniqueStream<RefEventRow, CReferenceData::RefEventMap,
-                &CReferenceData::m_mapEvent>)),
-    REF_LOADED(RefData_LoadRentItem),                                       // 0x55
-    RefData_BuildMonsterAssignedItemDrop, RefData_BuildCustomizingReservedItemDrop,
-    REF_LOADED((RefData_AddRowUniqueStream<RefDefaultQuestRow, CReferenceData::RefDefaultQuestMap,
-                &CReferenceData::m_mapDefaultQuest>)),                      // 0x58
-    REF_LOADED((RefData_AddRowUniqueStream<RefOptionalTeleport,
+    &CRefInstanceGenerator::LoadRankingActivity, &CRefInstanceGenerator::LoadRankingContribution,           // 0x40
+    &CRefInstanceGenerator::LoadRankingActivity, &CRefInstanceGenerator::LoadRankingContribution,
+    &CRefInstanceGenerator::LoadRankingActivity, &CRefInstanceGenerator::LoadRankingContribution,
+    REF_LOADED(&CRefInstanceGenerator::AddRowUnique<CRefGachaCode, RefGachaCode, CReferenceData::RefGachaCodeMap,
+                &CReferenceData::m_mapGachaCode>),                         // 0x46
+    &CRefInstanceGenerator::BuildGachaItemSet,
+    REF_LOADED(&CRefInstanceGenerator::LoadSiegeVector<CRefSiegeFortress, RefSiegeFortress,
+                &CReferenceData::m_vecSiegeFortress>),                     // 0x48
+    REF_LOADED(&CRefInstanceGenerator::LoadSiegeByFortress<CRefSiegeFortressGuard, RefSiegeFortressGuardData,
+                &CReferenceData::m_mmapSiegeFortressGuard>),
+    REF_LOADED(&CRefInstanceGenerator::LoadSiegeByFortress<CRefSiegeFortressItemForge,
+                RefSiegeFortressItemForgeData, &CReferenceData::m_mmapSiegeFortressItemForge>),
+    REF_LOADED(&CRefInstanceGenerator::LoadSiegeVector<CRefSiegeFortressBattleRank, RefSiegeFortressBattleRank,
+                &CReferenceData::m_vecSiegeFortressBattleRank>),
+    REF_LOADED(&CRefInstanceGenerator::LoadSiegeVector<CRefSiegeStructUpgrade, RefSiegeStructUpgrade,
+                &CReferenceData::m_vecSiegeStructUpgrade>),
+    REF_LOADED(&CRefInstanceGenerator::LoadSiegeLvlSummonMonster),                          // 0x4D
+    REF_LOADED(&CRefInstanceGenerator::LoadSiegeFortressRewards),
+    REF_LOADED(&CRefInstanceGenerator::LoadSiegeUnique<CRefSiegeBlessBuff, RefSiegeBlessBuffData,
+                &RefSiegeBlessBuffData::BlessID, &CReferenceData::m_mapSiegeBlessBuff>),
+    REF_LOADED(&CRefInstanceGenerator::LoadSiegeUnique<CRefSiegeDungeon, RefSiegeDungeonData,
+                &RefSiegeDungeonData::FortressID, &CReferenceData::m_mapSiegeDungeon>),
+    REF_LOADED(&CRefInstanceGenerator::LoadSiegeQuest),                                     // 0x51
+    REF_LOADED(&CRefInstanceGenerator::LoadSiegeQuestReward),
+    REF_LOADED(&CRefInstanceGenerator::LoadIdBytePairsTable),                               // 0x53
+    REF_LOADED(&CRefInstanceGenerator::AddRowUniqueStream<RefEventRow, CReferenceData::RefEventMap,
+                &CReferenceData::m_mapEvent>),
+    REF_LOADED(&CRefInstanceGenerator::LoadRentItem),                                       // 0x55
+    &CRefInstanceGenerator::BuildMonsterAssignedItemDrop, &CRefInstanceGenerator::BuildCustomizingReservedItemDrop,
+    REF_LOADED(&CRefInstanceGenerator::AddRowUniqueStream<RefDefaultQuestRow, CReferenceData::RefDefaultQuestMap,
+                &CReferenceData::m_mapDefaultQuest>),                      // 0x58
+    REF_LOADED(&CRefInstanceGenerator::AddRowUniqueStream<RefOptionalTeleport,
                 CReferenceData::RefOptionalTeleportMap,
-                &CReferenceData::m_mapOptionalTeleport>)),                  // 0x59
+                &CReferenceData::m_mapOptionalTeleport>),                  // 0x59
     REF_KEYED(RefShardContentConfig, RefShardContentConfigMap, m_mapShardContentConfig,
               std::string, CodeName128),                                    // 0x5A
     S,                                                                      // 0x5B
-    REF_LOADED(RefData_LoadGameWorldNPC),
+    REF_LOADED(&CRefInstanceGenerator::LoadGameWorldNPC),
     REF_KEYED(RefObjCharExtraSkill, RefObjCharExtraSkillMap, m_mapObjCharExtraSkill, int,
               RefObjID),
     REF_KEYED(RefGameWorldConfig, RefGameWorldConfigMap, m_mapGameWorldConfig, std::string,
               GroupCodeName128),                                            // 0x5E
-    RefData_BuildAlchemyMerit,                                              // 0x5F
-    REF_LOADED(RefData_LoadServerEvent),                                    // 0x60
-    RefData_BuildServerEventReward,
-    RefData_BuildServerEventReward,
-    RefData_BuildServerEventReward,
-    REF_LOADED(RefData_LoadQuestReward),                                    // 0x64
-    RefData_BuildQuestRewardItems,
-    RefData_BuildEventReward,
-    RefData_BuildEventRewardItems,
-    REF_LOADED(RefData_LoadCollectionBookTheme),                            // 0x68
-    RefData_BuildCollectionBookItem,
+    &CRefInstanceGenerator::BuildAlchemyMerit,                                              // 0x5F
+    REF_LOADED(&CRefInstanceGenerator::LoadServerEvent),                                    // 0x60
+    &CRefInstanceGenerator::BuildServerEventReward,
+    &CRefInstanceGenerator::BuildServerEventReward,
+    &CRefInstanceGenerator::BuildServerEventReward,
+    REF_LOADED(&CRefInstanceGenerator::LoadQuestReward),                                    // 0x64
+    &CRefInstanceGenerator::BuildQuestRewardItems,
+    &CRefInstanceGenerator::BuildEventReward,
+    &CRefInstanceGenerator::BuildEventRewardItems,
+    REF_LOADED(&CRefInstanceGenerator::LoadCollectionBookTheme),                            // 0x68
+    &CRefInstanceGenerator::BuildCollectionBookItem,
     REF_KEYED(RefUIString, RefUIStringMap, m_mmapUIString, std::string, GroupCodeName128),
     REF_KEYED(RefTriggerBind, RefTriggerBindMap, m_mmapGameWorldBindTriggerCategory, int, ID1),
     REF_KEYED(RefTriggerCategory, RefTriggerCategoryMap, m_mapTriggerCategory, int, ID),
@@ -2231,7 +2252,7 @@ CReferenceData* CReferenceData::GetInstance()
     return g_pReferenceData;
 }
 
-BOOL CReferenceData::BuildAllTables()
+BOOL CRefInstanceGenerator::BuildAllTables()
 {
     if (!m_pTables)
         BSAssertFail();
@@ -2256,14 +2277,14 @@ BOOL CReferenceData::BuildAllTables()
     return TRUE;
 }
 
-int CReferenceData::BuildFromTable(RefTableEntry* pTable, unsigned int nSlot)
+int CRefInstanceGenerator::BuildFromTable(RefTableEntry* pTable, unsigned int nSlot)
 {
     if (nSlot >= REF_TABLE_SLOT_COUNT)
     {
         BSAssertFail();
         return 0;
     }
-    return s_apfnBuild[nSlot](this, pTable, nSlot);
+    return (this->*s_apfnBuild[nSlot])(pTable, nSlot);
 }
 
 RefObjCommonRow* CReferenceData::FindRefObj(int nRefObjID)

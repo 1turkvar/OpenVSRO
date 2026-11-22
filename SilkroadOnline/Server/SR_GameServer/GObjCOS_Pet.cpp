@@ -399,7 +399,7 @@ WORD CGObjCOS_Pet::SelectPickReceiver(CGItem* pItem, STORAGE_UPDATE* pUpdate)
 
     // A party that shares the items: the members in turn, the first one alive in the world of
     // the owner and in range gets the item.
-    BYTE* pParty = GObjPC_GetParty(m_pOwner);
+    BYTE* pParty = static_cast<CGObjPC*>(m_pOwner)->GetParty();
     if (!pParty || !(pParty[0x10] & 2))
         return 1;
     CGObjChar* pReceiver = NULL;
@@ -527,8 +527,8 @@ void CGObjCOS_Pet::StorageOperation(DWORD dwArg1)
                 wResult = InventoryOp_PickItem(pItem, update.m_pPC2, &update);
                 if (wResult == 1)
                 {
-                    if (!bGold && GObjPC_GetParty(m_pOwner))
-                        Party_NotifyPickedItem(&update, GObjPC_GetParty(m_pOwner));
+                    if (!bGold && static_cast<CGObjPC*>(m_pOwner)->GetParty())
+                        Party_NotifyPickedItem(&update, static_cast<CGObjPC*>(m_pOwner)->GetParty());
 
                     // The pet turns to the item: the angle from the picker to the item.
                     CGObjChar* pPicker = (CGObjChar*)update.m_pPC2;
@@ -594,7 +594,7 @@ void CGObjCOS_Pet::StorageOperation(DWORD dwArg1)
         WORD wError = 0x189C;
         if (pTarget == m_pOwner && wResult == 0x1807)
         {
-            BYTE* pParty = GObjPC_GetParty(pTarget);
+            BYTE* pParty = static_cast<CGObjPC*>(pTarget)->GetParty();
             if (!pParty || !(pParty[0x10] & 2))
                 wError = 0x18B5;
         }
@@ -1151,7 +1151,7 @@ CGObjChar* CGObjCOS_GoldPet::DistributeExp(DWORD dwArg1)
         share.bParty = 0;
         BYTE* pParty = NULL;
         if (pChar->IsPC() == 1)
-            pParty = GObjPC_GetParty(pChar);
+            pParty = static_cast<CGObjPC*>(pChar)->GetParty();
         if (pParty && (pParty[0x10] & 1))
         {
             share.bParty = 1;
@@ -1210,7 +1210,7 @@ CGObjChar* CGObjCOS_GoldPet::DistributeExp(DWORD dwArg1)
         }
         CGObjChar* pChar = (CGObjChar*)itShare->second.pKey;
         float fRate = 1.0f;
-        if (pChar->IsPC() == 1 && GObjPC_GetParty(pChar))
+        if (pChar->IsPC() == 1 && static_cast<CGObjPC*>(pChar)->GetParty())
         {
                             * 0.029999999329447746 + 1.0);
         }

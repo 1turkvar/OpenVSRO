@@ -487,7 +487,7 @@ void AQ_CharDataLoader::OnUnpost()
         BSAssertFail();
         return;
     }
-    if (GObjChar_IsPC((CGObjChar*)pPC) != 1 || GObjPC_GetJID(pPC) == m_dwJID)
+    if (GObj_Cast((CGObjChar*)pPC)->IsPC() != 1 || GObj_Cast(pPC)->GetJID() == m_dwJID)
         ((CGObjChar*)pPC)->SetAsyncQueryPending(0);
 }
 

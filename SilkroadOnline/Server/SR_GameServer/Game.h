@@ -292,20 +292,6 @@ C_ASSERT(FIELD_OFFSET(CGame, m_mapObject) == 0x22B4);
 
 C_ASSERT(sizeof(CGame) == 0x22E0);
 
-// The calls of the first part (MainProcess.cpp).
-inline BOOL Game_Initialize(CGame* pGame)                       { return pGame->Initialize(); }
-
-inline void Game_Update(CGame* pGame, float fElapsed)           { pGame->Update(fElapsed); }
-
-inline void Game_OnUnhandledMsg(CGame* pGame, CMsg* pMsg)       { pGame->OnUnhandledMsg(pMsg); }
-
-inline void Game_OnGameServerUp(CGame* pGame, WORD wBodyID)     { pGame->OnGameServerUp(wBodyID); }
-
-inline void Game_OnGameServerDown(CGame* pGame, WORD wBodyID)
-{
-    pGame->OnGameServerDown(wBodyID);
-}
-
 // The game server IDs of the shard by their 1-based position (0xCC3FD4, filled by
 // sub_412360 at the start). The shard manager has the same table (SR_ShardManager\MainProcess);
 // the game server's lookup of a missing position gives 0 instead of -1.

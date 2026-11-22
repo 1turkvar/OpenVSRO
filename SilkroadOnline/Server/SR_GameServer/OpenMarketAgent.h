@@ -273,12 +273,6 @@ C_ASSERT(FIELD_OFFSET(COpenMarketAgent, m_listGoods) == 0x04);
 
 C_ASSERT(sizeof(COpenMarketAgent) == 0x10);
 
-// The open market agent of a player (+0x21DC).
-inline COpenMarketAgent* GObjPC_GetOpenMarketAgent(CGObjPC* pPC)
-{
-    return (COpenMarketAgent*)((BYTE*)pPC + 0x21DC);
-}
-
 // ---------------------------------------------------------------------------------------------
 // Provided by GS34 / GS36 (the services of the player)
 

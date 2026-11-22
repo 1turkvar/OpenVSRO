@@ -170,14 +170,6 @@ BOOL RemoveParamKeeperItemEntry(CGItemEquip* pItem, CGObjPC* pPC);
 // sub_59DE70 (index in eax, value in edx, source in ecx): the (source, value) pair into the list
 // nIndex (24 bytes each, from +0x20) of the parameter block of a character (+0xA30).
 void ParamBlock_AddSourceValue(int nIndex, DWORD dwValue, void* pSource, BYTE* pBlockA30);
-// sub_4AB370 (character in edx, value in eax, argument in ecx; GS25's CGObjChar part):
-// CGStorage::ApplySetItemOptLevel2ThisGroup (sub_4B90D0, operation slot 42) of the inventory
-// (+0x1C10) with (pArg, nValue): ecx is pushed last, so it is the first argument.
-inline void GObjChar_ApplySetItemOptLevel2ThisGroup(CGObjChar* pChar, int nValue, void* pArg)
-{
-    (&pChar->m_Inventory)->ApplySetItemOptLevel2ThisGroup((DWORD)pArg,
-                                            (DWORD)nValue);
-}
 // sub_4AB390 (manager in eax, type in esi): the item ability handler of the type, NULL without
 // one; its slots 3 (+0xC, WORD), 6 (+0x18) and 7 (+0x1C) take the owner and the item.
 void* ItemAbilityMgr_FindHandler(void* pAbilityMgr, int nType);

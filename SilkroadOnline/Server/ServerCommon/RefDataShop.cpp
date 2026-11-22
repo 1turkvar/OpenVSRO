@@ -9,6 +9,7 @@
 #include "ServerCommon/RefDataMisc.h"
 #include "ServerCommon/RefDataObj.h"
 #include "ServerCommon/ReferenceData.h"
+#include "ServerCommon/RefInstanceGenerator.h"
 
 // The source paths of the assert dialogs.
 static const char s_szReferenceDataCpp[] =
@@ -341,33 +342,29 @@ static void RefShop_IndexByCodeName(std::map<int, std::map<std::string, T*>*>& i
     pByCodeName->insert(std::make_pair(pRow->CodeName128, pRow));
 }
 
-RefShopGroup* RefData_FindShopGroup(CReferenceData* pData, const std::string& strCodeName,
-                                    int nCountry)
+RefShopGroup* CReferenceData::FindShopGroup(const std::string& strCodeName, int nCountry)
 {
-    return RefShop_FindByCodeName(pData->m_mapShopGroupByCodeName, strCodeName, nCountry);
+    return RefShop_FindByCodeName(m_mapShopGroupByCodeName, strCodeName, nCountry);
 }
 
-RefShopTabGroup* RefData_FindShopTabGroup(CReferenceData* pData, const std::string& strCodeName,
-                                          int nCountry)
+RefShopTabGroup* CReferenceData::FindShopTabGroup(const std::string& strCodeName, int nCountry)
 {
-    return RefShop_FindByCodeName(pData->m_mapShopTabGroupByCodeName, strCodeName, nCountry);
+    return RefShop_FindByCodeName(m_mapShopTabGroupByCodeName, strCodeName, nCountry);
 }
 
-RefShopTab* RefData_FindShopTab(CReferenceData* pData, const std::string& strCodeName,
-                                int nCountry)
+RefShopTab* CReferenceData::FindShopTab(const std::string& strCodeName, int nCountry)
 {
-    return RefShop_FindByCodeName(pData->m_mapShopTabByCodeName, strCodeName, nCountry);
+    return RefShop_FindByCodeName(m_mapShopTabByCodeName, strCodeName, nCountry);
 }
 
-RefPackageItem* RefData_FindPackageItem(CReferenceData* pData, const std::string& strCodeName,
-                                        int nCountry)
+RefPackageItem* CReferenceData::FindPackageItem(const std::string& strCodeName, int nCountry)
 {
-    return RefShop_FindByCodeName(pData->m_mapPackageItemByCodeName, strCodeName, nCountry);
+    return RefShop_FindByCodeName(m_mapPackageItemByCodeName, strCodeName, nCountry);
 }
 
-RefShop* RefData_FindShop(CReferenceData* pData, const std::string& strCodeName, int nCountry)
+RefShop* CReferenceData::FindShop(const std::string& strCodeName, int nCountry)
 {
-    return RefShop_FindByCodeName(pData->m_mapShopByCodeName, strCodeName, nCountry);
+    return RefShop_FindByCodeName(m_mapShopByCodeName, strCodeName, nCountry);
 }
 
 // The map value of a key, NULL when there is none (STL_map_*_FindValue).
@@ -439,7 +436,7 @@ void CRefRow::ReadItemTID(RefShopItemTID& r)
 // The leading Service, Country and code name columns of the rows that belong to a shop or a
 // package item: FALSE for a row out of service or of an unknown shop / package item (the rest
 // of the row is not read then). "xxx" links to nothing (ID 0).
-template <class T, T* (*pfnFind)(CReferenceData*, const std::string&, int)>
+template <class T, T* (CReferenceData::*pfnFind)(const std::string&, int)>
 BOOL CRefRow::ReadLink(BYTE& btService, DWORD& dwCountry, DWORD& dwLinkID, const char* pszFormat)
 {
     *this >> btService;
@@ -452,7 +449,7 @@ BOOL CRefRow::ReadLink(BYTE& btService, DWORD& dwCountry, DWORD& dwLinkID, const
         dwLinkID = 0;
         return TRUE;
     }
-    T* pLinked = pfnFind(RefShop_GetReferenceData(), strCodeName, (int)dwCountry);
+    T* pLinked = (RefShop_GetReferenceData()->*pfnFind)(strCodeName, (int)dwCountry);
     if (!pLinked)
     {
         BSMessageBoxPrintf(pszFormat, strCodeName.c_str());
@@ -465,7 +462,7 @@ BOOL CRefRow::ReadLink(BYTE& btService, DWORD& dwCountry, DWORD& dwLinkID, const
 // RefTreatItemOfShop::Read (0x493f90): the shop ID.
 DWORD CRefRow::Read(RefTreatItemOfShop& r)
 {
-    if (!ReadLink<RefShop, RefData_FindShop>(
+    if (!ReadLink<RefShop, &CReferenceData::FindShop>(
             r.Service, r.Country, r.RefShopID,
             "can't find %s from RefShop. check _RefTreatItemOfShop"))
         return 0;
@@ -477,7 +474,7 @@ DWORD CRefRow::Read(RefTreatItemOfShop& r)
 // RefAccessPermissionOfShop::Read (0x494160): the shop ID.
 DWORD CRefRow::ReadAccessPermission(RefAccessPermissionOfShop& r)
 {
-    if (!ReadLink<RefShop, RefData_FindShop>(
+    if (!ReadLink<RefShop, &CReferenceData::FindShop>(
             r.Service, r.Country, r.LinkID,
             "can't find %s from RefShop. check _RefAccessPermissionOfShop"))
         return 0;
@@ -488,7 +485,7 @@ DWORD CRefRow::ReadAccessPermission(RefAccessPermissionOfShop& r)
 // RefRewardPolicyToSellPackageItem::Read (0x494320): the package item ID.
 DWORD CRefRow::ReadRewardPolicyToSell(RefRewardPolicyToSellPackageItem& r)
 {
-    if (!ReadLink<RefPackageItem, RefData_FindPackageItem>(
+    if (!ReadLink<RefPackageItem, &CReferenceData::FindPackageItem>(
             r.Service, r.Country, r.LinkID,
             "can't find %s from _RefPackageItem. check _RefRewardPolicyToSellPackageItem"))
         return 0;
@@ -499,7 +496,7 @@ DWORD CRefRow::ReadRewardPolicyToSell(RefRewardPolicyToSellPackageItem& r)
 // RefConditionToSellPackageItem::Read (0x494570): the package item ID.
 DWORD CRefRow::ReadConditionToSell(RefConditionToSellPackageItem& r)
 {
-    if (!ReadLink<RefPackageItem, RefData_FindPackageItem>(
+    if (!ReadLink<RefPackageItem, &CReferenceData::FindPackageItem>(
             r.Service, r.Country, r.LinkID,
             "can't find %s from _RefPackageItem. check _RefConditionToSellPackageItem"))
         return 0;
@@ -539,8 +536,7 @@ DWORD CRefRow::Read(RefPricePolicyOfItem& r)
     *this >> r.Country >> strPackageItem >> r.PaymentDevice;
     Skip();
     *this >> r.Cost;
-    RefPackageItem* pPackageItem = RefData_FindPackageItem(RefShop_GetReferenceData(),
-                                                           strPackageItem, (int)r.Country);
+    RefPackageItem* pPackageItem = RefShop_GetReferenceData()->FindPackageItem(strPackageItem, (int)r.Country);
     if (!pPackageItem)
     {
         BSMessageBoxPrintf("can't find %s from _RefPackageItem. check _RefPricePolicyOfItem",
@@ -563,7 +559,7 @@ DWORD CRefRow::Read(RefScrapOfPackageItem& r)
     *this >> r.Country >> strPackageItem >> strItem >> r.OptLevel >> r.Variance >> r.m_dwData
         >> r.m_btMagParamNum;
     CReferenceData* pData = RefShop_GetReferenceData();
-    RefPackageItem* pPackageItem = RefData_FindPackageItem(pData, strPackageItem,
+    RefPackageItem* pPackageItem = pData->FindPackageItem(strPackageItem,
                                                            (int)r.Country);
     if (!pPackageItem)
     {
@@ -674,7 +670,7 @@ DWORD CRefRow::Read(RefShopGoods& r)
     if (!r.Service)
         return 0;
     *this >> r.Country >> r.RefTabCodeName >> r.RefPackageItemCodeName >> r.m_btSlotIndex;
-    RefShopTab* pTab = RefData_FindShopTab(RefShop_GetReferenceData(), r.RefTabCodeName,
+    RefShopTab* pTab = RefShop_GetReferenceData()->FindShopTab(r.RefTabCodeName,
                                            (int)r.Country);
     if (!pTab)
     {
@@ -683,8 +679,7 @@ DWORD CRefRow::Read(RefShopGoods& r)
         return 0;
     }
     DWORD dwTabID = pTab->ID;
-    RefPackageItem* pPackageItem = RefData_FindPackageItem(
-        RefShop_GetReferenceData(), r.RefPackageItemCodeName, (int)r.Country);
+    RefPackageItem* pPackageItem = RefShop_GetReferenceData()->FindPackageItem(r.RefPackageItemCodeName, (int)r.Country);
     if (!pPackageItem)
     {
         BSMessageBoxPrintf("can't find %s from _RefPackageItem. check _RefShopGoods",
@@ -722,8 +717,7 @@ DWORD CRefRow::Read(RefShopTab& r)
     *this >> r.Country >> r.ID >> r.CodeName128 >> r.RefTabGroupCodeName;
     r.RefTabGroupID = 0;
     Skip();
-    RefShopTabGroup* pTabGroup = RefData_FindShopTabGroup(RefShop_GetReferenceData(),
-                                                          r.RefTabGroupCodeName, (int)r.Country);
+    RefShopTabGroup* pTabGroup = RefShop_GetReferenceData()->FindShopTabGroup(r.RefTabGroupCodeName, (int)r.Country);
     if (!pTabGroup)
     {
         BSMessageBoxPrintf("can't find %s from _RefShopTabGroup. check _RefShopTab",
@@ -781,8 +775,7 @@ DWORD CRefRow::Read(RefMappingShopGroup& r)
     if (!r.Service)
         return 0;
     *this >> r.Country >> r.RefShopGroupCodeName >> r.RefShopCodeName;
-    RefShopGroup* pShopGroup = RefData_FindShopGroup(RefShop_GetReferenceData(),
-                                                     r.RefShopGroupCodeName, (int)r.Country);
+    RefShopGroup* pShopGroup = RefShop_GetReferenceData()->FindShopGroup(r.RefShopGroupCodeName, (int)r.Country);
     if (!pShopGroup)
     {
         BSMessageBoxPrintf("can't find %s from _RefShopGroup. check _RefMappingShopGroup",
@@ -790,7 +783,7 @@ DWORD CRefRow::Read(RefMappingShopGroup& r)
         return 0;
     }
     r.RefShopGroupID = pShopGroup->ID;
-    RefShop* pShop = RefData_FindShop(RefShop_GetReferenceData(), r.RefShopCodeName,
+    RefShop* pShop = RefShop_GetReferenceData()->FindShop(r.RefShopCodeName,
                                       (int)r.Country);
     if (!pShop)
     {
@@ -809,7 +802,7 @@ DWORD CRefRow::Read(RefMappingShopWithTab& r)
     if (!r.Service)
         return 0;
     *this >> r.Country >> r.RefShopCodeName >> r.RefTabGroupCodeName;
-    RefShop* pShop = RefData_FindShop(RefShop_GetReferenceData(), r.RefShopCodeName,
+    RefShop* pShop = RefShop_GetReferenceData()->FindShop(r.RefShopCodeName,
                                       (int)r.Country);
     if (!pShop)
     {
@@ -818,8 +811,7 @@ DWORD CRefRow::Read(RefMappingShopWithTab& r)
         return 0;
     }
     r.RefShopID = pShop->ID;
-    RefShopTabGroup* pTabGroup = RefData_FindShopTabGroup(
-        RefShop_GetReferenceData(), r.RefTabGroupCodeName, (int)r.Country);
+    RefShopTabGroup* pTabGroup = RefShop_GetReferenceData()->FindShopTabGroup(r.RefTabGroupCodeName, (int)r.Country);
     if (!pTabGroup)
     {
         BSMessageBoxPrintf("can't find %s from _RefShopTabGroup. check _RefMappingShopWithTab",
@@ -867,12 +859,11 @@ static int RefShop_AddIndexedRow(TMap& map, TIndex& index, T* pRow, DWORD dwKey)
 }
 
 // The loaders get the row and the table number LoadShopGroup gives the table.
-typedef int (*PFN_SHOP_LOAD)(CReferenceData* pData, CDBRecStream* pRecord, int nTable);
 
 // CRefInstanceGenerator::LoadPackageItemTables (0x4a31a0).
-static int RefShop_LoadPackageItemTables(CReferenceData* pData, CDBRecStream* pRecord,
-                                         int nTable)
+int CRefInstanceGenerator::LoadPackageItemTables(CDBRecStream* pRecord, int nTable)
 {
+    CReferenceData* pData = this;
     CRefRow row(pRecord);
     switch (nTable)
     {
@@ -947,8 +938,9 @@ static int RefShop_LoadPackageItemTables(CReferenceData* pData, CDBRecStream* pR
 }
 
 // CRefInstanceGenerator::LoadShopObject (0x4a3fd0): _RefShopTabGroup.
-static int RefShop_LoadShopTabGroup(CReferenceData* pData, CDBRecStream* pRecord, int)
+int CRefInstanceGenerator::LoadShopTabGroup(CDBRecStream* pRecord, int)
 {
+    CReferenceData* pData = this;
     CRefRow row(pRecord);
     RefShopTabGroup* pRow = new RefShopTabGroup;
     DWORD dwKey = row.Read(*pRow);
@@ -959,8 +951,9 @@ static int RefShop_LoadShopTabGroup(CReferenceData* pData, CDBRecStream* pRecord
 // RefData_AddRowRefShopSlot36 (0x4d1c80) / RefData_AddRowRefShopItemStockPeriod (0x4d1d60): a
 // rejected row is freed; an ID that is already there frees the row and fails.
 template <class T, class TMap, TMap CReferenceData::*pMap>
-static int RefShop_AddRowUnique(CReferenceData* pData, CDBRecStream* pRecord, int)
+int CRefInstanceGenerator::AddShopRowUnique(CDBRecStream* pRecord, int)
 {
+    CReferenceData* pData = this;
     CRefRow row(pRecord);
     T* pRow = new T;
     DWORD dwKey = row.Read(*pRow);
@@ -980,8 +973,9 @@ static int RefShop_AddRowUnique(CReferenceData* pData, CDBRecStream* pRecord, in
 }
 
 // CRefInstanceGenerator::LoadShopTabAndGoods (0x4a3940).
-static int RefShop_LoadShopTabAndGoods(CReferenceData* pData, CDBRecStream* pRecord, int nTable)
+int CRefInstanceGenerator::LoadShopTabAndGoods(CDBRecStream* pRecord, int nTable)
 {
+    CReferenceData* pData = this;
     CRefRow row(pRecord);
     if (nTable == 0)                                            // _RefShopTab
     {
@@ -1022,8 +1016,9 @@ static int RefShop_LoadShopTabAndGoods(CReferenceData* pData, CDBRecStream* pRec
 }
 
 // CRefInstanceGenerator::LoadShopTables (0x4a3580).
-static int RefShop_LoadShopTables(CReferenceData* pData, CDBRecStream* pRecord, int nTable)
+int CRefInstanceGenerator::LoadShopTables(CDBRecStream* pRecord, int nTable)
 {
+    CReferenceData* pData = this;
     CRefRow row(pRecord);
     switch (nTable)
     {
@@ -1086,8 +1081,9 @@ static int RefShop_LoadShopTables(CReferenceData* pData, CDBRecStream* pRecord, 
 }
 
 // CRefInstanceGenerator::LoadShopGroupTables (0x4a3d10).
-static int RefShop_LoadShopGroupTables(CReferenceData* pData, CDBRecStream* pRecord, int nTable)
+int CRefInstanceGenerator::LoadShopGroupTables(CDBRecStream* pRecord, int nTable)
 {
+    CReferenceData* pData = this;
     CRefRow row(pRecord);
     if (nTable == 0)                                            // _RefShopGroup
     {
@@ -1118,8 +1114,9 @@ static int RefShop_LoadShopGroupTables(CReferenceData* pData, CDBRecStream* pRec
 // CRefInstanceGenerator::LoadConditionToBuyScrapItem (0x4a4680) and the three loaders like it
 // (0x4a4740, 0x4a4800, 0x4a48c0): rows in service by their key.
 template <CReferenceData::RefScrapItemRuleMap CReferenceData::*pMap>
-static int RefShop_LoadScrapItemRule(CReferenceData* pData, CDBRecStream* pRecord, int)
+int CRefInstanceGenerator::LoadScrapItemRule(CDBRecStream* pRecord, int)
 {
+    CReferenceData* pData = this;
     CRefRow row(pRecord);
     RefScrapItemRule* pRow = new RefScrapItemRule;
     unsigned __int64 nKey = row.Read(*pRow);
@@ -1132,15 +1129,14 @@ static int RefShop_LoadScrapItemRule(CReferenceData* pData, CDBRecStream* pRecor
 
 // The builders of the shop tables (RefData_BuildRefShopPackageTables 0x4ce910 ...): FALSE for
 // an empty table; a row the loader fails asserts and stops the build (FALSE).
-static int RefShop_BuildTable(CReferenceData* pData, RefTableEntry* pTable, PFN_SHOP_LOAD pfnLoad,
-                              int nTable)
+int CRefInstanceGenerator::BuildShopTable(RefTableEntry* pTable, PFN_SHOP_LOAD pfnLoad, int nTable)
 {
     if (pTable->m_listRows.size() == 0)
         return 0;
     for (CDBRecordList::iterator it = pTable->m_listRows.begin(); it != pTable->m_listRows.end();
          ++it)
     {
-        if (!pfnLoad(pData, static_cast<CDBRecStream*>(*it), nTable))
+        if (!(this->*pfnLoad)(static_cast<CDBRecStream*>(*it), nTable))
         {
             BSAssertFail();
             return 0;
@@ -1150,15 +1146,17 @@ static int RefShop_BuildTable(CReferenceData* pData, RefTableEntry* pTable, PFN_
 }
 
 // CRefInstanceGenerator::ValidatePackageItemPrices (0x4a99e0).
-static void RefShop_ValidatePackageItemPrices(CReferenceData* pData)
+void CRefInstanceGenerator::ValidatePackageItemPrices()
 {
+    CReferenceData* pData = this;
     for (CReferenceData::RefPackageItemMap::iterator it = pData->m_mapPackageItem.begin();
          it != pData->m_mapPackageItem.end(); ++it)
         it->second->ValidatePrice();
 }
 
-int RefData_BuildShopTables(CReferenceData* pData, RefTableEntry*, unsigned int)
+int CRefInstanceGenerator::BuildShopTables(RefTableEntry*, unsigned int)
 {
+    CReferenceData* pData = this;
     RefTableVector& vecTables = *pData->m_pTables;
     RefTableEntry* pPackageItem = vecTables.at(0x17);
     RefTableEntry* pRewardPolicyToSellScrapItem = vecTables.at(0x1E);
@@ -1181,55 +1179,55 @@ int RefData_BuildShopTables(CReferenceData* pData, RefTableEntry*, unsigned int)
     RefTableEntry* pShopSlot36 = vecTables.at(0x24);
     RefTableEntry* pShopItemStockPeriod = vecTables.at(0x5B);
 
-    if (!RefShop_BuildTable(pData, pPackageItem, RefShop_LoadPackageItemTables, 0) ||
-        !RefShop_BuildTable(pData, pScrapOfPackageItem, RefShop_LoadPackageItemTables, 1) ||
-        !RefShop_BuildTable(pData, pPricePolicyOfItem, RefShop_LoadPackageItemTables, 2) ||
-        !RefShop_BuildTable(pData, pRewardPolicyToSellPackageItem,
-                            RefShop_LoadPackageItemTables, 3) ||
-        !RefShop_BuildTable(pData, pConditionToSellPackageItem,
-                            RefShop_LoadPackageItemTables, 4) ||
-        !RefShop_BuildTable(pData, pShopTabGroup, RefShop_LoadShopTabGroup, 0))
+    if (!BuildShopTable(pPackageItem, &CRefInstanceGenerator::LoadPackageItemTables, 0) ||
+        !BuildShopTable(pScrapOfPackageItem, &CRefInstanceGenerator::LoadPackageItemTables, 1) ||
+        !BuildShopTable(pPricePolicyOfItem, &CRefInstanceGenerator::LoadPackageItemTables, 2) ||
+        !BuildShopTable(pRewardPolicyToSellPackageItem,
+                            &CRefInstanceGenerator::LoadPackageItemTables, 3) ||
+        !BuildShopTable(pConditionToSellPackageItem,
+                            &CRefInstanceGenerator::LoadPackageItemTables, 4) ||
+        !BuildShopTable(pShopTabGroup, &CRefInstanceGenerator::LoadShopTabGroup, 0))
         return 0;
     // Slot 0x24 is never registered: its table is only read when it is there.
     if (pShopSlot36 &&
-        !RefShop_BuildTable(pData, pShopSlot36,
-                            RefShop_AddRowUnique<RefShopSlot36Row,
+        !BuildShopTable(pShopSlot36,
+                            &CRefInstanceGenerator::AddShopRowUnique<RefShopSlot36Row,
                                                  CReferenceData::RefShopSlot36Map,
                                                  &CReferenceData::m_mapShopSlot36>, 0))
         return 0;
-    if (!RefShop_BuildTable(pData, pShopTab, RefShop_LoadShopTabAndGoods, 0) ||
-        !RefShop_BuildTable(pData, pShopGoods, RefShop_LoadShopTabAndGoods, 1) ||
-        !RefShop_BuildTable(pData, pShop, RefShop_LoadShopTables, 0) ||
-        !RefShop_BuildTable(pData, pShopGroup, RefShop_LoadShopGroupTables, 0) ||
-        !RefShop_BuildTable(pData, pMappingShopGroup, RefShop_LoadShopGroupTables, 1) ||
-        !RefShop_BuildTable(pData, pMappingShopWithTab, RefShop_LoadShopTables, 1) ||
-        !RefShop_BuildTable(pData, pAccessPermissionOfShop, RefShop_LoadShopTables, 2) ||
-        !RefShop_BuildTable(pData, pTreatItemOfShop, RefShop_LoadShopTables, 3) ||
-        !RefShop_BuildTable(pData, pConditionToBuyScrapItem,
-                            RefShop_LoadScrapItemRule<
+    if (!BuildShopTable(pShopTab, &CRefInstanceGenerator::LoadShopTabAndGoods, 0) ||
+        !BuildShopTable(pShopGoods, &CRefInstanceGenerator::LoadShopTabAndGoods, 1) ||
+        !BuildShopTable(pShop, &CRefInstanceGenerator::LoadShopTables, 0) ||
+        !BuildShopTable(pShopGroup, &CRefInstanceGenerator::LoadShopGroupTables, 0) ||
+        !BuildShopTable(pMappingShopGroup, &CRefInstanceGenerator::LoadShopGroupTables, 1) ||
+        !BuildShopTable(pMappingShopWithTab, &CRefInstanceGenerator::LoadShopTables, 1) ||
+        !BuildShopTable(pAccessPermissionOfShop, &CRefInstanceGenerator::LoadShopTables, 2) ||
+        !BuildShopTable(pTreatItemOfShop, &CRefInstanceGenerator::LoadShopTables, 3) ||
+        !BuildShopTable(pConditionToBuyScrapItem,
+                            &CRefInstanceGenerator::LoadScrapItemRule<
                                 &CReferenceData::m_mapConditionToBuyScrapItem>, 0) ||
-        !RefShop_BuildTable(pData, pConditionToSellScrapItem,
-                            RefShop_LoadScrapItemRule<
+        !BuildShopTable(pConditionToSellScrapItem,
+                            &CRefInstanceGenerator::LoadScrapItemRule<
                                 &CReferenceData::m_mapConditionToSellScrapItem>, 0) ||
-        !RefShop_BuildTable(pData, pRewardPolicyToSellScrapItem,
-                            RefShop_LoadScrapItemRule<
+        !BuildShopTable(pRewardPolicyToSellScrapItem,
+                            &CRefInstanceGenerator::LoadScrapItemRule<
                                 &CReferenceData::m_mapRewardPolicyToSellScrapItem>, 0) ||
-        !RefShop_BuildTable(pData, pRewardPolicyToBuyScrapItem,
-                            RefShop_LoadScrapItemRule<
+        !BuildShopTable(pRewardPolicyToBuyScrapItem,
+                            &CRefInstanceGenerator::LoadScrapItemRule<
                                 &CReferenceData::m_mapRewardPolicyToBuyScrapItem>, 0))
         return 0;
     // The stock periods are optional: an empty table is skipped.
     if (pShopItemStockPeriod->m_listRows.size() &&
-        !RefShop_BuildTable(pData, pShopItemStockPeriod,
-                            RefShop_AddRowUnique<RefShopItemStockPeriod,
+        !BuildShopTable(pShopItemStockPeriod,
+                            &CRefInstanceGenerator::AddShopRowUnique<RefShopItemStockPeriod,
                                                  CReferenceData::RefShopItemStockPeriodMap,
                                                  &CReferenceData::m_mapShopItemStockPeriod>, 0))
         return 0;
-    RefShop_ValidatePackageItemPrices(pData);
+    ValidatePackageItemPrices();
     return 1;
 }
 
-int RefData_BuildWithShopTables(CReferenceData*, RefTableEntry*, unsigned int)
+int CRefInstanceGenerator::BuildWithShopTables(RefTableEntry*, unsigned int)
 {
     return 1;
 }

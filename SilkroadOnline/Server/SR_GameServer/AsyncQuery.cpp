@@ -82,8 +82,8 @@ BOOL AQ_CharDataSaver::Init(CGObjPC* pPC, int nArg1, int nArg2)
     InitOwner();
     m_nSaved = 0;
     m_listQuery.clear();
-    m_nNotifyPC = GObjPC_IsSaveReportedToPC(pPC) ? 1 : 0;
-    m_dwJID = GObjPC_GetJID(pPC);
+    m_nNotifyPC = pPC->IsSaveReportedToPC() ? 1 : 0;
+    m_dwJID = GObj_Cast(pPC)->GetJID();
     GObjPC_BuildSaveQueries(pPC, &m_listQuery, nArg1, nArg2);
     return (BOOL)m_listQuery.size();
 }
@@ -404,7 +404,7 @@ BOOL AQ_GameWorld::Init(int nKind, CGObjPC* pPC)
         if (StringCchPrintfA(szSql, sizeof(szSql),
                              "{?=CALL _CharInstanceWorldDataUpdate(%d,%d,%d,%d, '%s',%d,%d,%d,%d,"
                              "%d,%d,'%s')}",
-                             GObjPC_GetCharID(pPC), m_Record.DungeonKeyID, wWorldID, wLayerID,
+                             pPC->GetCharID(), m_Record.DungeonKeyID, wWorldID, wLayerID,
                              strOpened.c_str(), m_Record.RegionID, m_Record.PosX, m_Record.PosY,
                              m_Record.PosZ, m_Record.IsActivated, m_Record.EnterCount,
                              strLastEnter.c_str()))
@@ -417,7 +417,7 @@ BOOL AQ_GameWorld::Init(int nKind, CGObjPC* pPC)
     {
         if (StringCchPrintfA(szSql, sizeof(szSql),
                              "{?=CALL _CharInstanceWorldDataMarkUpLastWorld(%d,%d,%d,%d)}",
-                             GObjPC_GetCharID(pPC), m_Record.WorldID, m_Record.LayerID, 1))
+                             pPC->GetCharID(), m_Record.WorldID, m_Record.LayerID, 1))
         {
             BSAssertFail();
             return FALSE;
@@ -425,7 +425,7 @@ BOOL AQ_GameWorld::Init(int nKind, CGObjPC* pPC)
     }
     // BUG(GS-203): any other kind takes the uninitialized buffer as its statement.
     m_strQuery.assign(szSql, strlen(szSql));
-    m_dwJID = GObjPC_GetJID(pPC);
+    m_dwJID = GObj_Cast(pPC)->GetJID();
     return TRUE;
 }
 
@@ -507,7 +507,7 @@ BOOL AQ_COSManipulator::Init(DWORD_PTR dwSubject, int nKind, CGObjPC* pPC, DWORD
     char szSql[COS_SQL_SIZE];
 
     InitOwner();
-    DWORD dwCharID = GObjPC_GetCharID(pPC);
+    DWORD dwCharID = pPC->GetCharID();
     if (!dwCharID)
     {
         BSAssertFail();
@@ -615,7 +615,7 @@ BOOL AQ_COSManipulator::Init(DWORD_PTR dwSubject, int nKind, CGObjPC* pPC, DWORD
             m_dwSubject = 0;
             if (dwSubject)
             {
-                dwSubjectCharID = GObjPC_GetCharID((CGObjPC*)dwSubject);
+                dwSubjectCharID = ((CGObjPC*)dwSubject)->GetCharID();
                 m_dwSubject = GameObj_GetID(dwSubject);
             }
             if (StringCchPrintfA(szSql, COS_SQL_SIZE, "{?=CALL _DeleteCharCOS (%d,%d,%d)}",
@@ -652,7 +652,7 @@ BOOL AQ_COSManipulator::Init(DWORD_PTR dwSubject, int nKind, CGObjPC* pPC, DWORD
     case COS_OP_CHANGE_STATE_8:
         {
             CGObjChar* pCOS = COSTarget_GetCOS(dwTarget);
-            DWORD dwCOSID = GObjPC_GetCharID((CGObjPC*)pCOS);
+            DWORD dwCOSID = ((CGObjPC*)pCOS)->GetCharID();
             m_dwTarget = dwCOSID;
             m_dwSubject = 0;
             if (StringCchPrintfA(szSql, COS_SQL_SIZE, "{?=CALL _ChangeCOSState (%d,%d)}", dwCOSID,
@@ -661,7 +661,7 @@ BOOL AQ_COSManipulator::Init(DWORD_PTR dwSubject, int nKind, CGObjPC* pPC, DWORD
                 BSAssertFail();
                 return FALSE;
             }
-            if (nKind == COS_OP_CHANGE_STATE_8 && !GObjChar_IsSilkPet(COSTarget_GetCOS(dwTarget)))
+            if (nKind == COS_OP_CHANGE_STATE_8 && !GObj_Cast(COSTarget_GetCOS(dwTarget))->IsSilkPet())
                 break;
             m_strQuery.assign(szSql);
             if (m_listQuery.size())
@@ -1021,7 +1021,7 @@ void AQ_COSManipulator::OnPost()
 void AQ_COSManipulator::OnUnpost()
 {
     CGObjChar* pChar = CGame::FindObjectByID(m_dwOwnerID);
-    if (pChar && GObjChar_IsPC(pChar) && pChar->m_dwGameID == m_dwOwnerID)
+    if (pChar && GObj_Cast(pChar)->IsPC() && pChar->m_dwGameID == m_dwOwnerID)
         pChar->SetAsyncQueryPending(0);
 }
 

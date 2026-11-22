@@ -912,12 +912,12 @@ void CGame::OnShardMsg_7025_Chat(CMsg* pMsg, WORD wOpcode)
             *pMsg >> strSender >> strText;
             if (GObjPC_CheckMessenger((BYTE*)&pPC->m_WhisperMgr, strSender) != 2)
             {
-                CMsg* pOut = GObjPC_AllocClientMsg(pPC, 0x3026);
+                CMsg* pOut = pPC->AllocClientMsg(0x3026);
                 BYTE byOutType = 2;
                 pOut->WriteBytes(&byOutType, 1);
                 *pOut << strSender.c_str();
                 *pOut << strText.c_str();
-                GObjPC_SendClientMsg(pPC, pOut);
+                pPC->SendClientMsg(pOut);
             }
         }
         else if (byType == 6)
@@ -966,7 +966,7 @@ void CGame::OnShardMsg_7025_Chat(CMsg* pMsg, WORD wOpcode)
     CGObjPC* pPC = MapFindValue(m_mapPCByJID, dwJID);
     if (!pPC)
         return;
-    CMsg* pOut = GObjPC_AllocClientMsg(pPC, 0xB025);
+    CMsg* pOut = pPC->AllocClientMsg(0xB025);
     BYTE byResult;
     if (wResult == 1)
     {
@@ -981,7 +981,7 @@ void CGame::OnShardMsg_7025_Chat(CMsg* pMsg, WORD wOpcode)
     }
     pOut->WriteBytes(&byType, 1);
     pOut->WriteBytes(&byValue, 1);
-    GObjPC_SendClientMsg(pPC, pOut);
+    pPC->SendClientMsg(pOut);
 }
 
 // sub_4152E0: the answer of a GM request of the player (1: a text; 8 / 31: move the player).
@@ -997,12 +997,12 @@ void CGame::OnShardMsg_B010_GMCommandAck(CMsg* pMsg)
     {
         std::string strText;
         *pMsg >> strText;
-        CMsg* pOut = GObjPC_AllocClientMsg(pPC, 0xB010);
+        CMsg* pOut = pPC->AllocClientMsg(0xB010);
         BYTE byResult = 1;
         pOut->WriteBytes(&byResult, 1);
         pOut->WriteBytes(&wType, 2);
         *pOut << strText.c_str();
-        GObjPC_SendClientMsg(pPC, pOut);
+        pPC->SendClientMsg(pOut);
     }
     else if (wType == 8 || wType == 31)
     {
@@ -1016,7 +1016,7 @@ void CGame::OnShardMsg_B010_GMCommandAck(CMsg* pMsg)
             BSAssertFail();
         // {WORD world, WORD 1}
         DWORD dwWorldRegion = MAKELONG(wWorldID, 1);
-        GObjChar_MoveTo((CGObjChar*)pPC, &dwWorldRegion, wRegionID, x, y, z, 2);
+        GObj_Cast((CGObjChar*)pPC)->MoveTo(&dwWorldRegion, wRegionID, x, y, z, 2);
     }
 }
 
@@ -1046,7 +1046,7 @@ void CGame::OnGMCommand(CMsg* pMsg)
         *pMsg >> strName;
         CGObjPC* pPC = GetSingleton_CGame()->FindPCByName(strName.c_str());
         BOOL bFound = FALSE;
-        const std::string* pText = pPC ? GObjChar_GetBlock128Name(pPC, &bFound) : NULL;
+        const std::string* pText = pPC ? pPC->GetBlock128Name(&bFound) : NULL;
         if (pPC && bFound)
         {
             GOBJ_PLACE place = CopyPlace((CGObj*)pPC);
@@ -1071,7 +1071,7 @@ void CGame::OnGMCommand(CMsg* pMsg)
         if (pPC)
         {
             ((CGObjChar*)pPC)->ReturnToTown(0);
-            FormatChecked(szLog, 0x400, "MoveTargetToTown: %s", GObjPC_GetName(pPC));
+            FormatChecked(szLog, 0x400, "MoveTargetToTown: %s", GObj_Cast(pPC)->GetCharName());
         }
         break;
     }
@@ -1088,11 +1088,11 @@ void CGame::OnGMCommand(CMsg* pMsg)
             pOut->WriteBytes(&place.y, 4);
             pOut->WriteBytes(&place.z, 4);
             GOBJ_POSITION pcPos;
-            DWORD dwWorldID = GObjPC_GetPosition(pPC, &pcPos)->wGameWorldID;
+            DWORD dwWorldID = GObj_Cast(pPC)->GetWorldID(&pcPos)->wGameWorldID;
             pOut->WriteBytes(&dwWorldID, 2);
             FormatChecked(szLog, 0x400,
                           "MoveToPlayer: %s [WorldID(%d), RegionID(%d), (%f, %f, %f)]",
-                          GObjPC_GetName(pPC), (WORD)dwWorldID, place.wRegionID, (double)place.x,
+                          GObj_Cast(pPC)->GetCharName(), (WORD)dwWorldID, place.wRegionID, (double)place.x,
                           (double)place.y, (double)place.z);
         }
         else
@@ -1122,7 +1122,7 @@ void CGame::OnGMCommand(CMsg* pMsg)
         pMsg->Read(dwWorldRegion);
         CGObjPC* pPC = GetSingleton_CGame()->FindPCByName(strName.c_str());
         if (pPC)
-            GObjChar_MoveTo((CGObjChar*)pPC, &dwWorldRegion, wRegionID, pos.x, pos.y, pos.z, 2);
+            GObj_Cast((CGObjChar*)pPC)->MoveTo(&dwWorldRegion, wRegionID, pos.x, pos.y, pos.z, 2);
         FormatChecked(szLog, 0x400, "Recall Charactor[%s] To REGION[%d] POS[%.2f,%.2f,%.2f]",
                       strName.c_str(), wRegionID, (double)pos.x, (double)pos.y, (double)pos.z);
         break;
@@ -1163,7 +1163,7 @@ void CGame::OnGMCommand(CMsg* pMsg)
             {
                 GOBJ_PLACE place = CopyPlace(pObj);
                 GOBJ_POSITION objPos;
-                DWORD dwWorldID = GObjChar_GetPosition((CGObjChar*)pObj, &objPos)->wGameWorldID;
+                DWORD dwWorldID = ((CGObjChar*)pObj)->GetPosition(&objPos)->wGameWorldID;
                 CGameWorld* pWorld = GetSingleton_CGameWorldMgr()->FindWorld((WORD)dwWorldID);
                 if (!pWorld->GetRef()[0x20])
                 {
@@ -1175,7 +1175,7 @@ void CGame::OnGMCommand(CMsg* pMsg)
                     bNoAnswer = FALSE;
                     FormatChecked(szLog, 0x400,
                                   "MoveToNPC: %s [WorldID(%d), RegionID(%d), (%f, %f, %f)]",
-                                  GObjPC_GetName((CGObjPC*)pObj), (WORD)dwWorldID,
+                                  GObj_Cast((CGObjPC*)pObj)->GetCharName(), (WORD)dwWorldID,
                                   place.wRegionID, (double)place.x, (double)place.y,
                                   (double)place.z);
                 }
@@ -1232,7 +1232,7 @@ void GameMsg_7C00_AuthorizeReq(CMsg* pMsg)
         pMsg->m_wReadPos = pMsg->m_wWritePos;
         return;
     }
-    if (wOpcode == 0x7030 && (GObjPC_QB_IsBlocked(pPC, 0x20000) || GObjPC_GetTeleportState(pPC)))
+    if (wOpcode == 0x7030 && (GObj_Cast(pPC)->QB_IsBlocked(0x20000) || GObj_Cast(pPC)->GetTeleportState()))
         return;
 
     if (wOpcode == 0x751A)
@@ -1284,12 +1284,12 @@ void GameMsg_7C00_AuthorizeReq(CMsg* pMsg)
             }
         }
         GOBJ_POSITION pos;
-        if (dwWorld == *(const DWORD*)GObjPC_GetPosition(pPC, &pos))
+        if (dwWorld == *(const DWORD*)GObj_Cast(pPC)->GetWorldID(&pos))
         {
             SendInstanceEnterError(dwJID2, 0x1C35);
             return;
         }
-        if (GObjPC_IsInSpecialState128(pPC))
+        if (pPC->IsInSpecialState128())
         {
             SendInstanceEnterError(dwJID2, 0x1C37);
             return;
@@ -1308,18 +1308,18 @@ void GameMsg_7C00_AuthorizeReq(CMsg* pMsg)
             SendInstanceEnterError(dwJID2, wError);
             return;
         }
-        if (GObjPC_StateBlock(pPC)[0x0D])
+        if (pPC->StateBlock()[0x0D])
         {
             SendInstanceEnterError(dwJID2, 0x1C38);
             return;
         }
-        if (GObjPC_IsBusy1CBC(pPC))
+        if (pPC->IsBusy1CBC())
         {
             SendInstanceEnterError(dwJID2, 0x1C39);
             return;
         }
         GOBJ_POSITION pos2;
-        WORD wCurWorld = GObjPC_GetPosition(pPC, &pos2)->wGameWorldID;
+        WORD wCurWorld = GObj_Cast(pPC)->GetWorldID(&pos2)->wGameWorldID;
         if (!GetSingleton_CGameWorldMgr()->CanReturnTo(wCurWorld))
         {
             SendInstanceEnterError(dwJID2, 0x1C37);
@@ -1330,7 +1330,7 @@ void GameMsg_7C00_AuthorizeReq(CMsg* pMsg)
             SendInstanceEnterError(dwJID2, 0x1C36);
             return;
         }
-        if (GObjPC_StateBlock(pPC)[6])
+        if (pPC->StateBlock()[6])
         {
             SendInstanceEnterError(dwJID2, 0x1C0B);
             return;
@@ -1368,7 +1368,7 @@ void GameMsg_7C00_AuthorizeReq(CMsg* pMsg)
 
         BYTE byResult = 2;
         GOBJ_POSITION pos;
-        if (dwWorld == *(const DWORD*)GObjPC_GetPosition(pPC, &pos))
+        if (dwWorld == *(const DWORD*)GObj_Cast(pPC)->GetWorldID(&pos))
         {
             byResult = 1;
         }
@@ -1382,17 +1382,17 @@ void GameMsg_7C00_AuthorizeReq(CMsg* pMsg)
                 byResult = 3;
             if (pWorld->CheckEnter(pPC, HIWORD(dwWorld)) != 1)
                 byResult = 3;
-            BYTE* pState = GObjPC_StateBlock(pPC);
+            BYTE* pState = pPC->StateBlock();
             if (pState[6])
                 byResult = 3;
-            if (GObjPC_IsInSpecialState128(pPC))
+            if (pPC->IsInSpecialState128())
                 byResult = 3;
             if (pState[0x0D])
                 byResult = 3;
-            if (GObjPC_IsBusy1CBC(pPC))
+            if (pPC->IsBusy1CBC())
                 byResult = 3;
             GOBJ_POSITION pos2;
-            WORD wCurWorld = GObjPC_GetPosition(pPC, &pos2)->wGameWorldID;
+            WORD wCurWorld = GObj_Cast(pPC)->GetWorldID(&pos2)->wGameWorldID;
             if (!GetSingleton_CGameWorldMgr()->CanReturnTo(wCurWorld))
                 byResult = 3;
             if (GObj_Cast((CGObj*)pPC)->GetLifeState() == 2)
@@ -1405,7 +1405,7 @@ void GameMsg_7C00_AuthorizeReq(CMsg* pMsg)
         pAnswer->WriteBytes(&dwValue2, 4);
         pAnswer->WriteBytes(&dwJID, 4);
         pAnswer->WriteBytes(&byResult, 1);
-        BYTE byPCLevel = GObjPC_GetLevel(pPC);
+        BYTE byPCLevel = GObj_Cast(pPC)->GetLevel();
         pAnswer->WriteBytes(&byPCLevel, 1);
         pAnswer->WriteBytes(&dwMinutes, 2);
         GetSingleton_CGame();
@@ -1416,9 +1416,9 @@ void GameMsg_7C00_AuthorizeReq(CMsg* pMsg)
         return;
     }
 
-    CMsg* pOut = GObjPC_AllocClientMsg(pPC, wOpcode);
+    CMsg* pOut = pPC->AllocClientMsg(wOpcode);
     WriteUnread(pOut, pMsg);
-    GObjPC_SendClientMsg(pPC, pOut);
+    pPC->SendClientMsg(pOut);
     pMsg->m_wReadPos = pMsg->m_wWritePos;
 }
 
@@ -1437,14 +1437,14 @@ void GameMsg_3C01_AuthorizeFailed(CMsg* pMsg)
     if (!pPC)
         return;
     if (wRequest == 0x706D)
-        GObjPC_StateBlock(pPC)[7] = 0;
+        pPC->StateBlock()[7] = 0;
     if (!(wRequest & 0x4000))
         BSAssertFail();
-    CMsg* pOut = GObjPC_AllocClientMsg(pPC, (wRequest & 0x3FFF) | 0x8000);
+    CMsg* pOut = pPC->AllocClientMsg((wRequest & 0x3FFF) | 0x8000);
     BYTE byResult = 2;
     pOut->WriteBytes(&byResult, 1);
     pOut->WriteBytes(&wError, 2);
-    GObjPC_SendClientMsg(pPC, pOut);
+    pPC->SendClientMsg(pOut);
 }
 
 // sub_416AD0 (0x3C03, packet in esi): the shard's local time {year, month, day, hour, minute,
@@ -1471,7 +1471,7 @@ void GameMsg_3C04_Punishment(CMsg* pMsg)
     CGObjPC* pPC = CGame::FindPCByJID(dwJID);
     if (!pPC)
         return;
-    CCmdSrcNet* pSource = GObjPC_GetCmdSource(pPC);
+    CCmdSrcNet* pSource = pPC->GetCmdSource();
     BYTE byType;
     pMsg->Read(byType);
     if (byType == 1)
@@ -1500,13 +1500,13 @@ void GameMsg_3122_PlayTime(CMsg* pMsg)
     if (!pPC)
         return;
     pPC->SetEnterGameValue(wValue);
-    CMsg* pOut = GObjPC_AllocClientMsg(pPC, 0x3122);
+    CMsg* pOut = pPC->AllocClientMsg(0x3122);
     pOut->WriteBytes(&wValue, 2);
     BYTE abHours[2];
     *(WORD*)abHours = *(const WORD*)MeterRateConfig_GetStatic();
     pOut->WriteBytes(&abHours[0], 1);
     pOut->WriteBytes(&abHours[1], 1);
-    GObjPC_SendClientMsg(pPC, pOut);
+    pPC->SendClientMsg(pOut);
 }
 
 // sub_416DB0 (0x38E9, packet in eax): the special goods sale (0xC09 started, 0xC0A finished,
@@ -1612,7 +1612,7 @@ void CGame::OnCordClosed(SERVER_BODY* pPeer)
 BOOL CGame::EnterWorld(LobbyEntry* pEntry)
 {
     CGObjPC* pPC = pEntry->m_pPC;
-    std::string strName(GObjPC_GetName(pPC));
+    std::string strName(GObj_Cast(pPC)->GetCharName());
 
     // The player may be in none of the maps yet: 1 + 2 + 4.
     int nIntegrity = 0;
@@ -1638,7 +1638,7 @@ BOOL CGame::EnterWorld(LobbyEntry* pEntry)
     DWORD dwWorldRegion;
     GOBJ_POSITION pos;
     CGameWorldMgr* pWorldMgr = GetSingleton_CGameWorldMgr();
-    if (pWorldMgr->CanReturnTo(GObjPC_GetPosition(pPC, &pos)->wGameWorldID))
+    if (pWorldMgr->CanReturnTo(GObj_Cast(pPC)->GetWorldID(&pos)->wGameWorldID))
     {
         // The world of the player's data (+0x34, WORD +0xEC), sub-ID 1.
         WORD wWorldID = *(WORD*)(*(BYTE**)((BYTE*)pPC + 0x34) + 0xEC);
@@ -1647,7 +1647,7 @@ BOOL CGame::EnterWorld(LobbyEntry* pEntry)
     else
     {
         GOBJ_POSITION pos2;
-        dwWorldRegion = *(const DWORD*)GObjPC_GetPosition(pPC, &pos2);
+        dwWorldRegion = *(const DWORD*)GObj_Cast(pPC)->GetWorldID(&pos2);
     }
 
     if (pEntry->m_byMode == 2 || pEntry->m_byMode == 3)
@@ -1660,7 +1660,7 @@ BOOL CGame::EnterWorld(LobbyEntry* pEntry)
         LogPrintf(0x2000001,
                   "CGame::EnterWorld() => CGObj::EnterWorld() Failed!!!\t%s\t[JID:%d, "
                   "CharID:%d][rid: 0x%x(x:%d, y:%d)][worldid : %d, pos: %.3f, %.3f, %.3f]",
-                  strName.c_str(), GObjPC_GetJID(pPC), GObjPC_GetCharID(pPC), place.wRegionID,
+                  strName.c_str(), GObj_Cast(pPC)->GetJID(), pPC->GetCharID(), place.wRegionID,
                   place.wRegionID & 0xFF, place.wRegionID >> 8, LOWORD(dwWorldRegion),
                   (double)place.x, (double)place.y, (double)place.z);
         return FALSE;
@@ -1672,13 +1672,13 @@ BOOL CGame::EnterWorld(LobbyEntry* pEntry)
         return FALSE;
     }
 
-    MapInsertIfAbsent(m_mapPCByCharID, GObjPC_GetCharID(pPC), pPC);
+    MapInsertIfAbsent(m_mapPCByCharID, pPC->GetCharID(), pPC);
     MapInsertIfAbsent(m_mapPCByJID, pEntry->m_Info.dwJID, pPC);
     AddObject((CGObj*)pPC, *(DWORD*)((BYTE*)pPC + 8));
     m_mapPCByName.insert(GamePCNameMap::value_type(strName, pPC));
-    if (lstrlenA(GObjPC_GetName2(pPC)) > 0)
+    if (lstrlenA(pPC->GetName2()) > 0)
     {
-        std::string strName2(GObjPC_GetName2(pPC));
+        std::string strName2(pPC->GetName2());
         m_mapPCByName2.insert(GamePCNameMap::value_type(strName2, pPC));
     }
     if (GObjPC_IsGM(pPC) == 1)
@@ -1710,25 +1710,25 @@ int CGame::OnPCDisconnected(CGObjPC* pPC)
 {
     if (!pPC)
         return 0;
-    DWORD dwJID = GObjPC_GetJID(pPC);
+    DWORD dwJID = GObj_Cast(pPC)->GetJID();
     DWORD dwID = *(DWORD*)((BYTE*)pPC + 8);
-    std::string strName(GObjPC_GetName(pPC));
+    std::string strName(GObj_Cast(pPC)->GetCharName());
 
     // The player must have left the lobby.
     if (GetSingleton_CLobby()->Find(dwJID))
         BSAssertFail();
     GetSingleton_CGameWorldMgr()->OnPCLeave(pPC);
 
-    MapDetachValue(m_mapPCByCharID, GObjPC_GetCharID(pPC));
+    MapDetachValue(m_mapPCByCharID, pPC->GetCharID());
     MapDetachValue(m_mapPCByJID, dwJID);
     MapDetachValue(m_mapObject, dwID);
     MapDetachValue(m_map22A8, dwID);
     GamePCNameMap::iterator it = m_mapPCByName.find(strName);
     if (it != m_mapPCByName.end())
         m_mapPCByName.erase(it);
-    if (lstrlenA(GObjPC_GetName2(pPC)) > 0)
+    if (lstrlenA(pPC->GetName2()) > 0)
     {
-        GamePCNameMap::iterator it2 = m_mapPCByName2.find(std::string(GObjPC_GetName2(pPC)));
+        GamePCNameMap::iterator it2 = m_mapPCByName2.find(std::string(pPC->GetName2()));
         if (it2 != m_mapPCByName2.end())
             m_mapPCByName2.erase(it2);
     }
@@ -1744,7 +1744,7 @@ void CGame::OnShardManagerClosed()
     for (DWORD i = 0; i < dwCount; ++i)
     {
         CGObjPC* pPC = it->second;
-        GObjPC_BackupData(pPC, -1, 0);
+        GObj_Cast(pPC)->BackupData(-1, 0);
         pPC->Disconnect(4);
         ++it;
     }
@@ -1762,7 +1762,7 @@ void CGame::OnAgentServerClosed(WORD wAgentServerID)
     for (DWORD i = 0; i < dwCount; ++i)
     {
         CGObjPC* pPC = it->second;
-        GObjPC_BackupData(pPC, -1, 0);
+        GObj_Cast(pPC)->BackupData(-1, 0);
         if (pPC->GetAgentServerID() == wAgentServerID)
             lstPC.push_back(pPC);
         ++it;
@@ -1880,14 +1880,14 @@ void CGame::ExpelObjectsOfWorld(const DWORD* pdwWorldRegion)
     for (BYTE* pLink = GObjList_Begin(&g_GObjListPC); pLink; pLink = GObjList_Next(&g_GObjListPC))
     {
         CGObj* pObj = (CGObj*)(pLink - 0x178);
-        GObjChar_GetPosition((CGObjChar*)pObj, &pos);
+        ((CGObjChar*)pObj)->GetPosition(&pos);
         if (*(DWORD*)&pos == *pdwWorldRegion)
             GObj_Cast(pObj)->SetLifeState(3, 0xFF, 0.0f);
     }
     for (GameItemMap::iterator it = m_mapItem.begin(); it != m_mapItem.end(); ++it)
     {
         CGObj* pObj = (CGObj*)it->second;
-        if (*(const DWORD*)GObjChar_GetPosition((CGObjChar*)pObj, &pos) == *pdwWorldRegion)
+        if (*(const DWORD*)((CGObjChar*)pObj)->GetPosition(&pos) == *pdwWorldRegion)
         {
             const BYTE* pData = pObj->Field34_18();
             if (pData)
@@ -1897,7 +1897,7 @@ void CGame::ExpelObjectsOfWorld(const DWORD* pdwWorldRegion)
     for (BYTE* pLink = GObjList_Begin(&g_GObjListB); pLink; pLink = GObjList_Next(&g_GObjListB))
     {
         CGObj* pObj = (CGObj*)(pLink - 0x14C);
-        GObjChar_GetPosition((CGObjChar*)pObj, &pos);
+        ((CGObjChar*)pObj)->GetPosition(&pos);
         if (*(DWORD*)&pos == *pdwWorldRegion)
             GObj_Cast(pObj)->SetLifeState(3, 0xFF, 0.0f);
     }
@@ -1913,7 +1913,7 @@ CGObj* CGame::FindListBObject(const DWORD* pdwWorldRegion, int nValue)
     for (BYTE* pLink = GObjList_Begin(&g_GObjListB); pLink; pLink = GObjList_Next(&g_GObjListB))
     {
         CGObj* pObj = (CGObj*)(pLink - 0x14C);
-        GObjChar_GetPosition((CGObjChar*)pObj, &pos);
+        ((CGObjChar*)pObj)->GetPosition(&pos);
         if (*(DWORD*)&pos == *pdwWorldRegion && GObj_Cast(pObj)->IsEventZone() == 1 &&
             GObj_Cast(pObj)->GetEventZoneID() == nValue)
         {
@@ -1987,7 +1987,7 @@ void GameMsg_7C85_MentorExpBuff(CMsg* pMsg)
     pMsg->Read(dwSecond);
     CGObjPC* pPC = GetSingleton_CGame()->FindPCByName(strName.c_str());
     if (pPC)
-        GObjPC_4E4580(pPC, 0, dwSecond, dwFirst);
+        pPC->4E4580(0, dwSecond, dwFirst);
 }
 
 // sub_4186D0 (0xB11B, packet in eax): {DWORD JID, DWORD object ID, payload} relayed as 0xB11A to
@@ -2009,9 +2009,9 @@ void GameMsg_B11B_RelayToClient(CMsg* pMsg)
         LogPrintf(0x2000001, "PC is not same");
         return;
     }
-    CMsg* pOut = GObjPC_AllocClientMsg(pPC, 0xB11A);
+    CMsg* pOut = pPC->AllocClientMsg(0xB11A);
     pOut->CopyPayloadFrom(pMsg, 1);
-    GObjPC_SendClientMsg(pPC, pOut);
+    pPC->SendClientMsg(pOut);
 }
 
 // sub_4187C0 (0x3C90, packet in esi): the exp ratio event (1 start: 1.2, 2 stop: 1.0); the
@@ -2418,7 +2418,7 @@ void GameMsg_BD1B_InstanceEnterCheckAck(CMsg* pMsg)
     pMsg->Read(dwJID);
     CGObjPC* pPC = MapFindValue(GetSingleton_CGame()->m_mapPCByJID, dwJID);
     if (pPC)
-        GObjPC_SendClientMsg(pPC, pMsg);
+        pPC->SendClientMsg(pMsg);
 }
 
 // sub_41B420 (0x3542, packet in esi): {BYTE 0: DWORD, string / 1: DWORD, BYTE} of the siege.
@@ -2548,7 +2548,7 @@ void CGame::OnTimer_10min()
     for (int i = 0; i < nCount; ++i)
     {
         CGObjPC* pPC = m_vecPC[i];
-        if (GObjPC_Field1CF0(pPC))
+        if (pPC->Field1CF0())
             GObjPC_OnTimer10Min(pPC);
     }
 
@@ -2639,7 +2639,7 @@ void CGame::UpdateObjects()
             if (GObj_Cast(pObj)->GetLifeState() == 3)
             {
                 GObj_OnRemoveRequested(pObj);
-                if (GObjChar_IsPC((CGObjChar*)pObj) == 1)
+                if (GObj_Cast((CGObjChar*)pObj)->IsPC() == 1)
                 {
                     OnPCDisconnected((CGObjPC*)pObj);
                     pLink = GObjList_Next(&g_GObjListPC);
@@ -2676,7 +2676,7 @@ void CGame::UpdateObjects()
                 if (GObj_Cast(pObj)->GetLifeState() == 3)
                 {
                     GObj_OnRemoveRequested(pObj);
-                    if (GObjChar_IsPC((CGObjChar*)pObj) == 1)
+                    if (GObj_Cast((CGObjChar*)pObj)->IsPC() == 1)
                     {
                         OnPCDisconnected((CGObjPC*)pObj);
                         pLink = GObjList_Next(&g_GObjListPC);

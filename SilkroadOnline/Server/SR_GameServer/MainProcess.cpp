@@ -63,7 +63,7 @@ BOOL CMainProcess::InitGame()
 {
     if (!PreInitGame())
         return FALSE;
-    if (!Game_Initialize(&m_Game))
+    if (!&m_Game->Initialize())
         return FALSE;
     GetSingleton_CGameWorldMgr()->RequestGameWorlds();
     return TRUE;
@@ -131,7 +131,7 @@ DWORD CMainProcess::Run(volatile LONG* pbStop, int nIndex)
         dwLastTick = dwNow;
         float fElapsed = (float)((double)dwElapsed / 1000.0);
         if (g_pSelfBody && (g_pSelfBody->nState == 5 || g_pSelfBody->nState == 4))
-            Game_Update(&m_Game, fElapsed);
+            m_Game.Update(fElapsed);
     }
     while (!*pbStop);
     return 0;
@@ -177,7 +177,7 @@ void CMainProcess::InitMsgHandlers()
 
 void CMainProcess::OnUnhandledMsg(CMsg* pMsg, DWORD, DWORD, CMassiveMsg*)
 {
-    Game_OnUnhandledMsg(GetSingleton_CGame(), pMsg);
+    GetSingleton_CGame()->OnUnhandledMsg(pMsg);
 }
 
 // CMainProcess::OnCordEstablished (slot 41, sub_416E90): Game.cpp.
@@ -203,14 +203,14 @@ void CMainProcess::OnServerBodyStateChanged(SERVER_BODY* pBody, int nOldState)
     {
         if (nOldState != 5)
         {
-            Game_OnGameServerUp(GetSingleton_CGame(), pBody->wID);
+            GetSingleton_CGame()->OnGameServerUp(pBody->wID);
             GetSingleton_CMap();
             CMap::SetGameServerOnline(pBody->wID, TRUE);
         }
     }
     else if (nOldState == 5)
     {
-        Game_OnGameServerDown(GetSingleton_CGame(), pBody->wID);
+        GetSingleton_CGame()->OnGameServerDown(pBody->wID);
         GetSingleton_CMap();
         CMap::SetGameServerOnline(pBody->wID, FALSE);
     }
@@ -336,8 +336,8 @@ void CMainProcess::OnEnterGameReq(CMsg* pMsg, DWORD dwRelayID, DWORD, CMassiveMs
 
 void CMainProcess::LogInvalidPosition(CGObjPC* pPC)
 {
-    if (pPC && GObjPC_GetCharID(pPC))
-        LogPrintf(0x2000000, "Char Login Failed(Invalid Pos): %s", GObjPC_GetName(pPC));
+    if (pPC && pPC->GetCharID())
+        LogPrintf(0x2000000, "Char Login Failed(Invalid Pos): %s", GObj_Cast(pPC)->GetCharName());
 }
 
 void CMainProcess::CheckLoginGameWorld(CGObjPC* pPC, BYTE byMode)
@@ -346,17 +346,17 @@ void CMainProcess::CheckLoginGameWorld(CGObjPC* pPC, BYTE byMode)
         return;
     CGameWorldMgr* pMgr = GetSingleton_CGameWorldMgr();
     GOBJ_POSITION pos;
-    CGameWorld* pWorld = pMgr->FindWorld(GObjPC_GetPosition(pPC, &pos)->wGameWorldID);
+    CGameWorld* pWorld = pMgr->FindWorld(GObj_Cast(pPC)->GetWorldID(&pos)->wGameWorldID);
     if (!pWorld)
     {
         ::BSAssertFail();
-        DWORD dwCharID = GObjPC_GetCharID(pPC);
-        DWORD dwJID = GObjPC_GetJID(pPC);
+        DWORD dwCharID = pPC->GetCharID();
+        DWORD dwJID = GObj_Cast(pPC)->GetJID();
         LogPrintf(0x2000001, "invalidate GameWorld ID = %s [JID:%d, CharID:%d]",
-                  GObjPC_GetName(pPC), dwJID, dwCharID);
+                  GObj_Cast(pPC)->GetCharName(), dwJID, dwCharID);
         return;
     }
-    if (pWorld->CheckEnter(pPC, GObjPC_GetPosition(pPC, &pos)->wRegionID) == 1)
+    if (pWorld->CheckEnter(pPC, GObj_Cast(pPC)->GetWorldID(&pos)->wRegionID) == 1)
         return;
     WORD wWorldID;
     GOBJ_ENTRY_POINT point;
@@ -396,10 +396,10 @@ WORD CMainProcess::EnterGame(CMsg* pMsg, LobbyEntry* pEntry)
         pPC->SetEnterGameValue(wValue);
         if (byMode == 1)
         {
-            CMsg* pBegin = GObjPC_AllocClientMsg(pPC, GS_MSG_CHAR_DATA_BEGIN);
+            CMsg* pBegin = pPC->AllocClientMsg(GS_MSG_CHAR_DATA_BEGIN);
             BYTE byOne = 1;
             pBegin->WriteBytes(&byOne, 1);
-            GObjPC_SendClientMsg(pPC, pBegin);
+            pPC->SendClientMsg(pBegin);
         }
         switch (byMode)
         {
@@ -417,10 +417,10 @@ WORD CMainProcess::EnterGame(CMsg* pMsg, LobbyEntry* pEntry)
             GOBJ_POSITION pos;
             if (byMode == 1
                 && GetSingleton_CGameWorldMgr()->IsSiegeWorld(
-                       GObjPC_GetPosition(pPC, &pos)->wGameWorldID)
+                       GObj_Cast(pPC)->GetWorldID(&pos)->wGameWorldID)
                 && GetSingleton_CSiegeFortressMgr()->IsSiegeRunning())
             {
-                WORD wGameWorldID = GObjPC_GetPosition(pPC, &pos)->wGameWorldID;
+                WORD wGameWorldID = GObj_Cast(pPC)->GetWorldID(&pos)->wGameWorldID;
                 GetSingleton_CGameWorldMgr()->OnLoginInSiegeWorld(wGameWorldID);
                 Vector3 vPos = { 0.0f, 0.0f, 0.0f };
                 DWORD dwRegion = 0;
@@ -645,9 +645,9 @@ void CMainProcess::OnRelayMsgToClient(CMsg* pMsg, DWORD, DWORD, CMassiveMsg*)
         pMsg->SkipRemaining();
         return;
     }
-    CMsg* pOut = GObjPC_AllocClientMsg(pPC, wOpcode);
+    CMsg* pOut = pPC->AllocClientMsg(wOpcode);
     pOut->CopyPayloadFrom(pMsg, 1);
-    GObjPC_SendClientMsg(pPC, pOut);
+    pPC->SendClientMsg(pOut);
 }
 
 // 0x3510 (shard manager): the open market request of the player.
