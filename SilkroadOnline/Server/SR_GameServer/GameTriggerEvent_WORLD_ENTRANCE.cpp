@@ -31,6 +31,27 @@ int CGameTriggerEventComposite::AddEvent(CGameTriggerEvent* pEvent)
     return 1;
 }
 
+// CGameTriggerEvent::vf01 (chunk 60)
+void CGameTriggerEvent::Clear()
+{
+    CGameTriggerCommon::Clear();
+    m_pTrigger = NULL;
+}
+
+// CGameTriggerEvent::vf05 (chunk 60): the second column of the row (Value) is the ID of its
+// _RefTriggerCommon row; the reference data is asserted.
+int CGameTriggerEvent::Init(const RefTriggerEvent* pRef, CGameTrigger* pTrigger)
+{
+    if (!pRef || !pTrigger)
+        return 0;
+    const RefTriggerCommon* pCommon = reinterpret_cast<CReferenceData*>(
+        GetSingleton_CGameReferenceData())->FindTriggerCommon(pRef->Value);
+    if (!CGameTriggerCommon::SetFromRef(pCommon))
+        return 0;
+    m_pTrigger = pTrigger;
+    return 1;
+}
+
 // sub_699BC0: the switch over TID2 / TID3 of the common row (asm; the low bytes of the
 // shorts).
 CGameTriggerEvent* CGameTriggerEvent::Create(const RefTriggerEvent* pRef, CGameTrigger* pTrigger)

@@ -343,6 +343,18 @@ void SkillTargetBlock_Init(BYTE* pBlock, DWORD dwSkillID, DWORD dwTargetID, BYTE
 }
 
 // ---------------------------------------------------------------------------------------------
+// Chunk 60: the pools of the parameter block and of four of its blocks. The dynamic initializers
+// (0x5AA860, 0x5ABEE0, 0x5AD060, 0x5AD2E0, 0x5AD560; read with rizin) construct each pool
+// without an init function, 500 per block, and name it (the atexit destructors follow each
+// initializer).
+CChunkAllocatorST<Skill::sSkillActorData> g_SkillActorDataPool(NULL, 0, 500, "sSkillActorData");
+CChunkAllocatorST<Skill::sStoneData> g_SkillStoneDataPool(NULL, 0, 500, "sStoneData");
+CChunkAllocatorST<Skill::sProtectionWallData> g_SkillProtectionWallDataPool(NULL, 0, 500,
+                                                                            "sProtectionWallData");
+CChunkAllocatorST<Skill::sBuffOnOffData> g_SkillBuffOnOffDataPool(NULL, 0, 500, "sBuffOnOffData");
+CChunkAllocatorST<Skill::sHawkAttackData> g_SkillHawkAttackDataPool(NULL, 0, 500,
+                                                                    "sHawkAttackData");
+
 // Chunk 59: the parameter block (Skill::sSkillActorData) and the Delete helpers of its blocks.
 
 // sub_5A9D10 (pointer in esi)

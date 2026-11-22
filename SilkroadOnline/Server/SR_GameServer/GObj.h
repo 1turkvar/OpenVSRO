@@ -202,39 +202,15 @@ inline DWORD GameWorld_MakeKey(DWORD dwWorldID, WORD wInstanceID)
     return MAKELONG((WORD)dwWorldID, wInstanceID);
 }
 
-// The instances of the game worlds (0xD6A9A8, getter sub_41D070; GameWorldExtern.h).
-class CGameWorldInstanceMgr;
+// The public instances of the game worlds (0xD6A9A8, getter sub_41D070): CPublicInstance /
+// CPublicInstanceWorldMgr, PublicInstance.h (chunk 60). The structure helpers of the gate of
+// Chin's tomb (sub_605B10 / sub_605C60) are CGObjStruct::AttachTeleportByCodeName /
+// DetachTeleportByCodeNameAlways (GObjStruct.h).
 
-class CGameWorldInstance;
-
-// sub_606C10 (manager in eax, key in ebx) / sub_606D80 (__stdcall, manager and key): the
-// instance of the world / instance key, NULL when there is none.
-CGameWorldInstance* GameWorldInstanceMgr_Find(CGameWorldInstanceMgr* pMgr, const DWORD* pdwKey);
-
-CGameWorldInstance* GameWorldInstanceMgr_FindByKey(CGameWorldInstanceMgr* pMgr, DWORD dwKey);
-
-// sub_606EE0 (manager in esi, instance in ax, key pushed): closes the instance.
-void GameWorldInstanceMgr_Close(CGameWorldInstanceMgr* pMgr, DWORD dwKey);
-
-// sub_6057B0 (__stdcall): links the two instances.
-void GameWorldInstance_Link(CGameWorldInstance* pFrom, CGameWorldInstance* pTo);
-
-// +0x2C of an instance: its object; slot 47 (+0xBC) takes the key of the instance. +0x34: the
-// DWORD the gate of Chin's tomb points to.
+// The object +0x2C of a public instance; slot 47 (+0xBC) takes the key of the instance.
 class CGameWorldInstanceObj;
 
-inline CGameWorldInstanceObj* GameWorldInstance_GetObj(CGameWorldInstance* pInstance)
-{
-    return *(CGameWorldInstanceObj**)((BYTE*)pInstance + 0x2C);
-}
-
 void GameWorldInstanceObj_Slot47(CGameWorldInstanceObj* pObj, const DWORD* pdwKey);
-
-// sub_605B10 (1, code name, description by value) / sub_605C60 (1, code name): the structure
-// of the code name is spawned (FALSE on failure) or removed.
-BOOL GameStructure_Create(DWORD dwOne, const std::string& strCodeName, GOBJ_SPAWN_INFO info);
-
-void GameStructure_Remove(DWORD dwOne, const std::string& strCodeName);
 // sub_5F8D40 (code name in ecx, gate pushed; world manager asserted by the caller): the teleport
 // of the gate.
 // CGameWorldMgr::CreateTeleport: GameWorldMgr.h.

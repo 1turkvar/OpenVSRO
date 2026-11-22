@@ -558,3 +558,5 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [GS-2350](GS-2350.md) | SR_GameServer siege | minor | A stone state whose add fails stays taken in its pool |
 | [GS-2351](GS-2351.md) | SR_GameServer siege | minor | Duplicate request / battle record rows leak at load |
 | [GS-2352](GS-2352.md) | SR_GameServer siege | minor | A stone state with 0 damage is treated as missing |
+| [GS-2390](GS-2390.md) | SR_GameServer battle arena | minor | Missing NPC data log passes a std::string object to %s |
+| [GS-2391](GS-2391.md) | SR_GameServer quest scripts | minor | The script folder loaders never close their find handle |

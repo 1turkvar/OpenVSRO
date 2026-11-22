@@ -102,6 +102,13 @@ C_ASSERT(sizeof(Plane) == 0x10);
 // caches, sub_9C00C0: x / z of its two corners).
 struct Point2D
 {
+    // sub_9B2B10 (__fastcall; the out-of-line copy lies in the MapLoader.obj range, chunk 61):
+    // both coordinates equal.
+    BOOL operator==(const Point2D& other) const
+    {
+        return x == other.x && z == other.z;
+    }
+
     float   x;              // +0
     float   z;              // +4
 };

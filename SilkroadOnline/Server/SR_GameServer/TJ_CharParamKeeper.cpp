@@ -283,6 +283,58 @@ int CTimedJobManager::AddJob(int nCategory, int nJobID, int nTimeToKeep, int nDa
 }
 
 // ---------------------------------------------------------------------------------------------
+// Chunk 60
+
+namespace
+{
+
+// 0xB04DAC (CP949: "Oops, there is an unknown TimedJob!!! [Job Category: %d]"; the string of
+// CTimedJobManagerForPet::CreateJob too).
+const char s_szUnknownTimedJob[] =
+    "\xBF\xC0\xC0\xD7 \xBE\xCB \xBC\xF6 \xBE\xF8\xB4\xC2 TimedJob \xC0\xCC \xC0\xD6\xB4\xD9"
+    "!!! [Job Category: %d]";
+
+}  // namespace
+
+// CTimedJobManager::vf01. The pools are reached through ICF jump thunks (0x650CD0 skill,
+// 0x651AD0 penalty, 0x654EE0 char param, 0x655750 world group, the others in the header).
+CTimedJob* CTimedJobManager::CreateJob(BYTE byCategory, int nJobID)
+{
+    switch (byCategory)
+    {
+    case 0:
+        if (!CTJ_SkillKeeper::CanEngage((DWORD)nJobID, m_pOwner))
+            return NULL;
+        return g_TJSkillKeeperPool.Alloc();
+    case 1:
+        return NULL;
+    case 2:
+        return g_TJPenaltyKeeperPool.Alloc();
+    case 3:
+    case 9:
+        return TJ_PremiumKeeper_PoolAlloc();
+    case 4:
+        return TJ_NoneSkillExpDateJob_PoolAlloc();
+    case 5:
+        return TJ_CompositeItemKeeper_PoolAlloc();
+    case 6:
+        return TJ_CoolTimeKeeper_PoolAlloc();
+    case 7:
+        return TJ_SpecialTradeKeeper_PoolAlloc();
+    case 10:
+        return g_TJCharParamKeeperPool.Alloc();
+    case 11:
+        return TJ_OpenMarketTicketKeeper_PoolAlloc();
+    case 12:
+        return g_TJEnterWorldGroupKeeperPool.Alloc();
+    default:
+        BSAssertFail();
+        LogPrintf(0x2000001, s_szUnknownTimedJob, byCategory);
+        return NULL;
+    }
+}
+
+// ---------------------------------------------------------------------------------------------
 // CTJ_CharParamKeeper
 
 namespace

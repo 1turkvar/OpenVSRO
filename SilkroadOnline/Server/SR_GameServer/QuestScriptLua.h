@@ -22,3 +22,8 @@ int LuaTerminateQuestMenu(lua_State* L);
 // reading, the same with ".sct" (returned whether it opens or not). The extension of the path
 // is dropped.
 std::string ScriptState_ResolveFileName(const char* pszFullPath);
+
+// sub_869B60 (__cdecl; QuestBase.cpp, chunk 60; the quest manager's script loading): every
+// "./Script/VIETNAM/*.sct" file is run in the quest scripts' state (CScriptState::DoFile); a
+// file that fails asserts and returns 0. 1 otherwise (also when no file is found).
+int QuestScript_LoadFiles();

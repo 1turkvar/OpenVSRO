@@ -88,16 +88,15 @@ int GObjChar_UseTeleport(CGObjChar* pChar, const BYTE* pRef, DWORD dwValue);
 // sub_6351F0 (manager in eax): a server cord closed.
 // CSiegeFortressMgr::OnServerClosed (SiegeFortress.h).
 // sub_62EDF0: CSiegeFortressMgr::HasActiveStruct (SiegeFortress.h).
-// The game world instance manager (0xD6A9A8, getter sub_41D070).
-class CGameWorldInstanceMgr;
+// The public instance world manager (0xD6A9A8, getter sub_41D070; PublicInstance.h). Its
+// sub_411CC0 (CPublicInstanceWorldMgr::Clear) clears the instances when the shard manager is
+// gone.
+class CPublicInstanceWorldMgr;
 
-extern CGameWorldInstanceMgr* g_pGameWorldInstanceMgr;     // 0xD6A9A8
+extern CPublicInstanceWorldMgr* g_pPublicInstanceWorldMgr;     // 0xD6A9A8
 
-GAME_SINGLETON_GETTER(CGameWorldInstanceMgr, GetSingleton_CGameWorldInstanceMgr,
-                      g_pGameWorldInstanceMgr)                                          // 0x41D070
-
-// sub_411CC0 (manager in eax): clears the instances (the shard manager is gone).
-void GameWorldInstanceMgr_Clear(CGameWorldInstanceMgr* pMgr);
+GAME_SINGLETON_GETTER(CPublicInstanceWorldMgr, GetSingleton_CPublicInstanceWorldMgr,
+                      g_pPublicInstanceWorldMgr)                                        // 0x41D070
 
 // sub_5BF150: CPartyManager::RejoinParty (Party.h).
 

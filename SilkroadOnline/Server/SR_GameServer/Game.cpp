@@ -39,6 +39,8 @@
 #include "ServerFramework/CertArch.h"
 #include "NavMesh_new/RegionManagerBody.h"
 #include "SR_GameServer/GObj.h"
+#include "SR_GameServer/GObjStruct.h"          // AttachTeleportByCodeName
+#include "SR_GameServer/PublicInstance.h"
 #include <math.h>
 #include <stdarg.h>
 #include "SR_GameServer/AsyncQuery_CharDataLoader.h"
@@ -1754,7 +1756,7 @@ void CGame::OnShardManagerClosed()
         ++it;
     }
     GetSingleton_CSiegeFortressMgr()->OnServerClosed();
-    GameWorldInstanceMgr_Clear(GetSingleton_CGameWorldInstanceMgr());
+    GetSingleton_CPublicInstanceWorldMgr()->Clear();
 }
 
 // sub_417B30 (__stdcall): the players of the agent server are disconnected. Slot 157 is called
@@ -2138,16 +2140,16 @@ void GameMsg_3C92_ChinsTombGate(CMsg* pMsg)
 
     if (byOpen == 1)
     {
-        if (!g_pGameWorldInstanceMgr)
+        if (!g_pPublicInstanceWorldMgr)
             BSAssertFail();
-        CGameWorldInstance* pInst5 = GameWorldInstanceMgr_Find(g_pGameWorldInstanceMgr, &dwKey5);
+        CPublicInstance* pInst5 = g_pPublicInstanceWorldMgr->Find(&dwKey5);
         if (!pInst5)
         {
             BSAssertFail();
             return;
         }
-        if (pInst5 != GameWorldInstanceMgr_FindByKey(GetSingleton_CGameWorldInstanceMgr(),
-                                                      dwKey5))
+        if (pInst5 != GetSingleton_CPublicInstanceWorldMgr()->BindWorldLayer(LOWORD(dwKey5),
+                                                                             HIWORD(dwKey5)))
             BSAssertFail();
 
         GOBJ_SPAWN_INFO info;
@@ -2156,47 +2158,49 @@ void GameMsg_3C92_ChinsTombGate(CMsg* pMsg)
             GamePoint_InitTarget(&aPoint[i]);
         info.x.nKind = GOBJ_SPAWN_NOT_IN_SET;
         aPoint[0].dw00 = 2;
-        aPoint[0].dw08 = *(const DWORD*)((const BYTE*)pInst5 + 0x34);
+        aPoint[0].dw08 = MAKELONG(pInst5->m_w34, pInst5->m_w36);
         aPoint[0].wRegionID = 0x8003;
         aPoint[0].x = -1335.0f;
         aPoint[0].y = -42.0f;
         aPoint[0].z = 642.0f;
         info.vecPoint.push_back(aPoint[0]);
 
-        BOOL bCreated = GameStructure_Create(1, std::string("STORE_TQ_SNAKEGATE"), info);
-        CGameWorldInstance* pInst6 = NULL;
-        if (!bCreated ||
-            (pInst6 = GameWorldInstanceMgr_Find(GetSingleton_CGameWorldInstanceMgr(), &dwKey6))
-                == NULL)
+        int nAttach = CGObjStruct::AttachTeleportByCodeName(1, std::string("STORE_TQ_SNAKEGATE"),
+                                                            info);
+        CPublicInstance* pInst6 = NULL;
+        if (!nAttach ||
+            (pInst6 = GetSingleton_CPublicInstanceWorldMgr()->Find(&dwKey6)) == NULL)
         {
             BSAssertFail();
             return;
         }
-        if (pInst6 != GameWorldInstanceMgr_FindByKey(GetSingleton_CGameWorldInstanceMgr(),
-                                                      dwKey6))
+        if (pInst6 != GetSingleton_CPublicInstanceWorldMgr()->BindWorldLayer(LOWORD(dwKey6),
+                                                                             HIWORD(dwKey6)))
             BSAssertFail();
-        GameWorldInstance_Link(pInst5, pInst6);
-        if (GameWorldInstance_GetObj(pInst5))
-            GameWorldInstanceObj_Slot47(GameWorldInstance_GetObj(pInst5), &dwKey5);
-        if (GameWorldInstance_GetObj(pInst6))
-            GameWorldInstanceObj_Slot47(GameWorldInstance_GetObj(pInst6), &dwKey6);
+        pInst5->LinkFloor6(pInst6);
+        if (pInst5->m_pWorldObj)
+            GameWorldInstanceObj_Slot47(pInst5->m_pWorldObj, &dwKey5);
+        if (pInst6->m_pWorldObj)
+            GameWorldInstanceObj_Slot47(pInst6->m_pWorldObj, &dwKey6);
         LogPrintf(0, "Chin's tomb gate is now opened!!");
         WORD wNotice = 0xC10;
         pOut->WriteBytes(&wNotice, 2);
     }
     else
     {
-        if (!g_pGameWorldInstanceMgr)
+        if (!g_pPublicInstanceWorldMgr)
             BSAssertFail();
-        if (GameWorldInstanceMgr_Find(g_pGameWorldInstanceMgr, &dwKey5))
+        if (g_pPublicInstanceWorldMgr->Find(&dwKey5))
         {
-            GameStructure_Remove(1, std::string("STORE_TQ_SNAKEGATE"));
-            GameWorldInstanceMgr_Close(GetSingleton_CGameWorldInstanceMgr(), dwKey5);
+            CGObjStruct::DetachTeleportByCodeNameAlways(1, std::string("STORE_TQ_SNAKEGATE"));
+            GetSingleton_CPublicInstanceWorldMgr()->UnbindWorldLayer(LOWORD(dwKey5),
+                                                                     HIWORD(dwKey5));
         }
-        if (!g_pGameWorldInstanceMgr)
+        if (!g_pPublicInstanceWorldMgr)
             BSAssertFail();
-        if (GameWorldInstanceMgr_Find(g_pGameWorldInstanceMgr, &dwKey6))
-            GameWorldInstanceMgr_Close(GetSingleton_CGameWorldInstanceMgr(), dwKey6);
+        if (g_pPublicInstanceWorldMgr->Find(&dwKey6))
+            GetSingleton_CPublicInstanceWorldMgr()->UnbindWorldLayer(LOWORD(dwKey6),
+                                                                     HIWORD(dwKey6));
         WORD wNotice = 0xC11;
         pOut->WriteBytes(&wNotice, 2);
         LogPrintf(0, "Chin's tomb gate is now closed!!");
@@ -2334,18 +2338,17 @@ void GameMsg_BCE6_TempleTeleport(CMsg* pMsg)
             BSAssertFail();
             return;
         }
-        CGameWorldInstance* pTarget = GameWorldInstanceMgr_Find(
-            GetSingleton_CGameWorldInstanceMgr(), &dwTargetKey);
+        CPublicInstance* pTarget = GetSingleton_CPublicInstanceWorldMgr()->Find(&dwTargetKey);
         if (!pTarget)
         {
             BSAssertFail();
             return;
         }
-        if (GameWorldInstance_GetObj(pTarget))
+        if (pTarget->m_pWorldObj)
         {
             GetSingleton_CGameWorldMgr()->CreateTeleport("INS_TEMPLE_SETH_TELEPORT", &aGate[0]);
             GetSingleton_CGameWorldMgr()->CreateTeleport("INS_TEMPLE_TELEPORT", &aGate[1]);
-            GameWorldInstanceObj_Slot47(GameWorldInstance_GetObj(pTarget), &dwTargetKey);
+            GameWorldInstanceObj_Slot47(pTarget->m_pWorldObj, &dwTargetKey);
         }
     }
     else if (byType == 5)

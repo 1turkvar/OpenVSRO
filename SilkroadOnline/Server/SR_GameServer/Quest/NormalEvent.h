@@ -286,6 +286,11 @@ C_ASSERT(sizeof(CNormalEvent) == 0x8E4);
 // sub_915470).
 extern Quest::CGameServer* g_pEventGameServer;
 
+// sub_930820 (__cdecl; chunk 60): every "./Script/VIETNAM/*.sct" file is run in the event
+// scripts' state 0xD67548 (CScriptState::DoFile); a file that fails asserts and returns 0. 1
+// otherwise. The same code as QuestScript_LoadFiles (sub_869B60).
+int EventScript_LoadFiles();
+
 // 0xD6D580: the 1 KB text of RaiseEvent's "UNHANDLED QUEST EVENT" message.
 extern char g_szQuestDebugText[0x400];
 

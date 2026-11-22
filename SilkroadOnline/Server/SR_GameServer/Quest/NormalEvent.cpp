@@ -13,6 +13,7 @@
 #include "SR_GameServer/GObjPC.h"
 #include "SR_GameServer/QuestGameServer.h"
 #include "BSLib/thread/ScriptState.h"             // g_EventScriptState
+#include <string>
 
 #include <math.h>
 #include "EngineCommon/EngineMath.h"                // RegionID::Normalize
@@ -779,4 +780,38 @@ bool EventScript_RegisterFunctions()
                                               s_aEventScriptFunction[i].pszName);
     }
     return bResult;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Chunk 60
+
+// sub_930820. BUG(GS-2391): the find handle is never closed (see QuestScript_LoadFiles).
+int EventScript_LoadFiles()
+{
+    std::string strPath;
+    strPath.assign("./Script/VIETNAM/", 0x11);
+    strPath.append("*.sct", 5);
+    WIN32_FIND_DATAA findData;
+    HANDLE hFind = FindFirstFileA(strPath.c_str(), &findData);
+    if (hFind != INVALID_HANDLE_VALUE)
+    {
+        strPath.assign("./Script/VIETNAM/", 0x11);
+        strPath.append(findData.cFileName, strlen(findData.cFileName));
+        if (!g_EventScriptState.DoFile(strPath.c_str()))
+        {
+            BSAssertFail();
+            return 0;
+        }
+        while (FindNextFileA(hFind, &findData))
+        {
+            strPath.assign("./Script/VIETNAM/", 0x11);
+            strPath.append(findData.cFileName, strlen(findData.cFileName));
+            if (!g_EventScriptState.DoFile(strPath.c_str()))
+            {
+                BSAssertFail();
+                return 0;
+            }
+        }
+    }
+    return 1;
 }

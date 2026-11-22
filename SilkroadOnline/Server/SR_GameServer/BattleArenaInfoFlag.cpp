@@ -31,6 +31,18 @@
 #include "ServerCommon/ReferenceData.h"         // RefSetItemGroup, RefMagicOptGroupRow
 #include "SR_GameServer/GItem.h"
 #include "SR_GameServer/InstanceItem.h"
+#include "EngineCommon/EngineMath.h"
+#include "NavMesh_new/RegionID.h"
+#include "NavMesh_new/RegionManagerBody.h"      // g_pRegionManager slots 11 / 12
+#include "ServerCommon/RefRecords.h"            // RefSkill
+#include "SR_GameServer/CmdSrcNet.h"            // CCmdSource
+#include "SR_GameServer/EventArg.h"             // CGameWorldMgr::FindWorld / SpawnMonster
+#include "SR_GameServer/EventHandlers.h"        // GameReferenceData_FindAA4ByName
+#include "SR_GameServer/GameAI.h"               // CGameAI::FindForRef
+#include "SR_GameServer/GameExtern.h"           // GameReferenceData_FindObjByCodeName
+#include "SR_GameServer/GameWorldExtern.h"      // GameWorld_FindRegion, g_pRegionManager
+#include "SR_GameServer/GItemMonsterCapsule.h"  // GameReferenceData_FindSkillByCodeName
+#include "SR_GameServer/GObjMoverByCmd.h"       // GOBJ_MOVE_INFO, MoveInfo_Write
 
 namespace
 {
@@ -62,6 +74,647 @@ DWORD ArenaJID(CGObjChar* pChar)
 }
 
 }  // namespace
+
+// ---------------------------------------------------------------------------------------------
+// CBattleArenaInfoFlag (chunk 60)
+
+namespace
+{
+
+// The kinds of the 0x34D2 messages of the flag arena (after the 0xFF).
+const BYTE FLAG_NOTIFY_TAKEN_OWN    = 0x80;     // + the carrier's name
+const BYTE FLAG_NOTIFY_TAKEN_OTHER  = 0x81;
+const BYTE FLAG_NOTIFY_CAPTURE      = 0x82;
+const BYTE FLAG_NOTIFY_DELIVERED    = 0x84;     // + team, name
+const BYTE FLAG_NOTIFY_FLAP_BUSY    = 0x85;
+const BYTE FLAG_NOTIFY_POLE_BUSY    = 0x86;
+const BYTE FLAG_NOTIFY_BLOCKED      = 0x87;
+const BYTE FLAG_NOTIFY_SCORE        = 0x88;     // + red, blue score
+
+// BattleArena_SendNotify's value for a carrier at a flap / a second flag.
+const BYTE FLAG_NOTIFY_HAS_FLAG     = 0x89;
+
+const DWORD FLAG_KIND_FLAP = 1;
+const DWORD FLAG_KIND_POLE = 2;
+
+// 0x34D2 {0xFF, byKind} to the player.
+void SendFlagNotify(CGObj* pPC, BYTE byKind)
+{
+    CMsg* pMsg = pPC->AllocMsgForPeer(MSG_BATTLE_ARENA_NOTIFY);
+    BYTE byFF = 0xFF;
+    pMsg->WriteBytes(&byFF, 1);
+    pMsg->WriteBytes(&byKind, 1);
+    pPC->SendMsgToPeer(pMsg);
+}
+
+// CompareStringA(0x400, 0x10001) of the code name with the name (the inline test of
+// sub_664A00 / vf06).
+bool IsCodeName(const char* pszCodeName, const char* pszName)
+{
+    int nNameLen = lstrlenA(pszName);
+    int nCodeLen = lstrlenA(pszCodeName);
+    return CompareStringA(0x400, 0x10001, pszCodeName, nCodeLen, pszName, nNameLen) ==
+           CSTR_EQUAL;
+}
+
+inline CGObjChar* AsChar(CGObj* pObj)
+{
+    return static_cast<CGObjChar*>(pObj);
+}
+
+inline CGObjPC* AsPC(CGObj* pObj)
+{
+    return static_cast<CGObjPC*>(pObj);
+}
+
+}  // namespace
+
+// 0x664150
+CBattleArenaInfoFlag::~CBattleArenaInfoFlag()
+{
+}
+
+// CBattleArenaInfoFlag::vf01. The NPC data record is read for its region and short position;
+// the place has no cell (SpawnArenaMonster resolves it).
+// BUG(GS-2390): "No NPC Data in Battle Arena %s!!" gets the 28-byte std::string object of the
+// world's code name by value as its vararg; %s takes its first DWORD (the allocator / buffer
+// bytes) as the pointer. The rewrite passes that DWORD.
+void CBattleArenaInfoFlag::Initialize()
+{
+    m_dwScoreTick = 0;
+    m_bScorePending = 0;
+    m_wBlueScore = 0;
+    m_wRedScore = 0;
+    m_pFlagSkill = GameReferenceData_FindSkillByCodeName(
+        GetSingleton_CGameReferenceData(), std::string("SKILL_BATTLE_ARENA_FLAG_GET_01", 30));
+    if (!m_pFlagSkill)
+        BSAssertFail();
+    GetSingleton_CBattleArenaManager();
+    WORD* pwWorld = &m_w2C;
+    if (!BattleArena_HasGameWorld(*pwWorld))
+        return;
+    const BYTE* pRefWorld = (const BYTE*)GetGameWorldID();
+    if (!pRefWorld)
+    {
+        LogPrintf(0x2000000, "Invalid RefGameWorld in Battle Arena %d!!", *pwWorld);
+        BSAssertFail();
+    }
+    GameReferenceData_GetParamFloat("BATTLE_ARENA_REWARD_WIN", GetSingleton_CGameReferenceData(),
+                                    pRefWorld + 0x34, &m_afRate[0]);
+    GameReferenceData_GetParamFloat("BATTLE_ARENA_REWARD_LOSE", GetSingleton_CGameReferenceData(),
+                                    pRefWorld + 0x34, &m_afRate[1]);
+    GameReferenceData_GetParamFloat("BATTLE_ARENA_REWARD_DRAW", GetSingleton_CGameReferenceData(),
+                                    pRefWorld + 0x34, &m_afRate[2]);
+    int nDropRate;
+    GameReferenceData_GetParamInt("BATTLE_ARENA_TICKET_DROP_RATE",
+                                  GetSingleton_CGameReferenceData(), pRefWorld + 0x34, &nDropRate);
+    m_byTicketDropRate = (BYTE)nDropRate;
+    const std::vector<SBattleArenaNPCData>* pNPCs =
+        (const std::vector<SBattleArenaNPCData>*)GameReferenceData_FindAA4ByName(
+            GetSingleton_CGameReferenceData(), *(const std::string*)(pRefWorld + 4));
+    if (!pNPCs)
+    {
+        LogPrintf(0x2000000, "No NPC Data in Battle Arena %s!!", *(const DWORD*)(pRefWorld + 4));
+        BSAssertFail();
+    }
+    for (std::vector<SBattleArenaNPCData>::const_iterator it = pNPCs->begin();
+         it != pNPCs->end(); ++it)
+    {
+        GOBJ_PLACE place;
+        place.dw00 = 0;
+        place.dw04 = 0;
+        place.wRegionID = it->m_wRegion;
+        place.x = (float)it->m_sX;
+        place.y = (float)it->m_sY;
+        place.z = (float)it->m_sZ;
+        GetSingleton_CBattleArenaManager();
+        CGObj* pFlag = CBattleArenaManager::SpawnArenaMonster(it->m_strCodeName.c_str(), &place,
+                                                              pwWorld, 0.0f, 0xFF);
+        if (pFlag)
+            RegisterFlag(pFlag);
+    }
+}
+
+// sub_6647E0. The team map is walked (not the member list); the carrier's tick is taken
+// before the insert.
+BYTE CBattleArenaInfoFlag::PickUpFlag(DWORD dwJID)
+{
+    CGObjPC* pCarrier = CGame::FindPCByJID(dwJID);
+    if (!pCarrier)
+        return 0;
+    BYTE byTeam = GetTeam(dwJID);
+    if (byTeam == 0xFF)
+    {
+        BSAssertFail();
+        return 0;
+    }
+    if (m_pFlagSkill &&
+        !pCarrier->m_SkillBlock.UseSkill(reinterpret_cast<const CSkillData*>(m_pFlagSkill), 0, 0))
+    {
+        LogPrintf(0x2000001, "EngageBuffSkill Failed (%s)", m_pFlagSkill->Basic_Code.c_str());
+        BSAssertFail();
+        return 0;
+    }
+    CGObj* pCarrierObj = GObj_Cast(pCarrier);
+    BYTE byBodyMode = pCarrierObj->GetBodyMode();
+    if (byBodyMode == 4 || pCarrierObj->GetBodyMode() == 7 || pCarrierObj->GetBodyMode() == 6)
+        pCarrierObj->SetBodyMode(0, 0xFF, 0.0f, 0);
+    m_mapCarrier.insert(std::map<DWORD, DWORD>::value_type(dwJID, GetTickCount()));
+    for (std::map<DWORD, BYTE>::iterator it = m_mapTeamByJID.begin(); it != m_mapTeamByJID.end();
+         ++it)
+    {
+        CGObjPC* pPC = CGame::FindPCByJID(it->first);
+        if (!pPC)
+            continue;
+        CGObj* pObj = GObj_Cast(pPC);
+        CMsg* pMsg = pObj->AllocMsgForPeer(MSG_BATTLE_ARENA_NOTIFY);
+        BYTE byFF = 0xFF;
+        pMsg->WriteBytes(&byFF, 1);
+        if (it->second == byTeam)
+        {
+            BYTE byKind = FLAG_NOTIFY_TAKEN_OWN;
+            pMsg->WriteBytes(&byKind, 1);
+            *pMsg << GetMemberName(pCarrierObj);
+        }
+        else
+        {
+            BYTE byKind = FLAG_NOTIFY_TAKEN_OTHER;
+            pMsg->WriteBytes(&byKind, 1);
+        }
+        pObj->SendMsgToPeer(pMsg);
+    }
+    ((CGObjChar*)pCarrier)->SetAsyncQueryPending(0);
+    return 1;
+}
+
+// sub_664A00. The first four names are compared with CompareStringA, the last two with
+// Util_StrCmpNoCase.
+void CBattleArenaInfoFlag::RegisterFlag(CGObj* pObj)
+{
+    DWORD dwKind;
+    DWORD dwTeam;
+    if (IsCodeName(pObj->GetCodeName(), "NPC_BATTLE_ARENA_FLAGWAR_FLAP_FLAGPOLE_WHITE"))
+    {
+        dwKind = FLAG_KIND_FLAP;
+        dwTeam = 2;
+    }
+    else if (IsCodeName(pObj->GetCodeName(), "NPC_BATTLE_ARENA_FLAGWAR_FLAP_FLAGPOLE_RED"))
+    {
+        dwKind = FLAG_KIND_FLAP;
+        dwTeam = 0;
+    }
+    else if (IsCodeName(pObj->GetCodeName(), "NPC_BATTLE_ARENA_FLAGWAR_FLAP_FLAGPOLE_BLUE"))
+    {
+        dwKind = FLAG_KIND_FLAP;
+        dwTeam = 1;
+    }
+    else if (IsCodeName(pObj->GetCodeName(), "NPC_BATTLE_ARENA_FLAGWAR_FLAGPOLE_WHITE"))
+    {
+        dwKind = FLAG_KIND_POLE;
+        dwTeam = 2;
+    }
+    else if (Util_StrCmpNoCase(pObj->GetCodeName(), "NPC_BATTLE_ARENA_FLAGWAR_FLAGPOLE_RED") == 0)
+    {
+        dwKind = FLAG_KIND_POLE;
+        dwTeam = 0;
+    }
+    else if (Util_StrCmpNoCase(pObj->GetCodeName(), "NPC_BATTLE_ARENA_FLAGWAR_FLAGPOLE_BLUE") == 0)
+    {
+        dwKind = FLAG_KIND_POLE;
+        dwTeam = 1;
+    }
+    else
+    {
+        return;
+    }
+    FLAG_ENTRY entry;
+    entry.dwTeam = dwTeam;
+    entry.dwCaptureTick = 0;
+    entry.dwKind = dwKind;
+    entry.dwCaptureJID = 0;
+    m_mapFlag.insert(FlagMap::value_type(pObj, entry));
+}
+
+// sub_664D60. The direction is from the flag to the player (GetOffsetXZ with the flag's
+// region first), normalized; the destination is cast to int per axis. The message goes through
+// the player's command source; a refused one is skipped and released.
+int CBattleArenaInfoFlag::PullToFlag(CGObj* pPC, CGObj* pFlag, float fRange)
+{
+    if (pPC->IsInRange(pFlag, fRange + 5.0f))
+        return 1;
+    Vector3 vPC = pPC->GetPlace().pos;
+    Vector3 vFlag = pFlag->GetPlace().pos;
+    WORD wPCRegion;
+    const WORD* pwPCRegion = pPC->GetRegionID(&wPCRegion);
+    WORD wFlagRegion;
+    const WORD* pwFlagRegion = pFlag->GetRegionID(&wFlagRegion);
+    Vector3 vDir;
+    RegionID::GetOffsetXZ(&vDir, &vFlag, &vPC, pwFlagRegion, pwPCRegion);
+    vDir.Normalize();
+    GOBJ_MOVE_INFO move;
+    move.byType = 1;
+    move.bySpeedMode = 1;
+    WORD wRegion;
+    move.wRegionID = *pFlag->GetRegionID(&wRegion);
+    Vector3 vBase = pFlag->GetPlace().pos;
+    move.x = (int)(vDir.x * fRange + vBase.x);
+    move.y = (int)(vBase.y + vDir.y * fRange);
+    move.z = (int)(vBase.z + fRange * vDir.z);
+    CCmdSource* pSource = AsChar(pPC)->m_pCmdSource;
+    CMsg* pMsg = pSource->AllocCmdMsg(0x7021);
+    MoveInfo_Write(&move, pMsg, FALSE);
+    if (!AsChar(pPC)->m_pCmdSource->PushCmd(pMsg))
+    {
+        pMsg->SkipRemaining();
+        AsChar(pPC)->m_pCmdSource->ReleaseCmdMsg(pMsg);
+    }
+    return 0;
+}
+
+// sub_6652A0. The flag skill is asserted, not tested.
+void CBattleArenaInfoFlag::DeliverFlag(CGObj* pPC)
+{
+    if (!m_pFlagSkill)
+        BSAssertFail();
+    AsChar(pPC)->m_SkillBlock.EndBuff(m_pFlagSkill->ID);
+    AsChar(pPC)->SetAsyncQueryPending(0);
+    std::map<DWORD, DWORD>::iterator itCarrier = m_mapCarrier.find(pPC->GetJID());
+    if (itCarrier == m_mapCarrier.end())
+    {
+        BSAssertFail();
+        return;
+    }
+    m_mapCarrier.erase(itCarrier);
+    for (std::list<DWORD>::iterator it = m_listMember.begin(); it != m_listMember.end(); ++it)
+    {
+        CGObjPC* pMember = CGame::FindPCByJID(*it);
+        if (!pMember)
+            continue;
+        CGObj* pObj = GObj_Cast(pMember);
+        CMsg* pMsg = pObj->AllocMsgForPeer(MSG_BATTLE_ARENA_NOTIFY);
+        BYTE byTeam = GetTeam(pPC->GetJID());
+        BYTE byKind = FLAG_NOTIFY_DELIVERED;
+        BYTE byFF = 0xFF;
+        pMsg->WriteBytes(&byFF, 1);
+        pMsg->WriteBytes(&byKind, 1);
+        pMsg->WriteBytes(&byTeam, 1);
+        *pMsg << GetMemberName(pPC);
+        pObj->SendMsgToPeer(pMsg);
+    }
+}
+
+// sub_6654C0 (byte_AE07FC: "")
+const char* CBattleArenaInfoFlag::GetFlagCodeName(DWORD dwTeam, DWORD dwKind)
+{
+    if (dwKind == FLAG_KIND_FLAP)
+    {
+        switch (dwTeam)
+        {
+        case 0:
+            return "NPC_BATTLE_ARENA_FLAGWAR_FLAP_FLAGPOLE_RED";
+        case 1:
+            return "NPC_BATTLE_ARENA_FLAGWAR_FLAP_FLAGPOLE_BLUE";
+        case 2:
+            return "NPC_BATTLE_ARENA_FLAGWAR_FLAP_FLAGPOLE_WHITE";
+        }
+        return "";
+    }
+    if (dwKind != FLAG_KIND_POLE)
+        return "";
+    if (dwTeam == 0)
+        return "NPC_BATTLE_ARENA_FLAGWAR_FLAGPOLE_RED";
+    if (dwTeam == 1)
+        return "NPC_BATTLE_ARENA_FLAGWAR_FLAGPOLE_BLUE";
+    if (dwTeam == 2)
+        return "NPC_BATTLE_ARENA_FLAGWAR_FLAGPOLE_WHITE";
+    return "";
+}
+
+// sub_6658F0
+BYTE* CBattleArenaInfoFlag::CountFlaps(BYTE* pbyRed, BYTE* pbyBlue)
+{
+    BYTE byBlue = 0;
+    BYTE byRed = 0;
+    for (FlagMap::iterator it = m_mapFlag.begin(); it != m_mapFlag.end(); ++it)
+    {
+        if (it->second.dwKind != FLAG_KIND_FLAP)
+            continue;
+        if (it->second.dwTeam == 0)
+            ++byRed;
+        else if (it->second.dwTeam == 1)
+            ++byBlue;
+    }
+    *pbyBlue = byBlue;
+    *pbyRed = byRed;
+    return pbyBlue;
+}
+
+// sub_665990
+void CBattleArenaInfoFlag::SendScore()
+{
+    BYTE byRed;
+    BYTE byBlue;
+    CountFlaps(&byRed, &byBlue);
+    DWORD dwRedScore = m_wRedScore + 1000 * byRed;
+    DWORD dwBlueScore = m_wBlueScore + 1000 * byBlue;
+    for (std::list<DWORD>::iterator it = m_listMember.begin(); it != m_listMember.end(); ++it)
+    {
+        CGObjPC* pMember = CGame::FindPCByJID(*it);
+        if (!pMember)
+            continue;
+        CGObj* pObj = GObj_Cast(pMember);
+        CMsg* pMsg = pObj->AllocMsgForPeer(MSG_BATTLE_ARENA_NOTIFY);
+        BYTE byFF = 0xFF;
+        BYTE byKind = FLAG_NOTIFY_SCORE;
+        pMsg->WriteBytes(&byFF, 1);
+        pMsg->WriteBytes(&byKind, 1);
+        pMsg->WriteBytes(&dwRedScore, 4);
+        pMsg->WriteBytes(&dwBlueScore, 4);
+        pObj->SendMsgToPeer(pMsg);
+    }
+}
+
+// CBattleArenaInfoFlag::vf03
+int CBattleArenaInfoFlag::GetWinner()
+{
+    BYTE byRed;
+    BYTE byBlue;
+    CountFlaps(&byRed, &byBlue);
+    DWORD dwRed = m_wRedScore + 1000 * byRed;
+    DWORD dwBlue = m_wBlueScore + 1000 * byBlue;
+    if (dwRed > dwBlue)
+        return 0;
+    return 2 - (dwRed < dwBlue ? 1 : 0);
+}
+
+// sub_665430: the manager is asserted, the spawn gets the old object's place, radius 0 and
+// flags 0xFF.
+CGObj* CBattleArenaInfoFlag::RespawnFlag(const FLAG_ENTRY* pEntry, CGObj* pOld)
+{
+    DWORD dwKind = (pEntry->dwKind == FLAG_KIND_FLAP) ? FLAG_KIND_POLE : FLAG_KIND_FLAP;
+    GetSingleton_CBattleArenaManager();
+    CGObj* pNew = CBattleArenaManager::SpawnArenaMonster(GetFlagCodeName(pEntry->dwTeam, dwKind),
+                                                         &pOld->GetPlace(), &m_w2C, 0.0f, 0xFF);
+    pOld->SetLifeState(3, 0xFF, 0.0f);
+    return pNew;
+}
+
+// sub_664600
+void CBattleArenaInfoFlag::OnTouchDroppedFlag(CGObj* pPC, CGObj* pFlag)
+{
+    if (!pPC || !pFlag)
+        return;
+    if (!pPC->IsPC() || !pFlag->IsNPC())
+        return;
+    if (m_mapCarrier.find(pPC->GetJID()) != m_mapCarrier.end())
+    {
+        GetSingleton_CBattleArenaManager();
+        BattleArena_SendNotify(pPC, FLAG_NOTIFY_HAS_FLAG);
+        return;
+    }
+    GOBJ_PLACE place = pPC->GetPlace();
+    if (g_pRegionManager->ResolveMove(1, 1, &pFlag->GetPlace(), &place, NULL, NULL) == 1)
+    {
+        SendFlagNotify(pPC, FLAG_NOTIFY_BLOCKED);
+        return;
+    }
+    std::list<CGObj*>::iterator it = m_listDropped.begin();
+    while (it != m_listDropped.end() && *it != pFlag)
+        ++it;
+    if (it == m_listDropped.end() || !PullToFlag(pPC, pFlag, 10.0f))
+        return;
+    GetSingleton_CBattleArenaManager();
+    CBattleArenaManager::StopPCActions(AsPC(pPC));
+    if (PickUpFlag(pPC->GetJID()))
+    {
+        m_listDropped.erase(it);
+        pFlag->SetLifeState(3, 0xFF, 0.0f);
+    }
+}
+
+// sub_664F10
+void CBattleArenaInfoFlag::BeginCapture(FLAG_ENTRY* pEntry, CGObj* pPC)
+{
+    SendFlagNotify(pPC, FLAG_NOTIFY_CAPTURE);
+    pEntry->dwCaptureTick = GetTickCount() + 5000;
+    pEntry->dwCaptureJID = pPC->GetJID();
+    AsChar(pPC)->SetAsyncQueryPending(1);
+    GetSingleton_CBattleArenaManager();
+    CBattleArenaManager::StopPCActions(AsPC(pPC));
+}
+
+// sub_664B90
+void CBattleArenaInfoFlag::TouchFlap(FLAG_ENTRY* pEntry, CGObj* pPC, CGObj* pFlag)
+{
+    if (!pPC || !pFlag)
+    {
+        BSAssertFail();
+        return;
+    }
+    if (!pPC->IsPC() || pEntry->dwKind != FLAG_KIND_FLAP)
+        return;
+    if (pEntry->dwTeam == GetTeam(pPC->GetJID()))
+        return;
+    if (pEntry->dwCaptureTick)
+        SendFlagNotify(pPC, FLAG_NOTIFY_FLAP_BUSY);
+    else if (PullToFlag(pPC, pFlag, 10.0f))
+        BeginCapture(pEntry, pPC);
+}
+
+// sub_664C70
+void CBattleArenaInfoFlag::TouchPole(FLAG_ENTRY* pEntry, CGObj* pPC, CGObj* pFlag)
+{
+    if (!pPC || !pFlag)
+    {
+        BSAssertFail();
+        return;
+    }
+    if (!pPC->IsPC())
+        return;
+    if (pEntry->dwKind != FLAG_KIND_POLE)
+    {
+        GetSingleton_CBattleArenaManager();
+        BattleArena_SendNotify(pPC, FLAG_NOTIFY_HAS_FLAG);
+        return;
+    }
+    if (pEntry->dwTeam != GetTeam(pPC->GetJID()))
+        return;
+    if (pEntry->dwCaptureTick)
+        SendFlagNotify(pPC, FLAG_NOTIFY_POLE_BUSY);
+    else if (PullToFlag(pPC, pFlag, 10.0f))
+        BeginCapture(pEntry, pPC);
+}
+
+// CBattleArenaInfoFlag::vf06
+void CBattleArenaInfoFlag::Slot06(CGObj* pObj1, CGObj* pObj2)
+{
+    if (pObj1->GetBodyMode() == 2)
+        return;
+    const char* pszName = pObj2->GetCodeName();
+    int nLen1 = lstrlenA("NPC_BATTLE_ARENA_FLAGWAR_FLAG");
+    int nLen2 = lstrlenA(pszName);
+    if (CompareStringA(0x400, 0x10001, pszName, nLen2, "NPC_BATTLE_ARENA_FLAGWAR_FLAG", nLen1) ==
+        CSTR_EQUAL)
+    {
+        OnTouchDroppedFlag(pObj1, pObj2);
+        return;
+    }
+    FlagMap::iterator it = m_mapFlag.find(pObj2);
+    if (it == m_mapFlag.end())
+        return;
+    FLAG_ENTRY* pEntry = &it->second;
+    if (m_mapCarrier.find(pObj1->GetJID()) == m_mapCarrier.end())
+        TouchFlap(pEntry, pObj1, pObj2);
+    else
+        TouchPole(pEntry, pObj1, pObj2);
+}
+
+// sub_665030. The new objects are collected in a vector of their own and registered after the
+// walk; an erased entry continues with the node after it.
+int CBattleArenaInfoFlag::UpdateCaptures()
+{
+    std::vector<CGObj*> vecNew;
+    FlagMap::iterator it = m_mapFlag.begin();
+    while (it != m_mapFlag.end())
+    {
+        FLAG_ENTRY& entry = it->second;
+        if (entry.dwCaptureTick && entry.dwCaptureTick <= GetTickCount())
+        {
+            CGObjPC* pPC = CGame::FindPCByJID(entry.dwCaptureJID);
+            CGObj* pOld = it->first;
+            if (pPC)
+            {
+                GetSingleton_CBattleArenaManager();
+                CBattleArenaManager::StopPCActions(pPC);
+                if (entry.dwKind == FLAG_KIND_FLAP)
+                    PickUpFlag(GObj_Cast(pPC)->GetJID());
+                else if (entry.dwKind == FLAG_KIND_POLE)
+                    DeliverFlag(GObj_Cast(pPC));
+                else
+                    BSAssertFail();
+                CGObj* pNew = RespawnFlag(&entry, pOld);
+                if (pNew)
+                {
+                    vecNew.push_back(pNew);
+                    it = m_mapFlag.erase(it);
+                    continue;
+                }
+                BSAssertFail();
+            }
+            else
+            {
+                entry.dwCaptureTick = 0;
+                entry.dwCaptureJID = 0;
+            }
+        }
+        ++it;
+    }
+    for (std::vector<CGObj*>::iterator itNew = vecNew.begin(); itNew != vecNew.end(); ++itNew)
+        RegisterFlag(*itNew);
+    if (!vecNew.empty())
+    {
+        DWORD dwTick = GetTickCount();
+        if (dwTick - m_dwScoreTick <= 3000)
+        {
+            m_bScorePending = 1;
+        }
+        else
+        {
+            SendScore();
+            m_dwScoreTick = dwTick;
+        }
+    }
+    return 0;
+}
+
+// sub_665810: only the first capture of the player.
+void CBattleArenaInfoFlag::CancelCapture(CGObj* pPC)
+{
+    if (!pPC)
+        return;
+    for (FlagMap::iterator it = m_mapFlag.begin(); it != m_mapFlag.end(); ++it)
+    {
+        if (it->second.dwCaptureJID == pPC->GetJID())
+        {
+            it->second.dwCaptureJID = 0;
+            it->second.dwCaptureTick = 0;
+            break;
+        }
+    }
+    AsChar(pPC)->SetAsyncQueryPending(0);
+    GetSingleton_CBattleArenaManager();
+    CBattleArenaManager::StopPCActions(AsPC(pPC));
+}
+
+// CBattleArenaInfoFlag::vf02: only the first entry with a capturing player.
+void CBattleArenaInfoFlag::FlushScore()
+{
+    if (m_bScorePending)
+    {
+        SendScore();
+        m_dwScoreTick = GetTickCount();
+        m_bScorePending = 0;
+    }
+    for (FlagMap::iterator it = m_mapFlag.begin(); it != m_mapFlag.end(); ++it)
+    {
+        if (!it->second.dwCaptureJID)
+            continue;
+        CGObjPC* pPC = CGame::FindPCByJID(it->second.dwCaptureJID);
+        if (pPC)
+        {
+            ((CGObjChar*)pPC)->SetAsyncQueryPending(0);
+            GetSingleton_CBattleArenaManager();
+            CBattleArenaManager::StopPCActions(pPC);
+        }
+        it->second.dwCaptureJID = 0;
+        it->second.dwCaptureTick = 0;
+        return;
+    }
+}
+
+// sub_669A00. The code name string is built only for the lookup; the world manager is
+// asserted (GetSingleton_CGameWorldMgr).
+CGObj* CBattleArenaManager::SpawnArenaMonster(const char* pszCodeName, GOBJ_PLACE* pPlace,
+                                              const WORD* pwWorldID, float fRadius, BYTE byFlags)
+{
+    const BYTE* pRefObj = GameReferenceData_FindObjByCodeName(GetSingleton_CGameReferenceData(),
+                                                              std::string(pszCodeName));
+    if (!pRefObj)
+        return NULL;
+    CGameWorld* pWorld = GetSingleton_CGameWorldMgr()->FindWorld(*pwWorldID);
+    if (!pWorld)
+    {
+        BSAssertFail();
+        return NULL;
+    }
+    const BYTE* pRegion = GameWorld_FindRegion(pWorld->GetWorldMap(), pPlace->wRegionID);
+    if (!pRegion || !*(const DWORD*)(pRegion + 0x0C))
+        return NULL;
+    if (!pPlace->dw00)
+    {
+        g_pRegionManager->ResolveCell(pPlace, NULL);
+        if (!pPlace->dw00)
+            return NULL;
+    }
+    float fRandom = (float)((double)rand() / 32767.0);
+    double dDegrees = fRandom * 360.0;
+    BYTE byKindFlags = pRefObj[0x89];
+    if (byFlags != 0xFF)
+        byKindFlags = byFlags;
+    void* pAI = GetSingleton_CGameAI()->FindForRef(
+        reinterpret_cast<const RefObjCommon*>(pRefObj), byKindFlags);
+    float fAngle = (float)((dDegrees + 0.0) * 0.01745329238474369);
+    return (CGObj*)GetSingleton_CGameWorldMgr()->SpawnMonster(
+        pPlace, *(const DWORD*)pwWorldID, 0, pRefObj, 0, (int)(INT_PTR)pAI, fAngle, fRadius,
+        (BYTE)(byKindFlags & 0x0F), 0, 0, 0.0f, 1);
+}
+
+// sub_669EF0
+void CBattleArenaManager::StopPCActions(CGObjPC* pPC)
+{
+    if (pPC)
+        pPC->vf426();
+}
 
 // sub_6675C0
 CBattleArenaInfo* CBattleArenaManager::FindArena(DWORD dwWorld)

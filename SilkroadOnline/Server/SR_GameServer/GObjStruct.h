@@ -91,6 +91,16 @@ public:
     // TRUE when one was found.
     // 0x64A890
     static BOOL DetachTeleportByCodeName(DWORD dwWorldID, const std::string& strCodeName);
+    // sub_605B10 (__stdcall, the description by value; PublicInstance.cpp, chunk 60; the gate of
+    // Chin's tomb): the same search; the structure found gets the custom teleport of the
+    // description (slot 77) and its result is returned. 1 when no structure matches. The copy
+    // of the description is destroyed on both paths.
+    static int AttachTeleportByCodeName(DWORD dwWorldID, const std::string& strCodeName,
+                                        GOBJ_SPAWN_INFO info);
+    // sub_605C60 (__stdcall; PublicInstance.cpp, chunk 60): a second copy of
+    // DetachTeleportByCodeName in another object file that returns 1 whether a structure was
+    // found or not.
+    static BOOL DetachTeleportByCodeNameAlways(DWORD dwWorldID, const std::string& strCodeName);
 };
 
 C_ASSERT(FIELD_OFFSET(CGObjStruct, m_Link) == 0x14C);

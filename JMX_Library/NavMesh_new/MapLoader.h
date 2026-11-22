@@ -41,6 +41,34 @@ struct SMapInfo
 
 C_ASSERT(sizeof(SMapInfo) == 0x0C);
 
+// The header of a resource file ("JMXVRES 0109", 0x40 bytes) as the object loader of the
+// region manager (sub_9AAED0, chunk 123) reads it: the 12-byte signature, then 13 DWORDs (the
+// offsets of the file's parts; the one at +0x28 must not be 0).
+struct SNavResHeader
+{
+    char    szSignature[12];    // +00
+    DWORD   adwValue[13];       // +0C
+};
+
+C_ASSERT(sizeof(SNavResHeader) == 0x40);
+
+// The header of a compound object file ("JMXVCPD 0101", 0x28 bytes; sub_9AA660, chunk 123): the
+// signature, then 7 DWORDs (the one at +0x0C must not be 0).
+struct SNavCpdHeader
+{
+    char    szSignature[12];    // +00
+    DWORD   adwValue[7];        // +0C
+};
+
+C_ASSERT(sizeof(SNavCpdHeader) == 0x28);
+
+// sub_9B27E0 / sub_9B29E0 (archive in eax, header in edi; chunk 61): the signature in one
+// 12-byte read, then the DWORDs one by one (each read refills the 4 KB buffer when fewer bytes
+// are left, CJArchiveFm::ReadValue). Return the archive.
+CJArchiveFm& operator>>(CJArchiveFm& ar, SNavResHeader& header);
+
+CJArchiveFm& operator>>(CJArchiveFm& ar, SNavCpdHeader& header);
+
 // An object of "navmesh\object.ifo" (0x20 bytes; CMapLoader::m_vecObjInfo).
 struct SObjInfo
 {

@@ -58,6 +58,38 @@ void InitQuoteSeparators(STRING_SEPARATORS* pSeparators)
 } // namespace
 
 // ---------------------------------------------------------------------------------------------
+// The file headers (chunk 61)
+
+namespace
+{
+
+// The 12-byte signature as one value (the single 12-byte read of the binary).
+struct SFileSignature
+{
+    char    sz[12];
+};
+
+}  // namespace
+
+// sub_9B27E0
+CJArchiveFm& operator>>(CJArchiveFm& ar, SNavResHeader& header)
+{
+    ar.ReadValue(*reinterpret_cast<SFileSignature*>(header.szSignature));
+    for (int i = 0; i < 13; ++i)
+        ar.ReadValue(header.adwValue[i]);
+    return ar;
+}
+
+// sub_9B29E0
+CJArchiveFm& operator>>(CJArchiveFm& ar, SNavCpdHeader& header)
+{
+    ar.ReadValue(*reinterpret_cast<SFileSignature*>(header.szSignature));
+    for (int i = 0; i < 7; ++i)
+        ar.ReadValue(header.adwValue[i]);
+    return ar;
+}
+
+// ---------------------------------------------------------------------------------------------
 // CNavObjMeshCache
 
 // sub_9ABFD0

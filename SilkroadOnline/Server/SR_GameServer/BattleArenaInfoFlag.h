@@ -8,7 +8,15 @@
 #include "BSLib/ChunkAllocator.h"
 #include "SR_GameServer/BattleArenaInfo.h"
 
+class CGObj;
+
 class CGObjChar;
+
+class CGObjPC;
+
+struct GOBJ_PLACE;
+
+struct RefSkill;
 
 class CByteStream;
 
@@ -91,6 +99,20 @@ public:
     // dropped. The caller ignores eax.
     void OnMsgB4D0(CMsg* pMsg);
 
+    // sub_669A00 (code name in edx, place in edi; world and radius, BYTE flags pushed; the flag
+    // arena, chunk 60; the callers assert the manager, which is not passed): a monster of the
+    // reference object of the code name at the place of the world (*pwWorldID, as a DWORD with
+    // the layer above it): the world must have the region (its +0xC set); a place without a
+    // cell gets one (region manager slot 11) or 0 is returned. The angle is random (rand() /
+    // 32767 * 360 degrees); the kind flags are the reference object's BYTE +0x89 unless
+    // byFlags is not 0xFF; the AI of the reference object and the flags & 0x0F go to
+    // CGameWorldMgr::SpawnMonster (the unique notice on). The new object, NULL on failure.
+    static CGObj* SpawnArenaMonster(const char* pszCodeName, GOBJ_PLACE* pPlace,
+                                    const WORD* pwWorldID, float fRadius, BYTE byFlags);
+    // sub_669EF0 (__thiscall player; the flag arena asserts the manager first): slot 426 of
+    // the player (CGObjPC::vf426, its actions stop); nothing for NULL.
+    static void StopPCActions(CGObjPC* pPC);
+
 public:
     BYTE                                        m_ab00[0x18];       // +00 (BYTE [row * 3 + col])
     BYTE                                        m_abTable[4][3];    // +18
@@ -112,6 +134,121 @@ C_ASSERT(FIELD_OFFSET(CBattleArenaManager, m_hmArena) == 0x24);
 C_ASSERT(FIELD_OFFSET(CBattleArenaManager, m_mapRegistered) == 0x4C);
 
 C_ASSERT(FIELD_OFFSET(CBattleArenaManager, m_adw68) == 0x68);
+
+// ---------------------------------------------------------------------------------------------
+// CBattleArenaInfoFlag (vftable 0xB0591C, 10 slots, 0x94 bytes: operator new in sub_6685E0;
+// ctor 0x664030 __stdcall, chunk 107; deleting destructor vf00 0x6640E0): the flag arena. Each
+// team has flag poles; a flap (the flag on a pole) of the other team is captured by standing at
+// it for 5 seconds; its carrier (the buff SKILL_BATTLE_ARENA_FLAG_GET_01) brings it to a pole of
+// his own team. A captured flap / pole respawns as the other kind (RespawnFlag). The score is
+// m_wRedScore / m_wBlueScore plus 1000 per flap a team holds. Slots 8 / 9 are
+// CBattleArenaInfo's.
+
+class CBattleArenaInfoFlag : public CBattleArenaInfo
+{
+public:
+    // A flap or a pole of the arena (the value of m_mapFlag, 0x10 bytes; RegisterFlag).
+    struct FLAG_ENTRY
+    {
+        DWORD   dwTeam;         // +00 0 red, 1 blue, 2 white
+        DWORD   dwCaptureTick;  // +04 GetTickCount() when the capture ends, 0 without one
+        DWORD   dwKind;         // +08 1 flap, 2 pole
+        DWORD   dwCaptureJID;   // +0C the capturing player
+    };
+
+    typedef std::map<CGObj*, FLAG_ENTRY> FlagMap;
+
+    CBattleArenaInfoFlag();                                                 // 0x664030
+    // 0x664150 (deleting destructor vf00 0x6640E0): the list, the carrier map and the flag map,
+    // then the base.
+    virtual ~CBattleArenaInfoFlag();                                        // 0
+    // CBattleArenaInfoFlag::vf01 (0x6641E0): the scores reset, the carrier buff skill; for an
+    // arena world the reward rates, the ticket drop rate and the flags of the NPC data.
+    virtual void Initialize();                                              // 1
+    // CBattleArenaInfoFlag::vf02 (0x665AB0): a pending score goes out; the first running capture
+    // is cancelled.
+    virtual void FlushScore();                                              // 2
+    // CBattleArenaInfoFlag::vf03 (0x665B80): 0 red, 1 blue, 2 a draw (al).
+    virtual int GetWinner();                                                // 3
+    virtual int Update();                                                   // 4 (0x664FB0)
+    virtual int Slot05();                                                   // 5 (0x6658B0)
+    // CBattleArenaInfoFlag::vf06 (0x6644C0): a player (pObj1) touches an object (pObj2): a
+    // dropped flag, or a flap / pole of the map (by whether he carries a flag).
+    virtual void Slot06(CGObj* pObj1, CGObj* pObj2);                        // 6
+    virtual void OnPlayerKilled(CGObj* pVictim, CGObj* pKiller);            // 7 (0x665BD0)
+
+    // sub_6647E0 (JID in eax, arena pushed): the player takes a flag: the carrier buff (logged
+    // "EngageBuffSkill Failed (%s)" and asserted when it fails), a body mode 4 / 6 / 7 ends
+    // (slot 198), the JID enters the carrier map; every team member online gets 0x34D2 {0xFF,
+    // 0x80, the carrier's name} (own team) or {0xFF, 0x81}; the carrier's lock (slot 342) is
+    // cleared. 1, or 0 without the player or team.
+    BYTE PickUpFlag(DWORD dwJID);
+    // sub_664A00 (object in eax, arena pushed): an object of the six flap / pole code names
+    // joins m_mapFlag (no capture); other names are left out. The callers ignore eax.
+    void RegisterFlag(CGObj* pObj);
+    // sub_664D60 (flag in ebx; player and range pushed; no arena): 1 when the player is within
+    // fRange + 5 of the flag; else the player gets the command 0x7021 to move to fRange from
+    // the flag on the line to him, and 0.
+    static int PullToFlag(CGObj* pPC, CGObj* pFlag, float fRange);
+    // sub_6652A0 (__stdcall arena, player): the carrier brings the flag home: the buff ends, the
+    // lock is cleared and the JID leaves the carrier map (asserted when it is not there); every
+    // member online gets 0x34D2 {0xFF, 0x84, the carrier's team, the carrier's name}.
+    void DeliverFlag(CGObj* pPC);
+    // sub_6654C0 (team in eax, kind in ecx): the code name of a flap (kind 1) / pole (kind 2) of
+    // the team, "" for anything else.
+    static const char* GetFlagCodeName(DWORD dwTeam, DWORD dwKind);
+    // sub_6658F0 (arena in eax; red, blue pushed): the flaps of each team. Returns pbyBlue.
+    BYTE* CountFlaps(BYTE* pbyRed, BYTE* pbyBlue);
+    // sub_665990 (arena in eax): every member online gets 0x34D2 {0xFF, 0x88, red score, blue
+    // score}. The callers ignore eax.
+    void SendScore();
+    // sub_665430 (entry in ebx, old object in esi, arena pushed): the other kind of flag object
+    // of the entry's team spawns at the old one's place, the old one dies (slot 124, state 3).
+    // The new object (NULL when the spawn failed).
+    CGObj* RespawnFlag(const FLAG_ENTRY* pEntry, CGObj* pOld);
+    // sub_664600 (__stdcall arena, player, flag): a dropped flag is taken when the player
+    // carries none (else notify 0x89), the way to it is free (else 0x34D2 {0xFF, 0x87}) and he
+    // is near it (PullToFlag 10).
+    void OnTouchDroppedFlag(CGObj* pPC, CGObj* pFlag);
+    // sub_664F10 (entry in ebx, player in esi): the capture starts: 0x34D2 {0xFF, 0x82}, it ends
+    // in 5 seconds, the player is locked (slot 342) and stops.
+    static void BeginCapture(FLAG_ENTRY* pEntry, CGObj* pPC);
+    // sub_664B90 (entry in eax, player in edx, flag in ecx, arena pushed): a player without a
+    // flag at a flap of another team: {0xFF, 0x85} while it is being captured, else the capture
+    // starts when he is near. Both pointers are asserted (eax: BSAssertFail's).
+    void TouchFlap(FLAG_ENTRY* pEntry, CGObj* pPC, CGObj* pFlag);
+    // sub_664C70 (same registers): a carrier at a pole of his team: {0xFF, 0x86} while it is
+    // being captured, else the capture starts when he is near; at a flap notify 0x89.
+    void TouchPole(FLAG_ENTRY* pEntry, CGObj* pPC, CGObj* pFlag);
+    // sub_665030 (__stdcall; slot 4): the captures that ended: the player takes the flap or
+    // delivers his flag and the object respawns as the other kind (a player who is gone ends
+    // the capture); the new objects are registered and the score goes out (at most every 3
+    // seconds, else it is marked pending). Returns 0.
+    int UpdateCaptures();
+    // sub_665810 (arena in eax, player in ebx): the capture of the player ends, his lock is
+    // cleared and he stops. The callers ignore eax.
+    void CancelCapture(CGObj* pPC);
+
+public:
+    const RefSkill*         m_pFlagSkill;   // +60 SKILL_BATTLE_ARENA_FLAG_GET_01 (not initialised)
+    FlagMap                 m_mapFlag;      // +64
+    std::map<DWORD, DWORD>  m_mapCarrier;   // +70 JID -> GetTickCount() of the pick-up
+    std::list<CGObj*>       m_listDropped;  // +7C the dropped flags
+    DWORD                   m_dwScoreTick;  // +88 the last score message
+    BYTE                    m_bScorePending;// +8C
+    WORD                    m_wRedScore;    // +8E
+    WORD                    m_wBlueScore;   // +90
+};
+
+C_ASSERT(FIELD_OFFSET(CBattleArenaInfoFlag, m_mapFlag) == 0x64);
+
+C_ASSERT(FIELD_OFFSET(CBattleArenaInfoFlag, m_listDropped) == 0x7C);
+
+C_ASSERT(FIELD_OFFSET(CBattleArenaInfoFlag, m_dwScoreTick) == 0x88);
+
+C_ASSERT(FIELD_OFFSET(CBattleArenaInfoFlag, m_wBlueScore) == 0x90);
+
+C_ASSERT(sizeof(CBattleArenaInfoFlag) == 0x94);
 
 // ---------------------------------------------------------------------------------------------
 // The binding option operators of a player (CGObjChar::m_apBindingOptionOP 1 .. 3, created by

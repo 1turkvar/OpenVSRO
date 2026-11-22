@@ -45,6 +45,14 @@ void CBattleArenaInfo::SendBeginPlay()
     }
 }
 
+// sub_662DD0 (chunk 60)
+const char* CBattleArenaInfo::GetMemberName(CGObj* pPC)
+{
+    if (m_byKind == 3)
+        return pPC->GetNickName();
+    return pPC->GetCharName();
+}
+
 // sub_662150
 CBattleArenaInfo* CBattleArenaInfo::Set58(DWORD dwValue)
 {

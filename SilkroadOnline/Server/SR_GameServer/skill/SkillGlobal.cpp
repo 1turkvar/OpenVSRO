@@ -25,6 +25,7 @@
 #include "SR_GameServer/GameEventArg.h"
 #include "SR_GameServer/QuestGameServer.h"
 #include "SR_GameServer/Quest/NormalEvent.h"
+#include "SR_GameServer/QuestScriptLua.h"          // QuestScript_LoadFiles
 #include "NavMesh_new/RegionManagerBody.h"
 #include <math.h>
 #include <stdlib.h>
@@ -395,8 +396,7 @@ CReferenceData::RefSkillMap& RefSkills()
 // sub_870590 (__cdecl): the quest script data back to its start values.
 int QuestScriptData_Reset();
 
-// sub_869B60 (__cdecl): every *.sct file of ./Script/VIETNAM/ loaded into the script state.
-int QuestScript_LoadFiles();
+// sub_869B60: QuestScript_LoadFiles (QuestScriptLua.h).
 
 // 0xD23718: the script state; sub_976B70 (state in eax, text in edi, GS203): runs the text.
 extern void* g_pScriptState;

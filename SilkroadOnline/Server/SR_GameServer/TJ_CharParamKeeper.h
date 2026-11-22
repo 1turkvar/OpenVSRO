@@ -25,7 +25,9 @@ public:
     // is empty. eax: the set destructor's result (the callers are destructors).
     virtual ~CTimedJobManager();                                            // 0
 
-    // 0x6565F0 (chunk 59): a new job of the category and job ID, NULL for an unknown one.
+    // CTimedJobManager::vf01 (0x6565F0, inherited by CTimedJobManagerForPC): a job from the
+    // pool of the category (0 skill: only when CTJ_SkillKeeper::CanEngage(nJobID, owner)); 1
+    // and the unknown categories give NULL (8 and above 12 also assert and log).
     virtual CTimedJob* CreateJob(BYTE byCategory, int nJobID);              // 1
     virtual void* CreateRecord() = 0;                                       // 2
     // Slot 3: a new insert job for a timed job (AQ_TimedJob of the manager's class).
@@ -140,6 +142,16 @@ public:
 };
 
 C_ASSERT(sizeof(CTimedJobManagerForPC) == 0x124);
+
+// Provided by chunks 64 / 65 / 67 / 76 (the classes and their pools): CChunkAllocatorST<T>::Alloc
+// of the pools CreateJob reaches through the ICF thunks (0x651540 / 0x652460 / 0x6537D0 /
+// 0x651870 / 0x654BF0 / 0x6554C0; the pool's free list address read with rizin).
+CTimedJob* TJ_NoneSkillExpDateJob_PoolAlloc();      // 0xD15AB8, category 4 (chunk 76)
+CTimedJob* TJ_PremiumKeeper_PoolAlloc();            // 0xD15BD8, categories 3 / 9 (chunk 64)
+CTimedJob* TJ_CoolTimeKeeper_PoolAlloc();           // 0xD15C38, category 6 (chunk 64)
+CTimedJob* TJ_SpecialTradeKeeper_PoolAlloc();       // 0xD15B18, category 7 (chunk 67)
+CTimedJob* TJ_CompositeItemKeeper_PoolAlloc();      // 0xD15C98, category 5 (chunk 65)
+CTimedJob* TJ_OpenMarketTicketKeeper_PoolAlloc();   // 0xD15D58, category 11 (chunk 67)
 
 // ---------------------------------------------------------------------------------------------
 // CTJ_CharParamKeeper (vftable 0xB051EC, 16 slots, 0x30 bytes; ctor 0x650660; pool 0xD15CF8): a

@@ -68,7 +68,7 @@ public:
     // "ITEM_ETC_BATTLE_ARENA_TICKET" at the victim for the killer (ForceDropItem with the
     // killer's game ID). eax: the drop result, or the roll's 0.
     int DropTicket(CGObj* pVictim, CGObj* pKiller);
-    // sub_662DD0 (arena in eax, player in ecx; sub_663910; Provided by chunk 30): the name the
+    // sub_662DD0 (arena in eax, player in ecx; sub_663910, the flag arena; chunk 60): the name the
     // arena shows for the player: slot 60 for the arena kind 3 (m_byKind), else slot 59.
     const char* GetMemberName(CGObj* pPC);
     // sub_662180 (JID in eax, team in cl, arena pushed; sub_6688F0): the JID's team into the

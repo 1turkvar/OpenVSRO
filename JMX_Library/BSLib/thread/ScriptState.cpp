@@ -6,6 +6,8 @@
 
 CScriptState g_EventScriptState;    // 0xD67548
 
+CScriptState g_QuestScriptState;    // 0xD23718
+
 // sub_976650
 void CScriptState::Open()
 {
@@ -21,6 +23,36 @@ void CScriptState::Open()
 void CScriptState::Close()
 {
     lua_close(m_pState);
+}
+
+// sub_9765D0
+BOOL CScriptState::OpenLibState()
+{
+    lua_State* L = luaL_newstate();
+    m_pState = L;
+    if (!L)
+        return FALSE;
+    luaopen_base(L);
+    luaopen_string(m_pState);
+    luaopen_table(m_pState);
+    return TRUE;
+}
+
+// sub_9769D0
+const char* CScriptState::CheckTopString()
+{
+    return luaL_checklstring(m_pMainState, -1, NULL);
+}
+
+// sub_976A30
+bool CScriptState::DoFile(const char* pszFullPath)
+{
+    std::string strFile = ScriptState_ResolveFileName(pszFullPath);
+    if (luaL_loadfile(m_pMainState, strFile.c_str()) != 0)
+        return false;
+    if (lua_pcall(m_pMainState, 0, LUA_MULTRET, 0) != 0)
+        return false;
+    return true;
 }
 
 // sub_976C20

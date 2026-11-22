@@ -57,8 +57,8 @@ public:
     // waits for its respawn, its points go to the killer, then the ticket roll.
     virtual void OnMonsterKilled(CGObj* pMonster, CGObj* pKiller);          // 8
 
-    // sub_6636D0 (count in ecx, NPC data in esi, arena pushed; pending: sub_669A00 of chunk
-    // 30, BATTLE_ARENA_EVENT_HANDLERS::OnDead_Monster of chunk 59): nCount monsters of the NPC
+    // sub_6636D0 (count in ecx, NPC data in esi, arena pushed; pending: sub_669A00
+    // CBattleArenaManager::SpawnArenaMonster of chunk 60, BATTLE_ARENA_EVENT_HANDLERS::OnDead_Monster of chunk 59): nCount monsters of the NPC
     // data spawn and get the dead handler; each goes into m_mapMonster. Always 1.
     int SpawnMonsters(int nCount, const SBattleArenaNPCData* pData);
     // sub_663910 (__thiscall): the score board (0x34D2 {0xFF, 0x41, the two scores, the top

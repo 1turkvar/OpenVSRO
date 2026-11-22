@@ -71,44 +71,8 @@ C_ASSERT(FIELD_OFFSET(CBattleArenaInfoOccupy, m_str7C) == 0x7C);
 
 C_ASSERT(sizeof(CBattleArenaInfoOccupy) == 0x98);
 
-// ---------------------------------------------------------------------------------------------
-// CBattleArenaInfoFlag (vftable 0xB0591C, 10 slots, 0x94 bytes: operator new in sub_6685E0;
-// ctor 0x664030 __stdcall, deleting destructor vf00 0x6640E0): the flag arena. Slots 8 / 9 are
-// CBattleArenaInfo's. Chunks 70 / 107.
+// CBattleArenaInfoFlag (the flag arena): BattleArenaInfoFlag.h.
 
-class CBattleArenaInfoFlag : public CBattleArenaInfo
-{
-public:
-    CBattleArenaInfoFlag();                                                 // 0x664030
-    virtual ~CBattleArenaInfoFlag();                                        // 0 (0x6640E0)
-    virtual void Initialize();                                              // 1 (0x6641E0)
-    virtual void FlushScore();                                              // 2 (0x665AB0)
-    virtual int GetWinner();                                                // 3 (0x665B80)
-    virtual int Update();                                                   // 4 (0x664FB0)
-    virtual int Slot05();                                                   // 5 (0x6658B0)
-    virtual void Slot06(CGObj* pObj1, CGObj* pObj2);                        // 6 (0x6644C0)
-    virtual void OnPlayerKilled(CGObj* pVictim, CGObj* pKiller);            // 7 (0x665BD0)
-
-public:
-    DWORD                   m_dw60;         // +60 not initialised
-    std::map<DWORD, DWORD>  m_map64;        // +64 sub_666100 (stand-in type)
-    std::map<DWORD, DWORD>  m_map70;        // +70 sub_528BD0 (stand-in type)
-    std::list<DWORD>        m_list7C;       // +7C (element type open)
-    DWORD                   m_dw88;         // +88
-    BYTE                    m_by8C;         // +8C
-    WORD                    m_w8E;          // +8E
-    WORD                    m_w90;          // +90
-};
-
-C_ASSERT(FIELD_OFFSET(CBattleArenaInfoFlag, m_map64) == 0x64);
-
-C_ASSERT(FIELD_OFFSET(CBattleArenaInfoFlag, m_list7C) == 0x7C);
-
-C_ASSERT(FIELD_OFFSET(CBattleArenaInfoFlag, m_dw88) == 0x88);
-
-C_ASSERT(FIELD_OFFSET(CBattleArenaInfoFlag, m_w90) == 0x90);
-
-C_ASSERT(sizeof(CBattleArenaInfoFlag) == 0x94);
 
 // sub_669270 (player in esi, value pushed; the arena code): 0x34D2 {0xFF, value} to the player;
 // nothing without one.

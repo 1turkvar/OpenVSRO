@@ -477,8 +477,9 @@ extern CChunkAllocatorST<Skill::sBowShotResult>       g_SkillBowShotResultPool; 
 
 extern CChunkAllocatorST<SKILL_PARAM_STATUS>          g_SkillParamStatusPool;     // 0xCE27B8
 
-// Chunk 59: the pools of the parameter block and of its blocks without a pool declaration so far
-// (Provided by chunk 24 / 25 / 81 like the others; the Free addresses read with rizin).
+// Chunk 59: the pools of the parameter block and of its blocks (the Free addresses read with
+// rizin). Defined in chunk 60 with the arguments of their dynamic initializers
+// (sTargetHitResult.cpp).
 extern CChunkAllocatorST<Skill::sSkillActorData>      g_SkillActorDataPool;       // 0xCE2758
 
 extern CChunkAllocatorST<Skill::sStoneData>           g_SkillStoneDataPool;       // 0xCE2AB8
