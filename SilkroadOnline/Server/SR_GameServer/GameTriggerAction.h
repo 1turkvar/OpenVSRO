@@ -2,10 +2,24 @@
 #include <winsock2.h>
 #include <windows.h>
 #include <string>
+#include <vector>
+#include "BSLib/ChunkAllocator.h"
 #include "SR_GameServer/GameTriggerCommon.h"
+#include "SR_GameServer/GameTriggerCondition_2.h"
+#include "SR_GameServer/GameTriggerEvent_WORLD_ENTRANCE.h"
 
-// CGameTriggerAction (vftable 0xB07EB0, 6 slots). The members past CGameTriggerCommon come with
-// the constructor's chunk.
+class CGameEventArg;
+
+class CGameTrigger;
+
+struct RefTrigger;
+
+struct RefTriggerAction;
+
+struct RefTriggerVariable;
+
+// CGameTriggerAction (vftable 0xB07EB0, 6 slots; 0x70 bytes: the leaf actions keep their pool's
+// in-use byte at +0x70). The members past CGameTriggerCommon come with the constructor's chunk.
 class CGameTriggerAction : public CGameTriggerCommon
 {
 public:
@@ -15,27 +29,207 @@ public:
     // 0x67D920
     virtual void Clear();                                                   // 1
     virtual int Slot03() = 0;                                               // 3
-    virtual int Slot04() = 0;                                               // 4
-    // 0x685A60
-    virtual int Slot05();                                                   // 5
+    // Slot 4: the release to the pool of the leaf class.
+    virtual void Release() = 0;                                             // 4
+    // Slot 5 (0x685A60): the set-up from the reference row; 1 on success.
+    virtual int Init(const RefTriggerAction* pRef, CGameTrigger* pTrigger); // 5
+
+    // sub_6857D0 (trigger in edi, row in esi; CGameTrigger::LoadActions): the leaf action of
+    // the row's _RefTriggerCommon (TID1 3; TID2 / TID3 pick the class) from its pool, set up by
+    // slot 5. NULL for a NULL row and when slot 5 fails; NULL (asserted) for an unknown type. A
+    // missing common row is not checked.
+    static CGameTriggerAction* Create(const RefTriggerAction* pRef, CGameTrigger* pTrigger);
+
+public:
+    BYTE            m_ab40[0x70 - 0x40];
 };
+
+C_ASSERT(sizeof(CGameTriggerAction) == 0x70);
+
+// CGameTriggerActionComposite (vftable 0xB07ECC, 0x80 bytes; CGameTrigger +0xE0).
+class CGameTriggerActionComposite : public CGameTriggerAction
+{
+public:
+    // CGameTriggerActionComposite::ctor (0x67D9E0)
+    CGameTriggerActionComposite();
+    virtual ~CGameTriggerActionComposite();                                 // 0
+    virtual int Slot03();                                                   // 3
+    virtual void Release();                                                 // 4
+
+    // sub_685A30 (__stdcall composite, action; CGameTrigger::LoadActions): the action goes to
+    // the vector. 1; 0 for a NULL action.
+    int AddAction(CGameTriggerAction* pAction);                             // 0x685A30
+
+public:
+    std::vector<CGameTriggerAction*> m_vecAction;   // +70
+};
+
+C_ASSERT(sizeof(CGameTriggerActionComposite) == 0x80);
+
+// One pooled leaf action: Create (pool object, in-use byte 1), Release (slot 4, the function
+// right after Create: CGameTriggerAction_*::vf04, the pool release with the class name).
+#define GAME_TRIGGER_ACTION_LEAF_BODY(Class)                                                \
+    public:                                                                                 \
+        static Class* Create();                                                             \
+        virtual int Slot03();                                                               \
+        virtual void Release();                                                             \
+        void ResetForPool() { Clear(); }                                                    \
+                                                                                            \
+    public:                                                                                 \
+        BYTE m_bInUse;                                  /* +70 */                           \
+        static CChunkAllocatorST<Class> s_Pool;
+
+#define GAME_TRIGGER_ACTION_LEAF(Class)                                                     \
+    class Class : public CGameTriggerAction                                                 \
+    {                                                                                       \
+        GAME_TRIGGER_ACTION_LEAF_BODY(Class)                                                \
+    };                                                                                      \
+    C_ASSERT(FIELD_OFFSET(Class, m_bInUse) == 0x70);
+
+GAME_TRIGGER_ACTION_LEAF(CGameTriggerAction_MONSTER_LOAD_MONSTER)    // 3-1-1 Create 0x685410
+GAME_TRIGGER_ACTION_LEAF(CGameTriggerAction_MONSTER_ACTIVE_NEST)     // 3-1-2 Create 0x685460
 
 // The actions whose destructors are in chunk 4: the vftable, CGameTriggerAction::Clear (not
 // the class's own slot 1), then the base destructor.
-class CGameTriggerAction_CREATEOBJECT_STRUCT : public CGameTriggerAction
+class CGameTriggerAction_CREATEOBJECT_STRUCT : public CGameTriggerAction   // 3-2-1 0x6854B0
 {
 public:
     // sub_683110 (from its vector deleting destructor and sub_689F60)
     virtual ~CGameTriggerAction_CREATEOBJECT_STRUCT();
+
+    GAME_TRIGGER_ACTION_LEAF_BODY(CGameTriggerAction_CREATEOBJECT_STRUCT)
 };
 
-class CGameTriggerAction_SWITCH_TELEPORT : public CGameTriggerAction
+C_ASSERT(FIELD_OFFSET(CGameTriggerAction_CREATEOBJECT_STRUCT, m_bInUse) == 0x70);
+
+GAME_TRIGGER_ACTION_LEAF(CGameTriggerAction_CREATEOBJECT_TELEPORT)   // 3-2-2 Create 0x685500
+GAME_TRIGGER_ACTION_LEAF(CGameTriggerAction_SWITCH_EVENTZONE)        // 3-3-1 Create 0x685550
+GAME_TRIGGER_ACTION_LEAF(CGameTriggerAction_SWITCH_TRIGGER)          // 3-3-2 Create 0x6855A0
+
+class CGameTriggerAction_SWITCH_TELEPORT : public CGameTriggerAction       // 3-3-3 0x6855F0
 {
 public:
     // sub_6842D0 (vector deleting 0x68C160; sub_68AC10)
     virtual ~CGameTriggerAction_SWITCH_TELEPORT();
     // slot 1: 0x683170 (CGameTriggerAction::vf01_wrap), slot 4: 0x685600 (later chunks)
+
+    GAME_TRIGGER_ACTION_LEAF_BODY(CGameTriggerAction_SWITCH_TELEPORT)
 };
+
+C_ASSERT(FIELD_OFFSET(CGameTriggerAction_SWITCH_TELEPORT, m_bInUse) == 0x70);
+
+GAME_TRIGGER_ACTION_LEAF(CGameTriggerAction_MESSAGE_NOTIFY_WINDOW)   // 3-4-1 Create 0x685640
+GAME_TRIGGER_ACTION_LEAF(CGameTriggerAction_MESSAGE_SYSTEM_WINDOW)   // 3-4-2 Create 0x685690
+GAME_TRIGGER_ACTION_LEAF(CGameTriggerAction_VARIABLE_VALUE)          // 3-5-1 Create 0x6856E0
+GAME_TRIGGER_ACTION_LEAF(CGameTriggerAction_VARIABLE_ADDITION)       // 3-5-2 Create 0x685730
+GAME_TRIGGER_ACTION_LEAF(CGameTriggerAction_VARIABLE_SUBTRACTION)    // 3-5-3 Create 0x685780
+
+// ---------------------------------------------------------------------------------------------
+// CGameTriggerVariable (vftable 0xB07E40, 2 slots, 0x64 bytes; pooled: sub_67DE30 is the pool
+// helper PoolObject_Alloc): one _RefTriggerVariable row of a trigger, a layer or a game world.
+
+class CGameTriggerVariable
+{
+public:
+    // 0x6806D0 (vector deleting)
+    virtual ~CGameTriggerVariable();                                        // 0
+    // 0x67DE40: the release to the pool.
+    virtual void Release();                                                 // 1
+
+    // sub_67DEB0 (row in eax, variable in edi): the row's BindTriggerID, CodeName128, Type,
+    // Value and Comment129. 1; 0 (the NULL row) without a row.
+    int Init(const RefTriggerVariable* pRef);                               // 0x67DEB0
+    // NoOp_12 (0x67DF00, map in eax; CGameWorldLayer::vf04, sub_5EB1B0, sub_67E600):
+    // ReleaseAll when the map is not empty. 1.
+    static int ClearMap(GameTriggerVariableMap* pMap);                      // 0x67DF00
+    // sub_67DF20 (map in eax; CGameWorldLayer::vf05, sub_5EB210, sub_67E670): every variable
+    // (a NULL entry is skipped) goes back to the pool (slot 1), then the map is emptied. eax:
+    // the map head.
+    static void ReleaseAll(GameTriggerVariableMap* pMap);                   // 0x67DF20
+    // sub_67DFB0 (__thiscall: the owner ID in ecx; CGameWorld::vf01, CGameWorldLayer::vf04,
+    // CGameTrigger::Load): the variables of the scope "Gameworld" / "Layer" (the triggers of
+    // the categories bound to the world ID) or "Trigger" (the trigger ID itself) whose Type is
+    // the scope (CompareStringA, system locale, case-sensitive) go into the map by CodeName128.
+    // 1; another scope is asserted and 0.
+    static int LoadVariables(DWORD dwOwnerID, GameTriggerVariableMap* pMap, LPCSTR pszScope);
+
+public:
+    BYTE            m_bInUse;       // +04
+    int             m_nBindTriggerID; // +08
+    std::string     m_strCodeName;  // +0C
+    std::string     m_strType;      // +28
+    int             m_nValue;       // +44
+    std::string     m_strComment;   // +48
+
+    static CChunkAllocatorST<CGameTriggerVariable> s_Pool;
+};
+
+C_ASSERT(FIELD_OFFSET(CGameTriggerVariable, m_strCodeName) == 0x0C);
+
+C_ASSERT(FIELD_OFFSET(CGameTriggerVariable, m_nValue) == 0x44);
+
+C_ASSERT(sizeof(CGameTriggerVariable) == 0x64);
+
+// ---------------------------------------------------------------------------------------------
+// CGameTrigger (vftable 0xB07E1C, 1 slot; 0x198 bytes, operator new in sub_67EBD0; ctor
+// sub_67DC60 with the _RefTrigger row and the world ID): one trigger of a game world layer with
+// its events, conditions, actions and variables.
+
+class CGameTrigger
+{
+public:
+    // sub_67DC60 (chunk 96)
+    CGameTrigger(const RefTrigger* pRef, DWORD dwWorldLayer);
+    // 0x67DE10 (scalar deleting)
+    virtual ~CGameTrigger();                                                // 0
+
+    // sub_67EAA0 (row in eax, trigger in ecx; the ctor): ID, IsActive, IsRepeat, the world /
+    // layer DWORD and CodeName128 of the row. 1; 0 (asserted) without a row.
+    int Init(const RefTrigger* pRef, DWORD dwWorldLayer);                   // 0x67EAA0
+    // sub_67E6D0 (trigger in eax, event map pushed; sub_67EBD0): LoadEvents, LoadConditions,
+    // LoadActions and the variables of scope "Trigger". 1; 0 (asserted) on any failure or
+    // without a trigger ID.
+    int Load(GameTriggerEventMap* pEventMap);                               // 0x67E6D0
+    // sub_67E740 (trigger in eax, map pushed): the events bound to the trigger
+    // (_RefTriggerBindEvent) into the composite and the layer's event map; then m_pEventMap.
+    // 1; 0 (asserted for a NULL map or a failed add) on failure.
+    int LoadEvents(GameTriggerEventMap* pEventMap);                         // 0x67E740
+    // sub_67E860 / sub_67E940 (trigger in eax / ebx): the bound conditions / actions into their
+    // composites. 1; 0 on a NULL bind row or a failed create / add.
+    int LoadConditions();                                                   // 0x67E860
+    int LoadActions();                                                      // 0x67E940
+    // sub_67E510 (map in eax; CGameWorldLayer::vf04, sub_5F2420): empties the map when it is
+    // not empty (the events belong to their triggers). 1.
+    static int ClearEventMap(GameTriggerEventMap* pMap);                    // 0x67E510
+    // sub_67E570 (map in edx, type in ebx, argument in esi; sub_5F3210): every event of the
+    // type gets slot 3 with the type and the argument (rewound: m_dwPos 0); a NULL entry is
+    // asserted. eax: the iterator's leftover (the callers ignore it).
+    static void FireEvents(GameTriggerEventMap* pMap, const DWORD* pdwType, CGameEventArg* pArg);
+
+public:
+    GameTriggerEventMap*            m_pEventMap;        // +004 the layer's event map
+    CGameTriggerEventComposite      m_Events;           // +008
+    CGameTriggerConditionComposite  m_Conditions;       // +05C
+    CGameTriggerActionComposite     m_Actions;          // +0E0
+    GameTriggerVariableMap          m_mapVariable;      // +160 scope "Trigger"
+    DWORD                           m_dwWorldLayer;     // +16C WORDs 1 / 1 from the ctor
+    int                             m_nRefTriggerID;    // +170 the _RefTrigger ID
+    DWORD                           m_dwIsActive;       // +174
+    DWORD                           m_dwIsRepeat;       // +178
+    std::string                     m_strCodeName;      // +17C
+};
+
+C_ASSERT(FIELD_OFFSET(CGameTrigger, m_Events) == 0x08);
+
+C_ASSERT(FIELD_OFFSET(CGameTrigger, m_Conditions) == 0x5C);
+
+C_ASSERT(FIELD_OFFSET(CGameTrigger, m_Actions) == 0xE0);
+
+C_ASSERT(FIELD_OFFSET(CGameTrigger, m_mapVariable) == 0x160);
+
+C_ASSERT(FIELD_OFFSET(CGameTrigger, m_nRefTriggerID) == 0x170);
+
+C_ASSERT(sizeof(CGameTrigger) == 0x198);
 
 // ---------------------------------------------------------------------------------------------
 // A parameter of a trigger action (the vf05 readers of the CGameTriggerAction_* classes): the

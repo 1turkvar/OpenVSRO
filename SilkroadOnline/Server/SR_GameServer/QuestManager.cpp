@@ -81,11 +81,11 @@ int IGObj::GetQuestEndDate(DWORD dwArg1, DWORD dwArg2)
 }
 
 // IGObj::vf150 (0x57D5D0)
-int IGObj::GetWorldLayerData(DWORD dwArg1)
+__int64* IGObj::GetWorldLayerData(const char* pszName)
 {
     IGOBJ_LOG(IGOBJ_E("GetWorldLayerData"));
     BSAssertFail();
-    return (int)(INT_PTR)s_adwIllegalWorldLayerData;
+    return (__int64*)s_adwIllegalWorldLayerData;
 }
 
 // IGObj::vf152 (0x57D600): an empty map (0xD6DD90, built on the first call after the log,
@@ -432,7 +432,8 @@ IGOBJ_STUB_V(AddDisplayEffect, (const char*, ...), IGOBJ_E("AddDisplayEffect")) 
 IGOBJ_STUB_Z(int, ForceDropItem, (DWORD, DWORD, DWORD, DWORD, DWORD, DWORD, DWORD, DWORD),
              IGOBJ_E("ForceDropItem"))
 
-IGOBJ_STUB_A(int, SetWorldLayerData, (DWORD, DWORD), IGOBJ_E("SetWorldLayerData"))   // 151 0x57D5A0
+// 151 0x57D5A0 (eax: the assert's leftover)
+IGOBJ_STUB_V(SetWorldLayerData, (const char*, const __int64*), IGOBJ_E("SetWorldLayerData"))
 
 // 153 0x57D6A0
 IGOBJ_STUB_V(SaveCurPosAsLastTelPosition, (), IGOBJ_E("SaveCurPosAsLastTelPosition"))

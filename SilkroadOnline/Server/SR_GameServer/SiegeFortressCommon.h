@@ -2,6 +2,7 @@
 
 #include <winsock2.h>
 #include <windows.h>
+#include <sqltypes.h>                           // TIMESTAMP_STRUCT
 
 #include <list>
 #include <map>
@@ -85,6 +86,9 @@ public:
         return (CInstanceSiegeFortressRequest*)m_pRecord;
     }
 
+    // sub_61C9D0 (sub record in esi; sub_6232C0): the RequestType of the record (asserted). The
+    // same code is folded for the low byte of other record fields at +0x20.
+    BYTE GetRequestType();                                                  // 0x61C9D0
     // sub_627CD0 (sub record in esi): INSERT of the request. Provided by chunk 45.
     BOOL BuildAdd(std::string* pstrQuery, DWORD dwCharID);
     // DB_Delete_SiegeFortressRequest (0x627DE0, query in ebx, sub record in esi). Chunk 45.
@@ -101,6 +105,13 @@ public:
     {
         return (CInstanceSiegeFortressItemForge*)m_pRecord;
     }
+
+    // sub_61CA30 (sub record in esi; sub_633170, sub_6333C0): the Finished byte of the record
+    // (asserted).
+    BYTE GetFinished();                                                     // 0x61CA30
+    // sub_61CA50 (sub record in esi; sub_6232C0): the address of the record's FinishDate (the
+    // record asserted, then read anyway).
+    TIMESTAMP_STRUCT* GetFinishDate();                                      // 0x61CA50
 
     // DB_Insert_SiegeFortressItemForge (0x628040, sub record in ecx, query in edx). Chunk 45.
     BOOL BuildAdd(std::string* pstrQuery);
@@ -194,6 +205,26 @@ public:
     // set, NULL without one.
     CGObjSiegeStruct* FindStructType1();
 
+    // Getters of the record (fortress in esi; the record asserted, then read anyway). Most
+    // are COMDAT-folded with the getters of other records at the same offset.
+    // sub_627B80 (CSiegeFortress::vf01, DB_Update_SiegeFortress_2, sub_6232C0 ...): FortressID.
+    DWORD GetFortressID();                                                  // 0x627B80
+    // sub_61C9F0 (DB_Update_SiegeFortress_2, sub_61D3D0, sub_6232C0 ...): GuildID.
+    DWORD GetGuildID();                                                     // 0x61C9F0
+    // sub_61CA10 (sub_62F640, sub_6232C0 ...): TaxRatio.
+    WORD GetTaxRatio();                                                     // 0x61CA10
+    // sub_61CB00 (sub_620090, sub_6232C0, sub_632100): NPCHired.
+    BYTE GetNPCHired();                                                     // 0x61CB00
+    // sub_5C32B0 (sub_6232C0; linked inside GuildCommon.obj): TempGuildID.
+    DWORD GetTempGuildID();                                                 // 0x5C32B0
+    // Column setters of the record (fortress in edi, value in si / esi / bl; sub_6232C0,
+    // Initialize_5): the record asserted, then the column setter (dirty group of the column).
+    // eax: the record or the assert's leftover (the callers ignore it).
+    void UpdateTaxRatio(short nTaxRatio);                                   // 0x61CB20
+    void UpdateGuildID(DWORD dwGuildID);                                    // 0x61CB60
+    void UpdateTempGuildID(DWORD dwTempGuildID);                            // 0x6211E0
+    void UpdateNPCHired(BYTE byNPCHired);                                   // 0x623240
+
 protected:
     CInstanceSiegeFortress* m_pRecord;      // +04
     DWORD               m_dw08;             // +08
@@ -271,7 +302,9 @@ public:
     // number of structures (BYTE), then per structure its RefEventStructID and the minutes left
     // of its build time (GetRefExcept3 minus the minutes since its MakeDate, at least 0). TRUE.
     BOOL WriteStructRemainTimes(CMsg* pMsg);
-    // sub_61D280 (fortress in eax): the owner guild, NULL without one. Chunk 44.
+    // sub_61D280 (fortress in eax; CGItemExpendable::vf330, CGObj::GetFortressTaxRate ...): the
+    // guild of TempGuildID when set, else of GuildID (the record asserted before each read);
+    // NULL for ID 0 or an unknown guild.
     CGuild* GetOwnerGuild();
     // sub_61D2E0 (fortress in eax; chunk 19): the alliance ID of the owner guild
     // (GetOwnerGuild, CGuild::GetAllianceIDChecked), 0 without an owner.
@@ -316,13 +349,58 @@ public:
     BOOL BuildTempFinished(std::string* pstrQuery);
     BOOL BuildFinished(std::string* pstrQuery);
 
+    // The game world of the fortress (WORD +0x10, asserted when 0xFFFF; layer 1) through the
+    // game world manager (asserted). eax: the manager's result.
+    // sub_61D140 / sub_61D190 (fortress in eax; sub_61F580, sub_626BD0, sub_6232C0): slots
+    // 33 / 34 of the world with the two values; TRUE when the slot returned non-zero.
+    BOOL CallWorldSlot33(DWORD dwArg1, DWORD dwArg2);                       // 0x61D140
+    BOOL CallWorldSlot34(DWORD dwArg1, DWORD dwArg2);                       // 0x61D190
+    // sub_61D1E0 / sub_61D230 (fortress in eax; sub_61D3D0): slot 39 / 40 of a siege world.
+    int CallWorldSlot39();                                                  // 0x61D1E0
+    int CallWorldSlot40();                                                  // 0x61D230
+    // sub_61F230 (fortress in eax; sub_6232C0): slot 10 of the world with kind 4 (no 0xFFFF
+    // check here).
+    int CallWorldSlot10Kind4();                                             // 0x61F230
+    // sub_61F920 (fortress in eax; sub_626BD0): the players of the owner guild (GuildID) in
+    // layer 1 of the world get the experience of their level times nMultiplier.
+    void GiveExpToOwnerGuild(__int64 nMultiplier);                          // 0x61F920
+    // sub_61F990 (fortress in edi; sub_626BD0): the same for the alliance of the owner guild;
+    // nothing without an owner guild.
+    void GiveExpToOwnerAlliance(__int64 nMultiplier);                       // 0x61F990
+
+    // AQ_Siege statements posted to the overlap task 1 (fortress in eax / ecx / pushed): the job,
+    // AQ_Siege::Init with the kind and FortressID, CMainProcess::PostJobToTask; a job that
+    // cannot be initialised or posted goes back to its pool. 1 on success, else 0.
+    // Initialize (0x621220; sub_62F640): QUERY_SIEGE_TAX_RATIO with the ratio (sign-extended).
+    int PostTaxRatio(CGObjPC* pPC, short nTaxRatio);                        // 0x621220
+    // Initialize_2 (0x6212B0; Save, sub_62F4E0, sub_6351F0): QUERY_SIEGE_TAX_ACCUMULATE with the
+    // record's Tax.
+    int PostTaxAccumulate();                                                // 0x6212B0
+    // Initialize_3 (0x621350, __stdcall; sub_62F7C0): QUERY_SIEGE_TAX_COLLECT; logs the tax.
+    int PostTaxCollect(CGObjPC* pPC, __int64 nOffsetTax);                   // 0x621350
+    // Initialize_4 (0x621420; sub_632100): QUERY_SIEGE_HIRED_NPC.
+    int PostHiredNPC(CGObjPC* pPC, BYTE byHired);                           // 0x621420
+    // Initialize_5 (0x6214B0, __stdcall; sub_61F260): QUERY_SIEGE_TEMPORAL_OWNER, then the
+    // record's TempGuildID.
+    int PostTemporalOwner(DWORD dwTempGuildID);                             // 0x6214B0
+    // Initialize_6 (0x621550; sub_6232C0, sub_62FA80): 1 at once when the text equals m_str;
+    // else m_str takes the text and QUERY_SIEGE_MODIFY_GUILD_INTRODUCTION is posted.
+    int PostModifyIntroduction(CGObjPC* pPC, const std::string* pText);     // 0x621550
+    // sub_621640 (player in eax, fortress in ecx; sub_62FE70): QUERY_SIEGE_6 with the value.
+    int PostQuery6(CGObjPC* pPC, DWORD dwValue);                            // 0x621640
+    // sub_6216D0 (player in eax, fortress in ecx; sub_630760): QUERY_SIEGE_8.
+    int PostQuery8(CGObjPC* pPC);                                           // 0x6216D0
+    // sub_621750 (fortress in eax; sub_6232C0, sub_6301A0): CreatedDungeonCount 0, then
+    // QUERY_SIEGE_9. al: PostJobToTask's result, 0 after an assert.
+    BYTE PostQuery9();                                                      // 0x621750
+
 protected:
     DWORD                   m_dw78;         // +78
     DWORD                   m_dw7C;         // +7C not initialised
     __int64                 m_nTaxIncome;   // +80
     std::map<DWORD, void*>  m_map88;        // +88
     std::map<DWORD, void*>  m_map94;        // +94
-    std::string             m_str;          // +A0
+    std::string             m_str;          // +A0 the last introduction text (PostModifyIntroduction)
     SiegeFortressDungeon    m_Dungeon;      // +BC
 };
 

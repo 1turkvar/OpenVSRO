@@ -2028,3 +2028,18 @@ WORD CGuildManager::CheckAllianceInvite(CGObjPC* pPC, DWORD dwTargetID)
     return Trs_PostWaitResponse(TRS_QUERY_ALLIANCE_INVITE, 0, pTarget, GObj_Cast(pPC)->m_dwGameID,
                                 dwGuildID, 0, 0, 0) ? 1 : 3;
 }
+
+// sub_5C7A20
+WORD CGuild::SendShardGuildJob45(DWORD dwValue1, DWORD dwValue2)
+{
+    BYTE byOne = 1;
+    CMsg* pMsg = g_pBSNet->AllocMsg(FALSE);
+    pMsg->SetOpcode(0x78F7);
+    BYTE byKind = 45;
+    pMsg->WriteBytes(&byKind, 1);
+    pMsg->WriteBytes(&dwValue1, 4);
+    pMsg->WriteBytes(&dwValue2, 4);
+    pMsg->WriteBytes(&byOne, 1);
+    CMainProcess::SendToShardManager(pMsg);
+    return 1;
+}

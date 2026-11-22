@@ -18,12 +18,42 @@
 
 // CTriggeredActor (vftable 0xB04650, 7 slots; slots 4 and 5 pure). The full class comes with a
 // later chunk; declared here are the fields of its leaf functions.
+// CTriggeredActor::CTriggerDataPrototype (vftable 0xB04698): the base of the trigger data
+// (CTriggeredMsgSender::CTriggerData 0xB046A4, ...PortalSpawner 0xB046B0, ...WaveSpawner
+// 0xB04700); its members come with its chunk.
+class CTriggerDataPrototype
+{
+public:
+    virtual ~CTriggerDataPrototype();                           // 0
+};
+
 class CTriggeredActor
 {
 public:
-    // Slot 0 (0x640B20) gives the vftable pointer +0; its signature and slots 1 .. 6 come with
-    // the class.
-    virtual void vf00();                                        // 0
+    // Slot 0 (0x640B20, the deleting destructor; the body comes with the class).
+    virtual ~CTriggeredActor();                                 // 0
+    // Slots 1, 3 and 6: their signatures come with the class (slot 3 0x63E680).
+    virtual void Slot01();                                      // 1
+    // Slot 2 (CTriggeredWaveSpawner 0x643FB0, ...PortalSpawner 0x643540): one queued trigger
+    // data; 1 when it is done and may be deleted.
+    virtual int ProcessData(CTriggerDataPrototype* pData);      // 2
+    virtual void Slot03();                                      // 3
+    virtual void Slot04() = 0;                                  // 4
+    // Slot 5 (CTriggeredWaveSpawner 0x643C50): the set-up of the actor; 0 on failure.
+    virtual int Initialize() = 0;                               // 5
+    virtual void Slot06();                                      // 6
+
+    // sub_640D50 (__stdcall actor, name; CTriggeredActorMgr::Trigger): an actor in state 0 is
+    // set up first (slot 5; a failure is asserted and gives state 4). The counter of the name
+    // in the condition map +0x84 goes up (an unknown name is skipped). In state 1 the actor
+    // moves to state 2 once every condition counted at least once; another state is logged
+    // ("CTriggeredActor::Trigger -> Trigger status is invalid!!") and asserted. eax: leftovers
+    // (the callers ignore it).
+    void Trigger(const std::string& strName);                   // 0x640D50
+    // sub_640E50 (actor in esi; sub_63F300): in state 2 the queued trigger data (deque +0x5C)
+    // are handed to slot 2 in order; each done one is deleted and taken out. An empty queue
+    // gives state 4.
+    void ProcessQueue();                                        // 0x640E50
 
     // sub_640D30 (actor in eax; sub_640A40): the DWORDs +0x40 .. +0x48, +0x94 and +0x98 are
     // cleared and the vector +0x4C is emptied. The caller ignores eax (the erase's result).
@@ -38,10 +68,11 @@ public:
     DWORD               m_dw44;             // +44
     DWORD               m_dw48;             // +48
     std::vector<DWORD>  m_vec4C;            // +4C (the element type comes with the class)
-    BYTE                m_ab5C[0x70 - 0x4C - sizeof(std::vector<DWORD>)];
+    std::deque<CTriggerDataPrototype*> m_queueData; // +5C the trigger data to process
     std::deque<DWORD>   m_queue;            // +70 the queued entries
-    BYTE                m_ab84[0x94 - 0x70 - sizeof(std::deque<DWORD>)];
-    DWORD               m_dw94;             // +94
+    std::map<std::string, int> m_mapCondition; // +84 the trigger names and their counters
+    DWORD               m_dw90;             // +90
+    DWORD               m_dw94;             // +94 the state: 0 new, 1 waiting, 2 triggered, 4 done
     DWORD               m_dw98;             // +98
 };
 
@@ -49,9 +80,86 @@ C_ASSERT(FIELD_OFFSET(CTriggeredActor, m_dw40) == 0x40);
 
 C_ASSERT(FIELD_OFFSET(CTriggeredActor, m_vec4C) == 0x4C);
 
+C_ASSERT(FIELD_OFFSET(CTriggeredActor, m_queueData) == 0x5C);
+
 C_ASSERT(FIELD_OFFSET(CTriggeredActor, m_queue) == 0x70);
 
+C_ASSERT(FIELD_OFFSET(CTriggeredActor, m_mapCondition) == 0x84);
+
 C_ASSERT(FIELD_OFFSET(CTriggeredActor, m_dw94) == 0x94);
+
+// The three actor types the manager registers (operator new 0xB0 / 0xA0 / 0xA0; their members
+// come with the chunks of their constructors).
+class CTriggeredWaveSpawner : public CTriggeredActor
+{
+public:
+    CTriggeredWaveSpawner();                                    // 0x63E880 (vftable 0xB04580)
+};
+
+class CTriggeredPortalSpawner : public CTriggeredActor
+{
+public:
+    CTriggeredPortalSpawner();                                  // 0x63E9E0 (vftable 0xB045A0)
+};
+
+class CTriggeredMsgSender : public CTriggeredActor
+{
+public:
+    CTriggeredMsgSender();                                      // 0x63EB10 (vftable 0xB045C0)
+};
+
+// A command for the actors (operator new 0x38, ctor sub_411DA0 with an action and an actor
+// name, e.g. "Initialize" / "Chins_Floor6_East"; the field order comes with its ctor).
+struct TriggeredActorCommand
+{
+    std::string     m_str00;        // +00
+    std::string     m_str1C;        // +1C
+};
+
+C_ASSERT(sizeof(TriggeredActorCommand) == 0x38);
+
+// sub_63EC40 (__cdecl, the name by value): the djb2 hash of the name (h = h * 33 + c, start
+// 5381, signed chars, 64 bits): the key of the actor maps.
+__int64 TriggeredActor_HashName(std::string strName);
+
+// The triggered actors of a game world layer (CGameWorldLayer +0xA4, 0x2C bytes; name ours;
+// ctor sub_63ED10, dtor sub_63EE20).
+class CTriggeredActorMgr
+{
+public:
+    typedef std::map<__int64, CTriggeredActor*> ActorMap;
+
+    // sub_63EE20 (__stdcall): the members in reverse order (the implicit destructor).
+    ~CTriggeredActorMgr() {}
+
+    // sub_63F060 (manager in ebx; Reset): the prototypes and the actors are deleted (deleting
+    // destructor; the actors through the folded 0x40B510), both maps emptied. eax: the map
+    // head.
+    void Clear();                                               // 0x63F060
+    // sub_63EE90 (__stdcall; Reset): the prototypes "WaveSpawner", "PortalSpawner" and
+    // "MsgSender" (a failed operator new inserts NULL) into the map +0x20 by the name hash.
+    void RegisterPrototypes();                                  // 0x63EE90
+    // sub_63F1A0 (manager in eax; CGameWorldLayer::vf04 / vf05): Clear, RegisterPrototypes.
+    void Reset();                                               // 0x63F1A0
+    // sub_63F2E0 (__stdcall manager, command; CGameWorld_Chins_Floor5 / 6::vf47, sub_419900,
+    // sub_67C800): a NULL command is asserted, then queued anyway.
+    void PushCommand(TriggeredActorCommand* pCommand);          // 0x63F2E0
+    // sub_63F650 (__stdcall manager, trigger name, actor name; sub_63F300): the actor of the
+    // hash of the actor name (copied) gets Trigger with the trigger name; a NULL actor entry is
+    // asserted. eax: leftovers (the caller ignores it).
+    void Trigger(const std::string& strTrigger, const std::string& strActor); // 0x63F650
+
+public:
+    std::deque<TriggeredActorCommand*> m_queueCommand;          // +00
+    ActorMap                    m_mapActor;                     // +14 by name hash
+    ActorMap                    m_mapPrototype;                 // +20 by name hash
+};
+
+C_ASSERT(FIELD_OFFSET(CTriggeredActorMgr, m_mapActor) == 0x14);
+
+C_ASSERT(FIELD_OFFSET(CTriggeredActorMgr, m_mapPrototype) == 0x20);
+
+C_ASSERT(sizeof(CTriggeredActorMgr) == 0x2C);
 
 // sub_641F40 (key in eax, trigger data in ecx; sub_641E90, sub_6421A0, sub_642D20): the value of
 // the parameter strKey (map +4), NULL without one.

@@ -612,7 +612,7 @@ int CGObjPC::SelectObject(CGObjChar* pObj)
             if (pRef)
             {
                 DWORD dwKey = GameWorld_MakeKey(*(const WORD*)pRef, 1);
-                byOpen = GetSingleton_CGameWorldMgr()->Sub5F87E0(dwKey);
+                byOpen = (BYTE)GetSingleton_CGameWorldMgr()->GetLayerUserCount(dwKey);
                 byValue = pRef[0x24];
             }
             else

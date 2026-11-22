@@ -1628,6 +1628,12 @@ public:
     // "rewrite helper" where the original has no function of its own.
     // sub_4CECA0 (record in eax, HP in ecx; sub_6232C0): the HP column of the record (group 2).
     void SetHPColumn(int nHP);                              // 0x4CECA0
+    // Column setters of SR_GameServer (value in eax, record in ecx; sub_6232C0; defined in
+    // SR_GameServer/SiegeFortressCommon.cpp): groups 0 / 1, so no dirty bit. eax: the value.
+    void SetOwnerLevelColumn(BYTE byOwnerLevel);            // 0x627930
+    void SetRefObjIDColumn(int nRefObjID);                  // 0x627950
+    void SetIDColumn(int nID);                              // 0x627970
+    void SetFortressIDColumn(int nFortressID);              // 0x6279B0
 };
 
 C_ASSERT(FIELD_OFFSET(CInstanceSiegeFortressObject, ID) == 0x20);
@@ -1684,6 +1690,14 @@ public:
     // column of a siege fortress structure record (update group 3). It lies after the siege
     // structure code, between CGObjSiegeStruct's CBase slot 1 and CGObjCOS.
     void SetStateColumn(short nState);                      // 0x4D17F0
+    // Column setters of SR_GameServer (sub_6232C0; defined in
+    // SR_GameServer/SiegeFortressCommon.cpp). eax: the record / value or the assert's leftover.
+    // sub_6277E0 (record in eax, the timestamp by value): MakeDate (group 3).
+    void SetMakeDateColumn(TIMESTAMP_STRUCT tsMakeDate);    // 0x6277E0
+    // sub_627890 (value in eax, record in ecx): RefObjID (group 0, no dirty bit).
+    void SetRefObjIDColumn(int nRefObjID);                  // 0x627890
+    // sub_6278D0 (record in eax, value in ecx): OwnerGuildID (group 3).
+    void SetOwnerGuildIDColumn(int nOwnerGuildID);          // 0x6278D0
 };
 
 C_ASSERT(FIELD_OFFSET(CInstanceSiegeFortressStruct, FortressID) == 0x20);

@@ -1,6 +1,7 @@
 #pragma once
 #include <winsock2.h>
 #include <windows.h>
+#include <map>
 #include <string>
 
 // GameTrigger.h: the game triggers of the game worlds (CGameTriggerCommon 0xB07E4C and its
@@ -28,9 +29,23 @@ public:
 public:
     std::string     m_strName;      // +04
     std::string     m_str20;        // +20
-    DWORD           m_dw3C;         // +3C
+    DWORD           m_dw3C;         // +3C the event type of an event (key of the event map)
 };
 
 C_ASSERT(FIELD_OFFSET(CGameTriggerCommon, m_str20) == 0x20);
 
 C_ASSERT(FIELD_OFFSET(CGameTriggerCommon, m_dw3C) == 0x3C);
+
+C_ASSERT(sizeof(CGameTriggerCommon) == 0x40);
+
+class CGameTriggerEvent;
+
+class CGameTriggerVariable;
+
+// The trigger events of a game world layer by event type (CGameWorldLayer +0xD0; filled by
+// CGameTrigger::LoadEvents, fired by CGameTrigger::FireEvents).
+typedef std::multimap<DWORD, CGameTriggerEvent*> GameTriggerEventMap;
+
+// The trigger variables by CodeName128 (CGameTrigger +0x160, CGameWorldLayer +0xE8, CGameWorld
+// +0x40; CGameTriggerVariable::LoadVariables).
+typedef std::map<std::string, CGameTriggerVariable*> GameTriggerVariableMap;

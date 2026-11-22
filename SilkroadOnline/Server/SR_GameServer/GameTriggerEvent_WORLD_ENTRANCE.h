@@ -1,0 +1,55 @@
+#pragma once
+#include <winsock2.h>
+#include <windows.h>
+#include <vector>
+#include "BSLib/ChunkAllocator.h"
+#include "SR_GameServer/GameTriggerEvent.h"
+
+// The composite event of a trigger and the leaf events (pooled; the factories at
+// 0x699A30 .. 0x699B70 take an object from the class's pool and set its in-use byte +0x44).
+// The other slots come with later chunks.
+
+// CGameTriggerEventComposite (vftable 0xB07E5C, 0x54 bytes; CGameTrigger +0x08).
+class CGameTriggerEventComposite : public CGameTriggerEvent
+{
+public:
+    // CGameTriggerEventComposite::ctor (0x67D3F0)
+    CGameTriggerEventComposite();
+    // 0x67D4E0
+    virtual ~CGameTriggerEventComposite();                                  // 0
+    virtual int OnEvent(const DWORD* pdwType, CGameEventArg* pArg);         // 3
+    // 0x699D90
+    virtual void Release();                                                 // 4
+
+    // sub_699DA0 (__stdcall composite, event; CGameTrigger::LoadEvents): the event goes to the
+    // vector. 1; 0 for a NULL event.
+    int AddEvent(CGameTriggerEvent* pEvent);                                // 0x699DA0
+
+public:
+    std::vector<CGameTriggerEvent*> m_vecEvent;     // +44
+};
+
+C_ASSERT(sizeof(CGameTriggerEventComposite) == 0x54);
+
+// One pooled leaf event: Create (pool object, in-use byte 1), Release (slot 4, vf04 right after
+// Create: the pool release with the class name).
+#define GAME_TRIGGER_EVENT_LEAF(Class)                                                      \
+    class Class : public CGameTriggerEvent                                                  \
+    {                                                                                       \
+    public:                                                                                 \
+        static Class* Create();                                                             \
+        virtual int OnEvent(const DWORD* pdwType, CGameEventArg* pArg);                     \
+        virtual void Release();                                                             \
+        void ResetForPool() { Clear(); }                                                    \
+                                                                                            \
+    public:                                                                                 \
+        BYTE m_bInUse;                                  /* +44 */                           \
+        static CChunkAllocatorST<Class> s_Pool;                                             \
+    };                                                                                      \
+    C_ASSERT(FIELD_OFFSET(Class, m_bInUse) == 0x44);
+
+GAME_TRIGGER_EVENT_LEAF(CGameTriggerEvent_WORLD_CREATE)         // 1-1-1 Create 0x699A30
+GAME_TRIGGER_EVENT_LEAF(CGameTriggerEvent_WORLD_ENTRANCE)       // 1-1-2 Create 0x699A80
+GAME_TRIGGER_EVENT_LEAF(CGameTriggerEvent_SELECT_TALK_WINDOW)   // 1-2-1 Create 0x699AD0
+GAME_TRIGGER_EVENT_LEAF(CGameTriggerEvent_POSITION_EVENTZONE)   // 1-3-1 Create 0x699B20
+GAME_TRIGGER_EVENT_LEAF(CGameTriggerEvent_MONSTER_KILL)         // 1-4-1 Create 0x699B70

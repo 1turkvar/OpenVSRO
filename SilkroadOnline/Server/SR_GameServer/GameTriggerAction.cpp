@@ -5,6 +5,9 @@
 
 #include "ServerCommon/RefRecords.h"
 #include "ServerCommon/ReferenceData.h"
+#include "ServerCommon/PoolObject.h"
+#include "SR_GameServer/GameEventArg.h"
+#include "SR_GameServer/GameServerExtern.h"    // GetSingleton_CGameReferenceData
 
 namespace
 {
@@ -53,5 +56,388 @@ int CGameTriggerParam::GetString(std::string* pstrOut) const
     if (!TriggerString_Equals(m_strType.c_str(), "STRING"))
         return 0;
     pstrOut->assign(m_strValue, 0, std::string::npos);
+    return 1;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Chunk 44: the trigger build of a layer
+
+namespace
+{
+
+// The game server's reference data (0xD6AA14, asserted).
+inline CReferenceData* TriggerRefData()
+{
+    return reinterpret_cast<CReferenceData*>(GetSingleton_CGameReferenceData());
+}
+
+}  // namespace
+
+// sub_681F30
+RefTriggerEvent* CReferenceData::FindTriggerEvent(int nID)
+{
+    RefTriggerEventMap::iterator it = m_mapTriggerEvent.find(nID);
+    if (it == m_mapTriggerEvent.end())
+        return NULL;
+    return it->second;
+}
+
+// sub_681CA0
+RefTriggerCondition* CReferenceData::FindTriggerCondition(int nID)
+{
+    RefTriggerConditionMap::iterator it = m_mapTriggerCondition.find(nID);
+    if (it == m_mapTriggerCondition.end())
+        return NULL;
+    return it->second;
+}
+
+// sub_681A10
+RefTriggerAction* CReferenceData::FindTriggerAction(int nID)
+{
+    RefTriggerActionMap::iterator it = m_mapTriggerAction.find(nID);
+    if (it == m_mapTriggerAction.end())
+        return NULL;
+    return it->second;
+}
+
+// ---------------------------------------------------------------------------------------------
+// CGameTriggerVariable
+
+// sub_67DEB0
+int CGameTriggerVariable::Init(const RefTriggerVariable* pRef)
+{
+    if (!pRef)
+        return 0;
+    m_nBindTriggerID = pRef->BindTriggerID;
+    m_strCodeName.assign(pRef->CodeName128, 0, std::string::npos);
+    m_strType.assign(pRef->Type, 0, std::string::npos);
+    m_nValue = pRef->Value;
+    m_strComment.assign(pRef->Comment129, 0, std::string::npos);
+    return 1;
+}
+
+// sub_67DF20
+void CGameTriggerVariable::ReleaseAll(GameTriggerVariableMap* pMap)
+{
+    for (GameTriggerVariableMap::iterator it = pMap->begin(); it != pMap->end(); ++it)
+    {
+        if (it->second)
+            it->second->Release();
+    }
+    pMap->clear();
+}
+
+// NoOp_12 (0x67DF00)
+int CGameTriggerVariable::ClearMap(GameTriggerVariableMap* pMap)
+{
+    if (pMap->size() > 0)
+        ReleaseAll(pMap);
+    return 1;
+}
+
+// The variables of one trigger whose Type is the scope go into the map (sub_67DFB0's inner
+// loop). bCheckInit: the "Trigger" scope calls Init and inserts only on 1; the world scopes
+// copy the row inline.
+static void TriggerVariable_LoadOfTrigger(int nTriggerID, GameTriggerVariableMap* pMap,
+                                          LPCSTR pszScope)
+{
+    CReferenceData::RefTriggerVariableMap& mmap = TriggerRefData()->m_mmapTriggerVariable;
+    std::pair<CReferenceData::RefTriggerVariableMap::iterator,
+              CReferenceData::RefTriggerVariableMap::iterator> range =
+        mmap.equal_range(nTriggerID);
+    for (CReferenceData::RefTriggerVariableMap::iterator it = range.first; it != range.second;
+         ++it)
+    {
+        RefTriggerVariable* pRow = it->second;
+        if (!TriggerString_Equals(pRow->Type.c_str(), pszScope))
+            continue;
+        CGameTriggerVariable* pVariable = PoolObject_Alloc<CGameTriggerVariable>();
+        if (pVariable->Init(pRow) != 1)
+            continue;
+        // BUG(GS-2070): a second variable of the same CodeName128 is not inserted and never
+        // goes back to its pool.
+        pMap->insert(GameTriggerVariableMap::value_type(pRow->CodeName128, pVariable));
+    }
+}
+
+// sub_67DFB0: the scope names are compared before the reference data is asserted.
+int CGameTriggerVariable::LoadVariables(DWORD dwOwnerID, GameTriggerVariableMap* pMap,
+                                        LPCSTR pszScope)
+{
+    if (TriggerString_Equals("Gameworld", pszScope) || TriggerString_Equals("Layer", pszScope))
+    {
+        CReferenceData* pRef = TriggerRefData();
+        typedef CReferenceData::RefTriggerBindMap BindMap;
+        std::pair<BindMap::iterator, BindMap::iterator> categories =
+            pRef->m_mmapGameWorldBindTriggerCategory.equal_range((int)dwOwnerID);
+        for (BindMap::iterator itCat = categories.first; itCat != categories.second; ++itCat)
+        {
+            RefTriggerBind* pCategory = itCat->second;
+            std::pair<BindMap::iterator, BindMap::iterator> triggers =
+                TriggerRefData()->m_mmapTriggerCategoryBindTrigger.equal_range(pCategory->ID2);
+            for (BindMap::iterator itTrig = triggers.first; itTrig != triggers.second; ++itTrig)
+                TriggerVariable_LoadOfTrigger(itTrig->second->ID2, pMap, pszScope);
+        }
+        return 1;
+    }
+    if (TriggerString_Equals("Trigger", pszScope))
+    {
+        TriggerVariable_LoadOfTrigger((int)dwOwnerID, pMap, pszScope);
+        return 1;
+    }
+    BSAssertFail();
+    return 0;
+}
+
+// ---------------------------------------------------------------------------------------------
+// CGameTrigger
+
+// sub_67EAA0
+int CGameTrigger::Init(const RefTrigger* pRef, DWORD dwWorldLayer)
+{
+    if (!pRef)
+    {
+        BSAssertFail();
+        return 0;
+    }
+    m_nRefTriggerID = pRef->ID;
+    m_dwIsActive = pRef->IsActive;
+    m_dwIsRepeat = pRef->IsRepeat;
+    m_dwWorldLayer = dwWorldLayer;
+    m_strCodeName.assign(pRef->CodeName128, 0, std::string::npos);
+    return 1;
+}
+
+// sub_67E510
+int CGameTrigger::ClearEventMap(GameTriggerEventMap* pMap)
+{
+    if (pMap->size())
+        pMap->clear();
+    return 1;
+}
+
+// sub_67E570
+void CGameTrigger::FireEvents(GameTriggerEventMap* pMap, const DWORD* pdwType,
+                              CGameEventArg* pArg)
+{
+    std::pair<GameTriggerEventMap::iterator, GameTriggerEventMap::iterator> range =
+        pMap->equal_range(*pdwType);
+    for (GameTriggerEventMap::iterator it = range.first; it != range.second; ++it)
+    {
+        CGameTriggerEvent* pEvent = it->second;
+        if (pEvent)
+        {
+            pArg->m_dwPos = 0;
+            pEvent->OnEvent(pdwType, pArg);
+        }
+        else
+        {
+            BSAssertFail();
+        }
+    }
+}
+
+// sub_67E740
+int CGameTrigger::LoadEvents(GameTriggerEventMap* pEventMap)
+{
+    if (!pEventMap)
+    {
+        BSAssertFail();
+        return 0;
+    }
+    typedef CReferenceData::RefTriggerBindMap BindMap;
+    std::pair<BindMap::iterator, BindMap::iterator> range =
+        TriggerRefData()->m_mmapTriggerBindEvent.equal_range(m_nRefTriggerID);
+    for (BindMap::iterator it = range.first; it != range.second; ++it)
+    {
+        RefTriggerBind* pBind = it->second;
+        if (!pBind)
+            return 0;
+        RefTriggerEvent* pRow = TriggerRefData()->FindTriggerEvent(pBind->ID2);
+        CGameTriggerEvent* pEvent = CGameTriggerEvent::Create(pRow, this);
+        if (!pEvent)
+            return 0;
+        // BUG(GS-2071): the events stay in the layer's event map when a later step of Load
+        // fails and sub_67EBD0 deletes the trigger.
+        if (m_Events.AddEvent(pEvent) != 1 || CGameTriggerEvent::Register(pEvent, pEventMap) != 1)
+        {
+            BSAssertFail();
+            return 0;
+        }
+    }
+    m_pEventMap = pEventMap;
+    return 1;
+}
+
+// sub_67E860
+int CGameTrigger::LoadConditions()
+{
+    typedef CReferenceData::RefTriggerBindMap BindMap;
+    std::pair<BindMap::iterator, BindMap::iterator> range =
+        TriggerRefData()->m_mmapTriggerBindCondition.equal_range(m_nRefTriggerID);
+    for (BindMap::iterator it = range.first; it != range.second; ++it)
+    {
+        RefTriggerBind* pBind = it->second;
+        if (!pBind)
+            return 0;
+        RefTriggerCondition* pRow = TriggerRefData()->FindTriggerCondition(pBind->ID2);
+        CGameTriggerCondition* pCondition = CGameTriggerCondition::Create(pRow, this);
+        if (!pCondition || m_Conditions.AddCondition(pCondition) != 1)
+            return 0;
+    }
+    return 1;
+}
+
+// sub_67E940
+int CGameTrigger::LoadActions()
+{
+    typedef CReferenceData::RefTriggerBindMap BindMap;
+    std::pair<BindMap::iterator, BindMap::iterator> range =
+        TriggerRefData()->m_mmapTriggerBindAction.equal_range(m_nRefTriggerID);
+    for (BindMap::iterator it = range.first; it != range.second; ++it)
+    {
+        RefTriggerBind* pBind = it->second;
+        if (!pBind)
+            return 0;
+        RefTriggerAction* pRow = TriggerRefData()->FindTriggerAction(pBind->ID2);
+        CGameTriggerAction* pAction = CGameTriggerAction::Create(pRow, this);
+        if (!pAction || m_Actions.AddAction(pAction) != 1)
+            return 0;
+    }
+    return 1;
+}
+
+// sub_67E6D0
+int CGameTrigger::Load(GameTriggerEventMap* pEventMap)
+{
+    int nResult;
+    if (!m_nRefTriggerID || LoadEvents(pEventMap) != 1 || LoadConditions() != 1 ||
+        LoadActions() != 1 ||
+        (nResult = CGameTriggerVariable::LoadVariables((DWORD)m_nRefTriggerID, &m_mapVariable,
+                                                       "Trigger")) != 1)
+    {
+        BSAssertFail();
+        return 0;
+    }
+    return nResult;
+}
+
+// ---------------------------------------------------------------------------------------------
+// The actions
+
+// sub_685410 .. sub_685780 (CGameTriggerAction_*::Create; sub_687260 is the pool's Alloc of
+// MESSAGE_NOTIFY_WINDOW reached through a one-byte entry).
+#define GAME_TRIGGER_DEFINE_CREATE(Class)                                                   \
+    Class* Class::Create()                                                                  \
+    {                                                                                       \
+        return PoolObject_Alloc<Class>();                                                   \
+    }
+
+GAME_TRIGGER_DEFINE_CREATE(CGameTriggerAction_MONSTER_LOAD_MONSTER)     // sub_685410
+GAME_TRIGGER_DEFINE_CREATE(CGameTriggerAction_MONSTER_ACTIVE_NEST)      // sub_685460
+GAME_TRIGGER_DEFINE_CREATE(CGameTriggerAction_CREATEOBJECT_STRUCT)      // sub_6854B0
+GAME_TRIGGER_DEFINE_CREATE(CGameTriggerAction_CREATEOBJECT_TELEPORT)    // sub_685500
+GAME_TRIGGER_DEFINE_CREATE(CGameTriggerAction_SWITCH_EVENTZONE)         // sub_685550
+GAME_TRIGGER_DEFINE_CREATE(CGameTriggerAction_SWITCH_TRIGGER)           // sub_6855A0
+GAME_TRIGGER_DEFINE_CREATE(CGameTriggerAction_SWITCH_TELEPORT)          // sub_6855F0
+GAME_TRIGGER_DEFINE_CREATE(CGameTriggerAction_MESSAGE_NOTIFY_WINDOW)    // sub_685640
+GAME_TRIGGER_DEFINE_CREATE(CGameTriggerAction_MESSAGE_SYSTEM_WINDOW)    // sub_685690
+GAME_TRIGGER_DEFINE_CREATE(CGameTriggerAction_VARIABLE_VALUE)           // sub_6856E0
+GAME_TRIGGER_DEFINE_CREATE(CGameTriggerAction_VARIABLE_ADDITION)        // sub_685730
+GAME_TRIGGER_DEFINE_CREATE(CGameTriggerAction_VARIABLE_SUBTRACTION)     // sub_685780
+
+// sub_685A30
+int CGameTriggerActionComposite::AddAction(CGameTriggerAction* pAction)
+{
+    if (!pAction)
+        return 0;
+    m_vecAction.push_back(pAction);
+    return 1;
+}
+
+// sub_6857D0: the switch over TID2 / TID3 of the common row (asm; the low bytes of the
+// shorts). The common row is not checked for NULL.
+CGameTriggerAction* CGameTriggerAction::Create(const RefTriggerAction* pRef,
+                                               CGameTrigger* pTrigger)
+{
+    if (!pRef)
+        return NULL;
+    const RefTriggerCommon* pCommon = TriggerRefData()->FindTriggerCommon(pRef->RefTriggerCommonID);
+    BYTE byTID1 = (BYTE)pCommon->TID1;
+    BYTE byTID2 = (BYTE)pCommon->TID2;
+    BYTE byTID3 = (BYTE)pCommon->TID3;
+    CGameTriggerAction* pAction = NULL;
+    BOOL bKnown = TRUE;
+    if (byTID1 == 3)
+    {
+        switch (byTID2)
+        {
+        case 1:
+            if (byTID3 == 1)
+                pAction = CGameTriggerAction_MONSTER_LOAD_MONSTER::Create();
+            else if (byTID3 == 2)
+                pAction = CGameTriggerAction_MONSTER_ACTIVE_NEST::Create();
+            else
+                bKnown = FALSE;
+            break;
+        case 2:
+            if (byTID3 == 1)
+                pAction = CGameTriggerAction_CREATEOBJECT_STRUCT::Create();
+            else if (byTID3 == 2)
+                pAction = CGameTriggerAction_CREATEOBJECT_TELEPORT::Create();
+            else
+                bKnown = FALSE;
+            break;
+        case 3:
+            if (byTID3 == 1)
+                pAction = CGameTriggerAction_SWITCH_EVENTZONE::Create();
+            else if (byTID3 == 2)
+                pAction = CGameTriggerAction_SWITCH_TRIGGER::Create();
+            else if (byTID3 == 3)
+                pAction = CGameTriggerAction_SWITCH_TELEPORT::Create();
+            else
+                bKnown = FALSE;
+            break;
+        case 4:
+            if (byTID3 == 1)
+                pAction = CGameTriggerAction_MESSAGE_NOTIFY_WINDOW::Create();
+            else if (byTID3 == 2)
+                pAction = CGameTriggerAction_MESSAGE_SYSTEM_WINDOW::Create();
+            else
+                bKnown = FALSE;
+            break;
+        case 5:
+            if (byTID3 == 1)
+                pAction = CGameTriggerAction_VARIABLE_VALUE::Create();
+            else if (byTID3 == 2)
+                pAction = CGameTriggerAction_VARIABLE_ADDITION::Create();
+            else if (byTID3 == 3)
+                pAction = CGameTriggerAction_VARIABLE_SUBTRACTION::Create();
+            else
+                bKnown = FALSE;
+            break;
+        default:
+            bKnown = FALSE;
+            break;
+        }
+        if (bKnown)
+        {
+            // BUG(GS-2072): an action whose slot 5 fails is not released (also conditions and
+            // events).
+            if (pAction && pAction->Init(pRef, pTrigger) == 1)
+                return pAction;
+            return NULL;
+        }
+    }
+    BSAssertFail();
+    return NULL;
+}
+
+// sub_67E530: the multimap insert is the STL sub_67F710.
+int CGameTriggerEvent::Register(CGameTriggerEvent* pEvent, GameTriggerEventMap* pMap)
+{
+    if (!pEvent)
+        return 0;
+    pMap->insert(GameTriggerEventMap::value_type(pEvent->m_dw3C, pEvent));
     return 1;
 }

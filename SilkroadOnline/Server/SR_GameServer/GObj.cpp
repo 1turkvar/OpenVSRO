@@ -550,21 +550,21 @@ WORD CGObj::LeaveWorldReq()
 }
 
 // CGObj::vf150 (0x4850D0)
-int CGObj::GetWorldLayerData(DWORD dwArg1)
+__int64* CGObj::GetWorldLayerData(const char* pszName)
 {
     CGameWorldLayer* pLayer = m_WorldContext.m_pLayer;
     if (!pLayer)
         BSAssertFail();
-    return pLayer->GetData(dwArg1);
+    return pLayer->GetData(pszName);
 }
 
-// CGObj::vf151 (0x485100)
-int CGObj::SetWorldLayerData(DWORD dwArg1, DWORD dwArg2)
+// CGObj::vf151 (0x485100): eax is the layer slot's leftover (the slot returns nothing).
+void CGObj::SetWorldLayerData(const char* pszName, const __int64* pValue)
 {
     CGameWorldLayer* pLayer = m_WorldContext.m_pLayer;
     if (!pLayer)
         BSAssertFail();
-    return pLayer->SetData(dwArg1, dwArg2);
+    pLayer->SetData(pszName, pValue);
 }
 
 // CGObj::vf152 (0x485130)

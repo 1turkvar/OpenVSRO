@@ -399,3 +399,126 @@ BOOL CFlagWorldManager::Sub646160(CGObjChar* pOwner, CGObjChar* pCaster)
     }
     return 0;
 }
+
+// ---------------------------------------------------------------------------------------------
+// The triggered actors (chunk 44)
+
+// sub_63EC40
+__int64 TriggeredActor_HashName(std::string strName)
+{
+    const char* p = strName.c_str();
+    __int64 nHash = 5381;
+    while (*p)
+    {
+        nHash = nHash * 33 + (__int64)(signed char)*p;
+        ++p;
+    }
+    return nHash;
+}
+
+// sub_640D50
+void CTriggeredActor::Trigger(const std::string& strName)
+{
+    if (!m_dw94 && !Initialize())
+    {
+        BSAssertFail();
+        m_dw94 = 4;
+    }
+    std::map<std::string, int>::iterator it = m_mapCondition.find(strName);
+    if (it != m_mapCondition.end())
+        ++it->second;
+    if (m_dw94 != 1)
+    {
+        LogPrintf(0x2000000, "CTriggeredActor::Trigger -> Trigger status is invalid!!");
+        BSAssertFail();
+        return;
+    }
+    if (m_mapCondition.size())
+    {
+        for (it = m_mapCondition.begin(); it != m_mapCondition.end(); ++it)
+        {
+            if (!it->second)
+                return;
+        }
+    }
+    m_dw94 = 2;
+}
+
+// sub_640E50
+void CTriggeredActor::ProcessQueue()
+{
+    if (m_dw94 != 2)
+        return;
+    while (!m_queueData.empty())
+    {
+        CTriggerDataPrototype* pData = m_queueData.at(0);
+        if (ProcessData(pData) != 1)
+            break;
+        if (pData)
+            delete pData;
+        m_queueData.pop_front();
+    }
+    if (m_queueData.empty())
+        m_dw94 = 4;
+}
+
+// sub_63F060: both maps hold objects deleted through their deleting destructor (the actors
+// through 0x40B510, the same NULL-checked delete).
+void CTriggeredActorMgr::Clear()
+{
+    ActorMap::iterator it;
+    for (it = m_mapPrototype.begin(); it != m_mapPrototype.end(); ++it)
+    {
+        if (it->second)
+            delete it->second;
+    }
+    m_mapPrototype.clear();
+    for (it = m_mapActor.begin(); it != m_mapActor.end(); ++it)
+    {
+        if (it->second)
+            delete it->second;
+    }
+    m_mapActor.clear();
+}
+
+// sub_63EE90: an existing key keeps its entry (the new prototype is then lost).
+void CTriggeredActorMgr::RegisterPrototypes()
+{
+    CTriggeredActor* pActor = new CTriggeredWaveSpawner;
+    m_mapPrototype.insert(ActorMap::value_type(TriggeredActor_HashName("WaveSpawner"), pActor));
+    pActor = new CTriggeredPortalSpawner;
+    m_mapPrototype.insert(ActorMap::value_type(TriggeredActor_HashName("PortalSpawner"), pActor));
+    pActor = new CTriggeredMsgSender;
+    m_mapPrototype.insert(ActorMap::value_type(TriggeredActor_HashName("MsgSender"), pActor));
+}
+
+// sub_63F1A0
+void CTriggeredActorMgr::Reset()
+{
+    Clear();
+    RegisterPrototypes();
+}
+
+// sub_63F2E0
+void CTriggeredActorMgr::PushCommand(TriggeredActorCommand* pCommand)
+{
+    if (!pCommand)
+        BSAssertFail();
+    m_queueCommand.push_back(pCommand);
+}
+
+// sub_63F650
+void CTriggeredActorMgr::Trigger(const std::string& strTrigger, const std::string& strActor)
+{
+    __int64 nKey = TriggeredActor_HashName(std::string(strActor, 0, std::string::npos));
+    ActorMap::iterator it = m_mapActor.find(nKey);
+    if (it == m_mapActor.end())
+        return;
+    CTriggeredActor* pActor = it->second;
+    if (!pActor)
+    {
+        BSAssertFail();
+        return;
+    }
+    pActor->Trigger(strTrigger);
+}

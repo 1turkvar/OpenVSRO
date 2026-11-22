@@ -478,8 +478,8 @@ public:
     // 149
     virtual int ForceDropItem(DWORD dwArg1, DWORD dwArg2, DWORD dwArg3, DWORD dwArg4, DWORD dwArg5,
                               DWORD dwArg6, DWORD dwArg7, DWORD dwArg8);
-    virtual int GetWorldLayerData(DWORD dwArg1);            // 150
-    virtual int SetWorldLayerData(DWORD dwArg1, DWORD dwArg2); // 151
+    virtual __int64* GetWorldLayerData(const char* pszName); // 150
+    virtual void SetWorldLayerData(const char* pszName, const __int64* pValue); // 151
     virtual GObjUserMap* GetInstanceWorldUsers();           // 152
     virtual void SaveCurPosAsLastTelPosition();             // 153
     virtual BOOL GetEquipedWeaponType(DWORD dwArg1, DWORD dwArg2); // 154
@@ -632,8 +632,8 @@ public:
     virtual int AddAvailableInteraction(DWORD dwArg1);      // 89
     virtual BYTE SetLifeState(BYTE byState, BYTE byArg2, float fTime); // 124
     virtual void AddDisplayEffect(const char* pszFormat, ...); // 148
-    virtual int GetWorldLayerData(DWORD dwArg1);            // 150
-    virtual int SetWorldLayerData(DWORD dwArg1, DWORD dwArg2); // 151
+    virtual __int64* GetWorldLayerData(const char* pszName); // 150
+    virtual void SetWorldLayerData(const char* pszName, const __int64* pValue); // 151
     virtual GObjUserMap* GetInstanceWorldUsers();           // 152
     virtual void SaveCurPosAsLastTelPosition() {}           // 153
     // 172

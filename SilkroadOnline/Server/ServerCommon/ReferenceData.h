@@ -1640,6 +1640,19 @@ public:
     // 1-based rank, m_vecSiegeFortressBattleRank[byRank - 1] (checked: out of range throws);
     // NULL for rank 0.
     RefSiegeFortressBattleRank* GetSiegeFortressBattleRank(BYTE byRank);
+    // SR_GameServer/SiegeFortressCommon.cpp (reference data in eax, key pushed):
+    // sub_620FE0 (CSiegeFortress::vf01, sub_6232C0, sub_6301A0 ...): the dungeon row of the
+    // fortress, NULL without one.
+    RefSiegeDungeonData* FindSiegeDungeon(DWORD dwFortressID);              // 0x620FE0
+    // sub_6279D0 (sub_6232C0, sub_62FE70): the bless buff row, NULL without one.
+    RefSiegeBlessBuffData* FindSiegeBlessBuff(DWORD dwBlessID);             // 0x6279D0
+    // sub_627780 (sub_626BD0): the fortress has reward rows (an empty map answers FALSE first).
+    bool HasSiegeFortressRewards(int nFortressID);                          // 0x627780
+    // SR_GameServer/GameTriggerAction.cpp (reference data in eax, ID pushed; CGameTrigger's
+    // loaders): the rows of the bound IDs, NULL without one.
+    RefTriggerEvent* FindTriggerEvent(int nID);                             // 0x681F30
+    RefTriggerCondition* FindTriggerCondition(int nID);                     // 0x681CA0
+    RefTriggerAction* FindTriggerAction(int nID);                           // 0x681A10
 
 public:
     RefTableVector*             m_pTables;                          // +000

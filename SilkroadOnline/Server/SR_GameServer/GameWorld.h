@@ -159,6 +159,14 @@ public:
     LayerVector* GetLayers() { return &m_vecLayer; }
     LayerList* GetLayerList() { return &m_listLayer; }
 
+    // sub_5ECCE0 / sub_5ECE20 (world in eax, layer in dx; CGameWorldMgr::GiveExpToGuildMembers /
+    // ...AllianceMembers): every player (slot 7, dynamic cast) of the layer (m_vecLayer.at)
+    // whose guild ID (alliance ID: guild ID set and alliance ID) matches gets the experience of
+    // the level row (+0x1C) times nMultiplier (slot 92). A NULL layer, or a level without a
+    // row, is asserted and ends the loop.
+    void GiveExpToGuildMembers(WORD wLayerID, DWORD dwGuildID, __int64 nMultiplier);
+    void GiveExpToAllianceMembers(WORD wLayerID, DWORD dwAllianceID, __int64 nMultiplier);
+
 public:
     // +0x00 vftable 0xAFF5E4
     const BYTE*             m_pRef;             // +04 slot 1

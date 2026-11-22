@@ -83,6 +83,11 @@ public:
 
     // sub_457A10 (job in eax): the player of m_dwJID, NULL without one.
     CGObjPC* GetPlayer();
+    // sub_61CF10 (__stdcall job; CSiegeFortress::OnQueryDone; SiegeFortressCommon.cpp): the
+    // forged item of the ITEM_FORGE_COLLECT answer (subject: the item forge) goes into the
+    // player's inventory (the four outputs, count or durability); 1 without a player, 0 for an
+    // unknown item or a stack too big; a failed insert is logged and disconnects the player.
+    BOOL InsertCollectForgedItemToInventory();
 
 public:
     int             m_nKind;        // +28 QUERY_SIEGE_*

@@ -33,6 +33,7 @@
 #include "SR_GameServer/WorldMap.h"
 #include "SR_GameServer/EventArg.h"
 #include "SR_GameServer/MainProcess.h"
+#include "ServerCommon/PoolObject.h"
 
 // GameWorldLayer.cpp: the members of CGameWorldLayer (GameWorld.h) ported so far.
 
@@ -453,4 +454,148 @@ void CGameWorldMgr::ToErrorCode(WORD* pwError, const DWORD* pdwResult)
         *pwError = 2;
         break;
     }
+}
+
+// ---------------------------------------------------------------------------------------------
+// CGameWorldLayer slots 1 .. 3 (chunk 44)
+
+// CGameWorldLayer::vf01 (0x5F2680)
+void CGameWorldLayer::Release()
+{
+    PoolObject_Release(this, "CGameWorldLayer");
+}
+
+// CGameWorldLayer::vf02 (0x5F2E70): find, else insert a 0 value and find again.
+__int64* CGameWorldLayer::GetData(const char* pszName)
+{
+    if (!pszName)
+        BSAssertFail();
+    std::string strName(pszName, strlen(pszName));
+    std::map<std::string, __int64>::iterator it = m_mapData.find(strName);
+    if (it == m_mapData.end())
+    {
+        m_mapData.insert(std::map<std::string, __int64>::value_type(strName, 0));
+        it = m_mapData.find(strName);
+    }
+    return &it->second;
+}
+
+// CGameWorldLayer::vf03 (0x5F3000)
+void CGameWorldLayer::SetData(const char* pszName, const __int64* pValue)
+{
+    if (!pszName)
+        BSAssertFail();
+    std::string strName(pszName, strlen(pszName));
+    m_mapData[strName] = *pValue;
+}
+
+// ---------------------------------------------------------------------------------------------
+// CGameWorldMgr (chunk 44)
+
+// sub_5F87E0
+DWORD CGameWorldMgr::GetLayerUserCount(DWORD dwWorldLayer)
+{
+    CGameWorld* pWorld = FindWorld(LOWORD(dwWorldLayer));
+    if (!pWorld)
+    {
+        BSAssertFail();
+        return 0;
+    }
+    CGameWorldLayer* pLayer = pWorld->GetLayer(HIWORD(dwWorldLayer));
+    if (!pLayer)
+        return 0;
+    return (DWORD)pLayer->GetUsers()->size();
+}
+
+// sub_5F7400: no world asserts; eax then is FindWorld's NULL.
+int CGameWorldMgr::Sub5F7400(DWORD dwWorld, WORD wKind, DWORD dwValue)
+{
+    CGameWorld* pWorld = FindWorld((WORD)dwWorld);
+    if (!pWorld)
+    {
+        BSAssertFail();
+        return 0;
+    }
+    return pWorld->Slot10((const WORD*)&dwWorld, wKind, dwValue, 0);
+}
+
+// The first argument of slots 33 / 34: the DWORD at byte 2 of the key on the stack, the layer
+// with the low WORD of the next argument above it.
+static DWORD GameWorldMgr_LayerArg(DWORD dwWorldLayer, DWORD dwNext)
+{
+    return MAKELONG(HIWORD(dwWorldLayer), LOWORD(dwNext));
+}
+
+// sub_5F8700
+BOOL CGameWorldMgr::Sub5F8700(DWORD dwWorldLayer, DWORD dwArg1, DWORD dwArg2)
+{
+    CGameWorld* pWorld = FindWorld((WORD)dwWorldLayer);
+    if (!pWorld)
+    {
+        BSAssertFail();
+        return FALSE;
+    }
+    return pWorld->Slot33(GameWorldMgr_LayerArg(dwWorldLayer, dwArg1), dwArg1, dwArg2) != 0;
+}
+
+// sub_5F8740
+BOOL CGameWorldMgr::Sub5F8740(DWORD dwWorldLayer, DWORD dwArg1, DWORD dwArg2)
+{
+    CGameWorld* pWorld = FindWorld((WORD)dwWorldLayer);
+    if (!pWorld)
+    {
+        BSAssertFail();
+        return FALSE;
+    }
+    return pWorld->Slot34(GameWorldMgr_LayerArg(dwWorldLayer, dwArg1), dwArg1, dwArg2) != 0;
+}
+
+// sub_5F8780 (FindWorld asserts a missing world itself).
+void CGameWorldMgr::GiveExpToGuildMembers(DWORD dwWorldLayer, DWORD dwGuildID,
+                                          __int64 nMultiplier)
+{
+    CGameWorld* pWorld = FindWorld((WORD)dwWorldLayer);
+    if (pWorld)
+        pWorld->GiveExpToGuildMembers(HIWORD(dwWorldLayer), dwGuildID, nMultiplier);
+}
+
+// sub_5F87B0
+void CGameWorldMgr::GiveExpToAllianceMembers(DWORD dwWorldLayer, DWORD dwAllianceID,
+                                             __int64 nMultiplier)
+{
+    CGameWorld* pWorld = FindWorld((WORD)dwWorldLayer);
+    if (pWorld)
+        pWorld->GiveExpToAllianceMembers(HIWORD(dwWorldLayer), dwAllianceID, nMultiplier);
+}
+
+// sub_5F8810
+int CGameWorldMgr::Sub5F8810(WORD wWorldID)
+{
+    CGameWorld* pWorld = FindWorld(wWorldID);
+    if (pWorld && pWorld->Slot31())
+        return pWorld->Slot39();
+    BSAssertFail();
+    return 0;
+}
+
+// sub_5F8850
+int CGameWorldMgr::Sub5F8850(WORD wWorldID)
+{
+    CGameWorld* pWorld = FindWorld(wWorldID);
+    if (pWorld && pWorld->Slot31())
+        return pWorld->Slot40();
+    BSAssertFail();
+    return 0;
+}
+
+// sub_5F8890
+int CGameWorldMgr::Sub5F8890(DWORD dwWorld)
+{
+    CGameWorld* pWorld = FindWorld((WORD)dwWorld);
+    if (!pWorld)
+    {
+        BSAssertFail();
+        return 0;
+    }
+    return pWorld->Slot37();
 }

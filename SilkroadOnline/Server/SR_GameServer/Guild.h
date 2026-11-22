@@ -198,6 +198,9 @@ public:
     // level 5. 2 without points or player or above level 5, 0x4C07 for a player not alive, 0x4C0D
     // without a guild, else 1 (the callers ignore it).
     static WORD GatherSkillPoints(CGObjPC* pPC, int nPoints); // 0x5C62E0
+    // sub_5C7A20 (__stdcall; CSiegeFortress::OnQueryDone sub_6232C0; linked inside
+    // GuildCommon.obj): 0x78F7 {45, dwValue1, dwValue2, BYTE 1} to the shard manager. 1.
+    static WORD SendShardGuildJob45(DWORD dwValue1, DWORD dwValue2); // 0x5C7A20
     // sub_5D0CF0 (name in ebx, guild pushed): the member of the name, NULL without one (Guild.cpp).
     // sub_5D0CF0 (name in ebx, guild pushed): the member whose name equals the name (case
     // insensitive, CompareStringA), NULL for a name shorter than two characters or no such member.

@@ -60,7 +60,7 @@ BYTE TrijobBlock_Sub60E4D0(void* pBlock);
 // CGameWorldMgr::Sub5F89E0: GameWorldMgr.h.
 // GS77: sub_5F87E0 (manager in ecx, the world / instance pushed): the open state of an instance
 // world (the Seth temple teleport, sub_52B040).
-// CGameWorldMgr::Sub5F87E0: GameWorldMgr.h.
+// CGameWorldMgr::GetLayerUserCount (sub_5F87E0): EventArg.h.
 // GS80: sub_60E690 (object in eax; the trijob block of the player and the packet pushed): the
 // trijob part of a select answer (sub_52B040).
 struct PC_TRIJOB_BLOCK;

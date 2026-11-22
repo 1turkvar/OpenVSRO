@@ -12,6 +12,8 @@
 #include "ServerCommon/GameWorldCommon.h"
 #include "SR_GameServer/AIHive.h"
 #include "SR_GameServer/GObj.h"
+#include "SR_GameServer/GameTriggerCommon.h"   // GameTriggerEventMap, GameTriggerVariableMap
+#include "SR_GameServer/TriggeredActor.h"      // CTriggeredActorMgr
 #include <hash_map>
 #include <string>
 
@@ -27,11 +29,14 @@ public:
     CGameWorldLayer();
     // sub_5F2820 (vector deleting CGameWorldLayer slot 0 0x5F45A0)
     virtual ~CGameWorldLayer();                                                     // 0
-    // CGameWorldLayer::vf01 (0x5F2680): the pool release ("CGameWorldLayer").
+    // CGameWorldLayer::vf01 (0x5F2680): an object in use is cleared (slot 5) and goes back to
+    // the pool; a second release is logged ("CGameWorldLayer") and asserted.
     virtual void Release();                                                         // 1
-    // CGameWorldLayer slots 2 (+8) / 3 (+0xC): the layer data of CGObj slots 150 / 151.
-    virtual int GetData(DWORD dwArg1);                                              // 2
-    virtual int SetData(DWORD dwArg1, DWORD dwArg2);                                // 3
+    // CGameWorldLayer::vf02 (0x5F2E70) / vf03 (0x5F3000): the named value of the layer data
+    // (map +0x28; CGObj slots 150 / 151). A NULL name is asserted (then crashes in strlen).
+    // GetData adds a 0 entry for an unknown name and returns the value's address.
+    virtual __int64* GetData(const char* pszName);                                  // 2
+    virtual void SetData(const char* pszName, const __int64* pValue);               // 3
     // CGameWorldLayer::vf04 (0x5F28F0): world ID, instance ID, layer ID, the DWORD +0x14 and the
     // create parameters; the hive slots of the AI (CGameAI::CreateInstanceHiveSlots).
     virtual int Init(DWORD dwWorldID, DWORD dwInstanceID, WORD wLayerID, const DWORD* pdw14,
@@ -60,17 +65,18 @@ public:
     GObjUserMap                     m_mapUser;          // +08 the objects of the layer
     DWORD                           m_dw14;             // +14
     std::vector<AI::AI_HIVE_SLOT>   m_vecHiveSlot;      // +18 the spawn slots of the hives
-    BYTE                            m_abData28[0x0C];   // +28 map, the layer data (sub_5F36F0)
+    std::map<std::string, __int64>  m_mapData;          // +28 the layer data (sub_5F36F0)
     CEventHandlers                  m_EventHandlers;    // +34
     DWORD                           m_dwWorldID;        // +68
     DWORD                           m_dw6C;             // +6C
     DWORD                           m_dwInstanceID;     // +70
     WORD                            m_wLayerID;         // +74
     sGameWorldCreateParam           m_Param;            // +78
-    BYTE                            m_abA4[0x2C];       // +A4 (sub_63ED10 / sub_63EE20)
-    BYTE                            m_abD0[0x0C];       // +D0 map (sub_5F2420)
-    BYTE                            m_abDC[0x0C];       // +DC map (sub_5F2530)
-    BYTE                            m_abTriggerE8[0x0C];// +E8 the game triggers ("Layer")
+    CTriggeredActorMgr              m_ActorMgr;         // +A4 (ctor sub_63ED10, dtor sub_63EE20)
+    GameTriggerEventMap             m_mapTriggerEvent;  // +D0 the events of the triggers by type
+    BYTE                            m_abDC[0x0C];       // +DC map, the triggers (sub_5F2530,
+                                                        //     sub_67EBD0; chunk 96)
+    GameTriggerVariableMap          m_mapTriggerVariable;// +E8 the trigger variables ("Layer")
 
     // CQue_CGameWorldLayer (the pool; defined with the chunk of the layer's constructor).
     static CChunkAllocatorST<CGameWorldLayer> s_Pool;
@@ -88,7 +94,11 @@ C_ASSERT(FIELD_OFFSET(CGameWorldLayer, m_wLayerID) == 0x74);
 
 C_ASSERT(FIELD_OFFSET(CGameWorldLayer, m_Param) == 0x78);
 
-C_ASSERT(FIELD_OFFSET(CGameWorldLayer, m_abD0) == 0xD0);
+C_ASSERT(FIELD_OFFSET(CGameWorldLayer, m_ActorMgr) == 0xA4);
+
+C_ASSERT(FIELD_OFFSET(CGameWorldLayer, m_mapTriggerEvent) == 0xD0);
+
+C_ASSERT(FIELD_OFFSET(CGameWorldLayer, m_mapTriggerVariable) == 0xE8);
 
 C_ASSERT(sizeof(CGameWorldLayer) == 0xF4);
 
@@ -224,9 +234,28 @@ public:
     void Broadcast(CMsg* pMsg);
     // sub_5F86C0 (chunk 58): the packet to the players of the game world and layer.
     void SendToWorldLayer(DWORD dwWorldLayer, CMsg* pMsg);
-    // sub_5F87E0 (world / instance pushed; chunk 44): the open state of an instance world (the
-    // Seth temple teleport, sub_52B040).
-    BYTE Sub5F87E0(DWORD dwWorldKey);
+    // sub_5F87E0 (world / layer pushed; the Seth temple teleport, sub_52B040, keeps al): the
+    // number of objects of the layer (its map +0x08 size); 0 (asserted) without the world or
+    // the layer.
+    DWORD GetLayerUserCount(DWORD dwWorldLayer);
+    // sub_5F7400 (world pushed; sub_5BDF90, sub_5BE1A0, sub_61F130 .. sub_61F260): slot 10 of
+    // the game world with the world DWORD's address, the kind, the value and 0; its result.
+    int Sub5F7400(DWORD dwWorld, WORD wKind, DWORD dwValue);
+    // sub_5F8700 / sub_5F8740 (world / layer pushed; CSiegeFortress::CallWorldSlot33 / 34):
+    // slot 33 / 34 of the game world; the first argument is the DWORD at the key's byte 2 (the
+    // layer, the low WORD of dwArg1 above it). TRUE when the slot returned non-zero.
+    BOOL Sub5F8700(DWORD dwWorldLayer, DWORD dwArg1, DWORD dwArg2);
+    BOOL Sub5F8740(DWORD dwWorldLayer, DWORD dwArg1, DWORD dwArg2);
+    // sub_5F8780 / sub_5F87B0 (world / layer pushed; CSiegeFortress::GiveExpToOwnerGuild /
+    // ...Alliance): CGameWorld::GiveExpToGuildMembers / ...AllianceMembers in the layer.
+    void GiveExpToGuildMembers(DWORD dwWorldLayer, DWORD dwGuildID, __int64 nMultiplier);
+    void GiveExpToAllianceMembers(DWORD dwWorldLayer, DWORD dwAllianceID, __int64 nMultiplier);
+    // sub_5F8810 / sub_5F8850 (world ID pushed; CSiegeFortress::CallWorldSlot39 / 40): slot 39
+    // / 40 of a siege world (slot 31); 0 (asserted) otherwise.
+    int Sub5F8810(WORD wWorldID);
+    int Sub5F8850(WORD wWorldID);
+    // sub_5F8890 (world pushed; sub_6232C0): slot 37 of the game world, 0 (asserted) without.
+    int Sub5F8890(DWORD dwWorld);
     // sub_5F88C0 (world / layer, player pushed; CGObjPC::vf391): slot 38 of the game world of
     // the low WORD with the player (asserted to exist). eax: the slot's leftover.
     void Sub5F88C0(DWORD dwWorldLayer, CGObjPC* pPC);

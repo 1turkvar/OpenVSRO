@@ -1,0 +1,73 @@
+#include "SR_GameServer/GameTriggerEvent_WORLD_ENTRANCE.h"
+
+#include "BSLib/BSDebug.h"
+#include "ServerCommon/PoolObject.h"
+#include "ServerCommon/RefRecords.h"
+#include "ServerCommon/ReferenceData.h"
+#include "SR_GameServer/GameServerExtern.h"    // GetSingleton_CGameReferenceData
+
+// GameTriggerEvent_WORLD_ENTRANCE.cpp: the leaf events of the game triggers and the event
+// factory (0x698980 .. 0x69DA90). The members of the ported chunks only.
+
+// sub_699A30 .. sub_699B70 (CGameTriggerEvent_*::Create)
+#define GAME_TRIGGER_DEFINE_CREATE(Class)                                                   \
+    Class* Class::Create()                                                                  \
+    {                                                                                       \
+        return PoolObject_Alloc<Class>();                                                   \
+    }
+
+GAME_TRIGGER_DEFINE_CREATE(CGameTriggerEvent_WORLD_CREATE)          // sub_699A30
+GAME_TRIGGER_DEFINE_CREATE(CGameTriggerEvent_WORLD_ENTRANCE)        // sub_699A80
+GAME_TRIGGER_DEFINE_CREATE(CGameTriggerEvent_SELECT_TALK_WINDOW)    // sub_699AD0
+GAME_TRIGGER_DEFINE_CREATE(CGameTriggerEvent_POSITION_EVENTZONE)    // sub_699B20
+GAME_TRIGGER_DEFINE_CREATE(CGameTriggerEvent_MONSTER_KILL)          // sub_699B70
+
+// sub_699DA0
+int CGameTriggerEventComposite::AddEvent(CGameTriggerEvent* pEvent)
+{
+    if (!pEvent)
+        return 0;
+    m_vecEvent.push_back(pEvent);
+    return 1;
+}
+
+// sub_699BC0: the switch over TID2 / TID3 of the common row (asm; the low bytes of the
+// shorts).
+CGameTriggerEvent* CGameTriggerEvent::Create(const RefTriggerEvent* pRef, CGameTrigger* pTrigger)
+{
+    if (!pRef || !pTrigger)
+    {
+        BSAssertFail();
+        return NULL;
+    }
+    const RefTriggerCommon* pCommon = reinterpret_cast<CReferenceData*>(
+        GetSingleton_CGameReferenceData())->FindTriggerCommon(pRef->Value);
+    CGameTriggerEvent* pEvent = NULL;
+    BOOL bKnown = FALSE;
+    if (pCommon && (BYTE)pCommon->TID1 == 1)
+    {
+        BYTE byTID2 = (BYTE)pCommon->TID2;
+        BYTE byTID3 = (BYTE)pCommon->TID3;
+        bKnown = TRUE;
+        if (byTID2 == 1 && byTID3 == 1)
+            pEvent = CGameTriggerEvent_WORLD_CREATE::Create();
+        else if (byTID2 == 1 && byTID3 == 2)
+            pEvent = CGameTriggerEvent_WORLD_ENTRANCE::Create();
+        else if (byTID2 == 2 && byTID3 == 1)
+            pEvent = CGameTriggerEvent_SELECT_TALK_WINDOW::Create();
+        else if (byTID2 == 3 && byTID3 == 1)
+            pEvent = CGameTriggerEvent_POSITION_EVENTZONE::Create();
+        else if (byTID2 == 4 && byTID3 == 1)
+            pEvent = CGameTriggerEvent_MONSTER_KILL::Create();
+        else
+            bKnown = FALSE;
+    }
+    if (!bKnown)
+    {
+        BSAssertFail();
+        return NULL;
+    }
+    if (!pEvent || pEvent->Init(pRef, pTrigger) != 1)
+        return NULL;
+    return pEvent;
+}

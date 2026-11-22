@@ -523,3 +523,9 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [GS-2051](GS-2051.md) | SR_GameServer skills | minor | A learned skill record with an unknown reference skill leaves the list without being freed |
 | [GS-2052](GS-2052.md) | SR_GameServer guilds | crash | The alliance invitation reads any object of the target ID as a player (guild pointer at +0x1CBC) |
 | [GS-2053](GS-2053.md) | SR_GameServer collection book | minor | Registering an item uses (and saves into) a theme object released after a failed Init |
+| [GS-2070](GS-2070.md) | SR_GameServer triggers | minor | A trigger variable with a duplicate code name never goes back to its pool |
+| [GS-2071](GS-2071.md) | SR_GameServer triggers | crash | Events of a trigger that failed to load stay in the layer's event map |
+| [GS-2072](GS-2072.md) | SR_GameServer triggers | minor | A trigger action, condition or event whose set-up fails is not released |
+| [GS-2073](GS-2073.md) | SR_GameServer siege | crash | Most siege fortress statements use the job from the pool without a NULL check |
+| [GS-2074](GS-2074.md) | SR_GameServer siege | wrong | The fortress introduction is cached before its statement is posted |
+| [GS-2075](GS-2075.md) | SR_GameServer siege | wrong | The saved fortress tax moves on when the tax statement could not be posted |
