@@ -488,3 +488,5 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [GS-1334](GS-1334.md) | SR_GameServer skills | wrong | The attack rate of an area attack is divided by every target's parameter 57 in turn |
 | [GS-1350](GS-1350.md) | SR_GameServer skills | minor | Resetting the default skills of a skill block leaks the learned skill blocks |
 | [GS-1351](GS-1351.md) | SR_GameServer timed jobs | crash | A timed skill job with a skill ID the reference data does not know reads NULL |
+| [GS-1352](GS-1352.md) | SR_GameServer skills | minor | The MP drain of a 'dmgt' skill is capped by the target's HP instead of its MP |
+| [GS-1353](GS-1353.md) | SR_GameServer skills | crash | A monster summon skill whose 'ssou' entry names an unknown reference object reads NULL |

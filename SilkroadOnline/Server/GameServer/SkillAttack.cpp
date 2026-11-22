@@ -1,6 +1,7 @@
 #include "GameServer/SkillAttack.h"
 
 #include <stdlib.h>
+#include <list>
 #include <vector>
 
 #include "BSLib/BSDebug.h"
@@ -13,11 +14,14 @@
 #include "GameServer/GameServerExtern.h"        // Game_FindObjectByID
 #include "GameServer/GCharAbnormalStatusMgr.h"
 #include "GameServer/GCharAutoCommandActor.h"   // GObjChar_GetWeaponTypeID
+#include "GameServer/GItemExpendableUse.h"      // GObjPC_4E4D00
 #include "GameServer/GObjChar.h"
 #include "GameServer/GObjCOS.h"
 #include "GameServer/GObjMover.h"               // Vec3_ToInt
+#include "GameServer/GObjPC.h"                  // GObjPC_GetParty, Party_GiveHwanPoints
 #include "GameServer/GSkillObject.h"            // GObjChar_Slot405
 #include "GameServer/Manager_D6A9B4.h"
+#include "GameServer/SkillAction.h"             // SkillAction_Params
 #include "GameServer/SkillData.h"
 #include "GameServer/SkillGlobal.h"
 
@@ -1182,6 +1186,231 @@ void SkillAttack_HitTargets(CGObjChar* pCaster, BYTE* pTargetBlock, BYTE* pParam
                     pHit->dw54 = 1;
                 *(DWORD*)(pParams + 0x40) = 1;
             }
+        }
+    }
+}
+
+// ---------------------------------------------------------------------------------------------
+// The result of the attack (sub_593800).
+
+namespace
+{
+
+// The damage return block of a target hit goes to the skill block (+0x280) of the character it
+// names, or back to its pool when that character is gone; the hit's pointer is cleared.
+void DeliverDamageReturn(Skill::sDamageReturnData** ppData)
+{
+    if (!*ppData)
+        return;
+    CGObjChar* pChar = Game_FindObjectByID((*ppData)->dwTargetID);
+    if (pChar)
+        pChar->m_SkillBlock.Add280((DWORD)(DWORD_PTR)*ppData);
+    else
+        SkillDamageReturnData_Delete(ppData);
+    *ppData = NULL;
+}
+
+// The 'dmgt' share of the damage (+0 HP, +4 MP percent); both are capped by the target's HP.
+int DrainShare(DWORD dwPercent, DWORD dwDamage, CGObjChar* pTarget)
+{
+    int nShare = (int)((double)dwPercent / 100.0 * (double)dwDamage);
+    if (nShare > pTarget->GetCurHP())
+        nShare = pTarget->GetCurHP();
+    return nShare;
+}
+
+} // namespace
+
+// sub_593800: the checked list iterators of the binary (Xran / Xinvarg) are walked as plain
+// iterators. The binary leaves the list's head node in eax.
+void SkillAttack_ApplyHitResult(BYTE* pParamBlock, CGObjChar* pCaster, BYTE* pTargetBlock)
+{
+    Skill::sHitResult* pResult = *(Skill::sHitResult**)(pParamBlock + 0x50);
+    const CSkillData* pSkill = *(const CSkillData**)(pParamBlock + 8);
+    if (pResult->byHit)
+        pCaster->RollBeserkState(0, pResult->byHit);
+
+    std::list<Skill::sTargetHitResult*>& targets = pResult->listTarget;
+    for (std::list<Skill::sTargetHitResult*>::iterator it = targets.begin(); it != targets.end();
+         ++it)
+    {
+        Skill::sTargetHitResult* pHit = *it;
+        CGObjChar* pTarget = Game_FindObjectByID(pHit->dwTargetID);
+        if (!pTarget || !GObj_Cast(pTarget)->IsChar())
+            continue;
+
+        DeliverDamageReturn(&pHit->pDamageReturn);
+        DeliverDamageReturn(&pHit->pLinkShare);
+        if (pHit->pPartySplit && GObj_Cast(pTarget)->IsPC())
+        {
+            BYTE* pParty = GObjPC_GetParty(pTarget);
+            if (pParty && (pParty[0x10] & 1))
+            {
+                // Every living member of the split gets its own copy of the block.
+                std::list<DWORD>& jids = pHit->pPartySplit->listJID;
+                for (std::list<DWORD>::iterator itJID = jids.begin(); itJID != jids.end();
+                     ++itJID)
+                {
+                    CGObjPC* pMember = Game_FindPCByJID(*itJID);
+                    if (pMember && GObj_Cast(pMember)->GetLifeState() == 1)
+                    {
+                        Skill::sDamageReturnData* pCopy = SkillDamageReturnData_New();
+                        *pCopy = *pHit->pPartySplit;
+                        pMember->m_SkillBlock.Add280((DWORD)(DWORD_PTR)pCopy);
+                    }
+                }
+                SkillDamageReturnData_Delete(&pHit->pPartySplit);
+            }
+            SkillDamageReturnData_Delete(&pHit->pPartySplit);
+            pHit->pPartySplit = NULL;
+        }
+
+        if (SkillData_589D20(pSkill))
+        {
+            const DWORD* pDmgt = SkillData_Ptr(pSkill, SKILLPTR_dmgt);
+            if (pDmgt)
+            {
+                int nHP = 0;
+                int nMP = 0;
+                if (pDmgt[0])
+                    nHP = DrainShare(pDmgt[0], pHit->dwDamage, pTarget);
+                // BUG(GS-1352): the MP share is capped by the target's HP (slot 66), not its MP.
+                if (pDmgt[1])
+                    nMP = DrainShare(pDmgt[1], pHit->dwDamage, pTarget);
+                if (nHP || nMP)
+                    pCaster->Recover(nHP, nMP, 0x40);
+            }
+            if (pHit->dw10)
+            {
+                // The hit of the target's shield: its 'pw' block (+0x5C of the parameter block)
+                // loses the damage.
+                CSkillAction* pShield = pTarget->m_SkillBlock.m_pShieldBuff;
+                if (pShield)
+                {
+                    BYTE* pWall = *(BYTE**)(SkillAction_Params(pShield) + 0x5C);
+                    DWORD& dwLeft = *(DWORD*)(pWall + 8);
+                    if (dwLeft < pHit->dwDamage)
+                        dwLeft = 0;
+                    else
+                        dwLeft -= pHit->dwDamage;
+                }
+            }
+            else
+            {
+                if (!(pTarget->m_AbnormalStatus.m_dwMask & 0x40)
+                    && GObj_Cast(pTarget)->GetMotionState() == 4)
+                {
+                    pTarget->ChangeMotion(0);
+                }
+                if (GObj_Cast(pCaster)->IsPC() == 1 && pHit->dw54)
+                {
+                    DWORD dwCount = 1;
+                    WORD wChance =
+                        GetSingleton_CFormulae()->CalcLevelWeight(pTarget, pCaster, &dwCount);
+                    if (rand() % 10000 < wChance)
+                    {
+                        BYTE* pParty;
+                        if (GObj_Cast(pTarget)->IsMonster()
+                            && GObj_Cast(pTarget)->IsPartySupportMonster()
+                            && (pParty = GObjPC_GetParty(pCaster)) != NULL
+                            && (pParty[0x10] & 1))
+                        {
+                            Party_GiveHwanPoints(pParty, pTarget, dwCount);
+                        }
+                        else
+                        {
+                            GObjPC_4E4D00(pCaster, (int)dwCount, (int)pHit->dwTargetID);
+                        }
+                    }
+                }
+                DWORD dwAmount = pHit->dwDamage;
+                if (pHit->dw40)
+                    dwAmount = (DWORD)pTarget->GetCurHP();
+                GObjChar_TakeDamage(pTarget, pCaster, (int)dwAmount, (int)pHit->dw1C, 1, NULL);
+                if (GObj_Cast(pCaster)->IsPC() && dwAmount > 1)
+                    SkillBlock_RecoverLinks(dwAmount, (BYTE*)&pCaster->m_SkillBlock);
+                DWORD dwMask = pTarget->m_AbnormalStatus.m_dwMask;
+                if (!(dwMask & 0x1000000))
+                {
+                    if (dwMask & 0x40)
+                    {
+                        pTarget->m_AbnormalStatus.RemoveStatus(6);
+                        pTarget->SetMotionState(0, 0xFF, 0.0f);
+                    }
+                    if ((pTarget->m_AbnormalStatus.m_dwMask & 0x4000)
+                        && pTarget->m_SkillBlock.Roll(25, 0x10000000))
+                    {
+                        pTarget->m_AbnormalStatus.RemoveStatus(14);
+                    }
+                }
+            }
+        }
+
+        pHit->ApplyStatus(pTarget);
+        if (pHit->byHits)
+            pTarget->RollBeserkState(1, pHit->byHits);
+        if (pHit->byBlocked)
+            pTarget->RollBeserkState(2, pHit->byBlocked);
+        if (pHit->dw38)
+            pTarget->m_SkillBlock.UpdateCast();
+        if (pHit->dw24)
+        {
+            // The target moves to the hit's new place.
+            const GOBJ_PLACE* pPlace = (const GOBJ_PLACE*)((const BYTE*)GObj_Cast(pTarget) + 0x7C);
+            float vFrom[3];
+            vFrom[0] = pPlace->x;
+            vFrom[1] = pPlace->y;
+            vFrom[2] = pPlace->z;
+            WORD wRegion;
+            const WORD* pRegion = GObj_Cast(pTarget)->GetRegionID(&wRegion);
+            float vOffset[3];
+            Region_GetOffset(vOffset, &pHit->fX, vFrom, pRegion, &pHit->wRegionID);
+            pTarget->MoveBy(vOffset);
+        }
+        if (pHit->dw3C)
+            pTarget->SetMotionState(pHit->byMoveKind, pHit->by45, pHit->fMoveTime);
+
+        if (GObjChar_589C60(pTarget))
+        {
+            SKILL_DAMAGE_EVENT ev;
+            ev.dwDamage2 = 0;
+            ev.dw0C = 0;
+            ev.by14 = 0;
+            ev.dw10 = 0;
+            const DWORD* pDtnt = SkillData_Ptr(pSkill, SKILLPTR_dtnt);
+            DWORD dwSource = *(DWORD*)(pTargetBlock + 0x14);
+            if (pDtnt && dwSource)
+                ev.dwSourceID = dwSource;
+            else
+                ev.dwSourceID = GObj_Cast(pCaster)->m_dwGameID;
+            ev.dwDamage = pHit->dwDamage;
+            if (GObjChar_589CC0(pTarget))
+            {
+                // The threat, less the skill's 'dtnt' and the weapon parts of 'pwdt' / 'mwdt'.
+                ev.dwDamage2 = pHit->dw1C;
+                if (GObj_Cast(pCaster)->IsPC())
+                {
+                    SkillBlock_ShareDamageWithLink((BYTE*)&pCaster->m_SkillBlock, pTarget,
+                                                   (int*)&ev.dwDamage2);
+                }
+                if (pDtnt)
+                {
+                    ev.dwDamage2 -= pDtnt[0];
+                    ev.dw0C -= pDtnt[1];
+                }
+                const DWORD* pPwdt = SkillData_Ptr(pSkill, SKILLPTR_pwdt);
+                if (pPwdt)
+                    ev.dwDamage2 -= GetSingleton_CFormulae()->CalcWeaponPhyValue(pCaster, *pPwdt);
+                const DWORD* pMwdt = SkillData_Ptr(pSkill, SKILLPTR_mwdt);
+                if (pMwdt)
+                    ev.dwDamage2 -= GetSingleton_CFormulae()->CalcWeaponMagValue(pCaster, *pMwdt);
+            }
+            if (pHit->dwDamage || ev.dwDamage2 || ev.dw0C)
+                pTarget->m_pCmdSource->OnEvent(2, (DWORD)(DWORD_PTR)&ev, 0);
+        }
+        else if (GObj_Cast(pTarget)->IsPC() == 1)
+        {
+            GObjChar_4E0C60(pTarget, 0);
         }
     }
 }

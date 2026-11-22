@@ -10012,3 +10012,10 @@ SR_GameServer	0x650e70	CTJ_SkillKeeper::vf12	CTJ_SkillKeeper::Start
 SR_GameServer	0x6511d0	CTJ_SkillKeeper::vf08	CTJ_SkillKeeper::Update
 SR_GameServer	0x651480	sub_651480	CTJ_SkillKeeper::OnTrigger
 SR_GameServer	0x6514a0	CTJ_SkillKeeper::vf01	CTJ_SkillKeeper::BuildSaveQuery
+SR_GameServer	0x5990f0	sub_5990F0	GameReferenceData_FindAA4Record
+SR_GameServer	0x587430	sub_587430	Skill::sDamageReturnData::operator=
+SR_GameServer	0x593800	sub_593800	SkillAttack_ApplyHitResult
+SR_GameServer	0x5f6eb0	sub_5F6EB0	GameWorldMgr_SpawnMonster
+SR_GameServer	0x58d8f0	CheckSkillPreEngageCondition_2	CheckSkillPreEngageCondition_2
+SR_GameServer	0x593f50	sub_593F50	SkillEngage_ApplyEffects
+SR_GameServer	0x596e50	sub_596E50	SkillEngage_SummonMonsters

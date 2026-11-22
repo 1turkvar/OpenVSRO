@@ -67,6 +67,22 @@ const BYTE* GameReferenceData_FindAA4ByName(CGameReferenceData* pRef, const std:
     return (const BYTE*)&it->second;
 }
 
+// sub_5990F0
+const BYTE* GameReferenceData_FindAA4Record(CGameReferenceData* pRef, const std::string& strGroup,
+                                            const std::string& strName)
+{
+    const std::vector<REF_AA4_RECORD>* pVec =
+        (const std::vector<REF_AA4_RECORD>*)GameReferenceData_FindAA4ByName(pRef, strGroup);
+    if (!pVec)
+        return NULL;
+    for (std::vector<REF_AA4_RECORD>::const_iterator it = pVec->begin(); it != pVec->end(); ++it)
+    {
+        if (IsSameString(it->strCodeName.c_str(), strName.c_str(), 0x10001))
+            return (const BYTE*)&*it;
+    }
+    return NULL;
+}
+
 // sub_4A1F00
 const BYTE* GameReferenceData_FindOptionalTeleport(CGameReferenceData* pRef, DWORD dwID)
 {

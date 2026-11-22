@@ -296,9 +296,14 @@ const BYTE* GameWorld_FindRegion(void* pRegions, WORD wRegionID);
 class CGameObjIDAllocator;
 extern CGameObjIDAllocator* g_pCC387C;
 BOOL GameObjIDAllocator_Assign(CGameObjIDAllocator* pAlloc, GOBJ_PLACE* pPlace, int nZero);
-// sub_5F6EB0 (place in eax; world manager, world / instance, 0, reference object, 0, 0, 0.0f,
-// 60.0f, BYTE 3, 0, 0, 0.0f, 1): spawns the monster at the place; the new object, NULL on
-// failure (tested by sub_49E620).
+// sub_5F6EB0 (place in eax; world manager, world / instance, owner, reference object, argument
+// 6, AI, angle, radius, flags, argument 11, result pointer, float, bNotify; GameWorldMgr.cpp):
+// spawns the object at a random place within fRadius (fitted to the map); without an owner and
+// argument 6 both places must get a cell. A refused move keeps the given place only with flags
+// & 0x0F or a COS of TypeID 1-2-3-3 / 4; a collision with a result pointer sets it to 1. The
+// world (slot 6) creates the object; a unique monster with bNotify 1 is announced to the shard
+// manager (0x7808: 0x300C, 0x0C05, the reference ID, region, position). Two monsters are
+// traced in the log. The new object, NULL on failure.
 void* GameWorldMgr_SpawnMonster(GOBJ_PLACE* pPlace, CGameWorldMgr* pMgr, DWORD dwWorldRegion,
                                 int nZero, const BYTE* pRefObj, int nZero2, int nZero3, float f1,
                                 float f2, BYTE byThree, int nZero4, int nZero5, float f3,

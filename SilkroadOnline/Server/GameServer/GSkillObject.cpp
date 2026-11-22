@@ -513,7 +513,7 @@ void CGSkillObject::FireAttack()
         *(DWORD*)(pParams + 0x14) = 0;
         pParams[0x18] = 0;
         SkillAttack_HitTargets(pCaster, pTargets, pParams);
-        SkillAttack_593800(pParams, pCaster, pTargets);
+        SkillAttack_ApplyHitResult(pParams, pCaster, pTargets);
         if (SkillData_GetOneShot(m_pSkill))
         {
             pCaster->m_SkillBlock.SendObjectResult(m_dwGameID, *(BYTE**)(pParams + 0x50));

@@ -22,6 +22,7 @@ class CGameWorld;
 class CGameWorldMgr;
 class CBoxOffice;
 class CWicket;
+struct GOBJ_PLACE;
 
 // sub_5F6BF0 (code name in eax, manager in esi): the game world template of the code name in
 // the hash map +0x10, NULL without one; its +4 is the reference (WORD +0 the world ID), its +8
@@ -40,6 +41,12 @@ void* GameWorldMgr_Sub5F8F90(CGameWorldMgr* pMgr, const DWORD* pdwKey);
 // 300 ms pass, slot 30 (+0x78) a world the item may not be used in.
 void GameWorld_Update(CGameWorld* pWorld);
 BOOL GameWorld_Slot30(CGameWorld* pWorld);
+// Slot 6 (+0x18; GameWorldMgr_SpawnMonster, sub_5F6EB0): a new object of the reference object in
+// the world at the place (world / region, owner, reference, argument 6, AI, the place, the
+// angle, the flags, argument 11, the float); NULL on failure.
+void* GameWorld_SpawnObject(CGameWorld* pWorld, DWORD dwWorldRegion, int nOwner,
+                            const BYTE* pRefObj, int nArg6, int nAI, GOBJ_PLACE* pPlace,
+                            float fAngle, DWORD dwFlags, int nArg11, float f3);
 
 // CBoxOffice::vf06 (0x6030B0) Provided by chunk 47 (the virtual call of sub_5F8F90).
 void* BoxOffice_vf06(CBoxOffice* pBoxOffice, const DWORD* pdwKey, int nZero);

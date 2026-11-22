@@ -78,6 +78,18 @@ struct SKILL_STATUS_RESIST
 };
 C_ASSERT(sizeof(SKILL_STATUS_RESIST) == 0x18);
 
+// The argument of event 2 of a character's command source (a damage taken; sub_593800 and the
+// link shares): the source, the damage, the threat (+08) and +0C as the threat's second part.
+struct SKILL_DAMAGE_EVENT
+{
+    DWORD   dwSourceID;     // +00
+    DWORD   dwDamage;       // +04
+    DWORD   dwDamage2;      // +08
+    DWORD   dw0C;           // +0C
+    DWORD   dw10;           // +10
+    BYTE    by14;           // +14
+};
+
 // ---------------------------------------------------------------------------------------------
 // CGCharSkillBlock (CGObjChar +0xA30)
 

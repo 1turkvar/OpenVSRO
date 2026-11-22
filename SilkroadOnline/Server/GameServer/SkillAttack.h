@@ -45,3 +45,12 @@ void SkillAttack_HitTargets(CGObjChar* pCaster, BYTE* pTargetBlock, BYTE* pParam
 // state +0x0E 1 asserts a ride), not in motion 18 / 4 and without a shield; the owner of a
 // vehicle / cart not riding.
 BYTE SkillAttack_CanKnockDown(CGObjChar* pTarget);
+// sub_593800 (parameter block in ecx; caster, target block pushed; EngageSkill and
+// CGSkillObject): the hit result (+0x50) of the parameter block takes effect on each character
+// target: the damage return blocks (+0x70 / +0x74) go to the skill blocks of their characters,
+// the party split (+0x78) to each living party member (a copy each); for a hurting skill
+// (SkillData_589D20) 'dmgt' drains HP / MP to the caster, a shield hit (+0x10) wears the
+// target's 'pw' block, else the Hwan points of a kill, the damage (slot 319), the link heal and
+// the sleep / 'e' states end; then the hit's states, the berserk rolls, the knock (+0x24 move,
+// +0x3C motion) and the threat event of a monster-like target (event 2 of its command source).
+void SkillAttack_ApplyHitResult(BYTE* pParamBlock, CGObjChar* pCaster, BYTE* pTargetBlock);

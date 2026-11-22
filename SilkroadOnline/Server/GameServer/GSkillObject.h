@@ -223,10 +223,9 @@ BYTE* SkillParamBlock_New();
 // pointer NULL.
 void SkillParamBlock_Delete(BYTE** ppParams);
 // sub_58CB70: SkillArea_CollectTargets (SkillArea.h). sub_58E5F0 (the attack):
-// SkillAttack_HitTargets (SkillAttack.h); later chunk: sub_593800 (parameter block in ecx). The
+// SkillAttack_HitTargets (SkillAttack.h); sub_593800: SkillAttack_ApplyHitResult (there too). The
 // results to the region: CGCharSkillBlock::SendSkillResult / SendObjectResult (sub_59B220 /
 // sub_59B2A0, GObjChar.h).
-void SkillAttack_593800(BYTE* pParamBlock, CGObjChar* pCaster, BYTE* pTargetBlock);
 // GS63: the buffs of a character (its block +0xA30). sub_59EF90 (block in eax, skill ID in ebx,
 // edi 0): the buff of the skill, NULL without one; sub_59EFF0: ends it; sub_59DB10 (block in
 // edi): a buff of the overlap group is active; sub_59E220: CGCharSkillBlock::AddAction. The heal and the

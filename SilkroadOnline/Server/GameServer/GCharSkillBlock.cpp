@@ -65,17 +65,6 @@ inline const CSkillData* Actor_Skill(BYTE* pActor)
     return *(const CSkillData**)(pActor + 8);
 }
 
-// The argument of event 2 of the command source (a damage taken).
-struct SKILL_DAMAGE_EVENT
-{
-    DWORD   dwSourceID;     // +00
-    DWORD   dwDamage;       // +04
-    DWORD   dwDamage2;      // +08
-    DWORD   dw0C;           // +0C
-    DWORD   dw10;           // +10
-    BYTE    by14;           // +14
-};
-
 } // namespace
 
 // sub_59AFF0

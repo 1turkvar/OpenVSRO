@@ -27,18 +27,33 @@ WORD Skill_CheckWeapon(CGObjChar* pChar, const CSkillData* pSkill);
 // skill (TargetGroup_*, TargetEtc_SelectDeadBody, the motion 8 of a target only with 'da').
 // Always TRUE for a non-player caster or TargetGroup_DontCare.
 BOOL Skill_IsValidTarget(CGObjChar* pChar, CGObjChar* pTarget, const CSkillData* pSkill);
-// CheckSkillPreEngageCondition_2 (__cdecl character, target block, kind, skill; Provided by
-// chunk 8, pending): 0 or the error of the check nKind (the skill of the target block's ID when
-// pSkill is NULL; 0x3003 without one).
+// CheckSkillPreEngageCondition_2 (0x58D8F0; __cdecl character, target block, kind, skill): 0 or
+// the first error of the checks (the skill of the target block's ID when pSkill is NULL; 0x3003
+// without one): the sleep / stone states (0x3009; not for target flags 0x20), 'rpkt', 'qest'
+// (skill objects / monsters nearby: 0x3037 / 0x3038), 'msch' (0x3031 / 0x3006 / 0x3008 /
+// 0x3009 / 0x3039), 'hide' (0x3031 / 0x3028), 'reqc' (0x3036 / 0x3034 / 0x3032), the teleports,
+// then by the bits of nKind: 1 the cool time (0x3005), 4 the weapon (Skill_CheckWeapon), 8 the
+// targets (Skill_CheckTargets, 0x3009 / 0x3018 / 0x3006), 0x10 the HP / MP costs (0x3013 /
+// 0x3004), 2 the buff rules (0x300C, CheckPartyLink), 0x20 the ammunition (0x300E), 0x40 every
+// target exists (0x3006) and is in sight (0x3010).
 WORD CheckSkillPreEngageCondition_2(CGObjChar* pChar, BYTE* pTarget, int nKind,
                                     const CSkillData* pSkill);
 // CheckSkillPreEngageCondition_2_wrap (0x58D8D0; action in eax): SkillGlobal.h.
 
 // EngageSkill (0x593540; character in eax, action in edi): SkillGlobal.h.
-// The parts of the engage (Provided by chunk 8, pending): sub_593800 (parameter block in ecx;
-// caster, target block pushed: the attack of the parameter block's hit result; declared in
-// GSkillObject.h as SkillAttack_593800), sub_593F50 (__stdcall character, action), sub_594AC0
-// (__stdcall character, action, 0) and sub_596E50 (action pushed).
-void SkillEngage_593F50(CGObjChar* pChar, CSkillAction* pAction);
+// The parts of the engage: sub_593800 (SkillAttack_ApplyHitResult, SkillAttack.h), sub_593F50,
+// sub_594AC0 (__stdcall character, action, 0; Provided by chunk 8, pending) and sub_596E50.
+// sub_593F50 (__cdecl character, action): the effects of the skill on the targets of the
+// action: 'mcap' (a dead monster gives the caster an item), 'msch' (the transformation; the
+// action becomes the transform buff +0x1F0), 'tran' (HP / MP), 'heal' (by efr1 [1]: 6 the
+// target shares, 7 the lowest HP percentage or every target, else the living targets; the
+// caster without targets), the buff data (0xB0BD), 'resu' (the resurrection request to dead
+// players) and the cure ('curt' / 'curl' / 'rcur'). eax: a leftover; EngageSkill ignores it.
+void SkillEngage_ApplyEffects(CGObjChar* pChar, CSkillAction* pAction);
 void SkillEngage_594AC0(CGObjChar* pChar, CSkillAction* pAction, int nZero);
-void SkillEngage_596E50(CSkillAction* pAction);
+// sub_596E50 (character in ebx, action pushed; a monster's 'ssou'): each of the nine entries
+// (reference object 1-2-3-1 only, else an assert) spawns min .. max monsters (at most 50) at a
+// random angle within the radius of the caster plus the reference's +0xEE plus 30; the bosses
+// MOB_SD_HAROERIS / MOB_SD_SETH use their INS_DEFAULT points (the drop monsters are linked to
+// them). Each summon gets event 11 (2, the summoner). al: 0; EngageSkill ignores it.
+void SkillEngage_SummonMonsters(CGObjChar* pChar, CSkillAction* pAction);

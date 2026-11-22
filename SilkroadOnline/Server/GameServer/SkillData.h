@@ -10,6 +10,7 @@
 #include "BSLib/ChunkAllocator.h"
 #include "GameServer/GSkillObject.h"    // SKILLOBJ_TARGET
 
+class CGObjChar;
 class CMsg;
 class CSkillAction;
 
@@ -60,6 +61,19 @@ struct sDamageReturnData
     // sub_5A96A0: the two lists and the in-use byte.
     sDamageReturnData() : byInUse(0) {}
     virtual void Release();                     // 0 Provided by chunk 45
+    // sub_587430 (source in eax, this in ecx; sub_593800): the compiler-generated copy
+    // assignment; the in-use byte stays (it belongs to the pool block). eax is the result of the
+    // second list's insert; the only caller ignores it.
+    sDamageReturnData& operator=(const sDamageReturnData& other)
+    {
+        dwTargetID = other.dwTargetID;
+        dwSkillID = other.dwSkillID;
+        dwDamage = other.dwDamage;
+        dwSourceID = other.dwSourceID;
+        listJID = other.listJID;
+        listDamage = other.listDamage;
+        return *this;
+    }
 
     BYTE            byInUse;        // +04
     BYTE            ab05[3];        // +05
@@ -294,6 +308,10 @@ struct sTargetHitResult
     // sub_597950 (the list +0x64 in ebx): a new abnormal status (SkillAbnormalStatus_New) at
     // the end of listStatus; eax the status.
     sAbnormalStatus* NewStatus();
+    // Provided by chunk 10: sub_593ED0 (target hit in eax, target pushed; sub_593800): every
+    // status of listStatus joins the target's abnormal states (sub_4A4270); when one did, the
+    // states are sent (sub_4A5C60). eax: the last result; the only caller ignores it.
+    void ApplyStatus(CGObjChar* pTarget);
 
     BYTE            byInUse;        // +04
     BYTE            by05;           // +05 the damage kind (sub_58E5F0: 0 .. 4)
@@ -410,6 +428,9 @@ Skill::sSkill* Skill_New();
 void Skill_Delete(Skill::sSkill** ppSkill);
 // sub_5A9C40: a damage return block, +08 / +20 and its two lists cleared.
 Skill::sDamageReturnData* SkillDamageReturnData_New();
+// Provided by chunk 10: sub_5A9C70 (pointer in esi): the damage return block back to its pool
+// while in use (pool 0xCE2818), the pointer NULL.
+void SkillDamageReturnData_Delete(Skill::sDamageReturnData** ppData);
 // sub_5A9CC0: a parasite block, its DWORDs +08 .. +10 and its map cleared.
 Skill::sParasiteData* SkillParasiteData_New();
 // sub_5A9D60: a link block, its DWORDs and its string cleared.

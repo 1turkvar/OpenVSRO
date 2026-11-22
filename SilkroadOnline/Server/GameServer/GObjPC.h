@@ -576,6 +576,11 @@ inline BYTE* GObjPC_GetParty(CGObjChar* pChar)
 {
     return (BYTE*)static_cast<CGObjPC*>(pChar)->m_pParty;
 }
+// Provided by chunk 12: sub_5BCF30 (party in eax; target, count pushed; sub_593800): a party
+// that shares the experience (flag bit 0, else an assert) gives every living member (life state
+// 1) in the target's world the Hwan points (GObjPC_4E4D00 with the target's game ID). eax: a
+// leftover; the only caller ignores it.
+void Party_GiveHwanPoints(BYTE* pParty, CGObjChar* pTarget, DWORD dwCount);
 
 // ---------------------------------------------------------------------------------------------
 // Helpers of the CGObjPC parts in GObjPC.cpp (inlined members of other classes that the
