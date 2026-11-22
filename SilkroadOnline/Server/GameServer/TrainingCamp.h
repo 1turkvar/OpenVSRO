@@ -50,3 +50,10 @@ WORD TrainingCampManager_Sub5DF010(CGObjPC* pPC, CTrainingCampManager* pMgr);
 //   sub_5E1110 WaitResponse_SendError<0xB471>, sub_5E10B0 WaitResponse_SendErrorByParam2<0xB474,
 //   0xB473>, sub_5E10E0 <0xB475, 0xB476>, sub_5E12A0 <0xB477>, sub_5E12D0 <0xB47A>, sub_5E1300
 //   <0xB47B>, sub_5E1330 <0xB47C>, sub_5E1360 <0xB47D>.
+
+// The codes of the training camp honor buff skills by honor rank (0xC67418, 5 strings of 0x1C;
+// dynamic initializer sub_ACC430, destroyed at exit by the vector destructor iterator it
+// registers). The honor buff code (sub_5DD9B0, "[EngageHonorBuffSkill]") walks it from the last
+// entry down. The last entry is empty.
+const int TRAINING_CAMP_HONOR_BUFF_COUNT = 5;
+extern std::string g_astrTrainingCampHonorBuffSkill[TRAINING_CAMP_HONOR_BUFF_COUNT];

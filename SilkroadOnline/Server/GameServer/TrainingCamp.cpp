@@ -9,6 +9,18 @@
 #include "GameServer/Guild.h"               // Guild_GetID (sub_5E4390)
 #include "GameServer/GObjPC.h"
 
+// sub_ACC430: the four rank codes, then the empty one. In the binary the first string is not
+// put in its empty state before its assign (its capacity stays 0 from the zeroed data, so the
+// assign allocates); the others are. The strings are the same.
+std::string g_astrTrainingCampHonorBuffSkill[TRAINING_CAMP_HONOR_BUFF_COUNT] =
+{
+    "SKILL_TC_CROWN_BUFF_01",
+    "SKILL_TC_GOLD_BUFF_01",
+    "SKILL_TC_SILVER_BUFF_01",
+    "SKILL_TC_COPPER_BUFF_01",
+    ""
+};
+
 namespace
 {
 

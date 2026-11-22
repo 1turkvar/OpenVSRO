@@ -10108,3 +10108,5 @@ SR_GameServer	0x63c4a0	sub_63C4A0	CEventHandlerLinks::RemoveAll
 SR_GameServer	0x63cd60	sub_63CD60	CEventHandlerLinks::~CEventHandlerLinks
 SR_GameServer	0x91b9e0	sub_91B9E0	sQuestMission12::sQuestMission12
 SR_GameServer	0x976670	sub_976670	ScriptState_ResolveFileName
+SR_GameServer	0xacc430	sub_ACC430	g_astrTrainingCampHonorBuffSkill
+SR_GameServer	0xad0840	sub_AD0840	g_aBaekryoung17WorldLayer

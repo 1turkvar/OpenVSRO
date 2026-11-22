@@ -145,3 +145,21 @@ C_ASSERT(FIELD_OFFSET(sQuestMission12, m_setWord) == 0x25);
 C_ASSERT(sizeof(sQuestMission12) == 0x3A);
 
 #pragma pack(pop)
+
+// A world ID and layer pair, both 1 when constructed.
+struct sQuestWorldLayer
+{
+    // Inlined in the dynamic initializer sub_AD0840.
+    sQuestWorldLayer() : wWorldID(1), wLayer(1) {}
+
+    WORD        wWorldID;           // +00
+    WORD        wLayer;             // +02
+};
+
+C_ASSERT(sizeof(sQuestWorldLayer) == 4);
+
+// 0xD24594: the three world / layer pairs of the quest QNO_TQ_BAEKRYOUNG_17 (CQNO_TQ_BAEKRYOUNG_17
+// ::vf103 puts entry 0 into its GAMEWORLD_CREATE_REQUEST; OnUpdate / OnLeaveWorld search the
+// world IDs up to 0xD245A0). Dynamic initializer sub_AD0840 (all six WORDs 1, eax 1).
+const int BAEKRYOUNG17_WORLD_LAYER_COUNT = 3;
+extern sQuestWorldLayer g_aBaekryoung17WorldLayer[BAEKRYOUNG17_WORLD_LAYER_COUNT];

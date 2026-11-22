@@ -136,3 +136,6 @@ sQuestMission12::sQuestMission12()
     m_by35 = 0;
     m_dw36 = 1;
 }
+
+// sub_AD0840.
+sQuestWorldLayer g_aBaekryoung17WorldLayer[BAEKRYOUNG17_WORLD_LAYER_COUNT];
