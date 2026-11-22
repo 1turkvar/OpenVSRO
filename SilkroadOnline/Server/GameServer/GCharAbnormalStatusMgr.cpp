@@ -184,7 +184,7 @@ void CGCharAbnormalStatusMgr::Update()
 
             // The end of status 24 may end 14 (by chance), 7 and 6 as well.
             if (m_aStatus[14].byActive &&
-                SkillBlock_Roll(25, GObjChar_GetSkillBlock(m_pOwner), 0x10000000))
+                m_pOwner->m_SkillBlock.Roll(25, 0x10000000))
             {
                 EndStatus(&m_aStatus[14], 0);
                 if (dwNewMask & 0x4000)
@@ -296,7 +296,7 @@ void CGCharAbnormalStatusMgr::CureStatus(const DWORD* pdwCostByIndex,
             int nProb = pChance->nProb;
             if (nDiff > 0)
                 nProb /= nDiff;
-            if (SkillBlock_Roll(nProb, GObjChar_GetSkillBlock(m_pOwner), 0x1A000000))
+            if (m_pOwner->m_SkillBlock.Roll(nProb, 0x1A000000))
             {
                 bChanged = TRUE;
                 EndStatus(pStatus, 1);

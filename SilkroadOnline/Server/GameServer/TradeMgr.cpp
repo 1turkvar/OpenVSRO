@@ -43,8 +43,8 @@ const char s_szSourceFile[] =
 // A failed check of a player to InteractionAbuser.log.
 void LogAbuser(const char* pszFunction, int nLine, CGObjPC* pPC)
 {
-    File_LogPrintf("InteractionAbuser.log", "%s, %s, %d, %s", pszFunction, s_szSourceFile, nLine,
-                   GObjPC_GetName(pPC));
+    LogFile_AppendTimestampedLine("InteractionAbuser.log", "%s, %s, %d, %s", pszFunction,
+                                  s_szSourceFile, nLine, GObjPC_GetName(pPC));
 }
 
 // The stream 0xCD3A80 is the game server's 0x18-byte CMsgStream (+14 the source, 0xCD3A94).
@@ -201,9 +201,9 @@ BOOL TRADE_INFO::VerifyLoadedItemValidity() const
                 if ((wTypeID4 == 2 || wTypeID4 == 1)
                     && GObjPC_FindCOS(pPC, (DWORD)GItem_GetRecord(pItem)->Data))
                 {
-                    File_LogPrintf("InteractionAbuser.log", "%s, %s, %d, CharID:%d",
-                                   "trade_p2p::VerifyLoadedItemValidity", s_szSourceFile, 142,
-                                   GObjPC_GetCharID64(pPC));
+                    LogFile_AppendTimestampedLine("InteractionAbuser.log",
+                                   "%s, %s, %d, CharID:%d", "trade_p2p::VerifyLoadedItemValidity",
+                                   s_szSourceFile, 142, GObjPC_GetCharID64(pPC));
                     return FALSE;
                 }
             }
@@ -666,7 +666,7 @@ BOOL CTradeMgr::DealIt(TRADE_INFO* pTrade)
                     __int64 nGiverCharID = GObjPC_GetCharID64(pGiver);
                     // BUG(GS-370): two 64-bit IDs for two %d: the acceptor is the giver's
                     // high DWORD.
-                    File_LogPrintf("InteractionAbuser.log",
+                    LogFile_AppendTimestampedLine("InteractionAbuser.log",
                                    "%s, %s, %d, Donor CharID:%d, Acceptor CharID:%d",
                                    "CTradeMgr::DealIt", s_szSourceFile, 844, nGiverCharID,
                                    nReceiverCharID);

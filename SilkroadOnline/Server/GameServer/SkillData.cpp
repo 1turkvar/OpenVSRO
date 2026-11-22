@@ -102,6 +102,21 @@ CSkillAction* SkillAction_New()
     return (CSkillAction*)pActor;
 }
 
+// sub_5A9E80 (pointer in esi). eax is the Free result, the action or 0; the callers ignore it.
+void SkillAction_Delete(CSkillAction** ppAction)
+{
+    Skill::sSkillActor* pActor = (Skill::sSkillActor*)*ppAction;
+    if (!pActor)
+        return;
+    if (pActor->byInUse)
+    {
+        pActor->byInUse = 0;
+        ((Skill::sSkillActor*)*ppAction)->ReleaseData();
+        g_SkillActorPool.Free((Skill::sSkillActor*)*ppAction);
+    }
+    *ppAction = NULL;
+}
+
 // sub_5AA0B0
 BYTE* SkillTargetBlock_New()
 {

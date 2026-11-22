@@ -189,7 +189,7 @@ WORD* GObjChar_GetAvatarSlot4TypeID(WORD* pOut, CGObjChar* pChar)
 int CGObjPC::vf347()
 {
     WORD wTypeID;
-    return SkillBlock_Sub59E650(&m_SkillBlock, *GObjChar_GetWeaponTypeID(&wTypeID, this));
+    return m_SkillBlock.GetWeaponSkillID(*GObjChar_GetWeaponTypeID(&wTypeID, this));
 }
 
 // sub_4EB2D0: 2 (asserted) without a controller.

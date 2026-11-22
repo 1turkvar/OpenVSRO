@@ -40,8 +40,6 @@ C_ASSERT(sizeof(PFN_CHAR_MSG_HANDLER) == 8);
 // ---------------------------------------------------------------------------------------------
 // Provided by the skill part (GS62): sub_59B7C0 (message in edi, block in ebx): the skill request.
 void SkillBlock_OnRequest(void* pBlock, CMsg* pMsg);
-// Provided by GS63: sub_5A16C0 (__stdcall; CGObjChar::vf377 after a move starts with (1, 0)).
-void __stdcall SkillBlock_5A16C0(void* pBlock, int nArg, int nZero);
 // The message count of a user (sub_527C80) and its log (sub_527D40): UserMsgDumpMgr.h.
 
 // Slot 398 of the sender (vf382 calls it on a CGObjChar, 0x4B1981, no argument; CGObjChar itself
@@ -212,7 +210,7 @@ int CGObjChar::OnMoveRequest(CMsg* pMsg)
         return 0;
     if (IsPC() == 1)
         GObjChar_4E0C60(this, 0);
-    SkillBlock_5A16C0(&m_SkillBlock, 1, 0);
+    m_SkillBlock.EndBuffsByFlags(1, NULL);
 
     CMsg* pAnswer = GameMsg_Alloc(0xB021);
     pAnswer->WriteBytes(&m_dwGameID, 4);

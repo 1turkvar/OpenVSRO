@@ -193,8 +193,7 @@ GOBJ_PLACE* GObjPC_CopyPlace2284(GOBJ_PLACE* pOut, CGObjChar* pPC);
 // the target block of a cast (sub_5AA0B0: +08 skill ID, +0C flags, +10 target ID, +3C the
 // std::vector of 8-byte targets) and the checks.
 
-// sub_59E710 (block in esi; ecx unused): the basic attack skill of the equipped weapon.
-DWORD SkillBlock_GetBasicAttackSkillID(void* pBlock);
+// sub_59E710: CGCharSkillBlock::GetBasicAttackSkillID (GObjChar.h).
 // sub_59D600 (ID in edi, block in esi): the skill of the ID the character may use, NULL when not.
 const CSkillData* SkillBlock_GetUsableSkill(void* pBlock, DWORD dwSkillID);
 // sub_59D680 (block in eax, ID pushed): the learned skill entry, NULL when not learned.

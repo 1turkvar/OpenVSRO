@@ -8,6 +8,7 @@
 
 #include "BSLib/BSDebug.h"
 #include "BSLib/Que.h"
+#include "ServerCommon/GMLevelManager.h"
 #include "GameServer/GameSingleton.h"
 
 class CMsg;
@@ -247,18 +248,16 @@ BOOL OpcodeFilter_Register(BYTE byKind, COpcodeFilter* pFilter);
 COpcodeFilter* OpcodeFilter_GetKind2();
 
 // ---------------------------------------------------------------------------------------------
-// Provided by the CGMLevelManager part (g_pGMLevelManager 0xD6AA1C, 0x82A070) and GS34 / GS36.
+// The GM levels (ServerCommon\GMLevelManager.h; g_pGMLevelManager 0xD6AA1C)
 
-class CGMLevelManager;
-// 0xD6AA1C
-extern CGMLevelManager* g_pGMLevelManager;
 // sub_40BB50 (InitializeGame)
 inline CGMLevelManager* GetSingleton_CGMLevelManager()
 {
     return GameSingleton_Get(g_pGMLevelManager);
 }
-// CGMLevelManager::FindGMLevelByIP_wrap / sub_82A070
-BOOL GMLevelManager_IsGMLevel(CGMLevelManager* pMgr, BYTE bySecLevel);
-BOOL GMLevelManager_HasPermission(CGMLevelManager* pMgr, WORD wCommand, BYTE bySecLevel);
+
+// ---------------------------------------------------------------------------------------------
+// Provided by GS34 / GS36.
+
 // CGObjChar slot 358 (+0x598): a command of the character's source.
 void GObjChar_OnCmd(CGObjChar* pChar, CMsg* pMsg);

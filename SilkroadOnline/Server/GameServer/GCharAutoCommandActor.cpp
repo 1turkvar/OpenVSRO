@@ -604,7 +604,7 @@ BOOL CGCharAutoCommandActor::CheckTarget(sAutoCommand* pCmd)
     {
     case AUTO_CMD_ATTACK:
     {
-        DWORD dwSkillID = SkillBlock_GetBasicAttackSkillID(SkillBlockOf(m_pOwner));
+        DWORD dwSkillID = m_pOwner->m_SkillBlock.GetBasicAttackSkillID();
         TargetSkillID(pCmd->m_pTarget) = dwSkillID;
         WORD wError = Skill_CheckTargets(m_pOwner, pCmd->m_pTarget, FindRefSkill(dwSkillID));
         if (!wError)
@@ -826,7 +826,7 @@ BOOL CGCharAutoCommandActor::HandleAttack(sAutoCommand* pCmd, WORD* pwError)
             return FALSE;
         if (m_pOwner->GetMotionState() == 15)
             return FALSE;
-        TargetSkillID(pCmd->m_pTarget) = SkillBlock_GetBasicAttackSkillID(SkillBlockOf(m_pOwner));
+        TargetSkillID(pCmd->m_pTarget) = m_pOwner->m_SkillBlock.GetBasicAttackSkillID();
         const CSkillData* pSkill = FindRefSkill(TargetSkillID(pCmd->m_pTarget));
         if (!pSkill)
         {
@@ -915,7 +915,7 @@ BOOL CGCharAutoCommandActor::HandleAttack(sAutoCommand* pCmd, WORD* pwError)
                                                              TargetSkillID(pCmd->m_pTarget));
         if (!pSkill)
         {
-            DWORD dwBasicID = SkillBlock_GetBasicAttackSkillID(SkillBlockOf(m_pOwner));
+            DWORD dwBasicID = m_pOwner->m_SkillBlock.GetBasicAttackSkillID();
             DWORD dwSkillID = TargetSkillID(pCmd->m_pTarget);
             LogPrintf(0x2000001, "[HANDLE_ATTACK-KeepUp] Name:%s,SkilID:%d,DeafultID:%d",
                       m_pOwner->GetCharName(), dwSkillID, dwBasicID);
@@ -1342,7 +1342,7 @@ void CGCharAutoCommandActor::RefreshRange()
 
     if (pCmd->m_byType == AUTO_CMD_ATTACK && pCmd->m_nState != AUTO_CMD_STATE_NEW)
     {
-        TargetSkillID(pCmd->m_pTarget) = SkillBlock_GetBasicAttackSkillID(SkillBlockOf(m_pOwner));
+        TargetSkillID(pCmd->m_pTarget) = m_pOwner->m_SkillBlock.GetBasicAttackSkillID();
         const CSkillData* pSkill = FindRefSkill(TargetSkillID(pCmd->m_pTarget));
         if (!pSkill)
             return;

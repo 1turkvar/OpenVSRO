@@ -433,11 +433,3 @@ void Game_RemoveObject(CGObj* pObj);
 void GItem_SetOwner(CGItem* pItem, CGObjPC* pOwner);        // slot 321 (+0x504)
 void GItem_Slot326(CGItem* pItem, CDBRecord* pCOS);         // slot 326 (+0x518) the COS record
 void GItem_Slot327(CGItem* pItem, CDBRecord* pCOS);         // slot 327 (+0x51C) the COS record
-
-// ---------------------------------------------------------------------------------------------
-// Provided by the BSLib text part (0x951E50)
-
-// sub_951E50 (cursor in eax, token buffer in edi): the next token of a script text (blanks,
-// // and /* */ comments skipped; a quoted string, one of { } ( ) ' : , - or a word); the
-// cursor after it, NULL at the end.
-const char* Script_ReadToken(const char* pszCursor, char* pszToken);

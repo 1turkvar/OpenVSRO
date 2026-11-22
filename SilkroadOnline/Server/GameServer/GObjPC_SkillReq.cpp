@@ -14,7 +14,7 @@
 #include "GameServer/GameServerExtern.h"
 #include "GameServer/GameWorldExtern.h"     // GObjPC_SendError
 #include "GameServer/GItemExpendableUse.h"  // GObjPC_4E4D00
-#include "GameServer/GObjCOS.h"             // SkillBlock_5A16C0
+#include "GameServer/GObjCOS.h"
 #include "GameServer/GObjChar.h"
 #include "GameServer/GObjPC.h"
 #include "GameServer/GParamKeeper.h"
@@ -161,7 +161,7 @@ void GObjPC_OnBerserkReq(CGObjPC* pPC, CMsg* pMsg)
         pPC->SetBodyMode(byKind, 0xFF, 0.0f, 0);
         return;
     }
-    SkillBlock_5A16C0(&pPC->m_SkillBlock, 4, 0);
+    pPC->m_SkillBlock.EndBuffsByFlags(4, NULL);
     GObjPC_4E4D00(pPC, -5, 0);
     float fTime = pPC->m_Param.GetValue(PARAM_BERSERK_TIME);
     float fBonus = pPC->m_Param.GetValue(PARAM_BERSERK_TIME_BONUS);

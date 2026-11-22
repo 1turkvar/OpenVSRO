@@ -378,7 +378,7 @@ int CGObjPC::CheckAttackableInSiege(int nArg1, int nArg2, int nArg3)
     {
         CGObjSiegeStruct* pStruct = (CGObjSiegeStruct*)pTarget;
         DWORD dwSkillID = *(DWORD*)((BYTE*)this + 0xD1C);
-        if (SkillBlock_GetBasicAttackSkillID(&m_SkillBlock) != dwSkillID)
+        if (m_SkillBlock.GetBasicAttackSkillID() != dwSkillID)
             return Refuse(pwError, 0x3006);
         if (pStruct->GetOwnerGuildID())
         {
@@ -457,7 +457,7 @@ int CGObjPC::CheckAttackableInSiege(int nArg1, int nArg2, int nArg3)
         if (pObject->IsSiegeObjectType2())
         {
             DWORD dwSkillID = *(DWORD*)((BYTE*)this + 0xD1C);
-            if (SkillBlock_GetBasicAttackSkillID(&m_SkillBlock) == dwSkillID)
+            if (m_SkillBlock.GetBasicAttackSkillID() == dwSkillID)
                 return 1;
             return Refuse(pwError, 0x3006);
         }

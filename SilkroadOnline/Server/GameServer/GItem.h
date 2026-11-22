@@ -291,8 +291,7 @@ class CPCInventory;
 // the field: 0x20 the item, 0x40 the COS state byte, 0x80 the remaining seconds).
 int GObjPC_SendItemChange(CPCInventory* pInventory, CGObj* pOwner, BYTE bySlot, BYTE byMask,
                           BYTE byValue, DWORD dwValue);
-// GS63: sub_59E750 (mastery in eax, skill block pushed): the level of the mastery.
-BYTE SkillBlock_GetMasteryLevel(DWORD dwMastery, BYTE* pBlock);
+// sub_59E750: CGCharSkillBlock::GetMasteryLevel (GObjChar.h).
 // GS34: CGObjPC::GetField_0x1C58 (player in eax).
 BYTE GObjPC_GetField1C58(CGObjChar* pPC);
 // sub_4EACA0 (player in eax, amount in edi): the gold of a picked-up gold item.

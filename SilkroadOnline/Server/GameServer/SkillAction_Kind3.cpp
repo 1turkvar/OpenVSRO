@@ -86,11 +86,11 @@ void SkillAction_SummonTick(CGObjChar* pChar, CSkillAction* pAction)
     const FORMULA_FIXED_DAMAGE* pDamage = (const FORMULA_FIXED_DAMAGE*)SkillData_Ptr(
         SkillAction_GetSkill(pAction), SKILLPTR_summ);
     DWORD dwPhy = (WORD)GetSingleton_CFormulae()->CalcPhyFixedDamage(
-        pTarget, pChar, pDamage, SkillData_GetMasteryLevel(pSkill, pBlock));
+        pTarget, pChar, pDamage, pChar->m_SkillBlock.GetSkillMasteryLevel(pSkill));
     pDamage = (const FORMULA_FIXED_DAMAGE*)SkillData_Ptr(SkillAction_GetSkill(pAction),
                                                          SKILLPTR_summ);
     DWORD dwDamage = (WORD)(GetSingleton_CFormulae()->CalcMagFixedDamage(
-        pTarget, pChar, pDamage, SkillData_GetMasteryLevel(pSkill, pBlock)) + dwPhy);
+        pTarget, pChar, pDamage, pChar->m_SkillBlock.GetSkillMasteryLevel(pSkill)) + dwPhy);
     if (!(WORD)dwDamage)
         dwDamage = 1;
     if (pTargetObj->IsMonster())
@@ -214,7 +214,7 @@ int SkillAction_End(CGObjChar* pChar, CSkillAction* pAction)
             if (SkillData_Ptr(pSkill, SKILLPTR_lkdr))
                 SkillBlock_59E350(pBlock, pAction);
             else if (SkillData_Ptr(pSkill, SKILLPTR_lkdh))
-                SkillBlock_59E430(pBlock, pAction);
+                ((CGCharSkillBlock*)pBlock)->RemovePartyLink(pAction);
             else if (SkillData_Ptr(pSkill, SKILLPTR_lkdd))
                 BlockDword(pBlock, 0x20C) = 0;
             else if (SkillData_Ptr(pSkill, SKILLPTR_lkag))

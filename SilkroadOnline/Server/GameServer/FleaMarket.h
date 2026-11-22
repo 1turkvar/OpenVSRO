@@ -10,6 +10,7 @@
 
 #include "BSLib/BSDebug.h"
 #include "BSLib/ChunkAllocator.h"
+#include "ServerFramework/LogQueue.h"     // LogFile_AppendTimestampedLine (0x9378C0)
 #include "GameServer/AQItemXChanger.h"
 #include "GameServer/GameExtern.h"
 #include "GameServer/GameSingleton.h"
@@ -326,5 +327,3 @@ inline void GObjPC_CreateItemByCodeName(CGObjPC* pPC, int nArg1, const char* psz
 void GObj_SendToRegion(CGObjChar* pObj, CMsg* pMsg);
 // sub_498610 (item in eax)
 BOOL GItem_IsAvatarPeriodValid(CGItem* pItem);
-// sub_9378C0 (file name in esi, __cdecl): appends the formatted line to the file.
-void File_LogPrintf(const char* pszFile, const char* pszFormat, ...);

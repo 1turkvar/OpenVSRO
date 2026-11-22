@@ -212,8 +212,8 @@ inline DWORD SkillData_GetOneShot(const CSkillData* pSkill)
 
 // sub_589D20 (skill in eax): SkillGlobal.cpp.
 BOOL SkillData_589D20(const CSkillData* pSkill);
-// GS65: sub_5A9E60 (a new skill action), sub_5A9E80 (the pointer in esi: frees the action),
-// sub_5AA0B0 / sub_5A9AE0 (its target block +0x1C / +0x14 and parameter block +0x20 / +0x18),
+// SkillData.cpp: sub_5A9E60 (a new skill action), sub_5A9E80 (the pointer in esi: frees the
+// action); GS65: sub_5AA0B0 / sub_5A9AE0 (its target block +0x1C / +0x14 and parameter block +0x20 / +0x18),
 // sub_5A9DF0 (__thiscall on the skill).
 CSkillAction* SkillAction_New();
 void SkillAction_Delete(CSkillAction** ppAction);

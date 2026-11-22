@@ -1,13 +1,20 @@
 #include "GameServer/GCharSkillBlock.h"
 
+#include <algorithm>
 #include <list>
 #include <map>
+#include <vector>
 
 #include "BSLib/BSDebug.h"
 #include "BSNet/Msg.h"
 #include "ServerFramework/ServerDataExtern.h"   // LogPrintf
+#include "ServerCommon/InstanceRecords.h"
+#include "ServerCommon/RefDataObj.h"
+#include "ServerCommon/RefRecords.h"
+#include "ServerCommon/ReferenceData.h"
 #include "GameServer/CmdSource.h"
 #include "GameServer/FleaMarket.h"              // GObj_SendToRegion
+#include "GameServer/GCharAutoCommandActor.h"   // GObjChar_GetWeaponTypeID
 #include "GameServer/GameNet.h"                 // GameMsg_Alloc
 #include "GameServer/GameServerExtern.h"        // Game_FindObjectByID
 #include "GameServer/GCharAbnormalStatusMgr.h"
@@ -402,5 +409,268 @@ BYTE SkillData_IsOverlap29Or35(const CSkillData* pSkill, const CSkillData* pOthe
                 return 1;
         }
     }
+    return 0;
+}
+
+// ---------------------------------------------------------------------------------------------
+// CGCharSkillBlock (chunk 6)
+
+namespace
+{
+
+typedef std::vector<DWORD> SkillIDVector;
+typedef std::vector<BYTE*> MasteryVector;
+
+inline BYTE* Self(CGCharSkillBlock* pBlock)
+{
+    return (BYTE*)pBlock;
+}
+inline const RefSkill* Row(const CSkillData* pSkill)
+{
+    return reinterpret_cast<const RefSkill*>(pSkill);
+}
+// The level of a mastery entry of the map +0x234 (+8 the mastery: +0x1C ID, +0x20 level).
+inline BYTE Mastery_Level(BYTE* pEntry)
+{
+    return Data_Ptr(pEntry, 8)[0x20];
+}
+
+// The predicate of the sort of sub_5A1890 (inlined into its std::sort, sub_5A8470).
+struct MasteryLevelGreater
+{
+    bool operator()(BYTE* pLeft, BYTE* pRight) const
+    {
+        return Mastery_Level(pLeft) > Mastery_Level(pRight);
+    }
+};
+
+} // namespace
+
+// sub_59D760
+const CSkillData* CGCharSkillBlock::FindTopSkillOfGroup(DWORD dwGroupID)
+{
+    SkillIDVector& vecSkill = Block_Member<SkillIDVector>(Self(this), 0x2A8);
+    DWORD dwTopLevel = 0;
+    const CSkillData* pTop = NULL;
+    for (SkillIDVector::iterator it = vecSkill.begin(); it != vecSkill.end(); ++it)
+    {
+        const CReferenceData::RefSkillMap& skills =
+            reinterpret_cast<CReferenceData*>(GetSingleton_CGameReferenceData())->m_mapSkill;
+        CReferenceData::RefSkillMap::const_iterator itSkill = skills.find(*it);
+        const RefSkill* pSkill = itSkill == skills.end() ? NULL : itSkill->second;
+        // BUG(GS-1310): a learned skill ID the reference data does not know is read through NULL.
+        if ((DWORD)pSkill->GroupID == dwGroupID && pSkill->Basic_Level > dwTopLevel)
+        {
+            pTop = reinterpret_cast<const CSkillData*>(pSkill);
+            dwTopLevel = pSkill->Basic_Level;
+        }
+    }
+    return pTop;
+}
+
+// sub_59E430: list::remove (sub_5A2AA0); eax is left at the end node, the callers ignore it.
+void CGCharSkillBlock::RemovePartyLink(CSkillAction* pAction)
+{
+    Block_Member<SkillBlockList>(Self(this), 0x2E0).remove((BYTE*)pAction);
+}
+
+// sub_59E450. The early 'mov ax, error' returns leave the upper half of eax as it was (0 or the
+// mastery entry); only ax is reproduced.
+WORD CGCharSkillBlock::CanLearnSkill(DWORD dwSkillID)
+{
+    const CReferenceData::RefSkillMap& skills =
+        reinterpret_cast<CReferenceData*>(GetSingleton_CGameReferenceData())->m_mapSkill;
+    CReferenceData::RefSkillMap::const_iterator itSkill = skills.find(dwSkillID);
+    const RefSkill* pSkill = itSkill == skills.end() ? NULL : itSkill->second;
+    if (!pSkill)
+    {
+        BSAssertFail();
+        return 0x3409;
+    }
+    CGObjChar* pOwner = Block_Owner(Self(this));
+    if (!GObj_Cast(pOwner)->IsPC() || !pSkill->ReqLearn_SP)
+        return 0x3409;
+
+    const int* pnMastery = &pSkill->ReqCommon_Mastery1;
+    const BYTE* pbyMasteryLevel = &pSkill->ReqCommon_MasteryLevel1;
+    for (int i = 0; i < 2; ++i)
+    {
+        if (pnMastery[i])
+        {
+            BYTE* pEntry = FindMastery(pnMastery[i]);
+            if (!pEntry)
+                return 0x3401;
+            if (pbyMasteryLevel[i] > Mastery_Level(pEntry))
+                return 0x3402;
+        }
+    }
+    // The parameters (slot 65) are truncated with _ftol2 and compared signed.
+    if (pSkill->ReqCommon_Str &&
+        (int)(unsigned short)pSkill->ReqCommon_Str > (int)pOwner->GetParam(1))
+        return 0x3403;
+    if (pSkill->ReqCommon_Int &&
+        (int)(unsigned short)pSkill->ReqCommon_Int > (int)pOwner->GetParam(2))
+        return 0x3404;
+
+    BYTE byRace = pSkill->ReqLearn_Race;
+    if (byRace != 3 && byRace != GObj_Cast(pOwner)->m_pRecord->m_pRefObj->Country)
+        return 0x3405;
+
+    const CSkillData* pLearned = FindTopSkillOfGroup(pSkill->GroupID);
+    if (pLearned)
+    {
+        if (Row(pLearned)->Basic_Level + 1 != pSkill->Basic_Level)
+            return 0x3406;
+    }
+    else if (pSkill->Basic_Level != 1)
+    {
+        return 0x340C;
+    }
+
+    const int* pnReqSkill = &pSkill->ReqLearn_Skill1;
+    const BYTE* pbyReqLevel = &pSkill->ReqLearn_SkillLevel1;
+    for (int i = 0; i < 3; ++i)
+    {
+        if (pnReqSkill[i])
+        {
+            const CSkillData* pReq = FindTopSkillOfGroup(pnReqSkill[i]);
+            if (!pReq)
+                return 0x3406;
+            if (pbyReqLevel[i] > Row(pReq)->Basic_Level)
+                return 0x3407;
+        }
+    }
+    // Unsigned compare (sbb); eax is the full 0x3400 / 0x340A here.
+    CInstancePC* pRecord = (CInstancePC*)GObj_Cast(pOwner)->m_pRecord;
+    if ((unsigned int)pRecord->RemainSkillPoint < (unsigned int)pSkill->ReqLearn_SP)
+        return 0x340A;
+    return 0x3400;
+}
+
+// sub_59E710. The binary passes ecx to slot 7 unused. 0 (the result of slot 7) for a non-player.
+DWORD CGCharSkillBlock::GetBasicAttackSkillID()
+{
+    CGObjChar* pOwner = Block_Owner(Self(this));
+    BOOL bPC = GObj_Cast(pOwner)->IsPC();
+    if (!bPC)
+        return bPC;
+    WORD wTypeID;
+    return GetWeaponSkillID(*GObjChar_GetWeaponTypeID(&wTypeID, pOwner) & 0xF800);
+}
+
+// sub_59E750: al only (the upper bits of eax hold the entry or 0).
+BYTE CGCharSkillBlock::GetMasteryLevel(DWORD dwMasteryID)
+{
+    BYTE* pEntry = FindMastery(dwMasteryID);
+    if (pEntry)
+        return Mastery_Level(pEntry);
+    return 0;
+}
+
+// sub_59E770: 0 without the skill or its GET_MAAT parameter; a missing mastery counts as 1.
+BYTE CGCharSkillBlock::GetSkillMasteryLevel(const CSkillData* pSkill)
+{
+    BYTE byResult = 0;
+    if (pSkill && SkillData_Ptr(pSkill, SKILLPTR_GET_MAAT))
+    {
+        BYTE byLevel2 = 1;
+        BYTE byLevel1 = 1;
+        if (Row(pSkill)->ReqCommon_Mastery1)
+            byLevel1 = GetMasteryLevel(Row(pSkill)->ReqCommon_Mastery1);
+        if (Row(pSkill)->ReqCommon_Mastery2)
+            byLevel2 = GetMasteryLevel(Row(pSkill)->ReqCommon_Mastery2);
+        byResult = byLevel1;
+        if (byLevel1 <= byLevel2)
+            return byLevel2;
+    }
+    return byResult;
+}
+
+// sub_5A02A0: the up to five 'setv' parameters of the skill. eax: NULL without the skill, the
+// skill without parameters, else 0 (the empty slot or the last sub_5A2940 result).
+INT_PTR CGCharSkillBlock::RemoveSkillParams(const CSkillData* pSkill)
+{
+    if (!pSkill)
+        return 0;
+    const DWORD* const* ppParam = (const DWORD* const*)((const BYTE*)pSkill + SKILLPTR_setv);
+    if (!ppParam[0])
+        return (INT_PTR)pSkill;
+    INT_PTR nResult = 0;
+    for (int i = 0; i < 5; ++i)
+    {
+        if (!ppParam[i])
+            return 0;
+        nResult = SkillBlock_RemoveParam(Self(this) + 0x240, ppParam[i]);
+    }
+    return nResult;
+}
+
+// sub_5A16C0 (CGObjChar::vf377 (1, NULL), the COS owner (2, NULL), a skill request (4, NULL)):
+// every active buff (+0x18 the actor: BYTE +0x20 == 1, the skill's Basic_Activity set) whose
+// 'skc' block shares a bit with byFlags, or that overlaps pOther, is ended: event 6 of its
+// action handler (3: 0xB072 to the region), its parameters, its keeper entries and the action.
+// The binary returns a leftover byte in al; every caller ignores it.
+void CGCharSkillBlock::EndBuffsByFlags(BYTE byFlags, const CSkillData* pOther)
+{
+    CGObjChar* pOwner = Block_Owner(Self(this));
+    SkillBlockList& list = Block_Member<SkillBlockList>(Self(this), 0x268);
+    SkillBlockList::iterator it = list.begin();
+    while (it != list.end())
+    {
+        BYTE* pBuff = *it;
+        BYTE* pActor = Data_Ptr(pBuff, 0x18);
+        const CSkillData* pSkill = Actor_Skill(pActor);
+        if (!Row(pSkill)->Basic_Activity || pActor[0x20] != 1)
+        {
+            ++it;
+            continue;
+        }
+        const BYTE* pSkc = (const BYTE*)SkillData_Ptr(pSkill, SKILLPTR_skc);
+        if ((!pSkc || !(byFlags & pSkc[4])) && !SkillData_IsOverlap29Or35(pSkill, pOther))
+        {
+            ++it;
+            continue;
+        }
+        if (SkillActionHandler(6, pOwner, (CSkillAction*)pBuff) == 3)
+        {
+            CMsg* pMsg = GameMsg_Alloc(0xB072);
+            BYTE byOne = 1;
+            pMsg->WriteBytes(&byOne, 1);
+            pMsg->WriteBytes(Data_Ptr(pBuff, 0x18) + 0x0C, 4);
+            GObj_SendToRegion(pOwner, pMsg);
+        }
+        RemoveSkillParams(pSkill);
+        pOwner->m_Param.RemoveFromAllAndNotify((DWORD)pBuff);
+        CSkillAction* pAction = (CSkillAction*)pBuff;
+        SkillAction_Delete(&pAction);
+        it = list.erase(it);
+    }
+}
+
+// sub_5A1890 (ecx unused)
+void CGCharSkillBlock::GetTopMasteries(DWORD* pdwFirst, DWORD* pdwSecond)
+{
+    *pdwSecond = 0;
+    *pdwFirst = 0;
+    MasteryVector vecMastery;
+    SkillBlockMap& map = Block_Member<SkillBlockMap>(Self(this), 0x234);
+    for (SkillBlockMap::iterator it = map.begin(); it != map.end(); ++it)
+    {
+        BYTE* pEntry = it->second;
+        if (pEntry[0x0C] != 3 && Mastery_Level(pEntry))
+            vecMastery.push_back(pEntry);
+    }
+    std::sort(vecMastery.begin(), vecMastery.end(), MasteryLevelGreater());
+    if (vecMastery.size())
+        *pdwFirst = Data_DWORD(Data_Ptr(vecMastery[0], 8), 0x1C);
+    if (vecMastery.size() > 1)
+        *pdwSecond = Data_DWORD(Data_Ptr(vecMastery[1], 8), 0x1C);
+}
+
+// sub_5A1A20: the roll map +0x04 (sub_599CC0) for a positive chance.
+BOOL CGCharSkillBlock::Roll(int nChance, DWORD dwFlags)
+{
+    if (nChance > 0)
+        return SkillBlock_RollMap(nChance, Self(this) + 4, dwFlags);
     return 0;
 }

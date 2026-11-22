@@ -116,6 +116,9 @@ struct sSkillActor
 {
     sSkillActor();                              // Provided by chunk 24 (the pool's array ctor)
     virtual void Release();                     // 0 Provided by chunk 123
+    // sub_5A9AA0 (actor in edi; Provided by chunk 18): the blocks +0x14 .. +0x20 back to their
+    // pools, +0x10 cleared.
+    void ReleaseData();
 
     BYTE            byInUse;        // +04
     BYTE            ab05[3];        // +05

@@ -37,6 +37,11 @@ BOOL CRuntimeClass::IsDerivedFrom(const CRuntimeClass* pBaseClass) const
     return FALSE;
 }
 
+BOOL CBase::IsKindOf(const CRuntimeClass* pClass) const
+{
+    return GetRuntimeClass()->IsDerivedFrom(pClass);
+}
+
 // ---------------------------------------------------------------------------------------------
 // CBase, CServiceObject, CServiceObjectSock
 //

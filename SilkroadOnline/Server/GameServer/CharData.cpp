@@ -19,11 +19,6 @@ void ReleaseRecords(CDBRecordList& list, unsigned int nTable)
     list.clear();
 }
 
-inline BOOL Record_IsKindOf(CDBRecord* pRecord, CRuntimeClass* pClass)
-{
-    return pRecord->GetRuntimeClass()->IsDerivedFrom(pClass);
-}
-
 } // namespace
 
 // sub_426690: the members in their order, then the three counters.
@@ -71,10 +66,10 @@ void CharData::Release()
         // The records of the fortress objects are not given back, only let go.
         CDBTable* pTable = NULL;
         BOOL bFree = TRUE;
-        if (Record_IsKindOf(m_pRecord, CInstancePC::ThisClass()))
+        if (m_pRecord->IsKindOf(CInstancePC::ThisClass()))
             pTable = GetSingleton_CShardDB()->GetTable(1);
-        else if (Record_IsKindOf(m_pRecord, CInstanceSiegeFortressStruct::ThisClass()) ||
-                 Record_IsKindOf(m_pRecord, CInstanceSiegeFortressObject::ThisClass()))
+        else if (m_pRecord->IsKindOf(CInstanceSiegeFortressStruct::ThisClass()) ||
+                 m_pRecord->IsKindOf(CInstanceSiegeFortressObject::ThisClass()))
             bFree = FALSE;
         else
             pTable = GetSingleton_CShardDB()->GetTable(7);

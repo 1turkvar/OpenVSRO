@@ -50,3 +50,11 @@ void SkillBlock_RecoverLinks(DWORD dwAmount, BYTE* pBlock);
 // sub_5A1840 (skill in eax, other skill in ecx): TRUE when a byte of the other skill's overlap is
 // 29 and the same byte of the skill is 29, or it is 35 and the byte is 35 or 29.
 BYTE SkillData_IsOverlap29Or35(const CSkillData* pSkill, const CSkillData* pOther);
+
+// Provided by chunk 10: sub_5A2940 (parameter in eax, the list +0x240 of the block in ecx;
+// CGCharSkillBlock::RemoveSkillParams). Always 0.
+int SkillBlock_RemoveParam(BYTE* pList240, const DWORD* pParam);
+// Provided by chunk 11: sub_599CC0 (chance in eax; the roll map +0x04 of the block and the flags
+// pushed; CGCharSkillBlock::Roll): 1 at 100 or more, else a roll against the map entry of the
+// flags.
+BOOL SkillBlock_RollMap(int nChance, BYTE* pMap04, DWORD dwFlags);

@@ -21,7 +21,7 @@
 #include "GameServer/AQStorageUpdater.h"     // GItem_GetLinkedStorage
 #include "GameServer/BuyBackList.h"          // GameDBJob_Post, GObjPC_GetRecord
 #include "GameServer/CharData.h"
-#include "GameServer/FleaMarket.h"           // File_LogPrintf, GObjPC_4F0A00, GObj_SendToRegion
+#include "GameServer/FleaMarket.h"           // LogFile_AppendTimestampedLine, GObjPC_4F0A00, GObj_SendToRegion
 #include "GameServer/GameExtern.h"           // g_pSilkmall, SILKMALL_VIEW, GObjFactory_CreateNPC
 #include "GameServer/GameMath.h"
 #include "GameServer/GameNet.h"
@@ -142,8 +142,8 @@ WORD SendJobSuitChange(CGObjPC* pPC, STORAGE_UPDATE* pUpdate)
 // The InteractionAbuser.log line of an equipment change in a busy state.
 void LogAbuser(const char* pszFunction, int nLine, CGObjPC* pPC)
 {
-    File_LogPrintf("InteractionAbuser.log", "%s, %s, %d, %s", pszFunction, s_szSourceFile,
-                   nLine, pPC->GetCharName());
+    LogFile_AppendTimestampedLine("InteractionAbuser.log", "%s, %s, %d, %s", pszFunction,
+                                  s_szSourceFile, nLine, pPC->GetCharName());
 }
 
 // A sub-update of the update (the player pointers copied) that moves an item of the

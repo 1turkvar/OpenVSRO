@@ -145,11 +145,11 @@ void CGObjPC::SendCharStats()
     {
         WORD wTypeID;
         GObj_GetTID(pWeapon, &wTypeID);
-        DWORD dwSkillID = SkillBlock_GetWeaponSkillID(&m_SkillBlock, wTypeID);
+        DWORD dwSkillID = m_SkillBlock.GetWeaponSkillID(wTypeID);
         const CSkillData* pSkill = SkillBlock_GetUsableSkill(&m_SkillBlock, dwSkillID);
         if (pSkill)
         {
-            int nLevel = SkillData_GetMasteryLevel(pSkill, &m_SkillBlock);
+            int nLevel = m_SkillBlock.GetSkillMasteryLevel(pSkill);
             double dFactor = (double)nLevel / 100.0 + 1.0;
             fParam13 = (float)(fParam13 * dFactor);
             fParam14 = (float)(dFactor * fParam14);

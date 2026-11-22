@@ -8,6 +8,7 @@
 
 #include "BSLib/BSDebug.h"
 #include "ServerFramework/GdiUtil.h"
+#include "ServerFramework/ServerConfig.h"       // Cfg_ReadNextToken (0x951E50)
 #include "ServerFramework/ServerDataExtern.h"   // LogPrintf
 #include "ServerCommon/ReferenceData.h"         // RefNestRow
 #include "GameServer/AIHive.h"
@@ -38,9 +39,6 @@ BOOL Gdi_DrawEllipseFillOutline(HDC hDC, int x, int y, int cx, int cy, COLORREF 
 BOOL Gdi_DrawRectFillOutlineXYWH(HDC hDC, int x, int y, int cx, int cy, COLORREF clrFill,
                                  COLORREF clrLine);
 }
-
-// Provided by the BSLib text part (0x951E50; also declared in OpenMarket.h)
-const char* Script_ReadToken(const char* pszCursor, char* pszToken);
 
 // ---------------------------------------------------------------------------------------------
 
@@ -661,7 +659,7 @@ void CDisplayWindow::ExecuteCommand(char* pszText)
     char szToken[260];
     szToken[0] = 0;
     memset(szToken + 1, 0, sizeof(szToken) - 1);
-    char* pszRest = const_cast<char*>(Script_ReadToken(pszText, szToken));
+    char* pszRest = Cfg_ReadNextToken(pszText, szToken);
     if (!pszRest)
         return;
 

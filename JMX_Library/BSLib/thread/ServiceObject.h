@@ -66,6 +66,9 @@ class CBase
 
 public:
     virtual ~CBase() {}                                 // 1
+
+    // SR_GameServer 0x9761c0: GetRuntimeClass()->IsDerivedFrom(pClass).
+    BOOL IsKindOf(const CRuntimeClass* pClass) const;
 };
 
 C_ASSERT(sizeof(CBase) == 4);

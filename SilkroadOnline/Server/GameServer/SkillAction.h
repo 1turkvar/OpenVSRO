@@ -92,11 +92,10 @@ int SkillBlock_59DF20(BYTE* pBlock, DWORD dwMask, DWORD dwActionID, DWORD dwValu
 void SkillBlock_59DE00(BYTE* pBlock, DWORD dwValue, BYTE* pParams);
 // sub_59DC00 (block in edi; value, flag pushed).
 void SkillBlock_59DC00(BYTE* pBlock, DWORD dwValue, int nFlag);
-// sub_59E3C0 / sub_59E350 / sub_59E430 (block in eax, action pushed): the action leaves the
-// lists +0x2D4 / +0x2C8 / +0x2E0 of the block.
+// sub_59E3C0 / sub_59E350 (block in eax, action pushed): the action leaves the lists +0x2D4 /
+// +0x2C8 of the block (+0x2E0: CGCharSkillBlock::RemovePartyLink, sub_59E430).
 void SkillBlock_59E3C0(BYTE* pBlock, CSkillAction* pAction);
 void SkillBlock_59E350(BYTE* pBlock, CSkillAction* pAction);
-void SkillBlock_59E430(BYTE* pBlock, CSkillAction* pAction);
 
 // ---------------------------------------------------------------------------------------------
 // Provided by GS81: the manager 0xD6A9B4 (GetSingleton_D6A9B4, GameExtern.h). sub_6159E0

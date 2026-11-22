@@ -56,8 +56,9 @@ const __int64 FMARKET_MAX_PRICE = 0x2540BE3FFLL;
 // The InteractionAbuser.log line of a check of SellFMarketItem.
 void LogAbuser(int nLine, CGObjPC* pPC)
 {
-    File_LogPrintf("InteractionAbuser.log", "%s, %s, %d, %s", "CFleaMarket::SellFMarketItem",
-                   s_szSourceFile, nLine, GObjPC_GetName(pPC));
+    LogFile_AppendTimestampedLine("InteractionAbuser.log", "%s, %s, %d, %s",
+                                  "CFleaMarket::SellFMarketItem", s_szSourceFile, nLine,
+                                  GObjPC_GetName(pPC));
 }
 
 void WriteBYTE(CMsg* pMsg, BYTE byValue)

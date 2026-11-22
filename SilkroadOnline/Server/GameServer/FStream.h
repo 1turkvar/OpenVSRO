@@ -3,10 +3,9 @@
 #include <windows.h>
 #include <stdio.h>
 
-// Provided by GS203: CFStream (vftable CFStream::vftable, MathLib), the read-only stdio file
-// of the game server; the launcher's copy (Client\Launcher\FStream.h) has the same layout and
-// can also write. Only what the AI navigation data loaders call is declared here; the owning
-// part replaces this header.
+// CFStream (vftable CFStream::vftable, MathLib): the read-only stdio file of the game server
+// (FStream.cpp); the launcher's copy (Client\Launcher\FStream.h) has the same layout and can
+// also write.
 class CFStream
 {
 public:

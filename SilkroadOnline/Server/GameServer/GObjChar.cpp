@@ -876,7 +876,7 @@ BOOL CGObjChar::SetAvailableInteractionPerGObj(DWORD dwArg1)
 int CGObjChar::Zoe(DWORD dwArg1, DWORD dwArg2, DWORD dwArg3, DWORD dwArg4)
 {
     DWORD dwFlags = (dwArg3 & 0xFFFFFF) | ((((BYTE)dwArg1 << 6) | (BYTE)dwArg2) << 24);
-    return SkillBlock_Roll((int)dwArg4, &m_SkillBlock, dwFlags);
+    return m_SkillBlock.Roll((int)dwArg4, dwFlags);
 }
 
 void CGObjChar::StopMove(float fAngle, int nArg2)
@@ -1858,7 +1858,7 @@ void CGObjChar::RollStorageState(const int* pnArgs)
     const CInstanceItem* pRecord = *(const CInstanceItem* const*)(pItem + 0x34);
     if (pRecord->Data <= 0 || bySlot == 0xFF)
         return;
-    if (SkillBlock_Roll(pnArgs[1], &m_SkillBlock, 0x4A000000))
+    if (m_SkillBlock.Roll(pnArgs[1], 0x4A000000))
         OffsetItemDurability(bySlot, 0xFFFFFFFF);
 }
 

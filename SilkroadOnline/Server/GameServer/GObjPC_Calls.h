@@ -157,11 +157,8 @@ void TimedJob_UseOnce(void* pJob);
 BOOL ServiceEntry_IsBonusTime(GOBJ_SERVICE_ENTRY* pEntry);
 class CGServiceItem;
 int GServiceItem_Slot32(CGServiceItem* pItem);
-// GS63: sub_59E650 (block in eax, TypeID pushed): the mastery skill of the weapon TypeID;
-// sub_59E770 (skill in eax, block in edi): its level.
-class CSkillData;
-DWORD SkillBlock_GetWeaponSkillID(void* pBlock, WORD wTypeID);
-BYTE SkillData_GetMasteryLevel(const CSkillData* pSkill, void* pBlock);
+// sub_59E650 / sub_59E770: CGCharSkillBlock::GetWeaponSkillID / GetSkillMasteryLevel
+// (GObjChar.h).
 // GS63: sub_59EB30 (block in eax, character pushed; sub_4EFD10): the skills of a COS that
 // became another reference object.
 void SkillBlock_ResetForOwner(void* pBlock, CGObjChar* pChar);

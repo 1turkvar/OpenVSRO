@@ -426,7 +426,7 @@ WORD CGObjCOS::OnOwnerCommand(CMsg* pMsg)
         }
         m_pCmdSource->OnEvent(0x19, dwTargetID, 0);
         if (m_pOwner)
-            SkillBlock_5A16C0(&m_pOwner->m_SkillBlock, 2, 0);
+            m_pOwner->m_SkillBlock.EndBuffsByFlags(2, NULL);
         return 1;
     }
 

@@ -50,8 +50,7 @@ void GObjPC_OnQueryFailed(AQ_Base* pJob, CGObjPC* pPC);
 // (600 s).
 
 // GS38: sub_4FCEF0 / sub_4FCDA0 are CGObjPC_COSManager::CanSummon / ShareGoldExp.
-// GS63: sub_59E650 (skill block in eax, weapon TypeID pushed).
-int SkillBlock_Sub59E650(void* pBlock, WORD wWeaponTypeID);
+// sub_59E650: CGCharSkillBlock::GetWeaponSkillID (GObjChar.h).
 // GS76 / GS77: the slots of the world context controller (GameWorldContextEX +0x64) beyond
 // GObjChar.h's: 4 (+0x10), 6 (+0x18), 8 (+0x20), 11 (+0x2C), 12 (+0x30).
 int WorldContextController_Slot4(void* pController, CGObjChar* pChar, DWORD dwArg1,

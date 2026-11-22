@@ -133,13 +133,12 @@ BOOL CCmdSrcNet::GetExtra(BYTE byKind, DWORD* pValue)
 
 BOOL CCmdSrcNet::IsGMByLevel()
 {
-    return GMLevelManager_IsGMLevel(GetSingleton_CGMLevelManager(), m_Info.bySecLevel);
+    return GetSingleton_CGMLevelManager()->HasGMLevelForIP(m_Info.bySecLevel);
 }
 
 BOOL CCmdSrcNet::HasGMPermission(WORD wCommand)
 {
-    return GMLevelManager_HasPermission(GetSingleton_CGMLevelManager(), wCommand,
-                                        m_Info.bySecLevel);
+    return GetSingleton_CGMLevelManager()->HasCommandLevel(wCommand, m_Info.bySecLevel);
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -275,4 +274,17 @@ struct COpcodeFilterInit
 
 COpcodeFilterInit s_OpcodeFilterInit;
 
+}
+
+// ---------------------------------------------------------------------------------------------
+// CGMLevelManager (game server only)
+
+// 0x82a070. The checked iterator of the original throws "invalid map/set<T> iterator" (sub_82A660)
+// on a dereference of end(), which the end() test before it rules out.
+BOOL CGMLevelManager::HasCommandLevel(WORD wCommand, BYTE bySecLevel)
+{
+    GMCommandLevelMap::iterator it = m_mapCommandLevel.find(wCommand);
+    if (it == m_mapCommandLevel.end())
+        return FALSE;
+    return FindGMLevelByIP(bySecLevel) >= it->second;
 }

@@ -19,6 +19,8 @@
 
 class CCmdSource;
 class CGItem;
+class CSkillAction;
+class CSkillData;
 class CGStorageOP;
 class CInstanceChar;
 class CMsg;
@@ -99,6 +101,33 @@ public:
     void Stop(int nZero);                                   // sub_59FF80
     BOOL IsIncompatibleWith(CGObjChar* pChar);              // sub_59E130 (block, character)
 
+    // Chunk 6 (GCharSkillBlock.cpp).
+    // sub_59D760 (__thiscall): the learned skill (+0x2A8) of the group with the highest level.
+    const CSkillData* FindTopSkillOfGroup(DWORD dwGroupID);
+    // sub_59E430 (block in eax, action pushed): the action leaves the links +0x2E0.
+    void RemovePartyLink(CSkillAction* pAction);
+    // sub_59E450 (__stdcall): 0x3400 when the character may learn the skill, else the error.
+    WORD CanLearnSkill(DWORD dwSkillID);
+    // sub_59E710 (block in esi): the basic attack skill of the weapon, 0 for a non-player.
+    DWORD GetBasicAttackSkillID();
+    // sub_59E750 (mastery in eax, block pushed): the level of the mastery, 0 without it.
+    BYTE GetMasteryLevel(DWORD dwMasteryID);
+    // sub_59E770 (skill in eax, block in edi): the higher level of the skill's masteries.
+    BYTE GetSkillMasteryLevel(const CSkillData* pSkill);
+    // sub_5A02A0 (skill in eax, block in ebx): the skill's parameters leave the list +0x240.
+    INT_PTR RemoveSkillParams(const CSkillData* pSkill);
+    // sub_5A16C0 (__stdcall): ends the buffs that end on the flags or overlap pOther.
+    void EndBuffsByFlags(BYTE byFlags, const CSkillData* pOther);
+    // sub_5A1890 (block in edx): the masteries of the two highest levels.
+    void GetTopMasteries(DWORD* pdwFirst, DWORD* pdwSecond);
+    // sub_5A1A20 (chance in eax, block in edx, flags in ecx): TRUE when the roll succeeds.
+    BOOL Roll(int nChance, DWORD dwFlags);
+    // Provided by chunk 12: sub_59D6F0 (block in eax, ID pushed; the mastery entry of the map
+    // +0x234 whose state +0x0C is not 3, else NULL) and sub_59E650 (block in eax, TypeID
+    // pushed; the mastery skill of the weapon).
+    BYTE* FindMastery(DWORD dwMasteryID);
+    DWORD GetWeaponSkillID(WORD wTypeID);
+
     BYTE                m_ab000[0x1D8];     // +000
     void*               m_pCasting;         // +1D8 (+0x18 -> +8 -> BYTE +0x65)
     BYTE                m_ab1DC[0x38];      // +1DC
@@ -109,7 +138,6 @@ public:
 C_ASSERT(FIELD_OFFSET(CGCharSkillBlock, m_pCasting) == 0x1D8);
 C_ASSERT(sizeof(CGCharSkillBlock) == 0x300);
 
-// sub_5A1A20 SkillBlock_Roll: GCharAbnormalStatusMgr.h.
 
 // CGCharAutoCommandActor (+0x1BC0, 0x34 bytes) and CGCharAutoNavigator (+0x1BF4, 0x1C bytes):
 // GCharAutoCommandActor.h / GCharAutoNavigator.h (GS26).

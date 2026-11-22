@@ -18,6 +18,7 @@
 #include "GameServer/GameNet.h"
 #include "GameServer/GameServerExtern.h"
 #include "GameServer/GItemEquip.h"
+#include "GameServer/GObjChar.h"
 #include "GameServer/LogBuilder.h"
 #include "GameServer/OpenMarket.h"
 #include "GameServer/TradeMgr.h"
@@ -864,7 +865,7 @@ BOOL __stdcall GItem_CheckReqLevel(CGItem* pItem, CGObjChar* pChar, WORD* pwErro
             if (nType >= 0x201 && nType <= 0x206)
             {
                 dwRequired |= 2;
-                if (byLevel <= SkillBlock_GetMasteryLevel(nType, (BYTE*)pChar + 0xA30))
+                if (byLevel <= pChar->m_SkillBlock.GetMasteryLevel(nType))
                     dwMet |= 2;
                 continue;
             }

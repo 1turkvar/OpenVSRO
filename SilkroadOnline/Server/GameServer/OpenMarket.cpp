@@ -11,6 +11,7 @@
 #include "BSLib/Util/TimeSpan.h"
 #include "BSNet/IBSNet.h"
 #include "BSNet/Msg.h"
+#include "ServerFramework/ServerConfig.h"     // Cfg_ReadNextToken (0x951E50)
 #include "ServerFramework/ServerDataExtern.h"
 #include "ServerCommon/InstanceRecords.h"
 #include "ServerCommon/RefDataObj.h"
@@ -1902,7 +1903,7 @@ void COpenMarketMgr::ParseFeeRates(const char* pszValue, int* pnRate)
         return;
     }
     // BUG(GS-350): the copy of the value is never freed.
-    const char* pszCursor = Script_ReadToken(pszText, szToken);
+    const char* pszCursor = Cfg_ReadNextToken(pszText, szToken);
     while (pszCursor)
     {
         int nTokenLen = lstrlenA(szToken);
@@ -1912,7 +1913,7 @@ void COpenMarketMgr::ParseFeeRates(const char* pszValue, int* pnRate)
             *pnRate = atol(szToken);
             ++pnRate;
         }
-        pszCursor = Script_ReadToken(pszCursor, szToken);
+        pszCursor = Cfg_ReadNextToken(pszCursor, szToken);
     }
 }
 

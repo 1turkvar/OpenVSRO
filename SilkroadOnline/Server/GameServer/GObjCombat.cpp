@@ -12,7 +12,7 @@
 #include "GameServer/GameExtern.h"
 #include "GameServer/GameServerExtern.h"
 #include "GameServer/GameWorldExtern.h"
-#include "GameServer/GCharAutoCommandActor.h"   // SkillBlock_GetBasicAttackSkillID
+#include "GameServer/GCharAutoCommandActor.h"
 #include "GameServer/GItemEquip.h"              // GObjPC_IsInFreeBattleTeam
 #include "GameServer/GItemExpendable.h"         // GameObjIDAllocator_CanSee, the guild IDs
 #include "GameServer/GObjCOS.h"
@@ -613,7 +613,7 @@ int CGObjSiegeObject::TakeDamageInSiege(int nArg1, int nArg2, int nArg3, int nAr
     if (pAttacker && pAttacker->IsPC() && IsSiegeObjectType2())
     {
         DWORD dwSkillID = GObjChar_GetCurSkillID(pAttacker);
-        DWORD dwBasicID = SkillBlock_GetBasicAttackSkillID(&pAttacker->m_SkillBlock);
+        DWORD dwBasicID = pAttacker->m_SkillBlock.GetBasicAttackSkillID();
         if (dwBasicID != dwSkillID)
             return dwBasicID;
     }
@@ -629,7 +629,7 @@ int CGObjSiegeStruct::TakeDamageInSiege(int nArg1, int nArg2, int nArg3, int nAr
     if (!pAttacker->IsPC())
         return 0;
     DWORD dwSkillID = GObjChar_GetCurSkillID(pAttacker);
-    DWORD dwBasicID = SkillBlock_GetBasicAttackSkillID(&pAttacker->m_SkillBlock);
+    DWORD dwBasicID = pAttacker->m_SkillBlock.GetBasicAttackSkillID();
     if (dwBasicID != dwSkillID)
         return dwBasicID;
     CGObjNPC::TakeDamageInSiege(nArg1, nArg2, nArg3, nArg4, nArg5);
