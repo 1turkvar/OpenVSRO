@@ -10070,8 +10070,8 @@ SR_GameServer	0x62ed60	sub_62ED60	SiegeFortressMgr_HasStruct
 SR_GameServer	0x62edf0	sub_62EDF0	SiegeFortressMgr_HasActiveStruct
 SR_GameServer	0x645790	sub_645790	FlagWorldManager_GetKisaengFlag
 SR_GameServer	0x669dd0	sub_669DD0	CBattleArenaManager::GetNPCFlags
-SR_GameServer	0x63c360	sub_63C360	EventHandlers_Unlink
-SR_GameServer	0x63c400	sub_63C400	EventHandlers_UnlinkEvent12
+SR_GameServer	0x63c360	sub_63C360	CEventHandlerLinks::Unlink
+SR_GameServer	0x63c400	sub_63C400	CEventHandlerLinks::UnlinkEvent12
 SR_GameServer	0x63d070	sub_63D070	CEventHandlers::AddHandler
 SR_GameServer	0x63d0d0	sub_63D0D0	CEventHandlers::RemoveHandler
 SR_GameServer	0x63d190	sub_63D190	CEventHandlers::Fire
@@ -10097,3 +10097,14 @@ SR_GameServer	0x6560c0	sub_6560C0	CTimedJobManager::Update
 SR_GameServer	0x656170	sub_656170	CTimedJobManager::RemoveTradeJob
 SR_GameServer	0x656220	sub_656220	CTimedJobManager::CollectUpdateQueries
 SR_GameServer	0x674d70	sub_674D70	CGame_ScheduleExecutor::CGame_ScheduleExecutor
+SR_GameServer	0x63e560	sub_63E560	CEventHandlers::FireChecked
+SR_GameServer	0x86ba00	sub_86BA00	LuaSetRealTime
+SR_GameServer	0x86ccb0	sub_86CCB0	LuaTerminateQuestMenu
+SR_GameServer	0x871bf0	sub_871BF0	sQuestRewardItem::sQuestRewardItem
+SR_GameServer	0x871c60	sub_871C60	sQuestRewardGroupItem::sQuestRewardGroupItem
+SR_GameServer	0x91b8a0	sub_91B8A0	sQuestParam::sQuestParam
+SR_GameServer	0x91b900	sub_91B900	CReferenceData::FindQuestRewardItems
+SR_GameServer	0x63c4a0	sub_63C4A0	CEventHandlerLinks::RemoveAll
+SR_GameServer	0x63cd60	sub_63CD60	CEventHandlerLinks::~CEventHandlerLinks
+SR_GameServer	0x91b9e0	sub_91B9E0	sQuestMission12::sQuestMission12
+SR_GameServer	0x976670	sub_976670	ScriptState_ResolveFileName

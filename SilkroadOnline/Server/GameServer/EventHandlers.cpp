@@ -84,7 +84,7 @@ int CEventHandlers::AddHandler(int nKind, int nEvent, CEVENTHandler* pHandler, L
 int CEventHandlers::RemoveHandler(CEVENTHandler* pHandler, BYTE bUnlink)
 {
     if (bUnlink == 1 && pHandler->m_pList)
-        EventHandlers_Unlink(pHandler->m_pList, pHandler, 0);
+        pHandler->m_pList->Unlink(pHandler, 0);
     for (int i = 0; i < 3; ++i)
     {
         HandlerMap& handlers = m_amapHandler[i];
@@ -155,9 +155,9 @@ int CEventHandlers::Fire(int nKind, int nEvent, CEventArg* pArg)
 }
 
 // sub_63C360
-void EventHandlers_Unlink(CEventHandlers::LinkMap* pList, CEVENTHandler* pHandler, BYTE bRemove)
+void CEventHandlerLinks::Unlink(CEVENTHandler* pHandler, BYTE bRemove)
 {
-    for (CEventHandlers::LinkMap::iterator it = pList->begin(); it != pList->end(); ++it)
+    for (iterator it = begin(); it != end(); ++it)
     {
         CEventHandlers* pHandlers = it->first;
         CEVENTHandler* pEntry = it->second;
@@ -170,16 +170,16 @@ void EventHandlers_Unlink(CEventHandlers::LinkMap* pList, CEVENTHandler* pHandle
         {
             if (bRemove == 1)
                 pHandlers->RemoveHandler(pEntry, 0);
-            pList->erase(it);
+            erase(it);
             return;
         }
     }
 }
 
 // sub_63C400
-void EventHandlers_UnlinkEvent12(CEventHandlers::LinkMap* pList)
+void CEventHandlerLinks::UnlinkEvent12()
 {
-    for (CEventHandlers::LinkMap::iterator it = pList->begin(); it != pList->end(); ++it)
+    for (iterator it = begin(); it != end(); ++it)
     {
         CEventHandlers* pHandlers = it->first;
         CEVENTHandler* pEntry = it->second;
@@ -191,7 +191,7 @@ void EventHandlers_UnlinkEvent12(CEventHandlers::LinkMap* pList)
         if (!pEntry->m_dwKind && pEntry->m_dwEvent == 12)
         {
             pHandlers->RemoveHandler(pEntry, 0);
-            pList->erase(it);
+            erase(it);
             return;
         }
     }
@@ -211,4 +211,39 @@ BOOL CEventHandlers::IsEventBlocked(int nKind, int nEvent)
     if (!bResult)
         return bResult;
     return HasNoHandler(nKind, nEvent);
+}
+
+// sub_63C4A0. The links are walked with checked iterators; erase returns the next one. The
+// final clear finds an empty tree (it frees the nodes the loop left, none).
+void CEventHandlerLinks::RemoveAll()
+{
+    iterator it = begin();
+    while (it != end())
+    {
+        CEventHandlers* pHandlers = it->first;
+        CEVENTHandler* pEntry = it->second;
+        if (!pHandlers)
+            BSAssertFail();
+        else if (!pEntry)
+            BSAssertFail();
+        else
+            pHandlers->RemoveHandler(pEntry, 0);
+        it = erase(it);
+    }
+    clear();
+}
+
+// sub_63CD60: RemoveAll, then the multimap destructor (sub_63CDC0).
+CEventHandlerLinks::~CEventHandlerLinks()
+{
+    RemoveAll();
+}
+
+// sub_63E560. 0..2 and 3 come back unchanged; a higher result asserts and is returned too.
+int CEventHandlers::FireChecked(int nKind, int nEvent, CEventArg* pArg)
+{
+    unsigned int nResult = (unsigned int)Fire(nKind, nEvent, pArg);
+    if (nResult > 2 && nResult != 3)
+        BSAssertFail();
+    return (int)nResult;
 }

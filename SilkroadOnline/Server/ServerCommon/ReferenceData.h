@@ -1440,6 +1440,10 @@ public:
     // CodeName128 equals strName (CompareStringA, system locale, case-sensitive), NULL without
     // one.
     RefTriggerVariable* FindTriggerVariable(int nTriggerID, const std::string& strName);
+    // sub_91B900 (reference data in eax, quest ID pushed; GameServer/GameRefDataLookup2.cpp; the
+    // quest scripts' reward setup): the reward item groups of the quest (m_mapQuestRewardItems),
+    // NULL without an entry.
+    RefQuestRewardItemGroupMap* FindQuestRewardItems(DWORD dwQuestID);
 
 public:
     RefTableVector*             m_pTables;                          // +000

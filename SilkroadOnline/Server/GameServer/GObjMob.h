@@ -208,8 +208,8 @@ public:
     // fire time or when it passed (the next one is moved by the interval). al is the result;
     // the upper bits of eax are those of the tick or the new fire time (see EventHandlers.cpp).
     DWORD CheckTimer();
-    // sub_63CCB0 (handler in eax; Provided by chunk 30): EventHandlers_Unlink of the handler's
-    // list with bRemove 1.
+    // sub_63CCB0 (handler in eax; Provided by chunk 30): CEventHandlerLinks::Unlink of the
+    // handler's list with bRemove 1.
     void Unlink();
 
 public:

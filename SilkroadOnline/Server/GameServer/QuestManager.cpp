@@ -11,9 +11,6 @@
 // ---------------------------------------------------------------------------------------------
 // Defined elsewhere
 
-// sub_63E560 (GObjPC_QuestManager.cpp; provided by GS88): CEventHandlers::Fire of the handlers,
-// a result above 3 asserted. The result.
-int EventHandlers_FireChecked(CEventArg* pArg, int nKind, int nEvent, CEventHandlers* pHandlers);
 // 0xD6A9F0: the event handlers of the game (provided by GS88).
 extern CEventHandlers* g_pGlobalEventHandlers;
 
@@ -344,7 +341,7 @@ int __stdcall QuestManager_OnQuestAdded(Quest::CQuestManager* pMgr, DWORD dwQues
         CGameEventArg arg;
         arg.WriteDWORD((DWORD)(DWORD_PTR)pPC);
         arg.WriteDWORD(dwQuestID);
-        nResult = EventHandlers_FireChecked(&arg, 0, 17, g_pGlobalEventHandlers);
+        nResult = g_pGlobalEventHandlers->FireChecked(0, 17, &arg);
     }
     if (nResult == 3)
         return nResult;
@@ -355,7 +352,7 @@ int __stdcall QuestManager_OnQuestAdded(Quest::CQuestManager* pMgr, DWORD dwQues
     CGameEventArg arg;
     arg.WriteDWORD((DWORD)(DWORD_PTR)pPC);
     arg.WriteDWORD(dwQuestID);
-    return EventHandlers_FireChecked(&arg, 2, 17, g_pGlobalEventHandlers);
+    return g_pGlobalEventHandlers->FireChecked(2, 17, &arg);
 }
 
 const BYTE* QuestManager_FindQuestByCodeName(const char* pszCodeName, Quest::CQuestManager* pMgr)

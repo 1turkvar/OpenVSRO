@@ -101,3 +101,38 @@ DWORD BasicQuest_Get300(CBasicQuest* pQuest)
 {
     return BasicQuest_Member<DWORD>(pQuest, 0x300);
 }
+
+// sub_871BF0
+sQuestRewardItem::sQuestRewardItem()
+{
+    m_dwItemObjID = 0;
+    m_dw04 = 0;
+    m_dw08 = 0;
+    m_strRentCodeName.clear();
+}
+
+// sub_871C60
+sQuestRewardGroupItem::sQuestRewardGroupItem()
+{
+    m_str00.clear();
+    m_strRentCodeName.clear();
+    m_dw1C = 0;
+    m_dw20 = 0;
+    m_dwItemObjID = 0;
+}
+
+// sub_91B9E0. +31 stays as it is.
+sQuestMission12::sQuestMission12()
+{
+    m_by1B = 3;
+    m_by1C = 3;
+    m_dw15 = 0;
+    m_by19 = 0;
+    m_by1A = 0;
+    m_byCount = 0;
+    *(DWORD*)&m_ab1E[0] = 0;
+    *(WORD*)&m_ab1E[4] = 0;
+    m_by24 = 2;
+    m_by35 = 0;
+    m_dw36 = 1;
+}

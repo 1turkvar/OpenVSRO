@@ -133,3 +133,12 @@ RefTeleLink* RefTeleport_GetLink(const RefTeleportRow* pTeleport, int nIndex)
         return NULL;
     return pTeleport->vecLink[nIndex];
 }
+
+// sub_91B900 (checked iterators: find, then the value of the node).
+CReferenceData::RefQuestRewardItemGroupMap* CReferenceData::FindQuestRewardItems(DWORD dwQuestID)
+{
+    RefQuestRewardItemsMap::iterator it = m_mapQuestRewardItems.find(dwQuestID);
+    if (it == m_mapQuestRewardItems.end())
+        return NULL;
+    return it->second;
+}

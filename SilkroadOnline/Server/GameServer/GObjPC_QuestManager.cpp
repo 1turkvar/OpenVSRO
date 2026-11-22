@@ -62,9 +62,6 @@ int Party_OnMemberQuestRemoved(void* pParty, CGObjPC* pPC, DWORD dwQuestID);
 // ---------------------------------------------------------------------------------------------
 // Provided by GS88: the global event handlers.
 
-// sub_63E560 (argument in eax, kind in edx, event in ecx; handlers pushed): CEventHandlers::Fire
-// of the handlers; a result above 3 is asserted. The result.
-int EventHandlers_FireChecked(CEventArg* pArg, int nKind, int nEvent, CEventHandlers* pHandlers);
 // 0xD6A9F0: the event handlers of the game the quest manager fires event 18 to.
 extern CEventHandlers* g_pGlobalEventHandlers;
 
@@ -1082,7 +1079,7 @@ int QuestMgr_Sub571B80(CGObjPC_QuestManager* pMgr, DWORD dwQuestID)
         CGameEventArg arg;
         arg.WriteDWORD((DWORD)pMgr->m_pOwner);
         arg.WriteDWORD(dwQuestID);
-        int nResult = EventHandlers_FireChecked(&arg, 0, 18, g_pGlobalEventHandlers);
+        int nResult = g_pGlobalEventHandlers->FireChecked(0, 18, &arg);
         if (nResult == 3)
             return nResult;
     }
@@ -1104,7 +1101,7 @@ int QuestMgr_Sub571B80(CGObjPC_QuestManager* pMgr, DWORD dwQuestID)
     CGameEventArg arg;
     arg.WriteDWORD((DWORD)pMgr->m_pOwner);
     arg.WriteDWORD(dwQuestID);
-    int nResult = EventHandlers_FireChecked(&arg, 2, 18, g_pGlobalEventHandlers);
+    int nResult = g_pGlobalEventHandlers->FireChecked(2, 18, &arg);
     if (nResult == 3)
         return nResult;
     return QuestMgr_RaiseEvent(pMgr, dwQuestID, 8);

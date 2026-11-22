@@ -57,6 +57,36 @@ struct GOBJ_PLACE
 C_ASSERT(sizeof(GOBJ_PLACE) == 0x18);
 
 // ---------------------------------------------------------------------------------------------
+// The links of event handlers to their handler tables (0xC bytes, a std::multimap keyed by the
+// table): CEventHandlers::m_mapLink, the list of a handler (CEVENTHandler::m_pList) and the
+// lists of the quests. Its destructor first takes every handler out of its table.
+
+class CEventHandlers;
+
+class CEventHandlerLinks : public std::multimap<CEventHandlers*, CEVENTHandler*>
+{
+public:
+    // sub_63CD60 (__stdcall list; ~CEventHandlers, the quests): RemoveAll, then the tree.
+    ~CEventHandlerLinks();
+
+    // sub_63C4A0 (list in eax; CEventHandlers::Clear 0x63CF70, the destructor): every link
+    // switches its handler off in its table (RemoveHandler without unlink; a link without
+    // table or handler asserts) and is erased; then the (empty) tree is cleared. eax is the
+    // head node; no caller reads it.
+    void RemoveAll();
+    // sub_63C360 (__thiscall list; handler, bRemove; CEVENTHandler::Unlink (sub_63CCB0, chunk 30),
+    // CEventHandlers::RemoveHandler): the first link of the handler leaves the list (with
+    // bRemove after RemoveHandler on its table); a link without table or handler asserts and is
+    // skipped. eax: the erase result, or the end of the list; the callers ignore it.
+    void Unlink(CEVENTHandler* pHandler, BYTE bRemove);
+    // sub_63C400 (list in ebx; the quests' OnAbortQuest): the first link of a kind 0 handler of
+    // event 12 is removed from its table (RemoveHandler without unlink) and leaves the list.
+    void UnlinkEvent12();
+};
+
+C_ASSERT(sizeof(CEventHandlerLinks) == 0xC);
+
+// ---------------------------------------------------------------------------------------------
 // Provided by GS88: CEventHandlers (vftable 0xB04578, 0x34 bytes), the event handlers of a game
 // object (+0x40) and of a game world layer (+0x34). Kind 0 is fired before, kind 2 after an
 // action; the events used here: 3 (enter world), 4 (leave world).
@@ -68,7 +98,7 @@ public:
     // check) and the links of the handlers to their handler tables (the list of a handler,
     // CEVENTHandler::m_pList; sub_63C330 / sub_63C820 insert, keyed by the table).
     typedef std::multimap<int, CEVENTHandler*>              HandlerMap;
-    typedef std::multimap<CEventHandlers*, CEVENTHandler*>  LinkMap;
+    typedef CEventHandlerLinks                              LinkMap;
 
     // sub_63CE10 (__stdcall)
     CEventHandlers();
@@ -86,6 +116,9 @@ public:
     // sub_63D190 (handlers in ecx): fires the event with the argument; 3: a handler took it
     // (CGObjChar slot 309).
     int Fire(int nKind, int nEvent, CEventArg* pArg);
+    // sub_63E560 (argument in eax, kind in edx, event in ecx; handlers pushed; the quest
+    // manager, the player's quest manager): Fire; a result above 3 asserts. The result.
+    int FireChecked(int nKind, int nEvent, CEventArg* pArg);
     // sub_63CF70 (handlers in eax): drops every handler (CGObj slot 214).
     void Clear();
     // sub_63D070 (kind in eax, event in ecx, handler in edi; handlers, list pushed; the game
@@ -104,15 +137,6 @@ public:
 
 C_ASSERT(FIELD_OFFSET(CEventHandlers, m_mapLink) == 0x28);
 C_ASSERT(sizeof(CEventHandlers) == 0x34);
-
-// sub_63C360 (__thiscall list; handler, bRemove; CEVENTHandler::Unlink (sub_63CCB0, chunk 30),
-// CEventHandlers::RemoveHandler): the first link of the handler leaves the list (with bRemove
-// after RemoveHandler on its table); a link without table or handler asserts and is skipped.
-// eax: the erase result, or the end of the list; the callers ignore it.
-void EventHandlers_Unlink(CEventHandlers::LinkMap* pList, CEVENTHandler* pHandler, BYTE bRemove);
-// sub_63C400 (list in ebx; the quests' OnAbortQuest): the first link of a kind 0 handler of
-// event 12 is removed from its table (RemoveHandler without unlink) and leaves the list.
-void EventHandlers_UnlinkEvent12(CEventHandlers::LinkMap* pList);
 
 // ---------------------------------------------------------------------------------------------
 // GameWorldContextEX of the game server (vftable 0xAE8104, 0x68 bytes; ctor 0x4840D0, dtor
