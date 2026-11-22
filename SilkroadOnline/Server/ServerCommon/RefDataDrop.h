@@ -96,6 +96,9 @@ struct RefDropClassEntry
     // nClass of the list; NULL for an index outside the list or an entry without items.
     static const RefDropItemAssign* PickFromList(const std::vector<RefDropClassEntry>& vecEntry,
                                                  int nClass);       // 0x7242E0
+    // The game server's sub_72E040 (entry in eax, TypeID pushed; RefItemDrop.cpp): a random item
+    // of the TypeID's list of mapItem, NULL for an unknown TypeID.
+    const RefDropItemAssign* PickItemOfType(DWORD dwTypeID) const;          // 0x72E040
 };
 
 C_ASSERT(sizeof(RefDropClassEntry) == 0x1C);

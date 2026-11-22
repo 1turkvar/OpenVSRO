@@ -1369,6 +1369,15 @@ struct RefDropClassSlot
     // Former free functions (R4b, RefDropClassSlot placeholders): the address of each body,
     // "rewrite helper" where the original has no function of its own.
     void AddItem(unsigned int nClass, const RefDropItemAssign& assign); // 0x51DDA0
+    // The game server's sub_724120 (country in eax, class index in ecx; slot, level limit,
+    // fall-back flag pushed; sub_725600, sub_725990, sub_726A70; RefItemDrop.cpp): country 3
+    // picks 0 or 1 at random (others outside 0 .. 2 assert, NULL). An entry without items falls
+    // back by b30 classes with bFallback 1. Then the entry's PickItem; equipment (TypeID2 1)
+    // whose first required level is above nMaxReqLevel makes the class step down by b30 and the
+    // next draw take an item of the same TypeID (PickItemOfType). The item is kept when
+    // rand() % 100 is not above its dw08 (percent); NULL otherwise.
+    const RefDropItemAssign* PickItem(int nCountry, int nClass, int nMaxReqLevel,
+                                      int bFallback);                       // 0x724120
 };
 
 C_ASSERT(sizeof(RefDropClassSlot) == 0x34);
@@ -1415,6 +1424,17 @@ public:
     // the object (RefMagicOptLevel::CountApplicableParams); FALSE for an unknown option or without a
     // level 1.
     BOOL IsApplicableByName(const std::string& strName, const RefObjCommonRow* pObj);
+    // The game server's sub_724400 (__stdcall this; sub_726A70; defined in
+    // ServerCommon\CollectionBook.cpp): the option level of a drop from m_mapDropOptLevelSel by
+    // a (rand2 << 15 | rand1) % 1000000 draw (g_nRandLow / g_nRandHigh): the first row in key
+    // order whose Prob is not below the draw gives Level (1 .. 8) - 1; 0 otherwise.
+    int PickDropOptLevel();                                                 // 0x724400
+    // The game server's sub_7244F0 (selector in eax, this, key, rate, divisor pushed; sub_725990,
+    // sub_726A70; defined in ServerCommon\RefItemDrop.cpp): the class index of the drop class
+    // selector nSel (0 .. 10, asserted) for the key: a (rand2 << 15 | rand1) draw modulo 1000000
+    // / dwDivisor, divided by fRate unless fRate is within 0.000001 of 1, through lower_bound of
+    // the selector's map; -1 without the selector or past its last total.
+    int PickDropClass(int nSel, DWORD dwKey, float fRate, DWORD dwDivisor);  // 0x7244F0
 
     DWORD                   m_adw00[36];         // +0   the first 23 are 8
     DropGoldMap             m_mapDropGold;       // +90  slot 0x28, by level
@@ -1603,6 +1623,17 @@ public:
     // DWORD). FALSE without one.
     BOOL GetGroupCoolTime(const std::string* pstrGroup, int* pnValue);
     RefObjCommonRow* PickHunterMonster(DWORD dwKind, int nLevel);
+    // SR_GameServer 0x6BC0E0 (key in eax, reference data in ecx; Quest::CGameServer slot 44; game
+    // server only, defined in ServerCommon\RefInstanceGenerator.cpp): a random monster of
+    // m_mapTrapMonster[strKey] (operator[]: an unknown key gets an empty list), NULL when the
+    // list is empty.
+    RefObjCommonRow* PickTrapMonster(const std::string& strKey);
+    // SR_GameServer 0x6BC3B0 (reference data in eax; key, kind pushed; the quest server's
+    // random rows by kind): a random item of the BuildEventItemList lists. Kind 0 takes
+    // m_map9CC[key] (NULL when empty); kinds 1 .. 3 take m_map9D8 / m_map9E4 / m_map9F0 and
+    // count the key down to the first non-empty list (NULL below key 0); another kind asserts on
+    // every step. operator[] adds the keys it looks at.
+    RefObjCommonRow* PickEventItem(int nKey, BYTE byKind);
     // CRefInstanceGenerator::FindServerEvent: NULL when there is none.
     RefServerEvent* FindServerEvent(DWORD dwID);
     // RefData_FindServerEventReward (0x47d980): NULL when there is none.

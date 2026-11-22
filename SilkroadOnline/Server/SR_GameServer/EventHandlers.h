@@ -257,3 +257,25 @@ DWORD GameReferenceData_IsSiegeBlessBuff(CGameReferenceData* pRef, DWORD dwRefBu
 // no assign entry, a given value out of range), TRUE otherwise.
 BOOL __stdcall AddMagicOptions(const RefObjItem* pRefItem, CInstanceItem* pItem,
                                const ITEM_OPTION_BLOCK* pBlock);
+
+// The item creation helpers of the drops (ServerCommon\CollectionBook.cpp, the game server's
+// RefItemDrop.obj code).
+class CDBRecord;
+
+class CDBTable;
+
+struct RefObjItemRange;
+
+// sub_725820 (__cdecl; sub_725990, sub_726020): the return scroll ITEM_ETC_SCROLL_RETURN_02 as a
+// new item record (Data 1) at the end of the list.
+void ItemDrop_AddReturnScroll(CDBTable* pTable, std::list<CDBRecord*>* pList);    // 0x725820
+// sub_728EB0 (__thiscall block; sub_727590): 1 when the block gives no variance, else 0
+// (asserted).
+int ItemOptionBlock_CheckNoVariance(const ITEM_OPTION_BLOCK* pBlock);            // 0x728EB0
+// sub_729280: the smallest of three rand() / 32767 draws (asserted above 1.0).
+float ItemVariance_RandLow();                                                     // 0x729280
+// sub_728ED0 (stat in al, range in esi): the part byStat / 31 of the range's width.
+float ItemVariance_ScaleRange(BYTE byStat, const RefObjItemRange* pRange);       // 0x728ED0
+// sub_728D50 (block in eax, record in esi; sub_727590): the block's variance or two random
+// 5-bit stats, then Data 1. Returns 1.
+int ItemVariance_InitTwoStats(const ITEM_OPTION_BLOCK* pBlock, CInstanceItem* pItem); // 0x728D50

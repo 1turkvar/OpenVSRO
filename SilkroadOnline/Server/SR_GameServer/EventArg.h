@@ -227,13 +227,23 @@ public:
     // sub_5F7440 (player in ecx, manager in edx; chunk 108): creates the instance world of the
     // parameters and moves the player in; 1 on success, 7 when the world is full.
     WORD CreateInstanceWorld(CGObjChar* pPC, const DWORD* pdwKey, sGameWorldCreateParam* pParam);
-    // sub_5F7520 (player in edi, key in esi, manager in ebx; chunk 54): the player enters the
-    // instance of the key; 1 on success.
+    // sub_5F7520 (player in edi, key in esi, manager in ebx): the player enters the world and
+    // layer of the key (WORD world, WORD layer): 8 for a world or layer 0, 6 without the world,
+    // the world's CheckEnter (slot 20) when it is not 1, else the box office's slot 7 (player,
+    // key, -1): 1, or 9 when it refuses.
     WORD Sub5F7520(CGObjPC* pPC, const DWORD* pdwKey);
-    // sub_5F7580 (object in eax, manager in ebx; chunk 54): slot 183.
+    // sub_5F7580 (object in eax, manager in ebx): the object goes back to world 1, layer 1: 2
+    // without an object, 6 when it is there already; else event 27 (slot 81) and Sub5F7520.
     WORD LeaveWorld(CGObj* pObj);
-    // sub_5F75F0 (key in edi; chunk 54).
+    // sub_5F75F0 (manager in ecx, key in edi: WORD world, WORD layer): 0x7C16 {2, the key} to the
+    // shard manager, 1; 6 without the world or the layer.
     BYTE Sub5F75F0(const WORD* pwKey);
+    // sub_5F82D0 (player in edi; world ID, parameters pushed; the callers take the manager
+    // singleton first, the function gets no object): a trs_sm_gameworldjob (query type 1) of the
+    // player for the world, started in the overlapped job manager. 1; 0 when the start fails
+    // (the job's OnFailure(2), then it is deleted).
+    static int RequestCreateWorld(CGObjPC* pPC, DWORD dwWorldID,
+                                  const sGameWorldCreateParam* pParam);   // 0x5F82D0
     // sub_5F7660 (job in eax; chunk 93): the answer of a game world job.
     void OnQueryDone(AQ_GameWorld* pJob, BOOL bSucceeded);
     // sub_5F83B0 (job in ecx, packet pushed; chunk 93).
@@ -341,4 +351,7 @@ int BoxOffice_vf03(CBoxOffice* pBoxOffice);
 // CBoxOffice::vf06 (0x6030B0) Provided by chunk 47 (the virtual call of sub_5F8F90).
 void* BoxOffice_vf06(CBoxOffice* pBoxOffice, const DWORD* pdwKey, int nZero);
 
-// CWicket::IsOnThisServer (sub_5ECFB0): BoxOffice.h.
+// CBoxOffice::vf07 (0x603170, +0x1C; CGameWorldMgr::Sub5F7520). Provided by chunk 62.
+BYTE BoxOffice_vf07(CBoxOffice* pBoxOffice, CGObjPC* pPC, const DWORD* pdwKey, int nArg);
+
+// sub_5ECFB0: Wicket_IsOnThisServer (BoxOffice.h).

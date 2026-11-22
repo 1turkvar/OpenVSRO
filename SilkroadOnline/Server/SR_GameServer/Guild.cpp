@@ -1,8 +1,11 @@
 #include "SR_GameServer/Guild.h"
 
+#include <stdio.h>
 #include <set>
 #include <string>
 #include <vector>
+
+#include <strsafe.h>
 
 #include "BSLib/BSDebug.h"
 #include "BSLib/Util/TimeSpan.h"
@@ -34,6 +37,8 @@
 #include "SR_GameServer/MainProcess.h"
 #include "SR_GameServer/OverlappedJobMgr.h"
 #include "SR_GameServer/SiegeFortressMgr.h"   // CSiegeFortressMgr::FindFortressOfGuild
+#include "SR_GameServer/GObjPCProvidedB.h"    // g_GuildDataBuffer
+#include "SR_GameServer/PCClientConfig.h"     // g_PCDataStream
 
 // GuildManagerMsg.cpp: the guild manager's answers to the shard manager's guild messages and
 // the readers of the records they carry (Guild.h).
@@ -2462,4 +2467,429 @@ WORD CGuildManager::UnregisterAllianceCrest(CGObjPC* pPC)
         return 0x4C4F;
     GetSingleton_CGuildManager();
     return GuildReq_Result(SendGuildJobReq(0, NULL, pPC, 41, 0));
+}
+
+// ---------------------------------------------------------------------------------------------
+// The answers to the guild jobs (CGuildManager::OnJobResult)
+
+namespace
+{
+
+// The guild jobs' answer with the single byte 1 (every handler below starts with it).
+void GuildJob_SendAck(CGObjPC* pPC, WORD wOpcode)
+{
+    CMsg* pMsg = pPC->AllocMsgForPeer(wOpcode);
+    BYTE byResult = 1;
+    pMsg->WriteBytes(&byResult, 1);
+    pPC->SendMsgToPeer(pMsg);
+}
+
+// The shared body of sub_5C9210 / sub_5C9270 / sub_5C9530 / sub_5C9590 / sub_5C95F0.
+template <WORD wOpcode>
+void GuildJob_AckRequester(trs_sm_guildjob* pJob)
+{
+    CGObjPC* pPC = CGame::FindPCByJID(pJob->m_dwRequester);
+    if (pPC)
+        GuildJob_SendAck(pPC, wOpcode);
+    else
+        BSAssertFail();
+}
+
+}  // namespace
+
+// sub_5C8990: the switch is the binary's jump table over the query type byte.
+void CGuildManager::OnJobResult(trs_sm_guildjob* pJob)
+{
+    switch (pJob->m_byQueryType)
+    {
+    case 0:
+        OnGuildCreated(pJob);
+        break;
+    case 1:
+        OnGuildLeft(pJob);
+        break;
+    case 2:
+        OnGuildJoined(pJob);
+        break;
+    case 3:
+        OnMemberRemoved(pJob);
+        break;
+    case 9:
+        OnGuildLevelUp(pJob);
+        break;
+    case 10:
+        OnJobAckB0F9(pJob);
+        break;
+    case 11:
+    case 13:
+    case 30:
+    case 38:
+    case 39:
+    case 40:
+    case 41:
+    case 44:
+    case 50:
+        return;
+    case 16:
+        OnJobAckB0FC(pJob);
+        break;
+    case 17:
+        OnJobAckB0FD(pJob);
+        break;
+    case 19:
+        OnMasterTransferred(pJob);
+        break;
+    case 20:
+        OnJobAckB104(pJob);
+        break;
+    case 21:
+        OnJobAckB105(pJob);
+        break;
+    case 33:
+        OnJobAckB115(pJob);
+        break;
+    case 36:
+        OnRequestB250Done(pJob);
+        break;
+    case 37:
+        OnNicknameUpdated(pJob);
+        break;
+    case 42:
+        OnSPDonated(pJob);
+        break;
+    case 43:
+        OnMercenaryAttrPaid(pJob);
+        break;
+    case 46:
+        OnSiegeAuthorityUpdated(pJob);
+        break;
+    default:
+        BSAssertFail();
+        break;
+    }
+}
+
+// sub_5C8BF0: the gold before the fee is read from the record, then the fee is paid
+// (CGObjPC::PayGold500000) and the record's gold read again.
+void CGuildManager::OnGuildCreated(trs_sm_guildjob* pJob)
+{
+    CGObjPC* pPC = CGame::FindPCByJID(pJob->m_dwRequester);
+    if (!pPC)
+    {
+        GetSingleton_CLogBuilder()->LogCharByID(NULL, pJob->m_dwParam1, 61, 0, 0);
+        return;
+    }
+    __int64 nGoldBefore = pPC->GetPCRecord()->RemainGold;
+    pPC->PayGold500000();
+    char szDesc[0x104];
+    if (StringCchPrintfA(szDesc, 0x100, "Gold: %I64d ==> %I64d", nGoldBefore,
+                         pPC->GetPCRecord()->RemainGold))
+    {
+        BSAssertFail();
+    }
+    GetSingleton_CLogBuilder()->LogChar(szDesc, pPC, 61, 1, 0);
+    CMsg* pMsg = pPC->AllocMsgForPeer(0xB0F0);
+    BYTE byResult = 1;
+    pMsg->WriteBytes(&byResult, 1);
+    CGuild* pGuild = FindGuild(pJob->m_dwParam2);
+    if (pGuild)
+    {
+        pGuild->AttachPC(pPC);
+        pGuild->WriteToMsg(pMsg, 0xFF);
+    }
+    else
+    {
+        BSAssertFail();
+    }
+    pPC->SendMsgToPeer(pMsg);
+    if (pGuild)
+        pPC->SendGuildInfo();
+}
+
+// sub_5C8B00
+void CGuildManager::OnGuildLeft(trs_sm_guildjob* pJob)
+{
+    CGObjPC* pPC = CGame::FindPCByJID(pJob->m_dwRequester);
+    if (!pPC)
+        return;
+    if (pPC->vf374())
+    {
+        CTimedJobManager* pTimedJobMgr = reinterpret_cast<CTimedJobManager*>(pPC->vf374());
+        pTimedJobMgr->AddJob(2, 1, 259200, 1, 0, 0, 0, 0, 0, 0);
+    }
+    GuildJob_SendAck(pPC, 0xB0F1);
+}
+
+// sub_5C8D40. The log text is the address of the name's inline buffer (the guild names are
+// shorter than 16 characters, so it is the name).
+void CGuildManager::OnGuildJoined(trs_sm_guildjob* pJob)
+{
+    CGuild* pGuild = FindGuild(pJob->m_dwSubjectID);
+    if (!pGuild)
+        return;
+    std::string strGuild;
+    pGuild->GetName(strGuild);
+    CGObjPC* pPC = CGame::FindPCByJID(pJob->m_dwTarget);
+    if (!pPC)
+    {
+        GetSingleton_CLogBuilder()->LogCharByID(strGuild.c_str(), pJob->m_dwParam2, 68, 0, 0);
+        return;
+    }
+    GetSingleton_CLogBuilder()->LogChar(strGuild.c_str(), pPC, 68, 0, 0);
+    pGuild->AttachPC(pPC);
+    pPC->SendMsgToPeer(pPC->AllocMsgForPeer(0x34B3));
+    g_GuildDataBuffer.nSize = 0;
+    g_GuildDataBuffer.dw08 = 0;
+    CMsgStream& stream = static_cast<CMsgStream&>(g_PCDataStream);
+    stream.AttachBuffer(&g_GuildDataBuffer);
+    pGuild->Serialize(&stream, 0xFF);
+    stream.DetachBuffer(&g_GuildDataBuffer);
+    pPC->SendBufferSplit(&g_GuildDataBuffer, 0x3101);
+    pPC->SendMsgToPeer(pPC->AllocMsgForPeer(0x34B4));
+    CAlliance* pAlliance =
+        GetSingleton_CGuildManager()->FindAlliance(pGuild->GetAllianceIDChecked());
+    if (pAlliance)
+    {
+        CMsg* pMsg = pPC->AllocMsgForPeer(0x3102);
+        pAlliance->WriteToMsg(pMsg);
+        pPC->SendMsgToPeer(pMsg);
+    }
+    if (pGuild->GetByte44())
+    {
+        CMsg* pMsg = pPC->AllocMsgForPeer(0x3109);
+        pGuild->WriteHostileWars(pMsg);
+        pPC->SendMsgToPeer(pMsg);
+    }
+    pPC->SendGuildInfo();
+}
+
+// sub_5C8B90
+void CGuildManager::OnMemberRemoved(trs_sm_guildjob* pJob)
+{
+    CGObjPC* pPC = CGame::FindPCByJID(pJob->m_dwRequester);
+    if (!pPC)
+        return;
+    GuildJob_SendAck(pPC, pJob->m_dwParam2 == 1 ? 0xB0F2 : 0xB0F4);
+}
+
+// sub_5C8FD0: the fee table is GUILD_LEVEL_UP_GOLD by the level before the level-up (the
+// binary indexes 0xADE918 by the new level - 2).
+void CGuildManager::OnGuildLevelUp(trs_sm_guildjob* pJob)
+{
+    DWORD dwGuildID = pJob->m_dwSubjectID;
+    CGObjPC* pPC = CGame::FindPCByJID(pJob->m_dwRequester);
+    CGuild* pGuild;
+    if (!pPC || !(pGuild = FindGuild(dwGuildID)))
+    {
+        BSAssertFail();
+        return;
+    }
+    BYTE byLevel = CGuild::GetLevelChecked(pGuild);
+    if (byLevel < 2 || byLevel > 5)
+        BSAssertFail();
+    if (byLevel < 2)
+        byLevel = 2;
+    else if (byLevel >= 5)
+        byLevel = 5;
+    pPC->OffsetGold(-GUILD_LEVEL_UP_GOLD[byLevel - 1], 5, 1, 0);
+    pPC->BackupData(0x80, 0);
+    GuildJob_SendAck(pPC, 0xB0FA);
+    std::string strGuild;
+    pGuild->GetName(strGuild);
+    GetSingleton_CLogBuilder()->LogCharByID(strGuild.c_str(), (DWORD)GObj_Cast(pPC)->GetID64(),
+                                            65, dwGuildID, byLevel);
+}
+
+// sub_5C91A0
+void CGuildManager::OnJobAckB0F9(trs_sm_guildjob* pJob)
+{
+    DWORD dwGuildID = pJob->m_dwSubjectID;
+    CGObjPC* pPC = CGame::FindPCByJID(pJob->m_dwRequester);
+    if (!pPC || !FindGuild(dwGuildID))
+    {
+        BSAssertFail();
+        return;
+    }
+    GuildJob_SendAck(pPC, 0xB0F9);
+}
+
+// sub_5C9210
+void CGuildManager::OnJobAckB0FC(trs_sm_guildjob* pJob)
+{
+    GuildJob_AckRequester<0xB0FC>(pJob);
+}
+
+// sub_5C9270
+void CGuildManager::OnJobAckB0FD(trs_sm_guildjob* pJob)
+{
+    GuildJob_AckRequester<0xB0FD>(pJob);
+}
+
+// sub_5C9530
+void CGuildManager::OnJobAckB104(trs_sm_guildjob* pJob)
+{
+    GuildJob_AckRequester<0xB104>(pJob);
+}
+
+// sub_5C9590
+void CGuildManager::OnJobAckB105(trs_sm_guildjob* pJob)
+{
+    GuildJob_AckRequester<0xB105>(pJob);
+}
+
+// sub_5C95F0
+void CGuildManager::OnJobAckB115(trs_sm_guildjob* pJob)
+{
+    GuildJob_AckRequester<0xB115>(pJob);
+}
+
+// sub_5C92D0: the strings are copied in the order guild name, master record name, player
+// name; the text names the guild, the player and then the master record's name.
+void CGuildManager::OnMasterTransferred(trs_sm_guildjob* pJob)
+{
+    CGObjPC* pPC = CGame::FindPCByJID(pJob->m_dwRequester);
+    if (!pPC)
+    {
+        BSAssertFail();
+        return;
+    }
+    GuildJob_SendAck(pPC, 0xB103);
+    CGuild* pGuild = FindGuild(pJob->m_dwSubjectID);
+    if (!pGuild)
+        return;
+    std::string strGuild;
+    pGuild->GetName(strGuild);
+    std::string strMaster(pGuild->m_pMasterRecord->CharName.c_str());
+    std::string strPC(pPC->GetCharName());
+    char szDesc[0x100];
+    if (StringCchPrintfA(szDesc, 0x100, "[Guild : %s]GuildMaster : %s =====> %s",
+                         strGuild.c_str(), strPC.c_str(), strMaster.c_str()))
+    {
+        BSAssertFail();
+    }
+    GetSingleton_CLogBuilder()->LogChar(szDesc, pPC, 85, 0, 0);
+    CGObjPC* pMaster = GetSingleton_CGame()->FindPCByName(strMaster.c_str());
+    if (pMaster)
+        GetSingleton_CLogBuilder()->LogChar(szDesc, pMaster, 85, 0, 0);
+}
+
+// sub_5C9650: the guild ID is read before the CharID (the push order of the log call).
+void CGuildManager::OnRequestB250Done(trs_sm_guildjob* pJob)
+{
+    CGObjPC* pPC = CGame::FindPCByJID(pJob->m_dwRequester);
+    if (!pPC)
+    {
+        BSAssertFail();
+        return;
+    }
+    WORD wOpcode;
+    BYTE byOperation;
+    if (pJob->m_dwParam2 == 1)
+    {
+        wOpcode = 0xB250;
+        byOperation = 78;
+    }
+    else
+    {
+        wOpcode = 0xB251;
+        byOperation = 79;
+    }
+    GuildJob_SendAck(pPC, wOpcode);
+    CGuild* pGuild = FindGuild(pJob->m_dwSubjectID);
+    if (!pGuild)
+        return;
+    std::string strGuild;
+    pGuild->GetName(strGuild);
+    DWORD dwGuildID = pPC->GetGuildID();
+    GetSingleton_CLogBuilder()->LogCharByID(strGuild.c_str(), (DWORD)GObj_Cast(pPC)->GetID64(),
+                                            byOperation, dwGuildID, 0);
+}
+
+// sub_5C97C0
+void CGuildManager::OnNicknameUpdated(trs_sm_guildjob* pJob)
+{
+    CGObjPC* pPC = CGame::FindPCByJID(pJob->m_dwRequester);
+    if (!pPC)
+    {
+        BSAssertFail();
+        return;
+    }
+    CMsg* pMsg = pPC->AllocMsgForPeer(0xB256);
+    BYTE byResult = 1;
+    pMsg->WriteBytes(&byResult, 1);
+    pMsg->WriteBytes(&pJob->m_dwSubjectID, 4);
+    pMsg->WriteBytes(&pJob->m_dwTarget, 4);
+    *pMsg << pJob->m_strText.c_str();
+    pPC->SendMsgToPeer(pMsg);
+    char szDesc[0x404];
+    sprintf_s(szDesc, 0x400, "GuildNick Updated to [%s] by [%s]", pJob->m_strText.c_str(),
+              pPC->GetCharName());
+    GetSingleton_CLogBuilder()->LogCharByID(szDesc, pJob->m_dwTarget, 80, 0, 0);
+}
+
+// sub_5C98E0
+void CGuildManager::OnSPDonated(trs_sm_guildjob* pJob)
+{
+    CGObjPC* pPC = CGame::FindPCByJID(pJob->m_dwRequester);
+    if (!pPC)
+    {
+        BSAssertFail();
+        return;
+    }
+    DWORD dwSP = pJob->m_dwParam2;
+    pPC->OffsetSkillPoint((DWORD)-(int)dwSP, 0);
+    pPC->BackupData(0x80, 0);
+    CMsg* pMsg = pPC->AllocMsgForPeer(0xB258);
+    BYTE byResult = 1;
+    pMsg->WriteBytes(&byResult, 1);
+    pMsg->WriteBytes(&dwSP, 4);
+    pPC->SendMsgToPeer(pMsg);
+    GetSingleton_CLogBuilder()->LogChar(NULL, pPC, 73, dwSP, 0);
+}
+
+// sub_5C99A0
+void CGuildManager::OnMercenaryAttrPaid(trs_sm_guildjob* pJob)
+{
+    CGObjPC* pPC = CGame::FindPCByJID(pJob->m_dwRequester);
+    CGuild* pGuild;
+    if (!pPC || !(pGuild = pPC->m_pGuildMember))
+    {
+        BSAssertFail();
+        return;
+    }
+    if (pGuild->IsMemberMaster((DWORD)GObj_Cast(pPC)->GetID64()) != 1)
+        BSAssertFail();
+    pPC->OffsetGold(-(__int64)pJob->m_dwParam1, 15, 1, 0);
+    pPC->BackupData(0x80, 0);
+    pPC->Sub4EA690();
+    BYTE byAttr = (BYTE)pJob->m_dwParam3;
+    BYTE byGuildAttr = pGuild->m_pRecord->MercenaryAttr;
+    GetSingleton_CLogBuilder()->LogCharByID(NULL, (DWORD)GObj_Cast(pPC)->GetID64(), 84, byAttr,
+                                            byGuildAttr);
+}
+
+// sub_5C9A80
+void CGuildManager::OnSiegeAuthorityUpdated(trs_sm_guildjob* pJob)
+{
+    CGObjPC* pPC = CGame::FindPCByJID(pJob->m_dwRequester);
+    CGuild* pGuild;
+    if (!pPC || !(pGuild = pPC->m_pGuildMember))
+    {
+        BSAssertFail();
+        return;
+    }
+    if (pGuild->IsMemberMaster((DWORD)GObj_Cast(pPC)->GetID64()) != 1)
+        BSAssertFail();
+    CMsg* pMsg = pPC->AllocMsgForPeer(0xB0FF);
+    BYTE byAuthority = (BYTE)pJob->m_dwParam2;
+    BYTE byResult = 1;
+    pMsg->WriteBytes(&byResult, 1);
+    pMsg->WriteBytes(&pJob->m_dwSubjectID, 4);
+    pMsg->WriteBytes(&pJob->m_dwParam1, 4);
+    pMsg->WriteBytes(&byAuthority, 1);
+    pPC->SendMsgToPeer(pMsg);
+    char szDesc[0x404];
+    sprintf_s(szDesc, 0x400, "Guild Member[DBID: %d] Authority Updated to [%d] by [%s]",
+              pJob->m_dwParam1, pJob->m_dwParam2, pPC->GetCharName());
+    GetSingleton_CLogBuilder()->LogCharByID(szDesc, (DWORD)GObj_Cast(pPC)->GetID64(), 230, 0, 0);
 }

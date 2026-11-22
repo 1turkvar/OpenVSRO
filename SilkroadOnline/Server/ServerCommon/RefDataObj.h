@@ -339,6 +339,15 @@ public:
     // RefObjChar::vf01 (0x4915f0): the common row, then the _RefObjChar row of Link.
     virtual int Read(CRefRow& row, int nReserved);
 
+    // The game server's customizing drop lookups (ServerCommon\RefItemDrop.cpp): sub_72DF10 /
+    // sub_72DF90 (group in eax, object in ecx, kind pushed) the entry of the group whose b00 is
+    // the low nibble of the kind (NULL / FALSE without one); sub_72DEE0 (object in ebx, kind
+    // pushed) any of the 16 groups has one.
+    const RefCustomizingReservedItemDropEntry* FindCustomizingDrop(int nGroup,
+                                                                   BYTE byKind) const; // 0x72DF10
+    BOOL HasCustomizingDrop(int nGroup, BYTE byKind) const;                 // 0x72DF90
+    BOOL HasAnyCustomizingDrop(BYTE byKind) const;                          // 0x72DEE0
+
     BYTE             Lvl;                        // +198
     BYTE             CharGender;                 // +199
     int              MaxHP;                      // +19C

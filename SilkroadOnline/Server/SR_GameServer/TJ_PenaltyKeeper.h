@@ -328,8 +328,10 @@ C_ASSERT(FIELD_OFFSET(CTJ_PenaltyKeeper, m_bActive) == 0x14);
 
 C_ASSERT(sizeof(CTJ_PenaltyKeeper) == 0x18);
 
-// The pool of the penalty keepers (0xD15B88; Provided by the chunk of its initializer, the
-// AllocItemBlock body 0x65AB70 is the template's).
+// The pool of the penalty keepers (0xD15B78, the free-list limit 0xD15B88 that Free tests; the
+// dynamic initializer 0x6576C0 passes no init function, 500 items per block and the name
+// "CTJ_PenaltyKeeper"; defined in TJ_PenaltyKeeper.cpp; the AllocItemBlock body 0x65AB70 is the
+// template's).
 extern CChunkAllocatorST<CTJ_PenaltyKeeper> g_TJPenaltyKeeperPool;
 
 // ---------------------------------------------------------------------------------------------

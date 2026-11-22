@@ -2,13 +2,21 @@
 
 #include <winsock2.h>
 #include <windows.h>
+#include <list>
 
-// BoxOffice.h: CWicket (vftable 0xB011E8, 13 slots; ctor sub_601D70, dtor 0x601DF0, chunk 55)
-// and CBoxOffice (vftable 0xB01220). The full classes come with a later chunk; declared here
-// are the leading fields of CWicket that its leaf functions use.
+#include "BSLib/ChunkAllocator.h"
+#include "ServerCommon/GameWorldCommon.h"       // sGameWorldCreateParam
 
-// The object +8 of a wicket (set by CWicket::vf02 from its first argument). Its type comes with
-// the class; only the WORD +8 (the folded getter 0x53BFA0), a game server index, is known.
+class CGObjChar;
+
+// BoxOffice.h: CWicket (vftable 0xB011E8, 13 slots, 0x48 bytes; pooled) and CBoxOffice
+// (vftable 0xB01220). A wicket lets a group of players (the JIDs of its list) into a game world
+// instance: its world key (+8) and the create parameters of the world (+0x10). CBoxOffice comes
+// with a later chunk.
+
+// The object +8 of the caller of sub_5ECFB0 (a WICKET_TARGET; only the WORD +8, the folded
+// getter 0x53BFA0, a game server index, is known). The owner class is not known yet: the
+// wicket's own +8 is its world key.
 struct WICKET_TARGET
 {
     BYTE        ab00[8];
@@ -17,24 +25,107 @@ struct WICKET_TARGET
 
 C_ASSERT(FIELD_OFFSET(WICKET_TARGET, wServerIndex) == 0x08);
 
+// sub_5ECFB0 (object in eax; sub_419900, sub_5F80B0, sub_67A820; GameWorld.cpp): the object's
+// target pointer (+8, read through pObj until its class is known) is set and its server index
+// is this game server's (0xC82514).
+BOOL Wicket_IsOnThisServer(const void* pObj);                   // 0x5ECFB0
+
+// The world key of a wicket (one DWORD: WORD world ID, WORD layer).
+struct WICKET_WORLD_KEY
+{
+    WORD        wWorldID;           // +0
+    WORD        wLayerID;           // +2
+};
+
+// The ticket CWicket::OnTicketCreated gets (slot 4; its caller and class come with a later
+// chunk): only the fields the slot reads are known.
+struct WICKET_TICKET
+{
+    BYTE        ab00[0x20];
+    DWORD       dwWorldID;          // +20 (logged)
+    DWORD       dwLayerID;          // +24 (logged)
+    BYTE        ab28[0x38 - 0x28];
+    WORD        wRegionID;          // +38
+    WORD        w3A;                // +3A
+    int         nX;                 // +3C
+    int         nY;                 // +40
+    int         nZ;                 // +44
+    BYTE        byMove;             // +48 1: the player is moved to the position
+};
+
+C_ASSERT(FIELD_OFFSET(WICKET_TICKET, wRegionID) == 0x38);
+
+C_ASSERT(FIELD_OFFSET(WICKET_TICKET, byMove) == 0x48);
+
 class CWicket
 {
 public:
-    // Slots 0 and 1 (vf00 0x601D30, vector deleting destructor 0x6042B0) give the vftable
-    // pointer +0; their signatures and slots 2 .. 12 come with the class.
-    virtual void vf00();                                        // 0
-    virtual ~CWicket();                                         // 1
+    // sub_601D70: the world key gets WORD 1, 1 and then DWORD 0; the parameters and the list
+    // are empty.
+    CWicket();
+    // CWicket::vf00 (0x601D30): the release to the pool (in-use byte, slot 12, the pool's Free
+    // sub_6038B0; "why do you about to delete already deleted !!! [CWicket]" and an assert when
+    // it was not in use).
+    virtual void Release();                                                 // 0
+    // CWicket::dtor (0x601DF0; vector deleting 0x6042B0): the list, then the parameters.
+    virtual ~CWicket();                                                     // 1
+    // CWicket::vf02 (0x601E70): the world key (*pdwKey), +0C and the create parameters
+    // (sGameWorldCreateParam::CopyTo), then slot 10 and slot 11. The binary returns slot 11's
+    // al.
+    virtual void Init(const DWORD* pdwWorldKey, DWORD dwArg,
+                      const sGameWorldCreateParam* pParam);                 // 2
+    // CWicket::vf03 (0x6029D0): slot 12.
+    virtual void Reset();                                                   // 3
+    // CWicket::vf04 (0x6025C0): for wicket state 4 the player of the JID must be online, else
+    // "Dump in CWicket::OnTicketCreated WorldID = %d , LayerID = %d, Line %d" (297) and an
+    // assert; a ticket with byMove 1 moves the player (slot 222, mode 2) to the ticket's region
+    // and position in the wicket's world (the same log, line 316, without the player).
+    virtual void OnTicketCreated(DWORD dwJID, const WICKET_TICKET* pTicket); // 4
+    // Slots 5, 7 and 8 (0x6026A0 / 0x602BF0 / 0x602D50): chunk 94.
+    virtual int Slot05(DWORD dwArg);                                        // 5
+    // CWicket::vf06 (0x6027A0): the answer of the object to the wicket (states 2 / 3,
+    // asserted): only answer 1 counts, state 2 also takes 0 (other answers assert). A living
+    // object first fires event 24 of its handlers (the object, the world key; a handler that
+    // takes it ends here), then slot 9 (the object, answer 1). The binary returns a leftover al.
+    virtual void OnAnswer(DWORD dwObjID, BYTE byAnswer);                    // 6
+    virtual BYTE Slot07(DWORD* pArg, int nArg);                             // 7
+    virtual void Slot08(void* pArg);                                        // 8
+    // CWicket::vf09 (0x6029E0): the character enters the instance (an AQ_GameWorld record of a
+    // random start position). Chunk 55, pending.
+    virtual BYTE EnterInstance(CGObjChar* pChar, BYTE byArg);               // 9
+    // CWicket::vf10 (0x601EB0): the JIDs of the wicket by its kind (+0x14); the count of the
+    // list. Chunk 55, pending.
+    virtual DWORD CollectMembers();                                         // 10
+    // CWicket::vf11 (0x602410): by the wicket's state (+0x1C): 1 / 4 every player of the list
+    // enters (slot 9, flag: state 1); 2 / 3 the object +0x10 enters (slot 9, 1) and every other
+    // player of the list gets a wait response of query type 7 (the parameters, the object's
+    // game ID, the world key); 5 nothing; others assert. The world and the layer are asserted
+    // for 1 / 4. The binary returns a leftover al.
+    virtual void EnterMembers();                                            // 11
+    // CWicket::vf12 (0x602990): the list, the key, +0C and the parameters cleared (m_b4 1).
+    virtual void Clear();                                                   // 12
 
-    // sub_5ECFB0 (wicket in eax; sub_419900, sub_5F80B0, sub_67A820 ..): the object +8 of the
-    // wicket is set and its WORD +8 (the folded getter 0x53BFA0) is the index of this game
-    // server (0xC82514).
-    BOOL IsOnThisServer() const;                                // 0x5ECFB0
+    void ResetForPool()
+    {
+        Clear();
+    }
 
 public:
-    DWORD                   m_dw04;             // +04 not set by the ctor
-    const WICKET_TARGET*    m_pTarget;          // +08 the ctor writes WORD 1 to +8 and +A, then
-                                                //     the DWORD 0
-    DWORD                   m_dw0C;             // +0C
+    BYTE                    m_bInUse;       // +04 the pool's in-use byte
+    WICKET_WORLD_KEY        m_Key;          // +08
+    DWORD                   m_dw0C;         // +0C
+    sGameWorldCreateParam   m_Param;        // +10 m_dw0 an object ID, m_b4 the kind (vf10),
+                                            //     m_b12 the state (vf11)
+    std::list<DWORD>        m_listJID;      // +3C
+
+    // The pool of the wickets (its Free is sub_6038B0). Provided by the chunk of its initializer.
+    static CChunkAllocatorST<CWicket> s_Pool;
 };
 
-C_ASSERT(FIELD_OFFSET(CWicket, m_pTarget) == 0x08);
+C_ASSERT(FIELD_OFFSET(CWicket, m_Key) == 0x08);
+
+C_ASSERT(FIELD_OFFSET(CWicket, m_Param) == 0x10);
+
+C_ASSERT(FIELD_OFFSET(CWicket, m_listJID) == 0x3C);
+
+C_ASSERT(sizeof(CWicket) == 0x48);

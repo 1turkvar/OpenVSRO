@@ -52,12 +52,7 @@ class RefObjCommon;
 // ---------------------------------------------------------------------------------------------
 // Provided by GS77: sub_5F75F0 (manager in ecx, key in edi).
 // CGameWorldMgr::Sub5F75F0: GameWorldMgr.h.
-// Provided by GS106: sub_6BC0E0 (key in eax, reference data in ecx) / sub_6BC3B0 (reference
-// data in eax; key, kind pushed): a random row of the lists of the key (+0x9C0 / by kind
-// +0x9CC .. +0x9F0, the key counting down), NULL without one.
-const BYTE* GameRefData_PickRandomRow9C0(CGameReferenceData* pRef, const DWORD* pdwKey);
-
-const BYTE* GameRefData_PickRandomRowByKind(CGameReferenceData* pRef, int nKey, BYTE byKind);
+// sub_6BC0E0 / sub_6BC3B0: CReferenceData::PickTrapMonster / PickEventItem (ReferenceData.h).
 
 namespace
 {
@@ -846,9 +841,10 @@ DWORD Quest::CGameServer::GetAIOfCodeName(const std::string& strCodeName, BYTE b
     return 0;
 }
 
-DWORD Quest::CGameServer::GetRandomRow9C0(const DWORD* pdwKey)
+DWORD Quest::CGameServer::GetRandomRow9C0(const std::string* pstrKey)
 {
-    const BYTE* pRow = GameRefData_PickRandomRow9C0(GetSingleton_CGameReferenceData(), pdwKey);
+    const BYTE* pRow = (const BYTE*)((CReferenceData*)GetSingleton_CGameReferenceData())
+                           ->PickTrapMonster(*pstrKey);
     if (!pRow)
         return 0;
     return *(const DWORD*)(pRow + 8);
@@ -856,8 +852,8 @@ DWORD Quest::CGameServer::GetRandomRow9C0(const DWORD* pdwKey)
 
 DWORD Quest::CGameServer::GetRandomRowByKind(int nKey, BYTE byKind)
 {
-    const BYTE* pRow = GameRefData_PickRandomRowByKind(GetSingleton_CGameReferenceData(), nKey,
-                                                       byKind);
+    const BYTE* pRow = (const BYTE*)((CReferenceData*)GetSingleton_CGameReferenceData())
+                           ->PickEventItem(nKey, byKind);
     if (!pRow)
         return 0;
     return *(const DWORD*)(pRow + 8);
@@ -865,8 +861,8 @@ DWORD Quest::CGameServer::GetRandomRowByKind(int nKey, BYTE byKind)
 
 std::string Quest::CGameServer::GetRandomRowNameByKind(int nKey, BYTE byKind)
 {
-    const BYTE* pRow = GameRefData_PickRandomRowByKind(GetSingleton_CGameReferenceData(), nKey,
-                                                       byKind);
+    const BYTE* pRow = (const BYTE*)((CReferenceData*)GetSingleton_CGameReferenceData())
+                           ->PickEventItem(nKey, byKind);
     std::string str;
     if (pRow)
         str.assign(*(const std::string*)(pRow + 0x10), 0, std::string::npos);

@@ -27,6 +27,9 @@ struct BASIC_QUEST_570
 class CBasicQuest : public CQuestBase
 {
 public:
+    // CBasicQuest::ctor (0x91E200, chunk 87; the code name in edx, the object pushed).
+    explicit CBasicQuest(const char* pszCodeName);
+
     // Obj::SetField_0x56C (quest in eax, value pushed; sub_86A710): BYTE +0x56C. Returns the quest.
     CBasicQuest* Set56C(BYTE byValue);
     // Obj::SetField_0x484 (quest in eax, value in ecx; sub_86A600): DWORD +0x484. Returns the quest.
@@ -94,6 +97,19 @@ C_ASSERT(FIELD_OFFSET(CBasicQuest, m_dw484) == 0x484);
 C_ASSERT(FIELD_OFFSET(CBasicQuest, m_by495) == 0x495);
 
 C_ASSERT(FIELD_OFFSET(CBasicQuest, m_570) == 0x570);
+
+// The quests with a C++ class of their own (QSP_*_EXINVENTORY_*, QNO_TQ_FINDTHIEF_*, ...; one
+// .h / .cpp per quest under Quest\): a CBasicQuest built with the quest's code name; the
+// class adds only its vftable (its own slots come with the quest's chunk).
+#define BASIC_QUEST_CLASS(Class)                                                            \
+    class Class : public CBasicQuest                                                        \
+    {                                                                                       \
+    public:                                                                                 \
+        explicit Class(const char* pszCodeName)                                             \
+            : CBasicQuest(pszCodeName)                                                      \
+        {                                                                                   \
+        }                                                                                   \
+    };
 
 // A named parameter of a quest ("MATTR_LUCK", "MATTR_ATHANASIA", ...; 0x24 bytes). The copy
 // constructor (sub_91B2B0: the string, then +1C and +20) is the compiler's.

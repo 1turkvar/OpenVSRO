@@ -603,3 +603,127 @@ RefCollectionBookItem* GameReferenceData_FindCollectionBookItem(CGameReferenceDa
         return NULL;
     return pTheme->vecItem.at(dwSlot);
 }
+
+// ---------------------------------------------------------------------------------------------
+// The draws of the drop tables and the item variance (RefItemDrop.obj of the game server)
+
+// sub_724400: the inlined (rand2 << 15 | rand1) % 1000000 draw (g_nRandLow / g_nRandHigh),
+// then the rows in key order: the first row whose Prob is not below the draw gives its Level
+// (clamped to 1 .. 8) - 1. A missing row value, a Prob of 1000000 or more before the draw is
+// reached and the end of the map give 0.
+int RefMagicOptTables::PickDropOptLevel()
+{
+    g_nRandLow = rand();
+    g_nRandHigh = rand();
+    DWORD dwDraw = ((DWORD)g_nRandLow | (DWORD)(g_nRandHigh << 15)) % 1000000;
+    for (DropOptLevelSelMap::iterator it = m_mapDropOptLevelSel.begin();
+         it != m_mapDropOptLevelSel.end(); ++it)
+    {
+        const RefDropOptLevelSel* pRow = it->second;
+        if (!pRow)
+            return 0;
+        if (dwDraw <= pRow->Prob)
+        {
+            int nLevel = pRow->Level;
+            if (nLevel < 1)
+                return 0;
+            if (nLevel >= 8)
+                nLevel = 8;
+            return nLevel - 1;
+        }
+        if ((double)pRow->Prob >= 1000000.0)
+            return 0;
+    }
+    return 0;
+}
+
+// sub_725820 (__cdecl; sub_725990, sub_726020): the return scroll ITEM_ETC_SCROLL_RETURN_02
+// (when it is an item of TypeID2 3) as a new item record of the table (InitData, RefItemID,
+// Data 1) at the end of the list. Nothing without the reference object.
+void ItemDrop_AddReturnScroll(CDBTable* pTable, CDBRecordList* pList)
+{
+    const BYTE* pRef;
+    {
+        std::string strCodeName("ITEM_ETC_SCROLL_RETURN_02");
+        pRef = GameReferenceData_FindObjByCodeName(GetSingleton_CGameReferenceData(),
+                                                    strCodeName);
+    }
+    if (!pRef)
+        return;
+    const RefObjCommon* pRefObj = (const RefObjCommon*)pRef;
+    WORD wTypeID = pRefObj->TypeID;
+    if ((wTypeID & 2) || (wTypeID & 0x1C) != 0x0C || (wTypeID & 0x60) != 0x60)
+        return;
+    CInstanceItem* pItem = static_cast<CInstanceItem*>(pTable->CreateRecord());
+    pItem->InitData();
+    pItem->SetColumn(&InstanceItemData::RefItemID, pRefObj->ID);
+    pItem->SetColumn(&InstanceItemData::Data, 1);
+    pList->push_back(pItem);
+}
+
+// sub_728EB0 (__thiscall block; sub_727590): 1 when the block gives no variance (bit 0 of the
+// flags; no block counts as none), else 0 after an assert.
+int ItemOptionBlock_CheckNoVariance(const ITEM_OPTION_BLOCK* pBlock)
+{
+    DWORD dwFlags = 0;
+    if (pBlock)
+        dwFlags = pBlock->dwFlags;
+    if (!(dwFlags & 1))
+        return 1;
+    BSAssertFail();
+    return 0;
+}
+
+// sub_729280 (sub_7286C0, sub_7289E0, sub_728D50): the smallest of three rand() / 32767 draws
+// (starting from 1.0); a result above 1.0 asserts.
+float ItemVariance_RandLow()
+{
+    float fMin = 1.0f;
+    for (int i = 3; i != 0; --i)
+    {
+        float fDraw = (float)((double)rand() / 32767.0);
+        if (fMin > fDraw)
+            fMin = fDraw;
+    }
+    if (fMin > 1.0)
+        BSAssertFail();
+    return fMin;
+}
+
+// sub_728ED0 (stat in al, range in esi; sub_7286C0, sub_7289E0): the part byStat / 31 of the
+// range's width; the width goes through __int64 and unsigned int (truncated). A range with L
+// above U asserts and is used anyway.
+float ItemVariance_ScaleRange(BYTE byStat, const RefObjItemRange* pRange)
+{
+    float fScale = (float)((double)byStat / 31.0);
+    if (pRange->L > (double)pRange->U)
+        BSAssertFail();
+    return (float)((double)(unsigned int)(__int64)(pRange->U - pRange->L) * fScale);
+}
+
+// sub_728D50 (block in eax, record in esi; sub_727590): the variance of an item with two
+// stats: the block's variance when its bit 0 is set, else the two 5-bit stats from
+// ItemVariance_RandLow * 31 ORed into bits 0 .. 4 and 5 .. 9 (both draws are made first). Then
+// Data 1. Returns 1.
+int ItemVariance_InitTwoStats(const ITEM_OPTION_BLOCK* pBlock, CInstanceItem* pItem)
+{
+    DWORD dwFlags = 0;
+    if (pBlock)
+        dwFlags = pBlock->dwFlags;
+    if (dwFlags & 1)
+    {
+        pItem->SetColumn(&InstanceItemData::Variance, pBlock->nVariance);
+    }
+    else
+    {
+        BYTE byStat1 = (BYTE)(int)(ItemVariance_RandLow() * 31.0);
+        double dDraw2 = ItemVariance_RandLow();
+        pItem->SetColumn(&InstanceItemData::Variance,
+                         pItem->Variance | (__int64)(byStat1 & 0x1F));
+        BYTE byStat2 = (BYTE)(int)(dDraw2 * 31.0);
+        pItem->SetColumn(&InstanceItemData::Variance,
+                         pItem->Variance | ((__int64)(byStat2 & 0x1F) << 5));
+    }
+    pItem->SetColumn(&InstanceItemData::Data, 1);
+    return 1;
+}

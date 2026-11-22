@@ -1,6 +1,10 @@
 #include "ServerCommon/RefDataObj.h"
 #include "ServerCommon/ReferenceData.h"
 
+#include <stdlib.h>
+
+#include "BSLib/BSDebug.h"
+
 // RefInstanceGenerator.cpp: the game server's part of ServerCommon\RefInstanceGenerator.cpp of
 // the original (0x6B7140 .. 0x71B880 of SR_GameServer). The builders and loaders shared with
 // the shard manager are in ReferenceData.cpp and the RefData*.cpp files; the members here are
@@ -28,4 +32,58 @@ RefObjItem* CReferenceData::FindGradeItem(const ITEM_GRADE_INFO* pInfo)
             return pItem;
     }
     return NULL;
+}
+
+// sub_6BC0E0 (std::map<std::string, RefObjVector>::operator[] sub_6C1DF0). The index is
+// checked like at().
+RefObjCommonRow* CReferenceData::PickTrapMonster(const std::string& strKey)
+{
+    RefObjVector& vecMonster = m_mapTrapMonster[strKey];
+    if (vecMonster.empty())
+        return NULL;
+    int nCount = (int)vecMonster.size();
+    unsigned int nIndex = (unsigned int)(rand() % nCount);
+    return vecMonster.at(nIndex);
+}
+
+// sub_6BC3B0 (std::map<DWORD, RefObjVector>::operator[] sub_6C1EF0). Kind 0 leaves the loop
+// without the empty check of the other kinds.
+RefObjCommonRow* CReferenceData::PickEventItem(int nKey, BYTE byKind)
+{
+    // BUG(GS-2270): operator[] inserts the keys it looks at; an unknown kind asserts per key.
+    RefObjVector* pVec = NULL;
+    if (!byKind)
+    {
+        pVec = &m_map9CC[(DWORD)nKey];
+    }
+    else
+    {
+        for (;;)
+        {
+            switch (byKind)
+            {
+            case 1:
+                pVec = &m_map9D8[(DWORD)nKey];
+                break;
+            case 2:
+                pVec = &m_map9E4[(DWORD)nKey];
+                break;
+            case 3:
+                pVec = &m_map9F0[(DWORD)nKey];
+                break;
+            default:
+                BSAssertFail();
+                break;
+            }
+            if (pVec && !pVec->empty())
+                break;
+            if (!nKey)
+                return NULL;
+            --nKey;
+        }
+    }
+    if (pVec->empty())
+        return NULL;
+    unsigned int nIndex = (unsigned int)rand() % (unsigned int)pVec->size();
+    return pVec->at(nIndex);
 }

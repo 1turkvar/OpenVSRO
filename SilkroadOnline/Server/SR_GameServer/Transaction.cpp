@@ -2825,7 +2825,7 @@ void trs_sm_guildjob::OnSuccess(CMsg* pMsg)
         *pMsg >> m_dwParam2;
     else if (m_byQueryType == 43)
         *pMsg >> m_dwParam1;
-    GuildManager_OnJobResult(GetSingleton_CGuildManager(), this);
+    GetSingleton_CGuildManager()->OnJobResult(this);
 }
 
 int trs_sm_guildjob::Request()

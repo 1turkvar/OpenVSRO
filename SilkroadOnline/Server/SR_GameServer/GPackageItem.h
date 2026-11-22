@@ -61,11 +61,11 @@ public:
     // sub_6157E0 (in eax; InitializeGame, which ignores eax): the table is emptied (the entries
     // are not freed); with WINTER_EVENT_2009 on the snowman entry (weight 50) is added, else
     // "Failed to InsertNewSpawnData(). Winter event 2009" (asserted, 0).
-    // Provided by later chunks: sub_615A60 (in ecx,
-    // RefObjID in esi; chunk 24) the +0x20 value of the entry of the RefObjID, sub_615AA0 (in
-    // ecx; chunk 58) the total weight.
+    // Provided by a later chunk: sub_615AA0 (in ecx; chunk 58) the total weight.
     void Initialize();
-    int GetEntryValue20(DWORD dwRefObjID);
+    // sub_615A60 (in ecx, RefObjID in esi; CGObjMob::vf398): the +0x20 value of the first entry
+    // of the RefObjID, 0 without one.
+    int GetEntryValue20(DWORD dwRefObjID);                      // 0x615A60
     DWORD GetTotalWeight();
 
 public:

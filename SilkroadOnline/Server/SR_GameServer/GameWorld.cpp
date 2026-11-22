@@ -37,10 +37,12 @@
 #include "SR_GameServer/GObjMob.h"
 #include "SR_GameServer/MainProcess.h"           // CMainProcess::SendToShardManager
 
-// sub_5ECFB0
-BOOL CWicket::IsOnThisServer() const
+// sub_5ECFB0. Not a CWicket member (the wicket's +8 is its world key); the object's +8 is read
+// through the pointer until its class is known.
+BOOL Wicket_IsOnThisServer(const void* pObj)
 {
-    return m_pTarget && m_pTarget->wServerIndex == g_wGameServerIndex;
+    const WICKET_TARGET* pTarget = *(const WICKET_TARGET* const*)((const BYTE*)pObj + 8);
+    return pTarget && pTarget->wServerIndex == g_wGameServerIndex;
 }
 
 // The members of a layer that GiveExp*Members rewards; bAlliance: the alliance ID with a guild.

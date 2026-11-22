@@ -122,7 +122,40 @@ GAME_TRIGGER_ACTION_LEAF(CGameTriggerAction_MESSAGE_NOTIFY_WINDOW)   // 3-4-1 Cr
 GAME_TRIGGER_ACTION_LEAF(CGameTriggerAction_MESSAGE_SYSTEM_WINDOW)   // 3-4-2 Create 0x685690
 GAME_TRIGGER_ACTION_LEAF(CGameTriggerAction_VARIABLE_VALUE)          // 3-5-1 Create 0x6856E0
 GAME_TRIGGER_ACTION_LEAF(CGameTriggerAction_VARIABLE_ADDITION)       // 3-5-2 Create 0x685730
-GAME_TRIGGER_ACTION_LEAF(CGameTriggerAction_VARIABLE_SUBTRACTION)    // 3-5-3 Create 0x685780
+
+// CGameTriggerAction_VARIABLE_SUBTRACTION (3-5-3, Create 0x685780; vftable 0xB0833C, 0x94
+// bytes): the trigger variable of VARIABLE_SELECT loses NUM_INPUT.
+class CGameTriggerAction_VARIABLE_SUBTRACTION : public CGameTriggerAction
+{
+public:
+    // CGameTriggerAction_VARIABLE_SUBTRACTION::ctor (0x6850A0): the members are cleared the way
+    // slot 1 does (CGameTriggerAction::Clear, the name, the value).
+    CGameTriggerAction_VARIABLE_SUBTRACTION();
+    // CGameTriggerAction_VARIABLE_SUBTRACTION::dtor (0x685130; vector deleting 0x68C340): the
+    // same clearing, then the name and the base.
+    virtual ~CGameTriggerAction_VARIABLE_SUBTRACTION();
+    // Slot 1 (sub_6853F0, shared with VARIABLE_VALUE / VARIABLE_ADDITION; chunk 75).
+    virtual void Clear();                                                   // 1
+    // Slot 5 (CGameTriggerAction_VARIABLE_SUBTRACTION::vf05 0x6851D0, chunk 111): the base's
+    // set-up, then the parameters VARIABLE_SELECT and NUM_INPUT.
+    virtual int Init(const RefTriggerAction* pRef, CGameTrigger* pTrigger); // 5
+
+    // Slot 3: CGameTriggerAction_VARIABLE_SUBTRACTION::vf03 (0x685340, chunk 111). Slot 4:
+    // CGameTriggerAction_VARIABLE_SUBTRACTION::vf04 (0x685790), the pool release.
+    GAME_TRIGGER_ACTION_LEAF_BODY(CGameTriggerAction_VARIABLE_SUBTRACTION)
+
+public:
+    std::string     m_strVariable;      // +74 the variable's code name
+    int             m_nValue;           // +90
+};
+
+C_ASSERT(FIELD_OFFSET(CGameTriggerAction_VARIABLE_SUBTRACTION, m_bInUse) == 0x70);
+
+C_ASSERT(FIELD_OFFSET(CGameTriggerAction_VARIABLE_SUBTRACTION, m_strVariable) == 0x74);
+
+C_ASSERT(FIELD_OFFSET(CGameTriggerAction_VARIABLE_SUBTRACTION, m_nValue) == 0x90);
+
+C_ASSERT(sizeof(CGameTriggerAction_VARIABLE_SUBTRACTION) == 0x94);
 
 // ---------------------------------------------------------------------------------------------
 // CGameTriggerVariable (vftable 0xB07E40, 2 slots, 0x64 bytes; pooled: sub_67DE30 is the pool

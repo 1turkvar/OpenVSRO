@@ -169,7 +169,8 @@ public:
     virtual DWORD GetAIOfCodeName(const std::string& strCodeName, BYTE byArg); // 43
     // 44 (0x57C250) / 45 (0x57C280): +8 of a random row of the reference data's lists of the
     // key (sub_6BC0E0 / sub_6BC3B0 with the kind), 0 without one.
-    virtual DWORD GetRandomRow9C0(const DWORD* pdwKey);                     // 44
+    // The key of slot 44 is a std::string (a trap kind of the map +0x9C0).
+    virtual DWORD GetRandomRow9C0(const std::string* pstrKey);              // 44
     virtual DWORD GetRandomRowByKind(int nKey, BYTE byKind);                // 45
     // 46 (0x57C2B0): the string +0x10 of such a row, empty without one.
     virtual std::string GetRandomRowNameByKind(int nKey, BYTE byKind);      // 46

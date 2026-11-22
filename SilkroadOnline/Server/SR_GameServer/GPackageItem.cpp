@@ -65,6 +65,19 @@ WORD CManager_D6A9B4::GetFixedDamage(DWORD dwRefObjID)
     return 0;
 }
 
+// sub_615A60 (in ecx, RefObjID in esi; CGObjMob::vf398): the +0x20 value of the first entry of
+// the RefObjID, 0 without one.
+int CManager_D6A9B4::GetEntryValue20(DWORD dwRefObjID)
+{
+    for (std::vector<AI_SPAWN_ENTRY*>::iterator it = m_vecEntry.begin(); it != m_vecEntry.end();
+         ++it)
+    {
+        if ((*it)->dwRefObjID == dwRefObjID)
+            return (int)(*it)->dw20;
+    }
+    return 0;
+}
+
 // sub_6156F0
 CManager_D6A9B4::CManager_D6A9B4()
 {

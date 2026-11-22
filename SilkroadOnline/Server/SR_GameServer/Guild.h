@@ -31,6 +31,8 @@ class CGuild;
 
 class CGuildMemberGS;
 
+class trs_sm_guildjob;
+
 typedef std::vector<std::pair<DWORD, DWORD> > GuildValuePairVector;    // (CharID, value)
 
 // ---------------------------------------------------------------------------------------------
@@ -459,6 +461,63 @@ public:
     // sub_5C77D0 (manager in ebx, player in edi): the same checks, 0x4C4F while the alliance
     // has no crest; query type 41.
     WORD UnregisterAllianceCrest(CGObjPC* pPC);                         // 0x5C77D0
+
+    // The shard manager's answers to the guild jobs (trs_sm_guildjob::OnSuccess). The requester
+    // (+2C, a JID) gets the answer under the job's opcode with the byte 1; a requester who is no
+    // longer online is asserted unless noted otherwise. Every caller ignores eax.
+    // sub_5C8990 (job in eax, manager in ecx): by query type; 11, 13, 30, 38 .. 41, 44 and 50
+    // have no answer, an unknown type asserts.
+    void OnJobResult(trs_sm_guildjob* pJob);                            // 0x5C8990
+    // sub_5C8BF0 (__stdcall manager, job; type 0): the creation fee is logged (61, "Gold: %I64d
+    // ==> %I64d"), the new guild (+38, asserted) gets the player and goes with 0xB0F0 (its
+    // WriteToMsg 0xFF), then CGObjPC::SendGuildInfo. Without the player only log 61 by +34.
+    void OnGuildCreated(trs_sm_guildjob* pJob);                         // 0x5C8BF0
+    // sub_5C8B00 (job in eax; type 1, the player left the guild): the guild leave penalty (timed
+    // job category 2, job ID 1, 259200 seconds, Data1 1) when the player has a timed job
+    // manager, then 0xB0F1. Nothing without the player.
+    static void OnGuildLeft(trs_sm_guildjob* pJob);                     // 0x5C8B00
+    // sub_5C8D40 (__fastcall manager, job; type 2): the guild (+24) of the joining player (+30):
+    // log 68 with the guild name, the guild gets the player, 0x34B3, the guild data (slot 5,
+    // 0xFF) through the stream 0xCD3A80 on the buffer 0xC66A14 as 0x3101, 0x34B4, the alliance
+    // (0x3102), the hostile wars (0x3109) when there are any, then CGObjPC::SendGuildInfo.
+    // Without the player only log 68 by +38; nothing without the guild.
+    void OnGuildJoined(trs_sm_guildjob* pJob);                          // 0x5C8D40
+    // sub_5C8B90 (job in eax; type 3): 0xB0F2 for +38 1 (the player left), else 0xB0F4.
+    // Nothing without the player.
+    static void OnMemberRemoved(trs_sm_guildjob* pJob);                 // 0x5C8B90
+    // sub_5C8FD0 (__thiscall manager, job; type 9): the level-up fee of the new level (2 .. 5,
+    // asserted and clamped) is taken (OffsetGold, reason 5), the player is saved (slot 157 0x80),
+    // 0xB0FA, log 65 (guild name, guild ID, level). Asserts without the player or the guild.
+    void OnGuildLevelUp(trs_sm_guildjob* pJob);                         // 0x5C8FD0
+    // sub_5C91A0 (job in eax, manager pushed; type 10): 0xB0F9; asserts without the player or
+    // the guild.
+    void OnJobAckB0F9(trs_sm_guildjob* pJob);                           // 0x5C91A0
+    // sub_5C9210 / sub_5C9270 / sub_5C9530 / sub_5C9590 / sub_5C95F0 (job in eax; types 16,
+    // 17, 20, 21, 33): 0xB0FC / 0xB0FD / 0xB104 / 0xB105 / 0xB115.
+    static void OnJobAckB0FC(trs_sm_guildjob* pJob);                    // 0x5C9210
+    static void OnJobAckB0FD(trs_sm_guildjob* pJob);                    // 0x5C9270
+    static void OnJobAckB104(trs_sm_guildjob* pJob);                    // 0x5C9530
+    static void OnJobAckB105(trs_sm_guildjob* pJob);                    // 0x5C9590
+    static void OnJobAckB115(trs_sm_guildjob* pJob);                    // 0x5C95F0
+    // sub_5C92D0 (__thiscall manager, job; type 19): 0xB103, then log 85 "[Guild : %s]
+    // GuildMaster : %s =====> %s" (guild, player, master record name) for the player and for the
+    // master when he is online.
+    void OnMasterTransferred(trs_sm_guildjob* pJob);                    // 0x5C92D0
+    // sub_5C9650 (__thiscall manager, job; type 36): 0xB250 (+38 1, log 78) or 0xB251 (log 79),
+    // then the log with the guild name and the player's guild ID when the guild is found.
+    void OnRequestB250Done(trs_sm_guildjob* pJob);                      // 0x5C9650
+    // sub_5C97C0 (__thiscall job; type 37): 0xB256 {1, guild ID, target CharID, nickname}, log
+    // 80 "GuildNick Updated to [%s] by [%s]" for the target.
+    static void OnNicknameUpdated(trs_sm_guildjob* pJob);               // 0x5C97C0
+    // sub_5C98E0 (job in eax; type 42): the SP of +38 are taken (slot 93), the player is saved,
+    // 0xB258 {1, SP}, log 73.
+    static void OnSPDonated(trs_sm_guildjob* pJob);                     // 0x5C98E0
+    // sub_5C99A0 (job in eax; type 43): the player (asserted the master of his guild) pays the
+    // gold of +34 (reason 15), is saved, sub_4EA690, log 84 (+3C, the MercenaryAttr).
+    static void OnMercenaryAttrPaid(trs_sm_guildjob* pJob);             // 0x5C99A0
+    // sub_5C9A80 (job in ebx; type 46): the master gets 0xB0FF {1, guild ID, CharID, authority};
+    // log 230 "Guild Member[DBID: %d] Authority Updated to [%d] by [%s]".
+    static void OnSiegeAuthorityUpdated(trs_sm_guildjob* pJob);         // 0x5C9A80
 };
 
 C_ASSERT(FIELD_OFFSET(CGuildManager, m_dw28) == 0x28);

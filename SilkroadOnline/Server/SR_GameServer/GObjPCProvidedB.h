@@ -48,6 +48,9 @@ void Guild_WriteSlot8(CGuild* pGuild, CMsg* pMsg);
 // The data buffer 0xC66A00 that g_PCDataStream (0xCD3A80) attaches to; its +08 / +0C are
 // cleared before the attach.
 extern GAME_DATA_BUFFER g_PCDataBuffer;
+// The data buffer 0xC66A14 (the one after it) that CGuildManager::OnGuildJoined (sub_5C8D40)
+// attaches g_PCDataStream to.
+extern GAME_DATA_BUFFER g_GuildDataBuffer;
 
 // ---------------------------------------------------------------------------------------------
 // Provided by GS74 (the training camp of the game server)

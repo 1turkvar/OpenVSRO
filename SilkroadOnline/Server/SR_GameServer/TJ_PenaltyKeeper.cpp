@@ -1117,6 +1117,9 @@ int CTJ_PenaltyKeeper::Update(float fElapsed)
     }
 }
 
+// The dynamic initializer 0x6576C0 (SetName 0x6591D0 with the class name).
+CChunkAllocatorST<CTJ_PenaltyKeeper> g_TJPenaltyKeeperPool(NULL, 0, 500, "CTJ_PenaltyKeeper");
+
 // CTJ_PenaltyKeeper::vf10
 void CTJ_PenaltyKeeper::ReturnToPool()
 {

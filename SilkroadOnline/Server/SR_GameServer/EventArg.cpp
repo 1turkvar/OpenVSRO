@@ -36,6 +36,8 @@
 #include "ServerCommon/PoolObject.h"
 #include "SR_GameServer/GameTriggerAction.h"   // CGameTrigger, CGameTriggerVariable
 #include "SR_GameServer/MapFind.h"
+#include "SR_GameServer/OverlappedJobMgr.h"
+#include "SR_GameServer/Transaction.h"            // trs_sm_gameworldjob
 
 // GameWorldLayer.cpp: the members of CGameWorldLayer (GameWorld.h) ported so far.
 
@@ -657,4 +659,69 @@ void CGameWorldMgr::SendFortressGuildInfo(DWORD dwWorldLayer, DWORD dwGuildID)
         return;
     }
     pWorld->SendFortressGuildInfo((WORD)(dwWorldLayer >> 16), dwGuildID);
+}
+
+// sub_5F7520: the world's answer is compared as a WORD; the box office's byte decides 1 / 9.
+WORD CGameWorldMgr::Sub5F7520(CGObjPC* pPC, const DWORD* pdwKey)
+{
+    const WORD* pwKey = (const WORD*)pdwKey;
+    if (!pwKey[0] || !pwKey[1])
+        return 8;
+    CGameWorld* pWorld = FindWorld(pwKey[0]);
+    if (!pWorld)
+        return 6;
+    WORD wResult = (WORD)pWorld->CheckEnter(pPC, pwKey[1]);
+    if (wResult != 1)
+        return wResult;
+    return BoxOffice_vf07(GetBoxOffice(), pPC, pdwKey, -1) ? 1 : 9;
+}
+
+// sub_5F7580: the key is the stack DWORD {1, 1}; the object's position (slot 5) is compared as
+// one DWORD.
+WORD CGameWorldMgr::LeaveWorld(CGObj* pObj)
+{
+    if (!pObj)
+        return 2;
+    DWORD dwKey;
+    ((WORD*)&dwKey)[0] = 1;
+    ((WORD*)&dwKey)[1] = 1;
+    GOBJ_POSITION pos;
+    if (*(DWORD*)pObj->GetWorldID(&pos) == dwKey)
+        return 6;
+    pObj->RaiseEvent2(27, 0, NULL);
+    return Sub5F7520((CGObjPC*)pObj, &dwKey);
+}
+
+// sub_5F75F0
+BYTE CGameWorldMgr::Sub5F75F0(const WORD* pwKey)
+{
+    CGameWorld* pWorld = FindWorld(pwKey[0]);
+    if (!pWorld || !pWorld->GetLayer(pwKey[1]))
+        return 6;
+    CMsg* pMsg = g_pBSNet->AllocMsg(FALSE);
+    pMsg->SetOpcode(0x7C16);
+    BYTE byType = 2;
+    pMsg->WriteBytes(&byType, 1);
+    pMsg->WriteBytes(pwKey, 4);
+    CMainProcess::SendToShardManager(pMsg);
+    return 1;
+}
+
+// sub_5F82D0: the binary would write through the NULL result of a failed operator new.
+int CGameWorldMgr::RequestCreateWorld(CGObjPC* pPC, DWORD dwWorldID,
+                                      const sGameWorldCreateParam* pParam)
+{
+    trs_sm_gameworldjob* pJob = new trs_sm_gameworldjob(pPC->m_dwGameID);
+    pJob->m_byQueryType = 1;
+    pJob->m_dwRequester = pPC->GetJID();
+    pJob->m_dwParam1 = dwWorldID;
+    pJob->m_dwParam2 = (DWORD)pParam;
+    int nResult = GetSingleton_COverlappedJobMgr()->Start(pJob);
+    if (nResult != 1)
+    {
+        pJob->OnFailure(2);
+        delete pJob;
+        return 0;
+    }
+    return nResult;
 }

@@ -38,6 +38,30 @@ CGameTriggerAction_SWITCH_TELEPORT::~CGameTriggerAction_SWITCH_TELEPORT()
     CGameTriggerAction::Clear();
 }
 
+// CGameTriggerAction_VARIABLE_SUBTRACTION::ctor
+CGameTriggerAction_VARIABLE_SUBTRACTION::CGameTriggerAction_VARIABLE_SUBTRACTION()
+{
+    CGameTriggerAction::Clear();
+    m_strVariable.clear();
+    m_nValue = 0;
+}
+
+// CGameTriggerAction_VARIABLE_SUBTRACTION::dtor
+CGameTriggerAction_VARIABLE_SUBTRACTION::~CGameTriggerAction_VARIABLE_SUBTRACTION()
+{
+    CGameTriggerAction::Clear();
+    m_strVariable.clear();
+    m_nValue = 0;
+}
+
+// CGameTriggerAction_VARIABLE_SUBTRACTION::vf04: the in-use byte goes, slot 1, the pool;
+// "why do you about to delete already deleted !!! [CGameTriggerAction_VARIABLE_SUBTRACTION]"
+// and an assert when it was not in use (the pool's Free asserts a NULL object).
+void CGameTriggerAction_VARIABLE_SUBTRACTION::Release()
+{
+    PoolObject_Release(this, "CGameTriggerAction_VARIABLE_SUBTRACTION");
+}
+
 // ---------------------------------------------------------------------------------------------
 // CGameTriggerParam
 

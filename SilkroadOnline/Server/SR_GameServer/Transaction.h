@@ -383,8 +383,7 @@ void GuildManager_OnTrsFailed(CGuildManager* pMgr, transaction* pJob, WORD wErro
 // sub_5C8510 (__stdcall job, answer)
 void GuildManager_OnWaitResponse(CGuildManager* pMgr, trs_wait_response* pJob, BYTE byAnswer);
 
-// sub_5C8990 (job in eax, manager in ecx)
-void GuildManager_OnJobResult(CGuildManager* pMgr, trs_sm_guildjob* pJob);
+// sub_5C8990: CGuildManager::OnJobResult (Guild.h).
 
 // Guild_PermVector_Size_43E620: the guild job's vector of query type 20 (8-byte elements).
 struct GUILD_JOB_PAIR
