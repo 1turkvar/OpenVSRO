@@ -211,6 +211,49 @@ C_ASSERT(sizeof(sBowShotResult) == 0x10);
 
 struct sAbnormalStatus;     // GCharAbnormalStatusMgr.h
 
+// Skill::sHealData (slot 0 0x5A9E30; pool 0xCE2938): the heal of the parameter block +0x70
+// (CGCharSkillBlock::ApplyHeal writes the amounts). The size is not checked here.
+struct sHealData
+{
+    sHealData();                                // Provided by chunk 24 (the pool's array ctor)
+    virtual void Release();                     // 0 Provided by chunk 45
+
+    BYTE            byInUse;        // +04
+    BYTE            ab05[3];        // +05
+    DWORD           dw08;           // +08
+    int             nHP;            // +0C
+    int             nMP;            // +10
+};
+
+// Skill::sTargetHitResult (slot 0 0x5A9F90; pool 0xCE29F8): the hit of one target (the list +8
+// of the hit result of the parameter block +0x50). Only the fields its New clears are named;
+// the size is not checked here.
+struct sTargetHitResult
+{
+    sTargetHitResult();                         // Provided by chunk 24 (the pool's array ctor)
+    virtual void Release();                     // 0 Provided by chunk 45
+
+    BYTE            byInUse;        // +04
+    BYTE            by05;           // +05
+    BYTE            ab06[2];        // +06
+    DWORD           dw08;           // +08
+    DWORD           adw0C[4];       // +0C
+    DWORD           dw1C;           // +1C
+    DWORD           dw20;           // +20
+    DWORD           dw24;           // +24
+    DWORD           adw28[4];       // +28
+    DWORD           dw38;           // +38
+    DWORD           dw3C;           // +3C
+    DWORD           dw40;           // +40
+    DWORD           adw44[8];       // +44
+    std::list<sAbnormalStatus*> listStatus;     // +64
+    DWORD           dw70;           // +70
+    DWORD           dw74;           // +74
+    DWORD           dw78;           // +78
+};
+C_ASSERT(FIELD_OFFSET(sTargetHitResult, listStatus) == 0x64);
+C_ASSERT(FIELD_OFFSET(sTargetHitResult, dw78) == 0x78);
+
 } // namespace Skill
 
 // ---------------------------------------------------------------------------------------------
@@ -218,9 +261,12 @@ struct sAbnormalStatus;     // GCharAbnormalStatusMgr.h
 
 extern CChunkAllocatorST<Skill::sSkillMastery>        g_SkillMasteryPool;         // 0xCE2698
 extern CChunkAllocatorST<Skill::sSkill>               g_SkillPool;                // 0xCE26F8
+extern CChunkAllocatorST<Skill::sDamageReturnData>    g_SkillDamageReturnDataPool; // 0xCE2818
 extern CChunkAllocatorST<Skill::sParasiteData>        g_SkillParasiteDataPool;    // 0xCE2878
 extern CChunkAllocatorST<Skill::sLinkSkillData>       g_SkillLinkSkillDataPool;   // 0xCE28D8
+extern CChunkAllocatorST<Skill::sHealData>            g_SkillHealDataPool;        // 0xCE2938
 extern CChunkAllocatorST<Skill::sSkillActor>          g_SkillActorPool;           // 0xCE2998
+extern CChunkAllocatorST<Skill::sTargetHitResult>     g_SkillTargetHitResultPool; // 0xCE29F8
 extern CChunkAllocatorST<Skill::sSkillPreEngageData>  g_SkillPreEngageDataPool;   // 0xCE2B18
 extern CChunkAllocatorST<Skill::sSingleHitResult>     g_SkillSingleHitResultPool; // 0xCE2B78
 extern CChunkAllocatorST<Skill::sAbnormalStatus>      g_SkillAbnormalStatusPool;  // 0xCE2BD8
@@ -236,10 +282,16 @@ void SkillMastery_Delete(Skill::sSkillMastery** ppMastery);
 Skill::sSkill* Skill_New();
 // sub_599EC0 (pointer in esi): the skill back to its pool, the pointer NULL.
 void Skill_Delete(Skill::sSkill** ppSkill);
+// sub_5A9C40: a damage return block, +08 / +20 and its two lists cleared.
+Skill::sDamageReturnData* SkillDamageReturnData_New();
 // sub_5A9CC0: a parasite block, its DWORDs +08 .. +10 and its map cleared.
 Skill::sParasiteData* SkillParasiteData_New();
 // sub_5A9D60: a link block, its DWORDs and its string cleared.
 Skill::sLinkSkillData* SkillLinkData_New();
+// sub_5A9DF0 (__thiscall; the skill in ecx is not used): a heal block, +08 .. +10 cleared.
+BYTE* SkillHealData_New();
+// sub_5A9F20 (__thiscall; ecx not used): a target hit result, the fields it names cleared.
+Skill::sTargetHitResult* SkillTargetHitResult_New();
 // sub_5AA140 (pointer in esi): the single hit result back to its pool, the pointer NULL.
 void SkillSingleHitResult_Delete(Skill::sSingleHitResult** ppResult);
 // sub_5AA1A0 (pointer in esi): the abnormal status back to its pool, the pointer NULL.

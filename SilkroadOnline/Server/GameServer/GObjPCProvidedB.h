@@ -107,8 +107,7 @@ void GameWorldMgr_Sub5F88C0(CGameWorldMgr* pMgr, DWORD dwWorldLayer, CGObjPC* pP
 // Provided by GS90 / GS9x (the member blocks of CGObjPC)
 
 // sub_656060 (manager in eax; CGObjPC::vf391): CTimedJobManager::Start (TimedJob.h).
-// sub_64BAE0 (__stdcall; CGObjPC::vf391): the block +0x1F40 after the world entry.
-void Block1F40_OnEnterWorld(PC_BLOCK_1F40* pBlock);
+// sub_64BAE0 (CGObjPC::vf391): PC_BLOCK_1F40::OnEnterWorld (CoolTime.h).
 
 // GS35: GObjPC_CallController8 (GObjPC_Basic.h), GObjPC_OffsetTotalPK / _OffsetPKPenaltyPoint
 // / _OffsetDailyPK, GObjPC_IsJobEnemyOf, GObjPC_IsHostileGuild, GObjPC_GetTrainingCampID and the

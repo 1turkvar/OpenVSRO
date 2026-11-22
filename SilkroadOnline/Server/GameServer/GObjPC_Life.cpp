@@ -170,7 +170,7 @@ void CGObjPC::Release()
     m_vec2200.clear();
     m_MakeStuff.Reset();
     m_ClientConfig.ReleaseRecords();
-    Block1F40_Clear(&m_Block1F40);
+    m_Block1F40.Clear();
     m_WhisperMgr.Release();
     m_BuyBackList.Clear();
     m_fDropRate = 0.0f;
@@ -232,7 +232,7 @@ BOOL CGObjPC::Initialize(DWORD dwWorldLayer, DWORD dwGameID, CInstanceObj* pReco
     // CGObjPC::SetField_0x10 (0x5797D0): the spot manager's owner (+0x10).
     m_SpotManager.SetOwner(this);
     // CTJ_PenaltyKeeper::SetField_0x0 (0x9753F0): the owner of the block +0x1F40 (+0x00).
-    *(CGObjPC**)m_Block1F40.m_ab00 = this;
+    m_Block1F40.m_pOwner = this;
 
     if (!CollectionBook_Init(&m_Block22C0, this, &pData->m_listCollectionBook))
     {

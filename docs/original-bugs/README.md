@@ -481,3 +481,5 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [GS-1210](GS-1210.md) | SR_GameServer skills | crash | The damage share of a link reads the skill and its 'lkag' value without a NULL check |
 | [GS-1250](GS-1250.md) | SR_GameServer Roc world | crash | The Roc notice to the shard manager releases its packet a second time after MainProcess_SendToShardManager |
 | [GS-1310](GS-1310.md) | SR_GameServer skills | crash | The top learned skill of a group reads a skill ID unknown to the reference data through NULL |
+| [GS-1330](GS-1330.md) | SR_GameServer skills | crash | An area kind 0 (or above 7) calls the DWORD before the collection table |
+| [GS-1331](GS-1331.md) | SR_GameServer skills | wrong | The party test of the skill areas reads +0x1CB8 of characters that are not players |

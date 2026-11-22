@@ -51,8 +51,7 @@ BYTE SkillBlock_GetMaxMasteryLevel(void* pBlock);
 // sub_60D960 (block in esi; CGObjPC::vf214, the dtor): the trijob records taken / given back.
 BOOL TrijobBlock_Init(PC_TRIJOB_BLOCK* pBlock, CGObjPC* pOwner, void* pTrijob, void* pSafeTrade);
 void TrijobBlock_Release(PC_TRIJOB_BLOCK* pBlock);
-// sub_64B340 (__stdcall; CGObjPC::vf214): the block +0x1F40 back to its empty state.
-void Block1F40_Clear(PC_BLOCK_1F40* pBlock);
+// sub_64B340 (CGObjPC::vf214): PC_BLOCK_1F40::Clear (CoolTime.h).
 // sub_69E1F0 (block in ecx, player in eax, list pushed; CGObjPC::vf212): the collection book
 // of the player (PCData +0xE4). FALSE on failure. sub_69E210 (block in eax; CGObjPC::vf214):
 // the collection book let go.

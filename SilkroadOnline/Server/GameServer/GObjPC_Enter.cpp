@@ -349,7 +349,7 @@ int CGObjPC::OnTownGuardCreated()
     }
 
     m_TimedJobMgr.Start();
-    Block1F40_OnEnterWorld(&m_Block1F40);
+    m_Block1F40.OnEnterWorld();
     GObjPC_SendTrijobState(this, 0x51);
     NotifyClientAPIconStatus();
     CGObjChar::OnTownGuardCreated();

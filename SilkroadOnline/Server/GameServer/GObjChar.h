@@ -128,14 +128,50 @@ public:
     BYTE* FindMastery(DWORD dwMasteryID);
     DWORD GetWeaponSkillID(WORD wTypeID);
 
+    // Chunk 7 (GCharSkillBlock.cpp).
+    // sub_59B220 (block in eax; result, skill pushed): 0xB0BC kind 2 (the character's game ID,
+    // the skill ID, the attack result) to the region of the character. eax: what the region send
+    // left; no caller reads it.
+    void SendSkillResult(BYTE* pResult, const CSkillData* pSkill);
+    // sub_59B2A0 (__stdcall): 0xB0BC kind 3 (the game ID of the skill object, the attack result)
+    // to the region of the character (eax as above).
+    void SendObjectResult(DWORD dwObjectID, BYTE* pResult);
+    // sub_5A09F0 (block in ebx, skill in esi; character, heal block pushed): the HP / MP of
+    // 'heal' (+0x324: HP, HP percent of the maximum, MP, MP percent), raised by the parameters
+    // 170 / 171 of the block's character and the weapon values of 'mwhh' / 'mwmh' of pChar.
+    // With a heal block the amounts go to +0x0C / +0x10 of it (eax: the block); else the
+    // character recovers them (flag 0x40) and a player pChar triggers OnHeal (eax: its result,
+    // or the IsPC result 0).
+    INT_PTR ApplyHeal(const CSkillData* pSkill, CGObjChar* pChar, BYTE* pHeal);
+    // sub_5A1AD0 (block in eax, character in edi): the character is an enemy (slot 355) and may
+    // be attacked (slot 393: a player with mode 3, else 1 after slot 10); a riding player target
+    // (slot 336) is not. eax: the slot 393 result or 0.
+    int IsAttackableTarget(CGObjChar* pChar);
+    // sub_5A1B70 (character in edi, block in esi): both are players of the same party.
+    BOOL IsPartyMember(CGObjChar* pChar);
+    // sub_5A1BB0 (block in esi; character pushed): the block's character is a siege object (slot
+    // 244: its slot 402) or a type-4 siege structure (slot 252: its slot 401) of the guild of
+    // the player pChar (a guild ID 0 never matches).
+    BOOL IsOwnGuildSiegeObject(CGObjChar* pChar);
+    // Provided by chunk 8: sub_5A0650 (__stdcall block, character, skill, amount): a heal ('H'
+    // skill, BYTE +0x166) by the block's character draws the AI squads that attack pChar.
+    int OnHeal(CGObjChar* pChar, const CSkillData* pSkill, int nAmount);
+    // Provided by chunk 8: sub_59D600 (skill ID in edi, block in esi; PC_BLOCK_1F40::
+    // IsSkillReady): the skill data when the character may use the skill (a riding player or
+    // a learned skill), else 0.
+    const CSkillData* FindUsableSkill(DWORD dwSkillID);
+
     BYTE                m_ab000[0x1D8];     // +000
     void*               m_pCasting;         // +1D8 (+0x18 -> +8 -> BYTE +0x65)
     BYTE                m_ab1DC[0x38];      // +1DC
     DWORD               m_dw214;            // +214 slot 360
-    BYTE                m_ab218[0x300 - 0x218];
+    BYTE                m_ab218[0x2EC - 0x218];
+    DWORD               m_dwLastSkillID;    // +2EC a player's last area skill (sub_58CB70)
+    BYTE                m_ab2F0[0x300 - 0x2F0];
 };
 
 C_ASSERT(FIELD_OFFSET(CGCharSkillBlock, m_pCasting) == 0x1D8);
+C_ASSERT(FIELD_OFFSET(CGCharSkillBlock, m_dwLastSkillID) == 0x2EC);
 C_ASSERT(sizeof(CGCharSkillBlock) == 0x300);
 
 

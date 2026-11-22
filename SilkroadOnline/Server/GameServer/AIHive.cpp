@@ -11,14 +11,12 @@
 #include "GameServer/GameServerExtern.h"        // GetSingleton_CGameReferenceData, GetSingleton_CMap
 #include "GameServer/GameWorldExtern.h"         // GameWorld_FindRegion
 #include "GameServer/GObjChar.h"
+#include "GameServer/Manager_D6A9B4.h"
 #include "GameServer/Map.h"
 
 // AIHive.cpp: AI::CAIHive (0x55E440 .. 0x55F190): the nests of a _RefHive row in a game world and
 // their spawn passes.
 
-// sub_6159E0 (manager in ecx, reference object ID in edx; AINest.cpp): FALSE when the monster is
-// not one of the special spawn table's.
-BOOL Manager_D6A9B4_HasRefObj(CManager_D6A9B4* pMgr, DWORD dwRefObjID);
 
 namespace
 {
@@ -223,7 +221,7 @@ int AI::CAIHive::SpawnNests(WORD wWorldID, WORD wInstanceID, AI_HIVE_SLOT* pSlot
         if (pMonster && pMonster->IsMonster() == 1)
         {
             DWORD dwRefObjID = pMonster->GetRefObjID();
-            if (!Manager_D6A9B4_HasRefObj(GetSingleton_D6A9B4(), dwRefObjID))
+            if (!GetSingleton_D6A9B4()->HasRefObj(dwRefObjID))
                 --nest.dwMaxTotalCount;
         }
     }

@@ -233,9 +233,8 @@ BOOL FlagWorldManager_Initialize(CFlagWorldManager* pMgr);
 // 0x5ECFD0 (a folded "return TRUE"): the overlapped message manager and the battle arena.
 BOOL OverlappedMsgManager_Create();
 BOOL BattleArenaManager_Initialize(CBattleArenaManager* pMgr);
-// sub_6157E0 (in eax), sub_5893E0 (skills), sub_829BE0 (security), sub_57FE70 (quests),
-// sub_62E980 (after the game worlds), sub_60C6C0, sub_60C610 (GS80).
-void Manager_D6A9B4_Initialize(CManager_D6A9B4* pMgr);
+// sub_5893E0 (skills), sub_829BE0 (security), sub_57FE70 (quests), sub_62E980 (after the game
+// worlds), sub_60C6C0, sub_60C610 (GS80). sub_6157E0: CManager_D6A9B4::Initialize.
 void SkillSystem_Initialize();
 void SecurityManager_Initialize();
 BYTE QuestManager_Initialize(Quest::CQuestManager* pMgr);

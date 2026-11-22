@@ -4,8 +4,11 @@
 #include "ServerFramework/ServerDataExtern.h"
 #include "GameServer/GameMath.h"
 #include "GameServer/GameServerExtern.h"
+#include "GameServer/GObjChar.h"
 #include "GameServer/GObjFactory.h"
 #include "GameServer/GObjPoolT.h"
+#include "GameServer/SkillArea.h"
+#include "GameServer/SkillData.h"
 #include "ServerCommon/ByteStream.h"
 #include "ServerCommon/ReferenceData.h"
 
@@ -299,7 +302,7 @@ void CGSkillObject::Update(float fElapsed)
             {
                 if (SkillData_589D20(m_pSkill))
                 {
-                    bRelA = SkillBlock_5A1AD0(GObjChar_GetSkillBlock(pCaster), pObj);
+                    bRelA = pCaster->m_SkillBlock.IsAttackableTarget(pObj);
                     if (bRelA)
                     {
                         if (SkillData_GetArea(m_pSkill)->dwFlags & SKILL_AREA_08)
@@ -308,7 +311,7 @@ void CGSkillObject::Update(float fElapsed)
                         bParty = FALSE;
                     }
                 }
-                bRelB = SkillBlock_5A1B70(pObj, GObjChar_GetSkillBlock(pCaster));
+                bRelB = pCaster->m_SkillBlock.IsPartyMember(pObj);
                 if (bRelB && !(SkillData_GetArea(m_pSkill)->dwFlags & SKILL_AREA_04))
                 {
                     bParty = FALSE;
@@ -324,16 +327,16 @@ void CGSkillObject::Update(float fElapsed)
             {
                 if ((pArea->dwFlags & SKILL_AREA_08) && SkillData_589D20(m_pSkill))
                 {
-                    bRelA = SkillBlock_5A1AD0(GObjChar_GetSkillBlock(pCaster), pObj);
+                    bRelA = pCaster->m_SkillBlock.IsAttackableTarget(pObj);
                     if (bRelA)
                         bApply = TRUE;
                 }
                 if (!bApply)
                 {
                     if (SkillData_GetArea(m_pSkill)->dwFlags & SKILL_AREA_04)
-                        bRelB = SkillBlock_5A1B70(pObj, GObjChar_GetSkillBlock(pCaster));
+                        bRelB = pCaster->m_SkillBlock.IsPartyMember(pObj);
                     if (SkillData_GetArea(m_pSkill)->dwFlags & SKILL_AREA_20)
-                        bRelC = SkillBlock_5A1BB0(GObjChar_GetSkillBlock(pCaster), pObj);
+                        bRelC = pCaster->m_SkillBlock.IsOwnGuildSiegeObject(pObj);
                     bApply = bRelB || bRelA || bRelC;
                 }
             }
@@ -424,8 +427,8 @@ BOOL CGSkillObject::ApplyTo(CGObjChar* pTarget)
         {
             CGObjChar* pCaster = Game_FindObjectByID(m_dwCasterID);
             if (pCaster)
-                SkillAttack_58CB70(pCaster, SkillAction_Block(m_pAction, 0x1C), m_pSkill,
-                                   SkillData_Get28C(m_pSkill), 0);
+                SkillArea_CollectTargets(pCaster, SkillAction_Block(m_pAction, 0x1C), m_pSkill,
+                                         (const SKILL_AREA*)SkillData_Get28C(m_pSkill), 0);
         }
         DWORD dwMax = SkillData_GetArea(m_pSkill)->dwMaxCount;
         SkillTargetVector& vec = SkillTargetBlock_GetTargets(SkillAction_Block(m_pAction, 0x1C));
@@ -468,8 +471,8 @@ BOOL CGSkillObject::ApplyTo(CGObjChar* pTarget)
         pParams[0x20] = 2;
         if (SkillData_Get324(m_pSkill))
         {
-            *(DWORD*)(pParams + 0x70) = SkillData_5A9DF0(m_pSkill);
-            SkillBlock_5A09F0(pBlock, m_pSkill, pTarget, *(DWORD*)(pParams + 0x70));
+            *(BYTE**)(pParams + 0x70) = SkillHealData_New();
+            pTarget->m_SkillBlock.ApplyHeal(m_pSkill, pTarget, *(BYTE**)(pParams + 0x70));
         }
         SkillBlock_AddAction(pBlock, pAction);
         DWORD dwGameID = GObj_Cast(pTarget)->m_dwGameID;
@@ -512,14 +515,12 @@ void CGSkillObject::FireAttack()
         SkillAttack_593800(pParams, pCaster, pTargets);
         if (SkillData_GetOneShot(m_pSkill))
         {
-            SkillBlock_59B2A0(GObjChar_GetSkillBlock(pCaster), m_dwGameID,
-                              *(DWORD*)(pParams + 0x50));
+            pCaster->m_SkillBlock.SendObjectResult(m_dwGameID, *(BYTE**)(pParams + 0x50));
             SetLifeState(3, 0xFF, 0.0f);
         }
         else
         {
-            SkillBlock_59B220(GObjChar_GetSkillBlock(pCaster), *(DWORD*)(pParams + 0x50),
-                              m_pSkill);
+            pCaster->m_SkillBlock.SendSkillResult(*(BYTE**)(pParams + 0x50), m_pSkill);
         }
     }
 clear:

@@ -267,10 +267,8 @@ void EventDaemon_KillByName(const std::string* pName);
 // GS80: sub_60F4A0 (daemon in eax): a daemon of kind 1 (+8 block +0x270) lets its spawned
 // object (+0x278) take its max HP as damage.
 void EventDaemon_EndSpawn(CGEventDaemon* pDaemon);
-// GS81: sub_615A60 (manager in ecx, RefObjID in esi): the +0x20 value of the entry of the
-// RefObjID (+0x10) in the vector +4 (1: no notice and no slot 398).
-class CManager_D6A9B4;
-int Manager_D6A9B4_Sub615A60(CManager_D6A9B4* pMgr, DWORD dwRefObjID);
+// sub_615A60: CManager_D6A9B4::GetEntryValue20 (Manager_D6A9B4.h; 1: no notice and no slot
+// 398).
 // GS77: NoOp_8 (0x5F9910; manager in ecx, world ID in ax): slot 52 (+0xD0) of the game world
 // (0 without one).
 class CGameWorldMgr;

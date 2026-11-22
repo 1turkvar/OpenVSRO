@@ -43,6 +43,4 @@ CGObj* GObjPool_New4_2();               // sub_52DB80 (GS45)
 CGObj* GObjPool_New5_2();               // sub_48C950 (GS20b): CGSkillObject
 CGObj* GObjPool_New5_3();               // sub_611850 (GS81)
 
-// sub_974290 (GS203; usage in eax, total in edx, table in ecx): both 0, then slot 3 of the
-// record allocator of the table (+0xC) when it has one.
-void DBTable_GetRecordUsage(DWORD* pdwUsed, DWORD* pdwTotal, CDBTable* pTable);
+// sub_974290: CDBTable::GetRecordUsage (BSLib/DB/Database.h).

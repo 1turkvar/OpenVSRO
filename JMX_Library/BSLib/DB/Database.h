@@ -374,6 +374,10 @@ public:
     int DeleteByKey(int nConn, int nArgs, ...);
     // CDBTable_ColumnCountEquals (0x476810).
     BOOL CheckKeyArgCount(int nArgs);
+    // SR_GameServer 0x974290 (used in eax, total in edx, table in ecx): both 0, then slot 3 of
+    // the record allocator (total, used) when the table has one. eax is what the slot or the
+    // last store left; the callers ignore it.
+    void GetRecordUsage(DWORD* pdwUsed, DWORD* pdwTotal);
 
 public:
     CDBSessionMgr*      m_pSession;     // +04

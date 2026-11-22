@@ -2,18 +2,51 @@
 
 #include <winsock2.h>
 #include <windows.h>
+#include <vector>
 
-// Manager_D6A9B4.h: the leaf functions of the manager 0xD6A9B4 (g_pManager_D6A9B4,
-// GetSingleton_D6A9B4; the special spawn table of the AI nests and the monsters with a fixed
-// skill damage). The class comes with a later chunk.
-//
-// The layout these functions use: +0x00 std::vector of entries (first +0x04, last +0x08); an
-// entry has the RefObjID at +0x10.
+// Manager_D6A9B4.h: the manager 0xD6A9B4 (g_pManager_D6A9B4, GetSingleton_D6A9B4; the object
+// 0xD155F4, constructed by sub_6156F0): the special spawn table of the AI nests and the monsters
+// with a fixed skill damage. Its name is not known.
 
-class CManager_D6A9B4;
+// An entry of the table (the vector at +0 of 0xD6A9B4, filled by sub_6157E0 ..): the entries of
+// a spawn kind (+14, the low nibble) are chosen by weight (+0C).
+struct AI_SPAWN_ENTRY
+{
+    DWORD           dw00;                   // +00
+    DWORD           dwEnabled;              // +04 1
+    DWORD           dw08;                   // +08 1
+    float           fWeight;                // +0C
+    DWORD           dwRefObjID;             // +10 the monster
+    DWORD           dwKind;                 // +14 the spawn kind it replaces (low nibble)
+    BYTE            byKind;                 // +18 the new low nibble of the kind
+    BYTE            ab19[3];                // +19
+    WORD            wFixedDamage;           // +1C the damage a skill does to the monster
+    WORD            w1E;                    // +1E
+    DWORD           dw20;                   // +20 1: no notice and no slot 398 (sub_615A60)
+};
 
-// sub_6159E0 (manager in ecx, RefObjID in edx; sub_55EA90 AI::CAIHive::SpawnNests, sub_582750,
-// sub_5830B0, sub_58E5F0): an entry of the vector has the RefObjID.
-BOOL Manager_D6A9B4_HasRefObj(CManager_D6A9B4* pMgr, DWORD dwRefObjID);
-// The name SkillAction.h gives the same function.
-int Manager_D6A9B4_Sub6159E0(CManager_D6A9B4* pMgr, DWORD dwRefObjID);
+C_ASSERT(FIELD_OFFSET(AI_SPAWN_ENTRY, wFixedDamage) == 0x1C);
+C_ASSERT(FIELD_OFFSET(AI_SPAWN_ENTRY, dw20) == 0x20);
+
+class CManager_D6A9B4
+{
+public:
+    // sub_6159E0 (in ecx, RefObjID in edx; AI::CAIHive::SpawnNests, sub_582750, sub_5830B0,
+    // sub_58E5F0): an entry has the RefObjID.
+    BOOL HasRefObj(DWORD dwRefObjID);
+    // sub_615A20 (in ecx, RefObjID in esi): the fixed damage of the first entry of the
+    // RefObjID, 0 without one (ax; the upper half of eax is the entry pointer's or 0).
+    WORD GetFixedDamage(DWORD dwRefObjID);
+
+    // Provided by later chunks: sub_6157E0 (in eax; chunk 15) the table, sub_615A60 (in ecx,
+    // RefObjID in esi; chunk 24) the +0x20 value of the entry of the RefObjID, sub_615AA0 (in
+    // ecx; chunk 58) the total weight.
+    void Initialize();
+    int GetEntryValue20(DWORD dwRefObjID);
+    DWORD GetTotalWeight();
+
+public:
+    std::vector<AI_SPAWN_ENTRY*>    m_vecEntry;             // +00
+};
+
+C_ASSERT(sizeof(CManager_D6A9B4) == 0x10);

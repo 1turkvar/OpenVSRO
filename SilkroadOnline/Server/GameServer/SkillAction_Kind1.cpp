@@ -14,8 +14,10 @@
 #include "GameServer/GCharAutoCommandActor.h"
 #include "GameServer/GItem.h"
 #include "GameServer/GObjChar.h"
+#include "GameServer/GObjPC.h"
 #include "GameServer/GObjPC_Calls.h"
 #include "GameServer/GSkillObject.h"
+#include "GameServer/SkillArea.h"
 #include "GameServer/SkillGlobal.h"
 
 // SkillAction_Kind1.cpp: the handler of the action kind 1 (sub_5857B0, the ranged attacks with
@@ -136,8 +138,8 @@ int __cdecl SkillActionHandler_Kind1(int nEvent, CGObjChar* pChar, CSkillAction*
             const DWORD* pEfr1 = SkillData_Ptr(pSkill, SKILLPTR_efr1);
             if (pEfr1)
             {
-                WORD wAttackError = SkillAttack_58CB70(pChar, SkillAction_Targets(pAction),
-                                                       pSkill, (DWORD)pEfr1, 0);
+                WORD wAttackError = SkillArea_CollectTargets(
+                    pChar, SkillAction_Targets(pAction), pSkill, (const SKILL_AREA*)pEfr1, 0);
                 if (wAttackError)
                 {
                     SkillBlock_SendError(pBlock, wAttackError);
@@ -154,8 +156,9 @@ int __cdecl SkillActionHandler_Kind1(int nEvent, CGObjChar* pChar, CSkillAction*
                 const DWORD* pSecondEfr1 = SkillData_Ptr(pSecond, SKILLPTR_efr1);
                 if (pSecondEfr1)
                 {
-                    WORD wAttackError = SkillAttack_58CB70(pChar, SkillAction_Targets(pAction),
-                                                           pSkill, (DWORD)pSecondEfr1, 1);
+                    WORD wAttackError = SkillArea_CollectTargets(
+                        pChar, SkillAction_Targets(pAction), pSkill, (const SKILL_AREA*)pSecondEfr1,
+                        1);
                     if (wAttackError)
                     {
                         SkillBlock_SendError(pBlock, wAttackError);
@@ -175,7 +178,7 @@ int __cdecl SkillActionHandler_Kind1(int nEvent, CGObjChar* pChar, CSkillAction*
         *(DWORD*)((BYTE*)pAction + 8) = GetTickCount();
         SkillBlock_AddAction(pBlock, pAction);
         if (pObj->IsPC())
-            GObjPC_StartCoolTime((BYTE*)pChar + 0x1F40, pSkill);
+            ((CGObjPC*)pChar)->m_Block1F40.StartSkillCoolTime(pSkill);
         SkillBlock_59E8F0(pBlock, *(WORD*)((BYTE*)pAction + 6), SkillAction_Targets(pAction),
                           SkillAction_Params(pAction));
         if (!pRow->Action_CastingTime)
@@ -264,8 +267,8 @@ int __cdecl SkillActionHandler_Kind1(int nEvent, CGObjChar* pChar, CSkillAction*
             const DWORD* pEfr1 = SkillData_Ptr(pSkill, SKILLPTR_efr1);
             if (pEfr1)
             {
-                WORD wAttackError = SkillAttack_58CB70(pChar, SkillAction_Targets(pAction),
-                                                       pSkill, (DWORD)pEfr1, 0);
+                WORD wAttackError = SkillArea_CollectTargets(
+                    pChar, SkillAction_Targets(pAction), pSkill, (const SKILL_AREA*)pEfr1, 0);
                 if (wAttackError)
                 {
                     SkillBlock_SendResult(pBlock, 2, wAttackError,
@@ -288,8 +291,9 @@ int __cdecl SkillActionHandler_Kind1(int nEvent, CGObjChar* pChar, CSkillAction*
                 const DWORD* pSecondEfr1 = SkillData_Ptr(pSecond, SKILLPTR_efr1);
                 if (pSecondEfr1)
                 {
-                    WORD wAttackError = SkillAttack_58CB70(pChar, SkillAction_Targets(pAction),
-                                                           pSkill, (DWORD)pSecondEfr1, 1);
+                    WORD wAttackError = SkillArea_CollectTargets(
+                        pChar, SkillAction_Targets(pAction), pSkill, (const SKILL_AREA*)pSecondEfr1,
+                        1);
                     if (wAttackError)
                     {
                         SkillBlock_SendResult(pBlock, 2, wAttackError,

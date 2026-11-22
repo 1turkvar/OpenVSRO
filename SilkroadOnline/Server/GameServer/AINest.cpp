@@ -14,6 +14,7 @@
 #include "GameServer/GameServerExtern.h"        // GetSingleton_CGameWorldMgr, GetSingleton_CMap
 #include "GameServer/GameWorldExtern.h"         // g_pCC387C, GameWorldMgr_SpawnMonster
 #include "GameServer/GObjChar.h"
+#include "GameServer/Manager_D6A9B4.h"
 #include "GameServer/Region.h"
 
 // AINest.cpp: AI::CNest (0x560380 .. 0x561020): the nests of a hive and the spawn of their
@@ -37,24 +38,7 @@ int GameWorldMgr_Sub5F9910(CGameWorldMgr* pMgr, WORD wWorldID);
 // The navigation cell of a place (GOBJ_PLACE +0): vf02 (+8), called once the place is valid.
 void NavCell_Slot02(void* pCell);
 
-// The spawn table of the special monsters (the vector at +0 of 0xD6A9B4, owned by a later part,
-// 0x6157E0 ..): the entries of a spawn kind (+14, the low nibble) are chosen by weight (+0C).
-struct AI_SPAWN_ENTRY
-{
-    DWORD           dw00;                   // +00
-    DWORD           dwEnabled;              // +04 1
-    DWORD           dw08;                   // +08 1
-    float           fWeight;                // +0C
-    DWORD           dwRefObjID;             // +10 the monster
-    DWORD           dwKind;                 // +14 the spawn kind it replaces (low nibble)
-    BYTE            byKind;                 // +18 the new low nibble of the kind
-};
-std::vector<AI_SPAWN_ENTRY*>* Manager_D6A9B4_GetSpawnEntries(CManager_D6A9B4* pMgr);
-// sub_615AA0 (manager in ecx): the total weight of the table.
-DWORD Manager_D6A9B4_GetTotalWeight(CManager_D6A9B4* pMgr);
-// sub_6159E0 (manager in ecx, reference object ID in edx): FALSE when the monster is not one
-// of the table's.
-BOOL Manager_D6A9B4_HasRefObj(CManager_D6A9B4* pMgr, DWORD dwRefObjID);
+// The spawn table of the special monsters: CManager_D6A9B4 (Manager_D6A9B4.h).
 
 namespace
 {
@@ -323,12 +307,12 @@ DWORD AI::CNest::Spawn(WORD wWorldID, WORD wInstanceID, AI_NEST_SLOT* pSlot)
 
     // A special monster of the spawn table by weight.
     CManager_D6A9B4* pTable = GetSingleton_D6A9B4();
-    std::vector<AI_SPAWN_ENTRY*>* pEntries = Manager_D6A9B4_GetSpawnEntries(pTable);
+    std::vector<AI_SPAWN_ENTRY*>* pEntries = &pTable->m_vecEntry;
     std::vector<AI_SPAWN_ENTRY*>::iterator it = pEntries->begin();
     std::vector<AI_SPAWN_ENTRY*>::iterator itEnd = pEntries->end();
     float fRandom = (float)((double)rand() / 32767.0);
     double dRandom = fRandom;
-    float fTarget = (float)((double)Manager_D6A9B4_GetTotalWeight(pTable) * dRandom + 0.0);
+    float fTarget = (float)((double)pTable->GetTotalWeight() * dRandom + 0.0);
     float fSum = 0.0f;
     if (GameWorldMgr_CanReturnTo(GetSingleton_CGameWorldMgr(), wWorldID) == 1)
     {

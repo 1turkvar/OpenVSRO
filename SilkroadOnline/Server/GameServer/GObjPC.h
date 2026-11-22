@@ -9,6 +9,7 @@
 #include "BSLib/ChunkAllocator.h"
 #include "GameServer/BuyBackList.h"
 #include "GameServer/ClientConfig.h"
+#include "GameServer/CoolTime.h"
 #include "GameServer/GObjChar.h"
 #include "GameServer/GObjPC_COSManager.h"
 #include "GameServer/GObjPC_QuestManager.h"
@@ -52,17 +53,7 @@ struct GOBJ_SERVICE_SET;
 // CTimedJobManagerForPC (+0x1DFC, 0x124): TimedJob.h (included above). Slot 374 returns it
 // (OpenMarket.h reads it as GOBJ_SERVICE_SET).
 
-// Provided by GS90: the block +0x1F40 (0x60; ctor sub_64B140, dtor sub_64B2C0): a DWORD, then
-// containers at +04 (sub_64CE90), +10 / +1C (sub_64D060), +28 (sub_64D160) and four DWORDs
-// +50 .. +5C.
-struct PC_BLOCK_1F40
-{
-    PC_BLOCK_1F40();                            // sub_64B140
-    ~PC_BLOCK_1F40();                           // sub_64B2C0
-
-    BYTE    m_ab00[0x60];                       // +00
-};
-C_ASSERT(sizeof(PC_BLOCK_1F40) == 0x60);
+// The cool time block (+0x1F40, 0x60): PC_BLOCK_1F40 (CoolTime.h, included above).
 
 // Provided by GS80: the trijob block (+0x1FB4, 0x0C; ctor sub_60D940 (block in eax), dtor
 // sub_60D950 (block in esi)): +04 the CInstanceCharTrijob record, +08 the

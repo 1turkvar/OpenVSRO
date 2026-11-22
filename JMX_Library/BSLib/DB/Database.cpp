@@ -1346,6 +1346,15 @@ BOOL CDBTable::CheckKeyArgCount(int nArgs)
     return (int)pKey->vecColumns.size() == nArgs;
 }
 
+// SR_GameServer 0x974290
+void CDBTable::GetRecordUsage(DWORD* pdwUsed, DWORD* pdwTotal)
+{
+    *pdwTotal = 0;
+    *pdwUsed = 0;
+    if (m_pAllocator)
+        m_pAllocator->vf03(pdwTotal, pdwUsed);
+}
+
 // Fetch helpers: the shared tail of the three fetch functions.
 static int FinishFetch(SQLRETURN nRet, SQLHSTMT hStmt, const char* pszSql, int nResult)
 {

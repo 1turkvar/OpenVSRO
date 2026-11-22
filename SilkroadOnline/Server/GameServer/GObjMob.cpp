@@ -21,6 +21,7 @@
 #include "GameServer/GObjPC.h"
 #include "GameServer/GObjPoolT.h"
 #include "GameServer/MainProcess.h"
+#include "GameServer/Manager_D6A9B4.h"
 #include "ServerCommon/ByteStream.h"
 #include "ServerCommon/InstanceRecords.h"
 #include "ServerCommon/RefDataObj.h"
@@ -513,7 +514,7 @@ BOOL CGObjMob::CanDropItem(CGObjChar* pChar, CGItem* pItem)
 int CGObjMob::DropItems(CGObjChar* pChar)
 {
     CManager_D6A9B4* pMgr = GetSingleton_D6A9B4();
-    if (Manager_D6A9B4_Sub615A60(pMgr, GetRefObjID()) == 1)
+    if (pMgr->GetEntryValue20(GetRefObjID()) == 1)
         return 0;
     if (GetMonsterClass() == MOB_CLASS_UNIQUE && pChar)
     {

@@ -1,20 +1,25 @@
 #include "GameServer/Manager_D6A9B4.h"
 
-#include <vector>
-
 // sub_6159E0
-BOOL Manager_D6A9B4_HasRefObj(CManager_D6A9B4* pMgr, DWORD dwRefObjID)
+BOOL CManager_D6A9B4::HasRefObj(DWORD dwRefObjID)
 {
-    const std::vector<const BYTE*>& entries = *(const std::vector<const BYTE*>*)pMgr;
-    for (std::vector<const BYTE*>::const_iterator it = entries.begin(); it != entries.end(); ++it)
+    for (std::vector<AI_SPAWN_ENTRY*>::iterator it = m_vecEntry.begin(); it != m_vecEntry.end();
+         ++it)
     {
-        if (*(const DWORD*)(*it + 0x10) == dwRefObjID)
+        if ((*it)->dwRefObjID == dwRefObjID)
             return TRUE;
     }
     return FALSE;
 }
 
-int Manager_D6A9B4_Sub6159E0(CManager_D6A9B4* pMgr, DWORD dwRefObjID)
+// sub_615A20
+WORD CManager_D6A9B4::GetFixedDamage(DWORD dwRefObjID)
 {
-    return Manager_D6A9B4_HasRefObj(pMgr, dwRefObjID);
+    for (std::vector<AI_SPAWN_ENTRY*>::iterator it = m_vecEntry.begin(); it != m_vecEntry.end();
+         ++it)
+    {
+        if ((*it)->dwRefObjID == dwRefObjID)
+            return (*it)->wFixedDamage;
+    }
+    return 0;
 }

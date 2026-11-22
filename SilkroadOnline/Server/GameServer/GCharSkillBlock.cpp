@@ -12,14 +12,19 @@
 #include "ServerCommon/RefDataObj.h"
 #include "ServerCommon/RefRecords.h"
 #include "ServerCommon/ReferenceData.h"
+#include "GameServer/AQCharData.h"              // GObjPC_GetGuildID
 #include "GameServer/CmdSource.h"
 #include "GameServer/FleaMarket.h"              // GObj_SendToRegion
+#include "GameServer/Formulae.h"                // g_pFormulae
 #include "GameServer/GCharAutoCommandActor.h"   // GObjChar_GetWeaponTypeID
 #include "GameServer/GameNet.h"                 // GameMsg_Alloc
 #include "GameServer/GameServerExtern.h"        // Game_FindObjectByID
 #include "GameServer/GCharAbnormalStatusMgr.h"
 #include "GameServer/GObjChar.h"
 #include "GameServer/GObjCOS.h"                 // SkillBlock_RemoveOwnerBuffs
+#include "GameServer/GObjPC.h"                  // GObjPC_GetParty
+#include "GameServer/GObjSiegeObject.h"
+#include "GameServer/GObjSiegeStruct.h"
 #include "GameServer/GSkillObject.h"
 #include "GameServer/GStorageOPPool.h"          // GObjPC_59DEB0
 #include "GameServer/SkillAction.h"             // SkillBlock_59DE00
@@ -673,4 +678,141 @@ BOOL CGCharSkillBlock::Roll(int nChance, DWORD dwFlags)
     if (nChance > 0)
         return SkillBlock_RollMap(nChance, Self(this) + 4, dwFlags);
     return 0;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Chunk 7
+
+// sub_59B220
+void CGCharSkillBlock::SendSkillResult(BYTE* pResult, const CSkillData* pSkill)
+{
+    CGObjChar* pOwner = Block_Owner((BYTE*)this);
+    CMsg* pMsg = GameMsg_Alloc(0xB0BC);
+    DWORD dwGameID = GObj_Cast(pOwner)->m_dwGameID;
+    BYTE byKind = 2;
+    pMsg->WriteBytes(&byKind, 1);
+    pMsg->WriteBytes(&dwGameID, 4);
+    pMsg->WriteBytes((const BYTE*)pSkill + 4, 4);
+    SkillResult_Write(pResult, pMsg);
+    GObj_SendToRegion(pOwner, pMsg);
+}
+
+// sub_59B2A0
+void CGCharSkillBlock::SendObjectResult(DWORD dwObjectID, BYTE* pResult)
+{
+    CMsg* pMsg = GameMsg_Alloc(0xB0BC);
+    BYTE byKind = 3;
+    pMsg->WriteBytes(&byKind, 1);
+    pMsg->WriteBytes(&dwObjectID, 4);
+    SkillResult_Write(pResult, pMsg);
+    GObj_SendToRegion(Block_Owner((BYTE*)this), pMsg);
+}
+
+// sub_5A09F0: the percent amounts are read through the skill's pointer again (as the original).
+INT_PTR CGCharSkillBlock::ApplyHeal(const CSkillData* pSkill, CGObjChar* pChar, BYTE* pHeal)
+{
+    CGObjChar* pOwner = Block_Owner((BYTE*)this);
+    const DWORD* pdwHeal = SkillData_Ptr(pSkill, SKILLPTR_heal);
+    int nHP = (int)pdwHeal[0];
+    int nMP = (int)pdwHeal[2];
+    if (pdwHeal[1])
+    {
+        nHP = (int)((double)pOwner->GetMaxHP()
+                    * ((double)SkillData_Ptr(pSkill, SKILLPTR_heal)[1] / 100.0));
+    }
+    if (SkillData_Ptr(pSkill, SKILLPTR_heal)[3])
+    {
+        DWORD dwMP = SkillData_Ptr(pSkill, SKILLPTR_heal)[3] * (DWORD)pOwner->GetMaxMP();
+        nMP = (int)((double)dwMP / 100.0);
+    }
+    int nTotalHP = (int)((pOwner->m_Param.GetValue(170) / 100.0 + 1.0) * (double)nHP);
+    int nTotalMP = (int)((pOwner->m_Param.GetValue(171) / 100.0 + 1.0) * (double)nMP);
+    if (SkillData_Ptr(pSkill, SKILLPTR_mwhh))
+    {
+        if (!g_pFormulae)
+            BSAssertFail();
+        nTotalHP += g_pFormulae->CalcWeaponMagValue(pChar, *SkillData_Ptr(pSkill, SKILLPTR_mwhh));
+    }
+    if (SkillData_Ptr(pSkill, SKILLPTR_mwmh))
+    {
+        if (!g_pFormulae)
+            BSAssertFail();
+        nTotalMP += g_pFormulae->CalcWeaponMagValue(pChar, *SkillData_Ptr(pSkill, SKILLPTR_mwmh));
+    }
+    if (pHeal)
+    {
+        *(int*)(pHeal + 0x0C) = nTotalHP;
+        *(int*)(pHeal + 0x10) = nTotalMP;
+        return (INT_PTR)pHeal;
+    }
+    pOwner->Recover(nTotalHP, nTotalMP, 0x40);
+    INT_PTR nResult = GObj_Cast(pChar)->IsPC();
+    if (nResult)
+        return OnHeal(pChar, pSkill, nTotalMP + nTotalHP);
+    return nResult;
+}
+
+// sub_5A1AD0: the slot 10 / slot 11 results are not used.
+int CGCharSkillBlock::IsAttackableTarget(CGObjChar* pChar)
+{
+    CGObjChar* pOwner = Block_Owner((BYTE*)this);
+    if (!pOwner->IsEnemy((int)(DWORD_PTR)pChar, 0))
+        return 0;
+    DWORD dwOut = 0;
+    int nResult;
+    if (GObj_Cast(pOwner)->IsPC())
+    {
+        nResult = pOwner->CheckAttackable((int)(DWORD_PTR)pChar, 3, (int)(DWORD_PTR)&dwOut);
+    }
+    else
+    {
+        GObj_Cast(pOwner)->IsMonster();
+        nResult = pOwner->CheckAttackable((int)(DWORD_PTR)pChar, 1, (int)(DWORD_PTR)&dwOut);
+    }
+    if (nResult)
+    {
+        if (GObj_Cast(pChar)->IsPC())
+        {
+            if (pChar->IsRiding())
+                return 0;
+        }
+        else
+        {
+            GObj_Cast(pChar)->IsCOS();
+        }
+    }
+    return nResult;
+}
+
+// sub_5A1B70: the party pointers (+0x1CB8) are tested before the IDs are compared.
+BOOL CGCharSkillBlock::IsPartyMember(CGObjChar* pChar)
+{
+    CGObjChar* pOwner = Block_Owner((BYTE*)this);
+    if (!GObj_Cast(pOwner)->IsPC())
+        return FALSE;
+    // BUG(GS-1331): pChar need not be a player; its +0x1CB8 is read as a party all the same.
+    if (!GObjPC_GetParty(pOwner) || !GObjPC_GetParty(pChar))
+        return FALSE;
+    DWORD dwPartyID = GObjPC_GetPartyID(GObj_Cast(pOwner));
+    return dwPartyID == GObjPC_GetPartyID(GObj_Cast(pChar));
+}
+
+// sub_5A1BB0
+BOOL CGCharSkillBlock::IsOwnGuildSiegeObject(CGObjChar* pChar)
+{
+    CGObjChar* pOwner = Block_Owner((BYTE*)this);
+    DWORD dwGuildID;
+    if (GObj_Cast(pOwner)->IsSiegeObjectType2())
+    {
+        dwGuildID = ((CGObjSiegeObject*)pOwner)->GetOwnerGuildID();
+    }
+    else
+    {
+        if (!GObj_Cast(pOwner)->IsSiegeStructType4())
+            return FALSE;
+        dwGuildID = ((CGObjSiegeStruct*)pOwner)->GetOwnerGuildID();
+    }
+    if (dwGuildID && dwGuildID == GObjPC_GetGuildID((CGObjPC*)pChar))
+        return TRUE;
+    return FALSE;
 }

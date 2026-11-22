@@ -15,6 +15,7 @@
 #include "GameServer/GObjPC_Calls.h"
 #include "GameServer/GCharAutoCommandActor.h"
 #include "GameServer/GSkillObject.h"
+#include "GameServer/Manager_D6A9B4.h"
 #include "GameServer/ObjRelation.h"
 #include "GameServer/SkillGlobal.h"
 
@@ -96,10 +97,10 @@ void SkillAction_SummonTick(CGObjChar* pChar, CSkillAction* pAction)
     if (pTargetObj->IsMonster())
     {
         DWORD dwRefObjID = pTargetObj->GetRefObjID();
-        if (Manager_D6A9B4_Sub6159E0(GetSingleton_D6A9B4(), dwRefObjID) == 1)
+        if (GetSingleton_D6A9B4()->HasRefObj(dwRefObjID) == 1)
         {
             dwRefObjID = pTargetObj->GetRefObjID();
-            dwDamage = (WORD)Manager_D6A9B4_Sub615A20(GetSingleton_D6A9B4(), dwRefObjID);
+            dwDamage = GetSingleton_D6A9B4()->GetFixedDamage(dwRefObjID);
         }
     }
     pTargetObj->GetCurHP();

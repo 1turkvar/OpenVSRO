@@ -97,13 +97,8 @@ void SkillBlock_59DC00(BYTE* pBlock, DWORD dwValue, int nFlag);
 void SkillBlock_59E3C0(BYTE* pBlock, CSkillAction* pAction);
 void SkillBlock_59E350(BYTE* pBlock, CSkillAction* pAction);
 
-// ---------------------------------------------------------------------------------------------
-// Provided by GS81: the manager 0xD6A9B4 (GetSingleton_D6A9B4, GameExtern.h). sub_6159E0
-// (Manager_D6A9B4.cpp; manager in ecx, RefObjID in edx): 1 for a monster with a fixed damage; sub_615A20 (manager in
-// ecx, RefObjID in esi): that damage.
-class CManager_D6A9B4;
-int Manager_D6A9B4_Sub6159E0(CManager_D6A9B4* pMgr, DWORD dwRefObjID);
-int Manager_D6A9B4_Sub615A20(CManager_D6A9B4* pMgr, DWORD dwRefObjID);
+// The manager 0xD6A9B4 (GetSingleton_D6A9B4, GameExtern.h): CManager_D6A9B4::HasRefObj /
+// GetFixedDamage (sub_6159E0 / sub_615A20, Manager_D6A9B4.h), the monsters with a fixed damage.
 
 // sub_5862E0 (first in eax, action in ebx, character in edi; 'tel2', 'tel3' pushed): the
 // destination of a moving attack ('tele' / 'tel2' / 'tel3'); 1 and the place in the parameter
@@ -123,7 +118,6 @@ void SkillBlock_59E8F0(BYTE* pBlock, WORD wState, BYTE* pTargetBlock, BYTE* pPar
 // sub_5AA270: a place block (+6 region, +8 .. +10 the integer position) from its pool.
 BYTE* SkillPlace_New();
 // sub_64C700 (the cool times of a player at +0x1F40 in ecx, skill in edx): the reuse delay
-// starts.
-void GObjPC_StartCoolTime(BYTE* pCoolTimes, const CSkillData* pSkill);
+// starts; PC_BLOCK_1F40::StartSkillCoolTime (CoolTime.h).
 // sub_5AA2D0: a flight block (+8 the start tick, +0xC the flight time) from its pool.
 BYTE* SkillFlight_New();

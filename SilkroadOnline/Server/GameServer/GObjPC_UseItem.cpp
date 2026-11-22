@@ -28,12 +28,7 @@ BOOL __stdcall QuestManager_RaiseUseItemEvent(Quest::CQuestManager* pMgr, CGObjP
 // Provided by GS90: DB_AddFlagEventParticipant (0x6480E0, player in esi; the flag world manager
 // the caller fetches before is not used): exec _AddFlagEventParticipant of the player.
 BOOL FlagWorldManager_AddEventParticipant(CFlagWorldManager* pMgr, CGObjPC* pPC);
-// Provided by GS90: the cool times of the block +0x1F40: sub_64C040 (CoolTimeID in eax, block
-// and RefObjID pushed) TRUE when every cool time group of the ID is over; sub_64C320 (block in
-// ecx) starts the cool time of the item.
-BOOL Block1F40_IsCoolTimeOver(int nCoolTimeID, PC_BLOCK_1F40* pBlock, DWORD dwRefObjID);
-void Block1F40_StartCoolTime(PC_BLOCK_1F40* pBlock, DWORD dwRefObjID, int nCoolTimeID,
-                             int nCoolTime, __int64 nSerial);
+// The cool times of the block +0x1F40 (sub_64C040, sub_64C320): PC_BLOCK_1F40 (CoolTime.h).
 
 namespace
 {
@@ -201,7 +196,7 @@ void GObjPC_OnUseItemReq(CGObjPC* pPC, CMsg* pMsg)
     }
     const RefObjItem* pRef = static_cast<const RefObjItem*>(GItem_GetRecord(pItem)->m_pRefObj);
     if ((DWORD)pRef->CoolTime > 0 &&
-        !Block1F40_IsCoolTimeOver(pRef->CoolTimeID, &pPC->m_Block1F40, pItem->GetRefObjID()))
+        !pPC->m_Block1F40.IsCoolTimeOver(pRef->CoolTimeID, pItem->GetRefObjID()))
     {
         SendUseItemError(pPC, pMsg, USE_ITEM_ERR_COOL_TIME);
         return;
@@ -312,6 +307,5 @@ void GObjPC_OnUseItemReq(CGObjPC* pPC, CMsg* pMsg)
     pRegion->WriteBytes(&dwRefObjID, 4);
     GObj_SendToRegion(pPC, pRegion);
     if ((DWORD)pRef->CoolTime > 0)
-        Block1F40_StartCoolTime(&pPC->m_Block1F40, dwRefObjID, pRef->CoolTimeID, pRef->CoolTime,
-                                nSerial);
+        pPC->m_Block1F40.StartItemCoolTime(dwRefObjID, pRef->CoolTimeID, pRef->CoolTime, nSerial);
 }

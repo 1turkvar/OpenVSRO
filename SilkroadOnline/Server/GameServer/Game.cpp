@@ -14,6 +14,7 @@
 #include "GameServer/GameExtern.h"
 #include "GameServer/GObjExtern.h"
 #include "GameServer/MainProcess.h"
+#include "GameServer/Manager_D6A9B4.h"
 
 // 0xD6A8E8
 CGame* g_pGame = NULL;
@@ -754,7 +755,7 @@ BOOL CGame::Initialize()
     m_nFPS = 30;
     if (!g_pManager_D6A9B4)
         BSAssertFail();
-    Manager_D6A9B4_Initialize(g_pManager_D6A9B4);
+    g_pManager_D6A9B4->Initialize();
 
     if (!m_GObjFactory.Create())
     {

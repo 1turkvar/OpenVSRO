@@ -333,7 +333,7 @@ void GObjFactory_Dump(CGObjFactory* pFactory)
         }
         DWORD dwUsed;
         DWORD dwTotal;
-        DBTable_GetRecordUsage(&dwUsed, &dwTotal, pTable);
+        pTable->GetRecordUsage(&dwUsed, &dwTotal);
         StringCchPrintfA(szText, 0x400, "%s >> GObj Count:%d, Record Usage: %d / %d",
                          strName.c_str(), pFactory->m_anCount[i], dwUsed, dwTotal);
         LogPrintf((DWORD)pFactory->m_anCount[i] != dwUsed ? 0x2000000 : 0, szText);
@@ -356,7 +356,7 @@ void GObjFactory_Dump(CGObjFactory* pFactory)
             continue;
         DWORD dwUsed;
         DWORD dwTotal;
-        DBTable_GetRecordUsage(&dwUsed, &dwTotal, pTable);
+        pTable->GetRecordUsage(&dwUsed, &dwTotal);
         StringCchPrintfA(szText, 0x400, "%s >> Record Usage: %d / %d",
                          pTable->m_pInfo->m_strTable.c_str(), dwUsed, dwTotal);
         LogPrintf(0, szText);

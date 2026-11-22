@@ -61,6 +61,18 @@ void Skill_Delete(Skill::sSkill** ppSkill)
     SkillData_Delete(g_SkillPool, ppSkill);
 }
 
+// sub_5A9C40
+Skill::sDamageReturnData* SkillDamageReturnData_New()
+{
+    Skill::sDamageReturnData* pData = g_SkillDamageReturnDataPool.Alloc();
+    pData->dw08 = 0;
+    pData->dw20 = 0;
+    pData->list24.clear();
+    pData->list14.clear();
+    pData->byInUse = 1;
+    return pData;
+}
+
 // sub_5A9CC0
 Skill::sParasiteData* SkillParasiteData_New()
 {
@@ -93,6 +105,17 @@ Skill::sLinkSkillData* SkillLinkData_New()
     return pData;
 }
 
+// sub_5A9DF0
+BYTE* SkillHealData_New()
+{
+    Skill::sHealData* pData = g_SkillHealDataPool.Alloc();
+    pData->dw08 = 0;
+    pData->nHP = 0;
+    pData->nMP = 0;
+    pData->byInUse = 1;
+    return (BYTE*)pData;
+}
+
 // sub_5A9E60
 CSkillAction* SkillAction_New()
 {
@@ -115,6 +138,23 @@ void SkillAction_Delete(CSkillAction** ppAction)
         g_SkillActorPool.Free((Skill::sSkillActor*)*ppAction);
     }
     *ppAction = NULL;
+}
+
+// sub_5A9F20
+Skill::sTargetHitResult* SkillTargetHitResult_New()
+{
+    Skill::sTargetHitResult* pData = g_SkillTargetHitResultPool.Alloc();
+    pData->by05 = 0;
+    pData->dw38 = 0;
+    pData->dw3C = 0;
+    pData->dw24 = 0;
+    pData->dw40 = 0;
+    pData->dw70 = 0;
+    pData->dw74 = 0;
+    pData->dw78 = 0;
+    pData->dw1C = 0;
+    pData->byInUse = 1;
+    return pData;
 }
 
 // sub_5AA0B0
