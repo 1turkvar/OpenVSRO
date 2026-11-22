@@ -4,18 +4,19 @@
 #include <stdlib.h>
 
 #include "GameServer/GObj.h"
+#include "GameServer/QuestScriptData.h"
 
 // sub_86BA00
 int LuaSetRealTime(lua_State* L)
 {
-    QuestScriptData_Flags() |= 0x100000;
+    g_pQuestScriptData->m_Block.m_dwFlags |= 0x100000;
     return 0;
 }
 
 // sub_86CCB0
 int LuaTerminateQuestMenu(lua_State* L)
 {
-    QuestScriptData_Player()->TerminateMenu();
+    g_pQuestScriptData->m_Block.m_pPlayer->TerminateMenu();
     return 0;
 }
 

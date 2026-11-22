@@ -7,6 +7,7 @@
 #include "GameServer/EventArg.h"
 #include "GameServer/GameExtern.h"
 #include "GameServer/QuestGameServer.h"
+#include "GameServer/QuestScriptData.h"
 
 // ---------------------------------------------------------------------------------------------
 // Defined elsewhere
@@ -17,10 +18,6 @@ extern CEventHandlers* g_pGlobalEventHandlers;
 // ---------------------------------------------------------------------------------------------
 // Provided by GS162 / GS189 / GS203: the quest scripts.
 
-// 0xC826F4: the quest script data (sub_92CD90, 0x3804 bytes): +0x37B4 the count of the quest
-// list, +0x37B8 the code names of the quest list (std::vector<std::string>).
-class CQuestScriptData;
-extern CQuestScriptData* g_pQuestScriptData;
 // sub_870590 (__cdecl): the quest script data back to its start values.
 int QuestScriptData_Reset();
 // sub_869B60 (__cdecl): every *.sct file of ./Script/VIETNAM/ loaded into the script state.
@@ -33,17 +30,6 @@ BYTE QuestScripts_Initialize();
 
 namespace
 {
-
-// The quest list of the script data (see g_pQuestScriptData).
-inline int QuestScriptData_GetListCount()
-{
-    return *(const int*)((const BYTE*)g_pQuestScriptData + 0x37B4);
-}
-
-inline std::vector<std::string>& QuestScriptData_GetList()
-{
-    return *(std::vector<std::string>*)((BYTE*)g_pQuestScriptData + 0x37B8);
-}
 
 // What push_back leaves in eax when it does not grow the vector: the new end. A push_back that
 // reallocates leaves the result of its insert helper instead (library internals).
@@ -414,11 +400,11 @@ int QuestManager_ResetScripts(Quest::CQuestManager* pMgr)
     QuestScriptData_Reset();
     QuestScript_LoadFiles();
     ScriptState_DoString(&g_pScriptState, "QUEST_LIST()");
-    int nCount = QuestScriptData_GetListCount();
+    int nCount = g_pQuestScriptData->m_ListB.m_nCount;
     for (int i = 0; i < nCount; ++i)
     {
         const BYTE* pRow = QuestManager_FindQuestByCodeName(
-            QuestScriptData_GetList().at(i).c_str(), pMgr);
+            g_pQuestScriptData->m_ListB.m_vecName.at(i).c_str(), pMgr);
         if (!pRow)
             continue;
         const RefQuest* pRef = (const RefQuest*)pRow;

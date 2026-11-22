@@ -516,3 +516,5 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [GS-1951](GS-1951.md) | SR_GameServer navigation | minor | The "_r<degrees>" suffix parser of object names reads the byte before the string |
 | [GS-1970](GS-1970.md) | SR_GameServer navigation | wrong | The navmesh builder's triangle corner match joins all nine corner tests with "and" and only matches six equal values |
 | [GS-1971](GS-1971.md) | SR_GameServer navigation | crash | The map loader's direction lookup loops for ever when the direction is not in its table (BYTE index against 256) |
+| [GS-2010](GS-2010.md) | SR_GameServer quest scripts | minor | The script data constructor zero-fills its block after constructing its string, vectors and map (map head node leaked and NULL) |
+| [GS-2011](GS-2011.md) | SR_GameServer events | minor | The event reward destructor deletes its items only when the item map is empty, so loaded reward items leak |

@@ -8,6 +8,7 @@
 
 #include "GameServer/GameSingleton.h"
 #include "GameServer/GameServerExtern.h"        // g_pQuestManager
+#include "GameServer/QuestBase.h"
 
 class CGObj;
 class CGObjChar;
@@ -18,36 +19,6 @@ struct RefQuest;
 // QuestManager.cpp: Quest::CQuestManager (0x57FC50 .. 0x5813C0), the quest and event objects
 // of the quest scripts by ID and the quest references by code name, the event raises of the
 // game into them, and the handler the scripts register (Quest::CGameServer slot 33).
-
-// ---------------------------------------------------------------------------------------------
-// Provided by GS162 (0x871B80 ..): CQuestBase (vftable 0xB2A7FC, 20 slots), the quest / event
-// object of a script. Only the slots this part calls, in vtable order; the bodies belong to the
-// owning part (declared pure here).
-class CQuestBase
-{
-public:
-    virtual int Slot00() = 0;                                               // 0
-    // 1: TRUE when the object takes the raise (item use: player, item).
-    virtual int CheckRaise(DWORD dwArg1, DWORD dwArg2) = 0;                 // 1
-    // 2: the event raise (pushed arguments, then the kind in ebx and the player in edi of the
-    // quest manager).
-    virtual int RaiseEvent(DWORD dwArg1, DWORD dwArg2, DWORD dwKind, DWORD dwPlayer) = 0; // 2
-    // 3: the object was accepted by the player.
-    virtual int OnAccepted(CGObjPC* pPC) = 0;                               // 3
-    virtual int Slot04() = 0;                                               // 4
-    virtual const char* GetName() = 0;                                      // 5
-    virtual DWORD GetID() = 0;                                              // 6
-    virtual int IsAutoQuest() = 0;                                          // 7
-    virtual int GetMinLevel() = 0;                                          // 8
-    virtual BYTE IsEvent() = 0;                                             // 9
-    virtual BYTE Slot10() = 0;                                              // 10
-    virtual BYTE Slot11() = 0;                                              // 11
-    // 12: 1 for an event every kill / pick is shared for (g_vecGlobalEventID).
-    virtual BYTE IsGlobalEvent() = 0;                                       // 12
-    // 13 / 14: the script data of the quest was reloaded (ID, code name).
-    virtual void OnScriptReset13(DWORD dwID, const char* pszCodeName) = 0;  // 13
-    virtual void OnScriptReset14(DWORD dwID, const char* pszCodeName) = 0;  // 14
-};
 
 // Provided by GS162: the 4-byte member +04 of the quest manager (its constructor sub_869AE0
 // binds the script state 0xD23718 and creates the quest script data 0xC826F4; no destructor).
