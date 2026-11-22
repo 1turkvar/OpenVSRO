@@ -152,6 +152,10 @@ public:
     // the scope (CompareStringA, system locale, case-sensitive) go into the map by CodeName128.
     // 1; another scope is asserted and 0.
     static int LoadVariables(DWORD dwOwnerID, GameTriggerVariableMap* pMap, LPCSTR pszScope);
+    // sub_67E4C0 (map in eax, name in edi; CGameWorld::FindTriggerVariable,
+    // CGameWorldLayer::FindTriggerVariable, CGameTrigger::FindVariable): the variable of the
+    // name, NULL without one.
+    static CGameTriggerVariable* Find(GameTriggerVariableMap* pMap, const std::string& strName);
 
 public:
     BYTE            m_bInUse;       // +04
@@ -205,6 +209,9 @@ public:
     // type gets slot 3 with the type and the argument (rewound: m_dwPos 0); a NULL entry is
     // asserted. eax: the iterator's leftover (the callers ignore it).
     static void FireEvents(GameTriggerEventMap* pMap, const DWORD* pdwType, CGameEventArg* pArg);
+    // sub_67EAF0 (trigger in eax, name in edi; CGameWorldLayer::FindTriggerVariable): the
+    // variable of scope "Trigger" of the name, NULL without one.
+    CGameTriggerVariable* FindVariable(const std::string& strName);         // 0x67EAF0
 
 public:
     GameTriggerEventMap*            m_pEventMap;        // +004 the layer's event map

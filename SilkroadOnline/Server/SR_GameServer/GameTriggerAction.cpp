@@ -208,6 +208,22 @@ int CGameTrigger::Init(const RefTrigger* pRef, DWORD dwWorldLayer)
     return 1;
 }
 
+// sub_67E4C0 (the checked iterator's throws cannot happen).
+CGameTriggerVariable* CGameTriggerVariable::Find(GameTriggerVariableMap* pMap,
+                                                 const std::string& strName)
+{
+    GameTriggerVariableMap::iterator it = pMap->find(strName);
+    if (it == pMap->end())
+        return NULL;
+    return it->second;
+}
+
+// sub_67EAF0
+CGameTriggerVariable* CGameTrigger::FindVariable(const std::string& strName)
+{
+    return CGameTriggerVariable::Find(&m_mapVariable, strName);
+}
+
 // sub_67E510
 int CGameTrigger::ClearEventMap(GameTriggerEventMap* pMap)
 {

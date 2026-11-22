@@ -19,6 +19,10 @@
 
 struct RefTeleportLinkedEvent;
 
+class CGameTrigger;
+
+class CGameTriggerVariable;
+
 // ---------------------------------------------------------------------------------------------
 // CGameWorldLayer (0xF4 bytes; ctor sub_5F26C0, dtor sub_5F2820, pooled: s_Pool)
 
@@ -53,6 +57,13 @@ public:
     // sub_5F2A40 (__stdcall layer; the shard manager's 0xBC10 / 0x3C15): one event zone object
     // per zone of every region of the layer's world (each asserted). The callers ignore eax.
     void CreateEventZoneObjects();
+    // sub_5F3220 (__stdcall layer; CGameWorld::FindTriggerVariable for "Layer" / "Trigger"): a
+    // scope other than "Layer" answers the layer's variable of the name (m_mapTriggerVariable);
+    // "Layer" answers the variable of the trigger dwTriggerID (NULL without the trigger). See
+    // BUG(GS-2170). "Trigger" can only reach the first branch; the assert of the second test
+    // is dead.
+    CGameTriggerVariable* FindTriggerVariable(const std::string* pName,
+                                              const std::string* pScope, DWORD dwTriggerID);
 
     WORD GetLayerID() const { return m_wLayerID; }
     GObjUserMap* GetUsers() { return &m_mapUser; }
@@ -74,7 +85,7 @@ public:
     sGameWorldCreateParam           m_Param;            // +78
     CTriggeredActorMgr              m_ActorMgr;         // +A4 (ctor sub_63ED10, dtor sub_63EE20)
     GameTriggerEventMap             m_mapTriggerEvent;  // +D0 the events of the triggers by type
-    BYTE                            m_abDC[0x0C];       // +DC map, the triggers (sub_5F2530,
+    std::map<DWORD, CGameTrigger*>  m_mapTrigger;       // +DC the triggers by ID (sub_5F2530,
                                                         //     sub_67EBD0; chunk 96)
     GameTriggerVariableMap          m_mapTriggerVariable;// +E8 the trigger variables ("Layer")
 

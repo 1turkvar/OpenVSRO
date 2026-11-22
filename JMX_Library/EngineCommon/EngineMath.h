@@ -89,6 +89,24 @@ struct Plane
 
 C_ASSERT(sizeof(Plane) == 0x10);
 
+// A point / a segment of the X-Z plane of the navigation mesh (the 2D edge an edge of the mesh
+// caches, sub_9C00C0: x / z of its two corners).
+struct Point2D
+{
+    float   x;              // +0
+    float   z;              // +4
+};
+
+C_ASSERT(sizeof(Point2D) == 0x08);
+
+struct Line2D
+{
+    Point2D p0;             // +0
+    Point2D p1;             // +8
+};
+
+C_ASSERT(sizeof(Line2D) == 0x10);
+
 // A triangle of a navigation mesh (0x40; sub_9BF8F0 reads floats 0 .. 8 the corners, 9 .. 11 the
 // normal, 12 .. 15 the plane).
 struct NavTriangle
@@ -137,6 +155,10 @@ Matrix44* Matrix44_RotationY(Matrix44* pOut, float fAngle);
 // crosses the plane; 0 when both ends are on the same side (or one is on it).
 int Plane_IntersectSegment(const Plane* pPlane, const Vector3* pEnd, const Vector3* pStart,
                            Vector3* pOut);
+// sub_9BFCC0 (pA in eax, pOut in edx, pB in ecx): the crossing of the two lines; pOut (when
+// given) gets the point on pB. 0 for collinear lines, 5 for parallel ones, else by the
+// parameters (t on pB, s on pA, both in 0 .. 1): 2 both inside, 3 only s, 4 only t, 1 none.
+int Line2D_Intersect(const Line2D* pA, Point2D* pOut, const Line2D* pB);
 
 // ---------------------------------------------------------------------------------------------
 // Region coordinates. A region ID keeps the X index in the low byte and the Z index in the high

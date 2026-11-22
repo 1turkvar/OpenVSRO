@@ -67,6 +67,18 @@ public:
         return 1;
     }
 
+    // sub_5ED220 (pool in eax; CGameAI::AllocTactics, a copy in the GameWorld.obj range): the
+    // first free object goes to the used map by its ID; NULL when none is free.
+    T* Alloc()
+    {
+        if (m_listFree.empty())
+            return NULL;
+        T* pObj = m_listFree.front();
+        m_listFree.erase(m_listFree.begin());
+        m_mapUsed.insert(typename UsedMap::value_type(pObj->GetID(), pObj));
+        return pObj;
+    }
+
     // sub_54D770 (pool in eax; object pushed): the object in use with the object's ID is free
     // again. FALSE (asserted) when no object of the ID is in use.
     BYTE Free(T* pObj)

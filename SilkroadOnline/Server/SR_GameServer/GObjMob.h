@@ -164,7 +164,8 @@ public:
     CGObjMob*           m_pLinkedMob;           // +1D18
     BYTE                m_byLinkType;           // +1D1C MOB_LINK_*
     BYTE                m_pad1D1D[3];           // +1D1D
-    DWORD               m_dw1D20;               // +1D20 0 after slot 0
+    DWORD               m_dw1D20;               // +1D20 0 after slot 0; the hive ID of the
+                                                //       nest (CGameWorld::SpawnObject)
     DWORD               m_dw1D24;               // +1D24
 
     // The pool of the monsters (0xCD34E0; dynamic initializer sub_4C27D0, exit destructor

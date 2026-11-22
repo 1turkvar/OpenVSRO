@@ -138,6 +138,47 @@ int Plane_IntersectSegment(const Plane* pPlane, const Vector3* pEnd, const Vecto
     return 1;
 }
 
+// The x87 code keeps the products in extended precision; the quotients and differences are
+// stored as floats like the binary's stack temporaries.
+int Line2D_Intersect(const Line2D* pA, Point2D* pOut, const Line2D* pB)
+{
+    float fBZ0 = pB->p0.z - pA->p0.z;
+    float fAX = pA->p1.x - pA->p0.x;
+    float fBX0 = pB->p0.x - pA->p0.x;
+    float fAZ = pA->p1.z - pA->p0.z;
+    float fBX = pB->p1.x - pB->p0.x;
+    float fBZ = pB->p1.z - pB->p0.z;
+    float fNum = fAX * fBZ0 - fAZ * fBX0;
+    float fDen = fAZ * fBX - fAX * fBZ;
+    if (fDen == 0.0)
+        return (0.0 == fNum) ? 0 : 5;
+    float fT = fNum / fDen;
+    float fS = (fBZ0 * fBX - fBX0 * fBZ) / fDen;
+    if (pOut)
+    {
+        pOut->x = fBX * fT + pB->p0.x;
+        pOut->z = fBZ * fT + pB->p0.z;
+    }
+    // The tests in the binary's order (a NaN parameter counts as inside for t, outside for s).
+    if (!(fT < 0.0 || fT > 1.0))
+    {
+        if (fS >= 0.0)
+        {
+            if (fS <= 1.0)
+                return 2;
+            if (fS >= 0.0 && fS <= 1.0)
+                return 3;
+        }
+    }
+    else if (fS >= 0.0 && fS <= 1.0)
+    {
+        return 3;
+    }
+    if (fT < 0.0 || 1.0 < fT)
+        return 1;
+    return 4;
+}
+
 bool NavTriangle::IntersectSegment(Vector3* pOut, const Vector3* pEnd, const Vector3* pStart) const
 {
     if (!Plane_IntersectSegment(&this->plane, pEnd, pStart, pOut))

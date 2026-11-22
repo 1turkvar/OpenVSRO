@@ -86,6 +86,16 @@ struct RefDropClassEntry
     // Former free functions (R4b, RefDropClassEntry placeholders): the address of each body,
     // "rewrite helper" where the original has no function of its own.
     void AddItem(const RefDropItemAssign& assign);          // 0x51DE70
+
+    // The game server's sub_72E140 (entry in eax; ServerCommon\RefItemDrop.cpp): the weighted
+    // draw, rand() % dwCount, the first entry of mapProb with a running total not below it (the
+    // last one when the draw is above every total). NULL without a total or entries.
+    const RefDropItemAssign* PickItem() const;              // 0x72E140
+    // The game server's sub_7242E0 (class index in eax, list in esi; RefItemDrop.cpp; the
+    // alchemy material lists of CMakeStuff_ResolveEquip::CalcResult): PickItem of entry
+    // nClass of the list; NULL for an index outside the list or an entry without items.
+    static const RefDropItemAssign* PickFromList(const std::vector<RefDropClassEntry>& vecEntry,
+                                                 int nClass);       // 0x7242E0
 };
 
 C_ASSERT(sizeof(RefDropClassEntry) == 0x1C);

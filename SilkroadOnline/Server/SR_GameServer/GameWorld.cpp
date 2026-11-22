@@ -24,6 +24,18 @@
 #include "SR_GameServer/EventArg.h"
 #include "SR_GameServer/BoxOffice.h"
 #include "SR_GameServer/GObjExtern.h"          // GameReferenceData_GetLevelData
+#include "BSLib/DB/Database.h"                   // CDBTable::FreeRecord
+#include "ServerCommon/PoolObject.h"
+#include "ServerCommon/RefDataMisc.h"            // RefTID_Is_1_2_4 / 1_2_5
+#include "ServerCommon/ReferenceData.h"
+#include "ServerCommon/ShardDB.h"                // GetSingleton_CShardDB
+#include "SR_GameServer/AgentMsg.h"
+#include "SR_GameServer/AINest.h"                // AI::NestSpawnKind_GetFactor
+#include "SR_GameServer/GameAI.h"
+#include "SR_GameServer/GameTime.h"              // CharData
+#include "SR_GameServer/GameTriggerAction.h"     // CGameTriggerVariable
+#include "SR_GameServer/GObjMob.h"
+#include "SR_GameServer/MainProcess.h"           // CMainProcess::SendToShardManager
 
 // sub_5ECFB0
 BOOL CWicket::IsOnThisServer() const
@@ -92,4 +104,671 @@ void CGameWorld::GiveExpToAllianceMembers(WORD wLayerID, DWORD dwAllianceID,
         return;
     }
     GameWorld_GiveExpToMembers(pLayer, TRUE, dwAllianceID, nMultiplier);
+}
+
+// ---------------------------------------------------------------------------------------------
+// CGameWorld slots (chunk 49)
+
+namespace
+{
+
+// 0xD01318: the agent message of the world sends (slots 24, 25, 33 .. 35).
+CAgentMsg s_WorldAgentMsg;
+
+enum GAMEWORLD_SEND_FILTER
+{
+    SEND_ALL        = 0,
+    SEND_ALLIANCE   = 1,    // CGObjPC::GetAllianceID
+    SEND_GUILD      = 2,    // CGObjPC::GetGuildID
+};
+
+// The players of the layer (the filter's ID matching) go to s_WorldAgentMsg; the count. A
+// player without a client context is logged with pszLog.
+int GameWorld_AddLayerClients(CGameWorldLayer* pLayer, int nFilter, DWORD dwID,
+                              const char* pszLog)
+{
+    int nCount = 0;
+    GObjUserMap* pUsers = pLayer->GetUsers();
+    for (GObjUserMap::iterator it = pUsers->begin(); it != pUsers->end(); ++it)
+    {
+        CGObj* pObj = it->second;
+        if (!pObj || !pObj->IsPC())
+            continue;
+        CGObjPC* pPC = static_cast<CGObjPC*>(pObj);
+        if (nFilter == SEND_ALLIANCE && pPC->GetAllianceID() != dwID)
+            continue;
+        if (nFilter == SEND_GUILD && pPC->GetGuildID() != dwID)
+            continue;
+        if (pPC->GetClientContext())
+        {
+            s_WorldAgentMsg.AddTargetClient(pPC->GetClientContext());
+            ++nCount;
+        }
+        else
+        {
+            LogPrintf(0x2000001, pszLog);
+        }
+    }
+    return nCount;
+}
+
+} // namespace
+
+// CGameWorld::vf01. Slots 2 and 3 are called through the vtable.
+int CGameWorld::Init(const RefGameWorld* pRef)
+{
+    m_pRef = pRef;
+    InitLayers();
+    CollectStartPositions();
+    return CGameTriggerVariable::LoadVariables(pRef->ID, &m_mapVariable, "Gameworld");
+}
+
+// CGameWorld::vf02 (the slot vector is checked before the layer is taken from the pool).
+CGameWorldLayer* CGameWorld::InitLayers()
+{
+    m_vecLayer.resize((WORD)m_pRef->WorldMaxCount + 1);                    // sub_5ED370
+    CGameWorldLayer*& rLayer0 = m_vecLayer.at(0);
+    rLayer0 = PoolObject_Alloc<CGameWorldLayer>();                          // sub_5F2640
+    return rLayer0;
+}
+
+// CGameWorld::vf03
+void CGameWorld::CollectStartPositions()
+{
+    CReferenceData* pRefData = (CReferenceData*)GetSingleton_CGameReferenceData();
+    CReferenceData::RefInstanceWorldStartPosVector& vecPos =
+        pRefData->m_vecInstanceWorldStartPos;
+    for (CReferenceData::RefInstanceWorldStartPosVector::iterator it = vecPos.begin();
+         it != vecPos.end(); ++it)
+    {
+        if ((*it)->WorldID == m_pRef->ID)
+            m_vecStartPos.push_back(*it);                                   // sub_5ED100
+    }
+}
+
+// CGameWorld::vf04. Slot 0 is freed through its slot pointer (the slot becomes NULL); the
+// other layers through a copy (their slots keep the pointer until the vector is emptied).
+int CGameWorld::Release()
+{
+    if (m_pRef)
+    {
+        PoolObject_FreePtr(m_vecLayer.at(0));                               // sub_5F2650
+        WORD wCount = (WORD)m_vecLayer.size();
+        for (int i = 1; i < (int)wCount; ++i)
+        {
+            CGameWorldLayer* pLayer = m_vecLayer.at(i);
+            PoolObject_FreePtr(pLayer);
+        }
+        m_vecLayer.erase(m_vecLayer.begin(), m_vecLayer.end());             // sub_5ED430
+    }
+    for (LayerList::iterator it = m_listLayer.begin(); it != m_listLayer.end(); ++it)
+    {
+        CGameWorldLayer* pLayer = *it;
+        PoolObject_FreePtr(pLayer);
+    }
+    m_listLayer.clear();
+    if (m_pController)
+    {
+        WorldContextController_Delete(m_pController);
+        m_pController = NULL;
+    }
+    m_pWorldMap = NULL;
+    m_pRef = NULL;
+    return 0;
+}
+
+// CGameWorld::vf05. The count is taken once.
+void CGameWorld::ResetLayers()
+{
+    WORD wCount = (WORD)m_vecLayer.size();
+    for (int i = 1; i < (int)wCount; ++i)
+    {
+        CGameWorldLayer* pLayer = m_vecLayer.at(i);
+        if (!pLayer)
+            continue;
+        pLayer->ResetForPool();
+        m_listLayer.push_back(pLayer);                                      // sub_5EDB40
+        m_vecLayer.at(i) = NULL;
+    }
+}
+
+// CGameWorld::vf06. The spawn kind is narrowed by the level of the reference (below 40 only
+// some kinds stay; up to level 10 kind 4 becomes 1).
+void* CGameWorld::SpawnObject(DWORD dwWorldRegion, int nOwner, const BYTE* pRefObj, int nArg6,
+                              int nAI, GOBJ_PLACE* pPlace, float fAngle, DWORD dwFlags,
+                              int nArg11, float f3)
+{
+    const RefObjChar* pRef = (const RefObjChar*)pRefObj;
+    CGObj* pOwner = (CGObj*)(DWORD_PTR)nOwner;
+    const int* pNestKey = (const int*)(DWORD_PTR)nArg6;
+    RefTacticsRow* pTacticsRef = (RefTacticsRow*)(DWORD_PTR)nAI;
+    CharData* pData = (CharData*)(DWORD_PTR)nArg11;
+    if (!pPlace->dw00 || !pRef)
+    {
+        BSAssertFail();
+        return NULL;
+    }
+    BYTE byKind = (BYTE)dwFlags;
+    BYTE byLevel = pRef->Lvl;
+    if (byLevel <= 10 && (byKind & 0x0F) == 4)
+        byKind = (BYTE)((byKind & 0xF1) | 1);
+    // The cases fall through like the binary's jump table.
+    switch (byLevel / 10)
+    {
+    case 0:
+        byKind &= 0x0F;
+        // fall through
+    case 1:
+        if (byKind & 0x0F)
+            byKind &= 0x0F;
+        // fall through
+    case 2:
+        if ((byKind & 0x0F) && (byKind & 0x0F) != 1)
+            byKind &= 0x0F;
+        // fall through
+    case 3:
+        if ((byKind & 0x0F) && (byKind & 0x0F) != 1 && (byKind & 0x0F) != 4
+            && (byKind & 0x0F) != 6)
+        {
+            byKind &= 0x0F;
+        }
+        break;
+    default:
+        break;
+    }
+    if (!pTacticsRef)
+    {
+        pTacticsRef = (RefTacticsRow*)GetSingleton_CGameAI()->FindForRef(pRef, byKind & 0x0F);
+        if (!pTacticsRef)
+        {
+            LogPrintf(0x1000000, "::SpwanNPCAt() can't find tactics!! [CodeName: %s]",
+                      pRef->CodeName128.c_str());
+            return NULL;
+        }
+    }
+
+    AI::CNest* pNest = NULL;
+    CharData localData;
+    int bLocalData = 0;
+    CDBTable* pTable = NULL;
+    CGObjChar* pObj;
+    if (RefTID_Is_1_2_5(pRef->TypeID))
+    {
+        pObj = CreateSpawnObject(dwWorldRegion, pRef, &pData, &localData, &pTable, &bLocalData);
+    }
+    else if (RefTID_Is_1_2_4(pRef->TypeID))
+    {
+        pObj = CreateSpawnObject2(dwWorldRegion, pRef, &pData, &localData, &pTable,
+                                  &bLocalData);
+    }
+    else
+    {
+        void* pConn = ShardDB_GetConnAt(GetSingleton_CShardDB(), 7);
+        if (!pData)
+        {
+            WORD wTypeID = pRef->TypeID;
+            float fFactor = 1.0f;
+            if (TypeID_Is1_2_1(&wTypeID) == 1)
+                fFactor = (float)AI::NestSpawnKind_GetFactor(&byKind);
+            CInstanceCOS* pCOS = static_cast<CInstanceCOS*>(DBTable_CreateBoundHelper(pConn));
+            localData.m_pRecord = pCOS;
+            pCOS->InitData();
+            pCOS->SetColumn(&InstanceCOSData::RefCharID, pRef->ID);
+            // The HP / MP are read as unsigned and truncated through a 64-bit integer.
+            pCOS->SetColumn(&InstanceCOSData::HP,
+                            (int)(__int64)((double)(DWORD)pRef->MaxHP * fFactor));
+            pCOS->SetColumn(&InstanceCOSData::MP,
+                            (int)(__int64)((double)(DWORD)pRef->MaxMP * fFactor));
+            pData = &localData;
+            bLocalData = 1;
+        }
+        if (pOwner)
+            pData->m_dw4C = pOwner->m_dwGameID;
+        WORD wTypeID = pRef->TypeID;
+        if (TypeID_Is1_2_1(&wTypeID))
+            pData->m_dwSummonerGameID = byKind;
+        pObj = CGObjFactory::CreateNPC(dwWorldRegion, pData->m_pRecord, NULL, pData, 1);
+    }
+
+    AI::CTactics* pTactics = NULL;
+    BOOL bOK = FALSE;
+    if (pObj)
+    {
+        pData = NULL;
+        bOK = TRUE;
+        if (pNestKey)
+        {
+            pNest = GetSingleton_CGameAI()->FindNest((WORD)dwWorldRegion, pNestKey[1],
+                                                     pNestKey[0]);
+            if (!pNest)
+            {
+                BSAssertFail();
+                bOK = FALSE;
+            }
+        }
+        if (bOK)
+        {
+            if (pObj->IsMonster() == 1 && pNestKey)
+                static_cast<CGObjMob*>(pObj)->m_dw1D20 = pNestKey[1];
+            GOBJ_PLACE place = *pPlace;                                     // sub_4115D0
+            GOBJ_PLACE place2 = *pPlace;
+            bOK = pObj->EnterWorld(dwWorldRegion, place2, place, fAngle, 1)
+                  && (pTactics = GetSingleton_CGameAI()->AllocTactics()) != NULL;
+        }
+        if (bOK)
+        {
+            if (!pTactics->Init(pObj, pTacticsRef, pNest, pPlace, f3)
+                || !pObj->SetCmdSource(pTactics))
+            {
+                pTactics->Destroy();
+                bOK = FALSE;
+            }
+        }
+        if (bOK)
+        {
+            pObj->OnTownGuardCreated();
+            if (!pObj->m_pCmdSource)
+                BSAssertFail();
+            localData.Clear();
+            return pObj;
+        }
+    }
+
+    // The failure paths.
+    if (bLocalData == 1)
+    {
+        if (!pObj)
+        {
+            localData.Release();
+            return NULL;
+        }
+        if (!pObj->m_pRecord)
+        {
+            // BUG(GS-2171): pData is NULL here (cleared once the object was made), so the test
+            // below reads address 4 and crashes; pTable stays NULL on the COS path, so a
+            // record of the local data goes to CDBTable::FreeRecord on a NULL table first.
+            if (pData && pData->m_pRecord)
+            {
+                pTable->FreeRecord(pData->m_pRecord);
+                pData->m_pRecord = NULL;
+            }
+            else if (localData.m_pRecord)
+            {
+                pTable->FreeRecord(localData.m_pRecord);                    // sub_972210
+                localData.m_pRecord = NULL;
+            }
+            if (pData->m_pRecord || localData.m_pRecord)
+                BSAssertFail();
+        }
+        else
+        {
+            if (pData)
+                pData->m_pRecord = NULL;
+            localData.m_pRecord = NULL;
+        }
+    }
+    else
+    {
+        if (!pObj)
+            return NULL;
+        pObj->m_pRecord = NULL;
+    }
+    GetSingleton_CGame()->RemoveObject(pObj);
+    return NULL;
+}
+
+// CGameWorld::vf07 (retn 0x18; this is not used).
+CGObjChar* CGameWorld::CreateSpawnObject(DWORD dwWorldRegion, const RefObjCommon* pRef,
+                                         CharData** ppData, CharData* pLocalData,
+                                         CDBTable** ppTable, int* pbLocalData)
+{
+    if (*ppData)
+        return CGObjFactory::CreateNPC(dwWorldRegion, (*ppData)->m_pRecord, NULL, *ppData, 1);
+    BSAssertFail();
+    return NULL;
+}
+
+// Slot 8: the same body (0x5EBF30).
+CGObjChar* CGameWorld::CreateSpawnObject2(DWORD dwWorldRegion, const RefObjCommon* pRef,
+                                          CharData** ppData, CharData* pLocalData,
+                                          CDBTable** ppTable, int* pbLocalData)
+{
+    return CGameWorld::CreateSpawnObject(dwWorldRegion, pRef, ppData, pLocalData, ppTable,
+                                         pbLocalData);
+}
+
+// CGameWorld::vf09
+void CGameWorld::SetWorldMap(CWorldMap* pMap)
+{
+    m_pWorldMap = pMap;
+}
+
+// CGameWorld::vf10. Another kind is asserted; eax is then the assert's leftover (0 here).
+int CGameWorld::Slot10(const WORD* pwWorldID, WORD wKind, DWORD a3, DWORD a4)
+{
+    if (!wKind)
+        return Slot11(pwWorldID, a3, a4);
+    if (wKind == 1)
+        return Slot12(pwWorldID, a3, a4);
+    BSAssertFail();
+    return 0;
+}
+
+// CGameWorld::vf13
+CGameWorldLayer* CGameWorld::CreateLayer(DWORD dwInstanceID, WORD wLayerID, const DWORD* pdw14,
+                                         const sGameWorldCreateParam* pParam,
+                                         BYTE* pbyResult)
+{
+    *pbyResult = 1;
+    if (!wLayerID)
+    {
+        BSAssertFail();
+        *pbyResult = 8;
+        return NULL;
+    }
+    if (!m_listLayer.size())
+    {
+        if ((WORD)m_pRef->WorldMaxCount)
+        {
+            for (DWORD i = 1; i < m_vecLayer.size(); ++i)
+            {
+                if (!m_vecLayer[i])
+                {
+                    m_listLayer.push_back(PoolObject_Alloc<CGameWorldLayer>());
+                    break;
+                }
+            }
+            if (!m_listLayer.size())
+            {
+                *pbyResult = 7;
+                return NULL;
+            }
+        }
+        else
+        {
+            CGameWorldLayer* pNew = PoolObject_Alloc<CGameWorldLayer>();
+            m_listLayer.push_back(pNew);                                    // sub_5ED1F0
+        }
+    }
+    CGameWorldLayer* pLayer = m_listLayer.front();
+    m_listLayer.erase(m_listLayer.begin());                                 // sub_5ED490
+    if (m_vecLayer.at(wLayerID) || pLayer->GetUsers()->size())
+        BSAssertFail();
+    pLayer->Init(m_pRef->ID, dwInstanceID, wLayerID, pdw14, pParam);
+    m_vecLayer.at(wLayerID) = pLayer;
+    return pLayer;
+}
+
+// CGameWorld::vf15 (the find: STL_tree_LowerBound_3 with the key test).
+BYTE CGameWorld::OnPCLeave(CGObjPC* pPC, WORD wLayerID)
+{
+    CGameWorldLayer* pLayer = m_vecLayer.at(wLayerID);
+    if (!pLayer)
+    {
+        BSAssertFail();
+        return 2;
+    }
+    if (pPC->IsPC() == 1)
+    {
+        GObjUserMap* pUsers = pLayer->GetUsers();
+        GObjUserMap::iterator it = pUsers->find(pPC->GetJID());
+        if (it == pUsers->end())
+        {
+            BSAssertFail();
+            return 11;
+        }
+        pUsers->erase(it);                                                  // sub_534E00
+        if (pLayer->m_dw6C == 1 && !pUsers->size())
+        {
+            CMsg* pMsg = g_pBSNet->AllocMsg(FALSE);
+            pMsg->SetOpcode(0x7C14);
+            BYTE byKind = 3;
+            DWORD dwWorldID = (WORD)pLayer->m_dwWorldID;
+            DWORD dwLayerID = pLayer->m_wLayerID;
+            pMsg->WriteBytes(&byKind, 1);
+            pMsg->WriteBytes(&dwWorldID, 2);
+            pMsg->WriteBytes(&dwLayerID, 2);
+            CMainProcess::SendToShardManager(pMsg);
+        }
+    }
+    return 1;
+}
+
+// CGameWorld::vf16
+void CGameWorld::Update()
+{
+    DWORD dwCount = (DWORD)m_vecLayer.size();
+    for (DWORD i = 0; i < dwCount; ++i)
+    {
+        CGameWorldLayer* pLayer = m_vecLayer.at(i);
+        if (pLayer)
+            pLayer->Slot06();
+    }
+}
+
+// CGameWorld::vf17
+BYTE CGameWorld::CloseLayer(WORD wLayerID)
+{
+    CGameWorldLayer* pLayer = m_vecLayer.at(wLayerID);
+    if (!pLayer)
+    {
+        BSAssertFail();
+        return 0;
+    }
+    m_vecLayer.at(wLayerID) = NULL;
+    pLayer->m_dw14 = 0;
+    if (pLayer->GetUsers()->size())
+    {
+        BSAssertFail();
+        pLayer->GetUsers()->clear();
+    }
+    m_listLayer.push_back(pLayer);
+    int nWorldID = (WORD)m_pRef->ID;
+    if (nWorldID == 0xFFFF)
+        BSAssertFail();
+    DWORD dwWorldLayer = MAKELONG(nWorldID, wLayerID);
+    GetSingleton_CGame()->ExpelObjectsOfWorld(&dwWorldLayer);
+    return 1;
+}
+
+// CGameWorld::vf20
+DWORD CGameWorld::CheckEnter(CGObjPC* pPC, WORD wLayerID)
+{
+    if (!pPC || !m_pRef)
+    {
+        BSAssertFail();
+        return 2;
+    }
+    if (!(WORD)m_pRef->WorldMaxUserCount || !wLayerID)
+        return 1;
+    CGameWorldLayer* pLayer = GetLayer(wLayerID);
+    if (!pLayer)
+        return 2;
+    int nGM = pPC->IsGM();
+    if (nGM == 1)
+        return (WORD)nGM;
+    return pLayer->GetUsers()->size() < (WORD)m_pRef->WorldMaxUserCount ? 1 : 14;
+}
+
+// CGameWorld::vf22
+void* CGameWorld::SetWorldContextController(void* pController)
+{
+    m_pController = pController;
+    return pController;
+}
+
+// CGameWorld::vf24
+void CGameWorld::SendToAll(CMsg* pMsg)
+{
+    s_WorldAgentMsg.Reset();
+    int nCount = 0;
+    for (LayerVector::iterator it = m_vecLayer.begin(); it != m_vecLayer.end(); ++it)
+    {
+        if (*it)
+        {
+            nCount += GameWorld_AddLayerClients(*it, SEND_ALL, 0,
+                "CGameWorld::SendMsgToAllGameWorldUser() - Cant get client context from PC!!!");
+        }
+    }
+    if (nCount > 0)
+        s_WorldAgentMsg.Send(pMsg);
+}
+
+// CGameWorld::vf25
+int CGameWorld::SendToInstance(WORD wLayerID, CMsg* pMsg)
+{
+    s_WorldAgentMsg.Reset();
+    CGameWorldLayer* pLayer = m_vecLayer.at(wLayerID);
+    if (!pLayer)
+    {
+        BSAssertFail();
+        return 2;
+    }
+    int nCount = GameWorld_AddLayerClients(pLayer, SEND_ALL, 0,
+        "CGameWorld::SendMsgToGameWorldUser() - Cant get client context from PC!!!");
+    if (nCount > 0)
+        s_WorldAgentMsg.Send(pMsg);
+    pMsg->SkipRemaining();
+    g_pBSNet->ReleaseMsg(pMsg);
+    return 1;
+}
+
+// CGameWorld::vf26
+WORD CGameWorld::CreateEntry(CGObjPC* pPC, DWORD* pdwInstance)
+{
+    return 1;
+}
+
+// CGameWorld::vf27: only the low WORD of *pdwInstance is written.
+BYTE CGameWorld::GetEntryKind(CGObjPC* pPC, DWORD* pdwInstance)
+{
+    *(WORD*)pdwInstance = 1;
+    return 1;
+}
+
+// CGameWorld::vf28 (fld 6.0)
+float CGameWorld::Slot28()
+{
+    return 6.0f;
+}
+
+// CGameWorld::vf29
+DWORD CGameWorld::GetSquadMax()
+{
+    return 6;
+}
+
+// CGameWorld::vf33
+int CGameWorld::SendToLayerAlliance(WORD wLayerID, DWORD dwAllianceID, CMsg* pMsg)
+{
+    s_WorldAgentMsg.Reset();
+    CGameWorldLayer* pLayer = m_vecLayer.at(wLayerID);
+    if (!pLayer)
+    {
+        BSAssertFail();
+        return 2;
+    }
+    int nCount = GameWorld_AddLayerClients(pLayer, SEND_ALLIANCE, dwAllianceID,
+        "CGameWorld::SendMsgToGameWorldAllianceUser() - Cant get client context from PC!!!");
+    if (nCount > 0)
+        s_WorldAgentMsg.Send(pMsg);
+    pMsg->SkipRemaining();
+    g_pBSNet->ReleaseMsg(pMsg);
+    return 1;
+}
+
+// CGameWorld::vf34 (the log text is the alliance one of slot 33).
+int CGameWorld::SendToLayerGuild(WORD wLayerID, DWORD dwGuildID, CMsg* pMsg)
+{
+    s_WorldAgentMsg.Reset();
+    CGameWorldLayer* pLayer = m_vecLayer.at(wLayerID);
+    if (!pLayer)
+    {
+        BSAssertFail();
+        return 2;
+    }
+    int nCount = GameWorld_AddLayerClients(pLayer, SEND_GUILD, dwGuildID,
+        "CGameWorld::SendMsgToGameWorldAllianceUser() - Cant get client context from PC!!!");
+    if (nCount > 0)
+        s_WorldAgentMsg.Send(pMsg);
+    pMsg->SkipRemaining();
+    g_pBSNet->ReleaseMsg(pMsg);
+    return 1;
+}
+
+// CGameWorld::vf35
+void CGameWorld::SendToGuild(DWORD dwGuildID, CMsg* pMsg)
+{
+    s_WorldAgentMsg.Reset();
+    int nCount = 0;
+    for (LayerVector::iterator it = m_vecLayer.begin(); it != m_vecLayer.end(); ++it)
+    {
+        if (*it)
+        {
+            nCount += GameWorld_AddLayerClients(*it, SEND_GUILD, dwGuildID,
+                "CGameWorld::SendMsgToAllGameWorldGuildUser() - Cant get client context from PC!!!");
+        }
+    }
+    if (nCount > 0)
+        s_WorldAgentMsg.Send(pMsg);
+}
+
+// CGameWorld::vf36 (retn 0x10)
+BOOL CGameWorld::GetReturnPoint(CGObjPC* pPC, WORD* pwWorld, WORD* pwRegion, Vector3* pPos)
+{
+    return FALSE;
+}
+
+// CGameWorld::vf43
+int CGameWorld::Slot43(DWORD a1, DWORD a2, DWORD a3)
+{
+    BSAssertFail();
+    return 0;
+}
+
+// CGameWorld::vf46
+void CGameWorld::SendFortressGuildInfo(WORD wLayerID, DWORD dwGuildID)
+{
+    CGameWorldLayer* pLayer = m_vecLayer.at(wLayerID);
+    if (!pLayer)
+    {
+        BSAssertFail();
+        return;
+    }
+    GObjUserMap* pUsers = pLayer->GetUsers();
+    for (GObjUserMap::iterator it = pUsers->begin(); it != pUsers->end(); ++it)
+    {
+        CGObj* pObj = it->second;
+        if (pObj && pObj->IsPC() && static_cast<CGObjPC*>(pObj)->GetGuildID() == dwGuildID)
+            static_cast<CGObjPC*>(pObj)->SendFortressGuildInfo();
+    }
+}
+
+// CGameWorld::vf51
+CGameTriggerVariable* CGameWorld::FindTriggerVariable(WORD wLayerID, const std::string* pName,
+                                                      const std::string* pScope,
+                                                      DWORD dwTriggerID)
+{
+    if (TriggerScope_Equals(*pScope, "Gameworld"))
+    {
+        // BUG(GS-2172): the world's variable is looked up by the scope string ("Gameworld"),
+        // not by the name.
+        return CGameTriggerVariable::Find(&m_mapVariable, *pScope);
+    }
+    if (!TriggerScope_Equals(*pScope, "Layer") && !TriggerScope_Equals(*pScope, "Trigger"))
+    {
+        BSAssertFail();
+        return NULL;
+    }
+    CGameWorldLayer* pLayer = m_vecLayer.at(wLayerID);
+    if (!pLayer)
+        return NULL;
+    return pLayer->FindTriggerVariable(pName, pScope, dwTriggerID);
+}
+
+// CGameWorld::vf54: only the low WORD of *pdwInstance is written.
+WORD CGameWorld::CreateRelayEntry(CGObjPC* pPC, DWORD* pdwInstance)
+{
+    *(WORD*)pdwInstance = 1;
+    return 1;
 }

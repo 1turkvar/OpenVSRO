@@ -34,6 +34,8 @@
 #include "SR_GameServer/EventArg.h"
 #include "SR_GameServer/MainProcess.h"
 #include "ServerCommon/PoolObject.h"
+#include "SR_GameServer/GameTriggerAction.h"   // CGameTrigger, CGameTriggerVariable
+#include "SR_GameServer/MapFind.h"
 
 // GameWorldLayer.cpp: the members of CGameWorldLayer (GameWorld.h) ported so far.
 
@@ -59,6 +61,26 @@ inline BOOL IsSameName(const char* pszName, const char* pszConst)
 static const BYTE* EventZone_GetPlaceData(const RefTeleportLinkedEvent* pZone)
 {
     return (const BYTE*)pZone->dwDC;
+}
+
+// sub_5F3220
+CGameTriggerVariable* CGameWorldLayer::FindTriggerVariable(const std::string* pName,
+                                                           const std::string* pScope,
+                                                           DWORD dwTriggerID)
+{
+    // BUG(GS-2170): the branches are swapped: "Trigger" (any scope but "Layer") reads the
+    // layer's variables and "Layer" reads the trigger's.
+    if (!TriggerScope_Equals(*pScope, "Layer"))
+        return CGameTriggerVariable::Find(&m_mapTriggerVariable, *pName);
+    if (TriggerScope_Equals(*pScope, "Trigger"))
+    {
+        BSAssertFail();
+        return NULL;
+    }
+    CGameTrigger* pTrigger = MapFindValue(m_mapTrigger, dwTriggerID);       // sub_67EE70
+    if (!pTrigger)
+        return NULL;
+    return pTrigger->FindVariable(*pName);
 }
 
 // sub_5F3310
@@ -393,7 +415,7 @@ int CGameWorldMgr::ResetWorlds()
     for (WorldMap::iterator it = m_mapWorld.begin(); it != m_mapWorld.end(); ++it)
     {
         if (it->second)
-            it->second->Slot05();
+            it->second->ResetLayers();
     }
     return BoxOffice_vf03(GetBoxOffice());
 }
@@ -535,7 +557,8 @@ BOOL CGameWorldMgr::Sub5F8700(DWORD dwWorldLayer, DWORD dwArg1, DWORD dwArg2)
         BSAssertFail();
         return FALSE;
     }
-    return pWorld->Slot33(GameWorldMgr_LayerArg(dwWorldLayer, dwArg1), dwArg1, dwArg2) != 0;
+    return pWorld->SendToLayerAlliance((WORD)GameWorldMgr_LayerArg(dwWorldLayer, dwArg1),
+                                      dwArg1, (CMsg*)(DWORD_PTR)dwArg2) != 0;
 }
 
 // sub_5F8740
@@ -547,7 +570,8 @@ BOOL CGameWorldMgr::Sub5F8740(DWORD dwWorldLayer, DWORD dwArg1, DWORD dwArg2)
         BSAssertFail();
         return FALSE;
     }
-    return pWorld->Slot34(GameWorldMgr_LayerArg(dwWorldLayer, dwArg1), dwArg1, dwArg2) != 0;
+    return pWorld->SendToLayerGuild((WORD)GameWorldMgr_LayerArg(dwWorldLayer, dwArg1),
+                                   dwArg1, (CMsg*)(DWORD_PTR)dwArg2) != 0;
 }
 
 // sub_5F8780 (FindWorld asserts a missing world itself).

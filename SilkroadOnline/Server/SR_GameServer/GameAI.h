@@ -126,6 +126,17 @@ public:
     // the hives of the world in the new instance. 0 when CGameAI has no hives of the world,
     // else the answer of the slot builder (sub_54BBF0) when it is 1, else 0.
     int CreateInstanceHiveSlots(CGameWorldLayer* pInstance, WORD wWorldID);
+    // sub_5EB310 (in edi; CGameWorld::SpawnObject; inline, its body sits in the GameWorld.obj
+    // range): a tactics of the pool (+04), registered in m_mapTactics by its ID; NULL when the
+    // pool is empty.
+    AI::CTactics* AllocTactics()
+    {
+        AI::CTactics* pTactics = m_TacticsPool.Alloc();
+        if (pTactics)
+            m_mapTactics.insert(std::map<DWORD, AI::CTactics*>::value_type(pTactics->GetID(),
+                                                                          pTactics));
+        return pTactics;
+    }
 
 public:
     AI::CInstancePool<AI::CTactics>     m_TacticsPool;          // +04

@@ -11,6 +11,8 @@
 #include "SR_GameServer/AIHive.h"
 #include "SR_GameServer/GObj.h"
 #include "SR_GameServer/Game.h"
+#include "SR_GameServer/GameTriggerCommon.h"   // GameTriggerVariableMap
+#include "ServerCommon/RefRecords.h"          // RefGameWorld, RefInstanceWorldStartPosData
 
 // GameWorld.h: the game server's game worlds (CGameWorld, vftable 0xAFF5E4, 55 slots) and their
 // layers (instances; CGameWorldLayer, vftable 0xB000EC). The worlds are created by
@@ -35,6 +37,22 @@ struct GOBJ_ENTRY_POINT;
 struct RefTeleportLinkedEvent;
 class CRegion;
 
+class CGameWorldLayer;
+
+class CGameTriggerVariable;
+
+class CharData;
+
+class CDBTable;
+
+class RefObjCommon;
+
+struct sGameWorldCreateParam;
+
+// Slot 0 (deleting, argument 1) of the world context controller (CGameWorld +0x38; its class is
+// not declared yet, see the WorldContextController_Slot* placeholders in GObjChar.h).
+void WorldContextController_Delete(void* pController);
+
 // ---------------------------------------------------------------------------------------------
 // CGameWorld (0x4C bytes; ctor sub_5EB360, dtor CGameWorld::dtor 0x5EB410)
 //
@@ -48,27 +66,47 @@ public:
     typedef std::vector<CGameWorldLayer*>   LayerVector;
     typedef std::list<CGameWorldLayer*>     LayerList;
 
-    // sub_5EB360 (__stdcall)
+    // sub_5EB360 (__stdcall; chunk 108)
     CGameWorld();
-    // CGameWorld::vf00 (scalar deleting) / CGameWorld::dtor (0x5EB410)
+    // CGameWorld::vf00 (scalar deleting, 0x5EB3F0) / CGameWorld::dtor (0x5EB410; the game
+    // server body is not ported yet: the carried ledger marks it "already" by the
+    // SR_ShardManager name)
     virtual ~CGameWorld();                                                          // 0
-    // CGameWorld::vf01 (0x5EB4D0): the reference, slots 2 and 3, the game triggers
-    // ("Gameworld"); the result of the trigger build.
-    virtual int Init(const BYTE* pRef);                                             // 1
-    virtual int Slot02();                                                           // 2
-    virtual int Slot03();                                                           // 3
-    virtual int Slot04();                                                           // 4
-    // Slot 5 (+0x14; CGameWorldMgr::ResetWorlds).
-    virtual void Slot05();                                                          // 5
-    // Slot 6 (+0x18; CGameWorldMgr::SpawnMonster): a new object of the reference object in the
-    // world at the place (world / region, owner, reference, argument 6, AI, the place, the
-    // angle, the flags, argument 11, the float); NULL on failure.
+    // CGameWorld::vf01 (0x5EB4D0): the reference, slots 2 and 3, then the variables of the
+    // scope "Gameworld" (owner: the world ID); the result of LoadVariables.
+    virtual int Init(const RefGameWorld* pRef);                                     // 1
+    // CGameWorld::vf02 (0x5EB500): one layer slot per layer of the reference (WorldMaxCount
+    // + 1) and layer 0 from the pool; the new layer.
+    virtual CGameWorldLayer* InitLayers();                                          // 2
+    // CGameWorld::vf03 (0x5EB540): the _RefInstance_World_Start_Pos rows of the world go to
+    // m_vecStartPos. eax: the vector end of the reference data (the callers ignore it).
+    virtual void CollectStartPositions();                                           // 3
+    // CGameWorld::vf04 (0x5EB5D0; also from CGameWorld::dtor): every layer back to the pool,
+    // the slots and the free list emptied, the controller deleted, the map and the reference
+    // cleared; 0.
+    virtual int Release();                                                          // 4
+    // CGameWorld::vf05 (0x5EB720; CGameWorldMgr::ResetWorlds): every layer but layer 0 is
+    // reset (its slot 5) and moves from its slot to the free list. eax: leftover (ignored).
+    virtual void ResetLayers();                                                     // 5
+    // CGameWorld::vf06 (0x5EB9A0; CGameWorldMgr::SpawnMonster): a new object of the reference
+    // object in the world at the place. The arguments: world / region, the owner (CGObj*; its
+    // DWORD +8 goes to the character data), the reference (RefObjChar), the nest key (int*:
+    // NULL or { nest ID, hive ID }), the tactics (RefTacticsRow*; NULL: the reference tactics
+    // of the spawn kind), the place, the angle, the spawn kind byte, the character data
+    // (CharData*; NULL: a COS record is made here) and the home radius of the tactics. NULL on
+    // failure.
     virtual void* SpawnObject(DWORD dwWorldRegion, int nOwner, const BYTE* pRefObj, int nArg6,
                               int nAI, GOBJ_PLACE* pPlace, float fAngle, DWORD dwFlags,
                               int nArg11, float f3);                                // 6
-    // Slots 7 / 8: the same function (0x5EBF30).
-    virtual int Slot07(DWORD a1, DWORD a2, DWORD a3, DWORD a4, DWORD a5, DWORD a6); // 7
-    virtual int Slot08(DWORD a1, DWORD a2, DWORD a3, DWORD a4, DWORD a5, DWORD a6); // 8
+    // CGameWorld::vf07 (0x5EBF30; slots 7 and 8 are this one body, used by SpawnObject for the
+    // TypeIDs 1-2-5 / 1-2-4): the NPC of the character data (*ppData) at the place; NULL
+    // (asserted) without data. The other arguments are not used.
+    virtual CGObjChar* CreateSpawnObject(DWORD dwWorldRegion, const RefObjCommon* pRef,
+                                         CharData** ppData, CharData* pLocalData,
+                                         CDBTable** ppTable, int* pbLocalData);     // 7
+    virtual CGObjChar* CreateSpawnObject2(DWORD dwWorldRegion, const RefObjCommon* pRef,
+                                          CharData** ppData, CharData* pLocalData,
+                                          CDBTable** ppTable, int* pbLocalData);    // 8
     // CGameWorld::vf09 (0x5EB2C0): the world map (+0x08).
     virtual void SetWorldMap(CWorldMap* pMap);                                      // 9
     // CGameWorld::vf10 (0x5EB7E0): dispatches by the kind to slots 11 / 12 (CGameWorld_Siege
@@ -76,28 +114,46 @@ public:
     virtual int Slot10(const WORD* pwWorldID, WORD wKind, DWORD a3, DWORD a4);      // 10
     virtual int Slot11(const WORD* pwWorldID, DWORD a2, DWORD a3);                  // 11
     virtual int Slot12(const WORD* pwWorldID, DWORD a2, DWORD a3);                  // 12
-    virtual int Slot13(DWORD a1, DWORD a2, DWORD a3, DWORD a4, DWORD a5);           // 13
+    // CGameWorld::vf13 (0x5EB830): a layer (from the free list; when it is empty, with
+    // WorldMaxCount the first empty slot >= 1 gets a new pool layer, else a new pool layer) is
+    // set up (its slot 4) and put into slot wLayerID. *pbyResult: 1, 8 for layer 0
+    // (asserted), 7 when no slot is free (NULL then).
+    virtual CGameWorldLayer* CreateLayer(DWORD dwInstanceID, WORD wLayerID, const DWORD* pdw14,
+                                         const sGameWorldCreateParam* pParam,
+                                         BYTE* pbyResult);                          // 13
     virtual int Slot14(DWORD a1, DWORD a2);                                         // 14
-    // Slot 15 (+0x3C; CGameWorldMgr::OnPCLeave): the player leaves the layer; al.
+    // CGameWorld::vf15 (0x5EC290; CGameWorldMgr::OnPCLeave): the player leaves the layer's
+    // object map; a kind 1 layer that becomes empty tells the shard manager (0x7C14: 3, world,
+    // layer). 1; 2 without the layer, 11 when the player is not in it (both asserted).
     virtual BYTE OnPCLeave(CGObjPC* pPC, WORD wLayerID);                            // 15
-    // Slot 16 (+0x40): the 300 ms pass (CGameWorldMgr::Update).
+    // CGameWorld::vf16 (0x5EC3D0): the 300 ms pass (CGameWorldMgr::Update): slot 6 of every
+    // layer. eax: leftover (ignored).
     virtual void Update();                                                          // 16
-    virtual int Slot17(DWORD a1);                                                   // 17
+    // CGameWorld::vf17 (0x5EC430): the layer leaves its slot for the free list (a layer with
+    // objects left is asserted and its map emptied) and the objects of world / layer are
+    // expelled (CGame::ExpelObjectsOfWorld). 1; 0 (asserted) without the layer.
+    virtual BYTE CloseLayer(WORD wLayerID);                                         // 17
     // Slot 18 (+0x48; CGameWorld 1): whether the item may be put into equipment slot 8 here.
     virtual BOOL CheckEquipItem(CGItem* pItem);                                     // 18
     virtual int Slot19();                                                           // 19
-    // Slot 20 (+0x50; GameMsg3833_CheckEnterWorld, MainProcess): the player may enter the
-    // layer, 1 or an entry result.
+    // CGameWorld::vf20 (0x5EC5B0; GameMsg3833_CheckEnterWorld, MainProcess): 1 when the world
+    // has no user limit, for layer 0 and for a GM (slot 335 is 1); else 1 below the limit, 14
+    // at it; 2 without the player / reference (asserted) or the layer. ax: the upper half of
+    // eax is the binary's leftover, 0 here.
     virtual DWORD CheckEnter(CGObjPC* pPC, WORD wLayerID);                          // 20
     // Slot 21 (+0x54; CGameWorld 1; CDataDrivenGameWorld 0x60A230): FALSE with the error code
     // in *pdwResult when the player may not go there.
     virtual BOOL CanEnter(CGObjPC* pPC, DWORD* pdwResult);                          // 21
-    virtual int Slot22(DWORD a1);                                                   // 22
+    // CGameWorld::vf22 (0x5EC670): the controller (+0x38); returns it.
+    virtual void* SetWorldContextController(void* pController);                     // 22
     // Slot 23 (+0x5C, Obj::GetField_0xE 0x8240B0): the DWORD +0x38.
     virtual void* GetWorldContextController();                                      // 23
-    virtual int Slot24(DWORD a1);                                                   // 24
-    // Slot 25 (+0x64): the packet to the players of an instance.
-    virtual void SendToInstance(DWORD dwInstanceID, CMsg* pMsg);                    // 25
+    // CGameWorld::vf24 (0x5EC680): the packet to the players of every layer (one CAgentMsg);
+    // the message is not released here. eax: leftover (ignored).
+    virtual void SendToAll(CMsg* pMsg);                                             // 24
+    // CGameWorld::vf25 (0x5EC7D0): the packet to the players of the layer, then marked read and
+    // released. 1; 2 (asserted, the message kept) without the layer.
+    virtual int SendToInstance(WORD wLayerID, CMsg* pMsg);                          // 25
     // Slots 26 (+0x68) / 27 (+0x6C): the entry of the player. Slot 27 tells the kind (1 a fixed
     // instance, 3 one slot 26 creates, 30 refused) and the instance in *pdwInstance; slot 26
     // creates it (1, 15 when the world is being created, else the entry result).
@@ -111,9 +167,12 @@ public:
     virtual BOOL Slot30();                                                          // 30
     virtual int Slot31();                                                           // 31
     virtual int Slot32();                                                           // 32
-    virtual int Slot33(DWORD a1, DWORD a2, DWORD a3);                               // 33
-    virtual int Slot34(DWORD a1, DWORD a2, DWORD a3);                               // 34
-    virtual int Slot35(DWORD a1, DWORD a2);                                         // 35
+    // CGameWorld::vf33 / vf34 (0x5EC900 / 0x5ECA40): SendToInstance for the players of the
+    // alliance / guild only (both log "SendMsgToGameWorldAllianceUser").
+    virtual int SendToLayerAlliance(WORD wLayerID, DWORD dwAllianceID, CMsg* pMsg); // 33
+    virtual int SendToLayerGuild(WORD wLayerID, DWORD dwGuildID, CMsg* pMsg);       // 34
+    // CGameWorld::vf35 (0x5ECB80): SendToAll for the players of the guild.
+    virtual void SendToGuild(DWORD dwGuildID, CMsg* pMsg);                          // 35
     // Slot 36 (+0x90): the return point of the player in the world (world, region,
     // position); FALSE without one.
     virtual BOOL GetReturnPoint(CGObjPC* pPC, WORD* pwWorld, WORD* pwRegion, 
@@ -124,17 +183,26 @@ public:
     virtual int Slot40();                                                           // 40
     virtual int Slot41();                                                           // 41
     virtual int Slot42();                                                           // 42
+    // CGameWorld::vf43 (0x5ECF70): asserted; 0.
     virtual int Slot43(DWORD a1, DWORD a2, DWORD a3);                               // 43
     virtual int Slot44();                                                           // 44
     // Slot 45 (+0xB4; CGameWorld_Siege 0x601C80: the DWORD +0x8C).
     virtual DWORD Slot45();                                                         // 45
-    virtual int Slot46(DWORD a1, DWORD a2);                                         // 46
+    // CGameWorld::vf46 (0x5EBF60): the players of the guild in the layer get the fortress
+    // guild info (CGObjPC::SendFortressGuildInfo). Without the layer: asserted. eax: leftover
+    // (no caller reads it).
+    virtual void SendFortressGuildInfo(WORD wLayerID, DWORD dwGuildID);             // 46
     virtual BYTE Slot47(DWORD a1);                                                  // 47
     virtual int Slot48();                                                           // 48
     virtual int Slot49();                                                           // 49
     // Slot 50 (+0xC8; CGameWorld 0): the entry point of the player.
     virtual int GetEntryPoint(CGObjPC* pPC, WORD* pwWorldID, GOBJ_ENTRY_POINT* pPoint); // 50
-    virtual int Slot51(DWORD a1, DWORD a2, DWORD a3, DWORD a4);                     // 51
+    // CGameWorld::vf51 (0x5ECFE0): the trigger variable of the scope: "Gameworld" the world's
+    // own, "Layer" / "Trigger" through the layer (CGameWorldLayer::FindTriggerVariable);
+    // another scope is asserted. NULL without one.
+    virtual CGameTriggerVariable* FindTriggerVariable(WORD wLayerID, const std::string* pName,
+                                                      const std::string* pScope,
+                                                      DWORD dwTriggerID);           // 51
     // Slots 52 (+0xD0; NoOp_8) / 53 (+0xD4; NoOp_9: a monster above level 110 is not spawned
     // when set); 0 here.
     virtual int Slot52();                                                           // 52
@@ -143,16 +211,17 @@ public:
     // in *pdwInstance, 15 when the world is being created, else the entry result.
     virtual WORD CreateRelayEntry(CGObjPC* pPC, DWORD* pdwInstance);                // 54
 
-    // The reference of the world (_RefGame_World; WORD +0 the world ID, BYTE +0x20, WORD +0x24
-    // the level limit).
-    const BYTE* GetRef() const { return m_pRef; }
-    WORD GetID() const { return *(const WORD*)m_pRef; }
+    // The reference of the world (_RefGame_World). GetRef gives the row as bytes for the older
+    // callers that read it by offset.
+    const BYTE* GetRef() const { return (const BYTE*)m_pRef; }
+    const RefGameWorld* GetRefRow() const { return m_pRef; }
+    WORD GetID() const { return (WORD)m_pRef->ID; }
     CWorldMap* GetWorldMap() const { return m_pWorldMap; }
     // j_STL_vector_Xran_128 (0x5EC640, world in eax, layer in cx; not STL): NULL above the
     // layer count of the reference (WORD +0x22), else the slot of the layer (a checked index).
     CGameWorldLayer* GetLayer(WORD wLayerID)
     {
-        if (*(const WORD*)(m_pRef + 0x22) < wLayerID)
+        if ((WORD)m_pRef->WorldMaxCount < wLayerID)
             return NULL;
         return m_vecLayer.at(wLayerID);
     }
@@ -169,14 +238,14 @@ public:
 
 public:
     // +0x00 vftable 0xAFF5E4
-    const BYTE*             m_pRef;             // +04 slot 1
+    const RefGameWorld*     m_pRef;             // +04 slot 1
     CWorldMap*              m_pWorldMap;        // +08 slot 9 (its map +0x0C: the regions)
     LayerVector             m_vecLayer;         // +0C by layer ID (0 the first layer)
-    LayerList               m_listLayer;        // +1C the further layers
-    std::vector<DWORD>      m_vec28;            // +28 (element type open)
-    void*                   m_pController;      // +38 slot 23
+    LayerList               m_listLayer;        // +1C the free layers
+    std::vector<RefInstanceWorldStartPosData*> m_vecStartPos; // +28 slot 3
+    void*                   m_pController;      // +38 slots 22 / 23 (deleted by slot 4)
     DWORD                   m_dw3C;             // +3C
-    BYTE                    m_abTrigger40[0x0C];// +40 the game triggers ("Gameworld")
+    GameTriggerVariableMap  m_mapVariable;      // +40 the variables of the scope "Gameworld"
 
 public:
     // Former free functions (R4b, CGameWorld placeholders): the address of each body,
@@ -188,7 +257,9 @@ C_ASSERT(FIELD_OFFSET(CGameWorld, m_vecLayer) == 0x0C);
 
 C_ASSERT(FIELD_OFFSET(CGameWorld, m_listLayer) == 0x1C);
 
-C_ASSERT(FIELD_OFFSET(CGameWorld, m_vec28) == 0x28);
+C_ASSERT(FIELD_OFFSET(CGameWorld, m_vecStartPos) == 0x28);
+
+C_ASSERT(FIELD_OFFSET(CGameWorld, m_mapVariable) == 0x40);
 
 C_ASSERT(FIELD_OFFSET(CGameWorld, m_pController) == 0x38);
 

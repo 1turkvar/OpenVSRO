@@ -2,6 +2,7 @@
 
 #include <winsock2.h>
 #include <windows.h>
+#include <vector>
 
 // NavMeshBuild.h: small helpers of the navigation mesh builder of the map loader (sub_9B6DE0,
 // chunk 106). The two record types are elements of the builder's vectors (60 and 140 bytes);
@@ -17,6 +18,10 @@ struct SNavBuildRecord3C
 
     // sub_9B6730 (__thiscall): the kind is 0 or 4 and the record is not used.
     BOOL IsFree() const;
+    // sub_9B31E0 (__cdecl; sub_9B5380): the index of the record in the vector (by address);
+    // -1 when it is not in it. ax (the binary leaves the full index in eax).
+    static short IndexOf(const std::vector<SNavBuildRecord3C>* pVec,
+                         const SNavBuildRecord3C* pRecord);
 };
 
 C_ASSERT(sizeof(SNavBuildRecord3C) == 0x3C);

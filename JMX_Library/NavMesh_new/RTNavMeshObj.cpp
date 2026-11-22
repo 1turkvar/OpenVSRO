@@ -5,6 +5,19 @@ BOOL SNavBuildRecord3C::IsFree() const
     return (!byKind || byKind == 4) && !byUsed;
 }
 
+// The checked index (STL_vector_Xran_285) cannot fail inside the count.
+short SNavBuildRecord3C::IndexOf(const std::vector<SNavBuildRecord3C>* pVec,
+                                 const SNavBuildRecord3C* pRecord)
+{
+    int nCount = (int)pVec->size();
+    for (int i = 0; i < nCount; ++i)
+    {
+        if (&pVec->at(i) == pRecord)
+            return (short)i;
+    }
+    return -1;
+}
+
 BOOL SNavBuildRecord8C::IsFree() const
 {
     return !wLink && !byUsed;

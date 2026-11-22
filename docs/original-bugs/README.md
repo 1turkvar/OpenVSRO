@@ -533,3 +533,6 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [GS-2091](GS-2091.md) | SR_GameServer siege | wrong | The fortress introduction goes into its UPDATE statement unescaped (SQL injection) |
 | [GS-2150](GS-2150.md) | SR_GameServer navmesh | wrong | A dungeon block's circles never stop a move without x extent (vertical line skipped) |
 | [GS-2151](GS-2151.md) | SR_GameServer navmesh | minor | CJArchiveFm::Refill can leave fewer bytes buffered than the caller reads |
+| [GS-2170](GS-2170.md) | SR_GameServer trigger | wrong | A layer's variable lookup swaps the "Layer" and "Trigger" scopes |
+| [GS-2171](GS-2171.md) | SR_GameServer world | crash | SpawnObject crashes when a failed spawn's object has no record (NULL data pointer) |
+| [GS-2172](GS-2172.md) | SR_GameServer trigger | wrong | A game world's own variables are looked up by the scope string, not the name |

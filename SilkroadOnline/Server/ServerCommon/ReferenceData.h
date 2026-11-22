@@ -84,6 +84,8 @@ struct RefScrapItemRule;
 
 class CReferenceData;
 struct RefObjItemRange;
+class RefObjItem;
+struct ITEM_GRADE_INFO;
 
 // Reads the columns of a CDBRecStream row one after the other (m_nReadPos, m_nFieldCount).
 // A scalar past the end of the row asserts and is read anyway; a string asserts and terminates
@@ -1653,6 +1655,11 @@ public:
     RefTriggerEvent* FindTriggerEvent(int nID);                             // 0x681F30
     RefTriggerCondition* FindTriggerCondition(int nID);                     // 0x681CA0
     RefTriggerAction* FindTriggerAction(int nID);                           // 0x681A10
+    // The game server's sub_6BF4D0 (reference data in eax, info in edx;
+    // ServerCommon\RefInstanceGenerator.cpp; CMakeStuff_ResolveEquip::CalcResult): the first
+    // special item (m_vecSpecialItem, the 3-3-10-4 items) of the grade
+    // (RefObjItem::IsGradeItemOf; std::find_if 0x6E26C0), NULL without one.
+    RefObjItem* FindGradeItem(const ITEM_GRADE_INFO* pInfo);                // 0x6BF4D0
 
 public:
     RefTableVector*             m_pTables;                          // +000

@@ -231,8 +231,13 @@ public:
     // SR_GameServer\Enchant_Reinforce.cpp): 1 when TID3 of the info equals one of the high three
     // bytes of Params[0] or Params[4] (a stone of the upper reinforcement), 0x5409 otherwise.
     WORD CheckGradeKind(const ITEM_GRADE_INFO* pInfo) const;
+    // The game server's sub_6BF270 (info in edi, this in esi; the find_if predicate of
+    // CReferenceData::FindGradeItem, defined in ServerCommon\RefInstanceGenerator.cpp):
+    // CheckGradeKind is 1, the kind is the Rarity, the grade + 1 is the ItemClass and the extra
+    // byte is the low byte of Params[7].
+    bool IsGradeItemOf(const ITEM_GRADE_INFO* pInfo) const;
 
-    int              MaxStack;                   // +198
+    int              MaxStack;                  // +198
     BYTE             ReqGender;                  // +19C
     int              ReqStr;                     // +1A0
     int              ReqInt;                     // +1A4

@@ -7,6 +7,7 @@
 #include "BSLib/BSDebug.h"
 #include "BSNet/Msg.h"
 #include "ServerCommon/InstanceRecords.h"
+#include "ServerCommon/RefDataDrop.h"
 #include "ServerCommon/RefDataMisc.h"
 #include "ServerCommon/RefDataObj.h"
 #include "ServerFramework/ServerDataExtern.h"
@@ -19,15 +20,6 @@
 #include "SR_GameServer/GStorageOP.h"
 #include "SR_GameServer/GParamKeeper.h"
 #include "SR_GameServer/Transaction.h"
-
-// Provided by GS123: sub_7242E0 (index in eax, table in esi): the reference item drawn from the
-// nIndex-th list of the table (CGameReferenceData +0x7B0 / +0x77C, lists of 28 bytes); NULL for
-// an index out of the table or an empty list.
-const RefObjItem* const* GameRefData_PickAlchemyItem(int nIndex, void* pTable);
-
-// Provided by GS107: sub_6BF4D0 (reference data in eax, grade in edx): the grade entry of the
-// sorted vector +0xAC8 (std::string at +10 the grade item's code name), NULL without one.
-const BYTE* GameRefData_FindGradeItem(CGameReferenceData* pRef, const ITEM_GRADE_INFO* pInfo);
 
 namespace
 {
@@ -457,12 +449,13 @@ BOOL CMakeStuff_ResolveEquip::CalcResult(ALCHEMY_RESOLVE_RESULT* pResult)
     pResult->nMatA = (int)((double)nRand * fPrice / 100.0 / fStackDivisor);
     for (int i = 0; i < 2; ++i)
     {
-        CGameReferenceData* pRefData = GetSingleton_CGameReferenceData();
-        const RefObjItem* const* ppRef =
-            GameRefData_PickAlchemyItem(nDegree - 1, (BYTE*)pRefData + 0x7B0);
-        if (!ppRef || !*ppRef)
+        CReferenceData* pRefData = (CReferenceData*)GetSingleton_CGameReferenceData();
+        // +0x7B0: the country 0 list of drop class 20.
+        const RefDropItemAssign* pAssign = RefDropClassEntry::PickFromList(
+            pRefData->m_MagicOpt.m_aDropClass[20].aEntry[0], nDegree - 1);
+        if (!pAssign || !pAssign->pItem)
             return FALSE;
-        const RefObjItem* pRef = *ppRef;
+        const RefObjItem* pRef = static_cast<const RefObjItem*>(pAssign->pItem);
         if (!InstanceItem_IsTypeID(pRef->TypeID, 3, 11, 2))
             return FALSE;
         pResult->abyMatA[i] = PickElementByte(pRef);
@@ -473,12 +466,13 @@ BOOL CMakeStuff_ResolveEquip::CalcResult(ALCHEMY_RESOLVE_RESULT* pResult)
                            fStackDivisor);
     for (int i = 0; i < 2; ++i)
     {
-        CGameReferenceData* pRefData = GetSingleton_CGameReferenceData();
-        const RefObjItem* const* ppRef =
-            GameRefData_PickAlchemyItem(nDegree - 1, (BYTE*)pRefData + 0x77C);
-        if (!ppRef || !*ppRef)
+        CReferenceData* pRefData = (CReferenceData*)GetSingleton_CGameReferenceData();
+        // +0x77C: the country 0 list of drop class 19.
+        const RefDropItemAssign* pAssign = RefDropClassEntry::PickFromList(
+            pRefData->m_MagicOpt.m_aDropClass[19].aEntry[0], nDegree - 1);
+        if (!pAssign || !pAssign->pItem)
             return FALSE;
-        const RefObjItem* pRef = *ppRef;
+        const RefObjItem* pRef = static_cast<const RefObjItem*>(pAssign->pItem);
         if (!InstanceItem_IsTypeID(pRef->TypeID, 3, 11, 1) &&
             !InstanceItem_IsTypeID(pRef->TypeID, 3, 11, 7))
         {
@@ -493,13 +487,14 @@ BOOL CMakeStuff_ResolveEquip::CalcResult(ALCHEMY_RESOLVE_RESULT* pResult)
     {
         ITEM_GRADE_INFO info;
         RefObjItem_GetGradeInfo(GetRefItem(pItem), &info, (BYTE)nMerit);
-        const BYTE* pGrade = GameRefData_FindGradeItem(GetSingleton_CGameReferenceData(), &info);
+        const RefObjItem* pGrade =
+            ((CReferenceData*)GetSingleton_CGameReferenceData())->FindGradeItem(&info);
         if (!pGrade)
         {
             BSAssertFail();
             return FALSE;
         }
-        pResult->strGradeItem = *(const std::string*)(pGrade + 0x10);
+        pResult->strGradeItem = pGrade->CodeName128;
     }
     return TRUE;
 }
