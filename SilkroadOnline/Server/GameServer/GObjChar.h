@@ -25,6 +25,12 @@ class CGStorageOP;
 class CInstanceChar;
 class CMsg;
 
+namespace Skill
+{
+struct sSingleHitResult;
+struct sTargetHitResult;
+}
+
 // GObjChar.cpp: the character (CGObjChar), the base of the players, the NPCs, the monsters, the
 // COS and the siege objects: HP / MP, the motion and body states, the scheduler, the command
 // source, the class link, the share of the party and the helpers of its parts.
@@ -166,6 +172,23 @@ public:
     // pushed): SKILL_STATUS_RESIST::Query of the resistance nIndex (+0x14 + 0x18 * nIndex).
     // eax as Query; the only caller ignores it.
     void GetStatusResist(int nIndex, int* pnLevel, int* pnValue, int* pnItemSum);
+
+    // Chunk 7c (GCharSkillBlock.cpp).
+    // sub_5A0B80 (__stdcall block; attacker, skill, target hit, single hit, bBlocked): the buffs
+    // of the block's character answer one hit of pAttacker's skill: 'dmgr' (+0x204, else +0x208)
+    // and, for a blocked hit only, 'bldr' (+0x2FC) return a share of the damage to the attacker
+    // (pHit->pDamageReturn), the links +0x2C8 ('lkdr') give a share to their partners
+    // (pLinkShare), 'lkdd' (+0x20C) splits a share over the party members within 1000
+    // (pPartySplit), 'dgmp' (+0x1FC) moves a share to the MP, 'abnb' (+0x200) gives the
+    // attacker within range the buff's abnormal states (a new target hit result of the
+    // attacker's block, list +0x28C). Last the buffs +0x2D4 whose 'skc' matches the skill's
+    // 'att' may end (roll kind 75). eax: a leftover; both callers ignore it.
+    void ApplyDefenderBuffs(CGObjChar* pAttacker, const CSkillData* pSkill,
+                            Skill::sTargetHitResult* pHit, Skill::sSingleHitResult* pSingle,
+                            BOOL bBlocked);
+    // sub_59EC90 (block in eax, hit pushed): pHit at the end of the list +0x28C (the hits the
+    // character's buffs gave back). eax: a leftover of the list; the only caller ignores it.
+    void AddReturnedHit(Skill::sTargetHitResult* pHit);
 
     BYTE                m_ab000[0x1D8];     // +000
     void*               m_pCasting;         // +1D8 (+0x18 -> +8 -> BYTE +0x65)

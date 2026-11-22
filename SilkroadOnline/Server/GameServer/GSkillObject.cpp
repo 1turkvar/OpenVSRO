@@ -8,6 +8,7 @@
 #include "GameServer/GObjFactory.h"
 #include "GameServer/GObjPoolT.h"
 #include "GameServer/SkillArea.h"
+#include "GameServer/SkillAttack.h"
 #include "GameServer/SkillData.h"
 #include "ServerCommon/ByteStream.h"
 #include "ServerCommon/ReferenceData.h"
@@ -511,7 +512,7 @@ void CGSkillObject::FireAttack()
         *(DWORD*)(pParams + 0x10) = 0;
         *(DWORD*)(pParams + 0x14) = 0;
         pParams[0x18] = 0;
-        SkillAttack_58E5F0(pCaster, pTargets, pParams);
+        SkillAttack_HitTargets(pCaster, pTargets, pParams);
         SkillAttack_593800(pParams, pCaster, pTargets);
         if (SkillData_GetOneShot(m_pSkill))
         {

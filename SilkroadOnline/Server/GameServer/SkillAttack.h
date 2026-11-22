@@ -11,9 +11,8 @@ namespace Skill
 struct sTargetHitResult;
 }
 
-// SkillAttack.cpp: the attack of a skill on its targets (sub_58E5F0; declared as
-// SkillAttack_58E5F0 in GSkillObject.h) and the abnormal states one hit gives its target
-// (sub_590680).
+// SkillAttack.cpp: the attack of a skill on its targets (sub_58E5F0) and the abnormal states one
+// hit gives its target (sub_590680).
 
 // 0xC63C94: a value per level 0 .. 140 (the low WORD goes to +0x24 of a burn, status index 2;
 // 'bu' +8 is the level). Chunk 109 reads it too.
@@ -31,3 +30,18 @@ extern const DWORD g_adwBurnValueByLevel[141];
 DWORD SkillAttack_ApplyAbnormalStates(Skill::sTargetHitResult* pHit, CGObjChar* pTarget,
                                       CGObjChar* pAttacker, const CSkillData* pSkill,
                                       const DWORD* pdwShield);
+
+// sub_58E5F0 (__cdecl): the attack of the action's skill (pParamBlock +8) on the targets of
+// pTargetBlock (+0x3C the SKILLOBJ_TARGET vector, +0x0C flags): the hit result +0x50 of the
+// parameter block gets one target hit result per character target (and one for its shield),
+// each with 'mc' hits (sSingleHitResult): the flags (critical), the shield, the block, 'ck',
+// the damage by the target's damage kind, the abnormal states, 'ko' / 'kb', the target's
+// answering buffs (CGCharSkillBlock::ApplyDefenderBuffs), the threat and the death (+0x40 of
+// the parameter block). A skill without 'att' / 'ck' hits only with one of the parameters of
+// its state effects (no damage formulae then). eax: a leftover; every caller ignores it.
+void SkillAttack_HitTargets(CGObjChar* pCaster, BYTE* pTargetBlock, BYTE* pParamBlock);
+// sub_58E540 (target in eax): TRUE (al) when the target can be knocked down: its reference
+// allows it (Knockdown bit 0), it is not down already (motion 8); a player not riding (life
+// state +0x0E 1 asserts a ride), not in motion 18 / 4 and without a shield; the owner of a
+// vehicle / cart not riding.
+BYTE SkillAttack_CanKnockDown(CGObjChar* pTarget);

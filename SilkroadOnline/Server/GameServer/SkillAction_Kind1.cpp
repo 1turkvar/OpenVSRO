@@ -18,6 +18,7 @@
 #include "GameServer/GObjPC_Calls.h"
 #include "GameServer/GSkillObject.h"
 #include "GameServer/SkillArea.h"
+#include "GameServer/SkillAttack.h"
 #include "GameServer/SkillGlobal.h"
 
 // SkillAction_Kind1.cpp: the handler of the action kind 1 (sub_5857B0, the ranged attacks with
@@ -166,7 +167,7 @@ int __cdecl SkillActionHandler_Kind1(int nEvent, CGObjChar* pChar, CSkillAction*
                     }
                 }
             }
-            SkillAttack_58E5F0(pChar, SkillAction_Targets(pAction), SkillAction_Params(pAction));
+            SkillAttack_HitTargets(pChar, SkillAction_Targets(pAction), SkillAction_Params(pAction));
             if (SkillData_Ptr(pSkill, SKILLPTR_cnsm) && pObj->IsPC()
                 && !UseAmmunition(pChar, pSkill))
             {
@@ -304,7 +305,7 @@ int __cdecl SkillActionHandler_Kind1(int nEvent, CGObjChar* pChar, CSkillAction*
                     }
                 }
             }
-            SkillAttack_58E5F0(pChar, SkillAction_Targets(pAction), SkillAction_Params(pAction));
+            SkillAttack_HitTargets(pChar, SkillAction_Targets(pAction), SkillAction_Params(pAction));
             if (SkillData_Ptr(pSkill, SKILLPTR_cnsm) && pObj->IsPC()
                 && !UseAmmunition(pChar, pSkill))
             {

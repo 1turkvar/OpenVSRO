@@ -21,6 +21,7 @@
 #include "GameServer/GObjPCState.h"
 #include "GameServer/GSkillObject.h"
 #include "GameServer/SkillArea.h"
+#include "GameServer/SkillAttack.h"
 #include "GameServer/SkillGlobal.h"
 
 // SkillAction_Kind0.cpp: the handler of the action kind 0 (CheckSkillPreEngageCondition, the
@@ -282,7 +283,7 @@ int __cdecl CheckSkillPreEngageCondition(int nEvent, CGObjChar* pChar, CSkillAct
                     }
                 }
             }
-            SkillAttack_58E5F0(pChar, SkillAction_Targets(pAction), SkillAction_Params(pAction));
+            SkillAttack_HitTargets(pChar, SkillAction_Targets(pAction), SkillAction_Params(pAction));
             const DWORD* p2EC = SkillData_Ptr(pSkill, SKILLPTR_tele);
             if ((p2EC || SkillData_Ptr(pSkill, SKILLPTR_tel2)
                  || SkillData_Ptr(pSkill, SKILLPTR_tel3))
@@ -379,7 +380,7 @@ int __cdecl CheckSkillPreEngageCondition(int nEvent, CGObjChar* pChar, CSkillAct
                 }
             }
         }
-        SkillAttack_58E5F0(pChar, SkillAction_Targets(pAction), SkillAction_Params(pAction));
+        SkillAttack_HitTargets(pChar, SkillAction_Targets(pAction), SkillAction_Params(pAction));
         if (pObj->IsPC())
         {
             SkillTargetVector& vec = TargetsOf(SkillAction_Targets(pAction));

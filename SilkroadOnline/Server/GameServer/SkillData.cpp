@@ -65,10 +65,10 @@ void Skill_Delete(Skill::sSkill** ppSkill)
 Skill::sDamageReturnData* SkillDamageReturnData_New()
 {
     Skill::sDamageReturnData* pData = g_SkillDamageReturnDataPool.Alloc();
-    pData->dw08 = 0;
-    pData->dw20 = 0;
-    pData->list24.clear();
-    pData->list14.clear();
+    pData->dwTargetID = 0;
+    pData->dwDamage = 0;
+    pData->listDamage.clear();
+    pData->listJID.clear();
     pData->byInUse = 1;
     return pData;
 }
@@ -149,9 +149,9 @@ Skill::sTargetHitResult* SkillTargetHitResult_New()
     pData->dw3C = 0;
     pData->dw24 = 0;
     pData->dw40 = 0;
-    pData->dw70 = 0;
-    pData->dw74 = 0;
-    pData->dw78 = 0;
+    pData->pDamageReturn = NULL;
+    pData->pLinkShare = NULL;
+    pData->pPartySplit = NULL;
     pData->dw1C = 0;
     pData->byInUse = 1;
     return pData;

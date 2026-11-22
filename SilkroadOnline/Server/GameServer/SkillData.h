@@ -50,7 +50,9 @@ struct sSkill
 };
 C_ASSERT(sizeof(sSkill) == 0x14);
 
-// Skill::sDamageReturnData (slot 0 0x5A9C90, chunk 45; 0x30 bytes).
+// Skill::sDamageReturnData (slot 0 0x5A9C90, chunk 45; 0x30 bytes): damage a hit passes on
+// (the blocks +0x70 / +0x74 / +0x78 of a target hit result; CGCharSkillBlock::
+// ApplyDefenderBuffs fills them).
 struct sDamageReturnData
 {
     // sub_5A96A0: the two lists and the in-use byte.
@@ -59,12 +61,12 @@ struct sDamageReturnData
 
     BYTE            byInUse;        // +04
     BYTE            ab05[3];        // +05
-    DWORD           dw08;           // +08
-    DWORD           dw0C;           // +0C
-    DWORD           dw10;           // +10
-    std::list<DWORD> list14;        // +14
-    DWORD           dw20;           // +20
-    std::list<DWORD> list24;        // +24
+    DWORD           dwTargetID;     // +08 who takes the damage (the split: the count of listJID)
+    DWORD           dwSkillID;      // +0C the attacking skill
+    DWORD           dwSourceID;     // +10 who passes it on
+    std::list<DWORD> listJID;       // +14 the split: the JIDs of the party members
+    DWORD           dwDamage;       // +20 the sum of listDamage
+    std::list<DWORD> listDamage;    // +24 one amount per hit
 };
 C_ASSERT(sizeof(sDamageReturnData) == 0x30);
 
@@ -297,15 +299,15 @@ struct sTargetHitResult
     DWORD           dw54;           // +54 1: a player's attack killed a living target
     std::list<sSingleHitResult*> listHit;       // +58
     std::list<sAbnormalStatus*> listStatus;     // +64
-    DWORD           dw70;           // +70
-    DWORD           dw74;           // +74
-    DWORD           dw78;           // +78
+    sDamageReturnData* pDamageReturn;           // +70 'dmgr' / 'bldr': back to the attacker
+    sDamageReturnData* pLinkShare;              // +74 'lkdr': to the partners of the links
+    sDamageReturnData* pPartySplit;             // +78 'lkdd': to the party members nearby
 };
 C_ASSERT(FIELD_OFFSET(sTargetHitResult, dwTargetID) == 0x08);
 C_ASSERT(FIELD_OFFSET(sTargetHitResult, fMoveTime) == 0x48);
 C_ASSERT(FIELD_OFFSET(sTargetHitResult, listHit) == 0x58);
 C_ASSERT(FIELD_OFFSET(sTargetHitResult, listStatus) == 0x64);
-C_ASSERT(FIELD_OFFSET(sTargetHitResult, dw78) == 0x78);
+C_ASSERT(FIELD_OFFSET(sTargetHitResult, pPartySplit) == 0x78);
 
 // Skill::sHitResult (vftable 0xAFE308; slot 0 0x5AA230, pool 0xCE2C38): the attack result of
 // the parameter block +0x50 (sub_585730 writes it). The size is not checked here.

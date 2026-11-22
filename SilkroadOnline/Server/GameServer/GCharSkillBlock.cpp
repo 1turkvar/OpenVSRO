@@ -1,6 +1,7 @@
 #include "GameServer/GCharSkillBlock.h"
 
 #include <algorithm>
+#include <math.h>
 #include <list>
 #include <map>
 #include <vector>
@@ -18,6 +19,7 @@
 #include "GameServer/Formulae.h"                // g_pFormulae
 #include "GameServer/GCharAutoCommandActor.h"   // GObjChar_GetWeaponTypeID
 #include "GameServer/GameNet.h"                 // GameMsg_Alloc
+#include "GameServer/GameMath.h"                // Region_GetOffset, Vec3_Length
 #include "GameServer/GameServerExtern.h"        // Game_FindObjectByID
 #include "GameServer/GCharAbnormalStatusMgr.h"
 #include "GameServer/GObjChar.h"
@@ -28,6 +30,7 @@
 #include "GameServer/GSkillObject.h"
 #include "GameServer/GStorageOPPool.h"          // GObjPC_59DEB0
 #include "GameServer/SkillAction.h"             // SkillBlock_59DE00
+#include "GameServer/SkillAttack.h"             // SkillAttack_ApplyAbnormalStates
 #include "GameServer/SkillData.h"
 #include "GameServer/SkillGlobal.h"
 
@@ -856,4 +859,353 @@ void CGCharSkillBlock::GetStatusResist(int nIndex, int* pnLevel, int* pnValue, i
 {
     Block_Member<SKILL_STATUS_RESIST>(Self(this), 0x14 + 0x18 * nIndex)
         .Query(pnItemSum, pnLevel, pnValue);
+}
+
+// ---------------------------------------------------------------------------------------------
+// Chunk 7c: the buffs of a hit character that answer the hit.
+
+namespace
+{
+
+typedef std::list<Skill::sTargetHitResult*> SkillHitList;
+typedef std::list<BYTE*> PartyMemberList;
+
+// The roll kinds (top byte of the flags of CGCharSkillBlock::Roll).
+const DWORD SKILL_ROLL_DAMAGE_RETURN    = 70 << 24;     // 'dmgr'
+const DWORD SKILL_ROLL_BUFF_BREAK       = 75 << 24;     // the buffs +0x2D4 ('skc')
+// The radius of 'lkdd' around the block's character (X / Z).
+const double SKILL_PARTY_SPLIT_RANGE    = 1000.0;
+// 'dgmp': one point of damage is 1.5 MP.
+const double SKILL_DAMAGE_TO_MP_RATE    = 1.5;
+
+inline GOBJ_PLACE* Obj_Place(CGObj* pObj)
+{
+    return (GOBJ_PLACE*)((BYTE*)pObj + 0x7C);
+}
+inline GOBJ_PLACE* Char_Place(CGObjChar* pChar)
+{
+    return Obj_Place(GObj_Cast(pChar));
+}
+inline const CSkillData* Buff_Skill(BYTE* pBuff)
+{
+    return Actor_Skill(Data_Ptr(pBuff, 0x18));
+}
+
+// The distance from pFrom to pTo as the binary computes it for 'dmgr' / 'bldr': Vec3_Length of
+// Region_GetOffset, the places +0x84 / +0x88 read directly.
+float Char_Distance(CGObjChar* pTo, CGObjChar* pFrom)
+{
+    GOBJ_PLACE* pToPlace = Char_Place(pTo);
+    GOBJ_PLACE* pFromPlace = Char_Place(pFrom);
+    float vOffset[3];
+    Region_GetOffset(vOffset, &pToPlace->x, &pFromPlace->x, &pFromPlace->wRegionID,
+                     &pToPlace->wRegionID);
+    return Vec3_Length(vOffset);
+}
+
+// A damage return block of a hit: the attacking skill, who takes the damage, who passes it on.
+Skill::sDamageReturnData* NewDamageReturn(const CSkillData* pSkill, DWORD dwTargetID,
+                                          DWORD dwSourceID)
+{
+    Skill::sDamageReturnData* pData = SkillDamageReturnData_New();
+    pData->dwSkillID = SkillData_GetID(pSkill);
+    pData->dwTargetID = dwTargetID;
+    pData->dwSourceID = dwSourceID;
+    return pData;
+}
+
+// One amount more for a damage return block.
+inline void AddReturnedDamage(Skill::sDamageReturnData* pData, DWORD dwDamage)
+{
+    pData->dwDamage += dwDamage;
+    pData->listDamage.push_back(dwDamage);
+}
+
+// 'dmgr' / 'bldr': [2] / [1] percent of the magical / physical damage go back to the attacker
+// (the damage of the hit stays as it is). The conversions are the binary's 64-bit truncations.
+void ReturnDamage(Skill::sTargetHitResult* pHit, Skill::sSingleHitResult* pSingle,
+                  const DWORD* pValue, CGObjChar* pAttacker, const CSkillData* pSkill,
+                  CGObjChar* pOwner)
+{
+    int nMag = (int)(__int64)((double)pValue[2] / 100.0 * (double)pSingle->dwMagDamage);
+    int nPhy = (int)(__int64)((double)pValue[1] / 100.0 * (double)pSingle->dwPhyDamage);
+    DWORD dwReturn = (DWORD)(nPhy + nMag);
+    if (!dwReturn)
+        return;
+    if (!pHit->pDamageReturn)
+    {
+        pHit->pDamageReturn = NewDamageReturn(pSkill, GObj_Cast(pAttacker)->m_dwGameID,
+                                              GObj_Cast(pOwner)->m_dwGameID);
+    }
+    AddReturnedDamage(pHit->pDamageReturn, dwReturn);
+}
+
+} // namespace
+
+// sub_5A0B80
+void CGCharSkillBlock::ApplyDefenderBuffs(CGObjChar* pAttacker, const CSkillData* pSkill,
+                                          Skill::sTargetHitResult* pHit,
+                                          Skill::sSingleHitResult* pSingle, BOOL bBlocked)
+{
+    BYTE* pBlock = Self(this);
+    CGObjChar* pOwner = Block_Owner(pBlock);
+    if (pSingle->dwDamage && (pSingle->dwPhyDamage || pSingle->dwMagDamage))
+    {
+        // 'dmgr': the active buff +0x204, else +0x208; a roll (kind 70) on [0], range [3].
+        BYTE* pReturnBuff = Data_Ptr(pBlock, 0x204);
+        if (!pReturnBuff || Data_DWORD(pReturnBuff, 0x10) != 1)
+            pReturnBuff = Data_Ptr(pBlock, 0x208);
+        if (pReturnBuff && !GObj_Cast(pAttacker)->IsSiegeStruct())
+        {
+            const CSkillData* pBuffSkill = Buff_Skill(pReturnBuff);
+            if (Region_IsNear(&Char_Place(pAttacker)->wRegionID, &Char_Place(pOwner)->wRegionID))
+            {
+                const DWORD* pDmgr = SkillData_Ptr(pBuffSkill, SKILLPTR_dmgr);
+                float fDistance = Char_Distance(pOwner, pAttacker);
+                if ((double)pDmgr[3] > fDistance
+                    && Roll((int)pDmgr[0], SKILL_ROLL_DAMAGE_RETURN))
+                {
+                    ReturnDamage(pHit, pSingle, SkillData_Ptr(pBuffSkill, SKILLPTR_dmgr),
+                                 pAttacker, pSkill, pOwner);
+                }
+            }
+        }
+
+        // 'bldr' (a blocked hit only; such a hit goes on only with this buff): no roll, range [0].
+        BYTE* pBladeBuff = Data_Ptr(pBlock, 0x2FC);
+        if (pBladeBuff && bBlocked)
+        {
+            const CSkillData* pBuffSkill = Buff_Skill(pBladeBuff);
+            if (Region_IsNear(&Char_Place(pAttacker)->wRegionID, &Char_Place(pOwner)->wRegionID))
+            {
+                float fDistance = Char_Distance(pOwner, pAttacker);
+                const DWORD* pBldr = SkillData_Ptr(pBuffSkill, SKILLPTR_bldr);
+                if ((double)pBldr[0] > fDistance)
+                    ReturnDamage(pHit, pSingle, pBldr, pAttacker, pSkill, pOwner);
+            }
+        }
+
+        // 'lkdr': the links of the character pass a share to their partners.
+        SkillBlockList& links = Block_Member<SkillBlockList>(pBlock, 0x2C8);
+        if (!links.empty())
+        {
+            for (SkillBlockList::iterator it = links.begin(); it != links.end(); ++it)
+            {
+                BYTE* pLink = *it;
+                if (!Data_DWORD(pLink, 0x10))
+                    continue;
+                BYTE* pActor = Data_Ptr(pLink, 0x18);
+                BYTE* pPartnerLink = Data_Ptr(pActor, 0x68);
+                if (!pPartnerLink)
+                {
+                    Data_DWORD(pLink, 0x10) = 0;
+                    LogPrintf(0x2000001, "Empty LinkSkillactor [%d]",
+                              SkillData_GetID(Actor_Skill(pActor)));
+                    continue;
+                }
+                const CSkillData* pLinkSkill = Actor_Skill(pActor);
+                CGObjChar* pPartner = Game_FindObjectByID(Data_DWORD(pPartnerLink, 0x0C));
+                if (!pPartner)
+                    continue;
+                int nPhy = 0;
+                int nMag = 0;
+                int nShare;
+                const DWORD* pLkdr = SkillData_Ptr(pLinkSkill, SKILLPTR_lkdr);
+                DWORD dwRate = pLkdr[1];
+                if (dwRate == 100)
+                {
+                    nShare = (int)pSingle->dwDamage;
+                }
+                else
+                {
+                    // [0]: 4 physical / 8 magical, each with bit 1 or 2.
+                    DWORD dwFlags = pLkdr[0];
+                    if ((dwFlags & 4) && (dwFlags & 1))
+                        nPhy = (int)((double)dwRate / 100.0 * (double)pSingle->dwPhyDamage);
+                    if ((dwFlags & 4) && (dwFlags & 2))
+                        nPhy = (int)((double)dwRate / 100.0 * (double)pSingle->dwPhyDamage);
+                    if ((dwFlags & 8) && (dwFlags & 1))
+                        nMag = (int)((double)dwRate / 100.0 * (double)pSingle->dwMagDamage);
+                    if ((dwFlags & 8) && (dwFlags & 2))
+                        nMag = (int)((double)dwRate / 100.0 * (double)pSingle->dwMagDamage);
+                    nShare = nMag + nPhy;
+                }
+                if (!nShare)
+                    continue;
+                if (!pHit->pLinkShare)
+                {
+                    pHit->pLinkShare = NewDamageReturn(pSkill, GObj_Cast(pPartner)->m_dwGameID,
+                                                       GObj_Cast(pAttacker)->m_dwGameID);
+                    if (!pHit->pLinkShare)
+                        continue;
+                }
+                pSingle->dwPhyDamage -= nPhy;
+                pSingle->dwMagDamage -= nMag;
+                int nDamage = (int)pSingle->dwDamage;
+                if (nShare > nDamage)
+                    nShare = nDamage;
+                pSingle->dwDamage = nDamage - nShare;
+                AddReturnedDamage(pHit->pLinkShare, nShare);
+                // [2]: the link ends after that many shares (the counter +0x3C of the partner's
+                // link).
+                if (SkillData_Ptr(pLinkSkill, SKILLPTR_lkdr)[2])
+                {
+                    DWORD& dwCount = Data_DWORD(Data_Ptr(Data_Ptr(pLink, 0x18), 0x68), 0x3C);
+                    ++dwCount;
+                    if (dwCount >= SkillData_Ptr(pLinkSkill, SKILLPTR_lkdr)[2])
+                        Data_DWORD(pLink, 0x10) = 0;
+                }
+            }
+        }
+
+        // 'lkdd': the party members within range split what the character does not keep ([0]
+        // percent). The party is read at +0x1CB8 without a player check.
+        BYTE* pSplitBuff = Data_Ptr(pBlock, 0x20C);
+        if (pSplitBuff)
+        {
+            BYTE* pParty = GObjPC_GetParty(pOwner);
+            if (pParty && (pParty[0x10] & 1))
+            {
+                const DWORD* pLkdd = SkillData_Ptr(Buff_Skill(pSplitBuff), SKILLPTR_lkdd);
+                int nKept = (int)((double)(DWORD)(100 - pLkdd[0]) / 100.0
+                                  * (double)pSingle->dwDamage);
+                if (!pHit->pPartySplit)
+                {
+                    PartyMemberList& members = *(PartyMemberList*)(pParty + 0x14);
+                    DWORD dwCount = 0;
+                    for (PartyMemberList::iterator it = members.begin(); it != members.end();
+                         ++it)
+                    {
+                        CGObjPC* pMember = Game_FindPCByJID(*(DWORD*)(*it + 4));
+                        if (!pMember)
+                            continue;
+                        CGObj* pMemberObj = GObj_Cast(pMember);
+                        if (pMemberObj->GetLifeState() != 1)
+                            continue;
+                        CGObj* pOwnerObj = GObj_Cast(Block_Owner(pBlock));
+                        if (pMemberObj == pOwnerObj)
+                            continue;
+                        float vMember[3] = { Obj_Place(pMemberObj)->x, Obj_Place(pMemberObj)->y,
+                                             Obj_Place(pMemberObj)->z };
+                        float vOwner[3] = { Obj_Place(pOwnerObj)->x, Obj_Place(pOwnerObj)->y,
+                                            Obj_Place(pOwnerObj)->z };
+                        WORD wMemberRegion;
+                        WORD wOwnerRegion;
+                        const WORD* pMemberRegion = pMemberObj->GetRegionID(&wMemberRegion);
+                        const WORD* pOwnerRegion = pOwnerObj->GetRegionID(&wOwnerRegion);
+                        float vOffset[3];
+                        Region_GetOffsetXZ(vOffset, vOwner, vMember, pOwnerRegion, pMemberRegion);
+                        if (Vec3_Length(vOffset) > SKILL_PARTY_SPLIT_RANGE)
+                            continue;
+                        if (++dwCount == 1)
+                        {
+                            pHit->pPartySplit = SkillDamageReturnData_New();
+                            pHit->pPartySplit->dwSkillID = SkillData_GetID(pSkill);
+                            pHit->pPartySplit->dwSourceID = GObj_Cast(pAttacker)->m_dwGameID;
+                        }
+                        if (pHit->pPartySplit)
+                            pHit->pPartySplit->listJID.push_back(pMemberObj->GetJID());
+                    }
+                    // dwTargetID holds the count here.
+                    if (dwCount)
+                        pHit->pPartySplit->dwTargetID = dwCount;
+                }
+                Skill::sDamageReturnData* pSplit = pHit->pPartySplit;
+                if (pSplit && pSplit->dwTargetID)
+                {
+                    int nEach = (int)((pSingle->dwDamage - nKept) / pSplit->dwTargetID);
+                    if (nEach > 0)
+                    {
+                        pSingle->dwDamage = nKept;
+                        AddReturnedDamage(pHit->pPartySplit, nEach);
+                    }
+                }
+            }
+        }
+
+        // 'dgmp': [0] percent of the damage is taken from the MP (1.5 MP a point); what the MP
+        // cannot pay stays damage.
+        BYTE* pManaBuff = Data_Ptr(pBlock, 0x1FC);
+        if (pManaBuff)
+        {
+            const DWORD* pDgmp = SkillData_Ptr(Buff_Skill(pManaBuff), SKILLPTR_dgmp);
+            DWORD dwDamage = pSingle->dwDamage;
+            int nAbsorbed = (int)((double)pDgmp[0] / 100.0 * (double)dwDamage);
+            pSingle->dwDamage = dwDamage - nAbsorbed;
+            int nMP = (int)((double)nAbsorbed * SKILL_DAMAGE_TO_MP_RATE);
+            if (pOwner->GetCurMP() < nMP)
+            {
+                int nOver = nMP - pOwner->GetCurMP();
+                pSingle->dwDamage += (int)(__int64)((double)nOver / SKILL_DAMAGE_TO_MP_RATE);
+                nMP = pOwner->GetCurMP();
+            }
+            pOwner->ConsumeHpMp(0, nMP, 4);
+        }
+
+        // 'abnb': the attacker within range [0] gets the abnormal states of the buff (a new
+        // target hit result in the attacker's block).
+        if (Data_Ptr(pBlock, 0x200)
+            && Region_IsNear(&Char_Place(pAttacker)->wRegionID, &Char_Place(pOwner)->wRegionID))
+        {
+            const CSkillData* pBuffSkill = Buff_Skill(Data_Ptr(pBlock, 0x200));
+            GOBJ_PLACE* pOwnerPlace = Char_Place(pOwner);
+            GOBJ_PLACE* pAttackerPlace = Char_Place(pAttacker);
+            float vOffset[3];
+            Region_GetOffset(vOffset, &pOwnerPlace->x, &pAttackerPlace->x,
+                             &pAttackerPlace->wRegionID, &pOwnerPlace->wRegionID);
+            float fSquare = vOffset[1] * vOffset[1] + vOffset[0] * vOffset[0]
+                            + vOffset[2] * vOffset[2];
+            // The x87 square root is compared without a float store.
+            if ((double)*SkillData_Ptr(pBuffSkill, SKILLPTR_abnb) > (double)sqrtf(fSquare))
+            {
+                Skill::sTargetHitResult* pNewHit = SkillTargetHitResult_New();
+                // The shield of the attacker (block +0x1DC): its 'pw'.
+                BYTE* pShieldBuff = Data_Ptr(Self(&pAttacker->m_SkillBlock), 0x1DC);
+                const DWORD* pdwShield = NULL;
+                if (pShieldBuff)
+                    pdwShield = SkillData_Ptr(Buff_Skill(pShieldBuff), SKILLPTR_pw);
+                SkillAttack_ApplyAbnormalStates(pNewHit, pAttacker, Block_Owner(pBlock),
+                                                pBuffSkill, pdwShield);
+                pAttacker->m_SkillBlock.AddReturnedHit(pNewHit);
+            }
+        }
+    }
+
+    // The buffs +0x2D4 break on a hit of a skill whose 'att' matches their 'skc' [0]: a roll
+    // (kind 75) on 100 less 'skc' [2] and the parameters of GET_MUCR / GET_DSER.
+    SkillBlockList& breakable = Block_Member<SkillBlockList>(pBlock, 0x2D4);
+    if (!breakable.empty())
+    {
+        for (SkillBlockList::iterator it = breakable.begin(); it != breakable.end(); ++it)
+        {
+            const CSkillData* pBuffSkill = Buff_Skill(*it);
+            const DWORD* pMucr = SkillData_Ptr(pBuffSkill, SKILLPTR_GET_MUCR);
+            int nResist = (int)SkillData_Ptr(pBuffSkill, SKILLPTR_skc)[2];
+            if (pMucr)
+            {
+                const DWORD* pParam = SkillBlock_FindParam(pBlock, *pMucr);
+                if (pParam)
+                    nResist += pParam[1];
+            }
+            const DWORD* pDser = SkillData_Ptr(pBuffSkill, SKILLPTR_GET_DSER);
+            if (pDser)
+            {
+                const DWORD* pParam = SkillBlock_FindParam(pBlock, *pDser);
+                if (pParam)
+                    nResist += pParam[1];
+            }
+            const DWORD* pAtt = SkillData_Ptr(pSkill, SKILLPTR_att);
+            if (pAtt && (*SkillData_Ptr(pBuffSkill, SKILLPTR_skc) & *pAtt)
+                && Roll(100 - nResist, SKILL_ROLL_BUFF_BREAK))
+            {
+                Buff_End(*it, 0);   // only clears the buff's active flag
+            }
+        }
+    }
+}
+
+// sub_59EC90
+void CGCharSkillBlock::AddReturnedHit(Skill::sTargetHitResult* pHit)
+{
+    Block_Member<SkillHitList>(Self(this), 0x28C).push_back(pHit);
 }

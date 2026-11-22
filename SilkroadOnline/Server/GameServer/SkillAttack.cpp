@@ -1,12 +1,23 @@
 #include "GameServer/SkillAttack.h"
 
 #include <stdlib.h>
+#include <vector>
 
+#include "BSLib/BSDebug.h"
+#include "ServerCommon/InstanceRecords.h"
+#include "ServerCommon/RefDataObj.h"
+#include "ServerCommon/RefRecords.h"
 #include "GameServer/Formulae.h"
+#include "GameServer/GameExtern.h"              // GetSingleton_D6A9B4
+#include "GameServer/GameMath.h"
+#include "GameServer/GameServerExtern.h"        // Game_FindObjectByID
 #include "GameServer/GCharAbnormalStatusMgr.h"
-#include "GameServer/GCharAutoCommandActor.h"   // SkillBlock_FindParam
+#include "GameServer/GCharAutoCommandActor.h"   // SkillBlock_FindParam, GObjChar_GetWeaponTypeID
 #include "GameServer/GObjChar.h"
+#include "GameServer/GObjCOS.h"
+#include "GameServer/GObjMover.h"               // Vec3_ToInt
 #include "GameServer/GSkillObject.h"            // GObjChar_Slot405
+#include "GameServer/Manager_D6A9B4.h"
 #include "GameServer/SkillData.h"
 #include "GameServer/SkillGlobal.h"
 
@@ -393,4 +404,784 @@ DWORD SkillAttack_ApplyAbnormalStates(Skill::sTargetHitResult* pHit, CGObjChar* 
         return dwResult | 0x1000000;
     }
     return dwResult;
+}
+
+// ---------------------------------------------------------------------------------------------
+// The attack (sub_58E5F0) and its knock-down test (sub_58E540).
+
+// sub_58E540
+BYTE SkillAttack_CanKnockDown(CGObjChar* pTarget)
+{
+    CGObj* pObj = GObj_Cast(pTarget);
+    const RefObjChar* pRef = (const RefObjChar*)pObj->m_pRecord->m_pRefObj;
+    if (!(pRef->Knockdown & 1) || pObj->GetMotionState() == 8)
+        return 0;
+    CGObjChar* pRider;
+    if (pObj->IsPC())
+    {
+        pRider = pTarget;
+        if (pObj->m_pLifeState[0x0E] == 1)
+        {
+            if (!GObjPC_GetRide(pRider))
+                BSAssertFail();
+            return 0;
+        }
+        if (pObj->GetMotionState() == 18 || pObj->GetMotionState() == 4)
+            return 0;
+        if (*(BYTE**)((BYTE*)&pTarget->m_SkillBlock + 0x1DC))   // a shield
+            return 0;
+    }
+    else if (pObj->IsVehicle() || pObj->IsCart())
+    {
+        pRider = static_cast<CGObjCOS*>(pTarget)->m_pOwner;
+        if (pRider && GObj_Cast(pRider)->m_pLifeState[0x0E] == 1)
+        {
+            if (!GObjPC_GetRide(pRider))
+                BSAssertFail();
+            return 0;
+        }
+    }
+    return 1;
+}
+
+namespace
+{
+
+typedef std::vector<SKILLOBJ_TARGET> AttackTargetVector;
+
+// The parameter block of the action (+0x08 the skill, +0x40 1: a target died, +0x4C flags,
+// +0x50 the hit result, +0x78 the second skill of 'att' +0x10).
+inline const CSkillData* Params_Skill(BYTE* pParams)
+{
+    return *(const CSkillData**)(pParams + 0x08);
+}
+inline Skill::sHitResult*& Params_HitResult(BYTE* pParams)
+{
+    return *(Skill::sHitResult**)(pParams + 0x50);
+}
+inline const CSkillData* Params_SecondSkill(BYTE* pParams)
+{
+    return *(const CSkillData**)(pParams + 0x78);
+}
+
+// The shield of a character (its block +0x1DC: +0x18 the actor, +8 the skill with 'pw'; +0x5C
+// -> +8 the capacity).
+inline BYTE* Char_Shield(CGObjChar* pChar)
+{
+    return *(BYTE**)((BYTE*)&pChar->m_SkillBlock + 0x1DC);
+}
+inline const DWORD* Shield_Pw(BYTE* pShield)
+{
+    return SkillData_Ptr(*(const CSkillData**)(*(BYTE**)(pShield + 0x18) + 8), SKILLPTR_pw);
+}
+inline DWORD Shield_Capacity(BYTE* pShield)
+{
+    return *(DWORD*)(*(BYTE**)(*(BYTE**)(pShield + 0x18) + 0x5C) + 8);
+}
+
+// The roll flags of a hit: the kind in the top byte, the skill ID below.
+inline DWORD HitRollFlags(DWORD dwKind, const CSkillData* pSkill)
+{
+    return (SkillData_GetID(pSkill) & 0xFFFFFF) | (dwKind << 24);
+}
+
+// The parameters that make a skill without 'att' / 'ck' still hit (the states, the absorbs,
+// the threats), in the order the binary tests them; 'efr1' [1] 6 does too.
+const int s_anNoAttackHitParam[] =
+{
+    SKILLPTR_fz, SKILLPTR_fb, SKILLPTR_es, SKILLPTR_bu, SKILLPTR_ps, SKILLPTR_zb,
+    SKILLPTR_se, SKILLPTR_rt, SKILLPTR_sl, SKILLPTR_fe, SKILLPTR_my, SKILLPTR_bl,
+    SKILLPTR_dn, SKILLPTR_st, SKILLPTR_ds, SKILLPTR_ca, SKILLPTR_cssr, SKILLPTR_csit,
+    SKILLPTR_cspd, SKILLPTR_pdmg, SKILLPTR_pdm2, SKILLPTR_cshp, SKILLPTR_csmp, SKILLPTR_lfst,
+    SKILLPTR_tb, SKILLPTR_csmd, SKILLPTR_dtnt, SKILLPTR_tant, SKILLPTR_dttp, SKILLPTR_tnt2,
+};
+
+BOOL HasNoAttackHit(const CSkillData* pSkill)
+{
+    for (size_t i = 0; i < sizeof(s_anNoAttackHitParam) / sizeof(s_anNoAttackHitParam[0]); ++i)
+    {
+        if (SkillData_Ptr(pSkill, s_anNoAttackHitParam[i]))
+            return TRUE;
+    }
+    const DWORD* pEfr1 = SkillData_Ptr(pSkill, SKILLPTR_efr1);
+    return pEfr1 && pEfr1[1] == 6;
+}
+
+// The fields of a new target hit result both the target's and its shield's get.
+void InitTargetHit(Skill::sTargetHitResult* pHit, DWORD dwTargetID)
+{
+    pHit->dwTargetID = dwTargetID;
+    pHit->byBlockRate = 0;
+    pHit->byBlocked = 0;
+    pHit->byHits = 0;
+    pHit->dwDamage = 0;
+    pHit->dw24 = 0;
+    pHit->dw38 = 0;
+    pHit->dw3C = 0;
+    pHit->dw54 = 0;
+    pHit->dw10 = 0;
+}
+
+// The damage kind of the target for a player caster (pHit->by05): 1 a 'msch' buff of the
+// caster (block +0x1F0; 'msch' is read without a check), 3 a siege object / structure, 4 a
+// weapon of type 0x8000, 2 a monster with a fixed damage, else 0.
+BYTE GetDamageKind(CGObjChar* pCaster, CGObjChar* pTarget)
+{
+    CGObj* pTargetObj = GObj_Cast(pTarget);
+    BYTE* pMschBuff = *(BYTE**)((BYTE*)&pCaster->m_SkillBlock + 0x1F0);
+    if (pMschBuff)
+    {
+        BYTE* pActor = *(BYTE**)(pMschBuff + 0x18);
+        if (pActor && *SkillData_Ptr(*(const CSkillData**)(pActor + 8), SKILLPTR_msch) == 1)
+            return 1;
+    }
+    if (pTargetObj->IsSiegeStruct() == 1 || pTargetObj->IsSiegeObjectType2() == 1)
+        return 3;
+    WORD wType;
+    if ((*GObjChar_GetWeaponTypeID(&wType, pCaster) & 0xF800) == 0x8000)
+        return 4;
+    if (pTargetObj->IsMonster()
+        && GetSingleton_D6A9B4()->HasRefObj(pTargetObj->GetRefObjID()) == 1)
+    {
+        return 2;
+    }
+    return 0;
+}
+
+// The fixed damage of a monster target (a WORD).
+inline DWORD FixedDamageOf(CGObjChar* pTarget)
+{
+    return GetSingleton_D6A9B4()->GetFixedDamage(GObj_Cast(pTarget)->GetRefObjID());
+}
+
+// (DWORD)(dwValue x dwPercent / 100) with the binary's 64-bit truncation.
+inline DWORD PercentOf(DWORD dwValue, DWORD dwPercent)
+{
+    return (DWORD)(__int64)((double)(dwValue * dwPercent) / 100.0);
+}
+
+// The shield of the target takes the hit first (pShieldSingle, kind 7): its damage against the
+// shield's 'pw' (also of the second skill, 'att' +0x10 percent), the capacity left. TRUE when
+// the shield covers both the physical and the magical part ('pw' [0] bits 4 / 8): the hit
+// itself is then void (kind 8). Else the shield's hit is void.
+BOOL ShieldTakesHit(Skill::sTargetHitResult* pShieldHit, Skill::sSingleHitResult* pShieldSingle,
+                    Skill::sSingleHitResult* pSingle, BYTE* pShield, CGObjChar* pCaster,
+                    CGObjChar* pTarget, const CSkillData* pSkill, BYTE* pParams,
+                    const DWORD*& pdwShield)
+{
+    pdwShield = Shield_Pw(pShield);
+    pShieldSingle->byFlags = pSingle->byFlags;
+    pShieldSingle->byKind = 7;
+    if (Shield_Capacity(pShield))
+    {
+        const FORMULA_DEFENCE* pDefence = (const FORMULA_DEFENCE*)pdwShield;
+        CGCharSkillBlock& block = pCaster->m_SkillBlock;
+        pShieldSingle->dwPhyDamage = GetSingleton_CFormulae()->CalcPhyDamageToObject(
+            pSkill, pCaster, pTarget, pShieldSingle->byFlags,
+            block.GetSkillMasteryLevel(pSkill), pDefence);
+        int nMag = GetSingleton_CFormulae()->CalcMagDamageToObject(
+            pSkill, pCaster, pTarget, pShieldSingle->byFlags,
+            block.GetSkillMasteryLevel(pSkill), pDefence);
+        pShieldSingle->dwMagDamage = nMag;
+        pShieldSingle->dwDamage = pShieldSingle->dwPhyDamage + nMag;
+        const DWORD* pAtt = SkillData_Ptr(pSkill, SKILLPTR_att);
+        const CSkillData* pSecond = NULL;
+        if (pAtt && pAtt[4] && Params_SecondSkill(pParams))
+        {
+            pSecond = Params_SecondSkill(pParams);
+            int nPhy2 = GetSingleton_CFormulae()->CalcPhyDamageToObject(
+                pSecond, pCaster, pTarget, pShieldSingle->byFlags,
+                block.GetSkillMasteryLevel(pSkill), pDefence);
+            int nMag2 = GetSingleton_CFormulae()->CalcMagDamageToObject(
+                pSecond, pCaster, pTarget, pShieldSingle->byFlags,
+                block.GetSkillMasteryLevel(pSkill), pDefence);
+            pShieldSingle->dwMagDamage += nMag2;
+            pShieldSingle->dwPhyDamage += nPhy2;
+            pShieldSingle->dwDamage += PercentOf(nMag2 + nPhy2,
+                                                 SkillData_Ptr(pSkill, SKILLPTR_att)[4]);
+        }
+        pShieldHit->dw10 = 1;
+        pShieldHit->dwDamage += pShieldSingle->dwDamage;
+        int nLeft = (int)(Shield_Capacity(pShield) - pShieldHit->dwDamage);
+        pShieldSingle->wShieldLeft = (WORD)(nLeft < 0 ? 0 : nLeft);
+        pShieldSingle->wShield1C = (WORD)Shield_Pw(pShield)[1];
+        if (Shield_Capacity(pShield) <= pShieldHit->dwDamage)
+            pShieldSingle->byKind |= 0x80;
+        BOOL bPhyCovered = TRUE;
+        BOOL bMagCovered = TRUE;
+        pAtt = SkillData_Ptr(pSkill, SKILLPTR_att);
+        if (pAtt)
+        {
+            if ((pAtt[0] & 4) && !(pdwShield[0] & 4))
+                bPhyCovered = FALSE;
+        }
+        if ((pAtt && (pAtt[0] & 8)) || pSecond)
+        {
+            if (!(pdwShield[0] & 8))
+                bMagCovered = FALSE;
+        }
+        if (bPhyCovered && bMagCovered)
+        {
+            pSingle->byKind = 8;
+            return TRUE;
+        }
+    }
+    pShieldSingle->byKind = 8;
+    return FALSE;
+}
+
+// The physical / magical damage of the skill on the target (pSingle +0x28 / +0x24, the sum
+// +0x20) for the damage kind 0: 'da' on a knocked down target, no physical part for a target
+// of by04 1, the shield's 'pw' bits; the second skill ('att' +0x10 percent, its states); the
+// status 7 ends on a magical part; 'lfst' replaces the sum, else 'pdmg' / 'pdm2' add to it,
+// 'atca' raises it and the target's by05 percent scales it. bNoAttack: the skill has neither
+// 'att' nor 'ck' (no damage formulae; only the normal path passes it).
+void CalcSkillDamage(Skill::sTargetHitResult* pHit, Skill::sSingleHitResult* pSingle,
+                     CGObjChar* pCaster, CGObjChar* pTarget, const CSkillData* pSkill,
+                     BYTE* pParams, const SKILLOBJ_TARGET& target, BYTE* pShield,
+                     const DWORD* pdwShield, BOOL bNoAttack)
+{
+    CGObj* pTargetObj = GObj_Cast(pTarget);
+    CGCharSkillBlock& block = pCaster->m_SkillBlock;
+    if (bNoAttack)
+    {
+        pSingle->dwPhyDamage = 0;
+        pSingle->dwMagDamage = 0;
+    }
+    else
+    {
+        pSingle->dwPhyDamage = GetSingleton_CFormulae()->CalcPhyDamage(
+            pSkill, pTarget, pSingle->byFlags, pCaster, block.GetSkillMasteryLevel(pSkill),
+            pSkill);
+        pSingle->dwMagDamage = GetSingleton_CFormulae()->CalcMagDamage(
+            pSkill, pTarget, pSingle->byFlags, pCaster, block.GetSkillMasteryLevel(pSkill),
+            pSkill);
+        const DWORD* pDa = SkillData_Ptr(pSkill, SKILLPTR_da);
+        if (pDa && pTargetObj->GetMotionState() == 8)
+        {
+            pSingle->dwPhyDamage = PercentOf(pDa[0], pSingle->dwPhyDamage);
+            pSingle->dwMagDamage = PercentOf(SkillData_Ptr(pSkill, SKILLPTR_da)[0],
+                                             pSingle->dwMagDamage);
+        }
+    }
+    if (target.by04 == 1)
+        pSingle->dwPhyDamage = 0;
+    if (pShield)
+    {
+        if (Shield_Pw(pShield)[0] & 4)
+            pSingle->dwPhyDamage = 0;
+        if (Shield_Pw(pShield)[0] & 8)
+            pSingle->dwMagDamage = 0;
+    }
+    pSingle->dwDamage = pSingle->dwPhyDamage + pSingle->dwMagDamage;
+
+    const DWORD* pAtt = SkillData_Ptr(pSkill, SKILLPTR_att);
+    const CSkillData* pSecond = Params_SecondSkill(pParams);
+    if (pAtt && pAtt[4] && pSecond)
+    {
+        int nPhy2 = 0;
+        int nMag2 = 0;
+        int nSum2 = 0;
+        if (!bNoAttack)
+        {
+            // The mastery level: at most 90, unless the second skill's is above 90 too.
+            BYTE byLevel = block.GetSkillMasteryLevel(pSkill);
+            if (byLevel > 90)
+            {
+                byLevel = 90;
+                BYTE byLevel2 = block.GetSkillMasteryLevel(pSecond);
+                if (byLevel2 > 90)
+                    byLevel = byLevel2;
+            }
+            nPhy2 = GetSingleton_CFormulae()->CalcPhyDamage(pSecond, pTarget, pSingle->byFlags,
+                                                            pCaster, byLevel, pSkill);
+            nMag2 = GetSingleton_CFormulae()->CalcMagDamage(pSecond, pTarget, pSingle->byFlags,
+                                                            pCaster, byLevel, pSkill);
+            const DWORD* pDa = SkillData_Ptr(pSkill, SKILLPTR_da);
+            if (pDa && pTargetObj->GetMotionState() == 8)
+            {
+                DWORD dwDa = SkillData_Ptr(pSkill, SKILLPTR_da)[0];
+                nPhy2 = (int)PercentOf(dwDa, nPhy2);
+                nMag2 = (int)PercentOf(dwDa, nMag2);
+            }
+            if (target.by04 == 1)
+                nPhy2 = 0;
+            if (pShield)
+            {
+                DWORD dwPw = Shield_Pw(pShield)[0];
+                if (dwPw & 4)
+                    nPhy2 = 0;
+                if (dwPw & 8)
+                    nMag2 = 0;
+            }
+            nSum2 = nPhy2 + nMag2;
+        }
+        pHit->dwStates |= SkillAttack_ApplyAbnormalStates(pHit, pTarget, pCaster, pSecond,
+                                                          pdwShield);
+        pSingle->dwPhyDamage += nPhy2;
+        pSingle->dwMagDamage += nMag2;
+        pSingle->dwDamage += PercentOf(nSum2, SkillData_Ptr(pSkill, SKILLPTR_att)[4]);
+    }
+
+    // A magical part ends the status 7 (mask bit 0x80).
+    if (pSingle->dwMagDamage && (pTarget->m_AbnormalStatus.m_dwMask & 0x80))
+        pTarget->m_AbnormalStatus.RemoveStatus(7);
+
+    if (SkillData_Ptr(pSkill, SKILLPTR_lfst))
+    {
+        pSingle->dwDamage = GetSingleton_CFormulae()->CalcAbsorb(pSkill, pTarget, pCaster,
+                                                                 target.by05);
+        return;
+    }
+    if (SkillData_Ptr(pSkill, SKILLPTR_pdmg))
+    {
+        pSingle->dwDamage += GetSingleton_CFormulae()->CalcLevelReducedValue(
+            SkillData_Ptr(pSkill, SKILLPTR_GET_SAAA), pTarget,
+            (const int*)SkillData_Ptr(pSkill, SKILLPTR_pdmg), pCaster);
+    }
+    else if (SkillData_Ptr(pSkill, SKILLPTR_pdm2))
+    {
+        pSingle->dwDamage += GetSingleton_CFormulae()->GetMaxHPPercent(
+            pTarget, SkillData_Ptr(pSkill, SKILLPTR_pdm2));
+    }
+    const DWORD* pAtca = SkillData_Ptr(pSkill, SKILLPTR_atca);
+    if (pAtca && (pTarget->m_AbnormalStatus.m_dwMask & pAtca[0]))
+    {
+        pSingle->dwDamage = (DWORD)(__int64)(((double)pAtca[1] / 100.0 + 1.0)
+                                             * (double)pSingle->dwDamage);
+    }
+    pSingle->dwDamage = PercentOf(pSingle->dwDamage, target.by05);
+}
+
+// A monster caster scales the damage by its class.
+void ApplyMonsterClassFactor(Skill::sSingleHitResult* pSingle, CGObjChar* pCaster)
+{
+    if (GObj_Cast(pCaster)->IsMonster())
+    {
+        pSingle->dwDamage = (DWORD)(__int64)(GObjChar_GetMonsterClassFactor(pCaster)
+                                             * (double)pSingle->dwDamage);
+    }
+}
+
+// The new place of a knocked target: nDistance along the X / Z direction from the caster,
+// from the target's place saved at the start of the target (vPlace / wRegion, updated).
+void KnockTarget(float* vPlace, WORD* pwRegion, CGObjChar* pCaster, CGObjChar* pTarget,
+                 float fDistance)
+{
+    CGObj* pTargetObj = GObj_Cast(pTarget);
+    CGObj* pCasterObj = GObj_Cast(pCaster);
+    GOBJ_PLACE* pTargetPlace = (GOBJ_PLACE*)((BYTE*)pTargetObj + 0x7C);
+    GOBJ_PLACE* pCasterPlace = (GOBJ_PLACE*)((BYTE*)pCasterObj + 0x7C);
+    float vTo[3] = { pTargetPlace->x, pTargetPlace->y, pTargetPlace->z };
+    float vFrom[3] = { pCasterPlace->x, pCasterPlace->y, pCasterPlace->z };
+    WORD wTargetRegion;
+    WORD wCasterRegion;
+    const WORD* pTargetRegion = pTargetObj->GetRegionID(&wTargetRegion);
+    const WORD* pCasterRegion = pCasterObj->GetRegionID(&wCasterRegion);
+    float vDir[3];
+    Region_GetOffset(vDir, vTo, vFrom, pCasterRegion, pTargetRegion);
+    vDir[1] = 0.0f;
+    Vec3_Normalize(vDir);
+    float vMove[3];
+    vMove[0] = (float)(vDir[0] * fDistance);
+    vMove[1] = (float)(vDir[1] * fDistance);
+    vMove[2] = (float)(fDistance * vDir[2]);
+    vPlace[0] = vMove[0] + vPlace[0];
+    vPlace[1] = vPlace[1] + vMove[1];
+    vPlace[2] = vPlace[2] + vMove[2];
+    Region_Normalize(vPlace, pwRegion);
+}
+
+// The target moves (pHit +0x24 .. +0x3C, the move kind and time).
+void SetTargetMove(Skill::sTargetHitResult* pHit, const float* vPlace, WORD wRegion,
+                   BYTE byMoveKind)
+{
+    pHit->fX = vPlace[0];
+    pHit->dw24 = 1;
+    pHit->wRegionID = wRegion;
+    pHit->fY = vPlace[1];
+    pHit->dw38 = 1;
+    pHit->dw3C = 1;
+    pHit->fZ = vPlace[2];
+    pHit->byMoveKind = byMoveKind;
+    pHit->by45 = 0;
+}
+
+} // namespace
+
+// sub_58E5F0
+void SkillAttack_HitTargets(CGObjChar* pCaster, BYTE* pTargetBlock, BYTE* pParams)
+{
+    const CSkillData* pSkill = Params_Skill(pParams);
+    CGObj* pCasterObj = GObj_Cast(pCaster);
+    BOOL bNoAttack = FALSE;
+    if (!SkillData_Ptr(pSkill, SKILLPTR_att) && !SkillData_Ptr(pSkill, SKILLPTR_ck))
+    {
+        if (!HasNoAttackHit(pSkill))
+            return;
+        bNoAttack = TRUE;
+    }
+
+    Skill::sHitResult*& pResult = Params_HitResult(pParams);
+    if (pResult)
+        pResult->ClearTargets();
+    else
+        pResult = SkillHitResult_New();
+    pResult->byHitCount = 1;
+    const DWORD* pMc = SkillData_Ptr(pSkill, SKILLPTR_mc);
+    if (pMc && pMc[0] == 2)
+        pResult->byHitCount = (BYTE)pMc[1];
+    pResult->byHit = 0;
+    if (!pResult->byHitCount)
+        BSAssertFail();
+    *(BYTE*)(pParams + 0x4C) |= 1;
+
+    // The attack rate: parameter 12 of a physical attacker, raised by 'cr'.
+    BYTE byAttackRate = 0;
+    const DWORD* pAtt = SkillData_Ptr(pSkill, SKILLPTR_att);
+    if (pAtt && (pAtt[0] & 4))
+    {
+        byAttackRate = (BYTE)(int)pCasterObj->GetParam(12);
+        const DWORD* pCr = SkillData_Ptr(pSkill, SKILLPTR_cr);
+        if (pCr)
+        {
+            BYTE byBonus = (BYTE)(int)((double)pCr[1] / 100.0 * (double)byAttackRate);
+            byAttackRate = (BYTE)(byAttackRate + (BYTE)(byBonus + (BYTE)pCr[0]));
+        }
+    }
+
+    AttackTargetVector& targets = *(AttackTargetVector*)(pTargetBlock + 0x3C);
+    for (AttackTargetVector::iterator it = targets.begin(); it != targets.end(); ++it)
+    {
+        CGObjChar* pTarget = Game_FindObjectByID(it->dwGameID);
+        if (!pTarget)
+            continue;
+        CGObj* pTargetObj = GObj_Cast(pTarget);
+        if (!pTargetObj->IsChar())
+            continue;
+        if (SkillData_Ptr(pSkill, SKILLPTR_dtnt) && !pTargetObj->IsMonster())
+            continue;
+
+        Skill::sTargetHitResult* pHit = pResult->NewTarget();
+        if (pCasterObj->IsPC())
+            pHit->by05 = GetDamageKind(pCaster, pTarget);
+        InitTargetHit(pHit, it->dwGameID);
+        pHit->dwStates = 0;
+        const DWORD* pKo = SkillData_Ptr(pSkill, SKILLPTR_ko);
+        pHit->byKnockdown = (BYTE)(pKo ? pKo[1] : 0);
+        pHit->byAttackRate = byAttackRate;
+
+        // The block rate: parameter 10 of the target (+ its rate for the attack type), lowered
+        // by the caster's parameter 56.
+        if (!SkillData_Ptr(pSkill, SKILLPTR_ck))
+        {
+            pHit->byBlockRate = (BYTE)(int)pTargetObj->GetParam(10);
+            if (SkillData_Ptr(pSkill, SKILLPTR_att))
+            {
+                pHit->byBlockRate += (BYTE)(int)GetSingleton_CFormulae()->GetAttackTypeRate(
+                    *(const BYTE*)SkillData_Ptr(pSkill, SKILLPTR_att), pTarget);
+            }
+            double dBlockRate = (double)pHit->byBlockRate;
+            pHit->byBlockRate =
+                (BYTE)(int)(dBlockRate / (pCasterObj->GetParam(56) / 100.0 + 1.0));
+        }
+        // BUG(GS-1334): the attack rate is lowered by every target's parameter 57 in turn; the
+        // later targets of an area attack get the rate the earlier ones left.
+        double dAttackRate = (double)byAttackRate;
+        byAttackRate = (BYTE)(int)(dAttackRate / (pTargetObj->GetParam(57) / 100.0 + 1.0));
+
+        // 'tcmd': the target loses MP ([0], plus [1] percent less of its maximum MP).
+        const DWORD* pTcmd = SkillData_Ptr(pSkill, SKILLPTR_tcmd);
+        if (pTcmd)
+        {
+            int nMP = 0;
+            if (pTcmd[0])
+                nMP = (int)pTcmd[0];
+            if (pTcmd[1])
+            {
+                int nMaxMP = pTarget->GetMaxMP();
+                nMP += (int)((double)nMaxMP
+                             * (1.0 - (double)SkillData_Ptr(pSkill, SKILLPTR_tcmd)[1] / 100.0));
+            }
+            if (nMP)
+                pTarget->ConsumeHpMp(0, nMP, 4);
+        }
+
+        // The place of the target before the hits (a knocked target moves from it).
+        WORD wRegionBuf;
+        WORD wRegion = *pTargetObj->GetRegionID(&wRegionBuf);
+        GOBJ_PLACE* pTargetPlace = (GOBJ_PLACE*)((BYTE*)pTargetObj + 0x7C);
+        float vPlace[3] = { pTargetPlace->x, pTargetPlace->y, pTargetPlace->z };
+        const DWORD* pCk = SkillData_Ptr(pSkill, SKILLPTR_ck);
+        pHit->byCritical = (BYTE)(pCk ? pCk[0] : 0);
+
+        // A shield of the target gets its own target hit result.
+        BYTE* pShield = Char_Shield(pTarget);
+        BOOL bDone = FALSE;
+        Skill::sTargetHitResult* pShieldHit = NULL;
+        if (pShield && !SkillData_589EE0(pSkill))
+        {
+            pShieldHit = pResult->NewTarget();
+            InitTargetHit(pShieldHit, it->dwGameID);
+            pShieldHit->byKnockdown = 0;
+            pShieldHit->byAttackRate = 0;
+        }
+
+        for (int nHit = 0; nHit < pResult->byHitCount; ++nHit)
+        {
+            Skill::sSingleHitResult* pSingle = SkillSingleHitResult_New();
+            pHit->listHit.push_back(pSingle);
+            Skill::sSingleHitResult* pShieldSingle = NULL;
+            if (pShieldHit)
+            {
+                pShieldSingle = SkillSingleHitResult_New();
+                pShieldHit->listHit.push_back(pShieldSingle);
+            }
+            if (bDone)
+            {
+                pSingle->byKind = 8;
+                if (pShieldSingle)
+                    pShieldSingle->byKind = 8;
+                continue;
+            }
+
+            // The flags: 1 normal / 2 critical (the caster's roll on the attack rate), 4 the
+            // caster's body mode 1, 8 the target block's flag 0x10, 0x20 a player's roll on its
+            // parameter 188 against a non-player.
+            if (bNoAttack || !pCaster->m_SkillBlock.Roll(byAttackRate,
+                                                         HitRollFlags(0x43, pSkill)))
+                pSingle->byFlags = 1;
+            else
+                pSingle->byFlags = 2;
+            if (pCasterObj->GetBodyMode() == 1)
+                pSingle->byFlags |= 4;
+            if (pTargetBlock[0x0C] & 0x10)
+                pSingle->byFlags |= 8;
+            if (!pTargetObj->IsPC() && pCasterObj->IsPC())
+            {
+                int nChance = (int)pCasterObj->GetParam(188);
+                if (pCaster->m_SkillBlock.Roll(nChance, HitRollFlags(0x4D, pSkill)))
+                    pSingle->byFlags |= 0x20;
+            }
+
+            const DWORD* pdwShield = NULL;
+            if (pShieldSingle
+                && ShieldTakesHit(pShieldHit, pShieldSingle, pSingle, pShield, pCaster, pTarget,
+                                  pSkill, pParams, pdwShield))
+            {
+                continue;
+            }
+
+            // Blocked: the hit goes on only when the target has 'bldr' (block +0x2FC).
+            if (!bNoAttack && pCaster->m_SkillBlock.Roll(pHit->byBlockRate,
+                                                         HitRollFlags(0x42, pSkill)))
+            {
+                pSingle->byKind = 2;
+                ++pHit->byBlocked;
+                if (!*(BYTE**)((BYTE*)&pTarget->m_SkillBlock + 0x2FC))
+                    continue;
+                pSingle->dwPhyDamage = 0;
+                pSingle->dwMagDamage = 0;
+                pSingle->dwDamage = 0;
+                pSingle->dwStates = 0;
+                ++pHit->byHits;
+                switch (pHit->by05)
+                {
+                case 0:
+                    CalcSkillDamage(pHit, pSingle, pCaster, pTarget, pSkill, pParams, *it,
+                                    pShield, pdwShield, FALSE);
+                    ApplyMonsterClassFactor(pSingle, pCaster);
+                    if (!pSingle->dwDamage)
+                        pSingle->dwDamage = 1;
+                    break;
+                case 1:
+                    pSingle->byFlags = 1;
+                    pSingle->dwDamage = GetSingleton_CFormulae()->RandomByLevel(pCaster);
+                    if (pTargetObj->IsMonster()
+                        && GetSingleton_D6A9B4()->HasRefObj(pTargetObj->GetRefObjID()) == 1)
+                    {
+                        pSingle->dwDamage = FixedDamageOf(pTarget);
+                    }
+                    break;
+                case 2:
+                    pSingle->dwDamage = FixedDamageOf(pTarget);
+                    break;
+                case 3:
+                {
+                    WORD wType;
+                    pSingle->dwDamage = GetSingleton_CFormulae()->CalcValueByType(
+                        pCaster, (WORD)(*GObjChar_GetWeaponTypeID(&wType, pCaster) >> 11));
+                    break;
+                }
+                default:
+                    break;
+                }
+                pSingle->dwStates |= SkillAttack_ApplyAbnormalStates(
+                    pHit, pTarget, pCaster, Params_Skill(pParams), pdwShield);
+                pTarget->m_SkillBlock.ApplyDefenderBuffs(pCaster, pSkill, pHit, pSingle, TRUE);
+                continue;
+            }
+
+            // 'ck': the caster's roll kills the target at once.
+            ++pResult->byHit;
+            if (!bNoAttack && pCaster->m_SkillBlock.Roll(pHit->byCritical,
+                                                         HitRollFlags(0x48, pSkill)))
+            {
+                pSingle->byKind = 0x86;
+                pHit->dw40 = 1;
+                bDone = TRUE;
+                continue;
+            }
+
+            pSingle->dwPhyDamage = 0;
+            pSingle->dwMagDamage = 0;
+            pSingle->dwDamage = 0;
+            pSingle->dwStates = 0;
+            pSingle->byKind = 0;
+            ++pHit->byHits;
+            switch (pHit->by05)
+            {
+            case 0:
+                CalcSkillDamage(pHit, pSingle, pCaster, pTarget, pSkill, pParams, *it, pShield,
+                                pdwShield, bNoAttack);
+                // A monster target with a fixed damage hit by a COS or a monster.
+                if (pTargetObj->IsMonster()
+                    && (pCasterObj->IsCOS() == 1 || pCasterObj->IsMonster() == 1)
+                    && GetSingleton_D6A9B4()->HasRefObj(pTargetObj->GetRefObjID()) == 1)
+                {
+                    pSingle->dwDamage = FixedDamageOf(pTarget);
+                }
+                ApplyMonsterClassFactor(pSingle, pCaster);
+                if (!pSingle->dwDamage)
+                {
+                    if (!bNoAttack)
+                    {
+                        pSingle->dwDamage = 1;
+                    }
+                    else if (SkillData_589F10(pSkill))
+                    {
+                        if (!pHit->dw1C && !SkillData_Ptr(pSkill, SKILLPTR_fe)
+                            && !SkillData_Ptr(pSkill, SKILLPTR_ca)
+                            && !SkillData_Ptr(pSkill, SKILLPTR_tb))
+                        {
+                            pHit->dw1C = 1;
+                        }
+                        pSingle->byFlags |= 0x10;
+                    }
+                }
+                break;
+            case 1:
+                pSingle->byFlags = 1;
+                pSingle->dwDamage = GetSingleton_CFormulae()->RandomByLevel(pCaster);
+                if (pTargetObj->IsMonster()
+                    && GetSingleton_D6A9B4()->HasRefObj(pTargetObj->GetRefObjID()) == 1)
+                {
+                    pSingle->dwDamage = FixedDamageOf(pTarget);
+                }
+                break;
+            case 2:
+                pSingle->dwDamage = FixedDamageOf(pTarget);
+                break;
+            case 3:
+            {
+                WORD wType;
+                pSingle->dwDamage = GetSingleton_CFormulae()->CalcValueByType(
+                    pCaster, (WORD)(*GObjChar_GetWeaponTypeID(&wType, pCaster) >> 11));
+                break;
+            }
+            case 4:
+                pSingle->dwDamage = 1;
+                if (pTargetObj->IsSiegeObjectType2() || pTargetObj->IsSiegeStruct())
+                    pSingle->dwDamage = GetSingleton_CFormulae()->RandomParamRangeA(pCaster);
+                break;
+            default:
+                break;
+            }
+            pSingle->dwStates |= SkillAttack_ApplyAbnormalStates(
+                pHit, pTarget, pCaster, Params_Skill(pParams), pdwShield);
+
+            // Without a shield: 'ko' knocks the target down (20 away), 'kb' back ([1] away).
+            if (!pdwShield)
+            {
+                const DWORD* pKoValue = SkillData_Ptr(pSkill, SKILLPTR_ko);
+                if (pKoValue && SkillAttack_CanKnockDown(pTarget) && !it->by04)
+                {
+                    BYTE byRate = GetSingleton_CFormulae()->CalcLevelShareRate(
+                        pTarget, pKoValue[0], pKoValue[1]);
+                    if (pCaster->m_SkillBlock.Roll(byRate, HitRollFlags(0x44, pSkill)))
+                    {
+                        pSingle->byKind = 4;
+                        bDone = TRUE;
+                        KnockTarget(vPlace, &wRegion, pCaster, pTarget, 20.0f);
+                        pSingle->wRegionID = wRegion;
+                        pSingle->nX = (int)vPlace[0];
+                        pSingle->nY = (int)vPlace[1];
+                        pSingle->nZ = (int)vPlace[2];
+                        SetTargetMove(pHit, vPlace, wRegion, 8);
+                        const RefObjChar* pRef =
+                            (const RefObjChar*)pTargetObj->m_pRecord->m_pRefObj;
+                        DWORD dwTime = (DWORD)pRef->KO_RecoverTime
+                            + (DWORD)reinterpret_cast<const RefSkill*>(pSkill)
+                                  ->Action_ActionDuration;
+                        pHit->fMoveTime = (float)((double)dwTime / 1000.0 + 0.5);
+                        pTarget->StopActions(0);
+                    }
+                }
+                const DWORD* pKb = SkillData_Ptr(pSkill, SKILLPTR_kb);
+                const RefObjChar* pRef = (const RefObjChar*)pTargetObj->m_pRecord->m_pRefObj;
+                if (pKb && (pRef->Knockdown & 2) && pSingle->byKind != 4 && !it->by04
+                    && pCaster->m_SkillBlock.Roll(pKb[0], HitRollFlags(0x45, pSkill)))
+                {
+                    pSingle->byKind = 5;
+                    bDone = TRUE;
+                    KnockTarget(vPlace, &wRegion, pCaster, pTarget,
+                                (float)SkillData_Ptr(pSkill, SKILLPTR_kb)[1]);
+                    pSingle->wRegionID = wRegion;
+                    Vec3_ToInt(&pSingle->nX, vPlace);
+                    pHit->fMoveTime = 2.0f;
+                    SetTargetMove(pHit, vPlace, wRegion, 16);
+                    pTarget->StopActions(0);
+                }
+            }
+
+            pTarget->m_SkillBlock.ApplyDefenderBuffs(pCaster, pSkill, pHit, pSingle, FALSE);
+
+            // The threat: the damage, raised by 'tant' / 'tnt2', 'pwtt' / 'mwtt' and the
+            // caster's parameter 187.
+            if (GObjChar_589CC0(pTarget))
+            {
+                pHit->dw1C += pSingle->dwDamage;
+                DWORD dwThreat = pHit->dw1C;
+                const DWORD* pTant = SkillData_Ptr(pSkill, SKILLPTR_tant);
+                if (!pTant)
+                    pTant = SkillData_Ptr(pSkill, SKILLPTR_tnt2);
+                if (pTant)
+                {
+                    DWORD dwRaised = (DWORD)(__int64)(((double)pTant[1] / 100.0 + 1.0)
+                                                      * (double)dwThreat);
+                    pHit->dw1C = dwRaised;
+                    pHit->dw1C = dwRaised + pTant[0];
+                }
+                const DWORD* pPwtt = SkillData_Ptr(pSkill, SKILLPTR_pwtt);
+                if (pPwtt)
+                    pHit->dw1C += GetSingleton_CFormulae()->CalcWeaponPhyValue(pCaster, *pPwtt);
+                const DWORD* pMwtt = SkillData_Ptr(pSkill, SKILLPTR_mwtt);
+                if (pMwtt)
+                    pHit->dw1C += GetSingleton_CFormulae()->CalcWeaponMagValue(pCaster, *pMwtt);
+                pHit->dw1C = (DWORD)(__int64)((pCasterObj->GetParam(187) / 100.0 + 1.0)
+                                              * (double)pHit->dw1C);
+            }
+
+            pHit->dwDamage += pSingle->dwDamage;
+            if (pTargetObj->GetCurHP() <= (int)pHit->dwDamage)
+            {
+                pSingle->byKind |= 0x80;
+                pHit->dw40 = 1;
+                bDone = TRUE;
+                if (pCasterObj->GetBodyMode() != 1 && pTargetObj->GetLifeState() == 1)
+                    pHit->dw54 = 1;
+                *(DWORD*)(pParams + 0x40) = 1;
+            }
+        }
+    }
 }
