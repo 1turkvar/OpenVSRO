@@ -16,6 +16,13 @@ float* FlagWorld_GetTeamPosition(float* pfPos, BYTE byTeam);
 // sub_645C40 (object in eax, value in edi; sub_645E80): the std::list<DWORD> +0x34 of the
 // object holds the value.
 BOOL FlagWorld_HasListEntry34(void* pObj, DWORD dwValue);
+// sub_645790 (NPC in ecx, player in edx, manager pushed; CGObjChar::WriteAvailableInteractions):
+// the flag of the event NPC "NPC_CH_EVENT_KISAENG1" (code name substring) for a player while
+// the shard's flag event (sShardInfo +0x98) runs: 1 when the player's JID is in the list +0x34
+// of the manager, else 2; 0 otherwise.
+class CFlagWorldManager;
+class CGObjChar;
+BYTE FlagWorldManager_GetKisaengFlag(CGObjChar* pNPC, CGObjChar* pPC, CFlagWorldManager* pMgr);
 // sub_645E20 (this in ecx unused, value pushed; sub_645E80): 0x74B0 to the shard manager with
 // BYTE 2 and the value (the packet is not checked for NULL). TRUE.
 BOOL FlagWorld_SendShardResult74B0(DWORD dwValue);

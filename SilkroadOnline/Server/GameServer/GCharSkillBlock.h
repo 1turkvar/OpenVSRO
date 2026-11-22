@@ -10,6 +10,7 @@
 #include "GameServer/ZoeZoeRnd.h"
 
 class CByteStream;
+class CMsg;
 class CGItem;
 class CGObjChar;
 class CSkillAction;
@@ -17,6 +18,7 @@ class CSkillData;
 
 namespace Skill
 {
+struct sDamageReturnData;
 struct sLinkSkillData;
 struct sSkill;
 struct sSingleHitResult;
@@ -101,16 +103,70 @@ class CGCharSkillBlock
 public:
     typedef std::list<CSkillAction*> ActionList;
 
-    CGCharSkillBlock();                                     // sub_599F10 (Provided by chunk 10)
-    ~CGCharSkillBlock();                                    // sub_59A420 (Provided by chunk 10)
+    // sub_599F10: the members are built (the 17 resistances by the eh vector constructor), the
+    // owner is cleared and the action slots are reset (sub_59A5E0).
+    CGCharSkillBlock();
+    // sub_59A420: the members are destroyed in reverse order (nothing in the body). eax: the
+    // CZoeZoeRnd destructor's result (the callers are destructors).
+    ~CGCharSkillBlock();
 
-    void UpdateCast();                                      // sub_59E840 (block in edi)
-    void Update();                                          // sub_59BB80
-    void Release();                                         // sub_59C820 (__stdcall)
-    void WriteToStream(CByteStream* pStream, int nMode);    // sub_59CDC0 (block in eax, stream in esi)
-    void StopAll();                                         // sub_5A0100 (__stdcall)
+    // sub_59E840 (block in edi; CGObjChar::vf211, sub_593800): the owner stops moving at its
+    // move angle (slot 300 with 1). eax: the slot's result; no caller reads it.
+    void UpdateCast();
+    // sub_59BB80 (__stdcall; CGObjChar::UpdateStates): the recovery parameters (+0x274) run out
+    // or apply (SKILL_PARAM_STATUS::Update), the damage return blocks (+0x280) hit the owner (a
+    // riding player's cart / vehicle / pet takes them), the returned hits (+0x28C) give their
+    // abnormal states, the buffs (+0x268) run event 2 (a 'skc' bit 0 buff of a moving owner
+    // ends first); last the ended actions are sent. eax 0; the caller ignores it.
+    void Update();
+    // sub_59C820 (__stdcall; CGObjChar::vf214): every list, map and vector of the block is
+    // emptied, the skill / mastery records go back to their tables (5 / 6), the owner is
+    // cleared and the action slots are reset.
+    void Release();
+    // sub_59CDC0 (block in eax, stream in esi, mode pushed; CGObjChar::vf293): the count of the
+    // active timed buffs (Param1 3, state 2, not the target side of a 'lnks' buff), then per
+    // buff the skill ID, the action ID, with mode 1 the remaining time, with 'efta' the actor
+    // BYTE +0x20. eax: a leftover; the caller ignores it.
+    void WriteToStream(CByteStream* pStream, int nMode);
+    // sub_5A0100 (__stdcall; CGObjChar::vf348): the active buffs that are not timed (Param1 3)
+    // nor 'cbuf' / 'nbuf' / 'bbuf' end (event 6), the casting slot is cleared, the ended actions
+    // are sent. eax as SendEndedActions; the caller ignores it.
+    void StopAll();
     void Stop(int nZero);                                   // sub_59FF80
-    BOOL IsIncompatibleWith(CGObjChar* pChar);              // sub_59E130 (block, character)
+    // sub_59E130 (block in eax, character in ebx): TRUE when pChar sees the block's owner: no
+    // hide buff, the owner's own 'dttp' buff beats the hide, or pChar's 'dtt' buff beats it
+    // (the masks share a bit and the level is at least the hide's). FALSE without pChar.
+    BOOL IsIncompatibleWith(CGObjChar* pChar);
+
+    // Chunk 10 (GCharSkillBlock.cpp).
+    // sub_59B070 (damage return block in eax, block pushed; Update): the damage of the block
+    // (capped at 0xFFFFFF) hits the owner (slot 319 kind 1); a lethal one is dealt as the
+    // owner's whole HP by the source (no source for a player hit by a player it may not damage,
+    // or for a COS). 0xB0BC kind 1 {skill ID, 0x80 when lethal, the owner's game ID, the count
+    // and three bytes of every amount} to the region. eax: the region send; no caller reads it.
+    void ApplyDamageReturn(Skill::sDamageReturnData* pData);
+    // sub_59B7C0 (block in ebx, message in edi; CGObjChar::vf383): nothing for a dead (2 / 3)
+    // owner, motion 18 or a cast with 'ao'; else the request's target block is read and
+    // engaged. eax: 0 or PreEngage's result.
+    int OnRequest(CMsg* pMsg);
+    // sub_59B480 (__stdcall block, target block; Provided by chunk 17): the skill of the target
+    // block is engaged.
+    int PreEngage(BYTE* pTargets);
+    // sub_59BFE0 (__thiscall; skill ID; the learn request of a player, no caller ported yet):
+    // CanLearnSkill (0x340C: the abuser is logged and disconnected); the lower level of the
+    // group ends and leaves (record, map), the new level gets a record, the lists are rebuilt,
+    // a passive skill is engaged, the _skill_manage job (op 0) is posted, the skill points are
+    // paid and logged (27). An error goes to the peer as 0xB0A1 {2, error}.
+    void LearnSkill(DWORD dwSkillID);
+    // sub_59C4E0 (__thiscall; mastery ID, levels; GObjPC_OnMasteryReq): the mastery rises by
+    // byAmount: the race limits (0: a sum of 330, 1: 240 and twice the level), the level, the
+    // skill points of the levels (record), the _skill_manage job (op 1); the points are paid and
+    // logged (26). 1; an error goes to the peer as 0xB0A2 {2, error} and returns 0.
+    int RaiseMastery(DWORD dwMasteryID, BYTE byAmount);
+    // sub_59ECD0 (__stdcall; Update, Stop, StopAll): 0xB072 {count, the action IDs} of the
+    // ended actions (+0x298) to the region, then the vector is emptied. eax: a leftover; no
+    // caller reads it.
+    void SendEndedActions();
 
     // Chunk 6 (GCharSkillBlock.cpp).
     // sub_59D760 (__thiscall): the learned skill (+0x2A8) of the group with the highest level.
@@ -248,7 +304,7 @@ public:
     void ResetDefaultSkills(CGObjChar* pChar);
     // sub_59EC10 / sub_59EC50 (block in eax, value pushed): push_back to +0x274 / +0x280.
     void AddParamStatus(SKILL_PARAM_STATUS* pStatus);
-    void Add280(DWORD dwValue);
+    void AddDamageReturn(Skill::sDamageReturnData* pData);
     // sub_5A02E0 (skill in eax, block pushed): the five parameters at +0x388 of the skill (up to
     // the first NULL) go into the map +0x240 by their first DWORD. eax: a leftover.
     void AddSkillParams(const CSkillData* pSkill);
@@ -348,6 +404,11 @@ public:
     // the maps for a player.
     void RebuildSkillLists();
 
+private:
+    // sub_59A5E0 (block in eax; the constructor, Release): the action slots +0x1D8 .. +0x224 and
+    // +0x2F0 .. +0x2FC cleared. eax: the block; the callers ignore it.
+    void ResetActionSlots();
+
 public:
     CGObjChar*                          m_pOwner;               // +000
     CZoeZoeRnd                          m_Rnd;                  // +004 the rolls (Roll)
@@ -384,9 +445,9 @@ public:
     stdext::hash_map<DWORD, const DWORD*> m_mapParam;           // +240 the active parameters
     ActionList                          m_listBuff;             // +268
     std::list<SKILL_PARAM_STATUS*>      m_listParamStatus;      // +274
-    std::list<DWORD>                    m_list280;              // +280
+    std::list<Skill::sDamageReturnData*> m_listDamageReturn;    // +280 (Update)
     std::list<Skill::sTargetHitResult*> m_listReturnedHit;      // +28C
-    std::vector<DWORD>                  m_vec298;               // +298 (element type unknown)
+    std::vector<DWORD>                  m_vecEndedActionID;     // +298 (SendEndedActions)
     std::vector<DWORD>                  m_vecSkillID;           // +2A8 the learned skill IDs
     std::vector<DWORD>                  m_vec2B8;               // +2B8 (element type unknown)
     ActionList                          m_listLink;             // +2C8 'lkdr'
@@ -419,9 +480,8 @@ C_ASSERT(sizeof(CGCharSkillBlock) == 0x300);
 // 29 and the same byte of the skill is 29, or it is 35 and the byte is 35 or 29.
 BYTE SkillData_IsOverlap29Or35(const CSkillData* pSkill, const CSkillData* pOther);
 
-// Provided by chunk 10: sub_5A2940 (parameter in eax, the map +0x240 of the block in ecx;
-// CGCharSkillBlock::RemoveSkillParams). Always 0.
-int SkillBlock_RemoveParam(BYTE* pList240, const DWORD* pParam);
+// sub_5A2940 (parameter in eax, the map +0x240 in ecx) is stdext::hash_map::erase(key) of
+// m_mapParam: the count of the erased parameters.
 // sub_599CC0 (the roll of CGCharSkillBlock::Roll): CZoeZoeRnd::Roll (ZoeZoeRnd.h).
 
 // sub_596960 (action in eax, character pushed): an action whose skill has one of the parameters

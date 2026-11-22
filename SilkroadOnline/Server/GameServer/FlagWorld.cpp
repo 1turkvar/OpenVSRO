@@ -1,11 +1,16 @@
 #include "GameServer/FlagWorld.h"
 
+#include <string.h>
+#include <algorithm>
 #include <list>
+#include <string>
 
 #include "BSNet/IBSNet.h"
 #include "BSNet/Msg.h"
 #include "ServerFramework/MassiveMsg.h"     // g_pBSNet
 #include "GameServer/GameServerExtern.h"    // MainProcess_SendToShardManager
+#include "GameServer/GObj.h"
+#include "GameServer/MainProcess.h"         // GetSingleton_CMainProcess (m_ShardInfo)
 
 // sub_644970
 void* FlagWorldTeam_SetHolderJID(void* pTeam, DWORD dwJID)
@@ -46,6 +51,25 @@ BOOL FlagWorld_HasListEntry34(void* pObj, DWORD dwValue)
     while (it != entries.end() && *it != dwValue)
         ++it;
     return it != entries.end();
+}
+
+// sub_645790: the substring is a local std::string (destroyed on every return).
+BYTE FlagWorldManager_GetKisaengFlag(CGObjChar* pNPC, CGObjChar* pPC, CFlagWorldManager* pMgr)
+{
+    if (!pNPC || !pPC || !GObj_Cast(pNPC)->IsNPCNPC() || !GObj_Cast(pPC)->IsPC()
+        || !GetSingleton_CMainProcess()->m_ShardInfo.bFlagEvent)
+    {
+        return 0;
+    }
+    std::string strCode;
+    strCode.assign("NPC_CH_EVENT_KISAENG1");
+    if (!strstr(GObj_Cast(pNPC)->GetCodeName(), strCode.c_str()))
+        return 0;
+    DWORD dwJID = GObj_Cast(pPC)->GetJID();
+    std::list<DWORD>& listJID = *(std::list<DWORD>*)((BYTE*)pMgr + 0x34);
+    if (std::find(listJID.begin(), listJID.end(), dwJID) != listJID.end())
+        return 1;
+    return 2;
 }
 
 // sub_645E20

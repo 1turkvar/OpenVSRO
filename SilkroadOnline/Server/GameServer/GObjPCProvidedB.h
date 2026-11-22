@@ -83,9 +83,7 @@ BOOL TrainingCampManager_Sub5E1E50(CTrainingCampManager* pMgr, int nKind, DWORD 
 // ---------------------------------------------------------------------------------------------
 // Provided by the siege fortress and game world parts
 
-// sub_62EBE0 (manager in ecx, stream in eax, guild ID pushed; sub_4E04D0).
-void SiegeFortressMgr_WriteGuildInfo(CSiegeFortressMgr* pMgr, CMsgStream* pStream,
-                                     DWORD dwGuildID);
+// sub_62EBE0: SiegeFortressMgr_WriteGuildInfo (SiegeFortress.h).
 // sub_635190 (fortress in eax, player in edi; manager, stream pushed; sub_4E05A0): FALSE when
 // nothing was written.
 BOOL SiegeFortressMgr_Sub635190(CSiegeFortressMgr* pMgr, CMsgStream* pStream, DWORD dwFortress,

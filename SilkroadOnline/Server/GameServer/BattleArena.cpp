@@ -4,6 +4,11 @@
 #include "BSNet/Msg.h"
 #include "ServerFramework/MassiveMsg.h"     // g_pBSNet (dword_C8258C)
 #include "GameServer/GameServerExtern.h"    // MainProcess_SendToShardManager
+#include <string.h>
+#include "GameServer/GameConfig.h"          // ShardInfo_IsBattleArenaEnabled
+#include "ServerFramework/ServerDataExtern.h"   // LogPrintf
+#include "GameServer/GObj.h"
+#include "GameServer/MainProcess.h"         // GetSingleton_CMainProcess
 
 namespace
 {
@@ -75,4 +80,30 @@ int CBattleArenaManager::SendRegistration(DWORD dwJID)
     pMsg->WriteBytes(&byLow, 1);
     MainProcess_SendToShardManager(pMsg);
     return 1;
+}
+
+// sub_662320
+DWORD CBattleArenaInfo::GetGameWorldID()
+{
+    CGameWorldMgr* pMgr = GetSingleton_CGameWorldMgr();
+    CGameWorld* pWorld = GameWorldMgr_FindWorld(pMgr, m_w2C);
+    if (pWorld)
+        return *(DWORD*)((BYTE*)pWorld + 4);
+    LogPrintf(0x2000000, "Failed to find GameWorld in Battle Arena %d!!", m_w2C);
+    return 0;
+}
+
+// sub_669DD0
+WORD CBattleArenaManager::GetNPCFlags(CGObjChar* pPC, CGObjChar* pNPC)
+{
+    if (!pNPC || !pPC || !GObj_Cast(pNPC)->IsNPCNPC() || !GObj_Cast(pPC)->IsPC())
+        return 0;
+    if (!ShardInfo_IsBattleArenaEnabled(&GetSingleton_CMainProcess()->m_ShardInfo))
+        return 0;
+    if (!strstr(GObj_Cast(pNPC)->GetCodeName(), "NPC_BATTLE_ARENA_MANAGER"))
+        return 0;
+    DWORD dwJID = GObj_Cast(pPC)->GetJID();
+    if (m_mapRegistered.find(dwJID) == m_mapRegistered.end())
+        return 0x8000;
+    return (WORD)(m_w10E | m_w10C);
 }

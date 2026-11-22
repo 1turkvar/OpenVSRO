@@ -494,3 +494,5 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [GS-1370](GS-1370.md) | SR_GameServer skills | minor | An item skill with 'efr3' never gives its target block back to the pool |
 | [GS-1371](GS-1371.md) | SR_GameServer skills | crash | An item skill with 'efr3' and 'lnks' reads the game ID of a failed NPC summon |
 | [GS-1372](GS-1372.md) | SR_GameServer skills | crash | Withdrawing a usable but unlearned skill (riding / transformed) writes through NULL |
+| [GS-1390](GS-1390.md) | SR_GameServer skills | minor | A mastery request for several levels charges all of them and raises the mastery by one |
+| [GS-1391](GS-1391.md) | SR_GameServer skills | minor | A recovery status with both 'pmdg' and 'pmdp' never applies 'pmdp' (one shared flag) |

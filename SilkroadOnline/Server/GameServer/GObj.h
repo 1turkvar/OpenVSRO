@@ -15,6 +15,7 @@
 class CByteStream;
 class CCharInstanceGameWorldData;
 class CEventArg;
+class CEVENTHandler;                        // GObjMob.h
 class CGameReferenceData;
 class CGameWorld;
 class CGameWorldLayer;
@@ -63,6 +64,12 @@ C_ASSERT(sizeof(GOBJ_PLACE) == 0x18);
 class CEventHandlers
 {
 public:
+    // The handlers of one kind by event (sub_63D750 / sub_63DA70 insert without a duplicate
+    // check) and the links of the handlers to their handler tables (the list of a handler,
+    // CEVENTHandler::m_pList; sub_63C330 / sub_63C820 insert, keyed by the table).
+    typedef std::multimap<int, CEVENTHandler*>              HandlerMap;
+    typedef std::multimap<CEventHandlers*, CEVENTHandler*>  LinkMap;
+
     // sub_63CE10 (__stdcall)
     CEventHandlers();
     // sub_63CEF0 (scalar deleting 0x63CE80)
@@ -81,12 +88,31 @@ public:
     int Fire(int nKind, int nEvent, CEventArg* pArg);
     // sub_63CF70 (handlers in eax): drops every handler (CGObj slot 214).
     void Clear();
+    // sub_63D070 (kind in eax, event in ecx, handler in edi; handlers, list pushed; the game
+    // worlds, the monsters, the quests): the handler gets its kind, event and table, joins the
+    // event and is linked in pList (NULL: the table's own m_mapLink). eax 0.
+    int AddHandler(int nKind, int nEvent, CEVENTHandler* pHandler, LinkMap* pList);
+    // sub_63D0D0 (__stdcall handlers, handler, bUnlink; the quests' OnLeaveWorld, sub_63C360 /
+    // sub_63C400): with bUnlink the handler first leaves its list (no removal there); the
+    // handler is switched off (+0x20 0) where a map holds it: 0, else 2. It stays in the map.
+    int RemoveHandler(CEVENTHandler* pHandler, BYTE bUnlink);
 
 public:
-    BYTE                m_ab04[0x30];       // +04 three 0xC lists, the 0xC block +0x28
+    HandlerMap          m_amapHandler[3];   // +04 kind 0 (before), 1, 2 (after)
+    LinkMap             m_mapLink;          // +28
 };
 
+C_ASSERT(FIELD_OFFSET(CEventHandlers, m_mapLink) == 0x28);
 C_ASSERT(sizeof(CEventHandlers) == 0x34);
+
+// sub_63C360 (__thiscall list; handler, bRemove; CEVENTHandler::Unlink (sub_63CCB0, chunk 30),
+// CEventHandlers::RemoveHandler): the first link of the handler leaves the list (with bRemove
+// after RemoveHandler on its table); a link without table or handler asserts and is skipped.
+// eax: the erase result, or the end of the list; the callers ignore it.
+void EventHandlers_Unlink(CEventHandlers::LinkMap* pList, CEVENTHandler* pHandler, BYTE bRemove);
+// sub_63C400 (list in ebx; the quests' OnAbortQuest): the first link of a kind 0 handler of
+// event 12 is removed from its table (RemoveHandler without unlink) and leaves the list.
+void EventHandlers_UnlinkEvent12(CEventHandlers::LinkMap* pList);
 
 // ---------------------------------------------------------------------------------------------
 // GameWorldContextEX of the game server (vftable 0xAE8104, 0x68 bytes; ctor 0x4840D0, dtor

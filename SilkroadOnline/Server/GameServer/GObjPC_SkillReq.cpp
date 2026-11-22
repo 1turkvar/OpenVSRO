@@ -108,7 +108,7 @@ void GObjPC_OnMasteryReq(CGObjPC* pPC, CMsg* pMsg)
     BYTE byValue;
     *pMsg >> dwMasteryID;
     *pMsg >> byValue;
-    if (SkillBlock_Sub59C4E0(&pPC->m_SkillBlock, dwMasteryID, byValue) == 1)
+    if (pPC->m_SkillBlock.RaiseMastery(dwMasteryID, byValue) == 1)
         pPC->NotifyRelations(NOTIFY_SKILLS);
 }
 

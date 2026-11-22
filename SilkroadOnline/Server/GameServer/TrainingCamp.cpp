@@ -2,7 +2,11 @@
 
 #include <map>
 
+#include "BSNet/IBSNet.h"
 #include "BSNet/Msg.h"
+#include "ServerFramework/MassiveMsg.h"     // g_pBSNet
+#include "GameServer/GameServerExtern.h"    // MainProcess_SendToShardManager
+#include "GameServer/Guild.h"               // Guild_GetID (sub_5E4390)
 #include "GameServer/GObjPC.h"
 
 namespace
@@ -25,6 +29,23 @@ inline CMsg* TrainingCampManager_Msg2C(CTrainingCampManager* pMgr)
 }
 
 } // namespace
+
+// sub_5DE760: the camp ID is read by the guild's sub_5E4390 (the record at +4, its ID +0x18).
+void TrainingCamp_SendChat(const std::string& strText, const std::string& strName,
+                           CTrainingCampCommon* pCamp)
+{
+    CMsg* pMsg = g_pBSNet->AllocMsg(FALSE);
+    pMsg->SetOpcode(0x7C81);
+    DWORD dwCampID = Guild_GetID((CGuild*)pCamp);
+    BYTE byKind = 6;
+    BYTE byValue = 16;
+    pMsg->WriteBytes(&byKind, 1);
+    pMsg->WriteBytes(&dwCampID, 4);
+    pMsg->WriteBytes(&byValue, 1);
+    *pMsg << strName.c_str();
+    *pMsg << strText.c_str();
+    MainProcess_SendToShardManager(pMsg);
+}
 
 TrainingCampMember* TrainingCamp_FindMemberByName(CTrainingCampCommon* pCamp,
                                                   const char* pszName)

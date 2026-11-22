@@ -23,7 +23,6 @@ void GObjPC_OnSkillRestore2Req(CGObjPC* pPC, CMsg* pMsg);
 // ---------------------------------------------------------------------------------------------
 // Provided by GS62 / GS63 (CGCharSkillBlock)
 
-// sub_59C4E0 (__thiscall block; mastery ID, BYTE): 1 when the request is taken.
-int SkillBlock_Sub59C4E0(CGCharSkillBlock* pBlock, DWORD dwMasteryID, BYTE byValue);
+// sub_59C4E0 (1 when the request is taken) is CGCharSkillBlock::RaiseMastery.
 // sub_59F8B0 / sub_59FD60 (0x7800 when the job is posted): CGCharSkillBlock::WithdrawSkill /
 // WithdrawMastery (GCharSkillBlock.h); the restore kind is their flags.

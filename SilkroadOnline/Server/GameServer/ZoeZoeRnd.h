@@ -11,7 +11,7 @@
 class CZoeZoeRnd
 {
 public:
-    // sub_599BE0 (Provided by chunk 10): the vftable and the empty map.
+    // sub_599BE0: the vftable and the empty map.
     CZoeZoeRnd();
     // sub_599C40 (CZoeZoeRnd::vf00 0x599DE0 is the deleting destructor): the map is cleared,
     // then destroyed (sub_599E00). eax: the map destructor's result (the callers are

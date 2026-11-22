@@ -30,6 +30,7 @@
 #include "GameServer/GStorageOP.h"
 #include "GameServer/MainProcess.h"
 #include "GameServer/MsgStream.h"
+#include "GameServer/SiegeFortress.h"      // SiegeFortressMgr_WriteGuildInfo
 #include "GameServer/StorageUpdate.h"
 #include "GameServer/Transaction.h"
 #include "GameServer/WhisperManager.h"

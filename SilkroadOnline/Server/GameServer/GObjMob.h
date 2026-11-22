@@ -208,6 +208,9 @@ public:
     // fire time or when it passed (the next one is moved by the interval). al is the result;
     // the upper bits of eax are those of the tick or the new fire time (see EventHandlers.cpp).
     DWORD CheckTimer();
+    // sub_63CCB0 (handler in eax; Provided by chunk 30): EventHandlers_Unlink of the handler's
+    // list with bRemove 1.
+    void Unlink();
 
 public:
     DWORD               m_dwTick;               // +04 GetTickCount()
@@ -215,7 +218,7 @@ public:
     DWORD               m_dwInterval;           // +0C 0: fires once
     DWORD               m_dwKind;               // +10 3
     DWORD               m_dwEvent;              // +14 32
-    void*               m_pList;                // +18
+    CEventHandlers::LinkMap* m_pList;           // +18
     CEventHandlers*     m_pHandlers;            // +1C
     BYTE                m_byActive;             // +20 1
     BYTE                m_pad21[3];             // +21
@@ -223,8 +226,7 @@ public:
 
 C_ASSERT(sizeof(CEVENTHandler) == 0x24);
 
-void EventHandlers_Add(int nKind, int nEvent, CEVENTHandler* pHandler, CEventHandlers* pHandlers,
-                       void* pList);
+// sub_63D070: CEventHandlers::AddHandler (GObj.h).
 
 // The event handlers of a PANDORA_BOX_100LV daemon (vftables 0xAEE404 / 0xAEE410; the
 // destructors sub_4C2510 / sub_4C2670 are CEVENTHandler's). The argument holds the dead object

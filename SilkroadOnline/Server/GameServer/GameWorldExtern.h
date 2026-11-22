@@ -125,8 +125,7 @@ inline const char* GObj_GetCodeName(CGObj* pObj)
 
 // sub_6351F0 (manager in eax): a server cord closed.
 void SiegeFortressMgr_OnServerClosed(CSiegeFortressMgr* pMgr);
-// sub_62EDF0 (manager in eax, the WORD in ebx): 0 when the fortress is not taken.
-int SiegeFortressMgr_62EDF0(CSiegeFortressMgr* pMgr, DWORD dwFortressID);
+// sub_62EDF0: SiegeFortressMgr_HasActiveStruct (SiegeFortress.h).
 // The game world instance manager (0xD6A9A8, getter sub_41D070).
 class CGameWorldInstanceMgr;
 extern CGameWorldInstanceMgr* g_pGameWorldInstanceMgr;     // 0xD6A9A8

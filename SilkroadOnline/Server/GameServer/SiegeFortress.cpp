@@ -4,6 +4,7 @@
 #include <string>
 
 #include "BSLib/Util/TimeSpan.h"
+#include "BSLib/BSDebug.h"
 #include "BSNet/Msg.h"
 #include "ServerCommon/InstanceRecords.h"
 #include "GameServer/AQCharData.h"          // GObjPC_GetGuildID
@@ -11,11 +12,13 @@
 #include "GameServer/GameExtern.h"          // GetSingleton_CGuildManager
 #include "GameServer/GameServerExtern.h"    // SiegeFortressMgr_IsSiegeRunning
 #include "GameServer/GameWorldExtern.h"     // GuildManager_FindGuild
+#include "GameServer/GItemExpendable.h"     // SiegeFortress_FindStruct
 #include "GameServer/GObj.h"                // SiegeFortress_IsAllianceGuild
 #include "GameServer/GObjPC_Siege.h"        // SiegeFortressMgr_Sub6353A0
 #include "GameServer/GObjSiegeStruct.h"
 #include "GameServer/Guild.h"               // Guild_GetAllianceID
 #include "GameServer/MainProcess.h"
+#include "GameServer/MsgStream.h"
 
 namespace
 {
@@ -195,6 +198,78 @@ void SiegeFortress_WriteTaxInfo(CMsg* pMsg, CSiegeFortress* pFortress)
     pMsg->WriteBytes(&dwFortressID, 4);
     pMsg->WriteBytes(&dwTaxRatio, 2);
     pMsg->WriteBytes(&nTax, 8);
+}
+
+// sub_62E540
+sSiegeQuestAccumulateDamage* SiegeQuestAccumulateDamage_New()
+{
+    sSiegeQuestAccumulateDamage* pEntry = g_SiegeQuestAccumulateDamagePool.Alloc();
+    pEntry->m_bInUse = 1;
+    return pEntry;
+}
+
+namespace
+{
+
+typedef std::map<DWORD, CSiegeFortress*> SiegeFortressMgrMap;      // CSiegeFortressMgr +0x04
+
+inline SiegeFortressMgrMap& SiegeFortressMgr_Map(CSiegeFortressMgr* pMgr)
+{
+    return *(SiegeFortressMgrMap*)((BYTE*)pMgr + 0x04);
+}
+
+} // namespace
+
+// sub_62EBE0. The stream asserts and throws when it is full (CByteStream::Write).
+void SiegeFortressMgr_WriteGuildInfo(CSiegeFortressMgr* pMgr, CMsgStream* pStream,
+                                     DWORD dwGuildID)
+{
+    SiegeFortressMgrMap& fortresses = SiegeFortressMgr_Map(pMgr);
+    DWORD dwCollected = 0;
+    pStream->Write<BYTE>(0);
+    pStream->Write<BYTE>((BYTE)fortresses.size());
+    for (SiegeFortressMgrMap::iterator it = fortresses.begin(); it != fortresses.end(); ++it)
+    {
+        if (!it->second)
+            BSAssertFail();
+        SiegeFortress_WriteGuildInfo(it->second, pStream, dwGuildID, &dwCollected);
+    }
+    DWORD dwFlags = SiegeFortressMgr_IsSiegeRunning(pMgr);
+    if (SiegeFortressMgr_IsRequestPeriod(pMgr))
+        dwFlags |= 2;
+    if (SiegeFortressMgr_IsTaxPeriod(pMgr))
+        dwFlags |= 4;
+    pStream->Write<BYTE>((BYTE)dwFlags);
+    pStream->Write<DWORD>(dwCollected);
+}
+
+// sub_62ED60
+int SiegeFortressMgr_HasStruct(CSiegeFortressMgr* pMgr, DWORD dwSpotID)
+{
+    SiegeFortressMgrMap& fortresses = SiegeFortressMgr_Map(pMgr);
+    for (SiegeFortressMgrMap::iterator it = fortresses.begin(); it != fortresses.end(); ++it)
+    {
+        if (!it->second)
+            BSAssertFail();
+        if (SiegeFortress_FindStruct(it->second, dwSpotID))
+            return 1;
+    }
+    return 0;
+}
+
+// sub_62EDF0: the state is tested as a WORD (ax).
+int SiegeFortressMgr_HasActiveStruct(CSiegeFortressMgr* pMgr, DWORD dwSpotID)
+{
+    SiegeFortressMgrMap& fortresses = SiegeFortressMgr_Map(pMgr);
+    for (SiegeFortressMgrMap::iterator it = fortresses.begin(); it != fortresses.end(); ++it)
+    {
+        if (!it->second)
+            BSAssertFail();
+        CGObj* pStruct = SiegeFortress_FindStruct(it->second, dwSpotID);
+        if (pStruct && ((CGObjSiegeStruct*)pStruct)->GetState())
+            return 1;
+    }
+    return 0;
 }
 
 // sub_62EB50

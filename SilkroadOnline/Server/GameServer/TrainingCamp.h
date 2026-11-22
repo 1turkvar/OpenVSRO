@@ -3,6 +3,8 @@
 #include <winsock2.h>
 #include <windows.h>
 
+#include <string>
+
 #include "ServerCommon/TrainingCampCommon.h"
 #include "GameServer/Transaction.h"
 
@@ -23,6 +25,12 @@ class CTrainingCampManager;
 // insensitive, CompareStringA), NULL for a name shorter than two characters or no such member.
 TrainingCampMember* TrainingCamp_FindMemberByName(CTrainingCampCommon* pCamp,
                                                   const char* pszName);
+
+// sub_5DE760 (text in eax, sender name in ecx, camp pushed; CGObjChar::vf382): the training camp
+// chat to the shard manager: 0x7C81 {6, the camp ID, 16, the name, the text}. al: the send
+// result; the caller ignores it.
+void TrainingCamp_SendChat(const std::string& strText, const std::string& strName,
+                           CTrainingCampCommon* pCamp);
 
 // sub_5DEE80 (__thiscall on the player; sub_4DEF90): the player's entry in his camp forgets the
 // player (member +0x38). The caller ignores eax.

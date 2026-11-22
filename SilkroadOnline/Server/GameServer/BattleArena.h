@@ -46,6 +46,10 @@ public:
     // sub_662830 (index in al, arena in ecx; sub_669070): the rate of the index (x87), 1.0 for
     // an index of 3 or more.
     float GetRate(BYTE byIndex);
+    // sub_662320 (__stdcall arena; slot 1 of ...Flag / ...Occupy / ...Point, sub_662380): the
+    // DWORD +4 of the game world of the WORD +0x2C (GameWorldMgr_FindWorld); 0 and a log line
+    // without the world.
+    DWORD GetGameWorldID();
 
 public:
     std::list<DWORD>        m_listMember;       // +04 (sub_662230 finds a DWORD in it)
@@ -85,13 +89,23 @@ public:
     // sub_6697F0 (manager in eax, JID pushed; sub_669350): a registered JID goes to the shard
     // manager (0x74D0 {2, JID, byte 2 of the value, byte 0 of the value}); 1, else 0.
     int SendRegistration(DWORD dwJID);
+    // sub_669DD0 (player in eax, NPC in edi, manager pushed; CGObjChar::
+    // WriteAvailableInteractions): for "NPC_BATTLE_ARENA_MANAGER" (code name substring) and a
+    // player while the shard has the battle arena: 0x8000 for a JID that is not registered,
+    // else the WORDs +0x10E | +0x10C. 0 otherwise (ax; the 0x8000 / 0 paths keep the upper
+    // half of eax).
+    WORD GetNPCFlags(CGObjChar* pPC, CGObjChar* pNPC);
 
 public:
     BYTE                                        m_ab00[0x18];       // +00
     BYTE                                        m_abTable[4][3];    // +18
     stdext::hash_map<DWORD, CBattleArenaInfo*>  m_hmArena;          // +24 world -> arena
     std::map<DWORD, DWORD>                      m_mapRegistered;    // +4C JID -> value
+    BYTE                                        m_ab58[0xB4];       // +58
+    WORD                                        m_w10C;             // +10C
+    WORD                                        m_w10E;             // +10E
 };
+C_ASSERT(FIELD_OFFSET(CBattleArenaManager, m_w10C) == 0x10C);
 
 C_ASSERT(FIELD_OFFSET(CBattleArenaManager, m_hmArena) == 0x24);
 C_ASSERT(FIELD_OFFSET(CBattleArenaManager, m_mapRegistered) == 0x4C);

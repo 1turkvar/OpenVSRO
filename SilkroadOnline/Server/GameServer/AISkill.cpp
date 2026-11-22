@@ -23,8 +23,7 @@
 // sub_5AA600 (target ID in eax, flag in bl, skill ID in edi, block in esi): the skill and its
 // target (with the flag) in a target block.
 void SkillTargetBlock_Init(BYTE* pBlock, DWORD dwSkillID, DWORD dwTargetID, BYTE bTarget);
-// sub_59B480 (__stdcall skill block +0xA30 of a character, target block): the skill is engaged.
-void __stdcall SkillBlock_PreEngage(void* pSkillBlock, BYTE* pTargetBlock);
+// sub_59B480 is CGCharSkillBlock::PreEngage (GCharSkillBlock.h).
 
 // 0xC82624: 1 while the dead skill of a seal stone is logged.
 DWORD g_bLogDeadSkill = 0;
@@ -293,7 +292,7 @@ void AI::CAISkill::UseDeadSkill(CGObjChar* pOwner)
                           GObj_RefCodeName(pOwner), Skill_GetID(pSkill),
                           pOwner->m_dwLastAttackerID);
             }
-            SkillBlock_PreEngage(&pOwner->m_SkillBlock, pBlock);
+            pOwner->m_SkillBlock.PreEngage(pBlock);
             break;
         }
     }

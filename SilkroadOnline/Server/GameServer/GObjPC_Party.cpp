@@ -25,6 +25,17 @@
 #include "GameServer/GObjPC_Social.h"       // GObjPC_SetParty
 #include "GameServer/Transaction.h"         // sPartyMember
 
+// sub_5BB8C0
+void Party_SendChat(const std::string& strText, const std::string& strName, void* pParty)
+{
+    CMsg* pMsg = PartyJob_AllocMsg(7);
+    DWORD dwPartyID = *(DWORD*)((BYTE*)pParty + 8);
+    pMsg->WriteBytes(&dwPartyID, 4);
+    *pMsg << strName.c_str();
+    *pMsg << strText.c_str();
+    MainProcess_SendToShardManager(pMsg);
+}
+
 namespace
 {
 

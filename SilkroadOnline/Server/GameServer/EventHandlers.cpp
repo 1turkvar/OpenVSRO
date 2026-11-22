@@ -1,7 +1,11 @@
 #include "GameServer/GObj.h"
 #include "GameServer/GObjMob.h"
 
+#include <deque>
 #include <map>
+
+#include "BSLib/BSDebug.h"
+#include "GameServer/EventArg.h"
 
 // EventHandlers.cpp: the leaf functions of the game event handlers (GS88): the handler object
 // CEVENTHandler (GObjMob.h) and the handler table CEventHandlers (GObj.h). The rest of both
@@ -10,20 +14,6 @@
 // 0xD6A9F0: the event handlers of the game (provided by GS88).
 extern CEventHandlers* g_pGlobalEventHandlers;
 
-namespace
-{
-
-// The three handler maps of CEventHandlers (+0x04, +0x10, +0x1C), one per kind, keyed by the
-// event. Only find and size are used here; the mapped type comes with the owner of the class
-// (sub_63D070 adds the handlers).
-typedef std::map<int, void*> EventHandlerMap;
-
-inline EventHandlerMap& EventHandlers_Map(CEventHandlers* pHandlers, int nKind)
-{
-    return *(EventHandlerMap*)((BYTE*)pHandlers + 4 + 12 * nKind);
-}
-
-} // namespace
 
 // GetTickCount_wrap_8 (handler in esi; the constructors of the derived handlers)
 CEVENTHandler::CEVENTHandler()
@@ -69,10 +59,142 @@ DWORD CEVENTHandler::CheckTimer()
 // (empty map) or of a local iterator, which no caller reads.
 BOOL CEventHandlers::HasNoHandler(int nKind, int nEvent)
 {
-    EventHandlerMap& handlers = EventHandlers_Map(this, nKind);
+    CEventHandlers::HandlerMap& handlers = m_amapHandler[nKind];
     if (handlers.size() == 0)
         return TRUE;
     return handlers.find(nEvent) == handlers.end();
+}
+
+// sub_63D070: the handler's list defaults to the table's own links.
+int CEventHandlers::AddHandler(int nKind, int nEvent, CEVENTHandler* pHandler, LinkMap* pList)
+{
+    pHandler->m_dwKind = nKind;
+    pHandler->m_dwEvent = nEvent;
+    pHandler->m_pHandlers = this;
+    m_amapHandler[nKind].insert(std::make_pair(nEvent, pHandler));
+    if (pList)
+        pHandler->m_pList = pList;
+    else
+        pHandler->m_pList = &m_mapLink;
+    pHandler->m_pList->insert(std::make_pair(this, pHandler));
+    return 0;
+}
+
+// sub_63D0D0: the checked tree iterators are walked as plain iterators.
+int CEventHandlers::RemoveHandler(CEVENTHandler* pHandler, BYTE bUnlink)
+{
+    if (bUnlink == 1 && pHandler->m_pList)
+        EventHandlers_Unlink(pHandler->m_pList, pHandler, 0);
+    for (int i = 0; i < 3; ++i)
+    {
+        HandlerMap& handlers = m_amapHandler[i];
+        if (!handlers.size())
+            continue;
+        for (HandlerMap::iterator it = handlers.begin(); it != handlers.end(); ++it)
+        {
+            CEVENTHandler* pEntry = it->second;
+            if (pEntry && pHandler == pEntry)
+            {
+                pEntry->m_byActive = 0;
+                return 0;
+            }
+        }
+    }
+    return 2;
+}
+
+// sub_63D190: the active handlers of the event are copied into a local deque first, so a
+// handler may change the map. Each one runs (slot 1) when its timer is due, with the argument
+// rewound (+0x88); 1 stops the loop (0), 3 returns 3, 4 unlinks the handler and returns 4,
+// others than 0 / 2 assert.
+int CEventHandlers::Fire(int nKind, int nEvent, CEventArg* pArg)
+{
+    HandlerMap& handlers = m_amapHandler[nKind];
+    if (!handlers.size())
+        return 2;
+    if (handlers.find(nEvent) == handlers.end())
+        return 2;
+    std::deque<CEVENTHandler*> queue;
+    HandlerMap::iterator itEnd = handlers.upper_bound(nEvent);
+    for (HandlerMap::iterator it = handlers.lower_bound(nEvent); it != itEnd; ++it)
+    {
+        CEVENTHandler* pHandler = it->second;
+        if (!pHandler)
+            BSAssertFail();
+        if (pHandler->m_byActive == 1)
+            queue.push_back(it->second);
+    }
+    while (!queue.empty())
+    {
+        CEVENTHandler* pHandler = queue.front();
+        queue.pop_front();
+        ((CGameEventArg*)pArg)->m_dwPos = 0;
+        if (!pHandler->m_byActive)
+            continue;
+        int nResult = 2;
+        if ((BYTE)pHandler->CheckTimer() == 1)
+            nResult = pHandler->Handle((CGameEventArg*)pArg);
+        switch (nResult)
+        {
+        case 0:
+        case 2:
+            break;
+        case 1:
+            return 0;
+        case 3:
+            return 3;
+        case 4:
+            pHandler->Unlink();
+            return 4;
+        default:
+            BSAssertFail();
+            break;
+        }
+    }
+    return 0;
+}
+
+// sub_63C360
+void EventHandlers_Unlink(CEventHandlers::LinkMap* pList, CEVENTHandler* pHandler, BYTE bRemove)
+{
+    for (CEventHandlers::LinkMap::iterator it = pList->begin(); it != pList->end(); ++it)
+    {
+        CEventHandlers* pHandlers = it->first;
+        CEVENTHandler* pEntry = it->second;
+        if (!pHandlers || !pEntry)
+        {
+            BSAssertFail();
+            continue;
+        }
+        if (pEntry == pHandler)
+        {
+            if (bRemove == 1)
+                pHandlers->RemoveHandler(pEntry, 0);
+            pList->erase(it);
+            return;
+        }
+    }
+}
+
+// sub_63C400
+void EventHandlers_UnlinkEvent12(CEventHandlers::LinkMap* pList)
+{
+    for (CEventHandlers::LinkMap::iterator it = pList->begin(); it != pList->end(); ++it)
+    {
+        CEventHandlers* pHandlers = it->first;
+        CEVENTHandler* pEntry = it->second;
+        if (!pHandlers || !pEntry)
+        {
+            BSAssertFail();
+            continue;
+        }
+        if (!pEntry->m_dwKind && pEntry->m_dwEvent == 12)
+        {
+            pHandlers->RemoveHandler(pEntry, 0);
+            pList->erase(it);
+            return;
+        }
+    }
 }
 
 // sub_63E5D0: push eax (the event), eax = the pushed kind, call sub_63D450.

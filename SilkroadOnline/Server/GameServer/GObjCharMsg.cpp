@@ -25,6 +25,9 @@
 #include "GameServer/GameWorldExtern.h"
 #include "GameServer/GObjCOS.h"            // CGObjCOS::Despawn (the cart, slot 219)
 #include "GameServer/GObjPC.h"
+#include "GameServer/GObjPC_Party.h"        // Party_SendChat
+#include "GameServer/Guild.h"
+#include "GameServer/TrainingCamp.h"
 #include "GameServer/Transaction.h"
 #include "GameServer/UserMsgDumpMgr.h"
 
@@ -38,29 +41,16 @@ WORD g_wLastCharMsgIndex;
 C_ASSERT(sizeof(PFN_CHAR_MSG_HANDLER) == 8);
 
 // ---------------------------------------------------------------------------------------------
-// Provided by the skill part (GS62): sub_59B7C0 (message in edi, block in ebx): the skill request.
-void SkillBlock_OnRequest(void* pBlock, CMsg* pMsg);
+// The skill request is CGCharSkillBlock::OnRequest (sub_59B7C0, GCharSkillBlock.h).
 // The message count of a user (sub_527C80) and its log (sub_527D40): UserMsgDumpMgr.h.
 
 // Slot 398 of the sender (vf382 calls it on a CGObjChar, 0x4B1981, no argument; CGObjChar itself
 // has 397 slots) is CGObjPC::CheckChatLimit (0x4F0C20, GObjPC.h): > 0 the region chat is
 // allowed, 0 refused with 0x200D, < 0 dropped silently. (Slot 398 of CGObjNPC / CGObjCOS is
 // DropItems, another vtable.)
-// Provided by GS67: sub_5BB8C0 (text in eax, sender name in ecx, party pushed): the party chat.
-void Party_SendChat(const std::string& strText, const std::string& strName, void* pParty);
-// Provided by GS68: sub_5C36C0 (text in eax, sender name in ecx; guild, type pushed): the guild
-// (5) / alliance (11) chat through the shard manager.
-void Guild_SendChat(const std::string& strText, const std::string& strName, CGuildCommon* pGuild,
-                    int nType);
-// sub_5D0E90 (guild in eax; Guild.cpp): the alliance ID of the record, 0 without one;
-// Provided by GS71: sub_5D0F80 (guild in ecx, CharID in eax, mask in esi): the member has every
-// bit of the mask.
-DWORD Guild_GetAllianceID(CGuild* pGuild);
-BOOL Guild_HasPermission(CGuildCommon* pGuild, DWORD dwCharID, DWORD dwMask);
-// Provided by GS73: sub_5DE760 (text in eax, sender name in ecx, camp pushed): the training camp
-// chat.
-void TrainingCamp_SendChat(const std::string& strText, const std::string& strName,
-                           CTrainingCampCommon* pCamp);
+// The party / guild / training camp chat (sub_5BB8C0 / sub_5C36C0 / sub_5DE760), the alliance
+// ID (sub_5D0E90) and the member permission (sub_5D0F80): GObjPC_Party.h, Guild.h,
+// TrainingCamp.h.
 
 namespace
 {
@@ -629,7 +619,7 @@ int CGObjChar::OnChatRequest(CMsg* pMsg)
             }
             // The master of the guild, or a member with the permission bit 4.
             if ((unsigned __int64)(DWORD)pMaster->CharID != (unsigned __int64)GetID64() &&
-                !Guild_HasPermission(pGuild, (DWORD)GetID64(), 4))
+                !Guild_HasPermission((DWORD)GetID64(), pGuild, 4))
             {
                 wResult = 0x200E;
                 break;
@@ -693,7 +683,7 @@ int CGObjChar::OnChatRequest(CMsg* pMsg)
 // CGObjChar::vf383 (0x4B21B0): the skill request (0x7074 of the skill block).
 int CGObjChar::OnSkillRequest(CMsg* pMsg)
 {
-    SkillBlock_OnRequest(&m_SkillBlock, pMsg);
+    m_SkillBlock.OnRequest(pMsg);
     if (IsPC() == 1)
         GObjChar_4E0C60(this, 0);
     return 0;

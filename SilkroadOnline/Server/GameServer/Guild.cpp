@@ -2,8 +2,12 @@
 
 #include <string>
 
+#include "BSLib/BSDebug.h"
 #include "BSLib/Util/TimeSpan.h"
+#include "BSNet/IBSNet.h"
 #include "BSNet/Msg.h"
+#include "ServerFramework/MassiveMsg.h"     // g_pBSNet
+#include "GameServer/GameServerExtern.h"    // MainProcess_SendToShardManager
 #include "ServerFramework/ServerDataExtern.h"   // LogPrintf
 #include "GameServer/GObjPC.h"
 
@@ -50,6 +54,38 @@ DWORD GuildMember_GetGuildID(CGuildMemberGS* pMember)
 {
     // The same function (sub_5E4390): the record pointer at +4, its ID at +0x18.
     return Guild_GetID((CGuild*)pMember);
+}
+
+// sub_5D0F80
+BOOL Guild_HasPermission(DWORD dwCharID, CGuildCommon* pGuild, DWORD dwPermission)
+{
+    CGuildMember* pMember = pGuild->FindMember(dwCharID);
+    if (!pMember)
+        return FALSE;
+    CInstanceGuildMember* pRecord = pMember->m_pRecord;
+    if (!pRecord)
+    {
+        BSAssertFail();
+        return FALSE;
+    }
+    return (dwPermission & (DWORD)pRecord->Permission) == dwPermission;
+}
+
+// sub_5C36C0
+void Guild_SendChat(const std::string& strText, const std::string& strName, CGuildCommon* pGuild,
+                    int nType)
+{
+    CMsg* pMsg = g_pBSNet->AllocMsg(FALSE);
+    pMsg->SetOpcode(0x78FE);
+    BYTE byKind = 7;
+    pMsg->WriteBytes(&byKind, 1);
+    DWORD dwGuildID = Guild_GetID((CGuild*)pGuild);
+    BYTE byType = (BYTE)nType;
+    pMsg->WriteBytes(&dwGuildID, 4);
+    pMsg->WriteBytes(&byType, 1);
+    *pMsg << strName.c_str();
+    *pMsg << strText.c_str();
+    MainProcess_SendToShardManager(pMsg);
 }
 
 CGuildMember* Guild_FindMemberByName(const char* pszName, CGuildCommon* pGuild)

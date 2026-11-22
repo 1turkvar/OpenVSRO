@@ -308,10 +308,14 @@ struct sTargetHitResult
     // sub_597950 (the list +0x64 in ebx): a new abnormal status (SkillAbnormalStatus_New) at
     // the end of listStatus; eax the status.
     sAbnormalStatus* NewStatus();
-    // Provided by chunk 10: sub_593ED0 (target hit in eax, target pushed; sub_593800): every
+    // sub_593ED0 (target hit in eax, target pushed; sub_593800, CGCharSkillBlock::Update): every
     // status of listStatus joins the target's abnormal states (sub_4A4270); when one did, the
-    // states are sent (sub_4A5C60). eax: the last result; the only caller ignores it.
+    // states are sent (sub_4A5C60). eax: the last result; the callers ignore it.
     void ApplyStatus(CGObjChar* pTarget);
+    // sub_5AA7A0 / sub_5AA800 (the list in edi; Provided by chunk 18): every block of listHit /
+    // listStatus back to its pool, then the list is emptied.
+    void ClearHits();
+    void ClearStatus();
 
     BYTE            byInUse;        // +04
     BYTE            by05;           // +05 the damage kind (sub_58E5F0: 0 .. 4)
@@ -395,6 +399,14 @@ struct SKILL_PARAM_STATUS
     const CSkillData* pSkill;       // +0C
     DWORD           dw10;           // +10
     const DWORD*    apParam[8];     // +14 the skill's +0x338 .. +0x350 and +0x364
+
+    // sub_596A40 (status in ebx, character pushed; CGCharSkillBlock::Update): one step of the
+    // parameters ('pmhp' / 'pmmp': the HP / MP loss of kind 0 or the recovery parameters 3 / 4
+    // of kind 1 while the character's flag +0xA2D / +0xA2C is set; 'pmdg' / 'pmdp': the
+    // parameters 178 / 179 or 5 / 6 once; 'php1' / 'pmp1': HP / MP down to 1; 'pao': the
+    // character stops (motion 13 for the time); 'pcdu': the storage roll of a player). 0 when
+    // the status ends (a time ran out, or one of the single shot parameters), else 1.
+    BOOL Update(CGObjChar* pChar);
 };
 C_ASSERT(FIELD_OFFSET(SKILL_PARAM_STATUS, apParam) == 0x14);
 
@@ -428,8 +440,8 @@ Skill::sSkill* Skill_New();
 void Skill_Delete(Skill::sSkill** ppSkill);
 // sub_5A9C40: a damage return block, +08 / +20 and its two lists cleared.
 Skill::sDamageReturnData* SkillDamageReturnData_New();
-// Provided by chunk 10: sub_5A9C70 (pointer in esi): the damage return block back to its pool
-// while in use (pool 0xCE2818), the pointer NULL.
+// sub_5A9C70 (pointer in esi): the damage return block back to its pool while in use (pool
+// 0xCE2818), the pointer NULL.
 void SkillDamageReturnData_Delete(Skill::sDamageReturnData** ppData);
 // sub_5A9CC0: a parasite block, its DWORDs +08 .. +10 and its map cleared.
 Skill::sParasiteData* SkillParasiteData_New();
@@ -439,8 +451,8 @@ Skill::sLinkSkillData* SkillLinkData_New();
 BYTE* SkillHealData_New();
 // sub_5A9F20 (__thiscall; ecx not used): a target hit result, the fields it names cleared.
 Skill::sTargetHitResult* SkillTargetHitResult_New();
-// Provided by chunk 10: sub_5A9F50 (pointer in ebx): the target hit result back to its pool
-// (its lists +0x58 / +0x64 released first), the pointer NULL.
+// sub_5A9F50 (pointer in ebx): the target hit result back to its pool (its lists +0x58 / +0x64
+// released first), the pointer NULL.
 void SkillTargetHitResult_Delete(Skill::sTargetHitResult** ppResult);
 // sub_5AA130 / sub_5AA190 / sub_5AA1F0 (one template body with 0x5E3400; ecx not used): a
 // single hit result / an abnormal status / a hit result from its pool, the in-use byte set.
@@ -454,6 +466,9 @@ void SkillAbnormalStatus_Delete(Skill::sAbnormalStatus** ppStatus);
 // sub_5A9BC0 (__thiscall; ecx not used): a recovery parameter block, its DWORDs +08 .. +1C and
 // +24 .. +30 cleared (+20 is left as it is).
 SKILL_PARAM_STATUS* SkillParamStatus_New();
+// sub_5A9BF0 (pointer in esi): the recovery parameter block back to its pool (0xCE27B8) while
+// in use, the pointer NULL.
+void SkillParamStatus_Delete(SKILL_PARAM_STATUS** ppData);
 // sub_5AA330 / sub_5AA390 / sub_5AA3F0 (one template body with 0x5E3400; Provided by chunk 24 /
 // 25 with their pools): a Skill::sProtectionWallData / sBuffOnOffData / sHawkAttackData block
 // (slot 0 0x5AA360 / 0x5AA3C0 / 0x5AA420), the in-use byte set. EngageSkill keeps them at +0x5C

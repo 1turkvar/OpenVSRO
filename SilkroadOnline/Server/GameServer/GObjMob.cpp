@@ -574,7 +574,7 @@ void CGObjMob::KillEventDaemon()
 void CGObjMob::RegisterSummonedMobDeadHandler()
 {
     CEVENTHandler* pHandler = new PANDORA_BOX_100LV::OnSummonedMobDead;
-    EventHandlers_Add(0, 1, pHandler, GetEventHandlers(), NULL);
+    GetEventHandlers()->AddHandler(0, 1, pHandler, NULL);
 }
 
 void CGObjMob::RegisterPandoraDeadHandler()
@@ -582,7 +582,7 @@ void CGObjMob::RegisterPandoraDeadHandler()
     m_byNPCFlags |= GOBJNPC_FLAG_SPECIAL;
     m_bySpecialKind = 1;
     CEVENTHandler* pHandler = new PANDORA_BOX_100LV::OnPandoraDead;
-    EventHandlers_Add(0, 1, pHandler, GetEventHandlers(), NULL);
+    GetEventHandlers()->AddHandler(0, 1, pHandler, NULL);
 }
 
 void CGObjMob::SetSummoned(BYTE byValue)

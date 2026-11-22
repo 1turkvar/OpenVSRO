@@ -37,6 +37,24 @@ BOOL SiegeFortress_CheckGuildMember(CSiegeFortress* pFortress, CGObjPC* pPC, WOR
 // sub_61D980 (fortress in eax, message pushed): BYTE 1 when a request of the map +0x3C has the
 // RequestType 0, else 0. eax: the write's leftover.
 void SiegeFortress_WriteHasOpenRequest(CSiegeFortress* pFortress, CMsg* pMsg);
+// sub_61D540 (Provided by chunk 27; the fortress info writer): one fortress for the guild into
+// the stream; *pdwOut collects a value of the guild's fortresses.
+class CMsgStream;
+void SiegeFortress_WriteGuildInfo(CSiegeFortress* pFortress, CMsgStream* pStream, DWORD dwGuildID,
+                                  DWORD* pdwOut);
+// sub_62EBE0 (manager in ecx, stream in eax, guild ID pushed; sub_4E04D0): BYTE 0, the count of
+// the fortresses (the map +4), every fortress (SiegeFortress_WriteGuildInfo), the period flags
+// (1 siege, 2 request, 4 tax) and the collected DWORD. eax: the stream's write position before
+// the DWORD; the caller ignores it.
+class CSiegeFortressMgr;
+void SiegeFortressMgr_WriteGuildInfo(CSiegeFortressMgr* pMgr, CMsgStream* pStream,
+                                     DWORD dwGuildID);
+// sub_62ED60 (manager in eax, spot ID pushed; CGObjChar::UseTeleport): 1 when a fortress has a
+// structure on the spot, else 0.
+int SiegeFortressMgr_HasStruct(CSiegeFortressMgr* pMgr, DWORD dwSpotID);
+// sub_62EDF0 (manager in eax, spot ID in ebx; CGObjChar::UseTeleport, the game world): 1 when a
+// fortress has a structure on the spot whose state (slot 405) is not 0, else 0.
+int SiegeFortressMgr_HasActiveStruct(CSiegeFortressMgr* pMgr, DWORD dwSpotID);
 // sub_61DA40 (message in edi, fortress in esi): the record's FortressID (4), TaxRatio (2) and
 // Tax (8).
 void SiegeFortress_WriteTaxInfo(CMsg* pMsg, CSiegeFortress* pFortress);
@@ -63,3 +81,5 @@ extern CChunkAllocatorST<sSiegeQuestAccumulateDamage> g_SiegeQuestAccumulateDama
 // the pointer is set to NULL in any case. eax (the pointer or the pool's result) is ignored by
 // the caller.
 void SiegeQuestAccumulateDamage_Release(sSiegeQuestAccumulateDamage** ppEntry);
+// sub_62E540 (__thiscall, ecx not used): an entry from the pool, the in-use byte set.
+sSiegeQuestAccumulateDamage* SiegeQuestAccumulateDamage_New();

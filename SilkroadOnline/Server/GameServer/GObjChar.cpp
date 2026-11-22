@@ -15,6 +15,9 @@
 #include "ServerFramework/ServerProcess.h"
 #include "GameServer/CmdSource.h"
 #include "GameServer/EventArg.h"
+#include "GameServer/BattleArena.h"            // CBattleArenaManager::GetNPCFlags
+#include "GameServer/FlagWorld.h"              // FlagWorldManager_GetKisaengFlag
+#include "GameServer/SiegeFortress.h"          // SiegeFortressMgr_HasStruct
 #include "GameServer/GameExtern.h"
 #include "GameServer/GItem.h"                // GS21: CGItem slot 311, GItem_SetPickOwner
 #include "GameServer/GameNet.h"
@@ -1485,14 +1488,14 @@ void CGObjChar::WriteAvailableInteractions(DWORD dwArg1, CMsg* pMsg)
     {
         if (!g_pFlagWorldManager)
             BSAssertFail();
-        BYTE byFlag = FlagWorldManager_Sub645790(this, pPC, g_pFlagWorldManager);
+        BYTE byFlag = FlagWorldManager_GetKisaengFlag(this, pPC, g_pFlagWorldManager);
         pMsg->WriteBytes(1, &byFlag);
     }
     if (IsNPCNPC() && strstr(GetCodeName(), "NPC_BATTLE_ARENA_MANAGER"))
     {
         if (!g_pBattleArenaManager)
             BSAssertFail();
-        DWORD dwValue = BattleArenaManager_Sub669DD0(pPC, this, g_pBattleArenaManager);
+        DWORD dwValue = g_pBattleArenaManager->GetNPCFlags(pPC, this);
         pMsg->WriteBytes(2, &dwValue);
     }
 }
@@ -1633,14 +1636,14 @@ int CGObjChar::UseTeleport(const DWORD* pTarget, int nFlag)
     {
         if (!g_pSiegeFortressMgr)
             BSAssertFail();
-        if (SiegeFortressMgr_Sub62ED60(g_pSiegeFortressMgr, pTarget[0]) != 1 || nFlag != 1)
+        if (SiegeFortressMgr_HasStruct(g_pSiegeFortressMgr, pTarget[0]) != 1 || nFlag != 1)
             return 0;
     }
     else if (nKind == 3)
     {
         if (!g_pSiegeFortressMgr)
             BSAssertFail();
-        if (SiegeFortressMgr_Sub62EDF0(g_pSiegeFortressMgr, pTarget[0]) || nFlag != 1)
+        if (SiegeFortressMgr_HasActiveStruct(g_pSiegeFortressMgr, pTarget[0]) || nFlag != 1)
             return 0;
     }
     else

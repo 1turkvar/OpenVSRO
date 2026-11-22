@@ -119,7 +119,8 @@ WORD GuildManager_RequestWar(const std::string* pGuildName, CGObjPC* pPC,
 
 // Provided by GS71 (the guild of the game server, CGuildCommon)
 
-// sub_5D0F80 (CharID in eax, guild in ecx, permission in esi): the member has the permission.
+// sub_5D0F80 (CharID in eax, guild in ecx, permission in esi; Guild.cpp, declared in Guild.h
+// too): the member has every bit of the permission.
 BOOL Guild_HasPermission(DWORD dwCharID, CGuildCommon* pGuild, DWORD dwPermission);
 // sub_5D0CF0 (name in ebx, guild pushed): the member of the name, NULL without one (Guild.cpp).
 CGuildMember* Guild_FindMemberByName(const char* pszName, CGuildCommon* pGuild);

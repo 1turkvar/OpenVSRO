@@ -38,6 +38,15 @@ CGuildMember* Guild_FindMemberByName(const char* pszName, CGuildCommon* pGuild);
 // mercenary attribute: 0 -> 500000 gold / 10000 GP, 1 / 2 / 4 / 8 / 0x10 -> 500000 / 50000,
 // else 100000000 / 100000000. Returns pdwGP.
 DWORD* Guild_GetMercenaryAttrCost(DWORD* pdwGP, BYTE byAttr, DWORD* pdwGold);
+// sub_5D0F80 (CharID in eax, guild in ecx, permission in esi; CGObjChar::vf382, the invite /
+// kick requests): the member's record has every bit of the permission (Permission +0x54);
+// FALSE without the member, asserted FALSE without its record.
+BOOL Guild_HasPermission(DWORD dwCharID, CGuildCommon* pGuild, DWORD dwPermission);
+// sub_5C36C0 (text in eax, sender name in ecx; guild, type pushed; CGObjChar::vf382): the guild
+// (5) / alliance (11) chat to the shard manager: 0x78FE {7, the guild ID, the type, the name,
+// the text}. al: the send result; the caller ignores it.
+void Guild_SendChat(const std::string& strText, const std::string& strName, CGuildCommon* pGuild,
+                    int nType);
 
 // sub_5CFD30 (war in eax, packet in esi, value pushed; CGuild::vf08, sub_5CADE0): ID, the
 // value, victory point index, lodged gold, the two guilds and their points. Every caller ignores

@@ -1204,7 +1204,7 @@ void DeliverDamageReturn(Skill::sDamageReturnData** ppData)
         return;
     CGObjChar* pChar = Game_FindObjectByID((*ppData)->dwTargetID);
     if (pChar)
-        pChar->m_SkillBlock.Add280((DWORD)(DWORD_PTR)*ppData);
+        pChar->m_SkillBlock.AddDamageReturn(*ppData);
     else
         SkillDamageReturnData_Delete(ppData);
     *ppData = NULL;
@@ -1256,7 +1256,7 @@ void SkillAttack_ApplyHitResult(BYTE* pParamBlock, CGObjChar* pCaster, BYTE* pTa
                     {
                         Skill::sDamageReturnData* pCopy = SkillDamageReturnData_New();
                         *pCopy = *pHit->pPartySplit;
-                        pMember->m_SkillBlock.Add280((DWORD)(DWORD_PTR)pCopy);
+                        pMember->m_SkillBlock.AddDamageReturn(pCopy);
                     }
                 }
                 SkillDamageReturnData_Delete(&pHit->pPartySplit);

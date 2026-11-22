@@ -14,6 +14,7 @@
 #include "GameServer/Lobby.h"
 #include "GameServer/LogBuilder.h"
 #include "GameServer/MapFind.h"
+#include "GameServer/SiegeFortress.h"      // SiegeFortressMgr_HasActiveStruct
 
 // The objects of the game world: the entry of a player, the removal of an object, the items on
 // the ground and the save queries of the shutdown.
@@ -300,7 +301,7 @@ BOOL Game_IsRef0D0FortressFree(DWORD dwRefID)
     const BYTE* pRef = GameReferenceData_Find0D0(GetSingleton_CGameReferenceData(), dwRefID);
     if (!pRef || *(const DWORD*)(pRef + 0x3C) != 3)
         return FALSE;
-    if (SiegeFortressMgr_62EDF0(GetSingleton_CSiegeFortressMgr(), *(const DWORD*)pRef))
+    if (SiegeFortressMgr_HasActiveStruct(GetSingleton_CSiegeFortressMgr(), *(const DWORD*)pRef))
         return FALSE;
     return TRUE;
 }

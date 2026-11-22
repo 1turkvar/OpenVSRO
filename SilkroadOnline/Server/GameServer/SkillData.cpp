@@ -4,6 +4,7 @@
 
 #include "GameServer/GCharAbnormalStatusMgr.h"
 #include "GameServer/GCharSkillBlock.h"         // SKILL_STATUS_RESIST_ENTRY
+#include "GameServer/GObjChar.h"                // Skill::sTargetHitResult::ApplyStatus
 #include "GameServer/GSkillObject.h"
 #include "GameServer/SkillAction.h"
 
@@ -236,6 +237,48 @@ void Skill::sSkillPreEngageData::Write(CMsg* pMsg)
         pMsg->WriteBytes(&vecPos[0].wRegionID, 2);
         pMsg->WriteBytes(&vecPos[0].x, 12);
     }
+}
+
+// sub_5A9BF0
+void SkillParamStatus_Delete(SKILL_PARAM_STATUS** ppData)
+{
+    SkillData_Delete(g_SkillParamStatusPool, ppData);
+}
+
+// sub_5A9C70
+void SkillDamageReturnData_Delete(Skill::sDamageReturnData** ppData)
+{
+    SkillData_Delete(g_SkillDamageReturnDataPool, ppData);
+}
+
+// sub_5A9F50: the two lists are released before the block goes back.
+void SkillTargetHitResult_Delete(Skill::sTargetHitResult** ppResult)
+{
+    Skill::sTargetHitResult* pResult = *ppResult;
+    if (!pResult)
+        return;
+    if (pResult->byInUse)
+    {
+        pResult->byInUse = 0;
+        pResult->ClearHits();
+        pResult->ClearStatus();
+        g_SkillTargetHitResultPool.Free(*ppResult);
+    }
+    *ppResult = NULL;
+}
+
+// sub_593ED0
+void Skill::sTargetHitResult::ApplyStatus(CGObjChar* pTarget)
+{
+    BOOL bAdded = FALSE;
+    for (std::list<sAbnormalStatus*>::iterator it = listStatus.begin(); it != listStatus.end();
+         ++it)
+    {
+        if (pTarget->m_AbnormalStatus.AddStatus(*it))
+            bAdded = TRUE;
+    }
+    if (bAdded)
+        pTarget->m_AbnormalStatus.SendUpdate();
 }
 
 // sub_5A9BC0

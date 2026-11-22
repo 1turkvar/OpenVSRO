@@ -532,13 +532,10 @@ void GObjNPC_Slot400(CGObjChar* pNPC, CGObjChar* pPC);
 // (CGObjMob::HasLinkedMob / UnlinkMob).
 BOOL GObjMob_Sub4C2700(CGObjChar* pMob);
 void GObjMob_Sub4C2730(CGObjChar* pMob);
-// GS90 / GS96: sub_645790 (NPC in ecx, player in edx, manager pushed), sub_669DD0 (player in
-// eax, NPC in edi, manager pushed).
-BYTE FlagWorldManager_Sub645790(CGObjChar* pNPC, CGObjChar* pPC, CFlagWorldManager* pMgr);
-WORD BattleArenaManager_Sub669DD0(CGObjChar* pPC, CGObjChar* pNPC, CBattleArenaManager* pMgr);
-// GS85: sub_62ED60 (manager in eax, ID pushed) / sub_62EDF0 (manager in eax, ID in ebx).
-int SiegeFortressMgr_Sub62ED60(CSiegeFortressMgr* pMgr, DWORD dwID);
-int SiegeFortressMgr_Sub62EDF0(CSiegeFortressMgr* pMgr, DWORD dwID);
+// sub_645790 / sub_669DD0: FlagWorldManager_GetKisaengFlag (FlagWorld.h) /
+// CBattleArenaManager::GetNPCFlags (BattleArena.h).
+// sub_62ED60 / sub_62EDF0: SiegeFortressMgr_HasStruct / SiegeFortressMgr_HasActiveStruct
+// (SiegeFortress.h).
 // GS76 / GS77: the slots of the world context controller (GameWorldContextEX +0x64).
 int WorldContextController_Slot3(void* pController, CGObjChar* pChar, int nArg);
 int WorldContextController_Slot5(void* pController, CGObjChar* pChar, int nArg1, int nArg2,

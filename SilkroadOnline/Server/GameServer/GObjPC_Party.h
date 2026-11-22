@@ -2,6 +2,7 @@
 
 #include <winsock2.h>
 #include <windows.h>
+#include <string>
 
 class CGObjPC;
 class CMsg;
@@ -47,6 +48,13 @@ void GObjPC_OnPartyMatchingRelayReq(CGObjPC* pPC, CMsg* pMsg);
 void PartyManager_RemoveMember(DWORD dwJID, void* pParty, int nMode);
 // sub_5BE280 (inviter in eax, target and party type pushed): the invitation into a new party.
 WORD PartyManager_InviteToNewParty(CGObjPC* pInviter, CGObjPC* pTarget, BYTE byType);
+// sub_5BB8C0 (text in eax, sender name in ecx, party pushed; CGObjChar::vf382; a function of
+// the party, CParty of chunk 18): the party chat to the shard manager: the party job message
+// kind 7 {the party ID (+8), the name, the text}. al: the send result; the caller ignores it.
+void Party_SendChat(const std::string& strText, const std::string& strName, void* pParty);
+// sub_5BDF50 (__cdecl kind; Provided by chunk 19, trs_sm_partyjob): a message 0x3864 with the
+// kind byte written.
+CMsg* PartyJob_AllocMsg(BYTE byKind);
 // sub_5BE2F0 (inviter in esi, target and party flags pushed): the invitation into the party of
 // the inviter.
 WORD PartyManager_InviteToParty(CGObjPC* pInviter, CGObjPC* pTarget, BYTE byFlags);
