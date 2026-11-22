@@ -1,5 +1,7 @@
 #include "SR_GameServer/SiegeFortressCommon.h"
 
+#include <math.h>
+#include <stdlib.h>
 #include <map>
 #include <string>
 #include <string.h>
@@ -36,6 +38,8 @@
 #include "ServerCommon/ReferenceData.h"
 #include "SR_GameServer/MapFind.h"
 #include "SR_GameServer/ServiceCondition.h"
+#include "SR_GameServer/GameWorldExtern.h"     // g_pRegionManager
+#include "NavMesh_new/RegionManagerBody.h"      // IRegionManager
 
 namespace
 {
@@ -1309,4 +1313,216 @@ BYTE CSiegeFortressCommon::CountType2StructsStateBit0Clear()
             ++byCount;
     }
     return byCount;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Chunk 50
+
+// sub_61DAC0
+SiegeFortressItemForge* CSiegeFortressCommon::FindItemForge(BOOL bTypeMatch)
+{
+    if (m_listItemForge.size() > 2)
+        BSAssertFail();
+    for (ItemForgeList::iterator it = m_listItemForge.begin(); it != m_listItemForge.end(); ++it)
+    {
+        SiegeFortressItemForge* pForge = *it;
+        if (!pForge->m_pRecord)
+            BSAssertFail();
+        int nItemRefID = pForge->GetRecord()->ItemRefID;
+        const RefObjCommonRow* pRef = reinterpret_cast<CReferenceData*>(
+            GetSingleton_CGameReferenceData())->FindRefObj(nItemRefID);
+        if (!pRef)
+            BSAssertFail();
+        // BUG(GS-2190): an unknown item is asserted, then its TypeID is read through NULL.
+        WORD wTypeID = pRef->TypeID;
+        BOOL bMatch = (wTypeID & 2) == 0
+                   && (wTypeID & 0x1C) == 0x0C
+                   && (wTypeID & 0x60) == 0x60
+                   && (wTypeID & 0x780) == 0x180
+                   && (wTypeID & 0xF800) == 0x1000;
+        if (bMatch == bTypeMatch)
+            return pForge;
+    }
+    return NULL;
+}
+
+// sub_62A2D0
+SiegeFortressBattleRecord* CSiegeFortressCommon::FindBattleRecord(DWORD dwCharID)
+{
+    BattleRecordMap::iterator it = m_mapBattleRecord.find(dwCharID);
+    if (it == m_mapBattleRecord.end())
+        return NULL;
+    return it->second;
+}
+
+// sub_627F50
+BOOL SiegeFortressItemForge::CheckFinished()
+{
+    if (!m_pRecord)
+        BSAssertFail();
+    CInstanceSiegeFortressItemForge* pRecord = GetRecord();
+    if (pRecord->Finished)
+        return FALSE;
+    const TIMESTAMP_STRUCT& ts = pRecord->FinishDate;
+    CDateTime dtFinish(ts.year, ts.month, ts.day, ts.hour, ts.minute, ts.second);
+    CDateTime dtNow = CDateTime::GetCurrent();
+    if (!(dtNow >= dtFinish))
+        return FALSE;
+    if (!m_pRecord)
+        BSAssertFail();
+    if (GetRecord()->Finished != 1)
+        GetRecord()->SetColumn(&InstanceSiegeFortressItemForgeData::Finished, (BYTE)1);
+    return TRUE;
+}
+
+// sub_61EE00
+void CSiegeFortress::ClearGuildMaps()
+{
+    m_map94.clear();
+    m_map88.clear();
+}
+
+// sub_61FA80
+BYTE CSiegeFortress::SendKind25ToShardManager()
+{
+    CMsg* pMsg = g_pBSNet->AllocMsg(FALSE);
+    if (!pMsg)
+        return 0;
+    pMsg->SetOpcode(0x385F);
+    BYTE byKind = 25;
+    DWORD dwFortressID = (DWORD)AssertedRecord(m_pRecord)->FortressID;
+    pMsg->WriteBytes(&byKind, 1);
+    pMsg->WriteBytes(&dwFortressID, 4);
+    return (BYTE)CMainProcess::SendToShardManager(pMsg);
+}
+
+// sub_61FAF0
+BOOL CSiegeFortress::GetStructTeleportPos(DWORD dwGuildID, WORD* pwWorld, WORD* pwRegion,
+                                          Vector3* pPos)
+{
+    CGObjSiegeStruct* pStruct = NULL;
+    StructMap::iterator it;
+    for (it = m_mapStruct.begin(); it != m_mapStruct.end(); ++it)
+    {
+        pStruct = it->second;
+        if (pStruct->IsSiegeStructType5() && pStruct->GetOwnerGuildID() == dwGuildID)
+            break;
+    }
+    if (it == m_mapStruct.end())
+        return FALSE;
+    *pwWorld = m_w10;
+    *pwRegion = pStruct->m_WorldContext.m_wRegionID;
+    *pPos = pStruct->m_WorldContext.m_vPos;
+    // The upper WORD of +0A is a stale stack value in the binary; 0 here.
+    NavPlace place;
+    place.dw00 = 0;
+    place.dw04 = 0;
+    place.wRegionID = *pwRegion;
+    place.w0A = 0;
+    place.pos = pStruct->m_WorldContext.m_vPos;
+    if (!g_pRegionManager->ResolveCell(&place, NULL))
+        return FALSE;
+    NavPlace dest = place;
+    float fRandom = (float)((double)rand() / 32767.0);
+    float fAngle = (float)(fRandom * 6.283185482025146 + 0.0);
+    dest.x = (float)(cos(fAngle) * 250.0 + dest.x);
+    dest.z = (float)(sin(fAngle) * 250.0 + dest.z);
+    g_pRegionManager->ResolveMove(0, 1, &place, &dest, NULL, NULL);
+    *pwRegion = dest.wRegionID;
+    *pPos = dest.pos;
+    return TRUE;
+}
+
+// sub_61FCE0
+void CSiegeFortress::WriteStructInfo(CMsg* pMsg)
+{
+    BYTE byCount = (BYTE)m_mapStruct.size();
+    BYTE byKind = 15;
+    DWORD dwFortressID = (DWORD)AssertedRecord(m_pRecord)->FortressID;
+    pMsg->WriteBytes(&byKind, 1);
+    pMsg->WriteBytes(&dwFortressID, 4);
+    pMsg->WriteBytes(&byCount, 1);
+    for (StructMap::iterator it = m_mapStruct.begin(); it != m_mapStruct.end(); ++it)
+    {
+        CGObjSiegeStruct* pStruct = it->second;
+        if (!pStruct)
+            continue;
+        DWORD dwState = pStruct->GetState();
+        DWORD dwHP = (DWORD)pStruct->GetCurHP();
+        DWORD dwRefObjID = pStruct->GetRecordRefObjID();
+        DWORD dwStructID = pStruct->GetRefEventStructID();
+        pMsg->WriteBytes(&dwStructID, 4);
+        pMsg->WriteBytes(&dwRefObjID, 4);
+        pMsg->WriteBytes(&dwHP, 4);
+        pMsg->WriteBytes(&dwState, 2);
+        BYTE byHasName = 0;
+        if (pStruct->IsSiegeStructType5())
+        {
+            CGuild* pGuild = GetSingleton_CGuildManager()->FindGuild(pStruct->GetOwnerGuildID());
+            if (pGuild)
+            {
+                std::string strName;
+                pGuild->GetName(strName);
+                byHasName = 1;
+                pMsg->WriteBytes(&byHasName, 1);
+                *pMsg << strName.c_str();
+                continue;
+            }
+        }
+        pMsg->WriteBytes(&byHasName, 1);
+    }
+}
+
+// Initialize_9 (0x621A70)
+int CSiegeFortress::PostItemForgeUpdate(SiegeFortressItemForge* pForge)
+{
+    AQ_Siege* pJob = AQ_Siege::Alloc();
+    if (!pJob->Init(pForge, NULL, QUERY_SIEGE_ITEM_FORGE_UPDATE,
+                    (DWORD)AssertedRecord(m_pRecord)->FortressID, 0, 0))
+    {
+        LogPrintf(0x2000000,
+                  "Initialize(): Failed To Initialize AQ_Siege::QUERY_SIEGE_ITEM_FORGE_UPDATE");
+        pJob->ReturnToPool();
+        return 0;
+    }
+    CMainProcess* pMain = GetSingleton_CMainProcess();
+    if (!pMain->PostJobToTask(pJob, pMain->m_apOverlapTask[1]))
+    {
+        pJob->ReturnToPool();
+        return 0;
+    }
+    return 1;
+}
+
+// sub_61E5C0: the current time is read first and not used.
+int CSiegeFortress::CheckItemForges()
+{
+    CDateTime::GetCurrent();
+    SiegeFortressItemForge* pForge = FindItemForge(FALSE);
+    if (pForge && pForge->CheckFinished())
+        PostItemForgeUpdate(pForge);
+    pForge = FindItemForge(TRUE);
+    if (!pForge)
+        return 0;
+    if (!pForge->CheckFinished())
+        return 0;
+    return PostItemForgeUpdate(pForge);
+}
+
+// sub_6204E0
+void CSiegeFortress::EndRankBuff(CGObjPC* pPC)
+{
+    SiegeFortressBattleRecord* pRecord = FindBattleRecord((DWORD)pPC->GetID64());
+    if (!pRecord)
+        return;
+    if (!pRecord->m_pRecord)
+        BSAssertFail();
+    BYTE byRank = pRecord->GetRecord()->CurRank;
+    CReferenceData* pRefData =
+        reinterpret_cast<CReferenceData*>(GetSingleton_CGameReferenceData());
+    if (!byRank)
+        return;
+    RefSiegeFortressBattleRank* pRank = pRefData->GetSiegeFortressBattleRank(byRank);
+    if (pRank)
+        pPC->m_SkillBlock.EndBuff((DWORD)pRank->BindedSkillID);
 }

@@ -8,11 +8,21 @@
 // chunk 106). The two record types are elements of the builder's vectors (60 and 140 bytes);
 // their other members and real names come with that chunk.
 
-// A 60-byte record of the builder (vector of 0x3C-byte elements).
+// A 60-byte record of the builder (vector of 0x3C-byte elements; the region manager's
+// sub_98D2C0 resizes one, chunk 106). The implicit copy constructor (sub_9931F0) and
+// assignment (sub_98D600) copy the members one by one.
 struct SNavBuildRecord3C
 {
+    // sub_9C0050 (record in eax; the default value of the vector's resize sub_98D9C0): clears
+    // adw04, by34 and byUsed; byKind, by18 and adw1C are left as they are.
+    SNavBuildRecord3C();
+
     BYTE    byKind;         // +00 0 / 4: free kinds
-    BYTE    ab01[0x37];     // +01
+    DWORD   adw04[5];       // +04
+    BYTE    by18;           // +18
+    DWORD   adw1C[6];       // +1C
+    BYTE    by34;           // +34
+    BYTE    ab35[0x03];     // +35
     BYTE    byUsed;         // +38
     BYTE    ab39[0x03];     // +39
 

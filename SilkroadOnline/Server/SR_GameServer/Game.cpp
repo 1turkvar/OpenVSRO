@@ -2044,7 +2044,7 @@ void GameMsg_OnChangeExpRatioEvent(CMsg* pMsg)
         LogPrintf(0x2000001, "OnChangeExpRatioEvent, Unhandled Msg has been detected! (%d)",
                   byType);
     }
-    // BUG(GS-061): the notice is never released.
+    // The broadcast (sub_5F8620) releases the notice.
     GetSingleton_CGameWorldMgr()->Broadcast(pOut);
 }
 
@@ -2119,7 +2119,7 @@ void GameMsg_3C92_ChinsTombGate(CMsg* pMsg)
                                                                 GetSingleton_CGameReferenceData());
     if (!pFloor5 || !pFloor6)
     {
-        // BUG(GS-061): the notice is not released on this path either.
+        // BUG(GS-061): the notice is not released on this path.
         LogPrintf(0x2000000, "Can't open chin's tomb instance!! reference data is not exists!!");
         BSAssertFail();
         return;
@@ -2196,7 +2196,7 @@ void GameMsg_3C92_ChinsTombGate(CMsg* pMsg)
         pOut->WriteBytes(&wNotice, 2);
         LogPrintf(0, "Chin's tomb gate is now closed!!");
     }
-    // BUG(GS-061): the notice is never released.
+    // The broadcast (sub_5F8620) releases the notice.
     GetSingleton_CGameWorldMgr()->Broadcast(pOut);
 }
 
@@ -2386,7 +2386,7 @@ void GameMsg_3CE8_GameWorldRemainTime(CMsg* pMsg)
     WORD wNotice = 0xC1A;
     pOut->WriteBytes(&wNotice, 2);
     pOut->WriteBytes(&byValue, 1);
-    // BUG(GS-061): the notice is never released.
+    // Slot 25 (SendToInstance) releases the notice.
     pWorld->SendToInstance(wInstanceID, pOut);
 }
 

@@ -623,3 +623,27 @@ int CGameWorldMgr::Sub5F8890(DWORD dwWorld)
     }
     return pWorld->Slot37();
 }
+
+// ---------------------------------------------------------------------------------------------
+// Chunk 50
+
+// sub_5F30D0
+BOOL CGameWorldLayer::IsLastEnteredInstance(CGObjPC* pPC)
+{
+    CCharInstanceGameWorldData* pData = pPC->m_WorldContext.FindLastEnteredInstanceData();
+    if (!pData)
+        return 0;
+    return (DWORD)pData->DungeonKeyID == m_dwInstanceID;
+}
+
+// sub_5F8A60
+void CGameWorldMgr::SendFortressGuildInfo(DWORD dwWorldLayer, DWORD dwGuildID)
+{
+    CGameWorld* pWorld = FindWorld((WORD)dwWorldLayer);
+    if (!pWorld)
+    {
+        BSAssertFail();
+        return;
+    }
+    pWorld->SendFortressGuildInfo((WORD)(dwWorldLayer >> 16), dwGuildID);
+}

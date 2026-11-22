@@ -720,7 +720,7 @@ BOOL CGameWorld::GetReturnPoint(CGObjPC* pPC, WORD* pwWorld, WORD* pwRegion, Vec
 }
 
 // CGameWorld::vf43
-int CGameWorld::Slot43(DWORD a1, DWORD a2, DWORD a3)
+int CGameWorld::GetFortressGatePos(WORD* pwWorld, WORD* pwRegion, Vector3* pPos)
 {
     BSAssertFail();
     return 0;

@@ -206,6 +206,20 @@ BOOL GuildWarManager_SetReputation(ASSOCIATION_REPUTATION* pBlock, int nIndex,
 BOOL GuildWarManager_GetReputation(ASSOCIATION_REPUTATION* pOut, BYTE byIndex,
                                    CGuildWarManager* pMgr);
 
+// The temple association users of the guild war manager by job: std::list<CGObjPC*> at +0x2C
+// (traders), +0x38 (hunters) and +0x44 (thieves). The manager class is declared by a later
+// chunk; until then these lists are reached by their offsets (GuildWarManager_TempleUsers).
+typedef std::list<CGObjPC*> GuildWarTempleUserList;
+inline GuildWarTempleUserList* GuildWarManager_TempleUsers(CGuildWarManager* pMgr, DWORD dwOffset)
+{
+    return (GuildWarTempleUserList*)((BYTE*)pMgr + dwOffset);
+}
+
+// sub_5B9910 (player in ebx, manager pushed; CDataDrivenGameWorld::OnPCLeave): a player leaves
+// the temple user list of his job (by the game ID); TRUE when he was in it. FALSE for a
+// non-player or job 0; &pPC->m_Trijob NULL is asserted (FALSE).
+BOOL GuildWarManager_RemoveTempleUser(CGObjPC* pPC, CGuildWarManager* pMgr);
+
 // The suspected users (0xD6A964, CUserMsgDumpMgr, UserMsgDumpMgr.h): sub_5273C0 registers,
 // sub_527420 unregisters the JID.
 class CUserMsgDumpMgr;

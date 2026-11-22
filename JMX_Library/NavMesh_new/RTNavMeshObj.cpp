@@ -1,5 +1,17 @@
 #include "NavMesh_new/RTNavMeshObj.h"
 
+// In the binary linked in the RTNavCellTri.cpp range (0x9C0050).
+SNavBuildRecord3C::SNavBuildRecord3C()
+{
+    by34 = 0;
+    adw04[4] = 0;
+    adw04[0] = 0;
+    adw04[1] = 0;
+    adw04[2] = 0;
+    adw04[3] = 0;
+    byUsed = 0;
+}
+
 BOOL SNavBuildRecord3C::IsFree() const
 {
     return (!byKind || byKind == 4) && !byUsed;

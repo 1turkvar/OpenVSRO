@@ -89,6 +89,11 @@ struct NavPlace
             float   z;      // +14
         };
     };
+
+    // sub_99FFB0 (__thiscall; defined in NavMesh_new\RTNavMeshTerrain.cpp, its obj in the
+    // binary): one step of the region when x or z left 0 .. 1920 (below 0: index - 1 and
+    // + 1920; 1920 or more: index + 1 and - 1920; each axis once); TRUE when it stepped.
+    BOOL StepRegion();
 };
 
 C_ASSERT(sizeof(NavPlace) == 0x18);

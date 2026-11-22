@@ -183,8 +183,9 @@ public:
     virtual int Slot40();                                                           // 40
     virtual int Slot41();                                                           // 41
     virtual int Slot42();                                                           // 42
-    // CGameWorld::vf43 (0x5ECF70): asserted; 0.
-    virtual int Slot43(DWORD a1, DWORD a2, DWORD a3);                               // 43
+    // CGameWorld::vf43 (0x5ECF70): asserted; 0. CGameWorld_Siege: the gate point of the
+    // fortress (world, region, position).
+    virtual int GetFortressGatePos(WORD* pwWorld, WORD* pwRegion, Vector3* pPos);   // 43
     virtual int Slot44();                                                           // 44
     // Slot 45 (+0xB4; CGameWorld_Siege 0x601C80: the DWORD +0x8C).
     virtual DWORD Slot45();                                                         // 45
@@ -192,7 +193,9 @@ public:
     // guild info (CGObjPC::SendFortressGuildInfo). Without the layer: asserted. eax: leftover
     // (no caller reads it).
     virtual void SendFortressGuildInfo(WORD wLayerID, DWORD dwGuildID);             // 46
-    virtual BYTE Slot47(DWORD a1);                                                  // 47
+    // Slot 47 (CDataDrivenGameWorld 0x609760): the world / layer pair { world, layer } names an
+    // existing layer (asserted otherwise).
+    virtual BYTE CheckWorldLayer(const WORD* pwWorldLayer);                         // 47
     virtual int Slot48();                                                           // 48
     virtual int Slot49();                                                           // 49
     // Slot 50 (+0xC8; CGameWorld 0): the entry point of the player.

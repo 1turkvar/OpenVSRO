@@ -29,6 +29,9 @@ struct Vector3
     // take no Vector3.
     // sub_405270: the length of a 3D vector (y * y + x * x + z * z, then the square root).
     float Length() const;                                   // 0x405270
+    // sub_997580 (vector in eax): the squared length (y * y + x * x + z * z). The copy in the
+    // binary is linked in the NavMesh_new code (RTNavMeshDungeon.cpp range).
+    float LengthSq() const;                                 // 0x997580
     // sub_4328C0 (vector in esi): scales the vector to length 1; a length not above 0 makes it
     // 0 / 0 / 0.
     void Normalize();                                       // 0x4328C0

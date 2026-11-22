@@ -15,6 +15,7 @@
 #include "SR_GameServer/GameServerExtern.h"    // CMainProcess::SendToShardManager
 #include "SR_GameServer/GameWorldExtern.h"     // ASSOCIATION_REPUTATION
 #include "SR_GameServer/MainProcess.h"
+#include "SR_GameServer/GObjPC.h"              // m_Trijob
 
 // Alliance.cpp: the game server's members of CAlliance (GuildCommon.h). The guild of a slot is
 // looked up in the guild manager, which is asserted for every slot that holds a guild.
@@ -280,4 +281,43 @@ int GuildWarManager_RequestState()
     CMsg* pMsg = g_pBSNet->AllocMsg(FALSE);
     *pMsg->m_pOpcode = 0x7CDC;
     return CMainProcess::SendToShardManager(pMsg);
+}
+
+// sub_5B9910. A job above 3 leaves the list NULL and crashes on it (the job types are 0 .. 3).
+BOOL GuildWarManager_RemoveTempleUser(CGObjPC* pPC, CGuildWarManager* pMgr)
+{
+    if (pPC->IsPC() != 1)
+        return FALSE;
+    PC_TRIJOB_BLOCK* pTrijob = &pPC->m_Trijob;
+    if (!pTrijob)
+    {
+        BSAssertFail();
+        return FALSE;
+    }
+    GuildWarTempleUserList* pList = NULL;
+    switch (pTrijob->GetJobType())
+    {
+    case 0:
+        return FALSE;
+    case 1:
+        pList = GuildWarManager_TempleUsers(pMgr, 0x2C);
+        break;
+    case 2:
+        pList = GuildWarManager_TempleUsers(pMgr, 0x44);
+        break;
+    case 3:
+        pList = GuildWarManager_TempleUsers(pMgr, 0x38);
+        break;
+    default:
+        break;
+    }
+    for (GuildWarTempleUserList::iterator it = pList->begin(); it != pList->end(); ++it)
+    {
+        if ((*it)->m_dwGameID == pPC->m_dwGameID)
+        {
+            pList->erase(it);
+            return TRUE;
+        }
+    }
+    return FALSE;
 }

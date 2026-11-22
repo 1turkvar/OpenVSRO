@@ -35,3 +35,17 @@ public:
 };
 
 C_ASSERT(sizeof(CRTNavCell) == 0x0C);
+
+// CRTNavCellQuad (vftable 0xB4365C, 11 slots, 0x78 bytes): a cell of the terrain mesh (the
+// cell vector of CRTNavMeshTerrain +0x48; sub_9A3130 destroys the elements through slot 8).
+// Slots 3, 4, 8 .. 10 and the members come with the chunk of the class.
+class CRTNavCellQuad : public CRTNavCell
+{
+public:
+    virtual ~CRTNavCellQuad() {}                                            // 8 (0x9A2730)
+
+public:
+    BYTE    m_ab0C[0x6C];   // +0C the corners, edges and links (chunk of the class)
+};
+
+C_ASSERT(sizeof(CRTNavCellQuad) == 0x78);

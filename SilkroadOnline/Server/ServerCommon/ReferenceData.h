@@ -1588,6 +1588,15 @@ public:
     // m_vecThiefMonster / m_vecHunterMonster for the kind (asserted below 3) and the highest
     // level band up to the level (at most band 139) that holds one; NULL without one.
     RefObjCommonRow* PickThiefMonster(DWORD dwKind, int nLevel);
+    // SR_GameServer 0x60B960 (reference data in eax, ID pushed; CDataDrivenGameWorld::
+    // LoadParams; game server only, defined in SR_GameServer\DataDrivenGameWorld.cpp): the
+    // world group of the ID (m_mapGameWorldGroup), NULL without one.
+    RefGameWorldGroup* FindGameWorldGroup(int nGroupID);
+    // SR_GameServer 0x60B640 (group name in eax, reference data in ecx; the same file): the
+    // first config row of the group (m_mmapGameWorldGroupConfig) with the value code name
+    // ENTER_WORLD_GROUP_COOL_TIME and the type INT32; *pnValue its value (_atoi64, the low
+    // DWORD). FALSE without one.
+    BOOL GetGroupCoolTime(const std::string* pstrGroup, int* pnValue);
     RefObjCommonRow* PickHunterMonster(DWORD dwKind, int nLevel);
     // CRefInstanceGenerator::FindServerEvent: NULL when there is none.
     RefServerEvent* FindServerEvent(DWORD dwID);

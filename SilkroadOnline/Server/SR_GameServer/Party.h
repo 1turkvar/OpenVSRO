@@ -129,6 +129,14 @@ public:
     // of a trade sale (CFormulae::CalcValueByKind): a trader gets his own, the hunters in range
     // a rate of theirs; the thieves in range share the thief's. FALSE for other jobs.
     BOOL ShareTradeExp(CGObjPC* pPC, __int64 nValue);
+    // sub_5BB770 (__stdcall packet, JID; party in ecx): the packet to the client of every member
+    // online on this server except dwExceptJID (0: nobody is left out); a NULL member is logged
+    // and its node removed. The read position of the packet is reset and the packet released
+    // (vf19 of the network engine). eax: the release's result.
+    LONG BroadcastToLocalMember(CMsg* pMsg, DWORD dwExceptJID);
+    // GetMemberByJID (0x5BC5B0, party in eax, JID pushed): the member of the JID (its info's
+    // m_dwID), NULL without one; a NULL member is logged and its node removed.
+    sPartyMember* GetMemberByJID(DWORD dwJID);
 
 public:
     BYTE                m_bInUse;           // +04 taken from the pool

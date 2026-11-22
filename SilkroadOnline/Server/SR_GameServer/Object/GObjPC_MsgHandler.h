@@ -214,9 +214,7 @@ class CMsg;
 // ---------------------------------------------------------------------------------------------
 // Provided by GS67
 
-// GetMemberByJID (0x5BC5B0, party in eax, JID pushed): the member of the JID in the party, NULL
-// without one (+4 the JID, +0x58 the world / layer DWORD).
-void* Party_GetMemberByJID(void* pParty, DWORD dwJID);
+// GetMemberByJID (0x5BC5B0): CParty::GetMemberByJID (Party.h, chunk 50).
 
 // sub_5B9F70 (player in ecx, JID pushed; the call user manager is asserted by the caller): the
 // member of the JID is called; FALSE on failure.

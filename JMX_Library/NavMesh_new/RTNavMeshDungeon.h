@@ -73,6 +73,9 @@ struct _SDunBlock
     // their order. 0: no circle is hit; 0x10000000: the start lies in a circle and the move
     // goes towards its centre; 1: *pEnd (x and z) is moved to the crossing nearer the start.
     DWORD ClipMove(const Vector3* pStart, Vector3* pEnd);
+    // sub_998040 (position in eax, block in ecx): the position transformed in place by
+    // m_matWorld (rows 0 .. 2 and the translation row; no division by w); eax: pPos.
+    Vector3* ToWorld(Vector3* pPos);
 
     DWORD                       m_dwIndex;          // +000 the index in m_vecBlock, -1
     std::string                 m_strObjName;       // +004 the object mesh (key of the cache)
@@ -168,7 +171,7 @@ public:
 
     // CRTNavMesh slots.
     // ReturnConst_0_4 (0x537ED0, shared body): 0.
-    virtual int Slot01(int nArg) { return 0; }                                  // 1
+    virtual BOOL FindHeight(Vector3* pPos) { return 0; }                        // 1
     // Provided by chunk 123 (0x999CF0).
     virtual DWORD ResolveMove(int nArg1, int nArg2, NavPlace* pCur, NavPlace* pNew,
                               SNavMoveContext* pCtx);                           // 2

@@ -140,6 +140,18 @@ void _SDunBlock::LoadMesh()
         m_pNMO->m_pLinkedMesh = m_pOwnerMesh;
 }
 
+Vector3* _SDunBlock::ToWorld(Vector3* pPos)
+{
+    const Matrix44& m = m_matWorld;
+    float fX = m._21 * pPos->y + m._11 * pPos->x + m._31 * pPos->z + m._41;
+    float fY = m._22 * pPos->y + m._12 * pPos->x + m._32 * pPos->z + m._42;
+    float fZ = m._23 * pPos->y + m._13 * pPos->x + m._33 * pPos->z + m._43;
+    pPos->x = fX;
+    pPos->y = fY;
+    pPos->z = fZ;
+    return pPos;
+}
+
 DWORD _SDunBlock::ClipMove(const Vector3* pStart, Vector3* pEnd)
 {
     float fEndX = pEnd->x;

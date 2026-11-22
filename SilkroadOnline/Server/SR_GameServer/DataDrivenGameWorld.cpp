@@ -1,0 +1,728 @@
+#include "SR_GameServer/DataDrivenGameWorld.h"
+
+#include <stdlib.h>
+
+#include "BSLib/BSDebug.h"
+#include "ServerFramework/ServerDataExtern.h"   // LogPrintf
+#include "ServerCommon/InstanceRecords.h"
+#include "ServerCommon/RefDataObj.h"
+#include "ServerCommon/RefRecords.h"
+#include "ServerCommon/ReferenceData.h"
+#include "SR_GameServer/EventArg.h"             // CGameWorldMgr, CGameWorldLayer
+#include "SR_GameServer/EventHandlers.h"        // GameReferenceData_GetParamString
+#include "SR_GameServer/GameAI.h"               // CGameAI::FindForRef
+#include "SR_GameServer/GameExtern.h"           // GetSingleton_CGameAI, GetSingleton_CGuildWarManager
+#include "SR_GameServer/GameServerExtern.h"
+#include "SR_GameServer/GameWorldExtern.h"      // GameReferenceData_FindWorld, GObjChar_HasEntry
+#include "SR_GameServer/GItem.h"
+#include "SR_GameServer/GItemEquip.h"           // CGObjPC::IsInFreeBattleTeam
+#include "SR_GameServer/GObj.h"                 // GameReferenceData_GetParamInt / Float
+#include "SR_GameServer/GObjPC.h"
+#include "SR_GameServer/GObjPC_COSManager.h"
+#include "SR_GameServer/GStorage.h"
+#include "SR_GameServer/Party.h"
+#include "SR_GameServer/SiegeFortressCommon.h"
+#include "SR_GameServer/SiegeFortressMgr.h"
+
+// DataDrivenGameWorld.cpp: the members of CDataDrivenGameWorld ported so far (chunk 50), and
+// two game server members of CReferenceData linked in this obj.
+
+namespace
+{
+
+// CompareStringA(0x400, 0, ...) == CSTR_EQUAL (the binary takes the lengths with lstrlenA).
+BOOL IsEqualLocale(const char* pszA, const char* pszB)
+{
+    int nLenB = lstrlenA(pszB);
+    int nLenA = lstrlenA(pszA);
+    return CompareStringA(0x400, 0, pszA, nLenA, pszB, nLenB) == 2;
+}
+
+CReferenceData* GameRefData()
+{
+    return reinterpret_cast<CReferenceData*>(GetSingleton_CGameReferenceData());
+}
+
+// The parameter readers of LoadParams: the group is the world reference's
+// ConfigGroupCodeName128; each read asserts the reference data first.
+BOOL ReadParamString(const char* pszName, const RefGameWorld* pRef, std::string& strOut)
+{
+    return GameReferenceData_GetParamString(pszName, GetSingleton_CGameReferenceData(),
+                                            pRef->ConfigGroupCodeName128, strOut);
+}
+
+BOOL ReadParamInt(const char* pszName, const RefGameWorld* pRef, int* pnValue)
+{
+    return GameReferenceData_GetParamInt(pszName, GetSingleton_CGameReferenceData(),
+                                         (const BYTE*)&pRef->ConfigGroupCodeName128, pnValue);
+}
+
+BOOL ReadParamFloat(const char* pszName, const RefGameWorld* pRef, float* pfValue)
+{
+    return GameReferenceData_GetParamFloat(pszName, GetSingleton_CGameReferenceData(),
+                                           (const BYTE*)&pRef->ConfigGroupCodeName128, pfValue);
+}
+
+// A parameter "ON" sets the flag to 1; anything else leaves it.
+void ReadParamOn(const char* pszName, const RefGameWorld* pRef, std::string& strValue,
+                 DWORD* pbFlag)
+{
+    strValue.assign("", 0);
+    if (ReadParamString(pszName, pRef, strValue) == 1 && IsEqualLocale(strValue.c_str(), "ON"))
+        *pbFlag = 1;
+}
+
+// The ON flags read in one row (the order of the binary).
+struct DDGW_FLAG_PARAM
+{
+    const char*                     pszName;
+    DWORD CDataDrivenGameWorld::*   pMember;
+};
+
+const DDGW_FLAG_PARAM s_aEnterFlags1[] =
+{
+    { "ENTER_LIMIT_CONDITION_PARTY",                &CDataDrivenGameWorld::m_bLimitParty },
+    { "ENTER_LIMIT_CONDITION_GAME_WORLD_ASSIGNED",  &CDataDrivenGameWorld::m_bLimitWorldAssigned },
+    { "ENTER_LIMIT_CONDITION_JOB_CLOTHES_PUT_ON",   &CDataDrivenGameWorld::m_bLimitJobSuitOn },
+    { "ENTER_LIMIT_CONDITION_JOB_CLOTHES_TAKE_OFF", &CDataDrivenGameWorld::m_bLimitJobSuitOff },
+};
+
+const DDGW_FLAG_PARAM s_aEnterFlags2[] =
+{
+    { "ENTER_LIMIT_CONDITION_RIDE_COS_RIDING",      &CDataDrivenGameWorld::m_bLimitRiding },
+    { "ENTER_LIMIT_CONDITION_RIDE_COS_NOT_RIDING",  &CDataDrivenGameWorld::m_bLimitNotRiding },
+    { "ENTER_LIMIT_CONDITION_TRADE_COS_RIDING",     &CDataDrivenGameWorld::m_bLimitCart },
+    { "ENTER_LIMIT_CONDITION_TRADE_COS_NOT_RIDING", &CDataDrivenGameWorld::m_bLimitNoCart },
+    { "ENTER_LIMIT_CONDITION_FRPVP_VOUCHER_PUT_ON", &CDataDrivenGameWorld::m_bLimitFreeBattleOn },
+    { "ENTER_LIMIT_CONDITION_FRPVP_VOUCHER_TAKE_OFF", &CDataDrivenGameWorld::m_bLimitFreeBattleOff },
+};
+
+const DDGW_FLAG_PARAM s_aSpawnFlags[] =
+{
+    { "CONTROL_NOTIFY_SPAWN_UNIQUE_MONSTER_MSG",    &CDataDrivenGameWorld::m_bNotifyUniqueSpawn },
+};
+
+const DDGW_FLAG_PARAM s_aLateFlags[] =
+{
+    { "ENTERWORLD_LIMIT_CONDITION_FLEAMARKET",      &CDataDrivenGameWorld::m_bLimitStall },
+    { "ENTERWORLD_LIMIT_CONDITION_TRADE",           &CDataDrivenGameWorld::m_bLimitTrade },
+    { "CAN_WEARING_CONDITION_TRIJOB_EQUIP",         &CDataDrivenGameWorld::m_bWearTrijobEquip },
+    { "CAN_WEARING_CONDITION_FREEBATTLE_EQUIP",     &CDataDrivenGameWorld::m_bWearFreeBattleEquip },
+};
+
+// The level limits (an int read into a BYTE; the local is 0 before each read).
+struct DDGW_BYTE_PARAM
+{
+    const char*                     pszName;
+    BYTE CDataDrivenGameWorld::*    pMember;
+};
+
+const DDGW_BYTE_PARAM s_aLevelParams[] =
+{
+    { "ENTER_LIMIT_CONDITION_LEVEL_MINIMUM_NUM",     &CDataDrivenGameWorld::m_byLevelMin },
+    { "ENTER_LIMIT_CONDITION_LEVEL_MAXIMUM_NUM",     &CDataDrivenGameWorld::m_byLevelMax },
+    { "ENTER_LIMIT_CONDITION_MAX_LEVEL_MINIMUM_NUM", &CDataDrivenGameWorld::m_byMaxLevelMin },
+    { "ENTER_LIMIT_CONDITION_MAX_LEVEL_MAXIMUM_NUM", &CDataDrivenGameWorld::m_byMaxLevelMax },
+};
+
+// One special target (FAILED_ENTER_WORLD_TO_SPECIAL_TARGET_*_<suffix>).
+void ReadSpecialTarget(const RefGameWorld* pRef, std::string& strValue, const char* pszWorld,
+                       const char* pszRegion, const char* pszX, const char* pszY,
+                       const char* pszZ, WORD* pwWorldID, GOBJ_ENTRY_POINT* pPoint)
+{
+    strValue.assign("", 0);
+    if (ReadParamString(pszWorld, pRef, strValue) == 1)
+    {
+        const BYTE* pWorld = GameReferenceData_FindWorldByCodeName(
+            strValue, GetSingleton_CGameReferenceData());
+        if (pWorld)
+            *pwWorldID = *(const WORD*)pWorld;
+    }
+    int nValue = 0;
+    if (ReadParamInt(pszRegion, pRef, &nValue) == 1)
+        pPoint->wRegionID = (WORD)nValue;
+    float fValue = 0.0f;
+    if (ReadParamFloat(pszX, pRef, &fValue) == 1)
+        pPoint->vPos.x = fValue;
+    fValue = 0.0f;
+    if (ReadParamFloat(pszY, pRef, &fValue) == 1)
+        pPoint->vPos.y = fValue;
+    fValue = 0.0f;
+    if (ReadParamFloat(pszZ, pRef, &fValue) == 1)
+        pPoint->vPos.z = fValue;
+}
+
+// The temple association users of the guild war manager (see GuildWarManager_TempleUsers):
+// traders + hunters and thieves.
+void GetTempleUserCounts(int* pnMerchantHunter, int* pnThief)
+{
+    CGuildWarManager* pMgr = GetSingleton_CGuildWarManager();
+    *pnMerchantHunter = (int)GuildWarManager_TempleUsers(pMgr, 0x2C)->size()
+                      + (int)GuildWarManager_TempleUsers(pMgr, 0x38)->size();
+    *pnThief = (int)GuildWarManager_TempleUsers(pMgr, 0x44)->size();
+}
+
+// The objects of a layer get SetLifeState(3, 255, 0) and leave the vector.
+void ReleaseObjects(std::vector<CGObj*>* pvecObject)
+{
+    size_t nCount = pvecObject->size();
+    for (size_t i = 0; i < nCount; ++i)
+    {
+        CGObj* pObj = pvecObject->at(i);
+        if (pObj)
+            pObj->SetLifeState(3, 255, 0.0f);
+    }
+    pvecObject->erase(pvecObject->begin(), pvecObject->end());
+}
+
+}  // namespace
+
+// ---------------------------------------------------------------------------------------------
+// CReferenceData (game server only)
+
+// sub_60B960
+RefGameWorldGroup* CReferenceData::FindGameWorldGroup(int nGroupID)
+{
+    RefGameWorldGroupMap::iterator it = m_mapGameWorldGroup.find(nGroupID);
+    if (it == m_mapGameWorldGroup.end())
+        return NULL;
+    return it->second;
+}
+
+// sub_60B640
+BOOL CReferenceData::GetGroupCoolTime(const std::string* pstrGroup, int* pnValue)
+{
+    typedef RefGameWorldGroupConfigMap::iterator Iter;
+    Iter itEnd = m_mmapGameWorldGroupConfig.upper_bound(*pstrGroup);
+    for (Iter it = m_mmapGameWorldGroupConfig.lower_bound(*pstrGroup); it != itEnd; ++it)
+    {
+        RefGameWorldGroupConfig* pConfig = it->second;
+        if (IsEqualLocale(pConfig->ValueCodeName128.c_str(), "ENTER_WORLD_GROUP_COOL_TIME")
+            && IsEqualLocale(pConfig->Type.c_str(), "INT32"))
+        {
+            *pnValue = (int)_atoi64(pConfig->Value.c_str());
+            return TRUE;
+        }
+    }
+    return FALSE;
+}
+
+// ---------------------------------------------------------------------------------------------
+// CDataDrivenGameWorld
+
+// CDataDrivenGameWorld::dtor (0x6085A0): the members' destructors, then CGameWorld::dtor.
+CDataDrivenGameWorld::~CDataDrivenGameWorld()
+{
+}
+
+// CDataDrivenGameWorld::vf04
+int CDataDrivenGameWorld::Release()
+{
+    CGameWorld::Release();
+    ReleaseLayerObjects();
+    return 0;
+}
+
+// CDataDrivenGameWorld::vf06
+void* CDataDrivenGameWorld::SpawnObject(DWORD dwWorldRegion, int nOwner, const BYTE* pRefObj,
+                                        int nArg6, int nAI, GOBJ_PLACE* pPlace, float fAngle,
+                                        DWORD dwFlags, int nArg11, float f3)
+{
+    if (!m_bPartyMonsterSpawn)
+    {
+        BYTE byKind = (BYTE)dwFlags;
+        BYTE byHigh = ((byKind & 0xF0) == 0x10) ? 0 : (BYTE)(byKind >> 4);
+        dwFlags = (dwFlags & ~0xFFu) | (BYTE)((byKind & 0x0F) | (byHigh << 4));
+    }
+    return CGameWorld::SpawnObject(dwWorldRegion, nOwner, pRefObj, nArg6, nAI, pPlace, fAngle,
+                                   dwFlags, nArg11, f3);
+}
+
+// CDataDrivenGameWorld::vf10
+int CDataDrivenGameWorld::Slot10(const WORD* pwWorldID, WORD wKind, DWORD a3, DWORD a4)
+{
+    if (*pwWorldID != (WORD)m_pRef->ID)
+        BSAssertFail();
+    return CGameWorld::Slot10(pwWorldID, wKind, a3, a4);
+}
+
+// CDataDrivenGameWorld::vf15
+BYTE CDataDrivenGameWorld::OnPCLeave(CGObjPC* pPC, WORD wLayerID)
+{
+    BYTE byResult = CGameWorld::OnPCLeave(pPC, wLayerID);
+    if (byResult != 1)
+        return byResult;
+    if (pPC->IsPC() == 1 && m_pRef)
+    {
+        if (m_bUserCountingTemple == 1)
+            GuildWarManager_RemoveTempleUser(pPC, GetSingleton_CGuildWarManager());
+        if (m_bSiegeDungeon)
+        {
+            CGameWorldLayer* pLayer = GetLayer(wLayerID);
+            if (pLayer)
+            {
+                DWORD dwFortressID = pLayer->m_Param.m_dw8;
+                CSiegeFortress* pFortress =
+                    GetSingleton_CSiegeFortressMgr()->FindFortress(dwFortressID);
+                if (!pFortress)
+                {
+                    BSAssertFail();
+                    return 2;
+                }
+                pFortress->SendKind25ToShardManager();
+            }
+        }
+    }
+    return 1;
+}
+
+// CDataDrivenGameWorld::vf17
+BYTE CDataDrivenGameWorld::CloseLayer(WORD wLayerID)
+{
+    ReleaseLayerObjects(wLayerID);
+    return CGameWorld::CloseLayer(wLayerID);
+}
+
+// CDataDrivenGameWorld::vf19
+int CDataDrivenGameWorld::Slot19()
+{
+    return (int)m_bSiegeDungeon;
+}
+
+// CDataDrivenGameWorld::vf20
+DWORD CDataDrivenGameWorld::CheckEnter(CGObjPC* pPC, WORD wLayerID)
+{
+    DWORD dwResult = CGameWorld::CheckEnter(pPC, wLayerID);
+    if ((WORD)dwResult != 1)
+        return dwResult;
+    if ((WORD)m_pRef->ID == 0xFFFF)
+        BSAssertFail();
+    if (IsEqualLocale(m_strEnterLimit.c_str(), "LIMIT"))
+        return 16;
+    if (m_bLimitParty == 1)
+    {
+        CParty* pParty = pPC->m_pParty;
+        if (!pParty || (int)pParty->m_listMember.size() < 2)
+            return 19;
+    }
+    if (m_bLimitJobSuitOn == 1)
+    {
+        CGItem* pSuit = pPC->m_Inventory.GetItem(8);
+        if (!pSuit || !pSuit->IsJobSuit())
+            return 23;
+    }
+    if (m_bLimitJobSuitOff == 1)
+    {
+        CGItem* pSuit = pPC->m_Inventory.GetItem(8);
+        if (pSuit && pSuit->IsJobSuit() == 1)
+            return 22;
+    }
+    if (pPC->GetLevel() < m_byLevelMin || pPC->GetLevel() > m_byLevelMax
+        || pPC->GetMaxLevel() < m_byMaxLevelMin || pPC->GetMaxLevel() > m_byMaxLevelMax)
+    {
+        return 20;
+    }
+    if (m_bLimitRiding == 1 && !pPC->m_COSManager.m_pRide)
+        return 27;
+    if (m_bLimitNotRiding == 1 && pPC->m_COSManager.m_pRide)
+        return 26;
+    if (m_bLimitCart == 1 && !pPC->m_COSManager.GetCart())
+        return 25;
+    if (m_bLimitNoCart == 1 && pPC->m_COSManager.GetCart())
+        return 24;
+    if (m_bLimitFreeBattleOn == 1 && !pPC->IsInFreeBattleTeam())
+        return 29;
+    if (m_bLimitFreeBattleOff == 1 && pPC->IsInFreeBattleTeam())
+        return 28;
+    if (m_bLimitTemple == 1)
+    {
+        GOBJ_POSITION pos;
+        WORD wWorldID = pPC->GetWorldID(&pos)->wGameWorldID;
+        CGameWorld* pWorld = GetSingleton_CGameWorldMgr()->FindWorld(wWorldID);
+        if (!pWorld)
+            return 2;
+        if (pWorld->Slot49() != 1 || pWorld->GetID() == GetID())
+        {
+            int nMerchantHunter;
+            int nThief;
+            GetTempleUserCounts(&nMerchantHunter, &nThief);
+            DWORD dwTotal = (DWORD)(nMerchantHunter + nThief);
+            if (m_dwTempleMinimum <= dwTotal)
+            {
+                // BUG(GS-2192): the suit of slot 8 is not tested for NULL here.
+                CGItem* pSuit = pPC->m_Inventory.GetItem(8);
+                WORD wRateMH = (WORD)((DWORD)(100 * nMerchantHunter) / dwTotal);
+                WORD wRateThief = (WORD)((DWORD)(100 * nThief) / dwTotal);
+                if ((pSuit->IsJobSuitType3() || pSuit->IsTraderSuit())
+                    && wRateMH >= m_nTempleRateMerchantHunter)
+                {
+                    return 21;
+                }
+                if (pSuit->IsJobSuitType2() && wRateThief >= m_nTempleRateThief)
+                    return 21;
+            }
+        }
+    }
+    if (m_dwCoolTimeGroupID && m_bCoolTime == 1
+        && GObjChar_HasEntry(pPC, 12, m_dwCoolTimeGroupID) == 1)
+    {
+        CGObjCharEntry* pEntry = GObjChar_FindEntry12(pPC, m_dwCoolTimeGroupID);
+        if (!pEntry)
+            return 31;
+        CGameWorldLayer* pLayer = GetLayer(wLayerID);
+        if (!pLayer)
+        {
+            BSAssertFail();
+            return 2;
+        }
+        if (GObjCharEntry_GetInstanceID(pEntry) != pLayer->m_dwInstanceID)
+            return 31;
+    }
+    BYTE byState = pPC->m_pLifeState[6];
+    if (m_bLimitStall == 1 && (byState == 7 || byState == 4))
+        return 32;
+    byState = pPC->m_pLifeState[6];
+    if (m_bLimitTrade == 1 && (byState == 6 || byState == 2))
+        return 33;
+    return 1;
+}
+
+// CDataDrivenGameWorld::vf21
+BOOL CDataDrivenGameWorld::CanEnter(CGObjPC* pPC, DWORD* pdwResult)
+{
+    if ((WORD)CheckEnter(pPC, 0) == 1)
+        return TRUE;
+    *(WORD*)pdwResult = 0x18F5;
+    return FALSE;
+}
+
+// CDataDrivenGameWorld::vf27
+BYTE CDataDrivenGameWorld::GetEntryKind(CGObjPC* pPC, DWORD* pdwInstance)
+{
+    CCharInstanceGameWorldData* pData = pPC->m_WorldContext.FindLastEnteredInstanceData();
+    if (!pData)
+        return 3;
+    CGameWorld* pWorld = GetSingleton_CGameWorldMgr()->FindWorld((WORD)pData->WorldID);
+    if (!pWorld)
+    {
+        BSAssertFail();
+        return 2;
+    }
+    CGameWorldLayer* pLayer = pWorld->GetLayer((WORD)pData->LayerID);
+    if (!pLayer || pLayer->IsLastEnteredInstance(pPC) != 1)
+        return 3;
+    if (GetID() == (WORD)pData->WorldID)
+    {
+        *(WORD*)pdwInstance = (WORD)pData->LayerID;
+        return 1;
+    }
+    if (m_bLimitWorldAssigned != 1)
+        return 3;
+    return 30;
+}
+
+// CDataDrivenGameWorld::vf28
+float CDataDrivenGameWorld::Slot28()
+{
+    return m_fEntryUntouchableTime;
+}
+
+// CDataDrivenGameWorld::vf29
+DWORD CDataDrivenGameWorld::GetSquadMax()
+{
+    return m_dwMaxSquadMember;
+}
+
+// CDataDrivenGameWorld::vf47
+BYTE CDataDrivenGameWorld::CheckWorldLayer(const WORD* pwWorldLayer)
+{
+    CGameWorld* pWorld = GetSingleton_CGameWorldMgr()->FindWorld(pwWorldLayer[0]);
+    if (!pWorld)
+    {
+        LogPrintf(0x2000000, "not exists GameWorld = %d !!", pwWorldLayer[0]);
+        BSAssertFail();
+    }
+    // BUG(GS-2191): a missing world is read through NULL after the assert, and a missing
+    // reference is logged with the ID read through NULL.
+    const RefGameWorld* pRef = pWorld->GetRefRow();
+    if (!pRef)
+    {
+        LogPrintf(0x2000000, "Invalid RefGameWorld = %d!!", ((const RefGameWorld*)NULL)->ID);
+        BSAssertFail();
+    }
+    if (pWorld->GetLayer(pwWorldLayer[1]))
+        return 1;
+    LogPrintf(0x2000000,
+              "Invalid GameWorldLayer!!! GameWorldName = %s , Layer Number = %d !!",
+              pRef->ConfigGroupCodeName128.c_str(), pwWorldLayer[1]);
+    BSAssertFail();
+    return 0;
+}
+
+// CDataDrivenGameWorld::vf48
+int CDataDrivenGameWorld::Slot48()
+{
+    return m_bLimitNotRiding != 1;
+}
+
+// 0x60AAF0
+int CDataDrivenGameWorld::Slot49()
+{
+    return (int)m_bUserCountingTemple;
+}
+
+// CDataDrivenGameWorld::vf50
+int CDataDrivenGameWorld::GetEntryPoint(CGObjPC* pPC, WORD* pwWorldID, GOBJ_ENTRY_POINT* pPoint)
+{
+    if (m_bSpecialTarget != 1 || !pPC)
+        return 0;
+    PC_TRIJOB_BLOCK* pTrijob = &pPC->m_Trijob;
+    if (!pTrijob)
+        return 0;
+    switch (pTrijob->GetJobType())
+    {
+    case 0:
+    case 2:
+        *pwWorldID = m_wThiefWorldID;
+        *pPoint = m_ThiefPoint;
+        return 1;
+    case 1:
+    case 3:
+        *pwWorldID = m_wHunterWorldID;
+        *pPoint = m_HunterPoint;
+        return 1;
+    default:
+        return 0;
+    }
+}
+
+// CDataDrivenGameWorld::vf52
+int CDataDrivenGameWorld::Slot52()
+{
+    return (int)m_bNotifyUniqueSpawn;
+}
+
+// CDataDrivenGameWorld::vf53
+int CDataDrivenGameWorld::Slot53()
+{
+    return m_bNoSpawnOverMaxLevel;
+}
+
+// CDataDrivenGameWorld::vf54
+WORD CDataDrivenGameWorld::CreateRelayEntry(CGObjPC* pPC, DWORD* pdwInstance)
+{
+    *(WORD*)pdwInstance = 1;
+    if (m_bLimitParty != 1)
+        return 1;
+    DWORD dwJID = pPC->GetJID();
+    CParty* pParty = pPC->m_pParty;
+    if (!pParty)
+        return 2;
+    if (dwJID == pParty->m_dwMasterJID)
+    {
+        *(WORD*)pdwInstance = 0;
+        return 1;
+    }
+    if (!pParty->GetMemberByJID(dwJID))
+    {
+        BSAssertFail();
+        return 2;
+    }
+    sPartyMember* pMaster = pParty->GetMemberByJID(pParty->m_dwMasterJID);
+    if (!pMaster)
+        return 2;
+    // The member info's +0x54 holds the world (low WORD) and the layer (high WORD) here.
+    DWORD dwWorldLayer = pMaster->m_Info.m_dwAngle;
+    // BUG(GS-2193): the master's world is not tested for NULL.
+    CGameWorld* pWorld = GetSingleton_CGameWorldMgr()->FindWorld((WORD)dwWorldLayer);
+    if (GetID() != pWorld->GetID())
+        return 18;
+    *(WORD*)pdwInstance = HIWORD(dwWorldLayer);
+    return 1;
+}
+
+// CDataDrivenGameWorld::vf55
+void CDataDrivenGameWorld::LoadParams(const RefGameWorld* pRef)
+{
+    if (!pRef)
+    {
+        BSAssertFail();
+        return;
+    }
+    if (pRef->Type == 0)
+        m_dw3C = 0;
+    else if (pRef->Type == 1)
+        m_dw3C = 1;
+    std::string strValue;
+    strValue.assign("", 0);
+    ReadParamOn("PARTYMONSTER_SPAWN", pRef, strValue, &m_bPartyMonsterSpawn);
+    float fValue = 6.0f;
+    if (ReadParamFloat("GAMEWORLD_ENTRY_UNTOUCHABLE_TIME", pRef, &fValue) == 1)
+        m_fEntryUntouchableTime = fValue;
+    int nValue = 6;
+    if (ReadParamInt("MAX_SQUAD_MEMBER_COUNT", pRef, &nValue) == 1)
+        m_dwMaxSquadMember = (DWORD)nValue;
+    if (ReadParamString("ENTER_LIMIT_CONDITION_ENTRY", pRef, strValue) == 1)
+        m_strEnterLimit.assign(strValue, 0, std::string::npos);
+    size_t i;
+    for (i = 0; i < sizeof(s_aEnterFlags1) / sizeof(s_aEnterFlags1[0]); ++i)
+        ReadParamOn(s_aEnterFlags1[i].pszName, pRef, strValue, &(this->*s_aEnterFlags1[i].pMember));
+    for (i = 0; i < sizeof(s_aLevelParams) / sizeof(s_aLevelParams[0]); ++i)
+    {
+        nValue = 0;
+        if (ReadParamInt(s_aLevelParams[i].pszName, pRef, &nValue) == 1)
+            this->*s_aLevelParams[i].pMember = (BYTE)nValue;
+    }
+    nValue = 0;
+    if (ReadParamInt("ENTER_LIMIT_CONDITION_ENTRY_MAXIMUM_NUM", pRef, &nValue) == 1)
+        m_dwEntryMax = (DWORD)nValue;
+    for (i = 0; i < sizeof(s_aEnterFlags2) / sizeof(s_aEnterFlags2[0]); ++i)
+        ReadParamOn(s_aEnterFlags2[i].pszName, pRef, strValue, &(this->*s_aEnterFlags2[i].pMember));
+    strValue.assign("", 0);
+    if (ReadParamString("ENTER_LIMIT_CONDITION_TEMPLE_ASSOCIATION", pRef, strValue) == 1)
+    {
+        if (IsEqualLocale(strValue.c_str(), "ON"))
+            m_bLimitTemple = 1;
+        if (m_bLimitTemple == 1)
+        {
+            nValue = 0;
+            if (ReadParamInt("ENTER_LIMIT_CONDITION_TEMPLE_ASSOCIATION_MINIMUM_NUM", pRef,
+                             &nValue) == 1)
+                m_dwTempleMinimum = (DWORD)nValue;
+            nValue = 0;
+            if (ReadParamInt("ENTER_LIMIT_CONDITION_TEMPLE_ASSOCIATION_RATE_MERCHANT_HUNTER",
+                             pRef, &nValue) == 1)
+                m_nTempleRateMerchantHunter = nValue;
+            nValue = 0;
+            if (ReadParamInt("ENTER_LIMIT_CONDITION_TEMPLE_ASSOCIATION_RATE_THIEF", pRef,
+                             &nValue) == 1)
+                m_nTempleRateThief = nValue;
+        }
+    }
+    ReadParamOn("USER_COUNTING_ON_TEMPLE_ASSOCIATION", pRef, strValue, &m_bUserCountingTemple);
+    strValue.assign("", 0);
+    if (ReadParamString("FAILED_ENTER_WORLD_TO_SPECIAL_TARGET_SWITCH", pRef, strValue) == 1
+        && IsEqualLocale(strValue.c_str(), "ON"))
+    {
+        m_bSpecialTarget = 1;
+        ReadSpecialTarget(pRef, strValue,
+                          "FAILED_ENTER_WORLD_TO_SPECIAL_TARGET_GAMEWORLD_THIEF",
+                          "FAILED_ENTER_WORLD_TO_SPECIAL_TARGET_REGION_THIEF",
+                          "FAILED_ENTER_WORLD_TO_SPECIAL_TARGET_POSX_THIEF",
+                          "FAILED_ENTER_WORLD_TO_SPECIAL_TARGET_POSY_THIEF",
+                          "FAILED_ENTER_WORLD_TO_SPECIAL_TARGET_POSZ_THIEF",
+                          &m_wThiefWorldID, &m_ThiefPoint);
+        ReadSpecialTarget(pRef, strValue,
+                          "FAILED_ENTER_WORLD_TO_SPECIAL_TARGET_GAMEWORLD_MERCHANT_HUNTER",
+                          "FAILED_ENTER_WORLD_TO_SPECIAL_TARGET_REGION_MERCHANT_HUNTER",
+                          "FAILED_ENTER_WORLD_TO_SPECIAL_TARGET_POSX_MERCHANT_HUNTER",
+                          "FAILED_ENTER_WORLD_TO_SPECIAL_TARGET_POSY_MERCHANT_HUNTER",
+                          "FAILED_ENTER_WORLD_TO_SPECIAL_TARGET_POSZ_MERCHANT_HUNTER",
+                          &m_wHunterWorldID, &m_HunterPoint);
+    }
+    for (i = 0; i < sizeof(s_aSpawnFlags) / sizeof(s_aSpawnFlags[0]); ++i)
+        ReadParamOn(s_aSpawnFlags[i].pszName, pRef, strValue, &(this->*s_aSpawnFlags[i].pMember));
+    strValue.assign("", 0);
+    if (ReadParamString("DO_NOT_SPAWN_MONSTER_OVER_MAX_SERVICE_LEVEL", pRef, strValue) == 1
+        && IsEqualLocale(strValue.c_str(), "ON"))
+    {
+        m_bNoSpawnOverMaxLevel = 1;
+    }
+    const BYTE* pWorld = GameReferenceData_FindWorld(GetSingleton_CGameReferenceData(),
+                                                     (WORD)pRef->ID);
+    if (pWorld)
+    {
+        int nGroupID = *(const int*)(pWorld + 8);
+        if (nGroupID)
+        {
+            RefGameWorldGroup* pGroup = GameRefData()->FindGameWorldGroup(nGroupID);
+            if (pGroup)
+            {
+                m_dwCoolTimeGroupID = (DWORD)pGroup->ID;
+                if (GameRefData()->GetGroupCoolTime(&pGroup->ConfigGroupCodeName128,
+                                                    &nValue) == 1)
+                {
+                    m_bCoolTime = 1;
+                    m_dwCoolTimeSeconds = 60 * nValue;
+                }
+            }
+        }
+    }
+    for (i = 0; i < sizeof(s_aLateFlags) / sizeof(s_aLateFlags[0]); ++i)
+        ReadParamOn(s_aLateFlags[i].pszName, pRef, strValue, &(this->*s_aLateFlags[i].pMember));
+    if (IsEqualLocale(pRef->WorldCodeName128.c_str(), "INS_SIEGE_DUNGEON"))
+        m_bSiegeDungeon = 1;
+}
+
+// CDataDrivenGameWorld::vf56
+int CDataDrivenGameWorld::CanWearItem(CGObj* pItem)
+{
+    if (pItem->IsJobSuit())
+        return (int)m_bWearTrijobEquip;
+    if (pItem->IsFreeBattleEquip())
+        return (int)m_bWearFreeBattleEquip;
+    return 1;
+}
+
+// CDataDrivenGameWorld::vf57
+int CDataDrivenGameWorld::SpawnWorldNPCs(const DWORD* pdwWorldLayer,
+                                         const std::string* pstrCodeName)
+{
+    typedef std::vector<RefGameWorldNPCEntry> EntryVector;
+    const EntryVector* pvecEntry = reinterpret_cast<const EntryVector*>(
+        GameReferenceData_FindAA4ByName(GetSingleton_CGameReferenceData(), *pstrCodeName));
+    if (!pvecEntry)
+    {
+        LogPrintf(0x2000000, "Not Exits RefGameWorldNPC Data !!! InstanceWorldCodeName = %s!!",
+                  pstrCodeName->c_str());
+        BSAssertFail();
+        return 0;
+    }
+    for (EntryVector::const_iterator it = pvecEntry->begin(); it != pvecEntry->end(); ++it)
+    {
+        std::string strName(it->str00.c_str());
+        RefObjCommonRow* pRefObj = GameRefData()->FindRefObjByCodeName(strName);
+        if (!pRefObj)
+            continue;
+        void* pTactics = GetSingleton_CGameAI()->FindForRef(pRefObj, pRefObj->Rarity);
+        if (!pTactics)
+            continue;
+        // The upper WORD of +0A is a stale stack value in the binary; 0 here.
+        GOBJ_PLACE place;
+        place.dw00 = 0;
+        place.dw04 = 0;
+        place.wRegionID = it->aw1C[0];
+        place.w0A = 0;
+        place.x = (float)(short)it->aw1C[1];
+        place.y = (float)(short)it->aw1C[2];
+        place.z = (float)(short)it->aw1C[3];
+        GetSingleton_CGameWorldMgr()->SpawnMonster(&place, *pdwWorldLayer, 0,
+                                                   (const BYTE*)pRefObj, 0, (int)pTactics,
+                                                   0.0f, 0.0f, (BYTE)(pRefObj->Rarity & 0x0F),
+                                                   0, 0, 0.0f, 1);
+    }
+    return 1;
+}
+
+// sub_60A470
+void CDataDrivenGameWorld::ReleaseLayerObjects()
+{
+    if (m_mapLayerObject.empty())
+        return;
+    for (LayerObjectMap::iterator it = m_mapLayerObject.begin(); it != m_mapLayerObject.end();
+         ++it)
+    {
+        ReleaseObjects(it->second);
+    }
+    m_mapLayerObject.clear();
+}
+
+// sub_60A370
+void CDataDrivenGameWorld::ReleaseLayerObjects(WORD wLayerID)
+{
+    LayerObjectMap::iterator it = m_mapLayerObject.find(wLayerID);
+    if (it == m_mapLayerObject.end())
+        return;
+    ReleaseObjects(it->second);
+    m_mapLayerObject.erase(it);
+}

@@ -6364,7 +6364,7 @@ void CGObjPC::OnPartyCallReq(CMsg* pMsg)
         SendRefused(this, pMsg, MSG_PARTY_CALL_ACK, CALL_ERROR_NO_PARTY);
         return;
     }
-    void* pMaster = Party_GetMemberByJID(pParty, pParty->GetMasterJID());
+    void* pMaster = pParty->GetMemberByJID(pParty->GetMasterJID());
     if (!pMaster || GetJID() != PartyMember_GetJID(pMaster))
     {
         SendRefused(this, pMsg, MSG_PARTY_CALL_ACK, CALL_ERROR_NOT_MASTER);
@@ -6399,7 +6399,7 @@ void CGObjPC::OnPartyCallMemberReq(CMsg* pMsg)
         SendRefused(this, pMsg, MSG_PARTY_CALL_MEMBER_ACK, CALL_ERROR_NO_PARTY);
         return;
     }
-    void* pMaster = Party_GetMemberByJID(pParty, pParty->GetMasterJID());
+    void* pMaster = pParty->GetMemberByJID(pParty->GetMasterJID());
     if (!pMaster || GetJID() != PartyMember_GetJID(pMaster))
     {
         SendRefused(this, pMsg, MSG_PARTY_CALL_MEMBER_ACK, CALL_ERROR_NOT_MASTER);
@@ -6416,7 +6416,7 @@ void CGObjPC::OnPartyCallMemberReq(CMsg* pMsg)
         SendRefused(this, pMsg, MSG_PARTY_CALL_MEMBER_ACK, CALL_ERROR_FAILED);
         return;
     }
-    void* pMember = Party_GetMemberByJID(pParty, dwJID);
+    void* pMember = pParty->GetMemberByJID(dwJID);
     if (!pMember)
     {
         SendRefused(this, pMsg, MSG_PARTY_CALL_MEMBER_ACK, CALL_ERROR_INVALID);

@@ -283,7 +283,7 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [GS-042](GS-042.md) | SR_GameServer reference data | crash | The level data sum reads address 0x10 for a level beyond the table |
 | [GS-043](GS-043.md) | SR_GameServer game | crash | InitializeGame uses the town guard it could not create |
 | [GS-060](GS-060.md) | SR_GameServer game | minor | The save progress line of the shutdown reads a missing argument |
-| [GS-061](GS-061.md) | SR_GameServer game | minor | Notices to the players are never released |
+| [GS-061](GS-061.md) | SR_GameServer game | minor | The Chin's tomb gate notice is not released when its reference data is missing |
 | [GS-100](GS-100.md) | SR_GameServer buy-back | minor | A refused sale still drops the oldest buy-back item |
 | [GS-120](GS-120.md) | SR_GameServer shard manager link | minor | A packet for a missing shard manager session is never released |
 | [GS-140](GS-140.md) | SR_GameServer game objects | minor | The relation notice asserts while other observers remain |
@@ -536,3 +536,7 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [GS-2170](GS-2170.md) | SR_GameServer trigger | wrong | A layer's variable lookup swaps the "Layer" and "Trigger" scopes |
 | [GS-2171](GS-2171.md) | SR_GameServer world | crash | SpawnObject crashes when a failed spawn's object has no record (NULL data pointer) |
 | [GS-2172](GS-2172.md) | SR_GameServer trigger | wrong | A game world's own variables are looked up by the scope string, not the name |
+| [GS-2190](GS-2190.md) | SR_GameServer siege | crash | An item forge with an unknown item crashes the forge check |
+| [GS-2191](GS-2191.md) | SR_GameServer world | crash | The world / layer check reads through NULL after its asserts |
+| [GS-2192](GS-2192.md) | SR_GameServer world | crash | The temple association entry check crashes without a suit |
+| [GS-2193](GS-2193.md) | SR_GameServer world | crash | The party relay entry reads the master's world through NULL |

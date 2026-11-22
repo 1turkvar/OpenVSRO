@@ -64,6 +64,10 @@ public:
     // is dead.
     CGameTriggerVariable* FindTriggerVariable(const std::string* pName,
                                               const std::string* pScope, DWORD dwTriggerID);
+    // sub_5F30D0 (player in eax, layer pushed; CDataDrivenGameWorld::GetEntryKind): the
+    // DungeonKeyID of the instance record the player entered last equals m_dwInstanceID. 0
+    // (the NULL record) without one.
+    BOOL IsLastEnteredInstance(CGObjPC* pPC);
 
     WORD GetLayerID() const { return m_wLayerID; }
     GObjUserMap* GetUsers() { return &m_mapUser; }
@@ -245,6 +249,10 @@ public:
     void Broadcast(CMsg* pMsg);
     // sub_5F86C0 (chunk 58): the packet to the players of the game world and layer.
     void SendToWorldLayer(DWORD dwWorldLayer, CMsg* pMsg);
+    // sub_5F8A60 (__thiscall; world / layer DWORD and guild ID pushed; CGameWorld_Siege::
+    // StartSiege): slot 46 of the world (low WORD) with the layer (the WORD at +2) and the
+    // guild; asserted without the world.
+    void SendFortressGuildInfo(DWORD dwWorldLayer, DWORD dwGuildID);
     // sub_5F87E0 (world / layer pushed; the Seth temple teleport, sub_52B040, keeps al): the
     // number of objects of the layer (its map +0x08 size); 0 (asserted) without the world or
     // the layer.

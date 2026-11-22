@@ -18,8 +18,9 @@ class CRTNavMesh
 public:
     // CRTNavMesh::scalar_deleting_dtor (0x9C09F0).
     virtual ~CRTNavMesh() {}                                                    // 0
-    // retn 4 in the derived classes.
-    virtual int Slot01(int nArg) = 0;                                           // 1
+    // The height of the mesh at x / z of the position into its y (CRTNavMeshTerrain 0x9A1150);
+    // retn 4 in the derived classes (CRTNavMeshDungeon returns 0).
+    virtual BOOL FindHeight(Vector3* pPos) = 0;                                 // 1
     // The move of a place from pCur to pNew inside this mesh (the flags of
     // CRegionManagerBody::ResolveMove); pCtx is the move context of the region manager.
     virtual DWORD ResolveMove(int nArg1, int nArg2, NavPlace* pCur, NavPlace* pNew,

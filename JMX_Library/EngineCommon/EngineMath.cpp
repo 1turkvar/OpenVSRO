@@ -244,6 +244,12 @@ float Vector3::Length() const
     return (float)sqrt(fSquare);
 }
 
+// 0x997580: in the binary linked in NavMesh_new (RTNavMeshDungeon.cpp range).
+float Vector3::LengthSq() const
+{
+    return this->y * this->y + this->x * this->x + this->z * this->z;
+}
+
 // 0x4328C0: in the binary linked in SR_GameServer (GObjRelationMgr.cpp range).
 // sub_4328C0: a zero (or negative) length gives the scale 0, so the vector becomes 0 / 0 / 0.
 void Vector3::Normalize()

@@ -118,6 +118,10 @@ public:
     // sub_627FF0 (sub record in edi, count in si; sub_6232C0): 0 when the Amount (unsigned
     // WORD) is below the count, else the Amount loses the count (column setter) and 1.
     BOOL TakeAmount(WORD wCount);                                           // 0x627FF0
+    // sub_627F50 (sub record in edi; CSiegeFortress::CheckItemForges): FALSE when the record is
+    // Finished already or its FinishDate is still ahead; else Finished becomes 1 (column
+    // setter) and TRUE. The record is asserted before each read.
+    BOOL CheckFinished();                                                   // 0x627F50
 
     // DB_Insert_SiegeFortressItemForge (0x628040, sub record in ecx, query in edx): INSERT with
     // the start and finish dates (the finish date is formatted into pstrQuery first).
@@ -224,6 +228,14 @@ public:
     // sub_62A750 (fortress in eax): the first structure whose slot 249 (IsSiegeStructType1) is
     // set, NULL without one.
     CGObjSiegeStruct* FindStructType1();
+    // sub_61DAC0 (fortress in eax, flag pushed; CSiegeFortress::CheckItemForges): the first item
+    // forge whose item (by ItemRefID) is (bTypeMatch) or is not (!bTypeMatch) of the TypeID
+    // 3-3-3-2 without the bionic bit; NULL without one. More than two forges are asserted.
+    // See BUG(GS-2190).
+    SiegeFortressItemForge* FindItemForge(BOOL bTypeMatch);                 // 0x61DAC0
+    // sub_62A2D0 (fortress in eax, CharID pushed; sub_6204E0): the battle record of the
+    // character (m_mapBattleRecord), NULL without one.
+    SiegeFortressBattleRecord* FindBattleRecord(DWORD dwCharID);            // 0x62A2D0
 
     // Getters of the record (fortress in esi; the record asserted, then read anyway). Most
     // are COMDAT-folded with the getters of other records at the same offset.
@@ -315,6 +327,11 @@ public:
     // Introduction (sub_63C280, the column setter) when the fortress has a record.
     void SetIntroduction(const std::string* pText);
     SiegeFortressDungeon& GetDungeon() { return m_Dungeon; }
+    // The guilds kept by m_map88 (keys: guild IDs; CGameWorld_Siege::StartSiege / Slot39 / 40
+    // walk it) and the point ID m_dw78 (the key of the reference teleport map +0xB8,
+    // CGameWorld_Siege::GetFortressGatePos).
+    std::map<DWORD, void*>& GetGuildMap88() { return m_map88; }
+    DWORD GetGatePointID() const { return m_dw78; }
     // sub_61CBA0 (fortress in eax; sub_62F940, the answer 0xB05E kind 25): the introduction
     // text of the record, NULL without a record.
     const char* GetGuildIntroduction();
@@ -423,6 +440,35 @@ public:
     // sub_621750 (fortress in eax; sub_6232C0, sub_6301A0): CreatedDungeonCount 0, then
     // QUERY_SIEGE_9. al: PostJobToTask's result, 0 after an assert.
     BYTE PostQuery9();                                                      // 0x621750
+
+    // Chunk 50.
+    // sub_61EE00 (fortress in edi): m_map88 and m_map94 emptied. eax: the head of m_map94.
+    void ClearGuildMaps();                                                  // 0x61EE00
+    // sub_61FA80 (fortress in edi; CDataDrivenGameWorld::OnPCLeave): 0x385F {25, FortressID}
+    // to the shard manager. al: the send's result (0 when no message was allocated).
+    BYTE SendKind25ToShardManager();                                        // 0x61FA80
+    // sub_61FAF0 (position out in ebx, fortress / guild / world out / region out pushed;
+    // CGameWorld_Siege::GetReturnPoint): the first structure of type 5 owned by the guild gives
+    // the world (m_w10), its region and position; the position is resolved on the navigation
+    // mesh and moved 250 units into a random direction (ResolveMove). FALSE without such a
+    // structure or when the place has no cell (*pwRegion and *pPos are set before that).
+    BOOL GetStructTeleportPos(DWORD dwGuildID, WORD* pwWorld, WORD* pwRegion, Vector3* pPos);
+    // sub_61FCE0 (fortress in ecx, message in edx; CGameWorld_Siege::SendSiegeStructInfo*):
+    // {BYTE 15, FortressID, BYTE structure count}, then per structure RefEventStructID, RefObjID,
+    // the HP and the State (WORD); a structure of type 5 adds BYTE 1 and the name of the owner
+    // guild (BYTE 0 without the guild), any other BYTE 0. A NULL structure writes nothing.
+    void WriteStructInfo(CMsg* pMsg);                                       // 0x61FCE0
+    // Initialize_9 (0x621A70; fortress in eax, item forge pushed): QUERY_SIEGE_ITEM_FORGE_UPDATE
+    // of the forge to the overlap task 1. 1; 0 (the job back to its pool; logged when Init
+    // fails) on failure.
+    int PostItemForgeUpdate(SiegeFortressItemForge* pForge);                // 0x621A70
+    // sub_61E5C0 (fortress in ebx): the forge of each kind (FindItemForge FALSE, then TRUE) that
+    // has finished now is saved (PostItemForgeUpdate). eax: the last call's result.
+    int CheckItemForges();                                                  // 0x61E5C0
+    // sub_6204E0 (player in edi, fortress pushed; the siege battle end): the buff of the
+    // battle rank of the player's battle record (its rank byte +0x38) ends (the rank row's
+    // BindedSkillID). Nothing without a record or for rank 0.
+    void EndRankBuff(CGObjPC* pPC);                                         // 0x6204E0
 
 protected:
     DWORD                   m_dw78;         // +78

@@ -321,6 +321,14 @@ BOOL PC_TRIJOB_BLOCK::Init(CGObjPC* pOwner, CDBRecord* pTrijob, CDBRecord* pSafe
     return TRUE;
 }
 
+// sub_60E040
+BYTE PC_TRIJOB_BLOCK::GetJobType()
+{
+    if (!m_pTrijob)
+        BSAssertFail();
+    return m_pTrijob->JobType;
+}
+
 // sub_60E1E0
 int PC_TRIJOB_BLOCK::GetReward()
 {

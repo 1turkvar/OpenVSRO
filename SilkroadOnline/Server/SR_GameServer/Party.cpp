@@ -31,6 +31,8 @@
 #include "SR_GameServer/AsyncJobMgr.h"            // AJ_TELEPORT_POINT
 #include "SR_GameServer/GameWorld.h"
 #include "SR_GameServer/GameEventArg.h"
+#include "ServerFramework/ServerDataExtern.h"   // LogPrintf
+#include "SR_GameServer/AgentMsg.h"
 #include <string>
 #include "ServerCommon/GuildCommon.h"
 #include "ServerCommon/TrainingCampCommon.h"
@@ -972,4 +974,76 @@ BOOL CParty::ShareTradeExp(CGObjPC* pPC, __int64 nValue)
         return TRUE;
     }
     return FALSE;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Chunk 50
+
+namespace
+{
+
+// 0xCE2EF8: the agent message of the party broadcasts.
+CAgentMsg s_PartyAgentMsg;
+
+}  // namespace
+
+// sub_5BB770
+LONG CParty::BroadcastToLocalMember(CMsg* pMsg, DWORD dwExceptJID)
+{
+    s_PartyAgentMsg.Reset();
+    int nCount = 0;
+    PartyMemberList::iterator it = m_listMember.begin();
+    while (it != m_listMember.end())
+    {
+        sPartyMember* pMember = *it;
+        if (!pMember)
+        {
+            LogPrintf(0x2000000, "Party::BroadcastToLocalMember(), Member pointer is NULL!!");
+            it = m_listMember.erase(it);
+            continue;
+        }
+        ++it;
+        if (dwExceptJID && pMember->m_Info.m_dwID == dwExceptJID)
+            continue;
+        CGObjPC* pPC = CGame::FindPCByJID(pMember->m_Info.m_dwID);
+        if (!pPC)
+            continue;
+        if (pPC->GetClientContext())
+        {
+            s_PartyAgentMsg.AddTargetClient(pPC->GetClientContext());
+            ++nCount;
+        }
+        else
+        {
+            LogPrintf(0x2000001,
+                      "CParty::BroadcastToLocalMember() - Cant get client context from PC!!!");
+        }
+    }
+    if (nCount > 0)
+        s_PartyAgentMsg.Send(pMsg);
+    pMsg->SkipRemaining();
+    return g_pBSNet->ReleaseMsg(pMsg);
+}
+
+// GetMemberByJID (0x5BC5B0)
+sPartyMember* CParty::GetMemberByJID(DWORD dwJID)
+{
+    PartyMemberList::iterator it = m_listMember.begin();
+    while (it != m_listMember.end())
+    {
+        sPartyMember* pMember = *it;
+        if (pMember)
+        {
+            if (pMember->m_Info.m_dwID == dwJID)
+                return pMember;
+            ++it;
+        }
+        else
+        {
+            LogPrintf(0x2000000,
+                      "GetMemberByJID() Can't find member!! cant' get member pointer!!");
+            it = m_listMember.erase(it);
+        }
+    }
+    return NULL;
 }

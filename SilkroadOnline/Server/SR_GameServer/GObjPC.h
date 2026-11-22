@@ -108,6 +108,10 @@ struct PC_TRIJOB_BLOCK
     // sub_60E370 (block in edi, stream in ebx, mode pushed; CGObjPC::WriteStateToStream): the job
     // type and level; with mode 1 also the exp, contribution and reward. eax: the stream.
     void WriteToStream(CByteStream* pStream, int nMode);
+    // sub_60E040 (block in esi; CDataDrivenGameWorld::GetEntryPoint, GuildWarManager_
+    // RemoveTempleUser): the JobType of the trijob record (asserted; 0 none, 1 trader, 2 thief,
+    // 3 hunter).
+    BYTE GetJobType();
 
     CGObjPC*                        m_pOwner;       // +00
     CInstanceCharTrijob*            m_pTrijob;      // +04
