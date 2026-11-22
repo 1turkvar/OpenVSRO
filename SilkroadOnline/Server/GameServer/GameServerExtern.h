@@ -319,10 +319,9 @@ RefRegionDataMap& GameReferenceData_GetRegionMap(CGameReferenceData* pRef);
 // ---------------------------------------------------------------------------------------------
 // Provided by GS125 (the database object g_pShardDB)
 
-// sub_731630 / sub_7389F0 / CShardDB::Disconnect (sub_731540 is CShardDB::Connect, built with
-// SR_GAMESERVER).
+// sub_731630 / CShardDB::Disconnect (sub_731540 is CShardDB::Connect, built with SR_GAMESERVER;
+// sub_7389F0 is CShardDB::RegisterInstanceTables).
 BOOL GameDB_LoadReferenceData(CShardDB* pDB);
-BOOL GameDB_SetupInstanceDataAccess(CShardDB* pDB);
 void GameDB_Disconnect(CShardDB* pDB);
 
 // ---------------------------------------------------------------------------------------------

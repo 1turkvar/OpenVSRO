@@ -233,6 +233,24 @@ int CGCharSkillBlock::SumMasteryLevels()
     return nSum;
 }
 
+// sub_59E870
+BYTE CGCharSkillBlock::GetMaxMasteryLevel()
+{
+    BYTE byMax = 0;
+    SkillBlockMap& map = m_mapMastery;
+    for (SkillBlockMap::iterator it = map.begin(); it != map.end(); ++it)
+    {
+        BYTE* pEntry = it->second;
+        if (pEntry[0x0C] != 3)
+        {
+            BYTE byLevel = Data_Ptr(pEntry, 8)[0x20];
+            if (byMax < byLevel)
+                byMax = byLevel;
+        }
+    }
+    return byMax;
+}
+
 // sub_59EF90 (block in eax, skill ID in ebx, caster in edi): the buff of the skill in state 1 or
 // 2 (of the caster when dwCasterID is not 0), NULL without one.
 void* CGCharSkillBlock::FindBuff(DWORD dwSkillID, DWORD dwCasterID)
@@ -1646,6 +1664,20 @@ void CGCharSkillBlock::ResetDefaultSkills(CGObjChar* pChar)
             m_mapSkill.insert(std::make_pair((DWORD)Row(pSkill->pSkill)->ID, pSkill));
         else
             Skill_Delete(&pSkill);
+    }
+}
+
+// sub_59AC40
+void CGCharSkillBlock::AddHarmonySkills()
+{
+    for (std::list<CSkillData*>::iterator it = g_listHarmonySkill.begin();
+         it != g_listHarmonySkill.end(); ++it)
+    {
+        Skill::sSkill* pSkill = Skill_New();
+        pSkill->dw08 = 0;
+        pSkill->byState = 3;
+        pSkill->pSkill = *it;
+        m_mapSkill.insert(std::make_pair((DWORD)Row(*it)->ID, pSkill));
     }
 }
 

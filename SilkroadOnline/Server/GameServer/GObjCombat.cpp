@@ -29,6 +29,7 @@
 #include "GameServer/GObjSiegeBase.h"
 #include "GameServer/GObjSiegeObject.h"
 #include "GameServer/GObjSiegeStruct.h"
+#include "GameServer/Guild.h"
 #include "GameServer/LogBuilder.h"
 
 // GObjCombat.cpp: the death (306 / 307), damage (317 / 318), enemy (356 / 357) and attack check
@@ -659,7 +660,7 @@ DWORD CmdSource_GetAIFlags(CCmdSource* pSource)
 // The guild of a siege class (its owner guild ID).
 CGuild* FindOwnerGuild(DWORD dwGuildID)
 {
-    return GuildManager_FindGuild(GetSingleton_CGuildManager(), dwGuildID);   // sub_411600
+    return GetSingleton_CGuildManager()->FindGuild(dwGuildID);   // sub_411600
 }
 
 } // namespace

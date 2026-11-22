@@ -79,6 +79,14 @@ public:
             return 0;
         return m_pRecord->CharID;
     }
+    // sub_5D0050 (game server; member in eax): the character name of the record, NULL without
+    // one.
+    const char* GetCharName() const
+    {
+        if (!m_pRecord)
+            return NULL;
+        return m_pRecord->CharName.c_str();
+    }
     // GuildMember_SetNickname (0x43fca0): record only, asserts without a record.
     void SetNickname(const std::string& strNickname);
     // GuildMember_WriteToMsgWithState (0x43fbe0) / GuildMember_Serialize_43FBC0 (0x43fbc0):
@@ -321,6 +329,42 @@ public:
     WORD DBRemove();                                        // 0x4341e0
     WORD SetCrestRev(int nCrestRev);                        // 0x434380
     WORD AddGuild(class CGuild* pGuild, BYTE bSlot);        // 0x43bca0
+
+    // Game server (GameServer\Alliance.cpp). The guilds of the slots are looked up in the guild
+    // manager (asserted for every slot that holds a guild).
+    // sub_5B8C70 (alliance in ebx; guild ID, slot pushed): the guild into an empty slot; a used
+    // slot asserts and logs "Anohter Alliance guild is set in that index!! ...".
+    void SetGuild(DWORD dwGuildID, BYTE bySlot);
+    // sub_5B9000 (guild in ebx; alliance, mask pushed): CGuild slot 9 (the guild's info of the
+    // mask) on every other guild of the alliance (nothing for no guild).
+    void NotifyGuildInfo(class CGuild* pGuild, BYTE byMask);
+    // sub_5B9190 (packet in eax, alliance pushed; sub_630CB0, sub_630E50): a copy of the packet
+    // (opcode and payload) to the local members of every guild, then the packet is freed. A
+    // failed copy allocation returns at once (the packet stays). Nothing for no packet.
+    void BroadcastMsg(CMsg* pMsg);
+    // sub_5B92F0 (alliance in edi, revision in esi; sub_5CC4B0): CurCrestRev, and LastCrestRev
+    // 0 with a revision of 0 (both asserted without a record, which is used anyway).
+    void SetCurCrestRev(int nCrestRev);
+    // sub_5B9370 (__fastcall alliance, packet; sub_5CC4B0): the guild count, then the name of
+    // every guild that is found (one string reused: GetName keeps it without a record).
+    void WriteGuildNames(CMsg* pMsg);
+    // sub_5B9080 (__stdcall alliance, type, name, text; sub_5CA040): CGuild::SendChatToLocal
+    // of every guild.
+    void SendChatToLocal(BYTE byType, const std::string& strName, const std::string& strText);
+    // sub_5B8F80 (guild in eax, alliance pushed; sub_5CA740): CGuild::NotifyAllyJoined of the
+    // guild on every other guild; asserts for no guild.
+    void NotifyGuildJoined(class CGuild* pGuild);
+    // DB_Delete_allied (0x5B8CF0, __stdcall alliance, guild ID, reason; sub_5CD3B0): every
+    // guild learns the removal (CGuild::OnAllianceGuildRemoved) and the slot of the guild is
+    // cleared; FALSE (asserted, "Delete allied guild error!! ...") at the first slot whose guild
+    // is not found, else TRUE (al).
+    BOOL RemoveGuild(DWORD dwGuildID, BYTE byReason);
+    // sub_5B8DD0 (__stdcall alliance; sub_5CD400): every slot is cleared and its guild learns
+    // the end (CGuild::OnAllianceDisbanded), then ReleaseRecord. Nothing without a record.
+    void Disband();
+    // sub_5B9280 (alliance, guild pushed; ecx unused; sub_5C50B0): CGuild::NotifyAllyRenamed of
+    // the guild on every other guild.
+    void NotifyGuildRenamed(class CGuild* pGuild);
 
 public:
     CInstanceAlliedClan*    m_pRecord;      // +4

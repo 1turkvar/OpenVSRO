@@ -259,7 +259,7 @@ bool CGameServer::OnLocalDataInitialized()
         return false;
     }
     LogPrintf(0, "LoadReferenceData is Successful");
-    if (!GameDB_SetupInstanceDataAccess(GetSingleton_CShardDB()))
+    if (!GetSingleton_CShardDB()->RegisterInstanceTables())
     {
         LogPrintf(0x2000001, "Failed To Setup Instance Data");
         return false;

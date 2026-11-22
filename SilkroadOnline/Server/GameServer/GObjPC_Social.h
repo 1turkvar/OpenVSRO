@@ -82,8 +82,7 @@ BOOL Party_ShareGold(void* pParty, CGObjPC* pPC, DWORD dwAmount, GOBJ_PLACE plac
 // within 1000 of the place (FALSE without a character).
 BOOL Party_IsInShareRange(const GOBJ_PLACE* pPlace, CGObjChar* pChar);
 DWORD Alliance_GetCurCrestRev(CAlliance* pAlliance);
-// GS69 / GS74: slot 9 (+0x24) of the guild manager: the alliance of the ID, NULL without one.
-CAlliance* GuildManager_FindAlliance(CGuildManager* pMgr, DWORD dwAllianceID);
+// Slot 9 (+0x24) of the guild manager is CGuildMgrCommon::FindAlliance (GuildCommon.h).
 // GS71: sub_5D0070 (member in eax): Nickname of the member record, NULL without a record.
 const char* GuildMember_GetNickname(CGuildMember* pMember);
 // GS90: sub_648220 (world / layer in eax, manager in edi): the flag world manager has the world;

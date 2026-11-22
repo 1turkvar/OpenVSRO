@@ -65,9 +65,9 @@ inline const char* GObjPC_GetName2(CGObjPC* pPC)
 {
     return GObj_Cast(pPC)->GetNickName();
 }
-// slot 335 (+0x53C): 1 for a player of the +0x22A8 map; sub_59AC40 on its block +0xA30.
+// slot 335 (+0x53C): 1 for a player of the +0x22A8 map; then CGCharSkillBlock::AddHarmonySkills
+// (sub_59AC40) on its block +0xA30.
 int GObjPC_IsGM(CGObjPC* pPC);
-void GObjPC_59AC40(BYTE* pBlock);
 // sub_4DF6B0 (__stdcall): the last step of the world entry.
 void __stdcall GObjPC_OnEnteredWorld(CGObjPC* pPC);
 // The place of an object (+0x7C): GOBJ_PLACE (GObj.h).
@@ -320,10 +320,7 @@ inline const std::string* GObjChar_GetBlock128Name(CGObjPC* pPC, BOOL* pbFound)
         return NULL;
     return (const std::string*)(*(BYTE**)(p + 0x10) + 0x30);
 }
-// sub_411600 (manager in ecx, ID pushed; the find of CTrainingCampMgrCommon::FindCamp): the
-// guild of the ID; sub_5C35E0 (guild in eax, position in ebx; world / instance and region
-// pushed) recalls its members; sub_5D0E60 (guild in eax, string in ecx): its name.
+// sub_411600 is CGuildManager::FindGuild and sub_5C35E0 CGuild::Recall (Guild.h); sub_5D0E60
+// (guild in eax, string in ecx): its name.
 class CGuild;
-CGuild* GuildManager_FindGuild(CGuildManager* pMgr, DWORD dwGuildID);
-void Guild_Recall(CGuild* pGuild, const float* pPos, DWORD* pdwWorldRegion, WORD wRegionID);
 void Guild_GetName(CGuild* pGuild, std::string* pName);

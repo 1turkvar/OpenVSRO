@@ -21,6 +21,7 @@
 #include "GameServer/GObjPC.h"
 #include "GameServer/GObjPC_Social.h"
 #include "GameServer/GStorageOP.h"
+#include "GameServer/Guild.h"
 
 namespace
 {
@@ -131,7 +132,7 @@ void CGObjPC::WriteStateToStream(CByteStream* pStream, int nMode)
                 if (dwAllianceID)
                 {
                     CAlliance* pAlliance =
-                        GuildManager_FindAlliance(GetSingleton_CGuildManager(), dwAllianceID);
+                        GetSingleton_CGuildManager()->FindAlliance(dwAllianceID);
                     if (pAlliance)
                         dwAllianceCrest = Alliance_GetCurCrestRev(pAlliance);
                 }

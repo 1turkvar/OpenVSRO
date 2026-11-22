@@ -11,6 +11,7 @@
 #include "GameServer/EventArg.h"
 #include "GameServer/GameExtern.h"
 #include "GameServer/GameWorldExtern.h"
+#include "GameServer/GObjPC.h"              // CGObjChar::m_SkillBlock
 #include "GameServer/Lobby.h"
 #include "GameServer/LogBuilder.h"
 #include "GameServer/MapFind.h"
@@ -96,7 +97,7 @@ BOOL CGame::EnterWorld(LobbyEntry* pEntry)
     if (GObjPC_IsGM(pPC) == 1)
     {
         MapInsertIfAbsent(m_map22A8, *(DWORD*)((BYTE*)pPC + 8), pPC);
-        GObjPC_59AC40((BYTE*)pPC + 0xA30);
+        pPC->m_SkillBlock.AddHarmonySkills();
     }
     GObjPC_OnEnteredWorld(pPC);
     pEntry->m_pPC = NULL;

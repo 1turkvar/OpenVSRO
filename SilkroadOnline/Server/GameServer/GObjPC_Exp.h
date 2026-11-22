@@ -42,8 +42,7 @@ void GObjPC_OnAutoInvestReq(CGObjPC* pPC, CMsg* pMsg);
 // the default quest of a new level.
 
 // GS59: sub_580900 QuestManager_FindQuestByName (GItemExpendableUse.h).
-// GS68: sub_5C3540 (__stdcall guild, CharID, level): the level of the member.
-void __stdcall Guild_OnMemberLevel(void* pGuild, DWORD dwCharID, BYTE byLevel);
+// sub_5C3540 is CGuild::OnMemberLevel (Guild.h).
 // GS69: sub_5C62E0 (player in edi, points pushed): the gathered skill points to the guild.
 void Guild_GatherSkillPoints(CGObjPC* pPC, int nPoints);
 // GS73: sub_5DE6C0 (__stdcall camp, CharID, kind, value): the value of the kind of the camp

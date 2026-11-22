@@ -11,7 +11,7 @@
 #include "GameServer/AQSiege.h"             // SiegeFortressMgr_FindFortress
 #include "GameServer/GameExtern.h"          // GetSingleton_CGuildManager
 #include "GameServer/GameServerExtern.h"    // SiegeFortressMgr_IsSiegeRunning
-#include "GameServer/GameWorldExtern.h"     // GuildManager_FindGuild
+#include "GameServer/GameWorldExtern.h"
 #include "GameServer/GItemExpendable.h"     // SiegeFortress_FindStruct
 #include "GameServer/GObj.h"                // SiegeFortress_IsAllianceGuild
 #include "GameServer/GObjPC_Siege.h"        // SiegeFortressMgr_Sub6353A0
@@ -136,7 +136,7 @@ BOOL SiegeFortress_IsAllianceGuild(CSiegeFortress* pFortress, DWORD dwGuildID)
     DWORD dwAllianceID = SiegeFortress_GetOwnerAllianceID(pFortress);
     if (!dwAllianceID)
         return FALSE;
-    CGuild* pGuild = GuildManager_FindGuild(GetSingleton_CGuildManager(), dwGuildID);
+    CGuild* pGuild = GetSingleton_CGuildManager()->FindGuild(dwGuildID);
     if (!pGuild)
         return FALSE;
     return Guild_GetAllianceID(pGuild) == dwAllianceID;

@@ -14,6 +14,7 @@
 #include "GameServer/GItem.h"
 #include "GameServer/GObjFactory.h"
 #include "GameServer/GObjPoolT.h"
+#include "GameServer/Guild.h"
 
 CChunkAllocatorST<SiegeFortressObject> SiegeFortressObject::s_Pool(NULL, 0, 500,
                                                                    "SiegeFortressObject");
@@ -148,7 +149,7 @@ void CGObjSiegeObject::WriteToStream(CByteStream* pStream, int nMode)
 
     pStream->Write<DWORD>(GetOwnerGuildID());
     CGuildManager* pGuildMgr = GetSingleton_CGuildManager();
-    CGuild* pGuild = GuildManager_FindGuild(pGuildMgr, GetOwnerGuildID());
+    CGuild* pGuild = pGuildMgr->FindGuild(GetOwnerGuildID());
     // BUG(GS-610): an unknown owner guild is only asserted; its name is read from NULL.
     if (!pGuild)
         BSAssertFail();

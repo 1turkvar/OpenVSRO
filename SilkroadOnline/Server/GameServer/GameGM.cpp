@@ -10,6 +10,7 @@
 #include "BSNet/Msg.h"
 #include "GameServer/GameExtern.h"
 #include "GameServer/GameWorldExtern.h"
+#include "GameServer/Guild.h"
 #include "GameServer/MapFind.h"
 
 // The GM commands the shard manager passes on (0x780B): {DWORD, DWORD JID of the GM, WORD
@@ -164,11 +165,11 @@ void CGame::OnGMCommand(CMsg* pMsg)
         pMsg->Read(wRegionID);
         pMsg->Read(pos);
         std::string strGuild;
-        CGuild* pGuild = GuildManager_FindGuild(GetSingleton_CGuildManager(), dwGuildID);
+        CGuild* pGuild = GetSingleton_CGuildManager()->FindGuild(dwGuildID);
         if (pGuild)
         {
             DWORD dwWorldRegion = MAKELONG(1, 1);
-            Guild_Recall(pGuild, &pos.x, &dwWorldRegion, wRegionID);
+            pGuild->Recall(&pos.x, &dwWorldRegion, wRegionID);
             Guild_GetName(pGuild, &strGuild);
             FormatChecked(szLog, 0x400, "Recall Guild[%s] To REGION[%d] POS[%.2f,%.2f,%.2f]",
                           strGuild.c_str(), wRegionID, (double)pos.x, (double)pos.y,

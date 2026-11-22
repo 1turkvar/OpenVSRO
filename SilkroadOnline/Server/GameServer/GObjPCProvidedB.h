@@ -47,11 +47,10 @@ inline BYTE Guild_GetByte44(CGuild* pGuild)
 {
     return *((BYTE*)pGuild + 0x44);
 }
-// CGuildManager slot 9: GuildManager_FindAlliance (GObjPC_Social.h).
+// CGuildManager slot 9: CGuildMgrCommon::FindAlliance (GuildCommon.h).
 // sub_5B8EB0 (message in ebx, alliance in edi): the alliance into the message.
 void Alliance_WriteToMsg(CMsg* pMsg, void* pAlliance);
-// sub_5C4BA0 (member in eax; sub_4E1AD0): the slots of the guild chest of the member's guild.
-int GuildMember_GetGuildChestSize(void* pGuildMember);
+// sub_5C4BA0 is CGuild::GetChestSize (Guild.h).
 // The data buffer 0xC66A00 that g_PCDataStream (0xCD3A80) attaches to; its +08 / +0C are
 // cleared before the attach.
 extern GAME_DATA_BUFFER g_PCDataBuffer;

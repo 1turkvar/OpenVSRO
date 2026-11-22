@@ -9,6 +9,7 @@
 #include "GameServer/GameWorldExtern.h"
 #include "GameServer/GObjExtern.h"
 #include "GameServer/GObjPC.h"
+#include "GameServer/Guild.h"
 #include "GameServer/LogBuilder.h"
 #include "GameServer/OverlappedJobMgr.h"
 #include "GameServer/TradeMgr.h"
@@ -365,7 +366,7 @@ int trs_wait_response::Request()
     case 10:
     {
         std::string strName;
-        CGuild* pGuild = GuildManager_FindGuild(GetSingleton_CGuildManager(), m_dwSubjectID);
+        CGuild* pGuild = GetSingleton_CGuildManager()->FindGuild(m_dwSubjectID);
         if (pGuild)
             Guild_GetName(pGuild, &strName);
         *pMsg << strName.c_str();

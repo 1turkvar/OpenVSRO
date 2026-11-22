@@ -362,7 +362,7 @@ void GObjPC_InitStates(CGObjPC* pPC)
 // to 0.1 .. 1.9; a higher mastery level gives 1.0 for both.
 void GObjPC_UpdateExpRates(CGObjPC* pPC)
 {
-    BYTE byMastery = SkillBlock_GetMaxMasteryLevel(&pPC->m_SkillBlock);
+    BYTE byMastery = pPC->m_SkillBlock.GetMaxMasteryLevel();
     if (byMastery > 120)
     {
         pPC->m_fExpRate = 1.0f;

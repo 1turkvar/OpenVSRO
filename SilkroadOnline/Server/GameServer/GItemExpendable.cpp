@@ -22,6 +22,7 @@
 #include "GameServer/GameServerExtern.h"
 #include "GameServer/GameWorldExtern.h"
 #include "GameServer/GObjExtern.h"
+#include "GameServer/Guild.h"
 #include "GameServer/LogBuilder.h"
 #include "GameServer/GObjFactory.h"
 #include "GameServer/OpenMarket.h"
@@ -2277,8 +2278,8 @@ void CGItemExpendable::UseSiegeSkillOnEnemy(CMsg* pMsg, WORD* pwResult, DWORD dw
     else if (pTarget->IsSiegeObject())
     {
         // A siege object: the guild of slot 402.
-        CGuild* pGuild = GuildManager_FindGuild(GetSingleton_CGuildManager(),
-                                                ((CGObjSiegeObject*)pTarget)->GetOwnerGuildID());
+        CGuild* pGuild = GetSingleton_CGuildManager()->FindGuild(
+            ((CGObjSiegeObject*)pTarget)->GetOwnerGuildID());
         if (pGuild)
         {
             if (((CGObjSiegeObject*)pTarget)->GetOwnerGuildID() == GObjPC_GetGuildID(pPC))

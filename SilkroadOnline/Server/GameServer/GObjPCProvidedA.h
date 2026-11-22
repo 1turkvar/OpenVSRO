@@ -42,8 +42,7 @@ int SpotManager_Clear(CGObjPC_SpotManager* pMgr);
 // learned skills and masteries of the player. FALSE on failure.
 BOOL SkillBlock_LoadPCSkills(void* pSkillList, void* pBlock, CGObjPC* pOwner,
                              void* pMasteryList);
-// sub_59E870 (block in eax; sub_4E30D0): the highest level among the masteries.
-BYTE SkillBlock_GetMaxMasteryLevel(void* pBlock);
+// sub_59E870 is CGCharSkillBlock::GetMaxMasteryLevel (GCharSkillBlock.h).
 // sub_60D9D0 (block in esi; player, trijob record, safe trade record pushed; CGObjPC::vf212) /
 // sub_60D960 (block in esi; CGObjPC::vf214, the dtor): the trijob records taken / given back.
 BOOL TrijobBlock_Init(PC_TRIJOB_BLOCK* pBlock, CGObjPC* pOwner, void* pTrijob, void* pSafeTrade);

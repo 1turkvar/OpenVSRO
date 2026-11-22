@@ -25,9 +25,10 @@
 #include "GameServer/GObjPCRecord.h"        // Timestamp_GetSpanToNow
 #include "GameServer/GObjPCState.h"
 #include "GameServer/GObjPC_Calls.h"       // QuestMgr_FindQuestData, ..
-#include "GameServer/GObjPC_Social.h"       // GuildManager_FindAlliance
+#include "GameServer/GObjPC_Social.h"
 #include "GameServer/GObjPC_StorageMsg.h"    // Msg_WriteStorageUpdate
 #include "GameServer/GStorageOP.h"
+#include "GameServer/Guild.h"
 #include "GameServer/MainProcess.h"
 #include "GameServer/MsgStream.h"
 #include "GameServer/SiegeFortress.h"      // SiegeFortressMgr_WriteGuildInfo
@@ -199,7 +200,7 @@ int CGObjPC::OnTownGuardCreated()
     CInstancePC* pRecord = (CInstancePC*)m_pRecord;
     if (pRecord->GuildID)
     {
-        CGuild* pGuild = GuildManager_FindGuild(GetSingleton_CGuildManager(), pRecord->GuildID);
+        CGuild* pGuild = GetSingleton_CGuildManager()->FindGuild(pRecord->GuildID);
         if (pGuild)
         {
             GObjPC_GuildSub5C3770(this, pGuild);
@@ -213,7 +214,7 @@ int CGObjPC::OnTownGuardCreated()
             GObjPC_SendBufferSplit(&g_PCDataBuffer, this, 0x3101);
             SendMsgToPeer(AllocMsgForPeer(0x34B4));
             CGuildManager* pGuildMgr = GetSingleton_CGuildManager();
-            void* pAlliance = GuildManager_FindAlliance(pGuildMgr, Guild_GetAllianceID(pGuild));
+            void* pAlliance = pGuildMgr->FindAlliance(Guild_GetAllianceID(pGuild));
             if (pAlliance)
             {
                 CMsg* pMsg = AllocMsgForPeer(0x3102);

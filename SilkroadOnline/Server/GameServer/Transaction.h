@@ -347,15 +347,22 @@ inline void GObjChar_OffsetExpPoint(CGObjChar* pChar, int nZero, DWORD dwValue, 
 // sub_59B8D0: CGCharSkillBlock::UseSkill (GCharSkillBlock.h; CGItemMonsterCapsule::vf307 passes
 // the item serial and the item Data, CGItemExpendable::vf309 the item serial).
 
-// A member of a game server party (0x68 bytes): sub_5BAD30 ctor, sub_5BAD90 dtor (the lock of
-// the player is cleared), sub_46C6A0 the deleting destructor; sub_5BAE80 (member in eax, player
-// in esi) fills the member info from the player.
+// A member of a game server party (0x68 bytes): sub_5BAD30 ctor (Party.cpp: the info, then
+// +00 = 0), sub_5BAD90 dtor (the lock of the player is cleared), sub_46C6A0 the deleting
+// destructor; sub_5BAE80 (member in eax, player in esi) fills the member info from the player.
+class CParty;
 struct sPartyMember
 {
     sPartyMember();
     ~sPartyMember();
 
-    DWORD               m_dw00;     // +00
+    // sub_5BB0B0 (member in eax, packet in esi; sub_5BB0A0 only forwards to it): m_Info.Read.
+    BYTE ReadInfo(CMsg* pMsg);
+    // sub_5BAE20 (member in eax, party in esi; sub_5BC210): +00 = the party, and the player of
+    // the member's ID (when online) gets it (GObjPC_SetParty). The caller ignores eax.
+    void SetParty(CParty* pParty);
+
+    DWORD               m_dw00;     // +00 the party (CParty*)
     sPartyMemberInfo    m_Info;     // +04
 };
 void PartyMember_FillFromPC(sPartyMember* pMember, CGObjPC* pPC);

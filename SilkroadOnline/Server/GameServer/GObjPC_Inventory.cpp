@@ -17,6 +17,7 @@
 #include "GameServer/GObjPC_Calls.h"       // QuestMgr_GetQuestStatus, ..
 #include "GameServer/GObjPCRecord.h"        // GameRefData_FindQuestID
 #include "GameServer/GStorageOP.h"
+#include "GameServer/Guild.h"
 #include "GameServer/MsgStream.h"
 
 // GObjPC_Inventory.cpp: the expansion of the inventory and the chest (slots 173 / 174, the quests
@@ -162,7 +163,7 @@ BOOL GObjPC_OnChestLoaded(CGObjChar* pChar, PCData* pData)
 BOOL GObjPC_OnAvatarInventoryLoaded(CGObjChar* pChar, PCData* pData)
 {
     CGObjPC* pPC = static_cast<CGObjPC*>(pChar);
-    int nSize = GuildMember_GetGuildChestSize(pPC->m_pGuildMember);
+    int nSize = ((CGuild*)pPC->m_pGuildMember)->GetChestSize();
     if (nSize < 30)
         BSAssertFail();
     if (pPC->m_GuildChest.m_pOwner && pPC->m_GuildChest.m_nType != -1)

@@ -499,3 +499,10 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [GS-1410](GS-1410.md) | SR_GameServer timed jobs | crash | A timed job record of an unknown category makes the job loading loop spin forever |
 | [GS-1610](GS-1610.md) | SR_GameServer reference data | minor | The item option level lookup returns the rows of the nearest lower key (another level or item) for a key without rows |
 | [GS-1670](GS-1670.md) | SR_GameServer items | crash | A given 'pern' magic option makes the magic option roll of an item loop forever |
+| [GS-1730](GS-1730.md) | SR_GameServer guild | minor | The guild permission update leaks the list for the master when a pair names an unknown member |
+| [GS-1731](GS-1731.md) | SR_GameServer guild | crash | The guild chest release without a lock member reads the member through NULL |
+| [GS-1732](GS-1732.md) | SR_GameServer guild | crash | The guild rename calls the other guild of a war through NULL when it is not found |
+| [GS-1733](GS-1733.md) | SR_GameServer guild | minor | A member value update of an unknown kind leaks the allocated notification |
+| [GS-1734](GS-1734.md) | SR_GameServer guild war | wrong | The guild war kill notification writes an extra empty string before a name taken from the packet |
+| [GS-1735](GS-1735.md) | SR_GameServer guild | minor | A GP history record for an unknown guild is created and never released |
+| [GS-1736](GS-1736.md) | SR_GameServer guild war | minor | A guild war start with an unknown guild or a known war ID leaks the new war record |

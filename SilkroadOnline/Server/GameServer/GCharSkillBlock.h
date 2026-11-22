@@ -341,6 +341,14 @@ public:
     // sub_59E7C0 (block in eax): the sum of BYTE +0x20 of the entries (+8) of the map +0x234
     // whose BYTE +0x0C is not 3.
     int SumMasteryLevels();
+    // sub_59E870 (block in eax; sub_4E30D0, sub_60C4B0): the highest BYTE +0x20 of the entries
+    // (+8) of the map +0x234 whose BYTE +0x0C is not 3, 0 without one (al).
+    BYTE GetMaxMasteryLevel();
+    // sub_59AC40 (__stdcall block; CGameWorld's world entry of a GM): every skill of
+    // g_listHarmonySkill goes into the map +0x228 as a new skill in state 3 (dw08 0). The insert
+    // keeps an existing entry of the ID; the new skill then stays taken in its pool (like
+    // GS-1350). eax: a leftover; the caller ignores it.
+    void AddHarmonySkills();
     // sub_59EF90 (block in eax, skill ID in ebx, caster in edi): the buff (list +0x268) of the
     // skill in state 1 or 2 (of the caster when dwCasterID is not 0), NULL without one.
     void* FindBuff(DWORD dwSkillID, DWORD dwCasterID);

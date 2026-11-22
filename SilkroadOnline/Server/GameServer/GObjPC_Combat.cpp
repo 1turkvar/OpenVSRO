@@ -30,6 +30,7 @@
 #include "GameServer/GObjPC_Teleport.h"         // GObjPC_OnTeleportCancelReq
 #include "GameServer/GObjSiegeObject.h"
 #include "GameServer/GObjSiegeStruct.h"
+#include "GameServer/Guild.h"
 #include "GameServer/LogBuilder.h"
 #include "GameServer/MainProcess.h"            // the teenage flag of the shard
 #include "GameServer/MakeStuff.h"              // GObjPC_ContinueMakeStuff
@@ -382,8 +383,7 @@ int CGObjPC::CheckAttackableInSiege(int nArg1, int nArg2, int nArg3)
             return Refuse(pwError, 0x3006);
         if (pStruct->GetOwnerGuildID())
         {
-            CGuild* pGuild = GuildManager_FindGuild(GetSingleton_CGuildManager(),
-                                                    pStruct->GetOwnerGuildID());
+            CGuild* pGuild = GetSingleton_CGuildManager()->FindGuild(pStruct->GetOwnerGuildID());
             if (!pGuild)
             {
                 BSAssertFail();
@@ -437,8 +437,7 @@ int CGObjPC::CheckAttackableInSiege(int nArg1, int nArg2, int nArg3)
         CGObjSiegeObject* pObject = (CGObjSiegeObject*)pTarget;
         if (pObject->GetOwnerGuildID())
         {
-            CGuild* pGuild = GuildManager_FindGuild(GetSingleton_CGuildManager(),
-                                                    pObject->GetOwnerGuildID());
+            CGuild* pGuild = GetSingleton_CGuildManager()->FindGuild(pObject->GetOwnerGuildID());
             if (!pGuild)
             {
                 BSAssertFail();

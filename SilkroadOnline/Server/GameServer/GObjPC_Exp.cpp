@@ -27,6 +27,7 @@
 #include "GameServer/GObjPCState.h"
 #include "GameServer/GParamKeeper.h"
 #include "GameServer/GStorageOP.h"
+#include "GameServer/Guild.h"
 #include "GameServer/LogBuilder.h"
 
 namespace
@@ -108,7 +109,7 @@ void GObjPC_SetLevel(CGObjPC* pPC, BYTE byOldLevel, BYTE byLevel)
     pRecord->SetColumn(&InstancePCData::CurLevel, byLevel);
     if (pPC->m_pGuildMember)
     {
-        Guild_OnMemberLevel(pPC->m_pGuildMember, (DWORD)pPC->GetID64(), byLevel);
+        ((CGuild*)pPC->m_pGuildMember)->OnMemberLevel((DWORD)pPC->GetID64(), byLevel);
     }
     if (pPC->m_pTrainingCamp)
     {

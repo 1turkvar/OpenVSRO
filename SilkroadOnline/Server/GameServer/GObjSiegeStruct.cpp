@@ -19,6 +19,7 @@
 #include "GameServer/GObjFactory.h"
 #include "GameServer/GObjPoolT.h"
 #include "GameServer/GParamKeeper.h"
+#include "GameServer/Guild.h"
 
 CChunkAllocatorST<SiegeFortressStruct> SiegeFortressStruct::s_Pool(NULL, 0, 500,
                                                                    "SiegeFortressStruct");
@@ -211,7 +212,7 @@ void CGObjSiegeStruct::WriteToStream(CByteStream* pStream, int nMode)
     if (!GetOwnerGuildID())
         return;
     CGuildManager* pGuildMgr = GetSingleton_CGuildManager();
-    CGuild* pGuild = GuildManager_FindGuild(pGuildMgr, GetOwnerGuildID());
+    CGuild* pGuild = pGuildMgr->FindGuild(GetOwnerGuildID());
     if (!pGuild)
         return;
     std::string strGuildName;
@@ -380,7 +381,7 @@ void CGObjSiegeStruct::SendState()
     if (IsSiegeStructType5())
     {
         CGuildManager* pGuildMgr = GetSingleton_CGuildManager();
-        CGuild* pGuild = GuildManager_FindGuild(pGuildMgr, GetOwnerGuildID());
+        CGuild* pGuild = pGuildMgr->FindGuild(GetOwnerGuildID());
         if (pGuild)
         {
             std::string strGuildName;

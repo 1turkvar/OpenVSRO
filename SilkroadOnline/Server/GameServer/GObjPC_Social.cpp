@@ -28,8 +28,10 @@
 #include "GameServer/GObjPC.h"
 #include "GameServer/GObjPCState.h"         // GObjPC_SetPKState
 #include "GameServer/GStorageOP.h"
+#include "GameServer/Guild.h"
 #include "GameServer/OpenMarket.h"
 #include "GameServer/OverlappedJobMgr.h"
+#include "GameServer/Party.h"
 #include "GameServer/TradeMgr.h"
 #include "GameServer/Transaction.h"
 
@@ -46,11 +48,10 @@ inline CGuildCommon* PCGuild(CGObjPC* pPC)
     return (CGuildCommon*)pPC->m_pGuildMember;
 }
 
-// The party of a player: +0x08 the ID, +0x0C the JID of the master, +0x10 the flags, +0x1C the
-// member count.
-inline BYTE* PCParty(CGObjPC* pPC)
+// The party of a player (Party.h).
+inline CParty* PCParty(CGObjPC* pPC)
 {
-    return (BYTE*)pPC->m_pParty;
+    return (CParty*)pPC->m_pParty;
 }
 
 // sub_4E7310 and the like: the update flag of the _Char table (dword_D1FBF4 bit 0).
@@ -173,7 +174,7 @@ BYTE GObjPC_GetPartyFlags(CGObjChar* pPC)
     CGObjPC* pPlayer = static_cast<CGObjPC*>(pPC);
     if (!pPlayer->m_pParty)
         BSAssertFail();
-    return PCParty(pPlayer)[0x10];
+    return PCParty(pPlayer)->m_byType;
 }
 
 // sub_4EA230
@@ -182,7 +183,7 @@ int GObjPC_GetPartyMemberCount(CGObjChar* pPC)
     CGObjPC* pPlayer = static_cast<CGObjPC*>(pPC);
     if (!pPlayer->m_pParty)
         BSAssertFail();
-    return *(int*)(PCParty(pPlayer) + 0x1C);
+    return (int)PCParty(pPlayer)->m_listMember.size();
 }
 
 // sub_4EA260
@@ -198,10 +199,10 @@ void GObjPC_SetParty(void* pParty, CGObjPC* pPC)
 // sub_4EA280
 DWORD GObjPC_GetPartyID(CGObj* pPC)
 {
-    BYTE* pParty = PCParty(static_cast<CGObjPC*>(pPC));
+    CParty* pParty = PCParty(static_cast<CGObjPC*>(pPC));
     if (!pParty)
         return 0;
-    return *(DWORD*)(pParty + 0x08);
+    return pParty->m_dwID;
 }
 
 // sub_5BDB30: the distance with the Y offset, its square summed as a float.
@@ -223,10 +224,10 @@ BOOL Party_IsInShareRange(const GOBJ_PLACE* pPlace, CGObjChar* pChar)
 // sub_4EA5C0
 BOOL GObjPC_IsPartyMaster(CGObjPC* pPC)
 {
-    BYTE* pParty = PCParty(pPC);
+    CParty* pParty = PCParty(pPC);
     if (!pParty)
         return FALSE;
-    return pPC->GetJID() == *(DWORD*)(pParty + 0x0C);
+    return pPC->GetJID() == pParty->m_dwMasterJID;
 }
 
 // sub_4EACA0: a gold item picked up; the party shares it when its flags share the items, else
@@ -343,7 +344,7 @@ void GObjPC_SendGuildInfo(CGObjPC* pPC)
     {
         if (!g_pGuildManager)
             BSAssertFail();
-        CAlliance* pAlliance = GuildManager_FindAlliance(g_pGuildManager, dwAllianceID);
+        CAlliance* pAlliance = g_pGuildManager->FindAlliance(dwAllianceID);
         if (pAlliance)
             dwAllianceCrest = Alliance_GetCurCrestRev(pAlliance);
     }
