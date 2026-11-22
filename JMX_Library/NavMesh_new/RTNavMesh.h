@@ -5,6 +5,7 @@
 
 struct NavPlace;                // NavMesh_new/RegionID.h
 struct SNavMoveContext;
+struct Vector3;                 // EngineCommon/EngineMath.h
 
 // RTNavMesh.h: CRTNavMesh (vftable 0xB43F04, 6 slots), the abstract base of the server's
 // navigation meshes (CRTNavMeshTerrain 0xB4368C, CRTNavMeshObj 0xB43EBC; CRTNavMeshDungeon
@@ -29,6 +30,10 @@ public:
     virtual int Activate() = 0;                                                 // 4
     // ReturnConst_0_5 (0x559000, retn 8): 0.
     virtual int QueryMove(SNavMoveContext* pCtx, int nArg) { return 0; }        // 5
+
+    // sub_9C0860 (pEdgeA in edi, pEdgeB in esi; RTNavMesh.cpp): the two edges (two end points
+    // each) are the same within 5 units, in either direction.
+    static BOOL IsSameEdge(const Vector3* pEdgeA, const Vector3* pEdgeB);
 
 public:
     // +04: the mesh that resolves the moves of this one (CRegionManagerBody::ResolveMove).

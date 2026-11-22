@@ -10,13 +10,13 @@
 #include <string>
 #include <vector>
 
+#include "EngineCommon/EngineMath.h"
 #include "GFXFileManager/AutoFileManager.h"
 
 class CJArchiveFm;
 class CRTNavMesh;
 class IGFXFileManager;
 class __single_inheritance CMapLoader;
-struct SDungeonInfo;    // the dungeon infos of "dungeon\dungeoninfo.txt" (chunk 62)
 
 // MapLoader.h: the loader of the navigation data (JMX_Library\NavMesh_new\MapLoader.cpp; RTTI
 // CMapLoader, vftable 0xB43ABC of 1 slot). The only object is the global 0xD67FF0 (static
@@ -70,6 +70,36 @@ struct SObjExtInfo
 
 C_ASSERT(sizeof(SObjExtInfo) == 0x38);
 
+// An entrance of a dungeon (0x94 bytes; SDungeonInfo::m_sEnterPos): the region, the rotation
+// about Y, the position and the two matrices sub_9A8B10 (chunk 62) builds from them.
+struct SDungeonEnterPos
+{
+    WORD        wRegionID;      // +00
+    WORD        w02;            // +02
+    float       fAngle;         // +04 rotation about Y (radians)
+    Vector3     vPos;           // +08
+    Matrix44    matWorld;       // +14 rotation, then the position
+    Matrix44    matInvWorld;    // +54 the inverse of matWorld
+};
+
+C_ASSERT(FIELD_OFFSET(SDungeonEnterPos, matWorld) == 0x14);
+C_ASSERT(sizeof(SDungeonEnterPos) == 0x94);
+
+// A dungeon of "dungeon\dungeoninfo.txt" (0x2C bytes, operator new in sub_9A8B10, chunk 62;
+// constructor sub_9A91D0): the region ID (bit 15 set), the lower-cased .dof name and the
+// entrances by name. The loader of chunk 62 fills it.
+struct SDungeonInfo
+{
+    typedef std::map<std::string, SDungeonEnterPos> EnterPosMap;
+
+    WORD            wDungeonID;     // +00
+    std::string     m_sDofName;     // +04
+    EnterPosMap     m_sEnterPos;    // +20
+};
+
+C_ASSERT(FIELD_OFFSET(SDungeonInfo, m_sEnterPos) == 0x20);
+C_ASSERT(sizeof(SDungeonInfo) == 0x2C);
+
 // ---------------------------------------------------------------------------------------------
 // The object meshes by name (CMapLoader +0x209C, 0x28 bytes; constructor sub_9ABFD0 chunk 58,
 // destructor sub_9AC050). The same scheme as CRegionMeshCache of the region manager, but the
@@ -91,6 +121,14 @@ public:
 
     typedef std::map<std::string, Entry> EntryMap;
 
+    // sub_99AC90 (name in ecx, cache pushed): one more user of the mesh (loaded through
+    // m_pfnLoad when it is not; NULL when the load fails); a mesh coming back from the unused
+    // list leaves it.
+    CRTNavMesh* Acquire(const std::string* pstrName);
+    // sub_98DA60 (name in eax, cache pushed): one user less; the reference count left. The name
+    // must be loaded (the end iterator is dereferenced otherwise). The last user puts the mesh
+    // on the unused list, which drops its oldest meshes down to m_nMaxUnused - 1.
+    int Release(const std::string* pstrName);
     // sub_9AC210 (__stdcall, cache pushed): unloads every unused mesh, oldest first.
     void FlushUnused();
 

@@ -88,3 +88,36 @@ UINT CJArchiveFm::Read(char* pDst, UINT nSize)
     }
     return nSize - nLeft;
 }
+
+BYTE* CJArchiveFm::Refill(UINT nMissing)
+{
+    BYTE* pResult = m_pCur;
+    int nLeft = (int)(m_pEnd - m_pCur);
+    // BUG(GS-2151): nothing is read while the read position is still at the start of the
+    // buffer, and the loop stops once the buffered total reaches nMissing (the missing count,
+    // not the count the caller needs); the caller then reads past m_pEnd.
+    if (m_pCur > m_abBuffer)
+    {
+        if (nLeft > 0)
+        {
+            memcpy(m_abBuffer, m_pCur, nLeft);
+            m_pCur = m_abBuffer;
+            m_pEnd = m_abBuffer + nLeft;
+        }
+        UINT nBuffered = (UINT)nLeft;
+        UINT nRoom = 0x1000 - nLeft;
+        BYTE* pFill = m_abBuffer + nLeft;
+        DWORD dwRead;
+        do
+        {
+            m_pFileManager->Read(m_hFile, pFill, nRoom, &dwRead);
+            pFill += dwRead;
+            nBuffered += dwRead;
+            nRoom -= dwRead;
+        } while (dwRead && nRoom && nBuffered < nMissing);
+        m_pCur = m_abBuffer;
+        pResult = m_abBuffer + nBuffered;
+        m_pEnd = pResult;
+    }
+    return pResult;
+}

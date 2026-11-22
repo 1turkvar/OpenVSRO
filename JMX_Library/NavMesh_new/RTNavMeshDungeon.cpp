@@ -1,16 +1,440 @@
 #include "NavMesh_new/RTNavMeshDungeon.h"
 
+#include <math.h>
+#include <string.h>
+
+#include "BSLib/BSDebug.h"
+#include "GFXFileManager/JArchiveFm.h"
+#include "NavMesh_new/MapLoader.h"
+#include "NavMesh_new/RegionManagerBody.h"      // SNavMoveContext
+
+static const char s_szRTNavMeshDungeonFile[] =
+    "D:\\WORK2005\\Source\\JMX_Library\\NavMesh_new\\RTNavMeshDungeon.cpp";
+
+namespace
+{
+
+// The line of a move in the X / Z plane (16 bytes on the stack of _SDunBlock::ClipMove):
+// z = fSlope * x + fIntercept, or x = fX when the move has no x extent.
+struct SNavLine2D
+{
+    BOOL    bVertical;      // +00
+    float   fSlope;         // +04
+    float   fIntercept;     // +08
+    float   fX;             // +0C
+};
+
+// The 4x4 identity (the inline memset and diagonal of sub_99E080).
+void SetIdentity(Matrix44* pMatrix)
+{
+    memset(pMatrix, 0, sizeof(Matrix44));
+    pMatrix->_44 = 1.0f;
+    pMatrix->_33 = 1.0f;
+    pMatrix->_22 = 1.0f;
+    pMatrix->_11 = 1.0f;
+}
+
+} // namespace
+
+// sub_998360 (pOut1 in ebx, pOut2 in edi, line in esi; cdecl floats): the crossings of the line
+// with the circle (x - fCX)^2 + (z - fCZ)^2 = fRadiusSq; only x and z of the outputs are
+// written. 0 for no crossing, else 2 (pOut1 the larger root).
+// BUG(GS-2150): a vertical line (a move without x extent) never crosses, so ClipMove lets such
+// moves through every circle.
+static int IntersectLineCircle(Vector3* pOut1, Vector3* pOut2, const SNavLine2D* pLine,
+                               float fCX, float fCZ, float fRadiusSq)
+{
+    if (pLine->bVertical)
+        return 0;
+    float fOffset = pLine->fIntercept - fCZ;
+    float fA = pLine->fSlope * pLine->fSlope + 1.0f;
+    double dOffset = fOffset;
+    double dHalfB = pLine->fSlope * fOffset - fCX;
+    float fB = (float)(dHalfB + dHalfB);
+    float fC = (float)(dOffset * dOffset + fCX * fCX - fRadiusSq);
+    float fDisc = (float)(fB * fB - fC * (fA * 4.0));
+    if (fDisc < 0.0)
+        return 0;
+    float fRoot = (float)sqrt(fDisc);
+    double dTwoA = fA + fA;
+    pOut1->x = (float)((fRoot - fB) / dTwoA);
+    pOut2->x = (float)((-fB - fRoot) / dTwoA);
+    pOut1->z = pLine->fSlope * pOut1->x + pLine->fIntercept;
+    pOut2->z = pLine->fSlope * pOut2->x + pLine->fIntercept;
+    return 2;
+}
+
+// ---------------------------------------------------------------------------------------------
+// NavBox
+
+NavBox* NavBox::Reset()
+{
+    vMin.x = 9.9999997e37f;
+    vMin.y = 9.9999997e37f;
+    vMax.x = -9.9999997e37f;
+    vMin.z = 9.9999997e37f;
+    vMax.y = -9.9999997e37f;
+    vMax.z = -9.9999997e37f;
+    return this;
+}
+
+// ---------------------------------------------------------------------------------------------
+// _SDunBlock
+
+_SDunBlock::_SDunBlock()
+{
+    m_Box.Reset();
+    SetIdentity(&m_matWorld);
+    SetIdentity(&m_matInvWorld);
+    m_dwIndex = 0xFFFFFFFF;
+    m_pNMO = NULL;
+    m_pOwnerMesh = NULL;
+    m_dwFlags = 0;
+    m_pMapE8 = NULL;
+}
+
+_SDunBlock::~_SDunBlock()
+{
+    if (m_pMapE8)
+        delete m_pMapE8;
+    if (m_pNMO)
+    {
+        g_pMapLoader->m_ObjMeshCache.Release(&m_strObjName);
+        m_pNMO = NULL;
+    }
+}
+
+_SDunBlock* _SDunBlock::Alloc()
+{
+    return g_poolDunBlock.New();
+}
+
+void _SDunBlock::Free(_SDunBlock* pBlock)
+{
+    g_poolDunBlock.Delete(pBlock);
+}
+
+BOOL _SDunBlock::ReadLinkedBlocks(CJArchiveFm* pArchive)
+{
+    DWORD dwCount;
+    pArchive->ReadValue(dwCount);
+    if (dwCount)
+    {
+        m_vecLinkedBlock.resize(dwCount);
+        // &m_vecLinkedBlock[0] (checked; never empty here).
+        DWORD* pDst = &m_vecLinkedBlock.at(0);
+        if (4 * dwCount)
+            pArchive->Read(reinterpret_cast<char*>(pDst), 4 * dwCount);
+    }
+    return TRUE;
+}
+
+void _SDunBlock::LoadMesh()
+{
+    if (m_pNMO)
+        return;
+    m_pNMO = g_pMapLoader->m_ObjMeshCache.Acquire(&m_strObjName);
+    if (!m_pNMO && !BSAssertDialog(226, s_szRTNavMeshDungeonFile, "m_pNMO"))
+        DebugBreak();
+    if (m_pNMO)
+        m_pNMO->m_pLinkedMesh = m_pOwnerMesh;
+}
+
+DWORD _SDunBlock::ClipMove(const Vector3* pStart, Vector3* pEnd)
+{
+    float fEndX = pEnd->x;
+    float fEndZ = pEnd->z;
+    double dDX = fEndX - pStart->x;
+    float fDX = (float)dDX;
+    float fDZ = fEndZ - pStart->z;
+    for (std::vector<SDunCircle>::iterator it = m_vecCircle.begin(); it != m_vecCircle.end(); ++it)
+    {
+        const SDunCircle& circle = *it;
+        float fSX = circle.vCenter.x - pStart->x;
+        float fSZ = circle.vCenter.z - pStart->z;
+        float fStartSq = fSZ * fSZ + fSX * fSX;
+        float fEX = circle.vCenter.x - fEndX;
+        float fEZ = circle.vCenter.z - fEndZ;
+        float fEndSq = fEZ * fEZ + fEX * fEX;
+        float fMoveSq = fDZ * fDZ + fDX * fDX;
+        double dFar = fStartSq;
+        if (fEndSq >= dFar)
+            dFar = fEndSq;
+        if (circle.fRadiusSq + fMoveSq < dFar)
+            continue;
+
+        SNavLine2D line;
+        float fDXf = (float)dDX;
+        if (fDXf == 0.0)
+        {
+            line.bVertical = TRUE;
+            line.fX = pStart->x;
+        }
+        else
+        {
+            line.bVertical = FALSE;
+            line.fSlope = (fEndZ - pStart->z) / fDXf;
+            line.fIntercept = pStart->z - pStart->x * line.fSlope;
+        }
+        Vector3 vHit1;
+        Vector3 vHit2;
+        if (IntersectLineCircle(&vHit1, &vHit2, &line, circle.vCenter.x, circle.vCenter.z,
+                                circle.fRadiusSq) <= 0)
+            continue;
+
+        if (circle.fRadiusSq > (double)fStartSq)
+        {
+            // The start lies in the circle: only a move towards the centre is refused.
+            float fOX = pStart->x - circle.vCenter.x;
+            float fOZ = pStart->z - circle.vCenter.z;
+            float fDot = fOZ * fDZ + fOX * fDX;
+            if (fDot < 0.0)
+                return 0x10000000;
+            continue;
+        }
+
+        float fH1X = pStart->x - vHit1.x;
+        float fH1Z = pStart->z - vHit1.z;
+        float fHit1Sq = fH1Z * fH1Z + fH1X * fH1X;
+        float fH2X = pStart->x - vHit2.x;
+        float fH2Z = pStart->z - vHit2.z;
+        float fHit2Sq = fH2Z * fH2Z + fH2X * fH2X;
+        // A crossing farther than the move length does not count.
+        if (fHit1Sq >= (double)fMoveSq && fHit2Sq >= (double)fMoveSq)
+            continue;
+        if (fHit1Sq >= fHit2Sq)
+        {
+            pEnd->x = vHit2.x;
+            pEnd->z = vHit2.z;
+        }
+        else
+        {
+            pEnd->x = vHit1.x;
+            pEnd->z = vHit1.z;
+        }
+        return 1;
+    }
+    return 0;
+}
+
+// ---------------------------------------------------------------------------------------------
+// SNavDungeonGrid
+
+SNavDungeonGrid::SNavDungeonGrid()
+{
+    m_adw00[0] = 0;
+    m_adw00[1] = 0;
+    m_adw00[2] = 0;
+    m_adw00[3] = 0;
+}
+
+DWORD* SNavDungeonGrid::Find(const Vector3* pOffset)
+{
+    DWORD dwY = (DWORD)(__int64)(pOffset->y / 200.0);
+    DWORD dwZ = (DWORD)(__int64)(pOffset->z / 200.0);
+    DWORD dwX = (DWORD)(__int64)(pOffset->x / 200.0);
+    DWORD dwKey = dwX | ((dwZ | (dwY << 10)) << 10);
+    CellMap::iterator it = m_mapCell.find(dwKey);
+    if (it == m_mapCell.end())
+        return NULL;
+    return &it->second;
+}
+
+// ---------------------------------------------------------------------------------------------
+// CRTNavMeshDungeon
+
+CRTNavMeshDungeon::~CRTNavMeshDungeon()
+{
+    for (std::vector<_SDunBlock*>::iterator it = m_vecBlock.begin(); it != m_vecBlock.end(); ++it)
+        _SDunBlock::Free(*it);
+}
+
+int CRTNavMeshDungeon::QueryMove(SNavMoveContext* pCtx, int nArg)
+{
+    // nArg is the caller's 12-byte buffer (a Vector3 by its use; the base slot passes an int).
+    DWORD* pOut = reinterpret_cast<DWORD*>(nArg);
+    pOut[0] = pCtx->dw08;
+    pOut[1] = pCtx->dw0C;
+    pOut[2] = pCtx->dw10;
+    return 1;
+}
+
+size_t CRTNavMeshDungeon::GetBlockCount()
+{
+    return m_vecBlock.size();
+}
+
+size_t CRTNavMeshDungeon::GetCellCount()
+{
+    if (m_wDungeonID == DUNGEON_ID_NONE)
+        return GetBlockCount();
+    return m_dwCellCount;
+}
+
+std::vector<DWORD>* CRTNavMeshDungeon::GetLinkedBlocks(size_t nBlock)
+{
+    return &m_vecBlock.at(nBlock)->m_vecLinkedBlock;
+}
+
+std::vector<DWORD>* CRTNavMeshDungeon::GetBlockList104(size_t nBlock)
+{
+    return &m_vecBlock.at(nBlock)->m_vec104;
+}
+
+std::vector<DWORD>* CRTNavMeshDungeon::GetBlockList114(size_t nBlock)
+{
+    return &m_vecBlock.at(nBlock)->m_vec114;
+}
+
+int CRTNavMeshDungeon::GetNeighbors(size_t nCell, std::vector<DWORD>* pOut)
+{
+    pOut->erase(pOut->begin(), pOut->end());
+    if (m_wDungeonID == DUNGEON_ID_NONE)
+    {
+        // eax: pOut (the vector's operator=).
+        *pOut = *GetLinkedBlocks(nCell);
+        return (int)(INT_PTR)pOut;
+    }
+    DWORD dwPacked = m_vecCell.at(nCell);
+    DWORD dwLayer = (DWORD)m_nSizeY * (DWORD)m_nSizeZ;
+    int nX = (int)(dwPacked / dwLayer);
+    int nY = (int)(dwPacked % dwLayer / (DWORD)m_nSizeZ);
+    int nZ0 = (int)(dwPacked % dwLayer % (DWORD)m_nSizeZ) - 1;
+    for (int dx = -1; dx <= 1; ++dx)
+    {
+        for (int dy = -1; dy <= 1; ++dy)
+        {
+            int nZ = nZ0;
+            for (int dz = -1; dz <= 1; ++dz, ++nZ)
+            {
+                if (!dx && !dy && !dz)
+                    continue;
+                int nNX = nX + dx;
+                int nNY = nY + dy;
+                if (nNX < 0 || nNY < 0 || nZ < 0 || nNX >= m_nSizeX || nNY >= m_nSizeY
+                    || nZ >= m_nSizeZ)
+                    continue;
+                DWORD dwKey = nZ + m_nSizeZ * (nNY + nNX * m_nSizeY);
+                std::map<DWORD, DWORD>::iterator it = m_mapCell.find(dwKey);
+                if (it != m_mapCell.end())
+                    pOut->push_back(it->second);
+            }
+        }
+    }
+    // eax: the dz counter after the loops.
+    return 2;
+}
+
+Vector3* CRTNavMeshDungeon::GetBlockPos(size_t nBlock)
+{
+    return &m_vecBlock.at(nBlock)->m_vPos;
+}
+
+Vector3 CRTNavMeshDungeon::GetCellPos(size_t nCell)
+{
+    Vector3 vPos;
+    if (m_wDungeonID == DUNGEON_ID_NONE)
+    {
+        vPos = m_vecBlock.at(nCell)->m_vPos;
+        return vPos;
+    }
+    DWORD dwPacked = m_vecCell.at(nCell);
+    DWORD dwSizeZ = (DWORD)m_nSizeZ;
+    DWORD dwLayer = dwSizeZ * (DWORD)m_nSizeY;
+    float fX = (float)((double)(int)(dwPacked / dwLayer) * 320.0 + 160.0);
+    double dY = (double)(int)(dwPacked % dwLayer / dwSizeZ);
+    int nZ = (int)(dwPacked % dwLayer % dwSizeZ);
+    float fY = (float)(dY * 3200000.0 + 1600000.0);
+    float fZ = (float)(320.0 * (double)nZ + 160.0);
+    vPos.x = m_Box.vMin.x + fX;
+    vPos.y = m_Box.vMin.y + fY;
+    vPos.z = m_Box.vMin.z + fZ;
+    return vPos;
+}
+
+SDungeonEnterPos* CRTNavMeshDungeon::GetBlockEnterPos(size_t nBlock)
+{
+    _SDunBlock* pBlock = m_vecBlock.at(nBlock);
+    if (!(pBlock->m_dwFlags & 1))
+        return NULL;
+    SDungeonInfo::EnterPosMap& mapEnterPos = g_pMapLoader->GetDungeonInfo(m_wDungeonID)->m_sEnterPos;
+    SDungeonInfo::EnterPosMap::iterator it = mapEnterPos.find(pBlock->m_strName);
+    if (it == mapEnterPos.end())
+        return NULL;
+    return &it->second;
+}
+
+Matrix44* CRTNavMeshDungeon::GetBlockWorld(size_t nBlock)
+{
+    return &m_vecBlock.at(nBlock)->m_matWorld;
+}
+
+Matrix44* CRTNavMeshDungeon::GetBlockInvWorld(size_t nBlock)
+{
+    return &m_vecBlock.at(nBlock)->m_matInvWorld;
+}
+
+std::string* CRTNavMeshDungeon::GetBlockName(size_t nBlock)
+{
+    return &m_vecBlock.at(nBlock)->m_strName;
+}
+
+BOOL CRTNavMeshDungeon::GetBoundingBox(NavBox* pOut)
+{
+    *pOut = m_Box;
+    return TRUE;
+}
+
+CRTNavMesh* CRTNavMeshDungeon::GetBlockMesh(size_t nBlock)
+{
+    _SDunBlock* pBlock = m_vecBlock.at(nBlock);
+    if (!pBlock)
+        return NULL;
+    pBlock->LoadMesh();
+    return pBlock->m_pNMO;
+}
+
 void CRTNavMeshDungeon::SetDungeonID(WORD wDungeonID)
 {
     m_wDungeonID = wDungeonID;
     if (wDungeonID == DUNGEON_ID_NONE)
     {
-        m_vec28.erase(m_vec28.begin(), m_vec28.end());
-        m_set38.clear();
+        m_vecCell.erase(m_vecCell.begin(), m_vecCell.end());
+        m_mapCell.clear();
     }
 }
 
-DWORD CRTNavMeshDungeon::GetValue7C(size_t nIndex)
+_SDunBlock* CRTNavMeshDungeon::GetValue7C(size_t nIndex)
 {
-    return m_vec7C.at(nIndex);
+    return m_vecBlock.at(nIndex);
+}
+
+DWORD CRTNavMeshDungeon::FindBlockIndex(const std::string& strName)
+{
+    for (std::vector<_SDunBlock*>::iterator it = m_vecBlock.begin(); it != m_vecBlock.end(); ++it)
+    {
+        _SDunBlock* pBlock = *it;
+        if ((pBlock->m_dwFlags & 1) && pBlock->m_strName == strName)
+            return pBlock->m_dwIndex;
+    }
+    return 0xFFFFFFFF;
+}
+
+_SDunBlock* CRTNavMeshDungeon::FindBlock(const std::string* pstrName)
+{
+    DWORD dwIndex = FindBlockIndex(*pstrName);
+    if (dwIndex == 0xFFFFFFFF)
+        return NULL;
+    return m_vecBlock.at(dwIndex);
+}
+
+DWORD* CRTNavMeshDungeon::FindGridCell(const Vector3* pPos)
+{
+    Vector3 vOffset;
+    vOffset.x = pPos->x - m_Box.vMin.x;
+    vOffset.y = pPos->y - m_Box.vMin.y;
+    vOffset.z = pPos->z - m_Box.vMin.z;
+    if (vOffset.x < 0.0 || vOffset.y < 0.0 || vOffset.z < 0.0)
+        return NULL;
+    return m_Grid.Find(&vOffset);
 }

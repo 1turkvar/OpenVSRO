@@ -60,6 +60,59 @@ void InitQuoteSeparators(STRING_SEPARATORS* pSeparators)
 // ---------------------------------------------------------------------------------------------
 // CNavObjMeshCache
 
+CRTNavMesh* CNavObjMeshCache::Acquire(const std::string* pstrName)
+{
+    EntryMap::iterator it = m_mapMesh.find(*pstrName);
+    if (it == m_mapMesh.end())
+    {
+        // The entry is built on the stack (nRef 1, the iterator cleared; the original leaves
+        // pMesh to the load callback) and only inserted when the load succeeds.
+        Entry entry;
+        entry.nRef = 1;
+        entry.pMesh = NULL;
+        entry.itUnused = std::list<const std::string*>::iterator();
+        if (!(m_pOwner->*m_pfnLoad)(pstrName, &entry.pMesh))
+            return NULL;
+        m_mapMesh.insert(EntryMap::value_type(*pstrName, entry));
+        return entry.pMesh;
+    }
+    Entry& entry = it->second;
+    if (!entry.nRef)
+        m_listUnused.erase(entry.itUnused);
+    ++entry.nRef;
+    return entry.pMesh;
+}
+
+int CNavObjMeshCache::Release(const std::string* pstrName)
+{
+    EntryMap::iterator it = m_mapMesh.find(*pstrName);
+    Entry& entry = it->second;
+    if (m_nMaxUnused)
+    {
+        if (entry.nRef == 1)
+        {
+            // The list keeps the address of the key in the map.
+            entry.itUnused = m_listUnused.insert(m_listUnused.end(), &it->first);
+            while (m_listUnused.size() >= m_nMaxUnused)
+            {
+                std::list<const std::string*>::iterator itOldest = m_listUnused.begin();
+                EntryMap::iterator itMesh = m_mapMesh.find(**itOldest);
+                (m_pOwner->*m_pfnUnload)(itMesh->second.pMesh);
+                m_mapMesh.erase(itMesh);
+                m_listUnused.erase(itOldest);
+            }
+        }
+        return --entry.nRef;
+    }
+    if (entry.nRef == 1)
+    {
+        (m_pOwner->*m_pfnUnload)(entry.pMesh);
+        m_mapMesh.erase(it);
+        return 0;
+    }
+    return --entry.nRef;
+}
+
 void CNavObjMeshCache::FlushUnused()
 {
     while (m_listUnused.size())

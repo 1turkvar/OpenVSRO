@@ -28,6 +28,21 @@ public:
     // sub_9973E0 (archive in esi): nSize bytes into pDst - the buffered ones, whole 4 KB pages
     // straight from the file, then the rest through the refilled buffer; the bytes read.
     UINT Read(char* pDst, UINT nSize);
+    // sub_99DD30 (archive in esi): reading, when the read position is past the start of the
+    // buffer, the unread bytes move to the start and the rest of the buffer is filled from the
+    // file until a read returns nothing, the buffer is full or nMissing bytes are buffered.
+    // eax: the new end of data, or the old read position when nothing moved.
+    BYTE* Refill(UINT nMissing);
+    // The inline reads of the loaders (rewrite helper): refill when fewer than sizeof(T) bytes
+    // are buffered, then copy the value and move on.
+    template <class T>
+    void ReadValue(T& value)
+    {
+        if (m_pCur + sizeof(T) > m_pEnd)
+            Refill((UINT)(m_pCur - m_pEnd + sizeof(T)));
+        value = *reinterpret_cast<const T*>(m_pCur);
+        m_pCur += sizeof(T);
+    }
 
 public:
     IGFXFileManager*    m_pFileManager; // +04
