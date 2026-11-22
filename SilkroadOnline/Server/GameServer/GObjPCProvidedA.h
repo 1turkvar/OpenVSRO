@@ -90,10 +90,7 @@ void GObjPC_MessengerSub5D7580(CGObjPC* pPC, CManager_D6A998* pMgr);
 void BattleArenaMgr_Sub669C20(CBattleArenaManager* pMgr, int nReason, CGObjPC* pPC);
 // sub_59ACD0 (__stdcall, the skill block +0xA30; sub_4DF290, CGObjPC::vf391).
 void SkillBlock_Sub59ACD0(void* pBlock);
-// CGameWorld slot 36 (+0x90): the return point of the player in the world (world, region,
-// position); FALSE without one.
-BOOL GameWorld_GetReturnPoint(CGameWorld* pWorld, CGObjPC* pPC, WORD* pwWorld, WORD* pwRegion,
-                              float* pPos);
+// CGameWorld slot 36 (+0x90): CGameWorld::GetReturnPoint (GameWorld.h).
 
 // ---------------------------------------------------------------------------------------------
 // Provided by GS194

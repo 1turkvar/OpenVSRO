@@ -289,6 +289,18 @@ public:
     // or winner asserts and logs. BUG(GS-1750): the notification leaks when a guild of the war
     // is not found.
     void OnGuildWarWon(CMsg* pMsg);
+    // sub_5CBB00 (__fastcall manager, packet): guild ID, name; a name CheckSqlInjection refuses
+    // skips the rest of the packet. The guild (asserted) leaves the name map under its old name
+    // (asserted when missing), joins it under the new one and is renamed (CGuild::Rename).
+    void OnGuildRenamed(CMsg* pMsg);
+    // sub_5CBDD0 (__thiscall packet, manager pushed): guild ID, CharID, name (CheckSqlInjection
+    // as above); the guild's (asserted) SetMemberName.
+    void OnMemberNameUpdated(CMsg* pMsg);
+    // sub_5CC070 (__fastcall manager, packet): guild ID, CharID, name (CheckSqlInjection as
+    // above); the guild's (asserted) SetMemberCharName, then 0x3256 {guild ID, the member's
+    // CharName, name} to the local members and, for a logged-in member, to its region (the
+    // member asserted when missing).
+    void OnMemberCharRenamed(CMsg* pMsg);
 
 public:
     DWORD               m_dw28;             // +28

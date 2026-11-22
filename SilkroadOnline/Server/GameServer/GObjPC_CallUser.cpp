@@ -9,6 +9,7 @@
 #include "GameServer/GameExtern.h"
 #include "GameServer/GameInstance.h"        // GameWorld_MakeKey
 #include "GameServer/GameServerExtern.h"
+#include "GameServer/GameWorld.h"
 #include "GameServer/GameWorldExtern.h"     // GObjPC_SendError, CGameWorldMgr::ToErrorCode
 #include "GameServer/GObjChar.h"
 #include "GameServer/GObjPC.h"
@@ -227,7 +228,7 @@ void GObjPC_OnReturnToSavedPlaceReq(CGObjPC* pPC, CMsg* pMsg)
         SendRefused(pPC, pMsg, MSG_RETURN_SAVED_ACK, CALL_ERROR_FAILED);
         return;
     }
-    DWORD dwResult = GameWorld_CheckEnter(pWorld, pPC, 1);
+    DWORD dwResult = pWorld->CheckEnter(pPC, 1);
     if (dwResult != 1)
     {
         WORD wError;

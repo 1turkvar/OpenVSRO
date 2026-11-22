@@ -847,22 +847,9 @@ class CGameWorldMgr;
 // CGameWorldMgr::EnterInstanceWorld: GameWorldMgr.h.
 // sub_5F7580 (object in eax, manager in ebx): slot 183.
 // CGameWorldMgr::LeaveWorld: GameWorldMgr.h.
-// j_STL_vector_Xran_128 (world in eax, layer in ecx): the layer of the world, NULL without one.
-CGameWorldLayer* GameWorld_GetLayer(CGameWorld* pWorld, WORD wLayerID);
-// CGameWorld slot 23 (+0x5C): GetWorldContextController.
-void* GameWorld_GetWorldContextController(CGameWorld* pWorld);
-// CGameWorldLayer slots 2 (+8) / 3 (+0xC): the layer data of slots 150 / 151; +8 the objects
-// (slot 152), +0x34 the event handlers (slot 182).
-int GameWorldLayer_GetData(CGameWorldLayer* pLayer, DWORD dwArg1);
-int GameWorldLayer_SetData(CGameWorldLayer* pLayer, DWORD dwArg1, DWORD dwArg2);
-inline GObjUserMap* GameWorldLayer_GetUsers(CGameWorldLayer* pLayer)
-{
-    return (GObjUserMap*)((BYTE*)pLayer + 8);
-}
-inline CEventHandlers* GameWorldLayer_GetEventHandlers(CGameWorldLayer* pLayer)
-{
-    return (CEventHandlers*)((BYTE*)pLayer + 0x34);
-}
+// j_STL_vector_Xran_128 (world in eax, layer in ecx): CGameWorld::GetLayer; slot 23 (+0x5C):
+// CGameWorld::GetWorldContextController; CGameWorldLayer slots 2 / 3 (GetData / SetData), +8 the
+// objects (GetUsers), +0x34 the event handlers (GetEventHandlers): GameWorld.h.
 // sub_530C70 (__stdcall; g_pMap asserted by the caller): the region of the world / layer, NULL
 // without one. Region slots 3 (+0xC, enter: object, old region), 6 (+0x18, the link of the
 // place), 11 (+0x2C); +0x10 points to the region ID.

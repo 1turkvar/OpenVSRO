@@ -182,6 +182,10 @@ public:
     void OnCommentChanged(CMsg* pMsg);
     // sub_5E0C40 (packet in eax, manager pushed): camp ID; CTrainingCamp::OnMemberValueChanged.
     void OnMemberValueChanged(CMsg* pMsg);
+    // sub_5E0C80 (__thiscall packet, manager pushed; sub_5E0190): camp ID, CharID, name; a name
+    // CheckSqlInjection refuses skips the rest of the packet; the camp's (asserted)
+    // SetMemberName.
+    void OnMemberNameUpdated(CMsg* pMsg);
     // sub_5E06D0 (packet in eax, manager in edi): camp ID (forward only); the record from the DB
     // (TrainingCamp_DBLoadCamp), slot 4 (AddCamp), then every member of the camp of the ID goes
     // into the map +0x20 ("LoadTrainingCamp Data Failed!! TrainingCampID[%d]" without the

@@ -29,8 +29,7 @@ void GObjPC_OnMessengerReqB30A(CGObjPC* pPC, CMsg* pMsg);
 // Provided by GS72 (the messenger manager 0xD6A998; the callers assert it, it is not passed).
 // Each is the only callee of its request handler.
 
-// sub_5D7620 (player in ecx, name in ebx)
-WORD MessengerMgr_Sub5D7620(CGObjPC* pPC, const std::string* pName);
+// sub_5D7620 (player in ecx, name in ebx): Messenger_RequestAddFriend (Messenger.h).
 // sub_5D77D0 (player in eax, value in esi)
 WORD MessengerMgr_Sub5D77D0(CGObjPC* pPC, DWORD dwValue);
 // sub_5D7890 (player in ecx, the first name in edx, the second in eax)

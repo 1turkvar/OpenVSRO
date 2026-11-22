@@ -14,6 +14,7 @@
 #include "GameServer/GameExtern.h"              // g_pGameAI
 #include "GameServer/GameMath.h"                // Region_GetOffset, Vec3_Normalize
 #include "GameServer/GameServerExtern.h"        // GetSingleton_CGameWorldMgr
+#include "GameServer/GameWorld.h"
 #include "GameServer/GameWorldExtern.h"         // GObj_Place
 #include "GameServer/GameWorldMgr.h"
 
@@ -176,19 +177,10 @@ float Vec3_Angle(const float* pA, const float* pB)
 // ---------------------------------------------------------------------------------------------
 // Provided by GS76: what CGameAI calls.
 
-// The game worlds and their instances. Provided by GS76.
-class CGameWorldInstance;
+// The game worlds and their layers: CGameWorld::GetID / GetLayers / GetLayerList,
+// CGameWorldLayer::GetHiveSlots / GetLayerID (GameWorld.h).
 // The worlds of the manager (+04; the size +0C is read as a WORD).
 typedef CGameWorldMgr::WorldMap GameWorldMap;                   // CGameWorldMgr::GetWorlds
-// The world ID (the first WORD of the reference +04 of the world).
-WORD GameWorld_GetID(CGameWorld* pWorld);
-// The instances of the world by index (+10; 0 is the first instance).
-std::vector<CGameWorldInstance*>* GameWorld_GetInstances(CGameWorld* pWorld);
-// The list of the further instances of the world (+1C).
-std::list<CGameWorldInstance*>* GameWorld_GetInstanceList(CGameWorld* pWorld);
-// The spawn slots of the hives of the instance (+18) and its ID (+74).
-std::vector<AI::AI_HIVE_SLOT>* GameWorldInstance_GetHiveSlots(CGameWorldInstance* pInstance);
-WORD GameWorldInstance_GetID(CGameWorldInstance* pInstance);
 
 // ---------------------------------------------------------------------------------------------
 // The direction tables
@@ -384,18 +376,18 @@ DWORD CGameAI::Update()
             if (pHive->m_pRef->HatchObjType == 2)
                 continue;
             DWORD dwIndex = pHive->m_dwIndex;
-            std::vector<CGameWorldInstance*>* pInstances = GameWorld_GetInstances(pWorld);
+            std::vector<CGameWorldLayer*>* pInstances = pWorld->GetLayers();
             WORD wCount = (WORD)pInstances->size();
             for (WORD i = 1; i < wCount; ++i)
             {
-                CGameWorldInstance* pInstance = pInstances->at(i);
+                CGameWorldLayer* pInstance = pInstances->at(i);
                 if (!pInstance)
                     continue;
-                std::vector<AI::AI_HIVE_SLOT>* pSlots = GameWorldInstance_GetHiveSlots(pInstance);
+                std::vector<AI::AI_HIVE_SLOT>* pSlots = pInstance->GetHiveSlots();
                 if (dwIndex >= pSlots->size())
                     BSAssertFail();
                 pHive->Update(&pSlots->at(dwIndex), wWorldID,
-                              GameWorldInstance_GetID(pInstance));
+                              pInstance->GetLayerID());
             }
         }
     }
@@ -456,7 +448,7 @@ int CGameAI::BuildWorldHives()
             CGameWorld* pWorld = it->second;
             if (pWorld)
             {
-                WORD wWorldID = GameWorld_GetID(pWorld);
+                WORD wWorldID = pWorld->GetID();
                 mapFirst.clear();
                 HiveMap* pAll = new HiveMap;
                 CreateHives(wWorldID, &mapFirst, pAll);
@@ -521,9 +513,9 @@ namespace
 
 // sub_54BBF0 (instance in eax; hives pushed): one spawn slot per hive (the vector is resized to
 // the hive count), each with one nest slot per nest of the hive. Returns 1.
-int GameWorldInstance_BuildHiveSlots(CGameWorldInstance* pInstance, CGameAI::HiveMap* pHives)
+int GameWorldInstance_BuildHiveSlots(CGameWorldLayer* pInstance, CGameAI::HiveMap* pHives)
 {
-    std::vector<AI::AI_HIVE_SLOT>* pSlots = GameWorldInstance_GetHiveSlots(pInstance);
+    std::vector<AI::AI_HIVE_SLOT>* pSlots = pInstance->GetHiveSlots();
     pSlots->resize(pHives->size());
     for (CGameAI::HiveMap::iterator it = pHives->begin(); it != pHives->end(); ++it)
     {
@@ -567,12 +559,12 @@ int CGameAI::CreateHiveSlots(WORD wWorldID, HiveMap* pFirstMap, HiveMap* pAllMap
     CGameWorld* pWorld = GetSingleton_CGameWorldMgr()->FindWorld(wWorldID);
     if (!pWorld)
         return 0;
-    CGameWorldInstance* pFirst = GameWorld_GetInstances(pWorld)->at(0);
+    CGameWorldLayer* pFirst = pWorld->GetLayers()->at(0);
     if (!pFirst)
         return 0;
     GameWorldInstance_BuildHiveSlots(pFirst, pFirstMap);
-    std::list<CGameWorldInstance*>* pList = GameWorld_GetInstanceList(pWorld);
-    for (std::list<CGameWorldInstance*>::iterator it = pList->begin(); it != pList->end(); ++it)
+    std::list<CGameWorldLayer*>* pList = pWorld->GetLayerList();
+    for (std::list<CGameWorldLayer*>::iterator it = pList->begin(); it != pList->end(); ++it)
         GameWorldInstance_BuildHiveSlots(*it, pAllMap);
     return 1;
 }
@@ -641,7 +633,7 @@ AI::CAIHive* CGameAI::FindHive(WORD wWorldID, DWORD dwHiveID)
     return itHive->second;
 }
 
-int CGameAI::CreateInstanceHiveSlots(CGameWorldInstance* pInstance, WORD wWorldID)
+int CGameAI::CreateInstanceHiveSlots(CGameWorldLayer* pInstance, WORD wWorldID)
 {
     WorldHiveMap::iterator it = m_mapWorldHive.find(wWorldID);
     if (it == m_mapWorldHive.end())
@@ -669,20 +661,20 @@ void CGameAI::OnSchedule()
             BSAssertFail();
             continue;
         }
-        std::vector<CGameWorldInstance*>* pInstances = GameWorld_GetInstances(pWorld);
+        std::vector<CGameWorldLayer*>* pInstances = pWorld->GetLayers();
         WORD wCount = (WORD)pInstances->size();
         for (WORD i = 1; i < wCount; ++i)
         {
-            CGameWorldInstance* pInstance = pInstances->at(i);
+            CGameWorldLayer* pInstance = pInstances->at(i);
             if (!pInstance)
                 continue;
-            awID[1] = GameWorldInstance_GetID(pInstance);
+            awID[1] = pInstance->GetLayerID();
             for (HiveMap::iterator itHive = pHives->begin(); itHive != pHives->end(); ++itHive)
             {
                 AI::CAIHive* pHive = itHive->second;
                 if (pHive->m_pRef->HatchObjType == 2)
                     continue;
-                std::vector<AI::AI_HIVE_SLOT>* pSlots = GameWorldInstance_GetHiveSlots(pInstance);
+                std::vector<AI::AI_HIVE_SLOT>* pSlots = pInstance->GetHiveSlots();
                 pHive->OnSchedule(awID, &pSlots->at(pHive->m_dwIndex));
             }
         }

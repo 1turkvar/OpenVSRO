@@ -18,6 +18,7 @@
 #include "GameServer/GameMath.h"
 #include "GameServer/GameNet.h"                 // GameMsg_Alloc
 #include "GameServer/GameServerExtern.h"
+#include "GameServer/GameWorld.h"
 #include "GameServer/GameWorldExtern.h"
 #include "GameServer/GameWorldMgr.h"
 #include "GameServer/GObj.h"
@@ -41,7 +42,6 @@ void GameObjIDAllocator_SetZoneCallback(CGameObjIDAllocator* pAlloc,
 BYTE* GameObjIDAllocator_CreateZoneObject(CGameObjIDAllocator* pAlloc, DWORD dwZoneID,
                                           std::string* pCodeName, int nOne);
 void GameObjIDAllocator_Slot26(CGameObjIDAllocator* pAlloc, int nZero);
-void GameWorld_SetWorldMap(CGameWorld* pWorld, CWorldMap* pMap);
 
 namespace
 {
@@ -49,11 +49,10 @@ namespace
 // The game worlds of the manager (the map +4, by ID; CGameWorldMgr::GetWorlds).
 typedef CGameWorldMgr::WorldMap GameWorldMap;
 
-// The regions of a game world (the object +8 of the world, its map +0xC): the CWorldMap.
+// The regions of a game world (the world map +8 of the world, its map +0xC).
 inline RegionMap* GameWorld_GetRegionMap(CGameWorld* pWorld)
 {
-    BYTE* pObj = *(BYTE**)((BYTE*)pWorld + 8);
-    return (RegionMap*)(pObj + 0xC);
+    return &pWorld->GetWorldMap()->m_mapRegion;
 }
 
 // The server body ID (WORD +8) and the online state (+0xC) of a region.
@@ -165,7 +164,7 @@ void CMap::Clear()
         WORD wWorldID = WorldMap_GetWorldID(pMap);
         CGameWorld* pWorld = GetSingleton_CGameWorldMgr()->FindWorld(wWorldID);
         if (pWorld)
-            GameWorld_SetWorldMap(pWorld, NULL);
+            pWorld->SetWorldMap(NULL);
         else
             BSAssertFail();
         WorldMap_Release(pMap);
@@ -244,10 +243,10 @@ BOOL CMap::CreateWorldMaps()
         CGameWorld* pWorld = it->second;
         if (pWorld)
         {
-            const RefGameWorld* pRefWorld = (const RefGameWorld*)GameWorld_GetRef(pWorld);
+            const RefGameWorld* pRefWorld = (const RefGameWorld*)pWorld->GetRef();
             WORD wWorldID = (WORD)pRefWorld->ID;
             CWorldMap* pMap = WorldMap_New();
-            GameWorld_SetWorldMap(pWorld, pMap);
+            pWorld->SetWorldMap(pMap);
             m_mapWorld.insert(WorldMapMap::value_type(wWorldID, pMap));    // sub_531570
             if (!WorldMap_Create(pMap, wWorldID, (WORD)pRefWorld->WorldMaxCount))
             {
@@ -301,7 +300,7 @@ void CMap::OnShardMsg(CMsg* pMsg)
 void CMap::OnTimeChanged(BOOL bForced)
 {
     CGameWorld* pWorld = GetSingleton_CGameWorldMgr()->FindWorld(1);
-    if (!*(void**)((BYTE*)pWorld + 8))
+    if (!pWorld->GetWorldMap())
         BSAssertFail();
     RegionMap* pRegions = GameWorld_GetRegionMap(pWorld);
     if (pRegions->empty())
@@ -366,7 +365,7 @@ int Map_SetGameServerOnline(WORD wBodyID, BOOL bOnline)
     if (!pWorld)
         return 0;
     pWorld = GetSingleton_CGameWorldMgr()->FindWorld(1);
-    if (!*(void**)((BYTE*)pWorld + 8))
+    if (!pWorld->GetWorldMap())
         BSAssertFail();
     RegionMap* pRegions = GameWorld_GetRegionMap(pWorld);
     int nCount = 0;
@@ -387,7 +386,7 @@ void* Map_FindRegion(DWORD* pdwWorldLayer, WORD wRegionID)
     CGameWorld* pWorld = GetSingleton_CGameWorldMgr()->FindWorld(*(WORD*)pdwWorldLayer);
     if (!pWorld)
         BSAssertFail();
-    void* pRegions = *(void**)((BYTE*)pWorld + 8);
+    void* pRegions = pWorld->GetWorldMap();
     if (!pRegions)
         BSAssertFail();
     return (void*)GameWorld_FindRegion(pRegions, wRegionID);
@@ -401,7 +400,7 @@ void Map_FitPlace(GOBJ_PLACE* pPlace2, DWORD* pdwWorldRegion, int nOne, GOBJ_PLA
         BSAssertFail();
         return;
     }
-    void* pRegions = *(void**)((BYTE*)pWorld + 8);
+    void* pRegions = pWorld->GetWorldMap();
     if (!pRegions)
         BSAssertFail();
     if (!RegionData_IsOnline(GameWorld_FindRegion(pRegions, place.wRegionID)))

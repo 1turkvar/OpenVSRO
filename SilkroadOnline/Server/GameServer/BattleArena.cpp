@@ -7,8 +7,14 @@
 #include "ServerFramework/MassiveMsg.h"     // g_pBSNet (dword_C8258C)
 #include "GameServer/GameServerExtern.h"    // MainProcess_SendToShardManager
 #include <string.h>
+#include <strsafe.h>
 #include "GameServer/GameConfig.h"          // ShardInfo_IsBattleArenaEnabled
 #include "ServerFramework/ServerDataExtern.h"   // LogPrintf
+#include "GameServer/GameWorld.h"
+#include "GameServer/GObjExtern.h"          // GameReferenceData_GetLevelData
+#include "GameServer/LogBuilder.h"          // GetSingleton_CLogBuilder
+#include "GameServer/Game.h"                // CGame::m_mapPCByJID
+#include "GameServer/MapFind.h"             // MapFindValue
 #include "GameServer/GItemEquip.h"          // GObjPC_IsInFreeBattleTeam
 #include "GameServer/GObj.h"
 #include "GameServer/GObjChar.h"           // GObjPC_GetRide
@@ -95,7 +101,7 @@ DWORD CBattleArenaInfo::GetGameWorldID()
     CGameWorldMgr* pMgr = GetSingleton_CGameWorldMgr();
     CGameWorld* pWorld = pMgr->FindWorld(m_w2C);
     if (pWorld)
-        return *(DWORD*)((BYTE*)pWorld + 4);
+        return (DWORD)pWorld->GetRef();
     LogPrintf(0x2000000, "Failed to find GameWorld in Battle Arena %d!!", m_w2C);
     return 0;
 }
@@ -420,6 +426,177 @@ void BattleArena_SendNotify2(CGObj* pPC, BYTE byValue1, BYTE byValue2)
     pMsg->WriteBytes(&byValue1, 1);
     pMsg->WriteBytes(&byValue2, 1);
     pPC->SendMsgToPeer(pMsg);
+}
+
+// sub_669070
+void BattleArena_GiveReward(CGObj* pPC, CBattleArenaInfo* pArena, BYTE byResult, CMsg* pMsg)
+{
+    DWORD dwReward = 0;
+    CGameReferenceData* pRef = GetSingleton_CGameReferenceData();
+    const BYTE* pLevelData = GameReferenceData_GetLevelData(pRef, pPC->GetLevel());
+    if (pLevelData)
+    {
+        // x87: the float rate times the unsigned GUST_Mob_Exp, stored with truncation as a
+        // 64-bit integer whose low DWORD is the reward.
+        float fRate = pArena->GetRate(byResult);
+        double dExp = (double)*(const DWORD*)(pLevelData + 0x1C);     // GUST_Mob_Exp
+        dwReward = (DWORD)(__int64)(fRate * dExp);
+    }
+
+    BYTE byCoins;
+    if (byResult)
+    {
+        if (!pArena->m_byKind || pArena->m_byKind == 1)
+            byCoins = 1;
+        else
+            byCoins = 2;
+    }
+    else if (!pArena->m_byKind || pArena->m_byKind == 1)
+        byCoins = 5;
+    else
+        byCoins = 7;
+    pMsg->WriteBytes(&byCoins, 1);
+    pMsg->WriteBytes(&dwReward, 4);
+
+    BYTE byLogged = byCoins;
+    DWORD dwResult = 0;
+    pPC->AddItem_EXT(0, "ITEM_ETC_ARENA_COIN", byCoins, &dwResult, 1, 0, 0, 0, 0, 1, 0, 0);
+    if ((WORD)dwResult == 0x1807)
+    {
+        BattleArena_SendNotify(pPC, 0xF2);
+        byLogged = 0;
+    }
+    pPC->OffsetExpPoint(0, 0, 0, (int)dwReward, 0, 0);
+
+    char szDesc[0x200];
+    StringCchPrintfA(szDesc, 0x200, "%d %d", byResult, byLogged);
+    GetSingleton_CLogBuilder()->LogChar(szDesc, (CGObjPC*)pPC, 0xEF, 5, dwReward);
+}
+
+// sub_667B40
+void CBattleArenaManager::OnMsgB4D0(CMsg* pMsg)
+{
+    BYTE byType = 0;
+    *pMsg >> byType;
+    if (byType == 1)
+    {
+        DWORD dwJID;
+        BYTE byResult;
+        *pMsg >> dwJID;
+        *pMsg >> byResult;
+        CGObjPC* pPC = MapFindValue(GetSingleton_CGame()->m_mapPCByJID, dwJID);
+        BYTE byValue = 0;
+        BYTE byValue2 = 0;
+        if (!byResult)
+        {
+            *pMsg >> byValue;
+            *pMsg >> byValue2;
+            std::map<DWORD, DWORD>::iterator it = m_mapRegistered.find(dwJID);
+            if (it != m_mapRegistered.end())
+                BSAssertFail();
+            m_mapRegistered.insert(std::map<DWORD, DWORD>::value_type(
+                dwJID, byValue2 | ((DWORD)byValue << 16)));
+        }
+        if (!pPC)
+            return;
+        if (byResult)
+        {
+            BattleArena_SendNotify(GObj_Cast(pPC), byResult);
+            return;
+        }
+        BattleArena_SendNotify2(GObj_Cast(pPC), byType, byValue);
+        GetSingleton_CLogBuilder()->LogChar(NULL, pPC, 0xEF, 1,
+                                            byValue2 | ((DWORD)byValue << 16));
+    }
+    else if (byType == 2)
+    {
+        DWORD dwJID;
+        BYTE byResult;
+        *pMsg >> dwJID;
+        *pMsg >> byResult;
+        CGObjPC* pPC = MapFindValue(GetSingleton_CGame()->m_mapPCByJID, dwJID);
+        BYTE byValue = 0;
+        BYTE byValue2 = 0;
+        if (!byResult)
+        {
+            *pMsg >> byValue;
+            *pMsg >> byValue2;
+            std::map<DWORD, DWORD>::iterator it = m_mapRegistered.find(dwJID);
+            if (it == m_mapRegistered.end())
+                BSAssertFail();
+            else
+                m_mapRegistered.erase(it);
+        }
+        if (!pPC)
+            return;
+        if (byResult)
+        {
+            BattleArena_SendNotify(GObj_Cast(pPC), byResult);
+            return;
+        }
+        BattleArena_SendNotify2(GObj_Cast(pPC), byType, byValue);
+        GetSingleton_CLogBuilder()->LogChar(NULL, pPC, 0xEF, 2,
+                                            byValue2 | ((DWORD)byValue << 16));
+    }
+}
+
+// sub_668E20
+void CBattleArenaManager::FinishArenas(BYTE byKind)
+{
+    for (int i = 0; i < 3; ++i)
+    {
+        m_ab00[(byKind + 4) * 3 + i] = 0;
+        m_abTable[byKind][i] = 1;
+    }
+    m_dw114 = 0;
+
+    for (stdext::hash_map<DWORD, CBattleArenaInfo*>::iterator it = m_hmArena.begin();
+         it != m_hmArena.end(); ++it)
+    {
+        CBattleArenaInfo* pArena = it->second;
+        if (!pArena)
+            continue;
+        pArena->FlushScore();
+        BYTE byWinner = (BYTE)pArena->GetWinner();
+        std::map<DWORD, BYTE>& mapTeam = pArena->m_mapTeamByJID;
+        for (std::map<DWORD, BYTE>::iterator itJID = mapTeam.begin(); itJID != mapTeam.end();
+             ++itJID)
+        {
+            CGObjPC* pPC = Game_FindPCByJID(itJID->first);
+            if (!pPC)
+                continue;
+            GOBJ_POSITION pos;
+            DWORD dwWorldLayer = pArena->GetWorldLayer();
+            if (*(DWORD*)GObj_Cast(pPC)->GetWorldID(&pos) != dwWorldLayer)
+                continue;
+
+            CMsg* pMsg = GObj_Cast(pPC)->AllocMsgForPeer(MSG_BATTLE_ARENA_NOTIFY);
+            BYTE byValue = 9;
+            pMsg->WriteBytes(&byValue, 1);
+            pMsg->WriteBytes(&byKind, 1);
+            GetSingleton_CLogBuilder()->LogChar(NULL, pPC, 0xEF, 4, byKind);
+            BYTE byTeam = pArena->GetTeam(GObj_Cast(pPC)->GetJID());
+            if (byWinner == byTeam)
+            {
+                byValue = 1;
+                pMsg->WriteBytes(&byValue, 1);
+                BattleArena_GiveReward(GObj_Cast(pPC), pArena, 0, pMsg);
+            }
+            else if (byWinner == 0 || byWinner == 1)
+            {
+                byValue = 2;
+                pMsg->WriteBytes(&byValue, 1);
+                BattleArena_GiveReward(GObj_Cast(pPC), pArena, 1, pMsg);
+            }
+            else
+            {
+                byValue = 3;
+                pMsg->WriteBytes(&byValue, 1);
+                BattleArena_GiveReward(GObj_Cast(pPC), pArena, 2, pMsg);
+            }
+            GObj_Cast(pPC)->SendMsgToPeer(pMsg);
+        }
+    }
 }
 
 

@@ -402,6 +402,20 @@ void ShopStock_SetQuantity(short nQuantity, void* pStock)
     pRecord->m_qwDirty = 0;
 }
 
+// sub_865D50
+void ShopStock_ReduceQuantity(void* pStock, BYTE byCount)
+{
+    CInstanceShopItemStockQuantity* pRecord =
+        *(CInstanceShopItemStockQuantity**)((BYTE*)pStock + 0x18);
+    WORD wQuantity = pRecord ? pRecord->StockQuantity : 0;
+    if (wQuantity <= byCount)
+        ShopStock_SetQuantity(0, pStock);
+    else if (pRecord)
+        ShopStock_SetQuantity((short)(pRecord->StockQuantity - byCount), pStock);
+    else
+        ShopStock_SetQuantity((short)-byCount, pStock);
+}
+
 BYTE ShopGoods_ClampBuyCount(short nCount, const void* pGoods)
 {
     const RefPackageItem* pPackage = *(RefPackageItem* const*)((const BYTE*)pGoods + 4);

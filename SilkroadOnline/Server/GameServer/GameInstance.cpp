@@ -8,6 +8,7 @@
 #include "ServerFramework/ServerDataExtern.h"
 #include "GameServer/Game.h"
 #include "GameServer/GameExtern.h"
+#include "GameServer/GameWorld.h"
 #include "GameServer/GameWorldExtern.h"
 #include "GameServer/MapFind.h"
 
@@ -256,7 +257,7 @@ void GameMsg_BCE6_TempleTeleport(CMsg* pMsg)
         GetSingleton_CGameWorldMgr()->FindByCodeName(std::string("INS_TEMPLE_DEFAULT"));
     if (!pTemplate)
         return;
-    const BYTE* pTemplateRef = GameWorld_GetRef(pTemplate);
+    const BYTE* pTemplateRef = pTemplate->GetRef();
     if (!pTemplateRef)
         return;
     WORD wTemplateWorld = *(const WORD*)pTemplateRef;
@@ -318,7 +319,7 @@ void GameMsg_BCE6_TempleTeleport(CMsg* pMsg)
             BSAssertFail();
             return;
         }
-        if (!GameWorld_GetInstance(pWorld, wInstanceID))
+        if (!pWorld->GetLayer(wInstanceID))
         {
             BSAssertFail();
             return;

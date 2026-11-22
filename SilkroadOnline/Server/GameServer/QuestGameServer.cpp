@@ -15,6 +15,7 @@
 #include "GameServer/GameExtern.h"              // GameReferenceData_FindObj(ByCodeName)
 #include "GameServer/GameMath.h"                // Region_GetOffset
 #include "GameServer/GameServerExtern.h"
+#include "GameServer/GameWorld.h"
 #include "GameServer/GameWorldExtern.h"         // GameWorld_FindRegion, CGameWorldMgr::SpawnMonster
 #include "GameServer/GObjChar.h"
 #include "GameServer/GObjPC_Query.h"            // QuestManager_OnQuestDataJob
@@ -269,7 +270,7 @@ int Quest::CGameServer::SpawnMonster(const DWORD* pdwWorldInstance, BYTE byKind,
 
     CGameWorld* pWorld = GetSingleton_CGameWorldMgr()->FindWorld((WORD)*pdwWorldInstance);
     // BUG(GS-1150): the world is not checked; a world ID without a world crashes here.
-    const BYTE* pRegion = GameWorld_FindRegion(*(void**)((BYTE*)pWorld + 8),
+    const BYTE* pRegion = GameWorld_FindRegion(pWorld->GetWorldMap(),
                                                place.wRegionID);
     if (!pRegion || !*(const DWORD*)(pRegion + 0x0C))
         return 0;

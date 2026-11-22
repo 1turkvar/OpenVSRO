@@ -33,14 +33,8 @@ void GObjPC_OnTeleportCancelReq(CGObjPC* pPC, CMsg* pMsg);
 // Provided by GS34 / GS77 / GS86
 
 // GObjPC_GetTeleportPoint (sub_4E0A40): GObjPCState.h (GS34).
-// CGameWorld slots 26 (+0x68) and 27 (+0x6C) (GS77): the entry of the player. Slot 27 tells the
-// kind (1 a fixed instance, 3 one slot 26 creates, 30 refused) and the instance in *pdwInstance;
-// slot 26 creates it (1, 15 when the world is being created, else the entry result).
-WORD GameWorld_CreateEntry(CGameWorld* pWorld, CGObjPC* pPC, DWORD* pdwInstance);
-BYTE GameWorld_GetEntryKind(CGameWorld* pWorld, CGObjPC* pPC, DWORD* pdwInstance);
-// CGameWorld slot 54 (+0xD8) (GS77; sub_513590): the entry the shard manager completes; 1 with
-// the instance in *pdwInstance, 15 when the world is being created, else the entry result.
-WORD GameWorld_CreateRelayEntry(CGameWorld* pWorld, CGObjPC* pPC, DWORD* pdwInstance);
+// CGameWorld slots 26 (+0x68), 27 (+0x6C) and 54 (+0xD8): CGameWorld::CreateEntry /
+// GetEntryKind / CreateRelayEntry (GameWorld.h).
 // sub_635340 (GS86; fortress ID in eax; manager, player, error pushed): the fortress of the ID
 // lets the player through its gate (FALSE without the fortress); the error goes to *pwError.
 // CSiegeFortressMgr::CanPassGate (SiegeFortress.h).

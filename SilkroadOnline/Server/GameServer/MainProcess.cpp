@@ -11,6 +11,8 @@
 #include "ServerFramework/ServerDataExtern.h"
 #include "GameServer/AQBase.h"
 #include "GameServer/GameServerExtern.h"
+#include "GameServer/GameWorld.h"
+#include "GameServer/ServerEvent.h"
 #include "GameServer/GObjPC.h"
 #include "GameServer/OpenMarket.h"
 
@@ -355,11 +357,11 @@ void MainProcess_CheckLoginGameWorld(CGObjPC* pPC, BYTE byMode)
                   GObjPC_GetName(pPC), dwJID, dwCharID);
         return;
     }
-    if (GameWorld_CheckEnter(pWorld, pPC, GObjPC_GetPosition(pPC, &pos)->wRegionID) == 1)
+    if (pWorld->CheckEnter(pPC, GObjPC_GetPosition(pPC, &pos)->wRegionID) == 1)
         return;
     WORD wWorldID;
     GOBJ_ENTRY_POINT point;
-    if (GameWorld_GetEntryPoint(pWorld, pPC, &wWorldID, &point) == 1)
+    if (pWorld->GetEntryPoint(pPC, &wWorldID, &point) == 1)
     {
         float afPos[3] = { point.afPos[0], point.afPos[1], point.afPos[2] };
         GObjPC_SetPosition(afPos, point.wRegionID, wWorldID, pPC);
@@ -441,9 +443,9 @@ WORD CMainProcess::EnterGame(CMsg* pMsg, LobbyEntry* pEntry)
             GObjPC_SendEnterWorldData(pPC);
             if (m_ShardInfo.bServerEventSystem == 1)
             {
-                SendServerEventDataForEnterGame(GetSingleton_CServerEventMiddleman(), pPC);
-                SendServerEventRemainRewardTimeForEnterGame(GetSingleton_CServerEventMiddleman(),
-                                                            pPC);
+                GetSingleton_CServerEventMiddleman()->SendServerEventDataForEnterGame(pPC);
+                GetSingleton_CServerEventMiddleman()->SendServerEventRemainRewardTimeForEnterGame(
+                    pPC);
             }
             // The entry stays in the lobby until 0x3012.
             return GS_LOGIN_OK;

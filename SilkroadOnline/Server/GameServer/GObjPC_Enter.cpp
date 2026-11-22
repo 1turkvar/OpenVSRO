@@ -1,3 +1,4 @@
+#include "GameServer/GameWorld.h"
 #include "GameServer/Manager_D6A9B0.h"
 #include "GameServer/GObjPC.h"
 
@@ -187,7 +188,7 @@ int CGObjPC::OnTownGuardCreated()
         CGameWorld* pWorld = pMgr->FindWorld(*(const WORD*)GetWorldID(&pos));
         if (pWorld)
         {
-            SetBodyMode(2, 0, GameWorld_Slot28(pWorld), 0);
+            SetBodyMode(2, 0, pWorld->Slot28(), 0);
         }
         else
         {

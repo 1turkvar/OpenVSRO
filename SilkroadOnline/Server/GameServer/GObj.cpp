@@ -1,4 +1,5 @@
 #include "GameServer/GObj.h"
+#include "GameServer/GameWorld.h"
 #include "GameServer/GObjPC.h"
 
 #include <math.h>
@@ -723,7 +724,7 @@ BOOL CGObj::EnterWorld(DWORD dwWorldRegion, GOBJ_PLACE place, GOBJ_PLACE place2,
             BSAssertFail();
         return FALSE;
     }
-    m_WorldContext.m_pLayer = GameWorld_GetLayer(m_WorldContext.m_pGameWorld, wLayerID);
+    m_WorldContext.m_pLayer = m_WorldContext.m_pGameWorld->GetLayer(wLayerID);
     if (!m_WorldContext.m_pLayer)
     {
         LogPrintf(0x2000001, "CGObj::EnterWorld Failed!!! at GetWorldLayer() GAMEWORLDID[%d,%d]",
@@ -731,7 +732,7 @@ BOOL CGObj::EnterWorld(DWORD dwWorldRegion, GOBJ_PLACE place, GOBJ_PLACE place2,
         return FALSE;
     }
     m_WorldContext.m_pController =
-        GameWorld_GetWorldContextController(m_WorldContext.m_pGameWorld);
+        m_WorldContext.m_pGameWorld->GetWorldContextController();
     if (!m_WorldContext.m_pController)
     {
         LogPrintf(0x2000001,
@@ -939,7 +940,7 @@ int CGObj::GetWorldLayerData(DWORD dwArg1)
     CGameWorldLayer* pLayer = m_WorldContext.m_pLayer;
     if (!pLayer)
         BSAssertFail();
-    return GameWorldLayer_GetData(pLayer, dwArg1);
+    return pLayer->GetData(dwArg1);
 }
 
 // CGObj::vf151 (0x485100)
@@ -948,7 +949,7 @@ int CGObj::SetWorldLayerData(DWORD dwArg1, DWORD dwArg2)
     CGameWorldLayer* pLayer = m_WorldContext.m_pLayer;
     if (!pLayer)
         BSAssertFail();
-    return GameWorldLayer_SetData(pLayer, dwArg1, dwArg2);
+    return pLayer->SetData(dwArg1, dwArg2);
 }
 
 // CGObj::vf152 (0x485130)
@@ -957,7 +958,7 @@ GObjUserMap* CGObj::GetInstanceWorldUsers()
     CGameWorldLayer* pLayer = m_WorldContext.m_pLayer;
     if (!pLayer)
         BSAssertFail();
-    return GameWorldLayer_GetUsers(pLayer);
+    return pLayer->GetUsers();
 }
 
 // CGObj::vf181 (0x485B60)
@@ -972,7 +973,7 @@ CEventHandlers* CGObj::GetWorldLayerEventHandlers()
     CGameWorldLayer* pLayer = m_WorldContext.m_pLayer;
     if (!pLayer)
         return NULL;
-    return GameWorldLayer_GetEventHandlers(pLayer);
+    return pLayer->GetEventHandlers();
 }
 
 // CGObj::vf297 (0x4860B0): slot 81 of every object of the layer.

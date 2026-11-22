@@ -19,6 +19,7 @@
 #include "GameServer/GameMath.h"
 #include "GameServer/GameRefDataLookup2.h"  // RefTeleport_GetLinkCount / _GetLink
 #include "GameServer/GameServerExtern.h"
+#include "GameServer/GameWorld.h"
 #include "GameServer/GameWorldExtern.h"
 #include "GameServer/GItem.h"
 #include "GameServer/GItemExpendableUse.h"  // CGameWorldMgr::CreateInstanceWorld
@@ -287,23 +288,23 @@ void __stdcall GObjPC_OnTeleportRequest(CGObjPC* pPC, CMsg* pMsg)
                 return;
             }
             DWORD dwInstance = 0;
-            DWORD dwEntry = GameWorld_CheckEnter(pWorld, pPC, 0);
+            DWORD dwEntry = pWorld->CheckEnter(pPC, 0);
             if ((WORD)dwEntry == 1)
             {
-                switch (GameWorld_GetEntryKind(pWorld, pPC, &dwInstance))
+                switch (pWorld->GetEntryKind(pPC, &dwInstance))
                 {
                 case 1:
-                    dwKey = MAKELONG(*(const WORD*)GameWorld_GetRef(pWorld), (WORD)dwInstance);
+                    dwKey = MAKELONG(*(const WORD*)pWorld->GetRef(), (WORD)dwInstance);
                     break;
                 case 3:
-                    dwEntry = GameWorld_CreateEntry(pWorld, pPC, &dwInstance);
+                    dwEntry = pWorld->CreateEntry(pPC, &dwInstance);
                     if ((WORD)dwEntry == 15)
                     {
                         LogPrintf(0x2000000, "CREATE GAMEWORLD SUCCESSED!!!");
                         return;
                     }
                     if ((WORD)dwEntry == 1)
-                        dwKey = GameWorld_MakeKey(*(const WORD*)GameWorld_GetRef(pWorld),
+                        dwKey = GameWorld_MakeKey(*(const WORD*)pWorld->GetRef(),
                                                   (WORD)dwInstance);
                     break;
                 case 30:
@@ -343,13 +344,13 @@ void __stdcall GObjPC_OnTeleportRequest(CGObjPC* pPC, CMsg* pMsg)
                 }
             }
 
-            const BYTE* pInstance = (const BYTE*)GameWorld_GetInstance(pWorld, HIWORD(dwKey));
+            CGameWorldLayer* pInstance = pWorld->GetLayer(HIWORD(dwKey));
             if (!pInstance)
             {
                 SendTeleportError(pPC, pMsg, TELEPORT_ERROR_INVALID);
                 return;
             }
-            if (*(const DWORD*)(pInstance + 0x6C) == 1)
+            if (pInstance->m_dw6C == 1)
             {
                 SendTeleportError(pPC, pMsg, TELEPORT_ERROR_NOT_ALLOWED);
                 return;
@@ -410,7 +411,7 @@ void __stdcall GObjPC_OnTeleportRequest(CGObjPC* pPC, CMsg* pMsg)
             // BUG(GS-735): the world of the target is not checked for NULL.
             CGameWorld* pWorld =
                 GetSingleton_CGameWorldMgr()->FindWorld(LOWORD(dwKey));
-            DWORD dwEntry = GameWorld_CheckEnter(pWorld, pPC, HIWORD(dwKey));
+            DWORD dwEntry = pWorld->CheckEnter(pPC, HIWORD(dwKey));
             if ((WORD)dwEntry != 1)
             {
                 GetSingleton_CGameWorldMgr()->ToErrorCode(&wResult, &dwEntry);
@@ -747,22 +748,22 @@ void GObjPC_OnTeleportRelayReq(CGObjPC* pPC, CMsg* pMsg)
                             break;
                         }
                         DWORD dwInstance = 0;
-                        DWORD dwEntry = GameWorld_CheckEnter(pWorld, pPC, 0);
+                        DWORD dwEntry = pWorld->CheckEnter(pPC, 0);
                         if ((WORD)dwEntry == 1)
                         {
-                            switch (GameWorld_GetEntryKind(pWorld, pPC, &dwInstance))
+                            switch (pWorld->GetEntryKind(pPC, &dwInstance))
                             {
                             case 1:
-                                dwKey = MAKELONG(*(const WORD*)GameWorld_GetRef(pWorld),
+                                dwKey = MAKELONG(*(const WORD*)pWorld->GetRef(),
                                                  (WORD)dwInstance);
                                 bRelay = TRUE;
                                 break;
                             case 3:
-                                dwEntry = GameWorld_CreateRelayEntry(pWorld, pPC, &dwInstance);
+                                dwEntry = pWorld->CreateRelayEntry(pPC, &dwInstance);
                                 if ((WORD)dwEntry == 1)
                                 {
                                     dwKey = GameWorld_MakeKey(
-                                        *(const WORD*)GameWorld_GetRef(pWorld), (WORD)dwInstance);
+                                        *(const WORD*)pWorld->GetRef(), (WORD)dwInstance);
                                     bRelay = TRUE;
                                 }
                                 else if ((WORD)dwEntry == 15)

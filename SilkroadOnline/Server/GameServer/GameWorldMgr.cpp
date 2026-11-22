@@ -12,6 +12,7 @@
 #include "ServerCommon/RefDataObj.h"
 #include "GameServer/GameExtern.h"          // g_wGameServerIndex
 #include "GameServer/GameServerExtern.h"    // GetSingleton_CMap
+#include "GameServer/GameWorld.h"
 #include "GameServer/GameWorldExtern.h"     // g_pCC387C, GObj_Place
 #include "GameServer/GItem.h"               // Map_FitPlace
 #include "GameServer/GObj.h"                // GameObjIDAllocator_ResolveMove
@@ -59,7 +60,7 @@ BOOL CGameWorldMgr::Sub5F6C90(DWORD dwWorldRegion)
         BSAssertFail();
         return FALSE;
     }
-    return GameWorld_Slot30(pWorld);
+    return pWorld->Slot30();
 }
 
 // sub_5F7390: slot 16 of every world of the map +0x04 (a NULL entry is skipped). eax: the
@@ -69,7 +70,7 @@ void CGameWorldMgr::Update()
     for (WorldMap::iterator it = m_mapWorld.begin(); it != m_mapWorld.end(); ++it)
     {
         if (it->second)
-            GameWorld_Update(it->second);
+            it->second->Update();
     }
 }
 
@@ -150,7 +151,7 @@ void* CGameWorldMgr::SpawnMonster(GOBJ_PLACE* pPlace, DWORD dwWorldRegion, int n
         BSAssertFail();
         return NULL;
     }
-    CGObj* pObj = (CGObj*)GameWorld_SpawnObject(pWorld, dwWorldRegion, nOwner, pRefObj, nArg6,
+    CGObj* pObj = (CGObj*)pWorld->SpawnObject(dwWorldRegion, nOwner, pRefObj, nArg6,
                                                 nAI, &place, fAngle, byFlags, nArg11, f3);
     if (pObj && pObj->IsMonster() && bNotify == 1 && pObj->GetMonsterClass() == 3)
     {
@@ -198,7 +199,7 @@ DWORD CGameWorldMgr::GetSiegeWorldSlot45(DWORD dwWorldKey)
         BSAssertFail();
         return 0;
     }
-    return GameWorld_Slot45(pWorld);
+    return pWorld->Slot45();
 }
 
 // sub_5F7360
@@ -206,7 +207,7 @@ void CGameWorldMgr::OnPCLeave(CGObjPC* pPC)
 {
     CGameWorld* pWorld = pPC->m_WorldContext.m_pGameWorld;
     if (pWorld)
-        GameWorld_OnPCLeave(pWorld, pPC, pPC->m_WorldContext.m_wLayerID);
+        pWorld->OnPCLeave(pPC, pPC->m_WorldContext.m_wLayerID);
     else
         BSAssertFail();
 }
@@ -217,7 +218,7 @@ int CGameWorldMgr::ResetWorlds()
     for (WorldMap::iterator it = m_mapWorld.begin(); it != m_mapWorld.end(); ++it)
     {
         if (it->second)
-            GameWorld_Slot05(it->second);
+            it->second->Slot05();
     }
     return BoxOffice_vf03(GetBoxOffice());
 }

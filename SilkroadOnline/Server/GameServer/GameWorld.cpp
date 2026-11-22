@@ -329,7 +329,7 @@ BYTE CGame::IsValidCharName(const std::string& strName)
     std::string strResult;
     if (!g_pShardDB)
         BSAssertFail();
-    if (ShardDB_IsNameTaken(&strName, g_pShardDB, &strResult) == 1)
+    if (g_pShardDB->CheckSqlInjection(strName, strResult) == 1)
         return 0;
     return m_NameFilter.IsAllowedName(strName);
 }

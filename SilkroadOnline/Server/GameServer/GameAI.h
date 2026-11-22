@@ -15,7 +15,7 @@
 #include "GameServer/ScheduledCallbackerM.h"
 
 class CGObj;
-class CGameWorldInstance;
+class CGameWorldLayer;
 struct RefTacticsRow;
 
 // GameAI.h: the AI system: CGameAI (0xD6A96C) with its tactics, AI messages, hives and tactics
@@ -208,7 +208,7 @@ public:
     // sub_54C8C0 (in eax; instance, world ID pushed; CGameWorldLayer::vf04): the spawn slots of
     // the hives of the world in the new instance. 0 when CGameAI has no hives of the world,
     // else the answer of the slot builder (sub_54BBF0) when it is 1, else 0.
-    int CreateInstanceHiveSlots(CGameWorldInstance* pInstance, WORD wWorldID);
+    int CreateInstanceHiveSlots(CGameWorldLayer* pInstance, WORD wWorldID);
 
 public:
     AI::CInstancePool<AI::CTactics>     m_TacticsPool;          // +04

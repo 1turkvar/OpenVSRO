@@ -9,6 +9,7 @@
 #include "GameServer/AsyncJob.h"            // AJ_TELEPORT_POINT
 #include "GameServer/GameExtern.h"          // GameMsg_5BA170
 #include "GameServer/GameServerExtern.h"    // GObjChar_4E0B50, MainProcess_SendToShardManager
+#include "GameServer/GameWorld.h"
 #include "GameServer/GameWorldExtern.h"     // GObjPC_SendError
 #include "GameServer/GameWorldMgr.h"
 #include "GameServer/GObjPC.h"
@@ -127,7 +128,7 @@ WORD GameMsg3833_CheckEnterWorld(CGObjPC* pPC, const WORD* pwWorldLayer)
         return 2;
     if (pPC->m_pLifeState[6])
         return TELEPORT_ERROR_STATE;
-    DWORD dwResult = GameWorld_CheckEnter(pWorld, pPC, pwWorldLayer[1]);
+    DWORD dwResult = pWorld->CheckEnter(pPC, pwWorldLayer[1]);
     if (dwResult == 1)
         return 1;
     WORD wError;

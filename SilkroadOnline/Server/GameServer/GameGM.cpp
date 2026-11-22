@@ -9,6 +9,7 @@
 #include "BSNet/IBSNet.h"
 #include "BSNet/Msg.h"
 #include "GameServer/GameExtern.h"
+#include "GameServer/GameWorld.h"
 #include "GameServer/GameWorldExtern.h"
 #include "GameServer/Guild.h"
 #include "GameServer/MapFind.h"
@@ -193,7 +194,7 @@ void CGame::OnGMCommand(CMsg* pMsg)
                 GOBJ_POSITION objPos;
                 DWORD dwWorldID = GObjChar_GetPosition((CGObjChar*)pObj, &objPos)->wGameWorldID;
                 CGameWorld* pWorld = GetSingleton_CGameWorldMgr()->FindWorld((WORD)dwWorldID);
-                if (!GameWorld_GetRef(pWorld)[0x20])
+                if (!pWorld->GetRef()[0x20])
                 {
                     pOut->WriteBytes(&place.wRegionID, 2);
                     pOut->WriteBytes(&place.x, 4);

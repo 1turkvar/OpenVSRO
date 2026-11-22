@@ -14,6 +14,9 @@
 #include "GameServer/Caravan.h"            // GameInit_60C6C0
 #include "GameServer/FlagWorld.h"
 #include "GameServer/GameExtern.h"
+#include "GameServer/GameWorld.h"
+#include "GameServer/ServerEvent.h"
+#include "GameServer/WorldMap.h"
 #include "GameServer/GObjExtern.h"
 #include "GameServer/Guild.h"               // CGuildManager::Load
 #include "GameServer/TrainingCamp.h"        // CTrainingCampManager::Load / Clear
@@ -358,12 +361,14 @@ int CGame::CountActiveRegions()
     if (!GetSingleton_CGameWorldMgr()->FindWorld(1))
         BSAssertFail();
     CGameWorld* pWorld = GetSingleton_CGameWorldMgr()->FindWorld(1);
-    const std::map<DWORD, CRegion*>* pRegions = GameWorld_GetRegions(pWorld);
-    if (!pRegions)
+    // The world map (+8) is checked; its region map is at +0xC.
+    CWorldMap* pMap = pWorld->GetWorldMap();
+    if (!pMap)
         BSAssertFail();
     int nCount = 0;
-    if (pRegions)
+    if (pMap)
     {
+        const std::map<DWORD, CRegion*>* pRegions = &pMap->m_mapRegion;
         for (std::map<DWORD, CRegion*>::const_iterator it = pRegions->begin();
              it != pRegions->end(); ++it)
         {
@@ -907,7 +912,7 @@ BOOL CGame::Initialize()
     LogPrintf(0, "InitializeGame() Succeeded!");
     GameInit_60C6C0();
     if (GetSingleton_CMainProcess()->GetShardInfo().bServerEventSystem == 1
-        && !ServerEventMiddleman_Initialize(GetSingleton_CServerEventMiddleman()))
+        && !GetSingleton_CServerEventMiddleman()->Initialize())
     {
         LogPrintf(0x2000001, "Failed to Initialize ServerEventMiddleman");
         return FALSE;

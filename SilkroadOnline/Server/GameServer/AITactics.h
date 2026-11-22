@@ -39,8 +39,8 @@ extern std::vector<void*> g_vecAICells;
 // obstacle (GameAI.cpp, filled by AI_InitDirections).
 extern float g_afAIDirection[36][3];
 
-// Provided by GS75: CGameWorld::vf29 (0x5EB2E0), the squad size of the monsters of a world.
-DWORD GameWorld_GetSquadMax(CGameWorld* pWorld);
+// CGameWorld::vf29 (0x5EB2E0), the squad size of the monsters of a world:
+// CGameWorld::GetSquadMax (GameWorld.h).
 
 namespace AI
 {

@@ -12,9 +12,10 @@
 #include "ServerCommon/ShardDB.h"
 #include "GameServer/FleaMarket.h"          // GObjPC_4F0A00
 #include "GameServer/GameExtern.h"
-#include "GameServer/GameWorldExtern.h"     // ShardDB_IsNameTaken, GObjPC_SendError
+#include "GameServer/GameWorldExtern.h"     // GObjPC_SendError
 #include "GameServer/GItemExpendable.h"     // Guild_GetLevel
 #include "GameServer/GObjPC.h"
+#include "GameServer/Messenger.h"            // Messenger_RequestAddFriend
 #include "GameServer/GObjPC_Guild.h"        // Guild_FindMemberByName
 #include "GameServer/GObjPC_Requests.h"     // GObjPC_OnWhisperBlockReq
 #include "GameServer/WhisperManager.h"
@@ -51,7 +52,7 @@ void GObjPC_OnMessengerReqB302(CGObjPC* pPC, CMsg* pMsg)
     std::string strName;
     *pMsg >> strName;
     GetSingleton_CMessengerMgr();
-    WORD wResult = MessengerMgr_Sub5D7620(pPC, &strName);
+    WORD wResult = Messenger_RequestAddFriend(pPC, strName);
     if (wResult != 1)
         GObjPC_SendError(pPC, MSG_MESSENGER_B302_ACK, wResult);
 }
@@ -76,12 +77,12 @@ void GObjPC_OnMessengerReqB309(CGObjPC* pPC, CMsg* pMsg)
     std::string strName2;
     *pMsg >> strName1 >> strName2;
     std::string strResult;
-    if (ShardDB_IsNameTaken(&strName1, GetSingleton_CShardDB(), &strResult) == 1)
+    if (GetSingleton_CShardDB()->CheckSqlInjection(strName1, strResult) == 1)
     {
         GObjPC_SendError(pPC, MSG_MESSENGER_B309_ACK, 2);
         return;
     }
-    if (ShardDB_IsNameTaken(&strName2, GetSingleton_CShardDB(), &strResult) == 1)
+    if (GetSingleton_CShardDB()->CheckSqlInjection(strName2, strResult) == 1)
     {
         GObjPC_SendError(pPC, MSG_MESSENGER_B309_ACK, MESSENGER_ERROR_NAME);
         return;
@@ -137,7 +138,7 @@ void GObjPC_OnGuildMailReq(CGObjPC* pPC, CMsg* pMsg)
     for (int i = 0; i < byCount; ++i)
     {
         *pMsg >> strName;
-        if (ShardDB_IsNameTaken(&strName, GetSingleton_CShardDB(), &strResult) == 1)
+        if (GetSingleton_CShardDB()->CheckSqlInjection(strName, strResult) == 1)
         {
             pMsg->SkipRemaining();
             return;
@@ -147,7 +148,7 @@ void GObjPC_OnGuildMailReq(CGObjPC* pPC, CMsg* pMsg)
     }
     std::string strText;
     *pMsg >> strText;
-    if (ShardDB_IsNameTaken(&strText, GetSingleton_CShardDB(), &strResult) == 1)
+    if (GetSingleton_CShardDB()->CheckSqlInjection(strText, strResult) == 1)
         return;
     GetSingleton_CMessengerMgr();
     WORD wResult = MessengerMgr_SendGuildMail(&vecName, pPC, &strText);

@@ -626,6 +626,9 @@ BOOL ShopGoods_IsSingleScrap(const void* pGoods);
 // quantity of the record +0x18 (asserted without the update flag of the table), then its dirty
 // bits cleared.
 void ShopStock_SetQuantity(short nQuantity, void* pStock);
+// sub_865D50 (stock in eax, count in dl; the silkmall packet 0x3167): the stock quantity less
+// the count, 0 when it does not reach above the count. The caller ignores eax.
+void ShopStock_ReduceQuantity(void* pStock, BYTE byCount);
 // sub_4DE170 (count in ax, goods in esi; sub_4E73D0, sub_617A50, sub_6186D0, sub_618FE0): 1 for
 // a single scrap of an item 3-3 (bit 1 clear) without data, else the count clamped to 1 .. 5.
 BYTE ShopGoods_ClampBuyCount(short nCount, const void* pGoods);

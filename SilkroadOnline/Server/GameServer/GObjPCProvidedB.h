@@ -90,9 +90,7 @@ BOOL TrainingCampManager_Sub5E1E50(CTrainingCampManager* pMgr, int nKind, DWORD 
 // sub_6351C0 (fortress in eax; manager, player, stream pushed; sub_4E0750): FALSE when nothing
 // was written.
 // CSiegeFortressMgr::Sub6351C0 (SiegeFortress.h).
-// CGameWorld slot 28 (+0x70, no argument): the value slot 198 of an entering player gets.
-class CGameWorld;
-float GameWorld_Slot28(CGameWorld* pWorld);
+// CGameWorld slot 28 (+0x70, no argument): CGameWorld::Slot28 (GameWorld.h).
 // sub_5F88C0 (manager in ecx; world / layer, player pushed; CGObjPC::vf391): the player entered a
 // siege world.
 // CGameWorldMgr::Sub5F88C0: GameWorldMgr.h.

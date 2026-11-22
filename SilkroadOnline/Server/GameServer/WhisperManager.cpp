@@ -56,7 +56,7 @@ int CWhisperManager::AddBlock(std::string strName)
     if (CompareStringA(0x400, 0, pszName, lstrlenA(pszName), pszOwner, nOwnerLength) == 2)
         return 3;
     std::string strResult;
-    if (ShardDB_IsNameTaken(&strName, GetSingleton_CShardDB(), &strResult))
+    if (GetSingleton_CShardDB()->CheckSqlInjection(strName, strResult))
         return 4;
     return WhisperManager_PostJob(1, strName, m_pOwner);
 }
@@ -69,7 +69,7 @@ int CWhisperManager::DelBlock(std::string strName)
     if (Find(strName) == 3)
         return 3;
     std::string strResult;
-    if (ShardDB_IsNameTaken(&strName, GetSingleton_CShardDB(), &strResult))
+    if (GetSingleton_CShardDB()->CheckSqlInjection(strName, strResult))
         return 4;
     return WhisperManager_PostJob(2, strName, m_pOwner);
 }

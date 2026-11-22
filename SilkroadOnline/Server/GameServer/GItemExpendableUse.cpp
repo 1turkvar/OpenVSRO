@@ -12,6 +12,7 @@
 #include "ServerCommon/RefDataMisc.h"
 #include "ServerCommon/RefDataObj.h"
 #include "ServerCommon/TrainingCampCommon.h"
+#include "GameServer/GameWorld.h"
 #include "GameServer/GCharAbnormalStatusMgr.h"
 #include "GameServer/GItem.h"
 #include "GameServer/GItemExpendable.h"
@@ -504,7 +505,7 @@ WORD GItemExpendable_UseReturnScroll(CMsg* pMsg, CGObjPC* pPC, int nParam0, int 
     // BUG(GS-472): the game world of the target is not checked for NULL before its slot 21.
     CGameWorld* pWorld = GetSingleton_CGameWorldMgr()->FindWorld(wWorldID);
     DWORD dwResult = 0;
-    if (!GameWorld_Slot21(pWorld, pPC, &dwResult))
+    if (!pWorld->CanEnter(pPC, &dwResult))
         return (WORD)dwResult;
     if (GetSingleton_CGameWorldMgr()->IsSiegeWorld(wWorldID) == 1)
     {

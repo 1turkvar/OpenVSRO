@@ -12,6 +12,7 @@
 #include "ServerFramework/MassiveMsg.h"     // g_pBSNet
 #include "ServerFramework/ServerDataExtern.h"   // LogPrintf
 #include "ServerCommon/RefRecords.h"        // RefSkill
+#include "ServerCommon/ShardDB.h"           // CShardDB::CheckSqlInjection
 #include "GameServer/AQGameJobs.h"          // AQ_TrainingCampQuery
 #include "GameServer/GameNet.h"             // GameMsg_Alloc
 #include "GameServer/GameServerExtern.h"    // MainProcess_SendToShardManager
@@ -544,6 +545,30 @@ void CTrainingCampManager::OnMemberValueChanged(CMsg* pMsg)
         pCamp->OnMemberValueChanged(pMsg);
     else
         pMsg->SkipRemaining();
+}
+
+// sub_5E0C80
+void CTrainingCampManager::OnMemberNameUpdated(CMsg* pMsg)
+{
+    DWORD dwCampID;
+    DWORD dwCharID;
+    std::string strName;
+    *pMsg >> dwCampID;
+    *pMsg >> dwCharID;
+    *pMsg >> strName;
+    std::string strFound;
+    if (GetSingleton_CShardDB()->CheckSqlInjection(strName, strFound) == 1)
+    {
+        pMsg->SkipRemaining();
+        return;
+    }
+    CTrainingCamp* pCamp = FindCampByID(dwCampID);
+    if (!pCamp)
+    {
+        BSAssertFail();
+        return;
+    }
+    pCamp->SetMemberName(dwCharID, strName);
 }
 
 // sub_5E06D0

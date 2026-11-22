@@ -8,6 +8,7 @@
 #include "GameServer/AQStorageJobs.h"
 #include "GameServer/AQStorageUpdater.h"
 #include "GameServer/BuyBackList.h"
+#include "GameServer/GameWorld.h"
 #include "GameServer/GItem.h"
 #include "GameServer/GItemEquip.h"
 #include "GameServer/GObjCOS_Pet.h"
@@ -85,9 +86,7 @@ PC_STORAGE_OP_TABLE_INIT g_PCStorageOpTableInit;
 
 // sub_59F0E0 (the passive skills after the equipment changed): CGCharSkillBlock::
 // ReapplyItemBuffs (GCharSkillBlock.h).
-// Provided by GS76: CGameWorld slot 18 (+0x48): whether the item may be put into equipment slot
-// 8 in this world.
-BOOL GameWorld_CheckEquipItem(CGameWorld* pWorld, CGItem* pItem);
+// CGameWorld slot 18 (+0x48): CGameWorld::CheckEquipItem (GameWorld.h).
 
 namespace
 {
@@ -272,7 +271,7 @@ void CGObjPC::StorageOperation(DWORD dwArg1)
             GOBJ_POSITION pos;
             GOBJ_POSITION* pPos = GetWorldID(&pos);
             CGameWorld* pWorld = GetSingleton_CGameWorldMgr()->FindWorld(pPos->wGameWorldID);
-            if (pWorld && !GameWorld_CheckEquipItem(pWorld, pItem))
+            if (pWorld && !pWorld->CheckEquipItem(pItem))
                 wResult = STORAGE_ERR_DENIED;
         }
     }

@@ -10,6 +10,7 @@
 #include "GameServer/GameExtern.h"              // GetSingleton_CGameAI
 #include "GameServer/GameMath.h"                // REGION_SIZE
 #include "GameServer/GameServerExtern.h"        // Game_FindObjectByID
+#include "GameServer/GameWorld.h"
 #include "GameServer/GameWorldExtern.h"         // GObj_Place, g_pCC387C
 #include "GameServer/GObjChar.h"
 #include "GameServer/LineUpper_MK.h"
@@ -138,7 +139,7 @@ bool AI::CTactics::SetTarget(DWORD dwTargetID, BYTE bForce)
 
 DWORD AI::CTactics::GetSquadMax()
 {
-    return GameWorld_GetSquadMax(m_pOwner->m_WorldContext.m_pGameWorld);
+    return m_pOwner->m_WorldContext.m_pGameWorld->GetSquadMax();
 }
 
 BOOL AI::CTactics::JoinTargetSquad(BYTE bForce)

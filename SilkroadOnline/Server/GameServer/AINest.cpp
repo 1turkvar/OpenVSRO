@@ -12,6 +12,7 @@
 #include "GameServer/GameConfig.h"              // g_wGiantMonsterSpawnRatio
 #include "GameServer/GameExtern.h"              // GetSingleton_D6A9B4, GameReferenceData_FindObj
 #include "GameServer/GameServerExtern.h"        // GetSingleton_CGameWorldMgr, GetSingleton_CMap
+#include "GameServer/GameWorld.h"
 #include "GameServer/GameWorldExtern.h"         // g_pCC387C, CGameWorldMgr::SpawnMonster
 #include "GameServer/GObjChar.h"
 #include "GameServer/Manager_D6A9B4.h"
@@ -20,7 +21,6 @@
 // AINest.cpp: AI::CNest (0x560380 .. 0x561020): the nests of a hive and the spawn of their
 // monsters.
 
-class CGameWorldInstance;
 
 // ---------------------------------------------------------------------------------------------
 // Provided by other parts
@@ -28,9 +28,8 @@ class CGameWorldInstance;
 // sub_501AC0 (GObjPC_COSManager.cpp): the value of the key in the map +0x238 of the reference
 // data (the tactics), NULL without one.
 void* RefDataMap238_Find(void* pMap, DWORD dwKey);
-// GameAI.cpp (GS76): the instances of a game world and the hive slots of an instance (+0x18).
-std::vector<CGameWorldInstance*>* GameWorld_GetInstances(CGameWorld* pWorld);
-std::vector<AI::AI_HIVE_SLOT>* GameWorldInstance_GetHiveSlots(CGameWorldInstance* pInstance);
+// The layers of a game world and the hive slots of a layer (+0x18): CGameWorld::GetLayers,
+// CGameWorldLayer::GetHiveSlots (GameWorld.h).
 // NoOp_9 (0x5F9930; manager in ecx, world ID in ax) and NoOp_8 (0x5F9910, GObjMob.h): slots of
 // the game world (0 without one); with NoOp_9 set a monster above level 110 is not spawned.
 // CGameWorldMgr::Sub5F9930: GameWorldMgr.h.
@@ -216,10 +215,10 @@ BYTE AI::CNest::Start(WORD wWorldID)
         BSAssertFail();
         return 1;
     }
-    CGameWorldInstance* pInstance = GameWorld_GetInstances(pWorld)->at(0);
+    CGameWorldLayer* pInstance = pWorld->GetLayers()->at(0);
     if (!pInstance)
         BSAssertFail();
-    AI_HIVE_SLOT& slot = GameWorldInstance_GetHiveSlots(pInstance)->at(m_pHive->m_dwIndex);
+    AI_HIVE_SLOT& slot = pInstance->GetHiveSlots()->at(m_pHive->m_dwIndex);
     AI_NEST_SLOT* pSlot = &slot.vecNest.at(m_dwIndex);
     return Spawn(wWorldID, 0, pSlot) != 0;
 }
@@ -373,14 +372,14 @@ BYTE AI::CNest::OnLeave(CGObjChar* pOwner, DWORD dwTacticsID)
     if (pOwner->IsNPCNPC() == 1)
         return 1;
     // The layer of the owner (CGObj +0x9C), the instance of its world.
-    CGameWorldInstance* pInstance = *(CGameWorldInstance**)((BYTE*)pOwner + 0x9C);
+    CGameWorldLayer* pInstance = *(CGameWorldLayer**)((BYTE*)pOwner + 0x9C);
     if (!pInstance)
     {
         BSAssertFail();
         return 0;
     }
     CAIHive* pHive = m_pHive;
-    AI_HIVE_SLOT& slot = GameWorldInstance_GetHiveSlots(pInstance)->at(pHive->m_dwIndex);
+    AI_HIVE_SLOT& slot = pInstance->GetHiveSlots()->at(pHive->m_dwIndex);
     AI_NEST_SLOT& nest = slot.vecNest.at(m_dwIndex);
     // BUG(GS-1072): the hive is used for the index before it is asserted.
     if (!pHive)

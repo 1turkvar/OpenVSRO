@@ -262,7 +262,7 @@ void GObjPC_OnGuildCreateReq(CGObjPC* pPC, CMsg* pMsg)
         return;
     }
     std::string strResult;
-    if (ShardDB_IsNameTaken(&strName, GetSingleton_CShardDB(), &strResult) == 1)
+    if (GetSingleton_CShardDB()->CheckSqlInjection(strName, strResult) == 1)
     {
         GObjPC_SendError(pPC, MSG_GUILD_CREATE_ACK, GUILD_ERROR_INVALID);
         return;
@@ -432,9 +432,9 @@ void GObjPC_OnGuildReqB0F9(CGObjPC* pPC, CMsg* pMsg)
     std::string strName2;
     *pMsg >> strName1 >> strName2;
     std::string strResult;
-    if (ShardDB_IsNameTaken(&strName1, GetSingleton_CShardDB(), &strResult) == 1)
+    if (GetSingleton_CShardDB()->CheckSqlInjection(strName1, strResult) == 1)
         return;
-    if (ShardDB_IsNameTaken(&strName2, GetSingleton_CShardDB(), &strResult) == 1)
+    if (GetSingleton_CShardDB()->CheckSqlInjection(strName2, strResult) == 1)
         return;
     GetSingleton_CGuildManager();
     WORD wResult = GuildManager_Sub5C6480(pPC, &strName1, &strName2);

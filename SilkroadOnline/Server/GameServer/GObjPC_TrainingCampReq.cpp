@@ -16,7 +16,7 @@
 #include "GameServer/FleaMarket.h"          // GObjPC_4F0A00
 #include "GameServer/GameExtern.h"
 #include "GameServer/GameServerExtern.h"
-#include "GameServer/GameWorldExtern.h"     // ShardDB_IsNameTaken, GObjPC_SendError
+#include "GameServer/GameWorldExtern.h"     // GObjPC_SendError
 #include "GameServer/GObjChar.h"
 #include "GameServer/GObjPC.h"
 #include "GameServer/GObjPCRecord.h"        // Timestamp_GetSpanToNow
@@ -384,9 +384,9 @@ void GObjPC_OnCampReqB477(CGObjPC* pPC, CMsg* pMsg)
     *pMsg >> strFirst;
     *pMsg >> strSecond;
     std::string strResult;
-    if (ShardDB_IsNameTaken(&strFirst, GetSingleton_CShardDB(), &strResult) == 1)
+    if (GetSingleton_CShardDB()->CheckSqlInjection(strFirst, strResult) == 1)
         return;
-    if (ShardDB_IsNameTaken(&strSecond, GetSingleton_CShardDB(), &strResult) == 1)
+    if (GetSingleton_CShardDB()->CheckSqlInjection(strSecond, strResult) == 1)
         return;
     GetSingleton_CTrainingCampManager();
     WORD wResult = TrainingCampManager_Sub5DF070(pPC, &strSecond, &strFirst);

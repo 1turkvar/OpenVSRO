@@ -10,6 +10,7 @@
 #include "ServerFramework/ServerDataExtern.h"
 #include "GameServer/GameExtern.h"
 #include "GameServer/MapFind.h"
+#include "GameServer/ServerEvent.h"
 
 // The packets of the game world: the shard manager's notices, the managers' answers and the
 // players' commands (the rest goes to the command dispatcher).
@@ -37,7 +38,7 @@ void CGame::OnUnhandledMsg(CMsg* pMsg)
                 SilkmallChildMap& mapChild = ((SILKMALL_ITEM_VIEW*)pItem)->mapChild;
                 void* pChild = MapFindValue(mapChild, dwChildID);
                 if (pChild)
-                    SilkmallChild_OnMsg(pChild, byValue);
+                    ShopStock_ReduceQuantity(pChild, byValue);
             }
             break;
         }
@@ -62,7 +63,7 @@ void CGame::OnUnhandledMsg(CMsg* pMsg)
             GameMsg_667760(GetSingleton_CBattleArenaManager(), pMsg);
             break;
         case 0x34F2:
-            GameMsg_66F3D0(GetSingleton_CServerEventMiddleman(), pMsg);
+            GetSingleton_CServerEventMiddleman()->OnMsg34F2(pMsg);
             break;
         case 0x34FE:
             GameMsg_34FE_ScheduleNotify(pMsg);
@@ -148,7 +149,7 @@ void CGame::OnUnhandledMsg(CMsg* pMsg)
             GetSingleton_CFlagWorldManager()->OnParticipationResult(pMsg);
             break;
         case 0xB4D0:
-            GameMsg_667B40(GetSingleton_CBattleArenaManager(), pMsg);
+            GetSingleton_CBattleArenaManager()->OnMsgB4D0(pMsg);
             break;
         case 0xB808:
             OnShardMsg(pMsg);

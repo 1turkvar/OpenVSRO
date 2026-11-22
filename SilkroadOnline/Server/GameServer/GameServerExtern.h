@@ -279,19 +279,16 @@ void GObjChar_4F0C90(CGObjChar* pChar);
 // IsSiegeWorld, sub_5F8920 OnLoginInSiegeWorld, sub_5F85A0 CanReturnTo): CGameWorldMgr,
 // GameWorldMgr.h.
 class CGameWorld;
-// CGameWorld slots 20 (+0x50) and 50 (+0xC8).
-WORD GameWorld_CheckEnter(CGameWorld* pWorld, CGObjPC* pPC, WORD wRegionID);
-int GameWorld_GetEntryPoint(CGameWorld* pWorld, CGObjPC* pPC, WORD* pwWorldID,
-                            GOBJ_ENTRY_POINT* pPoint);
+// CGameWorld slots 20 (+0x50) and 50 (+0xC8): CGameWorld::CheckEnter / GetEntryPoint
+// (GameWorld.h).
 // sub_62EB50 / sub_62EB80 / sub_62EBB0 (SiegeFortress.cpp; the manager is only asserted by the
 // callers): the shard information's siege flags (+0x25 the siege runs, +0x24 the request
 // period, +0x26 the tax period) are 1.
 // CSiegeFortressMgr::IsSiegeRunning (SiegeFortress.h).
 // CSiegeFortressMgr::IsRequestPeriod (SiegeFortress.h).
 // CSiegeFortressMgr::IsTaxPeriod (SiegeFortress.h).
-// SendServerEventDataForEnterGame / SendServerEventRemainRewardTimeForEnterGame
-void SendServerEventDataForEnterGame(CServerEvent_Middleman* pMgr, CGObjPC* pPC);
-void SendServerEventRemainRewardTimeForEnterGame(CServerEvent_Middleman* pMgr, CGObjPC* pPC);
+// SendServerEventDataForEnterGame / SendServerEventRemainRewardTimeForEnterGame: members of
+// CServerEvent_Middleman (ServerEvent.h).
 // sub_530910 (Map.cpp): a game server of the shard is up (1) or down (0); the regions of world
 // 1 it serves get the state; their count.
 int Map_SetGameServerOnline(WORD wBodyID, BOOL bOnline);

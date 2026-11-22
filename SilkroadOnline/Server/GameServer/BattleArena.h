@@ -334,6 +334,20 @@ public:
     // sub_668A70 (packet in eax, manager in edi; sub_667B40): {world, layer, BYTE level}: logged,
     // then SetTeamAndInitialize of the arena (asserted without one).
     void SetArenaLevel(CMsg* pMsg);
+    // sub_668E20 (__thiscall manager, kind; CGame_BattleArenaSchedule::vf09, sub_667760): the
+    // table rows of the kind are closed (m_ab00 rows kind + 4 0, m_abTable 1), m_dw114 0; then
+    // per arena slots 2 / 3 (the winner) and per team member online in the arena's world /
+    // layer 0x34D2 {9, kind, result 1 won / 2 lost / 3 draw, the reward} with the log 239 / 4.
+    // eax (the end node of the arena list) is ignored: sub_667760 passes it on to a dispatcher
+    // that drops it.
+    void FinishArenas(BYTE byKind);
+    // sub_667B40 (packet in eax, manager pushed; the shard manager's 0xB4D0): {BYTE type, JID,
+    // BYTE result}; type 1 (registered) / 2 (unregistered) with result 0 also {BYTE value, BYTE
+    // value 2}: the JID goes into / out of m_mapRegistered (value 2 | value << 16; a JID already
+    // there / missing asserts), the online player gets 0x34D2 {0xFF, 0, type, value} and the log
+    // 239 / type; another result goes to the player as the notice of the result. Other types are
+    // dropped. The caller ignores eax.
+    void OnMsgB4D0(CMsg* pMsg);
 
 public:
     BYTE                                        m_ab00[0x18];       // +00 (BYTE [row * 3 + col])
@@ -345,6 +359,8 @@ public:
     BYTE                                        m_ab98[0x74];       // +98
     WORD                                        m_w10C;             // +10C
     WORD                                        m_w10E;             // +10E
+    DWORD                                       m_dw110;            // +110 (sub_667760 sets 1)
+    DWORD                                       m_dw114;            // +114 (FinishArenas: 0)
 };
 C_ASSERT(FIELD_OFFSET(CBattleArenaManager, m_w10C) == 0x10C);
 
@@ -358,4 +374,10 @@ void BattleArena_SendNotify(CGObj* pPC, BYTE byValue);
 // sub_6692D0 (player in edi, two values pushed; sub_667B40): 0x34D2 {0xFF, 0, value 1, value 2}
 // to the player; nothing without one.
 void BattleArena_SendNotify2(CGObj* pPC, BYTE byValue1, BYTE byValue2);
+// sub_669070 (__fastcall player, arena; result 0 won / 1 lost / 2 draw, packet; sub_668E20):
+// the reward of the player: the arena's rate of the result times GUST_Mob_Exp of the player's
+// level (x87, truncated), the coins by result and arena kind (won 1 / 2, else 5 / 7: 1 and 5 for
+// the kinds 0 and 1) into the packet, "ITEM_ETC_ARENA_COIN" (a full inventory, 0x1807: notice
+// 0xF2, no coins logged), the reward through slot 92, the log 239 / 5 "<result> <coins>".
+void BattleArena_GiveReward(CGObj* pPC, CBattleArenaInfo* pArena, BYTE byResult, CMsg* pMsg);
 

@@ -11,6 +11,7 @@
 #include "GameServer/GameExtern.h"
 #include "GameServer/GameInstance.h"            // GameWorld_MakeKey
 #include "GameServer/EventArg.h"
+#include "GameServer/GameWorld.h"
 #include "GameServer/GCharAbnormalStatusMgr.h"
 #include "GameServer/GItemExpendable.h"
 #include "GameServer/GObjChar.h"
@@ -328,7 +329,7 @@ int GObjPC_SelectObject(CGObjChar* pObj, CGObjPC* pPC)
             CGameWorld* pWorld = GetSingleton_CGameWorldMgr()->FindByCodeName(strWorld);
             BYTE byOpen;
             BYTE byValue;
-            const BYTE* pRef = pWorld ? *(const BYTE**)((BYTE*)pWorld + 4) : NULL;
+            const BYTE* pRef = pWorld ? pWorld->GetRef() : NULL;
             if (pRef)
             {
                 DWORD dwKey = GameWorld_MakeKey(*(const WORD*)pRef, 1);

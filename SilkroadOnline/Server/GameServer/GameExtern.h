@@ -246,7 +246,7 @@ void Game_Update60C610();
 // CGameWorldMgr::Update: GameWorldMgr.h.
 // The regions of a game world: the object +8 of the world holds them in a map at +0xC.
 class CRegion;
-const std::map<DWORD, CRegion*>* GameWorld_GetRegions(CGameWorld* pWorld);
+// (CGameWorld::GetWorldMap, its m_mapRegion: GameWorld.h / WorldMap.h)
 int Region_IsActive(CRegion* pRegion);                              // slot 11 (+0x2C)
 // sub_54B1D0 / sub_54B300: the AI system.
 BOOL GameAI_Initialize();
@@ -288,8 +288,7 @@ CDBRecord* DBTable_CreateBoundHelper(void* pConn);
 CGObjChar* GObjFactory_CreateNPC(DWORD dwPlace, CDBRecord* pRecord, CMsg* pMsg, void* pInitData,
                                  int nOne);
 // ShardInfo_IsBattleArenaEnabled (sub_426410): GameConfig.h.
-// sub_66F200 (middleman in esi): FALSE on failure.
-BOOL ServerEventMiddleman_Initialize(CServerEvent_Middleman* pMgr);
+// sub_66F200 (middleman in esi): CServerEvent_Middleman::Initialize (ServerEvent.h).
 // sub_94EAB0: a monitor value of the server window (record of 0x1C bytes, callback +0x18).
 struct GAME_MONITOR
 {
@@ -355,7 +354,7 @@ void GameMsg_3122_PlayTime(CMsg* pMsg);                         // 0x3122 (GS4)
 void Manager_D6A9B0_OnMsg(CManager_D6A9B0* pMgr, DWORD dwValue, BYTE byValue);  // 0x34BA
 void GameMsg_34BB_SpawnMonster(CMsg* pMsg);                     // 0x34BB (in edi)
 void GameMsg_667760(CBattleArenaManager* pMgr, CMsg* pMsg);     // 0x34D2
-void GameMsg_66F3D0(CServerEvent_Middleman* pMgr, CMsg* pMsg);  // 0x34F2
+// 0x34F2: CServerEvent_Middleman::OnMsg34F2 (sub_66F3D0; ServerEvent.h)
 void GameMsg_34FE_ScheduleNotify(CMsg* pMsg);                   // 0x34FE
 void GameMsg_3542_SiegeFortressIntroduction(CMsg* pMsg);        // 0x3542
 void GameMsg_5BEB80(CPartyManager* pMgr, CMsg* pMsg);           // 0x3864
@@ -381,13 +380,13 @@ void GameMsg_7C00_AuthorizeReq(CMsg* pMsg);                     // 0x7C00
 void GameMsg_7C85_MentorExpBuff(CMsg* pMsg);                    // 0x7C85 (GS4)
 void GameMsg_B11B_RelayToClient(CMsg* pMsg);                    // 0xB11B (GS4)
 // 0xB4B0: CFlagWorldManager::OnParticipationResult (sub_645910; FlagWorld.h)
-void __stdcall GameMsg_667B40(CBattleArenaManager* pMgr, CMsg* pMsg);  // 0xB4D0 (msg in eax)
+// 0xB4D0: CBattleArenaManager::OnMsgB4D0 (sub_667B40; BattleArena.h)
 // 0xBC10: CGameWorldMgr::OnMsgBC10 (sub_5F7730; GameWorldMgr.h)
 void GameMsg_BCDC_AssociationReputation(CMsg* pMsg);            // 0xBCDC
 void GameMsg_BCE6_TempleTeleport(CMsg* pMsg);                   // 0xBCE6
 void GameMsg_BD1B_InstanceEnterCheckAck(CMsg* pMsg);            // 0xBD1B
-// The 0x3167 packet: the entry of the silkmall (sub_865D50 gets the BYTE).
-void SilkmallChild_OnMsg(void* pChild, BYTE byValue);
+// The 0x3167 packet: the entry of the silkmall (sub_865D50, ShopStock_ReduceQuantity of
+// GObjPC.h, gets the BYTE).
 // sub_5F8620: the packet to every player of the game worlds.
 // CGameWorldMgr::Broadcast: GameWorldMgr.h.
 // RefData_HashFindAt108: the reference object of the ID (std::string code name at +0x10).

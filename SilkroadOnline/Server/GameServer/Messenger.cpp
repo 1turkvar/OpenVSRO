@@ -276,6 +276,31 @@ void Messenger_SendShardRequest6(CGObjPC* pPC)
     MainProcess_SendToShardManager(pMsg);
 }
 
+// sub_5D7620
+WORD Messenger_RequestAddFriend(CGObjPC* pPC, const std::string& strName)
+{
+    if (!pPC || !strName.size() || strName.size() > 0x20)
+        return 2;
+    CMessenger* pMessenger = (CMessenger*)pPC->m_dw1CC8;
+    if (!pMessenger)
+        return 0x6407;
+    // Util_StrCompareLocale (0x426F30): CompareStringA(0x400, 0) - 2, 0 when equal.
+    const char* pszOwn = GObj_Cast(pPC)->GetCharName();
+    const char* pszName = strName.c_str();
+    if (CompareStringA(0x400, 0, pszOwn, lstrlenA(pszOwn), pszName, lstrlenA(pszName)) == 2)
+        return 3;
+    std::string strFound;
+    if (GetSingleton_CShardDB()->CheckSqlInjection(strName, strFound) == 1)
+        return 3;
+    if (pMessenger->FindFriendByName(strName.c_str()))
+        return 0x6409;
+    if (pMessenger->m_mapFriend.size() >= 20)
+        return 0x6408;
+    if (!Messenger_SendFriendRequest(pPC, strName.c_str()))
+        return 0x640E;
+    return 1;
+}
+
 // sub_5D7CC0
 BYTE Messenger_SendFriendRequest(CGObjPC* pPC, const char* pszName)
 {

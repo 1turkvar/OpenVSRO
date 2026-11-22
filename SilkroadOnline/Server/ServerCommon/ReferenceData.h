@@ -1414,6 +1414,12 @@ public:
     RefSkill* FindSkill(DWORD dwID);                                    // 0x46f920
     // CRefGameWorldMgr::FindByCodeName (0x41ae20).
     RefGameWorld* FindGameWorldByCodeName(const std::string& strCodeName);
+    // SR_GameServer 0x6BC4B0 / 0x6BC760 (kind in eax, level in ecx, reference data pushed; the
+    // trade sub_60BF30; game server only, defined in GameServer\Caravan.cpp): a random monster of
+    // m_vecThiefMonster / m_vecHunterMonster for the kind (asserted below 3) and the highest
+    // level band up to the level (at most band 139) that holds one; NULL without one.
+    RefObjCommonRow* PickThiefMonster(DWORD dwKind, int nLevel);
+    RefObjCommonRow* PickHunterMonster(DWORD dwKind, int nLevel);
     // CRefInstanceGenerator::FindServerEvent: NULL when there is none.
     RefServerEvent* FindServerEvent(DWORD dwID);
     // RefData_FindServerEventReward (0x47d980): NULL when there is none.

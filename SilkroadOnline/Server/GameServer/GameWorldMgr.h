@@ -176,27 +176,12 @@ private:
 };
 C_ASSERT(sizeof(CGameWorldMgr) == 0x54);
 
-// The world slots CGameWorldMgr calls (Provided by the chunk of CGameWorld): slot 16 (+0x40) the
-// 300 ms pass, slot 30 (+0x78) a world the item may not be used in.
-void GameWorld_Update(CGameWorld* pWorld);
-BOOL GameWorld_Slot30(CGameWorld* pWorld);
-// Slot 6 (+0x18; CGameWorldMgr::SpawnMonster): a new object of the reference object in the world
-// at the place (world / region, owner, reference, argument 6, AI, the place, the angle, the
-// flags, argument 11, the float); NULL on failure.
-void* GameWorld_SpawnObject(CGameWorld* pWorld, DWORD dwWorldRegion, int nOwner,
-                            const BYTE* pRefObj, int nArg6, int nAI, GOBJ_PLACE* pPlace,
-                            float fAngle, DWORD dwFlags, int nArg11, float f3);
-// Slot 5 (+0x14; CGameWorldMgr::ResetWorlds), slot 15 (+0x3C; CGameWorldMgr::OnPCLeave: the
-// player leaves, the layer; al) and slot 20 (+0x50; GameMsg3833_CheckEnterWorld: the player may
-// enter the layer, 1 or an entry result) of a game world. Provided by the chunk of CGameWorld.
-void GameWorld_Slot05(CGameWorld* pWorld);
-BYTE GameWorld_OnPCLeave(CGameWorld* pWorld, CGObjPC* pPC, WORD wLayerID);
-DWORD GameWorld_CheckEnter(CGameWorld* pWorld, CGObjPC* pPC, WORD wLayerID);
+// The world slots CGameWorldMgr calls (CGameWorld, GameWorld.h): Update (16), Slot30,
+// SpawnObject (6), Slot05, OnPCLeave (15) and CheckEnter (20).
 // CBoxOffice::vf03 (+0x0C; CGameWorldMgr::ResetWorlds). Provided by chunk 47.
 int BoxOffice_vf03(CBoxOffice* pBoxOffice);
-// Slot 45 (+0xB4) of a game world (CGameWorld_Siege: 0x601C80, a folded DWORD getter; Provided
-// by the chunk of CGameWorld).
-DWORD GameWorld_Slot45(CGameWorld* pWorld);
+// Slot 45 (+0xB4) of a game world (CGameWorld_Siege: 0x601C80, a folded DWORD getter):
+// CGameWorld::Slot45 (GameWorld.h).
 
 // CBoxOffice::vf06 (0x6030B0) Provided by chunk 47 (the virtual call of sub_5F8F90).
 void* BoxOffice_vf06(CBoxOffice* pBoxOffice, const DWORD* pdwKey, int nZero);

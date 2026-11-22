@@ -13,6 +13,7 @@
 #include "GameServer/GameExtern.h"          // GetSingleton_CGuildManager
 #include "GameServer/GameNet.h"             // GameMsg_Alloc
 #include "GameServer/GameServerExtern.h"    // GetSingleton_CGame, Game_FindPCByJID
+#include "GameServer/FleaMarket.h"          // GObj_SendToRegion
 #include "GameServer/GObjPC.h"
 #include "GameServer/LogBuilder.h"
 
@@ -831,4 +832,100 @@ void CGuildManager::OnGuildWarWon(CMsg* pMsg)
         // BUG(GS-1750): without the guild the notification is never sent nor freed.
     }
     RemoveGuildWar(pWar);
+}
+
+// sub_5CBB00
+void CGuildManager::OnGuildRenamed(CMsg* pMsg)
+{
+    DWORD dwGuildID;
+    std::string strName;
+    *pMsg >> dwGuildID;
+    *pMsg >> strName;
+    std::string strFound;
+    if (GetSingleton_CShardDB()->CheckSqlInjection(strName, strFound) == 1)
+    {
+        pMsg->SkipRemaining();
+        return;
+    }
+    CGuild* pGuild = FindGuild(dwGuildID);
+    if (!pGuild)
+    {
+        BSAssertFail();
+        return;
+    }
+    std::string strOldName;
+    pGuild->GetName(strOldName);
+    GuildNameHashMap::iterator it = m_hashGuildByName.find(strOldName);
+    if (it == m_hashGuildByName.end())
+        BSAssertFail();
+    if (it != m_hashGuildByName.end())
+        m_hashGuildByName.erase(it);
+    m_hashGuildByName.insert(GuildNameHashMap::value_type(strName, pGuild));
+    pGuild->Rename(strName);
+}
+
+// sub_5CBDD0
+void CGuildManager::OnMemberNameUpdated(CMsg* pMsg)
+{
+    DWORD dwGuildID;
+    DWORD dwCharID;
+    std::string strName;
+    *pMsg >> dwGuildID;
+    *pMsg >> dwCharID;
+    *pMsg >> strName;
+    std::string strFound;
+    if (GetSingleton_CShardDB()->CheckSqlInjection(strName, strFound) == 1)
+    {
+        pMsg->SkipRemaining();
+        return;
+    }
+    CGuild* pGuild = FindGuild(dwGuildID);
+    if (!pGuild)
+    {
+        BSAssertFail();
+        return;
+    }
+    pGuild->SetMemberName(dwCharID, strName);
+}
+
+// sub_5CC070
+void CGuildManager::OnMemberCharRenamed(CMsg* pMsg)
+{
+    DWORD dwGuildID;
+    DWORD dwCharID;
+    std::string strName;
+    *pMsg >> dwGuildID;
+    *pMsg >> dwCharID;
+    *pMsg >> strName;
+    std::string strFound;
+    if (GetSingleton_CShardDB()->CheckSqlInjection(strName, strFound) == 1)
+    {
+        pMsg->SkipRemaining();
+        return;
+    }
+    CGuild* pGuild = FindGuild(dwGuildID);
+    if (!pGuild)
+    {
+        BSAssertFail();
+        return;
+    }
+    pGuild->SetMemberCharName(dwCharID, strName);
+    CGuildMember* pMember = pGuild->FindMember(dwCharID);
+    if (!pMember)
+        BSAssertFail();
+
+    CMsg* pNotify = GameMsg_Alloc(0x3256);
+    pNotify->WriteBytes(&dwGuildID, 4);
+    *pNotify << pMember->GetCharName();
+    *pNotify << strName.c_str();
+    pGuild->BroadcastToLocalMember(pNotify, 0);
+    CUser* pUser = pMember->m_pUser;
+    if (pUser)
+    {
+        pNotify = GameMsg_Alloc(0x3256);
+        pNotify->WriteBytes(&dwGuildID, 4);
+        *pNotify << pMember->GetCharName();
+        *pNotify << strName.c_str();
+        GObj_SendToRegion((CGObjChar*)pUser, pNotify);
+    }
 }

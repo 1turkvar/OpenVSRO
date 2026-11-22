@@ -1,3 +1,4 @@
+#include "GameServer/GameWorld.h"
 #include "GameServer/GObjPC.h"
 
 #include "BSLib/BSDebug.h"
@@ -370,7 +371,7 @@ void GObjPC_GetReturnPoint(CGObjPC* pPC, WORD* pwRegion, float* pPos, DWORD* pdw
         CGameWorldMgr* pMgr = GetSingleton_CGameWorldMgr();
         GOBJ_POSITION pos;
         CGameWorld* pWorld = pMgr->FindWorld(pPC->GetWorldID(&pos)->wGameWorldID);
-        if (GameWorld_GetReturnPoint(pWorld, pPC, pwWorld, pwRegion, pPos))
+        if (pWorld->GetReturnPoint(pPC, pwWorld, pwRegion, pPos))
             return;
         CInstancePC* pRec = PCRecord(pPC->m_pRecord);
         *pwRegion = pRec->LatestRegion;

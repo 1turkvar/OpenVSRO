@@ -11,6 +11,7 @@
 #include "ServerCommon/ShardInfo.h"
 #include "GameServer/CmdSource.h"
 #include "GameServer/GameExtern.h"
+#include "GameServer/GameWorld.h"
 #include "GameServer/GameWorldExtern.h"
 #include "GameServer/MainProcess.h"
 
@@ -108,7 +109,7 @@ void GameMsg_7C00_AuthorizeReq(CMsg* pMsg)
             SendInstanceEnterError(dwJID2, 2);
             return;
         }
-        void* pInstance = GameWorld_GetInstance(pWorld, wInstanceID);
+        CGameWorldLayer* pInstance = pWorld->GetLayer(wInstanceID);
         if (!pInstance)
         {
             SendInstanceEnterError(dwJID2, 2);
@@ -120,7 +121,7 @@ void GameMsg_7C00_AuthorizeReq(CMsg* pMsg)
         {
             CGObjCharEntry* pTicket = GObjChar_FindEntry12(pPC, dwRefID);
             if (pTicket &&
-                GObjCharEntry_GetInstanceID(pTicket) != *(DWORD*)((BYTE*)pInstance + 0x70))
+                GObjCharEntry_GetInstanceID(pTicket) != pInstance->m_dwInstanceID)
             {
                 SendInstanceEnterError(dwJID2, 0x1C32);
                 return;
@@ -137,13 +138,13 @@ void GameMsg_7C00_AuthorizeReq(CMsg* pMsg)
             SendInstanceEnterError(dwJID2, 0x1C37);
             return;
         }
-        WORD wLimit = *(const WORD*)(GameWorld_GetRef(pWorld) + 0x24);
+        WORD wLimit = *(const WORD*)(pWorld->GetRef() + 0x24);
         if (wLimit && wLimit <= byLevel)
         {
             SendInstanceEnterError(dwJID2, 0x1C25);
             return;
         }
-        DWORD dwResult = GameWorld_CheckEnter(pWorld, pPC, wInstanceID);
+        DWORD dwResult = pWorld->CheckEnter(pPC, wInstanceID);
         if (dwResult != 1)
         {
             WORD wError;
@@ -220,10 +221,10 @@ void GameMsg_7C00_AuthorizeReq(CMsg* pMsg)
             CGameWorld* pWorld = GetSingleton_CGameWorldMgr()->FindWorld(LOWORD(dwWorld));
             if (!pWorld)
                 return;
-            WORD wLimit = *(const WORD*)(GameWorld_GetRef(pWorld) + 0x24);
+            WORD wLimit = *(const WORD*)(pWorld->GetRef() + 0x24);
             if (wLimit && wLimit <= byLevel)
                 byResult = 3;
-            if (GameWorld_CheckEnter(pWorld, pPC, HIWORD(dwWorld)) != 1)
+            if (pWorld->CheckEnter(pPC, HIWORD(dwWorld)) != 1)
                 byResult = 3;
             BYTE* pState = GObjPC_StateBlock(pPC);
             if (pState[6])
@@ -532,7 +533,7 @@ void GameMsg_3CE8_GameWorldRemainTime(CMsg* pMsg)
     pMsg->Read(wInstanceID);
     pMsg->Read(byValue);
     CGameWorld* pWorld = GetSingleton_CGameWorldMgr()->FindWorld(wWorldID);
-    if (!pWorld || !GameWorld_GetInstance(pWorld, wInstanceID))
+    if (!pWorld || !pWorld->GetLayer(wInstanceID))
         return;
     CMsg* pOut = g_pBSNet->AllocMsg(FALSE);
     pOut->SetOpcode(0x300C);
@@ -540,7 +541,7 @@ void GameMsg_3CE8_GameWorldRemainTime(CMsg* pMsg)
     pOut->WriteBytes(&wNotice, 2);
     pOut->WriteBytes(&byValue, 1);
     // BUG(GS-061): the notice is never released.
-    GameWorld_SendToInstance(pWorld, wInstanceID, pOut);
+    pWorld->SendToInstance(wInstanceID, pOut);
 }
 
 // sub_41B320: a jump to sub_676AA0 (0x34FE).

@@ -26,6 +26,7 @@
 #include "GameServer/GameExtern.h"
 #include "GameServer/GameInstance.h"        // GameWorld_MakeKey
 #include "GameServer/GameServerExtern.h"
+#include "GameServer/GameWorld.h"
 #include "GameServer/GameWorldExtern.h"
 #include "GameServer/GItemExpendableUse.h"  // CGameWorldMgr::CreateInstanceWorld
 #include "GameServer/GObj.h"                // GObjPC_GetPartyID
@@ -450,7 +451,7 @@ BOOL GMMoveToNPC(CMsg* pMsg, CMsg* pAck, CGObjPC* pPC, WORD wCommand, BOOL* pbAn
     }
     // The world is not tested for NULL.
     CGameWorld* pWorld = GetSingleton_CGameWorldMgr()->FindWorld(wWorldID);
-    if (GameWorld_GetRef(pWorld)[0x20])
+    if (pWorld->GetRef()[0x20])
     {
         WriteResult(pAck, 2, wCommand);
         return TRUE;

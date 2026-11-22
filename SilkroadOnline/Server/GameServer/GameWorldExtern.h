@@ -173,9 +173,8 @@ BOOL GameReferenceData_GetConfigInt(const char* pszName, int* pnValue);
 // sub_9724C0 (connection, 0, query, 0, 0): runs the query; bit 1 up: an error.
 DWORD DBConn_ExecDirect(void* pConn, int nZero, const char* pszQuery, int nZero2, int nZero3);
 void* ShardDB_GetQueryConn(CShardDB* pDB);                              // +8 of the object
-// sub_7312F0 (name in ecx, database pushed, a result string in edx): 1 when the name is
-// taken.
-int ShardDB_IsNameTaken(const std::string* pName, CShardDB* pDB, std::string* pResult);
+// sub_7312F0 (name in ecx, database pushed, a result string in edx): the game server's copy of
+// CShardDB::CheckSqlInjection (ServerCommon/ShardDB.h).
 
 // ---------------------------------------------------------------------------------------------
 // The handlers of the shard manager's packets (GameMsg4.cpp)
@@ -232,17 +231,13 @@ DWORD GObjCharEntry_GetInstanceID(CGObjCharEntry* pEntry);                 // vf
 // sub_425E30: the reference entry of the game world (its DWORD +8 is the ID). GameRefData.cpp.
 DWORD GameReferenceData_GetWorldRefID(WORD wWorldID, CGameReferenceData* pRef);
 const BYTE* GameReferenceData_FindWorld(CGameReferenceData* pRef, WORD wWorldID);
-// j_STL_vector_Xran_128 (world, instance ID): the instance (DWORD +0x70: its ID), NULL when
-// there is none. The world's +4 holds its reference (WORD +0x24: the level limit, BYTE +0x20).
-void* GameWorld_GetInstance(CGameWorld* pWorld, WORD wInstanceID);
-inline const BYTE* GameWorld_GetRef(CGameWorld* pWorld)
-{
-    return *(const BYTE**)((BYTE*)pWorld + 4);
-}
+// j_STL_vector_Xran_128 (world, instance ID): the layer (m_dwInstanceID +0x70), NULL when there
+// is none: CGameWorld::GetLayer. The world's +4 holds its reference (WORD +0x24: the level
+// limit, BYTE +0x20): CGameWorld::GetRef (GameWorld.h).
 // sub_5F9950 (world manager asserted by the caller): the error code of an entry result.
 // CGameWorldMgr::ToErrorCode: GameWorldMgr.h.
-// slot 25 (+0x64) of a game world: the packet to the players of an instance.
-void GameWorld_SendToInstance(CGameWorld* pWorld, DWORD dwInstanceID, CMsg* pMsg);
+// slot 25 (+0x64) of a game world: the packet to the players of an instance
+// (CGameWorld::SendToInstance, GameWorld.h).
 // sub_5F6BF0 (code name, world manager; GameWorldMgr.cpp): the game world template of the code
 // name; its +4 is
 // the reference (WORD +0 the world ID), its +8 the regions.

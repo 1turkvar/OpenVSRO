@@ -214,3 +214,47 @@ int Trade_RollLevel(CGObjPC* pPC, int nCount)
     return nLevel - (int)(RandUnit() * -4.0) + nCount - 1;
 }
 
+
+// ---------------------------------------------------------------------------------------------
+// The monsters of the trade (CReferenceData, game server only)
+
+// The shared body of sub_6BC4B0 / sub_6BC760.
+static RefObjCommonRow* RefData_PickBandMonster(CReferenceData::RefObjBandVector& vecBand,
+                                                DWORD dwKind, int nLevel)
+{
+    if ((int)dwKind >= 3)
+        BSAssertFail();
+    int nBand = nLevel - 1;
+    if (nBand < 0)
+        return NULL;
+    if (nBand >= 139)
+        nBand = 139;
+    else if (nBand <= 0)
+        return NULL;
+    // BUG(GS-1771): the search stops above band 0; the level 1 monsters are never picked.
+    for (;;)
+    {
+        CReferenceData::RefObjVector& vecMonster = vecBand.at(dwKind).at(nBand);
+        if (vecMonster.size())
+            break;
+        if (--nBand <= 0)
+            return NULL;
+    }
+    CReferenceData::RefObjVector& vecMonster = vecBand.at(dwKind).at(nBand);
+    UINT nCount = vecMonster.size();
+    if (!nCount)
+        return NULL;
+    return vecMonster.at(rand() % nCount);
+}
+
+// sub_6BC4B0
+RefObjCommonRow* CReferenceData::PickThiefMonster(DWORD dwKind, int nLevel)
+{
+    return RefData_PickBandMonster(m_vecThiefMonster, dwKind, nLevel);
+}
+
+// sub_6BC760
+RefObjCommonRow* CReferenceData::PickHunterMonster(DWORD dwKind, int nLevel)
+{
+    return RefData_PickBandMonster(m_vecHunterMonster, dwKind, nLevel);
+}
