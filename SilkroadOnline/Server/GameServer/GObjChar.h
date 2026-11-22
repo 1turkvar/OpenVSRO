@@ -161,6 +161,12 @@ public:
     // a learned skill), else 0.
     const CSkillData* FindUsableSkill(DWORD dwSkillID);
 
+    // Chunk 7b (GCharSkillBlock.cpp).
+    // sub_59DE50 (index in eax, level out in edx, value out in ecx; block, item sum out
+    // pushed): SKILL_STATUS_RESIST::Query of the resistance nIndex (+0x14 + 0x18 * nIndex).
+    // eax as Query; the only caller ignores it.
+    void GetStatusResist(int nIndex, int* pnLevel, int* pnValue, int* pnItemSum);
+
     BYTE                m_ab000[0x1D8];     // +000
     void*               m_pCasting;         // +1D8 (+0x18 -> +8 -> BYTE +0x65)
     BYTE                m_ab1DC[0x38];      // +1DC

@@ -816,3 +816,44 @@ BOOL CGCharSkillBlock::IsOwnGuildSiegeObject(CGObjChar* pChar)
         return TRUE;
     return FALSE;
 }
+
+// ---------------------------------------------------------------------------------------------
+// Chunk 7b: the resistances against the abnormal states (sub_590680 reads them)
+
+// sub_599740
+DWORD SKILL_STATUS_RESIST_ENTRY::GetTopValue()
+{
+    if (mapValue.empty())
+        return 0;
+    std::map<DWORD, DWORD>::iterator it = mapValue.end();
+    --it;
+    return it->first;
+}
+
+// sub_5999E0
+void SKILL_STATUS_RESIST::Query(int* pnItemSum, int* pnLevel, int* pnValue)
+{
+    int nSum = 0;
+    *pnValue = 0;
+    *pnLevel = 0;
+    *pnItemSum = 0;
+    if (!mapByLevel.empty())
+    {
+        std::map<DWORD, SKILL_STATUS_RESIST_ENTRY*>::iterator it = mapByLevel.end();
+        --it;
+        *pnLevel = (int)it->first;
+        it = mapByLevel.end();
+        --it;
+        *pnValue = (int)it->second->GetTopValue();
+    }
+    for (std::map<CGItem*, DWORD>::iterator it = mapByItem.begin(); it != mapByItem.end(); ++it)
+        nSum += it->second;
+    *pnItemSum = nSum;
+}
+
+// sub_59DE50
+void CGCharSkillBlock::GetStatusResist(int nIndex, int* pnLevel, int* pnValue, int* pnItemSum)
+{
+    Block_Member<SKILL_STATUS_RESIST>(Self(this), 0x14 + 0x18 * nIndex)
+        .Query(pnItemSum, pnLevel, pnValue);
+}

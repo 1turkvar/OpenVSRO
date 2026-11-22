@@ -9953,3 +9953,10 @@ SR_GameServer	0x64b7c0	sub_64B7C0	sCoolTimeInfo::ReleaseItemRecord
 SR_GameServer	0x64b930	sub_64B930	sCoolTimeInfo::ReleaseSkillRecord
 SR_GameServer	0x64c040	sub_64C040	PC_BLOCK_1F40::IsCoolTimeOver
 SR_GameServer	0x64c1a0	sub_64C1A0	PC_BLOCK_1F40::IsSkillReady
+SR_GameServer	0x590680	sub_590680	SkillAttack_ApplyAbnormalStates
+SR_GameServer	0x597950	sub_597950	Skill::sTargetHitResult::NewStatus
+SR_GameServer	0x597990	sub_597990	Skill::sHitResult::ClearTargets
+SR_GameServer	0x597a00	sub_597A00	Skill::sHitResult::NewTarget
+SR_GameServer	0x599740	sub_599740	SKILL_STATUS_RESIST_ENTRY::GetTopValue
+SR_GameServer	0x5999e0	sub_5999E0	SKILL_STATUS_RESIST::Query
+SR_GameServer	0x59de50	sub_59DE50	CGCharSkillBlock::GetStatusResist

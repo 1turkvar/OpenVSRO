@@ -2,7 +2,9 @@
 
 #include <winsock2.h>
 #include <windows.h>
+#include <map>
 
+class CGItem;
 class CGObjChar;
 class CSkillData;
 
@@ -29,6 +31,30 @@ struct sLinkSkillData;
 // (sub_59DB10), SkillBlock_FindBuff (sub_59EF90) and Buff_End (sub_59EFF0) (GSkillObject.h),
 // SkillBlock_59DE00 (SkillAction.h), GObjPC_59DEB0 (GStorageOPPool.h) and
 // SkillBlock_RemoveOwnerBuffs (sub_5A0240, GObjCOS.h).
+
+// The resistance of the block against one abnormal state kind (17 of them at +0x14, 0x18 bytes
+// apart; CGCharSkillBlock::GetStatusResist).
+struct SKILL_STATUS_RESIST_ENTRY
+{
+    DWORD                   dw00;           // +00
+    DWORD                   dw04;           // +04
+    std::map<DWORD, DWORD>  mapValue;       // +08
+
+    // sub_599740 (entry in eax): the highest key of mapValue, 0 when it is empty.
+    DWORD GetTopValue();
+};
+
+struct SKILL_STATUS_RESIST
+{
+    std::map<DWORD, SKILL_STATUS_RESIST_ENTRY*> mapByLevel;    // +00
+    std::map<CGItem*, DWORD>                    mapByItem;     // +0C (sub_59DEB0)
+
+    // sub_5999E0 (resist in eax; out pointers pushed): the highest level of mapByLevel and the
+    // top value of its entry (0 / 0 when empty), and the sum of the item values. eax is the
+    // address of mapByItem; the only caller ignores it.
+    void Query(int* pnItemSum, int* pnLevel, int* pnValue);
+};
+C_ASSERT(sizeof(SKILL_STATUS_RESIST) == 0x18);
 
 // sub_59AFF0 (__stdcall block, skill; link in eax): 0xB0BE to the character's peer (the skill
 // ID, link +0x14, link +0x10, the link's string). eax: the send result.

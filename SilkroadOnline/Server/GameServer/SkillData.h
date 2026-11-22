@@ -176,8 +176,35 @@ struct sSkillPreEngageData
 C_ASSERT(FIELD_OFFSET(sSkillPreEngageData, vecTargets) == 0x3C);
 C_ASSERT(sizeof(sSkillPreEngageData) == 0x5C);
 
-// Skill::sSingleHitResult (slot 0 0x5AA160, chunk 45). Only its release is used here.
-struct sSingleHitResult;
+// Skill::sSingleHitResult (slot 0 0x5AA160, chunk 45; pool 0xCE2B78): one hit on one target
+// (the list +0x58 of the target hit result; sub_5855F0 writes it). The position is packed at
+// +0x0E. The size is not checked here.
+#pragma pack(push, 2)
+struct sSingleHitResult
+{
+    sSingleHitResult();                         // Provided by chunk 24 (the pool's array ctor)
+    virtual void Release();                     // 0 Provided by chunk 45
+
+    BYTE            byInUse;        // +04
+    BYTE            byKind;         // +05 0 hit, 2 blocked, 4 knocked down, 5 knocked back,
+                                    //     7 the shield, 8 none; 0x80 the target died
+    BYTE            byFlags;        // +06 1 / 2 normal / critical, 4, 8, 0x10, 0x20
+    BYTE            by07;           // +07
+    DWORD           dwStates;       // +08 the abnormal states of the hit (sub_590680)
+    WORD            wRegionID;      // +0C the new place of a knocked target
+    int             nX;             // +0E
+    int             nY;             // +12
+    int             nZ;             // +16
+    WORD            wShieldLeft;    // +1A what the shield has left
+    WORD            wShield1C;      // +1C
+    WORD            w1E;            // +1E
+    DWORD           dwDamage;       // +20
+    DWORD           dwMagDamage;    // +24
+    DWORD           dwPhyDamage;    // +28
+};
+#pragma pack(pop)
+C_ASSERT(FIELD_OFFSET(sSingleHitResult, nX) == 0x0E);
+C_ASSERT(FIELD_OFFSET(sSingleHitResult, dwDamage) == 0x20);
 
 // Skill::sMoveResult (vftable 0xAFE310; slot 0 0x5AA2A0, chunk 45; 0x14 bytes): the place block
 // (+6 region, +8 .. +10 the integer position).
@@ -226,33 +253,82 @@ struct sHealData
 };
 
 // Skill::sTargetHitResult (slot 0 0x5A9F90; pool 0xCE29F8): the hit of one target (the list +8
-// of the hit result of the parameter block +0x50). Only the fields its New clears are named;
-// the size is not checked here.
+// of the hit result of the parameter block +0x50). The fields its New clears keep their
+// neutral names; the size is not checked here.
 struct sTargetHitResult
 {
     sTargetHitResult();                         // Provided by chunk 24 (the pool's array ctor)
     virtual void Release();                     // 0 Provided by chunk 45
 
+    // sub_597950 (the list +0x64 in ebx): a new abnormal status (SkillAbnormalStatus_New) at
+    // the end of listStatus; eax the status.
+    sAbnormalStatus* NewStatus();
+
     BYTE            byInUse;        // +04
-    BYTE            by05;           // +05
+    BYTE            by05;           // +05 the damage kind (sub_58E5F0: 0 .. 4)
     BYTE            ab06[2];        // +06
-    DWORD           dw08;           // +08
-    DWORD           adw0C[4];       // +0C
-    DWORD           dw1C;           // +1C
-    DWORD           dw20;           // +20
-    DWORD           dw24;           // +24
-    DWORD           adw28[4];       // +28
+    DWORD           dwTargetID;     // +08
+    BYTE            byAttackRate;   // +0C
+    BYTE            byKnockdown;    // +0D 'ko' +4
+    BYTE            byBlockRate;    // +0E
+    BYTE            byCritical;     // +0F 'ck' +0
+    DWORD           dw10;           // +10
+    BYTE            byBlocked;      // +14 blocked hits
+    BYTE            byHits;         // +15
+    WORD            w16;            // +16
+    DWORD           dwDamage;       // +18 the damage of all hits
+    DWORD           dw1C;           // +1C the threat
+    DWORD           dwStates;       // +20 the abnormal states of the 'cbuf' part
+    DWORD           dw24;           // +24 1: the target moves (knocked down / back)
+    WORD            wRegionID;      // +28 its new place
+    WORD            w2A;            // +2A
+    float           fX;             // +2C
+    float           fY;             // +30
+    float           fZ;             // +34
     DWORD           dw38;           // +38
     DWORD           dw3C;           // +3C
-    DWORD           dw40;           // +40
-    DWORD           adw44[8];       // +44
+    DWORD           dw40;           // +40 1: the target dies
+    BYTE            byMoveKind;     // +44 8 knocked down, 16 knocked back
+    BYTE            by45;           // +45
+    WORD            w46;            // +46
+    float           fMoveTime;      // +48
+    DWORD           dw4C;           // +4C
+    DWORD           dw50;           // +50
+    DWORD           dw54;           // +54 1: a player's attack killed a living target
+    std::list<sSingleHitResult*> listHit;       // +58
     std::list<sAbnormalStatus*> listStatus;     // +64
     DWORD           dw70;           // +70
     DWORD           dw74;           // +74
     DWORD           dw78;           // +78
 };
+C_ASSERT(FIELD_OFFSET(sTargetHitResult, dwTargetID) == 0x08);
+C_ASSERT(FIELD_OFFSET(sTargetHitResult, fMoveTime) == 0x48);
+C_ASSERT(FIELD_OFFSET(sTargetHitResult, listHit) == 0x58);
 C_ASSERT(FIELD_OFFSET(sTargetHitResult, listStatus) == 0x64);
 C_ASSERT(FIELD_OFFSET(sTargetHitResult, dw78) == 0x78);
+
+// Skill::sHitResult (vftable 0xAFE308; slot 0 0x5AA230, pool 0xCE2C38): the attack result of
+// the parameter block +0x50 (sub_585730 writes it). The size is not checked here.
+struct sHitResult
+{
+    sHitResult();                               // Provided by chunk 24 (the pool's array ctor)
+    virtual void Release();                     // 0 Provided by chunk 45
+
+    // sub_597A00 (the list +8 in ebx): a new target hit result (SkillTargetHitResult_New) at
+    // the end of listTarget; eax the target.
+    sTargetHitResult* NewTarget();
+    // sub_597990 (the list +8 in esi): every target goes back to its pool
+    // (SkillTargetHitResult_Delete), then the list is emptied. eax is a leftover list node;
+    // the only caller ignores it.
+    void ClearTargets();
+
+    BYTE            byInUse;        // +04
+    BYTE            byHitCount;     // +05 hits per target ('mc' kind 2: its +4)
+    BYTE            byHit;          // +06 the hit being computed
+    BYTE            by07;           // +07
+    std::list<sTargetHitResult*> listTarget;    // +08
+};
+C_ASSERT(FIELD_OFFSET(sHitResult, listTarget) == 0x08);
 
 } // namespace Skill
 
@@ -270,7 +346,8 @@ extern CChunkAllocatorST<Skill::sTargetHitResult>     g_SkillTargetHitResultPool
 extern CChunkAllocatorST<Skill::sSkillPreEngageData>  g_SkillPreEngageDataPool;   // 0xCE2B18
 extern CChunkAllocatorST<Skill::sSingleHitResult>     g_SkillSingleHitResultPool; // 0xCE2B78
 extern CChunkAllocatorST<Skill::sAbnormalStatus>      g_SkillAbnormalStatusPool;  // 0xCE2BD8
-extern CChunkAllocatorST<Skill::sMoveResult>          g_SkillMoveResultPool;      // 0xCE2C98
+extern CChunkAllocatorST<Skill::sHitResult>           g_SkillHitResultPool;       // 0xCE2C38
+extern CChunkAllocatorST<Skill::sMoveResult>         g_SkillMoveResultPool;      // 0xCE2C98
 extern CChunkAllocatorST<Skill::sBowShotResult>       g_SkillBowShotResultPool;   // 0xCE2CF8
 
 // ---------------------------------------------------------------------------------------------
@@ -292,6 +369,14 @@ Skill::sLinkSkillData* SkillLinkData_New();
 BYTE* SkillHealData_New();
 // sub_5A9F20 (__thiscall; ecx not used): a target hit result, the fields it names cleared.
 Skill::sTargetHitResult* SkillTargetHitResult_New();
+// Provided by chunk 10: sub_5A9F50 (pointer in ebx): the target hit result back to its pool
+// (its lists +0x58 / +0x64 released first), the pointer NULL.
+void SkillTargetHitResult_Delete(Skill::sTargetHitResult** ppResult);
+// sub_5AA130 / sub_5AA190 / sub_5AA1F0 (one template body with 0x5E3400; ecx not used): a
+// single hit result / an abnormal status / a hit result from its pool, the in-use byte set.
+Skill::sSingleHitResult* SkillSingleHitResult_New();
+Skill::sAbnormalStatus* SkillAbnormalStatus_New();
+Skill::sHitResult* SkillHitResult_New();
 // sub_5AA140 (pointer in esi): the single hit result back to its pool, the pointer NULL.
 void SkillSingleHitResult_Delete(Skill::sSingleHitResult** ppResult);
 // sub_5AA1A0 (pointer in esi): the abnormal status back to its pool, the pointer NULL.

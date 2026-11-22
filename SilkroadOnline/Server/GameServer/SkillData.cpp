@@ -165,6 +165,57 @@ BYTE* SkillTargetBlock_New()
     return (BYTE*)pBlock;
 }
 
+// sub_5AA130
+Skill::sSingleHitResult* SkillSingleHitResult_New()
+{
+    Skill::sSingleHitResult* pData = g_SkillSingleHitResultPool.Alloc();
+    pData->byInUse = 1;
+    return pData;
+}
+
+// sub_5AA190
+Skill::sAbnormalStatus* SkillAbnormalStatus_New()
+{
+    Skill::sAbnormalStatus* pData = g_SkillAbnormalStatusPool.Alloc();
+    pData->byInUse = 1;
+    return pData;
+}
+
+// sub_5AA1F0
+Skill::sHitResult* SkillHitResult_New()
+{
+    Skill::sHitResult* pData = g_SkillHitResultPool.Alloc();
+    pData->byInUse = 1;
+    return pData;
+}
+
+// sub_597950
+Skill::sAbnormalStatus* Skill::sTargetHitResult::NewStatus()
+{
+    sAbnormalStatus* pStatus = SkillAbnormalStatus_New();
+    listStatus.push_back(pStatus);
+    return pStatus;
+}
+
+// sub_597A00
+Skill::sTargetHitResult* Skill::sHitResult::NewTarget()
+{
+    sTargetHitResult* pTarget = SkillTargetHitResult_New();
+    listTarget.push_back(pTarget);
+    return pTarget;
+}
+
+// sub_597990
+void Skill::sHitResult::ClearTargets()
+{
+    for (std::list<sTargetHitResult*>::iterator it = listTarget.begin(); it != listTarget.end();
+         ++it)
+    {
+        SkillTargetHitResult_Delete(&*it);
+    }
+    listTarget.clear();
+}
+
 // sub_5AA140
 void SkillSingleHitResult_Delete(Skill::sSingleHitResult** ppResult)
 {
