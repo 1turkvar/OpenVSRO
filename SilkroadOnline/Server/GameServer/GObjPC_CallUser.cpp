@@ -9,7 +9,7 @@
 #include "GameServer/GameExtern.h"
 #include "GameServer/GameInstance.h"        // GameWorld_MakeKey
 #include "GameServer/GameServerExtern.h"
-#include "GameServer/GameWorldExtern.h"     // GObjPC_SendError, GameWorldMgr_ToErrorCode
+#include "GameServer/GameWorldExtern.h"     // GObjPC_SendError, CGameWorldMgr::ToErrorCode
 #include "GameServer/GObjChar.h"
 #include "GameServer/GObjPC.h"
 #include "GameServer/GObjPCState.h"         // GObjPC_GetSavedPlace
@@ -221,8 +221,8 @@ void GObjPC_OnReturnToSavedPlaceReq(CGObjPC* pPC, CMsg* pMsg)
     float afPos[3];
     WORD wWorld;
     GObjPC_GetSavedPlace(pPC, &wRegion, afPos, &wWorld);
-    CGameWorld* pWorld = GameWorldMgr_FindWorld(GetSingleton_CGameWorldMgr(), wWorld);
-    if (!GameWorldMgr_CanReturnTo(GetSingleton_CGameWorldMgr(), wWorld) || !pWorld)
+    CGameWorld* pWorld = GetSingleton_CGameWorldMgr()->FindWorld(wWorld);
+    if (!GetSingleton_CGameWorldMgr()->CanReturnTo(wWorld) || !pWorld)
     {
         SendRefused(pPC, pMsg, MSG_RETURN_SAVED_ACK, CALL_ERROR_FAILED);
         return;
@@ -230,9 +230,8 @@ void GObjPC_OnReturnToSavedPlaceReq(CGObjPC* pPC, CMsg* pMsg)
     DWORD dwResult = GameWorld_CheckEnter(pWorld, pPC, 1);
     if (dwResult != 1)
     {
-        GetSingleton_CGameWorldMgr();
         WORD wError;
-        GameWorldMgr_ToErrorCode(&wError, &dwResult);
+        GetSingleton_CGameWorldMgr()->ToErrorCode(&wError, &dwResult);
         SendRefused(pPC, pMsg, MSG_RETURN_SAVED_ACK, wError);
         return;
     }

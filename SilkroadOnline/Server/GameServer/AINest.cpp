@@ -12,7 +12,7 @@
 #include "GameServer/GameConfig.h"              // g_wGiantMonsterSpawnRatio
 #include "GameServer/GameExtern.h"              // GetSingleton_D6A9B4, GameReferenceData_FindObj
 #include "GameServer/GameServerExtern.h"        // GetSingleton_CGameWorldMgr, GetSingleton_CMap
-#include "GameServer/GameWorldExtern.h"         // g_pCC387C, GameWorldMgr_SpawnMonster
+#include "GameServer/GameWorldExtern.h"         // g_pCC387C, CGameWorldMgr::SpawnMonster
 #include "GameServer/GObjChar.h"
 #include "GameServer/Manager_D6A9B4.h"
 #include "GameServer/Region.h"
@@ -33,8 +33,8 @@ std::vector<CGameWorldInstance*>* GameWorld_GetInstances(CGameWorld* pWorld);
 std::vector<AI::AI_HIVE_SLOT>* GameWorldInstance_GetHiveSlots(CGameWorldInstance* pInstance);
 // NoOp_9 (0x5F9930; manager in ecx, world ID in ax) and NoOp_8 (0x5F9910, GObjMob.h): slots of
 // the game world (0 without one); with NoOp_9 set a monster above level 110 is not spawned.
-int GameWorldMgr_Sub5F9930(CGameWorldMgr* pMgr, WORD wWorldID);
-int GameWorldMgr_Sub5F9910(CGameWorldMgr* pMgr, WORD wWorldID);
+// CGameWorldMgr::Sub5F9930: GameWorldMgr.h.
+// CGameWorldMgr::Sub5F9910: GameWorldMgr.h.
 // The navigation cell of a place (GOBJ_PLACE +0): vf02 (+8), called once the place is valid.
 void NavCell_Slot02(void* pCell);
 
@@ -210,7 +210,7 @@ BYTE AI::CNest::Start(WORD wWorldID)
     // Only an NPC (character TID 1 / 2 / 2) spawns at once.
     if (!RefTypeID_Is(RefObj_TypeID(m_pRefObj), 1, 1, 2, 2))
         return 0xFF;
-    CGameWorld* pWorld = GameWorldMgr_FindWorld(GetSingleton_CGameWorldMgr(), wWorldID);
+    CGameWorld* pWorld = GetSingleton_CGameWorldMgr()->FindWorld(wWorldID);
     if (!pWorld)
     {
         BSAssertFail();
@@ -231,7 +231,7 @@ DWORD AI::CNest::Spawn(WORD wWorldID, WORD wInstanceID, AI_NEST_SLOT* pSlot)
         BSAssertFail();
         return 0;
     }
-    if (GameWorldMgr_Sub5F9930(GetSingleton_CGameWorldMgr(), wWorldID)
+    if (GetSingleton_CGameWorldMgr()->Sub5F9930(wWorldID)
         && *(m_pRefObj + 0x198) > 110)
         return 0;
     if (!m_Place.wRegionID)
@@ -314,7 +314,7 @@ DWORD AI::CNest::Spawn(WORD wWorldID, WORD wInstanceID, AI_NEST_SLOT* pSlot)
     double dRandom = fRandom;
     float fTarget = (float)((double)pTable->GetTotalWeight() * dRandom + 0.0);
     float fSum = 0.0f;
-    if (GameWorldMgr_CanReturnTo(GetSingleton_CGameWorldMgr(), wWorldID) == 1)
+    if (GetSingleton_CGameWorldMgr()->CanReturnTo(wWorldID) == 1)
     {
         for (; it != itEnd; ++it)
         {
@@ -347,11 +347,10 @@ DWORD AI::CNest::Spawn(WORD wWorldID, WORD wInstanceID, AI_NEST_SLOT* pSlot)
         BSAssertFail();
     DWORD dwWorldInstance = MAKELONG(wWorldID, wInstanceID);
     CGameWorldMgr* pMgr2 = GetSingleton_CGameWorldMgr();
-    int nNoFlag = GameWorldMgr_Sub5F9910(pMgr, wWorldID);
-    BYTE* pMonster = (BYTE*)GameWorldMgr_SpawnMonster(
-        &place, pMgr2, dwWorldInstance, 0, pRefObj, (int)(INT_PTR)m_pRef,
-        (int)(INT_PTR)pTactics, fAngle, (float)(int)m_pRef->GenerateRadius, byKind, 0,
-        (int)(INT_PTR)&nResult, 0.0f, nNoFlag == 0);
+    int nNoFlag = pMgr->Sub5F9910(wWorldID);
+    BYTE* pMonster = (BYTE*)pMgr2->SpawnMonster(
+        &place, dwWorldInstance, 0, pRefObj, (int)(INT_PTR)m_pRef, (int)(INT_PTR)pTactics, fAngle,
+        (float)(int)m_pRef->GenerateRadius, byKind, 0, (int)(INT_PTR)&nResult, 0.0f, nNoFlag == 0);
     if (!pMonster)
     {
         if (nResult == 1 && pSlot)

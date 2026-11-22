@@ -910,9 +910,9 @@ CGObjCOS* CGObjPC_COSManager::SpawnCOS(const RefObjCommon* pRef, CharData* pData
     CGameWorldMgr* pWorldMgr = GetSingleton_CGameWorldMgr();
     GOBJ_POSITION worldPos;
     DWORD dwWorld = *(DWORD*)GObj_Cast(m_pOwner)->GetWorldID(&worldPos);
-    CGObjCOS* pCOS = (CGObjCOS*)GameWorldMgr_SpawnMonster(
-        &place, pWorldMgr, dwWorld, (int)m_pOwner, (const BYTE*)pRef, 0, (int)pAI, fAngle,
-        fDistance, 0, (int)pData, 0, 0.0f, 1);
+    CGObjCOS* pCOS = (CGObjCOS*)pWorldMgr->SpawnMonster(&place, dwWorld, (int)m_pOwner,
+                                                        (const BYTE*)pRef, 0, (int)pAI, fAngle,
+                                                        fDistance, 0, (int)pData, 0, 0.0f, 1);
     if (!pCOS)
         return NULL;
 

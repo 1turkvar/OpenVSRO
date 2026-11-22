@@ -17,7 +17,7 @@
 #include "GameServer/GameExtern.h"
 #include "GameServer/GameServerExtern.h"
 #include "GameServer/GameWorldExtern.h"
-#include "GameServer/GItemExpendableUse.h"  // GameWorldMgr_Sub5F6C90
+#include "GameServer/GItemExpendableUse.h"  // CGameWorldMgr::Sub5F6C90
 #include "GameServer/GObj.h"                // GObjPC_GetPartyID
 #include "GameServer/GObjChar.h"
 #include "GameServer/GObjPC.h"
@@ -97,7 +97,7 @@ inline BOOL PC_IsInNoPartyWorld(CGObjPC* pPC)
 {
     GOBJ_POSITION pos;
     DWORD dwWorld = *(const DWORD*)pPC->GetWorldID(&pos);
-    return GameWorldMgr_Sub5F6C90(GetSingleton_CGameWorldMgr(), dwWorld);
+    return GetSingleton_CGameWorldMgr()->Sub5F6C90(dwWorld);
 }
 
 // The trade / stall states of the state block (+7 the trade kind, +6 the stall state) that

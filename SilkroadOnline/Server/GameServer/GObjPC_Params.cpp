@@ -291,7 +291,7 @@ void CGObjPC::PostInitialize()
     if (!g_pGameWorldMgr)
         BSAssertFail();
     GOBJ_PLACE* pPlace = &GObj_Place(this);
-    if (GameWorldMgr_CanReturnTo(g_pGameWorldMgr, m_WorldContext.m_wWorldID) == 1)
+    if (g_pGameWorldMgr->CanReturnTo(m_WorldContext.m_wWorldID) == 1)
     {
         BYTE byRace = m_pRecord->m_pRefObj->Country;
         if (GObjPC_RandomizeSpawnPlace(pPlace, byRace, &place, 1) == 1)

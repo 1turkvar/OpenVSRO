@@ -6,6 +6,7 @@
 
 #include "BSLib/BSDebug.h"
 #include "GameServer/GObj.h"
+#include "GameServer/GameWorldMgr.h"     // CGameWorldMgr (g_pGameWorldMgr)
 
 // The global singletons of SR_GameServer and the calls the main process, the application object
 // and the jobs of the first part make into classes of later parts. Each block says which part
@@ -273,17 +274,10 @@ void GObjChar_4F0C90(CGObjChar* pChar);
 // ---------------------------------------------------------------------------------------------
 // Provided by GS76 / GS85 / GS96 / GS46 / GS17
 
-// sub_5F6DF0: asks the shard manager for the game worlds (0x7C10) when connected.
-void GameWorldMgr_RequestGameWorlds();
-// sub_5F6B80: the game world with the ID, NULL when there is none.
+// The game world manager (sub_5F6DF0 RequestGameWorlds, sub_5F6B80 FindWorld, sub_5F88F0
+// IsSiegeWorld, sub_5F8920 OnLoginInSiegeWorld, sub_5F85A0 CanReturnTo): CGameWorldMgr,
+// GameWorldMgr.h.
 class CGameWorld;
-CGameWorld* GameWorldMgr_FindWorld(CGameWorldMgr* pMgr, WORD wWorldID);
-// sub_5F88F0 / sub_5F8920 / sub_5F85A0: the region checks of the login position.
-BOOL GameWorldMgr_IsSiegeWorld(CGameWorldMgr* pMgr, WORD wGameWorldID);
-// sub_5F8920 also returns the fortress ID of the world (CGItemExpendable::vf330).
-DWORD GameWorldMgr_OnLoginInSiegeWorld(CGameWorldMgr* pMgr, WORD wGameWorldID);
-// sub_5F85A0 takes the world ID in ax and reads only its low WORD.
-BOOL GameWorldMgr_CanReturnTo(CGameWorldMgr* pMgr, DWORD dwWorldID);
 // CGameWorld slots 20 (+0x50) and 50 (+0xC8).
 WORD GameWorld_CheckEnter(CGameWorld* pWorld, CGObjPC* pPC, WORD wRegionID);
 int GameWorld_GetEntryPoint(CGameWorld* pWorld, CGObjPC* pPC, WORD* pwWorldID,

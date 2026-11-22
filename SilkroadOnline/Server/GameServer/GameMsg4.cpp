@@ -102,7 +102,7 @@ void GameMsg_7C00_AuthorizeReq(CMsg* pMsg)
 
         WORD wWorldID = LOWORD(dwWorld);
         WORD wInstanceID = HIWORD(dwWorld);
-        CGameWorld* pWorld = GameWorldMgr_FindWorld(GetSingleton_CGameWorldMgr(), wWorldID);
+        CGameWorld* pWorld = GetSingleton_CGameWorldMgr()->FindWorld(wWorldID);
         if (!pWorld)
         {
             SendInstanceEnterError(dwJID2, 2);
@@ -146,9 +146,8 @@ void GameMsg_7C00_AuthorizeReq(CMsg* pMsg)
         DWORD dwResult = GameWorld_CheckEnter(pWorld, pPC, wInstanceID);
         if (dwResult != 1)
         {
-            GetSingleton_CGameWorldMgr();
             WORD wError;
-            GameWorldMgr_ToErrorCode(&wError, &dwResult);
+            GetSingleton_CGameWorldMgr()->ToErrorCode(&wError, &dwResult);
             SendInstanceEnterError(dwJID2, wError);
             return;
         }
@@ -164,7 +163,7 @@ void GameMsg_7C00_AuthorizeReq(CMsg* pMsg)
         }
         GOBJ_POSITION pos2;
         WORD wCurWorld = GObjPC_GetPosition(pPC, &pos2)->wGameWorldID;
-        if (!GameWorldMgr_CanReturnTo(GetSingleton_CGameWorldMgr(), wCurWorld))
+        if (!GetSingleton_CGameWorldMgr()->CanReturnTo(wCurWorld))
         {
             SendInstanceEnterError(dwJID2, 0x1C37);
             return;
@@ -218,8 +217,7 @@ void GameMsg_7C00_AuthorizeReq(CMsg* pMsg)
         }
         else
         {
-            CGameWorld* pWorld = GameWorldMgr_FindWorld(GetSingleton_CGameWorldMgr(),
-                                                        LOWORD(dwWorld));
+            CGameWorld* pWorld = GetSingleton_CGameWorldMgr()->FindWorld(LOWORD(dwWorld));
             if (!pWorld)
                 return;
             WORD wLimit = *(const WORD*)(GameWorld_GetRef(pWorld) + 0x24);
@@ -238,7 +236,7 @@ void GameMsg_7C00_AuthorizeReq(CMsg* pMsg)
                 byResult = 3;
             GOBJ_POSITION pos2;
             WORD wCurWorld = GObjPC_GetPosition(pPC, &pos2)->wGameWorldID;
-            if (!GameWorldMgr_CanReturnTo(GetSingleton_CGameWorldMgr(), wCurWorld))
+            if (!GetSingleton_CGameWorldMgr()->CanReturnTo(wCurWorld))
                 byResult = 3;
             if (GObj_GetState((CGObj*)pPC) == 2)
                 byResult = 3;
@@ -379,7 +377,7 @@ void GameMsg_38E9_SpecialGoodsSale(CMsg* pMsg)
     CMsg* pOut = g_pBSNet->AllocMsg(FALSE);
     pOut->SetOpcode(0x300C);
     pOut->WriteBytes(&wType, 2);
-    GameWorldMgr_Broadcast(GetSingleton_CGameWorldMgr(), pOut);
+    GetSingleton_CGameWorldMgr()->Broadcast(pOut);
     g_pBSNet->ReleaseMsg(pOut);
 }
 
@@ -452,7 +450,7 @@ void GameMsg_OnChangeExpRatioEvent(CMsg* pMsg)
                   byType);
     }
     // BUG(GS-061): the notice is never released.
-    GameWorldMgr_Broadcast(GetSingleton_CGameWorldMgr(), pOut);
+    GetSingleton_CGameWorldMgr()->Broadcast(pOut);
 }
 
 // sub_4193D0 (packet in edi): {DWORD 0 register / 1 unregister, DWORD count, count JIDs} of
@@ -533,7 +531,7 @@ void GameMsg_3CE8_GameWorldRemainTime(CMsg* pMsg)
     pMsg->Read(wWorldID);
     pMsg->Read(wInstanceID);
     pMsg->Read(byValue);
-    CGameWorld* pWorld = GameWorldMgr_FindWorld(GetSingleton_CGameWorldMgr(), wWorldID);
+    CGameWorld* pWorld = GetSingleton_CGameWorldMgr()->FindWorld(wWorldID);
     if (!pWorld || !GameWorld_GetInstance(pWorld, wInstanceID))
         return;
     CMsg* pOut = g_pBSNet->AllocMsg(FALSE);

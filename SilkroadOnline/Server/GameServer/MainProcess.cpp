@@ -61,8 +61,7 @@ BOOL CMainProcess::InitGame()
         return FALSE;
     if (!Game_Initialize(&m_Game))
         return FALSE;
-    GetSingleton_CGameWorldMgr();
-    GameWorldMgr_RequestGameWorlds();
+    GetSingleton_CGameWorldMgr()->RequestGameWorlds();
     return TRUE;
 }
 
@@ -194,8 +193,7 @@ void CMainProcess::OnServerBodyStateChanged(SERVER_BODY* pBody, int nOldState)
         int nState = g_pSelfBody->nState;
         if ((nState == 5 || nState == 4) && pBody->nState == 4)
         {
-            GetSingleton_CGameWorldMgr();
-            GameWorldMgr_RequestGameWorlds();
+            GetSingleton_CGameWorldMgr()->RequestGameWorlds();
         }
     }
     if (pBody->pModule != g_pSelfBody->pModule)
@@ -347,7 +345,7 @@ void MainProcess_CheckLoginGameWorld(CGObjPC* pPC, BYTE byMode)
         return;
     CGameWorldMgr* pMgr = GetSingleton_CGameWorldMgr();
     GOBJ_POSITION pos;
-    CGameWorld* pWorld = GameWorldMgr_FindWorld(pMgr, GObjPC_GetPosition(pPC, &pos)->wGameWorldID);
+    CGameWorld* pWorld = pMgr->FindWorld(GObjPC_GetPosition(pPC, &pos)->wGameWorldID);
     if (!pWorld)
     {
         BSAssertFail();
@@ -417,12 +415,12 @@ WORD CMainProcess::EnterGame(CMsg* pMsg, LobbyEntry* pEntry)
             // the checks provisional).
             GOBJ_POSITION pos;
             if (byMode == 1
-                && GameWorldMgr_IsSiegeWorld(GetSingleton_CGameWorldMgr(),
-                                             GObjPC_GetPosition(pPC, &pos)->wGameWorldID)
+                && GetSingleton_CGameWorldMgr()->IsSiegeWorld(
+                       GObjPC_GetPosition(pPC, &pos)->wGameWorldID)
                 && SiegeFortressMgr_IsSiegeRunning(GetSingleton_CSiegeFortressMgr()))
             {
                 WORD wGameWorldID = GObjPC_GetPosition(pPC, &pos)->wGameWorldID;
-                GameWorldMgr_OnLoginInSiegeWorld(GetSingleton_CGameWorldMgr(), wGameWorldID);
+                GetSingleton_CGameWorldMgr()->OnLoginInSiegeWorld(wGameWorldID);
                 float afPos[3] = { 0.0f, 0.0f, 0.0f };
                 DWORD dwRegion = 0;
                 DWORD dwWorld = 0;
@@ -431,7 +429,7 @@ WORD CMainProcess::EnterGame(CMsg* pMsg, LobbyEntry* pEntry)
                     || !MapFindValue(GameReferenceData_GetRegionMap(
                                          GetSingleton_CGameReferenceData()),
                                      (DWORD)(WORD)dwRegion)
-                    || !GameWorldMgr_CanReturnTo(GetSingleton_CGameWorldMgr(), dwWorld))
+                    || !GetSingleton_CGameWorldMgr()->CanReturnTo(dwWorld))
                 {
                     wResult = GS_LOGIN_ENTER_WORLD_FAILED;
                     break;

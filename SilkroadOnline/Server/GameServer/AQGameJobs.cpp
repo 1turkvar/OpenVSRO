@@ -399,7 +399,7 @@ bool AQ_GameWorld::OnComplete()
 {
     if (!g_pGameWorldMgr)
         BSAssertFail();
-    GameWorldMgr_OnQueryDone(this, g_pGameWorldMgr, TRUE);
+    g_pGameWorldMgr->OnQueryDone(this, TRUE);
     return true;
 }
 
@@ -407,7 +407,7 @@ bool AQ_GameWorld::OnFail()
 {
     if (!g_pGameWorldMgr)
         BSAssertFail();
-    GameWorldMgr_OnQueryDone(this, g_pGameWorldMgr, FALSE);
+    g_pGameWorldMgr->OnQueryDone(this, FALSE);
     return true;
 }
 

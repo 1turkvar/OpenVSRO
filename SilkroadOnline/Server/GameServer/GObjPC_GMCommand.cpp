@@ -27,7 +27,7 @@
 #include "GameServer/GameInstance.h"        // GameWorld_MakeKey
 #include "GameServer/GameServerExtern.h"
 #include "GameServer/GameWorldExtern.h"
-#include "GameServer/GItemExpendableUse.h"  // GameWorldMgr_CreateInstanceWorld
+#include "GameServer/GItemExpendableUse.h"  // CGameWorldMgr::CreateInstanceWorld
 #include "GameServer/GObj.h"                // GObjPC_GetPartyID
 #include "GameServer/GObjChar.h"
 #include "GameServer/GObjMob.h"             // GetSingleton_D6A9AC
@@ -218,9 +218,9 @@ void GMSummonMonster(CMsg* pMsg, CGObjPC* pPC, CMsg* pAck, WORD wCommand, char* 
         CGameWorldMgr* pWorldMgr = g_pGameWorldMgr;
         GOBJ_POSITION pos;
         DWORD dwWorldLayer = *(const DWORD*)pPC->GetWorldID(&pos);
-        pMob = (CGObjChar*)GameWorldMgr_SpawnMonster(&place, pWorldMgr, dwWorldLayer, 0, pRefObj,
-                                                    0, (int)dwAI, fAngle, 0.0f, byFlags, 0, 0,
-                                                    0.0f, 1);
+        pMob = (CGObjChar*)pWorldMgr->SpawnMonster(&place, dwWorldLayer, 0, pRefObj,
+                                                   0, (int)dwAI, fAngle, 0.0f, byFlags, 0, 0,
+                                                   0.0f, 1);
         if (!pMob)
         {
             WriteResult(pAck, 2, wCommand);
@@ -449,7 +449,7 @@ BOOL GMMoveToNPC(CMsg* pMsg, CMsg* pAck, CGObjPC* pPC, WORD wCommand, BOOL* pbAn
         z = PopFloatParam(&params);
     }
     // The world is not tested for NULL.
-    CGameWorld* pWorld = GameWorldMgr_FindWorld(GetSingleton_CGameWorldMgr(), wWorldID);
+    CGameWorld* pWorld = GetSingleton_CGameWorldMgr()->FindWorld(wWorldID);
     if (GameWorld_GetRef(pWorld)[0x20])
     {
         WriteResult(pAck, 2, wCommand);
@@ -769,7 +769,7 @@ void GObjPC_OnGMCommandReq(CGObjPC* pPC, CMsg* pMsg)
         // The original loads the whole DWORD of the world local into eax (its high WORD is never
         // written in this call); sub_5F85A0 takes the world in ax and reads only that WORD, so
         // passing the world ID is exact.
-        if (!GameWorldMgr_CanReturnTo(GetSingleton_CGameWorldMgr(), wWorld))
+        if (!GetSingleton_CGameWorldMgr()->CanReturnTo(wWorld))
         {
             WriteResult(pAck, 2, GM_ERROR_MOVE);
             break;
@@ -866,10 +866,10 @@ void GObjPC_OnGMCommandReq(CGObjPC* pPC, CMsg* pMsg)
         DWORD dwKey = GameWorld_MakeKey(wWorld, wInstance);
         WORD wResult;
         if (!wInstance)
-            wResult = GameWorldMgr_CreateInstanceWorld(pPC, GetSingleton_CGameWorldMgr(), &dwKey,
-                                                       &param);
+            wResult = GetSingleton_CGameWorldMgr()->CreateInstanceWorld(pPC, &dwKey,
+                                                                        &param);
         else
-            wResult = GameWorldMgr_Sub5F7520(pPC, &dwKey, GetSingleton_CGameWorldMgr());
+            wResult = GetSingleton_CGameWorldMgr()->Sub5F7520(pPC, &dwKey);
         BYTE byResult = wResult == 1 ? 1 : 2;
         pAck->WriteBytes(&byResult, 1);
         pAck->WriteBytes(&wCommand, 2);
@@ -1075,8 +1075,10 @@ void GObjPC_OnGMCommandReq(CGObjPC* pPC, CMsg* pMsg)
         *pMsg >> strName;
         GOBJ_POSITION pos;
         DWORD dwWorldLayer = *(const DWORD*)pPC->GetWorldID(&pos);
-        GetSingleton_CGameWorldMgr();
-        BYTE byResult = GameWorldMgr_Sub5F9A20(&strName, dwWorldLayer, pPC->GetJID()) == 1 ? 1 : 2;
+        BYTE byResult =
+            GetSingleton_CGameWorldMgr()->Sub5F9A20(&strName, dwWorldLayer, pPC->GetJID()) == 1
+                ? 1
+                : 2;
         pAck->WriteBytes(&byResult, 1);
         pAck->WriteBytes(&wCommand, 2);
         break;

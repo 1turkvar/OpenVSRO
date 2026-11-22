@@ -9,7 +9,7 @@
 #include "GameServer/GameServerExtern.h"
 #include "GameServer/GameWorldExtern.h"     // GObjPC_SendError, GObjChar_HasEntry
 #include "GameServer/GItemExpendable.h"     // GObjPC_RegisterTimedJob
-#include "GameServer/GItemExpendableUse.h"  // GameWorldMgr_Sub5F6C90
+#include "GameServer/GItemExpendableUse.h"  // CGameWorldMgr::Sub5F6C90
 #include "GameServer/GObjChar.h"
 #include "GameServer/GObjPC.h"
 #include "GameServer/GObjPC_Jobs.h"         // GObjPC_FindInteractionNPC
@@ -195,7 +195,7 @@ void GObjPC_OnFortressTeleportReq(CGObjPC* pPC, CMsg* pMsg)
             BSAssertFail();
         CGameWorldMgr* pWorldMgr = g_pGameWorldMgr;
         GOBJ_POSITION pos;
-        if (GameWorldMgr_Sub5F6C90(pWorldMgr, *(const DWORD*)pPC->GetWorldID(&pos)))
+        if (pWorldMgr->Sub5F6C90(*(const DWORD*)pPC->GetWorldID(&pos)))
         {
             wResult = FORTRESS_ERROR_WORLD;
             goto refused;

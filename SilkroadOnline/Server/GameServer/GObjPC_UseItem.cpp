@@ -206,7 +206,7 @@ void GObjPC_OnUseItemReq(CGObjPC* pPC, CMsg* pMsg)
         pPC->StopMove(pPC->GetMoveAngle(), 1);
         GOBJ_POSITION pos;
         DWORD dwWorld = *(const DWORD*)pPC->GetWorldID(&pos);
-        if (GameWorldMgr_IsSiegeWorld(GetSingleton_CGameWorldMgr(), (WORD)dwWorld))
+        if (GetSingleton_CGameWorldMgr()->IsSiegeWorld((WORD)dwWorld))
         {
             SendUseItemError(pPC, pMsg, USE_ITEM_ERR_SIEGE);
             return;

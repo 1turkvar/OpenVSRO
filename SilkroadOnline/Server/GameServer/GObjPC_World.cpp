@@ -169,7 +169,7 @@ void GObjPC_Disconnect(CGObjPC* pPC, int nReason)
         if (byReason == 4)
         {
             CGameWorldMgr* pMgr = GetSingleton_CGameWorldMgr();
-            if (GameWorldMgr_Sub5F6C90(pMgr, WorldLayerOf(pPC)))
+            if (pMgr->Sub5F6C90(WorldLayerOf(pPC)))
                 BattleArenaMgr_Sub669C20(GetSingleton_CBattleArenaManager(), 4, pPC);
         }
 
@@ -178,8 +178,7 @@ void GObjPC_Disconnect(CGObjPC* pPC, int nReason)
 
         if (pPC->GetLifeState() == 2)
         {
-            if (GameWorldMgr_CanReturnTo(GetSingleton_CGameWorldMgr(),
-                                         pPC->m_WorldContext.m_wWorldID) == 1 &&
+            if (GetSingleton_CGameWorldMgr()->CanReturnTo(pPC->m_WorldContext.m_wWorldID) == 1 &&
                 pPC->m_WorldContext.m_wLayerID == 1)
             {
                 float afPos[3] = { 0.0f, 0.0f, 0.0f };
@@ -193,8 +192,7 @@ void GObjPC_Disconnect(CGObjPC* pPC, int nReason)
         }
         else if (byReason == 4)
         {
-            if (GameWorldMgr_CanReturnTo(GetSingleton_CGameWorldMgr(),
-                                         pPC->m_WorldContext.m_wWorldID) == 1 &&
+            if (GetSingleton_CGameWorldMgr()->CanReturnTo(pPC->m_WorldContext.m_wWorldID) == 1 &&
                 pPC->m_WorldContext.m_wLayerID == 1)
             {
                 CInstancePC* pRec = PCRecord(pPC->m_pRecord);
@@ -276,7 +274,7 @@ void GObjChar_ReturnToTown(CGObjChar* pChar, int nZero)
         pPC->m_AbnormalStatus.ClearAll();
         pPC->SetLifeState(1, 0xFF, 0.0f);
         pPC->SetMotionState(0, 0xFF, 0.0f);
-        float fTime = GameWorldMgr_5F88F0(GetSingleton_CGameWorldMgr(), WorldLayerOf(pPC))
+        float fTime = GetSingleton_CGameWorldMgr()->IsSiegeWorld(WorldLayerOf(pPC))
                       ? 11.0f : 6.0f;
         pPC->SetBodyMode(2, 0, fTime, 0);
         pPC->Recover(1, 0, 8);
@@ -290,7 +288,7 @@ void GObjChar_ReturnToTown(CGObjChar* pChar, int nZero)
         return;
     if (!MapFindValue(GameReferenceData_GetRegionMap(GetSingleton_CGameReferenceData()), wRegion))
         return;
-    if (!GameWorldMgr_CanReturnTo(GetSingleton_CGameWorldMgr(), (WORD)dwWorld))
+    if (!GetSingleton_CGameWorldMgr()->CanReturnTo((WORD)dwWorld))
         return;
     DWORD dwWorldLayer;
     WORD wWorld = (WORD)dwWorld;
@@ -367,11 +365,11 @@ void GObjPC_GetReturnPoint(CGObjPC* pPC, WORD* pwRegion, float* pPos, DWORD* pdw
 {
     WORD* pwWorld = (WORD*)pdwWorld;
     if (SiegeFortressMgr_IsSiegeRunning(GetSingleton_CSiegeFortressMgr()) == 1 &&
-        GameWorldMgr_5F88F0(GetSingleton_CGameWorldMgr(), WorldLayerOf(pPC)) == 1)
+        GetSingleton_CGameWorldMgr()->IsSiegeWorld(WorldLayerOf(pPC)) == 1)
     {
         CGameWorldMgr* pMgr = GetSingleton_CGameWorldMgr();
         GOBJ_POSITION pos;
-        CGameWorld* pWorld = GameWorldMgr_FindWorld(pMgr, pPC->GetWorldID(&pos)->wGameWorldID);
+        CGameWorld* pWorld = pMgr->FindWorld(pPC->GetWorldID(&pos)->wGameWorldID);
         if (GameWorld_GetReturnPoint(pWorld, pPC, pwWorld, pwRegion, pPos))
             return;
         CInstancePC* pRec = PCRecord(pPC->m_pRecord);
@@ -410,7 +408,7 @@ void GObjPC_GetReturnPoint(CGObjPC* pPC, WORD* pwRegion, float* pPos, DWORD* pdw
 // point (TelRegion / TelPos / TelWorldID, group 11).
 void CGObjPC::SaveCurPosAsLastTelPosition()
 {
-    if (!GameWorldMgr_CanReturnTo(GetSingleton_CGameWorldMgr(), PCRecord(m_pRecord)->WorldID))
+    if (!GetSingleton_CGameWorldMgr()->CanReturnTo(PCRecord(m_pRecord)->WorldID))
         return;
     CInstancePC* pRec = PCRecord(m_pRecord);
     pRec->SetColumn(&InstancePCData::TelRegion, pRec->LatestRegion);
@@ -425,8 +423,7 @@ void CGObjPC::SaveCurPosAsLastTelPosition()
 // place becomes the death point (DiedRegion / DiedPos / DiedWorldID, group 12).
 void GObjPC_SaveDeathPoint(CGObjPC* pPC)
 {
-    if (GameWorldMgr_CanReturnTo(GetSingleton_CGameWorldMgr(),
-                                 PCRecord(pPC->m_pRecord)->WorldID) != 1)
+    if (GetSingleton_CGameWorldMgr()->CanReturnTo(PCRecord(pPC->m_pRecord)->WorldID) != 1)
         return;
     CInstancePC* pRec = PCRecord(pPC->m_pRecord);
     pRec->SetColumn(&InstancePCData::DiedRegion, pRec->LatestRegion);
@@ -485,7 +482,7 @@ int CGObjPC::MoveTo(DWORD* pdwWorldRegion, WORD wRegionID, float x, float y, flo
     next.m_fY = y;
     next.m_wRegionID = wRegionID;
     next.m_fZ = z;
-    if (GameWorldMgr_CanReturnTo(GetSingleton_CGameWorldMgr(), *(WORD*)pdwWorldRegion) == 1)
+    if (GetSingleton_CGameWorldMgr()->CanReturnTo(*(WORD*)pdwWorldRegion) == 1)
     {
         // The position is passed as the address of the argument x (x, y, z follow it).
         float afPos[3] = { x, y, z };

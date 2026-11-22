@@ -417,8 +417,7 @@ void GameWorldContextEX::AddInstanceData(std::list<CCharInstanceGameWorldData*>*
          it != pList->end(); ++it)
     {
         CCharInstanceGameWorldData* pData = *it;
-        GetSingleton_CGameWorldMgr();
-        if (GameWorldMgr_IsInstanceDataOpen(pData) && pData->IsActivated == 1)
+        if (GetSingleton_CGameWorldMgr()->IsInstanceDataOpen(pData) && pData->IsActivated == 1)
             m_pActiveData = pData;
         m_vecInstanceData.push_back(pData);
     }
@@ -715,7 +714,7 @@ BOOL CGObj::EnterWorld(DWORD dwWorldRegion, GOBJ_PLACE place, GOBJ_PLACE place2,
         BSAssertFail();
     CGameWorldMgr* pMgr = GetSingleton_CGameWorldMgr();
     *(DWORD*)&m_WorldContext.m_wWorldID = dwWorldRegion;
-    m_WorldContext.m_pGameWorld = GameWorldMgr_FindWorld(pMgr, wWorldID);
+    m_WorldContext.m_pGameWorld = pMgr->FindWorld(wWorldID);
     if (!m_WorldContext.m_pGameWorld)
     {
         LogPrintf(0x2000001, "CGObj::EnterWorld Failed!!! at GetWorld() GAMEWORLDID[%d,%d]",
@@ -766,7 +765,7 @@ BOOL CGObj::EnterWorld(DWORD dwWorldRegion, GOBJ_PLACE place, GOBJ_PLACE place2,
         m_EventHandlers.Fire(2, 3, &arg);
     }
     BYTE byResult =
-        GameWorldMgr_EnterInstanceWorld(GetSingleton_CGameWorldMgr(), dwWorldRegion, this);
+        GetSingleton_CGameWorldMgr()->EnterInstanceWorld(dwWorldRegion, this);
     if (byResult == 1)
         return TRUE;
     BSAssertFail();
@@ -931,7 +930,7 @@ void CGObj::SetRegionLink(void* pLink, DWORD dwArg2)
 // CGObj::vf183 (0x485B80)
 WORD CGObj::LeaveWorldReq()
 {
-    return GameWorldMgr_LeaveWorld(GetSingleton_CGameWorldMgr(), this);
+    return GetSingleton_CGameWorldMgr()->LeaveWorld(this);
 }
 
 // CGObj::vf150 (0x4850D0)

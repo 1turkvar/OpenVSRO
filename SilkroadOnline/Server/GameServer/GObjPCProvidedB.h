@@ -99,7 +99,7 @@ class CGameWorld;
 float GameWorld_Slot28(CGameWorld* pWorld);
 // sub_5F88C0 (manager in ecx; world / layer, player pushed; CGObjPC::vf391): the player entered a
 // siege world.
-void GameWorldMgr_Sub5F88C0(CGameWorldMgr* pMgr, DWORD dwWorldLayer, CGObjPC* pPC);
+// CGameWorldMgr::Sub5F88C0: GameWorldMgr.h.
 
 // ---------------------------------------------------------------------------------------------
 // Provided by GS90 / GS9x (the member blocks of CGObjPC)

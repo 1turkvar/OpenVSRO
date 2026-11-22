@@ -50,7 +50,7 @@ BOOL CGame::EnterWorld(LobbyEntry* pEntry)
     DWORD dwWorldRegion;
     GOBJ_POSITION pos;
     CGameWorldMgr* pWorldMgr = GetSingleton_CGameWorldMgr();
-    if (GameWorldMgr_CanReturnTo(pWorldMgr, GObjPC_GetPosition(pPC, &pos)->wGameWorldID))
+    if (pWorldMgr->CanReturnTo(GObjPC_GetPosition(pPC, &pos)->wGameWorldID))
     {
         // The world of the player's data (+0x34, WORD +0xEC), sub-ID 1.
         WORD wWorldID = *(WORD*)(*(BYTE**)((BYTE*)pPC + 0x34) + 0xEC);
@@ -134,8 +134,7 @@ int CGame::OnPCDisconnected(CGObjPC* pPC)
     // The player must have left the lobby.
     if (GetSingleton_CLobby()->Find(dwJID))
         BSAssertFail();
-    GetSingleton_CGameWorldMgr();
-    GameWorldMgr_OnPCLeave(pPC);
+    GetSingleton_CGameWorldMgr()->OnPCLeave(pPC);
 
     MapDetachValue(m_mapPCByCharID, GObjPC_GetCharID(pPC));
     MapDetachValue(m_mapPCByJID, dwJID);

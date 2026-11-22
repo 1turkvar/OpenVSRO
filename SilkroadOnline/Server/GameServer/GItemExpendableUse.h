@@ -76,8 +76,7 @@ BOOL GObjPC_RegisterCollectionBookItem(CGObjChar* pPC, const char* pszCodeName);
 void GObjPC_4E4D00(CGObjChar* pPC, int nValue, int nArg);
 // sub_5F7440 (player in ecx, manager in edx): creates the instance world of the parameters and
 // moves the player in; 1 on success, 7 when the world is full.
-WORD GameWorldMgr_CreateInstanceWorld(CGObjChar* pPC, CGameWorldMgr* pMgr, const DWORD* pdwKey,
-                                      sGameWorldCreateParam* pParam);
+// CGameWorldMgr::CreateInstanceWorld: GameWorldMgr.h.
 
 // ---------------------------------------------------------------------------------------------
 // For sub_49F590, sub_4A00C0 and sub_4A0380
@@ -103,7 +102,7 @@ void TimedJobMgr_NotifyItemJob(void* pMgr, DWORD dwOp, BYTE bySlot, BYTE byValue
 // Provided by GS76: sub_5F6C90 (manager in ecx, position DWORD pushed): slot 30 (+0x78) of the
 // game world of the position's world ID (asserted FALSE without one); a world the item may not
 // be used in.
-BOOL GameWorldMgr_Sub5F6C90(CGameWorldMgr* pMgr, DWORD dwWorldRegion);
+// CGameWorldMgr::Sub5F6C90: GameWorldMgr.h.
 // Provided by GS76: slot 21 (+0x54) of a game world (CGameWorld: 1; CDataDrivenGameWorld
 // 0x60A230): FALSE with the error code in *pdwResult when the player may not go there.
 BOOL GameWorld_Slot21(CGameWorld* pWorld, CGObjPC* pPC, DWORD* pdwResult);

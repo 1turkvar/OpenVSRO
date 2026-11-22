@@ -390,7 +390,7 @@ void CGObjSiegeStruct::SendState()
     }
     CGameWorldMgr* pWorldMgr = GetSingleton_CGameWorldMgr();
     GOBJ_POSITION pos;
-    GameWorldMgr_SendToWorldLayer(pWorldMgr, *(const DWORD*)GetWorldID(&pos), pMsg);
+    pWorldMgr->SendToWorldLayer(*(const DWORD*)GetWorldID(&pos), pMsg);
 }
 
 // ---------------------------------------------------------------------------------------------

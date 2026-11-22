@@ -397,8 +397,8 @@ void Manager_D6A998_OnTrsFailed(CManager_D6A998* pMgr, transaction* pJob, WORD w
 void Manager_D6A998_OnJobResult(CManager_D6A998* pMgr, trs_sm_messengerjob* pJob, CMsg* pMsg);
 
 // sub_5F8510 (job in esi)
-void GameWorldMgr_OnTrsFailed(CGameWorldMgr* pMgr, transaction* pJob);
+// CGameWorldMgr::OnTrsFailed: GameWorldMgr.h.
 // sub_5F8550 (job in esi; manager, answer pushed)
-void GameWorldMgr_OnWaitResponse(CGameWorldMgr* pMgr, trs_wait_response* pJob, BYTE byAnswer);
+// CGameWorldMgr::OnWaitResponse: GameWorldMgr.h.
 // sub_5F83B0 (job in ecx, packet pushed)
-void GameWorldMgr_OnJobResult(CGameWorldMgr* pMgr, trs_sm_gameworldjob* pJob, CMsg* pMsg);
+// CGameWorldMgr::OnJobResult: GameWorldMgr.h.

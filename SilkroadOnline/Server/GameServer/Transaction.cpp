@@ -239,7 +239,7 @@ void trs_wait_response::OnSuccess(CMsg* pMsg)
             GuildManager_OnTrsFailed(GetSingleton_CGuildManager(), this, 3);
             break;
         case 7:
-            GameWorldMgr_OnTrsFailed(GetSingleton_CGameWorldMgr(), this);
+            GetSingleton_CGameWorldMgr()->OnTrsFailed(this);
             break;
         case 9:
             TrainingCampManager_OnTrsFailed(GetSingleton_CTrainingCampManager(), this, 3);
@@ -311,7 +311,7 @@ void trs_wait_response::OnSuccess(CMsg* pMsg)
         GuildManager_OnWaitResponse(GetSingleton_CGuildManager(), this, byAnswer);
         break;
     case 7:
-        GameWorldMgr_OnWaitResponse(GetSingleton_CGameWorldMgr(), this, byAnswer);
+        GetSingleton_CGameWorldMgr()->OnWaitResponse(this, byAnswer);
         break;
     case 9:
         TrainingCampManager_OnWaitResponse(GetSingleton_CTrainingCampManager(), this, byAnswer);
@@ -1010,17 +1010,17 @@ trs_sm_gameworldjob::~trs_sm_gameworldjob()
 
 void trs_sm_gameworldjob::OnTimeout()
 {
-    GameWorldMgr_OnTrsFailed(GetSingleton_CGameWorldMgr(), this);
+    GetSingleton_CGameWorldMgr()->OnTrsFailed(this);
 }
 
 void trs_sm_gameworldjob::OnFailure(WORD /*wError*/)
 {
-    GameWorldMgr_OnTrsFailed(GetSingleton_CGameWorldMgr(), this);
+    GetSingleton_CGameWorldMgr()->OnTrsFailed(this);
 }
 
 void trs_sm_gameworldjob::OnSuccess(CMsg* pMsg)
 {
-    GameWorldMgr_OnJobResult(GetSingleton_CGameWorldMgr(), this, pMsg);
+    GetSingleton_CGameWorldMgr()->OnJobResult(this, pMsg);
 }
 
 int trs_sm_gameworldjob::Request()

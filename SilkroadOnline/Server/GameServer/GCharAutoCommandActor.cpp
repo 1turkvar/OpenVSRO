@@ -1183,7 +1183,7 @@ BOOL CGCharAutoCommandActor::HandleSkill(sAutoCommand* pCmd, WORD* pwError)
         {
             GOBJ_POSITION pos;
             DWORD dwWorldLayer = *(DWORD*)m_pOwner->GetWorldID(&pos);
-            if (GameWorldMgr_5F88F0(GetSingleton_CGameWorldMgr(), dwWorldLayer) == 1)
+            if (GetSingleton_CGameWorldMgr()->IsSiegeWorld(dwWorldLayer) == 1)
                 ScaleWeaponRange(pCmd);
         }
         AutoCommand_SetState(pCmd, AUTO_CMD_STATE_APPROACH);

@@ -271,8 +271,7 @@ void CGObjPC::StorageOperation(DWORD dwArg1)
         {
             GOBJ_POSITION pos;
             GOBJ_POSITION* pPos = GetWorldID(&pos);
-            CGameWorld* pWorld = GameWorldMgr_FindWorld(GetSingleton_CGameWorldMgr(),
-                                                        pPos->wGameWorldID);
+            CGameWorld* pWorld = GetSingleton_CGameWorldMgr()->FindWorld(pPos->wGameWorldID);
             if (pWorld && !GameWorld_CheckEquipItem(pWorld, pItem))
                 wResult = STORAGE_ERR_DENIED;
         }

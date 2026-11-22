@@ -9835,9 +9835,9 @@ SR_GameServer	0x5e74b0	sub_5E74B0	CVoteResult::CVoteResult
 SR_GameServer	0x5e79c0	sub_5E79C0	Vote_WriteCandidates
 SR_GameServer	0x5e7c80	sub_5E7C80	Vote_IsCandidate
 SR_GameServer	0x5ecfb0	sub_5ECFB0	Wicket_IsOnThisServer
-SR_GameServer	0x5f6bf0	sub_5F6BF0	GameWorldMgr_FindByCodeName
-SR_GameServer	0x5f6c40	sub_5F6C40	GameWorldMgr_HasWorld48
-SR_GameServer	0x5f8f90	sub_5F8F90	GameWorldMgr_Sub5F8F90
+SR_GameServer	0x5f6bf0	sub_5F6BF0	CGameWorldMgr::FindByCodeName
+SR_GameServer	0x5f6c40	sub_5F6C40	CGameWorldMgr::HasWorld48
+SR_GameServer	0x5f8f90	sub_5F8F90	CGameWorldMgr::Sub5F8F90
 SR_GameServer	0x6049b0	sub_6049B0	CWorldContextController::CWorldContextController
 SR_GameServer	0x60bc00	sub_60BC00	Caravan_Alloc
 SR_GameServer	0x60ea70	CEventDaemon_Action::vf02	CEventDaemon_Action::Reset
@@ -9981,9 +9981,9 @@ SR_GameServer	0x59eb30	sub_59EB30	CGCharSkillBlock::ResetDefaultSkills
 SR_GameServer	0x59ec50	sub_59EC50	CGCharSkillBlock::Add280
 SR_GameServer	0x59e220	sub_59E220	CGCharSkillBlock::AddAction
 SR_GameServer	0x5aa0c0	sub_5AA0C0	SkillTargetBlock_Delete
-SR_GameServer	0x5f6b80	sub_5F6B80	GameWorldMgr_FindWorld
-SR_GameServer	0x5f6c90	sub_5F6C90	GameWorldMgr_Sub5F6C90
-SR_GameServer	0x5f7390	sub_5F7390	GameWorldMgr_Update
+SR_GameServer	0x5f6b80	sub_5F6B80	CGameWorldMgr::FindWorld
+SR_GameServer	0x5f6c90	sub_5F6C90	CGameWorldMgr::Sub5F6C90
+SR_GameServer	0x5f7390	sub_5F7390	CGameWorldMgr::Update
 SR_GameServer	0x593540	EngageSkill	EngageSkill
 SR_GameServer	0x596960	sub_596960	SkillAction_AddParamStatus
 SR_GameServer	0x599840	sub_599840	SKILL_STATUS_RESIST::Update
@@ -10015,7 +10015,7 @@ SR_GameServer	0x6514a0	CTJ_SkillKeeper::vf01	CTJ_SkillKeeper::BuildSaveQuery
 SR_GameServer	0x5990f0	sub_5990F0	GameReferenceData_FindAA4Record
 SR_GameServer	0x587430	sub_587430	Skill::sDamageReturnData::operator=
 SR_GameServer	0x593800	sub_593800	SkillAttack_ApplyHitResult
-SR_GameServer	0x5f6eb0	sub_5F6EB0	GameWorldMgr_SpawnMonster
+SR_GameServer	0x5f6eb0	sub_5F6EB0	CGameWorldMgr::SpawnMonster
 SR_GameServer	0x58d8f0	CheckSkillPreEngageCondition_2	CheckSkillPreEngageCondition_2
 SR_GameServer	0x593f50	sub_593F50	SkillEngage_ApplyEffects
 SR_GameServer	0x596e50	sub_596E50	SkillEngage_SummonMonsters
@@ -10029,7 +10029,7 @@ SR_GameServer	0x59f410	sub_59F410	CGCharSkillBlock::CheckSkillWithdraw
 SR_GameServer	0x59f610	sub_59F610	CGCharSkillBlock::CheckMasteryWithdraw
 SR_GameServer	0x59f8b0	sub_59F8B0	CGCharSkillBlock::WithdrawSkill
 SR_GameServer	0x59fd60	sub_59FD60	CGCharSkillBlock::WithdrawMastery
-SR_GameServer	0x5f8a20	sub_5F8A20	GameWorldMgr_GetSiegeWorldSlot45
+SR_GameServer	0x5f8a20	sub_5F8A20	CGameWorldMgr::GetSiegeWorldSlot45
 SR_GameServer	0x61d300	sub_61D300	SiegeFortress_IsAllianceGuild
 SR_GameServer	0x61d350	sub_61D350	SiegeFortress_CheckGuildMember
 SR_GameServer	0x61d980	sub_61D980	SiegeFortress_WriteHasOpenRequest

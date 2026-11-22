@@ -483,7 +483,7 @@ DWORD GObjPC_GetAbnormalPvPValue(CGObjChar* pCaster, CGObjChar* pOwner)
             BSAssertFail();
         GOBJ_POSITION pos;
         CGameWorldMgr* pWorldMgr = g_pGameWorldMgr;
-        if (GameWorldMgr_5F88F0(pWorldMgr, *(DWORD*)pOwner->GetWorldID(&pos)) == 1)
+        if (pWorldMgr->IsSiegeWorld(*(DWORD*)pOwner->GetWorldID(&pos)) == 1)
             return 6;
     }
     if (!g_pFlagWorldManager)

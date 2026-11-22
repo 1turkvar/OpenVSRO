@@ -28,7 +28,7 @@ BOOL IsSavedWorld(CGObjPC* pPC)
 {
     if (!g_pGameWorldMgr)
         BSAssertFail();
-    return GameWorldMgr_CanReturnTo(g_pGameWorldMgr, pPC->m_WorldContext.m_wWorldID) == 1 &&
+    return g_pGameWorldMgr->CanReturnTo(pPC->m_WorldContext.m_wWorldID) == 1 &&
            pPC->m_WorldContext.m_wLayerID == 1;
 }
 

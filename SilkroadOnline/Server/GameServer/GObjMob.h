@@ -274,7 +274,7 @@ void EventDaemon_EndSpawn(CGEventDaemon* pDaemon);
 // GS77: NoOp_8 (0x5F9910; manager in ecx, world ID in ax): slot 52 (+0xD0) of the game world
 // (0 without one).
 class CGameWorldMgr;
-int GameWorldMgr_Sub5F9910(CGameWorldMgr* pMgr, WORD wWorldID);
+// CGameWorldMgr::Sub5F9910: GameWorldMgr.h.
 // GS120 .. (reference data): sub_7245C0 (reference object in eax; drop tables +0x268, the item
 // table, the rarity, the list, the ratio pushed): the item records the monster drops.
 class CGameReferenceData;

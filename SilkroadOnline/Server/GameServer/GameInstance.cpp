@@ -191,7 +191,7 @@ void GameMsg_3C92_ChinsTombGate(CMsg* pMsg)
         LogPrintf(0, "Chin's tomb gate is now closed!!");
     }
     // BUG(GS-061): the notice is never released.
-    GameWorldMgr_Broadcast(GetSingleton_CGameWorldMgr(), pOut);
+    GetSingleton_CGameWorldMgr()->Broadcast(pOut);
 }
 
 // sub_4190C0 (0x34BB, packet in edi): {string code name, WORD region, float x, y, z}: a monster
@@ -199,8 +199,8 @@ void GameMsg_3C92_ChinsTombGate(CMsg* pMsg)
 // default instance world (1 / 1).
 void GameMsg_34BB_SpawnMonster(CMsg* pMsg)
 {
-    CGameWorld* pTemplate = GameWorldMgr_FindByCodeName(std::string("INS_DEFAULT"),
-                                                        GetSingleton_CGameWorldMgr());
+    CGameWorld* pTemplate =
+        GetSingleton_CGameWorldMgr()->FindByCodeName(std::string("INS_DEFAULT"));
     if (!pTemplate)
         return;
     std::string strCodeName;
@@ -241,8 +241,8 @@ void GameMsg_34BB_SpawnMonster(CMsg* pMsg)
         if (!place.dw00)
             return;
     }
-    GameWorldMgr_SpawnMonster(&place, GetSingleton_CGameWorldMgr(), dwWorldRegion, 0, pRefObj, 0,
-                              0, 0.0f, 60.0f, 3, 0, 0, 0.0f, 1);
+    GetSingleton_CGameWorldMgr()->SpawnMonster(&place, dwWorldRegion, 0, pRefObj, 0,
+                                               0, 0.0f, 60.0f, 3, 0, 0, 0.0f, 1);
 }
 
 // sub_41A9C0 (0xBCE6): {BYTE 2: WORD world, WORD instance, WORD target world, WORD target
@@ -252,8 +252,8 @@ void GameMsg_BCE6_TempleTeleport(CMsg* pMsg)
 {
     BYTE byType = 0;
     pMsg->Read(byType);
-    CGameWorld* pTemplate = GameWorldMgr_FindByCodeName(std::string("INS_TEMPLE_DEFAULT"),
-                                                        GetSingleton_CGameWorldMgr());
+    CGameWorld* pTemplate =
+        GetSingleton_CGameWorldMgr()->FindByCodeName(std::string("INS_TEMPLE_DEFAULT"));
     if (!pTemplate)
         return;
     const BYTE* pTemplateRef = GameWorld_GetRef(pTemplate);
@@ -312,7 +312,7 @@ void GameMsg_BCE6_TempleTeleport(CMsg* pMsg)
         aTarget[1].dw08 = GameWorld_MakeKey(wTemplateWorld, 1);
         aGate[1].info.vecPoint.push_back(aTarget[1]);
 
-        CGameWorld* pWorld = GameWorldMgr_FindWorld(GetSingleton_CGameWorldMgr(), wWorldID);
+        CGameWorld* pWorld = GetSingleton_CGameWorldMgr()->FindWorld(wWorldID);
         if (!pWorld)
         {
             BSAssertFail();
@@ -332,10 +332,8 @@ void GameMsg_BCE6_TempleTeleport(CMsg* pMsg)
         }
         if (GameWorldInstance_GetObj(pTarget))
         {
-            GetSingleton_CGameWorldMgr();
-            GameWorldMgr_CreateTeleport("INS_TEMPLE_SETH_TELEPORT", &aGate[0]);
-            GetSingleton_CGameWorldMgr();
-            GameWorldMgr_CreateTeleport("INS_TEMPLE_TELEPORT", &aGate[1]);
+            GetSingleton_CGameWorldMgr()->CreateTeleport("INS_TEMPLE_SETH_TELEPORT", &aGate[0]);
+            GetSingleton_CGameWorldMgr()->CreateTeleport("INS_TEMPLE_TELEPORT", &aGate[1]);
             GameWorldInstanceObj_Slot47(GameWorldInstance_GetObj(pTarget), &dwTargetKey);
         }
     }
@@ -352,9 +350,8 @@ void GameMsg_BCE6_TempleTeleport(CMsg* pMsg)
         {
             pMsg->m_wReadPos = pMsg->m_wWritePos;
             DWORD dwResult = byResult;
-            GetSingleton_CGameWorldMgr();
             WORD wError;
-            GameWorldMgr_ToErrorCode(&wError, &dwResult);
+            GetSingleton_CGameWorldMgr()->ToErrorCode(&wError, &dwResult);
             GObjPC_SendError(pPC, 0xB05A, wError);
         }
         GObjPC_OnTeleportRequest(pPC, pMsg);

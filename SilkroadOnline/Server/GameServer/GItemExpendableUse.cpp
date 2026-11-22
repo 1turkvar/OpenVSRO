@@ -450,10 +450,10 @@ WORD GItemExpendable_UseReturnScroll(CMsg* pMsg, CGObjPC* pPC, int nParam0, int 
 {
     GOBJ_POSITION pos;
     CGameWorldMgr* pMgr = GetSingleton_CGameWorldMgr();
-    if (!GameWorldMgr_CanReturnTo(pMgr, GObjPC_GetPosition(pPC, &pos)->wGameWorldID))
+    if (!pMgr->CanReturnTo(GObjPC_GetPosition(pPC, &pos)->wGameWorldID))
         return 6389;
     pMgr = GetSingleton_CGameWorldMgr();
-    if (GameWorldMgr_Sub5F6C90(pMgr, *(const DWORD*)GObjPC_GetPosition(pPC, &pos)))
+    if (pMgr->Sub5F6C90(*(const DWORD*)GObjPC_GetPosition(pPC, &pos)))
         return 6266;
     if (GObjPC_QB_IsBlocked(pPC, 0x20000))
         return 6239;
@@ -502,11 +502,11 @@ WORD GItemExpendable_UseReturnScroll(CMsg* pMsg, CGObjPC* pPC, int nParam0, int 
     }
 
     // BUG(GS-472): the game world of the target is not checked for NULL before its slot 21.
-    CGameWorld* pWorld = GameWorldMgr_FindWorld(GetSingleton_CGameWorldMgr(), wWorldID);
+    CGameWorld* pWorld = GetSingleton_CGameWorldMgr()->FindWorld(wWorldID);
     DWORD dwResult = 0;
     if (!GameWorld_Slot21(pWorld, pPC, &dwResult))
         return (WORD)dwResult;
-    if (GameWorldMgr_IsSiegeWorld(GetSingleton_CGameWorldMgr(), wWorldID) == 1)
+    if (GetSingleton_CGameWorldMgr()->IsSiegeWorld(wWorldID) == 1)
     {
         if (GObj_Cast(pPC)->GetJobState() != 4)
             return 6377;
@@ -535,11 +535,11 @@ WORD GItemExpendable_UseResurrectScroll(CGObjPC* pPC, int nParam0, int nParam1,
     if (SiegeFortressMgr_IsSiegeRunning(GetSingleton_CSiegeFortressMgr()) == 1)
     {
         WORD wWorldID = GObjPC_GetPosition(pPC, &pos)->wGameWorldID;
-        if (GameWorldMgr_IsSiegeWorld(GetSingleton_CGameWorldMgr(), wWorldID) == 1)
+        if (GetSingleton_CGameWorldMgr()->IsSiegeWorld(wWorldID) == 1)
             return 6379;
     }
     CGameWorldMgr* pMgr = GetSingleton_CGameWorldMgr();
-    if (GameWorldMgr_Sub5F6C90(pMgr, *(const DWORD*)GObjPC_GetPosition(pPC, &pos)))
+    if (pMgr->Sub5F6C90(*(const DWORD*)GObjPC_GetPosition(pPC, &pos)))
         return 6266;
 
     BYTE byState = (BYTE)((nParam1 == 0) + 1);
@@ -713,8 +713,8 @@ void __stdcall GItemExpendable_EnterInstanceWorld(CGItem* pItem, CGObjChar* pPC,
     param.m_dwEmptyRemainTime = *(const DWORD*)(pWorld + 0x30);
     param.m_b24 = 0;
     DWORD dwKey = GameWorld_MakeKey(*(const DWORD*)pWorld, 1);
-    WORD wResult = GameWorldMgr_CreateInstanceWorld(pPC, GetSingleton_CGameWorldMgr(), &dwKey,
-                                                    &param);
+    WORD wResult = GetSingleton_CGameWorldMgr()->CreateInstanceWorld(pPC, &dwKey,
+                                                                     &param);
     if (wResult == 1)
     {
         *pwResult = 1;

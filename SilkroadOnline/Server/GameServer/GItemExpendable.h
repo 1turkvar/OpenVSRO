@@ -278,7 +278,7 @@ BOOL GObjPC_StartSummonDelay(CGObjPC* pPC);
 // sub_59F020 (ecx and the second argument: the object +0xC20 of the player; GS63): ends the
 // skill state of the block +0xA30.
 void GObjPC_Sub59F020(void* pObj, BYTE* pBlock, void* pObj2);
-// sub_5F6C90 GameWorldMgr_Sub5F6C90: GItemExpendableUse.h.
+// sub_5F6C90: CGameWorldMgr::Sub5F6C90 (GameWorldMgr.h).
 
 // sub_62A520 (fortress in eax): the reference row of the fortress.
 const RefSiegeFortress* SiegeFortress_GetRef(CSiegeFortress* pFortress);

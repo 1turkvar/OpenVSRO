@@ -263,7 +263,7 @@ BYTE __stdcall GObjPC_GetRelationMask(CGObjPC* pPC, DWORD* pdwLast)
     }
     CGameWorldMgr* pWorldMgr = GetSingleton_CGameWorldMgr();
     GOBJ_POSITION pos;
-    if (GameWorldMgr_5F88F0(pWorldMgr, *(const DWORD*)pPC->GetWorldID(&pos)) && pGuild &&
+    if (pWorldMgr->IsSiegeWorld(*(const DWORD*)pPC->GetWorldID(&pos)) && pGuild &&
         Guild_Sub5C5760(pGuild))
     {
         byMask |= 1;

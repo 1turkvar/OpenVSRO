@@ -19,6 +19,7 @@
 #include "GameServer/GameNet.h"                 // GameMsg_Alloc
 #include "GameServer/GameServerExtern.h"
 #include "GameServer/GameWorldExtern.h"
+#include "GameServer/GameWorldMgr.h"
 #include "GameServer/GObj.h"
 #include "GameServer/GObjPC_TailHelpers.h"      // Msg_WriteWordByteByte
 #include "GameServer/MapFind.h"
@@ -45,13 +46,8 @@ void GameWorld_SetWorldMap(CGameWorld* pWorld, CWorldMap* pMap);
 namespace
 {
 
-// The game worlds of the manager (the map +4, by ID).
-typedef std::map<DWORD, CGameWorld*> GameWorldMap;
-
-inline GameWorldMap& GameWorldMgr_GetWorlds(CGameWorldMgr* pMgr)
-{
-    return *(GameWorldMap*)((BYTE*)pMgr + 4);
-}
+// The game worlds of the manager (the map +4, by ID; CGameWorldMgr::GetWorlds).
+typedef CGameWorldMgr::WorldMap GameWorldMap;
 
 // The regions of a game world (the object +8 of the world, its map +0xC): the CWorldMap.
 inline RegionMap* GameWorld_GetRegionMap(CGameWorld* pWorld)
@@ -167,7 +163,7 @@ void CMap::Clear()
     {
         CWorldMap* pMap = it->second;
         WORD wWorldID = WorldMap_GetWorldID(pMap);
-        CGameWorld* pWorld = GameWorldMgr_FindWorld(GetSingleton_CGameWorldMgr(), wWorldID);
+        CGameWorld* pWorld = GetSingleton_CGameWorldMgr()->FindWorld(wWorldID);
         if (pWorld)
             GameWorld_SetWorldMap(pWorld, NULL);
         else
@@ -186,7 +182,7 @@ BOOL CMap::Initialize(const char* pszPath)
     if (!GameObjIDAllocator_Load(g_pCC387C, 0, pszPath, 1, 0) || !CreateWorldMaps())
         return 0;
     GameObjIDAllocator_Slot3(g_pCC387C);
-    if (!GameWorldMgr_FindWorld(GetSingleton_CGameWorldMgr(), 1))
+    if (!GetSingleton_CGameWorldMgr()->FindWorld(1))
         BSAssertFail();
     CWorldMap* pWorld1 = FindWorldMap(1);
     if (!pWorld1)
@@ -235,7 +231,7 @@ BOOL CMap::CreateWorldMaps()
         BSAssertFail();
         pMgr = g_pGameWorldMgr;
     }
-    GameWorldMap& worlds = GameWorldMgr_GetWorlds(pMgr);
+    GameWorldMap& worlds = pMgr->GetWorlds();
     WORD wCount = (WORD)worlds.size();
     GameWorldMap::iterator it = worlds.begin();
     if (wCount < 2)
@@ -304,7 +300,7 @@ void CMap::OnShardMsg(CMsg* pMsg)
 
 void CMap::OnTimeChanged(BOOL bForced)
 {
-    CGameWorld* pWorld = GameWorldMgr_FindWorld(GetSingleton_CGameWorldMgr(), 1);
+    CGameWorld* pWorld = GetSingleton_CGameWorldMgr()->FindWorld(1);
     if (!*(void**)((BYTE*)pWorld + 8))
         BSAssertFail();
     RegionMap* pRegions = GameWorld_GetRegionMap(pWorld);
@@ -364,12 +360,12 @@ BOOL Region_IsState4ZeroOrOne(const CRegion* pRegion)
 
 int Map_SetGameServerOnline(WORD wBodyID, BOOL bOnline)
 {
-    if (!GameWorldMgr_FindWorld(GetSingleton_CGameWorldMgr(), 1))
+    if (!GetSingleton_CGameWorldMgr()->FindWorld(1))
         BSAssertFail();
-    CGameWorld* pWorld = GameWorldMgr_FindWorld(GetSingleton_CGameWorldMgr(), 1);
+    CGameWorld* pWorld = GetSingleton_CGameWorldMgr()->FindWorld(1);
     if (!pWorld)
         return 0;
-    pWorld = GameWorldMgr_FindWorld(GetSingleton_CGameWorldMgr(), 1);
+    pWorld = GetSingleton_CGameWorldMgr()->FindWorld(1);
     if (!*(void**)((BYTE*)pWorld + 8))
         BSAssertFail();
     RegionMap* pRegions = GameWorld_GetRegionMap(pWorld);
@@ -388,8 +384,7 @@ int Map_SetGameServerOnline(WORD wBodyID, BOOL bOnline)
 
 void* Map_FindRegion(DWORD* pdwWorldLayer, WORD wRegionID)
 {
-    CGameWorld* pWorld = GameWorldMgr_FindWorld(GetSingleton_CGameWorldMgr(),
-                                                *(WORD*)pdwWorldLayer);
+    CGameWorld* pWorld = GetSingleton_CGameWorldMgr()->FindWorld(*(WORD*)pdwWorldLayer);
     if (!pWorld)
         BSAssertFail();
     void* pRegions = *(void**)((BYTE*)pWorld + 8);
@@ -400,8 +395,7 @@ void* Map_FindRegion(DWORD* pdwWorldLayer, WORD wRegionID)
 
 void Map_FitPlace(GOBJ_PLACE* pPlace2, DWORD* pdwWorldRegion, int nOne, GOBJ_PLACE place)
 {
-    CGameWorld* pWorld = GameWorldMgr_FindWorld(GetSingleton_CGameWorldMgr(),
-                                                *(WORD*)pdwWorldRegion);
+    CGameWorld* pWorld = GetSingleton_CGameWorldMgr()->FindWorld(*(WORD*)pdwWorldRegion);
     if (!pWorld)
     {
         BSAssertFail();

@@ -88,7 +88,7 @@ int CBattleArenaManager::SendRegistration(DWORD dwJID)
 DWORD CBattleArenaInfo::GetGameWorldID()
 {
     CGameWorldMgr* pMgr = GetSingleton_CGameWorldMgr();
-    CGameWorld* pWorld = GameWorldMgr_FindWorld(pMgr, m_w2C);
+    CGameWorld* pWorld = pMgr->FindWorld(m_w2C);
     if (pWorld)
         return *(DWORD*)((BYTE*)pWorld + 4);
     LogPrintf(0x2000000, "Failed to find GameWorld in Battle Arena %d!!", m_w2C);

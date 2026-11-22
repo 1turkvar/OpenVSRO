@@ -105,7 +105,7 @@ void CGame::OnUnhandledMsg(CMsg* pMsg)
             GameMsg_3C04_Punishment(pMsg);
             break;
         case 0x3C15:
-            GameMsg_5F7B50(GetSingleton_CGameWorldMgr(), pMsg);
+            GetSingleton_CGameWorldMgr()->OnMsg3C15(pMsg);
             break;
         case 0x3C80:
             GameMsg_5E0190(GetSingleton_CTrainingCampManager(), pMsg);
@@ -165,7 +165,7 @@ void CGame::OnUnhandledMsg(CMsg* pMsg)
             break;
         }
         case 0xBC10:
-            GameMsg_5F7730(GetSingleton_CGameWorldMgr(), pMsg);
+            GetSingleton_CGameWorldMgr()->OnMsgBC10(pMsg);
             break;
         case 0xBCDC:
             GameMsg_BCDC_AssociationReputation(pMsg);
@@ -297,7 +297,7 @@ void CGame::OnShardMsg_300C_Notice(CMsg* pMsg)
     default:
         return;
     }
-    GameWorldMgr_Broadcast(GetSingleton_CGameWorldMgr(), pOut);
+    GetSingleton_CGameWorldMgr()->Broadcast(pOut);
     g_pBSNet->ReleaseMsg(pOut);
 }
 
@@ -339,7 +339,7 @@ void CGame::OnShardMsg_7025_Chat(CMsg* pMsg, WORD wOpcode)
             BYTE byOutType = 6;
             pOut->WriteBytes(&byOutType, 1);
             *pOut << strSender << strText;
-            GameWorldMgr_Broadcast(GetSingleton_CGameWorldMgr(), pOut);
+            GetSingleton_CGameWorldMgr()->Broadcast(pOut);
             g_pBSNet->ReleaseMsg(pOut);
         }
         else if (byType == 7)
@@ -351,7 +351,7 @@ void CGame::OnShardMsg_7025_Chat(CMsg* pMsg, WORD wOpcode)
             BYTE byOutType = 7;
             pOut->WriteBytes(&byOutType, 1);
             *pOut << strText.c_str();
-            GameWorldMgr_Broadcast(GetSingleton_CGameWorldMgr(), pOut);
+            GetSingleton_CGameWorldMgr()->Broadcast(pOut);
             g_pBSNet->ReleaseMsg(pOut);
         }
         return;

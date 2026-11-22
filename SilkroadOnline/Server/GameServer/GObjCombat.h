@@ -64,10 +64,10 @@ DWORD FlagWorldManager_GetState(CFlagWorldManager* pMgr);
 BYTE TrijobBlock_Sub60E4D0(void* pBlock);
 // GS77: sub_5F89E0 (manager in esi, the world pushed): a siege world allows the attack of the
 // fortress gate (CGObjPC slot 395, 0x3046 when not).
-BOOL GameWorldMgr_Sub5F89E0(CGameWorldMgr* pMgr, DWORD dwWorld);
+// CGameWorldMgr::Sub5F89E0: GameWorldMgr.h.
 // GS77: sub_5F87E0 (manager in ecx, the world / instance pushed): the open state of an instance
 // world (the Seth temple teleport, sub_52B040).
-BYTE GameWorldMgr_Sub5F87E0(CGameWorldMgr* pMgr, DWORD dwWorldKey);
+// CGameWorldMgr::Sub5F87E0: GameWorldMgr.h.
 // GS80: sub_60E690 (object in eax; the trijob block of the player and the packet pushed): the
 // trijob part of a select answer (sub_52B040).
 struct PC_TRIJOB_BLOCK;

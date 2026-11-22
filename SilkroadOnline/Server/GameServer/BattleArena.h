@@ -60,7 +60,7 @@ public:
     // an index of 3 or more.
     float GetRate(BYTE byIndex);
     // sub_662320 (__stdcall arena; slot 1 of ...Flag / ...Occupy / ...Point, sub_662380): the
-    // DWORD +4 of the game world of the WORD +0x2C (GameWorldMgr_FindWorld); 0 and a log line
+    // DWORD +4 of the game world of the WORD +0x2C (CGameWorldMgr::FindWorld); 0 and a log line
     // without the world.
     DWORD GetGameWorldID();
     // sub_662840 (arena in ecx, victim in ebx, killer in edi; CBattleArenaInfoPoint slots 7 /

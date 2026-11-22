@@ -222,4 +222,4 @@ BOOL GameStructure_Create(DWORD dwOne, const std::string& strCodeName, GOBJ_SPAW
 void GameStructure_Remove(DWORD dwOne, const std::string& strCodeName);
 // sub_5F8D40 (code name in ecx, gate pushed; world manager asserted by the caller): the teleport
 // of the gate.
-void GameWorldMgr_CreateTeleport(const char* pszCodeName, GAME_GATE* pGate);
+// CGameWorldMgr::CreateTeleport: GameWorldMgr.h.

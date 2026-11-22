@@ -443,7 +443,7 @@ int CGObjChar::TakeDamageDefault(int nArg1, int nArg2, int nArg3, int nArg4, int
     {
         RaisePartyEvent(pAttacker, 4);
         if (GetMonsterClass() == 3 &&
-            !GameWorldMgr_CanReturnTo(GetSingleton_CGameWorldMgr(), m_WorldContext.m_wWorldID))
+            !GetSingleton_CGameWorldMgr()->CanReturnTo(m_WorldContext.m_wWorldID))
             RaiseEventToWorldUsers(54, 0, this);
     }
     if (IsPC() && pAttacker && pAttacker->IsPC())
@@ -506,7 +506,7 @@ int CGObjChar::TakeDamageInSiege(int nArg1, int nArg2, int nArg3, int nArg4, int
     GOBJ_POSITION pos;
     CGameWorldMgr* pWorldMgr = GetSingleton_CGameWorldMgr();
     GetWorldID(&pos);
-    DWORD dwFortressID = GameWorldMgr_OnLoginInSiegeWorld(pWorldMgr, (WORD)*(DWORD*)&pos);
+    DWORD dwFortressID = pWorldMgr->OnLoginInSiegeWorld((WORD)*(DWORD*)&pos);
     if (SiegeFortressMgr_IsSiegeRunning(GetSingleton_CSiegeFortressMgr()) && IsPC())
     {
         if (!pAttacker)

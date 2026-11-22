@@ -92,7 +92,7 @@ void GObjPC_OnLogoutReq(CGObjPC* pPC, CMsg* pMsg)
         {
             GOBJ_POSITION pos;
             DWORD dwWorld = *(DWORD*)pPC->GetWorldID(&pos);
-            if (GameWorldMgr_IsSiegeWorld(GetSingleton_CGameWorldMgr(), (WORD)dwWorld) == 1 &&
+            if (GetSingleton_CGameWorldMgr()->IsSiegeWorld((WORD)dwWorld) == 1 &&
                 SiegeFortressMgr_IsSiegeRunning(GetSingleton_CSiegeFortressMgr()))
             {
                 bRefused = TRUE;

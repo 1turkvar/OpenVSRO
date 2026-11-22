@@ -192,7 +192,7 @@ CRegion* CWorldMap::CreateRegion(const RefRegionRow* pRef, int nType)
     WORD wServerIndex = g_wGameServerIndex;
     if (!g_pGameWorldMgr)
         BSAssertFail();
-    if (GameWorldMgr_CanReturnTo(g_pGameWorldMgr, m_wWorldID) == 1 && nType != 1 &&
+    if (g_pGameWorldMgr->CanReturnTo(m_wWorldID) == 1 && nType != 1 &&
         !GameObjIDAllocator_LoadRegion(g_pCC387C, wRegionID, 0))
     {
         LogPrintf(0x2000000, "REGIONMGR failed to load %d(x:%d, z:%d) region", wRegionID,

@@ -17,7 +17,7 @@
 #include "GameServer/GCharAbnormalStatusMgr.h"
 #include "GameServer/GCharAutoCommandActor.h"
 #include "GameServer/GItemExpendable.h"         // GameObjIDAllocator_CanSee, the alliance IDs
-#include "GameServer/GItemExpendableUse.h"      // GameWorldMgr_Sub5F6C90
+#include "GameServer/GItemExpendableUse.h"      // CGameWorldMgr::Sub5F6C90
 #include "GameServer/GObjCombat.h"
 #include "GameServer/GObjCOS.h"                 // GObjPC_GetTrijobValue
 #include "GameServer/GObjCOS_Summoned.h"        // PC_ReleaseCOS
@@ -129,7 +129,7 @@ int CGObjPC::DieDefault()
     CGameWorldMgr* pWorldMgr = GetSingleton_CGameWorldMgr();
     GOBJ_POSITION pos;
     GetWorldID(&pos);
-    if (!GameWorldMgr_Sub5F6C90(pWorldMgr, *(DWORD*)&pos))
+    if (!pWorldMgr->Sub5F6C90(*(DWORD*)&pos))
         GObjPC_SaveDeathPoint(this);                                    // sub_4E0330
     GObjPC_ResetOnDie(this);                                            // sub_4E67B0
     LeaveRideAndTeleport(this);
@@ -369,7 +369,7 @@ int CGObjPC::CheckAttackableInSiege(int nArg1, int nArg2, int nArg3)
     CSiegeFortressMgr* pSiegeMgr = GetSingleton_CSiegeFortressMgr();
     GOBJ_POSITION pos;
     GetWorldID(&pos);
-    DWORD dwFortressID = GameWorldMgr_OnLoginInSiegeWorld(pWorldMgr, (WORD)*(DWORD*)&pos);
+    DWORD dwFortressID = pWorldMgr->OnLoginInSiegeWorld((WORD)*(DWORD*)&pos);
     CSiegeFortress* pFortress = SiegeFortressMgr_FindFortress(pSiegeMgr, dwFortressID);
     if (!pFortress)
         return 0;
@@ -426,7 +426,7 @@ int CGObjPC::CheckAttackableInSiege(int nArg1, int nArg2, int nArg3)
             if (SiegeFortress_GetDword0C(pFortress))
                 return Refuse(pwError, 0x3040);
             GetWorldID(&pos);
-            if (!GameWorldMgr_Sub5F89E0(GetSingleton_CGameWorldMgr(), *(DWORD*)&pos))
+            if (!GetSingleton_CGameWorldMgr()->Sub5F89E0(*(DWORD*)&pos))
                 return Refuse(pwError, 0x3046);
         }
         return 1;

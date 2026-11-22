@@ -182,7 +182,7 @@ int CGObjPC::OnTownGuardCreated()
     {
         CGameWorldMgr* pMgr = GetSingleton_CGameWorldMgr();
         GOBJ_POSITION pos;
-        CGameWorld* pWorld = GameWorldMgr_FindWorld(pMgr, *(const WORD*)GetWorldID(&pos));
+        CGameWorld* pWorld = pMgr->FindWorld(*(const WORD*)GetWorldID(&pos));
         if (pWorld)
         {
             SetBodyMode(2, 0, GameWorld_Slot28(pWorld), 0);
@@ -319,15 +319,14 @@ int CGObjPC::OnTownGuardCreated()
     // The siege fortress notices.
     GObjPC_SendFortressGuildInfo(this);
     GOBJ_POSITION pos;
-    if (GameWorldMgr_5F88F0(GetSingleton_CGameWorldMgr(), *(const DWORD*)GetWorldID(&pos)))
+    if (GetSingleton_CGameWorldMgr()->IsSiegeWorld(*(const DWORD*)GetWorldID(&pos)))
     {
         GOBJ_POSITION pos2;
-        GameWorldMgr_Sub5F88C0(GetSingleton_CGameWorldMgr(), *(const DWORD*)GetWorldID(&pos2),
-                               this);
+        GetSingleton_CGameWorldMgr()->Sub5F88C0(*(const DWORD*)GetWorldID(&pos2),
+                                                this);
         CGameWorldMgr* pMgr = GetSingleton_CGameWorldMgr();
         GOBJ_POSITION pos3;
-        DWORD dwFortress = GameWorldMgr_OnLoginInSiegeWorld(pMgr,
-                                                            *(const WORD*)GetWorldID(&pos3));
+        DWORD dwFortress = pMgr->OnLoginInSiegeWorld(*(const WORD*)GetWorldID(&pos3));
         GObjPC_SendFortressInfoA(this, dwFortress);
         // The manager is asserted; the asm does not pass it (ecx is not set).
         if (SiegeFortressMgr_IsSiegeRunning(GetSingleton_CSiegeFortressMgr()))

@@ -21,7 +21,7 @@
 #include "GameServer/GameServerExtern.h"
 #include "GameServer/GameWorldExtern.h"
 #include "GameServer/GItem.h"
-#include "GameServer/GItemExpendableUse.h"  // GameWorldMgr_CreateInstanceWorld
+#include "GameServer/GItemExpendableUse.h"  // CGameWorldMgr::CreateInstanceWorld
 #include "GameServer/GObjNPCNPC.h"          // SiegeFortressMgr_Sub6353F0 / _Sub635440
 #include "GameServer/GObjPC.h"
 #include "GameServer/GObjPCState.h"         // GObjPC_GetTeleportPoint
@@ -236,10 +236,10 @@ void __stdcall GObjPC_OnTeleportRequest(CGObjPC* pPC, CMsg* pMsg)
             wRegionID = (WORD)dwRegion;
             DWORD dwKey = MAKELONG(wWorldID, 1);
 
-            if (GameWorldMgr_IsSiegeWorld(GetSingleton_CGameWorldMgr(), LOWORD(dwKey)))
+            if (GetSingleton_CGameWorldMgr()->IsSiegeWorld(LOWORD(dwKey)))
             {
                 DWORD dwFortressID =
-                    GameWorldMgr_OnLoginInSiegeWorld(GetSingleton_CGameWorldMgr(), LOWORD(dwKey));
+                    GetSingleton_CGameWorldMgr()->OnLoginInSiegeWorld(LOWORD(dwKey));
                 RefTeleportRow* pTeleport = (RefTeleportRow*)DwordPtrMap_Find(
                     (DwordPtrMap*)((BYTE*)GetSingleton_CGameReferenceData() + 0xB8), dwLinkID);
                 if (!pTeleport || !pTeleport->pAssocRefObj)
@@ -281,7 +281,7 @@ void __stdcall GObjPC_OnTeleportRequest(CGObjPC* pPC, CMsg* pMsg)
                 }
             }
 
-            CGameWorld* pWorld = GameWorldMgr_FindWorld(GetSingleton_CGameWorldMgr(), wWorldID);
+            CGameWorld* pWorld = GetSingleton_CGameWorldMgr()->FindWorld(wWorldID);
             if (!pWorld)
             {
                 SendTeleportError(pPC, pMsg, TELEPORT_ERROR_INVALID);
@@ -318,8 +318,7 @@ void __stdcall GObjPC_OnTeleportRequest(CGObjPC* pPC, CMsg* pMsg)
             }
             if ((WORD)dwEntry != 1)
             {
-                GetSingleton_CGameWorldMgr();
-                GameWorldMgr_ToErrorCode(&wResult, &dwEntry);
+                GetSingleton_CGameWorldMgr()->ToErrorCode(&wResult, &dwEntry);
                 SendTeleportError(pPC, pMsg, wResult);
                 return;
             }
@@ -411,12 +410,11 @@ void __stdcall GObjPC_OnTeleportRequest(CGObjPC* pPC, CMsg* pMsg)
                 GetSingleton_CGameReferenceData(), pNPC->GetRefObjID());
             // BUG(GS-735): the world of the target is not checked for NULL.
             CGameWorld* pWorld =
-                GameWorldMgr_FindWorld(GetSingleton_CGameWorldMgr(), LOWORD(dwKey));
+                GetSingleton_CGameWorldMgr()->FindWorld(LOWORD(dwKey));
             DWORD dwEntry = GameWorld_CheckEnter(pWorld, pPC, HIWORD(dwKey));
             if ((WORD)dwEntry != 1)
             {
-                GetSingleton_CGameWorldMgr();
-                GameWorldMgr_ToErrorCode(&wResult, &dwEntry);
+                GetSingleton_CGameWorldMgr()->ToErrorCode(&wResult, &dwEntry);
                 SendTeleportError(pPC, pMsg, wResult);
                 return;
             }
@@ -480,9 +478,8 @@ void __stdcall GObjPC_OnTeleportRequest(CGObjPC* pPC, CMsg* pMsg)
                             request.Param.m_vecParam.push_back(pPC->GetJID());
                         }
                         // BUG(GS-734): a refused instance world is answered with the error 1.
-                        if (GameWorldMgr_CreateInstanceWorld(pPC, GetSingleton_CGameWorldMgr(),
-                                                             (const DWORD*)&request,
-                                                             &request.Param) != 1)
+                        if (GetSingleton_CGameWorldMgr()->CreateInstanceWorld(
+                                pPC, (const DWORD*)&request, &request.Param) != 1)
                             SendTeleportError(pPC, pMsg, wResult);
                         return;
                     }
@@ -742,9 +739,9 @@ void GObjPC_OnTeleportRelayReq(CGObjPC* pPC, CMsg* pMsg)
                                                 (WORD*)&dwWorld);
                         WORD wWorldID = (WORD)dwWorld;
                         // The siege test of the target world; its result is not used.
-                        GameWorldMgr_IsSiegeWorld(GetSingleton_CGameWorldMgr(), wWorldID);
+                        GetSingleton_CGameWorldMgr()->IsSiegeWorld(wWorldID);
                         CGameWorld* pWorld =
-                            GameWorldMgr_FindWorld(GetSingleton_CGameWorldMgr(), wWorldID);
+                            GetSingleton_CGameWorldMgr()->FindWorld(wWorldID);
                         if (!pWorld)
                         {
                             wResult = TELEPORT_ERROR_INVALID;
@@ -786,8 +783,7 @@ void GObjPC_OnTeleportRelayReq(CGObjPC* pPC, CMsg* pMsg)
                             if (bRelay || (WORD)dwEntry == 1)
                                 break;
                         }
-                        GetSingleton_CGameWorldMgr();
-                        GameWorldMgr_ToErrorCode(&wResult, &dwEntry);
+                        GetSingleton_CGameWorldMgr()->ToErrorCode(&wResult, &dwEntry);
                     }
                     break;
 

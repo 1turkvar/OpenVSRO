@@ -15,7 +15,7 @@ struct PC_BLOCK_22C0;
 // the player (CGObjPC slots 207 .. 210 and GObjPC_RegisterCollectionBookItem).
 
 // The request of an instance world (0x30 bytes): the world and the layer, then the create
-// parameters (GameWorldMgr_CreateInstanceWorld takes the first DWORD as the key and the
+// parameters (CGameWorldMgr::CreateInstanceWorld takes the first DWORD as the key and the
 // parameters). The teleport answer of the player and the quest scripts (CQNO_*::vf103) build it
 // on the stack.
 struct GAMEWORLD_CREATE_REQUEST

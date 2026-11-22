@@ -175,7 +175,7 @@ void GObjPC_OnResurrectReq(CGObjPC* pPC, CMsg* pMsg)
         CGameWorldMgr* pMgr = GetSingleton_CGameWorldMgr();
         GOBJ_POSITION pos;
         WORD wWorldID = pPC->GetWorldID(&pos)->wGameWorldID;
-        if (GameWorldMgr_IsSiegeWorld(pMgr, wWorldID) && (int)pPC->m_dw1CD4 > 165)
+        if (pMgr->IsSiegeWorld(wWorldID) && (int)pPC->m_dw1CD4 > 165)
             return;
     }
     if (*(BYTE*)&pPC->m_dw1CB4 == 2)
@@ -325,15 +325,14 @@ int GObjPC_SelectObject(CGObjChar* pObj, CGObjPC* pPC)
         else if (!Util_StrCompareLocale(pTarget->GetCodeName(), "INS_TEMPLE_SETH_TELEPORT"))
         {
             std::string strWorld("INS_TEMPLE_SETH");
-            CGameWorld* pWorld = GameWorldMgr_FindByCodeName(strWorld,
-                                                             GetSingleton_CGameWorldMgr());
+            CGameWorld* pWorld = GetSingleton_CGameWorldMgr()->FindByCodeName(strWorld);
             BYTE byOpen;
             BYTE byValue;
             const BYTE* pRef = pWorld ? *(const BYTE**)((BYTE*)pWorld + 4) : NULL;
             if (pRef)
             {
                 DWORD dwKey = GameWorld_MakeKey(*(const WORD*)pRef, 1);
-                byOpen = GameWorldMgr_Sub5F87E0(GetSingleton_CGameWorldMgr(), dwKey);
+                byOpen = GetSingleton_CGameWorldMgr()->Sub5F87E0(dwKey);
                 byValue = pRef[0x24];
             }
             else

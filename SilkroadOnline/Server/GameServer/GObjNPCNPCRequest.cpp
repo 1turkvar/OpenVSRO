@@ -298,12 +298,12 @@ void GObjNPC_PrepareTalk(CGObjChar* pNPC, CGObjChar* pPC)
     if (!g_pGameWorldMgr)
         BSAssertFail();
     GOBJ_POSITION pos;
-    if (!GameWorldMgr_5F88F0(g_pGameWorldMgr, *(DWORD*)pNPC->GetWorldID(&pos)))  // sub_5F88F0
+    if (!g_pGameWorldMgr->IsSiegeWorld(*(DWORD*)pNPC->GetWorldID(&pos)))  // sub_5F88F0
         return;
     if (!g_pGameWorldMgr)
         BSAssertFail();
-    DWORD dwFortressID = GameWorldMgr_OnLoginInSiegeWorld(
-        g_pGameWorldMgr, pPC->GetWorldID(&pos)->wGameWorldID);         // sub_5F8920
+    DWORD dwFortressID =
+        g_pGameWorldMgr->OnLoginInSiegeWorld(pPC->GetWorldID(&pos)->wGameWorldID);  // sub_5F8920
 
     BOOL bKeep;
     if (!nKind)

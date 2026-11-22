@@ -16,7 +16,7 @@
 #include "GameServer/GameExtern.h"
 #include "GameServer/GameMath.h"
 #include "GameServer/GameNet.h"
-#include "GameServer/GItemExpendableUse.h"  // GameWorldMgr_Sub5F6C90
+#include "GameServer/GItemExpendableUse.h"  // CGameWorldMgr::Sub5F6C90
 #include "GameServer/GObjFactory.h"
 #include "GameServer/GObjPC.h"
 #include "GameServer/GObjPoolT.h"
@@ -146,7 +146,7 @@ BOOL CGObjMob::Initialize(DWORD dwWorldLayer, DWORD dwGameID, CInstanceObj* pRec
         CGameWorldMgr* pMgr = GetSingleton_CGameWorldMgr();
         // The position is written into the place of the spawn argument (as the original).
         GOBJ_POSITION* pPos = GetWorldID((GOBJ_POSITION*)&dwArg5);
-        if (!GameWorldMgr_Sub5F6C90(pMgr, *(const DWORD*)pPos))
+        if (!pMgr->Sub5F6C90(*(const DWORD*)pPos))
         {
             m_bWorldTimer = 1;
             m_nWorldTimer = 300000;
@@ -520,7 +520,7 @@ int CGObjMob::DropItems(CGObjChar* pChar)
     {
         CGameWorldMgr* pWorldMgr = GetSingleton_CGameWorldMgr();
         GOBJ_POSITION pos;
-        if (!GameWorldMgr_Sub5F9910(pWorldMgr, GetWorldID(&pos)->wGameWorldID) &&
+        if (!pWorldMgr->Sub5F9910(GetWorldID(&pos)->wGameWorldID) &&
             pChar->IsGM() != 1)
         {
             CMsg* pMsg = g_pBSNet->AllocMsg(FALSE);

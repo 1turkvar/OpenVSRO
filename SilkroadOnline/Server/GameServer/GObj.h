@@ -842,11 +842,11 @@ void DisplayWindowGame_AddEffect(CDisplayWindow* pWnd, GOBJ_PLACE* pPlace,
 class CGameWorldMgr;
 // sub_5F6E20 (record in eax): the world and the layer of the record are open (the layer's
 // create time matches the record's OpenedTime).
-BOOL GameWorldMgr_IsInstanceDataOpen(CCharInstanceGameWorldData* pData);
+// CGameWorldMgr::IsInstanceDataOpen: GameWorldMgr.h.
 // sub_5F7330 (manager in ecx): the object enters the instance world; 1 on success.
-BYTE GameWorldMgr_EnterInstanceWorld(CGameWorldMgr* pMgr, DWORD dwWorldLayer, CGObj* pObj);
+// CGameWorldMgr::EnterInstanceWorld: GameWorldMgr.h.
 // sub_5F7580 (object in eax, manager in ebx): slot 183.
-WORD GameWorldMgr_LeaveWorld(CGameWorldMgr* pMgr, CGObj* pObj);
+// CGameWorldMgr::LeaveWorld: GameWorldMgr.h.
 // j_STL_vector_Xran_128 (world in eax, layer in ecx): the layer of the world, NULL without one.
 CGameWorldLayer* GameWorld_GetLayer(CGameWorld* pWorld, WORD wLayerID);
 // CGameWorld slot 23 (+0x5C): GetWorldContextController.

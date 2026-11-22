@@ -351,9 +351,9 @@ void CGame::SetHour(BYTE byHour)
 // sub_4116C0
 int CGame::CountActiveRegions()
 {
-    if (!GameWorldMgr_FindWorld(GetSingleton_CGameWorldMgr(), 1))
+    if (!GetSingleton_CGameWorldMgr()->FindWorld(1))
         BSAssertFail();
-    CGameWorld* pWorld = GameWorldMgr_FindWorld(GetSingleton_CGameWorldMgr(), 1);
+    CGameWorld* pWorld = GetSingleton_CGameWorldMgr()->FindWorld(1);
     const std::map<DWORD, CRegion*>* pRegions = GameWorld_GetRegions(pWorld);
     if (!pRegions)
         BSAssertFail();
@@ -458,7 +458,7 @@ void CGame::OnTimer_10min()
 // 0x414120
 void CGame::OnTimer_GameWorld()
 {
-    GameWorldMgr_Update(GetSingleton_CGameWorldMgr());
+    GetSingleton_CGameWorldMgr()->Update();
 }
 
 // MainTimer_BroadcastGuildWarState (0x41af40)
@@ -768,7 +768,7 @@ BOOL CGame::Initialize()
         return FALSE;
     }
     LogPrintf(0, "Siege Fortress Manager is successfully initialized");
-    if (!GameWorldMgr_Initialize(GetSingleton_CGameWorldMgr()))
+    if (!GetSingleton_CGameWorldMgr()->Initialize())
     {
         LogPrintf(0x2000000, "Initialize GameWorld Failed!!");
         return FALSE;

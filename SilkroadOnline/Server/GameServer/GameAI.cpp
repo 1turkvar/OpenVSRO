@@ -15,6 +15,7 @@
 #include "GameServer/GameMath.h"                // Region_GetOffset, Vec3_Normalize
 #include "GameServer/GameServerExtern.h"        // GetSingleton_CGameWorldMgr
 #include "GameServer/GameWorldExtern.h"         // GObj_Place
+#include "GameServer/GameWorldMgr.h"
 
 // ---------------------------------------------------------------------------------------------
 // AI::CSquad
@@ -178,8 +179,7 @@ float Vec3_Angle(const float* pA, const float* pB)
 // The game worlds and their instances. Provided by GS76.
 class CGameWorldInstance;
 // The worlds of the manager (+04; the size +0C is read as a WORD).
-typedef std::map<DWORD, CGameWorld*> GameWorldMap;
-const GameWorldMap* GameWorldMgr_GetWorlds(CGameWorldMgr* pMgr);
+typedef CGameWorldMgr::WorldMap GameWorldMap;                   // CGameWorldMgr::GetWorlds
 // The world ID (the first WORD of the reference +04 of the world).
 WORD GameWorld_GetID(CGameWorld* pWorld);
 // The instances of the world by index (+10; 0 is the first instance).
@@ -372,7 +372,7 @@ DWORD CGameAI::Update()
     {
         WORD wWorldID = it->first;
         HiveMap* pHives = it->second;
-        CGameWorld* pWorld = GameWorldMgr_FindWorld(GetSingleton_CGameWorldMgr(), wWorldID);
+        CGameWorld* pWorld = GetSingleton_CGameWorldMgr()->FindWorld(wWorldID);
         if (!pWorld)
         {
             BSAssertFail();
@@ -445,7 +445,7 @@ DWORD CGameAI::Update()
 int CGameAI::BuildWorldHives()
 {
     HiveMap mapFirst;
-    const GameWorldMap* pWorlds = GameWorldMgr_GetWorlds(GetSingleton_CGameWorldMgr());
+    const GameWorldMap* pWorlds = &GetSingleton_CGameWorldMgr()->GetWorlds();
     WORD wCount = (WORD)pWorlds->size();
     GameWorldMap::const_iterator it = pWorlds->begin();
     if (wCount)
@@ -564,7 +564,7 @@ int GameWorldInstance_BuildHiveSlots(CGameWorldInstance* pInstance, CGameAI::Hiv
 
 int CGameAI::CreateHiveSlots(WORD wWorldID, HiveMap* pFirstMap, HiveMap* pAllMap)
 {
-    CGameWorld* pWorld = GameWorldMgr_FindWorld(GetSingleton_CGameWorldMgr(), wWorldID);
+    CGameWorld* pWorld = GetSingleton_CGameWorldMgr()->FindWorld(wWorldID);
     if (!pWorld)
         return 0;
     CGameWorldInstance* pFirst = GameWorld_GetInstances(pWorld)->at(0);
@@ -663,7 +663,7 @@ void CGameAI::OnSchedule()
         WORD wWorldID = it->first;
         HiveMap* pHives = it->second;
         awID[0] = wWorldID;
-        CGameWorld* pWorld = GameWorldMgr_FindWorld(GetSingleton_CGameWorldMgr(), wWorldID);
+        CGameWorld* pWorld = GetSingleton_CGameWorldMgr()->FindWorld(wWorldID);
         if (!pWorld)
         {
             BSAssertFail();

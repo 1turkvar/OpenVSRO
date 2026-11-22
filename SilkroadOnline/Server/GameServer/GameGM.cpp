@@ -191,8 +191,7 @@ void CGame::OnGMCommand(CMsg* pMsg)
                 GOBJ_PLACE place = CopyPlace(pObj);
                 GOBJ_POSITION objPos;
                 DWORD dwWorldID = GObjChar_GetPosition((CGObjChar*)pObj, &objPos)->wGameWorldID;
-                CGameWorld* pWorld = GameWorldMgr_FindWorld(GetSingleton_CGameWorldMgr(),
-                                                            (WORD)dwWorldID);
+                CGameWorld* pWorld = GetSingleton_CGameWorldMgr()->FindWorld((WORD)dwWorldID);
                 if (!GameWorld_GetRef(pWorld)[0x20])
                 {
                     pOut->WriteBytes(&place.wRegionID, 2);

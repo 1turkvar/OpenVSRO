@@ -10,72 +10,39 @@
 #include "ServerFramework/ServerDataExtern.h"   // LogPrintf
 #include "ServerCommon/InstanceRecords.h"   // InstanceRecord_IsCOSTypeID4_3or4
 #include "ServerCommon/RefDataObj.h"
-#include "GameServer/GameExtern.h"          // g_wGameServerIndex, GameWorldMgr_Update
-#include "GameServer/GameServerExtern.h"    // GameWorldMgr_FindWorld, GetSingleton_CMap
-#include "GameServer/GameWorldExtern.h"     // GameWorldMgr_SpawnMonster, g_pCC387C, GObj_Place
+#include "GameServer/GameExtern.h"          // g_wGameServerIndex
+#include "GameServer/GameServerExtern.h"    // GetSingleton_CMap
+#include "GameServer/GameWorldExtern.h"     // g_pCC387C, GObj_Place
 #include "GameServer/GItem.h"               // Map_FitPlace
-#include "GameServer/GItemExpendableUse.h"  // GameWorldMgr_Sub5F6C90
 #include "GameServer/GObj.h"                // GameObjIDAllocator_ResolveMove
 #include "GameServer/Map.h"                 // Map_RandomOffset
 
-namespace
+CGameWorld* CGameWorldMgr::FindByCodeName(const std::string& strCodeName)
 {
-
-typedef stdext::hash_map<std::string, CGameWorld*> GameWorldByCodeNameMap;    // +0x10
-typedef std::map<DWORD, void*> GameWorldMap48;                                // +0x48
-typedef std::map<DWORD, CGameWorld*> GameWorldByIDMap;                        // +0x04
-
-inline GameWorldByIDMap& GameWorldMgr_WorldMap(CGameWorldMgr* pMgr)
-{
-    return *(GameWorldByIDMap*)((BYTE*)pMgr + 0x04);
-}
-
-inline GameWorldByCodeNameMap& GameWorldMgr_CodeNameMap(CGameWorldMgr* pMgr)
-{
-    return *(GameWorldByCodeNameMap*)((BYTE*)pMgr + 0x10);
-}
-
-inline GameWorldMap48& GameWorldMgr_Map48(CGameWorldMgr* pMgr)
-{
-    return *(GameWorldMap48*)((BYTE*)pMgr + 0x48);
-}
-
-inline CBoxOffice* GameWorldMgr_BoxOffice(CGameWorldMgr* pMgr)
-{
-    return (CBoxOffice*)((BYTE*)pMgr + 0x38);
-}
-
-} // namespace
-
-CGameWorld* GameWorldMgr_FindByCodeName(const std::string& strCodeName, CGameWorldMgr* pMgr)
-{
-    GameWorldByCodeNameMap& map = GameWorldMgr_CodeNameMap(pMgr);
-    GameWorldByCodeNameMap::iterator it = map.find(strCodeName);
-    if (it == map.end())
+    WorldByCodeNameMap::iterator it = m_hashWorldByCodeName.find(strCodeName);
+    if (it == m_hashWorldByCodeName.end())
         return NULL;
     return it->second;
 }
 
-BOOL GameWorldMgr_HasWorld48(CGameWorldMgr* pMgr, WORD wWorldID)
+BOOL CGameWorldMgr::HasWorld48(WORD wWorldID)
 {
-    GameWorldMap48& map = GameWorldMgr_Map48(pMgr);
-    return map.find((DWORD)wWorldID) != map.end();
+    return m_map48.find((DWORD)wWorldID) != m_map48.end();
 }
 
-void* GameWorldMgr_Sub5F8F90(CGameWorldMgr* pMgr, const DWORD* pdwKey)
+void* CGameWorldMgr::Sub5F8F90(const DWORD* pdwKey)
 {
-    return BoxOffice_vf06(GameWorldMgr_BoxOffice(pMgr), pdwKey, 0);
+    return BoxOffice_vf06(GetBoxOffice(), pdwKey, 0);
 }
 
 // sub_5F6B80: an ID 0 or above the world count (+0x0C, the map's size) is asserted like a
 // missing world.
-CGameWorld* GameWorldMgr_FindWorld(CGameWorldMgr* pMgr, WORD wWorldID)
+CGameWorld* CGameWorldMgr::FindWorld(WORD wWorldID)
 {
-    GameWorldByIDMap& map = GameWorldMgr_WorldMap(pMgr);
-    if (wWorldID && (DWORD)wWorldID <= (DWORD)map.size())
+    if (wWorldID && (DWORD)wWorldID <= (DWORD)m_mapWorld.size())
     {
-        GameWorldByIDMap::iterator it = map.find((DWORD)wWorldID);
-        if (it != map.end())
+        WorldMap::iterator it = m_mapWorld.find((DWORD)wWorldID);
+        if (it != m_mapWorld.end())
             return it->second;
     }
     BSAssertFail();
@@ -83,9 +50,9 @@ CGameWorld* GameWorldMgr_FindWorld(CGameWorldMgr* pMgr, WORD wWorldID)
 }
 
 // sub_5F6C90: only the low WORD of the position is the world ID.
-BOOL GameWorldMgr_Sub5F6C90(CGameWorldMgr* pMgr, DWORD dwWorldRegion)
+BOOL CGameWorldMgr::Sub5F6C90(DWORD dwWorldRegion)
 {
-    CGameWorld* pWorld = GameWorldMgr_FindWorld(pMgr, (WORD)dwWorldRegion);
+    CGameWorld* pWorld = FindWorld((WORD)dwWorldRegion);
     if (!pWorld)
     {
         BSAssertFail();
@@ -96,10 +63,9 @@ BOOL GameWorldMgr_Sub5F6C90(CGameWorldMgr* pMgr, DWORD dwWorldRegion)
 
 // sub_5F7390: slot 16 of every world of the map +0x04 (a NULL entry is skipped). eax: the
 // iterator's container; the caller ignores it.
-void GameWorldMgr_Update(CGameWorldMgr* pMgr)
+void CGameWorldMgr::Update()
 {
-    GameWorldByIDMap& map = GameWorldMgr_WorldMap(pMgr);
-    for (GameWorldByIDMap::iterator it = map.begin(); it != map.end(); ++it)
+    for (WorldMap::iterator it = m_mapWorld.begin(); it != m_mapWorld.end(); ++it)
     {
         if (it->second)
             GameWorld_Update(it->second);
@@ -124,10 +90,10 @@ inline BOOL IsSameName(const char* pszName, const char* pszConst)
 
 // sub_5F6EB0: byFlags goes to the world slot as the DWORD the callers push (the rewrite's callers
 // pass a BYTE). nResultPtr is a DWORD* (1: the place collides).
-void* GameWorldMgr_SpawnMonster(GOBJ_PLACE* pPlace, CGameWorldMgr* pMgr, DWORD dwWorldRegion,
-                                int nOwner, const BYTE* pRefObj, int nArg6, int nAI,
-                                float fAngle, float fRadius, BYTE byFlags, int nArg11,
-                                int nResultPtr, float f3, int bNotify)
+void* CGameWorldMgr::SpawnMonster(GOBJ_PLACE* pPlace, DWORD dwWorldRegion, int nOwner,
+                                  const BYTE* pRefObj, int nArg6, int nAI, float fAngle,
+                                  float fRadius, BYTE byFlags, int nArg11, int nResultPtr,
+                                  float f3, int bNotify)
 {
     DWORD* pdwResult = (DWORD*)(INT_PTR)nResultPtr;
     const RefObjCommon* pRef = (const RefObjCommon*)pRefObj;
@@ -177,7 +143,7 @@ void* GameWorldMgr_SpawnMonster(GOBJ_PLACE* pPlace, CGameWorldMgr* pMgr, DWORD d
         *pdwResult = 1;
         return NULL;
     }
-    CGameWorld* pWorld = GameWorldMgr_FindWorld(pMgr, (WORD)dwWorldRegion);
+    CGameWorld* pWorld = FindWorld((WORD)dwWorldRegion);
     if (!pWorld)
     {
         BSAssertFail();
@@ -221,11 +187,11 @@ BOOL Wicket_IsOnThisServer(CWicket* pWicket)
 }
 
 // sub_5F8A20: the key goes whole to the siege test and as its low WORD to FindWorld (ax).
-DWORD GameWorldMgr_GetSiegeWorldSlot45(CGameWorldMgr* pMgr, DWORD dwWorldKey)
+DWORD CGameWorldMgr::GetSiegeWorldSlot45(DWORD dwWorldKey)
 {
-    if (GameWorldMgr_IsSiegeWorld(pMgr, (WORD)dwWorldKey) != 1)
+    if (IsSiegeWorld(dwWorldKey) != 1)
         return 0;
-    CGameWorld* pWorld = GameWorldMgr_FindWorld(pMgr, (WORD)dwWorldKey);
+    CGameWorld* pWorld = FindWorld((WORD)dwWorldKey);
     if (!pWorld)
     {
         BSAssertFail();

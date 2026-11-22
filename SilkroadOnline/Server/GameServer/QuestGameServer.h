@@ -125,7 +125,7 @@ public:
     // 28 (0x57BD40): Game_FindPCByJID.
     virtual CGObjPC* FindPCByJID(DWORD dwJID);                              // 28
     // 29 (0x57C0A0): the player of the JID (+4 of the data) into the instance world of the
-    // data (GameWorldMgr_CreateInstanceWorld, the parameters from +4); TRUE on result 1.
+    // data (CGameWorldMgr::CreateInstanceWorld, the parameters from +4); TRUE on result 1.
     // Without the player it asserts and returns 0.
     virtual BOOL CreateInstanceWorld(const DWORD* pdwData);                 // 29
     // 30 (0x57C190): sub_5F75F0 of the game world manager with the key.

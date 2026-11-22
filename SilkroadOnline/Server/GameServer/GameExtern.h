@@ -244,9 +244,9 @@ void Game_Update60C610();
 // The siege fortress manager's vf1 (Initialize): FALSE on failure.
 BOOL SiegeFortressMgr_Initialize(CSiegeFortressMgr* pMgr);
 // sub_5F5B60: the game world instances (BYTE, 0 on failure).
-BYTE GameWorldMgr_Initialize(CGameWorldMgr* pMgr);
+// CGameWorldMgr::Initialize: GameWorldMgr.h.
 // sub_5F7390 (in eax): the 300 ms pass of the game worlds.
-void GameWorldMgr_Update(CGameWorldMgr* pMgr);
+// CGameWorldMgr::Update: GameWorldMgr.h.
 // The regions of a game world: the object +8 of the world holds them in a map at +0xC.
 class CRegion;
 const std::map<DWORD, CRegion*>* GameWorld_GetRegions(CGameWorld* pWorld);
@@ -371,7 +371,7 @@ void GameMsg_5D7D20(CMsg* pMsg);                                // 0x3B07 (manag
 void GameMsg_3C01_AuthorizeFailed(CMsg* pMsg);                  // 0x3C01 (GS4)
 void GameMsg_3C03_ShardTime(CMsg* pMsg);                        // 0x3C03 (GS4)
 void GameMsg_3C04_Punishment(CMsg* pMsg);                       // 0x3C04 (GS4)
-void GameMsg_5F7B50(CGameWorldMgr* pMgr, CMsg* pMsg);           // 0x3C15 (manager in ebx)
+// 0x3C15: CGameWorldMgr::OnMsg3C15 (sub_5F7B50, manager in ebx; GameWorldMgr.h)
 void GameMsg_5E0190(CTrainingCampManager* pMgr, CMsg* pMsg);    // 0x3C80
 void GameMsg_OnChangeExpRatioEvent(CMsg* pMsg);                 // 0x3C90 (GS4)
 void GameMsg_3C92_ChinsTombGate(CMsg* pMsg);                    // 0x3C92 (GS4)
@@ -385,14 +385,14 @@ void GameMsg_7C85_MentorExpBuff(CMsg* pMsg);                    // 0x7C85 (GS4)
 void GameMsg_B11B_RelayToClient(CMsg* pMsg);                    // 0xB11B (GS4)
 void GameMsg_645910(CFlagWorldManager* pMgr, CMsg* pMsg);       // 0xB4B0
 void __stdcall GameMsg_667B40(CBattleArenaManager* pMgr, CMsg* pMsg);  // 0xB4D0 (msg in eax)
-void GameMsg_5F7730(CGameWorldMgr* pMgr, CMsg* pMsg);           // 0xBC10
+// 0xBC10: CGameWorldMgr::OnMsgBC10 (sub_5F7730; GameWorldMgr.h)
 void GameMsg_BCDC_AssociationReputation(CMsg* pMsg);            // 0xBCDC
 void GameMsg_BCE6_TempleTeleport(CMsg* pMsg);                   // 0xBCE6
 void GameMsg_BD1B_InstanceEnterCheckAck(CMsg* pMsg);            // 0xBD1B
 // The 0x3167 packet: the entry of the silkmall (sub_865D50 gets the BYTE).
 void SilkmallChild_OnMsg(void* pChild, BYTE byValue);
 // sub_5F8620: the packet to every player of the game worlds.
-void GameWorldMgr_Broadcast(CGameWorldMgr* pMgr, CMsg* pMsg);
+// CGameWorldMgr::Broadcast: GameWorldMgr.h.
 // RefData_HashFindAt108: the reference object of the ID (std::string code name at +0x10).
 const BYTE* GameReferenceData_FindObj(CGameReferenceData* pRef, DWORD dwRefObjID);
 // sub_4F0750 (packet in eax, player in ecx): the 0xAA00 request of the shard manager.

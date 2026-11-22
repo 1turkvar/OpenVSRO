@@ -336,7 +336,7 @@ void GObjPC_SendGachaNotice(CGItem* pItem, CGObjPC* pPC, const BYTE* pRequest)
     pNotice->WriteBytes(&dwRefItemID, 4);
     pNotice->WriteBytes(&dwCount, 2);
     // BUG(GS-714): the broadcast notice is not released (as GS-061).
-    GameWorldMgr_Broadcast(GetSingleton_CGameWorldMgr(), pNotice);
+    GetSingleton_CGameWorldMgr()->Broadcast(pNotice);
 }
 
 // 141 (0x4EFB60): the item in an inventory slot (13 .. 111, asserted) becomes the reference item

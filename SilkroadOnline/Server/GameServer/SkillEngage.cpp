@@ -2063,9 +2063,9 @@ void SkillEngage_SummonMonsters(CGObjChar* pChar, CSkillAction* pAction)
             CGameWorldMgr* pMgr = GetSingleton_CGameWorldMgr();
             GOBJ_POSITION pos;
             DWORD dwWorld = *(const DWORD*)Obj(pChar)->GetWorldID(&pos);
-            CGObjChar* pNew = (CGObjChar*)GameWorldMgr_SpawnMonster(
-                &place, pMgr, dwWorld, 0, (const BYTE*)pRef, 0, 0, fAngle, fRadius, byFlags, 0,
-                0, 0.0f, 1);
+            CGObjChar* pNew = (CGObjChar*)pMgr->SpawnMonster(&place, dwWorld, 0, (const BYTE*)pRef,
+                                                             0, 0, fAngle, fRadius, byFlags, 0,
+                                                             0, 0.0f, 1);
             if (!pNew)
                 continue;
             SKILL_SUMMON_EVENT ev;

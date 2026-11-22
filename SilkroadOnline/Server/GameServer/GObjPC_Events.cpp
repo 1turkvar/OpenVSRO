@@ -151,7 +151,7 @@ BOOL CGObjPC::BanToDefaultWorld(DWORD dwArg1)
 {
     CGameWorldMgr* pMgr = GetSingleton_CGameWorldMgr();
     GOBJ_POSITION pos;
-    if (GameWorldMgr_CanReturnTo(pMgr, *(const WORD*)GetWorldID(&pos)) == 1)
+    if (pMgr->CanReturnTo(*(const WORD*)GetWorldID(&pos)) == 1)
         return TRUE;
     DWORD dwDelay = dwArg1;
     if (!dwDelay)

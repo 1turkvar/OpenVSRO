@@ -15,11 +15,11 @@
 #include "GameServer/GameExtern.h"              // GameReferenceData_FindObj(ByCodeName)
 #include "GameServer/GameMath.h"                // Region_GetOffset
 #include "GameServer/GameServerExtern.h"
-#include "GameServer/GameWorldExtern.h"         // GameWorld_FindRegion, GameWorldMgr_SpawnMonster
+#include "GameServer/GameWorldExtern.h"         // GameWorld_FindRegion, CGameWorldMgr::SpawnMonster
 #include "GameServer/GObjChar.h"
 #include "GameServer/GObjPC_Query.h"            // QuestManager_OnQuestDataJob
 #include "GameServer/Formulae.h"
-#include "GameServer/GItemExpendableUse.h"       // GameWorldMgr_CreateInstanceWorld
+#include "GameServer/GItemExpendableUse.h"       // CGameWorldMgr::CreateInstanceWorld
 #include "GameServer/GObjPC.h"
 #include "GameServer/LogBuilder.h"
 #include "GameServer/MainProcess.h"
@@ -42,7 +42,7 @@ void* GameAI_FindForRef(const RefObjCommon* pRef, CGameAI* pAI, int nZero);
 
 // ---------------------------------------------------------------------------------------------
 // Provided by GS77: sub_5F75F0 (manager in ecx, key in edi).
-BYTE GameWorldMgr_Sub5F75F0(CGameWorldMgr* pMgr, const WORD* pwKey);
+// CGameWorldMgr::Sub5F75F0: GameWorldMgr.h.
 // Provided by GS106: sub_6BC0E0 (key in eax, reference data in ecx) / sub_6BC3B0 (reference
 // data in eax; key, kind pushed): a random row of the lists of the key (+0x9C0 / by kind
 // +0x9CC .. +0x9F0, the key counting down), NULL without one.
@@ -267,8 +267,7 @@ int Quest::CGameServer::SpawnMonster(const DWORD* pdwWorldInstance, BYTE byKind,
             return 0;
     }
 
-    CGameWorld* pWorld = GameWorldMgr_FindWorld(GetSingleton_CGameWorldMgr(),
-                                                (WORD)*pdwWorldInstance);
+    CGameWorld* pWorld = GetSingleton_CGameWorldMgr()->FindWorld((WORD)*pdwWorldInstance);
     // BUG(GS-1150): the world is not checked; a world ID without a world crashes here.
     const BYTE* pRegion = GameWorld_FindRegion(*(void**)((BYTE*)pWorld + 8),
                                                place.wRegionID);
@@ -295,10 +294,9 @@ int Quest::CGameServer::SpawnMonster(const DWORD* pdwWorldInstance, BYTE byKind,
     }
     // The BYTE argument goes out in a DWORD whose upper bytes are left from the TypeID (kinds
     // 0 .. 2) or from the stack.
-    return (int)(INT_PTR)GameWorldMgr_SpawnMonster(
-        &place, GetSingleton_CGameWorldMgr(), *pdwWorldInstance, (int)(INT_PTR)pSpawnOwner,
-        pRefObj, 0, (int)(INT_PTR)pTactics, fAngle, fRadius, (BYTE)(byFlags & 0x0F), 0, 0, 0.0f,
-        1);
+    return (int)(INT_PTR)GetSingleton_CGameWorldMgr()->SpawnMonster(
+        &place, *pdwWorldInstance, (int)(INT_PTR)pSpawnOwner, pRefObj, 0, (int)(INT_PTR)pTactics,
+        fAngle, fRadius, (BYTE)(byFlags & 0x0F), 0, 0, 0.0f, 1);
 }
 
 CGObjChar* Quest::CGameServer::FindObject(DWORD dwID)
@@ -506,13 +504,13 @@ BOOL Quest::CGameServer::CreateInstanceWorld(const DWORD* pdwData)
         BSAssertFail();
         return 0;
     }
-    return GameWorldMgr_CreateInstanceWorld(pPC, GetSingleton_CGameWorldMgr(), pdwData,
-                                            (sGameWorldCreateParam*)(pdwData + 1)) == 1;
+    return GetSingleton_CGameWorldMgr()->CreateInstanceWorld(
+               pPC, pdwData, (sGameWorldCreateParam*)(pdwData + 1)) == 1;
 }
 
 BYTE Quest::CGameServer::GameWorldMgrSub5F75F0(const WORD* pwKey)
 {
-    return GameWorldMgr_Sub5F75F0(GetSingleton_CGameWorldMgr(), pwKey);
+    return GetSingleton_CGameWorldMgr()->Sub5F75F0(pwKey);
 }
 
 int Quest::CGameServer::LeaveWorld(std::vector<CGObjChar*>* pvecObj, DWORD dwArg2)
@@ -528,7 +526,7 @@ int Quest::CGameServer::LeaveWorld(std::vector<CGObjChar*>* pvecObj, DWORD dwArg
         }
         if (pObj->IsPC() != 1)
             BSAssertFail();
-        GameWorldMgr_LeaveWorld(GetSingleton_CGameWorldMgr(), pObj);
+        GetSingleton_CGameWorldMgr()->LeaveWorld(pObj);
     }
     return (int)(INT_PTR)pvecObj->end()._Myptr;
 }

@@ -134,7 +134,7 @@ GAME_SINGLETON_GETTER(CGameWorldInstanceMgr, GetSingleton_CGameWorldInstanceMgr,
 // sub_411CC0 (manager in eax): clears the instances (the shard manager is gone).
 void GameWorldInstanceMgr_Clear(CGameWorldInstanceMgr* pMgr);
 // sub_5F7360 (player in eax): the player leaves the game worlds.
-void GameWorldMgr_OnPCLeave(CGObjPC* pPC);
+// CGameWorldMgr::OnPCLeave: GameWorldMgr.h.
 // sub_489FC0 (factory, object): the object goes back to the factory; returns its ID, 0 when
 // it was not an object of the factory.
 DWORD GObjFactory_Release(CGObjFactory* pFactory, CGObj* pObj);
@@ -240,13 +240,13 @@ inline const BYTE* GameWorld_GetRef(CGameWorld* pWorld)
     return *(const BYTE**)((BYTE*)pWorld + 4);
 }
 // sub_5F9950 (world manager asserted by the caller): the error code of an entry result.
-void GameWorldMgr_ToErrorCode(WORD* pwError, const DWORD* pdwResult);
+// CGameWorldMgr::ToErrorCode: GameWorldMgr.h.
 // slot 25 (+0x64) of a game world: the packet to the players of an instance.
 void GameWorld_SendToInstance(CGameWorld* pWorld, DWORD dwInstanceID, CMsg* pMsg);
 // sub_5F6BF0 (code name, world manager; GameWorldMgr.cpp): the game world template of the code
 // name; its +4 is
 // the reference (WORD +0 the world ID), its +8 the regions.
-CGameWorld* GameWorldMgr_FindByCodeName(const std::string& strCodeName, CGameWorldMgr* pMgr);
+// CGameWorldMgr::FindByCodeName: GameWorldMgr.h.
 // sub_631FE0 (ID in eax, BYTE in bl, manager pushed) / sub_631FB0 (ID in eax, manager and name
 // pushed): the 0x3542 notices of the siege.
 void SiegeFortressMgr_631FE0(CSiegeFortressMgr* pMgr, DWORD dwID, BYTE byValue);
@@ -303,10 +303,7 @@ BOOL GameObjIDAllocator_Assign(CGameObjIDAllocator* pAlloc, GOBJ_PLACE* pPlace, 
 // world (slot 6) creates the object; a unique monster with bNotify 1 is announced to the shard
 // manager (0x7808: 0x300C, 0x0C05, the reference ID, region, position). Two monsters are
 // traced in the log. The new object, NULL on failure.
-void* GameWorldMgr_SpawnMonster(GOBJ_PLACE* pPlace, CGameWorldMgr* pMgr, DWORD dwWorldRegion,
-                                int nZero, const BYTE* pRefObj, int nZero2, int nZero3, float f1,
-                                float f2, BYTE byThree, int nZero4, int nZero5, float f3,
-                                int nOne);
+// CGameWorldMgr::SpawnMonster: GameWorldMgr.h.
 
 // ---------------------------------------------------------------------------------------------
 // The GM commands (GameGM.cpp)

@@ -711,7 +711,7 @@ void CGItemExpendable::UseGuildItem(WORD* pwResult, CMsg* pMsg)
         if (!g_pGameWorldMgr)
             BSAssertFail();
         GOBJ_POSITION pos;
-        if (!GameWorldMgr_CanReturnTo(g_pGameWorldMgr, pOwner->GetWorldID(&pos)->wGameWorldID))
+        if (!g_pGameWorldMgr->CanReturnTo(pOwner->GetWorldID(&pos)->wGameWorldID))
         {
             *pwResult = 0x18C1;
             return;
@@ -1076,7 +1076,7 @@ void CGItemExpendable::UseSummonOrScroll(CMsg* pMsg, WORD* pwResult, DWORD dwArg
     }
     DWORD dwWorldRegion = GItemExpendable_WorldRegion(pOwner);
     WORD wObjTypeID;
-    if (GameWorldMgr_Sub5F6C90(GetSingleton_CGameWorldMgr(), dwWorldRegion))
+    if (GetSingleton_CGameWorldMgr()->Sub5F6C90(dwWorldRegion))
     {
         wObjTypeID = *(const WORD*)(pObj + 0x80);
         if (TypeID_Is1_2_3_2(&wObjTypeID))
@@ -1198,8 +1198,8 @@ void CGItemExpendable::UseSummonOrScroll(CMsg* pMsg, WORD* pwResult, DWORD dwArg
     }
     GOBJ_PLACE place = *GItemExpendable_Place(pTarget);
     dwWorldRegion = GItemExpendable_WorldRegion(GObj_Cast(OwnerPC()));
-    GameWorldMgr_SpawnMonster(&place, GetSingleton_CGameWorldMgr(), dwWorldRegion, 0, pObj, 0, 0,
-                              0.0f, 70.0f, 0, 0, 0, 0.0f, 1);
+    GetSingleton_CGameWorldMgr()->SpawnMonster(&place, dwWorldRegion, 0, pObj, 0, 0,
+                                               0.0f, 70.0f, 0, 0, 0, 0.0f, 1);
     *pwResult = 1;
 }
 
@@ -1563,16 +1563,16 @@ void CGItemExpendable::SummonSiegeMonster(WORD* pwResult)
     case 0:
         break;
     case 1:
-        if (!GameWorldMgr_IsSiegeWorld(GetSingleton_CGameWorldMgr(),
-                                       GObj_Cast(OwnerPC())->GetWorldID(&pos)->wGameWorldID))
+        if (!GetSingleton_CGameWorldMgr()->IsSiegeWorld(
+                GObj_Cast(OwnerPC())->GetWorldID(&pos)->wGameWorldID))
         {
             *pwResult = 0x18E1;
             return;
         }
         break;
     case 2:
-        if (GameWorldMgr_IsSiegeWorld(GetSingleton_CGameWorldMgr(),
-                                      GObj_Cast(OwnerPC())->GetWorldID(&pos)->wGameWorldID) == 1)
+        if (GetSingleton_CGameWorldMgr()->IsSiegeWorld(
+                GObj_Cast(OwnerPC())->GetWorldID(&pos)->wGameWorldID) == 1)
         {
             *pwResult = 0x18F3;
             return;
@@ -1587,9 +1587,9 @@ void CGItemExpendable::SummonSiegeMonster(WORD* pwResult)
     BYTE byRarity = (BYTE)(pMonster[0x89] & 0xF);
     CGObj* pOwner = GObj_Cast(OwnerPC());
     DWORD dwWorldRegion = GItemExpendable_WorldRegion(pOwner);
-    if (!GameWorldMgr_SpawnMonster((GOBJ_PLACE*)GItemExpendable_Place(pOwner),
-                                   GetSingleton_CGameWorldMgr(), dwWorldRegion, 0, pMonster, 0, 0,
-                                   0.0f, 0.0f, byRarity, 0, 0, 0.0f, 1))
+    if (!GetSingleton_CGameWorldMgr()->SpawnMonster((GOBJ_PLACE*)GItemExpendable_Place(pOwner),
+                                                    dwWorldRegion, 0, pMonster, 0, 0, 0.0f, 0.0f,
+                                                    byRarity, 0, 0, 0.0f, 1))
     {
         BSAssertFail();
         // BUG(GS-452): the code name goes to "%s" as the std::string object itself (0x1C
@@ -2295,8 +2295,7 @@ void CGItemExpendable::UseSiegeSkillOnEnemy(CMsg* pMsg, WORD* pwResult, DWORD dw
         }
     }
     GOBJ_POSITION pos;
-    if (!GameWorldMgr_IsSiegeWorld(GetSingleton_CGameWorldMgr(),
-                                   GObj_Cast(pPC)->GetWorldID(&pos)->wGameWorldID))
+    if (!GetSingleton_CGameWorldMgr()->IsSiegeWorld(GObj_Cast(pPC)->GetWorldID(&pos)->wGameWorldID))
     {
         *pwResult = 0x18E1;
         return;
@@ -2335,14 +2334,13 @@ void CGItemExpendable::UseSiegeSkillOnStruct(CMsg* pMsg, WORD* pwResult, DWORD d
     CGObjPC* pPC = OwnerPC();
     CGObj* pOwner = GObj_Cast(pPC);
     GOBJ_POSITION pos;
-    if (!GameWorldMgr_IsSiegeWorld(GetSingleton_CGameWorldMgr(),
-                                   pOwner->GetWorldID(&pos)->wGameWorldID))
+    if (!GetSingleton_CGameWorldMgr()->IsSiegeWorld(pOwner->GetWorldID(&pos)->wGameWorldID))
     {
         *pwResult = 0x18E1;
         return;
     }
-    DWORD dwFortressID = GameWorldMgr_OnLoginInSiegeWorld(GetSingleton_CGameWorldMgr(),
-                                                          pOwner->GetWorldID(&pos)->wGameWorldID);
+    DWORD dwFortressID = GetSingleton_CGameWorldMgr()->OnLoginInSiegeWorld(
+        pOwner->GetWorldID(&pos)->wGameWorldID);
     CSiegeFortress* pFortress =
         SiegeFortressMgr_FindFortress(GetSingleton_CSiegeFortressMgr(), dwFortressID);
     if (!pFortress)

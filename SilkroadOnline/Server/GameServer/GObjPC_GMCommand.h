@@ -30,7 +30,7 @@ BOOL EventDaemonMgr_CheckEventJobValidity(ED_Job* pJob, CManager_D6A9AC* pMgr,
 void EventDaemonMgr_UnregisterJob(CManager_D6A9AC* pMgr, std::string strName);
 // sub_5F7520 (player in edi, key in esi, manager in ebx): the player enters the instance of
 // the key; 1 on success.
-WORD GameWorldMgr_Sub5F7520(CGObjPC* pPC, const DWORD* pdwKey, CGameWorldMgr* pMgr);
+// CGameWorldMgr::Sub5F7520: GameWorldMgr.h.
 // sub_5F9A20 (name in ecx; world / layer, JID pushed; the manager is asserted by the caller):
 // 1 on success.
-int GameWorldMgr_Sub5F9A20(const std::string* pName, DWORD dwWorldLayer, DWORD dwJID);
+// CGameWorldMgr::Sub5F9A20: GameWorldMgr.h.

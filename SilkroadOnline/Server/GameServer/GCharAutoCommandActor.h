@@ -211,6 +211,6 @@ BOOL GObjChar_CanUseStructure(CGObjChar* pChar, DWORD dwValue);
 // sub_5F88F0 (manager in ecx, the world / layer pushed): 1 scales the ranges of the weapons 6 / 12
 // against monsters (sub_4AE590).
 class CGameWorldMgr;
-int GameWorldMgr_5F88F0(CGameWorldMgr* pMgr, DWORD dwWorldLayer);
+// CGameWorldMgr::IsSiegeWorld: GameWorldMgr.h.
 // sub_49A1B0 GObjPC_Sub49A1B0: GItemExpendable.h (GS23).
 

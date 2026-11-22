@@ -30,7 +30,7 @@ void SiegeFortressMgr_SaveStruct(DWORD dwFortressID, CSiegeFortressMgr* pMgr,
                                  DWORD dwRefEventStructID);
 
 // sub_5F86C0 (GS77, manager in ecx): the packet to the players of the game world and layer.
-void GameWorldMgr_SendToWorldLayer(CGameWorldMgr* pMgr, DWORD dwWorldLayer, CMsg* pMsg);
+// CGameWorldMgr::SendToWorldLayer: GameWorldMgr.h.
 
 // ---------------------------------------------------------------------------------------------
 // Shared by both siege classes
