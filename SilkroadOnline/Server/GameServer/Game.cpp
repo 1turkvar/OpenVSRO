@@ -765,7 +765,7 @@ BOOL CGame::Initialize()
         LogPrintf(0x2000000, "Failed To Create Obj Factory");
         return FALSE;
     }
-    if (!SiegeFortressMgr_Initialize(GetSingleton_CSiegeFortressMgr()))
+    if (!GetSingleton_CSiegeFortressMgr()->Initialize())
     {
         LogPrintf(0x1000000, "Initialize Siege Fortress Manager Failed");
         return FALSE;
@@ -848,8 +848,7 @@ BOOL CGame::Initialize()
     LogPrintf(0, "Server Monitors are successfully initialized");
     QuestManager_Initialize(GetSingleton_CQuestManager());
     LogPrintf(0, "Quest Manager Successfully initialized");
-    GetSingleton_CSiegeFortressMgr();
-    SiegeFortressMgr_OnGameWorldsCreated();
+    GetSingleton_CSiegeFortressMgr()->OnGameWorldsCreated();
     LogPrintf(0, "Siege Fortress Manager initialized After CreateGameWorld");
 
     // The other game servers of the farm that are up already.

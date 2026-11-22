@@ -232,7 +232,7 @@ BYTE CGObjSiegeStruct::SendVitalChange()
     {
         DWORD dwRefEventStructID = GetRefEventStructID();
         DWORD dwFortressID = GetFortressID();
-        SiegeFortressMgr_SaveStruct(dwFortressID, GetSingleton_CSiegeFortressMgr(),
+        GetSingleton_CSiegeFortressMgr()->SaveStruct(dwFortressID,
                                     dwRefEventStructID);
     }
     else
@@ -241,7 +241,7 @@ BYTE CGObjSiegeStruct::SendVitalChange()
             return bySent;
         CSiegeFortressMgr* pMgr = GetSingleton_CSiegeFortressMgr();
         DWORD dwRefEventStructID = GetRefEventStructID();
-        SiegeFortressMgr_SaveStruct(GetFortressID(), pMgr, dwRefEventStructID);
+        pMgr->SaveStruct(GetFortressID(), dwRefEventStructID);
     }
     m_nSavedHP = GetCurHP();
     return bySent;

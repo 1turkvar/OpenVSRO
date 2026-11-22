@@ -99,6 +99,7 @@ extern const char*  g_pszLatestCodename;        // 0xC825CC
 extern char         g_szGameDataPath[];         // 0xD6769C
 extern WORD         g_wGameServerIndex;         // 0xC82514
 extern BYTE*        g_pC82794;                  // 0xC82794 (DWORD +0xC4 gets bit 4)
+extern const WORD*  g_pThisServerID;            // 0xC8279C (this server's body: its WORD +0 is the server ID)
 // g_bGObjCountEnabled, g_bDisplayWindowUpdate, g_bEnableScheduleJobLogFatal, GameConfig_GetValue and GameConfig_LoadRates
 // (sub_427050): GameConfig.h.
 // sub_4B3960 (GParamKeeper.cpp): the parameter definitions into g_mapParamDef.
@@ -235,11 +236,11 @@ BOOL BattleArenaManager_Initialize(CBattleArenaManager* pMgr);
 void SkillSystem_Initialize();
 void SecurityManager_Initialize();
 BYTE QuestManager_Initialize(Quest::CQuestManager* pMgr);
-void SiegeFortressMgr_OnGameWorldsCreated();
+// sub_62E980: CSiegeFortressMgr::OnGameWorldsCreated (SiegeFortress.h).
 // GameInit_60C6C0: Caravan.h.
 void Game_Update60C610();
 // The siege fortress manager's vf1 (Initialize): FALSE on failure.
-BOOL SiegeFortressMgr_Initialize(CSiegeFortressMgr* pMgr);
+// CSiegeFortressMgr::Initialize (SiegeFortress.h).
 // sub_5F5B60: the game world instances (BYTE, 0 on failure).
 // CGameWorldMgr::Initialize: GameWorldMgr.h.
 // sub_5F7390 (in eax): the 300 ms pass of the game worlds.

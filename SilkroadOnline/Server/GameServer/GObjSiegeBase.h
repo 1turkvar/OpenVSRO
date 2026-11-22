@@ -23,11 +23,9 @@ class CSiegeFortressMgr;
 // sub_635130: the siege object of the fortress is saved (Initialize_15, asserted without one);
 // sub_635100: the siege object is removed (Initialize_14);
 // sub_634F90: the structure of the RefEventStructID is saved (Initialize_22).
-void SiegeFortressMgr_SaveObject(DWORD dwFortressID, CSiegeFortressMgr* pMgr, DWORD dwObjectID);
-void SiegeFortressMgr_RemoveObject(DWORD dwFortressID, CSiegeFortressMgr* pMgr,
-                                   DWORD dwObjectID);
-void SiegeFortressMgr_SaveStruct(DWORD dwFortressID, CSiegeFortressMgr* pMgr,
-                                 DWORD dwRefEventStructID);
+// CSiegeFortressMgr::SaveObject (SiegeFortress.h).
+// CSiegeFortressMgr::RemoveObject (SiegeFortress.h).
+// CSiegeFortressMgr::SaveStruct (SiegeFortress.h).
 
 // sub_5F86C0 (GS77, manager in ecx): the packet to the players of the game world and layer.
 // CGameWorldMgr::SendToWorldLayer: GameWorldMgr.h.

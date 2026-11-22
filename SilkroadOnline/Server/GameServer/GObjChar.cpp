@@ -17,7 +17,7 @@
 #include "GameServer/EventArg.h"
 #include "GameServer/BattleArena.h"            // CBattleArenaManager::GetNPCFlags
 #include "GameServer/FlagWorld.h"              // FlagWorldManager_GetKisaengFlag
-#include "GameServer/SiegeFortress.h"          // SiegeFortressMgr_HasStruct
+#include "GameServer/SiegeFortress.h"          // CSiegeFortressMgr::HasStruct
 #include "GameServer/GameExtern.h"
 #include "GameServer/GItem.h"                // GS21: CGItem slot 311, GItem_SetPickOwner
 #include "GameServer/GameNet.h"
@@ -1636,14 +1636,14 @@ int CGObjChar::UseTeleport(const DWORD* pTarget, int nFlag)
     {
         if (!g_pSiegeFortressMgr)
             BSAssertFail();
-        if (SiegeFortressMgr_HasStruct(g_pSiegeFortressMgr, pTarget[0]) != 1 || nFlag != 1)
+        if (g_pSiegeFortressMgr->HasStruct(pTarget[0]) != 1 || nFlag != 1)
             return 0;
     }
     else if (nKind == 3)
     {
         if (!g_pSiegeFortressMgr)
             BSAssertFail();
-        if (SiegeFortressMgr_HasActiveStruct(g_pSiegeFortressMgr, pTarget[0]) || nFlag != 1)
+        if (g_pSiegeFortressMgr->HasActiveStruct(pTarget[0]) || nFlag != 1)
             return 0;
     }
     else

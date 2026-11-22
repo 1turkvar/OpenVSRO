@@ -281,27 +281,23 @@ void GObjPC_Sub59F020(void* pObj, BYTE* pBlock, void* pObj2);
 // sub_5F6C90: CGameWorldMgr::Sub5F6C90 (GameWorldMgr.h).
 
 // sub_62A520 (fortress in eax): the reference row of the fortress.
-const RefSiegeFortress* SiegeFortress_GetRef(CSiegeFortress* pFortress);
+// CSiegeFortressCommon::GetRef (SiegeFortress.h).
 // sub_620450 / sub_6203E0 (fortress in eax): the counts of the guards / of the barricades.
-BYTE SiegeFortress_CountGuards(CSiegeFortress* pFortress);
-BYTE SiegeFortress_CountBarricades(CSiegeFortress* pFortress);
+// CSiegeFortress::CountGuards (SiegeFortress.h).
+// CSiegeFortress::CountBarricades (SiegeFortress.h).
 // sub_62A3F0 (fortress in eax): the structure object of the spot ID, NULL without one.
-CGObj* SiegeFortress_FindStruct(CSiegeFortress* pFortress, DWORD dwSpotID);
+// CSiegeFortressCommon::FindStruct (SiegeFortress.h).
 // sub_620270 (fortress in eax): TRUE when the guild may not ask for the upgrade.
-BOOL SiegeFortress_Sub620270(CSiegeFortress* pFortress, DWORD dwGuildID);
+// CSiegeFortress::Sub620270 (SiegeFortress.h).
 // Initialize_13 (0x621ED0; fortress in ecx, position in eax): spawns a guard.
-void SiegeFortress_SpawnGuard(CSiegeFortress* pFortress, const float* pPos, CGObjPC* pPC,
-                              DWORD dwGuildID, DWORD dwRefObjID, DWORD dwMaxHP, DWORD dwRegion,
-                              float fAngle, BYTE byLevel);
+// CSiegeFortress::SpawnGuard (SiegeFortress.h).
 // Initialize_20 (0x6226B0; fortress in eax): builds the structure of the spot.
-void SiegeFortress_BuildStruct(CSiegeFortress* pFortress, CGObjPC* pPC, DWORD dwGuildID,
-                               DWORD dwSpotID, DWORD dwRefObjID, DWORD dwMaxHP);
+// CSiegeFortress::BuildStruct (SiegeFortress.h).
 // sub_4CED70 SiegeFortressStruct_Alloc (GObjSiegeStruct.h): a new structure block (+4 set to
 // 1); Initialize_23 (0x6228F0; fortress in eax): queues the request of the player.
 // Slot 402 (+0x648): CGObjSiegeStruct::GetRefEventStructID (the spot ID of a structure) /
 // CGObjSiegeObject::GetOwnerGuildID (GObjSiegeStruct.h / GObjSiegeObject.h).
-void SiegeFortress_AddRequest(CSiegeFortress* pFortress, CGObjPC* pPC, BYTE* pRequest,
-                              int nZero);
+// CSiegeFortress::AddRequest (SiegeFortress.h).
 
 // Provided by GS21 / GS24 / GS28 / GS36 / GS41 and the service items for slot 309.
 class CGStorage;

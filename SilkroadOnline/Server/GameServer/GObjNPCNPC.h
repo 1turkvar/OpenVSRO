@@ -229,12 +229,12 @@ BOOL GObjPC_OnAvatarInventoryLoaded(CGObjChar* pPC, PCData* pData);
 // sub_6353F0 (__stdcall manager, fortress ID; guild in edi; sub_4C93D0): the fortress of the ID
 // and the guild (0: FALSE) pass the owner checks of sub_61D280.
 class CSiegeFortressMgr;
-BOOL SiegeFortressMgr_Sub6353F0(CSiegeFortressMgr* pMgr, DWORD dwFortressID, DWORD dwGuildID);
+// CSiegeFortressMgr::Sub6353F0 (SiegeFortress.h).
 // sub_635440 (__stdcall manager, fortress ID; guild in esi; sub_4C93D0): sub_61D300 of the
 // fortress for the guild (0: FALSE).
-BOOL SiegeFortressMgr_Sub635440(CSiegeFortressMgr* pMgr, DWORD dwFortressID, DWORD dwGuildID);
+// CSiegeFortressMgr::Sub635440 (SiegeFortress.h).
 // sub_6353C0 (fortress ID in eax; __stdcall manager, kind; sub_4C93D0): sub_620310 of the
 // fortress with the kind (1, 2 or 4), FALSE without the fortress.
-BOOL SiegeFortressMgr_Sub6353C0(CSiegeFortressMgr* pMgr, DWORD dwFortressID, int nKind);
+// CSiegeFortressMgr::Sub6353C0 (SiegeFortress.h).
 // Slot 405 (+0x654) of a siege structure (sub_4C95C0): CGObjSiegeStruct::GetState
 // (GObjSiegeStruct.h).

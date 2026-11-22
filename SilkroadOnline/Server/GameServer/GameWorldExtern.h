@@ -124,8 +124,8 @@ inline const char* GObj_GetCodeName(CGObj* pObj)
 // Provided by GS85 / GS76 / GS20 and the instance part (0xD6A9A8)
 
 // sub_6351F0 (manager in eax): a server cord closed.
-void SiegeFortressMgr_OnServerClosed(CSiegeFortressMgr* pMgr);
-// sub_62EDF0: SiegeFortressMgr_HasActiveStruct (SiegeFortress.h).
+// CSiegeFortressMgr::OnServerClosed (SiegeFortress.h).
+// sub_62EDF0: CSiegeFortressMgr::HasActiveStruct (SiegeFortress.h).
 // The game world instance manager (0xD6A9A8, getter sub_41D070).
 class CGameWorldInstanceMgr;
 extern CGameWorldInstanceMgr* g_pGameWorldInstanceMgr;     // 0xD6A9A8
@@ -249,8 +249,8 @@ void GameWorld_SendToInstance(CGameWorld* pWorld, DWORD dwInstanceID, CMsg* pMsg
 // CGameWorldMgr::FindByCodeName: GameWorldMgr.h.
 // sub_631FE0 (ID in eax, BYTE in bl, manager pushed) / sub_631FB0 (ID in eax, manager and name
 // pushed): the 0x3542 notices of the siege.
-void SiegeFortressMgr_631FE0(CSiegeFortressMgr* pMgr, DWORD dwID, BYTE byValue);
-void SiegeFortressMgr_631FB0(CSiegeFortressMgr* pMgr, DWORD dwID, const std::string* pName);
+// CSiegeFortressMgr::SetIntroductionPermission (SiegeFortress.h).
+// CSiegeFortressMgr::SetIntroduction (SiegeFortress.h).
 // sub_5B97B0 (block, 0 / 1, manager 0xD6A988): the association reputation values; FALSE on
 // failure.
 struct ASSOCIATION_REPUTATION

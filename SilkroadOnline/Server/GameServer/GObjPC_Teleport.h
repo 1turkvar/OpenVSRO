@@ -43,5 +43,4 @@ BYTE GameWorld_GetEntryKind(CGameWorld* pWorld, CGObjPC* pPC, DWORD* pdwInstance
 WORD GameWorld_CreateRelayEntry(CGameWorld* pWorld, CGObjPC* pPC, DWORD* pdwInstance);
 // sub_635340 (GS86; fortress ID in eax; manager, player, error pushed): the fortress of the ID
 // lets the player through its gate (FALSE without the fortress); the error goes to *pwError.
-BOOL SiegeFortressMgr_CanPassGate(DWORD dwFortressID, CSiegeFortressMgr* pMgr, CGObjPC* pPC,
-                                  WORD* pwError);
+// CSiegeFortressMgr::CanPassGate (SiegeFortress.h).

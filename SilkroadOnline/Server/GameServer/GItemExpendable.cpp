@@ -1219,7 +1219,7 @@ void CGItemExpendable::SummonSiegeGuard(CMsg* pMsg, WORD* pwResult, int nTID4)
     BYTE byMode;
     if (nTID4 == 6)
     {
-        if (!SiegeFortressMgr_IsSiegeRunning(GetSingleton_CSiegeFortressMgr()))
+        if (!GetSingleton_CSiegeFortressMgr()->IsSiegeRunning())
         {
             *pwResult = 0x18E2;
             return;
@@ -1228,7 +1228,7 @@ void CGItemExpendable::SummonSiegeGuard(CMsg* pMsg, WORD* pwResult, int nTID4)
     }
     else
     {
-        if (SiegeFortressMgr_IsSiegeRunning(GetSingleton_CSiegeFortressMgr()))
+        if (GetSingleton_CSiegeFortressMgr()->IsSiegeRunning())
         {
             *pwResult = 0x18EE;
             return;
@@ -1261,21 +1261,21 @@ void CGItemExpendable::SummonSiegeGuard(CMsg* pMsg, WORD* pwResult, int nTID4)
         return;
     }
     CSiegeFortress* pFortress =
-        SiegeFortressMgr_FindFortress(GetSingleton_CSiegeFortressMgr(), target.dwFortressID);
+        GetSingleton_CSiegeFortressMgr()->FindFortress(target.dwFortressID);
     if (!pFortress)
     {
         *pwResult = 0x18D7;
         return;
     }
     if (nTID4 == 7 &&
-        SiegeFortress_CountGuards(pFortress) >= SiegeFortress_GetRef(pFortress)->MaxGuard)
+        pFortress->CountGuards() >= pFortress->GetRef()->MaxGuard)
     {
         *pwResult = 0x18EF;
         return;
     }
     CGObjPC* pPC = OwnerPC();
     byLevel = GObj_Cast(pPC)->GetLevel();
-    SiegeFortress_SpawnGuard(pFortress, target.afPos, pPC, GObjPC_GetGuildID(pPC),
+    pFortress->SpawnGuard(target.afPos, pPC, GObjPC_GetGuildID(pPC),
                              *(const DWORD*)(pGuard + 8), *(const DWORD*)(pGuard + 0x19C),
                              target.wRegionID, 0.0f, byLevel);
 }
@@ -1285,7 +1285,7 @@ void CGItemExpendable::SummonSiegeObject(CMsg* pMsg, WORD* pwResult)
     SIEGE_ITEM_TARGET target;
     GItemExpendable_ReadSiegeTarget(pMsg, &target);
     *pwResult = 1;
-    if (!SiegeFortressMgr_IsSiegeRunning(GetSingleton_CSiegeFortressMgr()))
+    if (!GetSingleton_CSiegeFortressMgr()->IsSiegeRunning())
     {
         *pwResult = 0x18E2;
         return;
@@ -1305,7 +1305,7 @@ void CGItemExpendable::SummonSiegeObject(CMsg* pMsg, WORD* pwResult)
     if (!pObj)
         return;
     CSiegeFortress* pFortress =
-        SiegeFortressMgr_FindFortress(GetSingleton_CSiegeFortressMgr(), target.dwFortressID);
+        GetSingleton_CSiegeFortressMgr()->FindFortress(target.dwFortressID);
     if (!pFortress)
     {
         *pwResult = 0x18D7;
@@ -1313,7 +1313,7 @@ void CGItemExpendable::SummonSiegeObject(CMsg* pMsg, WORD* pwResult)
     }
     CGObjPC* pPC = OwnerPC();
     BYTE byLevel = GObj_Cast(pPC)->GetLevel();
-    SiegeFortress_SpawnGuard(pFortress, target.afPos, pPC, GObjPC_GetGuildID(pPC),
+    pFortress->SpawnGuard(target.afPos, pPC, GObjPC_GetGuildID(pPC),
                              *(const DWORD*)(pObj + 8), *(const DWORD*)(pObj + 0x19C),
                              target.wRegionID, 0.0f, byLevel);
 }
@@ -1325,7 +1325,7 @@ void CGItemExpendable::UseFortressStructItem(CMsg* pMsg, WORD* pwResult)
     pMsg->Read(dwFortressID);
     pMsg->Read(dwSpotID);
     *pwResult = 1;
-    if (!SiegeFortressMgr_IsSiegeRunning(GetSingleton_CSiegeFortressMgr()))
+    if (!GetSingleton_CSiegeFortressMgr()->IsSiegeRunning())
     {
         *pwResult = 0x18E2;
         return;
@@ -1381,26 +1381,26 @@ void CGItemExpendable::BuildFortressStruct(DWORD dwFortressID, const BYTE* pSpot
         return;
     }
     CSiegeFortress* pFortress =
-        SiegeFortressMgr_FindFortress(GetSingleton_CSiegeFortressMgr(), dwFortressID);
+        GetSingleton_CSiegeFortressMgr()->FindFortress(dwFortressID);
     if (!pFortress)
     {
         *pwResult = 0x18D7;
         return;
     }
-    if (SiegeFortress_CountBarricades(pFortress) >= SiegeFortress_GetRef(pFortress)->MaxBarricade)
+    if (pFortress->CountBarricades() >= pFortress->GetRef()->MaxBarricade)
     {
         *pwResult = 0x18EF;
         return;
     }
     DWORD dwSpotID = *(const DWORD*)pSpot;
-    CGObj* pStruct = SiegeFortress_FindStruct(pFortress, dwSpotID);
+    CGObj* pStruct = pFortress->FindStruct(dwSpotID);
     if (pStruct && pStruct->IsSiegeStructType6())
     {
         *pwResult = 0x18F4;
         return;
     }
     CGObjPC* pPC = OwnerPC();
-    SiegeFortress_BuildStruct(pFortress, pPC, GObjPC_GetGuildID(pPC), dwSpotID,
+    pFortress->BuildStruct(pPC, GObjPC_GetGuildID(pPC), dwSpotID,
                               *(const DWORD*)(pObj + 8), *(const DWORD*)(pObj + 0x19C));
 }
 
@@ -1414,19 +1414,19 @@ void CGItemExpendable::UpgradeFortressStruct(DWORD dwFortressID, const BYTE* pSp
         return;
     }
     CSiegeFortress* pFortress =
-        SiegeFortressMgr_FindFortress(GetSingleton_CSiegeFortressMgr(), dwFortressID);
+        GetSingleton_CSiegeFortressMgr()->FindFortress(dwFortressID);
     if (!pFortress)
     {
         *pwResult = 0x18D7;
         return;
     }
-    if (SiegeFortress_Sub620270(pFortress, GObjPC_GetGuildID(OwnerPC())))
+    if (pFortress->Sub620270(GObjPC_GetGuildID(OwnerPC())))
     {
         *pwResult = 0x18E8;
         return;
     }
     DWORD dwSpotID = *(const DWORD*)pSpot;
-    CGObj* pStruct = SiegeFortress_FindStruct(pFortress, dwSpotID);
+    CGObj* pStruct = pFortress->FindStruct(dwSpotID);
     if (!pStruct || ((CGObjSiegeStruct*)pStruct)->GetRefEventStructID() != dwSpotID)
     {
         *pwResult = 2;
@@ -1451,7 +1451,7 @@ void CGItemExpendable::UpgradeFortressStruct(DWORD dwFortressID, const BYTE* pSp
         *pwResult = 2;
         return;
     }
-    if (SiegeFortress_IsAllianceGuild(pFortress, GObjPC_GetGuildID(OwnerPC())))
+    if (pFortress->IsAllianceGuild(GObjPC_GetGuildID(OwnerPC())))
     {
         *pwResult = 0x18E3;
         return;
@@ -1465,7 +1465,7 @@ void CGItemExpendable::UpgradeFortressStruct(DWORD dwFortressID, const BYTE* pSp
     *(DWORD*)(pRequest + 0x18) = *(const DWORD*)(pNext + 0x19C);
     *(WORD*)(pRequest + 0x2C) = 0;
     GM_GetLocalTimestamp((TIMESTAMP_STRUCT*)(pRequest + 0x1C));
-    SiegeFortress_AddRequest(pFortress, OwnerPC(), pRequest, 0);
+    pFortress->AddRequest(OwnerPC(), pRequest, 0);
 }
 
 void CGItemExpendable::SummonSiegeMonster(WORD* pwResult)
@@ -1539,14 +1539,14 @@ void CGItemExpendable::SummonSiegeMonster(WORD* pwResult)
     case 0:
         break;
     case 1:
-        if (!SiegeFortressMgr_IsSiegeRunning(GetSingleton_CSiegeFortressMgr()))
+        if (!GetSingleton_CSiegeFortressMgr()->IsSiegeRunning())
         {
             *pwResult = 0x18E2;
             return;
         }
         break;
     case 2:
-        if (SiegeFortressMgr_IsSiegeRunning(GetSingleton_CSiegeFortressMgr()) == 1)
+        if (GetSingleton_CSiegeFortressMgr()->IsSiegeRunning() == 1)
         {
             *pwResult = 0x18EE;
             return;
@@ -2214,7 +2214,7 @@ void CGItemExpendable::UseSiegeSkillOnEnemy(CMsg* pMsg, WORD* pwResult, DWORD dw
     DWORD dwTargetID = pMsg->ReadForwardOnly<DWORD>();
     if (GObj_Cast(OwnerPC())->IsPC() != 1)
         BSAssertFail();
-    if (!SiegeFortressMgr_IsSiegeRunning(GetSingleton_CSiegeFortressMgr()))
+    if (!GetSingleton_CSiegeFortressMgr()->IsSiegeRunning())
     {
         *pwResult = 0x18E2;
         return;
@@ -2315,7 +2315,7 @@ void CGItemExpendable::UseSiegeSkillOnStruct(CMsg* pMsg, WORD* pwResult, DWORD d
     DWORD dwTargetID = pMsg->ReadForwardOnly<DWORD>();
     if (GObj_Cast(OwnerPC())->IsPC() != 1)
         BSAssertFail();
-    if (!SiegeFortressMgr_IsSiegeRunning(GetSingleton_CSiegeFortressMgr()))
+    if (!GetSingleton_CSiegeFortressMgr()->IsSiegeRunning())
     {
         *pwResult = 0x18E2;
         return;
@@ -2343,14 +2343,14 @@ void CGItemExpendable::UseSiegeSkillOnStruct(CMsg* pMsg, WORD* pwResult, DWORD d
     DWORD dwFortressID = GetSingleton_CGameWorldMgr()->OnLoginInSiegeWorld(
         pOwner->GetWorldID(&pos)->wGameWorldID);
     CSiegeFortress* pFortress =
-        SiegeFortressMgr_FindFortress(GetSingleton_CSiegeFortressMgr(), dwFortressID);
+        GetSingleton_CSiegeFortressMgr()->FindFortress(dwFortressID);
     if (!pFortress)
     {
         *pwResult = 3;
         return;
     }
-    if (SiegeFortress_GetOwnerGuild(pFortress) &&
-        Guild_GetID(SiegeFortress_GetOwnerGuild(pFortress)) != GObjPC_GetGuildID(pPC))
+    if (pFortress->GetOwnerGuild() &&
+        Guild_GetID(pFortress->GetOwnerGuild()) != GObjPC_GetGuildID(pPC))
     {
         *pwResult = 0x18E5;
         return;

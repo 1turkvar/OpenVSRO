@@ -132,9 +132,9 @@ BOOL PC_FindGuildNPC(CGObjPC* pPC, CMsg* pMsg, CGObjChar** ppNPC)
 inline BOOL PC_PassesSiegeGuild(DWORD dwGuildID)
 {
     CSiegeFortressMgr* pMgr = GetSingleton_CSiegeFortressMgr();
-    if (!SiegeFortressMgr_IsSiegeRunning(pMgr))
+    if (!pMgr->IsSiegeRunning())
         return TRUE;
-    return SiegeFortressMgr_Sub635470(GetSingleton_CSiegeFortressMgr(), dwGuildID);
+    return GetSingleton_CSiegeFortressMgr()->Sub635470(dwGuildID);
 }
 
 // The failure answer of a request whose rest is skipped first.
@@ -292,10 +292,10 @@ void GObjPC_OnGuildInviteReq(CGObjPC* pPC, CMsg* pMsg)
         GObjPC_SendError(pPC, MSG_GUILD_INVITE_ACK, GUILD_ERROR_FULL);
         return;
     }
-    if (SiegeFortressMgr_IsSiegeRunning(GetSingleton_CSiegeFortressMgr()))
+    if (GetSingleton_CSiegeFortressMgr()->IsSiegeRunning())
     {
         DWORD dwGuildID = GObjPC_GetGuildID(pPC);
-        if (!SiegeFortressMgr_Sub635470(GetSingleton_CSiegeFortressMgr(), dwGuildID))
+        if (!GetSingleton_CSiegeFortressMgr()->Sub635470(dwGuildID))
         {
             GObjPC_SendError(pPC, MSG_GUILD_INVITE_ACK, GUILD_ERROR_SIEGE_INVITE);
             return;
@@ -397,7 +397,7 @@ void GObjPC_OnGuildDisbandReq(CGObjPC* pPC, CMsg* pMsg)
     }
     // Without the siege test of the other requests: sub_635470 decides alone.
     CSiegeFortressMgr* pSiegeMgr = GetSingleton_CSiegeFortressMgr();
-    if (!SiegeFortressMgr_Sub635470(pSiegeMgr, GObjPC_GetGuildID(pPC)))
+    if (!pSiegeMgr->Sub635470(GObjPC_GetGuildID(pPC)))
     {
         SendRefused(pPC, pMsg, MSG_GUILD_KICK_ACK, GUILD_ERROR_SIEGE_DISBAND);
         return;
@@ -452,17 +452,17 @@ void GObjPC_OnGuildReqB0FB(CGObjPC* pPC, CMsg* pMsg)
         GObjPC_SendError(pPC, MSG_GUILD_B0FB_ACK, GUILD_ERROR_INVALID);
         return;
     }
-    if (SiegeFortressMgr_IsSiegeRunning(GetSingleton_CSiegeFortressMgr()))
+    if (GetSingleton_CSiegeFortressMgr()->IsSiegeRunning())
     {
         DWORD dwGuildID = GObjPC_GetGuildID(pPC);
-        if (!SiegeFortressMgr_Sub635470(GetSingleton_CSiegeFortressMgr(), dwGuildID))
+        if (!GetSingleton_CSiegeFortressMgr()->Sub635470(dwGuildID))
         {
             GObjPC_SendError(pPC, MSG_GUILD_B0FB_ACK, GUILD_ERROR_SIEGE_B0FB);
             return;
         }
         // The target is used as a player whatever object the ID found.
         dwGuildID = GObjPC_GetGuildID((CGObjPC*)pTarget);
-        if (!SiegeFortressMgr_Sub635470(GetSingleton_CSiegeFortressMgr(), dwGuildID))
+        if (!GetSingleton_CSiegeFortressMgr()->Sub635470(dwGuildID))
         {
             GObjPC_SendError(pPC, MSG_GUILD_B0FB_ACK, GUILD_ERROR_SIEGE_B0FB);
             return;
@@ -477,11 +477,11 @@ void GObjPC_OnGuildReqB0FB(CGObjPC* pPC, CMsg* pMsg)
 void GObjPC_OnGuildReqB0FD(CGObjPC* pPC, CMsg* pMsg)
 {
     DWORD dwGuildID = pMsg->ReadForwardOnly<DWORD>();
-    if (SiegeFortressMgr_IsSiegeRunning(GetSingleton_CSiegeFortressMgr()))
+    if (GetSingleton_CSiegeFortressMgr()->IsSiegeRunning())
     {
         DWORD dwOwnGuildID = GObjPC_GetGuildID(pPC);
-        if (!SiegeFortressMgr_Sub635470(GetSingleton_CSiegeFortressMgr(), dwOwnGuildID) ||
-            !SiegeFortressMgr_Sub635470(GetSingleton_CSiegeFortressMgr(), dwGuildID))
+        if (!GetSingleton_CSiegeFortressMgr()->Sub635470(dwOwnGuildID) ||
+            !GetSingleton_CSiegeFortressMgr()->Sub635470(dwGuildID))
         {
             GObjPC_SendError(pPC, MSG_GUILD_B0FD_ACK, GUILD_ERROR_SIEGE_B0FD);
             return;

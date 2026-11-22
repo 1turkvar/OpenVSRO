@@ -71,11 +71,10 @@ bool Siege_HasPlayer(int nKind)
 
 } // namespace
 
-typedef std::map<DWORD, CSiegeFortress*> SiegeFortressMap;
-
-CSiegeFortress* SiegeFortressMgr_FindFortress(CSiegeFortressMgr* pMgr, DWORD dwFortressID)
+// sub_456E20
+CSiegeFortress* CSiegeFortressMgr::FindFortress(DWORD dwFortressID)
 {
-    return MapFindValue(*(SiegeFortressMap*)((BYTE*)pMgr + 0x04), dwFortressID);
+    return MapFindValue(m_mapFortress, dwFortressID);
 }
 
 AQ_Siege::AQ_Siege()
@@ -137,45 +136,45 @@ BOOL AQ_Siege::Init(void* pSubject, CGObjPC* pPC, int nKind, DWORD dwFortressID,
     case QUERY_SIEGE_HIRED_NPC:
         if (!pPC)
             BSAssertFail();
-        bOk = SiegeFortress_BuildQuery(m_nKind, pSubject, m_nValue, pPC, &m_strQuery);
+        bOk = ((CSiegeFortress*)pSubject)->BuildQuery(m_nKind, m_nValue, pPC, &m_strQuery);
         break;
     case QUERY_SIEGE_TAX_ACCUMULATE:
     case QUERY_SIEGE_TEMPORAL_OWNER:
-        bOk = SiegeFortress_BuildQuery(m_nKind, pSubject, m_nValue, pPC, &m_strQuery);
+        bOk = ((CSiegeFortress*)pSubject)->BuildQuery(m_nKind, m_nValue, pPC, &m_strQuery);
         break;
     case QUERY_SIEGE_MODIFY_GUILD_INTRODUCTION:
-        bOk = SiegeFortress_BuildQuery(QUERY_SIEGE_MODIFY_GUILD_INTRODUCTION, pSubject, m_nValue,
+        bOk = ((CSiegeFortress*)pSubject)->BuildQuery(QUERY_SIEGE_MODIFY_GUILD_INTRODUCTION, m_nValue,
                                        NULL, &m_strQuery);
         break;
     case QUERY_SIEGE_6:
     case QUERY_SIEGE_7:
     case QUERY_SIEGE_8:
-        bOk = SiegeFortress_BuildQuery(m_nKind, pSubject, m_nValue, pPC, &m_strQuery);
+        bOk = ((CSiegeFortress*)pSubject)->BuildQuery(m_nKind, m_nValue, pPC, &m_strQuery);
         break;
     case QUERY_SIEGE_9:
-        bOk = SiegeFortress_BuildQuery(QUERY_SIEGE_9, pSubject, 0, NULL, &m_strQuery);
+        bOk = ((CSiegeFortress*)pSubject)->BuildQuery(QUERY_SIEGE_9, 0, NULL, &m_strQuery);
         break;
     case QUERY_SIEGE_REQUEST_ADD:
         if (!pPC)
             BSAssertFail();
-        bOk = SiegeFortress_BuildRequestAdd(pSubject, &m_strQuery, GObjPC_GetCharID(pPC));
+        bOk = ((SiegeFortressRequest*)pSubject)->BuildAdd(&m_strQuery, GObjPC_GetCharID(pPC));
         break;
     case QUERY_SIEGE_REQUEST_REMOVE:
-        bOk = SiegeFortress_BuildRequestRemove(&m_strQuery, pSubject);
+        bOk = ((SiegeFortressRequest*)pSubject)->BuildRemove(&m_strQuery);
         break;
     case QUERY_SIEGE_ITEM_FORGE_ADD:
-        bOk = SiegeFortress_BuildItemForgeAdd(pSubject, &m_strQuery);
+        bOk = ((SiegeFortressItemForge*)pSubject)->BuildAdd(&m_strQuery);
         break;
     case QUERY_SIEGE_ITEM_FORGE_REMOVE:
-        bOk = SiegeFortress_BuildItemForgeRemove(&m_strQuery, pSubject);
+        bOk = ((SiegeFortressItemForge*)pSubject)->BuildRemove(&m_strQuery);
         break;
     case QUERY_SIEGE_ITEM_FORGE_UPDATE:
     case QUERY_SIEGE_BATTLE_RECORD_UPDATE:
     case QUERY_SIEGE_STONE_STATE_UPDATE:
-        bOk = SiegeFortress_BuildUpdate(pSubject, &m_strQuery);
+        bOk = ((SiegeFortressSubRecord*)pSubject)->BuildUpdate(&m_strQuery);
         break;
     case QUERY_SIEGE_ITEM_FORGE_COLLECT:
-        bOk = SiegeFortress_BuildItemForgeCollect(&m_strQuery, pSubject, m_dwCharID, m_wValue);
+        bOk = ((SiegeFortressItemForge*)pSubject)->BuildCollect(&m_strQuery, m_dwCharID, m_wValue);
         break;
     case QUERY_SIEGE_OBJECT_ADD:
     {
@@ -234,22 +233,22 @@ BOOL AQ_Siege::Init(void* pSubject, CGObjPC* pPC, int nKind, DWORD dwFortressID,
         bOk = SiegeSubject_Slot408(pSubject, &m_strQuery);
         break;
     case QUERY_SIEGE_BATTLE_RECORD_ADD:
-        bOk = SiegeFortress_BuildBattleRecordAdd(pSubject, &m_strQuery);
+        bOk = ((SiegeFortressBattleRecord*)pSubject)->BuildAdd(&m_strQuery);
         break;
     case QUERY_SIEGE_24:
-        bOk = SiegeFortress_BuildBattleRecordRemove(&m_strQuery, pSubject);
+        bOk = ((SiegeFortressBattleRecord*)pSubject)->BuildRemove(&m_strQuery);
         break;
     case QUERY_SIEGE_STONE_STATE_ADD:
-        bOk = SiegeFortress_BuildStoneStateAdd(pSubject, &m_strQuery);
+        bOk = ((SiegeFortressStoneState*)pSubject)->BuildAdd(&m_strQuery);
         break;
     case QUERY_SIEGE_27:
-        bOk = SiegeFortress_BuildStoneStateRemove(&m_strQuery, pSubject);
+        bOk = ((SiegeFortressStoneState*)pSubject)->BuildRemove(&m_strQuery);
         break;
     case QUERY_SIEGE_TEMP_FINISHED:
-        bOk = SiegeFortress_BuildTempFinished(&m_strQuery, pSubject);
+        bOk = ((CSiegeFortress*)pSubject)->BuildTempFinished(&m_strQuery);
         break;
     case QUERY_SIEGE_FINISHED:
-        bOk = SiegeFortress_BuildFinished(&m_strQuery, pSubject);
+        bOk = ((CSiegeFortress*)pSubject)->BuildFinished(&m_strQuery);
         break;
     default:
         BSAssertFail();
@@ -377,14 +376,14 @@ bool AQ_Siege::OnComplete()
         BSAssertFail();
         return false;
     }
-    CSiegeFortress* pFortress = SiegeFortressMgr_FindFortress(GetSingleton_CSiegeFortressMgr(),
+    CSiegeFortress* pFortress = GetSingleton_CSiegeFortressMgr()->FindFortress(
                                                               m_dwFortressID);
     if (!pFortress)
     {
         BSAssertFail();
         return false;
     }
-    SiegeFortress_OnQueryDone(pFortress, this, TRUE);
+    pFortress->OnQueryDone(this, TRUE);
     return true;
 }
 
@@ -396,14 +395,14 @@ bool AQ_Siege::OnFail()
         BSAssertFail();
         return false;
     }
-    CSiegeFortress* pFortress = SiegeFortressMgr_FindFortress(GetSingleton_CSiegeFortressMgr(),
+    CSiegeFortress* pFortress = GetSingleton_CSiegeFortressMgr()->FindFortress(
                                                               m_dwFortressID);
     if (!pFortress)
     {
         BSAssertFail();
         return false;
     }
-    SiegeFortress_OnQueryDone(pFortress, this, FALSE);
+    pFortress->OnQueryDone(this, FALSE);
     return true;
 }
 

@@ -570,12 +570,12 @@ void GameMsg_3542_SiegeFortressIntroduction(CMsg* pMsg)
     {
         std::string strName;
         *pMsg >> strName;
-        SiegeFortressMgr_631FB0(GetSingleton_CSiegeFortressMgr(), dwID, &strName);
+        GetSingleton_CSiegeFortressMgr()->SetIntroduction(dwID, &strName);
     }
     else if (byType == 1)
     {
         pMsg->Read(byType);
-        SiegeFortressMgr_631FE0(GetSingleton_CSiegeFortressMgr(), dwID, byType);
+        GetSingleton_CSiegeFortressMgr()->SetIntroductionPermission(dwID, byType);
     }
     else
     {

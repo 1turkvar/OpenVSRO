@@ -32,7 +32,7 @@
 #include "GameServer/Guild.h"
 #include "GameServer/MainProcess.h"
 #include "GameServer/MsgStream.h"
-#include "GameServer/SiegeFortress.h"      // SiegeFortressMgr_WriteGuildInfo
+#include "GameServer/SiegeFortress.h"      // CSiegeFortressMgr::WriteGuildInfo
 #include "GameServer/StorageUpdate.h"
 #include "GameServer/Transaction.h"
 #include "GameServer/WhisperManager.h"
@@ -52,7 +52,7 @@ void GObjPC_SendFortressGuildInfo(CGObjPC* pPC)
     CMsg* pMsg = pPC->AllocMsgForPeer(0x385F);
     CMsgStream stream(pMsg);
     CSiegeFortressMgr* pMgr = GetSingleton_CSiegeFortressMgr();
-    SiegeFortressMgr_WriteGuildInfo(pMgr, &stream, GObjPC_GetGuildID(pPC));
+    pMgr->WriteGuildInfo(&stream, GObjPC_GetGuildID(pPC));
     stream.Detach(pMsg);
     pPC->SendMsgToPeer(pMsg);
 }
@@ -63,7 +63,7 @@ void GObjPC_SendFortressInfoA(CGObjPC* pPC, DWORD dwFortress)
 {
     CMsg* pMsg = pPC->AllocMsgForPeer(0x385F);
     CMsgStream stream(pMsg);
-    BOOL bWritten = SiegeFortressMgr_Sub635190(GetSingleton_CSiegeFortressMgr(), &stream,
+    BOOL bWritten = GetSingleton_CSiegeFortressMgr()->Sub635190(&stream,
                                                dwFortress, pPC);
     stream.Detach(pMsg);
     if (bWritten)
@@ -77,7 +77,7 @@ void GObjPC_SendFortressInfoB(CGObjPC* pPC, DWORD dwFortress)
 {
     CMsg* pMsg = pPC->AllocMsgForPeer(0x385F);
     CMsgStream stream(pMsg);
-    SiegeFortressMgr_Sub635170(GetSingleton_CSiegeFortressMgr(), &stream, dwFortress);
+    GetSingleton_CSiegeFortressMgr()->Sub635170(&stream, dwFortress);
     stream.Detach(pMsg);
     pPC->SendMsgToPeer(pMsg);
 }
@@ -88,7 +88,7 @@ void GObjPC_SendFortressInfoC(CGObjPC* pPC, DWORD dwFortress)
 {
     CMsg* pMsg = pPC->AllocMsgForPeer(0x385F);
     CMsgStream stream(pMsg);
-    BOOL bWritten = SiegeFortressMgr_Sub6351C0(GetSingleton_CSiegeFortressMgr(), pPC, &stream,
+    BOOL bWritten = GetSingleton_CSiegeFortressMgr()->Sub6351C0(pPC, &stream,
                                                dwFortress);
     stream.Detach(pMsg);
     if (bWritten)
@@ -331,7 +331,7 @@ int CGObjPC::OnTownGuardCreated()
         DWORD dwFortress = pMgr->OnLoginInSiegeWorld(*(const WORD*)GetWorldID(&pos3));
         GObjPC_SendFortressInfoA(this, dwFortress);
         // The manager is asserted; the asm does not pass it (ecx is not set).
-        if (SiegeFortressMgr_IsSiegeRunning(GetSingleton_CSiegeFortressMgr()))
+        if (GetSingleton_CSiegeFortressMgr()->IsSiegeRunning())
         {
             GObjPC_SendFortressInfoB(this, dwFortress);
             GObjPC_SendFortressInfoC(this, dwFortress);

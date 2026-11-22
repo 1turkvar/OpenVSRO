@@ -7,14 +7,14 @@
 #include "BSLib/BSDebug.h"
 #include "BSNet/Msg.h"
 #include "ServerCommon/InstanceRecords.h"
+#include "GameServer/AQSiege.h"             // AQ_Siege
 #include "GameServer/AQCharData.h"          // GObjPC_GetGuildID
-#include "GameServer/AQSiege.h"             // SiegeFortressMgr_FindFortress
+#include "GameServer/Game.h"                // Game_GetGameServerIDByIndex
 #include "GameServer/GameExtern.h"          // GetSingleton_CGuildManager
-#include "GameServer/GameServerExtern.h"    // SiegeFortressMgr_IsSiegeRunning
-#include "GameServer/GameWorldExtern.h"
-#include "GameServer/GItemExpendable.h"     // SiegeFortress_FindStruct
-#include "GameServer/GObj.h"                // SiegeFortress_IsAllianceGuild
-#include "GameServer/GObjPC_Siege.h"        // SiegeFortressMgr_Sub6353A0
+#include "GameServer/GameNet.h"             // GameMsg_Alloc
+#include "GameServer/GameServerExtern.h"    // GetSingleton_CGameWorldMgr
+#include "GameServer/GObj.h"                // GObj_Cast
+#include "GameServer/GObjPC.h"              // AllocMsgForPeer / SendMsgToPeer
 #include "GameServer/GObjSiegeStruct.h"
 #include "GameServer/Guild.h"               // Guild_GetAllianceID
 #include "GameServer/MainProcess.h"
@@ -23,23 +23,9 @@
 namespace
 {
 
-typedef std::map<DWORD, CGObjSiegeStruct*> FortressStructMap;     // +0x24
-typedef std::map<DWORD, void*> FortressRequestMap;                // +0x3C
-
-inline FortressStructMap& SiegeFortress_Structs(CSiegeFortress* pFortress)
+// The record of the fortress (+0x04; the callers assert it before each read).
+inline CInstanceSiegeFortress* AssertedRecord(CInstanceSiegeFortress* pRecord)
 {
-    return *(FortressStructMap*)((BYTE*)pFortress + 0x24);
-}
-
-inline FortressRequestMap& SiegeFortress_Requests(CSiegeFortress* pFortress)
-{
-    return *(FortressRequestMap*)((BYTE*)pFortress + 0x3C);
-}
-
-// The record of the fortress (+0x04; the callers assert it).
-inline CInstanceSiegeFortress* SiegeFortress_Record(CSiegeFortress* pFortress)
-{
-    CInstanceSiegeFortress* pRecord = *(CInstanceSiegeFortress**)((BYTE*)pFortress + 4);
     if (!pRecord)
         BSAssertFail();
     return pRecord;
@@ -48,16 +34,15 @@ inline CInstanceSiegeFortress* SiegeFortress_Record(CSiegeFortress* pFortress)
 } // namespace
 
 // sub_61CBA0
-const char* SiegeFortress_GetGuildIntroduction(CSiegeFortress* pFortress)
+const char* CSiegeFortress::GetGuildIntroduction()
 {
-    const BYTE* pRecord = *(const BYTE**)((BYTE*)pFortress + 4);
-    if (!pRecord)
+    if (!m_pRecord)
         return NULL;
-    return ((const std::string*)(pRecord + 0x3C))->c_str();
+    return m_pRecord->Introduction.c_str();
 }
 
 // sub_61E000
-BOOL SiegeFortress_WriteStructRemainTimes(CSiegeFortress* pFortress, CMsg* pMsg)
+BOOL CSiegeFortress::WriteStructRemainTimes(CMsg* pMsg)
 {
     // The components of now are taken once (the _localtime32_s getters of the date-time).
     CDateTime dtCurrent = CDateTime::GetCurrent();
@@ -68,12 +53,11 @@ BOOL SiegeFortress_WriteStructRemainTimes(CSiegeFortress* pFortress, CMsg* pMsg)
     WORD wMinute = (WORD)dtCurrent.GetMinute();
     WORD wSecond = (WORD)dtCurrent.GetSecond();
 
-    FortressStructMap& structs = SiegeFortress_Structs(pFortress);
     // The low byte of the map's size (+0x2C).
-    BYTE byCount = (BYTE)structs.size();
+    BYTE byCount = (BYTE)m_mapStruct.size();
     pMsg->WriteBytes(&byCount, 1);
 
-    for (FortressStructMap::iterator it = structs.begin(); it != structs.end(); ++it)
+    for (StructMap::iterator it = m_mapStruct.begin(); it != m_mapStruct.end(); ++it)
     {
         CGObjSiegeStruct* pStruct = it->second;
         if (!pStruct)
@@ -94,11 +78,10 @@ BOOL SiegeFortress_WriteStructRemainTimes(CSiegeFortress* pFortress, CMsg* pMsg)
 }
 
 // sub_62A270
-void* SiegeFortress_FindRequest(CSiegeFortress* pFortress, DWORD dwGuildID)
+SiegeFortressRequest* CSiegeFortressCommon::FindRequest(DWORD dwGuildID)
 {
-    FortressRequestMap& requests = SiegeFortress_Requests(pFortress);
-    FortressRequestMap::iterator it = requests.find(dwGuildID);
-    if (it == requests.end())
+    RequestMap::iterator it = m_mapRequest.find(dwGuildID);
+    if (it == m_mapRequest.end())
         return NULL;
     return it->second;
 }
@@ -122,18 +105,18 @@ void SiegeQuestAccumulateDamage_Release(sSiegeQuestAccumulateDamage** ppEntry)
 
 // sub_6353A0: the binary returns the WORD in ax; the upper half of eax is that of the fortress
 // pointer (0 without a fortress).
-DWORD SiegeFortressMgr_Sub6353A0(CSiegeFortressMgr* pMgr, DWORD dwID)
+DWORD CSiegeFortressMgr::Sub6353A0(DWORD dwID)
 {
-    CSiegeFortress* pFortress = SiegeFortressMgr_FindFortress(pMgr, dwID);
+    CSiegeFortress* pFortress = FindFortress(dwID);
     if (!pFortress)
         return 0;
-    return ((DWORD)(DWORD_PTR)pFortress & 0xFFFF0000) | *(const WORD*)((BYTE*)pFortress + 0x10);
+    return ((DWORD)(DWORD_PTR)pFortress & 0xFFFF0000) | pFortress->GetWord10();
 }
 
 // sub_61D300
-BOOL SiegeFortress_IsAllianceGuild(CSiegeFortress* pFortress, DWORD dwGuildID)
+BOOL CSiegeFortress::IsAllianceGuild(DWORD dwGuildID)
 {
-    DWORD dwAllianceID = SiegeFortress_GetOwnerAllianceID(pFortress);
+    DWORD dwAllianceID = GetOwnerAllianceID();
     if (!dwAllianceID)
         return FALSE;
     CGuild* pGuild = GetSingleton_CGuildManager()->FindGuild(dwGuildID);
@@ -144,15 +127,15 @@ BOOL SiegeFortress_IsAllianceGuild(CSiegeFortress* pFortress, DWORD dwGuildID)
 
 // sub_61D350: the player is asserted, the record is asserted before each read (and once more
 // on the TempGuildID path).
-BOOL SiegeFortress_CheckGuildMember(CSiegeFortress* pFortress, CGObjPC* pPC, WORD* pwError)
+BOOL CSiegeFortress::CheckGuildMember(CGObjPC* pPC, WORD* pwError)
 {
     if (!pPC)
         BSAssertFail();
     DWORD dwGuildID;
-    if (SiegeFortress_Record(pFortress)->TempGuildID)
-        dwGuildID = (DWORD)SiegeFortress_Record(pFortress)->TempGuildID;
+    if (AssertedRecord(m_pRecord)->TempGuildID)
+        dwGuildID = (DWORD)AssertedRecord(m_pRecord)->TempGuildID;
     else
-        dwGuildID = (DWORD)SiegeFortress_Record(pFortress)->GuildID;
+        dwGuildID = (DWORD)AssertedRecord(m_pRecord)->GuildID;
     if (GObjPC_GetGuildID(pPC) != dwGuildID)
     {
         *pwError = 0x7C07;
@@ -167,16 +150,14 @@ BOOL SiegeFortress_CheckGuildMember(CSiegeFortress* pFortress, CGObjPC* pPC, WOR
 }
 
 // sub_61D980
-void SiegeFortress_WriteHasOpenRequest(CSiegeFortress* pFortress, CMsg* pMsg)
+void CSiegeFortress::WriteHasOpenRequest(CMsg* pMsg)
 {
     BYTE byResult = 0;
-    FortressRequestMap& requests = SiegeFortress_Requests(pFortress);
-    if (requests.size())
+    if (m_mapRequest.size())
     {
-        for (FortressRequestMap::iterator it = requests.begin(); it != requests.end(); ++it)
+        for (RequestMap::iterator it = m_mapRequest.begin(); it != m_mapRequest.end(); ++it)
         {
-            CInstanceSiegeFortressRequest* pRecord =
-                *(CInstanceSiegeFortressRequest**)((BYTE*)it->second + 4);
+            CInstanceSiegeFortressRequest* pRecord = it->second->GetRecord();
             if (!pRecord)
                 BSAssertFail();
             if (!pRecord->RequestType)
@@ -190,11 +171,11 @@ void SiegeFortress_WriteHasOpenRequest(CSiegeFortress* pFortress, CMsg* pMsg)
 }
 
 // sub_61DA40: the record is asserted before each read (Tax, TaxRatio, FortressID).
-void SiegeFortress_WriteTaxInfo(CMsg* pMsg, CSiegeFortress* pFortress)
+void CSiegeFortress::WriteTaxInfo(CMsg* pMsg)
 {
-    __int64 nTax = SiegeFortress_Record(pFortress)->Tax;
-    DWORD dwTaxRatio = (WORD)SiegeFortress_Record(pFortress)->TaxRatio;
-    DWORD dwFortressID = (DWORD)SiegeFortress_Record(pFortress)->FortressID;
+    __int64 nTax = AssertedRecord(m_pRecord)->Tax;
+    DWORD dwTaxRatio = (WORD)AssertedRecord(m_pRecord)->TaxRatio;
+    DWORD dwFortressID = (DWORD)AssertedRecord(m_pRecord)->FortressID;
     pMsg->WriteBytes(&dwFortressID, 4);
     pMsg->WriteBytes(&dwTaxRatio, 2);
     pMsg->WriteBytes(&nTax, 8);
@@ -208,64 +189,48 @@ sSiegeQuestAccumulateDamage* SiegeQuestAccumulateDamage_New()
     return pEntry;
 }
 
-namespace
-{
-
-typedef std::map<DWORD, CSiegeFortress*> SiegeFortressMgrMap;      // CSiegeFortressMgr +0x04
-
-inline SiegeFortressMgrMap& SiegeFortressMgr_Map(CSiegeFortressMgr* pMgr)
-{
-    return *(SiegeFortressMgrMap*)((BYTE*)pMgr + 0x04);
-}
-
-} // namespace
-
 // sub_62EBE0. The stream asserts and throws when it is full (CByteStream::Write).
-void SiegeFortressMgr_WriteGuildInfo(CSiegeFortressMgr* pMgr, CMsgStream* pStream,
-                                     DWORD dwGuildID)
+void CSiegeFortressMgr::WriteGuildInfo(CMsgStream* pStream, DWORD dwGuildID)
 {
-    SiegeFortressMgrMap& fortresses = SiegeFortressMgr_Map(pMgr);
     DWORD dwCollected = 0;
     pStream->Write<BYTE>(0);
-    pStream->Write<BYTE>((BYTE)fortresses.size());
-    for (SiegeFortressMgrMap::iterator it = fortresses.begin(); it != fortresses.end(); ++it)
+    pStream->Write<BYTE>((BYTE)m_mapFortress.size());
+    for (FortressMap::iterator it = m_mapFortress.begin(); it != m_mapFortress.end(); ++it)
     {
         if (!it->second)
             BSAssertFail();
-        SiegeFortress_WriteGuildInfo(it->second, pStream, dwGuildID, &dwCollected);
+        it->second->WriteGuildInfo(pStream, dwGuildID, &dwCollected);
     }
-    DWORD dwFlags = SiegeFortressMgr_IsSiegeRunning(pMgr);
-    if (SiegeFortressMgr_IsRequestPeriod(pMgr))
+    DWORD dwFlags = IsSiegeRunning();
+    if (IsRequestPeriod())
         dwFlags |= 2;
-    if (SiegeFortressMgr_IsTaxPeriod(pMgr))
+    if (IsTaxPeriod())
         dwFlags |= 4;
     pStream->Write<BYTE>((BYTE)dwFlags);
     pStream->Write<DWORD>(dwCollected);
 }
 
 // sub_62ED60
-int SiegeFortressMgr_HasStruct(CSiegeFortressMgr* pMgr, DWORD dwSpotID)
+int CSiegeFortressMgr::HasStruct(DWORD dwSpotID)
 {
-    SiegeFortressMgrMap& fortresses = SiegeFortressMgr_Map(pMgr);
-    for (SiegeFortressMgrMap::iterator it = fortresses.begin(); it != fortresses.end(); ++it)
+    for (FortressMap::iterator it = m_mapFortress.begin(); it != m_mapFortress.end(); ++it)
     {
         if (!it->second)
             BSAssertFail();
-        if (SiegeFortress_FindStruct(it->second, dwSpotID))
+        if (it->second->FindStruct(dwSpotID))
             return 1;
     }
     return 0;
 }
 
 // sub_62EDF0: the state is tested as a WORD (ax).
-int SiegeFortressMgr_HasActiveStruct(CSiegeFortressMgr* pMgr, DWORD dwSpotID)
+int CSiegeFortressMgr::HasActiveStruct(DWORD dwSpotID)
 {
-    SiegeFortressMgrMap& fortresses = SiegeFortressMgr_Map(pMgr);
-    for (SiegeFortressMgrMap::iterator it = fortresses.begin(); it != fortresses.end(); ++it)
+    for (FortressMap::iterator it = m_mapFortress.begin(); it != m_mapFortress.end(); ++it)
     {
         if (!it->second)
             BSAssertFail();
-        CGObj* pStruct = SiegeFortress_FindStruct(it->second, dwSpotID);
+        CGObj* pStruct = it->second->FindStruct(dwSpotID);
         if (pStruct && ((CGObjSiegeStruct*)pStruct)->GetState())
             return 1;
     }
@@ -273,19 +238,150 @@ int SiegeFortressMgr_HasActiveStruct(CSiegeFortressMgr* pMgr, DWORD dwSpotID)
 }
 
 // sub_62EB50
-BOOL SiegeFortressMgr_IsSiegeRunning(CSiegeFortressMgr* /*pMgr*/)
+BOOL CSiegeFortressMgr::IsSiegeRunning()
 {
     return GetSingleton_CMainProcess()->GetShardInfo().bSiegeRunning == 1;
 }
 
 // sub_62EB80
-BOOL SiegeFortressMgr_IsRequestPeriod(CSiegeFortressMgr* /*pMgr*/)
+BOOL CSiegeFortressMgr::IsRequestPeriod()
 {
     return GetSingleton_CMainProcess()->GetShardInfo().bRequestPeriod == 1;
 }
 
 // sub_62EBB0
-BOOL SiegeFortressMgr_IsTaxPeriod(CSiegeFortressMgr* /*pMgr*/)
+BOOL CSiegeFortressMgr::IsTaxPeriod()
 {
     return GetSingleton_CMainProcess()->GetShardInfo().bTaxPeriod == 1;
+}
+
+// sub_61E5A0
+BOOL CSiegeFortress::IsOnThisServer()
+{
+    return *g_pThisServerID == Game_GetGameServerIDByIndex((BYTE)m_dwServerIndex);
+}
+
+// sub_61E970: the record is asserted before the TaxRatio test and before the FortressID read.
+void CSiegeFortress::SetTaxRatio(WORD wTaxRatio)
+{
+    if (!IsOnThisServer())
+        AssertedRecord(m_pRecord)->SetColumn(&InstanceSiegeFortressData::TaxRatio,
+                                             (short)wTaxRatio);
+    CMsg* pMsg = GameMsg_Alloc(0x385F);
+    DWORD dwFortressID = (DWORD)AssertedRecord(m_pRecord)->FortressID;
+    BYTE byKind = 7;
+    pMsg->WriteBytes(&byKind, 1);
+    pMsg->WriteBytes(&dwFortressID, 4);
+    pMsg->WriteBytes(&wTaxRatio, 2);
+    GetSingleton_CSiegeFortressMgr()->Broadcast(pMsg);
+}
+
+// sub_61FA00. A job that cannot be initialised or posted goes back to its pool (slot 3).
+int CSiegeFortress::PostQuery7()
+{
+    AQ_Siege* pJob = AQ_Siege::Alloc();     // sub_456E80
+    if (pJob)
+    {
+        if (pJob->Init(this, NULL, QUERY_SIEGE_7, (DWORD)AssertedRecord(m_pRecord)->FortressID, 0,
+                       0))
+        {
+            CMainProcess* pMain = GetSingleton_CMainProcess();
+            if (pMain->PostJobToTask(pJob, pMain->m_apOverlapTask[1]))
+                return 1;
+        }
+        pJob->ReturnToPool();
+    }
+    BSAssertFail();
+    return 0;
+}
+
+// sub_62A740
+CSiegeFortressCommon* CSiegeFortressCommon::SetDword0C()
+{
+    m_dw0C = 1;
+    return this;
+}
+
+// sub_62A750
+CGObjSiegeStruct* CSiegeFortressCommon::FindStructType1()
+{
+    for (StructMap::iterator it = m_mapStruct.begin(); it != m_mapStruct.end(); ++it)
+    {
+        CGObjSiegeStruct* pStruct = it->second;
+        if (pStruct->IsSiegeStructType1())
+            return pStruct;
+    }
+    return NULL;
+}
+
+// sub_62E1B0 (with sub_63C280, the record's Introduction setter: compare, assign, dirty group 7;
+// the copy is passed by value and freed there).
+void CSiegeFortress::SetIntroduction(const std::string* pText)
+{
+    if (m_pRecord)
+    {
+        std::string strText(*pText, 0, std::string::npos);
+        m_pRecord->SetColumn(&InstanceSiegeFortressData::Introduction, strText);
+    }
+}
+
+// sub_631FE0: IntroductionModificationPermission is the column of the dirty group 10.
+void CSiegeFortressMgr::SetIntroductionPermission(DWORD dwID, BYTE byValue)
+{
+    CSiegeFortress* pFortress = FindFortress(dwID);
+    if (!pFortress)
+    {
+        BSAssertFail();
+        return;
+    }
+    CInstanceSiegeFortress* pRecord = pFortress->GetRecord();
+    if (!pRecord)
+    {
+        BSAssertFail();
+        return;
+    }
+    pRecord->SetColumn(&InstanceSiegeFortressData::IntroductionModificationPermission, byValue);
+}
+
+// sub_631FB0
+void CSiegeFortressMgr::SetIntroduction(DWORD dwID, const std::string* pText)
+{
+    CSiegeFortress* pFortress = FindFortress(dwID);
+    if (pFortress)
+        pFortress->SetIntroduction(pText);
+    else
+        BSAssertFail();
+}
+
+// NoOp_11 (0x62ED40)
+void CSiegeFortressMgr::Broadcast(CMsg* pMsg)
+{
+    GetSingleton_CGameWorldMgr()->Broadcast(pMsg);
+}
+
+// sub_632020 (the job of the kind 3, 0xB05E): {3, 1, NPCHired} for a fortress, else {3, 2, WORD
+// 3}. The record is asserted. eax: the send's result.
+int CSiegeFortressMgr::Sub632020(CGObjPC* pPC, CMsg* pMsg, CGObjChar* /*pNPC*/)
+{
+    CMsg* pAck = pPC->AllocMsgForPeer(0xB05E);
+    BYTE byValue = 3;
+    pAck->WriteBytes(&byValue, 1);
+    DWORD dwFortressID;
+    *pMsg >> dwFortressID;
+    CSiegeFortress* pFortress = FindFortress(dwFortressID);
+    if (pFortress)
+    {
+        BYTE byHired = AssertedRecord(pFortress->GetRecord())->NPCHired;
+        byValue = 1;
+        pAck->WriteBytes(&byValue, 1);
+        pAck->WriteBytes(&byHired, 1);
+    }
+    else
+    {
+        WORD wError = 3;
+        byValue = 2;
+        pAck->WriteBytes(&byValue, 1);
+        pAck->WriteBytes(&wError, 2);
+    }
+    return pPC->SendMsgToPeer(pAck);
 }

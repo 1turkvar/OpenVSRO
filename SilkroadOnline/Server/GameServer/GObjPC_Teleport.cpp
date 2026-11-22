@@ -22,7 +22,7 @@
 #include "GameServer/GameWorldExtern.h"
 #include "GameServer/GItem.h"
 #include "GameServer/GItemExpendableUse.h"  // CGameWorldMgr::CreateInstanceWorld
-#include "GameServer/GObjNPCNPC.h"          // SiegeFortressMgr_Sub6353F0 / _Sub635440
+#include "GameServer/GObjNPCNPC.h"          // CSiegeFortressMgr::Sub6353F0 / _Sub635440
 #include "GameServer/GObjPC.h"
 #include "GameServer/GObjPCState.h"         // GObjPC_GetTeleportPoint
 #include "GameServer/GObjPC_TailHelpers.h"
@@ -250,17 +250,16 @@ void __stdcall GObjPC_OnTeleportRequest(CGObjPC* pPC, CMsg* pMsg)
                 WORD wTypeID = pTeleport->pAssocRefObj->TypeID;
                 if (TypeID_Is4_1_1_1(&wTypeID))
                 {
-                    if (!SiegeFortressMgr_CanPassGate(dwFortressID,
-                                                      GetSingleton_CSiegeFortressMgr(), pPC,
+                    if (!GetSingleton_CSiegeFortressMgr()->CanPassGate(dwFortressID, pPC,
                                                       &wResult))
                     {
                         SendTeleportError(pPC, pMsg, wResult);
                         return;
                     }
                 }
-                else if (!SiegeFortressMgr_Sub6353F0(GetSingleton_CSiegeFortressMgr(),
+                else if (!GetSingleton_CSiegeFortressMgr()->Sub6353F0(
                                                      dwFortressID, GObjPC_GetGuildID(pPC)) &&
-                         !SiegeFortressMgr_Sub635440(GetSingleton_CSiegeFortressMgr(),
+                         !GetSingleton_CSiegeFortressMgr()->Sub635440(
                                                      dwFortressID, GObjPC_GetGuildID(pPC)))
                 {
                     SendTeleportError(pPC, pMsg, TELEPORT_ERROR_FORTRESS);

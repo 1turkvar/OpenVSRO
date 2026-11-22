@@ -100,7 +100,7 @@ void GObjPC_OnFreeBattleTeamReq(CGObjPC* pPC, CMsg* pMsg)
     GOBJ_POSITION pos;
     pPC->GetWorldID(&pos);
     if (GetSingleton_CGameWorldMgr()->IsSiegeWorld(pos.wGameWorldID) == 1 &&
-        SiegeFortressMgr_IsSiegeRunning(GetSingleton_CSiegeFortressMgr()))
+        GetSingleton_CSiegeFortressMgr()->IsSiegeRunning())
     {
         PC_RefuseFreeBattle(byTeam, pPC, byCurrentTeam);
         return;

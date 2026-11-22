@@ -7,6 +7,7 @@
 #include "BSLib/BSDebug.h"
 #include "GameServer/GObj.h"
 #include "GameServer/GameWorldMgr.h"     // CGameWorldMgr (g_pGameWorldMgr)
+#include "GameServer/SiegeFortress.h"    // CSiegeFortressMgr (g_pSiegeFortressMgr)
 
 // The global singletons of SR_GameServer and the calls the main process, the application object
 // and the jobs of the first part make into classes of later parts. Each block says which part
@@ -285,9 +286,9 @@ int GameWorld_GetEntryPoint(CGameWorld* pWorld, CGObjPC* pPC, WORD* pwWorldID,
 // sub_62EB50 / sub_62EB80 / sub_62EBB0 (SiegeFortress.cpp; the manager is only asserted by the
 // callers): the shard information's siege flags (+0x25 the siege runs, +0x24 the request
 // period, +0x26 the tax period) are 1.
-BOOL SiegeFortressMgr_IsSiegeRunning(CSiegeFortressMgr* pMgr);
-BOOL SiegeFortressMgr_IsRequestPeriod(CSiegeFortressMgr* pMgr);
-BOOL SiegeFortressMgr_IsTaxPeriod(CSiegeFortressMgr* pMgr);
+// CSiegeFortressMgr::IsSiegeRunning (SiegeFortress.h).
+// CSiegeFortressMgr::IsRequestPeriod (SiegeFortress.h).
+// CSiegeFortressMgr::IsTaxPeriod (SiegeFortress.h).
 // SendServerEventDataForEnterGame / SendServerEventRemainRewardTimeForEnterGame
 void SendServerEventDataForEnterGame(CServerEvent_Middleman* pMgr, CGObjPC* pPC);
 void SendServerEventRemainRewardTimeForEnterGame(CServerEvent_Middleman* pMgr, CGObjPC* pPC);

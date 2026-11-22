@@ -177,7 +177,7 @@ void SiegeStructDestroyed(CGObjSiegeStruct* pStruct)
 {
     CSiegeFortressMgr* pMgr = GetSingleton_CSiegeFortressMgr();
     DWORD dwRefEventStructID = pStruct->GetRefEventStructID();
-    SiegeFortressMgr_Sub634F60(pStruct->GetFortressID(), pMgr, dwRefEventStructID);
+    pMgr->Sub634F60(pStruct->GetFortressID(), dwRefEventStructID);
 }
 
 void SiegeStructDestroyedOther(CGObjSiegeStruct* pStruct)
@@ -190,13 +190,13 @@ void SiegeStructDestroyedOther(CGObjSiegeStruct* pStruct)
     {
         CSiegeFortressMgr* pMgr = GetSingleton_CSiegeFortressMgr();
         DWORD dwRefEventStructID = pStruct->GetRefEventStructID();
-        SiegeFortressMgr_Sub634FD0(pMgr, pStruct->GetFortressID(), dwRefEventStructID);
+        pMgr->Sub634FD0(pStruct->GetFortressID(), dwRefEventStructID);
     }
     else
     {
         CSiegeFortressMgr* pMgr = GetSingleton_CSiegeFortressMgr();
         DWORD dwRefEventStructID = pStruct->GetRefEventStructID();
-        SiegeFortressMgr_SaveStruct(pStruct->GetFortressID(), pMgr, dwRefEventStructID);
+        pMgr->SaveStruct(pStruct->GetFortressID(), dwRefEventStructID);
     }
 }
 
@@ -367,7 +367,7 @@ int CGObjSiegeObject::DieDefault()
     {
         CSiegeFortressMgr* pMgr = GetSingleton_CSiegeFortressMgr();
         DWORD dwObjectID = GetSiegeObjectID();
-        SiegeFortressMgr_RemoveObject(GetFortressID(), pMgr, dwObjectID);
+        pMgr->RemoveObject(GetFortressID(), dwObjectID);
     }
     return 0;
 }
@@ -489,7 +489,7 @@ int CGObjChar::TakeDamageInSiege(int nArg1, int nArg2, int nArg3, int nArg4, int
     int nLast;
     BOOL bKilled = ApplyDamage(this, pAttacker, nDamage, (WORD)nArg4, (BYTE*)nArg5, &nLast);
     GetSingleton_CSiegeFortressMgr();
-    void* pEntry = SiegeFortressMgr_Sub630F90(this);
+    void* pEntry = SiegeChar_Sub630F90(this);
     // eax: the entry without an attacker, IsPC, the entry, or after sub_6317D0 (void here) 0.
     nLast = (int)pEntry;
     if (pAttacker)
@@ -497,7 +497,7 @@ int CGObjChar::TakeDamageInSiege(int nArg1, int nArg2, int nArg3, int nArg4, int
         nLast = pAttacker->IsPC();
         if (nLast && pEntry)
         {
-            SiegeFortressMgr_Sub6317D0(pAttacker, GetSingleton_CSiegeFortressMgr(), this,
+            GetSingleton_CSiegeFortressMgr()->Sub6317D0(pAttacker, this,
                                        nDamage);
             nLast = 0;
         }
@@ -508,16 +508,16 @@ int CGObjChar::TakeDamageInSiege(int nArg1, int nArg2, int nArg3, int nArg4, int
     CGameWorldMgr* pWorldMgr = GetSingleton_CGameWorldMgr();
     GetWorldID(&pos);
     DWORD dwFortressID = pWorldMgr->OnLoginInSiegeWorld((WORD)*(DWORD*)&pos);
-    if (SiegeFortressMgr_IsSiegeRunning(GetSingleton_CSiegeFortressMgr()) && IsPC())
+    if (GetSingleton_CSiegeFortressMgr()->IsSiegeRunning() && IsPC())
     {
         if (!pAttacker)
             return DieInSiege();
         if (pAttacker->IsPC())
-            SiegeFortressMgr_Sub635290(dwFortressID, GetSingleton_CSiegeFortressMgr(),
+            GetSingleton_CSiegeFortressMgr()->Sub635290(dwFortressID,
                                        pAttacker, this);
     }
     if (pAttacker && pAttacker->IsPC() && pEntry)
-        SiegeFortressMgr_Sub631050(GetSingleton_CSiegeFortressMgr(), dwFortressID, pAttacker,
+        GetSingleton_CSiegeFortressMgr()->Sub631050(dwFortressID, pAttacker,
                                    this, pEntry);
     return DieInSiege();
 }
@@ -637,7 +637,7 @@ int CGObjSiegeStruct::TakeDamageInSiege(int nArg1, int nArg2, int nArg3, int nAr
     if (IsSiegeStructType1())
     {
         CSiegeFortressMgr* pMgr = GetSingleton_CSiegeFortressMgr();
-        SiegeFortressMgr_Sub6352C0(GetFortressID(), pAttacker, nArg2, pMgr);
+        pMgr->Sub6352C0(GetFortressID(), pAttacker, nArg2);
     }
     // IsSiegeStructType1's 0, or after sub_6352C0 (void here) 0.
     return 0;
@@ -793,7 +793,7 @@ int CGObjCOS_Mercenary::IsEnemyInSiege(DWORD dwArg1)
 int CGObjSiegeStruct::IsEnemyInSiege(DWORD dwArg1)
 {
     CGObjChar* pTarget = (CGObjChar*)dwArg1;
-    if (!SiegeFortressMgr_IsSiegeRunning(GetSingleton_CSiegeFortressMgr()))
+    if (!GetSingleton_CSiegeFortressMgr()->IsSiegeRunning())
         return 0;
     if (pTarget->IsSiegeObject() || pTarget->IsSiegeStruct())
         return 0;
@@ -806,7 +806,7 @@ int CGObjSiegeStruct::IsEnemyInSiege(DWORD dwArg1)
 int CGObjSiegeObject::IsEnemyInSiege(DWORD dwArg1)
 {
     CGObjChar* pTarget = (CGObjChar*)dwArg1;
-    if (SiegeFortressMgr_IsSiegeRunning(GetSingleton_CSiegeFortressMgr()))
+    if (GetSingleton_CSiegeFortressMgr()->IsSiegeRunning())
     {
         if (!CGObjChar::IsEnemyDefault(dwArg1))
             return 0;
@@ -1084,7 +1084,7 @@ int CGObjSiegeStruct::CheckAttackableInSiege(int nArg1, int nArg2, int nArg3)
 {
     CGObjChar* pTarget = (CGObjChar*)nArg1;
     WORD* pwError = (WORD*)nArg3;
-    if (!SiegeFortressMgr_IsSiegeRunning(GetSingleton_CSiegeFortressMgr()))
+    if (!GetSingleton_CSiegeFortressMgr()->IsSiegeRunning())
         return Refuse(pwError, 0x3043);
     if (!GetOwnerGuildID())
         return 1;
@@ -1133,7 +1133,7 @@ int CGObjSiegeObject::CheckAttackableInSiege(int nArg1, int nArg2, int nArg3)
 {
     CGObjChar* pTarget = (CGObjChar*)nArg1;
     WORD* pwError = (WORD*)nArg3;
-    if (SiegeFortressMgr_IsSiegeRunning(GetSingleton_CSiegeFortressMgr()))
+    if (GetSingleton_CSiegeFortressMgr()->IsSiegeRunning())
     {
         if (!GetOwnerGuildID())
             return 1;

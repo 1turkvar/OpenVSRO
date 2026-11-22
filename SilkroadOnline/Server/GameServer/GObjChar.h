@@ -534,7 +534,7 @@ BOOL GObjMob_Sub4C2700(CGObjChar* pMob);
 void GObjMob_Sub4C2730(CGObjChar* pMob);
 // sub_645790 / sub_669DD0: FlagWorldManager_GetKisaengFlag (FlagWorld.h) /
 // CBattleArenaManager::GetNPCFlags (BattleArena.h).
-// sub_62ED60 / sub_62EDF0: SiegeFortressMgr_HasStruct / SiegeFortressMgr_HasActiveStruct
+// sub_62ED60 / sub_62EDF0: CSiegeFortressMgr::HasStruct / CSiegeFortressMgr::HasActiveStruct
 // (SiegeFortress.h).
 // GS76 / GS77: the slots of the world context controller (GameWorldContextEX +0x64).
 int WorldContextController_Slot3(void* pController, CGObjChar* pChar, int nArg);

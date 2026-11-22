@@ -417,7 +417,7 @@ WORD CMainProcess::EnterGame(CMsg* pMsg, LobbyEntry* pEntry)
             if (byMode == 1
                 && GetSingleton_CGameWorldMgr()->IsSiegeWorld(
                        GObjPC_GetPosition(pPC, &pos)->wGameWorldID)
-                && SiegeFortressMgr_IsSiegeRunning(GetSingleton_CSiegeFortressMgr()))
+                && GetSingleton_CSiegeFortressMgr()->IsSiegeRunning())
             {
                 WORD wGameWorldID = GObjPC_GetPosition(pPC, &pos)->wGameWorldID;
                 GetSingleton_CGameWorldMgr()->OnLoginInSiegeWorld(wGameWorldID);

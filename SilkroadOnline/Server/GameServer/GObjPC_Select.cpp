@@ -170,7 +170,7 @@ void GObjPC_OnResurrectReq(CGObjPC* pPC, CMsg* pMsg)
     }
     if (pPC->GetLifeState() != 2)
         return;
-    if (SiegeFortressMgr_IsSiegeRunning(GetSingleton_CSiegeFortressMgr()))
+    if (GetSingleton_CSiegeFortressMgr()->IsSiegeRunning())
     {
         CGameWorldMgr* pMgr = GetSingleton_CGameWorldMgr();
         GOBJ_POSITION pos;

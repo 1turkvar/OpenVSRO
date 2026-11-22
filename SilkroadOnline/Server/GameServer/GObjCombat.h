@@ -25,25 +25,20 @@ class CSiegeFortressMgr;
 // Provided by GS85 / GS86 (CSiegeFortressMgr, 0xD6A9EC), the fortress ID in eax unless noted.
 
 // sub_634F60 (the manager and the RefEventStructID pushed): a structure of type 6 is destroyed.
-void SiegeFortressMgr_Sub634F60(DWORD dwFortressID, CSiegeFortressMgr* pMgr,
-                                DWORD dwRefEventStructID);
+// CSiegeFortressMgr::Sub634F60 (SiegeFortress.h).
 // sub_634FD0 (all pushed): a structure of type 5 is destroyed.
-void SiegeFortressMgr_Sub634FD0(CSiegeFortressMgr* pMgr, DWORD dwFortressID,
-                                DWORD dwRefEventStructID);
+// CSiegeFortressMgr::Sub634FD0 (SiegeFortress.h).
 // sub_6352C0 (attacker in ecx, damage in ebx, manager pushed): a structure of type 1 is hit.
-void SiegeFortressMgr_Sub6352C0(DWORD dwFortressID, CGObjChar* pAttacker, int nDamage,
-                                CSiegeFortressMgr* pMgr);
-// sub_630F90 (character in esi): the siege entry of a character, NULL without one.
-void* SiegeFortressMgr_Sub630F90(CGObjChar* pChar);
+// CSiegeFortressMgr::Sub6352C0 (SiegeFortress.h).
+// sub_630F90 (character in esi; a free function, no manager): the siege entry of a
+// character, NULL without one.
+void* SiegeChar_Sub630F90(CGObjChar* pChar);
 // sub_6317D0 (attacker in eax; the manager, the character and the damage pushed).
-void SiegeFortressMgr_Sub6317D0(CGObjChar* pAttacker, CSiegeFortressMgr* pMgr, CGObjChar* pChar,
-                                int nDamage);
+// CSiegeFortressMgr::Sub6317D0 (SiegeFortress.h).
 // sub_635290 (the manager, the attacker and the killed character pushed): a kill in a siege.
-void SiegeFortressMgr_Sub635290(DWORD dwFortressID, CSiegeFortressMgr* pMgr,
-                                CGObjChar* pAttacker, CGObjChar* pChar);
+// CSiegeFortressMgr::Sub635290 (SiegeFortress.h).
 // sub_631050 (all pushed): the kill of a character with a siege entry.
-void SiegeFortressMgr_Sub631050(CSiegeFortressMgr* pMgr, DWORD dwFortressID,
-                                CGObjChar* pAttacker, CGObjChar* pChar, void* pEntry);
+// CSiegeFortressMgr::Sub631050 (SiegeFortress.h).
 
 // ---------------------------------------------------------------------------------------------
 // Provided by the other parts: what the enemy and attack check slots call.
@@ -73,12 +68,7 @@ BYTE TrijobBlock_Sub60E4D0(void* pBlock);
 struct PC_TRIJOB_BLOCK;
 class CMsg;
 void TrijobBlock_Sub60E690(CGObjChar* pTarget, PC_TRIJOB_BLOCK* pBlock, CMsg* pMsg);
-// GS85: the DWORD +0x0C of a fortress (IDA's CGObjPC::GetField_0xC): set while the gate of the
-// fortress may not be attacked (0x3040).
-inline DWORD SiegeFortress_GetDword0C(CSiegeFortress* pFortress)
-{
-    return *(DWORD*)((BYTE*)pFortress + 0x0C);
-}
+// GS85: the DWORD +0x0C of a fortress: CSiegeFortressCommon::GetDword0C (SiegeFortress.h).
 // sub_6560C0: CTimedJobManager::Update (TimedJob.h).
 
 // The skill block (CGObjChar +0xA30) +0x1E8: the object that forces the target of a character

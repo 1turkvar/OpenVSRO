@@ -134,7 +134,7 @@ void CGObjSiegeObject::Update(float fElapsed)
         return;
     }
     CSiegeFortressMgr* pMgr = GetSingleton_CSiegeFortressMgr();
-    SiegeFortressMgr_RemoveObject(GetFortressID(), pMgr, dwID);
+    pMgr->RemoveObject(GetFortressID(), dwID);
 }
 
 // CGObjSiegeObject::vf294 (0x4CCFC0): CGObjNPC's stream (inlined), then the owner guild and its
@@ -169,7 +169,7 @@ BYTE CGObjSiegeObject::SendVitalChange()
     {
         CSiegeFortressMgr* pMgr = GetSingleton_CSiegeFortressMgr();
         DWORD dwID = GetSiegeObjectID();
-        SiegeFortressMgr_SaveObject(GetFortressID(), pMgr, dwID);
+        pMgr->SaveObject(GetFortressID(), dwID);
         SetRecordHP(GetCurHP());
     }
     return bySent;

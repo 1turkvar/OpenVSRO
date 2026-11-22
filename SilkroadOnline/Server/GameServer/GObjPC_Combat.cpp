@@ -9,7 +9,7 @@
 #include "ServerCommon/GuildCommon.h"
 #include "ServerCommon/InstanceRecords.h"
 #include "GameServer/AQCharData.h"              // GObjPC_GetGuildID
-#include "GameServer/AQSiege.h"                 // SiegeFortressMgr_FindFortress
+#include "GameServer/AQSiege.h"                 // CSiegeFortressMgr::FindFortress
 #include "GameServer/FleaMarket.h"              // GObjPC_IsFMarketOwner
 #include "GameServer/GameExtern.h"
 #include "GameServer/GameServerExtern.h"
@@ -360,7 +360,7 @@ int CGObjPC::CheckAttackableInSiege(int nArg1, int nArg2, int nArg3)
 {
     CGObjChar* pTarget = (CGObjChar*)nArg1;
     WORD* pwError = (WORD*)nArg3;
-    if (!SiegeFortressMgr_IsSiegeRunning(GetSingleton_CSiegeFortressMgr()))
+    if (!GetSingleton_CSiegeFortressMgr()->IsSiegeRunning())
     {
         if (!pTarget->IsSiegeStruct() && !pTarget->IsSiegeObject())
             return CGObjPC::CheckAttackableDefault(nArg1, nArg2, nArg3);
@@ -371,7 +371,7 @@ int CGObjPC::CheckAttackableInSiege(int nArg1, int nArg2, int nArg3)
     GOBJ_POSITION pos;
     GetWorldID(&pos);
     DWORD dwFortressID = pWorldMgr->OnLoginInSiegeWorld((WORD)*(DWORD*)&pos);
-    CSiegeFortress* pFortress = SiegeFortressMgr_FindFortress(pSiegeMgr, dwFortressID);
+    CSiegeFortress* pFortress = pSiegeMgr->FindFortress(dwFortressID);
     if (!pFortress)
         return 0;
 
@@ -423,7 +423,7 @@ int CGObjPC::CheckAttackableInSiege(int nArg1, int nArg2, int nArg3)
         }
         if (pStruct->IsSiegeStructType1())
         {
-            if (SiegeFortress_GetDword0C(pFortress))
+            if (pFortress->GetDword0C())
                 return Refuse(pwError, 0x3040);
             GetWorldID(&pos);
             if (!GetSingleton_CGameWorldMgr()->Sub5F89E0(*(DWORD*)&pos))
@@ -580,7 +580,7 @@ int CGObjPC::vf404(DWORD dwArg1)
     DWORD dwGuildID = GObjPC_GetGuildID((CGObjPC*)pTarget);
     if (GObjPC_GetGuildID(this) == dwGuildID)
         return 0;
-    return SiegeFortressMgr_IsSiegeRunning(GetSingleton_CSiegeFortressMgr());
+    return GetSingleton_CSiegeFortressMgr()->IsSiegeRunning();
 }
 
 // CGObjPC::vf405 (0x52BC10): not the own COS, a flag world running; a monster, or the two are
@@ -940,7 +940,7 @@ int CGObjPC::vf416()
     // The original returns the 0 of sub_62EB50 when no siege runs; else GetLifeState's eax (the
     // high bytes of a pointer and the state) or after the log (void here) 0.
     vf415();
-    if (SiegeFortressMgr_IsSiegeRunning(GetSingleton_CSiegeFortressMgr()) &&
+    if (GetSingleton_CSiegeFortressMgr()->IsSiegeRunning() &&
         GetLifeState() == 2)
     {
         m_dw1CD4--;

@@ -33,79 +33,45 @@ void GObjPC_OnFortressTeleportReq(CGObjPC* pPC, CMsg* pMsg);
 // pushed, the request in eax / ecx / edx, the player in ebx / edi / pushed and the NPC in ecx /
 // pushed as each needs them; the rewrite passes all four (pNPC: the NPC of the request; the GM
 // command passes NULL, or the player for sub_634E30).
-typedef int (*SIEGE_NPC_JOB)(CSiegeFortressMgr* pMgr, CGObjPC* pPC, CMsg* pMsg, CGObjChar* pNPC);
-int SiegeFortressMgr_Sub62F4E0(CSiegeFortressMgr* pMgr, CGObjPC* pPC, CMsg* pMsg,
-                               CGObjChar* pNPC);  // 0
-int SiegeFortressMgr_Sub62F640(CSiegeFortressMgr* pMgr, CGObjPC* pPC, CMsg* pMsg,
-                               CGObjChar* pNPC);  // 1
-int SiegeFortressMgr_Sub62F7C0(CSiegeFortressMgr* pMgr, CGObjPC* pPC, CMsg* pMsg,
-                               CGObjChar* pNPC);  // 2
-int SiegeFortressMgr_Sub632020(CSiegeFortressMgr* pMgr, CGObjPC* pPC, CMsg* pMsg,
-                               CGObjChar* pNPC);  // 3
-int SiegeFortressMgr_Sub632100(CSiegeFortressMgr* pMgr, CGObjPC* pPC, CMsg* pMsg,
-                               CGObjChar* pNPC);  // 4
-int SiegeFortressMgr_Sub6322A0(CSiegeFortressMgr* pMgr, CGObjPC* pPC, CMsg* pMsg,
-                               CGObjChar* pNPC);  // 5
-int SiegeFortressMgr_Sub633610(CSiegeFortressMgr* pMgr, CGObjPC* pPC, CMsg* pMsg,
-                               CGObjChar* pNPC);  // 6
-int SiegeFortressMgr_Sub633910(CSiegeFortressMgr* pMgr, CGObjPC* pPC, CMsg* pMsg,
-                               CGObjChar* pNPC);  // 7
-int SiegeFortressMgr_Sub633C40(CSiegeFortressMgr* pMgr, CGObjPC* pPC, CMsg* pMsg,
-                               CGObjChar* pNPC);  // 8
-int SiegeFortressMgr_Sub6341B0(CSiegeFortressMgr* pMgr, CGObjPC* pPC, CMsg* pMsg,
-                               CGObjChar* pNPC);  // 10
-int SiegeFortressMgr_Sub634350(CSiegeFortressMgr* pMgr, CGObjPC* pPC, CMsg* pMsg,
-                               CGObjChar* pNPC);  // 11
-int SiegeFortressMgr_Sub634950(CSiegeFortressMgr* pMgr, CGObjPC* pPC, CMsg* pMsg,
-                               CGObjChar* pNPC);  // 12
-int SiegeFortressMgr_Sub6324A0(CSiegeFortressMgr* pMgr, CGObjPC* pPC, CMsg* pMsg,
-                               CGObjChar* pNPC);  // 13
-int SiegeFortressMgr_Sub632660(CSiegeFortressMgr* pMgr, CGObjPC* pPC, CMsg* pMsg,
-                               CGObjChar* pNPC);  // 14
-int SiegeFortressMgr_Sub632E50(CSiegeFortressMgr* pMgr, CGObjPC* pPC, CMsg* pMsg,
-                               CGObjChar* pNPC);  // 15
-int SiegeFortressMgr_Sub633170(CSiegeFortressMgr* pMgr, CGObjPC* pPC, CMsg* pMsg,
-                               CGObjChar* pNPC);  // 16
-int SiegeFortressMgr_Sub632580(CSiegeFortressMgr* pMgr, CGObjPC* pPC, CMsg* pMsg,
-                               CGObjChar* pNPC);  // 17
-int SiegeFortressMgr_Sub632A50(CSiegeFortressMgr* pMgr, CGObjPC* pPC, CMsg* pMsg,
-                               CGObjChar* pNPC);  // 18
-int SiegeFortressMgr_Sub632FE0(CSiegeFortressMgr* pMgr, CGObjPC* pPC, CMsg* pMsg,
-                               CGObjChar* pNPC);  // 19
-int SiegeFortressMgr_Sub6333C0(CSiegeFortressMgr* pMgr, CGObjPC* pPC, CMsg* pMsg,
-                               CGObjChar* pNPC);  // 20
-int SiegeFortressMgr_Sub634C90(CSiegeFortressMgr* pMgr, CGObjPC* pPC, CMsg* pMsg,
-                               CGObjChar* pNPC);  // 21
-int SiegeFortressMgr_Sub634850(CSiegeFortressMgr* pMgr, CGObjPC* pPC, CMsg* pMsg,
-                               CGObjChar* pNPC);  // 24
-int SiegeFortressMgr_Sub62F940(CSiegeFortressMgr* pMgr, CGObjPC* pPC, CMsg* pMsg,
-                               CGObjChar* pNPC);  // 25
-int SiegeFortressMgr_Sub62FA80(CSiegeFortressMgr* pMgr, CGObjPC* pPC, CMsg* pMsg,
-                               CGObjChar* pNPC);  // 26
-int SiegeFortressMgr_Sub62FD50(CSiegeFortressMgr* pMgr, CGObjPC* pPC, CMsg* pMsg,
-                               CGObjChar* pNPC);  // 27
-int SiegeFortressMgr_Sub62FE70(CSiegeFortressMgr* pMgr, CGObjPC* pPC, CMsg* pMsg,
-                               CGObjChar* pNPC);  // 28
-int SiegeFortressMgr_Sub6301A0(CSiegeFortressMgr* pMgr, CGObjPC* pPC, CMsg* pMsg,
-                               CGObjChar* pNPC);  // 29
-int SiegeFortressMgr_Sub630450(CSiegeFortressMgr* pMgr, CGObjPC* pPC, CMsg* pMsg,
-                               CGObjChar* pNPC);  // 30
-int SiegeFortressMgr_Sub630760(CSiegeFortressMgr* pMgr, CGObjPC* pPC, CMsg* pMsg,
-                               CGObjChar* pNPC);  // 31
-int SiegeFortressMgr_Sub630AC0(CSiegeFortressMgr* pMgr, CGObjPC* pPC, CMsg* pMsg,
-                               CGObjChar* pNPC);  // 32
+// SIEGE_NPC_JOB (the member function pointer of a job): SiegeFortress.h.
+// CSiegeFortressMgr::Sub62F4E0 (SiegeFortress.h).
+// CSiegeFortressMgr::Sub62F640 (SiegeFortress.h).
+// CSiegeFortressMgr::Sub62F7C0 (SiegeFortress.h).
+// CSiegeFortressMgr::Sub632020 (SiegeFortress.h).
+// CSiegeFortressMgr::Sub632100 (SiegeFortress.h).
+// CSiegeFortressMgr::Sub6322A0 (SiegeFortress.h).
+// CSiegeFortressMgr::Sub633610 (SiegeFortress.h).
+// CSiegeFortressMgr::Sub633910 (SiegeFortress.h).
+// CSiegeFortressMgr::Sub633C40 (SiegeFortress.h).
+// CSiegeFortressMgr::Sub6341B0 (SiegeFortress.h).
+// CSiegeFortressMgr::Sub634350 (SiegeFortress.h).
+// CSiegeFortressMgr::Sub634950 (SiegeFortress.h).
+// CSiegeFortressMgr::Sub6324A0 (SiegeFortress.h).
+// CSiegeFortressMgr::Sub632660 (SiegeFortress.h).
+// CSiegeFortressMgr::Sub632E50 (SiegeFortress.h).
+// CSiegeFortressMgr::Sub633170 (SiegeFortress.h).
+// CSiegeFortressMgr::Sub632580 (SiegeFortress.h).
+// CSiegeFortressMgr::Sub632A50 (SiegeFortress.h).
+// CSiegeFortressMgr::Sub632FE0 (SiegeFortress.h).
+// CSiegeFortressMgr::Sub6333C0 (SiegeFortress.h).
+// CSiegeFortressMgr::Sub634C90 (SiegeFortress.h).
+// CSiegeFortressMgr::Sub634850 (SiegeFortress.h).
+// CSiegeFortressMgr::Sub62F940 (SiegeFortress.h).
+// CSiegeFortressMgr::Sub62FA80 (SiegeFortress.h).
+// CSiegeFortressMgr::Sub62FD50 (SiegeFortress.h).
+// CSiegeFortressMgr::Sub62FE70 (SiegeFortress.h).
+// CSiegeFortressMgr::Sub6301A0 (SiegeFortress.h).
+// CSiegeFortressMgr::Sub630450 (SiegeFortress.h).
+// CSiegeFortressMgr::Sub630760 (SiegeFortress.h).
+// CSiegeFortressMgr::Sub630AC0 (SiegeFortress.h).
 // The GM command's kind 21 (the player pushed where the NPC job takes the NPC).
-int SiegeFortressMgr_Sub634E30(CSiegeFortressMgr* pMgr, CGObjPC* pPC, CMsg* pMsg,
-                               CGObjChar* pNPC);
+// CSiegeFortressMgr::Sub634E30 (SiegeFortress.h).
 // The kinds 22 / 23 (no NPC; the game ID of the request pushed).
-int SiegeFortressMgr_Sub633EC0(CSiegeFortressMgr* pMgr, CGObjPC* pPC, CMsg* pMsg,
-                               DWORD dwGameID);
-int SiegeFortressMgr_Sub634020(CSiegeFortressMgr* pMgr, CGObjPC* pPC, CMsg* pMsg,
-                               DWORD dwGameID);
+// CSiegeFortressMgr::Sub633EC0 (SiegeFortress.h).
+// CSiegeFortressMgr::Sub634020 (SiegeFortress.h).
 // sub_635370 (ID in eax, result in ebx, player in edi, manager pushed): the player may go to
 // the fortress of the ID; FALSE with the error in *pwResult.
-BOOL SiegeFortressMgr_Sub635370(CSiegeFortressMgr* pMgr, DWORD dwID, WORD* pwResult,
-                                CGObjPC* pPC);
+// CSiegeFortressMgr::Sub635370 (SiegeFortress.h).
 // sub_6353A0 (ID in eax, manager pushed; SiegeFortress.cpp): the WORD +0x10 of the fortress of
 // the ID, 0 without one (ax; the upper half of eax is that of the fortress pointer).
-DWORD SiegeFortressMgr_Sub6353A0(CSiegeFortressMgr* pMgr, DWORD dwID);
+// CSiegeFortressMgr::Sub6353A0 (SiegeFortress.h).

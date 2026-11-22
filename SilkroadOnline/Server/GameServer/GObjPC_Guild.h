@@ -132,4 +132,4 @@ void Guild_WriteInfo(CGuildCommon* pGuild, CMsg* pMsg);
 // sub_5E7EA0: CVoteManager::Vote (Vote.h).
 // sub_635470 (manager in eax, guild ID in ebx): the guild may change its members while a siege
 // runs.
-BOOL SiegeFortressMgr_Sub635470(CSiegeFortressMgr* pMgr, DWORD dwGuildID);
+// CSiegeFortressMgr::Sub635470 (SiegeFortress.h).

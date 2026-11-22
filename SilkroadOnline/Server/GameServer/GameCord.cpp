@@ -96,7 +96,7 @@ void CGame::OnShardManagerClosed()
         GObjPC_Disconnect(pPC, 4);
         ++it;
     }
-    SiegeFortressMgr_OnServerClosed(GetSingleton_CSiegeFortressMgr());
+    GetSingleton_CSiegeFortressMgr()->OnServerClosed();
     GameWorldInstanceMgr_Clear(GetSingleton_CGameWorldInstanceMgr());
 }
 
@@ -115,7 +115,7 @@ void CGame::OnAgentServerClosed(WORD wAgentServerID)
             lstPC.push_back(pPC);
         ++it;
     }
-    SiegeFortressMgr_OnServerClosed(GetSingleton_CSiegeFortressMgr());
+    GetSingleton_CSiegeFortressMgr()->OnServerClosed();
     LogPrintf(0x1000000, "Disconnected to AgentServer, all user connections are closed!!");
     for (std::list<CGObjPC*>::iterator itPC = lstPC.begin(); itPC != lstPC.end(); ++itPC)
         GObjPC_Disconnect(*itPC, 4);

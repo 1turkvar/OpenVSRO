@@ -81,17 +81,15 @@ BOOL TrainingCampManager_Sub5E1E50(CTrainingCampManager* pMgr, int nKind, DWORD 
 // ---------------------------------------------------------------------------------------------
 // Provided by the siege fortress and game world parts
 
-// sub_62EBE0: SiegeFortressMgr_WriteGuildInfo (SiegeFortress.h).
+// sub_62EBE0: CSiegeFortressMgr::WriteGuildInfo (SiegeFortress.h).
 // sub_635190 (fortress in eax, player in edi; manager, stream pushed; sub_4E05A0): FALSE when
 // nothing was written.
-BOOL SiegeFortressMgr_Sub635190(CSiegeFortressMgr* pMgr, CMsgStream* pStream, DWORD dwFortress,
-                                CGObjPC* pPC);
+// CSiegeFortressMgr::Sub635190 (SiegeFortress.h).
 // sub_635170 (fortress in eax; manager, stream pushed; sub_4E0680).
-void SiegeFortressMgr_Sub635170(CSiegeFortressMgr* pMgr, CMsgStream* pStream, DWORD dwFortress);
+// CSiegeFortressMgr::Sub635170 (SiegeFortress.h).
 // sub_6351C0 (fortress in eax; manager, player, stream pushed; sub_4E0750): FALSE when nothing
 // was written.
-BOOL SiegeFortressMgr_Sub6351C0(CSiegeFortressMgr* pMgr, CGObjPC* pPC, CMsgStream* pStream,
-                                DWORD dwFortress);
+// CSiegeFortressMgr::Sub6351C0 (SiegeFortress.h).
 // CGameWorld slot 28 (+0x70, no argument): the value slot 198 of an entering player gets.
 class CGameWorld;
 float GameWorld_Slot28(CGameWorld* pWorld);

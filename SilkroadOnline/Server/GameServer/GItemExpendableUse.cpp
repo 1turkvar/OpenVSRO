@@ -510,7 +510,7 @@ WORD GItemExpendable_UseReturnScroll(CMsg* pMsg, CGObjPC* pPC, int nParam0, int 
     {
         if (GObj_Cast(pPC)->GetJobState() != 4)
             return 6377;
-        if (SiegeFortressMgr_IsSiegeRunning(GetSingleton_CSiegeFortressMgr()) == 1)
+        if (GetSingleton_CSiegeFortressMgr()->IsSiegeRunning() == 1)
             return 6386;
     }
 
@@ -532,7 +532,7 @@ WORD GItemExpendable_UseResurrectScroll(CGObjPC* pPC, int nParam0, int nParam1,
     if (GObjPC_StateBlock(pPC)[0x0C] == 2)
         return 6261;
     GOBJ_POSITION pos;
-    if (SiegeFortressMgr_IsSiegeRunning(GetSingleton_CSiegeFortressMgr()) == 1)
+    if (GetSingleton_CSiegeFortressMgr()->IsSiegeRunning() == 1)
     {
         WORD wWorldID = GObjPC_GetPosition(pPC, &pos)->wGameWorldID;
         if (GetSingleton_CGameWorldMgr()->IsSiegeWorld(wWorldID) == 1)

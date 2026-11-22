@@ -48,39 +48,39 @@ struct SIEGE_NPC_CASE
 
 const SIEGE_NPC_CASE s_aSiegeCase[SIEGE_KIND_COUNT] =
 {
-    { 23, SiegeFortressMgr_Sub62F4E0 },     // 0
-    { 23, SiegeFortressMgr_Sub62F640 },     // 1
-    { 23, SiegeFortressMgr_Sub62F7C0 },     // 2
-    { 23, SiegeFortressMgr_Sub632020 },     // 3
-    { 23, SiegeFortressMgr_Sub632100 },     // 4
-    { 23, SiegeFortressMgr_Sub6322A0 },     // 5
-    { 24, SiegeFortressMgr_Sub633610 },     // 6
-    { 24, SiegeFortressMgr_Sub633910 },     // 7
-    { 24, SiegeFortressMgr_Sub633C40 },     // 8
+    { 23, &CSiegeFortressMgr::Sub62F4E0 },     // 0
+    { 23, &CSiegeFortressMgr::Sub62F640 },     // 1
+    { 23, &CSiegeFortressMgr::Sub62F7C0 },     // 2
+    { 23, &CSiegeFortressMgr::Sub632020 },     // 3
+    { 23, &CSiegeFortressMgr::Sub632100 },     // 4
+    { 23, &CSiegeFortressMgr::Sub6322A0 },     // 5
+    { 24, &CSiegeFortressMgr::Sub633610 },     // 6
+    { 24, &CSiegeFortressMgr::Sub633910 },     // 7
+    { 24, &CSiegeFortressMgr::Sub633C40 },     // 8
     { 25, NULL },                           // 9 (the interaction test only)
-    { 25, SiegeFortressMgr_Sub6341B0 },     // 10
-    { 25, SiegeFortressMgr_Sub634350 },     // 11
-    { 25, SiegeFortressMgr_Sub634950 },     // 12
-    { 26, SiegeFortressMgr_Sub6324A0 },     // 13
-    { 26, SiegeFortressMgr_Sub632660 },     // 14
-    { 26, SiegeFortressMgr_Sub632E50 },     // 15
-    { 26, SiegeFortressMgr_Sub633170 },     // 16
-    { 27, SiegeFortressMgr_Sub632580 },     // 17
-    { 27, SiegeFortressMgr_Sub632A50 },     // 18
-    { 27, SiegeFortressMgr_Sub632FE0 },     // 19
-    { 27, SiegeFortressMgr_Sub6333C0 },     // 20
-    { 31, SiegeFortressMgr_Sub634C90 },     // 21
+    { 25, &CSiegeFortressMgr::Sub6341B0 },     // 10
+    { 25, &CSiegeFortressMgr::Sub634350 },     // 11
+    { 25, &CSiegeFortressMgr::Sub634950 },     // 12
+    { 26, &CSiegeFortressMgr::Sub6324A0 },     // 13
+    { 26, &CSiegeFortressMgr::Sub632660 },     // 14
+    { 26, &CSiegeFortressMgr::Sub632E50 },     // 15
+    { 26, &CSiegeFortressMgr::Sub633170 },     // 16
+    { 27, &CSiegeFortressMgr::Sub632580 },     // 17
+    { 27, &CSiegeFortressMgr::Sub632A50 },     // 18
+    { 27, &CSiegeFortressMgr::Sub632FE0 },     // 19
+    { 27, &CSiegeFortressMgr::Sub6333C0 },     // 20
+    { 31, &CSiegeFortressMgr::Sub634C90 },     // 21
     { 0, NULL },                            // 22 (by game ID)
     { 0, NULL },                            // 23 (by game ID)
-    { 25, SiegeFortressMgr_Sub634850 },     // 24
-    { 23, SiegeFortressMgr_Sub62F940 },     // 25
-    { 23, SiegeFortressMgr_Sub62FA80 },     // 26
-    { 23, SiegeFortressMgr_Sub62FD50 },     // 27
-    { 23, SiegeFortressMgr_Sub62FE70 },     // 28
-    { 23, SiegeFortressMgr_Sub6301A0 },     // 29
-    { 23, SiegeFortressMgr_Sub630450 },     // 30
-    { 23, SiegeFortressMgr_Sub630760 },     // 31
-    { 40, SiegeFortressMgr_Sub630AC0 },     // 32
+    { 25, &CSiegeFortressMgr::Sub634850 },     // 24
+    { 23, &CSiegeFortressMgr::Sub62F940 },     // 25
+    { 23, &CSiegeFortressMgr::Sub62FA80 },     // 26
+    { 23, &CSiegeFortressMgr::Sub62FD50 },     // 27
+    { 23, &CSiegeFortressMgr::Sub62FE70 },     // 28
+    { 23, &CSiegeFortressMgr::Sub6301A0 },     // 29
+    { 23, &CSiegeFortressMgr::Sub630450 },     // 30
+    { 23, &CSiegeFortressMgr::Sub630760 },     // 31
+    { 40, &CSiegeFortressMgr::Sub630AC0 },     // 32
 };
 
 inline CSiegeFortressMgr* AssertedSiegeMgr()
@@ -113,12 +113,12 @@ void GObjPC_OnSiegeNPCReq(CGObjPC* pPC, CMsg* pMsg)
     }
     if (byKind == SIEGE_KIND_BY_ID_A)
     {
-        SiegeFortressMgr_Sub633EC0(GetSingleton_CSiegeFortressMgr(), pPC, pMsg, dwGameID);
+        GetSingleton_CSiegeFortressMgr()->Sub633EC0(pPC, pMsg, dwGameID);
         return;
     }
     if (byKind == SIEGE_KIND_BY_ID_B)
     {
-        SiegeFortressMgr_Sub634020(GetSingleton_CSiegeFortressMgr(), pPC, pMsg, dwGameID);
+        GetSingleton_CSiegeFortressMgr()->Sub634020(pPC, pMsg, dwGameID);
         return;
     }
     {
@@ -131,7 +131,7 @@ void GObjPC_OnSiegeNPCReq(CGObjPC* pPC, CMsg* pMsg)
         CSiegeFortressMgr* pMgr = GetSingleton_CSiegeFortressMgr();
         if (byKind == SIEGE_KIND_CHECK_ONLY)
             return;
-        entry.pfnJob(pMgr, pPC, pMsg, pNPC);
+        (pMgr->*entry.pfnJob)(pPC, pMsg, pNPC);
         return;
     }
 
@@ -152,13 +152,13 @@ int GObjPC_RunSiegeGMJob(CGObjPC* pPC, CMsg* pMsg, BYTE byKind)
     switch (byKind)
     {
     case 10:
-        return SiegeFortressMgr_Sub6341B0(AssertedSiegeMgr(), pPC, pMsg, NULL);
+        return AssertedSiegeMgr()->Sub6341B0(pPC, pMsg, NULL);
     case 11:
-        return SiegeFortressMgr_Sub634350(AssertedSiegeMgr(), pPC, pMsg, NULL);
+        return AssertedSiegeMgr()->Sub634350(pPC, pMsg, NULL);
     case 12:
-        return SiegeFortressMgr_Sub634950(AssertedSiegeMgr(), pPC, pMsg, NULL);
+        return AssertedSiegeMgr()->Sub634950(pPC, pMsg, NULL);
     case 21:
-        return SiegeFortressMgr_Sub634E30(AssertedSiegeMgr(), pPC, pMsg, pPC);
+        return AssertedSiegeMgr()->Sub634E30(pPC, pMsg, pPC);
     default:
         return 0;
     }
@@ -172,10 +172,10 @@ void GObjPC_OnFortressTeleportReq(CGObjPC* pPC, CMsg* pMsg)
     WORD wRegion = 0;
     float afPos[3];
     const BYTE* pStruct;
-    if (!SiegeFortressMgr_Sub635370(AssertedSiegeMgr(), dwID, &wResult, pPC))
+    if (!AssertedSiegeMgr()->Sub635370(dwID, &wResult, pPC))
         goto refused;
     {
-        WORD wFortressID = (WORD)SiegeFortressMgr_Sub6353A0(AssertedSiegeMgr(), dwID);
+        WORD wFortressID = (WORD)AssertedSiegeMgr()->Sub6353A0(dwID);
         if (!wFortressID)
         {
             wResult = FORTRESS_ERROR_FORTRESS;

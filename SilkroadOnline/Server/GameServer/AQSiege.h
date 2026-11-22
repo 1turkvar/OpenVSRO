@@ -114,37 +114,35 @@ AQ_JOB_POOL_DECL(AQ_Siege);
 // sub_456E20 (manager in eax): the fortress with the ID in the map at +4 of the siege
 // fortress manager (MapFindValue), NULL without one. Also called by the manager and the
 // game objects (CDataDrivenGameWorld::vf15, CGItemExpendable::vf330, CGObjPC::vf395, ...).
-CSiegeFortress* SiegeFortressMgr_FindFortress(CSiegeFortressMgr* pMgr, DWORD dwFortressID);
+// CSiegeFortressMgr::FindFortress (SiegeFortress.h).
 
 // Provided by GS83 / GS84 (siege fortress code). Every builder writes the statement into
 // pstrQuery and returns 0 when it cannot.
 // DB_Update_SiegeFortress_2 (0x61e330, kind in ecx, fortress in edx).
-BOOL SiegeFortress_BuildQuery(int nKind, void* pFortress, __int64 nValue, CGObjPC* pPC,
-                              std::string* pstrQuery);
+// CSiegeFortress::BuildQuery (SiegeFortress.h).
 // sub_627CD0 (fortress in esi).
-BOOL SiegeFortress_BuildRequestAdd(void* pFortress, std::string* pstrQuery, DWORD dwCharID);
+// SiegeFortressRequest::BuildAdd (SiegeFortress.h).
 // DB_Delete_SiegeFortressRequest (0x627de0, query in ebx, fortress in esi).
-BOOL SiegeFortress_BuildRequestRemove(std::string* pstrQuery, void* pFortress);
+// SiegeFortressRequest::BuildRemove (SiegeFortress.h).
 // DB_Insert_SiegeFortressItemForge (0x628040, fortress in ecx, query in edx).
-BOOL SiegeFortress_BuildItemForgeAdd(void* pFortress, std::string* pstrQuery);
+// SiegeFortressItemForge::BuildAdd (SiegeFortress.h).
 // DB_Delete_SiegeFortressItemForge (0x628230, query in ebx, fortress in esi).
-BOOL SiegeFortress_BuildItemForgeRemove(std::string* pstrQuery, void* pFortress);
+// SiegeFortressItemForge::BuildRemove (SiegeFortress.h).
 // sub_628700 (subject in esi): ITEM_FORGE_UPDATE, BATTLE_RECORD_UPDATE and STONE_STATE_UPDATE.
-BOOL SiegeFortress_BuildUpdate(void* pSubject, std::string* pstrQuery);
+// SiegeFortressSubRecord::BuildUpdate (SiegeFortress.h).
 // sub_6282F0 (query in ebx, fortress in esi).
-BOOL SiegeFortress_BuildItemForgeCollect(std::string* pstrQuery, void* pFortress,
-                                         DWORD dwCharID, WORD wValue);
+// SiegeFortressItemForge::BuildCollect (SiegeFortress.h).
 // DB_Insert_SiegeFortressBattleRecord (0x628470, subject in ecx).
-BOOL SiegeFortress_BuildBattleRecordAdd(void* pSubject, std::string* pstrQuery);
+// SiegeFortressBattleRecord::BuildAdd (SiegeFortress.h).
 // DB_Delete_SiegeFortressBattleRecord (0x628640, query in ebx, subject in esi).
-BOOL SiegeFortress_BuildBattleRecordRemove(std::string* pstrQuery, void* pSubject);
+// SiegeFortressBattleRecord::BuildRemove (SiegeFortress.h).
 // DB_Insert_SiegeFortressStoneState (0x6287d0, subject in esi).
-BOOL SiegeFortress_BuildStoneStateAdd(void* pSubject, std::string* pstrQuery);
+// SiegeFortressStoneState::BuildAdd (SiegeFortress.h).
 // DB_Delete_SiegeFortressStoneState (0x628890, query in ebx, subject in esi).
-BOOL SiegeFortress_BuildStoneStateRemove(std::string* pstrQuery, void* pSubject);
+// SiegeFortressStoneState::BuildRemove (SiegeFortress.h).
 // sub_61E280 / sub_61E1D0 (query in ebx, fortress in esi).
-BOOL SiegeFortress_BuildTempFinished(std::string* pstrQuery, void* pFortress);
-BOOL SiegeFortress_BuildFinished(std::string* pstrQuery, void* pFortress);
+// CSiegeFortress::BuildTempFinished (SiegeFortress.h).
+// CSiegeFortress::BuildFinished (SiegeFortress.h).
 // The virtual slots 406 / 407 / 409 / 408 (+0x658 / +0x65C / +0x664 / +0x660) of the object or
 // struct: OBJECT_REMOVE, OBJECT_UPDATE, STRUCT_UPDATE, STRUCT_REMOVE.
 BOOL SiegeSubject_Slot406(void* pSubject, std::string* pstrQuery);
@@ -152,4 +150,4 @@ BOOL SiegeSubject_Slot407(void* pSubject, std::string* pstrQuery);
 BOOL SiegeSubject_Slot408(void* pSubject, std::string* pstrQuery);
 BOOL SiegeSubject_Slot409(void* pSubject, std::string* pstrQuery);
 // sub_623280 (fortress in edi, job in esi): the answer of the job to the fortress.
-void SiegeFortress_OnQueryDone(CSiegeFortress* pFortress, AQ_Siege* pJob, BOOL bSuccess);
+// CSiegeFortress::OnQueryDone (SiegeFortress.h).

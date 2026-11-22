@@ -311,10 +311,10 @@ void GObjNPC_PrepareTalk(CGObjChar* pNPC, CGObjChar* pPC)
         if (!g_pSiegeFortressMgr)
             BSAssertFail();
         DWORD dwGuildID = GObjPC_GetGuildID((CGObjPC*)pPC);
-        if (SiegeFortressMgr_Sub6353F0(g_pSiegeFortressMgr, dwFortressID, dwGuildID))
+        if (g_pSiegeFortressMgr->Sub6353F0(dwFortressID, dwGuildID))
             return;
         dwGuildID = GObjPC_GetGuildID((CGObjPC*)pPC);
-        bKeep = SiegeFortressMgr_Sub635440(GetSingleton_CSiegeFortressMgr(), dwFortressID,
+        bKeep = GetSingleton_CSiegeFortressMgr()->Sub635440(dwFortressID,
                                            dwGuildID);
     }
     else
@@ -322,8 +322,8 @@ void GObjNPC_PrepareTalk(CGObjChar* pNPC, CGObjChar* pPC)
         if (!g_pSiegeFortressMgr)
             BSAssertFail();
         DWORD dwGuildID = GObjPC_GetGuildID((CGObjPC*)pPC);
-        bKeep = SiegeFortressMgr_Sub6353F0(g_pSiegeFortressMgr, dwFortressID, dwGuildID)
-                && SiegeFortressMgr_Sub6353C0(GetSingleton_CSiegeFortressMgr(), dwFortressID,
+        bKeep = g_pSiegeFortressMgr->Sub6353F0(dwFortressID, dwGuildID)
+                && GetSingleton_CSiegeFortressMgr()->Sub6353C0(dwFortressID,
                                               nKind);
     }
     if (!bKeep)
@@ -364,10 +364,10 @@ BOOL GObjNPC_Sub4C95C0(CGObjChar* pNPC, WORD* pwOut)
         g_pGameReferenceData, *(const std::string*)(pZone + 0x6C));     // sub_4A21E0
     if (!g_pSiegeFortressMgr)
         BSAssertFail();
-    CSiegeFortress* pFortress = SiegeFortressMgr_FindFortress(g_pSiegeFortressMgr, dwFortressID);
+    CSiegeFortress* pFortress = g_pSiegeFortressMgr->FindFortress(dwFortressID);
     if (!pFortress)
         return 0;
-    CGObj* pStruct = SiegeFortress_FindStruct(pFortress, *(const DWORD*)pZone);  // sub_62A3F0
+    CGObj* pStruct = pFortress->FindStruct(*(const DWORD*)pZone);  // sub_62A3F0
     if (!pStruct)
         return 0;
     *pwOut = ((CGObjSiegeStruct*)pStruct)->GetState();                // slot 405

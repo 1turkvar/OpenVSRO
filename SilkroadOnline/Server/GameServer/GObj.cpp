@@ -1280,27 +1280,27 @@ RefTeleLink* CGObj::FindTeleportLink(DWORD dwTargetID)
     return RefTeleport_FindLink(pTeleport, dwTargetID);
 }
 
-// The rate is the WORD +0x20 of the fortress data (+4, asserted).
+// The rate is the record's TaxRatio (+0x20; the record asserted).
 WORD CGObj::GetFortressTaxRate(DWORD dwGuildID)
 {
     if (!m_dwFortressID)
         return 0;
     WORD wRate = 0;
     CSiegeFortress* pFortress =
-        SiegeFortressMgr_FindFortress(GetSingleton_CSiegeFortressMgr(), m_dwFortressID);
+        GetSingleton_CSiegeFortressMgr()->FindFortress(m_dwFortressID);
     if (pFortress)
     {
-        if (!*(const BYTE* const*)((const BYTE*)pFortress + 4))
+        if (!pFortress->GetRecord())
             BSAssertFail();
-        wRate = *(const WORD*)(*(const BYTE* const*)((const BYTE*)pFortress + 4) + 0x20);
+        wRate = (WORD)pFortress->GetRecord()->TaxRatio;
         if ((short)wRate > 0)
         {
-            if (SiegeFortress_GetOwnerGuild(pFortress) &&
-                dwGuildID == Guild_GetID(SiegeFortress_GetOwnerGuild(pFortress)))
+            if (pFortress->GetOwnerGuild() &&
+                dwGuildID == Guild_GetID(pFortress->GetOwnerGuild()))
             {
                 wRate = 0;
             }
-            else if (SiegeFortress_IsAllianceGuild(pFortress, dwGuildID))
+            else if (pFortress->IsAllianceGuild(dwGuildID))
             {
                 wRate = 0;
             }
@@ -1328,11 +1328,11 @@ void GObj_AddFortressTax(CGObj* pObj, __int64 nAmount)
     if (nAmount <= 0 || !pObj->m_dwFortressID)
         return;
     CSiegeFortress* pFortress =
-        SiegeFortressMgr_FindFortress(GetSingleton_CSiegeFortressMgr(), pObj->m_dwFortressID);
+        GetSingleton_CSiegeFortressMgr()->FindFortress(pObj->m_dwFortressID);
     if (!pFortress)
         return;
-    SiegeFortress_AddTaxIncome(pFortress, nAmount);
-    SiegeFortress_Save(0, pFortress);
+    pFortress->AddTaxIncome(nAmount);
+    pFortress->Save(0);
 }
 
 __int64 GObj_GetFortressTax(CGObj* pObj, DWORD dwGuildID, __int64 nAmount)

@@ -478,7 +478,7 @@ DWORD GObjPC_GetAbnormalPvPValue(CGObjChar* pCaster, CGObjChar* pOwner)
         return 0;
     if (!g_pSiegeFortressMgr)
         BSAssertFail();
-    if (SiegeFortressMgr_IsSiegeRunning(g_pSiegeFortressMgr) == 1)
+    if (g_pSiegeFortressMgr->IsSiegeRunning() == 1)
     {
         if (!g_pGameWorldMgr)
             BSAssertFail();

@@ -891,17 +891,17 @@ DWORD GameObjIDAllocator_ResolveMove(CGameObjIDAllocator* pAlloc, int nPCorCOS, 
 // Provided by GS83 / GS74 (the siege fortresses, the guilds)
 
 // sub_61D280 (fortress in eax): the owner guild, NULL without one.
-CGuild* SiegeFortress_GetOwnerGuild(CSiegeFortress* pFortress);
+// CSiegeFortress::GetOwnerGuild (SiegeFortress.h).
 // sub_5E4390 (guild in eax; GuildMember_GetGuildID of AQGameJobs.h is the same function;
 // Guild.cpp).
 DWORD Guild_GetID(CGuild* pGuild);
 // sub_61D300 (fortress in eax; SiegeFortress.cpp): TRUE when the guild is in the alliance of the
 // owner guild.
-BOOL SiegeFortress_IsAllianceGuild(CSiegeFortress* pFortress, DWORD dwGuildID);
+// CSiegeFortress::IsAllianceGuild (SiegeFortress.h).
 // sub_62A550 (fortress in esi): adds the amount to the tax income of the fortress.
-void SiegeFortress_AddTaxIncome(CSiegeFortress* pFortress, __int64 nAmount);
+// CSiegeFortressCommon::AddTaxIncome (SiegeFortress.h).
 // sub_6201A0 (flag in al, fortress in esi): saves the fortress (called with 0).
-void SiegeFortress_Save(BYTE byFlag, CSiegeFortress* pFortress);
+// CSiegeFortress::Save (SiegeFortress.h).
 
 // ---------------------------------------------------------------------------------------------
 // Provided by GS80 / GS35 (the player parts read by the spawn conditions)

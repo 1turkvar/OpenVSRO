@@ -364,7 +364,7 @@ void GObjPC_GetTeleportPoint(const void* pTeleport, WORD* pwRegion, float* pPos,
 void GObjPC_GetReturnPoint(CGObjPC* pPC, WORD* pwRegion, float* pPos, DWORD* pdwWorld)
 {
     WORD* pwWorld = (WORD*)pdwWorld;
-    if (SiegeFortressMgr_IsSiegeRunning(GetSingleton_CSiegeFortressMgr()) == 1 &&
+    if (GetSingleton_CSiegeFortressMgr()->IsSiegeRunning() == 1 &&
         GetSingleton_CGameWorldMgr()->IsSiegeWorld(WorldLayerOf(pPC)) == 1)
     {
         CGameWorldMgr* pMgr = GetSingleton_CGameWorldMgr();
