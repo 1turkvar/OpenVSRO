@@ -249,16 +249,16 @@ RefObjItem::~RefObjItem()
 }
 
 // L and U; the increment column when bInc, 0 otherwise; the bounds / 1000 when bPermill.
-static void RefObjItem_ReadRange(CRefRow& row, RefObjItemRange& r, BOOL bInc, BOOL bPermill)
+void CRefRow::ReadRange(RefObjItemRange& r, BOOL bInc, BOOL bPermill)
 {
-    row >> r.L >> r.U;
+    *this >> r.L >> r.U;
     if (bPermill)
     {
         r.L = (float)(r.L / 1000.0);
         r.U = (float)(r.U / 1000.0);
     }
     if (bInc)
-        row >> r.Inc;
+        *this >> r.Inc;
     else
         r.Inc = 0.0f;
 }
@@ -266,8 +266,7 @@ static void RefObjItem_ReadRange(CRefRow& row, RefObjItemRange& r, BOOL bInc, BO
 // A "cooltime:<id>" parameter (lower case, the ID decimal or "0x" hex): CoolTimeID = the ID,
 // CoolTime = the Param; FALSE (assert + log) when there is no ':', the hex value cannot be read
 // or errno reports EINVAL / ERANGE (errno is not cleared before).
-static BOOL RefObjItem_ReadCoolTime(RefObjItem& r, const std::string& strDesc,
-                                    const RefParam& param)
+BOOL RefObjItem::ReadCoolTime(const std::string& strDesc, const RefParam& param)
 {
     std::string::size_type nColon = strDesc.find(":");
     if (nColon != std::string::npos)
@@ -281,26 +280,26 @@ static BOOL RefObjItem_ReadCoolTime(RefObjItem& r, const std::string& strDesc,
             nValue = atoi(strValue.c_str());
         if (bRead && errno != EINVAL && errno != ERANGE)
         {
-            r.CoolTimeID = nValue;
-            r.CoolTime = param.Param;
+            this->CoolTimeID = nValue;
+            this->CoolTime = param.Param;
             return TRUE;
         }
     }
     BSAssertFail();
     LogPrintf(0x2000000, "invalid parameter has been assigned for item cooltime: %s, %s",
-              r.CodeName128.c_str(), param.Desc.c_str());
+              this->CodeName128.c_str(), param.Desc.c_str());
     return FALSE;
 }
 
 // The skill of an item skill / fortress item: Params[0].Desc is the skill code name (as
 // written), its ID goes into Params[0].Param. An empty name or an unknown skill only shows a
 // message box.
-static void RefObjItem_BindSkill(RefObjItem& r, const char* pszNotSet, const char* pszUnknown)
+void RefObjItem::BindSkill(const char* pszNotSet, const char* pszUnknown)
 {
-    std::string strSkill = r.Params[0].Desc;
+    std::string strSkill = this->Params[0].Desc;
     if (strSkill.empty())
     {
-        BSMessageBoxPrintf(pszNotSet, r.CodeName128.c_str());
+        BSMessageBoxPrintf(pszNotSet, this->CodeName128.c_str());
         return;
     }
     CReferenceData::RefSkillByCodeNameMap& map = RefObj_GetData()->m_mapSkillByCodeName;
@@ -310,15 +309,15 @@ static void RefObjItem_BindSkill(RefObjItem& r, const char* pszNotSet, const cha
         BSMessageBoxPrintf(pszUnknown, strSkill.c_str());
         return;
     }
-    r.Params[0].Param = it->second->ID;
+    this->Params[0].Param = it->second->ID;
 }
 
 // FixedTermCosItem: 1, the comma separated slot values of Params[1].Desc, 0xFF. A value 0 ends
 // the list with a message box.
-static void RefObjItem_ReadFixedTermSlots(RefObjItem& r)
+void RefObjItem::ReadFixedTermSlots()
 {
-    const std::string& strDesc = r.Params[1].Desc;
-    r.m_setSlot.insert((BYTE)1);
+    const std::string& strDesc = this->Params[1].Desc;
+    m_setSlot.insert((BYTE)1);
     std::string::size_type nPos = 0;
     for (;;)
     {
@@ -333,12 +332,12 @@ static void RefObjItem_ReadFixedTermSlots(RefObjItem& r)
             BSMessageBoxPrintf("FreeParam2_Desc is error, at FixedTermCosItem");
             break;
         }
-        r.m_setSlot.insert(btSlot);
+        m_setSlot.insert(btSlot);
         if (nComma == std::string::npos)
             break;
         nPos = nComma + 1;
     }
-    r.m_setSlot.insert((BYTE)0xFF);
+    m_setSlot.insert((BYTE)0xFF);
 }
 
 int RefObjItem::Read(CRefRow& row, int nReserved)
@@ -377,29 +376,29 @@ int RefObjItem::Read(CRefRow& row, int nReserved)
         if (!ItemClass && !BSAssertDialog(484, s_szReferenceDataFile, "m_btItemClass > 0"))
             DebugBreak();
     }
-    RefObjItem_ReadRange(item, Dur, FALSE, FALSE);
-    RefObjItem_ReadRange(item, PD, TRUE, FALSE);
-    RefObjItem_ReadRange(item, ER, TRUE, FALSE);
-    RefObjItem_ReadRange(item, PAR, TRUE, FALSE);
-    RefObjItem_ReadRange(item, BR, FALSE, FALSE);
-    RefObjItem_ReadRange(item, MD, TRUE, FALSE);
-    RefObjItem_ReadRange(item, MAR, TRUE, FALSE);
-    RefObjItem_ReadRange(item, PDStr, FALSE, TRUE);
-    RefObjItem_ReadRange(item, MDInt, FALSE, TRUE);
+    item.ReadRange(Dur, FALSE, FALSE);
+    item.ReadRange(PD, TRUE, FALSE);
+    item.ReadRange(ER, TRUE, FALSE);
+    item.ReadRange(PAR, TRUE, FALSE);
+    item.ReadRange(BR, FALSE, FALSE);
+    item.ReadRange(MD, TRUE, FALSE);
+    item.ReadRange(MAR, TRUE, FALSE);
+    item.ReadRange(PDStr, FALSE, TRUE);
+    item.ReadRange(MDInt, FALSE, TRUE);
     item >> Quivered;
     for (int i = 0; i < 5; ++i)
         item >> Ammo_TID4[i];
     item >> SpeedClass >> TwoHanded >> Range;
-    RefObjItem_ReadRange(item, PAttackMin, FALSE, FALSE);
-    RefObjItem_ReadRange(item, PAttackMax, TRUE, FALSE);
-    RefObjItem_ReadRange(item, MAttackMin, FALSE, FALSE);
-    RefObjItem_ReadRange(item, MAttackMax, TRUE, FALSE);
-    RefObjItem_ReadRange(item, PAStrMin, FALSE, TRUE);
-    RefObjItem_ReadRange(item, PAStrMax, FALSE, TRUE);
-    RefObjItem_ReadRange(item, MAIntMin, FALSE, TRUE);
-    RefObjItem_ReadRange(item, MAIntMax, FALSE, TRUE);
-    RefObjItem_ReadRange(item, HR, TRUE, FALSE);
-    RefObjItem_ReadRange(item, CHR, FALSE, FALSE);
+    item.ReadRange(PAttackMin, FALSE, FALSE);
+    item.ReadRange(PAttackMax, TRUE, FALSE);
+    item.ReadRange(MAttackMin, FALSE, FALSE);
+    item.ReadRange(MAttackMax, TRUE, FALSE);
+    item.ReadRange(PAStrMin, FALSE, TRUE);
+    item.ReadRange(PAStrMax, FALSE, TRUE);
+    item.ReadRange(MAIntMin, FALSE, TRUE);
+    item.ReadRange(MAIntMax, FALSE, TRUE);
+    item.ReadRange(HR, TRUE, FALSE);
+    item.ReadRange(CHR, FALSE, FALSE);
 
     CoolTimeID = 0;
     CoolTime = 0;
@@ -412,7 +411,7 @@ int RefObjItem::Read(CRefRow& row, int nReserved)
             continue;
         if (strDesc.find("cooltime") != std::string::npos)
         {
-            if (!RefObjItem_ReadCoolTime(*this, strDesc, Params[i]))
+            if (!ReadCoolTime(strDesc, Params[i]))
                 return 0;
             continue;
         }
@@ -425,13 +424,13 @@ int RefObjItem::Read(CRefRow& row, int nReserved)
         {
             int nTID4 = TypeID >> 11;
             if (i == 0 && nTID4 >= 1 && nTID4 <= 3)
-                RefObjItem_BindSkill(*this, "Ooops! Item skill is not set..!! [%s]",
+                BindSkill("Ooops! Item skill is not set..!! [%s]",
                                      "Ooops! Can't find Item bound skill [%s]");
         }
         else if (RefTypeID_Is(TypeID, 0, 3, 3, 1, 10) || RefTypeID_Is(TypeID, 0, 3, 3, 6, 2))
         {
             if (i == 0)
-                RefObjItem_BindSkill(*this, "Ooops! Fortress Item skill is not set..!! [%s]",
+                BindSkill("Ooops! Fortress Item skill is not set..!! [%s]",
                                      "Ooops! Can't find Fortress Item bound skill [%s]");
         }
     }
@@ -475,11 +474,11 @@ int RefObjItem::Read(CRefRow& row, int nReserved)
         for (int i = 1; i < nCount; ++i)
         {
             if (Params[i].Param == 1)
-                RefObjItem_ParseDataStreams(pLinkTables, Params[i].Desc);
+                pLinkTables->ParseDataStreams(Params[i].Desc);
         }
     }
 
-    RefObjItem_RegisterSpecialItem(TypeID, RefObjItem_GetSpecialItemIDSet(), nID, CodeName128);
+    RegisterSpecialItem(TypeID, RefObjItem_GetSpecialItemIDSet(), nID, CodeName128);
     CSpecialCodeList* pList = CSpecialCodeList::GetItemList();
     if (!pList)
         BSAssertFail();
@@ -487,7 +486,7 @@ int RefObjItem::Read(CRefRow& row, int nReserved)
 
     // FixedTermCosItem (3/3/3/2): the slot values of Params[1].Desc into m_setSlot.
     if (RefTypeID_Is(TypeID, 0, 3, 3, 3, 2) && Params[1].Desc != "xxx")
-        RefObjItem_ReadFixedTermSlots(*this);
+        ReadFixedTermSlots();
 
     if (RefTypeID_Is(TypeID, 0, 3, 1, 7, 4))
     {
@@ -525,7 +524,7 @@ static void RefObjItem_InsertDataStream(RefObjItemLinkTables::DataStreamMap& map
     map.insert(std::make_pair(pStream->m_strName, pStream));
 }
 
-void RefObjItem_ParseDataStreams(RefObjItemLinkTables* pTables, const std::string& strDesc)
+void RefObjItemLinkTables::ParseDataStreams(const std::string& strDesc)
 {
     if (strDesc.size() > 0x80)
         BSAssertFail();
@@ -547,11 +546,11 @@ void RefObjItem_ParseDataStreams(RefObjItemLinkTables* pTables, const std::strin
             delete pStream;
             return;
         }
-        RefObjItem_InsertDataStream(pTables->mapAll, pStream);
+        RefObjItem_InsertDataStream(this->mapAll, pStream);
         if (pStream->m_nTarget == sDataStream::TARGET_A)
-            RefObjItem_InsertDataStream(pTables->mapA, pStream);
+            RefObjItem_InsertDataStream(this->mapA, pStream);
         else if (pStream->m_nTarget == sDataStream::TARGET_P)
-            RefObjItem_InsertDataStream(pTables->mapP, pStream);
+            RefObjItem_InsertDataStream(this->mapP, pStream);
         else
             BSAssertFail();
         nPos = sDataStream_ExtractToken(strDesc, nPos, ",", "[", strTag);
@@ -560,11 +559,11 @@ void RefObjItem_ParseDataStreams(RefObjItemLinkTables* pTables, const std::strin
     }
 }
 
-BOOL RefObjItem_IsWithinMaxStack(const RefObjItem* pItem, WORD wCount)
+BOOL RefObjItem::IsWithinMaxStack(WORD wCount) const
 {
-    if (!pItem)
+    if (!this)
         BSAssertFail();
-    return (int)wCount <= pItem->MaxStack;
+    return (int)wCount <= this->MaxStack;
 }
 
 BOOL RefObj_IsEquipItem(const RefObjCommon* pObj)
@@ -589,54 +588,54 @@ BOOL RefObj_IsValidSlotForItem(const RefObjCommon* pObj, BYTE btSlot)
     return btSlot == 0;
 }
 
-void RefObjItem_GetDurabilityRange(const RefObjItem* pItem, int& nMin, int& nMax)
+void RefObjItem::GetDurabilityRange(int& nMin, int& nMax) const
 {
-    if (!RefObj_IsEquipItem(pItem))
+    if (!RefObj_IsEquipItem(this))
         return;
-    if (RefObj_IsAccessoryType(pItem->TypeID))
+    if (RefObj_IsAccessoryType(this->TypeID))
     {
         nMin = 1;
         nMax = 1;
     }
-    else if (RefTypeID_Is_3_1_13_4(pItem->TypeID))
+    else if (RefTypeID_Is_3_1_13_4(this->TypeID))
     {
         nMin = 0;
         nMax = 0;
     }
     else
     {
-        nMin = (int)(__int64)pItem->Dur.L;
-        nMax = (int)(__int64)pItem->Dur.U;
+        nMin = (int)(__int64)this->Dur.L;
+        nMax = (int)(__int64)this->Dur.U;
     }
 }
 
-BOOL RefObjItem_IsValidDurability(const RefObjItem* pItem, DWORD dwValue)
+BOOL RefObjItem::IsValidDurability(DWORD dwValue) const
 {
-    if (!pItem)
+    if (!this)
         BSAssertFail();
-    if (!RefTypeID_Is(pItem->TypeID, 0, 3, 1))
+    if (!RefTypeID_Is(this->TypeID, 0, 3, 1))
         return FALSE;
-    BOOL bEquip = RefObj_IsEquipItem(pItem);
+    BOOL bEquip = RefObj_IsEquipItem(this);
     int nMin = 0;
     int nMax = 0;
-    RefObjItem_GetDurabilityRange(pItem, nMin, nMax);
+    GetDurabilityRange(nMin, nMax);
     if (!bEquip)
         return dwValue == (DWORD)nMin;
-    if (RefObj_IsAccessoryType(pItem->TypeID) || RefTypeID_Is_3_1_13_4(pItem->TypeID))
+    if (RefObj_IsAccessoryType(this->TypeID) || RefTypeID_Is_3_1_13_4(this->TypeID))
         return dwValue == (DWORD)nMin;
     return (DWORD)nMin <= dwValue && (DWORD)nMax >= dwValue;
 }
 
-BOOL RefObjItem_IsValidDurabilityOrStack(const RefObjItem* pItem, DWORD dwValue)
+BOOL RefObjItem::IsValidDurabilityOrStack(DWORD dwValue) const
 {
-    WORD w = pItem->TypeID;
+    WORD w = this->TypeID;
     if (w & 2)
         return dwValue == 0;
     if (RefTypeID_Is(w, 0, 3, 3))
-        return RefObjItem_IsWithinMaxStack(pItem, (WORD)dwValue);
+        return IsWithinMaxStack((WORD)dwValue);
     if (!RefTypeID_Is(w, 0, 3, 1))
         return dwValue == 0;
-    return RefObjItem_IsValidDurability(pItem, dwValue);
+    return IsValidDurability(dwValue);
 }
 
 // CompareStringA(LOCALE_USER_DEFAULT, NORM_IGNORECASE | SORT_STRINGSORT) of the first cch
@@ -646,8 +645,8 @@ static BOOL RefObj_CodeNameStartsWith(const std::string& strCodeName, const char
     return CompareStringA(0x400, 0x10001, strCodeName.c_str(), cch, psz, cch) == CSTR_EQUAL;
 }
 
-void RefObjItem_RegisterSpecialItem(const WORD& wTypeID, stdext::hash_set<int>& setID, int nID,
-                                    const std::string& strCodeName)
+void RefObjItem::RegisterSpecialItem(const WORD& wTypeID, stdext::hash_set<int>& setID, int nID,
+                                     const std::string& strCodeName)
 {
     WORD w = wTypeID;
     if (RefTypeID_Is(w, 0, 3, 3, 8) || RefTypeID_Is(w, 0, 3, 2)
@@ -1142,7 +1141,7 @@ void CRefCharGen_AddItemByRace(BYTE btGender, CRefCharGenRace& race, int nRefObj
     }
 }
 
-void CRefCharGen_AddEntry(CRefCharGen& gen, int nRefObjID)
+void CRefCharGen::AddEntry(int nRefObjID)
 {
     RefObjCommon* pObj = RefObj_GetData()->FindRefObj(nRefObjID);
     if (!pObj)
@@ -1168,29 +1167,29 @@ void CRefCharGen_AddEntry(CRefCharGen& gen, int nRefObjID)
         BSAssertFail();
     if (btCountry < 3)
     {
-        CRefCharGen_AddItemByRace(btGender, gen.m_vecRace.at(btCountry), nRefObjID);
+        CRefCharGen_AddItemByRace(btGender, m_vecRace.at(btCountry), nRefObjID);
     }
     else if (btCountry == 3)
     {
         for (unsigned int i = 0; i < 3; ++i)
-            CRefCharGen_AddItemByRace(btGender, gen.m_vecRace.at(i), nRefObjID);
+            CRefCharGen_AddItemByRace(btGender, m_vecRace.at(i), nRefObjID);
     }
-    gen.m_setObjID.insert(nRefObjID);
+    m_setObjID.insert(nRefObjID);
 }
 
-int CRefCharGen_ReadRow(CRefCharGen& gen, CRefRow& row)
+int CRefCharGen::ReadRow(CRefRow& row)
 {
     DWORD dwService;
     int nRefObjID;
     row >> dwService >> nRefObjID;
     if (dwService)
-        CRefCharGen_AddEntry(gen, nRefObjID);
+        AddEntry(nRefObjID);
     return 1;
 }
 
-BOOL CRefCharGen_IsAllowedItem(CRefCharGen& gen, int nItemID, BYTE btRace, BYTE btGender)
+BOOL CRefCharGen::IsAllowedItem(int nItemID, BYTE btRace, BYTE btGender)
 {
-    if (gen.m_setObjID.find(nItemID) == gen.m_setObjID.end())
+    if (m_setObjID.find(nItemID) == m_setObjID.end())
         return FALSE;
     RefObjCommon* pObj = RefObj_GetData()->FindRefObj(nItemID);
     if (!pObj || !RefTypeID_Is(pObj->TypeID, 0, 3, 1))
@@ -1204,8 +1203,9 @@ BOOL CRefCharGen_IsAllowedItem(CRefCharGen& gen, int nItemID, BYTE btRace, BYTE 
     return btReqGender == btGender || btReqGender == 2;
 }
 
-BOOL CRefCharGen_ValidateNewCharacter(CRefCharGen& gen, int nRefObjID, const int* anItemID)
+BOOL CRefCharGen::ValidateNewCharacter(int nRefObjID, const int* anItemID)
 {
+    CRefCharGen& gen = *this;
     if (!nRefObjID)
         return FALSE;
     RefObjCommon* pObj = RefObj_GetData()->FindRefObj(nRefObjID);
@@ -1215,7 +1215,7 @@ BOOL CRefCharGen_ValidateNewCharacter(CRefCharGen& gen, int nRefObjID, const int
     BYTE btGender = static_cast<RefObjChar*>(pObj)->CharGender;
     for (int i = 0; i < 4; ++i)
     {
-        if (anItemID[i] && CRefCharGen_IsAllowedItem(gen, anItemID[i], btRace, btGender) != 1)
+        if (anItemID[i] && gen.IsAllowedItem(anItemID[i], btRace, btGender) != 1)
             return FALSE;
     }
     return TRUE;
@@ -1229,7 +1229,7 @@ int RefData_BuildRefCharGenData(CReferenceData* pData, RefTableEntry* pTable, un
          ++it)
     {
         CRefRow row(static_cast<CDBRecStream*>(*it));
-        if (!CRefCharGen_ReadRow(pData->m_RefCharGen, row))
+        if (!pData->m_RefCharGen.ReadRow(row))
         {
             BSAssertFail();
             return 0;

@@ -9,13 +9,13 @@
 #include "ServerCommon/ReferenceData.h"         // RefTacticsRow
 #include "SR_GameServer/AITactics.h"
 #include "SR_GameServer/GameAI.h"                  // AI_GetDistance
-#include "EngineCommon/EngineMath.h"                // CRegion::GetOffsetChecked, Vec3_Normalize
+#include "EngineCommon/EngineMath.h"                // RegionID::GetOffsetChecked, Vector3::Normalize
 #include "SR_GameServer/GameServerExtern.h"        // CGame::FindObjectByID
-#include "SR_GameServer/GameWorldExtern.h"         // GObj_Place
+#include "SR_GameServer/GameWorldExtern.h"         // CGObj::GetPlace
 #include "SR_GameServer/GItem.h"
 #include "SR_GameServer/GObjChar.h"
 #include "SR_GameServer/GObjCOS.h"
-#include "SR_GameServer/Region.h"
+#include "NavMesh_new/RegionID.h"
 #include "SR_GameServer/Game.h"
 
 // The AI states (0x53DB90 .. 0x53E980 constructors, 0x559C00 .. 0x55B090 slots).
@@ -107,7 +107,7 @@ int CAIState_HOMING::Enter(DWORD dwParam1, DWORD dwParam2)
     int nRandom = rand();
     m_pTactics->SetTimer(2, 500, abs(nRandom) % 491 + 10, dwNow, 0);
     m_dwDuration = AI_GetRandomDelay(GetStateID());
-    m_pTactics->SetHomingPlace(&GObj_Place(m_pTactics->m_pOwner));
+    m_pTactics->SetHomingPlace(&m_pTactics->m_pOwner->GetPlace());
     pTactics = m_pTactics;
     m_dwHomingTime = (DWORD)(__int64)((double)pTactics->m_fHomeRange
                                       / pTactics->m_pOwner->m_fRunSpeed * 1000.0);
@@ -147,11 +147,11 @@ int CAIState_MOVING::Enter(DWORD dwParam1, DWORD dwParam2)
     GOBJ_PLACE dest = m_pTactics->m_Place16C;
     CGObjChar* pOwner = m_pTactics->m_pOwner;
     Vector3 vDir;
-    CRegion::GetOffsetChecked(&vDir, &dest.pos, &GObj_Place(pOwner).pos,
-                            &GObj_Place(pOwner).wRegionID, &dest.wRegionID);
+    RegionID::GetOffsetChecked(&vDir, &dest.pos, &pOwner->GetPlace().pos,
+                            &pOwner->GetPlace().wRegionID, &dest.wRegionID);
     float fSquare = vDir.y * vDir.y + vDir.x * vDir.x + vDir.z * vDir.z;
     float fDist = (float)sqrt((double)fSquare);
-    Vec3_Normalize(&vDir);
+    vDir.Normalize();
     m_pTactics->MoveTo(&vDir, fDist);
     return 0;
 }
@@ -196,7 +196,7 @@ int CAIState_FOLLOW::OnCSNM28(DWORD dwParam1, DWORD dwParam2)
 int CAIState_WATCHOUT::Enter(DWORD dwParam1, DWORD dwParam2)
 {
     CAIState::Enter(dwParam1, dwParam2);
-    m_Place = GObj_Place(m_pTactics->m_pOwner);
+    m_Place = m_pTactics->m_pOwner->GetPlace();
     return 0;
 }
 
@@ -212,7 +212,7 @@ int CAIState_PATROL::Enter(DWORD dwParam1, DWORD dwParam2)
     CAIState::Enter(dwParam1, dwParam2);
     AI::CTactics* pTactics = m_pTactics;
     m_byPlace = 1;
-    m_aPlace[0] = GObj_Place(pTactics->m_pOwner);
+    m_aPlace[0] = pTactics->m_pOwner->GetPlace();
     m_aPlace[1] = pTactics->m_Place16C;
     return 0;
 }

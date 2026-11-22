@@ -219,9 +219,22 @@ public:
     // kick requests): the member's record has every bit of the permission (Permission +0x54);
     // FALSE without the member, asserted FALSE without its record.
     static BOOL HasPermission(DWORD dwCharID, CGuildCommon* pGuild, DWORD dwPermission); // 0x5D0F80
+
+public:
+    // Former free functions (R4b2, CGuild placeholders): the address of each body,
+    // "rewrite helper" where the original has no function of its own.
+    BYTE GetByte44();                                       // rewrite helper
 };
 
 C_ASSERT(sizeof(CGuild) == 0x50);
+
+// The byte +0x44 of a guild (tested above 0 by CGObjPC::vf391): the low byte of the element
+// count of m_mapHostile (+0x3C, its size at +0x44). R4b2: formerly Guild_GetByte44
+// (GObjPCProvidedB.h).
+inline BYTE CGuild::GetByte44()
+{
+    return (BYTE)m_mapHostile.size();
+}
 
 // ---------------------------------------------------------------------------------------------
 // CGuildManager

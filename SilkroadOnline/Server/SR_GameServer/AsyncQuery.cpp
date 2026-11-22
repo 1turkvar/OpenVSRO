@@ -547,7 +547,7 @@ BOOL AQ_COSManipulator::Init(DWORD_PTR dwSubject, int nKind, CGObjPC* pPC, DWORD
                 if (pItem)
                 {
                     CTimeSpan span = SummonItem_GetRentSpan(pItem);
-                    dwItemDBID = (DWORD)GItem_GetID64(pItem);
+                    dwItemDBID = (DWORD)GObj_Cast(pItem)->GetID64();
                     m_dwTarget = (DWORD_PTR)pRef;
                     m_dwSubject = GameObj_GetID((DWORD_PTR)pItem);
                     dtRentEnd += span;

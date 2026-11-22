@@ -1007,7 +1007,7 @@ BOOL CGItem::AddMagParam(DWORD dwLow, DWORD dwHigh)
     if (byNum >= GetMagParamCapacity())
         return FALSE;
     CInstanceItem* pRecord = GetRecord();
-    InstanceItem_SetMagParam(pRecord, byNum, ((__int64)dwHigh << 32) | dwLow);
+    pRecord->SetMagParam(byNum, ((__int64)dwHigh << 32) | dwLow);
     pRecord = GetRecord();
     DBRecord_SetColumn(pRecord, CInstanceItem::s_TableInfo, pRecord->MagParamNum,
                        (BYTE)(pRecord->MagParamNum + 1), 5);
@@ -1021,7 +1021,7 @@ BOOL CGItem::SetMagParam(int nIndex, DWORD dwLow, DWORD dwHigh)
     {
         return FALSE;
     }
-    InstanceItem_SetMagParam(GetRecord(), nIndex, ((__int64)dwHigh << 32) | dwLow);
+    GetRecord()->SetMagParam(nIndex, ((__int64)dwHigh << 32) | dwLow);
     return TRUE;
 }
 
@@ -1036,9 +1036,9 @@ BOOL CGItem::RemoveMagParam(int nIndex)
     for (int i = nIndex + 1; i < nNum; ++i)
     {
         CInstanceItem* pRecord = GetRecord();
-        InstanceItem_SetMagParam(pRecord, i - 1, pRecord->MagParam[i]);
+        pRecord->SetMagParam(i - 1, pRecord->MagParam[i]);
     }
-    InstanceItem_SetMagParam(GetRecord(), nNum - 1, 0);
+    GetRecord()->SetMagParam(nNum - 1, 0);
     CInstanceItem* pRecord = GetRecord();
     DBRecord_SetColumn(pRecord, CInstanceItem::s_TableInfo, pRecord->MagParamNum,
                        (BYTE)(pRecord->MagParamNum - 1), 5);
@@ -1204,9 +1204,9 @@ BOOL CGItem::IsVisibleEquip()
 // ---------------------------------------------------------------------------------------------
 // The binding options
 
-CInstanceItem::BindingOptionList* GItem_FindBindingOptions(CGItem* pItem, BYTE byType)
+CInstanceItem::BindingOptionList* CGItem::FindBindingOptions(BYTE byType)
 {
-    return InstanceItem_FindBindingOptions(pItem->GetRecord(), byType);
+    return InstanceItem_FindBindingOptions(GetRecord(), byType);
 }
 
 CInstanceBindingOptionWithItem* CGItem::GetBindOption(BYTE bySlot)

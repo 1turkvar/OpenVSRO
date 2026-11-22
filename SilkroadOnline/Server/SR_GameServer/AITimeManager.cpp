@@ -14,7 +14,7 @@
 #include "SR_GameServer/GameAI.h"
 #include "SR_GameServer/GameExtern.h"              // GetSingleton_CGameAI
 #include "SR_GameServer/GameServerExtern.h"        // GetSingleton_CGameReferenceData
-#include "SR_GameServer/GameWorldExtern.h"         // GObj_Place
+#include "SR_GameServer/GameWorldExtern.h"         // CGObj::GetPlace
 #include "SR_GameServer/ZoeZoeRnd.h"
 #include "SR_GameServer/GObjChar.h"
 

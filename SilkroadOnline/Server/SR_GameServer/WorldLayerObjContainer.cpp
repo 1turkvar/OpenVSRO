@@ -10,7 +10,7 @@
 #include "SR_GameServer/AgentMsg.h"
 #include "SR_GameServer/FleaMarket.h"              // CGObjPC::GetClientContext
 #include "SR_GameServer/FMarketManager.h"
-#include "EngineCommon/EngineMath.h"                // Vec3_Normalize
+#include "EngineCommon/EngineMath.h"                // Vector3::Normalize
 #include "SR_GameServer/GObjRelationMgr.h"
 #include "SR_GameServer/GObj.h"
 #include "SR_GameServer/GObjChar.h"                // m_pCmdSource
@@ -454,15 +454,15 @@ void CMap::FitPlace(GOBJ_PLACE* pPlace2, DWORD* pdwWorldRegion, int nOne, GOBJ_P
     }
     // Eight directions at the distance between the two places, from the second place.
     Vector3 vOffset;
-    CRegion::GetOffsetXZ(&vOffset, &place.pos, &pPlace2->pos, &place.wRegionID, &pPlace2->wRegionID);
-    float fDist = Vec3_Length(&vOffset);
+    RegionID::GetOffsetXZ(&vOffset, &place.pos, &pPlace2->pos, &place.wRegionID, &pPlace2->wRegionID);
+    float fDist = vOffset.Length();
     for (int i = 0; i < 8; ++i)
     {
         float fAngle = (float)((double)i * 0.7853981852531433);
         GOBJ_PLACE test = *pPlace2;
         test.x = (float)(cos((double)fAngle) * fDist + test.x);
         test.z = (float)(sin((double)fAngle) * fDist + test.z);
-        CRegion::Normalize(&test.pos, &test.wRegionID);
+        RegionID::Normalize(&test.pos, &test.wRegionID);
         if (RegionData_IsOnline(GameWorld_FindRegion(pRegions, test.wRegionID)))
         {
             *pPlace2 = test;
@@ -517,7 +517,7 @@ void CMap::RandomOffset(Vector3* pPos, float fRadius, WORD* pwRegionID, float fM
     fAngle = (float)(fAngle * 6.283185482025146 + 0.0);
     pPos->x = (float)(cos((double)fAngle) * fDist + pPos->x);
     pPos->z = (float)(sin((double)fAngle) * fDist + pPos->z);
-    CRegion::Normalize(pPos, pwRegionID);
+    RegionID::Normalize(pPos, pwRegionID);
 }
 
 int GameReferenceData_GetServerRegions(std::vector<DWORD>* pVec, void* pRefData,

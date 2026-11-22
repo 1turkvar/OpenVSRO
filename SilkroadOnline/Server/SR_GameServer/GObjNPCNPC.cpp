@@ -1206,15 +1206,15 @@ void CInstanceQuot::SetCurStockAmount(int nAmount)
 }
 
 // sub_4CC780. BUG(GS-611): only the first four characters are compared ("LOSE..." matches).
-BOOL RefGachaCode_IsLose(const RefGachaCode* pCode)
+BOOL RefGachaCode::IsLose() const
 {
-    return HasPrefixNoCase(pCode->CodeName128.c_str(), "LOSE");
+    return HasPrefixNoCase(this->CodeName128.c_str(), "LOSE");
 }
 
 // sub_4CCA10 (the constant "WIN" 0xAEFCCC). BUG(GS-611): a prefix test as RefGachaCode_IsLose.
-BOOL RefGachaCode_IsWin(const RefGachaCode* pCode)
+BOOL RefGachaCode::IsWin() const
 {
-    return HasPrefixNoCase(pCode->CodeName128.c_str(), "WIN");
+    return HasPrefixNoCase(this->CodeName128.c_str(), "WIN");
 }
 
 // sub_4CC5D0. The lookups are MapFindValue instances (sub_4CC650 the gacha codes, sub_4CC7C0 the
@@ -1228,7 +1228,7 @@ const RefGachaItemSetRow* GameReferenceData_RollLoseReward(CGameReferenceData* p
     const RefGachaCode* pCode = MapFindValue(pData->m_mapGachaCode, dwKey);
     if (!pCode)
         return NULL;
-    if (!RefGachaCode_IsLose(pCode))
+    if (!pCode->IsLose())
         return NULL;
     CReferenceData::RefWinLoseRewardSetMap* pSet = MapFindValue(pData->m_mapWinLoseReward, dwKey);
     if (!pSet)
@@ -1245,7 +1245,7 @@ const RefGachaItemSetRow* GameReferenceData_FindWinReward(CGameReferenceData* pR
     const RefGachaCode* pCode = MapFindValue(pData->m_mapGachaCode, dwKey);
     if (!pCode)
         return NULL;
-    if (!RefGachaCode_IsWin(pCode))
+    if (!pCode->IsWin())
         return NULL;
     CReferenceData::RefWinLoseRewardSetMap* pSet = MapFindValue(pData->m_mapWinLoseReward, dwKey);
     if (!pSet)
@@ -1267,17 +1267,17 @@ const BYTE* GameReferenceData_FindSilkmallEntryByNPC(CGameReferenceData* pRef,
 }
 
 // sub_4CCB50
-int RefTeleport_GetLinkCount(const RefTeleportRow* pTeleport)
+int RefTeleportRow::GetLinkCount() const
 {
-    return (int)pTeleport->vecLink.size();
+    return (int)this->vecLink.size();
 }
 
 // 0x4CCB10 (j_STL_vector_Xran_59)
-RefTeleLink* RefTeleport_GetLink(const RefTeleportRow* pTeleport, int nIndex)
+RefTeleLink* RefTeleportRow::GetLink(int nIndex) const
 {
-    if (nIndex < 0 || (size_t)nIndex >= pTeleport->vecLink.size())
+    if (nIndex < 0 || (size_t)nIndex >= this->vecLink.size())
         return NULL;
-    return pTeleport->vecLink[nIndex];
+    return this->vecLink[nIndex];
 }
 
 #undef NPCNPC_RULE1

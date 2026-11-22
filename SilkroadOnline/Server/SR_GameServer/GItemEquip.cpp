@@ -1327,3 +1327,34 @@ WORD CGItemEquip::ApplyItemAbility(void* pAbilityMgr, int nType, int nOp)
         return 2;
     }
 }
+
+// ---------------------------------------------------------------------------------------------
+// CGItem rewrite helpers that read CGItemEquip fields (the callers pass equipment; formerly
+// GItem_* free functions of GObjExtern.h / Transaction.h reading +0x194 / +0x1B8 .. +0x1C4).
+
+// The WORD +0x194 of an item: the low WORD of CGItemEquip::m_nMaxDurability.
+WORD CGItem::GetMaxDurability()
+{
+    return (WORD)static_cast<CGItemEquip*>(this)->m_nMaxDurability;
+}
+
+// The attack ranges of a weapon.
+float CGItem::GetPhyAttackMin() const
+{
+    return static_cast<const CGItemEquip*>(this)->m_fPAttackMin;
+}
+
+float CGItem::GetPhyAttackMax() const
+{
+    return static_cast<const CGItemEquip*>(this)->m_fPAttackMax;
+}
+
+float CGItem::GetMagAttackMin() const
+{
+    return static_cast<const CGItemEquip*>(this)->m_fMAttackMin;
+}
+
+float CGItem::GetMagAttackMax() const
+{
+    return static_cast<const CGItemEquip*>(this)->m_fMAttackMax;
+}

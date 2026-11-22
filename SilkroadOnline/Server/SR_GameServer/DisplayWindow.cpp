@@ -17,7 +17,7 @@
 #include "SR_GameServer/GameTime.h"
 #include "SR_GameServer/GameExtern.h"              // g_pDisplayWindowGame, GetSingleton_CGameAI
 #include "SR_GameServer/GameServerExtern.h"        // CGame::FindObjectByID, GetSingleton_CMap
-#include "SR_GameServer/GameWorldExtern.h"         // GObj_Place
+#include "SR_GameServer/GameWorldExtern.h"         // CGObj::GetPlace
 #include "SR_GameServer/GObjChar.h"
 #include "SR_GameServer/WorldLayerObjContainer.h"
 #include "SR_GameServer/AINavDataManager.h"
@@ -836,7 +836,7 @@ void CDisplayWindow::DrawCharacters(DISPLAY_DRAWER* pDrawer)
         if (!m_abCharDrawOption[3] && pChar->IsCOS())
             continue;
 
-        GOBJ_PLACE& place = GObj_Place(pChar);
+        GOBJ_PLACE& place = pChar->GetPlace();
         float fZ = (float)((double)HIBYTE(place.wRegionID) * REGION_SIZE + place.z - m_fScrollY);
         float fX = (float)(REGION_SIZE * (double)LOBYTE(place.wRegionID) + place.x - m_fScrollX);
         POINT pt;
@@ -1011,7 +1011,7 @@ void CDisplayWindow::DrawAI(DISPLAY_DRAWER* pDrawer)
         CGObjChar* pOwner = pTactics->m_pOwner;
         if (!pOwner)
             continue;
-        GOBJ_PLACE place = GObj_Place(pOwner);
+        GOBJ_PLACE place = pOwner->GetPlace();
         float fZ = (float)((double)HIBYTE(place.wRegionID) * REGION_SIZE + place.z - m_fScrollY);
         float fX = (float)(REGION_SIZE * (double)LOBYTE(place.wRegionID) + place.x - m_fScrollX);
         POINT pt;
@@ -1067,7 +1067,7 @@ void CDisplayWindow::DrawAI(DISPLAY_DRAWER* pDrawer)
             CGObjChar* pNear = CGame::FindObjectByID(*itNear);
             if (!pNear)
                 continue;
-            GOBJ_PLACE placeNear = GObj_Place(pNear);
+            GOBJ_PLACE placeNear = pNear->GetPlace();
             float fZNear = (float)((double)HIBYTE(placeNear.wRegionID) * REGION_SIZE
                                    + placeNear.z - m_fScrollY);
             float fXNear = (float)(REGION_SIZE * (double)LOBYTE(placeNear.wRegionID)

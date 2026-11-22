@@ -9,6 +9,7 @@
 #include "SR_GameServer/GameServerExtern.h"
 #include "SR_GameServer/GameWorldExtern.h"
 #include "SR_GameServer/Game.h"
+#include "SR_GameServer/TJ_PenaltyKeeper.h"
 
 // ---------------------------------------------------------------------------------------------
 // AQ_TimedJobForPet
@@ -27,13 +28,13 @@ void AQ_TimedJobForPet::ReleaseId()
 
 BOOL AQ_TimedJobForPet::Init(CGObj* pObj, CTimedJob* pTimedJob)
 {
-    if (!GObj_IsCOS(pObj))
+    if (!GObj_Cast(pObj)->IsPet())
     {
         BSAssertFail();
         return FALSE;
     }
     // m_dwReleaseIfNoPC is left as it is: only AQ_TimedJob's answer reads it.
-    if (GObjPC_GetCharID64((CGObjPC*)pObj) && pTimedJob && TimedJob_GetRecord(pTimedJob) &&
+    if (GObjPC_GetCharID64((CGObjPC*)pObj) && pTimedJob && pTimedJob->GetRecord() &&
         !TimedJob_GetRecordID(pTimedJob))
     {
         m_dwCOSID = GObjCOS_GetRecord(pObj)->ID;

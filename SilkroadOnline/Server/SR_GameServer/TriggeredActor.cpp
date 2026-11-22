@@ -35,12 +35,6 @@ namespace
 
 typedef std::map<std::string, std::string> TriggerParamMap;
 
-template <class T>
-inline T& TriggeredActor_Member(CTriggeredActor* pActor, DWORD dwOffset)
-{
-    return *(T*)((BYTE*)pActor + dwOffset);
-}
-
 }  // namespace
 
 // CompareStringA(0x400, NORM_IGNORECASE | SORT_STRINGSORT) == CSTR_EQUAL, the length of the
@@ -58,27 +52,25 @@ BOOL CEventHandlers::HasNoHandlerOfEvent(int nEvent, int nKind)
     return HasNoHandler(nKind, nEvent);
 }
 
-// sub_640D30. The element type of the vector +0x4C comes with the class.
-void TriggeredActor_Reset(CTriggeredActor* pActor)
+// sub_640D30
+void CTriggeredActor::Reset()
 {
-    TriggeredActor_Member<DWORD>(pActor, 0x48) = 0;
-    TriggeredActor_Member<DWORD>(pActor, 0x94) = 0;
-    TriggeredActor_Member<DWORD>(pActor, 0x40) = 0;
-    TriggeredActor_Member<DWORD>(pActor, 0x44) = 0;
-    TriggeredActor_Member<DWORD>(pActor, 0x98) = 0;
-    std::vector<DWORD>& vec = TriggeredActor_Member<std::vector<DWORD> >(pActor, 0x4C);
-    vec.erase(vec.begin(), vec.end());
+    m_dw48 = 0;
+    m_dw94 = 0;
+    m_dw40 = 0;
+    m_dw44 = 0;
+    m_dw98 = 0;
+    m_vec4C.erase(m_vec4C.begin(), m_vec4C.end());
 }
 
 // sub_641160
-DWORD TriggeredActor_PopQueued(CTriggeredActor* pActor)
+DWORD CTriggeredActor::PopQueued()
 {
     DWORD dwResult = 0;
-    std::deque<DWORD>& queue = TriggeredActor_Member<std::deque<DWORD> >(pActor, 0x70);
-    if (!queue.empty())
+    if (!m_queue.empty())
     {
-        dwResult = queue.front();
-        queue.pop_front();
+        dwResult = m_queue.front();
+        m_queue.pop_front();
     }
     return dwResult;
 }
@@ -214,7 +206,7 @@ int CFlagWorldManager::MovePlayerToTeam(DWORD dwJID, DWORD* pdwWorldLayer, BYTE 
     if (!pPC)
         return 2;
     Vector3 vPos;
-    FlagWorld_GetTeamPosition(&vPos, byTeam);
+    GetTeamPosition(&vPos, byTeam);
     return GObj_Cast(pPC)->MoveTo(pdwWorldLayer, m_wRegionID, vPos.x, vPos.y, vPos.z, 2)
            == 0;
 }
@@ -337,7 +329,7 @@ BOOL CFlagWorldManager::SendShardResult74B0(DWORD dwValue)
 }
 
 // sub_645740
-Vector3* FlagWorld_GetTeamPosition(Vector3* pPos, BYTE byTeam)
+Vector3* CFlagWorldManager::GetTeamPosition(Vector3* pPos, BYTE byTeam)
 {
     if (byTeam == 0)
     {

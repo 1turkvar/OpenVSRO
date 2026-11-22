@@ -108,15 +108,17 @@ struct AJ_POINT_RECORD
     WORD        w2C;                // +2C
     BYTE        ab2E[0x1A];
     WORD        w48;                // +48
+
+    // Former free functions (R4b2, AJ_POINT_RECORD placeholders): the address of each body,
+    // "rewrite helper" where the original has no function of its own.
+    // sub_4076F0 / sub_407760: region (0 without a pointer), position and the WORD at +0x2C / +0x48
+    // of a record.
+    void Get2C(Vector3* pPos, WORD* pwRegion, WORD* pwOut) const; // 0x4076F0
+    void Get48(Vector3* pPos, WORD* pwRegion, WORD* pwOut) const; // 0x407760
 };
 
 C_ASSERT(FIELD_OFFSET(AJ_POINT_RECORD, anPos) == 0x26);
 C_ASSERT(FIELD_OFFSET(AJ_POINT_RECORD, w48) == 0x48);
-
-// sub_4076F0 / sub_407760: region (0 without a pointer), position and the WORD at +0x2C / +0x48
-// of a record.
-void AJPointRecord_Get2C(const AJ_POINT_RECORD* pRec, Vector3* pPos, WORD* pwRegion, WORD* pwOut);
-void AJPointRecord_Get48(const AJ_POINT_RECORD* pRec, Vector3* pPos, WORD* pwRegion, WORD* pwOut);
 
 // AJStateChanger (vftable 0xadf210, 0x1C bytes): after m_fTimer seconds applies the state
 // change m_byType with m_byValue to the owner; AJ_STATE_TELEPORT moves it.

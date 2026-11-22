@@ -31,7 +31,7 @@
 #include "NavMesh_new/RegionManagerBody.h"
 #include "SR_GameServer/SiegeFortressCommon.h"          // CSiegeFortressMgr::HasStruct
 #include "SR_GameServer/GameExtern.h"
-#include "SR_GameServer/GItem.h"                // GS21: CGItem slot 311, GItem_SetPickOwner
+#include "SR_GameServer/GItem.h"                // GS21: CGItem slot 311, CGItem::SetPickOwner
 #include "SR_GameServer/GObjRelationMgr.h"
 #include "SR_GameServer/Game.h"
 #include "EngineCommon/EngineMath.h"

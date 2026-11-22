@@ -292,7 +292,4 @@ int BoxOffice_vf03(CBoxOffice* pBoxOffice);
 // CBoxOffice::vf06 (0x6030B0) Provided by chunk 47 (the virtual call of sub_5F8F90).
 void* BoxOffice_vf06(CBoxOffice* pBoxOffice, const DWORD* pdwKey, int nZero);
 
-// sub_5ECFB0 (wicket in eax; sub_419900, sub_5F80B0, sub_67A820 ..): the object +8 of the wicket
-// is set and its WORD +8 (the folded getter 0x53BFA0) is the index of this game server
-// (0xC82514).
-BOOL Wicket_IsOnThisServer(CWicket* pWicket);
+// CWicket::IsOnThisServer (sub_5ECFB0): BoxOffice.h.

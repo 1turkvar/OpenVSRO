@@ -9,7 +9,7 @@
 #include "ServerCommon/InstanceRecords.h"
 #include "ServerCommon/RefDataObj.h"
 #include "SR_GameServer/Formulae.h"            // g_pFormulae
-#include "EngineCommon/EngineMath.h"            // CRegion::GetOffsetXZ
+#include "EngineCommon/EngineMath.h"            // RegionID::GetOffsetXZ
 #include "SR_GameServer/GameServerExtern.h"    // CGame::FindPCByJID
 #include "SR_GameServer/GObjPC.h"
 #include "SR_GameServer/GObjPCState.h"         // CGObjPC::OffsetTrijobExp
@@ -52,7 +52,7 @@
 #include "SR_GameServer/OverlappedJobMgr.h"
 #include "SR_GameServer/TradeMgr.h"
 #include "SR_GameServer/SiegeFortressMgr.h"
-#include "SR_GameServer/Region.h"
+#include "NavMesh_new/RegionID.h"
 #include "SR_GameServer/MainProcess.h"
 
 // GObjPC_Party.cpp: the party requests of a player and the checks the party manager asks for
@@ -475,12 +475,12 @@ BOOL CParty::IsInShareRange(const GOBJ_PLACE* pPlace, CGObjChar* pChar)
     if (!pChar)
         return FALSE;
     CGObj* pObj = GObj_Cast(pChar);
-    const GOBJ_PLACE* pCharPlace = (const GOBJ_PLACE*)((const BYTE*)pObj + 0x7C);
+    const GOBJ_PLACE* pCharPlace = &pObj->GetPlace();
     Vector3 vFrom = { pCharPlace->x, pCharPlace->y, pCharPlace->z };
     WORD wRegion;
     const WORD* pCharRegion = pObj->GetRegionID(&wRegion);
     Vector3 vOffset;
-    CRegion::GetOffset(&vOffset, &pPlace->pos, &vFrom, pCharRegion, &pPlace->wRegionID);
+    RegionID::GetOffset(&vOffset, &pPlace->pos, &vFrom, pCharRegion, &pPlace->wRegionID);
     float fSquare = vOffset.y * vOffset.y + vOffset.x * vOffset.x + vOffset.z * vOffset.z;
     return sqrt((double)fSquare) <= 1000.0;
 }
@@ -773,7 +773,7 @@ BOOL CParty::ShareKillExp(CGObjChar* pKiller, CGObjChar* pNPC, DWORD dwDamage, W
         vMember.z = pObj->m_WorldContext.m_fZ;
         WORD wRegion;
         Vector3 vOffset;
-        CRegion::GetOffsetXZ(&vOffset, &vCenter, &vMember, &wCenterRegion,
+        RegionID::GetOffsetXZ(&vOffset, &vCenter, &vMember, &wCenterRegion,
                            pObj->GetRegionID(&wRegion));
         float fSquare = vOffset.y * vOffset.y + vOffset.x * vOffset.x + vOffset.z * vOffset.z;
         if (sqrt((double)fSquare) <= 1000.0)
@@ -872,7 +872,7 @@ void CParty::CollectJobMembersInRange(BYTE byJob, CGObjPC* pPC,
         const WORD* pMemberRegion = pObj->GetRegionID(&awRegion[0]);
         const WORD* pPCRegion = pPCObj->GetRegionID(&awRegion[1]);
         Vector3 vOffset;
-        CRegion::GetOffsetXZ(&vOffset, &vPC, &vMember, pPCRegion, pMemberRegion);
+        RegionID::GetOffsetXZ(&vOffset, &vPC, &vMember, pPCRegion, pMemberRegion);
         float fSquare = vOffset.y * vOffset.y + vOffset.x * vOffset.x + vOffset.z * vOffset.z;
         if (sqrt((double)fSquare) <= 1000.0 && pMember->GetJobState() == byJob)
             pvecMember->push_back(pMember);

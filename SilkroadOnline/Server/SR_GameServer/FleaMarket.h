@@ -249,24 +249,6 @@ inline void GObjChar_RaiseEvent2(CGObjChar* pChar, int nKind, int nZero, CGItem*
     GObj_Cast(pChar)->RaiseEvent2(nKind, nZero, pItem);
 }
 
-// slot 284 (+0x470)
-inline int GItem_IsDevilSpirit(CGItem* pItem)
-{
-    return GObj_Cast(pItem)->IsDevilSpirit();
-}
-
-// slot 49 (+0xC4)
-inline int GItem_CanTrade(CGItem* pItem)
-{
-    return GObj_Cast(pItem)->CanTrade();
-}
-
-// slot 294 (+0x498): the item into the stream (mode 1 for the stall slots).
-inline void GItem_WriteToStream(CGItem* pItem, CByteStream* pStream, int nMode)
-{
-    GObj_Cast(pItem)->WriteToStream(pStream, nMode);
-}
-
 // sub_4E00C0 (player in eax): the client context of the player (CAgentMsg), NULL without one.
 struct AGENT_CLIENT_CONTEXT;
 

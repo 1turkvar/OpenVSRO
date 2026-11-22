@@ -112,7 +112,7 @@ DWORD AQ_AvatarSpecial::GetItemRefObjID()
 {
     if (!m_pItem)
         return 0;
-    return GItem_GetRefObjID(m_pItem);
+    return GObj_Cast(m_pItem)->GetRefObjID();
 }
 
 __int64 AQ_AvatarSpecial::GetItemSerial()

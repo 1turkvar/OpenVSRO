@@ -29,22 +29,22 @@ inline void ClientConfigRecord_SetData(CInstanceClientConfig* pRecord, int nData
 // ---------------------------------------------------------------------------------------------
 // AJStateChanger
 
-void AJPointRecord_Get2C(const AJ_POINT_RECORD* pRec, Vector3* pPos, WORD* pwRegion, WORD* pwOut)
+void AJ_POINT_RECORD::Get2C(Vector3* pPos, WORD* pwRegion, WORD* pwOut) const
 {
-    *pwRegion = pRec->pwRegionID ? *pRec->pwRegionID : 0;
-    pPos->x = (float)pRec->anPos[0];
-    pPos->y = (float)pRec->anPos[1];
-    pPos->z = (float)pRec->anPos[2];
-    *pwOut = pRec->w2C;
+    *pwRegion = this->pwRegionID ? *this->pwRegionID : 0;
+    pPos->x = (float)this->anPos[0];
+    pPos->y = (float)this->anPos[1];
+    pPos->z = (float)this->anPos[2];
+    *pwOut = this->w2C;
 }
 
-void AJPointRecord_Get48(const AJ_POINT_RECORD* pRec, Vector3* pPos, WORD* pwRegion, WORD* pwOut)
+void AJ_POINT_RECORD::Get48(Vector3* pPos, WORD* pwRegion, WORD* pwOut) const
 {
-    *pwRegion = pRec->pwRegionID ? *pRec->pwRegionID : 0;
-    pPos->x = (float)pRec->anPos[0];
-    pPos->y = (float)pRec->anPos[1];
-    pPos->z = (float)pRec->anPos[2];
-    *pwOut = pRec->w48;
+    *pwRegion = this->pwRegionID ? *this->pwRegionID : 0;
+    pPos->x = (float)this->anPos[0];
+    pPos->y = (float)this->anPos[1];
+    pPos->z = (float)this->anPos[2];
+    *pwOut = this->w48;
 }
 
 CChunkAllocatorST<_QuickSlotData> _QuickSlotData::s_Pool;

@@ -10,6 +10,7 @@
 #include "SR_GameServer/GameWorldExtern.h"
 #include "SR_GameServer/GObjChar.h"
 #include "SR_GameServer/Game.h"
+#include "SR_GameServer/TJ_PenaltyKeeper.h"
 
 AQ_JOB_POOL(AQ_TimedJob);
 
@@ -37,12 +38,12 @@ void AQ_TimedJob::ReleaseId()
 
 BOOL AQ_TimedJob::Init(CGObj* pObj, CTimedJob* pTimedJob)
 {
-    if (!GObj_IsPC(pObj))
+    if (!GObj_Cast(pObj)->IsPC())
     {
         BSAssertFail();
         return FALSE;
     }
-    if (!GObjPC_GetCharID64((CGObjPC*)pObj) || !pTimedJob || !TimedJob_GetRecord(pTimedJob) ||
+    if (!GObjPC_GetCharID64((CGObjPC*)pObj) || !pTimedJob || !pTimedJob->GetRecord() ||
         TimedJob_GetRecordID(pTimedJob))
     {
         BSAssertFail();

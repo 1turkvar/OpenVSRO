@@ -145,7 +145,7 @@ BYTE CEnchant::GetOptLevel(CGItem* pItem)
 {
     if (!pItem)
         return 0;
-    return GItem_GetRecord(pItem)->OptLevel;
+    return pItem->GetRecord()->OptLevel;
 }
 
 WORD CEnchant::CheckItems()
@@ -207,7 +207,7 @@ WORD CEnchant::SetEnchantMagicToAttrAssim(CGItem* pItem, BYTE byOptSlot)
                   byOptSlot);
         return 2;
     }
-    BYTE byMagOptCount = GItem_GetRecord(pItem)->MagParamNum;
+    BYTE byMagOptCount = pItem->GetRecord()->MagParamNum;
     if (byMagOptCount > 12)
     {
         LogPrintf(0x2000001, "Item's MagParamNum(%d) is out of range", byMagOptCount);

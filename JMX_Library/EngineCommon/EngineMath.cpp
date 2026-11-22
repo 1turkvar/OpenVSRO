@@ -9,13 +9,14 @@
 namespace
 {
 
-// One edge test of Triangle_IntersectSegment: the side of pPoint against the edge pFrom - pTo
+}  // namespace
+
+// One edge test of NavTriangle::IntersectSegment: the side of pPoint against the edge pFrom - pTo
 // (the cross product of the normal and the edge, dotted with pPoint - pFrom; the floats are
 // stored as the binary does).
-float Triangle_EdgeSide(const NavTriangle* pTriangle, const Vector3* pFrom, const Vector3* pTo,
-                        const Vector3* pPoint)
+float NavTriangle::EdgeSide(const Vector3* pFrom, const Vector3* pTo, const Vector3* pPoint) const
 {
-    const Vector3* pNormal = &pTriangle->normal;
+    const Vector3* pNormal = &this->normal;
     float fEX = pTo->x - pFrom->x;
     float fEY = pTo->y - pFrom->y;
     float fEZ = pTo->z - pFrom->z;
@@ -29,9 +30,7 @@ float Triangle_EdgeSide(const NavTriangle* pTriangle, const Vector3* pFrom, cons
     return fSide;
 }
 
-}  // namespace
-
-Vector3* Vec3_TransformCoord(Vector3* pOut, const Vector3* pVec, const Matrix44* pMatrix)
+Vector3* Vector3::TransformCoord(Vector3* pOut, const Vector3* pVec, const Matrix44* pMatrix)
 {
     pOut->x = pMatrix->_21 * pVec->y + pVec->x * pMatrix->_11 + pMatrix->_31 * pVec->z
             + pMatrix->_41;
@@ -139,20 +138,19 @@ int Plane_IntersectSegment(const Plane* pPlane, const Vector3* pEnd, const Vecto
     return 1;
 }
 
-bool Triangle_IntersectSegment(Vector3* pOut, const Vector3* pEnd, const Vector3* pStart,
-                               const NavTriangle* pTriangle)
+bool NavTriangle::IntersectSegment(Vector3* pOut, const Vector3* pEnd, const Vector3* pStart) const
 {
-    if (!Plane_IntersectSegment(&pTriangle->plane, pEnd, pStart, pOut))
+    if (!Plane_IntersectSegment(&this->plane, pEnd, pStart, pOut))
         return false;
     // A NaN side passes each test.
-    if (Triangle_EdgeSide(pTriangle, &pTriangle->v[0], &pTriangle->v[1], pOut) < 0.0)
+    if (EdgeSide(&this->v[0], &this->v[1], pOut) < 0.0)
         return false;
-    if (Triangle_EdgeSide(pTriangle, &pTriangle->v[1], &pTriangle->v[2], pOut) < 0.0)
+    if (EdgeSide(&this->v[1], &this->v[2], pOut) < 0.0)
         return false;
-    return !(Triangle_EdgeSide(pTriangle, &pTriangle->v[2], &pTriangle->v[0], pOut) < 0.0);
+    return !(EdgeSide(&this->v[2], &this->v[0], pOut) < 0.0);
 }
 
-BOOL Triangle_HasMinAngles(const Vector3* pA, const Vector3* pB, const Vector3* pC)
+BOOL NavTriangle::HasMinAngles(const Vector3* pA, const Vector3* pB, const Vector3* pC)
 {
     Vector3 vCB;
     Vector3 vAC;
@@ -166,22 +164,22 @@ BOOL Triangle_HasMinAngles(const Vector3* pA, const Vector3* pB, const Vector3* 
     vBA.y = 0.0f;
     vAC.y = 0.0f;
     vCB.y = 0.0f;
-    Vec3_Angle(&vAC, &vCB);
-    Vec3_Angle(&vBA, &vAC);
-    Vec3_Angle(&vCB, &vBA);
+    Vector3::Angle(&vAC, &vCB);
+    Vector3::Angle(&vBA, &vAC);
+    Vector3::Angle(&vCB, &vBA);
     // 30 degrees (0.5235988f); a NaN angle passes.
-    if (Vec3_Angle(&vAC, &vCB) < 0.52359879f)
+    if (Vector3::Angle(&vAC, &vCB) < 0.52359879f)
         return FALSE;
-    if (Vec3_Angle(&vBA, &vAC) < 0.52359879f)
+    if (Vector3::Angle(&vBA, &vAC) < 0.52359879f)
         return FALSE;
-    if (Vec3_Angle(&vCB, &vBA) < 0.52359879f)
+    if (Vector3::Angle(&vCB, &vBA) < 0.52359879f)
         return FALSE;
     return TRUE;
 }
 
 // The copy at 0x545450 is in the AI code of SR_GameServer (it was linked there first); NavMesh_new
-// (Triangle_HasMinAngles) calls the same copy.
-float Vec3_Angle(const Vector3* pA, const Vector3* pB)
+// (NavTriangle::HasMinAngles) calls the same copy.
+float Vector3::Angle(const Vector3* pA, const Vector3* pB)
 {
     float fDot = pA->x * pB->x + pA->y * pB->y + pA->z * pB->z;
     float fSquareB = pB->y * pB->y + pB->x * pB->x + pB->z * pB->z;

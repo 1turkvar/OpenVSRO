@@ -188,12 +188,23 @@ public:
 
 public:
     void*   m_pOwner;       // +04 the object whose slot 7 slot 6 calls
-    void*   m_pRecord;      // +08 the record (ITimedJobCommonData*, TimedJob_GetRecord)
+    void*   m_pRecord;      // +08 the record (ITimedJobCommonData*, CTimedJob::GetRecord)
     float   m_f0C;          // +0C
     CTimedJobManager* m_pPeer; // +10 the manager (its slot 7 allocates, slot 8 sends)
+
+public:
+    // Former free functions (R4b2, CTimedJob placeholders): the address of each body,
+    // "rewrite helper" where the original has no function of its own.
+    ITimedJobCommonData* GetRecord();                       // rewrite helper
 };
 
 C_ASSERT(sizeof(CTimedJob) == 0x14);
+
+// The record of a timed job (+8). R4b2: formerly TimedJob_GetRecord (AsyncQuery_TimedJob.h).
+inline ITimedJobCommonData* CTimedJob::GetRecord()
+{
+    return (ITimedJobCommonData*)m_pRecord;
+}
 
 // ---------------------------------------------------------------------------------------------
 // CTJ_SkillKeeper (vftable 0xB04F2C, 15 slots, 0x30 bytes; ctor 0x6500C0; pool 0xD15A58): a

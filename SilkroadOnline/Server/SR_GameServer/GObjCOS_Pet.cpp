@@ -42,7 +42,7 @@
 #include "ServerCommon/RefDataShop.h"
 #include "SR_GameServer/Game.h"
 #include "SR_GameServer/OpenMarketAgent.h"
-#include "SR_GameServer/Region.h"
+#include "NavMesh_new/RegionID.h"
 
 namespace
 {
@@ -422,8 +422,8 @@ WORD CGObjCOS_Pet::SelectPickReceiver(CGItem* pItem, STORAGE_UPDATE* pUpdate)
         if (*(const DWORD*)pReceiver->GetWorldID(&receiverWorld) != *(const DWORD*)pOwnerWorld)
             continue;
 
-        const GOBJ_PLACE& receiverPlace = GObj_Place(pReceiver);
-        const GOBJ_PLACE& petPlace = GObj_Place(this);
+        const GOBJ_PLACE& receiverPlace = pReceiver->GetPlace();
+        const GOBJ_PLACE& petPlace = GetPlace();
         Vector3 vTo;
         Vector3 vFrom;
         vTo.x = receiverPlace.x;
@@ -437,8 +437,8 @@ WORD CGObjCOS_Pet::SelectPickReceiver(CGItem* pItem, STORAGE_UPDATE* pUpdate)
         const WORD* pReceiverRegion = pReceiver->GetRegionID(&wReceiverRegion);
         const WORD* pPetRegion = GetRegionID(&wPetRegion);
         Vector3 vOffset;
-        CRegion::GetOffset(&vOffset, &vTo, &vFrom, pPetRegion, pReceiverRegion);
-        if (Vec3_Length(&vOffset) <= 1000.0)
+        RegionID::GetOffset(&vOffset, &vTo, &vFrom, pPetRegion, pReceiverRegion);
+        if (vOffset.Length() <= 1000.0)
             break;
         pReceiver = NULL;
     }
@@ -496,7 +496,7 @@ void CGObjCOS_Pet::StorageOperation(DWORD dwArg1)
     }
     else
     {
-        GOBJ_PLACE itemPlace = GObj_Place(pItem);
+        GOBJ_PLACE itemPlace = pItem->GetPlace();
         update.m_adwParam[1] = pItem->GetRefObjID();
         WORD wTypeID;
         update.m_adwParam[2] = *pItem->GetTID(&wTypeID);
@@ -532,7 +532,7 @@ void CGObjCOS_Pet::StorageOperation(DWORD dwArg1)
 
                     // The pet turns to the item: the angle from the picker to the item.
                     CGObjChar* pPicker = (CGObjChar*)update.m_pPC2;
-                    const GOBJ_PLACE& pickerPlace = GObj_Place(pPicker);
+                    const GOBJ_PLACE& pickerPlace = pPicker->GetPlace();
                     Vector3 vFrom;
                     vFrom.x = pickerPlace.x;
                     vFrom.y = pickerPlace.y;
@@ -540,7 +540,7 @@ void CGObjCOS_Pet::StorageOperation(DWORD dwArg1)
                     WORD wPickerRegion;
                     const WORD* pPickerRegion = pPicker->GetRegionID(&wPickerRegion);
                     Vector3 vOffset;
-                    CRegion::GetOffset(&vOffset, &itemPlace.pos, &vFrom, pPickerRegion,
+                    RegionID::GetOffset(&vOffset, &itemPlace.pos, &vFrom, pPickerRegion,
                                      &itemPlace.wRegionID);
                     float fAngle = (float)(GameMath_Atan2(vOffset.z, vOffset.x)
                                            * 57.29578018188477);

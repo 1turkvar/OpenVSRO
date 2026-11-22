@@ -6,7 +6,7 @@
 #include "SR_GameServer/GObjMoverByCmd.h"
 #include "EngineCommon/EngineMath.h"
 #include "SR_GameServer/GameWorldExtern.h"
-#include "SR_GameServer/Region.h"
+#include "NavMesh_new/RegionID.h"
 
 // ---------------------------------------------------------------------------------------------
 // CGObjMoverByDest
@@ -58,7 +58,7 @@ BOOL CGObjMoverByDest::Start(const GOBJ_MOVE_INFO* pInfo)
     }
     WORD wRegionID;
     m_wStartRegionID = *m_pOwner->GetRegionID(&wRegionID);
-    const GOBJ_PLACE& place = GObj_Place(m_pOwner);
+    const GOBJ_PLACE& place = m_pOwner->GetPlace();
     m_vStart.x = place.x;
     m_vStart.y = place.y;
     m_vStart.z = place.z;
@@ -69,7 +69,7 @@ BOOL CGObjMoverByDest::Start(const GOBJ_MOVE_INFO* pInfo)
 
 void CGObjMoverByDest::Stop(float fAngle)
 {
-    const GOBJ_PLACE& place = GObj_Place(m_pOwner);
+    const GOBJ_PLACE& place = m_pOwner->GetPlace();
     Vector3 vPos = { place.x, place.y, place.z };
     m_pMove->x = (int)vPos.x;
     m_pMove->y = (int)vPos.y;
@@ -94,12 +94,12 @@ BOOL CGObjMoverByDest::GetStep(float fElapsed, Vector3* pStep)
 
     // The offset from the owner to the destination; a longer step is cut to it.
     WORD wDestRegionID = m_pMove->wRegionID;
-    const GOBJ_PLACE& place = GObj_Place(m_pOwner);
+    const GOBJ_PLACE& place = m_pOwner->GetPlace();
     Vector3 vDest = { (float)m_pMove->x, (float)m_pMove->y, (float)m_pMove->z };
     Vector3 vPos = { place.x, place.y, place.z };
     WORD wRegionID;
     Vector3 vOffset;
-    CRegion::GetOffsetXZ(&vOffset, &vPos, &vDest, m_pOwner->GetRegionID(&wRegionID), &wDestRegionID);
+    RegionID::GetOffsetXZ(&vOffset, &vPos, &vDest, m_pOwner->GetRegionID(&wRegionID), &wDestRegionID);
     float fSquare = pStep->y * pStep->y + pStep->x * pStep->x + pStep->z * pStep->z;
     float fStep = (float)sqrt(fSquare);
     fSquare = vOffset.x * vOffset.x + vOffset.y * vOffset.y + vOffset.z * vOffset.z;
@@ -147,13 +147,13 @@ float CGObjMoverByDest::GetAngle()
 BOOL CGObjMoverByDest::HasArrived()
 {
     WORD wDestRegionID = m_pMove->wRegionID;
-    const GOBJ_PLACE& place = GObj_Place(m_pOwner);
+    const GOBJ_PLACE& place = m_pOwner->GetPlace();
     WORD wRegionID;
 
     Vector3 vDest = { (float)m_pMove->x, (float)m_pMove->y, (float)m_pMove->z };
     Vector3 vPos = { place.x, place.y, place.z };
     Vector3 vOffset;
-    CRegion::GetOffsetXZ(&vOffset, &vPos, &vDest, m_pOwner->GetRegionID(&wRegionID), &wDestRegionID);
+    RegionID::GetOffsetXZ(&vOffset, &vPos, &vDest, m_pOwner->GetRegionID(&wRegionID), &wDestRegionID);
     float fSquare = vOffset.y * vOffset.y + vOffset.x * vOffset.x + vOffset.z * vOffset.z;
     if ((float)sqrt(fSquare) <= 0.5f)
         return TRUE;
@@ -161,11 +161,11 @@ BOOL CGObjMoverByDest::HasArrived()
     // Past the destination: the ways to the destination and back to the start point apart.
     Vector3 vDestXZ = { (float)m_pMove->x, 0.0f, (float)m_pMove->z };
     Vector3 vToDest;
-    CRegion::GetOffsetXZ(&vToDest, &vPos, &vDestXZ, m_pOwner->GetRegionID(&wRegionID),
+    RegionID::GetOffsetXZ(&vToDest, &vPos, &vDestXZ, m_pOwner->GetRegionID(&wRegionID),
                        &wDestRegionID);
     Vector3 vPos2 = { place.x, place.y, place.z };
     Vector3 vToStart;
-    CRegion::GetOffsetXZ(&vToStart, &vPos2, &m_vStart, m_pOwner->GetRegionID(&wRegionID),
+    RegionID::GetOffsetXZ(&vToStart, &vPos2, &m_vStart, m_pOwner->GetRegionID(&wRegionID),
                        &m_wStartRegionID);
     float fDot = vToStart.z * vToDest.z + vToStart.x * vToDest.x;
     return fDot > 0.0f;

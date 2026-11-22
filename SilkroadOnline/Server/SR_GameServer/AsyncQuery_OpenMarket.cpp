@@ -13,6 +13,7 @@
 #include "SR_GameServer/Transaction.h"
 #include "SR_GameServer/GObjChar.h"
 #include "SR_GameServer/Game.h"
+#include "SR_GameServer/GObjPC.h"
 
 #include <strsafe.h>
 
@@ -581,7 +582,7 @@ bool AQ_OpenMarket::DoWorkPurchase()
         }
     }
     GObjPC_ChangeGold(pPC, -nTotal, 44, 1, 0);
-    GObj_ClearRecordDirty(pPC, 3);
+    pPC->ClearRecordDirty(3);
     if (!UpdateGold())
     {
         BSAssertFail();

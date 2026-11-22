@@ -87,7 +87,7 @@ inline BOOL StrEqualNoCase(const char* psz1, const char* psz2)
 
 inline const RefObjItem* GetRefItem(CGItem* pItem)
 {
-    return static_cast<const RefObjItem*>(GItem_GetRecord(pItem)->m_pRefObj);
+    return static_cast<const RefObjItem*>(pItem->GetRecord()->m_pRefObj);
 }
 
 // Params[nIndex].Param of the reference item; 0 for an index from 20 on or no reference.

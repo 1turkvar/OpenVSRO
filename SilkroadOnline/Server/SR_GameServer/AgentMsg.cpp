@@ -29,9 +29,9 @@ const RegionPos g_aTownPoint[2][3] =
     },
 };
 
-float Vec3_Length(const Vector3* pVec)
+float Vector3::Length() const
 {
-    float fSquare = pVec->y * pVec->y + pVec->x * pVec->x + pVec->z * pVec->z;
+    float fSquare = this->y * this->y + this->x * this->x + this->z * this->z;
     return (float)sqrt(fSquare);
 }
 
@@ -46,7 +46,7 @@ BOOL TownPoint_IsNear(BYTE byRace, const Vector3* pPos, WORD wRegionID)
         vDiff.x = point.pos.x - pPos->x;
         vDiff.y = point.pos.y - pPos->y;
         vDiff.z = point.pos.z - pPos->z;
-        if (Vec3_Length(&vDiff) <= 10.0f)
+        if (vDiff.Length() <= 10.0f)
             return TRUE;
     }
     return FALSE;

@@ -2,15 +2,16 @@
 
 #include <winsock2.h>
 #include <windows.h>
+#include <map>
 #include <set>
 #include <string>
+
+#include "SR_GameServer/Quest/QuestBase.h"
 
 // BasicQuest.h: leaf helpers of the quest objects of the quest scripts (CBasicQuest, vftable
 // CQuestAType 0xB2A914, 103 slots; the quests of the vector 0xD67510). Their callers are the
 // script bindings of sub_8706B0 (LuaSetStartCodition, LuaSetMissionData, ...). The class comes
 // with a later chunk; the helpers reach its members and slots by offset until then.
-
-class CBasicQuest;
 
 // The 4-byte value +0x570 (WORD value, WORD set flag).
 struct BASIC_QUEST_570
@@ -19,45 +20,80 @@ struct BASIC_QUEST_570
     WORD    wSet;           // +2
 };
 
-// Obj::SetField_0x56C (quest in eax, value pushed; sub_86A710): BYTE +0x56C. Returns the quest.
-CBasicQuest* BasicQuest_Set56C(CBasicQuest* pQuest, BYTE byValue);
+// CBasicQuest (vftable 0xB3EC04, 103 slots; ctor 0x91E200, chunk 87): the quest object of the
+// quest scripts. The full layout comes with a later chunk; declared here are the base and the
+// fields its leaf functions use. The slots 57 .. 93 called below are not declared yet: the
+// calls go through the vftable by index (GetSlot), as the binary does.
+class CBasicQuest : public CQuestBase
+{
+public:
+    // Obj::SetField_0x56C (quest in eax, value pushed; sub_86A710): BYTE +0x56C. Returns the quest.
+    CBasicQuest* Set56C(BYTE byValue);
+    // Obj::SetField_0x484 (quest in eax, value in ecx; sub_86A600): DWORD +0x484. Returns the quest.
+    CBasicQuest* Set484(DWORD dwValue);
+    // Obj::GetField_0x48C (quest in eax; sub_86FEB0): DWORD +0x48C.
+    DWORD Get48C() const;
+    // sub_9286E0 (value in edi, quest in esi; sub_8703A0): slot 57 with the value, then the pair
+    // (BYTE +0x495, value) is inserted into the std::map<BYTE, DWORD> +0x3FC (an existing key keeps
+    // its value). eax is the address of a local pair (not usable).
+    void Sub9286E0(DWORD dwValue);
+    // sub_928720 (quest in ecx, value in edx; sub_86D2E0): slot 93 (value, 1); its result.
+    int CallSlot93(DWORD dwValue);
+    // sub_928730 (out in eax, quest in ecx; sub_86D3A0, sub_86F9B0, sub_86FAB0): a copy of +0x570.
+    // Returns pOut.
+    BASIC_QUEST_570* Get570(BASIC_QUEST_570* pOut);
+    // sub_928740 (quest in eax, value in cx; sub_86A710): +0x570 = value, +0x572 = 1. Returns the
+    // quest.
+    CBasicQuest* Set570(WORD wValue);
+    // sub_928760 (quest in ecx, first in edx, second pushed; sub_86DEB0, sub_86E120): slot 70
+    // (second, first); its result.
+    int CallSlot70(DWORD dwFirst, DWORD dwSecond);
+    // sub_928780 (quest in ecx, value in edx; sub_86E060): slot 59 (value); its result.
+    int CallSlot59(DWORD dwValue);
+    // sub_928790 (quest in ecx, value in edx; sub_86E120): slot 63 (value, 0); its result.
+    int CallSlot63(DWORD dwValue);
+    // Obj::GetField_0x308 / Obj::GetField_0x300 (quest in eax; sub_86E120): DWORD +0x308 / +0x300.
+    DWORD Get308() const;
+    DWORD Get300() const;
 
-// Obj::SetField_0x484 (quest in eax, value in ecx; sub_86A600): DWORD +0x484. Returns the quest.
-CBasicQuest* BasicQuest_Set484(CBasicQuest* pQuest, DWORD dwValue);
+private:
+    typedef int (__thiscall* PFN_SLOT_1)(CBasicQuest*, DWORD);
+    typedef int (__thiscall* PFN_SLOT_2)(CBasicQuest*, DWORD, DWORD);
 
-// Obj::GetField_0x48C (quest in eax; sub_86FEB0): DWORD +0x48C.
-DWORD BasicQuest_Get48C(CBasicQuest* pQuest);
+    // The vftable entry nSlot (slots not declared in this class yet).
+    void* GetSlot(int nSlot) const
+    {
+        return (*(void* const* const*)this)[nSlot];
+    }
 
-// sub_9286E0 (value in edi, quest in esi; sub_8703A0): slot 57 with the value, then the pair
-// (BYTE +0x495, value) is inserted into the std::map<BYTE, DWORD> +0x3FC (an existing key keeps
-// its value). eax is the address of a local pair (not usable).
-void BasicQuest_Sub9286E0(DWORD dwValue, CBasicQuest* pQuest);
+public:
+    BYTE                    m_ab030[0x300 - 0x30];
+    DWORD                   m_dw300;            // +300
+    BYTE                    m_ab304[4];
+    DWORD                   m_dw308;            // +308
+    BYTE                    m_ab30C[0x3FC - 0x30C];
+    std::map<BYTE, DWORD>   m_mapValue;         // +3FC keyed by the BYTE +0x495
+    BYTE                    m_ab408[0x484 - 0x3FC - sizeof(std::map<BYTE, DWORD>)];
+    DWORD                   m_dw484;            // +484
+    BYTE                    m_ab488[4];
+    DWORD                   m_dw48C;            // +48C
+    BYTE                    m_ab490[5];
+    BYTE                    m_by495;            // +495
+    BYTE                    m_ab496[0x56C - 0x496];
+    BYTE                    m_by56C;            // +56C
+    BYTE                    m_ab56D[3];
+    BASIC_QUEST_570         m_570;              // +570
+};
 
-// sub_928720 (quest in ecx, value in edx; sub_86D2E0): slot 93 (value, 1); its result.
-int BasicQuest_CallSlot93(CBasicQuest* pQuest, DWORD dwValue);
+C_ASSERT(FIELD_OFFSET(CBasicQuest, m_dw300) == 0x300);
 
-// sub_928730 (out in eax, quest in ecx; sub_86D3A0, sub_86F9B0, sub_86FAB0): a copy of +0x570.
-// Returns pOut.
-BASIC_QUEST_570* BasicQuest_Get570(BASIC_QUEST_570* pOut, CBasicQuest* pQuest);
+C_ASSERT(FIELD_OFFSET(CBasicQuest, m_mapValue) == 0x3FC);
 
-// sub_928740 (quest in eax, value in cx; sub_86A710): +0x570 = value, +0x572 = 1. Returns the
-// quest.
-CBasicQuest* BasicQuest_Set570(CBasicQuest* pQuest, WORD wValue);
+C_ASSERT(FIELD_OFFSET(CBasicQuest, m_dw484) == 0x484);
 
-// sub_928760 (quest in ecx, first in edx, second pushed; sub_86DEB0, sub_86E120): slot 70
-// (second, first); its result.
-int BasicQuest_CallSlot70(CBasicQuest* pQuest, DWORD dwFirst, DWORD dwSecond);
+C_ASSERT(FIELD_OFFSET(CBasicQuest, m_by495) == 0x495);
 
-// sub_928780 (quest in ecx, value in edx; sub_86E060): slot 59 (value); its result.
-int BasicQuest_CallSlot59(CBasicQuest* pQuest, DWORD dwValue);
-
-// sub_928790 (quest in ecx, value in edx; sub_86E120): slot 63 (value, 0); its result.
-int BasicQuest_CallSlot63(CBasicQuest* pQuest, DWORD dwValue);
-
-// Obj::GetField_0x308 / Obj::GetField_0x300 (quest in eax; sub_86E120): DWORD +0x308 / +0x300.
-DWORD BasicQuest_Get308(CBasicQuest* pQuest);
-
-DWORD BasicQuest_Get300(CBasicQuest* pQuest);
+C_ASSERT(FIELD_OFFSET(CBasicQuest, m_570) == 0x570);
 
 // A named parameter of a quest ("MATTR_LUCK", "MATTR_ATHANASIA", ...; 0x24 bytes). The copy
 // constructor (sub_91B2B0: the string, then +1C and +20) is the compiler's.

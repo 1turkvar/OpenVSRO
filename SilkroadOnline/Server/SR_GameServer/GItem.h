@@ -258,6 +258,25 @@ public:
     // rewrite helper
     int RegisterTimedJob(CGObjPC* pPC, int nKind, DWORD dwRefID, DWORD dwEndTime, int nArg5,
                          int nArg6, int nArg7, int nArg8, int nArg9);
+
+public:
+    // Former free functions (R4b2, CGItem placeholders): the address of each body,
+    // "rewrite helper" where the original has no function of its own.
+    // sub_4E3760 (item in eax, owner pushed)
+    void 4E3760(CGObj* pOwner);                             // rewrite helper
+    DWORD Field14C();                                       // rewrite helper
+    // sub_4925B0 (type in al, item in ecx): the binding options of the type (sub_8461A0 on the
+    // record), NULL without one.
+    CInstanceItem::BindingOptionList* FindBindingOptions(BYTE byType); // rewrite helper
+    const std::string& GetDropper();                        // rewrite helper
+    float GetMagAttackMax() const;                          // rewrite helper
+    float GetMagAttackMin() const;                          // rewrite helper
+    WORD GetMaxDurability();                                // rewrite helper
+    float GetPhyAttackMax() const;                          // rewrite helper
+    float GetPhyAttackMin() const;                          // rewrite helper
+    __int64 GetSerial64();                                  // rewrite helper
+    __int64 ReadID64();                                     // rewrite helper
+    void SetPickOwner(DWORD dwJID);                         // rewrite helper
 };
 
 C_ASSERT(FIELD_OFFSET(CGItem, m_pOwner) == 0x14C);
@@ -267,27 +286,42 @@ C_ASSERT(FIELD_OFFSET(CGItem, m_strDropper) == 0x170);
 C_ASSERT(FIELD_OFFSET(CGItem, m_byLifeState) == 0x18C);
 C_ASSERT(sizeof(CGItem) == 0x190);
 
+// The inline rewrite helpers of CGItem (R4b2; formerly GItem_* free functions of GameExtern.h /
+// Transaction.h).
+
+// +0x14C of an item: set while the item is still owned (asserted to be 0 on removal).
+inline DWORD CGItem::Field14C()
+{
+    return (DWORD)m_pOwner;
+}
+
+// Item fields: two 64-bit values (+0x160 / +0x168) and a string (+0x170).
+inline __int64 CGItem::ReadID64()
+{
+    return m_nID64;
+}
+
+inline __int64 CGItem::GetSerial64()
+{
+    return m_nSerial;
+}
+
+inline const std::string& CGItem::GetDropper()
+{
+    return m_strDropper;
+}
+
 // sub_4901B0 (item in eax, JID in ecx; CGObjChar::vf149, CGObjNPC::vf398 and the drops): only
 // the player of the JID may pick the item up for the next 30 seconds (0: anybody, -1: nobody;
 // CGObjChar::vf149 passes GetJID, CGObjChar::CanPickItem compares it with GetJID).
-inline void GItem_SetPickOwner(CGItem* pItem, DWORD dwJID)
+inline void CGItem::SetPickOwner(DWORD dwJID)
 {
-    pItem->m_dwPickOwnerJID = dwJID;
-    pItem->m_fPickOwnerTime = 0.0f;
+    m_dwPickOwnerJID = dwJID;
+    m_fPickOwnerTime = 0.0f;
 }
 
 // Out-of-line helpers of the game item (CGItem) around its record (CInstanceItem at +0x34).
 // The callers are the enchant / socket code, the COS pets and the storage jobs.
-
-// The record of the item.
-inline CInstanceItem* GItem_GetRecord(CGItem* pItem)
-{
-    return (CInstanceItem*)pItem->m_pRecord;
-}
-
-// sub_4925B0 (type in al, item in ecx): the binding options of the type (sub_8461A0 on the
-// record), NULL without one.
-CInstanceItem::BindingOptionList* GItem_FindBindingOptions(CGItem* pItem, BYTE byType);
 
 // ---------------------------------------------------------------------------------------------
 // The magic parameters (MagParamNum / MagParam of the record) and the binding options

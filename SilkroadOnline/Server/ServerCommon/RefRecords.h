@@ -113,6 +113,8 @@ struct RefMagicOptParam
 };
 
 C_ASSERT(sizeof(RefMagicOptParam) == 32);
+struct RefMagicOptAvailItem;
+struct RefMagicOptLevel;
 
 // _RefMagicOpt row (484 bytes): RefMagicOpt::InitMembers 0x52e7d0 / DestroyMembers 0x52e850.
 struct RefMagicOpt
@@ -127,6 +129,20 @@ struct RefMagicOpt
     int              Param[16];                  // +4C  Param1..Param16
     int              ExcFunc[6];                 // +8C  ExcFunc1..ExcFunc6
     RefMagicOptParam AvailItem[10];              // +A4  AvailItemGroupN / ReqClassN
+
+    // Former free functions (R4b2, RefMagicOpt placeholders): the address of each body,
+    // "rewrite helper" where the original has no function of its own. The static ones
+    // take no RefMagicOpt.
+    // RefMagicOpt::BuildParamDesc (0x42e590): an unknown parameter code asserts and leaves the
+    // descriptor and the items empty.
+    void BuildParamDesc(RefMagicOptLevel& level) const;     // 0x42E590
+    // RefMagicOpt::ParseAvailItemType (0x42ec20): an AvailItemGroup name to items; any other name
+    // is an object code name (asserts when there is no such object, appended anyway).
+    // 0x42EC20
+    static void ParseAvailItemType(const char* pszName, std::vector<RefMagicOptAvailItem>& vecItem);
+    // RefMagicOpt::IsKnownParamCode (0x430670): 1 for a known parameter code; for any other code
+    // the code itself (or its distance to 'vtni' between 'atni' and 'acul'), which may also be 1.
+    static DWORD IsKnownParamCode(DWORD dwCode);            // 0x430670
 };
 
 C_ASSERT(sizeof(RefMagicOpt) == 484);
@@ -149,6 +165,10 @@ C_ASSERT(sizeof(RefMagicOptAssign) == 708);
 struct RefOptionalTeleport
 {
     RefOptionalTeleport();
+
+    // sub_4A1ED0 (SR_GameServer; teleport in ecx): TRUE when the level lies within LevelMin /
+    // LevelMax (both set; otherwise any level).
+    BOOL IsLevelInRange(BYTE byLevel) const;                    // 0x4A1ED0
 
     int              ID;                         // +0
     std::string      ObjName128;                 // +4
@@ -236,6 +256,12 @@ struct RefGachaCode
 
     std::string      CodeName128;                // +0
     int              GachaSetID;                 // +1C
+
+    // Former free functions (R4b2, RefGachaCode placeholders): the address of each body,
+    // "rewrite helper" where the original has no function of its own.
+    // sub_4CC780 / sub_4CCA10 (gacha code in eax): the code name begins with "LOSE" / "WIN".
+    BOOL IsLose() const;                                    // 0x4CC780
+    BOOL IsWin() const;                                     // 0x4CCA10
 };
 
 C_ASSERT(sizeof(RefGachaCode) == 32);

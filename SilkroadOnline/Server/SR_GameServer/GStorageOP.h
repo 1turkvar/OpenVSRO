@@ -167,14 +167,14 @@ inline std::vector<CGItem*>& GStorage_GetSlots(CGStorage* pStorage)
     return pStorage->m_vecItem;
 }
 // +14 the owner (a player or a pet).
-inline CGObj* GStorage_GetOwner(CGStorage* pStorage)
+inline CGObj* CGStorage::GetOwner()
 {
-    return GObj_Cast(pStorage->m_pOwner);
+    return GObj_Cast(m_pOwner);
 }
 // +18 the storage type (see CGStorageOP).
-inline int GStorage_GetType(CGStorage* pStorage)
+inline int CGStorage::GetType()
 {
-    return pStorage->m_nType;
+    return m_nType;
 }
 
 // sub_4B8000 (CGStorage::GetItem): CGStorage::GetItem, GStorage.h. sub_4B7AE0 (the update is one

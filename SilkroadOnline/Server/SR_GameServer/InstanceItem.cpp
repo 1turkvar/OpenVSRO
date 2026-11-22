@@ -143,7 +143,7 @@ WORD CBuyBackList::BuyBack(CGObjPC* pPC, CMsg* pMsg)
     updater.m_pPC2 = pPC;
     updater.m_byIndex = byIndex;
     updater.m_nValue = pItem->m_nValue;
-    if (GItem_IsExpendables(pGItem))
+    if (GObj_Cast(pGItem)->IsExpendables())
         updater.m_wCount = (WORD)pGItem->GetStockCount();
     else
         updater.m_wCount = 1;

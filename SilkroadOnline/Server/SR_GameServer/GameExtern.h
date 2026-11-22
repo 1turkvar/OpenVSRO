@@ -27,33 +27,11 @@ class CLobby;
 // ---------------------------------------------------------------------------------------------
 // Provided by GS20 / GS34 (CGObj, the base of every object): virtual slots in the comments.
 
-// slot 9 (+0x24; IsNPCNPC, TypeID 1-2-2)
-inline int GObj_IsNPCNPC(CGObj* pObj)
-{
-    return GObj_Cast(pObj)->IsNPCNPC();
-}
-
-// slot 62 (+0xF8): 3 = to remove
-inline BYTE GObj_GetState(CGObj* pObj)
-{
-    return GObj_Cast(pObj)->GetLifeState();
-}
-
-// slot 211 (+0x34C)
-inline void GObj_Update(CGObj* pObj, float fElapsed)
-{
-    GObj_Cast(pObj)->Update(fElapsed);
-}
-
 void GObj_OnRemoveRequested(CGObj* pObj);                   // slot 390 (+0x618)
 
 void GObj_OnTownGuardCreated(CGObj* pObj);                  // slot 391 (+0x61C)
 
-// +0x14C of an item: set while the item is still owned (asserted to be 0 on removal).
-inline DWORD GItem_Field14C(CGItem* pItem)
-{
-    return (DWORD)pItem->m_pOwner;
-}
+// +0x14C of an item (CGItem::Field14C, GItem.h).
 
 // +0x1CF0 of a player and sub_4C8B90 (__stdcall): the 10 minute job of the player.
 inline DWORD GObjPC_Field1CF0(CGObjPC* pPC)

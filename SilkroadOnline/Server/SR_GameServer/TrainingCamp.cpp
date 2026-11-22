@@ -127,7 +127,7 @@ const CSkillData* FindHonorBuffSkill(const std::string& strCode)
 // The member keeps the player's world / layer, region and truncated position.
 void StoreMemberPosition(TrainingCampMember* pMember, CGObjPC* pPC)
 {
-    const Vector3* pPos = GObj_GetPos(pPC);
+    const Vector3* pPos = pPC->GetPos();
     float x = pPos->x;
     float y = pPos->y;
     float z = pPos->z;

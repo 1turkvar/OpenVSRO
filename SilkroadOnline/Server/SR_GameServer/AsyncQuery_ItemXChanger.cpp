@@ -14,6 +14,7 @@
 #include "SR_GameServer/TradeMgr.h"
 #include "SR_GameServer/GObjChar.h"
 #include "SR_GameServer/Game.h"
+#include "SR_GameServer/GItem.h"
 
 #include <strsafe.h>
 
@@ -41,7 +42,7 @@ static void LogTradedItem(BYTE byOperation, CGObjChar* pChar, CGObjChar* pOther,
     BYTE byTo = pEntry->m_byDestSlot;
     BYTE byFrom = pEntry->m_bySlot;
     CLogBuilder* pBuilder = GetSingleton_CLogBuilder();
-    pBuilder->LogItem(pChar, pOther, byOperation, byFrom, byTo, 0, GItem_GetRefObjID(pItem), pItem,
+    pBuilder->LogItem(pChar, pOther, byOperation, byFrom, byTo, 0, GObj_Cast(pItem)->GetRefObjID(), pItem,
                       NULL, 0);
 }
 
@@ -154,14 +155,14 @@ BOOL AQ_ItemXChanger::Init(const STORAGE_UPDATE* pUpdate, const TRADE_INFO* pTra
                           pEntry->m_byDestSlot);
                 return FALSE;
             }
-            if (GItem_GetID64(pItem) == 0)
+            if (GObj_Cast(pItem)->GetID64() == 0)
             {
                 BSAssertFail();
                 LogPrintf(0x2000000,
                           "[P2P trade or Flemarket error] given Item DBID is 0 "
                           "[char: %s, item: %s from: %d, to: %d]",
                           GObjPC_GetName((CGObjPC*)pReceiver),
-                          GObj_GetCodeName((CGObj*)pItem), pEntry->m_bySlot, pEntry->m_byDestSlot);
+                          GObj_Cast((CGObj*)pItem)->GetCodeName(), pEntry->m_bySlot, pEntry->m_byDestSlot);
                 return FALSE;
             }
         }

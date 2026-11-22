@@ -17,14 +17,14 @@ static const char s_szReferenceDataFile[] =
 
 // The checks of one free parameter against the item (the durability bounds are converted as
 // the original does, _ftol2).
-static void RefGachaItemSet_CheckEntry(CGachaFreeParamEntry& entry, const RefObjItem* pItem)
+void CGachaFreeParamEntry::CheckEntry(const RefObjItem* pItem)
 {
-    if (entry.bValid != 1)
+    if (this->bValid != 1)
         return;
-    switch (entry.btType)
+    switch (this->btType)
     {
     case CGachaFreeParamEntry::TYPE_DURABILITY:
-        if (!RefObjItem_IsValidDurabilityOrStack(pItem, (DWORD)entry.nValue))
+        if (!pItem->IsValidDurabilityOrStack((DWORD)this->nValue))
         {
             BSAssertFail();
             __int64 nMin = (__int64)pItem->Dur.L;
@@ -34,12 +34,12 @@ static void RefGachaItemSet_CheckEntry(CGachaFreeParamEntry& entry, const RefObj
                              "CLAMP() ==> min(%.3f) exceeded max(%.3f) value), File: %s, Line: %d",
                              (double)(__int64)pItem->Dur.L, (double)(__int64)pItem->Dur.U,
                              s_szReferenceDataFile, 4329);
-                entry.nValue = (__int64)pItem->Dur.L;
+                this->nValue = (__int64)pItem->Dur.L;
             }
-            if (entry.nValue < (__int64)pItem->Dur.L)
-                entry.nValue = (__int64)pItem->Dur.L;
-            else if (entry.nValue >= (__int64)pItem->Dur.U)
-                entry.nValue = (__int64)pItem->Dur.U;
+            if (this->nValue < (__int64)pItem->Dur.L)
+                this->nValue = (__int64)pItem->Dur.L;
+            else if (this->nValue >= (__int64)pItem->Dur.U)
+                this->nValue = (__int64)pItem->Dur.U;
         }
         break;
     case CGachaFreeParamEntry::TYPE_MAGIC_OPTION:
@@ -47,20 +47,20 @@ static void RefGachaItemSet_CheckEntry(CGachaFreeParamEntry& entry, const RefObj
             if (!RefObj_IsEquipItem(pItem))
                 BSAssertFail();
             CReferenceData* pData = CReferenceData::GetInstance();
-            RefMagicOptGroupByName* pGroup = pData->m_MagicOpt.FindMagicOptById(entry.dwCode);
+            RefMagicOptGroupByName* pGroup = pData->m_MagicOpt.FindMagicOptById(this->dwCode);
             if (!pGroup)
             {
                 BSAssertFail();
                 break;
             }
-            RefMagicOptLevel* pLevel = MagOptEachLevel_FindByID(pGroup, entry.btLevel);
+            RefMagicOptLevel* pLevel = MagOptEachLevel_FindByID(pGroup, this->btLevel);
             if (!pLevel)
             {
                 BSAssertFail();
                 break;
             }
-            DWORD dwValue = (DWORD)entry.nValue;
-            if (!RefMagicOpt_CountApplicableParams(*pLevel, pItem))
+            DWORD dwValue = (DWORD)this->nValue;
+            if (!pLevel->CountApplicableParams(pItem))
             {
                 BSAssertFail();
                 break;
@@ -71,13 +71,13 @@ static void RefGachaItemSet_CheckEntry(CGachaFreeParamEntry& entry, const RefObj
         }
         break;
     case CGachaFreeParamEntry::TYPE_OPT_LEVEL:
-        if (!RefObj_IsValidSlotForItem(pItem, (BYTE)entry.nValue))
+        if (!RefObj_IsValidSlotForItem(pItem, (BYTE)this->nValue))
         {
             BSAssertFail();
-            if (entry.nValue < 0)
-                entry.nValue = 0;
-            else if (entry.nValue >= 12)
-                entry.nValue = 12;
+            if (this->nValue < 0)
+                this->nValue = 0;
+            else if (this->nValue >= 12)
+                this->nValue = 12;
         }
         break;
     }
@@ -117,7 +117,7 @@ int CRefRow::Read(RefGachaItemSetRow& r)
         // The entries of the earlier Desc columns are checked again.
         r.pFreeParam->Parse(r.Param[i].Desc);
         for (unsigned int j = 0; j < r.pFreeParam->m_vecEntry.size(); ++j)
-            RefGachaItemSet_CheckEntry(*r.pFreeParam->m_vecEntry.at(j), pItem);
+            (r.pFreeParam->m_vecEntry.at(j))->CheckEntry(pItem);
     }
     return r.Service;
 }

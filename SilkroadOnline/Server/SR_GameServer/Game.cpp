@@ -360,7 +360,7 @@ void FormatChecked(char* pszDest, size_t cchDest, const char* pszFormat, ...)
 // sub_4115D0: the place of an object (+0x7C).
 GOBJ_PLACE CopyPlace(CGObj* pObj)
 {
-    return GObj_Place(pObj);
+    return pObj->GetPlace();
 }
 
 }  // namespace
@@ -546,7 +546,7 @@ BOOL CGame::AddObject(CGObj* pObj, DWORD dwID)
 {
     if (FindObject(dwID))
         BSAssertFail();
-    if (GObj_IsNPCNPC(pObj) == 1)
+    if (GObj_Cast(pObj)->IsNPCNPC() == 1)
         m_vecPC.push_back((CGObjPC*)pObj);
     if (FindObject(dwID))
         return FALSE;
@@ -1325,7 +1325,7 @@ void GameMsg_7C00_AuthorizeReq(CMsg* pMsg)
             SendInstanceEnterError(dwJID2, 0x1C37);
             return;
         }
-        if (GObj_GetState((CGObj*)pPC) == 2)
+        if (GObj_Cast((CGObj*)pPC)->GetLifeState() == 2)
         {
             SendInstanceEnterError(dwJID2, 0x1C36);
             return;
@@ -1395,7 +1395,7 @@ void GameMsg_7C00_AuthorizeReq(CMsg* pMsg)
             WORD wCurWorld = GObjPC_GetPosition(pPC, &pos2)->wGameWorldID;
             if (!GetSingleton_CGameWorldMgr()->CanReturnTo(wCurWorld))
                 byResult = 3;
-            if (GObj_GetState((CGObj*)pPC) == 2)
+            if (GObj_Cast((CGObj*)pPC)->GetLifeState() == 2)
                 byResult = 3;
         }
 
@@ -1633,7 +1633,7 @@ BOOL CGame::EnterWorld(LobbyEntry* pEntry)
     }
 
     float fEntry = pPC->PrepareWorldEntry();
-    GOBJ_PLACE place = GObj_Place((CGObj*)pPC);
+    GOBJ_PLACE place = ((CGObj*)pPC)->GetPlace();
 
     DWORD dwWorldRegion;
     GOBJ_POSITION pos;
@@ -1655,7 +1655,7 @@ BOOL CGame::EnterWorld(LobbyEntry* pEntry)
     *(DWORD*)((BYTE*)pPC + 0x1CD0) = pEntry->m_dwPartyMatchingID;
 
     BYTE byFlag = pEntry->GetEnterFlag();
-    if (!GObj_EnterWorld((CGObj*)pPC, dwWorldRegion, place, place, fEntry, byFlag))
+    if (!GObj_Cast((CGObj*)pPC)->EnterWorld(dwWorldRegion, place, place, fEntry, byFlag))
     {
         LogPrintf(0x2000001,
                   "CGame::EnterWorld() => CGObj::EnterWorld() Failed!!!\t%s\t[JID:%d, "
@@ -1699,7 +1699,7 @@ void CGame::RemoveObject(CGObj* pObj)
     CGameEventArg arg;
     arg.WriteDWORD((DWORD)pObj);
     arg.WriteDWORD(0);
-    GObjEventHandler_Fire(GObj_GetEventHandler(pObj), 0, 1, &arg);
+    GObjEventHandler_Fire(pObj->GetEventHandler(), 0, 1, &arg);
     DWORD dwID = GetSingleton_CGObjFactory()->Release(pObj);
     if (dwID > 0)
         MapDetachValue(m_mapObject, dwID);
@@ -1804,7 +1804,7 @@ void CGame::CollectCharDataQueries(std::list<std::string>* pList)
     for (BYTE* pLink = GObjList_Begin(&g_GObjListPC); pLink; pLink = GObjList_Next(&g_GObjListPC))
     {
         CGObj* pObj = (CGObj*)(pLink - 0x178);
-        if (GObj_IsPC(pObj) == 1)
+        if (GObj_Cast(pObj)->IsPC() == 1)
             GObjPC_CollectSaveQueries((CGObjPC*)pObj, pList, -1, 0);
     }
 }
@@ -1882,16 +1882,16 @@ void CGame::ExpelObjectsOfWorld(const DWORD* pdwWorldRegion)
         CGObj* pObj = (CGObj*)(pLink - 0x178);
         GObjChar_GetPosition((CGObjChar*)pObj, &pos);
         if (*(DWORD*)&pos == *pdwWorldRegion)
-            GObj_SetLifeState(pObj, 3, 0xFF, 0.0f);
+            GObj_Cast(pObj)->SetLifeState(3, 0xFF, 0.0f);
     }
     for (GameItemMap::iterator it = m_mapItem.begin(); it != m_mapItem.end(); ++it)
     {
         CGObj* pObj = (CGObj*)it->second;
         if (*(const DWORD*)GObjChar_GetPosition((CGObjChar*)pObj, &pos) == *pdwWorldRegion)
         {
-            const BYTE* pData = GObj_Field34_18(pObj);
+            const BYTE* pData = pObj->Field34_18();
             if (pData)
-                GObj_SetLifeState(pObj, 2, 0xFF, *(const float*)(pData + 0x84));
+                GObj_Cast(pObj)->SetLifeState(2, 0xFF, *(const float*)(pData + 0x84));
         }
     }
     for (BYTE* pLink = GObjList_Begin(&g_GObjListB); pLink; pLink = GObjList_Next(&g_GObjListB))
@@ -1899,7 +1899,7 @@ void CGame::ExpelObjectsOfWorld(const DWORD* pdwWorldRegion)
         CGObj* pObj = (CGObj*)(pLink - 0x14C);
         GObjChar_GetPosition((CGObjChar*)pObj, &pos);
         if (*(DWORD*)&pos == *pdwWorldRegion)
-            GObj_SetLifeState(pObj, 3, 0xFF, 0.0f);
+            GObj_Cast(pObj)->SetLifeState(3, 0xFF, 0.0f);
     }
 }
 
@@ -1914,8 +1914,8 @@ CGObj* CGame::FindListBObject(const DWORD* pdwWorldRegion, int nValue)
     {
         CGObj* pObj = (CGObj*)(pLink - 0x14C);
         GObjChar_GetPosition((CGObjChar*)pObj, &pos);
-        if (*(DWORD*)&pos == *pdwWorldRegion && GObj_IsEventZone(pObj) == 1 &&
-            GObj_GetEventZoneID(pObj) == nValue)
+        if (*(DWORD*)&pos == *pdwWorldRegion && GObj_Cast(pObj)->IsEventZone() == 1 &&
+            GObj_Cast(pObj)->GetEventZoneID() == nValue)
         {
             return pObj;
         }
@@ -1928,7 +1928,7 @@ CGObj* CGame::FindListBObject(const DWORD* pdwWorldRegion, int nValue)
 // is missing.
 int CGame::ApplyRef0D0(CGObjChar* pChar, DWORD dwRefID, DWORD dwArg)
 {
-    if (!pChar || !GObj_IsChar((CGObj*)pChar))
+    if (!pChar || !GObj_Cast((CGObj*)pChar)->IsChar())
         return 0;
     const BYTE* pRef = GameReferenceData_Find0D0(GetSingleton_CGameReferenceData(), dwRefID);
     if (!pRef)
@@ -2402,9 +2402,9 @@ CGObj* CGame::FindObjectByCodeName(const std::string& strCodeName)
     for (GameObjectMap::iterator it = m_mapObject.begin(); it != m_mapObject.end(); ++it)
     {
         CGObj* pObj = it->second;
-        if (pObj && GObj_GetCodeName(pObj))
+        if (pObj && GObj_Cast(pObj)->GetCodeName())
         {
-            if (!strCodeName.compare(GObj_GetCodeName(pObj)))
+            if (!strCodeName.compare(GObj_Cast(pObj)->GetCodeName()))
                 return pObj;
         }
     }
@@ -2636,7 +2636,7 @@ void CGame::UpdateObjects()
         {
             CGObj* pObj = (CGObj*)(pLink - 0x178);
             ((CGObjPC*)pObj)->PumpNetMsg();
-            if (GObj_GetState(pObj) == 3)
+            if (GObj_Cast(pObj)->GetLifeState() == 3)
             {
                 GObj_OnRemoveRequested(pObj);
                 if (GObjChar_IsPC((CGObjChar*)pObj) == 1)
@@ -2672,8 +2672,8 @@ void CGame::UpdateObjects()
             CGObj* pObj = (CGObj*)(pLink - 0x178);
             if (pObj)
             {
-                GObj_Update(pObj, fElapsed);
-                if (GObj_GetState(pObj) == 3)
+                GObj_Cast(pObj)->Update(fElapsed);
+                if (GObj_Cast(pObj)->GetLifeState() == 3)
                 {
                     GObj_OnRemoveRequested(pObj);
                     if (GObjChar_IsPC((CGObjChar*)pObj) == 1)
@@ -2700,8 +2700,8 @@ void CGame::UpdateObjects()
         for (BYTE* pLink = GObjList_Begin(apList[i]); pLink; pLink = GObjList_Next(apList[i]))
         {
             CGObj* pObj = (CGObj*)(pLink - 0x14C);
-            GObj_Update(pObj, fElapsed);
-            if (GObj_GetState(pObj) == 3)
+            GObj_Cast(pObj)->Update(fElapsed);
+            if (GObj_Cast(pObj)->GetLifeState() == 3)
                 RemoveObject(pObj);
         }
     }
@@ -2734,14 +2734,14 @@ void CGame::UpdateItems(float fElapsed)
         }
         try
         {
-            GObj_Update((CGObj*)pItem, fElapsed);
-            BYTE byState = GObj_GetState((CGObj*)pItem);
+            GObj_Cast((CGObj*)pItem)->Update(fElapsed);
+            BYTE byState = GObj_Cast((CGObj*)pItem)->GetLifeState();
             if (byState != 2 && byState != 3)
                 BSAssertFail();
             if (byState == 3)
             {
                 m_mapItem.erase(it);
-                if (GItem_Field14C(pItem))
+                if (pItem->Field14C())
                     BSAssertFail();
                 RemoveObject((CGObj*)pItem);
             }

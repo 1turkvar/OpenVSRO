@@ -351,12 +351,6 @@ AQ_JOB_POOL_DECL(AQ_AvatarSpecial);
 // ---------------------------------------------------------------------------------------------
 // Provided by the item part (CGItem): the virtual slots the job calls.
 
-// slot 1 (+0x04)
-inline DWORD GItem_GetRefObjID(CGItem* pItem)
-{
-    return GObj_Cast(pItem)->GetRefObjID();
-}
-
 // The database jobs of the game server (AQ_*): the main process fills a job from its pool,
 // posts it to an overlap task (CMainProcess::PostJobToTask calls OnPost first), the task runs
 // Prepare and Execute on the database and the main process calls OnComplete or OnFail with the

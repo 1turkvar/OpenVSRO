@@ -238,7 +238,7 @@ BOOL CGObjMobile::IsMoving()
 // The place is built on the stack field by field; its WORD +0x0A is not set.
 int CGObjMobile::MoveBy(const Vector3* pStep)
 {
-    const GOBJ_PLACE& cur = GObj_Place(this);
+    const GOBJ_PLACE& cur = GetPlace();
     GOBJ_PLACE place;
     place.dw00 = cur.dw00;
     place.dw04 = cur.dw04;

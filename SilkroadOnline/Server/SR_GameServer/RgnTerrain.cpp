@@ -5,7 +5,7 @@
 #include "BSLib/BSDebug.h"
 #include "ServerFramework/ServerDataExtern.h"   // LogPrintf
 #include "ServerCommon/ReferenceData.h"         // RefRegionRow
-#include "EngineCommon/EngineMath.h"                // CRegion::GetNeighborIndex
+#include "EngineCommon/EngineMath.h"                // RegionID::GetNeighborIndex
 #include "SR_GameServer/GameServerExtern.h"        // g_pMap
 #include "SR_GameServer/GObj.h"                    // CMap::FindRegion
 

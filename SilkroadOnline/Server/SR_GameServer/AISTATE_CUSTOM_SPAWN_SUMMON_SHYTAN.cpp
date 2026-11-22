@@ -9,9 +9,9 @@
 #include "ServerCommon/ReferenceData.h"         // RefTacticsRow
 #include "SR_GameServer/AITactics.h"
 #include "SR_GameServer/GameAI.h"                  // AI_GetDistance
-#include "EngineCommon/EngineMath.h"                // CRegion::GetOffsetChecked, Vec3_Normalize
+#include "EngineCommon/EngineMath.h"                // RegionID::GetOffsetChecked, Vector3::Normalize
 #include "SR_GameServer/GameServerExtern.h"        // CGame::FindObjectByID
-#include "SR_GameServer/GameWorldExtern.h"         // GObj_Place
+#include "SR_GameServer/GameWorldExtern.h"         // CGObj::GetPlace
 #include "SR_GameServer/GItem.h"
 #include "SR_GameServer/GObjChar.h"
 #include "SR_GameServer/GObjCOS.h"

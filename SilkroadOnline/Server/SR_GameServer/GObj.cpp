@@ -38,7 +38,7 @@
 #include <vector>
 #include <strsafe.h>
 #include "BSLib/DB/Database.h"
-#include "SR_GameServer/Region.h"
+#include "NavMesh_new/RegionID.h"
 #include "SR_GameServer/Guild.h"
 
 // ---------------------------------------------------------------------------------------------
@@ -317,7 +317,7 @@ CGObj* CGObj::CloneItem(const DWORD* pdwPlace)
 BOOL CGObj::EnterWorld(DWORD dwWorldRegion, GOBJ_PLACE place, GOBJ_PLACE place2, float f,
                        DWORD dwFlag)
 {
-    GOBJ_PLACE& cur = GObj_Place(this);
+    GOBJ_PLACE& cur = GetPlace();
     cur = place;
     if (!cur.dw00 && !g_pRegionManager->ResolveCell(&cur, 0))
     {
@@ -430,7 +430,7 @@ void CGObj::LeaveWorld()
 int CGObj::MoveToPlace(GOBJ_PLACE place, BYTE byReason)
 {
     DWORD dwResult = 0;
-    GOBJ_PLACE& cur = GObj_Place(this);
+    GOBJ_PLACE& cur = GetPlace();
     if (byReason == 7)
     {
         ChangeRegionLink(NULL, 0, 0);
@@ -471,7 +471,7 @@ BOOL CGObj::UpdatePlace(GOBJ_PLACE place, BYTE byReason)
         return FALSE;
     BOOL bEnterRegion = FALSE;
     BOOL bSetRegion = FALSE;
-    GOBJ_PLACE& cur = GObj_Place(this);
+    GOBJ_PLACE& cur = GetPlace();
     if (m_pRegionLink)
     {
         if (cur.wRegionID != place.wRegionID)
@@ -607,7 +607,7 @@ void CGObj::RaiseEventToWorldUsers(int nEvent, int nArg2, void* pParam)
 int CGObj::GetPosInfo(void* pOut)
 {
     GOBJ_ENTRY_POINT* pPoint = (GOBJ_ENTRY_POINT*)pOut;
-    const GOBJ_PLACE& cur = GObj_Place(this);
+    const GOBJ_PLACE& cur = GetPlace();
     pPoint->wRegionID = cur.wRegionID;
     pPoint->vPos.x = cur.x;
     pPoint->vPos.y = cur.y;
@@ -617,14 +617,14 @@ int CGObj::GetPosInfo(void* pOut)
 
 WORD* CGObj::GetRegionID(WORD* pwRegionID)
 {
-    *pwRegionID = GObj_Place(this).wRegionID;
+    *pwRegionID = GetPlace().wRegionID;
     return pwRegionID;
 }
 
 // The intrinsic of the original (__CIatan2 through __cintrindisp2) takes Z and X of the offset.
 float CGObj::GetAngleTo(const Vector3* pPos, WORD wRegionID)
 {
-    const GOBJ_PLACE& cur = GObj_Place(this);
+    const GOBJ_PLACE& cur = GetPlace();
     Vector3 vFrom;
     vFrom.x = cur.x;
     vFrom.y = cur.y;
@@ -632,7 +632,7 @@ float CGObj::GetAngleTo(const Vector3* pPos, WORD wRegionID)
     WORD wFromRegion;
     GetRegionID(&wFromRegion);
     Vector3 vOffset;
-    CRegion::GetOffsetXZ(&vOffset, &vFrom, pPos, &wFromRegion, &wRegionID);
+    RegionID::GetOffsetXZ(&vOffset, &vFrom, pPos, &wFromRegion, &wRegionID);
     return (float)atan2((double)vOffset.z, (double)vOffset.x);
 }
 
@@ -834,7 +834,7 @@ void CGObj::AddDisplayEffect(const char* pszFormat, ...)
     if (!g_pDisplayWindowGame)
         BSAssertFail();
     // BUG(GS-383): the formatted text is passed as the format of the display call.
-    DisplayWindowGame_AddEffect(g_pDisplayWindowGame, &GObj_Place(this), szText);
+    DisplayWindowGame_AddEffect(g_pDisplayWindowGame, &GetPlace(), szText);
 }
 
 RefTeleLink* CGObj::FindTeleportLink(DWORD dwTargetID)
@@ -842,7 +842,7 @@ RefTeleLink* CGObj::FindTeleportLink(DWORD dwTargetID)
     RefTeleportRow* pTeleport = m_pRecord->m_pRefObj->pTeleport;
     if (!pTeleport)
         return NULL;
-    return RefTeleport_FindLink(pTeleport, dwTargetID);
+    return pTeleport->FindLink(dwTargetID);
 }
 
 // The rate is the record's TaxRatio (+0x20; the record asserted).
@@ -952,7 +952,7 @@ BOOL GamePoint_GetTarget(Vector3* pPos, WORD* pwRegionID, const GAME_POINT* pPoi
         pwWorld[1] = 1;
         return TRUE;
     case 1:
-        AJPointRecord_Get48((const AJ_POINT_RECORD*)pPoint->dw04, pPos, pwRegionID, &wWorld);
+        ((const AJ_POINT_RECORD*)pPoint->dw04)->Get48(pPos, pwRegionID, &wWorld);
         pwWorld[0] = wWorld;
         pwWorld[1] = 1;
         return TRUE;
@@ -1185,8 +1185,8 @@ BOOL CGObj::IsInRange(CGObj* pOther, float fRange)
     const GOBJ_POSITION* pPosObj = GetWorldID(&posObj);
     if (*(const DWORD*)pPosObj != *(const DWORD*)pOther->GetWorldID(&posOther))
         return FALSE;
-    const GOBJ_PLACE& placeOther = GObj_Place(pOther);
-    const GOBJ_PLACE& placeObj = GObj_Place(this);
+    const GOBJ_PLACE& placeOther = pOther->GetPlace();
+    const GOBJ_PLACE& placeObj = GetPlace();
     Vector3 vTo = { placeOther.x, placeOther.y, placeOther.z };
     Vector3 vFrom = { placeObj.x, placeObj.y, placeObj.z };
     WORD wOtherRegion;
@@ -1194,7 +1194,7 @@ BOOL CGObj::IsInRange(CGObj* pOther, float fRange)
     const WORD* pwOtherRegion = pOther->GetRegionID(&wOtherRegion);
     const WORD* pwObjRegion = GetRegionID(&wObjRegion);
     Vector3 vOffset;
-    CRegion::GetOffsetXZ(&vOffset, &vFrom, &vTo, pwObjRegion, pwOtherRegion);
+    RegionID::GetOffsetXZ(&vOffset, &vFrom, &vTo, pwObjRegion, pwOtherRegion);
     float fSquare = vOffset.y * vOffset.y + vOffset.x * vOffset.x +
                     vOffset.z * vOffset.z;
     if (fRange < (float)sqrt(fSquare))
@@ -1230,16 +1230,16 @@ float GameMath_Atan2(float fY, float fX)
 void CGObj::WritePosition(CMsg* pMsg)
 {
     float fAngle = (float)atan2((double)m_vDir.z, (double)m_vDir.x);
-    GOBJ_POS_ANGLE pos(&GObj_Place(this).pos, fAngle);
-    pMsg->WriteBytes(&GObj_Place(this).wRegionID, 2);
+    GOBJ_POS_ANGLE pos(&GetPlace().pos, fAngle);
+    pMsg->WriteBytes(&GetPlace().wRegionID, 2);
     pMsg->WriteBytes(&pos, 0x0E);
 }
 
 void CGObj::WritePositionToStream(CByteStream* pStream)
 {
     float fAngle = (float)atan2((double)m_vDir.z, (double)m_vDir.x);
-    GOBJ_POS_ANGLE pos(&GObj_Place(this).pos, fAngle);
-    pStream->Write<WORD>(GObj_Place(this).wRegionID).Write<GOBJ_POS_ANGLE>(pos);
+    GOBJ_POS_ANGLE pos(&GetPlace().pos, fAngle);
+    pStream->Write<WORD>(GetPlace().wRegionID).Write<GOBJ_POS_ANGLE>(pos);
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -1264,12 +1264,12 @@ DWORD GameReferenceData_FindFortressID(CGameReferenceData* pRef,
     return 0;
 }
 
-RefTeleLink* RefTeleport_FindLink(RefTeleportRow* pTeleport, DWORD dwTargetID)
+RefTeleLink* RefTeleportRow::FindLink(DWORD dwTargetID)
 {
-    for (unsigned int i = 0; i < pTeleport->vecLink.size(); ++i)
+    for (unsigned int i = 0; i < this->vecLink.size(); ++i)
     {
-        if (pTeleport->vecLink.at(i)->pTargetTeleport->ID == dwTargetID)
-            return pTeleport->vecLink.at(i);
+        if (this->vecLink.at(i)->pTargetTeleport->ID == dwTargetID)
+            return this->vecLink.at(i);
     }
     return NULL;
 }

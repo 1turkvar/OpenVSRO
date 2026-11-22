@@ -53,11 +53,6 @@ struct RefTeleportRow;
 const BYTE* GameReferenceData_FindEventZoneByName(CGameReferenceData* pRef,
                                                   const std::string& strName);
 
-// sub_4CC780 / sub_4CCA10 (gacha code in eax): the code name begins with "LOSE" / "WIN".
-BOOL RefGachaCode_IsLose(const RefGachaCode* pCode);
-
-BOOL RefGachaCode_IsWin(const RefGachaCode* pCode);
-
 // sub_4CC5D0 (reference data in edi, key in eax, roll in bx; sub_4C7E20): for a "LOSE" gacha code
 // of the key the first reward of the key's set whose key is not below the roll (0 .. 9999,
 // asserted); NULL without a code, a "LOSE" code or a set. A roll above every key throws (the
@@ -74,12 +69,6 @@ const RefGachaItemSetRow* GameReferenceData_FindWinReward(CGameReferenceData* pR
 // +0x170 whose DWORD +0x28 is dwRefObjID (the NPC of the shop), NULL without one.
 const BYTE* GameReferenceData_FindSilkmallEntryByNPC(CGameReferenceData* pRef,
                                                      DWORD dwRefObjID);
-
-// sub_4CCB50 (teleport in eax; CGObjPC::vf309, sub_4F2B50): the number of links.
-int RefTeleport_GetLinkCount(const RefTeleportRow* pTeleport);
-
-// 0x4CCB10 (teleport in ecx, index in esi; sub_4F2B50): link nIndex, NULL out of range.
-RefTeleLink* RefTeleport_GetLink(const RefTeleportRow* pTeleport, int nIndex);
 
 class CDBRecord;
 

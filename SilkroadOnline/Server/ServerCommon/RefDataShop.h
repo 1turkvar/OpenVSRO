@@ -55,6 +55,10 @@ struct RefShopTabGroup
     std::string              CodeName128;        // +C
     std::string              StrID128_Group;     // +28
     std::vector<RefShopTab*> m_vecRefShopTabs;   // +44  not owned
+
+    // Former free functions (R4b2, RefShopTabGroup placeholders): the address of each body,
+    // "rewrite helper" where the original has no function of its own.
+    void AddShopTab(RefShopTab* pRefShopTab);               // 0x5165B0
 };
 
 C_ASSERT(sizeof(RefShopTabGroup) == 0x54);
@@ -331,6 +335,10 @@ struct RefShop
     std::vector<RefShopTab*>   m_vecRefShopTabs; // +A8  not owned
     std::vector<RefAccessPermissionOfShop*> m_vecAccessPermission; // +B8
     std::multimap<DWORD, RefTreatItemOfShop*> m_mmapTreatItem; // +C8
+
+    // Former free functions (R4b2, RefShop placeholders): the address of each body,
+    // "rewrite helper" where the original has no function of its own.
+    void AddTabGroup(RefShopTabGroup* pTabGroup);           // 0x495BE0
 };
 
 C_ASSERT(sizeof(RefShop) == 0xD4);

@@ -247,7 +247,7 @@ BOOL CUser::SelectCharacter(const char* pszCharName, CMsg* pExtra, BYTE byMode, 
         m_LoginInfo.dwCharID = pChar->m_pRecord->CharID;
         m_LoginInfo.strCharName.assign(pChar->GetName());
         m_dwGuildID = pChar->m_pRecord->GuildID;
-        m_dwTrainingCampID = CCharacter_GetTrainingCampID(pChar);
+        m_dwTrainingCampID = pChar->GetTrainingCampID();
         m_GameWorld.Reset();
         m_GameWorld.m_wWorldID = 1;
         m_GameWorld.m_wLayerID = 1;

@@ -416,9 +416,9 @@ int CGObjNPC::DropItems(CGObjChar* pKiller)
         }
         nResult = 1;
         if (pKiller && pKiller->IsPC() && !pItemObj->IsSpecialty() && !bRoc)
-            GItem_SetPickOwner(pItem, pKiller->GetJID());               // sub_4901B0
+            pItem->SetPickOwner(pKiller->GetJID());               // sub_4901B0
         InstanceItem_Sub845E30(pItemObj->m_pRecord);                    // sub_845E30
-        const GOBJ_PLACE& place = GObj_Place(this);
+        const GOBJ_PLACE& place = GetPlace();
         GOBJ_POSITION pos;
         if (!pItem->DropToGround(*(DWORD*)GetWorldID(&pos), place.dw00, place.dw04,
                                  place.wRegionID, place.x, place.y, place.z, 5))

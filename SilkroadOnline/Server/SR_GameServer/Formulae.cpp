@@ -1388,7 +1388,7 @@ int CFormulae::CalcWeaponPhyValue(CGObjChar* pChar, DWORD dwPercent) const
     if (!pItem)
         return 0;
     float fRate = GetStrRate(pChar);
-    float fAverage = (float)((GItem_GetPhyAttackMax(pItem) + (double)GItem_GetPhyAttackMin(pItem))
+    float fAverage = (float)((pItem->GetPhyAttackMax() + (double)pItem->GetPhyAttackMin())
                              * 0.5);
     return (int)((double)fAverage * fRate * ((double)dwPercent / 100.0));
 }
@@ -1400,7 +1400,7 @@ int CFormulae::CalcWeaponMagValue(CGObjChar* pChar, DWORD dwPercent) const
     if (!pItem)
         return 0;
     float fRate = GetIntRate(pChar);
-    float fAverage = (float)((GItem_GetMagAttackMax(pItem) + (double)GItem_GetMagAttackMin(pItem))
+    float fAverage = (float)((pItem->GetMagAttackMax() + (double)pItem->GetMagAttackMin())
                              * 0.5);
     return (int)((double)fAverage * fRate * ((double)dwPercent / 100.0));
 }

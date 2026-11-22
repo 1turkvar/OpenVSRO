@@ -1338,8 +1338,8 @@ DWORD mfunc_6_values::GetMax()
 
 // Magic option rows ----------------------------------------------------------------------------
 
-// The parameter codes of the binary search in RefMagicOpt_IsKnownParamCode /
-// RefMagicOpt_BuildParamDesc, by the descriptor they get.
+// The parameter codes of the binary search in RefMagicOpt::IsKnownParamCode /
+// RefMagicOpt::BuildParamDesc, by the descriptor they get.
 static const DWORD s_adwSixValueCodes[] =
 {
     0x6275, 0x6572, 0x6573, 0x667A, 0x6870, 0x6872, 0x6D70, 0x7073, 0x7A62, 0x617065, 0x627269,
@@ -1369,7 +1369,7 @@ static BOOL RefMagicOpt_IsCodeIn(DWORD dwCode, const DWORD* pdwCode, int nCount)
 
 #define REF_COUNT_OF(a) (int)(sizeof(a) / sizeof((a)[0]))
 
-DWORD RefMagicOpt_IsKnownParamCode(DWORD dwCode)
+DWORD RefMagicOpt::IsKnownParamCode(DWORD dwCode)
 {
     if (RefMagicOpt_IsCodeIn(dwCode, s_adwSixValueCodes, REF_COUNT_OF(s_adwSixValueCodes)) ||
         RefMagicOpt_IsCodeIn(dwCode, s_adwRangeCodes, REF_COUNT_OF(s_adwRangeCodes)) ||
@@ -1382,32 +1382,32 @@ DWORD RefMagicOpt_IsKnownParamCode(DWORD dwCode)
     return dwCode;
 }
 
-void RefMagicOpt_LoadFromRow(RefMagicOptGroupByName& group, const RefMagicOpt& row)
+void RefMagicOptGroupByName::LoadFromRow(const RefMagicOpt& row)
 {
-    group.MOptName128.assign(row.MOptName128, 0, std::string::npos);
-    group.dwParamCode = row.Param[0];
-    group.bNoPlus = row.AttrType.find("+", 0, 1) == std::string::npos;
-    group.bHasAt = row.AttrType.find("@", 0, 1) != std::string::npos;
+    this->MOptName128.assign(row.MOptName128, 0, std::string::npos);
+    this->dwParamCode = row.Param[0];
+    this->bNoPlus = row.AttrType.find("+", 0, 1) == std::string::npos;
+    this->bHasAt = row.AttrType.find("@", 0, 1) != std::string::npos;
     for (int i = 0; i < 6; ++i)
     {
         DWORD dwExcFunc = row.ExcFunc[i];
         if (!dwExcFunc)
             break;
-        if (RefMagicOpt_IsKnownParamCode(dwExcFunc) != 1)
+        if (RefMagicOpt::IsKnownParamCode(dwExcFunc) != 1)
             BSAssertFail();
-        group.vecExcFunc.push_back(dwExcFunc);
+        this->vecExcFunc.push_back(dwExcFunc);
     }
-    group.dwParam10 = row.Param[9];
+    this->dwParam10 = row.Param[9];
 }
 
-void RefMagicOpt_BuildParamDesc(const RefMagicOpt& row, RefMagicOptLevel& level)
+void RefMagicOpt::BuildParamDesc(RefMagicOptLevel& level) const
 {
-    level.ID = row.ID;
-    level.MLevel = row.MLevel;
-    level.dwProb = (DWORD)(__int64)(row.Prob * 1000000.0);
-    level.Weight = row.Weight;
+    level.ID = this->ID;
+    level.MLevel = this->MLevel;
+    level.dwProb = (DWORD)(__int64)(this->Prob * 1000000.0);
+    level.Weight = this->Weight;
     level.pDesc = NULL;
-    DWORD dwCode = row.Param[0];
+    DWORD dwCode = this->Param[0];
     mfunc_desc* pDesc;
     if (RefMagicOpt_IsCodeIn(dwCode, s_adwSixValueCodes, REF_COUNT_OF(s_adwSixValueCodes)))
     {
@@ -1430,15 +1430,15 @@ void RefMagicOpt_BuildParamDesc(const RefMagicOpt& row, RefMagicOptLevel& level)
     level.pDesc = pDesc;
     if (!pDesc)
         BSAssertFail();
-    level.pDesc->Init(row.Param);
+    level.pDesc->Init(this->Param);
     for (int i = 0; i < 10; ++i)
     {
-        const std::string& strGroup = row.AvailItem[i].AvailItemGroup;
+        const std::string& strGroup = this->AvailItem[i].AvailItemGroup;
         if (strGroup.empty())
             break;
         if (RefData_StrEqualNoCase(strGroup.c_str(), s_szUnusedName))
             break;
-        RefMagicOpt_ParseAvailItemType(strGroup.c_str(), level.vecAvailItem);
+        RefMagicOpt::ParseAvailItemType(strGroup.c_str(), level.vecAvailItem);
     }
 }
 
@@ -1481,8 +1481,8 @@ static const RefMagicOptItemTypeName s_aItemTypeName[] =
     { "avatar_special_armlet", { 3884 } },
 };
 
-void RefMagicOpt_ParseAvailItemType(const char* pszName,
-                                    std::vector<RefMagicOptAvailItem>& vecItem)
+void RefMagicOpt::ParseAvailItemType(const char* pszName,
+                                     std::vector<RefMagicOptAvailItem>& vecItem)
 {
     RefMagicOptAvailItem item;
     item.nKind = RefMagicOptAvailItem::KIND_TYPE_ID;
@@ -1507,24 +1507,23 @@ void RefMagicOpt_ParseAvailItemType(const char* pszName,
         BSAssertFail();
 }
 
-BOOL RefMagicOpt_IsApplicableToItem(const RefMagicOptAvailItem& item,
-                                    const RefObjCommonRow* pObj)
+BOOL RefMagicOptAvailItem::IsApplicableToItem(const RefObjCommonRow* pObj) const
 {
-    if (item.nKind == -1)
+    if (this->nKind == -1)
         BSAssertFail();
     if (!pObj)
         BSAssertFail();
     WORD wObjType = pObj->TypeID;
     if ((wObjType & 2) || (wObjType & 0x1C) != 0xC || (wObjType & 0x60) != 0x20)
         BSAssertFail();
-    if (item.nKind == RefMagicOptAvailItem::KIND_OBJECT)
-        return item.dwValue == (DWORD)(DWORD_PTR)pObj;
-    if (item.nKind != RefMagicOptAvailItem::KIND_TYPE_ID)
+    if (this->nKind == RefMagicOptAvailItem::KIND_OBJECT)
+        return this->dwValue == (DWORD)(DWORD_PTR)pObj;
+    if (this->nKind != RefMagicOptAvailItem::KIND_TYPE_ID)
     {
         BSAssertFail();
         return FALSE;
     }
-    WORD wType = (WORD)item.dwValue;
+    WORD wType = (WORD)this->dwValue;
     WORD wTID3 = (wType >> 7) & 0xF;
     WORD wObjTID3 = wObjType & 0x780;
     if (wTID3 == 2)
@@ -1541,15 +1540,14 @@ BOOL RefMagicOpt_IsApplicableToItem(const RefMagicOptAvailItem& item,
     WORD wTID4 = wType >> 11;
     if (wTID4 && wTID4 != (wObjType >> 11))
         return FALSE;
-    return (int)static_cast<const RefObjItem*>(pObj)->ItemClass >= item.nReqClass;
+    return (int)static_cast<const RefObjItem*>(pObj)->ItemClass >= this->nReqClass;
 }
 
-BOOL RefMagicOpt_CountApplicableParams(const RefMagicOptLevel& level,
-                                       const RefObjCommonRow* pObj)
+BOOL RefMagicOptLevel::CountApplicableParams(const RefObjCommonRow* pObj) const
 {
-    for (unsigned int i = 0; i < level.vecAvailItem.size(); ++i)
+    for (unsigned int i = 0; i < this->vecAvailItem.size(); ++i)
     {
-        if (RefMagicOpt_IsApplicableToItem(level.vecAvailItem.at(i), pObj) == TRUE)
+        if ((this->vecAvailItem.at(i)).IsApplicableToItem(pObj) == TRUE)
             return TRUE;
     }
     return FALSE;
@@ -1573,11 +1571,11 @@ BOOL MagOptEachLevel_IsValueInRange(const RefMagicOptGroupByName* pGroup, DWORD 
     return pLevel && pLevel->pDesc->GetMin() <= dwValue && pLevel->pDesc->GetMax() >= dwValue;
 }
 
-RefMagicOptLevel* RefMagicOpt_FindLevelEntryById(WORD wID, const RefMagicOptGroupByName* pGroup)
+RefMagicOptLevel* RefMagicOptGroupByName::FindLevelEntryById(WORD wID) const
 {
-    for (unsigned int i = 0; i < pGroup->vecLevel.size(); ++i)
+    for (unsigned int i = 0; i < this->vecLevel.size(); ++i)
     {
-        RefMagicOptLevel* pLevel = pGroup->vecLevel[i];
+        RefMagicOptLevel* pLevel = this->vecLevel[i];
         if (pLevel->ID == wID)
             return pLevel;
     }
@@ -1597,11 +1595,11 @@ void RefMagicOptTables::BuildMagicOptTable(CDBRecordList& listRows)
         if (!pGroup)
         {
             pGroup = new RefMagicOptGroupByName;
-            RefMagicOpt_LoadFromRow(*pGroup, row);
+            pGroup->LoadFromRow(row);
             m_vecMagicOptGroup.push_back(pGroup);
         }
         RefMagicOptLevel* pLevel = new RefMagicOptLevel;
-        RefMagicOpt_BuildParamDesc(row, *pLevel);
+        row.BuildParamDesc(*pLevel);
         if (pLevel->pGroup)
             BSAssertFail();
         pLevel->pGroup = pGroup;
@@ -1754,7 +1752,7 @@ BOOL RefData_FindAssignedMagicOptEntry(WORD wID, const RefObjCommonRow* pObj,
     for (unsigned int i = 0; i < vecGroup.size(); ++i)
     {
         pFound = vecGroup[i];
-        pFoundLevel = RefMagicOpt_FindLevelEntryById(wID, pFound);
+        pFoundLevel = pFound->FindLevelEntryById(wID);
         if (pFoundLevel)
         {
             dwFound = i;

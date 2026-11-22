@@ -9,6 +9,8 @@
 
 // ---------------------------------------------------------------------------------------------
 // Value types
+struct Matrix44;
+struct Vector3i;
 
 // A 3D vector (0x0C): positions, directions and offsets everywhere (the client's D3DXVECTOR3 has
 // the same layout).
@@ -21,11 +23,33 @@ struct Vector3
     // As D3DXVECTOR3: the vector as an array of three floats.
     operator float*()               { return &x; }
     operator const float*() const   { return &x; }
+
+    // Former free functions (R4b2, Vector3 placeholders): the address of each body,
+    // "rewrite helper" where the original has no function of its own. The static ones
+    // take no Vector3.
+    // sub_405270: the length of a 3D vector (y * y + x * x + z * z, then the square root).
+    float Length() const;                                   // 0x405270
+    // sub_4328C0 (vector in esi): scales the vector to length 1; a length not above 0 makes it
+    // 0 / 0 / 0.
+    void Normalize();                                       // 0x4328C0
+    // sub_48C930 (out in edi, position in esi; sub_58E5F0): the position as whole units (truncated).
+    void ToInt(Vector3i* pOut) const;                       // 0x48C930
+    // sub_545450 (pA in eax, pB in ecx): the angle between two 3D vectors (radians, acos of the
+    // normalised dot product clamped to -1 .. 1). The copy in the binary sits in the AI
+    // code of SR_GameServer (AITactics_ExtRoutine.cpp range), but NavMesh_new calls it too
+    // (NavTriangle::HasMinAngles): a shared math function, defined in EngineMath.cpp.
+    static float Angle(const Vector3* pA, const Vector3* pB); // 0x545450
+    // sub_54A680 (out in eax, pA in edx, pB in ecx): the cross product pA x pB.
+    static Vector3* Cross(Vector3* pOut, const Vector3* pA, const Vector3* pB); // 0x54A680
+    // sub_997330 (out in eax, vector in edx, matrix in ecx): the point transformed by the 4x4 row
+    // matrix (rotation rows 0 .. 2, translation row 3; no division by w); returns pOut.
+    // 0x997330
+    static Vector3* TransformCoord(Vector3* pOut, const Vector3* pVec, const Matrix44* pMatrix);
 };
 
 C_ASSERT(sizeof(Vector3) == 0x0C);
 
-// A 3D vector of ints (0x0C): Vec3_ToInt writes it (the mover grid code).
+// A 3D vector of ints (0x0C): Vector3::ToInt writes it (the mover grid code).
 struct Vector3i
 {
     int     x;              // +0
@@ -72,6 +96,20 @@ struct NavTriangle
     Vector3 v[3];           // +00 the corners
     Vector3 normal;         // +24
     Plane   plane;          // +30
+
+    // Former free functions (R4b2, NavTriangle placeholders): the address of each body,
+    // "rewrite helper" where the original has no function of its own. The static ones
+    // take no NavTriangle.
+    // sub_9B6770 (pA in eax, pB in edx, pC in ecx): every angle of the triangle in the X / Z plane is
+    // at least 30 degrees (Vector3::Angle of the edge vectors; three unused calls come first).
+    static BOOL HasMinAngles(const Vector3* pA, const Vector3* pB, const Vector3* pC); // 0x9B6770
+    // sub_9BF8F0 (out in eax, pEnd in edx, pStart in ecx, triangle in edi): the segment crosses the
+    // triangle; pOut gets the crossing with the plane. Only al is the result (ah holds FPU status
+    // bits).
+    // 0x9BF8F0
+    bool IntersectSegment(Vector3* pOut, const Vector3* pEnd, const Vector3* pStart) const;
+    // rewrite helper
+    float EdgeSide(const Vector3* pFrom, const Vector3* pTo, const Vector3* pPoint) const;
 };
 
 C_ASSERT(sizeof(NavTriangle) == 0x40);
@@ -84,19 +122,9 @@ C_ASSERT(sizeof(ObjAngle) == 0x02);
 // ---------------------------------------------------------------------------------------------
 // Vector helpers
 //
-// Vec3_Length, Vec3_Normalize and the Region_ functions below are defined at their addresses in
-// SR_GameServer (AgentMsg.cpp, GObjRelationMgr.cpp); no shared code calls them.
-
-// sub_405270: the length of a 3D vector (y * y + x * x + z * z, then the square root).
-float Vec3_Length(const Vector3* pVec);
-
-// sub_4328C0 (vector in esi): scales the vector to length 1; a length not above 0 makes it
-// 0 / 0 / 0.
-void Vec3_Normalize(Vector3* pVec);
-
-// sub_997330 (out in eax, vector in edx, matrix in ecx): the point transformed by the 4x4 row
-// matrix (rotation rows 0 .. 2, translation row 3; no division by w); returns pOut.
-Vector3* Vec3_TransformCoord(Vector3* pOut, const Vector3* pVec, const Matrix44* pMatrix);
+// Vector3::Length / Normalize / Cross / ToInt are defined at their addresses in SR_GameServer
+// (AgentMsg.cpp, GObjRelationMgr.cpp, AIFactoryObj.cpp, GObjIDAllocator_2.cpp), the region ID
+// helpers likewise (RegionID, NavMesh_new\RegionID.h); no shared code calls them.
 
 // sub_99EAD0 (out in edi, matrix in esi): the inverse of an affine 4x4 row matrix (column 3 must
 // be 0 / 0 / 0 / 1 within 0.001, else pOut stays the identity; the determinant is not checked);
@@ -109,14 +137,6 @@ Matrix44* Matrix44_RotationY(Matrix44* pOut, float fAngle);
 // crosses the plane; 0 when both ends are on the same side (or one is on it).
 int Plane_IntersectSegment(const Plane* pPlane, const Vector3* pEnd, const Vector3* pStart,
                            Vector3* pOut);
-// sub_9BF8F0 (out in eax, pEnd in edx, pStart in ecx, triangle in edi): the segment crosses the
-// triangle; pOut gets the crossing with the plane. Only al is the result (ah holds FPU status
-// bits).
-bool Triangle_IntersectSegment(Vector3* pOut, const Vector3* pEnd, const Vector3* pStart,
-                               const NavTriangle* pTriangle);
-// sub_9B6770 (pA in eax, pB in edx, pC in ecx): every angle of the triangle in the X / Z plane is
-// at least 30 degrees (Vec3_Angle of the edge vectors; three unused calls come first).
-BOOL Triangle_HasMinAngles(const Vector3* pA, const Vector3* pB, const Vector3* pC);
 
 // ---------------------------------------------------------------------------------------------
 // Region coordinates. A region ID keeps the X index in the low byte and the Z index in the high
@@ -127,8 +147,3 @@ const float REGION_FAR_DISTANCE = 9.9999997e37f;
 // 1920.0 (0xB45AD0): the edge of a field region.
 const double REGION_SIZE = 1920.0;
 
-// sub_545450 (pA in eax, pB in ecx): the angle between two 3D vectors (radians, acos of the
-// normalised dot product clamped to -1 .. 1). The copy in the binary sits in the AI
-// code of SR_GameServer (AITactics_ExtRoutine.cpp range), but NavMesh_new calls it too
-// (Triangle_HasMinAngles): a shared math function, defined in EngineMath.cpp.
-float Vec3_Angle(const Vector3* pA, const Vector3* pB);

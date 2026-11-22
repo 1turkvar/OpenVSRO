@@ -13,7 +13,7 @@
 #include "SR_GameServer/Game.h"
 #include "SR_GameServer/GameTime.h"
 #include "SR_GameServer/GameExtern.h"              // GameReferenceData_FindObj(ByCodeName)
-#include "EngineCommon/EngineMath.h"                // CRegion::GetOffset
+#include "EngineCommon/EngineMath.h"                // RegionID::GetOffset
 #include "SR_GameServer/GameServerExtern.h"
 #include "SR_GameServer/GameWorld.h"
 #include "SR_GameServer/GameWorld_Siege.h"
@@ -33,7 +33,7 @@
 #include "ServerCommon/ByteStream.h"
 #include "SR_GameServer/GObjPC_Calls.h"
 #include "SR_GameServer/GObjPCProvidedA.h"
-#include "SR_GameServer/Region.h"
+#include "NavMesh_new/RegionID.h"
 #include "SR_GameServer/GameAI.h"
 
 // ---------------------------------------------------------------------------------------------
@@ -619,12 +619,12 @@ int Quest::CGameServer::QuestMgrSub57FFE0(DWORD dwArg1, DWORD dwArg2)
     return GetSingleton_CQuestManager()->Sub57FFE0(dwArg1, dwArg2);
 }
 
-// CRegion::GetOffset from the first place to the second; the squared length as a float.
+// RegionID::GetOffset from the first place to the second; the squared length as a float.
 BOOL Quest::CGameServer::IsInRange(const GOBJ_PLACE* pPlace1, const GOBJ_PLACE* pPlace2,
                                    DWORD dwDistance)
 {
     Vector3 vOffset;
-    CRegion::GetOffset(&vOffset, &pPlace2->pos, &pPlace1->pos, &pPlace1->wRegionID,
+    RegionID::GetOffset(&vOffset, &pPlace2->pos, &pPlace1->pos, &pPlace1->wRegionID,
                      &pPlace2->wRegionID);
     float fLengthSq = vOffset.y * vOffset.y + vOffset.x * vOffset.x +
                       vOffset.z * vOffset.z;
@@ -685,7 +685,7 @@ int Quest::CGameServer::GetPlaceByJID(DWORD dwJID, GOBJ_PLACE* pOut)
     CGObjPC* pPC = CGame::FindPCByJID(dwJID);
     if (!pPC)
         return 0;
-    *pOut = *(const GOBJ_PLACE*)((const BYTE*)pPC + 0x7C);
+    *pOut = pPC->GetPlace();
     return 1;
 }
 

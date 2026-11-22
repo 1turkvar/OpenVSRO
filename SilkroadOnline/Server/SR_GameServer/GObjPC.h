@@ -1514,6 +1514,11 @@ public:
     BYTE                        m_pad22FF;          // +22FF
     DWORD                       m_dw2300;           // +2300
     DWORD                       m_dw2304;           // +2304
+
+public:
+    // Former free functions (R4b2, CGObjPC placeholders): the address of each body,
+    // "rewrite helper" where the original has no function of its own.
+    void ClearRecordDirty(unsigned int nGroup);             // rewrite helper
 };
 
 C_ASSERT(FIELD_OFFSET(CGObjPC, m_bTalking) == 0x1CA0);
@@ -2128,3 +2133,9 @@ struct STORAGE_UPDATE;
 // one leaves it). NULL without an entry. Another kind is asserted (no item name then).
 std::vector<GOBJPC_TOKEN>* __stdcall GObjPC_GetTokens(CGObjPC* pPC, int nKind, int bRefresh);
 
+// CGObj::vf225 (0x4823e0, slot 225 +0x384): clears dirty group nGroup (0 .. 63, asserted) of
+// the object's record (+0x34). (R4b2: formerly GObj_ClearRecordDirty, AsyncQuery_OpenMarket.h.)
+inline void CGObjPC::ClearRecordDirty(unsigned int nGroup)
+{
+    GObj_Cast(this)->ClearDirty(nGroup);
+}

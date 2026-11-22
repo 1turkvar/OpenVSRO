@@ -226,26 +226,25 @@ public:
         return m_nPos;
     }
 
+    // The columns after the rank and the name, per ranking row type.
+    void WriteColumns(const RefRankingActivity& r)
+    {
+        Write(r.b20);
+        Write(r.dw24);
+        Write(r.b28);
+    }
+
+    void WriteColumns(const RefRankingContribution& r)
+    {
+        Write(r.b20);
+        Write(r.dw24);
+    }
+
 private:
     BYTE*   m_pBuffer;
     int     m_nCapacity;
     int     m_nPos;
 };
-
-static void RefQuest_WriteRankingColumns(CRankingPacketWriter& writer,
-                                         const RefRankingActivity& r)
-{
-    writer.Write(r.b20);
-    writer.Write(r.dw24);
-    writer.Write(r.b28);
-}
-
-static void RefQuest_WriteRankingColumns(CRankingPacketWriter& writer,
-                                         const RefRankingContribution& r)
-{
-    writer.Write(r.b20);
-    writer.Write(r.dw24);
-}
 
 template <class TMap>
 static int RefQuest_BuildRankingTable(CStreamBuffer* pPacket, const TMap& mapRow)
@@ -268,7 +267,7 @@ static int RefQuest_BuildRankingTable(CStreamBuffer* pPacket, const TMap& mapRow
     {
         writer.Write(it->second->Rank);
         writer.WriteName(it->second->CharName);
-        RefQuest_WriteRankingColumns(writer, *it->second);
+        writer.WriteColumns(*it->second);
     }
     if (nReadPos != pPacket->m_nReadPos)
         pPacket->m_nReadPos = nReadPos;

@@ -24,7 +24,7 @@ void CGAvatarInventoryOP::RefreshEquipParamEntryForPC(CGStorage* pStorage, DWORD
 // asserted and logged.
 BOOL CGAvatarInventoryOP::CheckAvatarsetIntegrity(CGStorage* pStorage)
 {
-    if (!GStorage_GetOwner(pStorage) || GStorage_GetType(pStorage) == -1)
+    if (!pStorage->GetOwner() || pStorage->GetType() == -1)
         return 0;
     std::map<WORD, int> mapTypeID;
     std::vector<CGItem*>& vecSlots = GStorage_GetSlots(pStorage);
@@ -33,7 +33,7 @@ BOOL CGAvatarInventoryOP::CheckAvatarsetIntegrity(CGStorage* pStorage)
         CGItem* pItem = vecSlots.at(i);
         if (!pItem)
             continue;
-        CGObj* pOwner = GStorage_GetOwner(pStorage);
+        CGObj* pOwner = pStorage->GetOwner();
         CGObj* pObj = GObj_Cast(pItem);
         if (!pObj->IsAvatarItem() && !pObj->IsDevilSpirit())
         {
@@ -44,9 +44,9 @@ BOOL CGAvatarInventoryOP::CheckAvatarsetIntegrity(CGStorage* pStorage)
             return 0;
         }
         BYTE byReqGender =
-            static_cast<const RefObjItem*>(GItem_GetRecord(pItem)->m_pRefObj)->ReqGender;
+            static_cast<const RefObjItem*>(pItem->GetRecord()->m_pRefObj)->ReqGender;
         if (byReqGender != pOwner->GetGender() &&
-            static_cast<const RefObjItem*>(GItem_GetRecord(pItem)->m_pRefObj)->ReqGender != 2)
+            static_cast<const RefObjItem*>(pItem->GetRecord()->m_pRefObj)->ReqGender != 2)
         {
             BSAssertFail();
             GStorageOP_LogIntegrity("What ther hell!! Equiped wrong sexual Item (ri-soo?)!! "
@@ -54,7 +54,7 @@ BOOL CGAvatarInventoryOP::CheckAvatarsetIntegrity(CGStorage* pStorage)
                                     pObj->GetCodeName(), i, pOwner);
             return 0;
         }
-        CInstanceItem* pRecord = GItem_GetRecord(pItem);
+        CInstanceItem* pRecord = pItem->GetRecord();
         const RefObjCommon* pRefObj = (const RefObjCommon*)GameReferenceData_FindObj(
             GetSingleton_CGameReferenceData(), pRecord->RefItemID);
         if (pRecord->m_pRefObj != pRefObj)
@@ -94,10 +94,10 @@ BOOL CGAvatarInventoryOP::CheckAvatarsetIntegrity(CGStorage* pStorage)
                                     pObj->GetCodeName(), i, pOwner);
             return 0;
         }
-        if (GItem_GetRecord(pItem)->OptLevel > 0xFA)
+        if (pItem->GetRecord()->OptLevel > 0xFA)
         {
             BSAssertFail();
-            int nOptLevel = GItem_GetRecord(pItem)->OptLevel;
+            int nOptLevel = pItem->GetRecord()->OptLevel;
             const char* pszItem = pObj->GetCodeName();
             LogPrintf(0x2000000,
                       "Item OptLevel is invalid!!![Char: %s, Slot: %d, Item: %s, OptLevel: %d]",
@@ -113,7 +113,7 @@ BOOL CGAvatarInventoryOP::CheckAvatarsetIntegrity(CGStorage* pStorage)
 void CGAvatarInventoryOP::CheckRentalItemValidity(CGStorage* pStorage)
 {
     int nCount = pStorage->m_nSize;
-    CGObj* pOwner = GStorage_GetOwner(pStorage);
+    CGObj* pOwner = pStorage->GetOwner();
     std::vector<CGItem*>& vecSlots = GStorage_GetSlots(pStorage);
     for (int i = 0; i < nCount; ++i)
     {

@@ -493,7 +493,7 @@ int CGObjMob::REH_OnTrapped(DWORD dwArg1, DWORD dwArg2, DWORD dwArg3)
 {
     GOBJ_PLACE* pPlace = (GOBJ_PLACE*)dwArg2;
     if (pPlace)
-        *pPlace = GObj_Place(this);
+        *pPlace = GetPlace();
     WORD* pwAngle = (WORD*)dwArg3;
     if (pwAngle)
     {
@@ -565,16 +565,16 @@ int CGObjMob::DropItems(CGObjChar* pChar)
 // ---------------------------------------------------------------------------------------------
 // The event daemon of the monster
 
-std::string GObjMob_GetDaemonName(CGObjMob* pMob)
+std::string CGObjMob::GetDaemonName()
 {
-    return std::string(pMob->m_strDaemonName, 0, std::string::npos);
+    return std::string(m_strDaemonName, 0, std::string::npos);
 }
 
 CGEventDaemon* CGObjMob::FindEventDaemon()
 {
     if (m_strDaemonName.size() == 0)
         return NULL;
-    std::string strName = GObjMob_GetDaemonName(this);
+    std::string strName = GetDaemonName();
     GetSingleton_D6A9AC();
     return EventDaemon_FindByName(&strName);
 }
@@ -585,7 +585,7 @@ void CGObjMob::KillEventDaemon()
     if (!pDaemon)
         return;
     EventDaemon_EndSpawn(pDaemon);
-    std::string strName = GObjMob_GetDaemonName(this);
+    std::string strName = GetDaemonName();
     GetSingleton_D6A9AC();
     EventDaemon_KillByName(&strName);
 }

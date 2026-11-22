@@ -143,6 +143,8 @@ class CInstanceItem;
 
 class RefObjItem;
 
+struct RefOptionalTeleport;
+
 struct ITEM_OPTION_BLOCK;
 
 // 0xC82580 / 0xC82584: the two rand() values of the last (rand2 << 15 | rand1) % 1000000 draw
@@ -193,11 +195,10 @@ const BYTE* GameReferenceData_FindAA4Record(CGameReferenceData* pRef, const std:
 
 // sub_4A1F00 (map in eax): MapFindValue of a std::map<DWORD, ...*> (the optional teleports
 // +0xA8C of the reference data for sub_4A00C0).
-const BYTE* GameReferenceData_FindOptionalTeleport(CGameReferenceData* pRef, DWORD dwID);
+const RefOptionalTeleport* GameReferenceData_FindOptionalTeleport(CGameReferenceData* pRef,
+                                                                  DWORD dwID);
 
-// sub_4A1ED0 (teleport in ecx): TRUE when the level lies within the WORD bounds +0x2E / +0x30
-// (both set; otherwise any level).
-BOOL RefOptionalTeleport_IsLevelInRange(const BYTE* pTeleport, BYTE byLevel);
+// RefOptionalTeleport::IsLevelInRange (sub_4A1ED0): RefRecords.h.
 
 // sub_4A2030 (reference data in edx; sub_49EB10, sub_634350, sub_634FD0): the entry of the
 // vector +0xA34 whose name (std::string +4) equals strName (case-insensitive), NULL without one.

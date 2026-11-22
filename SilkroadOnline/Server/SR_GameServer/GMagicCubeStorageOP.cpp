@@ -30,7 +30,7 @@ CGItem* CGMagicCubeStorageOP::PopItemByUpdate(CGStorage* pStorage, int nSlot)
         return NULL;
     // BUG(GS-552): an empty cube gives slot 0, and the record of its NULL item is read.
     CGItem* pItem = GetItem(pStorage, nLast);
-    int nRoom = MagicCube_GetMaxStack(GItem_GetRecord(pItem)) - GItem_GetRecord(pItem)->Data;
+    int nRoom = MagicCube_GetMaxStack(pItem->GetRecord()) - pItem->GetRecord()->Data;
     STORAGE_UPDATE update;
     update.m_byOperation = pUpdate->m_byOperation;
     update.m_pPC = pUpdate->m_pPC;
@@ -60,7 +60,7 @@ int CGMagicCubeStorageOP::CountItemsHasSameRefObj(CGStorage* pStorage, BOOL bInD
     for (int i = nFirst; i < nCount; ++i)
     {
         CGItem* pItem = vecSlots.at(i);
-        if (pItem && (!bInDB || GItem_GetRecord(pItem)->ID64))
+        if (pItem && (!bInDB || pItem->GetRecord()->ID64))
             nSum += pItem->GetStockCount();
     }
     return nSum;
@@ -75,9 +75,9 @@ BOOL CGMagicCubeStorageOP::PushItem(CGStorage* pStorage, DWORD dwArg1, DWORD dwA
     STORAGE_UPDATE* pUpdate = (STORAGE_UPDATE*)dwArg1;
     CGStorage* pSource = (CGStorage*)dwArg2;
     CGItem* pItem = pSource->GetItem(pUpdate->m_bySrcSlot);
-    if ((DWORD)GItem_GetRecord(pItem)->Data >= 0x7FFF)
+    if ((DWORD)pItem->GetRecord()->Data >= 0x7FFF)
         BSAssertFail();
-    pUpdate->m_wCount = (WORD)GItem_GetRecord(pItem)->Data;
+    pUpdate->m_wCount = (WORD)pItem->GetRecord()->Data;
     pUpdate->m_adwParam[1] = (DWORD)pItem;
     BYTE bySlot = GetLatestAvailableSlot(pStorage);
     if (bySlot == 0xFF)
@@ -86,7 +86,7 @@ BOOL CGMagicCubeStorageOP::PushItem(CGStorage* pStorage, DWORD dwArg1, DWORD dwA
     CGItem* pLast = GetItem(pStorage, nSlot);
     if (pLast)
     {
-        CInstanceItem* pRecord = GItem_GetRecord(pLast);
+        CInstanceItem* pRecord = pLast->GetRecord();
         int nData = pRecord->Data;
         if (nData == MagicCube_GetMaxStack(pRecord))
         {
@@ -121,12 +121,12 @@ BOOL CGMagicCubeStorageOP::PushItem(CGStorage* pStorage, DWORD dwArg1, DWORD dwA
 BOOL CGMagicCubeStorageOP::CanPushItem(CGStorage* pStorage, DWORD dwArg)
 {
     CGItem* pItem = (CGItem*)dwArg;
-    int nMaxStack = MagicCube_GetMaxStack(GItem_GetRecord(pItem));
+    int nMaxStack = MagicCube_GetMaxStack(pItem->GetRecord());
     DWORD dwRoom = FindTotalEmptySlot(pStorage, 0) * nMaxStack;
     CGItem* pLast = GetItem(pStorage, GetLatestAvailableSlot(pStorage));
-    if (pLast && (DWORD)GItem_GetRecord(pLast)->Data < (DWORD)nMaxStack)
-        dwRoom += GItem_GetRecord(pLast)->Data;
-    return dwRoom >= (DWORD)GItem_GetRecord(pItem)->Data;
+    if (pLast && (DWORD)pLast->GetRecord()->Data < (DWORD)nMaxStack)
+        dwRoom += pLast->GetRecord()->Data;
+    return dwRoom >= (DWORD)pItem->GetRecord()->Data;
 }
 
 // CGMagicCubeStorageOP::vf41 (0x4BC0C0): the last slot of the filled run from slot 0 (also 0

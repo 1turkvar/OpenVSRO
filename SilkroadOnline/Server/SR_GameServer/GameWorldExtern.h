@@ -47,12 +47,6 @@ inline void GObjPC_BackupData(CGObjPC* pPC, int nMinusOne, int nZero)
     GObj_Cast(pPC)->BackupData(nMinusOne, nZero);
 }
 
-// slot 7 (+0x1C) of an object: 1 for a player (the save queries).
-inline int GObj_IsPC(CGObj* pObj)
-{
-    return GObj_Cast(pObj)->IsPC();
-}
-
 // slot 320 (+0x500): appends the save queries of the player to the list (-1, 0).
 void GObjPC_CollectSaveQueries(CGObjPC* pPC, std::list<std::string>* pList, int nMinusOne,
                                int nZero);
@@ -61,9 +55,9 @@ void GObjPC_CollectSaveQueries(CGObjPC* pPC, std::list<std::string>* pList, int 
 // fires the event (0, 1, argument).
 class CEventArg;
 
-inline CEventHandlers* GObj_GetEventHandler(CGObj* pObj)
+inline CEventHandlers* CGObj::GetEventHandler()
 {
-    return GObj_Cast(pObj)->GetEventHandlers();
+    return GObj_Cast(this)->GetEventHandlers();
 }
 
 inline void GObjEventHandler_Fire(CEventHandlers* pHandlers, int nKind, int nEvent,
@@ -82,61 +76,23 @@ inline const char* GObjPC_GetName2(CGObjPC* pPC)
 // (sub_59AC40) on its block +0xA30.
 int GObjPC_IsGM(CGObjPC* pPC);
 
-// The place of an object (+0x7C): GOBJ_PLACE (GObj.h).
-inline GOBJ_PLACE& GObj_Place(CGObj* pObj)
+// The place of an object (+0x7C = m_WorldContext +0x08, GameWorldContext::m_Place): GOBJ_PLACE
+// (GObj.h).
+inline GOBJ_PLACE& CGObj::GetPlace()
 {
-    return *(GOBJ_PLACE*)((BYTE*)pObj + 0x7C);
-}
-
-// slot 172 (+0x2B0): the object enters the world (world / region DWORD, the place twice by
-// value, the float of sub_48B840, the flag of the lobby entry); FALSE on failure.
-inline BOOL GObj_EnterWorld(CGObj* pObj, DWORD dwWorldRegion, GOBJ_PLACE place,
-                            GOBJ_PLACE place2, float f, DWORD dwFlag)
-{
-    return GObj_Cast(pObj)->EnterWorld(dwWorldRegion, place, place2, f, dwFlag);
+    return static_cast<GOBJ_PLACE&>(m_WorldContext.m_Place);
 }
 
 // slot 391 (+0x61C): ActivatePC; FALSE on failure.
 BOOL GObjPC_Activate(CGObjPC* pPC);
 
-// slot 124 (+0x1F0) of any object (2 or 3, 0xFF, a time in seconds): the object is told to
-// leave (GObjChar_SetLifeState of GameServerExtern.h is the same slot).
-inline void GObj_SetLifeState(CGObj* pObj, BYTE byValue, BYTE byFF, float f)
-{
-    GObj_Cast(pObj)->SetLifeState(byValue, byFF, f);
-}
-
 // The item data of an object (+0x34, then +0x18) and its float +0x84.
-inline const BYTE* GObj_Field34_18(CGObj* pObj)
+inline const BYTE* CGObj::Field34_18()
 {
-    return *(const BYTE**)((BYTE*)pObj->m_pRecord + 0x18);
-}
-
-// slot 6 (+0x18, no argument): 1 for a character (sub_418110, FillCharLog / FillItemLog);
-// slot 309 (+0x4D4) of a character (sub_418110).
-inline int GObj_IsChar(CGObj* pObj)
-{
-    return GObj_Cast(pObj)->IsChar();
+    return *(const BYTE**)((BYTE*)m_pRecord + 0x18);
 }
 
 int GObjChar_UseTeleport(CGObjChar* pChar, const BYTE* pRef, DWORD dwValue);
-
-// slot 256 (+0x400) / slot 233 (+0x3A4) of the objects of list B (sub_418380).
-inline int GObj_IsEventZone(CGObj* pObj)
-{
-    return GObj_Cast(pObj)->IsEventZone();
-}
-
-inline int GObj_GetEventZoneID(CGObj* pObj)
-{
-    return GObj_Cast(pObj)->GetEventZoneID();
-}
-
-// slot 58 (+0xE8): the code name of the object (NULL without one).
-inline const char* GObj_GetCodeName(CGObj* pObj)
-{
-    return GObj_Cast(pObj)->GetCodeName();
-}
 
 // ---------------------------------------------------------------------------------------------
 // Provided by GS85 / GS76 / GS20 and the instance part (0xD6A9A8)

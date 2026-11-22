@@ -294,7 +294,7 @@ void CMainProcess::OnMsg_B003(CMsg* pMsg, DWORD, DWORD, CMassiveMsg*)
     }
     pUser->m_dwState = USER_STATE_IN_GAME;
     pUser->m_dwStateTime = 0;
-    if (GameWorldMgr()->EnterWorld(pUser, User_GetGameWorldID(pUser)) != 1)
+    if (GameWorldMgr()->EnterWorld(pUser, pUser->GetGameWorldID()) != 1)
     {
         DisconnectUser(pUser->m_LoginInfo.dwJID, 6);
         return;
@@ -519,8 +519,7 @@ WORD CMainProcess::OnCharLobbyCreate(DWORD dwJID, CMsg* pMsg)
         {
             sCharCreateData* pData = sCharCreateData_New();
             sCharCreateData_Read(pData, pMsg);
-            if (!CRefCharGen_ValidateNewCharacter(CReferenceData::GetInstance()->m_RefCharGen,
-                                                   (int)pData->dwRefObjID, (const int*)pData->adwItem))
+            if (!(CReferenceData::GetInstance()->m_RefCharGen).ValidateNewCharacter((int)pData->dwRefObjID, (const int*)pData->adwItem))
                 wResult = SHARD_ERR_INVALID_CREATE_DATA;
             else if (!sCharCreateData_GetField30(pData))
                 wResult = SHARD_ERR_NO_CREATE_DATA;

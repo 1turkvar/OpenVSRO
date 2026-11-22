@@ -106,11 +106,7 @@ AQ_JOB_POOL_DECL_EX(AQ_TimedJobForPet, AQ_TimedJob);
 // ---------------------------------------------------------------------------------------------
 // Provided by GS91 (CTimedJob)
 
-// The record of a timed job (+8).
-inline ITimedJobCommonData* TimedJob_GetRecord(CTimedJob* pTimedJob)
-{
-    return (ITimedJobCommonData*)pTimedJob->m_pRecord;
-}
+// The record of a timed job (+8): CTimedJob::GetRecord (TJ_PenaltyKeeper.h).
 
 // sub_650C00 (job in eax): slot 24 (GetID) of the record, 0 without a record.
 int TimedJob_GetRecordID(CTimedJob* pTimedJob);
@@ -124,12 +120,6 @@ void TimedJob_ReturnToPool(CTimedJob* pTimedJob);
 
 // ---------------------------------------------------------------------------------------------
 // Provided by GS34 / GS36 (CGObj, CGObjPC, CGObjCOS)
-
-// slot 14 (+0x38): nonzero for a pet.
-inline int GObj_IsCOS(CGObj* pObj)
-{
-    return GObj_Cast(pObj)->IsPet();
-}
 
 // The record of a pet (+0x34).
 inline CInstanceCOS* GObjCOS_GetRecord(CGObj* pObj)

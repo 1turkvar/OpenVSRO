@@ -91,7 +91,7 @@
 #include "SR_GameServer/GameTime.h"
 #include "SR_GameServer/GObjNPC.h"
 #include "SR_GameServer/Guild.h"
-#include "SR_GameServer/AsyncJobMgr.h"            // AJPointRecord_Get48
+#include "SR_GameServer/AsyncJobMgr.h"            // AJ_POINT_RECORD::Get48
 #include "SR_GameServer/GObjPC_Teleport.h"
 #include <list>
 #include "ServerCommon/RefDataObj.h"
@@ -113,7 +113,7 @@
 #include "SR_GameServer/TJ_PremiumKeeper.h"
 #include "SR_GameServer/SiegeFortressMgr.h"
 #include "SR_GameServer/QuestManager.h"
-#include "SR_GameServer/Region.h"
+#include "NavMesh_new/RegionID.h"
 #include "SR_GameServer/MessengerMgr.h"
 
 // GObjPC_Guild.cpp: the guild and union requests of a player (part 42). The requests are
@@ -1944,7 +1944,7 @@ void CGObjPC::ApplyEquipChanges(STORAGE_UPDATE* pUpdate, WORD* pwResult)
     }
 
     for (size_t i = 0; i < vecEquipped.size(); ++i)
-        GItem_4E3760(vecEquipped[i], this);
+        (vecEquipped[i])->4E3760(this);
     if (!vecEquipped.empty() || !vecUnequipped.empty())
     {
         m_SkillBlock.ReapplyItemBuffs();
@@ -2567,7 +2567,7 @@ void CGObjPC::OnUseItemReq(CMsg* pMsg)
         SendUseItemError(this, pMsg, USE_ITEM_ERR_COUNT);
         return;
     }
-    const RefObjItem* pRef = static_cast<const RefObjItem*>(GItem_GetRecord(pItem)->m_pRefObj);
+    const RefObjItem* pRef = static_cast<const RefObjItem*>(pItem->GetRecord()->m_pRefObj);
     if ((DWORD)pRef->CoolTime > 0 &&
         !m_Block1F40.IsCoolTimeOver(pRef->CoolTimeID, pItem->GetRefObjID()))
     {
@@ -2980,12 +2980,12 @@ void CGObjPC::OnCOSStoreReq(CMsg* pMsg)
     }
     // BUG(GS-814): the COS of the entry is used without a NULL test.
     CGObjCOS* pCOS = pData->m_pCOS;
-    GOBJ_PLACE& cosPlace = GObj_Place(pCOS);
-    GOBJ_PLACE& pcPlace = GObj_Place(this);
+    GOBJ_PLACE& cosPlace = pCOS->GetPlace();
+    GOBJ_PLACE& pcPlace = GetPlace();
     Vector3 vOffset;
-    CRegion::GetOffsetXZ(&vOffset, &cosPlace.pos, &pcPlace.pos, &cosPlace.wRegionID,
+    RegionID::GetOffsetXZ(&vOffset, &cosPlace.pos, &pcPlace.pos, &cosPlace.wRegionID,
                        &pcPlace.wRegionID);
-    if (Vec3_Length(&vOffset) >= 100.0)
+    if (vOffset.Length() >= 100.0)
     {
         SendError(MSG_COS_STORE_ACK, 4);
         return;
@@ -4389,8 +4389,8 @@ void CGObjPC::OnTradeReq(CMsg* pMsg)
     const WORD* pRegion = GetRegionID(&wRegion);
     const WORD* pTargetRegion = pTarget->GetRegionID(&wTargetRegion);
     Vector3 vOffset;
-    CRegion::GetOffset(&vOffset, &vTo, &vFrom, pTargetRegion, pRegion);
-    if (!(Vec3_Length(&vOffset) < TRADE_MAX_DISTANCE))
+    RegionID::GetOffset(&vOffset, &vTo, &vFrom, pTargetRegion, pRegion);
+    if (!(vOffset.Length() < TRADE_MAX_DISTANCE))
     {
         SendRefused(this, pMsg, MSG_TRADE_REQUEST_ACK, 4);
         return;
@@ -4693,9 +4693,9 @@ void CGObjPC::OnFMarketEnterReq(CMsg* pMsg)
             const WORD* pTargetRegion = pTarget->GetRegionID(&wTargetRegion);
             const WORD* pRegion = GetRegionID(&wRegion);
             Vector3 vOffset;
-            CRegion::GetOffset(&vOffset, &vTo, &vFrom, pRegion, pTargetRegion);
+            RegionID::GetOffset(&vOffset, &vTo, &vFrom, pRegion, pTargetRegion);
             CGObjPC* pOwner = (CGObjPC*)pTarget;
-            if (Vec3_Length(&vOffset) > FMARKET_MAX_DISTANCE)
+            if (vOffset.Length() > FMARKET_MAX_DISTANCE)
             {
                 wResult = 4;
             }
@@ -5877,7 +5877,7 @@ void CGObjPC::OnFortressTeleportReq(CMsg* pMsg)
     {
         DWORD dwRegion = 0;
         WORD wPointWorld = 0;
-        AJPointRecord_Get48((const AJ_POINT_RECORD*)pStruct, &vPos, &wRegion, &wPointWorld);
+        ((const AJ_POINT_RECORD*)pStruct)->Get48(&vPos, &wRegion, &wPointWorld);
         dwRegion = wRegion;
         wWorld = wPointWorld;
         DWORD dwWorldRegion = MAKELONG(wWorld, 1);

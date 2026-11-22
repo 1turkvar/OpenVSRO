@@ -48,7 +48,7 @@ const DWORD ENCHANT_MAX_PARAM_VALUE = 1700;
 
 inline const RefObjItem* GetRefItem(CGItem* pItem)
 {
-    return static_cast<const RefObjItem*>(GItem_GetRecord(pItem)->m_pRefObj);
+    return static_cast<const RefObjItem*>(pItem->GetRecord()->m_pRefObj);
 }
 
 // Params[n].Desc of the reference item; NULL without a reference object (the std::string
@@ -381,7 +381,7 @@ WORD CEnchant_EnchantMagicStone::BlessItem(DWORD* /*pdwFlags*/)
     CGItem* pTarget = GetTarget();
     if (!pTarget)
         return 2;
-    BYTE byMagParamNum = GItem_GetRecord(pTarget)->MagParamNum;
+    BYTE byMagParamNum = pTarget->GetRecord()->MagParamNum;
     if (byMagParamNum > 12)
     {
         LogPrintf(0x2000001, "Item's MagParamNum(%d) is out of range", byMagParamNum);
@@ -406,7 +406,7 @@ WORD CEnchant_EnchantMagicStone::BlessItem(DWORD* /*pdwFlags*/)
     if (pTarget->GetDegree() != nDegree)
         return ENCHANT_ERR_MAGIC_DEGREE;
     if (!GameRef_GetMagicOpt().IsApplicableByName(strName,
-                                                  GItem_GetRecord(pTarget)->m_pRefObj))
+                                                  pTarget->GetRecord()->m_pRefObj))
     {
         return ENCHANT_ERR_MAGOPT_UNAVAILABLE;
     }
@@ -555,7 +555,7 @@ WORD CEnchant_EnchantAvatarItem::BlessItem(DWORD* /*pdwFlags*/)
     CGItem* pTarget = GetTarget();
     if (!pTarget->IsAvatarItem() && !pTarget->IsEquip())
         return 2;
-    BYTE byMagParamNum = GItem_GetRecord(pTarget)->MagParamNum;
+    BYTE byMagParamNum = pTarget->GetRecord()->MagParamNum;
     if (byMagParamNum > 12)
     {
         LogPrintf(0x2000001, "Item's MagParamNum(%d) is out of range", byMagParamNum);
@@ -578,7 +578,7 @@ WORD CEnchant_EnchantAvatarItem::BlessItem(DWORD* /*pdwFlags*/)
     }
     int nDegree = pTarget->GetDegree();
     if (!GameRef_GetMagicOpt().IsApplicableByName(strName,
-                                                  GItem_GetRecord(pTarget)->m_pRefObj))
+                                                  pTarget->GetRecord()->m_pRefObj))
     {
         return ENCHANT_ERR_MAGOPT_UNAVAILABLE;
     }

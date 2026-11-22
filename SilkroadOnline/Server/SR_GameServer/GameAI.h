@@ -152,6 +152,13 @@ public:
     // eax; the callers ignore it).
     LONG ReleaseCmdMsg(CMsg* pMsg);                         // 0x54C660
     DWORD GetWorld1Hives(CGameAI::HiveMap::iterator* pIt);  // 0x5640D0
+
+public:
+    // Former free functions (R4b2, CGameAI placeholders): the address of each body,
+    // "rewrite helper" where the original has no function of its own.
+    // sub_54C6A0 (CGameAI in eax, type pushed): a message of the AI message factory (+9C) with the
+    // type, reset (slot 3); NULL (asserted) when the factory is empty.
+    AI::CAIMsg* AllocAIMsg(WORD wType);                     // rewrite helper
 };
 
 C_ASSERT(FIELD_OFFSET(CGameAI, m_TacticsPool) == 0x04);
@@ -181,10 +188,6 @@ C_ASSERT(sizeof(AI::CRefClassFactory<AI::CAIMsg>) == 0x7C);
 // 0xCE1EC0: the CGameAI object (constructed by sub_54AC20, a static initializer).
 extern CGameAI g_GameAI;
 
-// sub_54C6A0 (CGameAI in eax, type pushed): a message of the AI message factory (+9C) with the
-// type, reset (slot 3); NULL (asserted) when the factory is empty.
-AI::CAIMsg* GameAI_AllocAIMsg(CGameAI* pAI, WORD wType);
-
 // sub_54C1C0 (group in eax, bWithoutFlag pushed): a random row of one vector of the group
 // (the only one without rand); NULL when it is empty.
 RefTacticsRow* TacticsGroup_Pick(const AI_TACTICS_GROUP* pGroup, BYTE bWithoutFlag);
@@ -193,10 +196,7 @@ RefTacticsRow* TacticsGroup_Pick(const AI_TACTICS_GROUP* pGroup, BYTE bWithoutFl
 // of the last one (left in eax).
 DWORD AI_InitDirections();
 
-// sub_54A680 (out in eax, pA in edx, pB in ecx): the cross product pA x pB.
-Vector3* Vec3_Cross(Vector3* pOut, const Vector3* pA, const Vector3* pB);
-
-// Vec3_Angle (sub_545450) is shared math: EngineCommon/EngineMath.h.
+// Vector3::Angle (sub_545450) is shared math: EngineCommon/EngineMath.h.
 
 // sub_53D7A0 (pFrom in eax, pTo in ecx): the distance of two objects across their regions.
 float AI_GetDistance(CGObj* pFrom, CGObj* pTo);

@@ -34,7 +34,7 @@
 #include "SR_GameServer/TriggeredActor.h"
 #include "SR_GameServer/Formulae.h"
 #include "SR_GameServer/GameExtern.h"
-#include "EngineCommon/EngineMath.h"           // CRegion::GetOffset
+#include "EngineCommon/EngineMath.h"           // RegionID::GetOffset
 #include "SR_GameServer/GCharAbnormalStatusMgr.h"
 #include "SR_GameServer/GCharAutoCommandActor.h"
 #include "SR_GameServer/GItem.h"
@@ -116,7 +116,7 @@
 #include "BSLib/Util/TimeSpan.h"
 #include "SR_GameServer/TJ_PremiumKeeper.h"
 #include "SR_GameServer/QuestManager.h"
-#include "SR_GameServer/Region.h"
+#include "NavMesh_new/RegionID.h"
 
 // GObjPC_Quest.cpp: the quest, spot and catch slots of CGObjPC (0x4ECE50 .. 0x4ED660, 0x4ED100
 // .. 0x4ED160, 0x4EF030, 0x4F03B0 .. 0x4F0400). Most of them hand their arguments to the quest
@@ -394,7 +394,7 @@ inline DWORD Param_ToDword64(CGObjPC* pPC, WORD wID)
 // The reference item of the item record (NULL when it is not resolved).
 inline RefObjItem* ItemRef(CGItem* pItem)
 {
-    return (RefObjItem*)GItem_GetRecord(pItem)->m_pRefObj;
+    return (RefObjItem*)pItem->GetRecord()->m_pRefObj;
 }
 
 // The magic option tables of the game reference data (+0x268).
@@ -1234,7 +1234,7 @@ QUERY_RESULT OnItemMutated(CGObjPC* pPC, AQ_Base* pBase)
 {
     AQ_MutatedItem* pJob = static_cast<AQ_MutatedItem*>(pBase);
     CInstanceItem* pRecord = pPC->m_Inventory.GetItem(pJob->m_bySlot)->GetRecord();
-    if (InstanceObj_GetTypeID(pRecord) != pJob->m_w50)
+    if (pRecord->GetTypeID() != pJob->m_w50)
     {
         CDBTable* pTable = GetSingleton_CShardDB()->GetTable(4);
         CInstanceItem* pNewRecord = (CInstanceItem*)pTable->CreateRecord();
@@ -2843,7 +2843,7 @@ int CGObjPC::OnTownGuardCreated()
                 ((CAlliance*)pAlliance)->WriteToMsg(pMsg);
                 SendMsgToPeer(pMsg);
             }
-            if (Guild_GetByte44(pGuild) > 0)
+            if (pGuild->GetByte44() > 0)
             {
                 CMsg* pMsg = AllocMsgForPeer(0x3109);
                 Guild_WriteSlot8(pGuild, pMsg);
@@ -3585,7 +3585,7 @@ void CGObjPC::GetTeleportPoint(const void* pTeleport, WORD* pwRegion, Vector3* p
 {
     if (!pTeleport)
         BSAssertFail();
-    AJPointRecord_Get48((const AJ_POINT_RECORD*)pTeleport, pPos, pwRegion, pwWorld);
+    ((const AJ_POINT_RECORD*)pTeleport)->Get48(pPos, pwRegion, pwWorld);
 }
 
 // sub_4E08A0 (player in ebx; sub_403020, sub_4DF050, sub_4DF290): the return point. During a
@@ -4412,7 +4412,7 @@ BOOL CGObjPC::RandomizeSpawnPlace(GOBJ_PLACE* pPlace, BYTE byRace, GOBJ_PLACE* p
             Vector3 vPos;
             WORD wRegion;
             WORD w48;
-            AJPointRecord_Get48((const AJ_POINT_RECORD*)it->second, &vPos, &wRegion, &w48);
+            ((const AJ_POINT_RECORD*)it->second)->Get48(&vPos, &wRegion, &w48);
             if (wRegion && wRegion == pPlace->wRegionID && w48 >= 1)
             {
                 float dx = vPos.x - pPlace->x;
@@ -4471,7 +4471,7 @@ void CGObjPC::PostInitialize()
     place.z = 0.0f;
     if (!g_pGameWorldMgr)
         BSAssertFail();
-    GOBJ_PLACE* pPlace = &GObj_Place(this);
+    GOBJ_PLACE* pPlace = &GetPlace();
     if (g_pGameWorldMgr->CanReturnTo(m_WorldContext.m_wWorldID) == 1)
     {
         BYTE byRace = m_pRecord->m_pRefObj->Country;
@@ -4511,18 +4511,18 @@ void CGObjPC::PostInitialize()
 // CGItemEquip::DetachAbilityByItemOptLevel): an equipment item the player may wear (a devil
 // spirit also needs the plus bonus 1) puts its stats and the abilities 1 / 2 / 3 onto him; a
 // weapon refreshes the ranges, an armour the speed.
-void GItem_4E3760(CGItem* pItem, CGObj* pOwner)
+void CGItem::4E3760(CGObj* pOwner)
 {
     CGObjPC* pPC = static_cast<CGObjPC*>(pOwner);
-    if (!pItem)
+    if (!this)
         return;
-    if (!pItem->IsEquip())
+    if (!IsEquip())
         return;
     WORD wResult;
-    if (!pItem->CheckReqLevel(pPC, &wResult))
+    if (!CheckReqLevel(pPC, &wResult))
         return;
-    CGItemEquip* pEquip = static_cast<CGItemEquip*>(pItem);
-    if (pItem->IsDevilSpirit() == 1)
+    CGItemEquip* pEquip = static_cast<CGItemEquip*>(this);
+    if (IsDevilSpirit() == 1)
     {
         wResult = 2;
         pEquip->AttachOptLevelBonus(&wResult);
@@ -4537,9 +4537,9 @@ void GItem_4E3760(CGItem* pItem, CGObj* pOwner)
         return;
     if (pEquip->ApplyItemAbility(pPC, 3, 1) != 1)
         return;
-    if (pItem->IsWeapon())
+    if (IsWeapon())
         pPC->m_AutoCommandActor.RefreshRange();
-    else if (pItem->IsArmor())
+    else if (IsArmor())
         pPC->UpdateSpeed();
 }
 
@@ -6123,7 +6123,7 @@ int CGObjPC::OffsetItemDurability(DWORD dwArg1, DWORD dwArg2)
     CGItem* pItem = m_Inventory.GetItem(bySlot);
     if (!pItem || !pItem->IsEquip())
         return 0;
-    int nOld = GItem_GetRecord(pItem)->Data;
+    int nOld = pItem->GetRecord()->Data;
     if (!nOld && nDelta <= 0)
         return 0;
     int nNew = static_cast<CGItemEquip*>(pItem)->ChangeDurability(nDelta);
@@ -6134,7 +6134,7 @@ int CGObjPC::OffsetItemDurability(DWORD dwArg1, DWORD dwArg2)
             if (nNew)
             {
                 RemoveParamKeeperItemEntry_2(pItem, this, 0);
-                GItem_4E3760(pItem, this);
+                pItem->4E3760(this);
                 m_SkillBlock.ReapplyItemBuffs();
                 SendCharStats();
             }
@@ -6366,15 +6366,15 @@ int CGObjPC::vf330(DWORD dwArg1, DWORD dwArg2, DWORD dwArg3)
     const BYTE* pCOSPlace = (const BYTE*)&pCOS->m_WorldContext.m_dw08;
     const WORD* pCOSRegion = (const WORD*)(pCOSPlace + 0x08);
     const WORD* pRegion = &m_WorldContext.m_wRegionID;
-    if (!CRegion::IsNear(pRegion, pCOSRegion))
+    if (!RegionID::IsNear(pRegion, pCOSRegion))
     {
         *pwResult = COS_ERROR_TOO_FAR;
         return 0;
     }
     Vector3 vOffset;
-    CRegion::GetOffsetXZ(&vOffset, &m_WorldContext.m_vPos, (const Vector3*)(pCOSPlace + 0x0C),
+    RegionID::GetOffsetXZ(&vOffset, &m_WorldContext.m_vPos, (const Vector3*)(pCOSPlace + 0x0C),
                        pRegion, pCOSRegion);
-    if (!(Vec3_Length(&vOffset) < COS_STORE_DISTANCE))
+    if (!(vOffset.Length() < COS_STORE_DISTANCE))
     {
         *pwResult = COS_ERROR_TOO_FAR;
         return 0;
@@ -6634,7 +6634,7 @@ void CGObjPC::SendStorageUpdate(DWORD dwOwnerID, STORAGE_UPDATE* pUpdate)
         if (pItem->m_pOwner)
             Disconnect(4);
         else if (pUpdate->m_dw118)
-            GItem_SetPickOwner(pItem, pUpdate->m_dw118);
+            pItem->SetPickOwner(pUpdate->m_dw118);
         else
             pItem->ReleasePickOwner();
         break;
@@ -8685,7 +8685,7 @@ int CGObjPC::DeleteMobForCatchQuest(DWORD dwArg1, DWORD dwArg2)
     CGObj* pTarget = GetFirstTarget(this);
     if (!pTarget || !pTarget->IsMonster())
         return 0;
-    *(GOBJ_PLACE*)dwArg1 = GObj_Place(pTarget);
+    *(GOBJ_PLACE*)dwArg1 = pTarget->GetPlace();
     float fAngle = (float)atan2(pTarget->m_vDir.z, pTarget->m_vDir.x);
     *(WORD*)dwArg2 = (WORD)(int)(fAngle * RAD_TO_DEG);
     pTarget->SetLifeState(3, 0xFF, 0.0f);
@@ -8760,7 +8760,7 @@ int CGObjPC::RegisterSpot_Object(DWORD dwArg1, DWORD dwArg2, DWORD dwArg3, DWORD
     CGObjChar* pObj = CGame::FindObjectByID(dwArg2);
     if (!pObj)
         return 0;
-    const GOBJ_PLACE& src = GObj_Place(pObj);
+    const GOBJ_PLACE& src = pObj->GetPlace();
     GOBJ_PLACE place;
     place.dw00 = src.dw00;
     place.dw04 = src.dw04;
@@ -9158,7 +9158,7 @@ int CGObjPC::AddItem_EXT(int nArg1, const char* pszCodeName, int nCount, DWORD* 
                 continue;
             DWORD dwValue = opt.dwUseValue == 1 ? opt.dwValue : pLevel->pDesc->Random();
             __int64 nParam = ((__int64)dwValue << 32) | pLevel->ID;
-            InstanceItem_SetMagParam(pRecord, nIndex, nParam);
+            pRecord->SetMagParam(nIndex, nParam);
             DBRecord_SetColumn(pRecord, info, pRecord->MagParamNum, (BYTE)(nIndex + 1), 5);
             if (pLevel->pDesc->m_dwCode == MAGIC_OPT_DUR_PERCENT)
             {
@@ -9585,7 +9585,7 @@ int CGObjPC::UseTeleport(const DWORD* pTarget, int nFlag)
             if (!Util_StrCmpNoCase(strCodeName.c_str(), "GATE_TEMPLE_THIEF_GATE"))
                 return 0;
         }
-        if (RefTeleport_GetLinkCount(pTeleport) != 1)
+        if (pTeleport->GetLinkCount() != 1)
             BSAssertFail();
         const DWORD* pLink = (const DWORD*)Vector3C_Front(pTeleport);
         if (!pLink || !*pLink)
@@ -9832,7 +9832,7 @@ BOOL CGObjPC::ExchangeGachaItem(BOOL bWin, BYTE bySlot, DWORD dwRefItemID, WORD 
         return FALSE;
 
     CInstanceItem* pRecord = (CInstanceItem*)pItem->m_pRecord;
-    WORD wOldTypeID = InstanceObj_GetTypeID(pRecord);
+    WORD wOldTypeID = pRecord->GetTypeID();
     const CDBTableInfo& info = CInstanceItem::s_TableInfo;
     DBRecord_SetColumn(pRecord, info, pRecord->RefItemID, pRef->ID, 0);       // sub_42EC60
     DBRecord_SetColumn(pRecord, info, pRecord->MagParamNum, 2, 5);           // sub_42EC80
@@ -9851,8 +9851,8 @@ BOOL CGObjPC::ExchangeGachaItem(BOOL bWin, BYTE bySlot, DWORD dwRefItemID, WORD 
             BSAssertFail();
         if (pEntry[0] != 1)
             continue;
-        InstanceItem_SetMagParam(pRecord, nParam, (__int64)PackBytes3Dword(pEntry));
-        InstanceItem_SetMagParam(pRecord, nParam + 1, *(const __int64*)(pEntry + 8));
+        pRecord->SetMagParam(nParam, (__int64)PackBytes3Dword(pEntry));
+        pRecord->SetMagParam(nParam + 1, *(const __int64*)(pEntry + 8));
         DBRecord_SetColumn(pRecord, info, pRecord->MagParamNum,
                            (BYTE)(pRecord->MagParamNum + 2), 5);
         nParam += 2;
@@ -10617,7 +10617,7 @@ BOOL CGObjChar::CanUseStructure(DWORD dwValue)
     if (!pRef)
         return FALSE;
     CGObjPC* pPC = static_cast<CGObjPC*>(this);
-    return g_pRegionManager->Slot28(&GObj_Place(this), &pPC->m_Place2284,
+    return g_pRegionManager->Slot28(&GetPlace(), &pPC->m_Place2284,
                                     *(const DWORD*)(pRef + 0xDC)) ? TRUE : FALSE;
 }
 
@@ -11043,7 +11043,7 @@ __int64 OptLvGroupOp::GetValue(CGItem* pItem)
 
 __int64 ATTRGroupOp::GetValue(CGItem* pItem)
 {
-    return GItem_GetRecord(pItem)->Variance;
+    return pItem->GetRecord()->Variance;
 }
 
 __int64 ClassGroupOp::GetValue(CGItem* pItem)
@@ -11146,7 +11146,7 @@ float CGObjPC::CalcAlchemyMerit(CGItem* pItem)
     // option, weighed by the merit of group 4.
     float fMagParam = 0.0f;
     float fWeight4 = vecMerit.at(ALCHEMY_GROUP_MAGPARAM);
-    BYTE byNum = GItem_GetRecord(pItem)->MagParamNum;
+    BYTE byNum = pItem->GetRecord()->MagParamNum;
     if (byNum > ITEM_MAX_MAGPARAM)
     {
         LogPrintf(0x2000001, "Item's MagParamNum(%d) is out of range", byNum);
@@ -11282,9 +11282,9 @@ void CGObjPC::OnTeleportRequest(CMsg* pMsg)
                 Vector3 vOffset;
                 CGObjCOS* pCart = m_COSManager.GetCart();
                 if (pCart)
-                    CRegion::GetOffsetChecked(&vOffset, Obj_Pos(pCart), Obj_Pos(this),
+                    RegionID::GetOffsetChecked(&vOffset, Obj_Pos(pCart), Obj_Pos(this),
                                             Obj_Region(this), Obj_Region(pCart));
-                if (Vec3_Length(&vOffset) > TELEPORT_MAX_CART_DISTANCE)
+                if (vOffset.Length() > TELEPORT_MAX_CART_DISTANCE)
                 {
                     SendTeleportError(this, pMsg, TELEPORT_ERROR_CART_TOO_FAR);
                     return;
@@ -11536,11 +11536,11 @@ void CGObjPC::OnTeleportRequest(CMsg* pMsg)
             // The instance world of the first link with RunTimeTeleportMethod 1.
             if (pRefObj && pRefObj->pTeleport)
             {
-                int nLinks = RefTeleport_GetLinkCount(pRefObj->pTeleport);
+                int nLinks = pRefObj->pTeleport->GetLinkCount();
                 RefTeleLink* pLink = NULL;
                 for (int i = 0; i < nLinks; ++i)
                 {
-                    pLink = RefTeleport_GetLink(pRefObj->pTeleport, i);
+                    pLink = pRefObj->pTeleport->GetLink(i);
                     if (pLink && pLink->pTargetTeleport && pLink->RunTimeTeleportMethod == 1)
                         break;
                 }

@@ -23,7 +23,7 @@
 
 #include <string.h>
 #include "SR_GameServer/GObjMoverByCmd.h"          // Provided by GS20b (branch wt/gs20b)
-#include "SR_GameServer/Region.h"
+#include "NavMesh_new/RegionID.h"
 #include "SR_GameServer/Game.h"
 
 namespace
@@ -723,7 +723,7 @@ BOOL CGCharAutoCommandActor::CheckTarget(sAutoCommand* pCmd)
         WORD wOwnerRegion;
         const WORD* pObjRegion = pObj->GetRegionID(&wObjRegion);
         const WORD* pOwnerRegion = m_pOwner->GetRegionID(&wOwnerRegion);
-        return CRegion::IsNear(pOwnerRegion, pObjRegion) ? TRUE : FALSE;
+        return RegionID::IsNear(pOwnerRegion, pObjRegion) ? TRUE : FALSE;
     }
     case AUTO_CMD_TRACE:
     {
@@ -738,7 +738,7 @@ BOOL CGCharAutoCommandActor::CheckTarget(sAutoCommand* pCmd)
         WORD wOwnerRegion;
         const WORD* pObjRegion = pObj->GetRegionID(&wObjRegion);
         const WORD* pOwnerRegion = m_pOwner->GetRegionID(&wOwnerRegion);
-        return CRegion::IsNear(pOwnerRegion, pObjRegion) ? TRUE : FALSE;
+        return RegionID::IsNear(pOwnerRegion, pObjRegion) ? TRUE : FALSE;
     }
     default:
         return TRUE;
@@ -760,20 +760,20 @@ float AutoCmd_GetDistance(CGObj* pTarget, CGCharAutoCommandActor* pActor)
         return 0.0f;
     }
     Vector3 vTo;
-    vTo.x = GObj_Place(pTarget).x;
-    vTo.y = GObj_Place(pTarget).y;
-    vTo.z = GObj_Place(pTarget).z;
+    vTo.x = pTarget->GetPlace().x;
+    vTo.y = pTarget->GetPlace().y;
+    vTo.z = pTarget->GetPlace().z;
     CGObjChar* pOwner = pActor->m_pOwner;
     Vector3 vFrom;
-    vFrom.x = GObj_Place(pOwner).x;
-    vFrom.y = GObj_Place(pOwner).y;
-    vFrom.z = GObj_Place(pOwner).z;
+    vFrom.x = pOwner->GetPlace().x;
+    vFrom.y = pOwner->GetPlace().y;
+    vFrom.z = pOwner->GetPlace().z;
     WORD wTargetRegion;
     WORD wOwnerRegion;
     const WORD* pTargetRegion = pTarget->GetRegionID(&wTargetRegion);
     const WORD* pOwnerRegion = pOwner->GetRegionID(&wOwnerRegion);
     Vector3 vOffset;
-    CRegion::GetOffset(&vOffset, &vTo, &vFrom, pOwnerRegion, pTargetRegion);
+    RegionID::GetOffset(&vOffset, &vTo, &vFrom, pOwnerRegion, pTargetRegion);
     float fSquare = vOffset.y * vOffset.y + vOffset.x * vOffset.x
                   + vOffset.z * vOffset.z;
     return (float)sqrt((double)fSquare);
@@ -787,7 +787,7 @@ BOOL CGCharAutoCommandActor::IsInRange(DWORD dwTargetID, int nRange)
     WORD wObjRegion;
     WORD wOwnerRegion;
     const WORD* pObjRegion = pObj->GetRegionID(&wObjRegion);
-    if (!CRegion::IsNear(m_pOwner->GetRegionID(&wOwnerRegion), pObjRegion))
+    if (!RegionID::IsNear(m_pOwner->GetRegionID(&wOwnerRegion), pObjRegion))
         return FALSE;
 
     Vector3 vOffset;
@@ -795,29 +795,29 @@ BOOL CGCharAutoCommandActor::IsInRange(DWORD dwTargetID, int nRange)
     {
         // A structure is reached from the place +0x2284 of the player.
         Vector3 vFrom;
-        vFrom.x = GObj_Place(m_pOwner).x;
-        vFrom.y = GObj_Place(m_pOwner).y;
-        vFrom.z = GObj_Place(m_pOwner).z;
+        vFrom.x = m_pOwner->GetPlace().x;
+        vFrom.y = m_pOwner->GetPlace().y;
+        vFrom.z = m_pOwner->GetPlace().z;
         GOBJ_PLACE placePos;
         GOBJ_PLACE placeRegion;
         static_cast<CGObjPC*>(m_pOwner)->CopyPlace2284(&placePos);
         static_cast<CGObjPC*>(m_pOwner)->CopyPlace2284(&placeRegion);
         const WORD* pOwnerRegion = m_pOwner->GetRegionID(&wOwnerRegion);
-        CRegion::GetOffset(&vOffset, &placePos.pos, &vFrom, pOwnerRegion, &placeRegion.wRegionID);
+        RegionID::GetOffset(&vOffset, &placePos.pos, &vFrom, pOwnerRegion, &placeRegion.wRegionID);
     }
     else
     {
         Vector3 vTo;
-        vTo.x = GObj_Place(pObj).x;
-        vTo.y = GObj_Place(pObj).y;
-        vTo.z = GObj_Place(pObj).z;
+        vTo.x = pObj->GetPlace().x;
+        vTo.y = pObj->GetPlace().y;
+        vTo.z = pObj->GetPlace().z;
         Vector3 vFrom;
-        vFrom.x = GObj_Place(m_pOwner).x;
-        vFrom.y = GObj_Place(m_pOwner).y;
-        vFrom.z = GObj_Place(m_pOwner).z;
+        vFrom.x = m_pOwner->GetPlace().x;
+        vFrom.y = m_pOwner->GetPlace().y;
+        vFrom.z = m_pOwner->GetPlace().z;
         pObjRegion = pObj->GetRegionID(&wObjRegion);
         const WORD* pOwnerRegion = m_pOwner->GetRegionID(&wOwnerRegion);
-        CRegion::GetOffset(&vOffset, &vTo, &vFrom, pOwnerRegion, pObjRegion);
+        RegionID::GetOffset(&vOffset, &vTo, &vFrom, pOwnerRegion, pObjRegion);
     }
     float fSquare = vOffset.y * vOffset.y + vOffset.x * vOffset.x
                   + vOffset.z * vOffset.z;
@@ -1568,17 +1568,17 @@ void CGCharAutoNavigator::Update()
     }
     else
     {
-        dest = GObj_Place(pTarget);
+        dest = pTarget->GetPlace();
     }
     Vector3 vFrom;
-    vFrom.x = GObj_Place(m_pOwner).x;
-    vFrom.y = GObj_Place(m_pOwner).y;
-    vFrom.z = GObj_Place(m_pOwner).z;
+    vFrom.x = m_pOwner->GetPlace().x;
+    vFrom.y = m_pOwner->GetPlace().y;
+    vFrom.z = m_pOwner->GetPlace().z;
     WORD wOwnerRegion;
     Vector3 vOffset;
-    CRegion::GetOffset(&vOffset, &dest.pos, &vFrom, m_pOwner->GetRegionID(&wOwnerRegion),
+    RegionID::GetOffset(&vOffset, &dest.pos, &vFrom, m_pOwner->GetRegionID(&wOwnerRegion),
                      &dest.wRegionID);
-    float fDist = Vec3_Length(&vOffset);
+    float fDist = vOffset.Length();
     if (fDist > 1000.0)
     {
         Stop(TRUE);
@@ -1594,14 +1594,14 @@ void CGCharAutoNavigator::Update()
     if ((float)(nRadius - 4) > fDist && nRadius < m_wMinRange)
     {
         // Too close: one radius back, away from the target (Y left as it is).
-        Vec3_Normalize(&vOffset);
+        vOffset.Normalize();
         float fStep = (float)nRadius;
         Vector3 vPos;
-        vPos.x = GObj_Place(m_pOwner).x - vOffset.x * fStep;
-        vPos.y = (float)(GObj_Place(m_pOwner).y - 0.0 * fStep);
-        vPos.z = GObj_Place(m_pOwner).z - fStep * vOffset.z;
+        vPos.x = m_pOwner->GetPlace().x - vOffset.x * fStep;
+        vPos.y = (float)(m_pOwner->GetPlace().y - 0.0 * fStep);
+        vPos.z = m_pOwner->GetPlace().z - fStep * vOffset.z;
         WORD wRegionID = *m_pOwner->GetRegionID(&wOwnerRegion);
-        CRegion::Normalize(&vPos, &wRegionID);
+        RegionID::Normalize(&vPos, &wRegionID);
         FillMove(&move, wRegionID, &vPos);
         GetSingleton_CMap();
         if (!CMap::FindRegion((DWORD*)m_pOwner->GetWorldID(&pos), wRegionID))
@@ -1625,7 +1625,7 @@ void CGCharAutoNavigator::Update()
         return;
 
     // Too far: towards the target until the minimum range.
-    Vec3_Normalize(&vOffset);
+    vOffset.Normalize();
     if (m_pOwner->IsMoving())
     {
         // Already heading there (15 degrees at most).
@@ -1636,11 +1636,11 @@ void CGCharAutoNavigator::Update()
     }
     float fStep = fDist > (float)m_wMinRange ? fDist - (float)m_wMinRange : fDist;
     Vector3 vPos;
-    vPos.x = GObj_Place(m_pOwner).x + vOffset.x * fStep;
-    vPos.y = (float)(GObj_Place(m_pOwner).y + 0.0 * fStep);
-    vPos.z = GObj_Place(m_pOwner).z + fStep * vOffset.z;
+    vPos.x = m_pOwner->GetPlace().x + vOffset.x * fStep;
+    vPos.y = (float)(m_pOwner->GetPlace().y + 0.0 * fStep);
+    vPos.z = m_pOwner->GetPlace().z + fStep * vOffset.z;
     WORD wRegionID = *m_pOwner->GetRegionID(&wOwnerRegion);
-    CRegion::Normalize(&vPos, &wRegionID);
+    RegionID::Normalize(&vPos, &wRegionID);
     GetSingleton_CMap();
     if (!CMap::FindRegion((DWORD*)m_pOwner->GetWorldID(&pos), wRegionID))
     {

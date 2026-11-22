@@ -33,7 +33,7 @@
 #include "SR_GameServer/Transaction.h"
 #include "SR_GameServer/MapFind.h"
 #include "SR_GameServer/GObjRelationMgr.h"
-#include "SR_GameServer/Region.h"
+#include "NavMesh_new/RegionID.h"
 #include "SR_GameServer/Game.h"
 #include "SR_GameServer/Guild.h"
 #include "SR_GameServer/GameAI.h"
@@ -85,10 +85,10 @@ inline CInstanceCOS* COS_Record(CGObjCOS* pCOS)
 // +0x7C of an object: its place (GOBJ_PLACE, sub_4115D0 copies it).
 inline GOBJ_PLACE& GObj_PlaceOf(void* pObj)
 {
-    return *(GOBJ_PLACE*)((BYTE*)pObj + 0x7C);
+    return static_cast<CGObj*>(pObj)->GetPlace();
 }
 
-// The distance on X / Z of a CRegion::GetOffsetChecked offset (Y counts as 0).
+// The distance on X / Z of a RegionID::GetOffsetChecked offset (Y counts as 0).
 inline float Offset_LengthXZ(const Vector3* pOffset)
 {
     float fZero = 0.0f * 0.0f;
@@ -1093,9 +1093,9 @@ BOOL CGObjPC_COSManager::Mount(DWORD dwGameID, WORD* pwError)
         return FALSE;
     }
     Vector3 vOffset = { 0.0f, 0.0f, 0.0f };
-    CRegion::GetOffsetChecked(&vOffset, &place.pos, &ownerPlace.pos, &ownerPlace.wRegionID,
+    RegionID::GetOffsetChecked(&vOffset, &place.pos, &ownerPlace.pos, &ownerPlace.wRegionID,
                             &place.wRegionID);
-    if (Vec3_Length(&vOffset) > 30.0)
+    if (vOffset.Length() > 30.0)
     {
         *pwError = 4;
         return FALSE;
@@ -1422,14 +1422,14 @@ BOOL CGObjPC_COSManager::CanMoveBy(const Vector3* pStep, BYTE* pbyReason)
         {
             GOBJ_PLACE cosPlace = GObj_PlaceOf(it->second->m_pCOS);
             Vector3 vNow;
-            CRegion::GetOffsetChecked(&vNow, &cosPlace.pos, &ownerPlace.pos, &ownerPlace.wRegionID,
+            RegionID::GetOffsetChecked(&vNow, &cosPlace.pos, &ownerPlace.pos, &ownerPlace.wRegionID,
                                     &cosPlace.wRegionID);
             GOBJ_PLACE newPlace = GObj_PlaceOf(m_pOwner);
             newPlace.x = pStep->x + newPlace.x;
             newPlace.y = pStep->y + newPlace.y;
             newPlace.z = pStep->z + newPlace.z;
             Vector3 vNew;
-            CRegion::GetOffsetChecked(&vNew, &cosPlace.pos, &newPlace.pos, &newPlace.wRegionID,
+            RegionID::GetOffsetChecked(&vNew, &cosPlace.pos, &newPlace.pos, &newPlace.wRegionID,
                                     &cosPlace.wRegionID);
             float fNow = Offset_LengthXZ(&vNow);
             if (fNow > CART_MOVE_LIMIT && fNow < Offset_LengthXZ(&vNew))
@@ -1445,14 +1445,14 @@ BOOL CGObjPC_COSManager::CanMoveBy(const Vector3* pStep, BYTE* pbyReason)
     {
         GOBJ_PLACE cosPlace = GObj_PlaceOf(it->second);
         Vector3 vNow;
-        CRegion::GetOffsetChecked(&vNow, &cosPlace.pos, &ownerPlace.pos, &ownerPlace.wRegionID,
+        RegionID::GetOffsetChecked(&vNow, &cosPlace.pos, &ownerPlace.pos, &ownerPlace.wRegionID,
                                 &cosPlace.wRegionID);
         GOBJ_PLACE newPlace = GObj_PlaceOf(m_pOwner);
         newPlace.x = pStep->x + newPlace.x;
         newPlace.y = pStep->y + newPlace.y;
         newPlace.z = pStep->z + newPlace.z;
         Vector3 vNew;
-        CRegion::GetOffsetChecked(&vNew, &cosPlace.pos, &newPlace.pos, &newPlace.wRegionID,
+        RegionID::GetOffsetChecked(&vNew, &cosPlace.pos, &newPlace.pos, &newPlace.wRegionID,
                                 &cosPlace.wRegionID);
         float fNow = Offset_LengthXZ(&vNow);
         if (MONSTER_MOVE_LIMIT < fNow && fNow < Offset_LengthXZ(&vNew))

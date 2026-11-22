@@ -147,6 +147,13 @@ public:
     CDBRecordList                   m_lstAvatar;        // +28 at most 5 items (table 4)
     CDateTime                       m_DeleteTime;       // +34 m_time -1 when not deleted
     BindingOptionMap                m_mapBindingOption; // +5C table 0x33, by item ID64
+
+public:
+    // Former free functions (R4b2, CCharacter placeholders): the address of each body,
+    // "rewrite helper" where the original has no function of its own.
+    // CCharacter::GetTrainingCampID (0x42c270, CUser::SelectCharacter): the training camp of the
+    // character's CharID, 0 without one.
+    DWORD GetTrainingCampID();                              // rewrite helper
 };
 
 C_ASSERT(FIELD_OFFSET(CCharacter, m_vecItem) == 0x08);
@@ -157,9 +164,6 @@ C_ASSERT(FIELD_OFFSET(CCharacter, m_DeleteTime) == 0x34);
 C_ASSERT(FIELD_OFFSET(CCharacter, m_mapBindingOption) == 0x5C);
 C_ASSERT(sizeof(CCharacter) == 0x68);
 
-// CCharacter_GetTrainingCampID (0x42c270, CUser::SelectCharacter): the training camp of the
-// character's CharID, 0 without one.
-DWORD CCharacter_GetTrainingCampID(CCharacter* pChar);
 // CCharacter_DBAddNewChar (0x429c80): the new character row of the user's create data; its
 // CharID, 0 or less on failure.
 int CCharacter_DBAddNewChar(CUser* pUser);
@@ -302,6 +306,11 @@ public:
     // ShardMgr8A894C_CheckByte141 (0x42ab90): the GM level check of the user's byte +141 on the GM
     // level manager (g_pGMLevelManager, asserted).
     BOOL HasGMLevelForIP();                                 // 0x42AB90
+
+public:
+    // Former free functions (R4b2, CUser placeholders): the address of each body,
+    // "rewrite helper" where the original has no function of its own.
+    DWORD GetGameWorldID() const;                           // rewrite helper
 };
 
 C_ASSERT(FIELD_OFFSET(CUser, m_PartyMember) == 0x08);
@@ -316,7 +325,7 @@ C_ASSERT(FIELD_OFFSET(CUser, m_strMatchName) == 0x254);
 C_ASSERT(sizeof(CUser) == 0x270);
 
 // The world and layer of the user as one DWORD (+0x1F4).
-inline DWORD User_GetGameWorldID(const CUser* pUser)
+inline DWORD CUser::GetGameWorldID() const
 {
-    return MAKELONG(pUser->m_GameWorld.m_wWorldID, pUser->m_GameWorld.m_wLayerID);
+    return MAKELONG(m_GameWorld.m_wWorldID, m_GameWorld.m_wLayerID);
 }

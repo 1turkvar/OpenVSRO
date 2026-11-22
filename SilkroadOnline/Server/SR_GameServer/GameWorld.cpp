@@ -14,7 +14,7 @@
 #include "SR_GameServer/GameExtern.h"          // g_wGameServerIndex
 #include "SR_GameServer/GameServerExtern.h"    // GetSingleton_CMap
 #include "SR_GameServer/GameWorld.h"
-#include "SR_GameServer/GameWorldExtern.h"     // g_pRegionManager, GObj_Place
+#include "SR_GameServer/GameWorldExtern.h"     // g_pRegionManager, CGObj::GetPlace
 #include "SR_GameServer/GItem.h"               // CMap::FitPlace
 #include "SR_GameServer/GObj.h"
 #include "SR_GameServer/WorldLayerObjContainer.h"
@@ -22,9 +22,10 @@
 #include "SR_GameServer/GObjPC.h"             // m_WorldContext
 #include "NavMesh_new/RegionManagerBody.h"
 #include "SR_GameServer/EventArg.h"
+#include "SR_GameServer/BoxOffice.h"
 
-BOOL Wicket_IsOnThisServer(CWicket* pWicket)
+// sub_5ECFB0
+BOOL CWicket::IsOnThisServer() const
 {
-    const BYTE* pObj = *(const BYTE**)((const BYTE*)pWicket + 8);
-    return pObj && *(const WORD*)(pObj + 8) == g_wGameServerIndex;
+    return m_pTarget && m_pTarget->wServerIndex == g_wGameServerIndex;
 }

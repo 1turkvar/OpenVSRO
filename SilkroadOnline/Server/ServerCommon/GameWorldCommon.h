@@ -3,6 +3,7 @@
 #include <windows.h>
 
 #include "EngineCommon/EngineMath.h"             // Vector3
+#include "NavMesh_new/RegionID.h"                // NavPlace
 
 #include <vector>
 
@@ -67,23 +68,33 @@ public:
 public:
     WORD    m_wWorldID;         // +04
     WORD    m_wLayerID;         // +06
-    DWORD   m_dw08;             // +08
-    DWORD   m_dw0C;             // +0C
-    WORD    m_wRegionID;        // +10
-    WORD    m_w12;              // +12
+    // +08 .. +1F: the navigation place of the object (NavPlace; SR_GameServer reads it as the
+    // GOBJ_PLACE +0x7C of CGObj). The named fields and m_Place name the same memory.
     union
     {
-        Vector3 m_vPos;         // +14 (m_fX, m_fY, m_fZ name the same memory)
         struct
         {
-            float   m_fX;       // +14
-            float   m_fY;       // +18
-            float   m_fZ;       // +1C
+            DWORD   m_dw08;             // +08
+            DWORD   m_dw0C;             // +0C
+            WORD    m_wRegionID;        // +10
+            WORD    m_w12;              // +12
+            union
+            {
+                Vector3 m_vPos;         // +14 (m_fX, m_fY, m_fZ name the same memory)
+                struct
+                {
+                    float   m_fX;       // +14
+                    float   m_fY;       // +18
+                    float   m_fZ;       // +1C
+                };
+            };
         };
+        NavPlace    m_Place;            // +08
     };
     DWORD   m_dwCreateTime;     // +20 packed create time of the layer
 };
 
 C_ASSERT(FIELD_OFFSET(GameWorldContext, m_wRegionID) == 0x10);
+C_ASSERT(FIELD_OFFSET(GameWorldContext, m_Place) == 0x08);
 C_ASSERT(FIELD_OFFSET(GameWorldContext, m_dwCreateTime) == 0x20);
 C_ASSERT(sizeof(GameWorldContext) == 0x24);

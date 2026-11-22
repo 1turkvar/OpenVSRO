@@ -12,26 +12,6 @@
 #include "ServerCommon/ReferenceData.h"
 #include "SR_GameServer/MapFind.h"
 
-namespace
-{
-
-template <class T>
-inline T& BasicQuest_Member(CBasicQuest* pQuest, DWORD dwOffset)
-{
-    return *(T*)((BYTE*)pQuest + dwOffset);
-}
-
-inline void* BasicQuest_Slot(CBasicQuest* pQuest, int nSlot)
-{
-    return (*(void***)pQuest)[nSlot];
-}
-
-typedef int (__thiscall* PFN_SLOT_1)(CBasicQuest*, DWORD);
-
-typedef int (__thiscall* PFN_SLOT_2)(CBasicQuest*, DWORD, DWORD);
-
-}  // namespace
-
 // sub_91B900 (checked iterators: find, then the value of the node).
 CReferenceData::RefQuestRewardItemGroupMap* CReferenceData::FindQuestRewardItems(DWORD dwQuestID)
 {
@@ -42,84 +22,81 @@ CReferenceData::RefQuestRewardItemGroupMap* CReferenceData::FindQuestRewardItems
 }
 
 // Obj::SetField_0x56C (0x927A40)
-CBasicQuest* BasicQuest_Set56C(CBasicQuest* pQuest, BYTE byValue)
+CBasicQuest* CBasicQuest::Set56C(BYTE byValue)
 {
-    BasicQuest_Member<BYTE>(pQuest, 0x56C) = byValue;
-    return pQuest;
+    m_by56C = byValue;
+    return this;
 }
 
 // Obj::SetField_0x484 (0x927A50)
-CBasicQuest* BasicQuest_Set484(CBasicQuest* pQuest, DWORD dwValue)
+CBasicQuest* CBasicQuest::Set484(DWORD dwValue)
 {
-    BasicQuest_Member<DWORD>(pQuest, 0x484) = dwValue;
-    return pQuest;
+    m_dw484 = dwValue;
+    return this;
 }
 
 // Obj::GetField_0x48C (0x9286D0)
-DWORD BasicQuest_Get48C(CBasicQuest* pQuest)
+DWORD CBasicQuest::Get48C() const
 {
-    return BasicQuest_Member<DWORD>(pQuest, 0x48C);
+    return m_dw48C;
 }
 
 // sub_9286E0
-void BasicQuest_Sub9286E0(DWORD dwValue, CBasicQuest* pQuest)
+void CBasicQuest::Sub9286E0(DWORD dwValue)
 {
-    ((PFN_SLOT_1)BasicQuest_Slot(pQuest, 57))(pQuest, dwValue);
-    std::map<BYTE, DWORD>& values = BasicQuest_Member<std::map<BYTE, DWORD> >(pQuest, 0x3FC);
-    values.insert(std::map<BYTE, DWORD>::value_type(BasicQuest_Member<BYTE>(pQuest, 0x495),
-                                                    dwValue));
+    ((PFN_SLOT_1)GetSlot(57))(this, dwValue);
+    m_mapValue.insert(std::map<BYTE, DWORD>::value_type(m_by495, dwValue));
 }
 
 // sub_928720
-int BasicQuest_CallSlot93(CBasicQuest* pQuest, DWORD dwValue)
+int CBasicQuest::CallSlot93(DWORD dwValue)
 {
-    return ((PFN_SLOT_2)BasicQuest_Slot(pQuest, 93))(pQuest, dwValue, 1);
+    return ((PFN_SLOT_2)GetSlot(93))(this, dwValue, 1);
 }
 
 // sub_928730
-BASIC_QUEST_570* BasicQuest_Get570(BASIC_QUEST_570* pOut, CBasicQuest* pQuest)
+BASIC_QUEST_570* CBasicQuest::Get570(BASIC_QUEST_570* pOut)
 {
-    *pOut = BasicQuest_Member<BASIC_QUEST_570>(pQuest, 0x570);
+    *pOut = m_570;
     return pOut;
 }
 
 // sub_928740
-CBasicQuest* BasicQuest_Set570(CBasicQuest* pQuest, WORD wValue)
+CBasicQuest* CBasicQuest::Set570(WORD wValue)
 {
-    BASIC_QUEST_570& value = BasicQuest_Member<BASIC_QUEST_570>(pQuest, 0x570);
-    value.wValue = wValue;
-    value.wSet = 1;
-    return pQuest;
+    m_570.wValue = wValue;
+    m_570.wSet = 1;
+    return this;
 }
 
 // sub_928760: the arguments go to the slot in the other order.
-int BasicQuest_CallSlot70(CBasicQuest* pQuest, DWORD dwFirst, DWORD dwSecond)
+int CBasicQuest::CallSlot70(DWORD dwFirst, DWORD dwSecond)
 {
-    return ((PFN_SLOT_2)BasicQuest_Slot(pQuest, 70))(pQuest, dwSecond, dwFirst);
+    return ((PFN_SLOT_2)GetSlot(70))(this, dwSecond, dwFirst);
 }
 
 // sub_928780
-int BasicQuest_CallSlot59(CBasicQuest* pQuest, DWORD dwValue)
+int CBasicQuest::CallSlot59(DWORD dwValue)
 {
-    return ((PFN_SLOT_1)BasicQuest_Slot(pQuest, 59))(pQuest, dwValue);
+    return ((PFN_SLOT_1)GetSlot(59))(this, dwValue);
 }
 
 // sub_928790
-int BasicQuest_CallSlot63(CBasicQuest* pQuest, DWORD dwValue)
+int CBasicQuest::CallSlot63(DWORD dwValue)
 {
-    return ((PFN_SLOT_2)BasicQuest_Slot(pQuest, 63))(pQuest, dwValue, 0);
+    return ((PFN_SLOT_2)GetSlot(63))(this, dwValue, 0);
 }
 
 // Obj::GetField_0x308 (0x9287A0)
-DWORD BasicQuest_Get308(CBasicQuest* pQuest)
+DWORD CBasicQuest::Get308() const
 {
-    return BasicQuest_Member<DWORD>(pQuest, 0x308);
+    return m_dw308;
 }
 
 // Obj::GetField_0x300 (0x9287B0)
-DWORD BasicQuest_Get300(CBasicQuest* pQuest)
+DWORD CBasicQuest::Get300() const
 {
-    return BasicQuest_Member<DWORD>(pQuest, 0x300);
+    return m_dw300;
 }
 
 // sub_91B9E0. +31 stays as it is.

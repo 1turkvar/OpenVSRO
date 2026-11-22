@@ -12,7 +12,7 @@
 #include "ServerCommon/ByteStream.h"
 #include "ServerCommon/ReferenceData.h"
 #include "SR_GameServer/GObjPC.h"
-#include "SR_GameServer/Region.h"
+#include "NavMesh_new/RegionID.h"
 #include "SR_GameServer/Game.h"
 
 CChunkAllocatorST<CGSkillObject> g_SkillObjectPool(NULL, 0, 500, "CGSkillObject");
@@ -38,18 +38,18 @@ static inline double SkillArea_GetRadius(const SKILL_AREA* pArea)
     return (double)pArea->dwRadius;
 }
 
-// The distance between two objects (CRegion::GetOffset of pTarget seen from pObj).
+// The distance between two objects (RegionID::GetOffset of pTarget seen from pObj).
 float CGObj::GetDistance(CGObj* pTarget)
 {
     Vector3 vOffset;
-    CRegion::GetOffset(&vOffset, &pTarget->m_WorldContext.m_vPos, &m_WorldContext.m_vPos,
+    RegionID::GetOffset(&vOffset, &pTarget->m_WorldContext.m_vPos, &m_WorldContext.m_vPos,
                      &m_WorldContext.m_wRegionID, &pTarget->m_WorldContext.m_wRegionID);
-    return Vec3_Length(&vOffset);
+    return vOffset.Length();
 }
 
 BOOL CGObj::IsRegionNear(CGObj* pTarget)
 {
-    return CRegion::IsNear(&m_WorldContext.m_wRegionID,
+    return RegionID::IsNear(&m_WorldContext.m_wRegionID,
                          &pTarget->m_WorldContext.m_wRegionID);
 }
 

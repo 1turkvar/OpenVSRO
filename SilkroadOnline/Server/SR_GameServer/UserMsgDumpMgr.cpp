@@ -61,7 +61,7 @@ void AppendItem(CGItem* pItem, int nIndex, std::string* pstrOut)
     char szItem[0x400] = { 0 };
     if (!pItem)
         return;
-    CInstanceItem* pRecord = GItem_GetRecord(pItem);
+    CInstanceItem* pRecord = pItem->GetRecord();
     const char* pszCodeName = pRecord->m_pRefObj ? pRecord->m_pRefObj->CodeName128.c_str()
                                                  : "Unknown Obj";
     sprintf_s(szItem, 0x400, "[%d]%s (%I64d,%I64d,%d,%d) ", nIndex, pszCodeName,

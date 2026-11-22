@@ -527,7 +527,7 @@ WORD CMakeStuff::CheckTarget(CGItem* pItem)
         return MAKESTUFF_ERR_NOT_EQUIP;
     if (pItem->IsDevilSpirit() != 1)
         return 1;
-    const RefObjItem* pRef = static_cast<const RefObjItem*>(GItem_GetRecord(pItem)->m_pRefObj);
+    const RefObjItem* pRef = static_cast<const RefObjItem*>(pItem->GetRecord()->m_pRefObj);
     if (pRef && pRef->Params[1].Param == 1)
         return 1;
     return MAKESTUFF_ERR_DEVIL_SPIRIT;

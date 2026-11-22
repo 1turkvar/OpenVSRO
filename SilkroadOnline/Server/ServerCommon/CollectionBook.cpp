@@ -412,7 +412,7 @@ BOOL RefMagicOptTables::IsApplicableByName(const std::string& strName, const Ref
     RefMagicOptLevel* pLevel = MagOptEachLevel_FindByID(pGroup, 1);
     if (!pLevel)
         return FALSE;
-    return RefMagicOpt_CountApplicableParams(*pLevel, pObj);
+    return pLevel->CountApplicableParams(pObj);
 }
 
 // sub_72F410: the draw is made once; vecLevel.at() (loc_492770 throws out_of_range) cannot fail
@@ -529,7 +529,7 @@ BOOL __stdcall AddMagicOptions(const RefObjItem* pRefItem, CInstanceItem* pItem,
             --i;
             continue;
         }
-        if (!RefMagicOpt_CountApplicableParams(*pLevel, pRefItem))
+        if (!pLevel->CountApplicableParams(pRefItem))
             continue;
         if ((int)pLevel->MLevel >= 0xFFFF)
             BSAssertFail();
@@ -549,7 +549,7 @@ BOOL __stdcall AddMagicOptions(const RefObjItem* pRefItem, CInstanceItem* pItem,
         {
             dwValue = pLevel->pDesc->Random();
         }
-        InstanceItem_SetMagParam(pItem, nAdded, ((__int64)dwValue << 32) | wID);
+        pItem->SetMagParam(nAdded, ((__int64)dwValue << 32) | wID);
         ++nAdded;
         asetUsed[0].insert((int)dwIndex);
     }

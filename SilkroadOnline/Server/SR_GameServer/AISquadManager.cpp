@@ -12,10 +12,10 @@
 #include "SR_GameServer/AINavDataManager.h"
 #include "SR_GameServer/AIStateManager.h"
 #include "SR_GameServer/GameExtern.h"              // g_pGameAI
-#include "EngineCommon/EngineMath.h"                // CRegion::GetOffset, Vec3_Normalize
+#include "EngineCommon/EngineMath.h"                // RegionID::GetOffset, Vector3::Normalize
 #include "SR_GameServer/GameServerExtern.h"        // GetSingleton_CGameWorldMgr
 #include "SR_GameServer/GameWorld.h"
-#include "SR_GameServer/GameWorldExtern.h"         // GObj_Place
+#include "SR_GameServer/GameWorldExtern.h"         // CGObj::GetPlace
 #include "SR_GameServer/Game.h"
 #include "SR_GameServer/GameEventArg.h"
 
@@ -44,7 +44,7 @@ void MakeYawDirection(int nDegree, Vector3* pvOut)
     v.x = v.x - 0.0f;
     v.z = v.z - 0.0f;
     v.y = 0.0f;
-    Vec3_Normalize(&v);
+    v.Normalize();
     pvOut->x = v.x;
     pvOut->y = v.y;
     pvOut->z = v.z;

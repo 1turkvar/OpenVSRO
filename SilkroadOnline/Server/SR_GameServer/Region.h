@@ -90,36 +90,8 @@ public:
 
 public:
     // Former free functions (R4b, CRegion placeholders): the address of each body,
-    // "rewrite helper" where the original has no function of its own. The static ones
-    // take no CRegion.
-    // sub_430900 (dx in edi, dz in esi; each -1 .. 1, asserted): the neighbour index 0 .. 7 of the
-    // step (row by row from -1 / -1, the centre left out), 8 for 0 / 0.
-    static int GetNeighborIndex(int nDX, int nDZ);          // 0x430900
-    // sub_430AD0 (out in eax, pFrom in edi, pTo in esi): the X / Z offset from pFrom in
-    // *pFromRegion to pTo in *pToRegion (Y 0); REGION_FAR_DISTANCE three times when only one of
-    // them is a dungeon.
-    // 0x430AD0
-    static void GetOffsetXZ(Vector3* pOut, const Vector3* pFrom, const Vector3* pTo,
-                            const WORD* pFromRegion, const WORD* pToRegion);
-    // sub_430BA0 (out in eax, pTo in ecx, pFrom in esi): the same with the Y offset.
-    // 0x430BA0
-    static void GetOffset(Vector3* pOut, const Vector3* pTo, const Vector3* pFrom,
-                          const WORD* pFromRegion, const WORD* pToRegion);
-    // sub_430C70 (pFromRegion in ebx, pToRegion in edi, out in esi): the X / Z index difference of
-    // two field regions (pOut: two floats X, Z); REGION_FAR_DISTANCE twice when either is a dungeon.
-    // 0x430C70
-    static void GetIndexOffset(const WORD* pFromRegion, const WORD* pToRegion, float* pOut);
-    // sub_430CE0 (edi, esi): TRUE for two dungeon regions and for field regions at most one index
-    // apart on both axes; FALSE when only one is a dungeon.
-    static BOOL IsNear(const WORD* pRegion1, const WORD* pRegion2); // 0x430CE0
-    // sub_430D40 (out in eax, pTo in ecx, pFrom in esi): CRegion::GetOffset that asserts (and leaves
-    // pOut as it is) when only one of the regions is a dungeon.
-    // 0x430D40
-    static void GetOffsetChecked(Vector3* pOut, const Vector3* pTo, const Vector3* pFrom,
-                                 const WORD* pFromRegion, const WORD* pToRegion);
-    // sub_430E10 (position in ecx, region in edx): moves a field position that left its region back
-    // into 0 .. 1920 on X and Z, stepping the region indexes (dungeon regions stay as they are).
-    static void Normalize(Vector3* pPos, WORD* pRegion);    // 0x430E10
+    // "rewrite helper" where the original has no function of its own. (The region ID helpers
+    // of this pass are static members of RegionID, NavMesh_new\RegionID.h.)
     // sub_530180 (region in esi): TRUE when the DWORD +4 of the region is 0 or 1 (-1 asserted).
     BOOL IsState4ZeroOrOne() const;                         // 0x530180
     WORD GetBodyID() const;                                 // rewrite helper

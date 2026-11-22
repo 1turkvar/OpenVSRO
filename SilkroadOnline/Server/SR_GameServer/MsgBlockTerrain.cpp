@@ -9,7 +9,7 @@
 #include "Common/Framework/MassiveMsg.h"         // g_pBSNet
 #include "SR_GameServer/AgentMsg.h"
 #include "SR_GameServer/FleaMarket.h"              // CGObjPC::GetClientContext
-#include "EngineCommon/EngineMath.h"                // Vec3_Normalize
+#include "EngineCommon/EngineMath.h"                // Vector3::Normalize
 #include "SR_GameServer/GObjRelationMgr.h"
 #include "SR_GameServer/GObj.h"
 #include "SR_GameServer/GObjChar.h"                // m_pCmdSource

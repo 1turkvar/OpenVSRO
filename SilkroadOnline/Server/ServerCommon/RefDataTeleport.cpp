@@ -401,8 +401,9 @@ int CRefRow::Read(RefTeleLink& r)
 }
 
 // RefTeleport::AddLink (0x493c00): a teleport that allows pets marks its object with flag 8.
-static void RefTeleport_AddLink(RefTeleportRow& teleport, RefTeleLink* pLink)
+void RefTeleportRow::AddLink(RefTeleLink* pLink)
 {
+    RefTeleportRow& teleport = *this;
     teleport.vecLink.push_back(pLink);
     if (teleport.pAssocRefObj && teleport.CanBringCOS == 1)
         teleport.pAssocRefObj->TeleportFlags.insert(8);
@@ -420,7 +421,7 @@ static int RefData_LoadTeleLink(CReferenceData* pData, CDBRecord* pRecord)
         // BUG(SM-050): an unknown owner teleport only asserts; the link is then added to NULL.
         if (!pTeleport)
             BSAssertFail();
-        RefTeleport_AddLink(*pTeleport, pLink);
+        pTeleport->AddLink(pLink);
     }
     return 1;
 }

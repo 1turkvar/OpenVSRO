@@ -189,6 +189,12 @@ struct RefObjItemLinkTables
     DataStreamMap    mapA;                       // +0
     DataStreamMap    mapP;                       // +C
     DataStreamMap    mapAll;                     // +18
+
+    // Former free functions (R4b2, RefObjItemLinkTables placeholders): the address of each body,
+    // "rewrite helper" where the original has no function of its own.
+    // RefObjItem_ParseDataStreams (0x655fa0): the "[TAG:...],[TAG:...]" parameter of a 3/3/13/14
+    // or 3/3/13/15 item into the link tables (tags UIU1 USU1 PSU1 UIL1 USL1 UQL1 BFI1 BCS1).
+    void ParseDataStreams(const std::string& strDesc);      // 0x655FA0
 };
 
 C_ASSERT(sizeof(RefObjItemLinkTables) == 0x24);
@@ -264,6 +270,29 @@ public:
     std::set<BYTE>   m_setSlot;                  // +530  FixedTermCosItem: 1, Params[1] values, 0xFF
     BYTE             MaxMagicOptCount;           // +53C
     BYTE             ChildItemCount;             // +53D
+
+public:
+    // Former free functions (R4b2, RefObjItem placeholders): the address of each body,
+    // "rewrite helper" where the original has no function of its own. The static ones
+    // take no RefObjItem.
+    void BindSkill(const char* pszNotSet, const char* pszUnknown); // 0x48FA80
+    // RefObjItem::RegisterSpecialItem (0x4a1210): the item ids of quest / event items go into the
+    // set.
+    // 0x4A1210
+    static void RegisterSpecialItem(const WORD& wTypeID, stdext::hash_set<int>& setID, int nID,
+                                    const std::string& strCodeName);
+    // RefObjItem::IsWithinMaxStack (0x51ac70).
+    BOOL IsWithinMaxStack(WORD wCount) const;               // 0x51AC70
+    // RefObjItem::IsValidDurabilityOrStack (0x51adc0): stack for ETC items, durability for
+    // equipment, 0 for everything else.
+    BOOL IsValidDurabilityOrStack(DWORD dwValue) const;     // 0x51ADC0
+    // RefObjItem::GetDurabilityRange (0x51ae20): accessories 1..1, TypeID 3/1/13/4 0..0, other
+    // equipment the Dur bounds (truncated); nothing for a non-equipment object.
+    void GetDurabilityRange(int& nMin, int& nMax) const;    // 0x51AE20
+    // RefObjItem::IsValidDurability (0x51aef0).
+    BOOL IsValidDurability(DWORD dwValue) const;            // 0x51AEF0
+    BOOL ReadCoolTime(const std::string& strDesc, const RefParam& param); // rewrite helper
+    void ReadFixedTermSlots();                              // rewrite helper
 };
 
 C_ASSERT(FIELD_OFFSET(RefObjItem, MaxStack) == 0x198);
@@ -276,11 +305,6 @@ C_ASSERT(FIELD_OFFSET(RefObjItem, pLinkTables) == 0x52C);
 C_ASSERT(FIELD_OFFSET(RefObjItem, MaxMagicOptCount) == 0x53C);
 C_ASSERT(sizeof(RefObjItem) == 0x540);
 
-// RefObjItem_ParseDataStreams (0x655fa0): the "[TAG:...],[TAG:...]" parameter of a 3/3/13/14
-// or 3/3/13/15 item into the link tables (tags UIU1 USU1 PSU1 UIL1 USL1 UQL1 BFI1 BCS1).
-void RefObjItem_ParseDataStreams(RefObjItemLinkTables* pTables, const std::string& strDesc);
-// RefObjItem_IsWithinMaxStack (0x51ac70).
-BOOL RefObjItem_IsWithinMaxStack(const RefObjItem* pItem, WORD wCount);
 // RefObj_IsEquipItem (0x51ac90): asserts a NULL object and returns FALSE.
 BOOL RefObj_IsEquipItem(const RefObjCommon* pObj);
 // RefObj_IsEquipOfCountry (0x4eaa20, the name of the analysis): equipment of this Rarity (+0x89,
@@ -288,18 +312,6 @@ BOOL RefObj_IsEquipItem(const RefObjCommon* pObj);
 BOOL RefObj_IsEquipOfCountry(const RefObjCommon* pObj, BYTE btRarity);
 // RefObj_IsValidSlotForItem (0x51ada0): equipment below slot 12, anything else slot 0.
 BOOL RefObj_IsValidSlotForItem(const RefObjCommon* pObj, BYTE btSlot);
-// RefObjItem_GetDurabilityRange (0x51ae20): accessories 1..1, TypeID 3/1/13/4 0..0, other
-// equipment the Dur bounds (truncated); nothing for a non-equipment object.
-void RefObjItem_GetDurabilityRange(const RefObjItem* pItem, int& nMin, int& nMax);
-// RefObjItem_IsValidDurability (0x51aef0).
-BOOL RefObjItem_IsValidDurability(const RefObjItem* pItem, DWORD dwValue);
-// RefObjItem_IsValidDurabilityOrStack (0x51adc0): stack for ETC items, durability for
-// equipment, 0 for everything else.
-BOOL RefObjItem_IsValidDurabilityOrStack(const RefObjItem* pItem, DWORD dwValue);
-// RefObjItem_RegisterSpecialItem (0x4a1210): the item ids of quest / event items go into the
-// set.
-void RefObjItem_RegisterSpecialItem(const WORD& wTypeID, stdext::hash_set<int>& setID, int nID,
-                                    const std::string& strCodeName);
 
 // ---------------------------------------------------------------------------------------------
 // RefObjChar (vftable 0x78cdd4, 0x408 bytes)
@@ -421,16 +433,8 @@ BOOL RefData_RegisterMercenaryRef(const std::string& strCodeName,
 // ---------------------------------------------------------------------------------------------
 // CRefCharGen (slot 0x37)
 
-// CRefCharGen::ReadRow (0x4a4190) / AddEntry (0x48d790) / AddItemByRace (0x48e900) /
-// AddItemToRaceList (0x48d670).
-int CRefCharGen_ReadRow(CRefCharGen& gen, CRefRow& row);
-void CRefCharGen_AddEntry(CRefCharGen& gen, int nRefObjID);
 void CRefCharGen_AddItemByRace(BYTE btGender, CRefCharGenRace& race, int nRefObjID);
 void CRefCharGen_AddItemToRaceList(CRefCharGenGender& gender, int nRefObjID);
-// CRefCharGen::IsAllowedItem (0x48d990): the item is in the table and fits race and gender.
-BOOL CRefCharGen_IsAllowedItem(CRefCharGen& gen, int nItemID, BYTE btRace, BYTE btGender);
-// CRefCharGen::ValidateNewCharacter (0x48d8d0): a player character and up to 4 start items.
-BOOL CRefCharGen_ValidateNewCharacter(CRefCharGen& gen, int nRefObjID, const int* anItemID);
 // Slot 0x37: RefData_BuildRefCharGenData (0x4cf0f0).
 int RefData_BuildRefCharGenData(CReferenceData* pData, RefTableEntry* pTable, unsigned int nSlot);
 

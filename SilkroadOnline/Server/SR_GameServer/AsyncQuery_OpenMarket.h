@@ -162,9 +162,4 @@ AQ_JOB_POOL_DECL(AQ_OpenMarket);
 // ---------------------------------------------------------------------------------------------
 // Provided by GS19 / GS20 (CGObj)
 
-// CGObj::vf225 (0x4823e0, slot 225 +0x384): clears dirty group nGroup (0 .. 63, asserted) of
-// the object's record (+0x34).
-inline void GObj_ClearRecordDirty(CGObjPC* pPC, unsigned int nGroup)
-{
-    GObj_Cast(pPC)->ClearDirty(nGroup);
-}
+// CGObjPC::ClearRecordDirty (CGObj::vf225 0x4823e0): GObjPC.h.

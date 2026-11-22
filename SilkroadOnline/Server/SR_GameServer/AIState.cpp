@@ -8,16 +8,16 @@
 #include "ServerFramework/ServerDataExtern.h"   // LogPrintf
 #include "SR_GameServer/AITactics.h"
 #include "SR_GameServer/GameAI.h"                  // AI_GetDistance
-#include "EngineCommon/EngineMath.h"                // CRegion::GetOffsetXZ, CRegion::IsNear
+#include "EngineCommon/EngineMath.h"                // RegionID::GetOffsetXZ, RegionID::IsNear
 #include "SR_GameServer/GameServerExtern.h"        // CGame::FindObjectByID
-#include "SR_GameServer/GameWorldExtern.h"         // GObj_Place
+#include "SR_GameServer/GameWorldExtern.h"         // CGObj::GetPlace
 #include "SR_GameServer/GCharAutoCommandActor.h"   // sAutoCommand
 #include "SR_GameServer/GObjChar.h"
 #include "SR_GameServer/GObjCOS.h"
 
 #include <stdlib.h>
 #include "SR_GameServer/GItem.h"
-#include "SR_GameServer/Region.h"
+#include "NavMesh_new/RegionID.h"
 #include "SR_GameServer/Game.h"
 
 // AIState.cpp: the slots of CAIState (0x558B30 .. 0x559BB0), what every state does unless its
@@ -159,10 +159,10 @@ int CAIState::OnCSNM04(DWORD dwParam1, DWORD dwParam2)
 int CAIState::OnCSNM08(DWORD dwParam1, DWORD dwParam2)
 {
     AI::CTactics* pTactics = m_pTactics;
-    GOBJ_PLACE ownerPlace = GObj_Place(pTactics->m_pOwner);
+    GOBJ_PLACE ownerPlace = pTactics->m_pOwner->GetPlace();
     GOBJ_PLACE lastPlace = pTactics->m_Place19C;
     Vector3 vOffset;
-    CRegion::GetOffsetXZ(&vOffset, &lastPlace.pos, &ownerPlace.pos, &lastPlace.wRegionID,
+    RegionID::GetOffsetXZ(&vOffset, &lastPlace.pos, &ownerPlace.pos, &lastPlace.wRegionID,
                        &ownerPlace.wRegionID);
     float fSquare = vOffset.y * vOffset.y + vOffset.x * vOffset.x
                   + vOffset.z * vOffset.z;
@@ -314,7 +314,7 @@ int CAIState::OnCSNM22(DWORD dwParam1, DWORD dwParam2)
 {
     AI::CTactics* pTactics = m_pTactics;
     const GOBJ_PLACE* pPlace = (const GOBJ_PLACE*)dwParam1;
-    if (!CRegion::IsNear(&GObj_Place(pTactics->m_pOwner).wRegionID, &pPlace->wRegionID))
+    if (!RegionID::IsNear(&pTactics->m_pOwner->GetPlace().wRegionID, &pPlace->wRegionID))
         return 0;
     pTactics->m_Place16C = *pPlace;
     m_pTactics->ChangeState(AI_STATE_MOVING, 0, 0);
@@ -499,7 +499,7 @@ int CAIState::OnAIEvent40(DWORD dwParam1, DWORD dwParam2)
     {
         CGObjChar* pLeader = CGame::FindObjectByID(m_pTactics->m_dw14C);
         if (pLeader)
-            m_pTactics->SendWarpCmd(GObj_Place(pLeader));
+            m_pTactics->SendWarpCmd(pLeader->GetPlace());
     }
     else
     {

@@ -9,9 +9,9 @@
 #include "ServerCommon/ReferenceData.h"         // RefTacticsRow
 #include "SR_GameServer/AITactics.h"
 #include "SR_GameServer/GameAI.h"                  // AI_GetDistance
-#include "EngineCommon/EngineMath.h"                // CRegion::GetOffsetChecked, Vec3_Normalize
+#include "EngineCommon/EngineMath.h"                // RegionID::GetOffsetChecked, Vector3::Normalize
 #include "SR_GameServer/GameServerExtern.h"        // CGame::FindObjectByID
-#include "SR_GameServer/GameWorldExtern.h"         // GObj_Place
+#include "SR_GameServer/GameWorldExtern.h"         // CGObj::GetPlace
 #include "SR_GameServer/GItem.h"
 #include "SR_GameServer/GObjChar.h"
 #include "SR_GameServer/GObjCOS.h"
@@ -67,7 +67,7 @@ int CAIState_IDLE::Enter(DWORD dwParam1, DWORD dwParam2)
     m_dwDuration = AI_GetRandomDelay(GetStateID());
     m_pTactics->SetTarget(0, 0);
     CGObjChar* pOwner = m_pTactics->m_pOwner;
-    if (0.0f < pOwner->m_fRunSpeed && !m_pTactics->IsInHomeRadius(&GObj_Place(pOwner)))
+    if (0.0f < pOwner->m_fRunSpeed && !m_pTactics->IsInHomeRadius(&pOwner->GetPlace()))
         OnAIEvent(38, 0, 0);
     return 0;
 }
@@ -146,7 +146,7 @@ int CAIState_WANDER::Update()
         if ((AI_Act(m_pTactics, 8, 0, (DWORD)(DWORD_PTR)&byValue) != 2
              || OnAIEvent(43, byValue, 0) != 2)
             && 0.0f < m_pTactics->m_pOwner->m_fRunSpeed
-            && !m_pTactics->IsInHomeRadius(&GObj_Place(m_pTactics->m_pOwner)))
+            && !m_pTactics->IsInHomeRadius(&m_pTactics->m_pOwner->GetPlace()))
         {
             OnAIEvent(38, 0, 0);
         }
@@ -218,7 +218,7 @@ int CAIState_BATTLE::Update()
     {
         if (m_pTactics->m_pRef->b79 == 2)
         {
-            m_pTactics->SendWarpCmd(GObj_Place(pTarget));
+            m_pTactics->SendWarpCmd(pTarget->GetPlace());
             return 0;
         }
         int nResult = AI_Act(m_pTactics, 11, (DWORD)(DWORD_PTR)pTarget, 0);
@@ -292,7 +292,7 @@ int CAIState_BATTLE::OnAIEvent40(DWORD dwParam1, DWORD dwParam2)
     {
         CGObjChar* pTarget = CGame::FindObjectByID(pTactics->m_aTarget[0].dwID);
         if (pTarget)
-            m_pTactics->SendWarpCmd(GObj_Place(pTarget));
+            m_pTactics->SendWarpCmd(pTarget->GetPlace());
     }
     return 2;
 }

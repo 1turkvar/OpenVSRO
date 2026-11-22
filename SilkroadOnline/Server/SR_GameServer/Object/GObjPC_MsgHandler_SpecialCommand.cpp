@@ -136,7 +136,7 @@ void RelayGMCommandByName(CGObjPC* pPC, WORD wCommand, const std::string& strNam
 // The player is moved to his own place again (after the quest statements of 27 .. 30).
 void MoveToOwnPlace(CGObjPC* pPC)
 {
-    GOBJ_PLACE place = GObj_Place(pPC);
+    GOBJ_PLACE place = pPC->GetPlace();
     GOBJ_POSITION pos;
     pPC->MoveTo((DWORD*)pPC->GetWorldID(&pos), place.wRegionID, place.x, place.y, place.z, 2);
 }
@@ -220,7 +220,7 @@ void GMSummonMonster(CMsg* pMsg, CGObjPC* pPC, CMsg* pAck, WORD wCommand, char* 
     }
     DWORD dwAI = PickUniqueAI(pRefObj);
     AdjustSpawnFlags(&byFlags, pRefObj);
-    GOBJ_PLACE place = GObj_Place(pPC);
+    GOBJ_PLACE place = pPC->GetPlace();
     CGObjChar* pMob = NULL;
     for (int i = 0; i < (int)byCount; ++i)
     {
@@ -394,9 +394,9 @@ BOOL GMMoveToNPC(CMsg* pMsg, CMsg* pAck, CGObjPC* pPC, WORD wCommand, BOOL* pbAn
         WriteResult(pAck, 2, wCommand);
         return TRUE;
     }
-    float x = GObj_Place(pPC).x;
-    float y = GObj_Place(pPC).y;
-    float z = GObj_Place(pPC).z;
+    float x = pPC->GetPlace().x;
+    float y = pPC->GetPlace().y;
+    float z = pPC->GetPlace().z;
     const BYTE* pRefObj;
     {
         std::string strKey(strCodeName.c_str());
@@ -421,7 +421,7 @@ BOOL GMMoveToNPC(CMsg* pMsg, CMsg* pAck, CGObjPC* pPC, WORD wCommand, BOOL* pbAn
             *pbAnswer = FALSE;
             return TRUE;
         }
-        GOBJ_PLACE place = GObj_Place(pNPC);
+        GOBJ_PLACE place = pNPC->GetPlace();
         x = place.x;
         y = place.y;
         z = place.z;
@@ -588,7 +588,7 @@ void CGObjPC::OnGMCommandReq(CMsg* pMsg)
                 g_pBSNet->ReleaseMsg(pAck);
                 return;
             }
-            GOBJ_PLACE place = GObj_Place(pTarget);
+            GOBJ_PLACE place = pTarget->GetPlace();
             const char* pszRegion = pRegionName->c_str();
             char szText[GM_LOG_SIZE];
             if (GMFormat(szText, GM_LOG_SIZE, "Pos of %s: %s (%.2f, %.2f, %.2f)",
@@ -710,7 +710,7 @@ void CGObjPC::OnGMCommandReq(CMsg* pMsg)
         CGObjPC* pTarget = GetSingleton_CGame()->FindPCByName(strName.c_str());
         if (pTarget)
         {
-            GOBJ_PLACE place = GObj_Place(pTarget);
+            GOBJ_PLACE place = pTarget->GetPlace();
             GOBJ_POSITION pos;
             if (MoveTo((DWORD*)pTarget->GetWorldID(&pos), place.wRegionID, place.x,
                             place.y, place.z, 2) == 1)
@@ -811,7 +811,7 @@ void CGObjPC::OnGMCommandReq(CMsg* pMsg)
         *pMsg >> strName;
         if (strName.size() && (WORD)strName.size() < 0x14)
         {
-            GOBJ_PLACE place = GObj_Place(this);
+            GOBJ_PLACE place = GetPlace();
             DWORD dwWorldLayer = MAKELONG(1, 1);
             if (pMsg->m_wWritePos - pMsg->m_wReadPos)
             {
@@ -855,8 +855,8 @@ void CGObjPC::OnGMCommandReq(CMsg* pMsg)
             pRelay->WriteBytes(&dwJID, 4);
             pRelay->WriteBytes(&wCommand, 2);
             pRelay->WriteBytes(&dwGuildID, 4);
-            pRelay->WriteBytes(&GObj_Place(this).wRegionID, 2);
-            pRelay->WriteBytes(&GObj_Place(this).x, 0x0C);
+            pRelay->WriteBytes(&GetPlace().wRegionID, 2);
+            pRelay->WriteBytes(&GetPlace().x, 0x0C);
             CMainProcess::SendToShardManager(pRelay);
             if (GMFormat(szLog, GM_LOG_SIZE, "Recall Guild: %s", strName.c_str()))
                 BSAssertFail();

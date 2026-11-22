@@ -153,7 +153,7 @@ WORD CBless_AvatarItemWithNPC::BlessItem(DWORD* /*pdwFlags*/)
     CGItem* pItem = m_pItem;
     if (!pItem)
         return BLESS_AVATAR_ERR_NO_ITEM;
-    BYTE byMagParamNum = GItem_GetRecord(pItem)->MagParamNum;
+    BYTE byMagParamNum = pItem->GetRecord()->MagParamNum;
     if (byMagParamNum > 12)
     {
         LogPrintf(0x2000001, "Item's MagParamNum(%d) is out of range", byMagParamNum);
@@ -176,7 +176,7 @@ WORD CBless_AvatarItemWithNPC::BlessItem(DWORD* /*pdwFlags*/)
     }
     int nDegree = pItem->GetDegree();
     if (!GameRef_GetMagicOpt().IsApplicableByName(strName,
-                                                  GItem_GetRecord(pItem)->m_pRefObj))
+                                                  pItem->GetRecord()->m_pRefObj))
     {
         return BLESS_AVATAR_ERR_NO_OPTION;
     }

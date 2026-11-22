@@ -22,9 +22,6 @@ struct GOBJ_MOVE_INFO
 
 C_ASSERT(sizeof(GOBJ_MOVE_INFO) == 0x18);
 
-// sub_48C930 (out in edi, position in esi; sub_58E5F0): the position as whole units (truncated).
-void Vec3_ToInt(Vector3i* pOut, const Vector3* pPos);
-
 // ---------------------------------------------------------------------------------------------
 // CGObjMover (vftable 0xAE87C4, 0x10 bytes): the base of the movers. Slots 3 .. 10 are pure.
 

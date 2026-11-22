@@ -173,9 +173,9 @@ bool AQ_ExecRentInfo(const std::string& strQuery, const char* pszFunction, int n
 // sub_4B87F0 (CGStorage::CountEmptySlot; 13, -1 pushed): CGStorage::CountEmptySlot, GStorageOP.h.
 
 // +0x18 of a storage (asserted 0 for operation 4 of a move).
-inline DWORD GStorage_GetTypeDword(CGStorage* pStorage)
+inline DWORD CGStorage::GetTypeDword()
 {
-    return (DWORD)pStorage->m_nType;
+    return (DWORD)m_nType;
 }
 
 // sub_4FC0C0 (the pet of a player with the object ID): CGObjPC_COSManager::FindCOS.
@@ -190,67 +190,6 @@ inline DWORD GObjChar_GetRefID(CGObjChar* pChar)
 inline int GObjChar_IsCOS(CGObjChar* pChar)
 {
     return GObj_Cast(pChar)->IsCOS();
-}
-
-// CGItem slots.
-// slot 20 (+0x50)
-inline int GItem_IsContainerItem(CGItem* pItem)
-{
-    return GObj_Cast(pItem)->IsContainerItem();
-}
-
-// slot 21 (+0x54)
-inline int GItem_IsContainerSummonerItem(CGItem* pItem)
-{
-    return GObj_Cast(pItem)->IsContainerSummonerItem();
-}
-
-// slot 22 (+0x58) specialty
-inline int GItem_IsSpecialty(CGItem* pItem)
-{
-    return GObj_Cast(pItem)->IsSpecialty();
-}
-
-// slot 31 (+0x7C)
-inline int GItem_IsGold(CGItem* pItem)
-{
-    return GObj_Cast(pItem)->IsGold();
-}
-
-// slot 33 (+0x84) equipment
-inline int GItem_IsEquip(CGItem* pItem)
-{
-    return GObj_Cast(pItem)->IsEquip();
-}
-
-// slot 46 (+0xB8)
-inline int GItem_IsQuest_n_EventItem(CGItem* pItem)
-{
-    return GObj_Cast(pItem)->IsQuest_n_EventItem();
-}
-
-// slot 47 (+0xBC)
-inline int GItem_IsCashItem(CGItem* pItem)
-{
-    return GObj_Cast(pItem)->IsCashItem();
-}
-
-// slot 223 (+0x37C)
-inline void GItem_SetID64(CGItem* pItem, __int64 nID64)
-{
-    GObj_Cast(pItem)->SetID64(nID64);
-}
-
-// slot 259 (+0x40C)
-inline int GItem_IsGoldType1(CGItem* pItem)
-{
-    return GObj_Cast(pItem)->IsGoldType1();
-}
-
-// slot 274 (+0x448) magic
-inline int GItem_IsTypeID_3_3_14_2(CGItem* pItem)
-{
-    return GObj_Cast(pItem)->IsTypeID_3_3_14_2();
 }
 
 BOOL GItem_SetRentItemID(CGItem* pItem, __int64 nID64);     // slot 325 (+0x514)

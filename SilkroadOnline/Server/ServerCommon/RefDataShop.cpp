@@ -121,9 +121,9 @@ void RefShopTab::AssignGoods(RefShopGoods* pGoods)
 }
 
 // RefShopTabGroup::AddShopTab (0x5165b0).
-static void RefShopTabGroup_AddShopTab(RefShopTabGroup* pTabGroup, RefShopTab* pRefShopTab)
+void RefShopTabGroup::AddShopTab(RefShopTab* pRefShopTab)
 {
-    std::vector<RefShopTab*>& vecTabs = pTabGroup->m_vecRefShopTabs;
+    std::vector<RefShopTab*>& vecTabs = m_vecRefShopTabs;
     if (std::find(vecTabs.begin(), vecTabs.end(), pRefShopTab) != vecTabs.end() &&
         !BSAssertDialog(1574, s_szReferenceDataH,
                         "m_vecRefShopTabs.end() == std::find(m_vecRefShopTabs.begin(), "
@@ -133,13 +133,13 @@ static void RefShopTabGroup_AddShopTab(RefShopTabGroup* pTabGroup, RefShopTab* p
 }
 
 // RefShop::AddTabGroups (0x495be0): the tabs of the tab group are appended to the shop.
-static void RefShop_AddTabGroup(RefShopTabGroup* pTabGroup, RefShop* pShop)
+void RefShop::AddTabGroup(RefShopTabGroup* pTabGroup)
 {
     if (!pTabGroup)
         BSAssertFail();
     for (std::vector<RefShopTab*>::iterator it = pTabGroup->m_vecRefShopTabs.begin();
          it != pTabGroup->m_vecRefShopTabs.end(); ++it)
-        pShop->m_vecRefShopTabs.push_back(*it);
+        m_vecRefShopTabs.push_back(*it);
 }
 
 void RefPackageItem::AddScrapItem(RefScrapOfPackageItem* pScrapItem)
@@ -386,25 +386,25 @@ static typename TMap::mapped_type RefShop_FindValue(TMap& map, typename TMap::ke
 
 // RefShopData_ReadCondition4 (0x493c80).
 template <class T>
-static void RefShop_ReadCondition4(CRefRow& row, T& r)
+void CRefRow::ReadCondition4(T& r)
 {
-    row >> r.b00 >> r.dw04;
+    *this >> r.b00 >> r.dw04;
     for (int i = 0; i < 4; ++i)
-        row >> r.aParam[i].Param >> r.aParam[i].Desc;
+        *this >> r.aParam[i].Param >> r.aParam[i].Desc;
 }
 
 // The four Param / ParamDesc pairs at the end of most rows.
-static void RefShop_ReadParams(CRefRow& row, RefParam* pParam)
+void CRefRow::ReadParams(RefParam* pParam)
 {
     for (int i = 0; i < 4; ++i)
-        row >> pParam[i].Param >> pParam[i].Desc;
+        *this >> pParam[i].Param >> pParam[i].Desc;
 }
 
 // RefShopData_ReadItemTID (0x493d20).
-static void RefShop_ReadItemTID(CRefRow& row, RefShopItemTID& r)
+void CRefRow::ReadItemTID(RefShopItemTID& r)
 {
     BYTE btCash, btType1, btType2, btType3, btType4;
-    row >> btCash >> btType1 >> btType2 >> btType3 >> btType4 >> r.ItemCodeName;
+    *this >> btCash >> btType1 >> btType2 >> btType3 >> btType4 >> r.ItemCodeName;
     if (btCash >= 2 &&
         !BSAssertDialog(2466, s_szReferenceDataCpp, "btCash < MAX_CASHITEM_TID_COUNT"))
         DebugBreak();
@@ -440,14 +440,13 @@ static void RefShop_ReadItemTID(CRefRow& row, RefShopItemTID& r)
 // package item: FALSE for a row out of service or of an unknown shop / package item (the rest
 // of the row is not read then). "xxx" links to nothing (ID 0).
 template <class T, T* (*pfnFind)(CReferenceData*, const std::string&, int)>
-static BOOL RefShop_ReadLink(CRefRow& row, BYTE& btService, DWORD& dwCountry, DWORD& dwLinkID,
-                             const char* pszFormat)
+BOOL CRefRow::ReadLink(BYTE& btService, DWORD& dwCountry, DWORD& dwLinkID, const char* pszFormat)
 {
-    row >> btService;
+    *this >> btService;
     if (!btService)
         return FALSE;
     std::string strCodeName;
-    row >> dwCountry >> strCodeName;
+    *this >> dwCountry >> strCodeName;
     if (strCodeName == s_szNone)
     {
         dwLinkID = 0;
@@ -466,45 +465,45 @@ static BOOL RefShop_ReadLink(CRefRow& row, BYTE& btService, DWORD& dwCountry, DW
 // RefTreatItemOfShop::Read (0x493f90): the shop ID.
 DWORD CRefRow::Read(RefTreatItemOfShop& r)
 {
-    if (!RefShop_ReadLink<RefShop, RefData_FindShop>(
-            *this, r.Service, r.Country, r.RefShopID,
+    if (!ReadLink<RefShop, RefData_FindShop>(
+            r.Service, r.Country, r.RefShopID,
             "can't find %s from RefShop. check _RefTreatItemOfShop"))
         return 0;
-    RefShop_ReadItemTID(*this, r.Item);
-    RefShop_ReadCondition4(*this, r);
+    ReadItemTID(r.Item);
+    ReadCondition4(r);
     return r.RefShopID;
 }
 
 // RefAccessPermissionOfShop::Read (0x494160): the shop ID.
 DWORD CRefRow::ReadAccessPermission(RefAccessPermissionOfShop& r)
 {
-    if (!RefShop_ReadLink<RefShop, RefData_FindShop>(
-            *this, r.Service, r.Country, r.LinkID,
+    if (!ReadLink<RefShop, RefData_FindShop>(
+            r.Service, r.Country, r.LinkID,
             "can't find %s from RefShop. check _RefAccessPermissionOfShop"))
         return 0;
-    RefShop_ReadCondition4(*this, r);
+    ReadCondition4(r);
     return r.LinkID;
 }
 
 // RefRewardPolicyToSellPackageItem::Read (0x494320): the package item ID.
 DWORD CRefRow::ReadRewardPolicyToSell(RefRewardPolicyToSellPackageItem& r)
 {
-    if (!RefShop_ReadLink<RefPackageItem, RefData_FindPackageItem>(
-            *this, r.Service, r.Country, r.LinkID,
+    if (!ReadLink<RefPackageItem, RefData_FindPackageItem>(
+            r.Service, r.Country, r.LinkID,
             "can't find %s from _RefPackageItem. check _RefRewardPolicyToSellPackageItem"))
         return 0;
-    RefShop_ReadCondition4(*this, r);
+    ReadCondition4(r);
     return r.LinkID;
 }
 
 // RefConditionToSellPackageItem::Read (0x494570): the package item ID.
 DWORD CRefRow::ReadConditionToSell(RefConditionToSellPackageItem& r)
 {
-    if (!RefShop_ReadLink<RefPackageItem, RefData_FindPackageItem>(
-            *this, r.Service, r.Country, r.LinkID,
+    if (!ReadLink<RefPackageItem, RefData_FindPackageItem>(
+            r.Service, r.Country, r.LinkID,
             "can't find %s from _RefPackageItem. check _RefConditionToSellPackageItem"))
         return 0;
-    RefShop_ReadCondition4(*this, r);
+    ReadCondition4(r);
     return r.LinkID;
 }
 
@@ -515,8 +514,8 @@ unsigned __int64 CRefRow::Read(RefScrapItemRule& r)
     if (!r.Service)
         return 0;
     *this >> r.Country;
-    RefShop_ReadItemTID(*this, r.Item);
-    RefShop_ReadCondition4(*this, r);
+    ReadItemTID(r.Item);
+    ReadCondition4(r);
     return ((unsigned __int64)r.b00 << 32) | r.dw04;
 }
 
@@ -549,7 +548,7 @@ DWORD CRefRow::Read(RefPricePolicyOfItem& r)
         return 0;
     }
     r.RefPackageItemID = pPackageItem->ID;
-    RefShop_ReadParams(*this, r.aParam);
+    ReadParams(r.aParam);
     return r.RefPackageItemID;
 }
 
@@ -583,13 +582,12 @@ DWORD CRefRow::Read(RefScrapOfPackageItem& r)
     r.RefItemID = (DWORD)pRefObj->ID;
     for (int i = 0; i < 12; ++i)
         *this >> r.MagParam[i];
-    RefShop_ReadParams(*this, r.aParam);
+    ReadParams(r.aParam);
     RefObjCommonRow* pRefItem = RefShop_GetReferenceData()->FindRefObj(r.RefItemID);
     r.m_pRefObjItem = pRefItem;
     if (r.Service)
     {
-        if (!RefObjItem_IsValidDurabilityOrStack(static_cast<const RefObjItem*>(pRefItem),
-                                                 r.m_dwData))
+        if (!(static_cast<const RefObjItem*>(pRefItem))->IsValidDurabilityOrStack(r.m_dwData))
         {
             BSMessageBoxPrintf("error data that is a durability or maxstack of a item. "
                                "[PackageID: %s, ItemCode: %s]",
@@ -664,7 +662,7 @@ DWORD CRefRow::Read(RefPackageItem& r)
     Skip();
     Skip();
     Skip();
-    RefShop_ReadParams(*this, r.aParam);
+    ReadParams(r.aParam);
     return r.ID;
 }
 
@@ -693,7 +691,7 @@ DWORD CRefRow::Read(RefShopGoods& r)
                            r.RefPackageItemCodeName.c_str());
         return 0;
     }
-    RefShop_ReadParams(*this, r.aParam);
+    ReadParams(r.aParam);
     r.m_pRefPackageItem = pPackageItem;
     for (std::vector<RefScrapOfPackageItem*>::iterator it =
              pPackageItem->m_vecAssignedScrapOfPackageItems.begin();
@@ -743,7 +741,7 @@ DWORD CRefRow::Read(RefShop& r)
     if (!r.Service)
         return 0;
     *this >> r.Country >> r.ID >> r.CodeName128;
-    RefShop_ReadParams(*this, r.aParam);
+    ReadParams(r.aParam);
     return r.ID;
 }
 
@@ -772,7 +770,7 @@ DWORD CRefRow::Read(RefShopGroup& r)
         }
         r.RefNPCID = (DWORD)pNPC->ID;
     }
-    RefShop_ReadParams(*this, r.aParam);
+    ReadParams(r.aParam);
     return r.ID;
 }
 
@@ -1000,7 +998,7 @@ static int RefShop_LoadShopTabAndGoods(CReferenceData* pData, CDBRecStream* pRec
             pByCodeName->find(pRow->RefTabGroupCodeName);
         if (it == pByCodeName->end())
             BSAssertFail();
-        RefShopTabGroup_AddShopTab(it->second, pRow);
+        it->second->AddShopTab(pRow);
         return 1;
     }
     if (nTable == 1)                                            // _RefShopGoods
@@ -1049,7 +1047,7 @@ static int RefShop_LoadShopTables(CReferenceData* pData, CDBRecStream* pRecord, 
                                                            mapping.RefTabGroupID);
             if (!pTabGroup)
                 BSAssertFail();
-            RefShop_AddTabGroup(pTabGroup, pShop);
+            pShop->AddTabGroup(pTabGroup);
             return 1;
         }
     case 2:                                                     // _RefAccessPermissionOfShop

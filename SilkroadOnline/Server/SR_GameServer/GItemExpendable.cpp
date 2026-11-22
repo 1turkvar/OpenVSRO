@@ -65,7 +65,7 @@
 #include "SR_GameServer/PotionRecovery.h"
 #include "SR_GameServer/GObj.h"
 #include "SR_GameServer/QuestManager.h"
-#include "SR_GameServer/Region.h"
+#include "NavMesh_new/RegionID.h"
 #include "SR_GameServer/MainProcess.h"
 
 namespace
@@ -106,7 +106,7 @@ namespace
 // The checks of the data stream items (the helpers of sub_49F590, GS24)
 
 
-// The tags of the data streams (sDataStream::m_dw04, RefObjItem_ParseDataStreams).
+// The tags of the data streams (sDataStream::m_dw04, RefObjItemLinkTables::ParseDataStreams).
 enum
 {
     DATA_STREAM_BCS1 = 0x42435331,      // BUF_CHARACTER_STATUS
@@ -234,7 +234,7 @@ BOOL CGItemExpendable::IsInRange(CGObj* pOwner, const Vector3* pPos, const WORD*
     vFrom.z = pPlace->z;
     WORD wOwnerRegion;
     Vector3 vOffset;
-    CRegion::GetOffsetXZ(&vOffset, &vFrom, pPos, pOwner->GetRegionID(&wOwnerRegion), pwRegion);
+    RegionID::GetOffsetXZ(&vOffset, &vFrom, pPos, pOwner->GetRegionID(&wOwnerRegion), pwRegion);
     float fSquare = vOffset.y * vOffset.y + vOffset.x * vOffset.x +
                     vOffset.z * vOffset.z;
     double dDistance = sqrt(fSquare);
@@ -258,7 +258,7 @@ void CGItemExpendable::ReadSiegeTarget(CMsg* pMsg, SIEGE_ITEM_TARGET* pTarget)
 // +0x7C
 const GOBJ_PLACE* CGItemExpendable::Place(CGObj* pObj)
 {
-    return (const GOBJ_PLACE*)((const BYTE*)pObj + 0x7C);
+    return &pObj->GetPlace();
 }
 
 // The first DWORD of the world position of an object (slot 5), as the world manager takes it.
@@ -2616,8 +2616,8 @@ void CGItemExpendable::UseSiegeSkillOnStruct(CMsg* pMsg, WORD* pwResult, DWORD d
     const WORD* pwTargetRegion = pTarget->GetRegionID(&wTargetRegion);
     const WORD* pwOwnerRegion = pOwner->GetRegionID(&wOwnerRegion);
     Vector3 vOffset;
-    CRegion::GetOffsetXZ(&vOffset, &vFrom, &vTo, pwOwnerRegion, pwTargetRegion);
-    float fDistance = Vec3_Length(&vOffset);
+    RegionID::GetOffsetXZ(&vOffset, &vFrom, &vTo, pwOwnerRegion, pwTargetRegion);
+    float fDistance = vOffset.Length();
     if (!((double)(int)pRef->Range >= fDistance))
     {
         *pwResult = 0x18EA;
@@ -3175,7 +3175,7 @@ WORD CGItemExpendable::UseReturnScroll(CMsg* pMsg, CGObjPC* pPC, int nParam0, in
     if (GObj_Cast(pPC)->IHaveCart())
         return 6238;
 
-    const BYTE* pTeleport = NULL;
+    const RefOptionalTeleport* pTeleport = NULL;
     BYTE byKind;
     *pMsg >> byKind;
     WORD wRegionID;
@@ -3198,14 +3198,14 @@ WORD CGItemExpendable::UseReturnScroll(CMsg* pMsg, CGObjPC* pPC, int nParam0, in
         *pMsg >> dwTeleportID;
         pTeleport = GameReferenceData_FindOptionalTeleport(GetSingleton_CGameReferenceData(),
                                                            dwTeleportID);
-        if (!pTeleport || !**(const WORD* const*)(pTeleport + 0x20))
+        if (!pTeleport || !**(const WORD* const*)&pTeleport->dwRegion)
         {
             BSAssertFail();
             return 2;
         }
-        if (!RefOptionalTeleport_IsLevelInRange(pTeleport, GObjPC_GetLevel(pPC)))
+        if (!pTeleport->IsLevelInRange(GObjPC_GetLevel(pPC)))
             return 6397;
-        wWorldID = *(const WORD*)(pTeleport + 0x2C);
+        wWorldID = pTeleport->WorldID;
         break;
     }
     default:
@@ -3445,18 +3445,19 @@ const BYTE* GameReferenceData_FindQuestByName(CGameReferenceData* pRef,
 }
 
 // sub_4A1F00
-const BYTE* GameReferenceData_FindOptionalTeleport(CGameReferenceData* pRef, DWORD dwID)
+const RefOptionalTeleport* GameReferenceData_FindOptionalTeleport(CGameReferenceData* pRef, DWORD dwID)
 {
-    return MapFindValue(RefData_Member<RefByIDMap>(pRef, 0xA8C), dwID);
+    return reinterpret_cast<const RefOptionalTeleport*>(
+        MapFindValue(RefData_Member<RefByIDMap>(pRef, 0xA8C), dwID));
 }
 
 // sub_4A1ED0
-BOOL RefOptionalTeleport_IsLevelInRange(const BYTE* pTeleport, BYTE byLevel)
+BOOL RefOptionalTeleport::IsLevelInRange(BYTE byLevel) const
 {
-    WORD wMin = *(const WORD*)(pTeleport + 0x2E);
+    WORD wMin = LevelMin;
     if (wMin)
     {
-        WORD wMax = *(const WORD*)(pTeleport + 0x30);
+        WORD wMax = LevelMax;
         if (wMax && (byLevel < wMin || byLevel > wMax))
             return FALSE;
     }

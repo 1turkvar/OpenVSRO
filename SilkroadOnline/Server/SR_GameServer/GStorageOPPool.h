@@ -80,8 +80,6 @@ class PCData;
 // The parameter / ability part
 // RemoveParamKeeperItemEntry_2 (item in eax, owner and nMode pushed)
 void RemoveParamKeeperItemEntry_2(CGItem* pItem, CGObj* pOwner, int nMode);
-// sub_4E3760 (item in eax, owner pushed)
-void GItem_4E3760(CGItem* pItem, CGObj* pOwner);
 // sub_59DEB0 (item in eax, the block +0xA30 of the player in ecx):
 // CGCharSkillBlock::RemoveItemResists.
 
@@ -96,7 +94,7 @@ void GItem_4E3760(CGItem* pItem, CGObj* pOwner);
 inline void GStorageOP_RefreshEquipParamEntry(CGStorage* pStorage, DWORD dwMode, int nSlots,
                                               bool bAvatar)
 {
-    CGObj* pOwner = GStorage_GetOwner(pStorage);
+    CGObj* pOwner = pStorage->GetOwner();
     if (!pOwner)
         return;
     std::vector<CGItem*>& vecSlots = GStorage_GetSlots(pStorage);
@@ -111,7 +109,7 @@ inline void GStorageOP_RefreshEquipParamEntry(CGStorage* pStorage, DWORD dwMode,
         if (dwMode == 1)
             RemoveParamKeeperItemEntry_2(pItem, pOwner, 0);
         if (pItem->GetRentState() == 1)
-            GItem_4E3760(pItem, pOwner);
+            pItem->4E3760(pOwner);
     }
 }
 
@@ -120,7 +118,7 @@ inline void GStorageOP_RefreshEquipParamEntry(CGStorage* pStorage, DWORD dwMode,
 // refreshed (slots 314 and 334) when one changed.
 inline void GStorageOP_UpdateRentItems(CGStorage* pStorage, int nSlots)
 {
-    CGObj* pOwner = GStorage_GetOwner(pStorage);
+    CGObj* pOwner = pStorage->GetOwner();
     BOOL bChanged = 0;
     if (!pOwner)
         return;

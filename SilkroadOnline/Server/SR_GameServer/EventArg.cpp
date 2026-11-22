@@ -14,7 +14,7 @@
 #include "SR_GameServer/GameExtern.h"          // g_wGameServerIndex
 #include "SR_GameServer/GameServerExtern.h"    // GetSingleton_CMap
 #include "SR_GameServer/GameWorld.h"
-#include "SR_GameServer/GameWorldExtern.h"     // g_pRegionManager, GObj_Place
+#include "SR_GameServer/GameWorldExtern.h"     // g_pRegionManager, CGObj::GetPlace
 #include "SR_GameServer/GItem.h"               // CMap::FitPlace
 #include "SR_GameServer/GObj.h"
 #include "SR_GameServer/WorldLayerObjContainer.h"
@@ -105,7 +105,7 @@ CGObjChar* CGameWorldLayer::CreateEventZoneObject(const RefTeleportLinkedEvent* 
     place.y = *(const float*)(pData + 0x14);
     place.z = *(const float*)(pData + 0x18);
     float fAngle = *(const float*)(pData + 0x1C);
-    if (!GObj_EnterWorld((CGObj*)pObj, dwWorldLayer, place, place, fAngle, 1))
+    if (!GObj_Cast((CGObj*)pObj)->EnterWorld(dwWorldLayer, place, place, fAngle, 1))
     {
         GetSingleton_CGame()->RemoveObject((CGObj*)pObj);
         return NULL;
@@ -264,7 +264,7 @@ void* CGameWorldMgr::SpawnMonster(GOBJ_PLACE* pPlace, DWORD dwWorldRegion, int n
         pMsg->WriteBytes(&wOpcode, 2);
         pMsg->WriteBytes(&wKind, 2);
         pMsg->WriteBytes(&dwRefObjID, 4);
-        GOBJ_PLACE placeObj = GObj_Place(pObj);                     // sub_4115D0
+        GOBJ_PLACE placeObj = pObj->GetPlace();                     // sub_4115D0
         pMsg->WriteBytes(&placeObj.wRegionID, 2);
         pMsg->WriteBytes(&placeObj.x, 4);
         pMsg->WriteBytes(&placeObj.y, 4);

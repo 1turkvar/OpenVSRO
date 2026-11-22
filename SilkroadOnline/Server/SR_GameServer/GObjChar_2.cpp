@@ -165,7 +165,7 @@ int CGObjChar::OnMoveRequest(CMsg* pMsg)
         vDir.x = m_vDir.x;
         vDir.y = m_vDir.y;
         vDir.z = m_vDir.z;
-        Vec3_Normalize(&vDest);
+        vDest.Normalize();
         float fDot = vDir.y * vDest.y + vDir.x * vDest.x + vDir.z * vDest.z;
         if (!(acos(fDot) > (double)0.78539819f))
             bySource = 0;
@@ -174,7 +174,7 @@ int CGObjChar::OnMoveRequest(CMsg* pMsg)
     if (bySource)
     {
         // The source position (x10; WORDs in a field region).
-        const GOBJ_PLACE& place = GObj_Place(this);
+        const GOBJ_PLACE& place = GetPlace();
         pAnswer->WriteBytes(&place.wRegionID, 2);
         if (place.wRegionID & 0x8000)
         {
@@ -481,7 +481,7 @@ int CGObjChar::OnChatRequest(CMsg* pMsg)
 
     case 4:
         {
-            void* pParty = *(void**)((BYTE*)this + 0x1CB8);
+            void* pParty = static_cast<CGObjPC*>(this)->m_pParty;
             if (!pParty)
             {
                 wResult = 0x200A;
@@ -496,7 +496,7 @@ int CGObjChar::OnChatRequest(CMsg* pMsg)
 
     case 5:
         {
-            CGuildCommon* pGuild = *(CGuildCommon**)((BYTE*)this + 0x1CBC);
+            CGuildCommon* pGuild = static_cast<CGObjPC*>(this)->m_pGuildMember;
             if (!pGuild)
             {
                 wResult = 0x200B;
@@ -528,7 +528,7 @@ int CGObjChar::OnChatRequest(CMsg* pMsg)
 
     case 9:
         {
-            if (!*(CFleaMarket**)((BYTE*)this + 0x1CC4))
+            if (!static_cast<CGObjPC*>(this)->m_pStall)
             {
                 wResult = 5;
                 break;
@@ -536,7 +536,7 @@ int CGObjChar::OnChatRequest(CMsg* pMsg)
             if (GetJobState() != 4)
                 strName.assign(GetNickName());
             ReadChatText(pMsg, strText);
-            (*(CFleaMarket**)((BYTE*)this + 0x1CC4))->SendChat(strName, strText);
+            (static_cast<CGObjPC*>(this)->m_pStall)->SendChat(strName, strText);
         }
         break;
 
@@ -546,7 +546,7 @@ int CGObjChar::OnChatRequest(CMsg* pMsg)
 
     case 11:
         {
-            CGuildCommon* pGuild = *(CGuildCommon**)((BYTE*)this + 0x1CBC);
+            CGuildCommon* pGuild = static_cast<CGObjPC*>(this)->m_pGuildMember;
             if (!pGuild)
             {
                 wResult = 0x200B;

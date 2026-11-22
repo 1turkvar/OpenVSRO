@@ -41,11 +41,7 @@ struct STORAGE_UPDATE;
 // CGuild slot 5 (+0x14; stream, mask pushed) / slot 8 (+0x20; message pushed).
 void Guild_WriteToStream(CGuild* pGuild, CByteStream* pStream, BYTE byMask);
 void Guild_WriteSlot8(CGuild* pGuild, CMsg* pMsg);
-// The byte +0x44 of a guild (tested above 0 by CGObjPC::vf391).
-inline BYTE Guild_GetByte44(CGuild* pGuild)
-{
-    return *((BYTE*)pGuild + 0x44);
-}
+// The byte +0x44 of a guild: CGuild::GetByte44 (Guild.h).
 // CGuildManager slot 9: CGuildMgrCommon::FindAlliance (GuildCommon.h).
 // sub_5B8EB0: CAlliance::WriteToMsg (GuildCommon.h, SR_GameServer\AssociationReputationMgr.cpp).
 // sub_5C4BA0 is CGuild::GetChestSize (Guild.h).

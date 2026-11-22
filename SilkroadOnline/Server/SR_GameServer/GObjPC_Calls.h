@@ -162,7 +162,7 @@ void GameReferenceData_RollMagicOptions(CGameReferenceData* pRef, CInstanceItem*
 // the values of a gacha capsule (ITEM_OPTION_BLOCK, GObjPCRecord.h) go into the record.
 void ItemMutation_Apply(CInstanceItem* pRecord, const ITEM_OPTION_BLOCK* pMutation);
 
-// The teleport rows of the reference data (RefTeleport_GetLinkCount, GameRefDataLookup2.h);
+// The teleport rows of the reference data (RefTeleportRow::GetLinkCount, GameRefDataLookup2.h);
 // sub_513A70 CGObjPC::CheckTeleportLink (GS42) is declared in GObjPC_Teleport.h.
 struct RefTeleportRow;
 

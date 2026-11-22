@@ -43,7 +43,7 @@
 #include "SR_GameServer/GObjPC_Calls.h"
 #include "SR_GameServer/GPackageItem.h"
 #include "SR_GameServer/GItem.h"
-#include "SR_GameServer/Region.h"
+#include "NavMesh_new/RegionID.h"
 
 // ---------------------------------------------------------------------------------------------
 // Defined elsewhere
@@ -423,7 +423,7 @@ inline SkillTargetVector& TargetsOf(BYTE* pTargetBlock)
 
 inline GOBJ_PLACE* PlaceOf(CGObj* pObj)
 {
-    return (GOBJ_PLACE*)((BYTE*)pObj + 0x7C);
+    return &pObj->GetPlace();
 }
 
 // The entry of the 14-byte list +0x4C of a target block: a region and an integer position.
@@ -694,7 +694,7 @@ int SkillAction_End(CGObjChar* pChar, CSkillAction* pAction)
         {
             pSkillBlock->m_pStoneBuff = NULL;
             if (pObj->IsPC())
-                *(DWORD*)((BYTE*)pChar + 0x22A0) = 0;
+                static_cast<CGObjPC*>(pChar)->m_dw22A0 = 0;
         }
     }
     if (SkillData_Ptr(pSkill, SKILLPTR_dmgr))
@@ -1017,13 +1017,13 @@ int __cdecl SkillActionHandler_Kind1(int nEvent, CGObjChar* pChar, CSkillAction*
     const WORD* pTargetRegion = pTarget->GetRegionID(&wTargetRegion);
     const WORD* pCharRegion = pObj->GetRegionID(&wCharRegion);
     Vector3 vOffset;
-    CRegion::GetOffset(&vOffset, &vTo, &vFrom, pCharRegion, pTargetRegion);
+    RegionID::GetOffset(&vOffset, &vTo, &vFrom, pCharRegion, pTargetRegion);
     *(DWORD*)(pFlight + 8) = GetTickCount();
     DWORD dwSpeed = pRow->Action_FlyingSpeed;
     if (dwSpeed > 0)
     {
         *(DWORD*)(pFlight + 0xC) =
-            (DWORD)(__int64)(Vec3_Length(&vOffset) * 1000.0 / (double)dwSpeed);
+            (DWORD)(__int64)(vOffset.Length() * 1000.0 / (double)dwSpeed);
     }
     else
     {
@@ -1172,11 +1172,11 @@ int SkillAction_CalcMoveDest(const DWORD* pTel, CSkillAction* pAction, CGObjChar
     WORD wCharRegion;
     const WORD* pCharRegion = pObj->GetRegionID(&wCharRegion);
     Vector3 vOffset;
-    CRegion::GetOffset(&vOffset, &dest.pos, &vFrom, pCharRegion, &wDestRegion);
+    RegionID::GetOffset(&vOffset, &dest.pos, &vFrom, pCharRegion, &wDestRegion);
     float fSquare = vOffset.x * vOffset.x + vOffset.y * vOffset.y + vOffset.z * vOffset.z;
     if (fRange < sqrt(fSquare))
     {
-        Vec3_Normalize(&vOffset);
+        vOffset.Normalize();
         dest.wRegionID = place.wRegionID;
         vOffset.x *= fRange;
         vOffset.y *= fRange;
@@ -1184,11 +1184,11 @@ int SkillAction_CalcMoveDest(const DWORD* pTel, CSkillAction* pAction, CGObjChar
         dest.x = place.x + vOffset.x;
         dest.y = place.y + vOffset.y;
         dest.z = vOffset.z + place.z;
-        CRegion::Normalize(&dest.pos, &dest.wRegionID);
+        RegionID::Normalize(&dest.pos, &dest.wRegionID);
     }
     else if (pTel3)
     {
-        Vec3_Normalize(&vOffset);
+        vOffset.Normalize();
         vOffset.x *= fOffset;
         vOffset.y = (float)(0.0 * fOffset);
         vOffset.z *= fOffset;

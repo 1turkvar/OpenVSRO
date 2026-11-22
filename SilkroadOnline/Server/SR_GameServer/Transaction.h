@@ -574,9 +574,9 @@ inline CLogBuilder* GetSingleton_CLogBuilder()
 // Provided by GS19 / GS20 (CGObj): the position fields read by FormatPosition.
 
 // +0x128: the region of the object; its +0x10 holds the region data with the name at +0x30.
-inline void* GObj_GetRegion(CGObj* pObj)
+inline void* CGObj::GetRegion()
 {
-    return pObj->m_pRegion;
+    return m_pRegion;
 }
 
 inline const std::string& GObjRegion_GetName(void* pRegion)
@@ -587,12 +587,12 @@ inline const std::string& GObjRegion_GetName(void* pRegion)
 // +0x84 region ID, +0x88 / +0x8C / +0x90 position.
 inline WORD GObj_GetRegionID(CGObj* pObj)
 {
-    return *(WORD*)((BYTE*)pObj + 0x84);
+    return pObj->m_WorldContext.m_wRegionID;
 }
 
-inline const Vector3* GObj_GetPos(CGObj* pObj)
+inline const Vector3* CGObj::GetPos()
 {
-    return (const Vector3*)((BYTE*)pObj + 0x88);
+    return &m_WorldContext.m_vPos;
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -603,23 +603,10 @@ class CGameReferenceData;
 
 struct RefSiegeFortress;
 
-// GObj_IsChar (slot 6): GameWorldExtern.h.
-// slot 15 (+0x3C): 1 for an object whose owner (+0x1CD8) is logged ("[His(%s) guild:[%s]").
-inline int GObj_IsMercenary(CGObj* pObj)
-{
-    return GObj_Cast(pObj)->IsMercenary();
-}
-
-// slot 1 (+0x04), RefObjID
-inline DWORD GObj_GetRefObjID(CGObj* pObj)
-{
-    return GObj_Cast(pObj)->GetRefObjID();
-}
-
 // slot 59 (+0xEC)
-inline const char* GObj_GetName(CGObj* pObj)
+inline const char* CGObj::GetName()
 {
-    return GObj_Cast(pObj)->GetCharName();
+    return GObj_Cast(this)->GetCharName();
 }
 
 // slot 94 (+0x178): the guild name into the string (left as it is without a guild).
@@ -653,53 +640,8 @@ class CGStorage;
 // operations 100 .. 127 and 169 / 170 pass other objects as the item / parameter; their slots
 // are declared as item slots here.
 
-// Item slots 27 .. 30 (+0x6C .. +0x78) and 37 (+0x94, 64-bit).
-inline DWORD GItem_IsBolt(CGItem* pItem)
-{
-    return GObj_Cast(pItem)->IsBolt();
-}
-
-inline DWORD GItem_IsHPPotion(CGItem* pItem)
-{
-    return GObj_Cast(pItem)->IsHPPotion();
-}
-
-inline DWORD GItem_IsMPPotion(CGItem* pItem)
-{
-    return GObj_Cast(pItem)->IsMPPotion();
-}
-
-inline DWORD GItem_IsElixir(CGItem* pItem)
-{
-    return GObj_Cast(pItem)->IsElixir();
-}
-
-// slot 37 (+0x94, IsTeleportGate): a BOOL, although FillItemSerial stores edx:eax (GS-382).
-inline BOOL GItem_IsTeleportGate(CGItem* pItem)
-{
-    return GObj_Cast(pItem)->IsTeleportGate();
-}
-
 // Item fields: two 64-bit values (+0x160 / +0x168), a string (+0x170) and a WORD (+0x194).
-inline __int64 GItem_ReadID64(CGItem* pItem)
-{
-    return pItem->m_nID64;
-}
-
-inline __int64 GItem_GetSerial64(CGItem* pItem)
-{
-    return pItem->m_nSerial;
-}
-
-inline const std::string& GItem_GetDropper(CGItem* pItem)
-{
-    return pItem->m_strDropper;
-}
-
-inline WORD GItem_GetMaxDurability(CGItem* pItem)
-{
-    return *(const WORD*)((BYTE*)pItem + 0x194);
-}
+// CGItem::ReadID64 / GetSerial64 / GetDropper (GItem.h), GetMaxDurability (GItemEquip.cpp).
 
 // sub_60E060 (block in esi; GS80): the trijob level of the trijob block of a player (+0x1FB4;
 // asserts its record +4, BYTE +0x1D of it).

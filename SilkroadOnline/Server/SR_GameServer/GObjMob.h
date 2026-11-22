@@ -180,6 +180,12 @@ public:
     // (CGObjMob::HasLinkedMob / UnlinkMob).
     BOOL Sub4C2700();                                       // rewrite helper
     void Sub4C2730();                                       // rewrite helper
+
+public:
+    // Former free functions (R4b2, CGObjMob placeholders): the address of each body,
+    // "rewrite helper" where the original has no function of its own.
+    // sub_4C0DF0 (__stdcall monster, out): a copy of the name of the monster's event daemon.
+    std::string GetDaemonName();                            // rewrite helper
 };
 
 C_ASSERT(FIELD_OFFSET(CGObjMob, m_byRarity) == 0x1CD8);
@@ -201,9 +207,6 @@ C_ASSERT(FIELD_OFFSET(CGObjMob, m_pLinkedMob) == 0x1D18);
 C_ASSERT(FIELD_OFFSET(CGObjMob, m_byLinkType) == 0x1D1C);
 
 C_ASSERT(sizeof(CGObjMob) == 0x1D28);
-
-// sub_4C0DF0 (__stdcall monster, out): a copy of the name of the monster's event daemon.
-std::string GObjMob_GetDaemonName(CGObjMob* pMob);
 
 // sub_4C2280 (__stdcall): the event daemon of the monster (NULL without a name or a daemon).
 class CGEventDaemon;

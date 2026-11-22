@@ -228,7 +228,7 @@ void COpenMarketMgr::OnPutonGoodsReq(DWORD dwObjectID, CMsg* pMsg)
                             else
                             {
                                 GObjPC_ChangeGold(pPC, -nFee, 0x2B, 1, 0);
-                                GObj_ClearRecordDirty(pPC, 3);
+                                pPC->ClearRecordDirty(3);
                                 wResult = PostAsyncQeury(pPC, &list, OPEN_MARKET_OP_INSERT, 0);
                                 if (wResult == 1)
                                     return;
@@ -541,7 +541,7 @@ void COpenMarketMgr::OnReceiptReq(DWORD dwObjectID, CMsg* pMsg)
                 if (wResult == 1)
                 {
                     GObjPC_ChangeGold(pPC, nGold, 0x2D, 1, 0);
-                    GObj_ClearRecordDirty(pPC, 3);
+                    pPC->ClearRecordDirty(3);
                     wResult = PostAsyncQeury(pPC, &list, OPEN_MARKET_OP_RECEIPT, 0);
                     if (wResult == 1)
                         return;
@@ -687,13 +687,13 @@ WORD COpenMarketMgr::CheckPutonItemList(GoodsList* pGoods, CGObjPC* pPC)
         }
         if (pEntry->RefItemID != (int)GObjChar_GetRefID((CGObjChar*)pItem))
             return 3;
-        if (!GItem_GetRecord(pItem)->ID64)
+        if (!pItem->GetRecord()->ID64)
             return 3;
         WORD wTypeID;
         GObj_Cast(pItem)->GetTID(&wTypeID);
         if (!(wTypeID & 2) && (wTypeID & 0x1C) == 0xC && (wTypeID & 1))
             return 0x700A;
-        if (GItem_IsContainerSummonerItem(pItem) == 1)
+        if (GObj_Cast(pItem)->IsContainerSummonerItem() == 1)
         {
             BYTE* pSlot303 = (BYTE*)pItem->GetCharData();
             if (pSlot303)
@@ -704,7 +704,7 @@ WORD COpenMarketMgr::CheckPutonItemList(GoodsList* pGoods, CGObjPC* pPC)
             }
         }
         // R (0x42FE50): item 3-3-8.
-        if (!GItem_CanTrade(pItem) || InstanceItem_IsTypeID(wTypeID, 3, 8) == 1)
+        if (!GObj_Cast(pItem)->CanTrade() || InstanceItem_IsTypeID(wTypeID, 3, 8) == 1)
             return 0x7010;
         if (pItem->IsRentItem() == 1)
             return 0x700B;
@@ -712,12 +712,12 @@ WORD COpenMarketMgr::CheckPutonItemList(GoodsList* pGoods, CGObjPC* pPC)
             return 0x700C;
         if (pEntry->Price < 1 || pEntry->Price > 9999999999i64)
             return 0x701C;
-        if (GItem_IsEquip(pItem))
+        if (GObj_Cast(pItem)->IsEquip())
         {
             if (pEntry->SellCnt != 1)
                 return 0x7018;
         }
-        else if (GItem_IsExpendables(pItem) && pEntry->SellCnt != (int)(WORD)pItem->GetStockCount())
+        else if (GObj_Cast(pItem)->IsExpendables() && pEntry->SellCnt != (int)(WORD)pItem->GetStockCount())
         {
             // BUG(GS-352): the arguments do not follow the format (the CharID is read as %s).
             LogPrintf(0x2000001,
@@ -766,7 +766,7 @@ void COpenMarketMgr::WriteGoodsList(CMsg* pMsg, WORD wOpcode, GoodsList* pGoods,
                     return;
                 }
                 CMsgStream stream(pMsg);
-                GItem_WriteToStream(pItem, &stream, 1);
+                GObj_Cast(pItem)->WriteToStream(&stream, 1);
                 stream.Detach(pMsg);
             }
         }
@@ -785,7 +785,7 @@ void COpenMarketMgr::WriteGoodsList(CMsg* pMsg, WORD wOpcode, GoodsList* pGoods,
                 pPC->Disconnect(4);
                 return;
             }
-            if (GItem_IsContainerSummonerItem(pItem) == 1 && pEntry->m_listCOS.size())
+            if (GObj_Cast(pItem)->IsContainerSummonerItem() == 1 && pEntry->m_listCOS.size())
             {
                 CDBRecord* pCOS = pEntry->m_listCOS.front();
                 ((CInstanceCOS*)pCOS)->ResolveRefObj();
@@ -797,7 +797,7 @@ void COpenMarketMgr::WriteGoodsList(CMsg* pMsg, WORD wOpcode, GoodsList* pGoods,
             *pMsg << pEntry->CharName16;
             pMsg->Write(pEntry->PersnalID);
             CMsgStream stream(pMsg);
-            GItem_WriteToStream(pItem, &stream, 4);
+            GObj_Cast(pItem)->WriteToStream(&stream, 4);
             stream.Detach(pMsg);
             GetSingleton_CGame()->RemoveObject((CGObj*)pItem);
         }
@@ -1081,7 +1081,7 @@ void COpenMarketMgr::AsyncQuerySucceeded(AQ_OpenMarket* pJob)
                 pPC->Disconnect(4);
                 return;
             }
-            if (GItem_IsContainerSummonerItem(pItem) == 1 && pEntry->m_listCOS.size())
+            if (GObj_Cast(pItem)->IsContainerSummonerItem() == 1 && pEntry->m_listCOS.size())
             {
                 CDBRecord* pCOS = pEntry->m_listCOS.front();
                 ((CInstanceCOS*)pCOS)->ResolveRefObj();

@@ -82,6 +82,9 @@ struct RefTriggerBind;
 struct RefTriggerEvent;
 struct RefScrapItemRule;
 
+class CReferenceData;
+struct RefObjItemRange;
+
 // Reads the columns of a CDBRecStream row one after the other (m_nReadPos, m_nFieldCount).
 // A scalar past the end of the row asserts and is read anyway; a string asserts and terminates
 // (see SM-006).
@@ -264,6 +267,21 @@ public:
     // RefMagicOptGroup::Read (0x492360): the group key (second column), 0 for a row that is
     // dropped.
     DWORD Read(RefMagicOptGroupRow& r);                     // rewrite helper
+
+public:
+    // Former free functions (R4b2, CRefRow placeholders): the address of each body,
+    // "rewrite helper" where the original has no function of its own.
+    DWORD Read(RefDropItemGroupRow& r);                     // 0x4925E0
+    template <class T>
+    void ReadCondition4(T& r);                              // 0x493C80
+    void ReadItemTID(RefShopItemTID& r);                    // 0x493D20
+    DWORD Read(RefDropGold& r);                             // 0x4961E0
+    int Read(RefDropItemAssign& r, int& nClass);            // 0x4964A0
+    void ReadRange(RefObjItemRange& r, BOOL bInc, BOOL bPermill); // rewrite helper
+    template <class T, T* (*pfnFind)(CReferenceData*, const std::string&, int)>
+    BOOL ReadLink(BYTE& btService, DWORD& dwCountry, DWORD& dwLinkID,
+                  const char* pszFormat);                   // rewrite helper
+    void ReadParams(RefParam* pParam);                      // rewrite helper
 };
 
 // ---------------------------------------------------------------------------------------------
@@ -584,6 +602,16 @@ struct RefTeleportRow
 
     RefTeleportRow();
     ~RefTeleportRow();
+
+    // Former free functions (R4b2, RefTeleportRow placeholders): the address of each body,
+    // "rewrite helper" where the original has no function of its own.
+    // sub_4884C0 (teleport in ecx, ID in edi): the link to the teleport dwTargetID, NULL without one.
+    RefTeleLink* FindLink(DWORD dwTargetID);                // 0x4884C0
+    void AddLink(RefTeleLink* pLink);                       // 0x493C00
+    // 0x4CCB10 (teleport in ecx, index in esi; sub_4F2B50): link nIndex, NULL out of range.
+    RefTeleLink* GetLink(int nIndex) const;                 // 0x4CCB10
+    // sub_4CCB50 (teleport in eax; CGObjPC::vf309, sub_4F2B50): the number of links.
+    int GetLinkCount() const;                               // 0x4CCB50
 };
 
 C_ASSERT(FIELD_OFFSET(RefTeleportRow, pAssocRefObj) == 0x30);
@@ -1034,6 +1062,18 @@ public:
 
     std::vector<CRefCharGenRace> m_vecRace;      // +4
     stdext::hash_set<int>   m_setObjID;          // +14  every object of the table
+
+public:
+    // Former free functions (R4b2, CRefCharGen placeholders): the address of each body,
+    // "rewrite helper" where the original has no function of its own.
+    void AddEntry(int nRefObjID);                           // rewrite helper
+    // CRefCharGen::IsAllowedItem (0x48d990): the item is in the table and fits race and gender.
+    BOOL IsAllowedItem(int nItemID, BYTE btRace, BYTE btGender); // rewrite helper
+    // CRefCharGen::ReadRow (0x4a4190) / AddEntry (0x48d790) / AddItemByRace (0x48e900) /
+    // AddItemToRaceList (0x48d670).
+    int ReadRow(CRefRow& row);                              // rewrite helper
+    // CRefCharGen::ValidateNewCharacter (0x48d8d0): a player character and up to 4 start items.
+    BOOL ValidateNewCharacter(int nRefObjID, const int* anItemID); // rewrite helper
 };
 
 C_ASSERT(sizeof(CRefCharGen) == 0x3C);
@@ -1179,7 +1219,7 @@ public:
 
 C_ASSERT(sizeof(mfunc_6_values) == 0x20);
 
-// An item a magic option applies to (12 bytes, RefMagicOpt_ParseAvailItemType 0x42ec20).
+// An item a magic option applies to (12 bytes, RefMagicOpt::ParseAvailItemType 0x42ec20).
 struct RefMagicOptAvailItem
 {
     enum
@@ -1191,6 +1231,11 @@ struct RefMagicOptAvailItem
     DWORD            dwValue;                    // +0
     int              nKind;                      // +4   KIND_*
     int              nReqClass;                  // +8   minimum item class (always 0)
+
+    // Former free functions (R4b2, RefMagicOptAvailItem placeholders): the address of each body,
+    // "rewrite helper" where the original has no function of its own.
+    // RefMagicOptAvailItem::IsApplicableToItem (0x430890).
+    BOOL IsApplicableToItem(const RefObjCommonRow* pObj) const; // 0x430890
 };
 
 C_ASSERT(sizeof(RefMagicOptAvailItem) == 12);
@@ -1222,6 +1267,11 @@ struct RefMagicOptLevel
     mfunc_desc*      pDesc;                      // +10  owned
     RefMagicOptGroupByName* pGroup;              // +14
     std::vector<RefMagicOptAvailItem> vecAvailItem; // +18
+
+    // Former free functions (R4b2, RefMagicOptLevel placeholders): the address of each body,
+    // "rewrite helper" where the original has no function of its own.
+    // RefMagicOptLevel::CountApplicableParams (0x42f590): TRUE when one item of the level applies.
+    BOOL CountApplicableParams(const RefObjCommonRow* pObj) const; // 0x42F590
 };
 
 C_ASSERT(sizeof(RefMagicOptLevel) == 0x28);
@@ -1246,6 +1296,13 @@ struct RefMagicOptGroupByName
     // SR_GameServer\GameRefDataLookup.cpp): a level picked by dwProb (running total against
     // (rand2 << 15 | rand1) % 1000000), NULL when the total stays below the draw.
     RefMagicOptLevel* PickLevelByProb() const;
+
+    // Former free functions (R4b2, RefMagicOptGroupByName placeholders): the address of each body,
+    // "rewrite helper" where the original has no function of its own.
+    // RefMagicOptGroupByName::LoadFromRow (0x42f620).
+    void LoadFromRow(const RefMagicOpt& row);               // 0x42F620
+    // RefMagicOpt::FindLevelEntryById (0x51c8f0): the level of a group with this ID.
+    RefMagicOptLevel* FindLevelEntryById(WORD wID) const;   // 0x51C8F0
 };
 
 C_ASSERT(sizeof(RefMagicOptGroupByName) == 0x4C);
@@ -1278,31 +1335,11 @@ MagOptEachLevelSlots* MagOptEachLevelTable_GetOrInsert(MagOptEachLevelTable& tab
 // MagOptEachLevelTable::Find (0x51dc90): NULL for an unknown key.
 MagOptEachLevelSlots* MagOptEachLevelTable_Find(MagOptEachLevelTable& table, DWORD dwKey);
 
-// RefMagicOpt_IsKnownParamCode (0x430670): 1 for a known parameter code; for any other code
-// the code itself (or its distance to 'vtni' between 'atni' and 'acul'), which may also be 1.
-DWORD RefMagicOpt_IsKnownParamCode(DWORD dwCode);
-// RefMagicOpt_LoadFromRow (0x42f620).
-void RefMagicOpt_LoadFromRow(RefMagicOptGroupByName& group, const RefMagicOpt& row);
-// RefMagicOpt_BuildParamDesc (0x42e590): an unknown parameter code asserts and leaves the
-// descriptor and the items empty.
-void RefMagicOpt_BuildParamDesc(const RefMagicOpt& row, RefMagicOptLevel& level);
-// RefMagicOpt_ParseAvailItemType (0x42ec20): an AvailItemGroup name to items; any other name
-// is an object code name (asserts when there is no such object, appended anyway).
-void RefMagicOpt_ParseAvailItemType(const char* pszName,
-                                    std::vector<RefMagicOptAvailItem>& vecItem);
-// RefMagicOpt_IsApplicableToItem (0x430890).
-BOOL RefMagicOpt_IsApplicableToItem(const RefMagicOptAvailItem& item,
-                                    const RefObjCommonRow* pObj);
-// RefMagicOpt_CountApplicableParams (0x42f590): TRUE when one item of the level applies.
-BOOL RefMagicOpt_CountApplicableParams(const RefMagicOptLevel& level,
-                                       const RefObjCommonRow* pObj);
 // MagOptEachLevel_FindByID (0x49e780): the level of a group with this MLevel.
 RefMagicOptLevel* MagOptEachLevel_FindByID(const RefMagicOptGroupByName* pGroup, DWORD dwMLevel);
 // MagOptEachLevel_IsValueInRange (0x4a0dc0).
 BOOL MagOptEachLevel_IsValueInRange(const RefMagicOptGroupByName* pGroup, DWORD dwValue,
                                     DWORD dwMLevel);
-// RefMagicOpt::FindLevelEntryById (0x51c8f0): the level of a group with this ID.
-RefMagicOptLevel* RefMagicOpt_FindLevelEntryById(WORD wID, const RefMagicOptGroupByName* pGroup);
 // RefObj_IsEquipItem (0x51ac90, RefDataObj.cpp).
 BOOL RefObj_IsEquipItem(const RefObjCommonRow* pObj);
 // RefData_GetMagicOptAssignForItem (0x51acc0): NULL for an item that is no equipment.
@@ -1368,7 +1405,7 @@ public:
     int GetDropGoldMin(DWORD dwLevel);
     // The game server's sub_727EF0 (name in eax, this in ecx, object pushed; defined in
     // SR_GameServer\GameRefDataLookup.cpp): level 1 of the magic option of the code name applies to
-    // the object (RefMagicOpt_CountApplicableParams); FALSE for an unknown option or without a
+    // the object (RefMagicOptLevel::CountApplicableParams); FALSE for an unknown option or without a
     // level 1.
     BOOL IsApplicableByName(const std::string& strName, const RefObjCommonRow* pObj);
 

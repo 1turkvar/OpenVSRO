@@ -50,7 +50,7 @@
 #include "SR_GameServer/Game.h"
 #include "SR_GameServer/GObj.h"              // TrijobBlock_GetType
 #include "SR_GameServer/SiegeFortressMgr.h"
-#include "SR_GameServer/Region.h"
+#include "NavMesh_new/RegionID.h"
 #include "SR_GameServer/Silkmall.h"
 
 // GObjPC_StorageManipulator.cpp: the storage operation handlers of a player (the members of
@@ -1034,7 +1034,7 @@ WORD CGObjPC::SelectPickReceiver(CGItem* pItem, STORAGE_UPDATE* pUpdate)
             return 0x1861;
         // BUG(GS-873): the range to the cart is the length of a zero vector: never 1000 or more.
         Vector3 vOffset = { 0.0f, 0.0f, 0.0f };
-        if (!(Vec3_Length(&vOffset) < 1000.0))
+        if (!(vOffset.Length() < 1000.0))
             return 4;
         if (!IsPC())
             BSAssertFail();
@@ -1070,8 +1070,8 @@ WORD CGObjPC::SelectPickReceiver(CGItem* pItem, STORAGE_UPDATE* pUpdate)
             GOBJ_POSITION* pMemberWorld = pReceiver->GetWorldID(&posMember);
             if (*(DWORD*)pMemberWorld != *(DWORD*)GetWorldID(&posPC))
                 continue;
-            const GOBJ_PLACE& placeMember = GObj_Place(pReceiver);
-            const GOBJ_PLACE& placePC = GObj_Place(this);
+            const GOBJ_PLACE& placeMember = pReceiver->GetPlace();
+            const GOBJ_PLACE& placePC = GetPlace();
             Vector3 vTo = { placeMember.x, placeMember.y, placeMember.z };
             Vector3 vFrom = { placePC.x, placePC.y, placePC.z };
             WORD wMemberRegion;
@@ -1079,8 +1079,8 @@ WORD CGObjPC::SelectPickReceiver(CGItem* pItem, STORAGE_UPDATE* pUpdate)
             const WORD* pMemberRegion = pReceiver->GetRegionID(&wMemberRegion);
             const WORD* pPCRegion = GetRegionID(&wPCRegion);
             Vector3 vOffset;
-            CRegion::GetOffset(&vOffset, &vTo, &vFrom, pPCRegion, pMemberRegion);
-            if (Vec3_Length(&vOffset) <= 1000.0)
+            RegionID::GetOffset(&vOffset, &vTo, &vFrom, pPCRegion, pMemberRegion);
+            if (vOffset.Length() <= 1000.0)
                 break;
             pReceiver = NULL;
         }
@@ -1425,7 +1425,7 @@ WORD CGObjPC::StorageOp_PickItem(STORAGE_UPDATE* pUpdate)
             return 0x1872;
     }
 
-    GOBJ_PLACE placeItem = GObj_Place(pItem);
+    GOBJ_PLACE placeItem = pItem->GetPlace();
     pUpdate->m_adwParam[1] = pItem->GetRefObjID();
     WORD wTypeID;
     pUpdate->m_adwParam[2] = *pItem->GetTID(&wTypeID);
@@ -1468,12 +1468,12 @@ WORD CGObjPC::StorageOp_PickItem(STORAGE_UPDATE* pUpdate)
     UpdateTraderState(bSpecialty, byTraderState);
     if (!bGold && m_pParty)
         Party_NotifyPickedItem(pUpdate, (BYTE*)m_pParty);
-    const GOBJ_PLACE& placePC = GObj_Place(this);
+    const GOBJ_PLACE& placePC = GetPlace();
     Vector3 vFrom = { placePC.x, placePC.y, placePC.z };
     WORD wRegion;
     const WORD* pRegion = GetRegionID(&wRegion);
     Vector3 vOffset;
-    CRegion::GetOffset(&vOffset, &placeItem.pos, &vFrom, pRegion, &placeItem.wRegionID);
+    RegionID::GetOffset(&vOffset, &placeItem.pos, &vFrom, pRegion, &placeItem.wRegionID);
     float fDegree = (float)(GameMath_Atan2(vOffset.z, vOffset.x) * 57.29578018188477);
     BYTE byAngle = (BYTE)(int)(fDegree / 360.0 * 255.0);
     CMsg* pMsg = GameMsg_Alloc(0x3036);
@@ -1719,7 +1719,7 @@ WORD CGObjPC::StorageOp_DropGold(STORAGE_UPDATE* pUpdate)
     pUpdate->m_adwParam[1] = 0;
     pUpdate->m_adwParam[2] = 0;
     CGItem* pGold = (CGItem*)(CGObj*)pObj;
-    GOBJ_PLACE place = GObj_Place(this);
+    GOBJ_PLACE place = GetPlace();
     if (pGold->DropToGround(*(DWORD*)&m_WorldContext.m_wWorldID, place.dw00, place.dw04,
                             place.wRegionID, place.x, place.y, place.z, 6) == 1)
     {

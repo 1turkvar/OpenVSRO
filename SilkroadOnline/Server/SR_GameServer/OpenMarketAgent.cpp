@@ -92,10 +92,10 @@ struct GoodsHasPersnalID
 
 int CGItem::GetDegree()
 {
-    BYTE byClass = static_cast<RefObjItem*>(GItem_GetRecord(this)->m_pRefObj)->ItemClass;
+    BYTE byClass = static_cast<RefObjItem*>(GetRecord()->m_pRefObj)->ItemClass;
     if (!byClass)
         return 0;
-    if (GItem_IsEquip(this))
+    if (GObj_Cast(this)->IsEquip())
         return (byClass - 1) / 3 + 1;
     return byClass;
 }
@@ -455,8 +455,8 @@ BOOL COpenMarketAgent::PutonGoods(GoodsList* pGoods, CGObjPC* pPC)
         (*it)->m_dwSellerCharID = GObjPC_GetCharID(pPC);
         if (!RegisterGoods(pPC, *it))
             return FALSE;
-        BOOL bEquipment = GItem_IsEquip(pItem) == 1;
-        (*it)->ItemID = GItem_GetID64(pItem);
+        BOOL bEquipment = GObj_Cast(pItem)->IsEquip() == 1;
+        (*it)->ItemID = GObj_Cast(pItem)->GetID64();
         (*it)->Serial64 = pItem->GetSerial();
         (*it)->ItemClass = (BYTE)pItem->GetDegree();
         if (bEquipment)

@@ -18,7 +18,7 @@
 #include <new>
 #include "SR_GameServer/AgentMsg.h"
 #include "SR_GameServer/FleaMarket.h"              // CGObjPC::GetClientContext
-#include "EngineCommon/EngineMath.h"                // Vec3_Normalize
+#include "EngineCommon/EngineMath.h"                // Vector3::Normalize
 #include "SR_GameServer/GObj.h"
 #include "SR_GameServer/GObjPC.h"
 #include "SR_GameServer/GObjPCProvidedB.h"         // g_PCDataBuffer
@@ -38,7 +38,7 @@ void Plane_FromPoints(Plane* pPlane, const Vector3* p1, const Vector3* p2, const
     n.x = e1z * e2y - e2z * e1y;
     n.y = e2z * e1x - e1z * e2x;
     n.z = e1y * e2x - e1x * e2y;
-    Vec3_Normalize(&n);
+    n.Normalize();
     pPlane->a = n.x;
     pPlane->b = n.y;
     pPlane->c = n.z;

@@ -76,7 +76,7 @@ inline WORD GetTypeID(CGItem* pItem)
 
 inline const RefObjItem* GetRefItem(CGItem* pItem)
 {
-    return static_cast<const RefObjItem*>(GItem_GetRecord(pItem)->m_pRefObj);
+    return static_cast<const RefObjItem*>(pItem->GetRecord()->m_pRefObj);
 }
 
 inline int GetRefParam(const RefObjItem* pRef, int nIndex)
@@ -189,7 +189,7 @@ WORD CEnchant_Reinforce::SetItem(DWORD dwSlot, CGItem* pItem)
     int nIndex;
     if (pItem->IsEquip())
     {
-        if (GItem_GetRecord(pItem)->OptLevel >= 250)
+        if (pItem->GetRecord()->OptLevel >= 250)
             return REINFORCE_ERR_MAX_PLUS;
         nIndex = 0;
     }
@@ -503,7 +503,7 @@ void CEnchant_Reinforce::SetOptLevel(BYTE byOptLevel)
 {
     if (byOptLevel >= 250)
         byOptLevel = 250;
-    CInstanceItem* pRecord = GItem_GetRecord(GetTarget());
+    CInstanceItem* pRecord = GetTarget()->GetRecord();
     DBRecord_SetColumn(pRecord, CInstanceItem::s_TableInfo, pRecord->OptLevel, byOptLevel, 3);
 }
 
@@ -512,7 +512,7 @@ WORD CEnchant_Reinforce::BlessItem(DWORD* pdwFlags)
     CGItem* pTarget = GetTarget();
     if (!pTarget)
         BSAssertFail();
-    SetOptLevel((BYTE)(GItem_GetRecord(pTarget)->OptLevel + 1));
+    SetOptLevel((BYTE)(pTarget->GetRecord()->OptLevel + 1));
     *pdwFlags = 1;
     return 0;
 }
@@ -528,7 +528,7 @@ void CEnchant_Reinforce::DecreaseMaxDurability()
     std::string strName;
     strName.assign("MATTR_DEC_MAXDUR", 16);
     RefMagicOptLevel* pLevel = CGItem::FindMagicOptLevel3(strName);
-    const RefObjCommon* pRef = GItem_GetRecord((CGItem*)pEntry->dw4)->m_pRefObj;
+    const RefObjCommon* pRef = ((CGItem*)pEntry->dw4)->GetRecord()->m_pRefObj;
     WORD wID = 0;
     DWORD dwValue = 0;
     if (GameRef_GetMagicOpt().IsApplicableByName(strName, pRef))
@@ -611,7 +611,7 @@ WORD CEnchant_UpperReinforce::SetItem(DWORD dwSlot, CGItem* pItem)
     int nIndex;
     if (pItem->IsEquip())
     {
-        if (GItem_GetRecord(pItem)->OptLevel >= 250)
+        if (pItem->GetRecord()->OptLevel >= 250)
             return REINFORCE_ERR_MAX_PLUS;
         nIndex = 0;
     }
@@ -664,7 +664,7 @@ WORD CEnchant_UpperReinforce::Slot05()
     const RefObjItem* pStoneRef = GetRefItem(GetStone());
     if (!pTargetRef || !pStoneRef)
         return 2;
-    CInstanceItem::BindingOptionList* pList = GItem_FindBindingOptions(pTarget, 2);
+    CInstanceItem::BindingOptionList* pList = pTarget->FindBindingOptions(2);
     if (pList && pList->size())
         return REINFORCE_ERR_HAS_OPTION;
     ITEM_GRADE_INFO info;

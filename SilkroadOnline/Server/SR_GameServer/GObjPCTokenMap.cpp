@@ -431,7 +431,7 @@ void CInstanceItem::CopyColumns(const CInstanceItem* pSrc)
         unsigned int i = 0;
         do
         {
-            InstanceItem_SetMagParam(this, i, pSrc->MagParam[i]);
+            SetMagParam(i, pSrc->MagParam[i]);
             ++i;
         } while (i < pSrc->MagParamNum);
     }

@@ -40,6 +40,7 @@ BOOL RefData_ValidateCollectionBook(CReferenceData* pData);
 
 // ---------------------------------------------------------------------------------------------
 // Gacha item sets (slot 0x47)
+class RefObjItem;
 
 // One "<T:...>" part of a "[BIIV]" free parameter (16 bytes, not initialised by the original).
 struct CGachaFreeParamEntry
@@ -57,6 +58,10 @@ struct CGachaFreeParamEntry
     BYTE             btLevel;                    // +2   M: the MLevel
     DWORD            dwCode;                     // +4   M: the parameter code (Util_PackFourCC)
     __int64          nValue;                     // +8
+
+    // Former free functions (R4b2, CGachaFreeParamEntry placeholders): the address of each body,
+    // "rewrite helper" where the original has no function of its own.
+    void CheckEntry(const RefObjItem* pItem);               // rewrite helper
 };
 
 C_ASSERT(sizeof(CGachaFreeParamEntry) == 0x10);
@@ -119,7 +124,7 @@ C_ASSERT(FIELD_OFFSET(RefGachaItemSetRow, Param) == 0x18);
 C_ASSERT(sizeof(RefGachaItemSetRow) == 0x9C);
 
 // The reader, loader and builder are in RefDataGacha.cpp, which uses two checks of the object
-// rows (RefDataObj.h): RefObjItem_IsValidDurabilityOrStack (0x51adc0) and RefObj_IsValidSlotForItem
+// rows (RefDataObj.h): RefObjItem::IsValidDurabilityOrStack (0x51adc0) and RefObj_IsValidSlotForItem
 // (0x51ada0).
 
 // CRefInstanceGenerator::LoadGachaItemSet (0x4a44b0): a row in service is appended to
@@ -196,7 +201,7 @@ private:
 C_ASSERT(sizeof(CSpecialCodeList) == 0x14);
 
 // ServerConfigExtraMap_GetInstance (0x4a0e00, the name of the analysis): the function-static
-// set of the special item IDs that RefObjItem::Read fills (RefObjItem_RegisterSpecialItem).
+// set of the special item IDs that RefObjItem::Read fills (RefObjItem::RegisterSpecialItem).
 stdext::hash_set<int>& RefObjItem_GetSpecialItemIDSet();
 
 // ---------------------------------------------------------------------------------------------

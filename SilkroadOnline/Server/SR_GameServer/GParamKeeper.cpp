@@ -131,7 +131,7 @@ BYTE CGObjPC::FindStackSlotByCodeName(const char* pszCodeName, int nCount)
                                                        (RefObjCommon*)pRefObj, &bySlot);
         if (!pItem)
             continue;
-        CInstanceItem* pRecord = GItem_GetRecord(pItem);
+        CInstanceItem* pRecord = pItem->GetRecord();
         if (!pRecord->m_pRefObj)
             BSAssertFail();
         int nMaxStack = ((const RefObjItem*)pRecord->m_pRefObj)->MaxStack;
@@ -159,7 +159,7 @@ BYTE CGObjPC::FindSlotForItem(CGItem* pItem)
         CGItem* pSame = pInventory->FindSameItem(pItem, nStart, &bySlot);
         if (!pSame)
             return pInventory->FindFirstEmptySlot(nFirst);
-        if (GItem_GetRecord(pSame)->ID64)
+        if (pSame->GetRecord()->ID64)
         {
             int nMerge = 0;
             if (pSame->GetMergeCount(pItem, &nMerge) == 1 &&
@@ -181,7 +181,7 @@ WORD InventoryOp_PickItem(CGItem* pItem, CGObjPC* pPC, STORAGE_UPDATE* pUpdate)
     BYTE bySlot;
     if (GObj_Cast(pItem)->IsGold() == 1)
     {
-        __int64 nGold = (DWORD)GItem_GetRecord(pItem)->Data;
+        __int64 nGold = (DWORD)pItem->GetRecord()->Data;
         bySlot = 0xFE;
         if (nGold >= 0x7FFFFFFFFFFFFFFF)
             BSAssertFail();
@@ -230,7 +230,7 @@ WORD InventoryOp_DropItem(CGObjPC* pPC, STORAGE_UPDATE* pUpdate)
     CGItem* pItem = pInventory->GetItem(nSlot);
     if (!pItem)
         return 0x1809;
-    if (!GItem_GetRecord(pItem)->ID64)
+    if (!pItem->GetRecord()->ID64)
         return 3;
     CGObj* pObj = GObj_Cast(pItem);
     if (pObj->IsContainerItem())
@@ -246,10 +246,10 @@ WORD InventoryOp_DropItem(CGObjPC* pPC, STORAGE_UPDATE* pUpdate)
     pUpdate->m_adwParam[2] = pObj->m_dwGameID;
     pUpdate->m_adwParam[3] = pObj->GetRefObjID();
     pInventory->PopItem(pUpdate->m_bySrcSlot);
-    GItem_SetPickOwner(pItem, (DWORD)-1);
+    pItem->SetPickOwner((DWORD)-1);
     GOBJ_POSITION pos;
     DWORD dwWorld = *(DWORD*)GObj_Cast(pPC)->GetWorldID(&pos);
-    GOBJ_PLACE place = GObj_Place(GObj_Cast(pPC));
+    GOBJ_PLACE place = (GObj_Cast(pPC))->GetPlace();
     if (pItem->DropToGround(dwWorld, place.dw00, place.dw04, place.wRegionID, place.x, place.y,
                      place.z, 6) != 1)
     {

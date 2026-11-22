@@ -28,7 +28,7 @@
 #include "SR_GameServer/GameTime.h"
 #include "BSLib/Util/TimeSpan.h"
 #include "SR_GameServer/AsyncQuery_ItemXChanger.h"
-#include "SR_GameServer/Region.h"
+#include "NavMesh_new/RegionID.h"
 
 namespace
 {
@@ -116,7 +116,7 @@ void TRADE_SIDE::WriteItems(CMsg* pMsg, BOOL bWithSlot) const
         if (bWithSlot)
             stream.Write<BYTE>(bySlot);
         stream.Write<BYTE>(byIndex);
-        GItem_WriteToStream(pItem, &stream, 1);
+        GObj_Cast(pItem)->WriteToStream(&stream, 1);
     }
     stream.Detach(pMsg);
 }
@@ -210,7 +210,7 @@ BOOL TRADE_INFO::VerifyLoadedItemValidity() const
             CGItem* pItem = Storage_FindItemByDBID(pInventory, pEntry->m_nDBID);
             if (!pItem)
                 return FALSE;
-            if (GItem_GetID64(pItem) != pEntry->m_nDBID)
+            if (GObj_Cast(pItem)->GetID64() != pEntry->m_nDBID)
                 return FALSE;
 
             // A pet summon item (TypeID 3/2/1/1 or 3/2/1/2, not bionic) whose pet is out.
@@ -221,7 +221,7 @@ BOOL TRADE_INFO::VerifyLoadedItemValidity() const
             {
                 WORD wTypeID4 = (WORD)(wTypeID >> 11);
                 if ((wTypeID4 == 2 || wTypeID4 == 1)
-                    && GObjPC_FindCOS(pPC, (DWORD)GItem_GetRecord(pItem)->Data))
+                    && GObjPC_FindCOS(pPC, (DWORD)pItem->GetRecord()->Data))
                 {
                     LogFile_AppendTimestampedLine("InteractionAbuser.log",
                                    "%s, %s, %d, CharID:%d", "trade_p2p::VerifyLoadedItemValidity",
@@ -412,7 +412,7 @@ void CTradeMgr::EstablishTradeSession(DWORD dwTargetID, DWORD dwTradeID)
                 const WORD* pRegion1 = GObjChar_GetRegionID((CGObjChar*)apPC[1], &wRegion1);
                 const WORD* pRegion0 = GObjChar_GetRegionID((CGObjChar*)apPC[0], &wRegion0);
                 Vector3 vOffset;
-                CRegion::GetOffset(&vOffset, &vTo, &vFrom, pRegion0, pRegion1);
+                RegionID::GetOffset(&vOffset, &vTo, &vFrom, pRegion0, pRegion1);
                 float fLengthSq = vOffset.y * vOffset.y + vOffset.x * vOffset.x
                     + vOffset.z * vOffset.z;
                 if (!(sqrt((double)fLengthSq) < TRADE_MAX_DISTANCE))
@@ -654,7 +654,7 @@ BOOL CTradeMgr::DealIt(TRADE_INFO* pTrade)
             if (GObjChar_IsPC((CGObjChar*)apPC[i]) == 1)
             {
                 GObjPC_ChangeGold(apPC[i], side.nGold, 0x22, 1, 0);
-                GObj_ClearRecordDirty(apPC[i], 3);
+                (apPC[i])->ClearRecordDirty(3);
             }
         }
 
@@ -681,7 +681,7 @@ BOOL CTradeMgr::DealIt(TRADE_INFO* pTrade)
             {
                 WORD wTypeID4 = (WORD)(wTypeID >> 11);
                 if ((wTypeID4 == 2 || wTypeID4 == 1)
-                    && GObjPC_FindCOS(pGiver, (DWORD)GItem_GetRecord(pItem)->Data))
+                    && GObjPC_FindCOS(pGiver, (DWORD)pItem->GetRecord()->Data))
                 {
                     __int64 nReceiverCharID = GObjPC_GetCharID64(pReceiver);
                     __int64 nGiverCharID = GObjPC_GetCharID64(pGiver);
@@ -734,7 +734,7 @@ WORD CTradeMgr::OnExchanged(DWORD dwTradeID)
                 if (!pInventory)
                     BSAssertFail();
                 CGItem* pItem = Storage_FindItemByDBID(pInventory, pEntry->m_nDBID);
-                if (pItem && GItem_IsQuest_n_EventItem(pItem))
+                if (pItem && GObj_Cast(pItem)->IsQuest_n_EventItem())
                 {
                     for (int i = 0; i < 2; ++i)
                         GObjChar_RaiseEvent2(apChar[i], 0x21, 0, pItem);
@@ -867,7 +867,7 @@ WORD CTradeMgr::AddTradeItem(CGObjPC* pPC, BYTE bySlot, BYTE* pbyIndex)
         return 0x181F;
 
     CGItem* pItem = ((CGStorage*)GObjPC_GetInventory(pPC))->GetItem(bySlot);
-    if (pTrade->HasItem(dwID, GItem_GetID64(pItem)))
+    if (pTrade->HasItem(dwID, GObj_Cast(pItem)->GetID64()))
         return 0x182D;
     if (bySlot < 13)
         return 0x1806;
@@ -883,7 +883,7 @@ WORD CTradeMgr::AddTradeItem(CGObjPC* pPC, BYTE bySlot, BYTE* pbyIndex)
         return 0x1820;
     if (((CGStorage*)GObjPC_GetInventory(pOther))->CountEmptySlot(13, -1) < nCount + 1)
         return 0x1836;
-    if (GItem_IsSpecialty(pItem))
+    if (GObj_Cast(pItem)->IsSpecialty())
         return 0x1850;
 
     // The original sets the vftable, the slot and the DBID only; +04, +09 and +0C stay unset.
@@ -891,7 +891,7 @@ WORD CTradeMgr::AddTradeItem(CGObjPC* pPC, BYTE bySlot, BYTE* pbyIndex)
     if (pEntry)
     {
         pEntry->m_bySlot = bySlot;
-        pEntry->m_nDBID = GItem_GetID64(pItem);
+        pEntry->m_nDBID = GObj_Cast(pItem)->GetID64();
     }
     pTrade->AddItem(dwID, pEntry, pbyIndex);
     if (*pbyIndex == 0xFF || *pbyIndex >= 12)
@@ -899,7 +899,7 @@ WORD CTradeMgr::AddTradeItem(CGObjPC* pPC, BYTE bySlot, BYTE* pbyIndex)
     wResult = SendSideItems(pTrade, dwID, 1);
     if (wResult != 1)
         return wResult;
-    DWORD dwData = (DWORD)GItem_GetRecord(pItem)->Data;
+    DWORD dwData = (DWORD)pItem->GetRecord()->Data;
     GetSingleton_CLogBuilder()->LogItem((CGObjChar*)pPC, NULL, 54, bySlot, *pbyIndex, dwData, 0,
                                         NULL, NULL, 0);
     pItem->SetItemLock(1);
@@ -947,7 +947,7 @@ WORD CTradeMgr::RemoveTradeItem(CGObjPC* pPC, BYTE byIndex)
                   nDBID);
         BSAssertFail();
     }
-    DWORD dwRefID = GItem_GetRefObjID(pItem);
+    DWORD dwRefID = GObj_Cast(pItem)->GetRefObjID();
     BYTE bySlot = Storage_FindItemSlot(pInventory, pItem);
     wResult = SendSideItems(pTrade, dwID, 1);
     if (wResult != 1)

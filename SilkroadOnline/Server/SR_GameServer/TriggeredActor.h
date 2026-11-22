@@ -4,6 +4,7 @@
 #include <windows.h>
 
 #include <string>
+#include <deque>
 #include <hash_map>
 #include <list>
 #include <map>
@@ -12,21 +13,45 @@
 
 // TriggeredActor.h: leaf functions of the triggered actors of a game world layer
 // (CTriggeredActor and its CTriggerData / CTriggerDataPrototype, CTriggeredMsgSender,
-// CTriggeredPortalSpawner, CTriggeredWaveSpawner). The classes come with later chunks.
-//
-// The layout these functions use: CTriggeredActor +0x40 / +0x44 / +0x48 / +0x94 / +0x98 DWORDs,
-// +0x4C std::vector, +0x70 std::deque<DWORD> (the queued entries); the trigger data has a
-// std::map<std::string, std::string> at +4 (its parameters).
+// CTriggeredPortalSpawner, CTriggeredWaveSpawner). The classes come with later chunks. The
+// trigger data has a std::map<std::string, std::string> at +4 (its parameters).
 
-class CTriggeredActor;
+// CTriggeredActor (vftable 0xB04650, 7 slots; slots 4 and 5 pure). The full class comes with a
+// later chunk; declared here are the fields of its leaf functions.
+class CTriggeredActor
+{
+public:
+    // Slot 0 (0x640B20) gives the vftable pointer +0; its signature and slots 1 .. 6 come with
+    // the class.
+    virtual void vf00();                                        // 0
 
-// sub_640D30 (actor in eax; sub_640A40): the DWORDs +0x40 .. +0x48, +0x94 and +0x98 are
-// cleared and the vector +0x4C is emptied. The caller ignores eax (the erase's result).
-void TriggeredActor_Reset(CTriggeredActor* pActor);
+    // sub_640D30 (actor in eax; sub_640A40): the DWORDs +0x40 .. +0x48, +0x94 and +0x98 are
+    // cleared and the vector +0x4C is emptied. The caller ignores eax (the erase's result).
+    void Reset();                                               // 0x640D30
+    // sub_641160 (CTriggeredActor::dtor, sub_63F300): the first entry of the deque +0x70, taken
+    // out of it; 0 when the deque is empty.
+    DWORD PopQueued();                                          // 0x641160
 
-// sub_641160 (CTriggeredActor::dtor, sub_63F300): the first entry of the deque +0x70, taken out
-// of it; 0 when the deque is empty.
-DWORD TriggeredActor_PopQueued(CTriggeredActor* pActor);
+public:
+    BYTE                m_ab04[0x40 - 0x04];
+    DWORD               m_dw40;             // +40
+    DWORD               m_dw44;             // +44
+    DWORD               m_dw48;             // +48
+    std::vector<DWORD>  m_vec4C;            // +4C (the element type comes with the class)
+    BYTE                m_ab5C[0x70 - 0x4C - sizeof(std::vector<DWORD>)];
+    std::deque<DWORD>   m_queue;            // +70 the queued entries
+    BYTE                m_ab84[0x94 - 0x70 - sizeof(std::deque<DWORD>)];
+    DWORD               m_dw94;             // +94
+    DWORD               m_dw98;             // +98
+};
+
+C_ASSERT(FIELD_OFFSET(CTriggeredActor, m_dw40) == 0x40);
+
+C_ASSERT(FIELD_OFFSET(CTriggeredActor, m_vec4C) == 0x4C);
+
+C_ASSERT(FIELD_OFFSET(CTriggeredActor, m_queue) == 0x70);
+
+C_ASSERT(FIELD_OFFSET(CTriggeredActor, m_dw94) == 0x94);
 
 // sub_641F40 (key in eax, trigger data in ecx; sub_641E90, sub_6421A0, sub_642D20): the value of
 // the parameter strKey (map +4), NULL without one.
@@ -221,6 +246,15 @@ public:
     DWORD                       m_dw54;             // +54
     const RefSkill*             m_pFlagSkill1;      // +58
     const RefSkill*             m_pFlagSkill2;      // +5C
+
+public:
+    // Former free functions (R4b2, CFlagWorldManager placeholders): the address of each body,
+    // "rewrite helper" where the original has no function of its own. The static ones
+    // take no CFlagWorldManager.
+    // sub_645740 (out in eax, team in cl; FLAG_WORLD_EVENT_HANDLERS::OnUpdate_FlagChecker::vf01,
+    // sub_6454B0): the start position of the team: team 0 (2104, 0, -8), team 1 (-183, 0, 5),
+    // otherwise (0, 0, 0). Returns pfPos.
+    static Vector3* GetTeamPosition(Vector3* pPos, BYTE byTeam); // 0x645740
 };
 
 C_ASSERT(FIELD_OFFSET(CFlagWorldManager, m_mapMatch) == 0x04);
@@ -233,7 +267,3 @@ C_ASSERT(FIELD_OFFSET(CFlagWorldManager, m_vecGatePos) == 0x40);
 
 C_ASSERT(FIELD_OFFSET(CFlagWorldManager, m_pFlagSkill1) == 0x58);
 
-// sub_645740 (out in eax, team in cl; FLAG_WORLD_EVENT_HANDLERS::OnUpdate_FlagChecker::vf01,
-// sub_6454B0): the start position of the team: team 0 (2104, 0, -8), team 1 (-183, 0, 5),
-// otherwise (0, 0, 0). Returns pfPos.
-Vector3* FlagWorld_GetTeamPosition(Vector3* pPos, BYTE byTeam);

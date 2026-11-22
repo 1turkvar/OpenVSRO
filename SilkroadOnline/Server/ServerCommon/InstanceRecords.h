@@ -102,6 +102,11 @@ public:
     // Former free functions (R4b, CInstanceObj placeholders): the address of each body,
     // "rewrite helper" where the original has no function of its own.
     DWORD GetRefObjID();                                    // 0x489470
+
+public:
+    // Former free functions (R4b2, CInstanceObj placeholders): the address of each body,
+    // "rewrite helper" where the original has no function of its own.
+    WORD GetTypeID() const;                                 // rewrite helper
 };
 
 C_ASSERT(FIELD_OFFSET(CInstanceObj, m_pRefObj) == 0x18);
@@ -1035,6 +1040,11 @@ public:
     // without dirty bits; the magic parameters up to the source's count).
     void CopyColumns(const CInstanceItem* pSrc);            // 0x4F8FF0
     BYTE GetMagParamNumChecked();                           // rewrite helper
+
+public:
+    // Former free functions (R4b2, CInstanceItem placeholders): the address of each body,
+    // "rewrite helper" where the original has no function of its own.
+    void SetMagParam(unsigned int nIndex, __int64 nValue);  // rewrite helper
 };
 
 C_ASSERT(FIELD_OFFSET(CInstanceItem, ID64) == 0x20);

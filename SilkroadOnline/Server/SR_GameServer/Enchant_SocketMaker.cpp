@@ -42,7 +42,7 @@ inline WORD GetTypeID(CGItem* pItem)
 
 inline const RefObjItem* GetRefItem(CGItem* pItem)
 {
-    return static_cast<const RefObjItem*>(GItem_GetRecord(pItem)->m_pRefObj);
+    return static_cast<const RefObjItem*>(pItem->GetRecord()->m_pRefObj);
 }
 
 // sub_504520 (CEnchant_SocketMaker / CEnchant_SocketStoneEraser slot 0): an equipment into
@@ -390,7 +390,7 @@ WORD CEnchant_SocketStoneInserter::BlessItem(DWORD* pdwFlags)
         return SOCKET_ERR_NO_SOCKET;
     if (pOption->nOptID)
         return SOCKET_ERR_SOCKET_USED;
-    CInstanceItem::BindingOptionList* pList = GItem_FindBindingOptions(pTarget, 1);
+    CInstanceItem::BindingOptionList* pList = pTarget->FindBindingOptions(1);
     DWORD dwStoneID = pStone->GetRefObjID();
     CInstanceItem::BindingOptionList::iterator it = pList->begin();
     while (it != pList->end() && (DWORD)(*it)->nParam1 != dwStoneID)

@@ -22,7 +22,7 @@
 #include "SR_GameServer/SiegeFortressCommon.h"          // CSiegeFortressMgr::HasStruct
 #include "SR_GameServer/SiegeFortressMgr.h"
 #include "SR_GameServer/GameExtern.h"
-#include "SR_GameServer/GItem.h"                // GS21: CGItem slot 311, GItem_SetPickOwner
+#include "SR_GameServer/GItem.h"                // GS21: CGItem slot 311, CGItem::SetPickOwner
 #include "SR_GameServer/GObjRelationMgr.h"
 #include "SR_GameServer/GameServerExtern.h"
 #include "SR_GameServer/Game.h"
@@ -55,7 +55,7 @@
 #include "SR_GameServer/Transaction.h"
 #include "SR_GameServer/UserMsgDumpMgr.h"
 #include "SR_GameServer/QuestManager.h"
-#include "SR_GameServer/Region.h"
+#include "NavMesh_new/RegionID.h"
 #include "SR_GameServer/GObjMob.h"
 
 // GObjCharMsg.cpp: the message slots of CGObjChar (376 .. 385; 0x4B0D70 .. 0x4B22A2, with the
@@ -245,8 +245,8 @@ void CGObjChar::Update(float fElapsed)
         WORD wRegionID;
         GetRegionID(&wRegionID);
         LogPrintf(0x2000001, "[%s:%d-%f-%f-%f] update ", GetCharName(), wRegionID,
-                  (double)GObj_Place(this).x, (double)GObj_Place(this).y,
-                  (double)GObj_Place(this).z);
+                  (double)GetPlace().x, (double)GetPlace().y,
+                  (double)GetPlace().z);
         if (IsMonster() == 1)
             SetLifeState(3, 0xFF, 0.0f);
     }
@@ -732,8 +732,8 @@ BOOL CGObjChar::IsInShareRange(CGObj* pObj1, CGObj* pObj2)
     if (*(const DWORD*)pWorld1 != *(const DWORD*)pWorld2)
         return FALSE;
 
-    const GOBJ_PLACE& place2 = GObj_Place(pObj2);
-    const GOBJ_PLACE& place1 = GObj_Place(pObj1);
+    const GOBJ_PLACE& place2 = pObj2->GetPlace();
+    const GOBJ_PLACE& place1 = pObj1->GetPlace();
     Vector3 vTo = { place2.x, place2.y, place2.z };
     Vector3 vFrom = { place1.x, place1.y, place1.z };
     WORD wRegion2;
@@ -741,7 +741,7 @@ BOOL CGObjChar::IsInShareRange(CGObj* pObj1, CGObj* pObj2)
     const WORD* pwRegion2 = pObj2->GetRegionID(&wRegion2);
     const WORD* pwRegion1 = pObj1->GetRegionID(&wRegion1);
     Vector3 vOffset;
-    CRegion::GetOffsetXZ(&vOffset, &vFrom, &vTo, pwRegion1, pwRegion2);
+    RegionID::GetOffsetXZ(&vOffset, &vFrom, &vTo, pwRegion1, pwRegion2);
     float fSquare = vOffset.y * vOffset.y + vOffset.x * vOffset.x + vOffset.z * vOffset.z;
     return sqrt(fSquare) <= 1000.0;
 }
@@ -855,7 +855,7 @@ BOOL CGObjChar::IsCasting()
 
 void CGObjChar::SaveLastPlace()
 {
-    m_LastPlace = GObj_Place(this);
+    m_LastPlace = GetPlace();
 }
 
 void CGObjChar::BroadcastPosition()
@@ -1235,12 +1235,12 @@ void CGObjChar::CheckLastPlace()
         return;
     if (!IsMoving())
     {
-        const GOBJ_PLACE& place = GObj_Place(this);
+        const GOBJ_PLACE& place = GetPlace();
         Vector3 vOffset;
         vOffset.x = m_LastPlace.x - place.x;
         vOffset.y = m_LastPlace.y - place.y;
         vOffset.z = m_LastPlace.z - place.z;
-        if (m_LastPlace.wRegionID != place.wRegionID || Vec3_Length(&vOffset) > 10.0f)
+        if (m_LastPlace.wRegionID != place.wRegionID || vOffset.Length() > 10.0f)
             BroadcastPosition();
     }
     else if (m_Move.byType == GOBJ_MOVE_BY_CMD && IsAwayFromLastPlace(100.0f) == 1)
@@ -1251,12 +1251,12 @@ void CGObjChar::CheckLastPlace()
 
 BOOL CGObjChar::IsAwayFromLastPlace(float fDist)
 {
-    const GOBJ_PLACE& place = GObj_Place(this);
+    const GOBJ_PLACE& place = GetPlace();
     Vector3 vFrom = { place.x, place.y, place.z };
     WORD wRegionID;
     const WORD* pwRegionID = GetRegionID(&wRegionID);
     Vector3 vOffset;
-    CRegion::GetOffsetChecked(&vOffset, &m_LastPlace.pos, &vFrom, pwRegionID,
+    RegionID::GetOffsetChecked(&vOffset, &m_LastPlace.pos, &vFrom, pwRegionID,
                             &m_LastPlace.wRegionID);
     float fSquare = vOffset.y * vOffset.y + vOffset.x * vOffset.x + vOffset.z * vOffset.z;
     return fDist < sqrt(fSquare);
@@ -1589,8 +1589,8 @@ int CGObjChar::ForceDropItem(DWORD dwArg1, DWORD dwArg2, DWORD dwArg3, DWORD dwA
     {
         pItem->SetCreaterName(GetCharName());
     }
-    GItem_SetPickOwner(pItem, dwPickOwner);                             // sub_4901B0
-    const GOBJ_PLACE& place = GObj_Place(this);
+    pItem->SetPickOwner(dwPickOwner);                             // sub_4901B0
+    const GOBJ_PLACE& place = GetPlace();
     if (!pItem->DropToGround(*(DWORD*)&m_WorldContext.m_wWorldID, place.dw00, place.dw04,
                       place.wRegionID, place.x, place.y, place.z, 5))
     {
@@ -1951,7 +1951,7 @@ WORD CGObjChar::FindTarget(DWORD dwTargetID, CGObjChar** ppTarget, DWORD dwTypeF
     WORD wCharRegion;
     const WORD* pwTargetRegion = pTarget->GetRegionID(&wTargetRegion);
     const WORD* pwCharRegion = GetRegionID(&wCharRegion);
-    if (!CRegion::IsNear(pwCharRegion, pwTargetRegion))
+    if (!RegionID::IsNear(pwCharRegion, pwTargetRegion))
         return 3;
 
     // The range by the kind of the target.
@@ -1971,14 +1971,14 @@ WORD CGObjChar::FindTarget(DWORD dwTargetID, CGObjChar** ppTarget, DWORD dwTypeF
     else if ((*ppTarget)->IsPet() == 1)
         fRange = 500.0f;
 
-    const GOBJ_PLACE& placeTarget = GObj_Place(*ppTarget);
-    const GOBJ_PLACE& placeChar = GObj_Place(this);
+    const GOBJ_PLACE& placeTarget = (*ppTarget)->GetPlace();
+    const GOBJ_PLACE& placeChar = GetPlace();
     Vector3 vTo = { placeTarget.x, placeTarget.y, placeTarget.z };
     Vector3 vFrom = { placeChar.x, placeChar.y, placeChar.z };
     const WORD* pwToRegion = (*ppTarget)->GetRegionID(&wTargetRegion);
     const WORD* pwFromRegion = GetRegionID(&wCharRegion);
     Vector3 vOffset;
-    CRegion::GetOffset(&vOffset, &vTo, &vFrom, pwFromRegion, pwToRegion);
+    RegionID::GetOffset(&vOffset, &vTo, &vFrom, pwFromRegion, pwToRegion);
     float fSquare = vOffset.y * vOffset.y + vOffset.x * vOffset.x + vOffset.z * vOffset.z;
     if (fRange < (float)sqrt(fSquare))                          // __CIsqrt_wrap
         return 4;
@@ -2024,8 +2024,8 @@ BOOL CGObjChar::CanPickItem(DWORD dwItemID, WORD* pwResult, float fRange, CGObj*
     if (*ppItem == (CGObj*)this)
         return *pwResult == 1;
 
-    const GOBJ_PLACE& placeItem = GObj_Place(*ppItem);
-    const GOBJ_PLACE& placeChar = GObj_Place(this);
+    const GOBJ_PLACE& placeItem = (*ppItem)->GetPlace();
+    const GOBJ_PLACE& placeChar = GetPlace();
     Vector3 vTo = { placeItem.x, placeItem.y, placeItem.z };
     Vector3 vFrom = { placeChar.x, placeChar.y, placeChar.z };
     WORD wItemRegion;
@@ -2033,8 +2033,8 @@ BOOL CGObjChar::CanPickItem(DWORD dwItemID, WORD* pwResult, float fRange, CGObj*
     const WORD* pwToRegion = (*ppItem)->GetRegionID(&wItemRegion);
     const WORD* pwFromRegion = GetRegionID(&wCharRegion);
     Vector3 vOffset;
-    CRegion::GetOffset(&vOffset, &vTo, &vFrom, pwFromRegion, pwToRegion);
-    if (fRange < Vec3_Length(&vOffset))
+    RegionID::GetOffset(&vOffset, &vTo, &vFrom, pwFromRegion, pwToRegion);
+    if (fRange < vOffset.Length())
     {
         *pwResult = 4;
         return *pwResult == 1;
@@ -2063,8 +2063,8 @@ BOOL CGObjChar::CanPickItem(DWORD dwItemID, WORD* pwResult, float fRange, CGObj*
     if (IsPet() == 1)
     {
         // A pet: the item must be reachable; the owner of the pet picks.
-        GOBJ_PLACE placeTo = GObj_Place(*ppItem);                   // sub_4115D0
-        GOBJ_PLACE* pCur = &GObj_Place(this);
+        GOBJ_PLACE placeTo = (*ppItem)->GetPlace();                   // sub_4115D0
+        GOBJ_PLACE* pCur = &GetPlace();
         DWORD dwMove;
         if (IsPC() || IsCOS())
             dwMove = g_pRegionManager->ResolveMove(1, 1, pCur, &placeTo, 0, NULL);

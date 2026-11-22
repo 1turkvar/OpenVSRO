@@ -17,6 +17,7 @@ class CharData;
 class RefObjCommon;
 struct PCDATA_ITEM_ENTRY;
 struct STORAGE_UPDATE;
+class CGObj;
 
 // GStorage.cpp: the item slots of a character or a storage item (the inventory of a player at
 // +0x1C10, a second storage at +0x1C34, the storage of CGItemStorage at +0x190). The slot
@@ -185,6 +186,13 @@ public:
     int LoadItems(int nRowLimit, int nType, DWORD dwOwner, CDBRecordList* pItems, int nArg5,
                   int nArg6, PCDATA_ITEM_ENTRY* pEntry);
     BOOL PutItem(int nSlot, CGItem* pItem);                 // rewrite helper
+
+public:
+    // Former free functions (R4b2, CGStorage placeholders): the address of each body,
+    // "rewrite helper" where the original has no function of its own.
+    CGObj* GetOwner();                                      // rewrite helper
+    int GetType();                                          // rewrite helper
+    DWORD GetTypeDword();                                   // rewrite helper
 };
 
 C_ASSERT(sizeof(GItemVector) == 0x10);

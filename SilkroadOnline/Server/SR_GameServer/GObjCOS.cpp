@@ -474,7 +474,7 @@ WORD CGObjCOS::OnOwnerCommand(CMsg* pMsg)
         place.wRegionID = 0;
         *pMsg >> place.wRegionID;
         pMsg->Read(*(COS_CMD_POS*)&place.x);
-        if (!CRegion::IsNear(&GObj_Place(this).wRegionID, &place.wRegionID))
+        if (!RegionID::IsNear(&GetPlace().wRegionID, &place.wRegionID))
             return 4;
         m_pCmdSource->OnEvent(0x1B, (DWORD)&place, 0);
         return 1;
@@ -622,7 +622,7 @@ int CGObjCOS::MoveBy(const Vector3* pStep)
     if (m_pOwner && m_pOwner->IsRiding() == 1 && GObjPC_GetRide(m_pOwner) == this)
     {
         // The place is copied field by field; its WORD +0x0A is not set.
-        const GOBJ_PLACE& cur = GObj_Place(this);
+        const GOBJ_PLACE& cur = GetPlace();
         GOBJ_PLACE place;
         place.dw00 = cur.dw00;
         place.dw04 = cur.dw04;

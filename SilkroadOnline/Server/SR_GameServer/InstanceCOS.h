@@ -108,11 +108,5 @@ void CharDataVector_Release(std::vector<CharData>* pVector);
 // ---------------------------------------------------------------------------------------------
 // Provided by the item part (CGItem)
 
-// CGItem slot 224 (+0x380): the 64-bit key of the item (its serial).
-inline __int64 GItem_GetID64(CGItem* pItem)
-{
-    return GObj_Cast(pItem)->GetID64();
-}
-
 // sub_4A30E0 (item in eax, entry in ecx): FALSE on failure.
 BOOL PCDataItemEntry_Apply(CGItem* pItem, PCDATA_ITEM_ENTRY* pEntry);

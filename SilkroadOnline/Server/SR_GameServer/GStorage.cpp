@@ -38,13 +38,13 @@ static const char* const GSTORAGE_FILE =
 // (the caller asserts).
 CGStorageOP* CGStorage::FindOP(const char* pszFunc, int nLine)
 {
-    CGStorageOP* pOP = CGStorageOP::GetByType(GStorage_GetType(this));
+    CGStorageOP* pOP = CGStorageOP::GetByType(GetType());
     if (!pOP)
     {
-        CGObj* pOwner = GStorage_GetOwner(this);
+        CGObj* pOwner = GetOwner();
         LogPrintf(0x2000001, "## %s %s %d ## CharName[%s] / StorageType[%d]", GSTORAGE_FILE,
                   pszFunc, nLine, pOwner ? pOwner->GetCharName() : "(*unknown*)",
-                  GStorage_GetType(this));
+                  GetType());
     }
     return pOP;
 }
@@ -52,7 +52,7 @@ CGStorageOP* CGStorage::FindOP(const char* pszFunc, int nLine)
 // The common start of the calls: the owner is asserted (return vNoOwner), an unknown storage
 // type is logged and asserted (return vNoOP). Void functions pass nothing for both.
 #define GSTORAGE_DISPATCH(pszFunc, nLine, vNoOwner, vNoOP)                                  \
-    if (!GStorage_GetOwner(pStorage))                                                       \
+    if (!pStorage->GetOwner())                                                       \
     {                                                                                       \
         BSAssertFail();                                                                     \
         return vNoOwner;                                                                    \
@@ -69,7 +69,7 @@ void CGStorage::DumpToFatalLog(int nFirst, int nEnd)
 {
     char szText[0x200];
     memset(szText, 0, sizeof(szText));
-    CGObj* pOwner = GStorage_GetOwner(this);
+    CGObj* pOwner = GetOwner();
     StringCchPrintfA(szText, 0x200, "PC CharName : %s",
                      pOwner ? pOwner->GetCharName() : "(*unknown*)");
     FatalLog_AppendLine(szText);
@@ -81,7 +81,7 @@ void CGStorage::DumpToFatalLog(int nFirst, int nEnd)
         char szItem[0x200];
         memset(szItem, 0, sizeof(szItem));
         StringCchPrintfA(szItem, 0x200, "PC Inventory : [slot:%d] %s, %d", i,
-                         GObj_Cast(pItem)->GetCodeName(), GItem_GetRecord(pItem)->Data);
+                         GObj_Cast(pItem)->GetCodeName(), pItem->GetRecord()->Data);
         FatalLog_AppendLine(szItem);
     }
 }
@@ -254,7 +254,7 @@ void CGStorage::CollectUpdateQueries(StringList* pQueries)
         CGItem* pItem = m_vecItem.at(i);
         if (!pItem)
             continue;
-        CInstanceItem* pRecord = GItem_GetRecord(pItem);
+        CInstanceItem* pRecord = pItem->GetRecord();
         if (!pRecord->ID64)
             continue;
         pRecord->m_qwDirty &= ~(unsigned __int64)1;
@@ -270,7 +270,7 @@ BOOL CGStorage::IsMovableItem(CGItem* pItem)
 {
     if (!pItem)
         return FALSE;
-    CInstanceItem* pRecord = GItem_GetRecord(pItem);
+    CInstanceItem* pRecord = pItem->GetRecord();
     if (!pRecord->ID64)
         return FALSE;
     // CGItem +0x15C (slot 322)
@@ -558,12 +558,12 @@ void CGStorage::MakeAllItemOfflined()
 // sub_4B8AD0
 void CGStorage::WriteToStream(CByteStream* pStream, int nMode)
 {
-    if (!GStorage_GetOwner(this))
+    if (!GetOwner())
     {
         BSAssertFail();
         return;
     }
-    CGStorageOP* pOP = CGStorageOP::GetByType(GStorage_GetType(this));
+    CGStorageOP* pOP = CGStorageOP::GetByType(GetType());
     if (!pOP)
     {
         DumpToFatalLog(0, m_nSize);
@@ -575,12 +575,12 @@ void CGStorage::WriteToStream(CByteStream* pStream, int nMode)
 // sub_4B8C30
 void CGStorage::WriteRangeToPCData(int nFirst, int nEnd)
 {
-    if (!GStorage_GetOwner(this))
+    if (!GetOwner())
     {
         BSAssertFail();
         return;
     }
-    CGStorageOP* pOP = CGStorageOP::GetByType(GStorage_GetType(this));
+    CGStorageOP* pOP = CGStorageOP::GetByType(GetType());
     if (!pOP)
     {
         DumpToFatalLog(nFirst, nEnd);

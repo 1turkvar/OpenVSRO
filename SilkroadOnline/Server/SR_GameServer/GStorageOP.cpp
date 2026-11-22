@@ -40,7 +40,7 @@ BOOL CGStorageOP::SetItem(CGStorage* pStorage, int nSlot, CGItem* pItem)
     if (!pItem || nSlot < 0 || nSlot >= pStorage->m_nSize ||
         GetItem(pStorage, nSlot))
         return 0;
-    CGObj* pOwner = GStorage_GetOwner(pStorage);
+    CGObj* pOwner = pStorage->GetOwner();
     if (!pOwner)
         BSAssertFail();
     pItem->SetOwner(pOwner);
@@ -103,7 +103,7 @@ CGItem* CGStorageOP::SplitItemTo(CGStorage* pStorage, int nFrom, int nTo, int nC
     if (!pNew)
         return NULL;
     GObj_Cast(pNew)->SetID64(0);
-    pNew->SetOwner(GStorage_GetOwner(pStorage));
+    pNew->SetOwner(pStorage->GetOwner());
     vecSlots.at(nTo) = pNew;
     return pNew;
 }
@@ -128,7 +128,7 @@ BOOL CGStorageOP::SwapItem(CGStorage* pStorage, int nSlot1, int nSlot2)
 void CGStorageOP::RemoveItemByUpdate(CGStorage* pStorage, STORAGE_UPDATE* pUpdate, int nIndex)
 {
     BYTE* pbyUpdate = (BYTE*)pUpdate;
-    CGObj* pOwner = GStorage_GetOwner(pStorage);
+    CGObj* pOwner = pStorage->GetOwner();
     if ((pOwner->IsPC() || pOwner->IsCOS()) &&
         CGStorage::CheckType(pUpdate->m_byOperation, pUpdate->m_byMoveType))
     {
@@ -159,7 +159,7 @@ void CGStorageOP::RemoveItem(CGStorage* pStorage, int nSlot)
 // CGStorageOP::vf10 (0x4B9F20)
 BYTE CGStorageOP::FindFirstEmptySlot(CGStorage* pStorage, int nFirst)
 {
-    int nType = GStorage_GetType(pStorage);
+    int nType = pStorage->GetType();
     if (nType == 0)
     {
         if (nFirst < 13)
@@ -186,7 +186,7 @@ BYTE CGStorageOP::FindFirstEmptySlot(CGStorage* pStorage, int nFirst)
 BYTE CGStorageOP::FindTotalEmptySlot(CGStorage* pStorage, int nFirst)
 {
     BYTE byEmpty = 0;
-    if (GStorage_GetType(pStorage) == 0 && nFirst < 13)
+    if (pStorage->GetType() == 0 && nFirst < 13)
         BSAssertFail();
     int nCount = pStorage->m_nSize;
     if (nFirst > nCount)
@@ -214,7 +214,7 @@ CGItem* CGStorageOP::FindSameItem(CGStorage* pStorage, BOOL bInDB, CGItem* pItem
         CGItem* pSlotItem = vecSlots.at(i);
         if (!pSlotItem)
             continue;
-        if (bInDB && GItem_GetRecord(pSlotItem)->ID64 == 0)
+        if (bInDB && pSlotItem->GetRecord()->ID64 == 0)
             continue;
         if (!pItem)
             continue;
@@ -242,7 +242,7 @@ CGItem* CGStorageOP::FindItemHasSameTID(CGStorage* pStorage, BOOL bInDB, int nFi
         CGItem* pItem = vecSlots.at(i);
         if (!pItem)
             continue;
-        if (bInDB && GItem_GetRecord(pItem)->ID64 == 0)
+        if (bInDB && pItem->GetRecord()->ID64 == 0)
             continue;
         WORD wTID;
         WORD wItemTID = *GObj_Cast(pItem)->GetTID(&wTID);
@@ -281,9 +281,9 @@ CGItem* CGStorageOP::FindItemHasSameRefObj(CGStorage* pStorage, BOOL bInDB, int 
         CGItem* pItem = vecSlots.at(i);
         if (!pItem)
             continue;
-        if (bInDB && GItem_GetRecord(pItem)->ID64 == 0)
+        if (bInDB && pItem->GetRecord()->ID64 == 0)
             continue;
-        if (GItem_GetRecord(pItem)->m_pRefObj == pRefObj)
+        if (pItem->GetRecord()->m_pRefObj == pRefObj)
         {
             *pbySlot = (BYTE)i;
             return pItem;
@@ -295,7 +295,7 @@ CGItem* CGStorageOP::FindItemHasSameRefObj(CGStorage* pStorage, BOOL bInDB, int 
 // CGStorageOP::vf15 (0x4B9FF0)
 BYTE CGStorageOP::FindItemSlot(CGStorage* pStorage, CGItem* pItem)
 {
-    int nType = GStorage_GetType(pStorage);
+    int nType = pStorage->GetType();
     if (nType == 0)
         return FindItemSlotFrom(pStorage, pItem, 13);
     if ((unsigned int)(nType - 2) <= 2)
@@ -350,7 +350,7 @@ CGItem* CGStorageOP::FindItemByDBIDInRange(CGStorage* pStorage, __int64 nID64, i
 // CGStorageOP::vf18 (0x4BA420)
 CGItem* CGStorageOP::FindItemByDBID(CGStorage* pStorage, __int64 nID64)
 {
-    int nType = GStorage_GetType(pStorage);
+    int nType = pStorage->GetType();
     int nFirst;
     if (nType == 0)
         nFirst = 13;
@@ -367,7 +367,7 @@ int CGStorageOP::CountCanBeMerged(CGStorage* pStorage, int nSlot, CGItem* pItem)
     if (nSlot < 0 || nSlot >= pStorage->m_nSize)
         return 0;
     CGItem* pDest = GStorage_GetSlots(pStorage).at(nSlot);
-    if (!pDest || GItem_GetRecord(pDest)->ID64 == 0)
+    if (!pDest || pDest->GetRecord()->ID64 == 0)
         return 0;
     int nMerge = 0;
     return pDest->GetMergeCount(pItem, &nMerge) ? nMerge : 0;
@@ -388,9 +388,9 @@ int CGStorageOP::CountItemsHasSameRefObj(CGStorage* pStorage, BOOL bInDB, int nF
         CGItem* pItem = vecSlots.at(i);
         if (!pItem)
             continue;
-        if (bInDB && GItem_GetRecord(pItem)->ID64 == 0)
+        if (bInDB && pItem->GetRecord()->ID64 == 0)
             continue;
-        if (GItem_GetRecord(pItem)->m_pRefObj == pRefObj)
+        if (pItem->GetRecord()->m_pRefObj == pRefObj)
             nTotal += pItem->GetStockCount();
     }
     return nTotal;
@@ -409,7 +409,7 @@ void CGStorageOP::CountItemsOfSet(CGStorage* pStorage, int nSetID, BYTE* pbyCoun
     for (int i = 0; i < 13; ++i)
     {
         CGItem* pItem = vecSlots.at(i);
-        if (pItem && nSetID == ((RefObjItem*)GItem_GetRecord(pItem)->m_pRefObj)->SetID)
+        if (pItem && nSetID == ((RefObjItem*)pItem->GetRecord()->m_pRefObj)->SetID)
             ++*pbyCount;
     }
 }
@@ -485,7 +485,7 @@ void CGStorageOP::MakeAllItemOfflined(CGStorage* pStorage)
     {
         if (!*it)
             continue;
-        CInstanceItem* pRecord = GItem_GetRecord(*it);
+        CInstanceItem* pRecord = (*it)->GetRecord();
         // The ID64 setter (update group below 2: no dirty bit).
         DBRecord_SetColumn(pRecord, CInstanceItem::s_TableInfo, pRecord->ID64, (__int64)0, 0);
     }
@@ -504,7 +504,7 @@ void CGStorageOP::WriteToStream(CGStorage* pStorage, CByteStream* pStream, int n
     }
     else
     {
-        int nType = GStorage_GetType(pStorage);
+        int nType = pStorage->GetType();
         if (nType == 0)
         {
             nWritten = 9;
@@ -520,7 +520,7 @@ void CGStorageOP::WriteToStream(CGStorage* pStorage, CByteStream* pStream, int n
             BSAssertFail();
             BSAssertFail();
             WORD wTID;
-            WORD wOwnerTID = *GStorage_GetOwner(pStorage)->GetTID(&wTID);
+            WORD wOwnerTID = *pStorage->GetOwner()->GetTID(&wTID);
             LogPrintf(0x2000001,
                       "Invalid Storage Type Operation!!! StorageType[%d] OwnerType[%d/%d/%d/%d]",
                       nType, (wOwnerTID >> 2) & 7, (wOwnerTID >> 5) & 3, (wOwnerTID >> 7) & 0xF,
@@ -574,8 +574,8 @@ void CGStorageOP::RefreshEquipParamEntryForPC(CGStorage* pStorage, DWORD dwArg)
 // CGStorageOP::vf32 (0x4BA940)
 void CGStorageOP::RefreshEngagedCOSItem(CGStorage* pStorage, std::vector<CharData>* pvecData)
 {
-    int nType = GStorage_GetType(pStorage);
-    if ((nType != 0 && nType != 3 && nType != 4) || !GStorage_GetOwner(pStorage))
+    int nType = pStorage->GetType();
+    if ((nType != 0 && nType != 3 && nType != 4) || !pStorage->GetOwner())
     {
         BSAssertFail();
         return;
@@ -622,7 +622,7 @@ BOOL CGStorageOP::CheckAvatarsetIntegrity(CGStorage* pStorage)
 // CGStorageOP::vf35 (0x4BAB10)
 void CGStorageOP::ProtectItemsFromPenaltyDrop(CGStorage* pStorage, int nProtect)
 {
-    if (!GStorage_GetOwner(pStorage) || GStorage_GetType(pStorage) == -1)
+    if (!pStorage->GetOwner() || pStorage->GetType() == -1)
         return;
     int nCount = pStorage->m_nSize;
     std::vector<CGItem*>& vecSlots = GStorage_GetSlots(pStorage);
@@ -663,7 +663,7 @@ BOOL CGStorageOP::InsertItemWithCreatedItemInDataBase(CGStorage* pStorage, DWORD
         BSAssertFail();
     if (RefTypeID_Is(pRefObj->TypeID, 0, 3, 3))
     {
-        if (!RefObjItem_IsWithinMaxStack(pRefObj, (WORD)nData))
+        if (!pRefObj->IsWithinMaxStack((WORD)nData))
         {
             if (pTable)
                 pTable->FreeRecord(pRecord);
@@ -674,9 +674,9 @@ BOOL CGStorageOP::InsertItemWithCreatedItemInDataBase(CGStorage* pStorage, DWORD
     }
     else
     {
-        // sub_7283A0 is RefObjItem_IsValidDurability.
+        // sub_7283A0 is RefObjItem::IsValidDurability.
         if (!RefObj_IsValidSlotForItem(pRefObj, byOptLevel) ||
-            !RefObjItem_IsValidDurability(pRefObj, (DWORD)nData))
+            !pRefObj->IsValidDurability((DWORD)nData))
         {
             if (pTable)
                 pTable->FreeRecord(pRecord);
@@ -711,7 +711,7 @@ BOOL CGStorageOP::InsertItemWithCreatedItemInDataBase(CGStorage* pStorage, DWORD
                     pTable->FreeRecord(pRecord);
                 return 0;
             }
-            InstanceItem_SetMagParam(pRecord, i, pMagParams[i]);
+            pRecord->SetMagParam(i, pMagParams[i]);
         }
         DBRecord_SetColumn(pRecord, CInstanceItem::s_TableInfo, pRecord->OptLevel, byOptLevel, 3);
         DBRecord_SetColumn(pRecord, CInstanceItem::s_TableInfo, pRecord->Data, nData, 2);

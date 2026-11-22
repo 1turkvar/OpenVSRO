@@ -13,10 +13,10 @@
 #include "SR_GameServer/AINavDataManager.h"
 #include "SR_GameServer/AIStateManager.h"
 #include "SR_GameServer/GameExtern.h"              // g_pGameAI
-#include "EngineCommon/EngineMath.h"                // CRegion::GetOffset, Vec3_Normalize
+#include "EngineCommon/EngineMath.h"                // RegionID::GetOffset, Vector3::Normalize
 #include "SR_GameServer/GameServerExtern.h"        // GetSingleton_CGameWorldMgr
 #include "SR_GameServer/GameWorld.h"
-#include "SR_GameServer/GameWorldExtern.h"         // GObj_Place
+#include "SR_GameServer/GameWorldExtern.h"         // CGObj::GetPlace
 #include "SR_GameServer/Game.h"
 #include "SR_GameServer/GameEventArg.h"
 #include "SR_GameServer/AIFactoryObj.h"
@@ -27,7 +27,7 @@
 // ---------------------------------------------------------------------------------------------
 // AI::CSquad
 
-Vector3* Vec3_Cross(Vector3* pOut, const Vector3* pA, const Vector3* pB)
+Vector3* Vector3::Cross(Vector3* pOut, const Vector3* pA, const Vector3* pB)
 {
     pOut->x = pB->z * pA->y - pB->y * pA->z;
     pOut->y = pA->z * pB->x - pA->x * pB->z;

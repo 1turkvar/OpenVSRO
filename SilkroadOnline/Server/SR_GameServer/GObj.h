@@ -69,7 +69,7 @@ BOOL GamePoint_IsValid(const GAME_POINT* pPoint);
 
 // sub_4864E0 (position in eax, region in edx, point in ecx, world in edi, object pushed): the
 // target of the point: kind 0 the return point of the object (CGObjChar::GetReturnPointB, its
-// result not tested), 1 the point record (+4, AJPointRecord_Get48), 2 the point itself. For the
+// result not tested), 1 the point record (+4, AJ_POINT_RECORD::Get48), 2 the point itself. For the
 // kinds 0 and 1 pwWorld gets the world and the instance 1; any other kind asserts (0).
 BOOL GamePoint_GetTarget(Vector3* pPos, WORD* pwRegionID, const GAME_POINT* pPoint,
                          WORD* pwWorld, CGObj* pObj);
@@ -822,6 +822,20 @@ public:
     float GetDistance(CGObj* pTarget);                      // rewrite helper
     BOOL IsRegionNear(CGObj* pTarget);                      // rewrite helper
     WORD ReadTID();                                         // rewrite helper
+
+public:
+    // Former free functions (R4b2, CGObj placeholders): the address of each body,
+    // "rewrite helper" where the original has no function of its own.
+    const BYTE* Field34_18();                               // rewrite helper
+    CEventHandlers* GetEventHandler();                      // rewrite helper
+    const char* GetName();                                  // rewrite helper
+    const Vector3* GetPos();                                // rewrite helper
+    void* GetRegion();                                      // rewrite helper
+
+public:
+    // Former free functions (R4b2, CGObj placeholders): the address of each body,
+    // "rewrite helper" where the original has no function of its own.
+    GOBJ_PLACE& GetPlace();                                 // rewrite helper
 };
 
 C_ASSERT(FIELD_OFFSET(CGObj, m_dwGameID) == 0x08);
@@ -934,9 +948,6 @@ void __stdcall GObjSpawnInfo_Write(GOBJ_SPAWN_INFO* pInfo, CMsg* pMsg);
 // +0x9FC of the reference data, compared without case), 0 without one.
 DWORD GameReferenceData_FindFortressID(CGameReferenceData* pRef,
                                        const std::string& strCodeName);
-
-// sub_4884C0 (teleport in ecx, ID in edi): the link to the teleport dwTargetID, NULL without one.
-RefTeleLink* RefTeleport_FindLink(RefTeleportRow* pTeleport, DWORD dwTargetID);
 
 // ---------------------------------------------------------------------------------------------
 // GObjFactory.cpp

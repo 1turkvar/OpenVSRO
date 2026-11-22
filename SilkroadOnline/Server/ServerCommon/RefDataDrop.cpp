@@ -82,13 +82,13 @@ static int RefDrop_InsertUnique(TMap& map, typename TMap::mapped_type pRow, DWOR
 // _RefDropGold, _RefDropOptLevelSel, _RefDropClassSel_*
 
 // RefDropGold::Read (0x4961e0): the level.
-static DWORD RefDropGold_Read(CRefRow& row, RefDropGold& r)
+DWORD CRefRow::Read(RefDropGold& r)
 {
     BYTE bLevel;
     float fProb;
-    row >> bLevel >> fProb;
+    *this >> bLevel >> fProb;
     r.Prob = (DWORD)(__int64)(fProb * 100.0);
-    row >> r.GoldMin >> r.GoldMax;
+    *this >> r.GoldMin >> r.GoldMax;
     return bLevel;
 }
 
@@ -96,7 +96,7 @@ static DWORD RefDropGold_Read(CRefRow& row, RefDropGold& r)
 static int RefDrop_AddDropGold(CReferenceData* pData, CRefRow& row, unsigned int)
 {
     RefDropGold* pRow = new RefDropGold;
-    DWORD dwKey = RefDropGold_Read(row, *pRow);
+    DWORD dwKey = row.Read(*pRow);
     return RefDrop_InsertUnique(pData->m_MagicOpt.m_mapDropGold, pRow, dwKey);
 }
 
@@ -209,14 +209,14 @@ static const BYTE s_abDropClassCount[REF_DROP_CLASS_PER_GROUP] =
 // RefDropItemAssign::Read (0x4964a0): the group bits; 0 for a row without one or with an
 // unknown item (logged). nClass is the class column - 1 (the item's default class when the
 // column is negative).
-static int RefDropItemAssign_Read(CRefRow& row, RefDropItemAssign& r, int& nClass)
+int CRefRow::Read(RefDropItemAssign& r, int& nClass)
 {
     int nGroupBits;
-    row >> nGroupBits;
+    *this >> nGroupBits;
     if (!nGroupBits)
         return 0;
     int nRefObjID;
-    row >> nRefObjID;
+    *this >> nRefObjID;
     r.pItem = CReferenceData::GetInstance()->FindRefObj(nRefObjID);
     if (!r.pItem)
     {
@@ -224,13 +224,13 @@ static int RefDropItemAssign_Read(CRefRow& row, RefDropItemAssign& r, int& nClas
                              "its existance or service on/off [RefID: %d]", nRefObjID);
         return 0;
     }
-    row >> r.Weight >> r.dw08 >> nClass;
+    *this >> r.Weight >> r.dw08 >> nClass;
     if (nClass < 0)
         nClass = static_cast<const RefObjItem*>(r.pItem)->ItemClass;
     if (nClass <= 0)
-        BSAssertFail();
+        ::BSAssertFail();
     --nClass;
-    row >> r.dw0C;
+    *this >> r.dw0C;
     return nGroupBits;
 }
 
@@ -327,7 +327,7 @@ int RefData_BuildDropClassTables(CReferenceData* pData, RefTableEntry* pTable, u
     {
         CRefRow row(static_cast<CDBRecStream*>(*it));
         int nClass = 0;
-        int nGroupBits = RefDropItemAssign_Read(row, assign, nClass);
+        int nGroupBits = row.Read(assign, nClass);
         if (!nGroupBits)
             continue;
         if (nClass < 0)
@@ -367,17 +367,17 @@ int RefData_BuildDropClassTables(CReferenceData* pData, RefTableEntry* pTable, u
 
 // RefDropItemGroup::Read (0x4925e0): the ID; 0 for a row out of service, with an unknown item
 // or an unknown magic option group (the last two with a message box).
-static DWORD RefDropItemGroup_Read(CRefRow& row, RefDropItemGroupRow& r)
+DWORD CRefRow::Read(RefDropItemGroupRow& r)
 {
     BYTE bService;
-    row >> bService >> r.ID >> r.CodeName >> r.RefItemID >> r.SelectRatio >> r.RefMagicGroupID;
+    *this >> bService >> r.ID >> r.CodeName >> r.RefItemID >> r.SelectRatio >> r.RefMagicGroupID;
     if (!bService)
         return 0;
     CReferenceData* pData = CReferenceData::GetInstance();
     if (!pData->FindRefObj(r.RefItemID))
     {
         BSMessageBoxPrintf("Can`t find Item(%d) within _RefObjItem Table", r.RefItemID);
-        BSAssertFail();
+        ::BSAssertFail();
         return 0;
     }
     if (r.RefMagicGroupID)
@@ -389,7 +389,7 @@ static DWORD RefDropItemGroup_Read(CRefRow& row, RefDropItemGroupRow& r)
         {
             BSMessageBoxPrintf("Can`t find MagicOptGroup(ID:%d) within _RefMagicOptGroup table",
                                r.RefMagicGroupID);
-            BSAssertFail();
+            ::BSAssertFail();
             return 0;
         }
     }
@@ -402,7 +402,7 @@ static int RefDrop_LoadDropItemGroup(CReferenceData* pData, CRefRow& row, unsign
 {
     RefDropItemGroupRow* pRow = new RefDropItemGroupRow;
     // BUG(SM-030): the result is not checked; a rejected row goes into group 0.
-    DWORD dwID = RefDropItemGroup_Read(row, *pRow);
+    DWORD dwID = row.Read(*pRow);
     if (!CReferenceData::GetInstance()->FindRefObj(pRow->RefItemID))
     {
         delete pRow;

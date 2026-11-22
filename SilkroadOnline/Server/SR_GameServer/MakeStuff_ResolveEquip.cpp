@@ -84,7 +84,7 @@ inline BOOL StrEqualNoCase(const char* psz1, const char* psz2)
 
 inline const RefObjItem* GetRefItem(CGItem* pItem)
 {
-    return static_cast<const RefObjItem*>(GItem_GetRecord(pItem)->m_pRefObj);
+    return static_cast<const RefObjItem*>(pItem->GetRecord()->m_pRefObj);
 }
 
 inline const RefObjItem* FindRefItem(const std::string& strCodeName)
@@ -429,9 +429,9 @@ BOOL CMakeStuff_ResolveEquip::CalcResult(ALCHEMY_RESOLVE_RESULT* pResult)
         { 2, 0 }, { 2, 1 }, { 2, 3 }, { 3, 0 }, { 3, 1 }, { 3, 2 },
     };
     int nPrice = pItem->GetRefPrice();
-    int nOptLevel = GItem_GetRecord(pItem)->OptLevel;
+    int nOptLevel = pItem->GetRecord()->OptLevel;
     int nDegree = pItem->GetDegree();
-    BYTE byMagParamNum = GItem_GetRecord(pItem)->MagParamNum;
+    BYTE byMagParamNum = pItem->GetRecord()->MagParamNum;
     if (byMagParamNum > 12)
     {
         LogPrintf(0x2000001, "Item's MagParamNum(%d) is out of range", byMagParamNum);

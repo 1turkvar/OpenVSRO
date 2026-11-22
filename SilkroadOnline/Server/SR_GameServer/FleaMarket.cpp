@@ -143,7 +143,7 @@ void TRADE_INFO::AddItem(DWORD dwID, trade_item* pItem, BYTE* pbyIndex)
 
 BYTE CGItem::GetReqLevel(BYTE byIndex)
 {
-    CInstanceItem* pRecord = GItem_GetRecord(this);
+    CInstanceItem* pRecord = GetRecord();
     if (byIndex >= 4)
         BSAssertFail();
     const RefObjReqLevel& req = pRecord->m_pRefObj->ReqLevel[byIndex];
@@ -179,21 +179,21 @@ WORD FMARKET_SLOT::Set(CGObjPC* pOwner, BYTE byInvSlot, const FMARKET_INFO* pInf
     {
         wResult = 0x3C13;
     }
-    else if (GItem_IsContainerSummonerItem(pGItem) == 1 && IsSlot303Flag2(pGItem))
+    else if (GObj_Cast(pGItem)->IsContainerSummonerItem() == 1 && IsSlot303Flag2(pGItem))
     {
         wResult = 0x3C3A;
     }
-    else if (GItem_IsDevilSpirit(pGItem) == 1 && pGItem->IsAvatarPeriodValid())
+    else if (GObj_Cast(pGItem)->IsDevilSpirit() == 1 && pGItem->IsAvatarPeriodValid())
     {
         return 0x3C55;
     }
-    else if (!GItem_CanTrade(pGItem) || GItem_IsSpecialty(pGItem) == 1)
+    else if (!GObj_Cast(pGItem)->CanTrade() || GObj_Cast(pGItem)->IsSpecialty() == 1)
     {
         wResult = 0x3C2D;
     }
     else
     {
-        __int64 nItemSerial = GItem_GetID64(pGItem);
+        __int64 nItemSerial = GObj_Cast(pGItem)->GetID64();
         pItem = pGItem;
         bySlot = byInvSlot;
         nSerial = nItemSerial;
@@ -308,7 +308,7 @@ void FMARKET_INFO::WriteSlots(CMsg* pMsg)
         stream.Write<BYTE>((BYTE)i);
         if (!slot.pItem)
             BSAssertFail();
-        GItem_WriteToStream(slot.pItem, &stream, 1);
+        GObj_Cast(slot.pItem)->WriteToStream(&stream, 1);
         stream.Write<BYTE>(slot.bySlot);
         stream.Write<WORD>(slot.wCount);
         stream.Write<__int64>(slot.nPrice);
@@ -323,7 +323,7 @@ void FMARKET_INFO::RelinkItems(CGObjPC* pOwner)
     {
         FMARKET_SLOT& slot = m_aSlot[i];
         CGItem* pItem = GObjChar_GetEquippedItem((CGObjChar*)pOwner, slot.bySlot);
-        if (pItem && GItem_GetID64(pItem) == slot.nSerial)
+        if (pItem && GObj_Cast(pItem)->GetID64() == slot.nSerial)
             slot.pItem = pItem;
         else
             slot.pItem = NULL;
@@ -614,7 +614,7 @@ WORD CFleaMarket::OnChangeRequest(CMsg* pReq, CMsg* pAns)
             FMARKET_SLOT* pSlot = &m_Info.m_aSlot[byIndex];
             if (!pSlot->pItem)
                 return 0x3C10;
-            DWORD dwRefID = GItem_GetRefObjID(pSlot->pItem);
+            DWORD dwRefID = GObj_Cast(pSlot->pItem)->GetRefObjID();
             GetSingleton_CLogBuilder()->LogItem((CGObjChar*)m_pOwner, NULL, 0x49, byIndex,
                                                 pSlot->bySlot, 0, (__int64)dwRefID, NULL, NULL,
                                                 0);
@@ -729,7 +729,7 @@ void CFleaMarket::OnSold()
                 BSAssertFail();
                 continue;
             }
-            if (GItem_IsQuest_n_EventItem(pItem))
+            if (GObj_Cast(pItem)->IsQuest_n_EventItem())
             {
                 GObjChar_RaiseEvent2((CGObjChar*)pBuyer, 0x21, 0, pItem);
                 if (pSeller)
@@ -789,7 +789,7 @@ void CFleaMarket::OnBought()
                 BSAssertFail();
                 continue;
             }
-            if (GItem_IsQuest_n_EventItem(pItem))
+            if (GObj_Cast(pItem)->IsQuest_n_EventItem())
             {
                 GObjChar_RaiseEvent2((CGObjChar*)pBuyer, 0x21, 0, pItem);
                 if (pSeller)

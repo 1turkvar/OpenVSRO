@@ -253,7 +253,7 @@ void CGItemCOSSummoner::RefreshEngagedCOS(std::vector<CharData>* pvecData)
     if (!(pCOS->State & 1) || !(pCOS->State & 2))
         return;
 
-    WORD wTypeID = InstanceObj_GetTypeID(pCOS);
+    WORD wTypeID = pCOS->GetTypeID();
     if (InstanceRecord_IsCOSTypeID4_3(wTypeID) == TRUE ||
         (TypeID_IsSilkPet(wTypeID) == TRUE &&
          COS_GetRemainingRentSeconds(pCOS, pCOS->RentEndTime.second) > 0))

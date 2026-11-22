@@ -1,12 +1,13 @@
-#include "SR_GameServer/EventDaemon_Action.h"
+#include "SR_GameServer/GEventDaemon.h"
 
 #include <vector>
 
+#include "SR_GameServer/EventDaemon_Action.h"
+
 // sub_611FD0
-DWORD GEventDaemon_GetFirst164(CGEventDaemon* pDaemon)
+DWORD CGEventDaemon::GetFirst164()
 {
-    std::vector<DWORD>& vec = *(std::vector<DWORD>*)((BYTE*)pDaemon + 0x164);
-    if (vec.begin() == vec.end())
+    if (m_vec164.begin() == m_vec164.end())
         return 0;
-    return *vec.begin();
+    return *m_vec164.begin();
 }

@@ -126,14 +126,7 @@ inline BYTE GObjPC_RefField88(CGObjChar* pChar)
 }
 
 // ---------------------------------------------------------------------------------------------
-// Provided by the item part (CGItem): the attack ranges of a weapon.
-inline float GItem_GetPhyAttackMin(const CGItem* pItem)    { return *(const float*)((const BYTE*)pItem + 0x1B8); }
-
-inline float GItem_GetPhyAttackMax(const CGItem* pItem)    { return *(const float*)((const BYTE*)pItem + 0x1BC); }
-
-inline float GItem_GetMagAttackMin(const CGItem* pItem)    { return *(const float*)((const BYTE*)pItem + 0x1C0); }
-
-inline float GItem_GetMagAttackMax(const CGItem* pItem)    { return *(const float*)((const BYTE*)pItem + 0x1C4); }
+// The attack ranges of a weapon: CGItem::GetPhyAttackMin .. GetMagAttackMax (GItemEquip.cpp).
 
 // ---------------------------------------------------------------------------------------------
 // Provided by the skill part (CSkillData, the data of a skill the formulas get)

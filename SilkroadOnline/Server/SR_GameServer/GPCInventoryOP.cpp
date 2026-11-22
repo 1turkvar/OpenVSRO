@@ -68,7 +68,7 @@ void CGPCInventoryOP::RefreshEquipParamEntryForPC(CGStorage* pStorage, DWORD dwA
 // that fails is asserted and logged.
 BOOL CGPCInventoryOP::CheckEquipsetIntegrity(CGStorage* pStorage)
 {
-    if (!GStorage_GetOwner(pStorage) || GStorage_GetType(pStorage) == -1)
+    if (!pStorage->GetOwner() || pStorage->GetType() == -1)
         return 0;
     std::vector<CGItem*>& vecSlots = GStorage_GetSlots(pStorage);
     for (int i = 0; i < GSTORAGEOP_EQUIP_SLOTS; ++i)
@@ -76,7 +76,7 @@ BOOL CGPCInventoryOP::CheckEquipsetIntegrity(CGStorage* pStorage)
         CGItem* pItem = vecSlots.at(i);
         if (!pItem)
             continue;
-        CGObj* pOwner = GStorage_GetOwner(pStorage);
+        CGObj* pOwner = pStorage->GetOwner();
         CGObj* pObj = GObj_Cast(pItem);
         if (!pObj->IsEquip())
         {
@@ -91,9 +91,9 @@ BOOL CGPCInventoryOP::CheckEquipsetIntegrity(CGStorage* pStorage)
         if (pObj->IsEquip())
         {
             BYTE byReqGender =
-                static_cast<const RefObjItem*>(GItem_GetRecord(pItem)->m_pRefObj)->ReqGender;
+                static_cast<const RefObjItem*>(pItem->GetRecord()->m_pRefObj)->ReqGender;
             if (byReqGender != pOwner->GetGender() &&
-                static_cast<const RefObjItem*>(GItem_GetRecord(pItem)->m_pRefObj)->ReqGender != 2)
+                static_cast<const RefObjItem*>(pItem->GetRecord()->m_pRefObj)->ReqGender != 2)
             {
                 BSAssertFail();
                 GStorageOP_LogIntegrity("What ther hell!! Equiped wrong sexual Item (ri-soo?)!! "
@@ -110,7 +110,7 @@ BOOL CGPCInventoryOP::CheckEquipsetIntegrity(CGStorage* pStorage)
                 pObj->GetCodeName(), i, pOwner);
             return 0;
         }
-        CInstanceItem* pRecord = GItem_GetRecord(pItem);
+        CInstanceItem* pRecord = pItem->GetRecord();
         const RefObjCommon* pRefObj = (const RefObjCommon*)GameReferenceData_FindObj(
             GetSingleton_CGameReferenceData(), pRecord->RefItemID);
         if (pRecord->m_pRefObj != pRefObj)
@@ -149,10 +149,10 @@ BOOL CGPCInventoryOP::CheckEquipsetIntegrity(CGStorage* pStorage)
                                     pObj->GetCodeName(), i, pOwner);
             return 0;
         }
-        if (GItem_GetRecord(pItem)->OptLevel > 0xFA)
+        if (pItem->GetRecord()->OptLevel > 0xFA)
         {
             BSAssertFail();
-            int nOptLevel = GItem_GetRecord(pItem)->OptLevel;
+            int nOptLevel = pItem->GetRecord()->OptLevel;
             const char* pszItem = pObj->GetCodeName();
             LogPrintf(0x2000000,
                       "Item OptLevel is invalid!!![Char: %s, Slot: %d, Item: %s, OptLevel: %d]",
@@ -180,16 +180,16 @@ void CGPCInventoryOP::ApplySetItemOptLevel2ThisGroup(CGStorage* pStorage, DWORD 
         if (!pItem || GObj_Cast(pItem)->IsEquip() != 1 || pItem->IsSetItem() != 1)
             continue;
         if ((int)dwArg1 !=
-            static_cast<const RefObjItem*>(GItem_GetRecord(pItem)->m_pRefObj)->SetID)
+            static_cast<const RefObjItem*>(pItem->GetRecord()->m_pRefObj)->SetID)
             continue;
         ((CGItemEquip*)pItem)->UpdateStats((BYTE)dwArg2);
-        ((CParamKeeper*)((BYTE*)GStorage_GetOwner(pStorage) + 0x1EC))
+        ((CParamKeeper*)((BYTE*)pStorage->GetOwner() + 0x1EC))
             ->RemoveFromAllAndNotify((DWORD)pItem);
-        static_cast<CGObjChar*>(GStorage_GetOwner(pStorage))->m_SkillBlock.RemoveItemResists(pItem);
+        static_cast<CGObjChar*>(pStorage->GetOwner())->m_SkillBlock.RemoveItemResists(pItem);
         if (!RemoveParamKeeperItemEntry((CGItemEquip*)pItem,
-                                        (CGObjPC*)GStorage_GetOwner(pStorage)))
+                                        (CGObjPC*)pStorage->GetOwner()))
             return;
-        if (((CGItemEquip*)pItem)->ApplyItemAbility(GStorage_GetOwner(pStorage), 1, 0)
+        if (((CGItemEquip*)pItem)->ApplyItemAbility(pStorage->GetOwner(), 1, 0)
             != 1)
             return;
     }

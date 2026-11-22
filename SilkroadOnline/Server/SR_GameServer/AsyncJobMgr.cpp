@@ -193,7 +193,7 @@ int AJStateChanger::Update(float fElapsed)
         case AJ_TARGET_RECORD_48:
             if (!m_pTarget)
                 return 0;
-            AJPointRecord_Get48((const AJ_POINT_RECORD*)m_pTarget, &vPos, &wRegion, &wWorld);
+            ((const AJ_POINT_RECORD*)m_pTarget)->Get48(&vPos, &wRegion, &wWorld);
             dwWorldRegion = MAKELONG(wWorld, 1);
             break;
         case AJ_TARGET_RETURN_A:
@@ -230,7 +230,7 @@ int AJStateChanger::Update(float fElapsed)
         case AJ_TARGET_RECORD_2C:
             if (!m_pTarget)
                 return 0;
-            AJPointRecord_Get2C((const AJ_POINT_RECORD*)m_pTarget, &vPos, &wRegion, &wWorld);
+            ((const AJ_POINT_RECORD*)m_pTarget)->Get2C(&vPos, &wRegion, &wWorld);
             dwWorldRegion = MAKELONG(wWorld, 1);
             break;
         default:

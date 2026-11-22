@@ -189,12 +189,6 @@ inline void GObjPC_ChangeGold(CGObjPC* pPC, __int64 nAmount, int nReason, int n1
 // object, NULL on failure.
 class CGObjFactory;
 
-// Item slots 19 (+0x4C), 314 (+0x4E8, the count when 19 is set) and 319 (+0x4FC).
-inline BOOL GItem_IsExpendables(CGItem* pItem)
-{
-    return GObj_Cast(pItem)->IsExpendables();
-}
-
 // The out-of-line helpers of the game server around the item records. The class code of
 // CInstanceItem (slots 3 / 5 / 8 / 10 / 11 0x42EFE0 / 0x42EE70 / 0x42E890 / 0x42E230 /
 // 0x42E060), CDBRecord (ctor 0x42F8B0, dtor 0x42F720, slot 7 0x42EDE0) and CInstanceObj (ctor
@@ -205,21 +199,20 @@ inline BOOL GItem_IsExpendables(CGItem* pItem)
 
 // sub_42F7E0 (object in edi): the TypeID of the reference object (asserts that it is
 // resolved; the original returns it through a pointer).
-inline WORD InstanceObj_GetTypeID(const CInstanceObj* pObj)
+inline WORD CInstanceObj::GetTypeID() const
 {
-    if (!pObj->m_pRefObj)
+    if (!m_pRefObj)
         BSAssertFail();
-    return pObj->m_pRefObj->GetTypeID();
+    return m_pRefObj->GetTypeID();
 }
 
 // sub_42ECB0 (index in edi, item in esi): magic parameter nIndex (asserts nIndex < 12 and
 // stores anyway); update group 5.
-inline void InstanceItem_SetMagParam(CInstanceItem* pItem, unsigned int nIndex,
-                                     __int64 nValue)
+inline void CInstanceItem::SetMagParam(unsigned int nIndex, __int64 nValue)
 {
     if (nIndex >= 12)
         BSAssertFail();
-    DBRecord_SetColumn(pItem, CInstanceItem::s_TableInfo, pItem->MagParam[nIndex], nValue, 5);
+    DBRecord_SetColumn(this, CInstanceItem::s_TableInfo, this->MagParam[nIndex], nValue, 5);
 }
 
 // sub_42F770 (record in esi): a new record of the record's table with the columns copied

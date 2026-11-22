@@ -8,10 +8,10 @@
 #include "SR_GameServer/GameExtern.h"              // GetSingleton_CGameAI
 #include "EngineCommon/EngineMath.h"
 #include "SR_GameServer/GameServerExtern.h"        // CGame::FindObjectByID
-#include "SR_GameServer/GameWorldExtern.h"         // GObj_Place, g_pRegionManager
+#include "SR_GameServer/GameWorldExtern.h"         // CGObj::GetPlace, g_pRegionManager
 #include "SR_GameServer/GObjChar.h"
 #include "NavMesh_new/RegionManagerBody.h"
-#include "SR_GameServer/Region.h"
+#include "NavMesh_new/RegionID.h"
 #include "SR_GameServer/Game.h"
 
 // AISquad.cpp: AI::CSquad, the monsters that attack one target from the 8 places around it
@@ -143,12 +143,12 @@ int AI::CSquad::TakePlace(CTactics* pTactics)
         BSAssertFail();
         return -1;
     }
-    GOBJ_PLACE ownerPlace = GObj_Place(pTactics->m_pOwner);
-    GOBJ_PLACE targetPlace = GObj_Place(pTarget);
-    if (!CRegion::IsNear(&ownerPlace.wRegionID, &targetPlace.wRegionID))
+    GOBJ_PLACE ownerPlace = pTactics->m_pOwner->GetPlace();
+    GOBJ_PLACE targetPlace = pTarget->GetPlace();
+    if (!RegionID::IsNear(&ownerPlace.wRegionID, &targetPlace.wRegionID))
         return -1;
     Vector3 vOffset;
-    CRegion::GetOffsetXZ(&vOffset, &ownerPlace.pos, &targetPlace.pos, &ownerPlace.wRegionID,
+    RegionID::GetOffsetXZ(&vOffset, &ownerPlace.pos, &targetPlace.pos, &ownerPlace.wRegionID,
                        &targetPlace.wRegionID);
     int nSlot = AI_GetDirectionSlot(&vOffset);
     // A full squad hands out the slot without taking the place.
@@ -205,7 +205,7 @@ int AI_GetDirectionSlot(const Vector3* pvOffset)
     vAxis.x = 1.0f;
     vAxis.y = 0.0f;
     vAxis.z = 0.0f;
-    float fDegree = (float)(Vec3_Angle(&vAxis, &vReversed) * 57.295780181884766);
+    float fDegree = (float)(Vector3::Angle(&vAxis, &vReversed) * 57.295780181884766);
     // BUG(GS-1050): the 0 .. 180 degrees are divided by 180, not by the 22.5 / 45 of a slot:
     // the slot is 0 (1 only at exactly 180 degrees).
     int nSlot = (int)(fDegree / 180.0);
@@ -220,53 +220,53 @@ char AI_GetSquadPlace(int nSlot, AI::CTactics* pTactics, GOBJ_PLACE* pPlace, CGO
 {
     if (nSlot < 0)
     {
-        *pPlace = GObj_Place(pTarget);
+        *pPlace = pTarget->GetPlace();
         return 1;
     }
     float fRadius = (float)(pTactics->Slot25() * 0.800000011920929);
-    *pPlace = GObj_Place(pTarget);
+    *pPlace = pTarget->GetPlace();
     const Vector3* pvDir = &GetSingleton_CGameAI()->m_pSquadManager->m_avPlaceDir[nSlot];
     Vector3 vStep;
     vStep.x = pvDir->x * fRadius;
     vStep.y = pvDir->y * fRadius;
     vStep.z = fRadius * pvDir->z;
-    const Vector3* pvTarget = &GObj_Place(pTarget).pos;
+    const Vector3* pvTarget = &pTarget->GetPlace().pos;
     float fX = pvTarget->x + vStep.x;
     float fY = pvTarget->y + vStep.y;
     float fZ = pvTarget->z + vStep.z;
     pPlace->x = fX;
     pPlace->y = fY;
     pPlace->z = fZ;
-    CRegion::Normalize(&pPlace->pos, &pPlace->wRegionID);
+    RegionID::Normalize(&pPlace->pos, &pPlace->wRegionID);
 
     // Towards the target in steps of 0.7 until the place is within the radius and valid (50
     // steps at most; then the place is used as it is).
-    const WORD* pTargetRegion = &GObj_Place(pTarget).wRegionID;
+    const WORD* pTargetRegion = &pTarget->GetPlace().wRegionID;
     DWORD dwTry = 0;
     for (;;)
     {
         BOOL bValid = g_pRegionManager->ResolveCell(pPlace, 0);
         Vector3 vOffset;
-        CRegion::GetOffset(&vOffset, pvTarget, &pPlace->pos, &pPlace->wRegionID, pTargetRegion);
+        RegionID::GetOffset(&vOffset, pvTarget, &pPlace->pos, &pPlace->wRegionID, pTargetRegion);
         float fSquare = vOffset.y * vOffset.y + vOffset.x * vOffset.x
                       + vOffset.z * vOffset.z;
         if (!(sqrt((double)fSquare) > (double)fRadius) && bValid)
             break;
-        Vec3_Normalize(&vOffset);
+        vOffset.Normalize();
         float fStepX = (float)(vOffset.x * 0.699999988079071);
         float fStepY = (float)(vOffset.y * 0.699999988079071);
         float fStepZ = (float)(0.699999988079071 * vOffset.z);
         pPlace->x = fStepX + pPlace->x;
         pPlace->y = pPlace->y + fStepY;
         pPlace->z = pPlace->z + fStepZ;
-        CRegion::Normalize(&pPlace->pos, &pPlace->wRegionID);
+        RegionID::Normalize(&pPlace->pos, &pPlace->wRegionID);
         if (++dwTry >= 50)
             return 1;
     }
 
     // The place snaps to whole units, one unit towards the target where it had a fraction.
     Vector3 vLast;
-    CRegion::GetOffset(&vLast, pvTarget, &pPlace->pos, &pPlace->wRegionID, pTargetRegion);
+    RegionID::GetOffset(&vLast, pvTarget, &pPlace->pos, &pPlace->wRegionID, pTargetRegion);
     float fFloorZ = (float)floor((double)pPlace->z);
     float fFracZ = pPlace->z - fFloorZ;
     float fFloorX = (float)floor((double)pPlace->x);
