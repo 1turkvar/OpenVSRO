@@ -1,6 +1,9 @@
 #include "GameServer/SkillData.h"
 
+#include "BSNet/Msg.h"
+
 #include "GameServer/GCharAbnormalStatusMgr.h"
+#include "GameServer/GCharSkillBlock.h"         // SKILL_STATUS_RESIST_ENTRY
 #include "GameServer/GSkillObject.h"
 #include "GameServer/SkillAction.h"
 
@@ -155,6 +158,116 @@ Skill::sTargetHitResult* SkillTargetHitResult_New()
     pData->dw1C = 0;
     pData->byInUse = 1;
     return pData;
+}
+
+// sub_5AA0C0
+void SkillTargetBlock_Delete(BYTE** ppBlock)
+{
+    Skill::sSkillPreEngageData* pBlock = (Skill::sSkillPreEngageData*)*ppBlock;
+    if (!pBlock)
+        return;
+    if (pBlock->byInUse)
+    {
+        pBlock->byInUse = 0;
+        ((Skill::sSkillPreEngageData*)*ppBlock)->Clear();
+        g_SkillPreEngageDataPool.Free((Skill::sSkillPreEngageData*)*ppBlock);
+    }
+    *ppBlock = NULL;
+}
+
+namespace
+{
+
+// The 12 bytes of a target position (CMsg::Read / PopBack of a 12-byte block).
+struct SKILL_POS12
+{
+    float x;
+    float y;
+    float z;
+};
+
+} // namespace
+
+// sub_5AA480: the vectors are emptied with erase(begin, end) (sub_48E200 / sub_5ADB00).
+void Skill::sSkillPreEngageData::Read(CMsg* pMsg, BOOL bFromRequest)
+{
+    if (!bFromRequest)
+        pMsg->Read(dwSkillID);
+    pMsg->Read(byFlag);
+    dw14 = 0;
+    dwTargetID = 0;
+    if (byFlag & 1)
+    {
+        vecTargets.erase(vecTargets.begin(), vecTargets.end());
+        SKILLOBJ_TARGET target;
+        target.dwGameID = 0;
+        pMsg->Read(target.dwGameID);
+        target.by04 = 0;
+        target.by05 = 100;
+        vecTargets.push_back(target);
+        if (!dwTargetID)
+            dwTargetID = target.dwGameID;
+        if (!dw14)
+            dw14 = target.dwGameID;
+    }
+    if (byFlag & 2)
+    {
+        vecPos.erase(vecPos.begin(), vecPos.end());
+        SKILL_TARGET_POS pos;
+        pos.wRegionID = 0;
+        pos.x = 0.0f;
+        pos.y = 0.0f;
+        pos.z = 0.0f;
+        pMsg->Read(pos.wRegionID);
+        pMsg->Read(*(SKILL_POS12*)&pos.x);
+        vecPos.push_back(pos);
+    }
+}
+
+// sub_5AA630: the first elements through checked iterators (Xran on an empty range).
+void Skill::sSkillPreEngageData::Write(CMsg* pMsg)
+{
+    pMsg->WriteBytes(&dwSkillID, 4);
+    pMsg->WriteBytes(&byFlag, 1);
+    if ((byFlag & 1) && !vecTargets.empty())
+        pMsg->WriteBytes(&vecTargets[0], 4);
+    if ((byFlag & 2) && !vecPos.empty())
+    {
+        pMsg->WriteBytes(&vecPos[0].wRegionID, 2);
+        pMsg->WriteBytes(&vecPos[0].x, 12);
+    }
+}
+
+// sub_5A9BC0
+SKILL_PARAM_STATUS* SkillParamStatus_New()
+{
+    SKILL_PARAM_STATUS* pData = g_SkillParamStatusPool.Alloc();
+    pData->dwTick = 0;
+    pData->pSkill = NULL;
+    pData->dw10 = 0;
+    pData->apParam[0] = NULL;
+    pData->apParam[1] = NULL;
+    pData->apParam[2] = NULL;
+    pData->apParam[4] = NULL;
+    pData->apParam[5] = NULL;
+    pData->apParam[6] = NULL;
+    pData->apParam[7] = NULL;
+    pData->byInUse = 1;
+    return pData;
+}
+
+// sub_5A9FF0
+SKILL_STATUS_RESIST_ENTRY* SkillRecoveryStatus_New()
+{
+    SKILL_STATUS_RESIST_ENTRY* pEntry = g_SkillRecoveryStatusPool.Alloc();
+    pEntry->byInUse = 1;
+    return pEntry;
+}
+
+// sub_5AA000 (pointer in esi). eax is the Free result or the entry; the callers ignore it.
+void SkillRecoveryStatus_Delete(SKILL_STATUS_RESIST_ENTRY** ppEntry)
+{
+    SkillData_Delete(g_SkillRecoveryStatusPool, ppEntry);
 }
 
 // sub_5AA0B0

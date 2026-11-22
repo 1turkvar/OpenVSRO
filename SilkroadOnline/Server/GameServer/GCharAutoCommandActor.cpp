@@ -18,6 +18,8 @@
 #include "GameServer/GameMath.h"
 #include "GameServer/GameServerExtern.h"
 #include "GameServer/GameWorldExtern.h"
+#include "GameServer/SkillData.h"
+#include "GameServer/SkillEngage.h"
 
 CChunkAllocatorST<sAutoCommand> g_AutoCommandPool;
 
@@ -81,7 +83,7 @@ inline DWORD TargetListFront(BYTE* pTarget)
     return *(DWORD*)pFirst;
 }
 
-inline void* SkillBlockOf(CGObjChar* pChar)
+inline CGCharSkillBlock* SkillBlockOf(CGObjChar* pChar)
 {
     return &pChar->m_SkillBlock;
 }
@@ -111,14 +113,14 @@ void AddSkillRange(sAutoCommand* pCmd, CGObjChar* pOwner, const CSkillData* pSki
     const DWORD* pParam = SkillExtPtr(pSkill, 0x50C);
     if (pParam)
     {
-        const DWORD* pEntry = SkillBlock_FindParam(SkillBlockOf(pOwner), *pParam);
+        const DWORD* pEntry = SkillBlockOf(pOwner)->FindParam(*pParam);
         if (pEntry)
             fRange = (float)pEntry[1] + fRange;
     }
     pParam = SkillExtPtr(pSkill, 0x4E8);
     if (pParam)
     {
-        const DWORD* pEntry = SkillBlock_FindParam(SkillBlockOf(pOwner), *pParam);
+        const DWORD* pEntry = SkillBlockOf(pOwner)->FindParam(*pParam);
         if (pEntry)
             fRange = (float)pEntry[1] + fRange;
     }
@@ -511,7 +513,7 @@ void CGCharAutoCommandActor::OnRequest(CMsg* pMsg, BOOL bReject)
         pMsg->Read(dwSkillID);
         if (pCmd->m_byType == AUTO_CMD_SKILL)
         {
-            pSkill = SkillBlock_GetUsableSkill(SkillBlockOf(m_pOwner), dwSkillID);
+            pSkill = SkillBlockOf(m_pOwner)->FindUsableSkill(dwSkillID);
         }
         else
         {
@@ -529,7 +531,7 @@ void CGCharAutoCommandActor::OnRequest(CMsg* pMsg, BOOL bReject)
     }
 
     pCmd->m_pTarget = SkillTargetBlock_New();
-    SkillTargetBlock_Read(pMsg, pCmd->m_pTarget, 1);
+    ((Skill::sSkillPreEngageData*)pCmd->m_pTarget)->Read(pMsg, 1);
     if ((TargetFlags(pCmd->m_pTarget) & 1) && TargetListSize(pCmd->m_pTarget) > 1)
         BSAssertFail();
     AutoCommand_SetState(pCmd, AUTO_CMD_STATE_NEW);
@@ -543,7 +545,7 @@ void CGCharAutoCommandActor::OnRequest(CMsg* pMsg, BOOL bReject)
             WORD wError = CheckSkillPreEngageCondition_2(m_pOwner, pCmd->m_pTarget, 0x37, pSkill);
             if (wError)
             {
-                SkillBlock_SendError(SkillBlockOf(m_pOwner), wError);
+                SkillBlockOf(m_pOwner)->SendError(wError);
                 goto Fail;
             }
         }
@@ -610,7 +612,7 @@ BOOL CGCharAutoCommandActor::CheckTarget(sAutoCommand* pCmd)
         if (!wError)
             return TRUE;
         if (!pCmd->m_nState)
-            SkillBlock_SendError(SkillBlockOf(m_pOwner), wError);
+            SkillBlockOf(m_pOwner)->SendError(wError);
         return FALSE;
     }
     case AUTO_CMD_SKILL:
@@ -620,7 +622,7 @@ BOOL CGCharAutoCommandActor::CheckTarget(sAutoCommand* pCmd)
         if (!wError)
             return TRUE;
         if (!pCmd->m_nState)
-            SkillBlock_SendError(SkillBlockOf(m_pOwner), wError);
+            SkillBlockOf(m_pOwner)->SendError(wError);
         return FALSE;
     }
     case AUTO_CMD_PICKUP:
@@ -660,7 +662,7 @@ BOOL CGCharAutoCommandActor::CheckTarget(sAutoCommand* pCmd)
 BOOL CGCharAutoCommandActor::HasSkill(sAutoCommand* pCmd)
 {
     return pCmd->m_byType != AUTO_CMD_SKILL || !pCmd->m_pSkill
-        || SkillBlock_FindLearnedSkill(SkillBlockOf(m_pOwner), SkillRow(pCmd->m_pSkill)->ID)
+        || SkillBlockOf(m_pOwner)->FindLearnedSkill(SkillRow(pCmd->m_pSkill)->ID)
                != NULL;
 }
 
@@ -796,7 +798,7 @@ inline BYTE* CastInfoOf(BYTE* pObj)
 BOOL PushCast(CGObjChar* pOwner, BYTE* pTarget)
 {
     CMsg* pMsg = pOwner->m_pCmdSource->AllocCmdMsg(0x7070);
-    SkillTargetBlock_Write(pTarget, pMsg);
+    ((Skill::sSkillPreEngageData*)pTarget)->Write(pMsg);
     if (!pOwner->m_pCmdSource->PushCmd(pMsg))
     {
         pMsg->SkipRemaining();
@@ -830,13 +832,13 @@ BOOL CGCharAutoCommandActor::HandleAttack(sAutoCommand* pCmd, WORD* pwError)
         const CSkillData* pSkill = FindRefSkill(TargetSkillID(pCmd->m_pTarget));
         if (!pSkill)
         {
-            SkillBlock_SendError(SkillBlockOf(m_pOwner), 0x3003);
+            SkillBlockOf(m_pOwner)->SendError(0x3003);
             return FALSE;
         }
         WORD wError = CheckSkillPreEngageCondition_2(m_pOwner, pCmd->m_pTarget, 100, NULL);
         if (wError)
         {
-            SkillBlock_SendError(SkillBlockOf(m_pOwner), wError);
+            SkillBlockOf(m_pOwner)->SendError(wError);
             return FALSE;
         }
         CGObjChar* pTarget = Game_FindObjectByID(TargetID(pCmd->m_pTarget));
@@ -874,7 +876,7 @@ BOOL CGCharAutoCommandActor::HandleAttack(sAutoCommand* pCmd, WORD* pwError)
         WORD wError = CheckSkillPreEngageCondition_2(m_pOwner, pCmd->m_pTarget, 0x24, NULL);
         if (wError)
         {
-            SkillBlock_SendError(SkillBlockOf(m_pOwner), wError);
+            SkillBlockOf(m_pOwner)->SendError(wError);
             return FALSE;
         }
         if (IsInRange(TargetID(pCmd->m_pTarget), (int)pCmd->m_fMaxRange))
@@ -911,8 +913,8 @@ BOOL CGCharAutoCommandActor::HandleAttack(sAutoCommand* pCmd, WORD* pwError)
     {
         if (!pCmd->m_pTarget)
             return FALSE;
-        const CSkillData* pSkill = SkillBlock_GetUsableSkill(SkillBlockOf(m_pOwner),
-                                                             TargetSkillID(pCmd->m_pTarget));
+        const CSkillData* pSkill =
+            SkillBlockOf(m_pOwner)->FindUsableSkill(TargetSkillID(pCmd->m_pTarget));
         if (!pSkill)
         {
             DWORD dwBasicID = m_pOwner->m_SkillBlock.GetBasicAttackSkillID();
@@ -1084,7 +1086,7 @@ BOOL CGCharAutoCommandActor::HandleCancelBuff(sAutoCommand* pCmd, WORD* pwError)
     }
     if (!pCmd->m_pSkill)
     {
-        SkillBlock_SendError(SkillBlockOf(m_pOwner), 0x3003);
+        SkillBlockOf(m_pOwner)->SendError(0x3003);
         return FALSE;
     }
     void* pBuff = SkillBlock_FindBuff((BYTE*)SkillBlockOf(m_pOwner), SkillRow(pCmd->m_pSkill)->ID,
@@ -1109,13 +1111,13 @@ BOOL CGCharAutoCommandActor::HandleSkill(sAutoCommand* pCmd, WORD* pwError)
         const CSkillData* pSkill = pCmd->m_pSkill;
         if (!pSkill)
         {
-            SkillBlock_SendError(SkillBlockOf(m_pOwner), 0x3003);
+            SkillBlockOf(m_pOwner)->SendError(0x3003);
             return FALSE;
         }
         BYTE* pBlock = (BYTE*)SkillBlockOf(m_pOwner);
         if (GObjPC_Sub49A1B0(pBlock) == 1)
         {
-            SkillBlock_SendError(pBlock, 0x3030);
+            ((CGCharSkillBlock*)pBlock)->SendError(0x3030);
             return FALSE;
         }
         if (SkillExt(pSkill, 0x284))
@@ -1139,7 +1141,7 @@ BOOL CGCharAutoCommandActor::HandleSkill(sAutoCommand* pCmd, WORD* pwError)
         WORD wError = CheckSkillPreEngageCondition_2(m_pOwner, pCmd->m_pTarget, 0x17, pSkill);
         if (wError)
         {
-            SkillBlock_SendError(SkillBlockOf(m_pOwner), wError);
+            SkillBlockOf(m_pOwner)->SendError(wError);
             return FALSE;
         }
         if (SkillRow(pSkill)->Basic_Activity != 2)
@@ -1227,8 +1229,7 @@ BOOL CGCharAutoCommandActor::HandleSkill(sAutoCommand* pCmd, WORD* pwError)
         else
         {
             // BUG(GS-513): the skill of sub_59D600 is used below without a NULL test.
-            pSkill = SkillBlock_GetUsableSkill(SkillBlockOf(m_pOwner),
-                                               SkillRow(pCmd->m_pSkill)->ID);
+            pSkill = SkillBlockOf(m_pOwner)->FindUsableSkill(SkillRow(pCmd->m_pSkill)->ID);
         }
         BYTE* pObj = SkillBlockC10(m_pOwner);
         if (pObj && SkillExt(pSkill, 0x230))

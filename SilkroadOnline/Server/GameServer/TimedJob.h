@@ -3,7 +3,11 @@
 #include <winsock2.h>
 #include <windows.h>
 #include <set>
+#include <string>
 #include <vector>
+
+#include "BSLib/ChunkAllocator.h"
+#include "ServerFramework/Trigger.h"
 
 // TimedJob.h: CTimedJob (vftable 0xB04EEC, 15 slots, 0x14 bytes), the base of the timed jobs of
 // a player or a pet (CTJ_CharParamKeeper, CTJ_CoolTimeKeeper, CTJ_NoneSkillExpDateJob, ...).
@@ -22,7 +26,8 @@ public:
     virtual void Slot02() = 0;                                              // 2
     virtual void Slot03() = 0;                                              // 3
     virtual void Slot04() = 0;                                              // 4
-    virtual void Slot05() = 0;                                              // 5
+    // Slot 5 (+0x14): an event of a job (CTJ_SkillKeeper::Update: 111, 0, 0, 0, the job ID).
+    virtual void OnJobEvent(int nEvent, int nArg1, int nArg2, int nArg3, int nValue) = 0; // 5
     virtual void Slot06() = 0;                                              // 6
     virtual CMsg* AllocMsg(WORD wOpcode) = 0;                               // 7
     virtual void SendMsg(CMsg* pMsg) = 0;                                   // 8
@@ -36,20 +41,25 @@ public:
     // 0x650970: the vftable, then the body of slot 9 (0x650BA0).
     virtual ~CTimedJob();                                                   // 0
 
-    // Slots 1 .. 11 and 13 (vftable 0xB04EEC): bodies and real signatures come with the chunks
-    // of 0x650C90 .. 0x650BA0; declared here to keep the slot order.
-    virtual int Slot01();                                                   // 1  0x650C90
+    // Slots 1 .. 11 and 13 (vftable 0xB04EEC): bodies and the other real signatures come with the
+    // chunks of 0x650C90 .. 0x650BA0; declared here to keep the slot order.
+    // Slot 1 (0x650C90): the string is cleared; a record with an ID gets its update statement
+    // (CDBRecord::BuildUpdate, -1). eax: that result or the record's ID / the clear result.
+    virtual INT_PTR BuildSaveQuery(std::string* pstrQuery);                 // 1  0x650C90
     virtual int Slot02();                                                   // 2  0x650C20
     virtual int Slot03();                                                   // 3  0x650C50
     virtual int Slot04();                                                   // 4  0x6500A0
     virtual int Slot05();                                                   // 5  0x6500B0
     virtual int Slot06();                                                   // 6  0x650980
     virtual int Slot07();                                                   // 7  0x650AF0
-    virtual int Slot08() = 0;                                               // 8
+    // Slot 8: the job runs fElapsed seconds; nonzero while it goes on.
+    virtual int Update(float fElapsed) = 0;                                 // 8
     virtual int Slot09();                                                   // 9  0x650BA0
-    virtual int Slot10() = 0;                                               // 10
+    // Slot 10 (__stdcall: the job pushed): the job goes back to the pool of its class.
+    virtual void __stdcall ReturnToPool() = 0;                              // 10
     virtual int Slot11();                                                   // 11 0x559C70
-    // Slot 12 (pure): starts the job (CTimedJobManager::Start).
+    // Slot 12 (pure): starts the job (CTimedJobManager::Start). The slots return 1; the only
+    // caller ignores it.
     virtual void Start() = 0;                                               // 12
     virtual int Slot13();                                                   // 13 0x66B100
     // Slot 14 (empty in the base, 0x9371F0): a state of the owner changed (kind, value;
@@ -76,9 +86,9 @@ public:
     // 0x650260 (__thiscall)
     CTJ_PremiumKeeper();
 
-    virtual int Slot08();                                                   // 8  0x6529D0
+    virtual int Update(float fElapsed);                                     // 8  0x6529D0
     virtual int Slot09();                                                   // 9  0x653790
-    virtual int Slot10();                                                   // 10 0x652470
+    virtual void __stdcall ReturnToPool();                                  // 10 0x652470
     virtual void Start();                                                   // 12 0x6524B0
     // 0x6537A0: a BYTE of the owner's slot 7 object (+0x30, then +0x0D); 0 without one.
     virtual BYTE Slot15();                                                  // 15
@@ -96,6 +106,60 @@ public:
 };
 
 C_ASSERT(sizeof(CTJ_PremiumKeeper) == 0x24);
+
+// ---------------------------------------------------------------------------------------------
+// CTJ_SkillKeeper (vftable 0xB04F2C, 15 slots, 0x30 bytes; ctor 0x6500C0; pool 0xD15A58): a
+// timed skill of a player (a mall buff): Start casts the skill on the owner for the time left,
+// Update counts it down (a record with Data2 1 keeps an end time, else the seconds left) and
+// saves the record every 300 seconds; the job ends the buff when the time is over.
+// CTJ_SkillKeeperForPet inherits slots 1, 8, 9 and 12.
+
+class CGObjChar;
+
+class CTJ_SkillKeeper : public CTimedJob
+{
+public:
+    // 0x6500C0 (__thiscall); the trigger's constructor (CClassTrigger_CTJ_SkillKeeper::ctor
+    // 0x656960, chunk 59) sets its slot 1 target to OnTrigger.
+    CTJ_SkillKeeper();
+
+    // CTJ_SkillKeeper::vf01 (0x6514A0): nothing without a record ID; an active job saves its
+    // record (CTimedJob's slot 1), an ended one deletes it ("DELETE _TIMEDJOB WHERE ID = %d").
+    // eax: the record ID 0, the base result or the string.
+    virtual INT_PTR BuildSaveQuery(std::string* pstrQuery);                 // 1
+    // CTJ_SkillKeeper::vf08 (0x6511D0): m_bActive.
+    virtual int Update(float fElapsed);                                     // 8
+    // CTJ_SkillKeeper::vf09 (0x650D20): CTimedJob's slot 9, then the tick and the stop request
+    // are cleared. eax: the base result.
+    virtual int Slot09();                                                   // 9
+    // CTJ_SkillKeeper::vf10 (0x650CE0): slot 9, then back to g_TJSkillKeeperPool.
+    virtual void __stdcall ReturnToPool();                                  // 10
+    // CTJ_SkillKeeper::vf12 (0x650E70): see the class comment. Always 1.
+    virtual void Start();                                                   // 12
+
+    // sub_651480 (the trigger's slot 1): kind 1 stops the job at the next Update (no buff end
+    // there: m_bStopRequested). Always 0.
+    int OnTrigger(DWORD dwKind, DWORD dwArg);
+    // sub_650D40 (skill ID in eax, ecx unused, character in ebx): a target block of the skill
+    // (its duration capped at 'dura' with an assert) passes CheckSkillPreEngageCondition_2 (kind
+    // 255); else the error goes to the player's COS owner (0xB070 {2, error}) or the character's
+    // skill block (SendError). TRUE without an error.
+    static BOOL CanEngage(DWORD dwSkillID, CGObjChar* pChar);
+
+public:
+    DWORD                                           m_bActive;          // +14 1 after the ctor
+    DWORD                                           m_bStopRequested;   // +18
+    float                                           m_fTick;            // +1C
+    ServerFramework::CClassTrigger<CTJ_SkillKeeper> m_Trigger;          // +20
+};
+
+C_ASSERT(FIELD_OFFSET(CTJ_SkillKeeper, m_bActive) == 0x14);
+C_ASSERT(FIELD_OFFSET(CTJ_SkillKeeper, m_Trigger) == 0x20);
+C_ASSERT(sizeof(CTJ_SkillKeeper) == 0x30);
+
+// The pool of the skill keepers (0xD15A58; Provided by chunk 59 with its initializer, the
+// AllocItemBlock body 0x65A210 is the template's).
+extern CChunkAllocatorST<CTJ_SkillKeeper> g_TJSkillKeeperPool;
 
 // ---------------------------------------------------------------------------------------------
 // CTimedJobManager (vftable of sub_655970, 0x124 bytes): the timed jobs of a character. The set

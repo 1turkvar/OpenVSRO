@@ -24,7 +24,7 @@ int __cdecl SkillActionHandler_Kind4(int nEvent, CGObjChar* pChar, CSkillAction*
     {
     case 3:
         EngageSkill(pChar, pAction);
-        SkillBlock_AddAction(GObjChar_GetSkillBlock(pChar), pAction);
+        ((CGCharSkillBlock*)GObjChar_GetSkillBlock(pChar))->AddAction(pAction);
         return 0;
     case 4:
     case 5:
@@ -47,9 +47,8 @@ INT_PTR SkillAction_587210(CSkillAction* pAction, CGObjChar* pChar)
     const DWORD* pReal = SkillData_Ptr(pSkill, 0x300);
     if (pReal)
     {
-        return SkillBlock_59DF20(GObjChar_GetSkillBlock(pChar), pReal[0],
-                                 *(DWORD*)(SkillAction_Params(pAction) + 0xC), pReal[1],
-                                 pReal[2], 1);
+        return pChar->m_SkillBlock.UpdateStatusResist(
+            pReal[0], *(DWORD*)(SkillAction_Params(pAction) + 0xC), pReal[2], pReal[1], 1);
     }
     return (INT_PTR)pSkill;
 }

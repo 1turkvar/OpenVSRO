@@ -475,7 +475,7 @@ BOOL CGSkillObject::ApplyTo(CGObjChar* pTarget)
             *(BYTE**)(pParams + 0x70) = SkillHealData_New();
             pTarget->m_SkillBlock.ApplyHeal(m_pSkill, pTarget, *(BYTE**)(pParams + 0x70));
         }
-        SkillBlock_AddAction(pBlock, pAction);
+        ((CGCharSkillBlock*)pBlock)->AddAction(pAction);
         DWORD dwGameID = GObj_Cast(pTarget)->m_dwGameID;
         if (m_setTarget.find(dwGameID) != m_setTarget.end())
             BSAssertFail();

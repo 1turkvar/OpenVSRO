@@ -486,3 +486,5 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [GS-1332](GS-1332.md) | SR_GameServer skills | crash | A 'tb' skill value whose first DWORD is 0 divides by zero on every hit |
 | [GS-1333](GS-1333.md) | SR_GameServer skills | minor | The stun test of a shield is dead code: any shield keeps 'st' away |
 | [GS-1334](GS-1334.md) | SR_GameServer skills | wrong | The attack rate of an area attack is divided by every target's parameter 57 in turn |
+| [GS-1350](GS-1350.md) | SR_GameServer skills | minor | Resetting the default skills of a skill block leaks the learned skill blocks |
+| [GS-1351](GS-1351.md) | SR_GameServer timed jobs | crash | A timed skill job with a skill ID the reference data does not know reads NULL |

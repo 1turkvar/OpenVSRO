@@ -12,7 +12,7 @@
 #include "GameServer/GameMath.h"
 #include "GameServer/GameServerExtern.h"        // Game_FindObjectByID
 #include "GameServer/GCharAbnormalStatusMgr.h"
-#include "GameServer/GCharAutoCommandActor.h"   // SkillBlock_FindParam, GObjChar_GetWeaponTypeID
+#include "GameServer/GCharAutoCommandActor.h"   // GObjChar_GetWeaponTypeID
 #include "GameServer/GObjChar.h"
 #include "GameServer/GObjCOS.h"
 #include "GameServer/GObjMover.h"               // Vec3_ToInt
@@ -134,7 +134,7 @@ BOOL ApplyResistState(int nState, Skill::sTargetHitResult* pHit, CGObjChar* pTar
         const DWORD* pRptu = SkillData_Ptr(pSkill, SKILLPTR_GET_RPTU);
         if (pRptu)
         {
-            const DWORD* pParam = SkillBlock_FindParam(&pAttacker->m_SkillBlock, *pRptu);
+            const DWORD* pParam = pAttacker->m_SkillBlock.FindParam(*pRptu);
             if (pParam)
                 nAmount += pParam[1];
         }
@@ -172,7 +172,7 @@ BOOL ApplyResistState(int nState, Skill::sTargetHitResult* pHit, CGObjChar* pTar
         const DWORD* pRpdu = SkillData_Ptr(pSkill, SKILLPTR_GET_RPDU);
         if (pRpdu)
         {
-            const DWORD* pParam = SkillBlock_FindParam(&pAttacker->m_SkillBlock, *pRpdu);
+            const DWORD* pParam = pAttacker->m_SkillBlock.FindParam(*pRpdu);
             if (pParam)
                 pStatus->dw38 += pParam[1];
         }
@@ -343,7 +343,7 @@ BOOL ApplyStateTB(Skill::sTargetHitResult* pHit, CGObjChar* pTarget, CGObjChar* 
     const DWORD* pTraa = SkillData_Ptr(pSkill, SKILLPTR_GET_TRAA);
     if (pTraa)
     {
-        const DWORD* pParam = SkillBlock_FindParam(&pAttacker->m_SkillBlock, *pTraa);
+        const DWORD* pParam = pAttacker->m_SkillBlock.FindParam(*pTraa);
         if (pParam)
             pStatus->dw1C += pParam[1];
     }

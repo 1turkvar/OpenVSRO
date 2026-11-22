@@ -219,6 +219,9 @@ CSkillAction* SkillAction_New();
 void SkillAction_Delete(CSkillAction** ppAction);
 BYTE* SkillTargetBlock_New();
 BYTE* SkillParamBlock_New();
+// sub_5A9B50 (pointer pushed; Provided by chunk 18): the parameter block back to its pool, the
+// pointer NULL.
+void SkillParamBlock_Delete(BYTE** ppParams);
 // sub_58CB70: SkillArea_CollectTargets (SkillArea.h). sub_58E5F0 (the attack):
 // SkillAttack_HitTargets (SkillAttack.h); later chunk: sub_593800 (parameter block in ecx). The
 // results to the region: CGCharSkillBlock::SendSkillResult / SendObjectResult (sub_59B220 /
@@ -226,14 +229,13 @@ BYTE* SkillParamBlock_New();
 void SkillAttack_593800(BYTE* pParamBlock, CGObjChar* pCaster, BYTE* pTargetBlock);
 // GS63: the buffs of a character (its block +0xA30). sub_59EF90 (block in eax, skill ID in ebx,
 // edi 0): the buff of the skill, NULL without one; sub_59EFF0: ends it; sub_59DB10 (block in
-// edi): a buff of the overlap group is active; sub_59E220: adds the action. The heal and the
+// edi): a buff of the overlap group is active; sub_59E220: CGCharSkillBlock::AddAction. The heal and the
 // target relations of the area flags 8, 4 and 0x20 (sub_5A09F0, sub_5A1AD0, sub_5A1B70,
 // sub_5A1BB0) are CGCharSkillBlock::ApplyHeal / IsAttackableTarget / IsPartyMember /
 // IsOwnGuildSiegeObject (GObjChar.h).
 void* SkillBlock_FindBuff(BYTE* pBlock, DWORD dwSkillID, DWORD dwZero);
 void Buff_End(void* pBuff, int nReason);
 BOOL SkillBlock_HasOverlap(BYTE* pBlock, DWORD dwOverlap);
-void SkillBlock_AddAction(BYTE* pBlock, CSkillAction* pAction);
 
 // The skill block of a character (+0xA30, the active skills and buffs).
 inline BYTE* GObjChar_GetSkillBlock(CGObjChar* pChar)

@@ -188,11 +188,12 @@ int __cdecl CheckSkillPreEngageCondition(int nEvent, CGObjChar* pChar, CSkillAct
 {
     CGObj* pObj = GObj_Cast(pChar);
     BYTE* pBlock = GObjChar_GetSkillBlock(pChar);
+    CGCharSkillBlock* pSkillBlock = &pChar->m_SkillBlock;
     const CSkillData* pSkill;
 
     if (nEvent == 6)
     {
-        SkillBlock_SendResult(pBlock, 2, 0, ParamDword(SkillAction_Params(pAction), 0xC), 0);
+        pSkillBlock->SendResult(2, 0, ParamDword(SkillAction_Params(pAction), 0xC), 0);
         *(DWORD*)(pBlock + 0x1D8) = 0;
         return 2;
     }
@@ -206,7 +207,7 @@ int __cdecl CheckSkillPreEngageCondition(int nEvent, CGObjChar* pChar, CSkillAct
         {
             if (g_bLogDeadSkill)
                 LogPrintf(0x3000000, "CheckSkillPreEngageCondition() FALSE [Result:%d]", wError);
-            SkillBlock_SendError(pBlock, wError);
+            pSkillBlock->SendError(wError);
             return 2;
         }
         pSkill = SkillAction_GetSkill(pAction);
@@ -236,7 +237,7 @@ int __cdecl CheckSkillPreEngageCondition(int nEvent, CGObjChar* pChar, CSkillAct
             const DWORD* pID = SkillData_Ptr(pSkill, s_anMPReduce[i]);
             if (!pID)
                 continue;
-            const DWORD* pParam = SkillBlock_FindParam(pBlock, *pID);
+            const DWORD* pParam = pSkillBlock->FindParam(*pID);
             if (!pParam)
                 continue;
             DWORD& dwMP = ParamDword(SkillAction_Params(pAction), 0x14);
@@ -278,7 +279,7 @@ int __cdecl CheckSkillPreEngageCondition(int nEvent, CGObjChar* pChar, CSkillAct
                         1);
                     if (wAttackError)
                     {
-                        SkillBlock_SendError(pBlock, wAttackError);
+                        pSkillBlock->SendError(wAttackError);
                         return 2;
                     }
                 }
@@ -296,11 +297,12 @@ int __cdecl CheckSkillPreEngageCondition(int nEvent, CGObjChar* pChar, CSkillAct
         }
         *(WORD*)((BYTE*)pAction + 6) = 0x3002;
         *(DWORD*)((BYTE*)pAction + 8) = GetTickCount();
-        SkillBlock_AddAction(pBlock, pAction);
+        pSkillBlock->AddAction(pAction);
         if (pRow->Action_ReuseDelay && pObj->IsPC())
             ((CGObjPC*)pChar)->m_Block1F40.StartSkillCoolTime(pSkill);
-        SkillBlock_59E8F0(pBlock, *(WORD*)((BYTE*)pAction + 6), SkillAction_Targets(pAction),
-                          SkillAction_Params(pAction));
+        pSkillBlock->SendCastStart(SkillAction_Params(pAction),
+                                                   *(WORD*)((BYTE*)pAction + 6),
+                                                   SkillAction_Targets(pAction));
         if (!pRow->Action_CastingTime)
         {
             EngageSkill(pChar, pAction);
@@ -318,7 +320,7 @@ int __cdecl CheckSkillPreEngageCondition(int nEvent, CGObjChar* pChar, CSkillAct
         if (!*(DWORD*)((BYTE*)pAction + 0x10)
             || CheckSkillPreEngageCondition_2_wrap(pAction, pChar, 0x1C))
         {
-            SkillBlock_SendResult(pBlock, 2, 0, ParamDword(SkillAction_Params(pAction), 0xC), 0);
+            pSkillBlock->SendResult(2, 0, ParamDword(SkillAction_Params(pAction), 0xC), 0);
             *(DWORD*)(pBlock + 0x1D8) = 0;
             return 2;
         }
@@ -335,7 +337,7 @@ int __cdecl CheckSkillPreEngageCondition(int nEvent, CGObjChar* pChar, CSkillAct
     {
         if (CheckSkillPreEngageCondition_2_wrap(pAction, pChar, 8))
         {
-            SkillBlock_SendResult(pBlock, 2, 0, ParamDword(SkillAction_Params(pAction), 0xC), 0);
+            pSkillBlock->SendResult(2, 0, ParamDword(SkillAction_Params(pAction), 0xC), 0);
             *(DWORD*)(pBlock + 0x1D8) = 0;
             return 2;
         }
@@ -372,7 +374,7 @@ int __cdecl CheckSkillPreEngageCondition(int nEvent, CGObjChar* pChar, CSkillAct
                     pChar, SkillAction_Targets(pAction), pSkill, (const SKILL_AREA*)pAreaEfr, 1);
                 if (wAttackError)
                 {
-                    SkillBlock_SendResult(pBlock, 2, wAttackError,
+                    pSkillBlock->SendResult(2, wAttackError,
                                           ParamDword(SkillAction_Params(pAction), 0xC), 0);
                     *(DWORD*)(pBlock + 0x1D8) = 0;
                     g_pBSNet->ReleaseMsg(pMsg);
@@ -412,7 +414,7 @@ int __cdecl CheckSkillPreEngageCondition(int nEvent, CGObjChar* pChar, CSkillAct
     }
     else
     {
-        SkillBlock_SendResult(pBlock, 1, 0, ParamDword(SkillAction_Params(pAction), 0xC), 0);
+        pSkillBlock->SendResult(1, 0, ParamDword(SkillAction_Params(pAction), 0xC), 0);
     }
     if (!ParamDword(SkillAction_Params(pAction), 0x40) || (DWORD)pRow->Action_CastingTime > 0)
         EngageSkill(pChar, pAction);

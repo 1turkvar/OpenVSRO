@@ -346,10 +346,10 @@ void SkillData_RegisterHarmony(CSkillData* pSkill);
 void SkillSystem_Initialize();
 
 // ---------------------------------------------------------------------------------------------
-// Provided by GS61
+// SkillEngage.cpp
 
 // CheckSkillPreEngageCondition_2_wrap (0x58D8D0; action in eax): CheckSkillPreEngageCondition_2
-// of the action's target block (+0x14) and skill (+0x18 -> +8).
+// of the action's target block (+0x14) and skill (+0x18 -> +8); the kind is a BYTE.
 WORD CheckSkillPreEngageCondition_2_wrap(CSkillAction* pAction, CGObjChar* pChar, int nKind);
-// EngageSkill (0x593540; character in eax, action in edi).
+// EngageSkill (0x593540; character in eax, action in edi): SkillEngage.h lists its parts.
 void EngageSkill(CGObjChar* pChar, CSkillAction* pAction);

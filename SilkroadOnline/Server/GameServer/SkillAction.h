@@ -84,18 +84,12 @@ CMsg* SkillPlace_Write(const BYTE* pPlace, CMsg* pMsg);
 // Provided by GS63: the skill block of a character (CGObjChar +0xA30). SkillBlock_FindBuff
 // (sub_59EF90), Buff_End (sub_59EFF0) and SkillBlock_AddAction (sub_59E220): GSkillObject.h.
 
-// sub_59DF20 (__stdcall block, mask, action ID; edi, ebx the second and third value of 'real',
-// esi 1).
-int SkillBlock_59DF20(BYTE* pBlock, DWORD dwMask, DWORD dwActionID, DWORD dwValue1,
-                      DWORD dwValue2, int nOne);
+// sub_59DF20: CGCharSkillBlock::UpdateStatusResist (edi the second value of 'real', ebx the
+// third: the level, esi 1).
 // sub_59DE00 (block in edx, value in edi, the parameter block or NULL in esi): GCharSkillBlock.cpp.
 void SkillBlock_59DE00(BYTE* pBlock, DWORD dwValue, BYTE* pParams);
-// sub_59DC00 (block in edi; value, flag pushed).
-void SkillBlock_59DC00(BYTE* pBlock, DWORD dwValue, int nFlag);
-// sub_59E3C0 / sub_59E350 (block in eax, action pushed): the action leaves the lists +0x2D4 /
-// +0x2C8 of the block (+0x2E0: CGCharSkillBlock::RemovePartyLink, sub_59E430).
-void SkillBlock_59E3C0(BYTE* pBlock, CSkillAction* pAction);
-void SkillBlock_59E350(BYTE* pBlock, CSkillAction* pAction);
+// sub_59DC00 / sub_59E3C0 / sub_59E350 / sub_59E430: CGCharSkillBlock::SetOverlapBits /
+// RemoveBreakable / RemoveLink / RemovePartyLink (GCharSkillBlock.h).
 
 // The manager 0xD6A9B4 (GetSingleton_D6A9B4, GameExtern.h): CManager_D6A9B4::HasRefObj /
 // GetFixedDamage (sub_6159E0 / sub_615A20, Manager_D6A9B4.h), the monsters with a fixed damage.
@@ -109,12 +103,7 @@ int SkillAction_CalcMoveDest(const DWORD* pTel, CSkillAction* pAction, CGObjChar
 // ---------------------------------------------------------------------------------------------
 // Provided by GS62 / GS63 / GS65 / GS90
 
-// sub_59AE10 (block in eax; kind, error, action ID, 0 pushed): the result of a cast to the
-// player (0xB070) or the command source.
-void SkillBlock_SendResult(BYTE* pBlock, BYTE byKind, WORD wError, DWORD dwActionID, int nZero);
-// sub_59E8F0 (__stdcall block, state, target block; parameter block in eax): the cast is
-// announced.
-void SkillBlock_59E8F0(BYTE* pBlock, WORD wState, BYTE* pTargetBlock, BYTE* pParams);
+// sub_59AE10 / sub_59E8F0: CGCharSkillBlock::SendResult / SendCastStart (GCharSkillBlock.h).
 // sub_5AA270: a place block (+6 region, +8 .. +10 the integer position) from its pool.
 BYTE* SkillPlace_New();
 // sub_64C700 (the cool times of a player at +0x1F40 in ecx, skill in edx): the reuse delay

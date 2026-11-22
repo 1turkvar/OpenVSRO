@@ -10,6 +10,7 @@
 #include "BSLib/ChunkAllocator.h"
 #include "GameServer/GSkillObject.h"    // SKILLOBJ_TARGET
 
+class CMsg;
 class CSkillAction;
 
 // SkillData.cpp: the data blocks of the skill system (namespace Skill). Every block has one
@@ -45,8 +46,9 @@ struct sSkill
     BYTE            byInUse;        // +04
     BYTE            ab05[3];        // +05
     DWORD           dw08;           // +08
-    DWORD           dw0C;           // +0C
-    DWORD           dw10;           // +10
+    BYTE            byState;        // +0C 2: not usable
+    BYTE            ab0D[3];        // +0D
+    const CSkillData* pSkill;       // +10 the reference skill
 };
 C_ASSERT(sizeof(sSkill) == 0x14);
 
@@ -134,6 +136,19 @@ struct sSkillActor
 };
 C_ASSERT(sizeof(sSkillActor) == 0x24);
 
+// A target position of a cast (0x0E bytes, packed): the region and the position; the vector
+// +0x4C of the target block holds them (sub_5AA6F0 appends, sub_5AA630 writes the first).
+#pragma pack(push, 2)
+struct SKILL_TARGET_POS
+{
+    WORD            wRegionID;      // +00
+    float           x;              // +02
+    float           y;              // +06
+    float           z;              // +0A
+};
+#pragma pack(pop)
+C_ASSERT(sizeof(SKILL_TARGET_POS) == 0x0E);
+
 // Skill::sSkillPreEngageData (vftable 0xAFE2C8; slot 0 0x5AA0F0, chunk 45; 0x5C bytes): the
 // target block of a cast (BYTE* in the callers).
 struct sSkillPreEngageData
@@ -155,6 +170,20 @@ struct sSkillPreEngageData
     }
     virtual void Release();                     // 0 Provided by chunk 45
 
+    // sub_5A95A0 (block in edi; Provided by chunk 18): the block is emptied before it goes back to
+    // its pool.
+    void Clear();
+    // sub_5AA480 (message in edi; block, bFromRequest pushed): without bFromRequest the skill ID,
+    // then the flags; +10 / +14 cleared; flag 1: the targets become the one read (by04 0, by05
+    // 100), which is also the target ID / +14 when they are 0; flag 2: the positions become the
+    // one read (region, 12 bytes). Each read follows the message's read direction. ax: the last
+    // read's leftover; the callers ignore it.
+    void Read(CMsg* pMsg, BOOL bFromRequest);
+    // sub_5AA630 (block in eax, message in ebx): the skill ID, the flags, with flag 1 the first
+    // target's game ID, with flag 2 the first position (region, 12 bytes). ax: a leftover; the
+    // callers ignore it.
+    void Write(CMsg* pMsg);
+
     BYTE            byInUse;        // +04
     BYTE            ab05[3];        // +05
     DWORD           dwSkillID;      // +08
@@ -173,7 +202,7 @@ struct sSkillPreEngageData
     DWORD           dw34;           // +34
     DWORD           dw38;           // +38
     std::vector<SKILLOBJ_TARGET> vecTargets;    // +3C (sub_48DBB0 appends)
-    std::vector<DWORD> vec4C;       // +4C
+    std::vector<SKILL_TARGET_POS> vecPos;       // +4C
 };
 C_ASSERT(FIELD_OFFSET(sSkillPreEngageData, vecTargets) == 0x3C);
 C_ASSERT(sizeof(sSkillPreEngageData) == 0x5C);
@@ -334,6 +363,23 @@ C_ASSERT(FIELD_OFFSET(sHitResult, listTarget) == 0x08);
 
 } // namespace Skill
 
+// The recovery parameters of an active skill (pool 0xCE27B8, sub_5A9BC0; the type's name and its
+// slot 0 are not known): SkillAction_AddParamStatus fills it, the list +0x274 of the skill block
+// keeps it.
+struct SKILL_PARAM_STATUS
+{
+    SKILL_PARAM_STATUS() : byInUse(0) {}
+    virtual void Release();                     // 0 Provided by a later chunk
+
+    BYTE            byInUse;        // +04
+    BYTE            ab05[3];        // +05
+    DWORD           dwTick;         // +08 GetTickCount() of the start
+    const CSkillData* pSkill;       // +0C
+    DWORD           dw10;           // +10
+    const DWORD*    apParam[8];     // +14 the skill's +0x338 .. +0x350 and +0x364
+};
+C_ASSERT(FIELD_OFFSET(SKILL_PARAM_STATUS, apParam) == 0x14);
+
 // ---------------------------------------------------------------------------------------------
 // The pools (Provided by chunk 24 / 25: the dynamic initializers and the atexit destructors).
 
@@ -351,6 +397,7 @@ extern CChunkAllocatorST<Skill::sAbnormalStatus>      g_SkillAbnormalStatusPool;
 extern CChunkAllocatorST<Skill::sHitResult>           g_SkillHitResultPool;       // 0xCE2C38
 extern CChunkAllocatorST<Skill::sMoveResult>         g_SkillMoveResultPool;      // 0xCE2C98
 extern CChunkAllocatorST<Skill::sBowShotResult>       g_SkillBowShotResultPool;   // 0xCE2CF8
+extern CChunkAllocatorST<SKILL_PARAM_STATUS>          g_SkillParamStatusPool;     // 0xCE27B8
 
 // ---------------------------------------------------------------------------------------------
 // New / Delete (eax: the block; the Delete helpers leave the eax of the Free or the block)
@@ -383,6 +430,16 @@ Skill::sHitResult* SkillHitResult_New();
 void SkillSingleHitResult_Delete(Skill::sSingleHitResult** ppResult);
 // sub_5AA1A0 (pointer in esi): the abnormal status back to its pool, the pointer NULL.
 void SkillAbnormalStatus_Delete(Skill::sAbnormalStatus** ppStatus);
+// sub_5A9BC0 (__thiscall; ecx not used): a recovery parameter block, its DWORDs +08 .. +1C and
+// +24 .. +30 cleared (+20 is left as it is).
+SKILL_PARAM_STATUS* SkillParamStatus_New();
+// sub_5AA330 / sub_5AA390 / sub_5AA3F0 (one template body with 0x5E3400; Provided by chunk 24 /
+// 25 with their pools): a Skill::sProtectionWallData / sBuffOnOffData / sHawkAttackData block
+// (slot 0 0x5AA360 / 0x5AA3C0 / 0x5AA420), the in-use byte set. EngageSkill keeps them at +0x5C
+// / +0x60 / +0x64 of the parameter block and sets their +8.
+BYTE* SkillProtectionWallData_New();
+BYTE* SkillBuffOnOffData_New();
+BYTE* SkillHawkAttackData_New();
 // SkillAction_New (sub_5A9E60) / SkillTargetBlock_New (sub_5AA0B0): GSkillObject.h;
 // SkillPlace_New (sub_5AA270) / SkillFlight_New (sub_5AA2D0): SkillAction.h;
 // AbnormalStatus_SetIndex (sub_5AA450): GCharAbnormalStatusMgr.h.
@@ -391,3 +448,6 @@ void SkillAbnormalStatus_Delete(Skill::sAbnormalStatus** ppStatus);
 // it too): with flag 1 and a target the target (by04 0, by05 100) is appended to the targets of
 // the block; then the skill ID (+08) and the flag (+0C).
 void SkillTargetBlock_Init(BYTE* pBlock, DWORD dwSkillID, DWORD dwTargetID, BYTE bTarget);
+// sub_5AA0C0 (pointer in esi): a block in use is emptied (Clear) and goes back to its pool; the
+// pointer becomes NULL. eax: the Free result or the block; the callers ignore it.
+void SkillTargetBlock_Delete(BYTE** ppBlock);

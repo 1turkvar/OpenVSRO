@@ -146,7 +146,7 @@ void CGObjPC::SendCharStats()
         WORD wTypeID;
         GObj_GetTID(pWeapon, &wTypeID);
         DWORD dwSkillID = m_SkillBlock.GetWeaponSkillID(wTypeID);
-        const CSkillData* pSkill = SkillBlock_GetUsableSkill(&m_SkillBlock, dwSkillID);
+        const CSkillData* pSkill = m_SkillBlock.FindUsableSkill(dwSkillID);
         if (pSkill)
         {
             int nLevel = m_SkillBlock.GetSkillMasteryLevel(pSkill);

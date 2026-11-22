@@ -80,11 +80,12 @@ int __cdecl SkillActionHandler_Kind1(int nEvent, CGObjChar* pChar, CSkillAction*
 {
     CGObj* pObj = GObj_Cast(pChar);
     BYTE* pBlock = GObjChar_GetSkillBlock(pChar);
+    CGCharSkillBlock* pSkillBlock = &pChar->m_SkillBlock;
     const CSkillData* pSkill;
 
     if (nEvent == 6)
     {
-        SkillBlock_SendResult(pBlock, 2, 0, ParamDword(SkillAction_Params(pAction), 0xC), 0);
+        pSkillBlock->SendResult(2, 0, ParamDword(SkillAction_Params(pAction), 0xC), 0);
         *(DWORD*)(pBlock + 0x1D8) = 0;
         return 2;
     }
@@ -99,7 +100,7 @@ int __cdecl SkillActionHandler_Kind1(int nEvent, CGObjChar* pChar, CSkillAction*
         WORD wError = CheckSkillPreEngageCondition_2_wrap(pAction, pChar, 0xFFFF);
         if (wError)
         {
-            SkillBlock_SendError(pBlock, wError);
+            pSkillBlock->SendError(wError);
             return 2;
         }
         pSkill = SkillAction_GetSkill(pAction);
@@ -143,7 +144,7 @@ int __cdecl SkillActionHandler_Kind1(int nEvent, CGObjChar* pChar, CSkillAction*
                     pChar, SkillAction_Targets(pAction), pSkill, (const SKILL_AREA*)pEfr1, 0);
                 if (wAttackError)
                 {
-                    SkillBlock_SendError(pBlock, wAttackError);
+                    pSkillBlock->SendError(wAttackError);
                     return 2;
                 }
             }
@@ -162,7 +163,7 @@ int __cdecl SkillActionHandler_Kind1(int nEvent, CGObjChar* pChar, CSkillAction*
                         1);
                     if (wAttackError)
                     {
-                        SkillBlock_SendError(pBlock, wAttackError);
+                        pSkillBlock->SendError(wAttackError);
                         return 2;
                     }
                 }
@@ -171,17 +172,18 @@ int __cdecl SkillActionHandler_Kind1(int nEvent, CGObjChar* pChar, CSkillAction*
             if (SkillData_Ptr(pSkill, SKILLPTR_cnsm) && pObj->IsPC()
                 && !UseAmmunition(pChar, pSkill))
             {
-                SkillBlock_SendError(pBlock, 0x300E);
+                pSkillBlock->SendError(0x300E);
                 return 2;
             }
         }
         *(WORD*)((BYTE*)pAction + 6) = 0x3002;
         *(DWORD*)((BYTE*)pAction + 8) = GetTickCount();
-        SkillBlock_AddAction(pBlock, pAction);
+        pSkillBlock->AddAction(pAction);
         if (pObj->IsPC())
             ((CGObjPC*)pChar)->m_Block1F40.StartSkillCoolTime(pSkill);
-        SkillBlock_59E8F0(pBlock, *(WORD*)((BYTE*)pAction + 6), SkillAction_Targets(pAction),
-                          SkillAction_Params(pAction));
+        pSkillBlock->SendCastStart(SkillAction_Params(pAction),
+                                                   *(WORD*)((BYTE*)pAction + 6),
+                                                   SkillAction_Targets(pAction));
         if (!pRow->Action_CastingTime)
         {
             EngageSkill(pChar, pAction);
@@ -208,7 +210,7 @@ int __cdecl SkillActionHandler_Kind1(int nEvent, CGObjChar* pChar, CSkillAction*
     }
     if (CheckSkillPreEngageCondition_2_wrap(pAction, pChar, 0x1C))
     {
-        SkillBlock_SendResult(pBlock, 2, 0, ParamDword(SkillAction_Params(pAction), 0xC), 0);
+        pSkillBlock->SendResult(2, 0, ParamDword(SkillAction_Params(pAction), 0xC), 0);
         *(DWORD*)(pBlock + 0x1D8) = 0;
         return 2;
     }
@@ -218,7 +220,7 @@ int __cdecl SkillActionHandler_Kind1(int nEvent, CGObjChar* pChar, CSkillAction*
     if ((!ParamDword(SkillAction_Params(pAction), 0x40) || dwCasting > 0)
         && CheckSkillPreEngageCondition_2_wrap(pAction, pChar, 8))
     {
-        SkillBlock_SendResult(pBlock, 2, 0, ParamDword(SkillAction_Params(pAction), 0xC), 0);
+        pSkillBlock->SendResult(2, 0, ParamDword(SkillAction_Params(pAction), 0xC), 0);
         *(DWORD*)(pBlock + 0x1D8) = 0;
         return 2;
     }
@@ -226,7 +228,7 @@ int __cdecl SkillActionHandler_Kind1(int nEvent, CGObjChar* pChar, CSkillAction*
         (CGObj*)Game_FindObjectByID(*(DWORD*)(SkillAction_Targets(pAction) + 0x10));
     if (!pTarget)
     {
-        SkillBlock_SendResult(pBlock, 2, 0, ParamDword(SkillAction_Params(pAction), 0xC), 0);
+        pSkillBlock->SendResult(2, 0, ParamDword(SkillAction_Params(pAction), 0xC), 0);
         *(DWORD*)(pBlock + 0x1D8) = 0;
         return 2;
     }
@@ -272,7 +274,7 @@ int __cdecl SkillActionHandler_Kind1(int nEvent, CGObjChar* pChar, CSkillAction*
                     pChar, SkillAction_Targets(pAction), pSkill, (const SKILL_AREA*)pEfr1, 0);
                 if (wAttackError)
                 {
-                    SkillBlock_SendResult(pBlock, 2, wAttackError,
+                    pSkillBlock->SendResult(2, wAttackError,
                                           ParamDword(SkillAction_Params(pAction), 0xC), 0);
                     g_pBSNet->ReleaseMsg(pMsg);
                     *(DWORD*)(pBlock + 0x1D8) = 0;
@@ -297,7 +299,7 @@ int __cdecl SkillActionHandler_Kind1(int nEvent, CGObjChar* pChar, CSkillAction*
                         1);
                     if (wAttackError)
                     {
-                        SkillBlock_SendResult(pBlock, 2, wAttackError,
+                        pSkillBlock->SendResult(2, wAttackError,
                                               ParamDword(SkillAction_Params(pAction), 0xC), 0);
                         *(DWORD*)(pBlock + 0x1D8) = 0;
                         g_pBSNet->ReleaseMsg(pMsg);
@@ -309,7 +311,7 @@ int __cdecl SkillActionHandler_Kind1(int nEvent, CGObjChar* pChar, CSkillAction*
             if (SkillData_Ptr(pSkill, SKILLPTR_cnsm) && pObj->IsPC()
                 && !UseAmmunition(pChar, pSkill))
             {
-                SkillBlock_SendResult(pBlock, 2, 0x300E,
+                pSkillBlock->SendResult(2, 0x300E,
                                       ParamDword(SkillAction_Params(pAction), 0xC), 0);
                 *(DWORD*)(pBlock + 0x1D8) = 0;
                 g_pBSNet->ReleaseMsg(pMsg);

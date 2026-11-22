@@ -81,7 +81,8 @@ void SkillAction_SummonTick(CGObjChar* pChar, CSkillAction* pAction)
 
     CGObj* pObj = GObj_Cast(pChar);
     BYTE* pBlock = GObjChar_GetSkillBlock(pChar);
-    const CSkillData* pSkill = SkillBlock_GetUsableSkill(pBlock, pObj->vf347());
+    CGCharSkillBlock* pSkillBlock = &pChar->m_SkillBlock;
+    const CSkillData* pSkill = pSkillBlock->FindUsableSkill(pObj->vf347());
     if (!pSkill)
         BSAssertFail();
     const FORMULA_FIXED_DAMAGE* pDamage = (const FORMULA_FIXED_DAMAGE*)SkillData_Ptr(
@@ -125,6 +126,7 @@ int SkillAction_End(CGObjChar* pChar, CSkillAction* pAction)
     BYTE* pArea = *(BYTE**)(pParams + 0x6C);
     const CSkillData* pSkill = *(const CSkillData**)(pParams + 8);
     BYTE* pBlock = GObjChar_GetSkillBlock(pChar);
+    CGCharSkillBlock* pSkillBlock = &pChar->m_SkillBlock;
     CGObj* pObj = GObj_Cast(pChar);
     DWORD dwReset = SkillRow(pSkill)->Action_Overlap;
 
@@ -199,7 +201,7 @@ int SkillAction_End(CGObjChar* pChar, CSkillAction* pAction)
     {
         const DWORD* pSkc = SkillData_Ptr(pSkill, SKILLPTR_skc);
         if (pSkc && *pSkc)
-            SkillBlock_59E3C0(pBlock, pAction);
+            pSkillBlock->RemoveBreakable(pAction);
         if (SkillData_Ptr(pSkill, SKILLPTR_rpkt))
             BlockDword(pBlock, 0x1F8) = 0;
         if (SkillData_Ptr(pSkill, SKILLPTR_dgmp))
@@ -213,9 +215,9 @@ int SkillAction_End(CGObjChar* pChar, CSkillAction* pAction)
         if (SkillData_Ptr(pSkill, SKILLPTR_lnks))
         {
             if (SkillData_Ptr(pSkill, SKILLPTR_lkdr))
-                SkillBlock_59E350(pBlock, pAction);
+                pSkillBlock->RemoveLink(pAction);
             else if (SkillData_Ptr(pSkill, SKILLPTR_lkdh))
-                ((CGCharSkillBlock*)pBlock)->RemovePartyLink(pAction);
+                pSkillBlock->RemovePartyLink(pAction);
             else if (SkillData_Ptr(pSkill, SKILLPTR_lkdd))
                 BlockDword(pBlock, 0x20C) = 0;
             else if (SkillData_Ptr(pSkill, SKILLPTR_lkag))
@@ -236,12 +238,12 @@ int SkillAction_End(CGObjChar* pChar, CSkillAction* pAction)
     if (dwValue3C)
         SkillBlock_59DE00(pBlock, dwValue3C, 0);
     if (dwReset)
-        SkillBlock_59DC00(pBlock, dwReset, 1);
+        pSkillBlock->SetOverlapBits(dwReset, 1);
     const DWORD* pReal = SkillData_Ptr(pSkill, SKILLPTR_real);
     if (pReal)
     {
-        SkillBlock_59DF20(pBlock, pReal[0], ParamDword(SkillAction_Params(pAction), 0xC),
-                          pReal[1], pReal[2], 1);
+        pSkillBlock->UpdateStatusResist(
+            pReal[0], ParamDword(SkillAction_Params(pAction), 0xC), pReal[2], pReal[1], 1);
     }
     if (SkillData_Ptr(pSkill, SKILLPTR_hide) && !SkillData_Ptr(pSkill, SKILLPTR_trap))
     {
@@ -376,6 +378,6 @@ int SkillAction_End(CGObjChar* pChar, CSkillAction* pAction)
         pChar->UpdateSpeed();
     const DWORD* pOvl2 = SkillData_Ptr(pSkill, SKILLPTR_ovl2);
     if (pOvl2 && *pOvl2)
-        SkillBlock_59DC00(pBlock, *pOvl2, 1);
+        pSkillBlock->SetOverlapBits(*pOvl2, 1);
     return 3;
 }

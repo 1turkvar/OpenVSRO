@@ -14,7 +14,7 @@
 #include "GameServer/GameExtern.h"              // GetSingleton_CGameAI
 #include "GameServer/GameServerExtern.h"        // GetSingleton_CGameReferenceData
 #include "GameServer/GameWorldExtern.h"         // GObj_Place
-#include "GameServer/GCharAutoCommandActor.h"   // SkillBlock_GetUsableSkill
+#include "GameServer/GCharSkillBlock.h"
 #include "GameServer/GObjChar.h"
 
 // ---------------------------------------------------------------------------------------------
@@ -463,7 +463,7 @@ RefTacticsRow* AI::CTactics::SetupSkills()
 
     CGObjChar* pOwner = m_pOwner;
     m_fHomeRange = 0.0f;
-    void* pSkillBlock = &pOwner->m_SkillBlock;
+    CGCharSkillBlock* pSkillBlock = &pOwner->m_SkillBlock;
     WORD wParam = (WORD)(int)pOwner->m_Param.GetValue(33);
     m_fBattleRange = (float)((double)m_fBCRadius + (double)(int)wParam);
 
@@ -472,7 +472,7 @@ RefTacticsRow* AI::CTactics::SetupSkills()
     for (int i = 0; i < 10; ++i)
     {
         const CSkillData* pSkill =
-            SkillBlock_GetUsableSkill(pSkillBlock, (DWORD)pRefObj->DefaultSkill[i]);
+            pSkillBlock->FindUsableSkill((DWORD)pRefObj->DefaultSkill[i]);
         if (pSkill)
             AddSkill(pSkill);
     }
@@ -488,7 +488,7 @@ RefTacticsRow* AI::CTactics::SetupSkills()
             for (int i = 0; i < 20; ++i)
             {
                 const CSkillData* pSkill =
-                    SkillBlock_GetUsableSkill(pSkillBlock, (DWORD)pExtra->aSkillID[i]);
+                    pSkillBlock->FindUsableSkill((DWORD)pExtra->aSkillID[i]);
                 if (pSkill)
                     AddSkill(pSkill);
             }

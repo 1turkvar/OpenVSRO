@@ -193,30 +193,15 @@ GOBJ_PLACE* GObjPC_CopyPlace2284(GOBJ_PLACE* pOut, CGObjChar* pPC);
 // the target block of a cast (sub_5AA0B0: +08 skill ID, +0C flags, +10 target ID, +3C the
 // std::vector of 8-byte targets) and the checks.
 
-// sub_59E710: CGCharSkillBlock::GetBasicAttackSkillID (GObjChar.h).
-// sub_59D600 (ID in edi, block in esi): the skill of the ID the character may use, NULL when not.
-const CSkillData* SkillBlock_GetUsableSkill(void* pBlock, DWORD dwSkillID);
-// sub_59D680 (block in eax, ID pushed): the learned skill entry, NULL when not learned.
-void* SkillBlock_FindLearnedSkill(void* pBlock, DWORD dwSkillID);
-// sub_59AD90 (block in eax, error pushed): the 0xB070 error to a player, slot 7 (4, -1, 0) of
-// the command source otherwise.
-void SkillBlock_SendError(void* pBlock, WORD wError);
-// sub_5A0330 (block in eax, ID pushed): the active parameter (+4 its value), NULL without one.
-const DWORD* SkillBlock_FindParam(void* pBlock, DWORD dwParamID);
+// sub_59E710 / sub_59D600 / sub_59D680 / sub_59AD90 / sub_5A0330: CGCharSkillBlock::
+// GetBasicAttackSkillID / FindUsableSkill / FindLearnedSkill / SendError / FindParam
+// (GCharSkillBlock.h).
 // sub_59EF90 SkillBlock_FindBuff, sub_59EFF0 Buff_End, sub_5AA0B0 SkillTargetBlock_New:
 // GSkillObject.h (GS21).
 
-// sub_5AA0C0 (pointer in esi): the block back to its pool, the pointer NULL.
-void SkillTargetBlock_Delete(BYTE** ppBlock);
-// sub_5AA480 (message in edi; block, bFromRequest pushed): reads the target block.
-WORD SkillTargetBlock_Read(CMsg* pMsg, BYTE* pBlock, int bFromRequest);
-// sub_5AA630 (block in eax, message in ebx): writes the target block.
-WORD SkillTargetBlock_Write(BYTE* pBlock, CMsg* pMsg);
-// CheckSkillPreEngageCondition_2 (__cdecl): 0 or the error of the check nKind.
-WORD CheckSkillPreEngageCondition_2(CGObjChar* pChar, BYTE* pTarget, int nKind,
-                                    const CSkillData* pSkill);
-// sub_58CC70 (__cdecl): 0 or the error of the targets of the cast.
-WORD Skill_CheckTargets(CGObjChar* pChar, BYTE* pTarget, const CSkillData* pSkill);
+// sub_5AA0C0 / sub_5AA480 / sub_5AA630: SkillTargetBlock_Delete, Skill::sSkillPreEngageData::
+// Read / Write (SkillData.h). CheckSkillPreEngageCondition_2 / sub_58CC70 (Skill_CheckTargets):
+// SkillEngage.h.
 // sub_4EAD40 (out in eax, character in ecx): the TypeID of the equipped weapon (bits 11 .. 15:
 // the weapon kind).
 WORD* GObjChar_GetWeaponTypeID(WORD* pOut, CGObjChar* pChar);

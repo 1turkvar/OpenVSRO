@@ -9,9 +9,9 @@
 // static object 0xD0B380, g_pGameWorldMgr 0xD6A9A4, vftable 0xB00570; the class comes with a
 // later chunk) and of its box office (CBoxOffice at +0x38, the wickets CWicket).
 //
-// The layout these functions use (sub_5F5950, the static constructor): +0x04 and +0x10
-// stdext::hash_map (+0x10: code name -> game world), +0x38 CBoxOffice, +0x48 std::map (world ID
-// -> ...).
+// The layout these functions use (sub_5F5950, the static constructor): +0x04 std::map (world ID
+// -> game world; sub_5F6B80 / sub_5F7390), +0x10 stdext::hash_map (code name -> game world),
+// +0x38 CBoxOffice, +0x48 std::map (world ID -> ...).
 //
 // The destructors with an empty body are the implicit ones of their classes: CGameWorld_Chins
 // (0x5EF040, base CGameWorld::~CGameWorld 0x5EB410) and the event handlers of the battle arena,
@@ -33,6 +33,13 @@ BOOL GameWorldMgr_HasWorld48(CGameWorldMgr* pMgr, WORD wWorldID);
 // sub_5F8F90 (manager in ecx, key pointer in edx; sub_60A7F0, sub_6232C0): slot 6 of the box
 // office +0x38 with the key and 0; its result.
 void* GameWorldMgr_Sub5F8F90(CGameWorldMgr* pMgr, const DWORD* pdwKey);
+
+// sub_5F6B80 (world ID in ax, manager in ecx): GameWorldMgr_FindWorld (GameServerExtern.h).
+// sub_5F6C90: GameWorldMgr_Sub5F6C90 (GItemExpendableUse.h). sub_5F7390: GameWorldMgr_Update
+// (GameExtern.h). Their world slots (Provided by the chunk of CGameWorld): slot 16 (+0x40) the
+// 300 ms pass, slot 30 (+0x78) a world the item may not be used in.
+void GameWorld_Update(CGameWorld* pWorld);
+BOOL GameWorld_Slot30(CGameWorld* pWorld);
 
 // CBoxOffice::vf06 (0x6030B0) Provided by chunk 47 (the virtual call of sub_5F8F90).
 void* BoxOffice_vf06(CBoxOffice* pBoxOffice, const DWORD* pdwKey, int nZero);
