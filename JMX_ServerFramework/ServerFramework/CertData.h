@@ -7,7 +7,7 @@
 #include <map>
 
 #include "BSLib/thread/SynchObject.h"
-#include "ServerFramework/MassiveMsg.h"
+#include "Common/Framework/MassiveMsg.h"
 
 // Certification data sent with the 0xA003 architecture when the certification server belongs to
 // a division: groups of privileged addresses and named settings. Guarded by g_csCertData.

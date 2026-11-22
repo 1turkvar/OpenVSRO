@@ -9,7 +9,7 @@
 
 #include "BSLib/BSDebug.h"
 #include "BSNet/Msg.h"
-#include "ServerFramework/MassiveMsg.h"
+#include "Common/Framework/MassiveMsg.h"
 #include "ServerFramework/Trigger.h"
 
 // Server architecture known to every server module: the records of the certification

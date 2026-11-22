@@ -10,7 +10,7 @@
 #include "BSLib/ChunkAllocator.h"
 #include "BSLib/thread/Task.h"
 #include "BSNet/Msg.h"
-#include "ServerFramework/MassiveMsg.h"
+#include "Common/Framework/MassiveMsg.h"
 #include "ServerFramework/ModuleVersion.h"
 #include "ServerFramework/OverlapJob.h"
 #include "ServerFramework/ServerBody.h"

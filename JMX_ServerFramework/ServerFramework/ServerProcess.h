@@ -7,7 +7,7 @@
 
 #include "BSLib/thread/ServiceObject.h"
 #include "BSNet/Msg.h"
-#include "ServerFramework/MassiveMsg.h"
+#include "Common/Framework/MassiveMsg.h"
 #include "ServerFramework/OverlapJob.h"
 
 // Server processes: the jobs of the server's tasks. A process pops the messages of its task

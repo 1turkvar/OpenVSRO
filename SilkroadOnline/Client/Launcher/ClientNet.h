@@ -156,5 +156,5 @@ extern CLIENTNET_SHARED g_ClientNetShared;
 extern CClientNet g_ClientNet;
 // 0x4cb9f8
 extern CClientNet* g_pClientNet;
-// 0x4cb9fc (defined in ServerFramework/MassiveMsg.cpp)
+// 0x4cb9fc (defined in Common/Framework/MassiveMsg.cpp)
 extern IBSNet* g_pBSNet;

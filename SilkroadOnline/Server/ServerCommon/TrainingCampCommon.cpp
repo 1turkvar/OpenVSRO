@@ -2,7 +2,7 @@
 
 #include <strsafe.h>
 
-#include "ShardManager/SocialExtern.h"
+#include "SR_ShardManager/SocialExtern.h"
 
 CChunkAllocatorST<TrainingCampMemberBuffData> TrainingCampMemberBuffData::s_Pool(
     NULL, 0, 500, "TrainingCampMemberBuffData");

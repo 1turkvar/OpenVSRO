@@ -7,7 +7,7 @@
 #include "BSLib/file/IFile.h"
 #include "BSNet/IBSNet.h"
 #include "BSNet/Msg.h"
-#include "ServerFramework/MassiveMsg.h"
+#include "Common/Framework/MassiveMsg.h"
 #include "ServerFramework/ServerConfig.h"
 
 CFileTransMgrDefault g_FileTransMgr;

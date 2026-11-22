@@ -5,7 +5,7 @@
 #include <time.h>
 
 #include "BSNet/IBSNet.h"
-#include "ServerFramework/MassiveMsg.h"
+#include "Common/Framework/MassiveMsg.h"
 #include "ServerFramework/ServerDataExtern.h"
 
 using namespace ServerFramework;

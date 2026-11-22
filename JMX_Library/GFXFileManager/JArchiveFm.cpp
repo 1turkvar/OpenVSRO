@@ -1,0 +1,90 @@
+#include "GFXFileManager/JArchiveFm.h"
+
+#include <string.h>
+
+#include "GFXFileManager/GFXFileManager.h"
+
+CJArchiveFm::~CJArchiveFm()
+{
+    Flush();
+    if (m_bOwnHandle)
+    {
+        if (m_hFile != INVALID_HANDLE_VALUE)
+        {
+            Flush();
+            m_pFileManager->Close(m_hFile);
+        }
+        m_hFile = INVALID_HANDLE_VALUE;
+    }
+}
+
+void CJArchiveFm::Flush()
+{
+    if (m_hFile == INVALID_HANDLE_VALUE)
+        return;
+    BYTE* pCur = m_pCur;
+    if (m_bWrite)
+    {
+        if (pCur != m_abBuffer)
+            m_pFileManager->Write(m_hFile, m_abBuffer, (DWORD)(pCur - m_abBuffer), &m_dwWritten);
+        m_pCur = m_abBuffer;
+    }
+    else
+    {
+        if (m_pEnd != pCur)
+            m_pFileManager->Seek(m_hFile, (LONG)(pCur - m_pEnd), FILE_CURRENT);
+        m_pCur = m_pEnd;
+    }
+}
+
+UINT CJArchiveFm::Read(char* pDst, UINT nSize)
+{
+    UINT nBuffered = (UINT)(m_pEnd - m_pCur);
+    if (nSize < nBuffered)
+        nBuffered = nSize;
+    memcpy(pDst, m_pCur, nBuffered);
+    m_pCur += nBuffered;
+    pDst += nBuffered;
+    UINT nLeft = nSize - nBuffered;
+    if (nSize != nBuffered)
+    {
+        // Whole pages straight into the destination (one call even for none).
+        UINT nPages = nLeft - (nLeft & 0xFFF);
+        UINT nWant = nPages;
+        UINT nGot = 0;
+        DWORD dwRead;
+        do
+        {
+            m_pFileManager->Read(m_hFile, pDst, nWant, &dwRead);
+            nGot += dwRead;
+            pDst += dwRead;
+            nWant -= dwRead;
+        } while (dwRead && nWant);
+        nLeft -= nGot;
+        if (nGot == nPages)
+        {
+            // The rest through the refilled buffer.
+            UINT nFill = nLeft;
+            if (nLeft <= 0x1000)
+                nFill = 0x1000;
+            BYTE* pFill = m_abBuffer;
+            UINT nFilled = 0;
+            do
+            {
+                m_pFileManager->Read(m_hFile, pFill, nFill, &dwRead);
+                nFilled += dwRead;
+                pFill += dwRead;
+                nFill -= dwRead;
+            } while (dwRead && nFill && nFilled < nLeft);
+            m_pEnd = m_abBuffer + nFilled;
+            m_pCur = m_abBuffer;
+            UINT nCopy = nLeft;
+            if (nLeft >= nFilled)
+                nCopy = nFilled;
+            memcpy(pDst, m_abBuffer, nCopy);
+            m_pCur += nCopy;
+            nLeft -= nCopy;
+        }
+    }
+    return nSize - nLeft;
+}

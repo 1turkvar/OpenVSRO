@@ -19,7 +19,7 @@
 //
 // The functions that use the shard DB or the shard manager's vote and user classes (record
 // loading and release, GP history, guild war records, master vote candidates) are the shard
-// manager's build of these classes: ShardManager\GuildCommonShard.cpp. The rest is in
+// manager's build of these classes: SR_ShardManager\GuildCommonShard.cpp. The rest is in
 // GuildCommon.cpp.
 
 class CUser;
@@ -96,7 +96,7 @@ public:
     }
     // GuildMember_SetNickname (0x43fca0): record only, asserts without a record.
     void SetNickname(const std::string& strNickname);
-    // sub_5D0090 (game server, GameServer\Guild.cpp; __thiscall member, name pushed): the
+    // sub_5D0090 (game server, ServerCommon\Guild.cpp; __thiscall member, name pushed): the
     // record's CharName (dirty group 9; the setter is sub_5D6120), asserts without a record.
     void SetCharName(const std::string& strName);
     // GuildMember_WriteToMsgWithState (0x43fbe0) / GuildMember_Serialize_43FBC0 (0x43fbc0):
@@ -271,7 +271,7 @@ C_ASSERT(FIELD_OFFSET(CGuildCommon, m_dwMaxLevel) == 0x48);
 C_ASSERT(sizeof(CGuildCommon) == 0x50);
 
 // An alliance (union) of up to eight guilds (8 bytes, stored by value in the alliance map).
-// The DB functions are the shard manager's (ShardManager\Guild.cpp).
+// The DB functions are the shard manager's (SR_ShardManager\Guild.cpp).
 class CAlliance
 {
 public:
@@ -333,14 +333,14 @@ public:
         return m_pRecord->CurCrestRev;
     }
 
-    // Shard manager (ShardManager\Guild.cpp).
+    // Shard manager (SR_ShardManager\Guild.cpp).
     void ReleaseRecord();                                   // 0x433fc0
     WORD RemoveGuildSlot(DWORD dwGuildID);                  // 0x434040
     WORD DBRemove();                                        // 0x4341e0
     WORD SetCrestRev(int nCrestRev);                        // 0x434380
     WORD AddGuild(class CGuild* pGuild, BYTE bSlot);        // 0x43bca0
 
-    // Game server (GameServer\Alliance.cpp). The guilds of the slots are looked up in the guild
+    // Game server (SR_GameServer\AssociationReputationMgr.cpp). The guilds of the slots are looked up in the guild
     // manager (asserted for every slot that holds a guild).
     // sub_5B8C70 (alliance in ebx; guild ID, slot pushed): the guild into an empty slot; a used
     // slot asserts and logs "Anohter Alliance guild is set in that index!! ...".

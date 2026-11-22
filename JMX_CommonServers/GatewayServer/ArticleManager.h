@@ -3,7 +3,7 @@
 #include <windows.h>
 #include <list>
 
-#include "ServerFramework/MassiveMsg.h"
+#include "Common/Framework/MassiveMsg.h"
 
 // Notices ("articles") shown by the client at login, rows of exec _GetArticleData.
 

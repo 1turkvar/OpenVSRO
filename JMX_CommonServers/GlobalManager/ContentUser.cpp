@@ -6,7 +6,7 @@
 #include "BSLib/DB/DBQuery.h"
 #include "BSLib/Util/TimeSpan.h"
 #include "ServerFramework/CertArch.h"
-#include "ServerFramework/MassiveMsg.h"
+#include "Common/Framework/MassiveMsg.h"
 #include "ServerFramework/ServerBody.h"
 #include "ServerFramework/ServerDataExtern.h"
 

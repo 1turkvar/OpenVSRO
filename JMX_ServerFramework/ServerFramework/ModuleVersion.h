@@ -5,7 +5,7 @@
 #include <list>
 #include <map>
 
-#include "ServerFramework/MassiveMsg.h"
+#include "Common/Framework/MassiveMsg.h"
 
 // Client module versions and patch files (rows of _ModuleVersion / _ModuleVersionFile), loaded
 // from the database or received from the division manager in 0xA306.

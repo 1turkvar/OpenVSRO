@@ -14,7 +14,7 @@
 #include "ServerFramework/CrashDump.h"
 #include "ServerFramework/FileTransMgr.h"
 #include "ServerFramework/GdiUtil.h"
-#include "ServerFramework/MassiveMsg.h"
+#include "Common/Framework/MassiveMsg.h"
 #include "ServerFramework/ModuleVersion.h"
 #include "ServerFramework/MonitorGraph.h"
 #include "ServerFramework/ServerConfig.h"

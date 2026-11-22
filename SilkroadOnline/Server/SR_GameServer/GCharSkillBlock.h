@@ -1,0 +1,525 @@
+#pragma once
+
+#include <winsock2.h>
+#include <windows.h>
+#include <hash_map>
+#include <list>
+#include <map>
+#include <vector>
+
+#include "BSLib/DB/Database.h"             // CDBRecordList
+#include "SR_GameServer/ZoeZoeRnd.h"
+
+class CByteStream;
+class CMsg;
+class CGItem;
+class CGObjChar;
+class CSkillAction;
+class CSkillData;
+
+namespace Skill
+{
+struct sDamageReturnData;
+struct sLinkSkillData;
+struct sSkill;
+struct sSingleHitResult;
+struct sTargetHitResult;
+}
+
+struct SKILL_PARAM_STATUS;
+struct sGCharAbnormalStatus;
+
+// GCharSkillBlock.cpp: the skill block of a character (CGCharSkillBlock, CGObjChar +0xA30, 0x300
+// bytes; layout from its constructor sub_599F10 / sub_59A5E0 and destructor sub_59A420).
+// Buff_End (sub_59EFF0, a function of the buff) stays in GSkillObject.h.
+
+// The resistance of the block against one abnormal state kind at one level (sub_5A9FF0 takes it
+// from the pool 0xCE2A58 whose slot 0 is Skill::sSkillRecoveryStatus's, 0x5AA020; sub_5AA000
+// gives it back): the values of the actions that raise it.
+struct SKILL_STATUS_RESIST_ENTRY
+{
+    SKILL_STATUS_RESIST_ENTRY() : byInUse(0) {}
+    // 0x5AA020 (Provided by chunk 57): back to the pool, logged "sSkillRecoveryStatus" when it
+    // is not in use.
+    virtual void Release();                 // 0
+
+    BYTE                        byInUse;    // +04
+    BYTE                        ab05[3];    // +05
+    std::multimap<DWORD, DWORD> mapValue;   // +08 value -> action ID (sub_5A8DC0 inserts
+                                            //     without a duplicate check)
+
+    // sub_599740 (entry in eax): the highest key of mapValue, 0 when it is empty.
+    DWORD GetTopValue();
+};
+C_ASSERT(FIELD_OFFSET(SKILL_STATUS_RESIST_ENTRY, mapValue) == 0x08);
+
+// The pool of the entries (0xCE2A58; Provided by chunk 24 / 25 like the other skill pools).
+template <class T> class CChunkAllocatorST;
+extern CChunkAllocatorST<SKILL_STATUS_RESIST_ENTRY> g_SkillRecoveryStatusPool;
+// sub_5A9FF0 (one template body with 0x5E3400): an entry from the pool, the in-use byte set.
+SKILL_STATUS_RESIST_ENTRY* SkillRecoveryStatus_New();
+// sub_5AA000 (pointer in esi): the entry back to its pool while in use, the pointer NULL.
+void SkillRecoveryStatus_Delete(SKILL_STATUS_RESIST_ENTRY** ppEntry);
+
+// The resistance of the block against one abnormal state kind (17 of them at +0x14, 0x18 bytes
+// apart; CGCharSkillBlock::GetStatusResist).
+struct SKILL_STATUS_RESIST
+{
+    // sub_599790 (the eh vector constructor of the block's 17 resistances; sub_59A090 is the
+    // destructor): both maps are built, then cleared in the constructor body.
+    SKILL_STATUS_RESIST();
+
+    std::map<DWORD, SKILL_STATUS_RESIST_ENTRY*> mapByLevel;    // +00
+    std::map<CGItem*, DWORD>                    mapByItem;     // +0C (sub_59DEB0)
+
+    // sub_5999E0 (resist in eax; out pointers pushed): the highest level of mapByLevel and the
+    // top value of its entry (0 / 0 when empty), and the sum of the item values. eax is the
+    // address of mapByItem; the only caller ignores it.
+    void Query(int* pnItemSum, int* pnLevel, int* pnValue);
+    // sub_599840 (__stdcall resist; action ID, level, value, bRemove): the value of the action
+    // joins (bRemove 0) or leaves the entry of the level; an entry without values leaves the
+    // map and goes back to its pool. eax: the insert / erase / Free result
+    // (CGCharSkillBlock::UpdateStatusResist returns it).
+    INT_PTR Update(DWORD dwActionID, DWORD dwLevel, DWORD dwValue, BOOL bRemove);
+};
+C_ASSERT(sizeof(SKILL_STATUS_RESIST) == 0x18);
+
+// The argument of event 2 of a character's command source (a damage taken; sub_593800 and the
+// link shares): the source, the damage, the threat (+08) and +0C as the threat's second part.
+struct SKILL_DAMAGE_EVENT
+{
+    DWORD   dwSourceID;     // +00
+    DWORD   dwDamage;       // +04
+    DWORD   dwDamage2;      // +08
+    DWORD   dw0C;           // +0C
+    DWORD   dw10;           // +10
+    BYTE    by14;           // +14
+};
+
+// ---------------------------------------------------------------------------------------------
+// CGCharSkillBlock (CGObjChar +0xA30)
+
+class CGCharSkillBlock
+{
+public:
+    typedef std::list<CSkillAction*> ActionList;
+
+    // sub_599F10: the members are built (the 17 resistances by the eh vector constructor), the
+    // owner is cleared and the action slots are reset (sub_59A5E0).
+    CGCharSkillBlock();
+    // sub_59A420: the members are destroyed in reverse order (nothing in the body). eax: the
+    // CZoeZoeRnd destructor's result (the callers are destructors).
+    ~CGCharSkillBlock();
+
+    // sub_59E840 (block in edi; CGObjChar::vf211, sub_593800): the owner stops moving at its
+    // move angle (slot 300 with 1). eax: the slot's result; no caller reads it.
+    void UpdateCast();
+    // sub_59BB80 (__stdcall; CGObjChar::UpdateStates): the recovery parameters (+0x274) run out
+    // or apply (SKILL_PARAM_STATUS::Update), the damage return blocks (+0x280) hit the owner (a
+    // riding player's cart / vehicle / pet takes them), the returned hits (+0x28C) give their
+    // abnormal states, the buffs (+0x268) run event 2 (a 'skc' bit 0 buff of a moving owner
+    // ends first); last the ended actions are sent. eax 0; the caller ignores it.
+    void Update();
+    // sub_59C820 (__stdcall; CGObjChar::vf214): every list, map and vector of the block is
+    // emptied, the skill / mastery records go back to their tables (5 / 6), the owner is
+    // cleared and the action slots are reset.
+    void Release();
+    // sub_59CDC0 (block in eax, stream in esi, mode pushed; CGObjChar::vf293): the count of the
+    // active timed buffs (Param1 3, state 2, not the target side of a 'lnks' buff), then per
+    // buff the skill ID, the action ID, with mode 1 the remaining time, with 'efta' the actor
+    // BYTE +0x20. eax: a leftover; the caller ignores it.
+    void WriteToStream(CByteStream* pStream, int nMode);
+    // sub_5A0100 (__stdcall; CGObjChar::vf348): the active buffs that are not timed (Param1 3)
+    // nor 'cbuf' / 'nbuf' / 'bbuf' end (event 6), the casting slot is cleared, the ended actions
+    // are sent. eax as SendEndedActions; the caller ignores it.
+    void StopAll();
+    // sub_59FF80 (__stdcall; CGObjChar::StopActions with 0, CGObjPC::DieDefault / DieInSiege
+    // with 1): the buffs end (event 6) that have no 'cbuf' and either bAll is set or they are
+    // active and the casting action or a timed buff with 'ao' / 'pw'; with bAll the casting slot
+    // is cleared. eax as SendEndedActions; the callers ignore it.
+    void Stop(int bAll);
+    // sub_59E130 (block in eax, character in ebx): TRUE when pChar sees the block's owner: no
+    // hide buff, the owner's own 'dttp' buff beats the hide, or pChar's 'dtt' buff beats it
+    // (the masks share a bit and the level is at least the hide's). FALSE without pChar.
+    BOOL IsIncompatibleWith(CGObjChar* pChar);
+
+    // Chunk 10 (GCharSkillBlock.cpp).
+    // sub_59B070 (damage return block in eax, block pushed; Update): the damage of the block
+    // (capped at 0xFFFFFF) hits the owner (slot 319 kind 1); a lethal one is dealt as the
+    // owner's whole HP by the source (no source for a player hit by a player it may not damage,
+    // or for a COS). 0xB0BC kind 1 {skill ID, 0x80 when lethal, the owner's game ID, the count
+    // and three bytes of every amount} to the region. eax: the region send; no caller reads it.
+    void ApplyDamageReturn(Skill::sDamageReturnData* pData);
+    // sub_59B7C0 (block in ebx, message in edi; CGObjChar::vf383): nothing for a dead (2 / 3)
+    // owner, motion 18 or a cast with 'ao'; else the request's target block is read and
+    // engaged. eax: 0 or PreEngage's result.
+    int OnRequest(CMsg* pMsg);
+    // sub_59B480 (__stdcall block, target block; Provided by chunk 17): the skill of the target
+    // block is engaged.
+    int PreEngage(BYTE* pTargets);
+    // sub_59BFE0 (__thiscall; skill ID; the learn request of a player, no caller ported yet):
+    // CanLearnSkill (0x340C: the abuser is logged and disconnected); the lower level of the
+    // group ends and leaves (record, map), the new level gets a record, the lists are rebuilt,
+    // a passive skill is engaged, the _skill_manage job (op 0) is posted, the skill points are
+    // paid and logged (27). An error goes to the peer as 0xB0A1 {2, error}.
+    void LearnSkill(DWORD dwSkillID);
+    // sub_59C4E0 (__thiscall; mastery ID, levels; GObjPC_OnMasteryReq): the mastery rises by
+    // byAmount: the race limits (0: a sum of 330, 1: 240 and twice the level), the level, the
+    // skill points of the levels (record), the _skill_manage job (op 1); the points are paid and
+    // logged (26). 1; an error goes to the peer as 0xB0A2 {2, error} and returns 0.
+    int RaiseMastery(DWORD dwMasteryID, BYTE byAmount);
+    // sub_59ECD0 (__stdcall; Update, Stop, StopAll): 0xB072 {count, the action IDs} of the
+    // ended actions (+0x298) to the region, then the vector is emptied. eax: a leftover; no
+    // caller reads it.
+    void SendEndedActions();
+
+    // Chunk 6 (GCharSkillBlock.cpp).
+    // sub_59D760 (__thiscall): the learned skill (+0x2A8) of the group with the highest level.
+    const CSkillData* FindTopSkillOfGroup(DWORD dwGroupID);
+    // sub_59E430 (block in eax, action pushed): the action leaves the links +0x2E0.
+    void RemovePartyLink(CSkillAction* pAction);
+    // sub_59E450 (__stdcall): 0x3400 when the character may learn the skill, else the error.
+    WORD CanLearnSkill(DWORD dwSkillID);
+    // sub_59E710 (block in esi): the basic attack skill of the weapon, 0 for a non-player.
+    DWORD GetBasicAttackSkillID();
+    // sub_59E750 (mastery in eax, block pushed): the level of the mastery, 0 without it.
+    BYTE GetMasteryLevel(DWORD dwMasteryID);
+    // sub_59E770 (skill in eax, block in edi): the higher level of the skill's masteries.
+    BYTE GetSkillMasteryLevel(const CSkillData* pSkill);
+    // sub_5A02A0 (skill in eax, block in ebx): the skill's parameters leave the map +0x240.
+    INT_PTR RemoveSkillParams(const CSkillData* pSkill);
+    // sub_5A16C0 (__stdcall): ends the buffs that end on the flags or overlap pOther.
+    void EndBuffsByFlags(BYTE byFlags, const CSkillData* pOther);
+    // sub_5A1890 (block in edx): the masteries of the two highest levels.
+    void GetTopMasteries(DWORD* pdwFirst, DWORD* pdwSecond);
+    // sub_5A1A20 (chance in eax, block in edx, flags in ecx): TRUE when the roll succeeds.
+    BOOL Roll(int nChance, DWORD dwFlags);
+    // sub_59D6F0 (block in eax, ID pushed): the mastery entry of the map +0x234 whose state
+    // +0x0C is not 3, else NULL.
+    BYTE* FindMastery(DWORD dwMasteryID);
+    // sub_59E650 (block in eax, TypeID pushed): the basic attack skill of the weapon kind
+    // (TypeID bits 11 .. 15; a TypeID without them counts as kind 1, kind 16 is the fortress
+    // weapon of the owner's country) when it is learned, else 0. A player with a transform buff
+    // whose skill has 'msch' 1 gets the first default skill of the look he took (0 without
+    // one).
+    DWORD GetWeaponSkillID(WORD wTypeID);
+    // sub_59D040 (stream in esi, block pushed; CGObjPC::WriteToStream): a 0, then 1 / mastery
+    // ID / level per ID of m_vec2B8, 2; a 0, then 1 / skill ID / 1 per ID of m_vecSkillID, 2.
+    // eax: the write position before the last byte; the caller ignores it.
+    void WriteSkillListToStream(CByteStream* pStream);
+    // sub_59EA40 (ID in edi, block pushed; GItemEquip_AttachMagicOptByItemOptLevel,
+    // LoadPCSkills): a skill entry without record in state 3 for the reference skill of the ID
+    // (the map keeps an existing entry of the ID). 0 for an unknown ID, else 1.
+    int AddGrantedSkill(DWORD dwSkillID);
+    // sub_59A680 (skill list in eax; block, player, mastery list pushed; CGObjPC::vf212): the
+    // skill records (unknown reference skills are logged and dropped) and the mastery records
+    // (an unknown reference mastery asserts and fails: FALSE) leave the lists for the maps, the
+    // fortress weapon skill of the country is added (logged when it fails), the owner set, the
+    // overlap bits / flags and the last skill cleared, the ID lists rebuilt and the delays of
+    // the owner's cool time block cleared. TRUE.
+    BOOL LoadPCSkills(CDBRecordList* pSkillList, CGObjChar* pOwner, CDBRecordList* pMasteryList);
+
+    // Chunk 7 (GCharSkillBlock.cpp).
+    // sub_59B220 (block in eax; result, skill pushed): 0xB0BC kind 2 (the character's game ID,
+    // the skill ID, the attack result) to the region of the character. eax: what the region send
+    // left; no caller reads it.
+    void SendSkillResult(BYTE* pResult, const CSkillData* pSkill);
+    // sub_59B2A0 (__stdcall): 0xB0BC kind 3 (the game ID of the skill object, the attack result)
+    // to the region of the character (eax as above).
+    void SendObjectResult(DWORD dwObjectID, BYTE* pResult);
+    // sub_5A09F0 (block in ebx, skill in esi; character, heal block pushed): the HP / MP of
+    // 'heal' (+0x324: HP, HP percent of the maximum, MP, MP percent), raised by the parameters
+    // 170 / 171 of the block's character and the weapon values of 'mwhh' / 'mwmh' of pChar.
+    // With a heal block the amounts go to +0x0C / +0x10 of it (eax: the block); else the
+    // character recovers them (flag 0x40) and a player pChar triggers OnHeal (eax: its result,
+    // or the IsPC result 0).
+    INT_PTR ApplyHeal(const CSkillData* pSkill, CGObjChar* pChar, BYTE* pHeal);
+    // sub_5A1AD0 (block in eax, character in edi): the character is an enemy (slot 355) and may
+    // be attacked (slot 393: a player with mode 3, else 1 after slot 10); a riding player target
+    // (slot 336) is not. eax: the slot 393 result or 0.
+    int IsAttackableTarget(CGObjChar* pChar);
+    // sub_5A1B70 (character in edi, block in esi): both are players of the same party.
+    BOOL IsPartyMember(CGObjChar* pChar);
+    // sub_5A1BB0 (block in esi; character pushed): the block's character is a siege object (slot
+    // 244: its slot 402) or a type-4 siege structure (slot 252: its slot 401) of the guild of
+    // the player pChar (a guild ID 0 never matches).
+    BOOL IsOwnGuildSiegeObject(CGObjChar* pChar);
+
+    // Chunk 7b / 7c (GCharSkillBlock.cpp).
+    // sub_59DE50 (index in eax, level out in edx, value out in ecx; block, item sum out
+    // pushed): SKILL_STATUS_RESIST::Query of the resistance nIndex (+0x14 + 0x18 * nIndex).
+    // eax as Query; the only caller ignores it.
+    void GetStatusResist(int nIndex, int* pnLevel, int* pnValue, int* pnItemSum);
+    // sub_5A0B80 (__stdcall block; attacker, skill, target hit, single hit, bBlocked): the buffs
+    // of the block's character answer one hit of pAttacker's skill: 'dmgr' (+0x204, else +0x208)
+    // and, for a blocked hit only, 'bldr' (+0x2FC) return a share of the damage to the attacker
+    // (pHit->pDamageReturn), the links +0x2C8 ('lkdr') give a share to their partners
+    // (pLinkShare), 'lkdd' (+0x20C) splits a share over the party members within 1000
+    // (pPartySplit), 'dgmp' (+0x1FC) moves a share to the MP, 'abnb' (+0x200) gives the
+    // attacker within range the buff's abnormal states (a new target hit result of the
+    // attacker's block, list +0x28C). Last the buffs +0x2D4 whose 'skc' matches the skill's
+    // 'att' may end (roll kind 75). eax: a leftover; both callers ignore it.
+    void ApplyDefenderBuffs(CGObjChar* pAttacker, const CSkillData* pSkill,
+                            Skill::sTargetHitResult* pHit, Skill::sSingleHitResult* pSingle,
+                            BOOL bBlocked);
+    // sub_59EC90 (block in eax, hit pushed): pHit at the end of the list +0x28C (the hits the
+    // character's buffs gave back). eax: a leftover of the list; the only caller ignores it.
+    void AddReturnedHit(Skill::sTargetHitResult* pHit);
+
+    // Chunk 8 (GCharSkillBlock.cpp).
+    // sub_59AD90 (block in eax, error pushed): 0xB070 {2, error} to a player's peer, else event
+    // 4 (-1, 0) of the command source. eax: the result of that call.
+    int SendError(WORD wError);
+    // sub_59AE10 (block in eax; kind, error, action ID, bForce pushed): a non-player's command
+    // source gets event 5 (kind, 0); a gold pet (slot 270) or a monster sends only with bForce.
+    // 0xB071 {kind; 1: action ID, DWORD 0, BYTE 0; else: error, action ID} to the region. eax:
+    // the region send result, or the slot result that stopped it; no caller reads it.
+    void SendResult(BYTE byKind, WORD wError, DWORD dwActionID, int bForce);
+    // sub_59AF00 (parameter block in eax, skill in ecx; block pushed): 0xB0BD {the owner's game
+    // ID, the skill ID, the action ID (+0x0C; 0 without a parameter block); the parameter
+    // block's BYTE +0x20 with skill +0x4B0, DWORD +0x24 with one of +0x508 / +0x518 / +0x52C,
+    // DWORD +0x28 with +0x2C8} to the region (eax: its result). Asserts the skill and the owner.
+    void SendBuffData(BYTE* pParams, const CSkillData* pSkill);
+    // sub_59D600 (skill ID in edi, block in esi; PC_BLOCK_1F40::IsSkillReady): the skill data
+    // when the character may use the skill (a riding player, a transform buff with first value 1
+    // or a learned skill not in state 2), else 0.
+    const CSkillData* FindUsableSkill(DWORD dwSkillID);
+    // sub_59D680 (block in eax, ID pushed): the learned skill (+0x228) not in state 2, else NULL.
+    Skill::sSkill* FindLearnedSkill(DWORD dwSkillID);
+    // sub_59D870 (__stdcall block; skill, caster): FALSE when a buff of the list +0x268 keeps
+    // the skill out; a buff the new one replaces is switched off (+0x10). Then the overlaps of
+    // +0x37C and Action_Overlap (HasOverlap) must be free.
+    BOOL CanApplyBuff(const CSkillData* pSkill, CGObjChar* pCaster);
+    // sub_59DC00 (block in edi; overlap, bClear pushed): the bits of the bytes 0 .. 2 of the
+    // overlap in +0x1B0 set or cleared. eax: a leftover; the callers ignore it.
+    void SetOverlapBits(DWORD dwOverlap, BOOL bClear);
+    // sub_59DC80 (block in eax, skill in ebx; target pushed): 0x300C when a link buff (list
+    // +0x268) of the same 'lnks' kind already holds the target, 0x3037 ('qest' and 'trap') /
+    // 0x3029 when the links of the kind are full; else 0. The upper half of eax is a leftover.
+    WORD CheckPartyLink(const CSkillData* pSkill, CGObjChar* pTarget);
+    // sub_59DDF0 (block in eax): bit 0 of the flags +0x1D0.
+    int IsFlag0Set();
+    // sub_59DF20 (__stdcall block, mask, action ID; level in ebx, value in edi, bRemove in esi):
+    // SKILL_STATUS_RESIST::Update of each resistance whose bit (0x40 .. 0x1000000) the mask has.
+    // eax: the last Update result.
+    INT_PTR UpdateStatusResist(DWORD dwMask, DWORD dwActionID, DWORD dwLevel, DWORD dwValue,
+                               BOOL bRemove);
+    // sub_59E220 / sub_59E300 / sub_59E370 / sub_59E3E0 (__thiscall; action pushed): an action
+    // with a target block and a parameter block at the end of the list +0x268 (buffs), +0x2C8
+    // (links), +0x2D4 (breakable buffs) or +0x2E0 (party links). eax: leftovers; no caller
+    // reads it.
+    void AddAction(CSkillAction* pAction);
+    void AddLink(CSkillAction* pAction);
+    void AddBreakable(CSkillAction* pAction);
+    void AddPartyLink(CSkillAction* pAction);
+    // sub_59E350 / sub_59E3C0 (block in eax, action pushed): std::list::remove of the action
+    // from +0x2C8 / +0x2D4.
+    void RemoveLink(CSkillAction* pAction);
+    void RemoveBreakable(CSkillAction* pAction);
+    // sub_59E8F0 (parameter block in eax; block, state, target block pushed): 0xB070 {1, state,
+    // the skill ID, the owner's game ID, the action ID, the target ID, the result flags (+0x4C)
+    // and the results they name} to the region. eax: the region send result; no caller reads it.
+    void SendCastStart(BYTE* pParams, WORD wState, BYTE* pTargets);
+    // sub_59EAC0 (block in eax, ID pushed): the learned skill leaves the map +0x228 and its pool.
+    void RemoveSkill(DWORD dwSkillID);
+    // sub_59EB30 (block in eax, character pushed): the map +0x228 holds the ten default skills of
+    // the character's reference object (+0x34 -> +0x18 -> +0x260); unknown IDs are dropped.
+    // (sub_59A9D0, SkillBlock_LearnDefaultSkills of GObjNPC.h, is another function.)
+    void ResetDefaultSkills(CGObjChar* pChar);
+    // sub_59EC10 / sub_59EC50 (block in eax, value pushed): push_back to +0x274 / +0x280.
+    void AddParamStatus(SKILL_PARAM_STATUS* pStatus);
+    void AddDamageReturn(Skill::sDamageReturnData* pData);
+    // sub_5A02E0 (skill in eax, block pushed): the five parameters at +0x388 of the skill (up to
+    // the first NULL) go into the map +0x240 by their first DWORD. eax: a leftover.
+    void AddSkillParams(const CSkillData* pSkill);
+    // sub_5A0330 (block in eax, ID pushed): the parameter of the ID in the map +0x240 (the
+    // pointer to its DWORDs), NULL without one.
+    const DWORD* FindParam(DWORD dwParamID);
+    // sub_5A0650 (__stdcall block, character, skill, amount): a heal ('H' skill, BYTE +0x166) by
+    // the block's character: the members of the AI squad of the owner's game ID that are
+    // mercenaries / siege objects / monsters (GObjChar_589CC0) get event 2 from pChar with half
+    // the amount (for a player pChar the block's link takes its share first). eax: 0 after the
+    // squad, else the find result or the skill.
+    INT_PTR OnHeal(CGObjChar* pChar, const CSkillData* pSkill, int nAmount);
+    // sub_5A0850 (HP percent in eax, HP in ecx, block in esi; character, MP, MP percent, skill
+    // pushed): the heal of an action: the percent of the maximum HP (+0x598), or HP raised by
+    // the percent, MP raised by its percent, then the parameters 170 / 171 and 'mwhh' / 'mwmh'
+    // of pChar; the block's character recovers them (flag 0x40) and a player pChar triggers
+    // OnHeal. eax: OnHeal's result or IsPC's.
+    INT_PTR ApplyActionHeal(DWORD dwHPPercent, int nHP, CGObjChar* pChar, int nMP,
+                            DWORD dwMPPercent, const CSkillData* pSkill);
+
+    // The functions of the earlier parts (their BYTE* free functions before; GCharSkillBlock.cpp).
+    // sub_59AFF0 (__stdcall block, skill; link in eax): 0xB0BE to the character's peer (the
+    // skill ID, link +0x14, link +0x10, the link's string). eax: the send result.
+    BOOL SendLinkData(const CSkillData* pSkill, const Skill::sLinkSkillData* pLink);
+    // sub_59B300 (status in eax, block in ebx): the end of status 24 for a living character.
+    void OnStatus24End(sGCharAbnormalStatus* pStatus);
+    // sub_59DB10 (block in edi): a byte of the overlap is set in +0x1B0 or is one of the
+    // overlap bytes of the skill being cast.
+    BOOL HasOverlap(DWORD dwOverlap);
+    // sub_59DE00 (block in edx, value in edi, parameter block or NULL in esi): the flags +0x1D0.
+    void UpdateFlags(DWORD dwValue, BYTE* pParams);
+    // sub_59DEB0 (item in eax, block in ecx): the item leaves mapByItem of the 17 resistances.
+    void RemoveItemResists(CGItem* pItem);
+    // sub_59E7C0 (block in eax): the sum of BYTE +0x20 of the entries (+8) of the map +0x234
+    // whose BYTE +0x0C is not 3.
+    int SumMasteryLevels();
+    // sub_59E870 (block in eax; sub_4E30D0, sub_60C4B0): the highest BYTE +0x20 of the entries
+    // (+8) of the map +0x234 whose BYTE +0x0C is not 3, 0 without one (al).
+    BYTE GetMaxMasteryLevel();
+    // sub_59AC40 (__stdcall block; CGameWorld's world entry of a GM): every skill of
+    // g_listHarmonySkill goes into the map +0x228 as a new skill in state 3 (dw08 0). The insert
+    // keeps an existing entry of the ID; the new skill then stays taken in its pool (like
+    // GS-1350). eax: a leftover; the caller ignores it.
+    void AddHarmonySkills();
+    // sub_59EF90 (block in eax, skill ID in ebx, caster in edi): the buff (list +0x268) of the
+    // skill in state 1 or 2 (of the caster when dwCasterID is not 0), NULL without one.
+    void* FindBuff(DWORD dwSkillID, DWORD dwCasterID);
+    // sub_59F7B0 (block in eax; code name, count, value pushed): deletes nCount items of the
+    // code name from the character's inventory slot by slot (InquireSameItem / DelItem_EXT).
+    // 0x7805: too few items, 0x7803: a deletion failed, 0x7800: done.
+    WORD DeleteItems(const char* pszCodeName, int nCount, DWORD dwValue);
+    // sub_5A0240 (block in eax, owner pushed): every buff of the block leaves the parameters of
+    // pOwner (the skill block of a silk pet loses the buffs of its owner).
+    void RemoveOwnerBuffs(CGObjChar* pOwner);
+    // sub_5A03A0 (__stdcall block; owner, damage): the partner of the character's link takes
+    // its share (the first value of 'lkag' in percent) of *pnDamage; pOwner's command source
+    // gets event 2.
+    void ShareDamageWithLink(CGObjChar* pOwner, int* pnDamage);
+    // sub_5A04A0 (amount in eax, block in ecx): every active link of the list +0x2E0 recovers
+    // its share (the 'lkdh' percentages of amount / count, at most the third value) of HP / MP.
+    void RecoverLinks(DWORD dwAmount);
+
+    // Chunk 9 (GCharSkillBlock.cpp).
+    // sub_59B8D0 (__stdcall block; skill, item serial, value): the skill of an item / a
+    // transaction / a monster capsule. 'cbuf' with 'dura': a timed job of the player (kind 0,
+    // the skill ID, the duration in seconds, the item serial). Else a target block (flags 0x20,
+    // with 'msch' +0x20 = dwValue) must pass CheckSkillPreEngageCondition_2 (0xFFFF; an error
+    // goes to SendError: FALSE); 'efr3' summons an NPC of table 0x1C at the owner's world (with
+    // 'lnks' a link action to it: SendLinkData, AddAction); otherwise a buff action in state
+    // 0x3000 (AddAction, SendCastStart, SendResult) whose parameter block is renewed. TRUE.
+    BOOL UseSkill(const CSkillData* pSkill, __int64 nItemSerial, DWORD dwValue);
+    // sub_59F0C0 (block in eax, skill ID in ebx): FindBuff (any caster) and Buff_End with a
+    // reason. eax: the buff, NULL without one.
+    void* EndBuff(DWORD dwSkillID);
+    // sub_59F0E0 (__stdcall block; sub_4E7160, sub_50F4E0): after an equipment change the active
+    // buffs with 'reqi' (actor BYTE +0x20 1) are checked against the items: the buff of an
+    // active skill (Basic_Activity) whose items are gone ends (not the SKILL_CH_FIRE_SHIELD_
+    // ones); a passive one is applied again (SkillEngage_ApplyCharParams, +0x10 1) or taken off
+    // ('real', the parameters, CParamKeeper, +0x10 0). eax: the address of the list; the callers
+    // ignore it.
+    void ReapplyItemBuffs();
+    // sub_59F410 (level in al, block in ecx; code name, skill ID, flags pushed): 0x7800 when the
+    // skill may go down to byLevel: 0x7801 not usable, 0x7802 not above byLevel, 0x7803 nothing
+    // to pay / no item levels, 0x7804 too little gold (flags bit 0), the DeleteItems check (value
+    // 1), 0x7806 a learned skill needs the group (above byLevel). ax; the upper half of eax is a
+    // leftover.
+    WORD CheckSkillWithdraw(BYTE byLevel, const char* pszCodeName, DWORD dwSkillID,
+                            DWORD dwFlags);
+    // sub_59F610 (block in eax; code name, mastery ID, level, flags pushed): the same for a
+    // mastery (0x7806: a learned skill needs the mastery above byLevel; the items only with flags
+    // bit 1).
+    WORD CheckMasteryWithdraw(const char* pszCodeName, DWORD dwMasteryID, BYTE byLevel,
+                              DWORD dwFlags);
+    // sub_59F8B0 (__stdcall block; code name, skill ID, level, flags; GObjPC_OnSkillRestoreReq):
+    // the skill goes down to byLevel (the level of its chain, or away): its buffs end, its
+    // record is released, the lower level gets a new record (a passive one is engaged), the
+    // _skill_manage job (op 2) is posted, then the items, the gold (flags bit 0) and the skill
+    // points. 0x7800, 0x7801 for a bad code name, else the check's error or 0x7803.
+    WORD WithdrawSkill(const char* pszCodeName, DWORD dwSkillID, BYTE byLevel, DWORD dwFlags);
+    // sub_59FD60 (flags in eax; block, code name, mastery ID, level pushed;
+    // GObjPC_OnSkillRestore2Req): the mastery goes down to byLevel (op 3), the same way.
+    WORD WithdrawMastery(DWORD dwFlags, const char* pszCodeName, DWORD dwMasteryID,
+                         BYTE byLevel);
+    // sub_59D3B0 (__stdcall): for a player the ID vectors rebuilt from the maps: m_vec2B8 the
+    // IDs of the masteries not in state 3, m_vecSkillID per skill not in state 2 (and not
+    // UI_SkillColumn 0xFF) the ID of the highest learned level of its group, once. eax: a
+    // leftover; the callers ignore it.
+    void RebuildSkillLists();
+
+private:
+    // sub_59A5E0 (block in eax; the constructor, Release): the action slots +0x1D8 .. +0x224 and
+    // +0x2F0 .. +0x2FC cleared. eax: the block; the callers ignore it.
+    void ResetActionSlots();
+
+public:
+    CGObjChar*                          m_pOwner;               // +000
+    CZoeZoeRnd                          m_Rnd;                  // +004 the rolls (Roll)
+    SKILL_STATUS_RESIST                 m_aStatusResist[17];    // +014
+    DWORD                               m_dw1AC;                // +1AC
+    unsigned __int64                    m_aqwOverlap[4];        // +1B0 256 overlap bits
+    DWORD                               m_dwFlags;              // +1D0 bit 0
+    DWORD                               m_dw1D4;                // +1D4
+    CSkillAction*                       m_pCasting;             // +1D8 (+0x18 -> +8 the skill)
+    CSkillAction*                       m_pShieldBuff;          // +1DC 'pw'
+    CSkillAction*                       m_pAction1E0;           // +1E0 the last cast (+0x18 ->
+                                                                //      +0x64: time, target)
+    CSkillAction*                       m_pLinkedAction;        // +1E4
+    CSkillAction*                       m_pAction1E8;           // +1E8
+    CSkillAction*                       m_pHideBuff;            // +1EC 'hide'
+    CSkillAction*                       m_pTransformBuff;       // +1F0 (skill +0x4A4)
+    CSkillAction*                       m_pSpeedBuff;           // +1F4 'hste' / 'hst2'
+    CSkillAction*                       m_pAction1F8;           // +1F8 'rpkt'
+    CSkillAction*                       m_pManaShieldBuff;      // +1FC 'dgmp'
+    CSkillAction*                       m_pAbnormalReturnBuff;  // +200 'abnb'
+    CSkillAction*                       m_pDamageReturnBuff;    // +204 'dmgr'
+    CSkillAction*                       m_pDamageReturnBuff2;   // +208 'dmgr' (second)
+    CSkillAction*                       m_pPartySplitBuff;      // +20C 'lkdd'
+    CSkillAction*                       m_pLink;                // +210 the character's link
+    CSkillAction*                       m_pStoneBuff;           // +214 'stns' (slot 360)
+    CSkillAction*                       m_pAction218;           // +218
+    CSkillAction*                       m_pAction21C;           // +21C 'dtt'
+    CSkillAction*                       m_pAction220;           // +220 'dttp'
+    DWORD                               m_dw224;                // +224
+    std::map<DWORD, Skill::sSkill*>     m_mapSkill;             // +228 the learned skills
+    std::map<DWORD, BYTE*>              m_mapMastery;           // +234 Skill::sSkillMastery*
+                                                                //      (+0x0C state, +8 ->
+                                                                //      +0x20 the level)
+    stdext::hash_map<DWORD, const DWORD*> m_mapParam;           // +240 the active parameters
+    ActionList                          m_listBuff;             // +268
+    std::list<SKILL_PARAM_STATUS*>      m_listParamStatus;      // +274
+    std::list<Skill::sDamageReturnData*> m_listDamageReturn;    // +280 (Update)
+    std::list<Skill::sTargetHitResult*> m_listReturnedHit;      // +28C
+    std::vector<DWORD>                  m_vecEndedActionID;     // +298 (SendEndedActions)
+    std::vector<DWORD>                  m_vecSkillID;           // +2A8 the learned skill IDs
+    std::vector<DWORD>                  m_vec2B8;               // +2B8 (element type unknown)
+    ActionList                          m_listLink;             // +2C8 'lkdr'
+    ActionList                          m_listBreakable;        // +2D4
+    ActionList                          m_listPartyLink;        // +2E0 (size +0x2E8)
+    DWORD                               m_dwLastSkillID;        // +2EC a player's last area
+                                                                //      skill (sub_58CB70)
+    DWORD                               m_dw2F0;                // +2F0
+    DWORD                               m_dw2F4;                // +2F4
+    CSkillAction*                       m_pAction2F8;           // +2F8 'msr'
+    CSkillAction*                       m_pBlockReturnBuff;     // +2FC 'bldr'
+};
+
+C_ASSERT(FIELD_OFFSET(CGCharSkillBlock, m_aStatusResist) == 0x14);
+C_ASSERT(FIELD_OFFSET(CGCharSkillBlock, m_aqwOverlap) == 0x1B0);
+C_ASSERT(FIELD_OFFSET(CGCharSkillBlock, m_pCasting) == 0x1D8);
+C_ASSERT(FIELD_OFFSET(CGCharSkillBlock, m_pStoneBuff) == 0x214);
+C_ASSERT(FIELD_OFFSET(CGCharSkillBlock, m_mapSkill) == 0x228);
+C_ASSERT(FIELD_OFFSET(CGCharSkillBlock, m_mapParam) == 0x240);
+C_ASSERT(FIELD_OFFSET(CGCharSkillBlock, m_listBuff) == 0x268);
+C_ASSERT(FIELD_OFFSET(CGCharSkillBlock, m_listReturnedHit) == 0x28C);
+C_ASSERT(FIELD_OFFSET(CGCharSkillBlock, m_vecSkillID) == 0x2A8);
+C_ASSERT(FIELD_OFFSET(CGCharSkillBlock, m_listLink) == 0x2C8);
+C_ASSERT(FIELD_OFFSET(CGCharSkillBlock, m_dwLastSkillID) == 0x2EC);
+C_ASSERT(sizeof(CGCharSkillBlock) == 0x300);
+
+// ---------------------------------------------------------------------------------------------
+// Free functions of the block's parts
+// sub_5A1840 (skill in eax, other skill in ecx): TRUE when a byte of the other skill's overlap is
+// 29 and the same byte of the skill is 29, or it is 35 and the byte is 35 or 29.
+BYTE SkillData_IsOverlap29Or35(const CSkillData* pSkill, const CSkillData* pOther);
+
+// sub_5A2940 (parameter in eax, the map +0x240 in ecx) is stdext::hash_map::erase(key) of
+// m_mapParam: the count of the erased parameters.
+// sub_599CC0 (the roll of CGCharSkillBlock::Roll): CZoeZoeRnd::Roll (ZoeZoeRnd.h).
+
+// sub_596960 (action in eax, character pushed): an action whose skill has one of the parameters
+// +0x338 .. +0x344 (each only when its +0x0C is not 2), +0x348 .. +0x350 or +0x364 gives the
+// character's block a SKILL_PARAM_STATUS (the skill, the eight parameter pointers, the tick).
+// eax: a leftover; the callers ignore it.
+void SkillAction_AddParamStatus(CSkillAction* pAction, CGObjChar* pChar);

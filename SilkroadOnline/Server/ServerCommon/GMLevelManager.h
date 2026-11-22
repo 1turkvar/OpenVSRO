@@ -6,8 +6,8 @@
 
 // GM levels (SR_ShardManager: static object 0x89bd14, g_pGMLevelManager 0x8a894c; SR_GameServer:
 // g_pGMLevelManager 0xD6AA1C): the certification IP groups "SR_GM_Lvl1".."SR_GM_Lvl6" and the
-// level each GM command needs. The singleton accessors live in the modules (ShardManager\
-// GMLevelManager.h, GameServer\CmdSource.h).
+// level each GM command needs. The singleton accessors live in the modules (SR_ShardManager\
+// GMLevelManager.h, SR_GameServer\CmdSrcNet.h).
 
 typedef std::map<WORD, BYTE> GMCommandLevelMap;
 
@@ -30,7 +30,7 @@ public:
         return FindGMLevelByIP(dwIP) != 0;
     }
     // SR_GameServer 0x82a070 (manager in edi): FALSE for a command without a level, else whether
-    // the level of bySecLevel reaches it (game server only, defined in GameServer\CmdSource.cpp).
+    // the level of bySecLevel reaches it (game server only, defined in SR_GameServer\CmdSrcNet.cpp).
     BOOL HasCommandLevel(WORD wCommand, BYTE bySecLevel);
 
 public:

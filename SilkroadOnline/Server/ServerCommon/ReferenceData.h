@@ -1111,7 +1111,7 @@ struct RefMagicOptGroupByName
     DWORD            dwParam10;                  // +48
 
     // The game server's sub_72F410 (group in edi; _AddMagicOptions; defined in
-    // GameServer\GameRefDataLookup.cpp): a level picked by dwProb (running total against
+    // SR_GameServer\GameRefDataLookup.cpp): a level picked by dwProb (running total against
     // (rand2 << 15 | rand1) % 1000000), NULL when the total stays below the draw.
     RefMagicOptLevel* PickLevelByProb() const;
 };
@@ -1227,11 +1227,11 @@ public:
     // unknown one); its MLevel goes to *pdwMLevel when given.
     mfunc_desc* FindMagicOption(WORD wID, DWORD* pdwMLevel);
     // The game server's sub_7243E0 (level in eax, this pushed; defined in
-    // GameServer\GameRefDataLookup.cpp): GoldMin of the _RefDropGold row of the level, 0 without
+    // SR_GameServer\GameRefDataLookup.cpp): GoldMin of the _RefDropGold row of the level, 0 without
     // one. The formulas use it as the value of a level.
     int GetDropGoldMin(DWORD dwLevel);
     // The game server's sub_727EF0 (name in eax, this in ecx, object pushed; defined in
-    // GameServer\GameRefDataLookup.cpp): level 1 of the magic option of the code name applies to
+    // SR_GameServer\GameRefDataLookup.cpp): level 1 of the magic option of the code name applies to
     // the object (RefMagicOpt_CountApplicableParams); FALSE for an unknown option or without a
     // level 1.
     BOOL IsApplicableByName(const std::string& strName, const RefObjCommonRow* pObj);
@@ -1415,7 +1415,7 @@ public:
     // CRefGameWorldMgr::FindByCodeName (0x41ae20).
     RefGameWorld* FindGameWorldByCodeName(const std::string& strCodeName);
     // SR_GameServer 0x6BC4B0 / 0x6BC760 (kind in eax, level in ecx, reference data pushed; the
-    // trade sub_60BF30; game server only, defined in GameServer\Caravan.cpp): a random monster of
+    // trade sub_60BF30; game server only, defined in SR_GameServer\TrijobMgr.cpp): a random monster of
     // m_vecThiefMonster / m_vecHunterMonster for the kind (asserted below 3) and the highest
     // level band up to the level (at most band 139) that holds one; NULL without one.
     RefObjCommonRow* PickThiefMonster(DWORD dwKind, int nLevel);
@@ -1446,7 +1446,7 @@ public:
     // rows by item option level; keys 0 and ~0 are inserted first.
     int LoadByItemOptLevelTables();
 
-    // Game server only (GameServer/GameTrigger.cpp; the game server reaches its reference
+    // Game server only (SR_GameServer/GameTriggerAction.cpp; the game server reaches its reference
     // data, 0xD6AA14, through these):
     // sub_68FD20 (reference data in eax, ID pushed; CGameTriggerAction / ...Condition /
     // ...Event slot 5 ...): the _RefTriggerCommon row of the ID, NULL without one.
@@ -1456,12 +1456,12 @@ public:
     // CodeName128 equals strName (CompareStringA, system locale, case-sensitive), NULL without
     // one.
     RefTriggerVariable* FindTriggerVariable(int nTriggerID, const std::string& strName);
-    // sub_91B900 (reference data in eax, quest ID pushed; GameServer/GameRefDataLookup2.cpp; the
+    // sub_91B900 (reference data in eax, quest ID pushed; SR_GameServer/GameRefDataLookup2.cpp; the
     // quest scripts' reward setup): the reward item groups of the quest (m_mapQuestRewardItems),
     // NULL without an entry.
     RefQuestRewardItemGroupMap* FindQuestRewardItems(DWORD dwQuestID);
     // sub_6BED10 / sub_6BEDB0 (OptLevel in al, RefItemID in ecx, reference data and vecRow
-    // pushed; GameServer/GameRefDataLookup2.cpp; GItemEquip's option level bonuses): the rows of
+    // pushed; SR_GameServer/GameRefDataLookup2.cpp; GItemEquip's option level bonuses): the rows of
     // the last key not above RefItemID << 32 | OptLevel in m_mapItemOptLevel128 / ...134, copied
     // into vecRow. TRUE; FALSE (assert) only when that key would be the end.
     BOOL FindItemOptLevelRows128(BYTE byOptLevel, DWORD dwRefItemID,
@@ -1469,7 +1469,7 @@ public:
     BOOL FindItemOptLevelRows134(BYTE byOptLevel, DWORD dwRefItemID,
                                  RefItemOptLevelVector& vecRow);
     // 0x620F30 (IDA's j_STL_vector_Xran_181; rank in al, reference data in ecx;
-    // GameServer/GameRefDataLookup2.cpp; the siege battle sub_61F580): the battle rank row of a
+    // SR_GameServer/GameRefDataLookup2.cpp; the siege battle sub_61F580): the battle rank row of a
     // 1-based rank, m_vecSiegeFortressBattleRank[byRank - 1] (checked: out of range throws);
     // NULL for rank 0.
     RefSiegeFortressBattleRank* GetSiegeFortressBattleRank(BYTE byRank);

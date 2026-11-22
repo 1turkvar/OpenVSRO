@@ -215,7 +215,7 @@ public:
     virtual int Read(CRefRow& row, int nReserved);
 
     // The game server's sub_6BF210 (this in eax, info pushed; defined in
-    // GameServer\EnchantReinforce.cpp): 1 when TID3 of the info equals one of the high three
+    // SR_GameServer\Enchant_Reinforce.cpp): 1 when TID3 of the info equals one of the high three
     // bytes of Params[0] or Params[4] (a stone of the upper reinforcement), 0x5409 otherwise.
     WORD CheckGradeKind(const ITEM_GRADE_INFO* pInfo) const;
 

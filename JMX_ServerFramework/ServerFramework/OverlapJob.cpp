@@ -3,7 +3,7 @@
 #include <list>
 
 #include "BSNet/Msg.h"
-#include "ServerFramework/MassiveMsg.h"
+#include "Common/Framework/MassiveMsg.h"
 #include "ServerFramework/ServerApp.h"
 
 namespace ServerFramework

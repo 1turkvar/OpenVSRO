@@ -14,7 +14,7 @@
 #include "Launcher/AutoFileManager.h"
 #include "Launcher/ClientNet.h"
 #include "Launcher/ClientNetData.h"
-#include "ServerFramework/MassiveMsg.h"
+#include "Common/Framework/MassiveMsg.h"
 
 using ServerFramework::CMassiveMsg;
 

@@ -9,7 +9,7 @@
 #include "BSLib/thread/ThreadManager.h"
 #include "BSNet/Msg.h"
 #include "ServerFramework/GdiUtil.h"
-#include "ServerFramework/MassiveMsg.h"
+#include "Common/Framework/MassiveMsg.h"
 #include "ServerFramework/ServerApp.h"
 #include "ServerFramework/ServerConfig.h"
 #include "ServerFramework/ServerDataExtern.h"

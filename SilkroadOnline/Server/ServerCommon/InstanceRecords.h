@@ -922,7 +922,7 @@ public:
     virtual void Write(CByteStream* pStream, int nMode);                    // 9
     virtual void Read(CByteStream* pStream, int nMode);                     // 10
 
-    // sub_85F9B0 (record in edi; sub_845BA0 of the game server, defined in GameServer/GItem.cpp):
+    // sub_85F9B0 (record in edi; sub_845BA0 of the game server, defined in SR_GameServer/GItem.cpp):
     // the rent period against the current local time. Rent type bit 0: 0 before PeriodBeginTime,
     // 2 from PeriodEndTime on, else 1; then bit 1: 2 from MeterRateTime on, else 1.
     int CheckPeriod();

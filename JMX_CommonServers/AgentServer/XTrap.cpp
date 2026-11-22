@@ -5,7 +5,7 @@
 #include <list>
 
 #include "User.h"
-#include "ServerFramework/MassiveMsg.h"
+#include "Common/Framework/MassiveMsg.h"
 #include "ServerFramework/ServerDataExtern.h"
 
 PFN_XTRAP_S_START           g_pfnXTrap_S_Start;

@@ -6,7 +6,7 @@
 #include "BSLib/BSDebug.h"
 #include "BSLib/thread/SynchObject.h"
 #include "BSNet/IBSNet.h"
-#include "ServerFramework/MassiveMsg.h"
+#include "Common/Framework/MassiveMsg.h"
 #ifdef JMX_FRAMEWORK_2011
 #include <stdlib.h>
 #include "ServerFramework/ServerConfig.h"

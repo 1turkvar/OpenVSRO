@@ -8,7 +8,7 @@
 
 #include "BSLib/DB/DBQuery.h"
 #include "BSNet/IBSNet.h"
-#include "ServerFramework/MassiveMsg.h"
+#include "Common/Framework/MassiveMsg.h"
 #include "ServerFramework/ModuleVersion.h"
 #include "ServerFramework/ServerBody.h"
 #include "ServerFramework/ServerDataExtern.h"

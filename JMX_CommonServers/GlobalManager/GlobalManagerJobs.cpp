@@ -11,7 +11,7 @@
 #include "BSLib/Util/TimeSpan.h"
 #include "BSNet/IBSNet.h"
 #include "BSNet/Msg.h"
-#include "ServerFramework/MassiveMsg.h"
+#include "Common/Framework/MassiveMsg.h"
 #include "ServerFramework/ServerDataExtern.h"
 #include "ServerFramework/ServerProcess.h"
 #include "ServerFramework/Trigger.h"

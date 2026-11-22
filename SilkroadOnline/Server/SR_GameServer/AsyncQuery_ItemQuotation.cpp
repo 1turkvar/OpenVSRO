@@ -1,0 +1,80 @@
+#include "SR_GameServer/AsyncQuery_ItemQuotation.h"
+
+#include "ServerCommon/ShardDB.h"
+#include "SR_GameServer/AsyncQuery_CharDataLoader.h"
+#include "SR_GameServer/GameExtern.h"
+#include "SR_GameServer/GameServerExtern.h"
+
+#include <strsafe.h>
+
+AQ_JOB_POOL(AQ_ItemQuotation);
+
+BOOL AQ_ItemQuotation::Init(DWORD dwNpcID, DWORD dwJID)
+{
+    m_nType = AQ_TYPE_ITEM_QUOTATION;
+    m_dwJID = dwJID;
+    m_dwNpcID = dwNpcID;
+    InitOwner();
+    return TRUE;
+}
+
+void AQ_ItemQuotation::ReleaseId()
+{
+    COverlapJob::ReleaseId();
+    m_dwJID = 0;
+    m_dwNpcID = 0;
+    m_listRecord.clear();
+}
+
+bool AQ_ItemQuotation::Execute()
+{
+    char szClause[0xC00];
+    InterlockedIncrement(&g_lQueryCount);
+    if (StringCchPrintfA(szClause, sizeof(szClause), "WHERE AssocNPC=%d and Service <> 0",
+                         m_dwNpcID) == S_OK)
+    {
+        if (!g_pShardDB)
+            BSAssertFail();
+        CDBTable* pTable = g_pShardDB->GetTable(9);
+        if (pTable->SelectWhere(szClause, 1, &m_listRecord, 1))
+            return true;
+    }
+    BSAssertFail();
+    return false;
+}
+
+bool AQ_ItemQuotation::OnComplete()
+{
+    CGObjPC* pPC = Game_FindPCByJID(m_dwJID);
+    if (pPC)
+        GObjPC_OnCharDataLoaded(pPC, this, TRUE);
+    return true;
+}
+
+bool AQ_ItemQuotation::OnFail()
+{
+    CGObjPC* pPC = Game_FindPCByJID(m_dwJID);
+    if (pPC)
+        GObjPC_OnCharDataLoaded(pPC, this, FALSE);
+    return true;
+}
+
+void AQ_ItemQuotation::OnPost()
+{
+    CGObjPC* pPC = Game_FindPCByJID(m_dwJID);
+    if (pPC)
+        GObjChar_SetAsyncQueryPending((CGObjChar*)pPC, 1);
+}
+
+CDBRecordList* AQ_ItemQuotation::GetRecords()
+{
+    return &m_listRecord;
+}
+
+void AQ_ItemQuotation::OnUnpost()
+{
+    // sub_465670 (shared with AQ_Trijob).
+    CGObjPC* pPC = Game_FindPCByJID(m_dwJID);
+    if (pPC)
+        GObjChar_SetAsyncQueryPending((CGObjChar*)pPC, 0);
+}

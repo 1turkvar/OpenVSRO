@@ -1,0 +1,573 @@
+#include "SR_GameServer/Enchant_Reinforce.h"
+
+#include <stdlib.h>
+
+#include "BSLib/BSDebug.h"
+#include "ServerFramework/ServerDataExtern.h"
+#include "ServerCommon/InstanceRecords.h"
+#include "ServerCommon/RefDataObj.h"
+#include "ServerCommon/ReferenceData.h"
+#include "ServerCommon/ShardDB.h"
+#include "SR_GameServer/AsyncQuery_BindOptionWithItem.h"
+#include "SR_GameServer/AsyncQuery.h"
+#include "SR_GameServer/AQStorageUpdater.h"
+#include "SR_GameServer/InstanceItem.h"
+#include "SR_GameServer/GameExtern.h"
+#include "SR_GameServer/GameServerExtern.h"
+#include "SR_GameServer/GItem.h"
+#include "SR_GameServer/GItemEquip.h"
+#include "SR_GameServer/GItemStorage.h"
+#include "SR_GameServer/GObjChar.h"
+#include "SR_GameServer/GObjPC.h"
+#include "SR_GameServer/GStorage.h"
+#include "SR_GameServer/LogBuilder.h"
+
+namespace
+{
+
+enum
+{
+    MAGPARAM_ATHA   = 0x61746861,   // 'atha' keeps the item when it would be destroyed
+    MAGPARAM_LUCK   = 0x6C75636B,   // 'luck' +5 to the ratio
+    MAGPARAM_SOLI   = 0x736F6C69,   // 'soli' keeps the durability
+    MAGPARAM_ASTR   = 0x61737472,   // 'astr' the plus falls to 4 instead of 0
+    MAGPARAM_DURA   = 0x64757261,   // 'dura'
+};
+
+// The results of the reinforcement.
+enum
+{
+    REINFORCE_ERR_NO_ITEMS          = 0x5407,   // the storage item holds nothing
+    REINFORCE_ERR_KIND              = 0x5409,   // the elixir does not fit the item kind
+    REINFORCE_ERR_DEGREE            = 0x540A,   // the probability item has another degree
+    REINFORCE_ERR_MAX_PLUS          = 0x540F,   // the plus is 250
+    REINFORCE_ERR_WRONG_ITEM        = 0x5410,
+    REINFORCE_ERR_ENTRY_USED        = 0x5412,
+    REINFORCE_ERR_NO_ATHA           = 0x5420,
+    REINFORCE_ERR_HAS_OPTION        = 0x5426,   // the item has a type 2 binding option
+    REINFORCE_ERR_GRADE             = 0x5427,   // the stone's ItemClass is below the grade
+};
+
+// The _LogItem operations.
+const BYTE LOG_ITEM_REINFORCE_SUCCESS   = 0x5A;
+const BYTE LOG_ITEM_REINFORCE_FAIL      = 0x5B;
+const BYTE LOG_ITEM_UPPER_REINFORCE     = 0xA0;
+
+// The instance table of the binding options (CInstanceBindingOptionWithItem).
+const unsigned int SHARD_TABLE_BINDING_OPTION = 51;
+
+inline WORD GetTypeID(CGItem* pItem)
+{
+    WORD wTypeID;
+    return *GObj_GetTID((CGObj*)pItem, &wTypeID);
+}
+
+inline const RefObjItem* GetRefItem(CGItem* pItem)
+{
+    return static_cast<const RefObjItem*>(GItem_GetRecord(pItem)->m_pRefObj);
+}
+
+inline int GetRefParam(const RefObjItem* pRef, int nIndex)
+{
+    return pRef ? pRef->Params[nIndex].Param : 0;
+}
+
+inline RefMagicOptTables& GameRef_GetMagicOpt()
+{
+    return reinterpret_cast<CReferenceData*>(GetSingleton_CGameReferenceData())->m_MagicOpt;
+}
+
+// The target record back to the database (sub_9742D0 + AQ_BrutalQuery).
+void PostItemUpdate(CGItem* pItem)
+{
+    std::string strQuery;
+    pItem->GetRecord()->BuildUpdate(strQuery, -1);
+    if (strQuery.size())
+        AQ_BrutalQuery::Post(strQuery);
+}
+
+} // namespace
+
+// ---------------------------------------------------------------------------------------------
+// CEnchant_Reinforce
+
+CEnchant_Reinforce::CEnchant_Reinforce(CGObjPC* pPC)
+    : CEnchant(pPC)
+{
+}
+
+WORD CEnchant_Reinforce::SetItem(DWORD dwSlot, CGItem* pItem)
+{
+    int nIndex;
+    if (pItem->IsEquip())
+    {
+        if (GItem_GetRecord(pItem)->OptLevel >= 250)
+            return REINFORCE_ERR_MAX_PLUS;
+        nIndex = 0;
+    }
+    else if (pItem->IsReinforceRecipe())
+    {
+        nIndex = 1;
+    }
+    else if (!pItem->IsReinforceProbUP())
+    {
+        // sub_44A930: the storage item 3-2-3-1.
+        if (!InstanceItem_IsTypeID(GetTypeID(pItem), 2, 3, 1))
+            return REINFORCE_ERR_WRONG_ITEM;
+        if (static_cast<CGItemStorage*>(pItem)->CountStoredItems() < 1)
+            return REINFORCE_ERR_NO_ITEMS;
+        nIndex = 1;
+    }
+    else
+    {
+        nIndex = 3;
+    }
+    PC_MAKESTUFF_ENTRY* pEntry = GetEntries() + nIndex;
+    if (pEntry->dw4)
+        return REINFORCE_ERR_ENTRY_USED;
+    pEntry->dwSlot = dwSlot;
+    pEntry->dw4 = (DWORD)pItem;
+    pEntry->dw8 = 1;
+    return 1;
+}
+
+WORD CEnchant_Reinforce::Execute(DWORD* pdwFlags)
+{
+    *pdwFlags = 0;
+    WORD wResult = CheckItems();
+    if (wResult != 1)
+        return wResult;
+    wResult = Slot05();
+    if (wResult != 1)
+        return wResult;
+    int nRatio = SumSuccessRatio();
+    if (nRatio < 10)
+        nRatio = 10;
+    else if (nRatio >= 100)
+        nRatio = 100;
+    if (rand() % 100 >= nRatio)
+    {
+        OnFail(pdwFlags);
+        GetSingleton_CLogBuilder()->LogItem(m_pPC, NULL, LOG_ITEM_REINFORCE_FAIL,
+                                            (BYTE)GetEntry(0)->dwSlot, 0xFF, *pdwFlags, 0, NULL,
+                                            NULL, 0);
+    }
+    else
+    {
+        PC_MAKESTUFF_ENTRY* pEntry = GetEntry(0);
+        WORD wBefore = GItem_GetOptLevel((CGItem*)pEntry->dw4, TRUE, 0);
+        BlessItem(pdwFlags);
+        DWORD dwLog = wBefore | ((DWORD)GItem_GetOptLevel((CGItem*)pEntry->dw4, TRUE, 0) << 16);
+        GetSingleton_CLogBuilder()->LogItem(m_pPC, NULL, LOG_ITEM_REINFORCE_SUCCESS,
+                                            (BYTE)pEntry->dwSlot, 0xFF, dwLog, 0, NULL, NULL, 0);
+    }
+    if (!(*pdwFlags & 0x10))
+    {
+        CGItem* pTarget = GetTarget();
+        if (*pdwFlags)
+            static_cast<CGItemEquip*>(pTarget)->UpdateStats(0);
+        PostItemUpdate(pTarget);
+    }
+    return 1;
+}
+
+WORD CEnchant_Reinforce::CheckItems()
+{
+    WORD wResult = CEnchant::CheckItems();
+    if (wResult != 1)
+        return wResult;
+    WORD wTargetTID = GetTypeID(GetTarget());
+    CGItem* pElixir = GetStone();
+    DWORD dwKinds;
+    DWORD dwKinds2;
+    if (InstanceItem_IsTypeID(GetTypeID(pElixir), 2, 3, 1))
+    {
+        // The elixir inside the storage item.
+        CGItem* pInner = GItem_GetLinkedStorage(pElixir)->GetItem(0);
+        if (!pInner)
+        {
+            BSAssertFail();
+            return 2;
+        }
+        const RefObjItem* pRef = GetRefItem(pInner);
+        dwKinds = pRef ? pRef->Params[0].Param : 0;
+        dwKinds2 = pRef ? pRef->Params[4].Param : 0;
+    }
+    else
+    {
+        const RefObjItem* pRef = GetRefItem(GetStone());
+        dwKinds = pRef ? pRef->Params[0].Param : 0;
+        dwKinds2 = pRef ? pRef->Params[4].Param : 0;
+    }
+    WORD wTID3 = (wTargetTID >> 7) & 0xF;
+    for (int nShift = 24; wTID3 != (BYTE)(dwKinds >> nShift) &&
+                          wTID3 != (BYTE)(dwKinds2 >> nShift);)
+    {
+        nShift -= 8;
+        if (nShift < 0)
+            return REINFORCE_ERR_KIND;
+    }
+    return 1;
+}
+
+WORD CEnchant_Reinforce::Slot05()
+{
+    PC_MAKESTUFF_ENTRY* pEntry = GetEntry(0);
+    CGItem* pTarget = (CGItem*)pEntry->dw4;
+    if (!pTarget)
+        return ENCHANT_ERR_NO_TARGET;
+    int nDegree = GItem_GetDegree(pTarget);
+    CGItem* pProb = (CGItem*)GetEntry(3)->dw4;
+    if (pProb && nDegree != GetRefParam(GetRefItem(pProb), 0))
+        return REINFORCE_ERR_DEGREE;
+    if (!GetEntry(4)->dw4)
+        return 1;
+    WORD wID = 0;
+    WORD wHigh;
+    DWORD dwValue;
+    mfunc_desc* pDesc;
+    if (GItem_FindMagParam((CGItem*)pEntry->dw4, MAGPARAM_ATHA, &wHigh, &dwValue, &pDesc, &wID) ==
+        -1)
+    {
+        return REINFORCE_ERR_NO_ATHA;
+    }
+    return 1;
+}
+
+BOOL CEnchant_Reinforce::ConsumeMagParam(DWORD dwCode, DWORD* pdwOut)
+{
+    *pdwOut = 0;
+    WORD wID = 0;
+    DWORD dwValue = 0;
+    mfunc_desc* pDesc = NULL;
+    WORD wHigh;
+    PC_MAKESTUFF_ENTRY* pEntry = GetEntry(0);
+    int nIndex = GItem_FindMagParam((CGItem*)pEntry->dw4, dwCode, &wHigh, &dwValue, &pDesc, &wID);
+    if (nIndex == -1)
+        return FALSE;
+    if (dwValue <= 1)
+        GItem_RemoveMagParam(nIndex, (CGItem*)pEntry->dw4);
+    else
+        GItem_SetMagParam(nIndex, (CGItem*)pEntry->dw4, wID, dwValue - 1);
+    // +14 of the descriptor (the maximum of a range).
+    *pdwOut = *(const DWORD*)((const BYTE*)pDesc + 0x14);
+    return TRUE;
+}
+
+int CEnchant_Reinforce::GetItemRatio(CGItem* pItem, int nOptLevel)
+{
+    if (!pItem->IsReinforceRecipe() && !pItem->IsReinforceProbUP() &&
+        !InstanceItem_IsTypeID(GetTypeID(pItem), 2, 3, 1))
+    {
+        return 0;
+    }
+    if (InstanceItem_IsTypeID(GetTypeID(pItem), 2, 3, 1))
+    {
+        CGItem* pInner = GItem_GetLinkedStorage(pItem)->GetItem(0);
+        if (!pInner)
+        {
+            BSAssertFail();
+            return 0;
+        }
+        pItem = pInner;
+    }
+    // Params[1 .. 3] hold four ratios each (plus 0 .. 3, 4 .. 7, 8 .. 11 and above), the first
+    // in the high byte.
+    int nParam = nOptLevel / 4 + 1;
+    if (nParam < 1)
+        nParam = 1;
+    else if (nParam >= 3)
+        nParam = 3;
+    int nByte = nOptLevel >= 12 ? 3 : nOptLevel % 4;
+    BYTE byShift = (BYTE)(3 - nByte);
+    const RefObjItem* pRef = GetRefItem(pItem);
+    if (!pRef)
+        return 0;
+    return (BYTE)((DWORD)pRef->Params[nParam].Param >> (8 * byShift));
+}
+
+int CEnchant_Reinforce::GetSuccessRatio()
+{
+    int nOptLevel = GItem_GetRecord(GetTarget())->OptLevel;
+    int nRatio = GetItemRatio(GetStone(), nOptLevel);
+    CGItem* pProb = (CGItem*)GetEntry(3)->dw4;
+    if (pProb)
+    {
+        if (nRatio >= 100)
+            return nRatio;
+        nRatio += GetItemRatio(pProb, nOptLevel);
+    }
+    if (nRatio < 100)
+    {
+        DWORD dwOut = 0;
+        if (ConsumeMagParam(MAGPARAM_LUCK, &dwOut) == 1)
+            nRatio += 5;
+    }
+    return nRatio;
+}
+
+int CEnchant_Reinforce::SumSuccessRatio()
+{
+    int nRatio = GetSuccessRatio();
+    return nRatio + (int)m_pPC->GetParam(173);
+}
+
+void CEnchant_Reinforce::SetOptLevel(BYTE byOptLevel)
+{
+    if (byOptLevel >= 250)
+        byOptLevel = 250;
+    CInstanceItem* pRecord = GItem_GetRecord(GetTarget());
+    DBRecord_SetColumn(pRecord, CInstanceItem::s_TableInfo, pRecord->OptLevel, byOptLevel, 3);
+}
+
+WORD CEnchant_Reinforce::BlessItem(DWORD* pdwFlags)
+{
+    CGItem* pTarget = GetTarget();
+    if (!pTarget)
+        BSAssertFail();
+    SetOptLevel((BYTE)(GItem_GetRecord(pTarget)->OptLevel + 1));
+    *pdwFlags = 1;
+    return 0;
+}
+
+void CEnchant_Reinforce::DecreaseMaxDurability()
+{
+    PC_MAKESTUFF_ENTRY* pEntry = GetEntry(0);
+    if (!pEntry->dw4)
+    {
+        BSAssertFail();
+        return;
+    }
+    std::string strName;
+    strName.assign("MATTR_DEC_MAXDUR", 16);
+    RefMagicOptLevel* pLevel = GItem_FindMagicOptLevel3(strName);
+    const RefObjCommon* pRef = GItem_GetRecord((CGItem*)pEntry->dw4)->m_pRefObj;
+    WORD wID = 0;
+    DWORD dwValue = 0;
+    if (GameRef_GetMagicOpt().IsApplicableByName(strName, pRef))
+    {
+        WORD wHigh;
+        int nIndex = GItem_FindMagParam((CGItem*)pEntry->dw4, MAGPARAM_DURA, &wHigh, &dwValue, NULL,
+                                        &wID);
+        if (nIndex == -1)
+            wID = pLevel->ID;
+        DWORD dwNew = dwValue + pLevel->pDesc->Random();
+        if (dwNew < 1)
+            dwNew = 1;
+        else if (dwNew >= 99)
+            dwNew = 99;
+        if (nIndex == -1)
+            GItem_AddMagParam((CGItem*)pEntry->dw4, wID, dwNew);
+        else
+            GItem_SetMagParam(nIndex, (CGItem*)pEntry->dw4, wID, dwNew);
+    }
+}
+
+void CEnchant_Reinforce::OnFail(DWORD* pdwFlags)
+{
+    int nOptLevel = GItem_GetRecord(GetTarget())->OptLevel;
+    *pdwFlags = 8;
+    if (nOptLevel >= 5)
+    {
+        if (rand() % 100 >= 50)
+            *pdwFlags |= 2;
+        else if (!GetTarget()->IsCashItem())
+            *pdwFlags |= 0x10;
+    }
+    DWORD dwOut = 0;
+    if ((*pdwFlags & 0x10) && ConsumeMagParam(MAGPARAM_ATHA, &dwOut) == 1)
+        *pdwFlags &= ~0x10;
+    if (*pdwFlags & 2)
+    {
+        dwOut = 0;
+        if (ConsumeMagParam(MAGPARAM_SOLI, &dwOut) == 1)
+            *pdwFlags &= ~2;
+    }
+    if (*pdwFlags & 0x10)
+        return;
+    if (*pdwFlags & 2)
+        DecreaseMaxDurability();
+    if (!(*pdwFlags & 8))
+        return;
+    if (nOptLevel >= 4)
+    {
+        dwOut = 0;
+        if (ConsumeMagParam(MAGPARAM_ASTR, &dwOut) == 1)
+        {
+            SetOptLevel(4);
+            return;
+        }
+    }
+    else if (!nOptLevel)
+    {
+        *pdwFlags &= ~8;
+        return;
+    }
+    SetOptLevel(0);
+}
+
+// ---------------------------------------------------------------------------------------------
+// CEnchant_UpperReinforce
+
+CEnchant_UpperReinforce::CEnchant_UpperReinforce(CGObjPC* pPC)
+    : CEnchant(pPC)
+{
+    m_pOption = NULL;
+}
+
+CEnchant_UpperReinforce::~CEnchant_UpperReinforce()
+{
+}
+
+WORD CEnchant_UpperReinforce::SetItem(DWORD dwSlot, CGItem* pItem)
+{
+    int nIndex;
+    if (pItem->IsEquip())
+    {
+        if (GItem_GetRecord(pItem)->OptLevel >= 250)
+            return REINFORCE_ERR_MAX_PLUS;
+        nIndex = 0;
+    }
+    else if (pItem->IsReinforceType4())
+    {
+        nIndex = 1;
+    }
+    else
+    {
+        return REINFORCE_ERR_WRONG_ITEM;
+    }
+    GetEntry(nIndex)->dwSlot = dwSlot;
+    GetEntry(nIndex)->dw4 = (DWORD)pItem;
+    GetEntry(nIndex)->dw8 = 1;
+    return 1;
+}
+
+WORD CEnchant_UpperReinforce::Execute(DWORD* pdwFlags)
+{
+    *pdwFlags = 0;
+    WORD wResult = CheckItems();
+    if (wResult != 1)
+        return wResult;
+    wResult = Slot05();
+    if (wResult != 1)
+        return wResult;
+    PC_MAKESTUFF_ENTRY* pEntry = GetEntry(0);
+    WORD wBefore = GItem_GetOptLevel((CGItem*)pEntry->dw4, TRUE, 0);
+    wResult = BlessItem(pdwFlags);
+    if (wResult != 1)
+        return wResult;
+    DWORD dwLog = wBefore | ((DWORD)GItem_GetOptLevel((CGItem*)pEntry->dw4, TRUE, 0) << 16);
+    PostBindOption(pdwFlags);
+    // The plus values go in the "item" argument.
+    GetSingleton_CLogBuilder()->LogItem(m_pPC, NULL, LOG_ITEM_UPPER_REINFORCE,
+                                        (BYTE)GetEntry(1)->dwSlot, (BYTE)GetEntry(0)->dwSlot, 0, 0,
+                                        (CGItem*)dwLog, NULL, 0);
+    return 1;
+}
+
+WORD CEnchant_UpperReinforce::CheckItems()
+{
+    return 1;
+}
+
+WORD CEnchant_UpperReinforce::Slot05()
+{
+    CGItem* pTarget = GetTarget();
+    const RefObjItem* pTargetRef = GetRefItem(pTarget);
+    const RefObjItem* pStoneRef = GetRefItem(GetStone());
+    if (!pTargetRef || !pStoneRef)
+        return 2;
+    CInstanceItem::BindingOptionList* pList = GItem_FindBindingOptions(pTarget, 2);
+    if (pList && pList->size())
+        return REINFORCE_ERR_HAS_OPTION;
+    ITEM_GRADE_INFO info;
+    RefObjItem_GetGradeInfo(pTargetRef, &info, 0);
+    WORD wResult = pStoneRef->CheckGradeKind(&info);
+    if (wResult != 1)
+        return wResult;
+    if (info.byKind != pStoneRef->Rarity)
+        return REINFORCE_ERR_KIND;
+    return pStoneRef->ItemClass < info.byGrade ? REINFORCE_ERR_GRADE : 1;
+}
+
+int CEnchant_UpperReinforce::GetSuccessRatio()
+{
+    return 0;
+}
+
+int CEnchant_UpperReinforce::SumSuccessRatio()
+{
+    return 0;
+}
+
+WORD CEnchant_UpperReinforce::BlessItem(DWORD* pdwFlags)
+{
+    CGItem* pStone = GetStone();
+    CGItem* pTarget = GetTarget();
+    if (!g_pShardDB)
+        BSAssertFail();
+    CDBTable* pTable = g_pShardDB->GetTable(SHARD_TABLE_BINDING_OPTION);
+    if (!pTable)
+    {
+        BSAssertFail();
+        return 2;
+    }
+    if (!m_pOption)
+        m_pOption = (CInstanceBindingOptionWithItem*)DBTable_CreateBoundHelper(pTable);
+    m_pOption->InitData();
+    m_pOption->SetColumn(&InstanceBindingOptionWithItemData::nItemDBID, pTarget->GetID64());
+    m_pOption->SetColumn(&InstanceBindingOptionWithItemData::nOptID, (int)pStone->GetRefObjID());
+    m_pOption->SetColumn(&InstanceBindingOptionWithItemData::bOptType, (BYTE)2);
+    const RefObjItem* pRef = GetRefItem(pStone);
+    m_pOption->SetColumn(&InstanceBindingOptionWithItemData::nOptValue, GetRefParam(pRef, 7));
+    // CInstanceItem::AddBindingOption (sub_845FA0) always returns 1: the release below is
+    // never reached.
+    GItem_AddBindingOption(pTarget, 2, m_pOption);
+    const BOOL bAdded = TRUE;
+    if (!bAdded)
+    {
+        DBTable_ReleaseRecord(pTable, m_pOption);
+        return 2;
+    }
+    *pdwFlags = 1;
+    return 1;
+}
+
+void CEnchant_UpperReinforce::PostBindOption(DWORD* pdwFlags)
+{
+    if (*pdwFlags & 0x10)
+        return;
+    if (*pdwFlags)
+        static_cast<CGItemEquip*>(GetTarget())->UpdateStats(0);
+    AQ_BindOptionWithItem* pJob = AQ_BindOptionWithItem::Alloc();
+    if (!pJob->Init(m_pPC, BIND_OPTION_KIND_0, m_pOption))
+    {
+        pJob->ReturnToPool();
+        *pdwFlags = 0x40;
+    }
+    // BUG(GS-794): the job is posted even after it went back to the pool.
+    if (!GameDBJob_Post(pJob, 1))
+        *pdwFlags = 0x40;
+}
+
+// ---------------------------------------------------------------------------------------------
+// RefObjItem (the game server's part)
+
+// sub_6BF210. Only the shifts 24, 16 and 8 are tried: byte 0 of both parameters is never
+// compared. The binary returns the WORD in ax; the upper half of eax keeps the upper half of
+// pInfo (the callers compare ax only).
+WORD RefObjItem::CheckGradeKind(const ITEM_GRADE_INFO* pInfo) const
+{
+    DWORD dwParam4 = (DWORD)Params[4].Param;
+    DWORD dwParam0 = (DWORD)Params[0].Param;
+    WORD wTID3 = (WORD)((pInfo->wTypeID >> 7) & 0xF);
+    int nShift = 24;
+    do
+    {
+        if (wTID3 == (BYTE)(dwParam0 >> nShift) || wTID3 == (BYTE)(dwParam4 >> nShift))
+            return 1;
+        nShift -= 8;
+    }
+    while (nShift > 0);
+    return 0x5409;
+}

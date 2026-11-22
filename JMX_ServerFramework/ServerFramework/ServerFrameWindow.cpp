@@ -7,7 +7,7 @@
 #include "BSLib/BSDebug.h"
 #include "BSNet/IBSNet.h"
 #include "ServerFramework/GdiUtil.h"
-#include "ServerFramework/MassiveMsg.h"
+#include "Common/Framework/MassiveMsg.h"
 #include "ServerFramework/ServerArchitectureView.h"
 #include "ServerFramework/ServerBody.h"
 #include "ServerFramework/ServerConfig.h"

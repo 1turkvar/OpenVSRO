@@ -203,7 +203,7 @@ public:
     {
         return m_vecBuff.at(0);
     }
-    // SR_GameServer only (GameServer\TrainingCamp.cpp):
+    // SR_GameServer only (SR_GameServer\TrainingCamp.cpp):
     // sub_5E3A20 (member in edi): the buffs of type 4 with a donor in the slots from 1; -1
     // (logged) for a NULL buff or buff record.
     int CountDonorBuffs();
