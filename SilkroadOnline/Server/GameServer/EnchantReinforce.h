@@ -1,5 +1,6 @@
 #pragma once
 
+#include "ServerCommon/RefDataObj.h"
 #include "GameServer/Enchant.h"
 
 // EnchantReinforce.cpp: the plus reinforcement with an elixir (RTTI CEnchant_Reinforce, 0x44)
@@ -94,23 +95,7 @@ public:
 C_ASSERT(sizeof(CEnchant_UpperReinforce) == 0x48);
 
 // ---------------------------------------------------------------------------------------------
-// Provided by GS107
+// ITEM_GRADE_INFO and RefObjItem::CheckGradeKind (sub_6BF210) are in ServerCommon\RefDataObj.h.
 
-class RefObjItem;
-
-// The grade of an item reference (sub_6BF190): ItemClass / 3 rounded up, the extra byte, the
-// kind (1 for Rarity 0 / 3, 2 for Rarity 2 / 6, not written otherwise) and the TypeID.
-struct ITEM_GRADE_INFO
-{
-    BYTE    byGrade;        // +0
-    BYTE    byExtra;        // +1
-    BYTE    byKind;         // +2
-    BYTE    pad3;           // +3
-    WORD    wTypeID;        // +4
-};
-
-// Provided by GS107: sub_6BF190 (reference in edi, info in esi, extra pushed).
+// Provided by chunk 113: sub_6BF190 (reference in edi, info in esi, extra pushed).
 void RefObjItem_GetGradeInfo(const RefObjItem* pRef, ITEM_GRADE_INFO* pInfo, BYTE byExtra);
-// Provided by GS107: sub_6BF210 (stone reference in eax, info pushed): TypeID3 of the info in
-// the high three bytes of the stone's Params[0] / Params[4]; 1 or 0x5409.
-WORD RefObjItem_CheckGradeKind(const RefObjItem* pStoneRef, const ITEM_GRADE_INFO* pInfo);

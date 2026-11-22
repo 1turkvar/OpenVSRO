@@ -4,6 +4,7 @@
 #include <stdlib.h>
 
 #include "BSNet/NetEngineLog.h"
+#include "ServerCommon/ReferenceData.h"
 #include "GameServer/GObjExtern.h"
 #include "GameServer/GObjPC.h"
 
@@ -1263,8 +1264,7 @@ int CFormulae::SumSkillLevelCost(const BYTE* pSkill, BYTE byLevel, CGObjChar* pC
 {
     int nSum = 0;
     CGameReferenceData* pRef = GetSingleton_CGameReferenceData();
-    int nValue = GameReferenceData_GetLevelValue(GObjChar_GetMaxLevel(pChar),
-                                                 GameReferenceData_GetLevelTable(pRef));
+    int nValue = ((CReferenceData*)pRef)->m_MagicOpt.GetDropGoldMin(GObjChar_GetMaxLevel(pChar));
     // BUG(GS-041): a level without a grade (both DWORDs at +0xA0 zero) uses the grade of the
     // previous level, or an uninitialised one for the first.
     int nGrade;
@@ -1296,8 +1296,7 @@ int CFormulae::SumLevelCost(CGObjChar* pChar, BYTE byFrom, BYTE byTo) const
 {
     int nSum = 0;
     CGameReferenceData* pRef = GetSingleton_CGameReferenceData();
-    int nValue = GameReferenceData_GetLevelValue(GObjChar_GetMaxLevel(pChar),
-                                                 GameReferenceData_GetLevelTable(pRef));
+    int nValue = ((CReferenceData*)pRef)->m_MagicOpt.GetDropGoldMin(GObjChar_GetMaxLevel(pChar));
     if (byFrom > byTo)
     {
         float fBase = (float)((double)nValue / 0.8 * 80.0);
@@ -1409,6 +1408,6 @@ int CFormulae::CalcWeaponMagValue(CGObjChar* pChar, DWORD dwPercent) const
 // sub_4111F0
 int CFormulae::GetLevelValue(CGameReferenceData* pRef, int nLevel)
 {
-    int nValue = GameReferenceData_GetLevelValue(nLevel, GameReferenceData_GetLevelTable(pRef));
+    int nValue = ((CReferenceData*)pRef)->m_MagicOpt.GetDropGoldMin(nLevel);
     return (int)((double)(10 * nValue) * 0.125);
 }

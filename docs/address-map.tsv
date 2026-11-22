@@ -9910,3 +9910,5 @@ SR_GameServer	0x68fe60	sub_68FE60	CReferenceData::FindTriggerVariable
 SR_GameServer	0x6a2e20	sub_6A2E20	RefRegionRow::AddEventZone
 SR_GameServer	0x6ab1d0	sub_6AB1D0	RefTacticsRow::FindAISkill
 SR_GameServer	0x63e5d0	sub_63E5D0	CEventHandlers::HasNoHandlerOfEvent
+SR_GameServer	0x6bf210	sub_6BF210	RefObjItem::CheckGradeKind
+SR_GameServer	0x7243e0	sub_7243E0	RefMagicOptTables::GetDropGoldMin

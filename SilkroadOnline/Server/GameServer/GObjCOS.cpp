@@ -142,8 +142,7 @@ int CGObjCOS::CalcInventorySize(BYTE byOwnerLevel)
         return 0;
 
     CGameReferenceData* pRefData = GetSingleton_CGameReferenceData();
-    int nValue = 10 * GameReferenceData_GetLevelValue(byOwnerLevel,
-                                                      GameReferenceData_GetLevelTable(pRefData));
+    int nValue = 10 * ((CReferenceData*)pRefData)->m_MagicOpt.GetDropGoldMin(byOwnerLevel);
     int nLevelValue = (int)((double)nValue * 0.125);
     WORD wRarity = pRef->Rarity;
     WORD wFactor = GObjCOS_GetRarityFactor(&wRarity);

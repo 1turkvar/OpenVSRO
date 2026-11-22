@@ -482,7 +482,7 @@ WORD CEnchant_UpperReinforce::Slot05()
         return REINFORCE_ERR_HAS_OPTION;
     ITEM_GRADE_INFO info;
     RefObjItem_GetGradeInfo(pTargetRef, &info, 0);
-    WORD wResult = RefObjItem_CheckGradeKind(pStoneRef, &info);
+    WORD wResult = pStoneRef->CheckGradeKind(&info);
     if (wResult != 1)
         return wResult;
     if (info.byKind != pStoneRef->Rarity)
@@ -548,4 +548,26 @@ void CEnchant_UpperReinforce::PostBindOption(DWORD* pdwFlags)
     // BUG(GS-794): the job is posted even after it went back to the pool.
     if (!GameDBJob_Post(pJob, 1))
         *pdwFlags = 0x40;
+}
+
+// ---------------------------------------------------------------------------------------------
+// RefObjItem (the game server's part)
+
+// sub_6BF210. Only the shifts 24, 16 and 8 are tried: byte 0 of both parameters is never
+// compared. The binary returns the WORD in ax; the upper half of eax keeps the upper half of
+// pInfo (the callers compare ax only).
+WORD RefObjItem::CheckGradeKind(const ITEM_GRADE_INFO* pInfo) const
+{
+    DWORD dwParam4 = (DWORD)Params[4].Param;
+    DWORD dwParam0 = (DWORD)Params[0].Param;
+    WORD wTID3 = (WORD)((pInfo->wTypeID >> 7) & 0xF);
+    int nShift = 24;
+    do
+    {
+        if (wTID3 == (BYTE)(dwParam0 >> nShift) || wTID3 == (BYTE)(dwParam4 >> nShift))
+            return 1;
+        nShift -= 8;
+    }
+    while (nShift > 0);
+    return 0x5409;
 }

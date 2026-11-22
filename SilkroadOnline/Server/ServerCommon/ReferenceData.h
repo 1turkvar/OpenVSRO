@@ -1221,6 +1221,10 @@ public:
     // RefData_FindMagicOption (0x46fa50): the descriptor of a magic option (NULL for an
     // unknown one); its MLevel goes to *pdwMLevel when given.
     mfunc_desc* FindMagicOption(WORD wID, DWORD* pdwMLevel);
+    // The game server's sub_7243E0 (level in eax, this pushed; defined in
+    // GameServer\GameRefDataLookup.cpp): GoldMin of the _RefDropGold row of the level, 0 without
+    // one. The formulas use it as the value of a level.
+    int GetDropGoldMin(DWORD dwLevel);
 
     DWORD                   m_adw00[36];         // +0   the first 23 are 8
     DropGoldMap             m_mapDropGold;       // +90  slot 0x28, by level

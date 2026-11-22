@@ -186,6 +186,18 @@ struct RefObjItemLinkTables
 
 C_ASSERT(sizeof(RefObjItemLinkTables) == 0x24);
 
+// The grade of an item reference (sub_6BF190, the game server): ItemClass / 3 rounded up, the
+// extra byte, the kind (1 for Rarity 0 / 3, 2 for Rarity 2 / 6, not written otherwise) and the
+// TypeID.
+struct ITEM_GRADE_INFO
+{
+    BYTE    byGrade;        // +0
+    BYTE    byExtra;        // +1
+    BYTE    byKind;         // +2
+    BYTE    pad3;           // +3
+    WORD    wTypeID;        // +4
+};
+
 class RefObjItem : public RefObjCommon
 {
 public:
@@ -201,6 +213,11 @@ public:
 
     // RefObjItem::vf01 (0x48fa80): the common row, then the _RefObjItem row of Link.
     virtual int Read(CRefRow& row, int nReserved);
+
+    // The game server's sub_6BF210 (this in eax, info pushed; defined in
+    // GameServer\EnchantReinforce.cpp): 1 when TID3 of the info equals one of the high three
+    // bytes of Params[0] or Params[4] (a stone of the upper reinforcement), 0x5409 otherwise.
+    WORD CheckGradeKind(const ITEM_GRADE_INFO* pInfo) const;
 
     int              MaxStack;                   // +198
     BYTE             ReqGender;                  // +19C

@@ -1,6 +1,8 @@
 #include "GameServer/GameRefDataLookup.h"
 
 #include "BSLib/BSDebug.h"
+#include "ServerCommon/RefDataDrop.h"
+#include "ServerCommon/ReferenceData.h"
 #include "GameServer/GameExtern.h"
 #include "GameServer/GameInstance.h"
 #include "GameServer/MapFind.h"
@@ -227,4 +229,13 @@ DWORD GameReferenceData_IsSiegeBlessBuff(CGameReferenceData* pRef, DWORD dwRefBu
             return ((DWORD)(DWORD_PTR)it->second & ~0xFFu) | 1;
     }
     return (DWORD)(DWORD_PTR)&buffs & ~0xFFu;
+}
+
+// sub_7243E0 (sub_6E46F0 is the map's find: MapFindValue).
+int RefMagicOptTables::GetDropGoldMin(DWORD dwLevel)
+{
+    RefDropGold* pRow = MapFindValue(m_mapDropGold, dwLevel);
+    if (!pRow)
+        return 0;
+    return (int)pRow->GoldMin;
 }
