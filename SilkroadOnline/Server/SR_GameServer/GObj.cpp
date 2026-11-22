@@ -188,9 +188,9 @@ void CGObj::Reset()
     m_WorldContext.Clear();
     m_pRegion = NULL;
     m_fLifeStateTime = 0.0f;
-    m_vDir[0] = 0.0f;
-    m_vDir[1] = 0.0f;
-    m_vDir[2] = 0.0f;
+    m_vDir.x = 0.0f;
+    m_vDir.y = 0.0f;
+    m_vDir.z = 0.0f;
     m_pRegionLink = NULL;
     m_dw38 = 1;
     m_pEventHandlerList = NULL;
@@ -617,9 +617,9 @@ int CGObj::GetPosInfo(void* pOut)
     GOBJ_ENTRY_POINT* pPoint = (GOBJ_ENTRY_POINT*)pOut;
     const GOBJ_PLACE& cur = GObj_Place(this);
     pPoint->wRegionID = cur.wRegionID;
-    pPoint->afPos[0] = cur.x;
-    pPoint->afPos[1] = cur.y;
-    pPoint->afPos[2] = cur.z;
+    pPoint->vPos.x = cur.x;
+    pPoint->vPos.y = cur.y;
+    pPoint->vPos.z = cur.z;
     return (int)pOut;
 }
 
@@ -630,18 +630,18 @@ WORD* CGObj::GetRegionID(WORD* pwRegionID)
 }
 
 // The intrinsic of the original (__CIatan2 through __cintrindisp2) takes Z and X of the offset.
-float CGObj::GetAngleTo(const float* pPos, WORD wRegionID)
+float CGObj::GetAngleTo(const Vector3* pPos, WORD wRegionID)
 {
     const GOBJ_PLACE& cur = GObj_Place(this);
-    float afFrom[3];
-    afFrom[0] = cur.x;
-    afFrom[1] = cur.y;
-    afFrom[2] = cur.z;
+    Vector3 vFrom;
+    vFrom.x = cur.x;
+    vFrom.y = cur.y;
+    vFrom.z = cur.z;
     WORD wFromRegion;
     GetRegionID(&wFromRegion);
-    float afOffset[3];
-    Region_GetOffsetXZ(afOffset, afFrom, pPos, &wFromRegion, &wRegionID);
-    return (float)atan2((double)afOffset[2], (double)afOffset[0]);
+    Vector3 vOffset;
+    Region_GetOffsetXZ(&vOffset, &vFrom, pPos, &wFromRegion, &wRegionID);
+    return (float)atan2((double)vOffset.z, (double)vOffset.x);
 }
 
 void CGObj::WritePositionAndID(CMsg* pMsg)
@@ -948,7 +948,7 @@ BOOL GamePoint_IsValid(const GAME_POINT* pPoint)
     }
 }
 
-BOOL GamePoint_GetTarget(float* pPos, WORD* pwRegionID, const GAME_POINT* pPoint,
+BOOL GamePoint_GetTarget(Vector3* pPos, WORD* pwRegionID, const GAME_POINT* pPoint,
                          WORD* pwWorld, CGObj* pObj)
 {
     WORD wWorld;
@@ -967,9 +967,9 @@ BOOL GamePoint_GetTarget(float* pPos, WORD* pwRegionID, const GAME_POINT* pPoint
     case 2:
         *(DWORD*)pwWorld = pPoint->dw08;
         *pwRegionID = pPoint->wRegionID;
-        pPos[0] = pPoint->x;
-        pPos[1] = pPoint->y;
-        pPos[2] = pPoint->z;
+        pPos->x = pPoint->x;
+        pPos->y = pPoint->y;
+        pPos->z = pPoint->z;
         return TRUE;
     default:
         BSAssertFail();
@@ -1123,7 +1123,7 @@ BOOL GOBJ_SPAWN_INFO::Check(CGObj* pObj) const
 }
 
 BOOL GOBJ_SPAWN_INFO::GetTarget(int nIndex, CGObj* pObj, WORD* pwWorld, WORD* pwRegionID,
-                                float* pPos) const
+                                Vector3* pPos) const
 {
     if (!bSet)
     {
@@ -1195,16 +1195,16 @@ BOOL GObj_IsInRange(CGObj* pObj, CGObj* pOther, float fRange)
         return FALSE;
     const GOBJ_PLACE& placeOther = GObj_Place(pOther);
     const GOBJ_PLACE& placeObj = GObj_Place(pObj);
-    float afTo[3] = { placeOther.x, placeOther.y, placeOther.z };
-    float afFrom[3] = { placeObj.x, placeObj.y, placeObj.z };
+    Vector3 vTo = { placeOther.x, placeOther.y, placeOther.z };
+    Vector3 vFrom = { placeObj.x, placeObj.y, placeObj.z };
     WORD wOtherRegion;
     WORD wObjRegion;
     const WORD* pwOtherRegion = pOther->GetRegionID(&wOtherRegion);
     const WORD* pwObjRegion = pObj->GetRegionID(&wObjRegion);
-    float afOffset[3];
-    Region_GetOffsetXZ(afOffset, afFrom, afTo, pwObjRegion, pwOtherRegion);
-    float fSquare = afOffset[1] * afOffset[1] + afOffset[0] * afOffset[0] +
-                    afOffset[2] * afOffset[2];
+    Vector3 vOffset;
+    Region_GetOffsetXZ(&vOffset, &vFrom, &vTo, pwObjRegion, pwOtherRegion);
+    float fSquare = vOffset.y * vOffset.y + vOffset.x * vOffset.x +
+                    vOffset.z * vOffset.z;
     if (fRange < (float)sqrt(fSquare))
         return FALSE;
     return TRUE;
@@ -1219,13 +1219,13 @@ int CGObj::IsChinsTombMonster()
 }
 
 // The radians become degrees as a float, then 0 .. 360 degrees 0 .. 65535 (truncated).
-GOBJ_POS_ANGLE::GOBJ_POS_ANGLE(const float* pPos, float fAngle)
+GOBJ_POS_ANGLE::GOBJ_POS_ANGLE(const Vector3* pPos, float fAngle)
 {
     if (fAngle < 0.0f)
         fAngle = (float)(fAngle + 6.283185482025146);
-    x = pPos[0];
-    y = pPos[1];
-    z = pPos[2];
+    pos.x = pPos->x;
+    pos.y = pPos->y;
+    pos.z = pPos->z;
     float fDegree = (float)(fAngle * 57.295780181884766);
     wAngle = (WORD)(int)(fDegree / 360.0 * 65535.0);
 }
@@ -1237,16 +1237,16 @@ float GameMath_Atan2(float fY, float fX)
 
 void GObj_WritePosition(CGObj* pObj, CMsg* pMsg)
 {
-    float fAngle = (float)atan2((double)pObj->m_vDir[2], (double)pObj->m_vDir[0]);
-    GOBJ_POS_ANGLE pos(&GObj_Place(pObj).x, fAngle);
+    float fAngle = (float)atan2((double)pObj->m_vDir.z, (double)pObj->m_vDir.x);
+    GOBJ_POS_ANGLE pos(&GObj_Place(pObj).pos, fAngle);
     pMsg->WriteBytes(&GObj_Place(pObj).wRegionID, 2);
     pMsg->WriteBytes(&pos, 0x0E);
 }
 
 void GObj_WritePositionToStream(CGObj* pObj, CByteStream* pStream)
 {
-    float fAngle = (float)atan2((double)pObj->m_vDir[2], (double)pObj->m_vDir[0]);
-    GOBJ_POS_ANGLE pos(&GObj_Place(pObj).x, fAngle);
+    float fAngle = (float)atan2((double)pObj->m_vDir.z, (double)pObj->m_vDir.x);
+    GOBJ_POS_ANGLE pos(&GObj_Place(pObj).pos, fAngle);
     pStream->Write<WORD>(GObj_Place(pObj).wRegionID).Write<GOBJ_POS_ANGLE>(pos);
 }
 

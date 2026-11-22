@@ -8,6 +8,7 @@
 #include <vector>
 
 class CInstanceItem;
+#include "EngineCommon/EngineMath.h"             // Vector3
 
 class CInstancePC;
 
@@ -62,7 +63,7 @@ LONG Timestamp_GetSpanToNow(int nUnit, const TIMESTAMP_STRUCT* pFrom);
 
 // sub_4F9850 (position in edi, record in esi; CGObjPC::vf222, vf235, vf299, sub_4DF050,
 // sub_4E0410): the PosX / PosY / PosZ columns (group 5). The original leaves Z in st0.
-void InstancePC_SetPosition(CInstancePC* pRecord, const float* pPos);
+void InstancePC_SetPosition(CInstancePC* pRecord, const Vector3* pPos);
 
 class CGObjCOS;
 

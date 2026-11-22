@@ -124,13 +124,13 @@ int CAIState_WANDER::Enter(DWORD dwParam1, DWORD dwParam2)
     CAIState::Enter(dwParam1, dwParam2);
     m_pTactics->SetTarget(0, 0);
     DWORD dwDuration = 1000;
-    float afDir[3];
+    Vector3 vDir;
     float fDist;
-    if (m_pTactics->GetWanderDirection(afDir, &fDist) == 1)
+    if (m_pTactics->GetWanderDirection(&vDir, &fDist) == 1)
     {
         dwDuration = AI_GetRandomDelay(2);
         m_pTactics->UpdateRunMode(0.0f);
-        m_pTactics->MoveTo(afDir, fDist);
+        m_pTactics->MoveTo(&vDir, fDist);
     }
     m_dwDuration = dwDuration;
     return 0;

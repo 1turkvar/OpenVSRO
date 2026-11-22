@@ -220,12 +220,12 @@ C_ASSERT(sizeof(CSiegeFortressCommon) == 0x78);
 
 struct SiegeFortressDungeon
 {
-    SiegeFortressDungeon(const DWORD* pdwValue, const float* pPos);         // 0x62DEF0 (chunk 58)
+    SiegeFortressDungeon(const DWORD* pdwValue, const Vector3* pPos);         // 0x62DEF0 (chunk 58)
     ~SiegeFortressDungeon();                                                // 0x62DF70 (chunk 58)
 
     WORD                    m_w00;          // +00
     DWORD                   m_dw04;         // +04
-    float                   m_afPos[3];     // +08
+    Vector3                 m_vPos;         // +08
     sGameWorldCreateParam   m_Param;        // +14
     BYTE                    m_by40;         // +40 the dungeon is open (cleared by CloseDungeon)
     BYTE                    m_by41;         // +41 cleared by CloseDungeon on this server
@@ -300,7 +300,7 @@ public:
     BYTE CountGuards();
     BYTE CountBarricades();
     // Initialize_13 (0x621ED0; fortress in ecx, position in eax): spawns a guard.
-    void SpawnGuard(const float* pPos, CGObjPC* pPC, DWORD dwGuildID, DWORD dwRefObjID,
+    void SpawnGuard(const Vector3* pPos, CGObjPC* pPC, DWORD dwGuildID, DWORD dwRefObjID,
                     DWORD dwMaxHP, DWORD dwRegion, float fAngle, BYTE byLevel);
     // Initialize_20 (0x6226B0; fortress in eax): builds the structure of the spot.
     void BuildStruct(CGObjPC* pPC, DWORD dwGuildID, DWORD dwSpotID, DWORD dwRefObjID,

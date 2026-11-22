@@ -442,7 +442,7 @@ public:
     virtual void StopMove(float fAngle, int nArg2);         // 300 0x4EF340
     virtual void SetSpeedMode(BYTE byMode);                 // 303 0x4EC820
     virtual BOOL IsMoving();                                // 304 0x4EF380
-    virtual int MoveBy(const float* pStep);                 // 305 0x4EF300
+    virtual int MoveBy(const Vector3* pStep);                 // 305 0x4EF300
     virtual int DieDefault();                               // 306 0x529B10
     virtual int DieInSiege();                               // 307 0x52CDB0
     virtual int UseTeleport(const DWORD* pTarget, int nFlag); // 309 0x4EF480

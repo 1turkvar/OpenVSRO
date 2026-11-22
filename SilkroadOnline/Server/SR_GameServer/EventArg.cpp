@@ -202,7 +202,7 @@ void* CGameWorldMgr::SpawnMonster(GOBJ_PLACE* pPlace, DWORD dwWorldRegion, int n
         *pdwResult = 0;
     GOBJ_PLACE place = *pPlace;
     GetSingleton_CMap();
-    Map_RandomOffset(&place.x, fRadius, &place.wRegionID, 0.0f);
+    Map_RandomOffset(&place.pos, fRadius, &place.wRegionID, 0.0f);
     GetSingleton_CMap();
     Map_FitPlace(&place, &dwWorldRegion, 0, *pPlace);
     BS_ASSERT(place.wRegionID);

@@ -6,6 +6,7 @@
 
 #include "BSLib/BSDebug.h"
 #include "BSLib/ChunkAllocator.h"
+#include "EngineCommon/EngineMath.h"             // Vector3
 
 class CGObjChar;
 
@@ -93,7 +94,7 @@ struct AJ_TELEPORT_POINT
     DWORD   dwWorldRegion;          // +00
     WORD    wRegionID;              // +04
     WORD    w06;                    // +06
-    float   afPos[3];               // +08
+    Vector3 vPos;                   // +08
 };
 
 // The reference records of AJ_TARGET_RECORD_*: a WORD pointer at +0x20, the position as
@@ -114,8 +115,8 @@ C_ASSERT(FIELD_OFFSET(AJ_POINT_RECORD, w48) == 0x48);
 
 // sub_4076F0 / sub_407760: region (0 without a pointer), position and the WORD at +0x2C / +0x48
 // of a record.
-void AJPointRecord_Get2C(const AJ_POINT_RECORD* pRec, float* pPos, WORD* pwRegion, WORD* pwOut);
-void AJPointRecord_Get48(const AJ_POINT_RECORD* pRec, float* pPos, WORD* pwRegion, WORD* pwOut);
+void AJPointRecord_Get2C(const AJ_POINT_RECORD* pRec, Vector3* pPos, WORD* pwRegion, WORD* pwOut);
+void AJPointRecord_Get48(const AJ_POINT_RECORD* pRec, Vector3* pPos, WORD* pwRegion, WORD* pwOut);
 
 // AJStateChanger (vftable 0xadf210, 0x1C bytes): after m_fTimer seconds applies the state
 // change m_byType with m_byValue to the owner; AJ_STATE_TELEPORT moves it.

@@ -3,7 +3,7 @@
 #include <winsock2.h>
 #include <windows.h>
 
-struct GOBJ_PLACE;
+struct NavPlace;                // NavMesh_new/RegionID.h
 struct SNavMoveContext;
 
 // RTNavMesh.h: CRTNavMesh (vftable 0xB43F04, 6 slots), the abstract base of the server's
@@ -21,10 +21,10 @@ public:
     virtual int Slot01(int nArg) = 0;                                           // 1
     // The move of a place from pCur to pNew inside this mesh (the flags of
     // CRegionManagerBody::ResolveMove); pCtx is the move context of the region manager.
-    virtual DWORD ResolveMove(int nArg1, int nArg2, GOBJ_PLACE* pCur, GOBJ_PLACE* pNew,
+    virtual DWORD ResolveMove(int nArg1, int nArg2, NavPlace* pCur, NavPlace* pNew,
                               SNavMoveContext* pCtx) = 0;                       // 2
     // The cell of the place (DWORD +0 of the place; 0 when none).
-    virtual void ResolveCell(GOBJ_PLACE* pPlace) = 0;                           // 3
+    virtual void ResolveCell(NavPlace* pPlace) = 0;                           // 3
     // Called for every loaded mesh by CRegionManagerBody::ActivateMeshes.
     virtual int Activate() = 0;                                                 // 4
     // ReturnConst_0_5 (0x559000, retn 8): 0.

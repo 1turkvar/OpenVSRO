@@ -1353,14 +1353,14 @@ void CGuild::OnMemberLevel(DWORD dwCharID, DWORD dwLevel)
 }
 
 // sub_5C35E0
-void CGuild::Recall(const float* pPos, DWORD* pdwWorldRegion, WORD wRegionID)
+void CGuild::Recall(const Vector3* pPos, DWORD* pdwWorldRegion, WORD wRegionID)
 {
     for (GuildMemberMap::iterator it = m_mapMember.begin(); it != m_mapMember.end(); ++it)
     {
         const char* pszName = it->second->m_pRecord->CharName.c_str();
         CGObjPC* pPC = GetSingleton_CGame()->FindPCByName(pszName);
         if (pPC)
-            pPC->MoveTo(pdwWorldRegion, wRegionID, pPos[0], pPos[1], pPos[2], 2);
+            pPC->MoveTo(pdwWorldRegion, wRegionID, pPos->x, pPos->y, pPos->z, 2);
     }
 }
 

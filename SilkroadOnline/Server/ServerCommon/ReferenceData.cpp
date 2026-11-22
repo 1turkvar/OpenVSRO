@@ -304,7 +304,7 @@ BOOL RefServerEventReward_ExpUPForPlayers::Read(CRefRow& row)
 BOOL RefServerEventReward_SpawnMonster::Read(CRefRow& row)
 {
     DWORD dwValue;
-    row >> dwValue >> af1C[0] >> af1C[1] >> af1C[2];
+    row >> dwValue >> vPos.x >> vPos.y >> vPos.z;
     w18 = (WORD)dwValue;
     return TRUE;
 }

@@ -29,21 +29,21 @@ inline void ClientConfigRecord_SetData(CInstanceClientConfig* pRecord, int nData
 // ---------------------------------------------------------------------------------------------
 // AJStateChanger
 
-void AJPointRecord_Get2C(const AJ_POINT_RECORD* pRec, float* pPos, WORD* pwRegion, WORD* pwOut)
+void AJPointRecord_Get2C(const AJ_POINT_RECORD* pRec, Vector3* pPos, WORD* pwRegion, WORD* pwOut)
 {
     *pwRegion = pRec->pwRegionID ? *pRec->pwRegionID : 0;
-    pPos[0] = (float)pRec->anPos[0];
-    pPos[1] = (float)pRec->anPos[1];
-    pPos[2] = (float)pRec->anPos[2];
+    pPos->x = (float)pRec->anPos[0];
+    pPos->y = (float)pRec->anPos[1];
+    pPos->z = (float)pRec->anPos[2];
     *pwOut = pRec->w2C;
 }
 
-void AJPointRecord_Get48(const AJ_POINT_RECORD* pRec, float* pPos, WORD* pwRegion, WORD* pwOut)
+void AJPointRecord_Get48(const AJ_POINT_RECORD* pRec, Vector3* pPos, WORD* pwRegion, WORD* pwOut)
 {
     *pwRegion = pRec->pwRegionID ? *pRec->pwRegionID : 0;
-    pPos[0] = (float)pRec->anPos[0];
-    pPos[1] = (float)pRec->anPos[1];
-    pPos[2] = (float)pRec->anPos[2];
+    pPos->x = (float)pRec->anPos[0];
+    pPos->y = (float)pRec->anPos[1];
+    pPos->z = (float)pRec->anPos[2];
     *pwOut = pRec->w48;
 }
 

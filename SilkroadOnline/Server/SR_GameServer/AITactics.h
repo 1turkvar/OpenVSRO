@@ -71,7 +71,7 @@ extern std::vector<void*> g_vecAICells;
 
 // 0xCE2030: the 36 unit directions in steps of 10 degrees (X, 0, Z) the AI walks around an
 // obstacle (GameAI.cpp, filled by AI_InitDirections).
-extern float g_afAIDirection[36][3];
+extern Vector3 g_avAIDirection[36];
 
 namespace AI
 {
@@ -304,10 +304,10 @@ public:
     // AITacticsMove.cpp: the moves.
     // sub_540EE0 (direction in ebx, tactics in esi): the 0x7023 turn command (the angle of the
     // direction as 0 .. 65535).
-    BOOL SendTurnCmd(const float* pvDir);
+    BOOL SendTurnCmd(const Vector3* pvDir);
     // sub_540F70 (direction in eax, tactics in esi, distance pushed): the 0x7021 move command
     // to the place fDist along the direction.
-    BOOL SendMoveCmd(const float* pvDir, float fDist);
+    BOOL SendMoveCmd(const Vector3* pvDir, float fDist);
     // sub_541110 (tactics in eax; the place by value): the 0x7022 warp command; refused (and
     // logged) from the field into a dungeon.
     BYTE SendWarpCmd(GOBJ_PLACE place);
@@ -319,18 +319,18 @@ public:
     int UpdateRunMode(float fParam);
     // sub_541730 (tactics in eax): a move of a monster that can run, by more than 0.01: the
     // place is kept (+19C, and +184 when it stands) and the move command goes out; 0.
-    int MoveTo(float* pvDir, float fDist);
+    int MoveTo(Vector3* pvDir, float fDist);
     // sub_541890 (direction in edi, place in esi; tactics, tries pushed): the first free step
     // from the place, turning by 30 degrees (m_nTurnSign) after each blocked one; the
     // direction is the last one tried. 1 after more than *pbTries blocked steps, else 0.
-    int FindFreeStep(float* pvDir, const GOBJ_PLACE* pPlace, const BYTE* pbTries);
+    int FindFreeStep(Vector3* pvDir, const GOBJ_PLACE* pPlace, const BYTE* pbTries);
     // sub_541AA0 (tactics in eax, direction in ebx; place, distance pushed): 2 while the owner
     // moves, else FindDetour.
-    int CheckDetour(float* pvDir, const GOBJ_PLACE* pPlace, float* pfDist);
+    int CheckDetour(Vector3* pvDir, const GOBJ_PLACE* pPlace, float* pfDist);
     // sub_541AE0 (direction in ebx, place in esi; tactics, distance pushed): when the step is
     // blocked, the first free one of the 36 directions after the direction's (distance 15 ..
     // 20; it becomes 20); 1 when all are blocked.
-    int FindDetour(float* pvDir, const GOBJ_PLACE* pPlace, float* pfDist);
+    int FindDetour(Vector3* pvDir, const GOBJ_PLACE* pPlace, float* pfDist);
     // sub_541ED0 (tactics in eax, place in edx): TRUE when the place lies ahead of the owner
     // (the X / Z dot product of the offsets to it and to the place +19C is above 0).
     bool IsAhead(const GOBJ_PLACE* pPlace);
@@ -339,7 +339,7 @@ public:
     // sub_545860 (direction in ebx; tactics, distance pushed): a random wander direction (45 ..
     // 135 degrees off the owner's, towards the leader +14C) and distance (45 .. 125); reversed
     // when blocked. FALSE when the owner cannot move.
-    BYTE GetWanderDirection(float* pvDir, float* pfDist);
+    BYTE GetWanderDirection(Vector3* pvDir, float* pfDist);
     // sub_545C50 (tactics in eax, place in ecx): +16C becomes a random place between the home
     // and the place; the navigation result of the move there.
     DWORD SetHomingPlace(const GOBJ_PLACE* pPlace);

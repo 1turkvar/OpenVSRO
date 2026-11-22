@@ -2,6 +2,7 @@
 
 #include <winsock2.h>
 #include <windows.h>
+#include "EngineCommon/EngineMath.h"             // Vector3
 
 class CGObjPC;
 class CGObjChar;
@@ -47,8 +48,8 @@ void GObjPC_LeaveWorldMembers(CGObjPC* pPC, BYTE byReason);         // sub_4DEF9
 int GObjPC_ReleaseCmdSource(CGObjPC* pPC, BYTE byReason);           // sub_4E0050
 void GObjPC_EraseFromMap2030(CGObjPC* pPC, DWORD dwGameID);         // sub_4E2570
 // sub_4E00F0
-void GObjPC_GetSavedPlace(CGObjPC* pPC, WORD* pwRegion, float* pPos, WORD* pwWorld);
-void GObjPC_GetTeleportPoint(const void* pTeleport, WORD* pwRegion, float* pPos,
+void GObjPC_GetSavedPlace(CGObjPC* pPC, WORD* pwRegion, Vector3* pPos, WORD* pwWorld);
+void GObjPC_GetTeleportPoint(const void* pTeleport, WORD* pwRegion, Vector3* pPos,
                              WORD* pwWorld);                        // sub_4E0A40
 void GObjPC_SaveDeathPoint(CGObjPC* pPC);                           // sub_4E0330
 

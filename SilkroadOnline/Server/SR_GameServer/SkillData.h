@@ -8,6 +8,7 @@
 #include <vector>
 
 #include "BSLib/ChunkAllocator.h"
+#include "EngineCommon/EngineMath.h"             // Vector3
 #include "SR_GameServer/GSkillObject.h"    // SKILLOBJ_TARGET
 #include "SR_GameServer/ZoeZoeRnd.h"
 #include "SR_GameServer/sTargetHitResult.h"
@@ -185,9 +186,16 @@ struct sSingleHitResult
     BYTE            by07;           // +07
     DWORD           dwStates;       // +08 the abnormal states of the hit (sub_590680)
     WORD            wRegionID;      // +0C the new place of a knocked target
-    int             nX;             // +0E
-    int             nY;             // +12
-    int             nZ;             // +16
+    union
+    {
+        Vector3i    vPos;           // +0E (nX, nY, nZ name the same memory)
+        struct
+        {
+            int     nX;             // +0E
+            int     nY;             // +12
+            int     nZ;             // +16
+        };
+    };
     WORD            wShieldLeft;    // +1A what the shield has left
     WORD            wShield1C;      // +1C
     WORD            w1E;            // +1E
@@ -287,9 +295,16 @@ struct sTargetHitResult
     DWORD           dw24;           // +24 1: the target moves (knocked down / back)
     WORD            wRegionID;      // +28 its new place
     WORD            w2A;            // +2A
-    float           fX;             // +2C
-    float           fY;             // +30
-    float           fZ;             // +34
+    union
+    {
+        Vector3     vPos;           // +2C (fX, fY, fZ name the same memory)
+        struct
+        {
+            float   fX;             // +2C
+            float   fY;             // +30
+            float   fZ;             // +34
+        };
+    };
     DWORD           dw38;           // +38
     DWORD           dw3C;           // +3C
     DWORD           dw40;           // +40 1: the target dies

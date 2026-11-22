@@ -613,7 +613,7 @@ void CGObjCOS::UpdateSpeed()
 
 // The original returns what the last call left in eax (the owner's slot 336 or the owner
 // pointer when the owner does not ride this); the rewrite returns the result of the own move.
-int CGObjCOS::MoveBy(const float* pStep)
+int CGObjCOS::MoveBy(const Vector3* pStep)
 {
     int nResult = CGObjMobile::MoveBy(pStep);
     if (m_pOwner && m_pOwner->IsRiding() == 1 && GObjPC_GetRide(m_pOwner) == this)

@@ -27,11 +27,11 @@
 // ---------------------------------------------------------------------------------------------
 // AI::CSquad
 
-float* Vec3_Cross(float* pOut, const float* pA, const float* pB)
+Vector3* Vec3_Cross(Vector3* pOut, const Vector3* pA, const Vector3* pB)
 {
-    pOut[0] = pB[2] * pA[1] - pB[1] * pA[2];
-    pOut[1] = pA[2] * pB[0] - pA[0] * pB[2];
-    pOut[2] = pB[1] * pA[0] - pB[0] * pA[1];
+    pOut->x = pB->z * pA->y - pB->y * pA->z;
+    pOut->y = pA->z * pB->x - pA->x * pB->z;
+    pOut->z = pB->y * pA->x - pB->x * pA->y;
     return pOut;
 }
 

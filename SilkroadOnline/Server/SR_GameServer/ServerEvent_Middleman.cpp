@@ -326,9 +326,9 @@ int CServerEvent_Middleman::SpawnMonsters(DWORD dwServerEventID,
             return 1;
         GOBJ_PLACE place;
         place.wRegionID = pReward->w18;
-        place.x = pReward->af1C[0];
-        place.y = pReward->af1C[1];
-        place.z = pReward->af1C[2];
+        place.x = pReward->vPos.x;
+        place.y = pReward->vPos.y;
+        place.z = pReward->vPos.z;
         place.dw00 = 0;
         place.dw04 = 0;
         place.w0A = 0;          // the original leaves the stack's high WORD here

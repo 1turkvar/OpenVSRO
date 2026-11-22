@@ -402,18 +402,18 @@ void CTradeMgr::EstablishTradeSession(DWORD dwTargetID, DWORD dwTradeID)
             }
             if (!wError)
             {
-                const float* pPos1 = GObjChar_GetPlacePos((CGObjChar*)apPC[1]);
-                const float* pPos0 = GObjChar_GetPlacePos((CGObjChar*)apPC[0]);
-                float afTo[3] = { pPos1[0], pPos1[1], pPos1[2] };
-                float afFrom[3] = { pPos0[0], pPos0[1], pPos0[2] };
+                const Vector3* pPos1 = GObjChar_GetPlacePos((CGObjChar*)apPC[1]);
+                const Vector3* pPos0 = GObjChar_GetPlacePos((CGObjChar*)apPC[0]);
+                Vector3 vTo = { pPos1->x, pPos1->y, pPos1->z };
+                Vector3 vFrom = { pPos0->x, pPos0->y, pPos0->z };
                 WORD wRegion1;
                 WORD wRegion0;
                 const WORD* pRegion1 = GObjChar_GetRegionID((CGObjChar*)apPC[1], &wRegion1);
                 const WORD* pRegion0 = GObjChar_GetRegionID((CGObjChar*)apPC[0], &wRegion0);
-                float afOffset[3];
-                Region_GetOffset(afOffset, afTo, afFrom, pRegion0, pRegion1);
-                float fLengthSq = afOffset[1] * afOffset[1] + afOffset[0] * afOffset[0]
-                    + afOffset[2] * afOffset[2];
+                Vector3 vOffset;
+                Region_GetOffset(&vOffset, &vTo, &vFrom, pRegion0, pRegion1);
+                float fLengthSq = vOffset.y * vOffset.y + vOffset.x * vOffset.x
+                    + vOffset.z * vOffset.z;
                 if (!(sqrt((double)fLengthSq) < TRADE_MAX_DISTANCE))
                 {
                     wError = 4;

@@ -47,7 +47,7 @@ public:
     std::map<DWORD, CSquad*>        m_mapSquad;             // +04 by target ID
     // +10 (sub_542950 / sub_5429A0) "AI::CSquad"
     CChunkAllocatorST<CSquad>       m_SquadAlloc;
-    float                           m_avPlaceDir[8][3];     // +6C
+    Vector3                         m_avPlaceDir[8];        // +6C
 };
 
 C_ASSERT(FIELD_OFFSET(CSquadManager, m_SquadAlloc) == 0x10);

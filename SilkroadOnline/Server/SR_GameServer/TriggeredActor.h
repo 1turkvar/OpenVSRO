@@ -8,6 +8,7 @@
 #include <list>
 #include <map>
 #include <vector>
+#include "EngineCommon/EngineMath.h"             // Vector3
 
 // TriggeredActor.h: leaf functions of the triggered actors of a game world layer
 // (CTriggeredActor and its CTriggerData / CTriggerDataPrototype, CTriggeredMsgSender,
@@ -56,7 +57,7 @@ struct FlagWorldTeamSpot
     DWORD   m_dw00;             // +00
     DWORD   m_dw04;             // +04
     WORD    m_w08;              // +08
-    float   m_afPos[3];         // +0C
+    Vector3 m_vPos;             // +0C
 };
 
 C_ASSERT(sizeof(FlagWorldTeamSpot) == 0x18);
@@ -235,4 +236,4 @@ C_ASSERT(FIELD_OFFSET(CFlagWorldManager, m_pFlagSkill1) == 0x58);
 // sub_645740 (out in eax, team in cl; FLAG_WORLD_EVENT_HANDLERS::OnUpdate_FlagChecker::vf01,
 // sub_6454B0): the start position of the team: team 0 (2104, 0, -8), team 1 (-183, 0, 5),
 // otherwise (0, 0, 0). Returns pfPos.
-float* FlagWorld_GetTeamPosition(float* pfPos, BYTE byTeam);
+Vector3* FlagWorld_GetTeamPosition(Vector3* pPos, BYTE byTeam);

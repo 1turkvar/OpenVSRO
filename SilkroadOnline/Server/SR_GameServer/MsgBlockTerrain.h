@@ -33,10 +33,10 @@ struct TERRAIN_QUAD
 {
     // sub_537660 (quad in eax, corners in edx): the corners, then the plane of corners 0, 1
     // and 2.
-    void SetCorners(const float* pafCorner);
+    void SetCorners(const Vector3* pCorners);
 
-    float   afPlane[4];         // +00 normal, distance
-    float   afCorner[4][3];     // +10
+    Plane   plane;              // +00 normal, distance
+    Vector3 avCorner[4];        // +10
 };
 
 C_ASSERT(sizeof(TERRAIN_QUAD) == 0x40);
@@ -71,7 +71,7 @@ C_ASSERT(sizeof(CMsgBlockTerrain) == 0x98);
 
 // sub_537E10 (plane in ebx; p1 in edi, p2 in ecx, p3 in eax): the normalized normal of
 // (p3 - p1) x (p2 - p1) and the distance of p1.
-void Plane_FromPoints(float* pafPlane, const float* p1, const float* p2, const float* p3);
+void Plane_FromPoints(Plane* pPlane, const Vector3* p1, const Vector3* p2, const Vector3* p3);
 
 // 0xCE1E20: nine lists of directions (0 .. 7) for the cells of a 3 x 3 square, filled once by
 // the first terrain block (sub_537800).

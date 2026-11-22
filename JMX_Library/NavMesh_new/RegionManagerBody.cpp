@@ -17,8 +17,7 @@
 static const char s_szRegionManagerBodyFile[] =
     "D:\\WORK2005\\Source\\JMX_Library\\NavMesh_new\\RegionManagerBody.cpp";
 
-// The edge length of a region.
-static const double REGION_SIZE = 1920.0;
+// REGION_SIZE (the edge length of a region) comes from EngineCommon/EngineMath.h.
 
 IRegionManager* g_pRegionManager = NULL;
 
@@ -47,11 +46,11 @@ inline BYTE RegionZ(WORD wRegionID)
     return HIBYTE(wRegionID);
 }
 
-// sub_98CFF0 (__fastcall): x (pfPos[0]) and z (pfPos[2]) lie inside the rectangle.
-BOOL RegionArea_Contains(const float* pfPos, const int* pnRect)
+// sub_98CFF0 (__fastcall): x and z of the position lie inside the rectangle.
+BOOL RegionArea_Contains(const Vector3* pPos, const int* pnRect)
 {
-    return (double)pnRect[0] <= pfPos[0] && (double)pnRect[2] >= pfPos[0]
-        && (double)pnRect[1] <= pfPos[2] && (double)pnRect[3] >= pfPos[2];
+    return (double)pnRect[0] <= pPos->x && (double)pnRect[2] >= pPos->x
+        && (double)pnRect[1] <= pPos->z && (double)pnRect[3] >= pPos->z;
 }
 
 } // namespace
@@ -255,15 +254,15 @@ BOOL CRegionManagerBody::SetObjectValue(DWORD dwKey, DWORD dwValue)
 // ---------------------------------------------------------------------------------------------
 // CRegionManagerBody: places and moves
 
-BOOL CRegionManagerBody::GetRegionOffset(WORD wFromRegionID, WORD wToRegionID, float* pOut)
+BOOL CRegionManagerBody::GetRegionOffset(WORD wFromRegionID, WORD wToRegionID, Vector3* pOut)
 {
-    pOut[0] = (float)((double)(RegionX(wToRegionID) - RegionX(wFromRegionID)) * REGION_SIZE);
-    pOut[2] = (float)(REGION_SIZE * (double)(RegionZ(wToRegionID) - RegionZ(wFromRegionID)));
-    pOut[1] = 0.0f;
+    pOut->x = (float)((double)(RegionX(wToRegionID) - RegionX(wFromRegionID)) * REGION_SIZE);
+    pOut->z = (float)(REGION_SIZE * (double)(RegionZ(wToRegionID) - RegionZ(wFromRegionID)));
+    pOut->y = 0.0f;
     return TRUE;
 }
 
-void CRegionManagerBody::NormalizePlace(GOBJ_PLACE* pPlace)
+void CRegionManagerBody::NormalizePlace(NavPlace* pPlace)
 {
     if ((short)pPlace->wRegionID < 0)
         return;
@@ -278,7 +277,7 @@ void CRegionManagerBody::NormalizePlace(GOBJ_PLACE* pPlace)
         ++pbyRegion[1];
 }
 
-BOOL CRegionManagerBody::ResolveCell(GOBJ_PLACE* pPlace, CGObj* pObj)
+BOOL CRegionManagerBody::ResolveCell(NavPlace* pPlace, CGObj* pObj)
 {
     BYTE* pbyRegion = (BYTE*)&pPlace->wRegionID;
     m_pCurObj = pObj;
@@ -333,8 +332,8 @@ BOOL CRegionManagerBody::ResolveCell(GOBJ_PLACE* pPlace, CGObj* pObj)
     return pPlace->dw00 != 0;
 }
 
-DWORD CRegionManagerBody::ResolveMove(int nPCorCOS, DWORD dwArg, GOBJ_PLACE* pCur,
-                                      GOBJ_PLACE* pNew, int* pnLimit, CGObj* pObj)
+DWORD CRegionManagerBody::ResolveMove(int nPCorCOS, DWORD dwArg, NavPlace* pCur,
+                                      NavPlace* pNew, int* pnLimit, CGObj* pObj)
 {
     if (pCur->wRegionID == pNew->wRegionID && pNew->x == pCur->x && pNew->y == pCur->y
         && pNew->z == pCur->z)
@@ -357,7 +356,7 @@ DWORD CRegionManagerBody::ResolveMove(int nPCorCOS, DWORD dwArg, GOBJ_PLACE* pCu
 
     // The binary copies only the region WORD of the DWORD +8 here and below; w0A of the copies
     // is uninitialised stack there and the value of the source place here.
-    GOBJ_PLACE from = *pCur;
+    NavPlace from = *pCur;
     if (pNew->wRegionID != from.wRegionID)
     {
         int nDX = RegionX(pNew->wRegionID) - RegionX(pCur->wRegionID);
@@ -374,7 +373,7 @@ DWORD CRegionManagerBody::ResolveMove(int nPCorCOS, DWORD dwArg, GOBJ_PLACE* pCu
             return 0x10000000;
     }
 
-    GOBJ_PLACE target = *pNew;
+    NavPlace target = *pNew;
     int nStep = 0;
     DWORD dwResult;
     for (;;)
@@ -451,11 +450,11 @@ int CRegionManagerBody::QueryLastMove(int nArg)
     return 0;
 }
 
-BOOL CRegionManagerBody::CanSee(GOBJ_PLACE* pFrom, GOBJ_PLACE* pTo, int nUnused)
+BOOL CRegionManagerBody::CanSee(NavPlace* pFrom, NavPlace* pTo, int nUnused)
 {
     if (!pFrom->dw00 || !pTo->dw00)
         return FALSE;
-    GOBJ_PLACE dest = *pTo;
+    NavPlace dest = *pTo;
     DWORD dwResult;
     int nStep = 0;
     do
@@ -524,7 +523,7 @@ SNavCallBack* CRegionManagerBody::CreateZoneObject(DWORD dwZoneID, const std::st
     return pObj;
 }
 
-SNavCallBack* CRegionManagerBody::FindNearestZoneObject(const GOBJ_PLACE* pPlace)
+SNavCallBack* CRegionManagerBody::FindNearestZoneObject(const NavPlace* pPlace)
 {
     float fNearest = 9.9999997e37f;
     SNavCallBack* pNearest = NULL;
@@ -659,7 +658,7 @@ void CRegionManagerBody::AddRegionArea(const int* pnRect, WORD wRegionID, BYTE b
     pInfo->listArea.push_back(area);
 }
 
-BOOL CRegionManagerBody::IsTown(const GOBJ_PLACE* pPlace)
+BOOL CRegionManagerBody::IsTown(const NavPlace* pPlace)
 {
     SRegionInfo* pInfo = FindRegionInfo(pPlace->wRegionID);
     if (!pInfo)
@@ -667,13 +666,13 @@ BOOL CRegionManagerBody::IsTown(const GOBJ_PLACE* pPlace)
     for (std::list<SRegionArea>::iterator it = pInfo->listArea.begin();
          it != pInfo->listArea.end(); ++it)
     {
-        if (RegionArea_Contains(&pPlace->x, it->anRect))
+        if (RegionArea_Contains(&pPlace->pos, it->anRect))
             return it->byType == 2;
     }
     return pInfo->byType == 2;
 }
 
-const char* CRegionManagerBody::GetAreaName(const GOBJ_PLACE* pPlace)
+const char* CRegionManagerBody::GetAreaName(const NavPlace* pPlace)
 {
     SRegionInfo* pInfo = FindRegionInfo(pPlace->wRegionID);
     if (!pInfo)
@@ -681,7 +680,7 @@ const char* CRegionManagerBody::GetAreaName(const GOBJ_PLACE* pPlace)
     for (std::list<SRegionArea>::iterator it = pInfo->listArea.begin();
          it != pInfo->listArea.end(); ++it)
     {
-        if (RegionArea_Contains(&pPlace->x, it->anRect))
+        if (RegionArea_Contains(&pPlace->pos, it->anRect))
         {
             if (it->nIndexName >= m_sRegionName.size()
                 && !BSAssertDialog(1120, s_szRegionManagerBodyFile,
@@ -698,7 +697,7 @@ const char* CRegionManagerBody::GetAreaName(const GOBJ_PLACE* pPlace)
     return NULL;
 }
 
-const char* CRegionManagerBody::GetRegionInfoName(const GOBJ_PLACE* pPlace)
+const char* CRegionManagerBody::GetRegionInfoName(const NavPlace* pPlace)
 {
     SRegionInfo* pInfo = FindRegionInfo(pPlace->wRegionID);
     if (!pInfo)

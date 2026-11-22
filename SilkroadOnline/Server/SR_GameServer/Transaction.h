@@ -591,9 +591,9 @@ inline WORD GObj_GetRegionID(CGObj* pObj)
     return *(WORD*)((BYTE*)pObj + 0x84);
 }
 
-inline const float* GObj_GetPos(CGObj* pObj)
+inline const Vector3* GObj_GetPos(CGObj* pObj)
 {
-    return (const float*)((BYTE*)pObj + 0x88);
+    return (const Vector3*)((BYTE*)pObj + 0x88);
 }
 
 // sub_4F2B10 (player in eax; GObjPC_TailHelpers.cpp): the days added to open market goods paid

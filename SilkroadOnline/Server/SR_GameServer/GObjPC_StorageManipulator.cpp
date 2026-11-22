@@ -1030,8 +1030,8 @@ WORD GObjPC_SelectPickReceiver(CGItem* pItem, CGObjPC* pPC, STORAGE_UPDATE* pUpd
         if (!pPC->IHaveCart())
             return 0x1861;
         // BUG(GS-873): the range to the cart is the length of a zero vector: never 1000 or more.
-        float afOffset[3] = { 0.0f, 0.0f, 0.0f };
-        if (!(Vec3_Length(afOffset) < 1000.0))
+        Vector3 vOffset = { 0.0f, 0.0f, 0.0f };
+        if (!(Vec3_Length(&vOffset) < 1000.0))
             return 4;
         if (!pPC->IsPC())
             BSAssertFail();
@@ -1069,15 +1069,15 @@ WORD GObjPC_SelectPickReceiver(CGItem* pItem, CGObjPC* pPC, STORAGE_UPDATE* pUpd
                 continue;
             const GOBJ_PLACE& placeMember = GObj_Place(pReceiver);
             const GOBJ_PLACE& placePC = GObj_Place(pPC);
-            float afTo[3] = { placeMember.x, placeMember.y, placeMember.z };
-            float afFrom[3] = { placePC.x, placePC.y, placePC.z };
+            Vector3 vTo = { placeMember.x, placeMember.y, placeMember.z };
+            Vector3 vFrom = { placePC.x, placePC.y, placePC.z };
             WORD wMemberRegion;
             WORD wPCRegion;
             const WORD* pMemberRegion = pReceiver->GetRegionID(&wMemberRegion);
             const WORD* pPCRegion = pPC->GetRegionID(&wPCRegion);
-            float afOffset[3];
-            Region_GetOffset(afOffset, afTo, afFrom, pPCRegion, pMemberRegion);
-            if (Vec3_Length(afOffset) <= 1000.0)
+            Vector3 vOffset;
+            Region_GetOffset(&vOffset, &vTo, &vFrom, pPCRegion, pMemberRegion);
+            if (Vec3_Length(&vOffset) <= 1000.0)
                 break;
             pReceiver = NULL;
         }
@@ -1466,12 +1466,12 @@ WORD CGObjPC::StorageOp_PickItem(STORAGE_UPDATE* pUpdate)
     if (!bGold && m_pParty)
         Party_NotifyPickedItem(pUpdate, (BYTE*)m_pParty);
     const GOBJ_PLACE& placePC = GObj_Place(this);
-    float afFrom[3] = { placePC.x, placePC.y, placePC.z };
+    Vector3 vFrom = { placePC.x, placePC.y, placePC.z };
     WORD wRegion;
     const WORD* pRegion = GetRegionID(&wRegion);
-    float afOffset[3];
-    Region_GetOffset(afOffset, &placeItem.x, afFrom, pRegion, &placeItem.wRegionID);
-    float fDegree = (float)(GameMath_Atan2(afOffset[2], afOffset[0]) * 57.29578018188477);
+    Vector3 vOffset;
+    Region_GetOffset(&vOffset, &placeItem.pos, &vFrom, pRegion, &placeItem.wRegionID);
+    float fDegree = (float)(GameMath_Atan2(vOffset.z, vOffset.x) * 57.29578018188477);
     BYTE byAngle = (BYTE)(int)(fDegree / 360.0 * 255.0);
     CMsg* pMsg = GameMsg_Alloc(0x3036);
     pMsg->WriteBytes(&m_dwGameID, 4);

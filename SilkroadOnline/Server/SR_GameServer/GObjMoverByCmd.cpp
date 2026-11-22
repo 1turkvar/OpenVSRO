@@ -107,9 +107,9 @@ void CGObjMobile::Update(float fElapsed)
     CGObj::Update(fElapsed);
     if (m_Move.byType != GOBJ_MOVE_NONE)
     {
-        float vStep[3];
-        if (m_apMover[m_Move.byType]->GetStep(fElapsed, vStep) == 1)
-            MoveBy(vStep);
+        Vector3 vStep;
+        if (m_apMover[m_Move.byType]->GetStep(fElapsed, &vStep) == 1)
+            MoveBy(&vStep);
     }
 }
 
@@ -139,9 +139,9 @@ void CGObjMobile::SetDirection(float fAngle)
 {
     float fCos = (float)cos(fAngle);
     float fSin = (float)sin(fAngle);
-    m_vDir[0] = fCos;
-    m_vDir[1] = 0.0f;
-    m_vDir[2] = fSin;
+    m_vDir.x = fCos;
+    m_vDir.y = 0.0f;
+    m_vDir.z = fSin;
     if (m_Move.byType == GOBJ_MOVE_BY_CMD)
         m_Move.fAngle = fAngle;
 }
@@ -235,16 +235,16 @@ BOOL CGObjMobile::IsMoving()
 }
 
 // The place is built on the stack field by field; its WORD +0x0A is not set.
-int CGObjMobile::MoveBy(const float* pStep)
+int CGObjMobile::MoveBy(const Vector3* pStep)
 {
     const GOBJ_PLACE& cur = GObj_Place(this);
     GOBJ_PLACE place;
     place.dw00 = cur.dw00;
     place.dw04 = cur.dw04;
     place.wRegionID = cur.wRegionID;
-    place.x = pStep[0] + cur.x;
-    place.y = cur.y + pStep[1];
-    place.z = cur.z + pStep[2];
+    place.x = pStep->x + cur.x;
+    place.y = cur.y + pStep->y;
+    place.z = cur.z + pStep->z;
     return MoveToPlace(place, 0);
 }
 
@@ -374,19 +374,19 @@ void CGObjMover::Refresh()
     SetSpeedMode(m_pMove->bySpeedMode);
 }
 
-void CGObjMover::CalcStep(float* pStep, float fElapsed)
+void CGObjMover::CalcStep(Vector3* pStep, float fElapsed)
 {
     float fLength = m_pOwner->m_fSpeed * fElapsed;
     fLength = (float)fabs(fLength);
     if (fLength > 160.0f)
         fLength = 160.0f;
-    pStep[0] = m_pOwner->m_vDir[0] * fLength;
-    pStep[1] = 0.0f;
-    pStep[2] = fLength * m_pOwner->m_vDir[2];
-    if ((float)fabs(pStep[0]) < 0.01f)
-        pStep[0] = 0.0f;
-    if ((float)fabs(pStep[2]) < 0.01f)
-        pStep[2] = 0.0f;
+    pStep->x = m_pOwner->m_vDir.x * fLength;
+    pStep->y = 0.0f;
+    pStep->z = fLength * m_pOwner->m_vDir.z;
+    if ((float)fabs(pStep->x) < 0.01f)
+        pStep->x = 0.0f;
+    if ((float)fabs(pStep->z) < 0.01f)
+        pStep->z = 0.0f;
     if (m_bMoving != 1)
         BSAssertFail();
 }
@@ -400,7 +400,7 @@ void CGObjMoverByCmd::Refresh()
     m_pOwner->SetDirection(m_pMove->fAngle);
 }
 
-BOOL CGObjMoverByCmd::GetStep(float fElapsed, float* pStep)
+BOOL CGObjMoverByCmd::GetStep(float fElapsed, Vector3* pStep)
 {
     if (m_bMoving != 1)
         return FALSE;

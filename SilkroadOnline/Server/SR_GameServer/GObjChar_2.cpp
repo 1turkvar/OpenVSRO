@@ -154,16 +154,16 @@ int CGObjChar::OnMoveRequest(CMsg* pMsg)
     {
         // BUG(GS-514): the destination coordinates themselves are normalized and compared with
         // the direction, not the offset to them.
-        float afDest[3];
-        afDest[0] = (float)m_Move.x;
-        afDest[1] = (float)m_Move.y;
-        afDest[2] = (float)m_Move.z;
-        float afDir[3];
-        afDir[0] = m_vDir[0];
-        afDir[1] = m_vDir[1];
-        afDir[2] = m_vDir[2];
-        Vec3_Normalize(afDest);
-        float fDot = afDir[1] * afDest[1] + afDir[0] * afDest[0] + afDir[2] * afDest[2];
+        Vector3 vDest;
+        vDest.x = (float)m_Move.x;
+        vDest.y = (float)m_Move.y;
+        vDest.z = (float)m_Move.z;
+        Vector3 vDir;
+        vDir.x = m_vDir.x;
+        vDir.y = m_vDir.y;
+        vDir.z = m_vDir.z;
+        Vec3_Normalize(&vDest);
+        float fDot = vDir.y * vDest.y + vDir.x * vDest.x + vDir.z * vDest.z;
         if (!(acos(fDot) > (double)0.78539819f))
             bySource = 0;
     }

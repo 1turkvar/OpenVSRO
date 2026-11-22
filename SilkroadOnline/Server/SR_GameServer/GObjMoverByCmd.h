@@ -23,7 +23,7 @@ struct GOBJ_MOVE_INFO
 C_ASSERT(sizeof(GOBJ_MOVE_INFO) == 0x18);
 
 // sub_48C930 (out in edi, position in esi; sub_58E5F0): the position as whole units (truncated).
-void Vec3_ToInt(int* pOut, const float* pPos);
+void Vec3_ToInt(Vector3i* pOut, const Vector3* pPos);
 
 // ---------------------------------------------------------------------------------------------
 // CGObjMover (vftable 0xAE87C4, 0x10 bytes): the base of the movers. Slots 3 .. 10 are pure.
@@ -46,7 +46,7 @@ public:
     // CGObjMover::vf02 (0x48BF60): the speed mode of the move is written back to the move.
     virtual void Refresh();                                                 // 2
     // The step of fElapsed seconds into pStep; TRUE while moving.
-    virtual BOOL GetStep(float fElapsed, float* pStep) = 0;                 // 3
+    virtual BOOL GetStep(float fElapsed, Vector3* pStep) = 0;                 // 3
     // A new move from a message; TRUE when it was taken.
     virtual BOOL Start(const GOBJ_MOVE_INFO* pInfo) = 0;                    // 4
     virtual void StopTurn(float fAngle) = 0;                                // 5
@@ -66,7 +66,7 @@ protected:
     // sub_48BFF0 (out in ecx, mover in edx, fElapsed pushed): the step along the direction of
     // the owner at its current speed, at most 160; X / Z below 0.01 become 0. Asserts when the
     // mover is not moving.
-    void CalcStep(float* pStep, float fElapsed);
+    void CalcStep(Vector3* pStep, float fElapsed);
 
 public:
     CGObjMobile*        m_pOwner;           // +04
@@ -90,7 +90,7 @@ public:
     // vf02 (0x48C0B0): Refresh, then the owner faces the angle of the move.
     virtual void Refresh();                                                 // 2
     // vf03 (0x48C1B0)
-    virtual BOOL GetStep(float fElapsed, float* pStep);                     // 3
+    virtual BOOL GetStep(float fElapsed, Vector3* pStep);                     // 3
     // vf04 (0x48C140): the move copied, the owner faces its angle; moving when flag bit 0.
     virtual BOOL Start(const GOBJ_MOVE_INFO* pInfo);                        // 4
     // vf05 (0x48C0E0): the owner faces the angle, the turn flags cleared.
@@ -173,7 +173,7 @@ public:
     // CGObjMobile::vf304 (0x48B880): the active mover moves.
     virtual BOOL IsMoving();                                // 304
     // CGObjMobile::vf305 (0x48B920): MoveToPlace (reason 0) to the position plus the step.
-    virtual int MoveBy(const float* pStep);                 // 305
+    virtual int MoveBy(const Vector3* pStep);                 // 305
 
     // sub_48B840 (object in esi): the angle of the active mover (asserted).
     float GetMoveAngle();

@@ -191,7 +191,7 @@ int GameReferenceData_GetServerRegions(std::vector<DWORD>* pVec, void* pRefData,
 
 // sub_531240 (position in esi; __stdcall): the position moved by a random distance up to
 // fRadius (at least fMin) in a random direction, the region normalized.
-void Map_RandomOffset(float* pPos, float fRadius, WORD* pwRegionID, float fMin);
+void Map_RandomOffset(Vector3* pPos, float fRadius, WORD* pwRegionID, float fMin);
 
 // sub_530180 (region in esi): TRUE when the DWORD +4 of the region is 0 or 1 (-1 asserted).
 BOOL Region_IsState4ZeroOrOne(const CRegion* pRegion);

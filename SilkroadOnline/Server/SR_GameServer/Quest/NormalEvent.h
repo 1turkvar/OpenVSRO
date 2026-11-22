@@ -367,7 +367,7 @@ public:
     DWORD                       m_dw784;            // +0784
     WORD                        m_w788;             // +0788
     WORD                        m_w78A;             // +078A
-    float                       m_afPos[3];         // +078C
+    Vector3                     m_vPos;             // +078C
     BYTE                        m_ab798[0x0C];      // +0798
     int                         m_nNpcSpawnCount;   // +07A4 "LuaNpcSpownCount"
     sQuestScriptBlock           m_Block;            // +07A8
@@ -381,7 +381,7 @@ C_ASSERT(FIELD_OFFSET(CQuestScriptData, m_pPlayer) == 0x770);
 
 C_ASSERT(FIELD_OFFSET(CQuestScriptData, m_dw780) == 0x780);
 
-C_ASSERT(FIELD_OFFSET(CQuestScriptData, m_afPos) == 0x78C);
+C_ASSERT(FIELD_OFFSET(CQuestScriptData, m_vPos) == 0x78C);
 
 C_ASSERT(FIELD_OFFSET(CQuestScriptData, m_nNpcSpawnCount) == 0x7A4);
 
@@ -426,7 +426,7 @@ CQuestScriptData* EventScriptData_ResetListCounts();
 // range up to 0.000001. The range is at least 1.0; the distance is 0 .. a third of it on top of
 // a base of two thirds (rand() % 101 below 70), one third (below 90) or nothing, and at least
 // fMinDist.
-void EventScript_RandomizeSpawnPos(float* pPos, float fRange, WORD* pRegion, float fMinDist);
+void EventScript_RandomizeSpawnPos(Vector3* pPos, float fRange, WORD* pRegion, float fMinDist);
 
 // Provided by chunk 74: the other script functions of the table (named by their script names;
 // sub_930D90 is registered as LuabChkHiSilkEvent, LuaChkCurTimeEventItem and LuabEnableTalkMenu).

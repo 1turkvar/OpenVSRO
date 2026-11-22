@@ -2,6 +2,8 @@
 
 #include <windows.h>
 
+#include "EngineCommon/EngineMath.h"             // Vector3
+
 #include <vector>
 
 class CMsg;
@@ -69,9 +71,16 @@ public:
     DWORD   m_dw0C;             // +0C
     WORD    m_wRegionID;        // +10
     WORD    m_w12;              // +12
-    float   m_fX;               // +14
-    float   m_fY;               // +18
-    float   m_fZ;               // +1C
+    union
+    {
+        Vector3 m_vPos;         // +14 (m_fX, m_fY, m_fZ name the same memory)
+        struct
+        {
+            float   m_fX;       // +14
+            float   m_fY;       // +18
+            float   m_fZ;       // +1C
+        };
+    };
     DWORD   m_dwCreateTime;     // +20 packed create time of the layer
 };
 

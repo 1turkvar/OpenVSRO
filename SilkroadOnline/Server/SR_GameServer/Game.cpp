@@ -350,13 +350,8 @@ void FormatChecked(char* pszDest, size_t cchDest, const char* pszFormat, ...)
     va_end(args);
 }
 
-// The 12-byte position block of the commands 17 and 18 (sub_4240A0, CMsg::Read of 12 bytes).
-struct GM_POS
-{
-    float   x;
-    float   y;
-    float   z;
-};
+// The position block of the commands 17 and 18 is a Vector3 (sub_4240A0, CMsg::Read of 12
+// bytes).
 
 // sub_4115D0: the place of an object (+0x7C).
 GOBJ_PLACE CopyPlace(CGObj* pObj)
@@ -1116,7 +1111,7 @@ void CGame::OnGMCommand(CMsg* pMsg)
         std::string strName;
         DWORD dwWorldRegion = MAKELONG(1, 1);
         WORD wRegionID;
-        GM_POS pos;
+        Vector3 pos;
         *pMsg >> strName;
         pMsg->Read(wRegionID);
         pMsg->Read(pos);
@@ -1133,7 +1128,7 @@ void CGame::OnGMCommand(CMsg* pMsg)
         // Recall a guild: {DWORD guild ID, WORD region, position}.
         DWORD dwGuildID;
         WORD wRegionID;
-        GM_POS pos;
+        Vector3 pos;
         pMsg->Read(dwGuildID);
         pMsg->Read(wRegionID);
         pMsg->Read(pos);
@@ -1142,7 +1137,7 @@ void CGame::OnGMCommand(CMsg* pMsg)
         if (pGuild)
         {
             DWORD dwWorldRegion = MAKELONG(1, 1);
-            pGuild->Recall(&pos.x, &dwWorldRegion, wRegionID);
+            pGuild->Recall(&pos, &dwWorldRegion, wRegionID);
             Guild_GetName(pGuild, &strGuild);
             FormatChecked(szLog, 0x400, "Recall Guild[%s] To REGION[%d] POS[%.2f,%.2f,%.2f]",
                           strGuild.c_str(), wRegionID, (double)pos.x, (double)pos.y,

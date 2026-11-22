@@ -26,23 +26,23 @@
 #include "SR_GameServer/InstanceItem.h"
 #include "SR_GameServer/RgnTerrain.h"
 
-void Plane_FromPoints(float* pafPlane, const float* p1, const float* p2, const float* p3)
+void Plane_FromPoints(Plane* pPlane, const Vector3* p1, const Vector3* p2, const Vector3* p3)
 {
-    float e1x = p3[0] - p1[0];
-    float e1y = p3[1] - p1[1];
-    float e1z = p3[2] - p1[2];
-    float e2x = p2[0] - p1[0];
-    float e2y = p2[1] - p1[1];
-    float e2z = p2[2] - p1[2];
-    float n[3];
-    n[0] = e1z * e2y - e2z * e1y;
-    n[1] = e2z * e1x - e1z * e2x;
-    n[2] = e1y * e2x - e1x * e2y;
-    Vec3_Normalize(n);
-    pafPlane[0] = n[0];
-    pafPlane[1] = n[1];
-    pafPlane[2] = n[2];
-    pafPlane[3] = -(n[2] * p1[2] + n[1] * p1[1] + n[0] * p1[0]);
+    float e1x = p3->x - p1->x;
+    float e1y = p3->y - p1->y;
+    float e1z = p3->z - p1->z;
+    float e2x = p2->x - p1->x;
+    float e2y = p2->y - p1->y;
+    float e2z = p2->z - p1->z;
+    Vector3 n;
+    n.x = e1z * e2y - e2z * e1y;
+    n.y = e2z * e1x - e1z * e2x;
+    n.z = e1y * e2x - e1x * e2y;
+    Vec3_Normalize(&n);
+    pPlane->a = n.x;
+    pPlane->b = n.y;
+    pPlane->c = n.z;
+    pPlane->d = -(n.z * p1->z + n.y * p1->y + n.x * p1->x);
 }
 
 BS_IMPLEMENT_RUNTIME_CLASS(CRegion, NULL, NULL, NULL)

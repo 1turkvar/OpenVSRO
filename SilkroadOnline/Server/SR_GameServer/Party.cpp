@@ -128,13 +128,13 @@ AJ_TELEPORT_POINT* NewTeleportPoint()
 }
 
 void SetTeleportPoint(AJ_TELEPORT_POINT* pPoint, const DWORD* pdwWorldRegion, WORD wRegionID,
-                      const float* pPos)
+                      const Vector3* pPos)
 {
     pPoint->dwWorldRegion = *pdwWorldRegion;
     pPoint->wRegionID = wRegionID;
-    pPoint->afPos[0] = pPos[0];
-    pPoint->afPos[1] = pPos[1];
-    pPoint->afPos[2] = pPos[2];
+    pPoint->vPos.x = pPos->x;
+    pPoint->vPos.y = pPos->y;
+    pPoint->vPos.z = pPos->z;
 }
 
 // The common tail: the last teleport position, the stop facing the move angle and the
@@ -157,13 +157,13 @@ const WORD TELEPORT_ERROR_STATE     = 0x1C0B;
 // The 12-byte position block of the 0x3833 message.
 struct MSG3833_POS
 {
-    float   afPos[3];
+    Vector3 vPos;
 };
 
 }  // namespace
 
 // sub_5BA520
-BOOL GameMsg3833_TeleportAndReport(CGObjPC* pPC, const float* pPos,
+BOOL GameMsg3833_TeleportAndReport(CGObjPC* pPC, const Vector3* pPos,
                                    const DWORD* pdwWorldRegion, WORD wRegionID)
 {
     AJ_TELEPORT_POINT* pPoint = NewTeleportPoint();
@@ -188,7 +188,7 @@ BOOL GameMsg3833_TeleportAndReport(CGObjPC* pPC, const float* pPos,
 }
 
 // sub_5BA690
-BOOL GameMsg3833_Teleport(CGObjPC* pPC, const float* pPos, const DWORD* pdwWorldRegion,
+BOOL GameMsg3833_Teleport(CGObjPC* pPC, const Vector3* pPos, const DWORD* pdwWorldRegion,
                           WORD wRegionID)
 {
     if (pPC->QB_IsBlocked(0x20000) || pPC->GetTeleportState() ||
@@ -244,7 +244,7 @@ void __stdcall GameMsg_5BA170(CMsg* pMsg)
         *pMsg >> dwValue;
         CGObjPC* pPC = Game_FindPCByJID(dwJID);
         if (pPC)
-            GameMsg3833_Teleport(pPC, pos.afPos, &dwWorldRegion, wRegionID);
+            GameMsg3833_Teleport(pPC, &pos.vPos, &dwWorldRegion, wRegionID);
         return;
     }
     if (byKind != MSG3833_TELEPORT_ANSWER)
@@ -292,7 +292,7 @@ void __stdcall GameMsg_5BA170(CMsg* pMsg)
         GObjPC_SendError(pPC, MSG_TELEPORT_3833_ACK, wResult);
         return;
     }
-    if (!GameMsg3833_TeleportAndReport(pPC, pos.afPos, &dwWorldRegion, wRegionID))
+    if (!GameMsg3833_TeleportAndReport(pPC, &pos.vPos, &dwWorldRegion, wRegionID))
     {
         BSAssertFail();
         pMsg->SkipRemaining();
@@ -474,12 +474,12 @@ BOOL Party_IsInShareRange(const GOBJ_PLACE* pPlace, CGObjChar* pChar)
         return FALSE;
     CGObj* pObj = GObj_Cast(pChar);
     const GOBJ_PLACE* pCharPlace = (const GOBJ_PLACE*)((const BYTE*)pObj + 0x7C);
-    float vFrom[3] = { pCharPlace->x, pCharPlace->y, pCharPlace->z };
+    Vector3 vFrom = { pCharPlace->x, pCharPlace->y, pCharPlace->z };
     WORD wRegion;
     const WORD* pCharRegion = pObj->GetRegionID(&wRegion);
-    float vOffset[3];
-    Region_GetOffset(vOffset, &pPlace->x, vFrom, pCharRegion, &pPlace->wRegionID);
-    float fSquare = vOffset[1] * vOffset[1] + vOffset[0] * vOffset[0] + vOffset[2] * vOffset[2];
+    Vector3 vOffset;
+    Region_GetOffset(&vOffset, &pPlace->pos, &vFrom, pCharRegion, &pPlace->wRegionID);
+    float fSquare = vOffset.y * vOffset.y + vOffset.x * vOffset.x + vOffset.z * vOffset.z;
     return sqrt((double)fSquare) <= 1000.0;
 }
 
@@ -746,10 +746,10 @@ BOOL CParty::ShareKillExp(CGObjChar* pKiller, CGObjChar* pNPC, DWORD dwDamage, W
     CGObjChar* pCenter = pKiller ? pKiller : pNPC;
     WORD wBuffer;
     WORD wCenterRegion = *GObj_Cast(pCenter)->GetRegionID(&wBuffer);
-    float vCenter[3];
-    vCenter[0] = GObj_Cast(pCenter)->m_WorldContext.m_fX;
-    vCenter[1] = GObj_Cast(pCenter)->m_WorldContext.m_fY;
-    vCenter[2] = GObj_Cast(pCenter)->m_WorldContext.m_fZ;
+    Vector3 vCenter;
+    vCenter.x = GObj_Cast(pCenter)->m_WorldContext.m_fX;
+    vCenter.y = GObj_Cast(pCenter)->m_WorldContext.m_fY;
+    vCenter.z = GObj_Cast(pCenter)->m_WorldContext.m_fZ;
     DWORD dwCenterWorld = WorldOf(pCenter);
 
     float fBonus = 1.0f;
@@ -765,14 +765,15 @@ BOOL CParty::ShareKillExp(CGObjChar* pKiller, CGObjChar* pNPC, DWORD dwDamage, W
             continue;
 
         CGObj* pObj = GObj_Cast(pMember);
-        float vMember[3];
-        vMember[0] = pObj->m_WorldContext.m_fX;
-        vMember[1] = pObj->m_WorldContext.m_fY;
-        vMember[2] = pObj->m_WorldContext.m_fZ;
+        Vector3 vMember;
+        vMember.x = pObj->m_WorldContext.m_fX;
+        vMember.y = pObj->m_WorldContext.m_fY;
+        vMember.z = pObj->m_WorldContext.m_fZ;
         WORD wRegion;
-        float vOffset[3];
-        Region_GetOffsetXZ(vOffset, vCenter, vMember, &wCenterRegion, pObj->GetRegionID(&wRegion));
-        float fSquare = vOffset[1] * vOffset[1] + vOffset[0] * vOffset[0] + vOffset[2] * vOffset[2];
+        Vector3 vOffset;
+        Region_GetOffsetXZ(&vOffset, &vCenter, &vMember, &wCenterRegion,
+                           pObj->GetRegionID(&wRegion));
+        float fSquare = vOffset.y * vOffset.y + vOffset.x * vOffset.x + vOffset.z * vOffset.z;
         if (sqrt((double)fSquare) <= 1000.0)
         {
             if ((int)pMember->GetLevel() > nMaxLevel)
@@ -857,20 +858,20 @@ void CParty::CollectJobMembersInRange(BYTE byJob, CGObjPC* pPC,
 
         CGObj* pObj = GObj_Cast(pMember);
         CGObj* pPCObj = GObj_Cast(pPC);
-        float vMember[3];
-        vMember[0] = pObj->m_WorldContext.m_fX;
-        vMember[1] = pObj->m_WorldContext.m_fY;
-        vMember[2] = pObj->m_WorldContext.m_fZ;
-        float vPC[3];
-        vPC[0] = pPCObj->m_WorldContext.m_fX;
-        vPC[1] = pPCObj->m_WorldContext.m_fY;
-        vPC[2] = pPCObj->m_WorldContext.m_fZ;
+        Vector3 vMember;
+        vMember.x = pObj->m_WorldContext.m_fX;
+        vMember.y = pObj->m_WorldContext.m_fY;
+        vMember.z = pObj->m_WorldContext.m_fZ;
+        Vector3 vPC;
+        vPC.x = pPCObj->m_WorldContext.m_fX;
+        vPC.y = pPCObj->m_WorldContext.m_fY;
+        vPC.z = pPCObj->m_WorldContext.m_fZ;
         WORD awRegion[2];
         const WORD* pMemberRegion = pObj->GetRegionID(&awRegion[0]);
         const WORD* pPCRegion = pPCObj->GetRegionID(&awRegion[1]);
-        float vOffset[3];
-        Region_GetOffsetXZ(vOffset, vPC, vMember, pPCRegion, pMemberRegion);
-        float fSquare = vOffset[1] * vOffset[1] + vOffset[0] * vOffset[0] + vOffset[2] * vOffset[2];
+        Vector3 vOffset;
+        Region_GetOffsetXZ(&vOffset, &vPC, &vMember, pPCRegion, pMemberRegion);
+        float fSquare = vOffset.y * vOffset.y + vOffset.x * vOffset.x + vOffset.z * vOffset.z;
         if (sqrt((double)fSquare) <= 1000.0 && pMember->GetJobState() == byJob)
             pvecMember->push_back(pMember);
     }

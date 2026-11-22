@@ -58,9 +58,9 @@ BOOL CGObjMoverByDest::Start(const GOBJ_MOVE_INFO* pInfo)
     WORD wRegionID;
     m_wStartRegionID = *m_pOwner->GetRegionID(&wRegionID);
     const GOBJ_PLACE& place = GObj_Place(m_pOwner);
-    m_vStart[0] = place.x;
-    m_vStart[1] = place.y;
-    m_vStart[2] = place.z;
+    m_vStart.x = place.x;
+    m_vStart.y = place.y;
+    m_vStart.z = place.z;
     Turn(0.0f);
     m_bMoving = 1;
     return TRUE;
@@ -69,15 +69,15 @@ BOOL CGObjMoverByDest::Start(const GOBJ_MOVE_INFO* pInfo)
 void CGObjMoverByDest::Stop(float fAngle)
 {
     const GOBJ_PLACE& place = GObj_Place(m_pOwner);
-    float vPos[3] = { place.x, place.y, place.z };
-    m_pMove->x = (int)vPos[0];
-    m_pMove->y = (int)vPos[1];
-    m_pMove->z = (int)vPos[2];
+    Vector3 vPos = { place.x, place.y, place.z };
+    m_pMove->x = (int)vPos.x;
+    m_pMove->y = (int)vPos.y;
+    m_pMove->z = (int)vPos.z;
     m_pOwner->SetDirection(fAngle);
     m_bMoving = 0;
 }
 
-BOOL CGObjMoverByDest::GetStep(float fElapsed, float* pStep)
+BOOL CGObjMoverByDest::GetStep(float fElapsed, Vector3* pStep)
 {
     if (m_bMoving != 1)
         return FALSE;
@@ -94,31 +94,31 @@ BOOL CGObjMoverByDest::GetStep(float fElapsed, float* pStep)
     // The offset from the owner to the destination; a longer step is cut to it.
     WORD wDestRegionID = m_pMove->wRegionID;
     const GOBJ_PLACE& place = GObj_Place(m_pOwner);
-    float vDest[3] = { (float)m_pMove->x, (float)m_pMove->y, (float)m_pMove->z };
-    float vPos[3] = { place.x, place.y, place.z };
+    Vector3 vDest = { (float)m_pMove->x, (float)m_pMove->y, (float)m_pMove->z };
+    Vector3 vPos = { place.x, place.y, place.z };
     WORD wRegionID;
-    float vOffset[3];
-    Region_GetOffsetXZ(vOffset, vPos, vDest, m_pOwner->GetRegionID(&wRegionID), &wDestRegionID);
-    float fSquare = pStep[1] * pStep[1] + pStep[0] * pStep[0] + pStep[2] * pStep[2];
+    Vector3 vOffset;
+    Region_GetOffsetXZ(&vOffset, &vPos, &vDest, m_pOwner->GetRegionID(&wRegionID), &wDestRegionID);
+    float fSquare = pStep->y * pStep->y + pStep->x * pStep->x + pStep->z * pStep->z;
     float fStep = (float)sqrt(fSquare);
-    fSquare = vOffset[0] * vOffset[0] + vOffset[1] * vOffset[1] + vOffset[2] * vOffset[2];
+    fSquare = vOffset.x * vOffset.x + vOffset.y * vOffset.y + vOffset.z * vOffset.z;
     float fDest = (float)sqrt(fSquare);
     if (fStep > fDest)
     {
-        pStep[0] = vOffset[0];
-        pStep[1] = vOffset[1];
-        pStep[2] = vOffset[2];
+        pStep->x = vOffset.x;
+        pStep->y = vOffset.y;
+        pStep->z = vOffset.z;
     }
     return TRUE;
 }
 
 void CGObjMoverByDest::Turn(float fElapsed)
 {
-    float vDest[3];
-    vDest[0] = (float)m_pMove->x;
-    vDest[1] = 0.0f;
-    vDest[2] = (float)m_pMove->z;
-    float fAngle = m_pOwner->GetAngleTo(vDest, m_pMove->wRegionID);
+    Vector3 vDest;
+    vDest.x = (float)m_pMove->x;
+    vDest.y = 0.0f;
+    vDest.z = (float)m_pMove->z;
+    float fAngle = m_pOwner->GetAngleTo(&vDest, m_pMove->wRegionID);
     m_pOwner->SetDirection(fAngle);
 }
 
@@ -127,12 +127,12 @@ BOOL CGObjMoverByDest::IsTurning()
     if (!m_bMoving)
         return FALSE;
     float fAngle = GetAngle();
-    float vDest[3];
-    vDest[0] = (float)m_pMove->x;
-    vDest[1] = 0.0f;
-    vDest[2] = (float)m_pMove->z;
+    Vector3 vDest;
+    vDest.x = (float)m_pMove->x;
+    vDest.y = 0.0f;
+    vDest.z = (float)m_pMove->z;
     // BUG(GS-394): the difference is not wrapped; facings across +-pi count as off.
-    float fDegree = (float)((fAngle - m_pOwner->GetAngleTo(vDest, m_pMove->wRegionID))
+    float fDegree = (float)((fAngle - m_pOwner->GetAngleTo(&vDest, m_pMove->wRegionID))
                             * 57.295780181884766);
     return (float)fabs(fDegree) > 5.0f;
 }
@@ -140,7 +140,7 @@ BOOL CGObjMoverByDest::IsTurning()
 // The direction is (cos, 0, sin) of the angle (CGObjMobile slot 230).
 float CGObjMoverByDest::GetAngle()
 {
-    return (float)atan2((double)m_pOwner->m_vDir[2], (double)m_pOwner->m_vDir[0]);
+    return (float)atan2((double)m_pOwner->m_vDir.z, (double)m_pOwner->m_vDir.x);
 }
 
 BOOL CGObjMoverByDest::HasArrived()
@@ -149,23 +149,23 @@ BOOL CGObjMoverByDest::HasArrived()
     const GOBJ_PLACE& place = GObj_Place(m_pOwner);
     WORD wRegionID;
 
-    float vDest[3] = { (float)m_pMove->x, (float)m_pMove->y, (float)m_pMove->z };
-    float vPos[3] = { place.x, place.y, place.z };
-    float vOffset[3];
-    Region_GetOffsetXZ(vOffset, vPos, vDest, m_pOwner->GetRegionID(&wRegionID), &wDestRegionID);
-    float fSquare = vOffset[1] * vOffset[1] + vOffset[0] * vOffset[0] + vOffset[2] * vOffset[2];
+    Vector3 vDest = { (float)m_pMove->x, (float)m_pMove->y, (float)m_pMove->z };
+    Vector3 vPos = { place.x, place.y, place.z };
+    Vector3 vOffset;
+    Region_GetOffsetXZ(&vOffset, &vPos, &vDest, m_pOwner->GetRegionID(&wRegionID), &wDestRegionID);
+    float fSquare = vOffset.y * vOffset.y + vOffset.x * vOffset.x + vOffset.z * vOffset.z;
     if ((float)sqrt(fSquare) <= 0.5f)
         return TRUE;
 
     // Past the destination: the ways to the destination and back to the start point apart.
-    float vDestXZ[3] = { (float)m_pMove->x, 0.0f, (float)m_pMove->z };
-    float vToDest[3];
-    Region_GetOffsetXZ(vToDest, vPos, vDestXZ, m_pOwner->GetRegionID(&wRegionID),
+    Vector3 vDestXZ = { (float)m_pMove->x, 0.0f, (float)m_pMove->z };
+    Vector3 vToDest;
+    Region_GetOffsetXZ(&vToDest, &vPos, &vDestXZ, m_pOwner->GetRegionID(&wRegionID),
                        &wDestRegionID);
-    float vPos2[3] = { place.x, place.y, place.z };
-    float vToStart[3];
-    Region_GetOffsetXZ(vToStart, vPos2, m_vStart, m_pOwner->GetRegionID(&wRegionID),
+    Vector3 vPos2 = { place.x, place.y, place.z };
+    Vector3 vToStart;
+    Region_GetOffsetXZ(&vToStart, &vPos2, &m_vStart, m_pOwner->GetRegionID(&wRegionID),
                        &m_wStartRegionID);
-    float fDot = vToStart[2] * vToDest[2] + vToStart[0] * vToDest[0];
+    float fDot = vToStart.z * vToDest.z + vToStart.x * vToDest.x;
     return fDot > 0.0f;
 }

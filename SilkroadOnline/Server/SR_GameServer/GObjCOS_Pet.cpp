@@ -423,21 +423,21 @@ WORD CGObjCOS_Pet::SelectPickReceiver(CGItem* pItem, STORAGE_UPDATE* pUpdate)
 
         const GOBJ_PLACE& receiverPlace = GObj_Place(pReceiver);
         const GOBJ_PLACE& petPlace = GObj_Place(this);
-        float afTo[3];
-        float afFrom[3];
-        afTo[0] = receiverPlace.x;
-        afTo[1] = receiverPlace.y;
-        afTo[2] = receiverPlace.z;
-        afFrom[0] = petPlace.x;
-        afFrom[1] = petPlace.y;
-        afFrom[2] = petPlace.z;
+        Vector3 vTo;
+        Vector3 vFrom;
+        vTo.x = receiverPlace.x;
+        vTo.y = receiverPlace.y;
+        vTo.z = receiverPlace.z;
+        vFrom.x = petPlace.x;
+        vFrom.y = petPlace.y;
+        vFrom.z = petPlace.z;
         WORD wReceiverRegion;
         WORD wPetRegion;
         const WORD* pReceiverRegion = pReceiver->GetRegionID(&wReceiverRegion);
         const WORD* pPetRegion = GetRegionID(&wPetRegion);
-        float afOffset[3];
-        Region_GetOffset(afOffset, afTo, afFrom, pPetRegion, pReceiverRegion);
-        if (Vec3_Length(afOffset) <= 1000.0)
+        Vector3 vOffset;
+        Region_GetOffset(&vOffset, &vTo, &vFrom, pPetRegion, pReceiverRegion);
+        if (Vec3_Length(&vOffset) <= 1000.0)
             break;
         pReceiver = NULL;
     }
@@ -532,16 +532,16 @@ void CGObjCOS_Pet::StorageOperation(DWORD dwArg1)
                     // The pet turns to the item: the angle from the picker to the item.
                     CGObjChar* pPicker = (CGObjChar*)update.m_pPC2;
                     const GOBJ_PLACE& pickerPlace = GObj_Place(pPicker);
-                    float afFrom[3];
-                    afFrom[0] = pickerPlace.x;
-                    afFrom[1] = pickerPlace.y;
-                    afFrom[2] = pickerPlace.z;
+                    Vector3 vFrom;
+                    vFrom.x = pickerPlace.x;
+                    vFrom.y = pickerPlace.y;
+                    vFrom.z = pickerPlace.z;
                     WORD wPickerRegion;
                     const WORD* pPickerRegion = pPicker->GetRegionID(&wPickerRegion);
-                    float afOffset[3];
-                    Region_GetOffset(afOffset, &itemPlace.x, afFrom, pPickerRegion,
+                    Vector3 vOffset;
+                    Region_GetOffset(&vOffset, &itemPlace.pos, &vFrom, pPickerRegion,
                                      &itemPlace.wRegionID);
-                    float fAngle = (float)(GameMath_Atan2(afOffset[2], afOffset[0])
+                    float fAngle = (float)(GameMath_Atan2(vOffset.z, vOffset.x)
                                            * 57.29578018188477);
                     BYTE byAngle = (BYTE)(int)(fAngle / 360.0 * 255.0);
                     CMsg* pTurn = GameMsg_Alloc(0x3036);

@@ -17,7 +17,7 @@ public:
     // vf02 (0x48C2B0): Refresh, then the owner faces the destination.
     virtual void Refresh();                                                 // 2
     // vf03 (0x48C4E0): the step, cut at the destination; at the destination the owner stops.
-    virtual BOOL GetStep(float fElapsed, float* pStep);                     // 3
+    virtual BOOL GetStep(float fElapsed, Vector3* pStep);                     // 3
     // vf04 (0x48C330): a destination in a region next to the owner; refused when it is at
     // most 5 from the current destination while the owner moves.
     virtual BOOL Start(const GOBJ_MOVE_INFO* pInfo);                        // 4
@@ -42,7 +42,7 @@ protected:
 public:
     WORD                m_wStartRegionID;   // +10 the region of the owner at Start
     WORD                m_w12;              // +12
-    float               m_vStart[3];        // +14 the position of the owner at Start
+    Vector3             m_vStart;           // +14 the position of the owner at Start
 };
 
 C_ASSERT(FIELD_OFFSET(CGObjMoverByDest, m_wStartRegionID) == 0x10);

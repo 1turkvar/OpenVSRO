@@ -105,9 +105,9 @@ CFlagWorldMatch::CFlagWorldMatch()
         m_aSpot[i].m_dw00 = 0;
         m_aSpot[i].m_dw04 = 0;
         m_aSpot[i].m_w08 = 0;
-        m_aSpot[i].m_afPos[0] = 0.0f;
-        m_aSpot[i].m_afPos[1] = 0.0f;
-        m_aSpot[i].m_afPos[2] = 0.0f;
+        m_aSpot[i].m_vPos.x = 0.0f;
+        m_aSpot[i].m_vPos.y = 0.0f;
+        m_aSpot[i].m_vPos.z = 0.0f;
         m_aState[i].m_dw00 = 1;
         m_aState[i].m_dw04 = 1;
         m_aState[i].m_dw08 = 0;
@@ -213,9 +213,9 @@ int CFlagWorldManager::MovePlayerToTeam(DWORD dwJID, DWORD* pdwWorldLayer, BYTE 
     CGObjPC* pPC = Game_FindPCByJID(dwJID);
     if (!pPC)
         return 2;
-    float afPos[3];
-    FlagWorld_GetTeamPosition(afPos, byTeam);
-    return GObj_Cast(pPC)->MoveTo(pdwWorldLayer, m_wRegionID, afPos[0], afPos[1], afPos[2], 2)
+    Vector3 vPos;
+    FlagWorld_GetTeamPosition(&vPos, byTeam);
+    return GObj_Cast(pPC)->MoveTo(pdwWorldLayer, m_wRegionID, vPos.x, vPos.y, vPos.z, 2)
            == 0;
 }
 
@@ -337,27 +337,27 @@ BOOL CFlagWorldManager::SendShardResult74B0(DWORD dwValue)
 }
 
 // sub_645740
-float* FlagWorld_GetTeamPosition(float* pfPos, BYTE byTeam)
+Vector3* FlagWorld_GetTeamPosition(Vector3* pPos, BYTE byTeam)
 {
     if (byTeam == 0)
     {
-        pfPos[0] = 2104.0f;
-        pfPos[1] = 0.0f;
-        pfPos[2] = -8.0f;
+        pPos->x = 2104.0f;
+        pPos->y = 0.0f;
+        pPos->z = -8.0f;
     }
     else if (byTeam == 1)
     {
-        pfPos[0] = -183.0f;
-        pfPos[1] = 0.0f;
-        pfPos[2] = 5.0f;
+        pPos->x = -183.0f;
+        pPos->y = 0.0f;
+        pPos->z = 5.0f;
     }
     else
     {
-        pfPos[0] = 0.0f;
-        pfPos[1] = 0.0f;
-        pfPos[2] = 0.0f;
+        pPos->x = 0.0f;
+        pPos->y = 0.0f;
+        pPos->z = 0.0f;
     }
-    return pfPos;
+    return pPos;
 }
 
 // ---------------------------------------------------------------------------------------------

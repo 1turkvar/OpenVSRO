@@ -497,7 +497,7 @@ int CGObjMob::REH_OnTrapped(DWORD dwArg1, DWORD dwArg2, DWORD dwArg3)
     WORD* pwAngle = (WORD*)dwArg3;
     if (pwAngle)
     {
-        float fAngle = GameMath_Atan2(m_vDir[2], m_vDir[0]);
+        float fAngle = GameMath_Atan2(m_vDir.z, m_vDir.x);
         *pwAngle = (WORD)(int)(fAngle * 57.295780181884766);
     }
     CMsg* pMsg = GameMsg_Alloc(0x330F);

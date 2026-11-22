@@ -145,10 +145,10 @@ int AI::CSquad::TakePlace(CTactics* pTactics)
     GOBJ_PLACE targetPlace = GObj_Place(pTarget);
     if (!Region_IsNear(&ownerPlace.wRegionID, &targetPlace.wRegionID))
         return -1;
-    float afOffset[3];
-    Region_GetOffsetXZ(afOffset, &ownerPlace.x, &targetPlace.x, &ownerPlace.wRegionID,
+    Vector3 vOffset;
+    Region_GetOffsetXZ(&vOffset, &ownerPlace.pos, &targetPlace.pos, &ownerPlace.wRegionID,
                        &targetPlace.wRegionID);
-    int nSlot = AI_GetDirectionSlot(afOffset);
+    int nSlot = AI_GetDirectionSlot(&vOffset);
     // A full squad hands out the slot without taking the place.
     if (m_nPlaceCount < 8)
     {
@@ -193,17 +193,17 @@ BYTE AI::CSquadManager::ReleaseSquad(CSquad** ppSquad)
 // ---------------------------------------------------------------------------------------------
 // The place helpers
 
-int AI_GetDirectionSlot(const float* pvOffset)
+int AI_GetDirectionSlot(const Vector3* pvOffset)
 {
-    float afReversed[3];
-    afReversed[0] = (float)(pvOffset[0] * -1.0);
-    afReversed[2] = (float)(-1.0 * pvOffset[2]);
-    afReversed[1] = 0.0f;
-    float afAxis[3];
-    afAxis[0] = 1.0f;
-    afAxis[1] = 0.0f;
-    afAxis[2] = 0.0f;
-    float fDegree = (float)(Vec3_Angle(afAxis, afReversed) * 57.295780181884766);
+    Vector3 vReversed;
+    vReversed.x = (float)(pvOffset->x * -1.0);
+    vReversed.z = (float)(-1.0 * pvOffset->z);
+    vReversed.y = 0.0f;
+    Vector3 vAxis;
+    vAxis.x = 1.0f;
+    vAxis.y = 0.0f;
+    vAxis.z = 0.0f;
+    float fDegree = (float)(Vec3_Angle(&vAxis, &vReversed) * 57.295780181884766);
     // BUG(GS-1050): the 0 .. 180 degrees are divided by 180, not by the 22.5 / 45 of a slot:
     // the slot is 0 (1 only at exactly 180 degrees).
     int nSlot = (int)(fDegree / 180.0);
@@ -223,19 +223,19 @@ char AI_GetSquadPlace(int nSlot, AI::CTactics* pTactics, GOBJ_PLACE* pPlace, CGO
     }
     float fRadius = (float)(pTactics->Slot25() * 0.800000011920929);
     *pPlace = GObj_Place(pTarget);
-    const float* pvDir = GetSingleton_CGameAI()->m_pSquadManager->m_avPlaceDir[nSlot];
-    float afStep[3];
-    afStep[0] = pvDir[0] * fRadius;
-    afStep[1] = pvDir[1] * fRadius;
-    afStep[2] = fRadius * pvDir[2];
-    const float* pvTarget = &GObj_Place(pTarget).x;
-    float fX = pvTarget[0] + afStep[0];
-    float fY = pvTarget[1] + afStep[1];
-    float fZ = pvTarget[2] + afStep[2];
+    const Vector3* pvDir = &GetSingleton_CGameAI()->m_pSquadManager->m_avPlaceDir[nSlot];
+    Vector3 vStep;
+    vStep.x = pvDir->x * fRadius;
+    vStep.y = pvDir->y * fRadius;
+    vStep.z = fRadius * pvDir->z;
+    const Vector3* pvTarget = &GObj_Place(pTarget).pos;
+    float fX = pvTarget->x + vStep.x;
+    float fY = pvTarget->y + vStep.y;
+    float fZ = pvTarget->z + vStep.z;
     pPlace->x = fX;
     pPlace->y = fY;
     pPlace->z = fZ;
-    Region_Normalize(&pPlace->x, &pPlace->wRegionID);
+    Region_Normalize(&pPlace->pos, &pPlace->wRegionID);
 
     // Towards the target in steps of 0.7 until the place is within the radius and valid (50
     // steps at most; then the place is used as it is).
@@ -244,27 +244,27 @@ char AI_GetSquadPlace(int nSlot, AI::CTactics* pTactics, GOBJ_PLACE* pPlace, CGO
     for (;;)
     {
         BOOL bValid = g_pRegionManager->ResolveCell(pPlace, 0);
-        float afOffset[3];
-        Region_GetOffset(afOffset, pvTarget, &pPlace->x, &pPlace->wRegionID, pTargetRegion);
-        float fSquare = afOffset[1] * afOffset[1] + afOffset[0] * afOffset[0]
-                      + afOffset[2] * afOffset[2];
+        Vector3 vOffset;
+        Region_GetOffset(&vOffset, pvTarget, &pPlace->pos, &pPlace->wRegionID, pTargetRegion);
+        float fSquare = vOffset.y * vOffset.y + vOffset.x * vOffset.x
+                      + vOffset.z * vOffset.z;
         if (!(sqrt((double)fSquare) > (double)fRadius) && bValid)
             break;
-        Vec3_Normalize(afOffset);
-        float fStepX = (float)(afOffset[0] * 0.699999988079071);
-        float fStepY = (float)(afOffset[1] * 0.699999988079071);
-        float fStepZ = (float)(0.699999988079071 * afOffset[2]);
+        Vec3_Normalize(&vOffset);
+        float fStepX = (float)(vOffset.x * 0.699999988079071);
+        float fStepY = (float)(vOffset.y * 0.699999988079071);
+        float fStepZ = (float)(0.699999988079071 * vOffset.z);
         pPlace->x = fStepX + pPlace->x;
         pPlace->y = pPlace->y + fStepY;
         pPlace->z = pPlace->z + fStepZ;
-        Region_Normalize(&pPlace->x, &pPlace->wRegionID);
+        Region_Normalize(&pPlace->pos, &pPlace->wRegionID);
         if (++dwTry >= 50)
             return 1;
     }
 
     // The place snaps to whole units, one unit towards the target where it had a fraction.
-    float afLast[3];
-    Region_GetOffset(afLast, pvTarget, &pPlace->x, &pPlace->wRegionID, pTargetRegion);
+    Vector3 vLast;
+    Region_GetOffset(&vLast, pvTarget, &pPlace->pos, &pPlace->wRegionID, pTargetRegion);
     float fFloorZ = (float)floor((double)pPlace->z);
     float fFracZ = pPlace->z - fFloorZ;
     float fFloorX = (float)floor((double)pPlace->x);
@@ -273,13 +273,13 @@ char AI_GetSquadPlace(int nSlot, AI::CTactics* pTactics, GOBJ_PLACE* pPlace, CGO
     const float fEpsilon = 0.0099999998f;
     float fAdjustX;
     if (fEpsilon < fFracX)
-        fAdjustX = (fEpsilon < afLast[0]) ? 1.0f : -1.0f;
+        fAdjustX = (fEpsilon < vLast.x) ? 1.0f : -1.0f;
     else
         fAdjustX = 0.0f;
     float fAdjustZ;
     float fAbsFracZ = (float)fabs(fFracZ);
     if (fAbsFracZ > fEpsilon)
-        fAdjustZ = (fEpsilon < afLast[2]) ? 1.0f : -1.0f;
+        fAdjustZ = (fEpsilon < vLast.z) ? 1.0f : -1.0f;
     else
         fAdjustZ = 0.0f;
     pPlace->x = fFloorX + fAdjustX;

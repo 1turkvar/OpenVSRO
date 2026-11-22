@@ -11,7 +11,8 @@
 #include "BSLib/thread/ServiceObject.h"
 #include "ServerCommon/GameWorldCommon.h"
 #include <hash_set>
-#include "EngineCommon/EngineMath.h"             // GOBJ_PLACE
+#include "EngineCommon/EngineMath.h"             // Vector3, ObjAngle
+#include "NavMesh_new/RegionID.h"                // NavPlace (GOBJ_PLACE)
 #include "SR_GameServer/GameSingleton.h"
 #include "SR_GameServer/GameWorldContextEX.h"
 
@@ -70,7 +71,7 @@ BOOL GamePoint_IsValid(const GAME_POINT* pPoint);
 // target of the point: kind 0 the return point of the object (GObjChar_GetReturnPointB, its
 // result not tested), 1 the point record (+4, AJPointRecord_Get48), 2 the point itself. For the
 // kinds 0 and 1 pwWorld gets the world and the instance 1; any other kind asserts (0).
-BOOL GamePoint_GetTarget(float* pPos, WORD* pwRegionID, const GAME_POINT* pPoint,
+BOOL GamePoint_GetTarget(Vector3* pPos, WORD* pwRegionID, const GAME_POINT* pPoint,
                          WORD* pwWorld, CGObj* pObj);
 
 // The callback of a spawn condition (+0x18): the name of the description and the object.
@@ -147,7 +148,7 @@ struct GOBJ_SPAWN_INFO
     BOOL Check(CGObj* pObj) const;
     // sub_486A40 (index in eax, description in ebx): the target of the point nIndex for the
     // object (GamePoint_GetTarget); FALSE when unset (asserted), out of range or refused.
-    BOOL GetTarget(int nIndex, CGObj* pObj, WORD* pwWorld, WORD* pwRegionID, float* pPos) const;
+    BOOL GetTarget(int nIndex, CGObj* pObj, WORD* pwWorld, WORD* pwRegionID, Vector3* pPos) const;
 
     std::string                 strName;    // +00
     std::vector<GAME_POINT>     vecPoint;   // +1C (sub_41B9F0: push_back)
@@ -278,8 +279,13 @@ struct GOBJ_POSITION
     WORD    wRegionID;      // +2
 };
 
-// GOBJ_PLACE (the place of an object, +0x7C) is in EngineCommon/EngineMath.h: the navigation
-// data (NavMesh_new) uses it too.
+// The place of an object (+0x7C, 0x18 bytes; sub_4115D0 copies it): the navigation place of
+// NavMesh_new (cell, mesh object, region, position), under the server's name.
+struct GOBJ_PLACE : public NavPlace
+{
+};
+
+C_ASSERT(sizeof(GOBJ_PLACE) == 0x18);
 
 // ---------------------------------------------------------------------------------------------
 // The links of event handlers to their handler tables (0xC bytes, a std::multimap keyed by the
@@ -737,7 +743,7 @@ public:
     // sub_485C10 (buffer in eax): the region of the place.
     WORD* GetRegionID(WORD* pwRegionID);
     // sub_485C20 (position in esi): the angle of the direction to the position in the region.
-    float GetAngleTo(const float* pPos, WORD wRegionID);
+    float GetAngleTo(const Vector3* pPos, WORD wRegionID);
     // sub_484D60 (message in eax, object in esi; CGObjChar slots 316 / 361): the position
     // (sub_487C80), then the game ID.
     void WritePositionAndID(CMsg* pMsg);
@@ -766,7 +772,7 @@ public:
     float               m_f18;              // +018
     float               m_f1C;              // +01C
     float               m_f20;              // +020
-    float               m_vDir[3];          // +024 slot 230: cos, 0, sin
+    Vector3             m_vDir;             // +024 slot 230: cos, 0, sin
     BYTE*               m_pLifeState;       // +030 written by slot 124
     CInstanceObj*       m_pRecord;          // +034 the instance record (+0x18 the reference)
     DWORD               m_dw38;             // +038 1 after slot 0
@@ -886,12 +892,10 @@ BOOL TypeID_Is3_3_12_1to3(const WORD* pwTypeID);
 struct GOBJ_POS_ANGLE
 {
     // sub_488050 (__fastcall: this, position; angle pushed)
-    GOBJ_POS_ANGLE(const float* pPos, float fAngle);
+    GOBJ_POS_ANGLE(const Vector3* pPos, float fAngle);
 
-    float   x;              // +00
-    float   y;              // +04
-    float   z;              // +08
-    WORD    wAngle;         // +0C
+    Vector3     pos;        // +00
+    ObjAngle    wAngle;     // +0C
 };
 #pragma pack(pop)
 

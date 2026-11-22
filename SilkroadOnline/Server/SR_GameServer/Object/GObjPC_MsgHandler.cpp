@@ -2994,10 +2994,10 @@ void GObjPC_OnCOSStoreReq(CGObjPC* pPC, CMsg* pMsg)
     CGObjCOS* pCOS = pData->m_pCOS;
     GOBJ_PLACE& cosPlace = GObj_Place(pCOS);
     GOBJ_PLACE& pcPlace = GObj_Place(pPC);
-    float afOffset[3];
-    Region_GetOffsetXZ(afOffset, &cosPlace.x, &pcPlace.x, &cosPlace.wRegionID,
+    Vector3 vOffset;
+    Region_GetOffsetXZ(&vOffset, &cosPlace.pos, &pcPlace.pos, &cosPlace.wRegionID,
                        &pcPlace.wRegionID);
-    if (Vec3_Length(afOffset) >= 100.0)
+    if (Vec3_Length(&vOffset) >= 100.0)
     {
         GObjPC_SendError(pPC, MSG_COS_STORE_ACK, 4);
         return;
@@ -3676,10 +3676,10 @@ void GObjPC_OnTeleportRelayReq(CGObjPC* pPC, CMsg* pMsg)
                         }
                         if (!pLink->pTargetTeleport)
                             BSAssertFail();
-                        float vPos[3];
+                        Vector3 vPos;
                         DWORD dwRegion;
                         DWORD dwWorld = 0;
-                        GObjPC_GetTeleportPoint(pLink->pTargetTeleport, (WORD*)&dwRegion, vPos,
+                        GObjPC_GetTeleportPoint(pLink->pTargetTeleport, (WORD*)&dwRegion, &vPos,
                                                 (WORD*)&dwWorld);
                         WORD wWorldID = (WORD)dwWorld;
                         // The siege test of the target world; its result is not used.
@@ -3737,9 +3737,9 @@ void GObjPC_OnTeleportRelayReq(CGObjPC* pPC, CMsg* pMsg)
                         *pMsg >> byPoint;
                         DWORD dwSpawnKey = MAKELONG(1, 1);
                         DWORD dwRegion;
-                        float vPos[3];
+                        Vector3 vPos;
                         if (!pNPC->m_SpawnInfo.GetTarget(byPoint, pPC, (WORD*)&dwSpawnKey,
-                                                        (WORD*)&dwRegion, vPos))
+                                                        (WORD*)&dwRegion, &vPos))
                         {
                             wResult = TELEPORT_ERROR_INVALID;
                             break;
@@ -3757,13 +3757,13 @@ void GObjPC_OnTeleportRelayReq(CGObjPC* pPC, CMsg* pMsg)
                             wResult = TELEPORT_ERROR_INVALID;
                             break;
                         }
-                        float vPos[3];
+                        Vector3 vPos;
                         DWORD dwWorld = 0;
                         DWORD dwRegion = 0;
                         BOOL bFound = (byPoint == 2)
-                            ? GObjChar_GetReturnPointA(pPC, (WORD*)&dwRegion, vPos,
+                            ? GObjChar_GetReturnPointA(pPC, (WORD*)&dwRegion, &vPos,
                                                        (WORD*)&dwWorld)
-                            : GObjChar_GetReturnPointB(pPC, (WORD*)&dwRegion, vPos,
+                            : GObjChar_GetReturnPointB(pPC, (WORD*)&dwRegion, &vPos,
                                                        (WORD*)&dwWorld);
                         if (!bFound)
                         {
@@ -4388,21 +4388,21 @@ void GObjPC_OnTradeReq(CGObjPC* pPC, CMsg* pMsg)
         GObjPC_OnTradeCancelReq(pPC, &msgCancel);
     }
 
-    float vTo[3];
-    vTo[0] = GObjChar_GetPlacePos(pPC)[0];
-    vTo[1] = GObjChar_GetPlacePos(pPC)[1];
-    vTo[2] = GObjChar_GetPlacePos(pPC)[2];
-    float vFrom[3];
-    vFrom[0] = GObjChar_GetPlacePos(pTarget)[0];
-    vFrom[1] = GObjChar_GetPlacePos(pTarget)[1];
-    vFrom[2] = GObjChar_GetPlacePos(pTarget)[2];
+    Vector3 vTo;
+    vTo.x = GObjChar_GetPlacePos(pPC)->x;
+    vTo.y = GObjChar_GetPlacePos(pPC)->y;
+    vTo.z = GObjChar_GetPlacePos(pPC)->z;
+    Vector3 vFrom;
+    vFrom.x = GObjChar_GetPlacePos(pTarget)->x;
+    vFrom.y = GObjChar_GetPlacePos(pTarget)->y;
+    vFrom.z = GObjChar_GetPlacePos(pTarget)->z;
     WORD wRegion;
     WORD wTargetRegion;
     const WORD* pRegion = pPC->GetRegionID(&wRegion);
     const WORD* pTargetRegion = pTarget->GetRegionID(&wTargetRegion);
-    float vOffset[3];
-    Region_GetOffset(vOffset, vTo, vFrom, pTargetRegion, pRegion);
-    if (!(Vec3_Length(vOffset) < TRADE_MAX_DISTANCE))
+    Vector3 vOffset;
+    Region_GetOffset(&vOffset, &vTo, &vFrom, pTargetRegion, pRegion);
+    if (!(Vec3_Length(&vOffset) < TRADE_MAX_DISTANCE))
     {
         SendRefused(pPC, pMsg, MSG_TRADE_REQUEST_ACK, 4);
         return;
@@ -4692,22 +4692,22 @@ void GObjPC_OnFMarketEnterReq(CGObjPC* pPC, CMsg* pMsg)
         wResult = GObjChar_FindTarget(dwTargetID, pPC, &pTarget, TARGET_FILTER_FMARKET);
         if (wResult == 1)
         {
-            float vTo[3];
-            vTo[0] = GObjChar_GetPlacePos(pTarget)[0];
-            vTo[1] = GObjChar_GetPlacePos(pTarget)[1];
-            vTo[2] = GObjChar_GetPlacePos(pTarget)[2];
-            float vFrom[3];
-            vFrom[0] = GObjChar_GetPlacePos(pPC)[0];
-            vFrom[1] = GObjChar_GetPlacePos(pPC)[1];
-            vFrom[2] = GObjChar_GetPlacePos(pPC)[2];
+            Vector3 vTo;
+            vTo.x = GObjChar_GetPlacePos(pTarget)->x;
+            vTo.y = GObjChar_GetPlacePos(pTarget)->y;
+            vTo.z = GObjChar_GetPlacePos(pTarget)->z;
+            Vector3 vFrom;
+            vFrom.x = GObjChar_GetPlacePos(pPC)->x;
+            vFrom.y = GObjChar_GetPlacePos(pPC)->y;
+            vFrom.z = GObjChar_GetPlacePos(pPC)->z;
             WORD wTargetRegion;
             WORD wRegion;
             const WORD* pTargetRegion = pTarget->GetRegionID(&wTargetRegion);
             const WORD* pRegion = pPC->GetRegionID(&wRegion);
-            float vOffset[3];
-            Region_GetOffset(vOffset, vTo, vFrom, pRegion, pTargetRegion);
+            Vector3 vOffset;
+            Region_GetOffset(&vOffset, &vTo, &vFrom, pRegion, pTargetRegion);
             CGObjPC* pOwner = (CGObjPC*)pTarget;
-            if (Vec3_Length(vOffset) > FMARKET_MAX_DISTANCE)
+            if (Vec3_Length(&vOffset) > FMARKET_MAX_DISTANCE)
             {
                 wResult = 4;
             }
@@ -5854,7 +5854,7 @@ void GObjPC_OnFortressTeleportReq(CGObjPC* pPC, CMsg* pMsg)
     DWORD dwID = pMsg->ReadForwardOnly<DWORD>();
     WORD wWorld = 0;
     WORD wRegion = 0;
-    float afPos[3];
+    Vector3 vPos;
     const BYTE* pStruct;
     if (!AssertedSiegeMgr()->Sub635370(dwID, &wResult, pPC))
         goto refused;
@@ -5896,11 +5896,11 @@ void GObjPC_OnFortressTeleportReq(CGObjPC* pPC, CMsg* pMsg)
     {
         DWORD dwRegion = 0;
         WORD wPointWorld = 0;
-        AJPointRecord_Get48((const AJ_POINT_RECORD*)pStruct, afPos, &wRegion, &wPointWorld);
+        AJPointRecord_Get48((const AJ_POINT_RECORD*)pStruct, &vPos, &wRegion, &wPointWorld);
         dwRegion = wRegion;
         wWorld = wPointWorld;
         DWORD dwWorldRegion = MAKELONG(wWorld, 1);
-        pPC->MoveTo(&dwWorldRegion, (WORD)dwRegion, afPos[0], afPos[1], afPos[2], 2);
+        pPC->MoveTo(&dwWorldRegion, (WORD)dwRegion, vPos.x, vPos.y, vPos.z, 2);
     }
     return;
 
@@ -6516,9 +6516,9 @@ void GObjPC_OnReturnToSavedPlaceReq(CGObjPC* pPC, CMsg* pMsg)
         return;
     }
     WORD wRegion;
-    float afPos[3];
+    Vector3 vPos;
     WORD wWorld;
-    GObjPC_GetSavedPlace(pPC, &wRegion, afPos, &wWorld);
+    GObjPC_GetSavedPlace(pPC, &wRegion, &vPos, &wWorld);
     CGameWorld* pWorld = GetSingleton_CGameWorldMgr()->FindWorld(wWorld);
     if (!GetSingleton_CGameWorldMgr()->CanReturnTo(wWorld) || !pWorld)
     {
@@ -6534,7 +6534,7 @@ void GObjPC_OnReturnToSavedPlaceReq(CGObjPC* pPC, CMsg* pMsg)
         return;
     }
     DWORD dwWorldKey = GameWorld_MakeKey(wWorld, 1);
-    if (!pPC->MoveTo(&dwWorldKey, wRegion, afPos[0], afPos[1], afPos[2], 2))
+    if (!pPC->MoveTo(&dwWorldKey, wRegion, vPos.x, vPos.y, vPos.z, 2))
     {
         SendRefused(pPC, pMsg, MSG_RETURN_SAVED_ACK, CALL_ERROR_FAILED);
         return;

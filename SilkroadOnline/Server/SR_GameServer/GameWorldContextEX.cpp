@@ -191,9 +191,9 @@ void CGObj::SetDirection(float fAngle)
 {
     float fCos = (float)cos((double)fAngle);
     float fSin = (float)sin((double)fAngle);
-    m_vDir[0] = fCos;
-    m_vDir[1] = 0.0f;
-    m_vDir[2] = fSin;
+    m_vDir.x = fCos;
+    m_vDir.y = 0.0f;
+    m_vDir.z = fSin;
 }
 
 // CGObj::vf234 (0x482490): the price of the reference object.

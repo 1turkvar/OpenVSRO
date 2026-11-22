@@ -62,7 +62,7 @@ public:
     void OnMemberLevel(DWORD dwCharID, DWORD dwLevel);
     // sub_5C35E0 (guild in eax, position in ebx; world region pointer, region pushed; the GM
     // recall): slot 222 (MoveTo, mode 2) of every member online by name. The caller ignores al.
-    void Recall(const float* pPos, DWORD* pdwWorldRegion, WORD wRegionID);
+    void Recall(const Vector3* pPos, DWORD* pdwWorldRegion, WORD wRegionID);
     // sub_5C3770 (player in eax, guild in edi; CGObjPC::vf391, sub_5C8BF0, sub_5C8D40): the
     // member of the player's CharID gets the player (+0x10) and the player the guild
     // (GObjPC_SetGuild). Nothing for no player or no member. eax: the last call's leftover.

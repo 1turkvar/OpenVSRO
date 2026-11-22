@@ -10,7 +10,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include "BSLib/BSDebug.h"
-#include "SR_GameServer/GameAI.h"                 // Vec3_Angle
+#include "SR_GameServer/GameAI.h"
 #include "SR_GameServer/InstanceCOS.h"
 #include "ServerCommon/InstanceRecords.h"
 #include "ServerCommon/ShardDB.h"
@@ -36,22 +36,22 @@
 // uses: the maps are reached by their offsets until the class is ported.
 
 // The X / Z offset between two characters (sub_430AD0 with the regions of sub_485C10).
-static void ObjRelation_GetOffset(float* pOut, CGObjChar* pFrom, CGObjChar* pTo)
+static void ObjRelation_GetOffset(Vector3* pOut, CGObjChar* pFrom, CGObjChar* pTo)
 {
-    float afTo[3];
-    float afFrom[3];
-    const float* pToPos = GObjChar_GetPlacePos(pTo);
-    const float* pFromPos = GObjChar_GetPlacePos(pFrom);
-    afTo[0] = pToPos[0];
-    afTo[1] = pToPos[1];
-    afTo[2] = pToPos[2];
-    afFrom[0] = pFromPos[0];
-    afFrom[1] = pFromPos[1];
-    afFrom[2] = pFromPos[2];
+    Vector3 vTo;
+    Vector3 vFrom;
+    const Vector3* pToPos = GObjChar_GetPlacePos(pTo);
+    const Vector3* pFromPos = GObjChar_GetPlacePos(pFrom);
+    vTo.x = pToPos->x;
+    vTo.y = pToPos->y;
+    vTo.z = pToPos->z;
+    vFrom.x = pFromPos->x;
+    vFrom.y = pFromPos->y;
+    vFrom.z = pFromPos->z;
     WORD awRegion[2];
     const WORD* pToRegion = GObjChar_GetRegionID(pTo, &awRegion[0]);
     const WORD* pFromRegion = GObjChar_GetRegionID(pFrom, &awRegion[1]);
-    Region_GetOffsetXZ(pOut, afFrom, afTo, pFromRegion, pToRegion);
+    Region_GetOffsetXZ(pOut, &vFrom, &vTo, pFromRegion, pToRegion);
 }
 
 namespace
@@ -298,16 +298,16 @@ BOOL PCData_ApplyItemEntry(PCData* pData, CGItem* pItem)
 }
 
 // sub_4328C0: a zero (or negative) length gives the scale 0, so the vector becomes 0 / 0 / 0.
-void Vec3_Normalize(float* pVec)
+void Vec3_Normalize(Vector3* pVec)
 {
-    float fSquare = pVec[1] * pVec[1] + pVec[0] * pVec[0] + pVec[2] * pVec[2];
+    float fSquare = pVec->y * pVec->y + pVec->x * pVec->x + pVec->z * pVec->z;
     float fLength = (float)sqrt(fSquare);
     float fScale = 0.0f;
     if (fLength > 0.0f)
         fScale = 1.0f / fLength;
-    pVec[0] = pVec[0] * fScale;
-    pVec[1] = fScale * pVec[1];
-    pVec[2] = fScale * pVec[2];
+    pVec->x = pVec->x * fScale;
+    pVec->y = fScale * pVec->y;
+    pVec->z = fScale * pVec->z;
 }
 
 int Region_GetNeighborIndex(int nDX, int nDZ)
@@ -333,59 +333,59 @@ int Region_GetNeighborIndex(int nDX, int nDZ)
     return 8;
 }
 
-void Region_GetOffsetXZ(float* pOut, const float* pFrom, const float* pTo,
+void Region_GetOffsetXZ(Vector3* pOut, const Vector3* pFrom, const Vector3* pTo,
                         const WORD* pFromRegion, const WORD* pToRegion)
 {
     WORD wFrom = *pFromRegion;
     WORD wTo = *pToRegion;
     if ((wFrom >> 15) != (wTo >> 15))
     {
-        pOut[0] = REGION_FAR_DISTANCE;
-        pOut[1] = REGION_FAR_DISTANCE;
-        pOut[2] = REGION_FAR_DISTANCE;
+        pOut->x = REGION_FAR_DISTANCE;
+        pOut->y = REGION_FAR_DISTANCE;
+        pOut->z = REGION_FAR_DISTANCE;
         return;
     }
     if (Region_IsDungeon(wFrom))
     {
-        pOut[0] = pTo[0] - pFrom[0];
-        pOut[1] = 0.0f;
-        pOut[2] = pTo[2] - pFrom[2];
+        pOut->x = pTo->x - pFrom->x;
+        pOut->y = 0.0f;
+        pOut->z = pTo->z - pFrom->z;
         return;
     }
     int nDZ = Region_Z(wTo) - Region_Z(wFrom);
     int nDX = Region_X(wTo) - Region_X(wFrom);
-    pOut[0] = (float)((double)nDX * REGION_SIZE + pTo[0] - pFrom[0]);
-    pOut[1] = 0.0f;
-    pOut[2] = (float)(REGION_SIZE * nDZ + pTo[2] - pFrom[2]);
+    pOut->x = (float)((double)nDX * REGION_SIZE + pTo->x - pFrom->x);
+    pOut->y = 0.0f;
+    pOut->z = (float)(REGION_SIZE * nDZ + pTo->z - pFrom->z);
 }
 
-void Region_GetOffset(float* pOut, const float* pTo, const float* pFrom,
+void Region_GetOffset(Vector3* pOut, const Vector3* pTo, const Vector3* pFrom,
                       const WORD* pFromRegion, const WORD* pToRegion)
 {
     WORD wFrom = *pFromRegion;
     WORD wTo = *pToRegion;
     if ((wFrom >> 15) != (wTo >> 15))
     {
-        pOut[0] = REGION_FAR_DISTANCE;
-        pOut[1] = REGION_FAR_DISTANCE;
-        pOut[2] = REGION_FAR_DISTANCE;
+        pOut->x = REGION_FAR_DISTANCE;
+        pOut->y = REGION_FAR_DISTANCE;
+        pOut->z = REGION_FAR_DISTANCE;
         return;
     }
     if (Region_IsDungeon(wFrom))
     {
-        pOut[0] = pTo[0] - pFrom[0];
-        pOut[1] = pTo[1] - pFrom[1];
-        pOut[2] = pTo[2] - pFrom[2];
+        pOut->x = pTo->x - pFrom->x;
+        pOut->y = pTo->y - pFrom->y;
+        pOut->z = pTo->z - pFrom->z;
         return;
     }
     int nDZ = Region_Z(wTo) - Region_Z(wFrom);
     int nDX = Region_X(wTo) - Region_X(wFrom);
-    pOut[0] = (float)((double)nDX * REGION_SIZE + pTo[0] - pFrom[0]);
-    pOut[1] = pTo[1] - pFrom[1];
-    pOut[2] = (float)(REGION_SIZE * nDZ + pTo[2] - pFrom[2]);
+    pOut->x = (float)((double)nDX * REGION_SIZE + pTo->x - pFrom->x);
+    pOut->y = pTo->y - pFrom->y;
+    pOut->z = (float)(REGION_SIZE * nDZ + pTo->z - pFrom->z);
 }
 
-void Region_GetOffsetChecked(float* pOut, const float* pTo, const float* pFrom,
+void Region_GetOffsetChecked(Vector3* pOut, const Vector3* pTo, const Vector3* pFrom,
                              const WORD* pFromRegion, const WORD* pToRegion)
 {
     WORD wFrom = *pFromRegion;
@@ -397,16 +397,16 @@ void Region_GetOffsetChecked(float* pOut, const float* pTo, const float* pFrom,
     }
     if (Region_IsDungeon(wFrom))
     {
-        pOut[0] = pTo[0] - pFrom[0];
-        pOut[1] = pTo[1] - pFrom[1];
-        pOut[2] = pTo[2] - pFrom[2];
+        pOut->x = pTo->x - pFrom->x;
+        pOut->y = pTo->y - pFrom->y;
+        pOut->z = pTo->z - pFrom->z;
         return;
     }
     int nDZ = Region_Z(wTo) - Region_Z(wFrom);
     int nDX = Region_X(wTo) - Region_X(wFrom);
-    pOut[0] = (float)((double)nDX * REGION_SIZE + pTo[0] - pFrom[0]);
-    pOut[1] = pTo[1] - pFrom[1];
-    pOut[2] = (float)(REGION_SIZE * nDZ + pTo[2] - pFrom[2]);
+    pOut->x = (float)((double)nDX * REGION_SIZE + pTo->x - pFrom->x);
+    pOut->y = pTo->y - pFrom->y;
+    pOut->z = (float)(REGION_SIZE * nDZ + pTo->z - pFrom->z);
 }
 
 void Region_GetIndexOffset(const WORD* pFromRegion, const WORD* pToRegion, float* pOut)
@@ -438,30 +438,30 @@ BOOL Region_IsNear(const WORD* pRegion1, const WORD* pRegion2)
     return TRUE;
 }
 
-void Region_Normalize(float* pPos, WORD* pRegion)
+void Region_Normalize(Vector3* pPos, WORD* pRegion)
 {
     if (*pRegion & 0x8000)
         return;
     BYTE* pIndex = (BYTE*)pRegion;
-    while (pPos[0] < 0.0f)
+    while (pPos->x < 0.0f)
     {
         --pIndex[0];
-        pPos[0] = (float)(pPos[0] + REGION_SIZE);
+        pPos->x = (float)(pPos->x + REGION_SIZE);
     }
-    while (pPos[2] < 0.0f)
+    while (pPos->z < 0.0f)
     {
         --pIndex[1];
-        pPos[2] = (float)(pPos[2] + REGION_SIZE);
+        pPos->z = (float)(pPos->z + REGION_SIZE);
     }
-    while (pPos[0] >= REGION_SIZE)
+    while (pPos->x >= REGION_SIZE)
     {
         ++pIndex[0];
-        pPos[0] = (float)(pPos[0] - REGION_SIZE);
+        pPos->x = (float)(pPos->x - REGION_SIZE);
     }
-    while (pPos[2] >= REGION_SIZE)
+    while (pPos->z >= REGION_SIZE)
     {
         ++pIndex[1];
-        pPos[2] = (float)(pPos[2] - REGION_SIZE);
+        pPos->z = (float)(pPos->z - REGION_SIZE);
     }
 }
 
@@ -605,10 +605,10 @@ void CGObjRelationMgr::Notify(DWORD dwFlags)
             CGObjChar* pObserver = pRelation->m_pOwner;
             if (pObserver)
             {
-                float afOffset[3];
-                ObjRelation_GetOffset(afOffset, m_pOwner, pObserver);
-                float fSquare = afOffset[1] * afOffset[1] + afOffset[0] * afOffset[0]
-                              + afOffset[2] * afOffset[2];
+                Vector3 vOffset;
+                ObjRelation_GetOffset(&vOffset, m_pOwner, pObserver);
+                float fSquare = vOffset.y * vOffset.y + vOffset.x * vOffset.x
+                              + vOffset.z * vOffset.z;
                 double dDistance = sqrt(fSquare);
                 if (!((double)(DWORD)pRelation->m_nRange < dDistance))
                     bLeave = FALSE;
@@ -637,9 +637,9 @@ void CGObjRelationMgr::Notify(DWORD dwFlags)
     CGObjChar* pTarget = pRelation->m_pPublisher->m_pOwner;
     if (pTarget)
     {
-        float afOffset[3];
-        ObjRelation_GetOffset(afOffset, m_pOwner, pTarget);
-        float fLength = Vec3_Length(afOffset);
+        Vector3 vOffset;
+        ObjRelation_GetOffset(&vOffset, m_pOwner, pTarget);
+        float fLength = Vec3_Length(&vOffset);
         if (!((double)(DWORD)nRange < fLength))
             return;
     }

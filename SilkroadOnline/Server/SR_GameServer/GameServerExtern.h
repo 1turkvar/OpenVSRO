@@ -202,7 +202,7 @@ inline void GObjPC_SendClientMsg(CGObjPC* pPC, CMsg* pMsg)
 struct GOBJ_ENTRY_POINT
 {
     WORD    wRegionID;      // +0
-    float   afPos[3];       // +2
+    Vector3 vPos;           // +2
 };
 #pragma pack(pop)
 
@@ -242,10 +242,10 @@ void GObjPC_SetEnterGameValue(CGObjPC* pPC, WORD wValue);
 
 // sub_4E08A0 (the player in ebx): the saved return point (region, position, world), region 0
 // without one.
-void GObjPC_GetReturnPoint(CGObjPC* pPC, WORD* pwRegion, float* pPos, DWORD* pdwWorld);
+void GObjPC_GetReturnPoint(CGObjPC* pPC, WORD* pwRegion, Vector3* pPos, DWORD* pdwWorld);
 
 // sub_4E0410: moves the player to the position.
-void GObjPC_SetPosition(const float* pPos, WORD wRegion, DWORD dwWorld, CGObjPC* pPC);
+void GObjPC_SetPosition(const Vector3* pPos, WORD wRegion, DWORD dwWorld, CGObjPC* pPC);
 
 // sub_4E3BB0 / sub_4E3EB0: the steps of the world entry.
 void GObjPC_PrepareEnterWorld(CGObjPC* pPC);
@@ -311,16 +311,16 @@ BYTE* GObjChar_GetStateBlock(CGObjChar* pChar);
 // +0x84 WORD region, +0x88 position: the place the character was created at.
 WORD GObjChar_GetHomeRegion(CGObjChar* pChar);
 
-const float* GObjChar_GetHomePos(CGObjChar* pChar);
+const Vector3* GObjChar_GetHomePos(CGObjChar* pChar);
 
 // sub_4DF290 / sub_4E0130 / sub_4E01C0: the return points (the last two FALSE without one).
 // sub_4E0130 / sub_4E01C0: character in ecx, region in edx, position in eax, world pushed
 // (ret 4); the WORD / 3 floats of the record +0xCC / +0xD0 / +0xEE (B: +0xDC / +0xE0 / +0xF0).
 void GObjChar_ReturnToTown(CGObjChar* pChar, int nZero);
 
-BOOL GObjChar_GetReturnPointA(CGObjChar* pChar, WORD* pwRegion, float* pPos, WORD* pwWorld);
+BOOL GObjChar_GetReturnPointA(CGObjChar* pChar, WORD* pwRegion, Vector3* pPos, WORD* pwWorld);
 
-BOOL GObjChar_GetReturnPointB(CGObjChar* pChar, WORD* pwRegion, float* pPos, WORD* pwWorld);
+BOOL GObjChar_GetReturnPointB(CGObjChar* pChar, WORD* pwRegion, Vector3* pPos, WORD* pwWorld);
 
 // sub_4E0B20 / sub_4E0B50 / sub_4E0C10 / sub_4E0C60 / sub_4F0C90
 // sub_4E0B50: character in eax, dwData in edi (freed when the teleport state equals b2 and dw

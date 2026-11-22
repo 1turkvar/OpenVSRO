@@ -114,9 +114,9 @@ CQuestScriptData* g_pEventScriptData = NULL;    // 0xC82780
 CQuestScriptData::CQuestScriptData()
     : m_dw780(0), m_dw784(0), m_w788(0), m_strKind("Event")
 {
-    m_afPos[2] = 0.0f;
-    m_afPos[1] = 0.0f;
-    m_afPos[0] = 0.0f;
+    m_vPos.z = 0.0f;
+    m_vPos.y = 0.0f;
+    m_vPos.x = 0.0f;
     memset(m_ab030, 0, 0x778);
     // BUG(GS-2010): the block is zero-filled after its string, vectors and map were constructed:
     // their pointers become NULL (the map's head node and any string buffer leak) and the map
@@ -742,7 +742,7 @@ CQuestScriptData* EventScriptData_ResetListCounts()
 }
 
 // sub_9330F0 (x87: the intermediate values are kept as floats where the original stores them).
-void EventScript_RandomizeSpawnPos(float* pPos, float fRange, WORD* pRegion, float fMinDist)
+void EventScript_RandomizeSpawnPos(Vector3* pPos, float fRange, WORD* pRegion, float fMinDist)
 {
     if (fRange <= 0.000001f)
         return;
@@ -763,8 +763,8 @@ void EventScript_RandomizeSpawnPos(float* pPos, float fRange, WORD* pRegion, flo
         fDist = fMinDist;
     float fAngleRand = (float)((double)rand() / 32767.0);
     float fAngle = (float)(fAngleRand * 6.283185482025146 + 0.0);
-    pPos[0] = (float)(cos((double)fAngle) * fDist + pPos[0]);
-    pPos[2] = (float)(sin((double)fAngle) * fDist + pPos[2]);
+    pPos->x = (float)(cos((double)fAngle) * fDist + pPos->x);
+    pPos->z = (float)(sin((double)fAngle) * fDist + pPos->z);
     Region_Normalize(pPos, pRegion);
 }
 

@@ -329,11 +329,11 @@ void CLogBuilder::FormatPosition(std::string* pstrPos, CGObj* pObj)
     void* pRegion = GObj_GetRegion(pObj);
     if (!pRegion)
         return;
-    const float* pPos = GObj_GetPos(pObj);
+    const Vector3* pPos = GObj_GetPos(pObj);
     char szPos[0x200];
     if (StringCchPrintfA(szPos, sizeof(szPos), "%s(0x%x) (%d, %d)",
                          GObjRegion_GetName(pRegion).c_str(), GObj_GetRegionID(pObj),
-                         (int)pPos[0], (int)pPos[2]) != S_OK)
+                         (int)pPos->x, (int)pPos->z) != S_OK)
         BSAssertFail();
     pstrPos->assign(szPos, strlen(szPos));
 }

@@ -57,7 +57,7 @@ public:
     virtual BOOL StartMove(const GOBJ_MOVE_INFO* pInfo);    // 301
     virtual void StopTurn(float fAngle);                    // 302
     virtual void SetSpeedMode(BYTE byMode);                 // 303 (0x4D2BF0)
-    virtual int MoveBy(const float* pStep);                 // 305
+    virtual int MoveBy(const Vector3* pStep);                 // 305
     virtual int DieDefault();                               // 306 GS45 (0x52A000)
     virtual int DieInSiege();                               // 307 GS45 (0x52D1B0)
     virtual void OnDeath(DWORD dwArg1);                     // 311 (0x4D2CD0)

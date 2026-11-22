@@ -180,10 +180,10 @@ float Char_Distance(CGObjChar* pTo, CGObjChar* pFrom)
 {
     GOBJ_PLACE* pToPlace = Char_Place(pTo);
     GOBJ_PLACE* pFromPlace = Char_Place(pFrom);
-    float vOffset[3];
-    Region_GetOffset(vOffset, &pToPlace->x, &pFromPlace->x, &pFromPlace->wRegionID,
+    Vector3 vOffset;
+    Region_GetOffset(&vOffset, &pToPlace->pos, &pFromPlace->pos, &pFromPlace->wRegionID,
                      &pToPlace->wRegionID);
-    return Vec3_Length(vOffset);
+    return Vec3_Length(&vOffset);
 }
 
 // A damage return block of a hit: the attacking skill, who takes the damage, who passes it on.
@@ -457,15 +457,15 @@ inline GOBJ_PLACE* PlaceOf(CGObj* pObj)
 // The distance of pObj to the centre, as the original computes it (float).
 float AreaDistance(CGObj* pObj, CGObj* pCenter)
 {
-    float vTo[3] = { PlaceOf(pObj)->x, PlaceOf(pObj)->y, PlaceOf(pObj)->z };
-    float vFrom[3] = { PlaceOf(pCenter)->x, PlaceOf(pCenter)->y, PlaceOf(pCenter)->z };
+    Vector3 vTo = { PlaceOf(pObj)->x, PlaceOf(pObj)->y, PlaceOf(pObj)->z };
+    Vector3 vFrom = { PlaceOf(pCenter)->x, PlaceOf(pCenter)->y, PlaceOf(pCenter)->z };
     WORD wObjRegion;
     WORD wCenterRegion;
     const WORD* pObjRegion = pObj->GetRegionID(&wObjRegion);
     const WORD* pCenterRegion = pCenter->GetRegionID(&wCenterRegion);
-    float vOffset[3];
-    Region_GetOffset(vOffset, vTo, vFrom, pCenterRegion, pObjRegion);
-    float fSquare = vOffset[1] * vOffset[1] + vOffset[0] * vOffset[0] + vOffset[2] * vOffset[2];
+    Vector3 vOffset;
+    Region_GetOffset(&vOffset, &vTo, &vFrom, pCenterRegion, pObjRegion);
+    float fSquare = vOffset.y * vOffset.y + vOffset.x * vOffset.x + vOffset.z * vOffset.z;
     return (float)sqrt(fSquare);
 }
 
@@ -502,8 +502,8 @@ struct AreaDistanceRange
 // The range test of kinds 3 / 4 (sub_58AF60 with the area radius as the width).
 struct AreaLineRange
 {
-    AreaLineRange(CGObjChar* pCasterChar, const float* pvDir, const SKILL_AREA* pArea)
-        : pCaster(pCasterChar), fX(pvDir[0]), fY(pvDir[1]), fZ(pvDir[2]),
+    AreaLineRange(CGObjChar* pCasterChar, const Vector3* pvDir, const SKILL_AREA* pArea)
+        : pCaster(pCasterChar), fX(pvDir->x), fY(pvDir->y), fZ(pvDir->z),
           nWidth((int)pArea->dwRadius)
     {
     }
@@ -750,15 +750,15 @@ BOOL IsChainCandidate(CGObjChar* pCaster, CGObjChar* pObj, const CSkillData* pSk
 // region of pTo is taken first.
 float OffsetSquare(CGObj* pTo, CGObj* pFrom)
 {
-    float vTo[3] = { PlaceOf(pTo)->x, PlaceOf(pTo)->y, PlaceOf(pTo)->z };
-    float vFrom[3] = { PlaceOf(pFrom)->x, PlaceOf(pFrom)->y, PlaceOf(pFrom)->z };
+    Vector3 vTo = { PlaceOf(pTo)->x, PlaceOf(pTo)->y, PlaceOf(pTo)->z };
+    Vector3 vFrom = { PlaceOf(pFrom)->x, PlaceOf(pFrom)->y, PlaceOf(pFrom)->z };
     WORD wToRegion;
     WORD wFromRegion;
     const WORD* pToRegion = pTo->GetRegionID(&wToRegion);
     const WORD* pFromRegion = pFrom->GetRegionID(&wFromRegion);
-    float vOffset[3];
-    Region_GetOffset(vOffset, vTo, vFrom, pFromRegion, pToRegion);
-    return vOffset[1] * vOffset[1] + vOffset[0] * vOffset[0] + vOffset[2] * vOffset[2];
+    Vector3 vOffset;
+    Region_GetOffset(&vOffset, &vTo, &vFrom, pFromRegion, pToRegion);
+    return vOffset.y * vOffset.y + vOffset.x * vOffset.x + vOffset.z * vOffset.z;
 }
 
 }  // namespace
@@ -902,21 +902,21 @@ double DistanceBetween(CGObj* pObj, CGObj* pFrom)
 {
     const GOBJ_PLACE& placeObj = *(const GOBJ_PLACE*)((const BYTE*)pObj + 0x7C);
     const GOBJ_PLACE& placeFrom = *(const GOBJ_PLACE*)((const BYTE*)pFrom + 0x7C);
-    float vTo[3];
-    float vFrom[3];
-    vTo[0] = placeObj.x;
-    vTo[1] = placeObj.y;
-    vTo[2] = placeObj.z;
-    vFrom[0] = placeFrom.x;
-    vFrom[1] = placeFrom.y;
-    vFrom[2] = placeFrom.z;
+    Vector3 vTo;
+    Vector3 vFrom;
+    vTo.x = placeObj.x;
+    vTo.y = placeObj.y;
+    vTo.z = placeObj.z;
+    vFrom.x = placeFrom.x;
+    vFrom.y = placeFrom.y;
+    vFrom.z = placeFrom.z;
     WORD wObjRegion;
     WORD wFromRegion;
     const WORD* pObjRegion = pObj->GetRegionID(&wObjRegion);
     const WORD* pFromRegion = pFrom->GetRegionID(&wFromRegion);
-    float vOffset[3];
-    Region_GetOffset(vOffset, vTo, vFrom, pFromRegion, pObjRegion);
-    float fSquare = vOffset[0] * vOffset[0] + vOffset[1] * vOffset[1] + vOffset[2] * vOffset[2];
+    Vector3 vOffset;
+    Region_GetOffset(&vOffset, &vTo, &vFrom, pFromRegion, pObjRegion);
+    float fSquare = vOffset.x * vOffset.x + vOffset.y * vOffset.y + vOffset.z * vOffset.z;
     return (double)sqrtf(fSquare);
 }
 
@@ -2175,44 +2175,44 @@ void ApplyMonsterClassFactor(Skill::sSingleHitResult* pSingle, CGObjChar* pCaste
 
 // The new place of a knocked target: nDistance along the X / Z direction from the caster,
 // from the target's place saved at the start of the target (vPlace / wRegion, updated).
-void KnockTarget(float* vPlace, WORD* pwRegion, CGObjChar* pCaster, CGObjChar* pTarget,
+void KnockTarget(Vector3* vPlace, WORD* pwRegion, CGObjChar* pCaster, CGObjChar* pTarget,
                  float fDistance)
 {
     CGObj* pTargetObj = GObj_Cast(pTarget);
     CGObj* pCasterObj = GObj_Cast(pCaster);
     GOBJ_PLACE* pTargetPlace = (GOBJ_PLACE*)((BYTE*)pTargetObj + 0x7C);
     GOBJ_PLACE* pCasterPlace = (GOBJ_PLACE*)((BYTE*)pCasterObj + 0x7C);
-    float vTo[3] = { pTargetPlace->x, pTargetPlace->y, pTargetPlace->z };
-    float vFrom[3] = { pCasterPlace->x, pCasterPlace->y, pCasterPlace->z };
+    Vector3 vTo = { pTargetPlace->x, pTargetPlace->y, pTargetPlace->z };
+    Vector3 vFrom = { pCasterPlace->x, pCasterPlace->y, pCasterPlace->z };
     WORD wTargetRegion;
     WORD wCasterRegion;
     const WORD* pTargetRegion = pTargetObj->GetRegionID(&wTargetRegion);
     const WORD* pCasterRegion = pCasterObj->GetRegionID(&wCasterRegion);
-    float vDir[3];
-    Region_GetOffset(vDir, vTo, vFrom, pCasterRegion, pTargetRegion);
-    vDir[1] = 0.0f;
-    Vec3_Normalize(vDir);
-    float vMove[3];
-    vMove[0] = (float)(vDir[0] * fDistance);
-    vMove[1] = (float)(vDir[1] * fDistance);
-    vMove[2] = (float)(fDistance * vDir[2]);
-    vPlace[0] = vMove[0] + vPlace[0];
-    vPlace[1] = vPlace[1] + vMove[1];
-    vPlace[2] = vPlace[2] + vMove[2];
+    Vector3 vDir;
+    Region_GetOffset(&vDir, &vTo, &vFrom, pCasterRegion, pTargetRegion);
+    vDir.y = 0.0f;
+    Vec3_Normalize(&vDir);
+    Vector3 vMove;
+    vMove.x = (float)(vDir.x * fDistance);
+    vMove.y = (float)(vDir.y * fDistance);
+    vMove.z = (float)(fDistance * vDir.z);
+    vPlace->x = vMove.x + vPlace->x;
+    vPlace->y = vPlace->y + vMove.y;
+    vPlace->z = vPlace->z + vMove.z;
     Region_Normalize(vPlace, pwRegion);
 }
 
 // The target moves (pHit +0x24 .. +0x3C, the move kind and time).
-void SetTargetMove(Skill::sTargetHitResult* pHit, const float* vPlace, WORD wRegion,
+void SetTargetMove(Skill::sTargetHitResult* pHit, const Vector3* vPlace, WORD wRegion,
                    BYTE byMoveKind)
 {
-    pHit->fX = vPlace[0];
+    pHit->fX = vPlace->x;
     pHit->dw24 = 1;
     pHit->wRegionID = wRegion;
-    pHit->fY = vPlace[1];
+    pHit->fY = vPlace->y;
     pHit->dw38 = 1;
     pHit->dw3C = 1;
-    pHit->fZ = vPlace[2];
+    pHit->fZ = vPlace->z;
     pHit->byMoveKind = byMoveKind;
     pHit->by45 = 0;
 }
@@ -2465,16 +2465,16 @@ DWORD SkillArea_CollectParty(CGObjChar* pCaster, CGObjChar* pExcluded, const CSk
         DWORD dwCasterWorld = *(DWORD*)pCasterObj->GetWorldID(&posCaster);
         if (dwCasterWorld != *(DWORD*)pMemberObj->GetWorldID(&posMember))
             continue;
-        float vTo[3] = { PlaceOf(pMemberObj)->x, PlaceOf(pMemberObj)->y, PlaceOf(pMemberObj)->z };
-        float vFrom[3] = { PlaceOf(pCasterObj)->x, PlaceOf(pCasterObj)->y,
+        Vector3 vTo = { PlaceOf(pMemberObj)->x, PlaceOf(pMemberObj)->y, PlaceOf(pMemberObj)->z };
+        Vector3 vFrom = { PlaceOf(pCasterObj)->x, PlaceOf(pCasterObj)->y,
                            PlaceOf(pCasterObj)->z };
         WORD wMemberRegion2;
         WORD wCasterRegion2;
         const WORD* pMemberRegion2 = pMemberObj->GetRegionID(&wMemberRegion2);
         const WORD* pCasterRegion2 = pCasterObj->GetRegionID(&wCasterRegion2);
-        float vOffset[3];
-        Region_GetOffset(vOffset, vTo, vFrom, pCasterRegion2, pMemberRegion2);
-        if ((double)pArea->dwRadius >= Vec3_Length(vOffset))
+        Vector3 vOffset;
+        Region_GetOffset(&vOffset, &vTo, &vFrom, pCasterRegion2, pMemberRegion2);
+        if ((double)pArea->dwRadius >= Vec3_Length(&vOffset))
         {
             SKILLOBJ_TARGET target;
             target.dwGameID = pMemberObj->m_dwGameID;
@@ -2492,16 +2492,16 @@ BOOL SkillArea_IsInLine(CGObjChar* pCaster, CGObjChar* pTarget, float fDirX, flo
 {
     CGObj* pCasterObj = GObj_Cast(pCaster);
     CGObj* pTargetObj = GObj_Cast(pTarget);
-    float vTo[3] = { PlaceOf(pTargetObj)->x, PlaceOf(pTargetObj)->y, PlaceOf(pTargetObj)->z };
-    float vFrom[3] = { PlaceOf(pCasterObj)->x, PlaceOf(pCasterObj)->y, PlaceOf(pCasterObj)->z };
+    Vector3 vTo = { PlaceOf(pTargetObj)->x, PlaceOf(pTargetObj)->y, PlaceOf(pTargetObj)->z };
+    Vector3 vFrom = { PlaceOf(pCasterObj)->x, PlaceOf(pCasterObj)->y, PlaceOf(pCasterObj)->z };
     WORD wTargetRegion;
     WORD wCasterRegion;
     const WORD* pTargetRegion = pTargetObj->GetRegionID(&wTargetRegion);
     const WORD* pCasterRegion = pCasterObj->GetRegionID(&wCasterRegion);
-    float vOffset[3];
-    Region_GetOffset(vOffset, vTo, vFrom, pCasterRegion, pTargetRegion);
-    vOffset[1] = 0.0f;
-    float fSquare = vOffset[0] * vOffset[0] + 0.0f * 0.0f + vOffset[2] * vOffset[2];
+    Vector3 vOffset;
+    Region_GetOffset(&vOffset, &vTo, &vFrom, pCasterRegion, pTargetRegion);
+    vOffset.y = 0.0f;
+    float fSquare = vOffset.x * vOffset.x + 0.0f * 0.0f + vOffset.z * vOffset.z;
     float fDistance = (float)sqrt((double)fSquare);
     float fDirSquare = fDirY * fDirY + fDirX * fDirX + fDirZ * fDirZ;
     float fDirLength = (float)sqrt((double)fDirSquare);
@@ -2509,11 +2509,11 @@ BOOL SkillArea_IsInLine(CGObjChar* pCaster, CGObjChar* pTarget, float fDirX, flo
     double dDistance = fDistance;
     if ((double)(int)pTarget->GetBCRadius() + dReach < dDistance)
         return FALSE;
-    float vDir[3] = { fDirX, fDirY, fDirZ };
-    Vec3_Normalize(vDir);
+    Vector3 vDir = { fDirX, fDirY, fDirZ };
+    Vec3_Normalize(&vDir);
     float fSavedDistance = fDistance;
-    Vec3_Normalize(vOffset);
-    float fDot = vDir[0] * vOffset[0] + vDir[1] * vOffset[1] + vDir[2] * vOffset[2];
+    Vec3_Normalize(&vOffset);
+    float fDot = vDir.x * vOffset.x + vDir.y * vOffset.y + vDir.z * vOffset.z;
     if (fDot < -1.0f)
         fDot = -1.0f;
     else if (!(fDot < 1.0f))
@@ -2543,44 +2543,44 @@ DWORD SkillArea_CollectLine(CGObjChar* pCaster, CGObjChar* pTarget, const CSkill
     if (vec.size() > 1)
         return 0;
     CGObj* pCasterObj = GObj_Cast(pCaster);
-    float vDir[3];
+    Vector3 vDir;
     if (!(pTargetBlock[0x0C] & 0x40))
     {
         CGObj* pTargetObj = GObj_Cast(pTarget);
-        float vTo[3] = { PlaceOf(pTargetObj)->x, PlaceOf(pTargetObj)->y,
+        Vector3 vTo = { PlaceOf(pTargetObj)->x, PlaceOf(pTargetObj)->y,
                          PlaceOf(pTargetObj)->z };
-        float vFrom[3] = { PlaceOf(pCasterObj)->x, PlaceOf(pCasterObj)->y,
+        Vector3 vFrom = { PlaceOf(pCasterObj)->x, PlaceOf(pCasterObj)->y,
                            PlaceOf(pCasterObj)->z };
         WORD wTargetRegion;
         WORD wCasterRegion;
         const WORD* pTargetRegion = pTargetObj->GetRegionID(&wTargetRegion);
         const WORD* pCasterRegion = pCasterObj->GetRegionID(&wCasterRegion);
-        Region_GetOffset(vDir, vTo, vFrom, pCasterRegion, pTargetRegion);
+        Region_GetOffset(&vDir, &vTo, &vFrom, pCasterRegion, pTargetRegion);
     }
     else
     {
         // The point of the block (+0x2C region, +0x30 position); the target takes part.
         pTarget = NULL;
         vec.clear();
-        float vFrom[3] = { PlaceOf(pCasterObj)->x, PlaceOf(pCasterObj)->y,
+        Vector3 vFrom = { PlaceOf(pCasterObj)->x, PlaceOf(pCasterObj)->y,
                            PlaceOf(pCasterObj)->z };
         WORD wCasterRegion;
         const WORD* pCasterRegion = pCasterObj->GetRegionID(&wCasterRegion);
-        Region_GetOffset(vDir, (const float*)(pTargetBlock + 0x30), vFrom, pCasterRegion,
+        Region_GetOffset(&vDir, (const Vector3*)(pTargetBlock + 0x30), &vFrom, pCasterRegion,
                          (const WORD*)(pTargetBlock + 0x2C));
     }
-    vDir[1] = 0.0f;
-    Vec3_Normalize(vDir);
+    vDir.y = 0.0f;
+    Vec3_Normalize(&vDir);
     WORD wRange = SkillData_GetRange(pSkill);
     if (!wRange)
         wRange = GObjChar_GetDefaultRange(pCaster);
     float fRange = (float)(int)wRange;
-    vDir[0] = vDir[0] * fRange;
-    vDir[1] = fRange * vDir[1];
-    vDir[2] = fRange * vDir[2];
+    vDir.x = vDir.x * fRange;
+    vDir.y = fRange * vDir.y;
+    vDir.z = fRange * vDir.z;
     DWORD dwResult;
     CollectTargets(pCaster, pTarget, pSkill, pTargetBlock, pArea, byFlag, pCasterObj,
-                   AreaLineRange(pCaster, vDir, pArea), FALSE, &dwResult);
+                   AreaLineRange(pCaster, &vDir, pArea), FALSE, &dwResult);
     return 0;
 }
 
@@ -2596,17 +2596,17 @@ DWORD SkillArea_CollectLineToTarget(CGObjChar* pCaster, CGObjChar* pTarget,
         return 0;
     CGObj* pCasterObj = GObj_Cast(pCaster);
     CGObj* pTargetObj = GObj_Cast(pTarget);
-    float vTo[3] = { PlaceOf(pTargetObj)->x, PlaceOf(pTargetObj)->y, PlaceOf(pTargetObj)->z };
-    float vFrom[3] = { PlaceOf(pCasterObj)->x, PlaceOf(pCasterObj)->y, PlaceOf(pCasterObj)->z };
+    Vector3 vTo = { PlaceOf(pTargetObj)->x, PlaceOf(pTargetObj)->y, PlaceOf(pTargetObj)->z };
+    Vector3 vFrom = { PlaceOf(pCasterObj)->x, PlaceOf(pCasterObj)->y, PlaceOf(pCasterObj)->z };
     WORD wTargetRegion;
     WORD wCasterRegion;
     const WORD* pTargetRegion = pTargetObj->GetRegionID(&wTargetRegion);
     const WORD* pCasterRegion = pCasterObj->GetRegionID(&wCasterRegion);
-    float vDir[3];
-    Region_GetOffset(vDir, vTo, vFrom, pCasterRegion, pTargetRegion);
+    Vector3 vDir;
+    Region_GetOffset(&vDir, &vTo, &vFrom, pCasterRegion, pTargetRegion);
     DWORD dwResult;
     CollectTargets(pCaster, pTarget, pSkill, pTargetBlock, pArea, byFlag, pTargetObj,
-                   AreaLineRange(pCaster, vDir, pArea), FALSE, &dwResult);
+                   AreaLineRange(pCaster, &vDir, pArea), FALSE, &dwResult);
     return 0;
 }
 
@@ -3663,7 +3663,7 @@ void SkillAttack_HitTargets(CGObjChar* pCaster, BYTE* pTargetBlock, BYTE* pParam
         WORD wRegionBuf;
         WORD wRegion = *pTargetObj->GetRegionID(&wRegionBuf);
         GOBJ_PLACE* pTargetPlace = (GOBJ_PLACE*)((BYTE*)pTargetObj + 0x7C);
-        float vPlace[3] = { pTargetPlace->x, pTargetPlace->y, pTargetPlace->z };
+        Vector3 vPlace = { pTargetPlace->x, pTargetPlace->y, pTargetPlace->z };
         const DWORD* pCk = SkillData_Ptr(pSkill, SKILLPTR_ck);
         pHit->byCritical = (BYTE)(pCk ? pCk[0] : 0);
 
@@ -3864,12 +3864,12 @@ void SkillAttack_HitTargets(CGObjChar* pCaster, BYTE* pTargetBlock, BYTE* pParam
                     {
                         pSingle->byKind = 4;
                         bDone = TRUE;
-                        KnockTarget(vPlace, &wRegion, pCaster, pTarget, 20.0f);
+                        KnockTarget(&vPlace, &wRegion, pCaster, pTarget, 20.0f);
                         pSingle->wRegionID = wRegion;
-                        pSingle->nX = (int)vPlace[0];
-                        pSingle->nY = (int)vPlace[1];
-                        pSingle->nZ = (int)vPlace[2];
-                        SetTargetMove(pHit, vPlace, wRegion, 8);
+                        pSingle->nX = (int)vPlace.x;
+                        pSingle->nY = (int)vPlace.y;
+                        pSingle->nZ = (int)vPlace.z;
+                        SetTargetMove(pHit, &vPlace, wRegion, 8);
                         const RefObjChar* pRef =
                             (const RefObjChar*)pTargetObj->m_pRecord->m_pRefObj;
                         DWORD dwTime = (DWORD)pRef->KO_RecoverTime
@@ -3886,12 +3886,12 @@ void SkillAttack_HitTargets(CGObjChar* pCaster, BYTE* pTargetBlock, BYTE* pParam
                 {
                     pSingle->byKind = 5;
                     bDone = TRUE;
-                    KnockTarget(vPlace, &wRegion, pCaster, pTarget,
+                    KnockTarget(&vPlace, &wRegion, pCaster, pTarget,
                                 (float)SkillData_Ptr(pSkill, SKILLPTR_kb)[1]);
                     pSingle->wRegionID = wRegion;
-                    Vec3_ToInt(&pSingle->nX, vPlace);
+                    Vec3_ToInt(&pSingle->vPos, &vPlace);
                     pHit->fMoveTime = 2.0f;
-                    SetTargetMove(pHit, vPlace, wRegion, 16);
+                    SetTargetMove(pHit, &vPlace, wRegion, 16);
                     pTarget->StopActions(0);
                 }
             }
@@ -3961,20 +3961,20 @@ void EngageSkill(CGObjChar* pChar, CSkillAction* pAction)
     {
         const BYTE* pPlace = *(const BYTE* const*)(pParams + 0x54);
         WORD wDestRegion = *(const WORD*)(pPlace + 6);
-        float vDest[3];
-        float vFrom[3];
-        vDest[0] = (float)*(const int*)(pPlace + 8);
-        vDest[1] = (float)*(const int*)(pPlace + 12);
-        vDest[2] = (float)*(const int*)(pPlace + 16);
+        Vector3 vDest;
+        Vector3 vFrom;
+        vDest.x = (float)*(const int*)(pPlace + 8);
+        vDest.y = (float)*(const int*)(pPlace + 12);
+        vDest.z = (float)*(const int*)(pPlace + 16);
         const GOBJ_PLACE* pOwnPlace = (const GOBJ_PLACE*)((const BYTE*)Obj(pChar) + 0x7C);
-        vFrom[0] = pOwnPlace->x;
-        vFrom[1] = pOwnPlace->y;
-        vFrom[2] = pOwnPlace->z;
+        vFrom.x = pOwnPlace->x;
+        vFrom.y = pOwnPlace->y;
+        vFrom.z = pOwnPlace->z;
         WORD wRegion;
         const WORD* pRegion = Obj(pChar)->GetRegionID(&wRegion);
-        float vOffset[3];
-        Region_GetOffset(vOffset, vDest, vFrom, pRegion, &wDestRegion);
-        pChar->MoveBy(vOffset);
+        Vector3 vOffset;
+        Region_GetOffset(&vOffset, &vDest, &vFrom, pRegion, &wDestRegion);
+        pChar->MoveBy(&vOffset);
         pChar->m_SkillBlock.m_dw1D4 = 0;
     }
     if (Ptr(pSkill, SKILLPTR_pw))
@@ -4171,15 +4171,15 @@ void SkillAttack_ApplyHitResult(BYTE* pParamBlock, CGObjChar* pCaster, BYTE* pTa
         {
             // The target moves to the hit's new place.
             const GOBJ_PLACE* pPlace = (const GOBJ_PLACE*)((const BYTE*)GObj_Cast(pTarget) + 0x7C);
-            float vFrom[3];
-            vFrom[0] = pPlace->x;
-            vFrom[1] = pPlace->y;
-            vFrom[2] = pPlace->z;
+            Vector3 vFrom;
+            vFrom.x = pPlace->x;
+            vFrom.y = pPlace->y;
+            vFrom.z = pPlace->z;
             WORD wRegion;
             const WORD* pRegion = GObj_Cast(pTarget)->GetRegionID(&wRegion);
-            float vOffset[3];
-            Region_GetOffset(vOffset, &pHit->fX, vFrom, pRegion, &pHit->wRegionID);
-            pTarget->MoveBy(vOffset);
+            Vector3 vOffset;
+            Region_GetOffset(&vOffset, &pHit->vPos, &vFrom, pRegion, &pHit->wRegionID);
+            pTarget->MoveBy(&vOffset);
         }
         if (pHit->dw3C)
             pTarget->SetMotionState(pHit->byMoveKind, pHit->by45, pHit->fMoveTime);
@@ -5873,17 +5873,18 @@ void CGCharSkillBlock::ApplyDefenderBuffs(CGObjChar* pAttacker, const CSkillData
                         CGObj* pOwnerObj = GObj_Cast(m_pOwner);
                         if (pMemberObj == pOwnerObj)
                             continue;
-                        float vMember[3] = { Obj_Place(pMemberObj)->x, Obj_Place(pMemberObj)->y,
+                        Vector3 vMember = { Obj_Place(pMemberObj)->x, Obj_Place(pMemberObj)->y,
                                              Obj_Place(pMemberObj)->z };
-                        float vOwner[3] = { Obj_Place(pOwnerObj)->x, Obj_Place(pOwnerObj)->y,
+                        Vector3 vOwner = { Obj_Place(pOwnerObj)->x, Obj_Place(pOwnerObj)->y,
                                             Obj_Place(pOwnerObj)->z };
                         WORD wMemberRegion;
                         WORD wOwnerRegion;
                         const WORD* pMemberRegion = pMemberObj->GetRegionID(&wMemberRegion);
                         const WORD* pOwnerRegion = pOwnerObj->GetRegionID(&wOwnerRegion);
-                        float vOffset[3];
-                        Region_GetOffsetXZ(vOffset, vOwner, vMember, pOwnerRegion, pMemberRegion);
-                        if (Vec3_Length(vOffset) > SKILL_PARTY_SPLIT_RANGE)
+                        Vector3 vOffset;
+                        Region_GetOffsetXZ(&vOffset, &vOwner, &vMember, pOwnerRegion,
+                                           pMemberRegion);
+                        if (Vec3_Length(&vOffset) > SKILL_PARTY_SPLIT_RANGE)
                             continue;
                         if (++dwCount == 1)
                         {
@@ -5938,11 +5939,11 @@ void CGCharSkillBlock::ApplyDefenderBuffs(CGObjChar* pAttacker, const CSkillData
             const CSkillData* pBuffSkill = Buff_Skill((BYTE*)m_pAbnormalReturnBuff);
             GOBJ_PLACE* pOwnerPlace = Char_Place(pOwner);
             GOBJ_PLACE* pAttackerPlace = Char_Place(pAttacker);
-            float vOffset[3];
-            Region_GetOffset(vOffset, &pOwnerPlace->x, &pAttackerPlace->x,
+            Vector3 vOffset;
+            Region_GetOffset(&vOffset, &pOwnerPlace->pos, &pAttackerPlace->pos,
                              &pAttackerPlace->wRegionID, &pOwnerPlace->wRegionID);
-            float fSquare = vOffset[1] * vOffset[1] + vOffset[0] * vOffset[0]
-                            + vOffset[2] * vOffset[2];
+            float fSquare = vOffset.y * vOffset.y + vOffset.x * vOffset.x
+                            + vOffset.z * vOffset.z;
             // The x87 square root is compared without a float store.
             if ((double)*SkillData_Ptr(pBuffSkill, SKILLPTR_abnb) > (double)sqrtf(fSquare))
             {
@@ -6370,7 +6371,7 @@ void CGCharSkillBlock::SendCastStart(BYTE* pParams, WORD wState, BYTE* pTargets)
     }
     if (pTargets[0x0C] & 0x40)
     {
-        float fAngle = (float)atan2(pOwner->m_vDir[2], pOwner->m_vDir[0]);
+        float fAngle = (float)atan2(pOwner->m_vDir.z, pOwner->m_vDir.x);
         pMsg->WriteBytes(&fAngle, 4);
     }
     GObj_SendToRegion(m_pOwner, pMsg);

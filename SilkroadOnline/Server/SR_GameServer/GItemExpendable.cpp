@@ -124,37 +124,37 @@ struct SIEGE_ITEM_TARGET
 {
     DWORD   dwFortressID;
     WORD    wRegionID;
-    float   afPos[3];
+    Vector3 vPos;
 };
 
 inline void GItemExpendable_ReadSiegeTarget(CMsg* pMsg, SIEGE_ITEM_TARGET* pTarget)
 {
-    pTarget->afPos[0] = 0.0f;
-    pTarget->afPos[1] = 0.0f;
-    pTarget->afPos[2] = 0.0f;
+    pTarget->vPos.x = 0.0f;
+    pTarget->vPos.y = 0.0f;
+    pTarget->vPos.z = 0.0f;
     pTarget->dwFortressID = 0;
     pTarget->wRegionID = 0;
     pMsg->Read(pTarget->dwFortressID);
     pMsg->Read(pTarget->wRegionID);
-    pMsg->Read(pTarget->afPos[0]);
-    pMsg->Read(pTarget->afPos[1]);
-    pMsg->Read(pTarget->afPos[2]);
+    pMsg->Read(pTarget->vPos.x);
+    pMsg->Read(pTarget->vPos.y);
+    pMsg->Read(pTarget->vPos.z);
 }
 
 // The distance from the owner to pPos in *pwRegion is not over wRange.
-inline BOOL GItemExpendable_IsInRange(CGObj* pOwner, const float* pPos, const WORD* pwRegion,
+inline BOOL GItemExpendable_IsInRange(CGObj* pOwner, const Vector3* pPos, const WORD* pwRegion,
                                       WORD wRange)
 {
     const GOBJ_PLACE* pPlace = GItemExpendable_Place(pOwner);
-    float afFrom[3];
-    afFrom[0] = pPlace->x;
-    afFrom[1] = pPlace->y;
-    afFrom[2] = pPlace->z;
+    Vector3 vFrom;
+    vFrom.x = pPlace->x;
+    vFrom.y = pPlace->y;
+    vFrom.z = pPlace->z;
     WORD wOwnerRegion;
-    float afOffset[3];
-    Region_GetOffsetXZ(afOffset, afFrom, pPos, pOwner->GetRegionID(&wOwnerRegion), pwRegion);
-    float fSquare = afOffset[1] * afOffset[1] + afOffset[0] * afOffset[0] +
-                    afOffset[2] * afOffset[2];
+    Vector3 vOffset;
+    Region_GetOffsetXZ(&vOffset, &vFrom, pPos, pOwner->GetRegionID(&wOwnerRegion), pwRegion);
+    float fSquare = vOffset.y * vOffset.y + vOffset.x * vOffset.x +
+                    vOffset.z * vOffset.z;
     double dDistance = sqrt(fSquare);
     return !((double)(int)wRange < dDistance);
 }
@@ -163,23 +163,23 @@ inline BOOL GItemExpendable_IsInRange(CGObj* pOwner, const float* pPos, const WO
 BOOL GItemExpendable_CheckSiegeTarget(CGObj* pOwner, const SIEGE_ITEM_TARGET& target,
                                       const RefObjItem* pRef, WORD* pwResult)
 {
-    float afPos[3];
-    afPos[0] = target.afPos[0];
-    afPos[1] = target.afPos[1];
-    afPos[2] = target.afPos[2];
+    Vector3 vPos;
+    vPos.x = target.vPos.x;
+    vPos.y = target.vPos.y;
+    vPos.z = target.vPos.z;
     WORD wRegion = target.wRegionID;
-    if (!GItemExpendable_IsInRange(pOwner, afPos, &wRegion, pRef->Range))
+    if (!GItemExpendable_IsInRange(pOwner, &vPos, &wRegion, pRef->Range))
     {
         *pwResult = 0x18D8;
         return FALSE;
     }
     GOBJ_PLACE place;
     place.wRegionID = target.wRegionID;
-    place.x = afPos[0];
-    place.y = afPos[1];
+    place.x = vPos.x;
+    place.y = vPos.y;
     place.dw00 = 0;
     place.dw04 = 0;
-    place.z = afPos[2];
+    place.z = vPos.z;
     DWORD dwResult = g_pRegionManager->ResolveMove(
         0, 1, (GOBJ_PLACE*)GItemExpendable_Place(pOwner), &place, 0, NULL);
     if ((dwResult & 0x10000000) || (dwResult & 1))
@@ -1508,7 +1508,7 @@ void CGItemExpendable::SummonSiegeGuard(CMsg* pMsg, WORD* pwResult, int nTID4)
     }
     CGObjPC* pPC = OwnerPC();
     byLevel = GObj_Cast(pPC)->GetLevel();
-    pFortress->SpawnGuard(target.afPos, pPC, GObjPC_GetGuildID(pPC),
+    pFortress->SpawnGuard(&target.vPos, pPC, GObjPC_GetGuildID(pPC),
                              *(const DWORD*)(pGuard + 8), *(const DWORD*)(pGuard + 0x19C),
                              target.wRegionID, 0.0f, byLevel);
 }
@@ -1546,7 +1546,7 @@ void CGItemExpendable::SummonSiegeObject(CMsg* pMsg, WORD* pwResult)
     }
     CGObjPC* pPC = OwnerPC();
     BYTE byLevel = GObj_Cast(pPC)->GetLevel();
-    pFortress->SpawnGuard(target.afPos, pPC, GObjPC_GetGuildID(pPC),
+    pFortress->SpawnGuard(&target.vPos, pPC, GObjPC_GetGuildID(pPC),
                              *(const DWORD*)(pObj + 8), *(const DWORD*)(pObj + 0x19C),
                              target.wRegionID, 0.0f, byLevel);
 }
@@ -1573,7 +1573,7 @@ void CGItemExpendable::UseFortressStructItem(CMsg* pMsg, WORD* pwResult)
     }
     // The position of the spot: +0xDC, its region +0xC and position +0x10.
     const BYTE* pSpotPos = *(const BYTE* const*)(pSpot + 0xDC);
-    if (!GItemExpendable_IsInRange(GObj_Cast(OwnerPC()), (const float*)(pSpotPos + 0x10),
+    if (!GItemExpendable_IsInRange(GObj_Cast(OwnerPC()), (const Vector3*)(pSpotPos + 0x10),
                                    (const WORD*)(pSpotPos + 0xC), pRef->Range))
     {
         *pwResult = 0x18D8;
@@ -2610,21 +2610,21 @@ void CGItemExpendable::UseSiegeSkillOnStruct(CMsg* pMsg, WORD* pwResult, DWORD d
     }
     const GOBJ_PLACE* pTo = GItemExpendable_Place(pTarget);
     const GOBJ_PLACE* pFrom = GItemExpendable_Place(pOwner);
-    float afTo[3];
-    afTo[0] = pTo->x;
-    afTo[1] = pTo->y;
-    afTo[2] = pTo->z;
-    float afFrom[3];
-    afFrom[0] = pFrom->x;
-    afFrom[1] = pFrom->y;
-    afFrom[2] = pFrom->z;
+    Vector3 vTo;
+    vTo.x = pTo->x;
+    vTo.y = pTo->y;
+    vTo.z = pTo->z;
+    Vector3 vFrom;
+    vFrom.x = pFrom->x;
+    vFrom.y = pFrom->y;
+    vFrom.z = pFrom->z;
     WORD wTargetRegion;
     WORD wOwnerRegion;
     const WORD* pwTargetRegion = pTarget->GetRegionID(&wTargetRegion);
     const WORD* pwOwnerRegion = pOwner->GetRegionID(&wOwnerRegion);
-    float afOffset[3];
-    Region_GetOffsetXZ(afOffset, afFrom, afTo, pwOwnerRegion, pwTargetRegion);
-    float fDistance = Vec3_Length(afOffset);
+    Vector3 vOffset;
+    Region_GetOffsetXZ(&vOffset, &vFrom, &vTo, pwOwnerRegion, pwTargetRegion);
+    float fDistance = Vec3_Length(&vOffset);
     if (!((double)(int)pRef->Range >= fDistance))
     {
         *pwResult = 0x18EA;
@@ -3197,16 +3197,16 @@ WORD GItemExpendable_UseReturnScroll(CMsg* pMsg, CGObjPC* pPC, int nParam0, int 
     BYTE byKind;
     *pMsg >> byKind;
     WORD wRegionID;
-    float afPos[3];
+    Vector3 vPos;
     WORD wWorldID;
     switch (byKind)
     {
     case 2:
-        if (!GObjChar_GetReturnPointA((CGObjChar*)pPC, &wRegionID, afPos, &wWorldID))
+        if (!GObjChar_GetReturnPointA((CGObjChar*)pPC, &wRegionID, &vPos, &wWorldID))
             return 6277;
         break;
     case 3:
-        if (!GObjChar_GetReturnPointB((CGObjChar*)pPC, &wRegionID, afPos, &wWorldID))
+        if (!GObjChar_GetReturnPointB((CGObjChar*)pPC, &wRegionID, &vPos, &wWorldID))
             return 6278;
         break;
     case 7:

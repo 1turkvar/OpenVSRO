@@ -364,8 +364,8 @@ void MainProcess_CheckLoginGameWorld(CGObjPC* pPC, BYTE byMode)
     GOBJ_ENTRY_POINT point;
     if (pWorld->GetEntryPoint(pPC, &wWorldID, &point) == 1)
     {
-        float afPos[3] = { point.afPos[0], point.afPos[1], point.afPos[2] };
-        GObjPC_SetPosition(afPos, point.wRegionID, wWorldID, pPC);
+        Vector3 vPos = { point.vPos.x, point.vPos.y, point.vPos.z };
+        GObjPC_SetPosition(&vPos, point.wRegionID, wWorldID, pPC);
     }
     else
     {
@@ -424,10 +424,10 @@ WORD CMainProcess::EnterGame(CMsg* pMsg, LobbyEntry* pEntry)
             {
                 WORD wGameWorldID = GObjPC_GetPosition(pPC, &pos)->wGameWorldID;
                 GetSingleton_CGameWorldMgr()->OnLoginInSiegeWorld(wGameWorldID);
-                float afPos[3] = { 0.0f, 0.0f, 0.0f };
+                Vector3 vPos = { 0.0f, 0.0f, 0.0f };
                 DWORD dwRegion = 0;
                 DWORD dwWorld = 0;
-                GObjPC_GetReturnPoint(pPC, (WORD*)&dwRegion, afPos, &dwWorld);
+                GObjPC_GetReturnPoint(pPC, (WORD*)&dwRegion, &vPos, &dwWorld);
                 if (!(WORD)dwRegion
                     || !MapFindValue(GameReferenceData_GetRegionMap(
                                          GetSingleton_CGameReferenceData()),
@@ -437,7 +437,7 @@ WORD CMainProcess::EnterGame(CMsg* pMsg, LobbyEntry* pEntry)
                     wResult = GS_LOGIN_ENTER_WORLD_FAILED;
                     break;
                 }
-                GObjPC_SetPosition(afPos, (WORD)dwRegion, dwWorld, pPC);
+                GObjPC_SetPosition(&vPos, (WORD)dwRegion, dwWorld, pPC);
             }
             MainProcess_CheckLoginGameWorld(pPC, byMode);
             GObjPC_PrepareEnterWorld(pPC);

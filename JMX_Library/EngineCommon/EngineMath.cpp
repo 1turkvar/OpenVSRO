@@ -12,108 +12,111 @@ namespace
 // One edge test of Triangle_IntersectSegment: the side of pPoint against the edge pFrom - pTo
 // (the cross product of the normal and the edge, dotted with pPoint - pFrom; the floats are
 // stored as the binary does).
-float Triangle_EdgeSide(const float* pTriangle, const float* pFrom, const float* pTo,
-                        const float* pPoint)
+float Triangle_EdgeSide(const NavTriangle* pTriangle, const Vector3* pFrom, const Vector3* pTo,
+                        const Vector3* pPoint)
 {
-    const float* pNormal = pTriangle + 9;
-    float fEX = pTo[0] - pFrom[0];
-    float fEY = pTo[1] - pFrom[1];
-    float fEZ = pTo[2] - pFrom[2];
-    float fCX = pNormal[1] * fEZ - pNormal[2] * fEY;
-    float fCY = pNormal[2] * fEX - fEZ * pNormal[0];
-    float fCZ = fEY * pNormal[0] - fEX * pNormal[1];
-    float fDX = pPoint[0] - pFrom[0];
-    float fDY = pPoint[1] - pFrom[1];
-    float fDZ = pPoint[2] - pFrom[2];
+    const Vector3* pNormal = &pTriangle->normal;
+    float fEX = pTo->x - pFrom->x;
+    float fEY = pTo->y - pFrom->y;
+    float fEZ = pTo->z - pFrom->z;
+    float fCX = pNormal->y * fEZ - pNormal->z * fEY;
+    float fCY = pNormal->z * fEX - fEZ * pNormal->x;
+    float fCZ = fEY * pNormal->x - fEX * pNormal->y;
+    float fDX = pPoint->x - pFrom->x;
+    float fDY = pPoint->y - pFrom->y;
+    float fDZ = pPoint->z - pFrom->z;
     float fSide = fDY * fCY + fDX * fCX + fDZ * fCZ;
     return fSide;
 }
 
 }  // namespace
 
-float* Vec3_TransformCoord(float* pOut, const float* pVec, const float* pMatrix)
+Vector3* Vec3_TransformCoord(Vector3* pOut, const Vector3* pVec, const Matrix44* pMatrix)
 {
-    pOut[0] = pMatrix[4] * pVec[1] + pVec[0] * pMatrix[0] + pMatrix[8] * pVec[2] + pMatrix[12];
-    pOut[1] = pMatrix[1] * pVec[0] + pMatrix[5] * pVec[1] + pMatrix[9] * pVec[2] + pMatrix[13];
-    pOut[2] = pMatrix[2] * pVec[0] + pMatrix[6] * pVec[1] + pMatrix[10] * pVec[2] + pMatrix[14];
+    pOut->x = pMatrix->_21 * pVec->y + pVec->x * pMatrix->_11 + pMatrix->_31 * pVec->z
+            + pMatrix->_41;
+    pOut->y = pMatrix->_12 * pVec->x + pMatrix->_22 * pVec->y + pMatrix->_32 * pVec->z
+            + pMatrix->_42;
+    pOut->z = pMatrix->_13 * pVec->x + pMatrix->_23 * pVec->y + pMatrix->_33 * pVec->z
+            + pMatrix->_43;
     return pOut;
 }
 
-float* Matrix44_InverseAffine(float* pOut, const float* m)
+Matrix44* Matrix44_InverseAffine(Matrix44* pOut, const Matrix44* m)
 {
     memset(pOut, 0, 0x40);
-    pOut[15] = 1.0f;
-    pOut[10] = 1.0f;
-    pOut[5] = 1.0f;
-    pOut[0] = 1.0f;
+    pOut->_44 = 1.0f;
+    pOut->_33 = 1.0f;
+    pOut->_22 = 1.0f;
+    pOut->_11 = 1.0f;
     // A NaN passes each test.
-    float fDiff = (float)(m[15] - 1.0);
+    float fDiff = (float)(m->_44 - 1.0);
     fDiff = (float)fabs(fDiff);
     if (fDiff > 0.001f)
         return pOut;
-    fDiff = (float)fabs(m[3]);
+    fDiff = (float)fabs(m->_14);
     if (fDiff > 0.001f)
         return pOut;
-    fDiff = (float)fabs(m[7]);
+    fDiff = (float)fabs(m->_24);
     if (fDiff > 0.001f)
         return pOut;
-    fDiff = (float)fabs(m[11]);
+    fDiff = (float)fabs(m->_34);
     if (fDiff > 0.001f)
         return pOut;
 
-    double dC0 = (double)m[10] * m[5] - (double)m[9] * m[6];
-    double dC1 = (double)m[10] * m[4] - (double)m[8] * m[6];
-    double dC2 = (double)m[9] * m[4] - (double)m[8] * m[5];
-    float fInvDet = (float)(1.0 / (m[0] * dC0 - m[1] * dC1 + m[2] * dC2));
+    double dC0 = (double)m->_33 * m->_22 - (double)m->_32 * m->_23;
+    double dC1 = (double)m->_33 * m->_21 - (double)m->_31 * m->_23;
+    double dC2 = (double)m->_32 * m->_21 - (double)m->_31 * m->_22;
+    float fInvDet = (float)(1.0 / (m->_11 * dC0 - m->_12 * dC1 + m->_13 * dC2));
     float f00 = (float)(dC0 * fInvDet);
-    pOut[0] = f00;
+    pOut->_11 = f00;
     float fNegInvDet = -fInvDet;
-    float f01 = (float)(((double)m[10] * m[1] - (double)m[9] * m[2]) * fNegInvDet);
-    pOut[1] = f01;
-    float f02 = (float)(((double)m[6] * m[1] - (double)m[5] * m[2]) * fInvDet);
-    pOut[2] = f02;
-    pOut[3] = 0.0f;
+    float f01 = (float)(((double)m->_33 * m->_12 - (double)m->_32 * m->_13) * fNegInvDet);
+    pOut->_12 = f01;
+    float f02 = (float)(((double)m->_23 * m->_12 - (double)m->_22 * m->_13) * fInvDet);
+    pOut->_13 = f02;
+    pOut->_14 = 0.0f;
     float f10 = (float)(dC1 * fNegInvDet);
-    pOut[4] = f10;
-    float f11 = (float)(((double)m[10] * m[0] - (double)m[8] * m[2]) * fInvDet);
-    pOut[5] = f11;
-    float f12 = (float)(((double)m[6] * m[0] - (double)m[4] * m[2]) * fNegInvDet);
-    pOut[6] = f12;
-    pOut[7] = 0.0f;
+    pOut->_21 = f10;
+    float f11 = (float)(((double)m->_33 * m->_11 - (double)m->_31 * m->_13) * fInvDet);
+    pOut->_22 = f11;
+    float f12 = (float)(((double)m->_23 * m->_11 - (double)m->_21 * m->_13) * fNegInvDet);
+    pOut->_23 = f12;
+    pOut->_24 = 0.0f;
     float f20 = (float)(dC2 * fInvDet);
-    pOut[8] = f20;
-    float f21 = (float)(fNegInvDet * ((double)m[9] * m[0] - (double)m[8] * m[1]));
-    pOut[9] = f21;
-    float f22 = (float)(fInvDet * ((double)m[5] * m[0] - (double)m[4] * m[1]));
-    pOut[10] = f22;
-    pOut[11] = 0.0f;
-    pOut[12] = (float)-((double)f10 * m[13] + (double)m[12] * f00 + (double)m[14] * f20);
-    pOut[13] = (float)-((double)f11 * m[13] + (double)m[12] * f01 + (double)m[14] * f21);
-    pOut[14] = (float)-((double)f12 * m[13] + (double)m[12] * f02 + (double)m[14] * f22);
-    pOut[15] = 1.0f;
+    pOut->_31 = f20;
+    float f21 = (float)(fNegInvDet * ((double)m->_32 * m->_11 - (double)m->_31 * m->_12));
+    pOut->_32 = f21;
+    float f22 = (float)(fInvDet * ((double)m->_22 * m->_11 - (double)m->_21 * m->_12));
+    pOut->_33 = f22;
+    pOut->_34 = 0.0f;
+    pOut->_41 = (float)-((double)f10 * m->_42 + (double)m->_41 * f00 + (double)m->_43 * f20);
+    pOut->_42 = (float)-((double)f11 * m->_42 + (double)m->_41 * f01 + (double)m->_43 * f21);
+    pOut->_43 = (float)-((double)f12 * m->_42 + (double)m->_41 * f02 + (double)m->_43 * f22);
+    pOut->_44 = 1.0f;
     return pOut;
 }
 
-float* Matrix44_RotationY(float* pOut, float fAngle)
+Matrix44* Matrix44_RotationY(Matrix44* pOut, float fAngle)
 {
     float fSin = (float)sin((double)fAngle);
     float fCos = (float)cos((double)fAngle);
     memset(pOut, 0, 0x40);
-    pOut[15] = 1.0f;
-    pOut[5] = 1.0f;
-    pOut[0] = fCos;
-    pOut[2] = fSin;
-    pOut[8] = -fSin;
-    pOut[10] = fCos;
+    pOut->_44 = 1.0f;
+    pOut->_22 = 1.0f;
+    pOut->_11 = fCos;
+    pOut->_13 = fSin;
+    pOut->_31 = -fSin;
+    pOut->_33 = fCos;
     return pOut;
 }
 
-int Plane_IntersectSegment(const float* pPlane, const float* pEnd, const float* pStart,
-                           float* pOut)
+int Plane_IntersectSegment(const Plane* pPlane, const Vector3* pEnd, const Vector3* pStart,
+                           Vector3* pOut)
 {
-    float fStart = pStart[0] * pPlane[0] + pStart[1] * pPlane[1] + pStart[2] * pPlane[2]
-                 + pPlane[3];
-    float fEnd = pEnd[0] * pPlane[0] + pEnd[1] * pPlane[1] + pEnd[2] * pPlane[2] + pPlane[3];
+    float fStart = pStart->x * pPlane->a + pStart->y * pPlane->b + pStart->z * pPlane->c
+                 + pPlane->d;
+    float fEnd = pEnd->x * pPlane->a + pEnd->y * pPlane->b + pEnd->z * pPlane->c + pPlane->d;
     // Only a product below 0 goes on (0 and NaN return).
     if (!((double)fEnd * fStart < 0.0))
         return 0;
@@ -121,57 +124,76 @@ int Plane_IntersectSegment(const float* pPlane, const float* pEnd, const float* 
     float fAbsEnd = (float)fabs(fEnd);
     float fSum = fAbsEnd + fAbsStart;
     float fT = fAbsStart / fSum;
-    float fDX = pEnd[0] - pStart[0];
-    float fDY = pEnd[1] - pStart[1];
-    float fDZ = pEnd[2] - pStart[2];
+    float fDX = pEnd->x - pStart->x;
+    float fDY = pEnd->y - pStart->y;
+    float fDZ = pEnd->z - pStart->z;
     float fStepX = fDX * fT;
     float fStepY = fDY * fT;
     float fStepZ = fT * fDZ;
-    float fX = pStart[0] + fStepX;
-    float fY = fStepY + pStart[1];
-    float fZ = pStart[2] + fStepZ;
-    pOut[0] = fX;
-    pOut[1] = fY;
-    pOut[2] = fZ;
+    float fX = pStart->x + fStepX;
+    float fY = fStepY + pStart->y;
+    float fZ = pStart->z + fStepZ;
+    pOut->x = fX;
+    pOut->y = fY;
+    pOut->z = fZ;
     return 1;
 }
 
-bool Triangle_IntersectSegment(float* pOut, const float* pEnd, const float* pStart,
-                               const float* pTriangle)
+bool Triangle_IntersectSegment(Vector3* pOut, const Vector3* pEnd, const Vector3* pStart,
+                               const NavTriangle* pTriangle)
 {
-    if (!Plane_IntersectSegment(pTriangle + 12, pEnd, pStart, pOut))
+    if (!Plane_IntersectSegment(&pTriangle->plane, pEnd, pStart, pOut))
         return false;
     // A NaN side passes each test.
-    if (Triangle_EdgeSide(pTriangle, pTriangle + 0, pTriangle + 3, pOut) < 0.0)
+    if (Triangle_EdgeSide(pTriangle, &pTriangle->v[0], &pTriangle->v[1], pOut) < 0.0)
         return false;
-    if (Triangle_EdgeSide(pTriangle, pTriangle + 3, pTriangle + 6, pOut) < 0.0)
+    if (Triangle_EdgeSide(pTriangle, &pTriangle->v[1], &pTriangle->v[2], pOut) < 0.0)
         return false;
-    return !(Triangle_EdgeSide(pTriangle, pTriangle + 6, pTriangle + 0, pOut) < 0.0);
+    return !(Triangle_EdgeSide(pTriangle, &pTriangle->v[2], &pTriangle->v[0], pOut) < 0.0);
 }
 
-BOOL Triangle_HasMinAngles(const float* pA, const float* pB, const float* pC)
+BOOL Triangle_HasMinAngles(const Vector3* pA, const Vector3* pB, const Vector3* pC)
 {
-    float afCB[3];
-    float afAC[3];
-    float afBA[3];
-    afCB[0] = pC[0] - pB[0];
-    afCB[2] = pC[2] - pB[2];
-    afAC[0] = pA[0] - pC[0];
-    afAC[2] = pA[2] - pC[2];
-    afBA[0] = pB[0] - pA[0];
-    afBA[2] = pB[2] - pA[2];
-    afBA[1] = 0.0f;
-    afAC[1] = 0.0f;
-    afCB[1] = 0.0f;
-    Vec3_Angle(afAC, afCB);
-    Vec3_Angle(afBA, afAC);
-    Vec3_Angle(afCB, afBA);
+    Vector3 vCB;
+    Vector3 vAC;
+    Vector3 vBA;
+    vCB.x = pC->x - pB->x;
+    vCB.z = pC->z - pB->z;
+    vAC.x = pA->x - pC->x;
+    vAC.z = pA->z - pC->z;
+    vBA.x = pB->x - pA->x;
+    vBA.z = pB->z - pA->z;
+    vBA.y = 0.0f;
+    vAC.y = 0.0f;
+    vCB.y = 0.0f;
+    Vec3_Angle(&vAC, &vCB);
+    Vec3_Angle(&vBA, &vAC);
+    Vec3_Angle(&vCB, &vBA);
     // 30 degrees (0.5235988f); a NaN angle passes.
-    if (Vec3_Angle(afAC, afCB) < 0.52359879f)
+    if (Vec3_Angle(&vAC, &vCB) < 0.52359879f)
         return FALSE;
-    if (Vec3_Angle(afBA, afAC) < 0.52359879f)
+    if (Vec3_Angle(&vBA, &vAC) < 0.52359879f)
         return FALSE;
-    if (Vec3_Angle(afCB, afBA) < 0.52359879f)
+    if (Vec3_Angle(&vCB, &vBA) < 0.52359879f)
         return FALSE;
     return TRUE;
+}
+
+// The copy at 0x545450 is in the AI code of SR_GameServer (it was linked there first); NavMesh_new
+// (Triangle_HasMinAngles) calls the same copy.
+float Vec3_Angle(const Vector3* pA, const Vector3* pB)
+{
+    float fDot = pA->x * pB->x + pA->y * pB->y + pA->z * pB->z;
+    float fSquareB = pB->y * pB->y + pB->x * pB->x + pB->z * pB->z;
+    float fLengthB = (float)sqrt((double)fSquareB);
+    float fSquareA = pA->y * pA->y + pA->x * pA->x + pA->z * pA->z;
+    float fLengthA = (float)sqrt((double)fSquareA);
+    float fLengths = fLengthA * fLengthB;
+    float fCos = fDot / fLengths;
+    if (fCos < -1.0f)
+        return (float)acos(-1.0);
+    // Not below 1 (a zero vector's NaN included): 0.
+    if (!(fCos < 1.0f))
+        return (float)acos(1.0);
+    return (float)acos((double)fCos);
 }

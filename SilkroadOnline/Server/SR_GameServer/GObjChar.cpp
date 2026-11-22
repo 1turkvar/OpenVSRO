@@ -736,15 +736,15 @@ BOOL CGObjChar::IsInShareRange(CGObj* pObj1, CGObj* pObj2)
 
     const GOBJ_PLACE& place2 = GObj_Place(pObj2);
     const GOBJ_PLACE& place1 = GObj_Place(pObj1);
-    float vTo[3] = { place2.x, place2.y, place2.z };
-    float vFrom[3] = { place1.x, place1.y, place1.z };
+    Vector3 vTo = { place2.x, place2.y, place2.z };
+    Vector3 vFrom = { place1.x, place1.y, place1.z };
     WORD wRegion2;
     WORD wRegion1;
     const WORD* pwRegion2 = pObj2->GetRegionID(&wRegion2);
     const WORD* pwRegion1 = pObj1->GetRegionID(&wRegion1);
-    float vOffset[3];
-    Region_GetOffsetXZ(vOffset, vFrom, vTo, pwRegion1, pwRegion2);
-    float fSquare = vOffset[1] * vOffset[1] + vOffset[0] * vOffset[0] + vOffset[2] * vOffset[2];
+    Vector3 vOffset;
+    Region_GetOffsetXZ(&vOffset, &vFrom, &vTo, pwRegion1, pwRegion2);
+    float fSquare = vOffset.y * vOffset.y + vOffset.x * vOffset.x + vOffset.z * vOffset.z;
     return sqrt(fSquare) <= 1000.0;
 }
 
@@ -1262,11 +1262,11 @@ void CGObjChar::CheckLastPlace()
     if (!IsMoving())
     {
         const GOBJ_PLACE& place = GObj_Place(this);
-        float vOffset[3];
-        vOffset[0] = m_LastPlace.x - place.x;
-        vOffset[1] = m_LastPlace.y - place.y;
-        vOffset[2] = m_LastPlace.z - place.z;
-        if (m_LastPlace.wRegionID != place.wRegionID || Vec3_Length(vOffset) > 10.0f)
+        Vector3 vOffset;
+        vOffset.x = m_LastPlace.x - place.x;
+        vOffset.y = m_LastPlace.y - place.y;
+        vOffset.z = m_LastPlace.z - place.z;
+        if (m_LastPlace.wRegionID != place.wRegionID || Vec3_Length(&vOffset) > 10.0f)
             BroadcastPosition();
     }
     else if (m_Move.byType == GOBJ_MOVE_BY_CMD && IsAwayFromLastPlace(100.0f) == 1)
@@ -1278,13 +1278,13 @@ void CGObjChar::CheckLastPlace()
 BOOL CGObjChar::IsAwayFromLastPlace(float fDist)
 {
     const GOBJ_PLACE& place = GObj_Place(this);
-    float vFrom[3] = { place.x, place.y, place.z };
+    Vector3 vFrom = { place.x, place.y, place.z };
     WORD wRegionID;
     const WORD* pwRegionID = GetRegionID(&wRegionID);
-    float vOffset[3];
-    Region_GetOffsetChecked(vOffset, &m_LastPlace.x, vFrom, pwRegionID,
+    Vector3 vOffset;
+    Region_GetOffsetChecked(&vOffset, &m_LastPlace.pos, &vFrom, pwRegionID,
                             &m_LastPlace.wRegionID);
-    float fSquare = vOffset[1] * vOffset[1] + vOffset[0] * vOffset[0] + vOffset[2] * vOffset[2];
+    float fSquare = vOffset.y * vOffset.y + vOffset.x * vOffset.x + vOffset.z * vOffset.z;
     return fDist < sqrt(fSquare);
 }
 
@@ -1999,13 +1999,13 @@ WORD GObjChar_FindTarget(DWORD dwTargetID, CGObjChar* pChar, CGObjChar** ppTarge
 
     const GOBJ_PLACE& placeTarget = GObj_Place(*ppTarget);
     const GOBJ_PLACE& placeChar = GObj_Place(pChar);
-    float vTo[3] = { placeTarget.x, placeTarget.y, placeTarget.z };
-    float vFrom[3] = { placeChar.x, placeChar.y, placeChar.z };
+    Vector3 vTo = { placeTarget.x, placeTarget.y, placeTarget.z };
+    Vector3 vFrom = { placeChar.x, placeChar.y, placeChar.z };
     const WORD* pwToRegion = (*ppTarget)->GetRegionID(&wTargetRegion);
     const WORD* pwFromRegion = pChar->GetRegionID(&wCharRegion);
-    float vOffset[3];
-    Region_GetOffset(vOffset, vTo, vFrom, pwFromRegion, pwToRegion);
-    float fSquare = vOffset[1] * vOffset[1] + vOffset[0] * vOffset[0] + vOffset[2] * vOffset[2];
+    Vector3 vOffset;
+    Region_GetOffset(&vOffset, &vTo, &vFrom, pwFromRegion, pwToRegion);
+    float fSquare = vOffset.y * vOffset.y + vOffset.x * vOffset.x + vOffset.z * vOffset.z;
     if (fRange < (float)sqrt(fSquare))                          // __CIsqrt_wrap
         return 4;
     return 1;
@@ -2053,15 +2053,15 @@ BOOL GObjChar_CanPickItem(DWORD dwItemID, CGObjChar* pChar, WORD* pwResult, floa
 
     const GOBJ_PLACE& placeItem = GObj_Place(*ppItem);
     const GOBJ_PLACE& placeChar = GObj_Place(pChar);
-    float vTo[3] = { placeItem.x, placeItem.y, placeItem.z };
-    float vFrom[3] = { placeChar.x, placeChar.y, placeChar.z };
+    Vector3 vTo = { placeItem.x, placeItem.y, placeItem.z };
+    Vector3 vFrom = { placeChar.x, placeChar.y, placeChar.z };
     WORD wItemRegion;
     WORD wCharRegion;
     const WORD* pwToRegion = (*ppItem)->GetRegionID(&wItemRegion);
     const WORD* pwFromRegion = pChar->GetRegionID(&wCharRegion);
-    float vOffset[3];
-    Region_GetOffset(vOffset, vTo, vFrom, pwFromRegion, pwToRegion);
-    if (fRange < Vec3_Length(vOffset))
+    Vector3 vOffset;
+    Region_GetOffset(&vOffset, &vTo, &vFrom, pwFromRegion, pwToRegion);
+    if (fRange < Vec3_Length(&vOffset))
     {
         *pwResult = 4;
         return *pwResult == 1;

@@ -136,7 +136,7 @@ void PushByteCmd(AI::CTactics* pTactics, WORD wOpcode, BYTE byValue, BOOL bAsser
 // as MoveInDungeon calls them.
 
 // Region vf13 (+0x34): the position of the point of the block, NULL without one.
-const float* DungeonRegion_GetPoint(void* pRegion, DWORD dwBlockID, DWORD dwPointID);
+const Vector3* DungeonRegion_GetPoint(void* pRegion, DWORD dwBlockID, DWORD dwPointID);
 
 // The navigation cell of a place (+0): vf00 its ID, vf05 (+0x14) the block of the place's +4.
 DWORD NavCell_GetID(void* pCell);
@@ -301,19 +301,19 @@ BYTE CGameAI::ReserveDeleteTactics(DWORD dwTacticsID)
     return TRUE;
 }
 
-int CGameAI::GetDirectionIndex(const float* pvDir)
+int CGameAI::GetDirectionIndex(const Vector3* pvDir)
 {
     // The angle between +X and the reversed vector (Y left out), in degrees (the factor is the
     // float 57.29578 as a double, 0xB45C38).
-    float afBack[3];
-    afBack[0] = (float)(pvDir[0] * -1.0);
-    afBack[2] = (float)(-1.0 * pvDir[2]);
-    afBack[1] = 0.0f;
-    float afAxis[3];
-    afAxis[0] = 1.0f;
-    afAxis[1] = 0.0f;
-    afAxis[2] = 0.0f;
-    float fDegree = (float)(Vec3_Angle(afAxis, afBack) * (double)57.29578f);
+    Vector3 vBack;
+    vBack.x = (float)(pvDir->x * -1.0);
+    vBack.z = (float)(-1.0 * pvDir->z);
+    vBack.y = 0.0f;
+    Vector3 vAxis;
+    vAxis.x = 1.0f;
+    vAxis.y = 0.0f;
+    vAxis.z = 0.0f;
+    float fDegree = (float)(Vec3_Angle(&vAxis, &vBack) * (double)57.29578f);
     int nIndex = (int)(fDegree / 10.0);
     if (nIndex < 0 || nIndex >= 36)
         BSAssertFail();
@@ -326,22 +326,22 @@ int CGameAI::GetDirectionIndex(const float* pvDir)
 
 float AI_GetDistance(CGObj* pFrom, CGObj* pTo)
 {
-    float afTo[3];
-    afTo[0] = GObj_Place(pTo).x;
-    afTo[1] = GObj_Place(pTo).y;
-    afTo[2] = GObj_Place(pTo).z;
-    float afFrom[3];
-    afFrom[0] = GObj_Place(pFrom).x;
-    afFrom[1] = GObj_Place(pFrom).y;
-    afFrom[2] = GObj_Place(pFrom).z;
+    Vector3 vTo;
+    vTo.x = GObj_Place(pTo).x;
+    vTo.y = GObj_Place(pTo).y;
+    vTo.z = GObj_Place(pTo).z;
+    Vector3 vFrom;
+    vFrom.x = GObj_Place(pFrom).x;
+    vFrom.y = GObj_Place(pFrom).y;
+    vFrom.z = GObj_Place(pFrom).z;
     WORD wToRegion;
     WORD wFromRegion;
     const WORD* pToRegion = pTo->GetRegionID(&wToRegion);
     const WORD* pFromRegion = pFrom->GetRegionID(&wFromRegion);
-    float afOffset[3];
-    Region_GetOffset(afOffset, afTo, afFrom, pFromRegion, pToRegion);
-    float fSquare = afOffset[1] * afOffset[1] + afOffset[0] * afOffset[0]
-                  + afOffset[2] * afOffset[2];
+    Vector3 vOffset;
+    Region_GetOffset(&vOffset, &vTo, &vFrom, pFromRegion, pToRegion);
+    float fSquare = vOffset.y * vOffset.y + vOffset.x * vOffset.x
+                  + vOffset.z * vOffset.z;
     return (float)sqrt((double)fSquare);
 }
 
@@ -1040,17 +1040,17 @@ CGObjChar* AI::CTactics::IsValidTarget(CGObjChar* pChar)
 // ---------------------------------------------------------------------------------------------
 // AI::CTactics: the commands
 
-BOOL AI::CTactics::SendTurnCmd(const float* pvDir)
+BOOL AI::CTactics::SendTurnCmd(const Vector3* pvDir)
 {
     CMsg* pMsg = AllocCmdMsg(0x7023);
-    float fRadian = (float)atan2((double)pvDir[2], (double)pvDir[0]);
+    float fRadian = (float)atan2((double)pvDir->z, (double)pvDir->x);
     float fDegree = (float)((double)fRadian * (double)57.29578f);
     DWORD dwAngle = (WORD)(int)(fDegree / 360.0 * 65535.0);
     pMsg->WriteBytes(&dwAngle, 2);
     return PushCmd(pMsg);
 }
 
-BOOL AI::CTactics::SendMoveCmd(const float* pvDir, float fDist)
+BOOL AI::CTactics::SendMoveCmd(const Vector3* pvDir, float fDist)
 {
     // Only the type, the region and the destination are set (the rest is the stack's).
     GOBJ_MOVE_INFO move;
@@ -1062,12 +1062,12 @@ BOOL AI::CTactics::SendMoveCmd(const float* pvDir, float fDist)
     GOBJ_POSITION pos;
     if (!Map_FindRegion((DWORD*)m_pOwner->GetWorldID(&pos), wRegionID))
         BSAssertFail();
-    float fX = pvDir[0] * fDist;
+    float fX = pvDir->x * fDist;
     if (wRegionID & 0x8000)
     {
         // A dungeon: no region steps.
-        float fY = pvDir[1] * fDist;
-        float fZ = fDist * pvDir[2];
+        float fY = pvDir->y * fDist;
+        float fZ = fDist * pvDir->z;
         const GOBJ_PLACE& place = GObj_Place(m_pOwner);
         move.wRegionID = wRegionID;
         float fDestX = place.x + fX;
@@ -1079,18 +1079,18 @@ BOOL AI::CTactics::SendMoveCmd(const float* pvDir, float fDist)
     }
     else
     {
-        float fY = pvDir[1] * fDist;
-        float fZ = fDist * pvDir[2];
+        float fY = pvDir->y * fDist;
+        float fZ = fDist * pvDir->z;
         GOBJ_PLACE dest = GObj_Place(m_pOwner);
-        float afPos[3];
-        afPos[0] = fX + dest.x;
-        afPos[1] = dest.y + fY;
-        afPos[2] = dest.z + fZ;
-        Region_Normalize(afPos, &dest.wRegionID);
+        Vector3 vPos;
+        vPos.x = fX + dest.x;
+        vPos.y = dest.y + fY;
+        vPos.z = dest.z + fZ;
+        Region_Normalize(&vPos, &dest.wRegionID);
         move.wRegionID = dest.wRegionID;
-        move.x = (int)afPos[0];
-        move.y = (int)afPos[1];
-        move.z = (int)afPos[2];
+        move.x = (int)vPos.x;
+        move.y = (int)vPos.y;
+        move.z = (int)vPos.z;
     }
     CMsg* pMsg = AllocCmdMsg(0x7021);
     MoveInfo_Write(&move, pMsg, FALSE);
@@ -1100,7 +1100,7 @@ BOOL AI::CTactics::SendMoveCmd(const float* pvDir, float fDist)
 BYTE AI::CTactics::SendWarpCmd(GOBJ_PLACE place)
 {
     if (m_pOwner->IsMoving() == 1)
-        SendTurnCmd(m_pOwner->m_vDir);
+        SendTurnCmd(&m_pOwner->m_vDir);
     if (!(GObj_Place(m_pOwner).wRegionID & 0x8000) && (place.wRegionID & 0x8000))
         return (BYTE)LogPrintf(0x2000001, "Trying to warp to dungeon!!!");
     CMsg* pMsg = AllocCmdMsg(0x7022);
@@ -1132,7 +1132,7 @@ int AI::CTactics::UpdateRunMode(float fParam)
     return 0;
 }
 
-int AI::CTactics::MoveTo(float* pvDir, float fDist)
+int AI::CTactics::MoveTo(Vector3* pvDir, float fDist)
 {
     CGObjChar* pOwner = m_pOwner;
     if (pOwner->m_fRunSpeed > 0.0f && (double)fDist > (double)0.01f)
@@ -1148,14 +1148,14 @@ int AI::CTactics::MoveTo(float* pvDir, float fDist)
 // ---------------------------------------------------------------------------------------------
 // AI::CTactics: the free steps
 
-int AI::CTactics::FindFreeStep(float* pvDir, const GOBJ_PLACE* pPlace, const BYTE* pbTries)
+int AI::CTactics::FindFreeStep(Vector3* pvDir, const GOBJ_PLACE* pPlace, const BYTE* pbTries)
 {
     float fStep = (float)((double)m_pOwner->m_fSpeed * 300.0 / 1000.0);
-    float afDir[3];
-    afDir[0] = pvDir[0];
-    afDir[1] = pvDir[1];
-    afDir[2] = pvDir[2];
-    float fAngle = (float)atan2((double)pvDir[2], (double)pvDir[0]);
+    Vector3 vDir;
+    vDir.x = pvDir->x;
+    vDir.y = pvDir->y;
+    vDir.z = pvDir->z;
+    float fAngle = (float)atan2((double)pvDir->z, (double)pvDir->x);
     GOBJ_PLACE dest;
     AIPlace_Clear(&dest);
     DWORD dwTries = 0;
@@ -1164,13 +1164,13 @@ int AI::CTactics::FindFreeStep(float* pvDir, const GOBJ_PLACE* pPlace, const BYT
     for (;;)
     {
         dest.wRegionID = pPlace->wRegionID;
-        float fX = afDir[0] * fLength;
-        float fY = afDir[1] * fLength;
-        float fZ = fLength * afDir[2];
+        float fX = vDir.x * fLength;
+        float fY = vDir.y * fLength;
+        float fZ = fLength * vDir.z;
         dest.x = pPlace->x + fX;
         dest.y = pPlace->y + fY;
         dest.z = pPlace->z + fZ;
-        Region_Normalize(&dest.x, &dest.wRegionID);
+        Region_Normalize(&dest.pos, &dest.wRegionID);
         DWORD dwResult = g_pRegionManager->ResolveMove(0, 1, (GOBJ_PLACE*)pPlace,
                                                        &dest, 0, NULL);
         if (!AI_IsBlocked(dwResult))
@@ -1184,9 +1184,9 @@ int AI::CTactics::FindFreeStep(float* pvDir, const GOBJ_PLACE* pPlace, const BYT
         fAngle = (float)((double)m_nTurnSign * (double)0.5235988f + fAngle);
         float fCos = (float)cos(fAngle);
         float fSin = (float)sin(fAngle);
-        afDir[0] = fCos;
-        afDir[1] = 0.0f;
-        afDir[2] = fSin;
+        vDir.x = fCos;
+        vDir.y = 0.0f;
+        vDir.z = fSin;
         if (fStep >= 5.0f)
         {
             fLength = fStep;
@@ -1198,42 +1198,42 @@ int AI::CTactics::FindFreeStep(float* pvDir, const GOBJ_PLACE* pPlace, const BYT
         }
         if (dwTries > *pbTries)
         {
-            pvDir[0] = fCos;
-            pvDir[1] = 0.0f;
-            pvDir[2] = fSin;
+            pvDir->x = fCos;
+            pvDir->y = 0.0f;
+            pvDir->z = fSin;
             return 1;
         }
     }
     if (bTurned == TRUE)
     {
-        pvDir[0] = afDir[0];
-        pvDir[1] = afDir[1];
-        pvDir[2] = afDir[2];
+        pvDir->x = vDir.x;
+        pvDir->y = vDir.y;
+        pvDir->z = vDir.z;
     }
     return 0;
 }
 
-int AI::CTactics::CheckDetour(float* pvDir, const GOBJ_PLACE* pPlace, float* pfDist)
+int AI::CTactics::CheckDetour(Vector3* pvDir, const GOBJ_PLACE* pPlace, float* pfDist)
 {
     if (m_pOwner->IsMoving() == 1)
         return 2;
     return FindDetour(pvDir, pPlace, pfDist);
 }
 
-int AI::CTactics::FindDetour(float* pvDir, const GOBJ_PLACE* pPlace, float* pfDist)
+int AI::CTactics::FindDetour(Vector3* pvDir, const GOBJ_PLACE* pPlace, float* pfDist)
 {
     float fDist = *pfDist;
     GOBJ_PLACE dest;
     dest.wRegionID = pPlace->wRegionID;
     dest.dw00 = 0;
     dest.dw04 = 0;
-    float fX = pvDir[0] * fDist;
-    float fY = pvDir[1] * fDist;
-    float fZ = fDist * pvDir[2];
+    float fX = pvDir->x * fDist;
+    float fY = pvDir->y * fDist;
+    float fZ = fDist * pvDir->z;
     dest.x = pPlace->x + fX;
     dest.y = pPlace->y + fY;
     dest.z = pPlace->z + fZ;
-    Region_Normalize(&dest.x, &dest.wRegionID);
+    Region_Normalize(&dest.pos, &dest.wRegionID);
     DWORD dwResult = g_pRegionManager->ResolveMove(0, 1, (GOBJ_PLACE*)pPlace, &dest,
                                                    0, NULL);
     if (!AI_IsBlocked(dwResult))
@@ -1257,17 +1257,17 @@ int AI::CTactics::FindDetour(float* pvDir, const GOBJ_PLACE* pPlace, float* pfDi
     for (int i = 1; ; )
     {
         dest.wRegionID = pPlace->wRegionID;
-        const float* pDir = g_afAIDirection[(i + nIndex) % 36];
-        fDirX = pDir[0];
-        fDirY = pDir[1];
-        fDirZ = pDir[2];
+        const Vector3* pDir = &g_avAIDirection[(i + nIndex) % 36];
+        fDirX = pDir->x;
+        fDirY = pDir->y;
+        fDirZ = pDir->z;
         float fStepX = fDirX * fRadius;
         float fStepY = fDirY * fRadius;
         float fStepZ = fRadius * fDirZ;
         dest.x = pPlace->x + fStepX;
         dest.y = pPlace->y + fStepY;
         dest.z = pPlace->z + fStepZ;
-        Region_Normalize(&dest.x, &dest.wRegionID);
+        Region_Normalize(&dest.pos, &dest.wRegionID);
         if (!AI_IsBlocked(AI_ResolveMove(m_pOwner, pPlace, &dest)))
             break;
         if (++i >= 36)
@@ -1276,10 +1276,10 @@ int AI::CTactics::FindDetour(float* pvDir, const GOBJ_PLACE* pPlace, float* pfDi
             return 1;
         }
     }
-    pvDir[0] = fDirX;
+    pvDir->x = fDirX;
     *pfDist = 20.0f;
-    pvDir[1] = fDirY;
-    pvDir[2] = fDirZ;
+    pvDir->y = fDirY;
+    pvDir->z = fDirZ;
     return 0;
 }
 
@@ -1656,24 +1656,24 @@ int AI::CTactics::OnMsg4(CAIMsg* pMsg)
 bool AI::CTactics::IsAhead(const GOBJ_PLACE* pPlace)
 {
     const GOBJ_PLACE& owner = GObj_Place(m_pOwner);
-    float afToPlace[3];
-    Region_GetOffsetChecked(afToPlace, &pPlace->x, &owner.x, &owner.wRegionID,
+    Vector3 vToPlace;
+    Region_GetOffsetChecked(&vToPlace, &pPlace->pos, &owner.pos, &owner.wRegionID,
                             &pPlace->wRegionID);
-    float afToLast[3];
-    Region_GetOffsetChecked(afToLast, &m_Place19C.x, &owner.x, &owner.wRegionID,
+    Vector3 vToLast;
+    Region_GetOffsetChecked(&vToLast, &m_Place19C.pos, &owner.pos, &owner.wRegionID,
                             &m_Place19C.wRegionID);
-    float fDot = afToLast[2] * afToPlace[2] + afToLast[0] * afToPlace[0];
+    float fDot = vToLast.z * vToPlace.z + vToLast.x * vToPlace.x;
     return fDot > 0.0;
 }
 
 bool AI::CTactics::IsNear(const GOBJ_PLACE* pPlace)
 {
     const GOBJ_PLACE& owner = GObj_Place(m_pOwner);
-    float afOffset[3];
-    Region_GetOffsetChecked(afOffset, &pPlace->x, &owner.x, &owner.wRegionID,
+    Vector3 vOffset;
+    Region_GetOffsetChecked(&vOffset, &pPlace->pos, &owner.pos, &owner.wRegionID,
                             &pPlace->wRegionID);
-    float fSquare = afOffset[1] * afOffset[1] + afOffset[0] * afOffset[0]
-                  + afOffset[2] * afOffset[2];
+    float fSquare = vOffset.y * vOffset.y + vOffset.x * vOffset.x
+                  + vOffset.z * vOffset.z;
     return (float)sqrt((double)fSquare) < 5.0;
 }
 
@@ -1800,21 +1800,21 @@ int AI::CTactics::MoveInDungeon(GOBJ_PLACE* pDest, GOBJ_PLACE* pPlace)
         if (dwCurCell == pPortal->wCellID)
         {
             // In the portal cell: straight to the portal point.
-            const float* pPoint = DungeonRegion_GetPoint(pRegion, pPortal->wBlockID,
+            const Vector3* pPoint = DungeonRegion_GetPoint(pRegion, pPortal->wBlockID,
                                                          pPortal->wPointID);
             // BUG(GS-970): a missing portal point is asserted, then read through NULL.
             if (!pPoint)
                 BSAssertFail();
-            pDest->x = pPoint[0];
-            pDest->y = pPoint[1];
-            pDest->z = pPoint[2];
-            float afOffset[3];
-            Region_GetOffsetXZ(afOffset, &pPlace->x, &pDest->x, &pPlace->wRegionID,
+            pDest->x = pPoint->x;
+            pDest->y = pPoint->y;
+            pDest->z = pPoint->z;
+            Vector3 vOffset;
+            Region_GetOffsetXZ(&vOffset, &pPlace->pos, &pDest->pos, &pPlace->wRegionID,
                                &pDest->wRegionID);
-            float fLength = Vec3_Length(afOffset);
-            Vec3_Normalize(afOffset);
+            float fLength = Vec3_Length(&vOffset);
+            Vec3_Normalize(&vOffset);
             fLength = DungeonStep_Clamp(fLength);
-            MoveTo(afOffset, fLength);
+            MoveTo(&vOffset, fLength);
             m_pSkill->Slot09(1);
             return 0;
         }
@@ -1834,12 +1834,12 @@ int AI::CTactics::MoveInDungeon(GOBJ_PLACE* pDest, GOBJ_PLACE* pPlace)
     DWORD dwPoints = pBlock->GetPortalPoints(dwCurCell, dwDestCell);
     if (dwPoints != 0xFFFFFFFF)
     {
-        const float* pPoint = DungeonRegion_GetPoint(pRegion, dwDestBlock, dwPoints >> 16);
+        const Vector3* pPoint = DungeonRegion_GetPoint(pRegion, dwDestBlock, dwPoints >> 16);
         if (pPoint)
         {
-            pDest->x = pPoint[0];
-            pDest->y = pPoint[1];
-            pDest->z = pPoint[2];
+            pDest->x = pPoint->x;
+            pDest->y = pPoint->y;
+            pDest->z = pPoint->z;
             int nTwo = 2;
             GOBJ_PLACE dest = *pDest;
             int nPCorCOS = (m_pOwner->IsPC() || m_pOwner->IsCOS()) ? 1 : 0;
@@ -1852,9 +1852,9 @@ int AI::CTactics::MoveInDungeon(GOBJ_PLACE* pDest, GOBJ_PLACE* pPlace)
                 pPoint = DungeonRegion_GetPoint(pRegion, dwDestBlock, (WORD)dwPoints);
                 if (pPoint)
                 {
-                    pDest->x = pPoint[0];
-                    pDest->y = pPoint[1];
-                    pDest->z = pPoint[2];
+                    pDest->x = pPoint->x;
+                    pDest->y = pPoint->y;
+                    pDest->z = pPoint->z;
                 }
                 else
                 {
@@ -1863,14 +1863,14 @@ int AI::CTactics::MoveInDungeon(GOBJ_PLACE* pDest, GOBJ_PLACE* pPlace)
             }
             if (bMove)
             {
-                float afOffset[3];
-                Region_GetOffsetXZ(afOffset, &pPlace->x, &pDest->x, &pPlace->wRegionID,
+                Vector3 vOffset;
+                Region_GetOffsetXZ(&vOffset, &pPlace->pos, &pDest->pos, &pPlace->wRegionID,
                                    &pDest->wRegionID);
-                float fLength = Vec3_Length(afOffset);
+                float fLength = Vec3_Length(&vOffset);
                 fLength = DungeonStep_Clamp(fLength);
-                Vec3_Normalize(afOffset);
+                Vec3_Normalize(&vOffset);
                 m_pSkill->Slot09(1);
-                MoveTo(afOffset, fLength);
+                MoveTo(&vOffset, fLength);
                 return 0;
             }
         }

@@ -161,13 +161,13 @@ int CAIState_MOVING::Enter(DWORD dwParam1, DWORD dwParam2)
     CAIState::Enter(dwParam1, dwParam2);
     GOBJ_PLACE dest = m_pTactics->m_Place16C;
     CGObjChar* pOwner = m_pTactics->m_pOwner;
-    float afDir[3];
-    Region_GetOffsetChecked(afDir, &dest.x, &GObj_Place(pOwner).x, &GObj_Place(pOwner).wRegionID,
-                            &dest.wRegionID);
-    float fSquare = afDir[1] * afDir[1] + afDir[0] * afDir[0] + afDir[2] * afDir[2];
+    Vector3 vDir;
+    Region_GetOffsetChecked(&vDir, &dest.pos, &GObj_Place(pOwner).pos,
+                            &GObj_Place(pOwner).wRegionID, &dest.wRegionID);
+    float fSquare = vDir.y * vDir.y + vDir.x * vDir.x + vDir.z * vDir.z;
     float fDist = (float)sqrt((double)fSquare);
-    Vec3_Normalize(afDir);
-    m_pTactics->MoveTo(afDir, fDist);
+    Vec3_Normalize(&vDir);
+    m_pTactics->MoveTo(&vDir, fDist);
     return 0;
 }
 

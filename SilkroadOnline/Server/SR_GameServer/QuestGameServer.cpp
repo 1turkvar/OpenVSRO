@@ -625,11 +625,11 @@ int Quest::CGameServer::QuestMgrSub57FFE0(DWORD dwArg1, DWORD dwArg2)
 BOOL Quest::CGameServer::IsInRange(const GOBJ_PLACE* pPlace1, const GOBJ_PLACE* pPlace2,
                                    DWORD dwDistance)
 {
-    float afOffset[3];
-    Region_GetOffset(afOffset, &pPlace2->x, &pPlace1->x, &pPlace1->wRegionID,
+    Vector3 vOffset;
+    Region_GetOffset(&vOffset, &pPlace2->pos, &pPlace1->pos, &pPlace1->wRegionID,
                      &pPlace2->wRegionID);
-    float fLengthSq = afOffset[1] * afOffset[1] + afOffset[0] * afOffset[0] +
-                      afOffset[2] * afOffset[2];
+    float fLengthSq = vOffset.y * vOffset.y + vOffset.x * vOffset.x +
+                      vOffset.z * vOffset.z;
     return (double)dwDistance >= sqrt(fLengthSq);
 }
 

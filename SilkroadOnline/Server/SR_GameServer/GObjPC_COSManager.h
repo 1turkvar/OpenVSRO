@@ -160,7 +160,7 @@ public:
     // sub_4FD1D0 (manager in ebx, step in edi; CGObjPC::vf392): FALSE when the step takes the
     // owner away from a cart more than 1000 units off (*pbyReason 1) or from a monster more
     // than 300 units off (2).
-    BOOL CanMoveBy(const float* pStep, BYTE* pbyReason);
+    BOOL CanMoveBy(const Vector3* pStep, BYTE* pbyReason);
     // sub_4FD5E0 (manager in esi; CGObjPC::vf300): a moving ride stops.
     void StopRide(const float* pfAngle, const int* pnArg);
     // sub_4FD620 / sub_4FD6A0 (manager in eax; CGObjPC::vf186 / vf188): slot 186 / 188 of the

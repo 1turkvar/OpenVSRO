@@ -39,23 +39,23 @@ namespace
 
 // Inlined by sub_54A990 / sub_54AB10: +X turned by nDegree around Y ((cos, 0, -sin) as the
 // rotation of (1, 0, 0) about the origin), normalised. The factor is the float of pi / 180.
-void MakeYawDirection(int nDegree, float* pvOut)
+void MakeYawDirection(int nDegree, Vector3* pvOut)
 {
     float fOne = 1.0f - 0.0f;
     float fZero = 0.0f - 0.0f;
     float fRadian = (float)((double)nDegree * 0.01745329238474369);
     float fSin = (float)sin((double)fRadian);
     float fCos = (float)cos((double)fRadian);
-    float v[3];
-    v[0] = fOne * fCos + fZero * fSin + 0.0f;
-    v[2] = fCos * fZero - fSin * fOne + 0.0f;
-    v[0] = v[0] - 0.0f;
-    v[2] = v[2] - 0.0f;
-    v[1] = 0.0f;
-    Vec3_Normalize(v);
-    pvOut[0] = v[0];
-    pvOut[1] = v[1];
-    pvOut[2] = v[2];
+    Vector3 v;
+    v.x = fOne * fCos + fZero * fSin + 0.0f;
+    v.z = fCos * fZero - fSin * fOne + 0.0f;
+    v.x = v.x - 0.0f;
+    v.z = v.z - 0.0f;
+    v.y = 0.0f;
+    Vec3_Normalize(&v);
+    pvOut->x = v.x;
+    pvOut->y = v.y;
+    pvOut->z = v.z;
 }
 
 // sub_54BBF0 (instance in eax; hives pushed): one spawn slot per hive (the vector is resized to
@@ -103,16 +103,16 @@ int GameWorldInstance_BuildHiveSlots(CGameWorldLayer* pInstance, CGameAI::HiveMa
 
 DWORD g_dwAITick;
 
-float g_afAIDirection[36][3];
+Vector3 g_avAIDirection[36];
 
 DWORD AI_InitDirections()
 {
     DWORD dwResult = 0;
     for (int nDegree = 5; nDegree < 365; nDegree += 10)
     {
-        float* pvDir = g_afAIDirection[(nDegree - 5) / 10];
+        Vector3* pvDir = &g_avAIDirection[(nDegree - 5) / 10];
         MakeYawDirection(nDegree, pvDir);
-        dwResult = *(DWORD*)&pvDir[0];
+        dwResult = *(DWORD*)&pvDir->x;
     }
     return dwResult;
 }

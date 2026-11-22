@@ -10,6 +10,7 @@
 #include <string>
 
 class CGObjChar;
+#include "EngineCommon/EngineMath.h"             // Vector3
 
 class CObserver;
 
@@ -186,9 +187,9 @@ void GObjChar_OnObserverLeft(CGObjChar* pChar, CGObjChar* pObserver, DWORD dwArg
 const WORD* GObjChar_GetRegionID(CGObjChar* pChar, WORD* pBuffer);
 
 // +0x88: the position of the object (GOBJ_PLACE + 0x0C, GS4).
-inline const float* GObjChar_GetPlacePos(CGObjChar* pChar)
+inline const Vector3* GObjChar_GetPlacePos(CGObjChar* pChar)
 {
-    return (const float*)((const BYTE*)pChar + 0x88);
+    return (const Vector3*)((const BYTE*)pChar + 0x88);
 }
 
 class CMsg;

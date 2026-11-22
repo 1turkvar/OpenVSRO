@@ -456,11 +456,11 @@ LONG Timestamp_GetSpanToNow(int nUnit, const TIMESTAMP_STRUCT* pFrom)
     return Timestamp_GetSpan(pFrom, nUnit, &now);
 }
 
-void InstancePC_SetPosition(CInstancePC* pRecord, const float* pPos)
+void InstancePC_SetPosition(CInstancePC* pRecord, const Vector3* pPos)
 {
-    pRecord->SetColumn(&InstancePCData::PosX, pPos[0]);
-    pRecord->SetColumn(&InstancePCData::PosY, pPos[1]);
-    pRecord->SetColumn(&InstancePCData::PosZ, pPos[2]);
+    pRecord->SetColumn(&InstancePCData::PosX, pPos->x);
+    pRecord->SetColumn(&InstancePCData::PosY, pPos->y);
+    pRecord->SetColumn(&InstancePCData::PosZ, pPos->z);
 }
 
 // sub_4F9980 (GObjPC.h; sub_4DDBC0)

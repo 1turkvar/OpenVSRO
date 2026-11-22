@@ -88,7 +88,7 @@ public:
     // sub_53DAD0 (vector in eax; the callers take the singleton first): the angle between +X
     // and the reversed X / Z vector in steps of 10 degrees (0 .. 35; asserted outside 0 .. 35,
     // then clamped).
-    int GetDirectionIndex(const float* pvDir);
+    int GetDirectionIndex(const Vector3* pvDir);
 
     // sub_54B710 (__stdcall): the hives of every game world (+118); 1.
     int BuildWorldHives();
@@ -182,23 +182,21 @@ AI::CAIMsg* GameAI_AllocAIMsg(CGameAI* pAI, WORD wType);
 // (the only one without rand); NULL when it is empty.
 RefTacticsRow* TacticsGroup_Pick(const AI_TACTICS_GROUP* pGroup, BYTE bWithoutFlag);
 
-// sub_54AB10: the 36 obstacle directions g_afAIDirection (5 + 10 * n degrees). Returns the X
+// sub_54AB10: the 36 obstacle directions g_avAIDirection (5 + 10 * n degrees). Returns the X
 // of the last one (left in eax).
 DWORD AI_InitDirections();
 
 // sub_54A680 (out in eax, pA in edx, pB in ecx): the cross product pA x pB.
-float* Vec3_Cross(float* pOut, const float* pA, const float* pB);
+Vector3* Vec3_Cross(Vector3* pOut, const Vector3* pA, const Vector3* pB);
 
-// sub_545450 (pA in eax, pB in ecx): the angle (radians, acos of the normalised dot product
-// clamped to -1 .. 1) between two vectors.
-float Vec3_Angle(const float* pA, const float* pB);
+// Vec3_Angle (sub_545450) is shared math: EngineCommon/EngineMath.h.
 
 // sub_53D7A0 (pFrom in eax, pTo in ecx): the distance of two objects across their regions.
 float AI_GetDistance(CGObj* pFrom, CGObj* pTo);
 
 // sub_55E3B0 (vector in eax; AISquad.cpp): the place slot 0 .. 7 of an X / Z offset (see
 // GS-1050: 0, 1 only for the exactly reversed +X).
-int AI_GetDirectionSlot(const float* pvOffset);
+int AI_GetDirectionSlot(const Vector3* pvOffset);
 
 // sub_55E090 (slot in eax, tactics in ecx, place in ebx; target pushed; AISquad.cpp): the place
 // of the squad slot around the target (the target's place for a slot below 0); 1.

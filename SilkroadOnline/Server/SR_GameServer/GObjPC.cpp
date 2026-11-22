@@ -1960,9 +1960,9 @@ inline const WORD* Obj_Region(const void* pObj)
     return (const WORD*)((const BYTE*)pObj + 0x84);
 }
 
-inline const float* Obj_Pos(const void* pObj)
+inline const Vector3* Obj_Pos(const void* pObj)
 {
-    return (const float*)((const BYTE*)pObj + 0x88);
+    return (const Vector3*)((const BYTE*)pObj + 0x88);
 }
 
 // The members (+4 their JID) of the party list +0x14.
@@ -2634,13 +2634,13 @@ void GObjPC_Disconnect(CGObjPC* pPC, int nReason)
             if (GetSingleton_CGameWorldMgr()->CanReturnTo(pPC->m_WorldContext.m_wWorldID) == 1 &&
                 pPC->m_WorldContext.m_wLayerID == 1)
             {
-                float afPos[3] = { 0.0f, 0.0f, 0.0f };
+                Vector3 vPos = { 0.0f, 0.0f, 0.0f };
                 WORD wRegion = 0;
                 DWORD dwWorld = 0;
-                GObjPC_GetReturnPoint(pPC, &wRegion, afPos, &dwWorld);
+                GObjPC_GetReturnPoint(pPC, &wRegion, &vPos, &dwWorld);
                 PCRecord(pPC->m_pRecord)->SetColumn(&InstancePCData::WorldID, (short)dwWorld);
                 PCRecord(pPC->m_pRecord)->SetColumn(&InstancePCData::LatestRegion, (short)wRegion);
-                InstancePC_SetPosition(PCRecord(pPC->m_pRecord), afPos);
+                InstancePC_SetPosition(PCRecord(pPC->m_pRecord), &vPos);
             }
         }
         else if (byReason == 4)
@@ -2651,7 +2651,7 @@ void GObjPC_Disconnect(CGObjPC* pPC, int nReason)
                 CInstancePC* pRec = PCRecord(pPC->m_pRecord);
                 pRec->SetColumn(&InstancePCData::LatestRegion,
                                 (short)pPC->m_WorldContext.m_wRegionID);
-                InstancePC_SetPosition(PCRecord(pPC->m_pRecord), &pPC->m_WorldContext.m_fX);
+                InstancePC_SetPosition(PCRecord(pPC->m_pRecord), &pPC->m_WorldContext.m_vPos);
                 PCRecord(pPC->m_pRecord)->SetColumn(&InstancePCData::WorldID,
                                                     (short)pPC->m_WorldContext.m_wWorldID);
             }
@@ -3482,7 +3482,7 @@ void GObjChar_ReturnToTown(CGObjChar* pChar, int nZero)
     if (pPC->IsMoving() == 1)
         pPC->StopMove(pPC->GetMoveAngle(), 1);
 
-    float afPos[3] = { 0.0f, 0.0f, 0.0f };
+    Vector3 vPos = { 0.0f, 0.0f, 0.0f };
     WORD wRegion = 0;
     DWORD dwWorld = 0;
     pPC->m_dwLastAttackerID = 0;
@@ -3521,7 +3521,7 @@ void GObjChar_ReturnToTown(CGObjChar* pChar, int nZero)
     }
 
     pPC->m_AbnormalStatus.ClearAll();
-    GObjPC_GetReturnPoint(pPC, &wRegion, afPos, &dwWorld);
+    GObjPC_GetReturnPoint(pPC, &wRegion, &vPos, &dwWorld);
     if (!wRegion)
         return;
     if (!MapFindValue(GameReferenceData_GetRegionMap(GetSingleton_CGameReferenceData()), wRegion))
@@ -3534,61 +3534,61 @@ void GObjChar_ReturnToTown(CGObjChar* pChar, int nZero)
         BSAssertFail();
     ((WORD*)&dwWorldLayer)[0] = wWorld;
     ((WORD*)&dwWorldLayer)[1] = 1;
-    pPC->MoveTo(&dwWorldLayer, wRegion, afPos[0], afPos[1], afPos[2], 2);
+    pPC->MoveTo(&dwWorldLayer, wRegion, vPos.x, vPos.y, vPos.z, 2);
 }
 
 // sub_4E0130 / sub_4E01C0 (position in eax, region in edx, character in ecx, world pushed): the
 // teleport point (TelRegion / TelPos / TelWorldID) and the death point (DiedRegion /
 // DiedPos / DiedWorldID) of the record. FALSE (region and position 0) without one.
-BOOL GObjChar_GetReturnPointA(CGObjChar* pChar, WORD* pwRegion, float* pPos, WORD* pwWorld)
+BOOL GObjChar_GetReturnPointA(CGObjChar* pChar, WORD* pwRegion, Vector3* pPos, WORD* pwWorld)
 {
     *pwRegion = 0;
-    pPos[0] = 0.0f;
-    pPos[1] = 0.0f;
-    pPos[2] = 0.0f;
+    pPos->x = 0.0f;
+    pPos->y = 0.0f;
+    pPos->z = 0.0f;
     if (!PCRecord(pChar->m_pRecord)->TelRegion)
         return FALSE;
     CInstancePC* pRec = PCRecord(pChar->m_pRecord);
     *pwRegion = pRec->TelRegion;
-    pPos[0] = pRec->TelPosX;
-    pPos[1] = pRec->TelPosY;
-    pPos[2] = pRec->TelPosZ;
+    pPos->x = pRec->TelPosX;
+    pPos->y = pRec->TelPosY;
+    pPos->z = pRec->TelPosZ;
     *pwWorld = pRec->TelWorldID;
     return TRUE;
 }
 
-BOOL GObjChar_GetReturnPointB(CGObjChar* pChar, WORD* pwRegion, float* pPos, WORD* pwWorld)
+BOOL GObjChar_GetReturnPointB(CGObjChar* pChar, WORD* pwRegion, Vector3* pPos, WORD* pwWorld)
 {
     *pwRegion = 0;
-    pPos[0] = 0.0f;
-    pPos[1] = 0.0f;
-    pPos[2] = 0.0f;
+    pPos->x = 0.0f;
+    pPos->y = 0.0f;
+    pPos->z = 0.0f;
     if (!PCRecord(pChar->m_pRecord)->DiedRegion)
         return FALSE;
     CInstancePC* pRec = PCRecord(pChar->m_pRecord);
     *pwRegion = pRec->DiedRegion;
-    pPos[0] = pRec->DiedPosX;
-    pPos[1] = pRec->DiedPosY;
-    pPos[2] = pRec->DiedPosZ;
+    pPos->x = pRec->DiedPosX;
+    pPos->y = pRec->DiedPosY;
+    pPos->z = pRec->DiedPosZ;
     *pwWorld = pRec->DiedWorldID;
     return TRUE;
 }
 
 // sub_4E00F0 (player in eax, region in esi, position in ecx, world pushed; CWicket::vf05,
 // sub_51C050): the saved place of the record (LatestRegion, Pos, WorldID).
-void GObjPC_GetSavedPlace(CGObjPC* pPC, WORD* pwRegion, float* pPos, WORD* pwWorld)
+void GObjPC_GetSavedPlace(CGObjPC* pPC, WORD* pwRegion, Vector3* pPos, WORD* pwWorld)
 {
     *pwRegion = PCRecord(pPC->m_pRecord)->LatestRegion;
     CInstancePC* pRec = PCRecord(pPC->m_pRecord);
-    pPos[0] = pRec->PosX;
-    pPos[1] = pRec->PosY;
-    pPos[2] = pRec->PosZ;
+    pPos->x = pRec->PosX;
+    pPos->y = pRec->PosY;
+    pPos->z = pRec->PosZ;
     *pwWorld = pRec->WorldID;
 }
 
 // sub_4E0A40 (record in edi, region in esi; position, world pushed; sub_4E08A0, sub_4F2B50,
 // sub_513590): the point of a teleport record (asserted).
-void GObjPC_GetTeleportPoint(const void* pTeleport, WORD* pwRegion, float* pPos, WORD* pwWorld)
+void GObjPC_GetTeleportPoint(const void* pTeleport, WORD* pwRegion, Vector3* pPos, WORD* pwWorld)
 {
     if (!pTeleport)
         BSAssertFail();
@@ -3599,7 +3599,7 @@ void GObjPC_GetTeleportPoint(const void* pTeleport, WORD* pwRegion, float* pPos,
 // siege in a siege world it is the world's (CGameWorld slot 36; else the saved place); otherwise
 // the teleport of the appointed gate (AppointedTeleport), the saved place for an unknown gate
 // (logged).
-void GObjPC_GetReturnPoint(CGObjPC* pPC, WORD* pwRegion, float* pPos, DWORD* pdwWorld)
+void GObjPC_GetReturnPoint(CGObjPC* pPC, WORD* pwRegion, Vector3* pPos, DWORD* pdwWorld)
 {
     WORD* pwWorld = (WORD*)pdwWorld;
     if (GetSingleton_CSiegeFortressMgr()->IsSiegeRunning() == 1 &&
@@ -3612,9 +3612,9 @@ void GObjPC_GetReturnPoint(CGObjPC* pPC, WORD* pwRegion, float* pPos, DWORD* pdw
             return;
         CInstancePC* pRec = PCRecord(pPC->m_pRecord);
         *pwRegion = pRec->LatestRegion;
-        pPos[0] = PCRecord(pPC->m_pRecord)->PosX;
-        pPos[1] = PCRecord(pPC->m_pRecord)->PosY;
-        pPos[2] = PCRecord(pPC->m_pRecord)->PosZ;
+        pPos->x = PCRecord(pPC->m_pRecord)->PosX;
+        pPos->y = PCRecord(pPC->m_pRecord)->PosY;
+        pPos->z = PCRecord(pPC->m_pRecord)->PosZ;
         *pwWorld = PCRecord(pPC->m_pRecord)->WorldID;
         return;
     }
@@ -3636,9 +3636,9 @@ void GObjPC_GetReturnPoint(CGObjPC* pPC, WORD* pwRegion, float* pPos, DWORD* pdw
     }
     LogPrintf(0x2000000, "someone designated unknown teleport gate: %d", nGate);
     *pwRegion = PCRecord(pPC->m_pRecord)->LatestRegion;
-    pPos[0] = PCRecord(pPC->m_pRecord)->PosX;
-    pPos[1] = PCRecord(pPC->m_pRecord)->PosY;
-    pPos[2] = PCRecord(pPC->m_pRecord)->PosZ;
+    pPos->x = PCRecord(pPC->m_pRecord)->PosX;
+    pPos->y = PCRecord(pPC->m_pRecord)->PosY;
+    pPos->z = PCRecord(pPC->m_pRecord)->PosZ;
     *pwWorld = PCRecord(pPC->m_pRecord)->WorldID;
 }
 
@@ -3675,15 +3675,15 @@ void GObjPC_SaveDeathPoint(CGObjPC* pPC)
 // sub_4E0410 (position in eax, region in dx, world in cx, player pushed; sub_403020,
 // sub_403730): the place of the player (layer 1) and of the record (group 5), then slot 157
 // (0x80, 0).
-void GObjPC_SetPosition(const float* pPos, WORD wRegion, DWORD dwWorld, CGObjPC* pPC)
+void GObjPC_SetPosition(const Vector3* pPos, WORD wRegion, DWORD dwWorld, CGObjPC* pPC)
 {
     WORD wWorld = (WORD)dwWorld;
     pPC->m_WorldContext.m_wWorldID = wWorld;
     pPC->m_WorldContext.m_wLayerID = 1;
     pPC->m_WorldContext.m_wRegionID = wRegion;
-    pPC->m_WorldContext.m_fX = pPos[0];
-    pPC->m_WorldContext.m_fY = pPos[1];
-    pPC->m_WorldContext.m_fZ = pPos[2];
+    pPC->m_WorldContext.m_fX = pPos->x;
+    pPC->m_WorldContext.m_fY = pPos->y;
+    pPC->m_WorldContext.m_fZ = pPos->z;
     PCRecord(pPC->m_pRecord)->SetColumn(&InstancePCData::WorldID, (short)wWorld);
     PCRecord(pPC->m_pRecord)->SetColumn(&InstancePCData::LatestRegion, (short)wRegion);
     InstancePC_SetPosition(PCRecord(pPC->m_pRecord), pPos);
@@ -3723,9 +3723,9 @@ int CGObjPC::MoveTo(DWORD* pdwWorldRegion, WORD wRegionID, float x, float y, flo
     if (GetSingleton_CGameWorldMgr()->CanReturnTo(*(WORD*)pdwWorldRegion) == 1)
     {
         // The position is passed as the address of the argument x (x, y, z follow it).
-        float afPos[3] = { x, y, z };
+        Vector3 vPos = { x, y, z };
         PCRecord(m_pRecord)->SetColumn(&InstancePCData::LatestRegion, (short)wRegionID);
-        InstancePC_SetPosition(PCRecord(m_pRecord), afPos);
+        InstancePC_SetPosition(PCRecord(m_pRecord), &vPos);
         PCRecord(m_pRecord)->SetColumn(&InstancePCData::WorldID, (short)next.m_wWorldID);
     }
     GObjPC_Disconnect(this, (BYTE)nMode);
@@ -4410,7 +4410,7 @@ void CGObjPC::RegenerateHPMP()
 BOOL GObjPC_RandomizeSpawnPlace(GOBJ_PLACE* pPlace, BYTE byRace, GOBJ_PLACE* pOut, int nFlag)
 {
     *pOut = *pPlace;
-    if (TownPoint_IsNear(byRace, &pPlace->x, pPlace->wRegionID) != 1 && nFlag)
+    if (TownPoint_IsNear(byRace, &pPlace->pos, pPlace->wRegionID) != 1 && nFlag)
     {
         if (!g_pGameReferenceData)
             BSAssertFail();
@@ -4422,15 +4422,15 @@ BOOL GObjPC_RandomizeSpawnPlace(GOBJ_PLACE* pPlace, BYTE byRace, GOBJ_PLACE* pOu
         DWORD i = 0;
         for (;;)
         {
-            float afPos[3];
+            Vector3 vPos;
             WORD wRegion;
             WORD w48;
-            AJPointRecord_Get48((const AJ_POINT_RECORD*)it->second, afPos, &wRegion, &w48);
+            AJPointRecord_Get48((const AJ_POINT_RECORD*)it->second, &vPos, &wRegion, &w48);
             if (wRegion && wRegion == pPlace->wRegionID && w48 >= 1)
             {
-                float dx = afPos[0] - pPlace->x;
-                float dy = afPos[1] - pPlace->y;
-                float dz = afPos[2] - pPlace->z;
+                float dx = vPos.x - pPlace->x;
+                float dy = vPos.y - pPlace->y;
+                float dz = vPos.z - pPlace->z;
                 float fDist2 = dy * dy + dx * dx + dz * dz;
                 if (sqrt((double)fDist2) <= 1.0f)
                     break;
@@ -6096,7 +6096,7 @@ void CGObjPC::SetRegion(void* pRegion)
     {
         PCRecord(this)->SetColumn(&InstancePCData::LatestRegion,
                                   (short)m_WorldContext.m_wRegionID);
-        InstancePC_SetPosition(PCRecord(this), &m_WorldContext.m_fX);
+        InstancePC_SetPosition(PCRecord(this), &m_WorldContext.m_vPos);
         PCRecord(this)->SetColumn(&InstancePCData::WorldID, (short)m_WorldContext.m_wWorldID);
     }
     if (pOld)
@@ -6116,7 +6116,7 @@ void CGObjPC::SetRegionLink(void* pLink, DWORD dwArg2)
         // sub_4F9920 / sub_4F9950: the column setters of LatestRegion / WorldID.
         PCRecord(this)->SetColumn(&InstancePCData::LatestRegion,
                                   (short)m_WorldContext.m_wRegionID);
-        InstancePC_SetPosition(PCRecord(this), &m_WorldContext.m_fX);
+        InstancePC_SetPosition(PCRecord(this), &m_WorldContext.m_vPos);
         PCRecord(this)->SetColumn(&InstancePCData::WorldID, (short)m_WorldContext.m_wWorldID);
     }
     CGObjChar::SetRegionLink(pLink, dwArg2);
@@ -6389,10 +6389,10 @@ int CGObjPC::vf330(DWORD dwArg1, DWORD dwArg2, DWORD dwArg3)
         *pwResult = COS_ERROR_TOO_FAR;
         return 0;
     }
-    float afOffset[3];
-    Region_GetOffsetXZ(afOffset, &m_WorldContext.m_fX, (const float*)(pCOSPlace + 0x0C), pRegion,
-                       pCOSRegion);
-    if (!(Vec3_Length(afOffset) < COS_STORE_DISTANCE))
+    Vector3 vOffset;
+    Region_GetOffsetXZ(&vOffset, &m_WorldContext.m_vPos, (const Vector3*)(pCOSPlace + 0x0C),
+                       pRegion, pCOSRegion);
+    if (!(Vec3_Length(&vOffset) < COS_STORE_DISTANCE))
     {
         *pwResult = COS_ERROR_TOO_FAR;
         return 0;
@@ -8699,7 +8699,7 @@ int CGObjPC::DeleteMobForCatchQuest(DWORD dwArg1, DWORD dwArg2)
     if (!pTarget || !pTarget->IsMonster())
         return 0;
     *(GOBJ_PLACE*)dwArg1 = GObj_Place(pTarget);
-    float fAngle = (float)atan2(pTarget->m_vDir[2], pTarget->m_vDir[0]);
+    float fAngle = (float)atan2(pTarget->m_vDir.z, pTarget->m_vDir.x);
     *(WORD*)dwArg2 = (WORD)(int)(fAngle * RAD_TO_DEG);
     pTarget->SetLifeState(3, 0xFF, 0.0f);
     return 1;
@@ -9485,7 +9485,7 @@ BOOL CGObjPC::IsMoving()
 
 // 305 (0x4EF300): a riding player does not move by itself (1); otherwise slot 392 must allow
 // the step.
-int CGObjPC::MoveBy(const float* pStep)
+int CGObjPC::MoveBy(const Vector3* pStep)
 {
     if (IsRiding() == 1)
         return 1;
@@ -10675,7 +10675,7 @@ BOOL CGObjPC::BanToDefaultWorld(DWORD dwArg1)
 int CGObjPC::vf392(DWORD dwArg1)
 {
     BYTE byError = 0;
-    if (m_COSManager.CanMoveBy((const float*)dwArg1, &byError))
+    if (m_COSManager.CanMoveBy((const Vector3*)dwArg1, &byError))
         return 1;
     CMsg* pMsg = AllocMsgForPeer(0x30E7);
     pMsg->WriteBytes(&byError, 1);
@@ -11288,12 +11288,12 @@ void __stdcall GObjPC_OnTeleportRequest(CGObjPC* pPC, CMsg* pMsg)
             if (pPC->IHaveCart())
             {
                 // BUG(GS-733): without the cart object the distance of an unset vector is used.
-                float vOffset[3];
+                Vector3 vOffset;
                 CGObjCOS* pCart = pPC->m_COSManager.GetCart();
                 if (pCart)
-                    Region_GetOffsetChecked(vOffset, Obj_Pos(pCart), Obj_Pos(pPC),
+                    Region_GetOffsetChecked(&vOffset, Obj_Pos(pCart), Obj_Pos(pPC),
                                             Obj_Region(pPC), Obj_Region(pCart));
-                if (Vec3_Length(vOffset) > TELEPORT_MAX_CART_DISTANCE)
+                if (Vec3_Length(&vOffset) > TELEPORT_MAX_CART_DISTANCE)
                 {
                     SendTeleportError(pPC, pMsg, TELEPORT_ERROR_CART_TOO_FAR);
                     return;
@@ -11349,12 +11349,12 @@ void __stdcall GObjPC_OnTeleportRequest(CGObjPC* pPC, CMsg* pMsg)
 
             if (!pLink->pTargetTeleport)
                 BSAssertFail();
-            float vPos[3] = { 0.0f, 0.0f, 0.0f };
+            Vector3 vPos = { 0.0f, 0.0f, 0.0f };
             WORD wWorldID = 0;
             WORD wRegionID = 0;
             DWORD dwWorld = 0;
             DWORD dwRegion = 0;
-            GObjPC_GetTeleportPoint(pLink->pTargetTeleport, (WORD*)&dwRegion, vPos,
+            GObjPC_GetTeleportPoint(pLink->pTargetTeleport, (WORD*)&dwRegion, &vPos,
                                     (WORD*)&dwWorld);
             wWorldID = (WORD)dwWorld;
             wRegionID = (WORD)dwRegion;
@@ -11478,7 +11478,7 @@ void __stdcall GObjPC_OnTeleportRequest(CGObjPC* pPC, CMsg* pMsg)
                 SendTeleportError(pPC, pMsg, TELEPORT_ERROR_NOT_ALLOWED);
                 return;
             }
-            if (pPC->MoveTo(&dwKey, wRegionID, vPos[0], vPos[1], vPos[2], MOVE_MODE_TELEPORT) != 1)
+            if (pPC->MoveTo(&dwKey, wRegionID, vPos.x, vPos.y, vPos.z, MOVE_MODE_TELEPORT) != 1)
             {
                 SendTeleportError(pPC, pMsg, TELEPORT_ERROR_FAILED);
                 return;
@@ -11522,8 +11522,8 @@ void __stdcall GObjPC_OnTeleportRequest(CGObjPC* pPC, CMsg* pMsg)
             *pMsg >> byPoint;
             DWORD dwKey = MAKELONG(1, 1);
             DWORD dwRegion = 0;
-            float vPos[3];
-            if (!pSpawnInfo->GetTarget(byPoint, pPC, (WORD*)&dwKey, (WORD*)&dwRegion, vPos))
+            Vector3 vPos;
+            if (!pSpawnInfo->GetTarget(byPoint, pPC, (WORD*)&dwKey, (WORD*)&dwRegion, &vPos))
             {
                 SendTeleportError(pPC, pMsg, TELEPORT_ERROR_INVALID);
                 return;
@@ -11609,7 +11609,7 @@ void __stdcall GObjPC_OnTeleportRequest(CGObjPC* pPC, CMsg* pMsg)
                 }
             }
 
-            if (!pPC->MoveTo(&dwKey, (WORD)dwRegion, vPos[0], vPos[1], vPos[2],
+            if (!pPC->MoveTo(&dwKey, (WORD)dwRegion, vPos.x, vPos.y, vPos.z,
                              MOVE_MODE_TELEPORT))
             {
                 SendTeleportError(pPC, pMsg, TELEPORT_ERROR_FAILED);
@@ -11647,12 +11647,12 @@ void __stdcall GObjPC_OnTeleportRequest(CGObjPC* pPC, CMsg* pMsg)
                 SendTeleportError(pPC, pMsg, TELEPORT_ERROR_INVALID);
                 return;
             }
-            float vPos[3] = { 0.0f, 0.0f, 0.0f };
+            Vector3 vPos = { 0.0f, 0.0f, 0.0f };
             DWORD dwWorld = 0;
             DWORD dwRegion = 0;
             BOOL bFound = (byPoint == 2)
-                ? GObjChar_GetReturnPointA(pPC, (WORD*)&dwRegion, vPos, (WORD*)&dwWorld)
-                : GObjChar_GetReturnPointB(pPC, (WORD*)&dwRegion, vPos, (WORD*)&dwWorld);
+                ? GObjChar_GetReturnPointA(pPC, (WORD*)&dwRegion, &vPos, (WORD*)&dwWorld)
+                : GObjChar_GetReturnPointB(pPC, (WORD*)&dwRegion, &vPos, (WORD*)&dwWorld);
             if (!bFound)
             {
                 SendTeleportError(pPC, pMsg, TELEPORT_ERROR_INVALID);
@@ -11664,7 +11664,7 @@ void __stdcall GObjPC_OnTeleportRequest(CGObjPC* pPC, CMsg* pMsg)
                 return;
             }
             DWORD dwKey = GameWorld_MakeKey((WORD)dwWorld, 1);
-            if (!pPC->MoveTo(&dwKey, (WORD)dwRegion, vPos[0], vPos[1], vPos[2],
+            if (!pPC->MoveTo(&dwKey, (WORD)dwRegion, vPos.x, vPos.y, vPos.z,
                              MOVE_MODE_TELEPORT))
             {
                 SendTeleportError(pPC, pMsg, TELEPORT_ERROR_INVALID);

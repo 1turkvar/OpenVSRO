@@ -194,7 +194,7 @@ class CGObjPC;
 // answer 1 of the target): log 0xF4 (1, 0), the last teleport position, StopMove facing the move
 // angle, the teleport with a timer of 5 s, then 0x7CE6 {6, the world region, the JID} to the
 // shard manager. FALSE (asserted) when the point cannot be allocated, else TRUE.
-BOOL GameMsg3833_TeleportAndReport(CGObjPC* pPC, const float* pPos,
+BOOL GameMsg3833_TeleportAndReport(CGObjPC* pPC, const Vector3* pPos,
                                    const DWORD* pdwWorldRegion, WORD wRegionID);
 
 // sub_5BA690 (player in edx, position in ecx; world region pointer, region pushed; kind 1):
@@ -202,7 +202,7 @@ BOOL GameMsg3833_TeleportAndReport(CGObjPC* pPC, const float* pPos,
 // its state block (+0x30 -> +0x0C) or with a cart (slot 187); else log 0x51 (1, 0), the last
 // teleport position, StopMove and the teleport with timer 0 (it becomes 0.1 s); TRUE. FALSE
 // (asserted) when the point cannot be allocated.
-BOOL GameMsg3833_Teleport(CGObjPC* pPC, const float* pPos, const DWORD* pdwWorldRegion,
+BOOL GameMsg3833_Teleport(CGObjPC* pPC, const Vector3* pPos, const DWORD* pdwWorldRegion,
                           WORD wRegionID);
 
 // sub_5BA490 (player in edi, world / layer key in esi; kind 4): 2 for an unknown world, 0x1C0B

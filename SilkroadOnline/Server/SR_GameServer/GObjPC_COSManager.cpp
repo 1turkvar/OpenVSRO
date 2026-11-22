@@ -96,10 +96,10 @@ inline CPCInventory* PC_Inventory(CGObjPC* pPC)
 }
 
 // The distance on X / Z of a Region_GetOffsetChecked offset (Y counts as 0).
-inline float Offset_LengthXZ(const float* pOffset)
+inline float Offset_LengthXZ(const Vector3* pOffset)
 {
     float fZero = 0.0f * 0.0f;
-    float fSquare = (fZero + pOffset[0] * pOffset[0]) + pOffset[2] * pOffset[2];
+    float fSquare = (fZero + pOffset->x * pOffset->x) + pOffset->z * pOffset->z;
     return (float)sqrt(fSquare);
 }
 
@@ -1093,10 +1093,10 @@ BOOL CGObjPC_COSManager::Mount(DWORD dwGameID, WORD* pwError)
         *pwError = 4;
         return FALSE;
     }
-    float vOffset[3] = { 0.0f, 0.0f, 0.0f };
-    Region_GetOffsetChecked(vOffset, &place.x, &ownerPlace.x, &ownerPlace.wRegionID,
+    Vector3 vOffset = { 0.0f, 0.0f, 0.0f };
+    Region_GetOffsetChecked(&vOffset, &place.pos, &ownerPlace.pos, &ownerPlace.wRegionID,
                             &place.wRegionID);
-    if (Vec3_Length(vOffset) > 30.0)
+    if (Vec3_Length(&vOffset) > 30.0)
     {
         *pwError = 4;
         return FALSE;
@@ -1407,7 +1407,7 @@ CGObjCOS* CGObjPC_COSManager::FindCartWithInventory(int* pnSize)
     return NULL;
 }
 
-BOOL CGObjPC_COSManager::CanMoveBy(const float* pStep, BYTE* pbyReason)
+BOOL CGObjPC_COSManager::CanMoveBy(const Vector3* pStep, BYTE* pbyReason)
 {
     if (!m_pOwner)
         BSAssertFail();
@@ -1422,18 +1422,18 @@ BOOL CGObjPC_COSManager::CanMoveBy(const float* pStep, BYTE* pbyReason)
         for (COSDataMap::iterator it = m_mapCart.begin(); it != m_mapCart.end(); ++it)
         {
             GOBJ_PLACE cosPlace = GObj_PlaceOf(it->second->m_pCOS);
-            float vNow[3];
-            Region_GetOffsetChecked(vNow, &cosPlace.x, &ownerPlace.x, &ownerPlace.wRegionID,
+            Vector3 vNow;
+            Region_GetOffsetChecked(&vNow, &cosPlace.pos, &ownerPlace.pos, &ownerPlace.wRegionID,
                                     &cosPlace.wRegionID);
             GOBJ_PLACE newPlace = GObj_PlaceOf(m_pOwner);
-            newPlace.x = pStep[0] + newPlace.x;
-            newPlace.y = pStep[1] + newPlace.y;
-            newPlace.z = pStep[2] + newPlace.z;
-            float vNew[3];
-            Region_GetOffsetChecked(vNew, &cosPlace.x, &newPlace.x, &newPlace.wRegionID,
+            newPlace.x = pStep->x + newPlace.x;
+            newPlace.y = pStep->y + newPlace.y;
+            newPlace.z = pStep->z + newPlace.z;
+            Vector3 vNew;
+            Region_GetOffsetChecked(&vNew, &cosPlace.pos, &newPlace.pos, &newPlace.wRegionID,
                                     &cosPlace.wRegionID);
-            float fNow = Offset_LengthXZ(vNow);
-            if (fNow > CART_MOVE_LIMIT && fNow < Offset_LengthXZ(vNew))
+            float fNow = Offset_LengthXZ(&vNow);
+            if (fNow > CART_MOVE_LIMIT && fNow < Offset_LengthXZ(&vNew))
             {
                 *pbyReason = 1;
                 return FALSE;
@@ -1445,18 +1445,18 @@ BOOL CGObjPC_COSManager::CanMoveBy(const float* pStep, BYTE* pbyReason)
     for (MonsterMap::iterator it = m_mapMonster.begin(); it != m_mapMonster.end(); ++it)
     {
         GOBJ_PLACE cosPlace = GObj_PlaceOf(it->second);
-        float vNow[3];
-        Region_GetOffsetChecked(vNow, &cosPlace.x, &ownerPlace.x, &ownerPlace.wRegionID,
+        Vector3 vNow;
+        Region_GetOffsetChecked(&vNow, &cosPlace.pos, &ownerPlace.pos, &ownerPlace.wRegionID,
                                 &cosPlace.wRegionID);
         GOBJ_PLACE newPlace = GObj_PlaceOf(m_pOwner);
-        newPlace.x = pStep[0] + newPlace.x;
-        newPlace.y = pStep[1] + newPlace.y;
-        newPlace.z = pStep[2] + newPlace.z;
-        float vNew[3];
-        Region_GetOffsetChecked(vNew, &cosPlace.x, &newPlace.x, &newPlace.wRegionID,
+        newPlace.x = pStep->x + newPlace.x;
+        newPlace.y = pStep->y + newPlace.y;
+        newPlace.z = pStep->z + newPlace.z;
+        Vector3 vNew;
+        Region_GetOffsetChecked(&vNew, &cosPlace.pos, &newPlace.pos, &newPlace.wRegionID,
                                 &cosPlace.wRegionID);
-        float fNow = Offset_LengthXZ(vNow);
-        if (MONSTER_MOVE_LIMIT < fNow && fNow < Offset_LengthXZ(vNew))
+        float fNow = Offset_LengthXZ(&vNow);
+        if (MONSTER_MOVE_LIMIT < fNow && fNow < Offset_LengthXZ(&vNew))
         {
             *pbyReason = 2;
             return FALSE;

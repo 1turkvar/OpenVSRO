@@ -38,10 +38,10 @@ static inline double SkillArea_GetRadius(const SKILL_AREA* pArea)
 // The distance between two objects (Region_GetOffset of pTarget seen from pObj).
 static inline float GObj_GetDistance(CGObj* pObj, CGObj* pTarget)
 {
-    float vOffset[3];
-    Region_GetOffset(vOffset, &pTarget->m_WorldContext.m_fX, &pObj->m_WorldContext.m_fX,
+    Vector3 vOffset;
+    Region_GetOffset(&vOffset, &pTarget->m_WorldContext.m_vPos, &pObj->m_WorldContext.m_vPos,
                      &pObj->m_WorldContext.m_wRegionID, &pTarget->m_WorldContext.m_wRegionID);
-    return Vec3_Length(vOffset);
+    return Vec3_Length(&vOffset);
 }
 
 static inline BOOL GObj_IsRegionNear(CGObj* pObj, CGObj* pTarget)

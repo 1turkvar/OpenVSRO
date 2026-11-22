@@ -182,7 +182,7 @@ int AJStateChanger::Update(float fElapsed)
         }
         WORD wRegion = 0;
         WORD wWorld = 0;
-        float afPos[3];
+        Vector3 vPos;
         switch (m_nTarget)
         {
         case AJ_TARGET_TOWN:
@@ -192,35 +192,35 @@ int AJStateChanger::Update(float fElapsed)
         case AJ_TARGET_RECORD_48:
             if (!m_pTarget)
                 return 0;
-            AJPointRecord_Get48((const AJ_POINT_RECORD*)m_pTarget, afPos, &wRegion, &wWorld);
+            AJPointRecord_Get48((const AJ_POINT_RECORD*)m_pTarget, &vPos, &wRegion, &wWorld);
             dwWorldRegion = MAKELONG(wWorld, 1);
             break;
         case AJ_TARGET_RETURN_A:
-            if (!GObjChar_GetReturnPointA(pOwner, &wRegion, afPos, &wWorld))
+            if (!GObjChar_GetReturnPointA(pOwner, &wRegion, &vPos, &wWorld))
                 return 0;
             dwWorldRegion = MAKELONG(wWorld, 1);
             break;
         case AJ_TARGET_RETURN_B:
-            if (!GObjChar_GetReturnPointB(pOwner, &wRegion, afPos, &wWorld))
+            if (!GObjChar_GetReturnPointB(pOwner, &wRegion, &vPos, &wWorld))
                 return 0;
             dwWorldRegion = MAKELONG(wWorld, 1);
             break;
         case AJ_TARGET_HOME:
         {
             wRegion = GObjChar_GetHomeRegion(pOwner);
-            const float* pHome = GObjChar_GetHomePos(pOwner);
-            afPos[0] = pHome[0];
-            afPos[1] = pHome[1];
-            afPos[2] = pHome[2];
+            const Vector3* pHome = GObjChar_GetHomePos(pOwner);
+            vPos.x = pHome->x;
+            vPos.y = pHome->y;
+            vPos.z = pHome->z;
             break;
         }
         case AJ_TARGET_POINT:
         {
             const AJ_TELEPORT_POINT* pPoint = (const AJ_TELEPORT_POINT*)m_pTarget;
             wRegion = pPoint->wRegionID;
-            afPos[0] = pPoint->afPos[0];
-            afPos[1] = pPoint->afPos[1];
-            afPos[2] = pPoint->afPos[2];
+            vPos.x = pPoint->vPos.x;
+            vPos.y = pPoint->vPos.y;
+            vPos.z = pPoint->vPos.z;
             dwWorldRegion = pPoint->dwWorldRegion;
             break;
         }
@@ -229,7 +229,7 @@ int AJStateChanger::Update(float fElapsed)
         case AJ_TARGET_RECORD_2C:
             if (!m_pTarget)
                 return 0;
-            AJPointRecord_Get2C((const AJ_POINT_RECORD*)m_pTarget, afPos, &wRegion, &wWorld);
+            AJPointRecord_Get2C((const AJ_POINT_RECORD*)m_pTarget, &vPos, &wRegion, &wWorld);
             dwWorldRegion = MAKELONG(wWorld, 1);
             break;
         default:
@@ -239,7 +239,7 @@ int AJStateChanger::Update(float fElapsed)
         if (m_nTarget == AJ_TARGET_SLOT183)
             GObjChar_LeaveWorldReq(pOwner);
         else if (wRegion)
-            GObjChar_MoveTo(pOwner, &dwWorldRegion, wRegion, afPos[0], afPos[1], afPos[2], 2);
+            GObjChar_MoveTo(pOwner, &dwWorldRegion, wRegion, vPos.x, vPos.y, vPos.z, 2);
         GObjChar_4E0B50(pOwner, 0, 0, 0xFF, 0.0f, 0);
         return 0;
     }

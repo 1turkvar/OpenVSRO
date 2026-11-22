@@ -8,6 +8,7 @@
 #include <hash_set>
 
 #include "BSLib/DB/Database.h"
+#include "EngineCommon/EngineMath.h"             // Vector3
 #include "ServerCommon/RefDataShop.h"
 #include "ServerCommon/RefRecords.h"
 #include "ServerCommon/RefDataDrop.h"
@@ -289,7 +290,7 @@ public:
     virtual BOOL Read(CRefRow& row);
 
     WORD             w18;                        // +18  a DWORD column kept as WORD
-    float            af1C[3];                    // +1C
+    Vector3          vPos;                       // +1C the spawn position
 };
 
 C_ASSERT(sizeof(RefServerEventReward_SpawnMonster) == 40);

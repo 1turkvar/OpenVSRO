@@ -61,20 +61,19 @@ int CMsgBlock::GetExtraLinkCount()
 // ---------------------------------------------------------------------------------------------
 // CMsgBlockTerrain
 
-void TERRAIN_QUAD::SetCorners(const float* pafCorner)
+void TERRAIN_QUAD::SetCorners(const Vector3* pCorners)
 {
-    float* pDst = &afCorner[0][0];
-    for (int i = 0; i < 12; ++i)
-        pDst[i] = pafCorner[i];
-    Plane_FromPoints(afPlane, afCorner[0], afCorner[1], afCorner[2]);
+    for (int i = 0; i < 4; ++i)
+        avCorner[i] = pCorners[i];
+    Plane_FromPoints(&plane, &avCorner[0], &avCorner[1], &avCorner[2]);
 }
 
 CMsgBlockTerrain::CMsgBlockTerrain()
 {
-    m_Quad.afPlane[3] = 0.0f;
-    m_Quad.afPlane[2] = 0.0f;
-    m_Quad.afPlane[1] = 0.0f;
-    m_Quad.afPlane[0] = 0.0f;
+    m_Quad.plane.d = 0.0f;
+    m_Quad.plane.c = 0.0f;
+    m_Quad.plane.b = 0.0f;
+    m_Quad.plane.a = 0.0f;
     InitTerrainBlockDirs();
 }
 
@@ -90,14 +89,14 @@ BOOL CMsgBlockTerrain::Initialize(CRegion* pRegion, DWORD dwID, WORD wLayerCount
     float fZ0 = (float)(fZ + 0.0);
     float fZ1 = (float)(fZ + 320.0);
     float fX1 = (float)(fX + 320.0);
-    float afCorner[12] =
+    Vector3 avCorner[4] =
     {
-        fX0, fY, fZ0,
-        fX0, fY, fZ1,
-        fX1, fY, fZ1,
-        fX1, fY, fZ0,
+        { fX0, fY, fZ0 },
+        { fX0, fY, fZ1 },
+        { fX1, fY, fZ1 },
+        { fX1, fY, fZ0 },
     };
-    m_Quad.SetCorners(afCorner);
+    m_Quad.SetCorners(avCorner);
     return TRUE;
 }
 

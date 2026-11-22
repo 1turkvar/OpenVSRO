@@ -10,7 +10,8 @@
 #include <vector>
 
 #include "EngineCommon/AllocPool.h"
-#include "EngineCommon/EngineMath.h"             // GOBJ_PLACE
+#include "EngineCommon/EngineMath.h"
+#include "NavMesh_new/RegionID.h"                // NavPlace
 
 class CGObj;
 class CRTNavMesh;
@@ -118,8 +119,8 @@ struct SNavMoveContext
     DWORD       dw08;       // +08
     DWORD       dw0C;       // +0C
     DWORD       dw10;       // +10
-    GOBJ_PLACE  placeFrom;  // +14 the last move (flag bit 0 of the manager)
-    GOBJ_PLACE  placeTo;    // +2C
+    NavPlace    placeFrom;  // +14 the last move (flag bit 0 of the manager)
+    NavPlace    placeTo;    // +2C
     BOOL        bRecord;    // +44
 };
 
@@ -211,28 +212,28 @@ public:
     virtual SNavCallBack* CreateZoneObject(DWORD dwZoneID, const std::string* pCodeName,
                                            int nFlag) = 0;                      // 9
     virtual BOOL SetObjectValue(DWORD dwKey, DWORD dwValue) = 0;                // 10
-    virtual BOOL ResolveCell(GOBJ_PLACE* pPlace, CGObj* pObj) = 0;              // 11
-    virtual DWORD ResolveMove(int nPCorCOS, DWORD dwArg, GOBJ_PLACE* pCur, GOBJ_PLACE* pNew,
+    virtual BOOL ResolveCell(NavPlace* pPlace, CGObj* pObj) = 0;              // 11
+    virtual DWORD ResolveMove(int nPCorCOS, DWORD dwArg, NavPlace* pCur, NavPlace* pNew,
                               int* pnLimit, CGObj* pObj) = 0;                   // 12
-    virtual BOOL GetRegionOffset(WORD wFromRegionID, WORD wToRegionID, float* pOut) = 0; // 13
+    virtual BOOL GetRegionOffset(WORD wFromRegionID, WORD wToRegionID, Vector3* pOut) = 0; // 13
     virtual BOOL Slot14(int nArg1, int nArg2, int nArg3) = 0;                   // 14
     virtual BOOL Slot15(int nArg1, int nArg2, int nArg3, int nArg4, int nArg5) = 0; // 15
-    virtual void NormalizePlace(GOBJ_PLACE* pPlace) = 0;                        // 16
+    virtual void NormalizePlace(NavPlace* pPlace) = 0;                        // 16
     virtual BOOL Slot17(int nArg1, int nArg2) = 0;                              // 17
     virtual void* GetRegionNav(WORD wRegionID) = 0;                             // 18
     virtual void* GetDungeonInfo(WORD wDungeonID) = 0;                          // 19
     virtual DWORD SetMemberC4(DWORD dwValue) = 0;                               // 20
     virtual DWORD GetMemberC4() = 0;                                            // 21
     virtual DWORD SetMemberD0(DWORD dwValue) = 0;                               // 22
-    virtual BOOL IsTown(const GOBJ_PLACE* pPlace) = 0;                          // 23
-    virtual const char* GetAreaName(const GOBJ_PLACE* pPlace) = 0;              // 24
-    virtual const char* GetRegionInfoName(const GOBJ_PLACE* pPlace) = 0;        // 25
+    virtual BOOL IsTown(const NavPlace* pPlace) = 0;                          // 23
+    virtual const char* GetAreaName(const NavPlace* pPlace) = 0;              // 24
+    virtual const char* GetRegionInfoName(const NavPlace* pPlace) = 0;        // 25
     virtual BOOL ActivateMeshes(DWORD dwParam) = 0;                             // 26
     virtual int QueryLastMove(int nArg) = 0;                                    // 27
-    virtual BOOL Slot28(const GOBJ_PLACE* pPlace, const GOBJ_PLACE* pPlace2,
+    virtual BOOL Slot28(const NavPlace* pPlace, const NavPlace* pPlace2,
                         DWORD dwValue) = 0;                                     // 28
-    virtual SNavCallBack* FindNearestZoneObject(const GOBJ_PLACE* pPlace) = 0;  // 29
-    virtual BOOL CanSee(GOBJ_PLACE* pFrom, GOBJ_PLACE* pTo, int nUnused) = 0;   // 30
+    virtual SNavCallBack* FindNearestZoneObject(const NavPlace* pPlace) = 0;  // 29
+    virtual BOOL CanSee(NavPlace* pFrom, NavPlace* pTo, int nUnused) = 0;   // 30
     // The interface's table shows no function here (the dword after slot 30 is not code).
     virtual CRTNavMesh* GetRegionMesh(WORD wRegionID) = 0;                      // 31
 
@@ -293,22 +294,22 @@ public:
     // CRegionManagerBody::vf11 (0x98B1D0): the place is moved into its region's range (one
     // step per axis), then the region's mesh resolves the cell; a dungeon place that has none
     // is tried 1 unit off in the four diagonal directions. FALSE without a cell (or a mesh).
-    virtual BOOL ResolveCell(GOBJ_PLACE* pPlace, CGObj* pObj);                  // 11
+    virtual BOOL ResolveCell(NavPlace* pPlace, CGObj* pObj);                  // 11
     // CRegionManagerBody::vf12 (0x98B300): the move from pCur to pNew, step by step over the
     // meshes (at most 7 steps); bit 0x10000000: refused, bit 1: a collision. pNew gets the
     // place reached.
-    virtual DWORD ResolveMove(int nPCorCOS, DWORD dwArg, GOBJ_PLACE* pCur, GOBJ_PLACE* pNew,
+    virtual DWORD ResolveMove(int nPCorCOS, DWORD dwArg, NavPlace* pCur, NavPlace* pNew,
                               int* pnLimit, CGObj* pObj);                       // 12
     // CRegionManagerBody::vf13 (0x98B780): the offset of the region wTo from wFrom (x, 0, z in
     // units of 1920); TRUE.
-    virtual BOOL GetRegionOffset(WORD wFromRegionID, WORD wToRegionID, float* pOut); // 13
+    virtual BOOL GetRegionOffset(WORD wFromRegionID, WORD wToRegionID, Vector3* pOut); // 13
     // 0x529760 (a "return 1" shared with unrelated classes, retn 0xC).
     virtual BOOL Slot14(int nArg1, int nArg2, int nArg3) { return TRUE; }      // 14
     // CRegionManagerBody::vf15 (0x98B7E0, chunk 62).
     virtual BOOL Slot15(int nArg1, int nArg2, int nArg3, int nArg4, int nArg5); // 15
     // CRegionManagerBody::vf16 (0x98B9B0): x and z into 0 .. 1920 by moving the region (field
     // regions only). eax is not set; no caller reads it.
-    virtual void NormalizePlace(GOBJ_PLACE* pPlace);                            // 16
+    virtual void NormalizePlace(NavPlace* pPlace);                            // 16
     // CRegionManagerBody::vf17 (0x98BA80, chunk 92).
     virtual BOOL Slot17(int nArg1, int nArg2);                                  // 17
     // CRegionManagerBody::vf18 (0x98BA60): the member +0x14 of the region's mesh (slot 31),
@@ -324,24 +325,24 @@ public:
     // CRegionManagerBody::vf22 (0x98A190): DWORD +0xD0; returns it.
     virtual DWORD SetMemberD0(DWORD dwValue);                                   // 22
     // CRegionManagerBody::vf23 (0x98D040): the area of the place (else the region) is a town.
-    virtual BOOL IsTown(const GOBJ_PLACE* pPlace);                              // 23
+    virtual BOOL IsTown(const NavPlace* pPlace);                              // 23
     // CRegionManagerBody::vf24 (0x98D0C0): the town / field name of the place's area (else of
     // its region), NULL without one.
-    virtual const char* GetAreaName(const GOBJ_PLACE* pPlace);                  // 24
+    virtual const char* GetAreaName(const NavPlace* pPlace);                  // 24
     // CRegionManagerBody::vf25 (0x98D250): the name stored with the place's region info.
-    virtual const char* GetRegionInfoName(const GOBJ_PLACE* pPlace);            // 25
+    virtual const char* GetRegionInfoName(const NavPlace* pPlace);            // 25
     // CRegionManagerBody::vf26 (0x98D280): DWORD +0xD4, then slot 4 of every loaded mesh; TRUE.
     virtual BOOL ActivateMeshes(DWORD dwParam);                                 // 26
     // CRegionManagerBody::vf27 (0x98B730): slot 5 of the linked mesh of the last recorded move.
     virtual int QueryLastMove(int nArg);                                        // 27
     // CRegionManagerBody::vf28 (0x98D660, chunk 123).
-    virtual BOOL Slot28(const GOBJ_PLACE* pPlace, const GOBJ_PLACE* pPlace2,
+    virtual BOOL Slot28(const NavPlace* pPlace, const NavPlace* pPlace2,
                         DWORD dwValue);                                         // 28
     // CRegionManagerBody::vf29 (0x98D760): the event zone object nearest to the place.
-    virtual SNavCallBack* FindNearestZoneObject(const GOBJ_PLACE* pPlace);      // 29
+    virtual SNavCallBack* FindNearestZoneObject(const NavPlace* pPlace);      // 29
     // CRegionManagerBody::vf30 (0x98D880): pTo can be reached from pFrom in a straight line
     // (up to 6 sliding steps; pFrom is moved along).
-    virtual BOOL CanSee(GOBJ_PLACE* pFrom, GOBJ_PLACE* pTo, int nUnused);       // 30
+    virtual BOOL CanSee(NavPlace* pFrom, NavPlace* pTo, int nUnused);       // 30
     // CRegionManagerBody::vf31 (0x98AA90): the loaded mesh of the region, NULL when none.
     virtual CRTNavMesh* GetRegionMesh(WORD wRegionID);                          // 31
 

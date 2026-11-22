@@ -5,8 +5,17 @@
 #include <vector>
 
 #include "BSLib/BSDebug.h"
+#include "NavMesh_new/RegionID.h"                // RegionPos
 
 class CMsg;
+
+// The town points of the two races (0xADEC00, 48 bytes per race, 3 points of 16 bytes): region
+// and position. The table has two rows; a race index beyond reads the data after it.
+extern const RegionPos g_aTownPoint[2][3];
+
+// sub_4052A0 (the race in al, the position in ebx): TRUE when one of the race's town points is
+// in the region and at most 10 away.
+BOOL TownPoint_IsNear(BYTE byRace, const Vector3* pPos, WORD wRegionID);
 
 // The part of a player's client context that CAgentMsg reads (the context class belongs to a
 // later part, which completes it).

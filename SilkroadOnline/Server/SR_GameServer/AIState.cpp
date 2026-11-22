@@ -159,11 +159,11 @@ int CAIState::OnCSNM08(DWORD dwParam1, DWORD dwParam2)
     AI::CTactics* pTactics = m_pTactics;
     GOBJ_PLACE ownerPlace = GObj_Place(pTactics->m_pOwner);
     GOBJ_PLACE lastPlace = pTactics->m_Place19C;
-    float afOffset[3];
-    Region_GetOffsetXZ(afOffset, &lastPlace.x, &ownerPlace.x, &lastPlace.wRegionID,
+    Vector3 vOffset;
+    Region_GetOffsetXZ(&vOffset, &lastPlace.pos, &ownerPlace.pos, &lastPlace.wRegionID,
                        &ownerPlace.wRegionID);
-    float fSquare = afOffset[1] * afOffset[1] + afOffset[0] * afOffset[0]
-                  + afOffset[2] * afOffset[2];
+    float fSquare = vOffset.y * vOffset.y + vOffset.x * vOffset.x
+                  + vOffset.z * vOffset.z;
     if (sqrt((double)fSquare) < 20.0 && ++pTactics->m_b148 >= 10
         && OnAIEvent(40, 0, 0) == 2)
     {

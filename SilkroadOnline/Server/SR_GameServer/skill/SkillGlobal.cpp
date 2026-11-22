@@ -1010,20 +1010,20 @@ int __cdecl SkillActionHandler_Kind1(int nEvent, CGObjChar* pChar, CSkillAction*
     BYTE* pFlight = SkillFlight_New();
     if (pFlight == (BYTE*)0xCDCDCDCD)
         BSAssertFail();
-    float vTo[3] = { PlaceOf(pTarget)->x, PlaceOf(pTarget)->y, PlaceOf(pTarget)->z };
-    float vFrom[3] = { PlaceOf(pObj)->x, PlaceOf(pObj)->y, PlaceOf(pObj)->z };
+    Vector3 vTo = { PlaceOf(pTarget)->x, PlaceOf(pTarget)->y, PlaceOf(pTarget)->z };
+    Vector3 vFrom = { PlaceOf(pObj)->x, PlaceOf(pObj)->y, PlaceOf(pObj)->z };
     WORD wTargetRegion;
     WORD wCharRegion;
     const WORD* pTargetRegion = pTarget->GetRegionID(&wTargetRegion);
     const WORD* pCharRegion = pObj->GetRegionID(&wCharRegion);
-    float vOffset[3];
-    Region_GetOffset(vOffset, vTo, vFrom, pCharRegion, pTargetRegion);
+    Vector3 vOffset;
+    Region_GetOffset(&vOffset, &vTo, &vFrom, pCharRegion, pTargetRegion);
     *(DWORD*)(pFlight + 8) = GetTickCount();
     DWORD dwSpeed = pRow->Action_FlyingSpeed;
     if (dwSpeed > 0)
     {
         *(DWORD*)(pFlight + 0xC) =
-            (DWORD)(__int64)(Vec3_Length(vOffset) * 1000.0 / (double)dwSpeed);
+            (DWORD)(__int64)(Vec3_Length(&vOffset) * 1000.0 / (double)dwSpeed);
     }
     else
     {
@@ -1168,33 +1168,33 @@ int SkillAction_CalcMoveDest(const DWORD* pTel, CSkillAction* pAction, CGObjChar
     }
 
     WORD wDestRegion = dest.wRegionID;
-    float vFrom[3] = { place.x, place.y, place.z };
+    Vector3 vFrom = { place.x, place.y, place.z };
     WORD wCharRegion;
     const WORD* pCharRegion = pObj->GetRegionID(&wCharRegion);
-    float vOffset[3];
-    Region_GetOffset(vOffset, &dest.x, vFrom, pCharRegion, &wDestRegion);
-    float fSquare = vOffset[0] * vOffset[0] + vOffset[1] * vOffset[1] + vOffset[2] * vOffset[2];
+    Vector3 vOffset;
+    Region_GetOffset(&vOffset, &dest.pos, &vFrom, pCharRegion, &wDestRegion);
+    float fSquare = vOffset.x * vOffset.x + vOffset.y * vOffset.y + vOffset.z * vOffset.z;
     if (fRange < sqrt(fSquare))
     {
-        Vec3_Normalize(vOffset);
+        Vec3_Normalize(&vOffset);
         dest.wRegionID = place.wRegionID;
-        vOffset[0] *= fRange;
-        vOffset[1] *= fRange;
-        vOffset[2] *= fRange;
-        dest.x = place.x + vOffset[0];
-        dest.y = place.y + vOffset[1];
-        dest.z = vOffset[2] + place.z;
-        Region_Normalize(&dest.x, &dest.wRegionID);
+        vOffset.x *= fRange;
+        vOffset.y *= fRange;
+        vOffset.z *= fRange;
+        dest.x = place.x + vOffset.x;
+        dest.y = place.y + vOffset.y;
+        dest.z = vOffset.z + place.z;
+        Region_Normalize(&dest.pos, &dest.wRegionID);
     }
     else if (pTel3)
     {
-        Vec3_Normalize(vOffset);
-        vOffset[0] *= fOffset;
-        vOffset[1] = (float)(0.0 * fOffset);
-        vOffset[2] *= fOffset;
-        dest.x -= vOffset[0];
-        dest.y -= vOffset[1];
-        dest.z -= vOffset[2];
+        Vec3_Normalize(&vOffset);
+        vOffset.x *= fOffset;
+        vOffset.y = (float)(0.0 * fOffset);
+        vOffset.z *= fOffset;
+        dest.x -= vOffset.x;
+        dest.y -= vOffset.y;
+        dest.z -= vOffset.z;
     }
 
     // The move is checked from the region of the character's place on (its +8; the original

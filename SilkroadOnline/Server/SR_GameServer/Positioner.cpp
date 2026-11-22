@@ -33,10 +33,10 @@ int CPositioner::TakeAround(const GOBJ_PLACE* pPlace, AI::CTactics* pTactics)
     GOBJ_PLACE place = *pPlace;
     if (!Region_IsNear(&ownerPlace.wRegionID, &place.wRegionID))
         return -1;
-    float afOffset[3];
-    Region_GetOffsetXZ(afOffset, &place.x, &ownerPlace.x, &place.wRegionID,
+    Vector3 vOffset;
+    Region_GetOffsetXZ(&vOffset, &place.pos, &ownerPlace.pos, &place.wRegionID,
                        &ownerPlace.wRegionID);
-    int nSlot = AI_GetDirectionSlot(afOffset);
+    int nSlot = AI_GetDirectionSlot(&vOffset);
     // A full positioner leaves the tactics' slot index as it is.
     if (m_nCount >= SLOT_COUNT)
         return nSlot;
