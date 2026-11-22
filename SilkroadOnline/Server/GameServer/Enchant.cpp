@@ -707,8 +707,8 @@ WORD CEnchant_EnchantMagicStone::BlessItem(DWORD* /*pdwFlags*/)
     int nDegree = GetRefParam(GetRefItem((CGItem*)pStoneEntry->dw4), 0);
     if (GItem_GetDegree(pTarget) != nDegree)
         return ENCHANT_ERR_MAGIC_DEGREE;
-    if (!MagicOpt_IsApplicableByName(strName, &GameRef_GetMagicOpt(),
-                                     GItem_GetRecord(pTarget)->m_pRefObj))
+    if (!GameRef_GetMagicOpt().IsApplicableByName(strName,
+                                                  GItem_GetRecord(pTarget)->m_pRefObj))
     {
         return ENCHANT_ERR_MAGOPT_UNAVAILABLE;
     }
@@ -879,8 +879,8 @@ WORD CEnchant_EnchantAvatarItem::BlessItem(DWORD* /*pdwFlags*/)
         return 2;
     }
     int nDegree = GItem_GetDegree(pTarget);
-    if (!MagicOpt_IsApplicableByName(strName, &GameRef_GetMagicOpt(),
-                                     GItem_GetRecord(pTarget)->m_pRefObj))
+    if (!GameRef_GetMagicOpt().IsApplicableByName(strName,
+                                                  GItem_GetRecord(pTarget)->m_pRefObj))
     {
         return ENCHANT_ERR_MAGOPT_UNAVAILABLE;
     }

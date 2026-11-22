@@ -207,9 +207,6 @@ C_ASSERT(sizeof(CEnchant_EnchantAvatarItem) == 0x60);
 // ---------------------------------------------------------------------------------------------
 // Magic parameter codes
 
-class RefMagicOptTables;
-class RefObjCommon;
-
 // The magic parameter codes the enchant logs write by their index (sub_5082F0 __stdcall:
 // the vector, then sub_508350 fills it with 32 codes). The vector's destructor is sub_5022E0.
 struct MagParamCodeList
@@ -222,11 +219,5 @@ struct MagParamCodeList
     std::vector<DWORD> m_vecCode;   // +00
 };
 
-// ---------------------------------------------------------------------------------------------
-// Provided by later parts
-
-// Provided by GS123: sub_727EF0 (name in eax, tables in ecx, object pushed): level 1 of the
-// magic option of the code name applies to the object (RefMagicOpt_CountApplicableParams);
-// FALSE for an unknown option.
-BOOL MagicOpt_IsApplicableByName(const std::string& strName, RefMagicOptTables* pTables,
-                                 const RefObjCommon* pObj);
+// sub_727EF0 (MagicOpt_IsApplicableByName until chunk 23): RefMagicOptTables::IsApplicableByName
+// (ServerCommon\ReferenceData.h, defined in GameRefDataLookup.cpp).

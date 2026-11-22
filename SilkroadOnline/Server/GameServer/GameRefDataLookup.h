@@ -9,6 +9,12 @@
 
 class CGameReferenceData;
 
+// 0xC82580 / 0xC82584: the two rand() values of the last (rand2 << 15 | rand1) % 1000000 draw
+// (RefMagicOptGroupByName::PickLevelByProb; the same inlined draw in sub_724400, sub_724A00,
+// sub_724E30 and CGameTriggerAction_MONSTER_LOAD_MONSTER::vf03 writes them too).
+extern int g_nRandLow;      // 0xC82580
+extern int g_nRandHigh;     // 0xC82584
+
 // GameRefDataLookup.cpp: lookups of the game server's reference data (CGameReferenceData,
 // GS121) used by the expendable items, the quests and the siege. The containers are reached by
 // their offsets until the class is ported (as in GameRefData.cpp).

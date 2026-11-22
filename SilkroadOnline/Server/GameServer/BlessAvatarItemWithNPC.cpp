@@ -178,8 +178,8 @@ WORD CBless_AvatarItemWithNPC::BlessItem(DWORD* /*pdwFlags*/)
         return BLESS_AVATAR_ERR_NO_OPTION;
     }
     int nDegree = GItem_GetDegree(pItem);
-    if (!MagicOpt_IsApplicableByName(strName, &GameRef_GetMagicOpt(),
-                                     GItem_GetRecord(pItem)->m_pRefObj))
+    if (!GameRef_GetMagicOpt().IsApplicableByName(strName,
+                                                  GItem_GetRecord(pItem)->m_pRefObj))
     {
         return BLESS_AVATAR_ERR_NO_OPTION;
     }

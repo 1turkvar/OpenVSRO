@@ -10112,3 +10112,5 @@ SR_GameServer	0xacc430	sub_ACC430	g_astrTrainingCampHonorBuffSkill
 SR_GameServer	0xad0840	sub_AD0840	g_aBaekryoung17WorldLayer
 SR_GameServer	0x6bed10	sub_6BED10	CReferenceData::FindItemOptLevelRows128
 SR_GameServer	0x6bedb0	sub_6BEDB0	CReferenceData::FindItemOptLevelRows134
+SR_GameServer	0x727ef0	sub_727EF0	RefMagicOptTables::IsApplicableByName
+SR_GameServer	0x72f410	sub_72F410	RefMagicOptGroupByName::PickLevelByProb

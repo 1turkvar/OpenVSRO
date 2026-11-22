@@ -1,5 +1,7 @@
 #include "GameServer/GameRefDataLookup.h"
 
+#include <stdlib.h>
+
 #include "BSLib/BSDebug.h"
 #include "ServerCommon/RefDataDrop.h"
 #include "ServerCommon/ReferenceData.h"
@@ -254,4 +256,37 @@ int RefMagicOptTables::GetDropGoldMin(DWORD dwLevel)
     if (!pRow)
         return 0;
     return (int)pRow->GoldMin;
+}
+
+int g_nRandLow = 0;
+int g_nRandHigh = 0;
+
+// sub_727EF0: FindMagicOptByCodeName, then MagOptEachLevel_FindByID (sub_492730, level 1).
+BOOL RefMagicOptTables::IsApplicableByName(const std::string& strName, const RefObjCommonRow* pObj)
+{
+    RefMagicOptGroupByName* pGroup = FindMagicOptByCodeName(strName);
+    if (!pGroup)
+        return FALSE;
+    RefMagicOptLevel* pLevel = MagOptEachLevel_FindByID(pGroup, 1);
+    if (!pLevel)
+        return FALSE;
+    return RefMagicOpt_CountApplicableParams(*pLevel, pObj);
+}
+
+// sub_72F410: the draw is made once; vecLevel.at() (loc_492770 throws out_of_range) cannot fail
+// inside the size check.
+RefMagicOptLevel* RefMagicOptGroupByName::PickLevelByProb() const
+{
+    g_nRandLow = rand();
+    g_nRandHigh = rand();
+    DWORD dwDraw = ((DWORD)(g_nRandHigh << 15) | (DWORD)g_nRandLow) % 1000000;
+    DWORD dwTotal = 0;
+    for (unsigned int i = 0; i < vecLevel.size(); ++i)
+    {
+        RefMagicOptLevel* pLevel = vecLevel.at(i);
+        dwTotal += pLevel->dwProb;
+        if (dwDraw <= dwTotal)
+            return pLevel;
+    }
+    return NULL;
 }

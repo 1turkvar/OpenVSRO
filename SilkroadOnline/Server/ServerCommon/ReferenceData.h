@@ -1109,6 +1109,11 @@ struct RefMagicOptGroupByName
     std::vector<RefMagicOptLevel*> vecLevel;     // +28  not owned
     std::vector<DWORD> vecExcFunc;               // +38  ExcFunc1..6 up to the first 0
     DWORD            dwParam10;                  // +48
+
+    // The game server's sub_72F410 (group in edi; _AddMagicOptions; defined in
+    // GameServer\GameRefDataLookup.cpp): a level picked by dwProb (running total against
+    // (rand2 << 15 | rand1) % 1000000), NULL when the total stays below the draw.
+    RefMagicOptLevel* PickLevelByProb() const;
 };
 
 C_ASSERT(sizeof(RefMagicOptGroupByName) == 0x4C);
@@ -1225,6 +1230,11 @@ public:
     // GameServer\GameRefDataLookup.cpp): GoldMin of the _RefDropGold row of the level, 0 without
     // one. The formulas use it as the value of a level.
     int GetDropGoldMin(DWORD dwLevel);
+    // The game server's sub_727EF0 (name in eax, this in ecx, object pushed; defined in
+    // GameServer\GameRefDataLookup.cpp): level 1 of the magic option of the code name applies to
+    // the object (RefMagicOpt_CountApplicableParams); FALSE for an unknown option or without a
+    // level 1.
+    BOOL IsApplicableByName(const std::string& strName, const RefObjCommonRow* pObj);
 
     DWORD                   m_adw00[36];         // +0   the first 23 are 8
     DropGoldMap             m_mapDropGold;       // +90  slot 0x28, by level

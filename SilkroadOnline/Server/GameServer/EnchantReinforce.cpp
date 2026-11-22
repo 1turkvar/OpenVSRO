@@ -344,7 +344,7 @@ void CEnchant_Reinforce::DecreaseMaxDurability()
     const RefObjCommon* pRef = GItem_GetRecord((CGItem*)pEntry->dw4)->m_pRefObj;
     WORD wID = 0;
     DWORD dwValue = 0;
-    if (MagicOpt_IsApplicableByName(strName, &GameRef_GetMagicOpt(), pRef))
+    if (GameRef_GetMagicOpt().IsApplicableByName(strName, pRef))
     {
         WORD wHigh;
         int nIndex = GItem_FindMagParam((CGItem*)pEntry->dw4, MAGPARAM_DURA, &wHigh, &dwValue, NULL,
