@@ -135,7 +135,7 @@ int CGObjPC::DieDefault()
     LeaveRideAndTeleport(this);
     // +0x22A0 survives the stop of the skill block only while slot 360 is set.
     DWORD dwKeep = 0;
-    if (m_SkillBlock.m_dw214 && m_dw22A0)
+    if (m_SkillBlock.m_pStoneBuff && m_dw22A0)
         dwKeep = m_dw22A0;
     m_AutoCommandActor.Stop(1);                                         // sub_4AD320
     m_SkillBlock.Stop(1);                                               // sub_59FF80

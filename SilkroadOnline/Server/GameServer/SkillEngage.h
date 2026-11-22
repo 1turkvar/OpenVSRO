@@ -42,7 +42,7 @@ WORD CheckSkillPreEngageCondition_2(CGObjChar* pChar, BYTE* pTarget, int nKind,
 
 // EngageSkill (0x593540; character in eax, action in edi): SkillGlobal.h.
 // The parts of the engage: sub_593800 (SkillAttack_ApplyHitResult, SkillAttack.h), sub_593F50,
-// sub_594AC0 (__stdcall character, action, 0; Provided by chunk 8, pending) and sub_596E50.
+// SkillEngage_ApplyCharParams (sub_594AC0) and sub_596E50.
 // sub_593F50 (__cdecl character, action): the effects of the skill on the targets of the
 // action: 'mcap' (a dead monster gives the caster an item), 'msch' (the transformation; the
 // action becomes the transform buff +0x1F0), 'tran' (HP / MP), 'heal' (by efr1 [1]: 6 the
@@ -50,7 +50,15 @@ WORD CheckSkillPreEngageCondition_2(CGObjChar* pChar, BYTE* pTarget, int nKind,
 // caster without targets), the buff data (0xB0BD), 'resu' (the resurrection request to dead
 // players) and the cure ('curt' / 'curl' / 'rcur'). eax: a leftover; EngageSkill ignores it.
 void SkillEngage_ApplyEffects(CGObjChar* pChar, CSkillAction* pAction);
-void SkillEngage_594AC0(CGObjChar* pChar, CSkillAction* pAction, int nZero);
+// sub_594AC0 (__cdecl character, action, bNoStatsSend; EngageSkill passes 0, on the COS owner
+// for a COS with Target_Required): the parameters of the skill on the character, keyed by the
+// action. Target kind 1 (+0x20): a player's 'reqi' must match (else +0x10 of the action is
+// cleared and nothing else happens), 'skc' / 'onff' / 'rpkt' / 'dgmp' / 'expi' / 'expu' / 'tant';
+// kind 2: the links and 'stns'. Then 'stri' / 'inti', 'spda' (the shield), 'dmgr', the stat
+// parameters 'defp' .. 'dcmp', the speed ('hste' / 'hst2' / 'hst3'), 'hide', 'dtt' / 'dttp' /
+// 'msid', CParamKeeper::Update, the speed and stats updates, 'spi' / 'hwit' / 'msr' / 'bldr'
+// and CGCharSkillBlock::AddSkillParams. eax: a leftover; EngageSkill ignores it.
+void SkillEngage_ApplyCharParams(CGObjChar* pChar, CSkillAction* pAction, BOOL bNoStatsSend);
 // sub_596E50 (character in ebx, action pushed; a monster's 'ssou'): each of the nine entries
 // (reference object 1-2-3-1 only, else an assert) spawns min .. max monsters (at most 50) at a
 // random angle within the radius of the caster plus the reference's +0xEE plus 30; the bosses

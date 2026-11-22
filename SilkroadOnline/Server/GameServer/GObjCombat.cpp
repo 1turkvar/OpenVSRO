@@ -713,7 +713,7 @@ int CGObjMob::IsEnemyDefault(DWORD dwArg1)
 {
     CGObjChar* pTarget = (CGObjChar*)dwArg1;
     if (!CGObjChar::IsEnemyDefault(dwArg1) ||
-        (pTarget->IsPC() && pTarget->m_SkillBlock.m_dw214) || pTarget->IsMercenary() == 1)
+        (pTarget->IsPC() && pTarget->m_SkillBlock.m_pStoneBuff) || pTarget->IsMercenary() == 1)
         return 0;
     if (m_byAllowFilter)
     {
@@ -995,7 +995,7 @@ int CGObjMob::CheckAttackableDefault(int nArg1, int nArg2, int nArg3)
 {
     CGObjChar* pTarget = (CGObjChar*)nArg1;
     if (!CGObjChar::CheckAttackableDefault(nArg1, nArg2, nArg3) ||
-        (pTarget->IsPC() && pTarget->m_SkillBlock.m_dw214) ||
+        (pTarget->IsPC() && pTarget->m_SkillBlock.m_pStoneBuff) ||
         (IsHunterMonster() == 1 && pTarget->IsTraderSideJob() == 1) ||
         (IsThiefMonster() == 1 && pTarget->IsThiefSideJob() == 1))
         return 0;

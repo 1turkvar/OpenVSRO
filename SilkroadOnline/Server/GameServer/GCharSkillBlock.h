@@ -22,14 +22,11 @@ struct sTargetHitResult;
 }
 
 struct SKILL_PARAM_STATUS;
+struct sGCharAbnormalStatus;
 
 // GCharSkillBlock.cpp: the skill block of a character (CGCharSkillBlock, CGObjChar +0xA30, 0x300
 // bytes; layout from its constructor sub_599F10 / sub_59A5E0 and destructor sub_59A420).
-// The declarations of the functions earlier parts call stay where those parts put them:
-// SkillBlock_OnStatus24End (sub_59B300, GCharAbnormalStatusMgr.h), SkillBlock_HasOverlap
-// (sub_59DB10), SkillBlock_FindBuff (sub_59EF90) and Buff_End (sub_59EFF0) (GSkillObject.h),
-// SkillBlock_59DE00 (SkillAction.h), GObjPC_59DEB0 (GStorageOPPool.h) and
-// SkillBlock_RemoveOwnerBuffs (sub_5A0240, GObjCOS.h).
+// Buff_End (sub_59EFF0, a function of the buff) stays in GSkillObject.h.
 
 // The resistance of the block against one abnormal state kind at one level (sub_5A9FF0 takes it
 // from the pool 0xCE2A58 whose slot 0 is Skill::sSkillRecoveryStatus's, 0x5AA020; sub_5AA000
@@ -205,7 +202,7 @@ public:
     Skill::sSkill* FindLearnedSkill(DWORD dwSkillID);
     // sub_59D870 (__stdcall block; skill, caster): FALSE when a buff of the list +0x268 keeps
     // the skill out; a buff the new one replaces is switched off (+0x10). Then the overlaps of
-    // +0x37C and Action_Overlap (SkillBlock_HasOverlap) must be free.
+    // +0x37C and Action_Overlap (HasOverlap) must be free.
     BOOL CanApplyBuff(const CSkillData* pSkill, CGObjChar* pCaster);
     // sub_59DC00 (block in edi; overlap, bClear pushed): the bits of the bytes 0 .. 2 of the
     // overlap in +0x1B0 set or cleared. eax: a leftover; the callers ignore it.
@@ -266,6 +263,40 @@ public:
     INT_PTR ApplyActionHeal(DWORD dwHPPercent, int nHP, CGObjChar* pChar, int nMP,
                             DWORD dwMPPercent, const CSkillData* pSkill);
 
+    // The functions of the earlier parts (their BYTE* free functions before; GCharSkillBlock.cpp).
+    // sub_59AFF0 (__stdcall block, skill; link in eax): 0xB0BE to the character's peer (the
+    // skill ID, link +0x14, link +0x10, the link's string). eax: the send result.
+    BOOL SendLinkData(const CSkillData* pSkill, const Skill::sLinkSkillData* pLink);
+    // sub_59B300 (status in eax, block in ebx): the end of status 24 for a living character.
+    void OnStatus24End(sGCharAbnormalStatus* pStatus);
+    // sub_59DB10 (block in edi): a byte of the overlap is set in +0x1B0 or is one of the
+    // overlap bytes of the skill being cast.
+    BOOL HasOverlap(DWORD dwOverlap);
+    // sub_59DE00 (block in edx, value in edi, parameter block or NULL in esi): the flags +0x1D0.
+    void UpdateFlags(DWORD dwValue, BYTE* pParams);
+    // sub_59DEB0 (item in eax, block in ecx): the item leaves mapByItem of the 17 resistances.
+    void RemoveItemResists(CGItem* pItem);
+    // sub_59E7C0 (block in eax): the sum of BYTE +0x20 of the entries (+8) of the map +0x234
+    // whose BYTE +0x0C is not 3.
+    int SumMasteryLevels();
+    // sub_59EF90 (block in eax, skill ID in ebx, caster in edi): the buff (list +0x268) of the
+    // skill in state 1 or 2 (of the caster when dwCasterID is not 0), NULL without one.
+    void* FindBuff(DWORD dwSkillID, DWORD dwCasterID);
+    // sub_59F7B0 (block in eax; code name, count, value pushed): deletes nCount items of the
+    // code name from the character's inventory slot by slot (InquireSameItem / DelItem_EXT).
+    // 0x7805: too few items, 0x7803: a deletion failed, 0x7800: done.
+    WORD DeleteItems(const char* pszCodeName, int nCount, DWORD dwValue);
+    // sub_5A0240 (block in eax, owner pushed): every buff of the block leaves the parameters of
+    // pOwner (the skill block of a silk pet loses the buffs of its owner).
+    void RemoveOwnerBuffs(CGObjChar* pOwner);
+    // sub_5A03A0 (__stdcall block; owner, damage): the partner of the character's link takes
+    // its share (the first value of 'lkag' in percent) of *pnDamage; pOwner's command source
+    // gets event 2.
+    void ShareDamageWithLink(CGObjChar* pOwner, int* pnDamage);
+    // sub_5A04A0 (amount in eax, block in ecx): every active link of the list +0x2E0 recovers
+    // its share (the 'lkdh' percentages of amount / count, at most the third value) of HP / MP.
+    void RecoverLinks(DWORD dwAmount);
+
 public:
     CGObjChar*                          m_pOwner;               // +000
     BYTE                                m_abRollMap[0x10];      // +004 (sub_599BE0; chunk 11)
@@ -280,20 +311,20 @@ public:
                                                                 //      +0x64: time, target)
     CSkillAction*                       m_pLinkedAction;        // +1E4
     CSkillAction*                       m_pAction1E8;           // +1E8
-    CSkillAction*                       m_pBuff1EC;             // +1EC
+    CSkillAction*                       m_pHideBuff;            // +1EC 'hide'
     CSkillAction*                       m_pTransformBuff;       // +1F0 (skill +0x4A4)
-    CSkillAction*                       m_pAction1F4;           // +1F4
-    CSkillAction*                       m_pAction1F8;           // +1F8
+    CSkillAction*                       m_pSpeedBuff;           // +1F4 'hste' / 'hst2'
+    CSkillAction*                       m_pAction1F8;           // +1F8 'rpkt'
     CSkillAction*                       m_pManaShieldBuff;      // +1FC 'dgmp'
     CSkillAction*                       m_pAbnormalReturnBuff;  // +200 'abnb'
     CSkillAction*                       m_pDamageReturnBuff;    // +204 'dmgr'
     CSkillAction*                       m_pDamageReturnBuff2;   // +208 'dmgr' (second)
     CSkillAction*                       m_pPartySplitBuff;      // +20C 'lkdd'
     CSkillAction*                       m_pLink;                // +210 the character's link
-    DWORD                               m_dw214;                // +214 slot 360
+    CSkillAction*                       m_pStoneBuff;           // +214 'stns' (slot 360)
     CSkillAction*                       m_pAction218;           // +218
-    DWORD                               m_dw21C;                // +21C
-    DWORD                               m_dw220;                // +220
+    CSkillAction*                       m_pAction21C;           // +21C 'dtt'
+    CSkillAction*                       m_pAction220;           // +220 'dttp'
     DWORD                               m_dw224;                // +224
     std::map<DWORD, Skill::sSkill*>     m_mapSkill;             // +228 the learned skills
     std::map<DWORD, BYTE*>              m_mapMastery;           // +234 Skill::sSkillMastery*
@@ -314,14 +345,14 @@ public:
                                                                 //      skill (sub_58CB70)
     DWORD                               m_dw2F0;                // +2F0
     DWORD                               m_dw2F4;                // +2F4
-    DWORD                               m_dw2F8;                // +2F8
+    CSkillAction*                       m_pAction2F8;           // +2F8 'msr'
     CSkillAction*                       m_pBlockReturnBuff;     // +2FC 'bldr'
 };
 
 C_ASSERT(FIELD_OFFSET(CGCharSkillBlock, m_aStatusResist) == 0x14);
 C_ASSERT(FIELD_OFFSET(CGCharSkillBlock, m_aqwOverlap) == 0x1B0);
 C_ASSERT(FIELD_OFFSET(CGCharSkillBlock, m_pCasting) == 0x1D8);
-C_ASSERT(FIELD_OFFSET(CGCharSkillBlock, m_dw214) == 0x214);
+C_ASSERT(FIELD_OFFSET(CGCharSkillBlock, m_pStoneBuff) == 0x214);
 C_ASSERT(FIELD_OFFSET(CGCharSkillBlock, m_mapSkill) == 0x228);
 C_ASSERT(FIELD_OFFSET(CGCharSkillBlock, m_mapParam) == 0x240);
 C_ASSERT(FIELD_OFFSET(CGCharSkillBlock, m_listBuff) == 0x268);
@@ -332,25 +363,7 @@ C_ASSERT(FIELD_OFFSET(CGCharSkillBlock, m_dwLastSkillID) == 0x2EC);
 C_ASSERT(sizeof(CGCharSkillBlock) == 0x300);
 
 // ---------------------------------------------------------------------------------------------
-// Free functions of the block (the BYTE* views of the earlier parts)
-
-// sub_59AFF0 (__stdcall block, skill; link in eax): 0xB0BE to the character's peer (the skill
-// ID, link +0x14, link +0x10, the link's string). eax: the send result.
-BOOL __stdcall SkillBlock_SendLinkData(BYTE* pBlock, const CSkillData* pSkill,
-                                       const Skill::sLinkSkillData* pLink);
-// sub_5A03A0 (__stdcall): the partner of the character's link takes its share (the first value
-// of 'lkag' in percent) of *pnDamage; the character's command source gets event 2.
-void __stdcall SkillBlock_ShareDamageWithLink(BYTE* pBlock, CGObjChar* pOwner, int* pnDamage);
-// sub_59E7C0 (block in eax): the sum of BYTE +0x20 of the entries (+8) of the map +0x234 whose
-// BYTE +0x0C is not 3.
-int SkillBlock_SumMap234(BYTE* pBlock);
-// sub_59F7B0 (block in eax; code name, count, value pushed): deletes nCount items of the code
-// name from the character's inventory slot by slot (InquireSameItem / DelItem_EXT). 0x7805: too
-// few items, 0x7803: a deletion failed, 0x7800: done.
-WORD SkillBlock_DeleteItems(BYTE* pBlock, const char* pszCodeName, int nCount, DWORD dwValue);
-// sub_5A04A0 (amount in eax, block in ecx): every active link of the list +0x2E0 recovers its
-// share (the 'lkdh' percentages of amount / count, at most the third value) of HP and MP.
-void SkillBlock_RecoverLinks(DWORD dwAmount, BYTE* pBlock);
+// Free functions of the block's parts
 // sub_5A1840 (skill in eax, other skill in ecx): TRUE when a byte of the other skill's overlap is
 // 29 and the same byte of the skill is 29, or it is 35 and the byte is 35 or 29.
 BYTE SkillData_IsOverlap29Or35(const CSkillData* pSkill, const CSkillData* pOther);

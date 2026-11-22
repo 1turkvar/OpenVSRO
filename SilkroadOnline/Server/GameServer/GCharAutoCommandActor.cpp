@@ -1089,8 +1089,8 @@ BOOL CGCharAutoCommandActor::HandleCancelBuff(sAutoCommand* pCmd, WORD* pwError)
         SkillBlockOf(m_pOwner)->SendError(0x3003);
         return FALSE;
     }
-    void* pBuff = SkillBlock_FindBuff((BYTE*)SkillBlockOf(m_pOwner), SkillRow(pCmd->m_pSkill)->ID,
-                                      pCmd->m_dwBuffArg);
+    void* pBuff = SkillBlockOf(m_pOwner)->FindBuff(SkillRow(pCmd->m_pSkill)->ID,
+                                                    pCmd->m_dwBuffArg);
     if (pBuff)
         Buff_End(pBuff, 0);
     return FALSE;
@@ -1123,7 +1123,7 @@ BOOL CGCharAutoCommandActor::HandleSkill(sAutoCommand* pCmd, WORD* pwError)
         if (SkillExt(pSkill, 0x284))
         {
             // A toggled buff of the skill (its data +0x20 is 1) ends instead.
-            void* pBuff = SkillBlock_FindBuff(pBlock, SkillRow(pSkill)->ID, 0);
+            void* pBuff = ((CGCharSkillBlock*)pBlock)->FindBuff(SkillRow(pSkill)->ID, 0);
             if (pBuff && *(*(BYTE**)((BYTE*)pBuff + 0x18) + 0x20) == 1)
             {
                 Buff_End(pBuff, 0);

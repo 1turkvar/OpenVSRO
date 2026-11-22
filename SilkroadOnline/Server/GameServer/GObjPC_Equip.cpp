@@ -67,13 +67,13 @@ void RemoveParamKeeperItemEntry_2(CGItem* pItem, CGObj* pOwner, int nMode)
         pParam->RemoveFromAll((DWORD)pItem);
     else
         pParam->RemoveFromAllAndNotify((DWORD)pItem);
-    void* pSkillBlock = &pPC->m_SkillBlock;
-    GObjPC_59DEB0(pSkillBlock, pItem);
+    CGCharSkillBlock* pSkillBlock = &pPC->m_SkillBlock;
+    pSkillBlock->RemoveItemResists(pItem);
     if (pItem->IsSetItem())
     {
         DWORD dwSet = *(const DWORD*)((const BYTE*)pItem->m_pRecord->m_pRefObj + 0x1AC);
         pParam->RemoveFromAllAndNotify(dwSet);
-        GObjPC_59DEB0(pSkillBlock, (CGItem*)dwSet);
+        pSkillBlock->RemoveItemResists((CGItem*)dwSet);
     }
 
     if (pItem->IsWeapon() == 1)

@@ -820,7 +820,7 @@ BOOL CGObjChar::AvatarInventoryHasItem()
 
 BOOL CGObjChar::IsCasting()
 {
-    return m_SkillBlock.m_pCasting || m_SkillBlock.m_dw214;
+    return m_SkillBlock.m_pCasting || m_SkillBlock.m_pStoneBuff;
 }
 
 void CGObjChar::SaveLastPlace()

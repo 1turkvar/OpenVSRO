@@ -461,6 +461,11 @@ SKILL_PARAM_STATUS* SkillParamStatus_New();
 BYTE* SkillProtectionWallData_New();
 BYTE* SkillBuffOnOffData_New();
 BYTE* SkillHawkAttackData_New();
+// sub_5AA050 (one template body with 0x5E3400; Provided by chunk 81 with the pool of
+// Skill::sStoneData, slot 0 0x5AA080): a Skill::sStoneData block, the in-use byte set.
+// SkillEngage_ApplyCharParams keeps it at +0x74 of the parameter block ('stns': +8 the tick,
+// +0x10 the HP of the stone).
+BYTE* SkillStoneData_New();
 // SkillAction_New (sub_5A9E60) / SkillTargetBlock_New (sub_5AA0B0): GSkillObject.h;
 // SkillPlace_New (sub_5AA270) / SkillFlight_New (sub_5AA2D0): SkillAction.h;
 // AbnormalStatus_SetIndex (sub_5AA450): GCharAbnormalStatusMgr.h.

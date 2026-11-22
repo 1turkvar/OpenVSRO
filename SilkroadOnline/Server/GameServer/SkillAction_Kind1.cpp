@@ -79,14 +79,13 @@ int __cdecl SkillActionHandler_Kind1(int nEvent, CGObjChar* pChar, CSkillAction*
                                      int /*nZero*/)
 {
     CGObj* pObj = GObj_Cast(pChar);
-    BYTE* pBlock = GObjChar_GetSkillBlock(pChar);
     CGCharSkillBlock* pSkillBlock = &pChar->m_SkillBlock;
     const CSkillData* pSkill;
 
     if (nEvent == 6)
     {
         pSkillBlock->SendResult(2, 0, ParamDword(SkillAction_Params(pAction), 0xC), 0);
-        *(DWORD*)(pBlock + 0x1D8) = 0;
+        pSkillBlock->m_pCasting = NULL;
         return 2;
     }
     if (nEvent != 0 && nEvent != 2)
@@ -123,7 +122,7 @@ int __cdecl SkillActionHandler_Kind1(int nEvent, CGObjChar* pChar, CSkillAction*
             DWORD& dwMP = ParamDword(SkillAction_Params(pAction), 0x14);
             dwMP = (DWORD)(__int64)(pObj->GetParam(0x8D) * (double)dwMP / 100.0);
         }
-        if (*(DWORD*)(pBlock + 0x2F8) && pObj->IsPC())
+        if (pSkillBlock->m_pAction2F8 && pObj->IsPC())
         {
             double dChance = pChar->m_Param.GetValue(0xC4);
             int nRoll = rand() % 100;
@@ -187,11 +186,11 @@ int __cdecl SkillActionHandler_Kind1(int nEvent, CGObjChar* pChar, CSkillAction*
         if (!pRow->Action_CastingTime)
         {
             EngageSkill(pChar, pAction);
-            *(DWORD*)(pBlock + 0x1D8) = 0;
+            pSkillBlock->m_pCasting = NULL;
             return 2;
         }
         *(DWORD*)((BYTE*)pAction + 0xC) = 0;
-        *(DWORD*)(pBlock + 0x1D8) = (DWORD)pAction;
+        pSkillBlock->m_pCasting = pAction;
     }
 
     // Event 2 (and an event 0 with casting time).
@@ -211,7 +210,7 @@ int __cdecl SkillActionHandler_Kind1(int nEvent, CGObjChar* pChar, CSkillAction*
     if (CheckSkillPreEngageCondition_2_wrap(pAction, pChar, 0x1C))
     {
         pSkillBlock->SendResult(2, 0, ParamDword(SkillAction_Params(pAction), 0xC), 0);
-        *(DWORD*)(pBlock + 0x1D8) = 0;
+        pSkillBlock->m_pCasting = NULL;
         return 2;
     }
     DWORD dwCasting = pRow->Action_CastingTime;
@@ -221,7 +220,7 @@ int __cdecl SkillActionHandler_Kind1(int nEvent, CGObjChar* pChar, CSkillAction*
         && CheckSkillPreEngageCondition_2_wrap(pAction, pChar, 8))
     {
         pSkillBlock->SendResult(2, 0, ParamDword(SkillAction_Params(pAction), 0xC), 0);
-        *(DWORD*)(pBlock + 0x1D8) = 0;
+        pSkillBlock->m_pCasting = NULL;
         return 2;
     }
     CGObj* pTarget =
@@ -229,7 +228,7 @@ int __cdecl SkillActionHandler_Kind1(int nEvent, CGObjChar* pChar, CSkillAction*
     if (!pTarget)
     {
         pSkillBlock->SendResult(2, 0, ParamDword(SkillAction_Params(pAction), 0xC), 0);
-        *(DWORD*)(pBlock + 0x1D8) = 0;
+        pSkillBlock->m_pCasting = NULL;
         return 2;
     }
     BYTE* pFlight = SkillFlight_New();
@@ -277,11 +276,11 @@ int __cdecl SkillActionHandler_Kind1(int nEvent, CGObjChar* pChar, CSkillAction*
                     pSkillBlock->SendResult(2, wAttackError,
                                           ParamDword(SkillAction_Params(pAction), 0xC), 0);
                     g_pBSNet->ReleaseMsg(pMsg);
-                    *(DWORD*)(pBlock + 0x1D8) = 0;
+                    pSkillBlock->m_pCasting = NULL;
                     return 2;
                 }
             }
-            CSkillAction* pLinked = *(CSkillAction**)(pBlock + 0x1E4);
+            CSkillAction* pLinked = pSkillBlock->m_pLinkedAction;
             if (pLinked)
             {
                 *(const CSkillData**)(SkillAction_Params(pAction) + 0x78) =
@@ -301,7 +300,7 @@ int __cdecl SkillActionHandler_Kind1(int nEvent, CGObjChar* pChar, CSkillAction*
                     {
                         pSkillBlock->SendResult(2, wAttackError,
                                               ParamDword(SkillAction_Params(pAction), 0xC), 0);
-                        *(DWORD*)(pBlock + 0x1D8) = 0;
+                        pSkillBlock->m_pCasting = NULL;
                         g_pBSNet->ReleaseMsg(pMsg);
                         return 2;
                     }
@@ -313,7 +312,7 @@ int __cdecl SkillActionHandler_Kind1(int nEvent, CGObjChar* pChar, CSkillAction*
             {
                 pSkillBlock->SendResult(2, 0x300E,
                                       ParamDword(SkillAction_Params(pAction), 0xC), 0);
-                *(DWORD*)(pBlock + 0x1D8) = 0;
+                pSkillBlock->m_pCasting = NULL;
                 g_pBSNet->ReleaseMsg(pMsg);
                 return 2;
             }
@@ -325,6 +324,6 @@ int __cdecl SkillActionHandler_Kind1(int nEvent, CGObjChar* pChar, CSkillAction*
     }
     if (!ParamDword(SkillAction_Params(pAction), 0x40) || (DWORD)pRow->Action_CastingTime > 0)
         EngageSkill(pChar, pAction);
-    *(DWORD*)(pBlock + 0x1D8) = 0;
+    pSkillBlock->m_pCasting = NULL;
     return 0;
 }

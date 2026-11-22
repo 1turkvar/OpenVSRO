@@ -213,7 +213,7 @@ void CGObjPC::StorageOperation(DWORD dwArg1)
 
     WORD wResult = 0;
     BYTE byOperation = update.m_byOperation;
-    if ((GetMotionState() == 15 || m_SkillBlock.m_dw214) && byOperation == 0
+    if ((GetMotionState() == 15 || m_SkillBlock.m_pStoneBuff) && byOperation == 0
         && (update.m_bySrcSlot < STORAGE_FIRST_INV_SLOT
             || update.m_bySlot < STORAGE_FIRST_INV_SLOT))
     {

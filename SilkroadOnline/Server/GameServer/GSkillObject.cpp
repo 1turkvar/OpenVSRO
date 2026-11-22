@@ -163,8 +163,7 @@ void CGSkillObject::Release()
         CGObjChar* pTarget = Game_FindObjectByID(*it);
         if (pTarget)
         {
-            void* pBuff = SkillBlock_FindBuff(GObjChar_GetSkillBlock(pTarget),
-                                              SkillData_GetID(m_pSkill), 0);
+            void* pBuff = pTarget->m_SkillBlock.FindBuff(SkillData_GetID(m_pSkill), 0);
             if (pBuff)
                 Buff_End(pBuff, 1);
         }
@@ -209,8 +208,7 @@ void CGSkillObject::Update(float fElapsed)
                 CGObjChar* pTarget = Game_FindObjectByID(*it);
                 if (pTarget)
                 {
-                    void* pBuff = SkillBlock_FindBuff(GObjChar_GetSkillBlock(pTarget),
-                                                      SkillData_GetID(m_pSkill), 0);
+                    void* pBuff = pTarget->m_SkillBlock.FindBuff(SkillData_GetID(m_pSkill), 0);
                     if (pBuff)
                         Buff_End(pBuff, 1);
                 }
@@ -241,8 +239,7 @@ void CGSkillObject::Update(float fElapsed)
                     double fDistance = GObj_GetDistance(this, GObj_Cast(pTarget));
                     bOut = SkillArea_GetRadius(SkillData_GetArea(m_pSkill)) < fDistance;
                 }
-                void* pBuff = SkillBlock_FindBuff(GObjChar_GetSkillBlock(pTarget),
-                                                  SkillData_GetID(m_pSkill), 0);
+                void* pBuff = pTarget->m_SkillBlock.FindBuff(SkillData_GetID(m_pSkill), 0);
                 if (bOut)
                 {
                     if (pBuff)
@@ -449,9 +446,9 @@ BOOL CGSkillObject::ApplyTo(CGObjChar* pTarget)
         DWORD dwMax = SkillData_GetArea(m_pSkill)->dwMaxCount;
         if (dwMax && m_setTarget.size() >= dwMax)
             break;
-        BYTE* pBlock = GObjChar_GetSkillBlock(pTarget);
-        if (SkillBlock_FindBuff(pBlock, m_dwSkillID, 0) ||
-            SkillBlock_HasOverlap(pBlock, SkillData_GetOverlap(m_pSkill)))
+        CGCharSkillBlock* pBlock = &pTarget->m_SkillBlock;
+        if (pBlock->FindBuff(m_dwSkillID, 0) ||
+            pBlock->HasOverlap(SkillData_GetOverlap(m_pSkill)))
         {
             break;
         }

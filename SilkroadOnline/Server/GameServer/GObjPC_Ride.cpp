@@ -32,7 +32,7 @@ void PC_SendRideState(CGObjPC* pPC, BYTE byRiding, CGObjChar* pRide)
 // (the transform buff): it ends before the player mounts.
 inline void* PC_GetTransformBuff(CGObjPC* pPC)
 {
-    return *(void**)((BYTE*)&pPC->m_SkillBlock + 0x1F0);
+    return pPC->m_SkillBlock.m_pTransformBuff;
 }
 
 } // namespace

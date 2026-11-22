@@ -28,6 +28,7 @@
 #include "GameServer/GObjPC.h"
 #include "GameServer/GObjPC_Basic.h"            // GObjChar_GetSlot7TypeID, GObjChar_GetArmorTypeID
 #include "GameServer/GObjPC_Calls.h"            // GObjPC_CheckSiegeWeaponAuthority
+#include "GameServer/GObjPC_Requests.h"         // GObjChar_EndObserverMenus
 #include "GameServer/GObjPCState.h"             // GObjPC_GetRelationMask ...
 #include "GameServer/MsgBlock.h"                // CMsgBlock::GetObjLayerObjs
 #include "GameServer/GSkillObject.h"            // Map_CollectCells, g_vecSkillCells
@@ -445,6 +446,8 @@ WORD Skill_CheckWeapon(CGObjChar* pChar, const CSkillData* pSkill)
                 ++nMatchCount;
             }
         }
+        // BUG(GS-1354): five used and matched 'reqi' slots with 'reqn' end here with bMatched
+        // cleared and fail.
         if ((i < 5 && nMatchCount && nMatchCount == i) || bMatched)
             goto Compare;
 Failed:
@@ -615,7 +618,7 @@ BOOL IsCastStoppedByState(CGObjChar* pChar, const CSkillData* pSkill, BOOL bSlee
         if (!strstr(Obj(pChar)->GetCodeName(), "MOB_RM_SEALSTONE"))
             return TRUE;
     }
-    if (pChar->m_SkillBlock.m_dw214)
+    if (pChar->m_SkillBlock.m_pStoneBuff)
     {
         if (g_bLogDeadSkill)
         {
@@ -891,8 +894,8 @@ WORD CheckSkillPreEngageCondition_2_wrap(CSkillAction* pAction, CGObjChar* pChar
 // EngageSkill (0x593540): the costs, the attack, the move of the parameter block's place and the
 // objects of 'pw' / 'onff' / 'summ' (their blocks from the pools of sub_5AA330 / sub_5AA390 /
 // sub_5AA3F0), the marks on the skill block, the relation of 'hntp' (+0x48C) and the
-// three parts sub_594AC0 (on the COS owner for a COS with Target_Required) / sub_593F50 /
-// SkillAction_AddParamStatus. eax: AddParamStatus's leftover; the callers ignore it.
+// three parts SkillEngage_ApplyCharParams (on the COS owner for a COS with Target_Required) /
+// sub_593F50 / SkillAction_AddParamStatus. eax: AddParamStatus's leftover; the callers ignore it.
 void EngageSkill(CGObjChar* pChar, CSkillAction* pAction)
 {
     if (g_bLogDeadSkill)
@@ -975,11 +978,11 @@ void EngageSkill(CGObjChar* pChar, CSkillAction* pAction)
     {
         CGObjChar* pOwner = COSOwnerOf(pChar);
         if (pOwner)
-            SkillEngage_594AC0(pOwner, pAction, 0);
+            SkillEngage_ApplyCharParams(pOwner, pAction, 0);
     }
     else
     {
-        SkillEngage_594AC0(pChar, pAction, 0);
+        SkillEngage_ApplyCharParams(pChar, pAction, 0);
     }
     SkillEngage_ApplyEffects(pChar, pAction);
     SkillAction_AddParamStatus(pAction, pChar);
@@ -1294,6 +1297,597 @@ void SkillEngage_ApplyEffects(CGObjChar* pChar, CSkillAction* pAction)
             pChar->m_AbnormalStatus.CureStatus(NULL, pCurt, pCurl, pRcur);
         }
     }
+}
+
+// ---------------------------------------------------------------------------------------------
+// The parameter modifiers of an engaged skill on its character (sub_594AC0).
+
+namespace
+{
+
+// One modifier of the action (the key) on the character's parameter keeper (sub_4B3510). The
+// values are unsigned DWORDs (fild with the 2^32 fix), stored as float.
+inline void SetValue(CGObjChar* pChar, CSkillAction* pAction, WORD wID, int nKind, DWORD dwValue)
+{
+    pChar->m_Param.Set(wID, nKind, (DWORD)(DWORD_PTR)pAction, (float)(double)dwValue);
+}
+// The same with the value negated (fchs before the float store).
+inline void SetNegValue(CGObjChar* pChar, CSkillAction* pAction, WORD wID, int nKind,
+                        DWORD dwValue)
+{
+    pChar->m_Param.Set(wID, nKind, (DWORD)(DWORD_PTR)pAction, (float)-(double)dwValue);
+}
+
+// 'reat' / 'bgra': the bits 0x01 .. 0x20 of the first value's low byte give the parameters
+// wFirstID .. wFirstID + 5 (kind 0) the second value.
+void SetValueBySixBits(CGObjChar* pChar, CSkillAction* pAction, const DWORD* pValues,
+                       WORD wFirstID)
+{
+    for (int i = 0; i < 6; ++i)
+    {
+        if (*(const BYTE*)pValues & (1 << i))
+            SetValue(pChar, pAction, (WORD)(wFirstID + i), 0, pValues[1]);
+    }
+}
+
+// 'dru2' / 'br' / 'dar' / 'odar' (SKILLPARAM_FLAGS): the first value holds 4 or 8 and 1 or 2;
+// 4 & 1, 4 & 2, 8 & 1, 8 & 2 give the parameters wFirstID .. wFirstID + 3 the second value.
+void SetValueByKindBits(CGObjChar* pChar, CSkillAction* pAction, const DWORD* pValues,
+                        WORD wFirstID, int nKind, BOOL bNegative)
+{
+    static const DWORD s_adwMask[4][2] = { { 4, 1 }, { 4, 2 }, { 8, 1 }, { 8, 2 } };
+    for (int i = 0; i < 4; ++i)
+    {
+        if ((pValues[0] & s_adwMask[i][0]) && (pValues[0] & s_adwMask[i][1]))
+        {
+            if (bNegative)
+                SetNegValue(pChar, pAction, (WORD)(wFirstID + i), nKind, pValues[1]);
+            else
+                SetValue(pChar, pAction, (WORD)(wFirstID + i), nKind, pValues[1]);
+        }
+    }
+}
+
+// 'pmhp' / 'pmmp' (only with +0x0C 2): the parameter loses the second value (kind 0), else the
+// third (kind 1). TRUE when the parameter applies (even with both values 0).
+BOOL SetReducedRecovery(CGObjChar* pChar, CSkillAction* pAction, const DWORD* pValues, WORD wID)
+{
+    if (!pValues || pValues[3] != 2)
+        return FALSE;
+    if (pValues[1])
+        SetNegValue(pChar, pAction, wID, 0, pValues[1]);
+    else if (pValues[2])
+        SetNegValue(pChar, pAction, wID, 1, pValues[2]);
+    return TRUE;
+}
+
+// The 'reqi' slots of a player's skill (up to five, the first NULL ends them): the equipment
+// kinds 1 .. 3 / 9 .. 11 (one slot by its value, or with value 0 every slot 1 .. 6 of the
+// kind), 4 the item of slot 7, 6 the weapon, 14 the avatar slot 4. With 'reqn' every slot
+// must match; else one match is enough. FALSE: the action is switched off.
+BOOL HasRequiredItems(CGObjChar* pChar, const CSkillData* pSkill)
+{
+    BOOL bMatched = FALSE;
+    WORD wSlot7;
+    WORD wWeapon;
+    GObjChar_GetSlot7TypeID(&wSlot7, pChar);
+    GObjChar_GetWeaponTypeID(&wWeapon, pChar);
+    int nMatchCount = 0;
+    const DWORD* const* ppReqi = (const DWORD* const*)((const BYTE*)pSkill + SKILLPTR_reqi);
+    int i = 0;
+    for (; i < 5; ++i)
+    {
+        const DWORD* pReq = ppReqi[i];
+        if (!pReq || bMatched)
+            break;
+        switch (pReq[0])
+        {
+        case 1:
+        case 2:
+        case 3:
+        case 9:
+        case 10:
+        case 11:
+            if (pReq[1])
+            {
+                WORD wArmor;
+                GObjChar_GetArmorTypeID((int)pReq[1], pChar, &wArmor);
+                if ((DWORD)(wArmor >> 11) == pReq[1] && ((CGObjPC*)pChar)->vf400(pReq[1]))
+                    bMatched = TRUE;
+            }
+            else
+            {
+                for (int n = 1; n <= 6; ++n)
+                {
+                    WORD wArmor;
+                    GObjChar_GetArmorTypeID(n, pChar, &wArmor);
+                    if (pReq[0] != (DWORD)((wArmor >> 7) & 0x0F))
+                    {
+                        bMatched = FALSE;
+                        break;
+                    }
+                    if (((CGObjPC*)pChar)->vf400(n))
+                        bMatched = TRUE;
+                }
+            }
+            break;
+        case 4:
+            if ((DWORD)(wSlot7 >> 11) == pReq[1] && ((CGObjPC*)pChar)->vf399())
+                bMatched = TRUE;
+            break;
+        case 6:
+            if ((DWORD)(wWeapon >> 11) == pReq[1] && pChar->vf372())
+                bMatched = TRUE;
+            break;
+        case 14:
+            {
+                WORD wAvatar;
+                if ((DWORD)(*GObjChar_GetAvatarSlot4TypeID(&wAvatar, pChar) >> 11) == pReq[1])
+                    bMatched = TRUE;
+            }
+            break;
+        default:
+            break;
+        }
+        if (Ptr(pSkill, SKILLPTR_reqn))
+        {
+            if (!bMatched)
+                return FALSE;
+            ++nMatchCount;
+            bMatched = FALSE;
+        }
+    }
+    // BUG(GS-1354): with 'reqn' and all five slots used and matched the loop ends with i 5 and
+    // bMatched cleared, so the check fails.
+    if (i < 5 && nMatchCount && nMatchCount == i)
+        return TRUE;
+    return bMatched;
+}
+
+// Target kind 1 (+0x20 of the parameter block): the marks and modifiers of a buff on its
+// caster. FALSE when 'reqi' fails.
+BOOL ApplySelfBuffParams(CGObjChar* pChar, CSkillAction* pAction, const CSkillData* pSkill)
+{
+    CGCharSkillBlock* pBlock = &pChar->m_SkillBlock;
+    if (Ptr(pSkill, SKILLPTR_reqi) && Obj(pChar)->IsPC() && !HasRequiredItems(pChar, pSkill))
+        return FALSE;
+    const DWORD* pSkc = Ptr(pSkill, SKILLPTR_skc);
+    if (pSkc && pSkc[0])
+        pBlock->AddBreakable(pAction);
+    if (Ptr(pSkill, SKILLPTR_onff))
+        pChar->m_Param.Set(26, 3, (DWORD)(DWORD_PTR)pAction, 0.0f);
+    if (Ptr(pSkill, SKILLPTR_rpkt))
+        pBlock->m_pAction1F8 = pAction;
+    if (Ptr(pSkill, SKILLPTR_dgmp))
+        pBlock->m_pManaShieldBuff = pAction;
+    const DWORD* pExpi = Ptr(pSkill, SKILLPTR_expi);
+    if (pExpi)
+    {
+        SetValue(pChar, pAction, 185, 0, pExpi[0]);
+        SetValue(pChar, pAction, 186, 0, Ptr(pSkill, SKILLPTR_expi)[1]);
+    }
+    const DWORD* pExpu = Ptr(pSkill, SKILLPTR_expu);
+    if (pExpu)
+    {
+        if (pExpu[0])
+            SetValue(pChar, pAction, 186, 0, pExpu[0]);
+        if (Ptr(pSkill, SKILLPTR_expu)[1])
+            SetValue(pChar, pAction, 202, 0, Ptr(pSkill, SKILLPTR_expu)[1]);
+    }
+    const DWORD* pTant = Ptr(pSkill, SKILLPTR_tant);
+    if (pTant && Row(pSkill)->Param[0] == 3)
+        SetValue(pChar, pAction, 187, 0, pTant[1]);
+    return TRUE;
+}
+
+// Target kind 2: the links ('lkdr' / 'lkdh' / 'lkdd' / 'lkag' / 'abnb', the first one only)
+// and the stone of 'stns' (its HP: the second value in percent of the maximum HP).
+void ApplyTargetBuffParams(CGObjChar* pChar, CSkillAction* pAction, const CSkillData* pSkill)
+{
+    CGCharSkillBlock* pBlock = &pChar->m_SkillBlock;
+    if (Ptr(pSkill, SKILLPTR_lnks))
+    {
+        if (Ptr(pSkill, SKILLPTR_lkdr))
+            pBlock->AddLink(pAction);
+        else if (Ptr(pSkill, SKILLPTR_lkdh))
+            pBlock->AddPartyLink(pAction);
+        else if (Ptr(pSkill, SKILLPTR_lkdd))
+            pBlock->m_pPartySplitBuff = pAction;
+        else if (Ptr(pSkill, SKILLPTR_lkag))
+            pBlock->m_pLink = pAction;
+        else if (Ptr(pSkill, SKILLPTR_abnb))
+            pBlock->m_pAbnormalReturnBuff = pAction;
+    }
+    if (Ptr(pSkill, SKILLPTR_stns))
+    {
+        *(BYTE**)(SkillAction_Params(pAction) + 0x74) = SkillStoneData_New();
+        *(DWORD*)(*(BYTE**)(SkillAction_Params(pAction) + 0x74) + 8) = GetTickCount();
+        int nMaxHP = pChar->GetMaxHP();
+        double dPercent = (double)Ptr(pSkill, SKILLPTR_stns)[1] / 100.0;
+        BYTE* pStone = *(BYTE**)(SkillAction_Params(pAction) + 0x74);
+        *(DWORD*)(pStone + 0x10) = (DWORD)(__int64)((double)nMaxHP * dPercent);
+        pBlock->m_pStoneBuff = pAction;
+    }
+}
+
+// 'stri' / 'inti': the value of the parameter block (+0x2C / +0x30) plus the first value,
+// at most the second value in percent of parameter 1 / 2 (truncated to int first).
+float CalcStatBonus(CGObjChar* pChar, const CSkillData* pSkill, int nOffset, DWORD dwBase,
+                    WORD wParam)
+{
+    const DWORD* pValues = Ptr(pSkill, nOffset);
+    float fValue = (float)((double)dwBase + (double)pValues[0]);
+    if (pValues[1])
+    {
+        int nStat = (int)pChar->GetParam(wParam);
+        float fCap = (float)((double)Ptr(pSkill, nOffset)[1] / 100.0 * (double)nStat);
+        if (fCap < fValue)
+            fValue = fCap;
+    }
+    return fValue;
+}
+
+// The stat modifiers between 'cr' and 'dcmp' (in the order of the binary). TRUE when one of
+// them changes a stat the character sends (SendCharStats).
+BOOL ApplyStatParams(CGObjChar* pChar, CSkillAction* pAction, const CSkillData* pSkill)
+{
+    BOOL bChanged = FALSE;
+    const DWORD* p;
+    if ((p = Ptr(pSkill, SKILLPTR_cr)) != NULL && !Row(pSkill)->Basic_Activity)
+    {
+        if (p[0])
+            SetValue(pChar, pAction, 12, 0, p[0]);
+        if (Ptr(pSkill, SKILLPTR_cr)[1])
+            SetValue(pChar, pAction, 12, 1, Ptr(pSkill, SKILLPTR_cr)[1]);
+    }
+    if ((p = Ptr(pSkill, SKILLPTR_hpi)) != NULL)
+    {
+        SetValue(pChar, pAction, 3, 1, p[1]);
+        SetValue(pChar, pAction, 3, 0, p[0]);
+        bChanged = TRUE;
+    }
+    if ((p = Ptr(pSkill, SKILLPTR_mpi)) != NULL)
+    {
+        SetValue(pChar, pAction, 4, 1, p[1]);
+        SetValue(pChar, pAction, 4, 0, p[0]);
+        bChanged = TRUE;
+    }
+    if ((p = Ptr(pSkill, SKILLPTR_reat)) != NULL)
+        SetValueBySixBits(pChar, pAction, p, 145);
+    if ((p = Ptr(pSkill, SKILLPTR_bgra)) != NULL)
+        SetValueBySixBits(pChar, pAction, p, 27);
+    if ((p = Ptr(pSkill, SKILLPTR_real)) != NULL)
+    {
+        pChar->m_SkillBlock.UpdateStatusResist(p[0],
+                                               *(DWORD*)(SkillAction_Params(pAction) + 0x0C),
+                                               p[2], p[1], FALSE);
+    }
+    if ((p = Ptr(pSkill, SKILLPTR_hr)) != NULL)
+    {
+        SetValue(pChar, pAction, 11, 1, p[1]);
+        SetValue(pChar, pAction, 11, 0, p[0]);
+        bChanged = TRUE;
+    }
+    if ((p = Ptr(pSkill, SKILLPTR_er)) != NULL)
+    {
+        SetValue(pChar, pAction, 9, 0, p[0]);
+        SetValue(pChar, pAction, 9, 1, p[1]);
+        bChanged = TRUE;
+    }
+    if ((p = Ptr(pSkill, SKILLPTR_ru)) != NULL)
+        SetValue(pChar, pAction, 33, 0, p[0]);
+    if ((p = Ptr(pSkill, SKILLPTR_terd)) != NULL)
+    {
+        SetNegValue(pChar, pAction, 9, 0, p[0]);
+        bChanged = TRUE;
+    }
+    if ((p = Ptr(pSkill, SKILLPTR_thrd)) != NULL)
+    {
+        SetNegValue(pChar, pAction, 11, 0, p[0]);
+        bChanged = TRUE;
+    }
+    if ((p = Ptr(pSkill, SKILLPTR_tpdd)) != NULL)
+    {
+        SetNegValue(pChar, pAction, 5, 1, p[0]);
+        bChanged = TRUE;
+    }
+    if ((p = Ptr(pSkill, SKILLPTR_tpad)) != NULL)
+    {
+        SetNegValue(pChar, pAction, 13, 1, p[0]);
+        SetNegValue(pChar, pAction, 14, 1, p[0]);
+        bChanged = TRUE;
+    }
+    if ((p = Ptr(pSkill, SKILLPTR_irgc)) != NULL)
+    {
+        SetValue(pChar, pAction, 25, 1, p[0]);
+        SetValue(pChar, pAction, 26, 1, p[1]);
+    }
+    if ((p = Ptr(pSkill, SKILLPTR_dru)) != NULL)
+    {
+        SetValue(pChar, pAction, 128, 0, p[0]);
+        SetValue(pChar, pAction, 129, 0, p[0]);
+        SetValue(pChar, pAction, 130, 0, p[1]);
+        SetValue(pChar, pAction, 131, 0, p[1]);
+    }
+    if ((p = Ptr(pSkill, SKILLPTR_dru2)) != NULL)
+        SetValueByKindBits(pChar, pAction, p, 128, 0, FALSE);
+    if ((p = Ptr(pSkill, SKILLPTR_apau)) != NULL)
+    {
+        SetValue(pChar, pAction, 13, 0, p[0]);
+        SetValue(pChar, pAction, 14, 0, p[0]);
+        SetValue(pChar, pAction, 15, 0, p[1]);
+        SetValue(pChar, pAction, 16, 0, p[1]);
+        bChanged = TRUE;
+    }
+    if ((p = Ptr(pSkill, SKILLPTR_apru)) != NULL)
+    {
+        SetValue(pChar, pAction, 13, 1, p[0]);
+        SetValue(pChar, pAction, 14, 1, p[0]);
+        SetValue(pChar, pAction, 15, 1, p[1]);
+        SetValue(pChar, pAction, 16, 1, p[1]);
+        bChanged = TRUE;
+    }
+    if ((p = Ptr(pSkill, SKILLPTR_dcri)) != NULL)
+        SetValue(pChar, pAction, 57, 0, p[0]);
+    if ((p = Ptr(pSkill, SKILLPTR_br)) != NULL)
+        SetValueByKindBits(pChar, pAction, p, 136, 0, FALSE);
+    if ((p = Ptr(pSkill, SKILLPTR_dar)) != NULL)
+        SetValueByKindBits(pChar, pAction, p, 132, 0, FALSE);
+    if ((p = Ptr(pSkill, SKILLPTR_odar)) != NULL)
+        SetValueByKindBits(pChar, pAction, p, 174, 2, TRUE);
+    if (SetReducedRecovery(pChar, pAction, Ptr(pSkill, SKILLPTR_pmhp), 3))
+        bChanged = TRUE;
+    if (SetReducedRecovery(pChar, pAction, Ptr(pSkill, SKILLPTR_pmmp), 4))
+        bChanged = TRUE;
+    if ((p = Ptr(pSkill, SKILLPTR_pmdg)) != NULL && p[3] == 2)
+    {
+        SetNegValue(pChar, pAction, 178, 2, p[1]);
+        SetNegValue(pChar, pAction, 179, 2, p[2]);
+    }
+    if ((p = Ptr(pSkill, SKILLPTR_pmdp)) != NULL && p[3] == 2)
+    {
+        SetNegValue(pChar, pAction, 5, 1, p[1]);
+        SetNegValue(pChar, pAction, 6, 1, p[2]);
+        bChanged = TRUE;
+    }
+    if ((p = Ptr(pSkill, SKILLPTR_rhru)) != NULL)
+    {
+        SetValue(pChar, pAction, 170, 0, p[0]);
+        SetValue(pChar, pAction, 171, 0, p[1]);
+    }
+    if ((p = Ptr(pSkill, SKILLPTR_gdr)) != NULL)
+        SetValue(pChar, pAction, 182, 0, p[0]);
+    if ((p = Ptr(pSkill, SKILLPTR_alcu)) != NULL)
+        SetValue(pChar, pAction, 172, 0, p[0]);
+    if ((p = Ptr(pSkill, SKILLPTR_luck)) != NULL)
+        SetValue(pChar, pAction, 173, 0, p[0]);
+    if ((p = Ptr(pSkill, SKILLPTR_hwir)) != NULL)
+        SetValue(pChar, pAction, 184, 0, p[0]);
+    if ((p = Ptr(pSkill, SKILLPTR_dcmp)) != NULL)
+        SetNegValue(pChar, pAction, 141, 0, p[0]);
+    return bChanged;
+}
+
+// 'hste' / 'hst2' / 'hst3' (the first value on the speed parameters 23 / 24, kind 2): 'hste'
+// adds only without a speed buff (+0x1F4) and then takes its place; 'hst2' replaces the
+// modifiers of the speed buff and takes the place only when it is free; 'hst3' only adds.
+void ApplySpeedParams(CGObjChar* pChar, CSkillAction* pAction, const CSkillData* pSkill)
+{
+    CGCharSkillBlock* pBlock = &pChar->m_SkillBlock;
+    const DWORD* p;
+    if ((p = Ptr(pSkill, SKILLPTR_hste)) != NULL)
+    {
+        if (!pBlock->m_pSpeedBuff)
+        {
+            SetValue(pChar, pAction, 23, 2, p[0]);
+            SetValue(pChar, pAction, 24, 2, Ptr(pSkill, SKILLPTR_hste)[0]);
+        }
+        pBlock->m_pSpeedBuff = pAction;
+    }
+    else if (Ptr(pSkill, SKILLPTR_hst2))
+    {
+        CSkillAction* pOld = pBlock->m_pSpeedBuff;
+        if (pOld)
+        {
+            pChar->m_Param.Remove(23, (DWORD)(DWORD_PTR)pOld);
+            pChar->m_Param.Remove(24, (DWORD)(DWORD_PTR)pOld);
+        }
+        SetValue(pChar, pAction, 23, 2, Ptr(pSkill, SKILLPTR_hst2)[0]);
+        SetValue(pChar, pAction, 24, 2, Ptr(pSkill, SKILLPTR_hst2)[0]);
+        if (!pBlock->m_pSpeedBuff)
+            pBlock->m_pSpeedBuff = pAction;
+    }
+    else if ((p = Ptr(pSkill, SKILLPTR_hst3)) != NULL)
+    {
+        SetValue(pChar, pAction, 23, 2, p[0]);
+        SetValue(pChar, pAction, 24, 2, Ptr(pSkill, SKILLPTR_hst3)[0]);
+    }
+}
+
+// 'hide': the third value slows the character (parameters 23 / 24 minus it; the parameter of
+// GET_STSP's ID in the block's map +0x240 adds its second value under the key 6), the first
+// value 1 / 2 is the body mode 6 / 7 (the observers' menus of a player end, the chaser stops).
+void ApplyHideParams(CGObjChar* pChar, CSkillAction* pAction, const CSkillData* pSkill)
+{
+    const DWORD* pHide = Ptr(pSkill, SKILLPTR_hide);
+    if (pHide[2])
+    {
+        SetNegValue(pChar, pAction, 23, 2, pHide[2]);
+        SetNegValue(pChar, pAction, 24, 2, Ptr(pSkill, SKILLPTR_hide)[2]);
+        const DWORD* pStsp = Ptr(pSkill, SKILLPTR_GET_STSP);
+        if (pStsp)
+        {
+            const DWORD* pParam = pChar->m_SkillBlock.FindParam(pStsp[0]);
+            if (pParam)
+            {
+                pChar->m_Param.Set(23, 2, 6, (float)(double)pParam[1]);
+                pChar->m_Param.Set(24, 2, 6, (float)(double)pParam[1]);
+            }
+        }
+        pChar->UpdateSpeed();
+    }
+    DWORD dwMode = Ptr(pSkill, SKILLPTR_hide)[0];
+    if (dwMode == 1)
+        pChar->SetBodyMode(6, 255, 0.0f, 0);
+    else if (dwMode == 2)
+        pChar->SetBodyMode(7, 255, 0.0f, 0);
+    if (Obj(pChar)->IsPC())
+        GObjChar_EndObserverMenus(pChar);
+    dwMode = Ptr(pSkill, SKILLPTR_hide)[0];
+    if ((dwMode == 1 || dwMode == 2) && pChar->m_AutoNavigator.m_dwChaserID)
+    {
+        CGObjChar* pChaser = Game_FindObjectByID(pChar->m_AutoNavigator.m_dwChaserID);
+        if (pChaser)
+            pChaser->StopActions(0);
+    }
+    pChar->m_SkillBlock.m_pHideBuff = pAction;
+}
+
+} // namespace
+
+// sub_594AC0 (__cdecl). eax: AddSkillParams' leftover (or the store's after a failed 'reqi');
+// EngageSkill ignores it.
+void SkillEngage_ApplyCharParams(CGObjChar* pChar, CSkillAction* pAction, BOOL bNoStatsSend)
+{
+    const CSkillData* pSkill = SkillAction_GetSkill(pAction);
+    CGCharSkillBlock* pBlock = &pChar->m_SkillBlock;
+    BOOL bChanged = FALSE;
+    BYTE byTargetKind = SkillAction_Params(pAction)[0x20];
+    if (byTargetKind == 1)
+    {
+        if (!ApplySelfBuffParams(pChar, pAction, pSkill))
+        {
+            *(DWORD*)((BYTE*)pAction + 0x10) = 0;
+            return;
+        }
+    }
+    else if (byTargetKind == 2)
+    {
+        ApplyTargetBuffParams(pChar, pAction, pSkill);
+    }
+
+    if (!Ptr(pSkill, SKILLPTR_lnks) || SkillAction_Params(pAction)[0x20] != 1)
+    {
+        if (Ptr(pSkill, SKILLPTR_stri))
+        {
+            float fValue = CalcStatBonus(pChar, pSkill, SKILLPTR_stri,
+                                         *(DWORD*)(SkillAction_Params(pAction) + 0x2C), 1);
+            pChar->m_Param.Set(1, 0, (DWORD)(DWORD_PTR)pAction, fValue);
+            bChanged = TRUE;
+        }
+        if (Ptr(pSkill, SKILLPTR_inti))
+        {
+            float fValue = CalcStatBonus(pChar, pSkill, SKILLPTR_inti,
+                                         *(DWORD*)(SkillAction_Params(pAction) + 0x30), 2);
+            pChar->m_Param.Set(2, 0, (DWORD)(DWORD_PTR)pAction, fValue);
+            bChanged = TRUE;
+        }
+    }
+
+    // 'spda': the physical defense of the item of slot 7 (the shield) lowers parameter 5 by the
+    // first value and raises 13 / 14 by the second value (both in percent, truncated).
+    if (Ptr(pSkill, SKILLPTR_spda) && Obj(pChar)->IsPC())
+    {
+        CGItemEquip* pShield = (CGItemEquip*)pChar->GetInventoryItem(7);
+        if (pShield)
+        {
+            int nDefense = (int)((double)Ptr(pSkill, SKILLPTR_spda)[0]
+                                 * (double)pShield->m_fPD / 100.0);
+            int nAttack = (int)((double)Ptr(pSkill, SKILLPTR_spda)[1]
+                                * (double)pShield->m_fPD / 100.0);
+            if (nDefense > 0)
+                pChar->m_Param.Set(5, 0, (DWORD)(DWORD_PTR)pAction, (float)-(double)nDefense);
+            if (nAttack > 0)
+            {
+                float fAttack = (float)nAttack;
+                pChar->m_Param.Set(13, 0, (DWORD)(DWORD_PTR)pAction, fAttack);
+                pChar->m_Param.Set(14, 0, (DWORD)(DWORD_PTR)pAction, fAttack);
+            }
+            bChanged = TRUE;
+        }
+    }
+
+    if (Ptr(pSkill, SKILLPTR_dmgr))
+    {
+        if (Row(pSkill)->Basic_Activity)
+            pBlock->m_pDamageReturnBuff2 = pAction;
+        else
+            pBlock->m_pDamageReturnBuff = pAction;
+    }
+
+    // 'defp': parameters 5 / 6 get the values of the parameter block (+0x34 / +0x38) plus the
+    // first two values, each at most the third value in percent of the current parameter
+    // (fistp with truncation; unsigned compares).
+    const DWORD* pDefp = Ptr(pSkill, SKILLPTR_defp);
+    if (pDefp)
+    {
+        BYTE* pParams = SkillAction_Params(pAction);
+        DWORD dwFirst = pDefp[0] + *(DWORD*)(pParams + 0x34);
+        DWORD dwSecond = *(DWORD*)(pParams + 0x38) + pDefp[1];
+        if (pDefp[2])
+        {
+            DWORD dwCapFirst = (DWORD)(__int64)((double)pChar->m_Param.GetValue(5)
+                * ((double)Ptr(pSkill, SKILLPTR_defp)[2] / 100.0));
+            DWORD dwCapSecond = (DWORD)(__int64)((double)pChar->m_Param.GetValue(6)
+                * ((double)Ptr(pSkill, SKILLPTR_defp)[2] / 100.0));
+            if (dwFirst > dwCapFirst)
+                dwFirst = dwCapFirst;
+            if (dwSecond > dwCapSecond)
+                dwSecond = dwCapSecond;
+        }
+        SetValue(pChar, pAction, 5, 0, dwFirst);
+        SetValue(pChar, pAction, 6, 0, dwSecond);
+        bChanged = TRUE;
+    }
+    const DWORD* p;
+    if ((p = Ptr(pSkill, SKILLPTR_defr)) != NULL)
+    {
+        SetValue(pChar, pAction, 5, 1, p[0]);
+        SetValue(pChar, pAction, 6, 1, Ptr(pSkill, SKILLPTR_defr)[1]);
+        bChanged = TRUE;
+    }
+    if ((p = Ptr(pSkill, SKILLPTR_ar)) != NULL)
+    {
+        SetValue(pChar, pAction, 7, 0, p[0]);
+        SetValue(pChar, pAction, 8, 0, Ptr(pSkill, SKILLPTR_ar)[1]);
+        bChanged = TRUE;
+    }
+    if (ApplyStatParams(pChar, pAction, pSkill))
+        bChanged = TRUE;
+    ApplySpeedParams(pChar, pAction, pSkill);
+    if (Ptr(pSkill, SKILLPTR_hide))
+        ApplyHideParams(pChar, pAction, pSkill);
+    if (Ptr(pSkill, SKILLPTR_dtt))
+        pBlock->m_pAction21C = pAction;
+    if (Ptr(pSkill, SKILLPTR_dttp) && SkillAction_Params(pAction)[0x20] == 2)
+        pBlock->m_pAction220 = pAction;
+    if ((p = Ptr(pSkill, SKILLPTR_msid)) != NULL)
+        SetValue(pChar, pAction, 188, 0, p[0]);
+
+    pChar->m_Param.Update();
+    if (Ptr(pSkill, SKILLPTR_hste) || Ptr(pSkill, SKILLPTR_hst2) || Ptr(pSkill, SKILLPTR_hst3))
+        pChar->UpdateSpeed();
+    if (bChanged && Obj(pChar)->IsPC() && !bNoStatsSend)
+        pChar->SendCharStats();
+
+    if ((p = Ptr(pSkill, SKILLPTR_spi)) != NULL)
+        SetValue(pChar, pAction, 194, 0, p[0]);
+    if ((p = Ptr(pSkill, SKILLPTR_hwit)) != NULL)
+        SetValue(pChar, pAction, 195, 0, p[0]);
+    if ((p = Ptr(pSkill, SKILLPTR_msr)) != NULL)
+    {
+        SetValue(pChar, pAction, 196, 0, p[0]);
+        SetValue(pChar, pAction, 197, 0, Ptr(pSkill, SKILLPTR_msr)[1]);
+        pBlock->m_pAction2F8 = pAction;
+    }
+    if ((p = Ptr(pSkill, SKILLPTR_bldr)) != NULL)
+    {
+        SetValue(pChar, pAction, 198, 0, p[0]);
+        SetValue(pChar, pAction, 199, 0, Ptr(pSkill, SKILLPTR_bldr)[1]);
+        SetValue(pChar, pAction, 200, 0, Ptr(pSkill, SKILLPTR_bldr)[2]);
+        pBlock->m_pBlockReturnBuff = pAction;
+    }
+    pBlock->AddSkillParams(pSkill);
 }
 
 // ---------------------------------------------------------------------------------------------

@@ -71,7 +71,7 @@ inline int Util_StrCompareLocale(const char* pszA, const char* pszB)
 // The buff of the skill block +0x1EC (+0xC1C of the player).
 void* GObjPC_GetBuffC1C(CGObjPC* pPC)
 {
-    return *(void**)((BYTE*)&pPC->m_SkillBlock + 0x1EC);
+    return pPC->m_SkillBlock.m_pHideBuff;
 }
 
 // The block of the trijob of a player (+0x1FB4); the original tests its address for NULL.

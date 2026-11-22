@@ -1102,7 +1102,7 @@ BOOL CGObjPC_COSManager::Mount(DWORD dwGameID, WORD* pwError)
         *pwError = 7;
         return FALSE;
     }
-    if (m_pOwner->IsCasting() || *(DWORD*)((BYTE*)m_pOwner + 0xC0C))
+    if (m_pOwner->IsCasting() || m_pOwner->m_SkillBlock.m_pShieldBuff)
     {
         *pwError = 2;
         return FALSE;

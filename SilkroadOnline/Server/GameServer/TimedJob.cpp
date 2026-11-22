@@ -17,7 +17,7 @@
 #include "GameServer/GCharSkillBlock.h"
 #include "GameServer/GObjCOS.h"
 #include "GameServer/GObjPC.h"
-#include "GameServer/GSkillObject.h"        // SkillBlock_FindBuff, Buff_End, SkillParamBlock_New
+#include "GameServer/GSkillObject.h"        // Buff_End, SkillParamBlock_New
 #include "GameServer/SkillAction.h"         // SkillAction_Params / _Targets
 #include "GameServer/SkillData.h"
 #include "GameServer/SkillEngage.h"
@@ -239,7 +239,7 @@ int CTJ_SkillKeeper::Update(float fElapsed)
     {
         CGObjChar* pOwner = (CGObjChar*)m_pOwner;
         void* pBuff =
-            SkillBlock_FindBuff((BYTE*)&pOwner->m_SkillBlock, (DWORD)pRecord->GetJobID(), 0);
+            pOwner->m_SkillBlock.FindBuff((DWORD)pRecord->GetJobID(), 0);
         if (pBuff)
             Buff_End(pBuff, 1);
         m_pPeer->OnJobEvent(111, 0, 0, 0, RecordOf(this)->GetJobID());

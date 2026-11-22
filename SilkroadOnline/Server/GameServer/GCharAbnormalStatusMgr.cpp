@@ -799,6 +799,6 @@ void CGCharAbnormalStatusMgr::OnStatus24(BYTE byEvent, sGCharAbnormalStatus* pSt
     if (byEvent == EVENT_END && !pStatus->byCured &&
         GObj_Cast(m_pOwner)->GetLifeState() == 1)
     {
-        SkillBlock_OnStatus24End(pStatus, GObjChar_GetSkillBlock(m_pOwner));
+        m_pOwner->m_SkillBlock.OnStatus24End(pStatus);
     }
 }

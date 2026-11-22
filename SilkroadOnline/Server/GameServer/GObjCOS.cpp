@@ -332,7 +332,7 @@ void CGObjCOS::DetachFromOwner()
     if (!m_pOwner)
         return;
     if (IsSilkPet())
-        SkillBlock_RemoveOwnerBuffs(&m_SkillBlock, m_pOwner);
+        m_SkillBlock.RemoveOwnerBuffs(m_pOwner);
     if (m_pCmdSource)
         m_pCmdSource->OnEvent(12, m_pOwner->m_dwGameID, 0);
     SendRemovedToOwner();

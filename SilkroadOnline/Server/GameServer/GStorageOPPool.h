@@ -82,8 +82,8 @@ class PCData;
 void RemoveParamKeeperItemEntry_2(CGItem* pItem, CGObj* pOwner, int nMode);
 // sub_4E3760 (item in eax, owner pushed)
 void GItem_4E3760(CGItem* pItem, CGObj* pOwner);
-// sub_59DEB0 (item in eax, the block +0xA30 of the player in ecx)
-void GObjPC_59DEB0(void* pBlock, CGItem* pItem);
+// sub_59DEB0 (item in eax, the block +0xA30 of the player in ecx):
+// CGCharSkillBlock::RemoveItemResists.
 
 // CharData.cpp: sub_4316F0 (PCData_ApplyItemEntry): CharData.h.
 

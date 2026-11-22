@@ -81,13 +81,13 @@ CMsg* SkillResultHit_Write(const BYTE* pHit, CMsg* pMsg);
 CMsg* SkillPlace_Write(const BYTE* pPlace, CMsg* pMsg);
 
 // ---------------------------------------------------------------------------------------------
-// Provided by GS63: the skill block of a character (CGObjChar +0xA30). SkillBlock_FindBuff
-// (sub_59EF90), Buff_End (sub_59EFF0) and SkillBlock_AddAction (sub_59E220): GSkillObject.h.
+// The skill block of a character (CGObjChar +0xA30): CGCharSkillBlock::FindBuff (sub_59EF90) /
+// AddAction (sub_59E220) (GCharSkillBlock.h), Buff_End (sub_59EFF0): GSkillObject.h.
 
 // sub_59DF20: CGCharSkillBlock::UpdateStatusResist (edi the second value of 'real', ebx the
 // third: the level, esi 1).
-// sub_59DE00 (block in edx, value in edi, the parameter block or NULL in esi): GCharSkillBlock.cpp.
-void SkillBlock_59DE00(BYTE* pBlock, DWORD dwValue, BYTE* pParams);
+// sub_59DE00 (block in edx, value in edi, the parameter block or NULL in esi):
+// CGCharSkillBlock::UpdateFlags.
 // sub_59DC00 / sub_59E3C0 / sub_59E350 / sub_59E430: CGCharSkillBlock::SetOverlapBits /
 // RemoveBreakable / RemoveLink / RemovePartyLink (GCharSkillBlock.h).
 

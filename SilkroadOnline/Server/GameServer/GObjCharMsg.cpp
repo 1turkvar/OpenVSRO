@@ -179,7 +179,7 @@ int CGObjChar::OnMoveRequest(CMsg* pMsg)
         BSAssertFail();
     if (IsPC())
     {
-        if (*(const DWORD*)((const BYTE*)this + 0xC44))
+        if (m_SkillBlock.m_pStoneBuff)
             return 0;
         BYTE byState = m_pLifeState[6];
         if (IsRiding() || (byState != 0 && byState != 1))
@@ -336,7 +336,7 @@ void CGObjChar::ChangeMotion(BYTE byMotion)
     if (IsCasting())
         return;
     // The object +0x1F0 of the skill block (+0xC20): its +0x18 -> +8 -> +0x4A4 data 1 blocks.
-    BYTE* pObj = *(BYTE**)((BYTE*)&m_SkillBlock + 0x1F0);
+    BYTE* pObj = (BYTE*)m_SkillBlock.m_pTransformBuff;
     if (pObj)
     {
         BYTE* pData = *(BYTE**)(pObj + 0x18);

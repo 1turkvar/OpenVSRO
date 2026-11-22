@@ -101,7 +101,7 @@ BOOL FireUseItemEvent(CGObjPC* pPC, int nKind, CGItem* pItem)
 // the use events answers the error with the result so far (1 for the first event).
 void GObjPC_OnUseItemReq(CGObjPC* pPC, CMsg* pMsg)
 {
-    if (pPC->m_SkillBlock.m_dw214)
+    if (pPC->m_SkillBlock.m_pStoneBuff)
     {
         GObjPC_SendError(pPC, MSG_USE_ITEM_ACK, (WORD)USE_ITEM_ERR_CANT_USE);
         return;

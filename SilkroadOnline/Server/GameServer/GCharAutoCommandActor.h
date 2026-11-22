@@ -196,7 +196,7 @@ GOBJ_PLACE* GObjPC_CopyPlace2284(GOBJ_PLACE* pOut, CGObjChar* pPC);
 // sub_59E710 / sub_59D600 / sub_59D680 / sub_59AD90 / sub_5A0330: CGCharSkillBlock::
 // GetBasicAttackSkillID / FindUsableSkill / FindLearnedSkill / SendError / FindParam
 // (GCharSkillBlock.h).
-// sub_59EF90 SkillBlock_FindBuff, sub_59EFF0 Buff_End, sub_5AA0B0 SkillTargetBlock_New:
+// sub_59EF90 CGCharSkillBlock::FindBuff, sub_59EFF0 Buff_End, sub_5AA0B0 SkillTargetBlock_New:
 // GSkillObject.h (GS21).
 
 // sub_5AA0C0 / sub_5AA480 / sub_5AA630: SkillTargetBlock_Delete, Skill::sSkillPreEngageData::

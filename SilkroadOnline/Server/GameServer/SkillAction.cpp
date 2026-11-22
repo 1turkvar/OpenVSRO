@@ -24,7 +24,7 @@ int __cdecl SkillActionHandler_Kind4(int nEvent, CGObjChar* pChar, CSkillAction*
     {
     case 3:
         EngageSkill(pChar, pAction);
-        ((CGCharSkillBlock*)GObjChar_GetSkillBlock(pChar))->AddAction(pAction);
+        pChar->m_SkillBlock.AddAction(pAction);
         return 0;
     case 4:
     case 5:

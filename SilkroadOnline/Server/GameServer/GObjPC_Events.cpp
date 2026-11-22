@@ -98,7 +98,7 @@ int CGObjPC::UseTeleport(const DWORD* pTarget, int nFlag)
     }
 
     WORD wError;
-    if (GetTeleportState() && !*(DWORD*)((BYTE*)this + 0xC04) && !IsMoving())
+    if (GetTeleportState() && !m_SkillBlock.m_dw1D4 && !IsMoving())
     {
         wError = 0x0C03;
     }
@@ -198,7 +198,7 @@ BOOL CGObjPC::EngageBuffSkill(DWORD dwArg1, DWORD /*dwArg2*/)
         return FALSE;
     }
     BYTE* pBlock = (BYTE*)&m_SkillBlock;
-    void* pBuff = SkillBlock_FindBuff(pBlock, RefSkill_GetID(pSkill), 0);
+    void* pBuff = m_SkillBlock.FindBuff(RefSkill_GetID(pSkill), 0);
     if (pBuff)
         Buff_End(pBuff, 0);
     return GObjChar_59B8D0(pBlock, pSkill, 0, 0, 0);
@@ -213,5 +213,5 @@ int CGObjPC::IsActiveBuff(DWORD dwArg1)
         BSAssertFail();
         return 0;
     }
-    return SkillBlock_FindBuff((BYTE*)&m_SkillBlock, RefSkill_GetID(pSkill), 0) != NULL;
+    return m_SkillBlock.FindBuff(RefSkill_GetID(pSkill), 0) != NULL;
 }

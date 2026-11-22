@@ -141,6 +141,5 @@ WORD GObjCOS_GetRarityFactor(const WORD* pwRarity);
 // GObjPC_GetRide of GObjChar.h).
 // sub_60C330 (GS80; player in ecx): the trijob value of slot 402 bit 2.
 BYTE GObjPC_GetTrijobValue(CGObjChar* pPC);
-// GS62 / GS63: sub_5A0240 (block in eax, owner pushed; the skill block of a silk pet loses the
-// buffs of its owner); sub_5A16C0 is CGCharSkillBlock::EndBuffsByFlags (GObjChar.h).
-void SkillBlock_RemoveOwnerBuffs(CGCharSkillBlock* pBlock, CGObjChar* pOwner);
+// GS62 / GS63: sub_5A0240 / sub_5A16C0 are CGCharSkillBlock::RemoveOwnerBuffs /
+// EndBuffsByFlags (GCharSkillBlock.h).

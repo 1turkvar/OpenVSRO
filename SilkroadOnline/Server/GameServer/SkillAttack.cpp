@@ -432,7 +432,7 @@ BYTE SkillAttack_CanKnockDown(CGObjChar* pTarget)
         }
         if (pObj->GetMotionState() == 18 || pObj->GetMotionState() == 4)
             return 0;
-        if (*(BYTE**)((BYTE*)&pTarget->m_SkillBlock + 0x1DC))   // a shield
+        if (pTarget->m_SkillBlock.m_pShieldBuff)   // a shield
             return 0;
     }
     else if (pObj->IsVehicle() || pObj->IsCart())
@@ -472,7 +472,7 @@ inline const CSkillData* Params_SecondSkill(BYTE* pParams)
 // -> +8 the capacity).
 inline BYTE* Char_Shield(CGObjChar* pChar)
 {
-    return *(BYTE**)((BYTE*)&pChar->m_SkillBlock + 0x1DC);
+    return (BYTE*)pChar->m_SkillBlock.m_pShieldBuff;
 }
 inline const DWORD* Shield_Pw(BYTE* pShield)
 {
@@ -532,7 +532,7 @@ void InitTargetHit(Skill::sTargetHitResult* pHit, DWORD dwTargetID)
 BYTE GetDamageKind(CGObjChar* pCaster, CGObjChar* pTarget)
 {
     CGObj* pTargetObj = GObj_Cast(pTarget);
-    BYTE* pMschBuff = *(BYTE**)((BYTE*)&pCaster->m_SkillBlock + 0x1F0);
+    BYTE* pMschBuff = (BYTE*)pCaster->m_SkillBlock.m_pTransformBuff;
     if (pMschBuff)
     {
         BYTE* pActor = *(BYTE**)(pMschBuff + 0x18);
@@ -982,7 +982,7 @@ void SkillAttack_HitTargets(CGObjChar* pCaster, BYTE* pTargetBlock, BYTE* pParam
             {
                 pSingle->byKind = 2;
                 ++pHit->byBlocked;
-                if (!*(BYTE**)((BYTE*)&pTarget->m_SkillBlock + 0x2FC))
+                if (!pTarget->m_SkillBlock.m_pBlockReturnBuff)
                     continue;
                 pSingle->dwPhyDamage = 0;
                 pSingle->dwMagDamage = 0;
@@ -1328,7 +1328,7 @@ void SkillAttack_ApplyHitResult(BYTE* pParamBlock, CGObjChar* pCaster, BYTE* pTa
                     dwAmount = (DWORD)pTarget->GetCurHP();
                 GObjChar_TakeDamage(pTarget, pCaster, (int)dwAmount, (int)pHit->dw1C, 1, NULL);
                 if (GObj_Cast(pCaster)->IsPC() && dwAmount > 1)
-                    SkillBlock_RecoverLinks(dwAmount, (BYTE*)&pCaster->m_SkillBlock);
+                    pCaster->m_SkillBlock.RecoverLinks(dwAmount);
                 DWORD dwMask = pTarget->m_AbnormalStatus.m_dwMask;
                 if (!(dwMask & 0x1000000))
                 {
@@ -1390,8 +1390,7 @@ void SkillAttack_ApplyHitResult(BYTE* pParamBlock, CGObjChar* pCaster, BYTE* pTa
                 ev.dwDamage2 = pHit->dw1C;
                 if (GObj_Cast(pCaster)->IsPC())
                 {
-                    SkillBlock_ShareDamageWithLink((BYTE*)&pCaster->m_SkillBlock, pTarget,
-                                                   (int*)&ev.dwDamage2);
+                    pCaster->m_SkillBlock.ShareDamageWithLink(pTarget, (int*)&ev.dwDamage2);
                 }
                 if (pDtnt)
                 {

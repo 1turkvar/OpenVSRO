@@ -6,6 +6,7 @@
 #include "ServerCommon/RefDataObj.h"
 #include "GameServer/GameExtern.h"
 #include "GameServer/GItem.h"
+#include "GameServer/GObjChar.h"                // CGCharSkillBlock::RemoveItemResists
 #include "GameServer/GParamKeeper.h"
 
 C_ASSERT(FIELD_OFFSET(CGPCInventoryOP, m_bInUse) == 0x08);
@@ -183,7 +184,7 @@ void CGPCInventoryOP::ApplySetItemOptLevel2ThisGroup(CGStorage* pStorage, DWORD 
         ((CGItemEquip*)pItem)->UpdateStats((BYTE)dwArg2);
         ((CParamKeeper*)((BYTE*)GStorage_GetOwner(pStorage) + 0x1EC))
             ->RemoveFromAllAndNotify((DWORD)pItem);
-        GObjPC_59DEB0((BYTE*)GStorage_GetOwner(pStorage) + 0xA30, pItem);
+        static_cast<CGObjChar*>(GStorage_GetOwner(pStorage))->m_SkillBlock.RemoveItemResists(pItem);
         if (!RemoveParamKeeperItemEntry((CGItemEquip*)pItem,
                                         (CGObjPC*)GStorage_GetOwner(pStorage)))
             return;
