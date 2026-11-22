@@ -245,7 +245,8 @@ public:
     // sub_5F85A0 (world ID in ax; chunk 93): only its low WORD is read; the world may be
     // returned to.
     BOOL CanReturnTo(DWORD dwWorldID);
-    // sub_5F8620 (chunk 93): the packet to every player of the game worlds.
+    // sub_5F8620 (chunk 93): the packet to every player of the game worlds; releases the packet
+    // (vf19 of the network engine) at the end.
     void Broadcast(CMsg* pMsg);
     // sub_5F86C0 (chunk 58): the packet to the players of the game world and layer.
     void SendToWorldLayer(DWORD dwWorldLayer, CMsg* pMsg);

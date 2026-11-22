@@ -65,6 +65,22 @@ DWORD CRefRow::Read(RefShopSlot36Row& r)
     return r.dw00;
 }
 
+// sub_6A7320 (SR_GameServer)
+DWORD RefSetItemGroup::GetMagicOptGroup(DWORD dwMask)
+{
+    if (!dwMask)
+        return 0;
+    for (;;)
+    {
+        std::map<DWORD, DWORD>::iterator it = mapMagicOptGroup.find(dwMask);
+        if (it != mapMagicOptGroup.end())
+            return it->second;
+        dwMask >>= 1;
+        if (!dwMask)
+            return 0;
+    }
+}
+
 int CRefRow::Read(RefSetItemGroup& r)
 {
     BYTE btService;

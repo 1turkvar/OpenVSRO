@@ -378,6 +378,9 @@ public:
     // (opcode and payload) to the local members of every guild, then the packet is freed. A
     // failed copy allocation returns at once (the packet stays). Nothing for no packet.
     void BroadcastMsg(CMsg* pMsg);
+    // sub_5B9350 (alliance in esi): CurCrestRev of the record, asserted (then read) without
+    // one; unlike GetCurCrestRev it checks the record.
+    int GetCurCrestRevChecked() const;
     // sub_5B92F0 (alliance in edi, revision in esi; sub_5CC4B0): CurCrestRev, and LastCrestRev
     // 0 with a revision of 0 (both asserted without a record, which is used anyway).
     void SetCurCrestRev(int nCrestRev);

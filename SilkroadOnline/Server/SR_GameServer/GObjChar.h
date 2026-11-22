@@ -20,6 +20,7 @@
 
 class CCmdSource;
 class CGItem;
+class IBindingOptionOP;
 class CSkillAction;
 class CSkillData;
 class CGStorageOP;
@@ -372,7 +373,7 @@ public:
     // sub_4AB2F0 / sub_4AB350 / sub_4AB390: the binding option operators 1 .. 3.
     void CreateBindingOptionOP(BYTE byIndex);
     void ReleaseBindingOptionOP(BYTE byIndex);
-    void* GetBindingOptionOP(int nIndex);
+    IBindingOptionOP* GetBindingOptionOP(int nIndex);
 
     // GObjCharMsg.cpp (GS26): sub_4B0DD0 (__thiscall) a message without a handler is logged and
     // dropped (0); sub_4B1480 (character in eax) the motion change of a move request.
@@ -413,7 +414,7 @@ public:
     CGStorage                           m_AvatarInventory;  // +1C34 slots 353 / 354
     BYTE                                m_byHwanLevel;      // +1C58 slot 197
     BYTE                                m_pad1C59[3];       // +1C59
-    void*                               m_apBindingOptionOP[4]; // +1C5C 1 .. 3 used
+    IBindingOptionOP*                   m_apBindingOptionOP[4]; // +1C5C 1 .. 3 used
     BYTE                                m_byAllowFilter;    // +1C6C slot 355
     BYTE                                m_pad1C6D[3];       // +1C6D
     DWORD                               m_dw1C70;           // +1C70
@@ -611,11 +612,11 @@ int WorldContextController_Slot5(void* pController, CGObjChar* pChar, int nArg1,
 void WorldContextController_Slot9(void* pController, CGObjChar* pChar);
 int WorldContextController_Slot10(void* pController, CGObjChar* pChar, int nArg1, int nArg2,
                                   int nArg3, int nArg4, int nArg5);
-// GS95: the binding option operators (sub_66B110 / sub_66BED0 / sub_66E150, slot 2 releases).
-void* BindingOptionOP_New1();
-void* BindingOptionOP_New2();
-void* BindingOptionOP_New3();
-void BindingOptionOP_Release(void* pOP);
+// GS95: the binding option operators (sub_66B110 / sub_66BED0 / sub_66E150: a block of the
+// class pool with m_bInUse 1; IBindingOptionOP, BattleArenaInfoFlag.h). Released with slot 2.
+IBindingOptionOP* BindingOptionOP_New1();
+IBindingOptionOP* BindingOptionOP_New2();
+IBindingOptionOP* BindingOptionOP_New3();
 // GS121: the hwan levels of the reference data (vector +0x8CC) and sub_4AC7D0 (GS26; data in
 // edx, level pushed): the bonuses of a level.
 inline BYTE GameReferenceData_GetHwanLevelCount(CGameReferenceData* pRef)

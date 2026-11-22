@@ -20,7 +20,7 @@ public:
     // sub_5650A0 (deleting CWin32Control_Base::scalar_deleting_dtor 0x5650F0): the window base.
     virtual ~CWin32Control_Base();                                              // 0
 
-    // Provided by GS198 (0x955D00 .. 0x955DA0)
+    // GS198 (0x955D00 .. 0x955DA0)
     // vf02: WM_SETFONT with the font (no redraw).
     virtual LRESULT SetFont(HFONT hFont);                                       // 2
     // vf03: the window text is the decimal number.

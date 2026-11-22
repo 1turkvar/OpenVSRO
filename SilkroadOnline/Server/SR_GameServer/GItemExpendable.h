@@ -276,27 +276,14 @@ inline CGuildCommon* GObjPC_GetGuild(CGObjPC* pPC)                  // +0x1CBC
     return *(CGuildCommon**)((BYTE*)pPC + 0x1CBC);
 }
 
-// sub_5B9E00 (manager in eax, player in ecx).
-BOOL Manager_D6A98C_Sub5B9E00(CManager_D6A98C* pMgr, CGObjPC* pPC);
+// sub_5B9E00: CGObjPC::RequestGuildRecall (GObjPC.h, Party.cpp).
 
 // CMsg_ReadStruct323_Either (buffer in eax, packet in esi): the 0x104-byte block of the packet.
 void GuildMsg_ReadStruct323(BYTE* pBuffer, CMsg* pMsg);
 
-// sub_5C7600 / sub_5C7690 / sub_5C7710 / sub_5C77D0 (manager, player; the block for 1): the
-// guild manager operations 1-1, 1-2, 2-1, 2-2 of slot 306, their result code.
-WORD GuildManager_Op11(CGuildManager* pMgr, CGObjPC* pPC, const BYTE* pBlock);
-
-WORD GuildManager_Op12(CGuildManager* pMgr, CGObjPC* pPC);
-
-WORD GuildManager_Op21(CGuildManager* pMgr, CGObjPC* pPC, const BYTE* pBlock);
-
-WORD GuildManager_Op22(CGuildManager* pMgr, CGObjPC* pPC);
-
-// sub_5C7CC0 (result in eax, out in ecx; the manager asserted): the result code to *pwResult.
-void GuildManager_SetResult(CGuildManager* pMgr, WORD wResult, WORD* pwResult);
-
-// sub_5C5730 (__stdcall; GS74): a guild state the siege items test.
-BOOL Guild_Sub5C5730(CGuildCommon* pGuild);
+// sub_5C7600 / sub_5C7690 / sub_5C7710 / sub_5C77D0: CGuildManager::RegisterGuildCrest /
+// UnregisterGuildCrest / RegisterAllianceCrest / UnregisterAllianceCrest, sub_5C7CC0
+// CGuildManager::ToItemResult, sub_5C5730 CGuild::HasFortress (Guild.h).
 
 // CGuildMember::GetSiegeAuthority (member in eax; GS74).
 class CGuildMember;

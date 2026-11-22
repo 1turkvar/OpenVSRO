@@ -26,7 +26,9 @@
 #include "SR_GameServer/GObj.h"                // CGObjPC::GetPartyID
 #include "SR_GameServer/GObjChar.h"
 #include "SR_GameServer/GObjPCProvidedA.h"
-#include "SR_GameServer/Transaction.h"         // sPartyMember
+#include "SR_GameServer/Transaction.h"         // sPartyMember, Transaction_NewMsg7C00
+#include "SR_GameServer/OverlappedJobMgr.h"
+#include "SR_GameServer/MainProcess.h"
 #include <new>
 #include "SR_GameServer/AsyncJobMgr.h"            // AJ_TELEPORT_POINT
 #include "SR_GameServer/GameWorld.h"
@@ -1046,4 +1048,35 @@ sPartyMember* CParty::GetMemberByJID(DWORD dwJID)
         }
     }
     return NULL;
+}
+
+// sub_5B9E00. The overlapped job manager is only asserted. The 4 bytes of slot 5 (world and
+// region), the region (+0x84) and the position (+0x88) of the place are written as they are.
+BOOL CGObjPC::RequestGuildRecall()
+{
+    GetSingleton_COverlappedJobMgr();
+    CMsg* pMsg = Transaction_NewMsg7C00(GetJID(), 0x7030);
+    if (!pMsg)
+    {
+        BSAssertFail();
+        return FALSE;
+    }
+    GOBJ_POSITION pos;
+    pMsg->WriteBytes(GetWorldID(&pos), 4);
+    GOBJ_PLACE& place = GetPlace();
+    pMsg->WriteBytes(&place.wRegionID, 2);
+    pMsg->WriteBytes(&place.pos, 12);
+    const BYTE* pItem = GameReferenceData_FindObjByCodeName(GetSingleton_CGameReferenceData(),
+                                                            std::string("ITEM_ETC_GUILD_RECALL"));
+    if (!pItem)
+    {
+        // BUG(GS-2250): pMsg is neither sent nor released.
+        BSAssertFail();
+        return FALSE;
+    }
+    DWORD dwSeconds = (DWORD)(static_cast<const RefObjItem*>((const RefObjCommonRow*)pItem)
+                                  ->Params[1].Param / 1000);
+    pMsg->WriteBytes(&dwSeconds, 4);
+    CMainProcess::SendToShardManager(pMsg);
+    return TRUE;
 }

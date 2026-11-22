@@ -62,6 +62,7 @@
 #include "SR_GameServer/GItemEquip.h"
 #include "SR_GameServer/GObjPC_2.h"
 #include "SR_GameServer/GSkillObject.h"
+#include "SR_GameServer/BattleArenaInfoFlag.h"    // IBindingOptionOP
 
 // GObjCharMsg.cpp: the message slots of CGObjChar (376 .. 385; 0x4B0D70 .. 0x4B22A2, with the
 // chat text reader sub_4B16A0), the scheduler callbacks the constructor registers (0x4AC6B0 ..
@@ -1378,17 +1379,17 @@ void CGObjChar::CreateBindingOptionOP(BYTE byIndex)
 
 void CGObjChar::ReleaseBindingOptionOP(BYTE byIndex)
 {
-    void*& pOP = m_apBindingOptionOP[byIndex];
+    IBindingOptionOP*& pOP = m_apBindingOptionOP[byIndex];
     if (pOP)
     {
-        BindingOptionOP_Release(pOP);
+        pOP->Release();
         pOP = NULL;
     }
 }
 
-void* CGObjChar::GetBindingOptionOP(int nIndex)
+IBindingOptionOP* CGObjChar::GetBindingOptionOP(int nIndex)
 {
-    void* pOP = m_apBindingOptionOP[nIndex];
+    IBindingOptionOP* pOP = m_apBindingOptionOP[nIndex];
     if (!pOP)
     {
         BSAssertFail();

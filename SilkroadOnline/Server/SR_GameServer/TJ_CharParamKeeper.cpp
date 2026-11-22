@@ -2,6 +2,8 @@
 #include "SR_GameServer/TJ_PremiumKeeper.h"
 #include "SR_GameServer/TJ_CharParamKeeper.h"
 
+#include <algorithm>
+
 #include <string.h>
 #include <time.h>
 #include <strsafe.h>
@@ -201,6 +203,19 @@ BOOL CTimedJobManager::AddGuildLeaveJob(DWORD dwCharID)
 // sub_656750
 CTimedJobManagerForPC::~CTimedJobManagerForPC()
 {
+}
+
+// sub_6563F0
+void CTimedJobManager::RegisterPKStateJob(CTimedJob* pJob)
+{
+    std::vector<CTimedJob*>& vecJobs = m_avecJobsByKind[7];
+    std::vector<CTimedJob*>::iterator it = std::find(vecJobs.begin(), vecJobs.end(), pJob);
+    if (it != vecJobs.end())
+    {
+        LogPrintf(0x1000000, "already registered timed job state handler !!!");
+        return;
+    }
+    vecJobs.push_back(pJob);
 }
 
 // sub_656570

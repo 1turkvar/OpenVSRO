@@ -5,6 +5,7 @@
 #include <list>
 #include <map>
 #include <string>
+#include "BSLib/ChunkAllocator.h"
 #include "SR_GameServer/BattleArenaInfo.h"
 
 class CGObjChar;
@@ -108,3 +109,101 @@ C_ASSERT(FIELD_OFFSET(CBattleArenaManager, m_hmArena) == 0x24);
 C_ASSERT(FIELD_OFFSET(CBattleArenaManager, m_mapRegistered) == 0x4C);
 
 C_ASSERT(FIELD_OFFSET(CBattleArenaManager, m_adw68) == 0x68);
+
+// ---------------------------------------------------------------------------------------------
+// The binding option operators of a player (CGObjChar::m_apBindingOptionOP 1 .. 3, created by
+// CGObjChar::CreateBindingOptionOP): 1 CAlchemyMagicOptionOP, 2 CSetMagicOptionOP, 3
+// CSocketOptionOP. CGItemEquip::ApplyItemAbility calls slots 3, 6 and 7 with the owner and the
+// item; CGObjPC::Initialize calls slot 0 after the inventory is loaded.
+
+class CGItem;
+
+class CGObjPC;
+
+class IBindingOptionOP
+{
+public:
+    // 0: the equipped items of the owner are bound (CAlchemyMagicOptionOP: nothing).
+    virtual void Init(CGObjPC* pOwner) = 0;                                 // 0
+    // 1: back to the empty state (CAlchemyMagicOptionOP: nothing).
+    virtual void Reset() = 0;                                               // 1
+    // 2 (sub_66C050, shared; chunk 62): slot 9.
+    virtual void Release();                                                 // 2
+    // 3: the options of the bound items go onto the owner; 1, an error code otherwise.
+    virtual WORD Apply(CGObjPC* pOwner, CGItem* pItem) = 0;                 // 3
+    virtual BYTE AddBindingOption(DWORD dwArg1, DWORD dwArg2) = 0;          // 4
+    virtual BYTE RemoveBindingOption(DWORD dwArg1, DWORD dwArg2, DWORD dwArg3) = 0; // 5
+    // 6 / 7: an item is put on / taken off.
+    virtual void PutOnTheBindingItem(CGObjPC* pOwner, CGItem* pItem) = 0;   // 6
+    virtual void PutoutTheBindingItem(CGObjPC* pOwner, CGItem* pItem) = 0;  // 7
+    virtual ~IBindingOptionOP() {}                                          // 8
+    // 9: back to the pool of the class.
+    virtual void Delete() = 0;                                              // 9
+
+public:
+    BYTE    m_bInUse;   // +04 set by the allocation (BindingOptionOP_New*), not by the ctor
+};
+
+// CSetOptionStatus (vftable 0xB05DC0, 0x10 bytes; its only slot is the scalar deleting
+// destructor): the state of one item set of the player.
+class CSetOptionStatus
+{
+public:
+    CSetOptionStatus()
+        : m_byCount(1), m_bDirty(1), m_dwMagicOptGroup(0)
+    {
+    }
+    virtual ~CSetOptionStatus() {}                                          // 0
+
+    BYTE    m_byCount;          // +04 the equipped items of the set
+    DWORD   m_bDirty;           // +08 the count changed since the last Apply
+    DWORD   m_dwMagicOptGroup;  // +0C the magic option group applied for the count
+};
+
+C_ASSERT(sizeof(CSetOptionStatus) == 0x10);
+
+// CSetMagicOptionOP (vftable 0xB05DC8, 0x14 bytes; ctor sub_66BF20, dtor sub_66BFD0; pool
+// 0xD16050 "CSetMagicOptionOP"): the set item bonuses. Every equipped set item counts for its
+// SetID; Apply gives the owner the magic options of the _RefSetItemGroup group that the count
+// selects.
+class CSetMagicOptionOP : public IBindingOptionOP
+{
+public:
+    typedef std::map<DWORD, CSetOptionStatus> SetStatusMap;
+
+    // CSetMagicOptionOP::vf00 (0x66C3F0)
+    virtual void Init(CGObjPC* pOwner);                                     // 0
+    // CSetMagicOptionOP::vf01 (0x66C020): the map is emptied.
+    virtual void Reset();                                                   // 1
+    // CSetMagicOptionOP::vf03 (0x66C060)
+    virtual WORD Apply(CGObjPC* pOwner, CGItem* pItem);                     // 3
+    // CSetMagicOptionOP::vf04 / vf05 (0x66C460 / 0x66C480): logged and asserted, 0.
+    virtual BYTE AddBindingOption(DWORD dwArg1, DWORD dwArg2);              // 4
+    virtual BYTE RemoveBindingOption(DWORD dwArg1, DWORD dwArg2, DWORD dwArg3); // 5
+    // CSetMagicOptionOP::vf06 / vf07 (0x66C4A0 / 0x66C620)
+    virtual void PutOnTheBindingItem(CGObjPC* pOwner, CGItem* pItem);       // 6
+    virtual void PutoutTheBindingItem(CGObjPC* pOwner, CGItem* pItem);      // 7
+    // CSetMagicOptionOP::vf09 (0x66BEE0)
+    virtual void Delete();                                                  // 9
+
+    // sub_66C3D0 (count in cl): the mask bit of the set count: 0 below 2 items, else
+    // 1 << (count - 2).
+    static DWORD GetSetMaskBit(BYTE byCount);                               // 0x66C3D0
+    // sub_66C360 (SetID in edi, count in cl, result pushed): the magic option group of the
+    // count into *pdwGroup (untouched when the count gives no mask bit). 1, 2 for a SetID
+    // that is not in _RefSetItemGroup (logged and asserted).
+    static WORD GetSetMagicOptGroup(DWORD dwSetID, BYTE byCount, DWORD* pdwGroup); // 0x66C360
+    // sub_66C6F0 (SetID in esi, owner in edi): the options of the set leave the owner (the
+    // set items' option level 0, the parameter keeper entries and the resistances of the
+    // SetID).
+    static void RemoveSetOptions(CGObjPC* pOwner, DWORD dwSetID);           // 0x66C6F0
+
+public:
+    SetStatusMap    m_mapStatus;    // +08 by SetID
+
+    static CChunkAllocatorST<CSetMagicOptionOP> s_Pool;
+};
+
+C_ASSERT(FIELD_OFFSET(CSetMagicOptionOP, m_mapStatus) == 0x08);
+
+C_ASSERT(sizeof(CSetMagicOptionOP) == 0x14);

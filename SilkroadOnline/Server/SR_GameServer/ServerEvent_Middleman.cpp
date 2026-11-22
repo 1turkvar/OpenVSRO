@@ -19,6 +19,9 @@
 #include "SR_GameServer/ZoeZoeRnd.h"
 #include "SR_GameServer/GObjChar.h"                    // CGObjChar::m_SkillBlock
 #include "SR_GameServer/MapFind.h"                     // MapFindValue
+#include "SR_GameServer/GObjPC.h"                      // AllocMsgForPeer, GetID64
+#include "BSNet/IBSNet.h"
+#include "Common/Framework/MassiveMsg.h"     // g_pBSNet
 #include "NavMesh_new/RegionManagerBody.h"
 
 // ServerEvent.cpp: the members of CServerEvent_Middleman (ServerEvent.h) ported so far.
@@ -139,6 +142,110 @@ int CServerEvent_Middleman::RemoveRemainRewardTime(DWORD dwRewardID)
     pTime->Release();
     m_mapRemainRewardTime.erase(dwRewardID);
     return 1;
+}
+
+// SendServerEventDataForEnterGame (0x66F4B0, middleman in eax, player pushed): 0x34F2 {2, 3,
+// count, every state: event ID, two values}. Nothing without states; a failed allocation and a
+// NULL state are logged with the low DWORD of the player's ID (slot 224) and asserted, the
+// message of the NULL state is released first. eax is not used by the caller.
+void CServerEvent_Middleman::SendServerEventDataForEnterGame(CGObjPC* pPC)
+{
+    if (!m_mapEventData.size())
+        return;
+    CMsg* pMsg = pPC->AllocMsgForPeer(0x34F2);
+    if (!pMsg)
+    {
+        LogPrintf(0x2000001, "SendServerEventDataForEnterGame()!! Failed to alloc msg for peer!! "
+                  "PC_ID[%d]", (DWORD)pPC->GetID64());
+        BSAssertFail();
+        return;
+    }
+    DWORD dwCount = m_mapEventData.size();
+    BYTE byType = 2;
+    BYTE bySubType = 3;
+    pMsg->WriteBytes(&byType, 1);
+    pMsg->WriteBytes(&bySubType, 1);
+    pMsg->WriteBytes(&dwCount, 4);
+    for (EventDataMap::iterator it = m_mapEventData.begin(); it != m_mapEventData.end(); ++it)
+    {
+        ServerEventData* pData = it->second;
+        if (!pData)
+        {
+            LogPrintf(0x2000001, "SendServerEventDataForEnterGame()!! Abnormal ServerEventData "
+                      "pointer!! PC_ID[%d]", (DWORD)pPC->GetID64());
+            g_pBSNet->ReleaseMsg(pMsg);
+            BSAssertFail();
+            return;
+        }
+        pMsg->WriteBytes(&pData->m_dwServerEventID, 4);
+        pMsg->WriteBytes(&pData->m_dwValue0C, 4);
+        pMsg->WriteBytes(&pData->m_dwValue10, 4);
+    }
+    pPC->SendMsgToPeer(pMsg);
+}
+
+// SendServerEventRemainRewardTimeForEnterGame (0x66F640, middleman in eax, player pushed):
+// 0x34F2 {7, count, every remaining time: the reward's ServerEventID, ID and Type, its dw18 and
+// rates (only Type 1, ExpUPForPlayers), the remaining time}. A failed allocation is only
+// asserted; a NULL entry, an unknown reward (both with the player's ID) and another Type are
+// logged, the message released and asserted.
+void CServerEvent_Middleman::SendServerEventRemainRewardTimeForEnterGame(CGObjPC* pPC)
+{
+    if (!m_mapRemainRewardTime.size())
+        return;
+    CMsg* pMsg = pPC->AllocMsgForPeer(0x34F2);
+    if (!pMsg)
+    {
+        BSAssertFail();
+        return;
+    }
+    DWORD dwCount = m_mapRemainRewardTime.size();
+    BYTE byType = 7;
+    pMsg->WriteBytes(&byType, 1);
+    pMsg->WriteBytes(&dwCount, 4);
+    for (RemainRewardTimeMap::iterator it = m_mapRemainRewardTime.begin();
+         it != m_mapRemainRewardTime.end(); ++it)
+    {
+        RemainServerEventRewardTime* pTime = it->second;
+        if (!pTime)
+        {
+            LogPrintf(0x2000001, "SendServerEventRemainRewardTimeForEnterGame()!! Abnormal "
+                      "ServerEventReward pointer!! PC_ID[%d]", (DWORD)pPC->GetID64());
+            g_pBSNet->ReleaseMsg(pMsg);
+            BSAssertFail();
+            return;
+        }
+        RefServerEventReward* pReward =
+            ServerEvent_GetRefData()->FindServerEventReward(pTime->m_dwRewardID);
+        if (!pReward)
+        {
+            LogPrintf(0x2000001, "SendServerEventRemainRewardTimeForEnterGame()!! Not found "
+                      "RefReward[%d] ServerEventID[%d] PC_ID[%d]", pTime->m_dwRewardID,
+                      pTime->m_dwServerEventID, (DWORD)pPC->GetID64());
+            g_pBSNet->ReleaseMsg(pMsg);
+            BSAssertFail();
+            return;
+        }
+        pMsg->WriteBytes(&pReward->ServerEventID, 4);
+        pMsg->WriteBytes(&pReward->ID, 4);
+        pMsg->WriteBytes(&pReward->Type, 1);
+        if (pReward->Type != RefServerEventReward::TYPE_EXP_UP_FOR_PLAYERS)
+        {
+            LogPrintf(0x2000001, "SendServerEventRemainRewardTimeForEnterGame()!! Not supported "
+                      "RegisterRemainRewardTime[%d] RewardClass[%d]", pTime->m_dwRewardID,
+                      pReward->Type);
+            g_pBSNet->ReleaseMsg(pMsg);
+            BSAssertFail();
+            return;
+        }
+        RefServerEventReward_ExpUPForPlayers* pExp =
+            static_cast<RefServerEventReward_ExpUPForPlayers*>(pReward);
+        pMsg->WriteBytes(&pExp->dw18, 4);
+        pMsg->WriteBytes(&pExp->fRate1, 4);
+        pMsg->WriteBytes(&pExp->fRate2, 4);
+        pMsg->WriteBytes(&pTime->m_dwRemainTime, 4);
+    }
+    pPC->SendMsgToPeer(pMsg);
 }
 
 // ProcessingNotifyMsg_UpdateRemainRewardTime (0x671230)

@@ -53,11 +53,8 @@ WORD GuildManager_Sub5C63D0(CGObjPC* pPC);
 
 WORD GuildManager_Sub5C6AC0(CGObjPC* pPC);
 
-WORD GuildManager_Sub5C7440(CGObjPC* pPC);
-
-WORD GuildManager_Sub5C74D0(CGObjPC* pPC);
-
-WORD GuildManager_Sub5C7330(CGObjPC* pPC);
+// sub_5C7440 / sub_5C74D0 / sub_5C7330: CGuildManager::RequestB250 / RequestB251 /
+// RequestB113 (Guild.h).
 
 // sub_5C6480 (player in ebx, the two names pushed): 0xB0F9.
 WORD GuildManager_Sub5C6480(CGObjPC* pPC, const std::string* pName1, const std::string* pName2);
@@ -71,8 +68,7 @@ WORD GuildManager_Sub5C6900(CGObjPC* pPC, DWORD dwValue);
 // sub_5C69F0 (pairs in edi, player pushed): 0xB104.
 WORD GuildManager_Sub5C69F0(GuildValuePairVector* pPairs, CGObjPC* pPC);
 
-// sub_5C7560 (text in ebx; player, value): 0xB256.
-WORD GuildManager_Sub5C7560(const std::string* pText, CGObjPC* pPC, DWORD dwValue);
+// sub_5C7560 (0xB256): CGuildManager::RequestB256 (Guild.h).
 
 // sub_5C7880 (value in edi, player in esi): 0xB258.
 WORD GuildManager_Sub5C7880(DWORD dwValue, CGObjPC* pPC);

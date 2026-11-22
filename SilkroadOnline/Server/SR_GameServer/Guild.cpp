@@ -32,6 +32,8 @@
 #include "ServerCommon/InstanceRecords.h"
 #include "ServerCommon/ShardDB.h"
 #include "SR_GameServer/MainProcess.h"
+#include "SR_GameServer/OverlappedJobMgr.h"
+#include "SR_GameServer/SiegeFortressMgr.h"   // CSiegeFortressMgr::FindFortressOfGuild
 
 // GuildManagerMsg.cpp: the guild manager's answers to the shard manager's guild messages and
 // the readers of the records they carry (Guild.h).
@@ -2042,4 +2044,422 @@ WORD CGuild::SendShardGuildJob45(DWORD dwValue1, DWORD dwValue2)
     pMsg->WriteBytes(&byOne, 1);
     CMainProcess::SendToShardManager(pMsg);
     return 1;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Chunk 53: the guild job requests to the shard manager
+
+// sub_5C5730
+BOOL CGuild::HasFortress(CGuildCommon* pGuild)
+{
+    CSiegeFortressMgr* pMgr = GetSingleton_CSiegeFortressMgr();
+    return pMgr->FindFortressOfGuild(pGuild->GetID()) != NULL;
+}
+
+// sub_5C80A0. The fields by query type (jump table 0x5C8470): +2C the player's slot 2 (JID)
+// for every type; 0 the name (pArg) and +34 the player's ID; 1 +24 the value, +34 value 2; 2
+// (pArg a player, asserted) +30 its JID, +24 the guild ID, +34 / +38 the IDs; 3 (pArg a guild
+// member) +30 the JID of its object (0 without one), +24 the guild ID, +34 the value, +38
+// value 2; 9 / 21 / 39 +24 the player's guild ID; 10 / 11 / 17 (and 42 / 44 / 46 with a guild)
+// +24 the guild ID, +34 the value, +38 value 2; 43 the same with +3C pArg; 16 / 19 / 20 / 30 /
+// 33 +24 the guild ID, +34 the value; 36 +24, +34 the player's ID, +38 the value; 37 +24, +30
+// the value, the text (value 2 is a std::string*); 38 / 40 +24 the guild / alliance ID and the
+// 0x100-byte block (pArg); 41 +24 the alliance ID; 50 +34 / +38 the guild IDs of the player and
+// of pArg (a player), the war data from the three DWORDs the value points to.
+int CGuildManager::SendGuildJobReq(DWORD dwValue, void* pArg, CGObjPC* pPC, BYTE byQueryType,
+                                   DWORD dwValue2)
+{
+    trs_sm_guildjob* pJob = new trs_sm_guildjob(pPC->m_dwGameID);
+    pJob->m_byQueryType = byQueryType;
+    CGuildCommon* pGuild;
+    switch (byQueryType)
+    {
+    case 50:
+        pJob->m_dwRequester = pPC->GetJID();
+        pJob->m_dwParam1 = pPC->GetGuildID();
+        pJob->m_dwParam2 = ((CGObjPC*)pArg)->GetGuildID();
+        pJob->m_WarData = *(const sGuildJobData*)dwValue;
+        break;
+    case 0:
+        pJob->m_dwRequester = pPC->GetJID();
+        pJob->m_dwParam1 = (DWORD)pPC->GetID64();
+        pJob->m_strName.assign((const char*)pArg);
+        break;
+    case 2:
+        pGuild = pPC->Guild();
+        if (!pGuild)
+        {
+            LogPrintf(0x1000000, "can't find guild to join! (CGuildMamager::"
+                                 "SendOlappedGuildJobReqToSM())");
+            delete pJob;
+            return 0;
+        }
+        if (!((CGObjPC*)pArg)->IsPC())
+            BSAssertFail();
+        pJob->m_dwRequester = pPC->GetJID();
+        pJob->m_dwTarget = ((CGObjPC*)pArg)->GetJID();
+        pJob->m_dwSubjectID = pGuild->GetID();
+        pJob->m_dwParam1 = (DWORD)pPC->GetID64();
+        pJob->m_dwParam2 = (DWORD)((CGObjPC*)pArg)->GetID64();
+        break;
+    case 3:
+    {
+        pGuild = pPC->Guild();
+        if (!pGuild)
+        {
+            LogPrintf(0x1000000, "can't find guild to leave! (maybe dismissed) (CGuildMamager::"
+                                 "SendOlappedGuildJobReqToSM())");
+            delete pJob;
+            return 0;
+        }
+        if (!pArg)
+        {
+            LogPrintf(0x1000000, "invalid guild member ptr! (CGuildMamager::"
+                                 "SendOlappedGuildJobReqToSM())");
+            delete pJob;
+            return 0;
+        }
+        CGObj* pMemberObj = (CGObj*)((CGuildMember*)pArg)->m_pUser;
+        pJob->m_dwRequester = pPC->GetJID();
+        if (pMemberObj)
+            pJob->m_dwTarget = pMemberObj->GetJID();
+        else
+            pJob->m_dwTarget = 0;
+        pJob->m_dwParam2 = dwValue2;
+        pJob->m_dwParam1 = dwValue;
+        pJob->m_dwSubjectID = pGuild->GetID();
+        break;
+    }
+    case 1:
+        pJob->m_dwRequester = pPC->GetJID();
+        pJob->m_dwSubjectID = dwValue;
+        pJob->m_dwParam1 = dwValue2;
+        break;
+    case 9:
+    case 21:
+    case 39:
+        pJob->m_dwRequester = pPC->GetJID();
+        pJob->m_dwSubjectID = pPC->GetGuildID();
+        break;
+    case 16:
+    case 19:
+    case 20:
+    case 30:
+    case 33:
+        pJob->m_dwRequester = pPC->GetJID();
+        pJob->m_dwParam1 = dwValue;
+        pJob->m_dwSubjectID = pPC->GetGuildID();
+        break;
+    case 36:
+        pJob->m_dwRequester = pPC->GetJID();
+        pJob->m_dwSubjectID = pPC->GetGuildID();
+        pJob->m_dwParam1 = (DWORD)pPC->GetID64();
+        pJob->m_dwParam2 = dwValue;
+        break;
+    case 37:
+        pJob->m_dwRequester = pPC->GetJID();
+        pJob->m_dwSubjectID = pPC->GetGuildID();
+        pJob->m_dwTarget = dwValue;
+        pJob->m_strText.assign(*(const std::string*)dwValue2, 0, std::string::npos);
+        break;
+    case 38:
+        pJob->m_dwRequester = pPC->GetJID();
+        pJob->m_dwSubjectID = pPC->GetGuildID();
+        memcpy(pJob->m_abData, pArg, sizeof(pJob->m_abData));
+        break;
+    case 40:
+        pGuild = pPC->Guild();
+        if (!pGuild)
+        {
+            delete pJob;
+            return 0;
+        }
+        pJob->m_dwRequester = pPC->GetJID();
+        pJob->m_dwSubjectID = ((CGuild*)pGuild)->GetAllianceIDChecked();
+        memcpy(pJob->m_abData, pArg, sizeof(pJob->m_abData));
+        break;
+    case 41:
+        pGuild = pPC->Guild();
+        if (!pGuild)
+        {
+            delete pJob;
+            return 0;
+        }
+        pJob->m_dwRequester = pPC->GetJID();
+        pJob->m_dwSubjectID = ((CGuild*)pGuild)->GetAllianceIDChecked();
+        break;
+    case 43:
+        if (!pPC->Guild())
+        {
+            delete pJob;
+            return 0;
+        }
+        pJob->m_dwRequester = pPC->GetJID();
+        pJob->m_dwParam3 = (DWORD)pArg;
+        pJob->m_dwParam2 = dwValue2;
+        pJob->m_dwParam1 = dwValue;
+        pJob->m_dwSubjectID = pPC->GetGuildID();
+        break;
+    case 42:
+    case 44:
+    case 46:
+        if (!pPC->Guild())
+        {
+            delete pJob;
+            return 0;
+        }
+        // fall through
+    case 10:
+    case 11:
+    case 17:
+        pJob->m_dwRequester = pPC->GetJID();
+        pJob->m_dwParam2 = dwValue2;
+        pJob->m_dwParam1 = dwValue;
+        pJob->m_dwSubjectID = pPC->GetGuildID();
+        break;
+    default:
+        delete pJob;
+        return 0;
+    }
+    int nResult = GetSingleton_COverlappedJobMgr()->Start(pJob);
+    if (nResult == 1)
+        return nResult;
+    pJob->OnFailure(2);
+    delete pJob;
+    return 0;
+}
+
+// sub_5C7000: the strings are built (victim first) before the IDs are read; the stack strings
+// are constructed from the nicknames, an empty text for job state 4.
+void CGuildManager::SendWarKill(CInstanceGuildWar* pWar, CGObjPC* pKiller, CGObjPC* pVictim,
+                                CGObjChar* pAttacker)
+{
+    if (!pWar || !pVictim || !pKiller || !pAttacker)
+    {
+        BSAssertFail();
+        return;
+    }
+    CMsg* pMsg = g_pBSNet->AllocMsg(FALSE);
+    pMsg->SetOpcode(0x78FE);
+    BYTE byKind = 29;
+    pMsg->WriteBytes(&byKind, 1);
+    std::string strVictim(pVictim->GetJobState() == 4 ? "" : pVictim->GetNickName());
+    std::string strKiller(pKiller->GetJobState() == 4 ? "" : pKiller->GetNickName());
+    DWORD dwKillerID = (DWORD)pKiller->GetID64();
+    DWORD dwKillerGuildID = pKiller->GetGuildID();
+    DWORD dwVictimID = (DWORD)pVictim->GetID64();
+    DWORD dwVictimGuildID = pVictim->GetGuildID();
+    pMsg->WriteBytes(&pWar->ID, 4);
+    pMsg->WriteBytes(&dwVictimGuildID, 4);
+    pMsg->WriteBytes(&dwVictimID, 4);
+    *pMsg << strVictim.c_str();
+    pMsg->WriteBytes(&dwKillerGuildID, 4);
+    pMsg->WriteBytes(&dwKillerID, 4);
+    *pMsg << strKiller.c_str();
+    int nPoints = 1;
+    CGObjChar* pLevelSource = pAttacker->IsCOS() ? pAttacker : (CGObjChar*)pKiller;
+    int nDiff = (int)pLevelSource->GetLevel() - (int)pVictim->GetLevel();
+    if (nDiff > -6)
+    {
+        if (nDiff <= 10)
+            nPoints = 15 * nDiff + 100;
+        else
+            nPoints = 251;
+    }
+    pMsg->WriteBytes(&nPoints, 4);
+    CMainProcess::SendToShardManager(pMsg);
+}
+
+// sub_5C7CC0
+void CGuildManager::ToItemResult(WORD wResult, WORD* pwResult)
+{
+    switch (wResult)
+    {
+    case 1:
+        *pwResult = 1;
+        break;
+    case 0x4C0D:
+        *pwResult = 0x18BA;
+        break;
+    case 0x4C1E:
+        *pwResult = 0x18BC;
+        break;
+    case 0x4C2F:
+        *pwResult = 0x18BD;
+        break;
+    case 0x4C4A:
+        *pwResult = 0x18BB;
+        break;
+    default:
+        *pwResult = 2;
+        break;
+    }
+}
+
+namespace
+{
+
+// The common head of the NPC and crest requests: the guild of the player, or the error.
+CGuildCommon* GuildReq_GetMasterGuild(CGObjPC* pPC, BYTE byMinLevel, WORD wLevelError,
+                                      WORD* pwError)
+{
+    CGuildCommon* pGuild = pPC->Guild();
+    if (!pGuild)
+    {
+        *pwError = 0x4C0D;
+        return NULL;
+    }
+    if (byMinLevel && CGuild::GetLevelChecked(pGuild) < byMinLevel)
+    {
+        *pwError = wLevelError;
+        return NULL;
+    }
+    if (!pGuild->IsMemberMaster((DWORD)pPC->GetID64()))
+    {
+        *pwError = 0x4C1E;
+        return NULL;
+    }
+    return pGuild;
+}
+
+// 1 when the job started, 2 when not (neg / sbb / add 2 of the binary).
+inline WORD GuildReq_Result(int nStarted)
+{
+    return nStarted ? 1 : 2;
+}
+
+}  // namespace
+
+// sub_5C7330: the booty is compared unsigned (ja).
+WORD CGuildManager::RequestB113(CGObjPC* pPC)
+{
+    if (!pPC)
+        return 2;
+    WORD wError;
+    CGuildCommon* pGuild = GuildReq_GetMasterGuild(pPC, 0, 0, &wError);
+    if (!pGuild)
+        return wError;
+    DWORD dwBooty = (DWORD)pGuild->m_pRecord->Booty;
+    if (!dwBooty)
+        return 0x4C45;
+    return GuildReq_Result(SendGuildJobReq(dwBooty, NULL, pPC, 30, 0));
+}
+
+namespace
+{
+
+// sub_5C7440 / sub_5C74D0
+WORD GuildReq_Job36(CGObjPC* pPC, DWORD dwValue)
+{
+    if (!pPC)
+        return 2;
+    CGuildCommon* pGuild = pPC->Guild();
+    if (!pGuild)
+        return 0x4C0D;
+    if (CGuild::GetLevelChecked(pGuild) < 2)
+        return 0x4C4A;
+    if (!pGuild->IsMemberMaster((DWORD)pPC->GetID64()) &&
+        !CGuild::HasPermission((DWORD)pPC->GetID64(), pGuild, 8))
+    {
+        return 0x4C1E;
+    }
+    return GuildReq_Result(CGuildManager::SendGuildJobReq(dwValue, NULL, pPC, 36, 0));
+}
+
+}  // namespace
+
+// sub_5C7440
+WORD CGuildManager::RequestB250(CGObjPC* pPC)
+{
+    return GuildReq_Job36(pPC, 1);
+}
+
+// sub_5C74D0
+WORD CGuildManager::RequestB251(CGObjPC* pPC)
+{
+    return GuildReq_Job36(pPC, 2);
+}
+
+// sub_5C7560: the game singleton is asserted before the name check.
+WORD CGuildManager::RequestB256(const std::string* pName, CGObjPC* pPC, DWORD dwValue)
+{
+    if (!pPC)
+        return 2;
+    WORD wError;
+    CGuildCommon* pGuild = GuildReq_GetMasterGuild(pPC, 4, 0x4C51, &wError);
+    if (!pGuild)
+        return wError;
+    if (pName->size() > 12 || !GetSingleton_CGame()->IsValidCharName(*pName))
+        return 0x4C4D;
+    return GuildReq_Result(SendGuildJobReq(dwValue, NULL, pPC, 37, (DWORD)pName));
+}
+
+// sub_5C7600
+WORD CGuildManager::RegisterGuildCrest(CGObjPC* pPC, const BYTE* pCrest)
+{
+    if (!pPC)
+        return 2;
+    WORD wError;
+    CGuildCommon* pGuild = GuildReq_GetMasterGuild(pPC, 4, 0x4C4A, &wError);
+    if (!pGuild)
+        return wError;
+    if (pGuild->m_pRecord->CurCrestRev)
+        return 0x4C4E;
+    GetSingleton_CGuildManager();
+    return GuildReq_Result(SendGuildJobReq(0, (void*)pCrest, pPC, 38, 0));
+}
+
+// sub_5C7690
+WORD CGuildManager::UnregisterGuildCrest(CGObjPC* pPC)
+{
+    if (!pPC)
+        return 2;
+    WORD wError;
+    CGuildCommon* pGuild = GuildReq_GetMasterGuild(pPC, 4, 0x4C4A, &wError);
+    if (!pGuild)
+        return wError;
+    if (!pGuild->m_pRecord->CurCrestRev)
+        return 0x4C4F;
+    GetSingleton_CGuildManager();
+    return GuildReq_Result(SendGuildJobReq(0, NULL, pPC, 39, 0));
+}
+
+// sub_5C7710
+WORD CGuildManager::RegisterAllianceCrest(CGObjPC* pPC, const BYTE* pCrest)
+{
+    if (!pPC)
+        return 2;
+    WORD wError;
+    CGuildCommon* pGuild = GuildReq_GetMasterGuild(pPC, 5, 0x4C4A, &wError);
+    if (!pGuild)
+        return wError;
+    CAlliance* pAlliance = FindAlliance(((CGuild*)pGuild)->GetAllianceIDChecked());
+    if (!pAlliance)
+        return 0x4C2F;
+    if (pAlliance->GetMasterGuildID() != pPC->GetGuildID())
+        return 0x4C1E;
+    if (pAlliance->GetCurCrestRevChecked())
+        return 0x4C4E;
+    GetSingleton_CGuildManager();
+    return GuildReq_Result(SendGuildJobReq(0, (void*)pCrest, pPC, 40, 0));
+}
+
+// sub_5C77D0
+WORD CGuildManager::UnregisterAllianceCrest(CGObjPC* pPC)
+{
+    if (!pPC)
+        return 2;
+    WORD wError;
+    CGuildCommon* pGuild = GuildReq_GetMasterGuild(pPC, 5, 0x4C4A, &wError);
+    if (!pGuild)
+        return wError;
+    CAlliance* pAlliance = FindAlliance(((CGuild*)pGuild)->GetAllianceIDChecked());
+    if (!pAlliance)
+        return 0x4C2F;
+    if (pAlliance->GetMasterGuildID() != pPC->GetGuildID())
+        return 0x4C1E;
+    if (!pAlliance->GetCurCrestRevChecked())
+        return 0x4C4F;
+    GetSingleton_CGuildManager();
+    return GuildReq_Result(SendGuildJobReq(0, NULL, pPC, 41, 0));
 }

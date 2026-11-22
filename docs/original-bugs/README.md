@@ -385,7 +385,7 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [GS-711](GS-711.md) | SR_GameServer player | minor | AddItem_EXT logs the character name as a format string |
 | [GS-712](GS-712.md) | SR_GameServer player | wrong | AddItem_EXT for a pet stacks the items in the player's inventory |
 | [GS-713](GS-713.md) | SR_GameServer player | crash | CountEmptyInventory of a pet counts on no storage |
-| [GS-714](GS-714.md) | SR_GameServer player | minor | The gacha code takes messages it never gives back |
+| [GS-714](GS-714.md) | SR_GameServer player | minor | Returning rented capsules takes messages it never gives back |
 | [GS-715](GS-715.md) | SR_GameServer player | minor | A mutated item job that cannot be posted is lost |
 | [GS-716](GS-716.md) | SR_GameServer player | crash | IsTargeting of a player without relations reads a NULL relation |
 | [GS-730](GS-730.md) | SR_GameServer alchemy merit | crash | The alchemy merit of an item reads the option of an unknown magic parameter through NULL |
@@ -540,3 +540,6 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [GS-2191](GS-2191.md) | SR_GameServer world | crash | The world / layer check reads through NULL after its asserts |
 | [GS-2192](GS-2192.md) | SR_GameServer world | crash | The temple association entry check crashes without a suit |
 | [GS-2193](GS-2193.md) | SR_GameServer world | crash | The party relay entry reads the master's world through NULL |
+| [GS-2210](GS-2210.md) | SR_GameServer game | crash | Shard notices and chat are released again after the broadcast released them |
+| [GS-2230](GS-2230.md) | SR_GameServer item | wrong | A set that falls below two items takes the bonus group of the set before it |
+| [GS-2250](GS-2250.md) | SR_GameServer guild | minor | The guild recall request leaks its message when the recall item is missing |

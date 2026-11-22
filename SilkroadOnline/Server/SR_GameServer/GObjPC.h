@@ -827,6 +827,12 @@ public:
     void SendGuildInfo();                                   // 0x4EA2F0
     // sub_4EA580 (player in eax): the guild ID of the player's guild member (+0x1CBC), 0 without.
     DWORD GetGuildID();                                     // 0x4EA580
+    // sub_5B9E00 (__thiscall; CGItemExpendable's guild recall item, the call user manager
+    // asserted by the caller; Party.cpp): the transaction message 0x7030 (Transaction_NewMsg7C00
+    // with the JID) {slot 5, the region and position of the place, the seconds of
+    // ITEM_ETC_GUILD_RECALL's second parameter} to the shard manager. 1; 0 (asserted) without
+    // the message or the item. BUG(GS-2250): the message leaks without the item.
+    BOOL RequestGuildRecall();                              // 0x5B9E00
     // sub_4EA590 (__thiscall): the player is the master of his guild
     // (CGuildCommon::IsMemberMaster),
     // 0 without a guild.

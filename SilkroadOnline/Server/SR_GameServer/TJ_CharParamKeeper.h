@@ -84,6 +84,10 @@ public:
     // CGObjPC::HasServiceOfKind,
     // CGObjPC::InitStates): 1 when a job's record has the category, else 0.
     int HasJobOfCategory(BYTE byCategory);
+    // sub_6563F0 (manager in eax, job pushed; CTJ_PenaltyKeeper's slot 13): the job joins the
+    // jobs of kind 7 (OnPKStateChanged) unless it is there ("already registered timed job state
+    // handler !!!"). al: the log's or the insert's leftover; the caller ignores it.
+    void RegisterPKStateJob(CTimedJob* pJob);                           // 0x6563F0
 
 public:
     CGObjChar*              m_pOwner;                                   // +04

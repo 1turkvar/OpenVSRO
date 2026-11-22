@@ -31,6 +31,7 @@
 #include "SR_GameServer/GObjRelationMgr.h"
 #include "SR_GameServer/GObjChar.h"
 #include "SR_GameServer/OpenMarketAgent.h"
+#include "SR_GameServer/BattleArenaInfoFlag.h"    // IBindingOptionOP
 #include "SR_GameServer/TradeMgr.h"
 
 namespace
@@ -1304,22 +1305,22 @@ BOOL RemoveParamKeeperItemEntry(CGItemEquip* pItem, CGObjPC* pPC)
 // sub_4992E0
 WORD CGItemEquip::ApplyItemAbility(void* pAbilityMgr, int nType, int nOp)
 {
-    void* pHandler = ItemAbilityMgr_FindHandler(pAbilityMgr, nType);
+    IBindingOptionOP* pHandler = ((CGObjChar*)pAbilityMgr)->GetBindingOptionOP(nType);
     if (!pHandler)
         return 2;
     switch (nType)
     {
     case 1:
-        return ItemAbilityHandler_Slot3(pHandler, (CGObjPC*)m_pOwner, this);
+        return pHandler->Apply((CGObjPC*)m_pOwner, this);
     case 2:
         if (IsSetItem() == TRUE)
-            return ItemAbilityHandler_Slot3(pHandler, (CGObjPC*)m_pOwner, this);
+            return pHandler->Apply((CGObjPC*)m_pOwner, this);
         return 1;
     case 3:
         if (nOp == 1)
-            ItemAbilityHandler_Slot6(pHandler, (CGObjPC*)m_pOwner, this);
+            pHandler->PutOnTheBindingItem((CGObjPC*)m_pOwner, this);
         else if (nOp == 2)
-            ItemAbilityHandler_Slot7(pHandler, (CGObjPC*)m_pOwner, this);
+            pHandler->PutoutTheBindingItem((CGObjPC*)m_pOwner, this);
         return 1;
     default:
         BSAssertFail();

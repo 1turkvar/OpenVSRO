@@ -170,9 +170,5 @@ BOOL RemoveParamKeeperItemEntry(CGItemEquip* pItem, CGObjPC* pPC);
 // sub_59DE70 (index in eax, value in edx, source in ecx): the (source, value) pair into the list
 // nIndex (24 bytes each, from +0x20) of the parameter block of a character (+0xA30).
 void ParamBlock_AddSourceValue(int nIndex, DWORD dwValue, void* pSource, BYTE* pBlockA30);
-// sub_4AB390 (manager in eax, type in esi): the item ability handler of the type, NULL without
-// one; its slots 3 (+0xC, WORD), 6 (+0x18) and 7 (+0x1C) take the owner and the item.
-void* ItemAbilityMgr_FindHandler(void* pAbilityMgr, int nType);
-WORD ItemAbilityHandler_Slot3(void* pHandler, CGObjPC* pOwner, CGItem* pItem);
-void ItemAbilityHandler_Slot6(void* pHandler, CGObjPC* pOwner, CGItem* pItem);
-void ItemAbilityHandler_Slot7(void* pHandler, CGObjPC* pOwner, CGItem* pItem);
+// sub_4AB390 is CGObjChar::GetBindingOptionOP; the handler's slots 3, 6 and 7 are
+// IBindingOptionOP::Apply / PutOnTheBindingItem / PutoutTheBindingItem (BattleArenaInfoFlag.h).

@@ -23,6 +23,8 @@
 // info, 6 member info, 13 / 14 ally info, 18 alliance left, 20 / 22 member list updates, 25 .. 31
 // guild war, 35 hostile guild renamed.
 
+class CGObjChar;
+
 class CGObjPC;
 
 class CGuild;
@@ -213,6 +215,9 @@ public:
     // bits of eax keep the record pointer). Unlike CGuildCommon::GetLevel it checks the record.
     // sub_5D0E80 (guild in eax): the level of the guild (Guild.cpp).
     static BYTE GetLevelChecked(CGuildCommon* pGuild);      // 0x5D0E80
+    // sub_5C5730 (__stdcall guild; the callers leave a pointer in ecx, unused): a siege
+    // fortress belongs to the guild (CSiegeFortressMgr::FindFortressOfGuild).
+    static BOOL HasFortress(CGuildCommon* pGuild);          // 0x5C5730
     // sub_5D0E90 (guild in eax): the alliance ID of the record, 0 without one.
     // sub_5D0E90 (guild in eax): the alliance ID of the guild (Guild.cpp).
     DWORD GetAllianceIDChecked();                           // 0x5D0E90
@@ -406,6 +411,54 @@ public:
     // with the name of the requester when he is online. The caller ignores eax (al).
     static void LogCrestRegisterFailed(trs_wait_response* pJob); // 0x5CD1E0
     static void LogCrestUnregisterFailed(trs_wait_response* pJob); // 0x5CD220
+
+    // sub_5C80A0 (__fastcall value, argument; player, query type, value 2 pushed; the callers
+    // take the guild manager singleton first, the function gets no object;
+    // "CGuildMamager::SendOlappedGuildJobReqToSM()"): a trs_sm_guildjob (0x78F7) of the player
+    // with the fields of the query type (see Guild.cpp), started in the overlapped job manager.
+    // 1 when started; 0 for an unknown type, a missing guild or member (logged for 2 / 3) or a
+    // failed start (the job's OnFailure(2)); the job is deleted then.
+    static int SendGuildJobReq(DWORD dwValue, void* pArg, CGObjPC* pPC, BYTE byQueryType,
+                               DWORD dwValue2);                         // 0x5C80A0
+    // sub_5C7000 (__fastcall war, killer; victim, attacker pushed): 0x78FE {29, war ID, the
+    // victim's guild ID, ID and nickname, the killer's guild ID, ID and nickname, the points}
+    // to the shard manager. The points come from the level of the attacker (a COS) or of the
+    // killer against the victim's: 1 up to -6, 100 + 15 per level up to 10, else 251. A
+    // nickname is empty for job state 4. All four are asserted.
+    static void SendWarKill(CInstanceGuildWar* pWar, CGObjPC* pKiller, CGObjPC* pVictim,
+                            CGObjChar* pAttacker);                      // 0x5C7000
+    // sub_5C7CC0 (result in ax, out in ecx; CGItemExpendable's guild crest item): the result
+    // of the crest operations as the item's result: 1 1, 0x4C0D 0x18BA, 0x4C1E 0x18BC, 0x4C2F
+    // 0x18BD, 0x4C4A 0x18BB, else 2. The caller ignores eax.
+    static void ToItemResult(WORD wResult, WORD* pwResult);             // 0x5C7CC0
+
+    // The guild NPC requests (player in a register; 2 without a player, 0x4C0D without a
+    // guild, 0x4C1E when the player is not the master; the job's result: 1 started, 2 not).
+    // sub_5C7330 (0xB113): the booty (above 0, else 0x4C45) as query type 30.
+    static WORD RequestB113(CGObjPC* pPC);                              // 0x5C7330
+    // sub_5C7440 / sub_5C74D0 (0xB250 / 0xB251): guild level 2 (else 0x4C4A); the master or a
+    // member with permission 8; query type 36 with the value 1 / 2.
+    static WORD RequestB250(CGObjPC* pPC);                              // 0x5C7440
+    static WORD RequestB251(CGObjPC* pPC);                              // 0x5C74D0
+    // sub_5C7560 (name in ebx; player in esi, value pushed; 0xB256): guild level 4 (else
+    // 0x4C51); a name of at most 12 characters that CGame::IsValidCharName accepts (else
+    // 0x4C4D) as query type 37 with the value.
+    static WORD RequestB256(const std::string* pName, CGObjPC* pPC, DWORD dwValue); // 0x5C7560
+
+    // The crest items (CGItemEquip's guild crest item; guild level 4, 5 for the alliance, else
+    // 0x4C4A; the master only).
+    // sub_5C7600 (player in esi, crest pushed): the guild crest (0x100 bytes) as query type 38;
+    // 0x4C4E while the guild has a crest (CurCrestRev).
+    static WORD RegisterGuildCrest(CGObjPC* pPC, const BYTE* pCrest);   // 0x5C7600
+    // sub_5C7690 (player in edi): query type 39; 0x4C4F while the guild has no crest.
+    static WORD UnregisterGuildCrest(CGObjPC* pPC);                     // 0x5C7690
+    // sub_5C7710 (manager in ebx, player in edi, crest pushed): the alliance of the guild
+    // (slot 9; 0x4C2F without one) must be led by the guild (else 0x4C1E); 0x4C4E while it has
+    // a crest; the crest as query type 40.
+    WORD RegisterAllianceCrest(CGObjPC* pPC, const BYTE* pCrest);       // 0x5C7710
+    // sub_5C77D0 (manager in ebx, player in edi): the same checks, 0x4C4F while the alliance
+    // has no crest; query type 41.
+    WORD UnregisterAllianceCrest(CGObjPC* pPC);                         // 0x5C77D0
 };
 
 C_ASSERT(FIELD_OFFSET(CGuildManager, m_dw28) == 0x28);

@@ -364,13 +364,13 @@ const GUILD_NPC_REQUEST s_ReqB0FA = { MSG_GUILD_B0FA_ACK, GuildManager_Sub5C63D0
 
 const GUILD_NPC_REQUEST s_ReqB105 = { MSG_GUILD_B105_ACK, GuildManager_Sub5C6AC0, TRUE };
 
-const GUILD_NPC_REQUEST s_ReqB250 = { MSG_GUILD_B250_ACK, GuildManager_Sub5C7440, TRUE };
+const GUILD_NPC_REQUEST s_ReqB250 = { MSG_GUILD_B250_ACK, &CGuildManager::RequestB250, TRUE };
 
-const GUILD_NPC_REQUEST s_ReqB251 = { MSG_GUILD_B251_ACK, GuildManager_Sub5C74D0, TRUE };
+const GUILD_NPC_REQUEST s_ReqB251 = { MSG_GUILD_B251_ACK, &CGuildManager::RequestB251, TRUE };
 
 const GUILD_NPC_REQUEST s_ReqB114 = { MSG_GUILD_B114_ACK, &CGuildManager::Sub5C72A0, TRUE };
 
-const GUILD_NPC_REQUEST s_ReqB113 = { MSG_GUILD_B113_ACK, GuildManager_Sub5C7330, TRUE };
+const GUILD_NPC_REQUEST s_ReqB113 = { MSG_GUILD_B113_ACK, &CGuildManager::RequestB113, TRUE };
 
 }  // namespace
 
@@ -4287,7 +4287,7 @@ void CGObjPC::OnGuildDisbandReq(CMsg* pMsg)
         SendError(MSG_GUILD_KICK_ACK, GUILD_ERROR_PERMISSION);
         return;
     }
-    if (Guild_Sub5C5730(Guild()))
+    if (CGuild::HasFortress(Guild()))
     {
         SendRefused(this, pMsg, MSG_GUILD_KICK_ACK, GUILD_ERROR_DISBAND);
         return;
@@ -5081,7 +5081,7 @@ void CGObjPC::OnGuildReqB256(CMsg* pMsg)
     *pMsg >> dwValue;
     *pMsg >> strText;
     GetSingleton_CGuildManager();
-    WORD wResult = GuildManager_Sub5C7560(&strText, this, dwValue);
+    WORD wResult = CGuildManager::RequestB256(&strText, this, dwValue);
     if (wResult != 1)
         SendRefused(this, pMsg, MSG_GUILD_B256_ACK, wResult);
 }

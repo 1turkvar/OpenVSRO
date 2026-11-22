@@ -25,6 +25,12 @@
 #include "SR_GameServer/Region.h"              // CRegion
 #include "SR_GameServer/MainProcess.h"         // GetSingleton_CMainProcess
 #include "SR_GameServer/SiegeFortressMgr.h"
+#include "SR_GameServer/BattleArenaInfoFlag.h"
+#include "ServerCommon/InstanceRecords.h"
+#include "ServerCommon/RefDataObj.h"            // RefObjItem::SetID
+#include "ServerCommon/ReferenceData.h"         // RefSetItemGroup, RefMagicOptGroupRow
+#include "SR_GameServer/GItem.h"
+#include "SR_GameServer/InstanceItem.h"
 
 namespace
 {
@@ -505,4 +511,222 @@ BOOL CBattleArenaManager::WriteToStream(CGObjPC* pPC, CByteStream* pStream)
 BOOL BattleArena_HasGameWorld(DWORD dwWorldID)
 {
     return GetSingleton_CGameWorldMgr()->HasWorld48((WORD)dwWorldID) != 0;
+}
+
+// ---------------------------------------------------------------------------------------------
+// CSetMagicOptionOP (chunk 52)
+
+CChunkAllocatorST<CSetMagicOptionOP> CSetMagicOptionOP::s_Pool(NULL, 0, 500, "CSetMagicOptionOP");
+
+namespace
+{
+
+// The game server's reference data is laid out as CReferenceData (asserted like
+// GetSingleton_CGameReferenceData).
+inline CReferenceData* SetMagicOption_GetRefData()
+{
+    return reinterpret_cast<CReferenceData*>(GetSingleton_CGameReferenceData());
+}
+
+// The SetID of the reference object of an item (RefObjItem +0x1AC).
+inline DWORD SetMagicOption_GetSetID(CGItem* pItem)
+{
+    return (DWORD)static_cast<const RefObjItem*>(pItem->GetRecord()->m_pRefObj)->SetID;
+}
+
+}  // namespace
+
+// CSetMagicOptionOP::vf09: a block that is not taken is logged and asserted; else slot 1 runs
+// after the flag is cleared and the block goes back to the pool.
+void CSetMagicOptionOP::Delete()
+{
+    if (!m_bInUse)
+    {
+        LogPrintf(0x2000000, "why do you about to delete already deleted !!! [%s]",
+                  "CSetMagicOptionOP");
+        BSAssertFail();
+        return;
+    }
+    m_bInUse = 0;
+    Reset();
+    s_Pool.Free(this);
+}
+
+// sub_66C3D0
+DWORD CSetMagicOptionOP::GetSetMaskBit(BYTE byCount)
+{
+    if (byCount < 2)
+        return 0;
+    DWORD dwBit = 1;
+    if (byCount > 2)
+    {
+        int nCount = (BYTE)(byCount - 2);
+        do
+        {
+            dwBit *= 2;
+            --nCount;
+        }
+        while (nCount);
+    }
+    return dwBit;
+}
+
+// CSetMagicOptionOP::vf00: the inventory of the owner (its address tested against NULL) gives
+// its 13 equipment slots to slot 6. eax is not used by the callers.
+void CSetMagicOptionOP::Init(CGObjPC* pOwner)
+{
+    CGStorage* pInventory = &pOwner->m_Inventory;
+    if (!pInventory)
+    {
+        LogPrintf(0x2000001, "## %s %d ## Invalid data is used!", "CSetMagicOptionOP::Init", 278);
+        return;
+    }
+    for (int i = 0; i < 13; ++i)
+    {
+        CGItem* pItem = pInventory->GetItem(i);
+        if (pItem && GObj_Cast(pItem)->IsEquip())
+            PutOnTheBindingItem(pOwner, pItem);
+    }
+}
+
+// CSetMagicOptionOP::vf04
+BYTE CSetMagicOptionOP::AddBindingOption(DWORD /*dwArg1*/, DWORD /*dwArg2*/)
+{
+    LogPrintf(0x2000001, "## Illegal ## CSetMagicOptionOP::AddBindingOption Entered!");
+    BSAssertFail();
+    return 0;
+}
+
+// CSetMagicOptionOP::vf05
+BYTE CSetMagicOptionOP::RemoveBindingOption(DWORD /*dwArg1*/, DWORD /*dwArg2*/, DWORD /*dwArg3*/)
+{
+    LogPrintf(0x2000001, "## Illegal ## CSetMagicOptionOP::RemoveBindingOption Entered!");
+    BSAssertFail();
+    return 0;
+}
+
+// CSetMagicOptionOP::vf07: an item of a set that is not counted is logged.
+void CSetMagicOptionOP::PutoutTheBindingItem(CGObjPC* /*pOwner*/, CGItem* pItem)
+{
+    if (!pItem->IsSetItem())
+        return;
+    DWORD dwSetID = SetMagicOption_GetSetID(pItem);
+    SetStatusMap::iterator it = m_mapStatus.find(dwSetID);
+    if (it == m_mapStatus.end())
+    {
+        LogPrintf(0x2000001, "## %s %d ## Invalid data is used! [SetID:%d]",
+                  "CSetMagicOptionOP::PutoutTheBindingItem", 373, dwSetID);
+        return;
+    }
+    --it->second.m_byCount;
+    it->second.m_bDirty = 1;
+    if (!it->second.m_byCount)
+        m_mapStatus.erase(it);
+}
+
+// CSetMagicOptionOP::vf06: a new set starts with the count 1.
+void CSetMagicOptionOP::PutOnTheBindingItem(CGObjPC* /*pOwner*/, CGItem* pItem)
+{
+    if (!pItem->IsSetItem())
+        return;
+    DWORD dwSetID = SetMagicOption_GetSetID(pItem);
+    SetStatusMap::iterator it = m_mapStatus.find(dwSetID);
+    if (it == m_mapStatus.end())
+    {
+        m_mapStatus.insert(std::make_pair(dwSetID, CSetOptionStatus()));
+        return;
+    }
+    ++it->second.m_byCount;
+    it->second.m_bDirty = 1;
+}
+
+// CSetMagicOptionOP::vf01
+void CSetMagicOptionOP::Reset()
+{
+    m_mapStatus.clear();
+}
+
+// sub_66C360
+WORD CSetMagicOptionOP::GetSetMagicOptGroup(DWORD dwSetID, BYTE byCount, DWORD* pdwGroup)
+{
+    DWORD dwMask = GetSetMaskBit(byCount);
+    if (dwMask)
+    {
+        RefSetItemGroup* pGroup =
+            MapFindValue(SetMagicOption_GetRefData()->m_mapSetItemGroup, dwSetID);
+        if (!pGroup)
+        {
+            LogPrintf(0x2000001, "This SetID[%d] is not registered in _RefSetItemGroup table!!",
+                      dwSetID);
+            BSAssertFail();
+            return 2;
+        }
+        *pdwGroup = pGroup->GetMagicOptGroup(dwMask);
+    }
+    return 1;
+}
+
+// sub_66C6F0: the SetID is the key of the entries (the set item option level gets the value 0;
+// sub_4AB370 only reads al).
+void CSetMagicOptionOP::RemoveSetOptions(CGObjPC* pOwner, DWORD dwSetID)
+{
+    pOwner->ApplySetItemOptLevel2ThisGroup(0, (void*)(DWORD_PTR)dwSetID);
+    pOwner->m_Param.RemoveFromAllAndNotify(dwSetID);
+    pOwner->m_SkillBlock.RemoveItemResists((CGItem*)(DWORD_PTR)dwSetID);
+}
+
+// CSetMagicOptionOP::vf03: every changed set gets the group of its count; a new group takes the
+// options of the old one off and puts its magic options (type 2 rows) on through the item, with
+// the SetID as the source. The group variable is set once before the loop: a set whose count
+// gives no mask bit keeps the group of the set before it.
+WORD CSetMagicOptionOP::Apply(CGObjPC* pOwner, CGItem* pItem)
+{
+    DWORD dwGroup = 0;
+    for (SetStatusMap::iterator it = m_mapStatus.begin(); it != m_mapStatus.end(); ++it)
+    {
+        CSetOptionStatus& status = it->second;
+        if (!status.m_bDirty)
+            continue;
+        // BUG(GS-2230): below two items dwGroup is not written and keeps the group of the set
+        // before it.
+        if (GetSetMagicOptGroup(it->first, status.m_byCount, &dwGroup) != 1)
+            continue;
+        BOOL bChanged = dwGroup != status.m_dwMagicOptGroup;
+        if (bChanged == 1)
+            status.m_dwMagicOptGroup = dwGroup;
+        status.m_bDirty = 0;
+        if (!bChanged)
+            continue;
+        RemoveSetOptions(pOwner, it->first);
+        if (!dwGroup)
+            continue;
+        CReferenceData::RefMagicOptGroupVector vecRow;
+        if (!SetMagicOption_GetRefData()->GetMagicOptGroup(dwGroup, vecRow))
+        {
+            LogPrintf(0x2000000, "Invalid Set ID is used!! [SetID:%d] [MagicOptGroupID:%d]",
+                      it->first, dwGroup);
+            BSAssertFail();
+            continue;
+        }
+        for (size_t i = 0; i < vecRow.size(); ++i)
+        {
+            RefMagicOptGroupRow* pRow = vecRow.at(i);
+            if (pRow->Type != 2)
+                continue;
+            std::map<WORD, RefMagicOptLevel*>& mapLevel =
+                SetMagicOption_GetRefData()->m_MagicOpt.m_mapMagicOptLevel;
+            std::map<WORD, RefMagicOptLevel*>::iterator itLevel =
+                mapLevel.lower_bound((WORD)pRow->MagicOptID);
+            if (itLevel == mapLevel.end() || !itLevel->second->pDesc)
+            {
+                LogPrintf(0x2000001, "Magic option ID = %d is not exist!!", pRow->MagicOptID);
+                BSAssertFail();
+                return 0x1811;
+            }
+            ((CGItemEquip*)pItem)->ApplyMagicOptParam(itLevel->second->pDesc->m_dwCode,
+                                                      (int)pRow->CustomValue, pRow->MLevel,
+                                                      (void*)(DWORD_PTR)it->first);
+        }
+    }
+    return 1;
 }

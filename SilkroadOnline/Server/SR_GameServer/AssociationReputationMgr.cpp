@@ -73,6 +73,14 @@ void CAlliance::NotifyGuildInfo(CGuild* pGuild, BYTE byMask)
     }
 }
 
+// sub_5B9350
+int CAlliance::GetCurCrestRevChecked() const
+{
+    if (!m_pRecord)
+        BSAssertFail();
+    return m_pRecord->CurCrestRev;
+}
+
 // sub_5B9190
 void CAlliance::BroadcastMsg(CMsg* pMsg)
 {

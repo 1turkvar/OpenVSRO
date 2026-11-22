@@ -281,3 +281,31 @@ int CSiegeFortressMgr::Sub6322A0(CGObjPC* pPC, CMsg* pMsg, CGObjChar* /*pNPC*/)
     }
     return pPC->SendMsgToPeer(pAck);
 }
+
+// sub_5C32D0
+CSiegeFortress* CSiegeFortressMgr::FindFortressOfGuild(DWORD dwGuildID)
+{
+    for (FortressMap::iterator it = m_mapFortress.begin(); it != m_mapFortress.end(); ++it)
+    {
+        CSiegeFortress* pFortress = it->second;
+        CInstanceSiegeFortress* pRecord = pFortress->GetRecord();
+        if (!pRecord)
+            BSAssertFail();
+        BOOL bMatch;
+        if (pFortress->GetRecord()->TempGuildID)
+        {
+            if (!pFortress->GetRecord())
+                BSAssertFail();
+            bMatch = (DWORD)pFortress->GetRecord()->TempGuildID == dwGuildID;
+        }
+        else
+        {
+            if (!pFortress->GetRecord())
+                BSAssertFail();
+            bMatch = (DWORD)pFortress->GetRecord()->GuildID == dwGuildID;
+        }
+        if (bMatch)
+            return pFortress;
+    }
+    return NULL;
+}

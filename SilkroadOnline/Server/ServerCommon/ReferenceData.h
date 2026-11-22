@@ -940,6 +940,11 @@ struct RefSetItemGroup
     {
     }
 
+    // The game server's sub_6A7320 (mask in eax, row in ecx; CSetMagicOptionOP::
+    // GetSetMagicOptGroup): the group of the mask bit; a bit without a group is halved until
+    // one has a group. 0 for a mask of 0 or no group below it.
+    DWORD GetMagicOptGroup(DWORD dwMask);
+
     DWORD                   ID;                  // +0   key of the map
     DWORD                   SetMagicMask;        // +4   bit n: MagicOptGroupID n is set
     std::map<DWORD, DWORD>  mapMagicOptGroup;    // +8   mask bit -> magic option group key

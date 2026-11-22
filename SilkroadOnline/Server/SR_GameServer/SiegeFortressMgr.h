@@ -36,6 +36,10 @@ public:
 
     // sub_456E20 (manager in eax): the fortress with the ID, NULL without one (MapFindValue).
     CSiegeFortress* FindFortress(DWORD dwFortressID);
+    // sub_5C32D0 (manager in eax, guild ID in ebx; sub_5C5730, linked inside GuildCommon.obj):
+    // the first fortress whose record names the guild: TempGuildID while it is set, else
+    // GuildID (the record asserted after it was read). NULL without one.
+    CSiegeFortress* FindFortressOfGuild(DWORD dwGuildID);              // 0x5C32D0
 
     // sub_62EB50 / sub_62EB80 / sub_62EBB0 (the manager is only asserted by the callers): the
     // shard information's siege flags (+0x25 the siege runs, +0x24 the request period, +0x26

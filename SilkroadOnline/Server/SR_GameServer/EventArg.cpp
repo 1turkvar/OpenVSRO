@@ -202,6 +202,17 @@ BOOL CGameWorldMgr::Sub5F6C90(DWORD dwWorldRegion)
     return pWorld->Slot30();
 }
 
+// sub_5F6DF0: no world manager is used; the send's result is dropped.
+void CGameWorldMgr::RequestGameWorlds()
+{
+    if (g_dwShardManagerSession)
+    {
+        CMsg* pMsg = g_pBSNet->AllocMsg(FALSE);
+        pMsg->SetOpcode(0x7C10);
+        CMainProcess::SendToShardManager(pMsg);
+    }
+}
+
 // sub_5F7390: slot 16 of every world of the map +0x04 (a NULL entry is skipped). eax: the
 // iterator's container; the caller ignores it.
 void CGameWorldMgr::Update()

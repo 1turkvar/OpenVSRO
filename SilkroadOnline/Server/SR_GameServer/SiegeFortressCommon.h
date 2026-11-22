@@ -26,6 +26,8 @@ class CGObjSiegeObject;
 
 class CGObjSiegeStruct;
 
+struct SiegeFortressStruct;
+
 class CGuild;
 
 class CInstanceSiegeFortress;
@@ -208,11 +210,18 @@ public:
     // sub_62A270 (fortress in eax, guild ID pushed; Initialize_8, sub_5C3380, sub_61D3D0,
     // sub_61D540): the request of the guild (map +0x3C), NULL without one.
     SiegeFortressRequest* FindRequest(DWORD dwGuildID);
-    // sub_62A3F0 (fortress in eax): the structure object of the spot ID, NULL without one.
-    // Provided by chunk 53.
+    // sub_62A3F0 (fortress in eax, spot ID pushed): the structure of the RefEventStructID
+    // (m_mapStruct), NULL without one.
     CGObj* FindStruct(DWORD dwSpotID);
-    // sub_62A520 (fortress in eax): the reference row of the fortress. Chunk 53.
+    // sub_62A520 (fortress in eax): the _RefSiegeFortress row of the record's FortressID; NULL
+    // without a record (the reference data asserted).
     const RefSiegeFortress* GetRef();
+    // sub_620310 (fortress in esi, mask pushed): the bits of the mask in the record's NPCHired
+    // (record asserted, then read).
+    int TestNPCHired(BYTE byMask);                                          // 0x620310
+    // sub_620330 (__stdcall fortress, guild ID): the guild has a request (m_mapRequest; a
+    // request without its record asserts and reads it) or owns the fortress (GuildID).
+    BOOL IsSiegeGuild(DWORD dwGuildID);                                     // 0x620330
     // sub_62A550 (fortress in esi; GObj_AddFortressTax, sub_6232C0): the record's Tax plus the
     // amount, at least 0, through the column setter (record asserted). eax: the record or the
     // assert's leftover (the callers ignore it).
@@ -364,19 +373,26 @@ public:
     void WriteTaxInfo(CMsg* pMsg);
     // sub_6201A0 (flag in al, fortress in esi): saves the fortress (called with 0).
     void Save(BYTE byFlag);
-    // sub_620270 (fortress in eax): TRUE when the guild may not ask for the upgrade.
-    BOOL Sub620270(DWORD dwGuildID);
-    // sub_620450 / sub_6203E0 (fortress in eax): the counts of the guards / of the barricades.
-    BYTE CountGuards();
-    BYTE CountBarricades();
-    // Initialize_13 (0x621ED0; fortress in ecx, position in eax): spawns a guard.
-    void SpawnGuard(const Vector3* pPos, CGObjPC* pPC, DWORD dwGuildID, DWORD dwRefObjID,
-                    DWORD dwMaxHP, DWORD dwRegion, float fAngle, BYTE byLevel);
-    // Initialize_20 (0x6226B0; fortress in eax): builds the structure of the spot.
-    void BuildStruct(CGObjPC* pPC, DWORD dwGuildID, DWORD dwSpotID, DWORD dwRefObjID,
-                     DWORD dwMaxHP);
-    // Initialize_23 (0x6228F0; fortress in eax): queues the request of the player.
-    void AddRequest(CGObjPC* pPC, BYTE* pRequest, int nZero);
+    // sub_620270 (fortress in eax, guild ID pushed): a structure of the guild (slot 401) is of
+    // type 5 (slot 253); the upgrade item is refused then.
+    BOOL HasType5StructOfGuild(DWORD dwGuildID);                            // 0x620270
+    // sub_620450 / sub_6203E0 (fortress in eax): the siege objects of type 1 or 4 (the guards)
+    // / the structures of type 6 (the barricades); a BYTE count.
+    BYTE CountGuards();                                                     // 0x620450
+    BYTE CountBarricades();                                                 // 0x6203E0
+    // Initialize_13 (0x621ED0; position in eax, fortress in ecx): a SiegeFortressObject block
+    // (asserted) with the values and the record's FortressID goes to AQ_Siege
+    // QUERY_SIEGE_OBJECT_ADD for the player; 1 when posted, else 0 (a failed Init logged) with
+    // the job and the block back to their pools.
+    int SpawnGuard(const Vector3* pPos, CGObjPC* pPC, DWORD dwGuildID, DWORD dwRefObjID,
+                   DWORD dwMaxHP, WORD wRegion, float fAngle, BYTE byLevel);
+    // Initialize_20 (0x6226B0; fortress in eax, ecx unused): the same with a SiegeFortressStruct
+    // (state 0, MakeDate now) and QUERY_SIEGE_STRUCT_ADD.
+    int BuildStruct(CGObjPC* pPC, DWORD dwGuildID, DWORD dwSpotID, DWORD dwRefObjID,
+                    DWORD dwMaxHP);
+    // Initialize_23 (0x6228F0; fortress in eax): the structure block of the request (asserted)
+    // to QUERY_SIEGE_STRUCT_UPGRADE with the value.
+    int AddRequest(CGObjPC* pPC, SiegeFortressStruct* pRequest, BYTE byValue);
     // sub_623280 (fortress in edi, job in esi): the answer of the job to the fortress.
     void OnQueryDone(AQ_Siege* pJob, BOOL bSuccess);
     // sub_626BD0 (__stdcall: fortress, guild; sub_6232C0): the _RefSiegeFortressRewards rows of

@@ -889,6 +889,7 @@ void CGame::OnShardMsg_300C_Notice(CMsg* pMsg)
         return;
     }
     GetSingleton_CGameWorldMgr()->Broadcast(pOut);
+    // BUG(GS-2210): the broadcast released the packet already.
     g_pBSNet->ReleaseMsg(pOut);
 }
 
@@ -931,6 +932,7 @@ void CGame::OnShardMsg_7025_Chat(CMsg* pMsg, WORD wOpcode)
             pOut->WriteBytes(&byOutType, 1);
             *pOut << strSender << strText;
             GetSingleton_CGameWorldMgr()->Broadcast(pOut);
+            // BUG(GS-2210): the broadcast released the packet already.
             g_pBSNet->ReleaseMsg(pOut);
         }
         else if (byType == 7)
@@ -943,6 +945,7 @@ void CGame::OnShardMsg_7025_Chat(CMsg* pMsg, WORD wOpcode)
             pOut->WriteBytes(&byOutType, 1);
             *pOut << strText.c_str();
             GetSingleton_CGameWorldMgr()->Broadcast(pOut);
+            // BUG(GS-2210): the broadcast released the packet already.
             g_pBSNet->ReleaseMsg(pOut);
         }
         return;
@@ -1535,6 +1538,7 @@ void GameMsg_38E9_SpecialGoodsSale(CMsg* pMsg)
     pOut->SetOpcode(0x300C);
     pOut->WriteBytes(&wType, 2);
     GetSingleton_CGameWorldMgr()->Broadcast(pOut);
+    // BUG(GS-2210): the broadcast released the packet already.
     g_pBSNet->ReleaseMsg(pOut);
 }
 

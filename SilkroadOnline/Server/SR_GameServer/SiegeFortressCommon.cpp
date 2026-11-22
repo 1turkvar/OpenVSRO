@@ -25,6 +25,7 @@
 #include "SR_GameServer/GObj.h"                // GObj_Cast
 #include "SR_GameServer/GObjPC.h"              // AllocMsgForPeer / SendMsgToPeer
 #include "SR_GameServer/GObjSiegeStruct.h"
+#include "SR_GameServer/GObjSiegeObject.h"
 #include "SR_GameServer/Guild.h"
 #include "SR_GameServer/Transaction.h"
 #include "SR_GameServer/MainProcess.h"
@@ -1525,4 +1526,180 @@ void CSiegeFortress::EndRankBuff(CGObjPC* pPC)
     RefSiegeFortressBattleRank* pRank = pRefData->GetSiegeFortressBattleRank(byRank);
     if (pRank)
         pPC->m_SkillBlock.EndBuff((DWORD)pRank->BindedSkillID);
+}
+
+// ---------------------------------------------------------------------------------------------
+// Chunk 53
+
+// sub_62A3F0
+CGObj* CSiegeFortressCommon::FindStruct(DWORD dwSpotID)
+{
+    StructMap::iterator it = m_mapStruct.find(dwSpotID);
+    if (it == m_mapStruct.end())
+        return NULL;
+    return (CGObj*)it->second;
+}
+
+// sub_62A520
+const RefSiegeFortress* CSiegeFortressCommon::GetRef()
+{
+    CInstanceSiegeFortress* pRecord = m_pRecord;
+    if (!pRecord)
+        return NULL;
+    int nFortressID = pRecord->FortressID;
+    return GameReferenceData_FindSiegeFortress(GetSingleton_CGameReferenceData(), nFortressID);
+}
+
+// sub_620310
+int CSiegeFortressCommon::TestNPCHired(BYTE byMask)
+{
+    return byMask & AssertedRecord(m_pRecord)->NPCHired;
+}
+
+// sub_620330: a request is asserted only when it has no record; a NULL request is skipped.
+BOOL CSiegeFortressCommon::IsSiegeGuild(DWORD dwGuildID)
+{
+    for (RequestMap::iterator it = m_mapRequest.begin(); it != m_mapRequest.end(); ++it)
+    {
+        SiegeFortressRequest* pRequest = it->second;
+        if (!pRequest)
+            continue;
+        if (!pRequest->GetRecord())
+            BSAssertFail();
+        if ((DWORD)pRequest->GetRecord()->GuildID == dwGuildID)
+            return TRUE;
+    }
+    return (DWORD)AssertedRecord(m_pRecord)->GuildID == dwGuildID;
+}
+
+// sub_620270: a NULL structure is skipped.
+BOOL CSiegeFortress::HasType5StructOfGuild(DWORD dwGuildID)
+{
+    for (StructMap::iterator it = m_mapStruct.begin(); it != m_mapStruct.end(); ++it)
+    {
+        CGObjSiegeStruct* pStruct = it->second;
+        if (pStruct && pStruct->IsSiegeStructType5() && pStruct->GetOwnerGuildID() == dwGuildID)
+            return TRUE;
+    }
+    return FALSE;
+}
+
+// sub_6203E0
+BYTE CSiegeFortress::CountBarricades()
+{
+    BYTE byCount = 0;
+    for (StructMap::iterator it = m_mapStruct.begin(); it != m_mapStruct.end(); ++it)
+    {
+        if (it->second->IsSiegeStructType6())
+            ++byCount;
+    }
+    return byCount;
+}
+
+// sub_620450
+BYTE CSiegeFortress::CountGuards()
+{
+    BYTE byCount = 0;
+    for (ObjectMap::iterator it = m_mapObject.begin(); it != m_mapObject.end(); ++it)
+    {
+        CGObjSiegeObject* pObject = it->second;
+        if (pObject->IsSiegeObjectType1() || pObject->IsSiegeObjectType4())
+            ++byCount;
+    }
+    return byCount;
+}
+
+// Initialize_13 (0x621ED0): the job from the pool is not checked (as GS-2073).
+int CSiegeFortress::SpawnGuard(const Vector3* pPos, CGObjPC* pPC, DWORD dwGuildID,
+                               DWORD dwRefObjID, DWORD dwMaxHP, WORD wRegion, float fAngle,
+                               BYTE byLevel)
+{
+    SiegeFortressObject* pObject = SiegeFortressObject::Alloc();
+    if (!pObject)
+        BSAssertFail();
+    pObject->dwFortressID = (DWORD)AssertedRecord(m_pRecord)->FortressID;
+    pObject->dwOwnerGuildID = dwGuildID;
+    pObject->dwRefObjID = dwRefObjID;
+    pObject->nHP = (int)dwMaxHP;
+    pObject->wRegion = wRegion;
+    pObject->fPosX = pPos->x;
+    pObject->fPosY = pPos->y;
+    pObject->fPosZ = pPos->z;
+    pObject->fDirection = fAngle;
+    pObject->byOwnerLevel = byLevel;
+    AQ_Siege* pJob = AQ_Siege::Alloc();
+    if (!pJob->Init(pObject, pPC, QUERY_SIEGE_OBJECT_ADD,
+                    (DWORD)AssertedRecord(m_pRecord)->FortressID, 0, 0))
+    {
+        LogPrintf(0x2000001, "Initialize(): Failed To Initialize AQ_Siege::QUERY_SIEGE_OBJECT_ADD");
+        pJob->ReturnToPool();
+        SiegeFortressObject::Free(pObject);
+        return 0;
+    }
+    CMainProcess* pMain = GetSingleton_CMainProcess();
+    if (!pMain->PostJobToTask(pJob, pMain->m_apOverlapTask[1]))
+    {
+        pJob->ReturnToPool();
+        SiegeFortressObject::Free(pObject);
+        return 0;
+    }
+    return 1;
+}
+
+// Initialize_20 (0x6226B0)
+int CSiegeFortress::BuildStruct(CGObjPC* pPC, DWORD dwGuildID, DWORD dwSpotID, DWORD dwRefObjID,
+                                DWORD dwMaxHP)
+{
+    SiegeFortressStruct* pStruct = SiegeFortressStruct::Alloc();
+    if (!pStruct)
+        BSAssertFail();
+    pStruct->dwFortressID = (DWORD)AssertedRecord(m_pRecord)->FortressID;
+    pStruct->dwOwnerGuildID = dwGuildID;
+    pStruct->dwRefEventStructID = dwSpotID;
+    pStruct->dwRefObjID = dwRefObjID;
+    pStruct->nHP = (int)dwMaxHP;
+    pStruct->wState = 0;
+    GM_GetLocalTimestamp(&pStruct->MakeDate);
+    AQ_Siege* pJob = AQ_Siege::Alloc();
+    if (!pJob->Init(pStruct, pPC, QUERY_SIEGE_STRUCT_ADD,
+                    (DWORD)AssertedRecord(m_pRecord)->FortressID, 0, 0))
+    {
+        LogPrintf(0x2000000, "Initialize(): Failed To Initialize AQ_Siege::QUERY_SIEGE_STRUCT_ADD");
+        pJob->ReturnToPool();
+        SiegeFortressStruct::Free(pStruct);
+        return 0;
+    }
+    CMainProcess* pMain = GetSingleton_CMainProcess();
+    if (!pMain->PostJobToTask(pJob, pMain->m_apOverlapTask[1]))
+    {
+        pJob->ReturnToPool();
+        SiegeFortressStruct::Free(pStruct);
+        return 0;
+    }
+    return 1;
+}
+
+// Initialize_23 (0x6228F0): the value goes to the job as the zero-extended BYTE.
+int CSiegeFortress::AddRequest(CGObjPC* pPC, SiegeFortressStruct* pRequest, BYTE byValue)
+{
+    if (!pRequest)
+        BSAssertFail();
+    AQ_Siege* pJob = AQ_Siege::Alloc();
+    if (!pJob->Init(pRequest, pPC, QUERY_SIEGE_STRUCT_UPGRADE,
+                    (DWORD)AssertedRecord(m_pRecord)->FortressID, (__int64)byValue, 0))
+    {
+        LogPrintf(0x2000000,
+                  "Initialize(): Failed To Initialize AQ_Siege::QUERY_SIEGE_STRUCT_UPGRADE");
+        pJob->ReturnToPool();
+        SiegeFortressStruct::Free(pRequest);
+        return 0;
+    }
+    CMainProcess* pMain = GetSingleton_CMainProcess();
+    if (!pMain->PostJobToTask(pJob, pMain->m_apOverlapTask[1]))
+    {
+        pJob->ReturnToPool();
+        SiegeFortressStruct::Free(pRequest);
+        return 0;
+    }
+    return 1;
 }

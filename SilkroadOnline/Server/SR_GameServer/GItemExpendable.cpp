@@ -1013,11 +1013,11 @@ void CGItemExpendable::UseGuildItem(WORD* pwResult, CMsg* pMsg)
             if (nOp2 == 1)
             {
                 GuildMsg_ReadStruct323(abBlock, pMsg);
-                wResult = GuildManager_Op11(GetSingleton_CGuildManager(), pPC, abBlock);
+                wResult = GetSingleton_CGuildManager()->RegisterGuildCrest(pPC, abBlock);
             }
             else if (nOp2 == 2)
             {
-                wResult = GuildManager_Op12(GetSingleton_CGuildManager(), pPC);
+                wResult = GetSingleton_CGuildManager()->UnregisterGuildCrest(pPC);
             }
         }
         else if (nOp1 == 2)
@@ -1025,14 +1025,14 @@ void CGItemExpendable::UseGuildItem(WORD* pwResult, CMsg* pMsg)
             if (nOp2 == 1)
             {
                 GuildMsg_ReadStruct323(abBlock, pMsg);
-                wResult = GuildManager_Op21(GetSingleton_CGuildManager(), pPC, abBlock);
+                wResult = GetSingleton_CGuildManager()->RegisterAllianceCrest(pPC, abBlock);
             }
             else if (nOp2 == 2)
             {
-                wResult = GuildManager_Op22(GetSingleton_CGuildManager(), pPC);
+                wResult = GetSingleton_CGuildManager()->UnregisterAllianceCrest(pPC);
             }
         }
-        GuildManager_SetResult(GetSingleton_CGuildManager(), wResult, pwResult);
+        GetSingleton_CGuildManager()->ToItemResult(wResult, pwResult);
         return;
     }
     case 3:
@@ -1082,7 +1082,7 @@ void CGItemExpendable::UseGuildItem(WORD* pwResult, CMsg* pMsg)
         }
         __int64 nID64 = GetSerial();
         if (pPC->RegisterTimedJob(2, 3, nValue, pRef->ID, 0, 0, 0, 0, nID64, 0) == 1 &&
-            Manager_D6A98C_Sub5B9E00(GetSingleton_CCallUserMgr(), pPC))
+            (GetSingleton_CCallUserMgr(), pPC->RequestGuildRecall()))
         {
             *pwResult = 1;
             GetSingleton_CLogBuilder()->LogChar(NULL, pPC, 0x51, 0, 0);
@@ -1125,7 +1125,7 @@ BOOL CGItemExpendable::CheckSiegeAuthority(BYTE byMode, WORD* pwResult, const Re
     }
     if (byMode == 1)
     {
-        if (!Guild_Sub5C5730(pGuild))
+        if (!CGuild::HasFortress(pGuild))
         {
             *pwResult = 0x18E5;
             return FALSE;
@@ -1133,7 +1133,7 @@ BOOL CGItemExpendable::CheckSiegeAuthority(BYTE byMode, WORD* pwResult, const Re
     }
     else if (byMode == 2)
     {
-        if (Guild_Sub5C5730(pGuild))
+        if (CGuild::HasFortress(pGuild))
         {
             *pwResult = 0x18E3;
             return FALSE;
@@ -1645,7 +1645,7 @@ void CGItemExpendable::UpgradeFortressStruct(DWORD dwFortressID, const BYTE* pSp
         *pwResult = 0x18D7;
         return;
     }
-    if (pFortress->Sub620270(OwnerPC()->GetGuildID()))
+    if (pFortress->HasType5StructOfGuild(OwnerPC()->GetGuildID()))
     {
         *pwResult = 0x18E8;
         return;
@@ -1681,15 +1681,15 @@ void CGItemExpendable::UpgradeFortressStruct(DWORD dwFortressID, const BYTE* pSp
         *pwResult = 0x18E3;
         return;
     }
-    BYTE* pRequest = (BYTE*)SiegeFortressStruct::Alloc();
-    *(DWORD*)(pRequest + 0x08) = dwFortressID;
-    *(DWORD*)(pRequest + 0x0C) = OwnerPC()->GetGuildID();
-    *(DWORD*)(pRequest + 0x10) = *(const DWORD*)pSpot;
+    SiegeFortressStruct* pRequest = SiegeFortressStruct::Alloc();
+    pRequest->dwFortressID = dwFortressID;
+    pRequest->dwOwnerGuildID = OwnerPC()->GetGuildID();
+    pRequest->dwRefEventStructID = *(const DWORD*)pSpot;
     // BUG(GS-451): pNext is not checked (pObj is): an entry without a known next object crashes.
-    *(DWORD*)(pRequest + 0x14) = *(const DWORD*)(pNext + 8);
-    *(DWORD*)(pRequest + 0x18) = *(const DWORD*)(pNext + 0x19C);
-    *(WORD*)(pRequest + 0x2C) = 0;
-    GM_GetLocalTimestamp((TIMESTAMP_STRUCT*)(pRequest + 0x1C));
+    pRequest->dwRefObjID = *(const DWORD*)(pNext + 8);
+    pRequest->nHP = *(const int*)(pNext + 0x19C);
+    pRequest->wState = 0;
+    GM_GetLocalTimestamp(&pRequest->MakeDate);
     pFortress->AddRequest(OwnerPC(), pRequest, 0);
 }
 

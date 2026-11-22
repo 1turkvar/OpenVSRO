@@ -117,6 +117,7 @@
 #include "SR_GameServer/TJ_PremiumKeeper.h"
 #include "SR_GameServer/QuestManager.h"
 #include "NavMesh_new/RegionID.h"
+#include "SR_GameServer/BattleArenaInfoFlag.h"    // IBindingOptionOP
 
 // GObjPC_Quest.cpp: the quest, spot and catch slots of CGObjPC (0x4ECE50 .. 0x4ED660, 0x4ED100
 // .. 0x4ED160, 0x4EF030, 0x4F03B0 .. 0x4F0400). Most of them hand their arguments to the quest
@@ -450,14 +451,6 @@ void RefreshPartner(CGObjPC* pPC, DWORD dwGameID)
 
 // The most items of a selection list.
 const int TALK_MENU_MAX_ITEMS = 64;
-
-// The binding option operators of CGObjChar (+0x1C78 ..): slot 0 takes the owner.
-// Provided by the binding option part (its class replaces this view).
-class IBindingOptionOPView
-{
-public:
-    virtual void Init(CGObjPC* pOwner) = 0;                                 // 0
-};
 
 // The shard database slot of CInstanceChestInfo.
 const int SHARDDB_SLOT_CHEST_INFO = 0x2F;
@@ -3174,7 +3167,7 @@ BOOL CGObjPC::Initialize(DWORD dwWorldLayer, DWORD dwGameID, CInstanceObj* pReco
     PostInitialize();
     for (int i = 1; i <= 3; ++i)
     {
-        IBindingOptionOPView* pOP = (IBindingOptionOPView*)GetBindingOptionOP(i);
+        IBindingOptionOP* pOP = GetBindingOptionOP(i);
         if (pOP)
             pOP->Init(this);
     }
@@ -9890,7 +9883,7 @@ void CGObjPC::SendGachaNotice(CGItem* pItem, const BYTE* pRequest)
     CMsg* pNotice = GameMsg_Alloc(0x3120);
     pNotice->WriteBytes(&dwRefItemID, 4);
     pNotice->WriteBytes(&dwCount, 2);
-    // BUG(GS-714): the broadcast notice is not released (as GS-061).
+    // The broadcast releases the notice itself.
     GetSingleton_CGameWorldMgr()->Broadcast(pNotice);
 }
 
