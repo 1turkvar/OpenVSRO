@@ -15,6 +15,26 @@ void Vec3_Normalize(float* pVec);
 // matrix (rotation rows 0 .. 2, translation row 3; no division by w); returns pOut.
 float* Vec3_TransformCoord(float* pOut, const float* pVec, const float* pMatrix);
 
+// sub_99EAD0 (out in edi, matrix in esi): the inverse of an affine 4x4 row matrix (column 3 must
+// be 0 / 0 / 0 / 1 within 0.001, else pOut stays the identity; the determinant is not checked);
+// returns pOut.
+float* Matrix44_InverseAffine(float* pOut, const float* pMatrix);
+// sub_99ED10 (out in esi, retn 4): the rotation about Y by fAngle radians; returns pOut (the
+// result of the memset).
+float* Matrix44_RotationY(float* pOut, float fAngle);
+// sub_9BFB30 (plane in eax, pEnd in edx, pStart in ecx, out in esi): the point where the segment
+// crosses the plane (a, b, c, d); 0 when both ends are on the same side (or one is on it).
+int Plane_IntersectSegment(const float* pPlane, const float* pEnd, const float* pStart,
+                           float* pOut);
+// sub_9BF8F0 (out in eax, pEnd in edx, pStart in ecx, triangle in edi): the segment crosses the
+// triangle (floats 0 .. 8 the corners, 9 .. 11 the normal, 12 .. 15 the plane); pOut gets the
+// crossing with the plane. Only al is the result (ah holds FPU status bits).
+bool Triangle_IntersectSegment(float* pOut, const float* pEnd, const float* pStart,
+                               const float* pTriangle);
+// sub_9B6770 (pA in eax, pB in edx, pC in ecx): every angle of the triangle in the X / Z plane is
+// at least 30 degrees (Vec3_Angle of the edge vectors; three unused calls come first).
+BOOL Triangle_HasMinAngles(const float* pA, const float* pB, const float* pC);
+
 // The town points of the two races (0xADEC00, 48 bytes per race, 3 points of 16 bytes): region
 // and position. The table has two rows; a race index beyond reads the data after it.
 struct TOWN_POINT

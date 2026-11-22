@@ -1,0 +1,203 @@
+#pragma once
+
+#include <winsock2.h>
+#include <windows.h>
+
+#include <hash_map>
+#include <list>
+#include <map>
+#include <set>
+#include <string>
+#include <vector>
+
+#include "GameServer/AutoFileManager.h"
+
+class CJArchiveFm;
+class CRTNavMesh;
+class IGFXFileManager;
+class __single_inheritance CMapLoader;
+struct SDungeonInfo;    // the dungeon infos of "dungeon\dungeoninfo.txt" (chunk 62)
+
+// MapLoader.h: the loader of the navigation data (JMX_Library\NavMesh_new\MapLoader.cpp; RTTI
+// CMapLoader, vftable 0xB43ABC of 1 slot). The only object is the global 0xD67FF0 (static
+// constructor 0x9A7BE0 "CAutoFileManager::ctor", chunk 123; destructor 0x9A7EB0, chunk 106),
+// reached through g_pMapLoader (0xD6CA30). Initialize (sub_9A96F0, chunk 62) loads
+// GFXFileManager.dll (or takes the caller's file manager) and reads navmesh\mapinfo.mfo (the
+// regions that exist), navmesh\object.ifo, objext.ifo, tile2d.ifo and dungeon\dungeoninfo.txt.
+// The object meshes are loaded on demand into a cache by name.
+
+// ---------------------------------------------------------------------------------------------
+// Data of the loader
+
+// The size of the map and the region bits of "navmesh\mapinfo.mfo" (CMapLoader +0x2C, 12 bytes
+// after the 12-byte file header).
+struct SMapInfo
+{
+    short   nWidth;     // +00 regions along x
+    short   nHeight;    // +02 regions along z
+    DWORD   dw04;       // +04
+    DWORD   dw08;       // +08
+};
+
+C_ASSERT(sizeof(SMapInfo) == 0x0C);
+
+// An object of "navmesh\object.ifo" (0x20 bytes; CMapLoader::m_vecObjInfo).
+struct SObjInfo
+{
+    std::string strName;    // +00
+    DWORD       dwID;       // +1C
+};
+
+C_ASSERT(sizeof(SObjInfo) == 0x20);
+
+// A tile of "navmesh\tile2d.ifo" (0x20 bytes; CMapLoader::m_vecTile2D). The name is
+// lower-cased.
+struct STile2DInfo
+{
+    std::string strName;    // +00
+    DWORD       dwID;       // +1C
+};
+
+C_ASSERT(sizeof(STile2DInfo) == 0x20);
+
+// The two names of an object of "navmesh\objext.ifo" (0x38 bytes; the implicit constructor
+// sub_9A8740 and copy constructor sub_9AE540 are the compiler's).
+struct SObjExtInfo
+{
+    std::string strName1;   // +00
+    std::string strName2;   // +1C
+};
+
+C_ASSERT(sizeof(SObjExtInfo) == 0x38);
+
+// ---------------------------------------------------------------------------------------------
+// The object meshes by name (CMapLoader +0x209C, 0x28 bytes; constructor sub_9ABFD0 chunk 58,
+// destructor sub_9AC050). The same scheme as CRegionMeshCache of the region manager, but the
+// unused list holds pointers to the names (the keys of the map) and the limit is 1024. The
+// load callback (sub_9AA540, chunk 123) picks the mesh kind by the last letter of the name.
+
+class CNavObjMeshCache
+{
+public:
+    typedef bool (CMapLoader::*PFN_LOAD)(const std::string* pstrName, CRTNavMesh** ppMesh);
+    typedef void (CMapLoader::*PFN_MESH)(CRTNavMesh* pMesh);
+
+    struct Entry
+    {
+        int                                         nRef;       // +00
+        CRTNavMesh*                                 pMesh;      // +04
+        std::list<const std::string*>::iterator     itUnused;   // +08 valid while nRef is 0
+    };
+
+    typedef std::map<std::string, Entry> EntryMap;
+
+    // sub_9AC210 (__stdcall, cache pushed): unloads every unused mesh, oldest first.
+    void FlushUnused();
+
+public:
+    std::list<const std::string*>   m_listUnused;   // +00 oldest first
+    EntryMap                        m_mapMesh;      // +0C
+    CMapLoader*                     m_pOwner;       // +18
+    PFN_LOAD                        m_pfnLoad;      // +1C sub_9AA540
+    PFN_MESH                        m_pfnUnload;    // +20 sub_9AA620
+    size_t                          m_nMaxUnused;   // +24 1024
+};
+
+C_ASSERT(FIELD_OFFSET(CNavObjMeshCache, m_mapMesh) == 0x0C);
+C_ASSERT(FIELD_OFFSET(CNavObjMeshCache, m_pOwner) == 0x18);
+C_ASSERT(sizeof(CNavObjMeshCache) == 0x28);
+
+// ---------------------------------------------------------------------------------------------
+// CMapLoader
+
+class CMapLoader
+{
+public:
+    typedef std::map<DWORD, SObjExtInfo> ObjExtInfoMap;
+    typedef std::map<WORD, SDungeonInfo*> DungeonInfoMap;
+    typedef stdext::hash_map<std::string, SDungeonInfo*> DungeonInfoNameMap;
+
+    // 0x9A7BE0 (chunk 123) / 0x9A7EB0 (chunk 106; slot 0 0x9A7D50).
+    CMapLoader();
+    virtual ~CMapLoader();                                                      // 0
+
+    // sub_9A8000 (archive in eax, loader in ecx): the 12-byte header (asserts that the archive
+    // is open; nothing is read when it is not), the map info and the region bits.
+    void LoadMapInfo(CJArchiveFm* pArchive);
+    // sub_9A8070 (__thiscall on the handle, loader pushed): "navmesh\object.ifo" into
+    // m_vecObjInfo (per line: index, ID in hex, quoted name).
+    void LoadObjectInfo(HANDLE hSrc);
+    // sub_9A8390 (loader in ecx, handle in edx): "navmesh\objext.ifo" into m_sObjExtInfo
+    // (per line: ID in hex, two quoted names); asserts that the count of the file matches.
+    void LoadObjectExtInfo(HANDLE hSrc);
+    // sub_9A9280 (file manager in ecx, handle in edx, loader pushed): "navmesh\tile2d.ifo" into
+    // m_vecTile2D (per line: index, ID in hex, two quoted names; the second one is kept,
+    // lower-cased). The buffer has no terminator.
+    void LoadTile2D(IGFXFileManager* pFileManager, HANDLE hSrc);
+
+    // sub_9A9B40 (loader in eax): the 256 directions (cos, -sin) of the full circle; eax 1.
+    BOOL InitDirectionTable();
+    // sub_9A9BA0 (index in al, loader in edx, out in ecx): the direction of the index. eax: the
+    // second float's bits; the only caller ignores it.
+    void GetDirection(BYTE byIndex, float* pOut);
+    // sub_9A9BC0 (loader in edi, direction in esi): the index of the direction, 0 when it is
+    // not in the table. Only al is the result (ah holds FPU status bits).
+    BYTE FindDirection(const float* pDir);
+
+    // sub_9A9FD0 (index in ax, loader pushed): the bit of the region index (z * 256 + x).
+    BOOL IsRegionBitSet(WORD wIndex);
+    // sub_9AA000 (__fastcall, ecx unused, loader in edx): the field region lies inside the map
+    // and its bit is set (FALSE for a dungeon region).
+    BOOL IsRegionEnabled(WORD wRegionID);
+
+    // sub_9AA320 (loader in eax): FlushUnused of the object meshes. eax is left from it; the
+    // only caller (sub_9A9C50) ignores it.
+    void FlushUnusedMeshes();
+
+    // sub_9A9ED0 (loader in eax): the dungeon info of the ID (asserts that it exists; the end
+    // iterator is dereferenced otherwise).
+    SDungeonInfo* GetDungeonInfo(WORD wDungeonID);
+    // sub_9A9F50 (name in eax, loader in ecx): the dungeon info of the name (the same
+    // assertion).
+    SDungeonInfo* GetDungeonInfo(const std::string* pstrName);
+
+public:
+    std::vector<STile2DInfo>    m_vecTile2D;        // +0004
+    DWORD                       m_dw14;             // +0014 1
+    BOOL                        m_bOwnFileManager;  // +0018 the DLL's manager (not the caller's)
+    CAutoFileManager            m_AutoFileManager;  // +001C
+    IGFXFileManager*            m_pFileManager;     // +0028
+    SMapInfo                    m_MapInfo;          // +002C
+    BYTE                        m_abRegionBit[0x2000]; // +0038 bit 7 - (x & 7) of byte index / 8
+    std::vector<SObjInfo>       m_vecObjInfo;       // +2038
+    ObjExtInfoMap               m_sObjExtInfo;      // +2048
+    DungeonInfoMap              m_sDungeonInfo;     // +2054
+    DungeonInfoNameMap          m_sDungeonInfoH;    // +2060
+    BYTE                        m_by2088;           // +2088
+    std::set<std::string>       m_set208C;          // +208C
+    DWORD                       m_dw2098;           // +2098
+    CNavObjMeshCache            m_ObjMeshCache;     // +209C
+    float                       m_afDir[256][2];    // +20C4 cos, -sin of index * 2 pi / 256
+    DWORD                       m_dw28C4;           // +28C4
+    std::list<std::string>      m_list28C8;         // +28C8
+    BYTE                        m_ab28D4[0x0C];     // +28D4 a std::map (node flag +0x61; chunk 58)
+};
+
+C_ASSERT(FIELD_OFFSET(CMapLoader, m_AutoFileManager) == 0x001C);
+C_ASSERT(FIELD_OFFSET(CMapLoader, m_pFileManager) == 0x0028);
+C_ASSERT(FIELD_OFFSET(CMapLoader, m_abRegionBit) == 0x0038);
+C_ASSERT(FIELD_OFFSET(CMapLoader, m_vecObjInfo) == 0x2038);
+C_ASSERT(FIELD_OFFSET(CMapLoader, m_sObjExtInfo) == 0x2048);
+C_ASSERT(FIELD_OFFSET(CMapLoader, m_sDungeonInfo) == 0x2054);
+C_ASSERT(FIELD_OFFSET(CMapLoader, m_sDungeonInfoH) == 0x2060);
+C_ASSERT(FIELD_OFFSET(CMapLoader, m_ObjMeshCache) == 0x209C);
+C_ASSERT(FIELD_OFFSET(CMapLoader, m_afDir) == 0x20C4);
+C_ASSERT(FIELD_OFFSET(CMapLoader, m_list28C8) == 0x28C8);
+
+extern CMapLoader* g_pMapLoader;    // 0xD6CA30 (set by the constructor, cleared by the destructor)
+extern CMapLoader g_MapLoader;      // 0xD67FF0
+
+// sub_9AAB80 (__cdecl): creates the directories of strPath ("a\b\c\" one by one, relative to
+// the current directory, which is restored); FALSE when one can neither be entered nor
+// created.
+BOOL MakeDirectoryPath(std::string strPath);

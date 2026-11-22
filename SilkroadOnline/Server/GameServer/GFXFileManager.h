@@ -16,7 +16,8 @@ public:
     virtual void Slot01() = 0;                                                  // 1
     virtual void Slot02() = 0;                                                  // 2
     virtual void Slot03() = 0;                                                  // 3
-    virtual void Slot04() = 0;                                                  // 4
+    // Opens the container (pack file) pszName with the key pszKey; nonzero on success.
+    virtual int OpenContainer(const char* pszName, const char* pszKey, int nMode) = 0; // 4
     virtual void Slot05() = 0;                                                  // 5
     virtual void Slot06() = 0;                                                  // 6
     virtual void Slot07() = 0;                                                  // 7
@@ -55,4 +56,18 @@ public:
     virtual void Slot36() = 0;                                                  // 36
     virtual void Slot37() = 0;                                                  // 37
     virtual DWORD Seek(HANDLE hFile, LONG lDistance, DWORD dwMoveMethod) = 0;   // 38
+    virtual void Slot39() = 0;                                                  // 39
+    virtual void Slot40() = 0;                                                  // 40
+    // Called with the creator's option right after creation when it is not 0.
+    virtual int SetOption(DWORD dwOption) = 0;                                  // 41
+};
+
+// Exports of GFXFileManager.dll.
+typedef void (__stdcall* PFN_GFXDLL_CREATE_OBJECT)(DWORD dwType, IGFXFileManager** ppObject,
+                                                   DWORD dwVersion);
+typedef void (__stdcall* PFN_GFXDLL_RELEASE_OBJECT)(IGFXFileManager* pObject);
+
+enum
+{
+    GFXDLL_INTERFACE_VERSION    = 0x1007,
 };

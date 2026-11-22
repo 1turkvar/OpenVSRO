@@ -42,6 +42,28 @@ public:
     BOOL ReadToken(std::string* pstrToken, STRING_SEPARATORS* pSeparators);     // 0x6e1ac0
     // Steps over nCount tab-separated columns (inline in CStringCheck::LoadFromFile).
     void SkipColumns(int nCount);
+    // Inline in the navigation data loaders (SR_GameServer RegionManagerBody / MapLoader):
+    // steps past the next ch; stops at the end or at a terminator (not stepped over).
+    void SkipPast(char ch)
+    {
+        while (m_nPos < m_nLen)
+        {
+            char c = m_pszLine[m_nPos];
+            if (!c)
+                return;
+            ++m_nPos;
+            if (c == ch)
+                return;
+        }
+    }
+    // Inline in SR_GameServer MapLoader: the character at the position (stepped over), 0 at
+    // the end.
+    char GetData()
+    {
+        if (m_nPos >= m_nLen)
+            return 0;
+        return m_pszLine[m_nPos++];
+    }
 
     static bool IsBlank(char ch);                                               // 0x6e1860
     static BOOL IsDigit(char ch, bool bHex);                                    // 0x6e1930

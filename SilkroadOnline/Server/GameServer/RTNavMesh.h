@@ -33,4 +33,11 @@ public:
 public:
     // +04: the mesh that resolves the moves of this one (CRegionManagerBody::ResolveMove).
     CRTNavMesh* m_pLinkedMesh;
+    // The base constructor sub_9C09D0 (mesh in eax, chunk 106) sets +04 0, +08 0xFFFF, +0C 0.
+    WORD        m_w08;          // +08
+    WORD        m_w0A;          // +0A
+    int         m_nType;        // +0C 1 terrain, 2 object, 3 dungeon (set by the derived class)
+    DWORD       m_dw10;         // +10
 };
+
+C_ASSERT(sizeof(CRTNavMesh) == 0x14);

@@ -2,12 +2,15 @@
 
 #include <ctype.h>
 #include <math.h>
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
 #include "BSLib/BSDebug.h"
 #include "BSLib/Util/StringCheck.h"             // CStringLineReader, ReadToken
 #include "GameServer/GFXFileManager.h"
+#include "GameServer/JArchiveFm.h"
+#include "GameServer/MapLoader.h"
 #include "GameServer/RTNavCell.h"
 #include "GameServer/RTNavMesh.h"
 
@@ -179,6 +182,11 @@ BOOL CRegionManagerBody::ReleaseRegion(WORD wRegionID, bool bVisit)
     if (bVisit)
         VisitMeshes();
     return TRUE;
+}
+
+void* CRegionManagerBody::GetDungeonInfo(WORD wDungeonID)
+{
+    return (BYTE*)g_pMapLoader->GetDungeonInfo(wDungeonID) + 4;
 }
 
 CRTNavMesh* CRegionManagerBody::GetRegionMesh(WORD wRegionID)
@@ -486,7 +494,7 @@ SNavCallBack* CRegionManagerBody::CreateZoneObject(DWORD dwZoneID, const std::st
         pObj->m_fZ = 0.0f;
         pObj->m_fY = 0.0f;
         pObj->m_fX = 0.0f;
-        pObj->m_dw08 = 0;
+        pObj->m_pZoneDef = NULL;
         pObj->m_fRadius = 0.0f;
         pObj->m_dw24 = 0;
         pObj->m_pVec28 = NULL;
@@ -804,3 +812,84 @@ BOOL CRegionManagerBody::LoadRegionInfo(IGFXFileManager* pFileManager)
 }
 
 #undef REGIONINFO_READ_TOKEN
+
+BOOL CRegionManagerBody::LoadEventZones(IGFXFileManager* pFileManager, BOOL bNoZoneObjects)
+{
+    // sub_989A60(reader, 1, 1): single line breaks and leading blanks skipped.
+    CStringLineReader reader;
+    reader.m_bSingleBreaks = TRUE;
+    reader.m_bSkipBlanks = TRUE;
+    CJArchiveFm ar;
+    std::string strToken;
+    STRING_SEPARATORS separators;
+    separators.nCount = 0;
+    separators.chLast = 0;
+    StringSeparators_Add(&separators, '"');
+    if (!pFileManager->OpenArchive(&ar, "navmesh\\objectstring.ifo", GENERIC_READ, 0))
+        return FALSE;
+
+    UINT nSize = ar.m_pFileManager->GetFileSize(ar.m_hFile, NULL);
+    char* pszText = (char*)::operator new(nSize + 1);
+    pszText[nSize] = 0;
+    if (nSize)
+        ar.Read(pszText, nSize);
+    if (ar.m_hFile != INVALID_HANDLE_VALUE)
+    {
+        ar.Flush();
+        ar.m_pFileManager->Close(ar.m_hFile);
+    }
+    ar.m_hFile = INVALID_HANDLE_VALUE;
+
+    // A 12-byte file header, then the number of definitions (not used) and one line each.
+    reader.Attach(pszText + 12, (int)nSize - 12);
+    reader.NextNonEmptyLine()->ReadInt();
+    for (CStringProcess* pLine = reader.NextNonEmptyLine(); pLine;
+         pLine = reader.NextNonEmptyLine())
+    {
+        DWORD dwID = 0;
+        SNavEventZoneDef def;
+        int nRegionX;
+        int nRegionZ;
+        sscanf_s(pLine->m_pszLine + pLine->m_nPos, "%x %x %d %d %x %x %x %x", &dwID, &def.dw1C,
+                 &nRegionX, &nRegionZ, (DWORD*)&def.fX, (DWORD*)&def.fY, (DWORD*)&def.fZ,
+                 (DWORD*)&def.fRadius);
+        def.wRegionID = MAKEWORD((BYTE)nRegionX, (BYTE)nRegionZ);
+        pLine->SkipPast('"');
+        pLine->ReadToken(&strToken, &separators);
+        def.strName.assign(strToken.c_str());
+        _strlwr_s(&def.strName[0], def.strName.size() + 1);
+        pLine->SkipPast('"');
+        pLine->SkipPast('"');
+
+        SNavEventZoneDef& rDef = m_mapZoneDef[dwID];
+        rDef.strName.assign(def.strName, 0, std::string::npos);
+        rDef.dw1C = def.dw1C;
+        rDef.wRegionID = def.wRegionID;
+        rDef.fX = def.fX;
+        rDef.fY = def.fY;
+        rDef.fZ = def.fZ;
+        rDef.fRadius = def.fRadius;
+        if (bNoZoneObjects)
+            continue;
+
+        const SNavEventZoneDef* pDef = &m_mapZoneDef.find(dwID)->second;
+        std::string strName(pDef->strName.c_str());
+        CutRotationSuffix(&strName);
+        SNavCallBack* pObj = g_poolNavCallBack.AllocRaw();
+        pObj->m_pZoneDef = NULL;
+        pObj->m_pVec28 = NULL;
+        pObj->m_dwZoneID = 0;
+        pObj->m_dwFlag = 0;
+        pObj->m_dw24 = 0;
+        pObj->m_wRegionID = pDef->wRegionID;
+        pObj->m_fX = pDef->fX;
+        pObj->m_fY = pDef->fY;
+        pObj->m_fZ = pDef->fZ;
+        pObj->m_fRadius = pDef->fRadius;
+        pObj->m_pZoneDef = pDef;
+        m_mapZoneObject[std::string(strName.c_str())] = pObj;
+        m_mapObjectValue[dwID] = &pObj->m_dwFlag;
+    }
+    ::operator delete(pszText);
+    return TRUE;
+}

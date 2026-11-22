@@ -67,23 +67,25 @@ struct SNavCallBack2
 C_ASSERT(FIELD_OFFSET(SNavCallBack2, m_fYaw) == 0x24);
 C_ASSERT(sizeof(SNavCallBack2) == 0x28);
 
+struct SNavEventZoneDef;
+
 // The object of an event zone (CMemPool<SNavCallBack> 0xD67FA0, 0x30 bytes, not constructed;
-// CreateZoneObject sets it up, the pool's Map.cpp caller sets the gate flag).
+// CreateZoneObject / LoadEventZones set it up, the pool's Map.cpp caller sets the gate flag).
 struct SNavCallBack
 {
-    DWORD               m_dwFlag;       // +00
-    DWORD               m_dwZoneID;     // +04
-    DWORD               m_dw08;         // +08
-    WORD                m_wRegionID;    // +0C 0xFFFF without a position
-    WORD                m_w0E;          // +0E
-    float               m_fX;           // +10
-    float               m_fY;           // +14
-    float               m_fZ;           // +18
-    float               m_fRadius;      // +1C
-    DWORD               m_dw20;         // +20
-    DWORD               m_dw24;         // +24
-    std::vector<DWORD>* m_pVec28;       // +28 deleted by Clear (element type not known)
-    DWORD               m_dwGate;       // +2C 1 for a "GATE" zone (Map.cpp)
+    DWORD                   m_dwFlag;   // +00 (m_mapObjectValue points here)
+    DWORD                   m_dwZoneID; // +04
+    const SNavEventZoneDef* m_pZoneDef; // +08 the definition (LoadEventZones), else NULL
+    WORD                    m_wRegionID; // +0C 0xFFFF without a position
+    WORD                    m_w0E;      // +0E
+    float                   m_fX;       // +10
+    float                   m_fY;       // +14
+    float                   m_fZ;       // +18
+    float                   m_fRadius;  // +1C
+    DWORD                   m_dw20;     // +20
+    DWORD                   m_dw24;     // +24
+    std::vector<DWORD>*     m_pVec28;   // +28 deleted by Clear (element type not known)
+    DWORD                   m_dwGate;   // +2C 1 for a "GATE" zone (Map.cpp)
 };
 
 C_ASSERT(FIELD_OFFSET(SNavCallBack, m_wRegionID) == 0x0C);
@@ -218,7 +220,7 @@ public:
     virtual void NormalizePlace(GOBJ_PLACE* pPlace) = 0;                        // 16
     virtual BOOL Slot17(int nArg1, int nArg2) = 0;                              // 17
     virtual void* GetRegionNav(WORD wRegionID) = 0;                             // 18
-    virtual BOOL Slot19(int nArg) = 0;                                          // 19
+    virtual void* GetDungeonInfo(WORD wDungeonID) = 0;                          // 19
     virtual DWORD SetMemberC4(DWORD dwValue) = 0;                               // 20
     virtual DWORD GetMemberC4() = 0;                                            // 21
     virtual DWORD SetMemberD0(DWORD dwValue) = 0;                               // 22
@@ -312,8 +314,9 @@ public:
     // CRegionManagerBody::vf18 (0x98BA60): the member +0x14 of the region's mesh (slot 31),
     // NULL without a mesh.
     virtual void* GetRegionNav(WORD wRegionID);                                 // 18
-    // CRegionManagerBody::vf19 (0x98BAB0, chunk 39).
-    virtual BOOL Slot19(int nArg);                                              // 19
+    // CRegionManagerBody::vf19 (0x98BAB0; this is not used): +4 into the dungeon info
+    // of the ID (CMapLoader::GetDungeonInfo of g_pMapLoader, which asserts that it exists).
+    virtual void* GetDungeonInfo(WORD wDungeonID);                              // 19
     // CRegionManagerBody::vf20 (0x98A170): DWORD +0xC4; returns it.
     virtual DWORD SetMemberC4(DWORD dwValue);                                   // 20
     // 0x98A180: DWORD +0xC4.
@@ -349,6 +352,13 @@ public:
     // sub_98BE30 (file manager in ecx, manager pushed; vf01): reads "regioninfo.txt" (#TOWN /
     // #FIELD names, then per region "x z ALL" or "x z RECT minx minz maxx maxz"); TRUE.
     BOOL LoadRegionInfo(IGFXFileManager* pFileManager);
+    // sub_98C7F0 (file manager in ecx, manager and flag pushed; vf01): reads
+    // "navmesh\objectstring.ifo" into the event zone definitions m_mapZoneDef (per line: ID and
+    // value in hex, region x and z, x / y / z / radius as hex float bits, the quoted name);
+    // unless bNoZoneObjects every definition also gets an event zone object (the name without
+    // its "_r<degrees>" suffix) registered by name and as the object value of its ID. FALSE when
+    // the file does not open.
+    BOOL LoadEventZones(IGFXFileManager* pFileManager, BOOL bNoZoneObjects);
 
     // sub_98ADD0 (__cdecl): strips a "_r<digits>" suffix and returns the number, -1 without
     // one. See BUG(GS-1951).
