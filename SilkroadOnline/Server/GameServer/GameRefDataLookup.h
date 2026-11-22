@@ -8,6 +8,9 @@
 #include <vector>
 
 class CGameReferenceData;
+class CInstanceItem;
+class RefObjItem;
+struct ITEM_OPTION_BLOCK;
 
 // 0xC82580 / 0xC82584: the two rand() values of the last (rand2 << 15 | rand1) % 1000000 draw
 // (RefMagicOptGroupByName::PickLevelByProb; the same inlined draw in sub_724400, sub_724A00,
@@ -80,3 +83,12 @@ const BYTE* GameReferenceData_FindItemForge(CGameReferenceData* pRef, DWORD dwRe
 // +0xA5C) has the RefBlessBuffID (+0xC) dwRefBuffID. al is the result; the upper bits of eax
 // are those of the found entry pointer or of the map (what the binary leaves there).
 DWORD GameReferenceData_IsSiegeBlessBuff(CGameReferenceData* pRef, DWORD dwRefBuffID);
+
+// _AddMagicOptions (0x7276A0, __stdcall; callers sub_725720 and sub_726A70): rolls the magic
+// options of pItem from the assign table of its reference item (g_aMagOptEachLevelTable of the
+// Country, key TID3 | TID4 << 16), or takes them from pBlock when its flag 2 is set. MagParamNum
+// is cleared first and set to the number added at the end. FALSE when the item gets no option
+// (rand() % 101 > 30 for an item that is not equipment of Rarity 2 and has no given parameters,
+// no assign entry, a given value out of range), TRUE otherwise.
+BOOL __stdcall AddMagicOptions(const RefObjItem* pRefItem, CInstanceItem* pItem,
+                               const ITEM_OPTION_BLOCK* pBlock);

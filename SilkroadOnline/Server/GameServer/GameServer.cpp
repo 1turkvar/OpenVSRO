@@ -247,7 +247,7 @@ bool CGameServer::OnLocalDataInitialized()
     srand((unsigned)time(NULL));
     CERT_SHARD* pShard = g_pSelfBody->pShard;
     CShardDB* pDB = GetSingleton_CShardDB();
-    if (!GameDB_Connect((const char*)pShard + 0x24, (const char*)pShard + 0x124, pDB))
+    if (!pDB->Connect((const char*)pShard + 0x24, (const char*)pShard + 0x124))
     {
         LogPrintf(0x2000001, "DB Connection Failed!");
         return false;

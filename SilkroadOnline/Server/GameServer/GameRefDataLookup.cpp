@@ -1,12 +1,18 @@
 #include "GameServer/GameRefDataLookup.h"
 
 #include <stdlib.h>
+#include <set>
 
 #include "BSLib/BSDebug.h"
+#include "ServerFramework/ServerDataExtern.h"
+#include "ServerCommon/InstanceRecords.h"
 #include "ServerCommon/RefDataDrop.h"
+#include "ServerCommon/RefDataObj.h"
 #include "ServerCommon/ReferenceData.h"
 #include "GameServer/GameExtern.h"
 #include "GameServer/GameInstance.h"
+#include "GameServer/GameItem.h"
+#include "GameServer/GObjPCRecord.h"
 #include "GameServer/MapFind.h"
 
 namespace
@@ -289,4 +295,171 @@ RefMagicOptLevel* RefMagicOptGroupByName::PickLevelByProb() const
             return pLevel;
     }
     return NULL;
+}
+
+// ---------------------------------------------------------------------------------------------
+// _AddMagicOptions (0x7276A0)
+
+namespace
+{
+
+// The number of magic options to roll: the smallest of four rand() % 6 + 1 draws and the
+// item's MaxMagicOptCount, kept within 1 .. 6 and 1 .. MaxMagicOptCount (the clamps of the
+// original in its order).
+int RollMagicOptCount(int nMax)
+{
+    int nNum = nMax;
+    for (int k = 4; k != 0; --k)
+    {
+        int nDraw = rand() % 6 + 1;
+        if (nNum > nDraw)
+            nNum = nDraw;
+    }
+    if (nNum < 1)
+        nNum = 1;
+    else if (nNum >= 6)
+        nNum = 6;
+    if (nNum < 1)
+        return 1;
+    int nUpper = (nMax < 1) ? 1 : nMax;
+    if (nNum >= nUpper)
+        nNum = (nMax < 1) ? 1 : nMax;
+    return nNum;
+}
+
+}
+
+BOOL __stdcall AddMagicOptions(const RefObjItem* pRefItem, CInstanceItem* pItem,
+                               const ITEM_OPTION_BLOCK* pBlock)
+{
+    if (!pRefItem)
+    {
+        LogPrintf(0x2000000, "_AddMagicOptions() pRefItem is Null Pointer Error");
+        BSAssertFail();
+    }
+    if (!pItem)
+    {
+        LogPrintf(0x2000000, "_AddMagicOptions() pItem is Null Pointer Error");
+        BSAssertFail();
+    }
+    DBRecord_SetColumn(pItem, CInstanceItem::s_TableInfo, pItem->MagParamNum, (BYTE)0, 5);
+
+    DWORD dwFlags = 0;
+    if (pBlock)
+        dwFlags = pBlock->dwFlags;
+    WORD wTypeID = pRefItem->TypeID;
+    BOOL bEquip = (wTypeID & 2) == 0 && (wTypeID & 0x1C) == 0x0C && (wTypeID & 0x60) == 0x20;
+    if (!(bEquip && pRefItem->Rarity == 2) && !(dwFlags & 2))
+    {
+        // Without given parameters about 70 % of the other items get no magic option.
+        if (rand() % 101 > 30)
+            return FALSE;
+    }
+
+    int nMax = pRefItem->MaxMagicOptCount;
+    int nNum = RollMagicOptCount(nMax);
+
+    // g_aMagOptEachLevelTable[Country].find(TID3 | TID4 << 16)
+    DWORD dwKey = ((wTypeID & 0xF800) << 5) | ((wTypeID >> 7) & 0x0F);
+    if (pRefItem->Country >= MAGOPT_EACH_LEVEL_TABLE_COUNT)
+        BSAssertFail();
+    MagOptEachLevelTable& table = g_aMagOptEachLevelTable[pRefItem->Country];
+    MagOptEachLevelTable::iterator itSlots = table.find(dwKey);
+    if (itSlots == table.end())
+        return FALSE;
+    MagOptEachLevelSlots* pSlots = &itSlots->second;
+    if (!pSlots)
+        return FALSE;
+
+    // The slots already used; only the first set is used (the original constructs and
+    // destroys an array of two).
+    std::set<int> asetUsed[2];
+    BOOL bFromBlock = dwFlags & 2;
+    int nAdded = 0;
+    if (bFromBlock)
+        nNum = pBlock->byMagParamNum;
+    if (nNum < 0 || nNum > 12)
+    {
+        LogPrintf(0x2000001, "Item's MagParamNum(%d) is out of range!", nNum);
+        BSAssertFail();
+    }
+
+    for (int i = 0; i < nNum; ++i)
+    {
+        std::vector<RefMagicOptGroupByName*>& vecGroup = pSlots->avecGroup[0];
+        if (vecGroup.empty())
+            continue;
+        DWORD dwSize = (DWORD)vecGroup.size();
+
+        DWORD dwIndex = 0;
+        RefMagicOptGroupByName* pGroup = NULL;
+        RefMagicOptLevel* pLevel = NULL;
+        DWORD dwBlockValue = 0;
+        if (bFromBlock)
+        {
+            // The given parameter: ID in the low, value in the high DWORD.
+            __int64 nParam = pBlock->anMagParam[i];
+            dwBlockValue = (DWORD)(nParam >> 32);
+            if (!RefData_FindAssignedMagicOptEntry((WORD)nParam, pRefItem, pGroup, pLevel,
+                                                   dwIndex))
+                continue;
+        }
+        else
+        {
+            dwIndex = rand() % dwSize;
+        }
+
+        if (asetUsed[0].find((int)dwIndex) != asetUsed[0].end())
+            continue;
+        if (!bFromBlock)
+        {
+            pGroup = vecGroup.at(dwIndex);
+            pLevel = pGroup->PickLevelByProb();
+        }
+        if (!pLevel)
+            continue;
+        if (pLevel->pDesc->m_dwCode == 'nrep')
+        {
+            // BUG(GS-1670): the slot is retried; with given parameters the same 'pern' entry is
+            // read again and the loop never ends.
+            --i;
+            continue;
+        }
+        if (!RefMagicOpt_CountApplicableParams(*pLevel, pRefItem))
+            continue;
+        if ((int)pLevel->MLevel >= 0xFFFF)
+            BSAssertFail();
+        WORD wID = pLevel->ID;
+        DWORD dwValue;
+        if (bFromBlock)
+        {
+            if (!MagOptEachLevel_IsValueInRange(pGroup, dwBlockValue, pLevel->MLevel))
+            {
+                // The parameters set so far stay; MagParamNum stays 0.
+                BSAssertFail();
+                return FALSE;
+            }
+            dwValue = dwBlockValue;
+        }
+        else
+        {
+            dwValue = pLevel->pDesc->Random();
+        }
+        InstanceItem_SetMagParam(pItem, nAdded, ((__int64)dwValue << 32) | wID);
+        ++nAdded;
+        asetUsed[0].insert((int)dwIndex);
+    }
+
+    if (nAdded > 12)
+        BSAssertFail();
+    int nLimit = nMax;
+    if (bFromBlock && pBlock)
+        nLimit = pBlock->byMagParamNum;
+    if (nAdded > nLimit)
+    {
+        BSAssertFail();
+        nAdded = nLimit;
+    }
+    DBRecord_SetColumn(pItem, CInstanceItem::s_TableInfo, pItem->MagParamNum, (BYTE)nAdded, 5);
+    return TRUE;
 }

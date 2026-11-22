@@ -26,7 +26,8 @@ public:
 
     // 0x5275e0: the ODBC environment (default connection: the shard database), then a pool of
     // 8 connections to the shard database and one of 7 to the log database. Empty strings assert
-    // (dialog). The mode becomes 1; TRUE when both pools are open, FALSE without environment.
+    // (dialog). The mode becomes SHARDDB_CONNECT_MODE (1; 2 in the game server, SR_GameServer
+    // 0x731540); TRUE when both pools are open, FALSE without environment.
     BOOL Connect(const char* pszConString, const char* pszLogConString);
     // 0x527690: destroys both pools and every other one.
     void Disconnect();
@@ -73,8 +74,9 @@ public:
     }
 
 public:
-    // 0 until Connect sets 1 (nothing else writes it). RegisterRefTables also knows mode 2 (all
-    // _Ref tables), RegisterInstanceTables modes 2 and 3; see ShardDB.cpp.
+    // 0 until Connect sets SHARDDB_CONNECT_MODE (nothing else writes it): 1 in the shard
+    // manager, 2 in the game server. RegisterRefTables also knows mode 2 (all _Ref tables),
+    // RegisterInstanceTables modes 2 and 3; see ShardDB.cpp.
     int                         m_nMode;            // +04
     CDBSessionMgr*              m_pSession;         // +08 shard database
     CDBSessionMgr*              m_pLogSession;      // +0C log database

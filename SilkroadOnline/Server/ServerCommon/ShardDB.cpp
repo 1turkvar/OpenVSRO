@@ -101,6 +101,15 @@ int CShardDB::CheckSqlInjection(const std::string& str, std::string& strFound)
     return 0;
 }
 
+// The mode Connect sets: the same source is built into SR_ShardManager (0x5275e0, mode 1) and
+// SR_GameServer (0x731540, mode 2); the game server's objects of this file are compiled with
+// SR_GAMESERVER.
+#ifdef SR_GAMESERVER
+#define SHARDDB_CONNECT_MODE    2
+#else
+#define SHARDDB_CONNECT_MODE    1
+#endif
+
 BOOL CShardDB::Connect(const char* pszConString, const char* pszLogConString)
 {
     if (!CDatabase::InitEnvironment(pszConString))
@@ -121,7 +130,7 @@ BOOL CShardDB::Connect(const char* pszConString, const char* pszLogConString)
 
     m_pSession = CDatabase::CreateSession(8, pszConString);
     m_pLogSession = CDatabase::CreateSession(7, pszLogConString);
-    m_nMode = 1;
+    m_nMode = SHARDDB_CONNECT_MODE;
     return m_pSession && m_pLogSession;
 }
 
