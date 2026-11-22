@@ -903,12 +903,11 @@ WORD GItemEquip_AttachMagicOptByItemOptLevel(CGItemEquip* pItem)
                   pRecord->RefItemID, pRecord->OptLevel);
         return 2;
     }
-    BYTE* pBlock = (BYTE*)pItem->m_pOwner + 0xA30;
+    CGCharSkillBlock* pBlock = (CGCharSkillBlock*)((BYTE*)pItem->m_pOwner + 0xA30);
     if (!pBlock)
         return 0x1811;
     for (size_t i = 0; i < vecRow.size(); ++i)
-        ParamBlock_AttachMagicOpt(pBlock,
-                                  static_cast<const RefSkillByItemOptLevel*>(vecRow[i])->SkillID);
+        pBlock->AddGrantedSkill(static_cast<const RefSkillByItemOptLevel*>(vecRow[i])->SkillID);
     return 1;
 }
 
@@ -928,12 +927,11 @@ WORD GItemEquip_DetachMagicOptByItemOptLevel(CGItemEquip* pItem)
                   pRecord->RefItemID, pRecord->OptLevel);
         return 2;
     }
-    BYTE* pBlock = (BYTE*)pItem->m_pOwner + 0xA30;
+    CGCharSkillBlock* pBlock = (CGCharSkillBlock*)((BYTE*)pItem->m_pOwner + 0xA30);
     if (!pBlock)
         return 0x1811;
     for (size_t i = 0; i < vecRow.size(); ++i)
-        ParamBlock_DetachMagicOpt(pBlock,
-                                  static_cast<const RefSkillByItemOptLevel*>(vecRow[i])->SkillID);
+        pBlock->RemoveSkill(static_cast<const RefSkillByItemOptLevel*>(vecRow[i])->SkillID);
     return 1;
 }
 

@@ -6,6 +6,7 @@
 #include "ServerCommon/InstanceRecords.h"
 #include "ServerCommon/RecordT.h"
 #include "ServerCommon/RefDataObj.h"         // RefTypeID_Is
+#include "GameServer/BattleArena.h"          // CBattleArenaManager::AreEnemies / WriteToStream
 #include "GameServer/CmdSource.h"
 #include "GameServer/AQCharData.h"              // GObjPC_GetGuildID
 #include "GameServer/EventArg.h"
@@ -986,7 +987,7 @@ int CGObjChar::CheckAttackableInBattleArena(int nArg1, int nArg2, int nArg3)
         return Refuse(pwError, 0x3010);
     if (pTarget->IsNPCNPC())
         return Refuse(pwError, 0x3006);
-    if (BattleArenaManager_Sub669C80(pTarget, this, GetSingleton_CBattleArenaManager()))
+    if (GetSingleton_CBattleArenaManager()->AreEnemies(pTarget, this))
         return 1;
     return Refuse(pwError, 0x3006);
 }

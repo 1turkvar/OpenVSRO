@@ -83,11 +83,8 @@ BOOL Party_ShareGold(void* pParty, CGObjPC* pPC, DWORD dwAmount, GOBJ_PLACE plac
 BOOL Party_IsInShareRange(const GOBJ_PLACE* pPlace, CGObjChar* pChar);
 DWORD Alliance_GetCurCrestRev(CAlliance* pAlliance);
 // Slot 9 (+0x24) of the guild manager is CGuildMgrCommon::FindAlliance (GuildCommon.h).
-// GS71: sub_5D0070 (member in eax): Nickname of the member record, NULL without a record.
-const char* GuildMember_GetNickname(CGuildMember* pMember);
+// sub_5D0070: CGuildMember::GetNickname (GuildCommon.h).
 // sub_648220 / sub_646160: CFlagWorldManager::HasWorld / Sub646160 (FlagWorld.h).
-// GS96: sub_6676C0 (world / layer in eax, manager in ecx): an arena world; sub_669C80 (owner in
-// eax, caster in ecx, manager pushed): the two are enemies in the arena.
+// GS96: sub_6676C0 (world / layer in eax, manager in ecx): an arena world. sub_669C80 is
+// CBattleArenaManager::AreEnemies (BattleArena.h).
 BOOL BattleArenaManager_HasWorld(CBattleArenaManager* pMgr, const DWORD* pdwWorldLayer);
-BOOL BattleArenaManager_Sub669C80(CGObjChar* pOwner, CGObjChar* pCaster,
-                                  CBattleArenaManager* pMgr);

@@ -203,3 +203,23 @@ void CAlliance::NotifyGuildRenamed(CGuild* pGuild)
         }
     }
 }
+
+// sub_5B8EB0. The guilds come from the guild manager's hash map (the folded find 0x411600).
+void CAlliance::WriteToMsg(CMsg* pMsg)
+{
+    pMsg->WriteBytes(&m_pRecord->ID, 4);
+    pMsg->WriteBytes(&m_pRecord->CurCrestRev, 4);
+    DWORD dwMasterGuildID = GetMasterGuildID();
+    pMsg->WriteBytes(&dwMasterGuildID, 4);
+    BYTE byCount = CountGuilds();
+    pMsg->WriteBytes(&byCount, 1);
+    for (int i = 0; i < ALLIANCE_SLOT_COUNT; ++i)
+    {
+        DWORD dwGuildID = (DWORD)m_pRecord->Ally[i];
+        if (!dwGuildID)
+            continue;
+        CGuild* pGuild = FindAllyGuild(dwGuildID);
+        if (pGuild)
+            pGuild->WriteInfo(pMsg, 0xFF);
+    }
+}

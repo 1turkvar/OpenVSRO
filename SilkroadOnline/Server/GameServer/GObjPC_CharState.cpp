@@ -3,6 +3,8 @@
 #include "BSLib/BSDebug.h"
 #include "BSNet/Msg.h"
 #include "ServerCommon/InstanceRecords.h"
+#include "GameServer/Party.h"                // CParty::GetInfo
+#include "GameServer/TrainingCamp.h"         // CTrainingCamp::OnMemberMoved
 #include "GameServer/ClientConfig.h"
 #include "GameServer/FleaMarket.h"
 #include "GameServer/GameServerExtern.h"
@@ -23,7 +25,7 @@ void CGObjPC::NotifyRelations(DWORD dwFlags)
     if (m_pParty)
         Party_OnMemberNotify(this, m_pParty, dwFlags);
     if (m_pTrainingCamp && dwFlags == 1)
-        TrainingCamp_OnMemberNotify(this, m_pTrainingCamp);
+        static_cast<CTrainingCamp*>(m_pTrainingCamp)->OnMemberMoved(this);
 }
 
 // 370 (0x4EBD90): every player that observes this one stops his actions.
@@ -86,7 +88,7 @@ int CGObjPC::GetPartyInfo(DWORD dwArg1)
 {
     if (!m_pParty || !dwArg1)
         return 0;
-    Party_GetInfo(m_pParty, dwArg1);
+    ((CParty*)m_pParty)->GetInfo((PARTY_INFO*)(DWORD_PTR)dwArg1);
     return 1;
 }
 

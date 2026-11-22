@@ -36,6 +36,7 @@
 #include "GameServer/SiegeFortress.h"      // CSiegeFortressMgr::WriteGuildInfo
 #include "GameServer/StorageUpdate.h"
 #include "GameServer/Transaction.h"
+#include "GameServer/TrainingCamp.h"           // CTrainingCamp::AttachPC
 #include "GameServer/WhisperManager.h"
 
 extern IBSNet* g_pBSNet;
@@ -205,7 +206,7 @@ int CGObjPC::OnTownGuardCreated()
         CGuild* pGuild = GetSingleton_CGuildManager()->FindGuild(pRecord->GuildID);
         if (pGuild)
         {
-            GObjPC_GuildSub5C3770(this, pGuild);
+            pGuild->AttachPC(this);
             SendMsgToPeer(AllocMsgForPeer(0x34B3));
             g_PCDataBuffer.nSize = 0;
             g_PCDataBuffer.dw08 = 0;
@@ -220,7 +221,7 @@ int CGObjPC::OnTownGuardCreated()
             if (pAlliance)
             {
                 CMsg* pMsg = AllocMsgForPeer(0x3102);
-                Alliance_WriteToMsg(pMsg, pAlliance);
+                ((CAlliance*)pAlliance)->WriteToMsg(pMsg);
                 SendMsgToPeer(pMsg);
             }
             if (Guild_GetByte44(pGuild) > 0)
@@ -240,17 +241,17 @@ int CGObjPC::OnTownGuardCreated()
         ((CInstancePC*)m_pRecord)->CharID, GetSingleton_CTrainingCampManager());
     if (pCamp)
     {
-        TrainingCamp_Sub5DCDE0(pCamp, this);
+        static_cast<CTrainingCamp*>(pCamp)->AttachPC(this);
         CMsg* pMsg = AllocMsgForPeer(0x3C81);
         pCamp->WriteToMsg(pMsg, 0xFF);
         SendMsgToPeer(pMsg);
         if (pCamp->IsMemberLeader((DWORD)GetID64()) == 1)
             TrainingCamp_5DD8B0(pCamp);
-        TrainingCamp_Sub5DE820(pCamp, ((CInstancePC*)m_pRecord)->CharID);
+        static_cast<CTrainingCamp*>(pCamp)->ReloadMemberBuffs(((CInstancePC*)m_pRecord)->CharID);
         TrainingCampMember* pMember = pCamp->FindMember((DWORD)GetID64());
         if (pMember && pMember->m_pRecord)
         {
-            int nCount = TrainingCampMember_CountDonorBuffs(pMember);
+            int nCount = pMember->CountDonorBuffs();
             if (nCount == -1)
             {
                 LogPrintf(0x2000000, "Invalid Buff Count! (CharID:%d)", GetID64());

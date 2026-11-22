@@ -37,8 +37,7 @@ struct STORAGE_UPDATE;
 // ---------------------------------------------------------------------------------------------
 // Provided by the guild part (CGuild, CGuildManager, the alliance)
 
-// sub_5C3770 (player in eax, guild in edi; CGObjPC::vf391): the guild member of the player.
-void GObjPC_GuildSub5C3770(CGObjPC* pPC, CGuild* pGuild);
+// sub_5C3770: CGuild::AttachPC (Guild.h).
 // CGuild slot 5 (+0x14; stream, mask pushed) / slot 8 (+0x20; message pushed).
 void Guild_WriteToStream(CGuild* pGuild, CByteStream* pStream, BYTE byMask);
 void Guild_WriteSlot8(CGuild* pGuild, CMsg* pMsg);
@@ -48,8 +47,7 @@ inline BYTE Guild_GetByte44(CGuild* pGuild)
     return *((BYTE*)pGuild + 0x44);
 }
 // CGuildManager slot 9: CGuildMgrCommon::FindAlliance (GuildCommon.h).
-// sub_5B8EB0 (message in ebx, alliance in edi): the alliance into the message.
-void Alliance_WriteToMsg(CMsg* pMsg, void* pAlliance);
+// sub_5B8EB0: CAlliance::WriteToMsg (GuildCommon.h, GameServer\Alliance.cpp).
 // sub_5C4BA0 is CGuild::GetChestSize (Guild.h).
 // The data buffer 0xC66A00 that g_PCDataStream (0xCD3A80) attaches to; its +08 / +0C are
 // cleared before the attach.
@@ -58,18 +56,13 @@ extern GAME_DATA_BUFFER g_PCDataBuffer;
 // ---------------------------------------------------------------------------------------------
 // Provided by GS74 (the training camp of the game server)
 
-// sub_5DCDE0 (player in esi, camp in ebx): the camp gets the player that entered the world.
-void TrainingCamp_Sub5DCDE0(CTrainingCampCommon* pCamp, CGObjPC* pPC);
-// sub_5DE820 (camp in ecx, CharID in edi)
-void TrainingCamp_Sub5DE820(CTrainingCampCommon* pCamp, DWORD dwCharID);
+// sub_5DCDE0: CTrainingCamp::AttachPC (TrainingCamp.h).
+// sub_5DE820: CTrainingCamp::ReloadMemberBuffs (TrainingCamp.h).
 // 0x5E3A00 (IDA's j_STL_vector_Xran_85) is TrainingCampMember::GetSaveUpBuff (TrainingCampCommon.h).
-// sub_5E3A20 (member in edi): the buffs of type 4 with a donor among the slots from 1, -1 (logged)
-// for a NULL buff or buff record.
-int TrainingCampMember_CountDonorBuffs(TrainingCampMember* pMember);
+// sub_5E3A20 / 0x5E3AB0: TrainingCampMember::CountDonorBuffs / IsSaveUpBuffType2
+// (TrainingCampCommon.h).
 // sub_5E3900 (member in ecx): the first buff of type 4 with a record from slot 1, NULL without.
 TrainingCampMemberBuffData* TrainingCampMember_FindDonorBuff(TrainingCampMember* pMember);
-// 0x5E3AB0 (IDA's NoOp_7, member in ecx): the save-up buff (slot 0) is of type 2, 0 without it.
-BOOL TrainingCampMember_IsSaveUpBuffType2(TrainingCampMember* pMember);
 // sub_5DD350 (camp in eax; sub_4E4780).
 DWORD TrainingCamp_Sub5DD350(CTrainingCampCommon* pCamp);
 class CTrainingCampManager;

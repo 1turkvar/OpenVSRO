@@ -35,6 +35,16 @@ public:
     // binary leaves the peer's return value in eax; the derived works' slots ignore it.
     void SendMsg(CMsg* pMsg);
 
+    // The use counts of a limited use work (CUsedObjectLimit::vf01 / vf02, CUsedItemLimit::vf07;
+    // the class is not declared yet): Data5 of the job's record holds the uses left in its high
+    // WORD and the uses at the start in its low WORD.
+    // sub_653F70 (work in eax): Data5 >> 16.
+    DWORD GetRemainCount();
+    // sub_653F90 (work in eax): Data5.
+    DWORD GetMaxCount();
+    // sub_653F20 (work in eax): one use less (none below 0); eax: SetData5's leftover.
+    void UseOnce();
+
 public:
     float       m_f04;      // +04
     float       m_fValue;   // +08

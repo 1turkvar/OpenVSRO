@@ -3137,3 +3137,244 @@ void CGCharSkillBlock::StopAll()
     m_pCasting = NULL;
     SendEndedActions();
 }
+
+// ---------------------------------------------------------------------------------------------
+// Chunk 43
+
+namespace
+{
+
+// 0xC8262C + 4 * country: the fortress weapon skill of the country (0 Chinese, 1 European; the
+// binary indexes the two globals, nothing else is ever passed).
+inline DWORD FortressWeaponSkillID(BYTE byCountry)
+{
+    return byCountry ? g_dwEuFortressWeaponSkillID : g_dwChFortressWeaponSkillID;
+}
+
+inline Skill::sSkillMastery* MasteryEntry(BYTE* pEntry)
+{
+    return (Skill::sSkillMastery*)pEntry;
+}
+
+inline const CSkillData* NextLevelSkill(const CSkillData* pSkill)
+{
+    return *(const CSkillData* const*)((const BYTE*)pSkill + SKILLDATA_NEXT_LEVEL);
+}
+
+} // namespace
+
+// sub_59D3B0
+void CGCharSkillBlock::RebuildSkillLists()
+{
+    if (!GObj_Cast(m_pOwner)->IsPC())
+        return;
+
+    m_vec2B8.erase(m_vec2B8.begin(), m_vec2B8.end());
+    for (SkillBlockMap::iterator it = m_mapMastery.begin(); it != m_mapMastery.end(); ++it)
+    {
+        Skill::sSkillMastery* pMastery = MasteryEntry(it->second);
+        if (pMastery->byState != 3)
+            m_vec2B8.push_back(*(const DWORD*)pMastery->pRef);     // the row's ID
+    }
+
+    m_vecSkillID.erase(m_vecSkillID.begin(), m_vecSkillID.end());
+    for (std::map<DWORD, Skill::sSkill*>::iterator it = m_mapSkill.begin();
+         it != m_mapSkill.end(); ++it)
+    {
+        Skill::sSkill* pLearned = it->second;
+        if (pLearned->byState == 2)
+            continue;
+        const CSkillData* pSkill = pLearned->pSkill;
+        if (Row(pSkill)->UI_SkillColumn == 0xFF)
+            continue;
+        DWORD dwID = (DWORD)Row(pSkill)->ID;
+        const CSkillData* pLevel = pSkill;
+        while (NextLevelSkill(pLevel))
+        {
+            const CSkillData* pNext = NextLevelSkill(pLevel);
+            if (m_mapSkill.find((DWORD)Row(pNext)->ID) == m_mapSkill.end())
+                break;
+            dwID = (DWORD)Row(pNext)->ID;
+            if (!NextLevelSkill(pNext))
+                break;
+            pLevel = pNext;
+        }
+        if (std::find(m_vecSkillID.begin(), m_vecSkillID.end(), dwID) == m_vecSkillID.end())
+            m_vecSkillID.push_back(dwID);
+    }
+}
+
+// sub_59D6F0
+BYTE* CGCharSkillBlock::FindMastery(DWORD dwMasteryID)
+{
+    SkillBlockMap::iterator it = m_mapMastery.find(dwMasteryID);
+    if (it == m_mapMastery.end())
+        return NULL;
+    return MasteryEntry(it->second)->byState != 3 ? it->second : NULL;
+}
+
+// sub_59D040. A mastery ID whose entry went to state 3 since the last rebuild would make
+// FindMastery return NULL (read at +8 without a check, as in the binary).
+void CGCharSkillBlock::WriteSkillListToStream(CByteStream* pStream)
+{
+    pStream->Write<BYTE>(0);
+    for (std::vector<DWORD>::iterator it = m_vec2B8.begin(); it != m_vec2B8.end(); ++it)
+    {
+        CInstanceSkillMastery* pRecord =
+            (CInstanceSkillMastery*)MasteryEntry(FindMastery(*it))->pRecord;
+        pStream->Write<BYTE>(1);
+        pStream->Write<int>(pRecord->MasteryID);
+        pStream->Write<BYTE>(pRecord->Level);
+    }
+    pStream->Write<BYTE>(2);
+    pStream->Write<BYTE>(0);
+    for (std::vector<DWORD>::iterator it = m_vecSkillID.begin(); it != m_vecSkillID.end(); ++it)
+    {
+        pStream->Write<BYTE>(1);
+        pStream->Write<DWORD>(*it);
+        pStream->Write<BYTE>(1);
+    }
+    pStream->Write<BYTE>(2);
+}
+
+// sub_59E650
+DWORD CGCharSkillBlock::GetWeaponSkillID(WORD wTypeID)
+{
+    CGObjChar* pOwner = m_pOwner;
+    if (!pOwner)
+        return 0;
+    BYTE* pTransform = (BYTE*)m_pTransformBuff;
+    BYTE* pActor = pTransform ? Data_Ptr(pTransform, 0x18) : NULL;
+    if (pActor && *SkillData_Ptr(Actor_Skill(pActor), SKILLPTR_msch) == 1)
+    {
+        const RefObjCommon* pLook = static_cast<CGObjPC*>(pOwner)->m_Transform.pRefObj;
+        if (pLook)
+            return (DWORD)((const RefObjChar*)pLook)->DefaultSkill[0];
+        return 0;
+    }
+    if (!(wTypeID & 0xF800))
+        wTypeID = (WORD)((wTypeID & 0x7FF) | 0x800);
+    if ((wTypeID & 0xF800) == 0x8000)
+        return FortressWeaponSkillID(GObj_Cast(pOwner)->m_pRecord->m_pRefObj->Country);
+    DWORD dwSkillID = g_adwBasicAttackSkillID[wTypeID >> 11];
+    if (!FindLearnedSkill(dwSkillID))
+        return 0;
+    return dwSkillID;
+}
+
+// sub_59EA40
+int CGCharSkillBlock::AddGrantedSkill(DWORD dwSkillID)
+{
+    const CSkillData* pRef = FindRefSkill(dwSkillID);
+    if (!pRef)
+        return 0;
+    Skill::sSkill* pSkill = Skill_New();
+    pSkill->dw08 = 0;
+    pSkill->byState = 3;
+    pSkill->pSkill = pRef;
+    m_mapSkill.insert(std::make_pair(dwSkillID, pSkill));
+    return 1;
+}
+
+// sub_59FF80
+void CGCharSkillBlock::Stop(int bAll)
+{
+    for (ActionList::iterator it = m_listBuff.begin(); it != m_listBuff.end();)
+    {
+        CSkillAction* pAction = *it;
+        const CSkillData* pSkill = SkillAction_GetSkill(pAction);
+        BOOL bStop = FALSE;
+        if (bAll
+            || (Row(pSkill)->Basic_Activity
+                && ((m_pCasting && pAction == m_pCasting)
+                    || (Row(pSkill)->Param[0] == 3
+                        && (SkillData_Ptr(pSkill, SKILLPTR_ao)
+                            || SkillData_Ptr(pSkill, SKILLPTR_pw))))))
+        {
+            bStop = TRUE;
+        }
+        if (SkillData_Ptr(pSkill, SKILLPTR_cbuf) || !bStop)
+        {
+            ++it;
+            continue;
+        }
+        it = m_listBuff.erase(it);
+        if (SkillActionHandler(6, m_pOwner, pAction) == 3)
+            m_vecEndedActionID.push_back(Data_DWORD(Action_Params(pAction), 0x0C));
+        RemoveSkillParams(SkillAction_GetSkill(pAction));
+        m_pOwner->m_Param.RemoveFromAllAndNotify((DWORD)(DWORD_PTR)pAction);
+        SkillAction_Delete(&pAction);
+    }
+    if (bAll)
+        m_pCasting = NULL;
+    SendEndedActions();
+}
+
+// sub_59A680
+BOOL CGCharSkillBlock::LoadPCSkills(CDBRecordList* pSkillList, CGObjChar* pOwner,
+                                    CDBRecordList* pMasteryList)
+{
+    int nCount = (int)pSkillList->size();
+    for (int i = 0; i < nCount; ++i)
+    {
+        CInstanceSkill* pRecord = (CInstanceSkill*)pSkillList->front();
+        Skill::sSkill* pSkill = Skill_New();
+        pSkill->dw08 = (DWORD)(DWORD_PTR)pRecord;
+        pSkill->byState = 0;
+        pSkill->pSkill = FindRefSkill((DWORD)pRecord->SkillID);
+        if (pSkill->pSkill)
+        {
+            pSkillList->pop_front();
+            m_mapSkill.insert(std::make_pair((DWORD)pRecord->SkillID, pSkill));
+        }
+        else
+        {
+            LogPrintf(0x2000001,
+                      "PC learned skill reference is not exists!!! RefSkill ID[%d] CharID[%d]",
+                      pRecord->SkillID, GObj_Cast(pOwner)->GetID64());
+            Skill_Delete(&pSkill);
+            // BUG(GS-2051): the record leaves the list without being freed or kept.
+            pSkillList->pop_front();
+        }
+    }
+
+    nCount = (int)pMasteryList->size();
+    for (int i = 0; i < nCount; ++i)
+    {
+        CInstanceSkillMastery* pRecord = (CInstanceSkillMastery*)pMasteryList->front();
+        Skill::sSkillMastery* pMastery = SkillMastery_New();
+        pMastery->pRecord = pRecord;
+        pMastery->byState = 0;
+        CReferenceData::RefSkillMasteryMap& masteries =
+            reinterpret_cast<CReferenceData*>(GetSingleton_CGameReferenceData())
+                ->m_mapSkillMastery;
+        CReferenceData::RefSkillMasteryMap::iterator itRef =
+            masteries.find((DWORD)pRecord->MasteryID);
+        pMastery->pRef = itRef == masteries.end() ? NULL : itRef->second;
+        if (!pMastery->pRef)
+            BSAssertFail();
+        if (!pMastery->pRef)
+        {
+            SkillMastery_Delete(&pMastery);
+            return FALSE;
+        }
+        pMasteryList->pop_front();
+        m_mapMastery.insert(std::make_pair((DWORD)pRecord->MasteryID, (BYTE*)pMastery));
+    }
+
+    BYTE byCountry = GObj_Cast(pOwner)->m_pRecord->m_pRefObj->Country;
+    if (!AddGrantedSkill(FortressWeaponSkillID(byCountry)))
+    {
+        LogPrintf(0x2000001, "siegeweapon skill register failed Country[%d] CharID[%d]",
+                  GObj_Cast(pOwner)->m_pRecord->m_pRefObj->Country, GObj_Cast(pOwner)->GetID64());
+    }
+    m_pOwner = pOwner;
+    for (int i = 0; i < 4; ++i)
+        m_aqwOverlap[i] = 0;
+    m_dwFlags = 0;
+    m_dw1D4 = 0;
+    m_dwLastSkillID = 0;
+    RebuildSkillLists();
+    static_cast<CGObjPC*>(m_pOwner)->m_Block1F40.ResetDelays();
+    return TRUE;
+}

@@ -45,6 +45,14 @@ inline void SkillData_Delete(CChunkAllocatorST<T>& pool, T** ppData)
 
 } // namespace
 
+// sub_599E50
+Skill::sSkillMastery* SkillMastery_New()
+{
+    Skill::sSkillMastery* pMastery = g_SkillMasteryPool.Alloc();
+    pMastery->byInUse = 1;
+    return pMastery;
+}
+
 // sub_599E60
 void SkillMastery_Delete(Skill::sSkillMastery** ppMastery)
 {

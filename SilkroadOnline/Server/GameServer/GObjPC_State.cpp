@@ -294,3 +294,13 @@ void GObjPC_StartItemCooldown(CGObjPC* pPC, int nCoolID, float fDelay)
     pJob->m_pTarget = NULL;
     pPC->m_AsyncJobMgr.AddJob(pJob);
 }
+
+// sub_937800 (__cdecl; GS194): 0x2209 {client ID, the opcode WORD}.
+CMsg* AgentMsg_AllocForClient(int nOpcode, DWORD dwClientID)
+{
+    CMsg* pMsg = g_pBSNet->AllocMsg(FALSE);
+    pMsg->SetOpcode(0x2209);
+    pMsg->WriteBytes(&dwClientID, 4);
+    pMsg->WriteBytes(&nOpcode, 2);
+    return pMsg;
+}

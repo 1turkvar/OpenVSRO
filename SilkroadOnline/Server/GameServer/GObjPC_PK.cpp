@@ -7,6 +7,7 @@
 #include "BSNet/Msg.h"
 #include "ServerCommon/GuildCommon.h"
 #include "ServerCommon/InstanceRecords.h"
+#include "GameServer/BattleArena.h"          // CBattleArenaManager::AreEnemies / WriteToStream
 #include "GameServer/AQCharData.h"
 #include "GameServer/FlagWorld.h"
 #include "GameServer/Formulae.h"
@@ -370,7 +371,7 @@ BOOL GObjPC_CanAttackInRelation(int nRelation, CGObjPC* pA, CGObjPC* pB, int nFl
     case 0x20:
         return GetSingleton_CFlagWorldManager()->Sub646160(pB, pA);
     case 0x40:
-        return BattleArenaManager_Sub669C80(pB, pA, GetSingleton_CBattleArenaManager());
+        return GetSingleton_CBattleArenaManager()->AreEnemies(pB, pA);
     default:
         return TRUE;
     }

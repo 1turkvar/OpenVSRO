@@ -203,6 +203,13 @@ public:
     {
         return m_vecBuff.at(0);
     }
+    // SR_GameServer only (GameServer\TrainingCamp.cpp):
+    // sub_5E3A20 (member in edi): the buffs of type 4 with a donor in the slots from 1; -1
+    // (logged) for a NULL buff or buff record.
+    int CountDonorBuffs();
+    // 0x5E3AB0 (IDA's NoOp_7, member in ecx): the save-up buff is of type 2; 0 (the NULL
+    // pointer) without it.
+    BOOL IsSaveUpBuffType2();
 
 public:
     DWORD                                       m_dwStatus;     // +04 -1 when free

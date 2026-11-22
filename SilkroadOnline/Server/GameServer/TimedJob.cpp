@@ -582,3 +582,29 @@ BOOL CTimedJobManager::AddGuildLeaveJob(DWORD dwCharID)
     pInsert->OnUnpost();
     return TRUE;
 }
+
+// ---------------------------------------------------------------------------------------------
+// Chunk 43
+
+// sub_656750
+CTimedJobManagerForPC::~CTimedJobManagerForPC()
+{
+}
+
+// sub_656570
+int CTimedJobManager::HasJobOfCategory(BYTE byCategory)
+{
+    for (std::set<CTimedJob*>::iterator it = m_setJobs.begin(); it != m_setJobs.end(); ++it)
+    {
+        ITimedJobCommonData* pRecord = (ITimedJobCommonData*)(*it)->m_pRecord;
+        if (pRecord && pRecord->GetCategory() == byCategory)
+            return 1;
+    }
+    return 0;
+}
+
+// sub_653510
+BOOL CTJ_PremiumKeeper::IsBonusTime()
+{
+    return Slot15() && ((ITimedJobCommonData*)m_pRecord)->GetData2();
+}

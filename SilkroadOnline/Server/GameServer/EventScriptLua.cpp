@@ -6,6 +6,7 @@
 #include "GameServer/GameMath.h"                // Region_Normalize
 #include "GameServer/GObj.h"
 #include "GameServer/QuestScriptData.h"
+#include "GameServer/ScriptState.h"            // g_EventScriptState
 
 // sub_931BE0
 int LuaTerminateMenu(lua_State* L)
@@ -64,4 +65,93 @@ void EventScript_RandomizeSpawnPos(float* pPos, float fRange, WORD* pRegion, flo
     pPos[0] = (float)(cos((double)fAngle) * fDist + pPos[0]);
     pPos[2] = (float)(sin((double)fAngle) * fDist + pPos[2]);
     Region_Normalize(pPos, pRegion);
+}
+
+namespace
+{
+
+// 0x559C70 (ReturnConst_0_6, folded: xor eax, eax / ret): LuaHisilkroadUpdate and LuaChkRevItem.
+int LuaReturnZero(lua_State* L)
+{
+    return 0;
+}
+
+struct sScriptFunction
+{
+    lua_CFunction   fn;
+    const char*     pszName;
+};
+
+// The registration order of sub_933210.
+const sScriptFunction s_aEventScriptFunction[] =
+{
+    { SetEventOne,                   "SetEventOne" },
+    { SetEventTwo,                   "SetEventTwo" },
+    { InsertPayItemCodeName,         "InsertPayItemCodeName" },
+    { InsertPayItemRatio,            "InsertPayItemRatio" },
+    { InsertMenuStringList,          "InsertMenuStringList" },
+    { LuaInquirSameItem,             "LuaInquirSameItem" },
+    { LuaShowMenu,                   "LuaShowMenu" },
+    { LuaSetCurPage,                 "LuaSetCurPage" },
+    { LuaFindEmptySlotNum,           "LuaFindEmptySlotNum" },
+    { LuaAddItem_EXT,                "LuaAddItem_EXT" },
+    { LuaDelItem_EXT,                "LuaDelItem_EXT" },
+    { LuaDeleteObject,               "LuaDeleteObject" },
+    { LuaGetEventID,                 "LuaGetEventID" },
+    { LuaGetDropItemCount,           "LuaGetDropItemCount" },
+    { LuaTerminateMenu,              "LuaTerminateMenu" },
+    { LuaRanged_rand_f,              "LuaRanged_rand_f" },
+    { LuaGetPayItemRatio,            "LuaGetPayItemRatio" },
+    { LuaGetPayItemCount,            "LuaGetPayItemCount" },
+    { LuaNpcHandlerNum,              "LuaNpcHandlerNum" },
+    { LuaSpawnObject,                "LuaSpawnObject" },
+    { LuaRangedRand,                 "LuaRangedRand" },
+    { LuaRangedRandMinMax,           "LuaRangedRandMinMax" },
+    { LuaSetEventMultiNpc,           "LuaSetEventMultiNpc" },
+    { LuaNpcMethodCanAchieveEvent,   "LuaNpcMethodCanAchieveEvent" },
+    { LuaCompareGold,                "LuaCompareGold" },
+    { LuaOffGold,                    "LuaOffGold" },
+    { LuaInsertNpc,                  "LuaInsertNpc" },
+    { LuaInsertDropItem,             "LuaInsertDropItem" },
+    { LuaGetPlayerLevel,             "LuaGetPlayerLevel" },
+    { LuaGetCurPage,                 "LuaGetCurPage" },
+    { LuaOtherEventFlag,             "LuaOtherEventFlag" },
+    { LuaNpcSpownCount,              "LuaNpcSpownCount" },
+    { LuaInsertEvent,                "LuaInsertEvent" },
+    { LuaInsertFunctionStringList,   "LuaInsertFunctionStringList" },
+    { LuabChkHiSilkEvent,            "LuabChkHiSilkEvent" },
+    { LuaGetCountEmptyInventory,     "LuaGetCountEmptyInventory" },
+    { LuaGetEventMenuResponse,       "LuaGetEventMenuResponse" },
+    { LuaGetItemSize,                "LuaGetItemSize" },
+    { LuaSetNpcTalkMenu,             "LuaSetNpcTalkMenu" },
+    { LuaDeleteNpc,                  "LuaDeleteNpc" },
+    { LuaSetEventTimer,              "LuaSetEventTimer" },
+    { LuaReturnZero,                 "LuaHisilkroadUpdate" },
+    { LuabChkHiSilkEvent,            "LuaChkCurTimeEventItem" },
+    { LuaReturnZero,                 "LuaChkRevItem" },
+    { LuaDisPlayEnableTalkMenuItem,  "LuaDisPlayEnableTalkMenuItem" },
+    { LuabChkHiSilkEvent,            "LuabEnableTalkMenu" },
+    { LuaGiveEventPoint_EXP_Gold,    "LuaGiveEventPoint_EXP_Gold" },
+    { LuaEventInQuireSameItem,       "LuaEventInQuireSameItem" },
+    { LuaShowEventRewardWindow,      "LuaShowEventRewardWindow" },
+    { LuabSetPayEvent,               "LuabSetPayEvent" },
+    { LuaEngageBuffSkill,            "LuaEngageBuffSkill" },
+    { LuaIsActiveBuff,               "LuaIsActiveBuff" },
+    { LuaRanged_rand_n,              "LuaRanged_rand_n" },
+    { LuaShowMenuCommon,             "LuaShowMenuCommon" },
+    { LuaGetPlayerGender,            "LuaGetPlayerGender" },
+};
+
+}   // namespace
+
+// sub_933210
+bool EventScript_RegisterFunctions()
+{
+    bool bResult = false;
+    for (size_t i = 0; i < _countof(s_aEventScriptFunction); ++i)
+    {
+        bResult = g_EventScriptState.Register(s_aEventScriptFunction[i].fn,
+                                              s_aEventScriptFunction[i].pszName);
+    }
+    return bResult;
 }

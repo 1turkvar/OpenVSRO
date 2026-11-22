@@ -34,9 +34,21 @@ inline BYTE& Data_InUse(void* pData)
     return *((BYTE*)pData + 4);
 }
 
-// Skill::sSkillMastery (vftable 0xAFE160; slot 0 0x599E80, chunk 86): a mastery of the skill
-// block. Only its release is used here.
-struct sSkillMastery;
+// Skill::sSkillMastery (vftable 0xAFE160; slot 0 0x599E80, chunk 86; 0x14 bytes): a mastery of
+// the skill block (the entries of CGCharSkillBlock::m_mapMastery; layout from sub_59A680).
+struct sSkillMastery
+{
+    sSkillMastery();                            // Provided by chunk 24 (the pool's array ctor)
+    virtual void Release();                     // 0 Provided by chunk 86
+
+    BYTE            byInUse;        // +04
+    BYTE            ab05[3];        // +05
+    void*           pRecord;        // +08 the CInstanceSkillMastery record
+    BYTE            byState;        // +0C 3: not usable
+    BYTE            ab0D[3];        // +0D
+    const void*     pRef;           // +10 the _RefSkillMastery row (RefSkillMasteryRow)
+};
+C_ASSERT(sizeof(sSkillMastery) == 0x14);
 
 // Skill::sSkill (vftable 0xAFE158; slot 0 0x599EE0, chunk 86; 0x14 bytes): a learned skill.
 struct sSkill
@@ -432,6 +444,9 @@ extern CChunkAllocatorST<SKILL_PARAM_STATUS>          g_SkillParamStatusPool;   
 // ---------------------------------------------------------------------------------------------
 // New / Delete (eax: the block; the Delete helpers leave the eax of the Free or the block)
 
+// sub_599E50 (the pool's template Alloc, same body as 0x5E3400): a mastery from its pool, the
+// in-use byte set.
+Skill::sSkillMastery* SkillMastery_New();
 // sub_599E60 (pointer in esi): the mastery back to its pool, the pointer NULL.
 void SkillMastery_Delete(Skill::sSkillMastery** ppMastery);
 // sub_599EB0: a learned skill from its pool.

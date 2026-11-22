@@ -8,6 +8,7 @@
 #include "BSLib/BSDebug.h"
 #include "BSNet/Msg.h"
 #include "ServerFramework/ServerDataExtern.h"
+#include "ServerCommon/ByteStream.h"
 #include "ServerCommon/InstanceRecords.h"
 #include "GameServer/AQTrijob.h"
 #include "GameServer/BuyBackList.h"
@@ -34,10 +35,7 @@
 void Msg_ReadString(std::string* pstrOut, CMsg* pMsg);
 // sub_572340 (quest manager in ebx; GObjPC_QuestManager.cpp): 1 refuses leaving the job (0x482E).
 int QuestManager_Sub572340(CGObjPC_QuestManager* pMgr);
-// Provided by GS80: sub_60E1E0 (block in esi) the reward the job holds for the player;
-// sub_60E200 (block in esi) clears it.
-DWORD TrijobBlock_GetReward(PC_TRIJOB_BLOCK* pBlock);
-void TrijobBlock_ClearReward(PC_TRIJOB_BLOCK* pBlock);
+// sub_60E1E0 / sub_60E200: PC_TRIJOB_BLOCK::GetReward / ClearReward (GObjPC.h).
 // Provided by GS80: sub_60E3D0 / sub_60E4D0 (block in eax): BYTE values of the trader's trijob
 // record for the state 0x34D5 (sub_60E4D0 0: no safe trade running).
 BYTE TrijobBlock_Sub60E3D0(void* pBlock);
@@ -414,7 +412,7 @@ void GObjPC_OnTrijobRewardReq(CGObjPC* pPC, CMsg* pMsg)
     }
     if (!byOp)
     {
-        DWORD dwReward = TrijobBlock_GetReward(&pPC->m_Trijob);
+        DWORD dwReward = pPC->m_Trijob.GetReward();
         CMsg* pAck = pPC->AllocMsgForPeer(MSG_TRIJOB_REWARD_ACK);
         BYTE byOk = 1;
         pAck->WriteBytes(&byOk, 1);
@@ -428,14 +426,14 @@ void GObjPC_OnTrijobRewardReq(CGObjPC* pPC, CMsg* pMsg)
         SendRewardError(pPC, TRIJOB_ERR_INTERACTION, byOp);
         return;
     }
-    DWORD dwReward = TrijobBlock_GetReward(&pPC->m_Trijob);
+    DWORD dwReward = pPC->m_Trijob.GetReward();
     if (!dwReward)
     {
         SendRewardError(pPC, TRIJOB_ERR_NO_REWARD, byOp);
         return;
     }
     pPC->OffsetGold((__int64)dwReward, 12, 1, 0);
-    TrijobBlock_ClearReward(&pPC->m_Trijob);
+    pPC->m_Trijob.ClearReward();
     CMsg* pAck = pPC->AllocMsgForPeer(MSG_TRIJOB_REWARD_ACK);
     BYTE byOk = 1;
     pAck->WriteBytes(&byOk, 1);
@@ -763,5 +761,90 @@ void GObjPC_UpdateTraderState(CGObjPC* pPC, int nMode, BYTE byFlag)
     {
         TrijobBlock_SetTraderValue20(&pPC->m_Trijob, 0);
         GObjPC_SendTrijobState(pPC, 0x40);
+    }
+}
+
+// ---------------------------------------------------------------------------------------------
+// PC_TRIJOB_BLOCK
+
+namespace
+{
+
+// The record back to the table that made it; logged when it has none.
+void FreeTrijobRecord(CDBRecord* pRecord, const char* pszText)
+{
+    CDBTable* pTable = pRecord->GetOwner();
+    if (pTable)
+        pTable->FreeRecord(pRecord);
+    else
+        LogPrintf(0x2000000, pszText);
+}
+
+} // namespace
+
+// sub_60D950
+PC_TRIJOB_BLOCK::~PC_TRIJOB_BLOCK()
+{
+    Release();
+}
+
+// sub_60D960
+void PC_TRIJOB_BLOCK::Release()
+{
+    if (m_pTrijob)
+        FreeTrijobRecord(m_pTrijob, "Cant't find OwnerTable to delete(Trijob is not NULL)!");
+    m_pTrijob = NULL;
+    if (m_pSafeTrade)
+        FreeTrijobRecord(m_pSafeTrade, "Cant't find OwnerTable to delete(SafeTrade is not NULL)!");
+    m_pSafeTrade = NULL;
+    m_pOwner = NULL;
+}
+
+// sub_60D9D0
+BOOL PC_TRIJOB_BLOCK::Init(CGObjPC* pOwner, CDBRecord* pTrijob, CDBRecord* pSafeTrade)
+{
+    if (m_pOwner)
+        BSAssertFail();
+    if (m_pTrijob)
+        BSAssertFail();
+    if (m_pSafeTrade)
+        BSAssertFail();
+    m_pOwner = pOwner;
+    m_pTrijob = (CInstanceCharTrijob*)pTrijob;
+    m_pSafeTrade = (CInstanceCharTrijobSafeTrade*)pSafeTrade;
+    return TRUE;
+}
+
+// sub_60E1E0
+int PC_TRIJOB_BLOCK::GetReward()
+{
+    if (!m_pTrijob)
+        BSAssertFail();
+    return m_pTrijob->Reward;
+}
+
+// sub_60E200
+void PC_TRIJOB_BLOCK::ClearReward()
+{
+    if (!m_pTrijob)
+        BSAssertFail();
+    m_pTrijob->SetColumn(&InstanceCharTrijobData::Reward, 0);
+}
+
+// sub_60E370
+void PC_TRIJOB_BLOCK::WriteToStream(CByteStream* pStream, int nMode)
+{
+    if (!m_pTrijob)
+        BSAssertFail();
+    BYTE byLevel = m_pTrijob->Level;
+    pStream->Write<BYTE>(m_pTrijob->JobType);
+    pStream->Write<BYTE>(byLevel);
+    if (nMode == 1)
+    {
+        int nReward = m_pTrijob->Reward;
+        int nContribution = m_pTrijob->Contribution;
+        pStream->Write<int>(m_pTrijob->Exp);
+        pStream->Write<int>(nContribution);
+        pStream->Write<int>(nReward);
     }
 }

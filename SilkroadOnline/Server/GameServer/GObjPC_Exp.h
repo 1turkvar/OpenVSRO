@@ -43,10 +43,13 @@ void GObjPC_OnAutoInvestReq(CGObjPC* pPC, CMsg* pMsg);
 
 // GS59: sub_580900 QuestManager_FindQuestByName (GItemExpendableUse.h).
 // sub_5C3540 is CGuild::OnMemberLevel (Guild.h).
-// GS69: sub_5C62E0 (player in edi, points pushed): the gathered skill points to the guild.
-void Guild_GatherSkillPoints(CGObjPC* pPC, int nPoints);
+// sub_5C62E0 (player in edi, points pushed; Guild.cpp): the gathered skill points go to the
+// shard manager (0x78F7 {8, guild ID, CharID, points}) for a living player in a guild up to
+// level 5. 2 without points or player or above level 5, 0x4C07 for a player not alive, 0x4C0D
+// without a guild, else 1 (the callers ignore it).
+WORD Guild_GatherSkillPoints(CGObjPC* pPC, int nPoints);
 // GS73: sub_5DE6C0 (__stdcall camp, CharID, kind, value): the value of the kind of the camp
 // member (2 / 6 the level, 3 the honor points of sub_4E9AE0, 7 the RefObjID of a new model).
 void __stdcall TrainingCamp_OnMemberChanged(CTrainingCampCommon* pCamp, DWORD dwCharID, int nKind,
                                           DWORD dwValue);
-// GS74: sub_5E3A20 TrainingCampMember_CountDonorBuffs (GObjPCProvidedB.h).
+// sub_5E3A20: TrainingCampMember::CountDonorBuffs (TrainingCampCommon.h).

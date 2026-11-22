@@ -163,11 +163,13 @@ public:
     BOOL SendShardResult74B0(DWORD dwValue);
     // sub_648220 (world / layer in eax, manager in edi; chunk 93): the map has the world / layer.
     BOOL HasWorld(const DWORD* pdwWorldLayer);
-    // sub_646160 (owner in ebx, caster in esi, manager pushed; chunk 43): the two are enemies in
-    // the flag world.
+    // sub_646160 (owner in ebx, caster in esi, manager pushed): the two are enemies in a flag
+    // world match: both at the same world / layer, the match of the caster's world / layer
+    // exists and one of them is a monster, or both are players of different teams. 1, else 0.
     BOOL Sub646160(CGObjChar* pOwner, CGObjChar* pCaster);
-    // sub_645B70 (stream in eax, player in ebx, manager pushed; chunk 43): the flag world data of
-    // the player.
+    // sub_645B70 (stream in eax, player in ebx, manager pushed): the team BYTE of the player in
+    // the match of his world / layer, 0xFF in world 1 or without a match; nothing for no player.
+    // eax: the stream (the caller ignores it).
     void WriteToStream(CByteStream* pStream, CGObjPC* pPC);
     // DB_AddFlagEventParticipant (0x6480E0, player in esi; chunk 95; the caller only fetches the
     // manager): exec _AddFlagEventParticipant of the player.

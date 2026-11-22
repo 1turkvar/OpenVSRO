@@ -12,7 +12,10 @@
 #include "GameServer/GObjChar.h"
 #include "GameServer/GObjPC.h"
 #include "GameServer/GObjPC_TailHelpers.h"      // GameReferenceData_FindB0CByName
+#include "GameServer/EventScriptLua.h"          // EventScript_RegisterFunctions
 #include "GameServer/QuestGameServer.h"
+#include "GameServer/QuestScriptData.h"         // g_pEventScriptData
+#include "GameServer/ScriptState.h"             // g_EventScriptState
 
 Quest::CGameServer* g_pEventGameServer = NULL;  // 0xC8277C
 
@@ -79,6 +82,19 @@ void sEventReward::Clear()
     m_byItemCount = 0;
     m_byType = 0;
     m_mapItem.clear();
+}
+
+// ---------------------------------------------------------------------------------------------
+// CEventScriptHost
+
+// sub_9307A0
+CEventScriptHost::CEventScriptHost()
+{
+    g_EventScriptState.Open();
+    EventScript_RegisterFunctions();
+    // BUG(GS-2030): the data of the previous event is not freed.
+    g_pEventScriptData = NULL;
+    g_pEventScriptData = new CQuestScriptData;
 }
 
 // ---------------------------------------------------------------------------------------------

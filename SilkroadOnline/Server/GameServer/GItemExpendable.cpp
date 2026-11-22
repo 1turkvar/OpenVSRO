@@ -293,7 +293,8 @@ int GObjPC_HasServiceOfKind(CGObjPC* pPC, BYTE byKind)
 {
     if (!GObjPC_GetServiceSet(pPC))
         return 0;
-    return GObjServiceSet_Sub656570(GObjPC_GetServiceSet(pPC), byKind);
+    CTimedJobManager* pMgr = reinterpret_cast<CTimedJobManager*>(GObjPC_GetServiceSet(pPC));
+    return pMgr->HasJobOfCategory(byKind);
 }
 
 BOOL GObjPC_HasServiceKind10(CGObjPC* pPC, int nValue)

@@ -6,6 +6,7 @@
 #include <hash_map>
 #include <list>
 #include <map>
+#include <vector>
 
 #include "BSNet/Msg.h"
 #include "GameServer/GObjChar.h"            // GOBJ_PARTY_SHARE
@@ -21,6 +22,19 @@ class CGObjPC;
 // BYTE* parties in GObjPC_Party.h, GObjPC_Calls.h, GObjPC_Social.h, GObjCOS_Pet.h, ...).
 
 typedef std::list<sPartyMember*> PartyMemberList;
+
+// The party info CGObjPC::GetPartyInfo (slot 76) fills (packed: the vector sits at +0x11).
+#pragma pack(push, 1)
+struct PARTY_INFO
+{
+    DWORD               dwMaxLevel;         // +00
+    DWORD               dwAvgLevel;         // +04
+    DWORD               nMemberCount;       // +08
+    BYTE                byType;             // +0C
+    DWORD               dwMasterJID;        // +0D
+    std::vector<DWORD>  vecMemberID;        // +11
+};
+#pragma pack(pop)
 typedef std::map<DWORD, GOBJ_PARTY_SHARE> PartyShareMap;     // event ID -> share
 
 // The party. Layout from sub_5BAA60 (the constructor inlined in the pool's sub_5C1DD0) and
@@ -54,6 +68,10 @@ public:
     // its kind) holding the player's JID, or the JID is added to the existing share. FALSE for no
     // player or another type, else TRUE (both callers ignore it).
     BOOL AddMemberShares(CGObjPC* pPC);
+    // sub_5BDD70 (party in eax, info pushed; CGObjPC::GetPartyInfo): the levels, the member
+    // count, the type, the master JID, and every member's ID appended to the vector. eax: a
+    // leftover; the caller ignores it.
+    void GetInfo(PARTY_INFO* pInfo);
 
 public:
     BYTE                m_bInUse;           // +04 taken from the pool

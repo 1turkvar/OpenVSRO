@@ -18,6 +18,7 @@
 #include "GameServer/GameNet.h"             // GameMsg_Alloc
 #include "GameServer/GameWorldExtern.h"     // Game_FindPCByName
 #include "GameServer/GObjPC.h"
+#include "GameServer/GObjPC_Exp.h"          // Guild_GatherSkillPoints
 #include "GameServer/GItemExpendable.h"     // GObjPC_RegisterTimedJob
 #include "GameServer/GObjPC_Social.h"       // GObjPC_SetGuild, GObjPC_SendGuildInfo
 #include "GameServer/LogBuilder.h"
@@ -995,4 +996,41 @@ void CGuild::RemoveMember(DWORD dwCharID, BYTE byReason)
     if (pAlliance)
         pAlliance->NotifyGuildInfo(this, 8);
     CountMembers();
+}
+
+// sub_5C3770. The member's user slot holds the player in the game server.
+void CGuild::AttachPC(CGObjPC* pPC)
+{
+    if (!pPC)
+        return;
+    CGuildMember* pMember = FindMember((DWORD)GObj_Cast(pPC)->GetID64());
+    if (!pMember)
+        return;
+    pMember->m_pUser = (CUser*)pPC;
+    GObjPC_SetGuild(this, pPC);
+}
+
+// sub_5C62E0
+WORD Guild_GatherSkillPoints(CGObjPC* pPC, int nPoints)
+{
+    if (!nPoints || !pPC)
+        return 2;
+    if (GObj_Cast(pPC)->GetLifeState() != 1)
+        return 0x4C07;
+    CGuild* pGuild = (CGuild*)pPC->m_pGuildMember;
+    if (!pGuild)
+        return 0x4C0D;
+    if (Guild_GetLevel(pGuild) > 5)
+        return 2;
+    CMsg* pMsg = g_pBSNet->AllocMsg(FALSE);
+    pMsg->SetOpcode(0x78F7);
+    DWORD dwCharID = (DWORD)GObj_Cast(pPC)->GetID64();
+    DWORD dwGuildID = Guild_GetID(pGuild);
+    BYTE byKind = 8;
+    pMsg->WriteBytes(&byKind, 1);
+    pMsg->WriteBytes(&dwGuildID, 4);
+    pMsg->WriteBytes(&dwCharID, 4);
+    pMsg->WriteBytes(&nPoints, 4);
+    MainProcess_SendToShardManager(pMsg);
+    return 1;
 }

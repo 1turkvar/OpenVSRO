@@ -6,7 +6,7 @@
 
 #include "GameServer/GObjPC.h"
 #include "ShardManager/PackedDateTime.h"   // PackedDateTime_GetLocal (game server copy 0x4F9320)
-#include "GameServer/GObjPCProvidedB.h"    // TrainingCampMember_CountDonorBuffs
+#include "GameServer/GObjPCProvidedB.h"
 #include "GameServer/GObjPCRecord.h"       // ITEM_OPTION_BLOCK, Timestamp_GetSpanToNow
 #include "GameServer/GObjPCState.h"        // the GS34 state setters, GObjPC_SendStatUpdate
 #include "GameServer/GObjPC_StorageMsg.h"   // Msg_WriteStorageUpdate
@@ -109,13 +109,10 @@ void Party_SetAddCountByPublicQuest(void* pParty, DWORD dwEventID, BYTE byNext,
 BOOL Party_FillShare(void* pParty, GOBJ_PARTY_SHARE* pShare, DWORD dwEventID);
 // sub_5BC730 (player in eax; party, flags pushed; CGObjPC::vf323): the notice of a member.
 void Party_OnMemberNotify(CGObjPC* pPC, void* pParty, DWORD dwFlags);
-// GS68: sub_5BDD70 (party in eax, argument pushed; CGObjPC::vf76).
-void Party_GetInfo(void* pParty, DWORD dwArg1);
+// sub_5BDD70: CParty::GetInfo (Party.h).
 
 // ---------------------------------------------------------------------------------------------
-// Provided by GS72: sub_5DCE80 (player in eax, camp pushed; CGObjPC::vf323): the notice of a
-// training camp member.
-void TrainingCamp_OnMemberNotify(CGObjPC* pPC, CTrainingCampCommon* pCamp);
+// sub_5DCE80: CTrainingCamp::OnMemberMoved (TrainingCamp.h).
 // sub_5DE6C0 (DB_Update_CHAR: kind 7, the RefObjID of the new model): TrainingCamp_OnMemberChanged
 // (GObjPC_Exp.h).
 
@@ -147,14 +144,11 @@ struct RefTeleportRow;
 // asserted by the caller): the event of the world (CGObjPC::vf309, 0x10301).
 class CGameEventArg;
 void GameWorld_RaiseEvent(DWORD dwWorld, CGameEventArg* pArg, const DWORD* pdwEvent);
-// GS91: the timed job of a service entry (+0x14): sub_653F70 / sub_653F90 (job in eax) the uses
-// left / at the start, slot 7 (+0x1C), sub_653F20 (job in eax) one use; sub_653510 (entry in
-// esi) the bonus time runs; slot 32 (+0x80) of a service item (sub_653540).
-BYTE TimedJob_GetRemainCount(void* pJob);
-BYTE TimedJob_GetMaxCount(void* pJob);
+// The work of a service entry (+0x14): sub_653F70 / sub_653F90 / sub_653F20 are
+// CCompositeItemWork::GetRemainCount / GetMaxCount / UseOnce (CompositeItemWork.h), sub_653510
+// CTJ_PremiumKeeper::IsBonusTime (TimedJob.h); slot 7 (+0x1C) of the work and slot 32 (+0x80)
+// of a service item (sub_653540) are still placeholders.
 WORD TimedJob_Slot7(void* pJob, int nZero);
-void TimedJob_UseOnce(void* pJob);
-BOOL ServiceEntry_IsBonusTime(GOBJ_SERVICE_ENTRY* pEntry);
 class CGServiceItem;
 int GServiceItem_Slot32(CGServiceItem* pItem);
 // sub_59E650 / sub_59E770: CGCharSkillBlock::GetWeaponSkillID / GetSkillMasteryLevel
@@ -168,7 +162,7 @@ void CmdSource_Slot16(CCmdSource* pSource);
 // sub_518C20 (__thiscall player, request pushed; CGObjPC::vf358; GObjPC_Requests.cpp): the
 // 0x7158 request of the client configuration (ClientConfig.h).
 void GObjPC_OnClientConfigRequest(CGObjPC* pPC, CMsg* pMsg);
-// GS74: sub_5E3A20 TrainingCampMember_CountDonorBuffs (GObjPCProvidedB.h).
+// sub_5E3A20: TrainingCampMember::CountDonorBuffs (TrainingCampCommon.h).
 
 // ---------------------------------------------------------------------------------------------
 // Defined in GObjPC_*.cpp for the other parts (the callers are named in the comments).

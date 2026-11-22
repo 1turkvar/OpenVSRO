@@ -1,6 +1,7 @@
 // The stream and message slots of CGObjPC (291 .. 294, 310): the spawn / character data of a
 // player, the map +0x2030 and the buy-back list of the move state, the vital info.
 
+#include "GameServer/BattleArena.h"          // CBattleArenaManager::AreEnemies / WriteToStream
 #include "GameServer/GObjPC_Stream.h"
 
 #include <string>
@@ -48,7 +49,7 @@ void CGObjPC::WriteToStream(CByteStream* pStream, int nMode)
     GStorage_WriteToStream(&m_AvatarInventory, pStream, nMode);
     if (nMode == 1)
     {
-        SkillBlock_WriteToStream(pStream, &m_SkillBlock);
+        m_SkillBlock.WriteSkillListToStream(pStream);
         QuestManager_WriteToStream(pStream, &m_QuestManager);
         SpotManager_WriteToStream(pStream, &m_SpotManager);
         PCBlock22C0_WriteToStream(pStream, &m_Block22C0, nMode);
@@ -85,7 +86,7 @@ void CGObjPC::WriteStateToStream(CByteStream* pStream, int nMode)
         pStream->WriteString(GetCharName());
         pStream->WriteString(GetNickName());
     }
-    TrijobBlock_WriteToStream(&m_Trijob, pStream, nMode);
+    m_Trijob.WriteToStream(pStream, nMode);
 
     BYTE byRide = m_pLifeState[0x0E];
     DWORD dwRideID = m_COSManager.GetRideID();
@@ -125,7 +126,7 @@ void CGObjPC::WriteStateToStream(CByteStream* pStream, int nMode)
                 CGuildMember* pMember = pGuild->FindMember((DWORD)GetID64());
                 if (!pMember)
                     BSAssertFail();
-                const char* pszNickname = GuildMember_GetNickname(pMember);
+                const char* pszNickname = pMember->GetNickname();
                 strNickname.assign(pszNickname, strlen(pszNickname));
                 dwGuildCrest = ((CGuildCommon*)m_pGuildMember)->m_pRecord->CurCrestRev;
                 dwAllianceID = Guild_GetAllianceID((CGuild*)m_pGuildMember);
@@ -167,7 +168,7 @@ void CGObjPC::WriteStateToStream(CByteStream* pStream, int nMode)
 
     if (!g_pBattleArenaManager)
         BSAssertFail();
-    if (!BattleArenaManager_WriteToStream(this, g_pBattleArenaManager, pStream))
+    if (!g_pBattleArenaManager->WriteToStream(this, pStream))
     {
         if (!g_pFlagWorldManager)
             BSAssertFail();

@@ -193,7 +193,7 @@ DWORD GObjPC_Sub49A1B0(const BYTE* pBlock);
 int GObjServiceSet_Sub655BE0(GOBJ_SERVICE_SET* pSet, int nArg1, int nArg2, int nArg3, int nArg4,
                              int nArg5, int nArg6, int nArg7, int nArg8, __int64 nID64,
                              int nArg11);
-int GObjServiceSet_Sub656570(GOBJ_SERVICE_SET* pSet, BYTE byKind);
+// sub_656570: CTimedJobManager::HasJobOfCategory (TimedJob.h).
 
 // ---------------------------------------------------------------------------------------------
 // Defined by the CGObjPC part (GS34 .. GS36: 0x4E0AB0 .. 0x4EF450) and GS24 / GS25.

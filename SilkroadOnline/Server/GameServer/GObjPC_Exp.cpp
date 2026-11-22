@@ -23,7 +23,7 @@
 #include "GameServer/GObjNPC.h"
 #include "GameServer/GObjPC.h"
 #include "GameServer/GObjPC_Calls.h"        // QuestMgr_PrepareQuestData
-#include "GameServer/GObjPCProvidedB.h"      // TrainingCampMember_CountDonorBuffs
+#include "GameServer/GObjPCProvidedB.h"
 #include "GameServer/GObjPCState.h"
 #include "GameServer/GParamKeeper.h"
 #include "GameServer/GStorageOP.h"
@@ -529,7 +529,7 @@ int CGObjPC::GainKillExp(CGObjChar* pTarget, DWORD dwDamage, float fRate, int nF
                 GObjPC_OnGainExpInCamp(this, (int*)&dwCampPercent, (int*)&dwCampDone,
                                        (int*)&dwBonus, &dwCampValue,
                                        pMember->m_pRecord->MemberClass);
-                if (TrainingCampMember_CountDonorBuffs(pMember) > 0)
+                if (pMember->CountDonorBuffs() > 0)
                 {
                     double dRate = (double)dwBonus / 100.0;
                     __int64 nCampExp = (__int64)((double)nExp * dRate);

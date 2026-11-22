@@ -8,6 +8,7 @@
 #include "ServerFramework/MassiveMsg.h"     // g_pBSNet
 #include "ServerCommon/GuildCommon.h"
 #include "ServerCommon/InstanceRecords.h"
+#include "GameServer/BattleArena.h"          // CBattleArenaManager::AreEnemies / WriteToStream
 #include "GameServer/AQCharData.h"              // GObjPC_GetGuildID
 #include "GameServer/AQSiege.h"                 // CSiegeFortressMgr::FindFortress
 #include "GameServer/FlagWorld.h"
@@ -652,7 +653,7 @@ int CGObjPC::vf410(DWORD dwArg1)
         return 0;
     if (pTarget->IsMonster())
         return 1;
-    return BattleArenaManager_Sub669C80(pTarget, this, GetSingleton_CBattleArenaManager()) != 0;
+    return GetSingleton_CBattleArenaManager()->AreEnemies(pTarget, this) != 0;
 }
 
 // CGObjPC::vf411 (0x528E90): in an arena world (sub_667700), not enemies in the arena (0x3006),
@@ -667,7 +668,7 @@ int CGObjPC::vf411(DWORD dwArg1, DWORD dwArg2)
     GOBJ_POSITION pos;
     if (!BattleArenaManager_Sub667700(pMgr, (const DWORD*)pTarget->GetWorldID(&pos)))
         return Refuse(pwError, 0x3006);
-    if (BattleArenaManager_Sub669C80(pTarget, this, GetSingleton_CBattleArenaManager()))
+    if (GetSingleton_CBattleArenaManager()->AreEnemies(pTarget, this))
         return Refuse(pwError, 0x3006);
     return vf401(dwArg1, dwArg2);
 }

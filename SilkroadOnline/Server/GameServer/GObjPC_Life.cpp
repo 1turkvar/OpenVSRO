@@ -153,7 +153,7 @@ void CGObjPC::Release()
     }
     m_ChatLimiter.dwBlockedUntil = 0;
 
-    TrijobBlock_Release(&m_Trijob);
+    m_Trijob.Release();
     m_GuildChest.Clear();
     m_nGuildChestGold = 0;
     GObjPC_ClearTalkMenu(this);
@@ -225,8 +225,7 @@ BOOL CGObjPC::Initialize(DWORD dwWorldLayer, DWORD dwGameID, CInstanceObj* pReco
         PCRecord(m_pRecord)->SetColumn(&InstancePCData::ExpOffset, 0);      // group 2
     }
 
-    if (!SkillBlock_LoadPCSkills(&pData->m_listSkill, &m_SkillBlock, this,
-                                 &pData->m_listSkillMastery))
+    if (!m_SkillBlock.LoadPCSkills(&pData->m_listSkill, this, &pData->m_listSkillMastery))
         return FALSE;
     ReadMoveState(pMsg);
     // CGObjPC::SetField_0x10 (0x5797D0): the spot manager's owner (+0x10).
@@ -242,7 +241,7 @@ BOOL CGObjPC::Initialize(DWORD dwWorldLayer, DWORD dwGameID, CInstanceObj* pReco
     if (!QuestManager_Init(&m_QuestManager, this, &pData->m_listQuest) ||
         !m_TimedJobMgr.Init(this, &pData->m_listTimedJob) ||
         !m_StaticAvatar.Take(&pData->m_listStaticAvatar, (DWORD)this) ||
-        !TrijobBlock_Init(&m_Trijob, this, pData->m_pTrijob, pData->m_pSafeTrade))
+        !m_Trijob.Init(this, pData->m_pTrijob, pData->m_pSafeTrade))
     {
         return FALSE;
     }
@@ -334,7 +333,8 @@ void GObjPC_InitStates(CGObjPC* pPC)
         GObjPC_SetPKState(pPC, pPC->m_map2030.size() != 0 ? 1 : 0);
         if (PCRecord(pPC->m_pRecord)->TotalPK > 0)
         {
-            if (!pPC->vf374() || !GObjServiceSet_Sub656570((GOBJ_SERVICE_SET*)pPC->vf374(), 2))
+            if (!pPC->vf374()
+                || !reinterpret_cast<CTimedJobManager*>(pPC->vf374())->HasJobOfCategory(2))
             {
                 LogPrintf(0x2000001, "kek! Penalty ( record empty ) -_-; [ID: %s]",
                           pPC->GetCharName());

@@ -66,12 +66,28 @@ C_ASSERT(FIELD_OFFSET(sEventReward, m_byType) == 0x13);
 C_ASSERT(FIELD_OFFSET(sEventReward, m_mapItem) == 0x14);
 C_ASSERT(sizeof(sEventReward) == 0x20);
 
+// The 4-byte member +0x30 of an event (twin of the quest manager's CQuestScriptHost). Its
+// constructor only touches globals; the original never writes the member itself.
+struct CEventScriptHost
+{
+    // sub_9307A0 (object pushed, ret 4; eax = the object): the event script state opened, the
+    // script functions registered (sub_933210), then the event script data 0xC82780 set to 0 and
+    // made again (operator new 0x3804, CQuestScriptData ctor; NULL when new fails).
+    // BUG(GS-2030): every event constructor makes a new data object; the previous one leaks.
+    CEventScriptHost();
+
+    DWORD   m_dw00;
+};
+
+C_ASSERT(sizeof(CEventScriptHost) == 4);
+
 class CNormalEvent : public CQuestBase
 {
 public:
     // CNormalEvent::ctor (0x92DDD0, chunk 98).
     explicit CNormalEvent(const char* pszCodeName);
-    // CNormalEvent::dtor (0x92DF00, chunk 98); slot 20 is the scalar deleting destructor
+    // CNormalEvent::dtor (0x92DF00, chunk 98; its body starts with g_EventScriptState.Close(),
+    // 0x976640); slot 20 is the scalar deleting destructor
     // (CNormalEvent::vf20 0x92DEE0).
     virtual ~CNormalEvent();                                                // 20
 
@@ -192,7 +208,8 @@ public:
     // sub_92FD10 (event in ecx, source in edx, player pushed): GiveReward == 1.
     BOOL GiveRewardOk(IGObj* pSource, IGObj* pObj);
 
-    BYTE            m_ab030[0x198];         // +030
+    CEventScriptHost m_ScriptHost;          // +030
+    BYTE            m_ab034[0x194];         // +034
     const char*     m_pszFunction;          // +1C8 the script function of event 11
     BYTE            m_ab1CC[0x20];          // +1CC
     int             m_nNpcMode;             // +1EC

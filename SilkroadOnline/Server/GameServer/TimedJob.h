@@ -91,6 +91,9 @@ public:
     // request on the ticket. 1 when it was accepted (m_dw20 = 1), else 0 after an answer
     // 0x3206 or a disconnect.
     int OnServiceEntryReq(BYTE byValue);
+    // sub_653510 (job in esi; CGObjPC::IsUsingBunusTimeOfGoldTimeItem): slot 15 and the
+    // record's Data2 are both set.
+    BOOL IsBonusTime();
 
 public:
     float   m_f14;          // +14
@@ -225,6 +228,9 @@ public:
     // found, posted with slot 9. TRUE when posted (then the insert job's slot 10); FALSE when a
     // step fails (the jobs go back to their pools).
     BOOL AddGuildLeaveJob(DWORD dwCharID);
+    // sub_656570 (manager in eax, category in bl; CGObjPC::vf175 / vf176, GObjPC_HasServiceOfKind,
+    // GObjPC_InitStates): 1 when a job's record has the category, else 0.
+    int HasJobOfCategory(BYTE byCategory);
 
 public:
     CGObjChar*              m_pOwner;                                   // +04
@@ -241,7 +247,8 @@ class CTimedJobManagerForPC : public CTimedJobManager
 public:
     // 0x6566D0 (__stdcall)
     CTimedJobManagerForPC();
-    // sub_656750 (scalar deleting 0x656730)
+    // sub_656750 (scalar deleting 0x656730): the vftable, then the base destructor (the body is
+    // empty). eax: the base destructor's.
     virtual ~CTimedJobManagerForPC();
 
     // Slots 2 .. 9 (0x6567A0 .. 0x656940): chunk 83.

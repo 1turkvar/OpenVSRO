@@ -11,6 +11,7 @@
 
 class CGObj;
 class CGObjChar;
+class CByteStream;
 class CMsg;
 
 // BattleArena.h: the battle arena of the game server: CBattleArenaInfo (one arena, vftable
@@ -292,6 +293,13 @@ public:
     // sub_6675C0 (manager in edi, world / layer DWORD pushed; GObjPC_CheckPartyInvitee, the
     // game world ...): the arena of the world, NULL without one.
     CBattleArenaInfo* FindArena(DWORD dwWorld);
+    // sub_669C80 (owner in eax, caster in ecx, manager pushed; the attack / buff checks): the two
+    // are enemies in an arena: both at the same world / layer with an arena, one of them a
+    // monster (not both), or the JIDs (a COS takes its owner's) in different teams. 1, else 0.
+    BOOL AreEnemies(CGObjChar* pOwner, CGObjChar* pCaster);
+    // sub_669F00 (player in eax; manager, stream pushed; CGObjPC::WriteStateToStream): the team
+    // BYTE of the player in the arena of his world / layer. 0 without player or arena, else 1.
+    BOOL WriteToStream(CGObjPC* pPC, CByteStream* pStream);
     // sub_6676A0 (row in al, manager in ecx, column pushed; the OnDead handlers, sub_669980):
     // the BYTE of the table +0x18 (3 columns a row), zero-extended.
     DWORD GetTableValue(BYTE byRow, BYTE byColumn);
@@ -381,3 +389,7 @@ void BattleArena_SendNotify2(CGObj* pPC, BYTE byValue1, BYTE byValue2);
 // 0xF2, no coins logged), the reward through slot 92, the log 239 / 5 "<result> <coins>".
 void BattleArena_GiveReward(CGObj* pPC, CBattleArenaInfo* pArena, BYTE byResult, CMsg* pMsg);
 
+// sub_669F70 (world ID pushed, read as its low WORD; the arena infos' slots 1 / 4,
+// CGameWorld_BattleArena::vf13, sub_662D00): the game world manager has the world in its map
+// +0x48 (CGameWorldMgr::HasWorld48), 1 / 0.
+BOOL BattleArena_HasGameWorld(DWORD dwWorldID);

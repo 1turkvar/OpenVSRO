@@ -64,6 +64,26 @@ public:
     // CTrainingCamp::BroadcastToLocalMember (0x5DE1E0): the packet to every online member
     // except the CharID (0: nobody), then the packet is freed. Provided by chunk 80.
     BOOL BroadcastToLocalMember(CMsg* pMsg, DWORD dwExceptCharID);
+    // sub_5DCDE0 (camp in eax, player in esi; CGObjPC::vf391): the member of the player's CharID
+    // gets the player (+0x38) and the player the camp (+0x1CCC); the member keeps the player's
+    // world / layer (+08), region and truncated position (+0C .. +12). Nothing for no player or
+    // no member. eax: the truncated z (the caller ignores it).
+    void AttachPC(CGObjPC* pPC);
+    // sub_5DCE80 (player in eax, camp pushed; CGObjPC::NotifyRelations, sub_5DFE10, sub_5E0A30):
+    // the member of the player's CharID keeps the player's world / layer, region and truncated
+    // position, the camp members get it (BroadcastMemberPosition) and the shard manager gets
+    // 0x7C81 {13, camp ID, CharID, world / layer, region, x, y, z}. al: the send's result, else
+    // the leftover of the lookups (0 without player or member).
+    BYTE OnMemberMoved(CGObjPC* pPC);
+    // sub_5DE340 (__stdcall camp, member; sub_5DCE80, sub_5DD4A0): 0x3C80 {13, CharID, the
+    // online player's name (his character name in job state 4, else his nick name; "" when
+    // offline), world / layer, region, x, y, z} to the online members except the member itself.
+    // Asserts for no member.
+    void BroadcastMemberPosition(TrainingCampMember* pMember);
+    // sub_5DE820 (camp in ecx, CharID in edi; CGObjPC::vf391): the buff records of a member that
+    // is not a mentor are loaded again (asserted) and taken by the member (LoadBuffs). 1, or 0
+    // for an unknown CharID.
+    int ReloadMemberBuffs(DWORD dwCharID);
 
     // sub_5DD9B0 (camp in eax, player pushed; sub_5DD8B0): the honor buff skills of the camp's
     // rank, from the last (empty) entry of g_astrTrainingCampHonorBuffSkill down to the rank's

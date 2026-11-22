@@ -215,3 +215,15 @@ void CPartyManager::OnMatchingIDChanged(CMsg* pMsg)
     if (pPC && dwMatchingID)
         pPC->m_dwPartyMatchingID = dwMatchingID;
 }
+
+// sub_5BDD70
+void CParty::GetInfo(PARTY_INFO* pInfo)
+{
+    pInfo->dwAvgLevel = m_dwAvgLevel;
+    pInfo->dwMaxLevel = m_dwMaxLevel;
+    pInfo->nMemberCount = (DWORD)m_listMember.size();
+    pInfo->byType = m_byType;
+    pInfo->dwMasterJID = m_dwMasterJID;
+    for (PartyMemberList::iterator it = m_listMember.begin(); it != m_listMember.end(); ++it)
+        pInfo->vecMemberID.push_back((*it)->m_Info.m_dwID);
+}

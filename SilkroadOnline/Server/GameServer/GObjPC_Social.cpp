@@ -10,6 +10,7 @@
 #include "ServerCommon/InstanceRecords.h"
 #include "ServerCommon/TrainingCampCommon.h"
 #include "ShardManager/PackedDateTime.h"
+#include "GameServer/BattleArena.h"          // CBattleArenaManager::AreEnemies / WriteToStream
 #include "GameServer/AQCharData.h"
 #include "GameServer/FlagWorld.h"
 #include "GameServer/FleaMarket.h"
@@ -339,7 +340,7 @@ void GObjPC_SendGuildInfo(CGObjPC* pPC)
     CGuildMember* pMember = PCGuild(pPC)->FindMember((DWORD)pPC->GetID64());
     if (!pMember)
         BSAssertFail();
-    const char* pszNickname = GuildMember_GetNickname(pMember);
+    const char* pszNickname = pMember->GetNickname();
     strNickname.assign(pszNickname, strlen(pszNickname));
     if (dwAllianceID)
     {
@@ -512,7 +513,7 @@ DWORD GObjPC_GetAbnormalPvPValue(CGObjChar* pCaster, CGObjChar* pOwner)
         {
             if (!g_pBattleArenaManager)
                 BSAssertFail();
-            if (BattleArenaManager_Sub669C80(pOwner, pCaster, g_pBattleArenaManager))
+            if (g_pBattleArenaManager->AreEnemies(pOwner, pCaster))
                 return 2;
         }
     }

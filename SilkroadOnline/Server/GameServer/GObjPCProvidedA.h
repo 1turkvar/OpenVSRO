@@ -38,15 +38,9 @@ void QuestManager_Clear(CGObjPC_QuestManager* pMgr);
 int SpotManager_Clear(CGObjPC_SpotManager* pMgr);
 // sub_655F10 / sub_655AC0: CTimedJobManager::Init / Clear (TimedJob.h).
 // sub_656500: CTimedJobManagerForPC::OnPKStateChanged (TimedJob.h).
-// sub_59A680 (skill list in eax; block, player, mastery list pushed; CGObjPC::vf212): the
-// learned skills and masteries of the player. FALSE on failure.
-BOOL SkillBlock_LoadPCSkills(void* pSkillList, void* pBlock, CGObjPC* pOwner,
-                             void* pMasteryList);
+// sub_59A680: CGCharSkillBlock::LoadPCSkills (GCharSkillBlock.h).
 // sub_59E870 is CGCharSkillBlock::GetMaxMasteryLevel (GCharSkillBlock.h).
-// sub_60D9D0 (block in esi; player, trijob record, safe trade record pushed; CGObjPC::vf212) /
-// sub_60D960 (block in esi; CGObjPC::vf214, the dtor): the trijob records taken / given back.
-BOOL TrijobBlock_Init(PC_TRIJOB_BLOCK* pBlock, CGObjPC* pOwner, void* pTrijob, void* pSafeTrade);
-void TrijobBlock_Release(PC_TRIJOB_BLOCK* pBlock);
+// sub_60D9D0 / sub_60D960: PC_TRIJOB_BLOCK::Init / Release (GObjPC.h).
 // sub_64B340 (CGObjPC::vf214): PC_BLOCK_1F40::Clear (CoolTime.h).
 // sub_69E1F0 (block in ecx, player in eax, list pushed; CGObjPC::vf212): the collection book
 // of the player (PCData +0xE4). FALSE on failure. sub_69E210 (block in eax; CGObjPC::vf214):

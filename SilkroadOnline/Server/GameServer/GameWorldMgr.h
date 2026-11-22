@@ -128,18 +128,23 @@ public:
     // sub_5F87E0 (world / instance pushed; chunk 44): the open state of an instance world (the
     // Seth temple teleport, sub_52B040).
     BYTE Sub5F87E0(DWORD dwWorldKey);
-    // sub_5F88C0 (world / layer, player pushed; chunk 43; CGObjPC::vf391): the player entered a
-    // siege world.
+    // sub_5F88C0 (world / layer, player pushed; CGObjPC::vf391): slot 38 of the game world of
+    // the low WORD with the player (asserted to exist). eax: the slot's leftover.
     void Sub5F88C0(DWORD dwWorldLayer, CGObjPC* pPC);
-    // sub_5F88F0 (world pushed as a DWORD, only its low WORD goes to FindWorld; chunk 43): slot
+    // sub_5F88F0 (world pushed as a DWORD, only its low WORD goes to FindWorld): slot
     // 31 (+0x7C) of the game world, asserted 0 without one. 1 for a siege world (the weapon
     // ranges of sub_4AE590, the login position checks).
     BOOL IsSiegeWorld(DWORD dwWorld);
-    // sub_5F8920 (chunk 43): 0 unless IsSiegeWorld is 1; slot 32 (+0x80) of the game world, the
+    // sub_5F8920 (manager in esi): 0 unless IsSiegeWorld is 1; slot 32 (+0x80) of the game world, the
     // fortress ID of the world (CGItemExpendable::vf330).
     DWORD OnLoginInSiegeWorld(WORD wGameWorldID);
-    // sub_5F89E0 (manager in esi, the world pushed; chunk 43): a siege world allows the attack of
-    // the fortress gate (CGObjPC slot 395, 0x3046 when not).
+    // sub_5F8960 / sub_5F89A0 (manager in esi, the world pushed; sub_61D3D0, sub_61D540): 0
+    // unless the world is a siege world (IsSiegeWorld 1); slot 41 (+0xA4) / 42 (+0xA8) of the
+    // game world (asserted to exist; 0 without it).
+    DWORD GetSiegeWorldSlot41(DWORD dwWorld);
+    DWORD GetSiegeWorldSlot42(DWORD dwWorld);
+    // sub_5F89E0 (manager in esi, the world pushed): a siege world allows the attack of the
+    // fortress gate (CGObjPC slot 395, 0x3046 when not): slot 44 (+0xB0) the same way.
     BOOL Sub5F89E0(DWORD dwWorld);
     // sub_5F8A20 (manager in esi, world key pushed; sub_61D540): 0 unless the world of the key
     // is a siege world (IsSiegeWorld 1); its slot 45 (asserted to exist; 0 without it).

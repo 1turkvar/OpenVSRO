@@ -180,10 +180,8 @@ void GItemEquip_ApplyMagicOptParam(DWORD dwCode, int nValue, CGItemEquip* pItem,
 
 // sub_6BEDB0 / sub_6BED10 are CReferenceData::FindItemOptLevelRows134 / ...128
 // (ServerCommon/ReferenceData.h).
-// sub_59EA40 (ID in edi) / sub_59EAC0 (block in eax): a magic option on / off the parameter block
-// of a character (+0xA30).
-void ParamBlock_AttachMagicOpt(BYTE* pBlockA30, WORD wID);
-void ParamBlock_DetachMagicOpt(BYTE* pBlockA30, WORD wID);
+// sub_59EA40 / sub_59EAC0: CGCharSkillBlock::AddGrantedSkill / RemoveSkill (GCharSkillBlock.h)
+// on the skill block of the item's owner (+0xA30).
 // ParamKeeper_SetEntry (sub_4B3510) / ParamKeeper_GetBaseModifier (sub_4B3830): GParamKeeper.h.
 // sub_59DE70 (index in eax, value in edx, source in ecx): the (source, value) pair into the list
 // nIndex (24 bytes each, from +0x20) of the parameter block of a character (+0xA30).

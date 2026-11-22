@@ -10,6 +10,7 @@
 #include <strsafe.h>
 #include "GameServer/GameConfig.h"          // ShardInfo_IsBattleArenaEnabled
 #include "ServerFramework/ServerDataExtern.h"   // LogPrintf
+#include "ServerCommon/ByteStream.h"
 #include "GameServer/GameWorld.h"
 #include "GameServer/GObjExtern.h"          // GameReferenceData_GetLevelData
 #include "GameServer/LogBuilder.h"          // GetSingleton_CLogBuilder
@@ -17,6 +18,7 @@
 #include "GameServer/MapFind.h"             // MapFindValue
 #include "GameServer/GItemEquip.h"          // GObjPC_IsInFreeBattleTeam
 #include "GameServer/GObj.h"
+#include "GameServer/GObjCOS.h"            // CGObjCOS::m_pOwner
 #include "GameServer/GObjChar.h"           // GObjPC_GetRide
 #include "GameServer/GObjPC.h"             // m_COSManager
 #include "GameServer/GObjPC_Social.h"       // GObjPC_GetGuildByte44
@@ -746,4 +748,67 @@ void CBattleArenaManager::SetArenaLevel(CMsg* pMsg)
         pArena->SetTeamAndInitialize(byLevel);
     else
         BSAssertFail();
+}
+
+// ---------------------------------------------------------------------------------------------
+// Chunk 43
+
+namespace
+{
+
+// The JID AreEnemies uses: a player's own, a COS's owner's (0 without owner), else 0.
+DWORD ArenaJID(CGObjChar* pChar)
+{
+    if (GObj_Cast(pChar)->IsPC())
+        return GObj_Cast(pChar)->GetJID();
+    if (GObj_Cast(pChar)->IsCOS())
+    {
+        CGObjChar* pOwner = static_cast<CGObjCOS*>(pChar)->m_pOwner;
+        if (pOwner)
+            return GObj_Cast(pOwner)->GetJID();
+    }
+    return 0;
+}
+
+} // namespace
+
+// sub_669C80
+BOOL CBattleArenaManager::AreEnemies(CGObjChar* pOwner, CGObjChar* pCaster)
+{
+    GOBJ_POSITION posCaster;
+    GOBJ_POSITION posOwner;
+    if (*(DWORD*)GObj_Cast(pCaster)->GetWorldID(&posCaster)
+        != *(DWORD*)GObj_Cast(pOwner)->GetWorldID(&posOwner))
+        return 0;
+    CBattleArenaInfo* pArena = FindArena(*(DWORD*)GObj_Cast(pCaster)->GetWorldID(&posCaster));
+    if (!pArena || (GObj_Cast(pCaster)->IsMonster() && GObj_Cast(pOwner)->IsMonster()))
+        return 0;
+    if (GObj_Cast(pCaster)->IsMonster() || GObj_Cast(pOwner)->IsMonster())
+        return 1;
+    DWORD dwCasterJID = ArenaJID(pCaster);
+    DWORD dwOwnerJID = ArenaJID(pOwner);
+    if (!dwCasterJID || !dwOwnerJID)
+        return 0;
+    BYTE byOwnerTeam = pArena->GetTeam(dwOwnerJID);
+    return pArena->GetTeam(dwCasterJID) != byOwnerTeam;
+}
+
+// sub_669F00
+BOOL CBattleArenaManager::WriteToStream(CGObjPC* pPC, CByteStream* pStream)
+{
+    if (!pPC)
+        return 0;
+    GOBJ_POSITION pos;
+    GObj_Cast(pPC)->GetWorldID(&pos);
+    CBattleArenaInfo* pArena = FindArena(*(DWORD*)&pos);
+    if (!pArena)
+        return 0;
+    pStream->Write<BYTE>(pArena->GetTeam(GObj_Cast(pPC)->GetJID()));
+    return 1;
+}
+
+// sub_669F70
+BOOL BattleArena_HasGameWorld(DWORD dwWorldID)
+{
+    return GetSingleton_CGameWorldMgr()->HasWorld48((WORD)dwWorldID) != 0;
 }

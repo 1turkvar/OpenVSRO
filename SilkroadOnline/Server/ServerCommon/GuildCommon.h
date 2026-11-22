@@ -87,6 +87,13 @@ public:
             return NULL;
         return m_pRecord->CharName.c_str();
     }
+    // sub_5D0070 (game server; member in eax): the nickname of the record, NULL without one.
+    const char* GetNickname() const
+    {
+        if (!m_pRecord)
+            return NULL;
+        return m_pRecord->Nickname.c_str();
+    }
     // GuildMember_SetNickname (0x43fca0): record only, asserts without a record.
     void SetNickname(const std::string& strNickname);
     // sub_5D0090 (game server, GameServer\Guild.cpp; __thiscall member, name pushed): the
@@ -351,6 +358,11 @@ public:
     // sub_5B9370 (__fastcall alliance, packet; sub_5CC4B0): the guild count, then the name of
     // every guild that is found (one string reused: GetName keeps it without a record).
     void WriteGuildNames(CMsg* pMsg);
+    // sub_5B8EB0 (packet in ebx, alliance in edi; CGObjPC::OnTownGuardCreated, sub_5C4550,
+    // sub_5C8D40): the ID, the current crest revision, the master guild ID, the guild count,
+    // then slot 6 (WriteInfo, mask 0xFF) of every guild of the slots that is found. eax: a
+    // leftover; the callers ignore it.
+    void WriteToMsg(CMsg* pMsg);
     // sub_5B9080 (__stdcall alliance, type, name, text; sub_5CA040): CGuild::SendChatToLocal
     // of every guild.
     void SendChatToLocal(BYTE byType, const std::string& strName, const std::string& strText);

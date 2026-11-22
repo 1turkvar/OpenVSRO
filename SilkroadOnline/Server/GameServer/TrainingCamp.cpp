@@ -20,6 +20,7 @@
 #include "GameServer/GItemMonsterCapsule.h" // GameReferenceData_FindSkillByCodeName
 #include "GameServer/Guild.h"               // Guild_GetID (sub_5E4390)
 #include "GameServer/GObjPC.h"
+#include "GameServer/LogBuilder.h"          // GObj_GetRegionID, GObj_GetPos
 #include "GameServer/MainProcess.h"
 
 // sub_ACC430: the four rank codes, then the empty one. In the binary the first string is not
@@ -588,4 +589,150 @@ void CTrainingCampManager::OnCampCreated(CMsg* pMsg)
     {
         m_mapCampByChar.insert(TrainingCampCharMap::value_type(it->first, pCamp));
     }
+}
+
+
+namespace
+{
+
+// The member keeps the player's world / layer, region and truncated position.
+void StoreMemberPosition(TrainingCampMember* pMember, CGObjPC* pPC)
+{
+    const float* pPos = GObj_GetPos(pPC);
+    float x = pPos[0];
+    float y = pPos[1];
+    float z = pPos[2];
+    WORD wRegionID = GObj_GetRegionID(pPC);
+    GOBJ_POSITION pos;
+    pMember->m_dw08 = *(DWORD*)GObj_Cast(pPC)->GetWorldID(&pos);
+    pMember->m_aw0C[0] = wRegionID;
+    pMember->m_aw0C[1] = (WORD)(int)x;
+    pMember->m_aw0C[2] = (WORD)(int)y;
+    pMember->m_aw0C[3] = (WORD)(int)z;
+}
+
+void WriteMemberPosition(CMsg* pMsg, TrainingCampMember* pMember)
+{
+    pMsg->WriteBytes(&pMember->m_dw08, 4);
+    for (int i = 0; i < 4; ++i)
+        pMsg->WriteBytes(&pMember->m_aw0C[i], 2);
+}
+
+} // namespace
+
+// sub_5DCDE0. The member's user slot holds the player in the game server.
+void CTrainingCamp::AttachPC(CGObjPC* pPC)
+{
+    if (!pPC)
+        return;
+    TrainingCampMember* pMember = FindMember((DWORD)GObj_Cast(pPC)->GetID64());
+    if (!pMember)
+        return;
+    pMember->m_pUser = (CUser*)pPC;
+    pPC->m_pTrainingCamp = this;
+    StoreMemberPosition(pMember, pPC);
+}
+
+// sub_5DCE80
+BYTE CTrainingCamp::OnMemberMoved(CGObjPC* pPC)
+{
+    if (!pPC)
+        return 0;
+    TrainingCampMember* pMember = FindMember((DWORD)GObj_Cast(pPC)->GetID64());
+    if (!pMember)
+        return 0;
+    StoreMemberPosition(pMember, pPC);
+    BroadcastMemberPosition(pMember);
+    CMsg* pMsg = g_pBSNet->AllocMsg(FALSE);
+    pMsg->SetOpcode(0x7C81);
+    DWORD dwCharID = pMember->GetCharID();
+    DWORD dwCampID = GetID();
+    BYTE byKind = 13;
+    pMsg->WriteBytes(&byKind, 1);
+    pMsg->WriteBytes(&dwCampID, 4);
+    pMsg->WriteBytes(&dwCharID, 4);
+    WriteMemberPosition(pMsg, pMember);
+    return (BYTE)MainProcess_SendToShardManager(pMsg);
+}
+
+// sub_5DE340
+void CTrainingCamp::BroadcastMemberPosition(TrainingCampMember* pMember)
+{
+    if (!pMember)
+    {
+        BSAssertFail();
+        return;
+    }
+    std::string strName;
+    CGObjChar* pChar = (CGObjChar*)pMember->m_pUser;
+    if (pChar)
+    {
+        const char* pszName = GObj_Cast(pChar)->GetJobState() == 4
+                                  ? GObj_Cast(pChar)->GetCharName()
+                                  : GObj_Cast(pChar)->GetNickName();
+        strName.assign(pszName, strlen(pszName));
+    }
+    CMsg* pMsg = GameMsg_Alloc(0x3C80);
+    DWORD dwCharID = pMember->GetCharID();
+    BYTE byKind = 13;
+    pMsg->WriteBytes(&byKind, 1);
+    pMsg->WriteBytes(&dwCharID, 4);
+    *pMsg << strName.c_str();
+    WriteMemberPosition(pMsg, pMember);
+    BroadcastToLocalMember(pMsg, pMember->GetCharID());
+}
+
+// sub_5DE820
+int CTrainingCamp::ReloadMemberBuffs(DWORD dwCharID)
+{
+    CDBRecordList listBuffs;
+    TrainingCampMember* pMember = FindMember(dwCharID);
+    if (!pMember)
+        return 0;
+    if (!pMember->IsMentor())
+    {
+        if (!TrainingCamp_DBLoadMemberBuffs(GetID(), &listBuffs, dwCharID))
+            BSAssertFail();
+    }
+    pMember->LoadBuffs(&listBuffs);
+    return 1;
+}
+
+// ---------------------------------------------------------------------------------------------
+// TrainingCampMember (the game server's members)
+
+// sub_5E3A20
+int TrainingCampMember::CountDonorBuffs()
+{
+    int nCount = 0;
+    DWORD nSize = (DWORD)m_vecBuff.size();
+    if (nSize <= 1)
+        return nCount;
+    for (DWORD i = 1; i < nSize; ++i)
+    {
+        TrainingCampMemberBuffData* pBuff = m_vecBuff.at(i);
+        if (!pBuff)
+        {
+            LogPrintf(0x2000000, "Invalid TrainingCampMemberBuffData Ptr");
+            return -1;
+        }
+        CInstanceTrainingCampBuffStatus* pRecord = pBuff->m_pRecord;
+        if (!pRecord)
+        {
+            LogPrintf(0x2000000, "Invalid CInstanceTrainingCampBuffStatus Ptr");
+            return -1;
+        }
+        if (pRecord->BuffType == 4 && pRecord->DonorCharID)
+            ++nCount;
+    }
+    return nCount;
+}
+
+// 0x5E3AB0
+BOOL TrainingCampMember::IsSaveUpBuffType2()
+{
+    TrainingCampMemberBuffData* pBuff = GetSaveUpBuff();
+    if (!pBuff)
+        return 0;
+    return pBuff->m_pRecord->BuffType == 2;
 }

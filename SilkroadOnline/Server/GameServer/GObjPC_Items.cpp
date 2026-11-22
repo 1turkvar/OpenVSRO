@@ -680,3 +680,10 @@ int CGObjPC::CountEmptyInventory(DWORD dwArg1, DWORD dwArg2, DWORD dwArg3, DWORD
         *pwResult = 0x1807;
     return nEmpty;
 }
+
+// sub_6AD800 (list in eax; GS104, the class of the binding option list is not declared yet):
+// bit 1 of the BYTE +8 is clear.
+BOOL BindingOptionList_Sub6AD800(void* pList)
+{
+    return (BYTE)(~*((BYTE*)pList + 8) & 2) >> 1;
+}

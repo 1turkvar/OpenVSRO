@@ -110,7 +110,7 @@ void __stdcall GObjPC_NotifyTrainingCampBuffs(CGObjPC* pPC, int bForce)
         pPC->m_pTrainingCamp->FindMember((DWORD)pPC->GetID64());
     if (!pMember)
         return;
-    TrainingCampMember_CountDonorBuffs(pMember);
+    pMember->CountDonorBuffs();
     int nSlotCount = pMember->GetBuffSlotCount();
     for (unsigned int i = 1; i < (unsigned int)nSlotCount; ++i)
     {

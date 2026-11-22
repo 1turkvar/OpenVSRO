@@ -203,6 +203,86 @@ DWORD CGameWorldMgr::GetSiegeWorldSlot45(DWORD dwWorldKey)
     return pWorld->Slot45();
 }
 
+// sub_5F88C0
+void CGameWorldMgr::Sub5F88C0(DWORD dwWorldLayer, CGObjPC* pPC)
+{
+    CGameWorld* pWorld = FindWorld((WORD)dwWorldLayer);
+    if (!pWorld)
+    {
+        BSAssertFail();
+        return;
+    }
+    pWorld->Slot38((DWORD)(DWORD_PTR)pPC);
+}
+
+// sub_5F88F0
+BOOL CGameWorldMgr::IsSiegeWorld(DWORD dwWorld)
+{
+    CGameWorld* pWorld = FindWorld((WORD)dwWorld);
+    if (!pWorld)
+    {
+        BSAssertFail();
+        return 0;
+    }
+    return pWorld->Slot31();
+}
+
+// sub_5F8920
+DWORD CGameWorldMgr::OnLoginInSiegeWorld(WORD wGameWorldID)
+{
+    if (IsSiegeWorld(wGameWorldID) != 1)
+        return 0;
+    CGameWorld* pWorld = FindWorld(wGameWorldID);
+    if (!pWorld)
+    {
+        BSAssertFail();
+        return 0;
+    }
+    return pWorld->Slot32();
+}
+
+// sub_5F8960
+DWORD CGameWorldMgr::GetSiegeWorldSlot41(DWORD dwWorld)
+{
+    if (IsSiegeWorld(dwWorld) != 1)
+        return 0;
+    CGameWorld* pWorld = FindWorld((WORD)dwWorld);
+    if (!pWorld)
+    {
+        BSAssertFail();
+        return 0;
+    }
+    return pWorld->Slot41();
+}
+
+// sub_5F89A0
+DWORD CGameWorldMgr::GetSiegeWorldSlot42(DWORD dwWorld)
+{
+    if (IsSiegeWorld(dwWorld) != 1)
+        return 0;
+    CGameWorld* pWorld = FindWorld((WORD)dwWorld);
+    if (!pWorld)
+    {
+        BSAssertFail();
+        return 0;
+    }
+    return pWorld->Slot42();
+}
+
+// sub_5F89E0
+BOOL CGameWorldMgr::Sub5F89E0(DWORD dwWorld)
+{
+    if (IsSiegeWorld(dwWorld) != 1)
+        return 0;
+    CGameWorld* pWorld = FindWorld((WORD)dwWorld);
+    if (!pWorld)
+    {
+        BSAssertFail();
+        return 0;
+    }
+    return pWorld->Slot44();
+}
+
 // sub_5F7360
 void CGameWorldMgr::OnPCLeave(CGObjPC* pPC)
 {

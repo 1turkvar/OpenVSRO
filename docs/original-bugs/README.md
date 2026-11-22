@@ -518,3 +518,6 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [GS-1971](GS-1971.md) | SR_GameServer navigation | crash | The map loader's direction lookup loops for ever when the direction is not in its table (BYTE index against 256) |
 | [GS-2010](GS-2010.md) | SR_GameServer quest scripts | minor | The script data constructor zero-fills its block after constructing its string, vectors and map (map head node leaked and NULL) |
 | [GS-2011](GS-2011.md) | SR_GameServer events | minor | The event reward destructor deletes its items only when the item map is empty, so loaded reward items leak |
+| [GS-2030](GS-2030.md) | SR_GameServer events | minor | Every event constructor allocates a new event script data object and leaks the previous one |
+| [GS-2050](GS-2050.md) | SR_GameServer cool times | wrong | The world entry cool time packet counts every entry but writes only the entries with a record |
+| [GS-2051](GS-2051.md) | SR_GameServer skills | minor | A learned skill record with an unknown reference skill leaves the list without being freed |

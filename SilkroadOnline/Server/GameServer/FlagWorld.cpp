@@ -11,6 +11,7 @@
 #include "BSNet/Msg.h"
 #include "ServerFramework/MassiveMsg.h"     // g_pBSNet
 #include "ServerFramework/ServerDataExtern.h"   // LogPrintf
+#include "ServerCommon/ByteStream.h"
 #include "GameServer/GameServerExtern.h"    // MainProcess_SendToShardManager, Game_FindPCByJID
 #include "GameServer/GItemEquip.h"          // GObjPC_IsInFreeBattleTeam
 #include "GameServer/GItemMonsterCapsule.h" // GameReferenceData_FindSkillByCodeName
@@ -353,4 +354,52 @@ float* FlagWorld_GetTeamPosition(float* pfPos, BYTE byTeam)
         pfPos[2] = 0.0f;
     }
     return pfPos;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Chunk 43
+
+// sub_645B70. The match lookup is the folded hash map find of CPartyManager::FindParty.
+void CFlagWorldManager::WriteToStream(CByteStream* pStream, CGObjPC* pPC)
+{
+    if (!pPC)
+        return;
+    GOBJ_POSITION pos;
+    GObj_Cast(pPC)->GetWorldID(&pos);
+    if (pos.wGameWorldID != 1)
+    {
+        MatchMap::iterator it = m_mapMatch.find(*(DWORD*)&pos);
+        CFlagWorldMatch* pMatch = it == m_mapMatch.end() ? NULL : it->second;
+        if (pMatch)
+        {
+            pStream->Write<BYTE>(pMatch->GetTeamOfJID(GObj_Cast(pPC)->GetJID()));
+            return;
+        }
+    }
+    pStream->Write<BYTE>(0xFF);
+}
+
+// sub_646160
+BOOL CFlagWorldManager::Sub646160(CGObjChar* pOwner, CGObjChar* pCaster)
+{
+    GOBJ_POSITION posCaster;
+    GOBJ_POSITION posOwner;
+    if (*(DWORD*)GObj_Cast(pCaster)->GetWorldID(&posCaster)
+        != *(DWORD*)GObj_Cast(pOwner)->GetWorldID(&posOwner))
+        return 0;
+    MatchMap::iterator it = m_mapMatch.find(*(DWORD*)GObj_Cast(pCaster)->GetWorldID(&posOwner));
+    CFlagWorldMatch* pMatch = it == m_mapMatch.end() ? NULL : it->second;
+    if (!pMatch)
+        return 0;
+    if (GObj_Cast(pCaster)->IsMonster())
+        return 1;
+    if (GObj_Cast(pOwner)->IsMonster())
+        return 1;
+    if (GObj_Cast(pCaster)->IsPC() && GObj_Cast(pOwner)->IsPC())
+    {
+        BYTE byTeam = pMatch->GetTeamOfJID(GObj_Cast(pCaster)->GetJID());
+        if (byTeam != pMatch->GetTeamOfJID(GObj_Cast(pOwner)->GetJID()))
+            return 1;
+    }
+    return 0;
 }

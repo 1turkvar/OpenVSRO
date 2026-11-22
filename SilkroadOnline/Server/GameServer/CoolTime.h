@@ -6,6 +6,8 @@
 #include <map>
 #include <set>
 
+#include "BSLib/ChunkAllocator.h"
+
 class CGObjPC;
 class CInstanceTimedJob;
 class CSkillData;
@@ -60,12 +62,20 @@ struct PC_BLOCK_1F40
     // of the skill's group (+0x8F) or of the skill runs.
     BOOL IsSkillReady(const CSkillData* pSkill, int nFlag, BYTE bAnySkill);
 
-    // Provided by later chunks: sub_64B340 (__stdcall; CGObjPC::vf214, chunk 12) back to the
-    // empty state, sub_64BAE0 (__stdcall; CGObjPC::vf391, chunk 12) after the world entry,
-    // sub_64C320 (in ecx; chunk 83) starts the cool time of an item, sub_64C700 (in ecx, skill
-    // in edx; chunk 19) the reuse delay of a skill.
+    // sub_64B340 (__stdcall; CGObjPC::vf214): back to the empty state: the owner and the four
+    // delay values cleared, every item / skill cool time back to its pool, the record set and
+    // the three maps emptied. Returns 1 (the caller ignores it).
     void Clear();
+    // sub_64BAE0 (__stdcall; CGObjPC::vf391): 0x3077 to the owner: the item cool times (count
+    // BYTE, then RefObjID / duration of every entry with a record), the same for the skill cool
+    // times. eax: the owner's SendMsgToPeer result (the caller ignores it).
+    // BUG(GS-2050): the counts are the map sizes, the entries without a record are not written.
     void OnEnterWorld();
+    // sub_64CC40 (block in eax; sub_59A680 with the owner +0x1F40): the common and chain delays
+    // (+0x50 .. +0x5C) cleared. Returns the block.
+    PC_BLOCK_1F40* ResetDelays();
+    // Provided by later chunks: sub_64C320 (in ecx; chunk 83) starts the cool time of an item,
+    // sub_64C700 (in ecx, skill in edx; chunk 19) the reuse delay of a skill.
     void StartItemCoolTime(DWORD dwRefObjID, int nCoolTimeID, int nCoolTime, __int64 nSerial);
     void StartSkillCoolTime(const CSkillData* pSkill);
 
@@ -84,3 +94,7 @@ C_ASSERT(FIELD_OFFSET(PC_BLOCK_1F40, m_mapItem) == 0x10);
 C_ASSERT(FIELD_OFFSET(PC_BLOCK_1F40, m_mapGroup) == 0x28);
 C_ASSERT(FIELD_OFFSET(PC_BLOCK_1F40, m_dwCommonTick) == 0x50);
 C_ASSERT(sizeof(PC_BLOCK_1F40) == 0x60);
+
+// The pool of the cool time entries (0xD159F8; its free list is the CQue<sCoolTimeInfo> of
+// 0xD15A04). Provided by a later chunk with its initializer.
+extern CChunkAllocatorST<sCoolTimeInfo> g_CoolTimeInfoPool;

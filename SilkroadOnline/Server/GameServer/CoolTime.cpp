@@ -2,6 +2,7 @@
 
 #include <string>
 
+#include "BSNet/Msg.h"
 #include "ServerCommon/InstanceRecords.h"
 #include "GameServer/AQGameJobs.h"              // AQ_BrutalQuery
 #include "GameServer/GObjPC.h"
@@ -209,4 +210,81 @@ BOOL PC_BLOCK_1F40::IsSkillReady(const CSkillData* pSkill, int nFlag, BYTE bAnyS
         pInfo->ReleaseSkillRecord(this);
     pInfo->dwDuration = 0;
     return TRUE;
+}
+
+// sub_64B140
+PC_BLOCK_1F40::PC_BLOCK_1F40()
+    : m_pOwner(NULL)
+{
+    m_dwCommonTick = 0;
+    m_dwCommonDelay = 0;
+    m_dwChainTick = 0;
+    m_dwChainDelay = 0;
+}
+
+// sub_64B2C0: the members in reverse order (nothing in the body).
+PC_BLOCK_1F40::~PC_BLOCK_1F40()
+{
+}
+
+// sub_64B340
+void PC_BLOCK_1F40::Clear()
+{
+    m_pOwner = NULL;
+    m_dwCommonTick = 0;
+    m_dwCommonDelay = 0;
+    m_dwChainTick = 0;
+    m_dwChainDelay = 0;
+    for (CoolTimeMap::iterator it = m_mapItem.begin(); it != m_mapItem.end(); ++it)
+        g_CoolTimeInfoPool.Free(it->second);
+    for (CoolTimeMap::iterator it = m_mapSkill.begin(); it != m_mapSkill.end(); ++it)
+        g_CoolTimeInfoPool.Free(it->second);
+    m_setRecord.clear();
+    m_mapItem.clear();
+    m_mapSkill.clear();
+    m_mapGroup.clear();
+}
+
+namespace
+{
+
+// The entries of one cool time map in OnEnterWorld's packet.
+void WriteCoolTimes(CMsg* pMsg, PC_BLOCK_1F40::CoolTimeMap& map)
+{
+    BYTE byCount = (BYTE)map.size();
+    pMsg->WriteBytes(&byCount, 1);
+    if (!byCount)
+        return;
+    for (PC_BLOCK_1F40::CoolTimeMap::iterator it = map.begin(); it != map.end(); ++it)
+    {
+        sCoolTimeInfo* pInfo = it->second;
+        if (pInfo->pRecord)
+        {
+            DWORD dwKey = it->first;
+            pMsg->WriteBytes(&dwKey, 4);
+            pMsg->WriteBytes(&pInfo->dwDuration, 4);
+        }
+    }
+}
+
+} // namespace
+
+// sub_64BAE0
+void PC_BLOCK_1F40::OnEnterWorld()
+{
+    CMsg* pMsg = m_pOwner->AllocMsgForPeer(0x3077);
+    // BUG(GS-2050): the count includes the entries that are skipped below.
+    WriteCoolTimes(pMsg, m_mapItem);
+    WriteCoolTimes(pMsg, m_mapSkill);
+    m_pOwner->SendMsgToPeer(pMsg);
+}
+
+// sub_64CC40
+PC_BLOCK_1F40* PC_BLOCK_1F40::ResetDelays()
+{
+    m_dwCommonTick = 0;
+    m_dwCommonDelay = 0;
+    m_dwChainTick = 0;
+    m_dwChainDelay = 0;
+    return this;
 }

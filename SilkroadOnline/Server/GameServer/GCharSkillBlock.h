@@ -7,6 +7,7 @@
 #include <map>
 #include <vector>
 
+#include "BSLib/DB/Database.h"             // CDBRecordList
 #include "GameServer/ZoeZoeRnd.h"
 
 class CByteStream;
@@ -132,7 +133,11 @@ public:
     // nor 'cbuf' / 'nbuf' / 'bbuf' end (event 6), the casting slot is cleared, the ended actions
     // are sent. eax as SendEndedActions; the caller ignores it.
     void StopAll();
-    void Stop(int nZero);                                   // sub_59FF80
+    // sub_59FF80 (__stdcall; CGObjChar::StopActions with 0, CGObjPC::DieDefault / DieInSiege
+    // with 1): the buffs end (event 6) that have no 'cbuf' and either bAll is set or they are
+    // active and the casting action or a timed buff with 'ao' / 'pw'; with bAll the casting slot
+    // is cleared. eax as SendEndedActions; the callers ignore it.
+    void Stop(int bAll);
     // sub_59E130 (block in eax, character in ebx): TRUE when pChar sees the block's owner: no
     // hide buff, the owner's own 'dttp' buff beats the hide, or pChar's 'dtt' buff beats it
     // (the masks share a bit and the level is at least the hide's). FALSE without pChar.
@@ -189,11 +194,30 @@ public:
     void GetTopMasteries(DWORD* pdwFirst, DWORD* pdwSecond);
     // sub_5A1A20 (chance in eax, block in edx, flags in ecx): TRUE when the roll succeeds.
     BOOL Roll(int nChance, DWORD dwFlags);
-    // Provided by chunk 12: sub_59D6F0 (block in eax, ID pushed; the mastery entry of the map
-    // +0x234 whose state +0x0C is not 3, else NULL) and sub_59E650 (block in eax, TypeID
-    // pushed; the mastery skill of the weapon).
+    // sub_59D6F0 (block in eax, ID pushed): the mastery entry of the map +0x234 whose state
+    // +0x0C is not 3, else NULL.
     BYTE* FindMastery(DWORD dwMasteryID);
+    // sub_59E650 (block in eax, TypeID pushed): the basic attack skill of the weapon kind
+    // (TypeID bits 11 .. 15; a TypeID without them counts as kind 1, kind 16 is the fortress
+    // weapon of the owner's country) when it is learned, else 0. A player with a transform buff
+    // whose skill has 'msch' 1 gets the first default skill of the look he took (0 without
+    // one).
     DWORD GetWeaponSkillID(WORD wTypeID);
+    // sub_59D040 (stream in esi, block pushed; CGObjPC::WriteToStream): a 0, then 1 / mastery
+    // ID / level per ID of m_vec2B8, 2; a 0, then 1 / skill ID / 1 per ID of m_vecSkillID, 2.
+    // eax: the write position before the last byte; the caller ignores it.
+    void WriteSkillListToStream(CByteStream* pStream);
+    // sub_59EA40 (ID in edi, block pushed; GItemEquip_AttachMagicOptByItemOptLevel,
+    // LoadPCSkills): a skill entry without record in state 3 for the reference skill of the ID
+    // (the map keeps an existing entry of the ID). 0 for an unknown ID, else 1.
+    int AddGrantedSkill(DWORD dwSkillID);
+    // sub_59A680 (skill list in eax; block, player, mastery list pushed; CGObjPC::vf212): the
+    // skill records (unknown reference skills are logged and dropped) and the mastery records
+    // (an unknown reference mastery asserts and fails: FALSE) leave the lists for the maps, the
+    // fortress weapon skill of the country is added (logged when it fails), the owner set, the
+    // overlap bits / flags and the last skill cleared, the ID lists rebuilt and the delays of
+    // the owner's cool time block cleared. TRUE.
+    BOOL LoadPCSkills(CDBRecordList* pSkillList, CGObjChar* pOwner, CDBRecordList* pMasteryList);
 
     // Chunk 7 (GCharSkillBlock.cpp).
     // sub_59B220 (block in eax; result, skill pushed): 0xB0BC kind 2 (the character's game ID,
@@ -408,8 +432,10 @@ public:
     // GObjPC_OnSkillRestore2Req): the mastery goes down to byLevel (op 3), the same way.
     WORD WithdrawMastery(DWORD dwFlags, const char* pszCodeName, DWORD dwMasteryID,
                          BYTE byLevel);
-    // sub_59D3B0 (__stdcall; Provided by chunk 12): the ID vectors +0x2A8 / +0x2B8 rebuilt from
-    // the maps for a player.
+    // sub_59D3B0 (__stdcall): for a player the ID vectors rebuilt from the maps: m_vec2B8 the
+    // IDs of the masteries not in state 3, m_vecSkillID per skill not in state 2 (and not
+    // UI_SkillColumn 0xFF) the ID of the highest learned level of its group, once. eax: a
+    // leftover; the callers ignore it.
     void RebuildSkillLists();
 
 private:

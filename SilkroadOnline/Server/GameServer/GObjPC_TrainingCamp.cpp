@@ -187,7 +187,7 @@ int GObjPC_Sub4E4360(CGObjPC* pPC)
     TrainingCampMember* pMember = FindOwnMember(pPC);
     if (!pMember)
         return 0;
-    return TrainingCampMember_CountDonorBuffs(pMember);
+    return pMember->CountDonorBuffs();
 }
 
 // sub_4E43A0 (player in esi; CGObjPC::vf92, sub_4E41F0): the save-up buff of the member is of
@@ -197,7 +197,7 @@ int GObjPC_Sub4E43A0(CGObjPC* pPC)
     TrainingCampMember* pMember = FindOwnMember(pPC);
     if (!pMember)
         return 0;
-    return TrainingCampMember_IsSaveUpBuffType2(pMember);
+    return pMember->IsSaveUpBuffType2();
 }
 
 // sub_4E43E0 (player in esi; CGObjPC::vf92, sub_4E41F0): the buff flag +0x18 of the member, 0

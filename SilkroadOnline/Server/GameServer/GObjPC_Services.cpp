@@ -1,5 +1,6 @@
 #include "GameServer/GObjPC.h"
 
+#include "GameServer/CompositeItemWork.h"
 #include "GameServer/GItemExpendable.h"
 #include "GameServer/OpenMarket.h"
 #include "GameServer/GObjPC_Calls.h"
@@ -46,9 +47,10 @@ int CGObjPC::UseQuestByCompositeItem(DWORD dwArg1)
     if (!pEntry)
         return 0;
     void* pJob = ServiceEntry_GetTimedJob(pEntry);
-    if (!pJob || !TimedJob_GetRemainCount(pJob) || TimedJob_Slot7(pJob, 0) != 1)
+    if (!pJob || !(BYTE)((CCompositeItemWork*)pJob)->GetRemainCount()
+        || TimedJob_Slot7(pJob, 0) != 1)
         return 0;
-    TimedJob_UseOnce(pJob);
+    ((CCompositeItemWork*)pJob)->UseOnce();
     return 1;
 }
 
@@ -62,7 +64,7 @@ BYTE CGObjPC::GetRemainCountOfQuestByCompositeItem(DWORD dwArg1)
     void* pJob = ServiceEntry_GetTimedJob(pEntry);
     if (!pJob)
         return 0;
-    return TimedJob_GetRemainCount(pJob);
+    return (BYTE)((CCompositeItemWork*)pJob)->GetRemainCount();
 }
 
 // 180 (0x4F1000): the uses the quest service of the ID started with, 0 without one.
@@ -75,25 +77,25 @@ BYTE CGObjPC::GetMaxCountOfQuestByCompositeItem(DWORD dwArg1)
     void* pJob = ServiceEntry_GetTimedJob(pEntry);
     if (!pJob)
         return 0;
-    return TimedJob_GetMaxCount(pJob);
+    return (BYTE)((CCompositeItemWork*)pJob)->GetMaxCount();
 }
 
 // 175 (0x4F1030): the gold time service (kind 3) runs its bonus time (sub_653510).
 int CGObjPC::IsUsingBunusTimeOfGoldTimeItem()
 {
-    if (!vf374() || !GObjServiceSet_Sub656570((GOBJ_SERVICE_SET*)vf374(), 3))
+    if (!vf374() || !reinterpret_cast<CTimedJobManager*>(vf374())->HasJobOfCategory(3))
         return 0;
     GOBJ_SERVICE_ENTRY* pEntry = GObjServiceSet_FindByKind(PC_ServiceSet(this), 3);
     if (!pEntry)
         return 0;
-    return ServiceEntry_IsBonusTime(pEntry);
+    return reinterpret_cast<CTJ_PremiumKeeper*>(pEntry)->IsBonusTime();
 }
 
 // 176 (0x4F1080): the gold time service (kind 3) is in its premium play state (slot 32 of its
 // item is 0).
 int CGObjPC::IsPremiumItemPlayState()
 {
-    if (!vf374() || !GObjServiceSet_Sub656570((GOBJ_SERVICE_SET*)vf374(), 3))
+    if (!vf374() || !reinterpret_cast<CTimedJobManager*>(vf374())->HasJobOfCategory(3))
         return 0;
     GOBJ_SERVICE_ENTRY* pEntry = GObjServiceSet_FindByKind(PC_ServiceSet(this), 3);
     if (!pEntry)

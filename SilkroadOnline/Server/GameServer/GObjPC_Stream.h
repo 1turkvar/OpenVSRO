@@ -22,16 +22,11 @@ struct PC_BLOCK_22C0;
 // GS38: sub_4FD7E0 is CGObjPC_COSManager::GetRideID.
 // sub_570010 (stream in eax, quest manager pushed; GObjPC_QuestManager.cpp); sub_579A60
 // (stream in eax, spot manager in ecx; GObjPC_SpotManager.cpp, returns the stream); GS63:
-// sub_59D040 (stream in esi, skill block pushed); GS103: sub_69E530 (stream in eax; block, mode
-// pushed): their parts of the mode 1 stream (slot 294).
+// sub_59D040 (CGCharSkillBlock::WriteSkillListToStream); GS103: sub_69E530 (stream in eax; block,
+// mode pushed): their parts of the mode 1 stream (slot 294).
 void QuestManager_WriteToStream(CByteStream* pStream, CGObjPC_QuestManager* pMgr);
 CByteStream* SpotManager_WriteToStream(CByteStream* pStream, CGObjPC_SpotManager* pMgr);
-void SkillBlock_WriteToStream(CByteStream* pStream, CGCharSkillBlock* pBlock);
 void PCBlock22C0_WriteToStream(CByteStream* pStream, PC_BLOCK_22C0* pBlock, int nMode);
-// GS80: sub_60E370 (block in edi, stream in esi, mode pushed): the trijob block (slot 293).
-void TrijobBlock_WriteToStream(PC_TRIJOB_BLOCK* pBlock, CByteStream* pStream, int nMode);
+// sub_60E370: PC_TRIJOB_BLOCK::WriteToStream (GObjPC.h).
 // sub_645B70: CFlagWorldManager::WriteToStream (FlagWorld.h).
-// GS96: sub_669F00 (player in eax; manager, stream pushed): the arena data of the player; 0
-// when the player is not in an arena.
-BOOL BattleArenaManager_WriteToStream(CGObjPC* pPC, CBattleArenaManager* pMgr,
-                                      CByteStream* pStream);
+// sub_669F00: CBattleArenaManager::WriteToStream (BattleArena.h).

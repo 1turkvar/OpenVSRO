@@ -55,16 +55,38 @@ struct GOBJ_SERVICE_SET;
 
 // The cool time block (+0x1F40, 0x60): PC_BLOCK_1F40 (CoolTime.h, included above).
 
-// Provided by GS80: the trijob block (+0x1FB4, 0x0C; ctor sub_60D940 (block in eax), dtor
-// sub_60D950 (block in esi)): +04 the CInstanceCharTrijob record, +08 the
-// CInstanceCharTrijobSafeTrade record (AQTrijob.h); TrijobBlock_GetType / _GetLevel (GObj.h,
-// LogBuilder.h) take its address.
+// The trijob block of a player (+0x1FB4, 0x0C; its class name is not known; ctor sub_60D940
+// (block in eax), dtor sub_60D950 (block in esi)): the owner, the CInstanceCharTrijob record and
+// the CInstanceCharTrijobSafeTrade record (AQTrijob.h). The TrijobBlock_* placeholders of later
+// chunks (GObj.h, LogBuilder.h, GObjCombat.h, ...) take its address.
+class CInstanceCharTrijob;
+class CInstanceCharTrijobSafeTrade;
 struct PC_TRIJOB_BLOCK
 {
     PC_TRIJOB_BLOCK();                          // sub_60D940
-    ~PC_TRIJOB_BLOCK();                         // sub_60D950
+    // sub_60D950: Release (al: its leftover).
+    ~PC_TRIJOB_BLOCK();
 
-    BYTE    m_ab00[0x0C];                       // +00
+    // sub_60D960 (block in esi; CGObjPC::vf214, the dtor): both records go back to their owner
+    // tables (logged "Cant't find OwnerTable to delete(Trijob / SafeTrade is not NULL)!" without
+    // one), the three members NULL. al: a leftover; the callers ignore it.
+    void Release();
+    // sub_60D9D0 (block in esi; owner, trijob record, safe trade record pushed; CGObjPC::vf212):
+    // each member asserted NULL, then set. Returns 1.
+    BOOL Init(CGObjPC* pOwner, CDBRecord* pTrijob, CDBRecord* pSafeTrade);
+    // sub_60E1E0 (block in esi; GObjPC_OnTrijobRewardReq): the Reward of the trijob record
+    // (asserted to exist).
+    int GetReward();
+    // sub_60E200 (block in esi; GObjPC_OnTrijobRewardReq): the Reward set to 0 (update group 4).
+    // eax: the record; the caller ignores it.
+    void ClearReward();
+    // sub_60E370 (block in edi, stream in ebx, mode pushed; CGObjPC::WriteStateToStream): the job
+    // type and level; with mode 1 also the exp, contribution and reward. eax: the stream.
+    void WriteToStream(CByteStream* pStream, int nMode);
+
+    CGObjPC*                        m_pOwner;       // +00
+    CInstanceCharTrijob*            m_pTrijob;      // +04
+    CInstanceCharTrijobSafeTrade*   m_pSafeTrade;   // +08
 };
 C_ASSERT(sizeof(PC_TRIJOB_BLOCK) == 0x0C);
 
