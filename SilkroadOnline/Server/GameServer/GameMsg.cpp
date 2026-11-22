@@ -1,4 +1,5 @@
 #include "GameServer/Game.h"
+#include "GameServer/FlagWorld.h"
 #include "GameServer/GObjPC.h"
 
 #include <string>
@@ -41,7 +42,7 @@ void CGame::OnUnhandledMsg(CMsg* pMsg)
             break;
         }
         case 0x34B1:
-            GameMsg_644FA0(GetSingleton_CFlagWorldManager(), pMsg);
+            GetSingleton_CFlagWorldManager()->OnMsg34B1(pMsg);
             break;
         case 0x34BA:
         {
@@ -126,12 +127,10 @@ void CGame::OnUnhandledMsg(CMsg* pMsg)
             GameMsg_3CE8_GameWorldRemainTime(pMsg);
             break;
         case 0x74B7:
-            GetSingleton_CFlagWorldManager();
-            GameMsg_648360(pMsg);
+            GetSingleton_CFlagWorldManager()->OnParticipantLevelsReq(pMsg);
             break;
         case 0x74D1:
-            GetSingleton_CBattleArenaManager();
-            GameMsg_667E60(pMsg);
+            GetSingleton_CBattleArenaManager()->OnJoinCheckReq(pMsg);
             break;
         case 0x780B:
             OnGMCommand(pMsg);
@@ -146,7 +145,7 @@ void CGame::OnUnhandledMsg(CMsg* pMsg)
             GameMsg_B11B_RelayToClient(pMsg);
             break;
         case 0xB4B0:
-            GameMsg_645910(GetSingleton_CFlagWorldManager(), pMsg);
+            GetSingleton_CFlagWorldManager()->OnParticipationResult(pMsg);
             break;
         case 0xB4D0:
             GameMsg_667B40(GetSingleton_CBattleArenaManager(), pMsg);

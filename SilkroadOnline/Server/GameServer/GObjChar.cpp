@@ -16,7 +16,7 @@
 #include "GameServer/CmdSource.h"
 #include "GameServer/EventArg.h"
 #include "GameServer/BattleArena.h"            // CBattleArenaManager::GetNPCFlags
-#include "GameServer/FlagWorld.h"              // FlagWorldManager_GetKisaengFlag
+#include "GameServer/FlagWorld.h"              // CFlagWorldManager::GetKisaengFlag
 #include "GameServer/SiegeFortress.h"          // CSiegeFortressMgr::HasStruct
 #include "GameServer/GameExtern.h"
 #include "GameServer/GItem.h"                // GS21: CGItem slot 311, GItem_SetPickOwner
@@ -1488,7 +1488,7 @@ void CGObjChar::WriteAvailableInteractions(DWORD dwArg1, CMsg* pMsg)
     {
         if (!g_pFlagWorldManager)
             BSAssertFail();
-        BYTE byFlag = FlagWorldManager_GetKisaengFlag(this, pPC, g_pFlagWorldManager);
+        BYTE byFlag = g_pFlagWorldManager->GetKisaengFlag(this, pPC);
         pMsg->WriteBytes(1, &byFlag);
     }
     if (IsNPCNPC() && strstr(GetCodeName(), "NPC_BATTLE_ARENA_MANAGER"))

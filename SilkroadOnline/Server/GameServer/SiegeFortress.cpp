@@ -6,6 +6,8 @@
 #include "BSLib/Util/TimeSpan.h"
 #include "BSLib/BSDebug.h"
 #include "BSNet/Msg.h"
+#include "ServerFramework/MassiveMsg.h"     // g_pBSNet
+#include "ServerFramework/ServerDataExtern.h"   // LogPrintf
 #include "ServerCommon/InstanceRecords.h"
 #include "GameServer/AQSiege.h"             // AQ_Siege
 #include "GameServer/AQCharData.h"          // GObjPC_GetGuildID
@@ -17,6 +19,7 @@
 #include "GameServer/GObjPC.h"              // AllocMsgForPeer / SendMsgToPeer
 #include "GameServer/GObjSiegeStruct.h"
 #include "GameServer/Guild.h"               // Guild_GetAllianceID
+#include "GameServer/LogBuilder.h"          // GetSingleton_CLogBuilder
 #include "GameServer/MainProcess.h"
 #include "GameServer/MsgStream.h"
 
@@ -382,6 +385,89 @@ int CSiegeFortressMgr::Sub632020(CGObjPC* pPC, CMsg* pMsg, CGObjChar* /*pNPC*/)
         byValue = 2;
         pAck->WriteBytes(&byValue, 1);
         pAck->WriteBytes(&wError, 2);
+    }
+    return pPC->SendMsgToPeer(pAck);
+}
+
+// sub_630E50 (the callers: sub_5F7B50 / sub_5F80B0, CGameWorldMgr, for the worlds of the kind 8)
+void CSiegeFortressMgr::CloseDungeon(DWORD dwFortressID)
+{
+    CSiegeFortress* pFortress = FindFortress(dwFortressID);
+    if (!pFortress)
+    {
+        BSAssertFail();
+        return;
+    }
+    SiegeFortressDungeon& dungeon = pFortress->GetDungeon();
+    if (!dungeon.m_by40)
+        return;
+    dungeon.m_by40 = 0;
+    if (pFortress->IsOnThisServer() == TRUE)
+    {
+        pFortress->PostQuery7();
+        dungeon.m_by41 = 0;
+        GetSingleton_CLogBuilder()->LogSiegeFortress(dwFortressID, NULL, 13, 0, 0, 0);
+    }
+    DWORD dwGuildID = (DWORD)AssertedRecord(pFortress->GetRecord())->GuildID;
+    CGuild* pGuild = GetSingleton_CGuildManager()->FindGuild(dwGuildID);
+    if (!pGuild)
+    {
+        BSAssertFail();
+        LogPrintf(0x2000001, "Close dungeon. Not found Guild[%d]",
+                  AssertedRecord(pFortress->GetRecord())->GuildID);
+        return;
+    }
+    CMsg* pMsg = g_pBSNet->AllocMsg(FALSE);
+    if (!pMsg)
+        return;
+    pMsg->SetOpcode(0x385F);
+    BYTE byKind = 22;
+    pMsg->WriteBytes(&byKind, 1);
+    CGuildManager* pGuildMgr = GetSingleton_CGuildManager();
+    CAlliance* pAlliance = pGuildMgr->FindAlliance(Guild_GetAllianceID(pGuild));
+    if (pAlliance)
+        pAlliance->BroadcastMsg(pMsg);
+    else
+        pGuild->BroadcastToLocalMember(pMsg, 0);
+}
+
+// sub_6322A0 (the job of the kind 5, 0xB05E). The schedule is the shard information's
+// SYSTEMTIME +0x28 (the previous siege begin) and +0x38 (the next one); each WORD goes as its low
+// byte.
+int CSiegeFortressMgr::Sub6322A0(CGObjPC* pPC, CMsg* pMsg, CGObjChar* /*pNPC*/)
+{
+    CMsg* pAck = pPC->AllocMsgForPeer(0xB05E);
+    BYTE byValue = 5;
+    pAck->WriteBytes(&byValue, 1);
+    DWORD dwFortressID;
+    *pMsg >> dwFortressID;
+    CSiegeFortress* pFortress = FindFortress(dwFortressID);
+    if (pFortress)
+    {
+        const sShardInfo& info = GetSingleton_CMainProcess()->GetShardInfo();
+        BYTE abySchedule[10];
+        abySchedule[0] = (BYTE)info.stPrevSiegeBegin.wMonth;
+        abySchedule[1] = (BYTE)info.stPrevSiegeBegin.wDay;
+        abySchedule[2] = (BYTE)info.stPrevSiegeBegin.wDayOfWeek;
+        abySchedule[3] = (BYTE)info.stPrevSiegeBegin.wHour;
+        abySchedule[4] = (BYTE)info.stPrevSiegeBegin.wMinute;
+        abySchedule[5] = (BYTE)info.stSiegeBegin.wMonth;
+        abySchedule[6] = (BYTE)info.stSiegeBegin.wDay;
+        abySchedule[7] = (BYTE)info.stSiegeBegin.wDayOfWeek;
+        abySchedule[8] = (BYTE)info.stSiegeBegin.wHour;
+        abySchedule[9] = (BYTE)info.stSiegeBegin.wMinute;
+        byValue = 1;
+        pAck->WriteBytes(&byValue, 1);
+        for (int i = 0; i < 10; ++i)
+            pAck->WriteBytes(&abySchedule[i], 1);   // one byte per write, like the binary
+        pFortress->WriteHasOpenRequest(pAck);
+    }
+    else
+    {
+        DWORD dwError = 3;
+        byValue = 2;
+        pAck->WriteBytes(&byValue, 1);
+        pAck->WriteBytes(&dwError, 2);
     }
     return pPC->SendMsgToPeer(pAck);
 }

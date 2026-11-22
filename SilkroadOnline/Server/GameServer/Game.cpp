@@ -12,6 +12,7 @@
 #include "ServerCommon/ShardDB.h"
 #include "ServerCommon/ShardInfo.h"
 #include "GameServer/Caravan.h"            // GameInit_60C6C0
+#include "GameServer/FlagWorld.h"
 #include "GameServer/GameExtern.h"
 #include "GameServer/GObjExtern.h"
 #include "GameServer/Guild.h"               // CGuildManager::Load
@@ -891,7 +892,7 @@ BOOL CGame::Initialize()
     GameInit_676490(g_D161F4);
 
     if (GetSingleton_CMainProcess()->GetShardInfo().bFlagEvent == 1
-        && !FlagWorldManager_Initialize(GetSingleton_CFlagWorldManager()))
+        && !GetSingleton_CFlagWorldManager()->Initialize())
     {
         LogPrintf(0x2000001, "Check!! Failed to initialize flag world manager");
         return FALSE;

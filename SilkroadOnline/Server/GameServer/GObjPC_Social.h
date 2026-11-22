@@ -85,11 +85,7 @@ DWORD Alliance_GetCurCrestRev(CAlliance* pAlliance);
 // Slot 9 (+0x24) of the guild manager is CGuildMgrCommon::FindAlliance (GuildCommon.h).
 // GS71: sub_5D0070 (member in eax): Nickname of the member record, NULL without a record.
 const char* GuildMember_GetNickname(CGuildMember* pMember);
-// GS90: sub_648220 (world / layer in eax, manager in edi): the flag world manager has the world;
-// sub_646160 (owner in ebx, caster in esi, manager pushed): the two are enemies in the flag
-// world.
-BOOL FlagWorldManager_HasWorld(CFlagWorldManager* pMgr, const DWORD* pdwWorldLayer);
-BOOL FlagWorldManager_Sub646160(CGObjChar* pOwner, CGObjChar* pCaster, CFlagWorldManager* pMgr);
+// sub_648220 / sub_646160: CFlagWorldManager::HasWorld / Sub646160 (FlagWorld.h).
 // GS96: sub_6676C0 (world / layer in eax, manager in ecx): an arena world; sub_669C80 (owner in
 // eax, caster in ecx, manager pushed): the two are enemies in the arena.
 BOOL BattleArenaManager_HasWorld(CBattleArenaManager* pMgr, const DWORD* pdwWorldLayer);

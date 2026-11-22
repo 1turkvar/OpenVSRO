@@ -7,6 +7,7 @@
 #include "ServerCommon/InstanceRecords.h"
 #include "ServerCommon/RefDataObj.h"
 #include "GameServer/EventArg.h"
+#include "GameServer/FlagWorld.h"
 #include "GameServer/FleaMarket.h"
 #include "GameServer/GameExtern.h"
 #include "GameServer/GameNet.h"
@@ -25,9 +26,7 @@
 // quests of the player; TRUE when a quest took it.
 BOOL __stdcall QuestManager_RaiseUseItemEvent(Quest::CQuestManager* pMgr, CGObjPC* pPC,
                                               CGItem* pItem);
-// Provided by GS90: DB_AddFlagEventParticipant (0x6480E0, player in esi; the flag world manager
-// the caller fetches before is not used): exec _AddFlagEventParticipant of the player.
-BOOL FlagWorldManager_AddEventParticipant(CFlagWorldManager* pMgr, CGObjPC* pPC);
+// DB_AddFlagEventParticipant (0x6480E0): CFlagWorldManager::AddEventParticipant (FlagWorld.h).
 // The cool times of the block +0x1F40 (sub_64C040, sub_64C320): PC_BLOCK_1F40 (CoolTime.h).
 
 namespace
@@ -219,7 +218,7 @@ void GObjPC_OnUseItemReq(CGObjPC* pPC, CMsg* pMsg)
                 SendUseItemError(pPC, pMsg, dwResult);
                 return;
             }
-            if (!FlagWorldManager_AddEventParticipant(GetSingleton_CFlagWorldManager(), pPC))
+            if (!GetSingleton_CFlagWorldManager()->AddEventParticipant(pPC))
             {
                 SendUseItemError(pPC, pMsg, 2);
                 return;

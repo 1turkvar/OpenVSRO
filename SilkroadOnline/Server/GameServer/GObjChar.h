@@ -532,7 +532,7 @@ void GObjNPC_Slot400(CGObjChar* pNPC, CGObjChar* pPC);
 // (CGObjMob::HasLinkedMob / UnlinkMob).
 BOOL GObjMob_Sub4C2700(CGObjChar* pMob);
 void GObjMob_Sub4C2730(CGObjChar* pMob);
-// sub_645790 / sub_669DD0: FlagWorldManager_GetKisaengFlag (FlagWorld.h) /
+// sub_645790 / sub_669DD0: CFlagWorldManager::GetKisaengFlag (FlagWorld.h) /
 // CBattleArenaManager::GetNPCFlags (BattleArena.h).
 // sub_62ED60 / sub_62EDF0: CSiegeFortressMgr::HasStruct / CSiegeFortressMgr::HasActiveStruct
 // (SiegeFortress.h).

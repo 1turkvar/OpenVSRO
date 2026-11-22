@@ -11,6 +11,7 @@
 
 class CGObj;
 class CGObjChar;
+class CMsg;
 
 // BattleArena.h: the battle arena of the game server: CBattleArenaInfo (one arena, vftable
 // 0xB05898; CBattleArenaInfoFlag / CBattleArenaInfoOccupy / CBattleArenaInfoPoint derive from
@@ -81,6 +82,8 @@ public:
     CBattleArenaInfo* SetKind(BYTE byKind, BYTE by32);
     // sub_662300 (arena in eax, +0x2E in dx, +0x2C in cx; sub_6685E0): returns the arena.
     CBattleArenaInfo* SetWorld(WORD w2C, WORD w2E);
+    // The DWORD +0x2C (world | layer << 16), the key of the manager's map.
+    DWORD GetWorldLayer() const { return MAKELONG(m_w2C, m_w2E); }
     // sub_6627E0 (arena in esi, value in bl; sub_668A70): +0x30 (asserted above 6), then slot 1.
     // The caller ignores eax.
     void SetTeamAndInitialize(BYTE byValue);
@@ -221,6 +224,65 @@ C_ASSERT(FIELD_OFFSET(CBattleArenaInfoPoint, m_bScorePending) == 0xBC);
 C_ASSERT(sizeof(CBattleArenaInfoPoint) == 0xC0);
 
 // ---------------------------------------------------------------------------------------------
+// CBattleArenaInfoOccupy (vftable 0xB058C4, 10 slots, 0x98 bytes: operator new in sub_6685E0;
+// ctor 0x662EC0 __stdcall, deleting destructor vf00 0x662F50): the occupy arena. Slots 2 / 3 /
+// 5 .. 8 are CBattleArenaInfo's (slot 3 the folded "return 2" 0x9A7320). Chunks 70 / 107.
+
+class CBattleArenaInfoOccupy : public CBattleArenaInfo
+{
+public:
+    CBattleArenaInfoOccupy();                                               // 0x662EC0
+    virtual ~CBattleArenaInfoOccupy();                                      // 0 (0x662F50)
+    virtual void Initialize();                                              // 1 (0x663010)
+    virtual int Update();                                                   // 4 (0x663180)
+    virtual void Slot09(DWORD dwArg1, DWORD dwArg2, DWORD dwArg3);          // 9 (0x6632A0)
+
+public:
+    std::list<DWORD>    m_alist60[2];       // +60 (element type open; eh vector ctor, 2 x 0xC)
+    DWORD               m_dw78;             // +78 not initialised
+    std::string         m_str7C;            // +7C
+};
+
+C_ASSERT(FIELD_OFFSET(CBattleArenaInfoOccupy, m_alist60) == 0x60);
+C_ASSERT(FIELD_OFFSET(CBattleArenaInfoOccupy, m_str7C) == 0x7C);
+C_ASSERT(sizeof(CBattleArenaInfoOccupy) == 0x98);
+
+// ---------------------------------------------------------------------------------------------
+// CBattleArenaInfoFlag (vftable 0xB0591C, 10 slots, 0x94 bytes: operator new in sub_6685E0;
+// ctor 0x664030 __stdcall, deleting destructor vf00 0x6640E0): the flag arena. Slots 8 / 9 are
+// CBattleArenaInfo's. Chunks 70 / 107.
+
+class CBattleArenaInfoFlag : public CBattleArenaInfo
+{
+public:
+    CBattleArenaInfoFlag();                                                 // 0x664030
+    virtual ~CBattleArenaInfoFlag();                                        // 0 (0x6640E0)
+    virtual void Initialize();                                              // 1 (0x6641E0)
+    virtual void FlushScore();                                              // 2 (0x665AB0)
+    virtual int GetWinner();                                                // 3 (0x665B80)
+    virtual int Update();                                                   // 4 (0x664FB0)
+    virtual int Slot05();                                                   // 5 (0x6658B0)
+    virtual void Slot06(CGObj* pObj1, CGObj* pObj2);                        // 6 (0x6644C0)
+    virtual void OnPlayerKilled(CGObj* pVictim, CGObj* pKiller);            // 7 (0x665BD0)
+
+public:
+    DWORD                   m_dw60;         // +60 not initialised
+    std::map<DWORD, DWORD>  m_map64;        // +64 sub_666100 (stand-in type)
+    std::map<DWORD, DWORD>  m_map70;        // +70 sub_528BD0 (stand-in type)
+    std::list<DWORD>        m_list7C;       // +7C (element type open)
+    DWORD                   m_dw88;         // +88
+    BYTE                    m_by8C;         // +8C
+    WORD                    m_w8E;          // +8E
+    WORD                    m_w90;          // +90
+};
+
+C_ASSERT(FIELD_OFFSET(CBattleArenaInfoFlag, m_map64) == 0x64);
+C_ASSERT(FIELD_OFFSET(CBattleArenaInfoFlag, m_list7C) == 0x7C);
+C_ASSERT(FIELD_OFFSET(CBattleArenaInfoFlag, m_dw88) == 0x88);
+C_ASSERT(FIELD_OFFSET(CBattleArenaInfoFlag, m_w90) == 0x90);
+C_ASSERT(sizeof(CBattleArenaInfoFlag) == 0x94);
+
+// ---------------------------------------------------------------------------------------------
 // CBattleArenaManager: only the members chunk 4 reaches are laid out; +00 .. +17 and the part
 // after the map +4C follow the constructor of a later chunk.
 
@@ -248,6 +310,30 @@ public:
     // table +00 and the DWORD of the table +0x68 (3 columns a row) are reset (0 / -1). The
     // caller ignores eax (the index).
     void ResetSlot(BYTE byRow, BYTE byColumn);
+
+    // sub_668080 (__stdcall JID, kind; no manager; sub_667E60): 0 when the player of the JID
+    // may join an arena of the kind, else 9 (offline, no player (slot 7), not alive (slot 62),
+    // in a free battle team, state byte +6 2 / 4 / 6 / 7, guild byte +0x44, no region (asserted)
+    // or a region whose reference byte +2 is 1, riding (+0x1D18), a cart, slot 145 (0x40000)
+    // 1) or 13 (job state, slot 71: kind 3 wants 1 / 2 / 3, the others 4). The binary returns
+    // al.
+    static BYTE CanJoin(DWORD dwJID, BYTE byKind);
+    // sub_667E60 (packet in edi; the shard manager's 0x74D1; the caller only asserts the
+    // manager): 0xB4D1 {kind, BYTE} to the shard manager with per JID of the packet {JID,
+    // CanJoin, slot 74} for an online player, else {JID, 3, 0}. eax: the low byte of the send's
+    // result; the caller ignores it.
+    void OnJoinCheckReq(CMsg* pMsg);
+    // sub_6685E0 (__fastcall packet, manager; sub_667B40): {WORD +0x2E, WORD +0x2C, BYTE kind,
+    // BYTE type}: an occupy (0), point (1) or flag (2) arena for the world / layer; the table
+    // entries of the kind and type are reset and the arena goes into the map +0x24. Another
+    // type asserts. eax: the insert's; the caller ignores it.
+    void CreateArena(CMsg* pMsg);
+    // sub_6687B0 (manager in edi, packet in esi; sub_667B40): {world, layer, JID}: the JID joins
+    // the arena of the world / layer. eax: the member list's; the caller ignores it.
+    void AddArenaMember(CMsg* pMsg);
+    // sub_668A70 (packet in eax, manager in edi; sub_667B40): {world, layer, BYTE level}: logged,
+    // then SetTeamAndInitialize of the arena (asserted without one).
+    void SetArenaLevel(CMsg* pMsg);
 
 public:
     BYTE                                        m_ab00[0x18];       // +00 (BYTE [row * 3 + col])

@@ -12,6 +12,7 @@
 #include "ServerCommon/GuildCommon.h"
 #include "ServerCommon/InstanceRecords.h"
 #include "GameServer/AsyncJob.h"
+#include "GameServer/FlagWorld.h"
 #include "GameServer/FleaMarket.h"
 #include "GameServer/GameExtern.h"
 #include "GameServer/GameWorldExtern.h"
@@ -170,7 +171,7 @@ void CGObjPC::WriteStateToStream(CByteStream* pStream, int nMode)
     {
         if (!g_pFlagWorldManager)
             BSAssertFail();
-        FlagWorldManager_WriteToStream(pStream, this, g_pFlagWorldManager);
+        g_pFlagWorldManager->WriteToStream(pStream, this);
     }
 }
 

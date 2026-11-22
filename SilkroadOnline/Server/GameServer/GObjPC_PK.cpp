@@ -8,6 +8,7 @@
 #include "ServerCommon/GuildCommon.h"
 #include "ServerCommon/InstanceRecords.h"
 #include "GameServer/AQCharData.h"
+#include "GameServer/FlagWorld.h"
 #include "GameServer/Formulae.h"
 #include "GameServer/Game.h"
 #include "GameServer/GameExtern.h"
@@ -279,7 +280,7 @@ BYTE __stdcall GObjPC_GetRelationMask(CGObjPC* pPC, DWORD* pdwLast)
             BSAssertFail();
         pFlagMgr = g_pFlagWorldManager;
         GOBJ_POSITION pos2;
-        if (FlagWorldManager_HasWorld(pFlagMgr, (const DWORD*)pPC->GetWorldID(&pos2)))
+        if (pFlagMgr->HasWorld((const DWORD*)pPC->GetWorldID(&pos2)))
         {
             byMask |= 0x20;
             if (pdwLast)
@@ -367,7 +368,7 @@ BOOL GObjPC_CanAttackInRelation(int nRelation, CGObjPC* pA, CGObjPC* pB, int nFl
             return FALSE;
         return TRUE;
     case 0x20:
-        return FlagWorldManager_Sub646160(pB, pA, GetSingleton_CFlagWorldManager());
+        return GetSingleton_CFlagWorldManager()->Sub646160(pB, pA);
     case 0x40:
         return BattleArenaManager_Sub669C80(pB, pA, GetSingleton_CBattleArenaManager());
     default:

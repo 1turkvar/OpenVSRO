@@ -11,6 +11,7 @@
 #include "ServerCommon/TrainingCampCommon.h"
 #include "ShardManager/PackedDateTime.h"
 #include "GameServer/AQCharData.h"
+#include "GameServer/FlagWorld.h"
 #include "GameServer/FleaMarket.h"
 #include "GameServer/Formulae.h"
 #include "GameServer/GameExtern.h"
@@ -496,8 +497,8 @@ DWORD GObjPC_GetAbnormalPvPValue(CGObjChar* pCaster, CGObjChar* pOwner)
             BSAssertFail();
         pFlagMgr = g_pFlagWorldManager;
         GOBJ_POSITION pos;
-        if (FlagWorldManager_HasWorld(pFlagMgr, (const DWORD*)pOwner->GetWorldID(&pos)) &&
-            FlagWorldManager_Sub646160(pOwner, pCaster, GetSingleton_CFlagWorldManager()))
+        if (pFlagMgr->HasWorld((const DWORD*)pOwner->GetWorldID(&pos)) &&
+            GetSingleton_CFlagWorldManager()->Sub646160(pOwner, pCaster))
         {
             return 2;
         }

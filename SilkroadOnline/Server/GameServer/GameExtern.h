@@ -226,8 +226,7 @@ inline CGObjFactory* GetSingleton_CGObjFactory()
     return g_pGObjFactory;
 }
 
-// sub_644CB0: FALSE when the flag world cannot start.
-BOOL FlagWorldManager_Initialize(CFlagWorldManager* pMgr);
+// sub_644CB0: CFlagWorldManager::Initialize (FlagWorld.h).
 // 0x5ECFD0 (a folded "return TRUE"): the overlapped message manager and the battle arena.
 BOOL OverlappedMsgManager_Create();
 BOOL BattleArenaManager_Initialize(CBattleArenaManager* pMgr);
@@ -352,7 +351,7 @@ const std::map<DWORD, const BYTE*>& GameReferenceData_GetSilkmallEntries(CGameRe
 // the dispatcher fetches before the call.
 
 void GameMsg_3122_PlayTime(CMsg* pMsg);                         // 0x3122 (GS4)
-void GameMsg_644FA0(CFlagWorldManager* pMgr, CMsg* pMsg);       // 0x34B1
+// 0x34B1: CFlagWorldManager::OnMsg34B1 (sub_644FA0; FlagWorld.h)
 void Manager_D6A9B0_OnMsg(CManager_D6A9B0* pMgr, DWORD dwValue, BYTE byValue);  // 0x34BA
 void GameMsg_34BB_SpawnMonster(CMsg* pMsg);                     // 0x34BB (in edi)
 void GameMsg_667760(CBattleArenaManager* pMgr, CMsg* pMsg);     // 0x34D2
@@ -376,12 +375,12 @@ void GameMsg_3C92_ChinsTombGate(CMsg* pMsg);                    // 0x3C92 (GS4)
 void GameMsg_3CC3_SuspectedUser(CMsg* pMsg);                    // 0x3CC3
 void GameMsg_419900(CMsg* pMsg);                                // 0x3CDE
 void GameMsg_3CE8_GameWorldRemainTime(CMsg* pMsg);              // 0x3CE8
-void GameMsg_648360(CMsg* pMsg);                                // 0x74B7 (flag world, in edi)
-void GameMsg_667E60(CMsg* pMsg);                                // 0x74D1 (battle arena, in edi)
+// 0x74B7: CFlagWorldManager::OnParticipantLevelsReq (sub_648360; FlagWorld.h)
+// 0x74D1: CBattleArenaManager::OnJoinCheckReq (sub_667E60; BattleArena.h)
 void GameMsg_7C00_AuthorizeReq(CMsg* pMsg);                     // 0x7C00
 void GameMsg_7C85_MentorExpBuff(CMsg* pMsg);                    // 0x7C85 (GS4)
 void GameMsg_B11B_RelayToClient(CMsg* pMsg);                    // 0xB11B (GS4)
-void GameMsg_645910(CFlagWorldManager* pMgr, CMsg* pMsg);       // 0xB4B0
+// 0xB4B0: CFlagWorldManager::OnParticipationResult (sub_645910; FlagWorld.h)
 void __stdcall GameMsg_667B40(CBattleArenaManager* pMgr, CMsg* pMsg);  // 0xB4D0 (msg in eax)
 // 0xBC10: CGameWorldMgr::OnMsgBC10 (sub_5F7730; GameWorldMgr.h)
 void GameMsg_BCDC_AssociationReputation(CMsg* pMsg);            // 0xBCDC

@@ -52,9 +52,7 @@ class CSiegeFortress;
 // GS96: sub_667700 (world / layer in eax, manager in ecx): the arena world check of slot 396 /
 // CGObjPC slot 411 (sub_6676C0 BattleArenaManager_HasWorld is the one of slot 410).
 BOOL BattleArenaManager_Sub667700(CBattleArenaManager* pMgr, const DWORD* pdwWorldLayer);
-// GS90: sub_64A6F0 (manager in eax): the DWORD +0 of the flag world manager (0: no flag world
-// is running; IDA's CTJ_PenaltyKeeper::GetField_0x0, a folded getter).
-DWORD FlagWorldManager_GetState(CFlagWorldManager* pMgr);
+// sub_64A6F0: CFlagWorldManager::GetState (FlagWorld.h).
 // GS80: sub_60E4D0: the trijob state of the trijob block of a player (+0x1FB4).
 BYTE TrijobBlock_Sub60E4D0(void* pBlock);
 // GS77: sub_5F89E0 (manager in esi, the world pushed): a siege world allows the attack of the

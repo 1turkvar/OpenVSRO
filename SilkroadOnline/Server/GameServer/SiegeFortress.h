@@ -212,8 +212,8 @@ struct SiegeFortressDungeon
     DWORD                   m_dw04;         // +04
     float                   m_afPos[3];     // +08
     sGameWorldCreateParam   m_Param;        // +14
-    BYTE                    m_by40;         // +40
-    BYTE                    m_by41;         // +41
+    BYTE                    m_by40;         // +40 the dungeon is open (cleared by CloseDungeon)
+    BYTE                    m_by41;         // +41 cleared by CloseDungeon on this server
 };
 
 C_ASSERT(FIELD_OFFSET(SiegeFortressDungeon, m_Param) == 0x14);
@@ -247,6 +247,7 @@ public:
     // sub_62E1B0 (__thiscall, name pushed): a copy of the text goes to the record's
     // Introduction (sub_63C280, the column setter) when the fortress has a record.
     void SetIntroduction(const std::string* pText);
+    SiegeFortressDungeon& GetDungeon() { return m_Dungeon; }
     // sub_61CBA0 (fortress in eax; sub_62F940, the answer 0xB05E kind 25): the introduction
     // text of the record, NULL without a record.
     const char* GetGuildIntroduction();
@@ -368,6 +369,12 @@ public:
     // NoOp_11 (0x62ED40; the manager is only asserted by the caller): the packet to every player
     // of the game worlds (CGameWorldMgr::Broadcast). eax: the broadcast's.
     void Broadcast(CMsg* pMsg);
+    // sub_630E50 (manager in eax, fortress ID in ecx; CGameWorldMgr for the worlds of the kind
+    // 8): the open dungeon of the fortress is closed: the flag +0xFC is cleared; on this server
+    // QUERY_SIEGE_7 is posted, +0xFD cleared and the log 13 written; then 0x385F {22} to the
+    // owner guild's alliance, or to the guild's local members without one. Asserted and logged
+    // without the guild. eax: the low byte of the last call's result; the callers ignore it.
+    void CloseDungeon(DWORD dwFortressID);
 
     // The jobs of the NPC request 0x705E (the kind in the comment; GObjPC_Siege.cpp). They are
     // called with the manager pushed, the request in eax / ecx / edx, the player in ebx / edi /
@@ -379,6 +386,9 @@ public:
     int Sub62F7C0(CGObjPC* pPC, CMsg* pMsg, CGObjChar* pNPC);     // 2
     int Sub632020(CGObjPC* pPC, CMsg* pMsg, CGObjChar* pNPC);     // 3
     int Sub632100(CGObjPC* pPC, CMsg* pMsg, CGObjChar* pNPC);     // 4
+    // Kind 5 (sub_6322A0; also the GM command 0x51A0F1): {5, 1, the month / day / day of week /
+    // hour / minute bytes of the previous and of the next siege begin, WriteHasOpenRequest}
+    // for a fortress, else {5, 2, WORD 3}. eax: the send's result.
     int Sub6322A0(CGObjPC* pPC, CMsg* pMsg, CGObjChar* pNPC);     // 5
     int Sub633610(CGObjPC* pPC, CMsg* pMsg, CGObjChar* pNPC);     // 6
     int Sub633910(CGObjPC* pPC, CMsg* pMsg, CGObjChar* pNPC);     // 7

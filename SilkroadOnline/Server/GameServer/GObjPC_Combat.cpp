@@ -10,6 +10,7 @@
 #include "ServerCommon/InstanceRecords.h"
 #include "GameServer/AQCharData.h"              // GObjPC_GetGuildID
 #include "GameServer/AQSiege.h"                 // CSiegeFortressMgr::FindFortress
+#include "GameServer/FlagWorld.h"
 #include "GameServer/FleaMarket.h"              // GObjPC_IsFMarketOwner
 #include "GameServer/GameExtern.h"
 #include "GameServer/GameServerExtern.h"
@@ -590,11 +591,11 @@ int CGObjPC::vf405(DWORD dwArg1)
     CGObjChar* pTarget = (CGObjChar*)dwArg1;
     if (GObjChar_IsSelfOrOwnCOS(this, pTarget))
         return 0;
-    if (!FlagWorldManager_GetState(GetSingleton_CFlagWorldManager()))
+    if (!GetSingleton_CFlagWorldManager()->GetState())
         return 0;
     if (pTarget->IsMonster())
         return 1;
-    return FlagWorldManager_Sub646160(pTarget, this, GetSingleton_CFlagWorldManager());
+    return GetSingleton_CFlagWorldManager()->Sub646160(pTarget, this);
 }
 
 // CGObjPC::vf406 (0x52BC90): the flag world attack check (0x3006, 0x3020).
@@ -604,7 +605,7 @@ int CGObjPC::vf406(DWORD dwArg1, DWORD dwArg2, DWORD dwArg3)
     WORD* pwError = (WORD*)dwArg3;
     if (!pTarget)
         return Refuse(pwError, 0x3006);
-    if (!FlagWorldManager_GetState(GetSingleton_CFlagWorldManager()))
+    if (!GetSingleton_CFlagWorldManager()->GetState())
         return 0;
     if (GObjChar_IsSafeBodyMode(this, pTarget))
         return Refuse(pwError, 0x3020);
@@ -612,7 +613,7 @@ int CGObjPC::vf406(DWORD dwArg1, DWORD dwArg2, DWORD dwArg3)
         return 1;
     if (pTarget->IsNPCNPC())
         return Refuse(pwError, 0x3006);
-    return FlagWorldManager_Sub646160(pTarget, this, GetSingleton_CFlagWorldManager());
+    return GetSingleton_CFlagWorldManager()->Sub646160(pTarget, this);
 }
 
 // CGObjPC::vf407 (0x52BD70): not enemies in the flag world, then slot 401.
@@ -621,7 +622,7 @@ int CGObjPC::vf407(DWORD dwArg1, DWORD dwArg2)
     CGObjChar* pTarget = (CGObjChar*)dwArg1;
     if (!pTarget)
         return 0;
-    if (FlagWorldManager_Sub646160(pTarget, this, GetSingleton_CFlagWorldManager()))
+    if (GetSingleton_CFlagWorldManager()->Sub646160(pTarget, this))
         return 0;
     return vf401(dwArg1, dwArg2);
 }

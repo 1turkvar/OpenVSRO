@@ -30,9 +30,7 @@ void SkillBlock_WriteToStream(CByteStream* pStream, CGCharSkillBlock* pBlock);
 void PCBlock22C0_WriteToStream(CByteStream* pStream, PC_BLOCK_22C0* pBlock, int nMode);
 // GS80: sub_60E370 (block in edi, stream in esi, mode pushed): the trijob block (slot 293).
 void TrijobBlock_WriteToStream(PC_TRIJOB_BLOCK* pBlock, CByteStream* pStream, int nMode);
-// GS90: sub_645B70 (stream in eax, player in ebx, manager pushed): the flag world data of the
-// player.
-void FlagWorldManager_WriteToStream(CByteStream* pStream, CGObjPC* pPC, CFlagWorldManager* pMgr);
+// sub_645B70: CFlagWorldManager::WriteToStream (FlagWorld.h).
 // GS96: sub_669F00 (player in eax; manager, stream pushed): the arena data of the player; 0
 // when the player is not in an arena.
 BOOL BattleArenaManager_WriteToStream(CGObjPC* pPC, CBattleArenaManager* pMgr,

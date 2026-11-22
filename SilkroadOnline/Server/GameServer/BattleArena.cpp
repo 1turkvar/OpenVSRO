@@ -9,7 +9,12 @@
 #include <string.h>
 #include "GameServer/GameConfig.h"          // ShardInfo_IsBattleArenaEnabled
 #include "ServerFramework/ServerDataExtern.h"   // LogPrintf
+#include "GameServer/GItemEquip.h"          // GObjPC_IsInFreeBattleTeam
 #include "GameServer/GObj.h"
+#include "GameServer/GObjChar.h"           // GObjPC_GetRide
+#include "GameServer/GObjPC.h"             // m_COSManager
+#include "GameServer/GObjPC_Social.h"       // GObjPC_GetGuildByte44
+#include "GameServer/Region.h"              // CRegion
 #include "GameServer/MainProcess.h"         // GetSingleton_CMainProcess
 
 namespace
@@ -417,3 +422,151 @@ void BattleArena_SendNotify2(CGObj* pPC, BYTE byValue1, BYTE byValue2)
     pPC->SendMsgToPeer(pMsg);
 }
 
+
+// sub_668080. g_pMap is only asserted (GetSingleton_CMap); the job state is asked again for
+// every comparison of the kind 3.
+BYTE CBattleArenaManager::CanJoin(DWORD dwJID, BYTE byKind)
+{
+    CGObjPC* pPC = Game_FindPCByJID(dwJID);
+    if (!pPC)
+        return 9;
+    CGObj* pObj = GObj_Cast(pPC);
+    if (!pObj->IsPC())
+        return 9;
+    if (pObj->GetLifeState() != 1)
+        return 9;
+    if (GObjPC_IsInFreeBattleTeam(pPC))
+        return 9;
+    BYTE byState = pObj->m_pLifeState[6];
+    if (byState == 7 || byState == 4 || byState == 6 || byState == 2
+        || GObjPC_GetGuildByte44(pPC))
+    {
+        return 9;
+    }
+    GetSingleton_CMap();
+    WORD wRegionID;
+    wRegionID = *pObj->GetRegionID(&wRegionID);
+    GOBJ_POSITION pos;
+    CRegion* pRegion = (CRegion*)Map_FindRegion((DWORD*)pObj->GetWorldID(&pos), wRegionID);
+    if (!pRegion)
+    {
+        BSAssertFail();
+        return 9;
+    }
+    if (((const BYTE*)pRegion->m_pRef)[2] == 1)
+        return 9;
+    BYTE byJobState = pObj->GetJobState();
+    if (byKind == 3)
+    {
+        if (byJobState != 1 && pObj->GetJobState() != 3 && pObj->GetJobState() != 2)
+            return 13;
+    }
+    else if (byJobState != 4)
+    {
+        return 13;
+    }
+    if (GObjPC_GetRide(pPC) || pPC->m_COSManager.GetCart())
+        return 9;
+    return pObj->QB_IsBlocked(0x40000) != 1 ? 0 : 9;
+}
+
+// sub_667E60. The JIDs are read while 4 bytes are left; the second byte of the request is sent
+// back as it is.
+void CBattleArenaManager::OnJoinCheckReq(CMsg* pMsg)
+{
+    BYTE byKind;
+    BYTE byValue;
+    *pMsg >> byKind;
+    *pMsg >> byValue;
+    CMsg* pOut = g_pBSNet->AllocMsg(FALSE);
+    pOut->SetOpcode(0xB4D1);
+    pOut->WriteBytes(&byKind, 1);
+    pOut->WriteBytes(&byValue, 1);
+    while (pMsg->GetUnreadSize() >= 4)
+    {
+        DWORD dwJID;
+        *pMsg >> dwJID;
+        CGObjPC* pPC = Game_FindPCByJID(dwJID);
+        BYTE byResult;
+        if (pPC)
+        {
+            byResult = CanJoin(dwJID, byKind);
+            pOut->WriteBytes(&dwJID, 4);
+            pOut->WriteBytes(&byResult, 1);
+            byResult = GObj_Cast(pPC)->GetMaxLevel();
+        }
+        else
+        {
+            BYTE byOffline = 3;
+            byResult = 0;
+            pOut->WriteBytes(&dwJID, 4);
+            pOut->WriteBytes(&byOffline, 1);
+        }
+        pOut->WriteBytes(&byResult, 1);
+    }
+    MainProcess_SendToShardManager(pOut);
+}
+
+// sub_6685E0. The table entry is [kind][type] (sub_667620 resets the same slot).
+void CBattleArenaManager::CreateArena(CMsg* pMsg)
+{
+    WORD w2E;
+    WORD w2C;
+    BYTE byKind;
+    BYTE byType;
+    *pMsg >> w2E;
+    *pMsg >> w2C;
+    *pMsg >> byKind;
+    *pMsg >> byType;
+    CBattleArenaInfo* pArena;
+    switch (byType)
+    {
+    case 0:
+        pArena = new CBattleArenaInfoOccupy;
+        break;
+    case 1:
+        pArena = new CBattleArenaInfoPoint;
+        break;
+    case 2:
+        pArena = new CBattleArenaInfoFlag;
+        break;
+    default:
+        BSAssertFail();
+        return;
+    }
+    pArena->SetWorld(w2C, w2E);
+    pArena->SetKind(byKind, byType);
+    m_abTable[byKind][byType] = 0;
+    ResetSlot(byKind, byType);
+    m_hmArena.insert(stdext::hash_map<DWORD, CBattleArenaInfo*>::value_type(
+        pArena->GetWorldLayer(), pArena));
+}
+
+// sub_6687B0
+void CBattleArenaManager::AddArenaMember(CMsg* pMsg)
+{
+    WORD awWorldLayer[2] = { 1, 1 };
+    DWORD dwJID;
+    *pMsg >> awWorldLayer[0];
+    *pMsg >> awWorldLayer[1];
+    *pMsg >> dwJID;
+    CBattleArenaInfo* pArena = FindArena(MAKELONG(awWorldLayer[0], awWorldLayer[1]));
+    if (pArena)
+        pArena->AddMember(dwJID);
+}
+
+// sub_668A70
+void CBattleArenaManager::SetArenaLevel(CMsg* pMsg)
+{
+    BYTE byLevel = 0;
+    WORD awWorldLayer[2] = { 1, 1 };
+    *pMsg >> awWorldLayer[0];
+    *pMsg >> awWorldLayer[1];
+    *pMsg >> byLevel;
+    LogPrintf(0, "BattleArena : Level Info %d, LV %d", awWorldLayer[0], byLevel);
+    CBattleArenaInfo* pArena = FindArena(MAKELONG(awWorldLayer[0], awWorldLayer[1]));
+    if (pArena)
+        pArena->SetTeamAndInitialize(byLevel);
+    else
+        BSAssertFail();
+}

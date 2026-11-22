@@ -6,6 +6,7 @@
 
 #include "BSLib/BSDebug.h"
 #include "BSNet/Msg.h"
+#include "GameServer/FlagWorld.h"
 #include "GameServer/FleaMarket.h"          // GObj_SendToRegion
 #include "GameServer/GameExtern.h"
 #include "GameServer/GameNet.h"
@@ -14,7 +15,7 @@
 #include "GameServer/GItem.h"
 #include "GameServer/GObjPC.h"
 #include "GameServer/GObjPCState.h"         // GObjPC_StartState13Job
-#include "GameServer/GObjPC_Social.h"       // FlagWorldManager_HasWorld, BattleArenaManager_HasWorld
+#include "GameServer/GObjPC_Social.h"       // BattleArenaManager_HasWorld
 
 namespace
 {
@@ -105,7 +106,7 @@ void GObjPC_OnFreeBattleTeamReq(CGObjPC* pPC, CMsg* pMsg)
         PC_RefuseFreeBattle(byTeam, pPC, byCurrentTeam);
         return;
     }
-    if (FlagWorldManager_HasWorld(GetSingleton_CFlagWorldManager(), (const DWORD*)&pos) ||
+    if (GetSingleton_CFlagWorldManager()->HasWorld((const DWORD*)&pos) ||
         BattleArenaManager_HasWorld(GetSingleton_CBattleArenaManager(), (const DWORD*)&pos) ||
         pPC->m_COSManager.m_pRide || pPC->m_COSManager.GetCart())
     {
