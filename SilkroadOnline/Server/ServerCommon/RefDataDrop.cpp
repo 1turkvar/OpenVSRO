@@ -101,8 +101,9 @@ static int RefDrop_AddDropGold(CReferenceData* pData, CRefRow& row, unsigned int
 }
 
 // RefDropOptLevelSel::Read (0x4962b0): the level column + 1, which is also stored.
-static DWORD RefDropOptLevelSel_Read(CRefRow& row, RefDropOptLevelSel& r)
+DWORD RefDropOptLevelSel::Read(CRefRow& row)
 {
+    RefDropOptLevelSel& r = *this;
     float fProb;
     row >> r.Level >> fProb >> r.dw08;
     ++r.Level;
@@ -114,7 +115,7 @@ static DWORD RefDropOptLevelSel_Read(CRefRow& row, RefDropOptLevelSel& r)
 static int RefDrop_AddDropOptLevelSel(CReferenceData* pData, CRefRow& row, unsigned int)
 {
     RefDropOptLevelSel* pRow = new RefDropOptLevelSel;
-    DWORD dwKey = RefDropOptLevelSel_Read(row, *pRow);
+    DWORD dwKey = pRow->Read(row);
     return RefDrop_InsertUnique(pData->m_MagicOpt.m_mapDropOptLevelSel, pRow, dwKey);
 }
 
@@ -236,30 +237,29 @@ static int RefDropItemAssign_Read(CRefRow& row, RefDropItemAssign& r, int& nClas
 // DropClassEntry_AddItem (0x51de70): adds the weight; the item goes into the map by the new
 // total (a weight of 0 keeps the item that is already there). Equipment is also listed by
 // TypeID.
-static void RefDropClassEntry_AddItem(RefDropClassEntry& entry, const RefDropItemAssign& assign)
+void RefDropClassEntry::AddItem(const RefDropItemAssign& assign)
 {
-    entry.dwCount += assign.Weight;
-    entry.mapProb.insert(std::make_pair(entry.dwCount, assign));
+    this->dwCount += assign.Weight;
+    this->mapProb.insert(std::make_pair(this->dwCount, assign));
     WORD wTypeID = assign.pItem->TypeID;
     if (!RefDrop_IsEquip(wTypeID))
         return;
     DWORD dwKey = wTypeID;
-    std::map<DWORD, std::vector<RefDropItemAssign*> >::iterator it = entry.mapItem.find(dwKey);
-    if (it == entry.mapItem.end())
+    std::map<DWORD, std::vector<RefDropItemAssign*> >::iterator it = this->mapItem.find(dwKey);
+    if (it == this->mapItem.end())
     {
-        entry.mapItem.insert(std::make_pair(dwKey, std::vector<RefDropItemAssign*>()));
-        it = entry.mapItem.find(dwKey);
+        this->mapItem.insert(std::make_pair(dwKey, std::vector<RefDropItemAssign*>()));
+        it = this->mapItem.find(dwKey);
     }
-    if (it == entry.mapItem.end())
+    if (it == this->mapItem.end())
         BSAssertFail();
-    std::map<DWORD, RefDropItemAssign>::iterator itProb = entry.mapProb.find(entry.dwCount);
+    std::map<DWORD, RefDropItemAssign>::iterator itProb = this->mapProb.find(this->dwCount);
     it->second.push_back(&itProb->second);
 }
 
 // DropClassTable_AddItem (0x51dda0): the entry of the class index in the table of the item's
 // country, or in all three for country 3.
-static void RefDropClassSlot_AddItem(RefDropClassSlot& slot, unsigned int nClass,
-                                     const RefDropItemAssign& assign)
+void RefDropClassSlot::AddItem(unsigned int nClass, const RefDropItemAssign& assign)
 {
     if (assign.pItem->Country > 3)
         BSAssertFail();
@@ -267,11 +267,11 @@ static void RefDropClassSlot_AddItem(RefDropClassSlot& slot, unsigned int nClass
     if (bCountry == 3)
     {
         for (int i = 0; i < 3; ++i)
-            RefDropClassEntry_AddItem(slot.aEntry[i].at(nClass), assign);
+            (this->aEntry[i].at(nClass)).AddItem(assign);
         return;
     }
     // BUG(SM-032): a country above 3 indexes past the three tables of the slot.
-    RefDropClassEntry_AddItem(slot.aEntry[bCountry].at(nClass), assign);
+    (this->aEntry[bCountry].at(nClass)).AddItem(assign);
 }
 
 // The drop class of an item (0..10), -1 for an item no drop class takes.
@@ -345,9 +345,7 @@ int RefData_BuildDropClassTables(CReferenceData* pData, RefTableEntry* pTable, u
             int nDropClass = RefDrop_GetDropClass(assign.pItem);
             if (nDropClass >= 0)
             {
-                RefDropClassSlot_AddItem(
-                    tables.m_aDropClass[nGroup * REF_DROP_CLASS_PER_GROUP + nDropClass],
-                    (unsigned int)nClass, assign);
+                (tables.m_aDropClass[nGroup * REF_DROP_CLASS_PER_GROUP + nDropClass]).AddItem((unsigned int)nClass, assign);
                 break;
             }
             LogPrintf(0x2000000, "unknown item of drop assign table!!! [RefID: %d]",

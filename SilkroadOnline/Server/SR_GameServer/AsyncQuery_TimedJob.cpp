@@ -8,6 +8,8 @@
 #include "SR_GameServer/GameExtern.h"
 #include "SR_GameServer/GameServerExtern.h"
 #include "SR_GameServer/GameWorldExtern.h"
+#include "SR_GameServer/GObjChar.h"
+#include "SR_GameServer/Game.h"
 
 AQ_JOB_POOL(AQ_TimedJob);
 
@@ -73,7 +75,7 @@ bool AQ_TimedJob::Execute()
 
 bool AQ_TimedJob::OnComplete()
 {
-    CGObjPC* pPC = Game_FindPCByJID(m_dwJID);
+    CGObjPC* pPC = CGame::FindPCByJID(m_dwJID);
     if (pPC)
         GObjPC_OnCharDataLoaded(pPC, this, TRUE);
     else if (m_dwReleaseIfNoPC == 1)
@@ -83,7 +85,7 @@ bool AQ_TimedJob::OnComplete()
 
 bool AQ_TimedJob::OnFail()
 {
-    CGObjPC* pPC = Game_FindPCByJID(m_dwJID);
+    CGObjPC* pPC = CGame::FindPCByJID(m_dwJID);
     if (pPC)
         GObjPC_OnCharDataLoaded(pPC, this, FALSE);
     else if (m_dwReleaseIfNoPC == 1)
@@ -93,14 +95,14 @@ bool AQ_TimedJob::OnFail()
 
 void AQ_TimedJob::OnPost()
 {
-    CGObjPC* pPC = Game_FindPCByJID(m_dwJID);
+    CGObjPC* pPC = CGame::FindPCByJID(m_dwJID);
     if (pPC)
-        GObjChar_SetAsyncQueryPending((CGObjChar*)pPC, 1);
+        ((CGObjChar*)pPC)->SetAsyncQueryPending(1);
 }
 
 void AQ_TimedJob::OnUnpost()
 {
-    CGObjPC* pPC = Game_FindPCByJID(m_dwJID);
+    CGObjPC* pPC = CGame::FindPCByJID(m_dwJID);
     if (pPC)
-        GObjChar_SetAsyncQueryPending((CGObjChar*)pPC, 0);
+        ((CGObjChar*)pPC)->SetAsyncQueryPending(0);
 }

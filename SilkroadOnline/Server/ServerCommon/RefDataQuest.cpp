@@ -31,7 +31,7 @@ static int RefQuest_AddRowUnique(TMap& map, CDBRecord* pRecord)
 {
     CRefRow row(static_cast<CDBRecStream*>(pRecord));
     T* pRow = new T;
-    DWORD dwKey = (DWORD)RefRow_Read(row, *pRow);
+    DWORD dwKey = (DWORD)row.Read(*pRow);
     if (!dwKey)
     {
         delete pRow;
@@ -89,25 +89,25 @@ static int RefQuest_BuildRows(CReferenceData* pData, RefTableEntry* pTable, PFN_
 // ---------------------------------------------------------------------------------------------
 // AI tables
 
-int RefRow_Read(CRefRow& row, RefHiveRow& r)
+int CRefRow::Read(RefHiveRow& r)
 {
-    row >> r.HiveID >> r.KeepMonsterCountType >> r.OverwriteMaxTotalCount >> r.MonsterCountPerPC >>
+    *this >> r.HiveID >> r.KeepMonsterCountType >> r.OverwriteMaxTotalCount >> r.MonsterCountPerPC >>
         r.SpawnSpeed >> r.MaxIncrease >> r.Flag >> r.GameWorldID >> r.HatchObjType;
     return (int)r.HiveID;
 }
 
-int RefRow_Read(CRefRow& row, RefTacticsRow& r)
+int CRefRow::Read(RefTacticsRow& r)
 {
-    row >> r.TacticsID >> r.dw04 >> r.b08 >> r.dw0C >> r.b10 >> r.dw14 >> r.b18 >> r.dw1C;
+    *this >> r.TacticsID >> r.dw04 >> r.b08 >> r.dw0C >> r.b10 >> r.dw14 >> r.b18 >> r.dw1C;
     for (int i = 0; i < 4; ++i)
-        row >> r.ab20[i];
-    row >> r.dw24 >> r.b28;
+        *this >> r.ab20[i];
+    *this >> r.dw24 >> r.b28;
     for (int i = 0; i < 8; ++i)
-        row >> r.adw2C[i];
-    row >> r.b4C;
+        *this >> r.adw2C[i];
+    *this >> r.b4C;
     for (int i = 0; i < 8; ++i)
-        row >> r.adw50[i];
-    row >> r.b70 >> r.dw74 >> r.b78 >> r.b79 >> r.dw7C >> r.b80 >> r.dw84 >> r.b88 >> r.b89 >>
+        *this >> r.adw50[i];
+    *this >> r.b70 >> r.dw74 >> r.b78 >> r.b79 >> r.dw7C >> r.b80 >> r.dw84 >> r.b88 >> r.b89 >>
         r.dw8C >> r.dw90 >> r.str94;
 
     CReferenceData::RefAISkillMap& mmapAISkill = CReferenceData::GetInstance()->m_mmapAISkill;
@@ -122,7 +122,7 @@ int RefRow_Read(CRefRow& row, RefTacticsRow& r)
             mapSkill.find(pAISkill->SkillCodeName);
         if (itSkill == mapSkill.end() || !itSkill->second)
         {
-            BSAssertFail();
+            ::BSAssertFail();
             LogPrintf(0x2000001, "Invalid AIRefSkill is bound!! TacticsID[%d] SKILL[%s]",
                       r.TacticsID, pAISkill->SkillCodeName.c_str());
             return 0;
@@ -132,14 +132,14 @@ int RefRow_Read(CRefRow& row, RefTacticsRow& r)
     return (int)r.TacticsID;
 }
 
-int RefRow_Read(CRefRow& row, RefNestRow& r)
+int CRefRow::Read(RefNestRow& r)
 {
     float fX, fY, fZ;
-    row >> r.NestID >> r.HiveID >> r.TacticsID >> r.RegionDBID >> fX >> fY >> fZ;
+    *this >> r.NestID >> r.HiveID >> r.TacticsID >> r.RegionDBID >> fX >> fY >> fZ;
     r.LocalPosX = fX;
     r.LocalPosY = fY;
     r.LocalPosZ = fZ;
-    row >> r.InitialDir >> r.Radius >> r.GenerateRadius >> r.ChampionGenPercentage >>
+    *this >> r.InitialDir >> r.Radius >> r.GenerateRadius >> r.ChampionGenPercentage >>
         r.DelayTimeMin >> r.DelayTimeMax >> r.MaxTotalCount >> r.Flag >> r.Respawn >> r.Type;
     return (int)r.NestID;
 }
@@ -177,15 +177,15 @@ int RefData_LoadNest(CReferenceData* pData, RefTableEntry*, unsigned int)
 // ---------------------------------------------------------------------------------------------
 // Ranking tables
 
-int RefRow_Read(CRefRow& row, RefRankingActivity& r)
+int CRefRow::Read(RefRankingActivity& r)
 {
-    row >> r.Rank >> r.CharName >> r.b20 >> r.dw24 >> r.b28;
+    *this >> r.Rank >> r.CharName >> r.b20 >> r.dw24 >> r.b28;
     return r.Rank;
 }
 
-int RefRow_Read(CRefRow& row, RefRankingContribution& r)
+int CRefRow::Read(RefRankingContribution& r)
 {
-    row >> r.Rank >> r.CharName >> r.b20 >> r.dw24;
+    *this >> r.Rank >> r.CharName >> r.b20 >> r.dw24;
     return r.Rank;
 }
 
@@ -335,18 +335,18 @@ RefEventRewardRow* RefData_FindEventReward(CReferenceData* pData, DWORD dwID)
     return it->second;
 }
 
-int RefRow_Read(CRefRow& row, RefQuestRewardItemsRow& r)
+int CRefRow::Read(RefQuestRewardItemsRow& r)
 {
     BYTE bService;
-    row >> bService;
+    *this >> bService;
     if (!bService)
         return 0;
-    row >> r.QuestID;
+    *this >> r.QuestID;
     if (!RefData_FindQuestReward(CReferenceData::GetInstance(), r.QuestID))
         return 0;
-    row.Skip();
+    Skip();
     std::string strItemCodeName;
-    row >> r.b04 >> strItemCodeName >> r.str0C >> r.dw28 >> r.dw2C >> r.str30 >> r.dw4C >>
+    *this >> r.b04 >> strItemCodeName >> r.str0C >> r.dw28 >> r.dw2C >> r.str30 >> r.dw4C >>
         r.str50 >> r.dw6C >> r.str70;
     CReferenceData* pData = CReferenceData::GetInstance();
     RefObjCommonRow* pObj = pData->FindRefObjByCodeName(strItemCodeName);
@@ -354,34 +354,34 @@ int RefRow_Read(CRefRow& row, RefQuestRewardItemsRow& r)
     return RefQuest_IsKnownRentCode(CReferenceData::GetInstance(), r.str30);
 }
 
-int RefRow_Read(CRefRow& row, RefEventRewardRow& r)
+int CRefRow::Read(RefEventRewardRow& r)
 {
     BYTE bService;
-    row >> bService;
+    *this >> bService;
     if (!bService)
         return 0;
-    row >> r.ID;
+    *this >> r.ID;
     if (r.ID < 10000)
         return 0;
     for (int i = 0; i < 8; ++i)
-        row.Skip();
-    row >> r.dw08 >> r.dw0C >> r.dw10 >> r.dw14 >> r.b18 >> r.b19 >> r.b04 >> r.b05 >> r.dw1C >>
+        Skip();
+    *this >> r.dw08 >> r.dw0C >> r.dw10 >> r.dw14 >> r.b18 >> r.b19 >> r.b04 >> r.b05 >> r.dw1C >>
         r.str20 >> r.dw3C >> r.str40 >> r.dw5C >> r.str60;
     return 1;
 }
 
-int RefRow_Read(CRefRow& row, RefEventRewardItemsRow& r)
+int CRefRow::Read(RefEventRewardItemsRow& r)
 {
     BYTE bService;
-    row >> bService;
+    *this >> bService;
     if (!bService)
         return 0;
-    row >> r.EventRewardID;
+    *this >> r.EventRewardID;
     if (!RefData_FindEventReward(CReferenceData::GetInstance(), r.EventRewardID))
         return 0;
-    row.Skip();
+    Skip();
     std::string strItemCodeName;
-    row >> strItemCodeName >> r.dw08 >> r.f0C >> r.str10 >> r.dw2C >> r.str30 >> r.dw4C >>
+    *this >> strItemCodeName >> r.dw08 >> r.f0C >> r.str10 >> r.dw2C >> r.str30 >> r.dw4C >>
         r.str50;
     RefObjCommonRow* pObj = CReferenceData::GetInstance()->FindRefObjByCodeName(strItemCodeName);
     if (!pObj)
@@ -396,7 +396,7 @@ static int RefQuest_LoadQuestRewardItems(CReferenceData* pData, CDBRecStream* pR
 {
     CRefRow row(pRecord);
     RefQuestRewardItemsRow* pRow = new RefQuestRewardItemsRow;
-    if (!RefRow_Read(row, *pRow))
+    if (!row.Read(*pRow))
     {
         delete pRow;
         return 1;
@@ -432,7 +432,7 @@ static int RefQuest_LoadEventReward(CReferenceData* pData, CDBRecStream* pRecord
 {
     CRefRow row(pRecord);
     RefEventRewardRow* pRow = new RefEventRewardRow;
-    if (!RefRow_Read(row, *pRow))
+    if (!row.Read(*pRow))
     {
         delete pRow;
         return 1;
@@ -447,7 +447,7 @@ static int RefQuest_LoadEventRewardItems(CReferenceData* pData, CDBRecStream* pR
 {
     CRefRow row(pRecord);
     RefEventRewardItemsRow* pRow = new RefEventRewardItemsRow;
-    if (!RefRow_Read(row, *pRow))
+    if (!row.Read(*pRow))
     {
         delete pRow;
         return 1;

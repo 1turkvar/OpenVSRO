@@ -163,6 +163,16 @@ public:
     ObjRelationVector   m_vecRelation;  // +08 the player's own relations
     CPublisher          m_Publisher;    // +18
     ObjObserverSet      m_set2C;        // +2C
+
+public:
+    // Former free functions (R4b, CGObjRelationMgr placeholders): the address of each body,
+    // "rewrite helper" where the original has no function of its own.
+    // sub_5826B0 (manager in eax, relation pushed; sub_5829D0): a relation of sub_5872C0 leaves and
+    // goes back to the pool (asserted when it is not in the set), any other one only leaves.
+    void ReleaseRelation(CGObjRelation* pRelation);         // 0x5826B0
+    // sub_5872C0 (manager in eax; EngageSkill): a relation of the manager's character (m_dw10 1) in
+    // the manager's set; NULL (asserted) when the pool has none.
+    CGObjRelation* NewRelation();                           // 0x5872C0
 };
 
 C_ASSERT(FIELD_OFFSET(CGObjRelationMgr, m_vecRelation) == 0x08);
@@ -198,7 +208,7 @@ class CByteStream;
 
 class CGObjPC;
 
-// The packet helpers of the game server. MainProcess_SendToShardManager (sub_430990) is
+// The packet helpers of the game server. CMainProcess::SendToShardManager (sub_430990) is
 // declared in GameServerExtern.h and defined in GameNet.cpp.
 
 // sub_430A00 (__cdecl): a new packet of the network engine with the opcode.
@@ -215,6 +225,3 @@ struct GAME_DATA_BUFFER
     int     nCapacity;      // +10
 };
 
-// sub_436EE0 (string in eax, stream in ecx; CGObjStruct::vf294): WORD length (lstrlenA), then the
-// characters; returns the stream.
-CByteStream* ByteStream_WriteStdString(CByteStream* pStream, const std::string& str);

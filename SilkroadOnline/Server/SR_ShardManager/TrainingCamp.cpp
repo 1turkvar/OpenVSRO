@@ -5,6 +5,7 @@
 
 #include "BSNet/NetEngine.h"
 #include "ServerFramework/ServerDataExtern.h"
+#include "SR_GameServer/TrainingCamp.h"
 
 CTrainingCampManager* g_pTrainingCampManager = NULL;
 
@@ -503,8 +504,8 @@ BOOL CTrainingCampManager::Load()
             m_mapCharCamp.insert(TrainingCampCharMap::value_type(it->first, pCamp));
         }
     }
-    if (!TrainingCamp_DBIsHonorUpdateNeeded())
-        TrainingCamp_DBUpdateHonorRank();
+    if (!CTrainingCamp::DBIsHonorUpdateNeeded())
+        CTrainingCamp::DBUpdateHonorRank();
     return TRUE;
 }
 
@@ -684,17 +685,17 @@ WORD CTrainingCampManager::AddMember(DWORD dwCampID, CUser* pUser)
         BSAssertFail();
         return TRAINING_CAMP_ERR_NO_CAMP;
     }
-    WORD wResult = TrainingCamp_DBAddMember(dwCampID, dwCharID);
+    WORD wResult = CTrainingCamp::DBAddMember(dwCampID, dwCharID);
     if (wResult != 1)
         return wResult;
-    CInstanceTrainingCampMember* pRecord = TrainingCamp_DBLoadMember(dwCharID, dwCampID);
+    CInstanceTrainingCampMember* pRecord = CTrainingCamp::DBLoadMember(dwCharID, dwCampID);
     if (!pRecord)
     {
         BSAssertFail();
         return 2;
     }
     if (pRecord->MemberClass != TRAINING_CAMP_CLASS_MENTOR &&
-        !TrainingCamp_DBLoadMemberBuffs(dwCampID, &listBuffs, dwCharID))
+        !CTrainingCamp::DBLoadMemberBuffs(dwCampID, &listBuffs, dwCharID))
     {
         BSAssertFail();
     }
@@ -829,12 +830,12 @@ void CTrainingCampManager::OnCreateCamp(CMsg* pMsg)
     else
     {
         DWORD dwCampID = 0;
-        wResult = TrainingCamp_DBCreateCamp(&dwCampID, dwCharID);
+        wResult = CTrainingCamp::DBCreateCamp(&dwCampID, dwCharID);
         if (wResult == 1)
         {
             CInstanceTrainingCamp* pRecord;
             CTrainingCamp* pCamp;
-            if (!dwCampID || !(pRecord = TrainingCamp_DBLoadCamp(dwCampID)) ||
+            if (!dwCampID || !(pRecord = CTrainingCamp::DBLoadCamp(dwCampID)) ||
                 !(pCamp = (CTrainingCamp*)AddCamp(pRecord)))
             {
                 BSAssertFail();
@@ -922,9 +923,9 @@ void CTrainingCampManager::OnAddMember(CMsg* pMsg)
         BSAssertFail();
         wResult = 2;
     }
-    else if ((wResult = TrainingCamp_DBAddMember(dwCampID, dwCharID)) == 1)
+    else if ((wResult = CTrainingCamp::DBAddMember(dwCampID, dwCharID)) == 1)
     {
-        pRecord = TrainingCamp_DBLoadMember(dwCharID, dwCampID);
+        pRecord = CTrainingCamp::DBLoadMember(dwCharID, dwCampID);
         if (!pRecord)
         {
             BSAssertFail();
@@ -939,7 +940,7 @@ void CTrainingCampManager::OnAddMember(CMsg* pMsg)
     }
 
     if (pRecord->MemberClass != TRAINING_CAMP_CLASS_MENTOR &&
-        !TrainingCamp_DBLoadMemberBuffs(dwCampID, &listBuffs, dwCharID))
+        !CTrainingCamp::DBLoadMemberBuffs(dwCampID, &listBuffs, dwCharID))
     {
         BSAssertFail();
     }
@@ -1419,7 +1420,7 @@ void CTrainingCampManager::UnregisterOnLogout(CUser* pUser)
 // ---------------------------------------------------------------------------------------------
 // DB procedures
 
-WORD TrainingCamp_DBCreateCamp(DWORD* pdwCampID, DWORD dwCharID)
+WORD CTrainingCamp::DBCreateCamp(DWORD* pdwCampID, DWORD dwCharID)
 {
     *pdwCampID = 0;
     char szSql[0xC00];
@@ -1457,7 +1458,7 @@ WORD TrainingCamp_DBCreateCamp(DWORD* pdwCampID, DWORD dwCharID)
     }
 }
 
-WORD TrainingCamp_DBAddMember(DWORD dwCampID, DWORD dwCharID)
+WORD CTrainingCamp::DBAddMember(DWORD dwCampID, DWORD dwCharID)
 {
     char szSql[0xC00];
     if (StringCchPrintfA(szSql, 0xC00, "{?=CALL _TRAINING_CAMP_ADDMEMBER (%d,%d)}", dwCampID,
@@ -1493,7 +1494,7 @@ WORD TrainingCamp_DBAddMember(DWORD dwCampID, DWORD dwCharID)
     }
 }
 
-BOOL TrainingCamp_DBIsHonorUpdateNeeded()
+BOOL CTrainingCamp::DBIsHonorUpdateNeeded()
 {
     int anRet[2] = { 0, 0 };
     int nResult =
@@ -1507,7 +1508,7 @@ BOOL TrainingCamp_DBIsHonorUpdateNeeded()
     return anRet[0] == 0;
 }
 
-void TrainingCamp_DBUpdateHonorRank()
+void CTrainingCamp::DBUpdateHonorRank()
 {
     int anRet[2] = { 0, 0 };
     int nResult = ShardExec("{?=CALL _TRAINING_CAMP_UPDATEHONORRANK}", 3, anRet);

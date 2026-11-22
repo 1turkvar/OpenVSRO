@@ -39,7 +39,7 @@
 #include "SR_GameServer/Region.h"              // CRegion
 #include "SR_GameServer/GObjStruct.h"
 #include "ServerCommon/RefDataObj.h"
-#include "SR_GameServer/FleaMarket.h"              // GObj_SendToRegion
+#include "SR_GameServer/FleaMarket.h"              // CGObj::SendToRegion
 #include "SR_GameServer/GObjRelationMgr.h"
 #include "SR_GameServer/GObjFactory.h"
 #include "SR_GameServer/GObjPoolT.h"
@@ -126,7 +126,7 @@ inline ITimedJobCommonData* RecordOf(CTimedJob* pJob)
 const CSkillData* FindRefSkill(DWORD dwSkillID)
 {
     const CReferenceData::RefSkillMap& skills =
-        reinterpret_cast<CReferenceData*>GetSingleton_CGameReferenceData()->m_mapSkill;
+        reinterpret_cast<CReferenceData*>(GetSingleton_CGameReferenceData())->m_mapSkill;
     CReferenceData::RefSkillMap::const_iterator it = skills.find(dwSkillID);
     return it == skills.end() ? NULL : reinterpret_cast<const CSkillData*>(it->second);
 }
@@ -160,7 +160,7 @@ void SaveEvery300(CTJ_SkillKeeper* pJob)
 // world / layer.
 BOOL CFlagWorldManager::CanParticipate(DWORD dwJID)
 {
-    CGObjPC* pPC = Game_FindPCByJID(dwJID);
+    CGObjPC* pPC = CGame::FindPCByJID(dwJID);
     if (!pPC)
         return FALSE;
     CGObj* pObj = GObj_Cast(pPC);
@@ -178,7 +178,7 @@ BOOL CFlagWorldManager::CanParticipate(DWORD dwJID)
     WORD wRegionID;
     wRegionID = *pObj->GetRegionID(&wRegionID);
     GOBJ_POSITION pos;
-    CRegion* pRegion = (CRegion*)Map_FindRegion((DWORD*)pObj->GetWorldID(&pos), wRegionID);
+    CRegion* pRegion = (CRegion*)CMap::FindRegion((DWORD*)pObj->GetWorldID(&pos), wRegionID);
     if (!pRegion)
     {
         BSAssertFail();
@@ -199,7 +199,7 @@ void CFlagWorldManager::OnParticipantLevelsReq(CMsg* pMsg)
         DWORD dwJID;
         *pMsg >> dwJID;
         BYTE byResult;
-        if (!Game_FindPCByJID(dwJID))
+        if (!CGame::FindPCByJID(dwJID))
         {
             byResult = 2;
             pOut->WriteBytes(&dwJID, 4);
@@ -212,11 +212,11 @@ void CFlagWorldManager::OnParticipantLevelsReq(CMsg* pMsg)
         }
         pOut->WriteBytes(&byResult, 1);
     }
-    MainProcess_SendToShardManager(pOut);
+    CMainProcess::SendToShardManager(pOut);
 }
 
 // sub_64A890
-BOOL GObjStruct_DetachTeleportByCodeName(DWORD dwWorldID, const std::string& strCodeName)
+BOOL CGObjStruct::DetachTeleportByCodeName(DWORD dwWorldID, const std::string& strCodeName)
 {
     typedef CClassLink<CGObjStruct> StructLink;
     for (StructLink* pLink = StructLink::IterFirst(); pLink; pLink = StructLink::IterNext())
@@ -266,8 +266,8 @@ LONG RocTop_SendNotice(const std::string& strText)
     pMsg->WriteBytes(&wInner, 2);
     pMsg->WriteBytes(&wKind, 2);
     *pMsg << strText;
-    MainProcess_SendToShardManager(pMsg);
-    // BUG(GS-1250): MainProcess_SendToShardManager already gave the packet back to the pool
+    CMainProcess::SendToShardManager(pMsg);
+    // BUG(GS-1250): CMainProcess::SendToShardManager already gave the packet back to the pool
     // when a shard manager session exists; it is released a second time here.
     return g_pBSNet->ReleaseMsg(pMsg);
 }

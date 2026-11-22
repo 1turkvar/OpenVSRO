@@ -22,57 +22,48 @@ extern int g_bGObjCountEnabled; // GameConfig.cpp: the object counts of the dump
 namespace
 {
 
-// sub_4898D0 (factory in ebx, object in esi) / sub_489960: the counter of the kind of the object
-// (item, NPC, player, structure, skill object by TypeID1 5); any other kind asserts. The
-// release does not count an object without a record or one whose slot 48 returns 1.
-int* GObjFactory_FindCounter(CGObjFactory* pFactory, CGObj* pObj)
-{
-    if (pObj->IsItem())
-        return &pFactory->m_anCount[GOBJ_COUNT_ITEM];
-    if (pObj->IsNPC())
-        return &pFactory->m_anCount[GOBJ_COUNT_NPC];
-    if (pObj->IsPC())
-        return &pFactory->m_anCount[GOBJ_COUNT_PC];
-    if (pObj->IsStruct())
-        return &pFactory->m_anCount[GOBJ_COUNT_STRUCT];
-    WORD wTypeID;
-    if ((*pObj->GetTID(&wTypeID) & 0x1C) == 0x14)
-        return &pFactory->m_anCount[GOBJ_COUNT_SKILLOBJ];
-    BSAssertFail();
-    return NULL;
-}
+}  // namespace
 
-void GObjFactory_CountCreate(CGObjFactory* pFactory, CGObj* pObj)
-{
-    if (!g_bGObjCountEnabled || !pObj)
-        return;
-    int* pnCount = GObjFactory_FindCounter(pFactory, pObj);
-    if (pnCount)
-        ++*pnCount;
-}
-
-void GObjFactory_CountRelease(CGObjFactory* pFactory, CGObj* pObj)
+void CGObjFactory::CountRelease(CGObj* pObj)
 {
     if (!g_bGObjCountEnabled || !pObj || !pObj->m_pRecord || pObj->IsSkillObject() == 1)
         return;
-    int* pnCount = GObjFactory_FindCounter(pFactory, pObj);
+    int* pnCount = FindCounter(pObj);
     if (pnCount)
         --*pnCount;
 }
 
-// sub_489470 (record in esi): the ID of the reference object; a missing one is asserted and
-// read anyway.
-DWORD InstanceObj_GetRefObjID(CInstanceObj* pRecord)
+void CGObjFactory::CountCreate(CGObj* pObj)
 {
-    if (!pRecord->m_pRefObj)
-        BSAssertFail();
-    return pRecord->m_pRefObj->ID;
+    if (!g_bGObjCountEnabled || !pObj)
+        return;
+    int* pnCount = FindCounter(pObj);
+    if (pnCount)
+        ++*pnCount;
 }
 
-}  // namespace
+// sub_4898D0 (factory in ebx, object in esi) / sub_489960: the counter of the kind of the object
+// (item, NPC, player, structure, skill object by TypeID1 5); any other kind asserts. The
+// release does not count an object without a record or one whose slot 48 returns 1.
+int* CGObjFactory::FindCounter(CGObj* pObj)
+{
+    if (pObj->IsItem())
+        return &m_anCount[GOBJ_COUNT_ITEM];
+    if (pObj->IsNPC())
+        return &m_anCount[GOBJ_COUNT_NPC];
+    if (pObj->IsPC())
+        return &m_anCount[GOBJ_COUNT_PC];
+    if (pObj->IsStruct())
+        return &m_anCount[GOBJ_COUNT_STRUCT];
+    WORD wTypeID;
+    if ((*pObj->GetTID(&wTypeID) & 0x1C) == 0x14)
+        return &m_anCount[GOBJ_COUNT_SKILLOBJ];
+    BSAssertFail();
+    return NULL;
+}
 
 // The selection of sub_489DE0 by TypeID1, TypeID2, TypeID3 and TypeID4.
-CGObj* __stdcall GObjFactory_NewObject(WORD wTypeID)
+CGObj* __stdcall CGObjFactory::NewObject(WORD wTypeID)
 {
     CGObj* pObj = NULL;
     int nTID2 = (wTypeID >> 5) & 3;
@@ -168,8 +159,7 @@ CGObj* __stdcall GObjFactory_NewObject(WORD wTypeID)
 // ID; with nAddToGame 1 it is added to the game. NULL without a record, for an unknown
 // reference object (logged), an unknown TypeID or a failed Initialize (the object goes back
 // through slot 213 without its record; the game ID stays taken).
-CGItem* GObjFactory_CreateItem(void* pSource, CGObjFactory* pFactory, DWORD dwPosition,
-                               int nZero, int nZero2, int nOne)
+CGItem* CGObjFactory::CreateItem(void* pSource, DWORD dwPosition, int nZero, int nZero2, int nOne)
 {
     CInstanceObj* pRecord = (CInstanceObj*)pSource;
     if (!pRecord)
@@ -185,17 +175,17 @@ CGItem* GObjFactory_CreateItem(void* pSource, CGObjFactory* pFactory, DWORD dwPo
         {
             // BUG(GS-390): the ID is read from the missing reference object (NULL + 8).
             LogPrintf(0x2000001, "someone about to create unknown object [reference id: %d]",
-                      InstanceObj_GetRefObjID(pRecord));
+                      pRecord->GetRefObjID());
         }
         catch (...)
         {
         }
         return NULL;
     }
-    CGObj* pObj = GObjFactory_NewObject(pRecord->m_pRefObj->TypeID);
+    CGObj* pObj = CGObjFactory::NewObject(pRecord->m_pRefObj->TypeID);
     if (!pObj)
         return NULL;
-    DWORD dwGameID = pFactory->m_IDAllocator.Alloc();
+    DWORD dwGameID = m_IDAllocator.Alloc();
     if (!pObj->Initialize(dwPosition, dwGameID, pRecord, (DWORD)nZero, (DWORD)nZero2))
     {
         pObj->m_pRecord = NULL;
@@ -206,7 +196,7 @@ CGItem* GObjFactory_CreateItem(void* pSource, CGObjFactory* pFactory, DWORD dwPo
         GetSingleton_CGame()->AddObject(pObj, dwGameID);
     if (!pObj->m_pRecord)
         BSAssertFail();
-    GObjFactory_CountCreate(pFactory, pObj);
+    CountCreate(pObj);
     if (pObj->IsItem() && !pObj->IsExpendables() && !pObj->IsEquip() &&
         !pObj->IsContainerItem())
     {
@@ -217,12 +207,12 @@ CGItem* GObjFactory_CreateItem(void* pSource, CGObjFactory* pFactory, DWORD dwPo
 
 // sub_489FC0 (factory in ebx): counted down, then back through slot 213; the game ID of the
 // object, 0 without one.
-DWORD GObjFactory_Release(CGObjFactory* pFactory, CGObj* pObj)
+DWORD CGObjFactory::Release(CGObj* pObj)
 {
     if (!pObj)
         return 0;
     DWORD dwGameID = pObj->m_dwGameID;
-    GObjFactory_CountRelease(pFactory, pObj);
+    CountRelease(pObj);
     pObj->FreeToPool(&pObj);
     return dwGameID;
 }
@@ -230,7 +220,7 @@ DWORD GObjFactory_Release(CGObjFactory* pFactory, CGObj* pObj)
 // sub_489A10 (__stdcall; CGameServer::vf15): with g_bGObjCountEnabled set, the object counts against the
 // record usage of their instance tables (a mismatch is logged as an error), then the usage of
 // every other instance table.
-void GObjFactory_Dump(CGObjFactory* pFactory)
+void CGObjFactory::Dump()
 {
     if (!g_bGObjCountEnabled)
         return;
@@ -285,8 +275,8 @@ void GObjFactory_Dump(CGObjFactory* pFactory)
         DWORD dwTotal;
         pTable->GetRecordUsage(&dwUsed, &dwTotal);
         StringCchPrintfA(szText, 0x400, "%s >> GObj Count:%d, Record Usage: %d / %d",
-                         strName.c_str(), pFactory->m_anCount[i], dwUsed, dwTotal);
-        LogPrintf((DWORD)pFactory->m_anCount[i] != dwUsed ? 0x2000000 : 0, szText);
+                         strName.c_str(), m_anCount[i], dwUsed, dwTotal);
+        LogPrintf((DWORD)m_anCount[i] != dwUsed ? 0x2000000 : 0, szText);
         vecShown.push_back(nTable);
     }
 

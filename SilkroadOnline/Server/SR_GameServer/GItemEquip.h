@@ -105,6 +105,33 @@ public:
 
     // 0xCCEF90 (CChunkAllocatorST ctor sub_499390, exit function sub_499460).
     static CChunkAllocatorST<CGItemEquip> s_Pool;
+
+public:
+    // Former free functions (R4b, CGItemEquip placeholders): the address of each body,
+    // "rewrite helper" where the original has no function of its own.
+    // sub_498020 (result in esi, item in edi; sub_4E3760): the abilities of the plus, then the magic
+    // options of the plus (only when the first part gives 1).
+    void AttachOptLevelBonus(WORD* pwResult);               // 0x498020
+    // NoOp_2 (0x498050, item in ecx; CGAvatarInventoryOP slot 37): the magic options of the plus are
+    // taken off again.
+    void DetachOptLevelBonus(WORD* pwResult);               // 0x498050
+    // sub_498160 (__stdcall): every ability row of the item's RefItemID / OptLevel through sub_498690
+    // (its magic option code, value and level); 0x1811 on a missing row or option, otherwise 1.
+    WORD AttachAbilityByItemOptLevel();                     // 0x498160
+    // sub_498370 (item in ecx): the magic options of the RefItemID / OptLevel onto the owner's
+    // parameter block (+0xA30); 2 for an unknown key, 0x1811 without a record.
+    WORD AttachMagicOptByItemOptLevel();                    // 0x498370
+    // sub_4984C0 (item in ecx): the same options taken off the owner's parameter block.
+    WORD DetachMagicOptByItemOptLevel();                    // 0x4984C0
+    // sub_498690 (option code in eax, value in edx; CAlchemyMagicOptionOP slot 3, CSetMagicOptionOP
+    // slot 3, sub_498160): one magic option of the item on the owner's parameter keeper (+0x1EC) and
+    // parameter block (+0xA30); dwMLevel stands in for a 0 value of "str" / "int", pTarget is the
+    // source of "rals" and the target of "reis". An unknown code asserts.
+    void ApplyMagicOptParam(DWORD dwCode, int nValue, DWORD dwMLevel, void* pTarget); // 0x498690
+    // sub_4992E0 (item in ebx, manager in eax; CGPCInventoryOP slot 42, sub_4E3760): the item ability
+    // handler of nType (1: slot 3; 2: slot 3 for a set item, else nothing; 3: slot 6 for nOp 1, slot
+    // 7 for nOp 2) with the owner and the item. 2 without a handler.
+    WORD ApplyItemAbility(void* pAbilityMgr, int nType, int nOp); // 0x4992E0
 };
 
 C_ASSERT(FIELD_OFFSET(CGItemEquip, m_bBroken) == 0x190);
@@ -112,10 +139,6 @@ C_ASSERT(FIELD_OFFSET(CGItemEquip, m_fPAttackMin) == 0x1B8);
 C_ASSERT(FIELD_OFFSET(CGItemEquip, m_fCHR) == 0x1DC);
 C_ASSERT(sizeof(CGItemEquip) == 0x1E8);
 C_ASSERT(FIELD_OFFSET(CChunkAllocatorST<CGItemEquip>, m_FreeQue) == 0x10);
-
-// sub_496C20 (item in eax; CGItemEquip slot 317, sub_490390): the equipment slot of the item's
-// TypeID (-1 asserted for an unknown one).
-int GItem_GetEquipSlot(CGItem* pItem);
 
 // ---------------------------------------------------------------------------------------------
 // Provided by the player parts (CGObjPC)
@@ -130,45 +153,11 @@ int GObjPC_IsRiding(CGObjPC* pPC);
 class CGameReferenceData;
 class CGObjChar;
 
-// sub_498020 (result in esi, item in edi; sub_4E3760): the abilities of the plus, then the magic
-// options of the plus (only when the first part gives 1).
-void GItemEquip_AttachOptLevelBonus(CGItemEquip* pItem, WORD* pwResult);
-// NoOp_2 (0x498050, item in ecx; CGAvatarInventoryOP slot 37): the magic options of the plus are
-// taken off again.
-void GItemEquip_DetachOptLevelBonus(CGItemEquip* pItem, WORD* pwResult);
-// sub_498160 (__stdcall): every ability row of the item's RefItemID / OptLevel through sub_498690
-// (its magic option code, value and level); 0x1811 on a missing row or option, otherwise 1.
-WORD GItemEquip_AttachAbilityByItemOptLevel(CGItemEquip* pItem);
-// sub_498370 (item in ecx): the magic options of the RefItemID / OptLevel onto the owner's
-// parameter block (+0xA30); 2 for an unknown key, 0x1811 without a record.
-WORD GItemEquip_AttachMagicOptByItemOptLevel(CGItemEquip* pItem);
-// sub_4984C0 (item in ecx): the same options taken off the owner's parameter block.
-WORD GItemEquip_DetachMagicOptByItemOptLevel(CGItemEquip* pItem);
-// sub_498610 (item in eax; the inventory, the open market, CGItemExpendable slot 309 ...): an
-// avatar item (TypeID 3-1-14) is usable until the end time in its Data; other items always.
-BOOL GItem_IsAvatarPeriodValid(CGItem* pItem);
-// sub_4991B0 (ID out in edi; CBless_AvatarItemWithNPC / CEnchant_EnchantAvatarItem slot 9): the
-// index of the magic parameter with the option code dwCode and the ID wID; its ID, high WORD and
-// value go out (0 and -1 without one).
-int GItem_FindMagParamByCode(WORD* pwID, CGItem* pItem, DWORD dwCode, WORD wID, WORD* pwHigh,
-                             DWORD* pdwValue);
-// sub_4992E0 (item in ebx, manager in eax; CGPCInventoryOP slot 42, sub_4E3760): the item ability
-// handler of nType (1: slot 3; 2: slot 3 for a set item, else nothing; 3: slot 6 for nOp 1, slot
-// 7 for nOp 2) with the owner and the item. 2 without a handler.
-WORD GItemEquip_ApplyItemAbility(CGItemEquip* pItem, void* pAbilityMgr, int nType, int nOp);
-
 // RemoveParamKeeperItemEntry (0x497830, __stdcall; CGPCInventoryOP slot 42, sub_4E3760): the
 // stats of an equipped item into the parameter keeper of the player (+0x1EC); a broken item gives
 // 0 (the physical defence excepted). FALSE for an item that is not equipment, has no owner or is
 // broken.
 BOOL RemoveParamKeeperItemEntry(CGItemEquip* pItem, CGObjPC* pPC);
-
-// sub_498690 (option code in eax, value in edx; CAlchemyMagicOptionOP slot 3, CSetMagicOptionOP
-// slot 3, sub_498160): one magic option of the item on the owner's parameter keeper (+0x1EC) and
-// parameter block (+0xA30); dwMLevel stands in for a 0 value of "str" / "int", pTarget is the
-// source of "rals" and the target of "reis". An unknown code asserts.
-void GItemEquip_ApplyMagicOptParam(DWORD dwCode, int nValue, CGItemEquip* pItem, DWORD dwMLevel,
-                                   void* pTarget);
 
 // ---------------------------------------------------------------------------------------------
 // Provided by the reference data / parameter / ability parts
@@ -186,7 +175,7 @@ void ParamBlock_AddSourceValue(int nIndex, DWORD dwValue, void* pSource, BYTE* p
 // (+0x1C10) with (pArg, nValue): ecx is pushed last, so it is the first argument.
 inline void GObjChar_ApplySetItemOptLevel2ThisGroup(CGObjChar* pChar, int nValue, void* pArg)
 {
-    GStorage_ApplySetItemOptLevel2ThisGroup((CGStorage*)((BYTE*)pChar + 0x1C10), (DWORD)pArg,
+    (&pChar->m_Inventory)->ApplySetItemOptLevel2ThisGroup((DWORD)pArg,
                                             (DWORD)nValue);
 }
 // sub_4AB390 (manager in eax, type in esi): the item ability handler of the type, NULL without

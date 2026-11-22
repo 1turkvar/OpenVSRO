@@ -77,18 +77,18 @@ namespace
 
 // sub_4C4820 (player in eax, NPC in edi, damage pushed): the experience of one player: 3 % more
 // per other party member, halved for a party-support monster below the player's level.
-static void GObjNPC_GiveExpToPC(CGObjChar* pPC, CGObjNPC* pNPC, DWORD dwDamage)
+void CGObjNPC::GiveExpToPC(CGObjChar* pPC, DWORD dwDamage)
 {
     float fRate = 1.0f;
     if (GObjPC_GetParty(pPC))
-    if (pNPC->IsMonster() && pNPC->IsPartySupportMonster())
+    if (IsMonster() && IsPartySupportMonster())
     {
         if (!g_pFormulae)
             BSAssertFail();
         int nPCLevel = pPC->GetLevel();
-        fRate = CFormulae::GetReachedRate(pNPC->GetLevel(), nPCLevel) * fRate;  // sub_410FD0
+        fRate = CFormulae::GetReachedRate(GetLevel(), nPCLevel) * fRate;  // sub_410FD0
     }
-    static_cast<CGObjPC*>(pPC)->GainKillExp(pNPC, dwDamage, fRate, -1);
+    static_cast<CGObjPC*>(pPC)->GainKillExp(this, dwDamage, fRate, -1);
 }
 
 // Record 0xADEB54: name 0xAEE418, size 0x1CD8, no factory, base CGObjChar (0xADEB7C).
@@ -282,7 +282,7 @@ BOOL CGObjNPC::ChattingByProxy(DWORD dwText)
         pMsg->WriteBytes(&byKind, 1);
         pMsg->WriteBytes(&m_dwGameID, 4);
         *pMsg << pText->c_str();
-        GObj_SendToRegion(this, pMsg);                                  // sub_484D90
+        SendToRegion(this, pMsg);                                  // sub_484D90
     }
     // The original leaves eax (no caller reads it).
     return 0;
@@ -352,7 +352,7 @@ BOOL CGObjNPC::ChattingByProxyArg(DWORD dwText, DWORD dwArgs)
             return 0;
         }
     }
-    GObj_SendToRegion(this, pMsg);
+    SendToRegion(this, pMsg);
     return 0;
 }
 
@@ -406,13 +406,13 @@ int CGObjNPC::DropItems(CGObjChar* pKiller)
         CGObj* pItemObj = GObj_Cast(pItem);
         if (!CanDropItem(pKiller, pItem))                               // slot 397
         {
-            Game_RemoveObject(pItemObj);                                // sub_485E50
+            GetSingleton_CGame()->RemoveObject(pItemObj);                                // sub_485E50
             continue;
         }
         if (pItemObj->IsGold() && fGoldBonus > 0.000001f)
         {
             DWORD dwGold = *(const DWORD*)((const BYTE*)pItemObj->m_pRecord + 0x38);
-            GItem_SetCount(pItem, (int)((fGoldBonus + 1.0) * (double)dwGold)); // sub_49A090
+            pItem->SetCount((int)((fGoldBonus + 1.0) * (double)dwGold)); // sub_49A090
         }
         nResult = 1;
         if (pKiller && pKiller->IsPC() && !pItemObj->IsSpecialty() && !bRoc)
@@ -422,7 +422,7 @@ int CGObjNPC::DropItems(CGObjChar* pKiller)
         GOBJ_POSITION pos;
         if (!pItem->DropToGround(*(DWORD*)GetWorldID(&pos), place.dw00, place.dw04,
                                  place.wRegionID, place.x, place.y, place.z, 5))
-            Game_RemoveObject(pItemObj);
+            GetSingleton_CGame()->RemoveObject(pItemObj);
     }
     m_Inventory.Clear2();                                               // sub_4B7DE0
     m_AvatarInventory.Clear2();
@@ -446,7 +446,7 @@ CGObjChar* CGObjNPC::DistributeExp(DWORD dwArg)
     {
         if (!it->second.dwDamage)
             continue;
-        CGObjChar* pChar = Game_FindObjectByID(it->second.dwAttackerID); // sub_485D90
+        CGObjChar* pChar = CGame::FindObjectByID(it->second.dwAttackerID); // sub_485D90
         if (!pChar)
             continue;
         if (pChar->IsCOS())
@@ -505,7 +505,7 @@ CGObjChar* CGObjNPC::DistributeExp(DWORD dwArg)
             ((CParty*)it->second.pTarget)->ShareKillExp(pKiller, this, it->second.dwDamage,
                                                            (WORD*)(DWORD_PTR)dwArg);
         else
-            GObjNPC_GiveExpToPC((CGObjChar*)it->second.pTarget, this, it->second.dwDamage);
+            GiveExpToPC((CGObjChar*)it->second.pTarget, it->second.dwDamage);
     }
     return pKiller;
 }

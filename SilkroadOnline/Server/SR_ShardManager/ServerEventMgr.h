@@ -141,6 +141,13 @@ public:
     CStreamBuffer               m_Buffer;               // +58  0x400 bytes
     CByteStream                 m_Stream;               // +6C
     CStreamBuffer*              m_pStreamOwner;         // +80
+
+public:
+    // Former free functions (R4b, CServerEventMgr placeholders): the address of each body,
+    // "rewrite helper" where the original has no function of its own.
+    // ProcessingEvent (0x67e8b0, ServerEventProcessing.cpp): one detecting notification of a game
+    // server (dwTarget, byType, dwValue and dwCount as read by CServerEventMgr::OnDetectingNotify).
+    BOOL ProcessingEvent(DWORD dwTarget, BYTE byType, DWORD dwUserJID, DWORD dwCount); // 0x67E8B0
 };
 
 C_ASSERT(sizeof(ServerEventDelayJobHeap) == 0x14);
@@ -156,7 +163,3 @@ C_ASSERT(sizeof(CServerEventMgr) == 0x84);
 extern CServerEventMgr* g_pServerEventMgr;
 extern CServerEventMgr g_ServerEventMgr;
 
-// ProcessingEvent (0x67e8b0, ServerEventProcessing.cpp): one detecting notification of a game
-// server (dwTarget, byType, dwValue and dwCount as read by CServerEventMgr::OnDetectingNotify).
-BOOL ServerEvent_ProcessingEvent(CServerEventMgr* pMgr, DWORD dwTarget, BYTE byType,
-                                 DWORD dwValue, DWORD dwCount);

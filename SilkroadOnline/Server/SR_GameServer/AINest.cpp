@@ -416,7 +416,7 @@ int AI::CNest::GetPCCount(const DWORD* pdwWorldLayer, const AI_NEST_SLOT* pSlot)
     if (!pSlot)
         return 0;
     GetSingleton_CMap();
-    CRegion* pRegion = (CRegion*)Map_FindRegion(const_cast<DWORD*>(pdwWorldLayer),
+    CRegion* pRegion = (CRegion*)CMap::FindRegion(const_cast<DWORD*>(pdwWorldLayer),
                                                 m_pRef->RegionDBID);
     if (!pRegion)
     {

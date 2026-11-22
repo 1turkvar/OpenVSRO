@@ -24,15 +24,11 @@ struct PC_BLOCK_22C0;
 // The COS manager of the player is CGObjPC_COSManager (GObjPC_COSManager.h: Initialize
 // sub_4F9DC0, Release sub_4F9FA0, RemoveAll sub_4FA1F0, SendOwnerState sub_4FC880). The column
 // setters of the player record (sub_4F95A0 .. sub_4F9950) are CDBRecordT<CInstancePC>::SetColumn,
-// sub_4F9850 is InstancePC_SetPosition (GObjPCRecord.h).
+// sub_4F9850 is CInstancePC::SetPosition (GObjPCRecord.h).
 
 // ---------------------------------------------------------------------------------------------
 // Provided by GS56 / GS58 / GS63 / GS80 / GS90 / GS103 (the member blocks of CGObjPC)
 
-// GObjPC_QuestManager.cpp: sub_56F4F0 (__stdcall; CGObjPC::vf212): the quests of the player from the list (PCData +0x84).
-BOOL QuestManager_Init(CGObjPC_QuestManager* pMgr, CGObjPC* pOwner, void* pQuestList);
-// sub_56F9A0 (__stdcall; CGObjPC::vf214): every quest let go.
-void QuestManager_Clear(CGObjPC_QuestManager* pMgr);
 // sub_579AC0 (__stdcall; CGObjPC::vf214; GObjPC_SpotManager.cpp): every spot let go; the
 // list's head node.
 int SpotManager_Clear(CGObjPC_SpotManager* pMgr);
@@ -68,6 +64,3 @@ void SkillBlock_Sub59ACD0(void* pBlock);
 // ---------------------------------------------------------------------------------------------
 // Provided by GS194
 
-// sub_937800 (__cdecl; CGObjPC::vf158): a network message 0x2209 to the agent server with the
-// client ID and the opcode in front.
-CMsg* AgentMsg_AllocForClient(int nOpcode, DWORD dwClientID);

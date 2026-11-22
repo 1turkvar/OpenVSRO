@@ -96,6 +96,11 @@ struct RefSkill
     short            AI_AttackChance;            // +164
     BYTE             AI_SkillType;               // +166
     int              Param[50];                  // +168  Param1..Param50
+
+    // Former free functions (R4b, RefSkill placeholders): the address of each body,
+    // "rewrite helper" where the original has no function of its own.
+    DWORD GetDurationSec() const;                           // rewrite helper
+    DWORD GetID() const;                                    // rewrite helper
 };
 
 C_ASSERT(sizeof(RefSkill) == 560);

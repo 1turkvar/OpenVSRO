@@ -154,7 +154,7 @@ void CMainProcess::OnMsg_7001(CMsg* pMsg, DWORD, DWORD, CMassiveMsg*)
         CUser* pUser = GetSingleton_CClientManager()->FindUserByJID(dwJID);
         if (pUser)
         {
-            if (ShardDB_CheckSqlInjection(GetSingleton_CShardDB(), strName, strFound) == 1)
+            if (GetSingleton_CShardDB()->CheckSqlInjection(strName, strFound) == 1)
             {
                 LogPrintf(0x2000001,
                           "Query injection attacker? JID: %d, Account: %s, CharName: %s, "
@@ -457,7 +457,7 @@ BOOL CMainProcess::IsValidCharName(const std::string& strName)
     if (strName.find(" ", 0, 1) != std::string::npos)
         return FALSE;
     std::string strFound;
-    if (ShardDB_CheckSqlInjection(GetSingleton_CShardDB(), strName, strFound) == 1)
+    if (GetSingleton_CShardDB()->CheckSqlInjection(strName, strFound) == 1)
         return FALSE;
     return m_StringCheck.IsAllowedName(strName);
 }
@@ -572,7 +572,7 @@ WORD CMainProcess::OnCharLobbyDelete(DWORD dwJID, CMsg* pMsg)
     if (!strName.size())
         return 0x408;
     std::string strFound;
-    if (ShardDB_CheckSqlInjection(GetSingleton_CShardDB(), strName, strFound) == 1)
+    if (GetSingleton_CShardDB()->CheckSqlInjection(strName, strFound) == 1)
         return 0x408;
     CCharacter* pChar = pUser->FindCharacterByName(strName.c_str());
     if (!pChar)
@@ -649,7 +649,7 @@ WORD CMainProcess::OnCharLobbyRestore(DWORD dwJID, CMsg* pMsg)
     std::string strName;
     std::string strFound;
     Msg_ReadString(pMsg, strName);
-    if (ShardDB_CheckSqlInjection(GetSingleton_CShardDB(), strName, strFound) == 1)
+    if (GetSingleton_CShardDB()->CheckSqlInjection(strName, strFound) == 1)
         return SHARD_ERR_NO_USER;
     DWORD dwCharID = 0;
     // No deleted character of that name: 0x419 (0x40fe51).

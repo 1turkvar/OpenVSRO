@@ -15,6 +15,7 @@
 #include "SR_GameServer/WorldLayerObjContainer.h"
 #include "SR_GameServer/AINavDataManager.h"
 #include "SR_GameServer/AISquadManager.h"
+#include "SR_GameServer/Game.h"
 
 // AIHive.cpp: AI::CAIHive (0x55E440 .. 0x55F190): the nests of a _RefHive row in a game world and
 // their spawn passes.
@@ -219,7 +220,7 @@ int AI::CAIHive::SpawnNests(WORD wWorldID, WORD wInstanceID, AI_HIVE_SLOT* pSlot
             continue;
         // A nest without respawn: a monster that is not of the special spawn table uses up one
         // of its count.
-        CGObjChar* pMonster = Game_FindObjectByID(dwGameID);
+        CGObjChar* pMonster = CGame::FindObjectByID(dwGameID);
         if (pMonster && pMonster->IsMonster() == 1)
         {
             DWORD dwRefObjID = pMonster->GetRefObjID();

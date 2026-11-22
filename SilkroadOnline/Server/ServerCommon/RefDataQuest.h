@@ -48,22 +48,6 @@ typedef std::map<DWORD, RefRankingContribution*> RefRankingContributionMap;
 // ---------------------------------------------------------------------------------------------
 // Row readers: the key of the row, 0 for a row that is dropped.
 
-int RefRow_Read(CRefRow& row, RefHiveRow& r);                    // RefHive::Read 0x4965f0
-// RefTactics::Read (0x496740): binds the _RefAISkill rows of the tactics by their skill; an AI
-// skill of an unknown skill asserts, is logged and drops the row.
-int RefRow_Read(CRefRow& row, RefTacticsRow& r);
-int RefRow_Read(CRefRow& row, RefNestRow& r);                    // RefNest::Read 0x496e60
-int RefRow_Read(CRefRow& row, RefRankingActivity& r);            // 0x4977b0: the rank
-int RefRow_Read(CRefRow& row, RefRankingContribution& r);        // 0x497860: the rank
-// RefQuestRewardItems::Read (0x4996f0): 0 out of service, for a quest without a _RefQuestReward
-// row or for an unknown rent item; an unknown item leaves ItemObjID 0.
-int RefRow_Read(CRefRow& row, RefQuestRewardItemsRow& r);
-// RefEventReward::Read (0x499990): 0 out of service or for an ID below 10000.
-int RefRow_Read(CRefRow& row, RefEventRewardRow& r);
-// RefEventRewardItems::Read (0x499bc0): 0 out of service, for an unknown event reward, item or
-// rent item.
-int RefRow_Read(CRefRow& row, RefEventRewardItemsRow& r);
-
 // ---------------------------------------------------------------------------------------------
 // Lookups (NULL when there is no such row)
 

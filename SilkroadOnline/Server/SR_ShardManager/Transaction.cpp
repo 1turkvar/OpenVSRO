@@ -78,14 +78,14 @@ CMsg* Transaction_SendAuthorizeReq_7C00(WORD wOpcode, DWORD dwTargetJID, DWORD d
 }
 
 // sMentorJobData_Write (0x427ae0)
-void TrainingCampApplyReq_Write(const TrainingCampApplyReq* pReq, CMsg* pMsg)
+void TrainingCampApplyReq::Write(CMsg* pMsg) const
 {
-    const char* pszText = pReq->m_strText.c_str();
-    pMsg->WriteBytes(&pReq->m_dwRegID, 4);
-    pMsg->WriteBytes(&pReq->m_dw04, 4);
-    pMsg->WriteBytes(&pReq->m_by08, 1);
-    pMsg->WriteBytes(&pReq->m_byLevel, 1);
-    pMsg->WriteBytes(&pReq->m_dw0C, 4);
+    const char* pszText = m_strText.c_str();
+    pMsg->WriteBytes(&m_dwRegID, 4);
+    pMsg->WriteBytes(&m_dw04, 4);
+    pMsg->WriteBytes(&m_by08, 1);
+    pMsg->WriteBytes(&m_byLevel, 1);
+    pMsg->WriteBytes(&m_dw0C, 4);
     Msg_WriteString(pMsg, pszText);
 }
 
@@ -272,7 +272,7 @@ bool trs_mentor_job::SendRequest(CMsg* pMsg)
     CMsg* pOut = Transaction_SendAuthorizeReq_7C00(m_wOpcode, m_dwTargetJID, m_dwJobID,
                                                    m_dwRequesterJID);
     if (m_wOpcode == TRS_MENTOR_APPLY)
-        TrainingCampApplyReq_Write(&m_Req, pOut);
+        m_Req.Write(pOut);
     else if (pMsg)
         AppendUnread(pOut, pMsg);
     if (pMsg)

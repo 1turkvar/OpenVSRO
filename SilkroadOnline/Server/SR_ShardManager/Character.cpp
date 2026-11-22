@@ -87,14 +87,14 @@ void CCharacter::ReleaseDBRecords()
     }
     if (m_pRecord)
     {
-        CDBTable* pTable = ShardDB_GetTable(GetSingleton_CShardDB(), SHARD_TABLE_CHAR);
+        CDBTable* pTable = GetSingleton_CShardDB()->GetTable(SHARD_TABLE_CHAR);
         if (pTable)
             pTable->FreeRecord(m_pRecord);
         m_pRecord = NULL;
     }
     if (!m_vecItem.empty())
     {
-        CDBTable* pTable = ShardDB_GetTable(GetSingleton_CShardDB(), SHARD_TABLE_ITEM);
+        CDBTable* pTable = GetSingleton_CShardDB()->GetTable(SHARD_TABLE_ITEM);
         if (!pTable)
             BSAssertFail();
         for (size_t i = 0; i < m_vecItem.size(); ++i)
@@ -105,7 +105,7 @@ void CCharacter::ReleaseDBRecords()
     m_pWorldPos = NULL;
     if (m_lstInventory.size())
     {
-        CDBTable* pTable = ShardDB_GetTable(GetSingleton_CShardDB(), SHARD_TABLE_INVENTORY_ITEM);
+        CDBTable* pTable = GetSingleton_CShardDB()->GetTable(SHARD_TABLE_INVENTORY_ITEM);
         if (pTable)
             CDBObjectList_DetachAndClear(&m_lstInventory, pTable);
         else
@@ -114,7 +114,7 @@ void CCharacter::ReleaseDBRecords()
     }
     if (m_lstAvatar.size())
     {
-        CDBTable* pTable = ShardDB_GetTable(GetSingleton_CShardDB(), SHARD_TABLE_INVENTORY_ITEM);
+        CDBTable* pTable = GetSingleton_CShardDB()->GetTable(SHARD_TABLE_INVENTORY_ITEM);
         if (pTable)
             CDBObjectList_DetachAndClear(&m_lstAvatar, pTable);
         else
@@ -123,7 +123,7 @@ void CCharacter::ReleaseDBRecords()
     }
     if (m_mapBindingOption.size())
     {
-        CDBTable* pTable = ShardDB_GetTable(GetSingleton_CShardDB(), SHARD_TABLE_BINDING_OPTION);
+        CDBTable* pTable = GetSingleton_CShardDB()->GetTable(SHARD_TABLE_BINDING_OPTION);
         if (pTable)
         {
             for (BindingOptionMap::iterator it = m_mapBindingOption.begin();
@@ -154,7 +154,7 @@ BOOL CCharacter::SelectInventory()
 {
     if (m_lstInventory.size())
         BSAssertFail();
-    CDBTable* pItemTable = ShardDB_GetTable(Asserted(g_pShardDB), SHARD_TABLE_INVENTORY_ITEM);
+    CDBTable* pItemTable = (Asserted(g_pShardDB))->GetTable(SHARD_TABLE_INVENTORY_ITEM);
     if (!pItemTable)
         BSAssertFail();
     char szQuery[0xC00];
@@ -173,7 +173,7 @@ BOOL CCharacter::SelectInventory()
         return FALSE;
     if (m_lstInventory.size() > MAX_LOBBY_INVENTORY)
         BSAssertFail();
-    CDBTable* pOptionTable = ShardDB_GetTable(Asserted(g_pShardDB), SHARD_TABLE_BINDING_OPTION);
+    CDBTable* pOptionTable = (Asserted(g_pShardDB))->GetTable(SHARD_TABLE_BINDING_OPTION);
     if (StringCchPrintfA_wrap(szQuery, 0xC00,
                               "SELECT BIND.* FROM _Inventory INV JOIN _ITEMS IT ON "
                               "INV.ItemID=IT.ID64 JOIN _BindingOptionWithItem BIND ON "
@@ -215,7 +215,7 @@ BOOL CCharacter::SelectInventoryForAvatar()
 {
     if (m_lstAvatar.size())
         BSAssertFail();
-    CDBTable* pTable = ShardDB_GetTable(Asserted(g_pShardDB), SHARD_TABLE_INVENTORY_ITEM);
+    CDBTable* pTable = (Asserted(g_pShardDB))->GetTable(SHARD_TABLE_INVENTORY_ITEM);
     if (!pTable)
         BSAssertFail();
     char szQuery[0xC00];
@@ -260,7 +260,7 @@ void CCharacter::WriteLobbyInfo(CMsg* pMsg)
         if (m_DeleteTime.m_time == (__time32_t)-1)
             BSAssertFail();
         CDateTime dtNow = CDateTime::GetCurrent();
-        CTimeSpan Remain = ShardMaintainer_GetRemainUntilPermanentDelete(dtNow, m_DeleteTime);
+        CTimeSpan Remain = CShardMaintainer::GetRemainUntilPermanentDelete(dtNow, m_DeleteTime);
         DWORD dwMinutes = (DWORD)Remain.GetTotalMinutes();
         if (dwMinutes < 1)
             dwMinutes = 1;
@@ -389,7 +389,7 @@ BOOL CCharacter::DBLoad(DWORD dwCharID)
     if (m_pRecord)
         BSAssertFail();
     CDBRecordList lst;
-    CDBTable* pTable = ShardDB_GetTable(GetSingleton_CShardDB(), SHARD_TABLE_CHAR);
+    CDBTable* pTable = GetSingleton_CShardDB()->GetTable(SHARD_TABLE_CHAR);
     if (!pTable->SelectByKey(1, &lst, 1, 1, dwCharID) || !lst.size())
         return FALSE;
     if (lst.size() != 1)
@@ -402,7 +402,7 @@ BOOL CCharacter::DBLoad(DWORD dwCharID)
     memset(szWhere, 0, sizeof(szWhere));
     if (StringCchPrintfA_wrap(szWhere, 0x80, "WHERE CharID = %d", dwCharID))
         BSAssertFail();
-    pTable = ShardDB_GetTable(GetSingleton_CShardDB(), SHARD_TABLE_ITEM);
+    pTable = GetSingleton_CShardDB()->GetTable(SHARD_TABLE_ITEM);
     if (!pTable->SelectWhere(szWhere, 1, &lst, 0))
     {
         BSAssertFail();
@@ -430,7 +430,7 @@ BOOL CCharacter::DBLoad(DWORD dwCharID)
     if (m_pRecord->Deleted)
     {
         lst.clear();
-        pTable = ShardDB_GetTable(GetSingleton_CShardDB(), SHARD_TABLE_DELETED_CHAR);
+        pTable = GetSingleton_CShardDB()->GetTable(SHARD_TABLE_DELETED_CHAR);
         pTable->SelectByKey(1, &lst, 0, 1, dwCharID);
         if (!lst.size())
         {
@@ -441,7 +441,7 @@ BOOL CCharacter::DBLoad(DWORD dwCharID)
             static_cast<CInstanceDeletedChar*>(lst.front())->DeletedDate;
         m_DeleteTime = CDateTime(ts.year, ts.month, ts.day, ts.hour, ts.minute, ts.second);
         CDBObjectList_DetachAndClear(&lst,
-            ShardDB_GetTable(GetSingleton_CShardDB(), SHARD_TABLE_DELETED_CHAR));
+            GetSingleton_CShardDB()->GetTable(SHARD_TABLE_DELETED_CHAR));
     }
     return TRUE;
 }
@@ -575,7 +575,7 @@ int CCharacter_DBAddNewChar(CUser* pUser)
     }
     __int64 nCharID = 0;
     int nResult = CDatabase::ExecDirectWithReturnValue(
-        ShardDB_GetSession(GetSingleton_CShardDB()), 0, szSql, 3, &nCharID);
+        GetSingleton_CShardDB()->GetSession(), 0, szSql, 3, &nCharID);
     if (nResult & ~1)
     {
         LogPrintf(0x2000000, "Failed To execute _AddNewChar ! [jid: %d, odbc err: %d]",

@@ -6,15 +6,11 @@
 #include "SR_GameServer/GObjIDAllocator.h"
 
 // GObjFactory.cpp: CGObjFactory (GameMembers.h) and its free functions:
-// GObjFactory_CreateItem (BuyBackList.h), GObjFactory_Release (GameWorldExtern.h),
-// GObjFactory_Dump (GameServerExtern.h) and GObjFactory_ReleaseGameID (GObj.h).
+// CGObjFactory::CreateItem (BuyBackList.h), CGObjFactory::Release (GameWorldExtern.h),
+// CGObjFactory::Dump (GameServerExtern.h) and CGObjFactory::ReleaseGameID (GObj.h).
 
 class CGObj;
 class CDBTable;
-
-// sub_489DE0 (__stdcall): a new object of the class of the TypeID (from its pool), NULL for a
-// TypeID without a class (asserted).
-CGObj* __stdcall GObjFactory_NewObject(WORD wTypeID);
 
 // ---------------------------------------------------------------------------------------------
 // Provided by the parts of the object classes: the pool getters of sub_489DE0 (each takes an

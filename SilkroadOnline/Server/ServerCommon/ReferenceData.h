@@ -19,7 +19,7 @@
 //
 // CShardDB::RegisterRefTables reads every _Ref table into a table entry (CDBTable + list of
 // CDBRecStream rows) and calls BuildAllTables, which builds the containers of this object from
-// them, table by table in slot order. A row is parsed by a reader (RefRow_Read overloads) from
+// them, table by table in slot order. A row is parsed by a reader (CRefRow::Read overloads) from
 // the stream buffer of its record; the containers own the parsed rows.
 
 // ---------------------------------------------------------------------------------------------
@@ -31,6 +31,12 @@ struct RefTableEntry
 {
     CDBTable*       m_pTable;       // +0
     CDBRecordList   m_listRows;     // +4
+
+    // Former free functions (R4b, RefTableEntry placeholders): the address of each body,
+    // "rewrite helper" where the original has no function of its own.
+    // TableRecordSet::dtor (0x61ab60) + delete: the rows go back to the table (asserts when some
+    // are left), then the entry is freed.
+    void Delete();                                          // 0x61AB60
 };
 
 C_ASSERT(sizeof(RefTableEntry) == 16);
@@ -45,6 +51,36 @@ enum
 
 // ---------------------------------------------------------------------------------------------
 // Row reader
+struct RefAISkill;
+struct RefCollectionBookItem;
+struct RefCollectionBookTheme;
+struct RefDefaultQuestRow;
+struct RefEventRewardItemsRow;
+struct RefEventRewardRow;
+struct RefEventRow;
+struct RefGachaItemSetRow;
+struct RefGameWorldConfig;
+struct RefGameWorldNPC;
+struct RefGameWorldPositionRow;
+struct RefHiveRow;
+class RefMagicOptGroupRow;
+struct RefNestRow;
+struct RefObjCharExtraSkill;
+struct RefQuestReward;
+struct RefQuestRewardItemsRow;
+struct RefRankingActivity;
+struct RefRankingContribution;
+struct RefRegionRow;
+struct RefServerEvent;
+struct RefSetItemGroup;
+struct RefShopSlot36Row;
+struct RefTacticsRow;
+struct RefTeleLink;
+struct RefTeleportLinkedEvent;
+struct RefTeleportRow;
+struct RefTriggerBind;
+struct RefTriggerEvent;
+struct RefScrapItemRule;
 
 // Reads the columns of a CDBRecStream row one after the other (m_nReadPos, m_nFieldCount).
 // A scalar past the end of the row asserts and is read anyway; a string asserts and terminates
@@ -101,6 +137,133 @@ public:
 
 private:
     CDBRecStream* m_pRow;
+
+public:
+    // Former free functions (R4b, CRefRow placeholders): the address of each body,
+    // "rewrite helper" where the original has no function of its own.
+    // RefData_ReadRegionIdArray10 (0x48ed10): the ten linked regions; 0 for a region without ID.
+    int ReadLinkedRegions(RefRegionRow& r);                 // 0x48ED10
+    DWORD ReadAccessPermission(RefAccessPermissionOfShop& r); // 0x494160
+    DWORD ReadRewardPolicyToSell(RefRewardPolicyToSellPackageItem& r); // 0x494320
+    DWORD ReadConditionToSell(RefConditionToSellPackageItem& r); // 0x494570
+    // 0x49A680
+    int ReadKeyValue4Str(int& nID, std::string& s1, std::string& s2, std::string& s3,
+                         std::string& s4);
+    // RefGachaItemSet::Read (0x497980): Service (BYTE), the columns and the four Param / Desc pairs;
+    // the free parameters of each Desc with a Param are parsed and checked against the item (an
+    // error asserts; a durability or slot out of range is clamped). The Service column is the
+    // result.
+    int Read(RefGachaItemSetRow& r);                        // rewrite helper
+    // RefData_ReadIdNameRow (0x493610, _RefEvent): Service (BYTE), ID (0 asserts), Name, a string.
+    // A Name of 256 characters or more asserts and drops the row; else Name is stored in lower case.
+    int Read(RefEventRow& r);                               // rewrite helper
+    // RefData_ReadIdTypeNameRow (0x493740, _RefDefaultQuest): Service (BYTE), ID, a BYTE, Name, a
+    // BYTE. A Name of 256 characters or more asserts and drops the row.
+    int Read(RefDefaultQuestRow& r);                        // rewrite helper
+    // RefData_ReadIdStringRow (0x494730, the shop table of slot 0x24): a DWORD and a string; the
+    // DWORD is the result (the key of RefDataShop.cpp's slot 0x24 loader).
+    DWORD Read(RefShopSlot36Row& r);                        // rewrite helper
+    // RefSetItemGroup::Read (0x492b10): Service (BYTE), ID, four strings that are dropped, a BYTE that
+    // is skipped, SetMagicMask; for a row in service the ten MagicOptGroupID columns. An unknown
+    // group is reported and kept; a bit of the mask without a group fails the row.
+    int Read(RefSetItemGroup& r);                           // rewrite helper
+    // RefCollectionBookTheme::Read (0x499e10): Service (BYTE), ID, four strings, CompleteNum. The
+    // Service column is the result.
+    int Read(RefCollectionBookTheme& r);                    // rewrite helper
+    // RefCollectionBookItem::Read (0x499ee0): Service (BYTE), three strings, SlotIndex, two strings.
+    int Read(RefCollectionBookItem& r);                     // rewrite helper
+    // RefHive::Read 0x4965f0
+    int Read(RefHiveRow& r);                                // rewrite helper
+    // RefTactics::Read (0x496740): binds the _RefAISkill rows of the tactics by their skill; an AI
+    // skill of an unknown skill asserts, is logged and drops the row.
+    int Read(RefTacticsRow& r);                             // rewrite helper
+    // RefNest::Read 0x496e60
+    int Read(RefNestRow& r);                                // rewrite helper
+    // 0x4977b0: the rank
+    int Read(RefRankingActivity& r);                        // rewrite helper
+    // 0x497860: the rank
+    int Read(RefRankingContribution& r);                    // rewrite helper
+    // RefQuestRewardItems::Read (0x4996f0): 0 out of service, for a quest without a _RefQuestReward
+    // row or for an unknown rent item; an unknown item leaves ItemObjID 0.
+    int Read(RefQuestRewardItemsRow& r);                    // rewrite helper
+    // RefEventReward::Read (0x499990): 0 out of service or for an ID below 10000.
+    int Read(RefEventRewardRow& r);                         // rewrite helper
+    // RefEventRewardItems::Read (0x499bc0): 0 out of service, for an unknown event reward, item or
+    // rent item.
+    int Read(RefEventRewardItemsRow& r);                    // rewrite helper
+    DWORD Read(RefTreatItemOfShop& r);                      // rewrite helper
+    // RefScrapItemPolicy::Read (0x4944e0): the key (b00 << 32 | dw04).
+    unsigned __int64 Read(RefScrapItemRule& r);             // rewrite helper
+    DWORD Read(RefShopTabGroup& r);                         // rewrite helper
+    DWORD Read(RefPricePolicyOfItem& r);                    // rewrite helper
+    DWORD Read(RefScrapOfPackageItem& r);                   // rewrite helper
+    DWORD Read(RefPackageItem& r);                          // rewrite helper
+    DWORD Read(RefShopGoods& r);                            // rewrite helper
+    DWORD Read(RefShopTab& r);                              // rewrite helper
+    DWORD Read(RefShop& r);                                 // rewrite helper
+    DWORD Read(RefShopGroup& r);                            // rewrite helper
+    DWORD Read(RefMappingShopGroup& r);                     // rewrite helper
+    DWORD Read(RefMappingShopWithTab& r);                   // rewrite helper
+    DWORD Read(RefShopItemStockPeriod& r);                  // rewrite helper
+    // RefData_ReadRegionLinkRow (0x48eb80): the region ID, 0 for a region without AssocServer. The
+    // ID is also stored in the record (+0x30) for RefData_LinkRegions.
+    int Read(RefRegionRow& r);                              // rewrite helper
+    // RefTeleport::Read (0x493870): the ID, 0 out of service. Registers the teleport with its
+    // associated object.
+    int Read(RefTeleportRow& r);                            // rewrite helper
+    // RefTeleLink::Read (0x4930f0): OwnerTeleport, 0 out of service.
+    int Read(RefTeleLink& r);                               // rewrite helper
+    // RefData_ReadPosRecord (0x498a70), after the Service column.
+    void Read(RefGameWorldPositionRow& r);                  // rewrite helper
+    // RefTeleportLinkedEvent::Read (0x4932e0): the ID, 0 out of service or for a code name of 256
+    // characters or more.
+    int Read(RefTeleportLinkedEvent& r);                    // rewrite helper
+    // Row readers (the address is the reader of the original). Each returns the row's ID: 0 for a
+    // row out of service (or with ID 0), which is then dropped.
+    // 0x499f80
+    int Read(RefUIString& r);                               // rewrite helper
+    // 0x499ff0
+    int Read(RefTriggerCategory& r);                        // rewrite helper
+    // 0x49a0a0
+    int Read(RefTrigger& r);                                // rewrite helper
+    // 0x49a180
+    int Read(RefTriggerBind& r);                            // rewrite helper
+    // 0x49a230
+    int Read(RefTriggerCommon& r);                          // rewrite helper
+    // 0x49a340
+    int Read(RefTriggerEvent& r);                           // rewrite helper
+    // 0x49a3c0
+    int Read(RefTriggerCondition& r);                       // rewrite helper
+    // 0x49a490
+    int Read(RefTriggerAction& r);                          // rewrite helper
+    // 0x49a550
+    int Read(RefTriggerVariable& r);                        // rewrite helper
+    // 0x49a620
+    int Read(RefGameWorldGroup& r);                         // rewrite helper
+    // RefKeyValue4Str::Read 0x49a680 (one function for the four tables).
+    int Read(RefShardContentConfig& r);                     // rewrite helper
+    int Read(RefTriggerConditionParam& r);                  // rewrite helper
+    int Read(RefTriggerActionParam& r);                     // rewrite helper
+    int Read(RefGameWorldGroupConfig& r);                   // rewrite helper
+    // 0x498700
+    int Read(RefGameWorldNPC& r);                           // rewrite helper
+    // 0x498930
+    int Read(RefGameWorldConfig& r);                        // rewrite helper
+    // 0x4989d0
+    int Read(RefObjCharExtraSkill& r);                      // rewrite helper
+    // 0x4970e0
+    int Read(RefAISkill& r);                                // rewrite helper
+    // 0x498c70
+    int Read(RefServerEvent& r);                            // rewrite helper
+    // RefRentItem::Read (0x499240): strKey is the hash_map key.
+    int Read(RefRentItem& r, std::string& strKey);          // rewrite helper
+    // 0x499410
+    int Read(RefQuestReward& r);                            // rewrite helper
+    // RefOptionalTeleport::Read (0x4984e0): the ID, 0 out of service; an unknown region is logged.
+    int Read(RefOptionalTeleport& r);                       // rewrite helper
+    // RefMagicOptGroup::Read (0x492360): the group key (second column), 0 for a row that is
+    // dropped.
+    DWORD Read(RefMagicOptGroupRow& r);                     // rewrite helper
 };
 
 // ---------------------------------------------------------------------------------------------
@@ -125,24 +288,6 @@ struct RefTriggerEvent
 };
 
 C_ASSERT(sizeof(RefTriggerEvent) == 8);
-
-// Row readers (the address is the reader of the original). Each returns the row's ID: 0 for a
-// row out of service (or with ID 0), which is then dropped.
-int RefRow_Read(CRefRow& row, RefUIString& r);                   // 0x499f80
-int RefRow_Read(CRefRow& row, RefTriggerCategory& r);            // 0x499ff0
-int RefRow_Read(CRefRow& row, RefTrigger& r);                    // 0x49a0a0
-int RefRow_Read(CRefRow& row, RefTriggerBind& r);                // 0x49a180
-int RefRow_Read(CRefRow& row, RefTriggerCommon& r);              // 0x49a230
-int RefRow_Read(CRefRow& row, RefTriggerEvent& r);               // 0x49a340
-int RefRow_Read(CRefRow& row, RefTriggerCondition& r);           // 0x49a3c0
-int RefRow_Read(CRefRow& row, RefTriggerAction& r);              // 0x49a490
-int RefRow_Read(CRefRow& row, RefTriggerVariable& r);            // 0x49a550
-int RefRow_Read(CRefRow& row, RefGameWorldGroup& r);             // 0x49a620
-// RefKeyValue4Str::Read 0x49a680 (one function for the four tables).
-int RefRow_Read(CRefRow& row, RefShardContentConfig& r);
-int RefRow_Read(CRefRow& row, RefTriggerConditionParam& r);
-int RefRow_Read(CRefRow& row, RefTriggerActionParam& r);
-int RefRow_Read(CRefRow& row, RefGameWorldGroupConfig& r);
 
 // The part of a _RefGameWorldNPC row kept per key (76 bytes, the vector element of
 // CReferenceData::m_mapGameWorldNPC). Column names are not known.
@@ -186,10 +331,6 @@ struct RefObjCharExtraSkill
 };
 
 C_ASSERT(sizeof(RefObjCharExtraSkill) == 84);
-
-int RefRow_Read(CRefRow& row, RefGameWorldNPC& r);               // 0x498700
-int RefRow_Read(CRefRow& row, RefGameWorldConfig& r);            // 0x498930
-int RefRow_Read(CRefRow& row, RefObjCharExtraSkill& r);          // 0x4989d0
 
 // Readers of the siege tables (CDBRecord records): copy the record columns into the row. The
 // return value is what the loader tests (Service, or the key column).
@@ -346,13 +487,6 @@ struct RefAISkill
 
 C_ASSERT(sizeof(RefAISkill) == 44);
 
-int RefRow_Read(CRefRow& row, RefAISkill& r);                    // 0x4970e0
-int RefRow_Read(CRefRow& row, RefServerEvent& r);                // 0x498c70
-// RefRentItem::Read (0x499240): strKey is the hash_map key.
-int RefRow_Read(CRefRow& row, RefRentItem& r, std::string& strKey);
-int RefRow_Read(CRefRow& row, RefQuestReward& r);                // 0x499410
-// RefOptionalTeleport::Read (0x4984e0): the ID, 0 out of service; an unknown region is logged.
-int RefRow_Read(CRefRow& row, RefOptionalTeleport& r);
 // RefQuest_LoadRow (0x497550, RefData_CopyRecord_497570 is the copy): the ID, 0 out of service.
 int RefRec_Read(const CRefQuest& rec, RefQuest& r);
 // RefGameWorld_CopyRow (0x4976d0, RefData_CopyRecord_4976E0 is the copy): the ID.
@@ -695,9 +829,6 @@ public:
 
 C_ASSERT(sizeof(RefMagicOptGroupRow) == 0x70);
 
-// RefMagicOptGroup::Read (0x492360): the group key (second column), 0 for a row that is
-// dropped.
-DWORD RefRow_Read(CRefRow& row, RefMagicOptGroupRow& r);
 // The 0xA0-byte rows of slot 0x5F (_RefAlchemyMerit) that CRefInstanceGenerator::
 // LoadGameWorldPositions (0x4adb60) keeps per index (RefData_ReadPosRecord 0x498a70; dtor
 // 0x50a420).
@@ -1190,6 +1321,10 @@ struct RefDropClassSlot
 {
     std::vector<RefDropClassEntry> aEntry[3];    // +0
     BYTE                    b30;                 // +30  set by BuildDropClassTables only
+
+    // Former free functions (R4b, RefDropClassSlot placeholders): the address of each body,
+    // "rewrite helper" where the original has no function of its own.
+    void AddItem(unsigned int nClass, const RefDropItemAssign& assign); // 0x51DDA0
 };
 
 C_ASSERT(sizeof(RefDropClassSlot) == 0x34);

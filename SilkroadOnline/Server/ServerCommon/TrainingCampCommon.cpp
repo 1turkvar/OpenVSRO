@@ -3,6 +3,7 @@
 #include <strsafe.h>
 
 #include "SR_ShardManager/SocialExtern.h"
+#include "SR_GameServer/TrainingCamp.h"
 
 CChunkAllocatorST<TrainingCampMemberBuffData> TrainingCampMemberBuffData::s_Pool(
     NULL, 0, 500, "TrainingCampMemberBuffData");
@@ -255,7 +256,7 @@ BOOL CTrainingCampCommon::Load(CInstanceTrainingCamp* pCamp)
         CDBRecordList listBuffs;
         CInstanceTrainingCampMember* pMember = (CInstanceTrainingCampMember*)*it;
         if (pMember->MemberClass != TRAINING_CAMP_CLASS_MENTOR)
-            TrainingCamp_DBLoadMemberBuffs(m_pCamp->ID, &listBuffs, pMember->CharID);
+            CTrainingCamp::DBLoadMemberBuffs(m_pCamp->ID, &listBuffs, pMember->CharID);
         AddMember(1, pMember, NULL, &listBuffs);
         if (pMember->MemberClass == TRAINING_CAMP_CLASS_LEADER)
         {
@@ -406,7 +407,7 @@ void CTrainingCampMgrCommon::Clear()
 // ---------------------------------------------------------------------------------------------
 // DB loads
 
-CInstanceTrainingCampMember* TrainingCamp_DBLoadMember(DWORD dwCharID, DWORD dwCampID)
+CInstanceTrainingCampMember* CTrainingCamp::DBLoadMember(DWORD dwCharID, DWORD dwCampID)
 {
     if (!dwCampID || !dwCharID)
         return NULL;
@@ -438,7 +439,7 @@ CInstanceTrainingCampMember* TrainingCamp_DBLoadMember(DWORD dwCharID, DWORD dwC
     return (CInstanceTrainingCampMember*)listRows.front();
 }
 
-BOOL TrainingCamp_DBLoadMemberBuffs(DWORD dwCampID, CDBRecordList* pList, DWORD dwCharID)
+BOOL CTrainingCamp::DBLoadMemberBuffs(DWORD dwCampID, CDBRecordList* pList, DWORD dwCharID)
 {
     if (!dwCampID || !dwCharID)
         return FALSE;
@@ -463,7 +464,7 @@ BOOL TrainingCamp_DBLoadMemberBuffs(DWORD dwCampID, CDBRecordList* pList, DWORD 
     return pList->size() != 0;
 }
 
-CInstanceTrainingCamp* TrainingCamp_DBLoadCamp(DWORD dwCampID)
+CInstanceTrainingCamp* CTrainingCamp::DBLoadCamp(DWORD dwCampID)
 {
     CDBRecordList listRows;
     if (!g_pShardDB)

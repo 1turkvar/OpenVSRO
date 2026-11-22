@@ -16,7 +16,7 @@
 #include "SR_GameServer/GameExtern.h"
 #include "SR_GameServer/GameServerExtern.h"
 #include "SR_GameServer/GameWorldExtern.h"
-#include "SR_GameServer/GItemExpendable.h"     // GObjServiceSet_HasEntry, Guild_GetLevel, ...
+#include "SR_GameServer/GItemExpendable.h"     // GObjServiceSet_HasEntry, CGuild::GetLevelChecked, ...
 #include "SR_GameServer/GObjChar.h"
 #include "SR_GameServer/GObjNPCNPC.h"
 #include "SR_GameServer/GObjPC.h"
@@ -58,8 +58,8 @@
 #include "ServerCommon/ByteStream.h"
 #include "SR_GameServer/AsyncQuery_Trijob.h"
 #include "SR_GameServer/MainProcess.h"
-#include "SR_GameServer/GObjExtern.h"          // GObjChar_Sub5237A0
-#include "SR_GameServer/Messenger.h"            // Messenger_RequestAddFriend
+#include "SR_GameServer/GObjExtern.h"          // CGObjChar::Sub5237A0
+#include "SR_GameServer/Messenger.h"            // CMessenger::RequestAddFriend
 #include "SR_GameServer/WhisperManager.h"
 #include "SR_GameServer/UserMsgDumpMgr.h"
 #include <stdio.h>
@@ -112,6 +112,9 @@
 #include "SR_GameServer/GStorage.h"
 #include "SR_GameServer/TJ_PremiumKeeper.h"
 #include "SR_GameServer/SiegeFortressMgr.h"
+#include "SR_GameServer/QuestManager.h"
+#include "SR_GameServer/Region.h"
+#include "SR_GameServer/MessengerMgr.h"
 
 // GObjPC_Guild.cpp: the guild and union requests of a player (part 42). The requests are
 // checked here and carried out by the guild manager (CGuildManager 0xD6A994); the guild of the
@@ -365,7 +368,7 @@ const GUILD_NPC_REQUEST s_ReqB250 = { MSG_GUILD_B250_ACK, GuildManager_Sub5C7440
 
 const GUILD_NPC_REQUEST s_ReqB251 = { MSG_GUILD_B251_ACK, GuildManager_Sub5C74D0, TRUE };
 
-const GUILD_NPC_REQUEST s_ReqB114 = { MSG_GUILD_B114_ACK, GuildManager_Sub5C72A0, TRUE };
+const GUILD_NPC_REQUEST s_ReqB114 = { MSG_GUILD_B114_ACK, &CGuildManager::Sub5C72A0, TRUE };
 
 const GUILD_NPC_REQUEST s_ReqB113 = { MSG_GUILD_B113_ACK, GuildManager_Sub5C7330, TRUE };
 
@@ -540,21 +543,6 @@ const BYTE PARTY_FLAG_ANY_INVITES   = 0x04;
 // The kick of a member by the master (CPartyManager's leave mode).
 const int PARTY_LEAVE_KICKED        = 4;
 
-inline DWORD Party_GetMasterJID(const CParty* pParty)
-{
-    return pParty->m_dwMasterJID;
-}
-
-inline BYTE Party_GetFlags(const CParty* pParty)
-{
-    return pParty->m_byType;
-}
-
-inline int Party_GetMemberCount(const CParty* pParty)
-{
-    return (int)pParty->m_listMember.size();
-}
-
 // The trade / stall states of the state block (+7 the trade kind, +6 the stall state) that
 // keep a player from a party: 1 / 3 trading, 4 a stall, other values busy.
 inline WORD PC_CheckTradeState(BYTE byTrade)
@@ -705,6 +693,21 @@ void SendOk(CGObjPC* pPC, WORD wOpcode)
 
 }  // namespace
 
+int CParty::GetMemberCount() const
+{
+    return (int)m_listMember.size();
+}
+
+BYTE CParty::GetFlags() const
+{
+    return m_byType;
+}
+
+DWORD CParty::GetMasterJID() const
+{
+    return m_dwMasterJID;
+}
+
 // The NPC of the request's first DWORD for an interaction of the player and its interaction 3
 // (the find of the set +0x1C78 is inlined in the handlers).
 BOOL CGObjPC::FindCampNPC(CMsg* pMsg)
@@ -731,7 +734,6 @@ CFleaMarket* CGObjPC::GetStall()
 }
 
 // sub_572340 (quest manager in ebx; GObjPC_QuestManager.cpp): 1 refuses leaving the job (0x482E).
-int QuestManager_Sub572340(CGObjPC_QuestManager* pMgr);
 
 // sub_60E1E0 / sub_60E200: PC_TRIJOB_BLOCK::GetReward / ClearReward (GObjPC.h).
 // Provided by GS80: sub_60E3D0 / sub_60E4D0 (block in eax): BYTE values of the trader's trijob
@@ -760,7 +762,7 @@ const WORD MSG_TRIJOB_REWARD_ACK    = 0xB0E5;
 
 const WORD MSG_TRIJOB_OLD_DATA_ACK  = 0xB0E6;
 
-// The interaction kinds of the job NPCs (GObjChar_HasInteraction): job types 1 .. 3.
+// The interaction kinds of the job NPCs (CGObjChar::HasInteraction): job types 1 .. 3.
 const BYTE INTERACTION_TRIJOB_FIRST = 20;
 
 const WORD TRIJOB_ERR_GOLD          = 0x4807;
@@ -1235,7 +1237,7 @@ BOOL CGObjPC::FindCallNPC(CMsg* pMsg, BYTE byInteraction)
     DWORD dwTargetID;
     *pMsg >> dwTargetID;
     CGObjChar* pNPC = NULL;
-    if (GObjChar_FindTarget(dwTargetID, this, &pNPC, TARGET_FILTER_NPC) != 1 || !pNPC->IsNPCNPC())
+    if (FindTarget(dwTargetID, &pNPC, TARGET_FILTER_NPC) != 1 || !pNPC->IsNPCNPC())
         return FALSE;
     return NPC_HasInteraction(pNPC, byInteraction);
 }
@@ -1271,7 +1273,7 @@ void SendSelectError(CGObjPC* pPC, CMsg* pMsg)
 // float products are truncated).
 void ResurrectWithRecovery(CGObjPC* pPC)
 {
-    GObjChar_ReturnToTown(pPC, 1);
+    pPC->ReturnToTown(1);
     int nHP = (int)(pPC->GetParam(3) * 0.4000000059604645);
     int nMP = (int)(pPC->GetParam(4) * 0.4000000059604645);
     pPC->Recover(nHP, nMP, 8);
@@ -1618,7 +1620,7 @@ const WORD MSG_REPAIR_ALL_ACK       = 0xB03F;
 
 const WORD MSG_DESIGNATE_ACK        = 0xB059;
 
-// The target filters of GObjChar_FindTarget.
+// The target filters of CGObjChar::FindTarget.
 const DWORD TARGET_FILTER_REPAIR    = 70;
 
 const DWORD TARGET_FILTER_DESIGNATE = 48;
@@ -1681,8 +1683,6 @@ BOOL CGObjPC::WearsJobSuit()
 // sub_51DC70 / sub_51DC30 (TypeID_Is3_3_12_1to3 / TypeID_Is3_3_1_8): GObj.h.
 // Provided by GS59: sub_580380 (__stdcall): the use of the item raises the item event of the
 // quests of the player; TRUE when a quest took it.
-BOOL __stdcall QuestManager_RaiseUseItemEvent(Quest::CQuestManager* pMgr, CGObjPC* pPC,
-                                              CGItem* pItem);
 
 namespace
 {
@@ -1767,11 +1767,11 @@ BOOL FireUseItemEvent(CGObjPC* pPC, int nKind, CGItem* pItem)
 
 }  // namespace
 
-BOOL __stdcall GObjChar_HasInteraction(CGObjChar* pChar, BYTE byKind)
+BOOL CGObjChar::HasInteraction(BYTE byKind)
 {
     if (!byKind)
         BSAssertFail();
-    return pChar->m_setInteractionPerGObj.find(byKind) != pChar->m_setInteractionPerGObj.end();
+    return m_setInteractionPerGObj.find(byKind) != m_setInteractionPerGObj.end();
 }
 
 void PCQuest_StoreQuestData(PC_QUEST_DATA_HEAD* pQuest)
@@ -1926,7 +1926,7 @@ void CGObjPC::ApplyEquipChanges(STORAGE_UPDATE* pUpdate, WORD* pwResult)
         {
             // The DWORD 2 is compared as a WORD.
             DWORD dwResult = 2;
-            GItemEquip_DetachOptLevelBonus((CGItemEquip*)pItem, (WORD*)&dwResult);
+            ((CGItemEquip*)pItem)->DetachOptLevelBonus((WORD*)&dwResult);
             if (*(WORD*)&dwResult != 1)
                 LogPrintf(0x2000000,
                           "CGItemEquip::DetachAbilityByItemOptLevel() - What the hell? -_-;");
@@ -1934,11 +1934,11 @@ void CGObjPC::ApplyEquipChanges(STORAGE_UPDATE* pUpdate, WORD* pwResult)
         // A set item taken off while nothing is put on loses its set ability first.
         if (pItem->IsSetItem() == 1 && vecEquipped.empty())
         {
-            *pwResult = GItemEquip_ApplyItemAbility((CGItemEquip*)pItem, this, 2, 0);
+            *pwResult = ((CGItemEquip*)pItem)->ApplyItemAbility(this, 2, 0);
             if (*pwResult != 1)
                 return;
         }
-        *pwResult = GItemEquip_ApplyItemAbility((CGItemEquip*)pItem, this, 3, 2);
+        *pwResult = ((CGItemEquip*)pItem)->ApplyItemAbility(this, 3, 2);
         if (*pwResult != 1)
             return;
     }
@@ -2059,8 +2059,8 @@ void CGObjPC::StorageOperation(DWORD dwArg1)
             update.m_pPC = this;
             update.m_pPC2 = this;
             wResult = (this->*g_apfnPCStorageOp[update.m_byOperation])(&update);
-            if (!GStorage_CheckEquipsetIntegrity(&m_Inventory)
-                || !GStorage_CheckAvatarsetIntegrity(&m_AvatarInventory))
+            if (!m_Inventory.CheckEquipsetIntegrity()
+                || !m_AvatarInventory.CheckAvatarsetIntegrity())
             {
                 Disconnect(4);
                 return;
@@ -2149,23 +2149,23 @@ void CGObjPC::OnSelectTargetOfReq(CMsg* pMsg)
     if (m_AbnormalStatus.m_dwMask & (1 << SELECT_BLOCKING_STATUS))
     {
         Skill::sAbnormalStatus status(m_AbnormalStatus.m_aStatus[SELECT_BLOCKING_STATUS]);
-        CGObjChar* pCaster = Game_FindObjectByID(status.dwCasterID);
-        if (pCaster == Game_FindObjectByID(dwID))
+        CGObjChar* pCaster = CGame::FindObjectByID(status.dwCasterID);
+        if (pCaster == CGame::FindObjectByID(dwID))
         {
             SendSelectError(this, pMsg);
             return;
         }
     }
-    CGObjChar* pOther = Game_FindObjectByID(dwID);
-    if (!pOther || !pOther->IsPC() || !GObjChar_GetFirstTarget((CGObjPC*)pOther))
+    CGObjChar* pOther = CGame::FindObjectByID(dwID);
+    if (!pOther || !pOther->IsPC() || !GetFirstTarget((CGObjPC*)pOther))
     {
         SendSelectError(this, pMsg);
         return;
     }
-    DWORD dwTargetID = GObjChar_GetFirstTarget((CGObjPC*)pOther)->m_dwGameID;
+    DWORD dwTargetID = GetFirstTarget((CGObjPC*)pOther)->m_dwGameID;
     CMsg* pAck = AllocMsgForPeer(MSG_SELECT_ACK);
     CGObjChar* pTarget = NULL;
-    WORD wResult = GObjChar_FindTarget(dwTargetID, this, &pTarget, 0);
+    WORD wResult = FindTarget(dwTargetID, &pTarget, 0);
     BYTE byResult;
     if (wResult == 1)
     {
@@ -2200,7 +2200,7 @@ void CGObjPC::OnWorldSelectReq(CMsg* pMsg)
 {
     DWORD dwID;
     *pMsg >> dwID;
-    CGObjChar* pObj = Game_FindObjectByID(dwID);
+    CGObjChar* pObj = CGame::FindObjectByID(dwID);
     if (!pObj)
     {
         SendSelectError(this, pMsg);
@@ -2260,7 +2260,7 @@ void CGObjPC::OnResurrectReq(CMsg* pMsg)
     }
     else if (byOption == 1)
     {
-        GObjChar_ReturnToTown(this, 0);
+        ReturnToTown(0);
         GetSingleton_CLogBuilder()->LogChar(NULL, this, 21, 2, 0);
     }
 }
@@ -2288,12 +2288,12 @@ void CGObjPC::OnNPCTalkReq(CMsg* pMsg)
     *pMsg >> dwTargetID;
     BYTE byKind;
     *pMsg >> byKind;
-    WORD wResult = GObjChar_FindTarget(dwTargetID, this, &pNPC, TARGET_FILTER_NPC);
+    WORD wResult = FindTarget(dwTargetID, &pNPC, TARGET_FILTER_NPC);
     if (wResult == 1)
     {
         if (!pNPC->IsNPCNPC())
             wResult = NPC_TALK_ERR_TARGET;
-        else if (!GObjChar_HasInteraction(pNPC, byKind))
+        else if (!pNPC->HasInteraction(byKind))
             wResult = NPC_TALK_ERR_NO_INTERACT;
         else if (byKind == 1)
         {
@@ -2393,7 +2393,7 @@ void CGObjPC::OnNPCTalkReq(CMsg* pMsg)
 void CGObjPC::OnCloseNPCReq(CMsg* pMsg)
 {
     pMsg->SkipRemaining();
-    CGObj* pNPC = GObjChar_GetFirstTarget(this);
+    CGObj* pNPC = GetFirstTarget(this);
     if (pNPC && m_pLifeState[6] == PC_STATE_TALK)
     {
         DWORD dwEvent = m_adw2018[4];
@@ -2407,9 +2407,9 @@ void CGObjPC::OnCloseNPCReq(CMsg* pMsg)
 
 // Every player observing the character that is alive (life state other than 3) gets the menu
 // end 0xB04B {1}; then every observer leaves the publisher (argument 2).
-void GObjChar_EndObserverMenus(CGObjChar* pChar)
+void CGObjChar::EndObserverMenus()
 {
-    CPublisher& publisher = pChar->m_RelationMgr.m_Publisher;
+    CPublisher& publisher = m_RelationMgr.m_Publisher;
     for (CPublisher::ObserverSet::iterator it = publisher.m_setObservers.begin();
          it != publisher.m_setObservers.end(); ++it)
     {
@@ -2429,7 +2429,7 @@ void CGObjPC::TerminateMenuReq()
     BYTE byState = m_pLifeState[6];
     if (byState == PC_STATE_MENU || byState == PC_STATE_TALK)
     {
-        CGObj* pNPC = GObjChar_GetFirstTarget(this);
+        CGObj* pNPC = GetFirstTarget(this);
         if (pNPC)
         {
             TrijobBlock_OnTalkEnd(GetTrijobBlock(), pNPC);
@@ -2524,7 +2524,7 @@ void CGObjPC::OnUseItemReq(CMsg* pMsg)
         SendUseItemError(this, pMsg, USE_ITEM_ERR_NO_ITEM);
         return;
     }
-    if (GItem_GetRentState(pItem) != 1)
+    if (pItem->GetRentState() != 1)
     {
         SendUseItemError(this, pMsg, USE_ITEM_ERR_RENT);
         return;
@@ -2537,8 +2537,8 @@ void CGObjPC::OnUseItemReq(CMsg* pMsg)
     }
 
     WORD wTID;
-    BOOL bJobItem = TypeID_Is3_3_13(GObj_GetTID(pItem, &wTID)) &&
-                    (*GObj_GetTID(pItem, &wTID) & 0xF800) == 0x3000;
+    BOOL bJobItem = TypeID_Is3_3_13(GObj_Cast(pItem)->GetTID(&wTID)) &&
+                    (*GObj_Cast(pItem)->GetTID(&wTID) & 0xF800) == 0x3000;
     if (GetLifeState() != 1 && (GetLifeState() != 2 || !bJobItem))
     {
         pMsg->SkipRemaining();
@@ -2550,12 +2550,12 @@ void CGObjPC::OnUseItemReq(CMsg* pMsg)
         SendUseItemError(this, pMsg, USE_ITEM_ERR_CANT_USE);
         return;
     }
-    if (*GObj_GetTID(pItem, &wTID) != wTypeID)
+    if (*GObj_Cast(pItem)->GetTID(&wTID) != wTypeID)
     {
         SendUseItemError(this, pMsg, 3);
         return;
     }
-    if (!GItem_HasID64(pItem))
+    if (!pItem->HasID64())
     {
         SendUseItemError(this, pMsg, 3);
         return;
@@ -2598,13 +2598,13 @@ void CGObjPC::OnUseItemReq(CMsg* pMsg)
                 return;
             }
         }
-        else if (!QuestManager_RaiseUseItemEvent(GetSingleton_CQuestManager(), this, pItem))
+        else if (!GetSingleton_CQuestManager()->RaiseUseItemEvent(this, pItem))
         {
             SendUseItemError(this, pMsg, 2);
             return;
         }
     }
-    if (!GItem_CheckReqLevel(pItem, this, (WORD*)&dwResult))
+    if (!pItem->CheckReqLevel(this, (WORD*)&dwResult))
     {
         SendUseItemError(this, pMsg, dwResult);
         return;
@@ -2627,7 +2627,7 @@ void CGObjPC::OnUseItemReq(CMsg* pMsg)
 
     DWORD dwRefObjID = pItem->GetRefObjID();
     __int64 nSerial = pItem->GetSerial();
-    DWORD dwTID = *GObj_GetTID(pItem, &wTID);
+    DWORD dwTID = *GObj_Cast(pItem)->GetTID(&wTID);
     wTypeID = (WORD)dwTID;
     pItem->SetItemLock(1);
     dwResult = pItem->DoJob(&nCount, pMsg, (DWORD)&dwSourceID);
@@ -2678,7 +2678,7 @@ void CGObjPC::OnUseItemReq(CMsg* pMsg)
     CMsg* pRegion = GameMsg_Alloc(MSG_USE_ITEM_REGION);
     pRegion->WriteBytes(&dwSourceID, 4);
     pRegion->WriteBytes(&dwRefObjID, 4);
-    GObj_SendToRegion(this, pRegion);
+    SendToRegion(this, pRegion);
     if ((DWORD)pRef->CoolTime > 0)
         m_Block1F40.StartItemCoolTime(dwRefObjID, pRef->CoolTimeID, pRef->CoolTime, nSerial);
 }
@@ -2733,7 +2733,7 @@ void CGObjPC::OnGachaReq(CMsg* pMsg)
 {
     DWORD dwTargetID = pMsg->ReadForwardOnly<DWORD>();
     CGObjChar* pTarget = NULL;
-    WORD wResult = GObjChar_FindTarget(dwTargetID, this, &pTarget, TARGET_FILTER_NPC);
+    WORD wResult = FindTarget(dwTargetID, &pTarget, TARGET_FILTER_NPC);
     if (wResult != 1)
     {
         SendError(MSG_GACHA_ACK, wResult);
@@ -2748,7 +2748,7 @@ void CGObjPC::OnInteraction18Req(CMsg* pMsg)
 {
     DWORD dwTargetID = pMsg->ReadForwardOnly<DWORD>();
     CGObjChar* pTarget = NULL;
-    WORD wResult = GObjChar_FindTarget(dwTargetID, this, &pTarget, TARGET_FILTER_NPC);
+    WORD wResult = FindTarget(dwTargetID, &pTarget, TARGET_FILTER_NPC);
     if (wResult != 1)
     {
         SendError(MSG_INTERACTION18_ACK, wResult);
@@ -2904,7 +2904,7 @@ WORD CGObjPC::FindTradeNPC(DWORD dwTargetID)
     WORD wResult = FindInteractionNPC(&pNPC, dwTargetID);
     if (wResult != 1)
         return wResult;
-    return GObjChar_HasInteraction(pNPC, 1) ? 1 : 3;
+    return pNPC->HasInteraction(1) ? 1 : 3;
 }
 
 // The buy back from an NPC: the buy back list of the player handles the rest of the message.
@@ -2929,7 +2929,7 @@ void CGObjPC::OnChestReq(CMsg* pMsg)
 {
     DWORD dwTargetID = pMsg->ReadForwardOnly<DWORD>();
     CGObjChar* pNPC = NULL;
-    WORD wResult = GObjChar_FindTarget(dwTargetID, this, &pNPC, TARGET_FILTER_NPC);
+    WORD wResult = FindTarget(dwTargetID, &pNPC, TARGET_FILTER_NPC);
     if (wResult == 1)
     {
         BYTE byFlag = pMsg->ReadForwardOnly<BYTE>();
@@ -2983,7 +2983,7 @@ void CGObjPC::OnCOSStoreReq(CMsg* pMsg)
     GOBJ_PLACE& cosPlace = GObj_Place(pCOS);
     GOBJ_PLACE& pcPlace = GObj_Place(this);
     Vector3 vOffset;
-    Region_GetOffsetXZ(&vOffset, &cosPlace.pos, &pcPlace.pos, &cosPlace.wRegionID,
+    CRegion::GetOffsetXZ(&vOffset, &cosPlace.pos, &pcPlace.pos, &cosPlace.wRegionID,
                        &pcPlace.wRegionID);
     if (Vec3_Length(&vOffset) >= 100.0)
     {
@@ -2995,7 +2995,7 @@ void CGObjPC::OnCOSStoreReq(CMsg* pMsg)
         SendError(MSG_COS_STORE_ACK, 0x440D);
         return;
     }
-    if (!Game_FindObjectByID(pData->m_dwItemID) || !m_COSManager.StoreCOS(pData))
+    if (!CGame::FindObjectByID(pData->m_dwItemID) || !m_COSManager.StoreCOS(pData))
         SendError(MSG_COS_STORE_ACK, 2);
 }
 
@@ -3154,7 +3154,7 @@ void CGObjPC::OnTrijobJoinReq(CMsg* pMsg)
         SendError(MSG_TRIJOB_JOIN_ACK, TRIJOB_ERR_TYPE);
         return;
     }
-    if (!GObjChar_HasInteraction(pNPC, byInteraction))
+    if (!pNPC->HasInteraction(byInteraction))
     {
         SendError(MSG_TRIJOB_JOIN_ACK, TRIJOB_ERR_INTERACTION);
         return;
@@ -3209,7 +3209,7 @@ void CGObjPC::OnTrijobLeaveReq(CMsg* pMsg)
         SendError(MSG_TRIJOB_LEAVE_ACK, TRIJOB_ERR_TYPE);
         return;
     }
-    if (!GObjChar_HasInteraction(pNPC, (BYTE)(INTERACTION_TRIJOB_FIRST + byType - 1)))
+    if (!pNPC->HasInteraction((BYTE)(INTERACTION_TRIJOB_FIRST + byType - 1)))
     {
         SendError(MSG_TRIJOB_LEAVE_ACK, TRIJOB_ERR_INTERACTION);
         return;
@@ -3219,7 +3219,7 @@ void CGObjPC::OnTrijobLeaveReq(CMsg* pMsg)
         SendError(MSG_TRIJOB_LEAVE_ACK, TRIJOB_ERR_NO_JOB_STATE);
         return;
     }
-    if (QuestManager_Sub572340(&m_QuestManager) == 1)
+    if (m_QuestManager.Sub572340() == 1)
     {
         SendError(MSG_TRIJOB_LEAVE_ACK, TRIJOB_ERR_QUEST);
         return;
@@ -3235,7 +3235,7 @@ void CGObjPC::OnTrijobLeaveReq(CMsg* pMsg)
     RegisterTimedJob(2, 2, TRIJOB_REJOIN_DELAY, 0, 0, 0, 0, 0, 0, 0);
     TrijobBlock_Sub60DB70(&m_Trijob);
     // byte_AE07FC: the empty text.
-    GObj_PassTextToRecord("", this);
+    PassTextToRecord("");
     BackupData(0x480, 0);
     CMsg* pAck = AllocMsgForPeer(MSG_TRIJOB_LEAVE_ACK);
     BYTE byOk = 1;
@@ -3265,7 +3265,7 @@ void CGObjPC::OnTrijobNickNameReq(CMsg* pMsg)
         SendNickNameError(this, TRIJOB_ERR_TYPE, byKind, strName);
         return;
     }
-    if (!GObjChar_HasInteraction(pNPC, (BYTE)(INTERACTION_TRIJOB_FIRST + byType - 1)))
+    if (!pNPC->HasInteraction((BYTE)(INTERACTION_TRIJOB_FIRST + byType - 1)))
     {
         SendNickNameError(this, TRIJOB_ERR_INTERACTION, byKind, strName);
         return;
@@ -3387,7 +3387,7 @@ void CGObjPC::OnTrijobRewardReq(CMsg* pMsg)
         SendRewardError(this, TRIJOB_ERR_TYPE, byOp);
         return;
     }
-    if (!GObjChar_HasInteraction(pNPC, byInteraction))
+    if (!pNPC->HasInteraction(byInteraction))
     {
         SendRewardError(this, TRIJOB_ERR_INTERACTION, byOp);
         return;
@@ -3458,7 +3458,7 @@ void CGObjPC::OnRepairReq(CMsg* pMsg)
     else
         BSAssertFail();
     __int64 nGoldBefore = ((CInstancePC*)m_pRecord)->RemainGold;
-    WORD wResult = GObjChar_FindTarget(dwTargetID, this, &pNPC, TARGET_FILTER_REPAIR);
+    WORD wResult = FindTarget(dwTargetID, &pNPC, TARGET_FILTER_REPAIR);
     if (wResult == 1)
     {
         if (pNPC->IsNPCNPC() != 1)
@@ -3498,7 +3498,7 @@ void CGObjPC::OnDesignateReq(CMsg* pMsg)
     CGObjChar* pNPC = NULL;
     DWORD dwTargetID;
     *pMsg >> dwTargetID;
-    WORD wResult = GObjChar_FindTarget(dwTargetID, this, &pNPC, TARGET_FILTER_DESIGNATE);
+    WORD wResult = FindTarget(dwTargetID, &pNPC, TARGET_FILTER_DESIGNATE);
     if (wResult != 1)
     {
         pMsg->SkipRemaining();
@@ -3558,7 +3558,7 @@ WORD CGObjPC::CheckTeleportLink(const RefTeleLink* pLink)
                     nResult = TELEPORT_ERROR_INVALID;
                 // A missing reference object is searched as NULL all the same.
                 BYTE bySlot = 0xFF;
-                GStorage_FindItemHasSameRefObj(&m_Inventory, INVENTORY_FIRST_BAG_SLOT,
+                m_Inventory.FindItemHasSameRefObj(INVENTORY_FIRST_BAG_SLOT,
                                                m_Inventory.m_nSize, (RefObjCommon*)pRef,
                                                &bySlot);
                 if (bySlot == 0xFF)
@@ -3608,7 +3608,7 @@ void CGObjPC::OnTeleportRelayReq(CMsg* pMsg)
     *pMsg >> dwTargetID;
     *pMsg >> byKind;
 
-    CGObjChar* pNPC = Game_FindObjectByID(dwTargetID);
+    CGObjChar* pNPC = CGame::FindObjectByID(dwTargetID);
     if (!pNPC)
         return;
 
@@ -3620,7 +3620,7 @@ void CGObjPC::OnTeleportRelayReq(CMsg* pMsg)
     }
     else
     {
-        wResult = GObjChar_FindTarget(dwTargetID, this, &pNPC, dwFilter);
+        wResult = FindTarget(dwTargetID, &pNPC, dwFilter);
         if (wResult == 1)
         {
             if (!pNPC->HasAnyInteraction_8_28_9_30())
@@ -3654,7 +3654,7 @@ void CGObjPC::OnTeleportRelayReq(CMsg* pMsg)
                         if (pNPC->HasFortressID())
                         {
                             DWORD dwGuildID = GetGuildID();
-                            dwFee += (DWORD)GObj_GetFortressTax(pNPC, dwGuildID, dwFee);
+                            dwFee += (DWORD)pNPC->GetFortressTax(dwGuildID, dwFee);
                         }
                         if (((CInstancePC*)m_pRecord)->RemainGold < (__int64)dwFee)
                         {
@@ -3749,9 +3749,9 @@ void CGObjPC::OnTeleportRelayReq(CMsg* pMsg)
                         DWORD dwWorld = 0;
                         DWORD dwRegion = 0;
                         BOOL bFound = (byPoint == 2)
-                            ? GObjChar_GetReturnPointA(this, (WORD*)&dwRegion, &vPos,
+                            ? GetReturnPointA((WORD*)&dwRegion, &vPos,
                                                        (WORD*)&dwWorld)
-                            : GObjChar_GetReturnPointB(this, (WORD*)&dwRegion, &vPos,
+                            : GetReturnPointB((WORD*)&dwRegion, &vPos,
                                                        (WORD*)&dwWorld);
                         if (!bFound)
                         {
@@ -3783,7 +3783,7 @@ void CGObjPC::OnTeleportRelayReq(CMsg* pMsg)
                     pRelay->WriteBytes(&dwKey, 4);
                     pRelay->WriteBytes(&dwJID, 4);
                     pRelay->CopyPayloadFrom(pMsg, 0);
-                    MainProcess_SendToShardManager(pRelay);
+                    CMainProcess::SendToShardManager(pRelay);
                     // BUG(GS-831): the relayed request falls through to the failure answer
                     // with the error 1 (the result of the target search).
                 }
@@ -3876,7 +3876,7 @@ WORD CGObjPC::CheckPartyMatchingForm()
     CParty* pParty = m_pParty;
     if (pParty)
     {
-        if (GetJID() != Party_GetMasterJID(pParty))
+        if (GetJID() != pParty->GetMasterJID())
             return PARTY_ERROR_NOT_MASTER;
     }
     else if (GetLevel() < PARTY_MIN_LEVEL)
@@ -3891,7 +3891,7 @@ WORD CGObjPC::CheckPartyMatchingMaster()
     if (GObjPC_StateBlock(this)[4] == 1 || GetLifeState() != LIFE_STATE_ALIVE)
         return PARTY_ERROR_STATE;
     CParty* pParty = m_pParty;
-    if (pParty && GetJID() != Party_GetMasterJID(pParty))
+    if (pParty && GetJID() != pParty->GetMasterJID())
         return PARTY_ERROR_NOT_MASTER;
     return m_dwPartyMatchingID ? 1 : PARTY_ERROR_NO_MATCHING;
 }
@@ -3933,7 +3933,7 @@ void CGObjPC::OnPartyCreateReq(CMsg* pMsg)
     if (dwTargetID == m_dwGameID)
         return;
     CGObjChar* pTarget = NULL;
-    wResult = GObjChar_FindTarget(dwTargetID, this, &pTarget, TARGET_FILTER_PARTY);
+    wResult = FindTarget(dwTargetID, &pTarget, TARGET_FILTER_PARTY);
     if (wResult == 1)
     {
         if (!pTarget->IsPC())
@@ -3970,24 +3970,24 @@ void CGObjPC::OnPartyInviteReq(CMsg* pMsg)
     CParty* pParty = m_pParty;
     if (!pParty)
         return;
-    if (GetJID() != Party_GetMasterJID(pParty) &&
-        !(Party_GetFlags(pParty) & PARTY_FLAG_ANY_INVITES))
+    if (GetJID() != pParty->GetMasterJID() &&
+        !(pParty->GetFlags() & PARTY_FLAG_ANY_INVITES))
         return;
     if (dwTargetID == m_dwGameID)
         return;
-    BOOL bFull = (Party_GetFlags(pParty) & PARTY_FLAG_SHARE_EXP)
-        ? Party_GetMemberCount(pParty) == 8
-        : Party_GetMemberCount(pParty) == 4;
+    BOOL bFull = (pParty->GetFlags() & PARTY_FLAG_SHARE_EXP)
+        ? pParty->GetMemberCount() == 8
+        : pParty->GetMemberCount() == 4;
     if (bFull)
     {
-        if (Party_GetFlags(pParty) & PARTY_FLAG_SHARE_EXP)
+        if (pParty->GetFlags() & PARTY_FLAG_SHARE_EXP)
             SendError(MSG_PARTY_INVITE_ACK, PARTY_ERROR_FULL_EXP);
         else
             SendError(MSG_PARTY_INVITE_ACK, PARTY_ERROR_FULL);
         return;
     }
     CGObjChar* pTarget = NULL;
-    WORD wResult = GObjChar_FindTarget(dwTargetID, this, &pTarget, TARGET_FILTER_PARTY);
+    WORD wResult = FindTarget(dwTargetID, &pTarget, TARGET_FILTER_PARTY);
     if (wResult == 1 && !pTarget->IsPC())
         wResult = PARTY_ERROR_INVALID;
     if (wResult == 1)
@@ -3997,7 +3997,7 @@ void CGObjPC::OnPartyInviteReq(CMsg* pMsg)
         SendError(MSG_PARTY_INVITE_ACK, wResult);
         return;
     }
-    BYTE byFlags = Party_GetFlags(m_pParty);
+    BYTE byFlags = m_pParty->GetFlags();
     GetSingleton_CPartyManager();
     wResult = PartyManager_InviteToParty(this, (CGObjPC*)pTarget, byFlags);
     if (wResult != 1)
@@ -4015,7 +4015,7 @@ void CGObjPC::OnPartyKickReq(CMsg* pMsg)
     *pMsg >> dwJID;
     if (!m_pParty)
         return;
-    if (GetJID() != Party_GetMasterJID(m_pParty))
+    if (GetJID() != m_pParty->GetMasterJID())
         return;
     if (dwJID == GetJID())
         return;
@@ -4146,7 +4146,7 @@ void CGObjPC::OnGuildCreateReq(CMsg* pMsg)
     DWORD dwNPCID = pMsg->ReadForwardOnly<DWORD>();
     CGObjChar* pNPC = NULL;
     if (FindInteractionNPC(&pNPC, dwNPCID) != 1 ||
-        !GObjChar_HasInteraction(pNPC, NPC_INTERACTION_GUILD))
+        !pNPC->HasInteraction(NPC_INTERACTION_GUILD))
     {
         SendError(MSG_GUILD_CREATE_ACK, GUILD_ERROR_INVALID);
         return;
@@ -4177,7 +4177,7 @@ void CGObjPC::OnGuildInviteReq(CMsg* pMsg)
     CGuildCommon* pGuild = Guild();
     if (!pGuild)
         return;
-    if (!Guild_HasPermission(CharID(), pGuild, GUILD_PERMISSION_INVITE))
+    if (!CGuild::HasPermission(CharID(), pGuild, GUILD_PERMISSION_INVITE))
     {
         SendError(MSG_GUILD_INVITE_ACK, GUILD_ERROR_PERMISSION);
         return;
@@ -4199,7 +4199,7 @@ void CGObjPC::OnGuildInviteReq(CMsg* pMsg)
         }
     }
     CGObjChar* pTarget = NULL;
-    WORD wResult = GObjChar_FindTarget(dwTargetID, this, &pTarget, TARGET_FILTER_PLAYER);
+    WORD wResult = FindTarget(dwTargetID, &pTarget, TARGET_FILTER_PLAYER);
     if (wResult == 1)
     {
         if (!pTarget->IsPC())
@@ -4234,7 +4234,7 @@ void CGObjPC::OnGuildLeaveReq(CMsg* pMsg)
     DWORD dwNPCID;
     *pMsg >> dwNPCID;
     CGObjChar* pNPC = NULL;
-    if (GObjChar_FindTarget(dwNPCID, this, &pNPC, TARGET_FILTER_NPC) != 1)
+    if (FindTarget(dwNPCID, &pNPC, TARGET_FILTER_NPC) != 1)
     {
         SendError(MSG_GUILD_LEAVE_ACK, GUILD_ERROR_INVALID);
         return;
@@ -4256,14 +4256,14 @@ void CGObjPC::OnGuildKickReq(CMsg* pMsg)
     CGuildCommon* pGuild = Guild();
     if (!pGuild)
         return;
-    if (!Guild_HasPermission(CharID(), pGuild, GUILD_PERMISSION_KICK))
+    if (!CGuild::HasPermission(CharID(), pGuild, GUILD_PERMISSION_KICK))
     {
         SendError(MSG_GUILD_KICK_ACK, GUILD_ERROR_PERMISSION);
         return;
     }
     std::string strName;
     *pMsg >> strName;
-    CGuildMember* pMember = Guild_FindMemberByName(strName.c_str(), Guild());
+    CGuildMember* pMember = CGuild::FindMemberByName(strName.c_str(), Guild());
     if (!pMember)
         return;
     if (!PC_PassesSiegeGuild(GetGuildID()))
@@ -4302,7 +4302,7 @@ void CGObjPC::OnGuildDisbandReq(CMsg* pMsg)
     DWORD dwNPCID = pMsg->ReadForwardOnly<DWORD>();
     CGObjChar* pNPC = NULL;
     if (FindInteractionNPC(&pNPC, dwNPCID) != 1 ||
-        !GObjChar_HasInteraction(pNPC, NPC_INTERACTION_GUILD))
+        !pNPC->HasInteraction(NPC_INTERACTION_GUILD))
     {
         SendError(MSG_GUILD_DISBAND_ACK, GUILD_ERROR_INVALID);
         return;
@@ -4340,7 +4340,7 @@ void CGObjPC::OnTradeReq(CMsg* pMsg)
         SendRefused(this, pMsg, MSG_TRADE_REQUEST_ACK, 3);
         return;
     }
-    CGObjChar* pTarget = Game_FindObjectByID(dwTargetID);
+    CGObjChar* pTarget = CGame::FindObjectByID(dwTargetID);
     if (!pTarget || !pTarget->IsPC())
     {
         SendRefused(this, pMsg, MSG_TRADE_REQUEST_ACK, 3);
@@ -4389,7 +4389,7 @@ void CGObjPC::OnTradeReq(CMsg* pMsg)
     const WORD* pRegion = GetRegionID(&wRegion);
     const WORD* pTargetRegion = pTarget->GetRegionID(&wTargetRegion);
     Vector3 vOffset;
-    Region_GetOffset(&vOffset, &vTo, &vFrom, pTargetRegion, pRegion);
+    CRegion::GetOffset(&vOffset, &vTo, &vFrom, pTargetRegion, pRegion);
     if (!(Vec3_Length(&vOffset) < TRADE_MAX_DISTANCE))
     {
         SendRefused(this, pMsg, MSG_TRADE_REQUEST_ACK, 4);
@@ -4556,7 +4556,7 @@ void CGObjPC::SetFMarket(CFleaMarket* pMarket, BOOL bOwner)
         if (bOwner == 1)
         {
             GObjPC_StateBlock(this)[6] = FMARKET_STATE_OWNER;
-            GStorage_ProtectItemsFromPenaltyDrop(&m_Inventory, 1);
+            m_Inventory.ProtectItemsFromPenaltyDrop(1);
         }
         else
         {
@@ -4566,7 +4566,7 @@ void CGObjPC::SetFMarket(CFleaMarket* pMarket, BOOL bOwner)
     else
     {
         if (bOwner == 1)
-            GStorage_ProtectItemsFromPenaltyDrop(&m_Inventory, 0);
+            m_Inventory.ProtectItemsFromPenaltyDrop(0);
         GObjPC_StateBlock(this)[6] = FMARKET_STATE_NONE;
     }
 }
@@ -4677,7 +4677,7 @@ void CGObjPC::OnFMarketEnterReq(CMsg* pMsg)
     else
     {
         *pMsg >> dwTargetID;
-        wResult = GObjChar_FindTarget(dwTargetID, this, &pTarget, TARGET_FILTER_FMARKET);
+        wResult = FindTarget(dwTargetID, &pTarget, TARGET_FILTER_FMARKET);
         if (wResult == 1)
         {
             Vector3 vTo;
@@ -4693,7 +4693,7 @@ void CGObjPC::OnFMarketEnterReq(CMsg* pMsg)
             const WORD* pTargetRegion = pTarget->GetRegionID(&wTargetRegion);
             const WORD* pRegion = GetRegionID(&wRegion);
             Vector3 vOffset;
-            Region_GetOffset(&vOffset, &vTo, &vFrom, pRegion, pTargetRegion);
+            CRegion::GetOffset(&vOffset, &vTo, &vFrom, pRegion, pTargetRegion);
             CGObjPC* pOwner = (CGObjPC*)pTarget;
             if (Vec3_Length(&vOffset) > FMARKET_MAX_DISTANCE)
             {
@@ -4753,7 +4753,7 @@ void CGObjPC::OnFMarketLeaveReq(CMsg* /*pMsg*/)
 // sub_5165F0 (player in eax; part 42): the character of the publisher the first own relation of
 // the player observes (the selected target), NULL when it observes none. A player without
 // relations asserts twice and crashes on the NULL relation.
-CGObj* GObjChar_GetFirstTarget(CGObjPC* pPC)
+CGObj* CGObjChar::GetFirstTarget(CGObjPC* pPC)
 {
     if (pPC->m_RelationMgr.m_vecRelation.empty())
         BSAssertFail();
@@ -4773,7 +4773,7 @@ void CGObjPC::OnTalkMenuSelectReq(CMsg* pMsg)
 {
     DWORD dwChoice = pMsg->ReadForwardOnly<BYTE>();
     *(DWORD*)((BYTE*)this + 0x201D) = dwChoice;
-    CGObj* pTarget = GObjChar_GetFirstTarget(this);
+    CGObj* pTarget = GetFirstTarget(this);
     if (!pTarget || !pTarget->IsNPCNPC())
     {
         TerminateMenuReq();
@@ -4825,7 +4825,7 @@ void CGObjPC::OnEventGuideReq(CMsg* pMsg)
     unsigned __int64 nBits;
     *pMsg >> nBits;
     CMsg* pAck = AllocMsgForPeer(0xB1EA);
-    const BYTE* pQuest = QuestManager_FindQuestByName("QEVENT_GUIDE", GetSingleton_CQuestManager());
+    const BYTE* pQuest = GetSingleton_CQuestManager()->FindQuestByName("QEVENT_GUIDE");
     PC_QUEST_DATA_HEAD* pData = NULL;
     if (pQuest)
         pData = (PC_QUEST_DATA_HEAD*)QuestMgr_FindQuestData(&m_QuestManager,
@@ -4924,7 +4924,7 @@ void CGObjPC::OnGuildReqB0FB(CMsg* pMsg)
     DWORD dwTargetID;
     *pMsg >> dwTargetID;
     CGObjChar* pTarget = NULL;
-    if (GObjChar_FindTarget(dwTargetID, this, &pTarget, TARGET_FILTER_PLAYER) != 1)
+    if (FindTarget(dwTargetID, &pTarget, TARGET_FILTER_PLAYER) != 1)
     {
         SendError(MSG_GUILD_B0FB_ACK, GUILD_ERROR_INVALID);
         return;
@@ -4946,7 +4946,7 @@ void CGObjPC::OnGuildReqB0FB(CMsg* pMsg)
         }
     }
     GetSingleton_CGuildManager();
-    WORD wResult = GuildManager_CheckAllianceInvite(this, dwTargetID);
+    WORD wResult = CGuildManager::CheckAllianceInvite(this, dwTargetID);
     if (wResult != 1)
         SendError(MSG_GUILD_B0FB_ACK, wResult);
 }
@@ -5047,7 +5047,7 @@ void CGObjPC::OnGuildStorageReq(CMsg* pMsg)
     {
         wResult = GUILD_ERROR_NO_GUILD;
     }
-    else if (Guild_GetLevel(Guild()) < 2)
+    else if (CGuild::GetLevelChecked(Guild()) < 2)
     {
         wResult = GUILD_ERROR_GUILD_LEVEL;
     }
@@ -5151,7 +5151,7 @@ void CGObjPC::OnMessengerReqB302(CMsg* pMsg)
     std::string strName;
     *pMsg >> strName;
     GetSingleton_CMessengerMgr();
-    WORD wResult = Messenger_RequestAddFriend(this, strName);
+    WORD wResult = CMessenger::RequestAddFriend(this, strName);
     if (wResult != 1)
         SendError(MSG_MESSENGER_B302_ACK, wResult);
 }
@@ -5209,7 +5209,7 @@ void CGObjPC::OnGuildMailReq(CMsg* pMsg)
     *pMsg >> byKind;
     if (byKind == GUILD_MAIL_MEMBERS)
     {
-        if (Guild_GetLevel(pGuild) < 3)
+        if (CGuild::GetLevelChecked(pGuild) < 3)
         {
             SendRefused(this, pMsg, MSG_MESSENGER_MAIL_ACK, MESSENGER_ERROR_LEVEL);
             return;
@@ -5217,7 +5217,7 @@ void CGObjPC::OnGuildMailReq(CMsg* pMsg)
     }
     else if (byKind == GUILD_MAIL_ANY)
     {
-        if (Guild_GetLevel(pGuild) < 4)
+        if (CGuild::GetLevelChecked(pGuild) < 4)
         {
             SendRefused(this, pMsg, MSG_MESSENGER_MAIL_ACK, MESSENGER_ERROR_LEVEL);
             return;
@@ -5242,7 +5242,7 @@ void CGObjPC::OnGuildMailReq(CMsg* pMsg)
             pMsg->SkipRemaining();
             return;
         }
-        if (byKind != GUILD_MAIL_MEMBERS || Guild_FindMemberByName(strName.c_str(), pGuild))
+        if (byKind != GUILD_MAIL_MEMBERS || CGuild::FindMemberByName(strName.c_str(), pGuild))
             vecName.push_back(strName);
     }
     std::string strText;
@@ -5314,7 +5314,7 @@ void CGObjPC::SetAutoInvest(BYTE byAutoInvest)
     DWORD dwGameID = m_dwGameID;
     pMsg->WriteBytes(&dwGameID, 4);
     pMsg->WriteBytes(&byAutoInvest, 1);
-    GObj_SendToRegion(this, pMsg);
+    SendToRegion(this, pMsg);
 }
 
 void CGObjPC::OnAutoInvestReq(CMsg* pMsg)
@@ -5359,7 +5359,7 @@ void CGObjPC::RelayRequest711B(CMsg* pMsg)
     pRelay->WriteBytes(&dwGameID, 4);
     pRelay->WriteBytes(&abyValue[0], 1);
     pRelay->WriteBytes(&abyValue[1], 1);
-    MainProcess_SendToShardManager(pRelay);
+    CMainProcess::SendToShardManager(pRelay);
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -5470,7 +5470,7 @@ void CGObjPC::OnCampInviteReq(CMsg* pMsg)
         return;
     }
     CGObjChar* pTarget = NULL;
-    wResult = GObjChar_FindTarget(dwGameID, this, &pTarget, TARGET_FILTER_PLAYER);
+    wResult = FindTarget(dwGameID, &pTarget, TARGET_FILTER_PLAYER);
     if (wResult != 1)
     {
         SendError(MSG_CAMP_INVITE_ACK, wResult);
@@ -5528,7 +5528,7 @@ void CGObjPC::OnCampKickReq(CMsg* pMsg)
     std::string strName;
     *pMsg >> strName;
     TrainingCampMember* pMember =
-        TrainingCamp_FindMemberByName(m_pTrainingCamp, strName.c_str());
+        CTrainingCamp::FindMemberByName(m_pTrainingCamp, strName.c_str());
     if (!pMember)
     {
         SendError(MSG_CAMP_KICK_ACK, CAMP_ERROR_NO_MEMBER);
@@ -5647,7 +5647,7 @@ void CGObjPC::OnCampGraduateMemberReq(CMsg* pMsg)
     std::string strName;
     *pMsg >> strName;
     TrainingCampMember* pMember =
-        TrainingCamp_FindMemberByName(m_pTrainingCamp, strName.c_str());
+        CTrainingCamp::FindMemberByName(m_pTrainingCamp, strName.c_str());
     if (!pMember)
     {
         SendError(MSG_CAMP_GRADUATE2_ACK, CAMP_ERROR_NO_MEMBER);
@@ -5754,7 +5754,7 @@ void CGObjPC::OnCampBuffNoticeReq(CMsg* /*pMsg*/)
     *pMsg << GetCharName();
     *pMsg << pszLeader;
     pMsg->WriteBytes(pnPoints, 4);
-    MainProcess_SendToShardManager(pMsg);
+    CMainProcess::SendToShardManager(pMsg);
 }
 
 void CGObjPC::OnSiegeNPCReq(CMsg* pMsg)
@@ -5788,7 +5788,7 @@ void CGObjPC::OnSiegeNPCReq(CMsg* pMsg)
     }
     {
         const SIEGE_NPC_CASE& entry = s_aSiegeCase[byKind];
-        if (!GObjChar_HasInteraction(pNPC, entry.byInteraction))
+        if (!pNPC->HasInteraction(entry.byInteraction))
         {
             wResult = SIEGE_ERROR_INTERACTION;
             goto refused;
@@ -6038,7 +6038,7 @@ void CGObjPC::NotifyClientAPIconStatus()
         bTemple = Util_StrCmpNoCase(strName.c_str(), s_apszTempleWorld[i]) == 0;
     if (bTemple)
         byStatus = 1;
-    if (QuestManager_Sub572340(&m_QuestManager) == 1)
+    if (m_QuestManager.Sub572340() == 1)
         byStatus = 1;
     CMsg* pMsg = AllocMsgForPeer(MSG_AP_ICON_STATUS);
     pMsg->WriteBytes(&byStatus, 1);
@@ -6079,7 +6079,7 @@ void CGObjPC::OnAssociationInfoReq(CMsg* pMsg)
     {
         DWORD dwNPCID;
         *pMsg >> dwNPCID;
-        if (GObjChar_FindTarget(dwNPCID, this, &pNPC, 0) != 1)
+        if (FindTarget(dwNPCID, &pNPC, 0) != 1)
         {
             SendAssociationFailure(this, pAck, 2);
             return;
@@ -6208,7 +6208,7 @@ void CGObjPC::OnRewardSelectReq(CMsg* pMsg)
     }
     else
     {
-        CGObj* pNPC = GObjChar_GetFirstTarget(this);
+        CGObj* pNPC = GetFirstTarget(this);
         if (pNPC && m_pLifeState[6] == 5)
         {
             DWORD dwItem = 0;
@@ -6332,7 +6332,7 @@ void CGObjPC::OnFreeBattleTeamReq(CMsg* pMsg)
     pState->WriteBytes(&byKind, 1);
     pState->WriteBytes(&byValue, 1);
     pState->WriteBytes(&bySeconds, 1);
-    GObj_SendToRegion(this, pState);
+    SendToRegion(this, pState);
 }
 
 void CGObjPC::OnCallUserNPCReq(CMsg* pMsg)
@@ -6364,7 +6364,7 @@ void CGObjPC::OnPartyCallReq(CMsg* pMsg)
         SendRefused(this, pMsg, MSG_PARTY_CALL_ACK, CALL_ERROR_NO_PARTY);
         return;
     }
-    void* pMaster = Party_GetMemberByJID(pParty, Party_GetMasterJID(pParty));
+    void* pMaster = Party_GetMemberByJID(pParty, pParty->GetMasterJID());
     if (!pMaster || GetJID() != PartyMember_GetJID(pMaster))
     {
         SendRefused(this, pMsg, MSG_PARTY_CALL_ACK, CALL_ERROR_NOT_MASTER);
@@ -6386,7 +6386,7 @@ void CGObjPC::OnPartyCallReq(CMsg* pMsg)
     pTransaction->WriteBytes(GetWorldID(&pos), 4);
     float fRange = PARTY_CALL_RANGE;
     pTransaction->WriteBytes(&fRange, 4);
-    MainProcess_SendToShardManager(pTransaction);
+    CMainProcess::SendToShardManager(pTransaction);
 }
 
 void CGObjPC::OnPartyCallMemberReq(CMsg* pMsg)
@@ -6399,7 +6399,7 @@ void CGObjPC::OnPartyCallMemberReq(CMsg* pMsg)
         SendRefused(this, pMsg, MSG_PARTY_CALL_MEMBER_ACK, CALL_ERROR_NO_PARTY);
         return;
     }
-    void* pMaster = Party_GetMemberByJID(pParty, Party_GetMasterJID(pParty));
+    void* pMaster = Party_GetMemberByJID(pParty, pParty->GetMasterJID());
     if (!pMaster || GetJID() != PartyMember_GetJID(pMaster))
     {
         SendRefused(this, pMsg, MSG_PARTY_CALL_MEMBER_ACK, CALL_ERROR_NOT_MASTER);
@@ -6467,7 +6467,7 @@ void CGObjPC::LogGMCommand(const std::string* pText)
     pMsg->WriteBytes(&wKind, 2);
     pMsg->WriteBytes(&dwJID, 4);
     *pMsg << *pText;
-    MainProcess_SendToShardManager(pMsg);
+    CMainProcess::SendToShardManager(pMsg);
 }
 
 void CGObjPC::OnReturnToSavedPlaceReq(CMsg* pMsg)
@@ -6644,10 +6644,10 @@ BOOL TypeID_Is3_3_12_1to3(const WORD* pwTypeID)
 // ---------------------------------------------------------------------------------------------
 // Part 43
 
-void* GuildManager_FindGuildByName(const std::string& strName, CGuildManager* pMgr)
+void* CGuildManager::FindGuildByName(const std::string& strName)
 {
     typedef stdext::hash_map<std::string, void*> GuildNameMap;
-    GuildNameMap& map = *(GuildNameMap*)((BYTE*)pMgr + 0x2C);
+    GuildNameMap& map = *(GuildNameMap*)((BYTE*)this + 0x2C);
     GuildNameMap::iterator it = map.find(strName);
     if (it == map.end())
         return NULL;

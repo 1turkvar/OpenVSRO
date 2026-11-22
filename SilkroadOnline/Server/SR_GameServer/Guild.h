@@ -171,6 +171,54 @@ public:
     // NotifyGuildInfo with mask 8, CountMembers. Nothing for an unknown member. Every caller
     // ignores eax (the head node / the CountMembers result).
     void RemoveMember(DWORD dwCharID, BYTE byReason);
+
+public:
+    // Former free functions (R4b, CGuild placeholders): the address of each body,
+    // "rewrite helper" where the original has no function of its own. The static ones
+    // take no CGuild.
+    // CGuild::ResetSiegeAuthority (0x437b00): _Guild_ResetSiegeAuthority, then the authorities
+    // above 2 are cleared in the records (not saved again).
+    void ResetSiegeAuthority();                             // 0x437B00
+    // CGuild::SetMemberSiegeAuthority (0x437cb0): checks the change, sets the record and saves it.
+    WORD SetMemberSiegeAuthority(DWORD dwCharID, BYTE byAuthority); // 0x437CB0
+    // sub_5C36C0 (text in eax, sender name in ecx; guild, type pushed; CGObjChar::vf382): the guild
+    // (5) / alliance (11) chat to the shard manager: 0x78FE {7, the guild ID, the type, the name,
+    // the text}. al: the send result; the caller ignores it.
+    void SendChat(const std::string& strText, const std::string& strName, int nType); // 0x5C36C0
+    // sub_5C6240 (player in ecx, level pushed; sub_5C63D0): the guild may rise from the level
+    // (1 .. 4): the player's gold (signed 64-bit) is at least the level's gold cost (0x4C31 if not),
+    // then the guild's GatheredSP at least the level's GP cost (0x4C32 if not); 1 when both hold.
+    // 2 (asserted) without the player; another level is asserted and gives 1. The guild record is
+    // read before the level is checked (ax).
+    static WORD CheckLevelUpCost(CGObjPC* pPC, BYTE byLevel); // 0x5C6240
+    // GS59: sub_580900 Quest::CQuestManager::FindQuestByName (GItemExpendableUse.h).
+    // sub_5C3540 is CGuild::OnMemberLevel (Guild.h).
+    // sub_5C62E0 (player in edi, points pushed; Guild.cpp): the gathered skill points go to the
+    // shard manager (0x78F7 {8, guild ID, CharID, points}) for a living player in a guild up to
+    // level 5. 2 without points or player or above level 5, 0x4C07 for a player not alive, 0x4C0D
+    // without a guild, else 1 (the callers ignore it).
+    static WORD GatherSkillPoints(CGObjPC* pPC, int nPoints); // 0x5C62E0
+    // sub_5D0CF0 (name in ebx, guild pushed): the member of the name, NULL without one (Guild.cpp).
+    // sub_5D0CF0 (name in ebx, guild pushed): the member whose name equals the name (case
+    // insensitive, CompareStringA), NULL for a name shorter than two characters or no such member.
+    static CGuildMember* FindMemberByName(const char* pszName, CGuildCommon* pGuild); // 0x5D0CF0
+    // sub_5D0E00 (GP cost in eax, attribute in dl, gold cost in ecx; sub_5C7900): the costs of a
+    // mercenary attribute: 0 -> 500000 gold / 10000 GP, 1 / 2 / 4 / 8 / 0x10 -> 500000 / 50000,
+    // else 100000000 / 100000000. Returns pdwGP.
+    static DWORD* GetMercenaryAttrCost(DWORD* pdwGP, BYTE byAttr, DWORD* pdwGold); // 0x5D0E00
+    // sub_5D0E80 (guild in eax): the level of the record, 0 without one (al; with a record the upper
+    // bits of eax keep the record pointer). Unlike CGuildCommon::GetLevel it checks the record.
+    // sub_5D0E80 (guild in eax): the level of the guild (Guild.cpp).
+    static BYTE GetLevelChecked(CGuildCommon* pGuild);      // 0x5D0E80
+    // sub_5D0E90 (guild in eax): the alliance ID of the record, 0 without one.
+    // sub_5D0E90 (guild in eax): the alliance ID of the guild (Guild.cpp).
+    DWORD GetAllianceIDChecked();                           // 0x5D0E90
+    // sub_5D0F80 (CharID in eax, guild in ecx, permission in esi; Guild.cpp, declared in Guild.h
+    // too): the member has every bit of the permission.
+    // sub_5D0F80 (CharID in eax, guild in ecx, permission in esi; CGObjChar::vf382, the invite /
+    // kick requests): the member's record has every bit of the permission (Permission +0x54);
+    // FALSE without the member, asserted FALSE without its record.
+    static BOOL HasPermission(DWORD dwCharID, CGuildCommon* pGuild, DWORD dwPermission); // 0x5D0F80
 };
 
 C_ASSERT(sizeof(CGuild) == 0x50);
@@ -307,6 +355,41 @@ public:
 public:
     DWORD               m_dw28;             // +28
     GuildNameHashMap    m_hashGuildByName;  // +2C (sub_5CDAA0)
+
+public:
+    // Former free functions (R4b, CGuildManager placeholders): the address of each body,
+    // "rewrite helper" where the original has no function of its own. The static ones
+    // take no CGuildManager.
+    // CGuildManager::ResetSiegeAuthority (0x43c5a0, CSiegeFortressMgr::OnMsg_385F) on
+    // GetSingleton_CGuildManager: the reset and 0x38F5 subtype 47.
+    static void ResetSiegeAuthority(DWORD dwGuildID);       // 0x43C5A0
+    // CGuildManager::SendSiegeAuthorityResult (0x43dc70) / SendSiegeAuthorityReset (0x43dd00).
+    // 0x43DC70
+    static void SendSiegeAuthorityResult(DWORD dwGuildID, DWORD dwCharID, BYTE byAuthority);
+    static void SendSiegeAuthorityReset(DWORD dwGuildID);   // 0x43DD00
+    // sub_51DD40 (name in eax, manager in esi; sub_51DE90, sub_5C6B60; part 43): the guild of the
+    // name in the hash map +0x2C of the guild manager, NULL without one.
+    void* FindGuildByName(const std::string& strName);      // 0x51DD40
+    // sub_5C6550 (__stdcall player, target object ID; Guild.cpp; the caller takes the guild manager
+    // singleton first, but the function gets no object): the alliance invitation of the target's
+    // guild (0xB0FB). The player must be alive, the master of a guild of level 2 or more that leads
+    // its alliance (if any); the target alive, the master of another, non-hostile guild of level 2
+    // or more without an alliance. Then a wait response of query type 6 (the requester's game ID
+    // and guild ID) goes to the target: 1, or 3 when it cannot be posted. Error codes otherwise (2
+    // without a player, 3 without a living target). BUG(GS-2052): the target is not checked to be a
+    // player.
+    static WORD CheckAllianceInvite(CGObjPC* pPC, DWORD dwTargetID); // 0x5C6550
+    // sub_5C72A0 (player in esi; the 0xB114 request at a guild NPC): 0xB114 {1, the booty of the
+    // guild}; 2 without a player, 0x4C0D without a guild, 0x4C45 while the booty is 0, else 1.
+    static WORD Sub5C72A0(CGObjPC* pPC);                    // 0x5C72A0
+    // sub_5CD020 / sub_5CD100 (__stdcall job; sub_5CC8D0): the failed guild crest (un)registration
+    // is logged with the guild name (slot 94) of the requester when he is online.
+    static void LogGuildCrestRegisterFailed(trs_wait_response* pJob); // 0x5CD020
+    static void LogGuildCrestUnregisterFailed(trs_wait_response* pJob); // 0x5CD100
+    // sub_5CD1E0 / sub_5CD220 (job in eax): the failed alliance crest (un)registration is logged
+    // with the name of the requester when he is online. The caller ignores eax (al).
+    static void LogCrestRegisterFailed(trs_wait_response* pJob); // 0x5CD1E0
+    static void LogCrestUnregisterFailed(trs_wait_response* pJob); // 0x5CD220
 };
 
 C_ASSERT(FIELD_OFFSET(CGuildManager, m_dw28) == 0x28);
@@ -339,57 +422,12 @@ void GuildWarRecord_ReadFromMsg(CInstanceGuildWar* pWar, CMsg* pMsg);
 // packed local time as a timestamp (fraction 0). Returns pTime.
 TIMESTAMP_STRUCT* PackedDateTime_ToTimestamp(TIMESTAMP_STRUCT* pTime, const DWORD* pdwPacked);
 
-// GuildMember_SetSiegeAuthority (game server 0x5D0000) and GuildWarRecord_SetPointGain
-// (GuildWarRecord::SetSlotValue, game server 0x5CF790) are the shard manager's functions
-// (SR_ShardManager\GuildSiegeAuthority.cpp / SR_ShardManager\Guild.cpp, same source); declared here
-// for the game server until they move to ServerCommon.
-void GuildMember_SetSiegeAuthority(CGuildMember* pMember, BYTE byAuthority);
-
 void GuildWarRecord_SetPointGain(CInstanceGuildWar* pWar, DWORD nIndex, int nValue);
 
 // ---------------------------------------------------------------------------------------------
 // The guild and its record
 
-// sub_5D0E80 (guild in eax): the level of the record, 0 without one (al; with a record the upper
-// bits of eax keep the record pointer). Unlike CGuildCommon::GetLevel it checks the record.
-BYTE Guild_GetLevel(CGuildCommon* pGuild);
-
-// sub_5D0E90 (guild in eax): the alliance ID of the record, 0 without one.
-DWORD Guild_GetAllianceID(CGuild* pGuild);
-
-// sub_5E4390 (owner in eax): the ID (+0x18) of the record at +4, 0 without one. One function for
-// the guild, the training camp and the member of AQ_GuildQuery (GuildMember_GetGuildID); the
-// game server's copy of Guild_GetID_45E4F0 (CGuildCommon::GetID / CTrainingCampCommon::GetID).
-DWORD Guild_GetID(CGuild* pGuild);
-
 DWORD GuildMember_GetGuildID(CGuildMemberGS* pMember);
-
-// sub_5D0CF0 (name in ebx, guild pushed): the member whose name equals the name (case
-// insensitive, CompareStringA), NULL for a name shorter than two characters or no such member.
-CGuildMember* Guild_FindMemberByName(const char* pszName, CGuildCommon* pGuild);
-
-// sub_5D0E00 (GP cost in eax, attribute in dl, gold cost in ecx; sub_5C7900): the costs of a
-// mercenary attribute: 0 -> 500000 gold / 10000 GP, 1 / 2 / 4 / 8 / 0x10 -> 500000 / 50000,
-// else 100000000 / 100000000. Returns pdwGP.
-DWORD* Guild_GetMercenaryAttrCost(DWORD* pdwGP, BYTE byAttr, DWORD* pdwGold);
-
-// sub_5D0F80 (CharID in eax, guild in ecx, permission in esi; CGObjChar::vf382, the invite /
-// kick requests): the member's record has every bit of the permission (Permission +0x54);
-// FALSE without the member, asserted FALSE without its record.
-BOOL Guild_HasPermission(DWORD dwCharID, CGuildCommon* pGuild, DWORD dwPermission);
-
-// sub_5C36C0 (text in eax, sender name in ecx; guild, type pushed; CGObjChar::vf382): the guild
-// (5) / alliance (11) chat to the shard manager: 0x78FE {7, the guild ID, the type, the name,
-// the text}. al: the send result; the caller ignores it.
-void Guild_SendChat(const std::string& strText, const std::string& strName, CGuildCommon* pGuild,
-                    int nType);
-
-// sub_5C6240 (player in ecx, level pushed; sub_5C63D0): the guild may rise from the level
-// (1 .. 4): the player's gold (signed 64-bit) is at least the level's gold cost (0x4C31 if not),
-// then the guild's GatheredSP at least the level's GP cost (0x4C32 if not); 1 when both hold.
-// 2 (asserted) without the player; another level is asserted and gives 1. The guild record is
-// read before the level is checked (ax).
-WORD Guild_CheckLevelUpCost(CGObjPC* pPC, BYTE byLevel);
 
 // sub_5CFD30 (war in eax, packet in esi, value pushed; CGuild::vf08, sub_5CADE0): ID, the
 // value, victory point index, lodged gold, the two guilds and their points. Every caller ignores
@@ -404,23 +442,8 @@ void GuildGPHistory_WriteToMsgShort(const CInstanceGPHistory* pRecord, CMsg* pMs
 // ---------------------------------------------------------------------------------------------
 // The members
 
-// GuildMember_GetSiegeAuthority (game server 0x5CFFE0, SR_ShardManager 0x43fc30).
-BYTE GuildMember_GetSiegeAuthority(CGuildMember* pMember);
-
-// GuildMember_GetSiegeAuthority_wrap / _wrap_2 / _wrap_3 (0x5CFFB0 / 0x5CFFC0 / 0x5CFFD0, member
-// in eax; the siege code 0x633EC0 ..): the siege authority is 1 (commander) / 2 (deputy) / 4.
-BOOL GuildMember_IsSiegeCommander(CGuildMember* pMember);
-
-BOOL GuildMember_IsSiegeDeputy(CGuildMember* pMember);
-
-BOOL GuildMember_IsSiegeAuthority4(CGuildMember* pMember);
-
 // ---------------------------------------------------------------------------------------------
 // The guild manager
-
-// sub_5C72A0 (player in esi; the 0xB114 request at a guild NPC): 0xB114 {1, the booty of the
-// guild}; 2 without a player, 0x4C0D without a guild, 0x4C45 while the booty is 0, else 1.
-WORD GuildManager_Sub5C72A0(CGObjPC* pPC);
 
 // The failure answers of sub_5CC8D0 (job in eax / edi, error pushed / in ebx):
 //   sub_5CCB20 WaitResponse_SendError<0xB0F1>, sub_5CCAF0 WaitResponse_SendErrorByParam2<0xB0F2,
@@ -431,14 +454,3 @@ WORD GuildManager_Sub5C72A0(CGObjPC* pPC);
 template <WORD wOpcode>
 void WaitResponse_SendFailure(trs_wait_response* pJob, WORD wError);
 
-// sub_5CD1E0 / sub_5CD220 (job in eax): the failed alliance crest (un)registration is logged
-// with the name of the requester when he is online. The caller ignores eax (al).
-void GuildManager_LogCrestRegisterFailed(trs_wait_response* pJob);
-
-void GuildManager_LogCrestUnregisterFailed(trs_wait_response* pJob);
-
-// sub_5CD020 / sub_5CD100 (__stdcall job; sub_5CC8D0): the failed guild crest (un)registration
-// is logged with the guild name (slot 94) of the requester when he is online.
-void GuildManager_LogGuildCrestRegisterFailed(trs_wait_response* pJob);
-
-void GuildManager_LogGuildCrestUnregisterFailed(trs_wait_response* pJob);

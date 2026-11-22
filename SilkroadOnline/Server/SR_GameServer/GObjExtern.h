@@ -109,18 +109,6 @@ struct GOBJ_PARAM_VALUE
 
 const GOBJ_PARAM_VALUE* GObjChar_FindParamValue(CGObjChar* pChar, DWORD dwID);
 
-// sub_4B3740 (ID in eax, the block +0x1EC of the character in edi; GParamKeeper.cpp): a value of
-// the parameter keeper.
-float GObjChar_GetRefParam(CGObjChar* pChar, DWORD dwID);
-
-// sub_5237A0 (character in ecx, one argument; GObjPC_Trijob.cpp): the trijob value of the
-// character when nValue is not 0, else 0.
-BYTE GObjChar_Sub5237A0(CGObjChar* pChar, int nValue);
-
-// sub_4A86A0 (__stdcall): the character gets the amount back (flag 0x40 from the absorb
-// formula).
-void GObjChar_Recover(CGObjChar* pChar, int nAmount, int nZero, DWORD dwFlags);
-
 // Fields of the monster and the player the formulas read.
 inline BYTE GObjMob_Field1CD8(CGObjChar* pChar)
 {
@@ -132,7 +120,7 @@ inline BYTE GObjMob_Field1CD8(CGObjChar* pChar)
 // GObjPC_GetParty (GObjPC.h). +0x34 -> +0x18 -> BYTE +0x88: 1 selects the larger bonus table.
 inline BYTE GObjPC_RefField88(CGObjChar* pChar)
 {
-    const BYTE* pRef = *(const BYTE**)((BYTE*)pChar + 0x34);
+    const BYTE* pRef = (BYTE*)pChar->m_pRecord;
     const BYTE* pData = *(const BYTE**)(pRef + 0x18);
     return pData[0x88];
 }

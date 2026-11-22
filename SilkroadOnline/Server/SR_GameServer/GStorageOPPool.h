@@ -66,12 +66,12 @@ class CGItemEquip;
 class PCData;
 
 // GS21 / GS22: CGItemEquip::UpdateStats (sub_495CA0), RemoveParamKeeperItemEntry,
-// GItemEquip_ApplyItemAbility, GItemEquip_DetachOptLevelBonus, GItem_IsAvatarPeriodValid and
-// CGItemEquip::m_dwRentState: GItemEquip.h; GItem_GetRentState and the CGItem slots 317 (vf317) and
+// CGItemEquip::ApplyItemAbility, CGItemEquip::DetachOptLevelBonus, CGItem::IsAvatarPeriodValid and
+// CGItemEquip::m_dwRentState: GItemEquip.h; CGItem::GetRentState and the CGItem slots 317 (vf317) and
 // 323 (vf323): GItem.h.
 
 // GS27: sub_4B3660 CParamKeeper::RemoveFromAllAndNotify (GParamKeeper.h); sub_4B7CF0
-// (CGStorage::IsMovableItem) / sub_4B7F10 (GStorage_PopItem): GStorage.h.
+// (CGStorage::IsMovableItem) / sub_4B7F10 (CGStorage::PopItem): GStorage.h.
 
 // GS25 / the player part: owner slots 314 (+0x4E8) and 334 (+0x538): GObjChar_UpdateSpeed /
 // GObjChar_SendCharStats, GParamKeeper.h.
@@ -85,7 +85,7 @@ void GItem_4E3760(CGItem* pItem, CGObj* pOwner);
 // sub_59DEB0 (item in eax, the block +0xA30 of the player in ecx):
 // CGCharSkillBlock::RemoveItemResists.
 
-// CharData.cpp: sub_4316F0 (PCData_ApplyItemEntry): CharData.h.
+// CharData.cpp: sub_4316F0 (PCData::ApplyItemEntry): CharData.h.
 
 // ---------------------------------------------------------------------------------------------
 // The loops CGPCInventoryOP (slots 0 .. 12) and CGAvatarInventoryOP (slots 0 .. 4) share.
@@ -110,7 +110,7 @@ inline void GStorageOP_RefreshEquipParamEntry(CGStorage* pStorage, DWORD dwMode,
             continue;
         if (dwMode == 1)
             RemoveParamKeeperItemEntry_2(pItem, pOwner, 0);
-        if (GItem_GetRentState(pItem) == 1)
+        if (pItem->GetRentState() == 1)
             GItem_4E3760(pItem, pOwner);
     }
 }
@@ -130,7 +130,7 @@ inline void GStorageOP_UpdateRentItems(CGStorage* pStorage, int nSlots)
         CGItem* pItem = vecSlots.at(i);
         if (!pItem || GObj_Cast(pItem)->IsEquip() != 1)
             continue;
-        int nState = GItem_GetRentState(pItem);
+        int nState = pItem->GetRentState();
         if (((CGItemEquip*)pItem)->m_dwRentState == 1 && nState != 1)
         {
             bChanged = 1;
@@ -157,7 +157,7 @@ inline void GStorageOP_LogIntegrity(const char* pszFormat, const char* pszItem, 
 // fails, 0 (asserted) when the storage has fewer than nFirst slots.
 inline BOOL GStorageOP_AttachLinkedStorages(CGStorage* pStorage, PCData* pData, int nFirst)
 {
-    int nCount = GStorage_GetSlotCount(pStorage);
+    int nCount = pStorage->m_nSize;
     if (nCount < nFirst)
     {
         BSAssertFail();
@@ -170,7 +170,7 @@ inline BOOL GStorageOP_AttachLinkedStorages(CGStorage* pStorage, PCData* pData, 
             continue;
         WORD wTypeID;
         if (RefTypeID_Is(*GObj_Cast(vecSlots.at(i))->GetTID(&wTypeID), 0, 3, 2, 3, 1) &&
-            !PCData_ApplyItemEntry(pData, vecSlots.at(i)))
+            !pData->ApplyItemEntry(vecSlots.at(i)))
             return 0;
     }
     return 1;

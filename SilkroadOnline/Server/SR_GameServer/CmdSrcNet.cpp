@@ -14,10 +14,10 @@ struct COpcodeFilterInit
 {
     COpcodeFilterInit()
     {
-        OpcodeFilter_Register(0, new COpcodeFilter(&COpcodeFilter::IsListed));
-        OpcodeFilter_Register(1, new COpcodeFilter(&COpcodeFilter::IsNotListed));
-        OpcodeFilter_Register(2, new COpcodeFilter(&COpcodeFilter::IsListed));
-        OpcodeFilter_Register(3, new COpcodeFilter(&COpcodeFilter::IsListed));
+        (new COpcodeFilter(&COpcodeFilter::IsListed))->Register(0);
+        (new COpcodeFilter(&COpcodeFilter::IsNotListed))->Register(1);
+        (new COpcodeFilter(&COpcodeFilter::IsListed))->Register(2);
+        (new COpcodeFilter(&COpcodeFilter::IsListed))->Register(3);
     }
 };
 
@@ -212,15 +212,15 @@ COpcodeFilterMap::~COpcodeFilterMap()
     clear();
 }
 
-BOOL OpcodeFilter_Register(BYTE byKind, COpcodeFilter* pFilter)
+BOOL COpcodeFilter::Register(BYTE byKind)
 {
     if (g_mapOpcodeFilter.find(byKind) != g_mapOpcodeFilter.end())
         return FALSE;
-    g_mapOpcodeFilter[byKind] = pFilter;
+    g_mapOpcodeFilter[byKind] = this;
     return TRUE;
 }
 
-COpcodeFilter* OpcodeFilter_GetKind2()
+COpcodeFilter* COpcodeFilter::GetKind2()
 {
     OpcodeFilterMap::iterator it = g_mapOpcodeFilter.find(2);
     if (it == g_mapOpcodeFilter.end())

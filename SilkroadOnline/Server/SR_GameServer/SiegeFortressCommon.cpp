@@ -11,7 +11,7 @@
 #include "ServerCommon/InstanceRecords.h"
 #include "SR_GameServer/AsyncQuery_Siege.h"             // AQ_Siege
 #include "SR_GameServer/AsyncQuery_CharDataLoader.h"          // CGObjPC::GetGuildID
-#include "SR_GameServer/Game.h"                // Game_GetGameServerIDByIndex
+#include "SR_GameServer/Game.h"                // CGame::GetGameServerIDByIndex
 #include "SR_GameServer/GameExtern.h"          // GetSingleton_CGuildManager
 #include "SR_GameServer/GObjRelationMgr.h"
 #include "SR_GameServer/GameServerExtern.h"    // GetSingleton_CGameWorldMgr
@@ -140,7 +140,7 @@ BOOL CSiegeFortress::IsAllianceGuild(DWORD dwGuildID)
     CGuild* pGuild = GetSingleton_CGuildManager()->FindGuild(dwGuildID);
     if (!pGuild)
         return FALSE;
-    return Guild_GetAllianceID(pGuild) == dwAllianceID;
+    return pGuild->GetAllianceIDChecked() == dwAllianceID;
 }
 
 // sub_61D350: the player is asserted, the record is asserted before each read (and once more
@@ -202,7 +202,7 @@ void CSiegeFortress::WriteTaxInfo(CMsg* pMsg)
 // sub_61E5A0
 BOOL CSiegeFortress::IsOnThisServer()
 {
-    return *g_pThisServerID == Game_GetGameServerIDByIndex((BYTE)m_dwServerIndex);
+    return *g_pThisServerID == CGame::GetGameServerIDByIndex((BYTE)m_dwServerIndex);
 }
 
 // sub_61E970: the record is asserted before the TaxRatio test and before the FortressID read.

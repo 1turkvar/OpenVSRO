@@ -85,7 +85,7 @@ void Msg_WriteStorageUpdate(CMsg* pMsg, STORAGE_UPDATE* pUpdate, int nMode)
 {
     *pMsg << pUpdate->m_byOperation;
 
-    // RefPrice_SetCost of currency 0 inlined: the clamped gold amount (+0x90) is set again; a
+    // RefPrice::SetCost of currency 0 inlined: the clamped gold amount (+0x90) is set again; a
     // second silk price is asserted and nothing is set.
     __int64 nLimit = (pUpdate->m_byOperation == 0x0A || pUpdate->m_byOperation == 0x18)
                    ? STORAGE_MSG_GOLD_LIMIT_SMALL : STORAGE_MSG_GOLD_LIMIT;
@@ -94,8 +94,8 @@ void Msg_WriteStorageUpdate(CMsg* pMsg, STORAGE_UPDATE* pUpdate, int nMode)
         nGold = 0;
     else if (nGold >= nLimit)
         nGold = nLimit;
-    if (RefPrice_GetCurrencyTypeTable()[0] == 3 &&
-        RefPrice_GetSilkCost(*(const RefPrice*)&pUpdate->m_List))
+    if (RefPrice::GetCurrencyTypeTable()[0] == 3 &&
+        ((const RefPrice*)&pUpdate->m_List)->GetSilkCost())
     {
         BSAssertFail();
     }
@@ -415,27 +415,27 @@ void ItemOptionBlock_Reset(ITEM_OPTION_BLOCK* pBlock)
     pBlock->dwFlags = 0;
 }
 
-void InstanceItem_CopyColumns(CInstanceItem* pDest, const CInstanceItem* pSrc)
+void CInstanceItem::CopyColumns(const CInstanceItem* pSrc)
 {
-    pDest->m_pRefObj = pSrc->m_pRefObj;
-    pDest->SetColumn(&InstanceItemData::ID64, pSrc->ID64);
-    pDest->SetColumn(&InstanceItemData::RefItemID, pSrc->RefItemID);
-    pDest->SetColumn(&InstanceItemData::OptLevel, pSrc->OptLevel);
-    pDest->SetColumn(&InstanceItemData::Variance, pSrc->Variance);
-    pDest->SetColumn(&InstanceItemData::Data, pSrc->Data);
+    m_pRefObj = pSrc->m_pRefObj;
+    SetColumn(&InstanceItemData::ID64, pSrc->ID64);
+    SetColumn(&InstanceItemData::RefItemID, pSrc->RefItemID);
+    SetColumn(&InstanceItemData::OptLevel, pSrc->OptLevel);
+    SetColumn(&InstanceItemData::Variance, pSrc->Variance);
+    SetColumn(&InstanceItemData::Data, pSrc->Data);
     // sub_42FC40
-    pDest->SetColumn(&InstanceItemData::CreaterName, std::string(pSrc->CreaterName));
-    pDest->SetColumn(&InstanceItemData::MagParamNum, pSrc->MagParamNum);
+    SetColumn(&InstanceItemData::CreaterName, std::string(pSrc->CreaterName));
+    SetColumn(&InstanceItemData::MagParamNum, pSrc->MagParamNum);
     if (pSrc->MagParamNum)
     {
         unsigned int i = 0;
         do
         {
-            InstanceItem_SetMagParam(pDest, i, pSrc->MagParam[i]);
+            InstanceItem_SetMagParam(this, i, pSrc->MagParam[i]);
             ++i;
         } while (i < pSrc->MagParamNum);
     }
-    pDest->SetColumn(&InstanceItemData::Serial64, pSrc->Serial64);
+    SetColumn(&InstanceItemData::Serial64, pSrc->Serial64);
 }
 
 DWORD GameRefData_FindQuestID(CGameReferenceData* pRef, const std::string* pstrCodeName)
@@ -457,11 +457,11 @@ LONG Timestamp_GetSpanToNow(int nUnit, const TIMESTAMP_STRUCT* pFrom)
     return Timestamp_GetSpan(pFrom, nUnit, &now);
 }
 
-void InstancePC_SetPosition(CInstancePC* pRecord, const Vector3* pPos)
+void CInstancePC::SetPosition(const Vector3* pPos)
 {
-    pRecord->SetColumn(&InstancePCData::PosX, pPos->x);
-    pRecord->SetColumn(&InstancePCData::PosY, pPos->y);
-    pRecord->SetColumn(&InstancePCData::PosZ, pPos->z);
+    SetColumn(&InstancePCData::PosX, pPos->x);
+    SetColumn(&InstancePCData::PosY, pPos->y);
+    SetColumn(&InstancePCData::PosZ, pPos->z);
 }
 
 // sub_4F9980 (GObjPC.h; sub_4DDBC0)

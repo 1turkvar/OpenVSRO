@@ -8,7 +8,7 @@
 #include "Common/Framework/MassiveMsg.h"     // g_pBSNet
 #include "ServerCommon/ShardDB.h"
 #include "SR_GameServer/AsyncQuery_CharDataLoader.h"          // AQ_CharDataLoader
-#include "SR_GameServer/GameServerExtern.h"    // MainProcess_SendToShardManager
+#include "SR_GameServer/GameServerExtern.h"    // CMainProcess::SendToShardManager
 #include "SR_GameServer/GObjPC.h"
 #include "SR_GameServer/MainProcess.h"
 #include "SR_GameServer/OverlappedJobMgr.h"

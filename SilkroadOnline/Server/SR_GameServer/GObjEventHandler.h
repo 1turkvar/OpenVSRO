@@ -13,7 +13,7 @@ class CGObj;
 // GObjEventHandler.cpp: the pooled event handlers of a game object (CGObj +0x144, slots
 // 78 .. 83): sEventHandler (one registration), CEventHandlerList (the handlers of one event) and
 // CGObjEventHandler (the lists of an object). A raised event reaches the quest manager
-// (g_pQuestManager) with the ID of each handler that passes the filter (EventHandler_CanRaise).
+// (g_pQuestManager) with the ID of each handler that passes the filter (sEventHandler::CanRaise).
 
 // sEventHandler (vftable 0xAFA610, 1 slot, 0x14 bytes).
 struct sEventHandler
@@ -32,6 +32,18 @@ struct sEventHandler
     DWORD       m_dwType;           // +08 asserted 1 when the event is raised
     DWORD       m_dwID;             // +0C quest / event ID; a list holds one handler of an ID
     DWORD       m_dwEvent;          // +10 the event (the key of the list)
+
+    // Former free functions (R4b, EventHandler_* placeholders): the address of each body. The
+    // static ones take no sEventHandler.
+    // sub_56AB60 (__thiscall, this unused): a handler of the pool, marked in use.
+    static sEventHandler* New();                            // 0x56AB60
+    // sub_56AB70 (the pointer in esi): a handler in use goes back to the pool; *ppHandler = NULL.
+    static void Delete(sEventHandler** ppHandler);          // 0x56AB70
+    // sub_56AD90 (event in eax, object in ebx; ID, argument pushed): whether the event reaches the
+    // quest manager for the handler ID. 0 for a player whose drop rate is not 1.0 (except event 1
+    // and argument 1); 1 for event IDs from 10000 and the events without a check; otherwise the
+    // quest manager's check of the event.
+    static int CanRaise(int nEvent, CGObj* pObj, DWORD dwID, DWORD dwArg); // 0x56AD90
 
     // 0xCE2268 (NULL, 0, 500, "sEventHandler"; AllocItemBlock 0x56D430).
     static CChunkAllocatorST<sEventHandler> s_Pool;
@@ -64,6 +76,18 @@ public:
 
     // 0xCE2328 (NULL, 0, 500, "CEventHandlerList"; the pool's constructor sub_56C190).
     static CChunkAllocatorST<CEventHandlerList> s_Pool;
+
+public:
+    // Former free functions (R4b, CEventHandlerList placeholders): the address of each body,
+    // "rewrite helper" where the original has no function of its own. The static ones
+    // take no CEventHandlerList.
+    // sub_56AC40: a list of the pool (the pool's Alloc inlined), marked in use.
+    static CEventHandlerList* New();                        // 0x56AC40
+    // sub_56AC70 (the pointer in edi): a list in use is emptied and goes back to the pool;
+    // *ppList = NULL.
+    static void Delete(CEventHandlerList** ppList);         // 0x56AC70
+    int RaiseAll(CGObj* pObj, int nEvent, DWORD dwFilterID, DWORD dwArg); // 0x56AFB0
+    int RaiseOne(CGObj* pObj, sEventHandler* pTarget, DWORD dwArg2, DWORD dwArg3); // 0x56B0D0
 };
 
 C_ASSERT(FIELD_OFFSET(CEventHandlerList, m_bInUse) == 0x10);
@@ -112,18 +136,3 @@ C_ASSERT(FIELD_OFFSET(CGObjEventHandler, m_setHandler) == 0x0C);
 C_ASSERT(FIELD_OFFSET(CGObjEventHandler, m_mapList) == 0x18);
 C_ASSERT(sizeof(CGObjEventHandler) == 0x24);
 
-// sub_56AB60 (__thiscall, this unused): a handler of the pool, marked in use.
-sEventHandler* EventHandler_New();
-// sub_56AB70 (the pointer in esi): a handler in use goes back to the pool; *ppHandler = NULL.
-void EventHandler_Delete(sEventHandler** ppHandler);
-// sub_56AC40: a list of the pool (the pool's Alloc inlined), marked in use.
-CEventHandlerList* EventHandlerList_New();
-// sub_56AC70 (the pointer in edi): a list in use is emptied and goes back to the pool;
-// *ppList = NULL.
-void EventHandlerList_Delete(CEventHandlerList** ppList);
-
-// sub_56AD90 (event in eax, object in ebx; ID, argument pushed): whether the event reaches the
-// quest manager for the handler ID. 0 for a player whose drop rate is not 1.0 (except event 1
-// and argument 1); 1 for event IDs from 10000 and the events without a check; otherwise the
-// quest manager's check of the event.
-int EventHandler_CanRaise(int nEvent, CGObj* pObj, DWORD dwID, DWORD dwArg);

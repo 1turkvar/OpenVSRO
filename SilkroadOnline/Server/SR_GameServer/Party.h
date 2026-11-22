@@ -140,6 +140,30 @@ public:
     DWORD               m_dwMaxLevel;       // +2C CountMembers
     DWORD               m_dwAvgLevel;       // +30
     PartyShareMap       m_mapShare;         // +34
+
+public:
+    // Former free functions (R4b, CParty placeholders): the address of each body,
+    // "rewrite helper" where the original has no function of its own. The static ones
+    // take no CParty.
+    // 0x44ed20: party types 1 and 3 go together, 2 and 4 only with themselves.
+    static BOOL IsCompatibleType(BYTE byType, BYTE byOther); // 0x44ED20
+    // sub_4D4840 (party in eax; sub_4D5510, sub_525DC0): the member list of the party (+0x20, a
+    // std::list of member pointers) is turned by one: the first member goes to the end; its DWORD
+    // +4 (the JID) is returned, 0 for an empty list.
+    static DWORD RotateMembers(BYTE* pParty);               // 0x4D4840
+    // sub_5BB8C0 (text in eax, sender name in ecx, party pushed; CGObjChar::vf382; a function of
+    // the party, CParty of chunk 18): the party chat to the shard manager: the party job message
+    // kind 7 {the party ID (+8), the name, the text}. al: the send result; the caller ignores it.
+    // 0x5BB8C0
+    static void SendChat(const std::string& strText, const std::string& strName, void* pParty);
+    // sub_5BC7F0: CParty::ShareGold (Party.h); sub_5B9350 (alliance in esi): CurCrestRev of the
+    // record (asserted).
+    // sub_5BDB30 (place in eax, character in ecx; GObjPC_Social.cpp): TRUE when the character is
+    // within 1000 of the place (FALSE without a character).
+    static BOOL IsInShareRange(const GOBJ_PLACE* pPlace, CGObjChar* pChar); // 0x5BDB30
+    BYTE GetFlags() const;                                  // rewrite helper
+    DWORD GetMasterJID() const;                             // rewrite helper
+    int GetMemberCount() const;                             // rewrite helper
 };
 
 C_ASSERT(FIELD_OFFSET(CParty, m_dwID) == 0x08);
@@ -180,6 +204,19 @@ public:
 
 public:
     PartyHashMap        m_hashParty;        // +04
+
+public:
+    // Former free functions (R4b, CPartyManager placeholders): the address of each body,
+    // "rewrite helper" where the original has no function of its own. The static ones
+    // take no CPartyManager.
+    // sub_5BF9E0 / sub_5BFA20 / sub_5BFA50 / sub_5BFA90 (job in eax, error pushed; the failure of a
+    // party job of the query types 10 .. 13, sub_5BEAC0): the error 0xB069 / 0xB06A / 0xB06B /
+    // 0xB06C to the requester (+0x2C) when he is online; 0xB069 and 0xB06B also clear BYTE 7 of his
+    // state block when he has no party. eax: not used by the caller (GObjPC_Party.cpp).
+    static void SendJobErrorB069(trs_wait_response* pJob, WORD wError); // 0x5BF9E0
+    static void SendJobErrorB06A(trs_wait_response* pJob, WORD wError); // 0x5BFA20
+    static void SendJobErrorB06B(trs_wait_response* pJob, WORD wError); // 0x5BFA50
+    static void SendJobErrorB06C(trs_wait_response* pJob, WORD wError); // 0x5BFA90
 };
 
 C_ASSERT(FIELD_OFFSET(CPartyManager, m_hashParty) == 0x04);

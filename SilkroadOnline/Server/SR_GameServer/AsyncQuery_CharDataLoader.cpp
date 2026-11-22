@@ -39,7 +39,7 @@ namespace
 // plain StringCchPrintfA).
 enum { LOAD_SQL_SIZE = 0xC00 };
 
-// What CharData_LoadStorage selects per storage kind (the two switches of sub_43D2C0; kind 3
+// What CharData::LoadStorage selects per storage kind (the two switches of sub_43D2C0; kind 3
 // has none).
 struct STORAGE_LOAD_DEF
 {
@@ -412,7 +412,7 @@ bool AQ_CharDataLoader::OnComplete()
         return true;
     }
 
-    CGObjPC* pPC = Game_FindPCByJID(m_dwJID);
+    CGObjPC* pPC = CGame::FindPCByJID(m_dwJID);
     if (pPC)
         GObjPC_OnCharDataLoaded(pPC, this, TRUE);
     return true;
@@ -455,7 +455,7 @@ bool AQ_CharDataLoader::OnFail()
     }
     else if (m_nTarget != CHAR_DATA_LOAD_MEMO)
     {
-        CGObjPC* pPC = Game_FindPCByJID(m_dwJID);
+        CGObjPC* pPC = CGame::FindPCByJID(m_dwJID);
         if (pPC)
             GObjPC_OnCharDataLoaded(pPC, this, FALSE);
     }
@@ -468,9 +468,9 @@ void AQ_CharDataLoader::OnPost()
         return;
     if (!m_dwJID)
         BSAssertFail();
-    CGObjPC* pPC = Game_FindPCByJID(m_dwJID);
+    CGObjPC* pPC = CGame::FindPCByJID(m_dwJID);
     if (pPC)
-        GObjChar_SetAsyncQueryPending((CGObjChar*)pPC, 1);
+        ((CGObjChar*)pPC)->SetAsyncQueryPending(1);
     else
         BSAssertFail();
 }
@@ -481,17 +481,17 @@ void AQ_CharDataLoader::OnUnpost()
         return;
     if (!m_dwJID)
         BSAssertFail();
-    CGObjPC* pPC = Game_FindPCByJID(m_dwJID);
+    CGObjPC* pPC = CGame::FindPCByJID(m_dwJID);
     if (!pPC)
     {
         BSAssertFail();
         return;
     }
     if (GObjChar_IsPC((CGObjChar*)pPC) != 1 || GObjPC_GetJID(pPC) == m_dwJID)
-        GObjChar_SetAsyncQueryPending((CGObjChar*)pPC, 0);
+        ((CGObjChar*)pPC)->SetAsyncQueryPending(0);
 }
 
-BOOL CharData_LoadStorage(int nKind, CharData* pData, DWORD dwStorageID)
+BOOL CharData::LoadStorage(int nKind, DWORD dwStorageID)
 {
     char szProc[LOAD_SQL_SIZE];
     char szSql[LOAD_SQL_SIZE];
@@ -563,7 +563,7 @@ BOOL CharData_LoadStorage(int nKind, CharData* pData, DWORD dwStorageID)
         return TRUE;
 
     InterlockedIncrement(&g_lQueryCount);
-    CharData_SetItemSlots(nKind == CHAR_STORAGE_AVATAR, pData, &listSlot);
+    SetItemSlots(nKind == CHAR_STORAGE_AVATAR, &listSlot);
     CDBObjectList_DetachAndClear(&listSlot, pSlotTable);
     CDBTable* pItemTable = GetSingleton_CShardDB()->GetTable(4);
     CDBTable* pBindingTable = GetSingleton_CShardDB()->GetTable(0x33);
@@ -577,17 +577,17 @@ BOOL CharData_LoadStorage(int nKind, CharData* pData, DWORD dwStorageID)
     }
 
     CDBRecordList* pItemList =
-        nKind == CHAR_STORAGE_AVATAR ? &pData->m_listAvatarItem : &pData->m_listItem;
+        nKind == CHAR_STORAGE_AVATAR ? &m_listAvatarItem : &m_listItem;
     if (!SelectIntoOrRelease(pItemTable, szSql, pItemList))
         return FALSE;
-    if (!SelectIntoOrRelease(pBindingTable, szBindingSql, &pData->m_listBindingOption))
+    if (!SelectIntoOrRelease(pBindingTable, szBindingSql, &m_listBindingOption))
         return FALSE;
-    if (!SelectIntoOrRelease(pRentTable, szRentSql, &pData->m_listRentItemInfo))
+    if (!SelectIntoOrRelease(pRentTable, szRentSql, &m_listRentItemInfo))
         return FALSE;
     return TRUE;
 }
 
-bool CharData_LoadTimedJobForPet(CDBRecordList* pList, DWORD dwCOSID, int nConn)
+bool CharData::LoadTimedJobForPet(CDBRecordList* pList, DWORD dwCOSID, int nConn)
 {
     char szClause[LOAD_SQL_SIZE];
 
@@ -750,7 +750,7 @@ bool AQ_CharDataLoader::LoadCOS(CDBRecordList* pCOSList, BOOL bLoadInventory)
                 if (!pRefChar)
                     BSAssertFail();
                 if (pRefChar->InventorySize > 0 && (pCOS->State & 2) && (pCOS->State & 1) &&
-                    !CharData_LoadStorage(CHAR_STORAGE_COS, &data, pCOS->ID))
+                    !data.LoadStorage(CHAR_STORAGE_COS, pCOS->ID))
                 {
                     // BUG(GS-182): the COS records go back to their table although the
                     // entries of m_vecCharData still hold them.
@@ -760,7 +760,7 @@ bool AQ_CharDataLoader::LoadCOS(CDBRecordList* pCOSList, BOOL bLoadInventory)
                     return false;
                 }
             }
-            if (!CharData_LoadTimedJobForPet(&m_Data.m_vecCharData.at(i).m_listTimedJob, pCOS->ID, 1))
+            if (!CharData::LoadTimedJobForPet(&m_Data.m_vecCharData.at(i).m_listTimedJob, pCOS->ID, 1))
             {
                 // BUG(GS-182): as above.
                 CDBObjectList_DetachAndClear(&listCOS, pCOSTable);
@@ -802,13 +802,13 @@ bool AQ_CharDataLoader::Execute()
             m_Data.m_pRecord = TakeSingleRecord(listRow);
 
             // The inventory and the avatar inventory.
-            if (!CharData_LoadStorage(CHAR_STORAGE_INVENTORY, &m_Data, m_dwCharID))
+            if (!m_Data.LoadStorage(CHAR_STORAGE_INVENTORY, m_dwCharID))
             {
                 LogPrintf(0x2000000, "LOADTARGET_CHARDATA_N_INVENTORY(PC Inventory) Failed (%d)",
                           693);
                 return false;
             }
-            if (!CharData_LoadStorage(CHAR_STORAGE_AVATAR, &m_Data, m_dwCharID))
+            if (!m_Data.LoadStorage(CHAR_STORAGE_AVATAR, m_dwCharID))
             {
                 LogPrintf(0x2000000,
                           "LOADTARGET_CHARDATA_N_INVENTORY(Avatar Inventory) Failed (%d)", 702);
@@ -1005,7 +1005,7 @@ bool AQ_CharDataLoader::Execute()
             }
             m_Data.m_dwGoldLow = (DWORD)nGold;
             m_Data.m_dwGoldHigh = (DWORD)(nGold >> 32);
-            if (!CharData_LoadStorage(CHAR_STORAGE_CHEST, &m_Data, m_dwJID))
+            if (!m_Data.LoadStorage(CHAR_STORAGE_CHEST, m_dwJID))
                 return false;
             return LoadCOS(NULL, FALSE);
         }
@@ -1032,7 +1032,7 @@ bool AQ_CharDataLoader::Execute()
     case CHAR_DATA_LOAD_GUILD_CHEST:
         {
             InterlockedIncrement(&g_lQueryCount);
-            CGObjPC* pPC = Game_FindPCByJID(m_dwJID);
+            CGObjPC* pPC = CGame::FindPCByJID(m_dwJID);
             if (!pPC)
                 return false;
             DWORD dwGuildID = pPC->GetGuildID();
@@ -1049,7 +1049,7 @@ bool AQ_CharDataLoader::Execute()
             }
             m_Data.m_dwGoldLow = (DWORD)nGold;
             m_Data.m_dwGoldHigh = (DWORD)(nGold >> 32);
-            if (!CharData_LoadStorage(CHAR_STORAGE_GUILD_CHEST, &m_Data, dwGuildID))
+            if (!m_Data.LoadStorage(CHAR_STORAGE_GUILD_CHEST, dwGuildID))
                 return false;
             return LoadCOS(NULL, FALSE);
         }

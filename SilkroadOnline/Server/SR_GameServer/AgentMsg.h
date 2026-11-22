@@ -61,6 +61,14 @@ public:
     DWORD               m_adwUsedSession[MAX_AGENT_SESSION];    // +0000 sessions with clients
     std::vector<DWORD>  m_avecClient[MAX_AGENT_SESSION];        // +2000 by agent session
     int                 m_nUsedSessions;                        // +A000
+
+public:
+    // Former free functions (R4b, CAgentMsg placeholders): the address of each body,
+    // "rewrite helper" where the original has no function of its own. The static ones
+    // take no CAgentMsg.
+    // sub_937800 (__cdecl; CGObjPC::vf158): a network message 0x2209 to the agent server with the
+    // client ID and the opcode in front.
+    static CMsg* AllocForClient(int nOpcode, DWORD dwClientID); // 0x937800
 };
 
 C_ASSERT(FIELD_OFFSET(CAgentMsg, m_avecClient) == 0x2000);

@@ -6,7 +6,7 @@
 #include "Common/Framework/MassiveMsg.h"         // g_pBSNet
 #include "ServerCommon/ShardDB.h"               // g_pShardDB
 #include "SR_GameServer/Game.h"                    // CGame::RemoveObject
-#include "SR_GameServer/GameExtern.h"              // DBTable_CreateBoundHelper, GObjFactory_CreateNPC
+#include "SR_GameServer/GameExtern.h"              // DBTable_CreateBoundHelper, CGObjFactory::CreateNPC
 #include "SR_GameServer/GObjRelationMgr.h"
 #include "SR_GameServer/GameServerExtern.h"        // g_pGame
 #include "SR_GameServer/GObjChar.h"                // DBTable_ReleaseRecord

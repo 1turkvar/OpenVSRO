@@ -842,7 +842,7 @@ BOOL CServerEventMgr::OnDetectingNotify(CMsg* pMsg)
     DWORD dwCount = 1;
     if (byType == 2)
         pMsg->Read(dwCount);
-    return ServerEvent_ProcessingEvent(this, dwTarget, byType, dwValue, dwCount);
+    return ProcessingEvent(dwTarget, byType, dwValue, dwCount);
 }
 
 BOOL CServerEventMgr::NotifyCompletionMsg(CServerEvent* pEvent)

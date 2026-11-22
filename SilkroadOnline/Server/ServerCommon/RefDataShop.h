@@ -247,6 +247,21 @@ struct RefPrice
     DWORD            dwMask;                     // +0
     DWORD            dw04;                       // +4
     __int64          aCost[REF_PRICE_CURRENCY_COUNT]; // +8
+
+    // Former free functions (R4b, RefPrice placeholders): the address of each body,
+    // "rewrite helper" where the original has no function of its own. The static ones
+    // take no RefPrice.
+    // RefPrice::SetCost (0x49f5b0; the game server's copy 0x4B2BD0 is also called by sub_4E73D0): the
+    // cost of the currency; a second silk price is refused.
+    void SetCost(int nCurrency, __int64 nCost);             // 0x49F5B0
+    // RefPrice::GetCurrencyTypeTable (0x49f630, filled by RefPrice_InitCurrencyTypeTable 0x49f690):
+    // the kind of each of the 16 currencies (3: silk).
+    static const int* GetCurrencyTypeTable();               // 0x49F630
+    // RefPrice::GetSilkCost (0x49f780): the amount of the first silk price, 0 without one (also used
+    // by the storage jobs of the game server).
+    __int64 GetSilkCost() const;                            // 0x49F780
+    static BOOL HasOnlyAllowedCurrencies(DWORD dwMask, const int* pTable); // 0x49F7E0
+    static BOOL AllCurrenciesOfKind(int nKind, DWORD dwMask, const int* pTable); // 0x49F830
 };
 
 C_ASSERT(sizeof(RefPrice) == 0x88);
@@ -420,12 +435,3 @@ RefPackageItem* RefData_FindPackageItem(CReferenceData* pData, const std::string
 RefShop* RefData_FindShop(CReferenceData* pData, const std::string& strCodeName,
                           int nCountry);                                        // 0x49fef0
 
-// RefPrice_GetCurrencyTypeTable (0x49f630, filled by RefPrice_InitCurrencyTypeTable 0x49f690):
-// the kind of each of the 16 currencies (3: silk).
-const int* RefPrice_GetCurrencyTypeTable();
-// RefPrice_GetSilkCost (0x49f780): the amount of the first silk price, 0 without one (also used
-// by the storage jobs of the game server).
-__int64 RefPrice_GetSilkCost(const RefPrice& price);
-// RefPrice_SetCost (0x49f5b0; the game server's copy 0x4B2BD0 is also called by sub_4E73D0): the
-// cost of the currency; a second silk price is refused.
-void RefPrice_SetCost(RefPrice& price, int nCurrency, __int64 nCost);

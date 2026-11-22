@@ -85,148 +85,148 @@ CRefRow& CRefRow::Skip()
 // ---------------------------------------------------------------------------------------------
 // Row readers
 
-int RefRow_Read(CRefRow& row, RefUIString& r)
+int CRefRow::Read(RefUIString& r)
 {
-    row.Id(r.ID) >> r.GroupCodeName128 >> r.ValueCodeName128 >> r.Value >> r.Type;
+    Id(r.ID) >> r.GroupCodeName128 >> r.ValueCodeName128 >> r.Value >> r.Type;
     return r.ID;
 }
 
-int RefRow_Read(CRefRow& row, RefTriggerCategory& r)
+int CRefRow::Read(RefTriggerCategory& r)
 {
-    if (!row.Service())
+    if (!Service())
         return 0;
-    row.Id(r.ID) >> r.CodeName128 >> r.ObjName128 >> r.IndexNumber;
+    Id(r.ID) >> r.CodeName128 >> r.ObjName128 >> r.IndexNumber;
     return r.ID;
 }
 
-int RefRow_Read(CRefRow& row, RefTrigger& r)
+int CRefRow::Read(RefTrigger& r)
 {
-    if (!row.Service())
+    if (!Service())
         return 0;
-    row.Id(r.ID) >> r.CodeName128 >> r.IsActive >> r.IsRepeat >> r.Comment512 >> r.IndexNumber;
+    Id(r.ID) >> r.CodeName128 >> r.IsActive >> r.IsRepeat >> r.Comment512 >> r.IndexNumber;
     return r.ID;
 }
 
-int RefRow_Read(CRefRow& row, RefTriggerBind& r)
+int CRefRow::Read(RefTriggerBind& r)
 {
-    if (!row.Service())
+    if (!Service())
         return 0;
-    row.Id(r.ID) >> r.ID1 >> r.ID2;
+    Id(r.ID) >> r.ID1 >> r.ID2;
     return r.ID;
 }
 
-int RefRow_Read(CRefRow& row, RefTriggerCommon& r)
+int CRefRow::Read(RefTriggerCommon& r)
 {
-    if (!row.Service())
+    if (!Service())
         return 0;
-    row.Id(r.ID) >> r.CodeName128 >> r.ObjName128 >> r.TID1 >> r.TID2 >> r.TID3 >> r.TID4;
+    Id(r.ID) >> r.CodeName128 >> r.ObjName128 >> r.TID1 >> r.TID2 >> r.TID3 >> r.TID4;
     return r.ID;
 }
 
-int RefRow_Read(CRefRow& row, RefTriggerEvent& r)
+int CRefRow::Read(RefTriggerEvent& r)
 {
-    if (!row.Service())
+    if (!Service())
         return 0;
-    row.Id(r.ID) >> r.Value;
+    Id(r.ID) >> r.Value;
     return r.ID;
 }
 
-int RefRow_Read(CRefRow& row, RefTriggerCondition& r)
+int CRefRow::Read(RefTriggerCondition& r)
 {
-    if (!row.Service())
+    if (!Service())
         return 0;
-    row.Id(r.ID) >> r.RefTriggerCommonID >> r.OnTrue >> r.OnFalse >> r.Sequence >>
+    Id(r.ID) >> r.RefTriggerCommonID >> r.OnTrue >> r.OnFalse >> r.Sequence >>
         r.ParamGroupCodeName128;
     return r.ID;
 }
 
-int RefRow_Read(CRefRow& row, RefTriggerAction& r)
+int CRefRow::Read(RefTriggerAction& r)
 {
-    if (!row.Service())
+    if (!Service())
         return 0;
-    row.Id(r.ID) >> r.RefTriggerCommonID >> r.Delay >> r.ParamGroupCodeName128;
+    Id(r.ID) >> r.RefTriggerCommonID >> r.Delay >> r.ParamGroupCodeName128;
     return r.ID;
 }
 
-int RefRow_Read(CRefRow& row, RefTriggerVariable& r)
+int CRefRow::Read(RefTriggerVariable& r)
 {
-    if (!row.Service())
+    if (!Service())
         return 0;
-    row.Id(r.ID) >> r.BindTriggerID >> r.CodeName128 >> r.Type >> r.Value >> r.Comment129;
+    Id(r.ID) >> r.BindTriggerID >> r.CodeName128 >> r.Type >> r.Value >> r.Comment129;
     return r.ID;
 }
 
-int RefRow_Read(CRefRow& row, RefGameWorldGroup& r)
+int CRefRow::Read(RefGameWorldGroup& r)
 {
-    row.Id(r.ID) >> r.CodeName128 >> r.ObjName128 >> r.ConfigGroupCodeName128;
+    Id(r.ID) >> r.CodeName128 >> r.ObjName128 >> r.ConfigGroupCodeName128;
     return r.ID;
 }
 
 // RefKeyValue4Str::Read (0x49a680): Service, ID and four strings.
-static int RefRow_ReadKeyValue4Str(CRefRow& row, int& nID, std::string& s1, std::string& s2,
-                                   std::string& s3, std::string& s4)
+int CRefRow::ReadKeyValue4Str(int& nID, std::string& s1, std::string& s2, std::string& s3,
+                              std::string& s4)
 {
-    if (!row.Service())
+    if (!Service())
         return 0;
-    row.Id(nID) >> s1 >> s2 >> s3 >> s4;
+    Id(nID) >> s1 >> s2 >> s3 >> s4;
     return nID;
 }
 
-int RefRow_Read(CRefRow& row, RefShardContentConfig& r)
+int CRefRow::Read(RefShardContentConfig& r)
 {
-    return RefRow_ReadKeyValue4Str(row, r.ID, r.CodeName128, r.CodeDesc128, r.Value, r.Type);
+    return ReadKeyValue4Str(r.ID, r.CodeName128, r.CodeDesc128, r.Value, r.Type);
 }
 
-int RefRow_Read(CRefRow& row, RefTriggerConditionParam& r)
+int CRefRow::Read(RefTriggerConditionParam& r)
 {
-    return RefRow_ReadKeyValue4Str(row, r.ID, r.GroupCodeName128, r.ValueCodeName128, r.Value,
+    return ReadKeyValue4Str(r.ID, r.GroupCodeName128, r.ValueCodeName128, r.Value,
                                    r.Type);
 }
 
-int RefRow_Read(CRefRow& row, RefTriggerActionParam& r)
+int CRefRow::Read(RefTriggerActionParam& r)
 {
-    return RefRow_ReadKeyValue4Str(row, r.ID, r.GroupCodeName128, r.ValueCodeName128, r.Value,
+    return ReadKeyValue4Str(r.ID, r.GroupCodeName128, r.ValueCodeName128, r.Value,
                                    r.Type);
 }
 
-int RefRow_Read(CRefRow& row, RefGameWorldGroupConfig& r)
+int CRefRow::Read(RefGameWorldGroupConfig& r)
 {
-    return RefRow_ReadKeyValue4Str(row, r.ID, r.GroupCodeName128, r.ValueCodeName128, r.Value,
+    return ReadKeyValue4Str(r.ID, r.GroupCodeName128, r.ValueCodeName128, r.Value,
                                    r.Type);
 }
 
-int RefRow_Read(CRefRow& row, RefGameWorldNPC& r)
+int CRefRow::Read(RefGameWorldNPC& r)
 {
-    row >> r.ID >> r.strKey >> r.Entry.str00;
+    *this >> r.ID >> r.strKey >> r.Entry.str00;
     for (int i = 0; i < 4; ++i)
-        row >> r.Entry.aw1C[i];
+        *this >> r.Entry.aw1C[i];
     for (int i = 0; i < 10; ++i)
-        row >> r.Entry.adw24[i];
+        *this >> r.Entry.adw24[i];
     return r.ID;
 }
 
-int RefRow_Read(CRefRow& row, RefGameWorldConfig& r)
+int CRefRow::Read(RefGameWorldConfig& r)
 {
-    if (!row.Service())
+    if (!Service())
         return 0;
-    row >> r.ID >> r.GroupCodeName128 >> r.ValueCodeName128 >> r.Value >> r.Type;
+    *this >> r.ID >> r.GroupCodeName128 >> r.ValueCodeName128 >> r.Value >> r.Type;
     return r.ID;
 }
 
 // The row is read whatever the Service column says; Service is the result.
-int RefRow_Read(CRefRow& row, RefObjCharExtraSkill& r)
+int CRefRow::Read(RefObjCharExtraSkill& r)
 {
     DWORD dwService;
-    row >> dwService >> r.RefObjID;
+    *this >> dwService >> r.RefObjID;
     for (int i = 0; i < 20; ++i)
-        row >> r.aSkillID[i];
+        *this >> r.aSkillID[i];
     return (int)dwService;
 }
 
 // The row of every TacticsID is kept (no Service column).
-int RefRow_Read(CRefRow& row, RefAISkill& r)
+int CRefRow::Read(RefAISkill& r)
 {
-    row >> r.TacticsID >> r.SkillCodeName >> r.b20 >> r.dw24 >> r.dw28;
+    *this >> r.TacticsID >> r.SkillCodeName >> r.b20 >> r.dw24 >> r.dw28;
     return (int)r.TacticsID;
 }
 
@@ -257,13 +257,13 @@ static __int64 RefData_TimestampDiffSeconds(const TIMESTAMP_STRUCT& tsFrom,
 }
 
 // The row is kept when its end time is not past.
-int RefRow_Read(CRefRow& row, RefServerEvent& r)
+int CRefRow::Read(RefServerEvent& r)
 {
-    row >> r.Service;
+    *this >> r.Service;
     if (!r.Service)
         return 0;
     DWORD dwDropped;
-    row >> r.ID >> r.b08 >> r.dw0C >> r.str10 >> r.tsBegin >> r.tsEnd >> r.b4C >> r.b4D >> r.w4E >>
+    *this >> r.ID >> r.b08 >> r.dw0C >> r.str10 >> r.tsBegin >> r.tsEnd >> r.b4C >> r.b4D >> r.w4E >>
         dwDropped >> r.b50 >> r.dw54 >> r.b58;
     TIMESTAMP_STRUCT tsNow;
     GM_GetLocalTimestamp(&tsNow);
@@ -311,14 +311,14 @@ BOOL RefServerEventReward_SpawnMonster::Read(CRefRow& row)
 
 // Service, the key, the columns; with bit 1 of the flags and a count of 1..5, five value
 // columns of which the first <count> are kept and the others skipped.
-int RefRow_Read(CRefRow& row, RefRentItem& r, std::string& strKey)
+int CRefRow::Read(RefRentItem& r, std::string& strKey)
 {
     DWORD dwService;
-    row >> dwService;
+    *this >> dwService;
     if (!dwService)
         return 0;
     BYTE bCount;
-    row >> strKey >> r.dw00 >> r.b04 >> r.b05 >> r.dwFlags >> r.ts0C >> r.ts1C >> bCount;
+    *this >> strKey >> r.dw00 >> r.b04 >> r.b05 >> r.dwFlags >> r.ts0C >> r.ts1C >> bCount;
     if ((r.dwFlags & 2) != 0 && bCount && bCount <= 5)
     {
         for (int i = 0; i < 5; ++i)
@@ -326,13 +326,13 @@ int RefRow_Read(CRefRow& row, RefRentItem& r, std::string& strKey)
             DWORD dwValue = 0;
             if (bCount)
             {
-                row >> dwValue;
+                *this >> dwValue;
                 r.vecValue.push_back(dwValue);
                 --bCount;
             }
             else
             {
-                row.Skip();
+                Skip();
             }
         }
     }
@@ -346,20 +346,20 @@ static BOOL RefData_StrEqual(const char* psz1, const char* psz2)
 }
 
 // The quest must be known. A positive n18 is allowed for the two temple quests only.
-int RefRow_Read(CRefRow& row, RefQuestReward& r)
+int CRefRow::Read(RefQuestReward& r)
 {
     BYTE bService;
-    row >> bService;
+    *this >> bService;
     if (!bService)
         return 0;
-    row >> r.QuestID;
+    *this >> r.QuestID;
     CReferenceData::RefQuestMap& mapQuest = CReferenceData::GetInstance()->m_mapQuest;
     CReferenceData::RefQuestMap::iterator it = mapQuest.find(r.QuestID);
     if (it == mapQuest.end() || !it->second)
         return 0;
     for (int i = 0; i < 8; ++i)
-        row.Skip();
-    row >> r.dw08 >> r.dw0C >> r.dw10 >> r.dw14 >> r.n18 >> r.QuestCodeName >> r.b38 >> r.b39 >>
+        Skip();
+    *this >> r.dw08 >> r.dw0C >> r.dw10 >> r.dw14 >> r.n18 >> r.QuestCodeName >> r.b38 >> r.b39 >>
         r.b04 >> r.b05 >> r.dw3C >> r.str40 >> r.dw5C >> r.str60 >> r.dw7C >> r.str80;
     if (r.n18 <= 0)
         return 1;
@@ -368,26 +368,26 @@ int RefRow_Read(CRefRow& row, RefQuestReward& r)
     return RefData_StrEqual(r.QuestCodeName.c_str(), "TEMPLE_HAROERIS");
 }
 
-int RefRow_Read(CRefRow& row, RefOptionalTeleport& r)
+int CRefRow::Read(RefOptionalTeleport& r)
 {
     DWORD dwService;
-    row >> dwService;
+    *this >> dwService;
     if (!dwService)
         return 0;
     WORD wRegionID;
-    row.Id(r.ID) >> r.ObjName128;
-    row.Skip() >> wRegionID;
+    Id(r.ID) >> r.ObjName128;
+    Skip() >> wRegionID;
     RefRegionRow* pRegion = CReferenceData::GetInstance()->FindRegion(wRegionID);
     if (!pRegion)
         LogPrintf(0x2000001, "Invalid Region!![ID:%d][ObjName128:%s]", r.ID, r.ObjName128.c_str());
     r.dwRegion = (DWORD)(DWORD_PTR)pRegion;
     r.w24 = 0;
-    row >> r.Pos_X >> r.Pos_Y >> r.Pos_Z >> r.WorldID;
-    row.Skip().Skip() >> r.LevelMin >> r.LevelMax;
+    *this >> r.Pos_X >> r.Pos_Y >> r.Pos_Z >> r.WorldID;
+    Skip().Skip() >> r.LevelMin >> r.LevelMax;
     for (int i = 0; i < 3; ++i)
     {
-        row >> r.adw34[i];
-        row.Skip();
+        *this >> r.adw34[i];
+        Skip();
     }
     return r.ID;
 }
@@ -515,7 +515,7 @@ int RefData_BuildKeyed(CReferenceData* pData, RefTableEntry* pTable, unsigned in
     {
         CRefRow row(static_cast<CDBRecStream*>(*it));
         T* pRow = new T;
-        if (RefRow_Read(row, *pRow))
+        if (row.Read(*pRow))
         {
             // BUG(SM-007): a row whose key is already in a map is not inserted and leaks.
             (pData->*pMap).insert(typename TMap::value_type(pRow->*pKey, pRow));
@@ -676,7 +676,7 @@ int RefData_LoadGameWorldNPC(CReferenceData* pData, CDBRecord* pRecord)
 {
     CRefRow row(static_cast<CDBRecStream*>(pRecord));
     RefGameWorldNPC* pRow = new RefGameWorldNPC;
-    if (!RefRow_Read(row, *pRow))
+    if (!row.Read(*pRow))
     {
         delete pRow;
         return 1;
@@ -736,7 +736,7 @@ int RefData_AddRowUniqueStream(CReferenceData* pData, CDBRecord* pRecord)
 {
     CRefRow row(static_cast<CDBRecStream*>(pRecord));
     T* pRow = new T;
-    typename TMap::key_type key = RefRow_Read(row, *pRow);
+    typename TMap::key_type key = row.Read(*pRow);
     return RefData_InsertUnique<T, TMap, pMap>(pData, pRow, key);
 }
 
@@ -746,7 +746,7 @@ int RefData_LoadServerEvent(CReferenceData* pData, CDBRecord* pRecord)
 {
     CRefRow row(static_cast<CDBRecStream*>(pRecord));
     RefServerEvent* pRow = new RefServerEvent;
-    if (!RefRow_Read(row, *pRow))
+    if (!row.Read(*pRow))
     {
         delete pRow;
         return 1;
@@ -846,7 +846,7 @@ int RefData_LoadRentItem(CReferenceData* pData, CDBRecord* pRecord)
     std::string strKey;
     RefRentItem* pRow = new RefRentItem;
     // BUG(SM-011): a row out of service is not freed and fails the whole build.
-    if (!RefRow_Read(row, *pRow, strKey))
+    if (!row.Read(*pRow, strKey))
         return 0;
     pData->m_hashRentItem.insert(std::make_pair(strKey, pRow));
     return 1;
@@ -857,7 +857,7 @@ int RefData_LoadQuestReward(CReferenceData* pData, CDBRecord* pRecord)
 {
     CRefRow row(static_cast<CDBRecStream*>(pRecord));
     RefQuestReward* pRow = new RefQuestReward;
-    if (RefRow_Read(row, *pRow))
+    if (row.Read(*pRow))
         pData->m_mapQuestReward.insert(std::make_pair(pRow->QuestID, pRow));
     else
         delete pRow;
@@ -961,7 +961,7 @@ int RefData_LoadMagicOptGroup(CReferenceData* pData, CDBRecord* pRecord)
         return 0;
     }
     CRefRow row(static_cast<CDBRecStream*>(pRecord));
-    DWORD dwKey = RefRow_Read(row, *pRow);
+    DWORD dwKey = row.Read(*pRow);
     if (!dwKey)
     {
         delete pRow;
@@ -1784,11 +1784,11 @@ BOOL RefData_IsMagicOptEntryAllowed(const RefObjCommonRow* pObj, WORD wID)
 
 // Magic option groups and item option levels ---------------------------------------------------
 
-DWORD RefRow_Read(CRefRow& row, RefMagicOptGroupRow& r)
+DWORD CRefRow::Read(RefMagicOptGroupRow& r)
 {
     BYTE bService;
     DWORD dwKey;
-    row >> bService >> dwKey >> r.Type >> r.CodeName >> r.MagicOptID >> r.MLevel >>
+    *this >> bService >> dwKey >> r.Type >> r.CodeName >> r.MagicOptID >> r.MLevel >>
         r.CustomValue >> r.dw30 >> r.str34 >> r.dw50 >> r.str54;
     if (!bService)
         return 0;
@@ -1808,7 +1808,7 @@ DWORD RefRow_Read(CRefRow& row, RefMagicOptGroupRow& r)
         return 0;
     }
     if (!g_pReferenceData)
-        BSAssertFail();
+        ::BSAssertFail();
     RefMagicOptLevel* pLevel =
         g_pReferenceData->m_MagicOpt.FindMagicOptLevelEntry((WORD)r.MagicOptID);
     if (!pLevel)

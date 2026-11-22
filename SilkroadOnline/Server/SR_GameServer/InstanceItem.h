@@ -141,17 +141,6 @@ public:
 
 C_ASSERT(sizeof(CBuyBackList) == 0x10);
 
-// sub_42A5C0 (count in bx, buy back item in edi, sold item in esi): FALSE (after an assert) for
-// a missing item, a stackable item without a count, no reference ID or a negative price.
-BOOL BuyBackItem_Init(CBuyBackItem* pBuyBack, CInstanceItem* pItem, short nCount,
-                      __int64 nPrice, __int64 nValue);
-
-// sub_42A680 (packet in ecx, item in ebx): price, value, then the item in mode 3.
-void BuyBackItem_Write(CMsg* pMsg, CBuyBackItem* pItem);
-
-// sub_42A730: the counterpart, with the binding options of the item (types 1 and 2).
-void BuyBackItem_Read(CBuyBackItem* pItem, CMsg* pMsg);
-
 // ---------------------------------------------------------------------------------------------
 // Provided by the item part (0x846280 is not in GS7)
 
@@ -181,7 +170,7 @@ inline CPCInventory* GObjPC_GetInventory(CGObjPC* pPC)
 }
 
 // sub_4B8260 (CGStorage::FindFirstEmptySlot) / sub_4B81E0 (CGStorage::RemoveItem with an
-// update): GStorage_FindFirstEmptySlot / GStorage_RemoveItemByUpdate, GStorageOP.h.
+// update): CGStorage::FindFirstEmptySlot / CGStorage::RemoveItemByUpdate, GStorageOP.h.
 // sub_4B7E90 (CGStorage::SetItem): Inventory_PutItem, GStorage.h.
 
 // The character record of a player (+0x34).
@@ -200,18 +189,11 @@ inline void GObjPC_ChangeGold(CGObjPC* pPC, __int64 nAmount, int nReason, int n1
 // object, NULL on failure.
 class CGObjFactory;
 
-CGItem* GObjFactory_CreateItem(void* pSource, CGObjFactory* pFactory, DWORD dwPosition,
-                               int nZero, int nZero2, int nOne);
-
 // Item slots 19 (+0x4C), 314 (+0x4E8, the count when 19 is set) and 319 (+0x4FC).
 inline BOOL GItem_IsExpendables(CGItem* pItem)
 {
     return GObj_Cast(pItem)->IsExpendables();
 }
-
-WORD GItem_GetStockCount(CGItem* pItem);
-
-__int64 GItem_GetSerial(CGItem* pItem);
 
 // The out-of-line helpers of the game server around the item records. The class code of
 // CInstanceItem (slots 3 / 5 / 8 / 10 / 11 0x42EFE0 / 0x42EE70 / 0x42E890 / 0x42E230 /

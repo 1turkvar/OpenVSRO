@@ -12,8 +12,9 @@
 
 #include <winsock2.h>
 #include <windows.h>
-#include "SR_GameServer/GameServerExtern.h"    // MainProcess_SendToShardManager
+#include "SR_GameServer/GameServerExtern.h"    // CMainProcess::SendToShardManager
 #include "SR_GameServer/GameWorldExtern.h"     // ASSOCIATION_REPUTATION
+#include "SR_GameServer/MainProcess.h"
 
 // Alliance.cpp: the game server's members of CAlliance (GuildCommon.h). The guild of a slot is
 // looked up in the guild manager, which is asserted for every slot that holds a guild.
@@ -58,7 +59,7 @@ void CAlliance::NotifyGuildInfo(CGuild* pGuild, BYTE byMask)
 {
     if (!pGuild)
         return;
-    DWORD dwOwnID = Guild_GetID(pGuild);
+    DWORD dwOwnID = ((CGuildCommon*)pGuild)->GetID();
     for (int i = 0; i < ALLIANCE_SLOT_COUNT; ++i)
     {
         DWORD dwGuildID = (DWORD)m_pRecord->Ally[i];
@@ -147,7 +148,7 @@ void CAlliance::NotifyGuildJoined(CGuild* pGuild)
         BSAssertFail();
         return;
     }
-    DWORD dwOwnID = Guild_GetID(pGuild);
+    DWORD dwOwnID = ((CGuildCommon*)pGuild)->GetID();
     for (int i = 0; i < ALLIANCE_SLOT_COUNT; ++i)
     {
         DWORD dwGuildID = (DWORD)m_pRecord->Ally[i];
@@ -205,7 +206,7 @@ void CAlliance::Disband()
 // sub_5B9280
 void CAlliance::NotifyGuildRenamed(CGuild* pGuild)
 {
-    DWORD dwOwnID = Guild_GetID(pGuild);
+    DWORD dwOwnID = ((CGuildCommon*)pGuild)->GetID();
     for (int i = 0; i < ALLIANCE_SLOT_COUNT; ++i)
     {
         DWORD dwGuildID = (DWORD)m_pRecord->Ally[i];
@@ -273,10 +274,10 @@ BOOL GuildWarManager_SetReputation(ASSOCIATION_REPUTATION* pBlock, int nIndex,
 }
 
 // sub_5B9810 (GuildWarManager_Broadcast, sub_5B9840, only calls it): the empty request 0x7CDC
-// to the shard manager. eax: the result of MainProcess_SendToShardManager.
+// to the shard manager. eax: the result of CMainProcess::SendToShardManager.
 int GuildWarManager_RequestState()
 {
     CMsg* pMsg = g_pBSNet->AllocMsg(FALSE);
     *pMsg->m_pOpcode = 0x7CDC;
-    return MainProcess_SendToShardManager(pMsg);
+    return CMainProcess::SendToShardManager(pMsg);
 }

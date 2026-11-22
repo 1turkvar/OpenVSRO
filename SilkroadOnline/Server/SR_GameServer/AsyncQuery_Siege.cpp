@@ -9,6 +9,8 @@
 #include "SR_GameServer/GameExtern.h"
 #include "SR_GameServer/GameServerExtern.h"
 #include "SR_GameServer/MapFind.h"
+#include "SR_GameServer/GObjChar.h"
+#include "SR_GameServer/Game.h"
 
 #include <map>
 #include <strsafe.h>
@@ -266,7 +268,7 @@ CGObjPC* AQ_Siege::GetPlayer()
 {
     if (!m_dwJID)
         return NULL;
-    return Game_FindPCByJID(m_dwJID);
+    return CGame::FindPCByJID(m_dwJID);
 }
 
 bool AQ_Siege::Execute()
@@ -417,7 +419,7 @@ void AQ_Siege::OnPost()
         return;
     CGObjPC* pPC = GetPlayer();
     if (pPC)
-        GObjChar_SetAsyncQueryPending((CGObjChar*)pPC, 1);
+        ((CGObjChar*)pPC)->SetAsyncQueryPending(1);
 }
 
 void AQ_Siege::OnUnpost()
@@ -431,5 +433,5 @@ void AQ_Siege::OnUnpost()
         return;
     CGObjPC* pPC = GetPlayer();
     if (pPC)
-        GObjChar_SetAsyncQueryPending((CGObjChar*)pPC, 0);
+        ((CGObjChar*)pPC)->SetAsyncQueryPending(0);
 }

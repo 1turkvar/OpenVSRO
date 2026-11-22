@@ -66,6 +66,20 @@ public:
     BOOL HasEmptySlot();
 
     CGObjPC*    m_pPC;      // +04
+
+public:
+    // Former free functions (R4b, CMakeStuff placeholders): the address of each body,
+    // "rewrite helper" where the original has no function of its own. The static ones
+    // take no CMakeStuff.
+    // sub_507FE0 (item in esi): the target of an enchantment is an equipment but no job equipment;
+    // a devil spirit only with Params[1] 1.
+    static WORD CheckTarget(CGItem* pItem);                 // 0x507FE0
+    // sub_509BC0 (__stdcall; sub_509D00): a random nonzero byte of Params[1].Param of the reference
+    // item (0 without a reference).
+    static BYTE PickParamByte(const RefObjItem* pRef);      // 0x509BC0
+    // sub_50AE10 (__cdecl; sub_50B4E0): a random nonzero byte of Params[1] / Params[2].Param of
+    // the reference item (0 without a reference or a byte).
+    static BYTE PickElementByte(const RefObjItem* pRef);    // 0x50AE10
 };
 
 // The _LogItem block of a resolved material (operation 0x8A; FillItemLog cases 138 / 139):
@@ -134,14 +148,6 @@ public:
 };
 
 C_ASSERT(sizeof(CMakeStuff_Compound) == 8);
-
-// sub_509BC0 (__stdcall; sub_509D00): a random nonzero byte of Params[1].Param of the reference
-// item (0 without a reference).
-BYTE MakeStuff_PickParamByte(const RefObjItem* pRef);
-
-// sub_50AE10 (__cdecl; sub_50B4E0): a random nonzero byte of Params[1] / Params[2].Param of
-// the reference item (0 without a reference or a byte).
-BYTE MakeStuff_PickElementByte(const RefObjItem* pRef);
 
 // ---------------------------------------------------------------------------------------------
 // Magic parameter codes

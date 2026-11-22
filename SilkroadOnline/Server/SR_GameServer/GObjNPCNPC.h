@@ -53,9 +53,6 @@ struct RefTeleportRow;
 const BYTE* GameReferenceData_FindEventZoneByName(CGameReferenceData* pRef,
                                                   const std::string& strName);
 
-// sub_4CC5A0 (record in eax, amount in ecx; sub_4C8D10): the CurStockAmount column (group 2).
-void InstanceQuot_SetCurStockAmount(CInstanceQuot* pRecord, int nAmount);
-
 // sub_4CC780 / sub_4CCA10 (gacha code in eax): the code name begins with "LOSE" / "WIN".
 BOOL RefGachaCode_IsLose(const RefGachaCode* pCode);
 
@@ -271,10 +268,8 @@ BOOL SilkmallItem_HasChild(CSilkmallItem* pShop, const DWORD* pdwKey);
 // cannot be made.
 class CSilkmall;
 
-CSilkmallItem* Silkmall_AddItem(CSilkmall* pMall, const BYTE* pRef);
-
 // ---------------------------------------------------------------------------------------------
-// Provided by later parts (the quotations, GS30b; sub_4CC5A0 InstanceQuot_SetCurStockAmount is
+// Provided by later parts (the quotations, GS30b; sub_4CC5A0 CInstanceQuot::SetCurStockAmount is
 // in GameRefDataLookup2.h).
 
 // sub_867660 (shop in eax, RefItemID in ebx; sub_4C81F0, sub_4C8220): a search of the item in

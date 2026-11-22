@@ -51,19 +51,6 @@ void RefData_IndexTeleportByCodeName(CReferenceData* pData);
 // ---------------------------------------------------------------------------------------------
 // Row readers
 
-// RefData_ReadRegionLinkRow (0x48eb80): the region ID, 0 for a region without AssocServer. The
-// ID is also stored in the record (+0x30) for RefData_LinkRegions.
-int RefRow_Read(CRefRow& row, RefRegionRow& r);
-// RefTeleport::Read (0x493870): the ID, 0 out of service. Registers the teleport with its
-// associated object.
-int RefRow_Read(CRefRow& row, RefTeleportRow& r);
-// RefTeleLink::Read (0x4930f0): OwnerTeleport, 0 out of service.
-int RefRow_Read(CRefRow& row, RefTeleLink& r);
-// RefData_ReadPosRecord (0x498a70), after the Service column.
-void RefRow_Read(CRefRow& row, RefGameWorldPositionRow& r);
-// RefData_ReadRegionIdArray10 (0x48ed10): the ten linked regions; 0 for a region without ID.
-int RefRow_ReadLinkedRegions(CRefRow& row, RefRegionRow& r);
-
 // _RefEventZone row (224 bytes, RefTeleportLinkedEvent::Read 0x4932e0; the loader is
 // RefData_AddRowRefEventZone 0x4d2380).
 struct RefTeleportLinkedEvent
@@ -79,6 +66,3 @@ struct RefTeleportLinkedEvent
 C_ASSERT(FIELD_OFFSET(RefTeleportLinkedEvent, adwParam) == 0x3C);
 C_ASSERT(sizeof(RefTeleportLinkedEvent) == 0xE0);
 
-// RefTeleportLinkedEvent::Read (0x4932e0): the ID, 0 out of service or for a code name of 256
-// characters or more.
-int RefRow_Read(CRefRow& row, RefTeleportLinkedEvent& r);

@@ -179,12 +179,14 @@ struct TrainingCampApplyReq
     BYTE        m_byLevel;      // +09
     DWORD       m_dw0C;         // +0C
     std::string m_strText;      // +10
+
+    // Former free functions (R4b, TrainingCampApplyReq placeholders): the address of each body,
+    // "rewrite helper" where the original has no function of its own.
+    // sMentorJobData_Write (0x427ae0): the application into the 0x7C00 request.
+    void Write(CMsg* pMsg) const;                           // 0x427AE0
 };
 
 C_ASSERT(sizeof(TrainingCampApplyReq) == 0x2C);
-
-// sMentorJobData_Write (0x427ae0): the application into the 0x7C00 request.
-void TrainingCampApplyReq_Write(const TrainingCampApplyReq* pReq, CMsg* pMsg);
 
 class trs_mentor_job : public CTransactionJobT<trs_mentor_job>
 {

@@ -24,6 +24,7 @@
 #include "SR_GameServer/GObjMob.h"
 #include "SR_GameServer/GObjNPC.h"
 #include "SR_GameServer/GObjPC.h"
+#include "SR_GameServer/Region.h"
 #include "SR_GameServer/GObjPC_Calls.h"           // GameWorld_RaiseEvent
 #include "SR_GameServer/GObjPCState.h"             // CGObjPC::OnAttacked
 #include "SR_GameServer/GObjSiegeBase.h"
@@ -242,9 +243,9 @@ void SiegeStructStop(CGObjSiegeStruct* pStruct)
 }  // namespace
 
 // The skill a character uses (skill block +0x2EC).
-static DWORD GObjChar_GetCurSkillID(CGObjChar* pChar)
+DWORD CGObjChar::GetCurSkillID()
 {
-    return pChar->m_SkillBlock.m_dwLastSkillID;
+    return m_SkillBlock.m_dwLastSkillID;
 }
 
 namespace
@@ -254,13 +255,6 @@ namespace
 // The enemy slots (356 default, 357 siege): may the character (its AI) take the object as an
 // enemy. dwArg1 is the object (CGObjChar*).
 
-
-// The command source +0x2C -> +0x90 (the flags of the AI of a monster); 0x200: it attacks the
-// objects of body mode 6 / 7.
-DWORD CmdSource_GetAIFlags(CCmdSource* pSource)
-{
-    return *(DWORD*)(*(BYTE**)((BYTE*)pSource + 0x2C) + 0x90);
-}
 
 // The guild of a siege class (its owner guild ID).
 CGuild* FindOwnerGuild(DWORD dwGuildID)
@@ -344,12 +338,6 @@ BOOL SendDeathNotice(CGObjPC* pPC)
     CMsg* pMsg = pPC->AllocMsgForPeer(0x3011);
     pMsg->WriteBytes(&pPC->m_dw1CB4, 1);
     return pPC->SendMsgToPeer(pMsg);
-}
-
-// The PK region test: byte 2 of the region data (+0x128 -> +0x10).
-BYTE Region_AllowsPK(void* pRegion)
-{
-    return *(*(BYTE**)((BYTE*)pRegion + 0x10) + 2);
 }
 
 // sub_52B760 (target in edi, player in esi; slot 394): a hunter (job state 2) may not attack a
@@ -450,6 +438,19 @@ int RefuseSelect(CGObjPC* pPC, WORD wError)
 
 }  // namespace
 
+// The command source +0x2C -> +0x90 (the flags of the AI of a monster); 0x200: it attacks the
+// objects of body mode 6 / 7.
+DWORD CCmdSource::GetAIFlags()
+{
+    return *(DWORD*)(*(BYTE**)((BYTE*)this + 0x2C) + 0x90);
+}
+
+// The PK region test: byte 2 of the reference region (CGObj +0x128 -> CRegion::m_pRef, +0x10).
+BYTE CRegion::AllowsPK() const
+{
+    return ((const BYTE*)m_pRef)[2];
+}
+
 // ---------------------------------------------------------------------------------------------
 // The death slots. A player not in life state 1 leaves GetLifeState's eax (the high bytes of a
 // pointer and the state; 0 here).
@@ -505,8 +506,8 @@ int CGObjChar::DieDefault()
     }
     if (IsPC())
         RaiseEvent2(25, 0, this);
-    if (IsMonster() && GObjMob_Sub4C2700(this))
-        ((CGObjMob*)this)->BreakMobLink((int)Game_FindObjectByID(m_dwLastAttackerID));
+    if (IsMonster() && static_cast<CGObjMob*>(this)->Sub4C2700())
+        ((CGObjMob*)this)->BreakMobLink((int)CGame::FindObjectByID(m_dwLastAttackerID));
     // IsMonster or sub_4C2700 is 0 when BreakMobLink is not called.
     return 0;
 }
@@ -532,7 +533,7 @@ int CGObjPC::SelectObject(CGObjChar* pObj)
     if (m_AbnormalStatus.m_dwMask & (1 << SELECT_BLOCKING_STATUS))
     {
         Skill::sAbnormalStatus status(m_AbnormalStatus.m_aStatus[SELECT_BLOCKING_STATUS]);
-        if (Game_FindObjectByID(status.dwCasterID) == pObj)
+        if (CGame::FindObjectByID(status.dwCasterID) == pObj)
             return RefuseSelect(this, SELECT_ERR_TARGET);
     }
     if (!m_EventHandlers.IsEventBlocked(EVENT_KIND_PC, 28))
@@ -546,7 +547,7 @@ int CGObjPC::SelectObject(CGObjChar* pObj)
 
     CMsg* pAck = AllocMsgForPeer(MSG_SELECT_ACK);
     CGObjChar* pTarget = NULL;
-    WORD wResult = GObjChar_FindTarget(pObj->GetGameID(), this, &pTarget, 0);
+    WORD wResult = FindTarget(pObj->GetGameID(), &pTarget, 0);
     BYTE byResult;
     if (wResult != 1)
     {
@@ -1094,11 +1095,11 @@ int CGObjPC::CheckAttackableDefault(int nArg1, int nArg2, int nArg3)
     if (pTarget->IsPC() == 1)
     {
         CGObjPC* pPC = (CGObjPC*)pTarget;
-        if (GObjChar_IsSelfOrOwnCOS(this, pTarget))
+        if (IsSelfOrOwnCOS(pTarget))
             return Refuse(pwError, 0x3006);
         if (!m_pRegion || !pTarget->m_pRegion)
             return Refuse(pwError, 0x3009);
-        if (!Region_AllowsPK(m_pRegion) || !Region_AllowsPK(pTarget->m_pRegion))
+        if (!((CRegion*)m_pRegion)->AllowsPK() || !((CRegion*)pTarget->m_pRegion)->AllowsPK())
             return Refuse(pwError, 0x3018);
         if (m_pParty)
         {
@@ -1219,7 +1220,7 @@ int CGObjPC::CheckAttackableInSiege(int nArg1, int nArg2, int nArg3)
                     return Refuse(pwError, 0x303E);
                 if (GetAllianceID())
                 {
-                    DWORD dwAllianceID = Guild_GetAllianceID(pGuild);
+                    DWORD dwAllianceID = pGuild->GetAllianceIDChecked();
                     if (GetAllianceID() == dwAllianceID)
                         return Refuse(pwError, 0x303E);
                 }
@@ -1238,7 +1239,7 @@ int CGObjPC::CheckAttackableInSiege(int nArg1, int nArg2, int nArg3)
                     return Refuse(pwError, 0x303F);
                 if (GetAllianceID())
                 {
-                    DWORD dwAllianceID = Guild_GetAllianceID(pGuild);
+                    DWORD dwAllianceID = pGuild->GetAllianceIDChecked();
                     if (GetAllianceID() == dwAllianceID)
                         return Refuse(pwError, 0x303F);
                 }
@@ -1271,7 +1272,7 @@ int CGObjPC::CheckAttackableInSiege(int nArg1, int nArg2, int nArg3)
                 return Refuse(pwError, 0x303C);
             if (GetAllianceID())
             {
-                DWORD dwAllianceID = Guild_GetAllianceID(pGuild);
+                DWORD dwAllianceID = pGuild->GetAllianceIDChecked();
                 if (GetAllianceID() == dwAllianceID)
                     return Refuse(pwError, 0x303C);
             }
@@ -1291,7 +1292,7 @@ int CGObjPC::CheckAttackableInSiege(int nArg1, int nArg2, int nArg3)
 
     if (pTarget->IsPC())
     {
-        if (GObjChar_IsSafeBodyMode(this, pTarget))
+        if (IsSafeBodyMode(pTarget))
             return Refuse(pwError, 0x3020);
         if (GetAllianceID())
         {
@@ -1366,7 +1367,7 @@ int CGObjPC::vf402(DWORD dwArg1, DWORD dwArg2)
 int CGObjPC::vf403(DWORD dwArg1)
 {
     CGObjChar* pTarget = (CGObjChar*)dwArg1;
-    if (GetLevel() >= 20 && pTarget->GetLevel() >= 20 && !GObjChar_IsSelfOrOwnCOS(this, pTarget))
+    if (GetLevel() >= 20 && pTarget->GetLevel() >= 20 && !IsSelfOrOwnCOS(pTarget))
     {
         if (pTarget->IsMonster())
             return 1;
@@ -1396,7 +1397,7 @@ int CGObjSiegeObject::TakeDamageInSiege(int nArg1, int nArg2, int nArg3, int nAr
     CGObjChar* pAttacker = (CGObjChar*)nArg1;
     if (pAttacker && pAttacker->IsPC() && IsSiegeObjectType2())
     {
-        DWORD dwSkillID = GObjChar_GetCurSkillID(pAttacker);
+        DWORD dwSkillID = pAttacker->GetCurSkillID();
         DWORD dwBasicID = pAttacker->m_SkillBlock.GetBasicAttackSkillID();
         if (dwBasicID != dwSkillID)
             return dwBasicID;
@@ -1412,7 +1413,7 @@ int CGObjSiegeStruct::TakeDamageInSiege(int nArg1, int nArg2, int nArg3, int nAr
     // BUG(GS-892): the attacker is not tested for NULL (a damage tick whose caster is gone).
     if (!pAttacker->IsPC())
         return 0;
-    DWORD dwSkillID = GObjChar_GetCurSkillID(pAttacker);
+    DWORD dwSkillID = pAttacker->GetCurSkillID();
     DWORD dwBasicID = pAttacker->m_SkillBlock.GetBasicAttackSkillID();
     if (dwBasicID != dwSkillID)
         return dwBasicID;
@@ -1446,7 +1447,7 @@ int CGObjChar::IsEnemyDefault(DWORD dwArg1)
                 BSAssertFail();
                 return 0;
             }
-            if (CmdSource_GetAIFlags(m_pCmdSource) & 0x200)
+            if (m_pCmdSource->GetAIFlags() & 0x200)
                 return 1;
         }
         return 0;
@@ -1542,7 +1543,7 @@ int CGObjCOS_Mercenary::IsEnemyDefault(DWORD dwArg1)
 {
     CGObjChar* pTarget = (CGObjChar*)dwArg1;
     return CGObjCOS::IsEnemyDefault(dwArg1) &&
-           (pTarget->IsMercenary() != 1 || CmdSource_GetKind(pTarget->m_pCmdSource) != 9);
+           (pTarget->IsMercenary() != 1 || pTarget->m_pCmdSource->GetKind() != 9);
 }
 
 int CGObjCOS_Mercenary::IsEnemyInSiege(DWORD dwArg1)
@@ -1580,38 +1581,38 @@ int CGObjSiegeObject::IsEnemyInSiege(DWORD dwArg1)
         }
         if (pTarget->IsPC())
         {
-            DWORD dwGuildID = Guild_GetID(pGuild);
+            DWORD dwGuildID = ((CGuildCommon*)pGuild)->GetID();
             if (dwGuildID == ((CGObjPC*)pTarget)->GetGuildID())
                 return 0;
-            if (!Guild_GetAllianceID(pGuild))
+            if (!pGuild->GetAllianceIDChecked())
                 return 1;
-            DWORD dwAllianceID = Guild_GetAllianceID(pGuild);
+            DWORD dwAllianceID = pGuild->GetAllianceIDChecked();
             return ((CGObjPC*)pTarget)->GetAllianceID() != dwAllianceID;
         }
         if (pTarget->IsCOS())
         {
             CGObjPC* pOwner = (CGObjPC*)COSOwnerOf(pTarget);
             DWORD dwGuildID = pOwner->GetGuildID();
-            if (Guild_GetID(pGuild) == dwGuildID)
+            if (((CGuildCommon*)pGuild)->GetID() == dwGuildID)
                 return 0;
-            if (!Guild_GetAllianceID(pGuild))
+            if (!pGuild->GetAllianceIDChecked())
                 return 1;
             DWORD dwAllianceID = pOwner->GetAllianceID();
-            return dwAllianceID != Guild_GetAllianceID(pGuild);
+            return dwAllianceID != pGuild->GetAllianceIDChecked();
         }
         if (pTarget->IsSiegeObject())
         {
             CGObjSiegeObject* pObject = (CGObjSiegeObject*)pTarget;
             DWORD dwGuildID = pObject->GetOwnerGuildID();
-            if (Guild_GetID(pGuild) == dwGuildID)
+            if (((CGuildCommon*)pGuild)->GetID() == dwGuildID)
                 return 0;
             CGuild* pOtherGuild = FindOwnerGuild(pObject->GetOwnerGuildID());
             if (!pOtherGuild)
                 return 0;
-            if (!Guild_GetAllianceID(pGuild))
+            if (!pGuild->GetAllianceIDChecked())
                 return 1;
-            DWORD dwAllianceID = Guild_GetAllianceID(pOtherGuild);
-            return Guild_GetAllianceID(pGuild) != dwAllianceID;
+            DWORD dwAllianceID = pOtherGuild->GetAllianceIDChecked();
+            return pGuild->GetAllianceIDChecked() != dwAllianceID;
         }
         return 1;
     }
@@ -1626,12 +1627,12 @@ int CGObjSiegeObject::IsEnemyInSiege(DWORD dwArg1)
     }
     if (!pTarget->IsPC())
         return 0;
-    DWORD dwGuildID = Guild_GetID(pGuild);
+    DWORD dwGuildID = ((CGuildCommon*)pGuild)->GetID();
     if (dwGuildID == ((CGObjPC*)pTarget)->GetGuildID())
         return 0;
-    if (Guild_GetAllianceID(pGuild))
+    if (pGuild->GetAllianceIDChecked())
     {
-        DWORD dwAllianceID = Guild_GetAllianceID(pGuild);
+        DWORD dwAllianceID = pGuild->GetAllianceIDChecked();
         if (((CGObjPC*)pTarget)->GetAllianceID() == dwAllianceID)
             return 0;
     }
@@ -1647,9 +1648,9 @@ int CGObjSiegeObject::IsEnemyInSiege(DWORD dwArg1)
 
 // The body mode test of the checks: either side in a safe body mode (the character 2, the
 // target 2 .. 4).
-BOOL GObjChar_IsSafeBodyMode(CGObjChar* pChar, CGObjChar* pTarget)
+BOOL CGObjChar::IsSafeBodyMode(CGObjChar* pTarget)
 {
-    return pChar->GetBodyMode() == 2 || pTarget->GetBodyMode() == 2 ||
+    return GetBodyMode() == 2 || pTarget->GetBodyMode() == 2 ||
            pTarget->GetBodyMode() == 3 || pTarget->GetBodyMode() == 4;
 }
 
@@ -1672,7 +1673,7 @@ int CGObjChar::CheckAttackableDefault(int nArg1, int nArg2, int nArg3)
     WORD wTypeID;
     if (TypeID_Is1_2_3_7(pTarget->GetTID(&wTypeID)))
         return Refuse(pwError, 0x3006);
-    if (GObjChar_IsSafeBodyMode(this, pTarget))
+    if (IsSafeBodyMode(pTarget))
         return Refuse(pwError, 0x3020);
     if (pTarget->GetBodyMode() == 7 || pTarget->GetBodyMode() == 6)
     {
@@ -1728,7 +1729,7 @@ int CGObjChar::CheckAttackableInBattleArena(int nArg1, int nArg2, int nArg3)
     GOBJ_POSITION pos;
     if (!BattleArenaManager_Sub667700(pMgr, (const DWORD*)pTarget->GetWorldID(&pos)))
         return Refuse(pwError, 0x3006);
-    if (GObjChar_IsSafeBodyMode(this, pTarget))
+    if (IsSafeBodyMode(pTarget))
         return Refuse(pwError, 0x3020);
     if (!g_pRegionManager->CanSee((GOBJ_PLACE*)&m_WorldContext.m_dw08,
                                   (GOBJ_PLACE*)&pTarget->m_WorldContext.m_dw08, 0))
@@ -1773,7 +1774,7 @@ int CGObjCOS::CheckAttackableDefault(int nArg1, int nArg2, int nArg3)
     WORD* pwError = (WORD*)nArg3;
     if (!m_pOwner || !pTarget)
         return Refuse(pwError, 0x3006);
-    if (GObjChar_IsSafeBodyMode(this, pTarget))
+    if (IsSafeBodyMode(pTarget))
         return Refuse(pwError, 0x3020);
     BYTE byTeam = ((CGObjPC*)m_pOwner)->m_byFreeBattleTeam;
     if (pTarget->IsPC() && m_pOwner->IsPC() && ((CGObjPC*)m_pOwner)->IsInFreeBattleTeam() &&
@@ -1806,7 +1807,7 @@ int CGObjCOS::CheckAttackableInSiege(int nArg1, int nArg2, int nArg3)
     WORD* pwError = (WORD*)nArg3;
     if (!m_pOwner || !pTarget)
         return Refuse(pwError, 0x3006);
-    if (GObjChar_IsSafeBodyMode(this, pTarget))
+    if (IsSafeBodyMode(pTarget))
         return Refuse(pwError, 0x3020);
     if (!pTarget->IsPC() && !pTarget->IsCOS())
     {
@@ -1847,14 +1848,14 @@ int CGObjSiegeStruct::CheckAttackableInSiege(int nArg1, int nArg2, int nArg3)
     }
     if (pTarget->IsPC())
     {
-        if (GObjChar_IsSafeBodyMode(this, pTarget))
+        if (IsSafeBodyMode(pTarget))
             return Refuse(pwError, 0x3020);
         DWORD dwGuildID = GetOwnerGuildID();
         if (((CGObjPC*)pTarget)->GetGuildID() == dwGuildID)
             return Refuse(pwError, 0x303C);
         if (!((CGObjPC*)pTarget)->GetAllianceID())
             return 1;
-        DWORD dwAllianceID = Guild_GetAllianceID(pGuild);
+        DWORD dwAllianceID = pGuild->GetAllianceIDChecked();
         if (((CGObjPC*)pTarget)->GetAllianceID() == dwAllianceID)
             return Refuse(pwError, 0x303C);
         return 1;
@@ -1868,7 +1869,7 @@ int CGObjSiegeStruct::CheckAttackableInSiege(int nArg1, int nArg2, int nArg3)
         if (!pOwner->GetAllianceID())
             return 1;
         DWORD dwAllianceID = pOwner->GetAllianceID();
-        if (dwAllianceID == Guild_GetAllianceID(pGuild))
+        if (dwAllianceID == pGuild->GetAllianceIDChecked())
             return Refuse(pwError, 0x303C);
         return 1;
     }
@@ -1896,18 +1897,18 @@ int CGObjSiegeObject::CheckAttackableInSiege(int nArg1, int nArg2, int nArg3)
         }
         if (pTarget->IsPC())
         {
-            if (GObjChar_IsSafeBodyMode(this, pTarget))
+            if (IsSafeBodyMode(pTarget))
                 return Refuse(pwError, 0x3020);
             if (!IsSiegeObjectType2() &&
                 !g_pRegionManager->CanSee((GOBJ_PLACE*)&m_WorldContext.m_dw08,
                                           (GOBJ_PLACE*)&pTarget->m_WorldContext.m_dw08, 1))
                 return Refuse(pwError, 0x3042);
-            DWORD dwGuildID = Guild_GetID(pGuild);
+            DWORD dwGuildID = ((CGuildCommon*)pGuild)->GetID();
             if (dwGuildID == ((CGObjPC*)pTarget)->GetGuildID())
                 return Refuse(pwError, 0x303C);
-            if (!Guild_GetAllianceID(pGuild))
+            if (!pGuild->GetAllianceIDChecked())
                 return 1;
-            DWORD dwAllianceID = Guild_GetAllianceID(pGuild);
+            DWORD dwAllianceID = pGuild->GetAllianceIDChecked();
             if (((CGObjPC*)pTarget)->GetAllianceID() != dwAllianceID)
                 return 1;
             return Refuse(pwError, 0x303C);
@@ -1920,12 +1921,12 @@ int CGObjSiegeObject::CheckAttackableInSiege(int nArg1, int nArg2, int nArg3)
                 return Refuse(pwError, 0x3042);
             CGObjPC* pOwner = (CGObjPC*)COSOwnerOf(pTarget);
             DWORD dwGuildID = pOwner->GetGuildID();
-            if (Guild_GetID(pGuild) == dwGuildID)
+            if (((CGuildCommon*)pGuild)->GetID() == dwGuildID)
                 return Refuse(pwError, 0x303C);
-            if (!Guild_GetAllianceID(pGuild))
+            if (!pGuild->GetAllianceIDChecked())
                 return 1;
             DWORD dwAllianceID = pOwner->GetAllianceID();
-            if (dwAllianceID != Guild_GetAllianceID(pGuild))
+            if (dwAllianceID != pGuild->GetAllianceIDChecked())
                 return 1;
             return Refuse(pwError, 0x303C);
         }
@@ -1935,7 +1936,7 @@ int CGObjSiegeObject::CheckAttackableInSiege(int nArg1, int nArg2, int nArg3)
             if (pObject->IsSiegeObjectType2())
                 return Refuse(pwError, 0x3042);
             DWORD dwGuildID = pObject->GetOwnerGuildID();
-            if (Guild_GetID(pGuild) == dwGuildID)
+            if (((CGuildCommon*)pGuild)->GetID() == dwGuildID)
                 return Refuse(pwError, 0x303C);
             CGuild* pOtherGuild = FindOwnerGuild(pObject->GetOwnerGuildID());
             if (!pOtherGuild)
@@ -1943,10 +1944,10 @@ int CGObjSiegeObject::CheckAttackableInSiege(int nArg1, int nArg2, int nArg3)
                 BSAssertFail();
                 return Refuse(pwError, 0x3042);
             }
-            if (!Guild_GetAllianceID(pGuild))
+            if (!pGuild->GetAllianceIDChecked())
                 return 1;
-            DWORD dwAllianceID = Guild_GetAllianceID(pOtherGuild);
-            if (Guild_GetAllianceID(pGuild) != dwAllianceID)
+            DWORD dwAllianceID = pOtherGuild->GetAllianceIDChecked();
+            if (pGuild->GetAllianceIDChecked() != dwAllianceID)
                 return 1;
             return Refuse(pwError, 0x303C);
         }
@@ -1966,12 +1967,12 @@ int CGObjSiegeObject::CheckAttackableInSiege(int nArg1, int nArg2, int nArg3)
     if (!pTarget->IsPC())
         return Refuse(pwError, 0x3043);
     *pwError = 0x3042;
-    DWORD dwGuildID = Guild_GetID(pGuild);
+    DWORD dwGuildID = ((CGuildCommon*)pGuild)->GetID();
     if (dwGuildID == ((CGObjPC*)pTarget)->GetGuildID())
         return 0;
-    if (Guild_GetAllianceID(pGuild))
+    if (pGuild->GetAllianceIDChecked())
     {
-        DWORD dwAllianceID = Guild_GetAllianceID(pGuild);
+        DWORD dwAllianceID = pGuild->GetAllianceIDChecked();
         if (((CGObjPC*)pTarget)->GetAllianceID() == dwAllianceID)
             return 0;
     }
@@ -1987,7 +1988,7 @@ int CGObjSiegeObject::CheckAttackableInSiege(int nArg1, int nArg2, int nArg3)
 int CGObjPC::vf404(DWORD dwArg1)
 {
     CGObjChar* pTarget = (CGObjChar*)dwArg1;
-    if (GObjChar_IsSelfOrOwnCOS(this, pTarget))
+    if (IsSelfOrOwnCOS(pTarget))
         return 0;
     if (pTarget->IsMonster() || ((CGObjPC*)pTarget)->m_map2030.size() ||
         pTarget->m_pLifeState[0x0C] == 2)
@@ -2009,7 +2010,7 @@ int CGObjPC::vf404(DWORD dwArg1)
 int CGObjPC::vf405(DWORD dwArg1)
 {
     CGObjChar* pTarget = (CGObjChar*)dwArg1;
-    if (GObjChar_IsSelfOrOwnCOS(this, pTarget))
+    if (IsSelfOrOwnCOS(pTarget))
         return 0;
     if (!GetSingleton_CFlagWorldManager()->GetState())
         return 0;
@@ -2027,7 +2028,7 @@ int CGObjPC::vf406(DWORD dwArg1, DWORD dwArg2, DWORD dwArg3)
         return Refuse(pwError, 0x3006);
     if (!GetSingleton_CFlagWorldManager()->GetState())
         return 0;
-    if (GObjChar_IsSafeBodyMode(this, pTarget))
+    if (IsSafeBodyMode(pTarget))
         return Refuse(pwError, 0x3020);
     if (pTarget->IsMonster())
         return 1;
@@ -2063,7 +2064,7 @@ int CGObjPC::vf413(DWORD dwArg1, DWORD dwArg2)
 int CGObjPC::vf410(DWORD dwArg1)
 {
     CGObjChar* pTarget = (CGObjChar*)dwArg1;
-    if (!pTarget || GObjChar_IsSelfOrOwnCOS(this, pTarget))
+    if (!pTarget || IsSelfOrOwnCOS(pTarget))
         return 0;
     CBattleArenaManager* pMgr = GetSingleton_CBattleArenaManager();
     GOBJ_POSITION pos;
@@ -2109,7 +2110,7 @@ BOOL CGObjPC::CanEnterJobMode(BYTE byJob, WORD* pwError)
         *pwError = 0x189F;
         return nLength;
     }
-    if (Region_AllowsPK(m_pRegion))
+    if (((CRegion*)m_pRegion)->AllowsPK())
         return Refuse(pwError, 0x18A2);
     if (GetPartyID() || m_dwPartyMatchingID)
         return Refuse(pwError, 0x18A0);
@@ -2152,7 +2153,7 @@ int CGObjPC::vf415()
         --it->second.dw04;
         if (m_pParty)
         {
-            CGObjChar* pAttacker = Game_FindObjectByID(it->first);
+            CGObjChar* pAttacker = CGame::FindObjectByID(it->first);
             if (pAttacker)
             {
                 DWORD dwPartyID = static_cast<CGObjPC*>(pAttacker)->GetPartyID();
@@ -2223,7 +2224,7 @@ int CGObjPC::vf415()
             WORD wKind = 0x300A;
             pMsg->WriteBytes(&wKind, 2);
             pMsg->WriteBytes(&dwJID, 4);
-            MainProcess_SendToShardManager(pMsg);
+            CMainProcess::SendToShardManager(pMsg);
             Disconnect(4);
         }
     }
@@ -2280,10 +2281,10 @@ int CGObjPC::vf415()
             for (std::list<BYTE*>::iterator itMember = lstMember.begin();
                  itMember != lstMember.end(); ++itMember)
             {
-                CGObjPC* pMember = Game_FindPCByJID(*(DWORD*)(*itMember + 4));
+                CGObjPC* pMember = CGame::FindPCByJID(*(DWORD*)(*itMember + 4));
                 if (pMember != this && pMember && GetBodyMode() == 1 && m_byHwanLevel &&
                     pMember->m_byHwanLevel && pMember->GetBodyMode() == 1 &&
-                    GObj_IsInRange(pMember, this, 200.0f))
+                    pMember->IsInRange(this, 200.0f))
                     bNear = 1;
             }
             if (m_pLifeState[5] != bNear)
@@ -2314,7 +2315,7 @@ int CGObjPC::vf416()
         m_dw1CD4--;
         if ((int)m_dw1CD4 <= 0)
         {
-            GObjChar_ReturnToTown(this, 0);                             // sub_4DF290
+            ReturnToTown(0);                             // sub_4DF290
             GetSingleton_CLogBuilder()->LogChar(NULL, this, 21, 2, 0);
         }
     }

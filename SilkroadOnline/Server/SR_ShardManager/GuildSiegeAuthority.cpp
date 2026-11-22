@@ -11,6 +11,7 @@
 #include "SR_ShardManager/AQServerEvent.h"
 #include "SR_ShardManager/ShardExtern.h"
 #include "SR_ShardManager/ShardLogJobs.h"
+#include "SR_GameServer/Guild.h"
 
 enum
 {
@@ -29,46 +30,46 @@ enum
     GUILD_MEMBER_GROUP_SIEGE_AUTHORITY = 10,
 };
 
-BYTE GuildMember_GetSiegeAuthority(const CGuildMember* pMember)
+BYTE CGuildMember::GetSiegeAuthority() const
 {
-    if (!pMember->m_pRecord)
+    if (!m_pRecord)
         return 0xFF;
-    return pMember->m_pRecord->SiegeAuthority;
+    return m_pRecord->SiegeAuthority;
 }
 
-void GuildMember_SetSiegeAuthority(CGuildMember* pMember, BYTE byAuthority)
+void CGuildMember::SetSiegeAuthority(BYTE byAuthority)
 {
-    CInstanceGuildMember* pRecord = pMember->m_pRecord;
+    CInstanceGuildMember* pRecord = m_pRecord;
     if (pRecord)
         pRecord->SetColumn(&InstanceGuildMemberData::SiegeAuthority, byAuthority);
 }
 
-BYTE GuildCommon_GetMemberSiegeAuthority(CGuildCommon* pGuild, DWORD dwCharID)
+BYTE CGuildCommon::GetMemberSiegeAuthority(DWORD dwCharID)
 {
-    CGuildMember* pMember = pGuild->FindMember(dwCharID);
+    CGuildMember* pMember = FindMember(dwCharID);
     if (!pMember)
         BSAssertFail();
-    return GuildMember_GetSiegeAuthority(pMember);
+    return pMember->GetSiegeAuthority();
 }
 
-DWORD GuildCommon_CountMembersWithSiegeAuthority(CGuildCommon* pGuild, BYTE byAuthority)
+DWORD CGuildCommon::CountMembersWithSiegeAuthority(BYTE byAuthority)
 {
     DWORD dwCount = 0;
-    for (GuildMemberMap::iterator it = pGuild->m_mapMember.begin();
-         it != pGuild->m_mapMember.end(); ++it)
+    for (GuildMemberMap::iterator it = m_mapMember.begin();
+         it != m_mapMember.end(); ++it)
     {
-        if (GuildMember_GetSiegeAuthority(it->second) == byAuthority)
+        if (it->second->GetSiegeAuthority() == byAuthority)
             ++dwCount;
     }
     return dwCount;
 }
 
-void Guild_ResetSiegeAuthority(CGuild* pGuild)
+void CGuild::ResetSiegeAuthority()
 {
     char szQuery[0xC00];
-    if (!pGuild->m_pRecord ||
+    if (!m_pRecord ||
         StringCchPrintfA(szQuery, 0xC00, "{?=CALL _Guild_ResetSiegeAuthority (%d)}",
-                         pGuild->GetID()) != S_OK)
+                         GetID()) != S_OK)
     {
         BSAssertFail();
         return;
@@ -79,31 +80,31 @@ void Guild_ResetSiegeAuthority(CGuild* pGuild)
     CDatabase::ExecDirectWithReturnValue(g_pShardDB->GetSession(), 7, szQuery, 3, &nReturn);
     if (nReturn == -1)
     {
-        std::string strName(pGuild->m_pRecord->Name);
+        std::string strName(m_pRecord->Name);
         LogPrintf(0x2000000, "GUILD[%s] SIEGE AUTHORITY RESET FAILED!", strName.c_str());
         return;
     }
 
     // The procedure cleared the authorities in the table already: the records follow without
     // being marked for the next update.
-    for (GuildMemberMap::iterator it = pGuild->m_mapMember.begin();
-         it != pGuild->m_mapMember.end(); ++it)
+    for (GuildMemberMap::iterator it = m_mapMember.begin();
+         it != m_mapMember.end(); ++it)
     {
         CGuildMember* pMember = it->second;
-        if (GuildMember_GetSiegeAuthority(pMember) > 2)
+        if (pMember->GetSiegeAuthority() > 2)
         {
-            GuildMember_SetSiegeAuthority(pMember, GUILD_SIEGE_AUTH_NONE);
+            pMember->SetSiegeAuthority(GUILD_SIEGE_AUTH_NONE);
             pMember->m_pRecord->m_qwDirty &= ~(unsigned __int64)0x400;
         }
     }
 }
 
-WORD Guild_SetMemberSiegeAuthority(CGuild* pGuild, DWORD dwCharID, BYTE byAuthority)
+WORD CGuild::SetMemberSiegeAuthority(DWORD dwCharID, BYTE byAuthority)
 {
-    if (!pGuild->m_pRecord)
+    if (!m_pRecord)
         return GUILD_ERR_FAILED_WORLD1;
 
-    BYTE byCurrent = GuildCommon_GetMemberSiegeAuthority(pGuild, dwCharID);
+    BYTE byCurrent = GetMemberSiegeAuthority(dwCharID);
     // BUG(SM-114): the byte is compared with -1 after zero extension, so a missing member is
     // never reported here (the lookup below answers it).
     if ((int)byCurrent == -1)
@@ -127,12 +128,12 @@ WORD Guild_SetMemberSiegeAuthority(CGuild* pGuild, DWORD dwCharID, BYTE byAuthor
             dwLimit = 4;
         else if (byAuthority == GUILD_SIEGE_AUTH_SOLDIER)
             dwLimit = 10;
-        if (GuildCommon_CountMembersWithSiegeAuthority(pGuild, byAuthority) >= dwLimit)
+        if (CountMembersWithSiegeAuthority(byAuthority) >= dwLimit)
             return GUILD_ERR_SIEGE_AUTH_FULL;
     }
 
-    GuildMemberMap::iterator it = pGuild->m_mapMember.lower_bound(dwCharID);
-    if (it == pGuild->m_mapMember.end() || dwCharID < it->first)
+    GuildMemberMap::iterator it = m_mapMember.lower_bound(dwCharID);
+    if (it == m_mapMember.end() || dwCharID < it->first)
         return GUILD_ERR_MEMBER_NOT_FOUND_WORLD1;
     if (!g_pShardDB)
         BSAssertFail();
@@ -140,7 +141,7 @@ WORD Guild_SetMemberSiegeAuthority(CGuild* pGuild, DWORD dwCharID, BYTE byAuthor
         return GUILD_ERR_FAILED_WORLD1;
 
     CGuildMember* pMember = it->second;
-    GuildMember_SetSiegeAuthority(pMember, byAuthority);
+    pMember->SetSiegeAuthority(byAuthority);
     std::string strQuery;
     if (!pMember->m_pRecord->BuildUpdate(strQuery, GUILD_MEMBER_GROUP_SIEGE_AUTHORITY))
         return GUILD_ERR_FAILED_WORLD1;
@@ -154,7 +155,7 @@ WORD Guild_SetMemberSiegeAuthority(CGuild* pGuild, DWORD dwCharID, BYTE byAuthor
     return GUILD_OK_WORLD1;
 }
 
-void GuildManager_SendSiegeAuthorityResult(DWORD dwGuildID, DWORD dwCharID, BYTE byAuthority)
+void CGuildManager::SendSiegeAuthorityResult(DWORD dwGuildID, DWORD dwCharID, BYTE byAuthority)
 {
     CMsg* pMsg = g_pNetEngine->AllocMsg(FALSE);
     pMsg->SetOpcode(GUILD_MSG_NOTIFY_WORLD1);
@@ -168,7 +169,7 @@ void GuildManager_SendSiegeAuthorityResult(DWORD dwGuildID, DWORD dwCharID, BYTE
     CMainProcess::BroadcastToGameServers(pMsg, NULL);
 }
 
-void GuildManager_SendSiegeAuthorityReset(DWORD dwGuildID)
+void CGuildManager::SendSiegeAuthorityReset(DWORD dwGuildID)
 {
     CMsg* pMsg = g_pNetEngine->AllocMsg(FALSE);
     pMsg->SetOpcode(GUILD_MSG_NOTIFY_WORLD1);
@@ -180,7 +181,7 @@ void GuildManager_SendSiegeAuthorityReset(DWORD dwGuildID)
     CMainProcess::BroadcastToGameServers(pMsg, NULL);
 }
 
-void GuildManager_ResetSiegeAuthority(DWORD dwGuildID)
+void CGuildManager::ResetSiegeAuthority(DWORD dwGuildID)
 {
     CGuildManager* pMgr = GetSingleton_CGuildManager();
     if (!dwGuildID)
@@ -191,8 +192,8 @@ void GuildManager_ResetSiegeAuthority(DWORD dwGuildID)
         BSAssertFail();
         return;
     }
-    Guild_ResetSiegeAuthority(pGuild);
-    GuildManager_SendSiegeAuthorityReset(dwGuildID);
+    pGuild->ResetSiegeAuthority();
+    CGuildManager::SendSiegeAuthorityReset(dwGuildID);
 }
 
 void CGuildManager::OnSetSiegeAuthority(CMsg* pMsg)
@@ -215,7 +216,7 @@ void CGuildManager::OnSetSiegeAuthority(CMsg* pMsg)
     }
     else
     {
-        wResult = Guild_SetMemberSiegeAuthority(pGuild, dwCharID, byAuthority);
+        wResult = pGuild->SetMemberSiegeAuthority(dwCharID, byAuthority);
         if (wResult == GUILD_OK_WORLD1)
         {
             CMsg* pAck = AllocAck(dwRequestID);
@@ -223,7 +224,7 @@ void CGuildManager::OnSetSiegeAuthority(CMsg* pMsg)
             pAck->WriteBytes(&byOk, 1);
             g_pNetEngine->SendMsg(dwSessionID, pAck);
             g_pNetEngine->ReleaseMsg(pAck);
-            GuildManager_SendSiegeAuthorityResult(dwGuildID, dwCharID, byAuthority);
+            SendSiegeAuthorityResult(dwGuildID, dwCharID, byAuthority);
             return;
         }
     }

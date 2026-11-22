@@ -51,22 +51,11 @@
 namespace
 {
 
-inline CInstanceItem* GItemExpendable_Record(CGItem* pItem)
-{
-    return static_cast<CInstanceItem*>(pItem->m_pRecord);
-}
-
-// The stack count column (Data, +0x38) through the plain record setter.
-inline void GItemExpendable_StoreCount(CGItem* pItem, int nCount)
-{
-    GItemExpendable_Record(pItem)->SetColumn(&InstanceItemData::Data, nCount);
-}
-
 }  // namespace
 
-int GItem_SetCount(CGItem* pItem, int nCount)
+int CGItem::SetCount(int nCount)
 {
-    GItemExpendable_StoreCount(pItem, nCount);
+    this->GetRecord()->SetColumn(&InstanceItemData::Data, nCount);
     return nCount;
 }
 

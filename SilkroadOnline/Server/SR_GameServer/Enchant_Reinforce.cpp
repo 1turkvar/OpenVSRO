@@ -71,7 +71,7 @@ const unsigned int SHARD_TABLE_BINDING_OPTION = 51;
 inline WORD GetTypeID(CGItem* pItem)
 {
     WORD wTypeID;
-    return *GObj_GetTID((CGObj*)pItem, &wTypeID);
+    return *((CGObj*)pItem)->GetTID(&wTypeID);
 }
 
 inline const RefObjItem* GetRefItem(CGItem* pItem)
@@ -86,7 +86,7 @@ inline int GetRefParam(const RefObjItem* pRef, int nIndex)
 
 inline RefMagicOptTables& GameRef_GetMagicOpt()
 {
-    return reinterpret_cast<CReferenceData*>GetSingleton_CGameReferenceData()->m_MagicOpt;
+    return reinterpret_cast<CReferenceData*>(GetSingleton_CGameReferenceData())->m_MagicOpt;
 }
 
 // The target record back to the database (sub_9742D0 + AQ_BrutalQuery).
@@ -243,9 +243,9 @@ WORD CEnchant_Reinforce::Execute(DWORD* pdwFlags)
     else
     {
         PC_MAKESTUFF_ENTRY* pEntry = GetEntry(0);
-        WORD wBefore = GItem_GetOptLevel((CGItem*)pEntry->dw4, TRUE, 0);
+        WORD wBefore = ((CGItem*)pEntry->dw4)->GetOptLevel(TRUE, 0);
         BlessItem(pdwFlags);
-        DWORD dwLog = wBefore | ((DWORD)GItem_GetOptLevel((CGItem*)pEntry->dw4, TRUE, 0) << 16);
+        DWORD dwLog = wBefore | ((DWORD)((CGItem*)pEntry->dw4)->GetOptLevel(TRUE, 0) << 16);
         GetSingleton_CLogBuilder()->LogItem(m_pPC, NULL, LOG_ITEM_REINFORCE_SUCCESS,
                                             (BYTE)pEntry->dwSlot, 0xFF, dwLog, 0, NULL, NULL, 0);
     }
@@ -271,7 +271,7 @@ WORD CEnchant_Reinforce::CheckItems()
     if (InstanceItem_IsTypeID(GetTypeID(pElixir), 2, 3, 1))
     {
         // The elixir inside the storage item.
-        CGItem* pInner = GItem_GetLinkedStorage(pElixir)->GetItem(0);
+        CGItem* pInner = pElixir->GetLinkedStorage()->GetItem(0);
         if (!pInner)
         {
             BSAssertFail();
@@ -304,7 +304,7 @@ WORD CEnchant_Reinforce::Slot05()
     CGItem* pTarget = (CGItem*)pEntry->dw4;
     if (!pTarget)
         return ENCHANT_ERR_NO_TARGET;
-    int nDegree = GItem_GetDegree(pTarget);
+    int nDegree = pTarget->GetDegree();
     CGItem* pProb = (CGItem*)GetEntry(3)->dw4;
     if (pProb && nDegree != GetRefParam(GetRefItem(pProb), 0))
         return REINFORCE_ERR_DEGREE;
@@ -314,7 +314,7 @@ WORD CEnchant_Reinforce::Slot05()
     WORD wHigh;
     DWORD dwValue;
     mfunc_desc* pDesc;
-    if (GItem_FindMagParam((CGItem*)pEntry->dw4, MAGPARAM_ATHA, &wHigh, &dwValue, &pDesc, &wID) ==
+    if (((CGItem*)pEntry->dw4)->FindMagParam(MAGPARAM_ATHA, &wHigh, &dwValue, &pDesc, &wID) ==
         -1)
     {
         return REINFORCE_ERR_NO_ATHA;
@@ -330,13 +330,13 @@ BOOL CEnchant_Reinforce::ConsumeMagParam(DWORD dwCode, DWORD* pdwOut)
     mfunc_desc* pDesc = NULL;
     WORD wHigh;
     PC_MAKESTUFF_ENTRY* pEntry = GetEntry(0);
-    int nIndex = GItem_FindMagParam((CGItem*)pEntry->dw4, dwCode, &wHigh, &dwValue, &pDesc, &wID);
+    int nIndex = ((CGItem*)pEntry->dw4)->FindMagParam(dwCode, &wHigh, &dwValue, &pDesc, &wID);
     if (nIndex == -1)
         return FALSE;
     if (dwValue <= 1)
-        GItem_RemoveMagParam(nIndex, (CGItem*)pEntry->dw4);
+        ((CGItem*)pEntry->dw4)->RemoveMagParam(nIndex);
     else
-        GItem_SetMagParam(nIndex, (CGItem*)pEntry->dw4, wID, dwValue - 1);
+        ((CGItem*)pEntry->dw4)->SetMagParam(nIndex, wID, dwValue - 1);
     // +14 of the descriptor (the maximum of a range).
     *pdwOut = *(const DWORD*)((const BYTE*)pDesc + 0x14);
     return TRUE;
@@ -351,7 +351,7 @@ int CEnchant_Reinforce::GetItemRatio(CGItem* pItem, int nOptLevel)
     }
     if (InstanceItem_IsTypeID(GetTypeID(pItem), 2, 3, 1))
     {
-        CGItem* pInner = GItem_GetLinkedStorage(pItem)->GetItem(0);
+        CGItem* pInner = pItem->GetLinkedStorage()->GetItem(0);
         if (!pInner)
         {
             BSAssertFail();
@@ -527,14 +527,14 @@ void CEnchant_Reinforce::DecreaseMaxDurability()
     }
     std::string strName;
     strName.assign("MATTR_DEC_MAXDUR", 16);
-    RefMagicOptLevel* pLevel = GItem_FindMagicOptLevel3(strName);
+    RefMagicOptLevel* pLevel = CGItem::FindMagicOptLevel3(strName);
     const RefObjCommon* pRef = GItem_GetRecord((CGItem*)pEntry->dw4)->m_pRefObj;
     WORD wID = 0;
     DWORD dwValue = 0;
     if (GameRef_GetMagicOpt().IsApplicableByName(strName, pRef))
     {
         WORD wHigh;
-        int nIndex = GItem_FindMagParam((CGItem*)pEntry->dw4, MAGPARAM_DURA, &wHigh, &dwValue, NULL,
+        int nIndex = ((CGItem*)pEntry->dw4)->FindMagParam(MAGPARAM_DURA, &wHigh, &dwValue, NULL,
                                         &wID);
         if (nIndex == -1)
             wID = pLevel->ID;
@@ -544,9 +544,9 @@ void CEnchant_Reinforce::DecreaseMaxDurability()
         else if (dwNew >= 99)
             dwNew = 99;
         if (nIndex == -1)
-            GItem_AddMagParam((CGItem*)pEntry->dw4, wID, dwNew);
+            ((CGItem*)pEntry->dw4)->AddMagParam(wID, dwNew);
         else
-            GItem_SetMagParam(nIndex, (CGItem*)pEntry->dw4, wID, dwNew);
+            ((CGItem*)pEntry->dw4)->SetMagParam(nIndex, wID, dwNew);
     }
 }
 
@@ -639,11 +639,11 @@ WORD CEnchant_UpperReinforce::Execute(DWORD* pdwFlags)
     if (wResult != 1)
         return wResult;
     PC_MAKESTUFF_ENTRY* pEntry = GetEntry(0);
-    WORD wBefore = GItem_GetOptLevel((CGItem*)pEntry->dw4, TRUE, 0);
+    WORD wBefore = ((CGItem*)pEntry->dw4)->GetOptLevel(TRUE, 0);
     wResult = BlessItem(pdwFlags);
     if (wResult != 1)
         return wResult;
-    DWORD dwLog = wBefore | ((DWORD)GItem_GetOptLevel((CGItem*)pEntry->dw4, TRUE, 0) << 16);
+    DWORD dwLog = wBefore | ((DWORD)((CGItem*)pEntry->dw4)->GetOptLevel(TRUE, 0) << 16);
     PostBindOption(pdwFlags);
     // The plus values go in the "item" argument.
     GetSingleton_CLogBuilder()->LogItem(m_pPC, NULL, LOG_ITEM_UPPER_REINFORCE,
@@ -709,7 +709,7 @@ WORD CEnchant_UpperReinforce::BlessItem(DWORD* pdwFlags)
     m_pOption->SetColumn(&InstanceBindingOptionWithItemData::nOptValue, GetRefParam(pRef, 7));
     // CInstanceItem::AddBindingOption (sub_845FA0) always returns 1: the release below is
     // never reached.
-    GItem_AddBindingOption(pTarget, 2, m_pOption);
+    pTarget->AddBindingOption(2, m_pOption);
     const BOOL bAdded = TRUE;
     if (!bAdded)
     {
@@ -725,7 +725,7 @@ void CEnchant_UpperReinforce::PostBindOption(DWORD* pdwFlags)
     if (*pdwFlags & 0x10)
         return;
     if (*pdwFlags)
-        static_cast<CGItemEquip*>GetTarget()->UpdateStats(0);
+        static_cast<CGItemEquip*>(GetTarget())->UpdateStats(0);
     AQ_BindOptionWithItem* pJob = AQ_BindOptionWithItem::Alloc();
     if (!pJob->Init(m_pPC, BIND_OPTION_KIND_0, m_pOption))
     {

@@ -33,6 +33,10 @@
 #include "SR_GameServer/Transaction.h"
 #include "SR_GameServer/MapFind.h"
 #include "SR_GameServer/GObjRelationMgr.h"
+#include "SR_GameServer/Region.h"
+#include "SR_GameServer/Game.h"
+#include "SR_GameServer/Guild.h"
+#include "SR_GameServer/GameAI.h"
 
 namespace
 {
@@ -84,7 +88,7 @@ inline GOBJ_PLACE& GObj_PlaceOf(void* pObj)
     return *(GOBJ_PLACE*)((BYTE*)pObj + 0x7C);
 }
 
-// The distance on X / Z of a Region_GetOffsetChecked offset (Y counts as 0).
+// The distance on X / Z of a CRegion::GetOffsetChecked offset (Y counts as 0).
 inline float Offset_LengthXZ(const Vector3* pOffset)
 {
     float fZero = 0.0f * 0.0f;
@@ -296,8 +300,8 @@ void CGObjPC_COSManager::SpawnLoaded()
         DWORD dwItemID = pData->m_dwSummonerGameID;
         BYTE bySlot = 0xFF;
         CGObjChar* pItem;
-        if (!dwItemID || (pItem = Game_FindObjectByID(dwItemID)) == NULL ||
-            (bySlot = GStorage_FindItemSlotFrom(&m_pOwner->m_Inventory, (CGItem*)pItem, 13)) ==
+        if (!dwItemID || (pItem = CGame::FindObjectByID(dwItemID)) == NULL ||
+            (bySlot = m_pOwner->m_Inventory.FindItemSlotFrom((CGItem*)pItem, 13)) ==
                 0xFF)
         {
             BSAssertFail();
@@ -348,10 +352,10 @@ void CGObjPC_COSManager::AddCOS(COSData* pData)
 
 BOOL CGObjPC_COSManager::ReleaseCOS(COSData* pData, BOOL bKeepCOS, BYTE byKind, DWORD dwUnused)
 {
-    CGObjChar* pItem = Game_FindObjectByID(pData->m_dwItemID);
+    CGObjChar* pItem = CGame::FindObjectByID(pData->m_dwItemID);
     if (pItem)
     {
-        BYTE bySlot = GStorage_FindItemSlotFrom(&m_pOwner->m_Inventory, (CGItem*)pItem, 13);
+        BYTE bySlot = m_pOwner->m_Inventory.FindItemSlotFrom((CGItem*)pItem, 13);
         if (bySlot != 0xFF)
         {
             BYTE byState;
@@ -427,10 +431,10 @@ BOOL CGObjPC_COSManager::PostLoadJob(DWORD dwTarget, DWORD dwSubject)
 
 BOOL CGObjPC_COSManager::StoreCOS(COSData* pData)
 {
-    CGObjChar* pItem = Game_FindObjectByID(pData->m_dwItemID);
+    CGObjChar* pItem = CGame::FindObjectByID(pData->m_dwItemID);
     if (pItem)
     {
-        BYTE bySlot = GStorage_FindItemSlotFrom(&m_pOwner->m_Inventory, (CGItem*)pItem, 13);
+        BYTE bySlot = m_pOwner->m_Inventory.FindItemSlotFrom((CGItem*)pItem, 13);
         if (bySlot != 0xFF)
                                   0)
     }
@@ -594,7 +598,7 @@ WORD CGObjPC_COSManager::OnCOSJob(AQ_COSManipulator* pJob)
     }
     case COS_OP_DELETE:
     {
-        CGObjChar* pItem = Game_FindObjectByID((DWORD)pJob->m_dwSubject);
+        CGObjChar* pItem = CGame::FindObjectByID((DWORD)pJob->m_dwSubject);
         if (pItem && GObj_Cast(pItem)->IsItem() == 1)
         {
             ((CGItem*)pItem)->ReleaseCharData();
@@ -638,7 +642,7 @@ BOOL CGObjPC_COSManager::SpawnNewCOS(CDBRecord* pRecord, DWORD dwItemID)
     BYTE bySlot = 0xFF;
     if (dwItemID)
     {
-        CGObjChar* pObj = Game_FindObjectByID(dwItemID);
+        CGObjChar* pObj = CGame::FindObjectByID(dwItemID);
         if (!pObj)
         {
             BSAssertFail();
@@ -651,7 +655,7 @@ BOOL CGObjPC_COSManager::SpawnNewCOS(CDBRecord* pRecord, DWORD dwItemID)
             return FALSE;
         }
         ((CGItemCOSSummoner*)pObj)->SetEngagedCOS(static_cast<CInstanceCOS*>(pRecord));
-        bySlot = GStorage_FindItemSlotFrom(&m_pOwner->m_Inventory, (CGItem*)pObj, 13);
+        bySlot = m_pOwner->m_Inventory.FindItemSlotFrom((CGItem*)pObj, 13);
         if (bySlot != 0xFF)
                                   0)
     }
@@ -685,7 +689,7 @@ BOOL CGObjPC_COSManager::SpawnLoadedPet(CharData* pData, DWORD dwItemID)
 {
     if (!dwItemID)
         return FALSE;
-    CGObjChar* pObj = Game_FindObjectByID(dwItemID);
+    CGObjChar* pObj = CGame::FindObjectByID(dwItemID);
     if (!pObj)
     {
         BSAssertFail();
@@ -708,7 +712,7 @@ BOOL CGObjPC_COSManager::SpawnLoadedPet(CharData* pData, DWORD dwItemID)
     const RefObjCommon* pRef = static_cast<CInstanceObj*>(pItemData->m_pRecord)->m_pRefObj;
     if (!pRef)
         BSAssertFail();
-    BYTE bySlot = GStorage_FindItemSlotFrom(&m_pOwner->m_Inventory, (CGItem*)pItem, 13);
+    BYTE bySlot = m_pOwner->m_Inventory.FindItemSlotFrom((CGItem*)pItem, 13);
     if (!pRef)
         return FALSE;
     CGObjCOS* pCOS = SpawnCOS(pRef, pItemData, bySlot);
@@ -772,12 +776,12 @@ void CGObjPC_COSManager::OnRenamed(DWORD dwGameID, const std::string* pstrName)
     pMsg->WriteBytes(&dwID, 4);
     pMsg->WriteBytes(&byKind, 1);
     *pMsg << pstrName->c_str();
-    GObj_SendToRegion((CGObjChar*)pData->m_pCOS, pMsg);
+    CGObj::SendToRegion((CGObjChar*)pData->m_pCOS, pMsg);
 }
 
 void COSItem_SendState(DWORD dwItemID)
 {
-    CGObjChar* pObj = Game_FindObjectByID(dwItemID);
+    CGObjChar* pObj = CGame::FindObjectByID(dwItemID);
     if (pObj && GObj_Cast(pObj)->IsContainerItem())
     {
         ((CGItemCOSSummoner*)pObj)->SendStateToOwner();
@@ -812,7 +816,7 @@ void CGObjPC_COSManager::OnHGPChanged(int nOldHGP, DWORD dwGameID)
 
 void COSItem_SendRentTime(DWORD dwItemID, CGObjPC_COSManager* pMgr, DWORD dwCOSID)
 {
-    CGObjChar* pObj = Game_FindObjectByID(dwItemID);
+    CGObjChar* pObj = CGame::FindObjectByID(dwItemID);
     if (!pObj)
     {
         // BUG(GS-751): slot 20 is called through the NULL item (access violation).
@@ -831,7 +835,7 @@ void COSItem_SendRentTime(DWORD dwItemID, CGObjPC_COSManager* pMgr, DWORD dwCOSI
     }
     if (pRecord->ID != (int)dwCOSID)
         BSAssertFail();
-    BYTE bySlot = GStorage_FindItemSlotFrom(&pMgr->m_pOwner->m_Inventory, (CGItem*)pItem, 13);
+    BYTE bySlot = pMgr->m_pOwner->m_Inventory.FindItemSlotFrom((CGItem*)pItem, 13);
     if (bySlot == 0xFF)
     {
         BSAssertFail();
@@ -856,7 +860,7 @@ CGObjCOS* CGObjPC_COSManager::SpawnCOS(const RefObjCommon* pRef, CharData* pData
     if (InstanceRecord_IsCOSTypeID4_3or4(wTypeID) || RefObj_IsGuildMercenary(wTypeID) == 1)
         fDistance = PET_SPAWN_DISTANCE;
 
-    void* pAI = GameAI_FindForRef(pRef, GetSingleton_CGameAI(), 0);
+    void* pAI = GetSingleton_CGameAI()->FindForRef(pRef, 0);
     if (!pAI)
     {
         pAI = RefDataMap238_Find((BYTE*)GetSingleton_CGameReferenceData() + 0x238, 1001);
@@ -1089,7 +1093,7 @@ BOOL CGObjPC_COSManager::Mount(DWORD dwGameID, WORD* pwError)
         return FALSE;
     }
     Vector3 vOffset = { 0.0f, 0.0f, 0.0f };
-    Region_GetOffsetChecked(&vOffset, &place.pos, &ownerPlace.pos, &ownerPlace.wRegionID,
+    CRegion::GetOffsetChecked(&vOffset, &place.pos, &ownerPlace.pos, &ownerPlace.wRegionID,
                             &place.wRegionID);
     if (Vec3_Length(&vOffset) > 30.0)
     {
@@ -1204,7 +1208,7 @@ void CGObjPC_COSManager::RefreshCartInventory()
             pMsg->WriteBytes(&byKind, 1);
             pMsg->WriteBytes(&bySize, 1);
             CMsgStream& stream = PCDataStream_Attach(pMsg);
-            GStorage_WriteRangeToPCData(pInventory, nOldSize, pInventory->m_nSize);
+            pInventory->WriteRangeToPCData(nOldSize, pInventory->m_nSize);
             stream.Detach(pMsg);
             GObj_Cast(m_pOwner)->SendMsgToPeer(pMsg);
         }
@@ -1352,7 +1356,7 @@ WORD CGObjPC_COSManager::CanSummon(const RefObjCommon* pRef)
         for (COSDataMap::iterator it = m_mapCOS.begin(); it != m_mapCOS.end(); ++it)
         {
             WORD wCOSTypeID;
-            if (*GObj_GetTID((CGObj*)it->second->m_pCOS, &wCOSTypeID) == wTypeID)
+            if (*GObj_Cast((CGObj*)it->second->m_pCOS)->GetTID(&wCOSTypeID) == wTypeID)
                 return 0x18A9;
         }
         return 1;
@@ -1360,7 +1364,7 @@ WORD CGObjPC_COSManager::CanSummon(const RefObjCommon* pRef)
     case 5:
     {
         CGuildCommon* pGuild = GObjPC_GetGuild(m_pOwner);
-        if (!pGuild || Guild_GetLevel(pGuild) < 3)
+        if (!pGuild || CGuild::GetLevelChecked(pGuild) < 3)
             return 5;
         if (!pGuild->IsMemberMaster((DWORD)m_pOwner->GetID64()))
             return 0x18BC;
@@ -1368,14 +1372,14 @@ WORD CGObjPC_COSManager::CanSummon(const RefObjCommon* pRef)
         {
             LogPrintf(0x2000001,
                       "Trying to summon 0 mernacery count codename[%s] GuildID[%d] GuildLevel[%d]",
-                      pRef->CodeName128.c_str(), Guild_GetID((CGuild*)pGuild),
-                      Guild_GetLevel(pGuild));
+                      pRef->CodeName128.c_str(), ((CGuildCommon*)(CGuild*)pGuild)->GetID(),
+                      CGuild::GetLevelChecked(pGuild));
             return 5;
         }
         for (COSDataMap::iterator it = m_mapCOS.begin(); it != m_mapCOS.end(); ++it)
         {
             WORD wCOSTypeID;
-            if (RefObj_IsGuildMercenary(*GObj_GetTID((CGObj*)it->second->m_pCOS, &wCOSTypeID))
+            if (RefObj_IsGuildMercenary(*GObj_Cast((CGObj*)it->second->m_pCOS)->GetTID(&wCOSTypeID))
                 == 1)
             {
                 return 0x18C9;
@@ -1418,14 +1422,14 @@ BOOL CGObjPC_COSManager::CanMoveBy(const Vector3* pStep, BYTE* pbyReason)
         {
             GOBJ_PLACE cosPlace = GObj_PlaceOf(it->second->m_pCOS);
             Vector3 vNow;
-            Region_GetOffsetChecked(&vNow, &cosPlace.pos, &ownerPlace.pos, &ownerPlace.wRegionID,
+            CRegion::GetOffsetChecked(&vNow, &cosPlace.pos, &ownerPlace.pos, &ownerPlace.wRegionID,
                                     &cosPlace.wRegionID);
             GOBJ_PLACE newPlace = GObj_PlaceOf(m_pOwner);
             newPlace.x = pStep->x + newPlace.x;
             newPlace.y = pStep->y + newPlace.y;
             newPlace.z = pStep->z + newPlace.z;
             Vector3 vNew;
-            Region_GetOffsetChecked(&vNew, &cosPlace.pos, &newPlace.pos, &newPlace.wRegionID,
+            CRegion::GetOffsetChecked(&vNew, &cosPlace.pos, &newPlace.pos, &newPlace.wRegionID,
                                     &cosPlace.wRegionID);
             float fNow = Offset_LengthXZ(&vNow);
             if (fNow > CART_MOVE_LIMIT && fNow < Offset_LengthXZ(&vNew))
@@ -1441,14 +1445,14 @@ BOOL CGObjPC_COSManager::CanMoveBy(const Vector3* pStep, BYTE* pbyReason)
     {
         GOBJ_PLACE cosPlace = GObj_PlaceOf(it->second);
         Vector3 vNow;
-        Region_GetOffsetChecked(&vNow, &cosPlace.pos, &ownerPlace.pos, &ownerPlace.wRegionID,
+        CRegion::GetOffsetChecked(&vNow, &cosPlace.pos, &ownerPlace.pos, &ownerPlace.wRegionID,
                                 &cosPlace.wRegionID);
         GOBJ_PLACE newPlace = GObj_PlaceOf(m_pOwner);
         newPlace.x = pStep->x + newPlace.x;
         newPlace.y = pStep->y + newPlace.y;
         newPlace.z = pStep->z + newPlace.z;
         Vector3 vNew;
-        Region_GetOffsetChecked(&vNew, &cosPlace.pos, &newPlace.pos, &newPlace.wRegionID,
+        CRegion::GetOffsetChecked(&vNew, &cosPlace.pos, &newPlace.pos, &newPlace.wRegionID,
                                 &cosPlace.wRegionID);
         float fNow = Offset_LengthXZ(&vNow);
         if (MONSTER_MOVE_LIMIT < fNow && fNow < Offset_LengthXZ(&vNew))

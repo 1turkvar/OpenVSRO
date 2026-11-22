@@ -12,6 +12,8 @@
 #include "SR_GameServer/GameWorldExtern.h"
 #include "SR_GameServer/Transaction.h"
 #include "SR_GameServer/TradeMgr.h"
+#include "SR_GameServer/GObjChar.h"
+#include "SR_GameServer/Game.h"
 
 #include <strsafe.h>
 
@@ -23,7 +25,7 @@ static const BYTE TRADE_FIRST_INVENTORY_SLOT = 0x0D;
 // The receiver of the items of side i.
 static CGObjChar* FindReceiver(const TRADE_INFO& trade, int i)
 {
-    return Game_FindObjectByID(trade.aSide[i == 0].dwID);
+    return CGame::FindObjectByID(trade.aSide[i == 0].dwID);
 }
 
 // The traded item in the receiver's inventory (the exchange is done in memory first).
@@ -94,7 +96,7 @@ BOOL AQ_ItemXChanger::Init(const STORAGE_UPDATE* pUpdate, const TRADE_INFO* pTra
             BSAssertFail();
             return FALSE;
         }
-        CGObjChar* pChar = Game_FindObjectByID(side.dwID);
+        CGObjChar* pChar = CGame::FindObjectByID(side.dwID);
         if (!pChar)
         {
             LogPrintf(0x2000000, "can't find trading participant object");
@@ -117,7 +119,7 @@ BOOL AQ_ItemXChanger::Init(const STORAGE_UPDATE* pUpdate, const TRADE_INFO* pTra
     for (int i = 0; i < 2; ++i)
     {
         const TRADE_SIDE& side = m_Trade.aSide[i];
-        Game_FindObjectByID(side.dwID);
+        CGame::FindObjectByID(side.dwID);
         CGObjChar* pReceiver = FindReceiver(m_Trade, i);
         for (TRADE_SIDE::ItemList::const_iterator it = side.listItem.begin();
              it != side.listItem.end(); ++it)
@@ -172,7 +174,7 @@ BOOL AQ_ItemXChanger::Init(const STORAGE_UPDATE* pUpdate, const TRADE_INFO* pTra
     for (int i = 0; i < 2; ++i)
     {
         const TRADE_SIDE& side = m_Trade.aSide[i];
-        CGObjChar* pGiver = Game_FindObjectByID(side.dwID);
+        CGObjChar* pGiver = CGame::FindObjectByID(side.dwID);
         CGObjChar* pReceiver = FindReceiver(m_Trade, i);
         for (TRADE_SIDE::ItemList::const_iterator it = side.listItem.begin();
              it != side.listItem.end(); ++it)
@@ -220,7 +222,7 @@ bool AQ_ItemXChanger::Execute()
     {
         const TRADE_SIDE& side = m_Trade.aSide[i];
         const TRADE_SIDE& other = m_Trade.aSide[i == 0];
-        CGObjChar* pReceiver = Game_FindObjectByID(other.dwID);
+        CGObjChar* pReceiver = CGame::FindObjectByID(other.dwID);
         if (!pReceiver)
         {
             BSAssertFail();
@@ -238,7 +240,7 @@ bool AQ_ItemXChanger::Execute()
                 byOperation = 0x26;
             else
                 byOperation = m_Update.m_byOperation;
-            const CInstanceItem* pRecord = *(CInstanceItem**)((BYTE*)pItem + 0x34);
+            const CInstanceItem* pRecord = (CInstanceItem*)pItem->m_pRecord;
             if (StringCchPrintfA(szSql, XCHANGE_SQL_SIZE,
                                  "{?=CALL _STRG_MOVEITEM_NEW (%d, %d, %d, %d, %d, %d, %d, %d, "
                                  "%d)}",
@@ -305,9 +307,9 @@ void AQ_ItemXChanger::OnPost()
 {
     for (int i = 0; i < 2; ++i)
     {
-        CGObjChar* pChar = Game_FindObjectByID(m_Trade.aSide[i].dwID);
+        CGObjChar* pChar = CGame::FindObjectByID(m_Trade.aSide[i].dwID);
         if (pChar && GObjChar_IsPC(pChar) == 1)
-            GObjChar_SetAsyncQueryPending(pChar, 1);
+            pChar->SetAsyncQueryPending(1);
     }
 }
 
@@ -315,10 +317,10 @@ void AQ_ItemXChanger::OnUnpost()
 {
     for (int i = 0; i < 2; ++i)
     {
-        CGObjChar* pChar = Game_FindObjectByID(m_Trade.aSide[i].dwID);
+        CGObjChar* pChar = CGame::FindObjectByID(m_Trade.aSide[i].dwID);
         if (pChar && GObjChar_IsPC(pChar) &&
-            *(DWORD*)((BYTE*)pChar + 8) == m_Trade.aSide[i].dwID)
-            GObjChar_SetAsyncQueryPending(pChar, 0);
+            pChar->m_dwGameID == m_Trade.aSide[i].dwID)
+            pChar->SetAsyncQueryPending(0);
     }
 }
 
@@ -345,7 +347,7 @@ bool AQ_ItemXChanger::OnComplete()
     case 3:
     case 4:
         {
-            CGObjChar* pChar = Game_FindObjectByID(m_Trade.dwContextID);
+            CGObjChar* pChar = CGame::FindObjectByID(m_Trade.dwContextID);
             if (!pChar)
                 return false;
             GObjPC_OnCharDataLoaded((CGObjPC*)pChar, this, TRUE);
@@ -380,7 +382,7 @@ bool AQ_ItemXChanger::OnFail()
     case 3:
     case 4:
         {
-            CGObjChar* pChar = Game_FindObjectByID(m_Trade.dwContextID);
+            CGObjChar* pChar = CGame::FindObjectByID(m_Trade.dwContextID);
             if (!pChar)
                 return false;
             GObjPC_OnCharDataLoaded((CGObjPC*)pChar, this, FALSE);

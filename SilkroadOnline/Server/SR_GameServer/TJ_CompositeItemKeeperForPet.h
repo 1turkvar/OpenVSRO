@@ -41,14 +41,9 @@ public:
 
 C_ASSERT(sizeof(CTimedJobManagerForPet) == 0x124);
 
-// sub_4D4B80 (pet in eax; sub_467100): GObjCOS_GetHGP, the HGP of the record (WORD +0x68),
+// sub_4D4B80 (pet in eax; sub_467100): CGObjCOS::GetHGP, the HGP of the record (WORD +0x68),
 // declared in LogBuilder.h.
 
-
-// sub_4D4840 (party in eax; sub_4D5510, sub_525DC0): the member list of the party (+0x20, a
-// std::list of member pointers) is turned by one: the first member goes to the end; its DWORD
-// +4 (the JID) is returned, 0 for an empty list.
-DWORD Party_RotateMembers(BYTE* pParty);
 
 // ---------------------------------------------------------------------------------------------
 // Provided by later parts: what GObjCOS_Pet.cpp calls.

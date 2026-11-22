@@ -15,6 +15,8 @@
 #include "ServerCommon/ShardDB.h"
 #include "SR_GameServer/GameServerExtern.h"
 #include "SR_GameServer/MainProcess.h"
+#include "SR_GameServer/QuestManager.h"
+#include "SR_GameServer/DisplayWindow.h"
 
 using namespace ServerFramework;
 
@@ -30,7 +32,7 @@ HANDLE g_hGameServerWatchdogThread;
 
 static const char* const s_pszLoopLog = "EndlessLoopChecker.log";
 
-bool GameServer_IsProcessRunning(std::string strName)
+bool CGameServer::IsProcessRunning(std::string strName)
 {
     // BUG(GS-002): the snapshot handle is never closed.
     HANDLE hSnapshot = CreateToolhelp32Snapshot(TH32CS_SNAPALL, 0);
@@ -46,7 +48,7 @@ bool GameServer_IsProcessRunning(std::string strName)
     return false;
 }
 
-DWORD WINAPI GameServer_EndlessLoopCheckerThread(LPVOID)
+DWORD WINAPI CGameServer::EndlessLoopCheckerThread(LPVOID)
 {
     DWORD adwLoopTick[10] = { 0 };
     DWORD adwCheckTick[10] = { 0 };
@@ -114,7 +116,7 @@ DWORD WINAPI GameServer_EndlessLoopCheckerThread(LPVOID)
                     {
                         Sleep(1000);
                     }
-                    while (GameServer_IsProcessRunning(std::string("userdump.exe", 12)));
+                    while (CGameServer::IsProcessRunning(std::string("userdump.exe", 12)));
                     exit(0);
                 }
                 if (dwTraceCount)
@@ -145,12 +147,12 @@ DWORD WINAPI GameServer_EndlessLoopCheckerThread(LPVOID)
 BOOL GameServer_StartEndlessLoopChecker()
 {
     DWORD dwThreadID = 0;
-    g_hGameServerWatchdogThread = CreateThread(NULL, 0, GameServer_EndlessLoopCheckerThread,
+    g_hGameServerWatchdogThread = CreateThread(NULL, 0, CGameServer::EndlessLoopCheckerThread,
                                                NULL, 0, &dwThreadID);
     return SetThreadPriority(g_hGameServerWatchdogThread, THREAD_PRIORITY_BELOW_NORMAL);
 }
 
-int __cdecl GameServer_LogOnExit()
+int __cdecl CGameServer::LogOnExit()
 {
     FatalLog_AppendLine("OnExit() Called");
     BSAssertFail();
@@ -158,7 +160,7 @@ int __cdecl GameServer_LogOnExit()
 }
 
 // Function (0x4016f0, the SIGABRT handler of RegisterMainProcessTask).
-static void __cdecl GameServer_OnAbort(int)
+void __cdecl CGameServer::OnAbort(int)
 {
     FatalLog_AppendLine("OnAbort() Called");
     BSAssertFail();
@@ -170,8 +172,7 @@ static void __cdecl GameServer_OnAbort(int)
 bool CGameServer::OnWindowCreated()
 {
     CServerChildWindowBase* pView = DisplayWindow_New();
-    DisplayWindow_Create(pView, g_pServerFrameWindow->m_hInstance,
-                         g_pServerFrameWindow->GetHWnd());
+    static_cast<CDisplayWindow*>(pView)->Create(g_pServerFrameWindow->m_hInstance, g_pServerFrameWindow->GetHWnd());
     g_pServerFrameWindow->AddChildView(pView);
     return true;
 }
@@ -196,8 +197,8 @@ static void StoreOverlapTask(int nSlot, DWORD dwTaskID)
 
 bool CGameServer::RegisterMainProcessTask()
 {
-    _onexit(GameServer_LogOnExit);
-    signal(SIGABRT, GameServer_OnAbort);
+    _onexit(CGameServer::LogOnExit);
+    signal(SIGABRT, CGameServer::OnAbort);
     BSInstallSETranslator();
     if (!g_pBSNet)
         BSAssertFail();
@@ -294,10 +295,10 @@ void CGameServer::CustomDump()
     GetSingleton_CGame();
     if (!g_pGObjFactory)
         BSAssertFail();
-    GObjFactory_Dump(g_pGObjFactory);
+    g_pGObjFactory->Dump();
 }
 
 void CGameServer::OnFrameCommand()
 {
-    QuestManager_ResetScripts(GetSingleton_CQuestManager());
+    GetSingleton_CQuestManager()->ResetScripts();
 }

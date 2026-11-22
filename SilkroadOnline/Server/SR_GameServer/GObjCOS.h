@@ -127,15 +127,21 @@ public:
 public:
     CGObjChar*          m_pOwner;           // +1CD8 the owner (a player)
     DWORD               m_dw1CDC;           // +1CDC
+
+public:
+    // Former free functions (R4b, CGObjCOS placeholders): the address of each body,
+    // "rewrite helper" where the original has no function of its own. The static ones
+    // take no CGObjCOS.
+    // sub_4D2DA0 (rarity in edi; sub_4D1A50, sub_60C1F0, sub_60C360): the size factor of a COS
+    // rarity (1: 40, 2: 30); another value is logged and asserted and gives 0.
+    static WORD GetRarityFactor(const WORD* pwRarity);      // 0x4D2DA0
+    // sub_4D4B80 (pet in eax; GObjCOS_Pet.cpp): the HGP of the pet record (+0x34, WORD +0x68).
+    static WORD GetHGP(CGObj* pObj);                        // 0x4D4B80
 };
 
 C_ASSERT(FIELD_OFFSET(CGObjCOS, m_pOwner) == 0x1CD8);
 
 C_ASSERT(sizeof(CGObjCOS) == 0x1CE0);
-
-// sub_4D2DA0 (rarity in edi; sub_4D1A50, sub_60C1F0, sub_60C360): the size factor of a COS
-// rarity (1: 40, 2: 30); another value is logged and asserted and gives 0.
-WORD GObjCOS_GetRarityFactor(const WORD* pwRarity);
 
 // ---------------------------------------------------------------------------------------------
 // Provided by later parts: what GObjCOS.cpp calls.

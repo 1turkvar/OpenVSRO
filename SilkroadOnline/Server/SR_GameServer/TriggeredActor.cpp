@@ -14,7 +14,7 @@
 #include "Common/Framework/MassiveMsg.h"     // g_pBSNet
 #include "ServerFramework/ServerDataExtern.h"   // LogPrintf
 #include "ServerCommon/ByteStream.h"
-#include "SR_GameServer/GameServerExtern.h"    // MainProcess_SendToShardManager, Game_FindPCByJID
+#include "SR_GameServer/GameServerExtern.h"    // CMainProcess::SendToShardManager, CGame::FindPCByJID
 #include "SR_GameServer/GItemEquip.h"          // CGObjPC::IsInFreeBattleTeam
 #include "SR_GameServer/GItemMonsterCapsule.h" // GameReferenceData_FindSkillByCodeName
 #include "SR_GameServer/GObj.h"
@@ -210,7 +210,7 @@ BOOL CFlagWorldManager::Initialize()
 // sub_6454B0
 int CFlagWorldManager::MovePlayerToTeam(DWORD dwJID, DWORD* pdwWorldLayer, BYTE byTeam)
 {
-    CGObjPC* pPC = Game_FindPCByJID(dwJID);
+    CGObjPC* pPC = CGame::FindPCByJID(dwJID);
     if (!pPC)
         return 2;
     Vector3 vPos;
@@ -283,7 +283,7 @@ void CFlagWorldManager::OnParticipationResult(CMsg* pMsg)
             m_listParticipant.erase(it);
         }
     }
-    CGObjPC* pPC = Game_FindPCByJID(dwJID);
+    CGObjPC* pPC = CGame::FindPCByJID(dwJID);
     if (!pPC)
         return;
     CGObj* pObj = GObj_Cast(pPC);
@@ -332,7 +332,7 @@ BOOL CFlagWorldManager::SendShardResult74B0(DWORD dwValue)
     BYTE byKind = 2;
     pMsg->WriteBytes(&byKind, 1);
     pMsg->WriteBytes(&dwValue, 4);
-    MainProcess_SendToShardManager(pMsg);
+    CMainProcess::SendToShardManager(pMsg);
     return TRUE;
 }
 

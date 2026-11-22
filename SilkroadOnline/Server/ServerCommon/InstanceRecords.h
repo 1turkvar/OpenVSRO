@@ -27,6 +27,7 @@
 // The parsed _RefObjCommon row of the reference data (RefDataObj.h). The instance records keep a
 // pointer to it and read a few of its members (InstanceRecords.cpp).
 class RefObjCommon;
+struct Vector3;
 typedef RefObjCommon RefObjCommonRow;
 
 // RefData_HashFindAt108 (0x42e280) on the CReferenceData singleton (0x8a8944, asserted when not
@@ -96,6 +97,11 @@ public:
 public:
     RefObjCommonRow*    m_pRefObj;      // +18
     DWORD               m_dw1C;         // +1C
+
+public:
+    // Former free functions (R4b, CInstanceObj placeholders): the address of each body,
+    // "rewrite helper" where the original has no function of its own.
+    DWORD GetRefObjID();                                    // 0x489470
 };
 
 C_ASSERT(FIELD_OFFSET(CInstanceObj, m_pRefObj) == 0x18);
@@ -269,6 +275,13 @@ public:
     virtual void SetHP(int nHP);                                            // 16
     virtual void SetMP(int nMP);                                            // 17
     virtual const char* GetNickName();                                      // 18
+
+public:
+    // Former free functions (R4b, CInstancePC placeholders): the address of each body,
+    // "rewrite helper" where the original has no function of its own.
+    // sub_4F9850 (position in edi, record in esi; CGObjPC::vf222, vf235, vf299, sub_4DF050,
+    // sub_4E0410): the PosX / PosY / PosZ columns (group 5). The original leaves Z in st0.
+    void SetPosition(const Vector3* pPos);                  // 0x4F9850
 };
 
 C_ASSERT(FIELD_OFFSET(CInstancePC, CharID) == 0x20);
@@ -551,6 +564,12 @@ class CInstanceQuot : public CDBRecordT<CInstanceQuot, CDBRecord, InstanceQuotDa
 
 public:
     virtual void InitData();                                                // 5
+
+public:
+    // Former free functions (R4b, CInstanceQuot placeholders): the address of each body,
+    // "rewrite helper" where the original has no function of its own.
+    // sub_4CC5A0 (record in eax, amount in ecx; sub_4C8D10): the CurStockAmount column (group 2).
+    void SetCurStockAmount(int nAmount);                    // 0x4CC5A0
 };
 
 C_ASSERT(FIELD_OFFSET(CInstanceQuot, ID) == 0x18);
@@ -1007,6 +1026,15 @@ private:
 public:
     BindingOptionMap        m_mapBindingOptions;    // +C8
     CInstanceRentItemInfo*  m_pRentItemInfo;        // +D4
+
+public:
+    // Former free functions (R4b, CInstanceItem placeholders): the address of each body,
+    // "rewrite helper" where the original has no function of its own.
+    // sub_4F8FF0 (destination in esi, source pushed; sub_4E73D0): the reference object, then the
+    // columns of the source through the setters of the destination (ID64, RefItemID and Serial64
+    // without dirty bits; the magic parameters up to the source's count).
+    void CopyColumns(const CInstanceItem* pSrc);            // 0x4F8FF0
+    BYTE GetMagParamNumChecked();                           // rewrite helper
 };
 
 C_ASSERT(FIELD_OFFSET(CInstanceItem, ID64) == 0x20);
@@ -1584,6 +1612,12 @@ public:
     virtual void SetHP(int nHP);                                            // 16
     // 0x41a890 (shared empty function)
     virtual void SetMP(int nMP);                                            // 17
+
+public:
+    // Former free functions (R4b, CInstanceSiegeFortressObject placeholders): the address of each body,
+    // "rewrite helper" where the original has no function of its own.
+    // sub_4CECA0 (record in eax, HP in ecx; sub_6232C0): the HP column of the record (group 2).
+    void SetHPColumn(int nHP);                              // 0x4CECA0
 };
 
 C_ASSERT(FIELD_OFFSET(CInstanceSiegeFortressObject, ID) == 0x20);
@@ -1632,6 +1666,14 @@ public:
     virtual void SetMP(int nMP);                                            // 17
     virtual short GetState();                                               // 18
     virtual void SetState(BYTE byState);                                    // 19
+
+public:
+    // Former free functions (R4b, CInstanceSiegeFortressStruct placeholders): the address of each body,
+    // "rewrite helper" where the original has no function of its own.
+    // sub_4D17F0 (record in eax, state in cx; CGObjSiegeStruct::SetState, sub_6232C0): the State
+    // column of a siege fortress structure record (update group 3). It lies after the siege
+    // structure code, between CGObjSiegeStruct's CBase slot 1 and CGObjCOS.
+    void SetStateColumn(short nState);                      // 0x4D17F0
 };
 
 C_ASSERT(FIELD_OFFSET(CInstanceSiegeFortressStruct, FortressID) == 0x20);

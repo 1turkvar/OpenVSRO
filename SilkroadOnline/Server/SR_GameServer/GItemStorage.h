@@ -11,7 +11,7 @@
 
 // GItemStorage.cpp: the storage item (CGItemStorage, TypeID 3-2-3: an item that holds a storage
 // of its own) and its pool, plus the storage helpers of the item part that lie next to it
-// (GItem_GetLinkedStorage of AQStorageUpdater.h, PCDataItemEntry_Apply of CharData.h).
+// (CGItem::GetLinkedStorage of AQStorageUpdater.h, PCDataItemEntry_Apply of CharData.h).
 
 class CGItem;
 class CGStorage;
@@ -26,7 +26,7 @@ struct PCDATA_ITEM_ENTRY;
 
 // ---------------------------------------------------------------------------------------------
 // CGStorage (GS27, GStorage.h): the constructor sub_4B74E0, the destructor, Clear sub_4B75D0 and
-// GStorage_LoadItems sub_4B7680; sub_4B86F0 GStorage_CountItemsHasSameRefObj (storage in esi,
+// CGStorage::LoadItems sub_4B7680; sub_4B86F0 CGStorage::CountItemsHasSameRefObj (storage in esi,
 // four arguments pushed; GS28, GStorageOP.h).
 
 // ---------------------------------------------------------------------------------------------
@@ -81,8 +81,5 @@ extern CChunkAllocatorST<CGItemStorage> g_GItemStoragePool;
 // sub_4A2D70 (GObjPool_New3_2_3, declared in GObjFactory.h): an object from the pool, Reset,
 // marked in use.
 
-// sub_4A3150 (item in ebx, other in esi; sub_526F20): the other item is an expendable (TypeID
-// 3-3) with the same Params[9] as the item, and the item has no rent type (sub_492690).
-BOOL GItem_IsMatchingExpendable(CGItem* pItem, CGItem* pOther);
 
-// sub_492690 (GItem_GetRentType) and the owner +0x14C (CGItem::m_pOwner): GItem.h.
+// sub_492690 (CGItem::GetRentType) and the owner +0x14C (CGItem::m_pOwner): GItem.h.

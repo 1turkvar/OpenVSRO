@@ -30,7 +30,7 @@
 #include "SR_GameServer/GameExtern.h"
 #include "SR_GameServer/MainProcess.h"
 #include "SR_GameServer/GObjChar.h"
-#include "SR_GameServer/GObjExtern.h"          // GObjChar_Sub5237A0
+#include "SR_GameServer/GObjExtern.h"          // CGObjChar::Sub5237A0
 #include "SR_GameServer/Object/GObjPC_MsgHandler.h"
 #include "SR_GameServer/Transaction.h"
 
@@ -101,7 +101,7 @@ void FreeTrijobRecord(CDBRecord* pRecord, const char* pszText)
 }  // namespace
 
 // sub_60BC00
-Caravan* Caravan_Alloc()
+Caravan* Caravan::Alloc()
 {
     Caravan* pCaravan = g_CaravanPool.Alloc();
     pCaravan->m_bInUse = 1;
@@ -113,7 +113,7 @@ int g_anTradeScaleAmountMax[6];
 DWORD g_dwTradeMonFactor;
 
 // sub_60BC10
-void Caravan_FreePtr(Caravan*& pCaravan)
+void Caravan::FreePtr(Caravan*& pCaravan)
 {
     if (pCaravan)
     {
@@ -130,18 +130,18 @@ void Caravan_FreePtr(Caravan*& pCaravan)
 }
 
 // sub_60BD00
-int Caravan_ResetTime(Caravan* pCaravan)
+int Caravan::ResetTime()
 {
     int nTime = (int)(RandUnit() * 60000.0) + 60000;
-    pCaravan->m_dw0C = 0;
-    pCaravan->m_dw10 = nTime;
+    m_dw0C = 0;
+    m_dw10 = nTime;
     return nTime;
 }
 
 // sub_60BD40
-BOOL Caravan_GetTrader(CGObjCOS** ppCOS, CGObjPC** ppPC, const Caravan* pCaravan)
+BOOL Caravan::GetTrader(CGObjCOS** ppCOS, CGObjPC** ppPC) const
 {
-    CGObj* pObj = GetSingleton_CGame()->FindObject(pCaravan->m_dwKey);
+    CGObj* pObj = GetSingleton_CGame()->FindObject(m_dwKey);
     *ppPC = (CGObjPC*)pObj;
     if (!pObj)
         return FALSE;
@@ -157,15 +157,15 @@ BOOL Caravan_GetTrader(CGObjCOS** ppCOS, CGObjPC** ppPC, const Caravan* pCaravan
 }
 
 // sub_60C5A0
-void Caravan_Add(DWORD dwGameID)
+void Caravan::Add(DWORD dwGameID)
 {
     if (g_mapCaravan.find(dwGameID) != g_mapCaravan.end())
         return;
-    Caravan* pCaravan = Caravan_Alloc();
+    Caravan* pCaravan = Caravan::Alloc();
     pCaravan->m_dwKey = 0;
     pCaravan->m_dw0C = 0;
     pCaravan->m_dw10 = 0;
-    Caravan_ResetTime(pCaravan);
+    pCaravan->ResetTime();
     pCaravan->m_dwKey = dwGameID;
     g_mapCaravan.insert(std::map<DWORD, Caravan*>::value_type(dwGameID, pCaravan));
 }
@@ -231,7 +231,7 @@ int Trade_GetGoodsScale(CGObjCOS* pCOS, CGObjPC* pPC)
         nLevel = 140;
     const RefObjChar* pRef = (const RefObjChar*)pCOS->m_pRecord->m_pRefObj;
     WORD wRarity = pRef->Rarity;
-    WORD wFactor = GObjCOS_GetRarityFactor(&wRarity);
+    WORD wFactor = CGObjCOS::GetRarityFactor(&wRarity);
     if (!wFactor)
         wFactor = pRef->Speed2;
     int nLevelValue = CFormulae::GetLevelValue(GetSingleton_CGameReferenceData(), nLevel);

@@ -44,7 +44,7 @@ public:
     virtual BOOL SwapItem(CGStorage* pStorage, int nSlot1, int nSlot2);           // 7
     // CGStorageOP::vf08 (0x4B9E40): the slot of the update (+03 / +04 by nIndex) is removed;
     // a player's or a pet's update is logged first.
-    virtual void RemoveItemByUpdate(CGStorage* pStorage, STORAGE_UPDATE* pUpdate,
+    virtual void RemoveItemByUpdate(CGStorage* pStorage, STORAGE_UPDATE* pUpdate, 
                                     int nIndex);                                // 8
     // CGStorageOP::vf09 (0x4B9EF0): the item leaves the slot and the game.
     virtual void RemoveItem(CGStorage* pStorage, int nSlot);                      // 9
@@ -53,14 +53,14 @@ public:
     // CGStorageOP::vf11 (0x4B9F80): the empty slots from nFirst on (0xFF past the end).
     virtual BYTE FindTotalEmptySlot(CGStorage* pStorage, int nFirst);             // 11
     // CGStorageOP::vf12 (0x4BA5F0): an item with the reference object of pItem.
-    virtual CGItem* FindSameItem(CGStorage* pStorage, BOOL bInDB, CGItem* pItem, int nFirst,
+    virtual CGItem* FindSameItem(CGStorage* pStorage, BOOL bInDB, CGItem* pItem, int nFirst, 
                                  BYTE* pbySlot);                                // 12
     // CGStorageOP::vf13 (0x4BA130): an item that matches the non-zero TypeID fields.
-    virtual CGItem* FindItemHasSameTID(CGStorage* pStorage, BOOL bInDB, int nFirst, int nEnd,
+    virtual CGItem* FindItemHasSameTID(CGStorage* pStorage, BOOL bInDB, int nFirst, int nEnd, 
                                        WORD wTypeID, BYTE* pbySlot);            // 13
     // CGStorageOP::vf14 (0x4BA380)
-    virtual CGItem* FindItemHasSameRefObj(CGStorage* pStorage, BOOL bInDB, int nFirst,
-                                          int nEnd, RefObjCommon* pRefObj,
+    virtual CGItem* FindItemHasSameRefObj(CGStorage* pStorage, BOOL bInDB, int nFirst, 
+                                          int nEnd, RefObjCommon* pRefObj, 
                                           BYTE* pbySlot);                       // 14
     // CGStorageOP::vf15 (0x4B9FF0): from slot 13 in the inventory, 0 in a pet, a chest or a
     // guild chest; 0 for the other types.
@@ -75,7 +75,7 @@ public:
     // CGStorageOP::vf19 (0x4B9D40): the count of pItem that fits on the stack in the slot.
     virtual int CountCanBeMerged(CGStorage* pStorage, int nSlot, CGItem* pItem);  // 19
     // CGStorageOP::vf20 (0x4BA270): the summed stack counts.
-    virtual int CountItemsHasSameRefObj(CGStorage* pStorage, BOOL bInDB, int nFirst, int nEnd,
+    virtual int CountItemsHasSameRefObj(CGStorage* pStorage, BOOL bInDB, int nFirst, int nEnd, 
                                         RefObjCommon* pRefObj);                 // 20
     // CGStorageOP::vf21 (0x4BA310): adds the equipment slots (0 .. 12) holding an item of the
     // set to *pbyCount.
@@ -88,7 +88,7 @@ public:
     // CGStorageOP::vf24 (0x4BA090)
     virtual CGItem* GetFirstItem(CGStorage* pStorage, int nFirst, int nEnd, BYTE* pbySlot);  // 24
     // CGStorageOP::vf25 (0x4BA100): illegal here.
-    virtual BYTE RandomSelectNonEmptySlotForDeathPenalty(CGStorage* pStorage,
+    virtual BYTE RandomSelectNonEmptySlotForDeathPenalty(CGStorage* pStorage, 
                                                          DWORD dwArg);          // 25
     // CGStorageOP::vf26 (0x4BA590)
     virtual BOOL ItemExists(CGStorage* pStorage, int nFirst);                     // 26
@@ -106,7 +106,7 @@ public:
     virtual void RefreshEquipParamEntryForPC(CGStorage* pStorage, DWORD dwArg);   // 31
     // CGStorageOP::vf32 (0x4BA940): the COS summoner items take their COS data out of the
     // vector; data left over is released and logged.
-    virtual void RefreshEngagedCOSItem(CGStorage* pStorage,
+    virtual void RefreshEngagedCOSItem(CGStorage* pStorage, 
                                        std::vector<CharData>* pvecData);        // 32
     // CGStorageOP::vf33 (0x4BAAB0): illegal here.
     virtual BOOL CheckEquipsetIntegrity(CGStorage* pStorage);                     // 33
@@ -115,11 +115,11 @@ public:
     // CGStorageOP::vf35 (0x4BAB10): item slot 322 of every item.
     virtual void ProtectItemsFromPenaltyDrop(CGStorage* pStorage, int nProtect);  // 35
     // CGStorageOP::vf36 (0x4BAB70): a new item from a new _Items record goes into the slot.
-    virtual BOOL InsertItemWithCreatedItemInDataBase(CGStorage* pStorage, DWORD dwArg,
-                                                     __int64 nID64, __int64 nSerial,
-                                                     int nRefItemID, BYTE bySlot, int nData,
-                                                     BYTE byOptLevel, DWORD dw28, DWORD dw2C,
-                                                     BYTE byMagParamNum,
+    virtual BOOL InsertItemWithCreatedItemInDataBase(CGStorage* pStorage, DWORD dwArg, 
+                                                     __int64 nID64, __int64 nSerial, 
+                                                     int nRefItemID, BYTE bySlot, int nData, 
+                                                     BYTE byOptLevel, DWORD dw28, DWORD dw2C, 
+                                                     BYTE byMagParamNum, 
                                                      const __int64* pMagParams);  // 36
     // CGStorageOP::vf37 .. vf43 (0x4BAEA0 .. 0x4BAFC0): illegal here.
     virtual void CheckRentalItemValidity(CGStorage* pStorage);                    // 37
@@ -127,7 +127,7 @@ public:
     virtual BOOL AttachLinkedStorageToItem(CGStorage* pStorage, DWORD dwArg);     // 39
     virtual BOOL CanPushItem(CGStorage* pStorage, DWORD dwArg);                   // 40
     virtual BYTE GetLatestAvailableSlot(CGStorage* pStorage);                     // 41
-    virtual void ApplySetItemOptLevel2ThisGroup(CGStorage* pStorage, DWORD dwArg1,
+    virtual void ApplySetItemOptLevel2ThisGroup(CGStorage* pStorage, DWORD dwArg1, 
                                                 DWORD dwArg2);                  // 42
     virtual void UpdateRentItemInEquipSlot(CGStorage* pStorage);                  // 43
     // CGStorageOP::vf44 (0x4B9A80): back to the pool.
@@ -139,6 +139,14 @@ public:
     // sub_4BC690 / sub_4BC750 (dynamic initializer and its atexit destructor), sub_4BDB00 /
     // sub_4BDB50 (name), CQue_CGStorageOP::vf00 / sub_4BC850.
     static CChunkAllocatorST<CGStorageOP> s_Pool;
+
+public:
+    // Former free functions (R4b, CGStorageOP placeholders): the address of each body,
+    // "rewrite helper" where the original has no function of its own. The static ones
+    // take no CGStorageOP.
+    // sub_4A6A50 (type in eax; GObjChar.cpp): the operation object of the storage type (-1 .. 6);
+    // NULL (asserted) for an unknown type.
+    static CGStorageOP* GetByType(int nType);               // 0x4A6A50
 };
 
 C_ASSERT(sizeof(CGStorageOP) == 8);
@@ -149,85 +157,6 @@ C_ASSERT(sizeof(CGStorageOP) == 8);
 // an unknown storage type is logged with the owner's name and asserted. The return values of
 // both failures are given per function.
 
-// sub_4B80F0: 0 / 0.
-BOOL GStorage_SwapItem(CGStorage* pStorage, int nSlot1, int nSlot2);
-// sub_4B8170
-void GStorage_RemoveItem(CGStorage* pStorage, int nSlot);
-// sub_4B81E0
-void GStorage_RemoveItemByUpdate(CGStorage* pStorage, STORAGE_UPDATE* pUpdate, int nIndex);
-// sub_4B8260: 0 / 0xFF.
-BYTE GStorage_FindFirstEmptySlot(CGStorage* pStorage, int nFirst);
-// sub_4B82E0: 0 / 0.
-BYTE GStorage_FindTotalEmptySlot(CGStorage* pStorage, int nFirst);
-// sub_4B8350: only items with a database ID; NULL / NULL.
-CGItem* GStorage_FindSameItem(CGStorage* pStorage, CGItem* pItem, int nFirst, BYTE* pbySlot);
-// sub_4B83D0: NULL / NULL.
-CGItem* GStorage_FindItemHasSameTID(CGStorage* pStorage, BOOL bInDB, int nFirst, int nEnd,
-                                    WORD wTypeID, BYTE* pbySlot);
-// sub_4B8460: only items with a database ID; NULL / NULL.
-CGItem* GStorage_FindItemHasSameRefObj(CGStorage* pStorage, int nFirst, int nEnd,
-                                       RefObjCommon* pRefObj, BYTE* pbySlot);
-// sub_4B84F0: 0 / 0xFF.
-BYTE GStorage_FindItemSlotFrom(CGStorage* pStorage, CGItem* pItem, int nFirst);
-// sub_4B8570: 0 / 0xFF.
-BYTE GStorage_FindItemSlot(CGStorage* pStorage, CGItem* pItem);
-// sub_4B85F0: NULL / NULL.
-CGItem* GStorage_FindItemByDBID(CGStorage* pStorage, __int64 nID64);
-// sub_4B8670: 0 / 0.
-int GStorage_CountCanBeMerged(CGStorage* pStorage, int nSlot, CGItem* pItem);
-// sub_4B86F0: 0 / 0.
-int GStorage_CountItemsHasSameRefObj(CGStorage* pStorage, BOOL bInDB, int nFirst, int nEnd,
-                                     RefObjCommon* pRefObj);
-// sub_4B8770: 0 / 0.
-int GStorage_CountItem(CGStorage* pStorage, int nFirst, int nEnd, int nOccupied);
-// sub_4B87F0 (storage in eax): CountItem(nFirst, nEnd, 0); 0 / 0.
-int GStorage_CountEmptySlot(CGStorage* pStorage, int nFirst, int nEnd);
-// sub_4B8870: the first item before nEnd; NULL / NULL.
-CGItem* GStorage_GetFirstItem(CGStorage* pStorage, int nEnd, BYTE* pbySlot);
-// sub_4B88F0: 0 / 0xFF.
-BYTE GStorage_RandomSelectNonEmptySlotForDeathPenalty(CGStorage* pStorage, DWORD dwArg);
-// sub_4B8970: 0 / 0xFF.
-BOOL GStorage_ItemExists(CGStorage* pStorage, int nFirst);
-// sub_4B89F0: 0 / 0.
-BOOL GStorage_CanStoreThisItem(CGStorage* pStorage, CGItem* pItem);
-// sub_4B8A60
-void GStorage_MakeAllItemOfflined(CGStorage* pStorage);
-// sub_4B8AD0 (storage in ecx; CGObjPC / CGObjCOS slot 294): an unknown storage type writes
-// the owner and the items to the fatal log.
-void GStorage_WriteToStream(CGStorage* pStorage, CByteStream* pStream, int nMode);
-// sub_4B8C30 (storage in ecx): the slot range into g_PCDataStream (mode 1).
-void GStorage_WriteRangeToPCData(CGStorage* pStorage, int nFirst, int nEnd);
-// sub_4B8D90
-void GStorage_RefreshEquipParamEntryForPC(CGStorage* pStorage, DWORD dwArg);
-// sub_4B8E00
-void GStorage_RefreshEngagedCOSItem(CGStorage* pStorage, std::vector<CharData>* pvecData);
-// sub_4B8E70: 0 / 0.
-BOOL GStorage_CheckEquipsetIntegrity(CGStorage* pStorage);
-// sub_4B8EE0: 0 / 0.
-BOOL GStorage_CheckAvatarsetIntegrity(CGStorage* pStorage);
-// sub_4B8F50
-void GStorage_ProtectItemsFromPenaltyDrop(CGStorage* pStorage, int nProtect);
-// sub_4B8FC0: no OptLevel and no magic parameters; 0 / 0.
-BOOL GStorage_InsertItemWithCreatedItemInDataBase(CGStorage* pStorage, DWORD dwArg,
-                                                  __int64 nID64, __int64 nSerial,
-                                                  int nRefItemID, BYTE bySlot, int nData);
-// sub_4B9060
-void GStorage_CheckRentalItemValidity(CGStorage* pStorage);
-// sub_4B90D0
-void GStorage_ApplySetItemOptLevel2ThisGroup(CGStorage* pStorage, DWORD dwArg1,
-                                             DWORD dwArg2);
-// sub_4B9150: 0 / 0.
-BOOL GStorage_PushItem(CGStorage* pStorage, DWORD dwArg1, DWORD dwArg2);
-// sub_4B91D0 (operation slot 2): NULL / NULL.
-CGItem* GStorage_PopItemByUpdate(CGStorage* pStorage, int nSlot);
-// sub_4B9240: 0 / 0.
-BOOL GStorage_AttachLinkedStorageToItem(CGStorage* pStorage, DWORD dwArg);
-// sub_4B92B0: 0 / 0.
-BOOL GStorage_CanPushItem(CGStorage* pStorage, DWORD dwArg);
-// sub_4B9320: 0 / 0xFF.
-BYTE GStorage_GetLatestAvailableSlot(CGStorage* pStorage);
-// sub_4B93A0
-void GStorage_UpdateRentItemInEquipSlot(CGStorage* pStorage);
 
 // ---------------------------------------------------------------------------------------------
 // The members of CGStorage (GStorage.h) the operations use.
@@ -247,18 +176,10 @@ inline int GStorage_GetType(CGStorage* pStorage)
 {
     return pStorage->m_nType;
 }
-// +20 the slot count.
-inline int GStorage_GetSlotCount(CGStorage* pStorage)
-{
-    return pStorage->m_nSize;
-}
-// sub_4B8000 (CGStorage::GetItem): GStorage_GetItem, GStorage.h. sub_4B7AE0 (the update is one
-// that the item log records): GStorage_CheckType, GStorage.h.
 
-// sub_4A6A50 (type in eax; GObjChar.cpp): the operation object of the storage type (-1 .. 6);
-// NULL (asserted) for an unknown type.
-CGStorageOP* GStorageOP_GetByType(int nType);
+// sub_4B8000 (CGStorage::GetItem): CGStorage::GetItem, GStorage.h. sub_4B7AE0 (the update is one
+// that the item log records): CGStorage::CheckType, GStorage.h.
 
 // The CGItem slots the operations call (304 vf304, 312 vf312 split, 314 vf314 stack count,
-// 319 / 320 GetSerial / SetSerial, 321 SetOwner, 322 vf322) and GItem_GetMergeCount
+// 319 / 320 GetSerial / SetSerial, 321 SetOwner, 322 vf322) and CGItem::GetMergeCount
 // (sub_490230): GItem.h.

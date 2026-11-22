@@ -178,6 +178,16 @@ public:
     BYTE            m_byInUse;      // +04 taken from the pool
     BYTE            m_byPage;       // +05
     GoodsVector     m_vecGoods;     // +08
+
+public:
+    // Former free functions (R4b, OpenMarketContext placeholders): the address of each body,
+    // "rewrite helper" where the original has no function of its own. The static ones
+    // take no OpenMarketContext.
+    // sub_477640 (pool in ecx): a context of the pool, marked in use.
+    static OpenMarketContext* Alloc();                      // 0x477640
+    // sub_477650 (pool in ecx, the pointer in esi): the context back to the pool (when in use);
+    // the pointer becomes NULL.
+    static void ReleaseContext(OpenMarketContext** ppContext); // 0x477650
 };
 
 C_ASSERT(FIELD_OFFSET(OpenMarketContext, m_byInUse) == 0x04);
@@ -188,13 +198,6 @@ C_ASSERT(sizeof(OpenMarketContext) == 0x18);
 
 // 0xCCEDB0: the pool of the contexts (static initializer sub_47C960, atexit sub_47CA20).
 extern CChunkAllocatorST<OpenMarketContext> g_OpenMarketContextPool;
-
-// sub_477640 (pool in ecx): a context of the pool, marked in use.
-OpenMarketContext* OpenMarketContext_Alloc();
-
-// sub_477650 (pool in ecx, the pointer in esi): the context back to the pool (when in use);
-// the pointer becomes NULL.
-void OpenMarketContext_Release(OpenMarketContext** ppContext);
 
 // ---------------------------------------------------------------------------------------------
 // COpenMarketAgent
@@ -316,14 +319,8 @@ GOBJ_SERVICE_ENTRY* GObjServiceSet_FindByKind(GOBJ_SERVICE_SET* pSet, BYTE byKin
 // ---------------------------------------------------------------------------------------------
 // Provided by GS19 / GS27 (CGame, CGStorage)
 
-// sub_485E50 (object in esi; GObj.cpp): CGame::RemoveObject after asserting g_pGame.
-void Game_RemoveObject(CGObj* pObj);
-
-// sub_4B7F10 / sub_4B7E90 (CGStorage::PopItem / SetItem): GStorage_PopItem / GStorage_PutItem,
+// sub_4B7F10 / sub_4B7E90 (CGStorage::PopItem / SetItem): CGStorage::PopItem / CGStorage::PutItem,
 // GStorage.h.
-
-// Item slots of the goods made from the records of a job.
-void GItem_SetOwner(CGItem* pItem, CGObjPC* pOwner);        // slot 321 (+0x504)
 
 void GItem_Slot326(CGItem* pItem, CDBRecord* pCOS);         // slot 326 (+0x518) the COS record
 

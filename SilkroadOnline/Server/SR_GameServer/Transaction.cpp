@@ -29,6 +29,7 @@
 #include "SR_GameServer/MainProcess.h"
 #include <strsafe.h>
 #include "SR_GameServer/Party.h"
+#include "SR_GameServer/GObjCOS.h"
 
 namespace
 {
@@ -63,7 +64,7 @@ void WriteBYTE(CMsg* pMsg, DWORD dwValue)
 // The player of the JID when it is still a player with that JID.
 CGObjPC* FindLockablePC(DWORD dwJID)
 {
-    CGObjPC* pPC = Game_FindPCByJID(dwJID);
+    CGObjPC* pPC = CGame::FindPCByJID(dwJID);
     if (!pPC || !GObjChar_IsPC((CGObjChar*)pPC) || GObjPC_GetJID(pPC) != dwJID)
         return NULL;
     return pPC;
@@ -74,7 +75,7 @@ void SetPCLock(DWORD dwJID, BYTE byLock)
 {
     CGObjPC* pPC = FindLockablePC(dwJID);
     if (pPC)
-        GObjChar_SetAsyncQueryPending((CGObjChar*)pPC, byLock);
+        ((CGObjChar*)pPC)->SetAsyncQueryPending(byLock);
 }
 
 // The lock of the party job: the player is asserted, then called.
@@ -82,7 +83,7 @@ void SetPCLockAsserted(CGObjPC* pPC, BYTE byLock)
 {
     if (!pPC)
         BSAssertFail();
-    GObjChar_SetAsyncQueryPending((CGObjChar*)pPC, byLock);
+    ((CGObjChar*)pPC)->SetAsyncQueryPending(byLock);
 }
 
 // The counted unlock of the guild and training camp jobs (the requester): unlocked while the
@@ -94,7 +95,7 @@ void UnlockCounted(const trs_wait_response* pJob, DWORD dwJID, const char* pszFo
         return;
     if (pPC->m_nLockCount > 0)
     {
-        GObjChar_SetAsyncQueryPending((CGObjChar*)pPC, 0);
+        ((CGObjChar*)pPC)->SetAsyncQueryPending(0);
         return;
     }
     BOOL bRegistered =
@@ -214,7 +215,7 @@ void SetEquipmentData(_LogItem* pLog, CGItem* pItem)
     {
         pLog->m_dwData = MakeLong(GItem_GetMaxDurability(pItem), (WORD)dwData);
         pLog->m_strDesc.clear();
-        GItem_GetText(pItem, 8, &pLog->m_strDesc);
+        pItem->GetText(8, &pLog->m_strDesc);
         pLog->m_dwRefItemID = GItem_GetRefObjID(pItem);
     }
     else
@@ -230,12 +231,12 @@ BOOL IsLoggedDropItem(CGItem* pItem)
 {
     WORD wTypeID;
     return GItem_IsQuest_n_EventItem(pItem) || GItem_IsCashItem(pItem) ||
-           InstanceItem_IsTypeID(*GObj_GetTID(pItem, &wTypeID), 3, 11, 2) ||
-           InstanceItem_IsTypeID(*GObj_GetTID(pItem, &wTypeID), 3, 10) ||
-           InstanceItem_IsTypeID(*GObj_GetTID(pItem, &wTypeID), 3, 11, 1) ||
-           RefTID_Is_3_3_11_7(*GObj_GetTID(pItem, &wTypeID)) ||
-           RefTID_Is_3_3_11_3(*GObj_GetTID(pItem, &wTypeID)) ||
-           InstanceItem_IsTypeID(*GObj_GetTID(pItem, &wTypeID), 3, 5, 1) ||
+           InstanceItem_IsTypeID(*GObj_Cast(pItem)->GetTID(&wTypeID), 3, 11, 2) ||
+           InstanceItem_IsTypeID(*GObj_Cast(pItem)->GetTID(&wTypeID), 3, 10) ||
+           InstanceItem_IsTypeID(*GObj_Cast(pItem)->GetTID(&wTypeID), 3, 11, 1) ||
+           RefTID_Is_3_3_11_7(*GObj_Cast(pItem)->GetTID(&wTypeID)) ||
+           RefTID_Is_3_3_11_3(*GObj_Cast(pItem)->GetTID(&wTypeID)) ||
+           InstanceItem_IsTypeID(*GObj_Cast(pItem)->GetTID(&wTypeID), 3, 5, 1) ||
            GItem_IsSpecialty(pItem);
 }
 
@@ -716,7 +717,7 @@ void CLogBuilder::FillCharLog(_LogChar* pLog, const char* pszDesc, CGObjPC* pPC)
     case 20:
     case 101:
     {
-        CGObjChar* pObj = Game_FindObjectByID(pLog->m_dwData1);
+        CGObjChar* pObj = CGame::FindObjectByID(pLog->m_dwData1);
         if (!pObj || !GObj_IsChar((CGObj*)pObj))
         {
             pLog->m_strDesc = "By Unknown Object";
@@ -760,7 +761,7 @@ void CLogBuilder::FillCharLog(_LogChar* pLog, const char* pszDesc, CGObjPC* pPC)
         if (pLog->m_dwData1 == 3 && pLog->m_dwData2)
         {
             pLog->m_strDesc = "Unknown(^^;)";
-            CGObjChar* pObj = Game_FindObjectByID(pLog->m_dwData2);
+            CGObjChar* pObj = CGame::FindObjectByID(pLog->m_dwData2);
             if (pObj)
                 pLog->m_strDesc = GObj_GetName((CGObj*)pObj);
         }
@@ -918,7 +919,7 @@ void CLogBuilder::FillCharLog(_LogChar* pLog, const char* pszDesc, CGObjPC* pPC)
     {
         // A pet (+14, the object) was killed by the object +10; both values are cleared.
         CGObjChar* pPet = (CGObjChar*)pLog->m_dwData2;
-        CGObjChar* pKiller = Game_FindObjectByID(pLog->m_dwData1);
+        CGObjChar* pKiller = CGame::FindObjectByID(pLog->m_dwData1);
         pLog->m_dwData2 = 0;
         pLog->m_dwData1 = 0;
         if (!pPet || GObjChar_IsSilkPet(pPet) == 1)
@@ -928,14 +929,14 @@ void CLogBuilder::FillCharLog(_LogChar* pLog, const char* pszDesc, CGObjPC* pPC)
             LogPrintf(0x2000000, "who are you ? -_-+");
             return;
         }
-        if (!GObjCOS_GetHGP((CGObj*)pPet))
+        if (!CGObjCOS::GetHGP((CGObj*)pPet))
         {
             StringCchPrintfA(szText, sizeof(szText), "Starvation");
         }
         else if (!pKiller || !GObj_IsChar((CGObj*)pKiller))
         {
             StringCchPrintfA(szText, sizeof(szText), "By Unknown Obj[HP: %d, HGP: %d]",
-                             GObjChar_GetHP(pPet), (int)GObjCOS_GetHGP((CGObj*)pPet));
+                             GObjChar_GetHP(pPet), (int)CGObjCOS::GetHGP((CGObj*)pPet));
         }
         else
         {
@@ -1077,7 +1078,7 @@ void CLogBuilder::LogStorageUpdate(STORAGE_UPDATE* pUpdate)
     CGObjPC* pPC2 = pUpdate->m_pPC2;
     CGObjChar* pOwner = NULL;
     if (pUpdate->m_dwOwnerID)
-        pOwner = Game_FindObjectByID(pUpdate->m_dwOwnerID);
+        pOwner = CGame::FindObjectByID(pUpdate->m_dwOwnerID);
     if (!pPC || !pPC2)
         return;
     BYTE byLogOp;
@@ -1169,9 +1170,9 @@ void CLogBuilder::LogOpenMarketGoods(BYTE byOperation, CGObjPC* pPC, openmarket_
 // text (+44) of the operation, the position of the player (+28) for some, then the rent info of
 // the logged item. A failed text asserts and returns FALSE (no log) unless noted.
 
-BOOL GStorage_IsValid(CGStorage* pStorage)
+BOOL CGStorage::IsValid()
 {
-    return *(DWORD*)((BYTE*)pStorage + 0x14) != 0 && *(int*)((BYTE*)pStorage + 0x18) != -1;
+    return (DWORD)m_pOwner != 0 && m_nType != -1;
 }
 
 void CLogBuilder::FillItemSerial(_LogItem* pLog, CGItem* pItem, CGItem* pFrom, CGItem* pTo,
@@ -1184,17 +1185,17 @@ void CLogBuilder::FillItemSerial(_LogItem* pLog, CGItem* pItem, CGItem* pFrom, C
     case 31: case 57: case 58: case 75: case 77: case 115: case 116: case 141: case 143:
     case 154: case 155: case 156:
         if (pItem)
-            SetLogSerial(pLog, GItem_GetSerial(pItem));
+            SetLogSerial(pLog, pItem->GetSerial());
         break;
     case 15: case 16: case 33: case 54: case 55: case 72: case 90: case 91: case 110: case 121:
     case 130: case 131: case 132: case 133: case 134: case 135: case 137: case 148:
         if (pFrom)
-            SetLogSerial(pLog, GItem_GetSerial(pFrom));
+            SetLogSerial(pLog, pFrom->GetSerial());
         break;
     case 32:
     case 35:
         if (pTo)
-            SetLogSerial(pLog, GItem_GetSerial(pTo));
+            SetLogSerial(pLog, pTo->GetSerial());
         else
             BSAssertFail();
         break;
@@ -1225,7 +1226,7 @@ void CLogBuilder::FillItemSerial(_LogItem* pLog, CGItem* pItem, CGItem* pFrom, C
     case 170:
         if (pItem)
         {
-            __int64 nSerial = GItem_GetSerial(pItem);
+            __int64 nSerial = pItem->GetSerial();
             SetLogSerial(pLog, nSerial);
             if (!nSerial)
                 BSAssertFail();
@@ -1233,13 +1234,13 @@ void CLogBuilder::FillItemSerial(_LogItem* pLog, CGItem* pItem, CGItem* pFrom, C
         break;
     case 159:
         if (pFrom)
-            SetLogSerial(pLog, GItem_GetSerial(pFrom));
+            SetLogSerial(pLog, pFrom->GetSerial());
         if (pTo)
-            SetLogSerial(pLog, GItem_GetSerial(pTo));
+            SetLogSerial(pLog, pTo->GetSerial());
         break;
     case 20: case 21: case 73: case 119: case 120: case 146: case 147: case 157: case 160:
         if (pTo)
-            SetLogSerial(pLog, GItem_GetSerial(pTo));
+            SetLogSerial(pLog, pTo->GetSerial());
         break;
     default:
         pLog->m_dwSerialLow = 0;
@@ -1330,7 +1331,7 @@ BOOL CLogBuilder::FillItemLog(CGItem* pItem, const void* pParam, _LogItem* pLog,
         pStorage = GObjChar_GetStorage(pChar, pLog->m_abyStorageOpFromTo[0] == 3 ? GOBJ_STORAGE_CHEST :
                                               pLog->m_abyStorageOpFromTo[0] == 4 ? GOBJ_STORAGE_GUILD_CHEST :
                                                                      GOBJ_STORAGE_AVATAR);
-        if (!GStorage_IsValid(pStorage))
+        if (!pStorage->IsValid())
             return AssertFalse();
         break;
     default:
@@ -1341,8 +1342,8 @@ BOOL CLogBuilder::FillItemLog(CGItem* pItem, const void* pParam, _LogItem* pLog,
     char szText[0x400];
     szText[0] = 0;
     std::string strText;
-    CGItem* pFrom = GStorage_GetItem(pStorage, pLog->m_abyStorageOpFromTo[2]);
-    CGItem* pTo = GStorage_GetItem(pStorage, pLog->m_abyStorageOpFromTo[3]);
+    CGItem* pFrom = pStorage->GetItem(pLog->m_abyStorageOpFromTo[2]);
+    CGItem* pTo = pStorage->GetItem(pLog->m_abyStorageOpFromTo[3]);
     CGItem* pParamItem = (CGItem*)pParam;
     if (!pLog->m_dwSerialLow && !pLog->m_dwSerialHigh)
         FillItemSerial(pLog, pItem, pFrom, pTo, pParamItem);
@@ -1368,15 +1369,15 @@ BOOL CLogBuilder::FillItemLog(CGItem* pItem, const void* pParam, _LogItem* pLog,
             return AssertFalse();
         if (!pFrom)
         {
-            pLog->m_dwData = MakeLong(GItem_GetStockCount(pTo), 0);
+            pLog->m_dwData = MakeLong((WORD)pTo->GetStockCount(), 0);
         }
         else
         {
-            WORD wTo = GItem_GetStockCount(pTo);
-            WORD wFrom = GItem_GetStockCount(pFrom);
+            WORD wTo = (WORD)pTo->GetStockCount();
+            WORD wFrom = (WORD)pFrom->GetStockCount();
             pLog->m_dwData = MakeLong(wTo, wFrom);
-            nFromSerial = GItem_GetSerial(pFrom);
-            nToSerial = GItem_GetSerial(pTo);
+            nFromSerial = pFrom->GetSerial();
+            nToSerial = pTo->GetSerial();
         }
         pLog->m_dwRefItemID = GItem_GetRefObjID(pTo);
         if (StringCchPrintfA(szText, sizeof(szText), "%d : Serial Change %I64d -> %I64d",
@@ -1393,8 +1394,8 @@ BOOL CLogBuilder::FillItemLog(CGItem* pItem, const void* pParam, _LogItem* pLog,
     {
         if (!pFrom || !pTo)
             return AssertFalse();
-        WORD wTo = GItem_GetStockCount(pTo);
-        WORD wFrom = GItem_GetStockCount(pFrom);
+        WORD wTo = (WORD)pTo->GetStockCount();
+        WORD wFrom = (WORD)pFrom->GetStockCount();
         pLog->m_dwData = MakeLong(wTo, wFrom);
         pLog->m_dwRefItemID = GItem_GetRefObjID(pFrom);
         break;
@@ -1471,7 +1472,7 @@ BOOL CLogBuilder::FillItemLog(CGItem* pItem, const void* pParam, _LogItem* pLog,
                 if (StringCchPrintfA(szText, sizeof(szText),
                                      "%I64d, %I64d -> %I64d, %s, %s, picker[%s]",
                                      GItem_ReadID64(pDropItem), GItem_GetSerial64(pDropItem),
-                                     GItem_GetSerial(pDropItem), strName.c_str(), strText.c_str(),
+                                     pDropItem->GetSerial(), strName.c_str(), strText.c_str(),
                                      GObj_GetName((CGObj*)pChar)) != S_OK)
                     return AssertFalse();
             }
@@ -1479,7 +1480,7 @@ BOOL CLogBuilder::FillItemLog(CGItem* pItem, const void* pParam, _LogItem* pLog,
         if (GItem_IsEquip(pDropItem))
         {
             std::string strName(GItem_GetDropper(pDropItem), 0, std::string::npos);
-            GItem_GetText(pDropItem, 8, &strText);
+            pDropItem->GetText(8, &strText);
             HRESULT hr;
             if (!bPicked)
                 hr = StringCchPrintfA(szText, sizeof(szText), "%I64d,%s",
@@ -1493,7 +1494,7 @@ BOOL CLogBuilder::FillItemLog(CGItem* pItem, const void* pParam, _LogItem* pLog,
         }
         pLog->m_dwRefItemID = GItem_GetRefObjID(pDropItem);
         pLog->m_dwData = GItem_GetRecord(pDropItem)->Data;
-        SetLogSerial(pLog, GItem_GetSerial(pDropItem));
+        SetLogSerial(pLog, pDropItem->GetSerial());
         if (GItem_IsCashItem(pDropItem) || GItem_IsElixir(pDropItem) || GItem_IsEquip(pDropItem))
             FormatPosition(&pLog->m_strPos, (CGObj*)pChar);
         break;
@@ -1564,7 +1565,7 @@ BOOL CLogBuilder::FillItemLog(CGItem* pItem, const void* pParam, _LogItem* pLog,
         pLog->m_dwRefItemID = (DWORD)(DWORD_PTR)pItem;
         pLog->m_strDesc = szText;
         pLog->m_strDesc += ", ";
-        GItem_AppendText(&pLog->m_strDesc, pFrom);
+        pFrom->AppendText(&pLog->m_strDesc);
         break;
     }
 
@@ -1648,7 +1649,7 @@ BOOL CLogBuilder::FillItemLog(CGItem* pItem, const void* pParam, _LogItem* pLog,
         if (GItem_IsEquip(pFrom))
         {
             pLog->m_strDesc.clear();
-            GItem_GetText(pFrom, 8, &pLog->m_strDesc);
+            pFrom->GetText(8, &pLog->m_strDesc);
         }
         SetItemRefAndData(pLog, pFrom);
         break;
@@ -1672,7 +1673,7 @@ BOOL CLogBuilder::FillItemLog(CGItem* pItem, const void* pParam, _LogItem* pLog,
         {
             pDataItem = pItem;
             if (GItem_IsEquip(pItem))
-                GItem_GetText(pItem, 8, &pLog->m_strDesc);
+                pItem->GetText(8, &pLog->m_strDesc);
         }
         pLog->m_dwRefItemID = (DWORD)pLog->m_n68;
         if (pDataItem)
@@ -1684,7 +1685,7 @@ BOOL CLogBuilder::FillItemLog(CGItem* pItem, const void* pParam, _LogItem* pLog,
         if (!pTo)
             return AssertFalse();
         if (GItem_IsEquip(pTo))
-            GItem_GetText(pTo, 8, &pLog->m_strDesc);
+            pTo->GetText(8, &pLog->m_strDesc);
         pLog->m_dwRefItemID = (DWORD)pLog->m_n68;
         pLog->m_dwData = GItem_GetRecord(pTo)->Data;
         break;
@@ -1698,13 +1699,13 @@ BOOL CLogBuilder::FillItemLog(CGItem* pItem, const void* pParam, _LogItem* pLog,
             return AssertFalse();
         if (GItem_IsEquip(pFrom))
         {
-            GItem_GetText(pFrom, 8, &strText);
+            pFrom->GetText(8, &strText);
             if (StringCchCopyA(szText, sizeof(szText), strText.c_str()) != S_OK)
                 return AssertFalse();
         }
         else
         {
-            if (StringCchPrintfA(szText, sizeof(szText), "%d", GItem_GetStockCount(pFrom)) != S_OK)
+            if (StringCchPrintfA(szText, sizeof(szText), "%d", (WORD)pFrom->GetStockCount()) != S_OK)
                 return AssertFalse();
         }
         pLog->m_dwRefItemID = GItem_GetRefObjID(pFrom);
@@ -1738,7 +1739,7 @@ BOOL CLogBuilder::FillItemLog(CGItem* pItem, const void* pParam, _LogItem* pLog,
         else if (GItem_IsEquip(pItem))
         {
             std::string strItem;
-            GItem_GetText(pItem, 8, &strItem);
+            pItem->GetText(8, &strItem);
             hr = StringCchPrintfA(szText, sizeof(szText), "%I64d,%s,%s", GetRemainGold(pChar),
                                   strName.c_str(), strItem.c_str());
         }
@@ -1765,7 +1766,7 @@ BOOL CLogBuilder::FillItemLog(CGItem* pItem, const void* pParam, _LogItem* pLog,
     case 113:
         if (!pFrom)
             return AssertFalse();
-        GItem_GetText(pFrom, byOperation == 113 ? 12 : 8, &pLog->m_strDesc);
+        pFrom->GetText(byOperation == 113 ? 12 : 8, &pLog->m_strDesc);
         pLog->m_dwRefItemID = GItem_GetRefObjID(pFrom);
         pLog->m_dwData = pLog->m_dw64;
         break;
@@ -1773,7 +1774,7 @@ BOOL CLogBuilder::FillItemLog(CGItem* pItem, const void* pParam, _LogItem* pLog,
     case 112:
         if (!pFrom)
             return AssertFalse();
-        GItem_GetText(pFrom, 8, &pLog->m_strDesc);
+        pFrom->GetText(8, &pLog->m_strDesc);
         pLog->m_dwRefItemID = GItem_GetRefObjID(pFrom);
         pLog->m_dwData = pLog->m_dw64;
         // The original pushes all 64 bits of +68; %d prints the low DWORD.
@@ -1787,7 +1788,7 @@ BOOL CLogBuilder::FillItemLog(CGItem* pItem, const void* pParam, _LogItem* pLog,
     case 135:
         if (!pFrom)
             return AssertFalse();
-        GItem_GetText(pFrom, 8, &pLog->m_strDesc);
+        pFrom->GetText(8, &pLog->m_strDesc);
         pLog->m_dwRefItemID = GItem_GetRefObjID(pFrom);
         if (StringCchPrintfA(szText, sizeof(szText), "%s#%d#%d", pLog->m_strDesc.c_str(),
                              pLog->m_dw64, (DWORD)pLog->m_n68) != S_OK)
@@ -1893,12 +1894,12 @@ BOOL CLogBuilder::FillItemLog(CGItem* pItem, const void* pParam, _LogItem* pLog,
             const BYTE* pRef = GObj_Field34_18((CGObj*)pTo);
             DWORD dwMax = pRef ? *(const DWORD*)(pRef + 0x500) : 0;
             hr = StringCchPrintfA(szText, sizeof(szText), "Remain hole :(%d/%d)",
-                                  GItem_GetBindingOption1(pTo), dwMax);
+                                  pTo->GetBindingOption1(), dwMax);
         }
         else if (dwKind == 2 || dwKind == 3)
         {
             const CReferenceData::RefSkillMap& skills =
-                reinterpret_cast<CReferenceData*>GetSingleton_CGameReferenceData()->m_mapSkill;
+                reinterpret_cast<CReferenceData*>(GetSingleton_CGameReferenceData())->m_mapSkill;
             // sub_46C1F0: STL_tree_LowerBound_3 compares the key, so this is find() (an
             // unknown ID gives NULL).
             CReferenceData::RefSkillMap::const_iterator it = skills.find(pLog->m_dw64);
@@ -1933,7 +1934,7 @@ BOOL CLogBuilder::FillItemLog(CGItem* pItem, const void* pParam, _LogItem* pLog,
     case 160:
         if (!pTo)
             return AssertFalse();
-        GItem_GetText(pTo, 8, &pLog->m_strDesc);
+        pTo->GetText(8, &pLog->m_strDesc);
         pLog->m_dwRefItemID = GItem_GetRefObjID(pTo);
         pLog->m_dwData = (DWORD)(DWORD_PTR)pItem;
         break;
@@ -2023,7 +2024,7 @@ BOOL CLogBuilder::FillItemLog(CGItem* pItem, const void* pParam, _LogItem* pLog,
             BSAssertFail();
         pLog->m_strDesc.clear();
         if (GItem_IsEquip(pItem))
-            GItem_GetText(pItem, 8, &pLog->m_strDesc);
+            pItem->GetText(8, &pLog->m_strDesc);
         std::string strName(GObj_GetName((CGObj*)pOther));
         if (!strName.size())
             strName = "NoName";
@@ -2179,7 +2180,7 @@ void transaction::OnFailure(WORD /*wError*/)
 
 CGObjChar* transaction::GetOwner()
 {
-    return Game_FindObjectByID(m_dwOwnerID);
+    return CGame::FindObjectByID(m_dwOwnerID);
 }
 
 void transaction::Dump()
@@ -2274,7 +2275,7 @@ void trs_wait_response::OnFailure(WORD wError)
 
 void trs_wait_response::OnSuccess(CMsg* pMsg)
 {
-    CGObjChar* pTarget = Game_FindObjectByID(m_dwTarget);
+    CGObjChar* pTarget = CGame::FindObjectByID(m_dwTarget);
     if (!pTarget)
     {
         switch (m_byQueryType)
@@ -2337,11 +2338,11 @@ void trs_wait_response::OnSuccess(CMsg* pMsg)
         {
             GetSingleton_CLogBuilder()->LogChar(NULL, (CGObjPC*)pTarget, 0x15, 3,
                                                 m_dwRequester);
-            GObjChar_ReturnToTown(pTarget, 1);
+            pTarget->ReturnToTown(1);
             if (m_dwParam1)
                 GObjChar_OffsetExpPoint(pTarget, 0, m_dwParam1, 0, 0, 0, 0);
             if (m_dwParam2 || m_dwParam3)
-                GObjChar_Recover(pTarget, (int)m_dwParam2, (int)m_dwParam3, 8);
+                pTarget->Recover((int)m_dwParam2, (int)m_dwParam3, (WORD)8);
             if (m_dwParam4)
             {
                 // sub_46C1F0: find in the skill map +0x888 (STL_tree_LowerBound_3 compares the
@@ -2380,7 +2381,7 @@ void trs_wait_response::OnSuccess(CMsg* pMsg)
 
 int trs_wait_response::Request()
 {
-    CGObjChar* pTarget = Game_FindObjectByID(m_dwTarget);
+    CGObjChar* pTarget = CGame::FindObjectByID(m_dwTarget);
     if (!pTarget)
         return 0;
     if (m_byQueryType == 0xFF)
@@ -2412,7 +2413,7 @@ int trs_wait_response::Request()
     case 9:
     {
         std::string strName;
-        CGObjChar* pRequester = Game_FindObjectByID(m_dwRequester);
+        CGObjChar* pRequester = CGame::FindObjectByID(m_dwRequester);
         if (pRequester)
             strName = GObjPC_GetName((CGObjPC*)pRequester);
         *pMsg << strName.c_str();
@@ -2535,7 +2536,7 @@ int trs_sm_partyjob::Request()
         WriteDWORD(pMsg, m_dwSubjectID);
         if (m_dwParam2 || m_dwParam3)
             BSAssertFail();
-        CGObjPC* pPC = Game_FindPCByJID(m_dwTarget);
+        CGObjPC* pPC = CGame::FindPCByJID(m_dwTarget);
         if (!pPC)
             BSAssertFail();
         sPartyMember member;
@@ -2564,7 +2565,7 @@ int trs_sm_partyjob::Request()
         BSAssertFail();
         break;
     }
-    MainProcess_SendToShardManager(pMsg);
+    CMainProcess::SendToShardManager(pMsg);
     return 1;
 }
 
@@ -2574,22 +2575,22 @@ void trs_sm_partyjob::Lock()
     {
     case 0:
     {
-        CGObjPC* pRequester = Game_FindPCByJID(m_dwRequester);
-        CGObjPC* pTarget = Game_FindPCByJID(m_dwTarget);
+        CGObjPC* pRequester = CGame::FindPCByJID(m_dwRequester);
+        CGObjPC* pTarget = CGame::FindPCByJID(m_dwTarget);
         if (!pRequester || !pTarget)
             BSAssertFail();
-        GObjChar_SetAsyncQueryPending((CGObjChar*)pRequester, 1);
-        GObjChar_SetAsyncQueryPending((CGObjChar*)pTarget, 1);
+        ((CGObjChar*)pRequester)->SetAsyncQueryPending(1);
+        ((CGObjChar*)pTarget)->SetAsyncQueryPending(1);
         break;
     }
     case 2:
-        SetPCLockAsserted(Game_FindPCByJID(m_dwTarget), 1);
+        SetPCLockAsserted(CGame::FindPCByJID(m_dwTarget), 1);
         break;
     case 10:
     case 11:
     case 12:
     case 13:
-        SetPCLockAsserted(Game_FindPCByJID(m_dwRequester), 1);
+        SetPCLockAsserted(CGame::FindPCByJID(m_dwRequester), 1);
         break;
     default:
         BSAssertFail();
@@ -2728,7 +2729,7 @@ int trs_sm_trainingcampjob::Request()
         BSAssertFail();
         break;
     }
-    MainProcess_SendToShardManager(pMsg);
+    CMainProcess::SendToShardManager(pMsg);
     return 1;
 }
 
@@ -2921,7 +2922,7 @@ int trs_sm_guildjob::Request()
         BSAssertFail();
         break;
     }
-    MainProcess_SendToShardManager(pMsg);
+    CMainProcess::SendToShardManager(pMsg);
     return 1;
 }
 
@@ -2932,10 +2933,10 @@ void trs_sm_guildjob::Lock()
     case 0: case 1: case 3: case 9: case 10: case 11: case 16: case 17: case 19: case 20:
     case 21: case 30: case 33: case 36: case 42: case 43: case 44: case 46:
         // BUG(GS-313): the player of the JID is called without a NULL check.
-        GObjChar_SetAsyncQueryPending((CGObjChar*)Game_FindPCByJID(m_dwRequester), 1);
+        ((CGObjChar*)CGame::FindPCByJID(m_dwRequester))->SetAsyncQueryPending(1);
         break;
     case 2:
-        GObjChar_SetAsyncQueryPending((CGObjChar*)Game_FindPCByJID(m_dwTarget), 1);
+        ((CGObjChar*)CGame::FindPCByJID(m_dwTarget))->SetAsyncQueryPending(1);
         break;
     case 37: case 38: case 39: case 40: case 41: case 50:
         break;
@@ -3034,7 +3035,7 @@ int trs_sm_messengerjob::Request()
         BSAssertFail();
         break;
     }
-    MainProcess_SendToShardManager(pMsg);
+    CMainProcess::SendToShardManager(pMsg);
     return 1;
 }
 
@@ -3094,7 +3095,7 @@ int trs_sm_gameworldjob::Request()
     {
         BSAssertFail();
     }
-    MainProcess_SendToShardManager(pMsg);
+    CMainProcess::SendToShardManager(pMsg);
     return 1;
 }
 
@@ -3105,13 +3106,13 @@ void trs_sm_gameworldjob::Lock()
         BSAssertFail();
         return;
     }
-    CGObjPC* pPC = Game_FindPCByJID(m_dwRequester);
+    CGObjPC* pPC = CGame::FindPCByJID(m_dwRequester);
     if (!pPC)
     {
         BSAssertFail();
         return;
     }
-    GObjChar_SetAsyncQueryPending((CGObjChar*)pPC, 1);
+    ((CGObjChar*)pPC)->SetAsyncQueryPending(1);
 }
 
 void trs_sm_gameworldjob::Unlock()
@@ -3121,9 +3122,9 @@ void trs_sm_gameworldjob::Unlock()
         BSAssertFail();
         return;
     }
-    CGObjPC* pPC = Game_FindPCByJID(m_dwRequester);
+    CGObjPC* pPC = CGame::FindPCByJID(m_dwRequester);
     if (pPC)
-        GObjChar_SetAsyncQueryPending((CGObjChar*)pPC, 0);
+        ((CGObjChar*)pPC)->SetAsyncQueryPending(0);
 }
 
 void trs_sm_gameworldjob::Dump()

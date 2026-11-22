@@ -332,11 +332,3 @@ C_ASSERT(sizeof(CTrainingCampMgrCommon) == 0x10);
 // ---------------------------------------------------------------------------------------------
 // DB loads
 
-// TrainingCamp_DBLoadMember (0x45e630): the member record of dwCharID in dwCampID, NULL for 0 or
-// a failed query.
-CInstanceTrainingCampMember* TrainingCamp_DBLoadMember(DWORD dwCharID, DWORD dwCampID);
-// TrainingCamp_DBLoadMemberBuffs (0x45e780): the buff records of a member by slot; TRUE when
-// there is at least one.
-BOOL TrainingCamp_DBLoadMemberBuffs(DWORD dwCampID, CDBRecordList* pList, DWORD dwCharID);
-// TrainingCamp_DBLoadCamp (0x45ebf0)
-CInstanceTrainingCamp* TrainingCamp_DBLoadCamp(DWORD dwCampID);

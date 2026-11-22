@@ -3,6 +3,7 @@
 #include <stdlib.h>
 
 #include "SR_GameServer/GameServerExtern.h"
+#include "SR_GameServer/GObjChar.h"
 
 CChunkAllocatorST<AJStateChanger> g_AJStateChangerPool;
 
@@ -83,7 +84,7 @@ CAsyncJob* CAsyncJobMgr::FindJob(BYTE byType)
     return NULL;
 }
 
-AJStateChanger* AJStateChanger_New(CGObjChar* pOwner)
+AJStateChanger* AJStateChanger::New(CGObjChar* pOwner)
 {
     AJStateChanger* pJob = g_AJStateChangerPool.Alloc();
     pJob->Init(pOwner);
@@ -151,7 +152,7 @@ int AJStateChanger::Update(float fElapsed)
         GObjChar_SetBodyMode(m_pOwner, m_byValue, 0xFF, 0.0f, 0);
         return 0;
     case AJ_STATE_SLOT342:
-        GObjChar_SetAsyncQueryPending(m_pOwner, m_byValue);
+        m_pOwner->SetAsyncQueryPending(m_byValue);
         return 0;
     case AJ_STATE_PC_CLEAR_FLAGS:
         if (GObjChar_IsPC(m_pOwner) == 1)
@@ -186,7 +187,7 @@ int AJStateChanger::Update(float fElapsed)
         switch (m_nTarget)
         {
         case AJ_TARGET_TOWN:
-            GObjChar_ReturnToTown(pOwner, 0);
+            pOwner->ReturnToTown(0);
             // BUG(GS-005): 1 keeps the job; the town return runs again on every later pass.
             return 1;
         case AJ_TARGET_RECORD_48:
@@ -196,12 +197,12 @@ int AJStateChanger::Update(float fElapsed)
             dwWorldRegion = MAKELONG(wWorld, 1);
             break;
         case AJ_TARGET_RETURN_A:
-            if (!GObjChar_GetReturnPointA(pOwner, &wRegion, &vPos, &wWorld))
+            if (!pOwner->GetReturnPointA(&wRegion, &vPos, &wWorld))
                 return 0;
             dwWorldRegion = MAKELONG(wWorld, 1);
             break;
         case AJ_TARGET_RETURN_B:
-            if (!GObjChar_GetReturnPointB(pOwner, &wRegion, &vPos, &wWorld))
+            if (!pOwner->GetReturnPointB(&wRegion, &vPos, &wWorld))
                 return 0;
             dwWorldRegion = MAKELONG(wWorld, 1);
             break;

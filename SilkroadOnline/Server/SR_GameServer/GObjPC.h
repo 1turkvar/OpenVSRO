@@ -961,7 +961,7 @@ public:
     // sub_4F0E90 (__thiscall player, team pushed; sub_4F0C90), sub_4F1130 (player in edi, result
     // pushed; sub_58D480) (GObjPC_Cmd.cpp). sub_4F0A00 / sub_4F0C90 / sub_4F10D0 are FleaMarket.h's
     // GObjPC_4F0A00, GameServerExtern.h's GObjChar_4F0C90 and GCharAutoCommandActor.h's
-    // GObjChar_CanUseStructure.
+    // CGObjChar::CanUseStructure.
     void SetFreeBattleTeam(BYTE byTeam);                    // 0x4F0E90
     // Obj::SetField_0x21D4 (0x4F0F20, player in eax, value in ecx)
     void SetField21D4(DWORD dwValue);                       // 0x4F0F20
@@ -1407,7 +1407,7 @@ public:
     // the
     // player (member +0x10). The caller ignores eax.
     // sub_5C6080 (__thiscall on the player): the guild member leaves (sub_4DEF90; sub_5C62E0 before
-    // it is Guild_GatherSkillPoints, GObjPC_Exp.h). Guild.cpp.
+    // it is CGuild::GatherSkillPoints, GObjPC_Exp.h). Guild.cpp.
     void GuildSub5C6080();                                  // 0x5C6080
     // sub_5DEE80 (__thiscall on the player; sub_4DEF90): the player's entry in his camp forgets the
     // player (member +0x38). The caller ignores eax.
@@ -1621,14 +1621,6 @@ GOBJ_SERVICE_ENTRY* GObjServiceSet_FindKind10Entry(GOBJ_SERVICE_SET* pSet);
 // adwItem behind their count.
 void PCTransform_Write(CByteStream* pStream, const PC_TRANSFORM* pTransform);
 
-// sub_4DD770 (index in eax, item in ecx; sub_4EDD20): Desc of Params[nIndex] of the reference
-// item (RefObjItem), NULL for an index from 20 on or an item without reference.
-const char* GItem_GetRefParamDesc(int nIndex, CGObj* pItem);
-
-// sub_4DDBC0 (__thiscall on the text; the object pushed; sub_4E73D0, sub_5122B0): the text as a
-// std::string to sub_4F9980 with the record of the object.
-void GObj_PassTextToRecord(const char* pszText, CGObj* pObj);
-
 // sub_4DDDC0 (object in eax; CGObjPC::vf391, sub_4E4170, sub_5E3A20): the element count of the
 // std::vector of 4-byte elements at +0x3C of the object.
 int Vector3C_Size(const void* pObj);
@@ -1637,13 +1629,6 @@ int Vector3C_Size(const void* pObj);
 // std::map<DWORD, void*> +0x14 for the key (the lower_bound helper checks the key: a find);
 // NULL for key 0 or an unknown key.
 void* Map14_GetAtLowerBound(void* pObj, DWORD dwKey);
-
-// sub_4DDE40 (name in esi; game and player pushed; sub_4E73D0): the player under the name in the
-// second name map of the game unless the name is there already.
-void Game_AddPCName2(const char* pszName, CGame* pGame, CGObjPC* pPC);
-
-// sub_4DDFC0 (name in edx, game in edi; sub_4E73D0): the name out of the second name map.
-void Game_RemovePCName2(const char* pszName, CGame* pGame);
 
 // sub_4DE0A0 (__thiscall; sub_4EDD20): bytes 0 / 1 / 2 and the DWORD +4 (shifted by 24) as one
 // 64-bit value (edx:eax).
@@ -1739,7 +1724,7 @@ class OptLvGroupOp : public AlchemyMeritOp
 public:
     OptLvGroupOp() : AlchemyMeritOp(1) {}
 
-    // OptLvGroupOp::vf00 (0x4F24C0): the total OptLevel (GItem_GetOptLevel(pItem, 1, 0)).
+    // OptLvGroupOp::vf00 (0x4F24C0): the total OptLevel (CGItem::GetOptLevel(pItem, 1, 0)).
     virtual __int64 GetValue(CGItem* pItem);                                // 0
 };
 
@@ -1797,19 +1782,6 @@ class RefObjCommon;
 
 // ---------------------------------------------------------------------------------------------
 // Defined in GObjPC_Basic.cpp, not declared elsewhere yet
-
-// sub_4EAD80 (out in eax, player in ecx): the TypeID of the item in inventory slot 7 (the
-// shield / second hand), 0 without one or for a broken one.
-WORD* GObjChar_GetSlot7TypeID(WORD* pOut, CGObjChar* pChar);
-
-// sub_4EADC0 (index in eax, player in edx, out in ecx): the TypeID of the equipment of the
-// armour slot of the index (the table 0xC63F44: 0x80000000, 0, 2, 1, 4, 3, 5); 0 for an index
-// above 6, an empty slot, an item that is not an equipment or a broken one.
-WORD* GObjChar_GetArmorTypeID(int nIndex, CGObjChar* pChar, WORD* pOut);
-
-// sub_4EAE20 (out in eax, player in ecx): the TypeID of the item in avatar slot 4, 0 without
-// one.
-WORD* GObjChar_GetAvatarSlot4TypeID(WORD* pOut, CGObjChar* pChar);
 
 // sub_4E73D0 (job in edx, player in ecx) / sub_4E9110 (job in eax, player pushed): the
 // asynchronous query of the player succeeded / failed (CGObjPC::vf373).
@@ -1896,14 +1868,6 @@ namespace Quest { class CQuestManager; }
 // GS57: sub_570CB0 (quest manager, quest ID pushed) QuestMgr_PrepareQuestData (GObjPC_Calls.h):
 // the default quest of a new level.
 
-// GS59: sub_580900 QuestManager_FindQuestByName (GItemExpendableUse.h).
-// sub_5C3540 is CGuild::OnMemberLevel (Guild.h).
-// sub_5C62E0 (player in edi, points pushed; Guild.cpp): the gathered skill points go to the
-// shard manager (0x78F7 {8, guild ID, CharID, points}) for a living player in a guild up to
-// level 5. 2 without points or player or above level 5, 0x4C07 for a player not alive, 0x4C0D
-// without a guild, else 1 (the callers ignore it).
-WORD Guild_GatherSkillPoints(CGObjPC* pPC, int nPoints);
-
 // GS73: sub_5DE6C0 (__stdcall camp, CharID, kind, value): the value of the kind of the camp
 // member (2 / 6 the level, 3 the honor points of sub_4E9AE0, 7 the RefObjID of a new model).
 void __stdcall TrainingCamp_OnMemberChanged(CTrainingCampCommon* pCamp, DWORD dwCharID, int nKind,
@@ -1931,12 +1895,6 @@ struct PC_TRIJOB_BLOCK;
 // ---------------------------------------------------------------------------------------------
 // Provided by later parts: what GObjPC_Jobs.cpp calls (slot 320)
 
-// GS38: sub_4FC770 (list, mask, game ID pushed) is CGObjPC_COSManager::BackupDB (slot 320 of
-// the COS with the list and the mask).
-// sub_56FDF0 (list in ecx, quest manager pushed): GObjPC_QuestManager.cpp.
-void QuestManager_CollectUpdateQueries(std::list<std::string>* pList,
-                                       CGObjPC_QuestManager* pMgr);
-
 // GS80: sub_60E240 (block in ecx, list in edx).
 void TrijobBlock_CollectUpdateQueries(PC_TRIJOB_BLOCK* pBlock, std::list<std::string>* pList);
 
@@ -1948,7 +1906,7 @@ class CInstancePC;
 // ---------------------------------------------------------------------------------------------
 // Provided by later parts: what GObjPC_Place.cpp calls
 
-// GS38: sub_4F9850 InstancePC_SetPosition (GObjPCRecord.h).
+// GS38: sub_4F9850 CInstancePC::SetPosition (GObjPCRecord.h).
 
 // sub_59F0E0 (the skills follow the changed equipment): CGCharSkillBlock::ReapplyItemBuffs
 // (GCharSkillBlock.h).
@@ -1989,12 +1947,6 @@ namespace Quest { class CQuestManager; }
 
 // GS37: sub_4F1DA0 CGObjPC::ReleaseTokens (GObjPC_Token.h). GS38: sub_4FAF60
 // CGObjPC_COSManager::OnCOSJob; sub_418100 Game_OnTraderCart (GObjPC_COSManager.h).
-
-// GS59: sub_5804B0 (manager in eax, quest ID in ecx, player in edi, kind in ebx; player, 5, 0
-// pushed): the answer of an AQ_QuestDataManager (kinds 0 .. 2). Returns what it leaves in eax
-// (the log's or the last virtual call's result; the event raises pass it on).
-int QuestManager_OnQuestDataJob(Quest::CQuestManager* pMgr, DWORD dwQuestID, CGObjPC* pPC,
-                                int nKind, CGObjPC* pPC2, int nFive, int nZero);
 
 // GS74: sub_5E3760 (member in esi, offset in edx): HonorPoint of the member's record offset
 // (asserted below 0, dirty bit 8 on a change); the HonorPoint, 0 without a record.
@@ -2061,12 +2013,6 @@ BOOL Trs_Start(transaction* pJob);
 // GS34: sub_4E2940 CGObjPC::SetPKState (GObjPCState.h). GS38: sub_4FDC70 is
 // CGObjPC_COSManager::ApplyMercenaryGuildBonus.
 
-// sub_5BC7F0: CParty::ShareGold (Party.h); sub_5B9350 (alliance in esi): CurCrestRev of the
-// record (asserted).
-// sub_5BDB30 (place in eax, character in ecx; GObjPC_Social.cpp): TRUE when the character is
-// within 1000 of the place (FALSE without a character).
-BOOL Party_IsInShareRange(const GOBJ_PLACE* pPlace, CGObjChar* pChar);
-
 DWORD Alliance_GetCurCrestRev(CAlliance* pAlliance);
 
 // Slot 9 (+0x24) of the guild manager is CGuildMgrCommon::FindAlliance (GuildCommon.h).
@@ -2100,13 +2046,6 @@ struct PC_BLOCK_22C0;
 
 // ---------------------------------------------------------------------------------------------
 // Provided by later parts: what GObjPC_Stream.cpp calls
-
-// GS38: sub_4FD7E0 is CGObjPC_COSManager::GetRideID.
-// sub_570010 (stream in eax, quest manager pushed; GObjPC_QuestManager.cpp); sub_579A60
-// (stream in eax, spot manager in ecx; GObjPC_SpotManager.cpp, returns the stream); GS63:
-// sub_59D040 (CGCharSkillBlock::WriteSkillListToStream); GS103: sub_69E530 (stream in eax; block,
-// mode pushed): their parts of the mode 1 stream (slot 294).
-void QuestManager_WriteToStream(CByteStream* pStream, CGObjPC_QuestManager* pMgr);
 
 CByteStream* SpotManager_WriteToStream(CByteStream* pStream, CGObjPC_SpotManager* pMgr);
 // sub_69E530 is PC_BLOCK_22C0::WriteToStream (GObjPC.h).

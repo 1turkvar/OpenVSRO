@@ -11,7 +11,7 @@
 #include "ServerCommon/ReferenceData.h"             // RefServerEvent, RefServerEventReward*
 #include "SR_GameServer/GameTime.h"
 #include "SR_GameServer/GameExtern.h"                  // GameReferenceData_FindObj
-#include "SR_GameServer/GameServerExtern.h"            // Game_FindPCByJID, GetSingleton_*
+#include "SR_GameServer/GameServerExtern.h"            // CGame::FindPCByJID, GetSingleton_*
 #include "SR_GameServer/GameWorld.h"
 #include "SR_GameServer/GameWorldExtern.h"             // GameWorld_FindRegion, g_pRegionManager
 #include "SR_GameServer/Game.h"
@@ -257,7 +257,7 @@ int CServerEvent_Middleman::EngageBuffForPlayer(BYTE byTarget, DWORD dwServerEve
             BSAssertFail();
             return 0;
         }
-        CGObjPC* pPC = Game_FindPCByJID(dwJID);
+        CGObjPC* pPC = CGame::FindPCByJID(dwJID);
         if (!pPC)
             return 1;
         const CReferenceData::RefSkillMap& skills = ServerEvent_GetRefData()->m_mapSkill;

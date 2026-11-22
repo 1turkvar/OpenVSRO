@@ -13,6 +13,8 @@
 class CGObjPC;
 
 class RefObjItem;
+class CDateTime;
+struct SIEGE_ITEM_TARGET;
 
 // GItemExpendable.cpp: the expendable item (CGItemExpendable, TypeID 3-3: potions, scrolls,
 // ammunition, summon and guild items ...) and its pool getter GObjPool_New3_3 (GObjFactory.h).
@@ -78,7 +80,7 @@ public:
     virtual WORD CheckEquipSlot(CGObjPC* pPC, BYTE bySlot);     // 317
 
     // New slots 325 .. 330.
-    // 0x4A0740: GItemExpendable_IsFullStack (GItemExpendableUse.h, GS24).
+    // 0x4A0740: the record Data equals the MaxStack of the reference item.
     virtual int IsFullStack();                                  // 325
     virtual void vf326() {}                                     // 326 nullsub_7
     // 0x49D240: the items of a pet: TypeID 1-4 / 5 / 7 an HP / MP potion of the pet (game ID
@@ -147,14 +149,75 @@ private:
     // owner's level; Params[2] (e_SISFPI_Time) 1 / 2: during / outside the siege, Params[1]
     // (e_SISFPI_Place) 1 / 2: in / outside a siege world.
     void SummonSiegeMonster(WORD* pwResult);
+
+public:
+    // Former free functions (R4b, CGItemExpendable placeholders): the address of each body,
+    // "rewrite helper" where the original has no function of its own. The static ones
+    // take no CGItemExpendable.
+    // sub_49EF00 (pet in eax, item in edi): the minutes of rent the item adds (the stack count, at
+    // most the minutes left) to *pnMinutes; *pdtEnd moves on by them.
+    // 0x49EF00
+    static CDateTime* GetRentExtension(CGObj* pCOSObj, CGItem* pItem, int* pnMinutes,
+                                       CDateTime* pdtEnd);
+    // sub_49EFC0 (pet in eax): 3 unless the pet has slot 271 and the item is a 3-3-13-15 with bit 1
+    // of Params[5]; otherwise 2 with at most two minutes of rent left, else 1.
+    static WORD CheckRentTime(CGObj* pCOSObj, CGItem* pItem, const RefObjItem* pRef); // 0x49EFC0
+    // sub_49F090 (__stdcall): the data streams of the item (BCS1 PSU1 BFI1 UIL1 UIU1 USU1 UQL1 USL1)
+    // allow its use on the target (NULL: the owner): 1, 0x1894 when it is in effect already, 2 / 3
+    // / 5 otherwise.
+    WORD CheckDataStreams(CGObj* pTarget);                  // 0x49F090
+    // sub_49F590 (__thiscall on the player, NULL for the owner of the item; CGItemExpendable::vf309):
+    // the data stream tags of the item (RefObjItemLinkTables::mapAll): each registers a timed job
+    // of the player (UIU1 3-3-13 TypeID4 4 kind 3, 3-3-3-10 kind 10; USU1 / PSU1 kind 0; the
+    // others kind 5) and tells the timed job manager. 1 after the last tag, 2 / 5 / 6292 on failure.
+    WORD UseDataStreams(CGObjPC* pPC, int* pnMinutes);      // 0x49F590
+    // sub_49FF20 (amount in ebx, player in esi; CGItemExpendable::vf309, CUsedItemLimit::vf07): the
+    // resurrection scroll: a dead player is brought back (sub_4DF290), gets dwExpRate percent of
+    // the lost experience (+0x1CE0, halved in a free battle state) and dwAmount HP / MP or
+    // dwRecoverRate percent of the maximum. 6279 when the player is not dead.
+    // 0x49FF20
+    static WORD UseResurrection(DWORD dwAmount, CGObjChar* pPC, DWORD dwExpRate,
+                                DWORD dwRecoverRate);
+    // sub_4A00C0 (packet in eax, player in ebx, Params[0] / [1] pushed; CGItemExpendable::vf307
+    // TypeID4 3, CUsedItemLimit::vf07): the return scroll. The packet holds the kind: 2 / 3 the
+    // return points A / B, 7 an optional teleport (its DWORD ID follows).
+    static WORD UseReturnScroll(CMsg* pMsg, CGObjPC* pPC, int nParam0, int nParam1); // 0x4A00C0
+    // sub_4A0380 (player in ebx; Params[0] / [1] and the descriptions of Params[2] / [3] pushed;
+    // vf307 TypeID4 1, CUsedItemLimit::vf07): the resurrection ("RESURRECT") or thief den
+    // ("THIEFDEN", the teleport of the object named by Params[3]) scroll.
+    // 0x4A0380
+    static WORD UseResurrectScroll(CGObjPC* pPC, int nParam0, int nParam1,
+                                   const std::string* pDesc2, const std::string* pDesc3);
+    // sub_4A05B0 (player in esi; CUsedItemLimit::vf07): the check of the Hwan item: 2 without a
+    // player, 6281 dead, 6350 body mode 1, 6206 with RemainHwanCount 5, else 1.
+    static WORD CheckHwanItem(CGObjChar* pPC);              // 0x4A05B0
+    // sub_4A0600 (player in edi; CUsedItemLimit::vf07): the check, then slot 300 and sub_4E4D00.
+    static WORD UseHwanItem(CGObjChar* pPC, BYTE byValue);  // 0x4A0600
+    // sub_4A0650 (item in edi; CGItemExpendable::vf307 TypeID4 10): a timed job of the item
+    // (Params[0] seconds, Params[1], Params[2]); 6292 when the owner has it already.
+    static void UseTimedJobItem(CGItem* pItem, WORD* pwResult); // 0x4A0650
+    // sub_4A0780 (player in ecx, item in ebx; CGItemExpendable::vf306): registers the item in the
+    // player's collection book (6168 when it is there, 2 on failure) and logs operation 243.
+    static void RegisterCollectionBook(CGObjChar* pPC, CGItem* pItem, WORD* pwResult); // 0x4A0780
+    // sub_4A08E0 (__stdcall; CGItemExpendable::vf306): the instance world entry item: the world of
+    // Params[1].Desc for the levels Params[2] .. Params[3]; Params[5] 7 needs the party master.
+    // 0x4A08E0
+    static void __stdcall EnterInstanceWorld(CGItem* pItem, CGObjChar* pPC, WORD* pwResult);
+    // rewrite helper
+    static BOOL CheckSiegeTarget(CGObj* pOwner, const SIEGE_ITEM_TARGET& target,
+                                 const RefObjItem* pRef, WORD* pwResult);
+    static const BYTE* FindParamObj(const RefObjItem* pRef, WORD* pwResult); // rewrite helper
+    static BOOL Is3_3_13_15(WORD wTypeID);                  // rewrite helper
+    // rewrite helper
+    static BOOL IsInRange(CGObj* pOwner, const Vector3* pPos, const WORD* pwRegion, WORD wRange);
+    static const GOBJ_PLACE* Place(CGObj* pObj);            // rewrite helper
+    static void ReadSiegeTarget(CMsg* pMsg, SIEGE_ITEM_TARGET* pTarget); // rewrite helper
+    static CDateTime RentEnd(CGObj* pCOSObj);               // rewrite helper
+    static DWORD WorldRegion(CGObj* pObj);                  // rewrite helper
 };
 
 // sub_49A840 (GObjFactory.h): an expendable from the pool (grown when empty; the pool's in-use
 // count 0xCCF02C), Reset (slot 0) and marked alive (+0x140).
-
-// sub_49A090 (item in eax, count in esi; CGObjNPC::vf398): the setter of slot 315 without the
-// negative check; returns the count.
-int GItem_SetCount(CGItem* pItem, int nCount);
 
 // ---------------------------------------------------------------------------------------------
 // The pool of the expendables (0xCCEFF0; dynamic initializer sub_4A0B50, atexit sub_4A0C20).
@@ -215,9 +278,6 @@ inline CGuildCommon* GObjPC_GetGuild(CGObjPC* pPC)                  // +0x1CBC
     return *(CGuildCommon**)((BYTE*)pPC + 0x1CBC);
 }
 
-// sub_5D0E80 (guild in eax): the level of the guild (Guild.cpp).
-BYTE Guild_GetLevel(CGuildCommon* pGuild);
-
 // sub_5B9E00 (manager in eax, player in ecx).
 BOOL Manager_D6A98C_Sub5B9E00(CManager_D6A98C* pMgr, CGObjPC* pPC);
 
@@ -240,10 +300,8 @@ void GuildManager_SetResult(CGuildManager* pMgr, WORD wResult, WORD* pwResult);
 // sub_5C5730 (__stdcall; GS74): a guild state the siege items test.
 BOOL Guild_Sub5C5730(CGuildCommon* pGuild);
 
-// GuildMember_GetSiegeAuthority (member in eax; GS74).
+// CGuildMember::GetSiegeAuthority (member in eax; GS74).
 class CGuildMember;
-
-BYTE GuildMember_GetSiegeAuthority(CGuildMember* pMember);
 
 // CGObjPC slot 360, +0xC0C (GObjPC_IsCasting, GObjPC_GetC0C), sub_4EB2C0 CGObjPC::CanSummonCOS:
 // GItemCOSSummoner.h. sub_4959D0 CGObjPC::IsInFreeBattleTeam, slot 336: GItemEquip.h.
@@ -267,16 +325,12 @@ class CGameWorldMgr;
 
 struct RefSiegeFortress;
 
-// sub_4A0380 GItemExpendable_UseResurrectScroll, sub_4A00C0 GItemExpendable_UseReturnScroll:
+// sub_4A0380 CGItemExpendable::UseResurrectScroll, sub_4A00C0 CGItemExpendable::UseReturnScroll:
 // GItemExpendableUse.h.
 
-// sub_4B16A0 (GS26): GObjChar_ReadChatText (GObjChar.h).
+// sub_4B16A0 (GS26): CGObjChar::ReadChatText (GObjChar.h).
 
 // sub_4F0A00 (GS36): GObjPC_4F0A00 (FleaMarket.h).
-
-// sub_5165F0 (player in eax; GObjPC_Select.cpp): the character the first relation of the player
-// observes (+0x1A8 the relations), NULL without one.
-CGObj* GObjChar_GetFirstTarget(CGObjPC* pPC);
 
 // sub_59F020 (ecx and the second argument: the object +0xC20 of the player; GS63): ends the
 // skill state of the block +0xA30.
@@ -297,7 +351,7 @@ void GObjPC_Sub59F020(void* pObj, BYTE* pBlock, void* pObj2);
 // CSiegeFortress::SpawnGuard (SiegeFortress.h).
 // Initialize_20 (0x6226B0; fortress in eax): builds the structure of the spot.
 // CSiegeFortress::BuildStruct (SiegeFortress.h).
-// sub_4CED70 SiegeFortressStruct_Alloc (GObjSiegeStruct.h): a new structure block (+4 set to
+// sub_4CED70 SiegeFortressStruct::Alloc (GObjSiegeStruct.h): a new structure block (+4 set to
 // 1); Initialize_23 (0x6228F0; fortress in eax): queues the request of the player.
 // Slot 402 (+0x648): CGObjSiegeStruct::GetRefEventStructID (the spot ID of a structure) /
 // CGObjSiegeObject::GetOwnerGuildID (GObjSiegeStruct.h / GObjSiegeObject.h).
@@ -308,9 +362,9 @@ class CGStorage;
 
 class CGServiceItem;
 
-// sub_491890 GItem_UseRepairCount: GItem.h. sub_4B84F0 GStorage_FindItemSlotFrom: GStorageOP.h.
+// sub_491890 CGItem::UseRepairCount: GItem.h. sub_4B84F0 CGStorage::FindItemSlotFrom: GStorageOP.h.
 
-// sub_49F590 (target in ecx, NULL: the owner): GItemExpendable_UseDataStreams
+// sub_49F590 (target in ecx, NULL: the owner): CGItemExpendable::UseDataStreams
 // (GItemExpendableUse.h).
 
 // DB_Update_CHAR (0x4EFE50, GS36; RefObjID in ebx): the model and scale of the player's
@@ -336,9 +390,6 @@ int GObjChar_Slot270(CGObj* pObj);
 
 // sub_4FC0C0 (the COS list +0x1CE8): CGObjPC_COSManager::FindCOS.
 
-// sub_5D0E90 (guild in eax): the alliance ID of the guild (Guild.cpp).
-DWORD Guild_GetAllianceID(CGuild* pGuild);
-
 // CGObjChar slot 405 (+0x654): GObjChar_Slot405 (GSkillObject.h).
 
 // sub_59B840 (skill ID in edi, the rest pushed; GS63): the skill from the block +0xA30 on the
@@ -349,20 +400,6 @@ BOOL GObjChar_UseSiegeSkill(int nSkillID, BYTE* pBlockA30, DWORD dwTargetID);
 // The checks of the data stream items, for sub_49F590 (GS24).
 
 class CDateTime;
-
-// sub_49EF00 (pet in eax, item in edi): the minutes of rent the item adds (the stack count, at
-// most the minutes left) to *pnMinutes; *pdtEnd moves on by them.
-CDateTime* GItemExpendable_GetRentExtension(CGObj* pCOSObj, CGItem* pItem, int* pnMinutes,
-                                            CDateTime* pdtEnd);
-
-// sub_49EFC0 (pet in eax): 3 unless the pet has slot 271 and the item is a 3-3-13-15 with bit 1
-// of Params[5]; otherwise 2 with at most two minutes of rent left, else 1.
-WORD GItemExpendable_CheckRentTime(CGObj* pCOSObj, CGItem* pItem, const RefObjItem* pRef);
-
-// sub_49F090 (__stdcall): the data streams of the item (BCS1 PSU1 BFI1 UIL1 UIU1 USU1 UQL1 USL1)
-// allow its use on the target (NULL: the owner): 1, 0x1894 when it is in effect already, 2 / 3
-// / 5 otherwise.
-WORD __stdcall GItemExpendable_CheckDataStreams(CGItemExpendable* pItem, CGObj* pTarget);
 
 namespace Quest { class CQuestManager; }
 
@@ -376,7 +413,7 @@ BYTE DataStream_GetBCSKind(const sDataStream* pStream);
 
 // sub_650D40 (skill ID in eax, target in ebx): the target may take the skill.
 BOOL GObjChar_CanTakeSkill(DWORD dwSkillID, CGObj* pTarget);
-// sub_580900 is QuestManager_FindQuestByName (GItemExpendableUse.h; it returns the quest data,
+// sub_580900 is Quest::CQuestManager::FindQuestByName (GItemExpendableUse.h; it returns the quest data,
 // NULL without one).
 
 
@@ -408,54 +445,6 @@ namespace Quest { class CQuestManager; }
 // CUsedItemLimit::vf07, GS23): the checks and effects by item type. The results are the
 // error codes of the item use answer (1: success, 2: failed, 0x18xx: the reason).
 
-// CGItemExpendable::vf325 (0x4A0740; the body of the slot, GS23 owns the class): the item's
-// record Data equals the MaxStack of its reference item (both asserted).
-BOOL GItemExpendable_IsFullStack(CGItem* pItem);
-
-// sub_49FF20 (amount in ebx, player in esi; CGItemExpendable::vf309, CUsedItemLimit::vf07): the
-// resurrection scroll: a dead player is brought back (sub_4DF290), gets dwExpRate percent of
-// the lost experience (+0x1CE0, halved in a free battle state) and dwAmount HP / MP or
-// dwRecoverRate percent of the maximum. 6279 when the player is not dead.
-WORD GItemExpendable_UseResurrection(DWORD dwAmount, CGObjChar* pPC, DWORD dwExpRate,
-                                     DWORD dwRecoverRate);
-
-// sub_49F590 (__thiscall on the player, NULL for the owner of the item; CGItemExpendable::vf309):
-// the data stream tags of the item (RefObjItemLinkTables::mapAll): each registers a timed job
-// of the player (UIU1 3-3-13 TypeID4 4 kind 3, 3-3-3-10 kind 10; USU1 / PSU1 kind 0; the
-// others kind 5) and tells the timed job manager. 1 after the last tag, 2 / 5 / 6292 on failure.
-WORD GItemExpendable_UseDataStreams(CGObjPC* pPC, CGItem* pItem, int* pnMinutes);
-
-// sub_4A00C0 (packet in eax, player in ebx, Params[0] / [1] pushed; CGItemExpendable::vf307
-// TypeID4 3, CUsedItemLimit::vf07): the return scroll. The packet holds the kind: 2 / 3 the
-// return points A / B, 7 an optional teleport (its DWORD ID follows).
-WORD GItemExpendable_UseReturnScroll(CMsg* pMsg, CGObjPC* pPC, int nParam0, int nParam1);
-
-// sub_4A0380 (player in ebx; Params[0] / [1] and the descriptions of Params[2] / [3] pushed;
-// vf307 TypeID4 1, CUsedItemLimit::vf07): the resurrection ("RESURRECT") or thief den
-// ("THIEFDEN", the teleport of the object named by Params[3]) scroll.
-WORD GItemExpendable_UseResurrectScroll(CGObjPC* pPC, int nParam0, int nParam1,
-                                        const std::string* pDesc2, const std::string* pDesc3);
-
-// sub_4A05B0 (player in esi; CUsedItemLimit::vf07): the check of the Hwan item: 2 without a
-// player, 6281 dead, 6350 body mode 1, 6206 with RemainHwanCount 5, else 1.
-WORD GItemExpendable_CheckHwanItem(CGObjChar* pPC);
-
-// sub_4A0600 (player in edi; CUsedItemLimit::vf07): the check, then slot 300 and sub_4E4D00.
-WORD GItemExpendable_UseHwanItem(CGObjChar* pPC, BYTE byValue);
-
-// sub_4A0650 (item in edi; CGItemExpendable::vf307 TypeID4 10): a timed job of the item
-// (Params[0] seconds, Params[1], Params[2]); 6292 when the owner has it already.
-void GItemExpendable_UseTimedJobItem(CGItem* pItem, WORD* pwResult);
-
-// sub_4A0780 (player in ecx, item in ebx; CGItemExpendable::vf306): registers the item in the
-// player's collection book (6168 when it is there, 2 on failure) and logs operation 243.
-void GItemExpendable_RegisterCollectionBook(CGObjChar* pPC, CGItem* pItem, WORD* pwResult);
-
-// sub_4A08E0 (__stdcall; CGItemExpendable::vf306): the instance world entry item: the world of
-// Params[1].Desc for the levels Params[2] .. Params[3]; Params[5] 7 needs the party master.
-void __stdcall GItemExpendable_EnterInstanceWorld(CGItem* pItem, CGObjChar* pPC,
-                                                  WORD* pwResult);
-
 // ---------------------------------------------------------------------------------------------
 // Provided by GS23 (CGItemExpendable) / GS21 (CGItem) / GS34 .. GS41 (CGObjPC) / GS77
 
@@ -475,20 +464,16 @@ void GObjPC_4E4D00(CGObjChar* pPC, int nValue, int nArg);
 // ---------------------------------------------------------------------------------------------
 // For sub_49F590, sub_4A00C0 and sub_4A0380
 
-// sub_49F090 GItemExpendable_CheckDataStreams, sub_49EF00 GItemExpendable_GetRentExtension:
+// sub_49F090 CGItemExpendable::CheckDataStreams, sub_49EF00 CGItemExpendable::GetRentExtension:
 // GItemExpendable.h.
 
 // Provided by GS161: sub_864AA0 (stream in eax): the status kind of a BCS1 tag by its name
 // ("INC_INVENTORY_SIZE"), 0 (asserted) for any other.
 BYTE BufCharacterStatus_GetKind(const sDataStream* pStream);
 
-// Provided by GS59: sub_580900 (name in ecx, manager pushed): the quest of the code name (DWORD
-// +4 its ID), NULL without one.
-const BYTE* QuestManager_FindQuestByName(const char* pszName, Quest::CQuestManager* pMgr);
-
 // sub_495690 GameReferenceData_FindSkillByCodeName (the skill: DWORD +4 its ID, +0x280 the
 // pointer to its duration in ms): GItemMonsterCapsule.h. sub_4B84F0 (inventory +0x1C10 in esi):
-// GStorage_FindItemSlotFrom, GStorageOP.h.
+// CGStorage::FindItemSlotFrom, GStorageOP.h.
 
 // Provided by GS91: slot 5 (+0x14) of the timed job manager of a player (8 arguments pushed):
 // the notice of an item timed job (0x79 / 0x6E).

@@ -46,7 +46,7 @@ public:
     // See SM-083.
     int CheckSqlInjection(const std::string& str, std::string& strFound);
 
-    // +0x08 / +0x0C (ShardDB_GetLogSession: the character log of DB_AddLogChar).
+    // +0x08 / +0x0C (CShardDB::GetLogSession: the character log of DB_AddLogChar).
     CDBSessionMgr* GetSession()
     {
         return m_pSession;
@@ -85,6 +85,10 @@ public:
     std::vector<std::string>    m_vecSqlKeywords;   // +40 CheckSqlInjection
     std::vector<std::string>    m_vec50;            // +50 not used
     DWORD                       m_dw60;             // +60 not used
+
+public:
+    // Former free functions (R4b, CShardDB placeholders): the address of each body,
+    // "rewrite helper" where the original has no function of its own.
 };
 
 C_ASSERT(sizeof(std::vector<std::string>) == 16);
@@ -99,17 +103,6 @@ extern CShardDB* g_pShardDB;
 
 // GetSingleton_CShardDB (0x401c10): asserts when there is no object.
 CShardDB* GetSingleton_CShardDB();
-
-// The free-function names the main process, admin and character code use, defined in
-// ShardDB.cpp.
-BOOL ShardDB_Connect(CShardDB* pDB, const char* pszShardDB, const char* pszLogDB);
-BOOL ShardDB_RegisterRefTables(CShardDB* pDB);
-BOOL ShardDB_RegisterInstanceTables(CShardDB* pDB);
-void ShardDB_Disconnect(CShardDB* pDB);
-CDBSessionMgr* ShardDB_GetSession(CShardDB* pDB);
-CDBSessionMgr* ShardDB_GetLogSession(CShardDB* pDB);
-CDBTable* ShardDB_GetTable(CShardDB* pDB, DWORD nIndex);
-int ShardDB_CheckSqlInjection(CShardDB* pDB, const std::string& str, std::string& strFound);
 
 // CDBManager_GetSessionByIndex (0x46fd00, called by AQ_LogSelector and inlined in AQ_ScheduleLog,
 // AQ_ServerEventLog and AQ_SiegeLogSelector): g_pShardDB->GetLogTable(nIndex), the log table

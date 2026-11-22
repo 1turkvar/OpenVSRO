@@ -296,23 +296,11 @@ inline CMainProcess* GetSingleton_CMainProcess()
 // The game server IDs of the shard by their 1-based position (unk_89A020, filled by
 // CMainProcess_CollectGameServerIDs 0x40c030).
 extern std::map<WORD, int> g_mapGameServerIndex;
-void MainProcess_CollectGameServerIDs();
-// CMainProcess_GetGameServerIDByIndex (0x40c200): the ID at position byIndex, -1 if none.
-WORD MainProcess_GetGameServerIDByIndex(BYTE byIndex);
-
-// CMainProcess_GetServerBodyIDIfGameServer (0x40dea0): the peer body of the session's cord
-// when its state is 5 (running).
-WORD MainProcess_GetServerBodyIDIfGameServer(DWORD dwSessionID);
-// CMainProcess_GetServerBodyField13 (0x40ded0): the route cord session of the body wBodyID in
-// state 5, 0 without one.
-DWORD MainProcess_GetBodySession(WORD wBodyID);
 
 // Util_StrContainsAtSign (0x40bed0): true when the name contains '@' (MBCS walk).
 bool Util_StrContainsAtSign(const std::string& str);
 // StringCchPrintfA_wrap (0x40a780): StringCchPrintfA.
 HRESULT StringCchPrintfA_wrap(char* pszDest, size_t cchDest, const char* pszFormat, ...);
-// CMainProcess_ThrottledLog (0x40d790): the exception filter of the message loop.
-LONG MainProcess_ExceptionFilter(EXCEPTION_POINTERS* pInfo);
 
 // Msg_ReadString / Msg_WriteString: the WORD-length strings of the packets (CMsg::ReadStdString,
 // CMsg::WriteString of the shard; reads honour the read direction).

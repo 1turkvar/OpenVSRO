@@ -63,6 +63,14 @@ public:
     ItemEntryMap    m_mapItemEntry;         // +D4 by the 64-bit key of the item (slot 224)
     CDBRecord*      m_pSafeTrade;           // +E0 slot 0x31 (CInstanceCharTrijobSafeTrade)
     CDBRecordList   m_listCollectionBook;   // +E4 slot 0x37 (CInstanceCollectionBook)
+
+public:
+    // Former free functions (R4b, PCData placeholders): the address of each body,
+    // "rewrite helper" where the original has no function of its own.
+    // sub_4316F0 (__stdcall; the chest / inventory operations, slot 39): the entry of the item's key
+    // (item slot 224) is handed to PCDataItemEntry_Apply and erased when that succeeds. FALSE when
+    // it fails, TRUE otherwise (also without an entry).
+    BOOL ApplyItemEntry(CGItem* pItem);                     // 0x4316F0
 };
 
 C_ASSERT(FIELD_OFFSET(PCData, m_listSkill) == 0x6C);
@@ -96,11 +104,6 @@ void BlockedWhispererList_Release(CDBRecordList* pList);
 // sub_431420 (vector in ebx): with the tables of slots 7 and 4 present, every entry releases
 // its records (slot 2) and the vector is emptied; otherwise nothing happens.
 void CharDataVector_Release(std::vector<CharData>* pVector);
-
-// sub_4316F0 (__stdcall; the chest / inventory operations, slot 39): the entry of the item's key
-// (item slot 224) is handed to PCDataItemEntry_Apply and erased when that succeeds. FALSE when
-// it fails, TRUE otherwise (also without an entry).
-BOOL PCData_ApplyItemEntry(PCData* pData, CGItem* pItem);
 
 // ---------------------------------------------------------------------------------------------
 // Provided by the item part (CGItem)

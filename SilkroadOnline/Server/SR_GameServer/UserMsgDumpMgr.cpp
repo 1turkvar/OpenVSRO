@@ -66,7 +66,7 @@ void AppendItem(CGItem* pItem, int nIndex, std::string* pstrOut)
                                                  : "Unknown Obj";
     sprintf_s(szItem, 0x400, "[%d]%s (%I64d,%I64d,%d,%d) ", nIndex, pszCodeName,
               pItem->GetID64(), pItem->GetSerial(), pRecord->Data,
-              GItem_GetOptLevel(pItem, 1, 0));
+              pItem->GetOptLevel(1, 0));
     pstrOut->append(szItem, strlen(szItem));
 }
 

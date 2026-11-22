@@ -48,11 +48,6 @@ C_ASSERT(sizeof(ITEM_OPTION_BLOCK) == 0x78);
 // cleared at the end).
 void ItemOptionBlock_Reset(ITEM_OPTION_BLOCK* pBlock);
 
-// sub_4F8FF0 (destination in esi, source pushed; sub_4E73D0): the reference object, then the
-// columns of the source through the setters of the destination (ID64, RefItemID and Serial64
-// without dirty bits; the magic parameters up to the source's count).
-void InstanceItem_CopyColumns(CInstanceItem* pDest, const CInstanceItem* pSrc);
-
 // sub_4F9380 (__fastcall, reference data in edx; sub_4E13B0): the ID of the quest with the
 // code name, 0 when there is none.
 DWORD GameRefData_FindQuestID(CGameReferenceData* pRef, const std::string* pstrCodeName);
@@ -60,10 +55,6 @@ DWORD GameRefData_FindQuestID(CGameReferenceData* pRef, const std::string* pstrC
 // sub_4F9820 (unit in ebx, stamp pushed; CGObjPC::vf391, sub_4E4410, sub_4EB860, sub_519D40,
 // sub_5E1B10): Timestamp_GetSpan from the stamp to the local time now.
 LONG Timestamp_GetSpanToNow(int nUnit, const TIMESTAMP_STRUCT* pFrom);
-
-// sub_4F9850 (position in edi, record in esi; CGObjPC::vf222, vf235, vf299, sub_4DF050,
-// sub_4E0410): the PosX / PosY / PosZ columns (group 5). The original leaves Z in st0.
-void InstancePC_SetPosition(CInstancePC* pRecord, const Vector3* pPos);
 
 class CGObjCOS;
 

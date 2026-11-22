@@ -3,6 +3,7 @@
 #include "SR_GameServer/AsyncQuery_CollectionBook.h"
 #include "SR_GameServer/GameExtern.h"
 #include "SR_GameServer/GameServerExtern.h"
+#include "SR_GameServer/Game.h"
 
 #include <strsafe.h>
 
@@ -38,7 +39,7 @@ bool AQ_SkillManager::Execute()
 
 bool AQ_SkillManager::OnComplete()
 {
-    CGObjChar* pChar = Game_FindObjectByID(m_dwOwnerID);
+    CGObjChar* pChar = CGame::FindObjectByID(m_dwOwnerID);
     if (pChar)
         SkillBlock_OnSkillManage((BYTE*)pChar + 0xA30, m_nOp, TRUE, m_dwSkillID, m_dwValue);
     return true;
@@ -46,7 +47,7 @@ bool AQ_SkillManager::OnComplete()
 
 bool AQ_SkillManager::OnFail()
 {
-    CGObjChar* pChar = Game_FindObjectByID(m_dwOwnerID);
+    CGObjChar* pChar = CGame::FindObjectByID(m_dwOwnerID);
     if (pChar)
         SkillBlock_OnSkillManage((BYTE*)pChar + 0xA30, m_nOp, FALSE, m_dwSkillID, m_dwValue);
     return true;

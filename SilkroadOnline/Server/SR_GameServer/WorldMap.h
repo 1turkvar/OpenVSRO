@@ -67,6 +67,14 @@ public:
     DWORD               m_dw18;         // +18
     DWORD               m_dw1C;         // +1C
     ClimateRegionMap    m_mapClimate;   // +20 the terrain regions by climate ID
+
+public:
+    // Former free functions (R4b, CWorldMap placeholders): the address of each body,
+    // "rewrite helper" where the original has no function of its own.
+    // +0xC
+    RegionMap* GetRegions();                                // rewrite helper
+    // WORD +4
+    WORD GetWorldID();                                      // rewrite helper
 };
 
 C_ASSERT(FIELD_OFFSET(CWorldMap, m_mapRegion) == 0x0C);

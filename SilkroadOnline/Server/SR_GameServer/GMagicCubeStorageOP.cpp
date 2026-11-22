@@ -49,10 +49,10 @@ CGItem* CGMagicCubeStorageOP::PopItemByUpdate(CGStorage* pStorage, int nSlot)
 
 // CGMagicCubeStorageOP::vf20 (0x4BC570): the stack counts of every item from nFirst on (with
 // bInDB only those with a database ID); nEnd and pRefObj are not read.
-int CGMagicCubeStorageOP::CountItemsHasSameRefObj(CGStorage* pStorage, BOOL bInDB, int nFirst,
+int CGMagicCubeStorageOP::CountItemsHasSameRefObj(CGStorage* pStorage, BOOL bInDB, int nFirst, 
                                                   int nEnd, RefObjCommon* pRefObj)
 {
-    int nCount = GStorage_GetSlotCount(pStorage);
+    int nCount = pStorage->m_nSize;
     if (nFirst > nCount)
         return 0;
     int nSum = 0;
@@ -74,7 +74,7 @@ BOOL CGMagicCubeStorageOP::PushItem(CGStorage* pStorage, DWORD dwArg1, DWORD dwA
 {
     STORAGE_UPDATE* pUpdate = (STORAGE_UPDATE*)dwArg1;
     CGStorage* pSource = (CGStorage*)dwArg2;
-    CGItem* pItem = GStorage_GetItem(pSource, pUpdate->m_bySrcSlot);
+    CGItem* pItem = pSource->GetItem(pUpdate->m_bySrcSlot);
     if ((DWORD)GItem_GetRecord(pItem)->Data >= 0x7FFF)
         BSAssertFail();
     pUpdate->m_wCount = (WORD)GItem_GetRecord(pItem)->Data;
@@ -101,13 +101,13 @@ BOOL CGMagicCubeStorageOP::PushItem(CGStorage* pStorage, DWORD dwArg1, DWORD dwA
     update.m_pPC2 = pUpdate->m_pPC2;
     update.m_bySrcSlot = pUpdate->m_bySrcSlot;
     update.m_bySlot = bySlot;
-    update.m_adwParam[1] = (DWORD)GStorage_GetItem(pSource, pUpdate->m_bySlot);
+    update.m_adwParam[1] = (DWORD)pSource->GetItem(pUpdate->m_bySlot);
     update.m_adwParam[2] = CountItemsHasSameRefObj(pStorage, 1, 0, 0, NULL);
     update.m_adwParam[3] = update.m_adwParam[2] + (short)pUpdate->m_wCount;
-    if (!pLast && nSlot < GStorage_GetSlotCount(pStorage))
+    if (!pLast && nSlot < pStorage->m_nSize)
     {
         update.m_byMoveType = 0;
-        GStorage_PopItem(pSource, update.m_bySrcSlot);
+        pSource->PopItem(update.m_bySrcSlot);
         SetItem(pStorage, update.m_bySlot, pItem);
         pUpdate->m_vecSub.push_back(update);
         return 1;
@@ -133,7 +133,7 @@ BOOL CGMagicCubeStorageOP::CanPushItem(CGStorage* pStorage, DWORD dwArg)
 // for an empty cube); 0xFF (asserted) when an item follows a gap.
 BYTE CGMagicCubeStorageOP::GetLatestAvailableSlot(CGStorage* pStorage)
 {
-    int nCount = GStorage_GetSlotCount(pStorage);
+    int nCount = pStorage->m_nSize;
     if (nCount < 0)
         return 0xFF;
     std::vector<CGItem*>& vecSlots = GStorage_GetSlots(pStorage);

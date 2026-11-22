@@ -5,6 +5,7 @@
 #include "SR_GameServer/AsyncQuery_CharDataLoader.h"
 #include "SR_GameServer/GameExtern.h"
 #include "SR_GameServer/GameServerExtern.h"
+#include "SR_GameServer/Game.h"
 
 #include <strsafe.h>
 
@@ -43,7 +44,7 @@ bool AQ_QuestDataManager::Execute()
 
 bool AQ_QuestDataManager::OnComplete()
 {
-    CGObjChar* pChar = Game_FindObjectByID(m_dwOwnerID);
+    CGObjChar* pChar = CGame::FindObjectByID(m_dwOwnerID);
     if (pChar && GObjChar_IsPC(pChar))
         GObjPC_OnCharDataLoaded((CGObjPC*)pChar, this, TRUE);
     return true;
@@ -51,7 +52,7 @@ bool AQ_QuestDataManager::OnComplete()
 
 bool AQ_QuestDataManager::OnFail()
 {
-    CGObjChar* pChar = Game_FindObjectByID(m_dwOwnerID);
+    CGObjChar* pChar = CGame::FindObjectByID(m_dwOwnerID);
     if (pChar && GObjChar_IsPC(pChar))
         GObjPC_OnCharDataLoaded((CGObjPC*)pChar, this, FALSE);
     return true;

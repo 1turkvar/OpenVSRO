@@ -63,6 +63,15 @@ struct SiegeFortressObject
     // 0xCD35A0 (ctor sub_4CD480, exit function sub_4CD540): no init function, 500 per block,
     // "SiegeFortressObject" (sub_4CD9B0).
     static CChunkAllocatorST<SiegeFortressObject> s_Pool;
+
+    // Former free functions (R4b, SiegeFortressObject placeholders): the address of each body,
+    // "rewrite helper" where the original has no function of its own. The static ones
+    // take no SiegeFortressObject.
+    // sub_4CCD30 (Initialize_13): a block of the pool (sub_4CD600), taken.
+    static SiegeFortressObject* Alloc();                    // 0x4CCD30
+    // sub_4CCD40 (pointer in esi; Initialize_13, sub_6232C0, sub_626180): a taken block goes back to
+    // the pool (sub_4CD660); the pointer is cleared either way.
+    static void Free(SiegeFortressObject*& pObject);        // 0x4CCD40
 };
 
 C_ASSERT(FIELD_OFFSET(SiegeFortressObject, m_bInUse) == 0x04);
@@ -71,15 +80,6 @@ C_ASSERT(FIELD_OFFSET(SiegeFortressObject, wRegion) == 0x1C);
 C_ASSERT(FIELD_OFFSET(SiegeFortressObject, fDirection) == 0x2C);
 C_ASSERT(FIELD_OFFSET(SiegeFortressObject, byOwnerLevel) == 0x30);
 C_ASSERT(sizeof(SiegeFortressObject) == 0x34);
-
-// sub_4CCD30 (Initialize_13): a block of the pool (sub_4CD600), taken.
-SiegeFortressObject* SiegeFortressObject_Alloc();
-// sub_4CCD40 (pointer in esi; Initialize_13, sub_6232C0, sub_626180): a taken block goes back to
-// the pool (sub_4CD660); the pointer is cleared either way.
-void SiegeFortressObject_Free(SiegeFortressObject*& pObject);
-
-// sub_4CECA0 (record in eax, HP in ecx; sub_6232C0): the HP column of the record (group 2).
-void InstanceSiegeFortressObject_SetHP(CInstanceSiegeFortressObject* pRecord, int nHP);
 
 // ---------------------------------------------------------------------------------------------
 // CGObjSiegeObject (vftable 0xAEFDA4, 408 slots; CBase at +4 with vftable 0xAF0408): runtime

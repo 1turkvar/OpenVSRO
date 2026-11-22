@@ -779,7 +779,7 @@ void CMainProcess::OnMsg_711B(CMsg* pMsg, DWORD, DWORD, CMassiveMsg*)
     pOut->WriteBytes(&dwType, 4);
     WriteByte(pOut, (BYTE)(byOperation == 0xFF ? 0xFF : 0));
     pOut->WriteBytes(&req, 14);
-    OneByOneProcessor_PostMsg(pOut);
+    COneByOneProcessor::PostMsg(pOut);
 }
 
 // 0xB11C {DWORD session, ...}: passed on as 0xB11B.
@@ -817,7 +817,7 @@ void CMainProcess::OnMsg_A31A(CMsg* pMsg, DWORD, DWORD, CMassiveMsg*)
     pResult->WriteBytes(&dwRequest, 4);
     WriteByte(pResult, 0xA0);
     pResult->WriteBytes(adwKey, 8);
-    OneByOneProcessor_PostMsg(pResult);
+    COneByOneProcessor::PostMsg(pResult);
 }
 
 namespace

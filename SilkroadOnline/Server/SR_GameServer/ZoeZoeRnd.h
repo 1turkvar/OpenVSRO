@@ -250,7 +250,7 @@ public:
     // ID / level per ID of m_vec2B8, 2; a 0, then 1 / skill ID / 1 per ID of m_vecSkillID, 2.
     // eax: the write position before the last byte; the caller ignores it.
     void WriteSkillListToStream(CByteStream* pStream);
-    // sub_59EA40 (ID in edi, block pushed; GItemEquip_AttachMagicOptByItemOptLevel,
+    // sub_59EA40 (ID in edi, block pushed; CGItemEquip::AttachMagicOptByItemOptLevel,
     // LoadPCSkills): a skill entry without record in state 3 for the reference skill of the ID
     // (the map keeps an existing entry of the ID). 0 for an unknown ID, else 1.
     int AddGrantedSkill(DWORD dwSkillID);

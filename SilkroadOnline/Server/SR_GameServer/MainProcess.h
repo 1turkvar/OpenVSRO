@@ -61,7 +61,7 @@ class CMainProcess;
 // 0xD6A8DC
 extern CMainProcess* g_pMainProcess;
 // 0xC825D0: the session of the shard manager, 0 while not connected (set by
-// MainProcess_OnCordEstablished, GS4).
+// CMainProcess::OnCordEstablished, GS4).
 extern DWORD g_dwShardManagerSession;
 
 // The empty base that makes the main process the singleton: asserts that there is no other
@@ -95,6 +95,7 @@ public:
     virtual void OnUnhandledMsg(CMsg* pMsg, DWORD dwRelayID, DWORD dwContext,
                                 ServerFramework::CMassiveMsg* pMassive);        // 9
     // vf41 (0x402c50), vf42 (0x402c70), vf43 (0x402af0)
+    // sub_416E90 (Game.cpp)
     virtual void OnCordEstablished(SERVER_CORD* pCord, SERVER_BODY* pPeer);    // 41
     virtual void OnCordClosed(SERVER_CORD* pCord, SERVER_BODY* pPeer);         // 42
     virtual void OnServerBodyStateChanged(SERVER_BODY* pBody, int nOldState);  // 43
@@ -148,6 +149,30 @@ public:
     CTask*          m_pMainTask;            // +423E0 GS_TASK_MAIN
     CTask*          m_apOverlapTask[7];     // +423E4 GS_TASK_OVERLAP .. GS_TASK_OVERLAP_G
     sShardInfo      m_ShardInfo;            // +42400 from the shard manager (0x3C06)
+
+public:
+    // Former free functions (R4b, CMainProcess placeholders): the address of each body,
+    // "rewrite helper" where the original has no function of its own. The static ones
+    // take no CMainProcess.
+    // sub_403310: "Char Login Failed(Invalid Pos)" for a player with a character ID (slot 224).
+    static void LogInvalidPosition(CGObjPC* pPC);           // 0x403310
+    // sub_403730: a login (mode 1) in a game world: the world decides whether the player may stay
+    // (slot 20); otherwise the player goes to the world's entry point (slot 50).
+    static void CheckLoginGameWorld(CGObjPC* pPC, BYTE byMode); // 0x403730
+    static void CollectGameServerIDs();                     // 0x40C030
+    // CMainProcess_GetGameServerIDByIndex (0x40c200): the ID at position byIndex, -1 if none.
+    static WORD GetGameServerIDByIndex(BYTE byIndex);       // 0x40C200
+    // CMainProcess_ThrottledLog (0x40d790): the exception filter of the message loop.
+    static LONG ExceptionFilter(EXCEPTION_POINTERS* pInfo); // 0x40D790
+    // CMainProcess_GetServerBodyIDIfGameServer (0x40dea0): the peer body of the session's cord
+    // when its state is 5 (running).
+    static WORD GetServerBodyIDIfGameServer(DWORD dwSessionID); // 0x40DEA0
+    // CMainProcess_GetServerBodyField13 (0x40ded0): the route cord session of the body wBodyID in
+    // state 5, 0 without one.
+    static DWORD GetBodySession(WORD wBodyID);              // 0x40DED0
+    // sub_430990 (GameNet.cpp): sends the message to the shard manager session and releases it;
+    // without a session it is logged and only marked read (GS-120). eax: see GameNet.cpp.
+    static int SendToShardManager(CMsg* pMsg);              // 0x430990
 };
 
 C_ASSERT(FIELD_OFFSET(CMainProcess, m_dwLoopTick) == 0x400CC);
@@ -169,8 +194,3 @@ inline CMainProcess* GetSingleton_CMainProcess()
 // sub_404880: reads the 0x3C06 shard information (the fields in the order of sShardInfo_Write).
 void sShardInfo_Read(sShardInfo* pInfo, CMsg* pMsg);
 
-// sub_403310: "Char Login Failed(Invalid Pos)" for a player with a character ID (slot 224).
-void MainProcess_LogInvalidPosition(CGObjPC* pPC);
-// sub_403730: a login (mode 1) in a game world: the world decides whether the player may stay
-// (slot 20); otherwise the player goes to the world's entry point (slot 50).
-void MainProcess_CheckLoginGameWorld(CGObjPC* pPC, BYTE byMode);

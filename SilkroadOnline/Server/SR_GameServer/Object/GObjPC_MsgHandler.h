@@ -30,10 +30,6 @@ typedef std::vector<std::pair<DWORD, DWORD> > GuildValuePairVector;
 
 class CGuildManager;
 
-// sub_51DD40 (name in eax, manager in esi; sub_51DE90, sub_5C6B60; part 43): the guild of the
-// name in the hash map +0x2C of the guild manager, NULL without one.
-void* GuildManager_FindGuildByName(const std::string& strName, CGuildManager* pMgr);
-
 // ---------------------------------------------------------------------------------------------
 // Provided by GS69 (CGuildManager 0xD6A994; the callers assert the manager, it is not passed).
 // Each is the only callee of its request handler.
@@ -61,22 +57,10 @@ WORD GuildManager_Sub5C7440(CGObjPC* pPC);
 
 WORD GuildManager_Sub5C74D0(CGObjPC* pPC);
 
-WORD GuildManager_Sub5C72A0(CGObjPC* pPC);
-
 WORD GuildManager_Sub5C7330(CGObjPC* pPC);
 
 // sub_5C6480 (player in ebx, the two names pushed): 0xB0F9.
 WORD GuildManager_Sub5C6480(CGObjPC* pPC, const std::string* pName1, const std::string* pName2);
-
-// sub_5C6550 (__stdcall player, target object ID; Guild.cpp; the caller takes the guild manager
-// singleton first, but the function gets no object): the alliance invitation of the target's
-// guild (0xB0FB). The player must be alive, the master of a guild of level 2 or more that leads
-// its alliance (if any); the target alive, the master of another, non-hostile guild of level 2
-// or more without an alliance. Then a wait response of query type 6 (the requester's game ID
-// and guild ID) goes to the target: 1, or 3 when it cannot be posted. Error codes otherwise (2
-// without a player, 3 without a living target). BUG(GS-2052): the target is not checked to be a
-// player.
-WORD GuildManager_CheckAllianceInvite(CGObjPC* pPC, DWORD dwTargetID);
 
 // sub_5C67A0 (player in ebx, guild ID pushed): 0xB0FD.
 WORD GuildManager_Sub5C67A0(CGObjPC* pPC, DWORD dwGuildID);
@@ -104,13 +88,6 @@ WORD GuildManager_RequestWar(const std::string* pGuildName, CGObjPC* pPC,
                              const GUILD_WAR_REQUEST* pRequest);
 
 // Provided by GS71 (the guild of the game server, CGuildCommon)
-
-// sub_5D0F80 (CharID in eax, guild in ecx, permission in esi; Guild.cpp, declared in Guild.h
-// too): the member has every bit of the permission.
-BOOL Guild_HasPermission(DWORD dwCharID, CGuildCommon* pGuild, DWORD dwPermission);
-
-// sub_5D0CF0 (name in ebx, guild pushed): the member of the name, NULL without one (Guild.cpp).
-CGuildMember* Guild_FindMemberByName(const char* pszName, CGuildCommon* pGuild);
 
 // sub_5D1560 (guild in eax, packet pushed): the guild data into the packet.
 void Guild_WriteInfo(CGuildCommon* pGuild, CMsg* pMsg);
@@ -260,7 +237,7 @@ class CMsg;
 // Provided by GS72 (the messenger manager 0xD6A998; the callers assert it, it is not passed).
 // Each is the only callee of its request handler.
 
-// sub_5D7620 (player in ecx, name in ebx): Messenger_RequestAddFriend (Messenger.h).
+// sub_5D7620 (player in ecx, name in ebx): CMessenger::RequestAddFriend (Messenger.h).
 // sub_5D77D0 (player in eax, value in esi)
 WORD MessengerMgr_Sub5D77D0(CGObjPC* pPC, DWORD dwValue);
 
@@ -328,14 +305,6 @@ void PCQuest_StoreQuestData(PC_QUEST_DATA_HEAD* pQuest);
 // GObjPC_Calls.h.
 
 class CGObjChar;
-
-// sub_50CD80 (__stdcall; the NPC requests 0x510250 .. 0x515340): the character offers the
-// interaction kind (the set +0x1C78); kind 0 asserts.
-BOOL __stdcall GObjChar_HasInteraction(CGObjChar* pChar, BYTE byKind);
-
-// sub_5106D0 (character in eax; sub_594AC0): the menu end to the players observing the
-// character, then every observer leaves.
-void GObjChar_EndObserverMenus(CGObjChar* pChar);
 
 // ---------------------------------------------------------------------------------------------
 // GObjPC_StatPoints.cpp (part 41); CGObjPC::InvestStatPoints (sub_511470) is in GObjPC_Exp.h.
@@ -507,7 +476,3 @@ BOOL TrainingCampMember_Sub5DD3F0(TrainingCampMember* pMember);
 
 BOOL TrainingCampMember_Sub5DD490(TrainingCampMember* pMember);
 
-// sub_5E42C0 (name in ebx, camp pushed): the member of the name, NULL without one
-// (TrainingCamp.cpp).
-TrainingCampMember* TrainingCamp_FindMemberByName(CTrainingCampCommon* pCamp,
-                                                  const char* pszName);

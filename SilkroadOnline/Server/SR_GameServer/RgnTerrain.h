@@ -13,7 +13,7 @@
 // steps of g_aRegionNeighborStep); the blocks at the edge link to the blocks of those regions.
 
 // 0xC64090: the x / z steps of the eight directions (row by row from -1 / -1, the centre left
-// out; the order of Region_GetNeighborIndex).
+// out; the order of CRegion::GetNeighborIndex).
 extern const int g_aRegionNeighborStep[8][2];
 
 // ---------------------------------------------------------------------------------------------

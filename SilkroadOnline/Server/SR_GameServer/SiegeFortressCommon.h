@@ -274,7 +274,7 @@ public:
     // sub_61D280 (fortress in eax): the owner guild, NULL without one. Chunk 44.
     CGuild* GetOwnerGuild();
     // sub_61D2E0 (fortress in eax; chunk 19): the alliance ID of the owner guild
-    // (GetOwnerGuild, Guild_GetAllianceID), 0 without an owner.
+    // (GetOwnerGuild, CGuild::GetAllianceIDChecked), 0 without an owner.
     DWORD GetOwnerAllianceID();
     // sub_61D300 (fortress in eax, guild ID pushed): TRUE when the guild is in the alliance of
     // the owner guild.

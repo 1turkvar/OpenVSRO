@@ -29,7 +29,7 @@ const RefSkill* GameReferenceData_FindSkillByCodeName(CGameReferenceData* pRef,
     return it->second;
 }
 
-// sub_493A10 (GObjFactory_NewObject, TypeID 3-2-2)
+// sub_493A10 (CGObjFactory::NewObject, TypeID 3-2-2)
 CGObj* GObjPool_New3_2_2()
 {
     return GObjPool_New(CGItemMonsterCapsule::s_Pool);

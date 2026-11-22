@@ -704,7 +704,7 @@ int CFormulae::CalcAbsorb(const CSkillData* pSkill, CGObjChar* pTarget, CGObjCha
             nReduced = nMin;
         nResult = (int)((double)(byPercent * nReduced) / 100.0);
     }
-    GObjChar_Recover(pAttacker, nResult, 0, 0x40);
+    pAttacker->Recover(nResult, 0, (WORD)0x40);
     return nResult;
 }
 
@@ -1038,7 +1038,7 @@ int CFormulae::CalcValueByKind(CGObjChar* pChar, __int64 nValue) const
     switch (GObjChar_GetJobState(pChar))
     {
     case 1:
-        fRate = (float)(GObjChar_Sub5237A0(pChar, 1) == 1 ? 0.8 : 0.5);
+        fRate = (float)(pChar->Sub5237A0(1) == 1 ? 0.8 : 0.5);
         break;
     case 2:
         fRate = 0.4f;
@@ -1220,16 +1220,16 @@ float CFormulae::GetResistRate(DWORD dwAttackFlags, DWORD dwTargetFlags, CGObjCh
         if (dwAttackFlags & SKILL_ATTACK_PHYSICAL)
         {
             if (dwTargetFlags & SKILL_ATTACK_RATE_A)
-                return GObjChar_GetRefParam(pTarget, 0xAE);
+                return pTarget->GetRefParam(0xAE);
             if (dwTargetFlags & SKILL_ATTACK_RATE_B)
-                return GObjChar_GetRefParam(pTarget, 0xAF);
+                return pTarget->GetRefParam(0xAF);
         }
         else if (dwAttackFlags & SKILL_ATTACK_MAGICAL)
         {
             if (dwTargetFlags & SKILL_ATTACK_RATE_A)
-                return GObjChar_GetRefParam(pTarget, 0xB0);
+                return pTarget->GetRefParam(0xB0);
             if (dwTargetFlags & SKILL_ATTACK_RATE_B)
-                return GObjChar_GetRefParam(pTarget, 0xB1);
+                return pTarget->GetRefParam(0xB1);
         }
     }
     return 0.0f;
@@ -1243,16 +1243,16 @@ float CFormulae::GetAttackTypeRate(DWORD dwFlags, CGObjChar* pChar) const
         if (dwFlags & SKILL_ATTACK_PHYSICAL)
         {
             if (dwFlags & SKILL_ATTACK_RATE_A)
-                return GObjChar_GetRefParam(pChar, 0x88);
+                return pChar->GetRefParam(0x88);
             if (dwFlags & SKILL_ATTACK_RATE_B)
-                return GObjChar_GetRefParam(pChar, 0x89);
+                return pChar->GetRefParam(0x89);
         }
         else if (dwFlags & SKILL_ATTACK_MAGICAL)
         {
             if (dwFlags & SKILL_ATTACK_RATE_A)
-                return GObjChar_GetRefParam(pChar, 0x8A);
+                return pChar->GetRefParam(0x8A);
             if (dwFlags & SKILL_ATTACK_RATE_B)
-                return GObjChar_GetRefParam(pChar, 0x8B);
+                return pChar->GetRefParam(0x8B);
         }
     }
     return 0.0f;

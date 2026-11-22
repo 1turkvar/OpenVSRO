@@ -21,13 +21,13 @@
 #include "SR_GameServer/AsyncQuery_Storage.h"
 #include "SR_ShardManager/AQBase.h"
 #include "SR_GameServer/GObjPC.h"
+#include "SR_GameServer/Game.h"
 
 // "CLAMP() ==> ..." names the original source file (line 301).
 static const char s_szParamKeeperFile[] =
     "D:\\WORK2005\\Source\\SilkroadOnline\\Server\\SR_GameServer\\GParamKeeper.cpp";
 
 // sub_485E50 (object in esi; GObj.cpp, declared in OpenMarket.h): CGame::RemoveObject.
-void Game_RemoveObject(CGObj* pObj);
 
 // The first inventory slot after the equipment (13 for the type 0 inventory).
 static inline int Inventory_GetFirstSlot(CGStorage* pInventory)
@@ -51,7 +51,7 @@ WORD InventoryOp_MoveItem(STORAGE_UPDATE* pUpdate, CGStorage* pStorage)
         return 0x1829;
 
     CGItem* pFrom = pStorage->GetItem(pUpdate->m_bySrcSlot);
-    if (!pFrom || !GItem_HasID64(pFrom))
+    if (!pFrom || !pFrom->HasID64())
         return 3;
     CGItem* pTo = pStorage->GetItem(pUpdate->m_bySlot);
     if (!pTo)
@@ -79,13 +79,13 @@ WORD InventoryOp_MoveItem(STORAGE_UPDATE* pUpdate, CGStorage* pStorage)
         return 1;
     }
 
-    if (!GItem_HasID64(pTo))
+    if (!pTo->HasID64())
         return 3;
-    int nMerge = GStorage_CountCanBeMerged(pStorage, pUpdate->m_bySlot, pFrom);
+    int nMerge = pStorage->CountCanBeMerged(pUpdate->m_bySlot, pFrom);
     if (nMerge <= 0)
     {
         pUpdate->m_byMoveType = 3;
-        GStorage_SwapItem(pStorage, pUpdate->m_bySrcSlot, pUpdate->m_bySlot);
+        pStorage->SwapItem(pUpdate->m_bySrcSlot, pUpdate->m_bySlot);
         return 1;
     }
     if (!GObj_Cast(pFrom)->IsExpendables() || !GObj_Cast(pTo)->IsExpendables())
@@ -99,7 +99,7 @@ WORD InventoryOp_MoveItem(STORAGE_UPDATE* pUpdate, CGStorage* pStorage)
     pTo->AddStockCount(nMerge);
     if (!pFrom->GetStockCount())
     {
-        GStorage_RemoveItemByUpdate(pStorage, pUpdate, 0);
+        pStorage->RemoveItemByUpdate(pUpdate, 0);
         pUpdate->m_adwParam[0] = 0;
         return 1;
     }
@@ -127,7 +127,7 @@ BYTE CGObjPC::FindStackSlotByCodeName(const char* pszCodeName, int nCount)
     for (int n = nFirst; n < nLast; ++n)
     {
         bySlot = 0xFF;
-        CGItem* pItem = GStorage_FindItemHasSameRefObj(pInventory, nFirst, nLast,
+        CGItem* pItem = pInventory->FindItemHasSameRefObj(nFirst, nLast,
                                                        (RefObjCommon*)pRefObj, &bySlot);
         if (!pItem)
             continue;
@@ -146,7 +146,7 @@ BYTE CGObjPC::FindSlotForItem(CGItem* pItem)
 {
     CGStorage* pInventory = GObjPC_GetInventoryStorage(this);
     if (!GObj_Cast(pItem)->IsExpendables())
-        return GStorage_FindFirstEmptySlot(pInventory, Inventory_GetFirstSlot(pInventory));
+        return pInventory->FindFirstEmptySlot(Inventory_GetFirstSlot(pInventory));
 
     int nFirst = Inventory_GetFirstSlot(pInventory);
     int nLast = pInventory->m_nSize;
@@ -156,20 +156,20 @@ BYTE CGObjPC::FindSlotForItem(CGItem* pItem)
         return 0xFF;
     for (int n = 0; ; )
     {
-        CGItem* pSame = GStorage_FindSameItem(pInventory, pItem, nStart, &bySlot);
+        CGItem* pSame = pInventory->FindSameItem(pItem, nStart, &bySlot);
         if (!pSame)
-            return GStorage_FindFirstEmptySlot(pInventory, nFirst);
+            return pInventory->FindFirstEmptySlot(nFirst);
         if (GItem_GetRecord(pSame)->ID64)
         {
             int nMerge = 0;
-            if (GItem_GetMergeCount(pSame, pItem, &nMerge) == 1 &&
+            if (pSame->GetMergeCount(pItem, &nMerge) == 1 &&
                 pItem->GetStockCount() <= nMerge)
             {
                 return bySlot;
             }
         }
         if (nStart >= nLast)
-            return GStorage_FindFirstEmptySlot(pInventory, nFirst);
+            return pInventory->FindFirstEmptySlot(nFirst);
         nStart = bySlot + 1;
         if (++n >= nLast)
             return 0xFF;
@@ -185,8 +185,8 @@ WORD InventoryOp_PickItem(CGItem* pItem, CGObjPC* pPC, STORAGE_UPDATE* pUpdate)
         bySlot = 0xFE;
         if (nGold >= 0x7FFFFFFFFFFFFFFF)
             BSAssertFail();
-        if (RefPrice_GetCurrencyTypeTable()[0] == 3 &&
-            RefPrice_GetSilkCost(StorageUpdate_GetPrice(*pUpdate)))
+        if (RefPrice::GetCurrencyTypeTable()[0] == 3 &&
+            (StorageUpdate_GetPrice(*pUpdate)).GetSilkCost())
         {
             BSAssertFail();
         }
@@ -207,10 +207,10 @@ WORD InventoryOp_PickItem(CGItem* pItem, CGObjPC* pPC, STORAGE_UPDATE* pUpdate)
     if (pItem->PickUp(bySlot, (CGObjChar*)pPC) == 1)
     {
         // CGItem +0x14C, the owner (slot 321)
-        if (*(DWORD*)((BYTE*)pItem + 0x14C))
+        if ((DWORD)pItem->m_pOwner)
             BSAssertFail();
         pUpdate->m_adwParam[0] = 1;
-        Game_RemoveObject(GObj_Cast(pItem));
+        GetSingleton_CGame()->RemoveObject(GObj_Cast(pItem));
         return 1;
     }
     CGStorage* pInventory = GObjPC_GetInventoryStorage(pPC);
@@ -236,7 +236,7 @@ WORD InventoryOp_DropItem(CGObjPC* pPC, STORAGE_UPDATE* pUpdate)
     if (pObj->IsContainerItem())
     {
         WORD wTypeID;
-        if (!InstanceItem_IsTypeID(*GObj_GetTID(pObj, &wTypeID), 2, 2))
+        if (!InstanceItem_IsTypeID(*GObj_Cast(pObj)->GetTID(&wTypeID), 2, 2))
             return 0x1838;
     }
     if (!pObj->CanDrop())
@@ -253,7 +253,7 @@ WORD InventoryOp_DropItem(CGObjPC* pPC, STORAGE_UPDATE* pUpdate)
     if (pItem->DropToGround(dwWorld, place.dw00, place.dw04, place.wRegionID, place.x, place.y,
                      place.z, 6) != 1)
     {
-        Game_RemoveObject(pObj);
+        GetSingleton_CGame()->RemoveObject(pObj);
         pUpdate->m_adwParam[1] = 0;
     }
     return 1;

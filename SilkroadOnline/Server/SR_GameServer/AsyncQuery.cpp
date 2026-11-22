@@ -19,6 +19,7 @@
 #include "SR_GameServer/GObjPC.h"
 #include "SR_GameServer/Lobby.h"
 #include "SR_GameServer/WhisperManager.h"
+#include "SR_GameServer/TrainingCamp.h"
 
 namespace
 {
@@ -122,7 +123,7 @@ void AQ_CharDataSaver::Report(BOOL bSucceeded)
         g_pLobby->OnCharDataSaved(m_dwJID, bSucceeded);
         return;
     }
-    CGObjPC* pPC = Game_FindPCByJID(m_dwJID);
+    CGObjPC* pPC = CGame::FindPCByJID(m_dwJID);
     if (pPC)
         GObjPC_OnCharDataLoaded(pPC, this, bSucceeded);
 }
@@ -185,7 +186,7 @@ BOOL AQ_TrainingCampQuery::Init(int nKind, DWORD dwCharID, DWORD dwDonorCharID, 
         if (!g_pTrainingCampManager)
             BSAssertFail();
         CTrainingCampCommon* pCamp =
-            TrainingCampManager_FindCampByCharID(m_dwCharID, g_pTrainingCampManager);
+            g_pTrainingCampManager->FindCampByCharID(m_dwCharID);
         if (!pCamp)
         {
             LogPrintf(0x2000000, "QUERY_UPDATE_EXP_SAVEUP ( NULL == pCamp )");
@@ -214,7 +215,7 @@ BOOL AQ_TrainingCampQuery::Init(int nKind, DWORD dwCharID, DWORD dwDonorCharID, 
         if (!g_pTrainingCampManager)
             BSAssertFail();
         CTrainingCampCommon* pCamp =
-            TrainingCampManager_FindCampByCharID(m_dwCharID, g_pTrainingCampManager);
+            g_pTrainingCampManager->FindCampByCharID(m_dwCharID);
         if (!pCamp)
         {
             LogPrintf(0x2000000, "QUERY_UPDATE_EXP_BUFF ( NULL == pCamp )");
@@ -562,7 +563,7 @@ BOOL AQ_COSManipulator::Init(DWORD_PTR dwSubject, int nKind, CGObjPC* pPC, DWORD
                 // m_dwSubject still holds the summon item here.
                 CGItem* pSummon = (CGItem*)m_dwSubject;
                 CTimeSpan span = SummonItem_GetRentSpan(pSummon);
-                __int64 nSlot319 = GItem_GetSerial(pSummon);
+                __int64 nSlot319 = pSummon->GetSerial();
                 m_dwSubject = byOption;
                 m_nItemSerial = nSlot319;
                 dtRentEnd += span;
@@ -835,7 +836,7 @@ bool AQ_COSManipulator::Execute()
     }
 
 LoadTimedJob:
-    if (CharData_LoadTimedJobForPet(&m_Data.m_listTimedJob, (DWORD)m_dwTarget, 0))
+    if (CharData::LoadTimedJobForPet(&m_Data.m_listTimedJob, (DWORD)m_dwTarget, 0))
         return true;
     LogPrintf(0x2000000,
               "AQ_COSManipulator::DB Query Error For AQ_CharDataLoader::LoadTimedJobForPet");
@@ -989,7 +990,7 @@ bool AQ_COSManipulator::OnComplete()
         BSAssertFail();
         return true;
     }
-    CGObjChar* pChar = Game_FindObjectByID(m_dwOwnerID);
+    CGObjChar* pChar = CGame::FindObjectByID(m_dwOwnerID);
     if (pChar)
         GObjPC_OnCharDataLoaded((CGObjPC*)pChar, this, TRUE);
     return true;
@@ -1002,7 +1003,7 @@ bool AQ_COSManipulator::OnFail()
         BSAssertFail();
         return true;
     }
-    CGObjChar* pChar = Game_FindObjectByID(m_dwOwnerID);
+    CGObjChar* pChar = CGame::FindObjectByID(m_dwOwnerID);
     if (pChar)
         GObjPC_OnCharDataLoaded((CGObjPC*)pChar, this, FALSE);
     return true;
@@ -1012,16 +1013,16 @@ void AQ_COSManipulator::OnPost()
 {
     if (!m_dwOwnerID)
         BSAssertFail();
-    CGObjChar* pChar = Game_FindObjectByID(m_dwOwnerID);
+    CGObjChar* pChar = CGame::FindObjectByID(m_dwOwnerID);
     if (pChar)
-        GObjChar_SetAsyncQueryPending(pChar, 1);
+        pChar->SetAsyncQueryPending(1);
 }
 
 void AQ_COSManipulator::OnUnpost()
 {
-    CGObjChar* pChar = Game_FindObjectByID(m_dwOwnerID);
-    if (pChar && GObjChar_IsPC(pChar) && *(DWORD*)((BYTE*)pChar + 8) == m_dwOwnerID)
-        GObjChar_SetAsyncQueryPending(pChar, 0);
+    CGObjChar* pChar = CGame::FindObjectByID(m_dwOwnerID);
+    if (pChar && GObjChar_IsPC(pChar) && pChar->m_dwGameID == m_dwOwnerID)
+        pChar->SetAsyncQueryPending(0);
 }
 
 BOOL AQ_BrutalQuery::Init(const char* pszQuery)

@@ -6,7 +6,7 @@
 #include "BSNet/IBSNet.h"
 #include "BSNet/Msg.h"
 #include "Common/Framework/MassiveMsg.h"     // g_pBSNet (dword_C8258C)
-#include "SR_GameServer/GameServerExtern.h"    // MainProcess_SendToShardManager
+#include "SR_GameServer/GameServerExtern.h"    // CMainProcess::SendToShardManager
 #include <string.h>
 #include <strsafe.h>
 #include "SR_GameServer/GameTime.h"
@@ -123,11 +123,11 @@ void CBattleArenaInfoPoint::SendScoreBoard()
     std::string strEmpty;
     CGObjPC* apTop[5];
     for (int i = 0; i < m_byTopCount; ++i)
-        apTop[i] = Game_FindPCByJID(m_aTop[i].dwJID);
+        apTop[i] = CGame::FindPCByJID(m_aTop[i].dwJID);
 
     for (std::list<DWORD>::iterator it = m_listMember.begin(); it != m_listMember.end(); ++it)
     {
-        CGObjPC* pPC = Game_FindPCByJID(*it);
+        CGObjPC* pPC = CGame::FindPCByJID(*it);
         if (!pPC)
             continue;
         CMsg* pMsg = GObj_Cast(pPC)->AllocMsgForPeer(MSG_BATTLE_ARENA_NOTIFY);

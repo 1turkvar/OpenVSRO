@@ -31,7 +31,7 @@ BYTE CGPCInventoryOP::RandomSelectNonEmptySlotForDeathPenalty(CGStorage* pStorag
         if (CGStorage::IsMovableItem(vecSlots.at(nSlot)) == 1)
             return (BYTE)nSlot;
     }
-    int nCount = GStorage_GetSlotCount(pStorage);
+    int nCount = pStorage->m_nSize;
     int nItems = CountItem(pStorage, 13, -1, 1);
     if (!nItems)
         return 0xFF;
@@ -171,12 +171,12 @@ BOOL CGPCInventoryOP::AttachLinkedStorageToItem(CGStorage* pStorage, DWORD dwArg
 
 // CGPCInventoryOP::vf42 (0x4BB680): the equipped set items of the set get the OptLevel and
 // are applied to the owner again; stops at the first that fails.
-void CGPCInventoryOP::ApplySetItemOptLevel2ThisGroup(CGStorage* pStorage, DWORD dwArg1,
+void CGPCInventoryOP::ApplySetItemOptLevel2ThisGroup(CGStorage* pStorage, DWORD dwArg1, 
                                                      DWORD dwArg2)
 {
     for (int i = 0; i < GSTORAGEOP_EQUIP_SLOTS; ++i)
     {
-        CGItem* pItem = GStorage_GetItem(pStorage, i);
+        CGItem* pItem = pStorage->GetItem(i);
         if (!pItem || GObj_Cast(pItem)->IsEquip() != 1 || pItem->IsSetItem() != 1)
             continue;
         if ((int)dwArg1 !=
@@ -189,7 +189,7 @@ void CGPCInventoryOP::ApplySetItemOptLevel2ThisGroup(CGStorage* pStorage, DWORD 
         if (!RemoveParamKeeperItemEntry((CGItemEquip*)pItem,
                                         (CGObjPC*)GStorage_GetOwner(pStorage)))
             return;
-        if (GItemEquip_ApplyItemAbility((CGItemEquip*)pItem, GStorage_GetOwner(pStorage), 1, 0)
+        if (((CGItemEquip*)pItem)->ApplyItemAbility(GStorage_GetOwner(pStorage), 1, 0)
             != 1)
             return;
     }

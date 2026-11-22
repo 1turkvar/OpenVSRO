@@ -142,7 +142,7 @@ BOOL CWorldMap::LoadRegions()
     std::vector<WORD> vecObjectRegionID;
     if (!g_pMap)
         BSAssertFail();
-    Map_GetServerRegionsOfWorld(m_wWorldID, &vecRegionID);
+    CMap::GetServerRegionsOfWorld(m_wWorldID, &vecRegionID);
     int nCount = (int)vecRegionID.size();
     int nLastPercent = 0;
     int nProgress = 0;
@@ -326,32 +326,12 @@ CWorldMap* WorldMap_New()
     return new CWorldMap;
 }
 
-BOOL WorldMap_Create(CWorldMap* pMap, WORD wWorldID, WORD wMaxCount)
+WORD CWorldMap::GetWorldID()
 {
-    return pMap->Create(wWorldID, wMaxCount);
+    return m_wWorldID;
 }
 
-void WorldMap_Release(CWorldMap* pMap)
+RegionMap* CWorldMap::GetRegions()
 {
-    pMap->Release();
-}
-
-BOOL WorldMap_InitializeStructures(CWorldMap* pMap)
-{
-    return pMap->InitializeStructures();
-}
-
-void WorldMap_OnShardMsg(CWorldMap* pMap, CMsg* pMsg)
-{
-    pMap->OnShardMsg(pMsg);
-}
-
-WORD WorldMap_GetWorldID(CWorldMap* pMap)
-{
-    return pMap->m_wWorldID;
-}
-
-RegionMap* WorldMap_GetRegions(CWorldMap* pMap)
-{
-    return &pMap->m_mapRegion;
+    return &m_mapRegion;
 }

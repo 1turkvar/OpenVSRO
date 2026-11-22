@@ -121,7 +121,7 @@ BOOL Guild_Sub5C5760(void* pGuild);
 
 namespace Quest { class CQuestManager; }
 class CManager_D6A9B0;
-// sub_580900 QuestManager_FindQuestByName: GItemExpendableUse.h.
+// sub_580900 Quest::CQuestManager::FindQuestByName: GItemExpendableUse.h.
 
 // sub_4F0E80 CGObjPC::SerializeClientConfig (GS36, GObjPC_Calls.h).
 

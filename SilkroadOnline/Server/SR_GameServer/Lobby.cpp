@@ -22,9 +22,8 @@
 #include "SR_GameServer/GObjPC.h"
 
 // Provided by the server framework part: CMainProcess_GetServerBodyField13 (agent server ID in
-// esi), the code of SR_ShardManager's 0x40ded0 (MainProcess_GetBodySession there): the session
+// esi), the code of SR_ShardManager's 0x40ded0 (CMainProcess::GetBodySession there): the session
 // of the cord to the running body, 0 without one.
-DWORD MainProcess_GetBodySession(WORD wBodyID);
 
 // Provided by GS34 / GS36 (CGObjPC): slot 292 (+0x490) writes the data the next server of the
 // player needs (the buy-back list among it) for the mode of the entry. The original passes the
@@ -44,14 +43,14 @@ struct GAME_USER_INFO_TAIL
 };
 
 // sub_436EE0
-CByteStream* ByteStream_WriteStdString(CByteStream* pStream, const std::string& str)
+CByteStream* CByteStream::WriteStdString(const std::string& str)
 {
     const char* psz = str.c_str();
     WORD wLength = (WORD)lstrlenA(psz);
-    pStream->Write<WORD>(wLength);
+    this->Write<WORD>(wLength);
     if (wLength)
-        pStream->WriteBytes(psz, wLength);
-    return pStream;
+        WriteBytes(psz, wLength);
+    return this;
 }
 
 CLobby* g_pLobby = NULL;
@@ -203,7 +202,7 @@ WORD CLobby::OnPrepareUser(CMsg* pMsg, BYTE byMode, DWORD dwRelayID, DWORD* pdwJ
     info.Clear();
     GameUserInfo_Read(&info, pMsg);
     GetSingleton_CMainProcess();
-    info.dwAgentSession = MainProcess_GetBodySession(info.w08);
+    info.dwAgentSession = CMainProcess::GetBodySession(info.w08);
     *pdwJID = info.dwJID;
 
     WORD wResult;
@@ -318,7 +317,7 @@ void CLobby::OnCharDataLoadingCompleted(AQ_CharDataLoader* pLoader, BOOL bSuccee
         }
         else
         {
-            CGObjPC* pPC = (CGObjPC*)GObjFactory_CreateNPC(0x00010001, pData->m_pRecord,
+            CGObjPC* pPC = (CGObjPC*)CGObjFactory::CreateNPC(0x00010001, pData->m_pRecord,
                                                            pEntry->m_pMsg, pData, 0);
             if (!pPC)
             {
@@ -382,12 +381,6 @@ void CLobby::OnCharDataLoadingCompleted(AQ_CharDataLoader* pLoader, BOOL bSuccee
     GetSingleton_CMainProcess()->SendRelayReply(g_dwShardManagerSession, dwRelayID, pReply);
     if (wResult != 0x401)
         Remove(dwJID);
-}
-
-// CLobby::_RemoveStalePlayers_wrap (0x437A30, lobby in eax)
-bool Lobby_RemoveStalePlayers(CLobby* pLobby, float fElapsed)
-{
-    return pLobby->RemoveStalePlayers(fElapsed);
 }
 
 // sub_437A50
@@ -470,7 +463,7 @@ int CLobby::OnPCLeftWorld(CGObjPC* pPC)
     BYTE byResult = 4;
     pMsg->WriteBytes(&dwJID, 4);
     pMsg->WriteBytes(&byResult, 1);
-    MainProcess_SendToShardManager(pMsg);
+    CMainProcess::SendToShardManager(pMsg);
     // BUG(GS-161): when CanEnter refused the JID because it has an entry already, Remove
     // deletes that entry and the new one is never deleted.
     if (!Remove(dwJID))
@@ -531,7 +524,7 @@ void CLobby::OnCharDataSavingCompleted(DWORD dwJID, BOOL bSucceeded)
         pMsg->WriteBytes(&dwJID, 4);
         pMsg->WriteBytes(&byResult, 1);
     }
-    MainProcess_SendToShardManager(pMsg);
+    CMainProcess::SendToShardManager(pMsg);
     try
     {
         delete pEntry;

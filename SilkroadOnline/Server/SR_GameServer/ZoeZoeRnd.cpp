@@ -24,14 +24,14 @@
 #include "SR_GameServer/AsyncQuery_SkillManager.h"
 #include "SR_GameServer/InstanceItem.h"             // GameDBJob_Post, GObjPC_GetRecord
 #include "SR_GameServer/CmdSrcNet.h"
-#include "SR_GameServer/FleaMarket.h"              // GObj_SendToRegion
+#include "SR_GameServer/FleaMarket.h"              // CGObj::SendToRegion
 #include "SR_GameServer/FMarketManager.h"
 #include "SR_GameServer/Formulae.h"                // g_pFormulae
-#include "SR_GameServer/GCharAutoCommandActor.h"   // GObjChar_GetWeaponTypeID
+#include "SR_GameServer/GCharAutoCommandActor.h"   // CGObjChar::GetWeaponTypeID
 #include "SR_GameServer/GameAI.h"                  // CGameAI::m_pSquadManager, AI::CSquad
 #include "SR_GameServer/GameExtern.h"              // GetSingleton_CGameAI, ShardDB_GetConnAt
-#include "EngineCommon/EngineMath.h"                // Region_GetOffset, Vec3_Length
-#include "SR_GameServer/GameServerExtern.h"        // Game_FindObjectByID
+#include "EngineCommon/EngineMath.h"                // CRegion::GetOffset, Vec3_Length
+#include "SR_GameServer/GameServerExtern.h"        // CGame::FindObjectByID
 #include "SR_GameServer/GameWorldExtern.h"         // CGObjPC::Disconnect
 #include "SR_GameServer/GCharAbnormalStatusMgr.h"
 #include "SR_GameServer/GItemExpendable.h"         // CGObjPC::RegisterTimedJob
@@ -70,6 +70,7 @@
 #include "SR_GameServer/GObjPCTokenMap.h"
 #include "SR_GameServer/MapFind.h"
 #include "SR_GameServer/SiegeFortressMgr.h"
+#include "SR_GameServer/Region.h"
 
 // GCharSkillBlock.cpp: the leaf functions of the skill block of a character (GCharSkillBlock.h
 // lists the members they use).
@@ -175,13 +176,13 @@ inline const CSkillData* Buff_Skill(BYTE* pBuff)
 }
 
 // The distance from pFrom to pTo as the binary computes it for 'dmgr' / 'bldr': Vec3_Length of
-// Region_GetOffset, the places +0x84 / +0x88 read directly.
+// CRegion::GetOffset, the places +0x84 / +0x88 read directly.
 float Char_Distance(CGObjChar* pTo, CGObjChar* pFrom)
 {
     GOBJ_PLACE* pToPlace = Char_Place(pTo);
     GOBJ_PLACE* pFromPlace = Char_Place(pFrom);
     Vector3 vOffset;
-    Region_GetOffset(&vOffset, &pToPlace->pos, &pFromPlace->pos, &pFromPlace->wRegionID,
+    CRegion::GetOffset(&vOffset, &pToPlace->pos, &pFromPlace->pos, &pFromPlace->wRegionID,
                      &pToPlace->wRegionID);
     return Vec3_Length(&vOffset);
 }
@@ -232,7 +233,7 @@ void ReturnDamage(Skill::sTargetHitResult* pHit, Skill::sSingleHitResult* pSingl
 const CSkillData* FindRefSkill(DWORD dwSkillID)
 {
     const CReferenceData::RefSkillMap& skills =
-        reinterpret_cast<CReferenceData*>GetSingleton_CGameReferenceData()->m_mapSkill;
+        reinterpret_cast<CReferenceData*>(GetSingleton_CGameReferenceData())->m_mapSkill;
     CReferenceData::RefSkillMap::const_iterator it = skills.find(dwSkillID);
     return it == skills.end() ? NULL : reinterpret_cast<const CSkillData*>(it->second);
 }
@@ -291,8 +292,8 @@ BOOL HasEquippedRequiredItems(CGObjChar* pChar, const CSkillData* pSkill)
     int nMatchCount = 0;
     WORD wSlot7;
     WORD wWeapon;
-    GObjChar_GetSlot7TypeID(&wSlot7, pChar);
-    GObjChar_GetWeaponTypeID(&wWeapon, pChar);
+    pChar->GetSlot7TypeID(&wSlot7);
+    pChar->GetWeaponTypeID(&wWeapon);
     const DWORD* const* ppReqi = (const DWORD* const*)((const BYTE*)pSkill + SKILLPTR_reqi);
     int i = 0;
     for (; i < 5; ++i)
@@ -311,7 +312,7 @@ BOOL HasEquippedRequiredItems(CGObjChar* pChar, const CSkillData* pSkill)
             if (pReq[1])
             {
                 WORD wArmor;
-                GObjChar_GetArmorTypeID((int)pReq[1], pChar, &wArmor);
+                pChar->GetArmorTypeID((int)pReq[1], &wArmor);
                 if ((DWORD)(wArmor >> 11) == pReq[1] && ((CGObjPC*)pChar)->vf400(pReq[1]))
                     bMatched = TRUE;
             }
@@ -320,7 +321,7 @@ BOOL HasEquippedRequiredItems(CGObjChar* pChar, const CSkillData* pSkill)
                 for (int n = 1; n <= 6; ++n)
                 {
                     WORD wArmor;
-                    GObjChar_GetArmorTypeID(n, pChar, &wArmor);
+                    pChar->GetArmorTypeID(n, &wArmor);
                     if (pReq[0] != (DWORD)((wArmor >> 7) & 0x0F))
                     {
                         bMatched = FALSE;
@@ -343,7 +344,7 @@ BOOL HasEquippedRequiredItems(CGObjChar* pChar, const CSkillData* pSkill)
             if (pReq[1] == 1)
             {
                 CGItem* pItem = pChar->GetAvatarInventoryItem(4);
-                if (pItem && GItem_IsAvatarPeriodValid(pItem))
+                if (pItem && pItem->IsAvatarPeriodValid())
                     bMatched = TRUE;
             }
             break;
@@ -464,7 +465,7 @@ float AreaDistance(CGObj* pObj, CGObj* pCenter)
     const WORD* pObjRegion = pObj->GetRegionID(&wObjRegion);
     const WORD* pCenterRegion = pCenter->GetRegionID(&wCenterRegion);
     Vector3 vOffset;
-    Region_GetOffset(&vOffset, &vTo, &vFrom, pCenterRegion, pObjRegion);
+    CRegion::GetOffset(&vOffset, &vTo, &vFrom, pCenterRegion, pObjRegion);
     float fSquare = vOffset.y * vOffset.y + vOffset.x * vOffset.x + vOffset.z * vOffset.z;
     return (float)sqrt(fSquare);
 }
@@ -534,7 +535,7 @@ BOOL CollectTargets(CGObjChar* pCaster, CGObjChar* pExcluded, const CSkillData* 
     BOOL bParty = FALSE;
     SkillCells_Reserve();
     GOBJ_POSITION pos;
-    Map_CollectCells(&g_vecSkillCells, &place, (const DWORD*)pCasterObj->GetWorldID(&pos), 300.0f);
+    CMap::CollectCells(&g_vecSkillCells, &place, (const DWORD*)pCasterObj->GetWorldID(&pos), 300.0f);
 
     DWORD i = 0;
     for (; !g_vecSkillCells.empty() && i < g_vecSkillCells.size(); ++i)
@@ -757,7 +758,7 @@ float OffsetSquare(CGObj* pTo, CGObj* pFrom)
     const WORD* pToRegion = pTo->GetRegionID(&wToRegion);
     const WORD* pFromRegion = pFrom->GetRegionID(&wFromRegion);
     Vector3 vOffset;
-    Region_GetOffset(&vOffset, &vTo, &vFrom, pFromRegion, pToRegion);
+    CRegion::GetOffset(&vOffset, &vTo, &vFrom, pFromRegion, pToRegion);
     return vOffset.y * vOffset.y + vOffset.x * vOffset.x + vOffset.z * vOffset.z;
 }
 
@@ -914,7 +915,7 @@ double DistanceBetween(CGObj* pObj, CGObj* pFrom)
     const WORD* pObjRegion = pObj->GetRegionID(&wObjRegion);
     const WORD* pFromRegion = pFrom->GetRegionID(&wFromRegion);
     Vector3 vOffset;
-    Region_GetOffset(&vOffset, &vTo, &vFrom, pFromRegion, pObjRegion);
+    CRegion::GetOffset(&vOffset, &vTo, &vFrom, pFromRegion, pObjRegion);
     float fSquare = vOffset.x * vOffset.x + vOffset.y * vOffset.y + vOffset.z * vOffset.z;
     return (double)sqrtf(fSquare);
 }
@@ -926,7 +927,7 @@ WORD CheckQuestSkillArea(CGObjChar* pChar, const CSkillData* pSkill)
     SkillCells_Reserve();
     float fRange = (float)((double)Ptr(pSkill, SKILLPTR_efr3)[2] * 5.0);
     GOBJ_POSITION pos;
-    Map_CollectCells(&g_vecSkillCells, &GObj_Place(Obj(pChar)),
+    CMap::CollectCells(&g_vecSkillCells, &GObj_Place(Obj(pChar)),
                      (const DWORD*)Obj(pChar)->GetWorldID(&pos), fRange);
     for (DWORD i = 0; !g_vecSkillCells.empty() && i < g_vecSkillCells.size(); ++i)
     {
@@ -1080,8 +1081,8 @@ BOOL HasRequiredItems(CGObjChar* pChar, const CSkillData* pSkill)
     BOOL bMatched = FALSE;
     WORD wSlot7;
     WORD wWeapon;
-    GObjChar_GetSlot7TypeID(&wSlot7, pChar);
-    GObjChar_GetWeaponTypeID(&wWeapon, pChar);
+    pChar->GetSlot7TypeID(&wSlot7);
+    pChar->GetWeaponTypeID(&wWeapon);
     int nMatchCount = 0;
     const DWORD* const* ppReqi = (const DWORD* const*)((const BYTE*)pSkill + SKILLPTR_reqi);
     int i = 0;
@@ -1101,7 +1102,7 @@ BOOL HasRequiredItems(CGObjChar* pChar, const CSkillData* pSkill)
             if (pReq[1])
             {
                 WORD wArmor;
-                GObjChar_GetArmorTypeID((int)pReq[1], pChar, &wArmor);
+                pChar->GetArmorTypeID((int)pReq[1], &wArmor);
                 if ((DWORD)(wArmor >> 11) == pReq[1] && ((CGObjPC*)pChar)->vf400(pReq[1]))
                     bMatched = TRUE;
             }
@@ -1110,7 +1111,7 @@ BOOL HasRequiredItems(CGObjChar* pChar, const CSkillData* pSkill)
                 for (int n = 1; n <= 6; ++n)
                 {
                     WORD wArmor;
-                    GObjChar_GetArmorTypeID(n, pChar, &wArmor);
+                    pChar->GetArmorTypeID(n, &wArmor);
                     if (pReq[0] != (DWORD)((wArmor >> 7) & 0x0F))
                     {
                         bMatched = FALSE;
@@ -1132,7 +1133,7 @@ BOOL HasRequiredItems(CGObjChar* pChar, const CSkillData* pSkill)
         case 14:
             {
                 WORD wAvatar;
-                if ((DWORD)(*GObjChar_GetAvatarSlot4TypeID(&wAvatar, pChar) >> 11) == pReq[1])
+                if ((DWORD)(*pChar->GetAvatarSlot4TypeID(&wAvatar) >> 11) == pReq[1])
                     bMatched = TRUE;
             }
             break;
@@ -1442,11 +1443,11 @@ void ApplyHideParams(CGObjChar* pChar, CSkillAction* pAction, const CSkillData* 
     else if (dwMode == 2)
         pChar->SetBodyMode(7, 255, 0.0f, 0);
     if (Obj(pChar)->IsPC())
-        GObjChar_EndObserverMenus(pChar);
+        pChar->EndObserverMenus();
     dwMode = Ptr(pSkill, SKILLPTR_hide)[0];
     if ((dwMode == 1 || dwMode == 2) && pChar->m_AutoNavigator.m_dwChaserID)
     {
-        CGObjChar* pChaser = Game_FindObjectByID(pChar->m_AutoNavigator.m_dwChaserID);
+        CGObjChar* pChaser = CGame::FindObjectByID(pChar->m_AutoNavigator.m_dwChaserID);
         if (pChaser)
             pChaser->StopActions(0);
     }
@@ -1947,7 +1948,7 @@ BYTE GetDamageKind(CGObjChar* pCaster, CGObjChar* pTarget)
     if (pTargetObj->IsSiegeStruct() == 1 || pTargetObj->IsSiegeObjectType2() == 1)
         return 3;
     WORD wType;
-    if ((*GObjChar_GetWeaponTypeID(&wType, pCaster) & 0xF800) == 0x8000)
+    if ((*pCaster->GetWeaponTypeID(&wType) & 0xF800) == 0x8000)
         return 4;
     if (pTargetObj->IsMonster()
         && GetSingleton_D6A9B4()->HasRefObj(pTargetObj->GetRefObjID()) == 1)
@@ -2167,7 +2168,7 @@ void ApplyMonsterClassFactor(Skill::sSingleHitResult* pSingle, CGObjChar* pCaste
 {
     if (GObj_Cast(pCaster)->IsMonster())
     {
-        pSingle->dwDamage = (DWORD)(__int64)(GObjChar_GetMonsterClassFactor(pCaster)
+        pSingle->dwDamage = (DWORD)(__int64)(pCaster->GetMonsterClassFactor()
                                              * (double)pSingle->dwDamage);
     }
 }
@@ -2188,7 +2189,7 @@ void KnockTarget(Vector3* vPlace, WORD* pwRegion, CGObjChar* pCaster, CGObjChar*
     const WORD* pTargetRegion = pTargetObj->GetRegionID(&wTargetRegion);
     const WORD* pCasterRegion = pCasterObj->GetRegionID(&wCasterRegion);
     Vector3 vDir;
-    Region_GetOffset(&vDir, &vTo, &vFrom, pCasterRegion, pTargetRegion);
+    CRegion::GetOffset(&vDir, &vTo, &vFrom, pCasterRegion, pTargetRegion);
     vDir.y = 0.0f;
     Vec3_Normalize(&vDir);
     Vector3 vMove;
@@ -2198,7 +2199,7 @@ void KnockTarget(Vector3* vPlace, WORD* pwRegion, CGObjChar* pCaster, CGObjChar*
     vPlace->x = vMove.x + vPlace->x;
     vPlace->y = vPlace->y + vMove.y;
     vPlace->z = vPlace->z + vMove.z;
-    Region_Normalize(vPlace, pwRegion);
+    CRegion::Normalize(vPlace, pwRegion);
 }
 
 // The target moves (pHit +0x24 .. +0x3C, the move kind and time).
@@ -2226,7 +2227,7 @@ void DeliverDamageReturn(Skill::sDamageReturnData** ppData)
 {
     if (!*ppData)
         return;
-    CGObjChar* pChar = Game_FindObjectByID((*ppData)->dwTargetID);
+    CGObjChar* pChar = CGame::FindObjectByID((*ppData)->dwTargetID);
     if (pChar)
         pChar->m_SkillBlock.AddDamageReturn(*ppData);
     else
@@ -2445,7 +2446,7 @@ DWORD SkillArea_CollectParty(CGObjChar* pCaster, CGObjChar* pExcluded, const CSk
     PartyMemberList& members = *(PartyMemberList*)(GObjPC_GetParty(pCaster) + 0x14);
     for (PartyMemberList::iterator it = members.begin(); it != members.end(); ++it)
     {
-        CGObjPC* pMember = Game_FindPCByJID(*(DWORD*)(*it + 4));
+        CGObjPC* pMember = CGame::FindPCByJID(*(DWORD*)(*it + 4));
         if (!pMember)
             continue;
         CGObj* pMemberObj = GObj_Cast(pMember);
@@ -2457,7 +2458,7 @@ DWORD SkillArea_CollectParty(CGObjChar* pCaster, CGObjChar* pExcluded, const CSk
         WORD wCasterRegion;
         const WORD* pMemberRegion = pMemberObj->GetRegionID(&wMemberRegion);
         const WORD* pCasterRegion = pCasterObj->GetRegionID(&wCasterRegion);
-        if (!Region_IsNear(pCasterRegion, pMemberRegion))
+        if (!CRegion::IsNear(pCasterRegion, pMemberRegion))
             continue;
         GOBJ_POSITION posCaster;
         GOBJ_POSITION posMember;
@@ -2472,7 +2473,7 @@ DWORD SkillArea_CollectParty(CGObjChar* pCaster, CGObjChar* pExcluded, const CSk
         const WORD* pMemberRegion2 = pMemberObj->GetRegionID(&wMemberRegion2);
         const WORD* pCasterRegion2 = pCasterObj->GetRegionID(&wCasterRegion2);
         Vector3 vOffset;
-        Region_GetOffset(&vOffset, &vTo, &vFrom, pCasterRegion2, pMemberRegion2);
+        CRegion::GetOffset(&vOffset, &vTo, &vFrom, pCasterRegion2, pMemberRegion2);
         if ((double)pArea->dwRadius >= Vec3_Length(&vOffset))
         {
             SKILLOBJ_TARGET target;
@@ -2498,7 +2499,7 @@ BOOL SkillArea_IsInLine(CGObjChar* pCaster, CGObjChar* pTarget, float fDirX, flo
     const WORD* pTargetRegion = pTargetObj->GetRegionID(&wTargetRegion);
     const WORD* pCasterRegion = pCasterObj->GetRegionID(&wCasterRegion);
     Vector3 vOffset;
-    Region_GetOffset(&vOffset, &vTo, &vFrom, pCasterRegion, pTargetRegion);
+    CRegion::GetOffset(&vOffset, &vTo, &vFrom, pCasterRegion, pTargetRegion);
     vOffset.y = 0.0f;
     float fSquare = vOffset.x * vOffset.x + 0.0f * 0.0f + vOffset.z * vOffset.z;
     float fDistance = (float)sqrt((double)fSquare);
@@ -2554,7 +2555,7 @@ DWORD SkillArea_CollectLine(CGObjChar* pCaster, CGObjChar* pTarget, const CSkill
         WORD wCasterRegion;
         const WORD* pTargetRegion = pTargetObj->GetRegionID(&wTargetRegion);
         const WORD* pCasterRegion = pCasterObj->GetRegionID(&wCasterRegion);
-        Region_GetOffset(&vDir, &vTo, &vFrom, pCasterRegion, pTargetRegion);
+        CRegion::GetOffset(&vDir, &vTo, &vFrom, pCasterRegion, pTargetRegion);
     }
     else
     {
@@ -2565,14 +2566,14 @@ DWORD SkillArea_CollectLine(CGObjChar* pCaster, CGObjChar* pTarget, const CSkill
                            PlaceOf(pCasterObj)->z };
         WORD wCasterRegion;
         const WORD* pCasterRegion = pCasterObj->GetRegionID(&wCasterRegion);
-        Region_GetOffset(&vDir, (const Vector3*)(pTargetBlock + 0x30), &vFrom, pCasterRegion,
+        CRegion::GetOffset(&vDir, (const Vector3*)(pTargetBlock + 0x30), &vFrom, pCasterRegion,
                          (const WORD*)(pTargetBlock + 0x2C));
     }
     vDir.y = 0.0f;
     Vec3_Normalize(&vDir);
     WORD wRange = SkillData_GetRange(pSkill);
     if (!wRange)
-        wRange = GObjChar_GetDefaultRange(pCaster);
+        wRange = pCaster->GetDefaultRange();
     float fRange = (float)(int)wRange;
     vDir.x = vDir.x * fRange;
     vDir.y = fRange * vDir.y;
@@ -2602,7 +2603,7 @@ DWORD SkillArea_CollectLineToTarget(CGObjChar* pCaster, CGObjChar* pTarget,
     const WORD* pTargetRegion = pTargetObj->GetRegionID(&wTargetRegion);
     const WORD* pCasterRegion = pCasterObj->GetRegionID(&wCasterRegion);
     Vector3 vDir;
-    Region_GetOffset(&vDir, &vTo, &vFrom, pCasterRegion, pTargetRegion);
+    CRegion::GetOffset(&vDir, &vTo, &vFrom, pCasterRegion, pTargetRegion);
     DWORD dwResult;
     CollectTargets(pCaster, pTarget, pSkill, pTargetBlock, pArea, byFlag, pTargetObj,
                    AreaLineRange(pCaster, &vDir, pArea), FALSE, &dwResult);
@@ -2636,7 +2637,7 @@ DWORD SkillArea_CollectChain(CGObjChar* pCaster, CGObjChar* pTarget, const CSkil
             PartyMemberList& members = *(PartyMemberList*)(pParty + 0x14);
             for (PartyMemberList::iterator it = members.begin(); it != members.end(); ++it)
             {
-                CGObjChar* pMember = (CGObjChar*)Game_FindPCByJID(*(DWORD*)(*it + 4));
+                CGObjChar* pMember = (CGObjChar*)CGame::FindPCByJID(*(DWORD*)(*it + 4));
                 if (pMember && pMember != pCaster && pMember != pTarget
                     && GObj_Cast(pMember)->GetLifeState() == 1)
                 {
@@ -2654,7 +2655,7 @@ DWORD SkillArea_CollectChain(CGObjChar* pCaster, CGObjChar* pTarget, const CSkil
         GOBJ_PLACE place = *PlaceOf(GObj_Cast(pTarget));
         SkillCells_Reserve();
         GOBJ_POSITION pos;
-        Map_CollectCells(&g_vecSkillCells, &place, (const DWORD*)pCasterObj->GetWorldID(&pos),
+        CMap::CollectCells(&g_vecSkillCells, &place, (const DWORD*)pCasterObj->GetWorldID(&pos),
                          fReach);
         for (DWORD i = 0; !g_vecSkillCells.empty() && i < g_vecSkillCells.size(); ++i)
         {
@@ -2805,7 +2806,7 @@ WORD SkillArea_CollectTargets(CGObjChar* pCaster, BYTE* pTargetBlock, const CSki
     SkillTargetVector& vec = TargetsOf(pTargetBlock);
     if (!vec.empty())
     {
-        CGObjChar* pObj = Game_FindObjectByID(vec[0].dwGameID);
+        CGObjChar* pObj = CGame::FindObjectByID(vec[0].dwGameID);
         if (pObj && GObj_Cast(pObj)->IsChar())
         {
             pTarget = pObj;
@@ -2853,14 +2854,14 @@ WORD Skill_CheckTargets(CGObjChar* pChar, BYTE* pTarget, const CSkillData* pSkil
              it != pBlock->vecTargets.end(); ++it)
         {
             DWORD dwTargetID = it->dwGameID;
-            CGObjChar* pTargetChar = Game_FindObjectByID(dwTargetID);
+            CGObjChar* pTargetChar = CGame::FindObjectByID(dwTargetID);
             if (!pTargetChar || Obj(pTargetChar)->IsSilkPet())
                 return 0x3006;
             WORD wTargetRegion;
             WORD wCharRegion;
             const WORD* pTargetRegion = Obj(pTargetChar)->GetRegionID(&wTargetRegion);
             const WORD* pCharRegion = Obj(pChar)->GetRegionID(&wCharRegion);
-            if (!Region_IsNear(pCharRegion, pTargetRegion))
+            if (!CRegion::IsNear(pCharRegion, pTargetRegion))
                 return 0x3006;
             if (!Obj(pTargetChar)->IsChar())
             {
@@ -2922,7 +2923,7 @@ WORD Skill_CheckTargets(CGObjChar* pChar, BYTE* pTarget, const CSkillData* pSkil
             if (pChar->m_AbnormalStatus.m_dwMask & 0x200)
             {
                 sGCharAbnormalStatus status(pChar->m_AbnormalStatus.m_aStatus[9]);
-                if (Game_FindObjectByID(status.dwCasterID) == pTargetChar)
+                if (CGame::FindObjectByID(status.dwCasterID) == pTargetChar)
                     return 0x3006;
             }
             BYTE* pAction1E8 = (BYTE*)pChar->m_SkillBlock.m_pAction1E8;
@@ -3044,8 +3045,8 @@ WORD Skill_CheckWeapon(CGObjChar* pChar, const CSkillData* pSkill)
     if (ppReqi[0])
     {
         WORD wSlot7;
-        GObjChar_GetSlot7TypeID(&wSlot7, pChar);
-        GObjChar_GetWeaponTypeID(&wWeapon, pChar);
+        pChar->GetSlot7TypeID(&wSlot7);
+        pChar->GetWeaponTypeID(&wWeapon);
         BOOL bMatched = FALSE;
         int nMatchCount = 0;
         int i = 0;
@@ -3065,7 +3066,7 @@ WORD Skill_CheckWeapon(CGObjChar* pChar, const CSkillData* pSkill)
                 if (pReq[1])
                 {
                     WORD wArmor;
-                    GObjChar_GetArmorTypeID((int)pReq[1], pChar, &wArmor);
+                    pChar->GetArmorTypeID((int)pReq[1], &wArmor);
                     if ((DWORD)(wArmor >> 11) == pReq[1] && ((CGObjPC*)pChar)->vf400(pReq[1]))
                     {
                         wErrorA = 0;
@@ -3077,7 +3078,7 @@ WORD Skill_CheckWeapon(CGObjChar* pChar, const CSkillData* pSkill)
                     for (int n = 1;;)
                     {
                         WORD wArmor;
-                        GObjChar_GetArmorTypeID(n, pChar, &wArmor);
+                        pChar->GetArmorTypeID(n, &wArmor);
                         if (pReq[0] != (DWORD)((wArmor >> 7) & 0x0F))
                         {
                             wErrorA = 0;
@@ -3129,7 +3130,7 @@ WORD Skill_CheckWeapon(CGObjChar* pChar, const CSkillData* pSkill)
                 if (pReq[1] == 1)
                 {
                     CGItem* pItem = pChar->GetAvatarInventoryItem(4);
-                    if (pItem && GItem_IsAvatarPeriodValid(pItem))
+                    if (pItem && pItem->IsAvatarPeriodValid())
                         bMatched = TRUE;
                 }
                 break;
@@ -3156,7 +3157,7 @@ Failed:
     if (Row(pSkill)->ReqCast_Weapon1 == 0xFF && Row(pSkill)->ReqCast_Weapon2 == 0xFF)
         return 0;
     {
-        BYTE byKind = (BYTE)((*GObjChar_GetWeaponTypeID(&wWeapon, pChar) >> 11) & 0x1F);
+        BYTE byKind = (BYTE)((*pChar->GetWeaponTypeID(&wWeapon) >> 11) & 0x1F);
         if (!byKind)
             byKind = 1;
         const BYTE* pReqWeapon = &Row(pSkill)->ReqCast_Weapon1;
@@ -3448,7 +3449,7 @@ WORD CheckSkillPreEngageCondition_2(CGObjChar* pChar, BYTE* pTarget, int nKind,
             for (std::vector<SKILLOBJ_TARGET>::iterator it = targets.begin(); it != targets.end();
                  ++it)
             {
-                CGObjChar* pObj = Game_FindObjectByID(it->dwGameID);
+                CGObjChar* pObj = CGame::FindObjectByID(it->dwGameID);
                 if (!pObj)
                     return 0x3006;
                 GOBJ_PLACE placeTarget = GObj_Place(Obj(pObj));
@@ -3602,7 +3603,7 @@ void SkillAttack_HitTargets(CGObjChar* pCaster, BYTE* pTargetBlock, BYTE* pParam
     AttackTargetVector& targets = *(AttackTargetVector*)(pTargetBlock + 0x3C);
     for (AttackTargetVector::iterator it = targets.begin(); it != targets.end(); ++it)
     {
-        CGObjChar* pTarget = Game_FindObjectByID(it->dwGameID);
+        CGObjChar* pTarget = CGame::FindObjectByID(it->dwGameID);
         if (!pTarget)
             continue;
         CGObj* pTargetObj = GObj_Cast(pTarget);
@@ -3759,7 +3760,7 @@ void SkillAttack_HitTargets(CGObjChar* pCaster, BYTE* pTargetBlock, BYTE* pParam
                 {
                     WORD wType;
                     pSingle->dwDamage = GetSingleton_CFormulae()->CalcValueByType(
-                        pCaster, (WORD)(*GObjChar_GetWeaponTypeID(&wType, pCaster) >> 11));
+                        pCaster, (WORD)(*pCaster->GetWeaponTypeID(&wType) >> 11));
                     break;
                 }
                 default:
@@ -3835,7 +3836,7 @@ void SkillAttack_HitTargets(CGObjChar* pCaster, BYTE* pTargetBlock, BYTE* pParam
             {
                 WORD wType;
                 pSingle->dwDamage = GetSingleton_CFormulae()->CalcValueByType(
-                    pCaster, (WORD)(*GObjChar_GetWeaponTypeID(&wType, pCaster) >> 11));
+                    pCaster, (WORD)(*pCaster->GetWeaponTypeID(&wType) >> 11));
                 break;
             }
             case 4:
@@ -3970,7 +3971,7 @@ void EngageSkill(CGObjChar* pChar, CSkillAction* pAction)
         WORD wRegion;
         const WORD* pRegion = Obj(pChar)->GetRegionID(&wRegion);
         Vector3 vOffset;
-        Region_GetOffset(&vOffset, &vDest, &vFrom, pRegion, &wDestRegion);
+        CRegion::GetOffset(&vOffset, &vDest, &vFrom, pRegion, &wDestRegion);
         pChar->MoveBy(&vOffset);
         pChar->m_SkillBlock.m_dw1D4 = 0;
     }
@@ -4009,10 +4010,10 @@ void EngageSkill(CGObjChar* pChar, CSkillAction* pAction)
         if (pActionParams[0x20] == 1)
         {
             BYTE* pLink = *(BYTE**)(pActionParams + 0x68);
-            CGObjChar* pPartner = Game_FindObjectByID(*(DWORD*)(pLink + 0x10));
+            CGObjChar* pPartner = CGame::FindObjectByID(*(DWORD*)(pLink + 0x10));
             if (pPartner)
             {
-                CGObjRelation* pRelation = GObjRelationMgr_NewRelation(&pChar->m_RelationMgr);
+                CGObjRelation* pRelation = pChar->m_RelationMgr.NewRelation();
                 pRelation->Observe(pPartner, 1, -1);
                 *(CGObjRelation**)(pLink + 0x38) = pRelation;
             }
@@ -4046,7 +4047,7 @@ void SkillAttack_ApplyHitResult(BYTE* pParamBlock, CGObjChar* pCaster, BYTE* pTa
          ++it)
     {
         Skill::sTargetHitResult* pHit = *it;
-        CGObjChar* pTarget = Game_FindObjectByID(pHit->dwTargetID);
+        CGObjChar* pTarget = CGame::FindObjectByID(pHit->dwTargetID);
         if (!pTarget || !GObj_Cast(pTarget)->IsChar())
             continue;
 
@@ -4062,7 +4063,7 @@ void SkillAttack_ApplyHitResult(BYTE* pParamBlock, CGObjChar* pCaster, BYTE* pTa
                 for (std::list<DWORD>::iterator itJID = jids.begin(); itJID != jids.end();
                      ++itJID)
                 {
-                    CGObjPC* pMember = Game_FindPCByJID(*itJID);
+                    CGObjPC* pMember = CGame::FindPCByJID(*itJID);
                     if (pMember && GObj_Cast(pMember)->GetLifeState() == 1)
                     {
                         Skill::sDamageReturnData* pCopy = SkillDamageReturnData_New();
@@ -4175,7 +4176,7 @@ void SkillAttack_ApplyHitResult(BYTE* pParamBlock, CGObjChar* pCaster, BYTE* pTa
             WORD wRegion;
             const WORD* pRegion = GObj_Cast(pTarget)->GetRegionID(&wRegion);
             Vector3 vOffset;
-            Region_GetOffset(&vOffset, &pHit->vPos, &vFrom, pRegion, &pHit->wRegionID);
+            CRegion::GetOffset(&vOffset, &pHit->vPos, &vFrom, pRegion, &pHit->wRegionID);
             pTarget->MoveBy(&vOffset);
         }
         if (pHit->dw3C)
@@ -4244,7 +4245,7 @@ void SkillEngage_ApplyEffects(CGObjChar* pChar, CSkillAction* pAction)
             SkillTargetVector& targets = Targets(SkillAction_Targets(pAction))->vecTargets;
             for (it = targets.begin(); it != targets.end(); ++it)
             {
-                CGObjChar* pObj = Game_FindObjectByID(it->dwGameID);
+                CGObjChar* pObj = CGame::FindObjectByID(it->dwGameID);
                 if (pObj && Obj(pObj)->IsMonster() && Obj(pObj)->GetLifeState() != 1)
                 {
                     DWORD dwOwnerID = Obj(pChar)->m_dwGameID;
@@ -4272,7 +4273,7 @@ void SkillEngage_ApplyEffects(CGObjChar* pChar, CSkillAction* pAction)
             break;
         case 2:
             {
-                CGObjChar* pObj = Game_FindObjectByID(*(DWORD*)(pTarget + 0x20));
+                CGObjChar* pObj = CGame::FindObjectByID(*(DWORD*)(pTarget + 0x20));
                 if (pObj && Obj(pObj)->IsPC())
                     ((CGObjPC*)pChar)->TransformToObject(pObj);
             }
@@ -4293,7 +4294,7 @@ void SkillEngage_ApplyEffects(CGObjChar* pChar, CSkillAction* pAction)
         SkillTargetVector& targets = Targets(pTarget)->vecTargets;
         for (it = targets.begin(); it != targets.end(); ++it)
         {
-            CGObjChar* pObj = Game_FindObjectByID(it->dwGameID);
+            CGObjChar* pObj = CGame::FindObjectByID(it->dwGameID);
             if (pObj && Obj(pObj)->GetLifeState() == 1)
             {
                 pObj->Recover((int)Ptr(pSkill, SKILLPTR_tran)[0],
@@ -4347,7 +4348,7 @@ void SkillEngage_ApplyEffects(CGObjChar* pChar, CSkillAction* pAction)
                 // Each target's share (+5) of the amounts; the percentages stay whole.
                 for (it = targets.begin(); it != targets.end(); ++it)
                 {
-                    CGObjChar* pObj = Game_FindObjectByID(it->dwGameID);
+                    CGObjChar* pObj = CGame::FindObjectByID(it->dwGameID);
                     if (!pObj || !Obj(pObj)->IsChar())
                         continue;
                     double dShare = (double)it->by05 / 100.0;
@@ -4367,7 +4368,7 @@ void SkillEngage_ApplyEffects(CGObjChar* pChar, CSkillAction* pAction)
                 CGObjChar* pLowest = NULL;
                 for (it = targets.begin(); it != targets.end(); ++it)
                 {
-                    CGObjChar* pObj = Game_FindObjectByID(it->dwGameID);
+                    CGObjChar* pObj = CGame::FindObjectByID(it->dwGameID);
                     if (!pObj)
                         continue;
                     if (Ptr(pSkill, SKILLPTR_efr1)[3] == 1)
@@ -4398,7 +4399,7 @@ void SkillEngage_ApplyEffects(CGObjChar* pChar, CSkillAction* pAction)
             {
                 for (it = targets.begin(); it != targets.end(); ++it)
                 {
-                    CGObjChar* pObj = Game_FindObjectByID(it->dwGameID);
+                    CGObjChar* pObj = CGame::FindObjectByID(it->dwGameID);
                     if (pObj && Obj(pObj)->IsChar() && Obj(pObj)->GetLifeState() == 1)
                     {
                         pObj->m_SkillBlock.ApplyActionHeal(dwHPPercent, (int)dwHP, pChar,
@@ -4427,7 +4428,7 @@ void SkillEngage_ApplyEffects(CGObjChar* pChar, CSkillAction* pAction)
         {
             for (it = targets.begin(); it != targets.end(); ++it)
             {
-                CGObjChar* pObj = Game_FindObjectByID(it->dwGameID);
+                CGObjChar* pObj = CGame::FindObjectByID(it->dwGameID);
                 if (!pObj)
                     continue;
                 if (Ptr(pSkill, SKILLPTR_dtnt) && Obj(pObj)->IsPC())
@@ -4448,7 +4449,7 @@ void SkillEngage_ApplyEffects(CGObjChar* pChar, CSkillAction* pAction)
         SkillTargetVector& targets = Targets(SkillAction_Targets(pAction))->vecTargets;
         for (it = targets.begin(); it != targets.end(); ++it)
         {
-            CGObjChar* pObj = Game_FindObjectByID(it->dwGameID);
+            CGObjChar* pObj = CGame::FindObjectByID(it->dwGameID);
             if (!pObj || !Obj(pObj)->IsPC() || Obj(pObj)->GetLifeState() != 2)
                 continue;
             if ((DWORD)Obj(pObj)->GetLevel() > *Ptr(pSkill, SKILLPTR_resu))
@@ -4492,7 +4493,7 @@ void SkillEngage_ApplyEffects(CGObjChar* pChar, CSkillAction* pAction)
         {
             for (it = targets.begin(); it != targets.end(); ++it)
             {
-                CGObjChar* pObj = Game_FindObjectByID(it->dwGameID);
+                CGObjChar* pObj = CGame::FindObjectByID(it->dwGameID);
                 if (pObj)
                 {
                     pObj->m_AbnormalStatus.CureStatus(
@@ -4981,14 +4982,14 @@ BOOL CGCharSkillBlock::SendLinkData(const CSkillData* pSkill, const Skill::sLink
 
 // sub_59B300: the status' value (+0x1C) is the damage; a character with no more HP than that
 // takes all of it and the flag 0x80 goes out with 0xB0BC. The binary leaves the eax of
-// GObj_SendToRegion (the caller ignores it).
+// CGObj::SendToRegion (the caller ignores it).
 void CGCharSkillBlock::OnStatus24End(sGCharAbnormalStatus* pStatus)
 {
     BYTE byFlag = 0;
     CGObjChar* pAttacker;
     if (m_pOwner->GetCurHP() > (int)pStatus->dw1C)
     {
-        pAttacker = Game_FindObjectByID(pStatus->dwCasterID);
+        pAttacker = CGame::FindObjectByID(pStatus->dwCasterID);
         GObjChar_TakeDamage(m_pOwner, pAttacker, pStatus->dw1C, pStatus->dw1C, 1,
                             pStatus);
         if (GObjChar_589C60(m_pOwner))
@@ -5016,7 +5017,7 @@ void CGCharSkillBlock::OnStatus24End(sGCharAbnormalStatus* pStatus)
         CGObjChar* pOwner = m_pOwner;
         int nHP2 = pOwner->GetCurHP();
         int nHP = pOwner->GetCurHP();
-        pAttacker = Game_FindObjectByID(pStatus->dwCasterID);
+        pAttacker = CGame::FindObjectByID(pStatus->dwCasterID);
         GObjChar_TakeDamage(m_pOwner, pAttacker, nHP, nHP2, 1, pStatus);
         byFlag = 0x80;
     }
@@ -5029,7 +5030,7 @@ void CGCharSkillBlock::OnStatus24End(sGCharAbnormalStatus* pStatus)
     pMsg->WriteBytes(&byFlag, 1);
     pMsg->WriteBytes(&dwGameID, 4);
     pMsg->WriteBytes(&dwValue, 2);
-    GObj_SendToRegion(m_pOwner, pMsg);
+    CGObj::SendToRegion(m_pOwner, pMsg);
 }
 
 // sub_59DB10 (block in edi): the bytes 0 .. 2 of dwOverlap (0, 29 and 35 skipped) against the
@@ -5231,7 +5232,7 @@ void CGCharSkillBlock::ShareDamageWithLink(CGObjChar* pOwner, int* pnDamage)
                   SkillData_GetID(Actor_Skill(Data_Ptr((BYTE*)m_pLink, 0x18))));
         return;
     }
-    CGObjChar* pTarget = Game_FindObjectByID(Data_DWORD(pPartner, 0x0C));
+    CGObjChar* pTarget = CGame::FindObjectByID(Data_DWORD(pPartner, 0x0C));
     if (!pTarget)
         return;
     int nDamage = *pnDamage;
@@ -5275,7 +5276,7 @@ void CGCharSkillBlock::RecoverLinks(DWORD dwAmount)
             LogPrintf(0x2000001, "Empty LinkSkillactor [%d]", SkillData_GetID(Actor_Skill(pActor)));
             continue;
         }
-        CGObjChar* pTarget = Game_FindObjectByID(Data_DWORD(pPartner, 0x0C));
+        CGObjChar* pTarget = CGame::FindObjectByID(Data_DWORD(pPartner, 0x0C));
         if (!pTarget)
             continue;
         const CSkillData* pSkill = Actor_Skill(Data_Ptr(pLink, 0x18));
@@ -5331,7 +5332,7 @@ const CSkillData* CGCharSkillBlock::FindTopSkillOfGroup(DWORD dwGroupID)
     for (SkillIDVector::iterator it = vecSkill.begin(); it != vecSkill.end(); ++it)
     {
         const CReferenceData::RefSkillMap& skills =
-            reinterpret_cast<CReferenceData*>GetSingleton_CGameReferenceData()->m_mapSkill;
+            reinterpret_cast<CReferenceData*>(GetSingleton_CGameReferenceData())->m_mapSkill;
         CReferenceData::RefSkillMap::const_iterator itSkill = skills.find(*it);
         const RefSkill* pSkill = itSkill == skills.end() ? NULL : itSkill->second;
         // BUG(GS-1310): a learned skill ID the reference data does not know is read through NULL.
@@ -5355,7 +5356,7 @@ void CGCharSkillBlock::RemovePartyLink(CSkillAction* pAction)
 WORD CGCharSkillBlock::CanLearnSkill(DWORD dwSkillID)
 {
     const CReferenceData::RefSkillMap& skills =
-        reinterpret_cast<CReferenceData*>GetSingleton_CGameReferenceData()->m_mapSkill;
+        reinterpret_cast<CReferenceData*>(GetSingleton_CGameReferenceData())->m_mapSkill;
     CReferenceData::RefSkillMap::const_iterator itSkill = skills.find(dwSkillID);
     const RefSkill* pSkill = itSkill == skills.end() ? NULL : itSkill->second;
     if (!pSkill)
@@ -5431,7 +5432,7 @@ DWORD CGCharSkillBlock::GetBasicAttackSkillID()
     if (!bPC)
         return bPC;
     WORD wTypeID;
-    return GetWeaponSkillID(*GObjChar_GetWeaponTypeID(&wTypeID, pOwner) & 0xF800);
+    return GetWeaponSkillID(*pOwner->GetWeaponTypeID(&wTypeID) & 0xF800);
 }
 
 // sub_59E750: al only (the upper bits of eax hold the entry or 0).
@@ -5513,7 +5514,7 @@ void CGCharSkillBlock::EndBuffsByFlags(BYTE byFlags, const CSkillData* pOther)
             BYTE byOne = 1;
             pMsg->WriteBytes(&byOne, 1);
             pMsg->WriteBytes(Data_Ptr(pBuff, 0x18) + 0x0C, 4);
-            GObj_SendToRegion(pOwner, pMsg);
+            CGObj::SendToRegion(pOwner, pMsg);
         }
         RemoveSkillParams(pSkill);
         pOwner->m_Param.RemoveFromAllAndNotify((DWORD)pBuff);
@@ -5565,7 +5566,7 @@ void CGCharSkillBlock::SendSkillResult(BYTE* pResult, const CSkillData* pSkill)
     pMsg->WriteBytes(&dwGameID, 4);
     pMsg->WriteBytes((const BYTE*)pSkill + 4, 4);
     SkillResult_Write(pResult, pMsg);
-    GObj_SendToRegion(pOwner, pMsg);
+    CGObj::SendToRegion(pOwner, pMsg);
 }
 
 // sub_59B2A0
@@ -5576,7 +5577,7 @@ void CGCharSkillBlock::SendObjectResult(DWORD dwObjectID, BYTE* pResult)
     pMsg->WriteBytes(&byKind, 1);
     pMsg->WriteBytes(&dwObjectID, 4);
     SkillResult_Write(pResult, pMsg);
-    GObj_SendToRegion(m_pOwner, pMsg);
+    CGObj::SendToRegion(m_pOwner, pMsg);
 }
 
 // sub_5A09F0: the percent amounts are read through the skill's pointer again (as the original).
@@ -5743,7 +5744,7 @@ void CGCharSkillBlock::ApplyDefenderBuffs(CGObjChar* pAttacker, const CSkillData
         if (pReturnBuff && !GObj_Cast(pAttacker)->IsSiegeStruct())
         {
             const CSkillData* pBuffSkill = Buff_Skill(pReturnBuff);
-            if (Region_IsNear(&Char_Place(pAttacker)->wRegionID, &Char_Place(pOwner)->wRegionID))
+            if (CRegion::IsNear(&Char_Place(pAttacker)->wRegionID, &Char_Place(pOwner)->wRegionID))
             {
                 const DWORD* pDmgr = SkillData_Ptr(pBuffSkill, SKILLPTR_dmgr);
                 float fDistance = Char_Distance(pOwner, pAttacker);
@@ -5761,7 +5762,7 @@ void CGCharSkillBlock::ApplyDefenderBuffs(CGObjChar* pAttacker, const CSkillData
         if (pBladeBuff && bBlocked)
         {
             const CSkillData* pBuffSkill = Buff_Skill(pBladeBuff);
-            if (Region_IsNear(&Char_Place(pAttacker)->wRegionID, &Char_Place(pOwner)->wRegionID))
+            if (CRegion::IsNear(&Char_Place(pAttacker)->wRegionID, &Char_Place(pOwner)->wRegionID))
             {
                 float fDistance = Char_Distance(pOwner, pAttacker);
                 const DWORD* pBldr = SkillData_Ptr(pBuffSkill, SKILLPTR_bldr);
@@ -5789,7 +5790,7 @@ void CGCharSkillBlock::ApplyDefenderBuffs(CGObjChar* pAttacker, const CSkillData
                     continue;
                 }
                 const CSkillData* pLinkSkill = Actor_Skill(pActor);
-                CGObjChar* pPartner = Game_FindObjectByID(Data_DWORD(pPartnerLink, 0x0C));
+                CGObjChar* pPartner = CGame::FindObjectByID(Data_DWORD(pPartnerLink, 0x0C));
                 if (!pPartner)
                     continue;
                 int nPhy = 0;
@@ -5861,7 +5862,7 @@ void CGCharSkillBlock::ApplyDefenderBuffs(CGObjChar* pAttacker, const CSkillData
                     for (PartyMemberList::iterator it = members.begin(); it != members.end();
                          ++it)
                     {
-                        CGObjPC* pMember = Game_FindPCByJID(*(DWORD*)(*it + 4));
+                        CGObjPC* pMember = CGame::FindPCByJID(*(DWORD*)(*it + 4));
                         if (!pMember)
                             continue;
                         CGObj* pMemberObj = GObj_Cast(pMember);
@@ -5879,7 +5880,7 @@ void CGCharSkillBlock::ApplyDefenderBuffs(CGObjChar* pAttacker, const CSkillData
                         const WORD* pMemberRegion = pMemberObj->GetRegionID(&wMemberRegion);
                         const WORD* pOwnerRegion = pOwnerObj->GetRegionID(&wOwnerRegion);
                         Vector3 vOffset;
-                        Region_GetOffsetXZ(&vOffset, &vOwner, &vMember, pOwnerRegion,
+                        CRegion::GetOffsetXZ(&vOffset, &vOwner, &vMember, pOwnerRegion,
                                            pMemberRegion);
                         if (Vec3_Length(&vOffset) > SKILL_PARTY_SPLIT_RANGE)
                             continue;
@@ -5931,13 +5932,13 @@ void CGCharSkillBlock::ApplyDefenderBuffs(CGObjChar* pAttacker, const CSkillData
         // 'abnb': the attacker within range [0] gets the abnormal states of the buff (a new
         // target hit result in the attacker's block).
         if ((BYTE*)m_pAbnormalReturnBuff
-            && Region_IsNear(&Char_Place(pAttacker)->wRegionID, &Char_Place(pOwner)->wRegionID))
+            && CRegion::IsNear(&Char_Place(pAttacker)->wRegionID, &Char_Place(pOwner)->wRegionID))
         {
             const CSkillData* pBuffSkill = Buff_Skill((BYTE*)m_pAbnormalReturnBuff);
             GOBJ_PLACE* pOwnerPlace = Char_Place(pOwner);
             GOBJ_PLACE* pAttackerPlace = Char_Place(pAttacker);
             Vector3 vOffset;
-            Region_GetOffset(&vOffset, &pOwnerPlace->pos, &pAttackerPlace->pos,
+            CRegion::GetOffset(&vOffset, &pOwnerPlace->pos, &pAttackerPlace->pos,
                              &pAttackerPlace->wRegionID, &pOwnerPlace->wRegionID);
             float fSquare = vOffset.y * vOffset.y + vOffset.x * vOffset.x
                             + vOffset.z * vOffset.z;
@@ -6077,7 +6078,7 @@ void CGCharSkillBlock::SendResult(BYTE byKind, WORD wError, DWORD dwActionID, in
         pMsg->WriteBytes(&wError, 2);
         pMsg->WriteBytes(&dwActionID, 4);
     }
-    GObj_SendToRegion(m_pOwner, pMsg);
+    CGObj::SendToRegion(m_pOwner, pMsg);
 }
 
 // sub_59AF00. eax (the region send result) is not used by the callers.
@@ -6104,7 +6105,7 @@ void CGCharSkillBlock::SendBuffData(BYTE* pParams, const CSkillData* pSkill)
     }
     if (SkillData_Ptr(pSkill, SKILLPTR_hitm))
         pMsg->WriteBytes(pParams + 0x28, 4);
-    GObj_SendToRegion(m_pOwner, pMsg);
+    CGObj::SendToRegion(m_pOwner, pMsg);
 }
 
 // sub_59D600: the transform buff is read through the owner's own block (m_pOwner->m_SkillBlock,
@@ -6171,7 +6172,7 @@ BOOL CGCharSkillBlock::CanApplyBuff(const CSkillData* pSkill, CGObjChar* pCaster
                     && Data_Ptr(pActor, 0x6C))
                 {
                     CGObjChar* pChar =
-                        Game_FindObjectByID(Data_DWORD(Data_Ptr(pActor, 0x6C), 0x10));
+                        CGame::FindObjectByID(Data_DWORD(Data_Ptr(pActor, 0x6C), 0x10));
                     if (pChar)
                     {
                         BYTE* pFound = (BYTE*)pChar->m_SkillBlock.FindBuff((DWORD)Row(pOther)->ID, 0);
@@ -6371,7 +6372,7 @@ void CGCharSkillBlock::SendCastStart(BYTE* pParams, WORD wState, BYTE* pTargets)
         float fAngle = (float)atan2(pOwner->m_vDir.z, pOwner->m_vDir.x);
         pMsg->WriteBytes(&fAngle, 4);
     }
-    GObj_SendToRegion(m_pOwner, pMsg);
+    CGObj::SendToRegion(m_pOwner, pMsg);
 }
 
 // sub_59EAC0
@@ -6617,7 +6618,7 @@ BOOL CGCharSkillBlock::UseSkill(const CSkillData* pSkill, __int64 nItemSerial, D
         init.pOwner = m_pOwner;
         GOBJ_POSITION pos;
         DWORD dwPlace = *(const DWORD*)m_pOwner->GetWorldID(&pos);
-        CGObjChar* pNPC = GObjFactory_CreateNPC(dwPlace, pRecord, NULL, &init, 1);
+        CGObjChar* pNPC = CGObjFactory::CreateNPC(dwPlace, pRecord, NULL, &init, 1);
         if (!SkillData_Ptr(pSkill, SKILLPTR_lnks))
             return TRUE;
 
@@ -6877,7 +6878,7 @@ WORD CGCharSkillBlock::WithdrawSkill(const char* pszCodeName, DWORD dwSkillID, B
             BYTE byOne = 1;
             pMsg->WriteBytes(&byOne, 1);
             pMsg->WriteBytes(SkillAction_Params(pAction) + 0x0C, 4);
-            GObj_SendToRegion(m_pOwner, pMsg);
+            CGObj::SendToRegion(m_pOwner, pMsg);
         }
         RemoveSkillParams(SkillAction_GetSkill(pAction));
         m_pOwner->m_Param.RemoveFromAllAndNotify((DWORD)pAction);
@@ -7168,7 +7169,7 @@ void CGCharSkillBlock::ApplyDamageReturn(Skill::sDamageReturnData* pData)
     }
     else
     {
-        CGObjChar* pSource = Game_FindObjectByID(pData->dwSourceID);
+        CGObjChar* pSource = CGame::FindObjectByID(pData->dwSourceID);
         if (pSource)
         {
             if (GObj_Cast(m_pOwner)->IsPC() && GObj_Cast(pSource)->IsPC())
@@ -7201,7 +7202,7 @@ void CGCharSkillBlock::ApplyDamageReturn(Skill::sDamageReturnData* pData)
     {
         pMsg->WriteBytes(&*it, 3);
     }
-    GObj_SendToRegion(m_pOwner, pMsg);
+    CGObj::SendToRegion(m_pOwner, pMsg);
 }
 
 // sub_59B7C0
@@ -7354,7 +7355,7 @@ void CGCharSkillBlock::LearnSkill(DWORD dwSkillID)
     if (wResult == 0x3400)
     {
         const CReferenceData::RefSkillMap& skills =
-            reinterpret_cast<CReferenceData*>GetSingleton_CGameReferenceData()->m_mapSkill;
+            reinterpret_cast<CReferenceData*>(GetSingleton_CGameReferenceData())->m_mapSkill;
         const CSkillData* pRefSkill =
             reinterpret_cast<const CSkillData*>(skills.find(dwSkillID)->second);
         DWORD dwPrevID = 0;
@@ -7380,7 +7381,7 @@ void CGCharSkillBlock::LearnSkill(DWORD dwSkillID)
                     BYTE byOne = 1;
                     pMsg->WriteBytes(&byOne, 1);
                     pMsg->WriteBytes(Action_Params(pAction) + 0x0C, 4);
-                    GObj_SendToRegion(m_pOwner, pMsg);
+                    CGObj::SendToRegion(m_pOwner, pMsg);
                 }
                 RemoveSkillParams(SkillAction_GetSkill(pAction));
                 m_pOwner->m_Param.RemoveFromAllAndNotify((DWORD)(DWORD_PTR)pAction);
@@ -7678,7 +7679,7 @@ void CGCharSkillBlock::SendEndedActions()
     {
         pMsg->WriteBytes(&*it, 4);
     }
-    GObj_SendToRegion(m_pOwner, pMsg);
+    CGObj::SendToRegion(m_pOwner, pMsg);
     m_vecEndedActionID.clear();
 }
 

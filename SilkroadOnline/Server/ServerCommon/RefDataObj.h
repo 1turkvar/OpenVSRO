@@ -33,7 +33,7 @@ inline BOOL RefTypeID_Is(WORD w, int nBionic, int nTID1, int nTID2 = -1, int nTI
     return TRUE;
 }
 
-// The packing of the six TypeID columns (inlined in RefObjCommon_ReadAndCreate 0x4a2cf0 and
+// The packing of the six TypeID columns (inlined in RefObjCommon::ReadAndCreate 0x4a2cf0 and
 // RefObjCommon::vf01 0x48edc0).
 inline WORD RefTypeID_Pack(BYTE btCash, BYTE btBionic, BYTE btTID1, BYTE btTID2, BYTE btTID3,
                            BYTE btTID4)
@@ -137,6 +137,13 @@ public:
     DWORD            SpecialFlag2;               // +18C  set by the special code lists
     RefTeleportRow*  pTeleport;                  // +190  the teleport of the object (slot 0x12)
     DWORD            m_dw194;                    // +194
+
+public:
+    // Former free functions (R4b, RefObjCommon placeholders): the address of each body,
+    // "rewrite helper" where the original has no function of its own. The static ones
+    // take no RefObjCommon.
+    // RefObjCommon::ReadAndCreate (0x4a2cf0): creates the object of the row's TypeID and reads it.
+    static int ReadAndCreate(CReferenceData* pData, CDBRecord* pRecord); // 0x4A2CF0
 };
 
 C_ASSERT(FIELD_OFFSET(RefObjCommon, CodeName128) == 0x10);
@@ -392,8 +399,6 @@ void RefObj_AddUniqueLinkedID(RefRegionRow* pRegion, RefObjCommon* pObj);
 // none.
 CDBRecStream* RefData_FindRowInTable(CReferenceData* pData, unsigned int nSlot, int nID);
 
-// RefObjCommon_ReadAndCreate (0x4a2cf0): creates the object of the row's TypeID and reads it.
-int RefObjCommon_ReadAndCreate(CReferenceData* pData, CDBRecord* pRecord);
 // Slot 0xB: RefData_BuildRefObjCommon (0x4cf170) + CRefInstanceGenerator::PostProcessObjCommon
 // (0x4aa0a0).
 int RefData_BuildRefObjCommon(CReferenceData* pData, RefTableEntry* pTable, unsigned int nSlot);

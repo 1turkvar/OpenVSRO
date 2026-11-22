@@ -14,6 +14,7 @@
 #include "SR_ShardManager/ShardExtern.h"
 #include "SR_ShardManager/SiegeFortress.h"
 #include "SR_ShardManager/TrainingCamp.h"
+#include "SR_GameServer/TrainingCamp.h"
 
 // ---------------------------------------------------------------------------------------------
 // IShard_ScheduleJob
@@ -292,7 +293,7 @@ BOOL CShardSJ_MentorHonor::OnBegin()                    // 0x65e720
     // The training camp manager (dword_8A8930) is asserted, then not used.
     if (!g_pTrainingCampManager)
         BSAssertFail();
-    TrainingCamp_DBUpdateHonorRank();
+    CTrainingCamp::DBUpdateHonorRank();
     LogSchedule("Scheduleing : Mentor Honor Record Update is Start & End ..... !");
     return TRUE;
 }

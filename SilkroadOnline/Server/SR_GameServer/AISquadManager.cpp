@@ -12,7 +12,7 @@
 #include "SR_GameServer/AINavDataManager.h"
 #include "SR_GameServer/AIStateManager.h"
 #include "SR_GameServer/GameExtern.h"              // g_pGameAI
-#include "EngineCommon/EngineMath.h"                // Region_GetOffset, Vec3_Normalize
+#include "EngineCommon/EngineMath.h"                // CRegion::GetOffset, Vec3_Normalize
 #include "SR_GameServer/GameServerExtern.h"        // GetSingleton_CGameWorldMgr
 #include "SR_GameServer/GameWorld.h"
 #include "SR_GameServer/GameWorldExtern.h"         // GObj_Place

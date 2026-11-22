@@ -3,6 +3,7 @@
 #include "SR_GameServer/AsyncQuery_CharDataLoader.h"
 #include "SR_GameServer/GameExtern.h"
 #include "SR_GameServer/GameServerExtern.h"
+#include "SR_GameServer/Game.h"
 
 AQ_JOB_POOL(AQ_GDBSelector);
 
@@ -65,7 +66,7 @@ bool AQ_GDBSelector::Execute()
 
 bool AQ_GDBSelector::OnComplete()
 {
-    CGObjPC* pPC = Game_FindPCByJID(m_dwJID);
+    CGObjPC* pPC = CGame::FindPCByJID(m_dwJID);
     if (pPC)
         GObjPC_OnCharDataLoaded(pPC, this, TRUE);
     return true;
@@ -74,7 +75,7 @@ bool AQ_GDBSelector::OnComplete()
 bool AQ_GDBSelector::OnFail()
 {
     LogPrintf(0x1000000, "Silk Data Loading Failed [JID: %d]", m_dwJID);
-    CGObjPC* pPC = Game_FindPCByJID(m_dwJID);
+    CGObjPC* pPC = CGame::FindPCByJID(m_dwJID);
     if (pPC)
         GObjPC_OnCharDataLoaded(pPC, this, FALSE);
     return true;

@@ -5,9 +5,9 @@
 #include "BSLib/BSDebug.h"
 #include "ServerFramework/ServerDataExtern.h"   // LogPrintf
 #include "ServerCommon/ReferenceData.h"         // RefRegionRow
-#include "EngineCommon/EngineMath.h"                // Region_GetNeighborIndex
+#include "EngineCommon/EngineMath.h"                // CRegion::GetNeighborIndex
 #include "SR_GameServer/GameServerExtern.h"        // g_pMap
-#include "SR_GameServer/GObj.h"                    // Map_FindRegion
+#include "SR_GameServer/GObj.h"                    // CMap::FindRegion
 
 #include "SR_GameServer/GameWorldExtern.h"         // g_pRegionManager
 #include "NavMesh_new/RegionManagerBody.h"
@@ -17,7 +17,7 @@
 #include "Common/Framework/MassiveMsg.h"         // g_pBSNet
 #include "ServerCommon/ShardDB.h"               // g_pShardDB
 #include "SR_GameServer/Game.h"                    // CGame::RemoveObject
-#include "SR_GameServer/GameExtern.h"              // DBTable_CreateBoundHelper, GObjFactory_CreateNPC
+#include "SR_GameServer/GameExtern.h"              // DBTable_CreateBoundHelper, CGObjFactory::CreateNPC
 #include "SR_GameServer/GObjRelationMgr.h"
 #include "SR_GameServer/GObjChar.h"                // DBTable_ReleaseRecord
 #include "SR_GameServer/WorldLayerObjContainer.h"
@@ -174,7 +174,7 @@ DWORD CRgnObject::LinkNeighbours(const WORD* pwWorldLayer)
             continue;
         if (!g_pMap)
             BSAssertFail();
-        CRegion* pRegion = (CRegion*)Map_FindRegion((DWORD*)pwWorldLayer, *(const WORD*)pLink);
+        CRegion* pRegion = (CRegion*)CMap::FindRegion((DWORD*)pwWorldLayer, *(const WORD*)pLink);
         if (pRegion)
             LinkRegion(pRegion);
         else if (*pwWorldLayer == 1)
@@ -210,7 +210,7 @@ void CRgnObject::BuildBlocks()
         DWORD dwWorldLayer = 0x00010001;
         if (!g_pMap)
             BSAssertFail();
-        CRegion* pTerrain = (CRegion*)Map_FindRegion(&dwWorldLayer, *(const WORD*)pLink);
+        CRegion* pTerrain = (CRegion*)CMap::FindRegion(&dwWorldLayer, *(const WORD*)pLink);
         // A missing region is used after the assert like in the original.
         if (!pTerrain || pTerrain->m_nType)
             BSAssertFail();
@@ -274,7 +274,7 @@ BOOL CRegion::CreateRefNPCs(WORD wWorldLayer)
             BSAssertFail();
         if (wWorldLayer == 0xFFFF)
             BSAssertFail();
-        CGObjChar* pNPC = GObjFactory_CreateNPC(wWorldLayer, pRecord, NULL, NULL, 1);
+        CGObjChar* pNPC = CGObjFactory::CreateNPC(wWorldLayer, pRecord, NULL, NULL, 1);
         if (!pNPC)
         {
             DBTable_ReleaseRecord(pTable, pRecord);
@@ -309,7 +309,7 @@ BOOL CRegion::CreateRefNPCs(WORD wWorldLayer)
 }
 
 // ---------------------------------------------------------------------------------------------
-// The region slots of the earlier parts (the regions of Map_FindRegion are void*)
+// The region slots of the earlier parts (the regions of CMap::FindRegion are void*)
 
 int GameRegion_Enter(void* pRegion, CGObj* pObj, void* pOldRegion)
 {
@@ -326,22 +326,9 @@ int GameRegion_Slot11(void* pRegion)
     return ((CRegion*)pRegion)->IsActive();
 }
 
-int Region_IsActive(CRegion* pRegion)
+void CRegion::WriteTime(int nOne, CMsg* pMsg)
 {
-    return pRegion->IsActive();
-}
-
-void Region_WriteTime(CRegion* pRegion, int nOne, CMsg* pMsg)
-{
-    pRegion->SendToLayer((WORD)nOne, pMsg);
-}
-
-// The blocks go into a vector of void* (the same layout as MsgBlockVector).
-void* Region_CollectCells(void* pRegion, DWORD* pdwWorldLayer, const GOBJ_PLACE* pPlace,
-                          float fRadius, std::vector<void*>* pVec)
-{
-    return (void*)(DWORD_PTR)((CRegion*)pRegion)->CollectBlocks(
-        pdwWorldLayer, pPlace, fRadius, reinterpret_cast<MsgBlockVector*>(pVec));
+    SendToLayer((WORD)nOne, pMsg);
 }
 
 BS_IMPLEMENT_RUNTIME_CLASS(CRgnProxyTerrain, NULL, NULL, &CRegion::classCRegion)
@@ -495,7 +482,7 @@ DWORD CRgnTerrain::CollectBlocks(const DWORD* pdwWorldLayer, const GOBJ_PLACE* p
 
             if (!g_pMap)
                 BSAssertFail();
-            CRegion* pRegion = (CRegion*)Map_FindRegion((DWORD*)pdwWorldLayer, wRegionID);
+            CRegion* pRegion = (CRegion*)CMap::FindRegion((DWORD*)pdwWorldLayer, wRegionID);
             if (!pRegion || !pRegion->m_dw0C || !pRegion->IsActive())
                 continue;
             if ((UINT)nCellX > 5 || (UINT)nCellZ > 5)
@@ -561,7 +548,7 @@ DWORD CRgnTerrain::LinkNeighbours(const WORD* pwWorldLayer)
             continue;
         if (!g_pMap)
             BSAssertFail();
-        CRegion* pRegion = (CRegion*)Map_FindRegion((DWORD*)pwWorldLayer, pLinked->wRegionID);
+        CRegion* pRegion = (CRegion*)CMap::FindRegion((DWORD*)pwWorldLayer, pLinked->wRegionID);
         dwResult = (DWORD)(DWORD_PTR)pRegion;
         if (pRegion)
         {
@@ -591,7 +578,7 @@ CMsgBlock* CRgnTerrain::GetNeighbourBlock(int nZ, int nX)
 {
     int nCellZ = (nZ + 6) % 6;
     int nCellX = (nX + 6) % 6;
-    int nDir = Region_GetNeighborIndex((nX + 6) / 6 - 1, (nZ + 6) / 6 - 1);
+    int nDir = GetNeighborIndex((nX + 6) / 6 - 1, (nZ + 6) / 6 - 1);
     CRegion* pRegion = GetNeighbourRegion(nDir);
     if (!pRegion || !pRegion->m_dw0C)
         return NULL;

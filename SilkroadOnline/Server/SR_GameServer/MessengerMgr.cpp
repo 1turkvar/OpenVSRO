@@ -8,7 +8,7 @@
 #include "Common/Framework/MassiveMsg.h"     // g_pBSNet
 #include "ServerCommon/ShardDB.h"
 #include "SR_GameServer/AsyncQuery_CharDataLoader.h"          // AQ_CharDataLoader
-#include "SR_GameServer/GameServerExtern.h"    // MainProcess_SendToShardManager
+#include "SR_GameServer/GameServerExtern.h"    // CMainProcess::SendToShardManager
 #include "SR_GameServer/GObjPC.h"
 #include "SR_GameServer/MainProcess.h"
 #include "SR_GameServer/OverlappedJobMgr.h"
@@ -197,18 +197,18 @@ void CMessenger::SendFriendList()
 }
 
 // sub_5D75C0
-void Messenger_SendShardRequest6(CGObjPC* pPC)
+void CMessenger::SendShardRequest6(CGObjPC* pPC)
 {
     CMsg* pMsg = g_pBSNet->AllocMsg(FALSE);
     pMsg->SetOpcode(MSG_SM_MESSENGER);
     DWORD dwJID = pPC->GetJID();
     Msg_WriteByte(pMsg, 6);
     pMsg->WriteBytes(&dwJID, 4);
-    MainProcess_SendToShardManager(pMsg);
+    CMainProcess::SendToShardManager(pMsg);
 }
 
 // sub_5D7620
-WORD Messenger_RequestAddFriend(CGObjPC* pPC, const std::string& strName)
+WORD CMessenger::RequestAddFriend(CGObjPC* pPC, const std::string& strName)
 {
     if (!pPC || !strName.size() || strName.size() > 0x20)
         return 2;
@@ -227,19 +227,19 @@ WORD Messenger_RequestAddFriend(CGObjPC* pPC, const std::string& strName)
         return 0x6409;
     if (pMessenger->m_mapFriend.size() >= 20)
         return 0x6408;
-    if (!Messenger_SendFriendRequest(pPC, strName.c_str()))
+    if (!CMessenger::SendFriendRequest(pPC, strName.c_str()))
         return 0x640E;
     return 1;
 }
 
 // sub_5D7CC0
-BYTE Messenger_SendFriendRequest(CGObjPC* pPC, const char* pszName)
+BYTE CMessenger::SendFriendRequest(CGObjPC* pPC, const char* pszName)
 {
     GetSingleton_COverlappedJobMgr();
     CMsg* pMsg = Transaction_NewMsg7C00(pPC->GetJID(), SM_MESSENGER_FRIEND_REQUEST);
     const char* pszMyName = pPC->GetCharName();
     *pMsg << pszName;
     *pMsg << pszMyName;
-    MainProcess_SendToShardManager(pMsg);
+    CMainProcess::SendToShardManager(pMsg);
     return 1;
 }

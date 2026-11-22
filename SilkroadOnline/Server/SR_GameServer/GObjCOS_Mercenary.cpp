@@ -329,7 +329,7 @@ int CGObjCOS_Assaulter::IsEnemyDefault(DWORD dwArg1)
     CGObjChar* pTarget = (CGObjChar*)dwArg1;
     WORD wTypeID;
     if (TypeID_Is1_2_3_8(pTarget->GetTID(&wTypeID)) == 1 &&
-        CmdSource_GetKind(pTarget->m_pCmdSource) == 9)
+        pTarget->m_pCmdSource->GetKind() == 9)
         return 0;
     return 1;
 }

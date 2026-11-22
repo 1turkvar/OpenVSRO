@@ -16,20 +16,20 @@
 #include "SR_GameServer/AsyncQuery_Storage.h"
 #include "SR_GameServer/InstanceItem.h"          // GameDBJob_Post, GObjPC_GetRecord
 #include "SR_GameServer/InstanceCOS.h"
-#include "SR_GameServer/FleaMarket.h"           // LogFile_AppendTimestampedLine, GObjPC_4F0A00, GObj_SendToRegion
-#include "SR_GameServer/GameExtern.h"           // g_pSilkmall, SILKMALL_VIEW, GObjFactory_CreateNPC
+#include "SR_GameServer/FleaMarket.h"           // LogFile_AppendTimestampedLine, GObjPC_4F0A00, CGObj::SendToRegion
+#include "SR_GameServer/GameExtern.h"           // g_pSilkmall, SILKMALL_VIEW, CGObjFactory::CreateNPC
 #include "EngineCommon/EngineMath.h"
 #include "SR_GameServer/GObjRelationMgr.h"
 #include "SR_GameServer/GameServerExtern.h"
 #include "SR_GameServer/GameWorldExtern.h"
 #include "SR_GameServer/GItem.h"
-#include "SR_GameServer/GItemEquip.h"           // GItem_IsAvatarPeriodValid
-#include "SR_GameServer/GItemExpendable.h"      // GObjPC_GetGuild, GuildMember_GetSiegeAuthority
-#include "SR_GameServer/GItemStorage.h"         // GItem_IsMatchingExpendable
+#include "SR_GameServer/GItemEquip.h"           // CGItem::IsAvatarPeriodValid
+#include "SR_GameServer/GItemExpendable.h"      // GObjPC_GetGuild, CGuildMember::GetSiegeAuthority
+#include "SR_GameServer/GItemStorage.h"         // CGItem::IsMatchingExpendable
 #include "SR_GameServer/GObjChar.h"
 #include "SR_GameServer/GObjCOS.h"
-#include "SR_GameServer/TJ_CompositeItemKeeperForPet.h"          // Party_RotateMembers, Party_NotifyPickedItem
-#include "SR_GameServer/GObjExtern.h"           // GObjChar_Sub5237A0
+#include "SR_GameServer/TJ_CompositeItemKeeperForPet.h"          // CParty::RotateMembers, Party_NotifyPickedItem
+#include "SR_GameServer/GObjExtern.h"           // CGObjChar::Sub5237A0
 #include "SR_GameServer/GObjNPCNPC.h"
 #include "SR_GameServer/GObjPC.h"
 #include "SR_GameServer/GObjPC_COSManager.h"    // CGObjPC::UpdateTraderState
@@ -39,7 +39,7 @@
 #include "SR_GameServer/GParamKeeper.h"
 #include "SR_GameServer/Transaction.h"
 #include "SR_GameServer/MainProcess.h"
-#include "SR_GameServer/OpenMarketAgent.h"           // Game_RemoveObject
+#include "SR_GameServer/OpenMarketAgent.h"           // CGame::RemoveObject
 #include "SR_GameServer/Party.h"             // CParty (m_pParty->m_listMember)
 #include "SR_GameServer/TradeMgr.h"
 
@@ -50,6 +50,8 @@
 #include "SR_GameServer/Game.h"
 #include "SR_GameServer/GObj.h"              // TrijobBlock_GetType
 #include "SR_GameServer/SiegeFortressMgr.h"
+#include "SR_GameServer/Region.h"
+#include "SR_GameServer/Silkmall.h"
 
 // GObjPC_StorageManipulator.cpp: the storage operation handlers of a player (the members of
 // g_apfnPCStorageOp, GObjPC_StorageOp.cpp) and their helpers: the moves inside and between the
@@ -102,14 +104,14 @@ const BYTE INTERACTION_GUILD_CHEST  = 15;
 // The TypeID of the avatar attachment (3-1-13-3).
 const WORD TYPEID_AVATAR_ATTACHMENT = 0x1EAC;
 
-// RefPrice_SetCost of currency 0 inlined on the price block +0x88 of the update (a value of
+// RefPrice::SetCost of currency 0 inlined on the price block +0x88 of the update (a value of
 // 0x7FFFFFFFFFFFFFFF or more is asserted, a second silk price is asserted and not set).
 void StorageUpdate_SetGold(STORAGE_UPDATE* pUpdate, __int64 nGold)
 {
     if (nGold >= 0x7FFFFFFFFFFFFFFFi64)
         BSAssertFail();
-    if (RefPrice_GetCurrencyTypeTable()[0] == 3 &&
-        RefPrice_GetSilkCost(*(const RefPrice*)&pUpdate->m_List))
+    if (RefPrice::GetCurrencyTypeTable()[0] == 3 &&
+        ((const RefPrice*)&pUpdate->m_List)->GetSilkCost())
     {
         BSAssertFail();
         return;
@@ -155,7 +157,7 @@ WORD SendJobSuitChange(CGObjPC* pPC, STORAGE_UPDATE* pUpdate)
     pMsg->WriteBytes(&byKind, 1);
     pMsg->WriteBytes(&abyState[0], 1);
     pMsg->WriteBytes(&abyState[1], 1);
-    GObj_SendToRegion(pPC, pMsg);
+    CGObj::SendToRegion(pPC, pMsg);
     return 0x189B;
 }
 
@@ -205,31 +207,31 @@ void SendTraderState(CGObjPC* pPC, BYTE byValue)
 // Helpers
 
 // sub_523650 (item in eax): the keeping fee of the reference object (asserted without one).
-int GItem_GetKeepingFee(CGItem* pItem)
+int CGItem::GetKeepingFee()
 {
-    const RefObjCommon* pRef = pItem->GetRecord()->m_pRefObj;
+    const RefObjCommon* pRef = GetRecord()->m_pRefObj;
     if (!pRef)
         BSAssertFail();
     return pRef->KeepingFee;
 }
 
 // sub_5236C0 (item in eax): MaxContain of the reference object (asserted without one).
-int GItem_GetMaxContain(CGItem* pItem)
+int CGItem::GetMaxContain()
 {
-    const RefObjCommon* pRef = pItem->GetRecord()->m_pRefObj;
+    const RefObjCommon* pRef = GetRecord()->m_pRefObj;
     if (!pRef)
         BSAssertFail();
     return pRef->MaxContain;
 }
 
 // sub_523680 (item in esi): 1 for a weapon, a shield or a bullet.
-int GItem_IsHandEquip(CGItem* pItem)
+int CGItem::IsHandEquip()
 {
-    if (pItem->IsWeapon())
+    if (IsWeapon())
         return 1;
-    if (pItem->IsShield())
+    if (IsShield())
         return 1;
-    int nResult = pItem->IsBullet();
+    int nResult = IsBullet();
     if (nResult)
         return 1;
     return nResult;
@@ -247,9 +249,9 @@ CSilkmallChild* SilkmallItem_GetChild(CSilkmallItem* pShop, BYTE byIndex)
 
 // sub_523740 (group in ax, silk mall in ecx, index pushed): the entry of the shop group and the
 // index.
-CSilkmallChild* Silkmall_FindChild(CSilkmall* pMall, WORD wGroupID, BYTE byIndex)
+CSilkmallChild* CSilkmall::FindChild(WORD wGroupID, BYTE byIndex)
 {
-    SilkmallItemMap& mapItem = ((SILKMALL_VIEW*)pMall)->mapItem;
+    SilkmallItemMap& mapItem = ((SILKMALL_VIEW*)this)->mapItem;
     // BUG(GS-875): lower_bound, not find: an unregistered group takes the next group's shop.
     SilkmallItemMap::iterator it = mapItem.lower_bound(wGroupID);
     if (it == mapItem.end())
@@ -257,10 +259,10 @@ CSilkmallChild* Silkmall_FindChild(CSilkmall* pMall, WORD wGroupID, BYTE byIndex
     return SilkmallItem_GetChild(it->second, byIndex);
 }
 
-BYTE GObjChar_Sub5237A0(CGObjChar* pChar, int nValue)
+BYTE CGObjChar::Sub5237A0(int nValue)
 {
     if (nValue)
-        return GObjPC_GetTrijobValue(pChar);
+        return GObjPC_GetTrijobValue(this);
     return 0;
 }
 
@@ -269,7 +271,7 @@ void CGObjPC::UpdateTraderState(int nMode, BYTE byFlag)
     CGObjPC* pPC = this;
     if (!nMode)
         return;
-    BYTE byValue = GObjChar_Sub5237A0(pPC, nMode);
+    BYTE byValue = pPC->Sub5237A0(nMode);
     if (byFlag == byValue)
         return;
     SendTraderState(pPC, byValue);
@@ -283,14 +285,14 @@ void CGObjPC::UpdateTraderState(int nMode, BYTE byFlag)
 // sub_523F70 (update in ebx; source, destination storage pushed): the item of slot +3 of the
 // source storage goes to slot +4 of the destination (the first empty slot of it when that is
 // taken: from 0 for the storage types 3 / 4 / 5, else from 13).
-WORD GStorage_MoveItemTo(STORAGE_UPDATE* pUpdate, CGStorage* pFrom, CGStorage* pTo)
+WORD CGStorage::MoveItemTo(STORAGE_UPDATE* pUpdate, CGStorage* pTo)
 {
-    if (pUpdate->m_bySrcSlot >= pFrom->m_nSize || pUpdate->m_bySlot >= pTo->m_nSize)
+    if (pUpdate->m_bySrcSlot >= m_nSize || pUpdate->m_bySlot >= pTo->m_nSize)
         return 3;
-    CGItem* pItem = pFrom->GetItem(pUpdate->m_bySrcSlot);
+    CGItem* pItem = GetItem(pUpdate->m_bySrcSlot);
     if (!pItem)
         return 0x1809;
-    if (!GItem_HasID64(pItem))
+    if (!pItem->HasID64())
         return 3;
     if (pItem->IsContainerSummonerItem() == 1 && IsSummonerCOSOut(pItem))
         return 0x18B2;
@@ -298,13 +300,13 @@ WORD GStorage_MoveItemTo(STORAGE_UPDATE* pUpdate, CGStorage* pFrom, CGStorage* p
     {
         int nType = pTo->m_nType;
         int nFirst = (nType == 3 || nType == 4) ? 0 : 13;
-        pUpdate->m_bySlot = GStorage_FindFirstEmptySlot(pTo, nType != 5 ? nFirst : 0);
+        pUpdate->m_bySlot = pTo->FindFirstEmptySlot(nType != 5 ? nFirst : 0);
         if (pUpdate->m_bySlot == SLOT_NONE)
             return 0x1807;
-        pTo->SetItem(pUpdate->m_bySlot, pFrom->PopItem(pUpdate->m_bySrcSlot));
+        pTo->SetItem(pUpdate->m_bySlot, PopItem(pUpdate->m_bySrcSlot));
         return 1;
     }
-    pFrom->PopItem(pUpdate->m_bySrcSlot);
+    PopItem(pUpdate->m_bySrcSlot);
     pTo->SetItem(pUpdate->m_bySlot, pItem);
     return 1;
 }
@@ -321,7 +323,7 @@ WORD CGObjPC::CheckAlliedStorageMove(CGItem** ppItem, STORAGE_UPDATE* pUpdate,
             return 2;
         if (pInventory->GetItem(pUpdate->m_bySlot))
         {
-            pUpdate->m_bySlot = GStorage_FindFirstEmptySlot(pInventory, 13);
+            pUpdate->m_bySlot = pInventory->FindFirstEmptySlot(13);
             if (pUpdate->m_bySlot == SLOT_NONE)
                 return 0x1807;
         }
@@ -339,7 +341,7 @@ WORD CGObjPC::CheckAlliedStorageMove(CGItem** ppItem, STORAGE_UPDATE* pUpdate,
         return 2;
     if (pPetInventory->GetItem(pUpdate->m_bySlot))
     {
-        pUpdate->m_bySlot = GStorage_FindFirstEmptySlot(pPetInventory, 0);
+        pUpdate->m_bySlot = pPetInventory->FindFirstEmptySlot(0);
         if (pUpdate->m_bySlot == SLOT_NONE)
             return 0x1807;
     }
@@ -405,7 +407,7 @@ WORD CGObjPC::DetachJobEquipItem(STORAGE_UPDATE* pUpdate)
         return 0x1809;
     if (!pItem->IsJobEquip())
         return 0x180E;
-    BYTE byFree = GStorage_FindFirstEmptySlot(pInventory, 13);
+    BYTE byFree = pInventory->FindFirstEmptySlot(13);
     if (byFree == SLOT_NONE)
         return 0x1807;
     DWORD dwResult = 1;
@@ -447,7 +449,7 @@ WORD CGObjPC::AttachEquipItem(STORAGE_UPDATE* pUpdate)
     CGItem* pItem = pInventory->GetItem(bySrc);
     if (!pItem)
         return 0x1809;
-    if (!GItem_HasID64(pItem))
+    if (!pItem->HasID64())
         return 3;
     if (!pItem->IsEquip() && !pItem->IsBullet())
         return 0x180E;
@@ -458,7 +460,7 @@ WORD CGObjPC::AttachEquipItem(STORAGE_UPDATE* pUpdate)
     if (pItem->IsArmor() == 1)
     {
         // Armour must match the kind of the armour worn (slots 0 .. 5).
-        int nWorn = GStorage_CountItem(pInventory, 0, 6, 1);
+        int nWorn = pInventory->CountItem(0, 6, 1);
         BOOL bMove;
         if (!nWorn)
         {
@@ -472,7 +474,7 @@ WORD CGObjPC::AttachEquipItem(STORAGE_UPDATE* pUpdate)
         else
         {
             BYTE byWornSlot = SLOT_NONE;
-            CGItem* pWorn = GStorage_GetFirstItem(pInventory, 6, &byWornSlot);
+            CGItem* pWorn = pInventory->GetFirstItem(6, &byWornSlot);
             if (!pWorn)
             {
                 BSAssertFail();
@@ -483,7 +485,7 @@ WORD CGObjPC::AttachEquipItem(STORAGE_UPDATE* pUpdate)
                 if (nWorn == 1 && byWornSlot == pUpdate->m_bySlot)
                 {
                     pUpdate->m_byMoveType = 3;
-                    GStorage_SwapItem(pInventory, pUpdate->m_bySrcSlot, pUpdate->m_bySlot);
+                    pInventory->SwapItem(pUpdate->m_bySrcSlot, pUpdate->m_bySlot);
                     return 1;
                 }
                 return 0x1832;
@@ -498,7 +500,7 @@ WORD CGObjPC::AttachEquipItem(STORAGE_UPDATE* pUpdate)
         else
         {
             pUpdate->m_byMoveType = 3;
-            GStorage_SwapItem(pInventory, pUpdate->m_bySrcSlot, pUpdate->m_bySlot);
+            pInventory->SwapItem(pUpdate->m_bySrcSlot, pUpdate->m_bySlot);
         }
         return 1;
     }
@@ -508,7 +510,7 @@ WORD CGObjPC::AttachEquipItem(STORAGE_UPDATE* pUpdate)
         if (pInventory->GetItem(pUpdate->m_bySlot))
         {
             pUpdate->m_byMoveType = 3;
-            GStorage_SwapItem(pInventory, pUpdate->m_bySrcSlot, pUpdate->m_bySlot);
+            pInventory->SwapItem(pUpdate->m_bySrcSlot, pUpdate->m_bySlot);
         }
         else
         {
@@ -518,7 +520,7 @@ WORD CGObjPC::AttachEquipItem(STORAGE_UPDATE* pUpdate)
         return 1;
     }
 
-    if (GItem_IsHandEquip(pItem) != 1)
+    if (pItem->IsHandEquip() != 1)
         return 0x180E;
 
     {
@@ -543,11 +545,11 @@ WORD CGObjPC::AttachEquipItem(STORAGE_UPDATE* pUpdate)
         {
             WORD wAmmoTypeID;
             TypeID_Make(&wAmmoTypeID, 3, (WORD)nAmmoKind, 4, 0, 3);
-            GStorage_FindItemHasSameTID(pInventory, 1, 13, m_Inventory.m_nCapacity,
+            pInventory->FindItemHasSameTID(1, 13, m_Inventory.m_nCapacity,
                                         wAmmoTypeID, &byAmmoSlot);
         }
 FindFree:
-        BYTE byFree = GStorage_FindFirstEmptySlot(pInventory, 13);
+        BYTE byFree = pInventory->FindFirstEmptySlot(13);
         int bRoom = (!pWeapon || byFree != SLOT_NONE) ? 1 : 0;
 
         if (pItem->IsBullet() != 1 && pItem->IsShield() != 1)
@@ -608,7 +610,7 @@ Equip:
             if ((pItem->IsBow() || pItem->IsCrossBow()) && byAmmoSlot != SLOT_NONE && !pShield)
             {
                 CGItem* pAmmo = pInventory->GetItem(byAmmoSlot);
-                if (!pAmmo || !GItem_HasID64(pAmmo))
+                if (!pAmmo || !pAmmo->HasID64())
                     return 3;
             }
             if (pItem->IsWeaponType16())
@@ -623,13 +625,13 @@ Equip:
                 CGuildMember* pMember = pGuild->FindMember(GObjPC_GetCharID(this));
                 if (!pMember)
                     return 0x18E0;
-                if (!(GuildMember_GetSiegeAuthority(pMember) & *(const BYTE*)&pRef->Params[4].Param))
+                if (!(pMember->GetSiegeAuthority() & *(const BYTE*)&pRef->Params[4].Param))
                     return 0x18E0;
             }
             if (pWeapon)
             {
                 pUpdate->m_byMoveType = 3;
-                GStorage_SwapItem(pInventory, pUpdate->m_bySrcSlot, pUpdate->m_bySlot);
+                pInventory->SwapItem(pUpdate->m_bySrcSlot, pUpdate->m_bySlot);
             }
             else
             {
@@ -646,7 +648,7 @@ Equip:
                 {
                     sub.m_bySlot = byAmmoSlot;
                     sub.m_byMoveType = 3;
-                    GStorage_SwapItem(pInventory, sub.m_bySrcSlot, byAmmoSlot);
+                    pInventory->SwapItem(sub.m_bySrcSlot, byAmmoSlot);
                 }
                 else
                 {
@@ -726,7 +728,7 @@ PutOn:
                 {
                     // An empty stack of bullets is removed before the new one goes in.
                     pUpdate->m_byMoveType = 4;
-                    GStorage_RemoveItemByUpdate(pInventory, pUpdate, 1);
+                    pInventory->RemoveItemByUpdate(pUpdate, 1);
                     pInventory->MoveItem(pUpdate->m_bySrcSlot, pUpdate->m_bySlot);
                     goto MoveWeapon;
                 }
@@ -734,7 +736,7 @@ PutOn:
                     BSAssertFail();
             }
             pUpdate->m_byMoveType = 3;
-            GStorage_SwapItem(pInventory, pUpdate->m_bySrcSlot, pUpdate->m_bySlot);
+            pInventory->SwapItem(pUpdate->m_bySrcSlot, pUpdate->m_bySlot);
         }
 MoveWeapon:
         if (bMoveWeapon != 1)
@@ -780,16 +782,16 @@ WORD CGObjPC::DetachEquipItem(STORAGE_UPDATE* pUpdate)
         return 0x1809;
     if (!pItem->IsEquip() && !pItem->IsBullet())
         return 2;
-    if (GStorage_FindFirstEmptySlot(pInventory, 13) == SLOT_NONE)
+    if (pInventory->FindFirstEmptySlot(13) == SLOT_NONE)
         return 0x1807;
-    BOOL bHand = GItem_IsHandEquip(pItem) == 1;
+    BOOL bHand = pItem->IsHandEquip() == 1;
     bySrc = pUpdate->m_bySrcSlot;
     if (!bHand)
     {
         if (bySrc != SLOT_WEAPON && bySrc != SLOT_SHIELD && bySrc != SLOT_JOB)
         {
             pUpdate->m_byMoveType = 0;
-            pUpdate->m_bySlot = GStorage_FindFirstEmptySlot(pInventory, 13);
+            pUpdate->m_bySlot = pInventory->FindFirstEmptySlot(13);
             pInventory->MoveItem(pUpdate->m_bySrcSlot, pUpdate->m_bySlot);
             return 1;
         }
@@ -804,7 +806,7 @@ WORD CGObjPC::DetachEquipItem(STORAGE_UPDATE* pUpdate)
     {
         if (pInventory->GetItem(SLOT_SHIELD))
         {
-            if (GStorage_CountEmptySlot(pInventory, 13, -1) < 2)
+            if (pInventory->CountEmptySlot(13, -1) < 2)
                 return 0x1807;
             bMoveItem = 1;
             bMoveShield = 1;
@@ -826,7 +828,7 @@ WORD CGObjPC::DetachEquipItem(STORAGE_UPDATE* pUpdate)
     BYTE byFree = SLOT_NONE;
     if (bMoveItem == 1)
     {
-        byFree = GStorage_FindFirstEmptySlot(pInventory, 13);
+        byFree = pInventory->FindFirstEmptySlot(13);
         if (byFree == SLOT_NONE)
             BSAssertFail();
         pUpdate->m_byMoveType = 0;
@@ -850,8 +852,7 @@ WORD CGObjPC::DetachEquipItem(STORAGE_UPDATE* pUpdate)
         sub.m_byOperation = 0;
         sub.m_byMoveType = 0;
         sub.m_bySrcSlot = SLOT_SHIELD;
-        sub.m_bySlot = GStorage_FindFirstEmptySlot(pInventory,
-                                                   byFree == SLOT_NONE ? 13 : byFree + 1);
+        sub.m_bySlot = pInventory->FindFirstEmptySlot(byFree == SLOT_NONE ? 13 : byFree + 1);
         if (!pInventory->GetItem(sub.m_bySrcSlot) || pInventory->GetItem(sub.m_bySlot))
             BSAssertFail();
         pInventory->MoveItem(sub.m_bySrcSlot, sub.m_bySlot);
@@ -885,7 +886,7 @@ WORD CGObjPC::AttachAvatarItem(STORAGE_UPDATE* pUpdate)
         WORD wTypeID;
         pItem->GetTID(&wTypeID);
         BYTE bySlot = SLOT_NONE;
-        if (!GStorage_FindItemHasSameTID(&m_AvatarInventory, 1, 0, 5, wTypeID, &bySlot))
+        if (!m_AvatarInventory.FindItemHasSameTID(1, 0, 5, wTypeID, &bySlot))
         {
             // An attachment (3-3-2 of the avatar kinds) needs a dress (3-1-13-2) with children.
             BOOL bAllowed = TRUE;
@@ -893,7 +894,7 @@ WORD CGObjPC::AttachAvatarItem(STORAGE_UPDATE* pUpdate)
             {
                 bAllowed = FALSE;
                 TypeID_Make(&wTypeID, 3, 2, 13, 0, 1);
-                CGItem* pDress = GStorage_FindItemHasSameTID(&m_AvatarInventory, 1, 0, 5,
+                CGItem* pDress = m_AvatarInventory.FindItemHasSameTID(1, 0, 5,
                                                              wTypeID, &bySlot);
                 if (pDress)
                 {
@@ -909,8 +910,8 @@ WORD CGObjPC::AttachAvatarItem(STORAGE_UPDATE* pUpdate)
             }
             if (bAllowed)
             {
-                if (GItem_IsAvatarPeriodValid(pItem))
-                    return GStorage_MoveItemTo(pUpdate, pInventory, &m_AvatarInventory);
+                if (pItem->IsAvatarPeriodValid())
+                    return pInventory->MoveItemTo(pUpdate, &m_AvatarInventory);
                 return 0x18F9;
             }
         }
@@ -926,7 +927,7 @@ WORD CGObjPC::DetachAvatarAttachment(STORAGE_UPDATE* pUpdate)
     BYTE byAttachSlot = SLOT_NONE;
     CGStorage* pAvatarInventory = &m_AvatarInventory;
     // The TypeID is passed as a DWORD whose high WORD is not set.
-    if (!GStorage_FindItemHasSameTID(pAvatarInventory, 1, 0, m_AvatarInventory.m_nSize,
+    if (!pAvatarInventory->FindItemHasSameTID(1, 0, m_AvatarInventory.m_nSize,
                                      TYPEID_AVATAR_ATTACHMENT, &byAttachSlot))
         return 0x1809;
     int nFirst = 13;
@@ -935,7 +936,7 @@ WORD CGObjPC::DetachAvatarAttachment(STORAGE_UPDATE* pUpdate)
     {
         for (;;)
         {
-            byFree = GStorage_FindFirstEmptySlot(&m_Inventory, nFirst);
+            byFree = m_Inventory.FindFirstEmptySlot(nFirst);
             if (byFree == SLOT_NONE)
                 return 0x1807;
             if (byFree != pUpdate->m_bySlot)
@@ -954,7 +955,7 @@ WORD CGObjPC::DetachAvatarAttachment(STORAGE_UPDATE* pUpdate)
     sub.m_bySlot = byFree;
     pUpdate->m_vecSub.push_back(sub);
     // The local copy is moved; a slot change of the move does not reach the appended copy.
-    WORD wResult = GStorage_MoveItemTo(&sub, pAvatarInventory, &m_Inventory);
+    WORD wResult = pAvatarInventory->MoveItemTo(&sub, &m_Inventory);
     return wResult;
 }
 
@@ -970,7 +971,7 @@ WORD CGObjPC::DetachAvatarItem(STORAGE_UPDATE* pUpdate)
         return 3;
     if (!pItem->IsAvatarItem() && !pItem->IsDevilSpirit())
         return 0x180E;
-    BYTE byFree = GStorage_FindFirstEmptySlot(&m_Inventory, 13);
+    BYTE byFree = m_Inventory.FindFirstEmptySlot(13);
     if (byFree == SLOT_NONE)
         return 0x1807;
     pUpdate->m_bySlot = byFree;
@@ -983,31 +984,31 @@ WORD CGObjPC::DetachAvatarItem(STORAGE_UPDATE* pUpdate)
         return 2;
     }
     if (pItem->IsAvatarType2() != 1)
-        return GStorage_MoveItemTo(pUpdate, pAvatarInventory, &m_Inventory);
+        return pAvatarInventory->MoveItemTo(pUpdate, &m_Inventory);
     BYTE byAttachSlot = SLOT_NONE;
     WORD wTypeID;
     TypeID_Make(&wTypeID, 3, 3, 13, 0, 1);
-    BOOL bNoAttachment = GStorage_FindItemHasSameTID(pAvatarInventory, 1, 0,
+    BOOL bNoAttachment = pAvatarInventory->FindItemHasSameTID(1, 0,
                                                      m_AvatarInventory.m_nSize, wTypeID,
                                                      &byAttachSlot) == NULL;
     if (bNoAttachment)
     {
-        if (GStorage_CountEmptySlot(&m_Inventory, 13, -1) < 1)
+        if (m_Inventory.CountEmptySlot(13, -1) < 1)
             return 0x1807;
     }
-    else if (GStorage_CountEmptySlot(&m_Inventory, 13, -1) < 2)
+    else if (m_Inventory.CountEmptySlot(13, -1) < 2)
     {
         return 0x1807;
     }
     WORD wResult = DetachAvatarAttachment(pUpdate);
     if (wResult == 0x1809 || wResult == 1)
-        return GStorage_MoveItemTo(pUpdate, pAvatarInventory, &m_Inventory);
+        return pAvatarInventory->MoveItemTo(pUpdate, &m_Inventory);
     return wResult;
 }
 
 // sub_525DC0 (item in eax; player, update pushed): who takes the picked item. A specialty goes
 // into the cart of the player (operation 0x11); anything else goes to the player or, in a
-// party that shares the items, to the next member (Party_RotateMembers) who is alive, in the
+// party that shares the items, to the next member (CParty::RotateMembers) who is alive, in the
 // same world and within 1000 units (operation 6). An expendable 3-3-9 other than
 // ITEM_QNO_RM_ARCHEMY is never shared.
 WORD CGObjPC::SelectPickReceiver(CGItem* pItem, STORAGE_UPDATE* pUpdate)
@@ -1017,11 +1018,11 @@ WORD CGObjPC::SelectPickReceiver(CGItem* pItem, STORAGE_UPDATE* pUpdate)
         switch ((BYTE)GetJobState())
         {
         case 1:
-            if (GItem_IsCreatedBy(this, pItem) != 1)
+            if (pItem->IsCreatedBy(this) != 1)
                 return 0x1863;
             break;
         case 2:
-            if (GItem_IsCreatedBy(this, pItem) == 1)
+            if (pItem->IsCreatedBy(this) == 1)
                 return 0x186F;
             break;
         case 3:
@@ -1056,12 +1057,12 @@ WORD CGObjPC::SelectPickReceiver(CGItem* pItem, STORAGE_UPDATE* pUpdate)
             goto Done;
         for (int i = 0; i < (int)m_pParty->m_listMember.size(); ++i)
         {
-            DWORD dwJID = Party_RotateMembers((BYTE*)m_pParty);
+            DWORD dwJID = CParty::RotateMembers((BYTE*)m_pParty);
             if (!dwJID)
                 break;
             // BUG(GS-874): a member found dead or in another world stays the receiver when the
             // loop ends with him (only a member out of range is dropped).
-            pReceiver = Game_FindPCByJID(dwJID);
+            pReceiver = CGame::FindPCByJID(dwJID);
             if (!pReceiver || pReceiver->GetLifeState() != 1)
                 continue;
             GOBJ_POSITION posMember;
@@ -1078,7 +1079,7 @@ WORD CGObjPC::SelectPickReceiver(CGItem* pItem, STORAGE_UPDATE* pUpdate)
             const WORD* pMemberRegion = pReceiver->GetRegionID(&wMemberRegion);
             const WORD* pPCRegion = GetRegionID(&wPCRegion);
             Vector3 vOffset;
-            Region_GetOffset(&vOffset, &vTo, &vFrom, pPCRegion, pMemberRegion);
+            CRegion::GetOffset(&vOffset, &vTo, &vFrom, pPCRegion, pMemberRegion);
             if (Vec3_Length(&vOffset) <= 1000.0)
                 break;
             pReceiver = NULL;
@@ -1259,7 +1260,7 @@ WORD CGObjPC::StorageOp_ChestToInventory(STORAGE_UPDATE* pUpdate)
     WORD wResult = CheckStorageNPC(this, pUpdate, INTERACTION_CHEST);
     if (wResult != 1)
         return wResult;
-    return GStorage_MoveItemTo(pUpdate, &m_Chest, &m_Inventory);
+    return m_Chest.MoveItemTo(pUpdate, &m_Inventory);
 }
 
 // Operation 2: an inventory item into the chest for the keeping fee of the stack (1 ..
@@ -1283,11 +1284,11 @@ WORD CGObjPC::StorageOp_InventoryToChest(STORAGE_UPDATE* pUpdate)
         BSAssertFail();
     // The product is taken as an unsigned DWORD.
     StorageUpdate_SetGold(pUpdate,
-                          (DWORD)((short)pUpdate->m_wCount * GItem_GetKeepingFee(pItem)));
+                          (DWORD)((short)pUpdate->m_wCount * pItem->GetKeepingFee()));
     StorageUpdate_ClampFee(pUpdate);
     if (pUpdate->m_List.anValue[0] > GObjPC_GetRecord(this)->RemainGold)
         return 0x180F;
-    wResult = GStorage_MoveItemTo(pUpdate, &m_Inventory, &m_Chest);
+    wResult = m_Inventory.MoveItemTo(pUpdate, &m_Chest);
     if (wResult == 1)
         OffsetGold(-pUpdate->m_List.anValue[0], 0x21, 1, 0);
     return wResult;
@@ -1340,13 +1341,13 @@ WORD CGObjPC::StorageOp_InventoryToGuildChest(STORAGE_UPDATE* pUpdate)
     pUpdate->m_wCount = (WORD)pItem->GetStockCount();
     if ((short)pUpdate->m_wCount <= 0)
         BSAssertFail();
-    __int64 nFee = (__int64)((double)(DWORD)(GItem_GetKeepingFee(pItem)
+    __int64 nFee = (__int64)((double)(DWORD)(pItem->GetKeepingFee()
                                              * (short)pUpdate->m_wCount) * 0.5);
     StorageUpdate_SetGold(pUpdate, nFee);
     StorageUpdate_ClampFee(pUpdate);
     if (pUpdate->m_List.anValue[0] > GObjPC_GetRecord(this)->RemainGold)
         return 0x180F;
-    wResult = GStorage_MoveItemTo(pUpdate, &m_Inventory, &m_GuildChest);
+    wResult = m_Inventory.MoveItemTo(pUpdate, &m_GuildChest);
     if (wResult == 1)
         OffsetGold(-pUpdate->m_List.anValue[0], 29, 1, 0);
     return wResult;
@@ -1362,7 +1363,7 @@ WORD CGObjPC::StorageOp_GuildChestToInventory(STORAGE_UPDATE* pUpdate)
     WORD wResult = CheckStorageNPC(this, pUpdate, INTERACTION_GUILD_CHEST);
     if (wResult != 1)
         return wResult;
-    return GStorage_MoveItemTo(pUpdate, &m_GuildChest, &m_Inventory);
+    return m_GuildChest.MoveItemTo(pUpdate, &m_Inventory);
 }
 
 // Operation 0x1D: a move inside the guild chest.
@@ -1386,7 +1387,7 @@ WORD CGObjPC::StorageOp_PickItem(STORAGE_UPDATE* pUpdate)
     CGObj* pObj = NULL;
     // The DWORD result is written as a WORD.
     DWORD dwResult = 2;
-    GObjChar_CanPickItem(pUpdate->m_dw0C, this, (WORD*)&dwResult, 10.0f, &pObj);
+    CanPickItem(pUpdate->m_dw0C, (WORD*)&dwResult, 10.0f, &pObj);
     if ((WORD)dwResult != 1)
         return (WORD)dwResult;
     if (!pObj || !pObj->IsItem())
@@ -1414,11 +1415,11 @@ WORD CGObjPC::StorageOp_PickItem(STORAGE_UPDATE* pUpdate)
             SendTrijobState(0x40);
         }
     }
-    int nMaxContain = GItem_GetMaxContain(pItem);
+    int nMaxContain = pItem->GetMaxContain();
     if (nMaxContain != -1)
     {
         int nCount = pItem->IsEquip() ? 1 : pItem->GetStockCount();
-        int nHave = GStorage_CountItemsHasSameRefObj(&m_Inventory, 1, 13, m_Inventory.m_nSize,
+        int nHave = m_Inventory.CountItemsHasSameRefObj(1, 13, m_Inventory.m_nSize,
                                                      pItem->GetRecord()->m_pRefObj);
         if ((unsigned int)(nCount + nHave) > (unsigned int)nMaxContain)
             return 0x1872;
@@ -1431,13 +1432,13 @@ WORD CGObjPC::StorageOp_PickItem(STORAGE_UPDATE* pUpdate)
     pUpdate->m_adwParam[3] = pItem->GetRecord()->Data;
     BOOL bGold = pItem->IsGold();
     BOOL bSpecialty = pItem->IsSpecialty();
-    BYTE byTraderState = GObjChar_Sub5237A0(this, bSpecialty);
+    BYTE byTraderState = Sub5237A0(bSpecialty);
     pItem->GetStockCount();
     if (pItem->GetID64())
     {
         // An item on the ground with a database ID: logged, then the ID is dropped.
         BSAssertFail();
-        const char* pszCreater = GItem_GetCreaterName(pItem);
+        const char* pszCreater = pItem->GetCreaterName();
         int nStock = pItem->GetStockCount();
         LogPrintf(0x2000000, "ItemName: %s, stock_count: %d, CreaterName: %s",
                   pItem->GetCodeName(), nStock, pszCreater);
@@ -1472,13 +1473,13 @@ WORD CGObjPC::StorageOp_PickItem(STORAGE_UPDATE* pUpdate)
     WORD wRegion;
     const WORD* pRegion = GetRegionID(&wRegion);
     Vector3 vOffset;
-    Region_GetOffset(&vOffset, &placeItem.pos, &vFrom, pRegion, &placeItem.wRegionID);
+    CRegion::GetOffset(&vOffset, &placeItem.pos, &vFrom, pRegion, &placeItem.wRegionID);
     float fDegree = (float)(GameMath_Atan2(vOffset.z, vOffset.x) * 57.29578018188477);
     BYTE byAngle = (BYTE)(int)(fDegree / 360.0 * 255.0);
     CMsg* pMsg = GameMsg_Alloc(0x3036);
     pMsg->WriteBytes(&m_dwGameID, 4);
     pMsg->WriteBytes(&byAngle, 1);
-    GObj_SendToRegion(this, pMsg);
+    SendToRegion(this, pMsg);
     return 1;
 }
 
@@ -1517,7 +1518,7 @@ WORD CGObjPC::StorageOp_DropItem(STORAGE_UPDATE* pUpdate)
         return 5;
     pUpdate->m_pPC2 = (CGObjPC*)pCart;
     pUpdate->m_dw30 = pCart->m_dwGameID;
-    BYTE byTraderState = GObjChar_Sub5237A0(this, 1);
+    BYTE byTraderState = Sub5237A0(1);
     // The cart drops its item through the player's drop code.
     WORD wResult = InventoryOp_DropItem((CGObjPC*)pCart, pUpdate);
     if (wResult == 1)
@@ -1530,7 +1531,7 @@ WORD CGObjPC::StorageOp_BuySilkmallItem(STORAGE_UPDATE* pUpdate)
 {
     if (!g_pSilkmall)
         BSAssertFail();
-    CSilkmallChild* pChild = Silkmall_FindChild(g_pSilkmall, pUpdate->m_w12, pUpdate->m_by14);
+    CSilkmallChild* pChild = g_pSilkmall->FindChild(pUpdate->m_w12, pUpdate->m_by14);
     if (!pChild)
     {
         LogPrintf(0x2000000,
@@ -1560,7 +1561,7 @@ WORD CGObjPC::StorageOp_BuyItem(STORAGE_UPDATE* pUpdate)
     WORD wResult = FindInteractionNPC(&pNPC, pUpdate->m_dw0C);
     if (wResult != 1)
         return wResult;
-    if (!GObjChar_HasInteraction(pNPC, 1))
+    if (!pNPC->HasInteraction(1))
         return 3;
     CGObjNPCNPC* pShopNPC = (CGObjNPCNPC*)pNPC;
     if (!pShopNPC->m_pShop)
@@ -1628,7 +1629,7 @@ WORD CGObjPC::StorageOp_SellItem(STORAGE_UPDATE* pUpdate)
     WORD wResult = FindInteractionNPC(&pNPC, pUpdate->m_dw0C);
     if (wResult != 1)
         return wResult;
-    if (!GObjChar_HasInteraction(pNPC, 1))
+    if (!pNPC->HasInteraction(1))
         return 3;
     CSilkmallChild* pChild = SilkmallItem_GetChild(((CGObjNPCNPC*)pNPC)->m_pShop,
                                                    pUpdate->m_by14);
@@ -1652,7 +1653,7 @@ WORD CGObjPC::StorageOp_TradeAddItem(STORAGE_UPDATE* pUpdate)
         return 3;
     if (pItem->IsContainerSummonerItem() == 1 && IsSummonerCOSOut(pItem))
         return 0x18B6;
-    if (pItem->IsDevilSpirit() == 1 && GItem_IsAvatarPeriodValid(pItem))
+    if (pItem->IsDevilSpirit() == 1 && pItem->IsAvatarPeriodValid())
         return 0x18FA;
     if (!g_pTradeMgr)
         BSAssertFail();
@@ -1709,7 +1710,7 @@ WORD CGObjPC::StorageOp_DropGold(STORAGE_UPDATE* pUpdate)
         nRefItemID = 1;
     DBRecord_SetColumn(pRecord, info, pRecord->RefItemID, nRefItemID, 0);
     GOBJ_POSITION pos;
-    CGObjChar* pObj = GObjFactory_CreateNPC(*(DWORD*)GetWorldID(&pos), pRecord, NULL, NULL, 1);
+    CGObjChar* pObj = CGObjFactory::CreateNPC(*(DWORD*)GetWorldID(&pos), pRecord, NULL, NULL, 1);
     if (!pObj)
     {
         DBTable_ReleaseRecord((CDBTable*)pTable, pRecord);
@@ -1727,7 +1728,7 @@ WORD CGObjPC::StorageOp_DropGold(STORAGE_UPDATE* pUpdate)
         GetSingleton_CLogBuilder()->LogStorageUpdate(pUpdate);
         return 1;
     }
-    Game_RemoveObject(pObj);
+    GetSingleton_CGame()->RemoveObject(pObj);
     return 2;
 }
 
@@ -1804,7 +1805,7 @@ WORD CGObjPC::StorageOp_PushToLinkedStorage(STORAGE_UPDATE* pUpdate)
     WORD wTypeID;
     if (!InstanceItem_IsTypeID(*pHolder->GetTID(&wTypeID), 2, 3, 1))
         return 2;
-    if (!GItem_IsMatchingExpendable(pHolder, pItem))
+    if (!pHolder->IsMatchingExpendable(pItem))
     {
         BYTE bySrc = pUpdate->m_bySrcSlot;
         if (bySrc >= SLOT_FIRST_INVENTORY && bySrc < SLOT_END_INVENTORY)
@@ -1819,7 +1820,7 @@ WORD CGObjPC::StorageOp_PushToLinkedStorage(STORAGE_UPDATE* pUpdate)
         BSAssertFail();
         return 2;
     }
-    CGStorage* pLinked = GItem_GetLinkedStorage(pHolder);
+    CGStorage* pLinked = pHolder->GetLinkedStorage();
     if (!pLinked)
         return 0x188B;
     int nSize = pInventory->m_nSize;
@@ -1830,11 +1831,11 @@ WORD CGObjPC::StorageOp_PushToLinkedStorage(STORAGE_UPDATE* pUpdate)
         BSAssertFail();
         return 3;
     }
-    if (!GItem_HasID64(pItem))
+    if (!pItem->HasID64())
         return 3;
-    if (!GStorage_CanPushItem(pLinked, (DWORD)pItem))
+    if (!pLinked->CanPushItem((DWORD)pItem))
         return 0x188A;
-    return GStorage_PushItem(pLinked, (DWORD)pUpdate, (DWORD)pInventory) ? 1 : 2;
+    return pLinked->PushItem((DWORD)pUpdate, (DWORD)pInventory) ? 1 : 2;
 }
 
 // Operation 0x28: a count of the storage of the item of slot +3 (TypeID 3-2-3-1) into the first
@@ -1850,14 +1851,14 @@ WORD CGObjPC::StorageOp_PopFromLinkedStorage(STORAGE_UPDATE* pUpdate)
         return 2;
     if (pHolder->GetStockCount() < (short)pUpdate->m_wCount)
         return 0x188C;
-    pUpdate->m_bySlot = GStorage_FindFirstEmptySlot(pInventory, 13);
+    pUpdate->m_bySlot = pInventory->FindFirstEmptySlot(13);
     if (pUpdate->m_bySlot == SLOT_NONE)
         return 0x1807;
-    CGStorage* pLinked = GItem_GetLinkedStorage(pHolder);
+    CGStorage* pLinked = pHolder->GetLinkedStorage();
     if (!pLinked)
         return 0x188B;
     pUpdate->m_adwParam[2] = (DWORD)pHolder;
-    CGItem* pItem = GStorage_PopItemByUpdate(pLinked, (int)pUpdate);
+    CGItem* pItem = pLinked->PopItemByUpdate((int)pUpdate);
     if (!pItem || !pInventory->SetItem(pUpdate->m_bySlot, pItem))
         return 2;
     pUpdate->m_adwParam[1] = (DWORD)pItem;
@@ -1880,11 +1881,11 @@ WORD CGObjPC::StorageOp_CheckItemData(STORAGE_UPDATE* pUpdate)
 }
 
 // Slot 387 (0x526AC0): the pick-up check of the item of the ID within 10 units (the result of
-// GObjChar_CanPickItem, 3 before it).
+// CGObjChar::CanPickItem, 3 before it).
 WORD CGObjPC::CheckPickItem(DWORD dwArg1)
 {
     CGObj* pItem = NULL;
     DWORD dwResult = 3;
-    GObjChar_CanPickItem(dwArg1, this, (WORD*)&dwResult, 10.0f, &pItem);
+    CanPickItem(dwArg1, (WORD*)&dwResult, 10.0f, &pItem);
     return (WORD)dwResult;
 }

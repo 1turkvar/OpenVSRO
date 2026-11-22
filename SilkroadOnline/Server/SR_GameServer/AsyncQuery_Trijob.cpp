@@ -6,6 +6,8 @@
 #include "SR_GameServer/AsyncQuery_CharDataLoader.h"
 #include "SR_GameServer/GameExtern.h"
 #include "SR_GameServer/GameServerExtern.h"
+#include "SR_GameServer/GObjChar.h"
+#include "SR_GameServer/Game.h"
 
 #include <strsafe.h>
 
@@ -378,7 +380,7 @@ bool AQ_Trijob::ExecSafeTrade(int nConn)
 
 bool AQ_Trijob::OnComplete()
 {
-    CGObjPC* pPC = Game_FindPCByJID(m_dwJID);
+    CGObjPC* pPC = CGame::FindPCByJID(m_dwJID);
     if (pPC)
         GObjPC_OnCharDataLoaded(pPC, this, TRUE);
     return true;
@@ -386,7 +388,7 @@ bool AQ_Trijob::OnComplete()
 
 bool AQ_Trijob::OnFail()
 {
-    CGObjPC* pPC = Game_FindPCByJID(m_dwJID);
+    CGObjPC* pPC = CGame::FindPCByJID(m_dwJID);
     if (pPC)
         GObjPC_OnCharDataLoaded(pPC, this, FALSE);
     return true;
@@ -394,14 +396,14 @@ bool AQ_Trijob::OnFail()
 
 void AQ_Trijob::OnPost()
 {
-    CGObjPC* pPC = Game_FindPCByJID(m_dwJID);
+    CGObjPC* pPC = CGame::FindPCByJID(m_dwJID);
     if (pPC)
-        GObjChar_SetAsyncQueryPending((CGObjChar*)pPC, 1);
+        ((CGObjChar*)pPC)->SetAsyncQueryPending(1);
 }
 
 void AQ_Trijob::OnUnpost()
 {
-    CGObjPC* pPC = Game_FindPCByJID(m_dwJID);
+    CGObjPC* pPC = CGame::FindPCByJID(m_dwJID);
     if (pPC)
-        GObjChar_SetAsyncQueryPending((CGObjChar*)pPC, 0);
+        ((CGObjChar*)pPC)->SetAsyncQueryPending(0);
 }

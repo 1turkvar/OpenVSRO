@@ -25,17 +25,6 @@ class CGObjPC;
 
 class CTrainingCampManager;
 
-// sub_5E42C0 (name in ebx, camp pushed): the member whose name equals the name (case
-// insensitive, CompareStringA), NULL for a name shorter than two characters or no such member.
-TrainingCampMember* TrainingCamp_FindMemberByName(CTrainingCampCommon* pCamp,
-                                                  const char* pszName);
-
-// sub_5DE760 (text in eax, sender name in ecx, camp pushed; CGObjChar::vf382): the training camp
-// chat to the shard manager: 0x7C81 {6, the camp ID, 16, the name, the text}. al: the send
-// result; the caller ignores it.
-void TrainingCamp_SendChat(const std::string& strText, const std::string& strName,
-                           CTrainingCampCommon* pCamp);
-
 // The failure answers of sub_5E0FA0 (job in eax / edi, error pushed / in ebx), Transaction.h:
 //   sub_5E1110 WaitResponse_SendError<0xB471>, sub_5E10B0 WaitResponse_SendErrorByParam2<0xB474,
 //   0xB473>, sub_5E10E0 <0xB475, 0xB476>, sub_5E12A0 <0xB477>, sub_5E12D0 <0xB47A>, sub_5E1300
@@ -112,12 +101,45 @@ public:
     // CharName (no dirty group; the dirty bits are cleared), then 0x3C80 {5, CharID, 5, name} to
     // the local members. An unknown member asserts.
     void SetMemberName(DWORD dwCharID, std::string strName);
-};
 
-// sub_5DD8F0 (__stdcall player; sub_5DD8B0, sub_5DDAF0): every honor buff skill of
-// g_astrTrainingCampHonorBuffSkill ends on the player (CGCharSkillBlock::EndBuff);
-// "[CancelHonorBuffSkill] pOfferingSkill is NULL!! (%s)" for a named skill that is not found.
-void TrainingCamp_CancelHonorBuffs(CGObjPC* pPC);
+public:
+    // Former free functions (R4b, CTrainingCamp placeholders): the address of each body,
+    // "rewrite helper" where the original has no function of its own. The static ones
+    // take no CTrainingCamp.
+    // CTrainingCamp::DBCreateCamp (0x459090): _TRAINING_CAMP_CREATE, *pdwCampID on success.
+    static WORD DBCreateCamp(DWORD* pdwCampID, DWORD dwCharID); // 0x459090
+    // CTrainingCamp::DBAddMember (0x459240): _TRAINING_CAMP_ADDMEMBER
+    static WORD DBAddMember(DWORD dwCampID, DWORD dwCharID); // 0x459240
+    // CTrainingCamp::DBIsHonorUpdateNeeded (0x459990): TRUE when the procedure returns 0; FALSE also
+    // when the query fails.
+    static BOOL DBIsHonorUpdateNeeded();                    // 0x459990
+    // CTrainingCamp::DBUpdateHonorRank (0x459a00): _TRAINING_CAMP_UPDATEHONORRANK, 0x3C80 subtype 11.
+    static void DBUpdateHonorRank();                        // 0x459A00
+    // CTrainingCamp::DBLoadMember (0x45e630): the member record of dwCharID in dwCampID, NULL for 0 or
+    // a failed query.
+    static CInstanceTrainingCampMember* DBLoadMember(DWORD dwCharID, DWORD dwCampID); // 0x45E630
+    // CTrainingCamp::DBLoadMemberBuffs (0x45e780): the buff records of a member by slot; TRUE when
+    // there is at least one.
+    static BOOL DBLoadMemberBuffs(DWORD dwCampID, CDBRecordList* pList, DWORD dwCharID); // 0x45E780
+    // CTrainingCamp::DBLoadCamp (0x45ebf0)
+    static CInstanceTrainingCamp* DBLoadCamp(DWORD dwCampID); // 0x45EBF0
+    // sub_5DD8F0 (__stdcall player; sub_5DD8B0, sub_5DDAF0): every honor buff skill of
+    // g_astrTrainingCampHonorBuffSkill ends on the player (CGCharSkillBlock::EndBuff);
+    // "[CancelHonorBuffSkill] pOfferingSkill is NULL!! (%s)" for a named skill that is not found.
+    static void CancelHonorBuffs(CGObjPC* pPC);             // 0x5DD8F0
+    // sub_5DE760 (text in eax, sender name in ecx, camp pushed; CGObjChar::vf382): the training camp
+    // chat to the shard manager: 0x7C81 {6, the camp ID, 16, the name, the text}. al: the send
+    // result; the caller ignores it.
+    // 0x5DE760
+    static void SendChat(const std::string& strText, const std::string& strName,
+                         CTrainingCampCommon* pCamp);
+    // sub_5E42C0 (name in ebx, camp pushed): the member of the name, NULL without one
+    // (TrainingCamp.cpp).
+    // sub_5E42C0 (name in ebx, camp pushed): the member whose name equals the name (case
+    // insensitive, CompareStringA), NULL for a name shorter than two characters or no such member.
+    // 0x5E42C0
+    static TrainingCampMember* FindMemberByName(CTrainingCampCommon* pCamp, const char* pszName);
+};
 
 // The data of a recruit board request (0x2C bytes; sub_5DF260).
 struct TrainingCampBoardRequest
@@ -206,7 +228,7 @@ public:
     // SetMemberName.
     void OnMemberNameUpdated(CMsg* pMsg);
     // sub_5E06D0 (packet in eax, manager in edi): camp ID (forward only); the record from the DB
-    // (TrainingCamp_DBLoadCamp), slot 4 (AddCamp), then every member of the camp of the ID goes
+    // (CTrainingCamp::DBLoadCamp), slot 4 (AddCamp), then every member of the camp of the ID goes
     // into the map +0x20 ("LoadTrainingCamp Data Failed!! TrainingCampID[%d]" without the
     // record). The camp is not checked after slot 4.
     void OnCampCreated(CMsg* pMsg);
@@ -216,6 +238,12 @@ public:
     std::map<DWORD, void*>  m_mapCampByID;      // +14 camp ID -> CTrainingCamp* (sub_4DDDE0)
     TrainingCampCharMap     m_mapCampByChar;    // +20 CharID -> camp
     CMsg*                   m_pBoardMsg;        // +2C the 0xB478 payload
+
+public:
+    // Former free functions (R4b, CTrainingCampManager placeholders): the address of each body,
+    // "rewrite helper" where the original has no function of its own.
+    // sub_5E1860 (CharID in eax, manager pushed): the camp of the character, NULL without one.
+    CTrainingCampCommon* FindCampByCharID(DWORD dwCharID);  // rewrite helper
 };
 
 C_ASSERT(FIELD_OFFSET(CTrainingCampManager, m_mapCampByID) == 0x14);

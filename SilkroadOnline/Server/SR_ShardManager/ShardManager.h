@@ -30,6 +30,19 @@ public:
     virtual bool OnShutdown();                                              // 12
     // vf17 (0x40b540): dwReserved 0 reloads the suspected user list.
     virtual void OnSuspectedUserCommand(DWORD dwReserved, DWORD dwCommand); // 17
+
+public:
+    // Former free functions (R4b, CShardManager placeholders): the address of each body,
+    // "rewrite helper" where the original has no function of its own. The static ones
+    // take no CShardManager.
+    // CShardManager::StartWatchdogThread (0x40b4b0): the thread at priority -1.
+    static BOOL StartWatchdogThread();                      // 0x40B4B0
+    // CShardManager_LogOnExit (0x40b5f0): the _onexit handler.
+    static int __cdecl LogOnExit();                         // 0x40B5F0
+    static void __cdecl OnAbort(int);                       // 0x40B600
+    // 0x40B420: every 10 ms checks the main process' loop tick and asserts (at most every 10 s)
+    // when the loop has not turned for more than 10 s.
+    static DWORD WINAPI WatchdogThread(LPVOID pParam);      // 0x40B420
 };
 
 // The application instance (g_pServerApp).
@@ -39,10 +52,3 @@ extern CShardManager g_ShardManager;
 extern volatile LONG g_bShardWatchdogRun;
 extern HANDLE g_hShardWatchdogThread;
 
-// ShardManager_WatchdogThread (0x40b420): every 10 ms checks the main process' loop tick and
-// asserts (at most every 10 s) when the loop has not turned for more than 10 s.
-DWORD WINAPI ShardManager_WatchdogThread(LPVOID pParam);
-// ShardManager_StartWatchdogThread (0x40b4b0): the thread at priority -1.
-BOOL ShardManager_StartWatchdogThread();
-// CShardManager_LogOnExit (0x40b5f0): the _onexit handler.
-int __cdecl ShardManager_LogOnExit();

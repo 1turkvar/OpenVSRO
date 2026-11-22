@@ -5,7 +5,7 @@
 #include "BSNet/IBSNet.h"
 #include "BSNet/Msg.h"
 #include "Common/Framework/MassiveMsg.h"     // g_pBSNet (dword_C8258C)
-#include "SR_GameServer/GameServerExtern.h"    // MainProcess_SendToShardManager
+#include "SR_GameServer/GameServerExtern.h"    // CMainProcess::SendToShardManager
 #include <string.h>
 #include <strsafe.h>
 #include "SR_GameServer/GameTime.h"

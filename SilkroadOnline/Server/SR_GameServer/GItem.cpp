@@ -29,18 +29,19 @@
 #include <strsafe.h>
 #include "SR_GameServer/GameExtern.h"
 #include "SR_GameServer/GObjPC.h"
+#include "SR_GameServer/WorldLayerObjContainer.h"
 
-// The texts of an item for the logs (LogBuilder): GItem_GetText (sub_4909F0) and
-// GItem_AppendText (sub_491BD0). The magic parameters are named by the parameter code of their
+// The texts of an item for the logs (LogBuilder): CGItem::GetText (sub_4909F0) and
+// CGItem::AppendText (sub_491BD0). The magic parameters are named by the parameter code of their
 // option descriptor (a multi-character constant: 'str' is 0x737472).
 
 // sub_492480 (__stdcall): the options of the list that belong to the item (nItemDBID is its
 // ID64) move to the record.
-static void GItem_TakeBindingOptions(CGItem* pItem, CInstanceItem::BindingOptionList* pList)
+void CGItem::TakeBindingOptions(CInstanceItem::BindingOptionList* pList)
 {
     if (pList->empty())
         return;
-    __int64 nID64 = pItem->GetID64();
+    __int64 nID64 = GetID64();
     CInstanceItem::BindingOptionList::iterator it = pList->begin();
     while (it != pList->end())
     {
@@ -56,7 +57,7 @@ static void GItem_TakeBindingOptions(CGItem* pItem, CInstanceItem::BindingOption
             BSAssertFail();
             LogPrintf(0x2000000, "Invalid bind option type value is used!! (%d)", 0);
         }
-        pItem->GetRecord()->AddBindingOption(byType, pOption);
+        GetRecord()->AddBindingOption(byType, pOption);
         it = pList->erase(it);
     }
 }
@@ -77,13 +78,13 @@ static inline int Util_StrCompareLocale(const char* pszA, const char* pszB)
 
 static inline RefMagicOptTables& GameRef_GetMagicOpt()
 {
-    return reinterpret_cast<CReferenceData*>GetSingleton_CGameReferenceData()->m_MagicOpt;
+    return reinterpret_cast<CReferenceData*>(GetSingleton_CGameReferenceData())->m_MagicOpt;
 }
 
 // The MagParamNum of the record; above 12 it is logged and asserted (and used).
-static inline BYTE InstanceItem_GetMagParamNumChecked(CInstanceItem* pRecord)
+BYTE CInstanceItem::GetMagParamNumChecked()
 {
-    BYTE byNum = pRecord->MagParamNum;
+    BYTE byNum = this->MagParamNum;
     if (byNum > 12)
     {
         LogPrintf(0x2000001, "Item's MagParamNum(%d) is out of range", byNum);
@@ -356,7 +357,7 @@ BOOL CGItem::EnterWorld(DWORD dwWorldRegion, GOBJ_PLACE place, GOBJ_PLACE place2
                         DWORD dwFlag)
 {
     GetSingleton_CMap();
-    Map_FitPlace(&place2, &dwWorldRegion, 1, place);
+    CMap::FitPlace(&place2, &dwWorldRegion, 1, place);
     if (!CGObj::EnterWorld(dwWorldRegion, place, place2, f, dwFlag))
         return FALSE;
     m_fLifeStateTime = 0.0f;
@@ -386,7 +387,7 @@ BOOL CGItem::Initialize(DWORD dwWorldLayer, DWORD dwGameID, CInstanceObj* pRecor
         return FALSE;
     m_nID64 = static_cast<CInstanceItem*>(pRecord)->ID64;
     if (dwArg5)
-        GItem_TakeBindingOptions(this, (CInstanceItem::BindingOptionList*)dwArg5);
+        TakeBindingOptions((CInstanceItem::BindingOptionList*)dwArg5);
     return TRUE;
 }
 
@@ -470,10 +471,10 @@ void CGItem::WriteToStream(CByteStream* pStream, int nMode)
 
 // sub_4909F0 (item in ecx; kind, string pushed; DB_Insert_Skill, sub_4781C0). byKind: 1 the
 // name, 2 the IDs, 4 the count, 8 the options.
-void GItem_GetText(CGItem* pItem, BYTE byKind, std::string* pstrText)
+void CGItem::GetText(BYTE byKind, std::string* pstrText)
 {
     pstrText->clear();
-    const RefObjCommonRow* pRef = pItem->m_pRecord->m_pRefObj;
+    const RefObjCommonRow* pRef = m_pRecord->m_pRefObj;
     if (!pRef)
         return;
     char szText[0x800];
@@ -493,8 +494,8 @@ void GItem_GetText(CGItem* pItem, BYTE byKind, std::string* pstrText)
     szText[0] = 0;
     if (byKind & 2)
     {
-        if (StringCchPrintfA(szText, 0x800, "[DBID: %I64d, RefID: %d]", pItem->GetRecord()->ID64,
-                             pItem->GetRecord()->RefItemID))
+        if (StringCchPrintfA(szText, 0x800, "[DBID: %I64d, RefID: %d]", GetRecord()->ID64,
+                             GetRecord()->RefItemID))
         {
             BSAssertFail();
         }
@@ -504,22 +505,22 @@ void GItem_GetText(CGItem* pItem, BYTE byKind, std::string* pstrText)
     if (byKind & 4)
     {
         HRESULT hr;
-        if (pItem->IsExpendables())
+        if (IsExpendables())
         {
-            if (pItem->IsGold())
-                hr = StringCchPrintfA(szText, 0x800, " [Amount: %d]", pItem->GetRecord()->Data);
+            if (IsGold())
+                hr = StringCchPrintfA(szText, 0x800, " [Amount: %d]", GetRecord()->Data);
             else
-                hr = StringCchPrintfA(szText, 0x800, " [Count:%d]", pItem->GetRecord()->Data);
+                hr = StringCchPrintfA(szText, 0x800, " [Count:%d]", GetRecord()->Data);
         }
-        else if (pItem->IsEquip())
+        else if (IsEquip())
         {
-            hr = StringCchPrintfA(szText, 0x800, " [Dur: %d/%d]", pItem->GetRecord()->Data,
-                                  *(const DWORD*)((const BYTE*)pItem + 0x194));
+            hr = StringCchPrintfA(szText, 0x800, " [Dur: %d/%d]", GetRecord()->Data,
+                                  *(const DWORD*)((const BYTE*)this + 0x194));
         }
-        else if (pItem->IsContainerSummonerItem() == 1)
+        else if (IsContainerSummonerItem() == 1)
         {
             hr = StringCchPrintfA(szText, 0x800, " [Assigned COS: %d]",
-                                  pItem->GetRecord()->Data);
+                                  GetRecord()->Data);
         }
         else
         {
@@ -532,7 +533,7 @@ void GItem_GetText(CGItem* pItem, BYTE byKind, std::string* pstrText)
     }
 
     szText[0] = 0;
-    if (pItem->IsEquip() && (byKind & 8))
+    if (IsEquip() && (byKind & 8))
     {
         std::string strGender;
         std::string strOpt;
@@ -543,40 +544,40 @@ void GItem_GetText(CGItem* pItem, BYTE byKind, std::string* pstrText)
             strGender.assign("[M] ");
         else if (byGender == 0)
             strGender.assign("[F] ");
-        if (GItem_GetOptLevel(pItem, TRUE, 0))
+        if (GetOptLevel(TRUE, 0))
         {
-            BYTE byOptLevel = GItem_GetOptLevel(pItem, TRUE, 0);
+            BYTE byOptLevel = GetOptLevel(TRUE, 0);
             if (StringCchPrintfA(szText, 0x800, "[Opt: +%d] ", byOptLevel))
                 BSAssertFail();
             strOpt.assign(szText);
         }
-        if (pItem->GetRecord()->Variance)
+        if (GetRecord()->Variance)
         {
-            if (StringCchPrintfA(szText, 0x800, "[Var: %I64d] ", pItem->GetRecord()->Variance))
+            if (StringCchPrintfA(szText, 0x800, "[Var: %I64d] ", GetRecord()->Variance))
                 BSAssertFail();
             strVar.assign(szText);
         }
-        if (pItem->GetRecord()->MagParamNum)
-            MagText_Build(pItem->GetRecord(), TRUE, szText, 0x800, strParams);
+        if (GetRecord()->MagParamNum)
+            MagText_Build(GetRecord(), TRUE, szText, 0x800, strParams);
         String_AppendIfAny(&strDetail, strGender);
         String_AppendIfAny(&strDetail, strOpt);
         String_AppendIfAny(&strDetail, strVar);
         String_AppendIfAny(&strDetail, strParams);
     }
-    else if (pItem->IsTypeID_3_3_14_2())
+    else if (IsTypeID_3_3_14_2())
     {
         if (byKind & 8)
         {
-            CInstanceItem* pRecord = pItem->GetRecord();
+            CInstanceItem* pRecord = GetRecord();
             BYTE byNum = pRecord->MagParamNum;
             StringCchPrintfA(szText, 0x800, "^^%d^^", (DWORD)pRecord->MagParam[0]);
             strDetail.append(szText, strlen(szText));
-            StringCchPrintfA(szText, 0x800, " ^^%d^^", (DWORD)pItem->GetRecord()->MagParam[1]);
+            StringCchPrintfA(szText, 0x800, " ^^%d^^", (DWORD)GetRecord()->MagParam[1]);
             strDetail.append(szText, strlen(szText));
             for (int i = 2; i < byNum; ++i)
             {
                 // BUG(GS-412): "%i64d" is %i followed by "64d"; the high DWORD is not printed.
-                StringCchPrintfA(szText, 0x800, ",%i64d", pItem->GetRecord()->MagParam[i]);
+                StringCchPrintfA(szText, 0x800, ",%i64d", GetRecord()->MagParam[i]);
                 strDetail.append(szText, strlen(szText));
             }
         }
@@ -635,7 +636,7 @@ int CGItem::PickUp(BYTE bySlot, CGObjChar* pPicker)
             if (!pStack->GetRecord()->ID64)
                 BSAssertFail();
             int nCount = 0;
-            if (GItem_GetMergeCount(pStack, this, &nCount) == 1)
+            if (pStack->GetMergeCount(this, &nCount) == 1)
             {
                 if (nCount < GetStockCount())
                     BSAssertFail();
@@ -669,7 +670,7 @@ int CGItem::PickUp(BYTE bySlot, CGObjChar* pPicker)
 // class: 3 / 8 10 .. 30, 4 10 .. 40, 5 20 .. 100); when it cannot enter there, it enters at the
 // position itself.
 int CGItem::DropToGround(DWORD dwWorldRegion, DWORD dwPlace00, DWORD dwPlace04, WORD wRegionID,
-                  float x, float y, float z, DWORD dwFlag)
+                         float x, float y, float z, DWORD dwFlag)
 {
     float fMin = 8.0f;
     float fMax = 20.0f;
@@ -777,10 +778,10 @@ void CGItem::SetOwner(CGObj* pOwner)
 
 // sub_491BD0 (string in ecx, item pushed; DB_Insert_Skill): the gender, OptLevel, Variance and
 // magic parameters of an equipment (by the reference object of its RefItemID).
-void GItem_AppendText(std::string* pstrText, CGItem* pItem)
+void CGItem::AppendText(std::string* pstrText)
 {
     const RefObjCommonRow* pRef = (const RefObjCommonRow*)GameReferenceData_FindObj(
-        GetSingleton_CGameReferenceData(), pItem->GetRecord()->RefItemID);
+        GetSingleton_CGameReferenceData(), GetRecord()->RefItemID);
     if (!pRef)
         return;
     WORD wTypeID = pRef->TypeID;
@@ -796,7 +797,7 @@ void GItem_AppendText(std::string* pstrText, CGItem* pItem)
         strGender.assign("[M] ", 4);
     else if (byGender == 0)
         strGender.assign("[F] ");
-    CInstanceItem* pRecord = pItem->GetRecord();
+    CInstanceItem* pRecord = GetRecord();
     if (pRecord->OptLevel)
     {
         szText[0] = 0;
@@ -804,15 +805,15 @@ void GItem_AppendText(std::string* pstrText, CGItem* pItem)
             BSAssertFail();
         strOpt.assign(szText, strlen(szText));
     }
-    if (pItem->GetRecord()->Variance)
+    if (GetRecord()->Variance)
     {
         szText[0] = 0;
-        if (StringCchPrintfA(szText, 0x400, "[Var: %I64d] ", pItem->GetRecord()->Variance))
+        if (StringCchPrintfA(szText, 0x400, "[Var: %I64d] ", GetRecord()->Variance))
             BSAssertFail();
         strVar.assign(szText, strlen(szText));
     }
-    if (pItem->GetRecord()->MagParamNum)
-        MagText_Build(pItem->GetRecord(), FALSE, szText, 0x400, strParams);
+    if (GetRecord()->MagParamNum)
+        MagText_Build(GetRecord(), FALSE, szText, 0x400, strParams);
     pstrText->append(strGender, 0, std::string::npos);
     pstrText->append(strOpt, 0, std::string::npos);
     pstrText->append(strVar, 0, std::string::npos);
@@ -821,7 +822,7 @@ void GItem_AppendText(std::string* pstrText, CGItem* pItem)
 
 BOOL CGItem::IsRentItem()
 {
-    return GItem_GetRentType(this) != 0;
+    return GetRentType() != 0;
 }
 
 // The original tests slot 49 (CanTrade) first.
@@ -832,7 +833,7 @@ void CGItem::ReleasePickOwner()
     m_dwPickOwnerJID = 0;
     CMsg* pMsg = GameMsg_Alloc(0x304D);
     pMsg->WriteBytes(&m_dwGameID, 4);
-    GObj_SendToRegion((CGObjChar*)this, pMsg);
+    SendToRegion((CGObjChar*)this, pMsg);
 }
 
 BYTE CGItem::GetRarityFlags()
@@ -846,79 +847,39 @@ BYTE CGItem::GetRarityFlags()
 // ---------------------------------------------------------------------------------------------
 // The item slot calls of the other parts
 
-int GItem_HasMagParam(CGItem* pItem)
-{
-    return pItem->HasMagParam();
-}
-
-void* GItem_GetCharData(CGItem* pItem)
-{
-    return pItem->GetCharData();
-}
-
-WORD GItem_GetStockCount(CGItem* pItem)
-{
-    return (WORD)pItem->GetStockCount();
-}
-
-__int64 GItem_GetSerial(CGItem* pItem)
-{
-    return pItem->GetSerial();
-}
-
-void GItem_SetSerial(CGItem* pItem, __int64 nSerial)
-{
-    pItem->SetSerial(nSerial);
-}
-
-void GItem_SetOwner(CGItem* pItem, CGObjPC* pOwner)
-{
-    pItem->SetOwner(GObj_Cast(pOwner));
-}
-
-void GItem_SetItemLock(CGItem* pItem, int nValue)
-{
-    pItem->SetItemLock(nValue);
-}
-
-int GItem_IsRentItem(CGItem* pItem)
-{
-    return pItem->IsRentItem();
-}
-
-BOOL GItem_GetMergeCount(CGItem* pDest, CGItem* pSrc, int* pnCount)
+BOOL CGItem::GetMergeCount(CGItem* pSrc, int* pnCount)
 {
     *pnCount = 0;
-    if (!pSrc || !pDest)
+    if (!pSrc || !this)
         return FALSE;
-    if (pSrc->IsExpendables() != 1 || pDest->IsExpendables() != 1)
+    if (pSrc->IsExpendables() != 1 || IsExpendables() != 1)
         return FALSE;
-    if (pSrc->GetRefObjID() != pDest->GetRefObjID())
+    if (pSrc->GetRefObjID() != GetRefObjID())
         return FALSE;
-    if (pDest->GetStockCount() >= GItem_GetMaxStack(pDest))
+    if (GetStockCount() >= GetMaxStack())
         return FALSE;
     if (pSrc->IsSpecialty() &&
         Util_StrCompareLocale(pSrc->GetRecord()->CreaterName.c_str(),
-                              pDest->GetRecord()->CreaterName.c_str()))
+                              GetRecord()->CreaterName.c_str()))
     {
         return FALSE;
     }
     WORD wTypeID;
-    if (TypeID_Is3_3_13_15(pDest->GetTID(&wTypeID)) &&
-        (((const BYTE*)pDest->m_pRecord->m_pRefObj)[0x340] & 2))
+    if (TypeID_Is3_3_13_15(GetTID(&wTypeID)) &&
+        (((const BYTE*)m_pRecord->m_pRefObj)[0x340] & 2))
     {
         return FALSE;
     }
-    int nSrcRent = GItem_GetRentType(pSrc);
-    int nDestRent = GItem_GetRentType(pDest);
+    int nSrcRent = pSrc->GetRentType();
+    int nDestRent = GetRentType();
     if (nSrcRent != nDestRent || (nSrcRent & 2) ||
-        (nSrcRent == 1 && !GItem_IsSameRent(pDest, pSrc)))
+        (nSrcRent == 1 && !IsSameRent(pSrc)))
     {
         return FALSE;
     }
     int nSrcCount = pSrc->GetStockCount();
-    int nDestCount = pDest->GetStockCount();
-    int nCount = GItem_GetMaxStack(pDest) - nDestCount;
+    int nDestCount = GetStockCount();
+    int nCount = GetMaxStack() - nDestCount;
     *pnCount = nCount;
     if (nCount > nSrcCount)
         nCount = nSrcCount;
@@ -926,27 +887,27 @@ BOOL GItem_GetMergeCount(CGItem* pDest, CGItem* pSrc, int* pnCount)
     return TRUE;
 }
 
-int GItem_GetRentType(CGItem* pItem)
+int CGItem::GetRentType()
 {
-    return InstanceItem_GetRentType(pItem->GetRecord());
+    return InstanceItem_GetRentType(GetRecord());
 }
 
-BOOL GItem_IsSameRent(CGItem* pItem, CGItem* pOther)
+BOOL CGItem::IsSameRent(CGItem* pOther)
 {
-    if (!pItem)
+    if (!this)
         return FALSE;
-    return InstanceItem_IsSameRent(pOther->GetRecord(), pItem->GetRecord());
+    return InstanceItem_IsSameRent(pOther->GetRecord(), GetRecord());
 }
 
 // sub_492680
-int GItem_GetRentState(CGItem* pItem)
+int CGItem::GetRentState()
 {
-    return InstanceItem_845BA0(pItem->GetRecord());
+    return InstanceItem_845BA0(GetRecord());
 }
 
-BYTE GItem_AttachRentInfo(CGItem* pItem, CInstanceRentItemInfo* pRentInfo)
+BYTE CGItem::AttachRentInfo(CInstanceRentItemInfo* pRentInfo)
 {
-    return InstanceItem_AttachRentInfo(pItem->GetRecord(), pRentInfo);
+    return InstanceItem_AttachRentInfo(GetRecord(), pRentInfo);
 }
 
 WORD* TypeID_Make(WORD* pwOut, BYTE byTypeID1, WORD wTypeID4, BYTE byTypeID3, BYTE byBionic,
@@ -960,44 +921,42 @@ WORD* TypeID_Make(WORD* pwOut, BYTE byTypeID1, WORD wTypeID4, BYTE byTypeID3, BY
     return pwOut;
 }
 
-mfunc_desc* GItem_GetMagParamAt(CGItem* pItem, int nIndex, WORD* pwID, WORD* pwHigh,
-                                DWORD* pdwValue)
+mfunc_desc* CGItem::GetMagParamAt(int nIndex, WORD* pwID, WORD* pwHigh, DWORD* pdwValue)
 {
     if (nIndex < 0)
         return NULL;
-    BYTE byNum = InstanceItem_GetMagParamNumChecked(pItem->GetRecord());
+    BYTE byNum = GetRecord()->GetMagParamNumChecked();
     if (nIndex >= byNum)
         return NULL;
     *pwID = 0;
     *pwHigh = 0;
     *pdwValue = 0;
-    unsigned __int64 nParam = pItem->GetRecord()->MagParam[nIndex];
+    unsigned __int64 nParam = GetRecord()->MagParam[nIndex];
     *pdwValue = (DWORD)(nParam >> 32);
     *pwID = (WORD)nParam;
     *pwHigh = (WORD)((DWORD)nParam >> 16);
     return GameRef_GetMagicOpt().FindMagicOption(*pwID, NULL);
 }
 
-mfunc_desc* GItem_GetMagParamDesc(CGItem* pItem, int nIndex, WORD* pwHigh, DWORD* pdwValue,
-                                  DWORD* pdwMLevel)
+mfunc_desc* CGItem::GetMagParamDesc(int nIndex, WORD* pwHigh, DWORD* pdwValue, DWORD* pdwMLevel)
 {
     if (nIndex < 0)
         return NULL;
-    BYTE byNum = InstanceItem_GetMagParamNumChecked(pItem->GetRecord());
+    BYTE byNum = GetRecord()->GetMagParamNumChecked();
     if (nIndex >= byNum)
         return NULL;
-    unsigned __int64 nParam = pItem->GetRecord()->MagParam[nIndex];
+    unsigned __int64 nParam = GetRecord()->MagParam[nIndex];
     *pdwValue = (DWORD)(nParam >> 32);
     *pwHigh = (WORD)((DWORD)nParam >> 16);
     return GameRef_GetMagicOpt().FindMagicOption((WORD)nParam, pdwMLevel);
 }
 
-int GItem_FindMagParam(CGItem* pItem, DWORD dwCode, WORD* pwHigh, DWORD* pdwValue,
-                       mfunc_desc** ppDesc, WORD* pwID)
+int CGItem::FindMagParam(DWORD dwCode, WORD* pwHigh, DWORD* pdwValue, mfunc_desc** ppDesc,
+                         WORD* pwID)
 {
     for (int i = 0; ; ++i)
     {
-        BYTE byNum = InstanceItem_GetMagParamNumChecked(pItem->GetRecord());
+        BYTE byNum = GetRecord()->GetMagParamNumChecked();
         if (i >= byNum)
         {
             *pwID = 0;
@@ -1005,7 +964,7 @@ int GItem_FindMagParam(CGItem* pItem, DWORD dwCode, WORD* pwHigh, DWORD* pdwValu
             *pdwValue = 0;
             return -1;
         }
-        unsigned __int64 nParam = pItem->GetRecord()->MagParam[i];
+        unsigned __int64 nParam = GetRecord()->MagParam[i];
         *pdwValue = (DWORD)(nParam >> 32);
         *pwID = (WORD)nParam;
         *pwHigh = (WORD)((DWORD)nParam >> 16);
@@ -1019,7 +978,7 @@ int GItem_FindMagParam(CGItem* pItem, DWORD dwCode, WORD* pwHigh, DWORD* pdwValu
     }
 }
 
-RefMagicOptLevel* GItem_FindMagicOptLevel3(const std::string& strName)
+RefMagicOptLevel* CGItem::FindMagicOptLevel3(const std::string& strName)
 {
     RefMagicOptGroupByName* pGroup = GameRef_GetMagicOpt().FindMagicOptByCodeName(strName);
     if (!pGroup)
@@ -1040,69 +999,69 @@ RefMagicOptLevel* GItem_FindMagicOptLevel3(const std::string& strName)
     return pLevel;
 }
 
-BOOL __stdcall GItem_AddMagParam(CGItem* pItem, DWORD dwLow, DWORD dwHigh)
+BOOL CGItem::AddMagParam(DWORD dwLow, DWORD dwHigh)
 {
-    if (!pItem->IsEquip())
+    if (!IsEquip())
         return FALSE;
-    BYTE byNum = InstanceItem_GetMagParamNumChecked(pItem->GetRecord());
-    if (byNum >= GItem_GetMagParamCapacity(pItem))
+    BYTE byNum = GetRecord()->GetMagParamNumChecked();
+    if (byNum >= GetMagParamCapacity())
         return FALSE;
-    CInstanceItem* pRecord = pItem->GetRecord();
+    CInstanceItem* pRecord = GetRecord();
     InstanceItem_SetMagParam(pRecord, byNum, ((__int64)dwHigh << 32) | dwLow);
-    pRecord = pItem->GetRecord();
+    pRecord = GetRecord();
     DBRecord_SetColumn(pRecord, CInstanceItem::s_TableInfo, pRecord->MagParamNum,
                        (BYTE)(pRecord->MagParamNum + 1), 5);
     return TRUE;
 }
 
-BOOL GItem_SetMagParam(int nIndex, CGItem* pItem, DWORD dwLow, DWORD dwHigh)
+BOOL CGItem::SetMagParam(int nIndex, DWORD dwLow, DWORD dwHigh)
 {
-    if (!pItem->IsEquip() || nIndex < 0 || nIndex >= GItem_GetMagParamCapacity(pItem) ||
-        nIndex >= GItem_GetMagParamNum(pItem))
+    if (!IsEquip() || nIndex < 0 || nIndex >= GetMagParamCapacity() ||
+        nIndex >= GetMagParamNum())
     {
         return FALSE;
     }
-    InstanceItem_SetMagParam(pItem->GetRecord(), nIndex, ((__int64)dwHigh << 32) | dwLow);
+    InstanceItem_SetMagParam(GetRecord(), nIndex, ((__int64)dwHigh << 32) | dwLow);
     return TRUE;
 }
 
-BOOL GItem_RemoveMagParam(int nIndex, CGItem* pItem)
+BOOL CGItem::RemoveMagParam(int nIndex)
 {
-    if (!pItem->IsEquip() || nIndex < 0 || nIndex >= GItem_GetMagParamCapacity(pItem) ||
-        nIndex >= GItem_GetMagParamNum(pItem))
+    if (!IsEquip() || nIndex < 0 || nIndex >= GetMagParamCapacity() ||
+        nIndex >= GetMagParamNum())
     {
         return FALSE;
     }
-    int nNum = GItem_GetMagParamNum(pItem);
+    int nNum = GetMagParamNum();
     for (int i = nIndex + 1; i < nNum; ++i)
     {
-        CInstanceItem* pRecord = pItem->GetRecord();
+        CInstanceItem* pRecord = GetRecord();
         InstanceItem_SetMagParam(pRecord, i - 1, pRecord->MagParam[i]);
     }
-    InstanceItem_SetMagParam(pItem->GetRecord(), nNum - 1, 0);
-    CInstanceItem* pRecord = pItem->GetRecord();
+    InstanceItem_SetMagParam(GetRecord(), nNum - 1, 0);
+    CInstanceItem* pRecord = GetRecord();
     DBRecord_SetColumn(pRecord, CInstanceItem::s_TableInfo, pRecord->MagParamNum,
                        (BYTE)(pRecord->MagParamNum - 1), 5);
     return TRUE;
 }
 
-BOOL GItem_IsCreatedBy(CGObjChar* pPC, CGItem* pItem)
+BOOL CGItem::IsCreatedBy(CGObjChar* pPC)
 {
-    if (pItem->GetRecord()->CreaterName.size() == 0)
+    if (GetRecord()->CreaterName.size() == 0)
         return FALSE;
-    const char* pszCreator = pItem->GetRecord()->CreaterName.c_str();
-    const char* pszName = pItem->IsSpecialty() ? GObj_Cast(pPC)->GetNickName()
+    const char* pszCreator = GetRecord()->CreaterName.c_str();
+    const char* pszName = IsSpecialty() ? GObj_Cast(pPC)->GetNickName()
                                                : GObj_Cast(pPC)->GetCharName();
     int nNameLen = lstrlenA(pszName);
     int nCreatorLen = lstrlenA(pszCreator);
     return CompareStringA(0x400, 0, pszCreator, nCreatorLen, pszName, nNameLen) == 2;
 }
 
-BYTE __stdcall GItem_GetMagParamCapacity(CGItem* pItem)
+BYTE CGItem::GetMagParamCapacity()
 {
-    if (!pItem->IsEquip())
+    if (!IsEquip())
         return 0;
-    CInstanceItem* pRecord = pItem->GetRecord();
+    CInstanceItem* pRecord = GetRecord();
     BYTE byNum = pRecord->MagParamNum;
     BYTE byMax = static_cast<RefObjItem*>(pRecord->m_pRefObj)->MaxMagicOptCount;
     if (byNum > 12)
@@ -1113,7 +1072,7 @@ BYTE __stdcall GItem_GetMagParamCapacity(CGItem* pItem)
     BYTE byExtra = 0;
     for (int i = 0; i < byNum; ++i)
     {
-        WORD wID = (WORD)pItem->GetRecord()->MagParam[i];
+        WORD wID = (WORD)GetRecord()->MagParam[i];
         DWORD dwMLevel;
         mfunc_desc* pDesc = GameRef_GetMagicOpt().FindMagicOption(wID, &dwMLevel);
         if (!pDesc)
@@ -1134,51 +1093,51 @@ BYTE __stdcall GItem_GetMagParamCapacity(CGItem* pItem)
 }
 
 // The new parameter keeps only the ID of the low DWORD (the high WORD of it is dropped).
-void GItem_UseRepairCount(CGItem* pItem)
+void CGItem::UseRepairCount()
 {
     WORD wID = 0;
     DWORD dwValue = 0;
     WORD wHigh;
     mfunc_desc* pDesc;
-    int nIndex = GItem_FindMagParam(pItem, 0x726570 /* 'rep' */, &wHigh, &dwValue, &pDesc, &wID);
+    int nIndex = FindMagParam(0x726570 /* 'rep' */, &wHigh, &dwValue, &pDesc, &wID);
     if (nIndex == -1 || dwValue <= 1)
         return;
-    GItem_SetMagParam(nIndex, pItem, wID, dwValue - 1);
-    static_cast<CGItemEquip*>(pItem)->UpdateStats(0);
+    SetMagParam(nIndex, wID, dwValue - 1);
+    static_cast<CGItemEquip*>(this)->UpdateStats(0);
     std::string strQuery;
-    pItem->GetRecord()->BuildUpdate(strQuery, -1);                      // sub_9742D0
+    GetRecord()->BuildUpdate(strQuery, -1);                      // sub_9742D0
     if (strQuery.size())
         AQ_BrutalQuery::Post(strQuery);
-    CGObj* pOwner = pItem->m_pOwner;
+    CGObj* pOwner = m_pOwner;
     if (pOwner)
     {
         CPCInventory* pInventory = GObjPC_GetInventory((CGObjPC*)pOwner);
-        BYTE bySlot = GStorage_FindItemSlotFrom((CGStorage*)pInventory, pItem, 0);
+        BYTE bySlot = ((CGStorage*)pInventory)->FindItemSlotFrom(this, 0);
         if (bySlot == 0xFF)
             BSAssertFail();
         static_cast<CGObjPC*>(pOwner)->SendItemChange(pInventory, bySlot, 0x20, 0, 0);
     }
 }
 
-BOOL __stdcall GItem_CheckReqLevel(CGItem* pItem, CGObjChar* pChar, WORD* pwError)
+BOOL CGItem::CheckReqLevel(CGObjChar* pChar, WORD* pwError)
 {
     *pwError = 2;
     if (!pChar)
         return FALSE;
-    if (!pItem->IsItem())
+    if (!IsItem())
         return FALSE;
     DWORD dwRequired = 0;
     DWORD dwMet = 0;
     int nNone = 0;
     for (int i = 0; i < 4; ++i)
     {
-        int nType = pItem->m_pRecord->m_pRefObj->ReqLevel[i].Type;
+        int nType = m_pRecord->m_pRefObj->ReqLevel[i].Type;
         if (nType == -1)
         {
             ++nNone;
             continue;
         }
-        const RefObjReqLevel& req = pItem->m_pRecord->m_pRefObj->ReqLevel[i];
+        const RefObjReqLevel& req = m_pRecord->m_pRefObj->ReqLevel[i];
         BYTE byLevel = req.Type >= 0 ? req.Level : 0;
         if (nType > 16)
         {
@@ -1214,7 +1173,7 @@ BOOL __stdcall GItem_CheckReqLevel(CGItem* pItem, CGObjChar* pChar, WORD* pwErro
         }
         LogPrintf(0x2000001,
                   "This Mastery Type is not exist! (DEC:%d)(Hex:%x), Item's RefObjID(%d)", nType,
-                  nType, pItem->GetRefObjID());
+                  nType, GetRefObjID());
         BSAssertFail();
         return FALSE;
     }
@@ -1232,13 +1191,13 @@ BOOL __stdcall GItem_CheckReqLevel(CGItem* pItem, CGObjChar* pChar, WORD* pwErro
 }
 
 // sub_490390
-BOOL GItem_IsVisibleEquip(CGItem* pItem)
+BOOL CGItem::IsVisibleEquip()
 {
-    if (!pItem->IsEquip())
+    if (!IsEquip())
         return FALSE;
-    if (pItem->IsAvatarItem() == 1 || pItem->IsDevilSpirit() == 1)
+    if (IsAvatarItem() == 1 || IsDevilSpirit() == 1)
         return TRUE;
-    int n = GItem_GetEquipSlot(pItem);
+    int n = GetEquipSlot();
     return n < 9 && n != -1;
 }
 
@@ -1250,39 +1209,39 @@ CInstanceItem::BindingOptionList* GItem_FindBindingOptions(CGItem* pItem, BYTE b
     return InstanceItem_FindBindingOptions(pItem->GetRecord(), byType);
 }
 
-CInstanceBindingOptionWithItem* GItem_GetBindOption(CGItem* pItem, BYTE bySlot)
+CInstanceBindingOptionWithItem* CGItem::GetBindOption(BYTE bySlot)
 {
     CInstanceBindingOptionWithItem* pOption =
-        InstanceItem_FindBindingOption(pItem->GetRecord(), bySlot);
+        InstanceItem_FindBindingOption(GetRecord(), bySlot);
     if (pOption)
         return pOption;
     LogPrintf(0x1000000,
               "##Invalid arguments used!![ItemDBID:%I64d][OptType:%d][idx:%d]## %s %s %d",
-              pItem->GetID64(), 1, bySlot,
+              GetID64(), 1, bySlot,
               "D:\\WORK2005\\Source\\SilkroadOnline\\Server\\SR_GameServer\\GItem.cpp",
               "CGItem::GetBindOption", 2105);
     return NULL;
 }
 
-void GItem_AddBindingOption(CGItem* pItem, BYTE byType, CInstanceBindingOptionWithItem* pOption)
+void CGItem::AddBindingOption(BYTE byType, CInstanceBindingOptionWithItem* pOption)
 {
-    pItem->GetRecord()->AddBindingOption(byType, pOption);
+    GetRecord()->AddBindingOption(byType, pOption);
 }
 
 // sub_4925D0: the size of the type 1 list (the sockets).
-DWORD GItem_GetBindingOption1(CGItem* pItem)
+DWORD CGItem::GetBindingOption1()
 {
     CInstanceItem::BindingOptionList* pList =
-        InstanceItem_FindBindingOptions(pItem->GetRecord(), 1);
+        InstanceItem_FindBindingOptions(GetRecord(), 1);
     if (!pList)
         return 0;
     return (DWORD)pList->size();
 }
 
-BYTE GItem_GetSocketState(CGItem* pItem, BYTE bySlot)
+BYTE CGItem::GetSocketState(BYTE bySlot)
 {
     CInstanceItem::BindingOptionList* pList =
-        InstanceItem_FindBindingOptions(pItem->GetRecord(), 1);
+        InstanceItem_FindBindingOptions(GetRecord(), 1);
     if (!pList)
         return 0;
     CInstanceItem::BindingOptionList::iterator it = pList->begin();

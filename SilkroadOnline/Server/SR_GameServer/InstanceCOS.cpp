@@ -57,12 +57,12 @@ void SlotList_ToVector(CDBRecordList* pSlots, CharData::ValueVector* pVector)
     CopySlots(pSlots, pVector);
 }
 
-void CharData_SetItemSlots(int bAvatar, CharData* pData, CDBRecordList* pSlots)
+void CharData::SetItemSlots(int bAvatar, CDBRecordList* pSlots)
 {
     if (bAvatar == 0)
-        SlotList_ToVector(pSlots, &pData->m_vecInventorySlot);
+        SlotList_ToVector(pSlots, &m_vecInventorySlot);
     else if (bAvatar == 1)
-        SlotList_ToVector(pSlots, &pData->m_vecAvatarSlot);
+        SlotList_ToVector(pSlots, &m_vecAvatarSlot);
     else
         BSAssertFail();
 }

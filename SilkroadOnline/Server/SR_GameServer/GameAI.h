@@ -29,6 +29,7 @@ namespace AI
 
 
 class CSquadManager;
+class RefObjCommon;
 
 }  // namespace AI
 
@@ -74,7 +75,7 @@ public:
     // blocks, the dungeon data and the custom states, the 30 s callback, the obstacle
     // directions and the start of every hive. FALSE on a failure.
     BOOL Initialize();
-    // DB_Update_tactics (0x54B300, __stdcall; GameAI_Update): the AI pass. The hives of every
+    // DB_Update_tactics (0x54B300, __stdcall; CGameAI::Update): the AI pass. The hives of every
     // world instance, the reserved tactics deleted, every tactics updated, the callbacks
     // ticked. Returns the new AI tick.
     DWORD Update();
@@ -137,6 +138,20 @@ public:
     std::vector<DWORD>                  m_vecDeleteTactics;     // +130
     TacticsGroupMap                     m_mapTacticsGroup;      // +140 by RefObjID
     DWORD                               m_dwLastUpdate;         // +168 the AI tick of the last pass
+
+public:
+    // Former free functions (R4b, CGameAI placeholders): the address of each body,
+    // "rewrite helper" where the original has no function of its own.
+    // sub_54C0E0 (reference in eax, AI in ecx, 0 pushed; GameAI.cpp): the reference tactics of
+    // the reference, NULL without one.
+    void* FindForRef(const RefObjCommon* pRef, int nZero);  // 0x54C0E0
+    // sub_54C640 (in eax): a message of the pool, reset.
+    CMsg* AllocCmdMsg();                                    // 0x54C640
+    // sub_54C660 (message in edi, CGameAI in esi): the message is reset and goes back to the pool
+    // (a NULL message is reset, then asserted). Returns 0 (the original leaves the free queue's
+    // eax; the callers ignore it).
+    LONG ReleaseCmdMsg(CMsg* pMsg);                         // 0x54C660
+    DWORD GetWorld1Hives(CGameAI::HiveMap::iterator* pIt);  // 0x5640D0
 };
 
 C_ASSERT(FIELD_OFFSET(CGameAI, m_TacticsPool) == 0x04);
@@ -165,14 +180,6 @@ C_ASSERT(sizeof(AI::CRefClassFactory<AI::CAIMsg>) == 0x7C);
 
 // 0xCE1EC0: the CGameAI object (constructed by sub_54AC20, a static initializer).
 extern CGameAI g_GameAI;
-
-// sub_54C640 (in eax): a message of the pool, reset.
-CMsg* GameAI_AllocCmdMsg(CGameAI* pAI);
-
-// sub_54C660 (message in edi, CGameAI in esi): the message is reset and goes back to the pool
-// (a NULL message is reset, then asserted). Returns 0 (the original leaves the free queue's
-// eax; the callers ignore it).
-LONG GameAI_ReleaseCmdMsg(CGameAI* pAI, CMsg* pMsg);
 
 // sub_54C6A0 (CGameAI in eax, type pushed): a message of the AI message factory (+9C) with the
 // type, reset (slot 3); NULL (asserted) when the factory is empty.

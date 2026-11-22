@@ -11,7 +11,7 @@
 #include "ServerCommon/InstanceRecords.h"
 #include "SR_GameServer/AsyncQuery_Siege.h"             // AQ_Siege
 #include "SR_GameServer/AsyncQuery_CharDataLoader.h"          // CGObjPC::GetGuildID
-#include "SR_GameServer/Game.h"                // Game_GetGameServerIDByIndex
+#include "SR_GameServer/Game.h"                // CGame::GetGameServerIDByIndex
 #include "SR_GameServer/GameExtern.h"          // GetSingleton_CGuildManager
 #include "SR_GameServer/GObjRelationMgr.h"
 #include "SR_GameServer/GameServerExtern.h"    // GetSingleton_CGameWorldMgr

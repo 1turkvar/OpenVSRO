@@ -17,6 +17,7 @@
 
 #include "SR_GameServer/AsyncQuery_LogWriter.h"
 #include "BSLib/DB/Database.h"
+#include "SR_GameServer/GObjChar.h"
 
 // ---------------------------------------------------------------------------------------------
 // AQ_WhisperBlockingJob
@@ -94,7 +95,7 @@ bool AQ_WhisperBlockingJob::Execute()
 
 bool AQ_AvatarSpecial::OnComplete()
 {
-    CGObjPC* pPC = Game_FindPCByJID(m_dwJID);
+    CGObjPC* pPC = CGame::FindPCByJID(m_dwJID);
     if (pPC)
         GObjPC_OnCharDataLoaded(pPC, this, TRUE);
     return true;
@@ -102,7 +103,7 @@ bool AQ_AvatarSpecial::OnComplete()
 
 bool AQ_AvatarSpecial::OnFail()
 {
-    CGObjPC* pPC = Game_FindPCByJID(m_dwJID);
+    CGObjPC* pPC = CGame::FindPCByJID(m_dwJID);
     if (pPC)
         GObjPC_OnCharDataLoaded(pPC, this, FALSE);
     return true;
@@ -110,7 +111,7 @@ bool AQ_AvatarSpecial::OnFail()
 
 bool AQ_WhisperBlockingJob::OnComplete()
 {
-    CGObjPC* pPC = Game_FindPCByJID(m_dwJID);
+    CGObjPC* pPC = CGame::FindPCByJID(m_dwJID);
     if (pPC)
         GObjPC_OnCharDataLoaded(pPC, this, TRUE);
     return true;
@@ -118,7 +119,7 @@ bool AQ_WhisperBlockingJob::OnComplete()
 
 bool AQ_WhisperBlockingJob::OnFail()
 {
-    CGObjPC* pPC = Game_FindPCByJID(m_dwJID);
+    CGObjPC* pPC = CGame::FindPCByJID(m_dwJID);
     if (pPC)
         GObjPC_OnCharDataLoaded(pPC, this, FALSE);
     return true;
@@ -126,21 +127,21 @@ bool AQ_WhisperBlockingJob::OnFail()
 
 void AQ_WhisperBlockingJob::OnPost()
 {
-    CGObjPC* pPC = Game_FindPCByJID(m_dwJID);
+    CGObjPC* pPC = CGame::FindPCByJID(m_dwJID);
     if (pPC)
-        GObjChar_SetAsyncQueryPending((CGObjChar*)pPC, 1);
+        ((CGObjChar*)pPC)->SetAsyncQueryPending(1);
 }
 
 void AQ_WhisperBlockingJob::OnUnpost()
 {
-    CGObjPC* pPC = Game_FindPCByJID(m_dwJID);
+    CGObjPC* pPC = CGame::FindPCByJID(m_dwJID);
     if (pPC)
-        GObjChar_SetAsyncQueryPending((CGObjChar*)pPC, 0);
+        ((CGObjChar*)pPC)->SetAsyncQueryPending(0);
 }
 
 void AQ_AvatarSpecial::OnUnpost()
 {
-    CGObjPC* pPC = Game_FindPCByJID(m_dwJID);
+    CGObjPC* pPC = CGame::FindPCByJID(m_dwJID);
     if (pPC)
-        GObjChar_SetAsyncQueryPending((CGObjChar*)pPC, 0);
+        ((CGObjChar*)pPC)->SetAsyncQueryPending(0);
 }

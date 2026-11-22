@@ -89,7 +89,7 @@ void CGItem::SetItemLock(int nValue)
 
 CChunkAllocatorST<CGItemEquip> CGItemEquip::s_Pool(NULL, 0, 500, "CGItemEquip");
 
-// sub_4959F0 (GObjFactory_NewObject, TypeID 3-1)
+// sub_4959F0 (CGObjFactory::NewObject, TypeID 3-1)
 CGObj* GObjPool_New3_1()
 {
     return GObjPool_New(CGItemEquip::s_Pool);
@@ -106,9 +106,9 @@ BOOL CGObjPC::IsInFreeBattleTeam()
 // 9 .. 11) by TypeID4: 1 -> 0, 2 -> 2, 3 -> 1, 4 -> 4, 5 -> 3, 6 -> 5; the shield (4, TypeID4 1
 // or 2) and the TypeID2 3 items of TypeID3 4: 7; the weapons (6): 6; TypeID3 7: 8; the
 // accessories (5, 12): 1 -> 9, 2 -> 10, 3 -> 11 (an unknown one is asserted and gives 8).
-int GItem_GetEquipSlot(CGItem* pItem)
+int CGItem::GetEquipSlot()
 {
-    CInstanceObj* pRecord = pItem->m_pRecord;
+    CInstanceObj* pRecord = m_pRecord;
     if (!pRecord->m_pRefObj)
         BSAssertFail();
     WORD wTypeID = pRecord->m_pRefObj->TypeID;
@@ -252,7 +252,7 @@ BOOL CGItemEquip::Initialize(DWORD dwWorldLayer, DWORD dwGameID, CInstanceObj* p
             SetBroken(GetRecord()->Data == 0);
         UpdateStats(0);
     }
-    m_dwRentState = GItem_GetRentState(this);
+    m_dwRentState = GetRentState();
     return TRUE;
 }
 
@@ -325,7 +325,7 @@ float CGItemEquip::CalcStat(const RefObjItemRange& range, float fInc, float fOpt
 // be a slot-277 or slot-284 item (asserted). The durability is truncated to an integer.
 void CGItemEquip::CalcBaseStats(BYTE byExtra)
 {
-    BYTE byOptLevel = GItem_GetOptLevel(this, TRUE, byExtra);
+    BYTE byOptLevel = GetOptLevel(TRUE, byExtra);
     if (IsArmor() == TRUE)
     {
         const RefObjItem* pRef = (const RefObjItem*)m_pRecord->m_pRefObj;
@@ -398,7 +398,7 @@ void CGItemEquip::ApplyMagParams()
         WORD wHigh = 0;
         int nValue = 0;
         const BYTE* pParam =
-            (const BYTE*)GItem_GetMagParamDesc(this, i, &wHigh, (DWORD*)&nValue, NULL);
+            (const BYTE*)GetMagParamDesc(i, &wHigh, (DWORD*)&nValue, NULL);
         if (!pParam)
             continue;
         switch (*(const DWORD*)(pParam + 4))
@@ -547,7 +547,7 @@ WORD CGItemEquip::CheckEquipSlot(CGObjPC* pPC, BYTE bySlot)
         BSAssertFail();
     if (bySlot == 0xFF || bySlot >= 13)
         return 0x1806;
-    if (GItem_GetRentState(this) != 1)
+    if (GetRentState() != 1)
         return 0x183C;
 
     const RefObjItem* pRef = (const RefObjItem*)m_pRecord->m_pRefObj;
@@ -561,7 +561,7 @@ WORD CGItemEquip::CheckEquipSlot(CGObjPC* pPC, BYTE bySlot)
         return 0x1837;
 
     WORD wResult;
-    if (!GItem_CheckReqLevel(this, (CGObjChar*)pPC, &wResult))
+    if (!CheckReqLevel((CGObjChar*)pPC, &wResult))
         return wResult;
 
     int nReqStr = ((const RefObjItem*)m_pRecord->m_pRefObj)->ReqStr;
@@ -580,7 +580,7 @@ WORD CGItemEquip::CheckEquipSlot(CGObjPC* pPC, BYTE bySlot)
     if (IsAvatarItem() == TRUE || IsDevilSpirit() == TRUE)
         return 1;
 
-    int nSlot = GItem_GetEquipSlot(this);
+    int nSlot = GetEquipSlot();
     if (nSlot == -1)
         return 0x180E;
     if (nSlot == 11)
@@ -609,9 +609,9 @@ int CGItemEquip::CanRepair()
     BYTE byOut;
     DWORD dwCount = 0;
     DWORD dwOutEdi = 0;
-    if (GItem_FindMagParam(this, MAGPARAM_NREP, &byOut, &dwCount, NULL, &dwOutEdi) != -1)
+    if (FindMagParam(MAGPARAM_NREP, &byOut, &dwCount, NULL, &dwOutEdi) != -1)
         return FALSE;
-    if (GItem_FindMagParam(this, MAGPARAM_REP, &byOut, &dwCount, NULL, &dwOutEdi) == -1)
+    if (FindMagParam(MAGPARAM_REP, &byOut, &dwCount, NULL, &dwOutEdi) == -1)
         return TRUE;
     return dwCount > 1;
 }
@@ -703,7 +703,7 @@ BOOL CGItemEquip::CheckEquip(WORD* pwResult)
         *pwResult = 2;
         return FALSE;
     }
-    if (GItem_GetRentState(this) != 1)
+    if (GetRentState() != 1)
     {
         *pwResult = 0x183C;
         return FALSE;
@@ -755,7 +755,7 @@ BOOL CGItemEquip::CheckEquip(WORD* pwResult)
             return FALSE;
         }
         BYTE byLevel = pPlayer->GetLevel();
-        if (GItem_GetReqLevel(this, 0) > byLevel)
+        if (GetReqLevel(0) > byLevel)
         {
             *pwResult = 0x1810;
             return FALSE;
@@ -838,24 +838,24 @@ void CGItemEquip::ActivateAvatarItem(DWORD nArg1, WORD* pwResult, DWORD nArg3)
 }
 
 // sub_498020
-void GItemEquip_AttachOptLevelBonus(CGItemEquip* pItem, WORD* pwResult)
+void CGItemEquip::AttachOptLevelBonus(WORD* pwResult)
 {
-    *pwResult = GItemEquip_AttachAbilityByItemOptLevel(pItem);
+    *pwResult = AttachAbilityByItemOptLevel();
     if (*pwResult == 1)
-        *pwResult = GItemEquip_AttachMagicOptByItemOptLevel(pItem);
+        *pwResult = AttachMagicOptByItemOptLevel();
 }
 
 // NoOp_2 (0x498050)
-void GItemEquip_DetachOptLevelBonus(CGItemEquip* pItem, WORD* pwResult)
+void CGItemEquip::DetachOptLevelBonus(WORD* pwResult)
 {
-    *pwResult = GItemEquip_DetachMagicOptByItemOptLevel(pItem);
+    *pwResult = DetachMagicOptByItemOptLevel();
 }
 
 // sub_498160: the option of a row is the lower bound of its ID in the magic option levels (the
 // key is not compared, as in the original).
-WORD GItemEquip_AttachAbilityByItemOptLevel(CGItemEquip* pItem)
+WORD CGItemEquip::AttachAbilityByItemOptLevel()
 {
-    CInstanceItem* pRecord = pItem->GetRecord();
+    CInstanceItem* pRecord = GetRecord();
     if (!pRecord)
         return 0x1811;
 
@@ -894,7 +894,7 @@ WORD GItemEquip_AttachAbilityByItemOptLevel(CGItemEquip* pItem)
             BSAssertFail();
             return 0x1811;
         }
-        GItemEquip_ApplyMagicOptParam(pDesc->m_dwCode, (int)pRow->Value, pItem,
+        ApplyMagicOptParam(pDesc->m_dwCode, (int)pRow->Value, 
                                       pLevel->MLevel, NULL);
     }
     return 1;
@@ -902,9 +902,9 @@ WORD GItemEquip_AttachAbilityByItemOptLevel(CGItemEquip* pItem)
 
 // sub_498370: the owner's parameter block is tested as owner + 0xA30 against NULL (never NULL
 // for an owner).
-WORD GItemEquip_AttachMagicOptByItemOptLevel(CGItemEquip* pItem)
+WORD CGItemEquip::AttachMagicOptByItemOptLevel()
 {
-    CInstanceItem* pRecord = pItem->GetRecord();
+    CInstanceItem* pRecord = GetRecord();
     if (!pRecord)
         return 0x1811;
     CReferenceData::RefItemOptLevelVector vecRow;
@@ -917,7 +917,7 @@ WORD GItemEquip_AttachMagicOptByItemOptLevel(CGItemEquip* pItem)
                   pRecord->RefItemID, pRecord->OptLevel);
         return 2;
     }
-    CGCharSkillBlock* pBlock = (CGCharSkillBlock*)((BYTE*)pItem->m_pOwner + 0xA30);
+    CGCharSkillBlock* pBlock = (CGCharSkillBlock*)((BYTE*)m_pOwner + 0xA30);
     if (!pBlock)
         return 0x1811;
     for (size_t i = 0; i < vecRow.size(); ++i)
@@ -926,9 +926,9 @@ WORD GItemEquip_AttachMagicOptByItemOptLevel(CGItemEquip* pItem)
 }
 
 // sub_4984C0
-WORD GItemEquip_DetachMagicOptByItemOptLevel(CGItemEquip* pItem)
+WORD CGItemEquip::DetachMagicOptByItemOptLevel()
 {
-    CInstanceItem* pRecord = pItem->GetRecord();
+    CInstanceItem* pRecord = GetRecord();
     if (!pRecord)
         return 0x1811;
     CReferenceData::RefItemOptLevelVector vecRow;
@@ -941,7 +941,7 @@ WORD GItemEquip_DetachMagicOptByItemOptLevel(CGItemEquip* pItem)
                   pRecord->RefItemID, pRecord->OptLevel);
         return 2;
     }
-    CGCharSkillBlock* pBlock = (CGCharSkillBlock*)((BYTE*)pItem->m_pOwner + 0xA30);
+    CGCharSkillBlock* pBlock = (CGCharSkillBlock*)((BYTE*)m_pOwner + 0xA30);
     if (!pBlock)
         return 0x1811;
     for (size_t i = 0; i < vecRow.size(); ++i)
@@ -950,17 +950,17 @@ WORD GItemEquip_DetachMagicOptByItemOptLevel(CGItemEquip* pItem)
 }
 
 // sub_498610: TypeID 3-1-14 (not bionic): FALSE once the end time (Data) is before now.
-BOOL GItem_IsAvatarPeriodValid(CGItem* pItem)
+BOOL CGItem::IsAvatarPeriodValid()
 {
     WORD wBuffer;
-    WORD wTypeID = *pItem->GetTID(&wBuffer);
+    WORD wTypeID = *GetTID(&wBuffer);
     if ((wTypeID & 2) || (wTypeID & 0x1C) != 0xC || (wTypeID & 0x60) != 0x20 ||
         (wTypeID & 0x780) != 0x700)
     {
         return TRUE;
     }
     CDateTime timeEnd;
-    timeEnd.m_time = pItem->GetRecord()->Data;
+    timeEnd.m_time = GetRecord()->Data;
     CDateTime now = CDateTime::GetCurrent();
     return !(timeEnd.m_time < now.m_time);
 }
@@ -969,11 +969,10 @@ BOOL GItem_IsAvatarPeriodValid(CGItem* pItem)
 // The values go to the keeper as an unsigned int; "str" / "int" with 0 take the signed MLevel,
 // "bri" / "brna" / "cri" add the BR / CHR of the item (0 when broken), "stra" / "inta" / "luca" /
 // "mdia" add the base modifier of their entry. The listed no-op codes return, the rest assert.
-void GItemEquip_ApplyMagicOptParam(DWORD dwCode, int nValue, CGItemEquip* pItem, DWORD dwMLevel,
-                                   void* pTarget)
+void CGItemEquip::ApplyMagicOptParam(DWORD dwCode, int nValue, DWORD dwMLevel, void* pTarget)
 {
-    BYTE* pKeeper = (BYTE*)pItem->m_pOwner + 0x1EC;
-    BYTE* pBlock = (BYTE*)pItem->m_pOwner + 0xA30;
+    BYTE* pKeeper = (BYTE*)m_pOwner + 0x1EC;
+    BYTE* pBlock = (BYTE*)m_pOwner + 0xA30;
     if (!pKeeper || !pBlock)
     {
         BSAssertFail();
@@ -1019,129 +1018,129 @@ void GItemEquip_ApplyMagicOptParam(DWORD dwCode, int nValue, CGItemEquip* pItem,
         else
             nID = 29;
         fValue = (float)(DWORD)nValue;
-        ParamKeeper_SetEntry(nID, pKeeper, 0, pItem, fValue);
+        ParamKeeper_SetEntry(nID, pKeeper, 0, this, fValue);
         if (nSecond != -1)
-            ParamKeeper_SetEntry(nSecond, pKeeper, 0, pItem, fValue);
+            ParamKeeper_SetEntry(nSecond, pKeeper, 0, this, fValue);
         return;
     }
 
     case 0x6870:        // "hp"
     case 0x687061:      // "hpa"
-        ParamKeeper_SetEntry(3, pKeeper, 0, pItem, (float)(DWORD)nValue);
+        ParamKeeper_SetEntry(3, pKeeper, 0, this, (float)(DWORD)nValue);
         return;
     case 0x6D70:        // "mp"
     case 0x6D7061:      // "mpa"
-        ParamKeeper_SetEntry(4, pKeeper, 0, pItem, (float)(DWORD)nValue);
+        ParamKeeper_SetEntry(4, pKeeper, 0, this, (float)(DWORD)nValue);
         return;
     case 0x627269:      // "bri"
     case 0x62726E61:    // "brna"
     {
-        int nBR = (int)(__int64)(pItem->m_bBroken == TRUE ? 0.0f : pItem->m_fBR);
-        ParamKeeper_SetEntry(10, pKeeper, 0, pItem, (float)(DWORD)(nBR + nValue));
+        int nBR = (int)(__int64)(m_bBroken == TRUE ? 0.0f : m_fBR);
+        ParamKeeper_SetEntry(10, pKeeper, 0, this, (float)(DWORD)(nBR + nValue));
         return;
     }
     case 0x637269:      // "cri"
     {
-        int nCHR = (int)(__int64)(pItem->m_bBroken == TRUE ? 0.0f : pItem->m_fCHR);
-        ParamKeeper_SetEntry(12, pKeeper, 0, pItem, (float)(DWORD)(nCHR + nValue));
+        int nCHR = (int)(__int64)(m_bBroken == TRUE ? 0.0f : m_fCHR);
+        ParamKeeper_SetEntry(12, pKeeper, 0, this, (float)(DWORD)(nCHR + nValue));
         return;
     }
     case 0x657261:      // "era"
-        ParamKeeper_SetEntry(9, pKeeper, 1, pItem, (float)(DWORD)nValue);
+        ParamKeeper_SetEntry(9, pKeeper, 1, this, (float)(DWORD)nValue);
         return;
     case 0x687261:      // "hra"
-        ParamKeeper_SetEntry(11, pKeeper, 1, pItem, (float)(DWORD)nValue);
+        ParamKeeper_SetEntry(11, pKeeper, 1, this, (float)(DWORD)nValue);
         return;
     case 0x6576626C:    // "evbl"
-        ParamKeeper_SetEntry(56, pKeeper, 0, pItem, (float)(DWORD)nValue);
+        ParamKeeper_SetEntry(56, pKeeper, 0, this, (float)(DWORD)nValue);
         return;
     case 0x65766372:    // "evcr"
-        ParamKeeper_SetEntry(57, pKeeper, 0, pItem, (float)(DWORD)nValue);
+        ParamKeeper_SetEntry(57, pKeeper, 0, this, (float)(DWORD)nValue);
         return;
     case 0x68706E61:    // "hpna"
-        ParamKeeper_SetEntry(52, pKeeper, 1, pItem, (float)(DWORD)nValue);
+        ParamKeeper_SetEntry(52, pKeeper, 1, this, (float)(DWORD)nValue);
         return;
     case 0x6D706E61:    // "mpna"
-        ParamKeeper_SetEntry(53, pKeeper, 1, pItem, (float)(DWORD)nValue);
+        ParamKeeper_SetEntry(53, pKeeper, 1, this, (float)(DWORD)nValue);
         return;
     case 0x68707267:    // "hprg"
-        ParamKeeper_SetEntry(25, pKeeper, 1, pItem, (float)(DWORD)nValue);
+        ParamKeeper_SetEntry(25, pKeeper, 1, this, (float)(DWORD)nValue);
         return;
     case 0x6D707267:    // "mprg"
-        ParamKeeper_SetEntry(26, pKeeper, 1, pItem, (float)(DWORD)nValue);
+        ParamKeeper_SetEntry(26, pKeeper, 1, this, (float)(DWORD)nValue);
         return;
     case 0x68706D70:    // "hpmp"
         fValue = (float)(DWORD)nValue;
-        ParamKeeper_SetEntry(25, pKeeper, 1, pItem, fValue);
-        ParamKeeper_SetEntry(26, pKeeper, 1, pItem, fValue);
+        ParamKeeper_SetEntry(25, pKeeper, 1, this, fValue);
+        ParamKeeper_SetEntry(26, pKeeper, 1, this, fValue);
         return;
     case 0x64727561:    // "drua": entries 128 .. 131
         fValue = (float)(DWORD)nValue;
-        ParamKeeper_SetEntry(128, pKeeper, 0, pItem, fValue);
-        ParamKeeper_SetEntry(129, pKeeper, 0, pItem, fValue);
-        ParamKeeper_SetEntry(130, pKeeper, 0, pItem, fValue);
-        ParamKeeper_SetEntry(131, pKeeper, 0, pItem, fValue);
+        ParamKeeper_SetEntry(128, pKeeper, 0, this, fValue);
+        ParamKeeper_SetEntry(129, pKeeper, 0, this, fValue);
+        ParamKeeper_SetEntry(130, pKeeper, 0, this, fValue);
+        ParamKeeper_SetEntry(131, pKeeper, 0, this, fValue);
         return;
     case 0x64617261:    // "dara": entries 174 .. 177, negative, mode 2
         fValue = -(float)(DWORD)nValue;
-        ParamKeeper_SetEntry(174, pKeeper, 2, pItem, fValue);
-        ParamKeeper_SetEntry(175, pKeeper, 2, pItem, fValue);
-        ParamKeeper_SetEntry(176, pKeeper, 2, pItem, fValue);
-        ParamKeeper_SetEntry(177, pKeeper, 2, pItem, fValue);
+        ParamKeeper_SetEntry(174, pKeeper, 2, this, fValue);
+        ParamKeeper_SetEntry(175, pKeeper, 2, this, fValue);
+        ParamKeeper_SetEntry(176, pKeeper, 2, this, fValue);
+        ParamKeeper_SetEntry(177, pKeeper, 2, this, fValue);
         return;
 
     // strength (entry 1) and intellect (entry 2)
     case 0x737472:      // "str"
         fValue = nValue ? (float)(DWORD)nValue : (float)(int)dwMLevel;
-        ParamKeeper_SetEntry(1, pKeeper, 0, pItem, fValue);
+        ParamKeeper_SetEntry(1, pKeeper, 0, this, fValue);
         return;
     case 0x7374726A:    // "strj"
     case 0x73747276:    // "strv"
-        ParamKeeper_SetEntry(1, pKeeper, 0, pItem, (float)(DWORD)nValue);
+        ParamKeeper_SetEntry(1, pKeeper, 0, this, (float)(DWORD)nValue);
         return;
     case 0x73747261:    // "stra"
-        nValue += (int)(__int64)ParamKeeper_GetBaseModifier(1, pKeeper, pItem);
-        ParamKeeper_SetEntry(1, pKeeper, 0, pItem, (float)(DWORD)nValue);
+        nValue += (int)(__int64)ParamKeeper_GetBaseModifier(1, pKeeper, this);
+        ParamKeeper_SetEntry(1, pKeeper, 0, this, (float)(DWORD)nValue);
         return;
     case 0x696E74:      // "int"
         fValue = nValue ? (float)(DWORD)nValue : (float)(int)dwMLevel;
-        ParamKeeper_SetEntry(2, pKeeper, 0, pItem, fValue);
+        ParamKeeper_SetEntry(2, pKeeper, 0, this, fValue);
         return;
     case 0x696E746A:    // "intj"
     case 0x696E7476:    // "intv"
-        ParamKeeper_SetEntry(2, pKeeper, 0, pItem, (float)(DWORD)nValue);
+        ParamKeeper_SetEntry(2, pKeeper, 0, this, (float)(DWORD)nValue);
         return;
     case 0x696E7461:    // "inta"
-        nValue += (int)(__int64)ParamKeeper_GetBaseModifier(2, pKeeper, pItem);
-        ParamKeeper_SetEntry(2, pKeeper, 0, pItem, (float)(DWORD)nValue);
+        nValue += (int)(__int64)ParamKeeper_GetBaseModifier(2, pKeeper, this);
+        ParamKeeper_SetEntry(2, pKeeper, 0, this, (float)(DWORD)nValue);
         return;
     case 0x6C756361:    // "luca"
-        nValue += (int)(__int64)ParamKeeper_GetBaseModifier(173, pKeeper, pItem);
-        ParamKeeper_SetEntry(173, pKeeper, 0, pItem, (float)(DWORD)nValue);
+        nValue += (int)(__int64)ParamKeeper_GetBaseModifier(173, pKeeper, this);
+        ParamKeeper_SetEntry(173, pKeeper, 0, this, (float)(DWORD)nValue);
         return;
     case 0x6D646961:    // "mdia"
-        nValue += (int)(__int64)ParamKeeper_GetBaseModifier(188, pKeeper, pItem);
-        ParamKeeper_SetEntry(188, pKeeper, 0, pItem, (float)(DWORD)nValue);
+        nValue += (int)(__int64)ParamKeeper_GetBaseModifier(188, pKeeper, this);
+        ParamKeeper_SetEntry(188, pKeeper, 0, this, (float)(DWORD)nValue);
         return;
     case 0x756D6475:    // "umdu"
-        ParamKeeper_SetEntry(259, pKeeper, 0, pItem, (float)(DWORD)nValue);
+        ParamKeeper_SetEntry(259, pKeeper, 0, this, (float)(DWORD)nValue);
         return;
 
     // the lists of the parameter block (source: the item)
     case 0x72736C69:    // "rsli"
-        ParamBlock_AddSourceValue(0, (DWORD)nValue, pItem, pBlock);
+        ParamBlock_AddSourceValue(0, (DWORD)nValue, this, pBlock);
         return;
     case 0x72666569:    // "rfei"
-        ParamBlock_AddSourceValue(3, (DWORD)nValue, pItem, pBlock);
+        ParamBlock_AddSourceValue(3, (DWORD)nValue, this, pBlock);
         return;
     case 0x72737469:    // "rsti"
-        ParamBlock_AddSourceValue(7, (DWORD)nValue, pItem, pBlock);
+        ParamBlock_AddSourceValue(7, (DWORD)nValue, this, pBlock);
         return;
     case 0x72646969:    // "rdii"
-        ParamBlock_AddSourceValue(8, (DWORD)nValue, pItem, pBlock);
+        ParamBlock_AddSourceValue(8, (DWORD)nValue, this, pBlock);
         return;
     case 0x72637369:    // "rcsi"
-        ParamBlock_AddSourceValue(15, (DWORD)nValue, pItem, pBlock);
+        ParamBlock_AddSourceValue(15, (DWORD)nValue, this, pBlock);
         return;
 
     // the elemental entries and lists with the target as the source (nothing without one)
@@ -1166,7 +1165,7 @@ void GItemEquip_ApplyMagicOptParam(DWORD dwCode, int nValue, CGItemEquip* pItem,
     case 0x72656973:    // "reis"
         if (pTarget)
             GObjChar_ApplySetItemOptLevel2ThisGroup(
-                (CGObjChar*)pItem->m_pOwner, (int)((dwCode & 0xFFFFFF00) | (BYTE)nValue),
+                (CGObjChar*)m_pOwner, (int)((dwCode & 0xFFFFFF00) | (BYTE)nValue),
                 pTarget);
         return;
 
@@ -1177,12 +1176,11 @@ void GItemEquip_ApplyMagicOptParam(DWORD dwCode, int nValue, CGItemEquip* pItem,
 }
 
 // sub_4991B0: the lower bound of the ID in the magic option levels (the key is not compared).
-int GItem_FindMagParamByCode(WORD* pwID, CGItem* pItem, DWORD dwCode, WORD wID, WORD* pwHigh,
-                             DWORD* pdwValue)
+int CGItem::FindMagParamByCode(WORD* pwID, DWORD dwCode, WORD wID, WORD* pwHigh, DWORD* pdwValue)
 {
     for (int i = 0;; ++i)
     {
-        BYTE byNum = pItem->GetRecord()->MagParamNum;
+        BYTE byNum = GetRecord()->MagParamNum;
         if (byNum > 12)
         {
             LogPrintf(0x2000001, "Item's MagParamNum(%d) is out of range", byNum);
@@ -1190,7 +1188,7 @@ int GItem_FindMagParamByCode(WORD* pwID, CGItem* pItem, DWORD dwCode, WORD wID, 
         }
         if (i >= byNum)
             break;
-        __int64 nParam = pItem->GetRecord()->MagParam[i];
+        __int64 nParam = GetRecord()->MagParam[i];
         *pdwValue = (DWORD)(nParam >> 32);
         *pwID = (WORD)nParam;
         *pwHigh = (WORD)((DWORD)nParam >> 16);
@@ -1305,7 +1303,7 @@ BOOL RemoveParamKeeperItemEntry(CGItemEquip* pItem, CGObjPC* pPC)
 }
 
 // sub_4992E0
-WORD GItemEquip_ApplyItemAbility(CGItemEquip* pItem, void* pAbilityMgr, int nType, int nOp)
+WORD CGItemEquip::ApplyItemAbility(void* pAbilityMgr, int nType, int nOp)
 {
     void* pHandler = ItemAbilityMgr_FindHandler(pAbilityMgr, nType);
     if (!pHandler)
@@ -1313,16 +1311,16 @@ WORD GItemEquip_ApplyItemAbility(CGItemEquip* pItem, void* pAbilityMgr, int nTyp
     switch (nType)
     {
     case 1:
-        return ItemAbilityHandler_Slot3(pHandler, (CGObjPC*)pItem->m_pOwner, pItem);
+        return ItemAbilityHandler_Slot3(pHandler, (CGObjPC*)m_pOwner, this);
     case 2:
-        if (pItem->IsSetItem() == TRUE)
-            return ItemAbilityHandler_Slot3(pHandler, (CGObjPC*)pItem->m_pOwner, pItem);
+        if (IsSetItem() == TRUE)
+            return ItemAbilityHandler_Slot3(pHandler, (CGObjPC*)m_pOwner, this);
         return 1;
     case 3:
         if (nOp == 1)
-            ItemAbilityHandler_Slot6(pHandler, (CGObjPC*)pItem->m_pOwner, pItem);
+            ItemAbilityHandler_Slot6(pHandler, (CGObjPC*)m_pOwner, this);
         else if (nOp == 2)
-            ItemAbilityHandler_Slot7(pHandler, (CGObjPC*)pItem->m_pOwner, pItem);
+            ItemAbilityHandler_Slot7(pHandler, (CGObjPC*)m_pOwner, this);
         return 1;
     default:
         BSAssertFail();

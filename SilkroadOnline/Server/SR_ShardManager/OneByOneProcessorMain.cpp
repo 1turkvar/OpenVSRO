@@ -111,7 +111,7 @@ void COneByOneProcessor::OnMsg_B91F(CMsg* pMsg, DWORD, DWORD, CMassiveMsg*)
         OnCashResult_B91F(pMsg);
 }
 
-void __stdcall OneByOneProcessor_PostMsg(CMsg* pMsg)
+void __stdcall COneByOneProcessor::PostMsg(CMsg* pMsg)
 {
     if (!g_pOneByOneProcessor)
         BSAssertFail();

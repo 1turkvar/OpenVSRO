@@ -132,7 +132,7 @@ C_ASSERT(sizeof(CGSkillObject) == 0x190);
 // the other pools.
 extern CChunkAllocatorST<CGSkillObject> g_SkillObjectPool;
 
-// The region cells near a skill (0xCE2678): Map_CollectCells fills it; the skill code walks it.
+// The region cells near a skill (0xCE2678): CMap::CollectCells fills it; the skill code walks it.
 extern std::vector<void*> g_vecSkillCells;
 
 // sub_48DD60 (__cdecl; the skill object and the skill checks of the skill part): makes room for
@@ -240,12 +240,8 @@ inline BYTE* GObjChar_GetSkillBlock(CGObjChar* pChar)
 }
 
 // ---------------------------------------------------------------------------------------------
-// Map_CollectCells: Map.cpp; provided by GS47 (the region cells)
+// CMap::CollectCells: Map.cpp; provided by GS47 (the region cells)
 
-// sub_531180 (vector in eax, place in edi; __cdecl): the cells of the world / layer around the
-// place within fRadius.
-void Map_CollectCells(std::vector<void*>* pVec, const GOBJ_PLACE* pPlace,
-                      const DWORD* pdwWorldLayer, float fRadius);
 // sub_534740 / sub_534770 (object in eax, cell in ecx, out in esi; count pushed): the characters
 // / the other objects of the cell in the layer of the object (+0x7A): the first one and the count.
 GObjUserMap::iterator* RegionCell_GetChars(CGObj* pObj, void* pCell, GObjUserMap::iterator* pOut,

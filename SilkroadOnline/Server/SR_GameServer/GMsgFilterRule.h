@@ -104,10 +104,3 @@ inline BYTE GObjChar_GetMotionState(CGObjChar* pChar)
 {
     return GObj_Cast(pChar)->GetMotionState();
 }
-// sub_4AAB60 (character in ecx): 21 skips the three checks below.
-BYTE GObjChar_GetRestrictState(CGObjChar* pChar);
-// sub_4AAB90 / sub_4AABB0 / sub_4AABD0 (character in eax): set when the character is in the
-// state that entry 1 checks with the values 10 / 9 / 19.
-BYTE GObjChar_IsFrozenState(CGObjChar* pChar);
-BYTE GObjChar_IsStatus14State(CGObjChar* pChar);
-BYTE GObjChar_IsStatus6State(CGObjChar* pChar);

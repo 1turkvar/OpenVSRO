@@ -77,6 +77,25 @@ public:
     std::vector<Memo*>  m_vecMemo;      // +0x18
 
     static CChunkAllocatorST<CMessenger> s_Pool;    // 0x5D9310: Free
+
+public:
+    // Former free functions (R4b, CMessenger placeholders): the address of each body,
+    // "rewrite helper" where the original has no function of its own. The static ones
+    // take no CMessenger.
+    // sub_5D75C0 (player in edi; sub_5D7D20): 0x7B06 {6, the player's JID} to the shard manager.
+    // The caller ignores al (the send result).
+    static void SendShardRequest6(CGObjPC* pPC);            // 0x5D75C0
+    // sub_5D7620 (player in ecx, name in ebx; the friend request 0x7302 of CGObjPC::OnMessengerReqB302,
+    // which asserts the messenger manager 0xD6A998 without passing it): 2 without a player or for a
+    // name of 0 or more than 32 characters, 0x6407 without a messenger, 3 for the player's own name
+    // or a name CheckSqlInjection refuses, 0x6409 for a friend's name, 0x6408 with 20 friends,
+    // 0x640E when the request fails, else 1 after CMessenger::SendFriendRequest. The binary returns
+    // ax (the upper half of eax is left over).
+    static WORD RequestAddFriend(CGObjPC* pPC, const std::string& strName); // 0x5D7620
+    // sub_5D7CC0 (player in eax, name pushed; sub_5D7620): asserts the overlapped job manager, then
+    // 0x7C00 (the player's JID, 0x7302) {the name, the player's name} to the shard manager.
+    // Returns 1 (al).
+    static BYTE SendFriendRequest(CGObjPC* pPC, const char* pszName); // 0x5D7CC0
 };
 
 C_ASSERT(FIELD_OFFSET(CMessenger, m_pPC) == 0x08);

@@ -195,9 +195,6 @@ C_ASSERT(sizeof(CGCharAutoCommandActor) == 0x34);
 // (0 and an assert without a target).
 float AutoCmd_GetDistance(CGObj* pTarget, CGCharAutoCommandActor* pActor);
 
-// sub_4AC890 (character in eax): parameter 33 (the default attack range) as a WORD.
-WORD GObjChar_GetDefaultRange(CGObjChar* pChar);
-
 // ---------------------------------------------------------------------------------------------
 // Provided by the skill part (GS60 .. GS65): the skill block of a character (CGObjChar +0xA30),
 // the target block of a cast (sub_5AA0B0: +08 skill ID, +0C flags, +10 target ID, +3C the
@@ -208,16 +205,6 @@ WORD GObjChar_GetDefaultRange(CGObjChar* pChar);
 // (GCharSkillBlock.h).
 // sub_59EF90 CGCharSkillBlock::FindBuff, sub_59EFF0 Buff_End, sub_5AA0B0 SkillTargetBlock_New:
 // GSkillObject.h (GS21).
-
-// sub_5AA0C0 / sub_5AA480 / sub_5AA630: SkillTargetBlock_Delete, Skill::sSkillPreEngageData::
-// Read / Write (SkillData.h). CheckSkillPreEngageCondition_2 / sub_58CC70 (Skill_CheckTargets):
-// SkillEngage.h.
-// sub_4EAD40 (out in eax, character in ecx): the TypeID of the equipped weapon (bits 11 .. 15:
-// the weapon kind).
-WORD* GObjChar_GetWeaponTypeID(WORD* pOut, CGObjChar* pChar);
-
-// sub_4F10D0 (character in eax): the structure value (slot 402 of the target) can be used.
-BOOL GObjChar_CanUseStructure(CGObjChar* pChar, DWORD dwValue);
 
 // Slot 402 of a structure: CGObjSiegeStruct::GetRefEventStructID (GObjSiegeStruct.h).
 // sub_5F88F0 (manager in ecx, the world / layer pushed): 1 scales the ranges of the weapons 6 / 12

@@ -54,6 +54,16 @@ struct SiegeFortressStruct
     // 0xCD3660 (ctor sub_4CFFE0, exit function sub_4D00A0): no init function, 500 per block,
     // "SiegeFortressStruct" (sub_4D0510).
     static CChunkAllocatorST<SiegeFortressStruct> s_Pool;
+
+    // Former free functions (R4b, SiegeFortressStruct placeholders): the address of each body,
+    // "rewrite helper" where the original has no function of its own. The static ones
+    // take no SiegeFortressStruct.
+    // sub_4CED70 (Initialize_20, sub_49EB10, sub_634350, sub_634FD0): a block of the pool
+    // (sub_4D0160), taken.
+    static SiegeFortressStruct* Alloc();                    // 0x4CED70
+    // sub_4CED80 (pointer in esi; Initialize_20, Initialize_23, sub_6232C0, sub_626180): a taken
+    // block goes back to the pool (sub_4D01C0); the pointer is cleared either way.
+    static void Free(SiegeFortressStruct*& pStruct);        // 0x4CED80
 };
 
 C_ASSERT(FIELD_OFFSET(SiegeFortressStruct, m_bInUse) == 0x04);
@@ -61,18 +71,6 @@ C_ASSERT(FIELD_OFFSET(SiegeFortressStruct, dwRefEventStructID) == 0x10);
 C_ASSERT(FIELD_OFFSET(SiegeFortressStruct, MakeDate) == 0x1C);
 C_ASSERT(FIELD_OFFSET(SiegeFortressStruct, wState) == 0x2C);
 C_ASSERT(sizeof(SiegeFortressStruct) == 0x30);
-
-// sub_4CED70 (Initialize_20, sub_49EB10, sub_634350, sub_634FD0): a block of the pool
-// (sub_4D0160), taken.
-SiegeFortressStruct* SiegeFortressStruct_Alloc();
-// sub_4CED80 (pointer in esi; Initialize_20, Initialize_23, sub_6232C0, sub_626180): a taken
-// block goes back to the pool (sub_4D01C0); the pointer is cleared either way.
-void SiegeFortressStruct_Free(SiegeFortressStruct*& pStruct);
-
-// sub_4D17F0 (record in eax, state in cx; CGObjSiegeStruct::SetState, sub_6232C0): the State
-// column of a siege fortress structure record (update group 3). It lies after the siege
-// structure code, between CGObjSiegeStruct's CBase slot 1 and CGObjCOS.
-void InstanceSiegeFortressStruct_SetState(CInstanceSiegeFortressStruct* pRecord, short nState);
 
 // ---------------------------------------------------------------------------------------------
 // CGObjSiegeStruct (vftable 0xAF04FC, 411 slots; CBase at +4 with vftable 0xAF0B6C): runtime
@@ -160,18 +158,21 @@ public:
     // "CGObjSiegeStruct" (sub_4D0690). The pointer to member of a class with two bases is 8
     // bytes.
     static CChunkAllocatorST<CGObjSiegeStruct> s_Pool;
+
+public:
+    // Former free functions (R4b, CGObjSiegeStruct placeholders): the address of each body,
+    // "rewrite helper" where the original has no function of its own.
+    // sub_4CFD00 (character in ecx, structure in esi; sub_6232C0): the pending gold of the structure
+    // is taken from the character (slot 91, reason 0x28) and cleared; FALSE when there is none or no
+    // character.
+    BOOL TakePendingGold(CGObj* pChar);                     // 0x4CFD00
+    // sub_4CFD50 (structure in esi; sub_634950): the repair of the structure for at most nGold: the
+    // HP to add into *pnHP and the cost (the repair cost of the reference object per HP, at least 1,
+    // at most 100000000 in all); 0 with *pwError 0x2830 (no gold / not enough) or 0x2831 (full HP).
+    DWORD CalcRepair(__int64 nGold, int* pnHP, WORD* pwError); // 0x4CFD50
 };
 
 C_ASSERT(FIELD_OFFSET(CGObjSiegeStruct, m_nSavedHP) == 0x1CD8);
 C_ASSERT(FIELD_OFFSET(CGObjSiegeStruct, m_nPendingGold) == 0x1CE0);
 C_ASSERT(sizeof(CGObjSiegeStruct) == 0x1CE8);
 
-// sub_4CFD00 (character in ecx, structure in esi; sub_6232C0): the pending gold of the structure
-// is taken from the character (slot 91, reason 0x28) and cleared; FALSE when there is none or no
-// character.
-BOOL GObjSiegeStruct_TakePendingGold(CGObjSiegeStruct* pStruct, CGObj* pChar);
-// sub_4CFD50 (structure in esi; sub_634950): the repair of the structure for at most nGold: the
-// HP to add into *pnHP and the cost (the repair cost of the reference object per HP, at least 1,
-// at most 100000000 in all); 0 with *pwError 0x2830 (no gold / not enough) or 0x2831 (full HP).
-DWORD GObjSiegeStruct_CalcRepair(CGObjSiegeStruct* pStruct, __int64 nGold, int* pnHP,
-                                 WORD* pwError);

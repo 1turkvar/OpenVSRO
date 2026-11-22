@@ -33,6 +33,7 @@ class CSiegeFortress;
 struct GOBJ_ENTRY_POINT;
 
 struct RefTeleportLinkedEvent;
+class CRegion;
 
 // ---------------------------------------------------------------------------------------------
 // CGameWorld (0x4C bytes; ctor sub_5EB360, dtor CGameWorld::dtor 0x5EB410)
@@ -168,6 +169,11 @@ public:
     void*                   m_pController;      // +38 slot 23
     DWORD                   m_dw3C;             // +3C
     BYTE                    m_abTrigger40[0x0C];// +40 the game triggers ("Gameworld")
+
+public:
+    // Former free functions (R4b, CGameWorld placeholders): the address of each body,
+    // "rewrite helper" where the original has no function of its own.
+    std::map<DWORD, CRegion*>* GetRegionMap();              // rewrite helper (RegionMap*)
 };
 
 C_ASSERT(FIELD_OFFSET(CGameWorld, m_vecLayer) == 0x0C);

@@ -292,7 +292,7 @@ void GuildManager_OnQueryDone(AQ_GuildQuery* pJob, BOOL bSucceeded);
 
 // sub_5F7660 (job in eax): the answer of a game world job.
 // CGameWorldMgr::OnQueryDone: GameWorldMgr.h.
-// sub_5E4390 (member in eax): the guild ID of a guild member (Guild_GetID, Guild.cpp).
+// sub_5E4390 (member in eax): the guild ID of a guild member (CGuild::GetID, Guild.cpp).
 DWORD GuildMember_GetGuildID(CGuildMemberGS* pMember);
 
 class CTrainingCampCommon;
@@ -300,10 +300,6 @@ class CTrainingCampCommon;
 class TrainingCampMember;
 
 class TrainingCampMemberBuffData;
-
-// sub_5E1860 (CharID in eax, manager pushed): the camp of the character, NULL without one.
-CTrainingCampCommon* TrainingCampManager_FindCampByCharID(DWORD dwCharID,
-                                                          CTrainingCampManager* pMgr);
 
 // sub_5E3980 (member in eax, donor in edi): the buff given by the donor (slots 1 ..), NULL
 // without one.

@@ -7,7 +7,7 @@
 #include "ServerCommon/ByteStream.h"
 #include "ServerCommon/InstanceRecords.h"
 #include "ServerCommon/RefDataObj.h"
-#include "SR_GameServer/FleaMarket.h"              // GObj_SendToRegion
+#include "SR_GameServer/FleaMarket.h"              // CGObj::SendToRegion
 #include "SR_GameServer/GObjRelationMgr.h"
 #include "SR_GameServer/GObjFactory.h"
 #include "SR_GameServer/GObjPoolT.h"
@@ -212,7 +212,7 @@ void CGObjStruct::WriteToStream(CByteStream* pStream, int nMode)
         DWORD dw164 = m_dw164;
         pStream->Write<BYTE>(m_by15E);
         pStream->Write<BYTE>(6);
-        ByteStream_WriteStdString(pStream, m_strName);
+        pStream->WriteStdString(m_strName);
         pStream->Write<DWORD>(dw164);
     }
     else
@@ -241,7 +241,7 @@ void CGObjStruct::SendStateChange(BYTE byKind, BYTE byValue)
     pMsg->WriteBytes(&m_dwGameID, 4);
     pMsg->WriteBytes(&byKind, 1);
     pMsg->WriteBytes(&byValue, 1);
-    GObj_SendToRegion((CGObjChar*)this, pMsg);
+    SendToRegion((CGObjChar*)this, pMsg);
 }
 
 // ---------------------------------------------------------------------------------------------

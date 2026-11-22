@@ -81,10 +81,6 @@ inline const char* TableKeeper_GetTableName(CDBTable* pTable)
     return pTable->m_pInfo->m_strTable.c_str();
 }
 
-// TableRecordSet::dtor (0x61ab60) + delete: the rows go back to the table (asserts when some
-// are left), then the entry is freed.
-void RefTableEntry_Delete(RefTableEntry* pEntry);
-
 // TableRecordSetVec_DeleteAll (0x61aa60): deletes every entry of the reference data's table
 // vector, empties it and clears the pointer.
 void RefTableVector_DeleteAll(CReferenceData* pData);

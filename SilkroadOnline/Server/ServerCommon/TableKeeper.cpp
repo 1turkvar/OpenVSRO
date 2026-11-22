@@ -64,15 +64,15 @@ void CTableKeeper::DeleteAllTables()
     m_vecTables.clear();
 }
 
-void RefTableEntry_Delete(RefTableEntry* pEntry)
+void RefTableEntry::Delete()
 {
-    if (pEntry->m_listRows.size())
+    if (m_listRows.size())
     {
-        CDBObjectList_DetachAndClear(&pEntry->m_listRows, pEntry->m_pTable);
-        if (pEntry->m_listRows.size())
+        CDBObjectList_DetachAndClear(&m_listRows, m_pTable);
+        if (m_listRows.size())
             BSAssertFail();
     }
-    delete pEntry;
+    delete this;
 }
 
 void RefTableVector_DeleteAll(CReferenceData* pData)
@@ -84,7 +84,7 @@ void RefTableVector_DeleteAll(CReferenceData* pData)
         {
             RefTableEntry* pEntry = vecEntries.at(i);
             if (pEntry)
-                RefTableEntry_Delete(pEntry);
+                pEntry->Delete();
         }
     }
     vecEntries.clear();

@@ -300,7 +300,7 @@ void CGObjPC::SocketMakeOrErase(BYTE byKind, CMsg* pMsg)
             wResult = SOCKET_ERR_INVALID_SLOT;
         else if ((pItem = GetInventoryItem(bySlot)) == NULL)
             wResult = 3;
-        else if ((wResult = MakeStuff_CheckTarget(pItem)) == 1 &&
+        else if ((wResult = CMakeStuff::CheckTarget(pItem)) == 1 &&
                  (wResult = pEnchant->InsertItem(bySlot, pItem)) == 1)
         {
             if (byKind == MAKESTUFF_KIND_SOCKET_MAKE)
@@ -494,7 +494,7 @@ void CGObjPC::PrepareMakeStuff(BYTE byKind, CMsg* pMsg)
             }
             if (!nDone)
             {
-                wResult = MakeStuff_CheckTarget(pItem);
+                wResult = CMakeStuff::CheckTarget(pItem);
                 if (wResult != 1)
                     break;
             }
@@ -521,7 +521,7 @@ void CGObjPC::PrepareMakeStuff(BYTE byKind, CMsg* pMsg)
     m_MakeStuff.Reset();
 }
 
-WORD MakeStuff_CheckTarget(CGItem* pItem)
+WORD CMakeStuff::CheckTarget(CGItem* pItem)
 {
     if (!pItem->IsEquip() || pItem->IsJobEquip() == 1)
         return MAKESTUFF_ERR_NOT_EQUIP;

@@ -109,7 +109,7 @@ AQ_JOB_POOL_DECL_EX(AQ_TimedJobForPet, AQ_TimedJob);
 // The record of a timed job (+8).
 inline ITimedJobCommonData* TimedJob_GetRecord(CTimedJob* pTimedJob)
 {
-    return *(ITimedJobCommonData**)((BYTE*)pTimedJob + 8);
+    return (ITimedJobCommonData*)pTimedJob->m_pRecord;
 }
 
 // sub_650C00 (job in eax): slot 24 (GetID) of the record, 0 without a record.
@@ -134,7 +134,7 @@ inline int GObj_IsCOS(CGObj* pObj)
 // The record of a pet (+0x34).
 inline CInstanceCOS* GObjCOS_GetRecord(CGObj* pObj)
 {
-    return *(CInstanceCOS**)((BYTE*)pObj + 0x34);
+    return (CInstanceCOS*)pObj->m_pRecord;
 }
 
 // slot 375 (+0x5DC): the pet of the player with the COS ID, NULL without one. Slot 373 of the

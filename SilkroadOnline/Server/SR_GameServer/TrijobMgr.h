@@ -19,35 +19,37 @@ class CGObjPC;
 struct Caravan
 {
     DWORD   m_dw00;         // +00
-    BYTE    m_bInUse;       // +04 set by Caravan_Alloc
+    BYTE    m_bInUse;       // +04 set by Caravan::Alloc
     BYTE    m_pad05[3];     // +05
     DWORD   m_dwKey;        // +08 the key of the map
     DWORD   m_dw0C;         // +0C
     DWORD   m_dw10;         // +10 a time (sub_60BD00: rand() based + 60000)
+
+    // Former free functions (R4b, Caravan placeholders): the address of each body,
+    // "rewrite helper" where the original has no function of its own. The static ones
+    // take no Caravan.
+    // sub_60BC00 (sub_60C5A0): an entry of the pool, marked in use.
+    static Caravan* Alloc();                                // 0x60BC00
+    // sub_60BC10 (pointer in esi, ecx passed to the pool; sub_60C610): a taken entry is cleared
+    // (+08 .. +10) and goes back to the pool, the pointer is cleared. The caller ignores eax.
+    static void FreePtr(Caravan*& pCaravan);                // 0x60BC10
+    // sub_60BD00 (entry in esi; sub_60BC80, sub_60C5A0): m_dw0C 0, m_dw10 60000 + up to 60000 ms
+    // (rand() / 32767 as a float, times 60000). Returns m_dw10.
+    int ResetTime();                                        // 0x60BD00
+    // sub_60BD40 (COS out in edi, player out in esi, entry pushed; sub_60BC80): the player of the
+    // entry's game ID (*ppPC, NULL when gone) is a player in a region whose cart (*ppCOS) is in a
+    // region and carries trade goods.
+    BOOL GetTrader(CGObjCOS** ppCOS, CGObjPC** ppPC) const; // 0x60BD40
+    // sub_60C5A0 (__stdcall game ID; sub_418100): a new entry (a reset time) for the game ID when
+    // the map has none. The caller ignores eax.
+    static void Add(DWORD dwGameID);                        // 0x60C5A0
 };
 
 // 0xD15458: the pool (its dynamic initializer comes with a later chunk).
 extern CChunkAllocatorST<Caravan> g_CaravanPool;
 
-// sub_60BC00 (sub_60C5A0): an entry of the pool, marked in use.
-Caravan* Caravan_Alloc();
-
 // 0xCC3FC8: the caravans by game ID (its dynamic initializer comes with a later chunk).
 extern std::map<DWORD, Caravan*> g_mapCaravan;
-
-// sub_60BC10 (pointer in esi, ecx passed to the pool; sub_60C610): a taken entry is cleared
-// (+08 .. +10) and goes back to the pool, the pointer is cleared. The caller ignores eax.
-void Caravan_FreePtr(Caravan*& pCaravan);
-// sub_60BD00 (entry in esi; sub_60BC80, sub_60C5A0): m_dw0C 0, m_dw10 60000 + up to 60000 ms
-// (rand() / 32767 as a float, times 60000). Returns m_dw10.
-int Caravan_ResetTime(Caravan* pCaravan);
-// sub_60BD40 (COS out in edi, player out in esi, entry pushed; sub_60BC80): the player of the
-// entry's game ID (*ppPC, NULL when gone) is a player in a region whose cart (*ppCOS) is in a
-// region and carries trade goods.
-BOOL Caravan_GetTrader(CGObjCOS** ppCOS, CGObjPC** ppPC, const Caravan* pCaravan);
-// sub_60C5A0 (__stdcall game ID; sub_418100): a new entry (a reset time) for the game ID when
-// the map has none. The caller ignores eax.
-void Caravan_Add(DWORD dwGameID);
 
 // The trade scale limits (0xC826C0: 0, then TRADESCALE1 .. 5_AMOUNT_MAX) and TRADE_MON_FACTOR
 // (0xC826D8), read by GameInit_60C6C0.

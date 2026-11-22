@@ -17,6 +17,7 @@
 #include "SR_ShardManager/Guild.h"
 #include "SR_ShardManager/TrainingCamp.h"
 #include "SR_ShardManager/ClientManagerWorld1.h"
+#include "SR_GameServer/MainProcess.h"
 
 namespace
 {
@@ -187,7 +188,7 @@ BOOL CUser::DeleteCharTemporal(const char* pszCharName)
         return FALSE;
     }
     __int64 nResult = 0;
-    if (CDatabase::ExecDirectWithReturnValue(ShardDB_GetSession(GetSingleton_CShardDB()), 0,
+    if (CDatabase::ExecDirectWithReturnValue(GetSingleton_CShardDB()->GetSession(), 0,
                                              szQuery, 3, &nResult) & ~1)
         return FALSE;
     if (nResult <= 0)
@@ -286,7 +287,7 @@ BOOL CUser::SelectCharacter(const char* pszCharName, CMsg* pExtra, BYTE byMode, 
         *pwResult = SELECT_ERR_NO_SERVER;
         return FALSE;
     }
-    WORD wServerID = MainProcess_GetGameServerIDByIndex((BYTE)pRegion->AssocServer);
+    WORD wServerID = CMainProcess::GetGameServerIDByIndex((BYTE)pRegion->AssocServer);
     if (wServerID == 0xFFFF)
     {
         LogPrintf(0x2000001, "Index[%d] GameServer is not set.. RegionID[%d]",

@@ -13,27 +13,9 @@
 // ---------------------------------------------------------------------------------------------
 // Row readers (each returns the row's key, 0 for a row that is dropped)
 
-// RefData_ReadIdNameRow (0x493610, _RefEvent): Service (BYTE), ID (0 asserts), Name, a string.
-// A Name of 256 characters or more asserts and drops the row; else Name is stored in lower case.
-int RefRow_Read(CRefRow& row, RefEventRow& r);
-// RefData_ReadIdTypeNameRow (0x493740, _RefDefaultQuest): Service (BYTE), ID, a BYTE, Name, a
-// BYTE. A Name of 256 characters or more asserts and drops the row.
-int RefRow_Read(CRefRow& row, RefDefaultQuestRow& r);
-// RefData_ReadIdStringRow (0x494730, the shop table of slot 0x24): a DWORD and a string; the
-// DWORD is the result (the key of RefDataShop.cpp's slot 0x24 loader).
-DWORD RefRow_Read(CRefRow& row, RefShopSlot36Row& r);
-// RefSetItemGroup::Read (0x492b10): Service (BYTE), ID, four strings that are dropped, a BYTE that
-// is skipped, SetMagicMask; for a row in service the ten MagicOptGroupID columns. An unknown
-// group is reported and kept; a bit of the mask without a group fails the row.
-int RefRow_Read(CRefRow& row, RefSetItemGroup& r);
 // RefData_ReadIdBytePairs5 (0x497620): Service (BYTE, not looked at), then five (ID, BYTE)
 // pairs; the pairs with an ID are appended.
 void RefData_ReadIdBytePairs5(CRefRow& row, RefIdBytePairs& r);
-// RefCollectionBookTheme::Read (0x499e10): Service (BYTE), ID, four strings, CompleteNum. The
-// Service column is the result.
-int RefRow_Read(CRefRow& row, RefCollectionBookTheme& r);
-// RefCollectionBookItem::Read (0x499ee0): Service (BYTE), three strings, SlotIndex, two strings.
-int RefRow_Read(CRefRow& row, RefCollectionBookItem& r);
 
 // ---------------------------------------------------------------------------------------------
 // Table loaders and builders (slots of CRefInstanceGenerator::BuildFromTable)
@@ -140,11 +122,6 @@ C_ASSERT(sizeof(RefGachaItemSetRow) == 0x9C);
 // rows (RefDataObj.h): RefObjItem_IsValidDurabilityOrStack (0x51adc0) and RefObj_IsValidSlotForItem
 // (0x51ada0).
 
-// RefGachaItemSet::Read (0x497980): Service (BYTE), the columns and the four Param / Desc pairs;
-// the free parameters of each Desc with a Param are parsed and checked against the item (an
-// error asserts; a durability or slot out of range is clamped). The Service column is the
-// result.
-int RefRow_Read(CRefRow& row, RefGachaItemSetRow& r);
 // CRefInstanceGenerator::LoadGachaItemSet (0x4a44b0): a row in service is appended to
 // m_vecGachaItemSet, any other freed.
 int RefData_LoadGachaItemSet(CReferenceData* pData, CDBRecord* pRecord);

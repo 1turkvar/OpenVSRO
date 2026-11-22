@@ -37,7 +37,7 @@ Quest::CQuestManager g_QuestManager;
 // ---------------------------------------------------------------------------------------------
 // The functions of the manager
 
-BYTE QuestManager_Initialize(Quest::CQuestManager* pMgr)
+BYTE Quest::CQuestManager::Initialize()
 {
     CReferenceData::RefQuestMap& map =
         ((CReferenceData*)GetSingleton_CGameReferenceData())->m_mapQuest;
@@ -46,14 +46,14 @@ BYTE QuestManager_Initialize(Quest::CQuestManager* pMgr)
     for (size_t i = 0; i < nCount; ++i, ++it)
     {
         const RefQuest* pRef = it->second;
-        pMgr->m_mapCodeName.insert(
+        m_mapCodeName.insert(
             Quest::CQuestManager::CodeNameMap::value_type(pRef->CodeName, pRef));
     }
     QuestScripts_Initialize();
     return 1;
 }
 
-int __stdcall QuestManager_Sub57FFE0(Quest::CQuestManager* pMgr, DWORD dwArg1, DWORD dwArg2)
+int Quest::CQuestManager::Sub57FFE0(DWORD dwArg1, DWORD dwArg2)
 {
     CQuestBase* pQuest = (CQuestBase*)(DWORD_PTR)dwArg2;
     if (pQuest->IsEvent())
@@ -62,8 +62,8 @@ int __stdcall QuestManager_Sub57FFE0(Quest::CQuestManager* pMgr, DWORD dwArg1, D
     }
     else
     {
-        Quest::CQuestManager::QuestMap::iterator it = pMgr->m_mapQuest.find(dwArg1);
-        if (it != pMgr->m_mapQuest.end())
+        Quest::CQuestManager::QuestMap::iterator it = m_mapQuest.find(dwArg1);
+        if (it != m_mapQuest.end())
         {
             // "RegisterQuest error: the quest is not registered or a duplicate quest"
             return LogPrintf(0x1000000,
@@ -72,7 +72,7 @@ int __stdcall QuestManager_Sub57FFE0(Quest::CQuestManager* pMgr, DWORD dwArg1, D
                              "\xBA\xB9 \xC4\xF9\xBD\xBA\xC6\xAE  [%d][%s]",
                              dwArg1, pQuest->GetName());
         }
-        pMgr->m_mapQuest.insert(Quest::CQuestManager::QuestMap::value_type(dwArg1, pQuest));
+        m_mapQuest.insert(Quest::CQuestManager::QuestMap::value_type(dwArg1, pQuest));
         if (pQuest->IsAutoQuest())
             g_vecAutoQuest.push_back(pQuest);
     }
@@ -84,49 +84,47 @@ int __stdcall QuestManager_Sub57FFE0(Quest::CQuestManager* pMgr, DWORD dwArg1, D
     return VectorEnd(g_vecGlobalEventID);
 }
 
-int QuestManager_CheckEventSlot0(Quest::CQuestManager* pMgr, DWORD dwID, DWORD dwArg)
+int Quest::CQuestManager::CheckEventSlot0(DWORD dwID, DWORD dwArg)
 {
-    return pMgr->m_pEventHandler->CheckEvent0(dwID, dwArg);
+    return m_pEventHandler->CheckEvent0(dwID, dwArg);
 }
 
-BOOL QuestManager_GetObjEventIDs(Quest::CQuestManager* pMgr, CGObjChar* pObj,
-                                 std::vector<DWORD>* pvecID)
+BOOL Quest::CQuestManager::GetObjEventIDs(CGObjChar* pObj, std::vector<DWORD>* pvecID)
 {
-    return pMgr->m_pEventHandler->GetObjEventIDs(pObj, pvecID);
+    return m_pEventHandler->GetObjEventIDs(pObj, pvecID);
 }
 
-int QuestManager_CheckEventSlot2(Quest::CQuestManager* pMgr, DWORD dwID, CGObj* pObj)
+int Quest::CQuestManager::CheckEventSlot2(DWORD dwID, CGObj* pObj)
 {
-    return pMgr->m_pEventHandler->CheckEvent2(dwID, pObj);
+    return m_pEventHandler->CheckEvent2(dwID, pObj);
 }
 
-int QuestManager_CheckEventSlot3(Quest::CQuestManager* pMgr, DWORD dwID, int nEvent,
-                                 DWORD dwArg)
+int Quest::CQuestManager::CheckEventSlot3(DWORD dwID, int nEvent, DWORD dwArg)
 {
-    return pMgr->m_pEventHandler->CheckEvent3(dwID, nEvent, dwArg);
+    return m_pEventHandler->CheckEvent3(dwID, nEvent, dwArg);
 }
 
-BOOL QuestManager_GetKind53EventIDs(Quest::CQuestManager* pMgr, std::vector<DWORD>* pvecID)
+BOOL Quest::CQuestManager::GetKind53EventIDs(std::vector<DWORD>* pvecID)
 {
-    return pMgr->m_pEventHandler->GetKind53EventIDs(pvecID);
+    return m_pEventHandler->GetKind53EventIDs(pvecID);
 }
 
-int QuestManager_Sub580100(Quest::CQuestManager* pMgr, DWORD dwQuestID)
+int Quest::CQuestManager::Sub580100(DWORD dwQuestID)
 {
-    return pMgr->m_pEventHandler->CheckQuest5(dwQuestID);
+    return m_pEventHandler->CheckQuest5(dwQuestID);
 }
 
-int QuestManager_Sub580130(DWORD dwArg1, Quest::CQuestManager* pMgr)
+int Quest::CQuestManager::Sub580130(DWORD dwArg1)
 {
-    CQuestBase* pQuest = QuestManager_FindQuest(pMgr, dwArg1);
+    CQuestBase* pQuest = FindQuest(dwArg1);
     if (!pQuest)
         return 0;
     return pQuest->GetMinLevel();
 }
 
-int QuestManager_Sub580150(Quest::CQuestManager* pMgr, DWORD dwArg1, DWORD dwArg2)
+int Quest::CQuestManager::Sub580150(DWORD dwArg1, DWORD dwArg2)
 {
-    Quest::CQuestManager::ValueMap& map = pMgr->m_mapValue;
+    Quest::CQuestManager::ValueMap& map = m_mapValue;
     if (map.find(dwArg1) == map.end())
     {
         if ((int)dwArg2 <= 0)
@@ -140,17 +138,17 @@ int QuestManager_Sub580150(Quest::CQuestManager* pMgr, DWORD dwArg1, DWORD dwArg
     return (int)(INT_PTR)&dwValue;
 }
 
-int QuestManager_Sub5801E0(Quest::CQuestManager* pMgr, DWORD dwArg1)
+int Quest::CQuestManager::Sub5801E0(DWORD dwArg1)
 {
-    Quest::CQuestManager::ValueMap::iterator it = pMgr->m_mapValue.find(dwArg1);
-    if (it == pMgr->m_mapValue.end())
+    Quest::CQuestManager::ValueMap::iterator it = m_mapValue.find(dwArg1);
+    if (it == m_mapValue.end())
         return 0;
     return (int)it->second;
 }
 
-int QuestManager_Sub580240(Quest::CQuestManager* pMgr, DWORD dwArg2, DWORD dwArg1)
+int Quest::CQuestManager::Sub580240(DWORD dwArg2, DWORD dwArg1)
 {
-    std::vector<DWORD>& vec = pMgr->m_vecValue;
+    std::vector<DWORD>& vec = m_vecValue;
     for (std::vector<DWORD>::iterator it = vec.begin(); it != vec.end(); ++it)
     {
         if (dwArg1 != *it)
@@ -170,10 +168,10 @@ int QuestManager_Sub580240(Quest::CQuestManager* pMgr, DWORD dwArg2, DWORD dwArg
     return (int)(INT_PTR)&vec;
 }
 
-int QuestManager_Sub5802D0(Quest::CQuestManager* pMgr, DWORD dwArg1)
+int Quest::CQuestManager::Sub5802D0(DWORD dwArg1)
 {
-    for (std::vector<DWORD>::iterator it = pMgr->m_vecValue.begin();
-         it != pMgr->m_vecValue.end(); ++it)
+    for (std::vector<DWORD>::iterator it = m_vecValue.begin();
+         it != m_vecValue.end(); ++it)
     {
         if (dwArg1 == *it)
             return 0;
@@ -181,22 +179,21 @@ int QuestManager_Sub5802D0(Quest::CQuestManager* pMgr, DWORD dwArg1)
     return 1;
 }
 
-CQuestBase* QuestManager_FindQuest(Quest::CQuestManager* pMgr, DWORD dwQuestID)
+CQuestBase* Quest::CQuestManager::FindQuest(DWORD dwQuestID)
 {
-    Quest::CQuestManager::QuestMap::iterator it = pMgr->m_mapQuest.find(dwQuestID);
-    if (it == pMgr->m_mapQuest.end())
+    Quest::CQuestManager::QuestMap::iterator it = m_mapQuest.find(dwQuestID);
+    if (it == m_mapQuest.end())
         return NULL;
     return it->second;
 }
 
-BOOL __stdcall QuestManager_RaiseUseItemEvent(Quest::CQuestManager* pMgr, CGObjPC* pPC,
-                                              CGItem* pItem)
+BOOL Quest::CQuestManager::RaiseUseItemEvent(CGObjPC* pPC, CGItem* pItem)
 {
-    for (Quest::CQuestManager::QuestMap::iterator it = pMgr->m_mapQuest.begin();
-         it != pMgr->m_mapQuest.end(); ++it)
+    for (Quest::CQuestManager::QuestMap::iterator it = m_mapQuest.begin();
+         it != m_mapQuest.end(); ++it)
     {
         DWORD dwID = it->first;
-        if (!QuestManager_CheckEventSlot3(pMgr, dwID, 22, (DWORD)(DWORD_PTR)pItem))
+        if (!CheckEventSlot3(dwID, 22, (DWORD)(DWORD_PTR)pItem))
             continue;
         CQuestBase* pQuest = it->second;
         if (!pQuest)
@@ -217,15 +214,15 @@ BOOL __stdcall QuestManager_RaiseUseItemEvent(Quest::CQuestManager* pMgr, CGObjP
         CQuestBase* pEvent = *it;
         if (!pEvent)
             return FALSE;
-        if (QuestManager_CheckEventSlot3(pMgr, pEvent->GetID(), 22, (DWORD)(DWORD_PTR)pItem) &&
+        if (CheckEventSlot3(pEvent->GetID(), 22, (DWORD)(DWORD_PTR)pItem) &&
             pEvent->CheckRaise((DWORD)(DWORD_PTR)pPC, (DWORD)(DWORD_PTR)pItem))
             return TRUE;
     }
     return FALSE;
 }
 
-int QuestManager_OnQuestDataJob(Quest::CQuestManager* pMgr, DWORD dwQuestID, CGObjPC* pPC,
-                                int nKind, CGObjPC* pPC2, int nFive, int nZero)
+int Quest::CQuestManager::OnQuestDataJob(DWORD dwQuestID, CGObjPC* pPC, int nKind, CGObjPC* pPC2,
+                                         int nFive, int nZero)
 {
     DWORD dwArg1 = (DWORD)(DWORD_PTR)pPC2;
     DWORD dwPlayer = (DWORD)(DWORD_PTR)pPC;
@@ -234,7 +231,7 @@ int QuestManager_OnQuestDataJob(Quest::CQuestManager* pMgr, DWORD dwQuestID, CGO
         CQuestBase* pObj;
         if (dwQuestID >= 10000)
         {
-            pObj = QuestManager_FindEventObject(dwQuestID);
+            pObj = Quest::CQuestManager::FindEventObject(dwQuestID);
             if (!pObj)
             {
                 // "Event:RaiseEvent error: the event cannot be found"
@@ -246,7 +243,7 @@ int QuestManager_OnQuestDataJob(Quest::CQuestManager* pMgr, DWORD dwQuestID, CGO
         }
         else
         {
-            pObj = QuestManager_FindQuest(pMgr, dwQuestID);
+            pObj = FindQuest(dwQuestID);
             if (!pObj)
             {
                 // "Quest:RaiseEvent error: the quest cannot be found"
@@ -260,8 +257,8 @@ int QuestManager_OnQuestDataJob(Quest::CQuestManager* pMgr, DWORD dwQuestID, CGO
         return pObj->RaiseEvent(dwArg1, nFive, nKind, dwPlayer);
     }
 
-    for (Quest::CQuestManager::QuestMap::iterator it = pMgr->m_mapQuest.begin();
-         it != pMgr->m_mapQuest.end(); ++it)
+    for (Quest::CQuestManager::QuestMap::iterator it = m_mapQuest.begin();
+         it != m_mapQuest.end(); ++it)
     {
         CQuestBase* pQuest = it->second;
         if (!pQuest)
@@ -288,8 +285,7 @@ int QuestManager_OnQuestDataJob(Quest::CQuestManager* pMgr, DWORD dwQuestID, CGO
     return VectorEnd(g_vecEventObject);
 }
 
-int __stdcall QuestManager_OnQuestAdded(Quest::CQuestManager* pMgr, DWORD dwQuestID,
-                                        CGObjPC* pPC)
+int Quest::CQuestManager::OnQuestAdded(DWORD dwQuestID, CGObjPC* pPC)
 {
     int nResult;
     {
@@ -300,7 +296,7 @@ int __stdcall QuestManager_OnQuestAdded(Quest::CQuestManager* pMgr, DWORD dwQues
     }
     if (nResult == 3)
         return nResult;
-    CQuestBase* pQuest = QuestManager_FindQuest(pMgr, dwQuestID);
+    CQuestBase* pQuest = FindQuest(dwQuestID);
     if (!pQuest)
         return 0;
     pQuest->OnAccepted(pPC);
@@ -310,22 +306,22 @@ int __stdcall QuestManager_OnQuestAdded(Quest::CQuestManager* pMgr, DWORD dwQues
     return g_pGlobalEventHandlers->FireChecked(2, 17, &arg);
 }
 
-const BYTE* QuestManager_FindQuestByCodeName(const char* pszCodeName, Quest::CQuestManager* pMgr)
+const BYTE* Quest::CQuestManager::FindQuestByCodeName(const char* pszCodeName)
 {
     Quest::CQuestManager::CodeNameMap::iterator it =
-        pMgr->m_mapCodeName.find(std::string(pszCodeName));
-    if (it == pMgr->m_mapCodeName.end())
+        m_mapCodeName.find(std::string(pszCodeName));
+    if (it == m_mapCodeName.end())
         return NULL;
     return (const BYTE*)it->second;
 }
 
 // The same function (0x580900) under the name of GItemExpendableUse.h.
-const BYTE* QuestManager_FindQuestByName(const char* pszName, Quest::CQuestManager* pMgr)
+const BYTE* Quest::CQuestManager::FindQuestByName(const char* pszName)
 {
-    return QuestManager_FindQuestByCodeName(pszName, pMgr);
+    return FindQuestByCodeName(pszName);
 }
 
-CQuestBase* __stdcall QuestManager_FindEventObject(DWORD dwEventID)
+CQuestBase* __stdcall Quest::CQuestManager::FindEventObject(DWORD dwEventID)
 {
     for (std::vector<CQuestBase*>::iterator it = g_vecEventObject.begin();
          it != g_vecEventObject.end(); ++it)
@@ -338,15 +334,15 @@ CQuestBase* __stdcall QuestManager_FindEventObject(DWORD dwEventID)
     return NULL;
 }
 
-int QuestManager_OnEventAdded(DWORD dwEventID, CGObjPC* pPC)
+int Quest::CQuestManager::OnEventAdded(DWORD dwEventID, CGObjPC* pPC)
 {
-    CQuestBase* pEvent = QuestManager_FindEventObject(dwEventID);
+    CQuestBase* pEvent = Quest::CQuestManager::FindEventObject(dwEventID);
     if (!pEvent)
         return 0;
     return pEvent->OnAccepted(pPC);
 }
 
-int QuestManager_Update()
+int Quest::CQuestManager::Update()
 {
     return g_pQuestGameServer->UpdateTimers();
 }

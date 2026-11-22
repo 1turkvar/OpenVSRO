@@ -5,6 +5,7 @@
 #include "SR_GameServer/GObjExtern.h"
 #include "SR_GameServer/GameServerExtern.h"
 #include "SR_GameServer/GameWorldExtern.h"
+#include "SR_GameServer/GObjChar.h"
 
 CGMsgFilter* g_pGMsgFilter = NULL;
 CGMsgFilter g_GMsgFilter;
@@ -284,13 +285,13 @@ BOOL CGMsgFilter::Filter(CMsg* pMsg, CGObjChar* pChar)
 {
     WORD wOpcode = pMsg->GetOpcode();
     BOOL bPass = m_aEntry[0].Check(wOpcode, GObjChar_GetState(pChar));
-    if (bPass && GObjChar_GetRestrictState(pChar) != 21)
+    if (bPass && pChar->GetRestrictState() != 21)
     {
-        if (GObjChar_IsFrozenState(pChar) && !m_aEntry[1].Check(pMsg->GetOpcode(), 10))
+        if ((BYTE)pChar->IsFrozenState() && !m_aEntry[1].Check(pMsg->GetOpcode(), 10))
             bPass = FALSE;
-        else if (GObjChar_IsStatus14State(pChar) && !m_aEntry[1].Check(pMsg->GetOpcode(), 9))
+        else if ((BYTE)pChar->IsStatus14State() && !m_aEntry[1].Check(pMsg->GetOpcode(), 9))
             bPass = FALSE;
-        else if (GObjChar_IsStatus6State(pChar) && !m_aEntry[1].Check(pMsg->GetOpcode(), 19))
+        else if ((BYTE)pChar->IsStatus6State() && !m_aEntry[1].Check(pMsg->GetOpcode(), 19))
             bPass = FALSE;
     }
     if (bPass)

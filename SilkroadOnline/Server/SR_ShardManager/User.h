@@ -295,6 +295,13 @@ public:
     DWORD               m_dwMatchEntryID;   // +24C party matching entry (CPartyManager::OnCharLogout)
     BYTE                m_byCountry;        // +250 of the selected character's object
     std::string         m_strMatchName;     // +254 the name a user without party matches with
+
+public:
+    // Former free functions (R4b, CUser placeholders): the address of each body,
+    // "rewrite helper" where the original has no function of its own.
+    // ShardMgr8A894C_CheckByte141 (0x42ab90): the GM level check of the user's byte +141 on the GM
+    // level manager (g_pGMLevelManager, asserted).
+    BOOL HasGMLevelForIP();                                 // 0x42AB90
 };
 
 C_ASSERT(FIELD_OFFSET(CUser, m_PartyMember) == 0x08);

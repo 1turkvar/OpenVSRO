@@ -92,6 +92,13 @@ public:
     DWORD   m_dw08;         // +8
     int     m_nCapacity;    // +C
     BYTE*   m_pBuffer;      // +10
+
+public:
+    // Former free functions (R4b, CByteStream placeholders): the address of each body,
+    // "rewrite helper" where the original has no function of its own.
+    // sub_436EE0 (string in eax, stream in ecx; CGObjStruct::vf294): WORD length (lstrlenA), then the
+    // characters; returns the stream.
+    CByteStream* WriteStdString(const std::string& str);    // 0x436EE0
 };
 
 C_ASSERT(sizeof(CByteStream) == 0x14);

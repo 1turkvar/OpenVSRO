@@ -14,6 +14,7 @@
 #include "SR_ShardManager/GuildSiegeAuthority.h"
 #include "SR_ShardManager/ShardSchedule.h"
 #include "SR_ShardManager/ShardExtern.h"
+#include "SR_GameServer/Guild.h"
 
 enum
 {
@@ -108,7 +109,7 @@ void CSiegeFortressMgr::OnMsg_385F(CMsg* pMsg)
             *pMsg >> dwOldGuildID;
             *pMsg >> dwNewGuildID;
             if (by2 == 2 && dwOldGuildID != dwNewGuildID)
-                GuildManager_ResetSiegeAuthority(dwNewGuildID);
+                CGuildManager::ResetSiegeAuthority(dwNewGuildID);
             CMsg* pRelay = g_pBSNet->AllocMsg(FALSE);
             pRelay->SetOpcode(OP_SIEGE_FORTRESS);
             pRelay->WriteBytes(&byType, 1);

@@ -20,6 +20,7 @@
 #include "SR_ShardManager/Guild.h"
 #include "SR_ShardManager/CgiCallForMuiltiFarmMgr.h"
 #include "SR_ShardManager/OneByOneProcessor.h"
+#include "SR_GameServer/MainProcess.h"
 
 using namespace ServerFramework;
 
@@ -70,7 +71,7 @@ bool Util_StrContainsAtSign(const std::string& str)
     return false;
 }
 
-LONG MainProcess_ExceptionFilter(EXCEPTION_POINTERS* pInfo)
+LONG CMainProcess::ExceptionFilter(EXCEPTION_POINTERS* pInfo)
 {
     // BUG(SM-400): the dump is written only for a fault within 10 s of the last one that was
     // let through; the first fault (and every isolated one) leaves no dump.
@@ -98,7 +99,7 @@ void Msg_WriteString(CMsg* pMsg, const char* psz)
     pMsg->WriteBytes(psz, wLen);
 }
 
-void MainProcess_CollectGameServerIDs()
+void CMainProcess::CollectGameServerIDs()
 {
     g_mapGameServerIndex.clear();
     std::map<WORD, int> mapID;
@@ -114,7 +115,7 @@ void MainProcess_CollectGameServerIDs()
         g_mapGameServerIndex.insert(std::make_pair(it->first, nIndex));
 }
 
-WORD MainProcess_GetGameServerIDByIndex(BYTE byIndex)
+WORD CMainProcess::GetGameServerIDByIndex(BYTE byIndex)
 {
     BYTE n = 1;
     for (std::map<WORD, int>::iterator it = g_mapGameServerIndex.begin();
@@ -207,7 +208,7 @@ DWORD CMainProcess::Run(volatile LONG* pbStop, int nIndex)
                 OnTickScheduler(dwElapsed);
             }
         }
-        __except (MainProcess_ExceptionFilter(GetExceptionInformation()))
+        __except (ExceptionFilter(GetExceptionInformation()))
         {
             LogPrintf(0x2000000, "Exception occurred in Shard Update");
         }
@@ -461,7 +462,7 @@ void CMainProcess::OnRelayFailed(WORD wOpcode, DWORD dwContext)
                         pReply->WriteBytes(&dwOne, 4);
                         pReply->WriteBytes(&byError, 1);
                         pReply->WriteBytes((const BYTE*)(DWORD_PTR)dwContext + 16, 8);
-                        OneByOneProcessor_PostMsg(pReply);
+                        COneByOneProcessor::PostMsg(pReply);
                         return;
                     }
                 }
@@ -774,7 +775,7 @@ BOOL CMainProcess::InitGameWorld()
     g_pCgiCallForMuiltiFarmMgr->m_strBaseURL = m_ShardInfo.strBillingServerUrl.c_str();
     if (!g_pBSNet->StartProactorWorkers(SHARD_TASK_MULTIFARM_BILLING, 1, -1, 0, 0, NULL))
         return FALSE;
-    MainProcess_CollectGameServerIDs();
+    CollectGameServerIDs();
     // GetTickCount_wrap (0x657150): the tick of the climate updates starts now.
     g_dwClimateTick = GetTickCount();
 
@@ -871,7 +872,7 @@ BOOL CMainProcess::InitGameWorld()
         return FALSE;
     }
     __int64 nResult = 0;
-    int nRet = CDatabase::ExecDirectWithReturnValue(ShardDB_GetSession(GetSingleton_CShardDB()),
+    int nRet = CDatabase::ExecDirectWithReturnValue(GetSingleton_CShardDB()->GetSession(),
                                                     6, szSql, 3, &nResult);
     if ((nRet & ~1) != 0 && nRet != 100)
     {
@@ -892,7 +893,7 @@ BOOL CMainProcess::InitGameWorld()
 
 // CMainProcess_GetServerBodyIDIfGameServer (0x40dea0, CClientManager::OnPrepareUser): the ID of
 // the body at the other end of the session's cord when that body is running (state 5), else 0.
-WORD MainProcess_GetServerBodyIDIfGameServer(DWORD dwSessionID)
+WORD CMainProcess::GetServerBodyIDIfGameServer(DWORD dwSessionID)
 {
     SERVER_CORD* pCord = ServerCordMap_FindBySession(dwSessionID);
     if (!pCord)
@@ -906,7 +907,7 @@ WORD MainProcess_GetServerBodyIDIfGameServer(DWORD dwSessionID)
 // CMainProcess_GetServerBodyField13 (0x40ded0, sUserLoginInfo_BindServerBody): the session of
 // the cord that routes to the running (state 5) body wBodyID, 0 otherwise. The body lookup is
 // ServerBodyInfo_Find (0x689bd0).
-DWORD MainProcess_GetBodySession(WORD wBodyID)
+DWORD CMainProcess::GetBodySession(WORD wBodyID)
 {
     SERVER_BODY* pBody = ServerBodyInfo_Find(wBodyID);
     if (!pBody || pBody->nState != 5)

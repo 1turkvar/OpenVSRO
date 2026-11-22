@@ -71,7 +71,7 @@ inline RefMagicOptTables& GameRef_GetMagicOpt()
 inline WORD GetTypeID(CGItem* pItem)
 {
     WORD wTypeID;
-    return *GObj_GetTID((CGObj*)pItem, &wTypeID);
+    return *((CGObj*)pItem)->GetTID(&wTypeID);
 }
 
 // CompareStringA(0x400, NORM_IGNORECASE | SORT_STRINGSORT) == CSTR_EQUAL, the length of the
@@ -91,7 +91,7 @@ int RollAttrVariance(CGItem* pItem)
 {
     if (!pItem)
         return 0;
-    int nTier = GItem_GetMagParamCapacity(pItem);
+    int nTier = pItem->GetMagParamCapacity();
     std::string strCodeName(pItem->GetCodeName());
     const RefObjCommon* pRef = reinterpret_cast<const RefObjCommon*>(
         GameReferenceData_FindObjByCodeName(GetSingleton_CGameReferenceData(), strCodeName));
@@ -226,7 +226,7 @@ WORD CEnchant_EnchantAttrStone::CheckItems()
     if (wResult != 1)
         return wResult;
     CGItem* pTarget = GetTarget();
-    int nDegree = GItem_GetDegree(pTarget);
+    int nDegree = pTarget->GetDegree();
     if (nDegree != GetRefParam(GetRefItem(GetStone()), 0))
         return ENCHANT_ERR_ATTR_MISMATCH;
     std::string strKind(GetRefParamDesc(GetRefItem(GetStone()), 3));
@@ -319,10 +319,10 @@ WORD CEnchant_EnchantAttrStone::BlessItem(DWORD* /*pdwFlags*/)
     DWORD dwValue = 0;
     WORD wHigh;
     mfunc_desc* pDesc;
-    int nIndex = GItem_FindMagParam(pTarget, MAGPARAM_APE, &wHigh, &dwValue, &pDesc, &wID);
+    int nIndex = pTarget->FindMagParam(MAGPARAM_APE, &wHigh, &dwValue, &pDesc, &wID);
     if (nIndex == -1)
     {
-        BYTE byMagParamNum = GItem_GetMagParamNum(pTarget);
+        BYTE byMagParamNum = pTarget->GetMagParamNum();
         int nAttrCount = GetAttrCount(pTarget);
         int nPick = rand() % (byMagParamNum + nAttrCount);
         if (nPick < nAttrCount)
@@ -337,9 +337,9 @@ WORD CEnchant_EnchantAttrStone::BlessItem(DWORD* /*pdwFlags*/)
         return 1;
     }
     if (dwValue <= 1)
-        GItem_RemoveMagParam(nIndex, pTarget);
+        pTarget->RemoveMagParam(nIndex);
     else
-        GItem_SetMagParam(nIndex, pTarget, wID, dwValue - 1);
+        pTarget->SetMagParam(nIndex, wID, dwValue - 1);
     return 1;
 }
 
@@ -387,7 +387,7 @@ WORD CEnchant_EnchantMagicStone::BlessItem(DWORD* /*pdwFlags*/)
         LogPrintf(0x2000001, "Item's MagParamNum(%d) is out of range", byMagParamNum);
         BSAssertFail();
     }
-    if (byMagParamNum > GItem_GetMagParamCapacity(pTarget))
+    if (byMagParamNum > pTarget->GetMagParamCapacity())
         return 2;
     PC_MAKESTUFF_ENTRY* pStoneEntry = GetEntry(1);
     std::string strName(GetRefParamDesc(GetRefItem((CGItem*)pStoneEntry->dw4), 0));
@@ -403,7 +403,7 @@ WORD CEnchant_EnchantMagicStone::BlessItem(DWORD* /*pdwFlags*/)
         return 2;
     }
     int nDegree = GetRefParam(GetRefItem((CGItem*)pStoneEntry->dw4), 0);
-    if (GItem_GetDegree(pTarget) != nDegree)
+    if (pTarget->GetDegree() != nDegree)
         return ENCHANT_ERR_MAGIC_DEGREE;
     if (!GameRef_GetMagicOpt().IsApplicableByName(strName,
                                                   GItem_GetRecord(pTarget)->m_pRefObj))
@@ -417,7 +417,7 @@ WORD CEnchant_EnchantMagicStone::BlessItem(DWORD* /*pdwFlags*/)
     WORD wID = 0;
     DWORD dwValue = 0;
     WORD wHigh;
-    int nIndex = GItem_FindMagParam(pTarget, pLevel->pDesc->m_dwCode, &wHigh, &dwValue, NULL,
+    int nIndex = pTarget->FindMagParam(pLevel->pDesc->m_dwCode, &wHigh, &dwValue, NULL,
                                     &wID);
     if (nIndex == -1)
         wID = pLevel->ID;
@@ -429,7 +429,7 @@ WORD CEnchant_EnchantMagicStone::BlessItem(DWORD* /*pdwFlags*/)
         WORD wAthaID = 0;
         DWORD dwAtha = 0;
         WORD wAthaHigh;
-        if (GItem_FindMagParam(pTarget, MAGPARAM_ATHA, &wAthaHigh, &dwAtha, NULL, &wAthaID) ==
+        if (pTarget->FindMagParam(MAGPARAM_ATHA, &wAthaHigh, &dwAtha, NULL, &wAthaID) ==
                 -1 ||
             dwAtha <= dwValue)
         {
@@ -463,12 +463,12 @@ WORD CEnchant_EnchantMagicStone::BlessItem(DWORD* /*pdwFlags*/)
     BOOL bResult = 0;
     if (nIndex == -1)
     {
-        if (byMagParamNum < GItem_GetMagParamCapacity(pTarget))
-            bResult = GItem_AddMagParam(pTarget, wID, dwNew);
+        if (byMagParamNum < pTarget->GetMagParamCapacity())
+            bResult = pTarget->AddMagParam(wID, dwNew);
     }
     else
     {
-        bResult = GItem_SetMagParam(nIndex, pTarget, wID, dwNew);
+        bResult = pTarget->SetMagParam(nIndex, wID, dwNew);
     }
     if (bResult == 1)
     {
@@ -490,18 +490,18 @@ WORD CEnchant_EnchantMagicStone::BlessItem(DWORD* /*pdwFlags*/)
         DWORD dwApe = 0;
         WORD wApeHigh;
         mfunc_desc* pApeDesc;
-        int nApe = GItem_FindMagParam(pTarget, MAGPARAM_APE, &wApeHigh, &dwApe, &pApeDesc,
+        int nApe = pTarget->FindMagParam(MAGPARAM_APE, &wApeHigh, &dwApe, &pApeDesc,
                                       &wApeID);
         if (nApe != -1)
         {
             if (dwApe <= 1)
-                GItem_RemoveMagParam(nApe, pTarget);
+                pTarget->RemoveMagParam(nApe);
             else
-                GItem_SetMagParam(nApe, pTarget, wApeID, dwApe - 1);
+                pTarget->SetMagParam(nApe, wApeID, dwApe - 1);
             return (bResult != 1) + 1;
         }
         int nAttrCount = GetAttrCount(pTarget);
-        int nTotal = nAttrCount + GItem_GetMagParamNum(pTarget);
+        int nTotal = nAttrCount + pTarget->GetMagParamNum();
         int nPick = rand() % nTotal;
         // BUG(GS-771): the magic assimilation always takes parameter 0, not nPick - nAttrCount.
         // BUG(GS-772): the pick counts the parameters after the bless, the test the count
@@ -561,7 +561,7 @@ WORD CEnchant_EnchantAvatarItem::BlessItem(DWORD* /*pdwFlags*/)
         LogPrintf(0x2000001, "Item's MagParamNum(%d) is out of range", byMagParamNum);
         BSAssertFail();
     }
-    if (byMagParamNum > GItem_GetMagParamCapacity(pTarget))
+    if (byMagParamNum > pTarget->GetMagParamCapacity())
         return 2;
     std::string strName;
     strName.assign(m_strText, 0, std::string::npos);
@@ -576,7 +576,7 @@ WORD CEnchant_EnchantAvatarItem::BlessItem(DWORD* /*pdwFlags*/)
                   strName.c_str());
         return 2;
     }
-    int nDegree = GItem_GetDegree(pTarget);
+    int nDegree = pTarget->GetDegree();
     if (!GameRef_GetMagicOpt().IsApplicableByName(strName,
                                                   GItem_GetRecord(pTarget)->m_pRefObj))
     {
@@ -590,7 +590,7 @@ WORD CEnchant_EnchantAvatarItem::BlessItem(DWORD* /*pdwFlags*/)
     WORD wID = 0;
     DWORD dwValue = 0;
     WORD wHigh;
-    int nIndex = GItem_FindMagParamByCode(&wID, pTarget, pLevel->pDesc->m_dwCode, pLevel->ID,
+    int nIndex = pTarget->FindMagParamByCode(&wID, pLevel->pDesc->m_dwCode, pLevel->ID,
                                           &wHigh, &dwValue);
     if (nIndex == -1)
         wID = pLevel->ID;
@@ -602,7 +602,7 @@ WORD CEnchant_EnchantAvatarItem::BlessItem(DWORD* /*pdwFlags*/)
         WORD wAthaID = 0;
         DWORD dwAtha = 0;
         WORD wAthaHigh;
-        if (GItem_FindMagParam(pTarget, MAGPARAM_ATHA, &wAthaHigh, &dwAtha, NULL, &wAthaID) ==
+        if (pTarget->FindMagParam(MAGPARAM_ATHA, &wAthaHigh, &dwAtha, NULL, &wAthaID) ==
                 -1 ||
             dwAtha <= dwValue)
         {
@@ -635,9 +635,9 @@ WORD CEnchant_EnchantAvatarItem::BlessItem(DWORD* /*pdwFlags*/)
 
     BOOL bResult = 0;
     if (nIndex != -1)
-        bResult = GItem_SetMagParam(nIndex, pTarget, wID, dwNew);
-    else if (byMagParamNum < GItem_GetMagParamCapacity(pTarget))
-        bResult = GItem_AddMagParam(pTarget, wID, dwNew);
+        bResult = pTarget->SetMagParam(nIndex, wID, dwNew);
+    else if (byMagParamNum < pTarget->GetMagParamCapacity())
+        bResult = pTarget->AddMagParam(wID, dwNew);
     return (bResult != 1) + 1;
 }
 

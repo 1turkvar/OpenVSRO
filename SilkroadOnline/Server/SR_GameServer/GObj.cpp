@@ -38,6 +38,8 @@
 #include <vector>
 #include <strsafe.h>
 #include "BSLib/DB/Database.h"
+#include "SR_GameServer/Region.h"
+#include "SR_GameServer/Guild.h"
 
 // ---------------------------------------------------------------------------------------------
 // The lookups of the game world (CGame, g_pGame) and of the object factory
@@ -93,56 +95,46 @@ WORD* GameRegion_GetID(void* pRegion, WORD* pwRegionID)
 namespace
 {
 
-// sub_489470 (record in esi): the ID of the reference object; a missing one is asserted and
-// read anyway.
-DWORD InstanceObj_GetRefObjID(CInstanceObj* pRecord)
-{
-    if (!pRecord->m_pRefObj)
-        BSAssertFail();
-    return pRecord->m_pRefObj->ID;
-}
-
 }  // namespace
 
-CGObjChar* Game_FindObjectByID(DWORD dwID)
+// sub_489470 (record in esi): the ID of the reference object; a missing one is asserted and
+// read anyway.
+DWORD CInstanceObj::GetRefObjID()
+{
+    if (!m_pRefObj)
+        BSAssertFail();
+    return m_pRefObj->ID;
+}
+
+CGObjChar* CGame::FindObjectByID(DWORD dwID)
 {
     return (CGObjChar*)GetSingleton_CGame()->FindObject(dwID);
 }
 
-CGObjPC* Game_FindPCByJID(DWORD dwJID)
+CGObjPC* CGame::FindPCByJID(DWORD dwJID)
 {
     return MapFindValue(GetSingleton_CGame()->m_mapPCByJID, dwJID);
 }
 
-CGObjPC* Game_FindPCByCharID(DWORD dwCharID)
+CGObjPC* CGame::FindPCByCharID(DWORD dwCharID)
 {
     return MapFindValue(GetSingleton_CGame()->m_mapPCByCharID, dwCharID);
 }
 
-CGObjPC* Game_FindPCByName(const char* pszName)
-{
-    return GetSingleton_CGame()->FindPCByName(pszName);
-}
-
-void Game_RemoveObject(CGObj* pObj)
-{
-    GetSingleton_CGame()->RemoveObject(pObj);
-}
-
-CGObjChar* GObjFactory_CreateNPC(DWORD dwPlace, CDBRecord* pRecord, CMsg* pMsg, void* pInitData,
-                                 int nOne)
+CGObjChar* CGObjFactory::CreateNPC(DWORD dwPlace, CDBRecord* pRecord, CMsg* pMsg, void* pInitData,
+                                   int nOne)
 {
     CGObjFactory* pFactory = GetSingleton_CGObjFactory();
-    return (CGObjChar*)GObjFactory_CreateItem(pRecord, pFactory, dwPlace, (int)pMsg,
+    return (CGObjChar*)pFactory->CreateItem(pRecord, dwPlace, (int)pMsg,
                                               (int)pInitData, nOne);
 }
 
 // ---------------------------------------------------------------------------------------------
 // CGObj
 
-const WORD* GObj_GetTID(CGObj* pObj, WORD* pwTypeID)
+const WORD* CGObj::GetTID(WORD* pwTypeID)
 {
-    const BYTE* pRecord = *(const BYTE* const*)((const BYTE*)pObj + 0x34);
+    const BYTE* pRecord = (const BYTE*)m_pRecord;
     if (!pRecord)
     {
         BSAssertFail();
@@ -157,9 +149,9 @@ const WORD* GObj_GetTID(CGObj* pObj, WORD* pwTypeID)
     return pwTypeID;
 }
 
-void GObj_SendToRegion(CGObjChar* pObj, CMsg* pMsg)
+void CGObj::SendToRegion(CGObjChar* pObj, CMsg* pMsg)
 {
-    void* pLink = *(void**)((BYTE*)pObj + 0x12C);
+    void* pLink = pObj->m_pRegionLink;
     if (pLink)
     {
         GOBJ_POSITION pos;
@@ -281,7 +273,7 @@ void CGObj::Release()
     DetachCustomTeleportCapability();
     if (m_dwGameID)
     {
-        GObjFactory_ReleaseGameID(GetSingleton_CGObjFactory(), m_dwGameID);
+        GetSingleton_CGObjFactory()->ReleaseGameID(m_dwGameID);
         m_dwGameID = 0;
     }
     m_EventHandlers.Clear();
@@ -307,7 +299,7 @@ CGObj* CGObj::CloneItem(const DWORD* pdwPlace)
     GOBJ_POSITION pos;
     if (!pdwPlace)
         pdwPlace = (const DWORD*)GetWorldID(&pos);
-    CGObjChar* pObj = GObjFactory_CreateNPC(*pdwPlace, pClone, NULL, NULL, 1);
+    CGObjChar* pObj = CGObjFactory::CreateNPC(*pdwPlace, pClone, NULL, NULL, 1);
     if (pObj)
     {
         GObj_Cast(pObj)->SetID64(0);
@@ -496,7 +488,7 @@ BOOL CGObj::UpdatePlace(GOBJ_PLACE place, BYTE byReason)
     }
     bEnterRegion = TRUE;
     GetSingleton_CMap();
-    pRegion = Map_FindRegion((DWORD*)&m_WorldContext.m_wWorldID, place.wRegionID);
+    pRegion = CMap::FindRegion((DWORD*)&m_WorldContext.m_wWorldID, place.wRegionID);
     if (!pRegion)
         return FALSE;
     if (pRegion == m_pRegion)
@@ -640,13 +632,13 @@ float CGObj::GetAngleTo(const Vector3* pPos, WORD wRegionID)
     WORD wFromRegion;
     GetRegionID(&wFromRegion);
     Vector3 vOffset;
-    Region_GetOffsetXZ(&vOffset, &vFrom, pPos, &wFromRegion, &wRegionID);
+    CRegion::GetOffsetXZ(&vOffset, &vFrom, pPos, &wFromRegion, &wRegionID);
     return (float)atan2((double)vOffset.z, (double)vOffset.x);
 }
 
 void CGObj::WritePositionAndID(CMsg* pMsg)
 {
-    GObj_WritePosition(this, pMsg);
+    WritePosition(pMsg);
     DWORD dwGameID = m_dwGameID;
     pMsg->WriteBytes(&dwGameID, 4);
 }
@@ -655,7 +647,7 @@ void CGObj::WritePositionAndID(CMsg* pMsg)
 void CGObj::WriteStateToStream(CByteStream* pStream, int nMode)
 {
     pStream->Write<DWORD>(m_dwGameID);
-    GObj_WritePositionToStream(this, pStream);
+    WritePositionToStream(pStream);
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -869,7 +861,7 @@ WORD CGObj::GetFortressTaxRate(DWORD dwGuildID)
         if ((short)wRate > 0)
         {
             if (pFortress->GetOwnerGuild() &&
-                dwGuildID == Guild_GetID(pFortress->GetOwnerGuild()))
+                dwGuildID == ((CGuildCommon*)pFortress->GetOwnerGuild())->GetID())
             {
                 wRate = 0;
             }
@@ -885,21 +877,21 @@ WORD CGObj::GetFortressTaxRate(DWORD dwGuildID)
 // ---------------------------------------------------------------------------------------------
 // The fortress tax of an object (0x486330 / 0x486390)
 
-void GObj_AddFortressTax(CGObj* pObj, __int64 nAmount)
+void CGObj::AddFortressTax(__int64 nAmount)
 {
-    if (nAmount <= 0 || !pObj->m_dwFortressID)
+    if (nAmount <= 0 || !m_dwFortressID)
         return;
     CSiegeFortress* pFortress =
-        GetSingleton_CSiegeFortressMgr()->FindFortress(pObj->m_dwFortressID);
+        GetSingleton_CSiegeFortressMgr()->FindFortress(m_dwFortressID);
     if (!pFortress)
         return;
     pFortress->AddTaxIncome(nAmount);
     pFortress->Save(0);
 }
 
-__int64 GObj_GetFortressTax(CGObj* pObj, DWORD dwGuildID, __int64 nAmount)
+__int64 CGObj::GetFortressTax(DWORD dwGuildID, __int64 nAmount)
 {
-    short nRate = (short)pObj->GetFortressTaxRate(dwGuildID);
+    short nRate = (short)GetFortressTaxRate(dwGuildID);
     return (__int64)((double)nRate / 100.0 * (double)nAmount);
 }
 
@@ -955,7 +947,7 @@ BOOL GamePoint_GetTarget(Vector3* pPos, WORD* pwRegionID, const GAME_POINT* pPoi
     switch (pPoint->dw00)
     {
     case 0:
-        GObjChar_GetReturnPointB((CGObjChar*)pObj, pwRegionID, pPos, &wWorld);
+        ((CGObjChar*)pObj)->GetReturnPointB(pwRegionID, pPos, &wWorld);
         pwWorld[0] = wWorld;
         pwWorld[1] = 1;
         return TRUE;
@@ -1186,23 +1178,23 @@ void __stdcall GObjSpawnInfo_Write(GOBJ_SPAWN_INFO* pInfo, CMsg* pMsg)
 // ---------------------------------------------------------------------------------------------
 // Distance, position and direction
 
-BOOL GObj_IsInRange(CGObj* pObj, CGObj* pOther, float fRange)
+BOOL CGObj::IsInRange(CGObj* pOther, float fRange)
 {
     GOBJ_POSITION posObj;
     GOBJ_POSITION posOther;
-    const GOBJ_POSITION* pPosObj = pObj->GetWorldID(&posObj);
+    const GOBJ_POSITION* pPosObj = GetWorldID(&posObj);
     if (*(const DWORD*)pPosObj != *(const DWORD*)pOther->GetWorldID(&posOther))
         return FALSE;
     const GOBJ_PLACE& placeOther = GObj_Place(pOther);
-    const GOBJ_PLACE& placeObj = GObj_Place(pObj);
+    const GOBJ_PLACE& placeObj = GObj_Place(this);
     Vector3 vTo = { placeOther.x, placeOther.y, placeOther.z };
     Vector3 vFrom = { placeObj.x, placeObj.y, placeObj.z };
     WORD wOtherRegion;
     WORD wObjRegion;
     const WORD* pwOtherRegion = pOther->GetRegionID(&wOtherRegion);
-    const WORD* pwObjRegion = pObj->GetRegionID(&wObjRegion);
+    const WORD* pwObjRegion = GetRegionID(&wObjRegion);
     Vector3 vOffset;
-    Region_GetOffsetXZ(&vOffset, &vFrom, &vTo, pwObjRegion, pwOtherRegion);
+    CRegion::GetOffsetXZ(&vOffset, &vFrom, &vTo, pwObjRegion, pwOtherRegion);
     float fSquare = vOffset.y * vOffset.y + vOffset.x * vOffset.x +
                     vOffset.z * vOffset.z;
     if (fRange < (float)sqrt(fSquare))
@@ -1235,19 +1227,19 @@ float GameMath_Atan2(float fY, float fX)
     return (float)atan2((double)fY, (double)fX);
 }
 
-void GObj_WritePosition(CGObj* pObj, CMsg* pMsg)
+void CGObj::WritePosition(CMsg* pMsg)
 {
-    float fAngle = (float)atan2((double)pObj->m_vDir.z, (double)pObj->m_vDir.x);
-    GOBJ_POS_ANGLE pos(&GObj_Place(pObj).pos, fAngle);
-    pMsg->WriteBytes(&GObj_Place(pObj).wRegionID, 2);
+    float fAngle = (float)atan2((double)m_vDir.z, (double)m_vDir.x);
+    GOBJ_POS_ANGLE pos(&GObj_Place(this).pos, fAngle);
+    pMsg->WriteBytes(&GObj_Place(this).wRegionID, 2);
     pMsg->WriteBytes(&pos, 0x0E);
 }
 
-void GObj_WritePositionToStream(CGObj* pObj, CByteStream* pStream)
+void CGObj::WritePositionToStream(CByteStream* pStream)
 {
-    float fAngle = (float)atan2((double)pObj->m_vDir.z, (double)pObj->m_vDir.x);
-    GOBJ_POS_ANGLE pos(&GObj_Place(pObj).pos, fAngle);
-    pStream->Write<WORD>(GObj_Place(pObj).wRegionID).Write<GOBJ_POS_ANGLE>(pos);
+    float fAngle = (float)atan2((double)m_vDir.z, (double)m_vDir.x);
+    GOBJ_POS_ANGLE pos(&GObj_Place(this).pos, fAngle);
+    pStream->Write<WORD>(GObj_Place(this).wRegionID).Write<GOBJ_POS_ANGLE>(pos);
 }
 
 // ---------------------------------------------------------------------------------------------

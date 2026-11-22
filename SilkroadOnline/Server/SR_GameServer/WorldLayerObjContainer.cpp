@@ -36,6 +36,7 @@
 #include "SR_GameServer/GameWorldExtern.h"
 #include "SR_GameServer/GameEventArg.h"
 #include "NavMesh_new/RegionManagerBody.h"
+#include "SR_GameServer/WorldMap.h"
 
 // ---------------------------------------------------------------------------------------------
 // CWorldLayerObjContainer
@@ -89,23 +90,6 @@ inline WORD GetLayerID(CGObj* pObj)
 // The game worlds of the manager (the map +4, by ID; CGameWorldMgr::GetWorlds).
 typedef CGameWorldMgr::WorldMap GameWorldMap;
 
-// The regions of a game world (the world map +8 of the world, its map +0xC).
-inline RegionMap* GameWorld_GetRegionMap(CGameWorld* pWorld)
-{
-    return &pWorld->GetWorldMap()->m_mapRegion;
-}
-
-// The server body ID (WORD +8) and the online state (+0xC) of a region.
-inline WORD Region_GetBodyID(const CRegion* pRegion)
-{
-    return *(const WORD*)((const BYTE*)pRegion + 8);
-}
-
-inline void Region_SetOnline(CRegion* pRegion, BOOL bOnline)
-{
-    *(BOOL*)((BYTE*)pRegion + 0xC) = bOnline;
-}
-
 // The region data of a world (+0xC set: its server is up).
 inline BOOL RegionData_IsOnline(const BYTE* pRegion)
 {
@@ -124,7 +108,7 @@ void SendRegionTime(CRegion* pRegion, CGame* pGame)
 {
     CMsg* pMsg = GameMsg_Alloc(0x3027);
     Msg_WriteWordByteByte((const BYTE*)pGame + 0x20, pMsg);
-    Region_WriteTime(pRegion, 1, pMsg);
+    pRegion->WriteTime(1, pMsg);
     pMsg->m_wReadPos = pMsg->m_wWritePos;
     g_pBSNet->ReleaseMsg(pMsg);
 }
@@ -138,6 +122,23 @@ struct MapDataCleaner
 MapDataCleaner s_MapDataCleaner;
 
 }  // namespace
+
+// The regions of a game world (the world map +8 of the world, its map +0xC).
+RegionMap* CGameWorld::GetRegionMap()
+{
+    return &GetWorldMap()->m_mapRegion;
+}
+
+void CRegion::SetOnline(BOOL bOnline)
+{
+    *(BOOL*)((BYTE*)this + 0xC) = bOnline;
+}
+
+// The server body ID (WORD +8) and the online state (+0xC) of a region.
+WORD CRegion::GetBodyID() const
+{
+    return m_wRegionID;
+}
 
 // ---------------------------------------------------------------------------------------------
 // The data 0xCD7DF0
@@ -194,13 +195,13 @@ void CMap::Clear()
     for (WorldMapMap::iterator it = m_mapWorld.begin(); it != m_mapWorld.end(); ++it)
     {
         CWorldMap* pMap = it->second;
-        WORD wWorldID = WorldMap_GetWorldID(pMap);
+        WORD wWorldID = pMap->GetWorldID();
         CGameWorld* pWorld = GetSingleton_CGameWorldMgr()->FindWorld(wWorldID);
         if (pWorld)
             pWorld->SetWorldMap(NULL);
         else
             BSAssertFail();
-        WorldMap_Release(pMap);
+        pMap->Release();
     }
     MapData_Clear();
     g_pRegionManager->Clear();
@@ -210,7 +211,7 @@ BOOL CMap::Initialize(const char* pszPath)
 {
     if (lstrlenA(pszPath) <= 0)
         BSAssertFail();
-    g_pRegionManager->SetZoneCallback(Map_OnEventZoneObject);
+    g_pRegionManager->SetZoneCallback(&CMap::OnEventZoneObject);
     if (!g_pRegionManager->Load(0, pszPath, 1, 0) || !CreateWorldMaps())
         return 0;
     g_pRegionManager->VisitMeshes();
@@ -219,7 +220,7 @@ BOOL CMap::Initialize(const char* pszPath)
     CWorldMap* pWorld1 = FindWorldMap(1);
     if (!pWorld1)
         BSAssertFail();
-    m_itRegion = WorldMap_GetRegions(pWorld1)->begin();
+    m_itRegion = pWorld1->GetRegions()->begin();
     LogPrintf(0, "Creating Map is completed!!");
     g_pRegionManager->ActivateMeshes(0);
 
@@ -281,7 +282,7 @@ BOOL CMap::CreateWorldMaps()
             CWorldMap* pMap = WorldMap_New();
             pWorld->SetWorldMap(pMap);
             m_mapWorld.insert(WorldMapMap::value_type(wWorldID, pMap));    // sub_531570
-            if (!WorldMap_Create(pMap, wWorldID, (WORD)pRefWorld->WorldMaxCount))
+            if (!pMap->Create(wWorldID, (WORD)pRefWorld->WorldMaxCount))
             {
                 LogPrintf(0x2000000, "Create Game World Map Failed!!! GAMEWORLDID[%d]",
                           wWorldID);
@@ -299,7 +300,7 @@ BOOL CMap::InitializeStructures()
 {
     for (WorldMapMap::iterator it = m_mapWorld.begin(); it != m_mapWorld.end(); ++it)
     {
-        if (!WorldMap_InitializeStructures(it->second))
+        if (!it->second->InitializeStructures())
             return 0;
     }
     return 1;
@@ -326,7 +327,7 @@ void CMap::OnShardMsg(CMsg* pMsg)
         }
         if (wReadPos >= 6 && wReadPos <= pMsg->m_nCapacity)
             pMsg->m_wReadPos = wReadPos;
-        WorldMap_OnShardMsg(pMap, pMsg);
+        pMap->OnShardMsg(pMsg);
     }
 }
 
@@ -335,7 +336,7 @@ void CMap::OnTimeChanged(BOOL bForced)
     CGameWorld* pWorld = GetSingleton_CGameWorldMgr()->FindWorld(1);
     if (!pWorld->GetWorldMap())
         BSAssertFail();
-    RegionMap* pRegions = GameWorld_GetRegionMap(pWorld);
+    RegionMap* pRegions = pWorld->GetRegionMap();
     if (pRegions->empty())
     {
         LogPrintf(0x2000000, "NO Loaded Region!!!!");
@@ -348,7 +349,7 @@ void CMap::OnTimeChanged(BOOL bForced)
             BSAssertFail();
         Msg_WriteWordByteByte((const BYTE*)g_pGame + 0x20, pMsg);
         for (RegionMap::iterator it = pRegions->begin(); it != pRegions->end(); ++it)
-            Region_WriteTime(it->second, 1, pMsg);
+            it->second->WriteTime(1, pMsg);
         pMsg->m_wReadPos = pMsg->m_wWritePos;
         g_pBSNet->ReleaseMsg(pMsg);
         // BUG(GS-910): the reference count is read after the message went back to the pool.
@@ -363,7 +364,7 @@ void CMap::OnTimeChanged(BOOL bForced)
     if (m_itRegion != pRegions->end())
     {
         CRegion* pRegion = m_itRegion->second;
-        if (GameRegion_Slot11(pRegion) && Region_IsState4ZeroOrOne(pRegion))
+        if (GameRegion_Slot11(pRegion) && pRegion->IsState4ZeroOrOne())
             SendRegionTime(pRegion, GetSingleton_CGame());
     }
     ++m_itRegion;
@@ -372,25 +373,25 @@ void CMap::OnTimeChanged(BOOL bForced)
 // ---------------------------------------------------------------------------------------------
 // The free functions
 
-int __cdecl Map_OnEventZoneObject(void* pZone, DWORD dwArg, void* pObj)
+int __cdecl CMap::OnEventZoneObject(void* pZone, DWORD dwArg, void* pObj)
 {
     if (!pZone || !pObj)
         return 0;
     if (!g_pGame)
         BSAssertFail();
-    return Game_ApplyRef0D0((CGObjChar*)pObj, *(DWORD*)((BYTE*)pZone + 4), dwArg);
+    return CGame::ApplyRef0D0((CGObjChar*)pObj, *(DWORD*)((BYTE*)pZone + 4), dwArg);
 }
 
-BOOL Region_IsState4ZeroOrOne(const CRegion* pRegion)
+BOOL CRegion::IsState4ZeroOrOne() const
 {
-    DWORD dwState = *(const DWORD*)((const BYTE*)pRegion + 4);
+    DWORD dwState = (DWORD)m_nType;
     if (dwState == 0xFFFFFFFF)
         BSAssertFail();
-    dwState = *(const DWORD*)((const BYTE*)pRegion + 4);
+    dwState = (DWORD)m_nType;
     return dwState == 0 || dwState == 1;
 }
 
-int Map_SetGameServerOnline(WORD wBodyID, BOOL bOnline)
+int CMap::SetGameServerOnline(WORD wBodyID, BOOL bOnline)
 {
     if (!GetSingleton_CGameWorldMgr()->FindWorld(1))
         BSAssertFail();
@@ -400,21 +401,21 @@ int Map_SetGameServerOnline(WORD wBodyID, BOOL bOnline)
     pWorld = GetSingleton_CGameWorldMgr()->FindWorld(1);
     if (!pWorld->GetWorldMap())
         BSAssertFail();
-    RegionMap* pRegions = GameWorld_GetRegionMap(pWorld);
+    RegionMap* pRegions = pWorld->GetRegionMap();
     int nCount = 0;
     for (RegionMap::iterator it = pRegions->begin(); it != pRegions->end(); ++it)
     {
         CRegion* pRegion = it->second;
-        if (Region_GetBodyID(pRegion) == wBodyID)
+        if (pRegion->GetBodyID() == wBodyID)
         {
-            Region_SetOnline(pRegion, bOnline);
+            pRegion->SetOnline(bOnline);
             ++nCount;
         }
     }
     return nCount;
 }
 
-void* Map_FindRegion(DWORD* pdwWorldLayer, WORD wRegionID)
+void* CMap::FindRegion(DWORD* pdwWorldLayer, WORD wRegionID)
 {
     CGameWorld* pWorld = GetSingleton_CGameWorldMgr()->FindWorld(*(WORD*)pdwWorldLayer);
     if (!pWorld)
@@ -425,7 +426,7 @@ void* Map_FindRegion(DWORD* pdwWorldLayer, WORD wRegionID)
     return (void*)GameWorld_FindRegion(pRegions, wRegionID);
 }
 
-void Map_FitPlace(GOBJ_PLACE* pPlace2, DWORD* pdwWorldRegion, int nOne, GOBJ_PLACE place)
+void CMap::FitPlace(GOBJ_PLACE* pPlace2, DWORD* pdwWorldRegion, int nOne, GOBJ_PLACE place)
 {
     CGameWorld* pWorld = GetSingleton_CGameWorldMgr()->FindWorld(*(WORD*)pdwWorldRegion);
     if (!pWorld)
@@ -453,7 +454,7 @@ void Map_FitPlace(GOBJ_PLACE* pPlace2, DWORD* pdwWorldRegion, int nOne, GOBJ_PLA
     }
     // Eight directions at the distance between the two places, from the second place.
     Vector3 vOffset;
-    Region_GetOffsetXZ(&vOffset, &place.pos, &pPlace2->pos, &place.wRegionID, &pPlace2->wRegionID);
+    CRegion::GetOffsetXZ(&vOffset, &place.pos, &pPlace2->pos, &place.wRegionID, &pPlace2->wRegionID);
     float fDist = Vec3_Length(&vOffset);
     for (int i = 0; i < 8; ++i)
     {
@@ -461,7 +462,7 @@ void Map_FitPlace(GOBJ_PLACE* pPlace2, DWORD* pdwWorldRegion, int nOne, GOBJ_PLA
         GOBJ_PLACE test = *pPlace2;
         test.x = (float)(cos((double)fAngle) * fDist + test.x);
         test.z = (float)(sin((double)fAngle) * fDist + test.z);
-        Region_Normalize(&test.pos, &test.wRegionID);
+        CRegion::Normalize(&test.pos, &test.wRegionID);
         if (RegionData_IsOnline(GameWorld_FindRegion(pRegions, test.wRegionID)))
         {
             *pPlace2 = test;
@@ -472,8 +473,8 @@ void Map_FitPlace(GOBJ_PLACE* pPlace2, DWORD* pdwWorldRegion, int nOne, GOBJ_PLA
     BSAssertFail();
 }
 
-void Map_CollectCells(std::vector<void*>* pVec, const GOBJ_PLACE* pPlace,
-                      const DWORD* pdwWorldLayer, float fRadius)
+void CMap::CollectCells(std::vector<void*>* pVec, const GOBJ_PLACE* pPlace,
+                        const DWORD* pdwWorldLayer, float fRadius)
 {
     pVec->clear();
     if (fRadius >= 1.0f)
@@ -486,12 +487,13 @@ void Map_CollectCells(std::vector<void*>* pVec, const GOBJ_PLACE* pPlace,
         fRadius = 1.0f;
     }
     GetSingleton_CMap();
-    void* pRegion = Map_FindRegion((DWORD*)pdwWorldLayer, pPlace->wRegionID);
+    void* pRegion = CMap::FindRegion((DWORD*)pdwWorldLayer, pPlace->wRegionID);
     if (pRegion && *(DWORD*)((BYTE*)pRegion + 0xC) && GameRegion_Slot11(pRegion))
-        Region_CollectCells(pRegion, (DWORD*)pdwWorldLayer, pPlace, fRadius, pVec);
+        ((CRegion*)pRegion)->CollectBlocks((DWORD*)pdwWorldLayer, pPlace, fRadius,
+                                           reinterpret_cast<MsgBlockVector*>(pVec));
 }
 
-void Map_RandomOffset(Vector3* pPos, float fRadius, WORD* pwRegionID, float fMin)
+void CMap::RandomOffset(Vector3* pPos, float fRadius, WORD* pwRegionID, float fMin)
 {
     if (!(fRadius > 0.000001f))
         return;
@@ -515,7 +517,7 @@ void Map_RandomOffset(Vector3* pPos, float fRadius, WORD* pwRegionID, float fMin
     fAngle = (float)(fAngle * 6.283185482025146 + 0.0);
     pPos->x = (float)(cos((double)fAngle) * fDist + pPos->x);
     pPos->z = (float)(sin((double)fAngle) * fDist + pPos->z);
-    Region_Normalize(pPos, pwRegionID);
+    CRegion::Normalize(pPos, pwRegionID);
 }
 
 int GameReferenceData_GetServerRegions(std::vector<DWORD>* pVec, void* pRefData,
@@ -537,7 +539,7 @@ int GameReferenceData_GetServerRegions(std::vector<DWORD>* pVec, void* pRefData,
     return (int)pVec->size();
 }
 
-int Map_GetServerRegionsOfWorld(WORD wWorldID, std::vector<DWORD>* pVec)
+int CMap::GetServerRegionsOfWorld(WORD wWorldID, std::vector<DWORD>* pVec)
 {
     if (!g_wGameServerIndex)
         BSAssertFail();

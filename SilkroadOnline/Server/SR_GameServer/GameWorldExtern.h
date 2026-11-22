@@ -109,7 +109,7 @@ inline void GObj_SetLifeState(CGObj* pObj, BYTE byValue, BYTE byFF, float f)
 // The item data of an object (+0x34, then +0x18) and its float +0x84.
 inline const BYTE* GObj_Field34_18(CGObj* pObj)
 {
-    return *(const BYTE**)(*(BYTE**)((BYTE*)pObj + 0x34) + 0x18);
+    return *(const BYTE**)((BYTE*)pObj->m_pRecord + 0x18);
 }
 
 // slot 6 (+0x18, no argument): 1 for a character (sub_418110, FillCharLog / FillItemLog);
@@ -154,12 +154,6 @@ GAME_SINGLETON_GETTER(CGameWorldInstanceMgr, GetSingleton_CGameWorldInstanceMgr,
 
 // sub_411CC0 (manager in eax): clears the instances (the shard manager is gone).
 void GameWorldInstanceMgr_Clear(CGameWorldInstanceMgr* pMgr);
-
-// sub_5F7360 (player in eax): the player leaves the game worlds.
-// CGameWorldMgr::OnPCLeave: GameWorldMgr.h.
-// sub_489FC0 (factory, object): the object goes back to the factory; returns its ID, 0 when
-// it was not an object of the factory.
-DWORD GObjFactory_Release(CGObjFactory* pFactory, CGObj* pObj);
 
 // sub_5BF150 (party manager, the party ID, player): the player joins the party of the entry.
 class CPartyManager;
@@ -210,9 +204,6 @@ void* ShardDB_GetQueryConn(CShardDB* pDB);                              // +8 of
 
 // ---------------------------------------------------------------------------------------------
 // The handlers of the shard manager's packets (GameMsg4.cpp)
-
-// sub_485E20 (GObj.cpp, __cdecl): the player with the name, NULL when there is none.
-CGObjPC* Game_FindPCByName(const char* pszName);
 
 // sub_4E4580 (player in eax; 0, the second DWORD, the first DWORD of the 0x7C85 packet).
 void GObjPC_4E4580(CGObjPC* pPC, int nZero, DWORD dwSecond, DWORD dwFirst);

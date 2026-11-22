@@ -35,13 +35,13 @@ void SiegeFortressObject::Release()
 }
 
 // sub_4CCD30
-SiegeFortressObject* SiegeFortressObject_Alloc()
+SiegeFortressObject* SiegeFortressObject::Alloc()
 {
     return PoolObject_Alloc<SiegeFortressObject>();
 }
 
 // sub_4CCD40
-void SiegeFortressObject_Free(SiegeFortressObject*& pObject)
+void SiegeFortressObject::Free(SiegeFortressObject*& pObject)
 {
     PoolObject_FreePtr(pObject);
 }
@@ -71,7 +71,7 @@ void GObjSiege_WriteNPCPart(CGObjNPC* pNPC, CByteStream* pStream)
 
 BS_IMPLEMENT_RUNTIME_CLASS(CGObjSiegeObject, NULL, NULL, &CGObjNPC::classCGObjNPC)
 
-// sub_4CCDA0 (GObjFactory_NewObject, TypeID 1-2-4)
+// sub_4CCDA0 (CGObjFactory::NewObject, TypeID 1-2-4)
 CGObj* GObjPool_New1_2_4()
 {
     return GObjPool_New(CGObjSiegeObject::s_Pool);

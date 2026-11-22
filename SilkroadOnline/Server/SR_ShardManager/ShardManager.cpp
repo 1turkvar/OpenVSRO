@@ -33,7 +33,7 @@ HANDLE g_hShardWatchdogThread;
 // ---------------------------------------------------------------------------------------------
 // Watchdog
 
-DWORD WINAPI ShardManager_WatchdogThread(LPVOID)
+DWORD WINAPI CShardManager::WatchdogThread(LPVOID)
 {
     DWORD dwLastAssert = 0;
     while (g_bShardWatchdogRun)
@@ -57,15 +57,15 @@ DWORD WINAPI ShardManager_WatchdogThread(LPVOID)
     return 0;
 }
 
-BOOL ShardManager_StartWatchdogThread()
+BOOL CShardManager::StartWatchdogThread()
 {
     DWORD dwThreadID = 0;
-    g_hShardWatchdogThread = CreateThread(NULL, 0, ShardManager_WatchdogThread, NULL, 0,
+    g_hShardWatchdogThread = CreateThread(NULL, 0, CShardManager::WatchdogThread, NULL, 0,
                                           &dwThreadID);
     return SetThreadPriority(g_hShardWatchdogThread, THREAD_PRIORITY_BELOW_NORMAL);
 }
 
-int __cdecl ShardManager_LogOnExit()
+int __cdecl CShardManager::LogOnExit()
 {
     FatalLog_AppendLine("OnExit() Called");
     return 0;
@@ -81,7 +81,7 @@ void CShardManager::SetDefaultEngineConfig()
 }
 
 // 0x40b600 (the SIGABRT handler of RegisterMainProcessTask): one line in the fatal log.
-static void __cdecl ShardManager_OnAbort(int)
+void __cdecl CShardManager::OnAbort(int)
 {
     FatalLog_AppendLine("OnAbort() Called");
 }
@@ -95,8 +95,8 @@ static bool RegisterTask(DWORD dwTaskID, CRuntimeClass* pClass)
 
 bool CShardManager::RegisterMainProcessTask()
 {
-    _onexit(ShardManager_LogOnExit);
-    signal(SIGABRT, ShardManager_OnAbort);
+    _onexit(CShardManager::LogOnExit);
+    signal(SIGABRT, CShardManager::OnAbort);
     BSInstallSETranslator();
     if (!g_pBSNet)
         BSAssertFail();
@@ -140,14 +140,14 @@ bool CShardManager::OnLocalDataInitialized()
     CShardDB* pDB = GetSingleton_CShardDB();
     // Every failure ends the initialisation with false (0x40b8b8 / 0x40b928); the result of
     // InitGameWorld is not checked.
-    if (!ShardDB_Connect(pDB, (const char*)pShard + 0x24, (const char*)pShard + 0x124))
+    if (!pDB->Connect((const char*)pShard + 0x24, (const char*)pShard + 0x124))
     {
         LogPrintf(0x2000000, "DB Connection Failed!");
         return false;
     }
-    if (!ShardDB_RegisterRefTables(GetSingleton_CShardDB()))
+    if (!GetSingleton_CShardDB()->RegisterRefTables())
         return false;
-    if (!ShardDB_RegisterInstanceTables(GetSingleton_CShardDB()))
+    if (!GetSingleton_CShardDB()->RegisterInstanceTables())
         return false;
     if (!g_pGameWorldMgr)
         BSAssertFail();
@@ -170,7 +170,7 @@ bool CShardManager::OnLocalDataInitialized()
     GetSingleton_CCrestUploader();
     CMainProcess_IsCrestFtpEnabled();
     GetSingleton_COverlappedJobMgr();
-    ShardManager_StartWatchdogThread();
+    StartWatchdogThread();
     SetServerState(4);
     return true;
 }
@@ -185,7 +185,7 @@ bool CShardManager::OnShutdown()
     if (!g_pTrainingCampManager)
         BSAssertFail();
     g_pTrainingCampManager->Clear();
-    ShardDB_Disconnect(GetSingleton_CShardDB());
+    GetSingleton_CShardDB()->Disconnect();
     g_bShardWatchdogRun = 0;
     if (g_hShardWatchdogThread)
     {

@@ -32,6 +32,7 @@
 #include "SR_GameServer/GameWorldExtern.h"
 #include "SR_GameServer/GObj.h"              // GameReferenceData_FindFortressID
 #include "SR_GameServer/GObjPC.h"
+#include "SR_GameServer/Region.h"
 
 // The lookups of the game server's reference data (CGameReferenceData, GS121) that the game
 // uses: the maps are reached by their offsets until the class is ported.
@@ -52,7 +53,7 @@ static void ObjRelation_GetOffset(Vector3* pOut, CGObjChar* pFrom, CGObjChar* pT
     WORD awRegion[2];
     const WORD* pToRegion = GObjChar_GetRegionID(pTo, &awRegion[0]);
     const WORD* pFromRegion = GObjChar_GetRegionID(pFrom, &awRegion[1]);
-    Region_GetOffsetXZ(pOut, &vFrom, &vTo, pFromRegion, pToRegion);
+    CRegion::GetOffsetXZ(pOut, &vFrom, &vTo, pFromRegion, pToRegion);
 }
 
 namespace
@@ -95,7 +96,7 @@ typedef std::map<DWORD, const BYTE*> RefByIDMap;
 
 // sub_430990 (packet in esi): eax is the result of ReleaseMsg, of the last LogPrintf, or that
 // result with the write position in ax when the packet is only marked read.
-int MainProcess_SendToShardManager(CMsg* pMsg)
+int CMainProcess::SendToShardManager(CMsg* pMsg)
 {
     int nResult;
     if (pMsg)
@@ -272,7 +273,7 @@ const BYTE* GameReferenceData_FindNearestStruct(const WORD* pRegion)
             continue;
         WORD wEntryRegion = *pEntryRegion;
         float afOffset[2];
-        Region_GetIndexOffset(pRegion, &wEntryRegion, afOffset);
+        CRegion::GetIndexOffset(pRegion, &wEntryRegion, afOffset);
         float fSquare = (float)((double)afOffset[0] * afOffset[0] +
                                 (double)afOffset[1] * afOffset[1]);
         float fDistance = (float)sqrt(fSquare);
@@ -286,15 +287,15 @@ const BYTE* GameReferenceData_FindNearestStruct(const WORD* pRegion)
 }
 
 // sub_4316F0
-BOOL PCData_ApplyItemEntry(PCData* pData, CGItem* pItem)
+BOOL PCData::ApplyItemEntry(CGItem* pItem)
 {
     __int64 nKey = GItem_GetID64(pItem);
-    PCData::ItemEntryMap::iterator it = pData->m_mapItemEntry.find(nKey);
-    if (it == pData->m_mapItemEntry.end())
+    PCData::ItemEntryMap::iterator it = m_mapItemEntry.find(nKey);
+    if (it == m_mapItemEntry.end())
         return TRUE;
     if (!PCDataItemEntry_Apply(pItem, &it->second))
         return FALSE;
-    pData->m_mapItemEntry.erase(it);
+    m_mapItemEntry.erase(it);
     return TRUE;
 }
 
@@ -311,7 +312,7 @@ void Vec3_Normalize(Vector3* pVec)
     pVec->z = fScale * pVec->z;
 }
 
-int Region_GetNeighborIndex(int nDX, int nDZ)
+int CRegion::GetNeighborIndex(int nDX, int nDZ)
 {
     if (abs(nDX) > 1 || abs(nDZ) > 1)
         BSAssertFail();
@@ -334,8 +335,8 @@ int Region_GetNeighborIndex(int nDX, int nDZ)
     return 8;
 }
 
-void Region_GetOffsetXZ(Vector3* pOut, const Vector3* pFrom, const Vector3* pTo,
-                        const WORD* pFromRegion, const WORD* pToRegion)
+void CRegion::GetOffsetXZ(Vector3* pOut, const Vector3* pFrom, const Vector3* pTo,
+                          const WORD* pFromRegion, const WORD* pToRegion)
 {
     WORD wFrom = *pFromRegion;
     WORD wTo = *pToRegion;
@@ -360,8 +361,8 @@ void Region_GetOffsetXZ(Vector3* pOut, const Vector3* pFrom, const Vector3* pTo,
     pOut->z = (float)(REGION_SIZE * nDZ + pTo->z - pFrom->z);
 }
 
-void Region_GetOffset(Vector3* pOut, const Vector3* pTo, const Vector3* pFrom,
-                      const WORD* pFromRegion, const WORD* pToRegion)
+void CRegion::GetOffset(Vector3* pOut, const Vector3* pTo, const Vector3* pFrom,
+                        const WORD* pFromRegion, const WORD* pToRegion)
 {
     WORD wFrom = *pFromRegion;
     WORD wTo = *pToRegion;
@@ -386,8 +387,8 @@ void Region_GetOffset(Vector3* pOut, const Vector3* pTo, const Vector3* pFrom,
     pOut->z = (float)(REGION_SIZE * nDZ + pTo->z - pFrom->z);
 }
 
-void Region_GetOffsetChecked(Vector3* pOut, const Vector3* pTo, const Vector3* pFrom,
-                             const WORD* pFromRegion, const WORD* pToRegion)
+void CRegion::GetOffsetChecked(Vector3* pOut, const Vector3* pTo, const Vector3* pFrom,
+                               const WORD* pFromRegion, const WORD* pToRegion)
 {
     WORD wFrom = *pFromRegion;
     WORD wTo = *pToRegion;
@@ -410,7 +411,7 @@ void Region_GetOffsetChecked(Vector3* pOut, const Vector3* pTo, const Vector3* p
     pOut->z = (float)(REGION_SIZE * nDZ + pTo->z - pFrom->z);
 }
 
-void Region_GetIndexOffset(const WORD* pFromRegion, const WORD* pToRegion, float* pOut)
+void CRegion::GetIndexOffset(const WORD* pFromRegion, const WORD* pToRegion, float* pOut)
 {
     WORD wFrom = *pFromRegion;
     WORD wTo = *pToRegion;
@@ -424,7 +425,7 @@ void Region_GetIndexOffset(const WORD* pFromRegion, const WORD* pToRegion, float
     pOut[0] = REGION_FAR_DISTANCE;
 }
 
-BOOL Region_IsNear(const WORD* pRegion1, const WORD* pRegion2)
+BOOL CRegion::IsNear(const WORD* pRegion1, const WORD* pRegion2)
 {
     WORD w1 = *pRegion1;
     WORD w2 = *pRegion2;
@@ -439,7 +440,7 @@ BOOL Region_IsNear(const WORD* pRegion1, const WORD* pRegion2)
     return TRUE;
 }
 
-void Region_Normalize(Vector3* pPos, WORD* pRegion)
+void CRegion::Normalize(Vector3* pPos, WORD* pRegion)
 {
     if (*pRegion & 0x8000)
         return;

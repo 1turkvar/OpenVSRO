@@ -83,32 +83,32 @@ static void RefGachaItemSet_CheckEntry(CGachaFreeParamEntry& entry, const RefObj
     }
 }
 
-int RefRow_Read(CRefRow& row, RefGachaItemSetRow& r)
+int CRefRow::Read(RefGachaItemSetRow& r)
 {
-    row >> r.Service;
+    *this >> r.Service;
     if (!r.Service)
         return 0;
-    row >> r.dw04 >> r.RefItemID >> r.w0C >> r.Count >> r.dw10 >> r.b14;
+    *this >> r.dw04 >> r.RefItemID >> r.w0C >> r.Count >> r.dw10 >> r.b14;
     for (int i = 0; i < 4; ++i)
-        row >> r.Param[i].Param >> r.Param[i].Desc;
+        *this >> r.Param[i].Param >> r.Param[i].Desc;
 
     RefObjCommonRow* pObj = CReferenceData::GetInstance()->FindRefObj(r.RefItemID);
     // BUG(SM-072): the original goes on with the NULL object and crashes at its MaxStack.
     if (!pObj)
-        BSAssertFail();
+        ::BSAssertFail();
     if (!r.Count)
-        BSAssertFail();
+        ::BSAssertFail();
     const RefObjItem* pItem = static_cast<const RefObjItem*>(pObj);
     if (r.Count > (DWORD)pItem->MaxStack)
-        BSAssertFail();
+        ::BSAssertFail();
     WORD wTypeID = pObj->TypeID;
     if ((wTypeID & 2) == 0 && (wTypeID & 0x1C) == 0xC && (wTypeID & 0x60) == 0x20 &&
         r.Count != 1)
     {
-        BSAssertFail();
+        ::BSAssertFail();
     }
     if (r.pFreeParam)
-        BSAssertFail();
+        ::BSAssertFail();
     r.pFreeParam = new CGachaFreeParam;
     for (int i = 0; i < 4; ++i)
     {
@@ -126,7 +126,7 @@ int RefData_LoadGachaItemSet(CReferenceData* pData, CDBRecord* pRecord)
 {
     CRefRow row(static_cast<CDBRecStream*>(pRecord));
     RefGachaItemSetRow* pRow = new RefGachaItemSetRow;
-    if (RefRow_Read(row, *pRow))
+    if (row.Read(*pRow))
         pData->m_vecGachaItemSet.push_back(pRow);
     else
         delete pRow;

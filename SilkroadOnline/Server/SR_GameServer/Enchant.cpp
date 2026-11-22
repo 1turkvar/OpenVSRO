@@ -49,7 +49,7 @@ const DWORD ENCHANT_MAX_PARAM_VALUE = 1700;
 inline WORD GetTypeID(CGItem* pItem)
 {
     WORD wTypeID;
-    return *GObj_GetTID((CGObj*)pItem, &wTypeID);
+    return *((CGObj*)pItem)->GetTID(&wTypeID);
 }
 
 // sub_501EA0 (item in ecx; CEnchant slot 10, CEnchant_EnchantAttrStone slot 9): a new
@@ -60,7 +60,7 @@ int RollAttrVariance(CGItem* pItem)
 {
     if (!pItem)
         return 0;
-    int nTier = GItem_GetMagParamCapacity(pItem);
+    int nTier = pItem->GetMagParamCapacity();
     std::string strCodeName(pItem->GetCodeName());
     const RefObjCommon* pRef = reinterpret_cast<const RefObjCommon*>(
         GameReferenceData_FindObjByCodeName(GetSingleton_CGameReferenceData(), strCodeName));
@@ -120,7 +120,7 @@ WORD CEnchant::InsertItem(DWORD dwSlot, CGItem* pItem)
 {
     if (!pItem)
         return 2;
-    if (GItem_GetRentType(pItem) && GItem_GetRentState(pItem) != 1)
+    if (pItem->GetRentType() && pItem->GetRentState() != 1)
         return ENCHANT_ERR_WRONG_ITEM;
     return SetItem(dwSlot, pItem);
 }
@@ -215,7 +215,7 @@ WORD CEnchant::SetEnchantMagicToAttrAssim(CGItem* pItem, BYTE byOptSlot)
     }
     // BUG(GS-774): an item whose parameters fill its capacity is refused, although the update
     // only replaces an existing parameter.
-    if (byMagOptCount >= GItem_GetMagParamCapacity(pItem))
+    if (byMagOptCount >= pItem->GetMagParamCapacity())
     {
         LogPrintf(0x2000001,
                   "CEnchant::SetEnchantMagicToAttrAssim() MagOptCount is Max! [bOptSlot : %d] "
@@ -234,7 +234,7 @@ WORD CEnchant::SetEnchantMagicToAttrAssim(CGItem* pItem, BYTE byOptSlot)
     WORD wID = 0;
     DWORD dwValue = 0;
     WORD wHigh;
-    mfunc_desc* pDesc = GItem_GetMagParamAt(pItem, byOptSlot, &wID, &wHigh, &dwValue);
+    mfunc_desc* pDesc = pItem->GetMagParamAt(byOptSlot, &wID, &wHigh, &dwValue);
     if (!pDesc)
     {
         LogPrintf(0x2000001,
@@ -253,7 +253,7 @@ WORD CEnchant::SetEnchantMagicToAttrAssim(CGItem* pItem, BYTE byOptSlot)
         dwNew = 1;
     else if (dwNew >= ENCHANT_MAX_PARAM_VALUE)
         dwNew = ENCHANT_MAX_PARAM_VALUE;
-    BOOL bResult = GItem_SetMagParam(byOptSlot, pItem, wID, dwNew);
+    BOOL bResult = pItem->SetMagParam(byOptSlot, wID, dwNew);
     if (bResult == 1)
     {
         WORD wLogValue = MAKEWORD((BYTE)dwNew, (BYTE)dwValue);

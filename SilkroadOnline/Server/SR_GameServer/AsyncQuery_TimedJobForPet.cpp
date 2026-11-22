@@ -8,6 +8,7 @@
 #include "SR_GameServer/GameExtern.h"
 #include "SR_GameServer/GameServerExtern.h"
 #include "SR_GameServer/GameWorldExtern.h"
+#include "SR_GameServer/Game.h"
 
 // ---------------------------------------------------------------------------------------------
 // AQ_TimedJobForPet
@@ -50,7 +51,7 @@ BOOL AQ_TimedJobForPet::Init(CGObj* pObj, CTimedJob* pTimedJob)
 
 bool AQ_TimedJobForPet::Answer(BOOL bSucceeded)
 {
-    CGObjPC* pPC = Game_FindPCByJID(m_dwJID);
+    CGObjPC* pPC = CGame::FindPCByJID(m_dwJID);
     if (pPC)
     {
         CGObjPC* pCOS = GObjPC_FindCOS(pPC, m_dwCOSID);

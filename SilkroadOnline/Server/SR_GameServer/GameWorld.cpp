@@ -15,7 +15,7 @@
 #include "SR_GameServer/GameServerExtern.h"    // GetSingleton_CMap
 #include "SR_GameServer/GameWorld.h"
 #include "SR_GameServer/GameWorldExtern.h"     // g_pRegionManager, GObj_Place
-#include "SR_GameServer/GItem.h"               // Map_FitPlace
+#include "SR_GameServer/GItem.h"               // CMap::FitPlace
 #include "SR_GameServer/GObj.h"
 #include "SR_GameServer/WorldLayerObjContainer.h"
 #include "SR_GameServer/AINavDataManager.h"

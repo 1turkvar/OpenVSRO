@@ -31,8 +31,10 @@
 #include "SR_GameServer/GObjMob.h"             // GetSingleton_D6A9AC
 #include "SR_GameServer/GObjPC.h"
 #include "SR_GameServer/GObjPC_COSManager.h"   // RefDataMap238_Find
-#include "SR_GameServer/Object/GObjPC_MsgHandler.h"        // GuildManager_FindGuildByName
+#include "SR_GameServer/Object/GObjPC_MsgHandler.h"        // CGuildManager::FindGuildByName
 #include "SR_GameServer/SiegeFortressMgr.h"
+#include "SR_GameServer/Guild.h"
+#include "SR_GameServer/MainProcess.h"
 
 // GObjPC_GMCommand.cpp: the GM commands of a player (part 43, request 0x7010, answer 0xB010).
 // The GM commands the shard manager passes on (0x780B) are CGame::OnGMCommand (GameGM.cpp).
@@ -128,7 +130,7 @@ void RelayGMCommandByName(CGObjPC* pPC, WORD wCommand, const std::string& strNam
 {
     CMsg* pRelay = NewGMRelay(pPC, wCommand);
     *pRelay << strName.c_str();
-    MainProcess_SendToShardManager(pRelay);
+    CMainProcess::SendToShardManager(pRelay);
 }
 
 // The player is moved to his own place again (after the quest statements of 27 .. 30).
@@ -349,7 +351,7 @@ void GMSend34BB(CMsg* pAck, WORD wCommand, BYTE byValue)
     CMsg* pShard = g_pBSNet->AllocMsg(FALSE);
     pShard->SetOpcode(MSG_SHARD_GM_34BB);
     pShard->WriteBytes(&byValue, 1);
-    MainProcess_SendToShardManager(pShard);
+    CMainProcess::SendToShardManager(pShard);
     WriteResult(pAck, 1, wCommand);
 }
 
@@ -576,7 +578,7 @@ void CGObjPC::OnGMCommandReq(CMsg* pMsg)
         // FindPlayer: the name; the region name and the position of the player.
         std::string strName;
         *pMsg >> strName;
-        CGObjPC* pTarget = Game_FindPCByName(strName.c_str());
+        CGObjPC* pTarget = GetSingleton_CGame()->FindPCByName(strName.c_str());
         if (pTarget)
         {
             BOOL bRegion;
@@ -607,7 +609,7 @@ void CGObjPC::OnGMCommandReq(CMsg* pMsg)
         break;
     }
     case 2:
-        GObjChar_ReturnToTown(this, 0);
+        ReturnToTown(0);
         WriteResult(pAck, 1, wCommand);
         if (GMFormat(szLog, GM_LOG_SIZE, "MoveToTown: %s", GetCharName()))
             BSAssertFail();
@@ -616,10 +618,10 @@ void CGObjPC::OnGMCommandReq(CMsg* pMsg)
     {
         std::string strName;
         *pMsg >> strName;
-        CGObjPC* pTarget = Game_FindPCByName(strName.c_str());
+        CGObjPC* pTarget = GetSingleton_CGame()->FindPCByName(strName.c_str());
         if (pTarget)
         {
-            GObjChar_ReturnToTown(pTarget, 0);
+            pTarget->ReturnToTown(0);
             WriteResult(pAck, 1, wCommand);
             if (GMFormat(szLog, GM_LOG_SIZE, "MoveTargetToTown: %s", pTarget->GetCharName()))
                 BSAssertFail();
@@ -652,7 +654,7 @@ void CGObjPC::OnGMCommandReq(CMsg* pMsg)
         // ShowMeCharData: nothing is written when the player is not here.
         std::string strName;
         *pMsg >> strName;
-        CGObjPC* pTarget = Game_FindPCByName(strName.c_str());
+        CGObjPC* pTarget = GetSingleton_CGame()->FindPCByName(strName.c_str());
         if (pTarget)
         {
             int nInt = (int)pTarget->GetParam(2);
@@ -705,7 +707,7 @@ void CGObjPC::OnGMCommandReq(CMsg* pMsg)
         // MoveToPlayer: the GM moves to the player of the name.
         std::string strName;
         *pMsg >> strName;
-        CGObjPC* pTarget = Game_FindPCByName(strName.c_str());
+        CGObjPC* pTarget = GetSingleton_CGame()->FindPCByName(strName.c_str());
         if (pTarget)
         {
             GOBJ_PLACE place = GObj_Place(pTarget);
@@ -738,7 +740,7 @@ void CGObjPC::OnGMCommandReq(CMsg* pMsg)
         BYTE byHour = pMsg->ReadForwardOnly<BYTE>();
         CMsg* pRelay = NewGMRelay(this, wCommand);
         pRelay->WriteBytes(&byHour, 1);
-        MainProcess_SendToShardManager(pRelay);
+        CMainProcess::SendToShardManager(pRelay);
         if (GMFormat(szLog, GM_LOG_SIZE, "SetGameTime to %d", byHour))
             BSAssertFail();
         nEnd = GM_END_RELEASE;
@@ -827,7 +829,7 @@ void CGObjPC::OnGMCommandReq(CMsg* pMsg)
             pRelay->WriteBytes(&place.wRegionID, 2);
             pRelay->WriteBytes(&place.x, 0x0C);
             pRelay->WriteBytes(&dwWorldLayer, 4);
-            MainProcess_SendToShardManager(pRelay);
+            CMainProcess::SendToShardManager(pRelay);
         }
         if (GMFormat(szLog, GM_LOG_SIZE, "Recall User: %s", strName.c_str()))
             BSAssertFail();
@@ -840,13 +842,13 @@ void CGObjPC::OnGMCommandReq(CMsg* pMsg)
         // manager.
         std::string strName;
         *pMsg >> strName;
-        void* pGuild = GuildManager_FindGuildByName(strName, GetSingleton_CGuildManager());
+        void* pGuild = GetSingleton_CGuildManager()->FindGuildByName(strName);
         if (pGuild)
         {
             bAnswer = FALSE;
             CMsg* pRelay = g_pBSNet->AllocMsg(FALSE);
             pRelay->SetOpcode(MSG_SHARD_GM_RELAY);
-            DWORD dwGuildID = Guild_GetID((CGuild*)pGuild);
+            DWORD dwGuildID = ((CGuildCommon*)(CGuild*)pGuild)->GetID();
             DWORD dwJID = GetJID();
             WORD wKind = GM_RELAY_KIND;
             pRelay->WriteBytes(&wKind, 2);
@@ -855,7 +857,7 @@ void CGObjPC::OnGMCommandReq(CMsg* pMsg)
             pRelay->WriteBytes(&dwGuildID, 4);
             pRelay->WriteBytes(&GObj_Place(this).wRegionID, 2);
             pRelay->WriteBytes(&GObj_Place(this).x, 0x0C);
-            MainProcess_SendToShardManager(pRelay);
+            CMainProcess::SendToShardManager(pRelay);
             if (GMFormat(szLog, GM_LOG_SIZE, "Recall Guild: %s", strName.c_str()))
                 BSAssertFail();
         }
@@ -893,7 +895,7 @@ void CGObjPC::OnGMCommandReq(CMsg* pMsg)
         // KillMob: {game ID, BYTE}: a monster dies at once (BYTE set) or takes its HP from the
         // GM.
         DWORD dwGameID = pMsg->ReadForwardOnly<DWORD>();
-        CGObj* pObj = Game_FindObjectByID(dwGameID);
+        CGObj* pObj = CGame::FindObjectByID(dwGameID);
         // BUG(GS-853): an unknown object or one that is not a monster leaves the handler
         // without releasing the answer packet.
         if (!pObj || !pObj->IsMonster())
@@ -968,7 +970,7 @@ void CGObjPC::OnGMCommandReq(CMsg* pMsg)
         BYTE byValue = pMsg->ReadForwardOnly<BYTE>();
         CMsg* pRelay = NewGMRelay(this, wCommand);
         pRelay->WriteBytes(&byValue, 1);
-        MainProcess_SendToShardManager(pRelay);
+        CMainProcess::SendToShardManager(pRelay);
         WriteResult(pAck, 1, wCommand);
         break;
     }
@@ -1022,7 +1024,7 @@ void CGObjPC::OnGMCommandReq(CMsg* pMsg)
         BYTE byKind = 3;
         pShard->WriteBytes(&byKind, 1);
         pShard->WriteBytes(&dwValue, 4);
-        MainProcess_SendToShardManager(pShard);
+        CMainProcess::SendToShardManager(pShard);
         WriteResult(pAck, 1, wCommand);
         break;
     }
@@ -1077,7 +1079,7 @@ void CGObjPC::OnGMCommandReq(CMsg* pMsg)
             pShard->WriteBytes(&byMode, 1);
         }
         pMsg->SkipRemaining();
-        MainProcess_SendToShardManager(pShard);
+        CMainProcess::SendToShardManager(pShard);
         WriteResult(pAck, 1, wCommand);
         break;
     }

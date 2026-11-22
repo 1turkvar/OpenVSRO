@@ -94,11 +94,6 @@ struct DeletedCharEntry
 C_ASSERT(FIELD_OFFSET(DeletedCharEntry, strCharName) == 0x2C);
 C_ASSERT(sizeof(DeletedCharEntry) == 0x48);
 
-// ShardMaintainer_GetRemainUntilPermanentDelete (0x430b00): time left until 7 days after
-// dtDeleted, 0 once that is past.
-CTimeSpan ShardMaintainer_GetRemainUntilPermanentDelete(const CDateTime& dtNow,
-                                                        const CDateTime& dtDeleted);
-
 enum
 {
     SHARD_MAINTAINER_MSG    = 0x380E,
@@ -166,6 +161,16 @@ public:
     DeletedCharMap                          m_aBucket[DELETE_BUCKET_COUNT]; // +40140
     std::list<DeletedCharEntry*>            m_listDelete;       // +40164
     CScheduledCallbackerK<CShardMaintainer> m_Schedule;        // +40170
+
+public:
+    // Former free functions (R4b, CShardMaintainer placeholders): the address of each body,
+    // "rewrite helper" where the original has no function of its own. The static ones
+    // take no CShardMaintainer.
+    // CShardMaintainer::GetRemainUntilPermanentDelete (0x430b00): time left until 7 days after
+    // dtDeleted, 0 once that is past.
+    // 0x430B00
+    static CTimeSpan GetRemainUntilPermanentDelete(const CDateTime& dtNow,
+                                                   const CDateTime& dtDeleted);
 };
 
 C_ASSERT(FIELD_OFFSET(CShardMaintainer, m_EntryPool) == 0x400BC);

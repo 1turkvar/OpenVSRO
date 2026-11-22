@@ -11,6 +11,8 @@
 #include "SR_GameServer/GameServerExtern.h"
 #include "SR_GameServer/GameWorldExtern.h"
 #include "SR_GameServer/Transaction.h"
+#include "SR_GameServer/GObjChar.h"
+#include "SR_GameServer/Game.h"
 
 #include <strsafe.h>
 
@@ -241,20 +243,20 @@ void AQ_OpenMarket::OnPost()
 {
     if (!m_dwCharID)
         return;
-    CGObjPC* pPC = Game_FindPCByCharID(m_dwCharID);
+    CGObjPC* pPC = CGame::FindPCByCharID(m_dwCharID);
     if (pPC)
-        GObjChar_SetAsyncQueryPending((CGObjChar*)pPC, 1);
+        ((CGObjChar*)pPC)->SetAsyncQueryPending(1);
 }
 
 void AQ_OpenMarket::OnUnpost()
 {
     if (!m_dwCharID)
         return;
-    CGObjPC* pPC = Game_FindPCByCharID(m_dwCharID);
+    CGObjPC* pPC = CGame::FindPCByCharID(m_dwCharID);
     // All 64 bits of slot 224 are compared with the zero-extended CharID.
     if (pPC && GObjChar_IsPC((CGObjChar*)pPC) &&
         GObjPC_GetCharID64(pPC) == (__int64)(unsigned __int64)m_dwCharID)
-        GObjChar_SetAsyncQueryPending((CGObjChar*)pPC, 0);
+        ((CGObjChar*)pPC)->SetAsyncQueryPending(0);
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -265,7 +267,7 @@ BOOL AQ_OpenMarket::Init(GoodsList* pGoods, int nKind, DWORD dwCharID, DWORD dwA
     InitOwner();
     m_nKind = nKind;
     m_dwCharID = dwCharID;
-    CGObjPC* pPC = Game_FindPCByCharID(dwCharID);
+    CGObjPC* pPC = CGame::FindPCByCharID(dwCharID);
     if (!pPC)
         return FALSE;
     switch (m_nKind)
@@ -457,7 +459,7 @@ BOOL AQ_OpenMarket::FillSelectItems(GoodsList* pGoods, BYTE byArg)
 
 bool AQ_OpenMarket::DoWorkInsert()
 {
-    CGObjPC* pPC = Game_FindPCByCharID(m_dwCharID);
+    CGObjPC* pPC = CGame::FindPCByCharID(m_dwCharID);
     if (!pPC)
         return false;
     if (m_listQuery.size() == 0)
@@ -486,7 +488,7 @@ bool AQ_OpenMarket::DoWorkInsert()
 
 bool AQ_OpenMarket::DoWorkReceipt()
 {
-    CGObjPC* pPC = Game_FindPCByCharID(m_dwCharID);
+    CGObjPC* pPC = CGame::FindPCByCharID(m_dwCharID);
     if (!pPC)
         return false;
     if (m_listQuery.size() == 0)
@@ -516,7 +518,7 @@ bool AQ_OpenMarket::DoWorkReceipt()
 
 bool AQ_OpenMarket::DoWorkCancle()
 {
-    CGObjPC* pPC = Game_FindPCByCharID(m_dwCharID);
+    CGObjPC* pPC = CGame::FindPCByCharID(m_dwCharID);
     if (!pPC)
         return false;
     if (m_listQuery.size() == 0)
@@ -544,7 +546,7 @@ bool AQ_OpenMarket::DoWorkCancle()
 
 bool AQ_OpenMarket::DoWorkPurchase()
 {
-    CGObjPC* pPC = Game_FindPCByCharID(m_dwCharID);
+    CGObjPC* pPC = CGame::FindPCByCharID(m_dwCharID);
     if (!pPC)
         return false;
     if (m_listQuery.size() == 0)
@@ -590,7 +592,7 @@ bool AQ_OpenMarket::DoWorkPurchase()
 
 bool AQ_OpenMarket::DoWorkSearch()
 {
-    if (!Game_FindPCByCharID(m_dwCharID))
+    if (!CGame::FindPCByCharID(m_dwCharID))
         return false;
     InterlockedIncrement(&g_lQueryCount);
     if (!g_pShardDB)
@@ -635,7 +637,7 @@ bool AQ_OpenMarket::DoWorkSelect()
         }
         return true;
     }
-    if (!Game_FindPCByCharID(m_dwCharID))
+    if (!CGame::FindPCByCharID(m_dwCharID))
         return false;
     InterlockedIncrement(&g_lQueryCount);
     if (!g_pShardDB)
@@ -662,7 +664,7 @@ bool AQ_OpenMarket::DoWorkSelect()
 
 bool AQ_OpenMarket::DoWorkUpdate()
 {
-    if (!Game_FindPCByCharID(m_dwCharID))
+    if (!CGame::FindPCByCharID(m_dwCharID))
         return false;
     if (m_listQuery.size() == 0)
     {
@@ -737,7 +739,7 @@ BOOL AQ_OpenMarket::SelectItemsWithInventory(openmarket_goods* pGoods)
 
 BOOL AQ_OpenMarket::UpdateGold()
 {
-    CGObjPC* pPC = Game_FindPCByCharID(m_dwCharID);
+    CGObjPC* pPC = CGame::FindPCByCharID(m_dwCharID);
     if (!pPC)
         return FALSE;
     char szQuery[OPEN_MARKET_SQL_SIZE];

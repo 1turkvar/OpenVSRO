@@ -224,11 +224,9 @@ BOOL Trs_PostWaitResponse(BYTE byQueryType, DWORD dwValue, CGObjChar* pTarget,
 // CGStorage::FindItemSlot (sub_4B8570, storage in esi, item pushed): the slot of the item.
 inline BYTE Storage_FindItemSlot(CPCInventory* pStorage, CGItem* pItem)
 {
-    return GStorage_FindItemSlot((CGStorage*)pStorage, pItem);
+    return ((CGStorage*)pStorage)->FindItemSlot(pItem);
 }
 
 // ---------------------------------------------------------------------------------------------
 // Provided by the item part (CGItem)
 
-// slot 322 (+0x508): AddTradeItem passes 1 for an item put into a trade.
-void GItem_SetItemLock(CGItem* pItem, int nValue);

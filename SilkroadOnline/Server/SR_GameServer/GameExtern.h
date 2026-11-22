@@ -52,7 +52,7 @@ void GObj_OnTownGuardCreated(CGObj* pObj);                  // slot 391 (+0x61C)
 // +0x14C of an item: set while the item is still owned (asserted to be 0 on removal).
 inline DWORD GItem_Field14C(CGItem* pItem)
 {
-    return *(DWORD*)((BYTE*)pItem + 0x14C);
+    return (DWORD)pItem->m_pOwner;
 }
 
 // +0x1CF0 of a player and sub_4C8B90 (__stdcall): the 10 minute job of the player.
@@ -149,9 +149,6 @@ void GameInit_676490(BYTE* pObject);
 
 // Counter of the queries (the "DBQuery Count" monitor; summed by the 1 s job).
 extern volatile LONG g_lQueryCount;
-
-// sub_41D370 (Game.cpp): every 10 s of the 1 s job.
-void Game_StoreQueryCounts();
 
 // ---------------------------------------------------------------------------------------------
 // Singletons of later parts (getter in the comment; every getter asserts without the object)
@@ -303,8 +300,6 @@ void SkillSystem_Initialize();
 
 void SecurityManager_Initialize();
 
-BYTE QuestManager_Initialize(Quest::CQuestManager* pMgr);
-
 // sub_62E980: CSiegeFortressMgr::OnGameWorldsCreated (SiegeFortress.h).
 // GameInit_60C6C0: Caravan.h.
 void Game_Update60C610();
@@ -318,13 +313,8 @@ void Game_Update60C610();
 // The regions of a game world: the object +8 of the world holds them in a map at +0xC.
 class CRegion;
 
-// (CGameWorld::GetWorldMap, its m_mapRegion: GameWorld.h / WorldMap.h)
-int Region_IsActive(CRegion* pRegion);                              // slot 11 (+0x2C)
-
 // sub_54B1D0 / sub_54B300: the AI system.
 BOOL GameAI_Initialize();
-
-void GameAI_Update(CGameAI* pAI);
 
 // sub_5B9840: the guild war state to everybody.
 void GuildWarManager_Broadcast();
@@ -335,18 +325,12 @@ int GuildWarManager_RequestState();
 // sub_565C10 (__stdcall).
 void __stdcall DisplayWindowGame_Update(CDisplayWindow* pWindow);
 
-// CLobby::_RemoveStalePlayers_wrap (0x437A30, lobby in eax; Lobby.cpp).
-bool Lobby_RemoveStalePlayers(CLobby* pLobby, float fElapsed);
-
 // STL_tree_EraseSubtree_Proactor_wrap_2 (from CGame::Shutdown): clears a global map of the
 // game.
 void GameServer_ClearGlobalMap();
 
 // The game's schedule executor (NewSchedule::CScheduleExecutor::TickAllJobs of its object).
 void GameSchedule_TickAllJobs();
-
-// loc_580620: the quest scripts' pass (slot 0 of the object 0xC82578).
-int QuestManager_Update();
 
 // sub_93B220 is the server body list of the framework (g_pServerBodyList).
 
@@ -366,13 +350,6 @@ class CDBRecord;
 void* ShardDB_GetConnAt(CShardDB* pDB, int nIndex);
 
 CDBRecord* DBTable_CreateBoundHelper(void* pConn);
-
-// sub_485E70 (GObj.cpp, __cdecl): CGObjFactory sub_489730 of g_pGObjFactory (asserted): the
-// object of the record at the place (a player for CLobby: place 0x00010001, its 0x7802
-// packet, nOne 0; the town guard: NULL packet; an open market goods item: its binding option
-// list as pInitData).
-CGObjChar* GObjFactory_CreateNPC(DWORD dwPlace, CDBRecord* pRecord, CMsg* pMsg, void* pInitData,
-                                 int nOne);
 
 // ShardInfo_IsBattleArenaEnabled (sub_426410): GameConfig.h.
 // sub_66F200 (middleman in esi): CServerEvent_Middleman::Initialize (ServerEvent.h).

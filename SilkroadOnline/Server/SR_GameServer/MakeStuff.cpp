@@ -56,7 +56,7 @@ typedef std::vector<PC_MAKESTUFF_ENTRY> MakeStuffStacks;
 inline WORD GetTypeID(CGItem* pItem)
 {
     WORD wTypeID;
-    return *GObj_GetTID((CGObj*)pItem, &wTypeID);
+    return *((CGObj*)pItem)->GetTID(&wTypeID);
 }
 
 // sub_50CD40 (TypeID in eax): item 3-3-11-4.
@@ -314,7 +314,7 @@ WORD CMakeStuff_ResolveMaterial::AddItem(CGItem* pItem, BYTE bySlot)
     PC_MAKESTUFF_ENTRY* pEntry = NewEntry();
     WORD wTypeID;
     // BUG(GS-810): the new entry leaks when the item is no 3-3-11-4.
-    if (!RefTypeID_Is_3_3_11_4(GObj_GetTID((CGObj*)pItem, &wTypeID)))
+    if (!RefTypeID_Is_3_3_11_4(((CGObj*)pItem)->GetTID(&wTypeID)))
         return MAKESTUFF_ERR_ITEM;
     pEntry->dwSlot = bySlot;
     pEntry->dw4 = (DWORD)pItem;
@@ -361,7 +361,7 @@ BOOL CMakeStuff_ResolveMaterial::HasRoomForMaterials(CGItem* pItem)
     BYTE byNeeded = 4;
     for (int i = 0; ; )
     {
-        std::string strCodeName(GItem_GetRefParamDesc(i, (CGObj*)pItem));
+        std::string strCodeName(CGItem::GetRefParamDesc(i, (CGObj*)pItem));
         const RefObjItem* pRef = FindRefItem(strCodeName);
         if (!pRef)
         {
@@ -393,7 +393,7 @@ BOOL CMakeStuff_ResolveMaterial::AddMaterials(CGItem* pItem, DWORD dwSlot)
     m_Log.dwRefObjID = pItem->GetRefObjID();
     for (int i = 0; i < 4; ++i)
     {
-        std::string strCodeName(GItem_GetRefParamDesc(i, (CGObj*)pItem));
+        std::string strCodeName(CGItem::GetRefParamDesc(i, (CGObj*)pItem));
         if (strCodeName.empty())
             return FALSE;
         const RefObjItem* pRef = FindRefItem(strCodeName);
@@ -470,7 +470,7 @@ WORD CMakeStuff_ResolveMaterial::Execute()
         return MAKESTUFF_ERR_RONDO;
     GetItems(m_pPC).at(i)->dw8 = 0;
     WORD wTypeID;
-    if (RefTypeID_Is_3_3_11_4(GObj_GetTID((CGObj*)pItem, &wTypeID)))
+    if (RefTypeID_Is_3_3_11_4(((CGObj*)pItem)->GetTID(&wTypeID)))
     {
         if (!HasRoomForMaterials(pItem))
             return MAKESTUFF_ERR_INVENTORY_FULL;
@@ -501,7 +501,7 @@ WORD CMakeStuff_ResolveMaterial::CheckItem(CGItem* pItem, int nIndex, BYTE bySlo
     if (!pItem)
         return 2;
     WORD wTypeID;
-    if (!RefTypeID_Is_3_3_11_4(GObj_GetTID((CGObj*)pItem, &wTypeID)))
+    if (!RefTypeID_Is_3_3_11_4(((CGObj*)pItem)->GetTID(&wTypeID)))
         return 2;
     MakeStuffItems& vecItems = GetItems(m_pPC);
     for (MakeStuffItems::iterator it = vecItems.begin(); it != vecItems.end(); ++it)
@@ -524,13 +524,13 @@ WORD CMakeStuff_Compound::AddItem(CGItem* pItem, BYTE bySlot)
     PC_MAKESTUFF_ENTRY* pEntry = NewEntry();
     WORD wTypeID;
     // BUG(GS-810): the new entry leaks on every refusal.
-    if (RefTID_Is_3_3_11_3(*GObj_GetTID((CGObj*)pItem, &wTypeID)))
+    if (RefTID_Is_3_3_11_3(*((CGObj*)pItem)->GetTID(&wTypeID)))
     {
         if (GetItems(m_pPC).size())
             return MAKESTUFF_ERR_ITEM;
         bRecipe = TRUE;
     }
-    if (RefTypeID_Is_3_3_11_5(GObj_GetTID((CGObj*)pItem, &wTypeID)))
+    if (RefTypeID_Is_3_3_11_5(((CGObj*)pItem)->GetTID(&wTypeID)))
     {
         if (!GetItems(m_pPC).size())
             return MAKESTUFF_ERR_ITEM;
@@ -560,13 +560,13 @@ BOOL CMakeStuff_Compound::CheckMaterials()
     if (!pRecipe)
         return FALSE;
     WORD wTypeID;
-    if (!RefTID_Is_3_3_11_3(*GObj_GetTID((CGObj*)pRecipe, &wTypeID)))
+    if (!RefTID_Is_3_3_11_3(*((CGObj*)pRecipe)->GetTID(&wTypeID)))
         return FALSE;
     int nFound = 0;
     BOOL bResult = FALSE;
     for (int nParam = 0; nParam < 4; ++nParam)
     {
-        std::string strCodeName(GItem_GetRefParamDesc(nParam, (CGObj*)pRecipe));
+        std::string strCodeName(CGItem::GetRefParamDesc(nParam, (CGObj*)pRecipe));
         if (strCodeName.empty())
             return FALSE;
         if (!FindRefItem(strCodeName))
@@ -607,7 +607,7 @@ BOOL CMakeStuff_Compound::ConsumeMaterials()
         return FALSE;
     for (int nParam = 0; nParam < 4; ++nParam)
     {
-        std::string strCodeName(GItem_GetRefParamDesc(nParam, (CGObj*)pRecipe));
+        std::string strCodeName(CGItem::GetRefParamDesc(nParam, (CGObj*)pRecipe));
         if (strCodeName.empty())
             return FALSE;
         if (!FindRefItem(strCodeName))
@@ -678,8 +678,8 @@ BOOL CMakeStuff_Compound::CreateResult()
     BYTE byParam = 0;
     if (InstanceItem_IsTypeID(pRef->TypeID, 3, 11, 1) ||
         InstanceItem_IsTypeID(pRef->TypeID, 3, 11, 2))
-        byParam = MakeStuff_PickParamByte(pRef);
-    BYTE bySlot = GStorage_FindFirstEmptySlot(&m_pPC->m_Inventory, 13);
+        byParam = PickParamByte(pRef);
+    BYTE bySlot = m_pPC->m_Inventory.FindFirstEmptySlot(13);
     m_pPC->AddItem_EXT(0, strCodeName.c_str(), 1, &dwResult, 0, 0, 0, 0, 0, 1, byParam, 0);
     if ((WORD)dwResult != ADD_ITEM_DONE && (WORD)dwResult != ADD_ITEM_DONE_2)
     {
@@ -725,7 +725,7 @@ WORD CMakeStuff_Compound::Execute()
 WORD CMakeStuff_Compound::CheckItem(CGItem* pItem, int nIndex, BYTE bySlot)
 {
     WORD wTypeID;
-    const WORD* pwTypeID = GObj_GetTID((CGObj*)pItem, &wTypeID);
+    const WORD* pwTypeID = ((CGObj*)pItem)->GetTID(&wTypeID);
     if (nIndex)
     {
         if (!RefTypeID_Is_3_3_11_5(pwTypeID))
@@ -740,7 +740,7 @@ WORD CMakeStuff_Compound::CheckItem(CGItem* pItem, int nIndex, BYTE bySlot)
 
 // ---------------------------------------------------------------------------------------------
 
-BYTE MakeStuff_PickParamByte(const RefObjItem* pRef)
+BYTE CMakeStuff::PickParamByte(const RefObjItem* pRef)
 {
     if (!pRef)
         return 0;

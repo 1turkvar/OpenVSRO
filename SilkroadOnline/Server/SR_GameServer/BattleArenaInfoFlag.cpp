@@ -6,7 +6,7 @@
 #include "BSNet/IBSNet.h"
 #include "BSNet/Msg.h"
 #include "Common/Framework/MassiveMsg.h"     // g_pBSNet (dword_C8258C)
-#include "SR_GameServer/GameServerExtern.h"    // MainProcess_SendToShardManager
+#include "SR_GameServer/GameServerExtern.h"    // CMainProcess::SendToShardManager
 #include <string.h>
 #include <strsafe.h>
 #include "SR_GameServer/GameTime.h"
@@ -94,7 +94,7 @@ int CBattleArenaManager::SendRegistration(DWORD dwJID)
     pMsg->WriteBytes(&dwJID, 4);
     pMsg->WriteBytes(&byHigh, 1);
     pMsg->WriteBytes(&byLow, 1);
-    MainProcess_SendToShardManager(pMsg);
+    CMainProcess::SendToShardManager(pMsg);
     return 1;
 }
 
@@ -281,7 +281,7 @@ void CBattleArenaManager::FinishArenas(BYTE byKind)
         for (std::map<DWORD, BYTE>::iterator itJID = mapTeam.begin(); itJID != mapTeam.end();
              ++itJID)
         {
-            CGObjPC* pPC = Game_FindPCByJID(itJID->first);
+            CGObjPC* pPC = CGame::FindPCByJID(itJID->first);
             if (!pPC)
                 continue;
             GOBJ_POSITION pos;
@@ -322,7 +322,7 @@ void CBattleArenaManager::FinishArenas(BYTE byKind)
 // every comparison of the kind 3.
 BYTE CBattleArenaManager::CanJoin(DWORD dwJID, BYTE byKind)
 {
-    CGObjPC* pPC = Game_FindPCByJID(dwJID);
+    CGObjPC* pPC = CGame::FindPCByJID(dwJID);
     if (!pPC)
         return 9;
     CGObj* pObj = GObj_Cast(pPC);
@@ -342,7 +342,7 @@ BYTE CBattleArenaManager::CanJoin(DWORD dwJID, BYTE byKind)
     WORD wRegionID;
     wRegionID = *pObj->GetRegionID(&wRegionID);
     GOBJ_POSITION pos;
-    CRegion* pRegion = (CRegion*)Map_FindRegion((DWORD*)pObj->GetWorldID(&pos), wRegionID);
+    CRegion* pRegion = (CRegion*)CMap::FindRegion((DWORD*)pObj->GetWorldID(&pos), wRegionID);
     if (!pRegion)
     {
         BSAssertFail();
@@ -381,7 +381,7 @@ void CBattleArenaManager::OnJoinCheckReq(CMsg* pMsg)
     {
         DWORD dwJID;
         *pMsg >> dwJID;
-        CGObjPC* pPC = Game_FindPCByJID(dwJID);
+        CGObjPC* pPC = CGame::FindPCByJID(dwJID);
         BYTE byResult;
         if (pPC)
         {
@@ -399,7 +399,7 @@ void CBattleArenaManager::OnJoinCheckReq(CMsg* pMsg)
         }
         pOut->WriteBytes(&byResult, 1);
     }
-    MainProcess_SendToShardManager(pOut);
+    CMainProcess::SendToShardManager(pOut);
 }
 
 // sub_6685E0. The table entry is [kind][type] (sub_667620 resets the same slot).

@@ -21,9 +21,9 @@
 #include "SR_GameServer/InstanceItem.h"
 #include "SR_GameServer/PCClientConfig.h"
 #include "SR_GameServer/Transaction.h"
+#include "SR_GameServer/Game.h"
 
 // sub_485E50 (object in esi; GObj.cpp, declared in OpenMarket.h): CGame::RemoveObject.
-void Game_RemoveObject(CGObj* pObj);
 
 static const char s_szStorageFile[] =
     "D:\\WORK2005\\Source\\SilkroadOnline\\Server\\SR_GameServer\\GStorage.cpp";
@@ -36,15 +36,15 @@ static const char* const GSTORAGE_FILE =
 
 // The operation object of the storage type; an unknown type is logged with the owner's name
 // (the caller asserts).
-static CGStorageOP* GStorage_FindOP(CGStorage* pStorage, const char* pszFunc, int nLine)
+CGStorageOP* CGStorage::FindOP(const char* pszFunc, int nLine)
 {
-    CGStorageOP* pOP = GStorageOP_GetByType(GStorage_GetType(pStorage));
+    CGStorageOP* pOP = CGStorageOP::GetByType(GStorage_GetType(this));
     if (!pOP)
     {
-        CGObj* pOwner = GStorage_GetOwner(pStorage);
+        CGObj* pOwner = GStorage_GetOwner(this);
         LogPrintf(0x2000001, "## %s %s %d ## CharName[%s] / StorageType[%d]", GSTORAGE_FILE,
                   pszFunc, nLine, pOwner ? pOwner->GetCharName() : "(*unknown*)",
-                  GStorage_GetType(pStorage));
+                  GStorage_GetType(this));
     }
     return pOP;
 }
@@ -57,7 +57,7 @@ static CGStorageOP* GStorage_FindOP(CGStorage* pStorage, const char* pszFunc, in
         BSAssertFail();                                                                     \
         return vNoOwner;                                                                    \
     }                                                                                       \
-    CGStorageOP* pOP = GStorage_FindOP(pStorage, pszFunc, nLine);                           \
+    CGStorageOP* pOP = pStorage->FindOP(pszFunc, nLine);                           \
     if (!pOP)                                                                               \
     {                                                                                       \
         BSAssertFail();                                                                     \
@@ -65,17 +65,17 @@ static CGStorageOP* GStorage_FindOP(CGStorage* pStorage, const char* pszFunc, in
     }
 
 // The owner and the items of a storage with an unknown type (sub_4B8AD0 / sub_4B8C30).
-static void GStorage_DumpToFatalLog(CGStorage* pStorage, int nFirst, int nEnd)
+void CGStorage::DumpToFatalLog(int nFirst, int nEnd)
 {
     char szText[0x200];
     memset(szText, 0, sizeof(szText));
-    CGObj* pOwner = GStorage_GetOwner(pStorage);
+    CGObj* pOwner = GStorage_GetOwner(this);
     StringCchPrintfA(szText, 0x200, "PC CharName : %s",
                      pOwner ? pOwner->GetCharName() : "(*unknown*)");
     FatalLog_AppendLine(szText);
     for (int i = nFirst; i < nEnd; ++i)
     {
-        CGItem* pItem = GStorage_GetItem(pStorage, i);
+        CGItem* pItem = GetItem(i);
         if (!pItem)
             continue;
         char szItem[0x200];
@@ -104,7 +104,7 @@ void CGStorage::Clear()
     for (GItemVector::iterator it = m_vecItem.begin(); it != m_vecItem.end(); ++it)
     {
         if (*it)
-            Game_RemoveObject(GObj_Cast(*it));
+            GetSingleton_CGame()->RemoveObject(GObj_Cast(*it));
     }
     m_vecItem.clear();
     m_pOwner = NULL;
@@ -172,7 +172,7 @@ int CGStorage::Init(int nAvailable, int nCapacity, int nType, CGObjChar* pOwner,
 
         GOBJ_POSITION pos;
         DWORD dwPlace = *(DWORD*)GObj_Cast(m_pOwner)->GetWorldID(&pos);
-        CGItem* pItem = (CGItem*)GObjFactory_CreateNPC(dwPlace, pRecord, NULL, pInitData, 1);
+        CGItem* pItem = (CGItem*)CGObjFactory::CreateNPC(dwPlace, pRecord, NULL, pInitData, 1);
         if (!pItem)
             return 0;
 
@@ -186,13 +186,13 @@ int CGStorage::Init(int nAvailable, int nCapacity, int nType, CGObjChar* pOwner,
                           m_nType, nSlot, pObj->GetCodeName());
                 pItem->SetStockCount(1);
             }
-            else if (pItem->GetStockCount() > GItem_GetMaxStack(pItem))
+            else if (pItem->GetStockCount() > pItem->GetMaxStack())
             {
                 LogPrintf(0x2000000,
                           "Stoackable Item count is exceeded maximum count! [StorageType: %d, "
                           "Slot: %d, Count: %d, CodeName: %s]",
                           m_nType, nSlot, pItem->GetStockCount(), pObj->GetCodeName());
-                pItem->SetStockCount(GItem_GetMaxStack(pItem));
+                pItem->SetStockCount(pItem->GetMaxStack());
             }
         }
         if (!AttachRentInfo(pRentInfos, pItem))
@@ -218,7 +218,7 @@ BOOL CGStorage::AttachRentInfo(CDBRecordList* pRentInfos, CGItem* pItem)
         CInstanceRentItemInfo* pRentInfo = (CInstanceRentItemInfo*)*it;
         if (!pRentInfo || nID64 != pRentInfo->nItemDBID)
             continue;
-        if (!GItem_AttachRentInfo(pItem, pRentInfo))
+        if (!pItem->AttachRentInfo(pRentInfo))
         {
             BSAssertFail();
             return FALSE;
@@ -229,7 +229,7 @@ BOOL CGStorage::AttachRentInfo(CDBRecordList* pRentInfos, CGItem* pItem)
     return TRUE;
 }
 
-BOOL GStorage_CheckType(BYTE byType, BYTE byKind)
+BOOL CGStorage::CheckType(BYTE byType, BYTE byKind)
 {
     switch (byType)
     {
@@ -274,7 +274,7 @@ BOOL CGStorage::IsMovableItem(CGItem* pItem)
     if (!pRecord->ID64)
         return FALSE;
     // CGItem +0x15C (slot 322)
-    if (*(DWORD*)((BYTE*)pItem + 0x15C) == 1)
+    if (pItem->m_dwItemLock == 1)
         return FALSE;
     CGObj* pObj = GObj_Cast(pItem);
     if (pObj->IsQuest_n_EventItem() == 1)
@@ -310,7 +310,7 @@ void CGStorage::Clear2()
     for (GItemVector::iterator it = m_vecItem.begin(); it != m_vecItem.end(); ++it)
     {
         if (*it)
-            Game_RemoveObject(GObj_Cast(*it));
+            GetSingleton_CGame()->RemoveObject(GObj_Cast(*it));
     }
     m_vecItem.clear();
     m_pOwner = NULL;
@@ -326,7 +326,7 @@ CGStorageOP* CGStorage::GetOP(const char* pszFunction, int nLine)
         BSAssertFail();
         return NULL;
     }
-    CGStorageOP* pOP = GStorageOP_GetByType(m_nType);
+    CGStorageOP* pOP = CGStorageOP::GetByType(m_nType);
     if (!pOP)
     {
         const char* pszName = m_pOwner ? GObj_Cast(m_pOwner)->GetCharName() : "(*unknown*)";
@@ -381,42 +381,33 @@ CGItem* CGStorage::SplitItemTo(int nFrom, int nTo, int nCount)
 // ---------------------------------------------------------------------------------------------
 // The entry points of the other parts
 
-void GStorage_Construct(CGStorage* pStorage)
+void CGStorage::Construct()
 {
-    new (pStorage) CGStorage;
+    new (this) CGStorage;
 }
 
-void GStorage_Destruct(CGStorage* pStorage)
+void CGStorage::Destruct()
 {
-    pStorage->~CGStorage();
+    this->~CGStorage();
 }
 
-void GStorage_Clear(CGStorage* pStorage)
-{
-    pStorage->Clear();
-}
+
 
 // The row limit is both the available size and the capacity (eax / ecx of sub_4A30E0).
-int GStorage_LoadItems(int nRowLimit, CGStorage* pStorage, int nType, DWORD dwOwner,
-                       CDBRecordList* pItems, int nArg5, int nArg6, PCDATA_ITEM_ENTRY* pEntry)
+int CGStorage::LoadItems(int nRowLimit, int nType, DWORD dwOwner, CDBRecordList* pItems, int nArg5,
+                         int nArg6, PCDATA_ITEM_ENTRY* pEntry)
 {
-    return pStorage->Init(nRowLimit, nRowLimit, nType, (CGObjChar*)dwOwner, pItems,
+    return Init(nRowLimit, nRowLimit, nType, (CGObjChar*)dwOwner, pItems,
                           (void*)nArg5, (CDBRecordList*)nArg6, pEntry);
 }
 
-CGItem* GStorage_GetItem(CGStorage* pStorage, int nSlot)
-{
-    return pStorage->GetItem(nSlot);
-}
 
-CGItem* GStorage_PopItem(CGStorage* pStorage, int nSlot)
-{
-    return pStorage->PopItem(nSlot);
-}
 
-BOOL GStorage_PutItem(CGStorage* pStorage, int nSlot, CGItem* pItem)
+
+
+BOOL CGStorage::PutItem(int nSlot, CGItem* pItem)
 {
-    return pStorage->SetItem(nSlot, pItem);
+    return SetItem(nSlot, pItem);
 }
 
 void Inventory_PutItem(CPCInventory* pInventory, BYTE bySlot, CGItem* pItem)
@@ -425,279 +416,275 @@ void Inventory_PutItem(CPCInventory* pInventory, BYTE bySlot, CGItem* pItem)
 }
 
 // sub_4B80F0
-BOOL GStorage_SwapItem(CGStorage* pStorage, int nSlot1, int nSlot2)
+BOOL CGStorage::SwapItem(int nSlot1, int nSlot2)
 {
     GSTORAGE_DISPATCH("CGStorage::SwapItem", 792, 0, 0);
-    return pOP->SwapItem(pStorage, nSlot1, nSlot2);
+    return pOP->SwapItem(this, nSlot1, nSlot2);
 }
 
 // sub_4B8170
-void GStorage_RemoveItem(CGStorage* pStorage, int nSlot)
+void CGStorage::RemoveItem(int nSlot)
 {
     GSTORAGE_DISPATCH("CGStorage::RemoveItem", 826, , );
-    pOP->RemoveItem(pStorage, nSlot);
+    pOP->RemoveItem(this, nSlot);
 }
 
 // sub_4B81E0
-void GStorage_RemoveItemByUpdate(CGStorage* pStorage, STORAGE_UPDATE* pUpdate, int nIndex)
+void CGStorage::RemoveItemByUpdate(STORAGE_UPDATE* pUpdate, int nIndex)
 {
     GSTORAGE_DISPATCH("CGStorage::RemoveItem", 860, , );
-    pOP->RemoveItemByUpdate(pStorage, pUpdate, nIndex);
+    pOP->RemoveItemByUpdate(this, pUpdate, nIndex);
 }
 
 // sub_4B8260
-BYTE GStorage_FindFirstEmptySlot(CGStorage* pStorage, int nFirst)
+BYTE CGStorage::FindFirstEmptySlot(int nFirst)
 {
     GSTORAGE_DISPATCH("CGStorage::FindFirstEmptySlot", 894, 0, 0xFF);
-    return pOP->FindFirstEmptySlot(pStorage, nFirst);
+    return pOP->FindFirstEmptySlot(this, nFirst);
 }
 
 // sub_4B82E0
-BYTE GStorage_FindTotalEmptySlot(CGStorage* pStorage, int nFirst)
+BYTE CGStorage::FindTotalEmptySlot(int nFirst)
 {
     GSTORAGE_DISPATCH("CGStorage::FindTotalEmptySlot", 928, 0, 0);
-    return pOP->FindTotalEmptySlot(pStorage, nFirst);
+    return pOP->FindTotalEmptySlot(this, nFirst);
 }
 
 // sub_4B8350
-CGItem* GStorage_FindSameItem(CGStorage* pStorage, CGItem* pItem, int nFirst, BYTE* pbySlot)
+CGItem* CGStorage::FindSameItem(CGItem* pItem, int nFirst, BYTE* pbySlot)
 {
     GSTORAGE_DISPATCH("CGStorage::FindSameItem", 962, NULL, NULL);
-    return pOP->FindSameItem(pStorage, 1, pItem, nFirst, pbySlot);
+    return pOP->FindSameItem(this, 1, pItem, nFirst, pbySlot);
 }
 
 // sub_4B83D0
-CGItem* GStorage_FindItemHasSameTID(CGStorage* pStorage, BOOL bInDB, int nFirst, int nEnd,
-                                    WORD wTypeID, BYTE* pbySlot)
+CGItem* CGStorage::FindItemHasSameTID(BOOL bInDB, int nFirst, int nEnd, WORD wTypeID, BYTE* pbySlot)
 {
     GSTORAGE_DISPATCH("CGStorage::FindItemHasSameTID", 996, NULL, NULL);
-    return pOP->FindItemHasSameTID(pStorage, bInDB, nFirst, nEnd, wTypeID, pbySlot);
+    return pOP->FindItemHasSameTID(this, bInDB, nFirst, nEnd, wTypeID, pbySlot);
 }
 
 // sub_4B8460
-CGItem* GStorage_FindItemHasSameRefObj(CGStorage* pStorage, int nFirst, int nEnd,
-                                       RefObjCommon* pRefObj, BYTE* pbySlot)
+CGItem* CGStorage::FindItemHasSameRefObj(int nFirst, int nEnd, RefObjCommon* pRefObj, BYTE* pbySlot)
 {
     GSTORAGE_DISPATCH("CGStorage::FindItemHasSameRefObj", 1030, NULL, NULL);
-    return pOP->FindItemHasSameRefObj(pStorage, 1, nFirst, nEnd, pRefObj, pbySlot);
+    return pOP->FindItemHasSameRefObj(this, 1, nFirst, nEnd, pRefObj, pbySlot);
 }
 
 // sub_4B84F0
-BYTE GStorage_FindItemSlotFrom(CGStorage* pStorage, CGItem* pItem, int nFirst)
+BYTE CGStorage::FindItemSlotFrom(CGItem* pItem, int nFirst)
 {
     GSTORAGE_DISPATCH("CGStorage::FindItemSlot", 1064, 0, 0xFF);
-    return pOP->FindItemSlotFrom(pStorage, pItem, nFirst);
+    return pOP->FindItemSlotFrom(this, pItem, nFirst);
 }
 
 // sub_4B8570
-BYTE GStorage_FindItemSlot(CGStorage* pStorage, CGItem* pItem)
+BYTE CGStorage::FindItemSlot(CGItem* pItem)
 {
     GSTORAGE_DISPATCH("CGStorage::FindItemSlot", 1099, 0, 0xFF);
-    return pOP->FindItemSlot(pStorage, pItem);
+    return pOP->FindItemSlot(this, pItem);
 }
 
 // sub_4B85F0
-CGItem* GStorage_FindItemByDBID(CGStorage* pStorage, __int64 nID64)
+CGItem* CGStorage::FindItemByDBID(__int64 nID64)
 {
     GSTORAGE_DISPATCH("CGStorage::FindItemByDBID", 1135, NULL, NULL);
-    return pOP->FindItemByDBID(pStorage, nID64);
+    return pOP->FindItemByDBID(this, nID64);
 }
 
 // sub_4B8670
-int GStorage_CountCanBeMerged(CGStorage* pStorage, int nSlot, CGItem* pItem)
+int CGStorage::CountCanBeMerged(int nSlot, CGItem* pItem)
 {
     GSTORAGE_DISPATCH("CGStorage::CountCanBeMerged", 1255, 0, 0);
-    return pOP->CountCanBeMerged(pStorage, nSlot, pItem);
+    return pOP->CountCanBeMerged(this, nSlot, pItem);
 }
 
 // sub_4B86F0
-int GStorage_CountItemsHasSameRefObj(CGStorage* pStorage, BOOL bInDB, int nFirst, int nEnd,
-                                     RefObjCommon* pRefObj)
+int CGStorage::CountItemsHasSameRefObj(BOOL bInDB, int nFirst, int nEnd, RefObjCommon* pRefObj)
 {
     GSTORAGE_DISPATCH("CGStorage::CountItemsHasSameRefObj", 1289, 0, 0);
-    return pOP->CountItemsHasSameRefObj(pStorage, bInDB, nFirst, nEnd, pRefObj);
+    return pOP->CountItemsHasSameRefObj(this, bInDB, nFirst, nEnd, pRefObj);
 }
 
 // sub_4B8770
-int GStorage_CountItem(CGStorage* pStorage, int nFirst, int nEnd, int nOccupied)
+int CGStorage::CountItem(int nFirst, int nEnd, int nOccupied)
 {
     GSTORAGE_DISPATCH("CGStorage::CountItem", 1360, 0, 0);
-    return pOP->CountItem(pStorage, nFirst, nEnd, nOccupied);
+    return pOP->CountItem(this, nFirst, nEnd, nOccupied);
 }
 
 // sub_4B87F0: the storage's own CountItem, not slot 23 of the operation.
-int GStorage_CountEmptySlot(CGStorage* pStorage, int nFirst, int nEnd)
+int CGStorage::CountEmptySlot(int nFirst, int nEnd)
 {
     GSTORAGE_DISPATCH("CGStorage::CountEmptySlot", 1394, 0, 0);
-    return GStorage_CountItem(pStorage, nFirst, nEnd, 0);
+    return CountItem(nFirst, nEnd, 0);
 }
 
 // sub_4B8870
-CGItem* GStorage_GetFirstItem(CGStorage* pStorage, int nEnd, BYTE* pbySlot)
+CGItem* CGStorage::GetFirstItem(int nEnd, BYTE* pbySlot)
 {
     GSTORAGE_DISPATCH("CGStorage::GetFirstItem", 1424, NULL, NULL);
-    return pOP->GetFirstItem(pStorage, 0, nEnd, pbySlot);
+    return pOP->GetFirstItem(this, 0, nEnd, pbySlot);
 }
 
 // sub_4B88F0
-BYTE GStorage_RandomSelectNonEmptySlotForDeathPenalty(CGStorage* pStorage, DWORD dwArg)
+BYTE CGStorage::RandomSelectNonEmptySlotForDeathPenalty(DWORD dwArg)
 {
     GSTORAGE_DISPATCH("CGStorage::RandomSelectNonEmptySlotForDeathPenalty", 1458, 0, 0xFF);
-    return pOP->RandomSelectNonEmptySlotForDeathPenalty(pStorage, dwArg);
+    return pOP->RandomSelectNonEmptySlotForDeathPenalty(this, dwArg);
 }
 
 // sub_4B8970
-BOOL GStorage_ItemExists(CGStorage* pStorage, int nFirst)
+BOOL CGStorage::ItemExists(int nFirst)
 {
     GSTORAGE_DISPATCH("CGStorage::ItemExists", 1492, 0, 0xFF);
-    return pOP->ItemExists(pStorage, nFirst);
+    return pOP->ItemExists(this, nFirst);
 }
 
 // sub_4B89F0
-BOOL GStorage_CanStoreThisItem(CGStorage* pStorage, CGItem* pItem)
+BOOL CGStorage::CanStoreThisItem(CGItem* pItem)
 {
     GSTORAGE_DISPATCH("CGStorage::CanStoreThisItem", 1526, 0, 0);
-    return pOP->CanStoreThisItem(pStorage, pItem);
+    return pOP->CanStoreThisItem(this, pItem);
 }
 
 // sub_4B8A60
-void GStorage_MakeAllItemOfflined(CGStorage* pStorage)
+void CGStorage::MakeAllItemOfflined()
 {
     GSTORAGE_DISPATCH("CGStorage::MakeAllItemOfflined", 1560, , );
-    pOP->MakeAllItemOfflined(pStorage);
+    pOP->MakeAllItemOfflined(this);
 }
 
 // sub_4B8AD0
-void GStorage_WriteToStream(CGStorage* pStorage, CByteStream* pStream, int nMode)
+void CGStorage::WriteToStream(CByteStream* pStream, int nMode)
 {
-    if (!GStorage_GetOwner(pStorage))
+    if (!GStorage_GetOwner(this))
     {
         BSAssertFail();
         return;
     }
-    CGStorageOP* pOP = GStorageOP_GetByType(GStorage_GetType(pStorage));
+    CGStorageOP* pOP = CGStorageOP::GetByType(GStorage_GetType(this));
     if (!pOP)
     {
-        GStorage_DumpToFatalLog(pStorage, 0, GStorage_GetSlotCount(pStorage));
+        DumpToFatalLog(0, m_nSize);
     }
     // BUG(GS-551): after the dump the call goes through the NULL operation object.
-    pOP->WriteToStream(pStorage, pStream, nMode);
+    pOP->WriteToStream(this, pStream, nMode);
 }
 
 // sub_4B8C30
-void GStorage_WriteRangeToPCData(CGStorage* pStorage, int nFirst, int nEnd)
+void CGStorage::WriteRangeToPCData(int nFirst, int nEnd)
 {
-    if (!GStorage_GetOwner(pStorage))
+    if (!GStorage_GetOwner(this))
     {
         BSAssertFail();
         return;
     }
-    CGStorageOP* pOP = GStorageOP_GetByType(GStorage_GetType(pStorage));
+    CGStorageOP* pOP = CGStorageOP::GetByType(GStorage_GetType(this));
     if (!pOP)
     {
-        GStorage_DumpToFatalLog(pStorage, nFirst, nEnd);
+        DumpToFatalLog(nFirst, nEnd);
     }
     // BUG(GS-551): after the dump the call goes through the NULL operation object.
-    pOP->WriteRangeToStream(pStorage, nFirst, nEnd, &g_PCDataStream, 1);
+    pOP->WriteRangeToStream(this, nFirst, nEnd, &g_PCDataStream, 1);
 }
 
 // sub_4B8D90
-void GStorage_RefreshEquipParamEntryForPC(CGStorage* pStorage, DWORD dwArg)
+void CGStorage::RefreshEquipParamEntryForPC(DWORD dwArg)
 {
     GSTORAGE_DISPATCH("CGStorage::RefreshEquipParamEntryForPC", 1675, , );
-    pOP->RefreshEquipParamEntryForPC(pStorage, dwArg);
+    pOP->RefreshEquipParamEntryForPC(this, dwArg);
 }
 
 // sub_4B8E00
-void GStorage_RefreshEngagedCOSItem(CGStorage* pStorage, std::vector<CharData>* pvecData)
+void CGStorage::RefreshEngagedCOSItem(std::vector<CharData>* pvecData)
 {
     GSTORAGE_DISPATCH("CGStorage::RefreshEngagedCOSItem", 1709, , );
-    pOP->RefreshEngagedCOSItem(pStorage, pvecData);
+    pOP->RefreshEngagedCOSItem(this, pvecData);
 }
 
 // sub_4B8E70
-BOOL GStorage_CheckEquipsetIntegrity(CGStorage* pStorage)
+BOOL CGStorage::CheckEquipsetIntegrity()
 {
     GSTORAGE_DISPATCH("CGStorage::CheckEquipsetIntegrity", 1743, 0, 0);
-    return pOP->CheckEquipsetIntegrity(pStorage);
+    return pOP->CheckEquipsetIntegrity(this);
 }
 
 // sub_4B8EE0
-BOOL GStorage_CheckAvatarsetIntegrity(CGStorage* pStorage)
+BOOL CGStorage::CheckAvatarsetIntegrity()
 {
     GSTORAGE_DISPATCH("CGStorage::CheckAvatarsetIntegrity", 1777, 0, 0);
-    return pOP->CheckAvatarsetIntegrity(pStorage);
+    return pOP->CheckAvatarsetIntegrity(this);
 }
 
 // sub_4B8F50
-void GStorage_ProtectItemsFromPenaltyDrop(CGStorage* pStorage, int nProtect)
+void CGStorage::ProtectItemsFromPenaltyDrop(int nProtect)
 {
     GSTORAGE_DISPATCH("CGStorage::ProtectItemsFromPenaltyDrop", 1811, , );
-    pOP->ProtectItemsFromPenaltyDrop(pStorage, nProtect);
+    pOP->ProtectItemsFromPenaltyDrop(this, nProtect);
 }
 
 // sub_4B8FC0
-BOOL GStorage_InsertItemWithCreatedItemInDataBase(CGStorage* pStorage, DWORD dwArg,
-                                                  __int64 nID64, __int64 nSerial,
-                                                  int nRefItemID, BYTE bySlot, int nData)
+BOOL CGStorage::InsertItemWithCreatedItemInDataBase(DWORD dwArg, __int64 nID64, __int64 nSerial,
+                                                    int nRefItemID, BYTE bySlot, int nData)
 {
     GSTORAGE_DISPATCH("CGStorage::InsertItemWithCreatedItemInDataBase", 1847, 0, 0);
-    return pOP->InsertItemWithCreatedItemInDataBase(pStorage, dwArg, nID64, nSerial, nRefItemID,
+    return pOP->InsertItemWithCreatedItemInDataBase(this, dwArg, nID64, nSerial, nRefItemID, 
                                                     bySlot, nData, 0, 0, 0, 0, NULL);
 }
 
 // sub_4B9060
-void GStorage_CheckRentalItemValidity(CGStorage* pStorage)
+void CGStorage::CheckRentalItemValidity()
 {
     GSTORAGE_DISPATCH("CGStorage::CheckRentalItemValidity", 1882, , );
-    pOP->CheckRentalItemValidity(pStorage);
+    pOP->CheckRentalItemValidity(this);
 }
 
 // sub_4B90D0
-void GStorage_ApplySetItemOptLevel2ThisGroup(CGStorage* pStorage, DWORD dwArg1, DWORD dwArg2)
+void CGStorage::ApplySetItemOptLevel2ThisGroup(DWORD dwArg1, DWORD dwArg2)
 {
     GSTORAGE_DISPATCH("CGStorage::ApplySetItemOptLevel2ThisGroup", 1918, , );
-    pOP->ApplySetItemOptLevel2ThisGroup(pStorage, dwArg1, dwArg2);
+    pOP->ApplySetItemOptLevel2ThisGroup(this, dwArg1, dwArg2);
 }
 
 // sub_4B9150
-BOOL GStorage_PushItem(CGStorage* pStorage, DWORD dwArg1, DWORD dwArg2)
+BOOL CGStorage::PushItem(DWORD dwArg1, DWORD dwArg2)
 {
     GSTORAGE_DISPATCH("CGStorage::PushItem", 1954, 0, 0);
-    return pOP->PushItem(pStorage, dwArg1, dwArg2);
+    return pOP->PushItem(this, dwArg1, dwArg2);
 }
 
 // sub_4B91D0
-CGItem* GStorage_PopItemByUpdate(CGStorage* pStorage, int nSlot)
+CGItem* CGStorage::PopItemByUpdate(int nSlot)
 {
     GSTORAGE_DISPATCH("CGStorage::PopItem", 1988, NULL, NULL);
-    return pOP->PopItemByUpdate(pStorage, nSlot);
+    return pOP->PopItemByUpdate(this, nSlot);
 }
 
 // sub_4B9240
-BOOL GStorage_AttachLinkedStorageToItem(CGStorage* pStorage, DWORD dwArg)
+BOOL CGStorage::AttachLinkedStorageToItem(DWORD dwArg)
 {
     GSTORAGE_DISPATCH("CGStorage::AttachLinkedStorageToItem", 2022, 0, 0);
-    return pOP->AttachLinkedStorageToItem(pStorage, dwArg);
+    return pOP->AttachLinkedStorageToItem(this, dwArg);
 }
 
 // sub_4B92B0
-BOOL GStorage_CanPushItem(CGStorage* pStorage, DWORD dwArg)
+BOOL CGStorage::CanPushItem(DWORD dwArg)
 {
     GSTORAGE_DISPATCH("CGStorage::CanPushItem", 2056, 0, 0);
-    return pOP->CanPushItem(pStorage, dwArg);
+    return pOP->CanPushItem(this, dwArg);
 }
 
 // sub_4B9320
-BYTE GStorage_GetLatestAvailableSlot(CGStorage* pStorage)
+BYTE CGStorage::GetLatestAvailableSlot()
 {
     GSTORAGE_DISPATCH("CGStorage::GetLatestAvailableSlot", 2090, 0, 0xFF);
-    return pOP->GetLatestAvailableSlot(pStorage);
+    return pOP->GetLatestAvailableSlot(this);
 }
 
 // sub_4B93A0
-void GStorage_UpdateRentItemInEquipSlot(CGStorage* pStorage)
+void CGStorage::UpdateRentItemInEquipSlot()
 {
     GSTORAGE_DISPATCH("CGStorage::UpdateRentItemInEquipSlot", 2121, , );
-    pOP->UpdateRentItemInEquipSlot(pStorage);
+    pOP->UpdateRentItemInEquipSlot(this);
 }

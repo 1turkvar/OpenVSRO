@@ -22,19 +22,19 @@ static BOOL RefData_FitsNameBuffer(const std::string& str)
 // ---------------------------------------------------------------------------------------------
 // Row readers
 
-int RefRow_Read(CRefRow& row, RefEventRow& r)
+int CRefRow::Read(RefEventRow& r)
 {
     BYTE btService;
-    row >> btService;
+    *this >> btService;
     if (!btService)
         return 0;
-    row >> r.ID;
+    *this >> r.ID;
     if (!r.ID && !BSAssertDialog(2209, s_szReferenceDataFile, "dwID != 0"))
         DebugBreak();
-    row >> r.Name >> r.str20;
+    *this >> r.Name >> r.str20;
     if (!RefData_FitsNameBuffer(r.Name))
     {
-        BSAssertFail();
+        ::BSAssertFail();
         return 0;
     }
     char szName[256];
@@ -43,35 +43,35 @@ int RefRow_Read(CRefRow& row, RefEventRow& r)
     return r.ID;
 }
 
-int RefRow_Read(CRefRow& row, RefDefaultQuestRow& r)
+int CRefRow::Read(RefDefaultQuestRow& r)
 {
     BYTE btService;
-    row >> btService;
+    *this >> btService;
     if (!btService)
         return 0;
-    row >> r.ID >> r.b04 >> r.Name >> r.b05;
+    *this >> r.ID >> r.b04 >> r.Name >> r.b05;
     if (!RefData_FitsNameBuffer(r.Name))
     {
-        BSAssertFail();
+        ::BSAssertFail();
         return 0;
     }
     return r.ID;
 }
 
-DWORD RefRow_Read(CRefRow& row, RefShopSlot36Row& r)
+DWORD CRefRow::Read(RefShopSlot36Row& r)
 {
-    row >> r.dw00 >> r.str04;
+    *this >> r.dw00 >> r.str04;
     return r.dw00;
 }
 
-int RefRow_Read(CRefRow& row, RefSetItemGroup& r)
+int CRefRow::Read(RefSetItemGroup& r)
 {
     BYTE btService;
-    row >> btService >> r.ID;
+    *this >> btService >> r.ID;
     std::string str1, str2, str3, str4;
-    row >> str1 >> str2 >> str3 >> str4;
+    *this >> str1 >> str2 >> str3 >> str4;
     BYTE btSkipped;
-    row >> btSkipped >> r.SetMagicMask;
+    *this >> btSkipped >> r.SetMagicMask;
     if (!btService)
         return 0;
 
@@ -79,12 +79,12 @@ int RefRow_Read(CRefRow& row, RefSetItemGroup& r)
     for (int i = 0; i < 10; ++i, dwBit *= 2)
     {
         DWORD dwGroupID;
-        row >> dwGroupID;
+        *this >> dwGroupID;
         if ((dwBit & r.SetMagicMask) && !dwGroupID)
         {
             BSMessageBoxPrintf("Error data found : SetMagicMask[%d] is turn on. but, "
                                "MagicGroupID is NULL", dwBit & r.SetMagicMask);
-            BSAssertFail();
+            ::BSAssertFail();
             return 0;
         }
         if (dwGroupID)
@@ -94,7 +94,7 @@ int RefRow_Read(CRefRow& row, RefSetItemGroup& r)
             {
                 BSMessageBoxPrintf("Error data found : RefMagicOptGroup data is not exist. "
                                    "MagicOptGroupID[%d] is invalid value", dwGroupID);
-                BSAssertFail();
+                ::BSAssertFail();
             }
             r.mapMagicOptGroup.insert(std::make_pair(dwBit, dwGroupID));
         }
@@ -116,21 +116,21 @@ void RefData_ReadIdBytePairs5(CRefRow& row, RefIdBytePairs& r)
     }
 }
 
-int RefRow_Read(CRefRow& row, RefCollectionBookTheme& r)
+int CRefRow::Read(RefCollectionBookTheme& r)
 {
-    row >> r.Service;
+    *this >> r.Service;
     if (!r.Service)
         return 0;
-    row >> r.ID >> r.CodeName >> r.str24 >> r.str40 >> r.str5C >> r.CompleteNum;
+    *this >> r.ID >> r.CodeName >> r.str24 >> r.str40 >> r.str5C >> r.CompleteNum;
     return r.Service;
 }
 
-int RefRow_Read(CRefRow& row, RefCollectionBookItem& r)
+int CRefRow::Read(RefCollectionBookItem& r)
 {
-    row >> r.Service;
+    *this >> r.Service;
     if (!r.Service)
         return 0;
-    row >> r.ItemCodeName >> r.str20 >> r.ThemeCodeName >> r.SlotIndex >> r.str5C >> r.str78;
+    *this >> r.ItemCodeName >> r.str20 >> r.ThemeCodeName >> r.SlotIndex >> r.str5C >> r.str78;
     return r.Service;
 }
 
@@ -153,7 +153,7 @@ static int RefData_LoadCollectionBookRow(CDBRecord* pRecord, TMap& map,
 {
     CRefRow row(static_cast<CDBRecStream*>(pRecord));
     T* pRow = new T;
-    if (!RefRow_Read(row, *pRow))
+    if (!row.Read(*pRow))
     {
         delete pRow;
         return 1;

@@ -113,7 +113,7 @@ C_ASSERT(FIELD_OFFSET(CChunkAllocatorST<CGItemCOSSummoner>, m_FreeQue) == 0x10);
 // ---------------------------------------------------------------------------------------------
 // Provided by the player parts (CGObjPC, GS35 and later)
 
-// sub_4B84F0 (GStorage_FindItemSlotFrom): GStorageOP.h; sub_4EFA00 (CGObjPC::SendItemChange):
+// sub_4B84F0 (CGStorage::FindItemSlotFrom): GStorageOP.h; sub_4EFA00 (CGObjPC::SendItemChange):
 // GItem.h.
 
 // slot 360 (+0x5A0)

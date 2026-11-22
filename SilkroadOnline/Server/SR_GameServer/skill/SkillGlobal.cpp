@@ -43,6 +43,7 @@
 #include "SR_GameServer/GObjPC_Calls.h"
 #include "SR_GameServer/GPackageItem.h"
 #include "SR_GameServer/GItem.h"
+#include "SR_GameServer/Region.h"
 
 // ---------------------------------------------------------------------------------------------
 // Defined elsewhere
@@ -383,7 +384,7 @@ const BASIC_ATTACK_DEF s_aBasicAttack[] =
 
 CReferenceData::RefSkillMap& RefSkills()
 {
-    return reinterpret_cast<CReferenceData*>GetSingleton_CGameReferenceData()->m_mapSkill;
+    return reinterpret_cast<CReferenceData*>(GetSingleton_CGameReferenceData())->m_mapSkill;
 }
 
 }  // namespace
@@ -480,24 +481,24 @@ BOOL UseAmmunition(CGObjChar* pChar, const CSkillData* pSkill)
 
 }  // namespace
 
-BYTE QuestManager_Sub580A90(DWORD dwQuestID, Quest::CQuestManager* pMgr)
+BYTE Quest::CQuestManager::Sub580A90(DWORD dwQuestID)
 {
-    CQuestBase* pQuest = QuestManager_FindQuest(pMgr, dwQuestID);
+    CQuestBase* pQuest = FindQuest(dwQuestID);
     if (!pQuest)
         return 0;
     return pQuest->Slot10();
 }
 
-BYTE QuestManager_Sub580AB0(DWORD dwArg1, Quest::CQuestManager* pMgr)
+BYTE Quest::CQuestManager::Sub580AB0(DWORD dwArg1)
 {
-    CQuestBase* pQuest = QuestManager_FindQuest(pMgr, dwArg1);
+    CQuestBase* pQuest = FindQuest(dwArg1);
     if (!pQuest)
         return 0;
     return pQuest->Slot11();
 }
 
 // The count of the list is read once; the list itself on every step (checked access).
-int QuestManager_ResetScripts(Quest::CQuestManager* pMgr)
+int Quest::CQuestManager::ResetScripts()
 {
     LogPrintf(0x1000000, "Quest Script Data Reset Start");
     QuestScriptData_Reset();
@@ -506,13 +507,13 @@ int QuestManager_ResetScripts(Quest::CQuestManager* pMgr)
     int nCount = g_pQuestScriptData->m_ListB.m_nCount;
     for (int i = 0; i < nCount; ++i)
     {
-        const BYTE* pRow = QuestManager_FindQuestByCodeName(
-            g_pQuestScriptData->m_ListB.m_vecName.at(i).c_str(), pMgr);
+        const BYTE* pRow = FindQuestByCodeName(
+            g_pQuestScriptData->m_ListB.m_vecName.at(i).c_str());
         if (!pRow)
             continue;
         const RefQuest* pRef = (const RefQuest*)pRow;
         // BUG(GS-1172): a listed quest without a quest object is used as NULL.
-        CQuestBase* pQuest = QuestManager_FindQuest(pMgr, pRef->ID);
+        CQuestBase* pQuest = FindQuest(pRef->ID);
         pQuest->OnScriptReset13(pRef->ID, pRef->CodeName.c_str());
         pQuest->OnScriptReset14(pRef->ID, pRef->CodeName.c_str());
     }
@@ -531,7 +532,7 @@ void SkillAction_SummonTick(CGObjChar* pChar, CSkillAction* pAction)
     DWORD* pdwTargetID = (DWORD*)(pSummon + 0x10);
     if (!*pdwTargetID)
         return;
-    CGObjChar* pTarget = (CGObjChar*)Game_FindObjectByID(*pdwTargetID);
+    CGObjChar* pTarget = (CGObjChar*)CGame::FindObjectByID(*pdwTargetID);
     CGObj* pTargetObj = GObj_Cast(pTarget);
     if (!pTarget || !pTargetObj->IsChar() || pTargetObj->IsSiegeStruct()
         || pTargetObj->GetLifeState() != 1)
@@ -580,7 +581,7 @@ void SkillAction_SummonTick(CGObjChar* pChar, CSkillAction* pAction)
     pMsg->WriteBytes(SkillAction_Params(pAction) + 0xC, 4);
     pMsg->WriteBytes(pdwTargetID, 4);
     pMsg->WriteBytes(&dwDamage, 2);
-    GObj_SendToRegion(pChar, pMsg);
+    CGObj::SendToRegion(pChar, pMsg);
 }
 
 // sub_5829D0 (__cdecl): the end of an action (its +0x20 state 1 done, 2 cancelled): the
@@ -608,12 +609,11 @@ int SkillAction_End(CGObjChar* pChar, CSkillAction* pAction)
             dwReset = 0;
             if (SkillData_Ptr(pSkill, SKILLPTR_hntp))
             {
-                GObjRelationMgr_ReleaseRelation(&pChar->m_RelationMgr,
-                                                *(CGObjRelation**)(pSummon + 0x38));
+                pChar->m_RelationMgr.ReleaseRelation(*(CGObjRelation**)(pSummon + 0x38));
             }
             if (*(DWORD*)(pSummon + 0x10))
             {
-                CGObj* pTarget = (CGObj*)Game_FindObjectByID(*(DWORD*)(pSummon + 0x10));
+                CGObj* pTarget = (CGObj*)CGame::FindObjectByID(*(DWORD*)(pSummon + 0x10));
                 if (pTarget)
                 {
                     if (pTarget->IsSkillObject())
@@ -646,7 +646,7 @@ int SkillAction_End(CGObjChar* pChar, CSkillAction* pAction)
         {
             for (std::set<DWORD>::iterator it = setTarget.begin(); it != setTarget.end(); ++it)
             {
-                CGObj* pTarget = (CGObj*)Game_FindObjectByID(*it);
+                CGObj* pTarget = (CGObj*)CGame::FindObjectByID(*it);
                 if (pTarget && pTarget != pObj)
                 {
                     void* pBuff = ((CGObjChar*)pTarget)->m_SkillBlock.FindBuff(
@@ -796,7 +796,7 @@ int SkillAction_End(CGObjChar* pChar, CSkillAction* pAction)
         }
     }
     if (SkillData_Ptr(pSkill, SKILLPTR_pola))
-        GObjChar_SetModifier(FALSE, pChar, (void*)pSkill);
+        pChar->SetModifier(FALSE, (void*)pSkill);
     CSkillAction* pCasting = pSkillBlock->m_pAction218;
     if (pCasting && SkillRow(SkillAction_GetSkill(pCasting))->ID == SkillRow(pSkill)->ID)
         pSkillBlock->m_pAction218 = NULL;
@@ -1000,7 +1000,7 @@ int __cdecl SkillActionHandler_Kind1(int nEvent, CGObjChar* pChar, CSkillAction*
         return 2;
     }
     CGObj* pTarget =
-        (CGObj*)Game_FindObjectByID(*(DWORD*)(SkillAction_Targets(pAction) + 0x10));
+        (CGObj*)CGame::FindObjectByID(*(DWORD*)(SkillAction_Targets(pAction) + 0x10));
     if (!pTarget)
     {
         pSkillBlock->SendResult(2, 0, ParamDword(SkillAction_Params(pAction), 0xC), 0);
@@ -1017,7 +1017,7 @@ int __cdecl SkillActionHandler_Kind1(int nEvent, CGObjChar* pChar, CSkillAction*
     const WORD* pTargetRegion = pTarget->GetRegionID(&wTargetRegion);
     const WORD* pCharRegion = pObj->GetRegionID(&wCharRegion);
     Vector3 vOffset;
-    Region_GetOffset(&vOffset, &vTo, &vFrom, pCharRegion, pTargetRegion);
+    CRegion::GetOffset(&vOffset, &vTo, &vFrom, pCharRegion, pTargetRegion);
     *(DWORD*)(pFlight + 8) = GetTickCount();
     DWORD dwSpeed = pRow->Action_FlyingSpeed;
     if (dwSpeed > 0)
@@ -1096,7 +1096,7 @@ int __cdecl SkillActionHandler_Kind1(int nEvent, CGObjChar* pChar, CSkillAction*
         pMsg->WriteBytes(SkillAction_Params(pAction) + 0x4C, 1);
         if (SkillAction_Params(pAction)[0x4C] & 1)
             SkillResult_Write(*(BYTE**)(SkillAction_Params(pAction) + 0x50), pMsg);
-        GObj_SendToRegion(pChar, pMsg);
+        CGObj::SendToRegion(pChar, pMsg);
     }
     if (!ParamDword(SkillAction_Params(pAction), 0x40) || (DWORD)pRow->Action_CastingTime > 0)
         EngageSkill(pChar, pAction);
@@ -1131,7 +1131,7 @@ int SkillAction_CalcMoveDest(const DWORD* pTel, CSkillAction* pAction, CGObjChar
             return 0;
         fRange = (float)(double)pTel3[1];
         SkillAction_Params(pAction)[0x4C] |= 8;
-        CGObj* pTarget = (CGObj*)Game_FindObjectByID(TargetsOf(SkillAction_Targets(pAction))[0].dwGameID);
+        CGObj* pTarget = (CGObj*)CGame::FindObjectByID(TargetsOf(SkillAction_Targets(pAction))[0].dwGameID);
         if (!pTarget || !pTarget->IsChar())
             return 0;
         GOBJ_PLACE target = *PlaceOf(pTarget);
@@ -1172,7 +1172,7 @@ int SkillAction_CalcMoveDest(const DWORD* pTel, CSkillAction* pAction, CGObjChar
     WORD wCharRegion;
     const WORD* pCharRegion = pObj->GetRegionID(&wCharRegion);
     Vector3 vOffset;
-    Region_GetOffset(&vOffset, &dest.pos, &vFrom, pCharRegion, &wDestRegion);
+    CRegion::GetOffset(&vOffset, &dest.pos, &vFrom, pCharRegion, &wDestRegion);
     float fSquare = vOffset.x * vOffset.x + vOffset.y * vOffset.y + vOffset.z * vOffset.z;
     if (fRange < sqrt(fSquare))
     {
@@ -1184,7 +1184,7 @@ int SkillAction_CalcMoveDest(const DWORD* pTel, CSkillAction* pAction, CGObjChar
         dest.x = place.x + vOffset.x;
         dest.y = place.y + vOffset.y;
         dest.z = vOffset.z + place.z;
-        Region_Normalize(&dest.pos, &dest.wRegionID);
+        CRegion::Normalize(&dest.pos, &dest.wRegionID);
     }
     else if (pTel3)
     {
@@ -1426,7 +1426,7 @@ int __cdecl CheckSkillPreEngageCondition(int nEvent, CGObjChar* pChar, CSkillAct
             for (SkillTargetVector::iterator it = vec.begin(); it != vec.end(); ++it)
             {
                 // BUG(GS-1194): a target that left the game is not checked.
-                CGObj* pTarget = (CGObj*)Game_FindObjectByID(it->dwGameID);
+                CGObj* pTarget = (CGObj*)CGame::FindObjectByID(it->dwGameID);
                 if (pTarget->IsPC() && pObj->IsPC() && !SkillData_589D20(pSkill))
                     ((CGObjPC*)pChar)->OnAttackPC((CGObjChar*)pTarget, 0);
             }
@@ -1447,7 +1447,7 @@ int __cdecl CheckSkillPreEngageCondition(int nEvent, CGObjChar* pChar, CSkillAct
             SkillResult_Write(*(BYTE**)(SkillAction_Params(pAction) + 0x50), pMsg);
         if (SkillAction_Params(pAction)[0x4C] & 0xA)
             SkillPlace_Write(*(BYTE**)(SkillAction_Params(pAction) + 0x54), pMsg);
-        GObj_SendToRegion(pChar, pMsg);
+        CGObj::SendToRegion(pChar, pMsg);
     }
     else
     {
@@ -1497,7 +1497,7 @@ INT_PTR SkillAction_587210(CSkillAction* pAction, CGObjChar* pChar)
 }
 
 // sub_5872C0 (manager in eax)
-CGObjRelation* GObjRelationMgr_NewRelation(CGObjRelationMgr* pMgr)
+CGObjRelation* CGObjRelationMgr::NewRelation()
 {
     CGObjRelation* pRelation = CGObjRelation::Create();
     if (!pRelation)
@@ -1505,29 +1505,29 @@ CGObjRelation* GObjRelationMgr_NewRelation(CGObjRelationMgr* pMgr)
         BSAssertFail();
         return pRelation;
     }
-    pRelation->SetOwner(pMgr->m_pOwner);
+    pRelation->SetOwner(m_pOwner);
     pRelation->m_dw10 = 1;
-    pMgr->m_set2C.insert(pRelation);
+    m_set2C.insert(pRelation);
     return pRelation;
 }
 
 // sub_5826B0 (manager in eax, relation pushed)
-void GObjRelationMgr_ReleaseRelation(CGObjRelationMgr* pMgr, CGObjRelation* pRelation)
+void CGObjRelationMgr::ReleaseRelation(CGObjRelation* pRelation)
 {
     if (pRelation->m_dw10 != 1)
     {
         pRelation->Detach(0);
         return;
     }
-    ObjObserverSet::iterator it = pMgr->m_set2C.find(pRelation);
-    if (it == pMgr->m_set2C.end())
+    ObjObserverSet::iterator it = m_set2C.find(pRelation);
+    if (it == m_set2C.end())
     {
         BSAssertFail();
         return;
     }
     pRelation->Detach(0);
     CGObjRelation::Destroy(&pRelation);
-    pMgr->m_set2C.erase(it);
+    m_set2C.erase(it);
 }
 
 // sub_5875D0 (owner in eax, key pushed): the value of the key in the map +4 of the owner, NULL
@@ -1762,9 +1762,9 @@ INT_PTR SkillData_ParseParams(CSkillData* pSkill)
 }
 
 // sub_5874D0
-float GObjChar_GetMonsterClassFactor(CGObjChar* pTarget)
+float CGObjChar::GetMonsterClassFactor()
 {
-    CGObj* pObj = GObj_Cast(pTarget);
+    CGObj* pObj = GObj_Cast(this);
     float fFactor;
     switch (pObj->GetMonsterType())
     {

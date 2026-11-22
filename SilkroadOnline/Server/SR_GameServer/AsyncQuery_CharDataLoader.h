@@ -23,7 +23,7 @@ enum
     CHAR_DATA_LOAD_GUILD_CHEST  = 5,    // +0x38 is the shard ID
 };
 
-// The storage kinds of CharData_LoadStorage (also the first argument of the stored procedure
+// The storage kinds of CharData::LoadStorage (also the first argument of the stored procedure
 // _DelExpiredRentItemInStorage).
 enum
 {
@@ -97,16 +97,6 @@ AQ_JOB_POOL_DECL(AQ_CharDataLoader);
 
 AQ_JOB_POOL_DECL(AQ_CharDataSaver);
 
-// sub_43D2C0 (kind in ecx, __stdcall): deletes the expired rent items of the storage
-// (_DelExpiredRentItemInStorage), then loads the slots of its items into pData (vector +08, or
-// +24 for the avatar inventory) and its items (list +18, or +34), their binding options (+54) and
-// rent infos (+60). FALSE on failure.
-BOOL CharData_LoadStorage(int nKind, CharData* pData, DWORD dwStorageID);
-
-// sub_43E630 (list in ecx, __cdecl; also AQ_COSManipulator::vf06): the timed jobs of a COS
-// (slot 0x12 CInstanceTimedJobForPet) on connection nConn.
-bool CharData_LoadTimedJobForPet(CDBRecordList* pList, DWORD dwCOSID, int nConn);
-
 // DB_Select_INVENTORYFORLINKEDSTORAGE (0x43eec0, __stdcall): the slots and the items of the
 // storage linked to an item (the magic cube). FALSE on failure.
 BOOL DB_Select_INVENTORYFORLINKEDSTORAGE(__int64 nLinkedItemID, PCDATA_ITEM_ENTRY* pEntry);
@@ -120,10 +110,6 @@ BOOL DB_Select_CharCollectionBook(PCData* pData, DWORD dwCharID);
 // sub_44A9D0 (__stdcall): the vector resized to the number of slot records (new values 0),
 // then the slot (CInstanceSlot slot 9) of every record by its position.
 void SlotList_ToVector(CDBRecordList* pSlots, CharData::ValueVector* pVector);
-
-// sub_44A9A0 (flag in eax, data in edx, list in ecx): SlotList_ToVector into pData->m_vecInventorySlot
-// (bAvatar 0) or pData->m_vecAvatarSlot (bAvatar 1); any other value asserts.
-void CharData_SetItemSlots(int bAvatar, CharData* pData, CDBRecordList* pSlots);
 
 // sub_44A830 (__stdcall): the same code as SlotList_ToVector for the vector of a linked storage
 // entry.
@@ -257,5 +243,5 @@ class CPCInventory;
 
 inline CGItem* Storage_FindItemByDBID(CPCInventory* pStorage, __int64 nDBID)
 {
-    return GStorage_FindItemByDBID((CGStorage*)pStorage, nDBID);
+    return ((CGStorage*)pStorage)->FindItemByDBID(nDBID);
 }

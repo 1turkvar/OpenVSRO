@@ -308,11 +308,6 @@ int GObjChar_589C60(CGObjChar* pChar);
 // sub_589CC0 (character in esi): sub_589C60 with "alive (life state 1) siege object 1" first.
 int GObjChar_589CC0(CGObjChar* pChar);
 
-// sub_5874D0 (target in esi): the damage factor of the monster's kind (slot 192: 0 normal 1.0,
-// 1 1.3, else logged 1.0; kept in 0.1 .. 10) for its class (slot 75: 4 .. 6 x1.5, 7 x1.8, 2
-// and unknown classes 1.0).
-float GObjChar_GetMonsterClassFactor(CGObjChar* pTarget);
-
 // ---------------------------------------------------------------------------------------------
 // The start of the skill system
 
@@ -431,14 +426,6 @@ class CGObjRelationMgr;
 // clears +0xC34 of the character, 'real' goes back through sub_59DF20 (its eax), else eax is the
 // skill.
 INT_PTR SkillAction_587210(CSkillAction* pAction, CGObjChar* pChar);
-
-// sub_5872C0 (manager in eax; EngageSkill): a relation of the manager's character (m_dw10 1) in
-// the manager's set; NULL (asserted) when the pool has none.
-CGObjRelation* GObjRelationMgr_NewRelation(CGObjRelationMgr* pMgr);
-
-// sub_5826B0 (manager in eax, relation pushed; sub_5829D0): a relation of sub_5872C0 leaves and
-// goes back to the pool (asserted when it is not in the set), any other one only leaves.
-void GObjRelationMgr_ReleaseRelation(CGObjRelationMgr* pMgr, CGObjRelation* pRelation);
 
 // sub_5875D0 (owner in eax, key pushed; sub_58CA60, sub_5A0650): the value of the key in the
 // std::map<DWORD, void*> at +4 of the owner, NULL without one.

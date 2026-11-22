@@ -99,7 +99,7 @@ WORD CBless_AvatarItemWithNPC::Init(DWORD dwSlot, CGItem* pItem, std::string str
 {
     if (!pItem)
         return BLESS_AVATAR_ERR_FAILED;
-    if (GItem_GetRentType(pItem) && GItem_GetRentState(pItem) != 1)
+    if (pItem->GetRentType() && pItem->GetRentState() != 1)
         return BLESS_AVATAR_ERR_NO_ITEM;
     SetSlot(dwSlot);
     SetItem(pItem);
@@ -159,7 +159,7 @@ WORD CBless_AvatarItemWithNPC::BlessItem(DWORD* /*pdwFlags*/)
         LogPrintf(0x2000001, "Item's MagParamNum(%d) is out of range", byMagParamNum);
         BSAssertFail();
     }
-    if (byMagParamNum > GItem_GetMagParamCapacity(pItem))
+    if (byMagParamNum > pItem->GetMagParamCapacity())
         return BLESS_AVATAR_ERR_MAX;
     std::string strName;
     strName.assign(m_strText, 0, std::string::npos);
@@ -174,7 +174,7 @@ WORD CBless_AvatarItemWithNPC::BlessItem(DWORD* /*pdwFlags*/)
                   strName.c_str());
         return BLESS_AVATAR_ERR_NO_OPTION;
     }
-    int nDegree = GItem_GetDegree(pItem);
+    int nDegree = pItem->GetDegree();
     if (!GameRef_GetMagicOpt().IsApplicableByName(strName,
                                                   GItem_GetRecord(pItem)->m_pRefObj))
     {
@@ -188,7 +188,7 @@ WORD CBless_AvatarItemWithNPC::BlessItem(DWORD* /*pdwFlags*/)
     WORD wFoundID = 0;
     DWORD dwValue = 0;
     WORD wHigh;
-    int nIndex = GItem_FindMagParamByCode(&wFoundID, pItem, pLevel->pDesc->m_dwCode, pLevel->ID,
+    int nIndex = pItem->FindMagParamByCode(&wFoundID, pLevel->pDesc->m_dwCode, pLevel->ID,
                                           &wHigh, &dwValue);
     WORD wID = nIndex == -1 ? pLevel->ID : wFoundID;
     DWORD dwCode = pLevel->pDesc->m_dwCode;
@@ -217,9 +217,9 @@ WORD CBless_AvatarItemWithNPC::BlessItem(DWORD* /*pdwFlags*/)
 
     BOOL bResult = 0;
     if (nIndex != -1)
-        bResult = GItem_SetMagParam(nIndex, pItem, wID, dwNew);
-    else if (byMagParamNum < GItem_GetMagParamCapacity(pItem))
-        bResult = GItem_AddMagParam(pItem, wID, dwNew);
+        bResult = pItem->SetMagParam(nIndex, wID, dwNew);
+    else if (byMagParamNum < pItem->GetMagParamCapacity())
+        bResult = pItem->AddMagParam(wID, dwNew);
     else
         return (bResult != 1) + 1;
     if (bResult == 1)

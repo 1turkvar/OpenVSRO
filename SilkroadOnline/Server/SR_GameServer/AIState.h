@@ -194,6 +194,11 @@ public:
     DWORD           m_dwStartTime;          // +10 the AI tick of Enter
     DWORD           m_dwDuration;           // +14 0: no limit
     DWORD           m_dwNextState;          // +18 the state to go back to (IDLE)
+
+public:
+    // Former free functions (R4b, CAIState placeholders): the address of each body,
+    // "rewrite helper" where the original has no function of its own.
+    int UpdateIdle();                                       // 0x55A8B0
 };
 
 C_ASSERT(FIELD_OFFSET(CAIState, m_wStateID) == 0x08);

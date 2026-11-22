@@ -75,9 +75,9 @@ inline float RefParam_ToFloat(const RefObjChar* pRef, DWORD dwOffset)
 }  // namespace
 
 // sub_4CECA0
-void InstanceSiegeFortressObject_SetHP(CInstanceSiegeFortressObject* pRecord, int nHP)
+void CInstanceSiegeFortressObject::SetHPColumn(int nHP)
 {
-    pRecord->SetColumn(&InstanceSiegeFortressObjectData::HP, nHP);
+    SetColumn(&InstanceSiegeFortressObjectData::HP, nHP);
 }
 
 CChunkAllocatorST<SiegeFortressStruct> SiegeFortressStruct::s_Pool(NULL, 0, 500,
@@ -95,21 +95,21 @@ void SiegeFortressStruct::Release()
 }
 
 // sub_4CED70
-SiegeFortressStruct* SiegeFortressStruct_Alloc()
+SiegeFortressStruct* SiegeFortressStruct::Alloc()
 {
     return PoolObject_Alloc<SiegeFortressStruct>();
 }
 
 // sub_4CED80
-void SiegeFortressStruct_Free(SiegeFortressStruct*& pStruct)
+void SiegeFortressStruct::Free(SiegeFortressStruct*& pStruct)
 {
     PoolObject_FreePtr(pStruct);
 }
 
 // sub_4D17F0
-void InstanceSiegeFortressStruct_SetState(CInstanceSiegeFortressStruct* pRecord, short nState)
+void CInstanceSiegeFortressStruct::SetStateColumn(short nState)
 {
-    pRecord->SetColumn(&InstanceSiegeFortressStructData::State, nState);
+    SetColumn(&InstanceSiegeFortressStructData::State, nState);
 }
 
 void GObjSiege_LoadRefParams(CGObjNPC* pNPC, DWORD dwArg1)
@@ -155,7 +155,7 @@ void GObjSiege_LoadRefParams(CGObjNPC* pNPC, DWORD dwArg1)
 
 BS_IMPLEMENT_RUNTIME_CLASS(CGObjSiegeStruct, NULL, NULL, &CGObjNPC::classCGObjNPC)
 
-// sub_4CEDE0 (GObjFactory_NewObject, TypeID 1-2-5)
+// sub_4CEDE0 (CGObjFactory::NewObject, TypeID 1-2-5)
 CGObj* GObjPool_New1_2_5()
 {
     return GObjPool_New(CGObjSiegeStruct::s_Pool);
@@ -298,7 +298,7 @@ DWORD CGObjSiegeStruct::GetRecordRefObjID()
 // CGObjSiegeStruct::vf404 (0x4CF860). A forced change and the type 6 structures take the state
 // as it is; type 5 only sends it; the others add bits (type 3 also clears them with 0 and resets
 // its relations when the first bit comes). The State column is set inline (dirty group 3) on the
-// first path and by sub_4D17F0 (InstanceSiegeFortressStruct_SetState) on the others.
+// first path and by sub_4D17F0 (CInstanceSiegeFortressStruct::SetStateColumn) on the others.
 BOOL CGObjSiegeStruct::SetState(WORD wState, BOOL bForce)
 {
     if (bForce || IsSiegeStructType6())
@@ -317,13 +317,13 @@ BOOL CGObjSiegeStruct::SetState(WORD wState, BOOL bForce)
     if (wState && !(wState & GetState()))
     {
         WORD wNewState = (WORD)(GetState() | wState);
-        InstanceSiegeFortressStruct_SetState(GetStructRecord(), (short)wNewState);
+        GetStructRecord()->SetStateColumn((short)wNewState);
         SendState();
         return TRUE;
     }
     if (IsSiegeStructType3() && !wState && GetState())
     {
-        InstanceSiegeFortressStruct_SetState(GetStructRecord(), 0);
+        GetStructRecord()->SetStateColumn(0);
         SendState();
         return TRUE;
     }
@@ -410,20 +410,19 @@ void CGObjSiegeStruct::SendState()
 // The helpers of the siege fortress part
 
 // sub_4CFD00
-BOOL GObjSiegeStruct_TakePendingGold(CGObjSiegeStruct* pStruct, CGObj* pChar)
+BOOL CGObjSiegeStruct::TakePendingGold(CGObj* pChar)
 {
-    if (!pStruct->m_nPendingGold || !pChar)
+    if (!m_nPendingGold || !pChar)
         return FALSE;
-    pChar->OffsetGold(-pStruct->m_nPendingGold, 0x28, 1, 0);
-    pStruct->m_nPendingGold = 0;
+    pChar->OffsetGold(-m_nPendingGold, 0x28, 1, 0);
+    m_nPendingGold = 0;
     return TRUE;
 }
 
 // sub_4CFD50. The cost per HP is the repair cost of the reference object over the max HP,
 // clamped to 1 .. 1e38; the gold may cover at most 4000000 HP. A structure at 0 HP counts as 1
 // HP and gets one HP more (CLAMP to 1 .. max HP, line 419 of the original source).
-DWORD GObjSiegeStruct_CalcRepair(CGObjSiegeStruct* pStruct, __int64 nGold, int* pnHP,
-                                 WORD* pwError)
+DWORD CGObjSiegeStruct::CalcRepair(__int64 nGold, int* pnHP, WORD* pwError)
 {
     if (nGold <= 0)
     {
@@ -431,24 +430,24 @@ DWORD GObjSiegeStruct_CalcRepair(CGObjSiegeStruct* pStruct, __int64 nGold, int* 
         return 0;
     }
     BOOL bWasDead = FALSE;
-    int nCurHP = pStruct->GetCurHP();
+    int nCurHP = GetCurHP();
     if (!nCurHP)
     {
         nCurHP = 1;
         bWasDead = TRUE;
     }
-    int nMissing = pStruct->GetMaxHP() - nCurHP;
+    int nMissing = GetMaxHP() - nCurHP;
     if (nMissing <= 0)
     {
         *pnHP = 0;
         *pwError = 0x2831;
         return 0;
     }
-    CInstanceObj* pRecord = pStruct->m_pRecord;
+    CInstanceObj* pRecord = m_pRecord;
     if (!pRecord->m_pRefObj)
         BSAssertFail();
     float fCost = (float)(DWORD)pRecord->m_pRefObj->CostRepair;
-    float fCostPerHP = (float)(fCost / (double)pStruct->GetMaxHP());
+    float fCostPerHP = (float)(fCost / (double)GetMaxHP());
     if (fCostPerHP < 1.0f)
         fCostPerHP = 1.0f;
     else if (fCostPerHP >= 1.0e38f)
@@ -473,11 +472,11 @@ DWORD GObjSiegeStruct_CalcRepair(CGObjSiegeStruct* pStruct, __int64 nGold, int* 
         if (nCurHP != 1)
             BSAssertFail();
         ++*pnHP;
-        if (pStruct->GetMaxHP() < 1)
+        if (GetMaxHP() < 1)
         {
             NetEngineLog(0x2000001,
                          "CLAMP() ==> min(%.3f) exceeded max(%.3f) value), File: %s, Line: %d",
-                         1.0, (double)pStruct->GetMaxHP(), GOBJ_SIEGE_STRUCT_SOURCE_FILE, 419);
+                         1.0, (double)GetMaxHP(), GOBJ_SIEGE_STRUCT_SOURCE_FILE, 419);
             *pnHP = 1;
         }
         else if (*pnHP < 1)
@@ -485,8 +484,8 @@ DWORD GObjSiegeStruct_CalcRepair(CGObjSiegeStruct* pStruct, __int64 nGold, int* 
             *pnHP = 1;
             return dwCost;
         }
-        if (*pnHP >= pStruct->GetMaxHP())
-            *pnHP = pStruct->GetMaxHP();
+        if (*pnHP >= GetMaxHP())
+            *pnHP = GetMaxHP();
     }
     return dwCost;
 }

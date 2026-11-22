@@ -49,6 +49,13 @@ public:
 
 public:
     DWORD   m_dw400B8;      // +400B8  not initialised
+
+public:
+    // Former free functions (R4b, CCrestUploader placeholders): the address of each body,
+    // "rewrite helper" where the original has no function of its own. The static ones
+    // take no CCrestUploader.
+    static bool UploadFtp(const char* pszFileName, const void* pData); // 0x40ADA0
+    static bool SaveLocalCopy(const char* pszFileName, const void* pData); // 0x40AF20
 };
 
 C_ASSERT(sizeof(CCrestUploader) == 0x400BC);

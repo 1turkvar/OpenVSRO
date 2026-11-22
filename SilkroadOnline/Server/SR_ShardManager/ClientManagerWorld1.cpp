@@ -17,6 +17,7 @@
 #include "SR_ShardManager/AQServerEvent.h"
 #include "SR_ShardManager/ShardExtern.h"
 #include "SR_ShardManager/ShardLogJobs.h"
+#include "SR_GameServer/MainProcess.h"
 
 enum
 {
@@ -63,7 +64,7 @@ BOOL sUserLoginInfo_BindServerBody(sUserLoginInfo* pInfo, WORD wBodyID)
     DWORD dwOldSession = pInfo->dwGameServerSession;
     pInfo->wGameServerBodyID = wBodyID;
     pInfo->dw150 = dwOldSession;
-    pInfo->dwGameServerSession = MainProcess_GetBodySession(wBodyID);
+    pInfo->dwGameServerSession = CMainProcess::GetBodySession(wBodyID);
     return pInfo->dwGameServerSession != 0;
 }
 
@@ -165,11 +166,11 @@ void CUser::NotifyStartPlayTime()
 // ShardMgr8A894C_CheckByte141 (0x42ab90, CGameWorld::CheckLayerCapacity): the GM level of the
 // account on the GM level manager (asserted). The original hands the byte over in AL, the rest
 // of EAX holding the upper bytes of pUser; here it is zero-extended.
-BOOL User_HasGMLevelForIP(CUser* pUser)
+BOOL CUser::HasGMLevelForIP()
 {
     if (!g_pGMLevelManager)
         BSAssertFail();
-    return g_pGMLevelManager->HasGMLevelForIP(pUser->m_LoginInfo.b015);
+    return g_pGMLevelManager->HasGMLevelForIP(m_LoginInfo.b015);
 }
 
 

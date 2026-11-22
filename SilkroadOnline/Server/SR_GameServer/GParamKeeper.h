@@ -221,7 +221,7 @@ C_ASSERT(sizeof(CParam) == 0x3C);
 // sub_4B3570 (block in edi): drops the modifier of the parameter (asserted below 0x200).
 void ParamBlock_Remove(void* pBlock, WORD wParam, int nKind);
 
-// sub_4B3740: GObjChar_GetRefParam, declared in GObjExtern.h.
+// sub_4B3740: CGObjChar::GetRefParam, declared in GObjExtern.h.
 
 // sub_4B3510 (ID in edi, keeper in esi; GItemEquip.cpp, GCharAbnormalStatusMgr.cpp): an entry
 // of the parameter keeper (nMode 0 .. 3; pSource the key: the item, NULL or a small constant).

@@ -15,7 +15,7 @@
 #include "SR_GameServer/GameServerExtern.h"    // GetSingleton_CMap
 #include "SR_GameServer/GameWorld.h"
 #include "SR_GameServer/GameWorldExtern.h"     // g_pRegionManager, GObj_Place
-#include "SR_GameServer/GItem.h"               // Map_FitPlace
+#include "SR_GameServer/GItem.h"               // CMap::FitPlace
 #include "SR_GameServer/GObj.h"
 #include "SR_GameServer/WorldLayerObjContainer.h"
 #include "SR_GameServer/AINavDataManager.h"
@@ -28,10 +28,11 @@
 #include "ServerCommon/ReferenceData.h"             // RefRegionRow
 #include "ServerCommon/ShardDB.h"                   // GetSingleton_CShardDB
 #include "SR_GameServer/GObjChar.h"                    // DBTable_ReleaseRecord
-#include "SR_GameServer/OpenMarketAgent.h"                  // Game_RemoveObject
+#include "SR_GameServer/OpenMarketAgent.h"                  // CGame::RemoveObject
 #include "SR_GameServer/Region.h"
 #include "SR_GameServer/WorldMap.h"
 #include "SR_GameServer/EventArg.h"
+#include "SR_GameServer/MainProcess.h"
 
 // GameWorldLayer.cpp: the members of CGameWorldLayer (GameWorld.h) ported so far.
 
@@ -87,7 +88,7 @@ CGObjChar* CGameWorldLayer::CreateEventZoneObject(const RefTeleportLinkedEvent* 
     *(DWORD*)((BYTE*)pRecord + 0x20) = dwRefObjID;          // CInstanceStruct::m_nRefObjID
     if (!dwRefObjID)
         BSAssertFail();
-    CGObjChar* pObj = GObjFactory_CreateNPC(dwWorldLayer, pRecord, NULL, (void*)pZone, 1);
+    CGObjChar* pObj = CGObjFactory::CreateNPC(dwWorldLayer, pRecord, NULL, (void*)pZone, 1);
     if (!pObj)
     {
         DBTable_ReleaseRecord(pTable, pRecord);
@@ -106,7 +107,7 @@ CGObjChar* CGameWorldLayer::CreateEventZoneObject(const RefTeleportLinkedEvent* 
     float fAngle = *(const float*)(pData + 0x1C);
     if (!GObj_EnterWorld((CGObj*)pObj, dwWorldLayer, place, place, fAngle, 1))
     {
-        Game_RemoveObject((CGObj*)pObj);
+        GetSingleton_CGame()->RemoveObject((CGObj*)pObj);
         return NULL;
     }
     return pObj;
@@ -202,9 +203,9 @@ void* CGameWorldMgr::SpawnMonster(GOBJ_PLACE* pPlace, DWORD dwWorldRegion, int n
         *pdwResult = 0;
     GOBJ_PLACE place = *pPlace;
     GetSingleton_CMap();
-    Map_RandomOffset(&place.pos, fRadius, &place.wRegionID, 0.0f);
+    CMap::RandomOffset(&place.pos, fRadius, &place.wRegionID, 0.0f);
     GetSingleton_CMap();
-    Map_FitPlace(&place, &dwWorldRegion, 0, *pPlace);
+    CMap::FitPlace(&place, &dwWorldRegion, 0, *pPlace);
     BS_ASSERT(place.wRegionID);
     if (!nOwner && !nArg6
         && (!g_pRegionManager->ResolveCell(pPlace, 0)
@@ -268,7 +269,7 @@ void* CGameWorldMgr::SpawnMonster(GOBJ_PLACE* pPlace, DWORD dwWorldRegion, int n
         pMsg->WriteBytes(&placeObj.x, 4);
         pMsg->WriteBytes(&placeObj.y, 4);
         pMsg->WriteBytes(&placeObj.z, 4);
-        MainProcess_SendToShardManager(pMsg);
+        CMainProcess::SendToShardManager(pMsg);
     }
     if (pRef)
     {

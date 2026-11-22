@@ -23,6 +23,8 @@
 
 #include <string.h>
 #include "SR_GameServer/GObjMoverByCmd.h"          // Provided by GS20b (branch wt/gs20b)
+#include "SR_GameServer/Region.h"
+#include "SR_GameServer/Game.h"
 
 namespace
 {
@@ -48,7 +50,7 @@ inline const DWORD* SkillExtPtr(const CSkillData* pSkill, int nOffset)
 const CSkillData* FindRefSkill(DWORD dwSkillID)
 {
     const CReferenceData::RefSkillMap& skills =
-        reinterpret_cast<CReferenceData*>GetSingleton_CGameReferenceData()->m_mapSkill;
+        reinterpret_cast<CReferenceData*>(GetSingleton_CGameReferenceData())->m_mapSkill;
     CReferenceData::RefSkillMap::const_iterator it = skills.find(dwSkillID);
     return it == skills.end() ? NULL : reinterpret_cast<const CSkillData*>(it->second);
 }
@@ -109,7 +111,7 @@ void AddSkillRange(sAutoCommand* pCmd, CGObjChar* pOwner, const CSkillData* pSki
     }
     else
     {
-        fRange = (float)GObjChar_GetDefaultRange(pOwner);
+        fRange = (float)pOwner->GetDefaultRange();
         if (bWithExtra)
         {
             const DWORD* pExtra = SkillExtPtr(pSkill, 0x250);
@@ -131,7 +133,7 @@ void AddSkillRange(sAutoCommand* pCmd, CGObjChar* pOwner, const CSkillData* pSki
         if (pEntry)
             fRange = (float)pEntry[1] + fRange;
     }
-    fRange = (float)((1.0 - GObjChar_GetRefParam(pOwner, 183) / 100.0) * fRange);
+    fRange = (float)((1.0 - pOwner->GetRefParam(183) / 100.0) * fRange);
 
     // BUG(GS-511): a range of exactly 10 adds nothing.
     if (fRange <= 4.0f)
@@ -713,7 +715,7 @@ BOOL CGCharAutoCommandActor::CheckTarget(sAutoCommand* pCmd)
     {
         if (!TargetListSize(pTarget))
             return FALSE;
-        CGObj* pObj = (CGObj*)Game_FindObjectByID(TargetListFront(pTarget));
+        CGObj* pObj = (CGObj*)CGame::FindObjectByID(TargetListFront(pTarget));
         // +0x14C of an item: its owner (being picked up).
         if (!pObj || !pObj->IsItem() || *(CGObj**)((BYTE*)pObj + 0x14C))
             return FALSE;
@@ -721,13 +723,13 @@ BOOL CGCharAutoCommandActor::CheckTarget(sAutoCommand* pCmd)
         WORD wOwnerRegion;
         const WORD* pObjRegion = pObj->GetRegionID(&wObjRegion);
         const WORD* pOwnerRegion = m_pOwner->GetRegionID(&wOwnerRegion);
-        return Region_IsNear(pOwnerRegion, pObjRegion) ? TRUE : FALSE;
+        return CRegion::IsNear(pOwnerRegion, pObjRegion) ? TRUE : FALSE;
     }
     case AUTO_CMD_TRACE:
     {
         if (!TargetListSize(pTarget))
             return FALSE;
-        CGObj* pObj = (CGObj*)Game_FindObjectByID(TargetListFront(pTarget));
+        CGObj* pObj = (CGObj*)CGame::FindObjectByID(TargetListFront(pTarget));
         if (!pObj || !pObj->IsPC())
             return FALSE;
         if (pObj->GetLifeState() == 3 || pObj->GetLifeState() == 2)
@@ -736,7 +738,7 @@ BOOL CGCharAutoCommandActor::CheckTarget(sAutoCommand* pCmd)
         WORD wOwnerRegion;
         const WORD* pObjRegion = pObj->GetRegionID(&wObjRegion);
         const WORD* pOwnerRegion = m_pOwner->GetRegionID(&wOwnerRegion);
-        return Region_IsNear(pOwnerRegion, pObjRegion) ? TRUE : FALSE;
+        return CRegion::IsNear(pOwnerRegion, pObjRegion) ? TRUE : FALSE;
     }
     default:
         return TRUE;
@@ -771,7 +773,7 @@ float AutoCmd_GetDistance(CGObj* pTarget, CGCharAutoCommandActor* pActor)
     const WORD* pTargetRegion = pTarget->GetRegionID(&wTargetRegion);
     const WORD* pOwnerRegion = pOwner->GetRegionID(&wOwnerRegion);
     Vector3 vOffset;
-    Region_GetOffset(&vOffset, &vTo, &vFrom, pOwnerRegion, pTargetRegion);
+    CRegion::GetOffset(&vOffset, &vTo, &vFrom, pOwnerRegion, pTargetRegion);
     float fSquare = vOffset.y * vOffset.y + vOffset.x * vOffset.x
                   + vOffset.z * vOffset.z;
     return (float)sqrt((double)fSquare);
@@ -779,13 +781,13 @@ float AutoCmd_GetDistance(CGObj* pTarget, CGCharAutoCommandActor* pActor)
 
 BOOL CGCharAutoCommandActor::IsInRange(DWORD dwTargetID, int nRange)
 {
-    CGObj* pObj = (CGObj*)Game_FindObjectByID(dwTargetID);
+    CGObj* pObj = (CGObj*)CGame::FindObjectByID(dwTargetID);
     if (!pObj || !pObj->IsChar())
         return FALSE;
     WORD wObjRegion;
     WORD wOwnerRegion;
     const WORD* pObjRegion = pObj->GetRegionID(&wObjRegion);
-    if (!Region_IsNear(m_pOwner->GetRegionID(&wOwnerRegion), pObjRegion))
+    if (!CRegion::IsNear(m_pOwner->GetRegionID(&wOwnerRegion), pObjRegion))
         return FALSE;
 
     Vector3 vOffset;
@@ -801,7 +803,7 @@ BOOL CGCharAutoCommandActor::IsInRange(DWORD dwTargetID, int nRange)
         static_cast<CGObjPC*>(m_pOwner)->CopyPlace2284(&placePos);
         static_cast<CGObjPC*>(m_pOwner)->CopyPlace2284(&placeRegion);
         const WORD* pOwnerRegion = m_pOwner->GetRegionID(&wOwnerRegion);
-        Region_GetOffset(&vOffset, &placePos.pos, &vFrom, pOwnerRegion, &placeRegion.wRegionID);
+        CRegion::GetOffset(&vOffset, &placePos.pos, &vFrom, pOwnerRegion, &placeRegion.wRegionID);
     }
     else
     {
@@ -815,7 +817,7 @@ BOOL CGCharAutoCommandActor::IsInRange(DWORD dwTargetID, int nRange)
         vFrom.z = GObj_Place(m_pOwner).z;
         pObjRegion = pObj->GetRegionID(&wObjRegion);
         const WORD* pOwnerRegion = m_pOwner->GetRegionID(&wOwnerRegion);
-        Region_GetOffset(&vOffset, &vTo, &vFrom, pOwnerRegion, pObjRegion);
+        CRegion::GetOffset(&vOffset, &vTo, &vFrom, pOwnerRegion, pObjRegion);
     }
     float fSquare = vOffset.y * vOffset.y + vOffset.x * vOffset.x
                   + vOffset.z * vOffset.z;
@@ -828,7 +830,7 @@ void CGCharAutoCommandActor::SetWeaponRange(sAutoCommand* pCmd)
     if (!pCmd)
         return;
     WORD wTypeID;
-    switch (*GObjChar_GetWeaponTypeID(&wTypeID, m_pOwner) >> 11)
+    switch (*m_pOwner->GetWeaponTypeID(&wTypeID) >> 11)
     {
     case 6:
     case 12:
@@ -848,7 +850,7 @@ void CGCharAutoCommandActor::SetWeaponRange(sAutoCommand* pCmd)
 void CGCharAutoCommandActor::ScaleWeaponRange(sAutoCommand* pCmd)
 {
     WORD wTypeID;
-    int nKind = *GObjChar_GetWeaponTypeID(&wTypeID, m_pOwner) >> 11;
+    int nKind = *m_pOwner->GetWeaponTypeID(&wTypeID) >> 11;
     if (nKind == 12)
     {
         pCmd->m_fMinRange = (float)(pCmd->m_fMinRange * (double)0.6f);
@@ -892,15 +894,14 @@ BOOL CGCharAutoCommandActor::HandleAttack(sAutoCommand* pCmd, WORD* pwError)
             SkillBlockOf(m_pOwner)->SendError(wError);
             return FALSE;
         }
-        CGObjChar* pTarget = Game_FindObjectByID(TargetID(pCmd->m_pTarget));
+        CGObjChar* pTarget = CGame::FindObjectByID(TargetID(pCmd->m_pTarget));
         if (!pTarget)
             return FALSE;
         if (pTarget->IsSiegeStruct())
         {
             pCmd->m_fMinRange = 0.0f;
             pCmd->m_fMaxRange = 0.0f;
-            if (!GObjChar_CanUseStructure(m_pOwner,
-                                          ((CGObjSiegeStruct*)pTarget)->GetRefEventStructID()))
+            if (!m_pOwner->CanUseStructure(((CGObjSiegeStruct*)pTarget)->GetRefEventStructID()))
                 return FALSE;
         }
         else
@@ -978,7 +979,7 @@ BOOL CGCharAutoCommandActor::HandleAttack(sAutoCommand* pCmd, WORD* pwError)
             return TRUE;
         if (m_listCmd.size() == 2)
             return FALSE;
-        CGObjChar* pTarget = Game_FindObjectByID(TargetID(pCmd->m_pTarget));
+        CGObjChar* pTarget = CGame::FindObjectByID(TargetID(pCmd->m_pTarget));
         if (!pTarget || !pTarget->IsChar())
             return FALSE;
         pCmd->m_fMinRange = (float)RadiusSum(pTarget, m_pOwner);
@@ -1023,7 +1024,7 @@ BOOL CGCharAutoCommandActor::HandlePickup(sAutoCommand* pCmd, WORD* pwError)
 
     case AUTO_CMD_STATE_APPROACH:
     {
-        CGObj* pItem = (CGObj*)Game_FindObjectByID(TargetID(pCmd->m_pTarget));
+        CGObj* pItem = (CGObj*)CGame::FindObjectByID(TargetID(pCmd->m_pTarget));
         if (!pItem)
         {
             *pwError = 3;
@@ -1106,7 +1107,7 @@ BOOL CGCharAutoCommandActor::HandleTrace(sAutoCommand* pCmd, WORD* pwError)
             return FALSE;
         // BUG(GS-512): the object of the ID +0x10 is used without a NULL test; CheckTarget
         // tested the first entry of the target list.
-        CGObjChar* pTarget = Game_FindObjectByID(TargetID(pCmd->m_pTarget));
+        CGObjChar* pTarget = CGame::FindObjectByID(TargetID(pCmd->m_pTarget));
         pCmd->m_fMinRange = (float)((double)RadiusSum(m_pOwner, pTarget) + 50.0);
         pCmd->m_fMaxRange = (float)((double)RadiusSum(pTarget, m_pOwner) + 80.0);
         AutoCommand_SetState(pCmd, AUTO_CMD_STATE_APPROACH);
@@ -1216,7 +1217,7 @@ BOOL CGCharAutoCommandActor::HandleSkill(sAutoCommand* pCmd, WORD* pwError)
             AutoCommand_SetState(pCmd, AUTO_CMD_STATE_EXECUTE);
             return TRUE;
         }
-        CGObjChar* pTarget = Game_FindObjectByID(TargetID(pCmd->m_pTarget));
+        CGObjChar* pTarget = CGame::FindObjectByID(TargetID(pCmd->m_pTarget));
         if (!pTarget)
             return FALSE;
         const DWORD* pFlags = SkillExtPtr(pSkill, 0x39C);
@@ -1357,7 +1358,7 @@ BOOL CGCharAutoCommandActor::HandleSkill(sAutoCommand* pCmd, WORD* pwError)
             return FALSE;
         if (TargetListSize(pCmd->m_pTarget) >= 1 && TargetListSize(pCmd->m_pTarget) >= 1)
         {
-            CGObjChar* pTarget = Game_FindObjectByID(TargetListFront(pCmd->m_pTarget));
+            CGObjChar* pTarget = CGame::FindObjectByID(TargetListFront(pCmd->m_pTarget));
             if (!pTarget)
                 return FALSE;
             if (pTarget->GetLifeState() != 1)
@@ -1398,7 +1399,7 @@ void CGCharAutoCommandActor::RefreshRange()
         const CSkillData* pSkill = FindRefSkill(TargetSkillID(pCmd->m_pTarget));
         if (!pSkill)
             return;
-        CGObjChar* pTarget = Game_FindObjectByID(TargetID(pCmd->m_pTarget));
+        CGObjChar* pTarget = CGame::FindObjectByID(TargetID(pCmd->m_pTarget));
         if (!pTarget || !pTarget->IsChar())
             return;
         pCmd->m_fMinRange = (float)RadiusSum(pTarget, m_pOwner);
@@ -1410,7 +1411,7 @@ void CGCharAutoCommandActor::RefreshRange()
         const CSkillData* pSkill = pCmd->m_pSkill;
         if (!pSkill)
             return;
-        CGObjChar* pTarget = Game_FindObjectByID(TargetID(pCmd->m_pTarget));
+        CGObjChar* pTarget = CGame::FindObjectByID(TargetID(pCmd->m_pTarget));
         if (!pTarget || !pTarget->IsChar())
             return;
         const DWORD* pFlags = SkillExtPtr(pSkill, 0x39C);
@@ -1439,9 +1440,9 @@ void CGCharAutoCommandActor::RefreshRange()
 // ---------------------------------------------------------------------------------------------
 // Helpers
 
-WORD GObjChar_GetDefaultRange(CGObjChar* pChar)
+WORD CGObjChar::GetDefaultRange()
 {
-    return (WORD)(int)GObjChar_GetRefParam(pChar, 33);
+    return (WORD)(int)GetRefParam(33);
 }
 
 GOBJ_PLACE* CGObjPC::CopyPlace2284(GOBJ_PLACE* pOut)
@@ -1494,14 +1495,14 @@ void CGCharAutoNavigator::SetRange(WORD wMinRange, WORD wMaxRange)
 
 BOOL CGCharAutoNavigator::HasTarget()
 {
-    return Game_FindObjectByID(m_dwTargetID) != NULL;
+    return CGame::FindObjectByID(m_dwTargetID) != NULL;
 }
 
 void CGCharAutoNavigator::ClearTarget()
 {
     if (!m_dwTargetID)
         return;
-    CGObjChar* pTarget = Game_FindObjectByID(m_dwTargetID);
+    CGObjChar* pTarget = CGame::FindObjectByID(m_dwTargetID);
     if (pTarget && pTarget->IsChar())
         pTarget->m_AutoNavigator.m_dwChaserID = 0;
     m_dwTargetID = 0;
@@ -1511,7 +1512,7 @@ BOOL CGCharAutoNavigator::SetTarget(DWORD dwTargetID, WORD wMinRange, WORD wMaxR
 {
     if (CastLock(m_pOwner))
         return FALSE;
-    CGObjChar* pTarget = Game_FindObjectByID(dwTargetID);
+    CGObjChar* pTarget = CGame::FindObjectByID(dwTargetID);
     if (!pTarget)
         return FALSE;
     ClearTarget();
@@ -1554,7 +1555,7 @@ void CGCharAutoNavigator::Update()
     }
     m_dwLastUpdate = GetTickCount();
 
-    CGObjChar* pTarget = Game_FindObjectByID(m_dwTargetID);
+    CGObjChar* pTarget = CGame::FindObjectByID(m_dwTargetID);
     if (!pTarget)
         BSAssertFail();
 
@@ -1575,7 +1576,7 @@ void CGCharAutoNavigator::Update()
     vFrom.z = GObj_Place(m_pOwner).z;
     WORD wOwnerRegion;
     Vector3 vOffset;
-    Region_GetOffset(&vOffset, &dest.pos, &vFrom, m_pOwner->GetRegionID(&wOwnerRegion),
+    CRegion::GetOffset(&vOffset, &dest.pos, &vFrom, m_pOwner->GetRegionID(&wOwnerRegion),
                      &dest.wRegionID);
     float fDist = Vec3_Length(&vOffset);
     if (fDist > 1000.0)
@@ -1600,10 +1601,10 @@ void CGCharAutoNavigator::Update()
         vPos.y = (float)(GObj_Place(m_pOwner).y - 0.0 * fStep);
         vPos.z = GObj_Place(m_pOwner).z - fStep * vOffset.z;
         WORD wRegionID = *m_pOwner->GetRegionID(&wOwnerRegion);
-        Region_Normalize(&vPos, &wRegionID);
+        CRegion::Normalize(&vPos, &wRegionID);
         FillMove(&move, wRegionID, &vPos);
         GetSingleton_CMap();
-        if (!Map_FindRegion((DWORD*)m_pOwner->GetWorldID(&pos), wRegionID))
+        if (!CMap::FindRegion((DWORD*)m_pOwner->GetWorldID(&pos), wRegionID))
         {
             Stop(TRUE);
             return;
@@ -1639,9 +1640,9 @@ void CGCharAutoNavigator::Update()
     vPos.y = (float)(GObj_Place(m_pOwner).y + 0.0 * fStep);
     vPos.z = GObj_Place(m_pOwner).z + fStep * vOffset.z;
     WORD wRegionID = *m_pOwner->GetRegionID(&wOwnerRegion);
-    Region_Normalize(&vPos, &wRegionID);
+    CRegion::Normalize(&vPos, &wRegionID);
     GetSingleton_CMap();
-    if (!Map_FindRegion((DWORD*)m_pOwner->GetWorldID(&pos), wRegionID))
+    if (!CMap::FindRegion((DWORD*)m_pOwner->GetWorldID(&pos), wRegionID))
     {
         Stop(TRUE);
         return;

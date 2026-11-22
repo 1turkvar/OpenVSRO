@@ -9,8 +9,8 @@
 #include "ServerCommon/InstanceRecords.h"
 #include "ServerCommon/RefDataObj.h"
 #include "SR_GameServer/Formulae.h"            // g_pFormulae
-#include "EngineCommon/EngineMath.h"            // Region_GetOffsetXZ
-#include "SR_GameServer/GameServerExtern.h"    // Game_FindPCByJID
+#include "EngineCommon/EngineMath.h"            // CRegion::GetOffsetXZ
+#include "SR_GameServer/GameServerExtern.h"    // CGame::FindPCByJID
 #include "SR_GameServer/GObjPC.h"
 #include "SR_GameServer/GObjPCState.h"         // CGObjPC::OffsetTrijobExp
 
@@ -52,6 +52,8 @@
 #include "SR_GameServer/OverlappedJobMgr.h"
 #include "SR_GameServer/TradeMgr.h"
 #include "SR_GameServer/SiegeFortressMgr.h"
+#include "SR_GameServer/Region.h"
+#include "SR_GameServer/MainProcess.h"
 
 // GObjPC_Party.cpp: the party requests of a player and the checks the party manager asks for
 // (part 42). The party itself belongs to CPartyManager (0xD6A990); the party object of the
@@ -102,7 +104,7 @@ const int PC_STATE_PARTY                = 7;
 
 void PartyJob_SendError(trs_wait_response* pJob, WORD wOpcode, WORD wError, BOOL bClearState)
 {
-    CGObjPC* pPC = Game_FindPCByJID(pJob->m_dwRequester);
+    CGObjPC* pPC = CGame::FindPCByJID(pJob->m_dwRequester);
     if (!pPC)
         return;
     pPC->SendError(wOpcode, wError);
@@ -183,7 +185,7 @@ BOOL GameMsg3833_TeleportAndReport(CGObjPC* pPC, const Vector3* pPos,
     DWORD dwJID = pPC->GetJID();
     pMsg->WriteBytes(pdwWorldRegion, 4);
     pMsg->WriteBytes(&dwJID, 4);
-    MainProcess_SendToShardManager(pMsg);
+    CMainProcess::SendToShardManager(pMsg);
     return TRUE;
 }
 
@@ -242,7 +244,7 @@ void __stdcall GameMsg_5BA170(CMsg* pMsg)
         *pMsg >> wRegionID;
         *pMsg >> pos;
         *pMsg >> dwValue;
-        CGObjPC* pPC = Game_FindPCByJID(dwJID);
+        CGObjPC* pPC = CGame::FindPCByJID(dwJID);
         if (pPC)
             GameMsg3833_Teleport(pPC, &pos.vPos, &dwWorldRegion, wRegionID);
         return;
@@ -269,7 +271,7 @@ void __stdcall GameMsg_5BA170(CMsg* pMsg)
     *pMsg >> wRegionID;
     *pMsg >> pos;
     *pMsg >> dwValue;
-    CGObjPC* pPC = Game_FindPCByJID(dwJID);
+    CGObjPC* pPC = CGame::FindPCByJID(dwJID);
     if (!pPC)
     {
         BSAssertFail();
@@ -325,7 +327,7 @@ BYTE sPartyMember::ReadInfo(CMsg* pMsg)
 void sPartyMember::SetParty(CParty* pParty)
 {
     m_dw00 = (DWORD)pParty;
-    CGObjPC* pPC = Game_FindPCByJID(m_Info.m_dwID);
+    CGObjPC* pPC = CGame::FindPCByJID(m_Info.m_dwID);
     if (pPC)
         pPC->SetParty(pParty);
 }
@@ -338,7 +340,7 @@ CGObjPC* CParty::GetMasterPC()
 {
     if (!m_dwMasterJID)
         BSAssertFail();
-    return Game_FindPCByJID(m_dwMasterJID);
+    return CGame::FindPCByJID(m_dwMasterJID);
 }
 
 // sub_5BB6D0
@@ -351,7 +353,7 @@ void CParty::CallMembersSlot419(DWORD dwArg1, DWORD dwArg2)
         if (pMember)
         {
             ++it;
-            CGObjPC* pPC = Game_FindPCByJID(pMember->m_Info.m_dwID);
+            CGObjPC* pPC = CGame::FindPCByJID(pMember->m_Info.m_dwID);
             if (pPC)
                 pPC->vf419(dwArg1, dwArg2);
         }
@@ -363,14 +365,14 @@ void CParty::CallMembersSlot419(DWORD dwArg1, DWORD dwArg2)
 }
 
 // sub_5BB8C0
-void Party_SendChat(const std::string& strText, const std::string& strName, void* pParty)
+void CParty::SendChat(const std::string& strText, const std::string& strName, void* pParty)
 {
     CMsg* pMsg = PartyJob_AllocMsg(7);
     DWORD dwPartyID = *(DWORD*)((BYTE*)pParty + 8);
     pMsg->WriteBytes(&dwPartyID, 4);
     *pMsg << strName.c_str();
     *pMsg << strText.c_str();
-    MainProcess_SendToShardManager(pMsg);
+    CMainProcess::SendToShardManager(pMsg);
 }
 
 // sub_5BC340
@@ -468,7 +470,7 @@ CParty* CPartyManager::FindParty(DWORD dwPartyID)
 }
 
 // sub_5BDB30: the distance with the Y offset, its square summed as a float.
-BOOL Party_IsInShareRange(const GOBJ_PLACE* pPlace, CGObjChar* pChar)
+BOOL CParty::IsInShareRange(const GOBJ_PLACE* pPlace, CGObjChar* pChar)
 {
     if (!pChar)
         return FALSE;
@@ -478,31 +480,31 @@ BOOL Party_IsInShareRange(const GOBJ_PLACE* pPlace, CGObjChar* pChar)
     WORD wRegion;
     const WORD* pCharRegion = pObj->GetRegionID(&wRegion);
     Vector3 vOffset;
-    Region_GetOffset(&vOffset, &pPlace->pos, &vFrom, pCharRegion, &pPlace->wRegionID);
+    CRegion::GetOffset(&vOffset, &pPlace->pos, &vFrom, pCharRegion, &pPlace->wRegionID);
     float fSquare = vOffset.y * vOffset.y + vOffset.x * vOffset.x + vOffset.z * vOffset.z;
     return sqrt((double)fSquare) <= 1000.0;
 }
 
 // sub_5BF9E0
-void PartyManager_SendJobErrorB069(trs_wait_response* pJob, WORD wError)
+void CPartyManager::SendJobErrorB069(trs_wait_response* pJob, WORD wError)
 {
     PartyJob_SendError(pJob, 0xB069, wError, TRUE);
 }
 
 // sub_5BFA20
-void PartyManager_SendJobErrorB06A(trs_wait_response* pJob, WORD wError)
+void CPartyManager::SendJobErrorB06A(trs_wait_response* pJob, WORD wError)
 {
     PartyJob_SendError(pJob, 0xB06A, wError, FALSE);
 }
 
 // sub_5BFA50
-void PartyManager_SendJobErrorB06B(trs_wait_response* pJob, WORD wError)
+void CPartyManager::SendJobErrorB06B(trs_wait_response* pJob, WORD wError)
 {
     PartyJob_SendError(pJob, 0xB06B, wError, TRUE);
 }
 
 // sub_5BFA90
-void PartyManager_SendJobErrorB06C(trs_wait_response* pJob, WORD wError)
+void CPartyManager::SendJobErrorB06C(trs_wait_response* pJob, WORD wError)
 {
     PartyJob_SendError(pJob, 0xB06C, wError, FALSE);
 }
@@ -517,7 +519,7 @@ void CPartyManager::OnMatchingJoinAnswer(CMsg* pMsg)
     *pMsg >> byKind;
     *pMsg >> wResult;
 
-    CGObjPC* pPC = Game_FindPCByJID(dwJID);
+    CGObjPC* pPC = CGame::FindPCByJID(dwJID);
     if (pPC)
     {
         if (byKind == 2 || wResult != 1)
@@ -544,7 +546,7 @@ void CPartyManager::OnMatchingIDChanged(CMsg* pMsg)
     *pMsg >> dwMatchingID;
     if (!FindParty(dwPartyID))
         return;
-    CGObjPC* pPC = Game_FindPCByJID(dwJID);
+    CGObjPC* pPC = CGame::FindPCByJID(dwJID);
     if (pPC && dwMatchingID)
         pPC->m_dwPartyMatchingID = dwMatchingID;
 }
@@ -682,7 +684,7 @@ BOOL CParty::ShareGold(CGObjPC* pPC, DWORD dwAmount, GOBJ_PLACE place)
     for (PartyMemberList::iterator it = m_listMember.begin(); it != m_listMember.end(); ++it)
     {
         sPartyMember* pInfo = *it;
-        CGObjPC* pMember = Game_FindPCByJID(pInfo->m_Info.m_dwID);
+        CGObjPC* pMember = CGame::FindPCByJID(pInfo->m_Info.m_dwID);
         if (!pMember)
             continue;
         BOOL bTake = (pPC->GetJID() == pInfo->m_Info.m_dwID);
@@ -690,7 +692,7 @@ BOOL CParty::ShareGold(CGObjPC* pPC, DWORD dwAmount, GOBJ_PLACE place)
         {
             DWORD dwMemberWorld = WorldOf(pMember);
             bTake = (WorldOf(pPC) == dwMemberWorld &&
-                     Party_IsInShareRange(&place, pMember) == TRUE);
+                     IsInShareRange(&place, pMember) == TRUE);
         }
         if (bTake)
             vecMember.push_back(pMember);
@@ -758,7 +760,7 @@ BOOL CParty::ShareKillExp(CGObjChar* pKiller, CGObjChar* pNPC, DWORD dwDamage, W
     int nMaxLevel = 0;
     for (PartyMemberList::iterator it = m_listMember.begin(); it != m_listMember.end(); ++it)
     {
-        CGObjPC* pMember = Game_FindPCByJID((*it)->m_Info.m_dwID);
+        CGObjPC* pMember = CGame::FindPCByJID((*it)->m_Info.m_dwID);
         if (!pMember || pMember->GetLifeState() != 1)
             continue;
         if (dwCenterWorld != WorldOf(pMember))
@@ -771,7 +773,7 @@ BOOL CParty::ShareKillExp(CGObjChar* pKiller, CGObjChar* pNPC, DWORD dwDamage, W
         vMember.z = pObj->m_WorldContext.m_fZ;
         WORD wRegion;
         Vector3 vOffset;
-        Region_GetOffsetXZ(&vOffset, &vCenter, &vMember, &wCenterRegion,
+        CRegion::GetOffsetXZ(&vOffset, &vCenter, &vMember, &wCenterRegion,
                            pObj->GetRegionID(&wRegion));
         float fSquare = vOffset.y * vOffset.y + vOffset.x * vOffset.x + vOffset.z * vOffset.z;
         if (sqrt((double)fSquare) <= 1000.0)
@@ -834,7 +836,7 @@ void CParty::GiveHwanPoints(CGObjChar* pTarget, DWORD dwCount)
     }
     for (PartyMemberList::iterator it = m_listMember.begin(); it != m_listMember.end(); ++it)
     {
-        CGObjPC* pMember = Game_FindPCByJID((*it)->m_Info.m_dwID);
+        CGObjPC* pMember = CGame::FindPCByJID((*it)->m_Info.m_dwID);
         if (!pMember || pMember->GetLifeState() != 1)
             continue;
         DWORD dwMemberWorld = WorldOf(pMember);
@@ -849,7 +851,7 @@ void CParty::CollectJobMembersInRange(BYTE byJob, CGObjPC* pPC,
 {
     for (PartyMemberList::iterator it = m_listMember.begin(); it != m_listMember.end(); ++it)
     {
-        CGObjPC* pMember = Game_FindPCByJID((*it)->m_Info.m_dwID);
+        CGObjPC* pMember = CGame::FindPCByJID((*it)->m_Info.m_dwID);
         if (!pMember || pMember->GetLifeState() != 1)
             continue;
         DWORD dwMemberWorld = WorldOf(pMember);
@@ -870,7 +872,7 @@ void CParty::CollectJobMembersInRange(BYTE byJob, CGObjPC* pPC,
         const WORD* pMemberRegion = pObj->GetRegionID(&awRegion[0]);
         const WORD* pPCRegion = pPCObj->GetRegionID(&awRegion[1]);
         Vector3 vOffset;
-        Region_GetOffsetXZ(&vOffset, &vPC, &vMember, pPCRegion, pMemberRegion);
+        CRegion::GetOffsetXZ(&vOffset, &vPC, &vMember, pPCRegion, pMemberRegion);
         float fSquare = vOffset.y * vOffset.y + vOffset.x * vOffset.x + vOffset.z * vOffset.z;
         if (sqrt((double)fSquare) <= 1000.0 && pMember->GetJobState() == byJob)
             pvecMember->push_back(pMember);

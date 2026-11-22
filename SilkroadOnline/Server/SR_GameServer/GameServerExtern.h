@@ -144,35 +144,8 @@ inline CGameReferenceData* GetSingleton_CGameReferenceData()
 // CGame (GS3 / GS4, Game.h: Game_Initialize, Game_Update, Game_OnUnhandledMsg,
 // Game_OnGameServerUp / Down are inline calls of the class there)
 
-// CGame::EnterWorld (0x417240, GameWorld.cpp): the player of the lobby entry enters the game
-// world; FALSE on failure.
-BOOL Game_EnterWorld(CGame* pGame, LobbyEntry* pEntry);
-
-// sub_416F80 (GameCord.cpp): a cord to a peer closed.
-void Game_OnCordClosed(CGame* pGame, SERVER_BODY* pPeer);
-
-// sub_416E90 (GameCord.cpp): a cord to a peer was established ("Connected to ShardManager"
-// sets g_dwShardManagerSession).
-void MainProcess_OnCordEstablished(SERVER_CORD* pCord, SERVER_BODY* pPeer);
-
 // ---------------------------------------------------------------------------------------------
-// Provided by GS19 / GS41 (MainProcess_SendToShardManager: GS7)
-
-// sub_430990 (GameNet.cpp): sends the message to the shard manager session and releases it;
-// without a session it is logged and only marked read (GS-120). eax: see GameNet.cpp.
-int MainProcess_SendToShardManager(CMsg* pMsg);
-
-// sub_485DC0 (GObj.cpp): the player with the JID (the map of CGame + 0x2290), NULL when there is
-// none.
-CGObjPC* Game_FindPCByJID(DWORD dwJID);
-
-// sub_485DF0 (GObj.cpp): the player with the CharID (the map of CGame + 0x229C), NULL when there is
-// none.
-CGObjPC* Game_FindPCByCharID(DWORD dwCharID);
-
-// sub_485D90 (GObj.cpp): the object with the ID (CGame::FindObject after asserting g_pGame), NULL
-// when there is none.
-CGObjChar* Game_FindObjectByID(DWORD dwID);
+// Provided by GS19 / GS41 (CMainProcess::SendToShardManager: GS7)
 
 // ---------------------------------------------------------------------------------------------
 // Defined by GS34 / GS36 (CGObjPC). The virtual slots of the calls are in the comments; the
@@ -268,8 +241,6 @@ inline void GObjChar_SetBodyMode(CGObjChar* pChar, BYTE byValue, BYTE byFF, floa
     GObj_Cast(pChar)->SetBodyMode(byValue, byFF, f, dw);
 }
 
-void GObjChar_SetAsyncQueryPending(CGObjChar* pChar, BYTE byValue);     // +0x558
-
 // slot 183 (+0x2DC)
 inline void GObjChar_LeaveWorldReq(CGObjChar* pChar)
 {
@@ -290,15 +261,6 @@ BYTE* GObjChar_GetStateBlock(CGObjChar* pChar);
 WORD GObjChar_GetHomeRegion(CGObjChar* pChar);
 
 const Vector3* GObjChar_GetHomePos(CGObjChar* pChar);
-
-// sub_4DF290 / sub_4E0130 / sub_4E01C0: the return points (the last two FALSE without one).
-// sub_4E0130 / sub_4E01C0: character in ecx, region in edx, position in eax, world pushed
-// (ret 4); the WORD / 3 floats of the record +0xCC / +0xD0 / +0xEE (B: +0xDC / +0xE0 / +0xF0).
-void GObjChar_ReturnToTown(CGObjChar* pChar, int nZero);
-
-BOOL GObjChar_GetReturnPointA(CGObjChar* pChar, WORD* pwRegion, Vector3* pPos, WORD* pwWorld);
-
-BOOL GObjChar_GetReturnPointB(CGObjChar* pChar, WORD* pwRegion, Vector3* pPos, WORD* pwWorld);
 
 // sub_4E0B20 / sub_4E0B50 / sub_4E0C10 / sub_4E0C60 / sub_4F0C90
 // sub_4E0B50: character in eax, dwData in edi (freed when the teleport state equals b2 and dw
@@ -321,33 +283,11 @@ void GObjChar_4F0C90(CGObjChar* pChar);
 // GameWorldMgr.h.
 class CGameWorld;
 
-// CGameWorld slots 20 (+0x50) and 50 (+0xC8): CGameWorld::CheckEnter / GetEntryPoint
-// (GameWorld.h).
-// sub_62EB50 / sub_62EB80 / sub_62EBB0 (SiegeFortress.cpp; the manager is only asserted by the
-// callers): the shard information's siege flags (+0x25 the siege runs, +0x24 the request
-// period, +0x26 the tax period) are 1.
-// CSiegeFortressMgr::IsSiegeRunning (SiegeFortress.h).
-// CSiegeFortressMgr::IsRequestPeriod (SiegeFortress.h).
-// CSiegeFortressMgr::IsTaxPeriod (SiegeFortress.h).
-// SendServerEventDataForEnterGame / SendServerEventRemainRewardTimeForEnterGame: members of
-// CServerEvent_Middleman (ServerEvent.h).
-// sub_530910 (Map.cpp): a game server of the shard is up (1) or down (0); the regions of world
-// 1 it serves get the state; their count.
-int Map_SetGameServerOnline(WORD wBodyID, BOOL bOnline);
-
-// sub_489A10 / sub_580AD0: the custom dump and the quest script reset of the server window.
-void GObjFactory_Dump(CGObjFactory* pFactory);
-
-int QuestManager_ResetScripts(Quest::CQuestManager* pMgr);
-
 namespace ServerFramework { class CServerChildWindowBase; }
 
 // sub_565220: CDisplayWindow (0x9D8 bytes, the game server's view of the server window).
 // DisplayWindow_New: new CDisplayWindow (CDisplayWindow::ctor), as the frame window's view.
 ServerFramework::CServerChildWindowBase* DisplayWindow_New();
-
-void DisplayWindow_Create(ServerFramework::CServerChildWindowBase* pWindow, HINSTANCE hInstance,
-                          HWND hParent);
 
 // sub_6A1060 (GS103, STL_string_AssignCStr_48C6B0): the base URL of the billing pages.
 void CgiCallForMuiltiFarmMgr_SetBaseURL(CCgiCallForMuiltiFarmMgr* pMgr, const char* pszURL);

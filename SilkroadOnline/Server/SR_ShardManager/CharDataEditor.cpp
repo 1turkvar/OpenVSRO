@@ -157,7 +157,7 @@ CBaseCharDataEditor::~CBaseCharDataEditor()
 {
 }
 
-bool CharDataEditor_CheckNotInGame(CBaseCharDataEditor* pEditor, const std::string& strName)
+bool CCharDataEditor::CheckNotInGame(CBaseCharDataEditor* pEditor, const std::string& strName)
 {
     if (!GetSingleton_CClientManager()->FindUserByCharName(strName))
         return true;
@@ -275,7 +275,7 @@ bool CCharDataSelector::ReadRequest(CMsg* pMsg, DWORD dwRequestID, std::string* 
             if (!g_pMainProcess->IsValidCharName(strName))
                 return false;
             if (pQuery->byRead == CDS_NAME_NOT_IN_GAME &&
-                !CharDataEditor_CheckNotInGame(this, strName))
+                !CCharDataEditor::CheckNotInGame(this, strName))
                 return false;
             FormatOrThrow(szQuery, 0xC00, pszQuery, strName.c_str());
             if (pszDesc)
@@ -480,7 +480,7 @@ bool IsValidName(const std::string& strName)
 bool ReadOfflineChar(CCharDataEditor* pEditor, CMsg* pMsg, std::string& strName)
 {
     *pMsg >> strName;
-    return IsValidName(strName) && CharDataEditor_CheckNotInGame(pEditor, strName);
+    return IsValidName(strName) && CCharDataEditor::CheckNotInGame(pEditor, strName);
 }
 
 // Every reader returns false without a result code when a check fails; the checks that answer
@@ -492,7 +492,7 @@ bool ReadCharPosition(CCharDataEditor* pEditor, CMsg* pMsg, CDE_TEXT& text)
 {
     std::string strName;
     *pMsg >> strName;
-    if (!IsValidName(strName) || !CharDataEditor_CheckNotInGame(pEditor, strName))
+    if (!IsValidName(strName) || !CCharDataEditor::CheckNotInGame(pEditor, strName))
         return false;
     WORD wRegion, wAngle;
     float fX, fY, fZ;
@@ -516,7 +516,7 @@ bool ReadCharRename(CCharDataEditor* pEditor, CMsg* pMsg, CDE_TEXT& text)
     *pMsg >> pEditor->m_strOldName;
     *pMsg >> pEditor->m_strNewName;
     if (!IsValidName(pEditor->m_strOldName) || !IsValidName(pEditor->m_strNewName) ||
-        !CharDataEditor_CheckGameServersStopped(pEditor))
+        !CCharDataEditor::CheckGameServersStopped(pEditor))
         return false;
     const char* pszOld = pEditor->m_strOldName.c_str();
     const char* pszNew = pEditor->m_strNewName.c_str();
@@ -531,7 +531,7 @@ bool ReadCharDelete(CCharDataEditor* pEditor, CMsg* pMsg, CDE_TEXT& text)
 {
     std::string strName;
     *pMsg >> strName;
-    if (!IsValidName(strName) || !CharDataEditor_CheckGameServersStopped(pEditor))
+    if (!IsValidName(strName) || !CCharDataEditor::CheckGameServersStopped(pEditor))
         return false;
     text.Query("exec _ForceDeleteCharacter '%s' ", strName.c_str());
     text.Desc("Deleting Character [%s]", strName.c_str());
@@ -551,7 +551,7 @@ bool ReadCharStat(CCharDataEditor* pEditor, CMsg* pMsg, CDE_TEXT& text)
     *pMsg >> strName;
     *pMsg >> byCurLevel >> byMaxLevel >> wStrength >> wIntellect >> wStatPoint >> dwSkillPoint
           >> qwGold >> qwExpOffset;
-    if (!IsValidName(strName) || !CharDataEditor_CheckNotInGame(pEditor, strName))
+    if (!IsValidName(strName) || !CCharDataEditor::CheckNotInGame(pEditor, strName))
         return false;
     text.Query("exec _EditCharStat '%s', %d, %d, %d, %d, %d, %d, %I64d, %I64d", strName.c_str(),
                byCurLevel, byMaxLevel, wStrength, wIntellect, wStatPoint, dwSkillPoint, qwGold,
@@ -573,7 +573,7 @@ bool ReadGuild(CCharDataEditor* pEditor, CMsg* pMsg, CDE_TEXT& text)
     *pMsg >> strNewName;
     *pMsg >> byLevel >> dwGatheredSP >> dwLastCrestRev >> dwCurCrestRev;
     if (!IsValidName(strGuild) || !IsValidName(strNewName) ||
-        !CharDataEditor_CheckGameServersStopped(pEditor))
+        !CCharDataEditor::CheckGameServersStopped(pEditor))
         return false;
     if (strNewName.compare(strGuild) == 0)
     {
@@ -601,7 +601,7 @@ bool ReadCharPK(CCharDataEditor* pEditor, CMsg* pMsg, CDE_TEXT& text)
     DWORD dwPenaltyPoint;
     *pMsg >> strName;
     *pMsg >> byDailyPK >> wTotalPK >> dwPenaltyPoint;
-    if (!IsValidName(strName) || !CharDataEditor_CheckNotInGame(pEditor, strName))
+    if (!IsValidName(strName) || !CCharDataEditor::CheckNotInGame(pEditor, strName))
         return false;
     text.Query("exec _EditCharPK '%s', %d, %d, %d", strName.c_str(), byDailyPK, wTotalPK,
                dwPenaltyPoint);
@@ -618,7 +618,7 @@ bool ReadTrijob(CCharDataEditor* pEditor, CMsg* pMsg, CDE_TEXT& text)
     DWORD dwExp, dwContribution, dwReward;
     *pMsg >> strName;
     *pMsg >> byJobType >> byLevel >> dwExp >> dwContribution >> dwReward;
-    if (!IsValidName(strName) || !CharDataEditor_CheckNotInGame(pEditor, strName))
+    if (!IsValidName(strName) || !CCharDataEditor::CheckNotInGame(pEditor, strName))
         return false;
     text.Query("exec _SMC_EDIT_TRIJOB '%s', %d, %d, %d, %d, %d", strName.c_str(), byJobType,
                byLevel, dwExp, dwContribution, dwReward);
@@ -709,8 +709,8 @@ bool ReadItemEdit(CCharDataEditor* pEditor, CMsg* pMsg, CDE_TEXT& text)
     *pMsg >> strName;
     if (!IsValidName(strName))
         return false;
-    if (pEdit->bGuild ? !CharDataEditor_CheckGameServersStopped(pEditor)
-                      : !CharDataEditor_CheckNotInGame(pEditor, strName))
+    if (pEdit->bGuild ? !CCharDataEditor::CheckGameServersStopped(pEditor)
+                      : !CCharDataEditor::CheckNotInGame(pEditor, strName))
         return false;
 
     BYTE byOp = pEditor->m_byItemOp;
@@ -804,7 +804,7 @@ bool ReadGuildNick(CCharDataEditor* pEditor, CMsg* pMsg, CDE_TEXT& text)
     *pMsg >> strChar;
     *pMsg >> strNick;
     if (!IsValidName(strGuild) || !IsValidName(strChar) || !IsValidName(strNick) ||
-        !CharDataEditor_CheckGameServersStopped(pEditor))
+        !CCharDataEditor::CheckGameServersStopped(pEditor))
         return false;
     text.Query("EXEC _SMC_EDIT_GUILDNICK '%s', '%s', '%s'", strGuild.c_str(), strChar.c_str(),
                strNick.c_str());
@@ -821,7 +821,7 @@ bool ReadTrijobNick(CCharDataEditor* pEditor, CMsg* pMsg, CDE_TEXT& text)
     *pMsg >> strName;
     *pMsg >> strNick;
     if (!IsValidName(strName) || !IsValidName(strNick) ||
-        !CharDataEditor_CheckNotInGame(pEditor, strName))
+        !CCharDataEditor::CheckNotInGame(pEditor, strName))
         return false;
     text.Query("exec _SMC_EDIT_TRIJOBNICK '%s', '%s'", strName.c_str(), strNick.c_str());
     text.Desc("Modifying Character[%s] Trijob Nickname", strName.c_str());
@@ -835,7 +835,7 @@ bool ReadTrainingCamp(CCharDataEditor* pEditor, CMsg* pMsg, CDE_TEXT& text)
     DWORD dwCampID, dwGraduateCount, dwEvaluationPoint;
     BYTE byRank;
     *pMsg >> dwCampID >> byRank >> dwGraduateCount >> dwEvaluationPoint;
-    if (!CharDataEditor_CheckGameServersStopped(pEditor))
+    if (!CCharDataEditor::CheckGameServersStopped(pEditor))
         return false;
     text.Query("exec _SMC_EDIT_TRAINING_CAMP %d, %d, %d, %d", dwCampID, byRank, dwGraduateCount,
                dwEvaluationPoint);
@@ -849,7 +849,7 @@ bool ReadTrainingCampDelete(CCharDataEditor* pEditor, CMsg* pMsg, CDE_TEXT& text
 {
     DWORD dwCampID;
     *pMsg >> dwCampID;
-    if (!CharDataEditor_CheckGameServersStopped(pEditor))
+    if (!CCharDataEditor::CheckGameServersStopped(pEditor))
         return false;
     text.Query("exec _SMC_DEL_TRAINING_CAMP %d", dwCampID);
     text.Desc("Delete TrainingCamp(CampID: %d)", dwCampID);
@@ -865,7 +865,7 @@ bool ReadTrainingCampMember(CCharDataEditor* pEditor, CMsg* pMsg, CDE_TEXT& text
     *pMsg >> dwCampID;
     *pMsg >> strName;
     *pMsg >> dwHonorPoint;
-    if (!IsValidName(strName) || !CharDataEditor_CheckGameServersStopped(pEditor))
+    if (!IsValidName(strName) || !CCharDataEditor::CheckGameServersStopped(pEditor))
         return false;
     text.Query("exec _SMC_EDIT_TRAINING_CAMP_MEMBER %d, '%s', %u", dwCampID, strName.c_str(),
                dwHonorPoint);
@@ -882,7 +882,7 @@ bool ReadTrainingCampMemberDelete(CCharDataEditor* pEditor, CMsg* pMsg, CDE_TEXT
     std::string strName;
     *pMsg >> dwCampID;
     *pMsg >> strName;
-    if (!IsValidName(strName) || !CharDataEditor_CheckGameServersStopped(pEditor))
+    if (!IsValidName(strName) || !CCharDataEditor::CheckGameServersStopped(pEditor))
         return false;
     text.Query("exec _SMC_DEL_TRAINING_CAMP_MEMBER %d, '%s'", dwCampID, strName.c_str());
     text.Desc("Delete TrainingCamp Member Data(CampID: %d, Member: %s)", dwCampID,
@@ -900,7 +900,7 @@ bool ReadCollectionBook(CCharDataEditor* pEditor, CMsg* pMsg, CDE_TEXT& text)
     *pMsg >> byAction;
     *pMsg >> strName;
     *pMsg >> dwThemeID >> dwSlotIndex;
-    if (!IsValidName(strName) || !CharDataEditor_CheckNotInGame(pEditor, strName))
+    if (!IsValidName(strName) || !CCharDataEditor::CheckNotInGame(pEditor, strName))
         return false;
     text.Query("exec _SMC_UPDATE_COLLECTION_BOOK '%s', %u, %u, %u", strName.c_str(), byAction,
                dwThemeID, dwSlotIndex);

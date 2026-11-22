@@ -36,6 +36,9 @@
 #include "SR_GameServer/GParamKeeper.h"
 #include "SR_GameServer/Transaction.h"
 #include "SR_GameServer/InstanceItem.h"
+#include "SR_GameServer/Region.h"
+#include "SR_GameServer/Game.h"
+#include "SR_GameServer/Party.h"
 
 namespace
 {
@@ -49,13 +52,6 @@ enum
     COS_TID_TRADE_GOODS     = 0x46C,
     COS_TID_188             = 0x146C,
 };
-
-// The life state block of a character (+0x30): +6 blocks the move commands of its COS, +0x0C is
-// the murder state.
-inline BYTE GObjChar_GetLifeStateByte(CGObjChar* pChar, int nIndex)
-{
-    return pChar->m_pLifeState[nIndex];
-}
 
 // The 12-byte position of the move-to-place command (sub_4240A0, CMsg::Read of 12 bytes).
 struct COS_CMD_POS
@@ -72,12 +68,6 @@ struct COS_FOLLOW_ARG
     DWORD   dwOwnerID;      // the game ID of the owner
 };
 
-// The flag byte +2 of the region data (+0x10) of a region object (slot 220).
-inline BYTE Region_GetSafeFlag(DWORD dwRegion)
-{
-    return *(*(BYTE**)((BYTE*)dwRegion + 0x10) + 2);
-}
-
 // The answer 0xB0C5 to the owner: result 2, the command, the error, this COS (and an ID).
 void SendCommandError(CGObjCOS* pCOS, BYTE byCommand, WORD wError)
 {
@@ -93,6 +83,19 @@ void SendCommandError(CGObjCOS* pCOS, BYTE byCommand, WORD wError)
 
 }  // namespace
 
+// The flag byte +2 of the reference region (m_pRef, +0x10) of a region object (slot 220).
+BYTE CRegion::GetSafeFlag() const
+{
+    return ((const BYTE*)m_pRef)[2];
+}
+
+// The life state block of a character (+0x30): +6 blocks the move commands of its COS, +0x0C is
+// the murder state.
+BYTE CGObjChar::GetLifeStateByte(int nIndex)
+{
+    return m_pLifeState[nIndex];
+}
+
 BS_IMPLEMENT_RUNTIME_CLASS(CGObjCOS, NULL, NULL, &CGObjNPC::classCGObjNPC)
 
 // The pool of the COS objects (the dynamic initializer sub_4D2F50, exit function sub_4D3020;
@@ -100,7 +103,7 @@ BS_IMPLEMENT_RUNTIME_CLASS(CGObjCOS, NULL, NULL, &CGObjNPC::classCGObjNPC)
 // passed by the initializer's caller (not in the dumps); the class name as for the other pools.
 CChunkAllocatorST<CGObjCOS> CGObjCOS::s_Pool(NULL, 0, 500, "CGObjCOS");
 
-// sub_4D1860 (GObjFactory_NewObject, TypeID 1-2-3 without a class of its own)
+// sub_4D1860 (CGObjFactory::NewObject, TypeID 1-2-3 without a class of its own)
 CGObj* GObjPool_New1_2_3()
 {
     return GObjPool_New(CGObjCOS::s_Pool);
@@ -155,7 +158,7 @@ int CGObjCOS::CalcInventorySize(BYTE byOwnerLevel)
     int nValue = 10 * ((CReferenceData*)pRefData)->m_MagicOpt.GetDropGoldMin(byOwnerLevel);
     int nLevelValue = (int)((double)nValue * 0.125);
     WORD wRarity = pRef->Rarity;
-    WORD wFactor = GObjCOS_GetRarityFactor(&wRarity);
+    WORD wFactor = GetRarityFactor(&wRarity);
     if (!wFactor)
         wFactor = pRef->Speed2;
 
@@ -198,7 +201,7 @@ int CGObjCOS::CreateInventory(DWORD dwArg1)
     int nCapacity = pRef->InventorySize;
     if (!nCapacity)
         return 1;
-    CGObjChar* pOwner = Game_FindObjectByID(pData->m_dw4C);
+    CGObjChar* pOwner = CGame::FindObjectByID(pData->m_dw4C);
     if (!pOwner)
         return 0;
     int nSize = CalcInventorySize(pOwner->GetMaxLevel());
@@ -233,7 +236,7 @@ void CGObjCOS::WriteToStream(CByteStream* pStream, int nMode)
     {
         pStream->Write<DWORD>(m_dwGameID);
         m_pRecord->Write(pStream, 1);
-        GStorage_WriteToStream(&m_Inventory, pStream, 1);
+        m_Inventory.WriteToStream(pStream, 1);
     }
     else
     {
@@ -248,7 +251,7 @@ void CGObjCOS::WriteToStream(CByteStream* pStream, int nMode)
                 const char* pszName = GetOwnerName();
                 strName.assign(pszName, strlen(pszName));
                 byJobState = m_pOwner->GetJobState();
-                byMurderState = GObjChar_GetLifeStateByte(m_pOwner, 0x0C);
+                byMurderState = m_pOwner->GetLifeStateByte(0x0C);
             }
             pStream->WriteString(strName.c_str());
             pStream->Write<BYTE>(byJobState).Write<BYTE>(byMurderState);
@@ -282,7 +285,7 @@ void CGObjCOS::SendOwnerState(BYTE byMask)
         }
         if (byMask & 2)
         {
-            byMurderState = GObjChar_GetLifeStateByte(m_pOwner, 0x0C);
+            byMurderState = m_pOwner->GetLifeStateByte(0x0C);
             *pMsg << byMurderState;
         }
         if (byMask & 4)
@@ -300,14 +303,14 @@ void CGObjCOS::SendOwnerState(BYTE byMask)
         if (byMask & 4)
             *pMsg << byTrijob;
     }
-    GObj_SendToRegion(this, pMsg);
+    SendToRegion(this, pMsg);
 }
 
 int CGObjCOS::DropItems(CGObjChar* pKiller)
 {
     if (!IsCart())
         return 1;
-    GStorage_MakeAllItemOfflined(&m_Inventory);
+    m_Inventory.MakeAllItemOfflined();
     return CGObjNPC::DropItems(pKiller);
 }
 
@@ -387,7 +390,7 @@ WORD CGObjCOS::OnOwnerCommand(CMsg* pMsg)
     {
     case 1:     // move
     {
-        if (GObjChar_GetLifeStateByte(m_pOwner, 6))
+        if (m_pOwner->GetLifeStateByte(6))
         {
             pMsg->SkipRemaining();
             return 1;
@@ -415,7 +418,7 @@ WORD CGObjCOS::OnOwnerCommand(CMsg* pMsg)
     case 2:     // attack
     {
         DWORD dwTargetID = pMsg->ReadForwardOnly<DWORD>();
-        CGObjChar* pTarget = Game_FindObjectByID(dwTargetID);
+        CGObjChar* pTarget = CGame::FindObjectByID(dwTargetID);
         if (!pTarget || !pTarget->IsChar())
             return 3;
         if (GetBodyMode() == 2)
@@ -471,7 +474,7 @@ WORD CGObjCOS::OnOwnerCommand(CMsg* pMsg)
         place.wRegionID = 0;
         *pMsg >> place.wRegionID;
         pMsg->Read(*(COS_CMD_POS*)&place.x);
-        if (!Region_IsNear(&GObj_Place(this).wRegionID, &place.wRegionID))
+        if (!CRegion::IsNear(&GObj_Place(this).wRegionID, &place.wRegionID))
             return 4;
         m_pCmdSource->OnEvent(0x1B, (DWORD)&place, 0);
         return 1;
@@ -524,7 +527,7 @@ int CGObjCOS::IHaveTradeItem()
     if (!m_Inventory.m_pOwner || m_Inventory.m_nType == -1)
         return 0;
     BYTE bySlot = 0xFF;
-    return GStorage_FindItemHasSameTID(&m_Inventory, FALSE, 0, m_Inventory.m_nSize,
+    return m_Inventory.FindItemHasSameTID(FALSE, 0, m_Inventory.m_nSize,
                                        COS_TID_TRADE_GOODS, &bySlot) != NULL;
 }
 
@@ -533,7 +536,7 @@ int CGObjCOS::GetWorldLayerEventHandlers2()
     if (!m_Inventory.m_pOwner || m_Inventory.m_nType == -1)
         return 0;
     BYTE bySlot = 0xFF;
-    return GStorage_FindItemHasSameTID(&m_Inventory, FALSE, 0, m_Inventory.m_nSize,
+    return m_Inventory.FindItemHasSameTID(FALSE, 0, m_Inventory.m_nSize,
                                        COS_TID_188, &bySlot) != NULL;
 }
 
@@ -645,8 +648,8 @@ int CGObjCOS::CanChangeRegion(DWORD dwFrom, DWORD dwTo)
         return 0;
     if (!m_pOwner)
         return 0;
-    if (!dwFrom || !IsCart() || m_pOwner->GetJobState() != 2 || !Region_GetSafeFlag(dwFrom)
-        || Region_GetSafeFlag(dwTo))
+    if (!dwFrom || !IsCart() || m_pOwner->GetJobState() != 2 || !((CRegion*)dwFrom)->GetSafeFlag()
+        || ((CRegion*)dwTo)->GetSafeFlag())
     {
         return 1;
     }
@@ -661,7 +664,7 @@ void CGObjCOS::OnDeath(DWORD dwArg1)
 {
     if (m_pOwner && IsVehicle() == 1)
     {
-        CGObjChar* pAttacker = Game_FindObjectByID(m_dwLastAttackerID);
+        CGObjChar* pAttacker = CGame::FindObjectByID(m_dwLastAttackerID);
         if ((BYTE)CGObjPC::GetAbnormalPvPValue(pAttacker, m_pOwner) == 2)
             return;
     }
@@ -681,7 +684,7 @@ int CGObjCOS::CountSpecialtyGoods()
     return nCount;
 }
 
-WORD GObjCOS_GetRarityFactor(const WORD* pwRarity)
+WORD CGObjCOS::GetRarityFactor(const WORD* pwRarity)
 {
     switch (*pwRarity)
     {
@@ -702,7 +705,7 @@ BS_IMPLEMENT_RUNTIME_CLASS(CGObjCOS_Cart, NULL, NULL, &CGObjCOS::classCGObjCOS)
 // sub_4D3580, AllocItemBlock sub_4D3A10, Free sub_4D3310).
 CChunkAllocatorST<CGObjCOS_Cart> CGObjCOS_Cart::s_Pool(NULL, 0, 500, "CGObjCOS_Cart");
 
-// sub_4D2DF0 (GObjFactory_NewObject, TypeID 1-2-3, the cart)
+// sub_4D2DF0 (CGObjFactory::NewObject, TypeID 1-2-3, the cart)
 CGObj* GObjPool_New1_2_3_2()
 {
     return GObjPool_New(CGObjCOS_Cart::s_Pool);
@@ -742,7 +745,7 @@ int CGObjCOS_Pet::vf374()
     return (int)&m_TimedJobMgr;
 }
 
-DWORD Party_RotateMembers(BYTE* pParty)
+DWORD CParty::RotateMembers(BYTE* pParty)
 {
     std::list<DWORD*>& listMember = *(std::list<DWORD*>*)(pParty + 0x20);
     if (listMember.empty())

@@ -16,6 +16,7 @@
 #include "SR_GameServer/GObjPC.h"
 #include "SR_GameServer/Lobby.h"
 #include "SR_GameServer/WhisperManager.h"
+#include "SR_GameServer/Game.h"
 
 namespace
 {
@@ -172,7 +173,7 @@ bool AQ_BindOptionWithItem::DoWorkAll()
 
 bool AQ_BindOptionWithItem::OnComplete()
 {
-    CGObjChar* pChar = Game_FindObjectByID(m_dwOwnerID);
+    CGObjChar* pChar = CGame::FindObjectByID(m_dwOwnerID);
     if (pChar)
         GObjPC_OnCharDataLoaded((CGObjPC*)pChar, this, TRUE);
     return true;
@@ -180,7 +181,7 @@ bool AQ_BindOptionWithItem::OnComplete()
 
 bool AQ_BindOptionWithItem::OnFail()
 {
-    CGObjChar* pChar = Game_FindObjectByID(m_dwOwnerID);
+    CGObjChar* pChar = CGame::FindObjectByID(m_dwOwnerID);
     if (pChar)
         GObjPC_OnCharDataLoaded((CGObjPC*)pChar, this, FALSE);
     return true;
@@ -190,16 +191,16 @@ void AQ_BindOptionWithItem::OnPost()
 {
     if (!m_dwJID)
         BSAssertFail();
-    CGObjPC* pPC = Game_FindPCByJID(m_dwJID);
+    CGObjPC* pPC = CGame::FindPCByJID(m_dwJID);
     if (pPC)
-        GObjChar_SetAsyncQueryPending((CGObjChar*)pPC, 1);
+        ((CGObjChar*)pPC)->SetAsyncQueryPending(1);
 }
 
 void AQ_BindOptionWithItem::OnUnpost()
 {
-    CGObjPC* pPC = Game_FindPCByJID(m_dwJID);
+    CGObjPC* pPC = CGame::FindPCByJID(m_dwJID);
     if (pPC && GObjChar_IsPC((CGObjChar*)pPC) && GObjPC_GetJID(pPC) == m_dwJID)
-        GObjChar_SetAsyncQueryPending((CGObjChar*)pPC, 0);
+        ((CGObjChar*)pPC)->SetAsyncQueryPending(0);
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -209,14 +210,14 @@ void AQ_CharDataSaver::OnPost()
 {
     if (!m_dwJID)
         BSAssertFail();
-    CGObjPC* pPC = Game_FindPCByJID(m_dwJID);
+    CGObjPC* pPC = CGame::FindPCByJID(m_dwJID);
     if (pPC)
-        GObjChar_SetAsyncQueryPending((CGObjChar*)pPC, 1);
+        ((CGObjChar*)pPC)->SetAsyncQueryPending(1);
 }
 
 void AQ_CharDataSaver::OnUnpost()
 {
-    CGObjPC* pPC = Game_FindPCByJID(m_dwJID);
+    CGObjPC* pPC = CGame::FindPCByJID(m_dwJID);
     if (pPC && GObjChar_IsPC((CGObjChar*)pPC) && GObjPC_GetJID(pPC) == m_dwJID)
-        GObjChar_SetAsyncQueryPending((CGObjChar*)pPC, 0);
+        ((CGObjChar*)pPC)->SetAsyncQueryPending(0);
 }

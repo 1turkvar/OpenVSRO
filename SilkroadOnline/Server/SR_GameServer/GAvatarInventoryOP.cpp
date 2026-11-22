@@ -112,18 +112,18 @@ BOOL CGAvatarInventoryOP::CheckAvatarsetIntegrity(CGStorage* pStorage)
 // keeper and the owner gets 0x3078 (3, slot). The item stays in its slot.
 void CGAvatarInventoryOP::CheckRentalItemValidity(CGStorage* pStorage)
 {
-    int nCount = GStorage_GetSlotCount(pStorage);
+    int nCount = pStorage->m_nSize;
     CGObj* pOwner = GStorage_GetOwner(pStorage);
     std::vector<CGItem*>& vecSlots = GStorage_GetSlots(pStorage);
     for (int i = 0; i < nCount; ++i)
     {
         CGItem* pItem = vecSlots.at(i);
-        if (!pItem || GItem_IsAvatarPeriodValid(pItem))
+        if (!pItem || pItem->IsAvatarPeriodValid())
             continue;
         RemoveParamKeeperItemEntry_2(pItem, pOwner, 0);
         // The DWORD 2 is compared as a WORD.
         DWORD dwResult = 2;
-        GItemEquip_DetachOptLevelBonus((CGItemEquip*)pItem, (WORD*)&dwResult);
+        ((CGItemEquip*)pItem)->DetachOptLevelBonus((WORD*)&dwResult);
         if (*(WORD*)&dwResult != 1)
             LogPrintf(0x2000001,
                       "CGItemEquip::DetachAbilityByItemOptLevel() - What the hell? -_-;");

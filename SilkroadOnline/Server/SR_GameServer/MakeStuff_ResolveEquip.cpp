@@ -53,7 +53,7 @@ typedef std::vector<PC_MAKESTUFF_ENTRY> MakeStuffStacks;
 inline WORD GetTypeID(CGItem* pItem)
 {
     WORD wTypeID;
-    return *GObj_GetTID((CGObj*)pItem, &wTypeID);
+    return *((CGObj*)pItem)->GetTID(&wTypeID);
 }
 
 // sub_50CD40 (TypeID in eax): item 3-3-11-4.
@@ -374,7 +374,7 @@ BOOL CMakeStuff_ResolveEquip::HasRoomForResult(ALCHEMY_RESOLVE_RESULT* pResult)
     CGItem* pItem = (CGItem*)m_aEntry[0].dw4;
     if (!pItem || !pItem->IsEquip())
         return FALSE;
-    int nDegree = GItem_GetDegree(pItem);
+    int nDegree = pItem->GetDegree();
     BYTE byCount = 0;
     for (int i = 0; i < 2; ++i)
     {
@@ -430,7 +430,7 @@ BOOL CMakeStuff_ResolveEquip::CalcResult(ALCHEMY_RESOLVE_RESULT* pResult)
     };
     int nPrice = pItem->GetRefPrice();
     int nOptLevel = GItem_GetRecord(pItem)->OptLevel;
-    int nDegree = GItem_GetDegree(pItem);
+    int nDegree = pItem->GetDegree();
     BYTE byMagParamNum = GItem_GetRecord(pItem)->MagParamNum;
     if (byMagParamNum > 12)
     {
@@ -465,7 +465,7 @@ BOOL CMakeStuff_ResolveEquip::CalcResult(ALCHEMY_RESOLVE_RESULT* pResult)
         const RefObjItem* pRef = *ppRef;
         if (!InstanceItem_IsTypeID(pRef->TypeID, 3, 11, 2))
             return FALSE;
-        pResult->abyMatA[i] = MakeStuff_PickElementByte(pRef);
+        pResult->abyMatA[i] = PickElementByte(pRef);
         pResult->astrMatA[i].assign(pRef->CodeName128.c_str());
     }
     nRand = rand() % 6 + 5;
@@ -484,7 +484,7 @@ BOOL CMakeStuff_ResolveEquip::CalcResult(ALCHEMY_RESOLVE_RESULT* pResult)
         {
             return FALSE;
         }
-        pResult->abyMatB[i] = MakeStuff_PickElementByte(pRef);
+        pResult->abyMatB[i] = PickElementByte(pRef);
         pResult->astrMatB[i].assign(pRef->CodeName128.c_str());
     }
     // The merit is truncated to an integer; its low byte decides and goes to the grade.
@@ -509,7 +509,7 @@ BOOL CMakeStuff_ResolveEquip::AddResult(ALCHEMY_RESOLVE_RESULT* pResult)
     CGItem* pItem = (CGItem*)m_aEntry[0].dw4;
     if (!pItem || !pItem->IsEquip())
         return FALSE;
-    int nDegree = GItem_GetDegree(pItem);
+    int nDegree = pItem->GetDegree();
     BYTE byCount = 0;
     for (int i = 0; i < 2; ++i)
     {
@@ -590,14 +590,14 @@ WORD CMakeStuff_ResolveEquip::CheckItem(CGItem* pItem, int nIndex, BYTE bySlot)
     WORD wHigh;
     DWORD dwValue;
     WORD wID = 0;
-    if (GItem_FindMagParam(pItem, MAGPARAM_CODE_NREP, &wHigh, &dwValue, NULL, &wID) != -1)
+    if (pItem->FindMagParam(MAGPARAM_CODE_NREP, &wHigh, &dwValue, NULL, &wID) != -1)
         return MAKESTUFF_ERR_MAGPARAM_NREP;
-    if (GItem_FindMagParam(pItem, MAGPARAM_CODE_REP, &wHigh, &dwValue, NULL, &wID) != -1)
+    if (pItem->FindMagParam(MAGPARAM_CODE_REP, &wHigh, &dwValue, NULL, &wID) != -1)
         return MAKESTUFF_ERR_MAGPARAM_REP;
     return 1;
 }
 
-BYTE MakeStuff_PickElementByte(const RefObjItem* pRef)
+BYTE CMakeStuff::PickElementByte(const RefObjItem* pRef)
 {
     if (!pRef)
         return 0;

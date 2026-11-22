@@ -109,8 +109,6 @@ struct PartyMatchEntry : public sPartyMatchEntryData
 C_ASSERT(FIELD_OFFSET(PartyMatchEntry, m_pParty) == 0x28);
 C_ASSERT(sizeof(PartyMatchEntry) == 56);
 
-// 0x44ed20: party types 1 and 3 go together, 2 and 4 only with themselves.
-BOOL Party_IsCompatibleType(BYTE byType, BYTE byOther);
 // 0x44f7f0: whether a request of type byType may join an entry of purpose byPurpose.
 BOOL PartyMatch_IsJoinAllowed(BYTE byType, BYTE byPurpose);
 // PartyMemberInfo::Copy (0x44df70)

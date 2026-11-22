@@ -16,7 +16,7 @@
 #include "SR_GameServer/GameAI.h"
 #include "SR_GameServer/GameTime.h"
 #include "SR_GameServer/GameExtern.h"              // g_pDisplayWindowGame, GetSingleton_CGameAI
-#include "SR_GameServer/GameServerExtern.h"        // Game_FindObjectByID, GetSingleton_CMap
+#include "SR_GameServer/GameServerExtern.h"        // CGame::FindObjectByID, GetSingleton_CMap
 #include "SR_GameServer/GameWorldExtern.h"         // GObj_Place
 #include "SR_GameServer/GObjChar.h"
 #include "SR_GameServer/WorldLayerObjContainer.h"
@@ -24,6 +24,7 @@
 #include "SR_GameServer/Region.h"
 
 #include "ServerCommon/PoolObject.h"
+#include "SR_GameServer/Game.h"
 
 using ServerFramework::CServerChildWindowBase;
 
@@ -150,10 +151,10 @@ CDisplayWindow* g_pDisplayWindowGame = NULL;   // 0xD6A980
 
 // sub_5640D0 (CGameAI in eax, iterator in edi): the hives of game world 1: the begin of its hive
 // map in *pIt and the hive count; 0 (the iterator untouched) without them.
-DWORD GameAI_GetWorld1Hives(CGameAI* pAI, CGameAI::HiveMap::iterator* pIt)
+DWORD CGameAI::GetWorld1Hives(CGameAI::HiveMap::iterator* pIt)
 {
-    CGameAI::WorldHiveMap::iterator it = pAI->m_mapWorldHive.find(1);
-    if (it == pAI->m_mapWorldHive.end())
+    CGameAI::WorldHiveMap::iterator it = m_mapWorldHive.find(1);
+    if (it == m_mapWorldHive.end())
         return 0;
     CGameAI::HiveMap* pMap = it->second;
     *pIt = pMap->begin();
@@ -424,12 +425,12 @@ LRESULT CDisplayWindow::OnLButtonDown(WPARAM wParam, LPARAM lParam)
     std::vector<DWORD> vecRegion;
     WORD awWorldLayer[2] = { 1, 1 };
     GetSingleton_CMap();
-    Map_GetServerRegionsOfWorld(1, &vecRegion);
+    CMap::GetServerRegionsOfWorld(1, &vecRegion);
     for (std::vector<DWORD>::iterator it = vecRegion.begin(); it != vecRegion.end(); ++it)
     {
         GetSingleton_CMap();
-        CRegion* pRegion = (CRegion*)Map_FindRegion((DWORD*)awWorldLayer, (WORD)*it);
-        if (Region_IsState4ZeroOrOne(pRegion))
+        CRegion* pRegion = (CRegion*)CMap::FindRegion((DWORD*)awWorldLayer, (WORD)*it);
+        if (pRegion->IsState4ZeroOrOne())
         {
             TerrainRef(pRegion);
             TerrainRef(pRegion);
@@ -601,13 +602,13 @@ void CDisplayWindow::UpdateScale()
         std::vector<DWORD> vecRegion;
         SetRect(&m_rcWorld, 0, 0, 0, 0);
         GetSingleton_CMap();
-        Map_GetServerRegionsOfWorld(1, &vecRegion);
+        CMap::GetServerRegionsOfWorld(1, &vecRegion);
         for (std::vector<DWORD>::iterator it = vecRegion.begin(); it != vecRegion.end(); ++it)
         {
             DWORD dwWorldLayer = 0x10001;
             GetSingleton_CMap();
-            CRegion* pRegion = (CRegion*)Map_FindRegion(&dwWorldLayer, (WORD)*it);
-            if (pRegion && Region_IsState4ZeroOrOne(pRegion))
+            CRegion* pRegion = (CRegion*)CMap::FindRegion(&dwWorldLayer, (WORD)*it);
+            if (pRegion && pRegion->IsState4ZeroOrOne())
             {
                 WORD wRegionID = *TerrainRef(pRegion);
                 RECT rc;
@@ -723,13 +724,13 @@ void CDisplayWindow::DrawTerrain(DISPLAY_DRAWER* pDrawer)
 {
     std::vector<DWORD> vecRegion;
     GetSingleton_CMap();
-    Map_GetServerRegionsOfWorld(1, &vecRegion);
+    CMap::GetServerRegionsOfWorld(1, &vecRegion);
     for (std::vector<DWORD>::iterator it = vecRegion.begin(); it != vecRegion.end(); ++it)
     {
         WORD awWorldLayer[2] = { 1, 1 };
         GetSingleton_CMap();
-        CRegion* pRegion = (CRegion*)Map_FindRegion((DWORD*)awWorldLayer, (WORD)*it);
-        if (!Region_IsState4ZeroOrOne(pRegion))
+        CRegion* pRegion = (CRegion*)CMap::FindRegion((DWORD*)awWorldLayer, (WORD)*it);
+        if (!pRegion->IsState4ZeroOrOne())
             continue;
 
         // The corners of the region on the map.
@@ -971,7 +972,7 @@ void CDisplayWindow::DrawAI(DISPLAY_DRAWER* pDrawer)
 {
     // The nests of the hives of world 1: their radius in green.
     CGameAI::HiveMap::iterator itHive;
-    DWORD dwHives = GameAI_GetWorld1Hives(GetSingleton_CGameAI(), &itHive);
+    DWORD dwHives = GetSingleton_CGameAI()->GetWorld1Hives(&itHive);
     for (DWORD i = 0; i < dwHives; ++i, ++itHive)
     {
         AI::CAIHive* pHive = itHive->second;
@@ -1063,7 +1064,7 @@ void CDisplayWindow::DrawAI(DISPLAY_DRAWER* pDrawer)
         // BUG(GS-1094): a BYTE counter: more than 255 monsters never end the loop.
         for (BYTE byNear = 0; byNear < dwNear; ++byNear)
         {
-            CGObjChar* pNear = Game_FindObjectByID(*itNear);
+            CGObjChar* pNear = CGame::FindObjectByID(*itNear);
             if (!pNear)
                 continue;
             GOBJ_PLACE placeNear = GObj_Place(pNear);
@@ -1135,11 +1136,6 @@ void CDisplayWindow::AddEffect(GOBJ_PLACE* pPlace, const char* pszFormat, va_lis
 ServerFramework::CServerChildWindowBase* DisplayWindow_New()
 {
     return new CDisplayWindow;
-}
-
-void DisplayWindow_Create(CServerChildWindowBase* pWindow, HINSTANCE hInstance, HWND hParent)
-{
-    static_cast<CDisplayWindow*>(pWindow)->Create(hInstance, hParent);
 }
 
 void __stdcall DisplayWindowGame_Update(CDisplayWindow* pWindow)

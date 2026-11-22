@@ -65,20 +65,19 @@ static BOOL ProcessingServerEventCompletion(CServerEvent* pEvent, CServerEventMg
 // completions are notified as type 2 of the event itself (recursively).
 // The original is void; OnDetectingNotify returns what is left in eax (the node of the end
 // iterator, never zero).
-BOOL ServerEvent_ProcessingEvent(CServerEventMgr* pMgr, DWORD dwTarget, BYTE byType,
-                                 DWORD dwUserJID, DWORD dwCount)
+BOOL CServerEventMgr::ProcessingEvent(DWORD dwTarget, BYTE byType, DWORD dwUserJID, DWORD dwCount)
 {
     std::pair<CServerEventMgr::DetectingTargetMap::iterator,
               CServerEventMgr::DetectingTargetMap::iterator> range =
-        pMgr->m_mmapDetectingTarget.equal_range(dwTarget);
+        m_mmapDetectingTarget.equal_range(dwTarget);
     for (CServerEventMgr::DetectingTargetMap::iterator it = range.first; it != range.second;
          ++it)
     {
         DWORD dwServerEventID = it->second;
         CServerEventMgr::ServerEventMap::iterator itEvent =
-            pMgr->m_mapServerEvent.find(dwServerEventID);
+            m_mapServerEvent.find(dwServerEventID);
         CServerEvent* pEvent = NULL;
-        if (itEvent != pMgr->m_mapServerEvent.end())
+        if (itEvent != m_mapServerEvent.end())
             pEvent = itEvent->second;
         if (!pEvent)
         {
@@ -109,7 +108,7 @@ BOOL ServerEvent_ProcessingEvent(CServerEventMgr* pMgr, DWORD dwTarget, BYTE byT
         if ((DWORD)pEvent->AddCurrentValue((int)dwCount) < dwCondition)
             continue;
         int nSyncedCompletion = pEvent->m_nSyncedCompletion;
-        if (!ProcessingServerEventCompletion(pEvent, pMgr, dwUserJID))
+        if (!ProcessingServerEventCompletion(pEvent, this, dwUserJID))
         {
             LogPrintf(0x2000001,
                       "God...Failed to processing server event completion. ServerEventID[%d]",
@@ -123,7 +122,7 @@ BOOL ServerEvent_ProcessingEvent(CServerEventMgr* pMgr, DWORD dwTarget, BYTE byT
         if (!ServerEventLog_LogDetecting(pEvent))
             LogPrintf(0x2000001, "Failed to append start ServerEvent[%d] Log", pEvent->GetID());
         int nCompletion = pEvent->GetCompletionValue();
-        ServerEvent_ProcessingEvent(pMgr, pEvent->GetID(), 2, 0, nCompletion - nSyncedCompletion);
+        ProcessingEvent(pEvent->GetID(), 2, 0, nCompletion - nSyncedCompletion);
     }
     return TRUE;
 }

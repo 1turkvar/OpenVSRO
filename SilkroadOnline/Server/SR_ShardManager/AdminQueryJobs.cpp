@@ -343,7 +343,7 @@ bool AQ_CharDataEditor2::OnFail()
 
 // 0x466430: the editors run only while no user is logged in (the size of the JID map of the
 // client manager, asserted).
-bool CharDataEditor_CheckCharMgrReady(CBaseCharDataEditor* pEditor)
+bool CCharDataEditor::CheckCharMgrReady(CBaseCharDataEditor* pEditor)
 {
     if (!GetSingleton_CClientManager()->m_hmapUserByJID.size())
         return true;
@@ -351,9 +351,9 @@ bool CharDataEditor_CheckCharMgrReady(CBaseCharDataEditor* pEditor)
     return false;
 }
 
-bool CharDataEditor_CheckGameServersStopped(CBaseCharDataEditor* pEditor)
+bool CCharDataEditor::CheckGameServersStopped(CBaseCharDataEditor* pEditor)
 {
-    if (!CharDataEditor_CheckCharMgrReady(pEditor))
+    if (!CCharDataEditor::CheckCharMgrReady(pEditor))
         return false;
 
     // The body of this server (g_pSelfBody 0x8588B4) and every body (GetGlobal_8588D0).

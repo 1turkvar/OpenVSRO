@@ -93,6 +93,21 @@ public:
     std::string         m_strLogQuery;  // +E4  _ADDLOGCHAR / _ADDLOGITEM statement
     std::string         m_strEditDesc;  // +100 arguments of the edit for the SMC log
     DWORD               m_dw11C;        // +11C
+
+public:
+    // Former free functions (R4b, CCharDataEditor placeholders): the address of each body,
+    // "rewrite helper" where the original has no function of its own. The static ones
+    // take no CCharDataEditor.
+    // 0x4663e0 (CBaseCharDataEditor_Helper_4663E0): result 14 and "User In Game!! - CharEdit"
+    // when the character is in game.
+    // 0x4663E0
+    static bool CheckNotInGame(CBaseCharDataEditor* pEditor, const std::string& strName);
+    // Checks of CCharDataEditor before an edit (result codes in the editor).
+    // 0x466430: result 14 while the character data is not loaded.
+    static bool CheckCharMgrReady(CBaseCharDataEditor* pEditor); // 0x466430
+    // 0x466470: result 15 unless this server is in state 4 and every SR_GameServer of the shard
+    // is stopped (state 0, 4 or 5).
+    static bool CheckGameServersStopped(CBaseCharDataEditor* pEditor); // 0x466470
 };
 
 C_ASSERT(FIELD_OFFSET(CCharDataEditor, m_byItemOp) == 0x64);
@@ -110,6 +125,3 @@ C_ASSERT(sizeof(CCharDataEditor) == 0x120);
 // types 5, 8 and > 20 leave pszOut unchanged. A failure is only logged (the return register
 // of the original holds no result).
 void BuildSMCLog(const char* pszDesc, CCharDataEditor* pEditor, char* pszOut);
-// 0x4663e0 (CBaseCharDataEditor_Helper_4663E0): result 14 and "User In Game!! - CharEdit"
-// when the character is in game.
-bool CharDataEditor_CheckNotInGame(CBaseCharDataEditor* pEditor, const std::string& strName);

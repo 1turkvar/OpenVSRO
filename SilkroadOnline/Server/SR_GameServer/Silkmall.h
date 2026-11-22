@@ -5,6 +5,8 @@
 #include <vector>
 
 #include "SR_GameServer/GameSingleton.h"
+class CSilkmallChild;
+class CSilkmallItem;
 
 class CSilkmall;
 
@@ -29,6 +31,13 @@ public:
 
 public:
     EntryMap    m_mapEntry;     // +04
+
+public:
+    // Former free functions (R4b, CSilkmall placeholders): the address of each body,
+    // "rewrite helper" where the original has no function of its own.
+    void Build();                                           // 0x411B30
+    CSilkmallItem* AddItem(const BYTE* pRef);               // 0x411BC0
+    CSilkmallChild* FindChild(WORD wGroupID, BYTE byIndex); // 0x523740
 };
 
 C_ASSERT(sizeof(CSilkmall) == 0x10);

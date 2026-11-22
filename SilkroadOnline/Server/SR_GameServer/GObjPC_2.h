@@ -83,9 +83,6 @@ inline DWORD ForcedTarget_GetTargetID(void* pForced)
 // ---------------------------------------------------------------------------------------------
 // GObjCombat.cpp / GObjPC_Combat.cpp: the helpers of this part the other parts call.
 
-// The safe body mode test of the attack checks (inlined): the character in body mode 2 or the
-// target in 2 .. 4 (0x3020).
-BOOL GObjChar_IsSafeBodyMode(CGObjChar* pChar, CGObjChar* pTarget);
 // sub_52BBD0 (TypeID in eax; CGObjChar slot 394): a COS of TypeID 1-2-3-7.
 BOOL TypeID_Is1_2_3_7(const WORD* pwTypeID);
 // sub_52CA50 (error in eax; CSiegeWorldContextController::vf06): 0x18A2, FALSE.

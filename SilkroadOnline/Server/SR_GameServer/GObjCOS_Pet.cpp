@@ -42,6 +42,7 @@
 #include "ServerCommon/RefDataShop.h"
 #include "SR_GameServer/Game.h"
 #include "SR_GameServer/OpenMarketAgent.h"
+#include "SR_GameServer/Region.h"
 
 namespace
 {
@@ -190,15 +191,15 @@ const __int64 STORAGE_REQUEST_GOLD_LIMIT_SMALL = 100000000;
 
 const __int64 STORAGE_REQUEST_GOLD_LIMIT = 1000000000;
 
-// RefPrice_SetCost (0x49F5B0, ServerCommon/RefDataShop.cpp) inlined on the price block +0x88 of
+// RefPrice::SetCost (0x49F5B0, ServerCommon/RefDataShop.cpp) inlined on the price block +0x88 of
 // the update (StorageUpdate_GetPrice; the currency is a constant, so its two range asserts are
 // gone): a second silk price is asserted and nothing is set.
 void StorageRequest_SetCost(STORAGE_UPDATE* pUpdate, int nCurrency, __int64 nCost)
 {
     if (nCost >= 0x7FFFFFFFFFFFFFFFi64)
         BSAssertFail();
-    if (RefPrice_GetCurrencyTypeTable()[nCurrency] == 3 &&
-        RefPrice_GetSilkCost(*(const RefPrice*)&pUpdate->m_List))
+    if (RefPrice::GetCurrencyTypeTable()[nCurrency] == 3 &&
+        ((const RefPrice*)&pUpdate->m_List)->GetSilkCost())
     {
         BSAssertFail();
         return;
@@ -302,7 +303,7 @@ void CGObjCOS_Pet::WriteToStream(CByteStream* pStream, int nMode)
         pStream->Write<DWORD>(m_dwGameID);
         m_pRecord->Write(pStream, 1);
         pStream->WriteString(pRecord->CharName.c_str());
-        GStorage_WriteToStream(&m_Inventory, pStream, 1);
+        m_Inventory.WriteToStream(pStream, 1);
     }
     else
     {
@@ -348,7 +349,7 @@ WORD CGObjCOS_Pet::CheckPickItem(DWORD dwArg1)
         return 2;
     CGObj* pItem = NULL;
     WORD wResult = 3;
-    GObjChar_CanPickItem(dwArg1, this, &wResult, 2000.0f, &pItem);
+    CanPickItem(dwArg1, &wResult, 2000.0f, &pItem);
     if (wResult == 1 || wResult == 4)
         return pItem->IsSpecialty() != 1 ? 1 : 0x18B1;
     return wResult;
@@ -406,10 +407,10 @@ WORD CGObjCOS_Pet::SelectPickReceiver(CGItem* pItem, STORAGE_UPDATE* pUpdate)
         return 1;
     for (int nIndex = 0; nIndex < *(int*)(pParty + 0x1C); ++nIndex)
     {
-        DWORD dwJID = Party_RotateMembers(pParty);
+        DWORD dwJID = CParty::RotateMembers(pParty);
         if (!dwJID)
             break;
-        pReceiver = (CGObjChar*)Game_FindPCByJID(dwJID);
+        pReceiver = (CGObjChar*)CGame::FindPCByJID(dwJID);
         if (!pReceiver)
             continue;
         // BUG(GS-631): a member that is not alive or in another world stays the candidate.
@@ -436,7 +437,7 @@ WORD CGObjCOS_Pet::SelectPickReceiver(CGItem* pItem, STORAGE_UPDATE* pUpdate)
         const WORD* pReceiverRegion = pReceiver->GetRegionID(&wReceiverRegion);
         const WORD* pPetRegion = GetRegionID(&wPetRegion);
         Vector3 vOffset;
-        Region_GetOffset(&vOffset, &vTo, &vFrom, pPetRegion, pReceiverRegion);
+        CRegion::GetOffset(&vOffset, &vTo, &vFrom, pPetRegion, pReceiverRegion);
         if (Vec3_Length(&vOffset) <= 1000.0)
             break;
         pReceiver = NULL;
@@ -451,7 +452,7 @@ WORD CGObjCOS_Pet::SelectPickReceiver(CGItem* pItem, STORAGE_UPDATE* pUpdate)
         pUpdate->m_byOperation = 0x1C;
         pUpdate->m_pPC2 = (CGObjPC*)pReceiver;
         pUpdate->m_dw30 = pReceiver->m_dwGameID;
-        if (GStorage_FindFirstEmptySlot(&pReceiver->m_Inventory, 13) == 0xFF)
+        if (pReceiver->m_Inventory.FindFirstEmptySlot(13) == 0xFF)
         {
             CGObjCOS* pPet = static_cast<CGObjPC*>(pReceiver)->m_COSManager.FindSilkPet();
             if (!pPet)
@@ -479,7 +480,7 @@ void CGObjCOS_Pet::StorageOperation(DWORD dwArg1)
     if (update.m_byOperation != 0x11)
         return;
 
-    CGItem* pItem = (CGItem*)Game_FindObjectByID(update.m_dw0C);
+    CGItem* pItem = (CGItem*)CGame::FindObjectByID(update.m_dw0C);
     WORD wResult;
     if (!pOwner || !pItem)
     {
@@ -504,7 +505,7 @@ void CGObjCOS_Pet::StorageOperation(DWORD dwArg1)
         if (pItem->GetID64())
         {
             BSAssertFail();
-            const char* pszCreater = GItem_GetCreaterName(pItem);
+            const char* pszCreater = pItem->GetCreaterName();
             int nStock = pItem->GetStockCount();
             LogPrintf(0x2000000, "ItemName: %s, stock_count: %d, CreaterName: %s",
                       pItem->GetCodeName(), nStock, pszCreater);
@@ -539,7 +540,7 @@ void CGObjCOS_Pet::StorageOperation(DWORD dwArg1)
                     WORD wPickerRegion;
                     const WORD* pPickerRegion = pPicker->GetRegionID(&wPickerRegion);
                     Vector3 vOffset;
-                    Region_GetOffset(&vOffset, &itemPlace.pos, &vFrom, pPickerRegion,
+                    CRegion::GetOffset(&vOffset, &itemPlace.pos, &vFrom, pPickerRegion,
                                      &itemPlace.wRegionID);
                     float fAngle = (float)(GameMath_Atan2(vOffset.z, vOffset.x)
                                            * 57.29578018188477);
@@ -547,7 +548,7 @@ void CGObjCOS_Pet::StorageOperation(DWORD dwArg1)
                     CMsg* pTurn = GameMsg_Alloc(0x3036);
                     *pTurn << m_dwGameID;
                     *pTurn << byAngle;
-                    GObj_SendToRegion(this, pTurn);
+                    SendToRegion(this, pTurn);
 
                     wResult = StorageUpdate_Post(&update);
                     if (wResult == 1)
@@ -644,7 +645,7 @@ void CGObjCOS_Pet::UseItem(CMsg* pMsg)
         {
             wResult = 3;
         }
-        else if (!GItem_HasID64(pItem))
+        else if (!pItem->HasID64())
         {
             wResult = 3;
         }
@@ -654,7 +655,7 @@ void CGObjCOS_Pet::UseItem(CMsg* pMsg)
             pItem->SetStockCount(1);
             wResult = 0x1814;
         }
-        else if (GItem_CheckReqLevel(pItem, this, &wResult))
+        else if (pItem->CheckReqLevel(this, &wResult))
         {
             dwRefObjID = pItem->GetRefObjID();
             WORD wTID;
@@ -690,7 +691,7 @@ void CGObjCOS_Pet::UseItem(CMsg* pMsg)
         CMsg* pUse = GameMsg_Alloc(0x305C);
         *pUse << m_dwGameID;
         *pUse << dwRefObjID;
-        GObj_SendToRegion(this, pUse);
+        SendToRegion(this, pUse);
         return;
     }
 
@@ -711,7 +712,7 @@ void CGObjCOS_Pet::UseItem(CMsg* pMsg)
 
 // ---------------------------------------------------------------------------------------------
 
-WORD GObjCOS_GetHGP(CGObj* pObj)
+WORD CGObjCOS::GetHGP(CGObj* pObj)
 {
     return (WORD)((CInstanceCOS*)pObj->m_pRecord)->HGP;
 }
@@ -722,7 +723,7 @@ BS_IMPLEMENT_RUNTIME_CLASS(CGObjCOS_GoldPet, NULL, NULL, &CGObjCOS_Pet::classCGO
 // PopFree sub_4D7630, AllocItemBlock sub_4D7B10, Free sub_4D7250).
 CChunkAllocatorST<CGObjCOS_GoldPet> CGObjCOS_GoldPet::s_Pool(NULL, 0, 500, "CGObjCOS_GoldPet");
 
-// sub_4D5B80 (GObjFactory_NewObject, TypeID 1-2-3, the gold pet)
+// sub_4D5B80 (CGObjFactory::NewObject, TypeID 1-2-3, the gold pet)
 CGObj* GObjPool_New1_2_3_3()
 {
     return GObjPool_New(CGObjCOS_GoldPet::s_Pool);
@@ -756,7 +757,7 @@ BS_IMPLEMENT_RUNTIME_CLASS(CGObjCOS_SilkPet, NULL, NULL, &CGObjCOS_Pet::classCGO
 // PopFree sub_4D77C0, AllocItemBlock 0x4D7E10 in GS33's dump, Free sub_4D7480).
 CChunkAllocatorST<CGObjCOS_SilkPet> CGObjCOS_SilkPet::s_Pool(NULL, 0, 500, "CGObjCOS_SilkPet");
 
-// sub_4D6DD0 (GObjFactory_NewObject, TypeID 1-2-3, the silk pet)
+// sub_4D6DD0 (CGObjFactory::NewObject, TypeID 1-2-3, the silk pet)
 CGObj* GObjPool_New1_2_3_4()
 {
     return GObjPool_New(CGObjCOS_SilkPet::s_Pool);
@@ -927,7 +928,7 @@ void CGObjCOS_GoldPet::LevelUp(BYTE byOldLevel, BYTE byNewLevel)
     m_pLevelData = GameReferenceData_GetLevelData(GetSingleton_CGameReferenceData(), byNewLevel);
     CMsg* pMsg = GameMsg_Alloc(0x3054);
     *pMsg << m_dwGameID;
-    GObj_SendToRegion(this, pMsg);
+    SendToRegion(this, pMsg);
     NotifyRelations(8);
 }
 
@@ -1140,7 +1141,7 @@ CGObjChar* CGObjCOS_GoldPet::DistributeExp(DWORD dwArg1)
         DWORD dwDamage = it->second.dwDamage;
         if (!dwDamage)
             continue;
-        CGObjChar* pChar = Game_FindObjectByID(it->second.dwAttackerID);
+        CGObjChar* pChar = CGame::FindObjectByID(it->second.dwAttackerID);
         if (!pChar)
             continue;
         if (pChar->IsCOS() == 1)
@@ -1356,7 +1357,7 @@ BOOL CGObjCOS::Initialize(DWORD dwWorldLayer, DWORD dwGameID, CInstanceObj* pRec
         BSAssertFail();
         return FALSE;
     }
-    m_pOwner = Game_FindObjectByID(*(DWORD*)(dwArg5 + 0x4C));
+    m_pOwner = CGame::FindObjectByID(*(DWORD*)(dwArg5 + 0x4C));
     if (!m_pOwner || !GObj_Cast(m_pOwner)->IsPC())
     {
         BSAssertFail();
@@ -1409,5 +1410,5 @@ void CGObjCOS_Summoned::WriteRecordAndInventory(CByteStream* pStream)
 {
     pStream->Write<DWORD>(m_dwGameID);
     m_pRecord->Write(pStream, 1);
-    GStorage_WriteToStream(&m_Inventory, pStream, 1);
+    m_Inventory.WriteToStream(pStream, 1);
 }

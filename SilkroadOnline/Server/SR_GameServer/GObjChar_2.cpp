@@ -20,11 +20,14 @@
 #include "SR_GameServer/GameWorldExtern.h"
 #include "SR_GameServer/GObjCOS.h"            // CGObjCOS::Despawn (the cart, slot 219)
 #include "SR_GameServer/GObjPC.h"
-#include "SR_GameServer/GObjPC_Party.h"        // Party_SendChat
+#include "SR_GameServer/GObjPC_Party.h"        // CParty::SendChat
 #include "SR_GameServer/Guild.h"
 #include "SR_GameServer/TrainingCamp.h"
 #include "SR_GameServer/Transaction.h"
 #include "SR_GameServer/UserMsgDumpMgr.h"
+#include "SR_GameServer/Game.h"
+#include "SR_GameServer/MainProcess.h"
+#include "SR_GameServer/Party.h"
 
 // GObjCharMsg.cpp: the message slots of CGObjChar (376 .. 385; 0x4B0D70 .. 0x4B22A2, with the
 // chat text reader sub_4B16A0), the scheduler callbacks the constructor registers (0x4AC6B0 ..
@@ -190,7 +193,7 @@ int CGObjChar::OnMoveRequest(CMsg* pMsg)
             pAnswer->WriteBytes(&dwZ, 2);
         }
     }
-    GObj_SendToRegion(this, pAnswer);
+    SendToRegion(this, pAnswer);
     SaveLastPlace();
     SetMotionState((BYTE)((m_Move.bySpeedMode != 0) + 2), 0xFF, 0.0f);
     if (m_pCmdSource && !IsPC())
@@ -248,7 +251,7 @@ int CGObjChar::OnTurnRequest(CMsg* pMsg)
     CMsg* pAnswer = GameMsg_Alloc(0xB024);
     pAnswer->WriteBytes(&m_dwGameID, 4);
     pAnswer->WriteBytes(&dwAngle, 2);
-    GObj_SendToRegion(this, pAnswer);
+    SendToRegion(this, pAnswer);
     return 0;
 }
 
@@ -327,7 +330,7 @@ void CGObjChar::ChangeMotion(BYTE byMotion)
 
 // sub_4B16A0 (message in ecx, text in esi): the text of a chat request, cut to 0x80 characters
 // with "..." (0xAE687C) appended.
-void GObjChar_ReadChatText(CMsg* pMsg, std::string& strText)
+void CGObjChar::ReadChatText(CMsg* pMsg, std::string& strText)
 {
     *pMsg >> strText;
     if (strText.size() > 0x80)
@@ -398,12 +401,12 @@ int CGObjChar::OnChatRequest(CMsg* pMsg)
                     return 0;
                 }
             }
-            GObjChar_ReadChatText(pMsg, strText);
+            ReadChatText(pMsg, strText);
             CMsg* pOut = GameMsg_Alloc(0x3026);
             pOut->WriteBytes(&byType, 1);
             pOut->WriteBytes(&m_dwGameID, 4);
             *pOut << strText.c_str();
-            GObj_SendToRegion(this, pOut);
+            SendToRegion(this, pOut);
             // BUG(GS-516): "@ResetQuestData" at the start of the text only calls the GM check
             // (slot 335) and drops its result; nothing is reset.
             if (strText.find("@ResetQuestData", 0) == 0 && IsPC())
@@ -419,7 +422,7 @@ int CGObjChar::OnChatRequest(CMsg* pMsg)
                 return 0;
             }
             *pMsg >> strTarget;
-            GObjChar_ReadChatText(pMsg, strText);
+            ReadChatText(pMsg, strText);
             if (strTarget.size() == 0)
             {
                 wResult = 3;
@@ -430,7 +433,7 @@ int CGObjChar::OnChatRequest(CMsg* pMsg)
                 wResult = 0x2007;
                 break;
             }
-            CGObjPC* pTarget = Game_FindPCByName(strTarget.c_str());
+            CGObjPC* pTarget = GetSingleton_CGame()->FindPCByName(strTarget.c_str());
             if ((void*)pTarget == (void*)this)
             {
                 wResult = 1;
@@ -470,7 +473,7 @@ int CGObjChar::OnChatRequest(CMsg* pMsg)
                 *pOut << strTarget.c_str();
                 *pOut << strName.c_str();
                 *pOut << strText.c_str();
-                MainProcess_SendToShardManager(pOut);
+                CMainProcess::SendToShardManager(pOut);
                 bAnswer = FALSE;
             }
         }
@@ -486,8 +489,8 @@ int CGObjChar::OnChatRequest(CMsg* pMsg)
             }
             if (GetJobState() != 4)
                 strName.assign(GetNickName());
-            GObjChar_ReadChatText(pMsg, strText);
-            Party_SendChat(strText, strName, pParty);
+            ReadChatText(pMsg, strText);
+            CParty::SendChat(strText, strName, pParty);
         }
         break;
 
@@ -499,8 +502,8 @@ int CGObjChar::OnChatRequest(CMsg* pMsg)
                 wResult = 0x200B;
                 break;
             }
-            GObjChar_ReadChatText(pMsg, strText);
-            Guild_SendChat(strText, strName, pGuild, 5);
+            ReadChatText(pMsg, strText);
+            static_cast<CGuild*>(pGuild)->SendChat(strText, strName, 5);
         }
         break;
 
@@ -511,7 +514,7 @@ int CGObjChar::OnChatRequest(CMsg* pMsg)
                 wResult = 0x2008;
                 break;
             }
-            GObjChar_ReadChatText(pMsg, strText);
+            ReadChatText(pMsg, strText);
             CMsg* pOut = g_pBSNet->AllocMsg(FALSE);
             pOut->SetOpcode(0x7808);
             WORD wOpcode = 0x7025;
@@ -519,7 +522,7 @@ int CGObjChar::OnChatRequest(CMsg* pMsg)
             pOut->WriteBytes(&wOpcode, 2);
             pOut->WriteBytes(&byNotice, 1);
             *pOut << strText.c_str();
-            MainProcess_SendToShardManager(pOut);
+            CMainProcess::SendToShardManager(pOut);
         }
         break;
 
@@ -532,7 +535,7 @@ int CGObjChar::OnChatRequest(CMsg* pMsg)
             }
             if (GetJobState() != 4)
                 strName.assign(GetNickName());
-            GObjChar_ReadChatText(pMsg, strText);
+            ReadChatText(pMsg, strText);
             (*(CFleaMarket**)((BYTE*)this + 0x1CC4))->SendChat(strName, strText);
         }
         break;
@@ -550,7 +553,7 @@ int CGObjChar::OnChatRequest(CMsg* pMsg)
                 break;
             }
             CGuildMgrCommon* pMgr = (CGuildMgrCommon*)GetSingleton_CGuildManager();
-            if (!pMgr->FindAlliance(Guild_GetAllianceID((CGuild*)pGuild)))
+            if (!pMgr->FindAlliance(((CGuild*)pGuild)->GetAllianceIDChecked()))
             {
                 wResult = 0x200C;
                 break;
@@ -563,14 +566,14 @@ int CGObjChar::OnChatRequest(CMsg* pMsg)
             }
             // The master of the guild, or a member with the permission bit 4.
             if ((unsigned __int64)(DWORD)pMaster->CharID != (unsigned __int64)GetID64() &&
-                !Guild_HasPermission((DWORD)GetID64(), pGuild, 4))
+                !CGuild::HasPermission((DWORD)GetID64(), pGuild, 4))
             {
                 wResult = 0x200E;
                 break;
             }
             // BUG(GS-515): the alliance text is read without the 0x80 cut of the other types.
             *pMsg >> strText;
-            Guild_SendChat(strText, strName, pGuild, 11);
+            static_cast<CGuild*>(pGuild)->SendChat(strText, strName, 11);
         }
         break;
 
@@ -582,8 +585,8 @@ int CGObjChar::OnChatRequest(CMsg* pMsg)
                 wResult = 0x200F;
                 break;
             }
-            GObjChar_ReadChatText(pMsg, strText);
-            TrainingCamp_SendChat(strText, strName, pCamp);
+            ReadChatText(pMsg, strText);
+            CTrainingCamp::SendChat(strText, strName, pCamp);
         }
         break;
 
@@ -641,7 +644,7 @@ int CGObjChar::OnEmotionRequest(CMsg* pMsg)
     CMsg* pAnswer = GameMsg_Alloc(0x3091);
     pAnswer->WriteBytes(&m_dwGameID, 4);
     pAnswer->WriteBytes(&byEmotion, 1);
-    GObj_SendToRegion(this, pAnswer);
+    SendToRegion(this, pAnswer);
     return 0;
 }
 

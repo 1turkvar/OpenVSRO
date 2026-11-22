@@ -102,9 +102,6 @@ int QuestMgr_IsInteractionAble(CGObjPC_QuestManager* pMgr, DWORD dwArg1);
 // ---------------------------------------------------------------------------------------------
 // Provided by GS59: the quest reference manager (g_pQuestManager).
 
-// sub_580AB0 (argument in eax, manager pushed): CGObjPC::vf423.
-BYTE QuestManager_Sub580AB0(DWORD dwArg1, Quest::CQuestManager* pMgr);
-
 // ---------------------------------------------------------------------------------------------
 // GObjPC_SpotManager.cpp: the spot manager of a player (CGObjPC::m_SpotManager, +0x1DE8).
 
@@ -200,8 +197,6 @@ void CmdSource_Slot16(CCmdSource* pSource);
 
 // ---------------------------------------------------------------------------------------------
 // Defined in GObjPC_*.cpp for the other parts (the callers are named in the comments).
-
-BOOL GObjChar_HasCartAndJobState1(CGObjChar* pChar);
 
 // ---------------------------------------------------------------------------------------------
 // The menu end of a player (GObjPC_NPCTalk.cpp).

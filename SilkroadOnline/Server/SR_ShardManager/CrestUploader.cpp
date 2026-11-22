@@ -79,7 +79,7 @@ BOOL CMainProcess_IsCrestFtpEnabled()
 }
 
 // CCrestUploader_UploadFtp (0x40ada0): replaces the file on the CREST_FTP server.
-static bool CrestUploader_UploadFtp(const char* pszFileName, const void* pData)
+bool CCrestUploader::UploadFtp(const char* pszFileName, const void* pData)
 {
     CSimpleFTP ftp;
     if (!g_pMainProcess)
@@ -108,7 +108,7 @@ static bool CrestUploader_UploadFtp(const char* pszFileName, const void* pData)
 }
 
 // CCrestUploader_SaveLocalCopy (0x40af20): .\Crest\<name> with the 256 crest bytes.
-static bool CrestUploader_SaveLocalCopy(const char* pszFileName, const void* pData)
+bool CCrestUploader::SaveLocalCopy(const char* pszFileName, const void* pData)
 {
     if (!CreateDirectoryA(".\\Crest", NULL) && GetLastError() != ERROR_ALREADY_EXISTS)
     {
@@ -160,14 +160,14 @@ void CCrestUploader::OnMsg_380E(CMsg* pMsg, DWORD, DWORD, CMassiveMsg*)
         BSAssertFail();
         bResult = 2;
     }
-    else if (!CrestUploader_SaveLocalCopy(szFileName, &crest))
+    else if (!SaveLocalCopy(szFileName, &crest))
     {
         LogPrintf(0x1000000, "failed to save local copy of crest!");
         bResult = 2;
     }
     else
     {
-        if (!CrestUploader_UploadFtp(szFileName, &crest))
+        if (!UploadFtp(szFileName, &crest))
         {
             LogPrintf(0x1000000, "Failed To Upload Crest File [%s] But Revision Updated!",
                       szFileName);

@@ -355,7 +355,7 @@ BYTE CGameWorld::CheckLayerCapacity(WORD wLayerID, CUser* pUser)
     }
     if (!m_pRef->WorldMaxUserCount)
         return 1;
-    if (User_HasGMLevelForIP(pUser) == TRUE)
+    if (pUser->HasGMLevelForIP() == TRUE)
         return 1;
     WORD wMembers = (WORD)pLayer->m_mapMember.size();
     WORD wRecent = pLayer->CountRecentReservations();

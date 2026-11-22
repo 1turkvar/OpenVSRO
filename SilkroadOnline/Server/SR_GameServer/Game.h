@@ -232,6 +232,46 @@ public:
     GamePCMap               m_map22A8;          // +22A8 by object ID, players of slot 335
     GameObjectMap           m_mapObject;        // +22B4
     DWORD                   m_dw22DC;           // +22DC
+
+public:
+    // Former free functions (R4b, CGame placeholders): the address of each body,
+    // "rewrite helper" where the original has no function of its own. The static ones
+    // take no CGame.
+    // sub_412360
+    static void CollectGameServerIDs();                     // 0x412360
+    // sub_412530 (ID in ax), 0xFF if none
+    static BYTE GetGameServerIndex(WORD wBodyID);           // 0x412530
+    // sub_412590, 0 if none
+    static WORD GetGameServerIDByIndex(BYTE byIndex);       // 0x412590
+    // sub_416F80 (GameCord.cpp): a cord to a peer closed.
+    void OnCordClosed(SERVER_BODY* pPeer);                  // 0x416F80
+    // sub_418110
+    static int ApplyRef0D0(CGObjChar* pChar, DWORD dwRefID, DWORD dwArg); // 0x418110
+    // sub_418170
+    static BOOL IsRef0D0FortressFree(DWORD dwRefID);        // 0x418170
+    // The free helpers of the world part (GameWorld.cpp), called by the object, map, quest and
+    // siege parts.
+    // sub_418380
+    static CGObj* FindListBObject(const DWORD* pdwWorldRegion, int nValue); // 0x418380
+    // sub_418410
+    static int SendNoticeToShard(const std::string& strText, BYTE byValue); // 0x418410
+    // sub_41D370 (Game.cpp): every 10 s of the 1 s job.
+    static void StoreQueryCounts();                         // 0x41D370
+    // sub_485D90 (GObj.cpp): the object with the ID (CGame::FindObject after asserting g_pGame), NULL
+    // when there is none.
+    static CGObjChar* FindObjectByID(DWORD dwID);           // 0x485D90
+    // GameServerExtern.h / GameWorldExtern.h
+    // sub_485DC0 (GObj.cpp): the player with the JID (the map of CGame + 0x2290), NULL when there is
+    // none.
+    static CGObjPC* FindPCByJID(DWORD dwJID);               // 0x485DC0
+    // sub_485DF0 (GObj.cpp): the player with the CharID (the map of CGame + 0x229C), NULL when there is
+    // none.
+    static CGObjPC* FindPCByCharID(DWORD dwCharID);         // 0x485DF0
+    // sub_4DDE40 (name in esi; game and player pushed; sub_4E73D0): the player under the name in the
+    // second name map of the game unless the name is there already.
+    void AddPCName2(const char* pszName, CGObjPC* pPC);     // 0x4DDE40
+    // sub_4DDFC0 (name in edx, game in edi; sub_4E73D0): the name out of the second name map.
+    void RemovePCName2(const char* pszName);                // 0x4DDFC0
 };
 
 C_ASSERT(FIELD_OFFSET(CGame, m_bClosing) == 0x0C);
@@ -270,22 +310,6 @@ inline void Game_OnGameServerDown(CGame* pGame, WORD wBodyID)
 // sub_412360 at the start). The shard manager has the same table (SR_ShardManager\MainProcess);
 // the game server's lookup of a missing position gives 0 instead of -1.
 extern std::map<WORD, int> g_mapShardGameServerIndex;
-
-void Game_CollectGameServerIDs();                       // sub_412360
-
-BYTE Game_GetGameServerIndex(WORD wBodyID);             // sub_412530 (ID in ax), 0xFF if none
-
-WORD Game_GetGameServerIDByIndex(BYTE byIndex);         // sub_412590, 0 if none
-
-// The free helpers of the world part (GameWorld.cpp), called by the object, map, quest and
-// siege parts.
-CGObj* Game_FindListBObject(const DWORD* pdwWorldRegion, int nValue);      // sub_418380
-
-int Game_ApplyRef0D0(CGObjChar* pChar, DWORD dwRefID, DWORD dwArg);  // sub_418110
-
-BOOL Game_IsRef0D0FortressFree(DWORD dwRefID);                              // sub_418170
-
-int Game_SendNoticeToShard(const std::string& strText, BYTE byValue);      // sub_418410
 
 // sub_4168F0 (message in edi, GameMsg4.cpp): 0xBC00 {the first two DWORDs of the message, the
 // opcode, the rest} to the shard manager.

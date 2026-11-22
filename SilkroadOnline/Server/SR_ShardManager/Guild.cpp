@@ -332,7 +332,7 @@ WORD CGuild::DBDeleteMember(DWORD dwGuildID, DWORD dwCharID, BYTE bReason)
     if (pMember->m_pUser)
         pMember->m_pUser->SetGuildID(0);
     m_mapMember.erase(m_mapMember.find(dwCharID));
-    GuildMember_FreePtr(pMember);
+    CGuildMember::FreePtr(pMember);
     return GUILD_OK;
 }
 
@@ -363,7 +363,7 @@ WORD CGuild::DBDeleteGuild(DWORD dwCharID)
         CGuildMember* pMember = it->second;
         if (pMember->m_pUser)
             pMember->m_pUser->SetGuildID(0);
-        GuildMember_FreePtr(pMember);
+        CGuildMember::FreePtr(pMember);
     }
     m_mapMember.clear();
     return GUILD_OK;

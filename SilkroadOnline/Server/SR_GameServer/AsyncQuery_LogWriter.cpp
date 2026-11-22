@@ -13,6 +13,8 @@
 #include "SR_GameServer/AsyncQuery_CharDataLoader.h"
 #include "SR_GameServer/GameServerExtern.h"
 #include "SR_GameServer/MainProcess.h"
+#include "SR_GameServer/GItem.h"
+#include "SR_GameServer/GObjChar.h"
 
 namespace
 {
@@ -81,9 +83,9 @@ void AQ_AvatarSpecial::OnPost()
 {
     if (!m_dwJID)
         BSAssertFail();
-    CGObjPC* pPC = Game_FindPCByJID(m_dwJID);
+    CGObjPC* pPC = CGame::FindPCByJID(m_dwJID);
     if (pPC)
-        GObjChar_SetAsyncQueryPending((CGObjChar*)pPC, 1);
+        ((CGObjChar*)pPC)->SetAsyncQueryPending(1);
 }
 
 BOOL AQ_AvatarSpecial::Init(DWORD dwJID, CDBRecord* pRecord, DWORD dw2C, CGItem* pItem)
@@ -117,7 +119,7 @@ __int64 AQ_AvatarSpecial::GetItemSerial()
 {
     if (!m_pItem)
         return 0;
-    return GItem_GetSerial(m_pItem);
+    return m_pItem->GetSerial();
 }
 
 AQ_JOB_POOL(AQ_LogWriter);

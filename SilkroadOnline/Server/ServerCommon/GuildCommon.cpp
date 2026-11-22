@@ -116,7 +116,7 @@ CGuildMember* CGuildMember::Alloc()
     return PoolObject_Alloc<CGuildMember>();
 }
 
-void GuildMember_FreePtr(CGuildMember*& pMember)
+void CGuildMember::FreePtr(CGuildMember*& pMember)
 {
     PoolObject_FreePtr(pMember);
 }

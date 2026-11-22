@@ -7,10 +7,12 @@
 #include "ServerFramework/ServerDataExtern.h"   // LogPrintf
 #include "SR_GameServer/GameExtern.h"              // GetSingleton_CGameAI
 #include "EngineCommon/EngineMath.h"
-#include "SR_GameServer/GameServerExtern.h"        // Game_FindObjectByID
+#include "SR_GameServer/GameServerExtern.h"        // CGame::FindObjectByID
 #include "SR_GameServer/GameWorldExtern.h"         // GObj_Place, g_pRegionManager
 #include "SR_GameServer/GObjChar.h"
 #include "NavMesh_new/RegionManagerBody.h"
+#include "SR_GameServer/Region.h"
+#include "SR_GameServer/Game.h"
 
 // AISquad.cpp: AI::CSquad, the monsters that attack one target from the 8 places around it
 // (0x55DB40 .. 0x55E3B0), and the place helpers of the squads.
@@ -28,7 +30,7 @@ AI::CSquad::~CSquad()
 
 BYTE AI::CSquad::Init(DWORD dwTargetID, CSquadManager* pManager)
 {
-    if (!Game_FindObjectByID(dwTargetID))
+    if (!CGame::FindObjectByID(dwTargetID))
         return FALSE;
     m_pManager = pManager;
     m_nPlaceCount = 0;
@@ -106,7 +108,7 @@ int AI::CSquad::FindFreePlace(int* pnTry, int nSlot, CTactics* pTactics)
     }
     if (!m_apPlace[nPrev])
         return nPrev;
-    CGObjChar* pTarget = Game_FindObjectByID(m_dwTargetID);
+    CGObjChar* pTarget = CGame::FindObjectByID(m_dwTargetID);
     if (!pTarget)
     {
         BSAssertFail();
@@ -124,7 +126,7 @@ int AI::CSquad::FindFreePlace(int* pnTry, int nSlot, CTactics* pTactics)
 
 int AI::CSquad::TakePlace(CTactics* pTactics)
 {
-    CGObjChar* pTarget = Game_FindObjectByID(m_dwTargetID);
+    CGObjChar* pTarget = CGame::FindObjectByID(m_dwTargetID);
     if (!pTarget)
     {
         if (pTactics)
@@ -143,10 +145,10 @@ int AI::CSquad::TakePlace(CTactics* pTactics)
     }
     GOBJ_PLACE ownerPlace = GObj_Place(pTactics->m_pOwner);
     GOBJ_PLACE targetPlace = GObj_Place(pTarget);
-    if (!Region_IsNear(&ownerPlace.wRegionID, &targetPlace.wRegionID))
+    if (!CRegion::IsNear(&ownerPlace.wRegionID, &targetPlace.wRegionID))
         return -1;
     Vector3 vOffset;
-    Region_GetOffsetXZ(&vOffset, &ownerPlace.pos, &targetPlace.pos, &ownerPlace.wRegionID,
+    CRegion::GetOffsetXZ(&vOffset, &ownerPlace.pos, &targetPlace.pos, &ownerPlace.wRegionID,
                        &targetPlace.wRegionID);
     int nSlot = AI_GetDirectionSlot(&vOffset);
     // A full squad hands out the slot without taking the place.
@@ -235,7 +237,7 @@ char AI_GetSquadPlace(int nSlot, AI::CTactics* pTactics, GOBJ_PLACE* pPlace, CGO
     pPlace->x = fX;
     pPlace->y = fY;
     pPlace->z = fZ;
-    Region_Normalize(&pPlace->pos, &pPlace->wRegionID);
+    CRegion::Normalize(&pPlace->pos, &pPlace->wRegionID);
 
     // Towards the target in steps of 0.7 until the place is within the radius and valid (50
     // steps at most; then the place is used as it is).
@@ -245,7 +247,7 @@ char AI_GetSquadPlace(int nSlot, AI::CTactics* pTactics, GOBJ_PLACE* pPlace, CGO
     {
         BOOL bValid = g_pRegionManager->ResolveCell(pPlace, 0);
         Vector3 vOffset;
-        Region_GetOffset(&vOffset, pvTarget, &pPlace->pos, &pPlace->wRegionID, pTargetRegion);
+        CRegion::GetOffset(&vOffset, pvTarget, &pPlace->pos, &pPlace->wRegionID, pTargetRegion);
         float fSquare = vOffset.y * vOffset.y + vOffset.x * vOffset.x
                       + vOffset.z * vOffset.z;
         if (!(sqrt((double)fSquare) > (double)fRadius) && bValid)
@@ -257,14 +259,14 @@ char AI_GetSquadPlace(int nSlot, AI::CTactics* pTactics, GOBJ_PLACE* pPlace, CGO
         pPlace->x = fStepX + pPlace->x;
         pPlace->y = pPlace->y + fStepY;
         pPlace->z = pPlace->z + fStepZ;
-        Region_Normalize(&pPlace->pos, &pPlace->wRegionID);
+        CRegion::Normalize(&pPlace->pos, &pPlace->wRegionID);
         if (++dwTry >= 50)
             return 1;
     }
 
     // The place snaps to whole units, one unit towards the target where it had a fraction.
     Vector3 vLast;
-    Region_GetOffset(&vLast, pvTarget, &pPlace->pos, &pPlace->wRegionID, pTargetRegion);
+    CRegion::GetOffset(&vLast, pvTarget, &pPlace->pos, &pPlace->wRegionID, pTargetRegion);
     float fFloorZ = (float)floor((double)pPlace->z);
     float fFracZ = pPlace->z - fFloorZ;
     float fFloorX = (float)floor((double)pPlace->x);

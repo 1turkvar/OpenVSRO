@@ -85,7 +85,7 @@ public:
     virtual int SpawnMonster(const DWORD* pdwWorldInstance, BYTE byKind, DWORD dwRefObjID,
                              DWORD dwTacticsID, GOBJ_PLACE place, DWORD dwAngle,
                              float fRadius, IGObj* pOwner, BYTE byFlags);   // 5
-    // 6 (0x57AC70): Game_FindObjectByID.
+    // 6 (0x57AC70): CGame::FindObjectByID.
     virtual CGObjChar* FindObject(DWORD dwID);                              // 6
     // 7 (0x57AE90): the first NPC (slot 9) of the code name (case-insensitive), NULL without.
     virtual CGObjChar* FindNPCByCodeName(const char* pszCodeName);          // 7
@@ -128,7 +128,7 @@ public:
     virtual int RemoveAllItems(DWORD dwJID, DWORD dwItem);                  // 26
     // 27 (0x57BCE0): the place (+0x7C) of the player of the JID; 1, 0 without one.
     virtual int GetPlaceByJID(DWORD dwJID, GOBJ_PLACE* pOut);               // 27
-    // 28 (0x57BD40): Game_FindPCByJID.
+    // 28 (0x57BD40): CGame::FindPCByJID.
     virtual CGObjPC* FindPCByJID(DWORD dwJID);                              // 28
     // 29 (0x57C0A0): the player of the JID (+4 of the data) into the instance world of the
     // data (CGameWorldMgr::CreateInstanceWorld, the parameters from +4); TRUE on result 1.
@@ -162,10 +162,10 @@ public:
     virtual BOOL CheckPercent(float fPercent);                              // 40
     // 41 (0x57BF00): TRUE when there is a reference object of the code name.
     virtual BOOL IsRefObjCodeName(const char* pszCodeName);                 // 41
-    // 42 (0x57BFC0): Game_SendNoticeToShard.
+    // 42 (0x57BFC0): CGame::SendNoticeToShard.
     virtual int SendNoticeToShard(const std::string& strText, BYTE byValue); // 42
     // 43 (0x57C1C0): the first DWORD of the AI entry of the reference object of the code name
-    // (GameAI_FindForRef); asserted and 0 without one.
+    // (CGameAI::FindForRef); asserted and 0 without one.
     virtual DWORD GetAIOfCodeName(const std::string& strCodeName, BYTE byArg); // 43
     // 44 (0x57C250) / 45 (0x57C280): +8 of a random row of the reference data's lists of the
     // key (sub_6BC0E0 / sub_6BC3B0 with the kind), 0 without one.
@@ -205,7 +205,7 @@ C_ASSERT(sizeof(CGameServer) == 0x18);
 
 }  // namespace Quest
 
-// 0xCE25C4 and the pointer the quest scripts use (0xC82578; QuestManager_Update calls slot 0).
+// 0xCE25C4 and the pointer the quest scripts use (0xC82578; Quest::CQuestManager::Update calls slot 0).
 extern Quest::CGameServer  g_QuestGameServer;
 
 extern Quest::CGameServer* g_pQuestGameServer;

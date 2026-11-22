@@ -49,11 +49,14 @@
 #include "Common/Framework/MassiveMsg.h"
 #include "SR_GameServer/GCharAutoCommandActor.h"
 #include "SR_GameServer/GObjMoverByCmd.h"          // Provided by GS20b (branch wt/gs20b)
-#include "SR_GameServer/GObjPC_Party.h"        // Party_SendChat
+#include "SR_GameServer/GObjPC_Party.h"        // CParty::SendChat
 #include "SR_GameServer/Guild.h"
 #include "SR_GameServer/TrainingCamp.h"
 #include "SR_GameServer/Transaction.h"
 #include "SR_GameServer/UserMsgDumpMgr.h"
+#include "SR_GameServer/QuestManager.h"
+#include "SR_GameServer/Region.h"
+#include "SR_GameServer/GObjMob.h"
 
 // GObjCharMsg.cpp: the message slots of CGObjChar (376 .. 385; 0x4B0D70 .. 0x4B22A2, with the
 // chat text reader sub_4B16A0), the scheduler callbacks the constructor registers (0x4AC6B0 ..
@@ -269,7 +272,7 @@ BYTE CGObjChar::GetBodyMode()
 
 float CGObjChar::GetParam(WORD wParam)
 {
-    return GObjChar_GetRefParam(this, wParam);
+    return GetRefParam(wParam);
 }
 
 int CGObjChar::GetCurHP()
@@ -284,17 +287,17 @@ int CGObjChar::GetCurMP()
 
 int CGObjChar::GetMaxHP()
 {
-    return (int)GObjChar_GetRefParam(this, 3);
+    return (int)GetRefParam(3);
 }
 
 int CGObjChar::GetMaxMP()
 {
-    return (int)GObjChar_GetRefParam(this, 4);
+    return (int)GetRefParam(4);
 }
 
 BYTE CGObjChar::GetLevel()
 {
-    return (BYTE)(int)GObjChar_GetRefParam(this, 0);
+    return (BYTE)(int)GetRefParam(0);
 }
 
 int CGObjChar::GetRefObjDword250()
@@ -396,14 +399,14 @@ WORD CGObjChar::Recover(int nHP, int nMP, WORD wFlags)
     int nNewHP = nHP;
     if (nHP)
     {
-        nNewHP = (int)((1.0 - GObjChar_GetRefParam(this, 143) / 100.0) * nHP);
+        nNewHP = (int)((1.0 - GetRefParam(143) / 100.0) * nHP);
         if (nHP != nNewHP)
             OutputChatMsg(s_szRecoverHP, nHP, nNewHP);
     }
     int nNewMP = nMP;
     if (nMP)
     {
-        nNewMP = (int)((1.0 - GObjChar_GetRefParam(this, 144) / 100.0) * nMP);
+        nNewMP = (int)((1.0 - GetRefParam(144) / 100.0) * nMP);
         if (nMP != nNewMP)
             OutputChatMsg(s_szRecoverMP, nMP, nNewMP);
     }
@@ -412,11 +415,6 @@ WORD CGObjChar::Recover(int nHP, int nMP, WORD wFlags)
     if (nNewMP < 0)
         nNewMP = 0;
     return OffsetHPMP(nNewHP, nNewMP, wFlags);
-}
-
-void GObjChar_Recover(CGObjChar* pChar, int nAmount, int nZero, DWORD dwFlags)
-{
-    pChar->Recover(nAmount, nZero, (WORD)dwFlags);
 }
 
 BOOL CGObjChar::ConsumeHpMp(DWORD dwArg1, DWORD dwArg2, DWORD dwArg3)
@@ -476,7 +474,7 @@ void CGObjChar::SendStateChange(int nKind, BYTE byValue)
         pMsg->WriteBytes(1, &byKind);
         pMsg->WriteBytes(1, &byValue);
     }
-    GObj_SendToRegion(this, pMsg);
+    SendToRegion(this, pMsg);
 }
 
 BYTE CGObjChar::SendVitalChange()
@@ -527,7 +525,7 @@ BYTE CGObjChar::SendVitalChange()
     pMsg->WriteBytes(4, &m_dwGameID);
     pMsg->WriteBytes(2, &m_wDirty);
     WriteVitalInfo(byMode, pMsg);
-    GObj_SendToRegion(this, pMsg);
+    SendToRegion(this, pMsg);
     return byChanged;
 }
 
@@ -743,7 +741,7 @@ BOOL CGObjChar::IsInShareRange(CGObj* pObj1, CGObj* pObj2)
     const WORD* pwRegion2 = pObj2->GetRegionID(&wRegion2);
     const WORD* pwRegion1 = pObj1->GetRegionID(&wRegion1);
     Vector3 vOffset;
-    Region_GetOffsetXZ(&vOffset, &vFrom, &vTo, pwRegion1, pwRegion2);
+    CRegion::GetOffsetXZ(&vOffset, &vFrom, &vTo, pwRegion1, pwRegion2);
     float fSquare = vOffset.y * vOffset.y + vOffset.x * vOffset.x + vOffset.z * vOffset.z;
     return sqrt(fSquare) <= 1000.0;
 }
@@ -798,7 +796,7 @@ void CGObjChar::SetMotionState(BYTE byState, BYTE byNext, float fTime)
     {
         if (byNext >= 21)
             BSAssertFail();
-        AJStateChanger* pJob = AJStateChanger_New(this);
+        AJStateChanger* pJob = AJStateChanger::New(this);
         pJob->m_fTimer = fTime;
         pJob->m_byType = AJ_STATE_SLOT343;
         pJob->m_byValue = byNext;
@@ -837,7 +835,7 @@ CGItem* CGObjChar::GetInventoryItem(int nSlot)
 
 BOOL CGObjChar::InventoryHasItem()
 {
-    return GStorage_ItemExists(&m_Inventory, 0);
+    return m_Inventory.ItemExists(0);
 }
 
 CGItem* CGObjChar::GetAvatarInventoryItem(int nSlot)
@@ -847,7 +845,7 @@ CGItem* CGObjChar::GetAvatarInventoryItem(int nSlot)
 
 BOOL CGObjChar::AvatarInventoryHasItem()
 {
-    return GStorage_ItemExists(&m_AvatarInventory, 0);
+    return m_AvatarInventory.ItemExists(0);
 }
 
 BOOL CGObjChar::IsCasting()
@@ -865,7 +863,7 @@ void CGObjChar::BroadcastPosition()
     SaveLastPlace();
     CMsg* pMsg = GameMsg_Alloc(0x3028);
     WritePositionAndID(pMsg);
-    GObj_SendToRegion(this, pMsg);
+    SendToRegion(this, pMsg);
 }
 
 BOOL CGObjChar::EnterWorld(DWORD dwWorldRegion, GOBJ_PLACE place, GOBJ_PLACE place2, float f,
@@ -920,8 +918,8 @@ void CGObjChar::StopMove(float fAngle, int nArg2)
     {
         CMsg* pMsg = GameMsg_Alloc(0xB023);
         pMsg->WriteBytes(4, &m_dwGameID);
-        GObj_WritePosition(this, pMsg);
-        GObj_SendToRegion(this, pMsg);
+        WritePosition(pMsg);
+        SendToRegion(this, pMsg);
     }
     SaveLastPlace();
     if (GetMotionState() == 2 || GetMotionState() == 3)
@@ -964,8 +962,8 @@ void CGObjChar::UpdateSpeed()
         }
         else
         {
-            m_fWalkSpeed = GObjChar_GetRefParam(this, 23);
-            m_fRunSpeed = GObjChar_GetRefParam(this, 24);
+            m_fWalkSpeed = GetRefParam(23);
+            m_fRunSpeed = GetRefParam(24);
         }
     }
     SetCurrentSpeed(m_Move.bySpeedMode);
@@ -975,7 +973,7 @@ void CGObjChar::UpdateSpeed()
         pMsg->WriteBytes(4, &m_dwGameID);
         pMsg->WriteBytes(4, &m_fWalkSpeed);
         pMsg->WriteBytes(4, &m_fRunSpeed);
-        GObj_SendToRegion(this, pMsg);
+        SendToRegion(this, pMsg);
     }
 }
 
@@ -985,7 +983,7 @@ void CGObjChar::SendParam140()
     float fValue = GetParam(140);
     pMsg->WriteBytes(4, &m_dwGameID);
     pMsg->WriteBytes(4, &fValue);
-    GObj_SendToRegion(this, pMsg);
+    SendToRegion(this, pMsg);
 }
 
 BYTE CGObjChar::ReadMoveState(CMsg* pMsg)
@@ -1010,11 +1008,11 @@ void CGObjChar::WriteStateToStream(CByteStream* pStream, int nMode)
     }
     else
     {
-        fWalk = GObjChar_GetRefParam(this, 23);
-        fRun = GObjChar_GetRefParam(this, 24);
+        fWalk = GetRefParam(23);
+        fRun = GetRefParam(24);
     }
     const BYTE* pLifeState = m_pLifeState;
-    float fParam140 = GObjChar_GetRefParam(this, 140);
+    float fParam140 = GetRefParam(140);
     pStream->Write<BYTE>(pLifeState[0]);
     pStream->Write<BYTE>(pLifeState[1]);
     pStream->Write<BYTE>(pLifeState[2]);
@@ -1039,8 +1037,8 @@ void CGObjChar::LinkClass()
 
 void CGObjChar::OnRemoveRequested()
 {
-    if (IsMonster() && GObjMob_Sub4C2700(this))
-        GObjMob_Sub4C2730(this);
+    if (IsMonster() && static_cast<CGObjMob*>(this)->Sub4C2700())
+        static_cast<CGObjMob*>(this)->Sub4C2730();
     m_Link.Unlink();
 }
 
@@ -1087,7 +1085,7 @@ void CGObjChar::SendHwanLevel(BYTE byLevel)
     CMsg* pMsg = GameMsg_Alloc(0x30DF);
     pMsg->WriteBytes(4, &m_dwGameID);
     pMsg->WriteBytes(1, &byLevel);
-    GObj_SendToRegion(this, pMsg);
+    SendToRegion(this, pMsg);
 }
 
 void CGObjChar::ApplyHwanBonus(DWORD dwKind, float fValue)
@@ -1182,7 +1180,7 @@ BOOL CGObjChar::SetBodyMode(BYTE byArg1, BYTE byArg2, float fArg3, DWORD dwArg4)
     {
         if (byNext >= 8)
             BSAssertFail();
-        AJStateChanger* pJob = AJStateChanger_New(this);
+        AJStateChanger* pJob = AJStateChanger::New(this);
         pJob->m_fTimer = fArg3;
         pJob->m_byValue = byNext;
         pJob->m_byType = AJ_STATE_SLOT198;
@@ -1219,30 +1217,6 @@ BYTE CGObjChar::GetRestrictState()
     if (IsStatus14State())
         return 9;
     return IsStatus6State() ? 19 : 21;
-}
-
-// sub_4AAB60
-BYTE GObjChar_GetRestrictState(CGObjChar* pChar)
-{
-    return pChar->GetRestrictState();
-}
-
-// sub_4AAB90
-BYTE GObjChar_IsFrozenState(CGObjChar* pChar)
-{
-    return (BYTE)pChar->IsFrozenState();
-}
-
-// sub_4AABB0
-BYTE GObjChar_IsStatus14State(CGObjChar* pChar)
-{
-    return (BYTE)pChar->IsStatus14State();
-}
-
-// sub_4AABD0
-BYTE GObjChar_IsStatus6State(CGObjChar* pChar)
-{
-    return (BYTE)pChar->IsStatus6State();
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -1282,7 +1256,7 @@ BOOL CGObjChar::IsAwayFromLastPlace(float fDist)
     WORD wRegionID;
     const WORD* pwRegionID = GetRegionID(&wRegionID);
     Vector3 vOffset;
-    Region_GetOffsetChecked(&vOffset, &m_LastPlace.pos, &vFrom, pwRegionID,
+    CRegion::GetOffsetChecked(&vOffset, &m_LastPlace.pos, &vFrom, pwRegionID,
                             &m_LastPlace.wRegionID);
     float fSquare = vOffset.y * vOffset.y + vOffset.x * vOffset.x + vOffset.z * vOffset.z;
     return fDist < sqrt(fSquare);
@@ -1313,12 +1287,12 @@ void CGObjChar::UpdateStates()
 // ---------------------------------------------------------------------------------------------
 // The modifiers and the binding option operators
 
-void GObjChar_SetModifier(BOOL bAdd, CGObjChar* pChar, void* pObj)
+void CGObjChar::SetModifier(BOOL bAdd, void* pObj)
 {
     if (!pObj)
         return;
-    std::vector<void*>& vec = pChar->m_vecModifier;
-    if (pChar->m_bModified)
+    std::vector<void*>& vec = m_vecModifier;
+    if (m_bModified)
     {
         std::vector<void*>::iterator it = std::find(vec.begin(), vec.end(), pObj); // sub_4AC4C0
         if (bAdd)
@@ -1333,7 +1307,7 @@ void GObjChar_SetModifier(BOOL bAdd, CGObjChar* pChar, void* pObj)
                 return;
             vec.erase(it);
         }
-        pChar->RecalcModifiers();
+        RecalcModifiers();
     }
     else if (!bAdd)
     {
@@ -1342,8 +1316,8 @@ void GObjChar_SetModifier(BOOL bAdd, CGObjChar* pChar, void* pObj)
     else
     {
         vec.push_back(pObj);
-        pChar->m_bModified = TRUE;
-        pChar->RecalcModifiers();
+        m_bModified = TRUE;
+        RecalcModifiers();
     }
 }
 
@@ -1424,13 +1398,13 @@ void* CGObjChar::GetBindingOptionOP(int nIndex)
 // ---------------------------------------------------------------------------------------------
 // Helpers of the other parts
 
-void GItem_SetCreaterName(const char* pszName, CGItem* pItem)
+void CGItem::SetCreaterName(const char* pszName)
 {
     std::string strName(pszName, strlen(pszName));
-    GItemRecord_SetCreaterName(pItem, strName);                         // sub_42FC40
+    GItemRecord_SetCreaterName(this, strName);                         // sub_42FC40
 }
 
-CGStorageOP* GStorageOP_GetByType(int nType)
+CGStorageOP* CGStorageOP::GetByType(int nType)
 {
     switch (nType)
     {
@@ -1456,13 +1430,13 @@ CGStorageOP* GStorageOP_GetByType(int nType)
     }
 }
 
-BOOL GObjChar_IsSelfOrOwnCOS(CGObjChar* pPC, CGObjChar* pObj)
+BOOL CGObjChar::IsSelfOrOwnCOS(CGObjChar* pObj)
 {
-    if (pPC == pObj)
+    if (this == pObj)
         return TRUE;
-    if (pPC->IsPC() && pObj->IsCOS())
-        return GObjCOS_GetOwner(pObj) == pPC;
-    if (pPC->IsCOS() && pObj->IsPC() && GObjCOS_GetOwner(pPC) == pObj)
+    if (IsPC() && pObj->IsCOS())
+        return GObjCOS_GetOwner(pObj) == this;
+    if (IsCOS() && pObj->IsPC() && GObjCOS_GetOwner(this) == pObj)
         return TRUE;
     return FALSE;
 }
@@ -1483,7 +1457,7 @@ void CGObjChar::WriteAvailableInteractions(DWORD dwArg1, CMsg* pMsg)
     }
     if (pPC->IsPC() && IsNPCNPC())
     {
-        GObjNPC_PrepareTalk(this, pPC);                                 // sub_4C93D0
+        CGObjNPC::PrepareTalk(this, pPC);                                 // sub_4C93D0
         static_cast<CGObjPC*>(pPC)->m_bTalking = 1;                     // +0x1CA0
         if (IsFirstTalkMenuEnable())
         {
@@ -1505,7 +1479,7 @@ void CGObjChar::WriteAvailableInteractions(DWORD dwArg1, CMsg* pMsg)
         pMsg->WriteBytes(1, &*it);
     }
     WORD wValue = 0;
-    if (GObjNPC_Sub4C95C0(this, &wValue))
+    if (CGObjNPC::Sub4C95C0(this, &wValue))
         pMsg->WriteBytes(2, &wValue);
     if (IsNPCNPC())
     {
@@ -1591,7 +1565,7 @@ int CGObjChar::ForceDropItem(DWORD dwArg1, DWORD dwArg2, DWORD dwArg3, DWORD dwA
         if (!g_pGObjFactory)
             BSAssertFail();
         GOBJ_POSITION pos;
-        pItem = GObjFactory_CreateItem(pRecord, g_pGObjFactory, *(DWORD*)GetWorldID(&pos), 0, 0,
+        pItem = g_pGObjFactory->CreateItem(pRecord, *(DWORD*)GetWorldID(&pos), 0, 0,
                                        1);
     }
     if (!pItem)
@@ -1604,23 +1578,23 @@ int CGObjChar::ForceDropItem(DWORD dwArg1, DWORD dwArg2, DWORD dwArg3, DWORD dwA
     }
 
     DWORD dwPickOwner = 0;
-    CGObjChar* pOwner = Game_FindObjectByID(dwOwnerID);
+    CGObjChar* pOwner = CGame::FindObjectByID(dwOwnerID);
     if (pOwner && pOwner->IsPC() && !bNoOwner)
     {
         dwPickOwner = pOwner->GetJID();
         if (GObj_Cast(pItem)->IsQuest_n_EventItem())
-            GItem_SetCreaterName(pOwner->GetCharName(), pItem);
+            pItem->SetCreaterName(pOwner->GetCharName());
     }
     else if (bNoOwner && GObj_Cast(pItem)->IsQuest_n_EventItem())
     {
-        GItem_SetCreaterName(GetCharName(), pItem);
+        pItem->SetCreaterName(GetCharName());
     }
     GItem_SetPickOwner(pItem, dwPickOwner);                             // sub_4901B0
     const GOBJ_PLACE& place = GObj_Place(this);
     if (!pItem->DropToGround(*(DWORD*)&m_WorldContext.m_wWorldID, place.dw00, place.dw04,
                       place.wRegionID, place.x, place.y, place.z, 5))
     {
-        Game_RemoveObject(GObj_Cast(pItem));
+        GetSingleton_CGame()->RemoveObject(GObj_Cast(pItem));
         return 0;
     }
     return 1;
@@ -1641,7 +1615,7 @@ int CGObjChar::UseTeleport(const DWORD* pTarget, int nFlag)
     GetWorldID(&pos);
     if (!g_pGame)
         BSAssertFail();
-    CGObj* pObj = Game_FindListBObject((const DWORD*)&pos, pTarget[0]);
+    CGObj* pObj = CGame::FindListBObject((const DWORD*)&pos, pTarget[0]);
     // Slot 307 of an event zone: its state (1 closed, 2 open).
     if (pObj && pObj->IsEventZone() == 1 && ((CGObjEventZone*)pObj)->GetZoneState() == 1)
     {
@@ -1705,7 +1679,7 @@ void CGObjChar::SharePartyEvent(CGObjChar* pTarget, BYTE byKind)
     if (byKind == 53)
     {
         std::vector<DWORD> vecID;                               // sub_4A7A30
-        if (QuestManager_GetKind53EventIDs(GetSingleton_CQuestManager(), &vecID))
+        if (GetSingleton_CQuestManager()->GetKind53EventIDs(&vecID))
         {
             std::vector<DWORD>::iterator itEnd = vecID.end();
             for (std::vector<DWORD>::iterator it = vecID.begin(); it != itEnd; ++it)
@@ -1729,7 +1703,7 @@ void CGObjChar::SharePartyEvent(CGObjChar* pTarget, BYTE byKind)
     }
 
     std::vector<DWORD> vecID;
-    if (QuestManager_GetObjEventIDs(GetSingleton_CQuestManager(), this, &vecID))
+    if (GetSingleton_CQuestManager()->GetObjEventIDs(this, &vecID))
     {
         std::vector<DWORD>::iterator itIDEnd = vecID.end();
         for (std::vector<DWORD>::iterator it = vecID.begin(); it != itIDEnd; ++it)
@@ -1766,7 +1740,7 @@ void CGObjChar::DistributePartyEvent(GOBJ_PARTY_SHARE* pShare, CGObjChar* pTarge
         std::vector<DWORD>::iterator itEnd = info.vecMemberJID.end();
         for (std::vector<DWORD>::iterator it = info.vecMemberJID.begin(); it != itEnd; ++it)
         {
-            CGObjChar* pMember = (CGObjChar*)GObj_Cast(Game_FindPCByJID(*it));
+            CGObjChar* pMember = (CGObjChar*)GObj_Cast(CGame::FindPCByJID(*it));
             if (!pMember || !IsInShareRange(pTarget, pMember))
                 continue;
             if (byKind == 4 || byKind == 53)
@@ -1792,7 +1766,7 @@ void CGObjChar::DistributePartyEvent(GOBJ_PARTY_SHARE* pShare, CGObjChar* pTarge
                 // BUG(GS-491): byNext only moves on for a member found on this server; a member
                 // whose turn it is and who is not here keeps the turn, so nobody gets the event.
                 CGObjChar* pMember =
-                    (CGObjChar*)GObj_Cast(Game_FindPCByJID(pShare->vecMemberJID.at(pShare->byNext)));
+                    (CGObjChar*)GObj_Cast(CGame::FindPCByJID(pShare->vecMemberJID.at(pShare->byNext)));
                 if (!pMember)
                     continue;
                 if (IsInShareRange(pTarget, pMember))
@@ -1818,7 +1792,7 @@ void CGObjChar::DistributePartyEvent(GOBJ_PARTY_SHARE* pShare, CGObjChar* pTarge
         else if (byKind == 6)
         {
             CGObjChar* pMember =
-                (CGObjChar*)GObj_Cast(Game_FindPCByJID(pShare->vecMemberJID.at(pShare->byNext)));
+                (CGObjChar*)GObj_Cast(CGame::FindPCByJID(pShare->vecMemberJID.at(pShare->byNext)));
             if (pMember)
             {
                 RaiseEvent2(6, dwEventID, pMember);
@@ -1839,7 +1813,7 @@ void CGObjChar::DistributePartyEvent(GOBJ_PARTY_SHARE* pShare, CGObjChar* pTarge
         std::vector<DWORD>::iterator itEnd = pShare->vecMemberJID.end();
         for (std::vector<DWORD>::iterator it = pShare->vecMemberJID.begin(); it != itEnd; ++it)
         {
-            CGObjChar* pMember = (CGObjChar*)GObj_Cast(Game_FindPCByJID(*it));
+            CGObjChar* pMember = (CGObjChar*)GObj_Cast(CGame::FindPCByJID(*it));
             if (!pMember || !IsInShareRange(pTarget, pMember))
                 continue;
             if (byKind == 4 || byKind == 53)
@@ -1948,22 +1922,21 @@ BOOL TypeID_MatchFilter(DWORD dwTypeID, DWORD dwFilter)
     return TRUE;
 }
 
-WORD GObjChar_FindTarget(DWORD dwTargetID, CGObjChar* pChar, CGObjChar** ppTarget,
-                         DWORD dwTypeFilter)
+WORD CGObjChar::FindTarget(DWORD dwTargetID, CGObjChar** ppTarget, DWORD dwTypeFilter)
 {
-    *ppTarget = Game_FindObjectByID(dwTargetID);
+    *ppTarget = CGame::FindObjectByID(dwTargetID);
     if (!*ppTarget)
         return 0;
-    if (pChar->IsPC() && (*ppTarget)->IsPC())
+    if (IsPC() && (*ppTarget)->IsPC())
     {
         // A player that may not be attacked (sub_59E130) must be in the same party.
         CGObjChar* pTarget = *ppTarget;
-        if (!pTarget->m_SkillBlock.IsIncompatibleWith(pChar))
+        if (!pTarget->m_SkillBlock.IsIncompatibleWith(this))
         {
             if (!GObjPC_GetParty(pTarget))
                 return 0;
             DWORD dwTargetParty = static_cast<CGObjPC*>(pTarget)->GetPartyID();
-            if (static_cast<CGObjPC*>(pChar)->GetPartyID() != dwTargetParty)
+            if (static_cast<CGObjPC*>(this)->GetPartyID() != dwTargetParty)
                 return 0;
         }
     }
@@ -1977,8 +1950,8 @@ WORD GObjChar_FindTarget(DWORD dwTargetID, CGObjChar* pChar, CGObjChar** ppTarge
     WORD wTargetRegion;
     WORD wCharRegion;
     const WORD* pwTargetRegion = pTarget->GetRegionID(&wTargetRegion);
-    const WORD* pwCharRegion = pChar->GetRegionID(&wCharRegion);
-    if (!Region_IsNear(pwCharRegion, pwTargetRegion))
+    const WORD* pwCharRegion = GetRegionID(&wCharRegion);
+    if (!CRegion::IsNear(pwCharRegion, pwTargetRegion))
         return 3;
 
     // The range by the kind of the target.
@@ -1999,24 +1972,23 @@ WORD GObjChar_FindTarget(DWORD dwTargetID, CGObjChar* pChar, CGObjChar** ppTarge
         fRange = 500.0f;
 
     const GOBJ_PLACE& placeTarget = GObj_Place(*ppTarget);
-    const GOBJ_PLACE& placeChar = GObj_Place(pChar);
+    const GOBJ_PLACE& placeChar = GObj_Place(this);
     Vector3 vTo = { placeTarget.x, placeTarget.y, placeTarget.z };
     Vector3 vFrom = { placeChar.x, placeChar.y, placeChar.z };
     const WORD* pwToRegion = (*ppTarget)->GetRegionID(&wTargetRegion);
-    const WORD* pwFromRegion = pChar->GetRegionID(&wCharRegion);
+    const WORD* pwFromRegion = GetRegionID(&wCharRegion);
     Vector3 vOffset;
-    Region_GetOffset(&vOffset, &vTo, &vFrom, pwFromRegion, pwToRegion);
+    CRegion::GetOffset(&vOffset, &vTo, &vFrom, pwFromRegion, pwToRegion);
     float fSquare = vOffset.y * vOffset.y + vOffset.x * vOffset.x + vOffset.z * vOffset.z;
     if (fRange < (float)sqrt(fSquare))                          // __CIsqrt_wrap
         return 4;
     return 1;
 }
 
-BOOL GObjChar_CanPickItem(DWORD dwItemID, CGObjChar* pChar, WORD* pwResult, float fRange,
-                          CGObj** ppItem)
+BOOL CGObjChar::CanPickItem(DWORD dwItemID, WORD* pwResult, float fRange, CGObj** ppItem)
 {
     *pwResult = 3;
-    *ppItem = Game_FindObjectByID(dwItemID);
+    *ppItem = CGame::FindObjectByID(dwItemID);
     if (!*ppItem || !(*ppItem)->IsItem())
         return FALSE;
     if (!(*ppItem)->CanPick())
@@ -2027,13 +1999,13 @@ BOOL GObjChar_CanPickItem(DWORD dwItemID, CGObjChar* pChar, WORD* pwResult, floa
     if ((*ppItem)->IsQuest_n_EventItem())
     {
         // A quest item: slot 81 event 15 decides for the player (a pet: its owner).
-        if (pChar->IsPet() == 1)
+        if (IsPet() == 1)
         {
-            CGObjChar* pOwner = GObjCOS_GetOwner(pChar);
+            CGObjChar* pOwner = GObjCOS_GetOwner(this);
             if (!pOwner)
                 return FALSE;
             pOwner->RaiseEvent2(15, 0, *ppItem);
-            if (!GObjCOS_GetOwner(pChar)->m_dwEventResult)
+            if (!GObjCOS_GetOwner(this)->m_dwEventResult)
             {
                 *pwResult = 0x1874;
                 return FALSE;
@@ -2041,27 +2013,27 @@ BOOL GObjChar_CanPickItem(DWORD dwItemID, CGObjChar* pChar, WORD* pwResult, floa
         }
         else
         {
-            pChar->RaiseEvent2(15, 0, *ppItem);
-            if (!pChar->m_dwEventResult)
+            RaiseEvent2(15, 0, *ppItem);
+            if (!m_dwEventResult)
             {
                 *pwResult = 0x1874;
                 return FALSE;
             }
         }
     }
-    if (*ppItem == (CGObj*)pChar)
+    if (*ppItem == (CGObj*)this)
         return *pwResult == 1;
 
     const GOBJ_PLACE& placeItem = GObj_Place(*ppItem);
-    const GOBJ_PLACE& placeChar = GObj_Place(pChar);
+    const GOBJ_PLACE& placeChar = GObj_Place(this);
     Vector3 vTo = { placeItem.x, placeItem.y, placeItem.z };
     Vector3 vFrom = { placeChar.x, placeChar.y, placeChar.z };
     WORD wItemRegion;
     WORD wCharRegion;
     const WORD* pwToRegion = (*ppItem)->GetRegionID(&wItemRegion);
-    const WORD* pwFromRegion = pChar->GetRegionID(&wCharRegion);
+    const WORD* pwFromRegion = GetRegionID(&wCharRegion);
     Vector3 vOffset;
-    Region_GetOffset(&vOffset, &vTo, &vFrom, pwFromRegion, pwToRegion);
+    CRegion::GetOffset(&vOffset, &vTo, &vFrom, pwFromRegion, pwToRegion);
     if (fRange < Vec3_Length(&vOffset))
     {
         *pwResult = 4;
@@ -2088,13 +2060,13 @@ BOOL GObjChar_CanPickItem(DWORD dwItemID, CGObjChar* pChar, WORD* pwResult, floa
 
     CGObjChar* pPicker;
     CGObjChar* pPickOwner;
-    if (pChar->IsPet() == 1)
+    if (IsPet() == 1)
     {
         // A pet: the item must be reachable; the owner of the pet picks.
         GOBJ_PLACE placeTo = GObj_Place(*ppItem);                   // sub_4115D0
-        GOBJ_PLACE* pCur = &GObj_Place(pChar);
+        GOBJ_PLACE* pCur = &GObj_Place(this);
         DWORD dwMove;
-        if (pChar->IsPC() || pChar->IsCOS())
+        if (IsPC() || IsCOS())
             dwMove = g_pRegionManager->ResolveMove(1, 1, pCur, &placeTo, 0, NULL);
         else
             dwMove = g_pRegionManager->ResolveMove(0, 1, pCur, &placeTo, 0, NULL);
@@ -2103,7 +2075,7 @@ BOOL GObjChar_CanPickItem(DWORD dwItemID, CGObjChar* pChar, WORD* pwResult, floa
             *pwResult = 0x1899;
             return FALSE;
         }
-        pPicker = GObjCOS_GetOwner(pChar);
+        pPicker = GObjCOS_GetOwner(this);
         if (!pPicker)
             return FALSE;
         DWORD dwJID = pPicker->GetJID();
@@ -2112,7 +2084,7 @@ BOOL GObjChar_CanPickItem(DWORD dwItemID, CGObjChar* pChar, WORD* pwResult, floa
             *pwResult = 1;
             return TRUE;
         }
-        pPickOwner = (CGObjChar*)GObj_Cast(Game_FindPCByJID(dwPickOwner));
+        pPickOwner = (CGObjChar*)GObj_Cast(CGame::FindPCByJID(dwPickOwner));
         if (!pPickOwner)
         {
             // The keeper is not on this server: anybody may pick (result 1, FALSE returned; the
@@ -2123,24 +2095,24 @@ BOOL GObjChar_CanPickItem(DWORD dwItemID, CGObjChar* pChar, WORD* pwResult, floa
     }
     else
     {
-        DWORD dwJID = pChar->GetJID();
+        DWORD dwJID = GetJID();
         if (!dwPickOwner || dwPickOwner == dwJID)
         {
             *pwResult = 1;
             return TRUE;
         }
-        pPickOwner = (CGObjChar*)GObj_Cast(Game_FindPCByJID(dwPickOwner));
+        pPickOwner = (CGObjChar*)GObj_Cast(CGame::FindPCByJID(dwPickOwner));
         if (!pPickOwner)
         {
             *pwResult = 1;
             return FALSE;
         }
-        if (!pChar->IsPC())
+        if (!IsPC())
         {
             *pwResult = 0x1812;
             return FALSE;
         }
-        pPicker = pChar;
+        pPicker = this;
     }
 
     // Another player's item: any item but TypeID 3-3-9 (only ITEM_QNO_RM_ARCHEMY of those) goes

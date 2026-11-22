@@ -857,7 +857,7 @@ CDBRecStream* RefData_FindRowInTable(CReferenceData* pData, unsigned int nSlot, 
     return NULL;
 }
 
-int RefObjCommon_ReadAndCreate(CReferenceData* pData, CDBRecord* pRecord)
+int RefObjCommon::ReadAndCreate(CReferenceData* pData, CDBRecord* pRecord)
 {
     CDBRecStream* pStream = static_cast<CDBRecStream*>(pRecord);
     CRefRow row(pStream);
@@ -905,7 +905,7 @@ int RefData_BuildRefObjCommon(CReferenceData* pData, RefTableEntry* pTable, unsi
     for (CDBRecordList::iterator it = pTable->m_listRows.begin(); it != pTable->m_listRows.end();
          ++it)
     {
-        if (!RefObjCommon_ReadAndCreate(pData, *it))
+        if (!RefObjCommon::ReadAndCreate(pData, *it))
         {
             BSAssertFail();
             return 0;

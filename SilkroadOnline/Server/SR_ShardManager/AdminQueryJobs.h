@@ -134,9 +134,3 @@ C_ASSERT(FIELD_OFFSET(AQ_CharDataEditor2, m_strNewName) == 0x4C);
 C_ASSERT(FIELD_OFFSET(AQ_CharDataEditor2, m_strQuery) == 0x68);
 C_ASSERT(sizeof(AQ_CharDataEditor2) == 0x84);
 
-// Checks of CCharDataEditor before an edit (result codes in the editor).
-// 0x466430: result 14 while the character data is not loaded.
-bool CharDataEditor_CheckCharMgrReady(CBaseCharDataEditor* pEditor);
-// 0x466470: result 15 unless this server is in state 4 and every SR_GameServer of the shard
-// is stopped (state 0, 4 or 5).
-bool CharDataEditor_CheckGameServersStopped(CBaseCharDataEditor* pEditor);

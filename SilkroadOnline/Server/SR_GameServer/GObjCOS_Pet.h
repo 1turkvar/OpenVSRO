@@ -238,10 +238,6 @@ C_ASSERT(sizeof(CGObjCOS_Summoned) == 0x1CE0);
 // ---------------------------------------------------------------------------------------------
 // Provided by later parts: what the summoned COS classes call.
 
-// AITacticsState.cpp: sub_540100 (tactics in eax): the ID of the current AI state of the
-// command source (an AI::CTactics).
-WORD CmdSource_GetKind(CCmdSource* pSource);
-
 class CMsg;
 
 struct STORAGE_UPDATE;

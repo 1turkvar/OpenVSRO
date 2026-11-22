@@ -3,9 +3,10 @@
 #include "BSLib/BSDebug.h"
 #include "SR_GameServer/AITactics.h"
 #include "SR_GameServer/GameAI.h"                  // AI_GetDirectionSlot
-#include "EngineCommon/EngineMath.h"                // Region_IsNear, Region_GetOffsetXZ
+#include "EngineCommon/EngineMath.h"                // CRegion::IsNear, CRegion::GetOffsetXZ
 #include "SR_GameServer/GameWorldExtern.h"         // GObj_Place
 #include "SR_GameServer/GObjChar.h"
+#include "SR_GameServer/Region.h"
 
 CPositioner::~CPositioner()
 {
@@ -31,10 +32,10 @@ int CPositioner::TakeAround(const GOBJ_PLACE* pPlace, AI::CTactics* pTactics)
 {
     GOBJ_PLACE ownerPlace = GObj_Place(pTactics->m_pOwner);
     GOBJ_PLACE place = *pPlace;
-    if (!Region_IsNear(&ownerPlace.wRegionID, &place.wRegionID))
+    if (!CRegion::IsNear(&ownerPlace.wRegionID, &place.wRegionID))
         return -1;
     Vector3 vOffset;
-    Region_GetOffsetXZ(&vOffset, &place.pos, &ownerPlace.pos, &place.wRegionID,
+    CRegion::GetOffsetXZ(&vOffset, &place.pos, &ownerPlace.pos, &place.wRegionID,
                        &ownerPlace.wRegionID);
     int nSlot = AI_GetDirectionSlot(&vOffset);
     // A full positioner leaves the tactics' slot index as it is.

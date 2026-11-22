@@ -26,7 +26,7 @@ std::string DB_Select_Char(int nCharID)
     memset(szName, 0, sizeof(szName));
     CDBQuery Query;
     memset(&Query, 0, sizeof(Query));
-    Query.m_pSession = ShardDB_GetSession(GetSingleton_CShardDB());
+    Query.m_pSession = GetSingleton_CShardDB()->GetSession();
     Query.m_pTrigger = NULL;
     // The original also sets the DWORD after the query object (+0x2824) to 1.
     Query.m_nSession = 3;
@@ -54,7 +54,7 @@ std::string DB_Select_Char(int nCharID)
 void DB_SiegeFortressStatusUpdateForWeb()
 {
     int nResult = CDatabase::ExecDirectWithReturnValue(
-        ShardDB_GetSession(GetSingleton_CShardDB()), 7,
+        GetSingleton_CShardDB()->GetSession(), 7,
         "EXEC _SiegeFortressStatusUpdateForWeb", 1, NULL);
     if (nResult & ~1)
         LogPrintf(0x1000000, "SIEGE FORTRESS: Failed to update fortress status for WEB");
@@ -69,7 +69,7 @@ int CUser_DBBindRecord(CDBRecordList* pList, DWORD dwJID)
 {
     if (pList->size())
         BSAssertFail();
-    CDBTable* pTable = ShardDB_GetTable(GetSingleton_CShardDB(), 0);
+    CDBTable* pTable = GetSingleton_CShardDB()->GetTable(0);
     pTable->SelectByKey(1, pList, 1, 1, dwJID);
     return (int)pList->size();
 }
@@ -96,7 +96,7 @@ int DB_AddNewUser(DWORD dwJID, const char* pszAccountID, CDBRecordList* pList)
         return 0;
     }
     __int64 nReturn = 0;
-    if (CDatabase::ExecDirectWithReturnValue(ShardDB_GetSession(GetSingleton_CShardDB()), 1,
+    if (CDatabase::ExecDirectWithReturnValue(GetSingleton_CShardDB()->GetSession(), 1,
                                              szSql, 3, &nReturn) & ~1)
         return 0;
     if ((int)nReturn < 0)
@@ -121,7 +121,7 @@ BOOL DB_IsExistingCharName(const char* pszName)
         return FALSE;
     }
     __int64 nReturn = 0;
-    if (CDatabase::ExecDirectWithReturnValue(ShardDB_GetSession(GetSingleton_CShardDB()), 1,
+    if (CDatabase::ExecDirectWithReturnValue(GetSingleton_CShardDB()->GetSession(), 1,
                                              szSql, 3, &nReturn) & ~1)
         return FALSE;
     return (int)nReturn != 0;
@@ -140,6 +140,6 @@ void DB_AddLogChar(int nCharID, int nJID, const char* pszCharName, BYTE byEventI
     else
         StringCchPrintfA_wrap(szSql, 0xC00, "{CALL _AddLogChar (%d,%d,%d,%d,'','')}", nCharID,
                               byEventID, nJID, nData);
-    CDatabase::ExecDirectWithReturnValue(ShardDB_GetLogSession(GetSingleton_CShardDB()), 0,
+    CDatabase::ExecDirectWithReturnValue(GetSingleton_CShardDB()->GetLogSession(), 0,
                                          szSql, 0, NULL);
 }

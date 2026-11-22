@@ -147,6 +147,22 @@ public:
     DWORD           m_dwSummonerGameID; // +50
     CDBRecordList   m_listBindingOption;    // +54 slot 0x33 (CInstanceBindingOptionWithItem)
     CDBRecordList   m_listRentItemInfo;     // +60 slot 0x34 (CInstanceRentItemInfo)
+
+public:
+    // Former free functions (R4b, CharData placeholders): the address of each body,
+    // "rewrite helper" where the original has no function of its own. The static ones
+    // take no CharData.
+    // sub_43D2C0 (kind in ecx, __stdcall): deletes the expired rent items of the storage
+    // (_DelExpiredRentItemInStorage), then loads the slots of its items into pData (vector +08, or
+    // +24 for the avatar inventory) and its items (list +18, or +34), their binding options (+54) and
+    // rent infos (+60). FALSE on failure.
+    BOOL LoadStorage(int nKind, DWORD dwStorageID);         // 0x43D2C0
+    // sub_43E630 (list in ecx, __cdecl; also AQ_COSManipulator::vf06): the timed jobs of a COS
+    // (slot 0x12 CInstanceTimedJobForPet) on connection nConn.
+    static bool LoadTimedJobForPet(CDBRecordList* pList, DWORD dwCOSID, int nConn); // 0x43E630
+    // sub_44A9A0 (flag in eax, data in edx, list in ecx): SlotList_ToVector into pData->m_vecInventorySlot
+    // (bAvatar 0) or pData->m_vecAvatarSlot (bAvatar 1); any other value asserts.
+    void SetItemSlots(int bAvatar, CDBRecordList* pSlots);  // 0x44A9A0
 };
 
 C_ASSERT(FIELD_OFFSET(CharData, m_pRecord) == 0x04);

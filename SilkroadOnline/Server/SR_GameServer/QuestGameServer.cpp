@@ -13,7 +13,7 @@
 #include "SR_GameServer/Game.h"
 #include "SR_GameServer/GameTime.h"
 #include "SR_GameServer/GameExtern.h"              // GameReferenceData_FindObj(ByCodeName)
-#include "EngineCommon/EngineMath.h"                // Region_GetOffset
+#include "EngineCommon/EngineMath.h"                // CRegion::GetOffset
 #include "SR_GameServer/GameServerExtern.h"
 #include "SR_GameServer/GameWorld.h"
 #include "SR_GameServer/GameWorld_Siege.h"
@@ -33,6 +33,8 @@
 #include "ServerCommon/ByteStream.h"
 #include "SR_GameServer/GObjPC_Calls.h"
 #include "SR_GameServer/GObjPCProvidedA.h"
+#include "SR_GameServer/Region.h"
+#include "SR_GameServer/GameAI.h"
 
 // ---------------------------------------------------------------------------------------------
 // Defined elsewhere
@@ -46,8 +48,6 @@ void* RefDataMap238_Find(void* pMap, DWORD dwKey);
 
 // The game AI entry of a reference object (sub_54C0E0, GObjPC_COSManager.h).
 class RefObjCommon;
-
-void* GameAI_FindForRef(const RefObjCommon* pRef, CGameAI* pAI, int nZero);
 
 // ---------------------------------------------------------------------------------------------
 // Provided by GS77: sub_5F75F0 (manager in ecx, key in edi).
@@ -380,7 +380,7 @@ int Quest::CGameServer::UpdateTimers()
         sTimer* pTimer = *it;
         if (GetTick() - pTimer->m_dwLastTick > pTimer->m_dwInterval)
         {
-            QuestManager_OnQuestDataJob(GetSingleton_CQuestManager(), pTimer->m_dwQuestID, NULL,
+            GetSingleton_CQuestManager()->OnQuestDataJob(pTimer->m_dwQuestID, NULL,
                                         0, NULL, 2, 0);
             pTimer->m_dwLastTick = GetTick();
         }
@@ -501,7 +501,7 @@ int Quest::CGameServer::SpawnMonster(const DWORD* pdwWorldInstance, BYTE byKind,
 
 CGObjChar* Quest::CGameServer::FindObject(DWORD dwID)
 {
-    return Game_FindObjectByID(dwID);
+    return CGame::FindObjectByID(dwID);
 }
 
 CGObjChar* Quest::CGameServer::FindNPCByCodeName(const char* pszCodeName)
@@ -551,8 +551,7 @@ int Quest::CGameServer::CompareText(const char* psz1, const char* psz2)
 
 DWORD Quest::CGameServer::GetQuestIDByCodeName(const char* pszCodeName)
 {
-    const BYTE* pQuest = QuestManager_FindQuestByCodeName(pszCodeName,
-                                                          GetSingleton_CQuestManager());
+    const BYTE* pQuest = GetSingleton_CQuestManager()->FindQuestByCodeName(pszCodeName);
     if (!pQuest)
         return 0;
     return *(const DWORD*)(pQuest + 4);
@@ -573,8 +572,7 @@ const char* Quest::CGameServer::GetQuestName(DWORD dwQuestID)
 // eax: the level in the low byte over the quest pointer, 0 without the quest.
 int Quest::CGameServer::GetQuestLevelByCodeName(const char* pszCodeName)
 {
-    const BYTE* pQuest = QuestManager_FindQuestByCodeName(pszCodeName,
-                                                          GetSingleton_CQuestManager());
+    const BYTE* pQuest = GetSingleton_CQuestManager()->FindQuestByCodeName(pszCodeName);
     if (!pQuest)
         return 0;
     return (int)(((DWORD)(DWORD_PTR)pQuest & ~0xFFu) | pQuest[0x24]);
@@ -618,15 +616,15 @@ int Quest::CGameServer::DelItems(IGObj* pObj, const DWORD* pdwItem, int nItemCou
 
 int Quest::CGameServer::QuestMgrSub57FFE0(DWORD dwArg1, DWORD dwArg2)
 {
-    return QuestManager_Sub57FFE0(GetSingleton_CQuestManager(), dwArg1, dwArg2);
+    return GetSingleton_CQuestManager()->Sub57FFE0(dwArg1, dwArg2);
 }
 
-// Region_GetOffset from the first place to the second; the squared length as a float.
+// CRegion::GetOffset from the first place to the second; the squared length as a float.
 BOOL Quest::CGameServer::IsInRange(const GOBJ_PLACE* pPlace1, const GOBJ_PLACE* pPlace2,
                                    DWORD dwDistance)
 {
     Vector3 vOffset;
-    Region_GetOffset(&vOffset, &pPlace2->pos, &pPlace1->pos, &pPlace1->wRegionID,
+    CRegion::GetOffset(&vOffset, &pPlace2->pos, &pPlace1->pos, &pPlace1->wRegionID,
                      &pPlace2->wRegionID);
     float fLengthSq = vOffset.y * vOffset.y + vOffset.x * vOffset.x +
                       vOffset.z * vOffset.z;
@@ -635,35 +633,35 @@ BOOL Quest::CGameServer::IsInRange(const GOBJ_PLACE* pPlace1, const GOBJ_PLACE* 
 
 int Quest::CGameServer::QuestMgrSub580130(DWORD dwArg1)
 {
-    return QuestManager_Sub580130(dwArg1, GetSingleton_CQuestManager());
+    return GetSingleton_CQuestManager()->Sub580130(dwArg1);
 }
 
 int Quest::CGameServer::QuestMgrSub580150(DWORD dwArg1, DWORD dwArg2)
 {
-    return QuestManager_Sub580150(GetSingleton_CQuestManager(), dwArg1, dwArg2);
+    return GetSingleton_CQuestManager()->Sub580150(dwArg1, dwArg2);
 }
 
 int Quest::CGameServer::QuestMgrSub5801E0(DWORD dwArg1)
 {
-    return QuestManager_Sub5801E0(GetSingleton_CQuestManager(), dwArg1);
+    return GetSingleton_CQuestManager()->Sub5801E0(dwArg1);
 }
 
 // The arguments go to sub_580240 the other way round.
 int Quest::CGameServer::QuestMgrSub580240(DWORD dwArg1, DWORD dwArg2)
 {
-    return QuestManager_Sub580240(GetSingleton_CQuestManager(), dwArg2, dwArg1);
+    return GetSingleton_CQuestManager()->Sub580240(dwArg2, dwArg1);
 }
 
 int Quest::CGameServer::QuestMgrSub5802D0(DWORD dwArg1)
 {
-    return QuestManager_Sub5802D0(GetSingleton_CQuestManager(), dwArg1);
+    return GetSingleton_CQuestManager()->Sub5802D0(dwArg1);
 }
 
 // The count of every stack first, then stack by stack (the out parameter reuses the stack slot
 // of dwJID in the original).
 int Quest::CGameServer::RemoveAllItems(DWORD dwJID, DWORD dwItem)
 {
-    CGObjPC* pPC = Game_FindPCByJID(dwJID);
+    CGObjPC* pPC = CGame::FindPCByJID(dwJID);
     if (!pPC)
         return 0;
     int nCount = InquireItem(pPC, dwItem, 2, -1);
@@ -684,7 +682,7 @@ int Quest::CGameServer::RemoveAllItems(DWORD dwJID, DWORD dwItem)
 
 int Quest::CGameServer::GetPlaceByJID(DWORD dwJID, GOBJ_PLACE* pOut)
 {
-    CGObjPC* pPC = Game_FindPCByJID(dwJID);
+    CGObjPC* pPC = CGame::FindPCByJID(dwJID);
     if (!pPC)
         return 0;
     *pOut = *(const GOBJ_PLACE*)((const BYTE*)pPC + 0x7C);
@@ -693,7 +691,7 @@ int Quest::CGameServer::GetPlaceByJID(DWORD dwJID, GOBJ_PLACE* pOut)
 
 CGObjPC* Quest::CGameServer::FindPCByJID(DWORD dwJID)
 {
-    return Game_FindPCByJID(dwJID);
+    return CGame::FindPCByJID(dwJID);
 }
 
 BOOL Quest::CGameServer::CreateInstanceWorld(const DWORD* pdwData)
@@ -746,7 +744,7 @@ CGObjChar* Quest::CGameServer::CreateNPCByCodeName(const std::string& strCodeNam
     *(DWORD*)((BYTE*)pRecord + 0x20) = dwRefObjID;                  // the RefObjID column
     if (!dwRefObjID)
         BSAssertFail();
-    CGObjChar* pObj = GObjFactory_CreateNPC(dwPlace, pRecord, NULL, NULL, 1);
+    CGObjChar* pObj = CGObjFactory::CreateNPC(dwPlace, pRecord, NULL, NULL, 1);
     if (!pObj)
     {
         DBTable_ReleaseRecord(pTable, pRecord);
@@ -767,7 +765,7 @@ void Quest::CGameServer::LogChar(IGObj* pObj, BYTE byOperation, DWORD dw10, DWOR
                                  const char* pszDesc)
 {
     // BUG(GS-1170): the object of the game ID is used without a NULL check.
-    CGObjChar* pChar = Game_FindObjectByID(pObj->GetGameID());
+    CGObjChar* pChar = CGame::FindObjectByID(pObj->GetGameID());
     if (!pChar->IsPC())
     {
         Log(0x2000000, "To save quest log, target entity is not PC!!");
@@ -831,7 +829,7 @@ BOOL Quest::CGameServer::IsRefObjCodeName(const char* pszCodeName)
 int Quest::CGameServer::SendNoticeToShard(const std::string& strText, BYTE byValue)
 {
     GetSingleton_CGame();
-    return Game_SendNoticeToShard(strText, byValue);
+    return CGame::SendNoticeToShard(strText, byValue);
 }
 
 DWORD Quest::CGameServer::GetAIOfCodeName(const std::string& strCodeName, BYTE byArg)
@@ -840,8 +838,7 @@ DWORD Quest::CGameServer::GetAIOfCodeName(const std::string& strCodeName, BYTE b
                                                            strCodeName);
     if (pRef)
     {
-        const DWORD* pEntry = (const DWORD*)GameAI_FindForRef((const RefObjCommon*)pRef,
-                                                              GetSingleton_CGameAI(), byArg);
+        const DWORD* pEntry = (const DWORD*)GetSingleton_CGameAI()->FindForRef((const RefObjCommon*)pRef, byArg);
         if (pEntry)
             return *pEntry;
     }

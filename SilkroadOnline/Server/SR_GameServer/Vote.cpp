@@ -5,8 +5,9 @@
 #include "BSNet/IBSNet.h"
 #include "BSNet/Msg.h"
 #include "Common/Framework/MassiveMsg.h"     // g_pBSNet
-#include "SR_GameServer/GameServerExtern.h"    // MainProcess_SendToShardManager
+#include "SR_GameServer/GameServerExtern.h"    // CMainProcess::SendToShardManager
 #include "SR_GameServer/GObjPC.h"
+#include "SR_GameServer/MainProcess.h"
 
 namespace
 {
@@ -76,7 +77,7 @@ int CVote::SendBallot(DWORD dwCharID, BYTE byChoice)
     pMsg->WriteBytes(&m_byKind, 1);
     pMsg->WriteBytes(&dwCharID, 4);
     pMsg->WriteBytes(&byChoice, 1);
-    MainProcess_SendToShardManager(pMsg);
+    CMainProcess::SendToShardManager(pMsg);
     return 1;
 }
 

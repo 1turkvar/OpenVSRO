@@ -35,9 +35,9 @@ struct sTargetHitResult;
 // GObjChar.cpp: the character (CGObjChar), the base of the players, the NPCs, the monsters, the
 // COS and the siege objects: HP / MP, the motion and body states, the scheduler, the command
 // source, the class link, the share of the party and the helpers of its parts.
-// GObjChar_Recover (GObjExtern.h), CGObjPC::PumpNetMsg (GameExtern.h) and GObjChar_GetRestrictState
+// CGObjChar::Recover (GObjExtern.h), CGObjPC::PumpNetMsg (GameExtern.h) and CGObjChar::GetRestrictState
 // ..
-// GObjChar_IsStatus6State (GMsgFilter.h) are defined in GObjChar.cpp.
+// CGObjChar::IsStatus6State (GMsgFilter.h) are defined in GObjChar.cpp.
 
 // The pointers to members of CGObjChar (scheduler callbacks) are 8 bytes (two bases).
 class __multiple_inheritance CGObjChar;
@@ -259,7 +259,7 @@ public:
     virtual void StopActions(BYTE byValue);                 // 348
     virtual int CreateInventory(DWORD dwArg1) { return 1; } // 349 (0x677A00)
     // CGObjChar::vf350 .. vf354 (0x4A68E0 .. 0x4A6930): the two storages of the character:
-    // the item of a slot (sub_4B8000 CGStorage::GetItem) and GStorage_ItemExists (sub_4B8970)
+    // the item of a slot (sub_4B8000 CGStorage::GetItem) and CGStorage::ItemExists (sub_4B8970)
     // from slot 0.
     virtual CGItem* GetInventoryItem(int nSlot);            // 350
     virtual BOOL InventoryHasItem();                        // 351
@@ -423,6 +423,82 @@ public:
     DWORD                               m_dwModifierMask;   // +1C88 OR of the modifiers
     DWORD                               m_dwModifierMax;    // +1C8C highest of the modifiers
     std::vector<void*>                  m_vecModifier;      // +1C90 (+0x304 of each: mask, level)
+
+public:
+    // Former free functions (R4b, CGObjChar placeholders): the address of each body,
+    // "rewrite helper" where the original has no function of its own. The static ones
+    // take no CGObjChar.
+    // sub_4A8200 (player in edi, object in esi): the same object, or a player and its COS.
+    BOOL IsSelfOrOwnCOS(CGObjChar* pObj);                   // 0x4A8200
+    // sub_4A8E10 (ID in eax; character, out, filter pushed): the object of the ID for a command of
+    // the character; 1 when it is in range, 0 no object (or a player of another party), 3 the type
+    // filter or the region, 4 too far.
+    WORD FindTarget(DWORD dwTargetID, CGObjChar** ppTarget, DWORD dwTypeFilter); // 0x4A8E10
+    // sub_4A9050 (ID in eax, character in ecx; result, range, out pushed): the item on the ground a
+    // character (or a pet for its owner) may pick up; the callers read *pwResult (1: yes).
+    BOOL CanPickItem(DWORD dwItemID, WORD* pwResult, float fRange, CGObj** ppItem); // 0x4A9050
+    // sub_4AB100 (flag in eax, __stdcall character and object; sub_5829D0, sub_5830B0): adds or
+    // removes an object that changes the character (its +0x304: mask, level).
+    void SetModifier(BOOL bAdd, void* pObj);                // 0x4AB100
+    // sub_4AC890 (character in eax): parameter 33 (the default attack range) as a WORD.
+    WORD GetDefaultRange();                                 // 0x4AC890
+    // sub_4B16A0 (message in ecx, text in esi; GObjCharMsg.cpp, CGObjChar::vf382 and
+    // CGItemExpendable::vf307): the text of a chat request, cut to 0x80 characters with "..."
+    // appended.
+    static void ReadChatText(CMsg* pMsg, std::string& strText); // 0x4B16A0
+    // sub_4DF290 / sub_4E0130 / sub_4E01C0: the return points (the last two FALSE without one).
+    // sub_4E0130 / sub_4E01C0: character in ecx, region in edx, position in eax, world pushed
+    // (ret 4); the WORD / 3 floats of the record +0xCC / +0xD0 / +0xEE (B: +0xDC / +0xE0 / +0xF0).
+    void ReturnToTown(int nZero);                           // 0x4DF290
+    BOOL GetReturnPointA(WORD* pwRegion, Vector3* pPos, WORD* pwWorld); // 0x4E0130
+    BOOL GetReturnPointB(WORD* pwRegion, Vector3* pPos, WORD* pwWorld); // 0x4E01C0
+    // sub_5AA0C0 / sub_5AA480 / sub_5AA630: SkillTargetBlock_Delete, Skill::sSkillPreEngageData::
+    // Read / Write (SkillData.h). CheckSkillPreEngageCondition_2 / sub_58CC70 (Skill_CheckTargets):
+    // SkillEngage.h.
+    // sub_4EAD40 (out in eax, character in ecx): the TypeID of the equipped weapon (bits 11 .. 15:
+    // the weapon kind).
+    WORD* GetWeaponTypeID(WORD* pOut);                      // 0x4EAD40
+    // sub_4EAD80 (out in eax, player in ecx): the TypeID of the item in inventory slot 7 (the
+    // shield / second hand), 0 without one or for a broken one.
+    WORD* GetSlot7TypeID(WORD* pOut);                       // 0x4EAD80
+    // sub_4EADC0 (index in eax, player in edx, out in ecx): the TypeID of the equipment of the
+    // armour slot of the index (the table 0xC63F44: 0x80000000, 0, 2, 1, 4, 3, 5); 0 for an index
+    // above 6, an empty slot, an item that is not an equipment or a broken one.
+    WORD* GetArmorTypeID(int nIndex, WORD* pOut);           // 0x4EADC0
+    // sub_4EAE20 (out in eax, player in ecx): the TypeID of the item in avatar slot 4, 0 without
+    // one.
+    WORD* GetAvatarSlot4TypeID(WORD* pOut);                 // 0x4EAE20
+    BOOL HasCartAndJobState1();                             // 0x4EC860
+    // sub_4F10D0 (character in eax): the structure value (slot 402 of the target) can be used.
+    BOOL CanUseStructure(DWORD dwValue);                    // 0x4F10D0
+    // sub_50CD80 (__stdcall; the NPC requests 0x510250 .. 0x515340): the character offers the
+    // interaction kind (the set +0x1C78); kind 0 asserts.
+    BOOL HasInteraction(BYTE byKind);                       // 0x50CD80
+    // sub_5106D0 (character in eax; sub_594AC0): the menu end to the players observing the
+    // character, then every observer leaves.
+    void EndObserverMenus();                                // 0x5106D0
+    // sub_5165F0 (player in eax; GObjPC_Select.cpp): the character the first relation of the player
+    // observes (+0x1A8 the relations), NULL without one.
+    static CGObj* GetFirstTarget(CGObjPC* pPC);             // 0x5165F0
+    // sub_5237A0 (character in ecx, one argument; GObjPC_Trijob.cpp): the trijob value of the
+    // character when nValue is not 0, else 0.
+    BYTE Sub5237A0(int nValue);                             // 0x5237A0
+    // sub_5874D0 (target in esi): the damage factor of the monster's kind (slot 192: 0 normal 1.0,
+    // 1 1.3, else logged 1.0; kept in 0.1 .. 10) for its class (slot 75: 4 .. 6 x1.5, 7 x1.8, 2
+    // and unknown classes 1.0).
+    float GetMonsterClassFactor();                          // 0x5874D0
+    DWORD GetCurSkillID();                                  // rewrite helper
+    BYTE GetLifeStateByte(int nIndex);                      // rewrite helper
+    void* GetParamBlock();                                  // rewrite helper
+    // sub_4B3740 (ID in eax, the block +0x1EC of the character in edi; GParamKeeper.cpp): a value of
+    // the parameter keeper.
+    float GetRefParam(DWORD dwID);                          // rewrite helper
+    WORD GetRefRunSpeed();                                  // rewrite helper
+    BOOL IsDeadOrGone();                                    // rewrite helper
+    // The safe body mode test of the attack checks (inlined): the character in body mode 2 or the
+    // target in 2 .. 4 (0x3020).
+    BOOL IsSafeBodyMode(CGObjChar* pTarget);                // rewrite helper
+    void RefreshIfPC();                                     // rewrite helper
 };
 
 C_ASSERT(FIELD_OFFSET(CGObjChar, m_Link) == 0x178);
@@ -448,32 +524,11 @@ C_ASSERT(sizeof(CGObjChar) == 0x1CA0);
 // ---------------------------------------------------------------------------------------------
 // Helpers of the other parts in GObjChar.cpp
 
-// sub_4A69B0 (name in esi, __stdcall item): the CreaterName column of the item record.
-void GItem_SetCreaterName(const char* pszName, CGItem* pItem);
-// sub_4A6A50: GStorageOP_GetByType (GStorageOP.h).
+// sub_4A6A50: CGStorageOP::GetByType (GStorageOP.h).
 
-// sub_4A8200 (player in edi, object in esi): the same object, or a player and its COS.
-BOOL GObjChar_IsSelfOrOwnCOS(CGObjChar* pPC, CGObjChar* pObj);
 // sub_4A8D90 (__cdecl): TypeID1 .. 4 of wFilter (0: any) match wTypeID.
 BOOL TypeID_MatchFilter(DWORD dwTypeID, DWORD dwFilter);
-// sub_4A8E10 (ID in eax; character, out, filter pushed): the object of the ID for a command of
-// the character; 1 when it is in range, 0 no object (or a player of another party), 3 the type
-// filter or the region, 4 too far.
-WORD GObjChar_FindTarget(DWORD dwTargetID, CGObjChar* pChar, CGObjChar** ppTarget,
-                         DWORD dwTypeFilter);
-// sub_4A9050 (ID in eax, character in ecx; result, range, out pushed): the item on the ground a
-// character (or a pet for its owner) may pick up; the callers read *pwResult (1: yes).
-BOOL GObjChar_CanPickItem(DWORD dwItemID, CGObjChar* pChar, WORD* pwResult, float fRange,
-                          CGObj** ppItem);
 // sub_4AB370: GObjChar_ApplySetItemOptLevel2ThisGroup (GItemEquip.h).
-
-// sub_4B16A0 (message in ecx, text in esi; GObjCharMsg.cpp, CGObjChar::vf382 and
-// CGItemExpendable::vf307): the text of a chat request, cut to 0x80 characters with "..."
-// appended.
-void GObjChar_ReadChatText(CMsg* pMsg, std::string& strText);
-// sub_4AB100 (flag in eax, __stdcall character and object; sub_5829D0, sub_5830B0): adds or
-// removes an object that changes the character (its +0x304: mask, level).
-void GObjChar_SetModifier(BOOL bAdd, CGObjChar* pChar, void* pObj);
 
 // ---------------------------------------------------------------------------------------------
 // Provided by later parts: what GObjChar.cpp calls. Raw offsets are fields of the derived
@@ -490,9 +545,6 @@ class CDBRecord;
 // the quest manager with the arguments of the caller: the event IDs of the object / the IDs
 // of kind 53.
 namespace Quest { class CQuestManager; }
-BOOL QuestManager_GetObjEventIDs(Quest::CQuestManager* pMgr, CGObjChar* pObj,
-                                 std::vector<DWORD>* pvecID);
-BOOL QuestManager_GetKind53EventIDs(Quest::CQuestManager* pMgr, std::vector<DWORD>* pvecID);
 // GS56 / GS59: the event IDs every kill / pick is shared for (0xCE25FC; RegisterQuest,
 // sub_57FFE0, adds to it).
 extern std::vector<DWORD> g_vecGlobalEventID;
@@ -517,13 +569,7 @@ inline std::vector<GOBJ_TALK_MENU_ITEM>& GObjNPC_GetTalkMenu(CGObjChar* pNPC)
 {
     return *(std::vector<GOBJ_TALK_MENU_ITEM>*)((BYTE*)pNPC + 0x1D24);
 }
-void GObjNPC_PrepareTalk(CGObjChar* pNPC, CGObjChar* pPC);
-BOOL GObjNPC_Sub4C95C0(CGObjChar* pNPC, WORD* pwOut);
 void GObjNPC_Slot400(CGObjChar* pNPC, CGObjChar* pPC);
-// CGObjMob: sub_4C2700 (__thiscall) / sub_4C2730 (in eax); defined in GObjMob.cpp
-// (CGObjMob::HasLinkedMob / UnlinkMob).
-BOOL GObjMob_Sub4C2700(CGObjChar* pMob);
-void GObjMob_Sub4C2730(CGObjChar* pMob);
 // sub_645790 / sub_669DD0: CFlagWorldManager::GetKisaengFlag (FlagWorld.h) /
 // CBattleArenaManager::GetNPCFlags (BattleArena.h).
 // sub_62ED60 / sub_62EDF0: CSiegeFortressMgr::HasStruct / CSiegeFortressMgr::HasActiveStruct

@@ -80,6 +80,17 @@ public:
     DWORD               m_dw160;            // +160
     DWORD               m_dw164;            // +164
     std::string         m_strName;          // +168
+
+public:
+    // Former free functions (R4b, CGObjStruct placeholders): the address of each body,
+    // "rewrite helper" where the original has no function of its own. The static ones
+    // take no CGObjStruct.
+    // sub_64A890 (__stdcall; sub_64A740, the closing of the Roc world): the first structure of the
+    // class link (slot 17 IsStruct) whose world ID (slot 5, as a DWORD) is dwWorldID and whose code
+    // name (slot 58) equals strCodeName (case-insensitive) loses its custom teleport (slot 296).
+    // TRUE when one was found.
+    // 0x64A890
+    static BOOL DetachTeleportByCodeName(DWORD dwWorldID, const std::string& strCodeName);
 };
 
 C_ASSERT(FIELD_OFFSET(CGObjStruct, m_Link) == 0x14C);
@@ -91,12 +102,6 @@ C_ASSERT(FIELD_OFFSET(CGObjStruct, m_by15E) == 0x15E);
 C_ASSERT(FIELD_OFFSET(CGObjStruct, m_strName) == 0x168);
 
 C_ASSERT(sizeof(CGObjStruct) == 0x184);
-
-// sub_64A890 (__stdcall; sub_64A740, the closing of the Roc world): the first structure of the
-// class link (slot 17 IsStruct) whose world ID (slot 5, as a DWORD) is dwWorldID and whose code
-// name (slot 58) equals strCodeName (case-insensitive) loses its custom teleport (slot 296).
-// TRUE when one was found.
-BOOL GObjStruct_DetachTeleportByCodeName(DWORD dwWorldID, const std::string& strCodeName);
 
 // GObjEventZone.cpp: CGObjEventZone, an event zone of the world (TypeID 4-2; the object factory
 // takes it from GObjPool_New4_2).

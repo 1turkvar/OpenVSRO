@@ -357,8 +357,6 @@ inline DWORD GItem_GetRefObjID(CGItem* pItem)
     return GObj_Cast(pItem)->GetRefObjID();
 }
 
-__int64 GItem_GetSerial(CGItem* pItem);                                 // slot 319 (+0x4FC)
-
 // The database jobs of the game server (AQ_*): the main process fills a job from its pool,
 // posts it to an overlap task (CMainProcess::PostJobToTask calls OnPost first), the task runs
 // Prepare and Execute on the database and the main process calls OnComplete or OnFail with the

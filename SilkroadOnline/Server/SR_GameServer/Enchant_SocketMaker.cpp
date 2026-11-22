@@ -37,7 +37,7 @@ const BYTE LOG_ITEM_SOCKET = 0x9F;
 inline WORD GetTypeID(CGItem* pItem)
 {
     WORD wTypeID;
-    return *GObj_GetTID((CGObj*)pItem, &wTypeID);
+    return *((CGObj*)pItem)->GetTID(&wTypeID);
 }
 
 inline const RefObjItem* GetRefItem(CGItem* pItem)
@@ -182,9 +182,9 @@ WORD CEnchant_SocketMaker::Execute(DWORD* pdwFlags)
     CGItem* pTarget = (CGItem*)m_aEntry[0].dw4;
     const RefObjItem* pRef = GetRefItem(pTarget);
     DWORD dwMax = pRef ? (DWORD)pRef->Params[15].Param : 0;
-    if (GItem_GetBindingOption1(pTarget) >= dwMax)
+    if (pTarget->GetBindingOption1() >= dwMax)
         return SOCKET_ERR_SOCKETS_FULL;
-    if (GItem_GetSocketState(pTarget, m_bySocket))
+    if (pTarget->GetSocketState(m_bySocket))
         return SOCKET_ERR_SOCKET_EXISTS;
     return BlessItem(pdwFlags);
 }
@@ -231,7 +231,7 @@ WORD CEnchant_SocketMaker::BlessItem(DWORD* pdwFlags)
     }
     if (!GameDBJob_Post(pJob, 1))
         return 2;
-    GItem_AddBindingOption(pTarget, 1, pOption);
+    pTarget->AddBindingOption(1, pOption);
     GetSingleton_CLogBuilder()->LogItem(m_pPC, NULL, LOG_ITEM_SOCKET, (BYTE)m_aEntry[1].dwSlot,
                                         (BYTE)m_aEntry[0].dwSlot, 1, 0, (CGItem*)pJob,
                                         (const void*)1, 0);
@@ -264,7 +264,7 @@ WORD CEnchant_SocketStoneEraser::Execute(DWORD* pdwFlags)
     WORD wResult = CheckItems();
     if (wResult != 1)
         return wResult;
-    if (GItem_GetSocketState((CGItem*)m_aEntry[0].dw4, m_bySocket) == 2)
+    if (((CGItem*)m_aEntry[0].dw4)->GetSocketState(m_bySocket) == 2)
         return BlessItem(pdwFlags);
     return SOCKET_ERR_SOCKET_EMPTY;
 }
@@ -286,7 +286,7 @@ SOCKET_DEFINE_CONST_SLOTS(CEnchant_SocketStoneEraser)
 WORD CEnchant_SocketStoneEraser::BlessItem(DWORD* pdwFlags)
 {
     CGItem* pTarget = (CGItem*)m_aEntry[0].dw4;
-    CInstanceBindingOptionWithItem* pOption = GItem_GetBindOption(pTarget, m_bySocket);
+    CInstanceBindingOptionWithItem* pOption = pTarget->GetBindOption(m_bySocket);
     if (!pOption)
     {
         // BUG(GS-791): the 64-bit item ID fills two arguments and the source file, function
@@ -385,7 +385,7 @@ WORD CEnchant_SocketStoneInserter::BlessItem(DWORD* pdwFlags)
 {
     CGItem* pTarget = GetTarget();
     CGItem* pStone = GetStone();
-    CInstanceBindingOptionWithItem* pOption = GItem_GetBindOption(pTarget, m_bySocket);
+    CInstanceBindingOptionWithItem* pOption = pTarget->GetBindOption(m_bySocket);
     if (!pOption)
         return SOCKET_ERR_NO_SOCKET;
     if (pOption->nOptID)
@@ -397,8 +397,8 @@ WORD CEnchant_SocketStoneInserter::BlessItem(DWORD* pdwFlags)
         ++it;
     if (it != pList->end())
         return SOCKET_ERR_SAME_STONE;
-    int nStoneDegree = GItem_GetDegree(pStone);
-    if (GItem_GetDegree(pTarget) < nStoneDegree)
+    int nStoneDegree = pStone->GetDegree();
+    if (pTarget->GetDegree() < nStoneDegree)
         return SOCKET_ERR_DEGREE;
     if (CheckStoneKind(pStone, pTarget) != 1)
         return SOCKET_ERR_STONE_KIND;

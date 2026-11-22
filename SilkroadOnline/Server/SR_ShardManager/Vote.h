@@ -110,6 +110,15 @@ public:
     std::vector<DWORD>      m_vecChoice;    // +40 candidate CharIDs
 
     static CChunkAllocatorST<CVote> s_Pool;
+
+public:
+    // Former free functions (R4b, CVote placeholders): the address of each body,
+    // "rewrite helper" where the original has no function of its own. The static ones
+    // take no CVote.
+    // Vote_Notify3908_BallotCast (0x462150, subtype 2) / Vote_Notify3908_Result (0x4621e0, 3; the
+    // winner only with result 1)
+    static void NotifyBallotCast(DWORD dwVoteID, DWORD dwCharID, BYTE byChoice); // 0x462150
+    static void NotifyResult(DWORD dwVoteID, BYTE byResult, DWORD dwWinner); // 0x4621E0
 };
 
 C_ASSERT(FIELD_OFFSET(CVote, m_mapResult) == 0x24);
@@ -143,11 +152,6 @@ public:
 };
 
 C_ASSERT(FIELD_OFFSET(CVoteManager, m_mapVote) == 0x24);
-
-// Vote_Notify3908_BallotCast (0x462150, subtype 2) / Vote_Notify3908_Result (0x4621e0, 3; the
-// winner only with result 1)
-void Vote_NotifyBallotCast(DWORD dwVoteID, DWORD dwCharID, BYTE byChoice);
-void Vote_NotifyResult(DWORD dwVoteID, BYTE byResult, DWORD dwWinner);
 
 // g_pVoteManager (0x8a8934)
 extern CVoteManager* g_pVoteManager;

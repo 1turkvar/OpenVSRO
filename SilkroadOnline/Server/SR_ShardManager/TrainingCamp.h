@@ -283,16 +283,6 @@ public:
 
 C_ASSERT(sizeof(CTrainingCampManager) == 0xA4);
 
-// TrainingCamp_DBCreateCamp (0x459090): _TRAINING_CAMP_CREATE, *pdwCampID on success.
-WORD TrainingCamp_DBCreateCamp(DWORD* pdwCampID, DWORD dwCharID);
-// TrainingCamp_DBAddMember (0x459240): _TRAINING_CAMP_ADDMEMBER
-WORD TrainingCamp_DBAddMember(DWORD dwCampID, DWORD dwCharID);
-// TrainingCamp_DBIsHonorUpdateNeeded (0x459990): TRUE when the procedure returns 0; FALSE also
-// when the query fails.
-BOOL TrainingCamp_DBIsHonorUpdateNeeded();
-// TrainingCamp_DBUpdateHonorRank (0x459a00): _TRAINING_CAMP_UPDATEHONORRANK, 0x3C80 subtype 11.
-void TrainingCamp_DBUpdateHonorRank();
-
 // TrainingCampMgr_FindCampByChar_wrap (0x459980)
 CTrainingCampCommon* TrainingCampMgr_FindCampByChar(DWORD dwCharID,
                                                     CTrainingCampManager* pManager);

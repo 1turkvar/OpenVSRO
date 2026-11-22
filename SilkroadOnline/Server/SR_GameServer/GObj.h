@@ -68,7 +68,7 @@ struct GOBJ_SPAWN_INFO;
 BOOL GamePoint_IsValid(const GAME_POINT* pPoint);
 
 // sub_4864E0 (position in eax, region in edx, point in ecx, world in edi, object pushed): the
-// target of the point: kind 0 the return point of the object (GObjChar_GetReturnPointB, its
+// target of the point: kind 0 the return point of the object (CGObjChar::GetReturnPointB, its
 // result not tested), 1 the point record (+4, AJPointRecord_Get48), 2 the point itself. For the
 // kinds 0 and 1 pwWorld gets the world and the instance 1; any other kind asserts (0).
 BOOL GamePoint_GetTarget(Vector3* pPos, WORD* pwRegionID, const GAME_POINT* pPoint,
@@ -266,9 +266,9 @@ struct RefTeleLink;
 struct RefTeleportRow;
 
 // GObj.cpp: the game object interface (IGObj), the game object (CGObj) and the non-virtual
-// helpers. Game_FindObjectByID / Game_FindPCByJID / Game_FindPCByCharID (GameServerExtern.h),
-// Game_FindPCByName (GameWorldExtern.h), Game_RemoveObject (OpenMarket.h),
-// GObjFactory_CreateNPC (GameExtern.h) and GObj_SendToRegion (FleaMarket.h) are defined in
+// helpers. CGame::FindObjectByID / CGame::FindPCByJID / CGame::FindPCByCharID (GameServerExtern.h),
+// CGame::FindPCByName (GameWorldExtern.h), CGame::RemoveObject (OpenMarket.h),
+// CGObjFactory::CreateNPC (GameExtern.h) and CGObj::SendToRegion (FleaMarket.h) are defined in
 // GObj.cpp as well.
 
 // slot 5 (GetWorldID): the game world and the layer of the object (the DWORD +0x78), written to
@@ -738,7 +738,9 @@ public:
     virtual int vf298(BYTE byValue);
     virtual void SetRegionLink(void* pLink, DWORD dwArg2);  // 299
 
-    // CGObj::GetTID (0x485C90): GObj_GetTID.
+    // 0x485C90 (object in eax, buffer in edi): the TypeID of the reference object (record +0x34 ->
+    // reference data +0x18 -> WORD +0x80) into *pwTypeID. Without a record it is asserted,
+    // logged and *pwTypeID is 0.
     const WORD* GetTID(WORD* pwTypeID);
     // sub_485C10 (buffer in eax): the region of the place.
     WORD* GetRegionID(WORD* pwRegionID);
@@ -791,6 +793,35 @@ public:
     BYTE                m_pad141[3];        // +141
     CGObjEventHandler*  m_pEventHandlerList; // +144 slots 78 .. 83
     DWORD               m_dwFortressID;     // +148 sub_486140
+
+public:
+    // Former free functions (R4b, CGObj placeholders): the address of each body,
+    // "rewrite helper" where the original has no function of its own. The static ones
+    // take no CGObj.
+    // sub_484D90 (object in esi, packet in edi; GObj.cpp): the packet to the region of the object
+    // (slot 6 of the object at +0x12C, when there is one), then the packet is marked read and
+    // released.
+    static void SendToRegion(CGObjChar* pObj, CMsg* pMsg);  // 0x484D90
+    // sub_486330 (object in eax): a positive amount goes to the tax income of the fortress of the
+    // object (+0x148), which is then saved (sub_6201A0).
+    void AddFortressTax(__int64 nAmount);                   // 0x486330
+    // sub_486390 (object in eax, guild in ebx): the fortress tax of the amount for the guild
+    // (GetFortressTaxRate percent).
+    __int64 GetFortressTax(DWORD dwGuildID, __int64 nAmount); // 0x486390
+    // sub_486DB0 (pObj in eax, pOther in ecx; CGObjPC::vf415 and the skill parts): both in the
+    // same world (slot 5) and pOther within fRange of pObj (X / Z offset, Y 0).
+    BOOL IsInRange(CGObj* pOther, float fRange);            // 0x486DB0
+    // sub_487C80 (object in eax, message in edi): region, position and angle of the object.
+    void WritePosition(CMsg* pMsg);                         // 0x487C80
+    // sub_487CE0 (object in eax, stream pushed): the same into a byte stream (slot 293); the
+    // position goes through sub_487D90, CByteStream::Write<GOBJ_POS_ANGLE>.
+    void WritePositionToStream(CByteStream* pStream);       // 0x487CE0
+    // sub_4DDBC0 (__thiscall on the text; the object pushed; sub_4E73D0, sub_5122B0): the text as a
+    // std::string to sub_4F9980 with the record of the object.
+    void PassTextToRecord(const char* pszText);             // 0x4DDBC0
+    float GetDistance(CGObj* pTarget);                      // rewrite helper
+    BOOL IsRegionNear(CGObj* pTarget);                      // rewrite helper
+    WORD ReadTID();                                         // rewrite helper
 };
 
 C_ASSERT(FIELD_OFFSET(CGObj, m_dwGameID) == 0x08);
@@ -810,16 +841,6 @@ C_ASSERT(FIELD_OFFSET(CGObj, m_setInteraction) == 0x130);
 C_ASSERT(FIELD_OFFSET(CGObj, m_pEventHandlerList) == 0x144);
 
 C_ASSERT(sizeof(CGObj) == 0x14C);
-
-// CGObj::GetTID (0x485C90, object in eax, buffer in edi): the TypeID of the reference object
-// (record +0x34 -> reference data +0x18 -> WORD +0x80) into *pwTypeID. Without a record it is
-// asserted, logged and *pwTypeID is 0.
-const WORD* GObj_GetTID(CGObj* pObj, WORD* pwTypeID);
-
-inline const WORD* CGObj::GetTID(WORD* pwTypeID)
-{
-    return GObj_GetTID(this, pwTypeID);
-}
 
 // The game objects of later parts are CGObj at offset 0 (single primary base), so the calls of
 // the earlier parts dispatch through this cast until their classes are declared.
@@ -904,25 +925,6 @@ C_ASSERT(sizeof(GOBJ_POS_ANGLE) == 0x0E);
 // sub_4885A0 (__cdecl; CGObjCOS_Pet::vf386, sub_526090): atan2(fY, fX) as a float.
 float GameMath_Atan2(float fY, float fX);
 
-// sub_487C80 (object in eax, message in edi): region, position and angle of the object.
-void GObj_WritePosition(CGObj* pObj, CMsg* pMsg);
-
-// sub_487CE0 (object in eax, stream pushed): the same into a byte stream (slot 293); the
-// position goes through sub_487D90, CByteStream::Write<GOBJ_POS_ANGLE>.
-void GObj_WritePositionToStream(CGObj* pObj, CByteStream* pStream);
-
-// sub_486DB0 (pObj in eax, pOther in ecx; CGObjPC::vf415 and the skill parts): both in the
-// same world (slot 5) and pOther within fRange of pObj (X / Z offset, Y 0).
-BOOL GObj_IsInRange(CGObj* pObj, CGObj* pOther, float fRange);
-
-// sub_486330 (object in eax): a positive amount goes to the tax income of the fortress of the
-// object (+0x148), which is then saved (sub_6201A0).
-void GObj_AddFortressTax(CGObj* pObj, __int64 nAmount);
-
-// sub_486390 (object in eax, guild in ebx): the fortress tax of the amount for the guild
-// (GetFortressTaxRate percent).
-__int64 GObj_GetFortressTax(CGObj* pObj, DWORD dwGuildID, __int64 nAmount);
-
 // sub_486AC0 (__stdcall): the spawn description into the message (slot 227): the point count,
 // then per point its kind and the record code name (kind 1) or the region and the position as
 // integers (kind 2).
@@ -942,8 +944,6 @@ RefTeleLink* RefTeleport_FindLink(RefTeleportRow* pTeleport, DWORD dwTargetID);
 // sub_484050 (factory +4 in edi, ID pushed; it lies in GObj.cpp's code but works on the game ID
 // map of the factory: find, then erase when found): CGObj slot 214.
 class CGObjFactory;
-
-void GObjFactory_ReleaseGameID(CGObjFactory* pFactory, DWORD dwGameID);
 
 // ---------------------------------------------------------------------------------------------
 // Provided by the owner of the object at +0x12C of a game object (set by CGObj slot 299,
@@ -965,7 +965,7 @@ void GObjEventHandlerList_Delete(CGObjEventHandler** ppList);
 // 0x9C0260 (a folded setter, list in eax, object in ecx): the owner (+8).
 inline void GObjEventHandlerList_SetOwner(CGObjEventHandler* pList, CGObj* pOwner)
 {
-    *(CGObj**)((BYTE*)pList + 8) = pOwner;
+    pList->m_pOwner = pOwner;
 }
 
 // sub_56B440 (event in edi; type, ID pushed), sub_56B4B0 (handler in eax), sub_56B570 (event in
@@ -997,21 +997,6 @@ void DisplayWindowGame_AddEffect(CDisplayWindow* pWnd, GOBJ_PLACE* pPlace,
 
 class CGameWorldMgr;
 
-// sub_5F6E20 (record in eax): the world and the layer of the record are open (the layer's
-// create time matches the record's OpenedTime).
-// CGameWorldMgr::IsInstanceDataOpen: GameWorldMgr.h.
-// sub_5F7330 (manager in ecx): the object enters the instance world; 1 on success.
-// CGameWorldMgr::EnterInstanceWorld: GameWorldMgr.h.
-// sub_5F7580 (object in eax, manager in ebx): slot 183.
-// CGameWorldMgr::LeaveWorld: GameWorldMgr.h.
-// j_STL_vector_Xran_128 (world in eax, layer in ecx): CGameWorld::GetLayer; slot 23 (+0x5C):
-// CGameWorld::GetWorldContextController; CGameWorldLayer slots 2 / 3 (GetData / SetData), +8 the
-// objects (GetUsers), +0x34 the event handlers (GetEventHandlers): GameWorld.h.
-// sub_530C70 (__stdcall; g_pMap asserted by the caller): the region of the world / layer, NULL
-// without one. Region slots 3 (+0xC, enter: object, old region), 6 (+0x18, the link of the
-// place), 11 (+0x2C); +0x10 points to the region ID.
-void* Map_FindRegion(DWORD* pdwWorldLayer, WORD wRegionID);
-
 int GameRegion_Enter(void* pRegion, CGObj* pObj, void* pOldRegion);
 
 void* GameRegion_GetLink(void* pRegion, GOBJ_PLACE place);
@@ -1030,12 +1015,6 @@ int GObjRegionLink_Slot4(void* pLink, GOBJ_PLACE place);
 
 // ---------------------------------------------------------------------------------------------
 // Provided by GS83 / GS74 (the siege fortresses, the guilds)
-
-// sub_61D280 (fortress in eax): the owner guild, NULL without one.
-// CSiegeFortress::GetOwnerGuild (SiegeFortress.h).
-// sub_5E4390 (guild in eax; GuildMember_GetGuildID of AQGameJobs.h is the same function;
-// Guild.cpp).
-DWORD Guild_GetID(CGuild* pGuild);
 
 // sub_61D300 (fortress in eax; SiegeFortress.cpp): TRUE when the guild is in the alliance of the
 // owner guild.
@@ -1086,6 +1065,8 @@ public:
 C_ASSERT(sizeof(CGObjIDAllocator) == 0x2C);
 
 class CGObjFactory;
+class CDBRecord;
+class CGItem;
 
 extern CGObjFactory* g_pGObjFactory;    // 0xD6A960
 
@@ -1116,6 +1097,34 @@ public:
 public:
     CGObjIDAllocator    m_IDAllocator;                  // +04
     int                 m_anCount[GOBJ_COUNT_KINDS];    // +30
+
+public:
+    // Former free functions (R4b, CGObjFactory placeholders): the address of each body,
+    // "rewrite helper" where the original has no function of its own. The static ones
+    // take no CGObjFactory.
+    void ReleaseGameID(DWORD dwGameID);                     // 0x484050
+    // sub_485E70 (GObj.cpp, __cdecl): CGObjFactory sub_489730 of g_pGObjFactory (asserted): the
+    // object of the record at the place (a player for CLobby: place 0x00010001, its 0x7802
+    // packet, nOne 0; the town guard: NULL packet; an open market goods item: its binding option
+    // list as pInitData).
+    // 0x485E70
+    static CGObjChar* CreateNPC(DWORD dwPlace, CDBRecord* pRecord, CMsg* pMsg, void* pInitData,
+                                int nOne);
+    // 0x489730
+    CGItem* CreateItem(void* pSource, DWORD dwPosition, int nZero, int nZero2, int nOne);
+    void CountCreate(CGObj* pObj);                          // 0x4898D0
+    void CountRelease(CGObj* pObj);                         // 0x489960
+    // sub_489A10 / sub_580AD0: the custom dump and the quest script reset of the server window.
+    void Dump();                                            // 0x489A10
+    // sub_489DE0 (__stdcall): a new object of the class of the TypeID (from its pool), NULL for a
+    // TypeID without a class (asserted).
+    static CGObj* __stdcall NewObject(WORD wTypeID);        // 0x489DE0
+    // sub_5F7360 (player in eax): the player leaves the game worlds.
+    // CGameWorldMgr::OnPCLeave: GameWorldMgr.h.
+    // sub_489FC0 (factory, object): the object goes back to the factory; returns its ID, 0 when
+    // it was not an object of the factory.
+    DWORD Release(CGObj* pObj);                             // 0x489FC0
+    int* FindCounter(CGObj* pObj);                          // rewrite helper
 };
 
 C_ASSERT(sizeof(CGObjFactory) == 0x44);

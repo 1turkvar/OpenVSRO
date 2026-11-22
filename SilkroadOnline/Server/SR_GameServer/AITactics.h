@@ -66,7 +66,7 @@ struct RefTacticsRow;
 extern DWORD g_dwAITick;
 
 // 0xCE1EB0: the region cells the AI scans around a monster (cleared and filled by
-// Map_CollectCells for every scan).
+// CMap::CollectCells for every scan).
 extern std::vector<void*> g_vecAICells;
 
 // 0xCE2030: the 36 unit directions in steps of 10 degrees (X, 0, Z) the AI walks around an

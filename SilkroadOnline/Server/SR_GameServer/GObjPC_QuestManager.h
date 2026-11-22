@@ -191,10 +191,29 @@ public:
     QuestMap        m_mapQuest;         // +04 quest ID -> data
     QuestList       m_listQuest;        // +10 the same data in load order
     EventDataMap    m_mapEventData;     // +1C event ID -> volatile data
-    CGObjPC*        m_pOwner;           // +28 (QuestManager_Init, NULL in QuestManager_Clear)
+    CGObjPC*        m_pOwner;           // +28 (CGObjPC_QuestManager::Init, NULL in CGObjPC_QuestManager::Clear)
     NpcBlockMap     m_mapNpcBlock;      // +2C the NPC interaction blocks (name -> value)
     EventResultMap  m_mapEventResult;   // +38
     InsDungeonMap   m_mapInsDungeon;    // +44 the instance dungeon infos
+
+public:
+    // Former free functions (R4b, CGObjPC_QuestManager placeholders): the address of each body,
+    // "rewrite helper" where the original has no function of its own.
+    // GObjPC_QuestManager.cpp: sub_56F4F0 (__stdcall; CGObjPC::vf212): the quests of the player from the list (PCData +0x84).
+    BOOL Init(CGObjPC* pOwner, void* pQuestList);           // 0x56F4F0
+    // sub_56F9A0 (__stdcall; CGObjPC::vf214): every quest let go.
+    void Clear();                                           // 0x56F9A0
+    // GS38: sub_4FC770 (list, mask, game ID pushed) is CGObjPC_COSManager::BackupDB (slot 320 of
+    // the COS with the list and the mask).
+    // sub_56FDF0 (list in ecx, quest manager pushed): GObjPC_QuestManager.cpp.
+    void CollectUpdateQueries(std::list<std::string>* pList); // 0x56FDF0
+    // GS38: sub_4FD7E0 is CGObjPC_COSManager::GetRideID.
+    // sub_570010 (stream in eax, quest manager pushed; GObjPC_QuestManager.cpp); sub_579A60
+    // (stream in eax, spot manager in ecx; GObjPC_SpotManager.cpp, returns the stream); GS63:
+    // sub_59D040 (CGCharSkillBlock::WriteSkillListToStream); GS103: sub_69E530 (stream in eax; block,
+    // mode pushed): their parts of the mode 1 stream (slot 294).
+    void WriteToStream(CByteStream* pStream);               // 0x570010
+    int Sub572340();                                        // 0x572340
 };
 
 C_ASSERT(FIELD_OFFSET(CGObjPC_QuestManager, m_mapQuest) == 0x04);

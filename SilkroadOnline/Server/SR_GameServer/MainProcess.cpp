@@ -16,6 +16,7 @@
 #include "SR_GameServer/GObjPC.h"
 #include "SR_GameServer/OpenMarketAgent.h"
 #include "SR_GameServer/OpenMarketMgr.h"
+#include "SR_GameServer/WorldLayerObjContainer.h"
 
 using namespace ServerFramework;
 
@@ -179,14 +180,11 @@ void CMainProcess::OnUnhandledMsg(CMsg* pMsg, DWORD, DWORD, CMassiveMsg*)
     Game_OnUnhandledMsg(GetSingleton_CGame(), pMsg);
 }
 
-void CMainProcess::OnCordEstablished(SERVER_CORD* pCord, SERVER_BODY* pPeer)
-{
-    MainProcess_OnCordEstablished(pCord, pPeer);
-}
+// CMainProcess::OnCordEstablished (slot 41, sub_416E90): Game.cpp.
 
 void CMainProcess::OnCordClosed(SERVER_CORD*, SERVER_BODY* pPeer)
 {
-    Game_OnCordClosed(&m_Game, pPeer);
+    m_Game.OnCordClosed(pPeer);
 }
 
 void CMainProcess::OnServerBodyStateChanged(SERVER_BODY* pBody, int nOldState)
@@ -207,14 +205,14 @@ void CMainProcess::OnServerBodyStateChanged(SERVER_BODY* pBody, int nOldState)
         {
             Game_OnGameServerUp(GetSingleton_CGame(), pBody->wID);
             GetSingleton_CMap();
-            Map_SetGameServerOnline(pBody->wID, TRUE);
+            CMap::SetGameServerOnline(pBody->wID, TRUE);
         }
     }
     else if (nOldState == 5)
     {
         Game_OnGameServerDown(GetSingleton_CGame(), pBody->wID);
         GetSingleton_CMap();
-        Map_SetGameServerOnline(pBody->wID, FALSE);
+        CMap::SetGameServerOnline(pBody->wID, FALSE);
     }
 }
 
@@ -336,13 +334,13 @@ void CMainProcess::OnEnterGameReq(CMsg* pMsg, DWORD dwRelayID, DWORD, CMassiveMs
                    MainProcess_NewLoginError(GS_MSG_ENTER_GAME_ACK, dwJID, wResult));
 }
 
-void MainProcess_LogInvalidPosition(CGObjPC* pPC)
+void CMainProcess::LogInvalidPosition(CGObjPC* pPC)
 {
     if (pPC && GObjPC_GetCharID(pPC))
         LogPrintf(0x2000000, "Char Login Failed(Invalid Pos): %s", GObjPC_GetName(pPC));
 }
 
-void MainProcess_CheckLoginGameWorld(CGObjPC* pPC, BYTE byMode)
+void CMainProcess::CheckLoginGameWorld(CGObjPC* pPC, BYTE byMode)
 {
     if (byMode != 1 || !pPC)
         return;
@@ -351,7 +349,7 @@ void MainProcess_CheckLoginGameWorld(CGObjPC* pPC, BYTE byMode)
     CGameWorld* pWorld = pMgr->FindWorld(GObjPC_GetPosition(pPC, &pos)->wGameWorldID);
     if (!pWorld)
     {
-        BSAssertFail();
+        ::BSAssertFail();
         DWORD dwCharID = GObjPC_GetCharID(pPC);
         DWORD dwJID = GObjPC_GetJID(pPC);
         LogPrintf(0x2000001, "invalidate GameWorld ID = %s [JID:%d, CharID:%d]",
@@ -369,7 +367,7 @@ void MainProcess_CheckLoginGameWorld(CGObjPC* pPC, BYTE byMode)
     }
     else
     {
-        BSAssertFail();
+        ::BSAssertFail();
     }
 }
 
@@ -439,7 +437,7 @@ WORD CMainProcess::EnterGame(CMsg* pMsg, LobbyEntry* pEntry)
                 }
                 pPC->SetPosition(&vPos, (WORD)dwRegion, dwWorld);
             }
-            MainProcess_CheckLoginGameWorld(pPC, byMode);
+            CheckLoginGameWorld(pPC, byMode);
             pPC->PrepareEnterWorld();
             pPC->SendEnterWorldData();
             if (m_ShardInfo.bServerEventSystem == 1)
@@ -453,12 +451,12 @@ WORD CMainProcess::EnterGame(CMsg* pMsg, LobbyEntry* pEntry)
         }
         case 3:
             pPC->SendEnterWorldData();
-            if (Game_EnterWorld(GetSingleton_CGame(), pEntry))
+            if (GetSingleton_CGame()->EnterWorld(pEntry))
             {
                 wResult = GS_LOGIN_OK;
                 break;
             }
-            MainProcess_LogInvalidPosition(pPC);
+            LogInvalidPosition(pPC);
             LogPrintf(0x1000000, "CMainProcess::EnterGame, Game::EnterWorld() failed!! [JID: %d]",
                       dwJID);
             wResult = GS_LOGIN_ENTER_WORLD_FAILED;
@@ -498,13 +496,13 @@ void CMainProcess::OnReadyToPlay(CMsg* pMsg, DWORD, DWORD, CMassiveMsg*)
         dwRelayID = pEntry->m_dwRelayID;
         if (pEntry->m_nState == 2)
         {
-            if (Game_EnterWorld(GetSingleton_CGame(), pEntry))
+            if (GetSingleton_CGame()->EnterWorld(pEntry))
             {
                 wResult = GS_LOGIN_OK;
             }
             else
             {
-                MainProcess_LogInvalidPosition(pEntry->m_pPC);
+                LogInvalidPosition(pEntry->m_pPC);
                 LogPrintf(0x1000000, "SR_READY_TO_PLAY, Game::EnterWorld() failed!! [JID: %d]",
                           dwJID);
                 wResult = GS_LOGIN_ENTER_WORLD_FAILED;
@@ -542,7 +540,7 @@ void CMainProcess::OnReadyToPlay(CMsg* pMsg, DWORD, DWORD, CMassiveMsg*)
     if (dwRelayID)
         SendRelayReply(g_dwShardManagerSession, dwRelayID, pReply);
     else
-        MainProcess_SendToShardManager(pReply);
+        SendToShardManager(pReply);
 }
 
 // 0x7804 (shard manager): logout. A player still in the lobby is dropped (0x7005 {JID, 4}), one
@@ -562,7 +560,7 @@ void CMainProcess::OnLogoutReq(CMsg* pMsg, DWORD dwRelayID, DWORD, CMassiveMsg*)
     }
     else
     {
-        CGObjPC* pPC = Game_FindPCByJID(dwJID);
+        CGObjPC* pPC = CGame::FindPCByJID(dwJID);
         if (pPC)
             pPC->Logout(FALSE);
         pReply = g_pBSNet->AllocMsg(FALSE);
@@ -581,7 +579,7 @@ void CMainProcess::OnBillingExtra(CMsg* pMsg, DWORD, DWORD, CMassiveMsg*)
     DWORD dwValue;
     pMsg->Read(dwJID);
     pMsg->Read(dwValue);
-    CGObjPC* pPC = Game_FindPCByJID(dwJID);
+    CGObjPC* pPC = CGame::FindPCByJID(dwJID);
     if (pPC)
         pPC->m_dw2300 = dwValue;
 }
@@ -641,7 +639,7 @@ void CMainProcess::OnRelayMsgToClient(CMsg* pMsg, DWORD, DWORD, CMassiveMsg*)
     WORD wOpcode;
     pMsg->Read(dwJID);
     pMsg->Read(wOpcode);
-    CGObjPC* pPC = Game_FindPCByJID(dwJID);
+    CGObjPC* pPC = CGame::FindPCByJID(dwJID);
     if (!pPC)
     {
         pMsg->SkipRemaining();
@@ -657,7 +655,7 @@ void CMainProcess::OnOpenMarketSoldItemNotice(CMsg* pMsg, DWORD, DWORD, CMassive
 {
     DWORD dwJID = 0;
     pMsg->Read(dwJID);
-    CGObjPC* pPC = Game_FindPCByJID(dwJID);
+    CGObjPC* pPC = CGame::FindPCByJID(dwJID);
     if (!pPC)
     {
         pMsg->SkipRemaining();

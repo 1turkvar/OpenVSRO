@@ -8,6 +8,7 @@
 #include "SR_ShardManager/MainProcess.h"
 #include "SR_ShardManager/ShardExtern.h"
 #include "SR_ShardManager/GMLevelManager.h"
+#include "SR_GameServer/MainProcess.h"
 
 namespace
 {
@@ -56,7 +57,7 @@ WORD CClientManager::OnPrepareUser(CMsg* pMsg, DWORD* pdwJID)
     sUserLoginInfo Info;
     Info.dwJID = *pdwJID;
     Info.dwAgentSessionID = pMsg->m_dwSessionID;
-    Info.wAgentBodyID = MainProcess_GetServerBodyIDIfGameServer(pMsg->m_dwSessionID);
+    Info.wAgentBodyID = CMainProcess::GetServerBodyIDIfGameServer(pMsg->m_dwSessionID);
     if (!Info.wAgentBodyID)
         return SHARD_ERR_PREPARE_BODY;
     pMsg->Read(Info.dwClientSessionID);
@@ -80,7 +81,7 @@ WORD CClientManager::OnPrepareUser(CMsg* pMsg, DWORD* pdwJID)
     CUser* pUser = m_UserPool.Alloc();
     if (!pUser->LoadCharacters(lstCharID, Info))
     {
-        CDBTable* pTable = ShardDB_GetTable(GetSingleton_CShardDB(), 0);
+        CDBTable* pTable = GetSingleton_CShardDB()->GetTable(0);
         for (CDBRecordList::iterator it = lstCharID.begin(); it != lstCharID.end(); ++it)
             pTable->FreeRecord(*it);
         lstCharID.clear();
@@ -91,7 +92,7 @@ WORD CClientManager::OnPrepareUser(CMsg* pMsg, DWORD* pdwJID)
         }
         return SHARD_ERR_PREPARE_CREATE;
     }
-    CDBTable* pTable = ShardDB_GetTable(GetSingleton_CShardDB(), 0);
+    CDBTable* pTable = GetSingleton_CShardDB()->GetTable(0);
     for (CDBRecordList::iterator it = lstCharID.begin(); it != lstCharID.end(); ++it)
         pTable->FreeRecord(*it);
     lstCharID.clear();

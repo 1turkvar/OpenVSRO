@@ -168,23 +168,14 @@ bool AQ_ExecRentInfo(const std::string& strQuery, const char* pszFunction, int n
 // ---------------------------------------------------------------------------------------------
 // Provided by GS19 / GS20 / GS27 / GS34 .. GS41 (CGObj, CGObjChar, CGObjPC, CGItem, CGStorage)
 
-// sub_4B8000 (CGStorage::GetItem): GStorage_GetItem, GStorage.h.
+// sub_4B8000 (CGStorage::GetItem): CGStorage::GetItem, GStorage.h.
 
-// sub_4B87F0 (CGStorage::CountEmptySlot; 13, -1 pushed): GStorage_CountEmptySlot, GStorageOP.h.
+// sub_4B87F0 (CGStorage::CountEmptySlot; 13, -1 pushed): CGStorage::CountEmptySlot, GStorageOP.h.
 
 // +0x18 of a storage (asserted 0 for operation 4 of a move).
 inline DWORD GStorage_GetTypeDword(CGStorage* pStorage)
 {
-    return *(DWORD*)((BYTE*)pStorage + 0x18);
-}
-
-// sub_4A31C0 (item in eax): the storage inside the item (+0x190), NULL when it has none.
-CGStorage* GItem_GetLinkedStorage(CGItem* pItem);
-
-// CGObj::GetTID (0x485c90, GObj.h) for an item.
-inline const WORD* GObj_GetTID(CGItem* pItem, WORD* pwTypeID)
-{
-    return GObj_GetTID((CGObj*)pItem, pwTypeID);
+    return (DWORD)pStorage->m_nType;
 }
 
 // sub_4FC0C0 (the pet of a player with the object ID): CGObjPC_COSManager::FindCOS.
@@ -261,12 +252,6 @@ inline int GItem_IsTypeID_3_3_14_2(CGItem* pItem)
 {
     return GObj_Cast(pItem)->IsTypeID_3_3_14_2();
 }
-
-int GItem_HasMagParam(CGItem* pItem);                       // slot 300 (+0x4B0) magic
-
-void GItem_SetSerial(CGItem* pItem, __int64 nSerial);       // slot 320 (+0x500)
-
-int GItem_IsRentItem(CGItem* pItem);                        // slot 324 (+0x510) rent
 
 BOOL GItem_SetRentItemID(CGItem* pItem, __int64 nID64);     // slot 325 (+0x514)
 

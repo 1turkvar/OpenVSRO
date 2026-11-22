@@ -11,6 +11,7 @@
 class CByteStream;
 
 class CGameEventArg;
+class CGEventDaemon;
 
 class CGObjMob;
 
@@ -169,6 +170,16 @@ public:
     // The pool of the monsters (0xCD34E0; dynamic initializer sub_4C27D0, exit destructor
     // sub_4C28A0): 500 per block, "CGObjMob" (sub_4C2A70).
     static CChunkAllocatorST<CGObjMob> s_Pool;
+
+public:
+    // Former free functions (R4b, CGObjMob placeholders): the address of each body,
+    // "rewrite helper" where the original has no function of its own.
+    CGEventDaemon* FindEventDaemon();                       // 0x4C2280
+    void FireTickEvent(int nEvent);                         // rewrite helper
+    // CGObjMob: sub_4C2700 (__thiscall) / sub_4C2730 (in eax); defined in GObjMob.cpp
+    // (CGObjMob::HasLinkedMob / UnlinkMob).
+    BOOL Sub4C2700();                                       // rewrite helper
+    void Sub4C2730();                                       // rewrite helper
 };
 
 C_ASSERT(FIELD_OFFSET(CGObjMob, m_byRarity) == 0x1CD8);
@@ -196,8 +207,6 @@ std::string GObjMob_GetDaemonName(CGObjMob* pMob);
 
 // sub_4C2280 (__stdcall): the event daemon of the monster (NULL without a name or a daemon).
 class CGEventDaemon;
-
-CGEventDaemon* GObjMob_FindEventDaemon(CGObjMob* pMob);
 
 namespace PANDORA_BOX_100LV
 {

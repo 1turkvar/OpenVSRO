@@ -59,7 +59,7 @@ public:
     // GuildMember::ReleaseRecord (0x43fb80, GuildCommonShard.cpp): clears the user and the state
     // and returns the record to the guild member table.
     void ReleaseRecord();
-    // The reset of Release / GuildMember_FreePtr before the member goes back to the pool.
+    // The reset of Release / CGuildMember::FreePtr before the member goes back to the pool.
     void ResetForPool()
     {
         ReleaseRecord();
@@ -112,15 +112,33 @@ public:
 
     // The guild member pool (its in-use count is dword_89A404).
     static CChunkAllocatorST<CGuildMember> s_Pool;
+
+public:
+    // Former free functions (R4b, CGuildMember placeholders): the address of each body,
+    // "rewrite helper" where the original has no function of its own. The static ones
+    // take no CGuildMember.
+    // CGuildMember::FreePtr (0x43fb10): returns a taken member to the pool and clears the pointer.
+    static void FreePtr(CGuildMember*& pMember);            // 0x43FB10
+    // CGuildMember::GetSiegeAuthority (0x43fc30): 0xFF without record.
+    // CGuildMember::GetSiegeAuthority (game server 0x5CFFE0, SR_ShardManager 0x43fc30).
+    BYTE GetSiegeAuthority() const;                         // 0x43FC30
+    // CGuildMember::SetSiegeAuthority (0x43fc50): the record column (update group 10).
+    // CGuildMember::SetSiegeAuthority (game server 0x5D0000) and GuildWarRecord_SetPointGain
+    // (GuildWarRecord::SetSlotValue, game server 0x5CF790) are the shard manager's functions
+    // (SR_ShardManager\GuildSiegeAuthority.cpp / SR_ShardManager\Guild.cpp, same source); declared here
+    // for the game server until they move to ServerCommon.
+    void SetSiegeAuthority(BYTE byAuthority);               // 0x43FC50
+    // GuildMember_GetSiegeAuthority_wrap / _wrap_2 / _wrap_3 (0x5CFFB0 / 0x5CFFC0 / 0x5CFFD0, member
+    // in eax; the siege code 0x633EC0 ..): the siege authority is 1 (commander) / 2 (deputy) / 4.
+    BOOL IsSiegeCommander();                                // 0x5CFFB0
+    BOOL IsSiegeDeputy();                                   // 0x5CFFC0
+    BOOL IsSiegeAuthority4();                               // 0x5CFFD0
 };
 
 C_ASSERT(FIELD_OFFSET(CGuildMember, m_dwState) == 0x04);
 C_ASSERT(FIELD_OFFSET(CGuildMember, m_pRecord) == 0x0C);
 C_ASSERT(FIELD_OFFSET(CGuildMember, m_pUser) == 0x10);
 C_ASSERT(sizeof(CGuildMember) == 0x14);
-
-// GuildMember_FreePtr (0x43fb10): returns a taken member to the pool and clears the pointer.
-void GuildMember_FreePtr(CGuildMember*& pMember);
 
 // An entry of the hostile guild map: the guild war and the side of this guild.
 struct GUILD_HOSTILE_ENTRY
@@ -259,6 +277,14 @@ public:
     GuildHostileMap                 m_mapHostile;       // +3C
     DWORD                           m_dwMaxLevel;       // +48  CountMembers
     DWORD                           m_dwAvgLevel;       // +4C
+
+public:
+    // Former free functions (R4b, CGuildCommon placeholders): the address of each body,
+    // "rewrite helper" where the original has no function of its own.
+    // Guild_GetMemberSiegeAuthority (0x440e70): asserts when the member is missing.
+    BYTE GetMemberSiegeAuthority(DWORD dwCharID);           // 0x440E70
+    // CGuildCommon::CountMembersWithSiegeAuthority (0x440e90)
+    DWORD CountMembersWithSiegeAuthority(BYTE byAuthority); // 0x440E90
 };
 
 C_ASSERT(FIELD_OFFSET(CGuildCommon, m_pRecord) == 0x04);

@@ -138,6 +138,13 @@ public:
     float       m_fTimer;           // +10
     int         m_nTarget;          // +14 AJ_TARGET_*
     void*       m_pTarget;          // +18
+
+public:
+    // Former free functions (R4b, AJStateChanger placeholders): the address of each body,
+    // "rewrite helper" where the original has no function of its own. The static ones
+    // take no AJStateChanger.
+    // sub_405F10: a state changer from the pool, initialised for the owner.
+    static AJStateChanger* New(CGObjChar* pOwner);          // 0x405F10
 };
 
 C_ASSERT(FIELD_OFFSET(AJStateChanger, m_pOwner) == 0x08);
@@ -148,5 +155,3 @@ C_ASSERT(sizeof(AJStateChanger) == 0x1C);
 // destructor sub_406910; CQue_AJStateChanger is its free list).
 extern CChunkAllocatorST<AJStateChanger> g_AJStateChangerPool;
 
-// sub_405F10: a state changer from the pool, initialised for the owner.
-AJStateChanger* AJStateChanger_New(CGObjChar* pOwner);

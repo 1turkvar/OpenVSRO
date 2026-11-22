@@ -6,6 +6,8 @@
 #include "SR_GameServer/GObj.h"
 #include "SR_GameServer/GObjChar.h"
 #include "SR_GameServer/GObjPC.h"
+#include "SR_GameServer/QuestManager.h"
+#include "JMX_Library/BSLib/thread/EventHandler.h"
 
 // The pools, in the order of their dynamic initializers (0xACBE20, 0xACBE40, 0xACBE60).
 CChunkAllocatorST<sEventHandler> sEventHandler::s_Pool(NULL, 0, 500, "sEventHandler");
@@ -17,19 +19,15 @@ CChunkAllocatorST<CEventHandlerList> CEventHandlerList::s_Pool(NULL, 0, 500,
 // ---------------------------------------------------------------------------------------------
 // Provided by GS59: sub_5800D0 / sub_5800E0 / sub_5800F0 (manager in eax) jump to slot 0 /
 // slot 2 / slot 3 of the object +0x3C of the quest manager with the arguments of the caller
-// (the event checks of EventHandler_CanRaise).
-int QuestManager_CheckEventSlot0(Quest::CQuestManager* pMgr, DWORD dwID, DWORD dwArg);
-int QuestManager_CheckEventSlot2(Quest::CQuestManager* pMgr, DWORD dwID, CGObj* pObj);
-int QuestManager_CheckEventSlot3(Quest::CQuestManager* pMgr, DWORD dwID, int nEvent,
-                                 DWORD dwArg);
+// (the event checks of sEventHandler::CanRaise).
 
-// sub_5804B0 is QuestManager_OnQuestDataJob (GObjPC_Query.h): ID in ecx, the argument of the
+// sub_5804B0 is Quest::CQuestManager::OnQuestDataJob (GObjPC_Query.h): ID in ecx, the argument of the
 // raise in edi, the filter / third argument in ebx; object, event, 0 pushed (0: only the quest
 // or event of the ID). Its eax is passed on.
 static int RaiseToQuestManager(DWORD dwID, DWORD dwArg, DWORD dwArgEbx, CGObj* pObj,
                                int nEvent)
 {
-    return QuestManager_OnQuestDataJob(GetSingleton_CQuestManager(), dwID, (CGObjPC*)dwArg,
+    return GetSingleton_CQuestManager()->OnQuestDataJob(dwID, (CGObjPC*)dwArg,
                                 (int)dwArgEbx, static_cast<CGObjPC*>(pObj), nEvent, 0);
 }
 
@@ -41,17 +39,17 @@ void sEventHandler::Release()
     PoolObject_Release(this, "sEventHandler");
 }
 
-sEventHandler* EventHandler_New()
+sEventHandler* sEventHandler::New()
 {
     return PoolObject_Alloc<sEventHandler>();
 }
 
-void EventHandler_Delete(sEventHandler** ppHandler)
+void sEventHandler::Delete(sEventHandler** ppHandler)
 {
     PoolObject_FreePtr(*ppHandler);
 }
 
-int EventHandler_CanRaise(int nEvent, CGObj* pObj, DWORD dwID, DWORD dwArg)
+int sEventHandler::CanRaise(int nEvent, CGObj* pObj, DWORD dwID, DWORD dwArg)
 {
     if (nEvent != 1 && dwArg != 1 && pObj->IsPC() &&
         1.0f != static_cast<CGObjPC*>(pObj)->m_fDropRate)
@@ -66,7 +64,7 @@ int EventHandler_CanRaise(int nEvent, CGObj* pObj, DWORD dwID, DWORD dwArg)
     case 1:
     case 10:
     case 11:
-        return QuestManager_CheckEventSlot2(GetSingleton_CQuestManager(), dwID, pObj);
+        return GetSingleton_CQuestManager()->CheckEventSlot2(dwID, pObj);
 
     case 4:
         for (std::vector<DWORD>::iterator it = g_vecGlobalEventID.begin();
@@ -75,7 +73,7 @@ int EventHandler_CanRaise(int nEvent, CGObj* pObj, DWORD dwID, DWORD dwArg)
             if (*it == dwID)
                 return 1;
         }
-        return QuestManager_CheckEventSlot0(GetSingleton_CQuestManager(), dwID, dwArg);
+        return GetSingleton_CQuestManager()->CheckEventSlot0(dwID, dwArg);
 
     case 6:
         for (std::vector<DWORD>::iterator it = g_vecGlobalEventID.begin();
@@ -85,7 +83,7 @@ int EventHandler_CanRaise(int nEvent, CGObj* pObj, DWORD dwID, DWORD dwArg)
                 return 1;
         }
         // The object, not the argument, goes to the check of event 6.
-        return QuestManager_CheckEventSlot0(GetSingleton_CQuestManager(), dwID, (DWORD)pObj);
+        return GetSingleton_CQuestManager()->CheckEventSlot0(dwID, (DWORD)pObj);
 
     case 9:
     case 15:
@@ -96,7 +94,7 @@ int EventHandler_CanRaise(int nEvent, CGObj* pObj, DWORD dwID, DWORD dwArg)
             if (g_vecGlobalEventID[i] == dwID)
                 return 1;
         }
-        return QuestManager_CheckEventSlot3(GetSingleton_CQuestManager(), dwID, nEvent, dwArg);
+        return GetSingleton_CQuestManager()->CheckEventSlot3(dwID, nEvent, dwArg);
 
     default:
         return 1;
@@ -106,11 +104,10 @@ int EventHandler_CanRaise(int nEvent, CGObj* pObj, DWORD dwID, DWORD dwArg)
 // sub_56AFB0 (list in eax; object, event, filter ID, argument pushed): every handler of the list
 // whose ID passes the filter (events 4, 6 and 0x35 only for the filter ID, filter 0 for all).
 // eax is the address of the list member at the end.
-static int EventHandlerList_RaiseAll(CEventHandlerList* pList, CGObj* pObj, int nEvent,
-                                     DWORD dwFilterID, DWORD dwArg)
+int CEventHandlerList::RaiseAll(CGObj* pObj, int nEvent, DWORD dwFilterID, DWORD dwArg)
 {
-    std::list<sEventHandler*>::iterator it = pList->m_listHandler.begin();
-    while (it != pList->m_listHandler.end())
+    std::list<sEventHandler*>::iterator it = m_listHandler.begin();
+    while (it != m_listHandler.end())
     {
         sEventHandler* pHandler = *it;
         if (pHandler->m_dwType != 1)
@@ -119,29 +116,28 @@ static int EventHandlerList_RaiseAll(CEventHandlerList* pList, CGObj* pObj, int 
         if ((nEvent != 4 && nEvent != 6 && nEvent != 0x35) || dwFilterID == pHandler->m_dwID ||
             dwFilterID == 0)
         {
-            if (EventHandler_CanRaise(nEvent, pObj, pHandler->m_dwID, dwArg))
+            if (sEventHandler::CanRaise(nEvent, pObj, pHandler->m_dwID, dwArg))
                 RaiseToQuestManager(pHandler->m_dwID, dwArg, dwFilterID, pObj, nEvent);
         }
     }
-    return (int)(INT_PTR)&pList->m_listHandler;
+    return (int)(INT_PTR)&m_listHandler;
 }
 
 // sub_56B0D0 (object in eax; list, handler, argument 2, argument 3 pushed): the one handler, the
 // first time it is found in the list and passes the check. eax: the raise's result; else the
 // list's head node (eax before the walk), 0 once the handler was found but failed the check.
-static int EventHandlerList_RaiseOne(CEventHandlerList* pList, CGObj* pObj,
-                                     sEventHandler* pTarget, DWORD dwArg2, DWORD dwArg3)
+int CEventHandlerList::RaiseOne(CGObj* pObj, sEventHandler* pTarget, DWORD dwArg2, DWORD dwArg3)
 {
-    int nEax = (int)(INT_PTR)pList->m_listHandler.end()._Mynode();
-    for (std::list<sEventHandler*>::iterator it = pList->m_listHandler.begin();
-         it != pList->m_listHandler.end(); ++it)
+    int nEax = (int)(INT_PTR)m_listHandler.end()._Mynode();
+    for (std::list<sEventHandler*>::iterator it = m_listHandler.begin();
+         it != m_listHandler.end(); ++it)
     {
         sEventHandler* pHandler = *it;
         if (pHandler != pTarget)
             continue;
         if (pHandler->m_dwType != 1)
             BSAssertFail();
-        nEax = EventHandler_CanRaise((int)pHandler->m_dwEvent, pObj, pHandler->m_dwID, dwArg3);
+        nEax = sEventHandler::CanRaise((int)pHandler->m_dwEvent, pObj, pHandler->m_dwID, dwArg3);
         if (nEax)
         {
             return RaiseToQuestManager(pHandler->m_dwID, dwArg3, dwArg2, pObj,
@@ -185,12 +181,12 @@ BYTE CEventHandlerList::Remove(sEventHandler* pHandler)
     return 0;
 }
 
-CEventHandlerList* EventHandlerList_New()
+CEventHandlerList* CEventHandlerList::New()
 {
     return PoolObject_Alloc<CEventHandlerList>();
 }
 
-void EventHandlerList_Delete(CEventHandlerList** ppList)
+void CEventHandlerList::Delete(CEventHandlerList** ppList)
 {
     PoolObject_FreePtr(*ppList);
 }
@@ -214,13 +210,13 @@ void CGObjEventHandler::Release()
 void CGObjEventHandler::ClearHandlers()
 {
     for (ListMap::iterator it = m_mapList.begin(); it != m_mapList.end(); ++it)
-        EventHandlerList_Delete(&it->second);
+        CEventHandlerList::Delete(&it->second);
     m_mapList.clear();
 
     for (HandlerSet::iterator it = m_setHandler.begin(); it != m_setHandler.end(); ++it)
     {
         sEventHandler* pHandler = *it;
-        EventHandler_Delete(&pHandler);
+        sEventHandler::Delete(&pHandler);
     }
     m_setHandler.clear();
 }
@@ -231,7 +227,7 @@ CEventHandlerList* CGObjEventHandler::GetList(DWORD dwEvent)
     if (it != m_mapList.end())
         return it->second;
 
-    CEventHandlerList* pList = EventHandlerList_New();
+    CEventHandlerList* pList = CEventHandlerList::New();
     if (pList->m_listHandler.size() != 0)
         BSAssertFail();
     m_mapList.insert(ListMap::value_type(dwEvent, pList));
@@ -254,13 +250,13 @@ void* GObjEventHandlerList_Register(CGObjEventHandler* pList, DWORD dwType, DWOR
                                     DWORD dwEvent)
 {
     CEventHandlerList* pEventList = pList->GetList(dwEvent);
-    sEventHandler* pHandler = EventHandler_New();
+    sEventHandler* pHandler = sEventHandler::New();
     pHandler->m_dwEvent = dwEvent;
     pHandler->m_dwType = dwType;
     pHandler->m_dwID = dwID;
     if (!pEventList->Add(pHandler))
     {
-        EventHandler_Delete(&pHandler);
+        sEventHandler::Delete(&pHandler);
         return NULL;
     }
     pList->m_setHandler.insert(pHandler);
@@ -286,7 +282,7 @@ int GObjEventHandlerList_Unregister(CGObjEventHandler* pList, DWORD dwHandler)
     pEventList->Remove(pHandler);
     pList->m_setHandler.erase(it);
     int nEax = pHandler->m_bInUse ? 1 : (int)(INT_PTR)pHandler;
-    EventHandler_Delete(&pHandler);
+    sEventHandler::Delete(&pHandler);
     return nEax;
 }
 
@@ -299,7 +295,7 @@ int GObjEventHandlerList_RaiseEvent(CGObjEventHandler* pList, DWORD dwID, DWORD 
     if (!pList->GetList(dwEvent))
         return 0;
     CGObj* pObj = pList->m_pOwner;
-    int nResult = EventHandler_CanRaise((int)dwEvent, pObj, dwID, dwArg4);
+    int nResult = sEventHandler::CanRaise((int)dwEvent, pObj, dwID, dwArg4);
     if (nResult)
         return RaiseToQuestManager(dwID, dwArg4, dwArg3, pObj, (int)dwEvent);
     return nResult;
@@ -312,13 +308,13 @@ int GObjEventHandlerList_RaiseEvent2(CGObjEventHandler* pList, int nEvent, int n
     CEventHandlerList* pEventList = pList->GetList((DWORD)nEvent);
     if (!pEventList)
         return 0;
-    return EventHandlerList_RaiseAll(pEventList, pList->m_pOwner, nEvent, (DWORD)nArg2,
+    return pEventList->RaiseAll(pList->m_pOwner, nEvent, (DWORD)nArg2,
                                      (DWORD)pParam);
 }
 
 // sub_56B5A0 (list in edi; handler, argument 2, argument 3 pushed): the one registered handler.
 // eax: NULL for a NULL handler or list, the set's head node when it is not registered, else
-// the result of the walk (EventHandlerList_RaiseOne).
+// the result of the walk (CEventHandlerList::RaiseOne).
 void* GObjEventHandlerList_RaiseEventSingle(CGObjEventHandler* pList, DWORD dwHandler,
                                             DWORD dwArg2, DWORD dwArg3)
 {
@@ -331,6 +327,6 @@ void* GObjEventHandlerList_RaiseEventSingle(CGObjEventHandler* pList, DWORD dwHa
     CEventHandlerList* pEventList = pList->GetList((*it)->m_dwEvent);
     if (!pEventList)
         return NULL;
-    return (void*)(INT_PTR)EventHandlerList_RaiseOne(pEventList, pList->m_pOwner, pHandler,
+    return (void*)(INT_PTR)pEventList->RaiseOne(pList->m_pOwner, pHandler,
                                                      dwArg2, dwArg3);
 }

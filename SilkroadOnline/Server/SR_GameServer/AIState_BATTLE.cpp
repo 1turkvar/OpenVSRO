@@ -9,12 +9,13 @@
 #include "ServerCommon/ReferenceData.h"         // RefTacticsRow
 #include "SR_GameServer/AITactics.h"
 #include "SR_GameServer/GameAI.h"                  // AI_GetDistance
-#include "EngineCommon/EngineMath.h"                // Region_GetOffsetChecked, Vec3_Normalize
-#include "SR_GameServer/GameServerExtern.h"        // Game_FindObjectByID
+#include "EngineCommon/EngineMath.h"                // CRegion::GetOffsetChecked, Vec3_Normalize
+#include "SR_GameServer/GameServerExtern.h"        // CGame::FindObjectByID
 #include "SR_GameServer/GameWorldExtern.h"         // GObj_Place
 #include "SR_GameServer/GItem.h"
 #include "SR_GameServer/GObjChar.h"
 #include "SR_GameServer/GObjCOS.h"
+#include "SR_GameServer/Game.h"
 
 // The AI states (0x53DB90 .. 0x53E980 constructors, 0x559C00 .. 0x55B090 slots).
 
@@ -35,27 +36,27 @@ inline CGObjChar* AI_FindTarget(AI::CTactics* pTactics)
 {
     if (!pTactics->m_aTarget[0].dwID)
         return NULL;
-    return Game_FindObjectByID(pTactics->m_aTarget[0].dwID);
-}
-
-// sub_55A8B0: Update of IDLE and EMOTION (one function in the binary).
-int AIState_UpdateIdle(CAIState* pState)
-{
-    if (pState->CAIState::Update() < 0)
-    {
-        pState->OnAIEvent(37, 0, 0);
-        return 0;
-    }
-    if (AI_Act(pState->m_pTactics, 4, 0, 0) != 2 || pState->OnAIEvent(34, 0, 0) != 2)
-    {
-        BYTE byValue = 0xFF;
-        if (AI_Act(pState->m_pTactics, 8, 0, (DWORD)(DWORD_PTR)&byValue) == 2)
-            pState->OnAIEvent(43, byValue, 0);
-    }
-    return 0;
+    return CGame::FindObjectByID(pTactics->m_aTarget[0].dwID);
 }
 
 }  // namespace
+
+// sub_55A8B0: Update of IDLE and EMOTION (one function in the binary).
+int CAIState::UpdateIdle()
+{
+    if (this->CAIState::Update() < 0)
+    {
+        OnAIEvent(37, 0, 0);
+        return 0;
+    }
+    if (AI_Act(m_pTactics, 4, 0, 0) != 2 || OnAIEvent(34, 0, 0) != 2)
+    {
+        BYTE byValue = 0xFF;
+        if (AI_Act(m_pTactics, 8, 0, (DWORD)(DWORD_PTR)&byValue) == 2)
+            OnAIEvent(43, byValue, 0);
+    }
+    return 0;
+}
 
 // ---------------------------------------------------------------------------------------------
 // IDLE / EMOTION
@@ -73,7 +74,7 @@ int CAIState_IDLE::Enter(DWORD dwParam1, DWORD dwParam2)
 
 int CAIState_IDLE::Update()
 {
-    return AIState_UpdateIdle(this);
+    return this->UpdateIdle();
 }
 
 int CAIState_IDLE::OnAIEvent37(DWORD dwParam1, DWORD dwParam2)
@@ -108,7 +109,7 @@ int CAIState_IDLE::OnAIEvent37(DWORD dwParam1, DWORD dwParam2)
 
 int CAIState_EMOTION::Update()
 {
-    return AIState_UpdateIdle(this);
+    return this->UpdateIdle();
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -276,7 +277,7 @@ int CAIState_BATTLE::OnCSNM20(DWORD dwParam1, DWORD dwParam2)
     m_pTactics->Slot21(16, dwParam2);
     if (m_pTactics->m_aTarget[0].dwID)
     {
-        CGObjChar* pTarget = Game_FindObjectByID(m_pTactics->m_aTarget[0].dwID);
+        CGObjChar* pTarget = CGame::FindObjectByID(m_pTactics->m_aTarget[0].dwID);
         if (pTarget && pTarget->IsPC() != 1 && pTarget->IsCOS() != 1)
             return 0;
     }
@@ -289,7 +290,7 @@ int CAIState_BATTLE::OnAIEvent40(DWORD dwParam1, DWORD dwParam2)
     AI::CTactics* pTactics = m_pTactics;
     if (pTactics->m_pRef->b79 == 2)
     {
-        CGObjChar* pTarget = Game_FindObjectByID(pTactics->m_aTarget[0].dwID);
+        CGObjChar* pTarget = CGame::FindObjectByID(pTactics->m_aTarget[0].dwID);
         if (pTarget)
             m_pTactics->SendWarpCmd(GObj_Place(pTarget));
     }

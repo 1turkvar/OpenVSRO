@@ -8,6 +8,7 @@
 #include "SR_GameServer/GObj.h"
 #include "SR_GameServer/GameExtern.h"
 #include "SR_GameServer/GObjExtern.h"
+#include "SR_GameServer/GObjChar.h"
 
 // The parameter definitions (0xC64110): ID, minimum, maximum, base value, neutral value.
 const PARAM_DEF g_aParamDef[] =
@@ -307,10 +308,10 @@ void ParamBlock_Remove(void* pBlock, WORD wParam, int nKind)
     ((CParamKeeper*)pBlock)->Remove(wParam, (DWORD)nKind);
 }
 
-float GObjChar_GetRefParam(CGObjChar* pChar, DWORD dwID)
+float CGObjChar::GetRefParam(DWORD dwID)
 {
     // CGObjChar +0x1EC
-    return ((CParamKeeper*)((BYTE*)pChar + 0x1EC))->GetValue((WORD)dwID);
+    return (&m_Param)->GetValue((WORD)dwID);
 }
 
 void ParamKeeper_SetEntry(int nID, void* pKeeper, int nMode, void* pSource, float fValue)

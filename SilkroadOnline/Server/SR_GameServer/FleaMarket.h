@@ -249,9 +249,6 @@ inline void GObjChar_RaiseEvent2(CGObjChar* pChar, int nKind, int nZero, CGItem*
     GObj_Cast(pChar)->RaiseEvent2(nKind, nZero, pItem);
 }
 
-// slot 303 (+0x4BC): an object whose +4 points to a block with the flags BYTE +0x38.
-void* GItem_GetCharData(CGItem* pItem);
-
 // slot 284 (+0x470)
 inline int GItem_IsDevilSpirit(CGItem* pItem)
 {
@@ -287,10 +284,3 @@ inline void GObjPC_CreateItemByCodeName(CGObjPC* pPC, int nArg1, const char* psz
 // ---------------------------------------------------------------------------------------------
 // Provided by GS19 / GS22 / GS28 / GS194
 
-// sub_484D90 (object in esi, packet in edi; GObj.cpp): the packet to the region of the object
-// (slot 6 of the object at +0x12C, when there is one), then the packet is marked read and
-// released.
-void GObj_SendToRegion(CGObjChar* pObj, CMsg* pMsg);
-
-// sub_498610 (item in eax)
-BOOL GItem_IsAvatarPeriodValid(CGItem* pItem);

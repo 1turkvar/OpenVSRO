@@ -16,6 +16,16 @@ struct CBuyBackItem : public CInstanceItem
 
     __int64     m_nPrice;       // +D8
     __int64     m_nValue;       // +E0
+
+    // Former free functions (R4b, CBuyBackItem placeholders): the address of each body,
+    // "rewrite helper" where the original has no function of its own.
+    // sub_42A5C0 (count in bx, buy back item in edi, sold item in esi): FALSE (after an assert) for
+    // a missing item, a stackable item without a count, no reference ID or a negative price.
+    BOOL Init(CInstanceItem* pItem, short nCount, __int64 nPrice, __int64 nValue); // 0x42A5C0
+    // sub_42A680 (packet in ecx, item in ebx): price, value, then the item in mode 3.
+    void WriteToMsg(CMsg* pMsg);                            // 0x42A680
+    // sub_42A730: the counterpart, with the binding options of the item (types 1 and 2).
+    void ReadFromMsg(CMsg* pMsg);                           // 0x42A730
 };
 
 C_ASSERT(FIELD_OFFSET(CBuyBackItem, m_nPrice) == 0xD8);

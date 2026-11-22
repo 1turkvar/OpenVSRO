@@ -90,12 +90,12 @@ struct GoodsHasPersnalID
 
 }  // namespace
 
-int GItem_GetDegree(CGItem* pItem)
+int CGItem::GetDegree()
 {
-    BYTE byClass = static_cast<RefObjItem*>(GItem_GetRecord(pItem)->m_pRefObj)->ItemClass;
+    BYTE byClass = static_cast<RefObjItem*>(GItem_GetRecord(this)->m_pRefObj)->ItemClass;
     if (!byClass)
         return 0;
-    if (GItem_IsEquip(pItem))
+    if (GItem_IsEquip(this))
         return (byClass - 1) / 3 + 1;
     return byClass;
 }
@@ -326,14 +326,14 @@ BOOL OpenMarketContext::EraseItem(int nPersnalID, const std::string& strCharName
     return TRUE;
 }
 
-OpenMarketContext* OpenMarketContext_Alloc()
+OpenMarketContext* OpenMarketContext::Alloc()
 {
     OpenMarketContext* pContext = g_OpenMarketContextPool.Alloc();
     pContext->m_byInUse = 1;
     return pContext;
 }
 
-void OpenMarketContext_Release(OpenMarketContext** ppContext)
+void OpenMarketContext::ReleaseContext(OpenMarketContext** ppContext)
 {
     if (!*ppContext)
         return;
@@ -448,7 +448,7 @@ BOOL COpenMarketAgent::PutonGoods(GoodsList* pGoods, CGObjPC* pPC)
     CGStorage* pInventory = (CGStorage*)GObjPC_GetInventory(pPC);
     for (GoodsList::iterator it = pGoods->begin(); it != pGoods->end(); ++it)
     {
-        CGItem* pItem = GStorage_GetItem(pInventory, (*it)->m_bySlot);
+        CGItem* pItem = pInventory->GetItem((*it)->m_bySlot);
         if (!pItem)
             return FALSE;
         (*it)->JID = GObjPC_GetJID(pPC);
@@ -457,19 +457,19 @@ BOOL COpenMarketAgent::PutonGoods(GoodsList* pGoods, CGObjPC* pPC)
             return FALSE;
         BOOL bEquipment = GItem_IsEquip(pItem) == 1;
         (*it)->ItemID = GItem_GetID64(pItem);
-        (*it)->Serial64 = GItem_GetSerial(pItem);
-        (*it)->ItemClass = (BYTE)GItem_GetDegree(pItem);
+        (*it)->Serial64 = pItem->GetSerial();
+        (*it)->ItemClass = (BYTE)pItem->GetDegree();
         if (bEquipment)
-            GItem_GetText(pItem, 8, &(*it)->m_strItemText);
-        GStorage_PopItem(pInventory, (*it)->m_bySlot);
-        Game_RemoveObject((CGObj*)pItem);
+            pItem->GetText(8, &(*it)->m_strItemText);
+        pInventory->PopItem((*it)->m_bySlot);
+        GetSingleton_CGame()->RemoveObject((CGObj*)pItem);
     }
     return TRUE;
 }
 
 WORD COpenMarketAgent::PutoutItemWithDBIDX(CGObjPC* pPC, DWORD dwPersnalID, GoodsList* pOut)
 {
-    BYTE bySlot = GStorage_FindFirstEmptySlot((CGStorage*)GObjPC_GetInventory(pPC), 13);
+    BYTE bySlot = ((CGStorage*)GObjPC_GetInventory(pPC))->FindFirstEmptySlot(13);
     if (bySlot == 0xFF)
         return 0x700E;
     GoodsList::iterator it = std::find_if(m_listGoods.begin(), m_listGoods.end(),
@@ -547,7 +547,7 @@ WORD COpenMarketAgent::PutoutItemOverTime(CGObjPC* pPC, GoodsList* pOut)
                       pGoods->PersnalID, pGoods->Status, dwJID);
             return 2;
         }
-        BYTE bySlot = GStorage_FindFirstEmptySlot((CGStorage*)GObjPC_GetInventory(pPC), byFrom);
+        BYTE bySlot = ((CGStorage*)GObjPC_GetInventory(pPC))->FindFirstEmptySlot(byFrom);
         if (bySlot == 0xFF)
             return 1;
         pGoods->m_bySlot = bySlot;

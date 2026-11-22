@@ -68,7 +68,7 @@ struct sPartyMemberInfo
     std::string m_strGuildName;     // +20  mask 0x40
     DWORD       m_dwRefObjID;       // +3C  mask 0x01
     BYTE        m_bLevel;           // +40  mask 0x02
-    BYTE        m_bPartyType;       // +41  mask 0x80 (Party_IsCompatibleType)
+    BYTE        m_bPartyType;       // +41  mask 0x80 (CParty::IsCompatibleType)
     BYTE        m_bHPMP;            // +42  mask 0x04
     short       m_wRegion;          // +44  mask 0x20
     DWORD       m_dwX;              // +48  mask 0x20

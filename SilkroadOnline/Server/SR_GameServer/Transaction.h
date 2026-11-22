@@ -28,6 +28,10 @@ struct sPartyMember;
 // The classes differ from SR_ShardManager's transaction / trs_*_job (SR_ShardManager\Transaction.h:
 // pooled jobs with a participant list); only the request data blocks are shared (ServerCommon).
 
+// CGame::FindPCByJID in the templates WaitResponse_SendError* (Game.h; VC2005 binds the name
+// at the instantiation: Guild.cpp and TrainingCamp.cpp include Game.h).
+class CGame;
+
 class CGObjChar;
 
 class CGObjPC;
@@ -157,9 +161,6 @@ C_ASSERT(FIELD_OFFSET(trs_wait_response, m_GuildJob) == 0x48);
 
 C_ASSERT(sizeof(trs_wait_response) == 0x54);
 
-// GameServerExtern.h / GameWorldExtern.h
-CGObjPC* Game_FindPCByJID(DWORD dwJID);
-
 // The failure answers of the guild and training camp jobs (the helpers of their managers'
 // failure handlers sub_5CC8D0 / sub_5E0FA0, job in a register): the requester (+2C, a JID) gets
 // the error under the answer opcode when he is still online. One function per opcode in the
@@ -167,7 +168,7 @@ CGObjPC* Game_FindPCByJID(DWORD dwJID);
 template <WORD wOpcode>
 void WaitResponse_SendError(trs_wait_response* pJob, WORD wError)
 {
-    CGObjPC* pPC = Game_FindPCByJID(pJob->m_dwRequester);
+    CGObjPC* pPC = CGame::FindPCByJID(pJob->m_dwRequester);
     if (pPC)
         pPC->SendError(wOpcode, wError);
 }
@@ -176,7 +177,7 @@ void WaitResponse_SendError(trs_wait_response* pJob, WORD wError)
 template <WORD wOpcode1, WORD wOpcodeOther>
 void WaitResponse_SendErrorByParam2(trs_wait_response* pJob, WORD wError)
 {
-    CGObjPC* pPC = Game_FindPCByJID(pJob->m_dwRequester);
+    CGObjPC* pPC = CGame::FindPCByJID(pJob->m_dwRequester);
     if (pPC)
     {
         WORD wOpcode = wOpcode1;
@@ -188,7 +189,7 @@ void WaitResponse_SendErrorByParam2(trs_wait_response* pJob, WORD wError)
 
 // ---------------------------------------------------------------------------------------------
 // The jobs to the shard manager. Each packet: opcode, BYTE query type, DWORD owner ID, the data
-// of the query type; it goes to the shard manager (MainProcess_SendToShardManager) and the job
+// of the query type; it goes to the shard manager (CMainProcess::SendToShardManager) and the job
 // answers 1, also for an unknown query type (asserted).
 
 // trs_sm_partyjob (vftable 0xAE6534, 0x1114 bytes): 0x7866 / answer 0xB866. Query types 0, 2,
@@ -356,7 +357,7 @@ CMsg* Transaction_NewMsg7C00(DWORD dwID, WORD wValue);
 // The object ID of a character (+0x08).
 inline DWORD GObjChar_GetObjectID(CGObjChar* pChar)
 {
-    return *(DWORD*)((BYTE*)pChar + 8);
+    return pChar->m_dwGameID;
 }
 
 // The lock count of a player (+0x1CE4; the counted Unlock of the guild / training camp jobs)
@@ -575,7 +576,7 @@ inline CLogBuilder* GetSingleton_CLogBuilder()
 // +0x128: the region of the object; its +0x10 holds the region data with the name at +0x30.
 inline void* GObj_GetRegion(CGObj* pObj)
 {
-    return *(void**)((BYTE*)pObj + 0x128);
+    return pObj->m_pRegion;
 }
 
 inline const std::string& GObjRegion_GetName(void* pRegion)
@@ -636,11 +637,8 @@ inline CGObjChar* GObjCOS_GetOwner(CGObj* pObj)
 // The murder state of a character: the state block (+0x30), BYTE +0x0C.
 inline BYTE GObjChar_GetMurderState(CGObjChar* pChar)
 {
-    return *(*(BYTE**)((BYTE*)pChar + 0x30) + 0x0C);
+    return *(pChar->m_pLifeState + 0x0C);
 }
-
-// sub_4D4B80 (pet in eax; GObjCOS_Pet.cpp): the HGP of the pet record (+0x34, WORD +0x68).
-WORD GObjCOS_GetHGP(CGObj* pObj);
 
 // sub_46C3E0 (reference data in ecx, fortress ID in edi; FillCharLog, sub_62A520): the
 // fortress of the ID in the fortress vector (+0x9FC), NULL when there is none.
@@ -649,8 +647,6 @@ RefSiegeFortress* GameReferenceData_FindSiegeFortress(CGameReferenceData* pRef,
 
 // sub_466D70 (storage in eax; FillItemLog, sub_4E73D0): +0x14 is set and +0x18 is not -1.
 class CGStorage;
-
-BOOL GStorage_IsValid(CGStorage* pStorage);
 
 // ---------------------------------------------------------------------------------------------
 // Provided by GS21 / GS34 / GS36 / GS80 (CGItem, CGObjPC): the calls of FillItemLog. The
@@ -684,30 +680,20 @@ inline BOOL GItem_IsTeleportGate(CGItem* pItem)
     return GObj_Cast(pItem)->IsTeleportGate();
 }
 
-// sub_4909F0 (item in ecx; kind, string pushed): the text of the item into the string (cleared
-// first; kinds 8 and 12 here).
-void GItem_GetText(CGItem* pItem, BYTE byKind, std::string* pstrText);
-
-// sub_491BD0 (string in ecx, item pushed): appends the text of the item to the string.
-void GItem_AppendText(std::string* pstrText, CGItem* pItem);
-
-// sub_4925D0 (item in eax): +8 of the binding option 1 of the record, 0 without one.
-DWORD GItem_GetBindingOption1(CGItem* pItem);
-
 // Item fields: two 64-bit values (+0x160 / +0x168), a string (+0x170) and a WORD (+0x194).
 inline __int64 GItem_ReadID64(CGItem* pItem)
 {
-    return *(const __int64*)((BYTE*)pItem + 0x160);
+    return pItem->m_nID64;
 }
 
 inline __int64 GItem_GetSerial64(CGItem* pItem)
 {
-    return *(const __int64*)((BYTE*)pItem + 0x168);
+    return pItem->m_nSerial;
 }
 
 inline const std::string& GItem_GetDropper(CGItem* pItem)
 {
-    return *(const std::string*)((BYTE*)pItem + 0x170);
+    return pItem->m_strDropper;
 }
 
 inline WORD GItem_GetMaxDurability(CGItem* pItem)

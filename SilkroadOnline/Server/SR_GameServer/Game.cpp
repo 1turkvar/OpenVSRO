@@ -53,6 +53,10 @@
 #include "ServerCommon/ByteStream.h"
 #include "ServerCommon/RefDataObj.h"
 #include "ServerCommon/ReferenceData.h"
+#include "SR_GameServer/QuestManager.h"
+#include "SR_GameServer/Region.h"
+#include "SR_GameServer/GameAI.h"
+#include "SR_GameServer/Silkmall.h"
 #include <strsafe.h>
 
 // The packets of the shard manager CGame::OnUnhandledMsg passes to free handlers: the relay to
@@ -188,40 +192,6 @@ void SilkmallItem_OnBuilt(CSilkmallItem* pItem)
         SilkmallChild_OnBuilt(*it);
 }
 
-// sub_411BC0 (silkmall in eax): the entry of the reference entry; NULL when it cannot be made.
-CSilkmallItem* Silkmall_AddItem(CSilkmall* pMall, const BYTE* pRef)
-{
-    SILKMALL_VIEW* pView = (SILKMALL_VIEW*)pMall;
-    DWORD dwKey = *(const WORD*)(pRef + 8);
-    if (pView->mapItem.find(dwKey) != pView->mapItem.end())
-        BSAssertFail();
-    CSilkmallItem* pItem = Silkmall_CreateItem(pMall);
-    if (!pItem)
-        return NULL;
-    SilkmallItem_Build(pRef, pItem);
-    SilkmallItem_OnBuilt(pItem);
-    pView->mapItem.insert(std::make_pair((DWORD)*(const WORD*)(pRef + 8), pItem));
-    return pItem;
-}
-
-// sub_411B30 (silkmall in ebx): every reference entry without the DWORD +0x28; the build stops
-// (after an assert) at the first entry that cannot be made.
-void Silkmall_Build(CSilkmall* pMall)
-{
-    const std::map<DWORD, const BYTE*>& mapEntry =
-        GameReferenceData_GetSilkmallEntries(GetSingleton_CGameReferenceData());
-    for (std::map<DWORD, const BYTE*>::const_iterator it = mapEntry.begin();
-         it != mapEntry.end(); ++it)
-    {
-        const BYTE* pRef = it->second;
-        if (!*(const DWORD*)(pRef + 0x28) && !Silkmall_AddItem(pMall, pRef))
-        {
-            BSAssertFail();
-            return;
-        }
-    }
-}
-
 // The unread part of the packet (no room check).
 inline void WriteUnread(CMsg* pOut, CMsg* pMsg)
 {
@@ -240,10 +210,44 @@ void SendInstanceEnterError(DWORD dwJID, WORD wError)
     pOut->WriteBytes(&wOpcode, 2);
     pOut->WriteBytes(&byResult, 1);
     pOut->WriteBytes(&wError, 2);
-    MainProcess_SendToShardManager(pOut);
+    CMainProcess::SendToShardManager(pOut);
 }
 
 }  // namespace
+
+// sub_411B30 (silkmall in ebx): every reference entry without the DWORD +0x28; the build stops
+// (after an assert) at the first entry that cannot be made.
+void CSilkmall::Build()
+{
+    const std::map<DWORD, const BYTE*>& mapEntry =
+        GameReferenceData_GetSilkmallEntries(GetSingleton_CGameReferenceData());
+    for (std::map<DWORD, const BYTE*>::const_iterator it = mapEntry.begin();
+         it != mapEntry.end(); ++it)
+    {
+        const BYTE* pRef = it->second;
+        if (!*(const DWORD*)(pRef + 0x28) && !AddItem(pRef))
+        {
+            BSAssertFail();
+            return;
+        }
+    }
+}
+
+// sub_411BC0 (silkmall in eax): the entry of the reference entry; NULL when it cannot be made.
+CSilkmallItem* CSilkmall::AddItem(const BYTE* pRef)
+{
+    SILKMALL_VIEW* pView = (SILKMALL_VIEW*)this;
+    DWORD dwKey = *(const WORD*)(pRef + 8);
+    if (pView->mapItem.find(dwKey) != pView->mapItem.end())
+        BSAssertFail();
+    CSilkmallItem* pItem = Silkmall_CreateItem(this);
+    if (!pItem)
+        return NULL;
+    SilkmallItem_Build(pRef, pItem);
+    SilkmallItem_OnBuilt(pItem);
+    pView->mapItem.insert(std::make_pair((DWORD)*(const WORD*)(pRef + 8), pItem));
+    return pItem;
+}
 
 // sub_4193D0 (packet in edi): {DWORD 0 register / 1 unregister, DWORD count, count JIDs} of
 // the suspected users.
@@ -398,7 +402,7 @@ DWORD g_dwQueryCountSum = 0;                    // 0xCC3F90
 
 DWORD g_dwQueryCountSeconds = 0;                // 0xCC3F94
 
-// The query counts of the last ten 10 s periods (Game_StoreQueryCounts).
+// The query counts of the last ten 10 s periods (CGame::StoreQueryCounts).
 DWORD g_dwQueryCountShown = 0;                  // 0xCC3F98
 
 int   g_nQueryCountSlot = 0;                    // 0xCC3F9C
@@ -440,7 +444,7 @@ DWORD g_dwMsgAverageCopy = 0;                   // 0xC669FC
 // The game server index table
 
 // sub_412360
-void Game_CollectGameServerIDs()
+void CGame::CollectGameServerIDs()
 {
     g_mapShardGameServerIndex.clear();
     std::map<WORD, int> mapID;
@@ -457,7 +461,7 @@ void Game_CollectGameServerIDs()
 }
 
 // sub_412530
-BYTE Game_GetGameServerIndex(WORD wBodyID)
+BYTE CGame::GetGameServerIndex(WORD wBodyID)
 {
     std::map<WORD, int>::iterator it = g_mapShardGameServerIndex.find(wBodyID);
     if (it == g_mapShardGameServerIndex.end())
@@ -469,7 +473,7 @@ BYTE Game_GetGameServerIndex(WORD wBodyID)
 }
 
 // sub_412590
-WORD Game_GetGameServerIDByIndex(BYTE byIndex)
+WORD CGame::GetGameServerIDByIndex(BYTE byIndex)
 {
     BYTE n = 1;
     for (std::map<WORD, int>::iterator it = g_mapShardGameServerIndex.begin();
@@ -595,7 +599,7 @@ int CGame::CountActiveRegions()
         for (std::map<DWORD, CRegion*>::const_iterator it = pRegions->begin();
              it != pRegions->end(); ++it)
         {
-            if (Region_IsActive(it->second) == 1)
+            if (it->second->IsActive() == 1)
                 ++nCount;
         }
     }
@@ -1040,7 +1044,7 @@ void CGame::OnGMCommand(CMsg* pMsg)
         // FindPlayer: the name, the text of the player's +0x128 block and the position.
         std::string strName;
         *pMsg >> strName;
-        CGObjPC* pPC = Game_FindPCByName(strName.c_str());
+        CGObjPC* pPC = GetSingleton_CGame()->FindPCByName(strName.c_str());
         BOOL bFound = FALSE;
         const std::string* pText = pPC ? GObjChar_GetBlock128Name(pPC, &bFound) : NULL;
         if (pPC && bFound)
@@ -1063,10 +1067,10 @@ void CGame::OnGMCommand(CMsg* pMsg)
     {
         std::string strName;
         *pMsg >> strName;
-        CGObjPC* pPC = Game_FindPCByName(strName.c_str());
+        CGObjPC* pPC = GetSingleton_CGame()->FindPCByName(strName.c_str());
         if (pPC)
         {
-            GObjChar_ReturnToTown((CGObjChar*)pPC, 0);
+            ((CGObjChar*)pPC)->ReturnToTown(0);
             FormatChecked(szLog, 0x400, "MoveTargetToTown: %s", GObjPC_GetName(pPC));
         }
         break;
@@ -1075,7 +1079,7 @@ void CGame::OnGMCommand(CMsg* pMsg)
     {
         std::string strName;
         *pMsg >> strName;
-        CGObjPC* pPC = Game_FindPCByName(strName.c_str());
+        CGObjPC* pPC = GetSingleton_CGame()->FindPCByName(strName.c_str());
         if (pPC)
         {
             GOBJ_PLACE place = CopyPlace((CGObj*)pPC);
@@ -1185,7 +1189,7 @@ void CGame::OnGMCommand(CMsg* pMsg)
     }
 
     if (bSend && !bNoAnswer)
-        MainProcess_SendToShardManager(pOut);
+        CMainProcess::SendToShardManager(pOut);
     else
         g_pBSNet->ReleaseMsg(pOut);
 
@@ -1210,7 +1214,7 @@ void GameMsg_SendBC00(CMsg* pMsg, WORD wOpcode)
     pOut->WriteBytes(&dw2, 4);
     pOut->WriteBytes(&wOpcode, 2);
     WriteUnread(pOut, pMsg);
-    MainProcess_SendToShardManager(pOut);
+    CMainProcess::SendToShardManager(pOut);
     pMsg->m_wReadPos = pMsg->m_wWritePos;
 }
 
@@ -1222,7 +1226,7 @@ void GameMsg_7C00_AuthorizeReq(CMsg* pMsg)
     DWORD dwJID;
     pMsg->Read(wOpcode);
     pMsg->Read(dwJID);
-    CGObjPC* pPC = Game_FindPCByJID(dwJID);
+    CGObjPC* pPC = CGame::FindPCByJID(dwJID);
     if (!pPC)
     {
         pMsg->m_wReadPos = pMsg->m_wWritePos;
@@ -1429,7 +1433,7 @@ void GameMsg_3C01_AuthorizeFailed(CMsg* pMsg)
     pMsg->Read(dwJID);
     pMsg->Read(wRequest);
     pMsg->Read(wError);
-    CGObjPC* pPC = Game_FindPCByJID(dwJID);
+    CGObjPC* pPC = CGame::FindPCByJID(dwJID);
     if (!pPC)
         return;
     if (wRequest == 0x706D)
@@ -1464,7 +1468,7 @@ void GameMsg_3C04_Punishment(CMsg* pMsg)
 {
     DWORD dwJID;
     pMsg->Read(dwJID);
-    CGObjPC* pPC = Game_FindPCByJID(dwJID);
+    CGObjPC* pPC = CGame::FindPCByJID(dwJID);
     if (!pPC)
         return;
     CCmdSrcNet* pSource = GObjPC_GetCmdSource(pPC);
@@ -1492,7 +1496,7 @@ void GameMsg_3122_PlayTime(CMsg* pMsg)
 {
     DWORD dwJID = pMsg->ReadForwardOnly<DWORD>();
     WORD wValue = pMsg->ReadForwardOnly<WORD>();
-    CGObjPC* pPC = Game_FindPCByJID(dwJID);
+    CGObjPC* pPC = CGame::FindPCByJID(dwJID);
     if (!pPC)
         return;
     pPC->SetEnterGameValue(wValue);
@@ -1534,12 +1538,13 @@ void GameMsg_38E9_SpecialGoodsSale(CMsg* pMsg)
     g_pBSNet->ReleaseMsg(pOut);
 }
 
-// sub_416E90 (peer in esi): a cord to a peer was established.
-void MainProcess_OnCordEstablished(SERVER_CORD* pCord, SERVER_BODY* pPeer)
+// sub_416E90 (peer in esi; CMainProcess slot 41): a cord to a peer was established ("Connected
+// to ShardManager" sets g_dwShardManagerSession).
+void CMainProcess::OnCordEstablished(SERVER_CORD* pCord, SERVER_BODY* pPeer)
 {
     if (pPeer->pModule == CertModule_FindByName("SR_GameServer"))
     {
-        Map_SetGameServerOnline(pPeer->wID, TRUE);
+        CMap::SetGameServerOnline(pPeer->wID, TRUE);
         LogPrintf(0, "Connected to GameServer [#%d]", pPeer->wID);
     }
     else if (pPeer->pModule == CertModule_FindByName("AgentServer"))
@@ -1567,17 +1572,17 @@ void MainProcess_OnCordEstablished(SERVER_CORD* pCord, SERVER_BODY* pPeer)
 }
 
 // sub_416F80 (game in ebx, peer in esi): a cord to a peer closed.
-void Game_OnCordClosed(CGame* pGame, SERVER_BODY* pPeer)
+void CGame::OnCordClosed(SERVER_BODY* pPeer)
 {
     if (pPeer->pModule == CertModule_FindByName("SR_GameServer"))
     {
-        Map_SetGameServerOnline(pPeer->wID, FALSE);
+        CMap::SetGameServerOnline(pPeer->wID, FALSE);
         LogPrintf(0x2000000, "Disconnected from GameServer! [#%d]", pPeer->wID);
     }
     else if (pPeer->pModule == CertModule_FindByName("AgentServer"))
     {
         LogPrintf(0x2000000, "Disconnected from AgentServer! [#%d]", pPeer->wID);
-        pGame->OnAgentServerClosed(pPeer->wID);
+        OnAgentServerClosed(pPeer->wID);
     }
     else if (pPeer->pModule == CertModule_FindByName("FarmManager"))
     {
@@ -1592,7 +1597,7 @@ void Game_OnCordClosed(CGame* pGame, SERVER_BODY* pPeer)
                       "Disconnected from ShardManager, all user connections will be lost (but, "
                       "data saved)!!! [#%d]",
                       pPeer->wID);
-            pGame->OnShardManagerClosed();
+            OnShardManagerClosed();
             g_dwShardManagerSession = 0;
         }
         else
@@ -1687,11 +1692,6 @@ BOOL CGame::EnterWorld(LobbyEntry* pEntry)
     return TRUE;
 }
 
-BOOL Game_EnterWorld(CGame* pGame, LobbyEntry* pEntry)
-{
-    return pGame->EnterWorld(pEntry);
-}
-
 // sub_417090 (object in esi): the removal event (object, 0), then the object goes back to the
 // factory and leaves the object map.
 void CGame::RemoveObject(CGObj* pObj)
@@ -1700,7 +1700,7 @@ void CGame::RemoveObject(CGObj* pObj)
     arg.WriteDWORD((DWORD)pObj);
     arg.WriteDWORD(0);
     GObjEventHandler_Fire(GObj_GetEventHandler(pObj), 0, 1, &arg);
-    DWORD dwID = GObjFactory_Release(GetSingleton_CGObjFactory(), pObj);
+    DWORD dwID = GetSingleton_CGObjFactory()->Release(pObj);
     if (dwID > 0)
         MapDetachValue(m_mapObject, dwID);
 }
@@ -1780,12 +1780,12 @@ void CGame::AddItem(CGItem* pItem)
 {
     if (!pItem)
         BSAssertFail();
-    DWORD dwID = *(DWORD*)((BYTE*)pItem + 8);
+    DWORD dwID = pItem->m_dwGameID;
     if (m_mapItem.find(dwID) != m_mapItem.end())
         BSAssertFail();
     if (!*(DWORD*)((BYTE*)pItem + 0x7C))
         BSAssertFail();
-    m_mapItem.insert(GameItemMap::value_type(*(DWORD*)((BYTE*)pItem + 8), pItem));
+    m_mapItem.insert(GameItemMap::value_type(pItem->m_dwGameID, pItem));
 }
 
 // sub_417DB0 (item in eax, game in ecx)
@@ -1793,7 +1793,7 @@ void CGame::RemoveItem(CGItem* pItem)
 {
     if (!pItem)
         return;
-    GameItemMap::iterator it = m_mapItem.find(*(DWORD*)((BYTE*)pItem + 8));
+    GameItemMap::iterator it = m_mapItem.find(pItem->m_dwGameID);
     if (it != m_mapItem.end())
         m_mapItem.erase(it);
 }
@@ -1905,7 +1905,7 @@ void CGame::ExpelObjectsOfWorld(const DWORD* pdwWorldRegion)
 
 // sub_418380 (world / region in ebx, value in edi): the first object of list B in the world
 // whose slot 256 is 1 and slot 233 the value; NULL for a zero value or none.
-CGObj* Game_FindListBObject(const DWORD* pdwWorldRegion, int nValue)
+CGObj* CGame::FindListBObject(const DWORD* pdwWorldRegion, int nValue)
 {
     if (!nValue)
         return NULL;
@@ -1926,7 +1926,7 @@ CGObj* Game_FindListBObject(const DWORD* pdwWorldRegion, int nValue)
 // sub_418110 (character in esi): slot 6 of the character (no argument; ecx is the object),
 // then slot 309 with the reference entry (+0xD0 map of the reference data); 0 when one of them
 // is missing.
-int Game_ApplyRef0D0(CGObjChar* pChar, DWORD dwRefID, DWORD dwArg)
+int CGame::ApplyRef0D0(CGObjChar* pChar, DWORD dwRefID, DWORD dwArg)
 {
     if (!pChar || !GObj_IsChar((CGObj*)pChar))
         return 0;
@@ -1938,7 +1938,7 @@ int Game_ApplyRef0D0(CGObjChar* pChar, DWORD dwRefID, DWORD dwArg)
 
 // sub_418170 (__stdcall): TRUE for a reference entry of kind 3 (+0x3C) whose fortress (+0) the
 // siege manager reports 0 for.
-BOOL Game_IsRef0D0FortressFree(DWORD dwRefID)
+BOOL CGame::IsRef0D0FortressFree(DWORD dwRefID)
 {
     const BYTE* pRef = GameReferenceData_Find0D0(GetSingleton_CGameReferenceData(), dwRefID);
     if (!pRef || *(const DWORD*)(pRef + 0x3C) != 3)
@@ -1950,7 +1950,7 @@ BOOL Game_IsRef0D0FortressFree(DWORD dwRefID)
 
 // sub_418410 (text in eax): the notice 0xC07 (0x300C) through the shard manager (0x7808); eax
 // is the result of the send.
-int Game_SendNoticeToShard(const std::string& strText, BYTE byValue)
+int CGame::SendNoticeToShard(const std::string& strText, BYTE byValue)
 {
     CMsg* pOut = g_pBSNet->AllocMsg(FALSE);
     pOut->SetOpcode(0x7808);
@@ -1960,7 +1960,7 @@ int Game_SendNoticeToShard(const std::string& strText, BYTE byValue)
     pOut->WriteBytes(&wType, 2);
     pOut->WriteBytes(&byValue, 1);
     *pOut << strText.c_str();
-    return MainProcess_SendToShardManager(pOut);
+    return CMainProcess::SendToShardManager(pOut);
 }
 
 // sub_4184A0
@@ -1985,7 +1985,7 @@ void GameMsg_7C85_MentorExpBuff(CMsg* pMsg)
     *pMsg >> strName;
     pMsg->Read(dwFirst);
     pMsg->Read(dwSecond);
-    CGObjPC* pPC = Game_FindPCByName(strName.c_str());
+    CGObjPC* pPC = GetSingleton_CGame()->FindPCByName(strName.c_str());
     if (pPC)
         GObjPC_4E4580(pPC, 0, dwSecond, dwFirst);
 }
@@ -1998,7 +1998,7 @@ void GameMsg_B11B_RelayToClient(CMsg* pMsg)
     DWORD dwID = 0;
     pMsg->Read(dwJID);
     pMsg->Read(dwID);
-    CGObjPC* pPC = Game_FindPCByJID(dwJID);
+    CGObjPC* pPC = CGame::FindPCByJID(dwJID);
     if (!pPC)
     {
         LogPrintf(0x2000001, "pPC is NULL");
@@ -2235,7 +2235,7 @@ void GameMsg_34BB_SpawnMonster(CMsg* pMsg)
     place.dw04 = 0;
     place.wRegionID = wRegionID;
     place.z = z;
-    void* pRegions = *(void**)((BYTE*)pTemplate + 8);
+    void* pRegions = (void*)pTemplate->m_pWorldMap;
     if (!pRegions)
         return;
     const BYTE* pRegion = GameWorld_FindRegion(pRegions, wRegionID);
@@ -2484,7 +2484,7 @@ void CScheduledCallbacker::AddJob(const GAME_TIMER_JOB& job)
 
 // sub_41D370: every 10 s of the 1 s job. The count of the period goes into the ring of ten;
 // the shown value is always slot 0 of the ring, not the slot just written.
-void Game_StoreQueryCounts()
+void CGame::StoreQueryCounts()
 {
     g_adwQueryCountHistory[g_nQueryCountSlot] = g_dwQueryCountSum;
     g_dwQueryCountSum = 0;
@@ -2520,13 +2520,13 @@ void CGame::OnTimer_1s()
     if (!g_pLobby)
         BSAssertFail();
     float fElapsed = (float)((double)dwElapsed / 1000.0);
-    Lobby_RemoveStalePlayers(g_pLobby, fElapsed);
+    g_pLobby->RemoveStalePlayers(fElapsed);
     g_dwGameSecondElapsed += dwElapsed;
     if (g_dwGameSecondElapsed >= 1000)
     {
         g_dwQueryCountSum += InterlockedExchange(&g_lQueryCount, 0);
         if (++g_dwQueryCountSeconds >= 10)
-            Game_StoreQueryCounts();
+            StoreQueryCounts();
         g_dwGameSecondElapsed -= 1000;
     }
     s_dwLastTick = dwNow;
@@ -2538,7 +2538,7 @@ void CGame::OnTimer_AI()
 {
     if (!g_pGameAI)
         BSAssertFail();
-    GameAI_Update(g_pGameAI);
+    g_pGameAI->Update();
 }
 
 // sub_413FB0
@@ -2763,7 +2763,7 @@ void CGame::UpdateSlow()
     m_Time.Advance();
     UpdateItems(fElapsed);
     GetSingleton_CQuestManager();
-    QuestManager_Update();
+    Quest::CQuestManager::Update();
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -2848,8 +2848,8 @@ BOOL CGame::Initialize()
         return FALSE;
     }
 
-    Game_CollectGameServerIDs();
-    g_wGameServerIndex = Game_GetGameServerIndex(g_pSelfBody->wID);
+    CollectGameServerIDs();
+    g_wGameServerIndex = GetGameServerIndex(g_pSelfBody->wID);
     GameInit_ParamDefs();
     GameConfig_LoadRates();
     if (g_pC82794 && g_bGObjCountEnabled == 1)
@@ -2948,11 +2948,11 @@ BOOL CGame::Initialize()
     LogPrintf(0, "Guild Manager is successfully created");
     GetSingleton_CTrainingCampManager()->Load();
     LogPrintf(0, "Training Camp Manager is successfully created");
-    Silkmall_Build(GetSingleton_CSilkmall());
+    GetSingleton_CSilkmall()->Build();
     LogPrintf(0, "Silkmall is successfully initialized");
     InitializeMonitors();
     LogPrintf(0, "Server Monitors are successfully initialized");
-    QuestManager_Initialize(GetSingleton_CQuestManager());
+    GetSingleton_CQuestManager()->Initialize();
     LogPrintf(0, "Quest Manager Successfully initialized");
     GetSingleton_CSiegeFortressMgr()->OnGameWorldsCreated();
     LogPrintf(0, "Siege Fortress Manager initialized After CreateGameWorld");
@@ -2967,7 +2967,7 @@ BOOL CGame::Initialize()
             WORD wBodyID = pBody->wID;
             GetSingleton_CGame()->OnGameServerUp(wBodyID);
             GetSingleton_CMap();
-            Map_SetGameServerOnline(pBody->wID, TRUE);
+            CMap::SetGameServerOnline(pBody->wID, TRUE);
         }
     }
 
@@ -2985,7 +2985,7 @@ BOOL CGame::Initialize()
     pCOS->SetColumn(&InstanceCOSData::RefCharID, *(const int*)(pRefObj + 0x08));
     pCOS->SetColumn(&InstanceCOSData::HP, *(const int*)(pRefObj + 0x19C));
     pCOS->SetColumn(&InstanceCOSData::MP, *(const int*)(pRefObj + 0x1A0));
-    m_pTownGuard = GObjFactory_CreateNPC(1, pCOS, 0, &charData, 1);
+    m_pTownGuard = CGObjFactory::CreateNPC(1, pCOS, 0, &charData, 1);
     if (!m_pTownGuard)
         LogPrintf(0x2000000, "Can't instantiate town guard [NPC_CH_SOLDIER_MOVE_EM1]");
     // BUG(GS-043): the guard is used after the log even when it could not be made.

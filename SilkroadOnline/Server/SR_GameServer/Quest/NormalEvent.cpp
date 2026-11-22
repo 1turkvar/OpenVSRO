@@ -15,10 +15,11 @@
 #include "BSLib/thread/ScriptState.h"             // g_EventScriptState
 
 #include <math.h>
-#include "EngineCommon/EngineMath.h"                // Region_Normalize
+#include "EngineCommon/EngineMath.h"                // CRegion::Normalize
 #include "SR_GameServer/GObj.h"
 #include <string.h>
 #include "SR_GameServer/SiegeFortressMgr.h"
+#include "SR_GameServer/Region.h"
 
 namespace
 {
@@ -765,7 +766,7 @@ void EventScript_RandomizeSpawnPos(Vector3* pPos, float fRange, WORD* pRegion, f
     float fAngle = (float)(fAngleRand * 6.283185482025146 + 0.0);
     pPos->x = (float)(cos((double)fAngle) * fDist + pPos->x);
     pPos->z = (float)(sin((double)fAngle) * fDist + pPos->z);
-    Region_Normalize(pPos, pRegion);
+    CRegion::Normalize(pPos, pRegion);
 }
 
 // sub_933210

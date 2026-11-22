@@ -2,6 +2,7 @@
 
 #include "BSNet/NetEngine.h"
 #include "SR_ShardManager/Guild.h"
+#include "SR_GameServer/Vote.h"
 
 CVoteManager* g_pVoteManager = NULL;
 
@@ -39,14 +40,14 @@ CGuildCommon* FindGuild(DWORD dwGuildID)
 
 }
 
-void Vote_NotifyBallotCast(DWORD dwVoteID, DWORD dwCharID, BYTE byChoice)
+void CVote::NotifyBallotCast(DWORD dwVoteID, DWORD dwCharID, BYTE byChoice)
 {
     CMsg* pMsg = NewNotifyMsg(2);
     *pMsg << dwVoteID << dwCharID << byChoice;
     Broadcast(pMsg);
 }
 
-void Vote_NotifyResult(DWORD dwVoteID, BYTE byResult, DWORD dwWinner)
+void CVote::NotifyResult(DWORD dwVoteID, BYTE byResult, DWORD dwWinner)
 {
     CMsg* pMsg = NewNotifyMsg(3);
     *pMsg << dwVoteID << byResult;
@@ -181,7 +182,7 @@ void CVote::OnExpired()
     pGuild->RemoveMasterCandidate(m_dwID);
     if (!g_pVoteManager)
         BSAssertFail();
-    Vote_NotifyResult(m_dwID, 2, 0);
+    NotifyResult(m_dwID, 2, 0);
 }
 
 void CVote::WriteToMsg(CMsg* pMsg)
@@ -312,10 +313,10 @@ void CVoteManager::OnBallot(CMsg* pMsg)
     }
     if (pVote->CastBallot(dwCharID, byChoice) != VOTE_RESULT_DECIDED)
     {
-        Vote_NotifyBallotCast(pVote->m_dwID, dwCharID, byChoice);
+        CVote::NotifyBallotCast(pVote->m_dwID, dwCharID, byChoice);
         return;
     }
-    Vote_NotifyResult(pVote->m_dwID, 1, pVote->m_vecChoice.at(byChoice));
+    CVote::NotifyResult(pVote->m_dwID, 1, pVote->m_vecChoice.at(byChoice));
     pVote->OnDecided();
     RemoveVote(pVote);
 }

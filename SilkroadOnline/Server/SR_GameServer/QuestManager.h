@@ -69,6 +69,78 @@ public:
     ValueMap                m_mapValue;         // +20 a DWORD per key (slots 22 / 23)
     std::vector<DWORD>      m_vecValue;         // +2C a set of DWORDs (slots 24 / 25)
     IQuestEventHandler*     m_pEventHandler;    // +3C slot 33 (zero until set)
+
+public:
+    // Former free functions (R4b, CQuestManager placeholders): the address of each body,
+    // "rewrite helper" where the original has no function of its own. The static ones
+    // take no CQuestManager.
+    // sub_57FE70 (__stdcall): the _RefQuest rows by CodeName, then the quest scripts are set up
+    // (sub_915470). Returns 1.
+    BYTE Initialize();                                      // 0x57FE70
+    // sub_57FFE0 (__stdcall; RegisterQuest): an event object goes to g_vecEventObject; a quest
+    // into the map unless its ID is there (logged, the log's result returned), an automatic one
+    // also to g_vecAutoQuest; slot 12 == 1 adds the ID to g_vecGlobalEventID. Returns what the
+    // last call left in eax.
+    int Sub57FFE0(DWORD dwArg1, DWORD dwArg2);              // 0x57FFE0
+    // sub_5800D0 / sub_580110 / sub_5800E0 / sub_5800F0 / sub_580120 / sub_580100 (manager in eax,
+    // the arguments of the caller passed on): slots 0 .. 5 of the event handler +0x3C.
+    int CheckEventSlot0(DWORD dwID, DWORD dwArg);           // 0x5800D0
+    int CheckEventSlot2(DWORD dwID, CGObj* pObj);           // 0x5800E0
+    int CheckEventSlot3(DWORD dwID, int nEvent, DWORD dwArg); // 0x5800F0
+    int Sub580100(DWORD dwQuestID);                         // 0x580100
+    BOOL GetObjEventIDs(CGObjChar* pObj, std::vector<DWORD>* pvecID); // 0x580110
+    BOOL GetKind53EventIDs(std::vector<DWORD>* pvecID);     // 0x580120
+    // sub_580130 (quest ID in eax, manager pushed): slot 8 of the quest, 0 without one.
+    int Sub580130(DWORD dwArg1);                            // 0x580130
+    // sub_580150 (manager in eax; key, value pushed): adds the value to the key's DWORD (+0x20); a
+    // new key needs a positive value (else asserted). Returns the address of the value / of the
+    // insert result (a stack address in the original) / the assert's result.
+    int Sub580150(DWORD dwArg1, DWORD dwArg2);              // 0x580150
+    // sub_5801E0 (manager in eax, key pushed): the key's DWORD, 0 without one.
+    int Sub5801E0(DWORD dwArg1);                            // 0x5801E0
+    // sub_580240 (manager in eax, flag in ebx, value pushed): flag 0 removes the value from the
+    // vector +0x2C, a set flag asserts a present value and appends it.
+    int Sub580240(DWORD dwArg2, DWORD dwArg1);              // 0x580240
+    // sub_5802D0 (manager in ecx, value in edi): 0 when the value is in the vector, else 1.
+    int Sub5802D0(DWORD dwArg1);                            // 0x5802D0
+    // sub_580320 (manager in eax, ID pushed): the quest of the ID, NULL without one.
+    CQuestBase* FindQuest(DWORD dwQuestID);                 // 0x580320
+    // sub_580380 (__stdcall): the use of the item raises event 22 into the quests and the event
+    // objects (slot 3 of the handler first, slot 1 of the object); TRUE when one took it.
+    BOOL RaiseUseItemEvent(CGObjPC* pPC, CGItem* pItem);    // 0x580380
+    // sub_5804B0 (manager in eax, quest ID in ecx, player in edi, kind in ebx; object, event, all
+    // pushed): slot 2 of the quest / event object of the ID, or with nAll of every one. Returns
+    // what it leaves in eax (the log's or the last call's result, the event vector's end).
+    // GS59: sub_5804B0 (manager in eax, quest ID in ecx, player in edi, kind in ebx; player, 5, 0
+    // pushed): the answer of an AQ_QuestDataManager (kinds 0 .. 2). Returns what it leaves in eax
+    // (the log's or the last virtual call's result; the event raises pass it on).
+    // 0x5804B0
+    int OnQuestDataJob(DWORD dwQuestID, CGObjPC* pPC, int nKind, CGObjPC* pPC2, int nFive,
+                       int nZero);
+    // loc_580620 (no function of its own in IDA): slot 0 of g_pQuestGameServer (UpdateTimers).
+    // loc_580620: the quest scripts' pass (slot 0 of the object 0xC82578).
+    static int Update();                                    // 0x580620
+    // sub_580630 (__stdcall manager, quest ID, player): event 17 to the global handlers (kind 0;
+    // result 3 stops), slot 3 of the quest, event 17 again (kind 2).
+    int OnQuestAdded(DWORD dwQuestID, CGObjPC* pPC);        // 0x580630
+    // sub_580900 (code name in ecx, manager pushed): the _RefQuest row of the code name, NULL
+    // without one.
+    const BYTE* FindQuestByCodeName(const char* pszCodeName); // 0x580900
+    // sub_580A00 (__stdcall): the event object of the ID; asserted and NULL without one.
+    static CQuestBase* __stdcall FindEventObject(DWORD dwEventID); // 0x580A00
+    // sub_580A70 (event ID in eax, player pushed): slot 3 of the event object, 0 without one.
+    static int OnEventAdded(DWORD dwEventID, CGObjPC* pPC); // 0x580A70
+    // sub_580A90 / sub_580AB0 (quest ID in eax, manager pushed): slot 10 / 11 of the quest, 0
+    // without one.
+    BYTE Sub580A90(DWORD dwQuestID);                        // 0x580A90
+    // sub_580AB0 (argument in eax, manager pushed): CGObjPC::vf423.
+    BYTE Sub580AB0(DWORD dwArg1);                           // 0x580AB0
+    // sub_580AD0 (__stdcall; the server window's reset): the quest scripts are loaded again and
+    // every listed quest hears it (slots 13 / 14). Returns the last log's result.
+    int ResetScripts();                                     // 0x580AD0
+    // Provided by GS59: sub_580900 (name in ecx, manager pushed): the quest of the code name (DWORD
+    // +4 its ID), NULL without one.
+    const BYTE* FindQuestByName(const char* pszName);       // rewrite helper
 };
 
 C_ASSERT(sizeof(std::map<DWORD, DWORD>) == 0x0C);
@@ -100,65 +172,3 @@ inline int QuestObject_GetMinLevel(CQuestBase* pObj)
 // The functions of the manager (the original register conventions in the comments). The names
 // of the earlier parts are kept.
 
-// sub_57FE70 (__stdcall): the _RefQuest rows by CodeName, then the quest scripts are set up
-// (sub_915470). Returns 1.
-BYTE QuestManager_Initialize(Quest::CQuestManager* pMgr);
-// sub_57FFE0 (__stdcall; RegisterQuest): an event object goes to g_vecEventObject; a quest
-// into the map unless its ID is there (logged, the log's result returned), an automatic one
-// also to g_vecAutoQuest; slot 12 == 1 adds the ID to g_vecGlobalEventID. Returns what the
-// last call left in eax.
-int __stdcall QuestManager_Sub57FFE0(Quest::CQuestManager* pMgr, DWORD dwArg1, DWORD dwArg2);
-// sub_5800D0 / sub_580110 / sub_5800E0 / sub_5800F0 / sub_580120 / sub_580100 (manager in eax,
-// the arguments of the caller passed on): slots 0 .. 5 of the event handler +0x3C.
-int QuestManager_CheckEventSlot0(Quest::CQuestManager* pMgr, DWORD dwID, DWORD dwArg);
-BOOL QuestManager_GetObjEventIDs(Quest::CQuestManager* pMgr, CGObjChar* pObj,
-                                 std::vector<DWORD>* pvecID);
-int QuestManager_CheckEventSlot2(Quest::CQuestManager* pMgr, DWORD dwID, CGObj* pObj);
-int QuestManager_CheckEventSlot3(Quest::CQuestManager* pMgr, DWORD dwID, int nEvent,
-                                 DWORD dwArg);
-BOOL QuestManager_GetKind53EventIDs(Quest::CQuestManager* pMgr, std::vector<DWORD>* pvecID);
-int QuestManager_Sub580100(Quest::CQuestManager* pMgr, DWORD dwQuestID);
-// sub_580130 (quest ID in eax, manager pushed): slot 8 of the quest, 0 without one.
-int QuestManager_Sub580130(DWORD dwArg1, Quest::CQuestManager* pMgr);
-// sub_580150 (manager in eax; key, value pushed): adds the value to the key's DWORD (+0x20); a
-// new key needs a positive value (else asserted). Returns the address of the value / of the
-// insert result (a stack address in the original) / the assert's result.
-int QuestManager_Sub580150(Quest::CQuestManager* pMgr, DWORD dwArg1, DWORD dwArg2);
-// sub_5801E0 (manager in eax, key pushed): the key's DWORD, 0 without one.
-int QuestManager_Sub5801E0(Quest::CQuestManager* pMgr, DWORD dwArg1);
-// sub_580240 (manager in eax, flag in ebx, value pushed): flag 0 removes the value from the
-// vector +0x2C, a set flag asserts a present value and appends it.
-int QuestManager_Sub580240(Quest::CQuestManager* pMgr, DWORD dwArg2, DWORD dwArg1);
-// sub_5802D0 (manager in ecx, value in edi): 0 when the value is in the vector, else 1.
-int QuestManager_Sub5802D0(Quest::CQuestManager* pMgr, DWORD dwArg1);
-// sub_580320 (manager in eax, ID pushed): the quest of the ID, NULL without one.
-CQuestBase* QuestManager_FindQuest(Quest::CQuestManager* pMgr, DWORD dwQuestID);
-// sub_580380 (__stdcall): the use of the item raises event 22 into the quests and the event
-// objects (slot 3 of the handler first, slot 1 of the object); TRUE when one took it.
-BOOL __stdcall QuestManager_RaiseUseItemEvent(Quest::CQuestManager* pMgr, CGObjPC* pPC,
-                                              CGItem* pItem);
-// sub_5804B0 (manager in eax, quest ID in ecx, player in edi, kind in ebx; object, event, all
-// pushed): slot 2 of the quest / event object of the ID, or with nAll of every one. Returns
-// what it leaves in eax (the log's or the last call's result, the event vector's end).
-int QuestManager_OnQuestDataJob(Quest::CQuestManager* pMgr, DWORD dwQuestID, CGObjPC* pPC,
-                                int nKind, CGObjPC* pPC2, int nFive, int nZero);
-// sub_580630 (__stdcall manager, quest ID, player): event 17 to the global handlers (kind 0;
-// result 3 stops), slot 3 of the quest, event 17 again (kind 2).
-int __stdcall QuestManager_OnQuestAdded(Quest::CQuestManager* pMgr, DWORD dwQuestID,
-                                        CGObjPC* pPC);
-// sub_580900 (code name in ecx, manager pushed): the _RefQuest row of the code name, NULL
-// without one.
-const BYTE* QuestManager_FindQuestByCodeName(const char* pszCodeName, Quest::CQuestManager* pMgr);
-// sub_580A00 (__stdcall): the event object of the ID; asserted and NULL without one.
-CQuestBase* __stdcall QuestManager_FindEventObject(DWORD dwEventID);
-// sub_580A70 (event ID in eax, player pushed): slot 3 of the event object, 0 without one.
-int QuestManager_OnEventAdded(DWORD dwEventID, CGObjPC* pPC);
-// sub_580A90 / sub_580AB0 (quest ID in eax, manager pushed): slot 10 / 11 of the quest, 0
-// without one.
-BYTE QuestManager_Sub580A90(DWORD dwQuestID, Quest::CQuestManager* pMgr);
-BYTE QuestManager_Sub580AB0(DWORD dwArg1, Quest::CQuestManager* pMgr);
-// sub_580AD0 (__stdcall; the server window's reset): the quest scripts are loaded again and
-// every listed quest hears it (slots 13 / 14). Returns the last log's result.
-int QuestManager_ResetScripts(Quest::CQuestManager* pMgr);
-// loc_580620 (no function of its own in IDA): slot 0 of g_pQuestGameServer (UpdateTimers).
-int QuestManager_Update();

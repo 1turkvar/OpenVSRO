@@ -56,7 +56,7 @@ static int RefTeleport_AddRowUnique(TMap& map, CDBRecord* pRecord)
 {
     CRefRow row(static_cast<CDBRecStream*>(pRecord));
     T* pRow = new T;
-    DWORD dwKey = (DWORD)RefRow_Read(row, *pRow);
+    DWORD dwKey = (DWORD)row.Read(*pRow);
     if (!dwKey)
     {
         delete pRow;
@@ -193,11 +193,11 @@ RefRegionRow::RefRegionRow()
         apLinkedRegion[i] = NULL;
 }
 
-int RefRow_Read(CRefRow& row, RefRegionRow& r)
+int CRefRow::Read(RefRegionRow& r)
 {
     BYTE bX, bZ;
     DWORD dwClimate;
-    row >> r.wRegionID >> bX >> bZ >> r.ContinentName >> r.AreaName >> r.IsBattleField >>
+    *this >> r.wRegionID >> bX >> bZ >> r.ContinentName >> r.AreaName >> r.IsBattleField >>
         dwClimate >> r.MaxCapacity >> r.AssocObjID >> r.AssocServer >> r.AssocFile256;
     CReferenceData* pData = CReferenceData::GetInstance();
     r.AssocServer = RefData_FindAssocServerByAreaName(pData, r.ContinentName);
@@ -207,18 +207,18 @@ int RefRow_Read(CRefRow& row, RefRegionRow& r)
         r.pClimate = RefTeleport_FindValue(CReferenceData::GetInstance()->m_mapClimate, dwClimate);
     else
         r.pClimate = NULL;
-    static_cast<CRefRegion*>(row.Stream())->m_adw30[0] = r.wRegionID;
+    static_cast<CRefRegion*>(Stream())->m_adw30[0] = r.wRegionID;
     return r.wRegionID;
 }
 
-int RefRow_ReadLinkedRegions(CRefRow& row, RefRegionRow& r)
+int CRefRow::ReadLinkedRegions(RefRegionRow& r)
 {
     if (!r.wRegionID)
         return 0;
     for (int i = 0; i < 10; ++i)
     {
         DWORD dwID;
-        row >> dwID;
+        *this >> dwID;
         // An unknown region goes to a log call that does nothing; the link is NULL.
         r.apLinkedRegion[i] = dwID ? CReferenceData::GetInstance()->FindRegion(dwID) : NULL;
     }
@@ -261,7 +261,7 @@ int RefData_LinkRegions(CReferenceData* pData)
             return 0;
         }
         CRefRow row(static_cast<CDBRecStream*>(pRecord));
-        if (!RefRow_ReadLinkedRegions(row, *pRegion))
+        if (!row.ReadLinkedRegions(*pRegion))
             return 0;
     }
     return 1;
@@ -289,15 +289,15 @@ RefTeleportRow::~RefTeleportRow()
         delete vecLink[i];
 }
 
-int RefRow_Read(CRefRow& row, RefTeleportRow& r)
+int CRefRow::Read(RefTeleportRow& r)
 {
     r.pAssocRefObj = NULL;
-    if (!row.Service())
+    if (!Service())
         return 0;
     DWORD dwAssocRefObjID;
-    row.Id(r.ID) >> r.CodeName128;
-    row.Skip() >> dwAssocRefObjID;
-    row.Skip();
+    Id(r.ID) >> r.CodeName128;
+    Skip() >> dwAssocRefObjID;
+    Skip();
     if (dwAssocRefObjID)
     {
         RefObjCommonRow* pRefObj =
@@ -306,7 +306,7 @@ int RefRow_Read(CRefRow& row, RefTeleportRow& r)
         if (pRefObj)
         {
             if (pRefObj->pTeleport)
-                BSAssertFail();
+                ::BSAssertFail();
             pRefObj->pTeleport = &r;
             pRefObj->TeleportFlags.clear();
         }
@@ -317,11 +317,11 @@ int RefRow_Read(CRefRow& row, RefTeleportRow& r)
         }
     }
     WORD wGenRegionID;
-    row >> wGenRegionID;
+    *this >> wGenRegionID;
     r.pGenRegion = CReferenceData::GetInstance()->FindRegion(wGenRegionID);
     r.w24 = 0;
     BYTE bCanBeResurrectPos, bCanGotoResurrectPos;
-    row >> r.GenPos_X >> r.GenPos_Y >> r.GenPos_Z >> r.GenWorldID >> bCanBeResurrectPos >>
+    *this >> r.GenPos_X >> r.GenPos_Y >> r.GenPos_Z >> r.GenWorldID >> bCanBeResurrectPos >>
         bCanGotoResurrectPos;
     if (r.pAssocRefObj)
     {
@@ -330,8 +330,8 @@ int RefRow_Read(CRefRow& row, RefTeleportRow& r)
         if (bCanGotoResurrectPos)
             r.pAssocRefObj->TeleportFlags.insert(9);
     }
-    row >> r.GenAreaRadius >> r.CanBringCOS;
-    row.Skip();
+    *this >> r.GenAreaRadius >> r.CanBringCOS;
+    Skip();
     return (int)r.ID;
 }
 
@@ -376,24 +376,24 @@ RefTeleLink::RefTeleLink()
     vecRestrict.reserve(5);
 }
 
-int RefRow_Read(CRefRow& row, RefTeleLink& r)
+int CRefRow::Read(RefTeleLink& r)
 {
     DWORD dwService, dwOwnerTeleport, dwTargetTeleport;
-    row >> dwService;
+    *this >> dwService;
     if (!dwService)
         return 0;
-    row >> dwOwnerTeleport >> dwTargetTeleport;
+    *this >> dwOwnerTeleport >> dwTargetTeleport;
     if (!dwOwnerTeleport || !dwTargetTeleport)
-        BSAssertFail();
+        ::BSAssertFail();
     r.pTargetTeleport =
         RefTeleport_FindValue(CReferenceData::GetInstance()->m_mapTeleport, dwTargetTeleport);
     if (!r.pTargetTeleport)
-        BSAssertFail();
-    row >> r.Fee >> r.RestrictBindMethod >> r.RunTimeTeleportMethod >> r.CheckResult;
+        ::BSAssertFail();
+    *this >> r.Fee >> r.RestrictBindMethod >> r.RunTimeTeleportMethod >> r.CheckResult;
     for (int i = 0; i < 5; ++i)
     {
         RefTeleLinkRestrict restrict;
-        row >> restrict.Restrict >> restrict.Data1 >> restrict.Data2;
+        *this >> restrict.Restrict >> restrict.Data1 >> restrict.Data2;
         if (restrict.Restrict)
             r.vecRestrict.push_back(restrict);
     }
@@ -412,7 +412,7 @@ static int RefData_LoadTeleLink(CReferenceData* pData, CDBRecord* pRecord)
 {
     CRefRow row(static_cast<CDBRecStream*>(pRecord));
     RefTeleLink* pLink = new RefTeleLink;
-    DWORD dwOwnerTeleport = (DWORD)RefRow_Read(row, *pLink);
+    DWORD dwOwnerTeleport = (DWORD)row.Read(*pLink);
     // BUG(SM-051): a link out of service is not freed.
     if (dwOwnerTeleport)
     {
@@ -434,13 +434,13 @@ int RefData_BuildTeleLink(CReferenceData* pData, RefTableEntry* pTable, unsigned
 // ---------------------------------------------------------------------------------------------
 // _RefAlchemyMerit (slot 0x5F)
 
-void RefRow_Read(CRefRow& row, RefGameWorldPositionRow& r)
+void CRefRow::Read(RefGameWorldPositionRow& r)
 {
-    row >> r.bIndex >> r.str04 >> r.bKey;
+    *this >> r.bIndex >> r.str04 >> r.bKey;
     for (int i = 0; i < 4; ++i)
-        row >> r.af20[i];
+        *this >> r.af20[i];
     for (int i = 0; i < 3; ++i)
-        row >> r.an30[i] >> r.astr48[i];
+        *this >> r.an30[i] >> r.astr48[i];
 }
 
 // CRefInstanceGenerator::LoadGameWorldPositions (0x4adb60): seven maps, the rows in service by
@@ -459,7 +459,7 @@ static void RefData_LoadGameWorldPositions(CReferenceData* pData, RefTableEntry*
         if (!dwService)
             continue;
         RefGameWorldPositionRow* pRow = new RefGameWorldPositionRow;
-        RefRow_Read(row, *pRow);
+        row.Read(*pRow);
         // BUG(SM-007): a row whose index and key are already there is not inserted and leaks.
         vec.at(pRow->bIndex).insert(std::make_pair(pRow->bKey, pRow));
     }
@@ -476,32 +476,32 @@ int RefData_BuildAlchemyMerit(CReferenceData* pData, RefTableEntry* pTable, unsi
 // ---------------------------------------------------------------------------------------------
 // _RefEventZone rows
 
-int RefRow_Read(CRefRow& row, RefTeleportLinkedEvent& r)
+int CRefRow::Read(RefTeleportLinkedEvent& r)
 {
     DWORD dwService;
-    row >> dwService;
+    *this >> dwService;
     if (!dwService)
         return 0;
-    row >> r.ID;
+    *this >> r.ID;
     if (!r.ID && !BSAssertDialog(2129, s_szReferenceDataFile, "dwID != 0"))
         DebugBreak();
-    row >> r.CodeName128 >> r.str20;
+    *this >> r.CodeName128 >> r.str20;
     char szCodeName[256];
     if (FAILED(StringCchCopyA(szCodeName, sizeof(szCodeName), r.CodeName128.c_str())))
     {
-        BSAssertFail();
+        ::BSAssertFail();
         return 0;
     }
     String_ToLowerMbcs(szCodeName, &r.CodeName128);
     for (int i = 0; i < 5; ++i)
-        row >> r.adwParam[i];
+        *this >> r.adwParam[i];
     for (int i = 0; i < 5; ++i)
-        row >> r.astrParam[i];
+        *this >> r.astrParam[i];
     if (_stricmp(r.str20.c_str(), "TELEPORT") == 0)
     {
         std::string strTeleport(r.astrParam[0]);
         if (_stricmp(strTeleport.c_str(), "xxx") == 0)
-            BSAssertFail();
+            ::BSAssertFail();
         CReferenceData::RefTeleportMap& mapTeleport = CReferenceData::GetInstance()->m_mapTeleport;
         for (CReferenceData::RefTeleportMap::iterator it = mapTeleport.begin();
              it != mapTeleport.end(); ++it)
@@ -509,7 +509,7 @@ int RefRow_Read(CRefRow& row, RefTeleportLinkedEvent& r)
             if (_stricmp(it->second->CodeName128.c_str(), strTeleport.c_str()) == 0)
             {
                 if (r.adwParam[4])
-                    BSAssertFail();
+                    ::BSAssertFail();
                 r.adwParam[4] = it->first;
                 break;
             }

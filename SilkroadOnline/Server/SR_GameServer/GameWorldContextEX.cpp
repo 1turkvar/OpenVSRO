@@ -52,12 +52,6 @@ namespace
 // that order; -1 leaves a field untested.
 
 
-inline WORD GObj_ReadTID(CGObj* pObj)
-{
-    WORD wTypeID;
-    return *pObj->GetTID(&wTypeID);
-}
-
 inline BOOL TypeID_Is(WORD wTypeID, BOOL bBit1, int nTID1, int nTID2, int nTID3, int nTID4)
 {
     if (((wTypeID & 2) != 0) != (bBit1 != FALSE))
@@ -84,18 +78,24 @@ inline BOOL TypeID_IsItemTID3Of(WORD wTypeID, int nTID2, int nTID3A, int nTID3B)
 
 }  // namespace
 
+WORD CGObj::ReadTID()
+{
+    WORD wTypeID;
+    return *GetTID(&wTypeID);
+}
+
 // The field tests: function, bit 1, TypeID1 .. TypeID4 (slot and address in the comment).
 #define GOBJ_TID_PREDICATE(func, bBit1, nTID1, nTID2, nTID3, nTID4)                            \
     BOOL CGObj::func()                                                                      \
     {                                                                                       \
-        return TypeID_Is(GObj_ReadTID(this), bBit1, nTID1, nTID2, nTID3, nTID4);            \
+        return TypeID_Is(this->ReadTID(), bBit1, nTID1, nTID2, nTID3, nTID4);            \
     }
 
 // The items whose TypeID3 is one of two values: function, TypeID2, the two TypeID3.
 #define GOBJ_TID3_PREDICATE(func, nTID2, nTID3A, nTID3B)                                     \
     BOOL CGObj::func()                                                                      \
     {                                                                                       \
-        return TypeID_IsItemTID3Of(GObj_ReadTID(this), nTID2, nTID3A, nTID3B);              \
+        return TypeID_IsItemTID3Of(this->ReadTID(), nTID2, nTID3A, nTID3B);              \
     }
 
 namespace
@@ -384,7 +384,7 @@ GOBJ_TID3_PREDICATE(IsAlchemyItem, 3, 10, 11)   // 269 0x483760
 // CGObj::vf14 (0x4838C0): RefTypeID_Is_1_2_3_PetCOS (0x44B460), TypeID 1-2-3-3 or 1-2-3-4.
 BOOL CGObj::IsPet()
 {
-    return InstanceRecord_IsCOSTypeID4_3or4(GObj_ReadTID(this));
+    return InstanceRecord_IsCOSTypeID4_3or4(ReadTID());
 }
 
 // CGObj::vf16 (0x482780): a COS (slot 11) whose reference object has a default skill.
@@ -396,7 +396,7 @@ BOOL CGObj::IsAttackableCOS()
 // CGObj::vf31 (0x483120): TypeID 3-3-5 with any TypeID4 but 1.
 BOOL CGObj::IsGold()
 {
-    WORD wTypeID = GObj_ReadTID(this);
+    WORD wTypeID = ReadTID();
     return TypeID_Is(wTypeID, FALSE, 3, 3, 5, -1) && (wTypeID >> 11) != 1;
 }
 
@@ -424,16 +424,16 @@ BOOL CGObj::IsJobSuit()
 // CGObj::vf47 (0x483890): an item (TypeID1 3) with the cash item bit.
 BOOL CGObj::IsCashItem()
 {
-    WORD wTypeID = GObj_ReadTID(this);
+    WORD wTypeID = ReadTID();
     return (wTypeID & 2) == 0 && (wTypeID & 0x1C) == 0xC && (wTypeID & 1) != 0;
 }
 
 // sub_484050: the ID is dropped when it is in use; 0 is ignored.
-void GObjFactory_ReleaseGameID(CGObjFactory* pFactory, DWORD dwGameID)
+void CGObjFactory::ReleaseGameID(DWORD dwGameID)
 {
     if (!dwGameID)
         return;
-    stdext::hash_set<DWORD>& setID = pFactory->m_IDAllocator.m_setID;
+    stdext::hash_set<DWORD>& setID = m_IDAllocator.m_setID;
     stdext::hash_set<DWORD>::iterator it = setID.find(dwGameID);
     if (it != setID.end())
         setID.erase(it);

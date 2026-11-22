@@ -142,6 +142,57 @@ public:
     ClimateRegionMap                m_map10;        // +10
     RegionMap::iterator             m_itRegion;     // +1C the round of OnTimeChanged (world 1)
     DWORD                           m_dw24;         // +24
+
+public:
+    // Former free functions (R4b, CMap placeholders): the address of each body,
+    // "rewrite helper" where the original has no function of its own. The static ones
+    // take no CMap.
+    // sub_5301B0 (__cdecl; the callback of 0xCC387C slot 7): an object entered the event zone
+    // pZone (its +4 the reference ID); CGame::ApplyRef0D0.
+    static int __cdecl OnEventZoneObject(void* pZone, DWORD dwArg, void* pObj); // 0x5301B0
+    // CGameWorld slots 20 (+0x50) and 50 (+0xC8): CGameWorld::CheckEnter / GetEntryPoint
+    // (GameWorld.h).
+    // sub_62EB50 / sub_62EB80 / sub_62EBB0 (SiegeFortress.cpp; the manager is only asserted by the
+    // callers): the shard information's siege flags (+0x25 the siege runs, +0x24 the request
+    // period, +0x26 the tax period) are 1.
+    // CSiegeFortressMgr::IsSiegeRunning (SiegeFortress.h).
+    // CSiegeFortressMgr::IsRequestPeriod (SiegeFortress.h).
+    // CSiegeFortressMgr::IsTaxPeriod (SiegeFortress.h).
+    // SendServerEventDataForEnterGame / SendServerEventRemainRewardTimeForEnterGame: members of
+    // CServerEvent_Middleman (ServerEvent.h).
+    // sub_530910 (Map.cpp): a game server of the shard is up (1) or down (0); the regions of world
+    // 1 it serves get the state; their count.
+    static int SetGameServerOnline(WORD wBodyID, BOOL bOnline); // 0x530910
+    // sub_530A00 (place2 in ebx; world / region, 1 and the place pushed): fits the place the item
+    // enters at to the map (g_pMap asserted by the caller).
+    // 0x530A00
+    static void FitPlace(GOBJ_PLACE* pPlace2, DWORD* pdwWorldRegion, int nOne, GOBJ_PLACE place);
+    // sub_5F6E20 (record in eax): the world and the layer of the record are open (the layer's
+    // create time matches the record's OpenedTime).
+    // CGameWorldMgr::IsInstanceDataOpen: GameWorldMgr.h.
+    // sub_5F7330 (manager in ecx): the object enters the instance world; 1 on success.
+    // CGameWorldMgr::EnterInstanceWorld: GameWorldMgr.h.
+    // sub_5F7580 (object in eax, manager in ebx): slot 183.
+    // CGameWorldMgr::LeaveWorld: GameWorldMgr.h.
+    // j_STL_vector_Xran_128 (world in eax, layer in ecx): CGameWorld::GetLayer; slot 23 (+0x5C):
+    // CGameWorld::GetWorldContextController; CGameWorldLayer slots 2 / 3 (GetData / SetData), +8 the
+    // objects (GetUsers), +0x34 the event handlers (GetEventHandlers): GameWorld.h.
+    // sub_530C70 (__stdcall; g_pMap asserted by the caller): the region of the world / layer, NULL
+    // without one. Region slots 3 (+0xC, enter: object, old region), 6 (+0x18, the link of the
+    // place), 11 (+0x2C); +0x10 points to the region ID.
+    static void* FindRegion(DWORD* pdwWorldLayer, WORD wRegionID); // 0x530C70
+    // sub_530F40 (__cdecl): the regions of the server (g_wGameServerIndex) in *pVec, then only those
+    // of the instance world wWorldID are kept; the count.
+    static int GetServerRegionsOfWorld(WORD wWorldID, std::vector<DWORD>* pVec); // 0x530F40
+    // sub_531180 (vector in eax, place in edi; __cdecl): the cells of the world / layer around the
+    // place within fRadius.
+    // 0x531180
+    static void CollectCells(std::vector<void*>* pVec, const GOBJ_PLACE* pPlace,
+                             const DWORD* pdwWorldLayer, float fRadius);
+    // sub_531240 (position in esi; __stdcall): the position moved by a random distance up to
+    // fRadius (at least fMin) in a random direction, the region normalized.
+    // 0x531240
+    static void RandomOffset(Vector3* pPos, float fRadius, WORD* pwRegionID, float fMin);
 };
 
 C_ASSERT(sizeof(WorldMapMap) == 0xC);
@@ -177,55 +228,19 @@ extern MapDataMap g_mapMapData;     // 0xCD7DF0
 // The free functions
 
 // sub_530C70 (__stdcall; g_pMap asserted by the caller): the region of the world / layer, NULL
-// without one (GObj.h). sub_530A00: Map_FitPlace (GItem.h). sub_531180: Map_CollectCells
-// (GSkillObject.h). sub_530910: Map_SetGameServerOnline (GameServerExtern.h).
-
-// sub_530F40 (__cdecl): the regions of the server (g_wGameServerIndex) in *pVec, then only those
-// of the instance world wWorldID are kept; the count.
-int Map_GetServerRegionsOfWorld(WORD wWorldID, std::vector<DWORD>* pVec);
+// without one (GObj.h). sub_530A00: CMap::FitPlace (GItem.h). sub_531180: CMap::CollectCells
+// (GSkillObject.h). sub_530910: CMap::SetGameServerOnline (GameServerExtern.h).
 
 // sub_533030 (vector in eax): the IDs of the reference regions of the server index; the count
 // (a vector that is not empty is asserted).
 int GameReferenceData_GetServerRegions(std::vector<DWORD>* pVec, void* pRefData,
                                        int nServerIndex);
 
-// sub_531240 (position in esi; __stdcall): the position moved by a random distance up to
-// fRadius (at least fMin) in a random direction, the region normalized.
-void Map_RandomOffset(Vector3* pPos, float fRadius, WORD* pwRegionID, float fMin);
-
-// sub_530180 (region in esi): TRUE when the DWORD +4 of the region is 0 or 1 (-1 asserted).
-BOOL Region_IsState4ZeroOrOne(const CRegion* pRegion);
-
-// sub_5301B0 (__cdecl; the callback of 0xCC387C slot 7): an object entered the event zone
-// pZone (its +4 the reference ID); Game_ApplyRef0D0.
-int __cdecl Map_OnEventZoneObject(void* pZone, DWORD dwArg, void* pObj);
-
 // ---------------------------------------------------------------------------------------------
 // CWorldMap (WorldMap.h): these calls of CMap are defined in WorldMap.cpp. The region wrappers
 // below are defined in Region.cpp.
 
 CWorldMap* WorldMap_New();                                              // new + sub_53B280
-
-// sub_53B4B0 (map in esi, world ID in eax, WorldMaxCount in ecx): creates the regions; FALSE on
-// failure.
-BOOL WorldMap_Create(CWorldMap* pMap, WORD wWorldID, WORD wMaxCount);
-
-void WorldMap_Release(CWorldMap* pMap);                                 // sub_53B3E0
-
-BOOL WorldMap_InitializeStructures(CWorldMap* pMap);                    // sub_53B670
-
-void WorldMap_OnShardMsg(CWorldMap* pMap, CMsg* pMsg);                  // sub_53BDB0
-
-WORD WorldMap_GetWorldID(CWorldMap* pMap);                              // WORD +4
-
-RegionMap* WorldMap_GetRegions(CWorldMap* pMap);                        // +0xC
-
-// The region slots 7 (+0x1C: CRegion::SendToLayer, layer 1, the 0x3027 message), 8 (+0x20:
-// CRegion::CollectBlocks, the blocks around the place); slot 11 is GameRegion_Slot11 (GObj.h).
-void Region_WriteTime(CRegion* pRegion, int nOne, CMsg* pMsg);
-
-void* Region_CollectCells(void* pRegion, DWORD* pdwWorldLayer, const GOBJ_PLACE* pPlace,
-                          float fRadius, std::vector<void*>* pVec);
 
 class CMsg;
 

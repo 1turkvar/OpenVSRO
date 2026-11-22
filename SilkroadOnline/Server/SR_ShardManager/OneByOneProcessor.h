@@ -174,6 +174,14 @@ public:
     JOB_HANDLER                                 m_aComplete[ONE_BY_ONE_JOB_TYPE_COUNT]; // +400D0
     std::map<unsigned __int64, JOB_DATA*>       m_mapJob;           // +400E0
     std::deque<unsigned __int64>                m_deqPending;       // +400EC
+
+public:
+    // Former free functions (R4b, COneByOneProcessor placeholders): the address of each body,
+    // "rewrite helper" where the original has no function of its own. The static ones
+    // take no COneByOneProcessor.
+    // GlobalManager_PostToSlave (0x413e90, the code of the GlobalManager helper): pMsg into the
+    // queue of the processor's task (the processor asserted, nothing without task).
+    static void __stdcall PostMsg(CMsg* pMsg);              // 0x413E90
 };
 
 C_ASSERT(FIELD_OFFSET(COneByOneProcessor, m_bBusy) == 0x400BC);
@@ -186,6 +194,3 @@ C_ASSERT(sizeof(COneByOneProcessor) == 0x40100);
 // 0x8A890C
 extern COneByOneProcessor* g_pOneByOneProcessor;
 
-// GlobalManager_PostToSlave (0x413e90, the code of the GlobalManager helper): pMsg into the
-// queue of the processor's task (the processor asserted, nothing without task).
-void __stdcall OneByOneProcessor_PostMsg(CMsg* pMsg);

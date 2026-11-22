@@ -27,6 +27,3 @@ enum
     MAKESTUFF_KIND_SOCKET_ERASE     = 10,
 };
 
-// sub_507FE0 (item in esi): the target of an enchantment is an equipment but no job equipment;
-// a devil spirit only with Params[1] 1.
-WORD MakeStuff_CheckTarget(CGItem* pItem);

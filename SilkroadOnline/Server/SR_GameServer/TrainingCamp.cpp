@@ -15,7 +15,7 @@
 #include "ServerCommon/ShardDB.h"           // CShardDB::CheckSqlInjection
 #include "SR_GameServer/AsyncQuery.h"          // AQ_TrainingCampQuery
 #include "SR_GameServer/GObjRelationMgr.h"
-#include "SR_GameServer/GameServerExtern.h"    // MainProcess_SendToShardManager
+#include "SR_GameServer/GameServerExtern.h"    // CMainProcess::SendToShardManager
 #include "SR_GameServer/ZoeZoeRnd.h"
 #include "SR_GameServer/GItemMonsterCapsule.h" // GameReferenceData_FindSkillByCodeName
 #include "SR_GameServer/Guild.h"
@@ -31,16 +31,16 @@
 #include <vector>
 #include "BSLib/Util/TimeSpan.h"
 #include "SR_GameServer/InstanceItem.h"         // GObjPC_GetRecord
-#include "SR_GameServer/FleaMarket.h"          // GObj_SendToRegion
+#include "SR_GameServer/FleaMarket.h"          // CGObj::SendToRegion
 #include "SR_GameServer/Game.h"                // CGame::FindPCByName
 #include "SR_GameServer/GameExtern.h"          // GetSingleton_CGuildManager
-#include "SR_GameServer/GameWorldExtern.h"     // Game_FindPCByName
+#include "SR_GameServer/GameWorldExtern.h"     // CGame::FindPCByName
 #include "SR_GameServer/GItemExpendable.h"     // CGObjPC::RegisterTimedJob
 #include "SR_GameServer/TJ_PenaltyKeeper.h"
 #include "SR_GameServer/TJ_PremiumKeeper.h"
 #include "SR_GameServer/TJ_CharParamKeeper.h"
 #include "SR_GameServer/TradeMgr.h"            // Trs_PostWaitResponse
-#include "SR_GameServer/Object/GObjPC_MsgHandler.h"        // GuildManager_CheckAllianceInvite
+#include "SR_GameServer/Object/GObjPC_MsgHandler.h"        // CGuildManager::CheckAllianceInvite
 #include "SR_GameServer/Vote.h"
 
 namespace
@@ -218,12 +218,12 @@ std::string g_astrTrainingCampHonorBuffSkill[TRAINING_CAMP_HONOR_BUFF_COUNT] =
 };
 
 // sub_5DE760: the camp ID is read by the guild's sub_5E4390 (the record at +4, its ID +0x18).
-void TrainingCamp_SendChat(const std::string& strText, const std::string& strName,
-                           CTrainingCampCommon* pCamp)
+void CTrainingCamp::SendChat(const std::string& strText, const std::string& strName,
+                             CTrainingCampCommon* pCamp)
 {
     CMsg* pMsg = g_pBSNet->AllocMsg(FALSE);
     pMsg->SetOpcode(0x7C81);
-    DWORD dwCampID = Guild_GetID((CGuild*)pCamp);
+    DWORD dwCampID = ((CGuildCommon*)(CGuild*)pCamp)->GetID();
     BYTE byKind = 6;
     BYTE byValue = 16;
     pMsg->WriteBytes(&byKind, 1);
@@ -231,11 +231,10 @@ void TrainingCamp_SendChat(const std::string& strText, const std::string& strNam
     pMsg->WriteBytes(&byValue, 1);
     *pMsg << strName.c_str();
     *pMsg << strText.c_str();
-    MainProcess_SendToShardManager(pMsg);
+    CMainProcess::SendToShardManager(pMsg);
 }
 
-TrainingCampMember* TrainingCamp_FindMemberByName(CTrainingCampCommon* pCamp,
-                                                  const char* pszName)
+TrainingCampMember* CTrainingCamp::FindMemberByName(CTrainingCampCommon* pCamp, const char* pszName)
 {
     if (!pszName || lstrlenA(pszName) < 2)
         return NULL;
@@ -276,10 +275,9 @@ CTrainingCampCommon* CTrainingCampManager::FindCampByChar(DWORD dwCharID)
 }
 
 // sub_5E1860 (CharID in eax, manager pushed): FindCampByChar.
-CTrainingCampCommon* TrainingCampManager_FindCampByCharID(DWORD dwCharID,
-                                                          CTrainingCampManager* pMgr)
+CTrainingCampCommon* CTrainingCampManager::FindCampByCharID(DWORD dwCharID)
 {
-    return pMgr->FindCampByChar(dwCharID);
+    return FindCampByChar(dwCharID);
 }
 
 // sub_5DF010
@@ -294,7 +292,7 @@ WORD CTrainingCampManager::SendRecruitBoard(CGObjPC* pPC)
 }
 
 // sub_5DD8F0
-void TrainingCamp_CancelHonorBuffs(CGObjPC* pPC)
+void CTrainingCamp::CancelHonorBuffs(CGObjPC* pPC)
 {
     for (int i = 0; i < TRAINING_CAMP_HONOR_BUFF_COUNT; ++i)
     {
@@ -506,7 +504,7 @@ BOOL CTrainingCampManager::PostHonorRankQuery()
 // sub_5E1870
 BOOL CTrainingCampManager::OnSaveUpBuffChanged(DWORD dwCharID, BYTE byKind)
 {
-    CTrainingCampCommon* pCamp = TrainingCampManager_FindCampByCharID(dwCharID, this);
+    CTrainingCampCommon* pCamp = FindCampByCharID(dwCharID);
     if (!pCamp)
         return FALSE;
     TrainingCampMember* pMember = pCamp->FindMember(dwCharID);
@@ -635,7 +633,7 @@ void CTrainingCampManager::OnRequestAnswer(CMsg* pMsg)
     *pMsg >> dwJID;
     *pMsg >> byValue1;
     *pMsg >> byValue2;
-    CGObjPC* pPC = Game_FindPCByJID(dwJID);
+    CGObjPC* pPC = CGame::FindPCByJID(dwJID);
     if (pPC)
     {
         CMsg* pAck = pPC->AllocMsgForPeer(MSG_CAMP_B47E_ACK);
@@ -694,7 +692,7 @@ void CTrainingCampManager::OnMemberNameUpdated(CMsg* pMsg)
 void CTrainingCampManager::OnCampCreated(CMsg* pMsg)
 {
     DWORD dwCampID = pMsg->ReadForwardOnly<DWORD>();
-    CInstanceTrainingCamp* pRecord = TrainingCamp_DBLoadCamp(dwCampID);    // sub_5E4970
+    CInstanceTrainingCamp* pRecord = CTrainingCamp::DBLoadCamp(dwCampID);    // sub_5E4970
     if (!pRecord)
     {
         LogPrintf(0x2000001, "LoadTrainingCamp Data Failed!! TrainingCampID[%d]", dwCampID);
@@ -741,7 +739,7 @@ BYTE CTrainingCamp::OnMemberMoved(CGObjPC* pPC)
     pMsg->WriteBytes(&dwCampID, 4);
     pMsg->WriteBytes(&dwCharID, 4);
     WriteMemberPosition(pMsg, pMember);
-    return (BYTE)MainProcess_SendToShardManager(pMsg);
+    return (BYTE)CMainProcess::SendToShardManager(pMsg);
 }
 
 // sub_5DE340
@@ -780,7 +778,7 @@ int CTrainingCamp::ReloadMemberBuffs(DWORD dwCharID)
         return 0;
     if (!pMember->IsMentor())
     {
-        if (!TrainingCamp_DBLoadMemberBuffs(GetID(), &listBuffs, dwCharID))
+        if (!DBLoadMemberBuffs(GetID(), &listBuffs, dwCharID))
             BSAssertFail();
     }
     pMember->LoadBuffs(&listBuffs);
@@ -826,7 +824,3 @@ BOOL TrainingCampMember::IsSaveUpBuffType2()
     return pBuff->m_pRecord->BuffType == 2;
 }
 
-DWORD Guild_GetID(CGuild* pGuild)
-{
-    return Guild_GetRecordID(((CGuildCommon*)pGuild)->m_pRecord);
-}

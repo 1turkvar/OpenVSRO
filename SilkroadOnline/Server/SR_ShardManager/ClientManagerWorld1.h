@@ -24,6 +24,3 @@ enum
 // moves to dw150. FALSE for body 0 or a body without session.
 BOOL sUserLoginInfo_BindServerBody(sUserLoginInfo* pInfo, WORD wBodyID);
 
-// ShardMgr8A894C_CheckByte141 (0x42ab90): the GM level check of the user's byte +141 on the GM
-// level manager (g_pGMLevelManager, asserted).
-BOOL User_HasGMLevelForIP(CUser* pUser);

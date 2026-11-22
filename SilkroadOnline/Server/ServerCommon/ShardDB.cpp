@@ -482,46 +482,6 @@ BOOL CShardDB::RegisterInstanceTables()
     return TRUE;
 }
 
-BOOL ShardDB_Connect(CShardDB* pDB,const char* pszShardDB, const char* pszLogDB)
-{
-    return pDB->Connect(pszShardDB, pszLogDB);
-}
-
-BOOL ShardDB_RegisterRefTables(CShardDB* pDB)
-{
-    return pDB->RegisterRefTables();
-}
-
-BOOL ShardDB_RegisterInstanceTables(CShardDB* pDB)
-{
-    return pDB->RegisterInstanceTables();
-}
-
-void ShardDB_Disconnect(CShardDB* pDB)
-{
-    pDB->Disconnect();
-}
-
-CDBSessionMgr* ShardDB_GetSession(CShardDB* pDB)
-{
-    return pDB->GetSession();
-}
-
-CDBSessionMgr* ShardDB_GetLogSession(CShardDB* pDB)
-{
-    return pDB->GetLogSession();
-}
-
-CDBTable* ShardDB_GetTable(CShardDB* pDB, DWORD nIndex)
-{
-    return pDB->GetTable(nIndex);
-}
-
-int ShardDB_CheckSqlInjection(CShardDB* pDB, const std::string& str, std::string& strFound)
-{
-    return pDB->CheckSqlInjection(str, strFound);
-}
-
 CDBTable* ShardDB_GetLogTable(int nIndex)
 {
     return g_pShardDB->GetLogTable(nIndex);

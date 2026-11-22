@@ -12,7 +12,7 @@
 #include "SR_GameServer/AINavDataManager.h"
 #include "SR_GameServer/AIStateManager.h"
 #include "SR_GameServer/GameExtern.h"              // g_pGameAI
-#include "EngineCommon/EngineMath.h"                // Region_GetOffset, Vec3_Normalize
+#include "EngineCommon/EngineMath.h"                // CRegion::GetOffset, Vec3_Normalize
 #include "SR_GameServer/GameServerExtern.h"        // GetSingleton_CGameWorldMgr
 #include "SR_GameServer/GameWorld.h"
 #include "SR_GameServer/GameWorldExtern.h"         // GObj_Place
@@ -199,11 +199,6 @@ int CGameAI::Release()
 BOOL GameAI_Initialize()
 {
     return g_pGameAI->Initialize();
-}
-
-void GameAI_Update(CGameAI* pAI)
-{
-    pAI->Update();
 }
 
 DWORD CGameAI::Update()
@@ -568,20 +563,20 @@ RefTacticsRow* TacticsGroup_Pick(const AI_TACTICS_GROUP* pGroup, BYTE bWithoutFl
 // sub_54C0E0 (reference in eax, CGameAI in ecx, bWithoutFlag pushed): the tactics of the group
 // of the reference's ID, else of its OrgObjID (from the other vector when the first is empty);
 // without a reference the first row of the group 0 without the flag. NULL without one.
-void* GameAI_FindForRef(const RefObjCommon* pRef, CGameAI* pAI, int nZero)
+void* CGameAI::FindForRef(const RefObjCommon* pRef, int nZero)
 {
     BYTE bWithoutFlag = (BYTE)nZero;
     if (!pRef)
     {
-        AI_TACTICS_GROUP* pGroup = pAI->FindTacticsGroup(0);
+        AI_TACTICS_GROUP* pGroup = FindTacticsGroup(0);
         if (!pGroup)
             return NULL;
         return pGroup->vecWithoutFlag.at(0);
     }
-    AI_TACTICS_GROUP* pGroup = pAI->FindTacticsGroup((DWORD)pRef->ID);
+    AI_TACTICS_GROUP* pGroup = FindTacticsGroup((DWORD)pRef->ID);
     if (!pGroup)
     {
-        pGroup = pAI->FindTacticsGroup((DWORD)pRef->OrgObjID);
+        pGroup = FindTacticsGroup((DWORD)pRef->OrgObjID);
         if (!pGroup)
             return NULL;
     }
@@ -594,18 +589,18 @@ void* GameAI_FindForRef(const RefObjCommon* pRef, CGameAI* pAI, int nZero)
 // ---------------------------------------------------------------------------------------------
 // CGameAI: the message pools
 
-CMsg* GameAI_AllocCmdMsg(CGameAI* pAI)
+CMsg* CGameAI::AllocCmdMsg()
 {
-    CMsg* pMsg = pAI->m_MsgPool.Alloc();
+    CMsg* pMsg = m_MsgPool.Alloc();
     pMsg->Reset(0);
     return pMsg;
 }
 
-LONG GameAI_ReleaseCmdMsg(CGameAI* pAI, CMsg* pMsg)
+LONG CGameAI::ReleaseCmdMsg(CMsg* pMsg)
 {
     // BUG(GS-990): the message is reset before the NULL check.
     pMsg->Reset(0);
-    pAI->m_MsgPool.Free(pMsg);
+    m_MsgPool.Free(pMsg);
     return 0;
 }
 

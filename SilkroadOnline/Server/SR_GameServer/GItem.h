@@ -14,7 +14,9 @@ class CMsg;
 class CGItem;
 class CGObjChar;
 class CGObjPC;
+class CGStorage;
 class CharData;
+class RefObjItem;
 class mfunc_desc;
 struct RefMagicOptGroupByName;
 struct RefMagicOptLevel;
@@ -122,6 +124,140 @@ public:
     BYTE                m_byLifeState;          // +18C (CGObj +0x30 points here)
     BYTE                m_by18D;                // +18D
     BYTE                m_pad18E[2];            // +18E
+
+public:
+    // Former free functions (R4b, CGItem placeholders): the address of each body,
+    // "rewrite helper" where the original has no function of its own. The static ones
+    // take no CGItem.
+    // sub_459C50 (item in eax): the name of the creator.
+    const char* GetCreaterName();                           // 0x459C50
+    // sub_459C70 (item in esi, __stdcall): the OptLevel; with bTotal the binding option sum
+    // (type 2), byExtra and the value of the magic parameter 'nier' are added (BYTE arithmetic).
+    BYTE GetOptLevel(BOOL bTotal, BYTE byExtra);            // 0x459C70
+    // sub_459CF0 (item in ecx): the BYTE sum of nOptValue of the binding options of type 2.
+    BYTE SumBindingOptionValues2();                         // 0x459CF0
+    // sub_459D30 (item in eax): MagParamNum; above 12 it is logged and asserted (and returned).
+    BYTE GetMagParamNum();                                  // 0x459D30
+    // sub_459D60 (item in eax): the item has a database ID (ID64 != 0).
+    BOOL HasID64();                                         // 0x459D60
+    // sub_459D80 (item in eax): MaxStack of the reference item (asserts that it is resolved).
+    int GetMaxStack();                                      // 0x459D80
+    // sub_471880 (item in eax; CGItemEquip::vf302): ReqLevel i (asserted below 4) of the reference
+    // item, 0 when its ReqLevelType is negative.
+    BYTE GetReqLevel(BYTE byIndex);                         // 0x471880
+    // sub_4775A0 (item in ecx; the enchant / bless operations, CGItemExpendable::vf309, the open
+    // market): the degree of the reference item. ItemClass 0 is 0; an equipment (slot 33) has
+    // three classes per degree ((ItemClass - 1) / 3 + 1), any other item returns ItemClass.
+    int GetDegree();                                        // 0x4775A0
+    // sub_490230 (pDest in ebx; pSrc, out pushed; CGItem::vf310, CGStorageOP::vf19, sub_4B2890): TRUE
+    // when pSrc can be merged into the stack pDest (both expendables of the same reference object,
+    // pDest below MaxStack, the same creator for a specialty, no 3-3-13-15 item with the reference
+    // bit 0x340 & 2, the same rent); *pnCount is the count that fits (at most pSrc's count).
+    BOOL GetMergeCount(CGItem* pSrc, int* pnCount);         // 0x490230
+    // sub_490390 (item in esi; sub_4E9C40): an equipment for which slot 277 or 284 is 1, or whose
+    // sub_496C20 value is 0 .. 8.
+    BOOL IsVisibleEquip();                                  // 0x490390
+    // sub_4903F0 (index in ecx, pwID in eax, pdwValue in ebx; item, pwHigh pushed; CEnchant::vf11,
+    // sub_4F2640): the parameter nIndex (ID, high WORD of its low DWORD, high DWORD) and its option
+    // descriptor; NULL (outs untouched) for an index out of range.
+    mfunc_desc* GetMagParamAt(int nIndex, WORD* pwID, WORD* pwHigh, DWORD* pdwValue); // 0x4903F0
+    // sub_4904B0 (index in eax, item in ecx; CAlchemyMagicOptionOP::vf03, sub_496A70): the same
+    // without the ID; the MLevel of the option goes to *pdwMLevel.
+    // 0x4904B0
+    mfunc_desc* GetMagParamDesc(int nIndex, WORD* pwHigh, DWORD* pdwValue, DWORD* pdwMLevel);
+    // sub_490550 (pwID in edi; item, code, three out pointers pushed): the index of the first magic
+    // parameter whose option has the parameter code; its ID, the high WORD of its low DWORD, its
+    // high DWORD and its descriptor (ppDesc may be NULL) go out. -1 (outs 0) without one.
+    // 0x490550
+    int FindMagParam(DWORD dwCode, WORD* pwHigh, DWORD* pdwValue, mfunc_desc** ppDesc, WORD* pwID);
+    // sub_490680 (__stdcall; sub_506B60): the level 3 entry of the magic option with the code name.
+    static RefMagicOptLevel* FindMagicOptLevel3(const std::string& strName); // 0x490680
+    // sub_490720 (__stdcall; the bless / enchant operations): appends a parameter to an equipment
+    // that has room (CGItem::GetMagParamCapacity).
+    BOOL AddMagParam(DWORD dwLow, DWORD dwHigh);            // 0x490720
+    // sub_4907D0 (index in eax, item in ecx): replaces the parameter nIndex of an equipment.
+    BOOL SetMagParam(int nIndex, DWORD dwLow, DWORD dwHigh); // 0x4907D0
+    // sub_490830 (index in eax, item pushed): removes the parameter nIndex, the later ones move up.
+    BOOL RemoveMagParam(int nIndex);                        // 0x490830
+    // sub_490930 (player in eax, item in ecx; sub_4C8D10, sub_525DC0, sub_617F70): the creator of
+    // the item is the player (its nick name for a specialty).
+    BOOL IsCreatedBy(CGObjChar* pPC);                       // 0x490930
+    // sub_4909F0 (item in ecx; kind, string pushed): the text of the item into the string (cleared
+    // first; kinds 8 and 12 here).
+    void GetText(BYTE byKind, std::string* pstrText);       // 0x4909F0
+    // sub_491780 (__stdcall): the number of parameters an equipment may have (MaxMagicOptCount, plus
+    // one per 'dura' / 'nrep' parameter, at most 12); 0 for no equipment.
+    BYTE GetMagParamCapacity();                             // 0x491780
+    // sub_491890 (__thiscall; CGItemExpendable::vf309, sub_4C7AF0): one use of the repair count
+    // ('rep' above 1) of the item, saved at once and sent to the owner.
+    void UseRepairCount();                                  // 0x491890
+    // sub_4919E0 (__stdcall; CGItemEquip::vf317, CGObjCOS_Pet::vf400, ...): the character meets the
+    // ReqLevel entries of the item (1: level, 0x201 .. 0x206: mastery level, 0x301: +0x1C58 of a
+    // player, 2 .. 4 / 16 not checked). *pwError: 2, 0x18F7 or 0x186C.
+    BOOL CheckReqLevel(CGObjChar* pChar, WORD* pwError);    // 0x4919E0
+    // sub_491BD0 (string in ecx, item pushed): appends the text of the item to the string.
+    void AppendText(std::string* pstrText);                 // 0x491BD0
+    void TakeBindingOptions(CInstanceItem::BindingOptionList* pList); // 0x492480
+    // sub_492560 (item in esi, index in bl; the socket stone operations): the binding option of type
+    // 1 in the slot; NULL is logged ("CGItem::GetBindOption").
+    CInstanceBindingOptionWithItem* GetBindOption(BYTE bySlot); // 0x492560
+    // sub_4925C0 (item in edx, type in cl, option in eax): CInstanceItem::AddBindingOption.
+    void AddBindingOption(BYTE byType, CInstanceBindingOptionWithItem* pOption); // 0x4925C0
+    // sub_4925D0 (item in eax): +8 of the binding option 1 of the record, 0 without one.
+    DWORD GetBindingOption1();                              // 0x4925D0
+    // sub_4925F0 (item in eax, slot pushed): 0 without a socket in the slot, 1 for an empty one, 2
+    // for one with an option.
+    BYTE GetSocketState(BYTE bySlot);                       // 0x4925F0
+    // sub_492680 (item in eax): sub_845BA0 on the record.
+    int GetRentState();                                     // 0x492680
+    // sub_492690 (item in eax): the rent type of the record's rent info, 0 without one.
+    int GetRentType();                                      // 0x492690
+    // sub_4926B0 (item in eax, other pushed): the two items have the same rent (sub_845A60); FALSE
+    // for a NULL item.
+    BOOL IsSameRent(CGItem* pOther);                        // 0x4926B0
+    // sub_4926D0 (item in eax, rent info in ecx; sub_4B7A50): the rent info becomes the record's when
+    // it has none and the IDs match.
+    BYTE AttachRentInfo(CInstanceRentItemInfo* pRentInfo);  // 0x4926D0
+    // sub_496C20 (item in eax; CGItemEquip slot 317, sub_490390): the equipment slot of the item's
+    // TypeID (-1 asserted for an unknown one).
+    int GetEquipSlot();                                     // 0x496C20
+    // sub_498610 (item in eax; the inventory, the open market, CGItemExpendable slot 309 ...): an
+    // avatar item (TypeID 3-1-14) is usable until the end time in its Data; other items always.
+    // sub_498610 (item in eax)
+    BOOL IsAvatarPeriodValid();                             // 0x498610
+    // sub_4991B0 (ID out in edi; CBless_AvatarItemWithNPC / CEnchant_EnchantAvatarItem slot 9): the
+    // index of the magic parameter with the option code dwCode and the ID wID; its ID, high WORD and
+    // value go out (0 and -1 without one).
+    // 0x4991B0
+    int FindMagParamByCode(WORD* pwID, DWORD dwCode, WORD wID, WORD* pwHigh, DWORD* pdwValue);
+    // sub_49A090 (item in eax, count in esi; CGObjNPC::vf398): the setter of slot 315 without the
+    // negative check; returns the count.
+    int SetCount(int nCount);                               // 0x49A090
+    // sub_4A3150 (item in ebx, other in esi; sub_526F20): the other item is an expendable (TypeID
+    // 3-3) with the same Params[9] as the item, and the item has no rent type (sub_492690).
+    BOOL IsMatchingExpendable(CGItem* pOther);              // 0x4A3150
+    // sub_4A31C0 (item in eax): the storage inside the item (+0x190), NULL when it has none.
+    CGStorage* GetLinkedStorage();                          // 0x4A31C0
+    // sub_4A69B0 (name in esi, __stdcall item): the CreaterName column of the item record.
+    void SetCreaterName(const char* pszName);               // 0x4A69B0
+    // sub_4DD770 (index in eax, item in ecx; sub_4EDD20): Desc of Params[nIndex] of the reference
+    // item (RefObjItem), NULL for an index from 20 on or an item without reference.
+    static const char* GetRefParamDesc(int nIndex, CGObj* pItem); // 0x4DD770
+    int GetKeepingFee();                                    // 0x523650
+    int IsHandEquip();                                      // 0x523680
+    int GetMaxContain();                                    // 0x5236C0
+    void ClearRecordDirty(unsigned int nGroup);             // rewrite helper
+    CGObjChar* GetOwner();                                  // rewrite helper
+    CInstanceObj* GetRecordObj();                           // rewrite helper
+    const RefObjItem* GetRefItem();                         // rewrite helper
+    BOOL IsAlchemyStone();                                  // rewrite helper
+    BOOL IsLinkedStorageItem();                             // rewrite helper
+    BOOL IsTimeLimitItem(const RefObjItem* pRef, BYTE byFlag); // rewrite helper
+    // rewrite helper
+    void NotifyTimedJob(CGObjPC* pPC, DWORD dwOp, DWORD dwTag, BYTE byValue, DWORD dwID);
+    // rewrite helper
+    int RegisterTimedJob(CGObjPC* pPC, int nKind, DWORD dwRefID, DWORD dwEndTime, int nArg5,
+                         int nArg6, int nArg7, int nArg8, int nArg9);
 };
 
 C_ASSERT(FIELD_OFFSET(CGItem, m_pOwner) == 0x14C);
@@ -133,7 +269,7 @@ C_ASSERT(sizeof(CGItem) == 0x190);
 
 // sub_4901B0 (item in eax, JID in ecx; CGObjChar::vf149, CGObjNPC::vf398 and the drops): only
 // the player of the JID may pick the item up for the next 30 seconds (0: anybody, -1: nobody;
-// CGObjChar::vf149 passes GetJID, GObjChar_CanPickItem compares it with GetJID).
+// CGObjChar::vf149 passes GetJID, CGObjChar::CanPickItem compares it with GetJID).
 inline void GItem_SetPickOwner(CGItem* pItem, DWORD dwJID)
 {
     pItem->m_dwPickOwnerJID = dwJID;
@@ -146,101 +282,15 @@ inline void GItem_SetPickOwner(CGItem* pItem, DWORD dwJID)
 // The record of the item.
 inline CInstanceItem* GItem_GetRecord(CGItem* pItem)
 {
-    return *(CInstanceItem**)((BYTE*)pItem + 0x34);
+    return (CInstanceItem*)pItem->m_pRecord;
 }
-
-// sub_459C50 (item in eax): the name of the creator.
-const char* GItem_GetCreaterName(CGItem* pItem);
-// sub_459C70 (item in esi, __stdcall): the OptLevel; with bTotal the binding option sum
-// (type 2), byExtra and the value of the magic parameter 'nier' are added (BYTE arithmetic).
-BYTE GItem_GetOptLevel(CGItem* pItem, BOOL bTotal, BYTE byExtra);
-// sub_459CF0 (item in ecx): the BYTE sum of nOptValue of the binding options of type 2.
-BYTE GItem_SumBindingOptionValues2(CGItem* pItem);
-// sub_459D30 (item in eax): MagParamNum; above 12 it is logged and asserted (and returned).
-BYTE GItem_GetMagParamNum(CGItem* pItem);
-// sub_459D60 (item in eax): the item has a database ID (ID64 != 0).
-BOOL GItem_HasID64(CGItem* pItem);
-// sub_459D80 (item in eax): MaxStack of the reference item (asserts that it is resolved).
-int GItem_GetMaxStack(CGItem* pItem);
-// sub_471880 (item in eax; CGItemEquip::vf302): ReqLevel i (asserted below 4) of the reference
-// item, 0 when its ReqLevelType is negative.
-BYTE GItem_GetReqLevel(CGItem* pItem, BYTE byIndex);
-// sub_4775A0 (item in ecx; the enchant / bless operations, CGItemExpendable::vf309, the open
-// market): the degree of the reference item. ItemClass 0 is 0; an equipment (slot 33) has
-// three classes per degree ((ItemClass - 1) / 3 + 1), any other item returns ItemClass.
-int GItem_GetDegree(CGItem* pItem);
 
 // sub_4925B0 (type in al, item in ecx): the binding options of the type (sub_8461A0 on the
 // record), NULL without one.
 CInstanceItem::BindingOptionList* GItem_FindBindingOptions(CGItem* pItem, BYTE byType);
-// sub_490550 (pwID in edi; item, code, three out pointers pushed): the index of the first magic
-// parameter whose option has the parameter code; its ID, the high WORD of its low DWORD, its
-// high DWORD and its descriptor (ppDesc may be NULL) go out. -1 (outs 0) without one.
-int GItem_FindMagParam(CGItem* pItem, DWORD dwCode, WORD* pwHigh, DWORD* pdwValue,
-                       mfunc_desc** ppDesc, WORD* pwID);
-
-// sub_490230 (pDest in ebx; pSrc, out pushed; CGItem::vf310, CGStorageOP::vf19, sub_4B2890): TRUE
-// when pSrc can be merged into the stack pDest (both expendables of the same reference object,
-// pDest below MaxStack, the same creator for a specialty, no 3-3-13-15 item with the reference
-// bit 0x340 & 2, the same rent); *pnCount is the count that fits (at most pSrc's count).
-BOOL GItem_GetMergeCount(CGItem* pDest, CGItem* pSrc, int* pnCount);
-// sub_492690 (item in eax): the rent type of the record's rent info, 0 without one.
-int GItem_GetRentType(CGItem* pItem);
-// sub_4926B0 (item in eax, other pushed): the two items have the same rent (sub_845A60); FALSE
-// for a NULL item.
-BOOL GItem_IsSameRent(CGItem* pItem, CGItem* pOther);
 
 // ---------------------------------------------------------------------------------------------
 // The magic parameters (MagParamNum / MagParam of the record) and the binding options
-
-// sub_4903F0 (index in ecx, pwID in eax, pdwValue in ebx; item, pwHigh pushed; CEnchant::vf11,
-// sub_4F2640): the parameter nIndex (ID, high WORD of its low DWORD, high DWORD) and its option
-// descriptor; NULL (outs untouched) for an index out of range.
-mfunc_desc* GItem_GetMagParamAt(CGItem* pItem, int nIndex, WORD* pwID, WORD* pwHigh,
-                                DWORD* pdwValue);
-// sub_4904B0 (index in eax, item in ecx; CAlchemyMagicOptionOP::vf03, sub_496A70): the same
-// without the ID; the MLevel of the option goes to *pdwMLevel.
-mfunc_desc* GItem_GetMagParamDesc(CGItem* pItem, int nIndex, WORD* pwHigh, DWORD* pdwValue,
-                                  DWORD* pdwMLevel);
-// sub_490680 (__stdcall; sub_506B60): the level 3 entry of the magic option with the code name.
-RefMagicOptLevel* GItem_FindMagicOptLevel3(const std::string& strName);
-// sub_490720 (__stdcall; the bless / enchant operations): appends a parameter to an equipment
-// that has room (GItem_GetMagParamCapacity).
-BOOL __stdcall GItem_AddMagParam(CGItem* pItem, DWORD dwLow, DWORD dwHigh);
-// sub_4907D0 (index in eax, item in ecx): replaces the parameter nIndex of an equipment.
-BOOL GItem_SetMagParam(int nIndex, CGItem* pItem, DWORD dwLow, DWORD dwHigh);
-// sub_490830 (index in eax, item pushed): removes the parameter nIndex, the later ones move up.
-BOOL GItem_RemoveMagParam(int nIndex, CGItem* pItem);
-// sub_490930 (player in eax, item in ecx; sub_4C8D10, sub_525DC0, sub_617F70): the creator of
-// the item is the player (its nick name for a specialty).
-BOOL GItem_IsCreatedBy(CGObjChar* pPC, CGItem* pItem);
-// sub_491780 (__stdcall): the number of parameters an equipment may have (MaxMagicOptCount, plus
-// one per 'dura' / 'nrep' parameter, at most 12); 0 for no equipment.
-BYTE __stdcall GItem_GetMagParamCapacity(CGItem* pItem);
-// sub_491890 (__thiscall; CGItemExpendable::vf309, sub_4C7AF0): one use of the repair count
-// ('rep' above 1) of the item, saved at once and sent to the owner.
-void GItem_UseRepairCount(CGItem* pItem);
-// sub_4919E0 (__stdcall; CGItemEquip::vf317, CGObjCOS_Pet::vf400, ...): the character meets the
-// ReqLevel entries of the item (1: level, 0x201 .. 0x206: mastery level, 0x301: +0x1C58 of a
-// player, 2 .. 4 / 16 not checked). *pwError: 2, 0x18F7 or 0x186C.
-BOOL __stdcall GItem_CheckReqLevel(CGItem* pItem, CGObjChar* pChar, WORD* pwError);
-// sub_490390 (item in esi; sub_4E9C40): an equipment for which slot 277 or 284 is 1, or whose
-// sub_496C20 value is 0 .. 8.
-BOOL GItem_IsVisibleEquip(CGItem* pItem);
-
-// sub_492560 (item in esi, index in bl; the socket stone operations): the binding option of type
-// 1 in the slot; NULL is logged ("CGItem::GetBindOption").
-CInstanceBindingOptionWithItem* GItem_GetBindOption(CGItem* pItem, BYTE bySlot);
-// sub_4925C0 (item in edx, type in cl, option in eax): CInstanceItem::AddBindingOption.
-void GItem_AddBindingOption(CGItem* pItem, BYTE byType, CInstanceBindingOptionWithItem* pOption);
-// sub_4925F0 (item in eax, slot pushed): 0 without a socket in the slot, 1 for an empty one, 2
-// for one with an option.
-BYTE GItem_GetSocketState(CGItem* pItem, BYTE bySlot);
-// sub_492680 (item in eax): sub_845BA0 on the record.
-int GItem_GetRentState(CGItem* pItem);
-// sub_4926D0 (item in eax, rent info in ecx; sub_4B7A50): the rent info becomes the record's when
-// it has none and the IDs match.
-BYTE GItem_AttachRentInfo(CGItem* pItem, CInstanceRentItemInfo* pRentInfo);
 
 // sub_48F610 (out in esi, TypeID1 in al, TypeID4 in dx, TypeID3 in cl; bionic, TypeID2 pushed;
 // sub_524CD0, sub_525950, sub_525AC0): the packed TypeID.
@@ -262,11 +312,8 @@ inline BOOL TypeID_Is3_3_13(const WORD* pwTypeID)
 }
 
 // ---------------------------------------------------------------------------------------------
-// Map.cpp (Map_FitPlace); provided by GS157 (CInstanceItem), GS34 / GS35 (CGObjChar, CGObjPC)
+// Map.cpp (CMap::FitPlace); provided by GS157 (CInstanceItem), GS34 / GS35 (CGObjChar, CGObjPC)
 
-// sub_530A00 (place2 in ebx; world / region, 1 and the place pushed): fits the place the item
-// enters at to the map (g_pMap asserted by the caller).
-void Map_FitPlace(GOBJ_PLACE* pPlace2, DWORD* pdwWorldRegion, int nOne, GOBJ_PLACE place);
 // sub_845E50 (record in eax): the binding options back to their table; sub_8459B0 (record in
 // esi): the rent info back to its table (+0xD4 = NULL).
 void InstanceItem_ReleaseBindingOptions(CInstanceItem* pRecord);
@@ -284,7 +331,7 @@ int InstanceItem_845BA0(CInstanceItem* pRecord);
 BYTE InstanceItem_AttachRentInfo(CInstanceItem* pRecord, CInstanceRentItemInfo* pRentInfo);
 // sub_9742D0 (record in ecx; group, string pushed) is CDBRecord::BuildUpdate (BSLib/DB/Database.h):
 // the UPDATE statement of a dirty group (-1: all); 1 when one was built.
-// sub_4B84F0 (CGStorage::FindItemSlot from a first slot): GStorage_FindItemSlotFrom, GStorageOP.h.
+// sub_4B84F0 (CGStorage::FindItemSlot from a first slot): CGStorage::FindItemSlotFrom, GStorageOP.h.
 
 class CPCInventory;
 // sub_59E750: CGCharSkillBlock::GetMasteryLevel (GObjChar.h).

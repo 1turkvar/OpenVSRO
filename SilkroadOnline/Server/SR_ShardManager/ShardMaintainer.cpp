@@ -57,8 +57,8 @@ void DeletedCharEntry::ReleaseRecord()
     pRecord = NULL;
 }
 
-CTimeSpan ShardMaintainer_GetRemainUntilPermanentDelete(const CDateTime& dtNow,
-                                                        const CDateTime& dtDeleted)
+CTimeSpan CShardMaintainer::GetRemainUntilPermanentDelete(const CDateTime& dtNow,
+                                                          const CDateTime& dtDeleted)
 {
     static CTimeSpan s_spanKeep(7, 0, 0, 0);
     CDateTime dtDue = dtDeleted + s_spanKeep;
@@ -189,7 +189,7 @@ void CShardMaintainer::LoadDeletedChars()
 
 int CShardMaintainer::ClassifyRemainTime(DeletedCharEntry* pEntry)
 {
-    CTimeSpan span = ShardMaintainer_GetRemainUntilPermanentDelete(m_dtNow, pEntry->dtDeleted);
+    CTimeSpan span = GetRemainUntilPermanentDelete(m_dtNow, pEntry->dtDeleted);
     if (!span.GetTotalSeconds())
         return -1;
     if (span.GetTotalHours() > 24)
@@ -209,7 +209,7 @@ void CShardMaintainer::ProcessExpiredBucket()
     {
         DeletedCharMap::iterator itCur = it++;
         DeletedCharEntry* pEntry = itCur->second;
-        CTimeSpan span = ShardMaintainer_GetRemainUntilPermanentDelete(m_dtNow,
+        CTimeSpan span = GetRemainUntilPermanentDelete(m_dtNow,
                                                                        pEntry->dtDeleted);
         if (span.GetTotalSeconds() <= 1)
         {
@@ -229,7 +229,7 @@ void CShardMaintainer::RebucketDayMap()
     {
         DeletedCharMap::iterator itCur = it++;
         DeletedCharEntry* pEntry = itCur->second;
-        CTimeSpan span = ShardMaintainer_GetRemainUntilPermanentDelete(m_dtNow,
+        CTimeSpan span = GetRemainUntilPermanentDelete(m_dtNow,
                                                                        pEntry->dtDeleted);
         if (span.GetTotalMinutes() < 60)
         {
@@ -249,7 +249,7 @@ void CShardMaintainer::RebucketHourMap()
     {
         DeletedCharMap::iterator itCur = it++;
         DeletedCharEntry* pEntry = itCur->second;
-        CTimeSpan span = ShardMaintainer_GetRemainUntilPermanentDelete(m_dtNow,
+        CTimeSpan span = GetRemainUntilPermanentDelete(m_dtNow,
                                                                        pEntry->dtDeleted);
         if (span.GetTotalHours() < 24)
         {

@@ -9,12 +9,14 @@
 #include "ServerCommon/ReferenceData.h"         // RefTacticsRow
 #include "SR_GameServer/AITactics.h"
 #include "SR_GameServer/GameAI.h"                  // AI_GetDistance
-#include "EngineCommon/EngineMath.h"                // Region_GetOffsetChecked, Vec3_Normalize
-#include "SR_GameServer/GameServerExtern.h"        // Game_FindObjectByID
+#include "EngineCommon/EngineMath.h"                // CRegion::GetOffsetChecked, Vec3_Normalize
+#include "SR_GameServer/GameServerExtern.h"        // CGame::FindObjectByID
 #include "SR_GameServer/GameWorldExtern.h"         // GObj_Place
 #include "SR_GameServer/GItem.h"
 #include "SR_GameServer/GObjChar.h"
 #include "SR_GameServer/GObjCOS.h"
+#include "SR_GameServer/Region.h"
+#include "SR_GameServer/Game.h"
 
 // The AI states (0x53DB90 .. 0x53E980 constructors, 0x559C00 .. 0x55B090 slots).
 
@@ -35,24 +37,7 @@ inline CGObjChar* AI_FindTarget(AI::CTactics* pTactics)
 {
     if (!pTactics->m_aTarget[0].dwID)
         return NULL;
-    return Game_FindObjectByID(pTactics->m_aTarget[0].dwID);
-}
-
-// sub_55A8B0: Update of IDLE and EMOTION (one function in the binary).
-int AIState_UpdateIdle(CAIState* pState)
-{
-    if (pState->CAIState::Update() < 0)
-    {
-        pState->OnAIEvent(37, 0, 0);
-        return 0;
-    }
-    if (AI_Act(pState->m_pTactics, 4, 0, 0) != 2 || pState->OnAIEvent(34, 0, 0) != 2)
-    {
-        BYTE byValue = 0xFF;
-        if (AI_Act(pState->m_pTactics, 8, 0, (DWORD)(DWORD_PTR)&byValue) == 2)
-            pState->OnAIEvent(43, byValue, 0);
-    }
-    return 0;
+    return CGame::FindObjectByID(pTactics->m_aTarget[0].dwID);
 }
 
 }  // namespace
@@ -162,7 +147,7 @@ int CAIState_MOVING::Enter(DWORD dwParam1, DWORD dwParam2)
     GOBJ_PLACE dest = m_pTactics->m_Place16C;
     CGObjChar* pOwner = m_pTactics->m_pOwner;
     Vector3 vDir;
-    Region_GetOffsetChecked(&vDir, &dest.pos, &GObj_Place(pOwner).pos,
+    CRegion::GetOffsetChecked(&vDir, &dest.pos, &GObj_Place(pOwner).pos,
                             &GObj_Place(pOwner).wRegionID, &dest.wRegionID);
     float fSquare = vDir.y * vDir.y + vDir.x * vDir.x + vDir.z * vDir.z;
     float fDist = (float)sqrt((double)fSquare);
@@ -190,7 +175,7 @@ int CAIState_FOLLOW::Update()
 {
     if (m_pTactics->m_TimeManager.CheckTimer(0, g_dwAITick) > 0)
     {
-        CGObjChar* pLeader = Game_FindObjectByID(m_pTactics->m_dw14C);
+        CGObjChar* pLeader = CGame::FindObjectByID(m_pTactics->m_dw14C);
         if (pLeader && pLeader->GetLifeState() == 1
             && AI_Act(m_pTactics, 13, (DWORD)(DWORD_PTR)pLeader, 0))
         {
@@ -317,7 +302,7 @@ int CAIState_PICKITEM::OnCSNM28(DWORD dwParam1, DWORD dwParam2)
 
 CGObj* CAIState_PICKITEM::FindItem(DWORD dwItemID, WORD* pwError)
 {
-    CGObjChar* pObj = Game_FindObjectByID(dwItemID);
+    CGObjChar* pObj = CGame::FindObjectByID(dwItemID);
     if (!pObj || !pObj->IsItem())
     {
         *pwError = 3;

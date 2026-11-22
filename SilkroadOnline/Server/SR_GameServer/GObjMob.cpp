@@ -12,7 +12,7 @@
 #include "SR_GameServer/CmdSrcNet.h"
 #include "SR_GameServer/Game.h"
 #include "SR_GameServer/GameEventArg.h"
-#include "SR_GameServer/FleaMarket.h"          // GObj_SendToRegion
+#include "SR_GameServer/FleaMarket.h"          // CGObj::SendToRegion
 #include "SR_GameServer/GameTime.h"
 #include "SR_GameServer/GameExtern.h"
 #include "EngineCommon/EngineMath.h"
@@ -38,13 +38,13 @@ static const char s_szGObjMobFile[] =
     "D:\\WORK2005\\Source\\SilkroadOnline\\Server\\SR_GameServer\\GObjMob.cpp";
 
 // The events of kind 1 the ticks fire with the monster as the argument.
-static void GObjMob_FireTickEvent(CGObjMob* pMob, int nEvent)
+void CGObjMob::FireTickEvent(int nEvent)
 {
-    if (pMob->m_EventHandlers.IsEventBlocked(1, nEvent) == 1)
+    if (m_EventHandlers.IsEventBlocked(1, nEvent) == 1)
         return;
     CGameEventArg arg;
-    arg.WriteDWORD((DWORD)pMob);
-    pMob->m_EventHandlers.Fire(1, nEvent, &arg);
+    arg.WriteDWORD((DWORD)this);
+    m_EventHandlers.Fire(1, nEvent, &arg);
 }
 
 int CGObjNPC::vf333(DWORD dwArg1)
@@ -453,12 +453,12 @@ void CGObjMob::RegenerateHPMP()
 
 void CGObjMob::OnTick1s()
 {
-    GObjMob_FireTickEvent(this, 31);
+    FireTickEvent(31);
 }
 
 void CGObjMob::OnTick60s()
 {
-    GObjMob_FireTickEvent(this, 20);
+    FireTickEvent(20);
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -503,7 +503,7 @@ int CGObjMob::REH_OnTrapped(DWORD dwArg1, DWORD dwArg2, DWORD dwArg3)
     CMsg* pMsg = GameMsg_Alloc(0x330F);
     pMsg->WriteBytes(&dwArg1, 4);
     pMsg->WriteBytes(&m_dwGameID, 4);
-    GObj_SendToRegion(this, pMsg);
+    SendToRegion(this, pMsg);
     SetLifeState(3, 0xFF, 0.0f);
     return 1;
 }
@@ -556,7 +556,7 @@ int CGObjMob::DropItems(CGObjChar* pChar)
             else
                 pszName = "???";
             *pMsg << pszName;
-            MainProcess_SendToShardManager(pMsg);
+            CMainProcess::SendToShardManager(pMsg);
         }
     }
     return CGObjNPC::DropItems(pChar);
@@ -570,18 +570,18 @@ std::string GObjMob_GetDaemonName(CGObjMob* pMob)
     return std::string(pMob->m_strDaemonName, 0, std::string::npos);
 }
 
-CGEventDaemon* GObjMob_FindEventDaemon(CGObjMob* pMob)
+CGEventDaemon* CGObjMob::FindEventDaemon()
 {
-    if (pMob->m_strDaemonName.size() == 0)
+    if (m_strDaemonName.size() == 0)
         return NULL;
-    std::string strName = GObjMob_GetDaemonName(pMob);
+    std::string strName = GObjMob_GetDaemonName(this);
     GetSingleton_D6A9AC();
     return EventDaemon_FindByName(&strName);
 }
 
 void CGObjMob::KillEventDaemon()
 {
-    CGEventDaemon* pDaemon = GObjMob_FindEventDaemon(this);
+    CGEventDaemon* pDaemon = FindEventDaemon();
     if (!pDaemon)
         return;
     EventDaemon_EndSpawn(pDaemon);
@@ -655,13 +655,15 @@ void CGObjMob::BreakMobLink(int nArg1)
 }
 
 // GObjChar.h: the calls of CGObjChar::vf306 / vf390 (the object is a monster).
-BOOL GObjMob_Sub4C2700(CGObjChar* pMob)
+BOOL CGObjMob::Sub4C2700()
 {
+    CGObjChar* pMob = this;
     return ((CGObjMob*)pMob)->HasLinkedMob();
 }
 
-void GObjMob_Sub4C2730(CGObjChar* pMob)
+void CGObjMob::Sub4C2730()
 {
+    CGObjChar* pMob = this;
     ((CGObjMob*)pMob)->UnlinkMob();
 }
 
@@ -681,7 +683,7 @@ int OnSummonedMobDead::Handle(CGameEventArg* pArg)
     CGObj* pObj = (CGObj*)dwObj;
     if (pObj && pObj->IsMonster())
     {
-        CGEventDaemon* pDaemon = GObjMob_FindEventDaemon((CGObjMob*)pObj);
+        CGEventDaemon* pDaemon = ((CGObjMob*)pObj)->FindEventDaemon();
         if (pDaemon)
         {
             BYTE* pBlock = *(BYTE**)((BYTE*)pDaemon + 8);

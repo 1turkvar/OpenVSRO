@@ -10,13 +10,13 @@
 #include "SR_GameServer/Transaction.h"
 
 #include "SR_GameServer/GObjRelationMgr.h"
+#include "SR_GameServer/GItem.h"
 
 // The binding options of an item are records of table slot 51 (_BindingOptionWithItem).
 static const int BUYBACK_BINDING_OPTION_TABLE = 0x33;
 
 // sub_42A5C0
-BOOL BuyBackItem_Init(CBuyBackItem* pBuyBack, CInstanceItem* pItem, short nCount,
-                      __int64 nPrice, __int64 nValue)
+BOOL CBuyBackItem::Init(CInstanceItem* pItem, short nCount, __int64 nPrice, __int64 nValue)
 {
     if (!pItem)
     {
@@ -35,34 +35,34 @@ BOOL BuyBackItem_Init(CBuyBackItem* pBuyBack, CInstanceItem* pItem, short nCount
         BSAssertFail();
         return FALSE;
     }
-    pBuyBack->m_nPrice = nPrice;
-    pBuyBack->m_nValue = nValue;
-    pItem->CopyTo(pBuyBack);
+    m_nPrice = nPrice;
+    m_nValue = nValue;
+    pItem->CopyTo(this);
     if (!pItem->m_pRefObj)
         BSAssertFail();
     if (InstanceItem_IsTypeID(pItem->m_pRefObj->GetTypeID(), 3))
-        pBuyBack->SetColumn(&InstanceItemData::Data, (int)nCount);
+        SetColumn(&InstanceItemData::Data, (int)nCount);
     return TRUE;
 }
 
 // sub_42A680
-void BuyBackItem_Write(CMsg* pMsg, CBuyBackItem* pItem)
+void CBuyBackItem::WriteToMsg(CMsg* pMsg)
 {
-    pMsg->WriteBytes(&pItem->m_nPrice, 8);
-    pMsg->WriteBytes(&pItem->m_nValue, 8);
+    pMsg->WriteBytes(&m_nPrice, 8);
+    pMsg->WriteBytes(&m_nValue, 8);
     CMsgStream stream(pMsg);
-    pItem->Write(&stream, 3);
-    InstanceItem_WriteExtra(pItem, &stream, 3);
+    Write(&stream, 3);
+    InstanceItem_WriteExtra(this, &stream, 3);
     stream.Detach(pMsg);
 }
 
 // sub_42A730: per binding option type (1, 2) a type byte that is skipped and the count.
-void BuyBackItem_Read(CBuyBackItem* pItem, CMsg* pMsg)
+void CBuyBackItem::ReadFromMsg(CMsg* pMsg)
 {
-    pMsg->Read(pItem->m_nPrice);
-    pMsg->Read(pItem->m_nValue);
+    pMsg->Read(m_nPrice);
+    pMsg->Read(m_nValue);
     CMsgStream stream(pMsg);
-    pItem->Read(&stream, 3);
+    Read(&stream, 3);
     for (BYTE byType = 1; byType < 3; ++byType)
     {
         stream.Skip(1);
@@ -77,7 +77,7 @@ void BuyBackItem_Read(CBuyBackItem* pItem, CMsg* pMsg)
             pOption->InitData();
             pOption->Read(&stream, 3);
             pOption->m_qwDirty = 0;
-            pItem->AddBindingOption(pOption->bOptType, pOption);
+            AddBindingOption(pOption->bOptType, pOption);
         }
     }
     stream.Detach(pMsg);
@@ -105,7 +105,7 @@ BYTE CBuyBackList::Add(CInstanceItem* pItem, __int64 nPrice, short nCount, __int
     if (!m_vecItems.empty() && (int)m_vecItems.size() == MAX_ITEMS)
         m_vecItems.erase(m_vecItems.begin());
     CBuyBackItem item;
-    if (!BuyBackItem_Init(&item, pItem, nCount, nPrice, nValue))
+    if (!item.Init(pItem, nCount, nPrice, nValue))
         return 0xFF;
     m_vecItems.push_back(item);
     return (BYTE)m_vecItems.size();
@@ -123,7 +123,7 @@ WORD CBuyBackList::BuyBack(CGObjPC* pPC, CMsg* pMsg)
     if (GObjPC_GetRecord(pPC)->RemainGold < pItem->m_nPrice)
         return 0x180F;
     CPCInventory* pInventory = GObjPC_GetInventory(pPC);
-    BYTE bySlot = GStorage_FindFirstEmptySlot((CGStorage*)pInventory, 13);
+    BYTE bySlot = ((CGStorage*)pInventory)->FindFirstEmptySlot(13);
     if (bySlot == 0xFF)
         return 0x1807;
     CDBRecord* pSource = DBRecord_Clone(pItem);
@@ -131,7 +131,7 @@ WORD CBuyBackList::BuyBack(CGObjPC* pPC, CMsg* pMsg)
         return 2;
     GOBJ_POSITION pos;
     DWORD dwPosition = *(const DWORD*)GObjPC_GetPosition(pPC, &pos);
-    CGItem* pGItem = GObjFactory_CreateItem(pSource, GetSingleton_CGObjFactory(), dwPosition, 0, 0,
+    CGItem* pGItem = GetSingleton_CGObjFactory()->CreateItem(pSource, dwPosition, 0, 0,
                                             1);
     if (!pGItem)
         return 0x1842;
@@ -144,10 +144,10 @@ WORD CBuyBackList::BuyBack(CGObjPC* pPC, CMsg* pMsg)
     updater.m_byIndex = byIndex;
     updater.m_nValue = pItem->m_nValue;
     if (GItem_IsExpendables(pGItem))
-        updater.m_wCount = GItem_GetStockCount(pGItem);
+        updater.m_wCount = (WORD)pGItem->GetStockCount();
     else
         updater.m_wCount = 1;
-    updater.m_nItemSerial = GItem_GetSerial(pGItem);
+    updater.m_nItemSerial = pGItem->GetSerial();
     Inventory_PutItem(pInventory, bySlot, pGItem);
     GObjPC_ChangeGold(pPC, -pItem->m_nPrice, 0x23, 1, 1);
     m_vecItems.erase(m_vecItems.begin() + byIndex);
@@ -159,7 +159,7 @@ WORD CBuyBackList::BuyBack(CGObjPC* pPC, CMsg* pMsg)
         return 1;
     }
     updater.m_byOperation = 0xFF;
-    GStorage_RemoveItemByUpdate((CGStorage*)pInventory, &updater, 1);
+    ((CGStorage*)pInventory)->RemoveItemByUpdate(&updater, 1);
     pJob->ReturnToPool();
     return 0x1811;
 }
@@ -172,7 +172,7 @@ void CBuyBackList::Write(CMsg* pMsg)
         BSAssertFail();
     pMsg->WriteBytes(&byCount, 1);
     for (ItemVector::iterator it = m_vecItems.begin(); it != m_vecItems.end(); ++it)
-        BuyBackItem_Write(pMsg, &*it);
+        (&*it)->WriteToMsg(pMsg);
 }
 
 // sub_42AA80
@@ -191,7 +191,7 @@ void CBuyBackList::ReadItem(CMsg* pMsg)
     if (m_vecItems.size() > MAX_ITEMS)
         BSAssertFail();
     CBuyBackItem item;
-    BuyBackItem_Read(&item, pMsg);
+    item.ReadFromMsg(pMsg);
     m_vecItems.push_back(item);
 }
 

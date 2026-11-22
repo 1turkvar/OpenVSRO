@@ -34,6 +34,22 @@ public:
     virtual void CustomDump();                                              // 15
     // vf16 (0x401020): reloads the quest scripts.
     virtual void OnFrameCommand();                                          // 16
+
+public:
+    // Former free functions (R4b, CGameServer placeholders): the address of each body,
+    // "rewrite helper" where the original has no function of its own. The static ones
+    // take no CGameServer.
+    // sub_4011C0: TRUE when a process (after the first of the snapshot) has an exe name that is a
+    // part of strName.
+    static bool IsProcessRunning(std::string strName);      // 0x4011C0
+    // Func (0x4016d0): the _onexit handler: fatal log line, then an assertion.
+    static int __cdecl LogOnExit();                         // 0x4016D0
+    static void __cdecl OnAbort(int);                       // 0x4016F0
+    // sub_401390: the endless loop checker. Every second it compares the main process' loop tick
+    // with the time; a loop that has not turned for 30 s is logged to EndlessLoopChecker.log and
+    // asserted (a dump), then traced every 10 s; after the fourth trace it starts
+    // userdump\userdump.exe on the process, waits until the dump tool is gone and exits.
+    static DWORD WINAPI EndlessLoopCheckerThread(LPVOID pParam); // 0x401390
 };
 
 // The application instance (g_pServerApp).
@@ -44,16 +60,6 @@ extern CGameServer g_GameServer;
 extern volatile LONG g_bGameServerWatchdogRun;
 extern HANDLE g_hGameServerWatchdogThread;
 
-// sub_401390: the endless loop checker. Every second it compares the main process' loop tick
-// with the time; a loop that has not turned for 30 s is logged to EndlessLoopChecker.log and
-// asserted (a dump), then traced every 10 s; after the fourth trace it starts
-// userdump\userdump.exe on the process, waits until the dump tool is gone and exits.
-DWORD WINAPI GameServer_EndlessLoopCheckerThread(LPVOID pParam);
-// ShardManager_StartWatchdogThread (0x4016a0, the code of SR_ShardManager 0x40b4b0 with the
+// CShardManager::StartWatchdogThread (0x4016a0, the code of SR_ShardManager 0x40b4b0 with the
 // game server's thread): the thread at priority -1.
 BOOL GameServer_StartEndlessLoopChecker();
-// sub_4011C0: TRUE when a process (after the first of the snapshot) has an exe name that is a
-// part of strName.
-bool GameServer_IsProcessRunning(std::string strName);
-// Func (0x4016d0): the _onexit handler: fatal log line, then an assertion.
-int __cdecl GameServer_LogOnExit();

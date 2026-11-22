@@ -106,7 +106,7 @@ int CGItemStorage::CountStoredItems()
 {
     if (!m_Storage.m_pOwner || m_Storage.m_nType == -1)
         return -1;
-    return GStorage_CountItemsHasSameRefObj(GetStorage(), 1, 0, 0, NULL);
+    return GetStorage()->CountItemsHasSameRefObj(1, 0, 0, NULL);
 }
 
 // sub_4A2D70
@@ -119,9 +119,9 @@ CGObj* GObjPool_New3_2_3()
 }
 
 // sub_4A31C0
-CGStorage* GItem_GetLinkedStorage(CGItem* pItem)
+CGStorage* CGItem::GetLinkedStorage()
 {
-    BYTE* pStorage = (BYTE*)pItem + 0x190;
+    BYTE* pStorage = (BYTE*)this + 0x190;
     if (!*(DWORD*)(pStorage + 0x14) || *(int*)(pStorage + 0x18) == -1)
         return NULL;
     return (CGStorage*)pStorage;
@@ -138,22 +138,22 @@ BOOL PCDataItemEntry_Apply(CGItem* pItem, PCDATA_ITEM_ENTRY* pEntry)
         BSAssertFail();
         return FALSE;
     }
-    return GStorage_LoadItems(nRowLimit, ((CGItemStorage*)pItem)->GetStorage(), 6,
+    return (((CGItemStorage*)pItem)->GetStorage())->LoadItems(nRowLimit, 6, 
                               (DWORD)pItem->m_pOwner, &pEntry->listItem, 0, 0, pEntry) != 0;
 }
 
 // sub_4A3150
-BOOL GItem_IsMatchingExpendable(CGItem* pItem, CGItem* pOther)
+BOOL CGItem::IsMatchingExpendable(CGItem* pOther)
 {
     WORD wTypeID;
-    WORD wTID = *GObj_GetTID(GObj_Cast(pOther), &wTypeID);
+    WORD wTID = *GObj_Cast(GObj_Cast(pOther))->GetTID(&wTypeID);
     if ((wTID & 2) || (wTID & 0x1C) != 0xC || (wTID & 0x60) != 0x60)
         return FALSE;
     const RefObjItem* pOtherRef = GItemStorage_GetRefItem(pOther);
     int nOther = pOtherRef ? pOtherRef->Params[9].Param : 0;
-    const RefObjItem* pRef = GItemStorage_GetRefItem(pItem);
+    const RefObjItem* pRef = GItemStorage_GetRefItem(this);
     int nThis = pRef ? pRef->Params[9].Param : 0;
     if (nOther != nThis)
         return FALSE;
-    return GItem_GetRentType(pItem) == 0;
+    return GetRentType() == 0;
 }

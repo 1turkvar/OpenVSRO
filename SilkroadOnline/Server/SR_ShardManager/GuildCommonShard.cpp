@@ -149,7 +149,7 @@ void CGuildCommon::Clear()
     for (GuildMemberMap::iterator it = m_mapMember.begin(); it != m_mapMember.end(); ++it)
     {
         CGuildMember* pMember = it->second;
-        GuildMember_FreePtr(pMember);
+        CGuildMember::FreePtr(pMember);
     }
     m_mapMember.clear();
     for (std::vector<CVote*>::iterator it = m_vecCandidate.begin(); it != m_vecCandidate.end();

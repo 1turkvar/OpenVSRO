@@ -14,6 +14,7 @@
 class CReferenceData;
 struct RefTableEntry;
 class RefObjCommon;
+class CRefRow;
 typedef RefObjCommon RefObjCommonRow;
 
 // ---------------------------------------------------------------------------------------------
@@ -41,6 +42,10 @@ struct RefDropOptLevelSel
     BYTE             Level;                      // +0  the column + 1
     DWORD            Prob;                       // +4  probability * 1000000, truncated
     DWORD            dw08;                       // +8
+
+    // Former free functions (R4b, RefDropOptLevelSel placeholders): the address of each body,
+    // "rewrite helper" where the original has no function of its own.
+    DWORD Read(CRefRow& row);                               // 0x4962B0
 };
 
 C_ASSERT(sizeof(RefDropOptLevelSel) == 12);
@@ -77,6 +82,10 @@ struct RefDropClassEntry
     DWORD                                   dwCount;  // +0   total weight
     std::map<DWORD, RefDropItemAssign>      mapProb;  // +4
     std::map<DWORD, std::vector<RefDropItemAssign*> > mapItem; // +10
+
+    // Former free functions (R4b, RefDropClassEntry placeholders): the address of each body,
+    // "rewrite helper" where the original has no function of its own.
+    void AddItem(const RefDropItemAssign& assign);          // 0x51DE70
 };
 
 C_ASSERT(sizeof(RefDropClassEntry) == 0x1C);

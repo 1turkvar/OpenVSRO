@@ -42,6 +42,7 @@
 #include "ServerCommon/RefRecords.h"
 #include "SR_GameServer/SiegeFortressMgr.h"
 #include "SR_GameServer/GObjPC.h"
+#include "SR_GameServer/Silkmall.h"
 
 // CGObjNPCNPC: the NPC parts of the player's requests (0x4C7A10 .. 0x4C8180, 0x4C90D0, 0x4C9110)
 // and the talk helpers of GObjChar.h (0x4C93D0, 0x4C95C0).
@@ -283,7 +284,7 @@ NPC_ITEM_QUOTATION* CGObjNPCNPC::FindQuotation(DWORD dwRefItemID)
 // with an empty init member pointer; the name is set by sub_4CA360; destroyed by sub_4C9B20).
 CChunkAllocatorST<CGObjNPCNPC> CGObjNPCNPC::s_Pool(NULL, 0, 500, "CGObjNPCNPC");
 
-// sub_4C5DC0 (GObjFactory_NewObject): an NPC of the pool, reset and marked as alive.
+// sub_4C5DC0 (CGObjFactory::NewObject): an NPC of the pool, reset and marked as alive.
 CGObj* GObjPool_New1_2_2()
 {
     return GObjPool_New(CGObjNPCNPC::s_Pool);
@@ -396,7 +397,7 @@ WORD CGObjNPCNPC::RepairItem(CGObjChar* pPC, BYTE bySlot)
         // sub_4E7210
         static_cast<CGObjPC*>(pPC)->ApplyRepair(bySlot, nRepair, nTotal);
     }
-    GItem_UseRepairCount(pItem);                                        // sub_491890
+    pItem->UseRepairCount();                                        // sub_491890
     return 1;
 }
 
@@ -434,7 +435,7 @@ WORD CGObjNPCNPC::OnGachaRequest(CGObjChar* pPC, CMsg* pMsg)
     WORD wTypeID;
     if (!TypeID_Is3_3_14_1(pItem->GetTID(&wTypeID)))
         return 0x1806;
-    if (GItem_GetRentState(pItem) != 1)
+    if (pItem->GetRentState() != 1)
         return 0x183D;
 
     WORD wRoll = (WORD)(rand() % 10000);
@@ -739,7 +740,7 @@ __int64 CGObjNPCNPC::CalcSellPrice(CGItem* pItem, CGObjChar* pSeller, int nCount
         }
         else
         {
-            if (!GItem_IsCreatedBy(pSeller, pItem))
+            if (!pItem->IsCreatedBy(pSeller))
             {
                 LogPrintf(0x2000000,
                           "Trying to sell stolen Item to special merchant! [CharName: %s, NPC: %d]",
@@ -763,10 +764,9 @@ __int64 CGObjNPCNPC::CalcSellPrice(CGItem* pItem, CGObjChar* pSeller, int nCount
                               pItem->GetRefObjID());
                     goto NormalPrice;
                 }
-                InstanceQuot_SetCurStockAmount(pQuot->pRecord,
-                                               pQuot->pRecord->CurStockAmount + nCount);
+                pQuot->pRecord->SetCurStockAmount(pQuot->pRecord->CurStockAmount + nCount);
                 if (pQuot->pRecord->CurStockAmount > pQuot->nUpperStock)
-                    InstanceQuot_SetCurStockAmount(pQuot->pRecord, pQuot->nUpperStock);
+                    pQuot->pRecord->SetCurStockAmount(pQuot->nUpperStock);
                 DWORD dwGet = pQuot->dwPrice * nCount;
                 DWORD dwBase = pQuot->dwBasePrice * nCount;
                 nGet = (unsigned __int64)dwGet;
@@ -778,7 +778,7 @@ __int64 CGObjNPCNPC::CalcSellPrice(CGItem* pItem, CGObjChar* pSeller, int nCount
         // A stolen specialty gets nothing (the tax of 0 is still asked).
         if (*pnProfit < 0)
             *pnProfit = 0;
-        *pnTax = GObj_GetFortressTax(this, ((CGObjPC*)pSeller)->GetGuildID(), nGet);
+        *pnTax = GetFortressTax(((CGObjPC*)pSeller)->GetGuildID(), nGet);
         return nGet - *pnTax;
     }
 
@@ -787,7 +787,7 @@ __int64 CGObjNPCNPC::CalcSellPrice(CGItem* pItem, CGObjChar* pSeller, int nCount
         WORD wID = 0;
         WORD wHigh;
         DWORD dwValue;
-        if (GItem_FindMagParam(pItem, 0x6E726570 /* 'nrep' */, &wHigh, &dwValue, NULL, &wID) != -1)
+        if (pItem->FindMagParam(0x6E726570 /* 'nrep' */, &wHigh, &dwValue, NULL, &wID) != -1)
             return 1;
     }
 
@@ -798,7 +798,7 @@ NormalPrice:
             BSAssertFail();
         DWORD dwPrice = *(const DWORD*)(pRef + 0xB0) * nCount;
         __int64 nPrice = (unsigned __int64)dwPrice;
-        *pnTax = GObj_GetFortressTax(this, ((CGObjPC*)pSeller)->GetGuildID(), nPrice);
+        *pnTax = GetFortressTax(((CGObjPC*)pSeller)->GetGuildID(), nPrice);
         return nPrice - *pnTax;
     }
 }
@@ -1029,7 +1029,7 @@ BOOL CGObjNPCNPC::InitShop()
         BSAssertFail();
     if (!g_pSilkmall)
         BSAssertFail();
-    m_pShop = Silkmall_AddItem(g_pSilkmall, pShopRef);                  // sub_411BC0
+    m_pShop = g_pSilkmall->AddItem(pShopRef);                  // sub_411BC0
     if (!m_pShop)
     {
         BSAssertFail();
@@ -1049,7 +1049,7 @@ BOOL CGObjNPCNPC::InitShop()
 // sub_4C93D0 (__stdcall NPC, player; CGObjChar::vf227): an NPC with interaction 0x17 (kind 0),
 // 0x19 (1), 0x1A (2) or 0x1B (4) in a siege world keeps the interactions of this talk only when
 // the player's guild passes the fortress checks; otherwise the set +0x1C78 is emptied.
-void GObjNPC_PrepareTalk(CGObjChar* pNPC, CGObjChar* pPC)
+void CGObjNPC::PrepareTalk(CGObjChar* pNPC, CGObjChar* pPC)
 {
     std::set<BYTE>& setInteraction = pNPC->m_setInteractionPerGObj;
     int nKind = 0;
@@ -1104,7 +1104,7 @@ void GObjNPC_PrepareTalk(CGObjChar* pNPC, CGObjChar* pPC)
 // 405 of the fortress structure of the NPC's event zone (the zone of the reference string +0x48;
 // its fortress by the world name +0x6C, its structure by the spot ID +0). FALSE without one;
 // a missing zone is logged and asserted.
-BOOL GObjNPC_Sub4C95C0(CGObjChar* pNPC, WORD* pwOut)
+BOOL CGObjNPC::Sub4C95C0(CGObjChar* pNPC, WORD* pwOut)
 {
     std::set<BYTE>& setInteraction = pNPC->m_setInteractionPerGObj;
     if (setInteraction.find(0x1F) == setInteraction.end())
@@ -1200,9 +1200,9 @@ const BYTE* GameReferenceData_FindEventZoneByName(CGameReferenceData* pRef,
 }
 
 // sub_4CC5A0
-void InstanceQuot_SetCurStockAmount(CInstanceQuot* pRecord, int nAmount)
+void CInstanceQuot::SetCurStockAmount(int nAmount)
 {
-    pRecord->SetColumn(&InstanceQuotData::CurStockAmount, nAmount);
+    SetColumn(&InstanceQuotData::CurStockAmount, nAmount);
 }
 
 // sub_4CC780. BUG(GS-611): only the first four characters are compared ("LOSE..." matches).

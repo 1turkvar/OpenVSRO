@@ -10,7 +10,7 @@
 
 // The pools of the game object classes. Every class keeps a CChunkAllocatorST<class> (500 objects
 // per block, named after the class); the getters of the object factory (GObjPool_New*, the
-// GObjFactory_NewObject table) take an object from it and slot 213 gives it back. The pool's own
+// CGObjFactory::NewObject table) take an object from it and slot 213 gives it back. The pool's own
 // members (constructor, AllocItemBlock, PopFree, Free, FreeAllBlocks and the CQue of the free
 // list) are the template instances of BSLib/ChunkAllocator.h.
 

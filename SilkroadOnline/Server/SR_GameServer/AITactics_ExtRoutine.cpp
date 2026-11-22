@@ -12,7 +12,7 @@
 #include "SR_GameServer/GameTime.h"
 #include "SR_GameServer/GameExtern.h"              // GetSingleton_CGameAI
 #include "EngineCommon/EngineMath.h"
-#include "SR_GameServer/GameServerExtern.h"        // Game_FindObjectByID, Game_FindPCByJID
+#include "SR_GameServer/GameServerExtern.h"        // CGame::FindObjectByID, CGame::FindPCByJID
 #include "SR_GameServer/GameWorldExtern.h"         // GObj_Place
 #include "SR_GameServer/GObjChar.h"
 #include "SR_GameServer/GObjCOS.h"
@@ -68,14 +68,6 @@ namespace
 
 const char s_szExtRoutineFile[] =
     "D:\\WORK2005\\Source\\SilkroadOnline\\Server\\SR_GameServer\\AITactics_ExtRoutine.cpp";
-
-// The run speed (Speed2) of the reference object of a character.
-inline WORD GObjChar_GetRefRunSpeed(CGObjChar* pChar)
-{
-    const RefObjChar* pRef =
-        *(const RefObjChar* const*)((const BYTE*)pChar->m_pRecord + 0x18);
-    return pRef->Speed2;
-}
 
 // The target a scan found: the owner of a COS when the owner rides.
 inline CGObjChar* AI_RiderOf(CGObjChar* pChar)
@@ -158,14 +150,14 @@ int AI_FinishChase(AI::CTactics* pTactics, Vector3* pvDir, float fLen, float fAn
         GOBJ_PLACE dest;
         AI_GetMoveDest(pOwner, &dest);
         if (eCheck == AI_MOVE_CHECK_XZ
-            || Region_IsNear(&pOwnerPlace->wRegionID, &dest.wRegionID) == 1)
+            || CRegion::IsNear(&pOwnerPlace->wRegionID, &dest.wRegionID) == 1)
         {
             Vector3 vOffset;
             if (eCheck == AI_MOVE_CHECK_NEAR_3D)
-                Region_GetOffset(&vOffset, &dest.pos, &pOwnerPlace->pos, &pOwnerPlace->wRegionID,
+                CRegion::GetOffset(&vOffset, &dest.pos, &pOwnerPlace->pos, &pOwnerPlace->wRegionID,
                                  &dest.wRegionID);
             else
-                Region_GetOffsetXZ(&vOffset, &pOwnerPlace->pos, &dest.pos, &pOwnerPlace->wRegionID,
+                CRegion::GetOffsetXZ(&vOffset, &pOwnerPlace->pos, &dest.pos, &pOwnerPlace->wRegionID,
                                    &dest.wRegionID);
             if (Vec3_Length(&vOffset) > 30.0)
                 return 0;
@@ -198,10 +190,10 @@ int AI_ChaseToSquadPlace(AI::CTactics* pTactics, CGObjChar* pTarget, bool bDetou
     dest.y = 0.0f;
     dest.z = 0.0f;
     AI_GetSquadPlace((int)pTactics->m_dwSquadSlot, pTactics, &dest, pTarget);
-    if (!Region_IsNear(&ownerPlace.wRegionID, &dest.wRegionID))
+    if (!CRegion::IsNear(&ownerPlace.wRegionID, &dest.wRegionID))
         return 1;
     Vector3 vDir;
-    Region_GetOffset(&vDir, &dest.pos, &ownerPlace.pos, &ownerPlace.wRegionID, &dest.wRegionID);
+    CRegion::GetOffset(&vDir, &dest.pos, &ownerPlace.pos, &ownerPlace.wRegionID, &dest.wRegionID);
     float fLen;
     if (pTarget->IsMoving() == 1)
     {
@@ -216,8 +208,8 @@ int AI_ChaseToSquadPlace(AI::CTactics* pTactics, CGObjChar* pTarget, bool bDetou
         dest.x = ownerPlace.x + vStep.x;
         dest.y = ownerPlace.y + vStep.y;
         dest.z = ownerPlace.z + vStep.z;
-        Region_Normalize(&dest.pos, &dest.wRegionID);
-        if (!Region_IsNear(&ownerPlace.wRegionID, &dest.wRegionID))
+        CRegion::Normalize(&dest.pos, &dest.wRegionID);
+        if (!CRegion::IsNear(&ownerPlace.wRegionID, &dest.wRegionID))
             return 1;
     }
     else
@@ -254,10 +246,10 @@ int AI_ChaseToSquadPlace(AI::CTactics* pTactics, CGObjChar* pTarget, bool bDetou
 bool AI_GetFleeWay(AI::CTactics* pTactics, const GOBJ_PLACE* pOwnerPlace,
                    const GOBJ_PLACE* pTargetPlace, Vector3* pvDir, float* pfDist)
 {
-    if (!Region_IsNear(&pOwnerPlace->wRegionID, &pTargetPlace->wRegionID))
+    if (!CRegion::IsNear(&pOwnerPlace->wRegionID, &pTargetPlace->wRegionID))
         return false;
     Vector3 vAway;
-    Region_GetOffsetXZ(&vAway, &pTargetPlace->pos, &pOwnerPlace->pos, &pTargetPlace->wRegionID,
+    CRegion::GetOffsetXZ(&vAway, &pTargetPlace->pos, &pOwnerPlace->pos, &pTargetPlace->wRegionID,
                        &pOwnerPlace->wRegionID);
     float fDist = AI_LengthXZ(&vAway);
     Vector3 vPull;
@@ -267,15 +259,15 @@ bool AI_GetFleeWay(AI::CTactics* pTactics, const GOBJ_PLACE* pOwnerPlace,
     if (pTactics->m_dw14C)
     {
         CGObjChar* pLeader =
-            pTactics->CheckValidTarget(Game_FindObjectByID(pTactics->m_dw14C));
+            pTactics->CheckValidTarget(CGame::FindObjectByID(pTactics->m_dw14C));
         if (pLeader)
-            Region_GetOffsetXZ(&vPull, &pOwnerPlace->pos, &GObj_Place(pLeader).pos,
+            CRegion::GetOffsetXZ(&vPull, &pOwnerPlace->pos, &GObj_Place(pLeader).pos,
                                &pOwnerPlace->wRegionID, &GObj_Place(pLeader).wRegionID);
     }
     else if (pTactics->m_pNest)
     {
         GOBJ_PLACE nest = pTactics->m_pNest->m_Place;
-        Region_GetOffsetXZ(&vPull, &pOwnerPlace->pos, &nest.pos, &pOwnerPlace->wRegionID,
+        CRegion::GetOffsetXZ(&vPull, &pOwnerPlace->pos, &nest.pos, &pOwnerPlace->wRegionID,
                            &nest.wRegionID);
         if (pTactics->IsInHomeRadius(pOwnerPlace) == 1)
         {
@@ -293,11 +285,19 @@ bool AI_GetFleeWay(AI::CTactics* pTactics, const GOBJ_PLACE* pOwnerPlace,
         pvDir->z = (float)rand();
     }
     Vec3_Normalize(pvDir);
-    *pfDist = (float)((double)(3 * (int)GObjChar_GetRefRunSpeed(pTactics->m_pOwner)) + 5.0);
+    *pfDist = (float)((double)(3 * (int)pTactics->m_pOwner->GetRefRunSpeed()) + 5.0);
     return !(pTactics->m_fHomeRange * 2.5 < fDist);
 }
 
 }  // namespace
+
+// The run speed (Speed2) of the reference object of a character.
+WORD CGObjChar::GetRefRunSpeed()
+{
+    const RefObjChar* pRef =
+        *(const RefObjChar* const*)((const BYTE*)m_pRecord + 0x18);
+    return pRef->Speed2;
+}
 
 bool AI_IsObjKind(CGObj* pObj, BYTE byMask);
 
@@ -552,13 +552,13 @@ int AI::CSquad::ChangePlace(CTactics* pTactics)
 CGObjChar* AI::CTactics::SelectTarget(BYTE bMode, DWORD dwID)
 {
     if (bMode == 0)
-        return Game_FindObjectByID(m_aTarget[0].dwID);
+        return CGame::FindObjectByID(m_aTarget[0].dwID);
 
     if (bMode == 1)
     {
         DWORD dwSkillRange = m_pSkill->m_dw48;
-        CGObjChar* pCur = Game_FindObjectByID(m_aTarget[0].dwID);
-        CGObjChar* pReserve = Game_FindObjectByID(m_aTarget[1].dwID);
+        CGObjChar* pCur = CGame::FindObjectByID(m_aTarget[0].dwID);
+        CGObjChar* pReserve = CGame::FindObjectByID(m_aTarget[1].dwID);
         CGObjChar* pValid = CheckValidTarget(pCur);
         if (!pValid)
         {
@@ -589,8 +589,8 @@ CGObjChar* AI::CTactics::SelectTarget(BYTE bMode, DWORD dwID)
         return pValidReserve;
     }
 
-    CGObjChar* pCur = Game_FindObjectByID(m_aTarget[0].dwID);
-    CGObjChar* pNew = Game_FindObjectByID(dwID);
+    CGObjChar* pCur = CGame::FindObjectByID(m_aTarget[0].dwID);
+    CGObjChar* pNew = CGame::FindObjectByID(dwID);
     if (!pNew)
         return pCur;
     CGObjChar* pValid = CheckValidTarget(pCur);
@@ -635,12 +635,12 @@ BYTE AI::CTactics::GetWanderDirection(Vector3* pvDir, float* pfDist)
     Vec3_Normalize(pvDir);
     if (m_dw14C)
     {
-        CGObjChar* pLeader = Game_FindObjectByID(m_dw14C);
+        CGObjChar* pLeader = CGame::FindObjectByID(m_dw14C);
         if (pLeader)
         {
             // Towards the leader.
             Vector3 vOffset;
-            Region_GetOffsetXZ(&vOffset, &place.pos, &GObj_Place(pLeader).pos, &place.wRegionID,
+            CRegion::GetOffsetXZ(&vOffset, &place.pos, &GObj_Place(pLeader).pos, &place.wRegionID,
                                &GObj_Place(pLeader).wRegionID);
             Vec3_Normalize(&vOffset);
             pvDir->x = pvDir->x + vOffset.x;
@@ -660,7 +660,7 @@ BYTE AI::CTactics::GetWanderDirection(Vector3* pvDir, float* pfDist)
     dest.x = fX + place.x;
     dest.y = place.y + fY;
     dest.z = place.z + fZ;
-    Region_Normalize(&dest.pos, &dest.wRegionID);
+    CRegion::Normalize(&dest.pos, &dest.wRegionID);
     if (AI_IsBlocked(AI_ResolveMove(m_pOwner, &place, &dest)))
     {
         pvDir->x = (float)(pvDir->x * -1.0);
@@ -707,7 +707,7 @@ DWORD AI::CTactics::SetHomingPlace(const GOBJ_PLACE* pPlace)
     vPlace.y = pPlace->y;
     vPlace.z = pPlace->z;
     Vector3 vOffset;
-    Region_GetOffsetXZ(&vOffset, &home.pos, &vPlace, &home.wRegionID, &wPlaceRegion);
+    CRegion::GetOffsetXZ(&vOffset, &home.pos, &vPlace, &home.wRegionID, &wPlaceRegion);
     Vec3_Normalize(&vOffset);
     float fRadius;
     if (pNest)
@@ -727,7 +727,7 @@ DWORD AI::CTactics::SetHomingPlace(const GOBJ_PLACE* pPlace)
         m_Place16C.y = m_Place16C.y + fY;
         m_Place16C.z = fZ + m_Place16C.z;
     }
-    Region_Normalize(&m_Place16C.pos, &m_Place16C.wRegionID);
+    CRegion::Normalize(&m_Place16C.pos, &m_Place16C.wRegionID);
     return AI_ResolveMove(m_pOwner, &home, &m_Place16C);
 }
 
@@ -742,10 +742,10 @@ bool AI::CTactics::IsInPursuitRange(float fDist)
         return fDist < fRange;
     GOBJ_PLACE home = m_HomePlace;
     const GOBJ_PLACE& owner = GObj_Place(m_pOwner);
-    if (!Region_IsNear(&owner.wRegionID, &home.wRegionID))
+    if (!CRegion::IsNear(&owner.wRegionID, &home.wRegionID))
         return false;
     Vector3 vOffset;
-    Region_GetOffsetXZ(&vOffset, &owner.pos, &home.pos, &owner.wRegionID, &home.wRegionID);
+    CRegion::GetOffsetXZ(&vOffset, &owner.pos, &home.pos, &owner.wRegionID, &home.wRegionID);
     float fHomeDist = Vec3_Length(&vOffset);
     float fLimit = (float)(m_fHomeRadius * 1.5);
     float fOver = fHomeDist - fLimit;
@@ -786,7 +786,7 @@ bool AI::CTactics::IsInHomeRadius(const GOBJ_PLACE* pPlace)
     else
         return true;
     Vector3 vOffset;
-    Region_GetOffsetXZ(&vOffset, &pPlace->pos, &home.pos, &pPlace->wRegionID, &home.wRegionID);
+    CRegion::GetOffsetXZ(&vOffset, &pPlace->pos, &home.pos, &pPlace->wRegionID, &home.wRegionID);
     float fSquare = vOffset.y * vOffset.y + vOffset.x * vOffset.x
                   + vOffset.z * vOffset.z;
     return (float)sqrt((double)fSquare) < fLimit;
@@ -996,7 +996,7 @@ int AI::CTactics::Handler_546CA0(DWORD dwFlags, DWORD dwFound, DWORD dwObj, DWOR
     }
     else if (pTarget->IsCOS() == 1)
     {
-        if (pTarget->IsMercenary() == 1 && CmdSource_GetKind(pTarget->m_pCmdSource) == 9)
+        if (pTarget->IsMercenary() == 1 && pTarget->m_pCmdSource->GetKind() == 9)
             return 0;
         pChecked = static_cast<CGObjCOS*>(pTarget)->m_pOwner;
         if (!pChecked)
@@ -1043,7 +1043,7 @@ int AI::CTactics::Handler_546E60(DWORD dwFlags, DWORD dwFound, DWORD dwObj, DWOR
     {
         WORD wTargetType;
         if (TypeID_Is1_2_3_8(pTarget->GetTID(&wTargetType)) == 1
-            && CmdSource_GetKind(pTarget->m_pCmdSource) == 9)
+            && pTarget->m_pCmdSource->GetKind() == 9)
         {
             return 0;
         }
@@ -1160,7 +1160,7 @@ int AI::CTactics::Act_5473C0(DWORD dwParam1, DWORD dwParam2)
 
     DWORD dwCurID = m_aTarget[0].dwID;
     DWORD dwID = (DWORD)pnAttack[0];
-    CGObjChar* pAttacker = Game_FindObjectByID(dwID);
+    CGObjChar* pAttacker = CGame::FindObjectByID(dwID);
     if (!pAttacker)
         return 1;
     if (m_pOwner->IsMonster() && m_pOwner->GetMonsterClass() == 3
@@ -1230,7 +1230,7 @@ int AI::CTactics::Act_547570(DWORD dwParam1, DWORD dwParam2)
     int* pnAttack = (int*)(DWORD_PTR)dwParam1;
     if (!pnAttack || !pnAttack[2])
         return 1;
-    CGObjChar* pAttacker = Game_FindObjectByID((DWORD)pnAttack[0]);
+    CGObjChar* pAttacker = CGame::FindObjectByID((DWORD)pnAttack[0]);
     if (!pAttacker || !pAttacker->IsPC())
         return 1;
     BYTE* pParty = GObjPC_GetParty(pAttacker);
@@ -1244,7 +1244,7 @@ int AI::CTactics::Act_547570(DWORD dwParam1, DWORD dwParam2)
     int nCount = 0;
     for (std::list<const BYTE*>::iterator it = pMembers->begin(); it != pMembers->end(); ++it)
     {
-        CGObjChar* pMember = Game_FindPCByJID(*(const DWORD*)(*it + 4));
+        CGObjChar* pMember = CGame::FindPCByJID(*(const DWORD*)(*it + 4));
         if (!pMember)
             continue;
         if (pMember == pAttacker)
@@ -1256,7 +1256,7 @@ int AI::CTactics::Act_547570(DWORD dwParam1, DWORD dwParam2)
         WORD wMemberRegion;
         WORD wOwnerRegion;
         const WORD* pMemberRegion = pMember->GetRegionID(&wMemberRegion);
-        if (!Region_IsNear(pOwner->GetRegionID(&wOwnerRegion), pMemberRegion))
+        if (!CRegion::IsNear(pOwner->GetRegionID(&wOwnerRegion), pMemberRegion))
             continue;
         Vector3 vTo;
         vTo.x = GObj_Place(pMember).x;
@@ -1271,7 +1271,7 @@ int AI::CTactics::Act_547570(DWORD dwParam1, DWORD dwParam2)
         const WORD* pToRegion = pMember->GetRegionID(&wToRegion);
         const WORD* pFromRegion = pOwner->GetRegionID(&wFromRegion);
         Vector3 vOffset;
-        Region_GetOffset(&vOffset, &vTo, &vFrom, pFromRegion, pToRegion);
+        CRegion::GetOffset(&vOffset, &vTo, &vFrom, pFromRegion, pToRegion);
         if (Vec3_Length(&vOffset) <= 1000.0)
             ++nCount;
     }
@@ -1303,7 +1303,7 @@ int AI::CTactics::Act_547570(DWORD dwParam1, DWORD dwParam2)
         {
             if (pnAttack[2] <= 0)
                 pnAttack[2] = 1;
-            CGObjChar* pMonster = Game_FindObjectByID(m_vec80.at(i));
+            CGObjChar* pMonster = CGame::FindObjectByID(m_vec80.at(i));
             if (CheckValidTarget(pMonster))
             {
                 CCmdSource* pSource = pMonster->m_pCmdSource;
@@ -1328,7 +1328,7 @@ int AI::CTactics::Act_547860(DWORD dwParam1, DWORD dwParam2)
     CGObjChar* pOwner = m_pOwner;
     if (pOwner->m_Move.bySpeedMode == 1)
     {
-        float fDiff = (float)(pOwner->m_fRunSpeed - (int)GObjChar_GetRefRunSpeed(pOwner));
+        float fDiff = (float)(pOwner->m_fRunSpeed - (int)pOwner->GetRefRunSpeed());
         fDiff = (float)fabs(fDiff);
         if (fDiff > 0.000001f)
         {
@@ -1427,7 +1427,7 @@ int AI::CTactics::Act_547C70(DWORD dwParam1, DWORD dwParam2)
     }
     else
     {
-        CGObjChar* pLeader = Game_FindObjectByID(m_dw14C);
+        CGObjChar* pLeader = CGame::FindObjectByID(m_dw14C);
         if (!pLeader || pLeader->GetLifeState() != 1 || !pLeader->IsMonster())
             return 2;
         CTactics* pLeaderTactics = (CTactics*)pLeader->m_pCmdSource;
@@ -1436,8 +1436,8 @@ int AI::CTactics::Act_547C70(DWORD dwParam1, DWORD dwParam2)
             BSAssertFail();
             return 2;
         }
-        CGObjChar* pCur = Game_FindObjectByID(pLeaderTactics->m_aTarget[0].dwID);
-        CGObjChar* pReserve = Game_FindObjectByID(pLeaderTactics->m_aTarget[1].dwID);
+        CGObjChar* pCur = CGame::FindObjectByID(pLeaderTactics->m_aTarget[0].dwID);
+        CGObjChar* pReserve = CGame::FindObjectByID(pLeaderTactics->m_aTarget[1].dwID);
         pCur = IsValidTarget(pCur);
         pReserve = IsValidTarget(pReserve);
         float fCur = 1000000.0f;
@@ -1586,7 +1586,7 @@ int AI::CTactics::Act_548340(DWORD dwParam1, DWORD dwParam2)
     CGObjChar* pTarget = (CGObjChar*)(DWORD_PTR)dwParam1;
     if (m_fBattleRange < AI_GetDistance(m_pOwner, pTarget) && m_aTarget[1].dwID)
     {
-        CGObjChar* pReserve = IsValidTarget(Game_FindObjectByID(m_aTarget[1].dwID));
+        CGObjChar* pReserve = IsValidTarget(CGame::FindObjectByID(m_aTarget[1].dwID));
         if (pReserve && m_fBattleRange > AI_GetDistance(m_pOwner, pReserve))
         {
             if (!SetTarget(pReserve->m_dwGameID, 1))
@@ -1660,7 +1660,7 @@ int AI::CTactics::Act_5485B0(DWORD dwParam1, DWORD dwParam2)
     BYTE* pbyResult = (BYTE*)(DWORD_PTR)dwParam2;
     if (!m_dw14C || m_TimeManager.CheckTimer(7, g_dwAITick) <= 0)
         return 0;
-    CGObjChar* pLeader = IsValidTarget(Game_FindObjectByID(m_dw14C));
+    CGObjChar* pLeader = IsValidTarget(CGame::FindObjectByID(m_dw14C));
     if (!pLeader)
         return 0;
     if (pLeader->IsPC() == 1
@@ -1690,9 +1690,9 @@ int AI::CTactics::Act_5485B0(DWORD dwParam1, DWORD dwParam2)
     place.x = place.x + vOffset.x;
     place.y = place.y + vOffset.y;
     place.z = place.z + vOffset.z;
-    Region_Normalize(&place.pos, &place.wRegionID);
+    CRegion::Normalize(&place.pos, &place.wRegionID);
     Vector3 vDir;
-    Region_GetOffsetXZ(&vDir, &ownerPlace.pos, &place.pos, &ownerPlace.wRegionID, &place.wRegionID);
+    CRegion::GetOffsetXZ(&vDir, &ownerPlace.pos, &place.pos, &ownerPlace.wRegionID, &place.wRegionID);
     float fLength = Vec3_Length(&vDir);
     Vec3_Normalize(&vDir);
     MoveTo(&vDir, fLength);
@@ -1706,11 +1706,11 @@ int AI::CTactics::Act_5487B0(DWORD dwParam1, DWORD dwParam2)
     BYTE* pbyResult = (BYTE*)(DWORD_PTR)dwParam2;
     if (!m_dw14C || m_TimeManager.CheckTimer(7, g_dwAITick) <= 0)
         return 0;
-    CGObjChar* pLeader = Game_FindObjectByID(m_dw14C);
+    CGObjChar* pLeader = CGame::FindObjectByID(m_dw14C);
     if (!pLeader || pLeader->GetLifeState() != 1)
         return 0;
     CGObjChar* pOwner = m_pOwner;
-    if (!Region_IsNear(&GObj_Place(pOwner).wRegionID, &GObj_Place(pLeader).wRegionID))
+    if (!CRegion::IsNear(&GObj_Place(pOwner).wRegionID, &GObj_Place(pLeader).wRegionID))
         return 0;
     float fDist = AI_GetDistance(pOwner, pLeader);
     float fLimit;
@@ -1730,7 +1730,7 @@ int AI::CTactics::Act_5488B0(DWORD dwParam1, DWORD dwParam2)
     BYTE* pbyResult = (BYTE*)(DWORD_PTR)dwParam2;
     if (!m_dw14C || m_TimeManager.CheckTimer(7, g_dwAITick) <= 0)
         return 0;
-    CGObjChar* pLeader = Game_FindObjectByID(m_dw14C);
+    CGObjChar* pLeader = CGame::FindObjectByID(m_dw14C);
     if (!pLeader || pLeader->GetLifeState() != 1 || m_pCurState->GetStateID() == 3)
         return 0;
     if (!(AI_GetDistance(m_pOwner, pLeader) > 66.0f))
@@ -1801,7 +1801,7 @@ int AI::CTactics::Act_548A30(DWORD dwParam1, DWORD dwParam2)
     {
         *pbyRun = 1;
         CGObjChar* pOwner = m_pOwner;
-        if ((float)(int)GObjChar_GetRefRunSpeed(pOwner) > pOwner->m_fSpeed)
+        if ((float)(int)pOwner->GetRefRunSpeed() > pOwner->m_fSpeed)
         {
             m_pOwner->m_Param.Set(24, 3, 0, 100.0f);
             m_pOwner->UpdateSpeed();
@@ -1813,7 +1813,7 @@ int AI::CTactics::Act_548A30(DWORD dwParam1, DWORD dwParam2)
     *pbyRun = 1;
     CGObjChar* pOwner = m_pOwner;
     CGObjChar* pMaster = static_cast<CGObjCOS*>(pOwner)->m_pOwner;
-    float fRefSpeed = (float)(int)GObjChar_GetRefRunSpeed(pOwner);
+    float fRefSpeed = (float)(int)pOwner->GetRefRunSpeed();
     float fSpeed;
     if (80.0f > fDist)
     {
@@ -1865,7 +1865,7 @@ int AI::CTactics::Act_549460(DWORD dwParam1, DWORD dwParam2)
     GOBJ_PLACE ownerPlace = GObj_Place(m_pOwner);
     GOBJ_PLACE dest = GObj_Place(pTarget);
     AI_GetSquadPlace((int)m_dwSquadSlot, this, &dest, pTarget);
-    if (!Region_IsNear(&ownerPlace.wRegionID, &dest.wRegionID))
+    if (!CRegion::IsNear(&ownerPlace.wRegionID, &dest.wRegionID))
         return 1;
     Vector3 vDir;
     if (ownerPlace.dw00 != dest.dw00)
@@ -1875,7 +1875,7 @@ int AI::CTactics::Act_549460(DWORD dwParam1, DWORD dwParam2)
         if (AI_ResolveMoveOf(m_pOwner, &ownerPlace, &check, &nOut) & 1)
             return MoveInDungeon(&dest, &ownerPlace);
     }
-    Region_GetOffset(&vDir, &dest.pos, &ownerPlace.pos, &ownerPlace.wRegionID, &dest.wRegionID);
+    CRegion::GetOffset(&vDir, &dest.pos, &ownerPlace.pos, &ownerPlace.wRegionID, &dest.wRegionID);
     float fLen = Vec3_Length(&vDir);
     Vec3_Normalize(&vDir);
     MoveTo(&vDir, fLen);
@@ -1895,16 +1895,16 @@ int AI::CTactics::Act_5496C0(DWORD dwParam1, DWORD dwParam2)
         return 2;
     GOBJ_PLACE ownerPlace = GObj_Place(m_pOwner);
     Vector3 vDir;
-    Region_GetOffsetXZ(&vDir, &ownerPlace.pos, &m_Place16C.pos, &ownerPlace.wRegionID,
+    CRegion::GetOffsetXZ(&vDir, &ownerPlace.pos, &m_Place16C.pos, &ownerPlace.wRegionID,
                        &m_Place16C.wRegionID);
     float fLen = AI_LengthXZ(&vDir);
     Vec3_Normalize(&vDir);
     GOBJ_PLACE home = m_HomePlace;
     Vector3 vOwnerHome;
-    Region_GetOffsetXZ(&vOwnerHome, &ownerPlace.pos, &home.pos, &ownerPlace.wRegionID,
+    CRegion::GetOffsetXZ(&vOwnerHome, &ownerPlace.pos, &home.pos, &ownerPlace.wRegionID,
                        &home.wRegionID);
     Vector3 vPlaceHome;
-    Region_GetOffsetXZ(&vPlaceHome, &m_Place16C.pos, &home.pos, &m_Place16C.wRegionID,
+    CRegion::GetOffsetXZ(&vPlaceHome, &m_Place16C.pos, &home.pos, &m_Place16C.wRegionID,
                        &home.wRegionID);
     float fOwnerHome = AI_LengthXZ(&vOwnerHome);
     float fSquare = vPlaceHome.y * vPlaceHome.y + vPlaceHome.x * vPlaceHome.x
@@ -1942,7 +1942,7 @@ int AI::CTactics::Act_549970(DWORD dwParam1, DWORD dwParam2)
         if (IsNear(&m_Place16C))
             return 2;
         Vector3 vDir;
-        Region_GetOffsetXZ(&vDir, &ownerPlace.pos, &m_Place16C.pos, &ownerPlace.wRegionID,
+        CRegion::GetOffsetXZ(&vDir, &ownerPlace.pos, &m_Place16C.pos, &ownerPlace.wRegionID,
                            &m_Place16C.wRegionID);
         float fLen = AI_LengthXZ(&vDir);
         Vec3_Normalize(&vDir);
@@ -1965,7 +1965,7 @@ int AI::CTactics::Act_549AC0(DWORD dwParam1, DWORD dwParam2)
     GOBJ_PLACE place = GObj_Place(pTarget);
     GOBJ_PLACE ownerPlace = GObj_Place(m_pOwner);
     Vector3 vOffset;
-    Region_GetOffsetXZ(&vOffset, &ownerPlace.pos, &place.pos, &ownerPlace.wRegionID,
+    CRegion::GetOffsetXZ(&vOffset, &ownerPlace.pos, &place.pos, &ownerPlace.wRegionID,
                        &place.wRegionID);
     float fSquare = vOffset.y * vOffset.y + vOffset.x * vOffset.x
                   + vOffset.z * vOffset.z;
@@ -2007,9 +2007,9 @@ int AI::CTactics::Act_549AC0(DWORD dwParam1, DWORD dwParam2)
     place.x = vMove.x + place.x;
     place.y = place.y + vMove.y;
     place.z = place.z + vMove.z;
-    Region_Normalize(&place.pos, &place.wRegionID);
+    CRegion::Normalize(&place.pos, &place.wRegionID);
     Vector3 vDir;
-    Region_GetOffsetXZ(&vDir, &ownerPlace.pos, &place.pos, &ownerPlace.wRegionID,
+    CRegion::GetOffsetXZ(&vDir, &ownerPlace.pos, &place.pos, &ownerPlace.wRegionID,
                        &place.wRegionID);
     float fLen = AI_LengthXZ(&vDir);
     Vec3_Normalize(&vDir);
@@ -2033,14 +2033,14 @@ int AI::CTactics::Act_549F80(DWORD dwParam1, DWORD dwParam2)
     CPositioner* pPositioner = &pMaster->m_COSManager.m_Positioner;
     GOBJ_PLACE masterPlace = GObj_Place(pMaster);
     GOBJ_PLACE ownerPlace = GObj_Place(pOwner);
-    if (!Region_IsNear(&ownerPlace.wRegionID, &masterPlace.wRegionID))
+    if (!CRegion::IsNear(&ownerPlace.wRegionID, &masterPlace.wRegionID))
     {
         pPositioner->Leave(m_dwE4, this);
         SendWarpCmd(masterPlace);
         return 2;
     }
     Vector3 vOffset;
-    Region_GetOffsetXZ(&vOffset, &ownerPlace.pos, &masterPlace.pos, &ownerPlace.wRegionID,
+    CRegion::GetOffsetXZ(&vOffset, &ownerPlace.pos, &masterPlace.pos, &ownerPlace.wRegionID,
                        &masterPlace.wRegionID);
     float fMasterDist = AI_LengthXZ(&vOffset);
     if (!(fMasterDist > 60.0))
@@ -2058,20 +2058,20 @@ int AI::CTactics::Act_549F80(DWORD dwParam1, DWORD dwParam2)
     dest.y = 0.0f;
     dest.z = 0.0f;
     AI_GetSquadPlace((int)m_dwE4, this, &dest, pTarget);
-    if (!Region_IsNear(&ownerPlace.wRegionID, &dest.wRegionID))
+    if (!CRegion::IsNear(&ownerPlace.wRegionID, &dest.wRegionID))
     {
         pPositioner->Leave(m_dwE4, this);
         return 1;
     }
     Vector3 vDir;
-    Region_GetOffsetXZ(&vDir, &ownerPlace.pos, &dest.pos, &ownerPlace.wRegionID, &dest.wRegionID);
+    CRegion::GetOffsetXZ(&vDir, &ownerPlace.pos, &dest.pos, &ownerPlace.wRegionID, &dest.wRegionID);
     float fLen = Vec3_Length(&vDir);
     if (pMaster->m_Move.byType == 1)
     {
         GOBJ_PLACE masterDest;
         AI_GetMoveDest(pMaster, &masterDest);
         Vector3 vMasterWay;
-        Region_GetOffsetXZ(&vMasterWay, &masterPlace.pos, &masterDest.pos, &masterPlace.wRegionID,
+        CRegion::GetOffsetXZ(&vMasterWay, &masterPlace.pos, &masterDest.pos, &masterPlace.wRegionID,
                            &masterDest.wRegionID);
         float fMasterWay = Vec3_Length(&vMasterWay);
         if (fLen > fMasterWay)
@@ -2114,7 +2114,7 @@ int AI::CTactics::Act_54A570(DWORD dwParam1, DWORD dwParam2)
         if (IsNear(pPlace) == 1)
             return 2;
         Vector3 vDir;
-        Region_GetOffsetXZ(&vDir, &ownerPlace.pos, &pPlace->pos, &ownerPlace.wRegionID,
+        CRegion::GetOffsetXZ(&vDir, &ownerPlace.pos, &pPlace->pos, &ownerPlace.wRegionID,
                            &pPlace->wRegionID);
         float fLen = AI_LengthXZ(&vDir);
         Vec3_Normalize(&vDir);

@@ -141,6 +141,14 @@ public:
     BYTE                m_bySpecialKind;        // +1CCC
     BYTE                m_abLifeState[6];       // +1CCD (CGObj +0x30)
     BYTE                m_pad1CD3[5];           // +1CD3
+
+public:
+    // Former free functions (R4b, CGObjNPC placeholders): the address of each body,
+    // "rewrite helper" where the original has no function of its own. The static ones
+    // take no CGObjNPC.
+    void GiveExpToPC(CGObjChar* pPC, DWORD dwDamage);       // 0x4C4820
+    static void PrepareTalk(CGObjChar* pNPC, CGObjChar* pPC); // 0x4C93D0
+    static BOOL Sub4C95C0(CGObjChar* pNPC, WORD* pwOut);    // 0x4C95C0
 };
 
 C_ASSERT(FIELD_OFFSET(CGObjNPC, m_mapDamage) == 0x1CA0);

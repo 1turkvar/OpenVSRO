@@ -6,6 +6,7 @@
 #include "SR_GameServer/AsyncQuery_CharDataLoader.h"
 #include "SR_GameServer/GameExtern.h"
 #include "SR_GameServer/GameServerExtern.h"
+#include "SR_GameServer/Game.h"
 
 #include <strsafe.h>
 
@@ -77,7 +78,7 @@ bool AQ_CollectionBook::Execute()
 
 bool AQ_CollectionBook::OnComplete()
 {
-    CGObjChar* pChar = Game_FindObjectByID(m_dwOwnerID);
+    CGObjChar* pChar = CGame::FindObjectByID(m_dwOwnerID);
     if (pChar && GObjChar_IsPC(pChar))
         GObjPC_OnCharDataLoaded((CGObjPC*)pChar, this, TRUE);
     return true;
@@ -85,7 +86,7 @@ bool AQ_CollectionBook::OnComplete()
 
 bool AQ_CollectionBook::OnFail()
 {
-    CGObjChar* pChar = Game_FindObjectByID(m_dwOwnerID);
+    CGObjChar* pChar = CGame::FindObjectByID(m_dwOwnerID);
     if (pChar && GObjChar_IsPC(pChar))
         GObjPC_OnCharDataLoaded((CGObjPC*)pChar, this, FALSE);
     return true;

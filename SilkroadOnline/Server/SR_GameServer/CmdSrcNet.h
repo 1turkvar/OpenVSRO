@@ -73,6 +73,14 @@ public:
 public:
     CGObjChar*      m_pOwner;               // +04
     CQue<CMsg>      m_CmdQue;               // +08 (sub_40AAD0 / sub_40AF80, CQue_CMsg)
+
+public:
+    // Former free functions (R4b, CCmdSource placeholders): the address of each body,
+    // "rewrite helper" where the original has no function of its own.
+    // AITacticsState.cpp: sub_540100 (tactics in eax): the ID of the current AI state of the
+    // command source (an AI::CTactics).
+    WORD GetKind();                                         // 0x540100
+    DWORD GetAIFlags();                                     // rewrite helper
 };
 
 C_ASSERT(sizeof(CQue<CMsg>) == 0x1C);
@@ -226,6 +234,14 @@ struct COpcodeFilter
     DWORD               m_dw00;             // +00
     std::vector<WORD>   m_vecOpcode;        // +04
     PFN_CHECK           m_pfnCheck;         // +14
+
+    // Former free functions (R4b, COpcodeFilter placeholders): the address of each body,
+    // "rewrite helper" where the original has no function of its own. The static ones
+    // take no COpcodeFilter.
+    // sub_40B200: FALSE when the kind has a filter.
+    BOOL Register(BYTE byKind);                             // 0x40B200
+    // sub_40B260: the filter of kind 2 (asserts when there is none and uses the end anyway).
+    static COpcodeFilter* GetKind2();                       // 0x40B260
 };
 
 C_ASSERT(sizeof(COpcodeFilter::PFN_CHECK) == 4);
@@ -241,11 +257,6 @@ public:
 };
 
 extern COpcodeFilterMap g_mapOpcodeFilter;
-
-// sub_40B200: FALSE when the kind has a filter.
-BOOL OpcodeFilter_Register(BYTE byKind, COpcodeFilter* pFilter);
-// sub_40B260: the filter of kind 2 (asserts when there is none and uses the end anyway).
-COpcodeFilter* OpcodeFilter_GetKind2();
 
 // ---------------------------------------------------------------------------------------------
 // The GM levels (ServerCommon\GMLevelManager.h; g_pGMLevelManager 0xD6AA1C)
