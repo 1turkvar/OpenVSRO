@@ -6,7 +6,7 @@
 #include <string>
 
 #include "BSLib/ChunkAllocator.h"
-#include "SR_GameServer/GItemContainer.h"
+#include "SR_GameServer/GItemCOSSummoner.h"
 
 // The monster capsule (RTTI CGItemMonsterCapsule, vftable 0xAEA394, 325 slots, 0x190 bytes;
 // TypeID 3-2-2, pool getter sub_493A10): using it puts the skill of the code name in the first
@@ -40,9 +40,11 @@ public:
 };
 
 C_ASSERT(sizeof(CGItemMonsterCapsule) == 0x190);
+
 C_ASSERT(FIELD_OFFSET(CChunkAllocatorST<CGItemMonsterCapsule>, m_FreeQue) == 0x10);
 
 class CGameReferenceData;
+
 struct RefSkill;
 
 // sub_495690 (reference data in eax, code name in edi): the skill of the code name, NULL without

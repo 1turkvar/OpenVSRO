@@ -14,6 +14,38 @@
 #include "SR_GameServer/GameServerExtern.h"
 #include "SR_GameServer/GameWorldExtern.h"
 
+#include <string>
+#include "ServerCommon/InstanceRecords.h"
+#include "SR_GameServer/AsyncQuery.h"
+#include "SR_GameServer/InstanceItem.h"
+#include "SR_GameServer/GObjChar.h"
+#include <math.h>
+#include <stdlib.h>
+#include "BSLib/BSDebug.h"
+#include "BSNet/NetEngineLog.h"
+#include "ServerFramework/ServerProcess.h"
+#include "SR_GameServer/CmdSrcNet.h"
+#include "SR_GameServer/GameEventArg.h"
+#include "SR_GameServer/BattleArena.h"            // CBattleArenaManager::GetNPCFlags
+#include "SR_GameServer/TriggeredActor.h"
+#include "NavMesh_new/RegionManagerBody.h"
+#include "SR_GameServer/SiegeFortressCommon.h"          // CSiegeFortressMgr::HasStruct
+#include "SR_GameServer/GameExtern.h"
+#include "SR_GameServer/GItem.h"                // GS21: CGItem slot 311, GItem_SetPickOwner
+#include "SR_GameServer/GObjRelationMgr.h"
+#include "SR_GameServer/Game.h"
+#include "EngineCommon/EngineMath.h"
+#include "SR_GameServer/GMsgFilterRule.h"
+#include "SR_GameServer/GObjCOS.h"             // CGObjCOS::Despawn (the cart, slot 219)
+#include "SR_GameServer/GObjStruct.h"
+#include "SR_GameServer/GStorageOP.h"
+#include "SR_GameServer/Transaction.h"
+#include "SR_GameServer/FleaMarket.h"
+#include "ServerCommon/ByteStream.h"
+#include "ServerCommon/RefDataObj.h"
+#include "ServerCommon/ShardDB.h"
+#include "SR_GameServer/Object/GObjPC_MsgHandler.h"
+
 namespace
 {
 
@@ -36,6 +68,61 @@ inline void GObjChar_RefreshIfPC(CGObjChar* pChar)
         GObjChar_SendCharStats(pChar);
 }
 
+}  // namespace
+
+void PC_STATIC_AVATAR::Release()
+{
+    if (pRecord)
+    {
+        CDBTable* pTable = pRecord->GetOwner();
+        if (!pTable)
+        {
+            LogPrintf(0x2000000, "Cant't find OwnerTable to delete(StaticAvatar is not NULL)!");
+            pRecord = NULL;
+            dwValue = 0;
+            return;
+        }
+        pTable->FreeRecord(pRecord);
+    }
+    pRecord = NULL;
+    dwValue = 0;
+}
+
+BOOL PC_STATIC_AVATAR::Take(CDBRecordList* pList, DWORD dwNewValue)
+{
+    dwValue = dwNewValue;
+    if (!pList->size())
+        BSAssertFail();
+    pRecord = (CInstanceStaticAvatar*)pList->front();
+    pList->erase(pList->begin());
+    return TRUE;
+}
+
+int PC_STATIC_AVATAR::GetParam() const
+{
+    return pRecord->Param1;
+}
+
+BOOL PC_STATIC_AVATAR::SetParam(DWORD dwNewValue)
+{
+    std::string strQuery;
+    int nOld = pRecord->Param1;
+    pRecord->SetColumn(&InstanceStaticAvatarData::Param1, (int)dwNewValue);
+    pRecord->BuildUpdate(strQuery, 2);
+
+    AQ_BrutalQuery* pJob = AQ_BrutalQuery::Alloc();
+    if (!pJob->Init(strQuery.c_str()))
+    {
+        pRecord->SetColumn(&InstanceStaticAvatarData::Param1, nOld);
+        pJob->ReturnToPool();
+        return FALSE;
+    }
+    if (!GameDBJob_Post(pJob, 1))
+    {
+        pRecord->SetColumn(&InstanceStaticAvatarData::Param1, nOld);
+        return FALSE;
+    }
+    return TRUE;
 }
 
 CGCharAbnormalStatusMgr::CGCharAbnormalStatusMgr()
@@ -801,4 +888,55 @@ void CGCharAbnormalStatusMgr::OnStatus24(BYTE byEvent, sGCharAbnormalStatus* pSt
     {
         m_pOwner->m_SkillBlock.OnStatus24End(pStatus);
     }
+}
+
+// ---------------------------------------------------------------------------------------------
+// CGCharAbnormalStatusMgr::SendUpdate (sub_4A5C60, __stdcall; GS24's class): the 0x30D2
+// message of the states to the owner; a state no longer in the mask ends (handler event 2).
+
+void CGCharAbnormalStatusMgr::SendUpdate()
+{
+    CGObjChar* pOwner = m_pOwner;
+    if (!pOwner)
+        return;
+    pOwner->m_wDirty |= GOBJCHAR_DIRTY_ABNORMAL;
+    if (!pOwner->IsPC())
+        return;
+    CMsg* pMsg = pOwner->AllocMsgForPeer(0x30D2);
+    pMsg->WriteBytes(4, &m_dwMask);
+    if (m_dwMask)
+    {
+        for (int i = 0; i < STATUS_COUNT; ++i)
+        {
+            sGCharAbnormalStatus* pStatus = &m_aStatus[i];
+            if (!pStatus->byActive)
+                continue;
+            DWORD dwDuration = (DWORD)(__int64)((double)pStatus->dwDuration / 100.0);
+            DWORD dwElapsed = (WORD)(int)((double)(DWORD)(GetTickCount() - pStatus->dwStartTick)
+                                          / 100.0);
+            pMsg->WriteBytes(4, &dwDuration);
+            pMsg->WriteBytes(2, &dwElapsed);
+            if (pStatus->dwMask & m_dwMask)
+            {
+                if (pStatus->byKind == 2)
+                {
+                    DWORD dwLevel = pStatus->byLevel;
+                    pMsg->WriteBytes(2, &dwLevel);
+                }
+                else
+                {
+                    pMsg->WriteBytes(2, &pStatus->wLevel2);
+                }
+            }
+            else
+            {
+                pStatus->byRefreshed = 0;
+                pStatus->byActive = 0;
+                pStatus->byCured = 1;
+                pStatus->byCasterLost = 0;
+                (this->*m_apfnHandler[i])(EVENT_END, pStatus);
+            }
+        }
+    }
+    pOwner->SendMsgToPeer(pMsg);
 }

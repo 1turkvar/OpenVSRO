@@ -11,14 +11,48 @@
 #include "SR_GameServer/AITimeManager.h"
 #include "SR_GameServer/CmdSrcNet.h"
 #include "SR_GameServer/GObj.h"                    // GOBJ_PLACE
+#include "SR_GameServer/AIMsg.h"
+
+// vftable 0xAF8E4C, 0x1C bytes
+class CAIState_EMOTION : public CAIStateT<AI_STATE_EMOTION>
+{
+public:
+    // CAIState_EMOTION::ctor (0x53E250)
+    explicit CAIState_EMOTION(AI::CTactics* pTactics);
+
+    virtual int Enter(DWORD dwParam1, DWORD dwParam2);                          // 2 0x55A880
+    virtual int Update();                                                       // 3 0x55A8B0 (IDLE's)
+};
+
+// vftable 0xAF8F14, 0x1C bytes
+class CAIState_HOLDON : public CAIStateT<AI_STATE_HOLDON>
+{
+public:
+    // CAIState_HOLDON::ctor (0x53E330)
+    explicit CAIState_HOLDON(AI::CTactics* pTactics);
+
+    virtual int Enter(DWORD dwParam1, DWORD dwParam2);                          // 2 0x55AF20
+    // ReturnConst_0_6 (0x559C70)
+    virtual int Update()                                                        // 3
+    {
+        return 0;
+    }
+};
 
 class CGObj;
+
 class CGObjChar;
+
 class CGameWorld;
+
 class CMsgBlock;
+
 class CSkillData;
+
 struct RefAISkill;
+
 struct RefNestRow;
+
 struct RefTacticsRow;
 
 // AITactics.h: AI::CTactics, the command source of a monster (one per NPC with an AI, made in
@@ -39,98 +73,16 @@ extern std::vector<void*> g_vecAICells;
 // obstacle (GameAI.cpp, filled by AI_InitDirections).
 extern float g_afAIDirection[36][3];
 
-// CGameWorld::vf29 (0x5EB2E0), the squad size of the monsters of a world:
-// CGameWorld::GetSquadMax (GameWorld.h).
-
 namespace AI
 {
 
+// CGameWorld::vf29 (0x5EB2E0), the squad size of the monsters of a world:
+// CGameWorld::GetSquadMax (GameWorld.h).
+
+
 class __single_inheritance CTactics;
+
 class CSquad;
-
-// ---------------------------------------------------------------------------------------------
-// AI::CFactoryObj / AI::CAIMsg (vftables 0xAF9658 / 0xAF9668; AIMsg.cpp), the reference counted
-// AI messages of CGameAI's factory (+9C). A message is a type (+10) and a byte stream (+18 read
-// position, +1C size, +20 data, 256 bytes) that the handlers read while +12 is set.
-
-class CFactoryObj
-{
-public:
-    // Inlined by AI::CAIMsg::ctor (0x54A730): +04 .. +0C 0.
-    CFactoryObj()
-        : m_dw04(0), m_nRefCount(0), m_pFactory(NULL)
-    {
-    }
-    // AI::CFactoryObj::scalar_deleting_dtor (0x54A710)
-    virtual ~CFactoryObj() {}                                                   // 0
-    // vf01 (0x54A6C0): +04 .. +0C 0; 0.
-    virtual int Init();                                                         // 1
-    // vf02 (0x54A6D0): one reference less (asserts at 0); the last one gives the object back
-    // to its factory. The references left.
-    virtual LONG Release();                                                     // 2
-
-public:
-    DWORD           m_dw04;                 // +04
-    LONG            m_nRefCount;            // +08
-    void*           m_pFactory;             // +0C
-};
-
-class CAIMsg : public CFactoryObj
-{
-public:
-    // AI::CAIMsg::ctor (0x54A730): no type, an empty stream of 256 bytes.
-    CAIMsg();
-    // AI::CAIMsg::dtor (0x54A7A0, vector deleting 0x5534C0)
-    virtual ~CAIMsg();                                                          // 0
-    // vf03 (0x54A7F0): the stream is empty and not read; 0.
-    virtual int Reset();                                                        // 3
-
-    // sub_53D360 (size in ax, destination in edx, message in esi): wSize bytes of the stream
-    // (zeros when the message is not being read; throws (int)0 past the end). Returns what
-    // memcpy / memset return.
-    void* Read(void* pDest, WORD wSize);
-
-    // Inlined by OnMsg1 .. OnMsg4: a read still open is asserted and closed, then the
-    // stream is read from the start.
-    void BeginRead()
-    {
-        if (m_bReading == 1)
-        {
-            BSAssertFail();
-            m_bReading = 0;
-            m_nReadPos = m_nSize;
-        }
-        m_bReading = 1;
-        m_nReadPos = 0;
-    }
-    void EndRead()
-    {
-        m_bReading = 0;
-        m_nReadPos = m_nSize;
-    }
-    // Inlined by CallForHelp / CallMonstersAround: the value is appended (throws (int)0
-    // beyond the capacity).
-    template <typename T> void Write(const T& value)
-    {
-        if (m_nSize + (int)sizeof(T) > (int)m_dwCapacity)
-            throw 0;
-        *(T*)(m_abData + m_nSize) = value;
-        m_nSize += sizeof(T);
-    }
-
-public:
-    WORD            m_wType;                // +10 the handler (1 .. 4, AI::CTactics::ProcessMsg)
-    BYTE            m_bReading;             // +12
-    BYTE            m_b13;                  // +13
-    DWORD           m_dwCapacity;           // +14 the size of m_abData
-    int             m_nReadPos;             // +18
-    int             m_nSize;                // +1C
-    BYTE            m_abData[0x100];        // +20
-};
-
-C_ASSERT(FIELD_OFFSET(CAIMsg, m_wType) == 0x10);
-C_ASSERT(FIELD_OFFSET(CAIMsg, m_abData) == 0x20);
-C_ASSERT(sizeof(CAIMsg) == 0x120);
 
 // ---------------------------------------------------------------------------------------------
 // A target of a tactics (20 bytes; +BC the current one, +D0 the one in reserve). sub_545550 is
@@ -507,17 +459,31 @@ public:
 };
 
 C_ASSERT(sizeof(CTactics::PFN_ACTION) == 4);
+
 C_ASSERT(FIELD_OFFSET(CTactics, m_TimeManager) == 0x34);
+
 C_ASSERT(FIELD_OFFSET(CTactics, m_vecState) == 0x60);
+
 C_ASSERT(FIELD_OFFSET(CTactics, m_pCurState) == 0x90);
+
 C_ASSERT(FIELD_OFFSET(CTactics, m_adwSquadData) == 0xBC);
+
 C_ASSERT(FIELD_OFFSET(CTactics, m_aTarget[1]) == 0xD0);
+
 C_ASSERT(FIELD_OFFSET(CTactics, m_dwE4) == 0xE4);
+
 C_ASSERT(FIELD_OFFSET(CTactics, m_apfnAction) == 0xE8);
+
 C_ASSERT(FIELD_OFFSET(CTactics, m_apfnHandler) == 0x128);
+
 C_ASSERT(FIELD_OFFSET(CTactics, m_wPosCheckInterval) == 0x150);
+
 C_ASSERT(FIELD_OFFSET(CTactics, m_Place16C) == 0x16C);
+
 C_ASSERT(FIELD_OFFSET(CTactics, m_fHomeRadius) == 0x1CC);
+
 C_ASSERT(sizeof(CTactics) == 0x1D0);
 
-} // namespace AI
+class CTactics;
+
+}  // namespace AI

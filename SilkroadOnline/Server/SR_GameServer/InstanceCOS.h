@@ -9,55 +9,9 @@
 #include "BSLib/BSDebug.h"
 #include "BSLib/DB/Database.h"
 #include "SR_GameServer/GObj.h"
+#include "SR_GameServer/GameTime.h"
 
 class CGItem;
-
-// The character data a game object is created from (RTTI CharData, vftable 0xAE0830; PCData
-// derives from it): the character record and lists of the records that belong to it (they go
-// back to their tables of the shard database on Release; the slots are those of
-// ShardDB.cpp). The vectors +08 / +24 hold the slots of the loaded items (sub_44A9A0: +08 the
-// inventory, +24 the avatar inventory).
-class CharData
-{
-public:
-    typedef std::vector<DWORD>  ValueVector;
-
-    // sub_426690
-    CharData();
-    // CharData::dtor (0x426570): Release, then the members.
-    virtual ~CharData();                                                    // 0
-    // CharData::vf01 (0x426440): empties every container and the three counters.
-    virtual void Clear();                                                   // 1
-    // CharData::vf02 (0x430EB0): with a shard database, the records go back to their tables
-    // and every container is emptied.
-    virtual void Release();                                                 // 2
-    // CharData::vf03 (0x424810): TRUE when the record, the vector +08 and the lists +18 / +54
-    // are empty.
-    virtual BOOL IsEmpty();                                                 // 3
-
-public:
-    CDBRecord*      m_pRecord;      // +04 CInstancePC (slot 1), a COS (slot 7) or a fortress
-    ValueVector     m_vecInventorySlot; // +08
-    CDBRecordList   m_listItem;     // +18 slot 4 (CInstanceItem)
-    ValueVector     m_vecAvatarSlot; // +24
-    CDBRecordList   m_listAvatarItem; // +34 slot 4 (CInstanceItem): the avatar inventory (kind 5)
-    CDBRecordList   m_listTimedJob; // +40 back to the table of its first record
-    DWORD           m_dw4C;         // +4C
-    DWORD           m_dwSummonerGameID; // +50
-    CDBRecordList   m_listBindingOption;    // +54 slot 0x33 (CInstanceBindingOptionWithItem)
-    CDBRecordList   m_listRentItemInfo;     // +60 slot 0x34 (CInstanceRentItemInfo)
-};
-
-C_ASSERT(FIELD_OFFSET(CharData, m_pRecord) == 0x04);
-C_ASSERT(FIELD_OFFSET(CharData, m_vecInventorySlot) == 0x08);
-C_ASSERT(FIELD_OFFSET(CharData, m_listItem) == 0x18);
-C_ASSERT(FIELD_OFFSET(CharData, m_vecAvatarSlot) == 0x24);
-C_ASSERT(FIELD_OFFSET(CharData, m_listAvatarItem) == 0x34);
-C_ASSERT(FIELD_OFFSET(CharData, m_listTimedJob) == 0x40);
-C_ASSERT(FIELD_OFFSET(CharData, m_dw4C) == 0x4C);
-C_ASSERT(FIELD_OFFSET(CharData, m_listBindingOption) == 0x54);
-C_ASSERT(FIELD_OFFSET(CharData, m_listRentItemInfo) == 0x60);
-C_ASSERT(sizeof(CharData) == 0x6C);
 
 // The items of a player's entry of PCData::m_mapItemEntry (the mapped part of the 0x38-byte tree
 // node: vector +18, list +28).
@@ -112,25 +66,37 @@ public:
 };
 
 C_ASSERT(FIELD_OFFSET(PCData, m_listSkill) == 0x6C);
+
 C_ASSERT(FIELD_OFFSET(PCData, m_listStaticAvatar) == 0x90);
+
 C_ASSERT(FIELD_OFFSET(PCData, m_vecCharData) == 0xA8);
+
 C_ASSERT(FIELD_OFFSET(PCData, m_dwGoldLow) == 0xB8);
+
 C_ASSERT(FIELD_OFFSET(PCData, m_listClientConfig) == 0xC4);
+
 C_ASSERT(FIELD_OFFSET(PCData, m_pChestInfo) == 0xD0);
+
 C_ASSERT(FIELD_OFFSET(PCData, m_mapItemEntry) == 0xD4);
+
 C_ASSERT(FIELD_OFFSET(PCData, m_pSafeTrade) == 0xE0);
+
 C_ASSERT(FIELD_OFFSET(PCData, m_listCollectionBook) == 0xE4);
+
 C_ASSERT(sizeof(PCData) == 0xF0);
 
 // sub_431340 (list in eax; AQ_CharDataLoader): the records of a memo list go back to slot 0x15
 // (CInstanceMemo), the list is emptied.
 void MemoList_Release(CDBRecordList* pList);
+
 // sub_4313B0 (list in eax; AQ_CharDataLoader): the same for slot 0x24
 // (CInstanceBlockedWhispererEntity).
 void BlockedWhispererList_Release(CDBRecordList* pList);
+
 // sub_431420 (vector in ebx): with the tables of slots 7 and 4 present, every entry releases
 // its records (slot 2) and the vector is emptied; otherwise nothing happens.
 void CharDataVector_Release(std::vector<CharData>* pVector);
+
 // sub_4316F0 (__stdcall; the chest / inventory operations, slot 39): the entry of the item's key
 // (item slot 224) is handed to PCDataItemEntry_Apply and erased when that succeeds. FALSE when
 // it fails, TRUE otherwise (also without an entry).
@@ -144,5 +110,6 @@ inline __int64 GItem_GetID64(CGItem* pItem)
 {
     return GObj_Cast(pItem)->GetID64();
 }
+
 // sub_4A30E0 (item in eax, entry in ecx): FALSE on failure.
 BOOL PCDataItemEntry_Apply(CGItem* pItem, PCDATA_ITEM_ENTRY* pEntry);

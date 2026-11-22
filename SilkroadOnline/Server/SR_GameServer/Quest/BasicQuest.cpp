@@ -2,6 +2,16 @@
 
 #include <map>
 
+#include "SR_GameServer/GObjNPCNPC.h"
+#include "BSLib/BSDebug.h"
+#include "ServerCommon/InstanceRecords.h"
+#include "ServerCommon/RefDataMisc.h"
+#include "ServerCommon/RefDataShop.h"
+#include "ServerCommon/RefDataTeleport.h"
+#include "ServerCommon/RefRecords.h"
+#include "ServerCommon/ReferenceData.h"
+#include "SR_GameServer/MapFind.h"
+
 namespace
 {
 
@@ -17,9 +27,19 @@ inline void* BasicQuest_Slot(CBasicQuest* pQuest, int nSlot)
 }
 
 typedef int (__thiscall* PFN_SLOT_1)(CBasicQuest*, DWORD);
+
 typedef int (__thiscall* PFN_SLOT_2)(CBasicQuest*, DWORD, DWORD);
 
-} // namespace
+}  // namespace
+
+// sub_91B900 (checked iterators: find, then the value of the node).
+CReferenceData::RefQuestRewardItemGroupMap* CReferenceData::FindQuestRewardItems(DWORD dwQuestID)
+{
+    RefQuestRewardItemsMap::iterator it = m_mapQuestRewardItems.find(dwQuestID);
+    if (it == m_mapQuestRewardItems.end())
+        return NULL;
+    return it->second;
+}
 
 // Obj::SetField_0x56C (0x927A40)
 CBasicQuest* BasicQuest_Set56C(CBasicQuest* pQuest, BYTE byValue)
@@ -100,25 +120,6 @@ DWORD BasicQuest_Get308(CBasicQuest* pQuest)
 DWORD BasicQuest_Get300(CBasicQuest* pQuest)
 {
     return BasicQuest_Member<DWORD>(pQuest, 0x300);
-}
-
-// sub_871BF0
-sQuestRewardItem::sQuestRewardItem()
-{
-    m_dwItemObjID = 0;
-    m_dw04 = 0;
-    m_dw08 = 0;
-    m_strRentCodeName.clear();
-}
-
-// sub_871C60
-sQuestRewardGroupItem::sQuestRewardGroupItem()
-{
-    m_str00.clear();
-    m_strRentCodeName.clear();
-    m_dw1C = 0;
-    m_dw20 = 0;
-    m_dwItemObjID = 0;
 }
 
 // sub_91B9E0. +31 stays as it is.

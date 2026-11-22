@@ -1,6 +1,5 @@
 #pragma once
 
-#include "SR_GameServer/AQBase.h"
 
 class CGObjPC;
 
@@ -42,8 +41,11 @@ public:
 };
 
 C_ASSERT(FIELD_OFFSET(AQ_SkillManager, m_szQuery) == 0x28);
+
 C_ASSERT(FIELD_OFFSET(AQ_SkillManager, m_dwOwnerID) == 0xC28);
+
 C_ASSERT(FIELD_OFFSET(AQ_SkillManager, m_dwValue) == 0xC34);
+
 C_ASSERT(sizeof(AQ_SkillManager) == 0xC40);
 
 AQ_JOB_POOL_DECL(AQ_SkillManager);

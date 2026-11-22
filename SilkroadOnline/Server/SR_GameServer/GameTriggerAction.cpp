@@ -1,4 +1,5 @@
-#include "SR_GameServer/GameTriggerAction_CREATEOBJECT_TELEPORT.h"
+#include "SR_GameServer/GameTriggerCommon.h"
+#include "SR_GameServer/GameTriggerAction.h"
 
 #include <stdlib.h>
 
@@ -17,17 +18,7 @@ BOOL TriggerString_Equals(const char* pszA, const char* pszB)
     return CompareStringA(LOCALE_SYSTEM_DEFAULT, 0, pszA, nLenA, pszB, nLenB) == CSTR_EQUAL;
 }
 
-} // namespace
-
-// ---------------------------------------------------------------------------------------------
-// CGameTriggerCommon
-
-// sub_67D100
-CGameTriggerCommon::CGameTriggerCommon()
-    : m_dw3C(0)
-{
-    CGameTriggerCommon::Clear();
-}
+}  // namespace
 
 // ---------------------------------------------------------------------------------------------
 // The actions
@@ -63,30 +54,4 @@ int CGameTriggerParam::GetString(std::string* pstrOut) const
         return 0;
     pstrOut->assign(m_strValue, 0, std::string::npos);
     return 1;
-}
-
-// ---------------------------------------------------------------------------------------------
-// CReferenceData (game server only)
-
-// sub_68FD20
-RefTriggerCommon* CReferenceData::FindTriggerCommon(int nID)
-{
-    RefTriggerCommonMap::iterator it = m_mapTriggerCommon.find(nID);
-    if (it == m_mapTriggerCommon.end())
-        return NULL;
-    return it->second;
-}
-
-// sub_68FE60: the rows of the trigger ID (equal_range) in order.
-RefTriggerVariable* CReferenceData::FindTriggerVariable(int nTriggerID, const std::string& strName)
-{
-    std::pair<RefTriggerVariableMap::iterator, RefTriggerVariableMap::iterator> range =
-        m_mmapTriggerVariable.equal_range(nTriggerID);
-    for (RefTriggerVariableMap::iterator it = range.first; it != range.second; ++it)
-    {
-        RefTriggerVariable* pVariable = it->second;
-        if (TriggerString_Equals(pVariable->CodeName128.c_str(), strName.c_str()))
-            return pVariable;
-    }
-    return NULL;
 }

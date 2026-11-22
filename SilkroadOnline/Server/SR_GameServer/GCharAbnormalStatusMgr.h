@@ -5,114 +5,21 @@
 
 #include "SR_GameServer/GObj.h"
 #include "SR_GameServer/GParamKeeper.h"
+#include "BSLib/DB/Database.h"
+#include "SR_GameServer/Object/GObjPC_MsgHandler.h"
 
 // GCharAbnormalStatusMgr.cpp: the abnormal states (frozen, burnt, poisoned, stunned ...) of a
 // character: 32 status slots, one handler per slot for the start, the tick and the end of the
 // state, the update of the character's timer and the client data.
 
 class CGObjChar;
+
 class CMsg;
-
-// ---------------------------------------------------------------------------------------------
-// Provided by GS65: Skill::sAbnormalStatus (vftable slot 0 0x5AA1C0, the release to its pool;
-// 0x60 bytes), the description of one abnormal state, and the mask table 0xC63EC8 (one bit per
-// status index: indexes 6, 7 and 14 are 0x40, 0x80 and 0x4000 in sub_4A4390).
-
-namespace Skill
-{
-
-struct sAbnormalStatus
-{
-    sAbnormalStatus()
-        : byInUse(0), w54(0)
-    {
-    }
-    // sub_50FDA0 (target in eax, source in ecx): the copy leaves by07, by19, w26, w32 and w56
-    // out.
-    sAbnormalStatus(const sAbnormalStatus& other)
-        : byInUse(other.byInUse), byIndex(other.byIndex), byKind(other.byKind),
-          dwMask(other.dwMask), dwDuration(other.dwDuration), dwInterval(other.dwInterval),
-          dw14(other.dw14), byLevel(other.byLevel), wLevel2(other.wLevel2), dw1C(other.dw1C),
-          f20(other.f20), w24(other.w24), dw28(other.dw28), dw2C(other.dw2C), w30(other.w30),
-          dw34(other.dw34), dw38(other.dw38), dw3C(other.dw3C), dw40(other.dw40),
-          dw44(other.dw44), dw48(other.dw48), dwCasterID(other.dwCasterID), dw50(other.dw50),
-          w54(other.w54), dw58(other.dw58), dwPvPValue(other.dwPvPValue)
-    {
-    }
-    // Skill::sAbnormalStatus::vf00 (0x5AA1C0): back to the pool (+4 cleared), or logged.
-    virtual void Release();                                                         // 0
-
-    BYTE            byInUse;        // +04
-    BYTE            byIndex;        // +05 the status index (0 .. 31)
-    BYTE            byKind;         // +06 1: mask & 0x3F, 2: mask & 0x17FEFC0, else 0
-    BYTE            by07;           // +07
-    DWORD           dwMask;         // +08 g_adwAbnormalStatusMask[byIndex]
-    DWORD           dwDuration;     // +0C ms
-    DWORD           dwInterval;     // +10 ms between two ticks (status 11)
-    DWORD           dw14;           // +14
-    BYTE            byLevel;        // +18
-    BYTE            by19;           // +19
-    WORD            wLevel2;        // +1A compared before the level when it is set
-    DWORD           dw1C;           // +1C
-    float           f20;            // +20
-    WORD            w24;            // +24
-    WORD            w26;            // +26
-    DWORD           dw28;           // +28
-    DWORD           dw2C;           // +2C
-    WORD            w30;            // +30
-    WORD            w32;            // +32
-    DWORD           dw34;           // +34
-    DWORD           dw38;           // +38
-    DWORD           dw3C;           // +3C
-    DWORD           dw40;           // +40
-    DWORD           dw44;           // +44
-    DWORD           dw48;           // +48
-    DWORD           dwCasterID;     // +4C the game ID of the character that caused it
-    DWORD           dw50;           // +50
-    WORD            w54;            // +54
-    WORD            w56;            // +56
-    DWORD           dw58;           // +58
-    DWORD           dwPvPValue;     // +5C
-};
-
-C_ASSERT(FIELD_OFFSET(sAbnormalStatus, byIndex) == 0x05);
-C_ASSERT(FIELD_OFFSET(sAbnormalStatus, dwCasterID) == 0x4C);
-C_ASSERT(sizeof(sAbnormalStatus) == 0x60);
-
-}
 
 // sub_5AA450 (status in eax, index in cl): index, mask and kind of the slot.
 void AbnormalStatus_SetIndex(Skill::sAbnormalStatus* pStatus, BYTE byIndex);
+
 extern const DWORD g_adwAbnormalStatusMask[32];                                    // 0xC63EC8
-
-// ---------------------------------------------------------------------------------------------
-// One status slot of a character (vftable 0xAEBE1C, slot 0 inherited): the state, its timers.
-
-struct sGCharAbnormalStatus : public Skill::sAbnormalStatus
-{
-    sGCharAbnormalStatus() {}
-    // sGCharAbnormalStatus::ctor (0x50FD60, source in edi, target in esi): the base copy, then
-    // the fields (by63 and the padding stay out).
-    sGCharAbnormalStatus(const sGCharAbnormalStatus& other)
-        : Skill::sAbnormalStatus(other), byActive(other.byActive), byCured(other.byCured),
-          byRefreshed(other.byRefreshed), dwStartTick(other.dwStartTick),
-          dwLastTick(other.dwLastTick), byCasterLost(other.byCasterLost)
-    {
-    }
-
-    BYTE            byActive;       // +60
-    BYTE            byCured;        // +61 ended by a cure (1) instead of by time (0)
-    BYTE            byRefreshed;    // +62 replaced by a stronger one while active
-    BYTE            by63;           // +63
-    DWORD           dwStartTick;    // +64
-    DWORD           dwLastTick;     // +68
-    BYTE            byCasterLost;   // +6C the caster died or left (no kill credit)
-    BYTE            pad6D[3];       // +6D
-};
-
-C_ASSERT(FIELD_OFFSET(sGCharAbnormalStatus, byActive) == 0x60);
-C_ASSERT(FIELD_OFFSET(sGCharAbnormalStatus, byCasterLost) == 0x6C);
-C_ASSERT(sizeof(sGCharAbnormalStatus) == 0x70);
 
 // The arguments of CureStatus (sub_4A56C0).
 struct ABNORMAL_CURE_COST
@@ -120,6 +27,7 @@ struct ABNORMAL_CURE_COST
     DWORD           dwMask;         // +0 the statuses
     WORD            wCount;         // +4 passed to CFormulae::GetCountCost
 };
+
 struct ABNORMAL_CURE_CHANCE
 {
     DWORD           dwMask;         // +0 the statuses
@@ -235,9 +143,13 @@ public:
 };
 
 C_ASSERT(sizeof(CGCharAbnormalStatusMgr::PFN_HANDLER) == 4);
+
 C_ASSERT(FIELD_OFFSET(CGCharAbnormalStatusMgr, m_aStatus) == 0x0C);
+
 C_ASSERT(FIELD_OFFSET(CGCharAbnormalStatusMgr, m_apfnHandler) == 0xE0C);
+
 C_ASSERT(FIELD_OFFSET(CGCharAbnormalStatusMgr, m_byClearPending) == 0xE8C);
+
 C_ASSERT(sizeof(CGCharAbnormalStatusMgr) == 0xE90);
 
 // ---------------------------------------------------------------------------------------------
@@ -249,24 +161,67 @@ C_ASSERT(sizeof(CGCharAbnormalStatusMgr) == 0xE90);
 // manager into its owner. Virtual slots in the comments. Slots 314 / 334: GParamKeeper.h.
 
 void GObjChar_Slot300(CGObjChar* pChar, float f, int n);                     // +0x4B0
+
 BOOL GObjChar_Slot304(CGObjChar* pChar);                                     // +0x4C0
+
 void GObjChar_SendParam140(CGObjChar* pChar);                                // +0x4EC
+
 // +0x4FC: the damage of a state (attacker, amount twice, 2, the status).
 void GObjChar_TakeDamage(CGObjChar* pChar, CGObjChar* pAttacker, int nDamage, int nDamage2,
                       int nKind, sGCharAbnormalStatus* pStatus);
+
 void GObjChar_StopActions(CGObjChar* pChar, BYTE byValue);                   // +0x570
+
 // The object at +0x188 of a character and its slot 7 (+0x1C; monsters only here).
 void GObjChar_CmdSourceOnEvent(CGObjChar* pChar, int nEvent, int nStatus, DWORD dwCasterID);
+
 // +0x2038 of a player (tested 0 before the PvP check): the size of CGObjPC::m_map2030.
 // +0xA0C of a character: set to the refresh flag when the states change.
 inline BYTE& GObjChar_SendAbnormalFlag(CGObjChar* pChar)
 {
     return *((BYTE*)pChar + 0xA0C);
 }
+
 // +0xA30 of a character, the skill state block (sub_59B300): GObjChar_GetSkillBlock,
 // GSkillObject.h; its roll (sub_5A1A20) is CGCharSkillBlock::Roll (GObjChar.h).
 // sub_59B300 (status in eax, block in ebx): CGCharSkillBlock::OnStatus24End.
 // sub_4E6590 (caster in eax, owner in ecx): the PvP value of a state between two players.
 DWORD GObjPC_GetAbnormalPvPValue(CGObjChar* pCaster, CGObjChar* pOwner);
+
 // sub_4EB320 (owner in edi, caster in esi): the PvP check of a damage tick.
 BOOL GObjPC_CanDamageByAbnormal(CGObjChar* pOwner, CGObjChar* pCaster, BYTE byValue);
+
+class CInstanceStaticAvatar;
+
+// PCStaticAvatar.cpp: the static avatar of a player (CGObjPC +0x1F20, 8 bytes): the record of
+// the _STATICAVATAR table the player owns (CharData.h PCData::m_listStaticAvatar gives it).
+
+struct PC_STATIC_AVATAR
+{
+    // sub_4A3E40 (holder in eax; CGObjPC::ctor)
+    PC_STATIC_AVATAR()
+    {
+        dwValue = 0;
+        pRecord = NULL;
+    }
+
+    // sub_4A3E60 (holder in esi; CGObjPC::vf214, and through sub_4A3E50 the ctor / dtor of
+    // CGObjPC): the record goes back to its table; without a table it is logged (and kept).
+    void Release();
+    // sub_4A3EB0 (list in ecx, value in eax, holder in esi; CGObjPC::vf212): takes the first
+    // record of the list (asserted non-empty). Always TRUE.
+    BOOL Take(CDBRecordList* pList, DWORD dwValue);
+    // sub_4A3F00 (holder in eax; sub_4F0F00): Param1 of the record.
+    int GetParam() const;
+    // sub_4A3F10 (value in ecx, holder in edx; CGItemExpendable::vf307 TypeID4 4, the RefObjID
+    // of the item): Param1 becomes dwValue and the update is posted as an AQ_BrutalQuery; on
+    // failure Param1 is set back. FALSE on failure.
+    BOOL SetParam(DWORD dwValue);
+
+    DWORD                   dwValue;    // +0
+    CInstanceStaticAvatar*  pRecord;    // +4
+};
+
+C_ASSERT(sizeof(PC_STATIC_AVATAR) == 8);
+
+// The holder in the player (+0x1F20): CGObjPC::m_StaticAvatar (GObjPC.h).

@@ -7,11 +7,16 @@
 #include <vector>
 
 #include "SR_GameServer/Quest/QuestBase.h"
+#include "SR_GameServer/GObjPC.h"
 
 class CGObjChar;
+
 class CGameReferenceData;
+
 class IGObj;
+
 struct RefEventRewardItemsRow;
+
 namespace Quest { class CGameServer; }
 
 // NormalEvent.h: CNormalEvent (vftable 0xB3F29C, 46 slots, 0x8E4 bytes), the event object of the
@@ -35,6 +40,7 @@ struct sEventRewardItem
 };
 
 C_ASSERT(FIELD_OFFSET(sEventRewardItem, m_strRentCodeName) == 0x10);
+
 C_ASSERT(sizeof(sEventRewardItem) == 0x2C);
 
 // The reward of an event (0x20 bytes at +0x4C0, from the _RefEventReward row of the event).
@@ -63,7 +69,9 @@ struct sEventReward
 };
 
 C_ASSERT(FIELD_OFFSET(sEventReward, m_byType) == 0x13);
+
 C_ASSERT(FIELD_OFFSET(sEventReward, m_mapItem) == 0x14);
+
 C_ASSERT(sizeof(sEventReward) == 0x20);
 
 // The 4-byte member +0x30 of an event (twin of the quest manager's CQuestScriptHost). Its
@@ -241,20 +249,35 @@ public:
 };
 
 C_ASSERT(FIELD_OFFSET(CNormalEvent, m_pszFunction) == 0x1C8);
+
 C_ASSERT(FIELD_OFFSET(CNormalEvent, m_nNpcMode) == 0x1EC);
+
 C_ASSERT(FIELD_OFFSET(CNormalEvent, m_pszNPCCodeName) == 0x1F4);
+
 C_ASSERT(FIELD_OFFSET(CNormalEvent, m_aadwNPCHandler) == 0x21C);
+
 C_ASSERT(FIELD_OFFSET(CNormalEvent, m_pszTalk) == 0x2BC);
+
 C_ASSERT(FIELD_OFFSET(CNormalEvent, m_vecPayItemCount) == 0x2C4);
+
 C_ASSERT(FIELD_OFFSET(CNormalEvent, m_nDropItemCount) == 0x2DC);
+
 C_ASSERT(FIELD_OFFSET(CNormalEvent, m_afDropRatio) == 0x470);
+
 C_ASSERT(FIELD_OFFSET(CNormalEvent, m_Reward) == 0x4C0);
+
 C_ASSERT(FIELD_OFFSET(CNormalEvent, m_afRatio) == 0x4E0);
+
 C_ASSERT(FIELD_OFFSET(CNormalEvent, m_apszPayItem) == 0x670);
+
 C_ASSERT(FIELD_OFFSET(CNormalEvent, m_apszDropItem) == 0x800);
+
 C_ASSERT(FIELD_OFFSET(CNormalEvent, m_adw878) == 0x878);
+
 C_ASSERT(FIELD_OFFSET(CNormalEvent, m_vecNPC) == 0x8C8);
+
 C_ASSERT(FIELD_OFFSET(CNormalEvent, m_nEvent01Mode) == 0x8D8);
+
 C_ASSERT(sizeof(CNormalEvent) == 0x8E4);
 
 // 0xC8277C: the quest game server the event scripts use (a copy of g_pQuestGameServer, set by
@@ -268,3 +291,195 @@ extern char g_szQuestDebugText[0x400];
 // +0xB58 of the reference data), NULL without them.
 std::map<DWORD, RefEventRewardItemsRow*>* GameRefData_FindEventRewardItems(
     CGameReferenceData* pRef, DWORD dwEventID);
+
+
+class IGObj;
+
+// QuestScriptData.h: CQuestScriptData (0x3804 bytes), the data the script functions of the quest
+// and event scripts fill and read while a script runs. Two objects exist: 0xC826F4 for the quest
+// scripts (made by the quest manager's script host, sub_869AE0) and 0xC82780 for the event
+// scripts (made again by every CNormalEvent constructor, sub_9307A0). Members nobody reads yet
+// keep neutral names; their users come with chunks 42 / 74.
+
+// A list of names of the script data (0x28 bytes). The two lists are separate types in the
+// binary (one compiler constructor / destructor each: sub_92D170 / sub_92D1D0 for +0x3788 and
+// sub_92D270 / sub_92D2D0 for +0x37B0); the constructor zeroes the vectors only.
+template <int TAG>
+struct sQuestScriptListT
+{
+    DWORD                       m_dw00;     // +00 not set by the constructor
+    int                         m_nCount;   // +04 the names the script listed
+    std::vector<std::string>    m_vecName;  // +08
+    std::vector<std::string>    m_vec18;    // +18
+};
+
+typedef sQuestScriptListT<0> sQuestScriptListA;   // +0x3788
+
+typedef sQuestScriptListT<1> sQuestScriptListB;   // +0x37B0 the quest list ("QUEST_LIST()")
+
+C_ASSERT(FIELD_OFFSET(sQuestScriptListA, m_vecName) == 0x08);
+
+C_ASSERT(sizeof(sQuestScriptListA) == 0x28);
+
+// The block +0x7A8 of the script data (0x2FE0 bytes). Its constructor (sub_92CEC0) and destructor
+// (sub_92CFA0) are the compiler's: the string, the five vectors and the map.
+struct sQuestScriptBlock
+{
+    BYTE                        m_ab00[0x50];       // +0000
+    std::string                 m_str50;            // +0050
+    BYTE                        m_ab6C[0x34];       // +006C
+    DWORD                       m_dwFlags;          // +00A0 the flags of the quest being set up
+    BYTE                        m_abA4[0x2ED0];     // +00A4
+    std::vector<std::string>    m_vec2F74;          // +2F74
+    std::vector<std::string>    m_vec2F84;          // +2F84
+    std::vector<std::string>    m_vec2F94;          // +2F94
+    std::vector<std::string>    m_vec2FA4;          // +2FA4
+    std::vector<std::string>    m_vec2FB4;          // +2FB4
+    std::map<DWORD, DWORD>      m_map2FC4;          // +2FC4 4-byte key and value (sub_92D3C0)
+    IGObj*                      m_pPlayer;          // +2FD0 the player the quest script runs for
+    BYTE                        m_ab2FD4[0x0C];     // +2FD4
+};
+
+C_ASSERT(FIELD_OFFSET(sQuestScriptBlock, m_str50) == 0x50);
+
+C_ASSERT(FIELD_OFFSET(sQuestScriptBlock, m_dwFlags) == 0xA0);
+
+C_ASSERT(FIELD_OFFSET(sQuestScriptBlock, m_vec2F74) == 0x2F74);
+
+C_ASSERT(FIELD_OFFSET(sQuestScriptBlock, m_map2FC4) == 0x2FC4);
+
+C_ASSERT(FIELD_OFFSET(sQuestScriptBlock, m_pPlayer) == 0x2FD0);
+
+C_ASSERT(sizeof(sQuestScriptBlock) == 0x2FE0);
+
+class CQuestScriptData
+{
+public:
+    // sub_92CD90 (__stdcall)
+    CQuestScriptData();
+
+    GAMEWORLD_CREATE_REQUEST    m_WorldReq;         // +0000
+    BYTE                        m_ab030[0x740];     // +0030
+    IGObj*                      m_pPlayer;          // +0770 the player of the event script
+    IGObj*                      m_pObject;          // +0774 the object of the event (NPC)
+    BYTE                        m_ab778[0x08];      // +0778
+    DWORD                       m_dw780;            // +0780
+    DWORD                       m_dw784;            // +0784
+    WORD                        m_w788;             // +0788
+    WORD                        m_w78A;             // +078A
+    float                       m_afPos[3];         // +078C
+    BYTE                        m_ab798[0x0C];      // +0798
+    int                         m_nNpcSpawnCount;   // +07A4 "LuaNpcSpownCount"
+    sQuestScriptBlock           m_Block;            // +07A8
+    sQuestScriptListA           m_ListA;            // +3788
+    sQuestScriptListB           m_ListB;            // +37B0
+    std::string                 m_strKind;          // +37D8 "Event"
+    std::vector<DWORD>          m_vec37F4;          // +37F4 element type not known yet
+};
+
+C_ASSERT(FIELD_OFFSET(CQuestScriptData, m_pPlayer) == 0x770);
+
+C_ASSERT(FIELD_OFFSET(CQuestScriptData, m_dw780) == 0x780);
+
+C_ASSERT(FIELD_OFFSET(CQuestScriptData, m_afPos) == 0x78C);
+
+C_ASSERT(FIELD_OFFSET(CQuestScriptData, m_nNpcSpawnCount) == 0x7A4);
+
+C_ASSERT(FIELD_OFFSET(CQuestScriptData, m_Block) == 0x7A8);
+
+C_ASSERT(FIELD_OFFSET(CQuestScriptData, m_ListA) == 0x3788);
+
+C_ASSERT(FIELD_OFFSET(CQuestScriptData, m_ListB) == 0x37B0);
+
+C_ASSERT(FIELD_OFFSET(CQuestScriptData, m_strKind) == 0x37D8);
+
+C_ASSERT(sizeof(CQuestScriptData) == 0x3804);
+
+// 0xC826F4: the quest scripts' data. 0xC82780: the event scripts' data.
+extern CQuestScriptData* g_pQuestScriptData;
+
+extern CQuestScriptData* g_pEventScriptData;
+
+// ---------------------------------------------------------------------------------------------
+// EventScriptLua.h: the script functions the event scripts call (registered by sub_933210 into
+// the event script state 0xD67548 under their script names) and their helpers. They work on the
+// event script data g_pEventScriptData (QuestScriptData.h). The other functions of the table
+// come with chunk 74.
+
+struct lua_State;
+class CQuestScriptData;
+
+// "LuaTerminateMenu" (sub_931BE0): the player's slot 85 (TerminateMenu). 0 (no results).
+int LuaTerminateMenu(lua_State* L);
+// "LuaDeleteObject" (sub_9322A0): the object of the event dies (SetLifeState 3, 255, 0.0) and
+// drops its event handlers (slot 79 with 0). 0 (no results).
+int LuaDeleteObject(lua_State* L);
+// "LuaNpcSpownCount" (sub_9322E0): the NPC spawn count of the event script data goes up. 0.
+int LuaNpcSpownCount(lua_State* L);
+
+// sub_9330D0 (__cdecl; sub_916430, sub_916710): the counts of both name lists of the event
+// script data zero. Returns the data.
+CQuestScriptData* EventScriptData_ResetListCounts();
+
+// sub_9330F0 (position in esi; LuaSpawnObject sub_932A20): the position moved by a random
+// distance in a random direction (x / z) and normalized into its region. Nothing happens for a
+// range up to 0.000001. The range is at least 1.0; the distance is 0 .. a third of it on top of
+// a base of two thirds (rand() % 101 below 70), one third (below 90) or nothing, and at least
+// fMinDist.
+void EventScript_RandomizeSpawnPos(float* pPos, float fRange, WORD* pRegion, float fMinDist);
+
+// Provided by chunk 74: the other script functions of the table (named by their script names;
+// sub_930D90 is registered as LuabChkHiSilkEvent, LuaChkCurTimeEventItem and LuabEnableTalkMenu).
+int SetEventOne(lua_State* L);  // 0x930A30
+int SetEventTwo(lua_State* L);  // 0x930B70
+int InsertPayItemCodeName(lua_State* L);  // 0x930BE0
+int InsertPayItemRatio(lua_State* L);  // 0x930CD0
+int InsertMenuStringList(lua_State* L);  // 0x930E60
+int LuaInquirSameItem(lua_State* L);  // 0x931070
+int LuaShowMenu(lua_State* L);  // 0x931180
+int LuaSetCurPage(lua_State* L);  // 0x9318A0
+int LuaFindEmptySlotNum(lua_State* L);  // 0x9318F0
+int LuaAddItem_EXT(lua_State* L);  // 0x931970
+int LuaDelItem_EXT(lua_State* L);  // 0x931D20
+int LuaGetEventID(lua_State* L);  // 0x931B70
+int LuaGetDropItemCount(lua_State* L);  // 0x931BB0
+int LuaRanged_rand_f(lua_State* L);  // 0x931C00
+int LuaGetPayItemRatio(lua_State* L);  // 0x931CA0
+int LuaGetPayItemCount(lua_State* L);  // 0x931CF0
+int LuaNpcHandlerNum(lua_State* L);  // 0x930E30
+int LuaSpawnObject(lua_State* L);  // 0x932A20
+int LuaRangedRand(lua_State* L);  // 0x931E60
+int LuaRangedRandMinMax(lua_State* L);  // 0x931EA0
+int LuaSetEventMultiNpc(lua_State* L);  // 0x9321A0
+int LuaNpcMethodCanAchieveEvent(lua_State* L);  // 0x931F30
+int LuaCompareGold(lua_State* L);  // 0x932520
+int LuaOffGold(lua_State* L);  // 0x932580
+int LuaInsertNpc(lua_State* L);  // 0x930C50
+int LuaInsertDropItem(lua_State* L);  // 0x932110
+int LuaGetPlayerLevel(lua_State* L);  // 0x931130
+int LuaGetCurPage(lua_State* L);  // 0x930D50
+int LuaOtherEventFlag(lua_State* L);  // 0x932260
+int LuaInsertEvent(lua_State* L);  // 0x9322F0
+int LuaInsertFunctionStringList(lua_State* L);  // 0x932640
+int LuabChkHiSilkEvent(lua_State* L);  // 0x930D90
+int LuaGetCountEmptyInventory(lua_State* L);  // 0x932490
+int LuaGetEventMenuResponse(lua_State* L);  // 0x931830
+int LuaGetItemSize(lua_State* L);  // 0x931870
+int LuaSetNpcTalkMenu(lua_State* L);  // 0x9327D0
+int LuaDeleteNpc(lua_State* L);  // 0x9329A0
+int LuaSetEventTimer(lua_State* L);  // 0x9328C0
+int LuaDisPlayEnableTalkMenuItem(lua_State* L);  // 0x930DC0
+int LuaGiveEventPoint_EXP_Gold(lua_State* L);  // 0x932EF0
+int LuaEventInQuireSameItem(lua_State* L);  // 0x933010
+int LuaShowEventRewardWindow(lua_State* L);  // 0x9314E0
+int LuabSetPayEvent(lua_State* L);  // 0x9315F0
+int LuaEngageBuffSkill(lua_State* L);  // 0x9316E0
+int LuaIsActiveBuff(lua_State* L);  // 0x931730
+int LuaRanged_rand_n(lua_State* L);  // 0x931790
+int LuaShowMenuCommon(lua_State* L);  // 0x931300
+int LuaGetPlayerGender(lua_State* L);  // 0x931490
+
+// sub_933210 (__cdecl; the event script host sub_9307A0): the 55 script functions registered
+// into the event script state 0xD67548 in the original's order. Returns the last Register
+// result (1).
+bool EventScript_RegisterFunctions();

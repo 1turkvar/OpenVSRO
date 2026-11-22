@@ -16,7 +16,13 @@
 #include "SR_GameServer/GItem.h"
 #include "SR_GameServer/GObjChar.h"
 #include "SR_GameServer/GObjPC.h"
-#include "SR_GameServer/LogBuilder.h"
+#include "SR_GameServer/Transaction.h"
+
+#include "SR_GameServer/Enchant_EnchantAvatarItem.h"
+#include "ServerCommon/RefDataMisc.h"
+#include "ServerCommon/RefDataShop.h"
+#include "SR_GameServer/AsyncQuery.h"
+#include "SR_GameServer/GItemEquip.h"
 
 namespace
 {
@@ -136,7 +142,7 @@ WORD SocketFindStone(CEnchant* pEnchant, int nTypeID4)
     return pEnchant->m_aEntry[1].dw4 != 0 ? 1 : SOCKET_ERR_NO_STONE;
 }
 
-} // namespace
+}  // namespace
 
 // 0x506380 / 0x504D00 for the three socket classes.
 #define SOCKET_DEFINE_CONST_SLOTS(Class)                                            \
@@ -352,6 +358,11 @@ WORD CEnchant_SocketStoneInserter::SetItem(DWORD dwSlot, CGItem* pItem)
     pEntry->dw4 = (DWORD)pItem;
     pEntry->dw8 = 1;
     return 1;
+}
+
+WORD CEnchant_EnchantMagicStone::CheckItems()
+{
+    return CEnchant::CheckItems();
 }
 
 WORD CEnchant_SocketStoneInserter::Execute(DWORD* pdwFlags)

@@ -39,16 +39,6 @@ public:
     virtual WORD Check(const SC_CONDITION_HEAD* pCond, CGObjPC** ppPC) = 0; // 1
 };
 
-// SCNothing (vftable 0xB02A50): no condition.
-class SCNothing : public SCBase
-{
-public:
-    // Slot 0 is the shared "return 1" (ReturnConst_1_4, 0x677A00).
-    virtual BOOL IsValid(const SC_CONDITION_HEAD* /*pCond*/) { return TRUE; } // 0
-    // SCNothing::vf01 (0x61BA30): 2 (mov ax, 2; the upper bits of eax are not set).
-    virtual WORD Check(const SC_CONDITION_HEAD* pCond, CGObjPC** ppPC);     // 1
-};
-
 // The condition manager: a std::map at offset 0 (the static object 0xD15618; sub_61BB60
 // registers SCNothing (0), SCUserLevelLimit ('USLV') and SCGuildLevelLimit ('GDLV') through the
 // factory sub_61BD40; the cleanup of chunk 94 empties the map).

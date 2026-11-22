@@ -5,8 +5,10 @@
 #include <vector>
 
 #include "SR_GameServer/GameSingleton.h"
+#include <winsock2.h>
 
 class CRefDungeon;
+
 class CAINavDataManager;
 
 extern CAINavDataManager* g_pAINavDataManager;      // 0xD6A974
@@ -48,6 +50,26 @@ public:
 };
 
 C_ASSERT(FIELD_OFFSET(CAINavDataManager, m_mapDungeon) == 0x04);
+
 C_ASSERT(sizeof(CAINavDataManager) == 0x10);
 
 extern CAINavDataManager g_AINavDataManager;        // 0xCE21E0
+
+struct MAP_DATA_ITEM;
+
+struct MAP_DATA_ENTRY
+{
+    // sub_555DD0 (__stdcall; AINavDataManager.cpp): the vector, then the region ID.
+    MAP_DATA_ENTRY();
+    // sub_52FF00 (__stdcall): the items, then the vector.
+    ~MAP_DATA_ENTRY() { FreeItems(); }
+    // sub_52FF70 (__stdcall): every item and its buffer deleted, the vector emptied.
+    void FreeItems();
+    // sub_555E20 (entry in ecx, index in edi; AINavDataManager.cpp): a new item for a free
+    // index; for a taken one 0 after an assert.
+    MAP_DATA_ITEM* SetItem(DWORD dwIndex, DWORD dwCount, BYTE* pBuffer);
+
+    WORD                            wRegionID;      // +00
+    WORD                            w02;            // +02 never set
+    std::vector<MAP_DATA_ITEM*>     vecItem;        // +04
+};

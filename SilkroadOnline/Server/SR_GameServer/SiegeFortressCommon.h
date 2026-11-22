@@ -12,20 +12,35 @@
 #include "ServerCommon/GameWorldCommon.h"       // sGameWorldCreateParam
 
 class AQ_Siege;
+
 class CDBRecord;
+
 class CGObj;
+
 class CGObjChar;
+
 class CGObjPC;
+
 class CGObjSiegeObject;
+
 class CGObjSiegeStruct;
+
 class CGuild;
+
 class CInstanceSiegeFortress;
+
 class CInstanceSiegeFortressBattleRecord;
+
 class CInstanceSiegeFortressItemForge;
+
 class CInstanceSiegeFortressRequest;
+
 class CInstanceSiegeFortressStoneState;
+
 class CMsg;
+
 class CMsgStream;
+
 struct RefSiegeFortress;
 
 // SiegeFortress.h: the siege fortresses of the game server. CSiegeFortressCommon holds the
@@ -217,6 +232,7 @@ struct SiegeFortressDungeon
 };
 
 C_ASSERT(FIELD_OFFSET(SiegeFortressDungeon, m_Param) == 0x14);
+
 C_ASSERT(sizeof(SiegeFortressDungeon) == 0x44);
 
 // ---------------------------------------------------------------------------------------------
@@ -311,180 +327,12 @@ protected:
 };
 
 C_ASSERT(FIELD_OFFSET(CSiegeFortress, m_nTaxIncome) == 0x80);
+
 C_ASSERT(FIELD_OFFSET(CSiegeFortress, m_str) == 0xA0);
+
 C_ASSERT(FIELD_OFFSET(CSiegeFortress, m_Dungeon) == 0xBC);
+
 C_ASSERT(sizeof(CSiegeFortress) == 0x100);
-
-// ---------------------------------------------------------------------------------------------
-// CSiegeFortressMgr (vftable 0xB0454C, 3 slots, 0x40 bytes; the global at 0xD158C8 built by
-// sub_62E2B0, which asserts g_pSiegeFortressMgr was NULL and sets it; the dtor 0x62E380 clears
-// it).
-
-class CSiegeFortressMgr
-{
-public:
-    typedef std::map<DWORD, CSiegeFortress*> FortressMap;
-
-    CSiegeFortressMgr();                                                    // 0x62E2B0 (chunk 94)
-    virtual ~CSiegeFortressMgr();                                           // 0 (0x62E430 / 0x62E380)
-    // vf01 (0x62E960): loads the fortresses (sub_62E680), then sub_631D10; FALSE on failure.
-    virtual BOOL Initialize();                                              // 1
-    // vf02 (0x62EAB0, chunk 109): sub_631D20, then the fortresses are freed (sub_62E8A0).
-    virtual DWORD* Clear();                                                 // 2
-
-    FortressMap& GetFortresses() { return m_mapFortress; }
-
-    // sub_456E20 (manager in eax): the fortress with the ID, NULL without one (MapFindValue).
-    CSiegeFortress* FindFortress(DWORD dwFortressID);
-
-    // sub_62EB50 / sub_62EB80 / sub_62EBB0 (the manager is only asserted by the callers): the
-    // shard information's siege flags (+0x25 the siege runs, +0x24 the request period, +0x26
-    // the tax period) are 1.
-    BOOL IsSiegeRunning();
-    BOOL IsRequestPeriod();
-    BOOL IsTaxPeriod();
-    // sub_62EBE0 (manager in ecx, stream in eax, guild ID pushed; sub_4E04D0): BYTE 0, the
-    // count of the fortresses, every fortress (CSiegeFortress::WriteGuildInfo), the period
-    // flags (1 siege, 2 request, 4 tax) and the collected DWORD. eax: the stream's write
-    // position before the DWORD; the caller ignores it.
-    void WriteGuildInfo(CMsgStream* pStream, DWORD dwGuildID);
-    // sub_62ED60 (manager in eax, spot ID pushed; CGObjChar::UseTeleport): 1 when a fortress
-    // has a structure on the spot, else 0.
-    int HasStruct(DWORD dwSpotID);
-    // sub_62EDF0 (manager in eax, spot ID in ebx; CGObjChar::UseTeleport, the game world): 1
-    // when a fortress has a structure on the spot whose state (slot 405) is not 0, else 0.
-    int HasActiveStruct(DWORD dwSpotID);
-
-    // sub_62E980 (manager in eax; chunk 108): after the game worlds are created.
-    void OnGameWorldsCreated();
-    // sub_6351F0 (manager in eax): a server cord closed.
-    void OnServerClosed();
-    // sub_631FE0 (ID in eax, BYTE in bl, manager pushed; the 0x3542 notice): the record's
-    // IntroductionModificationPermission of the fortress. Asserted without the fortress or its
-    // record. eax: the record (or the assert's); the caller ignores it.
-    void SetIntroductionPermission(DWORD dwID, BYTE byValue);
-    // sub_631FB0 (ID in eax, manager and text pushed; the 0x3542 notice): the fortress's
-    // SetIntroduction, asserted without the fortress.
-    void SetIntroduction(DWORD dwID, const std::string* pText);
-    // NoOp_11 (0x62ED40; the manager is only asserted by the caller): the packet to every player
-    // of the game worlds (CGameWorldMgr::Broadcast). eax: the broadcast's.
-    void Broadcast(CMsg* pMsg);
-    // sub_630E50 (manager in eax, fortress ID in ecx; CGameWorldMgr for the worlds of the kind
-    // 8): the open dungeon of the fortress is closed: the flag +0xFC is cleared; on this server
-    // QUERY_SIEGE_7 is posted, +0xFD cleared and the log 13 written; then 0x385F {22} to the
-    // owner guild's alliance, or to the guild's local members without one. Asserted and logged
-    // without the guild. eax: the low byte of the last call's result; the callers ignore it.
-    void CloseDungeon(DWORD dwFortressID);
-
-    // The jobs of the NPC request 0x705E (the kind in the comment; GObjPC_Siege.cpp). They are
-    // called with the manager pushed, the request in eax / ecx / edx, the player in ebx / edi /
-    // pushed and the NPC in ecx / pushed as each needs them; the rewrite passes all three
-    // (pNPC: the NPC of the request; the GM command passes NULL, or the player for
-    // Sub634E30).
-    int Sub62F4E0(CGObjPC* pPC, CMsg* pMsg, CGObjChar* pNPC);     // 0
-    int Sub62F640(CGObjPC* pPC, CMsg* pMsg, CGObjChar* pNPC);     // 1
-    int Sub62F7C0(CGObjPC* pPC, CMsg* pMsg, CGObjChar* pNPC);     // 2
-    int Sub632020(CGObjPC* pPC, CMsg* pMsg, CGObjChar* pNPC);     // 3
-    int Sub632100(CGObjPC* pPC, CMsg* pMsg, CGObjChar* pNPC);     // 4
-    // Kind 5 (sub_6322A0; also the GM command 0x51A0F1): {5, 1, the month / day / day of week /
-    // hour / minute bytes of the previous and of the next siege begin, WriteHasOpenRequest}
-    // for a fortress, else {5, 2, WORD 3}. eax: the send's result.
-    int Sub6322A0(CGObjPC* pPC, CMsg* pMsg, CGObjChar* pNPC);     // 5
-    int Sub633610(CGObjPC* pPC, CMsg* pMsg, CGObjChar* pNPC);     // 6
-    int Sub633910(CGObjPC* pPC, CMsg* pMsg, CGObjChar* pNPC);     // 7
-    int Sub633C40(CGObjPC* pPC, CMsg* pMsg, CGObjChar* pNPC);     // 8
-    int Sub6341B0(CGObjPC* pPC, CMsg* pMsg, CGObjChar* pNPC);     // 10
-    int Sub634350(CGObjPC* pPC, CMsg* pMsg, CGObjChar* pNPC);     // 11
-    int Sub634950(CGObjPC* pPC, CMsg* pMsg, CGObjChar* pNPC);     // 12
-    int Sub6324A0(CGObjPC* pPC, CMsg* pMsg, CGObjChar* pNPC);     // 13
-    int Sub632660(CGObjPC* pPC, CMsg* pMsg, CGObjChar* pNPC);     // 14
-    int Sub632E50(CGObjPC* pPC, CMsg* pMsg, CGObjChar* pNPC);     // 15
-    int Sub633170(CGObjPC* pPC, CMsg* pMsg, CGObjChar* pNPC);     // 16
-    int Sub632580(CGObjPC* pPC, CMsg* pMsg, CGObjChar* pNPC);     // 17
-    int Sub632A50(CGObjPC* pPC, CMsg* pMsg, CGObjChar* pNPC);     // 18
-    int Sub632FE0(CGObjPC* pPC, CMsg* pMsg, CGObjChar* pNPC);     // 19
-    int Sub6333C0(CGObjPC* pPC, CMsg* pMsg, CGObjChar* pNPC);     // 20
-    int Sub634C90(CGObjPC* pPC, CMsg* pMsg, CGObjChar* pNPC);     // 21
-    int Sub634850(CGObjPC* pPC, CMsg* pMsg, CGObjChar* pNPC);     // 24
-    int Sub62F940(CGObjPC* pPC, CMsg* pMsg, CGObjChar* pNPC);     // 25
-    int Sub62FA80(CGObjPC* pPC, CMsg* pMsg, CGObjChar* pNPC);     // 26
-    int Sub62FD50(CGObjPC* pPC, CMsg* pMsg, CGObjChar* pNPC);     // 27
-    int Sub62FE70(CGObjPC* pPC, CMsg* pMsg, CGObjChar* pNPC);     // 28
-    int Sub6301A0(CGObjPC* pPC, CMsg* pMsg, CGObjChar* pNPC);     // 29
-    int Sub630450(CGObjPC* pPC, CMsg* pMsg, CGObjChar* pNPC);     // 30
-    int Sub630760(CGObjPC* pPC, CMsg* pMsg, CGObjChar* pNPC);     // 31
-    int Sub630AC0(CGObjPC* pPC, CMsg* pMsg, CGObjChar* pNPC);     // 32
-    // The GM command's kind 21 (the player pushed where the NPC job takes the NPC).
-    int Sub634E30(CGObjPC* pPC, CMsg* pMsg, CGObjChar* pNPC);
-    // The kinds 22 / 23 (no NPC; the game ID of the request pushed).
-    int Sub633EC0(CGObjPC* pPC, CMsg* pMsg, DWORD dwGameID);
-    int Sub634020(CGObjPC* pPC, CMsg* pMsg, DWORD dwGameID);
-
-    // sub_635370 (ID in eax, result in ebx, player in edi, manager pushed): the player may go
-    // to the fortress of the ID; FALSE with the error in *pwResult.
-    BOOL Sub635370(DWORD dwID, WORD* pwResult, CGObjPC* pPC);
-    // sub_6353A0 (ID in eax, manager pushed): the WORD +0x10 of the fortress of the ID, 0
-    // without one (ax; the upper half of eax is that of the fortress pointer).
-    DWORD Sub6353A0(DWORD dwID);
-    // sub_635340 (fortress ID in eax; manager, player, error pushed): the fortress of the ID
-    // lets the player through its gate (FALSE without the fortress); the error goes to
-    // *pwError.
-    BOOL CanPassGate(DWORD dwFortressID, CGObjPC* pPC, WORD* pwError);
-    // sub_6353F0 (__stdcall manager, fortress ID; guild in edi; sub_4C93D0): the fortress of the
-    // ID and the guild (0: FALSE) pass the owner checks of sub_61D280.
-    BOOL Sub6353F0(DWORD dwFortressID, DWORD dwGuildID);
-    // sub_635440 (__stdcall manager, fortress ID; guild in esi; sub_4C93D0): IsAllianceGuild of
-    // the fortress for the guild (0: FALSE).
-    BOOL Sub635440(DWORD dwFortressID, DWORD dwGuildID);
-    // sub_6353C0 (fortress ID in eax; __stdcall manager, kind; sub_4C93D0): sub_620310 of the
-    // fortress with the kind (1, 2 or 4), FALSE without the fortress.
-    BOOL Sub6353C0(DWORD dwFortressID, int nKind);
-    // sub_635470 (manager in eax, guild ID in ebx): the guild may change its members while a
-    // siege runs.
-    BOOL Sub635470(DWORD dwGuildID);
-    // sub_635190 (fortress in eax, player in edi; manager, stream pushed; sub_4E05A0): FALSE
-    // when nothing was written.
-    BOOL Sub635190(CMsgStream* pStream, DWORD dwFortress, CGObjPC* pPC);
-    // sub_635170 (fortress in eax; manager, stream pushed; sub_4E0680).
-    void Sub635170(CMsgStream* pStream, DWORD dwFortress);
-    // sub_6351C0 (fortress in eax; manager, player, stream pushed; sub_4E0750): FALSE when
-    // nothing was written.
-    BOOL Sub6351C0(CGObjPC* pPC, CMsgStream* pStream, DWORD dwFortress);
-    // Fortress ID in eax, the manager and the ID pushed: sub_635130 the siege object of the
-    // fortress is saved (asserted without one); sub_635100 the siege object is removed;
-    // sub_634F90 the structure of the RefEventStructID is saved.
-    void SaveObject(DWORD dwFortressID, DWORD dwObjectID);
-    void RemoveObject(DWORD dwFortressID, DWORD dwObjectID);
-    void SaveStruct(DWORD dwFortressID, DWORD dwRefEventStructID);
-    // The combat hooks (GObjCombat.cpp), the fortress ID in eax unless noted:
-    // sub_634F60 (the manager and the RefEventStructID pushed): a structure of type 6 is
-    // destroyed; sub_634FD0 (all pushed): a structure of type 5 is destroyed; sub_6352C0
-    // (attacker in ecx, damage in ebx, manager pushed): a structure of type 1 is hit;
-    // sub_6317D0 (attacker in eax; the manager, the character and the damage pushed);
-    // sub_635290 (the manager, the attacker and the killed character pushed): a kill in a
-    // siege; sub_631050 (all pushed): the kill of a character with a siege entry.
-    void Sub634F60(DWORD dwFortressID, DWORD dwRefEventStructID);
-    void Sub634FD0(DWORD dwFortressID, DWORD dwRefEventStructID);
-    void Sub6352C0(DWORD dwFortressID, CGObjChar* pAttacker, int nDamage);
-    void Sub6317D0(CGObjChar* pAttacker, CGObjChar* pChar, int nDamage);
-    void Sub635290(DWORD dwFortressID, CGObjChar* pAttacker, CGObjChar* pChar);
-    void Sub631050(DWORD dwFortressID, CGObjChar* pAttacker, CGObjChar* pChar, void* pEntry);
-
-private:
-    FortressMap             m_mapFortress;  // +04
-    DWORD                   m_dw10;         // +10
-    // +14: elements of 0x0C bytes destroyed by sub_6397A0 (a container; the element type comes
-    // with the chunk that fills it).
-    std::vector<std::list<DWORD> > m_vec14;
-    std::map<DWORD, void*>  m_map24;        // +24
-    std::map<DWORD, void*>  m_map30;        // +30 node 0x28 (the value type is open)
-    DWORD                   m_dw3C;         // +3C 1
-};
-
-C_ASSERT(sizeof(CSiegeFortressMgr) == 0x40);
-
-// The job table of GObjPC_Siege.cpp.
-typedef int (CSiegeFortressMgr::*SIEGE_NPC_JOB)(CGObjPC* pPC, CMsg* pMsg, CGObjChar* pNPC);
 
 // ---------------------------------------------------------------------------------------------
 // sSiegeQuestAccumulateDamage (CQue_sSiegeQuestAccumulateDamage; pool 0xD15810): the damage
@@ -506,5 +354,6 @@ extern CChunkAllocatorST<sSiegeQuestAccumulateDamage> g_SiegeQuestAccumulateDama
 // the pointer is set to NULL in any case. eax (the pointer or the pool's result) is ignored by
 // the caller.
 void SiegeQuestAccumulateDamage_Release(sSiegeQuestAccumulateDamage** ppEntry);
+
 // sub_62E540 (__thiscall, ecx not used): an entry from the pool, the in-use byte set.
 sSiegeQuestAccumulateDamage* SiegeQuestAccumulateDamage_New();

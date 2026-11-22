@@ -15,7 +15,10 @@
 #include "SR_GameServer/GameWorldExtern.h"
 #include "SR_GameServer/MainProcess.h"
 
-CLobby* g_pLobby = NULL;
+#include "SR_GameServer/GObjRelationMgr.h"
+#include "BSLib/BSDebug.h"
+#include "Common/Framework/MassiveMsg.h"
+#include "ServerCommon/ByteStream.h"
 
 // Provided by the server framework part: CMainProcess_GetServerBodyField13 (agent server ID in
 // esi), the code of SR_ShardManager's 0x40ded0 (MainProcess_GetBodySession there): the session
@@ -26,11 +29,31 @@ DWORD MainProcess_GetBodySession(WORD wBodyID);
 // player needs (the buy-back list among it) for the mode of the entry. The original passes the
 // mode in the low byte of a DWORD whose upper bytes are left from the lobby pointer.
 void GObjPC_WriteMoveData(CGObjPC* pPC, CMsg* pMsg, BYTE byMode);
+
 // The character record of a player (+0x34).
 static inline CInstancePC* GObjPC_GetPCRecord(CGObjPC* pPC)
 {
     return *(CInstancePC**)((BYTE*)pPC + 0x34);
 }
+
+// The 0x110 bytes of GAME_USER_INFO from +0x1C, read as one value (CMsg::Read_Bytes272).
+struct GAME_USER_INFO_TAIL
+{
+    BYTE    ab[0x110];
+};
+
+// sub_436EE0
+CByteStream* ByteStream_WriteStdString(CByteStream* pStream, const std::string& str)
+{
+    const char* psz = str.c_str();
+    WORD wLength = (WORD)lstrlenA(psz);
+    pStream->Write<WORD>(wLength);
+    if (wLength)
+        pStream->WriteBytes(psz, wLength);
+    return pStream;
+}
+
+CLobby* g_pLobby = NULL;
 
 // sub_436F20
 LobbyEntry::LobbyEntry()
@@ -539,12 +562,6 @@ void CLobby::OnAgentServerClosed(WORD wAgentServerID)
         it = itNext;
     }
 }
-
-// The 0x110 bytes of GAME_USER_INFO from +0x1C, read as one value (CMsg::Read_Bytes272).
-struct GAME_USER_INFO_TAIL
-{
-    BYTE    ab[0x110];
-};
 
 C_ASSERT(sizeof(GAME_USER_INFO_TAIL) == sizeof(GAME_USER_INFO) - 0x1C);
 

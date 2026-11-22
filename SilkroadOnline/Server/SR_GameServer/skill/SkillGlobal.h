@@ -6,7 +6,9 @@
 #include <list>
 
 class CGObjChar;
+
 class CSkillData;
+
 class CSkillAction;
 
 // SkillGlobal.cpp (skill\SkillGlobal.cpp): the skill system's globals and its start (sub_5893E0:
@@ -267,13 +269,16 @@ enum
 INT_PTR SkillData_ParseParams(CSkillData* pSkill);
 
 extern DWORD g_nSkillParamCount;            // 0xC63F60 (1 statically)
+
 extern const DWORD* g_pSkillParamPos;       // 0xC826BC
 
 // sub_589D20 (skill in eax): TRUE for a skill that hurts its target (any of the damage or
 // state-effect parameters) and has no 'abnb'.
 BOOL SkillData_589D20(const CSkillData* pSkill);
+
 // sub_589EE0 (skill in eax): TRUE with one of the pointers +0x248, +0x400, +0x234, +0x238.
 BOOL SkillData_589EE0(const CSkillData* pSkill);
+
 // sub_589F10 (skill in eax): TRUE for a skill with a state-effect parameter (the list of
 // sub_589D20 without its first entries) and without +0x230.
 BOOL SkillData_589F10(const CSkillData* pSkill);
@@ -287,6 +292,7 @@ typedef int (__cdecl* SKILL_ACTION_HANDLER)(int nEvent, CGObjChar* pChar, CSkill
 
 // 0xC63C7C: kinds 0, 1, 3 and 4 have a handler.
 extern SKILL_ACTION_HANDLER g_apfnSkillActionHandler[7];
+
 // 0xC826B8: the kind of the last action handled.
 extern DWORD g_dwSkillActionKind;
 
@@ -298,6 +304,7 @@ int SkillActionHandler(int nEvent, CGObjChar* pChar, CSkillAction* pAction);
 // sub_589C60 (character in esi): TRUE for a mercenary, the siege objects 1, 4 (slot 243) and 3
 // (slot 245) and a monster. Only the first test checks the pointer.
 int GObjChar_589C60(CGObjChar* pChar);
+
 // sub_589CC0 (character in esi): sub_589C60 with "alive (life state 1) siege object 1" first.
 int GObjChar_589CC0(CGObjChar* pChar);
 
@@ -313,9 +320,13 @@ float GObjChar_GetMonsterClassFactor(CGObjChar* pTarget);
 // Chinese sword and blade, 4 / 5 spear and glaive, 6 bow, 7 European sword, 8 two-handed sword,
 // 9 axe, 10 warlock wand, 11 staff, 12 crossbow, 13 dagger, 14 harp, 15 cleric wand.
 extern DWORD g_adwBasicAttackSkillID[32];
+
 extern DWORD g_dwChFortressWeaponSkillID;   // 0xC8262C SKILL_CH_FORTRESSWEAPON
+
 extern DWORD g_dwEuFortressWeaponSkillID;   // 0xC82630 SKILL_EU_FORTRESSWEAPON
+
 extern DWORD g_dwAutoMobRefObjID;           // 0xC82628 MOB_AUTOMOB
+
 // 0xCE266C: the skills SKILL_OP_HARMONY_A_01 (sub_589390).
 extern std::list<CSkillData*> g_listHarmonySkill;
 
@@ -338,8 +349,10 @@ extern SKILL_ACTION_ID_POOL g_SkillActionIDPool;
 
 // sub_5873E0 (count in edi): the next nCount IDs (0 skipped) become free; eax: the new next ID.
 DWORD SkillActionIDPool_Grow(DWORD nCount);
+
 // sub_589390 (__cdecl): a SKILL_OP_HARMONY_A_01 skill goes into g_listHarmonySkill.
 void SkillData_RegisterHarmony(CSkillData* pSkill);
+
 // sub_5893E0 (InitializeGame): the parameters of every skill (Action_CastingTime +=
 // Action_PreparingTime, ReqCast_Weapon1/2 asserted), the level and chain links, the basic
 // attacks, 500000 action IDs and MOB_AUTOMOB.
@@ -351,5 +364,133 @@ void SkillSystem_Initialize();
 // CheckSkillPreEngageCondition_2_wrap (0x58D8D0; action in eax): CheckSkillPreEngageCondition_2
 // of the action's target block (+0x14) and skill (+0x18 -> +8); the kind is a BYTE.
 WORD CheckSkillPreEngageCondition_2_wrap(CSkillAction* pAction, CGObjChar* pChar, int nKind);
+
 // EngageSkill (0x593540; character in eax, action in edi): SkillEngage.h lists its parts.
 void EngageSkill(CGObjChar* pChar, CSkillAction* pAction);
+
+class CGObjChar;
+
+class CSkillData;
+
+class CSkillAction;
+
+class CMsg;
+
+// SkillAction*.cpp: the handlers of the action kinds (g_apfnSkillActionHandler, SkillGlobal.h)
+// and their helpers: the event of an action (ebx of SkillActionHandler) runs the stage of the
+// cast (0 the check of the request, 3 the engage, 4 / 5 the hits, 6 the end ...).
+
+// ---------------------------------------------------------------------------------------------
+// Provided by GS65: CSkillAction, as far as the handlers read it. +0x14 the target block
+// (sub_5AA0B0: +08 skill ID, +0C flags, +10 target ID, +3C the targets), +0x18 the parameter
+// block (+08 the skill, +0C the action ID, +10 / +14 the costs, +18 a flag, +20 the state ...).
+
+inline BYTE* SkillAction_Targets(CSkillAction* pAction)
+{
+    return *(BYTE**)((BYTE*)pAction + 0x14);
+}
+
+inline BYTE* SkillAction_Params(CSkillAction* pAction)
+{
+    return *(BYTE**)((BYTE*)pAction + 0x18);
+}
+
+inline const CSkillData* SkillAction_GetSkill(CSkillAction* pAction)
+{
+    return *(const CSkillData**)(SkillAction_Params(pAction) + 8);
+}
+
+// ---------------------------------------------------------------------------------------------
+// The handlers (SKILL_ACTION_HANDLER)
+
+// CheckSkillPreEngageCondition (0x586700): kind 0.
+int __cdecl CheckSkillPreEngageCondition(int nEvent, CGObjChar* pChar, CSkillAction* pAction,
+                                         int nZero);
+
+// sub_5857B0: kind 1.
+int __cdecl SkillActionHandler_Kind1(int nEvent, CGObjChar* pChar, CSkillAction* pAction,
+                                     int nZero);
+
+// sub_5830B0: kind 3.
+int __cdecl SkillActionHandler_Kind3(int nEvent, CGObjChar* pChar, CSkillAction* pAction,
+                                     int nZero);
+
+// sub_587260: kind 4 (3 engage and add the action to the character's skill block, 4 / 5 1, 6
+// sub_587210, others asserted, 1).
+int __cdecl SkillActionHandler_Kind4(int nEvent, CGObjChar* pChar, CSkillAction* pAction,
+                                     int nZero);
+
+// ---------------------------------------------------------------------------------------------
+// The helpers (SkillAction.cpp, SkillAction_Kind*.cpp)
+
+class CGObjRelation;
+
+class CGObjRelationMgr;
+
+// sub_587210 (action in ecx, character in edx): the end (event 6) of a kind 4 action: 'dmgr'
+// clears +0xC34 of the character, 'real' goes back through sub_59DF20 (its eax), else eax is the
+// skill.
+INT_PTR SkillAction_587210(CSkillAction* pAction, CGObjChar* pChar);
+
+// sub_5872C0 (manager in eax; EngageSkill): a relation of the manager's character (m_dw10 1) in
+// the manager's set; NULL (asserted) when the pool has none.
+CGObjRelation* GObjRelationMgr_NewRelation(CGObjRelationMgr* pMgr);
+
+// sub_5826B0 (manager in eax, relation pushed; sub_5829D0): a relation of sub_5872C0 leaves and
+// goes back to the pool (asserted when it is not in the set), any other one only leaves.
+void GObjRelationMgr_ReleaseRelation(CGObjRelationMgr* pMgr, CGObjRelation* pRelation);
+
+// sub_5875D0 (owner in eax, key pushed; sub_58CA60, sub_5A0650): the value of the key in the
+// std::map<DWORD, void*> at +4 of the owner, NULL without one.
+void* SkillOwnerMap_Find(BYTE* pOwner, DWORD dwKey);
+
+// sub_582750 (character in eax, action pushed; sub_5830B0): the summoned object of the action
+// hits its target with the fixed damage of 'summ' every interval (0x30D1 to the region).
+void SkillAction_SummonTick(CGObjChar* pChar, CSkillAction* pAction);
+
+// sub_5829D0 (__cdecl; sub_5830B0): the end of an action (state +0x20 of the parameter block 1
+// done, 2 cancelled): its summon or area buff, the marks on the skill block, HP / MP caps. 3.
+int SkillAction_End(CGObjChar* pChar, CSkillAction* pAction);
+
+// sub_585730 (result in eax, message in ebx), sub_5856D0 (target in eax, message in ecx),
+// sub_5855F0 (hit in eax, message in esi): the attack result into the message; eax the message.
+CMsg* SkillResult_Write(BYTE* pResult, CMsg* pMsg);
+
+CMsg* SkillResultTarget_Write(BYTE* pTarget, CMsg* pMsg);
+
+CMsg* SkillResultHit_Write(const BYTE* pHit, CMsg* pMsg);
+
+// sub_5862B0 (place in eax, message in esi): the region (+6) and the position (+8).
+CMsg* SkillPlace_Write(const BYTE* pPlace, CMsg* pMsg);
+
+// ---------------------------------------------------------------------------------------------
+// The skill block of a character (CGObjChar +0xA30): CGCharSkillBlock::FindBuff (sub_59EF90) /
+// AddAction (sub_59E220) (GCharSkillBlock.h), Buff_End (sub_59EFF0): GSkillObject.h.
+
+// sub_59DF20: CGCharSkillBlock::UpdateStatusResist (edi the second value of 'real', ebx the
+// third: the level, esi 1).
+// sub_59DE00 (block in edx, value in edi, the parameter block or NULL in esi):
+// CGCharSkillBlock::UpdateFlags.
+// sub_59DC00 / sub_59E3C0 / sub_59E350 / sub_59E430: CGCharSkillBlock::SetOverlapBits /
+// RemoveBreakable / RemoveLink / RemovePartyLink (GCharSkillBlock.h).
+
+// The manager 0xD6A9B4 (GetSingleton_D6A9B4, GameExtern.h): CManager_D6A9B4::HasRefObj /
+// GetFixedDamage (sub_6159E0 / sub_615A20, Manager_D6A9B4.h), the monsters with a fixed damage.
+
+// sub_5862E0 (first in eax, action in ebx, character in edi; 'tel2', 'tel3' pushed): the
+// destination of a moving attack ('tele' / 'tel2' / 'tel3'); 1 and the place in the parameter
+// block, 0 when there is no target or the move is refused.
+int SkillAction_CalcMoveDest(const DWORD* pTel, CSkillAction* pAction, CGObjChar* pChar,
+                             const DWORD* pTel2, const DWORD* pTel3);
+
+// ---------------------------------------------------------------------------------------------
+// Provided by GS62 / GS63 / GS65 / GS90
+
+// sub_59AE10 / sub_59E8F0: CGCharSkillBlock::SendResult / SendCastStart (GCharSkillBlock.h).
+// sub_5AA270: a place block (+6 region, +8 .. +10 the integer position) from its pool.
+BYTE* SkillPlace_New();
+
+// sub_64C700 (the cool times of a player at +0x1F40 in ecx, skill in edx): the reuse delay
+// starts; PC_BLOCK_1F40::StartSkillCoolTime (CoolTime.h).
+// sub_5AA2D0: a flight block (+8 the start tick, +0xC the flight time) from its pool.
+BYTE* SkillFlight_New();

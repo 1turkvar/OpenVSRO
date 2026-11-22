@@ -1,5 +1,7 @@
 #pragma once
 
+#include <string>
+
 #include <winsock2.h>
 #include <windows.h>
 
@@ -47,3 +49,7 @@ C_ASSERT(sizeof(CScriptState) == 8);
 
 // 0xD67548: the event scripts' state (zero-filled, no initializer or destructor in the original).
 extern CScriptState g_EventScriptState;
+
+// sub_976670: the script file of a path: <drive><dir><name>.LUA when it exists, else
+// <drive><dir><name>.sct.
+std::string ScriptState_ResolveFileName(const char* pszFullPath);

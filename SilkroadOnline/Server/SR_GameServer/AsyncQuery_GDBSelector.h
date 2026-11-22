@@ -1,6 +1,5 @@
 #pragma once
 
-#include "SR_GameServer/AQBase.h"
 
 // AQ_GDBSelector (vftable 0xAE3AD8, 0x38 bytes): the silk of a player read from the billing
 // pages of the multi farm manager (billing_silkdatacall.asp) instead of the database; the answer
@@ -39,7 +38,9 @@ public:
 };
 
 C_ASSERT(FIELD_OFFSET(AQ_GDBSelector, m_dwJID) == 0x28);
+
 C_ASSERT(FIELD_OFFSET(AQ_GDBSelector, m_nSilkPoint) == 0x34);
+
 C_ASSERT(sizeof(AQ_GDBSelector) == 0x38);
 
 AQ_JOB_POOL_DECL(AQ_GDBSelector);
@@ -48,8 +49,10 @@ AQ_JOB_POOL_DECL(AQ_GDBSelector);
 // Provided by GS103 (CCgiCallForMuiltiFarmMgr, g_pCgiCallForMuiltiFarmMgr 0xD6AA04)
 
 class CCgiCallForMuiltiFarmMgr;
+
 // sub_6A11E0 (__stdcall): billing_serverstate.asp answered; FALSE (logged) otherwise.
 BOOL CgiCallForMuiltiFarmMgr_IsBillingReady(CCgiCallForMuiltiFarmMgr* pMgr);
+
 // sub_6A1750 (pnSilkGift in ecx, pnSilkPoint in edx; manager, JID, pnSilk on the stack):
 // billing_silkdatacall.asp for the JID; the three values are zeroed first and set when the
 // answer checks out. FALSE (logged) otherwise.

@@ -7,6 +7,7 @@
 #include "BSLib/ChunkAllocator.h"
 
 class CGObjChar;
+
 class CParam;
 
 // GParamKeeper.cpp: the parameters of a character (CParamKeeper, a member of CGObjChar at
@@ -35,6 +36,7 @@ typedef std::map<WORD, const PARAM_DEF*> ParamDefMap;
 
 // 0xC64110
 extern const PARAM_DEF g_aParamDef[];
+
 // 0xCD3110 (dynamic initializer sub_4B3F70, atexit sub_4B3FE0)
 extern ParamDefMap g_mapParamDef;
 
@@ -47,14 +49,6 @@ enum
     PARAM_CATEGORY_MULTIPLY     = 2,    // product of (1 + value / 100)
     PARAM_CATEGORY_PERCENT      = 3,    // product of value / 100, starting at 100
     PARAM_CATEGORY_COUNT        = 4,
-};
-
-// The parameters whose removal notifies the owner (slot 314) unless the key is 6.
-enum
-{
-    PARAM_ID_17 = 0x17,
-    PARAM_ID_18 = 0x18,
-    PARAM_ID_MAX = 0x200,
 };
 
 // ---------------------------------------------------------------------------------------------
@@ -117,11 +111,17 @@ public:
 };
 
 C_ASSERT(FIELD_OFFSET(CParamElementCategory, m_bInUse) == 0x04);
+
 C_ASSERT(FIELD_OFFSET(CParamElementCategory, m_nKind) == 0x08);
+
 C_ASSERT(FIELD_OFFSET(CParamElementCategory, m_mapElement) == 0x0C);
+
 C_ASSERT(FIELD_OFFSET(CParamElementCategory, m_bDirty) == 0x18);
+
 C_ASSERT(FIELD_OFFSET(CParamElementCategory, m_fValue) == 0x1C);
+
 C_ASSERT(sizeof(CParamElementCategory) == 0x20);
+
 C_ASSERT(FIELD_OFFSET(CChunkAllocatorST<CParamElementCategory>, m_strName) == 0x40);
 
 // ---------------------------------------------------------------------------------------------
@@ -204,83 +204,29 @@ public:
 };
 
 C_ASSERT(FIELD_OFFSET(CParam, m_apCategory) == 0x08);
+
 C_ASSERT(FIELD_OFFSET(CParam, m_wID) == 0x18);
+
 C_ASSERT(FIELD_OFFSET(CParam, m_bDirty) == 0x1A);
+
 C_ASSERT(FIELD_OFFSET(CParam, m_fValue) == 0x1C);
+
 C_ASSERT(FIELD_OFFSET(CParam, m_fNeutral) == 0x2C);
+
 C_ASSERT(FIELD_OFFSET(CParam, m_mapLink) == 0x30);
+
 C_ASSERT(sizeof(CParam) == 0x3C);
-
-// ---------------------------------------------------------------------------------------------
-// CParamKeeper (0x814 bytes, CGObjChar +0x1EC): the parameters of a character by ID and in the
-// order they were made.
-
-typedef std::list<CParam*> ParamList;
-
-class CParamKeeper
-{
-public:
-    // sub_4B33E0 (__stdcall): the list, then the table is cleared.
-    CParamKeeper();
-    // sub_4A6640 (__stdcall; CGObjChar::dtor): Reset, then the list.
-    ~CParamKeeper()
-    {
-        Reset();
-    }
-
-    // sub_4B3450 (keeper in eax, owner in ecx; CGObjChar::vf212): TRUE.
-    BYTE Init(CGObjChar* pOwner)
-    {
-        m_bDirty = 0;
-        m_pOwner = pOwner;
-        return TRUE;
-    }
-    // sub_4B3460 (__stdcall; CGObjChar::vf214): every parameter goes back to the pool.
-    void Reset();
-    // sub_4B3510 (ID in edi, keeper in esi): sets the modifier of the parameter.
-    void Set(WORD wID, int nKind, DWORD dwKey, float fValue);
-    // sub_4B3540 (IDs in bx / di, keeper in esi; CGObjPC::vf346): links the second parameter to
-    // the first.
-    void Link(WORD wID, WORD wTargetID, int nKind);
-    // sub_4B3570 (keeper in edi): drops the modifiers of the key from the parameter (asserted
-    // below 0x200 and present) and notifies the owner.
-    void Remove(WORD wID, DWORD dwKey);
-    // sub_4B3600 (__stdcall): drops the modifiers of the key from every parameter.
-    void RemoveFromAll(DWORD dwKey);
-    // sub_4B3660 (__stdcall): the same, then notifies the owner once.
-    void RemoveFromAllAndNotify(DWORD dwKey);
-    // sub_4B3740 (ID in ax, keeper in edi): the value of the parameter (made when needed).
-    float GetValue(WORD wID);
-    // sub_4B3780 (__stdcall): recomputes every parameter when dirty; NULL entries are logged
-    // and dropped.
-    void Update();
-    // sub_4B3830 (ID in ax, keeper in ecx): the base modifier of the key, 0 without the
-    // parameter.
-    float GetBaseModifier(WORD wID, DWORD dwKey);
-    // sub_4B3850 (keeper in eax): makes the parameter of the ID from its definition when it is
-    // not there yet; asserts an unknown ID or a failed allocation.
-    void GetParam(WORD wID);
-
-public:
-    CGObjChar*  m_pOwner;                   // +000
-    CParam*     m_apParam[PARAM_ID_MAX];    // +004
-    ParamList   m_listParam;                // +804
-    BYTE        m_bDirty;                   // +810
-};
-
-C_ASSERT(FIELD_OFFSET(CParamKeeper, m_apParam) == 0x004);
-C_ASSERT(FIELD_OFFSET(CParamKeeper, m_listParam) == 0x804);
-C_ASSERT(FIELD_OFFSET(CParamKeeper, m_bDirty) == 0x810);
-C_ASSERT(sizeof(CParamKeeper) == 0x814);
 
 // The register-convention entry points the other parts call (the block is CGObjChar +0x1EC).
 // sub_4B3570 (block in edi): drops the modifier of the parameter (asserted below 0x200).
 void ParamBlock_Remove(void* pBlock, WORD wParam, int nKind);
+
 // sub_4B3740: GObjChar_GetRefParam, declared in GObjExtern.h.
 
 // sub_4B3510 (ID in edi, keeper in esi; GItemEquip.cpp, GCharAbnormalStatusMgr.cpp): an entry
 // of the parameter keeper (nMode 0 .. 3; pSource the key: the item, NULL or a small constant).
 void ParamKeeper_SetEntry(int nID, void* pKeeper, int nMode, void* pSource, float fValue);
+
 // sub_4B3830 (ID in ax, keeper in ecx; CParamKeeper::GetBaseModifier): the base modifier of
 // the key, 0 without the parameter.
 float ParamKeeper_GetBaseModifier(WORD wID, BYTE* pKeeper, void* pKey);
@@ -289,4 +235,52 @@ float ParamKeeper_GetBaseModifier(WORD wID, BYTE* pKeeper, void* pKey);
 // Provided by GS34 .. GS37 (CGObjChar): the calls of the keeper into its owner.
 
 void GObjChar_UpdateSpeed(CGObjChar* pChar);                                // +0x4E8
+
 void GObjChar_SendCharStats(CGObjChar* pChar);                              // +0x538
+
+class CGItem;
+
+class CGObjPC;
+
+class CGStorage;
+
+struct STORAGE_UPDATE;
+
+// InventoryOp.cpp: the inventory operations of a storage update that lie before GParamKeeper.cpp
+// (0x4B2450 .. 0x4B2AB0): moving inside a storage, a free slot for an item, the pick up and the
+// drop of an item. The results are the error codes of the storage packets (1: done).
+
+// The inventory of a player (CGObjPC +0x1C10); its first 13 slots are the equipment when the
+// storage type is 0.
+inline CGStorage* GObjPC_GetInventoryStorage(CGObjPC* pPC)
+{
+    return (CGStorage*)((BYTE*)pPC + 0x1C10);
+}
+
+// sub_4B2450 (update in edi, storage pushed; sub_523860, sub_523EC0, sub_5248A0, sub_526F20):
+// moves the count of the update from slot +3 to slot +4: a move into an empty slot, a split, a
+// merge into a stack of the same item or a swap (+1 the kind: 0 move, 1 merge, 2 split, 3
+// swap).
+WORD InventoryOp_MoveItem(STORAGE_UPDATE* pUpdate, CGStorage* pStorage);
+
+// sub_4B26C0 (__fastcall; CGObjPC::vf139, sub_508950): the inventory slot of a stack of the
+// item with the code name that takes nCount more, 0xFF when there is none.
+BYTE GObjPC_FindStackSlotByCodeName(const char* pszCodeName, CGObjPC* pPC, int nCount);
+
+// sub_4B2890 (player in eax, item pushed): the inventory slot for the item: a stack it merges
+// into completely, else the first empty slot; 0xFF when there is none.
+BYTE GObjPC_FindSlotForItem(CGObjPC* pPC, CGItem* pItem);
+
+// sub_4B29A0 (item in edi; player, update pushed; CGObjCOS_Pet::vf386, sub_526090): the item
+// goes into the inventory (gold to the price block, slot 0xFE).
+WORD InventoryOp_PickItem(CGItem* pItem, CGObjPC* pPC, STORAGE_UPDATE* pUpdate);
+
+// sub_4B2AB0 (__stdcall; sub_5264E0): the item of slot +3 drops to the player's place.
+WORD InventoryOp_DropItem(CGObjPC* pPC, STORAGE_UPDATE* pUpdate);
+
+// ---------------------------------------------------------------------------------------------
+// sub_4B80F0 .. sub_4B8670 (the CGStorage calls into the operations, GS28): GStorageOP.h.
+
+// Provided by the CGItemExpendable part: slot 325 (+0x514) of the stack item (CGItem has 325
+// slots; GItem.h).
+int GItem_Slot325(CGItem* pItem);

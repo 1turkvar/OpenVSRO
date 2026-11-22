@@ -12,51 +12,71 @@
 #include "ServerCommon/ShardDB.h"
 #include "ServerCommon/ShardInfo.h"
 #include "SR_GameServer/TrijobMgr.h"            // GameInit_60C6C0
-#include "SR_GameServer/FlagWorld.h"
+#include "SR_GameServer/TriggeredActor.h"
 #include "SR_GameServer/GameExtern.h"
 #include "SR_GameServer/GameWorld.h"
 #include "SR_GameServer/ServerEvent_Middleman.h"
 #include "SR_GameServer/WorldMap.h"
 #include "SR_GameServer/GObjExtern.h"
-#include "ServerCommon/Guild.h"               // CGuildManager::Load
+#include "SR_GameServer/Guild.h"
 #include "SR_GameServer/TrainingCamp.h"        // CTrainingCampManager::Load / Clear
 #include "SR_GameServer/MainProcess.h"
 #include "SR_GameServer/GPackageItem.h"
 
-// 0xD6A8E8
-CGame* g_pGame = NULL;
+#include <string>
+#include "BSLib/Util/TimeSpan.h"
+#include "BSNet/IBSNet.h"
+#include "BSNet/Msg.h"
+#include "SR_GameServer/CmdSrcNet.h"
+#include "SR_GameServer/GameWorldExtern.h"
+#include <list>
+#include "SR_GameServer/GameEventArg.h"
+#include "SR_GameServer/GObjPC.h"              // CGObjChar::m_SkillBlock
+#include "SR_GameServer/Lobby.h"
+#include "SR_GameServer/Transaction.h"
+#include "SR_GameServer/MapFind.h"
+#include "SR_GameServer/SiegeFortressCommon.h"      // CSiegeFortressMgr::HasActiveStruct
+#include "ServerFramework/CertArch.h"
+#include "NavMesh_new/RegionManagerBody.h"
+#include "SR_GameServer/GObj.h"
+#include <math.h>
+#include <stdarg.h>
+#include "SR_GameServer/AsyncQuery_CharDataLoader.h"
+#include "SR_GameServer/AsyncQuery_Siege.h"
+#include "SR_GameServer/AsyncJobMgr.h"
+#include "SR_GameServer/InstanceItem.h"
+#include "SR_GameServer/FleaMarket.h"
+#include "SR_GameServer/GameTime.h"
+#include "EngineCommon/EngineMath.h"
+#include "SR_GameServer/GameServerExtern.h"
+#include "SR_GameServer/OpenMarketAgent.h"
+#include "ServerCommon/ByteStream.h"
+#include "ServerCommon/RefDataObj.h"
+#include "ServerCommon/ReferenceData.h"
+#include <strsafe.h>
 
-// 0xCC3FD4
-std::map<WORD, int> g_mapShardGameServerIndex;
+// The packets of the shard manager CGame::OnUnhandledMsg passes to free handlers: the relay to
+// the players' clients, the time and the notices of the shard, the GM answers and the events.
 
-// The elapsed time of the main loop not yet given to the timer jobs and to the slow pass.
-float g_fGameUpdateElapsed = 0.0f;              // 0xD6A8EC
-float g_fGameSlowElapsed = 0.0f;                // 0xD6A8F0
-// The 1 s job: milliseconds towards the next second, the query counts (0xCC3F90 / 0xCC3F94).
-DWORD g_dwGameSecondElapsed = 0;                // 0xD6A8F4
-DWORD g_dwQueryCountSum = 0;                    // 0xCC3F90
-DWORD g_dwQueryCountSeconds = 0;                // 0xCC3F94
-// The query counts of the last ten 10 s periods (Game_StoreQueryCounts).
-DWORD g_dwQueryCountShown = 0;                  // 0xCC3F98
-int   g_nQueryCountSlot = 0;                    // 0xCC3F9C
-DWORD g_adwQueryCountHistory[10] = { 0 };       // 0xCC3FA0
+// The objects of the game world: the entry of a player, the removal of an object, the items on
+// the ground and the save queries of the shutdown.
 
-// The timings of the object update (the "Game Update" / "Msg Dispatch" monitors).
-GAME_TICK_STAT g_SlowPassStat = { 0 };          // 0xC669AC (average +10: 0xC669BC)
-DWORD g_dwUpdateC669C8 = 0;                     // 0xC669C8
-DWORD g_dwUpdateStartTick = 0;                  // 0xC669CC
-DWORD g_dwUpdateTickSum = 0;                    // 0xC669D0
-DWORD g_dwUpdateCount = 0;                      // 0xC669D4
-DWORD g_dwUpdateAverage = 0;                    // 0xC669D8
-DWORD g_dwUpdateAveragePeriod = 0;              // 0xC669DC (set by the settings)
-DWORD g_dwUpdateAverageCopy = 0;                // 0xC669E0
-DWORD g_dwMsgC669E4 = 0;                        // 0xC669E4
-DWORD g_dwMsgStartTick = 0;                     // 0xC669E8
-DWORD g_dwMsgTickSum = 0;                       // 0xC669EC
-DWORD g_dwMsgCount = 0;                         // 0xC669F0
-DWORD g_dwMsgAverage = 0;                       // 0xC669F4
-DWORD g_dwMsgAveragePeriod = 0;                 // 0xC669F8 (set by the settings)
-DWORD g_dwMsgAverageCopy = 0;                   // 0xC669FC
+// The cords of the game server to its peers, the game servers of the shard that come and go
+// and the timer jobs of the game.
+
+// The packets of the game world: the shard manager's notices, the managers' answers and the
+// players' commands (the rest goes to the command dispatcher).
+
+// The instance worlds of the shard manager's packets: the gate of Chin's tomb, the monsters of
+// the default instance and the teleports of the temple.
+
+// ---------------------------------------------------------------------------------------------
+// The lookups of the game world (CGame, g_pGame) and of the object factory
+
+// The GM commands the shard manager passes on (0x780B): {DWORD, DWORD JID of the GM, WORD
+// command, arguments}. The answer 0xB80B {DWORD, JID, command, result} goes back for the
+// commands 1, 8 and 31 when they found their target; every command with a log text is written
+// to the GM's command log.
 
 namespace
 {
@@ -202,7 +222,224 @@ void Silkmall_Build(CSilkmall* pMall)
     }
 }
 
-} // namespace
+// The unread part of the packet (no room check).
+inline void WriteUnread(CMsg* pOut, CMsg* pMsg)
+{
+    pOut->WriteBytes(pMsg->m_pData + pMsg->m_wReadPos,
+                     (WORD)(pMsg->m_wWritePos - pMsg->m_wReadPos));
+}
+
+// The relayed error of the instance entry: 0x3D02 {JID, 0xB51A, 2, error} to the shard manager.
+void SendInstanceEnterError(DWORD dwJID, WORD wError)
+{
+    CMsg* pOut = g_pBSNet->AllocMsg(FALSE);
+    pOut->SetOpcode(0x3D02);
+    WORD wOpcode = 0xB51A;
+    BYTE byResult = 2;
+    pOut->WriteBytes(&dwJID, 4);
+    pOut->WriteBytes(&wOpcode, 2);
+    pOut->WriteBytes(&byResult, 1);
+    pOut->WriteBytes(&wError, 2);
+    MainProcess_SendToShardManager(pOut);
+}
+
+}  // namespace
+
+// sub_4193D0 (packet in edi): {DWORD 0 register / 1 unregister, DWORD count, count JIDs} of
+// the suspected users.
+static void OnSuspectUsers(CMsg* pMsg)
+{
+    DWORD dwType = 0;
+    pMsg->Read(dwType);
+    DWORD dwCount = 0;
+    pMsg->Read(dwCount);
+    for (DWORD i = 0; i < dwCount; ++i)
+    {
+        DWORD dwJID = 0;
+        pMsg->Read(dwJID);
+        if (dwType == 0)
+        {
+            if (!g_pSuspectUserManager)
+                BSAssertFail();
+            SuspectUserManager_Register(g_pSuspectUserManager, dwJID);
+            LogPrintf(0x2000000, "Suspected User has been registered JID : %d", dwJID);
+        }
+        else if (dwType == 1)
+        {
+            if (!g_pSuspectUserManager)
+                BSAssertFail();
+            SuspectUserManager_Unregister(g_pSuspectUserManager, dwJID);
+            LogPrintf(0x2000000, "Suspected User has been unregistered JID : %d", dwJID);
+        }
+    }
+}
+
+namespace
+{
+
+struct GATE_PARAM_NAMES
+{
+    const char* pszRegion;
+    const char* pszX;
+    const char* pszY;
+    const char* pszZ;
+    const char* pszTargetRegion;
+    const char* pszTargetX;
+    const char* pszTargetY;
+    const char* pszTargetZ;
+};
+
+const GATE_PARAM_NAMES ENTER_GATE_PARAMS =
+{
+    "ENTER_GATE_REGION", "ENTER_GATE_X", "ENTER_GATE_Y", "ENTER_GATE_Z",
+    "ENTER_GATE_TARGAET_REGION", "ENTER_GATE_TARGAET_X", "ENTER_GATE_TARGAET_Y",
+    "ENTER_GATE_TARGAET_Z",
+};
+
+const GATE_PARAM_NAMES LEAVE_GATE_PARAMS =
+{
+    "LEAVE_GATE_REGION", "LEAVE_GATE_X", "LEAVE_GATE_Y", "LEAVE_GATE_Z",
+    "LEAVE_GATE_TARGAET_REGION", "LEAVE_GATE_TARGAET_X", "LEAVE_GATE_TARGAET_Y",
+    "LEAVE_GATE_TARGAET_Z",
+};
+
+// The body of sub_41AF60 / sub_41B0C0: the region is read into an int and stored as a WORD.
+BOOL ReadGate(const GATE_PARAM_NAMES& names, GAME_POINT* pTarget, const BYTE* pWorldRef,
+              GAME_POINT* pGate)
+{
+    if (!pWorldRef)
+        return FALSE;
+    int nRegion = 0;
+    const BYTE* pParams = pWorldRef + 0x34;
+    if (!GameReferenceData_GetParamInt(names.pszRegion, GetSingleton_CGameReferenceData(),
+                                       pParams, &nRegion))
+        return FALSE;
+    pGate->wRegionID = (WORD)nRegion;
+    if (!GameReferenceData_GetParamFloat(names.pszX, GetSingleton_CGameReferenceData(), pParams,
+                                         &pGate->x))
+        return FALSE;
+    if (!GameReferenceData_GetParamFloat(names.pszY, GetSingleton_CGameReferenceData(), pParams,
+                                         &pGate->y))
+        return FALSE;
+    if (!GameReferenceData_GetParamFloat(names.pszZ, GetSingleton_CGameReferenceData(), pParams,
+                                         &pGate->z))
+        return FALSE;
+    nRegion = 0;
+    if (!GameReferenceData_GetParamInt(names.pszTargetRegion, GetSingleton_CGameReferenceData(),
+                                       pParams, &nRegion))
+        return FALSE;
+    pTarget->wRegionID = (WORD)nRegion;
+    if (!GameReferenceData_GetParamFloat(names.pszTargetX, GetSingleton_CGameReferenceData(),
+                                         pParams, &pTarget->x))
+        return FALSE;
+    if (!GameReferenceData_GetParamFloat(names.pszTargetY, GetSingleton_CGameReferenceData(),
+                                         pParams, &pTarget->y))
+        return FALSE;
+    return GameReferenceData_GetParamFloat(names.pszTargetZ, GetSingleton_CGameReferenceData(),
+                                           pParams, &pTarget->z) != 0;
+}
+
+// StringCchPrintfA_wrap (0x425F70) is a plain StringCchPrintfA; each of the eight calls of the
+// command handler tests the result and asserts when it is not 0 (inlined here).
+void FormatChecked(char* pszDest, size_t cchDest, const char* pszFormat, ...)
+{
+    va_list args;
+    va_start(args, pszFormat);
+    if (StringCchVPrintfA(pszDest, cchDest, pszFormat, args) != S_OK)
+        BSAssertFail();
+    va_end(args);
+}
+
+// The 12-byte position block of the commands 17 and 18 (sub_4240A0, CMsg::Read of 12 bytes).
+struct GM_POS
+{
+    float   x;
+    float   y;
+    float   z;
+};
+
+// sub_4115D0: the place of an object (+0x7C).
+GOBJ_PLACE CopyPlace(CGObj* pObj)
+{
+    return GObj_Place(pObj);
+}
+
+}  // namespace
+
+#pragma warning(push)
+#pragma warning(disable: 4355)  // the condition keeps a pointer to its description
+
+GOBJ_SPAWN_INFO::GOBJ_SPAWN_INFO()
+    : x(this)
+{
+    Reset();
+}
+#pragma warning(pop)
+
+GOBJ_SPAWN_X::GOBJ_SPAWN_X(GOBJ_SPAWN_INFO* pOwnerInfo)
+{
+    pOwner = pOwnerInfo;
+    nKind = -1;
+    pfnCheck = NULL;
+    setID.clear();
+    dwValue = 0;
+}
+
+// 0xD6A8E8
+CGame* g_pGame = NULL;
+
+// 0xCC3FD4
+std::map<WORD, int> g_mapShardGameServerIndex;
+
+// The elapsed time of the main loop not yet given to the timer jobs and to the slow pass.
+float g_fGameUpdateElapsed = 0.0f;              // 0xD6A8EC
+
+float g_fGameSlowElapsed = 0.0f;                // 0xD6A8F0
+
+// The 1 s job: milliseconds towards the next second, the query counts (0xCC3F90 / 0xCC3F94).
+DWORD g_dwGameSecondElapsed = 0;                // 0xD6A8F4
+
+DWORD g_dwQueryCountSum = 0;                    // 0xCC3F90
+
+DWORD g_dwQueryCountSeconds = 0;                // 0xCC3F94
+
+// The query counts of the last ten 10 s periods (Game_StoreQueryCounts).
+DWORD g_dwQueryCountShown = 0;                  // 0xCC3F98
+
+int   g_nQueryCountSlot = 0;                    // 0xCC3F9C
+
+DWORD g_adwQueryCountHistory[10] = { 0 };       // 0xCC3FA0
+
+// The timings of the object update (the "Game Update" / "Msg Dispatch" monitors).
+GAME_TICK_STAT g_SlowPassStat = { 0 };          // 0xC669AC (average +10: 0xC669BC)
+
+DWORD g_dwUpdateC669C8 = 0;                     // 0xC669C8
+
+DWORD g_dwUpdateStartTick = 0;                  // 0xC669CC
+
+DWORD g_dwUpdateTickSum = 0;                    // 0xC669D0
+
+DWORD g_dwUpdateCount = 0;                      // 0xC669D4
+
+DWORD g_dwUpdateAverage = 0;                    // 0xC669D8
+
+DWORD g_dwUpdateAveragePeriod = 0;              // 0xC669DC (set by the settings)
+
+DWORD g_dwUpdateAverageCopy = 0;                // 0xC669E0
+
+DWORD g_dwMsgC669E4 = 0;                        // 0xC669E4
+
+DWORD g_dwMsgStartTick = 0;                     // 0xC669E8
+
+DWORD g_dwMsgTickSum = 0;                       // 0xC669EC
+
+DWORD g_dwMsgCount = 0;                         // 0xC669F0
+
+DWORD g_dwMsgAverage = 0;                       // 0xC669F4
+
+DWORD g_dwMsgAveragePeriod = 0;                 // 0xC669F8 (set by the settings)
+
+DWORD g_dwMsgAverageCopy = 0;                   // 0xC669FC
 
 // ---------------------------------------------------------------------------------------------
 // The game server index table
@@ -334,15 +571,6 @@ CGObjPC* CGame::FindPCByName(const char* pszName)
     return it->second;
 }
 
-// sub_51DD90 (part 43)
-CGObjPC* CGame::FindPCByName2(const char* pszName)
-{
-    GamePCNameMap::iterator it = m_mapPCByName2.find(std::string(pszName));
-    if (it == m_mapPCByName2.end())
-        return NULL;
-    return it->second;
-}
-
 // sub_412BE0
 void CGame::SetHour(BYTE byHour)
 {
@@ -377,6 +605,1883 @@ int CGame::CountActiveRegions()
         }
     }
     return nCount;
+}
+
+// sub_414260
+void CGame::OnUnhandledMsg(CMsg* pMsg)
+{
+    try
+    {
+        switch (pMsg->GetOpcode())
+        {
+        case 0x3122:
+            GameMsg_3122_PlayTime(pMsg);
+            break;
+        case 0x3167:
+        {
+            WORD wItemID = pMsg->ReadForwardOnly<WORD>();
+            DWORD dwChildID = pMsg->ReadForwardOnly<DWORD>();
+            BYTE byValue = pMsg->ReadForwardOnly<BYTE>();
+            SILKMALL_VIEW* pMall = (SILKMALL_VIEW*)GetSingleton_CSilkmall();
+            CSilkmallItem* pItem = MapFindValue(pMall->mapItem, (DWORD)wItemID);
+            if (pItem)
+            {
+                // sub_411AD0: the child of the entry.
+                SilkmallChildMap& mapChild = ((SILKMALL_ITEM_VIEW*)pItem)->mapChild;
+                void* pChild = MapFindValue(mapChild, dwChildID);
+                if (pChild)
+                    ShopStock_ReduceQuantity(pChild, byValue);
+            }
+            break;
+        }
+        case 0x34B1:
+            GetSingleton_CFlagWorldManager()->OnMsg34B1(pMsg);
+            break;
+        case 0x34BA:
+        {
+            DWORD dwValue = 0;
+            BYTE byValue = 0;
+            *pMsg >> dwValue;
+            *pMsg >> byValue;
+            if (!g_pManager_D6A9B0)
+                BSAssertFail();
+            Manager_D6A9B0_OnMsg(g_pManager_D6A9B0, dwValue, byValue);
+            break;
+        }
+        case 0x34BB:
+            GameMsg_34BB_SpawnMonster(pMsg);
+            break;
+        case 0x34D2:
+            GameMsg_667760(GetSingleton_CBattleArenaManager(), pMsg);
+            break;
+        case 0x34F2:
+            GetSingleton_CServerEventMiddleman()->OnMsg34F2(pMsg);
+            break;
+        case 0x34FE:
+            GameMsg_34FE_ScheduleNotify(pMsg);
+            break;
+        case 0x3542:
+            GameMsg_3542_SiegeFortressIntroduction(pMsg);
+            break;
+        case 0x3809:
+            m_Map.OnShardMsg(pMsg);                         // sub_414880
+            break;
+        case 0x3833:
+            GetSingleton_CCallUserMgr();
+            GameMsg_5BA170(pMsg);
+            break;
+        case 0x385F:
+            GameMsg_62EE90(GetSingleton_CSiegeFortressMgr(), pMsg);
+            break;
+        case 0x3864:
+            GameMsg_5BEB80(GetSingleton_CPartyManager(), pMsg);
+            break;
+        case 0x38E9:
+            GameMsg_38E9_SpecialGoodsSale(pMsg);
+            break;
+        case 0x38F5:
+            GameMsg_5C9BD0(GetSingleton_CGuildManager(), pMsg);
+            break;
+        case 0x3908:
+            GameMsg_5E8140(GetSingleton_CVoteManager(), pMsg);
+            break;
+        case 0x3B07:
+            GetSingleton_CMessengerMgr();
+            GameMsg_5D7D20(pMsg);
+            break;
+        case 0x3C01:
+            GameMsg_3C01_AuthorizeFailed(pMsg);
+            break;
+        case 0x3C03:
+            GameMsg_3C03_ShardTime(pMsg);
+            break;
+        case 0x3C04:
+            GameMsg_3C04_Punishment(pMsg);
+            break;
+        case 0x3C15:
+            GetSingleton_CGameWorldMgr()->OnMsg3C15(pMsg);
+            break;
+        case 0x3C80:
+            GameMsg_5E0190(GetSingleton_CTrainingCampManager(), pMsg);
+            break;
+        case 0x3C90:
+            GameMsg_OnChangeExpRatioEvent(pMsg);
+            break;
+        case 0x3C92:
+            GameMsg_3C92_ChinsTombGate(pMsg);
+            break;
+        case 0x3CC3:
+            GameMsg_3CC3_SuspectedUser(pMsg);
+            break;
+        case 0x3CDE:
+            GameMsg_419900(pMsg);
+            break;
+        case 0x3CE8:
+            GameMsg_3CE8_GameWorldRemainTime(pMsg);
+            break;
+        case 0x74B7:
+            GetSingleton_CFlagWorldManager()->OnParticipantLevelsReq(pMsg);
+            break;
+        case 0x74D1:
+            GetSingleton_CBattleArenaManager()->OnJoinCheckReq(pMsg);
+            break;
+        case 0x780B:
+            OnGMCommand(pMsg);
+            break;
+        case 0x7C00:
+            GameMsg_7C00_AuthorizeReq(pMsg);
+            break;
+        case 0x7C85:
+            GameMsg_7C85_MentorExpBuff(pMsg);
+            break;
+        case 0xB11B:
+            GameMsg_B11B_RelayToClient(pMsg);
+            break;
+        case 0xB4B0:
+            GetSingleton_CFlagWorldManager()->OnParticipationResult(pMsg);
+            break;
+        case 0xB4D0:
+            GetSingleton_CBattleArenaManager()->OnMsgB4D0(pMsg);
+            break;
+        case 0xB808:
+            OnShardMsg(pMsg);
+            break;
+        case 0xB866:
+        case 0xB8F7:
+        case 0xBB06:
+        case 0xBC14:
+        case 0xBC80:
+        {
+            DWORD dwJobID = pMsg->ReadForwardOnly<DWORD>();
+            GetSingleton_COverlappedJobMgr()->OnJobResult(dwJobID, pMsg);
+            break;
+        }
+        case 0xBC10:
+            GetSingleton_CGameWorldMgr()->OnMsgBC10(pMsg);
+            break;
+        case 0xBCDC:
+            GameMsg_BCDC_AssociationReputation(pMsg);
+            break;
+        case 0xBCE6:
+            GameMsg_BCE6_TempleTeleport(pMsg);
+            break;
+        case 0xBD1B:
+            GameMsg_BD1B_InstanceEnterCheckAck(pMsg);
+            break;
+        default:
+            m_CmdDispatcher.Dispatch(pMsg);
+            break;
+        }
+    }
+    catch (...)
+    {
+        // The opcode is read but the log gets 0.
+        if (pMsg)
+        {
+            pMsg->SkipRemaining();
+            pMsg->GetOpcode();
+        }
+        LogPrintf(0x2000001, " An Exception occurred in CGame::ProcessMessage() MsgID : %x", 0);
+    }
+}
+
+// sub_414890
+void CGame::OnShardMsg(CMsg* pMsg)
+{
+    WORD wOpcode;
+    *pMsg >> wOpcode;
+    switch (wOpcode)
+    {
+    case 0xAA00:
+        OnShardMsg_AA00(pMsg);
+        break;
+    case 0x300C:
+        OnShardMsg_300C_Notice(pMsg);
+        break;
+    case 0xB010:
+        OnShardMsg_B010_GMCommandAck(pMsg);
+        break;
+    case 0x7025:
+    case 0xB025:
+        OnShardMsg_7025_Chat(pMsg, wOpcode);
+        break;
+    case 0xB832:
+        // Only the getter of the manager 0xD6A98C is left.
+        GetSingleton_CCallUserMgr();
+        break;
+    }
+}
+
+// sub_414930
+void CGame::OnShardMsg_AA00(CMsg* pMsg)
+{
+    DWORD dwJID = pMsg->ReadForwardOnly<DWORD>();
+    CGObjPC* pPC = MapFindValue(m_mapPCByJID, dwJID);
+    if (!pPC)
+    {
+        pMsg->SkipRemaining();
+        return;
+    }
+    GObjPC_OnShardMsgAA00(pPC, pMsg);
+}
+
+// sub_414970: a unique monster appeared (0xC05) or was killed (0xC06), or a notice (0xC16);
+// the packet goes to every player and the first two are logged.
+void CGame::OnShardMsg_300C_Notice(CMsg* pMsg)
+{
+    CMsg* pOut;
+    WORD wSubOpcode = pMsg->ReadForwardOnly<WORD>();
+    switch (wSubOpcode)
+    {
+    case 0xC05:
+    {
+        DWORD dwRefObjID = pMsg->ReadForwardOnly<DWORD>();
+        float x = 0.0f;
+        float y = 0.0f;
+        float z = 0.0f;
+        WORD wRegionID = 0;
+        *pMsg >> wRegionID >> x >> y >> z;
+        pOut = g_pBSNet->AllocMsg(FALSE);
+        pOut->SetOpcode(0x300C);
+        WORD wType = 0xC05;
+        pOut->WriteBytes(&wType, 2);
+        pOut->WriteBytes(&dwRefObjID, 4);
+        std::string strName("UnknownUnique");
+        const BYTE* pRefObj = GameReferenceData_FindObj(GetSingleton_CGameReferenceData(),
+                                                        dwRefObjID);
+        if (pRefObj)
+            strName.assign(((const std::string*)(pRefObj + 0x10))->c_str());
+        LogPrintf(0x2000001, "Unique Monster Entered! UNIQUE[%s] POS[rid:%d (%.2f,%.2f,%.2f)]",
+                  strName.c_str(), wRegionID, (double)x, (double)y, (double)z);
+        break;
+    }
+    case 0xC06:
+    {
+        DWORD dwRefObjID = pMsg->ReadForwardOnly<DWORD>();
+        std::string strKiller;
+        *pMsg >> strKiller;
+        pOut = g_pBSNet->AllocMsg(FALSE);
+        pOut->SetOpcode(0x300C);
+        WORD wType = 0xC06;
+        pOut->WriteBytes(&wType, 2);
+        pOut->WriteBytes(&dwRefObjID, 4);
+        *pOut << strKiller.c_str();
+        std::string strName("UnknownUnique");
+        const BYTE* pRefObj = GameReferenceData_FindObj(GetSingleton_CGameReferenceData(),
+                                                        dwRefObjID);
+        if (pRefObj)
+            strName.assign(((const std::string*)(pRefObj + 0x10))->c_str());
+        LogPrintf(0x2000001, "Unique Monster Killed! UNIQUE[%s] by [%s]", strName.c_str(),
+                  strKiller.c_str());
+        break;
+    }
+    case 0xC16:
+    {
+        std::string strText;
+        *pMsg >> strText;
+        pOut = g_pBSNet->AllocMsg(FALSE);
+        pOut->SetOpcode(0x300C);
+        WORD wType = 0xC16;
+        pOut->WriteBytes(&wType, 2);
+        *pOut << strText;
+        break;
+    }
+    default:
+        return;
+    }
+    GetSingleton_CGameWorldMgr()->Broadcast(pOut);
+    g_pBSNet->ReleaseMsg(pOut);
+}
+
+// sub_414E40: the messenger of the shard manager. 0x7025: a notice to everybody (6 / 7) or a
+// message to one player (2); 0xB025: the answer to a player's message.
+void CGame::OnShardMsg_7025_Chat(CMsg* pMsg, WORD wOpcode)
+{
+    BYTE byType;
+    if (wOpcode == 0x7025)
+    {
+        *pMsg >> byType;
+        if (byType == 2)
+        {
+            DWORD dwJID;
+            *pMsg >> dwJID;
+            CGObjPC* pPC = MapFindValue(GetSingleton_CGame()->m_mapPCByJID, dwJID);
+            if (!pPC)
+                return;
+            std::string strSender;
+            std::string strText;
+            *pMsg >> strSender >> strText;
+            if (GObjPC_CheckMessenger((BYTE*)&pPC->m_WhisperMgr, strSender) != 2)
+            {
+                CMsg* pOut = GObjPC_AllocClientMsg(pPC, 0x3026);
+                BYTE byOutType = 2;
+                pOut->WriteBytes(&byOutType, 1);
+                *pOut << strSender.c_str();
+                *pOut << strText.c_str();
+                GObjPC_SendClientMsg(pPC, pOut);
+            }
+        }
+        else if (byType == 6)
+        {
+            std::string strSender;
+            std::string strText;
+            *pMsg >> strSender >> strText;
+            CMsg* pOut = g_pBSNet->AllocMsg(FALSE);
+            pOut->SetOpcode(0x3026);
+            BYTE byOutType = 6;
+            pOut->WriteBytes(&byOutType, 1);
+            *pOut << strSender << strText;
+            GetSingleton_CGameWorldMgr()->Broadcast(pOut);
+            g_pBSNet->ReleaseMsg(pOut);
+        }
+        else if (byType == 7)
+        {
+            std::string strText;
+            *pMsg >> strText;
+            CMsg* pOut = g_pBSNet->AllocMsg(FALSE);
+            pOut->SetOpcode(0x3026);
+            BYTE byOutType = 7;
+            pOut->WriteBytes(&byOutType, 1);
+            *pOut << strText.c_str();
+            GetSingleton_CGameWorldMgr()->Broadcast(pOut);
+            g_pBSNet->ReleaseMsg(pOut);
+        }
+        return;
+    }
+
+    if (wOpcode != 0xB025)
+    {
+        BSAssertFail();
+        return;
+    }
+    *pMsg >> byType;
+    if (byType != 2)
+    {
+        BSAssertFail();
+        return;
+    }
+    WORD wResult;
+    DWORD dwJID;
+    BYTE byValue;
+    *pMsg >> wResult >> dwJID >> byValue;
+    CGObjPC* pPC = MapFindValue(m_mapPCByJID, dwJID);
+    if (!pPC)
+        return;
+    CMsg* pOut = GObjPC_AllocClientMsg(pPC, 0xB025);
+    BYTE byResult;
+    if (wResult == 1)
+    {
+        byResult = 1;
+        pOut->WriteBytes(&byResult, 1);
+    }
+    else
+    {
+        byResult = 2;
+        pOut->WriteBytes(&byResult, 1);
+        pOut->WriteBytes(&wResult, 2);
+    }
+    pOut->WriteBytes(&byType, 1);
+    pOut->WriteBytes(&byValue, 1);
+    GObjPC_SendClientMsg(pPC, pOut);
+}
+
+// sub_4152E0: the answer of a GM request of the player (1: a text; 8 / 31: move the player).
+void CGame::OnShardMsg_B010_GMCommandAck(CMsg* pMsg)
+{
+    DWORD dwJID = pMsg->ReadForwardOnly<DWORD>();
+    WORD wType = pMsg->ReadForwardOnly<WORD>();
+    CGObjPC* pPC = MapFindValue(m_mapPCByJID, dwJID);
+    if (!pPC)
+        return;
+
+    if (wType == 1)
+    {
+        std::string strText;
+        *pMsg >> strText;
+        CMsg* pOut = GObjPC_AllocClientMsg(pPC, 0xB010);
+        BYTE byResult = 1;
+        pOut->WriteBytes(&byResult, 1);
+        pOut->WriteBytes(&wType, 2);
+        *pOut << strText.c_str();
+        GObjPC_SendClientMsg(pPC, pOut);
+    }
+    else if (wType == 8 || wType == 31)
+    {
+        WORD wRegionID = pMsg->ReadForwardOnly<WORD>();
+        float x;
+        float y;
+        float z;
+        *pMsg >> x >> y >> z;
+        WORD wWorldID = pMsg->ReadForwardOnly<WORD>();
+        if (wWorldID == 0xFFFF)
+            BSAssertFail();
+        // {WORD world, WORD 1}
+        DWORD dwWorldRegion = MAKELONG(wWorldID, 1);
+        GObjChar_MoveTo((CGObjChar*)pPC, &dwWorldRegion, wRegionID, x, y, z, 2);
+    }
+}
+
+// sub_4154D0 (packet in ecx, game pushed)
+void CGame::OnGMCommand(CMsg* pMsg)
+{
+    BOOL bNoAnswer = FALSE;
+    DWORD dwValue = pMsg->ReadForwardOnly<DWORD>();
+    DWORD dwJID = pMsg->ReadForwardOnly<DWORD>();
+    DWORD dwCommand = pMsg->ReadForwardOnly<WORD>();
+    CMsg* pOut = g_pBSNet->AllocMsg(FALSE);
+    pOut->SetOpcode(0xB80B);
+    pOut->WriteBytes(&dwValue, 4);
+    pOut->WriteBytes(&dwJID, 4);
+    pOut->WriteBytes(&dwCommand, 2);
+    char szLog[1024];
+    memset(szLog, 0, sizeof(szLog));
+    CGObjPC* pGM = MapFindValue(m_mapPCByJID, dwJID);
+
+    BOOL bSend = FALSE;
+    switch ((short)dwCommand)
+    {
+    case 1:
+    {
+        // FindPlayer: the name, the text of the player's +0x128 block and the position.
+        std::string strName;
+        *pMsg >> strName;
+        CGObjPC* pPC = Game_FindPCByName(strName.c_str());
+        BOOL bFound = FALSE;
+        const std::string* pText = pPC ? GObjChar_GetBlock128Name(pPC, &bFound) : NULL;
+        if (pPC && bFound)
+        {
+            GOBJ_PLACE place = CopyPlace((CGObj*)pPC);
+            char szText[516];
+            FormatChecked(szText, 0x200, "Pos of %s: %s (%.2f, %.2f, %.2f)", strName.c_str(),
+                          pText->c_str(), (double)place.x, (double)place.y, (double)place.z);
+            *pOut << (const char*)szText;
+            FormatChecked(szLog, 0x400, "FindPlayer: %s", szText);
+        }
+        else
+        {
+            bNoAnswer = TRUE;
+        }
+        bSend = TRUE;
+        break;
+    }
+    case 3:
+    {
+        std::string strName;
+        *pMsg >> strName;
+        CGObjPC* pPC = Game_FindPCByName(strName.c_str());
+        if (pPC)
+        {
+            GObjChar_ReturnToTown((CGObjChar*)pPC, 0);
+            FormatChecked(szLog, 0x400, "MoveTargetToTown: %s", GObjPC_GetName(pPC));
+        }
+        break;
+    }
+    case 8:
+    {
+        std::string strName;
+        *pMsg >> strName;
+        CGObjPC* pPC = Game_FindPCByName(strName.c_str());
+        if (pPC)
+        {
+            GOBJ_PLACE place = CopyPlace((CGObj*)pPC);
+            pOut->WriteBytes(&place.wRegionID, 2);
+            pOut->WriteBytes(&place.x, 4);
+            pOut->WriteBytes(&place.y, 4);
+            pOut->WriteBytes(&place.z, 4);
+            GOBJ_POSITION pcPos;
+            DWORD dwWorldID = GObjPC_GetPosition(pPC, &pcPos)->wGameWorldID;
+            pOut->WriteBytes(&dwWorldID, 2);
+            FormatChecked(szLog, 0x400,
+                          "MoveToPlayer: %s [WorldID(%d), RegionID(%d), (%f, %f, %f)]",
+                          GObjPC_GetName(pPC), (WORD)dwWorldID, place.wRegionID, (double)place.x,
+                          (double)place.y, (double)place.z);
+        }
+        else
+        {
+            bNoAnswer = TRUE;
+        }
+        bSend = TRUE;
+        break;
+    }
+    case 10:
+    {
+        BYTE byHour = pMsg->ReadForwardOnly<BYTE>();
+        SetHour(byHour);
+        FormatChecked(szLog, 0x400, "SetTime: %d", byHour);
+        break;
+    }
+    case 17:
+    {
+        // Recall a character: {string name, WORD region, position, DWORD world / instance}.
+        std::string strName;
+        DWORD dwWorldRegion = MAKELONG(1, 1);
+        WORD wRegionID;
+        GM_POS pos;
+        *pMsg >> strName;
+        pMsg->Read(wRegionID);
+        pMsg->Read(pos);
+        pMsg->Read(dwWorldRegion);
+        CGObjPC* pPC = GetSingleton_CGame()->FindPCByName(strName.c_str());
+        if (pPC)
+            GObjChar_MoveTo((CGObjChar*)pPC, &dwWorldRegion, wRegionID, pos.x, pos.y, pos.z, 2);
+        FormatChecked(szLog, 0x400, "Recall Charactor[%s] To REGION[%d] POS[%.2f,%.2f,%.2f]",
+                      strName.c_str(), wRegionID, (double)pos.x, (double)pos.y, (double)pos.z);
+        break;
+    }
+    case 18:
+    {
+        // Recall a guild: {DWORD guild ID, WORD region, position}.
+        DWORD dwGuildID;
+        WORD wRegionID;
+        GM_POS pos;
+        pMsg->Read(dwGuildID);
+        pMsg->Read(wRegionID);
+        pMsg->Read(pos);
+        std::string strGuild;
+        CGuild* pGuild = GetSingleton_CGuildManager()->FindGuild(dwGuildID);
+        if (pGuild)
+        {
+            DWORD dwWorldRegion = MAKELONG(1, 1);
+            pGuild->Recall(&pos.x, &dwWorldRegion, wRegionID);
+            Guild_GetName(pGuild, &strGuild);
+            FormatChecked(szLog, 0x400, "Recall Guild[%s] To REGION[%d] POS[%.2f,%.2f,%.2f]",
+                          strGuild.c_str(), wRegionID, (double)pos.x, (double)pos.y,
+                          (double)pos.z);
+        }
+        break;
+    }
+    case 31:
+    {
+        // MoveToNPC: the first object with the code name, unless its game world's reference
+        // has the BYTE +0x20 set (the world is not checked for NULL).
+        bNoAnswer = TRUE;
+        std::string strCodeName;
+        *pMsg >> strCodeName;
+        if (strCodeName.size())
+        {
+            CGObj* pObj = GetSingleton_CGame()->FindObjectByCodeName(strCodeName);
+            if (pObj)
+            {
+                GOBJ_PLACE place = CopyPlace(pObj);
+                GOBJ_POSITION objPos;
+                DWORD dwWorldID = GObjChar_GetPosition((CGObjChar*)pObj, &objPos)->wGameWorldID;
+                CGameWorld* pWorld = GetSingleton_CGameWorldMgr()->FindWorld((WORD)dwWorldID);
+                if (!pWorld->GetRef()[0x20])
+                {
+                    pOut->WriteBytes(&place.wRegionID, 2);
+                    pOut->WriteBytes(&place.x, 4);
+                    pOut->WriteBytes(&place.y, 4);
+                    pOut->WriteBytes(&place.z, 4);
+                    pOut->WriteBytes(&dwWorldID, 2);
+                    bNoAnswer = FALSE;
+                    FormatChecked(szLog, 0x400,
+                                  "MoveToNPC: %s [WorldID(%d), RegionID(%d), (%f, %f, %f)]",
+                                  GObjPC_GetName((CGObjPC*)pObj), (WORD)dwWorldID,
+                                  place.wRegionID, (double)place.x, (double)place.y,
+                                  (double)place.z);
+                }
+            }
+        }
+        bSend = TRUE;
+        break;
+    }
+    default:
+        break;
+    }
+
+    if (bSend && !bNoAnswer)
+        MainProcess_SendToShardManager(pOut);
+    else
+        g_pBSNet->ReleaseMsg(pOut);
+
+    if (pGM)
+    {
+        std::string strLog(szLog, strlen(szLog));
+        GObjPC_LogGMCommand(&strLog, pGM);
+    }
+}
+
+// sub_4168F0 (message in edi): 0xBC00 {the first two DWORDs of the message, the opcode, the rest}
+// to the shard manager.
+void GameMsg_SendBC00(CMsg* pMsg, WORD wOpcode)
+{
+    DWORD dw1;
+    DWORD dw2;
+    pMsg->Read(dw1);
+    pMsg->Read(dw2);
+    CMsg* pOut = g_pBSNet->AllocMsg(FALSE);
+    pOut->SetOpcode(0xBC00);
+    pOut->WriteBytes(&dw1, 4);
+    pOut->WriteBytes(&dw2, 4);
+    pOut->WriteBytes(&wOpcode, 2);
+    WriteUnread(pOut, pMsg);
+    MainProcess_SendToShardManager(pOut);
+    pMsg->m_wReadPos = pMsg->m_wWritePos;
+}
+
+// sub_415EB0 (0x7C00): {WORD opcode, DWORD JID, payload} for the client of the player. The
+// instance entry request (0x751A) and its check (0x7D1B) are answered here.
+void GameMsg_7C00_AuthorizeReq(CMsg* pMsg)
+{
+    WORD wOpcode;
+    DWORD dwJID;
+    pMsg->Read(wOpcode);
+    pMsg->Read(dwJID);
+    CGObjPC* pPC = Game_FindPCByJID(dwJID);
+    if (!pPC)
+    {
+        pMsg->m_wReadPos = pMsg->m_wWritePos;
+        return;
+    }
+    if (wOpcode == 0x7030 && (GObjPC_QB_IsBlocked(pPC, 0x20000) || GObjPC_GetTeleportState(pPC)))
+        return;
+
+    if (wOpcode == 0x751A)
+    {
+        // {DWORD, DWORD JID, DWORD world (WORD world, WORD instance), DWORD, string, BYTE level};
+        // the values go back to the end of the packet, which is relayed when the entry is
+        // allowed.
+        DWORD dwValue1;
+        DWORD dwJID2;
+        DWORD dwWorld = MAKELONG(1, 1);
+        DWORD dwValue4;
+        std::string strText;
+        BYTE byLevel = 0;
+        pMsg->Read(dwValue1);
+        pMsg->Read(dwJID2);
+        pMsg->Read(dwWorld);
+        pMsg->Read(dwValue4);
+        *pMsg >> strText;
+        pMsg->Read(byLevel);
+        pMsg->WriteBytes(&dwValue1, 4);
+        pMsg->WriteBytes(&dwJID2, 4);
+        pMsg->WriteBytes(&dwValue4, 4);
+        *pMsg << strText;
+
+        WORD wWorldID = LOWORD(dwWorld);
+        WORD wInstanceID = HIWORD(dwWorld);
+        CGameWorld* pWorld = GetSingleton_CGameWorldMgr()->FindWorld(wWorldID);
+        if (!pWorld)
+        {
+            SendInstanceEnterError(dwJID2, 2);
+            return;
+        }
+        CGameWorldLayer* pInstance = pWorld->GetLayer(wInstanceID);
+        if (!pInstance)
+        {
+            SendInstanceEnterError(dwJID2, 2);
+            return;
+        }
+        DWORD dwRefID = GameReferenceData_GetWorldRefID(wWorldID,
+                                                        GetSingleton_CGameReferenceData());
+        if (dwRefID && GObjChar_HasEntry(pPC, 12, dwRefID) == 1)
+        {
+            CGObjCharEntry* pTicket = GObjChar_FindEntry12(pPC, dwRefID);
+            if (pTicket &&
+                GObjCharEntry_GetInstanceID(pTicket) != pInstance->m_dwInstanceID)
+            {
+                SendInstanceEnterError(dwJID2, 0x1C32);
+                return;
+            }
+        }
+        GOBJ_POSITION pos;
+        if (dwWorld == *(const DWORD*)GObjPC_GetPosition(pPC, &pos))
+        {
+            SendInstanceEnterError(dwJID2, 0x1C35);
+            return;
+        }
+        if (GObjPC_IsInSpecialState128(pPC))
+        {
+            SendInstanceEnterError(dwJID2, 0x1C37);
+            return;
+        }
+        WORD wLimit = *(const WORD*)(pWorld->GetRef() + 0x24);
+        if (wLimit && wLimit <= byLevel)
+        {
+            SendInstanceEnterError(dwJID2, 0x1C25);
+            return;
+        }
+        DWORD dwResult = pWorld->CheckEnter(pPC, wInstanceID);
+        if (dwResult != 1)
+        {
+            WORD wError;
+            GetSingleton_CGameWorldMgr()->ToErrorCode(&wError, &dwResult);
+            SendInstanceEnterError(dwJID2, wError);
+            return;
+        }
+        if (GObjPC_StateBlock(pPC)[0x0D])
+        {
+            SendInstanceEnterError(dwJID2, 0x1C38);
+            return;
+        }
+        if (GObjPC_IsBusy1CBC(pPC))
+        {
+            SendInstanceEnterError(dwJID2, 0x1C39);
+            return;
+        }
+        GOBJ_POSITION pos2;
+        WORD wCurWorld = GObjPC_GetPosition(pPC, &pos2)->wGameWorldID;
+        if (!GetSingleton_CGameWorldMgr()->CanReturnTo(wCurWorld))
+        {
+            SendInstanceEnterError(dwJID2, 0x1C37);
+            return;
+        }
+        if (GObj_GetState((CGObj*)pPC) == 2)
+        {
+            SendInstanceEnterError(dwJID2, 0x1C36);
+            return;
+        }
+        if (GObjPC_StateBlock(pPC)[6])
+        {
+            SendInstanceEnterError(dwJID2, 0x1C0B);
+            return;
+        }
+        // allowed: relayed below
+    }
+    else if (wOpcode == 0x7D1B)
+    {
+        // {DWORD, DWORD, DWORD world, BYTE level}: 1 already there, 2 can enter, 3 cannot,
+        // with the minutes left of the player's entry; the answer goes back as 0xBD1B (0xBC00).
+        DWORD dwValue1;
+        DWORD dwValue2;
+        DWORD dwWorld = MAKELONG(1, 1);
+        BYTE byLevel = 0;
+        pMsg->Read(dwValue1);
+        pMsg->Read(dwValue2);
+        pMsg->Read(dwWorld);
+        pMsg->Read(byLevel);
+
+        const BYTE* pWorldRef = GameReferenceData_FindWorld(GetSingleton_CGameReferenceData(),
+                                                            LOWORD(dwWorld));
+        DWORD dwRefID = pWorldRef ? *(const DWORD*)(pWorldRef + 8) : 0;
+        DWORD dwMinutes = 0;
+        if (dwRefID && GObjChar_HasEntry(pPC, 12, dwRefID) == 1)
+        {
+            CGObjCharEntry* pTicket = GObjChar_FindEntry12(pPC, dwRefID);
+            if (!pTicket)
+                return;
+            CDateTime dtNow = CDateTime::GetCurrent();
+            CDateTime dtTicket;
+            dtTicket.m_time = GObjCharEntry_GetTime(pTicket);
+            CTimeSpan span = dtTicket - dtNow;
+            dwMinutes = (WORD)span.GetTotalMinutes();
+        }
+
+        BYTE byResult = 2;
+        GOBJ_POSITION pos;
+        if (dwWorld == *(const DWORD*)GObjPC_GetPosition(pPC, &pos))
+        {
+            byResult = 1;
+        }
+        else
+        {
+            CGameWorld* pWorld = GetSingleton_CGameWorldMgr()->FindWorld(LOWORD(dwWorld));
+            if (!pWorld)
+                return;
+            WORD wLimit = *(const WORD*)(pWorld->GetRef() + 0x24);
+            if (wLimit && wLimit <= byLevel)
+                byResult = 3;
+            if (pWorld->CheckEnter(pPC, HIWORD(dwWorld)) != 1)
+                byResult = 3;
+            BYTE* pState = GObjPC_StateBlock(pPC);
+            if (pState[6])
+                byResult = 3;
+            if (GObjPC_IsInSpecialState128(pPC))
+                byResult = 3;
+            if (pState[0x0D])
+                byResult = 3;
+            if (GObjPC_IsBusy1CBC(pPC))
+                byResult = 3;
+            GOBJ_POSITION pos2;
+            WORD wCurWorld = GObjPC_GetPosition(pPC, &pos2)->wGameWorldID;
+            if (!GetSingleton_CGameWorldMgr()->CanReturnTo(wCurWorld))
+                byResult = 3;
+            if (GObj_GetState((CGObj*)pPC) == 2)
+                byResult = 3;
+        }
+
+        CMsg* pAnswer = g_pBSNet->AllocMsg(FALSE);
+        pAnswer->SetOpcode(pMsg->GetOpcode());
+        pAnswer->WriteBytes(&dwValue1, 4);
+        pAnswer->WriteBytes(&dwValue2, 4);
+        pAnswer->WriteBytes(&dwJID, 4);
+        pAnswer->WriteBytes(&byResult, 1);
+        BYTE byPCLevel = GObjPC_GetLevel(pPC);
+        pAnswer->WriteBytes(&byPCLevel, 1);
+        pAnswer->WriteBytes(&dwMinutes, 2);
+        GetSingleton_CGame();
+        GameMsg_SendBC00(pAnswer, 0xBD1B);
+        pMsg->m_wReadPos = pMsg->m_wWritePos;
+        pAnswer->m_wReadPos = pAnswer->m_wWritePos;
+        g_pBSNet->ReleaseMsg(pAnswer);
+        return;
+    }
+
+    CMsg* pOut = GObjPC_AllocClientMsg(pPC, wOpcode);
+    WriteUnread(pOut, pMsg);
+    GObjPC_SendClientMsg(pPC, pOut);
+    pMsg->m_wReadPos = pMsg->m_wWritePos;
+}
+
+// sub_4169D0 (0x3C01, packet in eax): {DWORD JID, WORD request opcode, WORD error}: the failure
+// answer (opcode 0x8000 | low 14 bits, {2, error}) to the client. 0x706D also clears the BYTE
+// +7 of the player's state; a request without bit 0x4000 asserts.
+void GameMsg_3C01_AuthorizeFailed(CMsg* pMsg)
+{
+    DWORD dwJID;
+    WORD wRequest;
+    WORD wError;
+    pMsg->Read(dwJID);
+    pMsg->Read(wRequest);
+    pMsg->Read(wError);
+    CGObjPC* pPC = Game_FindPCByJID(dwJID);
+    if (!pPC)
+        return;
+    if (wRequest == 0x706D)
+        GObjPC_StateBlock(pPC)[7] = 0;
+    if (!(wRequest & 0x4000))
+        BSAssertFail();
+    CMsg* pOut = GObjPC_AllocClientMsg(pPC, (wRequest & 0x3FFF) | 0x8000);
+    BYTE byResult = 2;
+    pOut->WriteBytes(&byResult, 1);
+    pOut->WriteBytes(&wError, 2);
+    GObjPC_SendClientMsg(pPC, pOut);
+}
+
+// sub_416AD0 (0x3C03, packet in esi): the shard's local time {year, month, day, hour, minute,
+// second}.
+void GameMsg_3C03_ShardTime(CMsg* pMsg)
+{
+    SYSTEMTIME st;
+    memset(&st, 0, sizeof(st));
+    pMsg->Read(st.wYear);
+    pMsg->Read(st.wMonth);
+    pMsg->Read(st.wDay);
+    pMsg->Read(st.wHour);
+    pMsg->Read(st.wMinute);
+    pMsg->Read(st.wSecond);
+    SetLocalTime(&st);
+}
+
+// sub_416BD0 (0x3C04, packet in eax): {DWORD JID, BYTE 1: kind and time / 2: kind} sets or
+// clears the extra value of the player's command source.
+void GameMsg_3C04_Punishment(CMsg* pMsg)
+{
+    DWORD dwJID;
+    pMsg->Read(dwJID);
+    CGObjPC* pPC = Game_FindPCByJID(dwJID);
+    if (!pPC)
+        return;
+    CCmdSrcNet* pSource = GObjPC_GetCmdSource(pPC);
+    BYTE byType;
+    pMsg->Read(byType);
+    if (byType == 1)
+    {
+        BYTE byKind;
+        SYSTEMTIME st;
+        pMsg->Read(byKind);
+        pMsg->Read(st);
+        pSource->SetExtra(byKind, (const DWORD*)&st);
+    }
+    else if (byType == 2)
+    {
+        BYTE byKind;
+        pMsg->Read(byKind);
+        pSource->ClearExtra(byKind);
+    }
+}
+
+// sub_416D00 (0x3122, packet in eax): {DWORD JID, WORD value}: stored with the player, then
+// 0x3122 {value, the two meter rate hours} to the client.
+void GameMsg_3122_PlayTime(CMsg* pMsg)
+{
+    DWORD dwJID = pMsg->ReadForwardOnly<DWORD>();
+    WORD wValue = pMsg->ReadForwardOnly<WORD>();
+    CGObjPC* pPC = Game_FindPCByJID(dwJID);
+    if (!pPC)
+        return;
+    GObjPC_SetEnterGameValue(pPC, wValue);
+    CMsg* pOut = GObjPC_AllocClientMsg(pPC, 0x3122);
+    pOut->WriteBytes(&wValue, 2);
+    BYTE abHours[2];
+    *(WORD*)abHours = *(const WORD*)MeterRateConfig_GetStatic();
+    pOut->WriteBytes(&abHours[0], 1);
+    pOut->WriteBytes(&abHours[1], 1);
+    GObjPC_SendClientMsg(pPC, pOut);
+}
+
+// sub_416DB0 (0x38E9, packet in eax): the special goods sale (0xC09 started, 0xC0A finished,
+// 0xC08 a notice only; anything else asserts); the type goes to every player as 0x300C.
+void GameMsg_38E9_SpecialGoodsSale(CMsg* pMsg)
+{
+    WORD wType;
+    pMsg->Read(wType);
+    switch (wType)
+    {
+    case 0xC08:
+        break;
+    case 0xC09:
+        GetSingleton_CMainProcess()->m_ShardInfo.b05 = 1;
+        LogPrintf(0x1000000, "Started Selling Special Goods");
+        break;
+    case 0xC0A:
+        GetSingleton_CMainProcess()->m_ShardInfo.b05 = 0;
+        LogPrintf(0x1000000, "Finished Selling Special Goods");
+        break;
+    default:
+        BSAssertFail();
+        break;
+    }
+    CMsg* pOut = g_pBSNet->AllocMsg(FALSE);
+    pOut->SetOpcode(0x300C);
+    pOut->WriteBytes(&wType, 2);
+    GetSingleton_CGameWorldMgr()->Broadcast(pOut);
+    g_pBSNet->ReleaseMsg(pOut);
+}
+
+// sub_416E90 (peer in esi): a cord to a peer was established.
+void MainProcess_OnCordEstablished(SERVER_CORD* pCord, SERVER_BODY* pPeer)
+{
+    if (pPeer->pModule == CertModule_FindByName("SR_GameServer"))
+    {
+        Map_SetGameServerOnline(pPeer->wID, TRUE);
+        LogPrintf(0, "Connected to GameServer [#%d]", pPeer->wID);
+    }
+    else if (pPeer->pModule == CertModule_FindByName("AgentServer"))
+    {
+        LogPrintf(0, "Connected to AgentServer [#%d]", pPeer->wID);
+    }
+    else if (pPeer->pModule == CertModule_FindByName("FarmManager"))
+    {
+        LogPrintf(0, "Connected to FarmManager [#%d]", pPeer->wID);
+    }
+    else
+    {
+        CERT_MODULE* pModule = pPeer->pModule;
+        if (pModule == CertModule_FindByName("SR_ShardManager"))
+        {
+            LogPrintf(0, "Connected to ShardManager [#%d]", pPeer->wID);
+            g_dwShardManagerSession = pCord->dwSessionID;
+        }
+        else
+        {
+            LogPrintf(0x1000000, "Connected to Unknown Module!! [#%d - Name: %s]", pPeer->wID,
+                      pModule->szName);
+        }
+    }
+}
+
+// sub_416F80 (game in ebx, peer in esi): a cord to a peer closed.
+void Game_OnCordClosed(CGame* pGame, SERVER_BODY* pPeer)
+{
+    if (pPeer->pModule == CertModule_FindByName("SR_GameServer"))
+    {
+        Map_SetGameServerOnline(pPeer->wID, FALSE);
+        LogPrintf(0x2000000, "Disconnected from GameServer! [#%d]", pPeer->wID);
+    }
+    else if (pPeer->pModule == CertModule_FindByName("AgentServer"))
+    {
+        LogPrintf(0x2000000, "Disconnected from AgentServer! [#%d]", pPeer->wID);
+        pGame->OnAgentServerClosed(pPeer->wID);
+    }
+    else if (pPeer->pModule == CertModule_FindByName("FarmManager"))
+    {
+        LogPrintf(0x2000000, "Disconnected from FarmManager! [#%d]", pPeer->wID);
+    }
+    else
+    {
+        CERT_MODULE* pModule = pPeer->pModule;
+        if (pModule == CertModule_FindByName("SR_ShardManager"))
+        {
+            LogPrintf(0x2000000,
+                      "Disconnected from ShardManager, all user connections will be lost (but, "
+                      "data saved)!!! [#%d]",
+                      pPeer->wID);
+            pGame->OnShardManagerClosed();
+            g_dwShardManagerSession = 0;
+        }
+        else
+        {
+            LogPrintf(0x2000000, "Diconnected from unknown server!! [#%d - Name: %s]",
+                      pPeer->wID, pModule->szName);
+        }
+    }
+}
+
+// CGame::EnterWorld (0x417240, ecx: game, edx: entry)
+BOOL CGame::EnterWorld(LobbyEntry* pEntry)
+{
+    CGObjPC* pPC = pEntry->m_pPC;
+    std::string strName(GObjPC_GetName(pPC));
+
+    // The player may be in none of the maps yet: 1 + 2 + 4.
+    int nIntegrity = 0;
+    if (m_mapPCByName.find(strName) == m_mapPCByName.end())
+        nIntegrity = 1;
+    if (!MapFindValue(m_mapPCByJID, pEntry->m_Info.dwJID))
+        nIntegrity += 2;
+    if (!FindObject(*(DWORD*)((BYTE*)pPC + 8)))
+        nIntegrity += 4;
+    if (nIntegrity != 7)
+    {
+        LogPrintf(0x2000000,
+                  "CGame::EnterWorld() failed! (incorrect integrity counter[expected: 0x07, but: "
+                  "0x%x]) [JID: %d]",
+                  nIntegrity, pEntry->m_Info.dwJID);
+        BSAssertFail();
+        return FALSE;
+    }
+
+    float fEntry = GObjPC_PrepareWorldEntry(pPC);
+    GOBJ_PLACE place = GObj_Place((CGObj*)pPC);
+
+    DWORD dwWorldRegion;
+    GOBJ_POSITION pos;
+    CGameWorldMgr* pWorldMgr = GetSingleton_CGameWorldMgr();
+    if (pWorldMgr->CanReturnTo(GObjPC_GetPosition(pPC, &pos)->wGameWorldID))
+    {
+        // The world of the player's data (+0x34, WORD +0xEC), sub-ID 1.
+        WORD wWorldID = *(WORD*)(*(BYTE**)((BYTE*)pPC + 0x34) + 0xEC);
+        dwWorldRegion = MAKELONG(wWorldID, 1);
+    }
+    else
+    {
+        GOBJ_POSITION pos2;
+        dwWorldRegion = *(const DWORD*)GObjPC_GetPosition(pPC, &pos2);
+    }
+
+    if (pEntry->m_byMode == 2 || pEntry->m_byMode == 3)
+        PartyManager_RejoinParty(GetSingleton_CPartyManager(), pEntry->m_dwPartyID, pPC);
+    *(DWORD*)((BYTE*)pPC + 0x1CD0) = pEntry->m_dwPartyMatchingID;
+
+    BYTE byFlag = pEntry->GetEnterFlag();
+    if (!GObj_EnterWorld((CGObj*)pPC, dwWorldRegion, place, place, fEntry, byFlag))
+    {
+        LogPrintf(0x2000001,
+                  "CGame::EnterWorld() => CGObj::EnterWorld() Failed!!!\t%s\t[JID:%d, "
+                  "CharID:%d][rid: 0x%x(x:%d, y:%d)][worldid : %d, pos: %.3f, %.3f, %.3f]",
+                  strName.c_str(), GObjPC_GetJID(pPC), GObjPC_GetCharID(pPC), place.wRegionID,
+                  place.wRegionID & 0xFF, place.wRegionID >> 8, LOWORD(dwWorldRegion),
+                  (double)place.x, (double)place.y, (double)place.z);
+        return FALSE;
+    }
+    if (!GObjPC_Activate(pPC))
+    {
+        LogPrintf(0x2000000, "CGame::EnterWorld() -> ActivatePC() Failed!! [JID: %d]",
+                  pEntry->m_Info.dwJID);
+        return FALSE;
+    }
+
+    MapInsertIfAbsent(m_mapPCByCharID, GObjPC_GetCharID(pPC), pPC);
+    MapInsertIfAbsent(m_mapPCByJID, pEntry->m_Info.dwJID, pPC);
+    AddObject((CGObj*)pPC, *(DWORD*)((BYTE*)pPC + 8));
+    m_mapPCByName.insert(GamePCNameMap::value_type(strName, pPC));
+    if (lstrlenA(GObjPC_GetName2(pPC)) > 0)
+    {
+        std::string strName2(GObjPC_GetName2(pPC));
+        m_mapPCByName2.insert(GamePCNameMap::value_type(strName2, pPC));
+    }
+    if (GObjPC_IsGM(pPC) == 1)
+    {
+        MapInsertIfAbsent(m_map22A8, *(DWORD*)((BYTE*)pPC + 8), pPC);
+        pPC->m_SkillBlock.AddHarmonySkills();
+    }
+    GObjPC_OnEnteredWorld(pPC);
+    pEntry->m_pPC = NULL;
+    GetSingleton_CLogBuilder()->LogChar(NULL, pPC, 9, 0, 0);
+    return TRUE;
+}
+
+BOOL Game_EnterWorld(CGame* pGame, LobbyEntry* pEntry)
+{
+    return pGame->EnterWorld(pEntry);
+}
+
+// sub_417090 (object in esi): the removal event (object, 0), then the object goes back to the
+// factory and leaves the object map.
+void CGame::RemoveObject(CGObj* pObj)
+{
+    CGameEventArg arg;
+    arg.WriteDWORD((DWORD)pObj);
+    arg.WriteDWORD(0);
+    GObjEventHandler_Fire(GObj_GetEventHandler(pObj), 0, 1, &arg);
+    DWORD dwID = GObjFactory_Release(GetSingleton_CGObjFactory(), pObj);
+    if (dwID > 0)
+        MapDetachValue(m_mapObject, dwID);
+}
+
+// sub_4177D0
+int CGame::OnPCDisconnected(CGObjPC* pPC)
+{
+    if (!pPC)
+        return 0;
+    DWORD dwJID = GObjPC_GetJID(pPC);
+    DWORD dwID = *(DWORD*)((BYTE*)pPC + 8);
+    std::string strName(GObjPC_GetName(pPC));
+
+    // The player must have left the lobby.
+    if (GetSingleton_CLobby()->Find(dwJID))
+        BSAssertFail();
+    GetSingleton_CGameWorldMgr()->OnPCLeave(pPC);
+
+    MapDetachValue(m_mapPCByCharID, GObjPC_GetCharID(pPC));
+    MapDetachValue(m_mapPCByJID, dwJID);
+    MapDetachValue(m_mapObject, dwID);
+    MapDetachValue(m_map22A8, dwID);
+    GamePCNameMap::iterator it = m_mapPCByName.find(strName);
+    if (it != m_mapPCByName.end())
+        m_mapPCByName.erase(it);
+    if (lstrlenA(GObjPC_GetName2(pPC)) > 0)
+    {
+        GamePCNameMap::iterator it2 = m_mapPCByName2.find(std::string(GObjPC_GetName2(pPC)));
+        if (it2 != m_mapPCByName2.end())
+            m_mapPCByName2.erase(it2);
+    }
+    return GetSingleton_CLobby()->OnPCLeftWorld(pPC);
+}
+
+// sub_417A80 (game in eax): every player is disconnected (the count is taken first, then as
+// many steps of the iterator).
+void CGame::OnShardManagerClosed()
+{
+    GamePCMap::iterator it = m_mapPCByJID.begin();
+    DWORD dwCount = (DWORD)m_mapPCByJID.size();
+    for (DWORD i = 0; i < dwCount; ++i)
+    {
+        CGObjPC* pPC = it->second;
+        GObjPC_BackupData(pPC, -1, 0);
+        GObjPC_Disconnect(pPC, 4);
+        ++it;
+    }
+    GetSingleton_CSiegeFortressMgr()->OnServerClosed();
+    GameWorldInstanceMgr_Clear(GetSingleton_CGameWorldInstanceMgr());
+}
+
+// sub_417B30 (__stdcall): the players of the agent server are disconnected. Slot 157 is called
+// for every player, not only for those of the agent server.
+void CGame::OnAgentServerClosed(WORD wAgentServerID)
+{
+    std::list<CGObjPC*> lstPC;
+    GamePCMap::iterator it = m_mapPCByJID.begin();
+    DWORD dwCount = (DWORD)m_mapPCByJID.size();
+    for (DWORD i = 0; i < dwCount; ++i)
+    {
+        CGObjPC* pPC = it->second;
+        GObjPC_BackupData(pPC, -1, 0);
+        if (GObjPC_GetAgentServerID(pPC) == wAgentServerID)
+            lstPC.push_back(pPC);
+        ++it;
+    }
+    GetSingleton_CSiegeFortressMgr()->OnServerClosed();
+    LogPrintf(0x1000000, "Disconnected to AgentServer, all user connections are closed!!");
+    for (std::list<CGObjPC*>::iterator itPC = lstPC.begin(); itPC != lstPC.end(); ++itPC)
+        GObjPC_Disconnect(*itPC, 4);
+    lstPC.clear();
+    GetSingleton_CLobby()->OnAgentServerClosed(wAgentServerID);
+}
+
+// sub_417D30 (item in edi): the item must be new and placed (+0x7C).
+void CGame::AddItem(CGItem* pItem)
+{
+    if (!pItem)
+        BSAssertFail();
+    DWORD dwID = *(DWORD*)((BYTE*)pItem + 8);
+    if (m_mapItem.find(dwID) != m_mapItem.end())
+        BSAssertFail();
+    if (!*(DWORD*)((BYTE*)pItem + 0x7C))
+        BSAssertFail();
+    m_mapItem.insert(GameItemMap::value_type(*(DWORD*)((BYTE*)pItem + 8), pItem));
+}
+
+// sub_417DB0 (item in eax, game in ecx)
+void CGame::RemoveItem(CGItem* pItem)
+{
+    if (!pItem)
+        return;
+    GameItemMap::iterator it = m_mapItem.find(*(DWORD*)((BYTE*)pItem + 8));
+    if (it != m_mapItem.end())
+        m_mapItem.erase(it);
+}
+
+// sub_417E10 (list in edi): the save queries of every player of the player list.
+void CGame::CollectCharDataQueries(std::list<std::string>* pList)
+{
+    for (BYTE* pLink = GObjList_Begin(&g_GObjListPC); pLink; pLink = GObjList_Next(&g_GObjListPC))
+    {
+        CGObj* pObj = (CGObj*)(pLink - 0x178);
+        if (GObj_IsPC(pObj) == 1)
+            GObjPC_CollectSaveQueries((CGObjPC*)pObj, pList, -1, 0);
+    }
+}
+
+// sub_417E80 (list in ebx): runs the queries (a progress line every 1/100 of them, every 100
+// for fewer than 100) and empties the list.
+void CGame::RunCharDataQueries(std::list<std::string>* pList)
+{
+    DWORD dwCount = (DWORD)pList->size();
+    int nStep = (int)(dwCount / 100);
+    if (!nStep)
+        nStep = 100;
+    LogPrintf(0x2000000, "Start CharactorData Backup! [Query count: %d]", dwCount);
+
+    int nSinceLog = 0;
+    int nPercent = 0;
+    int nDone = 0;
+    for (std::list<std::string>::iterator it = pList->begin(); it != pList->end(); ++it)
+    {
+        if (it->size())
+        {
+            if (!g_pShardDB)
+                BSAssertFail();
+            DWORD dwResult = DBConn_ExecDirect(ShardDB_GetQueryConn(g_pShardDB), 0, it->c_str(),
+                                               0, 0);
+            if (dwResult & 0xFFFFFFFE)
+                LogPrintf(0x2000000, "DB Query Error(%d): %s", dwResult, it->c_str());
+            ++nDone;
+            if (nSinceLog >= nStep)
+            {
+                // BUG(GS-060): "% p" of the format reads an argument the call does not pass.
+                LogPrintf(0x2000000, "Saving CharData [%d % progress...]", ++nPercent);
+                nSinceLog = 0;
+            }
+        }
+        else
+        {
+            BSAssertFail();
+        }
+        ++nSinceLog;
+    }
+    LogPrintf(0x2000000, "CharData Backup completed!!! [Done/Total ==> %d/%d]", nDone,
+              (DWORD)pList->size());
+    pList->clear();
+}
+
+// sub_418060 (game in esi)
+void CGame::OnGameServerUp(WORD wBodyID)
+{
+    if (IsGameServerOnline(wBodyID) == 1)
+    {
+        BSAssertFail();
+        return;
+    }
+    m_vecGameServer.push_back(wBodyID);
+}
+
+// sub_418090 (game in eax, ID in ebx): the first entry of the ID is removed.
+void CGame::OnGameServerDown(WORD wBodyID)
+{
+    std::vector<DWORD>::iterator it = std::find(m_vecGameServer.begin(), m_vecGameServer.end(),
+                                                (DWORD)wBodyID);
+    if (it != m_vecGameServer.end())
+        m_vecGameServer.erase(it);
+}
+
+// sub_4181D0 (the world / region DWORD in ebx, game pushed): the players (3, 0xFF, 0), the
+// items on the ground (2, 0xFF, the time of their data) and the objects of list B (3, 0xFF,
+// 0) of the world are told to leave.
+void CGame::ExpelObjectsOfWorld(const DWORD* pdwWorldRegion)
+{
+    GOBJ_POSITION pos;
+    for (BYTE* pLink = GObjList_Begin(&g_GObjListPC); pLink; pLink = GObjList_Next(&g_GObjListPC))
+    {
+        CGObj* pObj = (CGObj*)(pLink - 0x178);
+        GObjChar_GetPosition((CGObjChar*)pObj, &pos);
+        if (*(DWORD*)&pos == *pdwWorldRegion)
+            GObj_SetLifeState(pObj, 3, 0xFF, 0.0f);
+    }
+    for (GameItemMap::iterator it = m_mapItem.begin(); it != m_mapItem.end(); ++it)
+    {
+        CGObj* pObj = (CGObj*)it->second;
+        if (*(const DWORD*)GObjChar_GetPosition((CGObjChar*)pObj, &pos) == *pdwWorldRegion)
+        {
+            const BYTE* pData = GObj_Field34_18(pObj);
+            if (pData)
+                GObj_SetLifeState(pObj, 2, 0xFF, *(const float*)(pData + 0x84));
+        }
+    }
+    for (BYTE* pLink = GObjList_Begin(&g_GObjListB); pLink; pLink = GObjList_Next(&g_GObjListB))
+    {
+        CGObj* pObj = (CGObj*)(pLink - 0x14C);
+        GObjChar_GetPosition((CGObjChar*)pObj, &pos);
+        if (*(DWORD*)&pos == *pdwWorldRegion)
+            GObj_SetLifeState(pObj, 3, 0xFF, 0.0f);
+    }
+}
+
+// sub_418380 (world / region in ebx, value in edi): the first object of list B in the world
+// whose slot 256 is 1 and slot 233 the value; NULL for a zero value or none.
+CGObj* Game_FindListBObject(const DWORD* pdwWorldRegion, int nValue)
+{
+    if (!nValue)
+        return NULL;
+    GOBJ_POSITION pos;
+    for (BYTE* pLink = GObjList_Begin(&g_GObjListB); pLink; pLink = GObjList_Next(&g_GObjListB))
+    {
+        CGObj* pObj = (CGObj*)(pLink - 0x14C);
+        GObjChar_GetPosition((CGObjChar*)pObj, &pos);
+        if (*(DWORD*)&pos == *pdwWorldRegion && GObj_IsEventZone(pObj) == 1 &&
+            GObj_GetEventZoneID(pObj) == nValue)
+        {
+            return pObj;
+        }
+    }
+    return NULL;
+}
+
+// sub_418110 (character in esi): slot 6 of the character (no argument; ecx is the object),
+// then slot 309 with the reference entry (+0xD0 map of the reference data); 0 when one of them
+// is missing.
+int Game_ApplyRef0D0(CGObjChar* pChar, DWORD dwRefID, DWORD dwArg)
+{
+    if (!pChar || !GObj_IsChar((CGObj*)pChar))
+        return 0;
+    const BYTE* pRef = GameReferenceData_Find0D0(GetSingleton_CGameReferenceData(), dwRefID);
+    if (!pRef)
+        return 0;
+    return GObjChar_UseTeleport(pChar, pRef, dwArg);
+}
+
+// sub_418170 (__stdcall): TRUE for a reference entry of kind 3 (+0x3C) whose fortress (+0) the
+// siege manager reports 0 for.
+BOOL Game_IsRef0D0FortressFree(DWORD dwRefID)
+{
+    const BYTE* pRef = GameReferenceData_Find0D0(GetSingleton_CGameReferenceData(), dwRefID);
+    if (!pRef || *(const DWORD*)(pRef + 0x3C) != 3)
+        return FALSE;
+    if (GetSingleton_CSiegeFortressMgr()->HasActiveStruct(*(const DWORD*)pRef))
+        return FALSE;
+    return TRUE;
+}
+
+// sub_418410 (text in eax): the notice 0xC07 (0x300C) through the shard manager (0x7808); eax
+// is the result of the send.
+int Game_SendNoticeToShard(const std::string& strText, BYTE byValue)
+{
+    CMsg* pOut = g_pBSNet->AllocMsg(FALSE);
+    pOut->SetOpcode(0x7808);
+    WORD wOpcode = 0x300C;
+    WORD wType = 0xC07;
+    pOut->WriteBytes(&wOpcode, 2);
+    pOut->WriteBytes(&wType, 2);
+    pOut->WriteBytes(&byValue, 1);
+    *pOut << strText.c_str();
+    return MainProcess_SendToShardManager(pOut);
+}
+
+// sub_4184A0
+BYTE CGame::IsValidCharName(const std::string& strName)
+{
+    if (strName.find(" ", 0, 1) != std::string::npos)
+        return 0;
+    std::string strResult;
+    if (!g_pShardDB)
+        BSAssertFail();
+    if (g_pShardDB->CheckSqlInjection(strName, strResult) == 1)
+        return 0;
+    return m_NameFilter.IsAllowedName(strName);
+}
+
+// sub_4185A0 (0x7C85): {string name, DWORD, DWORD} for the player of the name.
+void GameMsg_7C85_MentorExpBuff(CMsg* pMsg)
+{
+    std::string strName;
+    DWORD dwFirst = 0;
+    DWORD dwSecond = 0;
+    *pMsg >> strName;
+    pMsg->Read(dwFirst);
+    pMsg->Read(dwSecond);
+    CGObjPC* pPC = Game_FindPCByName(strName.c_str());
+    if (pPC)
+        GObjPC_4E4580(pPC, 0, dwSecond, dwFirst);
+}
+
+// sub_4186D0 (0xB11B, packet in eax): {DWORD JID, DWORD object ID, payload} relayed as 0xB11A to
+// the player when the object is still the player.
+void GameMsg_B11B_RelayToClient(CMsg* pMsg)
+{
+    DWORD dwJID = 0;
+    DWORD dwID = 0;
+    pMsg->Read(dwJID);
+    pMsg->Read(dwID);
+    CGObjPC* pPC = Game_FindPCByJID(dwJID);
+    if (!pPC)
+    {
+        LogPrintf(0x2000001, "pPC is NULL");
+        return;
+    }
+    if (dwID != *(DWORD*)((BYTE*)pPC + 8))
+    {
+        LogPrintf(0x2000001, "PC is not same");
+        return;
+    }
+    CMsg* pOut = GObjPC_AllocClientMsg(pPC, 0xB11A);
+    pOut->CopyPayloadFrom(pMsg, 1);
+    GObjPC_SendClientMsg(pPC, pOut);
+}
+
+// sub_4187C0 (0x3C90, packet in esi): the exp ratio event (1 start: 1.2, 2 stop: 1.0); the
+// notice 0x300C (0xC0E / 0xC0F) goes to every player, empty for an unknown type.
+void GameMsg_OnChangeExpRatioEvent(CMsg* pMsg)
+{
+    CMsg* pOut = g_pBSNet->AllocMsg(FALSE);
+    pOut->SetOpcode(0x300C);
+    BYTE byType = 2;
+    pMsg->Read(byType);
+    if (byType == 1)
+    {
+        g_fExpRatio = 1.2f;
+        g_fExpRatio2 = 1.2f;
+        WORD wNotice = 0xC0E;
+        pOut->WriteBytes(&wNotice, 2);
+        LogPrintf(0x2000001, "OnChangeExpRatioEvent CHANGE_EXP_RATIO_EVENT_START (%f)",
+                  (double)1.2f);
+    }
+    else if (byType == 2)
+    {
+        g_fExpRatio = 1.0f;
+        g_fExpRatio2 = 1.0f;
+        WORD wNotice = 0xC0F;
+        pOut->WriteBytes(&wNotice, 2);
+        LogPrintf(0x2000001, "OnChangeExpRatioEvent CHANGE_EXP_RATIO_EVENT_STOP");
+    }
+    else
+    {
+        LogPrintf(0x2000001, "OnChangeExpRatioEvent, Unhandled Msg has been detected! (%d)",
+                  byType);
+    }
+    // BUG(GS-061): the notice is never released.
+    GetSingleton_CGameWorldMgr()->Broadcast(pOut);
+}
+
+// sub_419390 (0x3CC3, packet in eax): {DWORD kind}; kind 0 is the suspected users.
+void GameMsg_3CC3_SuspectedUser(CMsg* pMsg)
+{
+    DWORD dwKind = 0;
+    pMsg->Read(dwKind);
+    if (!dwKind)
+        OnSuspectUsers(pMsg);
+}
+
+// sub_419520 (0xBCDC, packet in esi): {BYTE 0: two reputation blocks / 1: the check failed}.
+void GameMsg_BCDC_AssociationReputation(CMsg* pMsg)
+{
+    BYTE byType;
+    pMsg->Read(byType);
+    if (byType)
+    {
+        if (byType == 1)
+            LogPrintf(0, "Association Reputation Check is Failed ");
+        return;
+    }
+    ASSOCIATION_REPUTATION ar[2];
+    memset(ar, 0, sizeof(ar));
+    for (int n = 0; n < 2; ++n)
+    {
+        for (int i = 0; i < 9; ++i)
+            pMsg->Read(ar[n].ab[i]);
+        pMsg->Read(ar[n].dw0C);
+        pMsg->Read(ar[n].dw10);
+    }
+    if (!g_pGuildWarManager)
+        BSAssertFail();
+    if (!GuildWarManager_SetReputation(&ar[0], 0, g_pGuildWarManager))
+        BSAssertFail();
+    if (!g_pGuildWarManager)
+        BSAssertFail();
+    if (!GuildWarManager_SetReputation(&ar[1], 1, g_pGuildWarManager))
+        BSAssertFail();
+}
+
+// sub_41AF60
+BOOL GameGate_ReadEnterGate(GAME_POINT* pTarget, const BYTE* pWorldRef, GAME_POINT* pGate)
+{
+    return ReadGate(ENTER_GATE_PARAMS, pTarget, pWorldRef, pGate);
+}
+
+// sub_41B0C0
+BOOL GameGate_ReadLeaveGate(GAME_POINT* pTarget, const BYTE* pWorldRef, GAME_POINT* pGate)
+{
+    return ReadGate(LEAVE_GATE_PARAMS, pTarget, pWorldRef, pGate);
+}
+
+// sub_4188E0 (0x3C92): {BYTE 1 open / other close, WORD instance of floor 5, WORD instance of
+// floor 6}: the gate between the floors 5 and 6 of Chin's tomb; the notice 0xC10 / 0xC11
+// (0x300C) goes to every player.
+void GameMsg_3C92_ChinsTombGate(CMsg* pMsg)
+{
+    CMsg* pOut = g_pBSNet->AllocMsg(FALSE);
+    pOut->SetOpcode(0x300C);
+    BYTE byOpen = 1;
+    WORD wInstance5 = 0;
+    WORD wInstance6 = 0;
+    pMsg->Read(byOpen);
+    pMsg->Read(wInstance5);
+    pMsg->Read(wInstance6);
+
+    const BYTE* pFloor5 = GameReferenceData_FindWorldByCodeName(std::string("INS_QINSHI_FLOOR_5"),
+                                                                GetSingleton_CGameReferenceData());
+    const BYTE* pFloor6 = GameReferenceData_FindWorldByCodeName(std::string("INS_QINSHI_FLOOR_6"),
+                                                                GetSingleton_CGameReferenceData());
+    if (!pFloor5 || !pFloor6)
+    {
+        // BUG(GS-061): the notice is not released on this path either.
+        LogPrintf(0x2000000, "Can't open chin's tomb instance!! reference data is not exists!!");
+        BSAssertFail();
+        return;
+    }
+    if (*(const WORD*)pFloor5 == 0xFFFF)
+        BSAssertFail();
+    DWORD dwKey5 = MAKELONG(*(const WORD*)pFloor5, wInstance5);
+    if (*(const WORD*)pFloor6 == 0xFFFF)
+        BSAssertFail();
+    DWORD dwKey6 = MAKELONG(*(const WORD*)pFloor6, wInstance6);
+
+    if (byOpen == 1)
+    {
+        if (!g_pGameWorldInstanceMgr)
+            BSAssertFail();
+        CGameWorldInstance* pInst5 = GameWorldInstanceMgr_Find(g_pGameWorldInstanceMgr, &dwKey5);
+        if (!pInst5)
+        {
+            BSAssertFail();
+            return;
+        }
+        if (pInst5 != GameWorldInstanceMgr_FindByKey(GetSingleton_CGameWorldInstanceMgr(),
+                                                      dwKey5))
+            BSAssertFail();
+
+        GOBJ_SPAWN_INFO info;
+        GAME_POINT aPoint[5];
+        for (int i = 0; i < 5; ++i)
+            GamePoint_InitTarget(&aPoint[i]);
+        info.x.nKind = GOBJ_SPAWN_NOT_IN_SET;
+        aPoint[0].dw00 = 2;
+        aPoint[0].dw08 = *(const DWORD*)((const BYTE*)pInst5 + 0x34);
+        aPoint[0].wRegionID = 0x8003;
+        aPoint[0].x = -1335.0f;
+        aPoint[0].y = -42.0f;
+        aPoint[0].z = 642.0f;
+        info.vecPoint.push_back(aPoint[0]);
+
+        BOOL bCreated = GameStructure_Create(1, std::string("STORE_TQ_SNAKEGATE"), info);
+        CGameWorldInstance* pInst6 = NULL;
+        if (!bCreated ||
+            (pInst6 = GameWorldInstanceMgr_Find(GetSingleton_CGameWorldInstanceMgr(), &dwKey6))
+                == NULL)
+        {
+            BSAssertFail();
+            return;
+        }
+        if (pInst6 != GameWorldInstanceMgr_FindByKey(GetSingleton_CGameWorldInstanceMgr(),
+                                                      dwKey6))
+            BSAssertFail();
+        GameWorldInstance_Link(pInst5, pInst6);
+        if (GameWorldInstance_GetObj(pInst5))
+            GameWorldInstanceObj_Slot47(GameWorldInstance_GetObj(pInst5), &dwKey5);
+        if (GameWorldInstance_GetObj(pInst6))
+            GameWorldInstanceObj_Slot47(GameWorldInstance_GetObj(pInst6), &dwKey6);
+        LogPrintf(0, "Chin's tomb gate is now opened!!");
+        WORD wNotice = 0xC10;
+        pOut->WriteBytes(&wNotice, 2);
+    }
+    else
+    {
+        if (!g_pGameWorldInstanceMgr)
+            BSAssertFail();
+        if (GameWorldInstanceMgr_Find(g_pGameWorldInstanceMgr, &dwKey5))
+        {
+            GameStructure_Remove(1, std::string("STORE_TQ_SNAKEGATE"));
+            GameWorldInstanceMgr_Close(GetSingleton_CGameWorldInstanceMgr(), dwKey5);
+        }
+        if (!g_pGameWorldInstanceMgr)
+            BSAssertFail();
+        if (GameWorldInstanceMgr_Find(g_pGameWorldInstanceMgr, &dwKey6))
+            GameWorldInstanceMgr_Close(GetSingleton_CGameWorldInstanceMgr(), dwKey6);
+        WORD wNotice = 0xC11;
+        pOut->WriteBytes(&wNotice, 2);
+        LogPrintf(0, "Chin's tomb gate is now closed!!");
+    }
+    // BUG(GS-061): the notice is never released.
+    GetSingleton_CGameWorldMgr()->Broadcast(pOut);
+}
+
+// sub_4190C0 (0x34BB, packet in edi): {string code name, WORD region, float x, y, z}: a monster
+// (flags +0x80 of the reference object: bit 1, kind 4 in bits 2..4, 0x40 in bits 5..6) in the
+// default instance world (1 / 1).
+void GameMsg_34BB_SpawnMonster(CMsg* pMsg)
+{
+    CGameWorld* pTemplate =
+        GetSingleton_CGameWorldMgr()->FindByCodeName(std::string("INS_DEFAULT"));
+    if (!pTemplate)
+        return;
+    std::string strCodeName;
+    DWORD dwWorldRegion = MAKELONG(1, 1);
+    WORD wRegionID;
+    float x;
+    float y;
+    float z;
+    *pMsg >> strCodeName;
+    pMsg->Read(wRegionID);
+    pMsg->Read(x);
+    pMsg->Read(y);
+    pMsg->Read(z);
+    const BYTE* pRefObj = GameReferenceData_FindObjByCodeName(GetSingleton_CGameReferenceData(),
+                                                              strCodeName);
+    WORD wFlags = pRefObj ? *(const WORD*)(pRefObj + 0x80) : 0;
+    if (!pRefObj || !(wFlags & 2) || (wFlags & 0x1C) != 4 || (wFlags & 0x60) != 0x40)
+    {
+        BSAssertFail();
+        return;
+    }
+    GOBJ_PLACE place;
+    place.x = x;
+    place.dw00 = 0;
+    place.y = y;
+    place.dw04 = 0;
+    place.wRegionID = wRegionID;
+    place.z = z;
+    void* pRegions = *(void**)((BYTE*)pTemplate + 8);
+    if (!pRegions)
+        return;
+    const BYTE* pRegion = GameWorld_FindRegion(pRegions, wRegionID);
+    if (!pRegion || !*(const DWORD*)(pRegion + 0x0C))
+        return;
+    if (!place.dw00)
+    {
+        g_pRegionManager->ResolveCell(&place, 0);
+        if (!place.dw00)
+            return;
+    }
+    GetSingleton_CGameWorldMgr()->SpawnMonster(&place, dwWorldRegion, 0, pRefObj, 0,
+                                               0, 0.0f, 60.0f, 3, 0, 0, 0.0f, 1);
+}
+
+// sub_41A9C0 (0xBCE6): {BYTE 2: WORD world, WORD instance, WORD target world, WORD target
+// instance}: the teleports between a temple instance and its target (enter and leave gates of
+// the target's reference); {BYTE 5: BYTE result, DWORD JID}: the teleport answer of a player.
+void GameMsg_BCE6_TempleTeleport(CMsg* pMsg)
+{
+    BYTE byType = 0;
+    pMsg->Read(byType);
+    CGameWorld* pTemplate =
+        GetSingleton_CGameWorldMgr()->FindByCodeName(std::string("INS_TEMPLE_DEFAULT"));
+    if (!pTemplate)
+        return;
+    const BYTE* pTemplateRef = pTemplate->GetRef();
+    if (!pTemplateRef)
+        return;
+    WORD wTemplateWorld = *(const WORD*)pTemplateRef;
+
+    if (byType == 2)
+    {
+        WORD wWorldID;
+        WORD wInstanceID;
+        WORD wTargetWorld;
+        WORD wTargetInstance;
+        pMsg->Read(wWorldID);
+        pMsg->Read(wInstanceID);
+        pMsg->Read(wTargetWorld);
+        pMsg->Read(wTargetInstance);
+        if (wWorldID == 0xFFFF)
+            BSAssertFail();
+        if (wTargetWorld == 0xFFFF)
+            BSAssertFail();
+        DWORD dwTargetKey = MAKELONG(wTargetWorld, wTargetInstance);
+        const BYTE* pWorldRef = GameReferenceData_FindWorldRef(GetSingleton_CGameReferenceData(),
+                                                               wWorldID);
+        const BYTE* pTargetRef = GameReferenceData_FindWorldRef(GetSingleton_CGameReferenceData(),
+                                                                wTargetWorld);
+        GAME_GATE aGate[2];
+        GAME_POINT aTarget[2];
+        for (int i = 0; i < 2; ++i)
+            GamePoint_InitTarget(&aTarget[i]);
+        if (!pWorldRef || !pTargetRef)
+        {
+            BSAssertFail();
+            return;
+        }
+        aGate[0].info.x.nKind = GOBJ_SPAWN_NOT_IN_SET;
+        aGate[1].info.x.nKind = GOBJ_SPAWN_NOT_IN_SET;
+
+        if (!GameGate_ReadEnterGate(&aTarget[0], pTargetRef, &aGate[0].point))
+        {
+            BSAssertFail();
+            return;
+        }
+        aGate[0].point.dw00 = GameWorld_MakeKey(wWorldID, wInstanceID);
+        aTarget[0].dw00 = 2;
+        aTarget[0].dw08 = GameWorld_MakeKey(wTargetWorld, wTargetInstance);
+        aGate[0].info.vecPoint.push_back(aTarget[0]);
+
+        if (!GameGate_ReadLeaveGate(&aTarget[1], pTargetRef, &aGate[1].point))
+        {
+            BSAssertFail();
+            return;
+        }
+        aGate[1].point.dw00 = GameWorld_MakeKey(wTargetWorld, wTargetInstance);
+        aTarget[1].dw00 = 2;
+        aTarget[1].dw08 = GameWorld_MakeKey(wTemplateWorld, 1);
+        aGate[1].info.vecPoint.push_back(aTarget[1]);
+
+        CGameWorld* pWorld = GetSingleton_CGameWorldMgr()->FindWorld(wWorldID);
+        if (!pWorld)
+        {
+            BSAssertFail();
+            return;
+        }
+        if (!pWorld->GetLayer(wInstanceID))
+        {
+            BSAssertFail();
+            return;
+        }
+        CGameWorldInstance* pTarget = GameWorldInstanceMgr_Find(
+            GetSingleton_CGameWorldInstanceMgr(), &dwTargetKey);
+        if (!pTarget)
+        {
+            BSAssertFail();
+            return;
+        }
+        if (GameWorldInstance_GetObj(pTarget))
+        {
+            GetSingleton_CGameWorldMgr()->CreateTeleport("INS_TEMPLE_SETH_TELEPORT", &aGate[0]);
+            GetSingleton_CGameWorldMgr()->CreateTeleport("INS_TEMPLE_TELEPORT", &aGate[1]);
+            GameWorldInstanceObj_Slot47(GameWorldInstance_GetObj(pTarget), &dwTargetKey);
+        }
+    }
+    else if (byType == 5)
+    {
+        BYTE byResult;
+        DWORD dwJID;
+        pMsg->Read(byResult);
+        pMsg->Read(dwJID);
+        CGObjPC* pPC = MapFindValue(GetSingleton_CGame()->m_mapPCByJID, dwJID);
+        if (!pPC)
+            return;
+        if (byResult != 1)
+        {
+            pMsg->m_wReadPos = pMsg->m_wWritePos;
+            DWORD dwResult = byResult;
+            WORD wError;
+            GetSingleton_CGameWorldMgr()->ToErrorCode(&wError, &dwResult);
+            GObjPC_SendError(pPC, 0xB05A, wError);
+        }
+        GObjPC_OnTeleportRequest(pPC, pMsg);
+    }
+    else
+    {
+        BSAssertFail();
+    }
+}
+
+// sub_41B220 (0x3CE8, packet in eax): {WORD world, WORD instance, BYTE} as the notice 0xC1A
+// (0x300C) to the players of the instance.
+void GameMsg_3CE8_GameWorldRemainTime(CMsg* pMsg)
+{
+    WORD wWorldID;
+    WORD wInstanceID;
+    BYTE byValue;
+    pMsg->Read(wWorldID);
+    pMsg->Read(wInstanceID);
+    pMsg->Read(byValue);
+    CGameWorld* pWorld = GetSingleton_CGameWorldMgr()->FindWorld(wWorldID);
+    if (!pWorld || !pWorld->GetLayer(wInstanceID))
+        return;
+    CMsg* pOut = g_pBSNet->AllocMsg(FALSE);
+    pOut->SetOpcode(0x300C);
+    WORD wNotice = 0xC1A;
+    pOut->WriteBytes(&wNotice, 2);
+    pOut->WriteBytes(&byValue, 1);
+    // BUG(GS-061): the notice is never released.
+    pWorld->SendToInstance(wInstanceID, pOut);
+}
+
+// sub_41B320: a jump to sub_676AA0 (0x34FE).
+void GameMsg_34FE_ScheduleNotify(CMsg* pMsg)
+{
+    ServerEvent_OnMsg34FE(pMsg);
+}
+
+// sub_41B330 (code name in eax, game pushed): the objects in the order of the object map.
+CGObj* CGame::FindObjectByCodeName(const std::string& strCodeName)
+{
+    for (GameObjectMap::iterator it = m_mapObject.begin(); it != m_mapObject.end(); ++it)
+    {
+        CGObj* pObj = it->second;
+        if (pObj && GObj_GetCodeName(pObj))
+        {
+            if (!strCodeName.compare(GObj_GetCodeName(pObj)))
+                return pObj;
+        }
+    }
+    return NULL;
+}
+
+// sub_41B3C0 (0xBD1B, packet in esi): {DWORD JID}: the packet itself goes to the client.
+void GameMsg_BD1B_InstanceEnterCheckAck(CMsg* pMsg)
+{
+    DWORD dwJID;
+    pMsg->Read(dwJID);
+    CGObjPC* pPC = MapFindValue(GetSingleton_CGame()->m_mapPCByJID, dwJID);
+    if (pPC)
+        GObjPC_SendClientMsg(pPC, pMsg);
+}
+
+// sub_41B420 (0x3542, packet in esi): {BYTE 0: DWORD, string / 1: DWORD, BYTE} of the siege.
+void GameMsg_3542_SiegeFortressIntroduction(CMsg* pMsg)
+{
+    BYTE byType = 0xFF;
+    DWORD dwID = 0xFFFFFFFF;
+    pMsg->Read(byType);
+    pMsg->Read(dwID);
+    if (byType == 0)
+    {
+        std::string strName;
+        *pMsg >> strName;
+        GetSingleton_CSiegeFortressMgr()->SetIntroduction(dwID, &strName);
+    }
+    else if (byType == 1)
+    {
+        pMsg->Read(byType);
+        GetSingleton_CSiegeFortressMgr()->SetIntroductionPermission(dwID, byType);
+    }
+    else
+    {
+        BSAssertFail();
+    }
+}
+
+// ---------------------------------------------------------------------------------------------
+// CScheduledCallbacker<CGame>
+
+// sub_41BE90
+CScheduledCallbacker::CScheduledCallbacker()
+{
+}
+
+// CScheduledCallbacker_CGame_K::dtor (0x41bee0)
+CScheduledCallbacker::~CScheduledCallbacker()
+{
+}
+
+// sub_41BF50 (interval in esi): asserts on a zero interval and adds the job anyway. The DWORD
+// +0C of the job is left as it is on the stack.
+void CScheduledCallbacker::Register(DWORD dwInterval, CGame* pObject, GAME_TIMER_FN pfn)
+{
+    if (!dwInterval)
+        BSAssertFail();
+    GAME_TIMER_JOB job;
+    job.dwElapsed = 0;
+    job.dwInterval = dwInterval;
+    job.pObject = pObject;
+    job.dw0C = 0;
+    job.pfn = pfn;
+    AddJob(job);
+}
+
+// sub_41E690: push_back of the vector.
+void CScheduledCallbacker::AddJob(const GAME_TIMER_JOB& job)
+{
+    m_vecJob.push_back(job);
 }
 
 // ---------------------------------------------------------------------------------------------

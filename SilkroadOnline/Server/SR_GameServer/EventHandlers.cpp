@@ -5,7 +5,21 @@
 #include <map>
 
 #include "BSLib/BSDebug.h"
-#include "SR_GameServer/EventArg.h"
+#include "SR_GameServer/Game.h"
+#include "SR_GameServer/GameEventArg.h"
+
+#include "SR_GameServer/EventHandlers.h"
+#include <stdlib.h>
+#include <set>
+#include "ServerFramework/ServerDataExtern.h"
+#include "ServerCommon/InstanceRecords.h"
+#include "ServerCommon/RefDataDrop.h"
+#include "ServerCommon/RefDataObj.h"
+#include "ServerCommon/ReferenceData.h"
+#include "SR_GameServer/GameExtern.h"
+#include "SR_GameServer/InstanceItem.h"
+#include "SR_GameServer/GObjPCTokenMap.h"
+#include "SR_GameServer/MapFind.h"
 
 // EventHandlers.cpp: the leaf functions of the game event handlers (GS88): the handler object
 // CEVENTHandler (GObjMob.h) and the handler table CEventHandlers (GObj.h). The rest of both
@@ -14,6 +28,80 @@
 // 0xD6A9F0: the event handlers of the game (provided by GS88).
 extern CEventHandlers* g_pGlobalEventHandlers;
 
+namespace
+{
+
+typedef std::map<DWORD, const BYTE*> RefByIDMap;
+
+typedef std::multimap<DWORD, const BYTE*> RefByIDMultiMap;
+
+typedef std::vector<const BYTE*> RefVector;
+
+template <class T>
+inline T& RefData_Member(CGameReferenceData* pRef, DWORD dwOffset)
+{
+    return *(T*)((BYTE*)pRef + dwOffset);
+}
+
+inline const std::string& RefData_String(const BYTE* p, DWORD dwOffset)
+{
+    return *(const std::string*)(p + dwOffset);
+}
+
+// CompareStringA(0x400, dwFlags) == CSTR_EQUAL, the length of psz2 taken first.
+inline BOOL IsSameString(const char* psz1, const char* psz2, DWORD dwFlags)
+{
+    int n2 = lstrlenA(psz2);
+    int n1 = lstrlenA(psz1);
+    return CompareStringA(0x400, dwFlags, psz1, n1, psz2, n2) == CSTR_EQUAL;
+}
+
+}  // namespace
+
+// sub_63BBC0
+BOOL GameReferenceData_IsFortressRequestNPC(CGameReferenceData* pRef, DWORD dwFortressID,
+                                            const std::string& strName)
+{
+    RefVector& vec = RefData_Member<RefVector>(pRef, 0x9FC);
+    RefVector::iterator itEnd = vec.end();
+    for (RefVector::iterator it = vec.begin(); it != itEnd; ++it)
+    {
+        const BYTE* pFortress = *it;
+        if (*(const DWORD*)(pFortress + 4) != dwFortressID)
+            continue;
+        // RefSiegeFortress::RequestNPCName128 (+0xA0)
+        if (IsSameString(RefData_String(pFortress, 0xA0).c_str(), strName.c_str(), 0x10001))
+            return TRUE;
+    }
+    return FALSE;
+}
+
+// sub_63BCA0
+const BYTE* GameReferenceData_FindItemForge(CGameReferenceData* pRef, DWORD dwRefItemID,
+                                            DWORD dwFortressID)
+{
+    RefByIDMultiMap& forges = RefData_Member<RefByIDMultiMap>(pRef, 0xA18);
+    std::pair<RefByIDMultiMap::iterator, RefByIDMultiMap::iterator> range =
+        forges.equal_range(dwFortressID);
+    for (RefByIDMultiMap::iterator it = range.first; it != range.second; ++it)
+    {
+        if (*(const DWORD*)(it->second + 8) == dwRefItemID)
+            return it->second;
+    }
+    return NULL;
+}
+
+// sub_63C1B0
+DWORD GameReferenceData_IsSiegeBlessBuff(CGameReferenceData* pRef, DWORD dwRefBuffID)
+{
+    RefByIDMap& buffs = RefData_Member<RefByIDMap>(pRef, 0xA5C);
+    for (RefByIDMap::iterator it = buffs.begin(); it != buffs.end(); ++it)
+    {
+        if (*(const DWORD*)(it->second + 0xC) == dwRefBuffID)
+            return ((DWORD)(DWORD_PTR)it->second & ~0xFFu) | 1;
+    }
+    return (DWORD)(DWORD_PTR)&buffs & ~0xFFu;
+}
 
 // GetTickCount_wrap_8 (handler in esi; the constructors of the derived handlers)
 CEVENTHandler::CEVENTHandler()
@@ -195,12 +283,6 @@ void CEventHandlerLinks::UnlinkEvent12()
             return;
         }
     }
-}
-
-// sub_63E5D0: push eax (the event), eax = the pushed kind, call sub_63D450.
-BOOL CEventHandlers::HasNoHandlerOfEvent(int nEvent, int nKind)
-{
-    return HasNoHandler(nKind, nEvent);
 }
 
 // sub_63D4A0: the global handlers (sub_63E5D0, the pointer is not checked), then the own ones

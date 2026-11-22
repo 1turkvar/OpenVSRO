@@ -83,3 +83,21 @@ BOOL Region_IsNear(const WORD* pRegion1, const WORD* pRegion2);
 // sub_430E10 (position in ecx, region in edx): moves a field position that left its region back
 // into 0 .. 1920 on X and Z, stepping the region indexes (dungeon regions stay as they are).
 void Region_Normalize(float* pPos, WORD* pRegion);
+
+// The angle between two 3D vectors (radians); Triangle_HasMinAngles calls it. The definition
+// is at its address in SR_GameServer (AITactics_ExtRoutine.cpp).
+float Vec3_Angle(const float* pA, const float* pB);
+
+// The place of an object (+0x7C, 0x18 bytes; sub_4115D0 copies it).
+struct GOBJ_PLACE
+{
+    DWORD   dw00;           // +00
+    DWORD   dw04;           // +04
+    WORD    wRegionID;      // +08 (x in the low byte, y in the high byte)
+    WORD    w0A;            // +0A
+    float   x;              // +0C
+    float   y;              // +10
+    float   z;              // +14
+};
+
+C_ASSERT(sizeof(GOBJ_PLACE) == 0x18);

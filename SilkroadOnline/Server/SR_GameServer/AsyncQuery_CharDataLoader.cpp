@@ -13,7 +13,226 @@
 
 #include <strsafe.h>
 
+#include "SR_GameServer/AsyncQuery_ItemXChanger.h"
+#include "BSLib/DB/Database.h"
+#include "SR_GameServer/AsyncQuery_LogWriter.h"
+#include "SR_GameServer/InstanceItem.h"
+#include "SR_GameServer/FleaMarket.h"
+#include "SR_GameServer/GameWorldExtern.h"
+#include "SR_GameServer/Transaction.h"
+#include "SR_GameServer/TradeMgr.h"
+#include <algorithm>
+#include "SR_GameServer/AsyncQuery.h"
+#include "BSLib/Util/TimeSpan.h"
+#include "ServerFramework/ServerDataExtern.h"
+#include "ServerCommon/TrainingCampCommon.h"
+#include "SR_GameServer/MainProcess.h"
+
+namespace
+{
+
+// ---------------------------------------------------------------------------------------------
+// The load (AQ_CharDataLoader::Execute and its helpers)
+
+
+// The SQL statement buffers of the load (0xC00 characters, StringCchPrintfA_wrap 0x425f70, a
+// plain StringCchPrintfA).
+enum { LOAD_SQL_SIZE = 0xC00 };
+
+// What CharData_LoadStorage selects per storage kind (the two switches of sub_43D2C0; kind 3
+// has none).
+struct STORAGE_LOAD_DEF
+{
+    unsigned int    nSlotTable;     // the slot table of the storage
+    const char*     pszSlot;        // its slots
+    const char*     pszItem;        // the items (slot 4)
+    const char*     pszBinding;     // their binding options (slot 0x33)
+    const char*     pszRent;        // their rent infos (slot 0x34)
+};
+
+const STORAGE_LOAD_DEF s_aStorageLoad[] =
+{
+    // CHAR_STORAGE_INVENTORY
+    {
+        2,
+        "SELECT SLOT FROM _INVENTORY WHERE CharID=%d AND ItemID<>0 ORDER BY Slot ASC",
+        "SELECT IT.* FROM _Inventory INV JOIN _ITEMS IT ON INV.ItemID=IT.ID64 \t\t\t\t\t\t\t"
+        "\t\t\t\t\t\t\t\tWHERE INV.CharID=%d AND INV.ItemID<>0 ORDER BY INV.Slot ASC",
+        "SELECT BIND.* FROM _Inventory INV JOIN _ITEMS IT ON INV.ItemID=IT.ID64 JOIN _Binding"
+        "OptionWithItem BIND ON IT.ID64=BIND.nItemDBID \t\t\t\t\t\t\t\t\t\t\t\t\t\t\t  WHERE "
+        "INV.CharID=%d AND INV.ItemID<>0 ORDER BY INV.Slot ASC",
+        "SELECT R.* FROM _Inventory INV JOIN _ITEMS IT ON INV.ItemID=IT.ID64 JOIN _RentItemIn"
+        "fo R ON IT.ID64=R.nItemDBID \t\t\t\t\t\t\t\t\t\t\t\t\t\t\t\tWHERE INV.CharID=%d AND "
+        "INV.ItemID<>0 ORDER BY INV.Slot ASC",
+    },
+    // CHAR_STORAGE_CHEST
+    {
+        3,
+        "SELECT SLOT FROM _CHEST WHERE UserJID=%d AND ItemID<>0 AND ItemID IS NOT NULL ORDER BY "
+        "Slot ASC",
+        "SELECT IT.* FROM _Chest C JOIN _ITEMS IT ON C.ItemID=IT.ID64 \t\t\t\t\t\t\t\t\t\t\t"
+        "\t\t\t\tWHERE C.UserJID=%d AND C.ItemID IS NOT NULL AND C.ItemID<>0 ORDER BY C.Slot "
+        "ASC",
+        "SELECT BIND.* FROM _Chest C JOIN _ITEMS IT ON C.ItemID=IT.ID64 JOIN _BindingOptionWi"
+        "thItem BIND ON IT.ID64=BIND.nItemDBID \t\t\t\t\t\t\t\t\t\t\t\t\t\t\t  WHERE C.UserJI"
+        "D=%d AND C.ItemID IS NOT NULL AND C.ItemID<>0 ORDER BY C.Slot ASC",
+        "SELECT R.* FROM _Chest C JOIN _ITEMS IT ON C.ItemID=IT.ID64 JOIN _RentItemInfo R ON "
+        "IT.ID64=R.nItemDBID \t\t\t\t\t\t\t\t\t\t\t\t\t\t\t\tWHERE C.UserJID=%d AND C.ItemID "
+        "IS NOT NULL AND C.ItemID<>0 ORDER BY C.Slot ASC",
+    },
+    // CHAR_STORAGE_COS
+    {
+        8,
+        "SELECT SLOT FROM _INVCOS WHERE COSID=%d AND ItemID<>0 AND ItemID IS NOT NULL ORDER BY "
+        "Slot ASC",
+        "SELECT IT.* FROM _InvCOS INV JOIN _ITEMS IT ON INV.ItemID=IT.ID64 \t\t\t\t\t\t\t\t\t"
+        "\t\t\t\t\t\tWHERE INV.COSID=%d AND INV.ItemID IS NOT NULL AND INV.ItemID<>0 ORDER BY"
+        " INV.Slot ASC",
+        "SELECT BIND.* FROM _InvCOS INV JOIN _ITEMS IT ON INV.ItemID=IT.ID64 JOIN _BindingOpt"
+        "ionWithItem BIND ON IT.ID64=BIND.nItemDBID \t\t\t\t\t\t\t\t\t\t\t\t\t\t\t  WHERE INV"
+        ".COSID=%d AND INV.ItemID IS NOT NULL AND INV.ItemID<>0 ORDER BY INV.Slot ASC",
+        "SELECT R.* FROM _InvCOS INV JOIN _ITEMS IT ON INV.ItemID=IT.ID64 JOIN _RentItemInfo "
+        "R ON IT.ID64=R.nItemDBID \t\t\t\t\t\t\t\t\t\t\t\t\t\t\t\tWHERE INV.COSID=%d AND INV."
+        "ItemID IS NOT NULL AND INV.ItemID<>0 ORDER BY INV.Slot ASC",
+    },
+    // 3: none (the first switch asserts and fails)
+    { 0, NULL, NULL, NULL, NULL },
+    // CHAR_STORAGE_GUILD_CHEST
+    {
+        0x20,
+        "SELECT SLOT FROM _GUILDCHEST WHERE GuildID=%d AND ItemID<>0 AND ItemID IS NOT NULL "
+        "ORDER BY Slot ASC",
+        "SELECT IT.* FROM _GuildChest C JOIN _ITEMS IT ON C.ItemID=IT.ID64 \t\t\t\t\t\t\t\t\t"
+        "\t\t\t\t\t\tWHERE C.GuildID=%d AND C.ItemID IS NOT NULL AND C.ItemID<>0 ORDER BY C.S"
+        "lot ASC",
+        "SELECT BIND.* FROM _GuildChest C JOIN _ITEMS IT ON C.ItemID=IT.ID64 JOIN _BindingOpt"
+        "ionWithItem BIND ON IT.ID64=BIND.nItemDBID \t\t\t\t\t\t\t\t\t\t\t\t\t\t\t  WHERE C.G"
+        "uildID=%d AND C.ItemID IS NOT NULL AND C.ItemID<>0 ORDER BY C.Slot ASC",
+        "SELECT R.* FROM _GuildChest C JOIN _ITEMS IT ON C.ItemID=IT.ID64 JOIN _RentItemInfo "
+        "R ON IT.ID64=R.nItemDBID \t\t\t\t\t\t\t\t\t\t\t\t\t\t\t\tWHERE C.GuildID=%d AND C.It"
+        "emID IS NOT NULL AND C.ItemID<>0 ORDER BY C.Slot ASC",
+    },
+    // CHAR_STORAGE_AVATAR
+    {
+        0x2E,
+        "SELECT SLOT FROM _INVENTORYFORAVATAR WHERE CharID=%d AND ItemID>0 ORDER BY Slot ASC",
+        "SELECT IT.* FROM _InventoryForAvatar INV_AVA JOIN _ITEMS IT ON INV_AVA.ItemID=IT.ID6"
+        "4 \t\t\t\t\t\t\t\t\t\t\t\t\t\t\tWHERE INV_AVA.CharID=%d AND INV_AVA.ItemID>0 ORDER B"
+        "Y INV_AVA.Slot ASC",
+        // BUG(GS-180): the binding option select of the avatar inventory selects the item
+        // columns (IT.*) instead of the binding option columns (BIND.*).
+        "SELECT IT.* FROM _InventoryForAvatar INV_AVA JOIN _ITEMS IT ON INV_AVA.ItemID=IT.ID6"
+        "4 JOIN _BindingOptionWithItem BIND ON IT.ID64=BIND.nItemDBID \t\t\t\t\t\t\t\t\t\t\t"
+        "\t\t\t\t  WHERE INV_AVA.CharID=%d AND INV_AVA.ItemID>0 ORDER BY INV_AVA.Slot ASC",
+        "SELECT R.* FROM _InventoryForAvatar INV_AVA JOIN _ITEMS IT ON INV_AVA.ItemID=IT.ID64"
+        " JOIN _RentItemInfo R ON IT.ID64=R.nItemDBID \t\t\t\t\t\t\t\t\t\t\t\t\t\t\t\tWHERE I"
+        "NV_AVA.CharID=%d AND INV_AVA.ItemID>0 ORDER BY INV_AVA.Slot ASC",
+    },
+};
+
+// A select of pszSql into pList (sub_972700, connection 1). On failure the records already in
+// pList go back to pTable.
+bool SelectIntoOrRelease(CDBTable* pTable, const char* pszSql, CDBRecordList* pList)
+{
+    std::string strQuery(pszSql);
+    if (pTable->SelectCustom(strQuery, 1, pList, 0))
+        return true;
+    if (pList->size())
+        CDBObjectList_DetachAndClear(pList, pTable);
+    return false;
+}
+
+// The single record of a select (asserts when there are more); the list is emptied.
+CDBRecord* TakeSingleRecord(CDBRecordList& list)
+{
+    if (list.size() != 1)
+        BSAssertFail();
+    CDBRecord* pRecord = list.front();
+    list.clear();
+    return pRecord;
+}
+
+}  // namespace
+
+AQ_JOB_POOL(AQ_ItemXChanger);
+
+// ---------------------------------------------------------------------------------------------
+// TRADE_SIDE / TRADE_INFO
+
+TRADE_SIDE::TRADE_SIDE()
+{
+    Clear();
+}
+
+TRADE_SIDE::~TRADE_SIDE()
+{
+    Clear();
+}
+
+void TRADE_SIDE::Clear()
+{
+    dwID = 0;
+    nGold = 0;
+    dwCharID = 0;
+    dwStep = 0;
+    for (ItemList::iterator it = listItem.begin(); it != listItem.end(); ++it)
+    {
+        if (*it)
+            delete *it;
+    }
+    listItem.clear();
+    strName.clear();
+}
+
+bool TRADE_SIDE::CopyTo(TRADE_SIDE* pDest) const
+{
+    pDest->dwID = dwID;
+    pDest->strName.assign(strName, 0, std::string::npos);
+    pDest->dwStep = dwStep;
+    pDest->nGold = nGold;
+    pDest->dwCharID = dwCharID;
+    for (ItemList::const_iterator it = listItem.begin(); it != listItem.end(); ++it)
+        pDest->listItem.push_back(new trade_item(**it));
+    return false;
+}
+
+TRADE_INFO::TRADE_INFO()
+{
+    Reset();
+}
+
+void TRADE_INFO::Reset()
+{
+    dwContextID = 0;
+    dwStep = 0;
+    for (int i = 0; i < 2; ++i)
+        aSide[i].Clear();
+    dwSlotIndex = 0;
+    nContext = -1;
+}
+
+BOOL TRADE_INFO::HasContent() const
+{
+    BOOL bGold = aSide[0].nGold != 0;
+    if (aSide[1].nGold)
+        bGold = TRUE;
+    return bGold || aSide[1].listItem.size() + aSide[0].listItem.size();
+}
+
+bool TRADE_INFO::CopyTo(TRADE_INFO* pDest) const
+{
+    pDest->dwContextID = dwContextID;
+    pDest->dwStep = dwStep;
+    pDest->nContext = nContext;
+    pDest->dwSlotIndex = dwSlotIndex;
+    bool bResult = false;
+    for (int i = 0; i < 2; ++i)
+        bResult = aSide[i].CopyTo(&pDest->aSide[i]);
+    return bResult;
+}
+
 AQ_JOB_POOL(AQ_CharDataLoader);
+
 AQ_JOB_POOL(AQ_CharDataSaver);
 
 // ---------------------------------------------------------------------------------------------
@@ -30,6 +249,66 @@ AQ_CharDataLoader::AQ_CharDataLoader()
 AQ_CharDataLoader::~AQ_CharDataLoader()
 {
     AQ_CharDataLoader::ReleaseId();
+}
+
+// ---------------------------------------------------------------------------------------------
+// AQ_ItemXChanger
+
+AQ_ItemXChanger::AQ_ItemXChanger()
+{
+    m_nType = AQ_TYPE_ITEM_XCHANGER;
+}
+
+AQ_ItemXChanger::~AQ_ItemXChanger()
+{
+    AQ_ItemXChanger::ReleaseId();
+}
+
+AQ_JOB_POOL(AQ_COSManipulator);
+
+AQ_JOB_POOL(AQ_TrainingCampQuery);
+
+AQ_JOB_POOL(AQ_GuildQuery);
+
+AQ_JOB_POOL(AQ_GameWorld);
+
+AQ_JOB_POOL(AQ_BrutalQuery);
+
+AQ_COSManipulator::AQ_COSManipulator()
+{
+    m_nType = AQ_TYPE_COS_MANIPULATOR;
+    m_dwOwnerID = 0;
+    m_nKind = -1;
+}
+
+AQ_TrainingCampQuery::AQ_TrainingCampQuery()
+{
+    m_nType = AQ_TYPE_TRAINING_CAMP_QUERY;
+    m_nKind = 3;
+}
+
+AQ_GuildQuery::AQ_GuildQuery()
+{
+    m_nType = AQ_TYPE_GUILD_QUERY;
+    m_nKind = 1;
+    m_dw2C = 0;
+    m_dw30 = 0;
+    m_nResult = 0;
+    m_dw3C = 0;
+}
+
+AQ_GameWorld::AQ_GameWorld()
+{
+    m_nType = AQ_TYPE_GAME_WORLD;
+    m_nKind = 2;
+    m_dwJID = 0;
+    m_nResult = 0;
+    m_dw34 = 0;
+}
+
+AQ_BrutalQuery::AQ_BrutalQuery()
+{
+    m_nType = AQ_TYPE_BRUTAL_QUERY;
 }
 
 void AQ_CharDataLoader::ReleaseId()
@@ -211,131 +490,6 @@ void AQ_CharDataLoader::OnUnpost()
     if (GObjChar_IsPC((CGObjChar*)pPC) != 1 || GObjPC_GetJID(pPC) == m_dwJID)
         GObjChar_SetAsyncQueryPending((CGObjChar*)pPC, 0);
 }
-
-// ---------------------------------------------------------------------------------------------
-// The load (AQ_CharDataLoader::Execute and its helpers)
-
-namespace
-{
-
-// The SQL statement buffers of the load (0xC00 characters, StringCchPrintfA_wrap 0x425f70, a
-// plain StringCchPrintfA).
-enum { LOAD_SQL_SIZE = 0xC00 };
-
-// What CharData_LoadStorage selects per storage kind (the two switches of sub_43D2C0; kind 3
-// has none).
-struct STORAGE_LOAD_DEF
-{
-    unsigned int    nSlotTable;     // the slot table of the storage
-    const char*     pszSlot;        // its slots
-    const char*     pszItem;        // the items (slot 4)
-    const char*     pszBinding;     // their binding options (slot 0x33)
-    const char*     pszRent;        // their rent infos (slot 0x34)
-};
-
-const STORAGE_LOAD_DEF s_aStorageLoad[] =
-{
-    // CHAR_STORAGE_INVENTORY
-    {
-        2,
-        "SELECT SLOT FROM _INVENTORY WHERE CharID=%d AND ItemID<>0 ORDER BY Slot ASC",
-        "SELECT IT.* FROM _Inventory INV JOIN _ITEMS IT ON INV.ItemID=IT.ID64 \t\t\t\t\t\t\t"
-        "\t\t\t\t\t\t\t\tWHERE INV.CharID=%d AND INV.ItemID<>0 ORDER BY INV.Slot ASC",
-        "SELECT BIND.* FROM _Inventory INV JOIN _ITEMS IT ON INV.ItemID=IT.ID64 JOIN _Binding"
-        "OptionWithItem BIND ON IT.ID64=BIND.nItemDBID \t\t\t\t\t\t\t\t\t\t\t\t\t\t\t  WHERE "
-        "INV.CharID=%d AND INV.ItemID<>0 ORDER BY INV.Slot ASC",
-        "SELECT R.* FROM _Inventory INV JOIN _ITEMS IT ON INV.ItemID=IT.ID64 JOIN _RentItemIn"
-        "fo R ON IT.ID64=R.nItemDBID \t\t\t\t\t\t\t\t\t\t\t\t\t\t\t\tWHERE INV.CharID=%d AND "
-        "INV.ItemID<>0 ORDER BY INV.Slot ASC",
-    },
-    // CHAR_STORAGE_CHEST
-    {
-        3,
-        "SELECT SLOT FROM _CHEST WHERE UserJID=%d AND ItemID<>0 AND ItemID IS NOT NULL ORDER BY "
-        "Slot ASC",
-        "SELECT IT.* FROM _Chest C JOIN _ITEMS IT ON C.ItemID=IT.ID64 \t\t\t\t\t\t\t\t\t\t\t"
-        "\t\t\t\tWHERE C.UserJID=%d AND C.ItemID IS NOT NULL AND C.ItemID<>0 ORDER BY C.Slot "
-        "ASC",
-        "SELECT BIND.* FROM _Chest C JOIN _ITEMS IT ON C.ItemID=IT.ID64 JOIN _BindingOptionWi"
-        "thItem BIND ON IT.ID64=BIND.nItemDBID \t\t\t\t\t\t\t\t\t\t\t\t\t\t\t  WHERE C.UserJI"
-        "D=%d AND C.ItemID IS NOT NULL AND C.ItemID<>0 ORDER BY C.Slot ASC",
-        "SELECT R.* FROM _Chest C JOIN _ITEMS IT ON C.ItemID=IT.ID64 JOIN _RentItemInfo R ON "
-        "IT.ID64=R.nItemDBID \t\t\t\t\t\t\t\t\t\t\t\t\t\t\t\tWHERE C.UserJID=%d AND C.ItemID "
-        "IS NOT NULL AND C.ItemID<>0 ORDER BY C.Slot ASC",
-    },
-    // CHAR_STORAGE_COS
-    {
-        8,
-        "SELECT SLOT FROM _INVCOS WHERE COSID=%d AND ItemID<>0 AND ItemID IS NOT NULL ORDER BY "
-        "Slot ASC",
-        "SELECT IT.* FROM _InvCOS INV JOIN _ITEMS IT ON INV.ItemID=IT.ID64 \t\t\t\t\t\t\t\t\t"
-        "\t\t\t\t\t\tWHERE INV.COSID=%d AND INV.ItemID IS NOT NULL AND INV.ItemID<>0 ORDER BY"
-        " INV.Slot ASC",
-        "SELECT BIND.* FROM _InvCOS INV JOIN _ITEMS IT ON INV.ItemID=IT.ID64 JOIN _BindingOpt"
-        "ionWithItem BIND ON IT.ID64=BIND.nItemDBID \t\t\t\t\t\t\t\t\t\t\t\t\t\t\t  WHERE INV"
-        ".COSID=%d AND INV.ItemID IS NOT NULL AND INV.ItemID<>0 ORDER BY INV.Slot ASC",
-        "SELECT R.* FROM _InvCOS INV JOIN _ITEMS IT ON INV.ItemID=IT.ID64 JOIN _RentItemInfo "
-        "R ON IT.ID64=R.nItemDBID \t\t\t\t\t\t\t\t\t\t\t\t\t\t\t\tWHERE INV.COSID=%d AND INV."
-        "ItemID IS NOT NULL AND INV.ItemID<>0 ORDER BY INV.Slot ASC",
-    },
-    // 3: none (the first switch asserts and fails)
-    { 0, NULL, NULL, NULL, NULL },
-    // CHAR_STORAGE_GUILD_CHEST
-    {
-        0x20,
-        "SELECT SLOT FROM _GUILDCHEST WHERE GuildID=%d AND ItemID<>0 AND ItemID IS NOT NULL "
-        "ORDER BY Slot ASC",
-        "SELECT IT.* FROM _GuildChest C JOIN _ITEMS IT ON C.ItemID=IT.ID64 \t\t\t\t\t\t\t\t\t"
-        "\t\t\t\t\t\tWHERE C.GuildID=%d AND C.ItemID IS NOT NULL AND C.ItemID<>0 ORDER BY C.S"
-        "lot ASC",
-        "SELECT BIND.* FROM _GuildChest C JOIN _ITEMS IT ON C.ItemID=IT.ID64 JOIN _BindingOpt"
-        "ionWithItem BIND ON IT.ID64=BIND.nItemDBID \t\t\t\t\t\t\t\t\t\t\t\t\t\t\t  WHERE C.G"
-        "uildID=%d AND C.ItemID IS NOT NULL AND C.ItemID<>0 ORDER BY C.Slot ASC",
-        "SELECT R.* FROM _GuildChest C JOIN _ITEMS IT ON C.ItemID=IT.ID64 JOIN _RentItemInfo "
-        "R ON IT.ID64=R.nItemDBID \t\t\t\t\t\t\t\t\t\t\t\t\t\t\t\tWHERE C.GuildID=%d AND C.It"
-        "emID IS NOT NULL AND C.ItemID<>0 ORDER BY C.Slot ASC",
-    },
-    // CHAR_STORAGE_AVATAR
-    {
-        0x2E,
-        "SELECT SLOT FROM _INVENTORYFORAVATAR WHERE CharID=%d AND ItemID>0 ORDER BY Slot ASC",
-        "SELECT IT.* FROM _InventoryForAvatar INV_AVA JOIN _ITEMS IT ON INV_AVA.ItemID=IT.ID6"
-        "4 \t\t\t\t\t\t\t\t\t\t\t\t\t\t\tWHERE INV_AVA.CharID=%d AND INV_AVA.ItemID>0 ORDER B"
-        "Y INV_AVA.Slot ASC",
-        // BUG(GS-180): the binding option select of the avatar inventory selects the item
-        // columns (IT.*) instead of the binding option columns (BIND.*).
-        "SELECT IT.* FROM _InventoryForAvatar INV_AVA JOIN _ITEMS IT ON INV_AVA.ItemID=IT.ID6"
-        "4 JOIN _BindingOptionWithItem BIND ON IT.ID64=BIND.nItemDBID \t\t\t\t\t\t\t\t\t\t\t"
-        "\t\t\t\t  WHERE INV_AVA.CharID=%d AND INV_AVA.ItemID>0 ORDER BY INV_AVA.Slot ASC",
-        "SELECT R.* FROM _InventoryForAvatar INV_AVA JOIN _ITEMS IT ON INV_AVA.ItemID=IT.ID64"
-        " JOIN _RentItemInfo R ON IT.ID64=R.nItemDBID \t\t\t\t\t\t\t\t\t\t\t\t\t\t\t\tWHERE I"
-        "NV_AVA.CharID=%d AND INV_AVA.ItemID>0 ORDER BY INV_AVA.Slot ASC",
-    },
-};
-
-// A select of pszSql into pList (sub_972700, connection 1). On failure the records already in
-// pList go back to pTable.
-bool SelectIntoOrRelease(CDBTable* pTable, const char* pszSql, CDBRecordList* pList)
-{
-    std::string strQuery(pszSql);
-    if (pTable->SelectCustom(strQuery, 1, pList, 0))
-        return true;
-    if (pList->size())
-        CDBObjectList_DetachAndClear(pList, pTable);
-    return false;
-}
-
-// The single record of a select (asserts when there are more); the list is emptied.
-CDBRecord* TakeSingleRecord(CDBRecordList& list)
-{
-    if (list.size() != 1)
-        BSAssertFail();
-    CDBRecord* pRecord = list.front();
-    list.clear();
-    return pRecord;
-}
-
-} // namespace
 
 BOOL CharData_LoadStorage(int nKind, CharData* pData, DWORD dwStorageID)
 {
@@ -922,130 +1076,4 @@ AQ_CharDataSaver::AQ_CharDataSaver()
 AQ_CharDataSaver::~AQ_CharDataSaver()
 {
     AQ_CharDataSaver::ReleaseId();
-}
-
-void AQ_CharDataSaver::ReleaseId()
-{
-    COverlapJob::ReleaseId();
-    m_dwJID = 0;
-    m_nNotifyPC = -1;
-}
-
-BOOL AQ_CharDataSaver::Init(CGObjPC* pPC, int nArg1, int nArg2)
-{
-    InitOwner();
-    m_nSaved = 0;
-    m_listQuery.clear();
-    m_nNotifyPC = GObjPC_IsSaveReportedToPC(pPC) ? 1 : 0;
-    m_dwJID = GObjPC_GetJID(pPC);
-    GObjPC_BuildSaveQueries(pPC, &m_listQuery, nArg1, nArg2);
-    return (BOOL)m_listQuery.size();
-}
-
-bool AQ_CharDataSaver::Execute()
-{
-    m_nSaved = 0;
-    for (StringList::iterator it = m_listQuery.begin(); it != m_listQuery.end(); ++it)
-    {
-        if (!it->size())
-        {
-            BSAssertFail();
-            continue;
-        }
-        InterlockedIncrement(&g_lQueryCount);
-        if (!g_pShardDB)
-            BSAssertFail();
-        int nResult = CDatabase::ExecDirectWithReturnValue(g_pShardDB->GetSession(), 0,
-                                                           it->c_str(), 0, NULL);
-        if ((nResult & ~1) != 0)
-            LogPrintf(0x2000000, "AQ_CharDataSaver::DB Query Error(%d): %s", nResult,
-                      it->c_str());
-        else
-            ++m_nSaved;
-    }
-    return true;
-}
-
-void AQ_CharDataSaver::Report(BOOL bSucceeded)
-{
-    if (m_nNotifyPC == -1 || !m_dwJID)
-        BSAssertFail();
-    if (!m_nNotifyPC)
-    {
-        if (!g_pLobby)
-            BSAssertFail();
-        g_pLobby->OnCharDataSaved(m_dwJID, bSucceeded);
-        return;
-    }
-    CGObjPC* pPC = Game_FindPCByJID(m_dwJID);
-    if (pPC)
-        GObjPC_OnCharDataLoaded(pPC, this, bSucceeded);
-}
-
-bool AQ_CharDataSaver::OnComplete()
-{
-    Report(TRUE);
-    return true;
-}
-
-bool AQ_CharDataSaver::OnFail()
-{
-    Report(FALSE);
-    return true;
-}
-
-// ---------------------------------------------------------------------------------------------
-// The slot lists
-
-namespace
-{
-
-// The body of sub_44A9D0 and sub_44A830.
-void CopySlots(CDBRecordList* pSlots, std::vector<DWORD>* pVector)
-{
-    pVector->resize(pSlots->size(), 0);
-    size_t i = 0;
-    for (CDBRecordList::iterator it = pSlots->begin(); it != pSlots->end(); ++it, ++i)
-        pVector->at(i) = static_cast<CInstanceSlot*>(*it)->GetSlot();
-}
-
-} // namespace
-
-void SlotList_ToVector(CDBRecordList* pSlots, CharData::ValueVector* pVector)
-{
-    CopySlots(pSlots, pVector);
-}
-
-void CharData_SetItemSlots(int bAvatar, CharData* pData, CDBRecordList* pSlots)
-{
-    if (bAvatar == 0)
-        SlotList_ToVector(pSlots, &pData->m_vecInventorySlot);
-    else if (bAvatar == 1)
-        SlotList_ToVector(pSlots, &pData->m_vecAvatarSlot);
-    else
-        BSAssertFail();
-}
-
-void ItemEntry_SetSlots(PCDATA_ITEM_ENTRY* pEntry, CDBRecordList* pSlots)
-{
-    CopySlots(pSlots, &pEntry->vecValue);
-}
-
-// ---------------------------------------------------------------------------------------------
-// AQ_CharDataSaver slots 9 and 10
-
-void AQ_CharDataSaver::OnPost()
-{
-    if (!m_dwJID)
-        BSAssertFail();
-    CGObjPC* pPC = Game_FindPCByJID(m_dwJID);
-    if (pPC)
-        GObjChar_SetAsyncQueryPending((CGObjChar*)pPC, 1);
-}
-
-void AQ_CharDataSaver::OnUnpost()
-{
-    CGObjPC* pPC = Game_FindPCByJID(m_dwJID);
-    if (pPC && GObjChar_IsPC((CGObjChar*)pPC) && GObjPC_GetJID(pPC) == m_dwJID)
-        GObjChar_SetAsyncQueryPending((CGObjChar*)pPC, 0);
 }

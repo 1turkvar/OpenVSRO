@@ -9,12 +9,17 @@
 #include "ServerCommon/TableKeeper.h"
 #include "ServerFramework/ServerDataExtern.h"
 #include "SR_GameServer/GameExtern.h"
-#include "SR_GameServer/GameItem.h"
+#include "SR_GameServer/InstanceItem.h"
 #include "SR_GameServer/GameServerExtern.h"
 #include "SR_GameServer/GStorageOP.h"
 
-CChunkAllocatorST<CGItemCOSSummoner> CGItemCOSSummoner::s_Pool(NULL, 0, 500,
-                                                               "CGItemCOSSummoner");
+#include "ServerCommon/RecordT.h"
+#include "SR_GameServer/GObjFactory.h"
+#include "SR_GameServer/GObjPoolT.h"
+#include "SR_GameServer/GItem.h"
+
+// ---------------------------------------------------------------------------------------------
+// CGItemContainer
 
 namespace
 {
@@ -38,7 +43,101 @@ LONG COS_GetRemainingRentSeconds(const CInstanceCOS* pCOS, int nSecond)
     return (timeEnd - now).m_lSpan;
 }
 
-} // namespace
+}  // namespace
+
+CGItemContainer::CGItemContainer()
+{
+}
+
+CGItemContainer::~CGItemContainer()
+{
+}
+
+void CGItemContainer::Reset()
+{
+    CGItem::Reset();
+}
+
+BOOL CGItemContainer::Initialize(DWORD dwWorldLayer, DWORD dwGameID, CInstanceObj* pRecord,
+                                 DWORD dwArg4, DWORD dwArg5)
+{
+    return CGItem::Initialize(dwWorldLayer, dwGameID, pRecord, dwArg4, dwArg5) != 0;
+}
+
+void CGItemContainer::Release()
+{
+    CGItem::Release();
+}
+
+CGObj* CGItemContainer::CloneItem(const DWORD* pdwPlace)
+{
+    CGObj* pClone = CGObj::CloneItem(pdwPlace);
+    if (pClone)
+    {
+        CInstanceItem* pRecord = static_cast<CInstanceItem*>(pClone->m_pRecord);
+        DBRecord_SetColumn(pRecord, CInstanceItem::s_TableInfo, pRecord->Data, 0, 2);
+        pRecord->m_qwDirty = 0;
+    }
+    return pClone;
+}
+
+int CGItemContainer::CheckUnequip(WORD* pwError)
+{
+    *pwError = 3;
+    return 0;
+}
+
+int CGItemContainer::CheckEquip(WORD* pwError)
+{
+    *pwError = 3;
+    return 0;
+}
+
+void CGItemContainer::SetOwner(CGObj* pOwner)
+{
+    CGItem::SetOwner(pOwner);
+}
+
+// ---------------------------------------------------------------------------------------------
+// CGItemCOSSummoner
+
+CGItemCOSSummoner::CGItemCOSSummoner()
+{
+}
+
+CGItemCOSSummoner::~CGItemCOSSummoner()
+{
+}
+
+void CGItemCOSSummoner::FreeToPool(CGObj** ppObj)
+{
+    GObjPool_Delete(s_Pool, ppObj, "CGItemCOSSummoner");
+}
+
+void CGItemCOSSummoner::Release()
+{
+    if (!m_CharData.IsEmpty())
+        m_CharData.Release();
+    CGItemContainer::Release();
+}
+
+BYTE CGItemCOSSummoner::GetSummonState(BYTE byState)
+{
+    if (!(byState & 1))
+        return 4;
+    if (byState & 2)
+        return 2;
+    return 3;
+}
+
+// sub_492B70 (the factory's TypeID 3-2-1): a COS summoner from the pool, reset and in use.
+CGObj* GObjPool_New3_2_1()
+{
+    return GObjPool_New(CGItemCOSSummoner::s_Pool);
+}
+
+CChunkAllocatorST<CGItemCOSSummoner> CGItemCOSSummoner::s_Pool(NULL, 0, 500,
+                                                               "CGItemCOSSummoner");
 
 // CGItemCOSSummoner::vf294 (0x492D40): CGItem's part, then for modes 1 and 4 the COS: 1 without
 // one, otherwise the state byte (slot 328), the reference ID, the name (and for a silk pet the

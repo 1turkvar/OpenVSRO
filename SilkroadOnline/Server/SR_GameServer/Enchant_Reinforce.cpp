@@ -10,7 +10,7 @@
 #include "ServerCommon/ShardDB.h"
 #include "SR_GameServer/AsyncQuery_BindOptionWithItem.h"
 #include "SR_GameServer/AsyncQuery.h"
-#include "SR_GameServer/AQStorageUpdater.h"
+#include "SR_GameServer/AsyncQuery_Storage.h"
 #include "SR_GameServer/InstanceItem.h"
 #include "SR_GameServer/GameExtern.h"
 #include "SR_GameServer/GameServerExtern.h"
@@ -20,7 +20,17 @@
 #include "SR_GameServer/GObjChar.h"
 #include "SR_GameServer/GObjPC.h"
 #include "SR_GameServer/GStorage.h"
-#include "SR_GameServer/LogBuilder.h"
+#include "SR_GameServer/Transaction.h"
+
+#include "SR_GameServer/Enchant_SocketStoneInserter.h"
+#include <new>
+#include <string>
+#include "BSNet/Msg.h"
+#include "SR_GameServer/Bless_AvatarItemWithNPC.h"
+#include "SR_GameServer/PCClientConfig.h"
+#include "SR_GameServer/Enchant_EnchantAvatarItem.h"
+#include "SR_GameServer/Enchant_SocketMaker.h"
+#include "SR_GameServer/GameWorldExtern.h"
 
 namespace
 {
@@ -50,7 +60,9 @@ enum
 
 // The _LogItem operations.
 const BYTE LOG_ITEM_REINFORCE_SUCCESS   = 0x5A;
+
 const BYTE LOG_ITEM_REINFORCE_FAIL      = 0x5B;
+
 const BYTE LOG_ITEM_UPPER_REINFORCE     = 0xA0;
 
 // The instance table of the binding options (CInstanceBindingOptionWithItem).
@@ -86,7 +98,83 @@ void PostItemUpdate(CGItem* pItem)
         AQ_BrutalQuery::Post(strQuery);
 }
 
-} // namespace
+// The answers.
+const WORD MSG_REINFORCE_ACK        = 0xB150;
+
+const WORD MSG_STONE_ENCHANT_ACK    = 0xB151;
+
+const WORD MSG_AVATAR_ENCHANT       = 0x34A8;
+
+// The results of the requests.
+enum
+{
+    MAKESTUFF_ERR_NOT_EQUIP         = 0x5408,
+    MAKESTUFF_ERR_DEVIL_SPIRIT      = 0x540F,
+    MAKESTUFF_ERR_NO_COUNT          = 0x5413,   // a request with no item
+    MAKESTUFF_ERR_INVALID_SLOT      = 0x5414,
+    MAKESTUFF_ERR_DB_JOB            = 0x5428,   // result flag 0x40
+};
+
+// The character state the requests set and clear (slot 171).
+const DWORD CHAR_STATE_MAKESTUFF = 15;
+
+// The stream 0xCD3A80 (g_PCDataStream) attached to a packet (sub_42C8F0).
+inline CMsgStream& PCDataStream_Attach(CMsg* pMsg)
+{
+    CMsgStream& stream = static_cast<CMsgStream&>(g_PCDataStream);
+    new (&stream) CMsgStream(pMsg);
+    return stream;
+}
+
+// The answer of a failed make-stuff request by its kind (3, 6, 8: 0xB150; 4, 5: 0xB151; 7:
+// 0x34A8); nothing for another kind.
+void SendMakeStuffError(CGObjPC* pPC, BYTE byKind, WORD wResult)
+{
+    switch (byKind)
+    {
+    case 3:
+    case 6:
+    case 8:
+        GObjPC_SendError(pPC, MSG_REINFORCE_ACK, wResult);
+        break;
+    case 4:
+    case 5:
+        GObjPC_SendError(pPC, MSG_STONE_ENCHANT_ACK, wResult);
+        break;
+    case 7:
+        GObjPC_SendError(pPC, MSG_AVATAR_ENCHANT, wResult);
+        break;
+    }
+}
+
+// The enchant object of a make-stuff kind (sub_506740 / sub_507CF0); NULL for kind 6 and any
+// other.
+CEnchant* CreateEnchant(CGObjPC* pPC, BYTE byKind)
+{
+    switch (byKind)
+    {
+    case MAKESTUFF_KIND_REINFORCE:
+        return new CEnchant_Reinforce(pPC);
+    case MAKESTUFF_KIND_MAGIC_STONE:
+        return new CEnchant_EnchantMagicStone(pPC);
+    case MAKESTUFF_KIND_ATTR_STONE:
+        return new CEnchant_EnchantAttrStone(pPC);
+    case MAKESTUFF_KIND_AVATAR:
+        return new CEnchant_EnchantAvatarItem(pPC);
+    case MAKESTUFF_KIND_UPPER_REINFORCE:
+        return new CEnchant_UpperReinforce(pPC);
+    }
+    return NULL;
+}
+
+// BUG(GS-790): the enchant objects are freed without a destructor (CEnchant has no virtual
+// one); the text of an avatar enchantment leaks.
+inline void FreeEnchant(CEnchant* pEnchant)
+{
+    operator delete(pEnchant);
+}
+
+}  // namespace
 
 // ---------------------------------------------------------------------------------------------
 // CEnchant_Reinforce
@@ -304,6 +392,105 @@ int CEnchant_Reinforce::GetSuccessRatio()
             nRatio += 5;
     }
     return nRatio;
+}
+
+// ---------------------------------------------------------------------------------------------
+// The steps of the tick
+
+void GObjPC_ExecuteMakeStuff(CGObjPC* pPC)
+{
+    PC_MAKESTUFF_STATE& state = pPC->m_MakeStuff;
+    WORD wResult;
+    CEnchant* pEnchant = NULL;
+    switch (state.by01)
+    {
+    case MAKESTUFF_KIND_REINFORCE:
+    case MAKESTUFF_KIND_MAGIC_STONE:
+    case MAKESTUFF_KIND_ATTR_STONE:
+    case MAKESTUFF_KIND_AVATAR:
+    case MAKESTUFF_KIND_UPPER_REINFORCE:
+        pEnchant = CreateEnchant(pPC, state.by01);
+        break;
+    case 6:
+        break;
+    default:
+        BSAssertFail();
+        break;
+    }
+    if (!pEnchant)
+    {
+        wResult = 2;
+    }
+    else
+    {
+        DWORD dwFlags = 0;
+        wResult = pEnchant->Execute(&dwFlags);
+        if (wResult == 1 && (dwFlags & 0x40))
+            wResult = MAKESTUFF_ERR_DB_JOB;
+        if (wResult == 1 && !(dwFlags & 0x40))
+        {
+            BYTE byDestroyed = (dwFlags & 0x10) != 0;
+            BYTE bySuccess = (BYTE)(dwFlags & 1);
+            CMsg* pMsg = NULL;
+            BOOL bKnownKind = TRUE;
+            switch (state.by01)
+            {
+            case MAKESTUFF_KIND_REINFORCE:
+            case MAKESTUFF_KIND_UPPER_REINFORCE:
+                pMsg = pPC->AllocMsgForPeer(MSG_REINFORCE_ACK);
+                break;
+            case MAKESTUFF_KIND_MAGIC_STONE:
+            case MAKESTUFF_KIND_ATTR_STONE:
+                pMsg = pPC->AllocMsgForPeer(MSG_STONE_ENCHANT_ACK);
+                break;
+            case 6:
+                BSAssertFail();
+                bKnownKind = FALSE;
+                break;
+            case MAKESTUFF_KIND_AVATAR:
+                pMsg = pPC->AllocMsgForPeer(MSG_AVATAR_ENCHANT);
+                break;
+            }
+            if (bKnownKind)
+            {
+                BYTE byOne = 1;
+                BYTE byTwo = 2;
+                pMsg->WriteBytes(&byOne, 1);
+                pMsg->WriteBytes(&byTwo, 1);
+                pMsg->WriteBytes(&bySuccess, 1);
+                CMsgStream& stream = PCDataStream_Attach(pMsg);
+                PC_MAKESTUFF_ENTRY* pEntries = pEnchant->GetEntries();
+                stream.Write<BYTE>((BYTE)pEntries->dwSlot);
+                if (bySuccess == 1)
+                {
+                    ((CGItem*)pEntries->dw4)->WriteToStream(&stream, 1);
+                }
+                else
+                {
+                    stream.Write<BYTE>(byDestroyed);
+                    if (!byDestroyed)
+                        ((CGItem*)pEntries->dw4)->WriteToStream(&stream, 1);
+                }
+                stream.Detach(pMsg);
+                pEnchant->ConsumeItems(byDestroyed);
+                BOOL bLast = ++state.dw0E == state.dw0A;
+                state.dw06 = 0;
+                if (bLast)
+                {
+                    state.Reset();
+                    pPC->SetCharacterState(CHAR_STATE_MAKESTUFF, 0);
+                }
+                FreeEnchant(pEnchant);
+                pPC->SendMsgToPeer(pMsg);
+                return;
+            }
+        }
+    }
+    pPC->SetCharacterState(CHAR_STATE_MAKESTUFF, 0);
+    if (pEnchant)
+        FreeEnchant(pEnchant);
+    SendMakeStuffError(pPC, state.by01, wResult);
+    state.Reset();
 }
 
 int CEnchant_Reinforce::SumSuccessRatio()

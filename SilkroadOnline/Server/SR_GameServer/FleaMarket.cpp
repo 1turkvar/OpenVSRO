@@ -1,4 +1,5 @@
 #include "SR_GameServer/FleaMarket.h"
+#include "SR_GameServer/FMarketManager.h"
 
 #include <stdlib.h>
 #include <string.h>
@@ -10,42 +11,52 @@
 #include "BSNet/Msg.h"
 #include "ServerFramework/ServerDataExtern.h"
 #include "ServerCommon/InstanceRecords.h"
-#include "SR_GameServer/AQAvatarSpecial.h"
+#include "SR_GameServer/AsyncQuery_LogWriter.h"
 #include "SR_GameServer/AgentMsg.h"
-#include "SR_GameServer/AQStorageUpdater.h"
+#include "SR_GameServer/AsyncQuery_Storage.h"
 #include "SR_GameServer/InstanceItem.h"
 #include "SR_GameServer/InstanceCOS.h"
 #include "SR_GameServer/PCClientConfig.h"
 #include "SR_GameServer/GItem.h"
 #include "SR_GameServer/GObjExtern.h"
 #include "SR_GameServer/GameExtern.h"
-#include "SR_GameServer/GameNet.h"
+#include "SR_GameServer/GObjRelationMgr.h"
 #include "SR_GameServer/GameServerExtern.h"
 #include "SR_GameServer/GameWorldExtern.h"
-#include "SR_GameServer/LogBuilder.h"
 #include "SR_GameServer/MainProcess.h"
-#include "SR_GameServer/MsgStream.h"
 #include "SR_GameServer/TradeMgr.h"
 #include "SR_GameServer/Transaction.h"
 
+#include "SR_GameServer/AsyncQuery_ItemXChanger.h"
+#include "BSLib/DB/Database.h"
+#include "ServerCommon/ShardDB.h"
+#include "SR_GameServer/AsyncQuery_CharDataLoader.h"
+#include <strsafe.h>
+#include <math.h>
+#include "BSLib/BSDebug.h"
+#include "BSLib/Util/TimeSpan.h"           // CDateTime
+#include "ServerCommon/ByteStream.h"
+#include "ServerCommon/RefDataObj.h"
+#include "ServerCommon/ReferenceData.h"
+#include "SR_GameServer/AsyncQuery.h"
+#include "SR_GameServer/Game.h"
+#include "SR_GameServer/GItemEquip.h"
+#include "SR_GameServer/GObjChar.h"
+#include "SR_GameServer/OpenMarketAgent.h"
+#include "SR_GameServer/GObjPC.h"
+#include "SR_GameServer/Guild.h"
+#include "SR_GameServer/OverlappedJobMgr.h"
+
 extern IBSNet* g_pBSNet;
 
-// The static objects of FleaMarket.cpp, in the order of the binary.
 namespace
 {
+
+// The static objects of FleaMarket.cpp, in the order of the binary.
 // 0xCC4CB0: the agent message of BroadcastToParticipants.
 CAgentMsg s_AgentMsg;
-}
 
-std::vector<std::string> g_vecFMarketTitleSuffix;      // 0xCCECB4
-CFMarketManager* g_pFMarketManager = NULL;              // 0xD6A954
-namespace
-{
 CFMarketManager s_FMarketManager;                       // 0xCCECC8
-}
-
-namespace
-{
 
 const char s_szSourceFile[] =
     "D:\\WORK2005\\Source\\SilkroadOnline\\Server\\SR_GameServer\\FleaMarket.cpp";
@@ -102,7 +113,56 @@ CMsgStream& GetPCDataMsgStream()
     return static_cast<CMsgStream&>(g_PCDataStream);
 }
 
-} // namespace
+}  // namespace
+
+// ---------------------------------------------------------------------------------------------
+
+CMsg* Transaction_NewMsg7C00(DWORD dwID, WORD wValue)
+{
+    CMsg* pMsg = g_pBSNet->AllocMsg(FALSE);
+    pMsg->SetOpcode(0x7C00);
+    pMsg->WriteBytes(&dwID, 4);
+    pMsg->WriteBytes(&wValue, 2);
+    return pMsg;
+}
+
+void TRADE_INFO::AddItem(DWORD dwID, trade_item* pItem, BYTE* pbyIndex)
+{
+    *pbyIndex = 0xFF;
+    TRADE_SIDE& side = aSide[dwID == aSide[1].dwID];
+    if (side.listItem.size() > 12)
+        BSAssertFail();
+    if (std::find(side.listItem.begin(), side.listItem.end(), pItem) != side.listItem.end())
+    {
+        *pbyIndex = 0;
+        return;
+    }
+    *pbyIndex = (BYTE)side.listItem.size();
+    side.listItem.push_back(pItem);
+}
+
+BYTE GItem_GetReqLevel(CGItem* pItem, BYTE byIndex)
+{
+    CInstanceItem* pRecord = GItem_GetRecord(pItem);
+    if (byIndex >= 4)
+        BSAssertFail();
+    const RefObjReqLevel& req = pRecord->m_pRefObj->ReqLevel[byIndex];
+    if (req.Type < 0)
+        return 0;
+    return req.Level;
+}
+
+CAgentMsg::CAgentMsg()
+{
+    m_nUsedSessions = 0;
+    memset(m_adwUsedSession, 0, sizeof(m_adwUsedSession));
+    for (int i = 0; i < MAX_AGENT_SESSION; ++i)
+        m_avecClient[i].reserve(1000);
+}
+
+std::vector<std::string> g_vecFMarketTitleSuffix;      // 0xCCECB4
+
+CFMarketManager* g_pFMarketManager = NULL;              // 0xD6A954
 
 // ---------------------------------------------------------------------------------------------
 // FMARKET_SLOT
@@ -812,69 +872,4 @@ void CFleaMarket::BroadcastToParticipants(CMsg* pMsg)
         s_AgentMsg.Send(pMsg);
     pMsg->SkipRemaining();
     g_pBSNet->ReleaseMsg(pMsg);
-}
-
-// ---------------------------------------------------------------------------------------------
-// CFMarketManager
-
-CFMarketManager::CFMarketManager()
-{
-    static const char* const s_apszSuffix[] =
-    {
-        " ^_^;", "'s Shop", " :-p", " -_-v", " ~m^o^m~", " -,.-a", " :-D", "...",
-        " Best Price, Best Goods !!!", " @_@", " :->",
-    };
-    for (size_t i = 0; i < sizeof(s_apszSuffix) / sizeof(s_apszSuffix[0]); ++i)
-        g_vecFMarketTitleSuffix.push_back(std::string(s_apszSuffix[i]));
-}
-
-WORD CFMarketManager::Open(CGObjPC* pOwner, CMsg* pMsg, CFleaMarket** ppMarket)
-{
-    if (!pOwner)
-        BSAssertFail();
-    if (m_mapMarket.find(GObjChar_GetObjectID((CGObjChar*)pOwner)) != m_mapMarket.end())
-        return 0x3C14;
-    if (*ppMarket)
-        BSAssertFail();
-    *ppMarket = m_Pool.Alloc();
-    if (!*ppMarket)
-        BSAssertFail();
-    WORD wResult = (*ppMarket)->Open(pOwner, pMsg);
-    if (wResult != 1)
-    {
-        (*ppMarket)->Clear();
-        m_Pool.Free(*ppMarket);
-        return wResult;
-    }
-    m_mapMarket.insert(MarketMap::value_type(GObjChar_GetObjectID((CGObjChar*)pOwner),
-                                             *ppMarket));
-    return 1;
-}
-
-void CFMarketManager::Close(DWORD dwOwnerID, WORD wReason)
-{
-    MarketMap::iterator it = m_mapMarket.find(dwOwnerID);
-    if (it == m_mapMarket.end())
-        return;
-    CFleaMarket* pMarket = it->second;
-    pMarket->Close(wReason);
-    pMarket->Clear();
-    // CChunkAllocatorST::Free without its NULL check.
-    m_Pool.m_FreeQue.Push(pMarket);
-    --m_Pool.m_nInUse;
-    m_mapMarket.erase(it);
-}
-
-void CFMarketManager::OnSold(DWORD dwOwnerID)
-{
-    MarketMap::iterator it = m_mapMarket.find(dwOwnerID);
-    if (it != m_mapMarket.end())
-        it->second->OnSold();
-}
-
-void CFMarketManager::OnBought(DWORD dwOwnerID)
-{
-    MarketMap::iterator it = m_mapMarket.find(dwOwnerID);
-    if (it != m_mapMarket.end())
-        it->second->OnBought();
 }

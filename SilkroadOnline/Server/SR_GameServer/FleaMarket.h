@@ -11,17 +11,23 @@
 #include "BSLib/BSDebug.h"
 #include "BSLib/ChunkAllocator.h"
 #include "ServerFramework/LogQueue.h"     // LogFile_AppendTimestampedLine (0x9378C0)
-#include "SR_GameServer/AQItemXChanger.h"
+#include "SR_GameServer/TradeMgr.h"
 #include "SR_GameServer/GameExtern.h"
 #include "SR_GameServer/GameSingleton.h"
 #include "SR_GameServer/GObj.h"
 
 class CMsg;
+
 class CGObjPC;
+
 class CGObjChar;
+
 class CGItem;
+
 class CByteStream;
+
 class CPCInventory;
+
 struct FMARKET_INFO;
 
 // The flea market (the stall of a player) of the game server (FleaMarket.cpp of
@@ -66,9 +72,13 @@ struct FMARKET_SLOT
 };
 
 C_ASSERT(FIELD_OFFSET(FMARKET_SLOT, bySlot) == 0x08);
+
 C_ASSERT(FIELD_OFFSET(FMARKET_SLOT, wCount) == 0x0A);
+
 C_ASSERT(FIELD_OFFSET(FMARKET_SLOT, nPrice) == 0x10);
+
 C_ASSERT(FIELD_OFFSET(FMARKET_SLOT, pItem) == 0x18);
+
 C_ASSERT(sizeof(FMARKET_SLOT) == 0x20);
 
 // The data of a stall (0x190 bytes, CFleaMarket + 0x10).
@@ -123,9 +133,13 @@ struct FMARKET_INFO
 };
 
 C_ASSERT(FIELD_OFFSET(FMARKET_INFO, m_strMessage) == 0x01C);
+
 C_ASSERT(FIELD_OFFSET(FMARKET_INFO, m_byOpen) == 0x038);
+
 C_ASSERT(FIELD_OFFSET(FMARKET_INFO, m_aSlot) == 0x040);
+
 C_ASSERT(FIELD_OFFSET(FMARKET_INFO, m_vecParticipant) == 0x180);
+
 C_ASSERT(sizeof(FMARKET_INFO) == 0x190);
 
 // A stall (RTTI CFleaMarket, vftable 0xAE68B0, 0x238 bytes).
@@ -197,44 +211,14 @@ public:
 };
 
 C_ASSERT(FIELD_OFFSET(CFleaMarket, m_dwOwnerID) == 0x008);
+
 C_ASSERT(FIELD_OFFSET(CFleaMarket, m_Info) == 0x010);
+
 C_ASSERT(FIELD_OFFSET(CFleaMarket, m_Trade) == 0x1A0);
+
 C_ASSERT(FIELD_OFFSET(CFleaMarket, m_dw230) == 0x230);
+
 C_ASSERT(sizeof(CFleaMarket) == 0x238);
-
-// The flea market manager (0xCCECC8, a static object of FleaMarket.cpp; g_pFMarketManager
-// 0xD6A954): the stalls are pool objects (CChunkAllocatorST, 500 per block, "Unknown"), the map
-// finds them by the object ID of their owner.
-class CFMarketManager : public CGameSingletonT<CFMarketManager, &g_pFMarketManager>
-{
-public:
-    typedef stdext::hash_map<DWORD, CFleaMarket*> MarketMap;
-
-    // sub_473D20 (the static initializer of 0xCCECC8): the pool, the map and the suffixes of the
-    // generated stall titles (g_vecFMarketTitleSuffix).
-    CFMarketManager();
-    // sub_4741A0 (atexit): the map, then the pool.
-    ~CFMarketManager() {}
-
-    // sub_474210 (owner in eax; manager, request, stall pointer pushed): 0x3C14 when the owner
-    // has a stall already; otherwise a stall from the pool (*ppMarket asserted to be NULL) is
-    // opened (CFleaMarket::Open). On success it goes into the map; on failure it is cleared
-    // and freed (*ppMarket keeps pointing to it). The result of CFleaMarket::Open.
-    WORD Open(CGObjPC* pOwner, CMsg* pMsg, CFleaMarket** ppMarket);
-    // sub_474320 (__stdcall): the stall of the owner ID closes with the reason, is cleared and
-    // goes back to the pool (no NULL assert). Nothing when there is none.
-    void Close(DWORD dwOwnerID, WORD wReason);
-    // sub_4743E0 / sub_474430 (manager in edi): CFleaMarket::OnSold / OnBought of the stall of
-    // the owner ID, nothing when there is none.
-    void OnSold(DWORD dwOwnerID);
-    void OnBought(DWORD dwOwnerID);
-
-public:
-    CChunkAllocatorST<CFleaMarket>  m_Pool;         // +00
-    MarketMap                       m_mapMarket;    // +5C
-};
-
-C_ASSERT(FIELD_OFFSET(CFMarketManager, m_mapMarket) == 0x5C);
 
 // 0xCCECB4: the suffixes of the generated stall titles (" ^_^;", "'s Shop", ...; filled by the
 // manager's constructor).
@@ -247,24 +231,32 @@ extern std::vector<std::string> g_vecFMarketTitleSuffix;
 // sub_515D10 (player in eax; sub_515F10, sub_516270): slot 7 of the world context controller
 // (asserted FALSE without one): a stall may be opened or visited here.
 BOOL GObjPC_IsFMarketAllowed(CGObjPC* pPC);
+
 // sub_515D40 (player in ecx): the player owns his stall (+0x1CC4 set, state block +6 == 4 and
 // the owner of the stall).
 BOOL GObjPC_IsFMarketOwner(CGObjPC* pPC);
+
 // sub_515D70 (owner in ecx, visitor in edi; sub_516270): CFleaMarket::CanEnter of the stall of
 // the owner, 3 when he does not own one.
 WORD GObjPC_CanEnterFMarket(CGObjPC* pOwner, CGObjPC* pVisitor);
+
 // sub_515E90 (stall in eax, owner flag in ecx, player in edi): the stall of the player
 // (+0x1CC4) and the state block +6 (4 owner, 2 visitor, 0 none); the inventory of an owner is
 // protected from the penalty drop while the stall is open.
 void GObjPC_SetFMarket(CGObjPC* pPC, CFleaMarket* pMarket, BOOL bOwner);
+
 // Request handlers (__thiscall player, request pushed; the player's message table):
 // sub_515F10 the stall opens (0xB0B1), sub_5161B0 a change of the owner (0xB0BA, the answer
 // goes to every participant), sub_516270 a visitor enters the stall of the target (0xB0B3),
 // sub_5164C0 a visitor leaves (0xB0B5; a player who is no visitor is disconnected).
 void GObjPC_OnFMarketOpenReq(CGObjPC* pPC, CMsg* pMsg);
+
 void GObjPC_OnFMarketChangeReq(CGObjPC* pPC, CMsg* pMsg);
+
 void GObjPC_OnFMarketEnterReq(CGObjPC* pPC, CMsg* pMsg);
+
 void GObjPC_OnFMarketLeaveReq(CGObjPC* pPC, CMsg* pMsg);
+
 // sub_516250 (__stdcall request): the request is skipped (a handler of the message table).
 void GObjPC_OnSkippedReq(CGObjPC* pPC, CMsg* pMsg);
 
@@ -277,36 +269,47 @@ int WorldContextController_Slot7(void* pController, CGObjChar* pChar);
 
 // sub_4F0A00 (player in edi, BYTE pushed): 1 for the players whose stall title is generated.
 int GObjPC_4F0A00(CGObjPC* pPC, BYTE byKind);
+
 // sub_4F0F00 (player in edx): the DWORD of the 0x30B8 notice (+0x21D4 when set).
 DWORD GObjPC_4F0F00(CGObjPC* pPC);
+
 // Obj::SetField_0x21D4 (0x4F0F20, player in eax, value in ecx)
 void GObjPC_SetField21D4(CGObjPC* pPC, DWORD dwValue);
+
 void GObjPC_Slot426(CGObjPC* pPC);                              // slot 426 (+0x6A8)
+
 // slot 81 (+0x144): (0x21, 0, item) for the items of a sale with slot 46 set.
 inline void GObjChar_RaiseEvent2(CGObjChar* pChar, int nKind, int nZero, CGItem* pItem)
 {
     GObj_Cast(pChar)->RaiseEvent2(nKind, nZero, pItem);
 }
+
 // slot 303 (+0x4BC): an object whose +4 points to a block with the flags BYTE +0x38.
 void* GItem_GetCharData(CGItem* pItem);
+
 // slot 284 (+0x470)
 inline int GItem_IsDevilSpirit(CGItem* pItem)
 {
     return GObj_Cast(pItem)->IsDevilSpirit();
 }
+
 // slot 49 (+0xC4)
 inline int GItem_CanTrade(CGItem* pItem)
 {
     return GObj_Cast(pItem)->CanTrade();
 }
+
 // slot 294 (+0x498): the item into the stream (mode 1 for the stall slots).
 inline void GItem_WriteToStream(CGItem* pItem, CByteStream* pStream, int nMode)
 {
     GObj_Cast(pItem)->WriteToStream(pStream, nMode);
 }
+
 // sub_4E00C0 (player in eax): the client context of the player (CAgentMsg), NULL without one.
 struct AGENT_CLIENT_CONTEXT;
+
 const AGENT_CLIENT_CONTEXT* GObjPC_GetClientContext(CGObjPC* pPC);
+
 // slot 139 (+0x22C): creates the item of the code name for the player; *pdwResult is written.
 // CFleaMarket::OnBought passes (0, "ITEM_ETC_WARENETWORK_EVENT", 1, &dw, 5, 0, 0, 0, 0, 1, 0, 0).
 inline void GObjPC_CreateItemByCodeName(CGObjPC* pPC, int nArg1, const char* pszCodeName,
@@ -325,5 +328,6 @@ inline void GObjPC_CreateItemByCodeName(CGObjPC* pPC, int nArg1, const char* psz
 // (slot 6 of the object at +0x12C, when there is one), then the packet is marked read and
 // released.
 void GObj_SendToRegion(CGObjChar* pObj, CMsg* pMsg);
+
 // sub_498610 (item in eax)
 BOOL GItem_IsAvatarPeriodValid(CGItem* pItem);

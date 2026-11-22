@@ -8,16 +8,20 @@
 
 #include "SR_GameServer/GameServerExtern.h"
 #include "SR_GameServer/InstanceCOS.h"
-#include "SR_GameServer/GameConfig.h"
 
 // The calls CGame (Game.cpp, GameMsg.cpp) makes into the managers and objects of later parts.
 // Each block names the owner; the owner replaces the declarations with its class.
 
 class CMsg;
+
 class CGObj;
+
 class CGObjPC;
+
 class CGObjChar;
+
 class CGItem;
+
 class CLobby;
 
 // ---------------------------------------------------------------------------------------------
@@ -28,31 +32,40 @@ inline int GObj_IsNPCNPC(CGObj* pObj)
 {
     return GObj_Cast(pObj)->IsNPCNPC();
 }
+
 // slot 62 (+0xF8): 3 = to remove
 inline BYTE GObj_GetState(CGObj* pObj)
 {
     return GObj_Cast(pObj)->GetLifeState();
 }
+
 // slot 211 (+0x34C)
 inline void GObj_Update(CGObj* pObj, float fElapsed)
 {
     GObj_Cast(pObj)->Update(fElapsed);
 }
+
 void GObj_OnRemoveRequested(CGObj* pObj);                   // slot 390 (+0x618)
+
 void GObj_OnTownGuardCreated(CGObj* pObj);                  // slot 391 (+0x61C)
+
 // +0x14C of an item: set while the item is still owned (asserted to be 0 on removal).
 inline DWORD GItem_Field14C(CGItem* pItem)
 {
     return *(DWORD*)((BYTE*)pItem + 0x14C);
 }
+
 // sub_4A8AD0 (__stdcall): the network messages of the player.
 void __stdcall GObjPC_PumpNetMsg(CGObjPC* pPC);
+
 // +0x1CF0 of a player and sub_4C8B90 (__stdcall): the 10 minute job of the player.
 inline DWORD GObjPC_Field1CF0(CGObjPC* pPC)
 {
     return *(DWORD*)((BYTE*)pPC + 0x1CF0);
 }
+
 void __stdcall GObjPC_OnTimer10Min(CGObjPC* pPC);
+
 // sub_4EB200 (player in eax): the day of the local time changed.
 void GObjPC_OnDayChanged(CGObjPC* pPC);
 
@@ -67,10 +80,15 @@ struct GOBJ_LIST
     BYTE*   pCursor;        // +10
     DWORD   dwFlags;        // +14
 };
+
 extern GOBJ_LIST g_GObjListA;       // 0xC825D8 (links at object + 0x14C)
+
 extern GOBJ_LIST g_GObjListPC;      // 0xC825F0 (links at object + 0x178)
+
 extern GOBJ_LIST g_GObjListB;       // 0xC82608 (links at object + 0x14C)
+
 extern GOBJ_LIST g_GObjListC;       // 0xC826DC (links at object + 0x14C)
+
 // The cursor moves to the next link (+0xC of a link) unless the visited object left already.
 inline BYTE* GObjList_Begin(GOBJ_LIST* pList)
 {
@@ -78,6 +96,7 @@ inline BYTE* GObjList_Begin(GOBJ_LIST* pList)
     pList->dwFlags &= ~1u;
     return pList->pCursor;
 }
+
 // sub_41D460 (list in eax)
 inline BYTE* GObjList_Next(GOBJ_LIST* pList)
 {
@@ -90,20 +109,27 @@ inline BYTE* GObjList_Next(GOBJ_LIST* pList)
 
 // The last object the update reached (written by the objects; 0xC825C4 .. 0xC825CC).
 extern DWORD        g_dwLatestUpdatedTID;       // 0xC825C4
+
 extern DWORD        g_dwLatestProcessedMsgID;   // 0xC825C8
+
 extern const char*  g_pszLatestCodename;        // 0xC825CC
 
 // ---------------------------------------------------------------------------------------------
 // Provided by the settings part of the game server (globals of the start-up)
 
 extern char         g_szGameDataPath[];         // 0xD6769C
+
 extern WORD         g_wGameServerIndex;         // 0xC82514
+
 extern BYTE*        g_pC82794;                  // 0xC82794 (DWORD +0xC4 gets bit 4)
+
 extern const WORD*  g_pThisServerID;            // 0xC8279C (this server's body: its WORD +0 is the server ID)
+
 // g_bGObjCountEnabled, g_bDisplayWindowUpdate, g_bEnableScheduleJobLogFatal, GameConfig_GetValue and GameConfig_LoadRates
 // (sub_427050): GameConfig.h.
 // sub_4B3960 (GParamKeeper.cpp): the parameter definitions into g_mapParamDef.
 void GameInit_ParamDefs();
+
 // The two start-up buffers 0xC66A04 (10000000 bytes) and 0xC66A18 (10000 bytes): pointer, two
 // positions, capacity.
 struct GAME_BUFFER
@@ -113,15 +139,23 @@ struct GAME_BUFFER
     int     nPos08;         // +08
     int     nCapacity;      // +0C
 };
+
 extern GAME_BUFFER  g_GameBufferLarge;          // 0xC66A04
+
 extern GAME_BUFFER  g_GameBufferSmall;          // 0xC66A18
+
 // 0xD161F4 / 0xD16208 and sub_9757C0 (__stdcall), sub_676490 (in esi).
 extern BYTE         g_D161F4[];
+
 extern DWORD        g_dwD16208;
+
 void __stdcall GameInit_9757C0(BYTE* pObject);
+
 void GameInit_676490(BYTE* pObject);
+
 // Counter of the queries (the "DBQuery Count" monitor; summed by the 1 s job).
 extern volatile LONG g_lQueryCount;
+
 // sub_41D370 (Game.cpp): every 10 s of the 1 s job.
 void Game_StoreQueryCounts();
 
@@ -129,23 +163,39 @@ void Game_StoreQueryCounts();
 // Singletons of later parts (getter in the comment; every getter asserts without the object)
 
 class CPartyManager;            // 0xD6A990 sub_41BAA0
+
 class CFMarketManager;          // 0xD6A954 sub_41BAE0
+
 class CGuildManager;            // 0xD6A994 sub_41BAC0, vf1 Initialize
+
 class CTrainingCampManager;     // 0xD6A99C sub_41CEA0, vf1 Initialize, vf2 Clear
+
 class CSilkmall;                // 0xD6A9E4 sub_41D050
+
 class CFlagWorldManager;        // 0xD6A9F4 sub_41D090
+
 class CBattleArenaManager;      // 0xD6A9FC sub_41D0B0
+
 class CDisplayWindow;           // 0xD6A980 sub_41CEC0 (DisplayWindow.h)
+
 class CManager_D6A98C;          // 0xD6A98C sub_41CEE0
+
 class CVoteManager;          // 0xD6A9A0 sub_41CE80
+
 class CManager_D6A998;          // 0xD6A998 sub_41CE60
+
 class CManager_D6A9B0;          // 0xD6A9B0
+
 class CManager_D6A9B4;          // 0xD6A9B4
+
 class CGameAI;                  // 0xD6A96C
+
 class CGuildWarManager;         // 0xD6A988
 
 extern CPartyManager*   g_pPartyManager;        // 0xD6A990
+
 extern CFMarketManager* g_pFMarketManager;      // 0xD6A954
+
 extern CGuildManager*   g_pGuildManager;        // 0xD6A994
 
 // sub_41BAA0
@@ -173,33 +223,54 @@ inline CGuildManager* GetSingleton_CGuildManager()
 }
 
 extern CManager_D6A9B0* g_pManager_D6A9B0;
+
 extern CManager_D6A9B4* g_pManager_D6A9B4;      // 0xD6A9B4
+
 extern CGameAI*         g_pGameAI;
+
 extern CGuildWarManager* g_pGuildWarManager;    // 0xD6A988
+
 extern CDisplayWindow* g_pDisplayWindowGame;            // 0xD6A980
+
 extern CTrainingCampManager* g_pTrainingCampManager;    // 0xD6A99C
+
 extern CSilkmall*       g_pSilkmall;            // 0xD6A9E4
+
 extern CFlagWorldManager* g_pFlagWorldManager;  // 0xD6A9F4
+
 extern CBattleArenaManager* g_pBattleArenaManager;      // 0xD6A9FC
+
 extern CManager_D6A98C* g_pManager_D6A98C;      // 0xD6A98C
+
 extern CVoteManager* g_pManager_D6A9A0;      // 0xD6A9A0
+
 extern CManager_D6A998* g_pManager_D6A998;      // 0xD6A998
+
 extern CLobby*          g_pLobby;               // 0xD6A900 (Lobby.cpp)
 
 GAME_SINGLETON_GETTER(CManager_D6A998, GetSingleton_CMessengerMgr, g_pManager_D6A998)  // 0x41CE60
+
 GAME_SINGLETON_GETTER(CVoteManager, GetSingleton_CVoteManager, g_pManager_D6A9A0)   // 0x41CE80
+
 GAME_SINGLETON_GETTER(CTrainingCampManager, GetSingleton_CTrainingCampManager,
                       g_pTrainingCampManager)                                           // 0x41CEA0
+
 GAME_SINGLETON_GETTER(CDisplayWindow, GetSingleton_CDisplayWindowGame,
                       g_pDisplayWindowGame)                                             // 0x41CEC0
+
 GAME_SINGLETON_GETTER(CManager_D6A98C, GetSingleton_CCallUserMgr, g_pManager_D6A98C)   // 0x41CEE0
+
 GAME_SINGLETON_GETTER(CSilkmall, GetSingleton_CSilkmall, g_pSilkmall)                  // 0x41D050
+
 GAME_SINGLETON_GETTER(CFlagWorldManager, GetSingleton_CFlagWorldManager,
                       g_pFlagWorldManager)                                              // 0x41D090
+
 GAME_SINGLETON_GETTER(CBattleArenaManager, GetSingleton_CBattleArenaManager,
                       g_pBattleArenaManager)                                            // 0x41D0B0
+
 GAME_SINGLETON_GETTER(CGuildWarManager, GetSingleton_CGuildWarManager,
                       g_pGuildWarManager)                                               // 0x41D2E0
+
 GAME_SINGLETON_GETTER(CManager_D6A9B4, GetSingleton_D6A9B4, g_pManager_D6A9B4)         // 0x41D300
 
 // sub_41BC40
@@ -229,15 +300,21 @@ inline CGObjFactory* GetSingleton_CGObjFactory()
 // sub_644CB0: CFlagWorldManager::Initialize (FlagWorld.h).
 // 0x5ECFD0 (a folded "return TRUE"): the overlapped message manager and the battle arena.
 BOOL OverlappedMsgManager_Create();
+
 BOOL BattleArenaManager_Initialize(CBattleArenaManager* pMgr);
+
 // sub_5893E0 (skills), sub_829BE0 (security), sub_57FE70 (quests), sub_62E980 (after the game
 // worlds), sub_60C6C0, sub_60C610 (GS80). sub_6157E0: CManager_D6A9B4::Initialize.
 void SkillSystem_Initialize();
+
 void SecurityManager_Initialize();
+
 BYTE QuestManager_Initialize(Quest::CQuestManager* pMgr);
+
 // sub_62E980: CSiegeFortressMgr::OnGameWorldsCreated (SiegeFortress.h).
 // GameInit_60C6C0: Caravan.h.
 void Game_Update60C610();
+
 // The siege fortress manager's vf1 (Initialize): FALSE on failure.
 // CSiegeFortressMgr::Initialize (SiegeFortress.h).
 // sub_5F5B60: the game world instances (BYTE, 0 on failure).
@@ -246,26 +323,37 @@ void Game_Update60C610();
 // CGameWorldMgr::Update: GameWorldMgr.h.
 // The regions of a game world: the object +8 of the world holds them in a map at +0xC.
 class CRegion;
+
 // (CGameWorld::GetWorldMap, its m_mapRegion: GameWorld.h / WorldMap.h)
 int Region_IsActive(CRegion* pRegion);                              // slot 11 (+0x2C)
+
 // sub_54B1D0 / sub_54B300: the AI system.
 BOOL GameAI_Initialize();
+
 void GameAI_Update(CGameAI* pAI);
+
 // sub_5B9840: the guild war state to everybody.
 void GuildWarManager_Broadcast();
+
 // sub_5B9810 (GuildWarManager.cpp): the request 0x7CDC to the shard manager.
 int GuildWarManager_RequestState();
+
 // sub_565C10 (__stdcall).
 void __stdcall DisplayWindowGame_Update(CDisplayWindow* pWindow);
+
 // CLobby::_RemoveStalePlayers_wrap (0x437A30, lobby in eax; Lobby.cpp).
 bool Lobby_RemoveStalePlayers(CLobby* pLobby, float fElapsed);
+
 // STL_tree_EraseSubtree_Proactor_wrap_2 (from CGame::Shutdown): clears a global map of the
 // game.
 void GameServer_ClearGlobalMap();
+
 // The game's schedule executor (NewSchedule::CScheduleExecutor::TickAllJobs of its object).
 void GameSchedule_TickAllJobs();
+
 // loc_580620: the quest scripts' pass (slot 0 of the object 0xC82578).
 int QuestManager_Update();
+
 // sub_93B220 is the server body list of the framework (g_pServerBodyList).
 
 // --- the town guard (InitializeGame) --- provided by GS19 / GS125
@@ -273,20 +361,25 @@ int QuestManager_Update();
 // code name (+0x08 ID, +0x19C HP, +0x1A0 MP), NULL without one.
 const BYTE* GameReferenceData_FindObjByCodeName(CGameReferenceData* pRef,
                                                 const std::string& strCodeName);
+
 // The character data the guard is created with: CharData (CharData.h). CDBConnPool_GetConnAt
 // (0x4077F0, pool in ecx, index in esi) gives the table of the slot (7: _CHARCOS, CInstanceCOS);
 // CDBTable::CreateBoundHelper (0x9721E0, connection in edi) is CDBTable::CreateRecord of BSLib.
 // The setters sub_426540 / sub_426510 / sub_4264E0 are the column setters of CInstanceCOS
 // (RefCharID, HP, MP; CDBRecordT::SetColumn).
 class CDBRecord;
+
 void* ShardDB_GetConnAt(CShardDB* pDB, int nIndex);
+
 CDBRecord* DBTable_CreateBoundHelper(void* pConn);
+
 // sub_485E70 (GObj.cpp, __cdecl): CGObjFactory sub_489730 of g_pGObjFactory (asserted): the
 // object of the record at the place (a player for CLobby: place 0x00010001, its 0x7802
 // packet, nOne 0; the town guard: NULL packet; an open market goods item: its binding option
 // list as pInitData).
 CGObjChar* GObjFactory_CreateNPC(DWORD dwPlace, CDBRecord* pRecord, CMsg* pMsg, void* pInitData,
                                  int nOne);
+
 // ShardInfo_IsBattleArenaEnabled (sub_426410): GameConfig.h.
 // sub_66F200 (middleman in esi): CServerEvent_Middleman::Initialize (ServerEvent.h).
 // sub_94EAB0: a monitor value of the server window (record of 0x1C bytes, callback +0x18).
@@ -295,9 +388,12 @@ struct GAME_MONITOR
     DWORD   adw[6];         // +00
     BYTE    (*pfnRead)(GAME_MONITOR* pMonitor);   // +18 writes the float at +8
 };
+
 void ServerMonitor_Register(DWORD dwID, const char* pszName, GAME_MONITOR* pMonitor);
+
 // AgentServer_ReadUserCount: the "DBQuery Count" monitor.
 BYTE AgentServer_ReadUserCount(GAME_MONITOR* pMonitor);
+
 // The timing record of a pass (Game.cpp; the slow pass at 0xC669AC). The update and the
 // message pass keep the same shape in single globals (0xC669C8 / 0xC669E4, inlined).
 struct GAME_TICK_STAT
@@ -310,8 +406,11 @@ struct GAME_TICK_STAT
     DWORD   dwPeriod;       // +14 passes per average (the settings part sets it)
     DWORD   dwAverageCopy;  // +18
 };
+
 C_ASSERT(sizeof(GAME_TICK_STAT) == 0x1C);
+
 extern GAME_TICK_STAT g_SlowPassStat;            // 0xC669AC
+
 // GetTickCount_wrap_2 (0x41D3C0, Game.cpp)
 void GameTickStat_End(GAME_TICK_STAT* pStat);
 
@@ -320,15 +419,20 @@ void GameTickStat_End(GAME_TICK_STAT* pStat);
 // builds from the reference data at the start (sub_411B30 .. sub_411A80 are of this part).
 
 class CSilkmallItem;
+
 class CSilkmallChild;
+
 typedef std::map<DWORD, CSilkmallItem*> SilkmallItemMap;
+
 typedef std::map<DWORD, void*> SilkmallChildMap;
+
 // The members the build uses (the classes have vtables at +0).
 struct SILKMALL_VIEW
 {
     void*               pVtbl;          // +00
     SilkmallItemMap     mapItem;        // +04 by the WORD +8 of the reference entry
 };
+
 struct SILKMALL_ITEM_VIEW
 {
     void*                           pVtbl;      // +00
@@ -336,10 +440,15 @@ struct SILKMALL_ITEM_VIEW
     std::vector<CSilkmallChild*>    vecChild;   // +08
     SilkmallChildMap                mapChild;   // +18 (sub_411AD0)
 };
+
 CSilkmallItem* Silkmall_CreateItem(CSilkmall* pMall);                       // vf1
+
 CSilkmallChild* SilkmallItem_CreateChild(CSilkmallItem* pItem);             // vf0
+
 void SilkmallChild_Init(CSilkmallChild* pChild, CSilkmallItem* pItem, DWORD dwID);  // vf2
+
 void SilkmallChild_OnBuilt(CSilkmallChild* pChild);                         // vf3
+
 // The reference entries: the map +0x170 of the reference data (entry: WORD +8 the key,
 // DWORD +0x28 skip when set, std::vector<DWORD> +0xAC the IDs of the children).
 const std::map<DWORD, const BYTE*>& GameReferenceData_GetSilkmallEntries(CGameReferenceData* pRef);
@@ -350,48 +459,78 @@ const std::map<DWORD, const BYTE*>& GameReferenceData_GetSilkmallEntries(CGameRe
 // the dispatcher fetches before the call.
 
 void GameMsg_3122_PlayTime(CMsg* pMsg);                         // 0x3122 (GS4)
+
 // 0x34B1: CFlagWorldManager::OnMsg34B1 (sub_644FA0; FlagWorld.h)
 void Manager_D6A9B0_OnMsg(CManager_D6A9B0* pMgr, DWORD dwValue, BYTE byValue);  // 0x34BA
+
 void GameMsg_34BB_SpawnMonster(CMsg* pMsg);                     // 0x34BB (in edi)
+
 void GameMsg_667760(CBattleArenaManager* pMgr, CMsg* pMsg);     // 0x34D2
+
 // 0x34F2: CServerEvent_Middleman::OnMsg34F2 (sub_66F3D0; ServerEvent.h)
 void GameMsg_34FE_ScheduleNotify(CMsg* pMsg);                   // 0x34FE
+
 void GameMsg_3542_SiegeFortressIntroduction(CMsg* pMsg);        // 0x3542
+
 void GameMsg_5BEB80(CPartyManager* pMgr, CMsg* pMsg);           // 0x3864
+
 void __stdcall GameMsg_5BA170(CMsg* pMsg);                      // 0x3833 (manager 0xD6A98C)
+
 void GameMsg_62EE90(CSiegeFortressMgr* pMgr, CMsg* pMsg);       // 0x385F
+
 void GameMsg_38E9_SpecialGoodsSale(CMsg* pMsg);                 // 0x38E9 (GS4)
+
 void GameMsg_5C9BD0(CGuildManager* pMgr, CMsg* pMsg);           // 0x38F5
+
 void GameMsg_5E8140(CVoteManager* pMgr, CMsg* pMsg);         // 0x3908
+
 void GameMsg_5D7D20(CMsg* pMsg);                                // 0x3B07 (manager 0xD6A998)
+
 void GameMsg_3C01_AuthorizeFailed(CMsg* pMsg);                  // 0x3C01 (GS4)
+
 void GameMsg_3C03_ShardTime(CMsg* pMsg);                        // 0x3C03 (GS4)
+
 void GameMsg_3C04_Punishment(CMsg* pMsg);                       // 0x3C04 (GS4)
+
 // 0x3C15: CGameWorldMgr::OnMsg3C15 (sub_5F7B50, manager in ebx; GameWorldMgr.h)
 void GameMsg_5E0190(CTrainingCampManager* pMgr, CMsg* pMsg);    // 0x3C80
+
 void GameMsg_OnChangeExpRatioEvent(CMsg* pMsg);                 // 0x3C90 (GS4)
+
 void GameMsg_3C92_ChinsTombGate(CMsg* pMsg);                    // 0x3C92 (GS4)
+
 void GameMsg_3CC3_SuspectedUser(CMsg* pMsg);                    // 0x3CC3
+
 void GameMsg_419900(CMsg* pMsg);                                // 0x3CDE
+
 void GameMsg_3CE8_GameWorldRemainTime(CMsg* pMsg);              // 0x3CE8
+
 // 0x74B7: CFlagWorldManager::OnParticipantLevelsReq (sub_648360; FlagWorld.h)
 // 0x74D1: CBattleArenaManager::OnJoinCheckReq (sub_667E60; BattleArena.h)
 void GameMsg_7C00_AuthorizeReq(CMsg* pMsg);                     // 0x7C00
+
 void GameMsg_7C85_MentorExpBuff(CMsg* pMsg);                    // 0x7C85 (GS4)
+
 void GameMsg_B11B_RelayToClient(CMsg* pMsg);                    // 0xB11B (GS4)
+
 // 0xB4B0: CFlagWorldManager::OnParticipationResult (sub_645910; FlagWorld.h)
 // 0xB4D0: CBattleArenaManager::OnMsgB4D0 (sub_667B40; BattleArena.h)
 // 0xBC10: CGameWorldMgr::OnMsgBC10 (sub_5F7730; GameWorldMgr.h)
 void GameMsg_BCDC_AssociationReputation(CMsg* pMsg);            // 0xBCDC
+
 void GameMsg_BCE6_TempleTeleport(CMsg* pMsg);                   // 0xBCE6
+
 void GameMsg_BD1B_InstanceEnterCheckAck(CMsg* pMsg);            // 0xBD1B
+
 // The 0x3167 packet: the entry of the silkmall (sub_865D50, ShopStock_ReduceQuantity of
 // GObjPC.h, gets the BYTE).
 // sub_5F8620: the packet to every player of the game worlds.
 // CGameWorldMgr::Broadcast: GameWorldMgr.h.
 // RefData_HashFindAt108: the reference object of the ID (std::string code name at +0x10).
 const BYTE* GameReferenceData_FindObj(CGameReferenceData* pRef, DWORD dwRefObjID);
+
 // sub_4F0750 (packet in eax, player in ecx): the 0xAA00 request of the shard manager.
 void GObjPC_OnShardMsgAA00(CGObjPC* pPC, CMsg* pMsg);
+
 // sub_435DB0 (the block +0x1FC0 of the player, the name by value): 2 = the sender is blocked.
 int GObjPC_CheckMessenger(BYTE* pBlock, std::string strName);

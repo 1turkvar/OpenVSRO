@@ -4,9 +4,112 @@
 #include <windows.h>
 
 #include "SR_GameServer/GObj.h"
-#include "SR_GameServer/GObjMover.h"
+
+class CGObjMobile;
+
+struct GOBJ_MOVE_INFO
+{
+    BYTE    byType;         // +00 GOBJ_MOVE_*
+    BYTE    bySpeedMode;    // +01 0 walk, 1 run (CGObjMobile slot 303)
+    WORD    wRegionID;      // +02 the region of the destination (bit 15: dungeon)
+    int     x;              // +04 the destination (whole units)
+    int     y;              // +08
+    int     z;              // +0C
+    float   fAngle;         // +10 type 0: the direction in radians
+    BYTE    byFlags;        // +14 type 0: bit 0 moving, 0x10 / 0x20 turning left / right
+    BYTE    m_pad15[3];     // +15
+};
+
+C_ASSERT(sizeof(GOBJ_MOVE_INFO) == 0x18);
+
+// sub_48C930 (out in edi, position in esi; sub_58E5F0): the position as whole units (truncated).
+void Vec3_ToInt(int* pOut, const float* pPos);
+
+// ---------------------------------------------------------------------------------------------
+// CGObjMover (vftable 0xAE87C4, 0x10 bytes): the base of the movers. Slots 3 .. 10 are pure.
+
+class CGObjMover
+{
+public:
+    // sub_48BF70 (mover in eax): no owner, no move, not moving.
+    CGObjMover()
+    {
+        m_pOwner = NULL;
+        m_pMove = NULL;
+        m_bMoving = 0;
+    }
+    // 0x48BFB0 (scalar deleting 0x48BF90)
+    virtual ~CGObjMover() {}                                                // 0
+
+    // CGObjMover::vf01 (0x48BFC0): the owner and its move (+0x154); TRUE.
+    virtual BOOL SetOwner(CGObjMobile* pOwner);                             // 1
+    // CGObjMover::vf02 (0x48BF60): the speed mode of the move is written back to the move.
+    virtual void Refresh();                                                 // 2
+    // The step of fElapsed seconds into pStep; TRUE while moving.
+    virtual BOOL GetStep(float fElapsed, float* pStep) = 0;                 // 3
+    // A new move from a message; TRUE when it was taken.
+    virtual BOOL Start(const GOBJ_MOVE_INFO* pInfo) = 0;                    // 4
+    virtual void StopTurn(float fAngle) = 0;                                // 5
+    virtual void Stop(float fAngle) = 0;                                    // 6
+    virtual float GetAngle() = 0;                                           // 7
+    virtual BOOL IsTurning() = 0;                                           // 8
+    virtual BOOL HasArrived() = 0;                                          // 9
+    virtual void Turn(float fElapsed) = 0;                                  // 10
+
+    // sub_48BFE0 (mover in eax, mode in dl)
+    void SetSpeedMode(BYTE byMode)
+    {
+        m_pMove->bySpeedMode = byMode;
+    }
+
+protected:
+    // sub_48BFF0 (out in ecx, mover in edx, fElapsed pushed): the step along the direction of
+    // the owner at its current speed, at most 160; X / Z below 0.01 become 0. Asserts when the
+    // mover is not moving.
+    void CalcStep(float* pStep, float fElapsed);
+
+public:
+    CGObjMobile*        m_pOwner;           // +04
+    GOBJ_MOVE_INFO*     m_pMove;            // +08 the move of the owner (+0x154)
+    BOOL                m_bMoving;          // +0C 1 while moving (CGObjMobile slot 304)
+};
+
+C_ASSERT(sizeof(CGObjMover) == 0x10);
+
+// ---------------------------------------------------------------------------------------------
+// CGObjMoverByCmd (vftable 0xAE8764, 0x10 bytes): move type 0, a direction given by the client.
+
+class CGObjMoverByCmd : public CGObjMover
+{
+public:
+    // CGObjMoverByCmd::ctor (0x48B0B0, __stdcall)
+    CGObjMoverByCmd() {}
+    // sub_48B110 (deleting vf00 0x48B180)
+    virtual ~CGObjMoverByCmd() {}                                           // 0
+
+    // vf02 (0x48C0B0): Refresh, then the owner faces the angle of the move.
+    virtual void Refresh();                                                 // 2
+    // vf03 (0x48C1B0)
+    virtual BOOL GetStep(float fElapsed, float* pStep);                     // 3
+    // vf04 (0x48C140): the move copied, the owner faces its angle; moving when flag bit 0.
+    virtual BOOL Start(const GOBJ_MOVE_INFO* pInfo);                        // 4
+    // vf05 (0x48C0E0): the owner faces the angle, the turn flags cleared.
+    virtual void StopTurn(float fAngle);                                    // 5
+    // vf06 (0x48C110): the move flags cleared, the owner faces the angle, not moving.
+    virtual void Stop(float fAngle);                                        // 6
+    // vf07 (0x48B160): the angle of the move.
+    virtual float GetAngle();                                               // 7
+    // vf08 (0x48B170): one of the turn flags (0xF0) is set.
+    virtual BOOL IsTurning();                                               // 8
+    virtual BOOL HasArrived() { return 0; }                                 // 9 (0x559C70)
+    // vf10 (0x48C1E0): turns by pi per second (0x10 one way, 0x20 the other), 0 .. 2 pi.
+    virtual void Turn(float fElapsed);                                      // 10
+};
+
+C_ASSERT(sizeof(CGObjMoverByCmd) == 0x10);
 
 class CByteStream;
+
 class CMsg;
 
 // GObjMobile.cpp: CGObjMobile, the base of the objects that move (CGObjChar and its classes),
@@ -87,9 +190,13 @@ public:
 };
 
 C_ASSERT(FIELD_OFFSET(CGObjMobile, m_apMover) == 0x14C);
+
 C_ASSERT(FIELD_OFFSET(CGObjMobile, m_Move) == 0x154);
+
 C_ASSERT(FIELD_OFFSET(CGObjMobile, m_fWalkSpeed) == 0x16C);
+
 C_ASSERT(FIELD_OFFSET(CGObjMobile, m_fSpeed) == 0x174);
+
 C_ASSERT(sizeof(CGObjMobile) == 0x178);
 
 // ---------------------------------------------------------------------------------------------
@@ -100,8 +207,23 @@ C_ASSERT(sizeof(CGObjMobile) == 0x178);
 // angle (0 .. 360 degrees as 0 .. 65535), else the region and the destination (DWORDs in a
 // dungeon region, else WORDs).
 void MoveInfo_Write(const GOBJ_MOVE_INFO* pInfo, CMsg* pMsg, BOOL bSpeedMode);
+
 // sub_48BC20 (move in edi, message in esi, flag pushed; slot 291, CGObjChar::vf377, sub_4D2200):
 // the mirror of MoveInfo_Write (the WORD coordinates sign extended).
 void MoveInfo_Read(GOBJ_MOVE_INFO* pInfo, CMsg* pMsg, BOOL bSpeedMode);
+
 // sub_48BE00 (stream in eax, move in edi; slot 293): type, speed mode, then as MoveInfo_Write.
 void MoveInfo_WriteToStream(CByteStream* pStream, const GOBJ_MOVE_INFO* pInfo);
+
+// GObjMover.cpp: the movement of a mobile object (CGObjMobile +0x154) and the two movers that
+// drive it: by command (direction and turning, CGObjMoverByCmd) and by destination
+// (CGObjMoverByDest). CGObjMobile owns one of each (+0x14C); the move type picks the active one.
+
+// The move of a mobile object (CGObjMobile +0x154, 0x18 bytes). Messages carry it as: type, the
+// speed mode (when asked for), then for type 0 the flags and the angle, else the destination.
+enum
+{
+    GOBJ_MOVE_BY_CMD    = 0,    // a direction, the flags say moving / turning
+    GOBJ_MOVE_BY_DEST   = 1,    // a destination in a region
+    GOBJ_MOVE_NONE      = 0xFF  // asserted where a mover is needed
+};

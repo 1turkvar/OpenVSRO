@@ -2,9 +2,9 @@
 
 #include <string>
 
-#include "SR_GameServer/AQBase.h"
 
 class CGObjPC;
+
 class CDBRecord;
 
 // The kinds of an AQ_Trijob (Init / Execute switch over 0..7).
@@ -122,11 +122,17 @@ public:
 };
 
 C_ASSERT(FIELD_OFFSET(AQ_Trijob, m_byKind) == 0x28);
+
 C_ASSERT(FIELD_OFFSET(AQ_Trijob, m_dwJID) == 0x2C);
+
 C_ASSERT(FIELD_OFFSET(AQ_Trijob, m_Data) == 0x30);
+
 C_ASSERT(FIELD_OFFSET(AQ_Trijob, m_strQuery) == 0x70);
+
 C_ASSERT(FIELD_OFFSET(AQ_Trijob, m_nResult) == 0x90);
+
 C_ASSERT(FIELD_OFFSET(AQ_Trijob, m_aOldJob) == 0x98);
+
 C_ASSERT(sizeof(AQ_Trijob) == 0xB0);
 
 AQ_JOB_POOL_DECL(AQ_Trijob);
@@ -139,6 +145,7 @@ inline CDBRecord* GObjPC_GetTrijobRecord(CGObjPC* pPC)
 {
     return *(CDBRecord**)((BYTE*)pPC + 0x1FB8);
 }
+
 inline CDBRecord* GObjPC_GetTrijobSafeTradeRecord(CGObjPC* pPC)
 {
     return *(CDBRecord**)((BYTE*)pPC + 0x1FBC);

@@ -7,15 +7,12 @@
 #include "SR_GameServer/GObjChar.h"
 #include "SR_GameServer/GObjFactory.h"
 #include "SR_GameServer/GObjPoolT.h"
-#include "SR_GameServer/SkillArea.h"
-#include "SR_GameServer/SkillAttack.h"
+#include "SR_GameServer/ZoeZoeRnd.h"
 #include "SR_GameServer/SkillData.h"
 #include "ServerCommon/ByteStream.h"
 #include "ServerCommon/ReferenceData.h"
 
 CChunkAllocatorST<CGSkillObject> g_SkillObjectPool(NULL, 0, 500, "CGSkillObject");
-
-std::vector<void*> g_vecSkillCells;
 
 // The blocks of a skill action: the attack of slot 212 uses +0x1C / +0x20, the buff of
 // ApplyTo +0x14 / +0x18 (+0xC 1).
@@ -52,6 +49,8 @@ static inline BOOL GObj_IsRegionNear(CGObj* pObj, CGObj* pTarget)
     return Region_IsNear(&pObj->m_WorldContext.m_wRegionID,
                          &pTarget->m_WorldContext.m_wRegionID);
 }
+
+std::vector<void*> g_vecSkillCells;
 
 void SkillCells_Reserve()
 {
@@ -97,13 +96,6 @@ void CGSkillObject::Reset()
 void CGSkillObject::FreeToPool(CGObj** ppObj)
 {
     GObjPool_Delete(g_SkillObjectPool, ppObj, "CGSkillObject");
-}
-
-// sub_48C950 (sub_489DE0, TypeID 5-2): a skill object from the pool, Reset (slot 0) and taken
-// (+0x140).
-CGObj* GObjPool_New5_2()
-{
-    return GObjPool_New(g_SkillObjectPool);
 }
 
 // CGSkillObject::vf212 (0x48CCC0)

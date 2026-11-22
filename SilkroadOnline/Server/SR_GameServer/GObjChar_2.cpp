@@ -1,8 +1,3 @@
-// GObjCharMsg.cpp: the message slots of CGObjChar (376 .. 385; 0x4B0D70 .. 0x4B22A2, with the
-// chat text reader sub_4B16A0), the scheduler callbacks the constructor registers (0x4AC6B0 ..
-// 0x4AC710) and the hwan bonus lookup of the reference data. The class is declared in GObjChar.h
-// (GS25).
-
 #include <winsock2.h>
 #include <windows.h>
 #include <math.h>
@@ -20,25 +15,28 @@
 #include "SR_GameServer/FleaMarket.h"
 #include "SR_GameServer/GameExtern.h"
 #include "EngineCommon/EngineMath.h"
-#include "SR_GameServer/GameNet.h"
+#include "SR_GameServer/GObjRelationMgr.h"
 #include "SR_GameServer/GameServerExtern.h"
 #include "SR_GameServer/GameWorldExtern.h"
 #include "SR_GameServer/GObjCOS.h"            // CGObjCOS::Despawn (the cart, slot 219)
 #include "SR_GameServer/GObjPC.h"
 #include "SR_GameServer/GObjPC_Party.h"        // Party_SendChat
-#include "ServerCommon/Guild.h"
+#include "SR_GameServer/Guild.h"
 #include "SR_GameServer/TrainingCamp.h"
 #include "SR_GameServer/Transaction.h"
 #include "SR_GameServer/UserMsgDumpMgr.h"
 
+// GObjCharMsg.cpp: the message slots of CGObjChar (376 .. 385; 0x4B0D70 .. 0x4B22A2, with the
+// chat text reader sub_4B16A0), the scheduler callbacks the constructor registers (0x4AC6B0 ..
+// 0x4AC710) and the hwan bonus lookup of the reference data. The class is declared in GObjChar.h
+// (GS25).
+
 // The message handlers of a character, indexed by the low 11 bits of the opcode (0xCCF110, 8-byte
 // member pointers; zero in the image, filled at run time by code outside the dumps).
 typedef int (CGObjChar::*PFN_CHAR_MSG_HANDLER)(CMsg* pMsg);
-PFN_CHAR_MSG_HANDLER g_apfnCharMsgHandler[0x800];
-// The index of the last message slot 376 dispatched (word_D6DE14).
-WORD g_wLastCharMsgIndex;
 
-C_ASSERT(sizeof(PFN_CHAR_MSG_HANDLER) == 8);
+namespace
+{
 
 // ---------------------------------------------------------------------------------------------
 // The skill request is CGCharSkillBlock::OnRequest (sub_59B7C0, GCharSkillBlock.h).
@@ -52,8 +50,6 @@ C_ASSERT(sizeof(PFN_CHAR_MSG_HANDLER) == 8);
 // ID (sub_5D0E90) and the member permission (sub_5D0F80): GObjPC_Party.h, Guild.h,
 // TrainingCamp.h.
 
-namespace
-{
 
 // (WORD)angle / 65535 * 360 degrees in radians (0xB45C28, 0xB45C30, (float)pi / 180 0xB45E00).
 inline float WordToAngle(WORD wAngle)
@@ -61,63 +57,11 @@ inline float WordToAngle(WORD wAngle)
     return (float)((double)wAngle / 65535.0 * 360.0 * (double)0.017453292f);
 }
 
-} // namespace
+}  // namespace
 
-// ---------------------------------------------------------------------------------------------
-// The scheduler callbacks (vcall thunks of the slots, registered by the constructor)
+extern PFN_CHAR_MSG_HANDLER g_apfnCharMsgHandler[0x800];
 
-// sub_4AC6B0
-void CGObjChar::OnSchedule1s()
-{
-    OnTick1s();
-}
-
-// sub_4AC6C0
-void CGObjChar::OnSchedule30s()
-{
-    OnTick30s();
-}
-
-// sub_4AC6D0
-void CGObjChar::OnSchedule10s()
-{
-    OnTick10s();
-}
-
-// sub_4AC6F0
-void CGObjChar::OnSchedule4s()
-{
-    RegenerateHPMP();
-}
-
-// sub_4AC700
-void CGObjChar::OnSchedule60s()
-{
-    OnTick60s();
-}
-
-// sub_4AC710
-void CGObjChar::OnSchedule600s()
-{
-    OnTick600s();
-}
-
-// ---------------------------------------------------------------------------------------------
-// sub_4AC7D0 (reference data in edx, level pushed; CGObjChar::vf198): the bonuses of a hwan level
-// (the vector +0x8CC); a level beyond it asserts and gives NULL.
-
-const std::vector<GOBJ_HWAN_BONUS>* GameReferenceData_GetHwanBonus(CGameReferenceData* pRef,
-                                                                   BYTE byLevel)
-{
-    const std::vector<const std::vector<GOBJ_HWAN_BONUS>*>& vec =
-        *(const std::vector<const std::vector<GOBJ_HWAN_BONUS>*>*)((BYTE*)pRef + 0x8CC);
-    if (byLevel >= vec.size())
-    {
-        BSAssertFail();
-        return NULL;
-    }
-    return vec[byLevel];
-}
+extern WORD g_wLastCharMsgIndex;
 
 // ---------------------------------------------------------------------------------------------
 // Slot 376 and the unknown messages

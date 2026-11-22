@@ -8,6 +8,7 @@
 #include "BSLib/BSDebug.h"
 #include "BSLib/ChunkAllocator.h"
 #include "SR_GameServer/AIState.h"
+#include "SR_GameServer/AISTATE_CUSTOM_SPAWN_SUMMON_SHYTAN.h"
 
 // AIStateManager.h: CAIStateManager, the custom states of the reference tactics. A table
 // (0xC66BD8) names, per TacticsID, the custom state that replaces each of the 16 states (-1:

@@ -3,6 +3,7 @@
 #include <winsock2.h>
 #include <windows.h>
 #include <vector>
+#include <map>
 
 // Manager_D6A9B4.h: the manager 0xD6A9B4 (g_pManager_D6A9B4, GetSingleton_D6A9B4; the object
 // 0xD155F4, constructed by sub_6156F0): the special spawn table of the AI nests and the monsters
@@ -26,6 +27,7 @@ struct AI_SPAWN_ENTRY
 };
 
 C_ASSERT(FIELD_OFFSET(AI_SPAWN_ENTRY, wFixedDamage) == 0x1C);
+
 C_ASSERT(FIELD_OFFSET(AI_SPAWN_ENTRY, dw20) == 0x20);
 
 class CManager_D6A9B4
@@ -76,3 +78,20 @@ C_ASSERT(sizeof(CManager_D6A9B4) == 0x10);
 // MOB_EV_WINTER_SNOWMAN: weight, 20000, flags 1, kind 1, fixed damage 1, +20 1; TRUE, or the
 // assert's result without the monster.
 BOOL AISpawnEntry_InitSnowman(AI_SPAWN_ENTRY* pEntry, float fWeight);
+
+// Manager_D6A9B0.h: the manager 0xD6A9B0 (g_pManager_D6A9B0, GameExtern.h; the object 0xD155E8):
+// a std::map whose keys go to every player that enters the world. Its name is not known; the
+// constructor / destructor bodies are the map's (sub_614B50 / sub_614E60 through the exit thunk
+// sub_614BC0), the 0x34BA message handler comes with a later chunk.
+
+class CManager_D6A9B0
+{
+public:
+    // sub_6149E0 (__stdcall; GObjPC_PrepareEnterWorld): the count of the entries with a value
+    // (BYTE, asserted above 255), then the key of each into g_PCDataStream. The caller ignores
+    // eax.
+    void WriteToPCDataStream();
+
+public:
+    std::map<DWORD, void*>  m_map;      // +00
+};

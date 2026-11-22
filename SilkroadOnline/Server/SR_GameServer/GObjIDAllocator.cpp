@@ -19,56 +19,6 @@
 
 extern int g_bGObjCountEnabled; // GameConfig.cpp: the object counts of the dump are kept
 
-CGObjFactory* g_pGObjFactory = NULL;
-
-// ---------------------------------------------------------------------------------------------
-// CGObjIDAllocator
-
-DWORD CGObjIDAllocator::Alloc()
-{
-    do
-    {
-        if (++m_dwLastID == 0)
-            m_dwLastID = 1;
-    }
-    while (m_setID.find(m_dwLastID) != m_setID.end());
-    m_setID.insert(m_dwLastID);
-    return m_dwLastID;
-}
-
-// sub_484050: the ID is dropped when it is in use; 0 is ignored.
-void GObjFactory_ReleaseGameID(CGObjFactory* pFactory, DWORD dwGameID)
-{
-    if (!dwGameID)
-        return;
-    stdext::hash_set<DWORD>& setID = pFactory->m_IDAllocator.m_setID;
-    stdext::hash_set<DWORD>::iterator it = setID.find(dwGameID);
-    if (it != setID.end())
-        setID.erase(it);
-}
-
-// ---------------------------------------------------------------------------------------------
-// CGObjFactory
-
-CGObjFactory::CGObjFactory()
-{
-    m_anCount[GOBJ_COUNT_ITEM] = 0;
-    m_anCount[GOBJ_COUNT_NPC] = 0;
-    m_anCount[GOBJ_COUNT_PC] = 0;
-    m_anCount[GOBJ_COUNT_STRUCT] = 0;
-    m_anCount[GOBJ_COUNT_SKILLOBJ] = 0;
-}
-
-CGObjFactory::~CGObjFactory()
-{
-}
-
-BOOL CGObjFactory::Create()
-{
-    m_IDAllocator.m_dwLastID = 0;
-    return TRUE;
-}
-
 namespace
 {
 
@@ -119,7 +69,7 @@ DWORD InstanceObj_GetRefObjID(CInstanceObj* pRecord)
     return pRecord->m_pRefObj->ID;
 }
 
-} // namespace
+}  // namespace
 
 // The selection of sub_489DE0 by TypeID1, TypeID2, TypeID3 and TypeID4.
 CGObj* __stdcall GObjFactory_NewObject(WORD wTypeID)

@@ -13,16 +13,14 @@
 #include "SR_GameServer/AsyncQuery.h"              // AQ_BrutalQuery
 #include "SR_GameServer/AsyncQuery_QuestDataManager.h"
 #include "SR_GameServer/InstanceItem.h"             // GameDBJob_Post
-#include "SR_GameServer/EventArg.h"
+#include "SR_GameServer/Game.h"
+#include "SR_GameServer/GameEventArg.h"
 #include "SR_GameServer/GameExtern.h"              // DBTable_CreateBoundHelper
 #include "SR_GameServer/GameServerExtern.h"
 #include "SR_GameServer/GObjPC.h"
 #include "SR_GameServer/GObjPC_Calls.h"
-#include "SR_GameServer/GObjPC_Jobs.h"
-#include "SR_GameServer/GObjPC_Query.h"            // QuestManager_OnQuestDataJob
 #include "SR_GameServer/QuestManager.h"
-#include "SR_GameServer/Object/GObjPC_Requests.h"
-#include "SR_GameServer/GObjPC_Stream.h"
+#include "SR_GameServer/Object/GObjPC_MsgHandler.h"
 #include "SR_GameServer/GObjPCProvidedA.h"
 
 // ---------------------------------------------------------------------------------------------

@@ -14,14 +14,196 @@
 #include "ServerCommon/RefRecords.h"        // RefSkill
 #include "ServerCommon/ShardDB.h"           // CShardDB::CheckSqlInjection
 #include "SR_GameServer/AsyncQuery.h"          // AQ_TrainingCampQuery
-#include "SR_GameServer/GameNet.h"             // GameMsg_Alloc
+#include "SR_GameServer/GObjRelationMgr.h"
 #include "SR_GameServer/GameServerExtern.h"    // MainProcess_SendToShardManager
-#include "SR_GameServer/GCharSkillBlock.h"
+#include "SR_GameServer/ZoeZoeRnd.h"
 #include "SR_GameServer/GItemMonsterCapsule.h" // GameReferenceData_FindSkillByCodeName
-#include "ServerCommon/Guild.h"               // Guild_GetID (sub_5E4390)
+#include "SR_GameServer/Guild.h"
 #include "SR_GameServer/GObjPC.h"
-#include "SR_GameServer/LogBuilder.h"          // GObj_GetRegionID, GObj_GetPos
 #include "SR_GameServer/MainProcess.h"
+
+#include "SR_GameServer/Messenger.h"
+#include <string>
+#include "SR_GameServer/AsyncQuery_CharDataLoader.h"          // AQ_CharDataLoader
+#include "SR_GameServer/OverlappedJobMgr.h"
+#include "SR_GameServer/Transaction.h"         // Transaction_NewMsg7C00
+#include <set>
+#include <vector>
+#include "BSLib/Util/TimeSpan.h"
+#include "SR_GameServer/InstanceItem.h"         // GObjPC_GetRecord
+#include "SR_GameServer/FleaMarket.h"          // GObj_SendToRegion
+#include "SR_GameServer/Game.h"                // CGame::FindPCByName
+#include "SR_GameServer/GameExtern.h"          // GetSingleton_CGuildManager
+#include "SR_GameServer/GameWorldExtern.h"     // Game_FindPCByName
+#include "SR_GameServer/GItemExpendable.h"     // GObjPC_RegisterTimedJob
+#include "SR_GameServer/TJ_PenaltyKeeper.h"
+#include "SR_GameServer/TJ_PremiumKeeper.h"
+#include "SR_GameServer/TJ_CharParamKeeper.h"
+#include "SR_GameServer/TradeMgr.h"            // Trs_PostWaitResponse
+#include "SR_GameServer/Object/GObjPC_MsgHandler.h"        // GuildManager_CheckAllianceInvite
+#include "SR_GameServer/Vote.h"
+
+namespace
+{
+
+const WORD MSG_CAMP_B478_ACK = 0xB478;
+
+}  // namespace
+
+// sub_5E1110, sub_5E10B0, sub_5E10E0, sub_5E12A0, sub_5E12D0, sub_5E1300, sub_5E1330, sub_5E1360
+template void WaitResponse_SendError<0xB471>(trs_wait_response* pJob, WORD wError);
+
+template void WaitResponse_SendErrorByParam2<0xB474, 0xB473>(trs_wait_response* pJob,
+                                                             WORD wError);
+
+template void WaitResponse_SendErrorByParam2<0xB475, 0xB476>(trs_wait_response* pJob,
+                                                             WORD wError);
+
+template void WaitResponse_SendError<0xB477>(trs_wait_response* pJob, WORD wError);
+
+template void WaitResponse_SendError<0xB47A>(trs_wait_response* pJob, WORD wError);
+
+template void WaitResponse_SendError<0xB47B>(trs_wait_response* pJob, WORD wError);
+
+template void WaitResponse_SendError<0xB47C>(trs_wait_response* pJob, WORD wError);
+
+template void WaitResponse_SendError<0xB47D>(trs_wait_response* pJob, WORD wError);
+
+namespace
+{
+
+// ---------------------------------------------------------------------------------------------
+// CTrainingCamp
+
+
+const WORD MSG_CAMP_NOTIFY              = 0x3C80;
+
+const WORD MSG_CAMP_CHAT_LOCAL          = 0x3026;
+
+const WORD MSG_CAMP_B47E_ACK            = 0xB47E;
+
+// The 0x3C80 kinds and the member fields of kind 5.
+const BYTE CAMP_NOTIFY_MEMBER_JOINED    = 2;
+
+const BYTE CAMP_NOTIFY_MEMBER_INFO      = 5;
+
+const BYTE CAMP_NOTIFY_COMMENT          = 7;
+
+const BYTE CAMP_MEMBER_STATUS           = 1;
+
+const BYTE CAMP_MEMBER_MAX_LEVEL        = 2;
+
+const BYTE CAMP_MEMBER_HONOR_POINT      = 3;
+
+const BYTE CAMP_MEMBER_NAME             = 5;
+
+const BYTE CAMP_MEMBER_CUR_LEVEL        = 6;
+
+const BYTE CAMP_MEMBER_REFOBJID         = 7;
+
+// The kinds of AQ_TrainingCampQuery.
+const int CAMP_QUERY_HONOR_RANKS        = 0;
+
+const int CAMP_QUERY_SAVE_UP_BUFF       = 1;
+
+// The job state of a player whose name is his character name (else his nickname is shown).
+const BYTE JOB_STATE_CHAR_NAME          = 4;
+
+inline void Msg_WriteByte(CMsg* pMsg, BYTE byValue)
+{
+    pMsg->WriteBytes(&byValue, 1);
+}
+
+// The skill of an honor buff code: the skill (CSkillData) of the code name, NULL when the code
+// is unknown or the entry holds none.
+const CSkillData* FindHonorBuffSkill(const std::string& strCode)
+{
+    // The map find (sub_4956E0) of GameReferenceData_FindSkillByCodeName, inlined here.
+    const RefSkill* pSkill =
+        GameReferenceData_FindSkillByCodeName(GetSingleton_CGameReferenceData(), strCode);
+    return reinterpret_cast<const CSkillData*>(pSkill);
+}
+
+// The member keeps the player's world / layer, region and truncated position.
+void StoreMemberPosition(TrainingCampMember* pMember, CGObjPC* pPC)
+{
+    const float* pPos = GObj_GetPos(pPC);
+    float x = pPos[0];
+    float y = pPos[1];
+    float z = pPos[2];
+    WORD wRegionID = GObj_GetRegionID(pPC);
+    GOBJ_POSITION pos;
+    pMember->m_dw08 = *(DWORD*)GObj_Cast(pPC)->GetWorldID(&pos);
+    pMember->m_aw0C[0] = wRegionID;
+    pMember->m_aw0C[1] = (WORD)(int)x;
+    pMember->m_aw0C[2] = (WORD)(int)y;
+    pMember->m_aw0C[3] = (WORD)(int)z;
+}
+
+void WriteMemberPosition(CMsg* pMsg, TrainingCampMember* pMember)
+{
+    pMsg->WriteBytes(&pMember->m_dw08, 4);
+    for (int i = 0; i < 4; ++i)
+        pMsg->WriteBytes(&pMember->m_aw0C[i], 2);
+}
+
+// ---------------------------------------------------------------------------------------------
+// Friend / Memo (the same code as SR_ShardManager's)
+
+
+const unsigned int TABLE_FRIEND         = 0x14;
+
+const unsigned int TABLE_MEMO           = 0x15;
+
+}  // namespace
+
+void Memo::WriteToMsg(CMsg* pMsg) const
+{
+    *pMsg << m_pRecord->FromCharName.c_str();
+    pMsg->WriteBytes(&m_pRecord->RefObjID, 4);
+    pMsg->WriteBytes(&m_dwNo, 4);
+    pMsg->WriteBytes(&m_pRecord->Status, 1);
+}
+
+void Friend::ReleaseRecord()
+{
+    m_pPC = NULL;
+    m_nState = 1;
+    if (m_pRecord)
+    {
+        if (g_pShardDB)
+            g_pShardDB->GetTable(TABLE_FRIEND)->FreeRecord(m_pRecord);
+        m_pRecord = NULL;
+    }
+}
+
+void Friend::WriteToMsg(CMsg* pMsg) const
+{
+    *pMsg << m_pRecord->FriendCharID << m_pRecord->FriendCharName.c_str()
+          << m_pRecord->RefObjID << (BYTE)m_nState;
+}
+
+// sub_5DB200
+void Friend::ReadFromMsg(CMsg* pMsg)
+{
+    CInstanceFriend* pRecord = m_pRecord;
+    *pMsg >> pRecord->FriendCharID;
+    *pMsg >> pRecord->FriendCharName;
+    *pMsg >> pRecord->RefObjID;
+    BYTE byState;
+    *pMsg >> byState;
+    m_nState = byState;
+}
+
+void Memo::ReleaseRecord()
+{
+    if (m_pRecord)
+    {
+        if (g_pShardDB)
+            g_pShardDB->GetTable(TABLE_MEMO)->FreeRecord(m_pRecord);
+        m_pRecord = NULL;
+    }
+}
 
 // sub_ACC430: the four rank codes, then the empty one. In the binary the first string is not
 // put in its empty state before its assign (its capacity stays 0 from the zeroed data, so the
@@ -34,13 +216,6 @@ std::string g_astrTrainingCampHonorBuffSkill[TRAINING_CAMP_HONOR_BUFF_COUNT] =
     "SKILL_TC_COPPER_BUFF_01",
     ""
 };
-
-namespace
-{
-
-const WORD MSG_CAMP_B478_ACK = 0xB478;
-
-} // namespace
 
 // sub_5DE760: the camp ID is read by the guild's sub_5E4390 (the record at +4, its ID +0x18).
 void TrainingCamp_SendChat(const std::string& strText, const std::string& strName,
@@ -117,63 +292,6 @@ WORD CTrainingCampManager::SendRecruitBoard(CGObjPC* pPC)
     pPC->SendMsgToPeer(pMsg);
     return 1;
 }
-
-// sub_5E1110, sub_5E10B0, sub_5E10E0, sub_5E12A0, sub_5E12D0, sub_5E1300, sub_5E1330, sub_5E1360
-template void WaitResponse_SendError<0xB471>(trs_wait_response* pJob, WORD wError);
-template void WaitResponse_SendErrorByParam2<0xB474, 0xB473>(trs_wait_response* pJob,
-                                                             WORD wError);
-template void WaitResponse_SendErrorByParam2<0xB475, 0xB476>(trs_wait_response* pJob,
-                                                             WORD wError);
-template void WaitResponse_SendError<0xB477>(trs_wait_response* pJob, WORD wError);
-template void WaitResponse_SendError<0xB47A>(trs_wait_response* pJob, WORD wError);
-template void WaitResponse_SendError<0xB47B>(trs_wait_response* pJob, WORD wError);
-template void WaitResponse_SendError<0xB47C>(trs_wait_response* pJob, WORD wError);
-template void WaitResponse_SendError<0xB47D>(trs_wait_response* pJob, WORD wError);
-
-// ---------------------------------------------------------------------------------------------
-// CTrainingCamp
-
-namespace
-{
-
-const WORD MSG_CAMP_NOTIFY              = 0x3C80;
-const WORD MSG_CAMP_CHAT_LOCAL          = 0x3026;
-const WORD MSG_CAMP_B47E_ACK            = 0xB47E;
-
-// The 0x3C80 kinds and the member fields of kind 5.
-const BYTE CAMP_NOTIFY_MEMBER_JOINED    = 2;
-const BYTE CAMP_NOTIFY_MEMBER_INFO      = 5;
-const BYTE CAMP_NOTIFY_COMMENT          = 7;
-const BYTE CAMP_MEMBER_STATUS           = 1;
-const BYTE CAMP_MEMBER_MAX_LEVEL        = 2;
-const BYTE CAMP_MEMBER_HONOR_POINT      = 3;
-const BYTE CAMP_MEMBER_NAME             = 5;
-const BYTE CAMP_MEMBER_CUR_LEVEL        = 6;
-const BYTE CAMP_MEMBER_REFOBJID         = 7;
-
-// The kinds of AQ_TrainingCampQuery.
-const int CAMP_QUERY_HONOR_RANKS        = 0;
-const int CAMP_QUERY_SAVE_UP_BUFF       = 1;
-
-// The job state of a player whose name is his character name (else his nickname is shown).
-const BYTE JOB_STATE_CHAR_NAME          = 4;
-
-inline void Msg_WriteByte(CMsg* pMsg, BYTE byValue)
-{
-    pMsg->WriteBytes(&byValue, 1);
-}
-
-// The skill of an honor buff code: the skill (CSkillData) of the code name, NULL when the code
-// is unknown or the entry holds none.
-const CSkillData* FindHonorBuffSkill(const std::string& strCode)
-{
-    // The map find (sub_4956E0) of GameReferenceData_FindSkillByCodeName, inlined here.
-    const RefSkill* pSkill =
-        GameReferenceData_FindSkillByCodeName(GetSingleton_CGameReferenceData(), strCode);
-    return reinterpret_cast<const CSkillData*>(pSkill);
-}
-
-} // namespace
 
 // sub_5DD8F0
 void TrainingCamp_CancelHonorBuffs(CGObjPC* pPC)
@@ -591,35 +709,6 @@ void CTrainingCampManager::OnCampCreated(CMsg* pMsg)
     }
 }
 
-
-namespace
-{
-
-// The member keeps the player's world / layer, region and truncated position.
-void StoreMemberPosition(TrainingCampMember* pMember, CGObjPC* pPC)
-{
-    const float* pPos = GObj_GetPos(pPC);
-    float x = pPos[0];
-    float y = pPos[1];
-    float z = pPos[2];
-    WORD wRegionID = GObj_GetRegionID(pPC);
-    GOBJ_POSITION pos;
-    pMember->m_dw08 = *(DWORD*)GObj_Cast(pPC)->GetWorldID(&pos);
-    pMember->m_aw0C[0] = wRegionID;
-    pMember->m_aw0C[1] = (WORD)(int)x;
-    pMember->m_aw0C[2] = (WORD)(int)y;
-    pMember->m_aw0C[3] = (WORD)(int)z;
-}
-
-void WriteMemberPosition(CMsg* pMsg, TrainingCampMember* pMember)
-{
-    pMsg->WriteBytes(&pMember->m_dw08, 4);
-    for (int i = 0; i < 4; ++i)
-        pMsg->WriteBytes(&pMember->m_aw0C[i], 2);
-}
-
-} // namespace
-
 // sub_5DCDE0. The member's user slot holds the player in the game server.
 void CTrainingCamp::AttachPC(CGObjPC* pPC)
 {
@@ -735,4 +824,9 @@ BOOL TrainingCampMember::IsSaveUpBuffType2()
     if (!pBuff)
         return 0;
     return pBuff->m_pRecord->BuffType == 2;
+}
+
+DWORD Guild_GetID(CGuild* pGuild)
+{
+    return Guild_GetRecordID(((CGuildCommon*)pGuild)->m_pRecord);
 }

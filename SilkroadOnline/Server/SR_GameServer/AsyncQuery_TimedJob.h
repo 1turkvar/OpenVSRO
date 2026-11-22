@@ -2,13 +2,16 @@
 
 #include <string>
 
-#include "SR_GameServer/AQBase.h"
 #include "SR_GameServer/GObj.h"
 
 class CGObj;
+
 class CGObjPC;
+
 class CTimedJob;
+
 class CInstanceCOS;
+
 class ITimedJobCommonData;
 
 // AQ_TimedJob (vftable 0xAE580C, 0x60 bytes): inserts a new timed job (CTimedJob) of a player:
@@ -51,10 +54,15 @@ public:
 };
 
 C_ASSERT(FIELD_OFFSET(AQ_TimedJob, m_nResult) == 0x28);
+
 C_ASSERT(FIELD_OFFSET(AQ_TimedJob, m_dwJID) == 0x30);
+
 C_ASSERT(FIELD_OFFSET(AQ_TimedJob, m_pTimedJob) == 0x38);
+
 C_ASSERT(FIELD_OFFSET(AQ_TimedJob, m_strQuery) == 0x3C);
+
 C_ASSERT(FIELD_OFFSET(AQ_TimedJob, m_dwReleaseIfNoPC) == 0x58);
+
 C_ASSERT(sizeof(AQ_TimedJob) == 0x60);
 
 AQ_JOB_POOL_DECL(AQ_TimedJob);
@@ -88,7 +96,9 @@ public:
 };
 
 C_ASSERT(FIELD_OFFSET(AQ_TimedJobForPet, m_dwCOSID) == 0x60);
+
 C_ASSERT(FIELD_OFFSET(AQ_TimedJobForPet, m_by64) == 0x64);
+
 C_ASSERT(sizeof(AQ_TimedJobForPet) == 0x68);
 
 AQ_JOB_POOL_DECL_EX(AQ_TimedJobForPet, AQ_TimedJob);
@@ -101,10 +111,13 @@ inline ITimedJobCommonData* TimedJob_GetRecord(CTimedJob* pTimedJob)
 {
     return *(ITimedJobCommonData**)((BYTE*)pTimedJob + 8);
 }
+
 // sub_650C00 (job in eax): slot 24 (GetID) of the record, 0 without a record.
 int TimedJob_GetRecordID(CTimedJob* pTimedJob);
+
 // slot 6 (+0x18): the statement of the timed job into the string; FALSE when there is none.
 BOOL TimedJob_BuildQuery(CTimedJob* pTimedJob, std::string* pstrQuery);
+
 // slot 10 (+0x28, __stdcall, the job pushed; CTJ_SkillKeeper::vf10 0x650ce0): back to the pool
 // of its class.
 void TimedJob_ReturnToPool(CTimedJob* pTimedJob);
@@ -117,11 +130,13 @@ inline int GObj_IsCOS(CGObj* pObj)
 {
     return GObj_Cast(pObj)->IsPet();
 }
+
 // The record of a pet (+0x34).
 inline CInstanceCOS* GObjCOS_GetRecord(CGObj* pObj)
 {
     return *(CInstanceCOS**)((BYTE*)pObj + 0x34);
 }
+
 // slot 375 (+0x5DC): the pet of the player with the COS ID, NULL without one. Slot 373 of the
 // result takes the answer.
 CGObjPC* GObjPC_FindCOS(CGObjPC* pPC, DWORD dwCOSID);

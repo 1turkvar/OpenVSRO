@@ -8,9 +8,9 @@
 #include "BSNet/Msg.h"
 #include "ServerFramework/ServerDataExtern.h"
 #include "ServerCommon/InstanceRecords.h"
-#include "SR_GameServer/AQAvatarSpecial.h"
+#include "SR_GameServer/AsyncQuery_LogWriter.h"
 #include "SR_GameServer/AsyncQuery_OpenMarket.h"
-#include "SR_GameServer/AQStorageUpdater.h"
+#include "SR_GameServer/AsyncQuery_Storage.h"
 #include "SR_GameServer/AsyncQuery_TimedJob.h"
 #include "SR_GameServer/InstanceItem.h"
 #include "SR_GameServer/InstanceCOS.h"
@@ -21,21 +21,18 @@
 #include "EngineCommon/EngineMath.h"
 #include "SR_GameServer/GameServerExtern.h"
 #include "SR_GameServer/GameWorldExtern.h"
-#include "SR_GameServer/LogBuilder.h"
 #include "SR_GameServer/MainProcess.h"
-#include "SR_GameServer/MsgStream.h"
 #include "SR_GameServer/GObjRelationMgr.h"
 #include "SR_GameServer/Transaction.h"
 
-// The static objects of TradeMgr.cpp.
-CTradeMgr* g_pTradeMgr = NULL;              // 0xD6A95C
-namespace
-{
-CTradeMgr s_TradeMgr;                       // 0xCCEE3C
-}
+#include "SR_GameServer/GameTime.h"
+#include "BSLib/Util/TimeSpan.h"
+#include "SR_GameServer/AsyncQuery_ItemXChanger.h"
 
 namespace
 {
+
+CTradeMgr s_TradeMgr;                       // 0xCCEE3C
 
 const char s_szSourceFile[] =
     "D:\\WORK2005\\Source\\SilkroadOnline\\Server\\SR_GameServer\\TradeMgr.cpp";
@@ -56,7 +53,31 @@ CMsgStream& GetPCDataMsgStream()
 // The distance limit of an established trade (0xB460DC).
 const float TRADE_MAX_DISTANCE = 320.0f;
 
-} // namespace
+}  // namespace
+
+LONG Timestamp_GetSpan(const TIMESTAMP_STRUCT* pFrom, int nUnit, const TIMESTAMP_STRUCT* pTo)
+{
+    CDateTime dtFrom(pFrom->year, pFrom->month, pFrom->day, pFrom->hour, pFrom->minute,
+                     pFrom->second);
+    CDateTime dtTo(pTo->year, pTo->month, pTo->day, pTo->hour, pTo->minute, pTo->second);
+    CTimeSpan span = dtTo - dtFrom;
+    switch (nUnit)
+    {
+    case 0:
+        return span.GetDays();
+    case 1:
+        return span.GetTotalHours();
+    case 2:
+        return span.GetTotalMinutes();
+    case 3:
+        return span.GetTotalSeconds();
+    default:
+        return 0;
+    }
+}
+
+// The static objects of TradeMgr.cpp.
+CTradeMgr* g_pTradeMgr = NULL;              // 0xD6A95C
 
 // ---------------------------------------------------------------------------------------------
 // TRADE_SIDE / TRADE_INFO (trade_p2p)

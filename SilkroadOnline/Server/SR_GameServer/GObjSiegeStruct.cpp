@@ -11,7 +11,7 @@
 #include "ServerCommon/PoolObject.h"
 #include "ServerCommon/RefDataObj.h"
 #include "SR_GameServer/GameExtern.h"
-#include "SR_GameServer/GameNet.h"
+#include "SR_GameServer/GObjRelationMgr.h"
 #include "SR_GameServer/GameServerExtern.h"
 #include "SR_GameServer/GameWorldExtern.h"
 #include "SR_GameServer/GItem.h"
@@ -19,11 +19,11 @@
 #include "SR_GameServer/GObjFactory.h"
 #include "SR_GameServer/GObjPoolT.h"
 #include "SR_GameServer/GParamKeeper.h"
-#include "ServerCommon/Guild.h"
+#include "SR_GameServer/ParamKeeper.h"
+#include "SR_GameServer/Guild.h"
 
-CChunkAllocatorST<SiegeFortressStruct> SiegeFortressStruct::s_Pool(NULL, 0, 500,
-                                                                   "SiegeFortressStruct");
-CChunkAllocatorST<CGObjSiegeStruct> CGObjSiegeStruct::s_Pool(NULL, 0, 500, "CGObjSiegeStruct");
+#include "SR_GameServer/GObjSiegeObject.h"
+#include "SR_GameServer/SiegeFortressMgr.h"
 
 // The SQL statement buffer of slot 408 (StringCchPrintfA_wrap, 0xC00 characters).
 static const int SIEGE_STRUCT_SQL_SIZE = 0xC00;
@@ -32,38 +32,12 @@ static const int SIEGE_STRUCT_SQL_SIZE = 0xC00;
 static const char* const GOBJ_SIEGE_STRUCT_SOURCE_FILE =
     "D:\\WORK2005\\Source\\SilkroadOnline\\Server\\SR_GameServer\\GObjSiegeStruct.cpp";
 
-// ---------------------------------------------------------------------------------------------
-// SiegeFortressStruct
-
-// SiegeFortressStruct::vf00 (0x4CEDA0)
-void SiegeFortressStruct::Release()
+namespace
 {
-    PoolObject_Release(this, "SiegeFortressStruct");
-}
-
-// sub_4CED70
-SiegeFortressStruct* SiegeFortressStruct_Alloc()
-{
-    return PoolObject_Alloc<SiegeFortressStruct>();
-}
-
-// sub_4CED80
-void SiegeFortressStruct_Free(SiegeFortressStruct*& pStruct)
-{
-    PoolObject_FreePtr(pStruct);
-}
-
-// sub_4D17F0
-void InstanceSiegeFortressStruct_SetState(CInstanceSiegeFortressStruct* pRecord, short nState)
-{
-    pRecord->SetColumn(&InstanceSiegeFortressStructData::State, nState);
-}
 
 // ---------------------------------------------------------------------------------------------
 // sub_4CEFE0: slot 346 of both siege classes
 
-namespace
-{
 
 // A parameter taken from a DWORD column of the reference object (as an unsigned value).
 struct SIEGE_REF_PARAM
@@ -98,6 +72,44 @@ inline float RefParam_ToFloat(const RefObjChar* pRef, DWORD dwOffset)
     return (float)*(const DWORD*)((const BYTE*)pRef + dwOffset);
 }
 
+}  // namespace
+
+// sub_4CECA0
+void InstanceSiegeFortressObject_SetHP(CInstanceSiegeFortressObject* pRecord, int nHP)
+{
+    pRecord->SetColumn(&InstanceSiegeFortressObjectData::HP, nHP);
+}
+
+CChunkAllocatorST<SiegeFortressStruct> SiegeFortressStruct::s_Pool(NULL, 0, 500,
+                                                                   "SiegeFortressStruct");
+
+CChunkAllocatorST<CGObjSiegeStruct> CGObjSiegeStruct::s_Pool(NULL, 0, 500, "CGObjSiegeStruct");
+
+// ---------------------------------------------------------------------------------------------
+// SiegeFortressStruct
+
+// SiegeFortressStruct::vf00 (0x4CEDA0)
+void SiegeFortressStruct::Release()
+{
+    PoolObject_Release(this, "SiegeFortressStruct");
+}
+
+// sub_4CED70
+SiegeFortressStruct* SiegeFortressStruct_Alloc()
+{
+    return PoolObject_Alloc<SiegeFortressStruct>();
+}
+
+// sub_4CED80
+void SiegeFortressStruct_Free(SiegeFortressStruct*& pStruct)
+{
+    PoolObject_FreePtr(pStruct);
+}
+
+// sub_4D17F0
+void InstanceSiegeFortressStruct_SetState(CInstanceSiegeFortressStruct* pRecord, short nState)
+{
+    pRecord->SetColumn(&InstanceSiegeFortressStructData::State, nState);
 }
 
 void GObjSiege_LoadRefParams(CGObjNPC* pNPC, DWORD dwArg1)

@@ -11,6 +11,27 @@
 #include "BSNet/Msg.h"
 #include "SR_GameServer/GObjChar.h"            // GOBJ_PARTY_SHARE
 #include "SR_GameServer/Transaction.h"         // sPartyMember
+#include <string>
+
+struct sPartyMember
+{
+    sPartyMember();
+    ~sPartyMember();
+
+    // sub_5BB0B0 (member in eax, packet in esi; sub_5BB0A0 only forwards to it): m_Info.Read.
+    BYTE ReadInfo(CMsg* pMsg);
+    // sub_5BAE20 (member in eax, party in esi; sub_5BC210): +00 = the party, and the player of
+    // the member's ID (when online) gets it (GObjPC_SetParty). The caller ignores eax.
+    void SetParty(CParty* pParty);
+    // sub_5BB0C0 (member in edi, player in esi; flags pushed; sub_5BC730, Party.cpp): the parts
+    // of the info the flags ask for, from the player (8 level, 2 HP / MP tenths, 1 region /
+    // position / world, 0x10 guild name, 0x20 top masteries, 0x40 name / RefObjID). Returns the
+    // write mask of the parts (HP / MP only when a tenth changed).
+    BYTE UpdateInfo(CGObjPC* pPC, BYTE byFlags);
+
+    DWORD               m_dw00;     // +00 the party (CParty*)
+    sPartyMemberInfo    m_Info;     // +04
+};
 
 class CGObjPC;
 
@@ -35,6 +56,7 @@ struct PARTY_INFO
     std::vector<DWORD>  vecMemberID;        // +11
 };
 #pragma pack(pop)
+
 typedef std::map<DWORD, GOBJ_PARTY_SHARE> PartyShareMap;     // event ID -> share
 
 // The party. Layout from sub_5BAA60 (the constructor inlined in the pool's sub_5C1DD0) and
@@ -121,11 +143,17 @@ public:
 };
 
 C_ASSERT(FIELD_OFFSET(CParty, m_dwID) == 0x08);
+
 C_ASSERT(FIELD_OFFSET(CParty, m_byType) == 0x10);
+
 C_ASSERT(FIELD_OFFSET(CParty, m_listMember) == 0x14);
+
 C_ASSERT(FIELD_OFFSET(CParty, m_list20) == 0x20);
+
 C_ASSERT(FIELD_OFFSET(CParty, m_dwMaxLevel) == 0x2C);
+
 C_ASSERT(FIELD_OFFSET(CParty, m_mapShare) == 0x34);
+
 C_ASSERT(sizeof(CParty) == 0x40);
 
 typedef stdext::hash_map<DWORD, CParty*> PartyHashMap;      // party ID -> party
@@ -155,3 +183,43 @@ public:
 };
 
 C_ASSERT(FIELD_OFFSET(CPartyManager, m_hashParty) == 0x04);
+
+class CGObjPC;
+
+// GameMsg3833.h: the teleports of the shard manager's 0x3833 message (GameMsg_5BA170,
+// GameExtern.h, kinds 1 and 4). The player goes to the point (world region, region, position)
+// through a teleport job of state 1 / 3 that owns a new AJ_TELEPORT_POINT (AJ_TARGET_POINT).
+
+// sub_5BA520 (player in edx, position in ecx; world region pointer, region pushed; kind 4,
+// answer 1 of the target): log 0xF4 (1, 0), the last teleport position, StopMove facing the move
+// angle, the teleport with a timer of 5 s, then 0x7CE6 {6, the world region, the JID} to the
+// shard manager. FALSE (asserted) when the point cannot be allocated, else TRUE.
+BOOL GameMsg3833_TeleportAndReport(CGObjPC* pPC, const float* pPos,
+                                   const DWORD* pdwWorldRegion, WORD wRegionID);
+
+// sub_5BA690 (player in edx, position in ecx; world region pointer, region pushed; kind 1):
+// FALSE for a player blocked for 0x20000 (slot 145), in a teleport (slot 72), in state 2 of
+// its state block (+0x30 -> +0x0C) or with a cart (slot 187); else log 0x51 (1, 0), the last
+// teleport position, StopMove and the teleport with timer 0 (it becomes 0.1 s); TRUE. FALSE
+// (asserted) when the point cannot be allocated.
+BOOL GameMsg3833_Teleport(CGObjPC* pPC, const float* pPos, const DWORD* pdwWorldRegion,
+                          WORD wRegionID);
+
+// sub_5BA490 (player in edi, world / layer key in esi; kind 4): 2 for an unknown world, 0x1C0B
+// for a player in state 6 of its state block, 1 when the world's slot 20 lets the player into
+// the layer, else the error code of its entry result (CGameWorldMgr::ToErrorCode) (ax).
+WORD GameMsg3833_CheckEnterWorld(CGObjPC* pPC, const WORD* pwWorldLayer);
+
+class CGObjPC;
+
+// ---------------------------------------------------------------------------------------------
+// Provided by GS62 / GS67 / GS68 / GS69 / GS70 / GS72 / GS73 / GS77 / GS18 (the managers that
+// own the query types). The managers pass the job; the getters before the calls only assert.
+
+// sub_59B8D0: CGCharSkillBlock::UseSkill (GCharSkillBlock.h; CGItemMonsterCapsule::vf307 passes
+// the item serial and the item Data, CGItemExpendable::vf309 the item serial).
+
+// A member of a game server party (0x68 bytes): sub_5BAD30 ctor (Party.cpp: the info, then
+// +00 = 0), sub_5BAD90 dtor (the lock of the player is cleared), sub_46C6A0 the deleting
+// destructor; sub_5BAE80 (member in eax, player in esi) fills the member info from the player.
+class CParty;

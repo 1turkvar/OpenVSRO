@@ -6,9 +6,50 @@
 
 #include "BSLib/ChunkAllocator.h"
 #include "SR_GameServer/InstanceCOS.h"
-#include "SR_GameServer/GItemContainer.h"
+#include "SR_GameServer/AsyncQuery_SkillManager.h"
+
+// GItemContainer.cpp: the container items (CGItemContainer: COS summoners, monster capsules,
+// storages) and the parts of the COS summoner (CGItemCOSSummoner, GItemCOSSummoner.h) in GS21's
+// range.
+
+// ---------------------------------------------------------------------------------------------
+// CGItemContainer (vftable 0xAE9934, 325 slots; CBase 0xAE9E4C; 0x190 bytes; ctor 0x492A00,
+// dtor sub_492A80)
+
+class CGItemContainer : public CGItem
+{
+public:
+    // CGItemContainer::ctor (0x492A00)
+    CGItemContainer();
+    // sub_492A80
+    virtual ~CGItemContainer();
+
+    // 0x49A990 (folded with CGItemExpendable, GS23's range): CGItem::Reset.
+    virtual void Reset();                                                   // 0
+    // CGItemContainer::vf212 (0x492AD0): CGItem::Initialize as 0 / 1.
+    virtual BOOL Initialize(DWORD dwWorldLayer, DWORD dwGameID, CInstanceObj* pRecord,
+                            DWORD dwArg4, DWORD dwArg5);                    // 212
+    // 0x49A9A0 (folded with CGItemExpendable, GS23's range): CGItem::Release.
+    virtual void Release();                                                 // 214
+    // CGItemContainer::vf216 (0x492B10): the clone has Data 0 and no dirty groups.
+    virtual CGObj* CloneItem(const DWORD* pdwPlace);                        // 216
+    virtual void WriteToStream(CByteStream* pStream, int nMode) = 0;        // 294
+    virtual int HasMagParam() { return 0; }                                 // 300 0x559C70
+    // 0x49A140 (folded, GS23's range): *pwError = 3, 0.
+    virtual int CheckUnequip(WORD* pwError);                                // 301
+    virtual int CheckEquip(WORD* pwError);                                  // 302
+    virtual WORD DoJob(int* pnCount, CMsg* pMsg, DWORD dwArg3) = 0;         // 306
+    virtual void UseSummonOrScroll(CMsg* pMsg, WORD* pwResult, DWORD dwArg3) = 0; // 307
+    virtual int GetStockCount() { return 1; }                               // 314 0x5ECFD0
+    virtual int SetStockCount(int nArg1) { return 1; }                      // 315 0x677A00
+    // CGItemContainer::vf321 (0x492B00, a jump to CGItem::vf321)
+    virtual void SetOwner(CGObj* pOwner);                                   // 321
+};
+
+C_ASSERT(sizeof(CGItemContainer) == 0x190);
 
 class CInstanceCOS;
+
 class RefObjCommon;
 
 // The item that summons a COS (RTTI CGItemCOSSummoner, vftable 0xAE9E5C, 329 slots, 0x200 bytes;
@@ -64,7 +105,9 @@ public:
 };
 
 C_ASSERT(FIELD_OFFSET(CGItemCOSSummoner, m_CharData) == 0x190);
+
 C_ASSERT(sizeof(CGItemCOSSummoner) == 0x200);
+
 C_ASSERT(FIELD_OFFSET(CChunkAllocatorST<CGItemCOSSummoner>, m_FreeQue) == 0x10);
 
 // ---------------------------------------------------------------------------------------------
@@ -76,13 +119,17 @@ C_ASSERT(FIELD_OFFSET(CChunkAllocatorST<CGItemCOSSummoner>, m_FreeQue) == 0x10);
 // sub_4EB2C0 (player in ecx, reference object in eax): 1 when the player may summon the COS of
 // the reference object, otherwise the error code.
 WORD GObjPC_CanSummonCOS(CGObjPC* pPC, const RefObjCommon* pRefCOS);
+
 // slot 329 (+0x524): summons a new COS of the reference object for the item.
 BOOL GObjPC_SummonNewCOS(CGObjPC* pPC, const RefObjCommon* pRefCOS, CGItem* pItem,
                          WORD* pwResult);
+
 // slot 330 (+0x528): summons the COS of the character data for the item.
 void GObjPC_SummonCOS(CGObjPC* pPC, CharData* pData, CGItem* pItem, WORD* pwResult);
+
 // slot 360 (+0x5A0)
 int GObjPC_IsCasting(CGObjPC* pPC);
+
 // +0xC0C of the player (non-zero blocks the summon).
 inline DWORD GObjPC_GetC0C(CGObjPC* pPC)
 {

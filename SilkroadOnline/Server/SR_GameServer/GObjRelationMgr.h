@@ -6,9 +6,49 @@
 
 #include "BSLib/BSDebug.h"
 #include "BSLib/ChunkAllocator.h"
-#include "SR_GameServer/Observer.h"
+#include <winsock2.h>
+#include <string>
 
 class CGObjChar;
+
+class CObserver;
+
+class CGObjChar;
+
+// The object the observers are registered with (RTTI CPublisher, vftable 0xAE0BD8, 0x14 bytes):
+// a member of the relation manager of a character (CGObjRelationMgr + 0x18).
+class CPublisher
+{
+public:
+    typedef std::set<CObserver*> ObserverSet;
+
+    // sub_432960 (__stdcall)
+    CPublisher()
+    {
+        m_pOwner = NULL;
+    }
+    // sub_4329C0 (deleting destructor vf00 0x432a80): only the set is destroyed.
+    virtual ~CPublisher() {}                                                // 0
+
+    // sub_429F00 (object in eax, observer pushed): removes the observer when it is registered.
+    void RemoveObserver(CObserver* pObserver);
+    // sub_432A10 (object in eax, argument in ebx): every observer leaves (slot 1 with the
+    // argument; that removes it from the set), then the set is emptied.
+    void DetachAll(DWORD dwArg);
+    // sub_4F9A30 (publisher in edi, observer pushed; sub_4F9A90, sub_4FBAE0): an observer that
+    // is not registered yet observes the publisher.
+    void AddObserver(CObserver* pObserver);
+
+public:
+    CGObjChar*      m_pOwner;       // +04 the character of the relation manager
+    ObserverSet     m_setObservers; // +08
+};
+
+C_ASSERT(FIELD_OFFSET(CPublisher, m_pOwner) == 0x04);
+
+C_ASSERT(FIELD_OFFSET(CPublisher, m_setObservers) == 0x08);
+
+C_ASSERT(sizeof(CPublisher) == 0x14);
 
 // The relations between characters: a character's CGObjRelationMgr publishes its notices to the
 // relations (CGObjRelation observers) of other characters registered with it. A player owns 7
@@ -73,13 +113,19 @@ public:
 };
 
 C_ASSERT(FIELD_OFFSET(CGObjRelation, m_bInUse) == 0x0C);
+
 C_ASSERT(FIELD_OFFSET(CGObjRelation, m_dwMask) == 0x14);
+
 C_ASSERT(FIELD_OFFSET(CGObjRelation, m_nRange) == 0x18);
+
 C_ASSERT(sizeof(CGObjRelation) == 0x1C);
+
 C_ASSERT(FIELD_OFFSET(CChunkAllocatorST<CGObjRelation>, m_FreeQue) == 0x0C);
+
 C_ASSERT(FIELD_OFFSET(CChunkAllocatorST<CGObjRelation>, m_strName) == 0x40);
 
 typedef std::vector<CGObjRelation>  ObjRelationVector;
+
 typedef std::set<CObserver*>        ObjObserverSet;
 
 // RTTI CGObjRelationMgr (vftable 0xAE0BF0, 0x38 bytes): a member of CGObjChar (slots 212
@@ -119,8 +165,11 @@ public:
 };
 
 C_ASSERT(FIELD_OFFSET(CGObjRelationMgr, m_vecRelation) == 0x08);
+
 C_ASSERT(FIELD_OFFSET(CGObjRelationMgr, m_Publisher) == 0x18);
+
 C_ASSERT(FIELD_OFFSET(CGObjRelationMgr, m_set2C) == 0x2C);
+
 C_ASSERT(sizeof(CGObjRelationMgr) == 0x38);
 
 // ---------------------------------------------------------------------------------------------
@@ -128,13 +177,47 @@ C_ASSERT(sizeof(CGObjRelationMgr) == 0x38);
 
 // slot 316 (+0x4F0): a notice of a relation (the source character, the bits of the mask).
 void GObjChar_OnRelationNotify(CGObjChar* pChar, CGObjChar* pSource, DWORD dwFlags);
+
 // slot 369 (+0x5C4): an observer of the character leaves (its character, the argument).
 void GObjChar_OnObserverLeft(CGObjChar* pChar, CGObjChar* pObserver, DWORD dwArg);
+
 // sub_485C10 (buffer in eax, object in ecx): the region ID of the object, written to the
 // buffer.
 const WORD* GObjChar_GetRegionID(CGObjChar* pChar, WORD* pBuffer);
+
 // +0x88: the position of the object (GOBJ_PLACE + 0x0C, GS4).
 inline const float* GObjChar_GetPlacePos(CGObjChar* pChar)
 {
     return (const float*)((const BYTE*)pChar + 0x88);
 }
+
+class CMsg;
+
+class CByteStream;
+
+class CGObjPC;
+
+// The packet helpers of the game server. MainProcess_SendToShardManager (sub_430990) is
+// declared in GameServerExtern.h and defined in GameNet.cpp.
+
+// sub_430A00 (__cdecl): a new packet of the network engine with the opcode.
+CMsg* GameMsg_Alloc(WORD wOpcode);
+
+// A data buffer object (e.g. 0xC66A00, the source of g_PCDataStream): vtable +0, data +4, size
+// +C, capacity +10. The owner of the class (the CGObjPC serialisation part) replaces this view.
+struct GAME_DATA_BUFFER
+{
+    void*   pVtbl;          // +00
+    BYTE*   pData;          // +04
+    DWORD   dw08;           // +08
+    int     nSize;          // +0C
+    int     nCapacity;      // +10
+};
+
+// sub_430A20 (__cdecl): sends the size bytes of the buffer to the player's client in packets of
+// the opcode (slots 158 / 159), each filled up to 0x20 bytes below its capacity.
+void GObjPC_SendBufferSplit(const GAME_DATA_BUFFER* pBuffer, CGObjPC* pPC, WORD wOpcode);
+
+// sub_436EE0 (string in eax, stream in ecx; CGObjStruct::vf294): WORD length (lstrlenA), then the
+// characters; returns the stream.
+CByteStream* ByteStream_WriteStdString(CByteStream* pStream, const std::string& str);

@@ -23,16 +23,19 @@
 #include "SR_GameServer/GObjPoolT.h"
 #include "SR_GameServer/GStorageOP.h"
 #include "EngineCommon/EngineMath.h"
-#include "SR_GameServer/GameNet.h"
+#include "SR_GameServer/GObjRelationMgr.h"
 #include "SR_GameServer/GameServerExtern.h"
 #include "SR_GameServer/GameWorldExtern.h"
 
-BS_IMPLEMENT_RUNTIME_CLASS(CGObjCOS, NULL, NULL, &CGObjNPC::classCGObjNPC)
-
-// The pool of the COS objects (the dynamic initializer sub_4D2F50, exit function sub_4D3020;
-// PopFree sub_4D33F0, AllocItemBlock sub_4D3710, Free sub_4D30E0). The name of the pool is
-// passed by the initializer's caller (not in the dumps); the class name as for the other pools.
-CChunkAllocatorST<CGObjCOS> CGObjCOS::s_Pool(NULL, 0, 500, "CGObjCOS");
+#include "SR_GameServer/TJ_CompositeItemKeeperForPet.h"
+#include "SR_GameServer/GObjCOS_Pet.h"
+#include <list>
+#include "SR_GameServer/AsyncQuery_LogWriter.h"
+#include "SR_GameServer/AsyncQuery_TimedJob.h"
+#include "SR_GameServer/GObjPC.h"
+#include "SR_GameServer/GParamKeeper.h"
+#include "SR_GameServer/Transaction.h"
+#include "SR_GameServer/InstanceItem.h"
 
 namespace
 {
@@ -88,7 +91,14 @@ void SendCommandError(CGObjCOS* pCOS, BYTE byCommand, WORD wError)
     pCOS->m_pOwner->SendMsgToPeer(pMsg);
 }
 
-} // namespace
+}  // namespace
+
+BS_IMPLEMENT_RUNTIME_CLASS(CGObjCOS, NULL, NULL, &CGObjNPC::classCGObjNPC)
+
+// The pool of the COS objects (the dynamic initializer sub_4D2F50, exit function sub_4D3020;
+// PopFree sub_4D33F0, AllocItemBlock sub_4D3710, Free sub_4D30E0). The name of the pool is
+// passed by the initializer's caller (not in the dumps); the class name as for the other pools.
+CChunkAllocatorST<CGObjCOS> CGObjCOS::s_Pool(NULL, 0, 500, "CGObjCOS");
 
 // sub_4D1860 (GObjFactory_NewObject, TypeID 1-2-3 without a class of its own)
 CGObj* GObjPool_New1_2_3()
@@ -684,4 +694,61 @@ WORD GObjCOS_GetRarityFactor(const WORD* pwRarity)
         LogPrintf(0x2000001, "COS Rarity Input Error : Input Value = [ %d ]", *pwRarity);
         return 0;
     }
+}
+
+BS_IMPLEMENT_RUNTIME_CLASS(CGObjCOS_Cart, NULL, NULL, &CGObjCOS::classCGObjCOS)
+
+// The pool of the carts (the dynamic initializer sub_4D3180, exit function sub_4D3250; PopFree
+// sub_4D3580, AllocItemBlock sub_4D3A10, Free sub_4D3310).
+CChunkAllocatorST<CGObjCOS_Cart> CGObjCOS_Cart::s_Pool(NULL, 0, 500, "CGObjCOS_Cart");
+
+// sub_4D2DF0 (GObjFactory_NewObject, TypeID 1-2-3, the cart)
+CGObj* GObjPool_New1_2_3_2()
+{
+    return GObjPool_New(CGObjCOS_Cart::s_Pool);
+}
+
+CGObjCOS_Cart::CGObjCOS_Cart()
+{
+}
+
+CGObjCOS_Cart::~CGObjCOS_Cart()
+{
+}
+
+// sub_4D95C0 (also CGObjCOS_Summoned::Reset, GObjCOS_Summoned.cpp)
+void CGObjCOS_Cart::Reset()
+{
+    CGObjCOS::Reset();
+}
+
+void CGObjCOS_Cart::FreeToPool(CGObj** ppObj)
+{
+    GObjPool_Delete(s_Pool, ppObj, "CGObjCOS_Cart");
+}
+
+void CGObjCOS_Cart::Release()
+{
+    CGObjCOS::Release();
+}
+
+const char* CGObjCOS_Pet::GetCharName()
+{
+    return ((CInstanceCOS*)m_pRecord)->CharName.c_str();
+}
+
+int CGObjCOS_Pet::vf374()
+{
+    return (int)&m_TimedJobMgr;
+}
+
+DWORD Party_RotateMembers(BYTE* pParty)
+{
+    std::list<DWORD*>& listMember = *(std::list<DWORD*>*)(pParty + 0x20);
+    if (listMember.empty())
+        return 0;
+    DWORD* pMember = listMember.front();
+    listMember.erase(listMember.begin());
+    listMember.push_back(pMember);
+    return pMember[1];
 }

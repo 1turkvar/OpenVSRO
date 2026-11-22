@@ -3,7 +3,7 @@
 #include "ServerCommon/InstanceRecords.h"
 #include "ServerCommon/RefDataObj.h"
 #include "SR_GameServer/GItem.h"
-#include "SR_GameServer/StorageUpdate.h"
+#include "SR_GameServer/InstanceItem.h"
 
 C_ASSERT(FIELD_OFFSET(CGMagicCubeStorageOP, m_bInUse) == 0x08);
 

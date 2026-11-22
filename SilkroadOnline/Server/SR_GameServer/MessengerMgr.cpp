@@ -13,30 +13,28 @@
 #include "SR_GameServer/MainProcess.h"
 #include "SR_GameServer/OverlappedJobMgr.h"
 #include "SR_GameServer/Transaction.h"         // Transaction_NewMsg7C00
-
-void Memo::WriteToMsg(CMsg* pMsg) const
-{
-    *pMsg << m_pRecord->FromCharName.c_str();
-    pMsg->WriteBytes(&m_pRecord->RefObjID, 4);
-    pMsg->WriteBytes(&m_dwNo, 4);
-    pMsg->WriteBytes(&m_pRecord->Status, 1);
-}
-
-// ---------------------------------------------------------------------------------------------
-// Friend / Memo (the same code as SR_ShardManager's)
+#include "SR_GameServer/MessengerMgr.h"
+#include "SR_GameServer/TrainingCamp.h"
 
 namespace
 {
 
+// ---------------------------------------------------------------------------------------------
+// Friend / Memo (the same code as SR_ShardManager's)
+
+
 const unsigned int TABLE_FRIEND         = 0x14;
-const unsigned int TABLE_MEMO           = 0x15;
 
 const WORD MSG_MESSENGER_NOTIFY         = 0x3B07;
+
 const WORD MSG_MESSENGER_FRIEND_LIST    = 0x3305;
+
 const WORD MSG_SM_MESSENGER             = 0x7B06;
+
 const WORD SM_MESSENGER_FRIEND_REQUEST  = 0x7302;
 
 const BYTE MESSENGER_NOTIFY_FRIEND_ADDED = 2;
+
 const BYTE MESSENGER_NOTIFY_FRIEND_STATE = 4;
 
 // The most friends a list carries.
@@ -50,74 +48,7 @@ inline void Msg_WriteByte(CMsg* pMsg, BYTE byValue)
     pMsg->WriteBytes(&byValue, 1);
 }
 
-} // namespace
-
-void Friend::ReleaseRecord()
-{
-    m_pPC = NULL;
-    m_nState = 1;
-    if (m_pRecord)
-    {
-        if (g_pShardDB)
-            g_pShardDB->GetTable(TABLE_FRIEND)->FreeRecord(m_pRecord);
-        m_pRecord = NULL;
-    }
-}
-
-void Friend::WriteToMsg(CMsg* pMsg) const
-{
-    *pMsg << m_pRecord->FriendCharID << m_pRecord->FriendCharName.c_str()
-          << m_pRecord->RefObjID << (BYTE)m_nState;
-}
-
-// sub_5DB200
-void Friend::ReadFromMsg(CMsg* pMsg)
-{
-    CInstanceFriend* pRecord = m_pRecord;
-    *pMsg >> pRecord->FriendCharID;
-    *pMsg >> pRecord->FriendCharName;
-    *pMsg >> pRecord->RefObjID;
-    BYTE byState;
-    *pMsg >> byState;
-    m_nState = byState;
-}
-
-void Memo::ReleaseRecord()
-{
-    if (m_pRecord)
-    {
-        if (g_pShardDB)
-            g_pShardDB->GetTable(TABLE_MEMO)->FreeRecord(m_pRecord);
-        m_pRecord = NULL;
-    }
-}
-
-// ---------------------------------------------------------------------------------------------
-// CMessenger
-
-// 0x5D6230 / 0x5D6300: SR_ShardManager's code (CMessenger::ctor / dtor).
-CMessenger::CMessenger()
-{
-    m_pPC = NULL;
-}
-
-CMessenger::~CMessenger()
-{
-}
-
-// sub_5D61E0
-void CMessenger::FreePtr(CMessenger*& pMessenger)
-{
-    if (pMessenger)
-    {
-        if (pMessenger->m_bInUse)
-        {
-            pMessenger->m_bInUse = 0;
-            s_Pool.Free(pMessenger);
-        }
-        pMessenger = NULL;
-    }
-}
+}  // namespace
 
 // sub_5D6380
 BYTE CMessenger::Load(CGObjPC* pPC)

@@ -14,14 +14,16 @@
 #include "ServerFramework/ServerDataExtern.h"
 #include "ServerFramework/ServerProcess.h"
 #include "SR_GameServer/CmdSrcNet.h"
-#include "SR_GameServer/EventArg.h"
+#include "SR_GameServer/GameEventArg.h"
 #include "SR_GameServer/BattleArena.h"            // CBattleArenaManager::GetNPCFlags
-#include "SR_GameServer/FlagWorld.h"              // CFlagWorldManager::GetKisaengFlag
+#include "SR_GameServer/BattleArenaInfoPoint.h"
+#include "SR_GameServer/TriggeredActor.h"
 #include "NavMesh_new/RegionManagerBody.h"
 #include "SR_GameServer/SiegeFortressCommon.h"          // CSiegeFortressMgr::HasStruct
+#include "SR_GameServer/SiegeFortressMgr.h"
 #include "SR_GameServer/GameExtern.h"
 #include "SR_GameServer/GItem.h"                // GS21: CGItem slot 311, GItem_SetPickOwner
-#include "SR_GameServer/GameNet.h"
+#include "SR_GameServer/GObjRelationMgr.h"
 #include "SR_GameServer/GameServerExtern.h"
 #include "SR_GameServer/Game.h"
 #include "SR_GameServer/GameWorldExtern.h"
@@ -29,20 +31,52 @@
 #include "SR_GameServer/AsyncQuery.h"
 #include "SR_GameServer/GMsgFilterRule.h"
 #include "SR_GameServer/GObjCOS.h"             // CGObjCOS::Despawn (the cart, slot 219)
-#include "SR_GameServer/GObjEventZone.h"       // CGObjEventZone::GetZoneState (slot 307)
+#include "SR_GameServer/GObjStruct.h"
 #include "SR_GameServer/GObjExtern.h"
 #include "SR_GameServer/GObjPC.h"
 #include "SR_GameServer/GStorageOP.h"
-#include "SR_GameServer/LogBuilder.h"
 #include "SR_GameServer/FleaMarket.h"
+#include "SR_GameServer/FMarketManager.h"
 #include "ServerCommon/ByteStream.h"
 #include "ServerCommon/InstanceRecords.h"
 #include "ServerCommon/RefDataObj.h"
 #include "ServerCommon/ShardDB.h"
 
+#include <winsock2.h>
+#include <windows.h>
+#include <vector>
+#include "BSNet/IBSNet.h"
+#include "Common/Framework/MassiveMsg.h"
+#include "SR_GameServer/GCharAutoCommandActor.h"
+#include "SR_GameServer/GObjMoverByCmd.h"          // Provided by GS20b (branch wt/gs20b)
+#include "SR_GameServer/GObjPC_Party.h"        // Party_SendChat
+#include "SR_GameServer/Guild.h"
+#include "SR_GameServer/TrainingCamp.h"
+#include "SR_GameServer/Transaction.h"
+#include "SR_GameServer/UserMsgDumpMgr.h"
+
+// GObjCharMsg.cpp: the message slots of CGObjChar (376 .. 385; 0x4B0D70 .. 0x4B22A2, with the
+// chat text reader sub_4B16A0), the scheduler callbacks the constructor registers (0x4AC6B0 ..
+// 0x4AC710) and the hwan bonus lookup of the reference data. The class is declared in GObjChar.h
+// (GS25).
+
 // The source file the CLAMP lines of the HP / MP setters name (GObjChar.h of the original).
 static const char s_szGObjCharHeader[] =
     "d:\\work2005\\source\\silkroadonline\\server\\sr_gameserver\\GObjChar.h";
+
+// The texts of the reduced recovery (CP949: the absorbed amount is reduced).
+static const char s_szRecoverHP[] =
+    "\xC8\xED\xBC\xF6\xB7\xAE\xB0\xA8\xBC\xD2 ( hp:%d->%d )";               // 0xAEBEC0
+
+static const char s_szRecoverMP[] =
+    "\xC8\xED\xBC\xF6\xB7\xAE\xB0\xA8\xBC\xD2 ( mp:%d->%d )";               // 0xAEBEDC
+
+// The bonus kinds of the hwan levels.
+enum
+{
+    HWAN_BONUS_DAMAGE   = 0x44414252,       // the parameters 174 .. 177 (decreased)
+    HWAN_BONUS_SPEED    = 0x53504455,       // the speed parameters 23 / 24
+};
 
 // ---------------------------------------------------------------------------------------------
 // CGObjChar: construction, reset, initialisation, release
@@ -356,12 +390,6 @@ WORD CGObjChar::OffsetHPMP(int nHP, int nMP, WORD wFlags)
     m_wDirty |= wFlags;
     return wFlags;
 }
-
-// The texts of the reduced recovery (CP949: the absorbed amount is reduced).
-static const char s_szRecoverHP[] =
-    "\xC8\xED\xBC\xF6\xB7\xAE\xB0\xA8\xBC\xD2 ( hp:%d->%d )";               // 0xAEBEC0
-static const char s_szRecoverMP[] =
-    "\xC8\xED\xBC\xF6\xB7\xAE\xB0\xA8\xBC\xD2 ( mp:%d->%d )";               // 0xAEBEDC
 
 WORD CGObjChar::Recover(int nHP, int nMP, WORD wFlags)
 {
@@ -1061,13 +1089,6 @@ void CGObjChar::SendHwanLevel(BYTE byLevel)
     pMsg->WriteBytes(1, &byLevel);
     GObj_SendToRegion(this, pMsg);
 }
-
-// The bonus kinds of the hwan levels.
-enum
-{
-    HWAN_BONUS_DAMAGE   = 0x44414252,       // the parameters 174 .. 177 (decreased)
-    HWAN_BONUS_SPEED    = 0x53504455,       // the speed parameters 23 / 24
-};
 
 void CGObjChar::ApplyHwanBonus(DWORD dwKind, float fValue)
 {
@@ -2146,53 +2167,65 @@ BOOL GObjChar_CanPickItem(DWORD dwItemID, CGObjChar* pChar, WORD* pwResult, floa
     return TRUE;
 }
 
-// ---------------------------------------------------------------------------------------------
-// CGCharAbnormalStatusMgr::SendUpdate (sub_4A5C60, __stdcall; GS24's class): the 0x30D2
-// message of the states to the owner; a state no longer in the mask ends (handler event 2).
+PFN_CHAR_MSG_HANDLER g_apfnCharMsgHandler[0x800];
 
-void CGCharAbnormalStatusMgr::SendUpdate()
+// The index of the last message slot 376 dispatched (word_D6DE14).
+WORD g_wLastCharMsgIndex;
+
+C_ASSERT(sizeof(PFN_CHAR_MSG_HANDLER) == 8);
+
+// ---------------------------------------------------------------------------------------------
+// The scheduler callbacks (vcall thunks of the slots, registered by the constructor)
+
+// sub_4AC6B0
+void CGObjChar::OnSchedule1s()
 {
-    CGObjChar* pOwner = m_pOwner;
-    if (!pOwner)
-        return;
-    pOwner->m_wDirty |= GOBJCHAR_DIRTY_ABNORMAL;
-    if (!pOwner->IsPC())
-        return;
-    CMsg* pMsg = pOwner->AllocMsgForPeer(0x30D2);
-    pMsg->WriteBytes(4, &m_dwMask);
-    if (m_dwMask)
+    OnTick1s();
+}
+
+// sub_4AC6C0
+void CGObjChar::OnSchedule30s()
+{
+    OnTick30s();
+}
+
+// sub_4AC6D0
+void CGObjChar::OnSchedule10s()
+{
+    OnTick10s();
+}
+
+// sub_4AC6F0
+void CGObjChar::OnSchedule4s()
+{
+    RegenerateHPMP();
+}
+
+// sub_4AC700
+void CGObjChar::OnSchedule60s()
+{
+    OnTick60s();
+}
+
+// sub_4AC710
+void CGObjChar::OnSchedule600s()
+{
+    OnTick600s();
+}
+
+// ---------------------------------------------------------------------------------------------
+// sub_4AC7D0 (reference data in edx, level pushed; CGObjChar::vf198): the bonuses of a hwan level
+// (the vector +0x8CC); a level beyond it asserts and gives NULL.
+
+const std::vector<GOBJ_HWAN_BONUS>* GameReferenceData_GetHwanBonus(CGameReferenceData* pRef,
+                                                                   BYTE byLevel)
+{
+    const std::vector<const std::vector<GOBJ_HWAN_BONUS>*>& vec =
+        *(const std::vector<const std::vector<GOBJ_HWAN_BONUS>*>*)((BYTE*)pRef + 0x8CC);
+    if (byLevel >= vec.size())
     {
-        for (int i = 0; i < STATUS_COUNT; ++i)
-        {
-            sGCharAbnormalStatus* pStatus = &m_aStatus[i];
-            if (!pStatus->byActive)
-                continue;
-            DWORD dwDuration = (DWORD)(__int64)((double)pStatus->dwDuration / 100.0);
-            DWORD dwElapsed = (WORD)(int)((double)(DWORD)(GetTickCount() - pStatus->dwStartTick)
-                                          / 100.0);
-            pMsg->WriteBytes(4, &dwDuration);
-            pMsg->WriteBytes(2, &dwElapsed);
-            if (pStatus->dwMask & m_dwMask)
-            {
-                if (pStatus->byKind == 2)
-                {
-                    DWORD dwLevel = pStatus->byLevel;
-                    pMsg->WriteBytes(2, &dwLevel);
-                }
-                else
-                {
-                    pMsg->WriteBytes(2, &pStatus->wLevel2);
-                }
-            }
-            else
-            {
-                pStatus->byRefreshed = 0;
-                pStatus->byActive = 0;
-                pStatus->byCured = 1;
-                pStatus->byCasterLost = 0;
-                (this->*m_apfnHandler[i])(EVENT_END, pStatus);
-            }
-        }
+        BSAssertFail();
+        return NULL;
     }
-    pOwner->SendMsgToPeer(pMsg);
+    return vec[byLevel];
 }

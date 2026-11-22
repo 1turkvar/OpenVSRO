@@ -10,7 +10,7 @@
 #include "ServerCommon/RefDataShop.h"
 #include "ServerCommon/ReferenceData.h"
 #include "ServerFramework/ServerDataExtern.h"
-#include "SR_GameServer/AQAvatarSpecial.h"
+#include "SR_GameServer/AsyncQuery_LogWriter.h"
 #include "SR_GameServer/AsyncQuery.h"
 #include "SR_GameServer/InstanceItem.h"
 #include "SR_GameServer/GameServerExtern.h"
@@ -18,9 +18,20 @@
 #include "SR_GameServer/GObjPC.h"
 #include "SR_GameServer/GObjPoolT.h"
 #include "SR_GameServer/GParamKeeper.h"
-#include "SR_GameServer/LogBuilder.h"
+#include "SR_GameServer/Transaction.h"
 
-CChunkAllocatorST<CGItemEquip> CGItemEquip::s_Pool(NULL, 0, 500, "CGItemEquip");
+#include "SR_GameServer/GItem.h"
+#include <math.h>
+#include <stdlib.h>
+#include "BSNet/Msg.h"
+#include "ServerCommon/ByteStream.h"
+#include "SR_GameServer/AsyncQuery_Storage.h"
+#include "SR_GameServer/FleaMarket.h"
+#include "SR_GameServer/Game.h"
+#include "SR_GameServer/GObjRelationMgr.h"
+#include "SR_GameServer/GObjChar.h"
+#include "SR_GameServer/OpenMarketAgent.h"
+#include "SR_GameServer/TradeMgr.h"
 
 namespace
 {
@@ -46,7 +57,37 @@ void ClampLog(double dMin, double dMax, int nLine)
                  dMin, dMax, s_szGItemEquipFile, nLine);
 }
 
-} // namespace
+// ---------------------------------------------------------------------------------------------
+// The bonuses of the plus and the item abilities
+
+
+typedef std::map<WORD, RefMagicOptLevel*> MagicOptLevelMap;
+
+// The magic option levels of the game reference data (CReferenceData +0x268 +0x5C0).
+MagicOptLevelMap& GameReferenceData_GetMagicOptLevels(CGameReferenceData* pRef)
+{
+    return *(MagicOptLevelMap*)((BYTE*)pRef + 0x828);
+}
+
+RefMagicOptTables* GameReferenceData_GetMagicOptTables(CGameReferenceData* pRef)
+{
+    return (RefMagicOptTables*)((BYTE*)pRef + 0x268);
+}
+
+// The game server's reference data starts with CReferenceData.
+inline CReferenceData* GameReferenceData_Base(CGameReferenceData* pRef)
+{
+    return (CReferenceData*)pRef;
+}
+
+}  // namespace
+
+void CGItem::SetItemLock(int nValue)
+{
+    m_dwItemLock = nValue;
+}
+
+CChunkAllocatorST<CGItemEquip> CGItemEquip::s_Pool(NULL, 0, 500, "CGItemEquip");
 
 // sub_4959F0 (GObjFactory_NewObject, TypeID 3-1)
 CGObj* GObjPool_New3_1()
@@ -795,33 +836,6 @@ void CGItemEquip::ActivateAvatarItem(DWORD nArg1, WORD* pwResult, DWORD nArg3)
     }
     *pwResult = GameDBJob_Post(pJob, 1) ? 1 : 0x1811;
 }
-
-// ---------------------------------------------------------------------------------------------
-// The bonuses of the plus and the item abilities
-
-namespace
-{
-
-typedef std::map<WORD, RefMagicOptLevel*> MagicOptLevelMap;
-
-// The magic option levels of the game reference data (CReferenceData +0x268 +0x5C0).
-MagicOptLevelMap& GameReferenceData_GetMagicOptLevels(CGameReferenceData* pRef)
-{
-    return *(MagicOptLevelMap*)((BYTE*)pRef + 0x828);
-}
-
-RefMagicOptTables* GameReferenceData_GetMagicOptTables(CGameReferenceData* pRef)
-{
-    return (RefMagicOptTables*)((BYTE*)pRef + 0x268);
-}
-
-// The game server's reference data starts with CReferenceData.
-inline CReferenceData* GameReferenceData_Base(CGameReferenceData* pRef)
-{
-    return (CReferenceData*)pRef;
-}
-
-} // namespace
 
 // sub_498020
 void GItemEquip_AttachOptLevelBonus(CGItemEquip* pItem, WORD* pwResult)

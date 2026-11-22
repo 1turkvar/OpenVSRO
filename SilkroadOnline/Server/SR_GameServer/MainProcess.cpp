@@ -9,12 +9,13 @@
 #include "ServerFramework/OverlapJob.h"
 #include "ServerFramework/ServerBody.h"
 #include "ServerFramework/ServerDataExtern.h"
-#include "SR_GameServer/AQBase.h"
+#include "SR_GameServer/AsyncQuery_LogWriter.h"
 #include "SR_GameServer/GameServerExtern.h"
 #include "SR_GameServer/GameWorld.h"
 #include "SR_GameServer/ServerEvent_Middleman.h"
 #include "SR_GameServer/GObjPC.h"
 #include "SR_GameServer/OpenMarketAgent.h"
+#include "SR_GameServer/OpenMarketMgr.h"
 
 using namespace ServerFramework;
 

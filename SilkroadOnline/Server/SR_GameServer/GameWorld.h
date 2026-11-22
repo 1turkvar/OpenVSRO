@@ -10,6 +10,7 @@
 #include "ServerCommon/GameWorldCommon.h"
 #include "SR_GameServer/AIHive.h"
 #include "SR_GameServer/GObj.h"
+#include "SR_GameServer/Game.h"
 
 // GameWorld.h: the game server's game worlds (CGameWorld, vftable 0xAFF5E4, 55 slots) and their
 // layers (instances; CGameWorldLayer, vftable 0xB000EC). The worlds are created by
@@ -20,80 +21,18 @@
 // the other members and slots come with the chunks of their classes.
 
 class CGObjPC;
+
 class CGItem;
+
 class CMsg;
+
 class CWorldMap;
+
 class CSiegeFortress;
+
 struct GOBJ_ENTRY_POINT;
+
 struct RefTeleportLinkedEvent;
-
-// ---------------------------------------------------------------------------------------------
-// CGameWorldLayer (0xF4 bytes; ctor sub_5F26C0, dtor sub_5F2820, pooled: s_Pool)
-
-class CGameWorldLayer
-{
-public:
-    // sub_5F26C0 (__thiscall)
-    CGameWorldLayer();
-    // sub_5F2820 (vector deleting CGameWorldLayer slot 0 0x5F45A0)
-    virtual ~CGameWorldLayer();                                                     // 0
-    // CGameWorldLayer::vf01 (0x5F2680): the pool release ("CGameWorldLayer").
-    virtual void Release();                                                         // 1
-    // CGameWorldLayer slots 2 (+8) / 3 (+0xC): the layer data of CGObj slots 150 / 151.
-    virtual int GetData(DWORD dwArg1);                                              // 2
-    virtual int SetData(DWORD dwArg1, DWORD dwArg2);                                // 3
-    // CGameWorldLayer::vf04 (0x5F28F0): world ID, instance ID, layer ID, the DWORD +0x14 and the
-    // create parameters; the hive slots of the AI (CGameAI::CreateInstanceHiveSlots).
-    virtual int Init(DWORD dwWorldID, DWORD dwInstanceID, WORD wLayerID, const DWORD* pdw14,
-                     const sGameWorldCreateParam* pParam);                          // 4
-    // CGameWorldLayer::vf05 (0x5F2DD0): the reset of the pool.
-    virtual void ResetForPool();                                                    // 5
-    // CGameWorldLayer::vf06 (0x5F2BA0).
-    virtual BYTE Slot06();                                                          // 6
-
-    // sub_5F3310 (layer in ecx, zone pushed): the event zone object of the _RefEventZone row
-    // ("STORE_EVENTZONE_DEFAULT", TypeID 4-2) is created in this layer at the zone's place (the
-    // row's +0xDC); NULL on failure.
-    CGObjChar* CreateEventZoneObject(const RefTeleportLinkedEvent* pZone);
-    // sub_5F2A40 (__stdcall layer; the shard manager's 0xBC10 / 0x3C15): one event zone object
-    // per zone of every region of the layer's world (each asserted). The callers ignore eax.
-    void CreateEventZoneObjects();
-
-    WORD GetLayerID() const { return m_wLayerID; }
-    GObjUserMap* GetUsers() { return &m_mapUser; }
-    CEventHandlers* GetEventHandlers() { return &m_EventHandlers; }
-    std::vector<AI::AI_HIVE_SLOT>* GetHiveSlots() { return &m_vecHiveSlot; }
-
-public:
-    // +0x00 vftable 0xB000EC
-    BYTE                            m_bInUse;           // +04 (pool)
-    GObjUserMap                     m_mapUser;          // +08 the objects of the layer
-    DWORD                           m_dw14;             // +14
-    std::vector<AI::AI_HIVE_SLOT>   m_vecHiveSlot;      // +18 the spawn slots of the hives
-    BYTE                            m_abData28[0x0C];   // +28 map, the layer data (sub_5F36F0)
-    CEventHandlers                  m_EventHandlers;    // +34
-    DWORD                           m_dwWorldID;        // +68
-    DWORD                           m_dw6C;             // +6C
-    DWORD                           m_dwInstanceID;     // +70
-    WORD                            m_wLayerID;         // +74
-    sGameWorldCreateParam           m_Param;            // +78
-    BYTE                            m_abA4[0x2C];       // +A4 (sub_63ED10 / sub_63EE20)
-    BYTE                            m_abD0[0x0C];       // +D0 map (sub_5F2420)
-    BYTE                            m_abDC[0x0C];       // +DC map (sub_5F2530)
-    BYTE                            m_abTriggerE8[0x0C];// +E8 the game triggers ("Layer")
-
-    // CQue_CGameWorldLayer (the pool; defined with the chunk of the layer's constructor).
-    static CChunkAllocatorST<CGameWorldLayer> s_Pool;
-};
-
-C_ASSERT(FIELD_OFFSET(CGameWorldLayer, m_mapUser) == 0x08);
-C_ASSERT(FIELD_OFFSET(CGameWorldLayer, m_vecHiveSlot) == 0x18);
-C_ASSERT(FIELD_OFFSET(CGameWorldLayer, m_EventHandlers) == 0x34);
-C_ASSERT(FIELD_OFFSET(CGameWorldLayer, m_dwWorldID) == 0x68);
-C_ASSERT(FIELD_OFFSET(CGameWorldLayer, m_wLayerID) == 0x74);
-C_ASSERT(FIELD_OFFSET(CGameWorldLayer, m_Param) == 0x78);
-C_ASSERT(FIELD_OFFSET(CGameWorldLayer, m_abD0) == 0xD0);
-C_ASSERT(sizeof(CGameWorldLayer) == 0xF4);
 
 // ---------------------------------------------------------------------------------------------
 // CGameWorld (0x4C bytes; ctor sub_5EB360, dtor CGameWorld::dtor 0x5EB410)
@@ -232,52 +171,11 @@ public:
 };
 
 C_ASSERT(FIELD_OFFSET(CGameWorld, m_vecLayer) == 0x0C);
+
 C_ASSERT(FIELD_OFFSET(CGameWorld, m_listLayer) == 0x1C);
+
 C_ASSERT(FIELD_OFFSET(CGameWorld, m_vec28) == 0x28);
+
 C_ASSERT(FIELD_OFFSET(CGameWorld, m_pController) == 0x38);
+
 C_ASSERT(sizeof(CGameWorld) == 0x4C);
-
-// ---------------------------------------------------------------------------------------------
-// CGameWorld_Siege (vftable 0xB00FDC, 62 slots, 0x90 bytes; ctor 0x600C60)
-
-// One timer of the siege world: set, and the tick it was set at.
-struct SIEGE_WORLD_TIMER
-{
-    BYTE    bSet;           // +0
-    DWORD   dwTick;         // +4
-};
-
-class CGameWorld_Siege : public CGameWorld
-{
-public:
-    // CGameWorld_Siege::ctor (0x600C60)
-    CGameWorld_Siege();
-    // sub_600D20 (scalar deleting CGameWorld_Siege::vf00 0x600D00)
-    virtual ~CGameWorld_Siege();
-
-    // Slots 55 .. 58 (the kinds 2 .. 5 of slot 10).
-    virtual int Slot55(const WORD* pwWorldID, DWORD a2, DWORD a3);                  // 55
-    virtual int Slot56(const WORD* pwWorldID, DWORD a2, DWORD a3);                  // 56
-    virtual int Slot57(const WORD* pwWorldID, DWORD a2, DWORD a3);                  // 57
-    virtual int Slot58(const WORD* pwWorldID, DWORD a2, DWORD a3);                  // 58
-    // CGameWorld_Siege::vf59 (0x600C30) / vf60 (0x600C40): the fortress of the world (+0x7C).
-    virtual void SetFortress(CSiegeFortress* pFortress);                            // 59
-    virtual CSiegeFortress* GetFortress();                                          // 60
-    virtual int Slot61(DWORD a1);                                                   // 61
-
-    // GetTickCount_wrap_7 (0x600D70; world in esi; sub_5F5B60 after slot 59): every timer
-    // cleared, then the first one set to now; eax the tick.
-    DWORD ResetTimers();
-
-public:
-    SIEGE_WORLD_TIMER       m_aTimer[6];        // +4C
-    CSiegeFortress*         m_pFortress;        // +7C slot 59
-    DWORD                   m_dw80;             // +80
-    DWORD                   m_dw84;             // +84 (1)
-    DWORD                   m_dw88;             // +88
-    DWORD                   m_dw8C;             // +8C slot 45
-};
-
-C_ASSERT(FIELD_OFFSET(CGameWorld_Siege, m_aTimer) == 0x4C);
-C_ASSERT(FIELD_OFFSET(CGameWorld_Siege, m_pFortress) == 0x7C);
-C_ASSERT(sizeof(CGameWorld_Siege) == 0x90);

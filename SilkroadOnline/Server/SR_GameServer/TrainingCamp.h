@@ -9,6 +9,7 @@
 #include "ServerCommon/TrainingCampCommon.h"
 #include "SR_GameServer/GObjPC.h"            // Map14_GetAtLowerBound
 #include "SR_GameServer/Transaction.h"
+#include <vector>
 
 // TrainingCamp.h: the leaf functions of the game server's training camp (CTrainingCampCommon
 // and its members, shared with SR_ShardManager), the game server's camp (CTrainingCamp) and the
@@ -21,6 +22,7 @@
 // CountTrainees (0x5E43E0 / 0x5E4460).
 
 class CGObjPC;
+
 class CTrainingCampManager;
 
 // sub_5E42C0 (name in ebx, camp pushed): the member whose name equals the name (case
@@ -48,6 +50,7 @@ void GObjPC_TrainingCampSub5DEE80(CGObjPC* pPC);
 // registers). The honor buff code (sub_5DD9B0, "[EngageHonorBuffSkill]") walks it from the last
 // entry down. The last entry is empty.
 const int TRAINING_CAMP_HONOR_BUFF_COUNT = 5;
+
 extern std::string g_astrTrainingCampHonorBuffSkill[TRAINING_CAMP_HONOR_BUFF_COUNT];
 
 // ---------------------------------------------------------------------------------------------
@@ -220,5 +223,156 @@ public:
 };
 
 C_ASSERT(FIELD_OFFSET(CTrainingCampManager, m_mapCampByID) == 0x14);
+
 C_ASSERT(FIELD_OFFSET(CTrainingCampManager, m_mapCampByChar) == 0x20);
+
 C_ASSERT(FIELD_OFFSET(CTrainingCampManager, m_pBoardMsg) == 0x2C);
+
+// Messenger.h: the game server's messenger data (the friends and memos of a character; manager
+// 0xD6A998, GetSingleton_CMessengerMgr). The classes mirror SR_ShardManager's (SR_ShardManager\
+// Messenger.h) with the player instead of the user; the memo carries one more DWORD. The pools
+// (s_Pool, their dynamic initializers) come with chunk 25, the block allocations with chunk 86,
+// the Release slots with chunk 46.
+
+class CGObjPC;
+
+// One friend (20 bytes, RTTI Friend, vftable 0xAFED90).
+class Friend
+{
+public:
+    // sub_5DB020 (sub_5DBBB0): the same code as Friend::ctor (0x44c8e0) of SR_ShardManager.
+    Friend()
+        : m_nState(-1)
+    {
+        m_pRecord = NULL;
+        m_pPC = NULL;
+        m_nState = 1;
+    }
+
+    // Friend::vf00 (0x5DB0E0) Provided by chunk 46
+    virtual void Release();                                         // 0
+
+    // sub_5DB080 (the same body as CGuildMember::Alloc, another pool): a friend from the pool,
+    // marked as taken.
+    static Friend* Alloc()
+    {
+        return PoolObject_Alloc<Friend>();
+    }
+    // Friend::ReleaseRecord (0x5DB290) / Friend::WriteToMsg (0x5DB1A0): the same code as
+    // SR_ShardManager's (0x44CA90 / 0x44CA30) with the player: the player and the state (1) are
+    // reset, the record goes back to the friend table (0x14); CharID, name, RefObjID, state.
+    void ReleaseRecord();
+    void ResetForPool()
+    {
+        ReleaseRecord();
+    }
+    void WriteToMsg(CMsg* pMsg) const;
+    // sub_5DB200 (friend in ebx, packet in esi; CMessenger::ReadFriendList): FriendCharID, name
+    // and RefObjID straight into the record, then the state (BYTE). The caller ignores eax.
+    void ReadFromMsg(CMsg* pMsg);
+
+public:
+    int                 m_nState;       // +0x04  0 online, 1 offline
+    BYTE                m_bInUse;       // +0x08
+    CInstanceFriend*    m_pRecord;      // +0x0C
+    CGObjPC*            m_pPC;          // +0x10
+
+    static CChunkAllocatorST<Friend> s_Pool;        // Provided by chunk 25
+};
+
+C_ASSERT(FIELD_OFFSET(Friend, m_pRecord) == 0x0C);
+
+C_ASSERT(sizeof(Friend) == 20);
+
+// One memo (16 bytes, RTTI Memo, vftable 0xAFED98).
+class Memo
+{
+public:
+    // sub_5DB050 (sub_5DBED0)
+    Memo()
+    {
+        m_dwNo = 0;
+        m_pRecord = NULL;
+    }
+
+    // Memo::vf00 (0x5DB160) Provided by chunk 46
+    virtual void Release();                                         // 0
+
+    // sub_5DB120 (ecx passed through; sub_5D6ED0): a memo from the pool, marked as taken.
+    static Memo* Alloc()
+    {
+        return PoolObject_Alloc<Memo>();
+    }
+    // sub_5DB2D0 (memo in eax, number pointer in edx, record in ecx; sub_5D6ED0): binds the
+    // record and the number; returns the memo.
+    Memo* Init(const DWORD* pdwNo, CInstanceMemo* pRecord)
+    {
+        m_pRecord = pRecord;
+        m_dwNo = *pdwNo;
+        return this;
+    }
+    // sub_5DB310 (packet in ecx, memo in ebx; sub_5D6BC0): sender name, RefObjID, the number,
+    // status. The caller ignores eax (the result of the last CMsg::WriteBytes).
+    void WriteToMsg(CMsg* pMsg) const;
+    // Memo::ReleaseRecord (0x5DB2E0): the same code as SR_ShardManager's (0x44CAD0): the record
+    // goes back to the memo table (0x15).
+    void ReleaseRecord();
+    void ResetForPool()
+    {
+        ReleaseRecord();
+    }
+
+public:
+    BYTE            m_bInUse;       // +0x04
+    CInstanceMemo*  m_pRecord;      // +0x08
+    DWORD           m_dwNo;         // +0x0C
+
+    static CChunkAllocatorST<Memo> s_Pool;          // Provided by chunk 25
+};
+
+C_ASSERT(FIELD_OFFSET(Memo, m_pRecord) == 0x08);
+
+C_ASSERT(FIELD_OFFSET(Memo, m_dwNo) == 0x0C);
+
+C_ASSERT(sizeof(Memo) == 16);
+
+// CMessengerCommon (vftable 0xAFEDA0): only the virtual destructor (scalar deleting dtor
+// 0x5DB380).
+class CMessengerCommon
+{
+public:
+    // sub_5DB370 (object in eax; CMessenger::ctor): sets the vftable, returns the object. The
+    // same code as CMessengerCommon::ctor (0x44cb00) of SR_ShardManager.
+    CMessengerCommon() {}
+    virtual ~CMessengerCommon() {}
+};
+
+// One ballot (0x14 bytes, RTTI CVoteResult, vftable 0xAFF428).
+class CVoteResult
+{
+public:
+    // sub_5E74B0 (sub_5E9F60)
+    CVoteResult()
+    {
+        m_dwVoteID = 0;
+        m_dwCharID = 0;
+        m_byChoice = 0xFF;
+    }
+
+    // CVoteResult::vf00 (0x5E76A0) Provided by chunk 46
+    virtual void Release();                                                 // 0
+    // vector deleting dtor 0x5EA2E0
+    virtual ~CVoteResult() {}                                               // 1
+
+public:
+    BYTE    m_bInUse;       // +04
+    DWORD   m_dwVoteID;     // +08
+    DWORD   m_dwCharID;     // +0C
+    BYTE    m_byChoice;     // +10 0xFF: none
+
+    // Provided by chunk 25 (sub_5E8DB0; the name "CVoteResult" is set by the inlined
+    // CChunkAllocatorST::SetName 0x5E9610).
+    static CChunkAllocatorST<CVoteResult> s_Pool;
+};
+
+C_ASSERT(sizeof(CVoteResult) == 0x14);

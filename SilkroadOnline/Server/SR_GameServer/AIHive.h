@@ -6,19 +6,19 @@
 #include <vector>
 
 #include "BSLib/BSDebug.h"
+#include "SR_GameServer/AISquadManager.h"
 
 struct RefHiveRow;
+
 struct RefNestRow;
 
-// 0xC82620 (AITactics.h)
-extern DWORD g_dwAITick;
+namespace AI
+{
 
 // AIHive.h: AI::CAIHive, the spawn group of the nests of one _RefHive row in a game world, and
 // the per instance spawn slots CGameAI builds for it (AIHive.cpp); the game world instances are
 // Provided by GS76.
 
-namespace AI
-{
 
 class CNest;
 
@@ -83,7 +83,9 @@ struct AI_HIVE_SLOT
 };
 
 C_ASSERT(FIELD_OFFSET(AI_HIVE_SLOT, vecNest) == 0x18);
+
 C_ASSERT(FIELD_OFFSET(AI_HIVE_SLOT, pSpawnNest) == 0x3C);
+
 C_ASSERT(sizeof(AI_HIVE_SLOT) == 0x40);
 
 // ---------------------------------------------------------------------------------------------
@@ -167,9 +169,13 @@ public:
 };
 
 C_ASSERT(sizeof(CAIHive::PFN_STEP) == 4);
+
 C_ASSERT(FIELD_OFFSET(CAIHive, m_mapNest) == 0x10);
+
 C_ASSERT(FIELD_OFFSET(CAIHive, m_vecNest) == 0x1C);
+
 C_ASSERT(FIELD_OFFSET(CAIHive, m_dwIndex) == 0x34);
+
 C_ASSERT(sizeof(CAIHive) == 0x38);
 
-} // namespace AI
+}  // namespace AI

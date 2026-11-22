@@ -12,12 +12,36 @@
 #include "SR_GameServer/MapFind.h"
 #include "SR_GameServer/Region.h"
 #include "NavMesh_new/RegionManagerBody.h"
-#include "SR_GameServer/RgnObject.h"
-#include "SR_GameServer/RgnProxyTerrain.h"
 #include "SR_GameServer/RgnTerrain.h"
+
+#include "SR_GameServer/WorldLayerObjContainer.h"
+#include <math.h>
+#include <stdlib.h>
+#include <algorithm>
+#include <string>
+#include "BSNet/IBSNet.h"
+#include "Common/Framework/MassiveMsg.h"         // g_pBSNet
+#include "ServerCommon/RefDataTeleport.h"
+#include "SR_GameServer/Game.h"
+#include "EngineCommon/EngineMath.h"
+#include "SR_GameServer/GObjRelationMgr.h"
+#include "SR_GameServer/GameWorld.h"
+#include "SR_GameServer/GameEventArg.h"
+#include "SR_GameServer/GObj.h"
+#include "SR_GameServer/GObjPC.h"
 
 // ---------------------------------------------------------------------------------------------
 // CWorldMap
+
+// ---------------------------------------------------------------------------------------------
+// Provided by GS76 (CGameWorld slot 9, +0x24: the world map of the world) and GS10x
+// (sub_6A2E20 RefRegionRow::AddEventZone, defined below: the "OBJECT" event zone joins its
+// reference region).
+
+MAP_DATA_ENTRY* MapData_Find(WORD wRegionID)
+{
+    return MapFindValue(g_mapMapData, wRegionID);
+}
 
 CWorldMap::CWorldMap()
 {

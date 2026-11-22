@@ -4,9 +4,13 @@
 #include <windows.h>
 #include <sqltypes.h>
 #include <string>
+#include <map>
+#include <vector>
 
 class CInstanceItem;
+
 class CInstancePC;
+
 class CGameReferenceData;
 
 // GObjPCRecord.cpp: helpers of the player part (0x4F8E90 .. 0x4F9980) on the records of a
@@ -30,9 +34,13 @@ struct ITEM_OPTION_BLOCK
 };
 
 C_ASSERT(FIELD_OFFSET(ITEM_OPTION_BLOCK, nVariance) == 0x08);
+
 C_ASSERT(FIELD_OFFSET(ITEM_OPTION_BLOCK, dwData) == 0x10);
+
 C_ASSERT(FIELD_OFFSET(ITEM_OPTION_BLOCK, byMagParamNum) == 0x14);
+
 C_ASSERT(FIELD_OFFSET(ITEM_OPTION_BLOCK, anMagParam) == 0x18);
+
 C_ASSERT(sizeof(ITEM_OPTION_BLOCK) == 0x78);
 
 // sub_4F8E90 (block in eax; sub_4ED910): every field 0 (the mask is set field by field and
@@ -55,3 +63,65 @@ LONG Timestamp_GetSpanToNow(int nUnit, const TIMESTAMP_STRUCT* pFrom);
 // sub_4F9850 (position in edi, record in esi; CGObjPC::vf222, vf235, vf299, sub_4DF050,
 // sub_4E0410): the PosX / PosY / PosZ columns (group 5). The original leaves Z in st0.
 void InstancePC_SetPosition(CInstancePC* pRecord, const float* pPos);
+
+class CGObjCOS;
+
+// GObjPC_COSManager.cpp: the COS of a player (CGObjPC + 0x1CE8). The manager keeps the
+// character data the COS were loaded with (+34 vehicles, transports and mercenaries, +40
+// summoned pets), the living COS of the player (+4C the cart, +58 the others; COSData entries
+// that pair the COS with the game ID of its summon item), the monsters that follow the player
+// (+64) and the COS the player rides (+30).
+
+// ---------------------------------------------------------------------------------------------
+// COSData (RTTI COSData, vftable 0xAF62A0, 1 slot): a COS of the player and its summon item.
+// The objects come from the pool 0xCD3A98 ("COSData", dynamic initializer sub_4FEC70, exit
+// sub_4FED30; its free list is CQue_COSData, vftable 0xAF62B8).
+class COSData
+{
+public:
+    COSData()
+    {
+        m_bInUse = 0;
+        m_dwItemID = 0;
+        m_pCOS = NULL;
+    }
+
+    // COSData::vf00 (0x4F9B10): a living entry is cleared and goes back to the pool; a dead
+    // one is logged and asserted.
+    virtual void Delete();                                                  // 0
+
+    // sub_4F9AD0 (__thiscall, ecx unused): an entry of the pool, marked in use.
+    static COSData* New();
+    // sub_4F9AE0 (pointer in esi): a living entry is cleared and goes back to the pool (no log
+    // for a dead one); the pointer is cleared either way.
+    static void Destroy(COSData** ppData);
+
+public:
+    BYTE        m_bInUse;       // +04
+    DWORD       m_dwItemID;     // +08 the game ID of the summon item (0 for a mercenary)
+    CGObjCOS*   m_pCOS;         // +0C
+
+    static CChunkAllocatorST<COSData> s_Pool;                               // 0xCD3A98
+};
+
+C_ASSERT(FIELD_OFFSET(COSData, m_bInUse) == 0x04);
+
+C_ASSERT(FIELD_OFFSET(COSData, m_dwItemID) == 0x08);
+
+C_ASSERT(FIELD_OFFSET(COSData, m_pCOS) == 0x0C);
+
+C_ASSERT(sizeof(COSData) == 0x10);
+
+class CMsg;
+
+struct STORAGE_UPDATE;
+
+// GObjPC_StorageMsg.cpp: the storage operation in a message (the mirror of
+// Msg_ReadStorageUpdate, GObjPC.h).
+
+// sub_4F76E0 (message in eax; update, mode pushed; CGObjPC::vf386, sub_4DF6B0, sub_4E6980,
+// sub_4E9480, sub_4EC340): the operation byte, the gold amount clamped into the price block
+// (0x0A / 0x18: 100000000, else 1000000000), then the fields of the operation. nMode 1 writes
+// the answer form of some operations (the moved stacks, the slot lists), any other value the
+// request form. An unknown operation is asserted.
+void Msg_WriteStorageUpdate(CMsg* pMsg, STORAGE_UPDATE* pUpdate, int nMode);

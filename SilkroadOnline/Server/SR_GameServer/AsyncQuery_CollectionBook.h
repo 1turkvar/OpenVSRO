@@ -1,6 +1,5 @@
 #pragma once
 
-#include "SR_GameServer/AQBase.h"
 
 // AQ_CollectionBook (vftable 0xAE3930, 0xCBC bytes): registers an item in a theme of the
 // player's collection book (_AddCollectionBook_Item). The answer (slot 373, job type 31) takes
@@ -44,9 +43,13 @@ public:
 };
 
 C_ASSERT(FIELD_OFFSET(AQ_CollectionBook, m_szQuery) == 0x28);
+
 C_ASSERT(FIELD_OFFSET(AQ_CollectionBook, m_szItemName) == 0xC28);
+
 C_ASSERT(FIELD_OFFSET(AQ_CollectionBook, m_dwOwnerID) == 0xCAC);
+
 C_ASSERT(FIELD_OFFSET(AQ_CollectionBook, m_dwSlot) == 0xCB8);
+
 C_ASSERT(sizeof(AQ_CollectionBook) == 0xCBC);
 
 AQ_JOB_POOL_DECL(AQ_CollectionBook);

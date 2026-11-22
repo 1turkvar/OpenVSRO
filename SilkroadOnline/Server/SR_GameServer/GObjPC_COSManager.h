@@ -9,57 +9,21 @@
 #include "BSLib/ChunkAllocator.h"
 #include "SR_GameServer/InstanceCOS.h"
 #include "SR_GameServer/Positioner.h"
+#include "SR_GameServer/GObjPCTokenMap.h"
 
 class CDBRecord;
+
 class CGObjChar;
+
 class CGObjCOS;
+
 class CGObjPC;
+
 class CMsg;
+
 class RefObjCommon;
+
 class AQ_COSManipulator;
-
-// GObjPC_COSManager.cpp: the COS of a player (CGObjPC + 0x1CE8). The manager keeps the
-// character data the COS were loaded with (+34 vehicles, transports and mercenaries, +40
-// summoned pets), the living COS of the player (+4C the cart, +58 the others; COSData entries
-// that pair the COS with the game ID of its summon item), the monsters that follow the player
-// (+64) and the COS the player rides (+30).
-
-// ---------------------------------------------------------------------------------------------
-// COSData (RTTI COSData, vftable 0xAF62A0, 1 slot): a COS of the player and its summon item.
-// The objects come from the pool 0xCD3A98 ("COSData", dynamic initializer sub_4FEC70, exit
-// sub_4FED30; its free list is CQue_COSData, vftable 0xAF62B8).
-class COSData
-{
-public:
-    COSData()
-    {
-        m_bInUse = 0;
-        m_dwItemID = 0;
-        m_pCOS = NULL;
-    }
-
-    // COSData::vf00 (0x4F9B10): a living entry is cleared and goes back to the pool; a dead
-    // one is logged and asserted.
-    virtual void Delete();                                                  // 0
-
-    // sub_4F9AD0 (__thiscall, ecx unused): an entry of the pool, marked in use.
-    static COSData* New();
-    // sub_4F9AE0 (pointer in esi): a living entry is cleared and goes back to the pool (no log
-    // for a dead one); the pointer is cleared either way.
-    static void Destroy(COSData** ppData);
-
-public:
-    BYTE        m_bInUse;       // +04
-    DWORD       m_dwItemID;     // +08 the game ID of the summon item (0 for a mercenary)
-    CGObjCOS*   m_pCOS;         // +0C
-
-    static CChunkAllocatorST<COSData> s_Pool;                               // 0xCD3A98
-};
-
-C_ASSERT(FIELD_OFFSET(COSData, m_bInUse) == 0x04);
-C_ASSERT(FIELD_OFFSET(COSData, m_dwItemID) == 0x08);
-C_ASSERT(FIELD_OFFSET(COSData, m_pCOS) == 0x0C);
-C_ASSERT(sizeof(COSData) == 0x10);
 
 // ---------------------------------------------------------------------------------------------
 // CGObjPC_COSManager (vftable 0xAF62A8, 1 slot: the deleting destructor 0x4F9C00; 0x70 bytes)
@@ -248,20 +212,31 @@ public:
 };
 
 C_ASSERT(FIELD_OFFSET(CGObjPC_COSManager, m_Positioner) == 0x04);
+
 C_ASSERT(FIELD_OFFSET(CGObjPC_COSManager, m_pOwner) == 0x2C);
+
 C_ASSERT(FIELD_OFFSET(CGObjPC_COSManager, m_pRide) == 0x30);
+
 C_ASSERT(FIELD_OFFSET(CGObjPC_COSManager, m_mapLoadedData) == 0x34);
+
 C_ASSERT(FIELD_OFFSET(CGObjPC_COSManager, m_mapPetData) == 0x40);
+
 C_ASSERT(FIELD_OFFSET(CGObjPC_COSManager, m_mapCart) == 0x4C);
+
 C_ASSERT(FIELD_OFFSET(CGObjPC_COSManager, m_mapCOS) == 0x58);
+
 C_ASSERT(FIELD_OFFSET(CGObjPC_COSManager, m_mapMonster) == 0x64);
+
 C_ASSERT(sizeof(CGObjPC_COSManager) == 0x70);
+
 C_ASSERT(FIELD_OFFSET(CChunkAllocatorST<CharData>, m_FreeQue) == 0x0C);
+
 C_ASSERT(FIELD_OFFSET(CChunkAllocatorST<CharData>, m_nInUse) == 0x38);
 
 // sub_4FB890 (item ID in eax; sub_4FAF60): slot 325 of the summon item (asserted when it is
 // gone or no container item).
 void COSItem_SendState(DWORD dwItemID);
+
 // sub_4FB9D0 (item ID in eax, __stdcall manager and COS ID; sub_4FAF60): the remaining rent
 // seconds of the COS of the summon item to the owner (0xC0); asserted when the item or its
 // COS (another COS ID) is wrong.
@@ -271,22 +246,30 @@ void COSItem_SendRentTime(DWORD dwItemID, CGObjPC_COSManager* pMgr, DWORD dwCOSI
 // Provided by later parts: what GObjPC_COSManager.cpp calls.
 
 class CGameAI;
+
 class CGameWorldMgr;
+
 class CGObjCharEntry;
+
 // sub_54C0E0 (reference in eax, AI in ecx, 0 pushed; GameAI.cpp): the reference tactics of
 // the reference, NULL without one.
 void* GameAI_FindForRef(const RefObjCommon* pRef, CGameAI* pAI, int nZero);
+
 // sub_501AC0 (map in eax, key pushed; GObjPC_COSManager.cpp): the value of the key (the map
 // at the reference data +0x238; key 1001 is the default AI).
 void* RefDataMap238_Find(void* pMap, DWORD dwKey);
+
 // sub_655F10 / sub_656060: CTimedJobManager::Init / Start (TimedJob.h).
 // GS121: j_STL_vector_Xran_12 (level in eax, reference data in ecx): the entry of the level
 // (+0x1C: the gold experience of a gold pet).
 class CGameReferenceData;
+
 const BYTE* GameRefData_GetLevelEntry(CGameReferenceData* pRef, BYTE byLevel);
+
 // GS3: sub_418100 (game ID in eax, CGame asserted; sub_60C5A0 of the game ID): the player
 // becomes a trader of the game.
 void Game_OnTraderCart(DWORD dwGameID);
+
 // sub_5237B0 (owner in ecx, mode in eax, flag pushed; GObjPC_Trijob.cpp): the trader state of
 // the owner: on a change 0x30E8 {state}; a player who is no trader any more loses value +0x20.
 void GObjPC_UpdateTraderState(CGObjPC* pPC, int nMode, BYTE byFlag);

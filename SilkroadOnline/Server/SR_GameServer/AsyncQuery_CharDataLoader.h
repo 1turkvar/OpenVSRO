@@ -4,8 +4,11 @@
 #include <string>
 
 #include "BSLib/DB/Database.h"
-#include "SR_GameServer/AQBase.h"
+#include "SR_GameServer/AsyncQuery_LogWriter.h"
 #include "SR_GameServer/InstanceCOS.h"
+#include "SR_GameServer/AsyncQuery.h"
+#include "SR_GameServer/AsyncQuery_Storage.h"
+#include "SR_GameServer/GStorageOP.h"
 
 class CGObjPC;
 
@@ -77,61 +80,20 @@ public:
 };
 
 C_ASSERT(FIELD_OFFSET(AQ_CharDataLoader, m_nTarget) == 0x28);
+
 C_ASSERT(FIELD_OFFSET(AQ_CharDataLoader, m_dwJID) == 0x2C);
+
 C_ASSERT(FIELD_OFFSET(AQ_CharDataLoader, m_dwShardID) == 0x38);
+
 C_ASSERT(FIELD_OFFSET(AQ_CharDataLoader, m_Data) == 0x40);
+
 C_ASSERT(FIELD_OFFSET(AQ_CharDataLoader, m_listMemo) == 0x130);
+
 C_ASSERT(FIELD_OFFSET(AQ_CharDataLoader, m_listBlocked) == 0x13C);
+
 C_ASSERT(sizeof(AQ_CharDataLoader) == 0x148);
 
 AQ_JOB_POOL_DECL(AQ_CharDataLoader);
-
-// AQ_CharDataSaver (vftable 0xAE35AC, 0x40 bytes): runs the save statements of a player (the
-// player builds them, slot 320) and reports the result to the player (slot 373) or, for a
-// player who left the game world (CLobby::OnPCLeftWorld), to the lobby.
-class AQ_CharDataSaver : public CGameAQJobT<AQ_CharDataSaver>
-{
-public:
-    typedef std::list<std::string> StringList;
-
-    // AQ_CharDataSaver::ctor (0x43cad0)
-    AQ_CharDataSaver();
-    // AQ_CharDataSaver::dtor (0x43cb50, deleting vf00 0x446570): ReleaseId, then the list.
-    virtual ~AQ_CharDataSaver();                                            // 0
-
-    // AQ_CharDataSaver::vf02 (0x441240): the statements stay.
-    virtual void ReleaseId();                                               // 2
-    // AQ_CharDataSaver::vf06 (0x4412e0): every statement on connection 0; m_nSaved counts the
-    // ones that succeeded. Always true.
-    virtual bool Execute();                                                 // 6
-    // AQ_CharDataSaver::vf07 (0x4413c0) / vf08 (0x441420): always true.
-    virtual bool OnComplete();                                              // 7
-    virtual bool OnFail();                                                  // 8
-    // sub_44F420 (shared with AQ_BindOptionWithItem, AQ_MutatedItem): the player of the JID
-    // (asserted) is busy (slot 342 with 1).
-    virtual void OnPost();                                                  // 9
-    // sub_44BE70 (shared with AQ_BindOptionWithItem): the player of the JID, when it is still
-    // the same player, is free again (slot 342 with 0).
-    virtual void OnUnpost();                                                // 10
-
-    // sub_441260 (player in ebx, job in esi, __stdcall (-1, 0) from the lobby): the number of
-    // statements the player built (0: nothing to save).
-    BOOL Init(CGObjPC* pPC, int nArg1, int nArg2);
-
-private:
-    // vf07 / vf08
-    void Report(BOOL bSucceeded);
-
-public:
-    int             m_nNotifyPC;        // +28 -1 after ReleaseId; 0: the lobby is told
-    DWORD           m_dwJID;            // +2C
-    int             m_nSaved;           // +30
-    StringList      m_listQuery;        // +34 (element type from the clear helper 0x6c8ad0)
-};
-
-C_ASSERT(FIELD_OFFSET(AQ_CharDataSaver, m_nNotifyPC) == 0x28);
-C_ASSERT(FIELD_OFFSET(AQ_CharDataSaver, m_listQuery) == 0x34);
-C_ASSERT(sizeof(AQ_CharDataSaver) == 0x40);
 
 AQ_JOB_POOL_DECL(AQ_CharDataSaver);
 
@@ -140,12 +102,15 @@ AQ_JOB_POOL_DECL(AQ_CharDataSaver);
 // +24 for the avatar inventory) and its items (list +18, or +34), their binding options (+54) and
 // rent infos (+60). FALSE on failure.
 BOOL CharData_LoadStorage(int nKind, CharData* pData, DWORD dwStorageID);
+
 // sub_43E630 (list in ecx, __cdecl; also AQ_COSManipulator::vf06): the timed jobs of a COS
 // (slot 0x12 CInstanceTimedJobForPet) on connection nConn.
 bool CharData_LoadTimedJobForPet(CDBRecordList* pList, DWORD dwCOSID, int nConn);
+
 // DB_Select_INVENTORYFORLINKEDSTORAGE (0x43eec0, __stdcall): the slots and the items of the
 // storage linked to an item (the magic cube). FALSE on failure.
 BOOL DB_Select_INVENTORYFORLINKEDSTORAGE(__int64 nLinkedItemID, PCDATA_ITEM_ENTRY* pEntry);
+
 // DB_Select_CharCollectionBook (0x43f1b0, __stdcall): the collection book of the character
 // (slot 0x37) into pData->m_listCollectionBook. FALSE on failure.
 BOOL DB_Select_CharCollectionBook(PCData* pData, DWORD dwCharID);
@@ -155,9 +120,11 @@ BOOL DB_Select_CharCollectionBook(PCData* pData, DWORD dwCharID);
 // sub_44A9D0 (__stdcall): the vector resized to the number of slot records (new values 0),
 // then the slot (CInstanceSlot slot 9) of every record by its position.
 void SlotList_ToVector(CDBRecordList* pSlots, CharData::ValueVector* pVector);
+
 // sub_44A9A0 (flag in eax, data in edx, list in ecx): SlotList_ToVector into pData->m_vecInventorySlot
 // (bAvatar 0) or pData->m_vecAvatarSlot (bAvatar 1); any other value asserts.
 void CharData_SetItemSlots(int bAvatar, CharData* pData, CDBRecordList* pSlots);
+
 // sub_44A830 (__stdcall): the same code as SlotList_ToVector for the vector of a linked storage
 // entry.
 void ItemEntry_SetSlots(PCDATA_ITEM_ENTRY* pEntry, CDBRecordList* pSlots);
@@ -172,19 +139,126 @@ DWORD GObjPC_GetGuildID(CGObjPC* pPC);
 // Provided by GS72 (the messenger manager 0xD6A998) and GS34 / GS36 (CGObjPC)
 
 class CManager_D6A998;
+
 class CMessenger_GS;
+
 // sub_5D74F0 (manager in eax; JID, 0): the messenger of the JID, NULL without one.
 CMessenger_GS* Manager_D6A998_FindMessenger(CManager_D6A998* pMgr, DWORD dwJID, int nZero);
+
 // sub_5D6F00 (list in esi, messenger pushed): takes the loaded memos; false when it does not.
 bool Messenger_TakeMemos(CDBRecordList* pList, CMessenger_GS* pMessenger);
+
 // sub_5D6C50: after the memos were taken.
 void Messenger_OnMemosLoaded(CMessenger_GS* pMessenger);
+
 // slot 373 (+0x5D4) of the player: the answer of a load or save job (job, TRUE / FALSE).
 void GObjPC_OnCharDataLoaded(CGObjPC* pPC, AQ_Base* pJob, BOOL bSucceeded);
+
 // slot 320 (+0x500) of the player: appends its save statements to pList.
 void GObjPC_BuildSaveQueries(CGObjPC* pPC, std::list<std::string>* pList, int nArg1, int nArg2);
+
 // The BYTE +0x11 of the object +0x30 of the player (1: AQ_CharDataSaver reports to the player).
 inline BOOL GObjPC_IsSaveReportedToPC(CGObjPC* pPC)
 {
     return *(*(BYTE**)((BYTE*)pPC + 0x30) + 0x11) == 1;
+}
+
+class CMsg;
+
+// One item of a trade side (RTTI trade_item, vftable 0xAE3508, 0x18 bytes; deleting destructor
+// 0x43bff0). The copy made for a job (inlined in TRADE_SIDE::CopyTo) takes +08, +09 and +10
+// only; +04 and +0C are never set.
+class trade_item
+{
+public:
+    trade_item() {}
+    trade_item(const trade_item& src)
+    {
+        m_bySlot = src.m_bySlot;
+        m_byDestSlot = src.m_byDestSlot;
+        m_nDBID = src.m_nDBID;
+    }
+    virtual ~trade_item() {}                                                // 0
+
+public:
+    DWORD       m_dw04;         // +04
+    BYTE        m_bySlot;       // +08
+    BYTE        m_byDestSlot;   // +09 the slot in the receiver's inventory
+    DWORD       m_dw0C;         // +0C
+    __int64     m_nDBID;        // +10 the DBID of the item
+};
+
+C_ASSERT(FIELD_OFFSET(trade_item, m_bySlot) == 0x08);
+
+C_ASSERT(FIELD_OFFSET(trade_item, m_nDBID) == 0x10);
+
+C_ASSERT(sizeof(trade_item) == 0x18);
+
+// What one player of a trade gives (0x40 bytes): the player, a name, the gold and the items.
+struct TRADE_SIDE
+{
+    typedef std::list<trade_item*> ItemList;
+
+    // sub_43C010
+    TRADE_SIDE();
+    // sub_43C080
+    ~TRADE_SIDE();
+
+    // sub_43C110 (side in edi): the values, the items (deleted) and the name.
+    void Clear();
+    // trade_item::ctor of the analysis (0x43C170): the values and the name into *pDest and a
+    // copy of every item appended to its list (the list is not emptied first). Returns false
+    // (the result of the last loop compare).
+    bool CopyTo(TRADE_SIDE* pDest) const;
+    // sub_47EF00 (__stdcall; CTradeMgr::SendSideItems): the ID, the item count (BYTE) and per
+    // item of the list (found by its DBID in the inventory of the side's player, asserted) the
+    // inventory slot (only with bWithSlot), the index and the item (mode 1), through the
+    // shared stream g_PCDataStream.
+    void WriteItems(CMsg* pMsg, BOOL bWithSlot) const;
+
+    DWORD           dwID;       // +00
+    std::string     strName;    // +04
+    DWORD           dwCharID;   // +20
+    DWORD           dwStep;     // +24
+    __int64         nGold;      // +28
+    ItemList        listItem;   // +30
+};
+
+C_ASSERT(FIELD_OFFSET(TRADE_SIDE, strName) == 0x04);
+
+C_ASSERT(FIELD_OFFSET(TRADE_SIDE, nGold) == 0x28);
+
+C_ASSERT(FIELD_OFFSET(TRADE_SIDE, listItem) == 0x30);
+
+C_ASSERT(sizeof(TRADE_SIDE) == 0x40);
+
+// The kinds of a trade (TRADE_INFO::nContext of an AQ_ItemXChanger).
+enum
+{
+    TRADE_CONTEXT_EXCHANGE      = 0,    // two players (CTradeMgr, 0xD6A95C)
+    TRADE_CONTEXT_FMARKET_SELL  = 1,
+    TRADE_CONTEXT_FMARKET_BUY   = 2,
+    TRADE_CONTEXT_PC_3          = 3,    // answered to the player of side 1 (slot 373)
+    TRADE_CONTEXT_PC_4          = 4,
+};
+
+// ---------------------------------------------------------------------------------------------
+// CFMarketManager is in FleaMarket.h
+
+class CFMarketManager;
+
+// ---------------------------------------------------------------------------------------------
+// Provided by the storage part
+
+class CGObjChar;
+
+class CGItem;
+
+// CGStorage::FindItemByDBID (0x4B85F0, storage in esi; GStorageOP.cpp): the item with the
+// DBID, NULL when there is none.
+class CPCInventory;
+
+inline CGItem* Storage_FindItemByDBID(CPCInventory* pStorage, __int64 nDBID)
+{
+    return GStorage_FindItemByDBID((CGStorage*)pStorage, nDBID);
 }

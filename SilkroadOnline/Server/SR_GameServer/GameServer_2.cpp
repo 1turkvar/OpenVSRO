@@ -4,10 +4,11 @@
 #include "ServerCommon/RefRecords.h"            // RefQuest
 #include "ServerCommon/ReferenceData.h"         // CReferenceData::m_mapQuest
 #include "ServerFramework/ServerDataExtern.h"   // LogPrintf
-#include "SR_GameServer/EventArg.h"
+#include "SR_GameServer/Game.h"
+#include "SR_GameServer/GameEventArg.h"
 #include "SR_GameServer/GameExtern.h"
 #include "SR_GameServer/QuestGameServer.h"
-#include "SR_GameServer/Quest/QuestScriptData.h"
+#include "SR_GameServer/Quest/NormalEvent.h"
 
 // ---------------------------------------------------------------------------------------------
 // Defined elsewhere
@@ -15,16 +16,6 @@
 // 0xD6A9F0: the event handlers of the game (provided by GS88).
 extern CEventHandlers* g_pGlobalEventHandlers;
 
-// ---------------------------------------------------------------------------------------------
-// Provided by GS162 / GS189 / GS203: the quest scripts.
-
-// sub_870590 (__cdecl): the quest script data back to its start values.
-int QuestScriptData_Reset();
-// sub_869B60 (__cdecl): every *.sct file of ./Script/VIETNAM/ loaded into the script state.
-int QuestScript_LoadFiles();
-// 0xD23718: the script state; sub_976B70 (state in eax, text in edi, GS203): runs the text.
-extern void* g_pScriptState;
-bool ScriptState_DoString(void** ppState, const char* pszText);
 // sub_915470 (GS189): the quest scripts set up with g_pQuestGameServer. Returns 1.
 BYTE QuestScripts_Initialize();
 
@@ -39,29 +30,7 @@ inline int VectorEnd(V& vec)
     return (int)(INT_PTR)vec.end()._Myptr;
 }
 
-}   // namespace
-
-// ---------------------------------------------------------------------------------------------
-// The objects (0xCE25DC / 0xCE25EC / 0xCE25FC have no initializer in the original: zero-filled
-// and never destroyed; here they are ordinary vectors).
-
-std::vector<CQuestBase*> g_vecAutoQuest;
-std::vector<CQuestBase*> g_vecEventObject;
-std::vector<DWORD> g_vecGlobalEventID;
-
-Quest::CQuestManager* g_pQuestManager = NULL;
-
-// ---------------------------------------------------------------------------------------------
-// Quest::CQuestManager
-
-// The singleton step runs first (assert, g_pQuestManager); +0x3C stays as it is (zero).
-Quest::CQuestManager::CQuestManager()
-{
-}
-
-Quest::CQuestManager::~CQuestManager()
-{
-}
+}  // namespace
 
 Quest::CQuestManager g_QuestManager;
 
@@ -375,45 +344,6 @@ int QuestManager_OnEventAdded(DWORD dwEventID, CGObjPC* pPC)
     if (!pEvent)
         return 0;
     return pEvent->OnAccepted(pPC);
-}
-
-BYTE QuestManager_Sub580A90(DWORD dwQuestID, Quest::CQuestManager* pMgr)
-{
-    CQuestBase* pQuest = QuestManager_FindQuest(pMgr, dwQuestID);
-    if (!pQuest)
-        return 0;
-    return pQuest->Slot10();
-}
-
-BYTE QuestManager_Sub580AB0(DWORD dwArg1, Quest::CQuestManager* pMgr)
-{
-    CQuestBase* pQuest = QuestManager_FindQuest(pMgr, dwArg1);
-    if (!pQuest)
-        return 0;
-    return pQuest->Slot11();
-}
-
-// The count of the list is read once; the list itself on every step (checked access).
-int QuestManager_ResetScripts(Quest::CQuestManager* pMgr)
-{
-    LogPrintf(0x1000000, "Quest Script Data Reset Start");
-    QuestScriptData_Reset();
-    QuestScript_LoadFiles();
-    ScriptState_DoString(&g_pScriptState, "QUEST_LIST()");
-    int nCount = g_pQuestScriptData->m_ListB.m_nCount;
-    for (int i = 0; i < nCount; ++i)
-    {
-        const BYTE* pRow = QuestManager_FindQuestByCodeName(
-            g_pQuestScriptData->m_ListB.m_vecName.at(i).c_str(), pMgr);
-        if (!pRow)
-            continue;
-        const RefQuest* pRef = (const RefQuest*)pRow;
-        // BUG(GS-1172): a listed quest without a quest object is used as NULL.
-        CQuestBase* pQuest = QuestManager_FindQuest(pMgr, pRef->ID);
-        pQuest->OnScriptReset13(pRef->ID, pRef->CodeName.c_str());
-        pQuest->OnScriptReset14(pRef->ID, pRef->CodeName.c_str());
-    }
-    return LogPrintf(0x1000000, "Quest Script Data Reset End");
 }
 
 int QuestManager_Update()

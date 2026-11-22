@@ -1,6 +1,6 @@
 #pragma once
 
-#include "SR_GameServer/AQBase.h"
+#include "SR_GameServer/AsyncQuery_LogWriter.h"
 
 // The operations of an AQ_QuestDataManager (the callers CGObjPC slots 98 / 99 / 100 through
 // sub_570CB0 / sub_570F10 / sub_571170 pass 0 / 1 / 2).
@@ -54,8 +54,11 @@ public:
 };
 
 C_ASSERT(FIELD_OFFSET(AQ_QuestDataManager, m_dwOwnerID) == 0x28);
+
 C_ASSERT(FIELD_OFFSET(AQ_QuestDataManager, m_byOp) == 0x34);
+
 C_ASSERT(FIELD_OFFSET(AQ_QuestDataManager, m_szQuery) == 0x35);
+
 C_ASSERT(sizeof(AQ_QuestDataManager) == 0x13C);
 
 AQ_JOB_POOL_DECL(AQ_QuestDataManager);

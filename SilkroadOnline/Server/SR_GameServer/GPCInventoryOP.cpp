@@ -8,6 +8,7 @@
 #include "SR_GameServer/GItem.h"
 #include "SR_GameServer/GObjChar.h"                // CGCharSkillBlock::RemoveItemResists
 #include "SR_GameServer/GParamKeeper.h"
+#include "SR_GameServer/ParamKeeper.h"
 
 C_ASSERT(FIELD_OFFSET(CGPCInventoryOP, m_bInUse) == 0x08);
 

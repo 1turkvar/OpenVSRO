@@ -17,12 +17,3 @@ BOOL CEventDaemon_Action::Reset()
     m_dwParam2 = 0;
     return FALSE;
 }
-
-// sub_611FD0
-DWORD GEventDaemon_GetFirst164(CGEventDaemon* pDaemon)
-{
-    std::vector<DWORD>& vec = *(std::vector<DWORD>*)((BYTE*)pDaemon + 0x164);
-    if (vec.begin() == vec.end())
-        return 0;
-    return *vec.begin();
-}

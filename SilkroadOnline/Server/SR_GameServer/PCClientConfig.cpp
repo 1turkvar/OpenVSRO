@@ -4,7 +4,9 @@
 #include "ServerCommon/ShardDB.h"
 #include "ServerFramework/ServerDataExtern.h"
 
-CChunkAllocatorST<_QuickSlotData> _QuickSlotData::s_Pool;
+#include "SR_GameServer/AsyncJobMgr.h"
+#include <stdlib.h>
+#include "SR_GameServer/GameServerExtern.h"
 
 namespace
 {
@@ -22,28 +24,34 @@ inline void ClientConfigRecord_SetData(CInstanceClientConfig* pRecord, int nData
     ClientConfigRecord_MarkDirty(pRecord);
 }
 
+}  // namespace
+
+// ---------------------------------------------------------------------------------------------
+// AJStateChanger
+
+void AJPointRecord_Get2C(const AJ_POINT_RECORD* pRec, float* pPos, WORD* pwRegion, WORD* pwOut)
+{
+    *pwRegion = pRec->pwRegionID ? *pRec->pwRegionID : 0;
+    pPos[0] = (float)pRec->anPos[0];
+    pPos[1] = (float)pRec->anPos[1];
+    pPos[2] = (float)pRec->anPos[2];
+    *pwOut = pRec->w2C;
 }
+
+void AJPointRecord_Get48(const AJ_POINT_RECORD* pRec, float* pPos, WORD* pwRegion, WORD* pwOut)
+{
+    *pwRegion = pRec->pwRegionID ? *pRec->pwRegionID : 0;
+    pPos[0] = (float)pRec->anPos[0];
+    pPos[1] = (float)pRec->anPos[1];
+    pPos[2] = (float)pRec->anPos[2];
+    *pwOut = pRec->w48;
+}
+
+CChunkAllocatorST<_QuickSlotData> _QuickSlotData::s_Pool;
 
 void _QuickSlotData::Release()
 {
     PoolObject_Release(this, "_QuickSlotData");
-}
-
-CPCClientConfig::CPCClientConfig()
-    : m_dwValue(0), m_pValueRecord(NULL)
-{
-    for (int i = 0; i < 3; ++i)
-    {
-        m_aOptionW[i].wValue = 0;
-        m_aOptionW[i].pRecord = NULL;
-    }
-    m_OptionB.byValue = 0;
-    m_OptionB.pRecord = NULL;
-}
-
-CPCClientConfig::~CPCClientConfig()
-{
-    ReleaseRecords();
 }
 
 void CPCClientConfig::Load(ClientConfigRecordList* pList, DWORD dwCharID)

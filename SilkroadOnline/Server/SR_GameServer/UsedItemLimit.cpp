@@ -1,7 +1,9 @@
 #include "SR_GameServer/UsedItemLimit.h"
 
 #include "ServerCommon/InstanceRecords.h"        // ITimedJobCommonData
-#include "SR_GameServer/TimedJob.h"
+#include "SR_GameServer/TJ_PenaltyKeeper.h"
+#include "SR_GameServer/TJ_PremiumKeeper.h"
+#include "SR_GameServer/TJ_CharParamKeeper.h"
 
 // 0x653890: the derived constructors call it with the work in eax.
 CCompositeItemWork::CCompositeItemWork()

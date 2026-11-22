@@ -8,143 +8,254 @@
 #include "SR_GameServer/GameExtern.h"
 #include "SR_GameServer/GObjExtern.h"
 
-// The parameter definitions (0xC64110): ID, minimum, maximum, base value, neutral value.
-const PARAM_DEF g_aParamDef[] =
+#include <string>
+#include "ServerCommon/InstanceRecords.h"
+#include "ServerCommon/RefDataObj.h"
+#include "ServerCommon/RefDataShop.h"
+#include "SR_GameServer/GStorage.h"
+#include "SR_GameServer/GItem.h"
+#include "SR_GameServer/GameServerExtern.h"
+#include "SR_GameServer/GameWorldExtern.h"
+#include "SR_GameServer/Transaction.h"
+#include "SR_GameServer/InstanceItem.h"
+#include "SR_GameServer/AsyncQuery_Storage.h"
+#include "SR_ShardManager/AQBase.h"
+
+// "CLAMP() ==> ..." names the original source file (line 301).
+static const char s_szParamKeeperFile[] =
+    "D:\\WORK2005\\Source\\SilkroadOnline\\Server\\SR_GameServer\\GParamKeeper.cpp";
+
+// sub_485E50 (object in esi; GObj.cpp, declared in OpenMarket.h): CGame::RemoveObject.
+void Game_RemoveObject(CGObj* pObj);
+
+// The first inventory slot after the equipment (13 for the type 0 inventory).
+static inline int Inventory_GetFirstSlot(CGStorage* pInventory)
 {
-    {      0,          1,        140,     0,     0 },
-    {      1,          0,    9999999,     0,     0 },
-    {      2,          0,    9999999,     0,     0 },
-    {      3,          0, 2100000000,     0,     0 },
-    {      4,          0, 2100000000,     0,     0 },
-    {      5,          0,    9999999,     0,     0 },
-    {      6,          0,    9999999,     0,     0 },
-    {      7,          0,      10000,     0,     0 },
-    {      8,          0,      10000,     0,     0 },
-    {      9,          0,      65535,     0,     0 },
-    {     11,          0,      65535,     0,     0 },
-    {     10,          0,        100,     0,     0 },
-    {     12,          0,        100,     0,     0 },
-    {     13,          0,    9999999,     0,     0 },
-    {     14,          0,    9999999,     0,     0 },
-    {     15,          0,    9999999,     0,     0 },
-    {     16,          0,    9999999,     0,     0 },
-    {     17,          0,    9999999,     0,     0 },
-    {     18,          0,    9999999,     0,     0 },
-    {     19,          0,    9999999,     0,     0 },
-    {     20,          0,    9999999,     0,     0 },
-    {     21,          0,    9999999,     0,     0 },
-    {     22,          0,    9999999,     0,     0 },
-    {     23,          0,    9999999,     0,    -1 },
-    {     24,          0,    9999999,     0,    -1 },
-    {     25,          0,        100,     0,     0 },
-    {     26,          0,        100,     0,     0 },
-    {     27,          0,        100,     0,     0 },
-    {     28,          0,        100,     0,     0 },
-    {     29,          0,        100,     0,     0 },
-    {     30,          0,        100,     0,     0 },
-    {     31,          0,        100,     0,     0 },
-    {     32,          0,        100,     0,     0 },
-    {     33,          0,    9999999,     0,     0 },
-    {     34,          0,       1000,   100,     0 },
-    {     35,          0,       1000,   100,     0 },
-    {     36,          0,       1000,   100,     0 },
-    {     37,          0,       1000,   100,     0 },
-    {     38,          0,       1000,     0,     0 },
-    {     39,          0,       1000,     0,     0 },
-    {     40,          0,       1000,     0,     0 },
-    {     41,          0,       1000,     0,     0 },
-    {     42,          0,       1000,     0,     0 },
-    {     43,          0,       1000,     0,     0 },
-    {     44,          0,       1000,     0,     0 },
-    {     45,          0,       1000,     0,     0 },
-    {     46,          0,       1000,     0,     0 },
-    {     47,          0,       1000,     0,     0 },
-    {     48,          0,       1000,     0,     0 },
-    {     49,          0,       1000,     0,     0 },
-    {     58,          0,       1000,     0,    -1 },
-    {     59,          0,       1000,     0,    -1 },
-    {     50,          0,       1000,   100,    -1 },
-    {     51,          0,       1000,   100,    -1 },
-    {     52,          0,    9999999,     0,     0 },
-    {     53,          0,    9999999,     0,     0 },
-    {     54,          0,    9999999,     0,     0 },
-    {     55,          0,    9999999,     0,     0 },
-    {     56,          0,        100,     0,    -1 },
-    {     57,          0,        100,     0,    -1 },
-    {    128,          0,       1000,     0,     0 },
-    {    129,          0,       1000,     0,     0 },
-    {    130,          0,       1000,     0,     0 },
-    {    131,          0,       1000,     0,     0 },
-    {    132,          0,        100,     0,     0 },
-    {    133,          0,        100,     0,     0 },
-    {    134,          0,        100,     0,     0 },
-    {    135,          0,        100,     0,     0 },
-    {    136,          0,        100,     0,     0 },
-    {    137,          0,        100,     0,     0 },
-    {    138,          0,        100,     0,     0 },
-    {    139,          0,        100,     0,     0 },
-    {    140,          0,       1000,   100,     0 },
-    {    141,          0,        100,     0,     0 },
-    {    143,          0,        100,     0,     0 },
-    {    144,          0,        100,     0,     0 },
-    {    170,          0,        100,     0,     0 },
-    {    171,          0,        100,     0,     0 },
-    {    145,          0,    9999999,     0,     0 },
-    {    146,          0,    9999999,     0,     0 },
-    {    147,          0,    9999999,     0,     0 },
-    {    148,          0,    9999999,     0,     0 },
-    {    149,          0,    9999999,     0,     0 },
-    {    150,          0,    9999999,     0,     0 },
-    {    169,          0,        100,     0,    -1 },
-    {    256,          0,       1000,     0,    -1 },
-    {    257,          0,       1000,     0,    -1 },
-    {     60,          0,    9999999,     0,     0 },
-    {    258,          0,       1000,     0,    -1 },
-    {    172,          0,        100,     0,     0 },
-    {    173,          0,        100,     0,     0 },
-    {    174,          0,        100,     0,     0 },
-    {    175,          0,        100,     0,     0 },
-    {    176,          0,        100,     0,     0 },
-    {    177,          0,        100,     0,     0 },
-    {    178,          0,        100,     0,     0 },
-    {    179,          0,        100,     0,     0 },
-    {    180,          0,        100,     0,     0 },
-    {    181,          0,        100,     0,     0 },
-    {    182,          0,        100,     0,     0 },
-    {    189,          0,        100,     0,     0 },
-    {    190,          0,     999999,     0,     0 },
-    {    191,          0,     999999,     0,     0 },
-    {    192,          0,     999999,     0,     0 },
-    {    193,          0,     999999,     0,     0 },
-    {    183,          0,        100,     0,     0 },
-    {    184,          0,       1000,     0,     0 },
-    {    185,          0,    9999999,     0,     0 },
-    {    186,          0,       1000,     0,     0 },
-    {    202,          0,       1000,     0,     0 },
-    {    187,          0,        100,     0,     0 },
-    {    188,          0,        100,     0,     0 },
-    {    259,          0,        100,     0,     0 },
-    {    194,          0,        100,     0,     0 },
-    {    195,          0,        100,     0,     0 },
-    {    196,          0,        100,     0,     0 },
-    {    197,          0,        100,     0,     0 },
-    {    198,          0,        100,     0,     0 },
-    {    199,          0,        100,     0,     0 },
-    {    200,          0,        100,     0,     0 },
-    { 0xFFFF,          0,          0,     0,     0 },
-};
+    return pInventory->m_nType != 0 ? 0 : 13;
+}
 
-ParamDefMap g_mapParamDef;
-
-CChunkAllocatorST<CParamElementCategory> CParamElementCategory::s_Pool(NULL, 0, 500,
-                                                                       "CParamElementCategory");
-CChunkAllocatorST<CParam> CParam::s_Pool(NULL, 0, 500, "CParam");
-
-// sub_4B3960 (InitializeGame): the definitions by ID; a repeated ID keeps the first.
-void GameInit_ParamDefs()
+WORD InventoryOp_MoveItem(STORAGE_UPDATE* pUpdate, CGStorage* pStorage)
 {
-    for (const PARAM_DEF* pDef = g_aParamDef; pDef->wID != 0xFFFF; ++pDef)
-        g_mapParamDef.insert(ParamDefMap::value_type(pDef->wID, pDef));
+    if (pUpdate->m_bySrcSlot == pUpdate->m_bySlot)
+        return 0x1806;
+    int nFrom = pUpdate->m_bySrcSlot;
+    if (nFrom < 0 || nFrom >= pStorage->m_nSize)
+        return 0x1806;
+    int nTo = pUpdate->m_bySlot;
+    if (nTo < 0 || nTo >= pStorage->m_nSize)
+        return 0x1806;
+    if (!pStorage->GetItem(nFrom))
+        return 0x1809;
+    if ((short)pUpdate->m_wCount <= 0)
+        return 0x1829;
+
+    CGItem* pFrom = pStorage->GetItem(pUpdate->m_bySrcSlot);
+    if (!pFrom || !GItem_HasID64(pFrom))
+        return 3;
+    CGItem* pTo = pStorage->GetItem(pUpdate->m_bySlot);
+    if (!pTo)
+    {
+        if (GObj_Cast(pFrom)->IsExpendables() != 1)
+        {
+            pUpdate->m_byMoveType = 0;
+            pStorage->MoveItem(pUpdate->m_bySrcSlot, pUpdate->m_bySlot);
+            return 1;
+        }
+        if ((short)pUpdate->m_wCount == pFrom->GetStockCount())
+        {
+            pUpdate->m_byMoveType = 0;
+            pStorage->MoveItem(pUpdate->m_bySrcSlot, pUpdate->m_bySlot);
+            return 1;
+        }
+        int nCount = (short)pUpdate->m_wCount;
+        if (nCount >= pFrom->GetStockCount())
+            return 0x1814;
+        if (pStorage->m_nType != 0)
+            return 5;
+        pUpdate->m_byMoveType = 2;
+        if (!pStorage->SplitItemTo(pUpdate->m_bySrcSlot, pUpdate->m_bySlot, nCount))
+            return 2;
+        return 1;
+    }
+
+    if (!GItem_HasID64(pTo))
+        return 3;
+    int nMerge = GStorage_CountCanBeMerged(pStorage, pUpdate->m_bySlot, pFrom);
+    if (nMerge <= 0)
+    {
+        pUpdate->m_byMoveType = 3;
+        GStorage_SwapItem(pStorage, pUpdate->m_bySrcSlot, pUpdate->m_bySlot);
+        return 1;
+    }
+    if (!GObj_Cast(pFrom)->IsExpendables() || !GObj_Cast(pTo)->IsExpendables())
+    {
+        BSAssertFail();
+        return 2;
+    }
+    pUpdate->m_byMoveType = 1;
+    pUpdate->m_wCount = (WORD)nMerge;
+    pFrom->AddStockCount(-nMerge);
+    pTo->AddStockCount(nMerge);
+    if (!pFrom->GetStockCount())
+    {
+        GStorage_RemoveItemByUpdate(pStorage, pUpdate, 0);
+        pUpdate->m_adwParam[0] = 0;
+        return 1;
+    }
+    pUpdate->m_adwParam[0] = (GObj_Cast(pFrom)->IsGoldType1() == 0);
+    if (GItem_Slot325(pTo))
+        GetSingleton_CLogBuilder()->LogStorageUpdate(pUpdate);
+    return 1;
+}
+
+BYTE GObjPC_FindStackSlotByCodeName(const char* pszCodeName, CGObjPC* pPC, int nCount)
+{
+    CGStorage* pInventory = GObjPC_GetInventoryStorage(pPC);
+    int nLast = pInventory->m_nSize;
+    int nFirst = Inventory_GetFirstSlot(pInventory);
+    BYTE bySlot = 0xFF;
+    std::string strCodeName(pszCodeName, strlen(pszCodeName));
+    const BYTE* pRefObj = GameReferenceData_FindObjByCodeName(GetSingleton_CGameReferenceData(),
+                                                              strCodeName);
+    if (!pRefObj)
+        return 0xFF;
+    WORD wTypeID = ((const RefObjCommon*)pRefObj)->TypeID;
+    if ((wTypeID & 2) || (wTypeID & 0x1C) != 0xC)
+        return 0xFF;
+
+    for (int n = nFirst; n < nLast; ++n)
+    {
+        bySlot = 0xFF;
+        CGItem* pItem = GStorage_FindItemHasSameRefObj(pInventory, nFirst, nLast,
+                                                       (RefObjCommon*)pRefObj, &bySlot);
+        if (!pItem)
+            continue;
+        CInstanceItem* pRecord = GItem_GetRecord(pItem);
+        if (!pRecord->m_pRefObj)
+            BSAssertFail();
+        int nMaxStack = ((const RefObjItem*)pRecord->m_pRefObj)->MaxStack;
+        if (pItem->GetStockCount() + nCount <= nMaxStack)
+            return bySlot;
+        nFirst = bySlot + 1;
+    }
+    return 0xFF;
+}
+
+BYTE GObjPC_FindSlotForItem(CGObjPC* pPC, CGItem* pItem)
+{
+    CGStorage* pInventory = GObjPC_GetInventoryStorage(pPC);
+    if (!GObj_Cast(pItem)->IsExpendables())
+        return GStorage_FindFirstEmptySlot(pInventory, Inventory_GetFirstSlot(pInventory));
+
+    int nFirst = Inventory_GetFirstSlot(pInventory);
+    int nLast = pInventory->m_nSize;
+    int nStart = nFirst;
+    BYTE bySlot = 0xFF;
+    if (nLast <= 0)
+        return 0xFF;
+    for (int n = 0; ; )
+    {
+        CGItem* pSame = GStorage_FindSameItem(pInventory, pItem, nStart, &bySlot);
+        if (!pSame)
+            return GStorage_FindFirstEmptySlot(pInventory, nFirst);
+        if (GItem_GetRecord(pSame)->ID64)
+        {
+            int nMerge = 0;
+            if (GItem_GetMergeCount(pSame, pItem, &nMerge) == 1 &&
+                pItem->GetStockCount() <= nMerge)
+            {
+                return bySlot;
+            }
+        }
+        if (nStart >= nLast)
+            return GStorage_FindFirstEmptySlot(pInventory, nFirst);
+        nStart = bySlot + 1;
+        if (++n >= nLast)
+            return 0xFF;
+    }
+}
+
+WORD InventoryOp_PickItem(CGItem* pItem, CGObjPC* pPC, STORAGE_UPDATE* pUpdate)
+{
+    BYTE bySlot;
+    if (GObj_Cast(pItem)->IsGold() == 1)
+    {
+        __int64 nGold = (DWORD)GItem_GetRecord(pItem)->Data;
+        bySlot = 0xFE;
+        if (nGold >= 0x7FFFFFFFFFFFFFFF)
+            BSAssertFail();
+        if (RefPrice_GetCurrencyTypeTable()[0] == 3 &&
+            RefPrice_GetSilkCost(StorageUpdate_GetPrice(*pUpdate)))
+        {
+            BSAssertFail();
+        }
+        else
+        {
+            pUpdate->m_List.nCount |= 1;
+            pUpdate->m_List.anValue[0] = nGold;
+        }
+    }
+    else
+    {
+        bySlot = GObjPC_FindSlotForItem(pPC, pItem);
+        if (bySlot == 0xFF)
+            return 0x1807;
+    }
+
+    pUpdate->m_bySlot = bySlot;
+    if (pItem->PickUp(bySlot, (CGObjChar*)pPC) == 1)
+    {
+        // CGItem +0x14C, the owner (slot 321)
+        if (*(DWORD*)((BYTE*)pItem + 0x14C))
+            BSAssertFail();
+        pUpdate->m_adwParam[0] = 1;
+        Game_RemoveObject(GObj_Cast(pItem));
+        return 1;
+    }
+    CGStorage* pInventory = GObjPC_GetInventoryStorage(pPC);
+    if (pInventory->GetItem(bySlot))
+        BSAssertFail();
+    pUpdate->m_adwParam[0] = 0;
+    pInventory->SetItem(pUpdate->m_bySlot, pItem);
+    return 1;
+}
+
+WORD InventoryOp_DropItem(CGObjPC* pPC, STORAGE_UPDATE* pUpdate)
+{
+    CGStorage* pInventory = GObjPC_GetInventoryStorage(pPC);
+    int nSlot = pUpdate->m_bySrcSlot;
+    if (nSlot < 0 || nSlot >= pInventory->m_nSize)
+        return 0x1806;
+    CGItem* pItem = pInventory->GetItem(nSlot);
+    if (!pItem)
+        return 0x1809;
+    if (!GItem_GetRecord(pItem)->ID64)
+        return 3;
+    CGObj* pObj = GObj_Cast(pItem);
+    if (pObj->IsContainerItem())
+    {
+        WORD wTypeID;
+        if (!InstanceItem_IsTypeID(*GObj_GetTID(pObj, &wTypeID), 2, 2))
+            return 0x1838;
+    }
+    if (!pObj->CanDrop())
+        return 0x1838;
+
+    pUpdate->m_adwParam[1] = (DWORD)pItem;
+    pUpdate->m_adwParam[2] = pObj->m_dwGameID;
+    pUpdate->m_adwParam[3] = pObj->GetRefObjID();
+    pInventory->PopItem(pUpdate->m_bySrcSlot);
+    GItem_SetPickOwner(pItem, (DWORD)-1);
+    GOBJ_POSITION pos;
+    DWORD dwWorld = *(DWORD*)GObj_Cast(pPC)->GetWorldID(&pos);
+    GOBJ_PLACE place = GObj_Place(GObj_Cast(pPC));
+    if (pItem->DropToGround(dwWorld, place.dw00, place.dw04, place.wRegionID, place.x, place.y,
+                     place.z, 6) != 1)
+    {
+        Game_RemoveObject(pObj);
+        pUpdate->m_adwParam[1] = 0;
+    }
+    return 1;
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -380,10 +491,6 @@ BYTE CParam::Remove(DWORD dwKey)
     return bRemoved;
 }
 
-// "CLAMP() ==> ..." names the original source file (line 301).
-static const char s_szParamKeeperFile[] =
-    "D:\\WORK2005\\Source\\SilkroadOnline\\Server\\SR_GameServer\\GParamKeeper.cpp";
-
 void CParam::Calc()
 {
     if (!m_bDirty)
@@ -452,178 +559,4 @@ float CParam::GetBaseModifier(DWORD dwKey)
     if (!m_apCategory[PARAM_CATEGORY_BASE])
         return 0.0f;
     return m_apCategory[PARAM_CATEGORY_BASE]->Get(dwKey);
-}
-
-// ---------------------------------------------------------------------------------------------
-// CParamKeeper
-
-CParamKeeper::CParamKeeper()
-{
-    memset(m_apParam, 0, sizeof(m_apParam));
-}
-
-void CParamKeeper::Reset()
-{
-    for (ParamList::iterator it = m_listParam.begin(); it != m_listParam.end(); ++it)
-    {
-        CParam* pParam = *it;
-        m_apParam[pParam->m_wID] = NULL;
-        pParam->Reset();
-        CParam::Destroy(&pParam);
-    }
-    m_listParam.clear();
-    m_bDirty = 0;
-    m_pOwner = NULL;
-}
-
-void CParamKeeper::Set(WORD wID, int nKind, DWORD dwKey, float fValue)
-{
-    GetParam(wID);
-    m_apParam[wID]->SetModifier(nKind, dwKey, fValue);
-    m_bDirty = 1;
-}
-
-void CParamKeeper::Link(WORD wID, WORD wTargetID, int nKind)
-{
-    GetParam(wID);
-    GetParam(wTargetID);
-    m_apParam[wID]->AddLink(m_apParam[wTargetID], nKind);
-}
-
-void CParamKeeper::Remove(WORD wID, DWORD dwKey)
-{
-    if (wID >= PARAM_ID_MAX)
-        BSAssertFail();
-    if (!m_apParam[wID])
-        BSAssertFail();
-    BYTE bRemoved = m_apParam[wID]->Remove(dwKey);
-    if (dwKey != 6 && (wID == PARAM_ID_18 || wID == PARAM_ID_17))
-    {
-        if (!bRemoved)
-        {
-            m_bDirty = 1;
-            return;
-        }
-        GObjChar_UpdateSpeed(m_pOwner);
-    }
-    if (bRemoved && GObj_Cast(m_pOwner)->IsPC())
-        GObjChar_SendCharStats(m_pOwner);
-    m_bDirty = 1;
-}
-
-void CParamKeeper::RemoveFromAll(DWORD dwKey)
-{
-    for (ParamList::iterator it = m_listParam.begin(); it != m_listParam.end(); ++it)
-        (*it)->Remove(dwKey);
-    m_bDirty = 1;
-}
-
-void CParamKeeper::RemoveFromAllAndNotify(DWORD dwKey)
-{
-    BYTE bChanged = 0;
-    BYTE bChanged17 = 0;
-    for (ParamList::iterator it = m_listParam.begin(); it != m_listParam.end(); ++it)
-    {
-        CParam* pParam = *it;
-        BYTE bRemoved = pParam->Remove(dwKey);
-        if (dwKey != 6 && (pParam->m_wID == PARAM_ID_17 || pParam->m_wID == PARAM_ID_18))
-        {
-            if (!bRemoved)
-                continue;
-            bChanged17 = 1;
-        }
-        if (bRemoved && !bChanged)
-            bChanged = 1;
-    }
-    if (bChanged17)
-        GObjChar_UpdateSpeed(m_pOwner);
-    if (bChanged && GObj_Cast(m_pOwner)->IsPC())
-        GObjChar_SendCharStats(m_pOwner);
-    m_bDirty = 1;
-}
-
-float CParamKeeper::GetValue(WORD wID)
-{
-    if (wID >= PARAM_ID_MAX)
-        BSAssertFail();
-    GetParam(wID);
-    if (!m_apParam[wID])
-        BSAssertFail();
-    return m_apParam[wID]->GetValue();
-}
-
-void CParamKeeper::Update()
-{
-    if (!m_bDirty)
-        return;
-    ParamList::iterator it = m_listParam.begin();
-    while (it != m_listParam.end())
-    {
-        CParam* pParam = *it;
-        if (pParam)
-        {
-            pParam->Calc();
-            ++it;
-        }
-        else
-        {
-            LogPrintf(0x2000001, "ParamKeeper has NULL Param Entry!!! will be removed forcely.");
-            it = m_listParam.erase(it);
-        }
-    }
-    m_bDirty = 0;
-}
-
-float CParamKeeper::GetBaseModifier(WORD wID, DWORD dwKey)
-{
-    if (!m_apParam[wID])
-        return 0.0f;
-    return m_apParam[wID]->GetBaseModifier(dwKey);
-}
-
-void CParamKeeper::GetParam(WORD wID)
-{
-    CParam** ppSlot = &m_apParam[wID];
-    if (*ppSlot)
-        return;
-    ParamDefMap::iterator it = g_mapParamDef.find(wID);
-    if (it == g_mapParamDef.end())
-    {
-        BSAssertFail();
-        return;
-    }
-    CParam* pParam = CParam::Create();
-    if (!pParam)
-    {
-        LogPrintf(0x2000001, "failed to alloc CParam!!! maybe insufficient system resource!!! "
-                             "plz check current memory status!!!");
-        BSAssertFail();
-        return;
-    }
-    m_listParam.push_back(pParam);
-    *ppSlot = pParam;
-    const PARAM_DEF* pDef = it->second;
-    pParam->Init(wID, (float)pDef->nMin, (float)pDef->nMax, (float)pDef->nBase,
-                 (float)pDef->nNeutral);
-}
-
-void ParamBlock_Remove(void* pBlock, WORD wParam, int nKind)
-{
-    ((CParamKeeper*)pBlock)->Remove(wParam, (DWORD)nKind);
-}
-
-float GObjChar_GetRefParam(CGObjChar* pChar, DWORD dwID)
-{
-    // CGObjChar +0x1EC
-    return ((CParamKeeper*)((BYTE*)pChar + 0x1EC))->GetValue((WORD)dwID);
-}
-
-void ParamKeeper_SetEntry(int nID, void* pKeeper, int nMode, void* pSource, float fValue)
-{
-    ((CParamKeeper*)pKeeper)->Set((WORD)nID, nMode, (DWORD)pSource, fValue);
-}
-
-float ParamKeeper_GetBaseModifier(WORD wID, BYTE* pKeeper, void* pKey)
-{
-    return ((CParamKeeper*)pKeeper)->GetBaseModifier(wID, (DWORD)pKey);
 }

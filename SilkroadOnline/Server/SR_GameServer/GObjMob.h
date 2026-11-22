@@ -9,7 +9,9 @@
 #include "SR_GameServer/GameServerExtern.h"
 
 class CByteStream;
+
 class CGameEventArg;
+
 class CGObjMob;
 
 // GObjMob.cpp: the monster (CGObjMob): its rarity (+0x1CD8: the class in the low nibble, the
@@ -170,69 +172,41 @@ public:
 };
 
 C_ASSERT(FIELD_OFFSET(CGObjMob, m_byRarity) == 0x1CD8);
+
 C_ASSERT(FIELD_OFFSET(CGObjMob, m_fRarityScale) == 0x1CDC);
+
 C_ASSERT(FIELD_OFFSET(CGObjMob, m_dwLifeTime) == 0x1CE0);
+
 C_ASSERT(FIELD_OFFSET(CGObjMob, m_nQuestTimer) == 0x1CE8);
+
 C_ASSERT(FIELD_OFFSET(CGObjMob, m_bWorldTimer) == 0x1CF4);
+
 C_ASSERT(FIELD_OFFSET(CGObjMob, m_strDaemonName) == 0x1CF8);
+
 C_ASSERT(FIELD_OFFSET(CGObjMob, m_bySummonValue) == 0x1D14);
+
 C_ASSERT(FIELD_OFFSET(CGObjMob, m_pLinkedMob) == 0x1D18);
+
 C_ASSERT(FIELD_OFFSET(CGObjMob, m_byLinkType) == 0x1D1C);
+
 C_ASSERT(sizeof(CGObjMob) == 0x1D28);
 
 // sub_4C0DF0 (__stdcall monster, out): a copy of the name of the monster's event daemon.
 std::string GObjMob_GetDaemonName(CGObjMob* pMob);
+
 // sub_4C2280 (__stdcall): the event daemon of the monster (NULL without a name or a daemon).
 class CGEventDaemon;
+
 CGEventDaemon* GObjMob_FindEventDaemon(CGObjMob* pMob);
 
-// ---------------------------------------------------------------------------------------------
-// Provided by GS88: the event handler objects (CEVENTHandler, vftable 0xB0456C, 0x24 bytes:
-// constructor GetTickCount_wrap_8 0x63CC30 and the timer helpers in EventHandlers.cpp,
-// destructor sub_63CC90, slot 1 0x63CCA0) and sub_63D070 (kind in eax, event in ecx, handler in
-// edi; handlers, list pushed): the handler is added to the event of the handlers (pList NULL:
-// the handlers' own list +0x28).
-
-class CEVENTHandler
+namespace PANDORA_BOX_100LV
 {
-public:
-    CEVENTHandler();                                        // GetTickCount_wrap_8
-    virtual ~CEVENTHandler();                               // 0 (sub_63CC90)
-    virtual int Handle(CGameEventArg* pArg);                // 1 (0x63CCA0)
-
-    // GetTickCount_wrap_9 (handler in esi; the timer handlers of the Roc top world and the
-    // quest NPCs): the next fire time is now + dwDelay, then every dwInterval (0: once). Returns
-    // the next fire time.
-    DWORD SetTimer(DWORD dwDelay, DWORD dwInterval);
-    // GetTickCount_wrap_10 (handler in esi; sub_63D190): the tick is taken; TRUE without a
-    // fire time or when it passed (the next one is moved by the interval). al is the result;
-    // the upper bits of eax are those of the tick or the new fire time (see EventHandlers.cpp).
-    DWORD CheckTimer();
-    // sub_63CCB0 (handler in eax; Provided by chunk 30): CEventHandlerLinks::Unlink of the
-    // handler's list with bRemove 1.
-    void Unlink();
-
-public:
-    DWORD               m_dwTick;               // +04 GetTickCount()
-    DWORD               m_dwNextTick;           // +08 0: no timer
-    DWORD               m_dwInterval;           // +0C 0: fires once
-    DWORD               m_dwKind;               // +10 3
-    DWORD               m_dwEvent;              // +14 32
-    CEventHandlers::LinkMap* m_pList;           // +18
-    CEventHandlers*     m_pHandlers;            // +1C
-    BYTE                m_byActive;             // +20 1
-    BYTE                m_pad21[3];             // +21
-};
-
-C_ASSERT(sizeof(CEVENTHandler) == 0x24);
 
 // sub_63D070: CEventHandlers::AddHandler (GObj.h).
 
 // The event handlers of a PANDORA_BOX_100LV daemon (vftables 0xAEE404 / 0xAEE410; the
 // destructors sub_4C2510 / sub_4C2670 are CEVENTHandler's). The argument holds the dead object
 // and a second DWORD; both return 2.
-namespace PANDORA_BOX_100LV
-{
 
 // A monster summoned by the box died: the summon counter (+0x274 of the daemon's +8 block) goes
 // down.
@@ -251,33 +225,43 @@ public:
     virtual int Handle(CGameEventArg* pArg);                // 1 (0x4C23B0)
 };
 
-} // namespace PANDORA_BOX_100LV
+}  // namespace PANDORA_BOX_100LV
 
 // ---------------------------------------------------------------------------------------------
 // Provided by other parts: what GObjMob.cpp calls.
 
 // SkillGlobal.h (sub_5893E0): the RefObjID of MOB_AUTOMOB (0xC82628).
 extern DWORD g_dwAutoMobRefObjID;
+
 // GS81: the event daemon manager (0xD6A9AC); sub_4C27B0 is its getter.
 class CManager_D6A9AC;
+
 extern CManager_D6A9AC* g_pManager_D6A9AC;
+
 GAME_SINGLETON_GETTER(CManager_D6A9AC, GetSingleton_D6A9AC, g_pManager_D6A9AC)        // 0x4C27B0
+
 // GS81: sub_6121A0 / sub_612240 (__stdcall name): the event daemon of the name in the class link
 // of the daemons (NULL: none) / the daemon of the name dies (slot 124 (3, 0xFF, 0)).
 CGEventDaemon* EventDaemon_FindByName(const std::string* pName);
+
 void EventDaemon_KillByName(const std::string* pName);
+
 // GS80: sub_60F4A0 (daemon in eax): a daemon of kind 1 (+8 block +0x270) lets its spawned
 // object (+0x278) take its max HP as damage.
 void EventDaemon_EndSpawn(CGEventDaemon* pDaemon);
+
 // sub_615A60: CManager_D6A9B4::GetEntryValue20 (Manager_D6A9B4.h; 1: no notice and no slot
 // 398).
 // GS77: NoOp_8 (0x5F9910; manager in ecx, world ID in ax): slot 52 (+0xD0) of the game world
 // (0 without one).
 class CGameWorldMgr;
+
 // CGameWorldMgr::Sub5F9910: GameWorldMgr.h.
 // GS120 .. (reference data): sub_7245C0 (reference object in eax; drop tables +0x268, the item
 // table, the rarity, the list, the ratio pushed): the item records the monster drops.
 class CGameReferenceData;
+
 class CDBTable;
+
 void RefData_GenerateMonsterDrops(void* pRefObj, void* pDropTables, CDBTable* pTable,
                                   DWORD dwRarity, CDBRecordList* pList, float fRatio);

@@ -10,7 +10,12 @@
 
 #include <strsafe.h>
 
-AQ_JOB_POOL(AQ_BindOptionWithItem);
+#include "BSLib/Util/DateTimeUtil.h"
+#include "ServerCommon/RefDataObj.h"
+#include "ServerCommon/TableKeeper.h"
+#include "SR_GameServer/GObjPC.h"
+#include "SR_GameServer/Lobby.h"
+#include "SR_GameServer/WhisperManager.h"
 
 namespace
 {
@@ -41,7 +46,9 @@ void BindOption_TakeSlot(DBParamList* pParams, CInstanceBindingOptionWithItem* p
     pOption->SetColumn(&InstanceBindingOptionWithItemData::nSlot, it->byValue);
 }
 
-} // namespace
+}  // namespace
+
+AQ_JOB_POOL(AQ_BindOptionWithItem);
 
 void AQ_BindOptionWithItem::ReleaseId()
 {
@@ -189,6 +196,25 @@ void AQ_BindOptionWithItem::OnPost()
 }
 
 void AQ_BindOptionWithItem::OnUnpost()
+{
+    CGObjPC* pPC = Game_FindPCByJID(m_dwJID);
+    if (pPC && GObjChar_IsPC((CGObjChar*)pPC) && GObjPC_GetJID(pPC) == m_dwJID)
+        GObjChar_SetAsyncQueryPending((CGObjChar*)pPC, 0);
+}
+
+// ---------------------------------------------------------------------------------------------
+// AQ_CharDataSaver slots 9 and 10
+
+void AQ_CharDataSaver::OnPost()
+{
+    if (!m_dwJID)
+        BSAssertFail();
+    CGObjPC* pPC = Game_FindPCByJID(m_dwJID);
+    if (pPC)
+        GObjChar_SetAsyncQueryPending((CGObjChar*)pPC, 1);
+}
+
+void AQ_CharDataSaver::OnUnpost()
 {
     CGObjPC* pPC = Game_FindPCByJID(m_dwJID);
     if (pPC && GObjChar_IsPC((CGObjChar*)pPC) && GObjPC_GetJID(pPC) == m_dwJID)

@@ -15,16 +15,29 @@
 #include "SR_GameServer/GameWorldExtern.h"
 #include "SR_GameServer/GItem.h"
 #include "SR_GameServer/GObjPC.h"
-#include "SR_GameServer/MsgStream.h"
+#include "SR_GameServer/InstanceItem.h"
+
+#include <stdlib.h>
+#include "ServerFramework/ServerDataExtern.h"
+#include "ServerCommon/ReferenceData.h"
+#include "SR_GameServer/AsyncQuery.h"
+#include "SR_GameServer/GameExtern.h"
+#include "SR_GameServer/GameServerExtern.h"
+#include "SR_GameServer/GItemEquip.h"
+#include "SR_GameServer/Transaction.h"
 
 namespace
 {
 
 // The answers.
 const WORD MSG_REINFORCE_ACK        = 0xB150;
+
 const WORD MSG_STONE_ENCHANT_ACK    = 0xB151;
+
 const WORD MSG_SOCKET_ACK           = 0xB16A;
+
 const WORD MSG_AVATAR_ENCHANT       = 0x34A8;
+
 const WORD MSG_BLESS_AVATAR         = 0x34AA;
 
 // The results of the requests.
@@ -123,106 +136,7 @@ void CancelMakeStuff(CGObjPC* pPC, WORD wOpcode)
     }
 }
 
-} // namespace
-
-// ---------------------------------------------------------------------------------------------
-// The steps of the tick
-
-void GObjPC_ExecuteMakeStuff(CGObjPC* pPC)
-{
-    PC_MAKESTUFF_STATE& state = pPC->m_MakeStuff;
-    WORD wResult;
-    CEnchant* pEnchant = NULL;
-    switch (state.by01)
-    {
-    case MAKESTUFF_KIND_REINFORCE:
-    case MAKESTUFF_KIND_MAGIC_STONE:
-    case MAKESTUFF_KIND_ATTR_STONE:
-    case MAKESTUFF_KIND_AVATAR:
-    case MAKESTUFF_KIND_UPPER_REINFORCE:
-        pEnchant = CreateEnchant(pPC, state.by01);
-        break;
-    case 6:
-        break;
-    default:
-        BSAssertFail();
-        break;
-    }
-    if (!pEnchant)
-    {
-        wResult = 2;
-    }
-    else
-    {
-        DWORD dwFlags = 0;
-        wResult = pEnchant->Execute(&dwFlags);
-        if (wResult == 1 && (dwFlags & 0x40))
-            wResult = MAKESTUFF_ERR_DB_JOB;
-        if (wResult == 1 && !(dwFlags & 0x40))
-        {
-            BYTE byDestroyed = (dwFlags & 0x10) != 0;
-            BYTE bySuccess = (BYTE)(dwFlags & 1);
-            CMsg* pMsg = NULL;
-            BOOL bKnownKind = TRUE;
-            switch (state.by01)
-            {
-            case MAKESTUFF_KIND_REINFORCE:
-            case MAKESTUFF_KIND_UPPER_REINFORCE:
-                pMsg = pPC->AllocMsgForPeer(MSG_REINFORCE_ACK);
-                break;
-            case MAKESTUFF_KIND_MAGIC_STONE:
-            case MAKESTUFF_KIND_ATTR_STONE:
-                pMsg = pPC->AllocMsgForPeer(MSG_STONE_ENCHANT_ACK);
-                break;
-            case 6:
-                BSAssertFail();
-                bKnownKind = FALSE;
-                break;
-            case MAKESTUFF_KIND_AVATAR:
-                pMsg = pPC->AllocMsgForPeer(MSG_AVATAR_ENCHANT);
-                break;
-            }
-            if (bKnownKind)
-            {
-                BYTE byOne = 1;
-                BYTE byTwo = 2;
-                pMsg->WriteBytes(&byOne, 1);
-                pMsg->WriteBytes(&byTwo, 1);
-                pMsg->WriteBytes(&bySuccess, 1);
-                CMsgStream& stream = PCDataStream_Attach(pMsg);
-                PC_MAKESTUFF_ENTRY* pEntries = pEnchant->GetEntries();
-                stream.Write<BYTE>((BYTE)pEntries->dwSlot);
-                if (bySuccess == 1)
-                {
-                    ((CGItem*)pEntries->dw4)->WriteToStream(&stream, 1);
-                }
-                else
-                {
-                    stream.Write<BYTE>(byDestroyed);
-                    if (!byDestroyed)
-                        ((CGItem*)pEntries->dw4)->WriteToStream(&stream, 1);
-                }
-                stream.Detach(pMsg);
-                pEnchant->ConsumeItems(byDestroyed);
-                BOOL bLast = ++state.dw0E == state.dw0A;
-                state.dw06 = 0;
-                if (bLast)
-                {
-                    state.Reset();
-                    pPC->SetCharacterState(CHAR_STATE_MAKESTUFF, 0);
-                }
-                FreeEnchant(pEnchant);
-                pPC->SendMsgToPeer(pMsg);
-                return;
-            }
-        }
-    }
-    pPC->SetCharacterState(CHAR_STATE_MAKESTUFF, 0);
-    if (pEnchant)
-        FreeEnchant(pEnchant);
-    SendMakeStuffError(pPC, state.by01, wResult);
-    state.Reset();
-}
+}  // namespace
 
 void GObjPC_ExecuteSocketInsert(CGObjPC* pPC)
 {
@@ -540,6 +454,10 @@ void GObjPC_PrepareSocketInsert(CGObjPC* pPC, BYTE byKind, CMsg* pMsg)
     }
     pPC->SendMsgToPeer(pAns);
     state.Reset();
+}
+
+CBless_AvatarItemWithNPC::~CBless_AvatarItemWithNPC()
+{
 }
 
 void GObjPC_PrepareMakeStuff(CGObjPC* pPC, BYTE byKind, CMsg* pMsg)

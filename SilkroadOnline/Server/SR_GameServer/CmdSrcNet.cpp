@@ -6,7 +6,27 @@
 
 extern IBSNet* g_pBSNet;
 
+namespace
+{
+
+// 0x40b520: the dynamic initializer of the static object 0xCC3F88 (no data of its own).
+struct COpcodeFilterInit
+{
+    COpcodeFilterInit()
+    {
+        OpcodeFilter_Register(0, new COpcodeFilter(&COpcodeFilter::IsListed));
+        OpcodeFilter_Register(1, new COpcodeFilter(&COpcodeFilter::IsNotListed));
+        OpcodeFilter_Register(2, new COpcodeFilter(&COpcodeFilter::IsListed));
+        OpcodeFilter_Register(3, new COpcodeFilter(&COpcodeFilter::IsListed));
+    }
+};
+
+COpcodeFilterInit s_OpcodeFilterInit;
+
+}  // namespace
+
 CCmdDispatcher* g_pCmdDispatcher = NULL;
+
 COpcodeFilterMap g_mapOpcodeFilter;
 
 // ---------------------------------------------------------------------------------------------
@@ -141,61 +161,12 @@ BOOL CCmdSrcNet::HasGMPermission(WORD wCommand)
     return GetSingleton_CGMLevelManager()->HasCommandLevel(wCommand, m_Info.bySecLevel);
 }
 
-// ---------------------------------------------------------------------------------------------
-// CCmdDispatcher
-
-void CCmdDispatcher::Dispatch(CMsg* pMsg)
-{
-    DWORD dwJID = 0;
-    if ((int)pMsg->m_wReadPos + 4 > (int)pMsg->m_wWritePos)
-    {
-        pMsg->m_wReadPos = pMsg->m_wWritePos;
-        return;
-    }
-    pMsg->m_bReadForward = 0;
-    pMsg->PopBack(dwJID);
-    pMsg->m_bReadForward = 1;
-    CCmdSrcNet* pSource = Find(dwJID);
-    if (pSource)
-    {
-        BOOL bPushed = pSource->PushCmd(pMsg);
-        if (bPushed == TRUE)
-        {
-            InterlockedIncrement(&pMsg->m_lRefCount);
-            return;
-        }
-        if (bPushed)
-            return;
-    }
-    pMsg->m_wReadPos = pMsg->m_wWritePos;
-}
-
-CCmdSrcNet* CCmdDispatcher::Find(DWORD dwJID)
-{
-    CmdSrcNetMap::iterator it = m_mapSource.find(dwJID);
-    if (it == m_mapSource.end())
-        return NULL;
-    return it->second;
-}
-
 BOOL CCmdDispatcher::Add(DWORD dwJID, CCmdSrcNet* pSource)
 {
     if (Find(dwJID))
         return FALSE;
     m_mapSource.insert(CmdSrcNetMap::value_type(dwJID, pSource));
     return TRUE;
-}
-
-CCmdSrcNet* CCmdDispatcher::Remove(DWORD dwJID)
-{
-    CCmdSrcNet* pSource = NULL;
-    CmdSrcNetMap::iterator it = m_mapSource.find(dwJID);
-    if (it != m_mapSource.end())
-    {
-        pSource = it->second;
-        m_mapSource.erase(it);
-    }
-    return pSource;
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -255,25 +226,6 @@ COpcodeFilter* OpcodeFilter_GetKind2()
     if (it == g_mapOpcodeFilter.end())
         BSAssertFail();
     return it->second;
-}
-
-namespace
-{
-
-// 0x40b520: the dynamic initializer of the static object 0xCC3F88 (no data of its own).
-struct COpcodeFilterInit
-{
-    COpcodeFilterInit()
-    {
-        OpcodeFilter_Register(0, new COpcodeFilter(&COpcodeFilter::IsListed));
-        OpcodeFilter_Register(1, new COpcodeFilter(&COpcodeFilter::IsNotListed));
-        OpcodeFilter_Register(2, new COpcodeFilter(&COpcodeFilter::IsListed));
-        OpcodeFilter_Register(3, new COpcodeFilter(&COpcodeFilter::IsListed));
-    }
-};
-
-COpcodeFilterInit s_OpcodeFilterInit;
-
 }
 
 // ---------------------------------------------------------------------------------------------

@@ -14,7 +14,7 @@
 #include "SR_GameServer/GItem.h"
 #include "SR_GameServer/GItemEquip.h"
 #include "SR_GameServer/GObjPC.h"
-#include "SR_GameServer/LogBuilder.h"
+#include "SR_GameServer/Transaction.h"
 
 namespace
 {
@@ -29,6 +29,7 @@ enum
 };
 
 const BYTE LOG_ITEM_BLESS_AVATAR = 0x94;
+
 const DWORD BLESS_MAX_PARAM_VALUE = 1700;
 
 inline RefMagicOptTables& GameRef_GetMagicOpt()
@@ -53,17 +54,13 @@ void FillAvatarParamCodes(DWORD* pdwCode)
     pdwCode[11] = 0x6C756361;
 }
 
-} // namespace
+}  // namespace
 
 CBless_AvatarItemWithNPC::CBless_AvatarItemWithNPC(CGObjPC* pPC)
 {
     m_pPC = pPC;
     m_dwSlot = 0;
     m_pItem = NULL;
-}
-
-CBless_AvatarItemWithNPC::~CBless_AvatarItemWithNPC()
-{
 }
 
 WORD CBless_AvatarItemWithNPC::Execute(DWORD* pdwFlags)

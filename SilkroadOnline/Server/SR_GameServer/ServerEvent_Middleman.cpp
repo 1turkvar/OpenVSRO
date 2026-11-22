@@ -9,13 +9,14 @@
 #include "ServerCommon/PoolObject.h"
 #include "ServerCommon/RefRecords.h"                // RefSkill
 #include "ServerCommon/ReferenceData.h"             // RefServerEvent, RefServerEventReward*
-#include "SR_GameServer/GameConfig.h"                  // g_fServerEventExpBonus / SPBonus
+#include "SR_GameServer/GameTime.h"
 #include "SR_GameServer/GameExtern.h"                  // GameReferenceData_FindObj
 #include "SR_GameServer/GameServerExtern.h"            // Game_FindPCByJID, GetSingleton_*
 #include "SR_GameServer/GameWorld.h"
 #include "SR_GameServer/GameWorldExtern.h"             // GameWorld_FindRegion, g_pRegionManager
-#include "SR_GameServer/GameWorldMgr.h"                // CGameWorldMgr::FindByCodeName / SpawnMonster
-#include "SR_GameServer/GCharSkillBlock.h"
+#include "SR_GameServer/Game.h"
+#include "SR_GameServer/GameEventArg.h"
+#include "SR_GameServer/ZoeZoeRnd.h"
 #include "SR_GameServer/GObjChar.h"                    // CGObjChar::m_SkillBlock
 #include "SR_GameServer/MapFind.h"                     // MapFindValue
 #include "NavMesh_new/RegionManagerBody.h"

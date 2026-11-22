@@ -8,9 +8,101 @@
 #include "ServerCommon/InstanceRecords.h"
 #include "ServerCommon/RefDataObj.h"
 #include "SR_GameServer/FleaMarket.h"              // GObj_SendToRegion
-#include "SR_GameServer/GameNet.h"                 // GameMsg_Alloc, ByteStream_WriteStdString
+#include "SR_GameServer/GObjRelationMgr.h"
 #include "SR_GameServer/GObjFactory.h"
 #include "SR_GameServer/GObjPoolT.h"
+
+
+// Pool 0xCD7D30 (ctor sub_52DEC0, exit function sub_52DF90, CQue_CGObjEventZone 0xAF7A14).
+CChunkAllocatorST<CGObjEventZone> CGObjEventZone::s_Pool(NULL, 0, 500, "CGObjEventZone");
+
+// sub_52DB80: the getter of the object factory (TypeID 4-2).
+CGObj* GObjPool_New4_2()
+{
+    return GObjPool_New(CGObjEventZone::s_Pool);
+}
+
+CGObjEventZone::CGObjEventZone()
+    : m_pZoneRef(NULL), m_nState(1)
+{
+}
+
+CGObjEventZone::~CGObjEventZone()
+{
+    m_pZoneRef = NULL;
+    m_nState = 1;
+}
+
+void CGObjEventZone::Reset()
+{
+    CGObjStruct::Reset();
+    m_pZoneRef = NULL;
+    m_nState = 1;
+}
+
+void CGObjEventZone::Release()
+{
+    CGObjStruct::Release();
+    m_pZoneRef = NULL;
+    m_nState = 1;
+}
+
+void CGObjEventZone::FreeToPool(CGObj** ppObj)
+{
+    GObjPool_Delete(s_Pool, ppObj, "CGObjEventZone");
+}
+
+BOOL CGObjEventZone::Initialize(DWORD dwWorldLayer, DWORD dwGameID, CInstanceObj* pRecord,
+                                DWORD dwArg4, DWORD dwArg5)
+{
+    if (!CGObjStruct::Initialize(dwWorldLayer, dwGameID, pRecord, dwArg4, dwArg5))
+        return 0;
+    m_nState = 1;
+    m_pZoneRef = (const DWORD*)dwArg5;
+    if (dwArg5)
+        return 1;
+    BSAssertFail();
+    return 0;
+}
+
+BOOL CGObjEventZone::EnterWorld(DWORD dwWorldRegion, GOBJ_PLACE place, GOBJ_PLACE place2,
+                                float f, DWORD dwFlag)
+{
+    if (CGObjStruct::EnterWorld(dwWorldRegion, place, place2, f, dwFlag))
+        return 1;
+    BSAssertFail();
+    return 0;
+}
+
+int CGObjEventZone::GetEventZoneID()
+{
+    if (m_pZoneRef)
+        return *m_pZoneRef;
+    return 0;
+}
+
+void CGObjEventZone::WriteToStream(CByteStream* pStream, int nMode)
+{
+    CGObjStruct::WriteToStream(pStream, nMode);
+    BYTE byState = (BYTE)m_nState;
+    pStream->Write<DWORD>(*m_pZoneRef);
+    pStream->Write<BYTE>(byState);
+}
+
+int CGObjEventZone::SetZoneState(int nState)
+{
+    m_nState = nState;
+    if (nState == 1)
+        return CGObjStruct::vf298(0);
+    if (nState == 2)
+        return CGObjStruct::vf298(1);
+    return BSAssertFail();
+}
+
+int CGObjEventZone::GetZoneState()
+{
+    return m_nState;
+}
 
 // Pool 0xCD7D90 (ctor sub_52F270, exit function sub_52F340, CQue_CGObjStruct 0xAF7F0C).
 CChunkAllocatorST<CGObjStruct> CGObjStruct::s_Pool(NULL, 0, 500, "CGObjStruct");
@@ -183,30 +275,4 @@ DWORD CGObjStruct::GetDword160()
 DWORD CGObjStruct::GetDword164()
 {
     return m_dw164;
-}
-
-// sub_64A890
-BOOL GObjStruct_DetachTeleportByCodeName(DWORD dwWorldID, const std::string& strCodeName)
-{
-    typedef CClassLink<CGObjStruct> StructLink;
-    for (StructLink* pLink = StructLink::IterFirst(); pLink; pLink = StructLink::IterNext())
-    {
-        CGObjStruct* pStruct = (CGObjStruct*)((BYTE*)pLink - FIELD_OFFSET(CGObjStruct, m_Link));
-        if (!pStruct->IsStruct())
-            continue;
-        GOBJ_POSITION pos;
-        if (*(const DWORD*)pStruct->GetWorldID(&pos) != dwWorldID)
-            continue;
-        const char* pszName = strCodeName.c_str();
-        const char* pszCodeName = pStruct->GetCodeName();
-        int nNameLen = lstrlenA(pszName);
-        int nCodeNameLen = lstrlenA(pszCodeName);
-        if (CompareStringA(0x400, 0x10001, pszCodeName, nCodeNameLen, pszName, nNameLen) ==
-            CSTR_EQUAL)
-        {
-            pStruct->DetachCustomTeleportCapability();
-            return TRUE;
-        }
-    }
-    return FALSE;
 }

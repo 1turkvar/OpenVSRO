@@ -9,6 +9,361 @@
 #include "SR_GameServer/GameServerExtern.h"        // g_pMap
 #include "SR_GameServer/GObj.h"                    // Map_FindRegion
 
+#include "SR_GameServer/GameWorldExtern.h"         // g_pRegionManager
+#include "NavMesh_new/RegionManagerBody.h"
+#include "SR_GameServer/Region.h"
+#include "BSNet/IBSNet.h"
+#include "BSNet/Msg.h"
+#include "Common/Framework/MassiveMsg.h"         // g_pBSNet
+#include "ServerCommon/ShardDB.h"               // g_pShardDB
+#include "SR_GameServer/Game.h"                    // CGame::RemoveObject
+#include "SR_GameServer/GameExtern.h"              // DBTable_CreateBoundHelper, GObjFactory_CreateNPC
+#include "SR_GameServer/GObjRelationMgr.h"
+#include "SR_GameServer/GObjChar.h"                // DBTable_ReleaseRecord
+#include "SR_GameServer/WorldLayerObjContainer.h"
+#include "SR_GameServer/AINavDataManager.h"
+#include "SR_GameServer/SiegeFortressMgr.h"
+
+namespace
+{
+
+const int TERRAIN_BLOCKS = 6;
+
+}  // namespace
+
+BS_IMPLEMENT_RUNTIME_CLASS(CRgnObject, NULL, NULL, &CRegion::classCRegion)
+
+// ---------------------------------------------------------------------------------------------
+// CRgnObject
+
+CRgnObject::CRgnObject(WORD wRegionID)
+    : CRegion(wRegionID)
+{
+    m_pNav = NULL;
+    m_dw0C = 1;
+    m_nType = 2;
+    m_pCellTable = NULL;
+}
+
+CRgnObject::~CRgnObject()
+{
+    m_pCellTable = NULL;
+}
+
+BOOL CRgnObject::Initialize(const void* pRef, DWORD dwLayerCount)
+{
+    if (!CRegion::Initialize(pRef, dwLayerCount))
+        return FALSE;
+    const WORD* pwRegionID = (const WORD*)pRef;
+    if (!(*pwRegionID & 0x8000))
+        BSAssertFail();
+    m_pNav = g_pRegionManager->GetRegionNav(*pwRegionID);
+    if (!m_pNav)
+    {
+        BSAssertFail();
+        return FALSE;
+    }
+    UINT nCells = NavRegion_GetCellCount(m_pNav);
+    if (!nCells)
+        BSAssertFail();
+    m_vecBlock.resize(nCells);
+    for (UINT i = 0; i < nCells; ++i)
+    {
+        if (!m_vecBlock[i].Initialize(this, i, (WORD)dwLayerCount))
+            return FALSE;
+    }
+    return TRUE;
+}
+
+CMsgBlock* CRgnObject::FindBlock(GOBJ_PLACE place)
+{
+    if (!(place.wRegionID & 0x8000))
+        BSAssertFail();
+    int nCell = NavCell_GetCellIndex((void*)place.dw00, &place);
+    if (nCell < 0 || (UINT)nCell >= m_vecBlock.size())
+        return NULL;
+    return &m_vecBlock[nCell];
+}
+
+int CRgnObject::SendToLayer(WORD wLayerID, CMsg* pMsg)
+{
+    int nCount = (int)m_vecBlock.size();
+    for (int i = 0; i < nCount; ++i)
+        m_vecBlock[i].SendToLayerPCs(wLayerID, pMsg);
+    // The original returns what the last send leaves in eax (void here; 0).
+    return 0;
+}
+
+DWORD CRgnObject::CollectBlocks(const DWORD* /*pdwWorldLayer*/, const GOBJ_PLACE* pPlace,
+                                float /*fRadius*/, MsgBlockVector* pOut)
+{
+    if (!pPlace->dw00)
+        BSAssertFail();
+    if ((short)pPlace->wRegionID >= 0)
+        BSAssertFail();
+    DWORD dwCell = (DWORD)NavCell_GetCellIndex((void*)pPlace->dw00, pPlace);
+    if (dwCell & 0x80000000)
+        return dwCell;
+    DWORD dwCount = (DWORD)m_vecBlock.size();
+    // BUG(GS-931): a cell index equal to the block count passes the test; the checked index
+    // below then throws std::out_of_range.
+    if (dwCell > dwCount)
+        return dwCount;
+    CMsgBlockObject* pBlock = &m_vecBlock[dwCell];
+    if (!pBlock)
+        return BSAssertFail();
+    pOut->push_back(pBlock);
+    return pBlock->CollectObjectRegionBlocks(pOut);
+}
+
+BOOL CRgnObject::CreateNPCs(WORD wWorldLayer)
+{
+    return CreateRefNPCs(wWorldLayer);
+}
+
+CMsgBlock* CRgnObject::GetBlock(UINT nIndex)
+{
+    if (nIndex >= m_vecBlock.size())
+        return NULL;
+    return &m_vecBlock[nIndex];
+}
+
+void* CRgnObject::GetCellData(UINT nRow, UINT nColumn)
+{
+    if (!m_pCellTable)
+    {
+        BSAssertFail();
+        return NULL;
+    }
+    std::vector<RGN_CELL_ROW*>& vecRow = m_pCellTable->vecRow;
+    if (nRow < vecRow.size() && vecRow[nRow])
+    {
+        RGN_CELL_ROW* pRow = vecRow[nRow];
+        if (nColumn < pRow->dwCount && pRow->pItems)
+            return pRow->pItems + 12 * nColumn;
+    }
+    BSAssertFail();
+    return NULL;
+}
+
+int CRgnObject::LinkRegion(CRegion* pRegion)
+{
+    if (std::find(m_vecLinked.begin(), m_vecLinked.end(), pRegion) == m_vecLinked.end())
+    {
+        m_vecLinked.push_back(pRegion);
+        // The original returns what push_back leaves in eax (0 here).
+        return 0;
+    }
+    if (pRegion->m_nType == -1)
+        BSAssertFail();
+    if ((DWORD)pRegion->m_nType >= 2)
+        return BSAssertFail();
+    return pRegion->m_nType;
+}
+
+DWORD CRgnObject::LinkNeighbours(const WORD* pwWorldLayer)
+{
+    if (!m_pRef || !m_pNav)
+        BSAssertFail();
+    for (UINT i = 0; i < m_vecBlock.size(); ++i)
+    {
+        if (!NavRegion_IsCellLinked(m_pNav, i))
+            continue;
+        const BYTE* pLink = NavRegion_GetCellLink(m_pNav, i);
+        if (!pLink)
+            continue;
+        if (!g_pMap)
+            BSAssertFail();
+        CRegion* pRegion = (CRegion*)Map_FindRegion((DWORD*)pwWorldLayer, *(const WORD*)pLink);
+        if (pRegion)
+            LinkRegion(pRegion);
+        else if (*pwWorldLayer == 1)
+            BSAssertFail();
+    }
+    return (DWORD)m_vecBlock.size();
+}
+
+void CRgnObject::BuildBlocks()
+{
+    std::vector<UINT> vecLinkedCell;
+    for (UINT i = 0; i < m_vecBlock.size(); ++i)
+    {
+        if (NavRegion_IsCellLinked(m_pNav, i) == 1)
+            vecLinkedCell.push_back(i);
+        CMsgBlockObject* pBlock = &m_vecBlock[i];
+        std::vector<int> vecNeighbour;
+        NavRegion_GetNeighbourCells(m_pNav, i, &vecNeighbour);
+        for (UINT k = 0; k < vecNeighbour.size(); ++k)
+        {
+            int nCell = vecNeighbour[k];
+            if (nCell < 0 || (UINT)nCell >= m_vecBlock.size())
+                BSAssertFail();
+            pBlock->Link(&m_vecBlock[nCell]);
+        }
+    }
+
+    for (std::vector<UINT>::iterator it = vecLinkedCell.begin(); it != vecLinkedCell.end(); ++it)
+    {
+        const BYTE* pLink = NavRegion_GetCellLink(m_pNav, *it);
+        if (!pLink)
+            continue;
+        DWORD dwWorldLayer = 0x00010001;
+        if (!g_pMap)
+            BSAssertFail();
+        CRegion* pTerrain = (CRegion*)Map_FindRegion(&dwWorldLayer, *(const WORD*)pLink);
+        // A missing region is used after the assert like in the original.
+        if (!pTerrain || pTerrain->m_nType)
+            BSAssertFail();
+        GOBJ_PLACE place;
+        place.dw00 = 0;
+        place.dw04 = 0;
+        place.wRegionID = *(const WORD*)pLink;
+        place.w0A = 0;          // the original leaves the stack's high WORD here
+        place.x = *(const float*)(pLink + 8);
+        place.y = *(const float*)(pLink + 12);
+        place.z = *(const float*)(pLink + 16);
+        CMsgBlockTerrain* pTerrainBlock = static_cast<CMsgBlockTerrain*>(
+            pTerrain->FindBlock(place));
+        if (!pTerrainBlock)
+        {
+            BSAssertFail();
+            continue;
+        }
+        CMsgBlockObject* pBlock = &m_vecBlock[*it];
+        pTerrainBlock->LinkObjectBlock(pBlock);
+        // 0x538270 (the folded vector search IDA names Party::HasMember).
+        if (std::find(pBlock->m_vecLinked.begin(), pBlock->m_vecLinked.end(), pTerrainBlock) ==
+            pBlock->m_vecLinked.end())
+        {
+            BSAssertFail();
+        }
+    }
+}
+
+DWORD CRgnObject::BuildBlockDiffs()
+{
+    for (UINT i = 0; i < m_vecBlock.size(); ++i)
+        m_vecBlock[i].BuildDiffs();
+    return (DWORD)m_vecBlock.size();
+}
+
+BOOL CRegion::CreateRefNPCs(WORD wWorldLayer)
+{
+    CShardDB* pDB = g_pShardDB;
+    if (!pDB)
+    {
+        BSAssertFail();
+        pDB = g_pShardDB;
+    }
+    CDBTable* pTable = pDB->GetTable(27);
+    if (!pTable)
+        return FALSE;
+
+    // The spawn entries of the reference region (+0x90; each entry +8 the ID of the record).
+    const std::vector<const BYTE*>& vecSpawn =
+        *(const std::vector<const BYTE*>*)((const BYTE*)m_pRef + 0x90);
+    for (UINT i = 0; i < vecSpawn.size(); ++i)
+    {
+        const BYTE* pSpawn = vecSpawn[i];
+        if (!pSpawn)
+            BSAssertFail();
+        CDBRecord* pRecord = DBTable_CreateBoundHelper(pTable);
+        DWORD dwID = *(const DWORD*)(pSpawn + 8);
+        *(DWORD*)((BYTE*)pRecord + 0x20) = dwID;
+        if (!dwID)
+            BSAssertFail();
+        if (wWorldLayer == 0xFFFF)
+            BSAssertFail();
+        CGObjChar* pNPC = GObjFactory_CreateNPC(wWorldLayer, pRecord, NULL, NULL, 1);
+        if (!pNPC)
+        {
+            DBTable_ReleaseRecord(pTable, pRecord);
+            return FALSE;
+        }
+
+        // The position block +0xD8 of the NPC's reference object: +0 the region (through a
+        // pointer), +4 the angle in degrees, +6 / +8 / +A x, y, z.
+        const BYTE* pRefObj = *(const BYTE* const*)((const BYTE*)pNPC->m_pRecord + 0x18);
+        const BYTE* pPos = pRefObj + 0xD8;
+        if (pPos == NULL)
+            BSAssertFail();
+        GOBJ_PLACE place;
+        place.dw00 = 0;
+        place.dw04 = 0;
+        place.wRegionID = **(const WORD* const*)pPos;
+        place.w0A = 0;          // the original leaves the stack's high WORD here
+
+        place.x = (float)*(const short*)(pPos + 6);
+        place.y = (float)*(const short*)(pPos + 8);
+        place.z = (float)*(const short*)(pPos + 10);
+        float fAngle = (float)((double)*(const WORD*)(pPos + 4) * 0.01745329238474369);
+        if (!pNPC->EnterWorld(wWorldLayer, place, place, fAngle, 1))
+        {
+            if (!g_pGame)
+                BSAssertFail();
+            g_pGame->RemoveObject(pNPC);
+            return FALSE;
+        }
+    }
+    return TRUE;
+}
+
+// ---------------------------------------------------------------------------------------------
+// The region slots of the earlier parts (the regions of Map_FindRegion are void*)
+
+int GameRegion_Enter(void* pRegion, CGObj* pObj, void* pOldRegion)
+{
+    return ((CRegion*)pRegion)->CanEnter(pObj, (CRegion*)pOldRegion);
+}
+
+void* GameRegion_GetLink(void* pRegion, GOBJ_PLACE place)
+{
+    return ((CRegion*)pRegion)->FindBlock(place);
+}
+
+int GameRegion_Slot11(void* pRegion)
+{
+    return ((CRegion*)pRegion)->IsActive();
+}
+
+int Region_IsActive(CRegion* pRegion)
+{
+    return pRegion->IsActive();
+}
+
+void Region_WriteTime(CRegion* pRegion, int nOne, CMsg* pMsg)
+{
+    pRegion->SendToLayer((WORD)nOne, pMsg);
+}
+
+// The blocks go into a vector of void* (the same layout as MsgBlockVector).
+void* Region_CollectCells(void* pRegion, DWORD* pdwWorldLayer, const GOBJ_PLACE* pPlace,
+                          float fRadius, std::vector<void*>* pVec)
+{
+    return (void*)(DWORD_PTR)((CRegion*)pRegion)->CollectBlocks(
+        pdwWorldLayer, pPlace, fRadius, reinterpret_cast<MsgBlockVector*>(pVec));
+}
+
+BS_IMPLEMENT_RUNTIME_CLASS(CRgnProxyTerrain, NULL, NULL, &CRegion::classCRegion)
+
+// ---------------------------------------------------------------------------------------------
+// CRgnProxyTerrain
+
+CRgnProxyTerrain::CRgnProxyTerrain(WORD wServerIndex)
+    : CRegion(wServerIndex)
+{
+    m_dw0C = 0;
+    m_nType = 1;
+}
+
+BOOL CRgnProxyTerrain::CanEnter(CGObj* pObj, CRegion* pOldRegion)
+{
+    BOOL bResult = CRegion::CanEnter(pObj, pOldRegion);
+    if (!bResult)
+        return bResult;
+    return pObj->CanEnterProxyTerrain() != 0;
+}
+
 BS_IMPLEMENT_RUNTIME_CLASS(CRgnTerrain, NULL, NULL, &CRegion::classCRegion)
 
 const int g_aRegionNeighborStep[8][2] =
@@ -17,13 +372,6 @@ const int g_aRegionNeighborStep[8][2] =
     { -1,  0 },            { 1,  0 },
     { -1,  1 }, { 0,  1 }, { 1,  1 },
 };
-
-namespace
-{
-
-const int TERRAIN_BLOCKS = 6;
-
-} // namespace
 
 // ---------------------------------------------------------------------------------------------
 // CRgnTerrain

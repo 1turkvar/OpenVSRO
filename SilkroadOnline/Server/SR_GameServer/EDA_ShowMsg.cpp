@@ -1,14 +1,13 @@
-// ED_Job.cpp: the jobs of the event daemon and their actions (part 44).
-
 #include "SR_GameServer/ED_Job.h"
+#include "SR_GameServer/EDA_ShowMsg.h"
 
 #include "BSLib/BSDebug.h"
 #include "BSNet/Msg.h"
 
+// ED_Job.cpp: the jobs of the event daemon and their actions (part 44).
+
 namespace
 {
-
-const DWORD ED_JOB_VERSION = 100;
 
 // sub_5229A0 (position in edi, message in esi)
 void ReadPos(ED_POS* pPos, CMsg* pMsg)
@@ -28,7 +27,7 @@ void WritePos(const ED_POS* pPos, CMsg* pMsg)
     pMsg->WriteBytes(&pPos->z, 4);
 }
 
-}   // namespace
+}  // namespace
 
 // ---------------------------------------------------------------------------------------------
 // EDA_SpawnGObj
@@ -168,106 +167,6 @@ BOOL EDA_ShowMsg::Read(CMsg* pMsg)
     {
         *pMsg >> strText;
         m_vecText[i].assign(strText, 0, std::string::npos);
-    }
-    return TRUE;
-}
-
-// ---------------------------------------------------------------------------------------------
-// ED_Job
-
-ED_Job::ED_Job()
-    : m_dw24(0)
-    , m_dw2C(0)
-{
-    Clear();
-}
-
-ED_Job::~ED_Job()
-{
-    Clear();
-}
-
-void ED_Job::Clear()
-{
-    m_strName.clear();
-    // BUG(GS-870): the actions are freed without their destructors (the texts of an EDA_ShowMsg
-    // leak).
-    for (unsigned int i = 0; i < m_vecAction.size(); ++i)
-        delete m_vecAction[i];
-    m_vecAction.clear();
-}
-
-BOOL ED_Job::Write(CMsg* pMsg, DWORD dwVersion)
-{
-    pMsg->WriteBytes(&dwVersion, 4);
-    *pMsg << m_strName.c_str();
-    pMsg->WriteBytes(&m_by20, 1);
-    pMsg->WriteBytes(&m_dw24, 4);
-    pMsg->WriteBytes(&m_dw28, 4);
-    pMsg->WriteBytes(&m_dw2C, 4);
-    if (m_vecAction.size() >= 0xFF)
-        BSAssertFail();
-    BYTE byCount = (BYTE)m_vecAction.size();
-    pMsg->WriteBytes(&byCount, 1);
-    for (unsigned int i = 0; (int)i < byCount; ++i)
-    {
-        ED_Action* pAction = m_vecAction[i];
-        BYTE byType = (BYTE)pAction->m_nType;
-        pMsg->WriteBytes(&byType, 1);
-        if (!pAction->Write(pMsg))
-            return FALSE;
-    }
-    return TRUE;
-}
-
-BOOL ED_Job::Read(CMsg* pMsg)
-{
-    DWORD dwVersion = 0;
-    *pMsg >> dwVersion;
-    if (dwVersion != ED_JOB_VERSION)
-    {
-        pMsg->m_wReadPos = pMsg->m_wWritePos;
-        return FALSE;
-    }
-
-    *pMsg >> m_strName;
-    *pMsg >> m_by20;
-    *pMsg >> m_dw24;
-    *pMsg >> m_dw28;
-    *pMsg >> m_dw2C;
-    if (!m_vecAction.empty())
-        BSAssertFail();
-    int nCount = pMsg->ReadForwardOnly<BYTE>();
-    m_vecAction.resize(nCount);
-    for (unsigned int i = 0; (int)i < nCount; ++i)
-    {
-        BYTE byType = pMsg->ReadForwardOnly<BYTE>();
-        ED_Action* pAction;
-        if (byType == ED_ACTION_SPAWN_GOBJ)
-        {
-            pAction = new EDA_SpawnGObj;
-            pAction->m_nType = ED_ACTION_SPAWN_GOBJ;
-        }
-        else if (byType == ED_ACTION_SHOW_MSG)
-        {
-            pAction = new EDA_ShowMsg;
-            pAction->m_nType = ED_ACTION_SHOW_MSG;
-        }
-        else
-        {
-            BSAssertFail();
-            return FALSE;
-        }
-
-        if (!pAction->Read(pMsg))
-        {
-            pMsg->m_wReadPos = pMsg->m_wWritePos;
-            // BUG(GS-870): as Clear.
-            delete pAction;
-            Clear();
-            return FALSE;
-        }
-        m_vecAction[i] = pAction;
     }
     return TRUE;
 }

@@ -1,9 +1,3 @@
-// GObjPC_StorageManipulator.cpp: the storage operation handlers of a player (the members of
-// g_apfnPCStorageOp, GObjPC_StorageOp.cpp) and their helpers: the moves inside and between the
-// inventory, the equipment, the avatar inventory, the chest, the guild chest and the inventory
-// of a pet, the pick-up and the drop, the shop, the trade and the gold operations. Each handler
-// returns 1 on success, else the error code CGObjPC::StorageOperation answers with 0xB034.
-
 #include <windows.h>
 #include <map>
 #include <string>
@@ -17,14 +11,15 @@
 #include "ServerCommon/RefDataObj.h"
 #include "ServerCommon/RefDataShop.h"
 #include "ServerCommon/ShardDB.h"
-#include "SR_GameServer/AQItemXChanger.h"
-#include "SR_GameServer/AQStorageUpdater.h"     // GItem_GetLinkedStorage
+#include "SR_GameServer/AsyncQuery_CharDataLoader.h"
+#include "SR_GameServer/AsyncQuery_ItemXChanger.h"
+#include "SR_GameServer/AsyncQuery_Storage.h"
 #include "SR_GameServer/InstanceItem.h"          // GameDBJob_Post, GObjPC_GetRecord
 #include "SR_GameServer/InstanceCOS.h"
 #include "SR_GameServer/FleaMarket.h"           // LogFile_AppendTimestampedLine, GObjPC_4F0A00, GObj_SendToRegion
 #include "SR_GameServer/GameExtern.h"           // g_pSilkmall, SILKMALL_VIEW, GObjFactory_CreateNPC
 #include "EngineCommon/EngineMath.h"
-#include "SR_GameServer/GameNet.h"
+#include "SR_GameServer/GObjRelationMgr.h"
 #include "SR_GameServer/GameServerExtern.h"
 #include "SR_GameServer/GameWorldExtern.h"
 #include "SR_GameServer/GItem.h"
@@ -38,25 +33,43 @@
 #include "SR_GameServer/GObjNPCNPC.h"
 #include "SR_GameServer/GObjPC.h"
 #include "SR_GameServer/GObjPC_COSManager.h"    // GObjPC_UpdateTraderState
-#include "SR_GameServer/GObjPC_Jobs.h"          // GObjPC_FindInteractionNPC
-#include "SR_GameServer/Object/GObjPC_Requests.h"      // GObjChar_HasInteraction
-#include "SR_GameServer/Object/GObjPC_Trade.h"
+#include "SR_GameServer/Object/GObjPC_MsgHandler.h"
 #include "SR_GameServer/GStorage.h"
 #include "SR_GameServer/GStorageOP.h"
-#include "SR_GameServer/InventoryOp.h"
-#include "SR_GameServer/LogBuilder.h"
+#include "SR_GameServer/GParamKeeper.h"
+#include "SR_GameServer/Transaction.h"
 #include "SR_GameServer/MainProcess.h"
 #include "SR_GameServer/OpenMarketAgent.h"           // Game_RemoveObject
-#include "SR_GameServer/StorageUpdate.h"
 #include "SR_GameServer/TradeMgr.h"
+
+#include <string.h>
+#include "ServerFramework/ServerDataExtern.h"
+#include "ServerCommon/ByteStream.h"
+#include "SR_GameServer/AsyncQuery_Trijob.h"
+#include "SR_GameServer/Game.h"
+#include "SR_GameServer/GObj.h"              // TrijobBlock_GetType
+#include "SR_GameServer/SiegeFortressMgr.h"
+
+// GObjPC_StorageManipulator.cpp: the storage operation handlers of a player (the members of
+// g_apfnPCStorageOp, GObjPC_StorageOp.cpp) and their helpers: the moves inside and between the
+// inventory, the equipment, the avatar inventory, the chest, the guild chest and the inventory
+// of a pet, the pick-up and the drop, the shop, the trade and the gold operations. Each handler
+// returns 1 on success, else the error code CGObjPC::StorageOperation answers with 0xB034.
+
+// GObjPC_Trijob.cpp: the job (trader / hunter / thief) requests of a player at the job NPCs
+// (part 42, 0xB0E1 .. 0xB0E6). The database work goes through AQ_Trijob (AQTrijob.h), its
+// answers through GObjPC_Query.cpp.
 
 // Provided by GS82: the silk mall / NPC shop entries (CSilkmallChild).
 class CSilkmallChild;
+
 // sub_617A30 (player in eax, entry in ecx): whether the player may buy from the entry.
 WORD SilkmallChild_CheckBuyer(CSilkmallChild* pChild, CGObjPC* pPC);
+
 // sub_618FE0: the purchase of the update into the storage from slot nFirst on.
 WORD SilkmallChild_BuyItem(CSilkmallChild* pChild, CGObjPC* pPC, CGStorage* pStorage,
                            int nFirst, STORAGE_UPDATE* pUpdate);
+
 // sub_6194E0 (storage in edx, player in ecx; entry, update pushed): the sale of the update.
 WORD SilkmallChild_SellItem(CGStorage* pStorage, CGObjPC* pPC, CSilkmallChild* pChild,
                             STORAGE_UPDATE* pUpdate);
@@ -69,14 +82,20 @@ const char s_szSourceFile[] =
 
 // The equipment slots before the inventory slots, the end of the inventory slots.
 const BYTE SLOT_FIRST_INVENTORY = 13;
+
 const BYTE SLOT_END_INVENTORY   = 0x70;
+
 const BYTE SLOT_WEAPON          = 6;
+
 const BYTE SLOT_SHIELD          = 7;
+
 const BYTE SLOT_JOB             = 8;
+
 const BYTE SLOT_NONE            = 0xFF;
 
 // The NPC interactions of the chest and the guild chest.
 const BYTE INTERACTION_CHEST        = 3;
+
 const BYTE INTERACTION_GUILD_CHEST  = 15;
 
 // The TypeID of the avatar attachment (3-1-13-3).
@@ -164,7 +183,22 @@ BOOL IsSummonerCOSOut(CGItem* pItem)
     return pRecord && (pRecord[0x38] & 2);
 }
 
-} // namespace
+// ---------------------------------------------------------------------------------------------
+// The trader state (part 44)
+
+
+const WORD MSG_TRADER_STATE         = 0x30E8;
+
+// sub_523810 (player in esi, value pushed): 0x30E8 {value} to the player; slot 402 of its COS.
+void SendTraderState(CGObjPC* pPC, BYTE byValue)
+{
+    CMsg* pMsg = pPC->AllocMsgForPeer(MSG_TRADER_STATE);
+    pMsg->WriteBytes(&byValue, 1);
+    pPC->SendMsgToPeer(pMsg);
+    pPC->m_COSManager.SendOwnerState(4);
+}
+
+}  // namespace
 
 // ---------------------------------------------------------------------------------------------
 // Helpers
@@ -220,6 +254,28 @@ CSilkmallChild* Silkmall_FindChild(CSilkmall* pMall, WORD wGroupID, BYTE byIndex
     if (it == mapItem.end())
         return NULL;
     return SilkmallItem_GetChild(it->second, byIndex);
+}
+
+BYTE GObjChar_Sub5237A0(CGObjChar* pChar, int nValue)
+{
+    if (nValue)
+        return GObjPC_GetTrijobValue(pChar);
+    return 0;
+}
+
+void GObjPC_UpdateTraderState(CGObjPC* pPC, int nMode, BYTE byFlag)
+{
+    if (!nMode)
+        return;
+    BYTE byValue = GObjChar_Sub5237A0(pPC, nMode);
+    if (byFlag == byValue)
+        return;
+    SendTraderState(pPC, byValue);
+    if (byValue != 1 && pPC)
+    {
+        TrijobBlock_SetTraderValue20(&pPC->m_Trijob, 0);
+        GObjPC_SendTrijobState(pPC, 0x40);
+    }
 }
 
 // sub_523F70 (update in ebx; source, destination storage pushed): the item of slot +3 of the

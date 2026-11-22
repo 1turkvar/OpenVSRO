@@ -15,47 +15,128 @@
 
 #include <strsafe.h>
 
-AQ_JOB_POOL(AQ_COSManipulator);
-AQ_JOB_POOL(AQ_TrainingCampQuery);
-AQ_JOB_POOL(AQ_GuildQuery);
-AQ_JOB_POOL(AQ_GameWorld);
-AQ_JOB_POOL(AQ_BrutalQuery);
+#include "ServerCommon/InstanceRecords.h"
+#include "SR_GameServer/GObjPC.h"
+#include "SR_GameServer/Lobby.h"
+#include "SR_GameServer/WhisperManager.h"
 
-AQ_COSManipulator::AQ_COSManipulator()
+namespace
 {
-    m_nType = AQ_TYPE_COS_MANIPULATOR;
-    m_dwOwnerID = 0;
-    m_nKind = -1;
+
+// ---------------------------------------------------------------------------------------------
+// AQ_COSManipulator
+
+
+// The statement buffers of the COS jobs (0xC00 characters).
+enum { COS_SQL_SIZE = 0xC00 };
+
+// The object ID (+0x08) of a game object.
+inline DWORD GameObj_GetID(DWORD_PTR dwObj)
+{
+    return *(DWORD*)(dwObj + 0x08);
 }
 
-AQ_TrainingCampQuery::AQ_TrainingCampQuery()
+// The COS object of the kinds 4 / 8 / 9 (+0x0C of the target).
+inline CGObjChar* COSTarget_GetCOS(DWORD_PTR dwTarget)
 {
-    m_nType = AQ_TYPE_TRAINING_CAMP_QUERY;
-    m_nKind = 3;
+    return *(CGObjChar**)(dwTarget + 0x0C);
 }
 
-AQ_GuildQuery::AQ_GuildQuery()
+// The record (+0x34) of a game object.
+inline CDBRecord* GameObj_GetRecord(DWORD_PTR dwObj)
 {
-    m_nType = AQ_TYPE_GUILD_QUERY;
-    m_nKind = 1;
-    m_dw2C = 0;
-    m_dw30 = 0;
-    m_nResult = 0;
-    m_dw3C = 0;
+    return *(CDBRecord**)(dwObj + 0x34);
 }
 
-AQ_GameWorld::AQ_GameWorld()
+// The rent time of a summon item: Params[0] of the item's reference object, in minutes.
+inline CTimeSpan SummonItem_GetRentSpan(CGItem* pItem)
 {
-    m_nType = AQ_TYPE_GAME_WORLD;
-    m_nKind = 2;
+    const CInstanceItem* pRecord = (const CInstanceItem*)GameObj_GetRecord((DWORD_PTR)pItem);
+    const RefObjItem* pRef = static_cast<const RefObjItem*>(pRecord->m_pRefObj);
+    return CTimeSpan(0, 0, pRef->Params[0].Param, 0);
+}
+
+// The end of the rent into RentEndTime of the record (written directly, no dirty bit).
+void SetRentEndTime(CInstanceCOS& cos, CDateTime& dtEnd)
+{
+    cos.RentEndTime.year = (SQLSMALLINT)dtEnd.GetYear();
+    cos.RentEndTime.month = (SQLUSMALLINT)dtEnd.GetMonth();
+    cos.RentEndTime.day = (SQLUSMALLINT)dtEnd.GetDay();
+    cos.RentEndTime.hour = (SQLUSMALLINT)dtEnd.GetHour();
+    cos.RentEndTime.minute = (SQLUSMALLINT)dtEnd.GetMinute();
+    cos.RentEndTime.second = (SQLUSMALLINT)dtEnd.GetSecond();
+}
+
+}  // namespace
+
+void AQ_CharDataSaver::ReleaseId()
+{
+    COverlapJob::ReleaseId();
     m_dwJID = 0;
-    m_nResult = 0;
-    m_dw34 = 0;
+    m_nNotifyPC = -1;
 }
 
-AQ_BrutalQuery::AQ_BrutalQuery()
+BOOL AQ_CharDataSaver::Init(CGObjPC* pPC, int nArg1, int nArg2)
 {
-    m_nType = AQ_TYPE_BRUTAL_QUERY;
+    InitOwner();
+    m_nSaved = 0;
+    m_listQuery.clear();
+    m_nNotifyPC = GObjPC_IsSaveReportedToPC(pPC) ? 1 : 0;
+    m_dwJID = GObjPC_GetJID(pPC);
+    GObjPC_BuildSaveQueries(pPC, &m_listQuery, nArg1, nArg2);
+    return (BOOL)m_listQuery.size();
+}
+
+bool AQ_CharDataSaver::Execute()
+{
+    m_nSaved = 0;
+    for (StringList::iterator it = m_listQuery.begin(); it != m_listQuery.end(); ++it)
+    {
+        if (!it->size())
+        {
+            BSAssertFail();
+            continue;
+        }
+        InterlockedIncrement(&g_lQueryCount);
+        if (!g_pShardDB)
+            BSAssertFail();
+        int nResult = CDatabase::ExecDirectWithReturnValue(g_pShardDB->GetSession(), 0,
+                                                           it->c_str(), 0, NULL);
+        if ((nResult & ~1) != 0)
+            LogPrintf(0x2000000, "AQ_CharDataSaver::DB Query Error(%d): %s", nResult,
+                      it->c_str());
+        else
+            ++m_nSaved;
+    }
+    return true;
+}
+
+void AQ_CharDataSaver::Report(BOOL bSucceeded)
+{
+    if (m_nNotifyPC == -1 || !m_dwJID)
+        BSAssertFail();
+    if (!m_nNotifyPC)
+    {
+        if (!g_pLobby)
+            BSAssertFail();
+        g_pLobby->OnCharDataSaved(m_dwJID, bSucceeded);
+        return;
+    }
+    CGObjPC* pPC = Game_FindPCByJID(m_dwJID);
+    if (pPC)
+        GObjPC_OnCharDataLoaded(pPC, this, bSucceeded);
+}
+
+bool AQ_CharDataSaver::OnComplete()
+{
+    Report(TRUE);
+    return true;
+}
+
+bool AQ_CharDataSaver::OnFail()
+{
+    Report(FALSE);
+    return true;
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -301,21 +382,6 @@ bool AQ_GuildQuery::OnFail()
     return true;
 }
 
-// ---------------------------------------------------------------------------------------------
-// AQ_GameWorld
-
-void GS_FormatTimestamp(std::string* pstrOut, const TIMESTAMP_STRUCT* pTime)
-{
-    char szText[0x100];
-    if (StringCchPrintfA(szText, 0x100, "%d-%02d-%02d %02d:%02d:%02d", pTime->year,
-                         pTime->month, pTime->day, pTime->hour, pTime->minute, pTime->second))
-    {
-        BSAssertFail();
-        return;
-    }
-    pstrOut->assign(szText, strlen(szText));
-}
-
 BOOL AQ_GameWorld::Init(int nKind, CGObjPC* pPC)
 {
     char szSql[0xC00];
@@ -434,54 +500,6 @@ bool AQ_BrutalQuery::Execute()
     LogPrintf(0x2000000, "AQ_BrutalQuery::DB Query Error(%d): %s", nResult, m_strQuery.c_str());
     return false;
 }
-
-// ---------------------------------------------------------------------------------------------
-// AQ_COSManipulator
-
-namespace
-{
-
-// The statement buffers of the COS jobs (0xC00 characters).
-enum { COS_SQL_SIZE = 0xC00 };
-
-// The object ID (+0x08) of a game object.
-inline DWORD GameObj_GetID(DWORD_PTR dwObj)
-{
-    return *(DWORD*)(dwObj + 0x08);
-}
-
-// The COS object of the kinds 4 / 8 / 9 (+0x0C of the target).
-inline CGObjChar* COSTarget_GetCOS(DWORD_PTR dwTarget)
-{
-    return *(CGObjChar**)(dwTarget + 0x0C);
-}
-
-// The record (+0x34) of a game object.
-inline CDBRecord* GameObj_GetRecord(DWORD_PTR dwObj)
-{
-    return *(CDBRecord**)(dwObj + 0x34);
-}
-
-// The rent time of a summon item: Params[0] of the item's reference object, in minutes.
-inline CTimeSpan SummonItem_GetRentSpan(CGItem* pItem)
-{
-    const CInstanceItem* pRecord = (const CInstanceItem*)GameObj_GetRecord((DWORD_PTR)pItem);
-    const RefObjItem* pRef = static_cast<const RefObjItem*>(pRecord->m_pRefObj);
-    return CTimeSpan(0, 0, pRef->Params[0].Param, 0);
-}
-
-// The end of the rent into RentEndTime of the record (written directly, no dirty bit).
-void SetRentEndTime(CInstanceCOS& cos, CDateTime& dtEnd)
-{
-    cos.RentEndTime.year = (SQLSMALLINT)dtEnd.GetYear();
-    cos.RentEndTime.month = (SQLUSMALLINT)dtEnd.GetMonth();
-    cos.RentEndTime.day = (SQLUSMALLINT)dtEnd.GetDay();
-    cos.RentEndTime.hour = (SQLUSMALLINT)dtEnd.GetHour();
-    cos.RentEndTime.minute = (SQLUSMALLINT)dtEnd.GetMinute();
-    cos.RentEndTime.second = (SQLUSMALLINT)dtEnd.GetSecond();
-}
-
-} // namespace
 
 BOOL AQ_COSManipulator::Init(DWORD_PTR dwSubject, int nKind, CGObjPC* pPC, DWORD_PTR dwTarget)
 {
@@ -1033,108 +1051,4 @@ bool AQ_BrutalQuery::Post(const std::string& strQuery)
     if (!strQuery.size())
         return false;
     return Post(strQuery.c_str());
-}
-
-// ---------------------------------------------------------------------------------------------
-// AQ_WhisperBlockingJob
-
-AQ_JOB_POOL(AQ_WhisperBlockingJob);
-
-AQ_WhisperBlockingJob::AQ_WhisperBlockingJob()
-{
-    m_nType = AQ_TYPE_WHISPER_BLOCKING;
-    m_dwJID = 0;
-    m_nResult = 0;
-    m_szName[0] = 0;
-    m_nKind = 0;
-}
-
-void AQ_WhisperBlockingJob::ReleaseId()
-{
-    COverlapJob::ReleaseId();
-    m_dwJID = 0;
-    m_nResult = 0;
-    m_szName[0] = 0;
-    m_nKind = 0;
-    m_strQuery.clear();
-}
-
-BOOL AQ_WhisperBlockingJob::Init(int nKind, const char* pszName, CGObjPC* pPC)
-{
-    // The procedure name buffer is not set for an unknown kind (asserted only).
-    char szProc[0xC00];
-    char szSql[0xC00];
-
-    // The CharID test uses all 64 bits of slot 224; the statement gets its low DWORD.
-    if (!GObjChar_IsPC((CGObjChar*)pPC) || !GObjPC_GetCharID64(pPC) || !pszName ||
-        strlen(pszName) >= 0x80)
-    {
-        BSAssertFail();
-        return FALSE;
-    }
-    InitOwner();
-    DWORD dwCharID = GObjPC_GetCharID(pPC);
-    m_nKind = nKind;
-    if (nKind == 1)
-        strcpy_s(szProc, sizeof(szProc), "_BlockedWhisperer_Add");
-    else if (nKind == 2)
-        strcpy_s(szProc, sizeof(szProc), "_BlockedWhisperer_Remove");
-    else
-        BSAssertFail();     // BUG(GS-204): the uninitialized szProc goes into the statement.
-    if (StringCchPrintfA(szSql, sizeof(szSql), "{?=CALL %s (%d, '%s')}", szProc, dwCharID,
-                         pszName))
-    {
-        BSAssertFail();
-        return FALSE;
-    }
-    m_strQuery.assign(szSql);
-    m_dwJID = GObjPC_GetJID(pPC);
-    strcpy_s(m_szName, sizeof(m_szName), pszName);
-    return TRUE;
-}
-
-bool AQ_WhisperBlockingJob::Execute()
-{
-    if (!m_dwJID || !m_strQuery.size())
-        return false;
-    InterlockedIncrement(&g_lQueryCount);
-    m_nResult = 0;
-    if (!g_pShardDB)
-        BSAssertFail();
-    int nResult = CDatabase::ExecDirectWithReturnValue(g_pShardDB->GetSession(), 0,
-                                                       m_strQuery.c_str(), 3, &m_nResult);
-    if ((nResult & ~1) == 0)
-        return *(int*)&m_nResult > 0;
-    LogPrintf(0x2000000, "DB Query Error(%d): %s", nResult, m_strQuery.c_str());
-    return false;
-}
-
-bool AQ_WhisperBlockingJob::OnComplete()
-{
-    CGObjPC* pPC = Game_FindPCByJID(m_dwJID);
-    if (pPC)
-        GObjPC_OnCharDataLoaded(pPC, this, TRUE);
-    return true;
-}
-
-bool AQ_WhisperBlockingJob::OnFail()
-{
-    CGObjPC* pPC = Game_FindPCByJID(m_dwJID);
-    if (pPC)
-        GObjPC_OnCharDataLoaded(pPC, this, FALSE);
-    return true;
-}
-
-void AQ_WhisperBlockingJob::OnPost()
-{
-    CGObjPC* pPC = Game_FindPCByJID(m_dwJID);
-    if (pPC)
-        GObjChar_SetAsyncQueryPending((CGObjChar*)pPC, 1);
-}
-
-void AQ_WhisperBlockingJob::OnUnpost()
-{
-    CGObjPC* pPC = Game_FindPCByJID(m_dwJID);
-    if (pPC)
-        GObjChar_SetAsyncQueryPending((CGObjChar*)pPC, 0);
 }

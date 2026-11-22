@@ -1,6 +1,3 @@
-// GObjPC_GMCommand.cpp: the GM commands of a player (part 43, request 0x7010, answer 0xB010).
-// The GM commands the shard manager passes on (0x780B) are CGame::OnGMCommand (GameGM.cpp).
-
 #include "SR_GameServer/Object/GObjPC_MsgHandler_SpecialCommand.h"
 
 #include <list>
@@ -22,39 +19,52 @@
 #include "ServerFramework/ServerDataExtern.h"
 #include "SR_GameServer/AsyncQuery.h"          // AQ_BrutalQuery
 #include "SR_GameServer/ED_Job.h"
+#include "SR_GameServer/EDA_ShowMsg.h"
 #include "SR_GameServer/Game.h"
 #include "SR_GameServer/GameExtern.h"
-#include "SR_GameServer/GameInstance.h"        // GameWorld_MakeKey
 #include "SR_GameServer/GameServerExtern.h"
 #include "SR_GameServer/GameWorld.h"
 #include "SR_GameServer/GameWorldExtern.h"
-#include "SR_GameServer/GItemExpendableUse.h"  // CGameWorldMgr::CreateInstanceWorld
+#include "SR_GameServer/GItemExpendable.h"
 #include "SR_GameServer/GObj.h"                // GObjPC_GetPartyID
 #include "SR_GameServer/GObjChar.h"
 #include "SR_GameServer/GObjMob.h"             // GetSingleton_D6A9AC
 #include "SR_GameServer/GObjPC.h"
 #include "SR_GameServer/GObjPC_COSManager.h"   // RefDataMap238_Find
 #include "SR_GameServer/Object/GObjPC_MsgHandler.h"        // GuildManager_FindGuildByName
-#include "SR_GameServer/Object/GObjPC_Siege.h"        // GObjPC_RunSiegeGMJob
-#include "SR_GameServer/GObjPC_Social.h"       // GObjPC_GetGuildID
-#include "SR_GameServer/GObjPC_TailHelpers.h"  // GameReferenceData_FindB0CByName
+#include "SR_GameServer/SiegeFortressMgr.h"
+
+// GObjPC_GMCommand.cpp: the GM commands of a player (part 43, request 0x7010, answer 0xB010).
+// The GM commands the shard manager passes on (0x780B) are CGame::OnGMCommand (GameGM.cpp).
+
+// ED_Job.cpp: the jobs of the event daemon and their actions (part 44).
 
 namespace
 {
 
 const WORD MSG_GM_COMMAND_ACK       = 0xB010;
+
 // The GM command relayed to the shard manager: 0x7808 {0x7010, JID, command, ...}.
 const WORD MSG_SHARD_GM_RELAY       = 0x7808;
+
 const WORD GM_RELAY_KIND            = 0x7010;
+
 const WORD MSG_SHARD_GM_34BB        = 0x34BB;
+
 const WORD MSG_SHARD_GM_74B0        = 0x74B0;
+
 const WORD MSG_SHARD_GM_74D0        = 0x74D0;
 
 const WORD GM_ERROR_STATE           = 5;
+
 const WORD GM_ERROR_MOVE            = 0x1402;
+
 const WORD GM_ERROR_NOT_ALLOWED     = 0x1403;
+
 const WORD GM_ERROR_NO_PLAYER       = 0x1404;
+
 const WORD GM_ERROR_BODY_MODE       = 0x1405;
+
 const WORD GM_ERROR_NO_GUILD        = 0x1406;
 
 // The size of the log text of a command.
@@ -539,7 +549,9 @@ BOOL GMDropItem(CGObjPC* pPC, const BYTE* pRefObj, BYTE byCount, BYTE* pbyPlus, 
                               (DWORD)pRent);
 }
 
-} // namespace
+const DWORD ED_JOB_VERSION = 100;
+
+}  // namespace
 
 void GObjPC_OnGMCommandReq(CGObjPC* pPC, CMsg* pMsg)
 {
@@ -1103,4 +1115,84 @@ void GObjPC_OnGMCommandReq(CGObjPC* pPC, CMsg* pMsg)
     pMsg->SkipRemaining();
     std::string strLog(szLog, strlen(szLog));
     GObjPC_LogGMCommand(&strLog, pPC);
+}
+
+ED_Job::~ED_Job()
+{
+    Clear();
+}
+
+BOOL ED_Job::Write(CMsg* pMsg, DWORD dwVersion)
+{
+    pMsg->WriteBytes(&dwVersion, 4);
+    *pMsg << m_strName.c_str();
+    pMsg->WriteBytes(&m_by20, 1);
+    pMsg->WriteBytes(&m_dw24, 4);
+    pMsg->WriteBytes(&m_dw28, 4);
+    pMsg->WriteBytes(&m_dw2C, 4);
+    if (m_vecAction.size() >= 0xFF)
+        BSAssertFail();
+    BYTE byCount = (BYTE)m_vecAction.size();
+    pMsg->WriteBytes(&byCount, 1);
+    for (unsigned int i = 0; (int)i < byCount; ++i)
+    {
+        ED_Action* pAction = m_vecAction[i];
+        BYTE byType = (BYTE)pAction->m_nType;
+        pMsg->WriteBytes(&byType, 1);
+        if (!pAction->Write(pMsg))
+            return FALSE;
+    }
+    return TRUE;
+}
+
+BOOL ED_Job::Read(CMsg* pMsg)
+{
+    DWORD dwVersion = 0;
+    *pMsg >> dwVersion;
+    if (dwVersion != ED_JOB_VERSION)
+    {
+        pMsg->m_wReadPos = pMsg->m_wWritePos;
+        return FALSE;
+    }
+
+    *pMsg >> m_strName;
+    *pMsg >> m_by20;
+    *pMsg >> m_dw24;
+    *pMsg >> m_dw28;
+    *pMsg >> m_dw2C;
+    if (!m_vecAction.empty())
+        BSAssertFail();
+    int nCount = pMsg->ReadForwardOnly<BYTE>();
+    m_vecAction.resize(nCount);
+    for (unsigned int i = 0; (int)i < nCount; ++i)
+    {
+        BYTE byType = pMsg->ReadForwardOnly<BYTE>();
+        ED_Action* pAction;
+        if (byType == ED_ACTION_SPAWN_GOBJ)
+        {
+            pAction = new EDA_SpawnGObj;
+            pAction->m_nType = ED_ACTION_SPAWN_GOBJ;
+        }
+        else if (byType == ED_ACTION_SHOW_MSG)
+        {
+            pAction = new EDA_ShowMsg;
+            pAction->m_nType = ED_ACTION_SHOW_MSG;
+        }
+        else
+        {
+            BSAssertFail();
+            return FALSE;
+        }
+
+        if (!pAction->Read(pMsg))
+        {
+            pMsg->m_wReadPos = pMsg->m_wWritePos;
+            // BUG(GS-870): as Clear.
+            delete pAction;
+            Clear();
+            return FALSE;
+        }
+        m_vecAction[i] = pAction;
+    }
+    return TRUE;
 }

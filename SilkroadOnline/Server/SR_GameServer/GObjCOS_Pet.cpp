@@ -10,7 +10,7 @@
 #include "ServerFramework/ServerDataExtern.h"
 #include "ServerCommon/ByteStream.h"
 #include "ServerCommon/InstanceRecords.h"
-#include "SR_GameServer/AQBase.h"
+#include "SR_GameServer/AsyncQuery_LogWriter.h"
 #include "SR_GameServer/AsyncQuery_TimedJob.h"
 #include "SR_GameServer/InstanceCOS.h"
 #include "SR_GameServer/FleaMarket.h"
@@ -18,14 +18,30 @@
 #include "SR_GameServer/GObjPC.h"
 #include "SR_GameServer/GStorageOP.h"
 #include "EngineCommon/EngineMath.h"
-#include "SR_GameServer/GameNet.h"
+#include "SR_GameServer/GObjRelationMgr.h"
 #include "SR_GameServer/GameServerExtern.h"
 #include "SR_GameServer/GameWorldExtern.h"
-#include "SR_GameServer/InventoryOp.h"
-#include "SR_GameServer/LogBuilder.h"
-#include "SR_GameServer/StorageUpdate.h"
+#include "SR_GameServer/Transaction.h"
 
-BS_IMPLEMENT_RUNTIME_CLASS(CGObjCOS_Pet, NULL, NULL, &CGObjCOS::classCGObjCOS)
+#include "SR_GameServer/GObjCOS_Pet.h"
+#include <map>
+#include <strsafe.h>
+#include "BSNet/NetEngineLog.h"
+#include "ServerCommon/RefDataObj.h"
+#include "SR_GameServer/AsyncQuery.h"
+#include "SR_GameServer/InstanceItem.h"
+#include "SR_GameServer/GCharAbnormalStatusMgr.h"
+#include "SR_GameServer/GObjExtern.h"
+#include "SR_GameServer/GObjFactory.h"
+#include "SR_GameServer/GObjPoolT.h"
+#include "SR_GameServer/GParamKeeper.h"
+#include "SR_GameServer/GameExtern.h"
+#include "SR_GameServer/Party.h"
+#include "BSLib/Util/TimeSpan.h"
+#include "SR_GameServer/CmdSrcNet.h"
+#include "ServerCommon/RefDataShop.h"
+#include "SR_GameServer/Game.h"
+#include "SR_GameServer/OpenMarketAgent.h"
 
 namespace
 {
@@ -44,7 +60,156 @@ void SendPickError(CGObjChar* pTo, WORD wError, DWORD dwPetID, DWORD dwItemID)
     pTo->SendMsgToPeer(pMsg);
 }
 
-} // namespace
+const char s_szGObjCOSPetFile[] =
+    "D:\\WORK2005\\Source\\SilkroadOnline\\Server\\SR_GameServer\\GObjCOS_Pet.cpp";
+
+// The HGP of a pet in percent (10000 is full), as a float.
+inline float COS_GetHGPPercent(WORD wHGP)
+{
+    return (float)((int)(wHGP * 100) / 10000.0);
+}
+
+// The level data: Exp_C (+8) and GUST_Mob_Exp (+0x1C) of RefLevelData.
+inline __int64 LevelData_GetExp(const BYTE* pLevelData)
+{
+    return *(const __int64*)(pLevelData + 8);
+}
+
+inline int LevelData_GetGustMobExp(const BYTE* pLevelData)
+{
+    return *(const int*)(pLevelData + 0x1C);
+}
+
+// The share of the experience of one attacker or party (the mapped part of the 0x2C-byte node
+// of sub_4C4C60 / sub_4C4CE0; the key is pKey).
+struct COS_EXP_SHARE
+{
+    BYTE            bParty;         // +00 pKey is a party
+    void*           pKey;           // +04 the party or the character
+    DWORD           dwDamage;       // +08 the sum of the damage
+    DWORD           dw0C;           // +0C copied from a local the original never sets
+    CGObjChar*      pTop;           // +10 the attacker with the most damage of the share
+    DWORD           dwTopDamage;    // +14
+};
+
+typedef std::map<DWORD, COS_EXP_SHARE> COSExpShareMap;
+
+// 0x30C9 kind 3 to the owner: the experience the pet got and its source.
+void SendExpChange(CGObjCOS_GoldPet* pPet, __int64 nExp, DWORD dwSource)
+{
+    CGObjChar* pOwner = pPet->m_pOwner;
+    CMsg* pMsg = pOwner->AllocMsgForPeer(0x30C9);
+    BYTE byKind = 3;
+    *pMsg << pPet->m_dwGameID;
+    *pMsg << byKind;
+    *pMsg << nExp;
+    *pMsg << dwSource;
+    pPet->m_pOwner->SendMsgToPeer(pMsg);
+}
+
+// ---------------------------------------------------------------------------------------------
+// The storage operation request (sub_4D8BF0)
+
+
+// The fields a storage operation request carries after the operation byte, in read order.
+enum STORAGE_REQUEST_FIELD
+{
+    SRF_END,
+    SRF_BY02,       // BYTE  +02 m_by02
+    SRF_BY03,       // BYTE  +03 m_bySrcSlot
+    SRF_BY04,       // BYTE  +04 m_bySlot
+    SRF_W06,        // WORD  +06 m_wCount
+    SRF_DW0C,       // DWORD +0C m_dw0C
+    SRF_DW30,       // DWORD +30 m_dw30
+    SRF_DW34,       // DWORD +34 m_dwOwnerID
+    SRF_DW44,       // DWORD +44 m_adwParam[3]
+    SRF_DW118,      // DWORD +118 m_dw118
+    SRF_GOLD,       // __int64: the gold price (currency 0)
+    SRF_SHOP,       // operation 0x18: WORD +12, BYTE +14, +02, +03, the string +11C, WORD +06,
+                    // __int64 (the price of currency 4), DWORD +0C
+    SRF_INVALID     // BSAssertFail (cases 25, 37, 38 and every operation above 43)
+};
+
+const int STORAGE_REQUEST_OPERATION_COUNT = 44;
+
+const int STORAGE_REQUEST_MAX_FIELDS = 6;
+
+// The switch of sub_4D8BF0 (44 cases, byte_4D9000 / jpt_4D8C36) as a table, one row per
+// operation; the shared tails of the asm give each row the read order below.
+const BYTE s_abyStorageRequestFields[STORAGE_REQUEST_OPERATION_COUNT]
+                                    [STORAGE_REQUEST_MAX_FIELDS] =
+{
+    { SRF_BY03, SRF_BY04, SRF_W06, SRF_END },                       // 0x00
+    { SRF_BY03, SRF_BY04, SRF_W06, SRF_DW0C, SRF_END },             // 0x01
+    { SRF_BY03, SRF_BY04, SRF_DW0C, SRF_END },                      // 0x02
+    { SRF_BY03, SRF_BY04, SRF_DW0C, SRF_END },                      // 0x03
+    { SRF_BY03, SRF_END },                                          // 0x04
+    { SRF_BY03, SRF_END },                                          // 0x05
+    { SRF_DW0C, SRF_END },                                          // 0x06
+    { SRF_BY03, SRF_END },                                          // 0x07
+    { SRF_BY02, SRF_BY03, SRF_W06, SRF_DW0C, SRF_END },             // 0x08
+    { SRF_BY03, SRF_W06, SRF_DW0C, SRF_END },                       // 0x09
+    { SRF_GOLD, SRF_END },                                          // 0x0A
+    { SRF_GOLD, SRF_END },                                          // 0x0B
+    { SRF_GOLD, SRF_END },                                          // 0x0C
+    { SRF_GOLD, SRF_END },                                          // 0x0D
+    { SRF_BY04, SRF_END },                                          // 0x0E
+    { SRF_BY03, SRF_END },                                          // 0x0F
+    { SRF_DW30, SRF_BY03, SRF_BY04, SRF_W06, SRF_END },             // 0x10
+    { SRF_DW30, SRF_DW0C, SRF_END },                                // 0x11
+    { SRF_DW30, SRF_BY03, SRF_END },                                // 0x12
+    { SRF_DW30, SRF_BY02, SRF_BY03, SRF_W06, SRF_DW0C, SRF_END },   // 0x13
+    { SRF_DW30, SRF_BY03, SRF_W06, SRF_DW0C, SRF_END },             // 0x14
+    { SRF_BY04, SRF_END },                                          // 0x15
+    { SRF_BY03, SRF_END },                                          // 0x16
+    { SRF_DW118, SRF_BY03, SRF_END },                               // 0x17
+    { SRF_SHOP, SRF_END },                                          // 0x18
+    { SRF_INVALID, SRF_END },                                       // 0x19
+    { SRF_DW0C, SRF_BY03, SRF_BY04, SRF_END },                      // 0x1A
+    { SRF_DW0C, SRF_BY03, SRF_BY04, SRF_END },                      // 0x1B
+    { SRF_DW34, SRF_DW0C, SRF_END },                                // 0x1C
+    { SRF_BY03, SRF_BY04, SRF_W06, SRF_DW0C, SRF_END },             // 0x1D
+    { SRF_BY03, SRF_BY04, SRF_DW0C, SRF_END },                      // 0x1E
+    { SRF_BY03, SRF_BY04, SRF_DW0C, SRF_END },                      // 0x1F
+    { SRF_GOLD, SRF_END },                                          // 0x20
+    { SRF_GOLD, SRF_END },                                          // 0x21
+    { SRF_END },                                                    // 0x22
+    { SRF_BY03, SRF_BY04, SRF_END },                                // 0x23
+    { SRF_BY03, SRF_BY04, SRF_END },                                // 0x24
+    { SRF_INVALID, SRF_END },                                       // 0x25
+    { SRF_INVALID, SRF_END },                                       // 0x26
+    { SRF_BY03, SRF_BY04, SRF_W06, SRF_END },                       // 0x27
+    { SRF_DW44, SRF_BY03, SRF_BY04, SRF_W06, SRF_END },             // 0x28
+    { SRF_END },                                                    // 0x29
+    { SRF_BY04, SRF_END },                                          // 0x2A
+    { SRF_BY02, SRF_BY03, SRF_W06, SRF_DW0C, SRF_END },             // 0x2B
+};
+
+// The gold limits of a request: operations 0x0A and 0x18 / the others.
+const __int64 STORAGE_REQUEST_GOLD_LIMIT_SMALL = 100000000;
+
+const __int64 STORAGE_REQUEST_GOLD_LIMIT = 1000000000;
+
+// RefPrice_SetCost (0x49F5B0, ServerCommon/RefDataShop.cpp) inlined on the price block +0x88 of
+// the update (StorageUpdate_GetPrice; the currency is a constant, so its two range asserts are
+// gone): a second silk price is asserted and nothing is set.
+void StorageRequest_SetCost(STORAGE_UPDATE* pUpdate, int nCurrency, __int64 nCost)
+{
+    if (nCost >= 0x7FFFFFFFFFFFFFFFi64)
+        BSAssertFail();
+    if (RefPrice_GetCurrencyTypeTable()[nCurrency] == 3 &&
+        RefPrice_GetSilkCost(*(const RefPrice*)&pUpdate->m_List))
+    {
+        BSAssertFail();
+        return;
+    }
+    pUpdate->m_List.nCount |= 1 << nCurrency;
+    pUpdate->m_List.anValue[nCurrency] = nCost;
+}
+
+}  // namespace
+
+BS_IMPLEMENT_RUNTIME_CLASS(CGObjCOS_Pet, NULL, NULL, &CGObjCOS::classCGObjCOS)
 
 // ---------------------------------------------------------------------------------------------
 // CGObjCOS_Pet
@@ -70,11 +235,6 @@ DWORD CGObjCOS_Pet::GetJID()
     return m_pOwner->GetJID();
 }
 
-const char* CGObjCOS_Pet::GetCharName()
-{
-    return ((CInstanceCOS*)m_pRecord)->CharName.c_str();
-}
-
 void CGObjCOS_Pet::Release()
 {
     CGObjCOS::Release();
@@ -89,11 +249,6 @@ int CGObjCOS_Pet::OnTownGuardCreated()
 void CGObjCOS_Pet::OnTick1s()
 {
     m_TimedJobMgr.Update(1.0f);
-}
-
-int CGObjCOS_Pet::vf374()
-{
-    return (int)&m_TimedJobMgr;
 }
 
 void CGObjCOS_Pet::BackupDB(int nArg1, int nArg2, DWORD dwGameID)
@@ -561,13 +716,700 @@ WORD GObjCOS_GetHGP(CGObj* pObj)
     return (WORD)((CInstanceCOS*)pObj->m_pRecord)->HGP;
 }
 
-DWORD Party_RotateMembers(BYTE* pParty)
+BS_IMPLEMENT_RUNTIME_CLASS(CGObjCOS_GoldPet, NULL, NULL, &CGObjCOS_Pet::classCGObjCOS_Pet)
+
+// The pool of the gold pets (the dynamic initializer sub_4D70C0, exit function sub_4D7190;
+// PopFree sub_4D7630, AllocItemBlock sub_4D7B10, Free sub_4D7250).
+CChunkAllocatorST<CGObjCOS_GoldPet> CGObjCOS_GoldPet::s_Pool(NULL, 0, 500, "CGObjCOS_GoldPet");
+
+// sub_4D5B80 (GObjFactory_NewObject, TypeID 1-2-3, the gold pet)
+CGObj* GObjPool_New1_2_3_3()
 {
-    std::list<DWORD*>& listMember = *(std::list<DWORD*>*)(pParty + 0x20);
-    if (listMember.empty())
+    return GObjPool_New(CGObjCOS_GoldPet::s_Pool);
+}
+
+// ---------------------------------------------------------------------------------------------
+// CGObjCOS_GoldPet
+
+CGObjCOS_GoldPet::CGObjCOS_GoldPet()
+{
+}
+
+CGObjCOS_GoldPet::~CGObjCOS_GoldPet()
+{
+}
+
+void CGObjCOS_GoldPet::Reset()
+{
+    CGObjCOS_Pet::Reset();
+    m_fHungerLoss = 0.0f;
+}
+
+void CGObjCOS_GoldPet::FreeToPool(CGObj** ppObj)
+{
+    GObjPool_Delete(s_Pool, ppObj, "CGObjCOS_GoldPet");
+}
+
+BS_IMPLEMENT_RUNTIME_CLASS(CGObjCOS_SilkPet, NULL, NULL, &CGObjCOS_Pet::classCGObjCOS_Pet)
+
+// The pool of the silk pets (the dynamic initializer sub_4D72F0, exit function sub_4D73C0;
+// PopFree sub_4D77C0, AllocItemBlock 0x4D7E10 in GS33's dump, Free sub_4D7480).
+CChunkAllocatorST<CGObjCOS_SilkPet> CGObjCOS_SilkPet::s_Pool(NULL, 0, 500, "CGObjCOS_SilkPet");
+
+// sub_4D6DD0 (GObjFactory_NewObject, TypeID 1-2-3, the silk pet)
+CGObj* GObjPool_New1_2_3_4()
+{
+    return GObjPool_New(CGObjCOS_SilkPet::s_Pool);
+}
+
+// ---------------------------------------------------------------------------------------------
+// CGObjCOS_SilkPet
+
+CGObjCOS_SilkPet::CGObjCOS_SilkPet()
+{
+}
+
+CGObjCOS_SilkPet::~CGObjCOS_SilkPet()
+{
+}
+
+void CGObjCOS_SilkPet::Reset()
+{
+    CGObjCOS_Pet::Reset();
+}
+
+void CGObjCOS_GoldPet::Release()
+{
+    CGObjCOS_Pet::Release();
+}
+
+void CGObjCOS_GoldPet::BackupDB(int nArg1, int nArg2, DWORD dwGameID)
+{
+    CGObjCOS_Pet::BackupDB(nArg1, nArg2, dwGameID);
+}
+
+BOOL CGObjCOS_GoldPet::Initialize(DWORD dwWorldLayer, DWORD dwGameID, CInstanceObj* pRecord,
+                                  DWORD dwArg4, DWORD dwArg5)
+{
+    if (!CGObjCOS_Pet::Initialize(dwWorldLayer, dwGameID, pRecord, dwArg4, dwArg5))
+        return FALSE;
+    m_fHungerLoss = 0.0f;
+    SetBodyMode(2, 0, 6.0f, 0);
+    return TRUE;
+}
+
+void CGObjCOS_GoldPet::PostInitialize()
+{
+    CGObjChar::PostInitialize();
+    CGameReferenceData* pRefData = GetSingleton_CGameReferenceData();
+    m_pLevelData = GameReferenceData_GetLevelData(pRefData, GetLevel());
+    if (!m_pLevelData)
+        BSAssertFail();
+    if (COS_GetHGPPercent((WORD)((CInstanceCOS*)m_pRecord)->HGP) < 30.0)
+        ApplyHungerPenalty();
+}
+
+void CGObjCOS_GoldPet::ApplyHungerPenalty()
+{
+    static const int s_anParam[] = { 13, 14, 15, 16, 5, 6, 11, 9 };
+    for (int i = 0; i < (int)(sizeof(s_anParam) / sizeof(s_anParam[0])); ++i)
+        ParamKeeper_SetEntry(s_anParam[i], &m_Param, 3, NULL, 50.0f);
+    m_Param.Update();
+}
+
+void CGObjCOS_GoldPet::Update(float fElapsed)
+{
+    CGObjCOS::Update(fElapsed);
+    if (!m_pOwner)
+        return;
+
+    CInstanceCOS* pRecord = (CInstanceCOS*)m_pRecord;
+    const RefObjChar* pRef = (const RefObjChar*)pRecord->m_pRefObj;
+    if (!(0.000001f < pRef->DecreaseHGPPerSec))
+        BSAssertFail();
+    float fLoss = pRef->DecreaseHGPPerSec * fElapsed;
+    m_fHungerLoss = m_fHungerLoss + fLoss;
+    if (!(1.0f <= m_fHungerLoss))
+        return;
+    DWORD dwLoss = (DWORD)(int)m_fHungerLoss;
+    m_fHungerLoss -= (float)dwLoss;
+
+    if (dwLoss >= (WORD)pRecord->HGP)
+    {
+        pRecord->SetColumn(&InstanceCOSData::HGP, (short)0);
+        Despawn();
+        return;
+    }
+    float fOldPercent = COS_GetHGPPercent((WORD)pRecord->HGP);
+    pRecord->SetColumn(&InstanceCOSData::HGP, (short)((WORD)pRecord->HGP - dwLoss));
+    float fNewPercent = COS_GetHGPPercent((WORD)pRecord->HGP);
+    // The HGP goes to the database and the owner each time it falls below a 10 % step.
+    if ((int)fOldPercent % 10 != 0)
+        return;
+    if ((int)fNewPercent % 10 == 0)
+        return;
+    if (fOldPercent >= 30.0 && fNewPercent < 30.0)
+        ApplyHungerPenalty();
+
+    std::string strQuery;
+    if (pRecord->BuildUpdate(strQuery, 9) == 1)                         // sub_9742D0
+    {
+        AQ_BrutalQuery* pJob = AQ_BrutalQuery::Alloc();
+        if (!pJob->Init(strQuery.c_str()))
+        {
+            BSAssertFail();
+            pJob->ReturnToPool();
+        }
+        else
+        {
+            GameDBJob_Post(pJob, 1);
+        }
+    }
+    CMsg* pMsg = m_pOwner->AllocMsgForPeer(0x30C9);
+    BYTE byKind = 4;
+    WORD wHGP = (WORD)pRecord->HGP;
+    *pMsg << m_dwGameID;
+    *pMsg << byKind;
+    *pMsg << wHGP;
+    m_pOwner->SendMsgToPeer(pMsg);
+}
+
+void CGObjCOS_GoldPet::WriteVitalInfo(BYTE byMode, CMsg* pMsg)
+{
+    byMode &= ~2;
+    *pMsg << byMode;
+    if (byMode & 1)
+    {
+        int nHP = GetCurHP();
+        *pMsg << nHP;
+    }
+    if (byMode & 8)
+        *pMsg << (WORD)((CInstanceCOS*)m_pRecord)->HGP;
+    if (byMode & 4)
+        m_AbnormalStatus.WriteVitalInfo(pMsg);
+}
+
+void CGObjCOS_GoldPet::LevelUp(BYTE byOldLevel, BYTE byNewLevel)
+{
+    if (byOldLevel >= byNewLevel)
+    {
+        BSAssertFail();
+        return;
+    }
+    CInstanceCOS* pRecord = (CInstanceCOS*)m_pRecord;
+    pRecord->SetColumn(&InstanceCOSData::Lvl, byNewLevel);
+    const RefObjCommon* pRef = (const RefObjCommon*)pRecord->m_pRefObj;
+    if (!pRef)
+        BSAssertFail();
+
+    // The reference object of the new level: one step along DescStrID128 per level (an empty
+    // name keeps the object).
+    const RefObjCommon* pNewRef = pRef;
+    int nSteps = (BYTE)(byNewLevel - byOldLevel);
+    do
+    {
+        if (pNewRef->DescStrID128.size())
+        {
+            pNewRef = (const RefObjCommon*)GameReferenceData_FindObjByCodeName(
+                GetSingleton_CGameReferenceData(), pNewRef->DescStrID128);
+        }
+    }
+    while (--nSteps);
+    if (!pNewRef)
+        return;
+
+    if (GObjPC_MutateCOS(this, (const BYTE*)pNewRef, m_pOwner) != 1)
+    {
+        LogPrintf(0x2000001, "Mutate COS Failed!!! COS[%d] Lvl[%d -> %d]", pRef->ID, byOldLevel,
+                  byNewLevel);
+        return;
+    }
+    m_pLevelData = GameReferenceData_GetLevelData(GetSingleton_CGameReferenceData(), byNewLevel);
+    CMsg* pMsg = GameMsg_Alloc(0x3054);
+    *pMsg << m_dwGameID;
+    GObj_SendToRegion(this, pMsg);
+    NotifyRelations(8);
+}
+
+// nArg1: the source of the experience; dwValue / nArg3: the experience; nArg4 / nArg5: the
+// skill experience (only tested for 0). The original returns what the last call left in eax.
+BOOL CGObjCOS_GoldPet::OffsetExpPoint(int nArg1, DWORD dwValue, int nArg3, int nArg4, int nArg5,
+                                      int nArg6)
+{
+    DWORD dwSource = (DWORD)nArg1;
+    __int64 nExp = (__int64)(((unsigned __int64)(DWORD)nArg3 << 32) | dwValue);
+    __int64 nSkillExp = (__int64)(((unsigned __int64)(DWORD)nArg5 << 32) | (DWORD)nArg4);
+
+    CGObjChar* pOwner = m_pOwner;
+    if (pOwner)
+    {
+        float fRate = static_cast<CGObjPC*>(pOwner)->m_fDropRate;
+        if (fRate == 0.0f)
+            return FALSE;
+        if (nExp > 0)
+            nExp = (int)((double)nExp * fRate);
+        if (nSkillExp > 0)
+            nSkillExp = (int)(fRate * (double)nSkillExp);
+    }
+
+    CInstanceCOS* pRecord = (CInstanceCOS*)m_pRecord;
+    if (nExp > 0 && pOwner
+        && (pRecord->Lvl >= 110 || pRecord->Lvl >= m_pOwner->GetLevel()))
+    {
+        // The pet does not pass the level of its owner (or 110): the experience stops one
+        // below the next level.
+        __int64 nNew = pRecord->ExpOffset + nExp;
+        __int64 nMax = LevelData_GetExp(m_pLevelData);
+        if (nNew >= nMax)
+        {
+            nNew = nMax - 1;
+            nExp = (int)((DWORD)nNew - (DWORD)pRecord->ExpOffset);
+        }
+        if (nExp > 0)
+        {
+            if (pRecord->ExpOffset == nNew)
+                return FALSE;
+            pRecord->SetColumn(&InstanceCOSData::ExpOffset, nNew);
+            SendExpChange(this, nExp, dwSource);
+            m_pOwner->BackupData(8, m_dwGameID);
+            return FALSE;
+        }
+    }
+
+    if (!nExp && !nSkillExp)
+        return FALSE;
+
+    BYTE byOldLevel = GetLevel();
+    int nLevel = byOldLevel;
+    const BYTE* pLevelData = m_pLevelData;
+    int nOldPercent = (int)(pRecord->ExpOffset * 100 / LevelData_GetExp(pLevelData));
+    int nNewPercent = nOldPercent;
+    if (byOldLevel < 140)
+    {
+        __int64 nNew = pRecord->ExpOffset + nExp;
+        if (nNew >= 0)
+        {
+            const RefObjChar* pRef = (const RefObjChar*)pRecord->m_pRefObj;
+            if (!pRef)
+                BSAssertFail();
+            if (pRef)
+            {
+                // Each passed level leads to the reference object of DescStrID128 and its
+                // level data.
+                while (nNew >= LevelData_GetExp(pLevelData))
+                {
+                    nNew -= LevelData_GetExp(pLevelData);
+                    ++nLevel;
+                    if (pRef->DescStrID128.size())
+                    {
+                        pRef = (const RefObjChar*)GameReferenceData_FindObjByCodeName(
+                            GetSingleton_CGameReferenceData(), pRef->DescStrID128);
+                    }
+                    if (!pRef)
+                        break;
+                    pLevelData = GameReferenceData_GetLevelData(GetSingleton_CGameReferenceData(),
+                                                                pRef->Lvl);
+                }
+            }
+            if (nNew < 0)
+                nNew = 0;
+        }
+        else
+        {
+            nNew = 0;
+        }
+        pRecord->SetColumn(&InstanceCOSData::ExpOffset, nNew);
+        if (nLevel != byOldLevel)
+        {
+            if (nLevel <= byOldLevel)
+                BSAssertFail();
+            LevelUp(byOldLevel, (BYTE)nLevel);
+        }
+    }
+    if (pLevelData)
+        nNewPercent = (int)(pRecord->ExpOffset * 100 / LevelData_GetExp(pLevelData));
+
+    if (!m_pOwner)
+        return FALSE;
+    if (nOldPercent != nNewPercent || byOldLevel != nLevel)
+    {
+        m_pOwner->BackupData(8, m_dwGameID);
+        BYTE byLevel = GetLevel();
+        __int64 nID64 = GetID64();
+        char szDesc[0x400];
+        StringCchPrintfA(szDesc, 0x400, "%I64d,%d", nID64, byLevel);
+        GetSingleton_CLogBuilder()->LogChar(szDesc, (CGObjPC*)m_pOwner, 0xD6, nOldPercent,
+                                            nNewPercent);
+    }
+    if (m_pOwner)
+        SendExpChange(this, nExp, dwSource);
+    return FALSE;
+}
+
+void CGObjCOS_GoldPet::LoseExpOnDeath(CGObjChar* pKiller)
+{
+    if (!pKiller)
+        return;
+    BYTE byPvP = (BYTE)GObjPC_GetAbnormalPvPValue(pKiller, m_pOwner);
+    if (byPvP == 2 || byPvP == 6)
+        return;
+    BOOL bMurderer = FALSE;
+    if (m_pOwner)
+        bMurderer = m_pOwner->m_pLifeState[0x0C] == 2;
+
+    const BYTE* pLevelData = m_pLevelData;
+    int nMax;
+    int nLoss;
+    if (pKiller->IsPC())
+    {
+        if (bMurderer == 1)
+        {
+            nMax = (int)((double)LevelData_GetExp(pLevelData) * 0.019999999552965164);
+            nLoss = LevelData_GetGustMobExp(pLevelData) * 100;
+        }
+        else
+        {
+            nMax = (int)((double)LevelData_GetExp(pLevelData) * 0.004000000189989805);
+            nLoss = LevelData_GetGustMobExp(pLevelData) * 20;
+        }
+    }
+    else
+    {
+        if (bMurderer != 1)
+        {
+            nMax = (int)((double)LevelData_GetExp(pLevelData) * 0.019999999552965164);
+            nLoss = LevelData_GetGustMobExp(pLevelData) * 100;
+        }
+        else
+        {
+            nMax = (int)((double)LevelData_GetExp(pLevelData) * 0.05999999865889549);
+            nLoss = LevelData_GetGustMobExp(pLevelData) * 300;
+        }
+    }
+    nMax /= 2;
+
+    // CLAMP(nLoss, 1, nMax) of GObjCOS_Pet.cpp line 1637.
+    if (nMax < 1)
+    {
+        NetEngineLog(0x2000001,
+                     "CLAMP() ==> min(%.3f) exceeded max(%.3f) value), File: %s, Line: %d",
+                     1.0, (double)nMax, s_szGObjCOSPetFile, 1637);
+        nLoss = 1;
+        if (nLoss >= nMax)
+            nLoss = nMax;
+    }
+    else if (nLoss < 1)
+    {
+        nLoss = 1;
+    }
+    else if (nLoss >= nMax)
+    {
+        nLoss = nMax;
+    }
+    if (nLoss <= 0)
+        return;
+    __int64 nExp = -nLoss;
+    OffsetExpPoint(m_dwGameID, (DWORD)nExp, (int)(nExp >> 32), 0, 0, 0);
+}
+
+void CGObjCOS_GoldPet::OnDeath(DWORD dwArg1)
+{
+    if (GetLifeState() != 2)
+        return;
+    CGObjChar* pKiller = DistributeExp(dwArg1);
+    if (pKiller && pKiller->IsPC() == 1)
+        GObjPC_OnKillNPC(this, pKiller);
+    LoseExpOnDeath(pKiller);
+}
+
+CGObjChar* CGObjCOS_GoldPet::DistributeExp(DWORD dwArg1)
+{
+    COSExpShareMap mapShare;
+    COS_EXP_SHARE share;
+    share.bParty = 0;
+    share.pKey = NULL;
+    share.dwDamage = 0;
+    share.dw0C = 0;
+    share.pTop = NULL;
+    share.dwTopDamage = 0;
+
+    // The damage of every attacker into its share: a player of a party that shares the
+    // experience (bit 0) into the party's, a COS into its owner's.
+    for (NPCDamageMap::iterator it = m_mapDamage.begin(); it != m_mapDamage.end(); ++it)
+    {
+        DWORD dwDamage = it->second.dwDamage;
+        if (!dwDamage)
+            continue;
+        CGObjChar* pChar = Game_FindObjectByID(it->second.dwAttackerID);
+        if (!pChar)
+            continue;
+        if (pChar->IsCOS() == 1)
+            pChar = ((CGObjCOS*)pChar)->m_pOwner;
+        if (!pChar)
+            continue;
+        share.bParty = 0;
+        BYTE* pParty = NULL;
+        if (pChar->IsPC() == 1)
+            pParty = GObjPC_GetParty(pChar);
+        if (pParty && (pParty[0x10] & 1))
+        {
+            share.bParty = 1;
+            share.pKey = pParty;
+        }
+        else
+        {
+            share.bParty = 0;
+            share.pKey = pChar;
+        }
+
+        COSExpShareMap::iterator itShare = mapShare.lower_bound((DWORD)share.pKey);
+        if (itShare == mapShare.end())
+        {
+            share.dwDamage = dwDamage;
+            share.pTop = pChar;
+            share.dwTopDamage = dwDamage;
+            mapShare.insert(COSExpShareMap::value_type((DWORD)share.pKey, share));
+        }
+        else if (itShare->second.bParty == share.bParty && itShare->second.pKey == share.pKey)
+        {
+            itShare->second.dwDamage += dwDamage;
+            if (itShare->second.dwTopDamage < dwDamage)
+            {
+                itShare->second.pTop = pChar;
+                itShare->second.dwTopDamage = dwDamage;
+            }
+        }
+        // BUG(GS-632): a share whose key is below that of an existing share is dropped.
+    }
+
+    // The share with the most damage (the first of equal ones) names the top attacker.
+    COS_EXP_SHARE* pBest = NULL;
+    DWORD dwMax = 0;
+    COSExpShareMap::iterator itShare;
+    for (itShare = mapShare.begin(); itShare != mapShare.end(); ++itShare)
+    {
+        if (itShare->second.dwDamage > dwMax)
+        {
+            pBest = &itShare->second;
+            dwMax = itShare->second.dwDamage;
+        }
+    }
+    CGObjChar* pTopAttacker = NULL;
+    if (pBest)
+        pTopAttacker = pBest->pTop;
+
+    for (itShare = mapShare.begin(); itShare != mapShare.end(); ++itShare)
+    {
+        if (itShare->second.bParty)
+        {
+            ((CParty*)itShare->second.pKey)->ShareKillExp(pTopAttacker, this,
+                                                          itShare->second.dwDamage,
+                                                          (WORD*)(DWORD_PTR)dwArg1);
+            continue;
+        }
+        CGObjChar* pChar = (CGObjChar*)itShare->second.pKey;
+        float fRate = 1.0f;
+        if (pChar->IsPC() == 1 && GObjPC_GetParty(pChar))
+        {
+            fRate = (float)((double)(GObjPC_GetPartyMemberCount(
+                                (CGObjChar*)itShare->second.pKey) - 1)
+                            * 0.029999999329447746 + 1.0);
+        }
+        if (pChar->IsPC() == 1)
+            GObjPC_GainKillExp((CGObjChar*)itShare->second.pKey, this, itShare->second.dwDamage,
+                               fRate, -1);
+    }
+    return pTopAttacker;
+}
+
+void CGObjCOS_GoldPet::SendOwnerState(BYTE byMask)
+{
+    if (byMask & 4)
+        byMask ^= 4;
+    if (byMask)
+        CGObjCOS::SendOwnerState(byMask);
+}
+
+void CGObjCOS_SilkPet::Update(float fElapsed)
+{
+    CGObjCOS::Update(fElapsed);
+}
+
+BOOL CGObjCOS_SilkPet::Initialize(DWORD dwWorldLayer, DWORD dwGameID, CInstanceObj* pRecord,
+                                  DWORD dwArg4, DWORD dwArg5)
+{
+    return CGObjCOS_Pet::Initialize(dwWorldLayer, dwGameID, pRecord, dwArg4, dwArg5) != 0;
+}
+
+void CGObjCOS_SilkPet::FreeToPool(CGObj** ppObj)
+{
+    GObjPool_Delete(s_Pool, ppObj, "CGObjCOS_SilkPet");
+}
+
+void CGObjCOS_SilkPet::Release()
+{
+    CGObjCOS_Pet::Release();
+}
+
+int CGObjCOS_SilkPet::CreateInventory(DWORD dwArg1)
+{
+    CharData* pData = (CharData*)dwArg1;
+    const RefObjChar* pRef = (const RefObjChar*)m_pRecord->m_pRefObj;
+    if (!m_Inventory.Init(28, pRef->InventorySize, 2, this, &pData->m_listItem,
+                          &pData->m_listBindingOption, &pData->m_listRentItemInfo,
+                          (PCDATA_ITEM_ENTRY*)&pData->m_vecInventorySlot))
+    {
+        LogPrintf(0x2000001, "Create Pet Inventory Failed!! COSID[%d]", (int)GetID64());
         return 0;
-    DWORD* pMember = listMember.front();
-    listMember.erase(listMember.begin());
-    listMember.push_back(pMember);
-    return pMember[1];
+    }
+    return 1;
+}
+
+void CGObjCOS_SilkPet::OnTick30s()
+{
+    CDateTime now = CDateTime::GetCurrent();
+    const TIMESTAMP_STRUCT& end = ((CInstanceCOS*)m_pRecord)->RentEndTime;
+    CDateTime timeEnd(end.year, end.month, end.day, end.hour, end.minute, end.second);
+    if ((timeEnd - now).m_lSpan > 0)
+        return;
+    GetSingleton_CLogBuilder()->LogChar(NULL, (CGObjPC*)m_pOwner, 0xD5, 0, 0);
+    Despawn();
+}
+
+void Msg_ReadStorageUpdate(CMsg* pMsg, STORAGE_UPDATE* pUpdate)
+{
+    *pMsg >> pUpdate->m_byOperation;
+
+    BYTE byOperation = pUpdate->m_byOperation;
+    if (byOperation >= STORAGE_REQUEST_OPERATION_COUNT)
+    {
+        BSAssertFail();                                 // default case
+    }
+    else
+    {
+        for (const BYTE* pField = s_abyStorageRequestFields[byOperation]; *pField != SRF_END;
+             ++pField)
+        {
+            switch (*pField)
+            {
+            case SRF_BY02:  *pMsg >> pUpdate->m_by02; break;
+            case SRF_BY03:  *pMsg >> pUpdate->m_bySrcSlot; break;
+            case SRF_BY04:  *pMsg >> pUpdate->m_bySlot; break;
+            case SRF_W06:   *pMsg >> pUpdate->m_wCount; break;
+            case SRF_DW0C:  *pMsg >> pUpdate->m_dw0C; break;
+            case SRF_DW30:  *pMsg >> pUpdate->m_dw30; break;
+            case SRF_DW34:  *pMsg >> pUpdate->m_dwOwnerID; break;
+            case SRF_DW44:  *pMsg >> pUpdate->m_adwParam[3]; break;
+            case SRF_DW118: *pMsg >> pUpdate->m_dw118; break;
+            case SRF_GOLD:
+                {
+                    __int64 nGold;
+                    *pMsg >> nGold;                     // CMsg_ReadQword_Either
+                    StorageRequest_SetCost(pUpdate, 0, nGold);
+                }
+                break;
+            case SRF_SHOP:
+                {
+                    __int64 nPrice;
+                    *pMsg >> pUpdate->m_w12;
+                    *pMsg >> pUpdate->m_by14;
+                    *pMsg >> pUpdate->m_by02;
+                    *pMsg >> pUpdate->m_bySrcSlot;
+                    *pMsg >> pUpdate->m_str11C;
+                    *pMsg >> pUpdate->m_wCount;
+                    *pMsg >> nPrice;                    // CMsg_ReadQword_Either
+                    *pMsg >> pUpdate->m_dw0C;
+                    StorageRequest_SetCost(pUpdate, 4, nPrice);
+                }
+                break;
+            default:
+                BSAssertFail();                         // SRF_INVALID: the default case
+                break;
+            }
+        }
+    }
+
+    // Every operation (the asserted ones too): the gold amount (+0x90) clamped and set again.
+    __int64 nLimit = (byOperation == 0x0A || byOperation == 0x18)
+                   ? STORAGE_REQUEST_GOLD_LIMIT_SMALL : STORAGE_REQUEST_GOLD_LIMIT;
+    __int64 nGold = pUpdate->m_List.anValue[0];
+    if (nGold < 0)
+        nGold = 0;
+    else if (nGold >= nLimit)
+        nGold = nLimit;
+    StorageRequest_SetCost(pUpdate, 0, nGold);
+}
+
+BS_IMPLEMENT_RUNTIME_CLASS(CGObjCOS_Summoned, NULL, NULL, &CGObjCOS::classCGObjCOS)
+
+// ---------------------------------------------------------------------------------------------
+// CGObjCOS (GS32's class): slot 212 lies in this dump.
+
+// CGObjCOS::vf212 (0x4D9520): CGObjNPC::Initialize; then the owner of the ID +0x4C of the spawn
+// argument (asserted without argument or ID) must be a player (else asserted and cleared);
+// then slots 346 (1) and 215.
+BOOL CGObjCOS::Initialize(DWORD dwWorldLayer, DWORD dwGameID, CInstanceObj* pRecord,
+                          DWORD dwArg4, DWORD dwArg5)
+{
+    if (!CGObjNPC::Initialize(dwWorldLayer, dwGameID, pRecord, dwArg4, dwArg5))
+        return FALSE;
+    if (!dwArg5 || !*(DWORD*)(dwArg5 + 0x4C))
+    {
+        BSAssertFail();
+        return FALSE;
+    }
+    m_pOwner = Game_FindObjectByID(*(DWORD*)(dwArg5 + 0x4C));
+    if (!m_pOwner || !GObj_Cast(m_pOwner)->IsPC())
+    {
+        BSAssertFail();
+        m_pOwner = NULL;
+        return FALSE;
+    }
+    LoadRefParams(1);
+    PostInitialize();
+    return TRUE;
+}
+
+// ---------------------------------------------------------------------------------------------
+// CGObjCOS_Summoned
+
+CGObjCOS_Summoned::CGObjCOS_Summoned()
+{
+}
+
+CGObjCOS_Summoned::~CGObjCOS_Summoned()
+{
+}
+
+void CGObjCOS_Summoned::Reset()
+{
+    CGObjCOS::Reset();
+}
+
+void CGObjCOS_Summoned::Release()
+{
+    CGObjCOS::Release();
+}
+
+int CGObjCOS_Summoned::SendOwnerEvent(DWORD dwKind)
+{
+    DWORD adwArg[2];
+    adwArg[0] = dwKind;
+    adwArg[1] = GObj_Cast(m_pOwner)->m_dwGameID;
+    return m_pCmdSource->OnEvent(11, (DWORD)adwArg, 0);
+}
+
+int CGObjCOS_Summoned::FollowOwner()
+{
+    if (m_pCmdSource && m_pOwner)
+        return SendOwnerEvent(2);
+    BSAssertFail();
+    return SetLifeState(3, 0xFF, 0.0f);
+}
+
+void CGObjCOS_Summoned::WriteRecordAndInventory(CByteStream* pStream)
+{
+    pStream->Write<DWORD>(m_dwGameID);
+    m_pRecord->Write(pStream, 1);
+    GStorage_WriteToStream(&m_Inventory, pStream, 1);
 }

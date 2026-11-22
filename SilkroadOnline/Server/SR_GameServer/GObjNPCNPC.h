@@ -9,16 +9,89 @@
 
 #include "BSLib/ChunkAllocator.h"
 #include "SR_GameServer/InstanceCOS.h"
-#include "SR_GameServer/GameRefDataLookup2.h"
 #include "SR_GameServer/GObjNPC.h"
 #include "SR_GameServer/GStorage.h"
 #include "ServerCommon/InstanceRecords.h"
 
-class CDBRecord;
-class CGItem;
-class CMsg;
-class AQ_CharDataLoader;
 class CGameReferenceData;
+
+// sub_4EDD20 (win in ecx; player, slot, RefItemID, count, reward pushed; sub_4C7E20): the gacha
+// item of the slot is exchanged for the reward, 0 on failure.
+struct RefGachaItemSetRow;
+
+// CSiegeFortressMgr::Sub6353F0 (SiegeFortress.h).
+// sub_635440 (__stdcall manager, fortress ID; guild in esi; sub_4C93D0): sub_61D300 of the
+// fortress for the guild (0: FALSE).
+// CSiegeFortressMgr::Sub635440 (SiegeFortress.h).
+// sub_6353C0 (fortress ID in eax; __stdcall manager, kind; sub_4C93D0): sub_620310 of the
+// fortress with the kind (1, 2 or 4), FALSE without the fortress.
+// CSiegeFortressMgr::Sub6353C0 (SiegeFortress.h).
+// Slot 405 (+0x654) of a siege structure (sub_4C95C0): CGObjSiegeStruct::GetState
+// (GObjSiegeStruct.h).
+
+class CGameReferenceData;
+
+class CInstanceQuot;
+
+struct RefGachaCode;
+
+struct RefGachaItemSetRow;
+
+struct RefTeleLink;
+
+struct RefTeleportRow;
+
+// GameRefDataLookup2.cpp: the reference data lookups and record setters of SR_GameServer
+// 0x4CC460 .. 0x4CCB50 (used by the NPC NPCs, the triggers, the merchants and the siege). The
+// containers of CGameReferenceData are reached by their offsets (as in GameRefDataLookup.cpp).
+// The game server's reference data begins with the members of CReferenceData (the gacha codes
+// +0x11C, the win / lose rewards +0x104).
+
+// sub_4CC460 (reference data in eax; the event zone triggers, sub_4C95C0, sub_634C90): the event
+// zone of the map +0xD0 whose ZoneName (std::string +8) equals strName (case-insensitive), NULL
+// without one.
+const BYTE* GameReferenceData_FindEventZoneByName(CGameReferenceData* pRef,
+                                                  const std::string& strName);
+
+// sub_4CC5A0 (record in eax, amount in ecx; sub_4C8D10): the CurStockAmount column (group 2).
+void InstanceQuot_SetCurStockAmount(CInstanceQuot* pRecord, int nAmount);
+
+// sub_4CC780 / sub_4CCA10 (gacha code in eax): the code name begins with "LOSE" / "WIN".
+BOOL RefGachaCode_IsLose(const RefGachaCode* pCode);
+
+BOOL RefGachaCode_IsWin(const RefGachaCode* pCode);
+
+// sub_4CC5D0 (reference data in edi, key in eax, roll in bx; sub_4C7E20): for a "LOSE" gacha code
+// of the key the first reward of the key's set whose key is not below the roll (0 .. 9999,
+// asserted); NULL without a code, a "LOSE" code or a set. A roll above every key throws (the
+// checked iterator of the end).
+const RefGachaItemSetRow* GameReferenceData_RollLoseReward(CGameReferenceData* pRef,
+                                                           DWORD dwKey, WORD wRoll);
+
+// sub_4CC9D0 (reference data in edi, key in esi; sub_4C7E20): for a "WIN" gacha code of the key
+// the reward dwItemKey of the key's set, NULL without one.
+const RefGachaItemSetRow* GameReferenceData_FindWinReward(CGameReferenceData* pRef, DWORD dwKey,
+                                                          DWORD dwItemKey);
+
+// sub_4CCAA0 (reference data in eax, RefObjID in ebx; sub_4C7920): the silkmall entry of the map
+// +0x170 whose DWORD +0x28 is dwRefObjID (the NPC of the shop), NULL without one.
+const BYTE* GameReferenceData_FindSilkmallEntryByNPC(CGameReferenceData* pRef,
+                                                     DWORD dwRefObjID);
+
+// sub_4CCB50 (teleport in eax; CGObjPC::vf309, sub_4F2B50): the number of links.
+int RefTeleport_GetLinkCount(const RefTeleportRow* pTeleport);
+
+// 0x4CCB10 (teleport in ecx, index in esi; sub_4F2B50): link nIndex, NULL out of range.
+RefTeleLink* RefTeleport_GetLink(const RefTeleportRow* pTeleport, int nIndex);
+
+class CDBRecord;
+
+class CGItem;
+
+class CMsg;
+
+class AQ_CharDataLoader;
+
 class CSilkmallItem;
 
 // The price data of one item an NPC buys at a fluctuating price (the map +0x1CE8, by the
@@ -37,7 +110,9 @@ struct NPC_ITEM_QUOTATION
 C_ASSERT(sizeof(NPC_ITEM_QUOTATION) == 0x14);
 
 typedef std::vector<CGStorage>                          NPCStorageVector;
+
 typedef std::map<DWORD, NPC_ITEM_QUOTATION>             NPCQuotationMap;
+
 typedef stdext::hash_map<DWORD, std::vector<CharData> > NPCCharDataHashMap;
 
 // CGObjNPCNPC (vftable 0xAEF674, 401 slots; CBase vftable 0xAEFCBC with CGObjNPC's runtime class
@@ -171,11 +246,17 @@ public:
 };
 
 C_ASSERT(sizeof(NPCCharDataHashMap) == 0x28);
+
 C_ASSERT(FIELD_OFFSET(CGObjNPCNPC, m_vecStorage) == 0x1CD8);
+
 C_ASSERT(FIELD_OFFSET(CGObjNPCNPC, m_mapQuotation) == 0x1CE8);
+
 C_ASSERT(FIELD_OFFSET(CGObjNPCNPC, m_hashCharData) == 0x1CF4);
+
 C_ASSERT(FIELD_OFFSET(CGObjNPCNPC, m_pShop) == 0x1D1C);
+
 C_ASSERT(FIELD_OFFSET(CGObjNPCNPC, m_vecTalkMenu) == 0x1D24);
+
 C_ASSERT(sizeof(CGObjNPCNPC) == 0x1D34);
 
 // ---------------------------------------------------------------------------------------------
@@ -189,6 +270,7 @@ BOOL SilkmallItem_HasChild(CSilkmallItem* pShop, const DWORD* pdwKey);
 // sub_411BC0 (silkmall in eax; Game.cpp): the shop object of the reference entry, NULL when it
 // cannot be made.
 class CSilkmall;
+
 CSilkmallItem* Silkmall_AddItem(CSilkmall* pMall, const BYTE* pRef);
 
 // ---------------------------------------------------------------------------------------------
@@ -198,10 +280,12 @@ CSilkmallItem* Silkmall_AddItem(CSilkmall* pMall, const BYTE* pRef);
 // sub_867660 (shop in eax, RefItemID in ebx; sub_4C81F0, sub_4C8220): a search of the item in
 // the lists of the shop's children; 1 makes the sell price the normal one.
 BOOL SilkmallItem_Sub867660(CSilkmallItem* pShop, DWORD dwRefItemID);
+
 // sub_60E520 (trijob block in eax, BYTE pushed; sub_4C8D10, sub_51A960): for a trader (type 1)
 // the BYTE column +0x20 of the trijob record (+0x08, group 2); "I'm Not Trader" is logged for
 // another type. Asserts without the player (+0x04).
 void TrijobBlock_SetTraderValue20(void* pBlock, BYTE byValue);
+
 // sub_51A960 (__stdcall player, mask; sub_4C8D10): the trijob state 0x34D5 of the mask to the
 // player.
 void GObjPC_SendTrijobState(CGObjChar* pPC, DWORD dwMask);
@@ -212,29 +296,22 @@ void GObjPC_SendTrijobState(CGObjChar* pPC, DWORD dwMask);
 // sub_4E7210 (slot in dl, repair points in ecx, player in esi, gold pushed; sub_4C7AF0): the
 // repair of the inventory slot is paid and sent.
 void GObjPC_ApplyRepair(CGObjChar* pPC, BYTE bySlot, int nRepair, __int64 nGold);
+
 // sub_4ED910 (__stdcall player; sub_4C8130): the request of interaction 18, 0 on failure.
 BOOL GObjPC_Sub4ED910(CGObjChar* pPC);
-// sub_4EDD20 (win in ecx; player, slot, RefItemID, count, reward pushed; sub_4C7E20): the gacha
-// item of the slot is exchanged for the reward, 0 on failure.
-struct RefGachaItemSetRow;
+
 BOOL GObjPC_ExchangeGachaItem(BOOL bWin, CGObjChar* pPC, BYTE bySlot, DWORD dwRefItemID,
                               WORD wCount, const RefGachaItemSetRow* pReward);
+
 // sub_4E1A30 / sub_4E1AD0 (player in eax, the job's data +0x40 in edi; sub_4C8180): the loaded
 // chest / avatar inventory to the player.
 BOOL GObjPC_OnChestLoaded(CGObjChar* pPC, PCData* pData);
+
 BOOL GObjPC_OnAvatarInventoryLoaded(CGObjChar* pPC, PCData* pData);
+
 // sub_4CC5D0 / sub_4CC9D0 (the gacha rewards) and sub_4CC460 (the event zone of the name):
 // GameRefDataLookup2.h.
 
 // sub_6353F0 (__stdcall manager, fortress ID; guild in edi; sub_4C93D0): the fortress of the ID
 // and the guild (0: FALSE) pass the owner checks of sub_61D280.
 class CSiegeFortressMgr;
-// CSiegeFortressMgr::Sub6353F0 (SiegeFortress.h).
-// sub_635440 (__stdcall manager, fortress ID; guild in esi; sub_4C93D0): sub_61D300 of the
-// fortress for the guild (0: FALSE).
-// CSiegeFortressMgr::Sub635440 (SiegeFortress.h).
-// sub_6353C0 (fortress ID in eax; __stdcall manager, kind; sub_4C93D0): sub_620310 of the
-// fortress with the kind (1, 2 or 4), FALSE without the fortress.
-// CSiegeFortressMgr::Sub6353C0 (SiegeFortress.h).
-// Slot 405 (+0x654) of a siege structure (sub_4C95C0): CGObjSiegeStruct::GetState
-// (GObjSiegeStruct.h).

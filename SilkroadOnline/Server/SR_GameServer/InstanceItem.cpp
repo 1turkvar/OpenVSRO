@@ -2,28 +2,17 @@
 
 #include "BSNet/Msg.h"
 #include "ServerCommon/ByteStream.h"
-#include "SR_GameServer/GameItem.h"
-#include "SR_GameServer/MsgStream.h"
 #include "ServerCommon/RefDataObj.h"
 #include "ServerCommon/ShardDB.h"
-#include "SR_GameServer/AQStorageUpdater.h"
+#include "SR_GameServer/AsyncQuery_Storage.h"
 #include "SR_GameServer/GameExtern.h"
 #include "SR_GameServer/GameWorldExtern.h"
-#include "SR_GameServer/LogBuilder.h"
+#include "SR_GameServer/Transaction.h"
+
+#include "SR_GameServer/GObjRelationMgr.h"
 
 // The binding options of an item are records of table slot 51 (_BindingOptionWithItem).
 static const int BUYBACK_BINDING_OPTION_TABLE = 0x33;
-
-// ---------------------------------------------------------------------------------------------
-// CBuyBackItem
-
-// sub_42A3F0: the record's constructor leaves the vtable of CInstanceItem, so the call is
-// CInstanceItem::InitData either way.
-CBuyBackItem::CBuyBackItem()
-{
-    InitData();
-    m_nPrice = 0;
-}
 
 // sub_42A5C0
 BOOL BuyBackItem_Init(CBuyBackItem* pBuyBack, CInstanceItem* pItem, short nCount,
@@ -204,4 +193,97 @@ void CBuyBackList::ReadItem(CMsg* pMsg)
     CBuyBackItem item;
     BuyBackItem_Read(&item, pMsg);
     m_vecItems.push_back(item);
+}
+
+CMsgStream::CMsgStream(CMsg* pMsg)
+{
+    m_pSource = pMsg;
+    m_nWritePos = pMsg->m_wWritePos;
+    m_nReadPos = pMsg->m_wReadPos;
+    m_dw08 = 0;
+    m_nCapacity = pMsg->m_nCapacity;
+    if (pMsg->m_nCapacity <= 0)
+        BSAssertFail();
+    m_pBuffer = pMsg->m_pData;
+}
+
+void CMsgStream::Detach(CMsg* pMsg)
+{
+    if (m_nReadPos != pMsg->m_wReadPos)
+    {
+        WORD wReadPos = (WORD)m_nReadPos;
+        if (wReadPos >= 6 && (int)wReadPos <= pMsg->m_nCapacity)
+            pMsg->m_wReadPos = wReadPos;
+    }
+    if (m_nWritePos != pMsg->m_wWritePos)
+    {
+        WORD wWritePos = (WORD)m_nWritePos;
+        if (wWritePos >= 6 && (int)wWritePos <= pMsg->m_nCapacity)
+            pMsg->m_wWritePos = wWritePos;
+        // The header size follows the stream even when the position was out of range.
+        WORD wSize = (WORD)((WORD)m_nWritePos - 6);
+        if (wSize > 0x7FFF)
+            BSAssertFail();
+        *pMsg->m_pSize = (WORD)((*pMsg->m_pSize & 0x8000) | wSize);
+    }
+    m_pSource = NULL;
+    m_nWritePos = 0;
+    m_nReadPos = 0;
+    m_dw08 = 0;
+    m_nCapacity = 0;
+    m_pBuffer = NULL;
+}
+
+CDBRecord* DBRecord_Clone(CDBRecord* pRecord)
+{
+    if (!pRecord->GetTableInfo()->m_pTable)
+        return NULL;
+    CDBRecord* pCopy = pRecord->GetTableInfo()->m_pTable->CreateRecord();
+    pRecord->CopyTo(pCopy);
+    return pCopy;
+}
+
+void STORAGE_UPDATE_LIST::Reset()
+{
+    for (int i = 0; i < 16; ++i)
+        anValue[i] = 0;
+    nCount = 0;
+}
+
+STORAGE_UPDATE::STORAGE_UPDATE()
+{
+    Reset();
+}
+
+STORAGE_UPDATE::~STORAGE_UPDATE()
+{
+    m_vecSub.clear();
+}
+
+void STORAGE_UPDATE::Reset()
+{
+    m_byOperation = 0xFF;
+    m_byMoveType = 6;
+    m_by02 = 0xFF;
+    m_bySlot = 0xFF;
+    m_bySrcSlot = 0xFF;
+    m_wCount = 0;
+    m_List.Reset();
+    m_dw114 = 0;
+    m_dw118 = 0;
+    m_by08 = 0xFF;
+    m_dw0C = 0;
+    m_w12 = 0;
+    m_by14 = 0;
+    m_dwGuildID = 0;
+    m_pPC = NULL;
+    m_pPC2 = NULL;
+    m_vecSub.clear();
+    for (int i = 0; i < 6; ++i)
+        m_adwParam[i] = 0;
+    m_nValue = 0;
+    m_nItemSerial = 0;
+    m_dw30 = 0;
+    m_dwOwnerID = 0;
+    m_byIndex = 0xFF;
 }

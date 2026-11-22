@@ -10,8 +10,32 @@
 #include "ServerCommon/InstanceRecords.h"
 #include "ServerCommon/RefDataObj.h"
 
+#include "SR_GameServer/GObjMoverByDest.h"
+#include "EngineCommon/EngineMath.h"
+
 // ---------------------------------------------------------------------------------------------
 // CGObjMobile: construction, reset
+
+namespace
+{
+
+// ---------------------------------------------------------------------------------------------
+// The move in messages and streams
+
+
+// The radians become degrees as a float, then 0 .. 360 degrees 0 .. 65535 (truncated).
+WORD MoveInfo_PackAngle(float fAngle)
+{
+    float fDegree = (float)(fAngle * 57.295780181884766);
+    return (WORD)(int)(fDegree / 360.0 * 65535.0);
+}
+
+// 0xB45C20 / 0xB45C18: pi and 2 pi as floats, used as doubles.
+const double GOBJ_PI_F = 3.1415927410125732;
+
+const double GOBJ_2PI_F = 6.283185482025146;
+
+}  // namespace
 
 // Record 0xADEBA4: name 0xAE8278, size 0x178, no factory, base CGObj (0xADEBB8).
 BS_IMPLEMENT_RUNTIME_CLASS(CGObjMobile, NULL, NULL, &CGObj::classCGObj)
@@ -249,21 +273,6 @@ float GObjPC_PrepareWorldEntry(CGObjPC* pPC)
     return ((CGObjMobile*)GObj_Cast(pPC))->GetMoveAngle();
 }
 
-// ---------------------------------------------------------------------------------------------
-// The move in messages and streams
-
-namespace
-{
-
-// The radians become degrees as a float, then 0 .. 360 degrees 0 .. 65535 (truncated).
-WORD MoveInfo_PackAngle(float fAngle)
-{
-    float fDegree = (float)(fAngle * 57.295780181884766);
-    return (WORD)(int)(fDegree / 360.0 * 65535.0);
-}
-
-} // namespace
-
 void MoveInfo_Write(const GOBJ_MOVE_INFO* pInfo, CMsg* pMsg, BOOL bSpeedMode)
 {
     pMsg->Write<BYTE>(pInfo->byType);
@@ -348,4 +357,122 @@ void MoveInfo_WriteToStream(CByteStream* pStream, const GOBJ_MOVE_INFO* pInfo)
     else
         pStream->Write<WORD>((WORD)pInfo->x).Write<WORD>((WORD)pInfo->y)
                 .Write<WORD>((WORD)pInfo->z);
+}
+
+// ---------------------------------------------------------------------------------------------
+// CGObjMover
+
+BOOL CGObjMover::SetOwner(CGObjMobile* pOwner)
+{
+    m_pOwner = pOwner;
+    m_pMove = &pOwner->m_Move;
+    return TRUE;
+}
+
+void CGObjMover::Refresh()
+{
+    SetSpeedMode(m_pMove->bySpeedMode);
+}
+
+void CGObjMover::CalcStep(float* pStep, float fElapsed)
+{
+    float fLength = m_pOwner->m_fSpeed * fElapsed;
+    fLength = (float)fabs(fLength);
+    if (fLength > 160.0f)
+        fLength = 160.0f;
+    pStep[0] = m_pOwner->m_vDir[0] * fLength;
+    pStep[1] = 0.0f;
+    pStep[2] = fLength * m_pOwner->m_vDir[2];
+    if ((float)fabs(pStep[0]) < 0.01f)
+        pStep[0] = 0.0f;
+    if ((float)fabs(pStep[2]) < 0.01f)
+        pStep[2] = 0.0f;
+    if (m_bMoving != 1)
+        BSAssertFail();
+}
+
+// ---------------------------------------------------------------------------------------------
+// CGObjMoverByCmd
+
+void CGObjMoverByCmd::Refresh()
+{
+    SetSpeedMode(m_pMove->bySpeedMode);
+    m_pOwner->SetDirection(m_pMove->fAngle);
+}
+
+BOOL CGObjMoverByCmd::GetStep(float fElapsed, float* pStep)
+{
+    if (m_bMoving != 1)
+        return FALSE;
+    CalcStep(pStep, fElapsed);
+    return TRUE;
+}
+
+BOOL CGObjMoverByCmd::Start(const GOBJ_MOVE_INFO* pInfo)
+{
+    GOBJ_MOVE_INFO* pMove = m_pMove;
+    pMove->byType = pInfo->byType;
+    if (pInfo->byType == GOBJ_MOVE_BY_CMD)
+    {
+        pMove->fAngle = pInfo->fAngle;
+        pMove->byFlags = pInfo->byFlags;
+    }
+    else
+    {
+        pMove->wRegionID = pInfo->wRegionID;
+        pMove->x = pInfo->x;
+        pMove->y = pInfo->y;
+        pMove->z = pInfo->z;
+    }
+    m_pOwner->SetDirection(m_pMove->fAngle);
+    if (m_pMove->byFlags & 1)
+        m_bMoving = 1;
+    return TRUE;
+}
+
+void CGObjMoverByCmd::StopTurn(float fAngle)
+{
+    m_pOwner->SetDirection(fAngle);
+    m_pMove->byFlags &= 0x0F;
+}
+
+void CGObjMoverByCmd::Stop(float fAngle)
+{
+    m_pMove->byFlags &= 0xF0;
+    m_pOwner->SetDirection(fAngle);
+    m_bMoving = 0;
+}
+
+float CGObjMoverByCmd::GetAngle()
+{
+    return m_pMove->fAngle;
+}
+
+BOOL CGObjMoverByCmd::IsTurning()
+{
+    return (m_pMove->byFlags & 0xF0) != 0;
+}
+
+void CGObjMoverByCmd::Turn(float fElapsed)
+{
+    if (!IsTurning())
+        return;
+    BYTE byFlags = m_pMove->byFlags;
+    if (byFlags & 0x10)
+    {
+        m_pMove->fAngle = (float)(fElapsed * GOBJ_PI_F + m_pMove->fAngle);
+        while (m_pMove->fAngle >= GOBJ_2PI_F)
+            m_pMove->fAngle = (float)(m_pMove->fAngle - GOBJ_2PI_F);
+    }
+    else if (byFlags & 0x20)
+    {
+        m_pMove->fAngle = (float)(m_pMove->fAngle - fElapsed * GOBJ_PI_F);
+        while (m_pMove->fAngle < 0.0f)
+            m_pMove->fAngle = (float)(m_pMove->fAngle + GOBJ_2PI_F);
+    }
+    else
+    {
+        return;
+    }
+    m_pOwner->SetDirection(m_pMove->fAngle);
 }

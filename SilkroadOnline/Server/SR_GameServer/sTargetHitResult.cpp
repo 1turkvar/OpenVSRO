@@ -3,10 +3,10 @@
 #include "BSNet/Msg.h"
 
 #include "SR_GameServer/GCharAbnormalStatusMgr.h"
-#include "SR_GameServer/GCharSkillBlock.h"         // SKILL_STATUS_RESIST_ENTRY
+#include "SR_GameServer/ZoeZoeRnd.h"
 #include "SR_GameServer/GObjChar.h"                // Skill::sTargetHitResult::ApplyStatus
 #include "SR_GameServer/GSkillObject.h"
-#include "SR_GameServer/skill/SkillAction.h"
+#include "SR_GameServer/skill/SkillGlobal.h"
 
 // SkillData.cpp: the New / Delete helpers of the skill data pools, the slot index of an abnormal
 // status and the first fill of a target block (skill\SkillData.cpp of the original tree).
@@ -43,35 +43,15 @@ inline void SkillData_Delete(CChunkAllocatorST<T>& pool, T** ppData)
     *ppData = NULL;
 }
 
-} // namespace
-
-// sub_599E50
-Skill::sSkillMastery* SkillMastery_New()
+// The 12 bytes of a target position (CMsg::Read / PopBack of a 12-byte block).
+struct SKILL_POS12
 {
-    Skill::sSkillMastery* pMastery = g_SkillMasteryPool.Alloc();
-    pMastery->byInUse = 1;
-    return pMastery;
-}
+    float x;
+    float y;
+    float z;
+};
 
-// sub_599E60
-void SkillMastery_Delete(Skill::sSkillMastery** ppMastery)
-{
-    SkillData_Delete(g_SkillMasteryPool, ppMastery);
-}
-
-// sub_599EB0
-Skill::sSkill* Skill_New()
-{
-    Skill::sSkill* pSkill = g_SkillPool.Alloc();
-    pSkill->byInUse = 1;
-    return pSkill;
-}
-
-// sub_599EC0
-void Skill_Delete(Skill::sSkill** ppSkill)
-{
-    SkillData_Delete(g_SkillPool, ppSkill);
-}
+}  // namespace
 
 // sub_5A9C40
 Skill::sDamageReturnData* SkillDamageReturnData_New()
@@ -184,19 +164,6 @@ void SkillTargetBlock_Delete(BYTE** ppBlock)
     *ppBlock = NULL;
 }
 
-namespace
-{
-
-// The 12 bytes of a target position (CMsg::Read / PopBack of a 12-byte block).
-struct SKILL_POS12
-{
-    float x;
-    float y;
-    float z;
-};
-
-} // namespace
-
 // sub_5AA480: the vectors are emptied with erase(begin, end) (sub_48E200 / sub_5ADB00).
 void Skill::sSkillPreEngageData::Read(CMsg* pMsg, BOOL bFromRequest)
 {
@@ -275,20 +242,6 @@ void SkillTargetHitResult_Delete(Skill::sTargetHitResult** ppResult)
     *ppResult = NULL;
 }
 
-// sub_593ED0
-void Skill::sTargetHitResult::ApplyStatus(CGObjChar* pTarget)
-{
-    BOOL bAdded = FALSE;
-    for (std::list<sAbnormalStatus*>::iterator it = listStatus.begin(); it != listStatus.end();
-         ++it)
-    {
-        if (pTarget->m_AbnormalStatus.AddStatus(*it))
-            bAdded = TRUE;
-    }
-    if (bAdded)
-        pTarget->m_AbnormalStatus.SendUpdate();
-}
-
 // sub_5A9BC0
 SKILL_PARAM_STATUS* SkillParamStatus_New()
 {
@@ -327,57 +280,6 @@ BYTE* SkillTargetBlock_New()
     Skill::sSkillPreEngageData* pBlock = g_SkillPreEngageDataPool.Alloc();
     pBlock->byInUse = 1;
     return (BYTE*)pBlock;
-}
-
-// sub_5AA130
-Skill::sSingleHitResult* SkillSingleHitResult_New()
-{
-    Skill::sSingleHitResult* pData = g_SkillSingleHitResultPool.Alloc();
-    pData->byInUse = 1;
-    return pData;
-}
-
-// sub_5AA190
-Skill::sAbnormalStatus* SkillAbnormalStatus_New()
-{
-    Skill::sAbnormalStatus* pData = g_SkillAbnormalStatusPool.Alloc();
-    pData->byInUse = 1;
-    return pData;
-}
-
-// sub_5AA1F0
-Skill::sHitResult* SkillHitResult_New()
-{
-    Skill::sHitResult* pData = g_SkillHitResultPool.Alloc();
-    pData->byInUse = 1;
-    return pData;
-}
-
-// sub_597950
-Skill::sAbnormalStatus* Skill::sTargetHitResult::NewStatus()
-{
-    sAbnormalStatus* pStatus = SkillAbnormalStatus_New();
-    listStatus.push_back(pStatus);
-    return pStatus;
-}
-
-// sub_597A00
-Skill::sTargetHitResult* Skill::sHitResult::NewTarget()
-{
-    sTargetHitResult* pTarget = SkillTargetHitResult_New();
-    listTarget.push_back(pTarget);
-    return pTarget;
-}
-
-// sub_597990
-void Skill::sHitResult::ClearTargets()
-{
-    for (std::list<sTargetHitResult*>::iterator it = listTarget.begin(); it != listTarget.end();
-         ++it)
-    {
-        SkillTargetHitResult_Delete(&*it);
-    }
-    listTarget.clear();
 }
 
 // sub_5AA140

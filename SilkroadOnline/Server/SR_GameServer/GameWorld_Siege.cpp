@@ -1,4 +1,5 @@
 #include "SR_GameServer/GameWorld.h"
+#include "SR_GameServer/GameWorld_Siege.h"
 
 // GameWorldSiege.cpp: the members of CGameWorld_Siege (GameWorld.h) ported so far.
 

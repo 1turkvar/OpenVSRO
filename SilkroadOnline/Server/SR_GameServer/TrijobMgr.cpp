@@ -16,16 +16,26 @@
 #include "ServerCommon/RefDataObj.h"        // RefObjChar
 #include "ServerCommon/ReferenceData.h"     // RefRegionRow
 
-// sub_60BC00
-Caravan* Caravan_Alloc()
-{
-    Caravan* pCaravan = g_CaravanPool.Alloc();
-    pCaravan->m_bInUse = 1;
-    return pCaravan;
-}
+#include <string>
+#include "BSNet/Msg.h"
+#include "ServerFramework/ServerDataExtern.h"
+#include "ServerCommon/ByteStream.h"
+#include "ServerCommon/InstanceRecords.h"
+#include "SR_GameServer/AsyncQuery_Trijob.h"
+#include "SR_GameServer/InstanceItem.h"
+#include "SR_GameServer/GItemExpendable.h"
+#include "SR_GameServer/GObj.h"              // TrijobBlock_GetType
+#include "SR_GameServer/GObjNPCNPC.h"         // GObjPC_SendTrijobState, TrijobBlock_SetTraderValue20
+#include "SR_GameServer/GameExtern.h"
+#include "SR_GameServer/MainProcess.h"
+#include "SR_GameServer/GObjChar.h"
+#include "SR_GameServer/GObjExtern.h"          // GObjChar_Sub5237A0
+#include "SR_GameServer/Object/GObjPC_MsgHandler.h"
+#include "SR_GameServer/Transaction.h"
 
-int g_anTradeScaleAmountMax[6];
-DWORD g_dwTradeMonFactor;
+// GObjPC_Trijob.cpp: the job (trader / hunter / thief) requests of a player at the job NPCs
+// (part 42, 0xB0E1 .. 0xB0E6). The database work goes through AQ_Trijob (AQTrijob.h), its
+// answers through GObjPC_Query.cpp.
 
 namespace
 {
@@ -36,7 +46,70 @@ inline float RandUnit()
     return (float)((double)rand() / 32767.0);
 }
 
-} // namespace
+}  // namespace
+
+// ---------------------------------------------------------------------------------------------
+// The monsters of the trade (CReferenceData, game server only)
+
+// The shared body of sub_6BC4B0 / sub_6BC760.
+static RefObjCommonRow* RefData_PickBandMonster(CReferenceData::RefObjBandVector& vecBand,
+                                                DWORD dwKind, int nLevel)
+{
+    if ((int)dwKind >= 3)
+        BSAssertFail();
+    int nBand = nLevel - 1;
+    if (nBand < 0)
+        return NULL;
+    if (nBand >= 139)
+        nBand = 139;
+    else if (nBand <= 0)
+        return NULL;
+    // BUG(GS-1771): the search stops above band 0; the level 1 monsters are never picked.
+    for (;;)
+    {
+        CReferenceData::RefObjVector& vecMonster = vecBand.at(dwKind).at(nBand);
+        if (vecMonster.size())
+            break;
+        if (--nBand <= 0)
+            return NULL;
+    }
+    CReferenceData::RefObjVector& vecMonster = vecBand.at(dwKind).at(nBand);
+    UINT nCount = vecMonster.size();
+    if (!nCount)
+        return NULL;
+    return vecMonster.at(rand() % nCount);
+}
+
+namespace
+{
+
+// ---------------------------------------------------------------------------------------------
+// PC_TRIJOB_BLOCK
+
+
+// The record back to the table that made it; logged when it has none.
+void FreeTrijobRecord(CDBRecord* pRecord, const char* pszText)
+{
+    CDBTable* pTable = pRecord->GetOwner();
+    if (pTable)
+        pTable->FreeRecord(pRecord);
+    else
+        LogPrintf(0x2000000, pszText);
+}
+
+}  // namespace
+
+// sub_60BC00
+Caravan* Caravan_Alloc()
+{
+    Caravan* pCaravan = g_CaravanPool.Alloc();
+    pCaravan->m_bInUse = 1;
+    return pCaravan;
+}
+
+int g_anTradeScaleAmountMax[6];
+
+DWORD g_dwTradeMonFactor;
 
 // sub_60BC10
 void Caravan_FreePtr(Caravan*& pCaravan)
@@ -214,37 +287,71 @@ int Trade_RollLevel(CGObjPC* pPC, int nCount)
     return nLevel - (int)(RandUnit() * -4.0) + nCount - 1;
 }
 
-
-// ---------------------------------------------------------------------------------------------
-// The monsters of the trade (CReferenceData, game server only)
-
-// The shared body of sub_6BC4B0 / sub_6BC760.
-static RefObjCommonRow* RefData_PickBandMonster(CReferenceData::RefObjBandVector& vecBand,
-                                                DWORD dwKind, int nLevel)
+// sub_60D950
+PC_TRIJOB_BLOCK::~PC_TRIJOB_BLOCK()
 {
-    if ((int)dwKind >= 3)
+    Release();
+}
+
+// sub_60D960
+void PC_TRIJOB_BLOCK::Release()
+{
+    if (m_pTrijob)
+        FreeTrijobRecord(m_pTrijob, "Cant't find OwnerTable to delete(Trijob is not NULL)!");
+    m_pTrijob = NULL;
+    if (m_pSafeTrade)
+        FreeTrijobRecord(m_pSafeTrade, "Cant't find OwnerTable to delete(SafeTrade is not NULL)!");
+    m_pSafeTrade = NULL;
+    m_pOwner = NULL;
+}
+
+// sub_60D9D0
+BOOL PC_TRIJOB_BLOCK::Init(CGObjPC* pOwner, CDBRecord* pTrijob, CDBRecord* pSafeTrade)
+{
+    if (m_pOwner)
         BSAssertFail();
-    int nBand = nLevel - 1;
-    if (nBand < 0)
-        return NULL;
-    if (nBand >= 139)
-        nBand = 139;
-    else if (nBand <= 0)
-        return NULL;
-    // BUG(GS-1771): the search stops above band 0; the level 1 monsters are never picked.
-    for (;;)
+    if (m_pTrijob)
+        BSAssertFail();
+    if (m_pSafeTrade)
+        BSAssertFail();
+    m_pOwner = pOwner;
+    m_pTrijob = (CInstanceCharTrijob*)pTrijob;
+    m_pSafeTrade = (CInstanceCharTrijobSafeTrade*)pSafeTrade;
+    return TRUE;
+}
+
+// sub_60E1E0
+int PC_TRIJOB_BLOCK::GetReward()
+{
+    if (!m_pTrijob)
+        BSAssertFail();
+    return m_pTrijob->Reward;
+}
+
+// sub_60E200
+void PC_TRIJOB_BLOCK::ClearReward()
+{
+    if (!m_pTrijob)
+        BSAssertFail();
+    m_pTrijob->SetColumn(&InstanceCharTrijobData::Reward, 0);
+}
+
+// sub_60E370
+void PC_TRIJOB_BLOCK::WriteToStream(CByteStream* pStream, int nMode)
+{
+    if (!m_pTrijob)
+        BSAssertFail();
+    BYTE byLevel = m_pTrijob->Level;
+    pStream->Write<BYTE>(m_pTrijob->JobType);
+    pStream->Write<BYTE>(byLevel);
+    if (nMode == 1)
     {
-        CReferenceData::RefObjVector& vecMonster = vecBand.at(dwKind).at(nBand);
-        if (vecMonster.size())
-            break;
-        if (--nBand <= 0)
-            return NULL;
+        int nReward = m_pTrijob->Reward;
+        int nContribution = m_pTrijob->Contribution;
+        pStream->Write<int>(m_pTrijob->Exp);
+        pStream->Write<int>(nContribution);
+        pStream->Write<int>(nReward);
     }
-    CReferenceData::RefObjVector& vecMonster = vecBand.at(dwKind).at(nBand);
-    UINT nCount = vecMonster.size();
-    if (!nCount)
-        return NULL;
-    return vecMonster.at(rand() % nCount);
 }
 
 // sub_6BC4B0

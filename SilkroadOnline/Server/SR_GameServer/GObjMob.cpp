@@ -10,13 +10,14 @@
 #include "Common/Framework/MassiveMsg.h"
 #include "ServerFramework/ServerDataExtern.h"
 #include "SR_GameServer/CmdSrcNet.h"
-#include "SR_GameServer/EventArg.h"
+#include "SR_GameServer/Game.h"
+#include "SR_GameServer/GameEventArg.h"
 #include "SR_GameServer/FleaMarket.h"          // GObj_SendToRegion
-#include "SR_GameServer/GameConfig.h"          // g_fDropItemRatio
+#include "SR_GameServer/GameTime.h"
 #include "SR_GameServer/GameExtern.h"
 #include "EngineCommon/EngineMath.h"
-#include "SR_GameServer/GameNet.h"
-#include "SR_GameServer/GItemExpendableUse.h"  // CGameWorldMgr::Sub5F6C90
+#include "SR_GameServer/GObjRelationMgr.h"
+#include "SR_GameServer/GItemExpendable.h"
 #include "SR_GameServer/GObjFactory.h"
 #include "SR_GameServer/GObjPC.h"
 #include "SR_GameServer/GObjPoolT.h"
@@ -28,14 +29,42 @@
 #include "ServerCommon/ShardDB.h"
 #include "ServerCommon/TableKeeper.h"
 
-// Record 0xADEB68: name 0xAEDD18, size 0x1D28, no factory, base CGObjNPC (0xADEB54).
-BS_IMPLEMENT_RUNTIME_CLASS(CGObjMob, NULL, NULL, &CGObjNPC::classCGObjNPC)
-
-CChunkAllocatorST<CGObjMob> CGObjMob::s_Pool(NULL, 0, 500, "CGObjMob");
+#include "SR_GameServer/GObjNPC.h"
+#include <string.h>
+#include "SR_GameServer/GItemEquip.h"          // ParamBlock_AddSourceValue (sub_59DE70)
 
 // The source file the CLAMP line of slot 362 names.
 static const char s_szGObjMobFile[] =
     "D:\\WORK2005\\Source\\SilkroadOnline\\Server\\SR_GameServer\\GObjMob.cpp";
+
+// The events of kind 1 the ticks fire with the monster as the argument.
+static void GObjMob_FireTickEvent(CGObjMob* pMob, int nEvent)
+{
+    if (pMob->m_EventHandlers.IsEventBlocked(1, nEvent) == 1)
+        return;
+    CGameEventArg arg;
+    arg.WriteDWORD((DWORD)pMob);
+    pMob->m_EventHandlers.Fire(1, nEvent, &arg);
+}
+
+int CGObjNPC::vf333(DWORD dwArg1)
+{
+    GOBJNPC_INFO333* pOut = (GOBJNPC_INFO333*)dwArg1;
+    pOut->f08 = 0.0f;
+    pOut->pRefObj = NULL;
+    pOut->f0C = 0.0f;
+    pOut->by04 = 0;
+    pOut->by05 = 0;
+    for (int i = 0; i < 9; ++i)
+        pOut->adw10[i] = 0;
+    pOut->pRefObj = m_pRecord->m_pRefObj;
+    return (int)pOut;
+}
+
+// Record 0xADEB68: name 0xAEDD18, size 0x1D28, no factory, base CGObjNPC (0xADEB54).
+BS_IMPLEMENT_RUNTIME_CLASS(CGObjMob, NULL, NULL, &CGObjNPC::classCGObjNPC)
+
+CChunkAllocatorST<CGObjMob> CGObjMob::s_Pool(NULL, 0, 500, "CGObjMob");
 
 // ---------------------------------------------------------------------------------------------
 // The pool
@@ -422,16 +451,6 @@ void CGObjMob::RegenerateHPMP()
     Recover(nHP, 0, 0x10);
 }
 
-// The events of kind 1 the ticks fire with the monster as the argument.
-static void GObjMob_FireTickEvent(CGObjMob* pMob, int nEvent)
-{
-    if (pMob->m_EventHandlers.IsEventBlocked(1, nEvent) == 1)
-        return;
-    CGameEventArg arg;
-    arg.WriteDWORD((DWORD)pMob);
-    pMob->m_EventHandlers.Fire(1, nEvent, &arg);
-}
-
 void CGObjMob::OnTick1s()
 {
     GObjMob_FireTickEvent(this, 31);
@@ -646,11 +665,12 @@ void GObjMob_Sub4C2730(CGObjChar* pMob)
     ((CGObjMob*)pMob)->UnlinkMob();
 }
 
+namespace PANDORA_BOX_100LV
+{
+
 // ---------------------------------------------------------------------------------------------
 // PANDORA_BOX_100LV
 
-namespace PANDORA_BOX_100LV
-{
 
 int OnSummonedMobDead::Handle(CGameEventArg* pArg)
 {
@@ -684,4 +704,4 @@ int OnPandoraDead::Handle(CGameEventArg* pArg)
     return 2;
 }
 
-} // namespace PANDORA_BOX_100LV
+}  // namespace PANDORA_BOX_100LV

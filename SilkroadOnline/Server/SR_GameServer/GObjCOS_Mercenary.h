@@ -3,7 +3,7 @@
 #include <winsock2.h>
 #include <windows.h>
 
-#include "SR_GameServer/GObjCOS_Summoned.h"
+#include "SR_GameServer/GObjCOS_Pet.h"
 
 // GObjCOS_Mercenary.cpp: CGObjCOS_Mercenary, the mercenary of a player (TypeID 1-2-3-5).
 
@@ -41,3 +41,100 @@ public:
 };
 
 C_ASSERT(sizeof(CGObjCOS_Mercenary) == 0x1CE0);
+
+// GObjCOS_Assaulter.cpp: CGObjCOS_Assaulter, an assaulter of a player (TypeID 1-2-3-8).
+
+// ---------------------------------------------------------------------------------------------
+// CGObjCOS_Assaulter (403 slots; runtime class 0xADEAAC "CGObjCOS_Assaulter", base
+// CGObjCOS_Summoned): pool 0xCD39C0, getter GObjPool_New1_2_3_8 (sub_4DA230).
+
+class CGObjCOS_Assaulter : public CGObjCOS_Summoned
+{
+    BS_DECLARE_RUNTIME_CLASS(CGObjCOS_Assaulter)        // CBase slot 0 (0x4DA220)
+    GOBJCOS_DECLARE_POOL(CGObjCOS_Assaulter)            // 213 0x4DA270
+
+public:
+    // CGObjCOS_Assaulter::ctor (0x4DA2D0)
+    CGObjCOS_Assaulter();
+    // sub_4DA330 (the deleting destructors sub_4DC0A0 / CGObjCOS_Assaulter::vf01 0x4DD540)
+    virtual ~CGObjCOS_Assaulter();
+
+    virtual void Reset();                                   // 0 sub_4DA130
+    virtual void Release();                                 // 214 0x4D9DE0
+    // sub_4DA140: WriteToStreamWithOwner.
+    virtual void WriteToStream(CByteStream* pStream, int nMode); // 294
+    // sub_4DA380: DieAndNotifyOwner.
+    virtual int DieDefault();                               // 306
+    // CGObjCOS_Assaulter::vf356 (0x4DA3B0)
+    virtual int IsEnemyDefault(DWORD dwArg1);               // 356
+    virtual void OnTick30s() {}                             // 368 (nullsub 0x66B100)
+};
+
+C_ASSERT(sizeof(CGObjCOS_Assaulter) == 0x1CE0);
+
+// GObjCOS_Captured.cpp: CGObjCOS_Captured, a captured monster of a player (TypeID 1-2-3-6).
+
+// ---------------------------------------------------------------------------------------------
+// CGObjCOS_Captured (403 slots; runtime class 0xADEA84 "CGObjCOS_Captured", base
+// CGObjCOS_Summoned): pool 0xCD3900, getter GObjPool_New1_2_3_6 (sub_4D9C90).
+
+class CGObjCOS_Captured : public CGObjCOS_Summoned
+{
+    BS_DECLARE_RUNTIME_CLASS(CGObjCOS_Captured)         // CBase slot 0 (0x4D9C80)
+    GOBJCOS_DECLARE_POOL(CGObjCOS_Captured)             // 213 0x4D9CD0
+
+public:
+    // CGObjCOS_Captured::ctor (0x4D9D30)
+    CGObjCOS_Captured();
+    // sub_4D9D90 (the deleting destructors sub_4DBFE0 / CGObjCOS_Captured::vf01 0x4DD580)
+    virtual ~CGObjCOS_Captured();
+
+    // sub_4DA130 (also Follower / Assaulter): CGObjCOS_Summoned::Reset.
+    virtual void Reset();                                   // 0
+    virtual void Release();                                 // 214 0x4D9DE0
+    // CGObjCOS_Captured::vf294 (0x4D9DF0)
+    virtual void WriteToStream(CByteStream* pStream, int nMode); // 294
+    virtual int DieDefault();                               // 306 GS45 (0x529EA0)
+    virtual int DieInSiege();                               // 307 sub_5ECF60
+    virtual int IsEnemyDefault(DWORD dwArg1) { return 1; }  // 356 (0x677A00)
+    virtual int IsEnemyInSiege(DWORD dwArg1) { return 1; }  // 357 (0x677A00)
+    virtual void OnTick30s() {}                             // 368 (nullsub 0x66B100)
+    virtual int CheckAttackableDefault(int nArg1, int nArg2, int nArg3) { return 1; } // 394
+    virtual int CheckAttackableInSiege(int nArg1, int nArg2, int nArg3) { return 1; } // 395
+    // CGObjCOS_Captured::vf401 (0x4D9F60): as CGObjCOS_Summoned's with kind 3.
+    virtual int FollowOwner();                              // 401
+};
+
+C_ASSERT(sizeof(CGObjCOS_Captured) == 0x1CE0);
+
+// GObjCOS_Follower.cpp: CGObjCOS_Follower, a follower of a player (TypeID 1-2-3-7).
+
+// ---------------------------------------------------------------------------------------------
+// CGObjCOS_Follower (403 slots; runtime class 0xADEA98 "CGObjCOS_Follower", base
+// CGObjCOS_Summoned): pool 0xCD3960, getter GObjPool_New1_2_3_7 (sub_4D9FE0).
+
+class CGObjCOS_Follower : public CGObjCOS_Summoned
+{
+    BS_DECLARE_RUNTIME_CLASS(CGObjCOS_Follower)         // CBase slot 0 (0x4D9FD0)
+    GOBJCOS_DECLARE_POOL(CGObjCOS_Follower)             // 213 0x4DA020
+
+public:
+    // CGObjCOS_Follower::ctor (0x4DA080)
+    CGObjCOS_Follower();
+    // sub_4DA0E0 (the deleting destructors sub_4DC040 / CGObjCOS_Follower::vf01 0x4DD570)
+    virtual ~CGObjCOS_Follower();
+
+    virtual void Reset();                                   // 0 sub_4DA130
+    virtual void Release();                                 // 214 0x4D9DE0
+    // sub_4DA140: WriteToStreamWithOwner.
+    virtual void WriteToStream(CByteStream* pStream, int nMode); // 294
+    // sub_4DA380: DieAndNotifyOwner.
+    virtual int DieDefault();                               // 306
+    virtual int IsEnemyDefault(DWORD dwArg1) { return 1; }  // 356 (0x677A00)
+    virtual void OnTick30s() {}                             // 368 (nullsub 0x66B100)
+    virtual int CheckAttackableDefault(int nArg1, int nArg2, int nArg3) { return 0; } // 394
+    // CGObjCOS_Follower::vf401 (0x4DA1A0): kind 3, then the body mode 2.
+    virtual int FollowOwner();                              // 401
+};
+
+C_ASSERT(sizeof(CGObjCOS_Follower) == 0x1CE0);

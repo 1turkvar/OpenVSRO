@@ -7,6 +7,478 @@
 #include "SR_GameServer/GObjChar.h"
 #include "SR_GameServer/GameServerExtern.h"
 
+#include <stdlib.h>
+#include <string.h>
+#include "BSLib/BSDebug.h"
+#include "SR_GameServer/GameAI.h"                 // Vec3_Angle
+#include "SR_GameServer/InstanceCOS.h"
+#include "ServerCommon/InstanceRecords.h"
+#include "ServerCommon/ShardDB.h"
+#include "ServerCommon/TableKeeper.h"
+#include "BSNet/IBSNet.h"
+#include "BSNet/Msg.h"
+#include "Common/Framework/MassiveMsg.h"
+#include "ServerCommon/ByteStream.h"
+#include "SR_GameServer/MainProcess.h"
+#include "SR_GameServer/BuyBackItem.h"
+#include <winsock2.h>
+#include <windows.h>
+#include <hash_map>
+#include <map>
+#include <string>
+#include <vector>
+#include "SR_GameServer/GameExtern.h"
+#include "SR_GameServer/Game.h"
+#include "SR_GameServer/GameWorldExtern.h"
+#include "SR_GameServer/GObj.h"              // GameReferenceData_FindFortressID
+
+// The lookups of the game server's reference data (CGameReferenceData, GS121) that the game
+// uses: the maps are reached by their offsets until the class is ported.
+
+// The X / Z offset between two characters (sub_430AD0 with the regions of sub_485C10).
+static void ObjRelation_GetOffset(float* pOut, CGObjChar* pFrom, CGObjChar* pTo)
+{
+    float afTo[3];
+    float afFrom[3];
+    const float* pToPos = GObjChar_GetPlacePos(pTo);
+    const float* pFromPos = GObjChar_GetPlacePos(pFrom);
+    afTo[0] = pToPos[0];
+    afTo[1] = pToPos[1];
+    afTo[2] = pToPos[2];
+    afFrom[0] = pFromPos[0];
+    afFrom[1] = pFromPos[1];
+    afFrom[2] = pFromPos[2];
+    WORD awRegion[2];
+    const WORD* pToRegion = GObjChar_GetRegionID(pTo, &awRegion[0]);
+    const WORD* pFromRegion = GObjChar_GetRegionID(pFrom, &awRegion[1]);
+    Region_GetOffsetXZ(pOut, afFrom, afTo, pFromRegion, pToRegion);
+}
+
+namespace
+{
+
+// ---------------------------------------------------------------------------------------------
+// Region coordinates
+
+
+inline BOOL Region_IsDungeon(WORD wRegion)
+{
+    return (wRegion >> 15) != 0;
+}
+
+inline int Region_X(WORD wRegion)
+{
+    return (BYTE)wRegion;
+}
+
+inline int Region_Z(WORD wRegion)
+{
+    return (BYTE)(wRegion >> 8);
+}
+
+// The records of a non-empty list go back to the table of the slot (when there is one), the list
+// is emptied (the inlined block of every list of CharData / PCData).
+void ReleaseRecords(CDBRecordList& list, unsigned int nTable)
+{
+    if (list.size() == 0)
+        return;
+    CDBTable* pTable = GetSingleton_CShardDB()->GetTable(nTable);
+    if (pTable)
+        CDBObjectList_DetachAndClear(&list, pTable);
+    list.clear();
+}
+
+typedef std::map<DWORD, const BYTE*> RefByIDMap;
+
+}  // namespace
+
+// sub_430990 (packet in esi): eax is the result of ReleaseMsg, of the last LogPrintf, or that
+// result with the write position in ax when the packet is only marked read.
+int MainProcess_SendToShardManager(CMsg* pMsg)
+{
+    int nResult;
+    if (pMsg)
+    {
+        if (g_dwShardManagerSession)
+        {
+            g_pBSNet->SendMsg(g_dwShardManagerSession, pMsg);
+            return g_pBSNet->ReleaseMsg(pMsg);
+        }
+    }
+    else
+    {
+        nResult = LogPrintf(0x2000000, "Trying to send shardmanager NULL message");
+        if (g_dwShardManagerSession)
+            return nResult;
+    }
+    nResult = LogPrintf(0x2000000, "Trying to send msg invalid shardmanager session");
+    // BUG(GS-120): the packet is marked read but never given back to the pool.
+    if (pMsg)
+    {
+        pMsg->SkipRemaining();
+        nResult = (nResult & ~0xFFFF) | pMsg->GetWritePos();
+    }
+    return nResult;
+}
+
+CMsg* GameMsg_Alloc(WORD wOpcode)
+{
+    CMsg* pMsg = g_pBSNet->AllocMsg(FALSE);
+    pMsg->SetOpcode(wOpcode);
+    return pMsg;
+}
+
+void GObjPC_SendBufferSplit(const GAME_DATA_BUFFER* pBuffer, CGObjPC* pPC, WORD wOpcode)
+{
+    int nLeft = pBuffer->nSize;
+    int nOffset = 0;
+    while (nLeft > 0)
+    {
+        CMsg* pMsg = GObjPC_AllocClientMsg(pPC, wOpcode);
+        if ((int)pMsg->m_wWritePos > pMsg->m_nCapacity)
+            BSAssertFail();
+        WORD wChunk = (WORD)nLeft;
+        WORD wRoom = (WORD)((WORD)pMsg->m_nCapacity - pMsg->m_wWritePos - 0x20);
+        if ((int)wRoom <= nLeft)
+            wChunk = wRoom;
+        if (nOffset < 0 || nOffset >= pBuffer->nCapacity)
+            BSAssertFail();
+        pMsg->WriteBytes(pBuffer->pData + nOffset, wChunk);
+        GObjPC_SendClientMsg(pPC, pMsg);
+        nLeft -= wChunk;
+        nOffset += wChunk;
+    }
+}
+
+// CharData::vf02 (0x430EB0)
+void CharData::Release()
+{
+    if (!g_pShardDB)
+        return;
+    if (m_pRecord)
+    {
+        // The records of the fortress objects are not given back, only let go.
+        CDBTable* pTable = NULL;
+        BOOL bFree = TRUE;
+        if (m_pRecord->IsKindOf(CInstancePC::ThisClass()))
+            pTable = GetSingleton_CShardDB()->GetTable(1);
+        else if (m_pRecord->IsKindOf(CInstanceSiegeFortressStruct::ThisClass()) ||
+                 m_pRecord->IsKindOf(CInstanceSiegeFortressObject::ThisClass()))
+            bFree = FALSE;
+        else
+            pTable = GetSingleton_CShardDB()->GetTable(7);
+        if (bFree && pTable)
+            pTable->FreeRecord(m_pRecord);
+        m_pRecord = NULL;
+    }
+    if (m_listTimedJob.size())
+    {
+        CDBTable* pTable = m_listTimedJob.front()->GetOwner();
+        if (pTable)
+            CDBObjectList_DetachAndClear(&m_listTimedJob, pTable);
+        m_listTimedJob.clear();
+    }
+    m_vecInventorySlot.erase(m_vecInventorySlot.begin(), m_vecInventorySlot.end());
+    ReleaseRecords(m_listItem, 4);
+    ReleaseRecords(m_listBindingOption, 0x33);
+    ReleaseRecords(m_listRentItemInfo, 0x34);
+    m_vecAvatarSlot.erase(m_vecAvatarSlot.begin(), m_vecAvatarSlot.end());
+    m_listAvatarItem.clear();
+    m_dw4C = 0;
+    m_dwSummonerGameID = 0;
+}
+
+// PCData::vf02 (0x431080)
+void PCData::Release()
+{
+    if (!g_pShardDB)
+        return;
+    CharData::Release();
+    ReleaseRecords(m_listSkill, 5);
+    ReleaseRecords(m_listSkillMastery, 6);
+    ReleaseRecords(m_listQuest, 0x0A);
+    ReleaseRecords(m_listStaticAvatar, 0x13);
+    ReleaseRecords(m_listClientConfig, 0x21);
+    CharDataVector_Release(&m_vecCharData);
+    m_dwGoldLow = 0;
+    m_dwGoldHigh = 0;
+    if (m_pChestInfo)
+    {
+        CDBTable* pTable = GetSingleton_CShardDB()->GetTable(0x2F);
+        if (pTable)
+            pTable->FreeRecord(m_pChestInfo);
+        m_pChestInfo = NULL;
+    }
+    if (m_mapItemEntry.size())
+    {
+        // The entries stay in the map; only their containers are emptied.
+        for (ItemEntryMap::iterator it = m_mapItemEntry.begin(); it != m_mapItemEntry.end();
+             ++it)
+        {
+            PCDATA_ITEM_ENTRY& entry = it->second;
+            entry.vecValue.erase(entry.vecValue.begin(), entry.vecValue.end());
+            ReleaseRecords(entry.listItem, 4);
+        }
+    }
+}
+
+// sub_431340
+void MemoList_Release(CDBRecordList* pList)
+{
+    ReleaseRecords(*pList, 0x15);
+}
+
+// sub_4313B0
+void BlockedWhispererList_Release(CDBRecordList* pList)
+{
+    ReleaseRecords(*pList, 0x24);
+}
+
+// sub_431420
+void CharDataVector_Release(std::vector<CharData>* pVector)
+{
+    if (pVector->size() == 0)
+        return;
+    CDBTable* pCOSTable = GetSingleton_CShardDB()->GetTable(7);
+    CDBTable* pItemTable = GetSingleton_CShardDB()->GetTable(4);
+    if (!pCOSTable || !pItemTable)
+        return;
+    for (std::vector<CharData>::iterator it = pVector->begin(); it != pVector->end(); ++it)
+        it->Release();
+    pVector->erase(pVector->begin(), pVector->end());
+}
+
+// sub_431590
+const BYTE* GameReferenceData_FindNearestStruct(const WORD* pRegion)
+{
+    CGameReferenceData* pRef = GetSingleton_CGameReferenceData();
+    RefByIDMap& map = *(RefByIDMap*)((BYTE*)pRef + 0xB8);
+    float fBest = REGION_FAR_DISTANCE;
+    const BYTE* pBest = NULL;
+    unsigned int nCount = map.size();
+    RefByIDMap::iterator it = map.begin();
+    for (unsigned int i = 0; i < nCount; ++i, ++it)
+    {
+        const BYTE* pEntry = it->second;
+        const WORD* pEntryRegion = *(const WORD* const*)(pEntry + 0x20);
+        if (!pEntryRegion || !*pEntryRegion)
+            continue;
+        const BYTE* pRefObj = *(const BYTE* const*)(pEntry + 0x30);
+        if (!pRefObj)
+            continue;
+        WORD wTypeID = *(const WORD*)(pRefObj + 0x80);
+        if ((wTypeID & 2) != 0 || (wTypeID & 0x1C) != 0x10)
+            continue;
+        WORD wEntryRegion = *pEntryRegion;
+        float afOffset[2];
+        Region_GetIndexOffset(pRegion, &wEntryRegion, afOffset);
+        float fSquare = (float)((double)afOffset[0] * afOffset[0] +
+                                (double)afOffset[1] * afOffset[1]);
+        float fDistance = (float)sqrt(fSquare);
+        if (!pBest || fBest > fDistance)
+        {
+            fBest = fDistance;
+            pBest = pEntry;
+        }
+    }
+    return pBest;
+}
+
+// sub_4316F0
+BOOL PCData_ApplyItemEntry(PCData* pData, CGItem* pItem)
+{
+    __int64 nKey = GItem_GetID64(pItem);
+    PCData::ItemEntryMap::iterator it = pData->m_mapItemEntry.find(nKey);
+    if (it == pData->m_mapItemEntry.end())
+        return TRUE;
+    if (!PCDataItemEntry_Apply(pItem, &it->second))
+        return FALSE;
+    pData->m_mapItemEntry.erase(it);
+    return TRUE;
+}
+
+// sub_4328C0: a zero (or negative) length gives the scale 0, so the vector becomes 0 / 0 / 0.
+void Vec3_Normalize(float* pVec)
+{
+    float fSquare = pVec[1] * pVec[1] + pVec[0] * pVec[0] + pVec[2] * pVec[2];
+    float fLength = (float)sqrt(fSquare);
+    float fScale = 0.0f;
+    if (fLength > 0.0f)
+        fScale = 1.0f / fLength;
+    pVec[0] = pVec[0] * fScale;
+    pVec[1] = fScale * pVec[1];
+    pVec[2] = fScale * pVec[2];
+}
+
+int Region_GetNeighborIndex(int nDX, int nDZ)
+{
+    if (abs(nDX) > 1 || abs(nDZ) > 1)
+        BSAssertFail();
+    if (nDX < 0 && nDZ < 0)
+        return 0;
+    if (nDX == 0 && nDZ < 0)
+        return 1;
+    if (nDX > 0 && nDZ < 0)
+        return 2;
+    if (nDX < 0 && nDZ == 0)
+        return 3;
+    if (nDX > 0 && nDZ == 0)
+        return 4;
+    if (nDX < 0 && nDZ > 0)
+        return 5;
+    if (nDX == 0 && nDZ > 0)
+        return 6;
+    if (nDX > 0 && nDZ > 0)
+        return 7;
+    return 8;
+}
+
+void Region_GetOffsetXZ(float* pOut, const float* pFrom, const float* pTo,
+                        const WORD* pFromRegion, const WORD* pToRegion)
+{
+    WORD wFrom = *pFromRegion;
+    WORD wTo = *pToRegion;
+    if ((wFrom >> 15) != (wTo >> 15))
+    {
+        pOut[0] = REGION_FAR_DISTANCE;
+        pOut[1] = REGION_FAR_DISTANCE;
+        pOut[2] = REGION_FAR_DISTANCE;
+        return;
+    }
+    if (Region_IsDungeon(wFrom))
+    {
+        pOut[0] = pTo[0] - pFrom[0];
+        pOut[1] = 0.0f;
+        pOut[2] = pTo[2] - pFrom[2];
+        return;
+    }
+    int nDZ = Region_Z(wTo) - Region_Z(wFrom);
+    int nDX = Region_X(wTo) - Region_X(wFrom);
+    pOut[0] = (float)((double)nDX * REGION_SIZE + pTo[0] - pFrom[0]);
+    pOut[1] = 0.0f;
+    pOut[2] = (float)(REGION_SIZE * nDZ + pTo[2] - pFrom[2]);
+}
+
+void Region_GetOffset(float* pOut, const float* pTo, const float* pFrom,
+                      const WORD* pFromRegion, const WORD* pToRegion)
+{
+    WORD wFrom = *pFromRegion;
+    WORD wTo = *pToRegion;
+    if ((wFrom >> 15) != (wTo >> 15))
+    {
+        pOut[0] = REGION_FAR_DISTANCE;
+        pOut[1] = REGION_FAR_DISTANCE;
+        pOut[2] = REGION_FAR_DISTANCE;
+        return;
+    }
+    if (Region_IsDungeon(wFrom))
+    {
+        pOut[0] = pTo[0] - pFrom[0];
+        pOut[1] = pTo[1] - pFrom[1];
+        pOut[2] = pTo[2] - pFrom[2];
+        return;
+    }
+    int nDZ = Region_Z(wTo) - Region_Z(wFrom);
+    int nDX = Region_X(wTo) - Region_X(wFrom);
+    pOut[0] = (float)((double)nDX * REGION_SIZE + pTo[0] - pFrom[0]);
+    pOut[1] = pTo[1] - pFrom[1];
+    pOut[2] = (float)(REGION_SIZE * nDZ + pTo[2] - pFrom[2]);
+}
+
+void Region_GetOffsetChecked(float* pOut, const float* pTo, const float* pFrom,
+                             const WORD* pFromRegion, const WORD* pToRegion)
+{
+    WORD wFrom = *pFromRegion;
+    WORD wTo = *pToRegion;
+    if ((wFrom >> 15) != (wTo >> 15))
+    {
+        BSAssertFail();
+        return;
+    }
+    if (Region_IsDungeon(wFrom))
+    {
+        pOut[0] = pTo[0] - pFrom[0];
+        pOut[1] = pTo[1] - pFrom[1];
+        pOut[2] = pTo[2] - pFrom[2];
+        return;
+    }
+    int nDZ = Region_Z(wTo) - Region_Z(wFrom);
+    int nDX = Region_X(wTo) - Region_X(wFrom);
+    pOut[0] = (float)((double)nDX * REGION_SIZE + pTo[0] - pFrom[0]);
+    pOut[1] = pTo[1] - pFrom[1];
+    pOut[2] = (float)(REGION_SIZE * nDZ + pTo[2] - pFrom[2]);
+}
+
+void Region_GetIndexOffset(const WORD* pFromRegion, const WORD* pToRegion, float* pOut)
+{
+    WORD wFrom = *pFromRegion;
+    WORD wTo = *pToRegion;
+    if ((wFrom >> 15) == (wTo >> 15) && !Region_IsDungeon(wFrom))
+    {
+        pOut[0] = (float)(Region_X(wTo) - Region_X(wFrom));
+        pOut[1] = (float)(Region_Z(wTo) - Region_Z(wFrom));
+        return;
+    }
+    pOut[1] = REGION_FAR_DISTANCE;
+    pOut[0] = REGION_FAR_DISTANCE;
+}
+
+BOOL Region_IsNear(const WORD* pRegion1, const WORD* pRegion2)
+{
+    WORD w1 = *pRegion1;
+    WORD w2 = *pRegion2;
+    if ((w1 >> 15) != (w2 >> 15))
+        return FALSE;
+    if (Region_IsDungeon(w1))
+        return TRUE;
+    if (abs(Region_X(w2) - Region_X(w1)) > 1)
+        return FALSE;
+    if (abs(Region_Z(w2) - Region_Z(w1)) > 1)
+        return FALSE;
+    return TRUE;
+}
+
+void Region_Normalize(float* pPos, WORD* pRegion)
+{
+    if (*pRegion & 0x8000)
+        return;
+    BYTE* pIndex = (BYTE*)pRegion;
+    while (pPos[0] < 0.0f)
+    {
+        --pIndex[0];
+        pPos[0] = (float)(pPos[0] + REGION_SIZE);
+    }
+    while (pPos[2] < 0.0f)
+    {
+        --pIndex[1];
+        pPos[2] = (float)(pPos[2] + REGION_SIZE);
+    }
+    while (pPos[0] >= REGION_SIZE)
+    {
+        ++pIndex[0];
+        pPos[0] = (float)(pPos[0] - REGION_SIZE);
+    }
+    while (pPos[2] >= REGION_SIZE)
+    {
+        ++pIndex[1];
+        pPos[2] = (float)(pPos[2] - REGION_SIZE);
+    }
+}
+
+// sub_432A10: the first observer is taken again after every call, so the loop ends only when
+// the observers remove themselves.
+void CPublisher::DetachAll(DWORD dwArg)
+{
+    for (;;)
+    {
+        ObserverSet::iterator it = m_setObservers.begin();
+        if (it == m_setObservers.end())
+            break;
+        (*it)->Detach(dwArg);
+    }
+    m_setObservers.clear();
+}
+
 CChunkAllocatorST<CGObjRelation> CGObjRelation::s_Pool(NULL, 0, 500, "CGObjRelation");
 
 // CGObjRelation::vf01 (0x432d50)
@@ -118,25 +590,6 @@ void CGObjRelationMgr::Reset()
     m_set2C.clear();
 }
 
-// The X / Z offset between two characters (sub_430AD0 with the regions of sub_485C10).
-static void ObjRelation_GetOffset(float* pOut, CGObjChar* pFrom, CGObjChar* pTo)
-{
-    float afTo[3];
-    float afFrom[3];
-    const float* pToPos = GObjChar_GetPlacePos(pTo);
-    const float* pFromPos = GObjChar_GetPlacePos(pFrom);
-    afTo[0] = pToPos[0];
-    afTo[1] = pToPos[1];
-    afTo[2] = pToPos[2];
-    afFrom[0] = pFromPos[0];
-    afFrom[1] = pFromPos[1];
-    afFrom[2] = pFromPos[2];
-    WORD awRegion[2];
-    const WORD* pToRegion = GObjChar_GetRegionID(pTo, &awRegion[0]);
-    const WORD* pFromRegion = GObjChar_GetRegionID(pFrom, &awRegion[1]);
-    Region_GetOffsetXZ(pOut, afFrom, afTo, pFromRegion, pToRegion);
-}
-
 // sub_433270
 void CGObjRelationMgr::Notify(DWORD dwFlags)
 {
@@ -215,16 +668,4 @@ CGObjRelation* CGObjRelationMgr::GetRelation(int nIndex)
         return &m_vecRelation[nIndex];
     BSAssertFail();
     return NULL;
-}
-
-// sub_4F9A90
-void CGObjRelation::Observe(CGObjChar* pTarget, DWORD dwMask, int nRange)
-{
-    m_dwMask = dwMask;
-    m_nRange = nRange;
-    if (m_pOwner && m_pOwner != pTarget->m_RelationMgr.m_pOwner)
-    {
-        Detach(0);
-        pTarget->m_RelationMgr.m_Publisher.AddObserver(this);
-    }
 }

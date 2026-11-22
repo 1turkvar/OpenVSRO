@@ -15,106 +15,22 @@
 #include "SR_GameServer/ScheduledCallbackerM.h"
 
 class CGObj;
+
 class CGameWorldLayer;
+
 struct RefTacticsRow;
+
+namespace AI
+{
 
 // GameAI.h: the AI system: CGameAI (0xD6A96C) with its tactics, AI messages, hives and tactics
 // groups, the squads of AI::CSquadManager and the direction helpers. The members of AI::CSquad
 // but AddTactics / ReleasePlace / ChangePlace are in AISquad.cpp.
 
-namespace AI
-{
 
 class CSquadManager;
 
-// ---------------------------------------------------------------------------------------------
-// AI::CSquad (vftable 0xAF9B30): the monsters that attack one target, each on one of the 8
-// places around it.
-
-class CSquad
-{
-public:
-    // sub_55DD60 (the element constructor of the squad pool): no target, no places counted;
-    // the manager and the places are left as they are.
-    CSquad();
-    // sub_55DDD0 (AI::CSquad::vector_deleting_dtor 0x421BD0, identical code folded)
-    virtual ~CSquad();                                                          // 0
-
-    // sub_55DE20 (target ID in edi, squad in esi, manager pushed): FALSE when the target does
-    // not exist; the squad is emptied.
-    BYTE Init(DWORD dwTargetID, CSquadManager* pManager);
-    // sub_55DF10 (squad in eax, tactics pushed): the place (0 .. 7) of the tactics around the
-    // target (+A8 of the tactics), -1 when there is none.
-    int TakePlace(CTactics* pTactics);
-    // sub_55DE60 (squad in esi; the squad pointer of the caller, tactics pushed): the tactics
-    // leaves the squad (an empty squad goes back to the manager and *ppSquad becomes NULL).
-    BYTE Leave(CSquad** ppSquad, CTactics* pTactics);
-    // sub_55DC30 (tactics in edi, squad pushed): the tactics leaves the members and its place;
-    // FALSE when it was no member.
-    BYTE RemoveMember(CTactics* pTactics);
-    // sub_55DB40 (try counter in eax, slot in ecx, squad in ebx, tactics pushed): the next free
-    // place nTry steps after or before the slot; -1 when both are taken (or the slot is -1).
-    int FindFreePlace(int* pnTry, int nSlot, CTactics* pTactics);
-
-    // sub_545660 (squad in eax, place in ecx, tactics pushed): the place is freed when the
-    // tactics holds it; returns the squad.
-    CSquad* ReleasePlace(DWORD dwPlace, CTactics* pTactics);
-    // sub_545620 (squad in eax, tactics in edx): the tactics gives up its place (if it holds
-    // it) and takes a new one; -1 without a place while the squad has 8 members, else 0.
-    int ChangePlace(CTactics* pTactics);
-
-    // sub_53D8A0 (tactics in edi; squad, bForce pushed): the tactics joins (not beyond the
-    // owner's squad size unless bForced, not twice) when it gets a place; FALSE otherwise.
-    BYTE AddTactics(CTactics* pTactics, BYTE bForce);
-
-public:
-    DWORD                           m_dw04;                 // +04
-    DWORD                           m_dwTargetID;           // +08
-    int                             m_nPlaceCount;          // +0C
-    CSquadManager*                  m_pManager;             // +10
-    std::map<DWORD, CTactics*>      m_mapMember;            // +14 by tactics ID
-    CTactics*                       m_apPlace[8];           // +20
-};
-
-C_ASSERT(FIELD_OFFSET(CSquad, m_mapMember) == 0x14);
-C_ASSERT(FIELD_OFFSET(CSquad, m_apPlace) == 0x20);
-
-// ---------------------------------------------------------------------------------------------
-// AI::CSquadManager (vftable 0xAF967C, 0xCC bytes; CGameAI +3C, made by CGameAI::Initialize).
-
-class CSquadManager
-{
-public:
-    // sub_54A890 (__stdcall)
-    CSquadManager();
-    // sub_54A900 (deleting AI::CSquadManager::vf00 0x54AAA0): the squads are forgotten, then
-    // the members go.
-    virtual ~CSquadManager();                                                   // 0
-
-    // sub_53D940 (manager in eax; target ID, tactics, bForce pushed): the tactics joins the
-    // squad of the target, a new one when the target has none. The squad, NULL when it did not
-    // join (asserts without a tactics, or without a target and a tactics).
-    CSquad* JoinSquad(DWORD dwTargetID, CTactics* pTactics, BYTE bForce);
-    // sub_54A990 (in eax): the 8 unit directions (X, 0, Z) of the squad places, 22 + 45 * n
-    // degrees. Returns the X of the last one (left in eax).
-    DWORD InitPlaceDirections();
-    // sub_55DCC0 (squad pointer in eax, manager in edi; AISquad.cpp): the squad of the target of
-    // *ppSquad goes back to the pool and out of the map; FALSE (asserted) when the map has
-    // none.
-    BYTE ReleaseSquad(CSquad** ppSquad);
-
-public:
-    std::map<DWORD, CSquad*>        m_mapSquad;             // +04 by target ID
-    // +10 (sub_542950 / sub_5429A0) "AI::CSquad"
-    CChunkAllocatorST<CSquad>       m_SquadAlloc;
-    float                           m_avPlaceDir[8][3];     // +6C
-};
-
-C_ASSERT(FIELD_OFFSET(CSquadManager, m_SquadAlloc) == 0x10);
-C_ASSERT(FIELD_OFFSET(CSquadManager, m_avPlaceDir) == 0x6C);
-C_ASSERT(sizeof(CSquadManager) == 0xCC);
-
-} // namespace AI
+}  // namespace AI
 
 // ---------------------------------------------------------------------------------------------
 // CGameAI (vftable 0xAF968C, 0x16C bytes; the object 0xCE1EC0, 0xD6A96C points to it): the
@@ -224,16 +140,27 @@ public:
 };
 
 C_ASSERT(FIELD_OFFSET(CGameAI, m_TacticsPool) == 0x04);
+
 C_ASSERT(FIELD_OFFSET(CGameAI, m_Scheduler) == 0x28);
+
 C_ASSERT(FIELD_OFFSET(CGameAI, m_pSquadManager) == 0x3C);
+
 C_ASSERT(FIELD_OFFSET(CGameAI, m_MsgPool) == 0x40);
+
 C_ASSERT(FIELD_OFFSET(CGameAI, m_AIMsgFactory) == 0x9C);
+
 C_ASSERT(FIELD_OFFSET(CGameAI, m_mapWorldHive) == 0x118);
+
 C_ASSERT(FIELD_OFFSET(CGameAI, m_mapTactics) == 0x124);
+
 C_ASSERT(FIELD_OFFSET(CGameAI, m_vecDeleteTactics) == 0x130);
+
 C_ASSERT(FIELD_OFFSET(CGameAI, m_mapTacticsGroup) == 0x140);
+
 C_ASSERT(sizeof(CGameAI) == 0x16C);
+
 C_ASSERT(sizeof(AI::CInstancePool<AI::CTactics>) == 0x24);
+
 C_ASSERT(sizeof(AI::CRefClassFactory<AI::CAIMsg>) == 0x7C);
 
 // 0xCE1EC0: the CGameAI object (constructed by sub_54AC20, a static initializer).
@@ -241,13 +168,16 @@ extern CGameAI g_GameAI;
 
 // sub_54C640 (in eax): a message of the pool, reset.
 CMsg* GameAI_AllocCmdMsg(CGameAI* pAI);
+
 // sub_54C660 (message in edi, CGameAI in esi): the message is reset and goes back to the pool
 // (a NULL message is reset, then asserted). Returns 0 (the original leaves the free queue's
 // eax; the callers ignore it).
 LONG GameAI_ReleaseCmdMsg(CGameAI* pAI, CMsg* pMsg);
+
 // sub_54C6A0 (CGameAI in eax, type pushed): a message of the AI message factory (+9C) with the
 // type, reset (slot 3); NULL (asserted) when the factory is empty.
 AI::CAIMsg* GameAI_AllocAIMsg(CGameAI* pAI, WORD wType);
+
 // sub_54C1C0 (group in eax, bWithoutFlag pushed): a random row of one vector of the group
 // (the only one without rand); NULL when it is empty.
 RefTacticsRow* TacticsGroup_Pick(const AI_TACTICS_GROUP* pGroup, BYTE bWithoutFlag);
@@ -255,6 +185,7 @@ RefTacticsRow* TacticsGroup_Pick(const AI_TACTICS_GROUP* pGroup, BYTE bWithoutFl
 // sub_54AB10: the 36 obstacle directions g_afAIDirection (5 + 10 * n degrees). Returns the X
 // of the last one (left in eax).
 DWORD AI_InitDirections();
+
 // sub_54A680 (out in eax, pA in edx, pB in ecx): the cross product pA x pB.
 float* Vec3_Cross(float* pOut, const float* pA, const float* pB);
 
@@ -268,6 +199,7 @@ float AI_GetDistance(CGObj* pFrom, CGObj* pTo);
 // sub_55E3B0 (vector in eax; AISquad.cpp): the place slot 0 .. 7 of an X / Z offset (see
 // GS-1050: 0, 1 only for the exactly reversed +X).
 int AI_GetDirectionSlot(const float* pvOffset);
+
 // sub_55E090 (slot in eax, tactics in ecx, place in ebx; target pushed; AISquad.cpp): the place
 // of the squad slot around the target (the target's place for a slot below 0); 1.
 char AI_GetSquadPlace(int nSlot, AI::CTactics* pTactics, GOBJ_PLACE* pPlace, CGObjChar* pTarget);

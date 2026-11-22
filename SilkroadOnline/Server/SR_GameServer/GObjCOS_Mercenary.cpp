@@ -9,13 +9,18 @@
 #include "SR_GameServer/GameServerExtern.h"
 #include "SR_GameServer/GObjPC.h"
 #include "SR_GameServer/GObjPoolT.h"
-#include "SR_GameServer/LogBuilder.h"
+#include "SR_GameServer/Transaction.h"
 
-BS_IMPLEMENT_RUNTIME_CLASS(CGObjCOS_Mercenary, NULL, NULL,
-                           &CGObjCOS_Summoned::classCGObjCOS_Summoned)
-
-// Pool 0xCD38A0 (ctor sub_4DA400, dtor sub_4DA4D0); sub_4D9650 is the getter.
-GOBJCOS_IMPLEMENT_POOL(CGObjCOS_Mercenary, GObjPool_New1_2_3_5)
+#include <string.h>
+#include "SR_GameServer/GObjCOS_Pet.h"
+#include "SR_GameServer/CmdSrcNet.h"
+#include "SR_GameServer/GStorageOP.h"
+#include "BSNet/Msg.h"
+#include "ServerCommon/RefDataObj.h"
+#include "ServerCommon/RefDataShop.h"
+#include "SR_GameServer/Game.h"
+#include "SR_GameServer/GObjFactory.h"
+#include "SR_GameServer/OpenMarketAgent.h"
 
 namespace
 {
@@ -41,7 +46,13 @@ const MERCENARY_BONUS s_aBonus[] =
     { 8, 1, { 0x03, 0x19, 0, 0 }, 2 },
 };
 
-} // namespace
+}  // namespace
+
+BS_IMPLEMENT_RUNTIME_CLASS(CGObjCOS_Mercenary, NULL, NULL,
+                           &CGObjCOS_Summoned::classCGObjCOS_Summoned)
+
+// Pool 0xCD38A0 (ctor sub_4DA400, dtor sub_4DA4D0); sub_4D9650 is the getter.
+GOBJCOS_IMPLEMENT_POOL(CGObjCOS_Mercenary, GObjPool_New1_2_3_5)
 
 CGObjCOS_Mercenary::CGObjCOS_Mercenary()
 {
@@ -59,6 +70,20 @@ BOOL CGObjCOS_Mercenary::Initialize(DWORD dwWorldLayer, DWORD dwGameID, CInstanc
         return FALSE;
     ApplyOwnerGuildBonus(FALSE);
     return TRUE;
+}
+
+BS_IMPLEMENT_RUNTIME_CLASS(CGObjCOS_Captured, NULL, NULL,
+                           &CGObjCOS_Summoned::classCGObjCOS_Summoned)
+
+// Pool 0xCD3900 (ctor sub_4DA630, dtor sub_4DA700); sub_4D9C90 is the getter.
+GOBJCOS_IMPLEMENT_POOL(CGObjCOS_Captured, GObjPool_New1_2_3_6)
+
+CGObjCOS_Captured::CGObjCOS_Captured()
+{
+}
+
+CGObjCOS_Captured::~CGObjCOS_Captured()
+{
 }
 
 void CGObjCOS_Mercenary::Release()
@@ -144,4 +169,175 @@ void CGObjCOS_Mercenary::ApplyOwnerGuildBonus(BOOL bRemoveWithout)
                         MERCENARY_GUILD_BONUS);
     }
     m_Param.Update();
+}
+
+BS_IMPLEMENT_RUNTIME_CLASS(CGObjCOS_Follower, NULL, NULL,
+                           &CGObjCOS_Summoned::classCGObjCOS_Summoned)
+
+// Pool 0xCD3960 (ctor sub_4DA860, dtor sub_4DA930); sub_4D9FE0 is the getter.
+GOBJCOS_IMPLEMENT_POOL(CGObjCOS_Follower, GObjPool_New1_2_3_7)
+
+CGObjCOS_Follower::CGObjCOS_Follower()
+{
+}
+
+CGObjCOS_Follower::~CGObjCOS_Follower()
+{
+}
+
+void CGObjCOS_Captured::Reset()
+{
+    CGObjCOS_Summoned::Reset();
+}
+
+void CGObjCOS_Captured::Release()
+{
+    CGObjCOS_Summoned::Release();
+}
+
+// Mode 1 as the other summoned classes; else CGObjNPC's and the name of the owner ("Unknown"
+// without one). The owner's game ID (0 without) follows in both modes.
+void CGObjCOS_Captured::WriteToStream(CByteStream* pStream, int nMode)
+{
+    if (nMode == 1)
+    {
+        WriteRecordAndInventory(pStream);
+    }
+    else
+    {
+        CGObjNPC::WriteToStream(pStream, nMode);
+        std::string strName;
+        strName.assign("Unknown", 7);
+        if (m_pOwner)
+        {
+            const char* pszName = GetOwnerName();                   // sub_4D1C90
+            strName.assign(pszName, strlen(pszName));
+        }
+        pStream->WriteString(strName.c_str());
+    }
+    DWORD dwOwnerID = 0;
+    if (m_pOwner)
+        dwOwnerID = GObj_Cast(m_pOwner)->m_dwGameID;
+    pStream->Write<DWORD>(dwOwnerID);
+}
+
+int CGObjCOS_Captured::FollowOwner()
+{
+    if (m_pCmdSource && m_pOwner)
+        return SendOwnerEvent(3);
+    BSAssertFail();
+    return SetLifeState(3, 0xFF, 0.0f);
+}
+
+void CGObjCOS_Summoned::WriteToStreamWithOwner(CByteStream* pStream, int nMode)
+{
+    if (nMode == 1)
+        WriteRecordAndInventory(pStream);
+    else
+        CGObjNPC::WriteToStream(pStream, nMode);
+    DWORD dwOwnerID = 0;
+    if (m_pOwner)
+        dwOwnerID = GObj_Cast(m_pOwner)->m_dwGameID;
+    pStream->Write<DWORD>(dwOwnerID);
+}
+
+void CGObjCOS_Follower::Reset()
+{
+    CGObjCOS_Summoned::Reset();
+}
+
+void CGObjCOS_Follower::Release()
+{
+    CGObjCOS_Summoned::Release();
+}
+
+void CGObjCOS_Follower::WriteToStream(CByteStream* pStream, int nMode)
+{
+    WriteToStreamWithOwner(pStream, nMode);
+}
+
+int CGObjCOS_Follower::DieDefault()
+{
+    return DieAndNotifyOwner();
+}
+
+// The event result is dropped; the body mode change is returned.
+int CGObjCOS_Follower::FollowOwner()
+{
+    if (m_pCmdSource && m_pOwner)
+    {
+        SendOwnerEvent(3);
+        return SetBodyMode(2, 0xFF, 0.0f, 0);
+    }
+    BSAssertFail();
+    return SetLifeState(3, 0xFF, 0.0f);
+}
+
+BS_IMPLEMENT_RUNTIME_CLASS(CGObjCOS_Assaulter, NULL, NULL,
+                           &CGObjCOS_Summoned::classCGObjCOS_Summoned)
+
+// Pool 0xCD39C0 (ctor sub_4DAA90, dtor sub_4DAB60); sub_4DA230 is the getter.
+GOBJCOS_IMPLEMENT_POOL(CGObjCOS_Assaulter, GObjPool_New1_2_3_8)
+
+CGObjCOS_Assaulter::CGObjCOS_Assaulter()
+{
+}
+
+CGObjCOS_Assaulter::~CGObjCOS_Assaulter()
+{
+}
+
+// The original returns what the assert or Despawn leave in eax; 0 here.
+int CGObjCOS_Summoned::DieAndNotifyOwner()
+{
+    if (!m_pOwner)
+    {
+        BSAssertFail();
+        return 0;
+    }
+    GObj_Cast(m_pOwner)->RaiseEvent2(0x19, 0, this);
+    CGObjChar::Despawn();
+    return 0;
+}
+
+void CGObjCOS_Assaulter::Reset()
+{
+    CGObjCOS_Summoned::Reset();
+}
+
+void CGObjCOS_Assaulter::Release()
+{
+    CGObjCOS_Summoned::Release();
+}
+
+void CGObjCOS_Assaulter::WriteToStream(CByteStream* pStream, int nMode)
+{
+    WriteToStreamWithOwner(pStream, nMode);
+}
+
+int CGObjCOS_Assaulter::DieDefault()
+{
+    return DieAndNotifyOwner();
+}
+
+// An enemy of the COS slot that is not another assaulter (1-2-3-8) whose command source is of
+// kind 9.
+int CGObjCOS_Assaulter::IsEnemyDefault(DWORD dwArg1)
+{
+    if (!CGObjCOS::IsEnemyDefault(dwArg1))
+        return 0;
+    CGObjChar* pTarget = (CGObjChar*)dwArg1;
+    WORD wTypeID;
+    if (TypeID_Is1_2_3_8(pTarget->GetTID(&wTypeID)) == 1 &&
+        CmdSource_GetKind(pTarget->m_pCmdSource) == 9)
+        return 0;
+    return 1;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Helpers of the CGObjPC parts
+
+BOOL TypeID_Is1_2_3_8(const WORD* pwTypeID)
+{
+    return RefTypeID_Is(*pwTypeID, 1, 1, 2, 3, 8);
 }

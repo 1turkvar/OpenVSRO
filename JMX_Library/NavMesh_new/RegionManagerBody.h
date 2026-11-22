@@ -10,7 +10,7 @@
 #include <vector>
 
 #include "EngineCommon/AllocPool.h"
-#include "SR_GameServer/GObj.h"                    // GOBJ_PLACE
+#include "EngineCommon/EngineMath.h"             // GOBJ_PLACE
 
 class CGObj;
 class CRTNavMesh;

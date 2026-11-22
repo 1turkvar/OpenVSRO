@@ -12,7 +12,9 @@
 #include "SR_GameServer/GameWorldExtern.h"         // GameWorld_FindRegion
 #include "SR_GameServer/GObjChar.h"
 #include "SR_GameServer/GPackageItem.h"
-#include "SR_GameServer/Map.h"
+#include "SR_GameServer/WorldLayerObjContainer.h"
+#include "SR_GameServer/AINavDataManager.h"
+#include "SR_GameServer/AISquadManager.h"
 
 // AIHive.cpp: AI::CAIHive (0x55E440 .. 0x55F190): the nests of a _RefHive row in a game world and
 // their spawn passes.

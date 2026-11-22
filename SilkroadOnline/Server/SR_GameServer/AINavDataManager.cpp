@@ -6,8 +6,8 @@
 #include "BSLib/BSDebug.h"
 #include "ServerFramework/ServerDataExtern.h"   // LogPrintf
 #include "BSLib/Util/FStream.h"
-#include "SR_GameServer/Map.h"                     // g_mapMapData, MapData_Find, MapData_Clear
-#include "SR_GameServer/RefDungeon.h"
+#include "SR_GameServer/WorldLayerObjContainer.h"
+#include "SR_GameServer/RefBlock.h"
 
 CAINavDataManager* g_pAINavDataManager = NULL;
 CAINavDataManager g_AINavDataManager;

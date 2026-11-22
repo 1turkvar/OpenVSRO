@@ -22,7 +22,7 @@ struct PCDATA_ITEM_ENTRY;
 // Provided by GS21: CGItemContainer (ctor 0x492A00, dtor sub_492A80, vftable 0xAE9934, 325
 // slots), the base of the container items (COS summoner, monster capsule, storage). Its slot 0
 // (0x49A990, GS23) and slot 214 (j_CGItem::vf214 0x49A9A0, GS23) are thunks to CGItem's.
-#include "SR_GameServer/GItemContainer.h"
+#include "SR_GameServer/GItemCOSSummoner.h"
 
 // ---------------------------------------------------------------------------------------------
 // CGStorage (GS27, GStorage.h): the constructor sub_4B74E0, the destructor, Clear sub_4B75D0 and

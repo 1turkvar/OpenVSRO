@@ -14,14 +14,16 @@
 #include "SR_GameServer/GItem.h"
 #include "SR_GameServer/GObjFactory.h"
 #include "SR_GameServer/GObjPoolT.h"
-#include "ServerCommon/Guild.h"
-
-CChunkAllocatorST<SiegeFortressObject> SiegeFortressObject::s_Pool(NULL, 0, 500,
-                                                                   "SiegeFortressObject");
-CChunkAllocatorST<CGObjSiegeObject> CGObjSiegeObject::s_Pool(NULL, 0, 500, "CGObjSiegeObject");
+#include "SR_GameServer/Guild.h"
+#include "SR_GameServer/SiegeFortressMgr.h"
 
 // The SQL statement buffer of slot 406 (StringCchPrintfA_wrap, 0xC00 characters).
 static const int SIEGE_OBJECT_SQL_SIZE = 0xC00;
+
+CChunkAllocatorST<SiegeFortressObject> SiegeFortressObject::s_Pool(NULL, 0, 500,
+                                                                   "SiegeFortressObject");
+
+CChunkAllocatorST<CGObjSiegeObject> CGObjSiegeObject::s_Pool(NULL, 0, 500, "CGObjSiegeObject");
 
 // ---------------------------------------------------------------------------------------------
 // SiegeFortressObject
@@ -42,12 +44,6 @@ SiegeFortressObject* SiegeFortressObject_Alloc()
 void SiegeFortressObject_Free(SiegeFortressObject*& pObject)
 {
     PoolObject_FreePtr(pObject);
-}
-
-// sub_4CECA0
-void InstanceSiegeFortressObject_SetHP(CInstanceSiegeFortressObject* pRecord, int nHP)
-{
-    pRecord->SetColumn(&InstanceSiegeFortressObjectData::HP, nHP);
 }
 
 // ---------------------------------------------------------------------------------------------

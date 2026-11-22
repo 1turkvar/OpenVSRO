@@ -7,6 +7,43 @@
 #include "SR_GameServer/AsyncQuery.h"              // AQ_BrutalQuery
 #include "SR_GameServer/GObjPC.h"
 
+#include "SR_GameServer/TJ_PremiumKeeper.h"
+#include "SR_GameServer/TJ_CharParamKeeper.h"
+#include <string.h>
+#include <time.h>
+#include <strsafe.h>
+#include "BSLib/BSDebug.h"
+#include "BSLib/Util/TimeSpan.h"            // CDateTime, CTimeSpan
+#include "ServerCommon/RefRecords.h"
+#include "ServerCommon/ReferenceData.h"
+#include "ServerFramework/ServerDataExtern.h"   // LogPrintf
+#include "SR_GameServer/AsyncQuery_TimedJob.h"          // TimedJob_GetRecordID
+#include "SR_GameServer/GameServerExtern.h"
+#include "SR_GameServer/GameWorldExtern.h"     // GObjPC_Disconnect
+#include "SR_GameServer/ZoeZoeRnd.h"
+#include "SR_GameServer/GObjCOS.h"
+#include "SR_GameServer/GSkillObject.h"        // Buff_End, SkillParamBlock_New
+#include "SR_GameServer/SkillData.h"
+#include "SR_GameServer/skill/SkillGlobal.h"         // EngageSkill, SKILLPTR_*
+#include "BSNet/IBSNet.h"
+#include "Common/Framework/MassiveMsg.h"     // g_pBSNet
+#include "SR_GameServer/TriggeredActor.h"
+#include <algorithm>
+#include <list>
+#include <map>
+#include "ServerCommon/ByteStream.h"
+#include "SR_GameServer/GItemEquip.h"          // GObjPC_IsInFreeBattleTeam
+#include "SR_GameServer/GItemMonsterCapsule.h" // GameReferenceData_FindSkillByCodeName
+#include "SR_GameServer/GObj.h"
+#include "SR_GameServer/MainProcess.h"         // GetSingleton_CMainProcess (m_ShardInfo)
+#include "SR_GameServer/Region.h"              // CRegion
+#include "SR_GameServer/GObjStruct.h"
+#include "ServerCommon/RefDataObj.h"
+#include "SR_GameServer/FleaMarket.h"              // GObj_SendToRegion
+#include "SR_GameServer/GObjRelationMgr.h"
+#include "SR_GameServer/GObjFactory.h"
+#include "SR_GameServer/GObjPoolT.h"
+
 namespace
 {
 
@@ -15,22 +52,27 @@ inline DWORD CoolSkill_GetID(const CSkillData* pSkill)
 {
     return *(const DWORD*)((const BYTE*)pSkill + 0x04);
 }
+
 inline BYTE CoolSkill_GetActivity(const CSkillData* pSkill)
 {
     return *((const BYTE*)pSkill + 0x65);
 }
+
 inline DWORD CoolSkill_GetChainCode(const CSkillData* pSkill)
 {
     return *(const DWORD*)((const BYTE*)pSkill + 0x68);
 }
+
 inline DWORD CoolSkill_GetActionDuration(const CSkillData* pSkill)
 {
     return *(const DWORD*)((const BYTE*)pSkill + 0x78);
 }
+
 inline DWORD CoolSkill_GetReuseDelay(const CSkillData* pSkill)
 {
     return *(const DWORD*)((const BYTE*)pSkill + 0x7C);
 }
+
 inline BYTE CoolSkill_GetCoolTimeGroup(const CSkillData* pSkill)
 {
     return *((const BYTE*)pSkill + 0x8F);
@@ -51,7 +93,184 @@ void CommitRecord(CInstanceTimedJob* pRecord, PC_BLOCK_1F40* pBlock, CInstanceTi
     }
 }
 
-} // namespace
+// The entries of one cool time map in OnEnterWorld's packet.
+void WriteCoolTimes(CMsg* pMsg, PC_BLOCK_1F40::CoolTimeMap& map)
+{
+    BYTE byCount = (BYTE)map.size();
+    pMsg->WriteBytes(&byCount, 1);
+    if (!byCount)
+        return;
+    for (PC_BLOCK_1F40::CoolTimeMap::iterator it = map.begin(); it != map.end(); ++it)
+    {
+        sCoolTimeInfo* pInfo = it->second;
+        if (pInfo->pRecord)
+        {
+            DWORD dwKey = it->first;
+            pMsg->WriteBytes(&dwKey, 4);
+            pMsg->WriteBytes(&pInfo->dwDuration, 4);
+        }
+    }
+}
+
+// ---------------------------------------------------------------------------------------------
+// CTJ_SkillKeeper (chunk 8)
+
+
+inline ITimedJobCommonData* RecordOf(CTimedJob* pJob)
+{
+    return (ITimedJobCommonData*)pJob->m_pRecord;
+}
+
+// sub_404CA0 (asserts) + sub_46C1F0 on the skill map +0x888 of the reference data: NULL for an
+// unknown ID.
+const CSkillData* FindRefSkill(DWORD dwSkillID)
+{
+    const CReferenceData::RefSkillMap& skills =
+        reinterpret_cast<CReferenceData*>(GetSingleton_CGameReferenceData())->m_mapSkill;
+    CReferenceData::RefSkillMap::const_iterator it = skills.find(dwSkillID);
+    return it == skills.end() ? NULL : reinterpret_cast<const CSkillData*>(it->second);
+}
+
+// A new parameter block of the job's action (sub_5A9AE0 and the stores of vf12).
+BYTE* NewSkillParams(const CSkillData* pSkill)
+{
+    BYTE* pParams = SkillParamBlock_New();
+    *(DWORD*)(pParams + 0x10) = 0;
+    *(DWORD*)(pParams + 0x14) = 0;
+    pParams[0x18] = 0;
+    *(const CSkillData**)(pParams + 8) = pSkill;
+    pParams[0x4C] = 0;
+    return pParams;
+}
+
+// The statement of the record every 300 seconds of the job (AQ_BrutalQuery::Post of slot 1).
+void SaveEvery300(CTJ_SkillKeeper* pJob)
+{
+    if (pJob->m_f0C < 300.0)
+        return;
+    pJob->m_f0C = (float)(pJob->m_f0C - 300.0);
+    std::string strQuery;
+    pJob->BuildSaveQuery(&strQuery);
+    AQ_BrutalQuery::Post(strQuery.c_str());
+}
+
+}  // namespace
+
+// sub_648270. g_pMap is only asserted (GetSingleton_CMap); the region ID is read before the
+// world / layer.
+BOOL CFlagWorldManager::CanParticipate(DWORD dwJID)
+{
+    CGObjPC* pPC = Game_FindPCByJID(dwJID);
+    if (!pPC)
+        return FALSE;
+    CGObj* pObj = GObj_Cast(pPC);
+    if (!pObj->IsPC())
+        return FALSE;
+    if (pObj->GetLifeState() != 1)
+        return FALSE;
+    BYTE byState = pObj->m_pLifeState[6];
+    if (byState == 7 || byState == 4 || byState == 6 || byState == 2 || pObj->GetJobState() != 4
+        || GObjPC_IsInFreeBattleTeam(pPC) || GObjPC_GetGuildByte44(pPC))
+    {
+        return FALSE;
+    }
+    GetSingleton_CMap();
+    WORD wRegionID;
+    wRegionID = *pObj->GetRegionID(&wRegionID);
+    GOBJ_POSITION pos;
+    CRegion* pRegion = (CRegion*)Map_FindRegion((DWORD*)pObj->GetWorldID(&pos), wRegionID);
+    if (!pRegion)
+    {
+        BSAssertFail();
+        return FALSE;
+    }
+    if (((const BYTE*)pRegion->m_pRef)[2] == 1)
+        return FALSE;
+    return pObj->QB_IsBlocked(0x40000) != 1;
+}
+
+// sub_648360. The JIDs are read while 4 bytes are left.
+void CFlagWorldManager::OnParticipantLevelsReq(CMsg* pMsg)
+{
+    CMsg* pOut = g_pBSNet->AllocMsg(FALSE);
+    pOut->SetOpcode(0xB4B7);
+    while (pMsg->GetUnreadSize() >= 4)
+    {
+        DWORD dwJID;
+        *pMsg >> dwJID;
+        BYTE byResult;
+        if (!Game_FindPCByJID(dwJID))
+        {
+            byResult = 2;
+            pOut->WriteBytes(&dwJID, 4);
+        }
+        else
+        {
+            BOOL bCan = CanParticipate(dwJID);
+            pOut->WriteBytes(&dwJID, 4);
+            byResult = bCan ? 1 : 0;
+        }
+        pOut->WriteBytes(&byResult, 1);
+    }
+    MainProcess_SendToShardManager(pOut);
+}
+
+// sub_64A890
+BOOL GObjStruct_DetachTeleportByCodeName(DWORD dwWorldID, const std::string& strCodeName)
+{
+    typedef CClassLink<CGObjStruct> StructLink;
+    for (StructLink* pLink = StructLink::IterFirst(); pLink; pLink = StructLink::IterNext())
+    {
+        CGObjStruct* pStruct = (CGObjStruct*)((BYTE*)pLink - FIELD_OFFSET(CGObjStruct, m_Link));
+        if (!pStruct->IsStruct())
+            continue;
+        GOBJ_POSITION pos;
+        if (*(const DWORD*)pStruct->GetWorldID(&pos) != dwWorldID)
+            continue;
+        const char* pszName = strCodeName.c_str();
+        const char* pszCodeName = pStruct->GetCodeName();
+        int nNameLen = lstrlenA(pszName);
+        int nCodeNameLen = lstrlenA(pszCodeName);
+        if (CompareStringA(0x400, 0x10001, pszCodeName, nCodeNameLen, pszName, nNameLen) ==
+            CSTR_EQUAL)
+        {
+            pStruct->DetachCustomTeleportCapability();
+            return TRUE;
+        }
+    }
+    return FALSE;
+}
+
+// sub_64A990
+ROC_WORLD_KEY* Manager_D6A9F8_GetWorldKey(ROC_WORLD_KEY* pOut, CManager_D6A9F8* pMgr)
+{
+    *pOut = *(const ROC_WORLD_KEY*)((BYTE*)pMgr + 4);
+    return pOut;
+}
+
+// sub_64ABA0
+BOOL Manager_D6A9F8_IsCounter18Empty(CManager_D6A9F8* pMgr)
+{
+    return *(const int*)((BYTE*)pMgr + 0x18) <= 0;
+}
+
+// sub_64AC80
+LONG RocTop_SendNotice(const std::string& strText)
+{
+    CMsg* pMsg = g_pBSNet->AllocMsg(FALSE);
+    if (!pMsg)
+        return 0;
+    pMsg->SetOpcode(0x7808);
+    WORD wInner = 0x300C;
+    WORD wKind = 0x0C16;
+    pMsg->WriteBytes(&wInner, 2);
+    pMsg->WriteBytes(&wKind, 2);
+    *pMsg << strText;
+    MainProcess_SendToShardManager(pMsg);
+    // BUG(GS-1250): MainProcess_SendToShardManager already gave the packet back to the pool
+    // when a shard manager session exists; it is released a second time here.
+    return g_pBSNet->ReleaseMsg(pMsg);
+}
 
 // sub_64B7C0
 void sCoolTimeInfo::ReleaseItemRecord(PC_BLOCK_1F40* pBlock)
@@ -245,30 +464,6 @@ void PC_BLOCK_1F40::Clear()
     m_mapGroup.clear();
 }
 
-namespace
-{
-
-// The entries of one cool time map in OnEnterWorld's packet.
-void WriteCoolTimes(CMsg* pMsg, PC_BLOCK_1F40::CoolTimeMap& map)
-{
-    BYTE byCount = (BYTE)map.size();
-    pMsg->WriteBytes(&byCount, 1);
-    if (!byCount)
-        return;
-    for (PC_BLOCK_1F40::CoolTimeMap::iterator it = map.begin(); it != map.end(); ++it)
-    {
-        sCoolTimeInfo* pInfo = it->second;
-        if (pInfo->pRecord)
-        {
-            DWORD dwKey = it->first;
-            pMsg->WriteBytes(&dwKey, 4);
-            pMsg->WriteBytes(&pInfo->dwDuration, 4);
-        }
-    }
-}
-
-} // namespace
-
 // sub_64BAE0
 void PC_BLOCK_1F40::OnEnterWorld()
 {
@@ -287,4 +482,282 @@ PC_BLOCK_1F40* PC_BLOCK_1F40::ResetDelays()
     m_dwChainTick = 0;
     m_dwChainDelay = 0;
     return this;
+}
+
+// sub_650930: the float first, then the vftable and the other fields.
+CTimedJob::CTimedJob()
+{
+    m_f0C = 0.0f;
+    m_pOwner = NULL;
+    m_pRecord = NULL;
+    m_pPeer = NULL;
+}
+
+// 0x6500C0
+#pragma warning(push)
+#pragma warning(disable: 4355)  // the member trigger keeps a pointer to its job
+CTJ_SkillKeeper::CTJ_SkillKeeper()
+    : m_Trigger(this)
+{
+    m_Trigger.m_pfnTrigger = &CTJ_SkillKeeper::OnTrigger;
+    m_fTick = 0.0f;
+    m_bActive = 1;
+    m_bStopRequested = 0;
+}
+#pragma warning(pop)
+
+// CTJ_SkillKeeper::vf01 (0x6514A0)
+INT_PTR CTJ_SkillKeeper::BuildSaveQuery(std::string* pstrQuery)
+{
+    INT_PTR nResult = TimedJob_GetRecordID(this);
+    if (!nResult)
+        return nResult;
+    if (m_bActive)
+        return CTimedJob::BuildSaveQuery(pstrQuery);
+    char szQuery[0xC00];
+    szQuery[0] = 0;
+    if (StringCchPrintfA(szQuery, 0xC00, "DELETE _TIMEDJOB WHERE ID = %d",
+                         TimedJob_GetRecordID(this)))
+    {
+        BSAssertFail();
+    }
+    pstrQuery->assign(szQuery, strlen(szQuery));
+    return (INT_PTR)pstrQuery;
+}
+
+// CTJ_SkillKeeper::vf08 (0x6511D0): the whole seconds of the tick (64-bit truncation) leave it;
+// the stop of an ended job (m_bActive 0 without a stop request) ends the buff of the job's
+// skill and reports event 111 to the peer.
+int CTJ_SkillKeeper::Update(float fElapsed)
+{
+    ITimedJobCommonData* pRecord = RecordOf(this);
+    m_f0C = fElapsed + m_f0C;
+    m_fTick = fElapsed + m_fTick;
+    if (m_fTick > 1.0)
+    {
+        DWORD dwSeconds = (DWORD)(__int64)m_fTick;
+        if (pRecord->GetData2() == 1)
+        {
+            DWORD dwNow = (DWORD)time(NULL);
+            if ((DWORD)pRecord->GetTimeToKeep() <= dwNow)
+            {
+                m_bActive = 0;
+                m_f0C = 0.0f;
+                m_fTick = 0.0f;
+            }
+            else
+            {
+                m_fTick = (float)(m_fTick - (double)dwSeconds);
+                SaveEvery300(this);
+            }
+        }
+        else if (pRecord->GetData2())
+        {
+            BSAssertFail();
+        }
+        else if ((DWORD)pRecord->GetTimeToKeep() <= dwSeconds)
+        {
+            pRecord->SetTimeToKeep(0);
+            m_f0C = 0.0f;
+            m_bActive = 0;
+            m_fTick = 0.0f;
+        }
+        else
+        {
+            pRecord->SetTimeToKeep(pRecord->GetTimeToKeep() - dwSeconds);
+            m_fTick = (float)(m_fTick - (double)dwSeconds);
+            SaveEvery300(this);
+        }
+    }
+    if (!m_bActive && !m_bStopRequested)
+    {
+        CGObjChar* pOwner = (CGObjChar*)m_pOwner;
+        void* pBuff =
+            pOwner->m_SkillBlock.FindBuff((DWORD)pRecord->GetJobID(), 0);
+        if (pBuff)
+            Buff_End(pBuff, 1);
+        m_pPeer->OnJobEvent(111, 0, 0, 0, RecordOf(this)->GetJobID());
+    }
+    return m_bActive;
+}
+
+// CTJ_SkillKeeper::vf09 (0x650D20)
+int CTJ_SkillKeeper::Slot09()
+{
+    int nResult = CTimedJob::Slot09();
+    m_fTick = 0.0f;
+    m_bStopRequested = 0;
+    return nResult;
+}
+
+// CTJ_SkillKeeper::vf10 (0x650CE0). The binary's eax is a pool leftover.
+void __stdcall CTJ_SkillKeeper::ReturnToPool()
+{
+    Slot09();
+    g_TJSkillKeeperPool.Free(this);
+}
+
+// CTJ_SkillKeeper::vf12 (0x650E70): the target block's +0x18 is the duration in ms and +0x1C the
+// job's trigger; the action (state 0x3000, kind 2) joins the owner's buffs, the cast is announced
+// (0xB070 kind 1, 0xB071 kind 1) and gets a second parameter block (the first goes back to its
+// pool) whose action ID (+0x0C, as the pool left it) goes out with 0x3206 {8 and the COS game ID
+// / 0, action ID, duration}; then the overlaps are set and the skill is engaged.
+void CTJ_SkillKeeper::Start()
+{
+    ITimedJobCommonData* pRecord = RecordOf(this);
+    m_fTick = 0.0f;
+    BOOL bValid = pRecord->GetTimeToKeep() != 0;
+    if (pRecord->GetData2() == 1)
+        bValid = (DWORD)time(NULL) < (DWORD)pRecord->GetTimeToKeep();
+    if (!bValid)
+    {
+        m_bActive = 0;
+        return;
+    }
+    BYTE* pTargets = SkillTargetBlock_New();
+    BYTE* pParams = SkillParamBlock_New();
+    CSkillAction* pAction = SkillAction_New();
+    Skill::sSkillPreEngageData* pBlock = (Skill::sSkillPreEngageData*)pTargets;
+    pBlock->dw14 = 0;
+    pBlock->dwTargetID = 0;
+    pBlock->byFlag = 12;
+    DWORD* pdwDuration = (DWORD*)(pTargets + 0x18);
+    LONG nSeconds;
+    if (pRecord->GetData2() == 1)
+    {
+        CDateTime dtNow((__time32_t)time(NULL));
+        CDateTime dtEnd((__time32_t)pRecord->GetTimeToKeep());
+        CTimeSpan span(dtEnd - dtNow);
+        nSeconds = span.GetTotalSeconds();
+    }
+    else
+    {
+        nSeconds = pRecord->GetTimeToKeep();
+    }
+    *pdwDuration = 1000 * nSeconds;
+    pBlock->dwSkillID = (DWORD)pRecord->GetJobID();
+    *(void**)(pTargets + 0x1C) = &m_Trigger;
+    // BUG(GS-1351): an unknown skill ID of the record is read through NULL.
+    const CSkillData* pSkill = FindRefSkill((DWORD)RecordOf(this)->GetJobID());
+    if (*pdwDuration > *SkillData_Ptr(pSkill, SKILLPTR_dura))
+    {
+        const char* pszCode = reinterpret_cast<const RefSkill*>(pSkill)->Basic_Code.c_str();
+        if (CompareStringA(LOCALE_USER_DEFAULT, 0, pszCode, lstrlenA(pszCode),
+                           "SKILL_MALL_PRE_APRU_4W_01",
+                           lstrlenA("SKILL_MALL_PRE_APRU_4W_01")) != CSTR_EQUAL)
+        {
+            *pdwDuration = *SkillData_Ptr(pSkill, SKILLPTR_dura);
+        }
+    }
+    *(BYTE**)((BYTE*)pAction + 0x14) = pTargets;
+    *(BYTE**)((BYTE*)pAction + 0x18) = pParams;
+    *(DWORD*)(pParams + 0x10) = 0;
+    *(DWORD*)(pParams + 0x14) = 0;
+    pParams[0x18] = 0;
+    *(const CSkillData**)(pParams + 8) = pSkill;
+    pParams[0x4C] = 0;
+    *(WORD*)((BYTE*)pAction + 6) = 0x3000;
+    *(DWORD*)((BYTE*)pAction + 8) = GetTickCount();
+    *(DWORD*)((BYTE*)pAction + 0x0C) = 2;
+    CGObjChar* pOwner = (CGObjChar*)m_pOwner;
+    CGCharSkillBlock& block = pOwner->m_SkillBlock;
+    block.AddAction(pAction);
+    block.SendCastStart(SkillAction_Params(pAction), *(WORD*)((BYTE*)pAction + 6),
+                        SkillAction_Targets(pAction));
+    block.SendResult(1, 0, *(DWORD*)(SkillAction_Params(pAction) + 0x0C), 0);
+    BYTE* pNewParams = NewSkillParams(pSkill);
+    SkillParamBlock_Delete((BYTE**)((BYTE*)pAction + 0x18));
+    *(BYTE**)((BYTE*)pAction + 0x18) = pNewParams;
+    block.SendBuffData(pNewParams, pSkill);
+    CMsg* pMsg = m_pPeer->AllocMsg(0x3206);
+    if (pMsg)
+    {
+        BYTE byKind;
+        if (GObj_Cast(pOwner)->IsPet())
+        {
+            DWORD dwGameID = GObj_Cast(pOwner)->GetGameID();
+            byKind = 8;
+            pMsg->WriteBytes(&byKind, 1);
+            pMsg->WriteBytes(&dwGameID, 4);
+        }
+        else
+        {
+            byKind = 0;
+            pMsg->WriteBytes(&byKind, 1);
+        }
+        pMsg->WriteBytes(SkillAction_Params(pAction) + 0x0C, 4);
+        pMsg->WriteBytes(pdwDuration, 4);
+        m_pPeer->SendMsg(pMsg);
+    }
+    *(DWORD*)((BYTE*)pAction + 8) = GetTickCount();
+    const RefSkill* pRow = reinterpret_cast<const RefSkill*>(pSkill);
+    if (pRow->Action_Overlap)
+        block.SetOverlapBits((DWORD)pRow->Action_Overlap, 0);
+    const DWORD* pOvl2 = SkillData_Ptr(pSkill, SKILLPTR_ovl2);
+    if (pOvl2)
+        block.SetOverlapBits(*pOvl2, 0);
+    EngageSkill(pOwner, pAction);
+    m_bActive = 1;
+}
+
+// sub_651480
+int CTJ_SkillKeeper::OnTrigger(DWORD dwKind, DWORD dwArg)
+{
+    if (dwKind == 1)
+    {
+        m_bActive = 0;
+        m_bStopRequested = 1;
+    }
+    return 0;
+}
+
+// sub_650D40
+BOOL CTJ_SkillKeeper::CanEngage(DWORD dwSkillID, CGObjChar* pChar)
+{
+    BYTE* pTargets = SkillTargetBlock_New();
+    Skill::sSkillPreEngageData* pBlock = (Skill::sSkillPreEngageData*)pTargets;
+    pBlock->byFlag = 0;
+    pBlock->dw14 = 0;
+    pBlock->dwTargetID = 0;
+    pBlock->dwSkillID = dwSkillID;
+    // BUG(GS-1351): an unknown skill ID is read through NULL here too.
+    const CSkillData* pSkill = FindRefSkill(dwSkillID);
+    const DWORD* pDura = SkillData_Ptr(pSkill, SKILLPTR_dura);
+    WORD wError;
+    if (pDura)
+    {
+        if (*(DWORD*)(pTargets + 0x18) > *pDura)
+        {
+            BSAssertFail();
+            *(DWORD*)(pTargets + 0x18) = *SkillData_Ptr(pSkill, SKILLPTR_dura);
+        }
+        wError = CheckSkillPreEngageCondition_2(pChar, pTargets, 255, NULL);
+    }
+    else
+    {
+        BSAssertFail();
+        wError = 0x3003;
+    }
+    SkillTargetBlock_Delete(&pTargets);
+    if (wError)
+    {
+        if (GObj_Cast(pChar)->IsCOS())
+        {
+            CGObjChar* pOwner = ((CGObjCOS*)pChar)->m_pOwner;
+            if (pOwner)
+            {
+                CMsg* pMsg = pOwner->AllocMsgForPeer(0xB070);
+                BYTE byKind = 2;
+                pMsg->WriteBytes(&byKind, 1);
+                pMsg->WriteBytes(&wError, 2);
+                pOwner->SendMsgToPeer(pMsg);
+                return wError == 0;
+            }
+        }
+        else
+        {
+            pChar->m_SkillBlock.SendError(wError);
+        }
+    }
+    return wError == 0;
 }

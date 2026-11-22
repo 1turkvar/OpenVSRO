@@ -3,13 +3,14 @@
 #include <list>
 #include <string>
 
-#include "SR_GameServer/AQBase.h"
 #include "BSLib/DB/Database.h"
 #include "SR_GameServer/OpenMarketAgent.h"
 #include "SR_GameServer/GObj.h"
 
 class CGObjPC;
+
 class COpenMarketMgr;
+
 class openmarket_goods;
 
 // The operations of an AQ_OpenMarket (m_nKind; COpenMarketMgr::PostAsyncQeury passes them).
@@ -139,13 +140,21 @@ public:
 };
 
 C_ASSERT(FIELD_OFFSET(AQ_OpenMarket, m_nKind) == 0x28);
+
 C_ASSERT(FIELD_OFFSET(AQ_OpenMarket, m_nResult) == 0x30);
+
 C_ASSERT(FIELD_OFFSET(AQ_OpenMarket, m_listQuery) == 0x38);
+
 C_ASSERT(FIELD_OFFSET(AQ_OpenMarket, m_dwSearchArg) == 0x44);
+
 C_ASSERT(FIELD_OFFSET(AQ_OpenMarket, m_bySelectArg) == 0x48);
+
 C_ASSERT(FIELD_OFFSET(AQ_OpenMarket, m_dwCharID) == 0x4C);
+
 C_ASSERT(FIELD_OFFSET(AQ_OpenMarket, m_listGoods) == 0x50);
+
 C_ASSERT(FIELD_OFFSET(AQ_OpenMarket, m_listRecord) == 0x5C);
+
 C_ASSERT(sizeof(AQ_OpenMarket) == 0x68);
 
 AQ_JOB_POOL_DECL(AQ_OpenMarket);

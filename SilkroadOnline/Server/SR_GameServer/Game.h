@@ -14,12 +14,77 @@
 #include "SR_GameServer/GObjIDAllocator.h"
 #include "SR_GameServer/GameServerExtern.h"
 #include "SR_GameServer/GameSingleton.h"
+#include <string.h>
+#include <hash_set>
+#include <set>
+
+// ---------------------------------------------------------------------------------------------
+// The overlapped job manager of the game (CGame + 0xE4, 0x30 bytes): OverlappedJobMgr.h.
+
+// ---------------------------------------------------------------------------------------------
+// Provided by GS4 / GS5: CScheduledCallbacker<CGame> (CGame + 0x2200, 0x14 bytes), the timer
+// jobs of the game. A job calls the member of the object every dwInterval milliseconds.
+typedef void (CGame::*GAME_TIMER_FN)();
+
+struct GAME_TIMER_JOB
+{
+    DWORD           dwElapsed;      // +00 0
+    DWORD           dwInterval;     // +04 milliseconds
+    CGame*          pObject;        // +08
+    DWORD           dw0C;           // +0C not set by the game
+    GAME_TIMER_FN   pfn;            // +10 (8 bytes: CGame has two bases)
+};
+
+class CScheduledCallbacker
+{
+public:
+    CScheduledCallbacker();                     // sub_41BE90
+    virtual ~CScheduledCallbacker();            // 0 CScheduledCallbacker_CGame_K::dtor
+    // sub_41BF50 (interval in esi): a job of the object (asserts without one).
+    void Register(DWORD dwInterval, CGame* pObject, GAME_TIMER_FN pfn);
+    // sub_41E690 (the vector +4 in eax): appends the job.
+    void AddJob(const GAME_TIMER_JOB& job);
+    // CMainProcess_TickTimers (this in ebx): runs the jobs whose time passed.
+    void Tick(DWORD dwElapsedMs);
+
+    std::vector<GAME_TIMER_JOB> m_vecJob;       // +04
+};
+
+C_ASSERT(sizeof(CScheduledCallbacker) == 0x14);
+
+// A gate of an instance world (0x68 bytes): its place and the description of the teleport.
+struct GAME_GATE
+{
+    // sub_41A900: world / instance 1 / 1, the rest 0.
+    GAME_GATE()
+    {
+        point.dw00 = MAKELONG(1, 1);
+        point.z = 0.0f;
+        point.y = 0.0f;
+        point.dw04 = 0;
+        point.x = 0.0f;
+        point.dw08 = 0;
+        point.wRegionID = 0;
+    }
+    // sub_41A970: the description (sub_418EC0).
+    ~GAME_GATE() {}
+
+    GAME_POINT          point;      // +00
+    GOBJ_SPAWN_INFO     info;       // +1C
+};
+
+C_ASSERT(sizeof(GAME_GATE) == 0x68);
 
 class CMsg;
+
 class CGObj;
+
 class CGObjPC;
+
 class CGObjChar;
+
 class CGItem;
+
 class LobbyEntry;
 
 // The first base of CGame (+4): only its place is known (the singleton base of the game is at
@@ -31,8 +96,11 @@ public:
 };
 
 typedef std::map<DWORD, CGItem*>                        GameItemMap;
+
 typedef stdext::hash_map<std::string, CGObjPC*>         GamePCNameMap;
+
 typedef std::map<DWORD, CGObjPC*>                       GamePCMap;
+
 typedef stdext::hash_map<DWORD, CGObj*>                 GameObjectMap;
 
 // CGame: the game world of the server (CMainProcess + 0x400D0, 0x22E0 bytes, g_pGame 0xD6A8E8).
@@ -167,20 +235,32 @@ public:
 };
 
 C_ASSERT(FIELD_OFFSET(CGame, m_bClosing) == 0x0C);
+
 C_ASSERT(FIELD_OFFSET(CGame, m_Map) == 0x4C);
+
 C_ASSERT(FIELD_OFFSET(CGame, m_pTownGuard) == 0x114);
+
 C_ASSERT(FIELD_OFFSET(CGame, m_NameFilter) == 0x118);
+
 C_ASSERT(FIELD_OFFSET(CGame, m_Timer) == 0x2200);
+
 C_ASSERT(FIELD_OFFSET(CGame, m_mapItem) == 0x2234);
+
 C_ASSERT(FIELD_OFFSET(CGame, m_mapPCByJID) == 0x2290);
+
 C_ASSERT(FIELD_OFFSET(CGame, m_mapObject) == 0x22B4);
+
 C_ASSERT(sizeof(CGame) == 0x22E0);
 
 // The calls of the first part (MainProcess.cpp).
 inline BOOL Game_Initialize(CGame* pGame)                       { return pGame->Initialize(); }
+
 inline void Game_Update(CGame* pGame, float fElapsed)           { pGame->Update(fElapsed); }
+
 inline void Game_OnUnhandledMsg(CGame* pGame, CMsg* pMsg)       { pGame->OnUnhandledMsg(pMsg); }
+
 inline void Game_OnGameServerUp(CGame* pGame, WORD wBodyID)     { pGame->OnGameServerUp(wBodyID); }
+
 inline void Game_OnGameServerDown(CGame* pGame, WORD wBodyID)
 {
     pGame->OnGameServerDown(wBodyID);
@@ -190,16 +270,34 @@ inline void Game_OnGameServerDown(CGame* pGame, WORD wBodyID)
 // sub_412360 at the start). The shard manager has the same table (SR_ShardManager\MainProcess);
 // the game server's lookup of a missing position gives 0 instead of -1.
 extern std::map<WORD, int> g_mapShardGameServerIndex;
+
 void Game_CollectGameServerIDs();                       // sub_412360
+
 BYTE Game_GetGameServerIndex(WORD wBodyID);             // sub_412530 (ID in ax), 0xFF if none
+
 WORD Game_GetGameServerIDByIndex(BYTE byIndex);         // sub_412590, 0 if none
 
 // The free helpers of the world part (GameWorld.cpp), called by the object, map, quest and
 // siege parts.
 CGObj* Game_FindListBObject(const DWORD* pdwWorldRegion, int nValue);      // sub_418380
+
 int Game_ApplyRef0D0(CGObjChar* pChar, DWORD dwRefID, DWORD dwArg);  // sub_418110
+
 BOOL Game_IsRef0D0FortressFree(DWORD dwRefID);                              // sub_418170
+
 int Game_SendNoticeToShard(const std::string& strText, BYTE byValue);      // sub_418410
+
 // sub_4168F0 (message in edi, GameMsg4.cpp): 0xBC00 {the first two DWORDs of the message, the
 // opcode, the rest} to the shard manager.
 void GameMsg_SendBC00(CMsg* pMsg, WORD wOpcode);
+
+// CEventArg: the base of the arguments the game passes to the event handlers of its objects
+// (CGame::RemoveObject builds one on the stack). Only the vtable is set by the constructor
+// (sub_411260, inlined in many callers) and the destructor (scalar deleting 0x411270); the
+// members of the argument classes are of the event part.
+class CEventArg
+{
+public:
+    CEventArg() {}                              // sub_411260
+    virtual ~CEventArg() {}                     // 0 (0x411270)
+};

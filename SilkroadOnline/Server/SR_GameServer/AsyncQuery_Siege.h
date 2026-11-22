@@ -1,11 +1,13 @@
 #pragma once
 
-#include "SR_GameServer/AQBase.h"
+#include "SR_GameServer/AsyncQuery_LogWriter.h"
 
 #include <string>
 
 class CGObjPC;
+
 class CSiegeFortress;
+
 class CSiegeFortressMgr;
 
 // The statements of an AQ_Siege (m_nKind). The names follow the logs of the callers
@@ -101,12 +103,19 @@ public:
 };
 
 C_ASSERT(FIELD_OFFSET(AQ_Siege, m_nKind) == 0x28);
+
 C_ASSERT(FIELD_OFFSET(AQ_Siege, m_strQuery) == 0x38);
+
 C_ASSERT(FIELD_OFFSET(AQ_Siege, m_dwFortressID) == 0x54);
+
 C_ASSERT(FIELD_OFFSET(AQ_Siege, m_pSubject) == 0x60);
+
 C_ASSERT(FIELD_OFFSET(AQ_Siege, m_nValue) == 0x68);
+
 C_ASSERT(FIELD_OFFSET(AQ_Siege, m_wValue) == 0x80);
+
 C_ASSERT(FIELD_OFFSET(AQ_Siege, m_byOut4) == 0x82);
+
 C_ASSERT(sizeof(AQ_Siege) == 0x88);
 
 AQ_JOB_POOL_DECL(AQ_Siege);
@@ -146,8 +155,11 @@ AQ_JOB_POOL_DECL(AQ_Siege);
 // The virtual slots 406 / 407 / 409 / 408 (+0x658 / +0x65C / +0x664 / +0x660) of the object or
 // struct: OBJECT_REMOVE, OBJECT_UPDATE, STRUCT_UPDATE, STRUCT_REMOVE.
 BOOL SiegeSubject_Slot406(void* pSubject, std::string* pstrQuery);
+
 BOOL SiegeSubject_Slot407(void* pSubject, std::string* pstrQuery);
+
 BOOL SiegeSubject_Slot408(void* pSubject, std::string* pstrQuery);
+
 BOOL SiegeSubject_Slot409(void* pSubject, std::string* pstrQuery);
 // sub_623280 (fortress in edi, job in esi): the answer of the job to the fortress.
 // CSiegeFortress::OnQueryDone (SiegeFortress.h).

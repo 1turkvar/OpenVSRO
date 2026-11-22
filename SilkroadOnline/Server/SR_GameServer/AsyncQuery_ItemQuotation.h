@@ -1,6 +1,5 @@
 #pragma once
 
-#include "SR_GameServer/AQBase.h"
 #include "BSLib/DB/Database.h"
 
 // AQ_ItemQuotation (vftable 0xAE3B4C, 0x3C bytes): the _Quot records (shard table 9) of an NPC
@@ -40,8 +39,11 @@ public:
 };
 
 C_ASSERT(FIELD_OFFSET(AQ_ItemQuotation, m_dwNpcID) == 0x28);
+
 C_ASSERT(FIELD_OFFSET(AQ_ItemQuotation, m_dwJID) == 0x2C);
+
 C_ASSERT(FIELD_OFFSET(AQ_ItemQuotation, m_listRecord) == 0x30);
+
 C_ASSERT(sizeof(AQ_ItemQuotation) == 0x3C);
 
 AQ_JOB_POOL_DECL(AQ_ItemQuotation);

@@ -15,8 +15,13 @@
 #include "SR_GameServer/GObjChar.h"
 #include "SR_GameServer/GObjCOS.h"
 
+#include <stdlib.h>
+#include "SR_GameServer/GItem.h"
+
 // AIState.cpp: the slots of CAIState (0x558B30 .. 0x559BB0), what every state does unless its
 // kind overrides it (AIStates.cpp).
+
+// The AI states (0x53DB90 .. 0x53E980 constructors, 0x559C00 .. 0x55B090 slots).
 
 extern IBSNet* g_pBSNet;
 
@@ -35,7 +40,7 @@ inline DWORD AutoCmd_TargetID(const sAutoCommand* pCmd)
     return pCmd->m_pTarget ? *(const DWORD*)(pCmd->m_pTarget + 0x10) : 0;
 }
 
-} // namespace
+}  // namespace
 
 CAIState::CAIState()
 {
@@ -545,4 +550,24 @@ int CAIState::OnAIEvent43(DWORD dwParam1, DWORD dwParam2)
     if (!(BYTE)dwParam1)
         m_pTactics->ChangeState(AI_STATE_FOLLOW, 0, 0);
     return 2;
+}
+
+// ---------------------------------------------------------------------------------------------
+// SPAWN / CAISTATE_CUSTOM_SPAWN_SUMMON_SHYTAN
+
+int CAIState_SPAWN::Enter(DWORD dwParam1, DWORD dwParam2)
+{
+    const RefTacticsRow* pRef = m_pTactics->m_pRef;
+    if (!pRef || (pRef->dw90 & 8))
+        return -1;
+    CAIState::Enter(dwParam1, dwParam2);
+    m_pTactics->SendSkillCmds();
+    return 0;
+}
+
+int CAIState_SPAWN::Update()
+{
+    if (g_dwAITick - m_dwStartTime > 3000)
+        OnAIEvent(33, 0, 0);
+    return 0;
 }

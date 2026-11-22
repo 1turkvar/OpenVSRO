@@ -2,8 +2,42 @@
 
 #include <stdlib.h>
 
+#include "SR_GameServer/AITactics.h"
+#include <string.h>
+#include <map>
+#include "BSLib/BSDebug.h"
+#include "BSNet/Msg.h"
+#include "ServerFramework/ServerDataExtern.h"   // LogPrintf
+#include "ServerCommon/RefDataObj.h"            // RefObjChar
+#include "ServerCommon/ReferenceData.h"         // RefTacticsRow, RefNestRow, RefObjCharExtraSkill
+#include "SR_GameServer/AIStateManager.h"
+#include "SR_GameServer/GameAI.h"
+#include "SR_GameServer/GameExtern.h"              // GetSingleton_CGameAI
+#include "SR_GameServer/GameServerExtern.h"        // GetSingleton_CGameReferenceData
+#include "SR_GameServer/GameWorldExtern.h"         // GObj_Place
+#include "SR_GameServer/ZoeZoeRnd.h"
+#include "SR_GameServer/GObjChar.h"
+
 // ---------------------------------------------------------------------------------------------
 // CAITimeManager
+
+// ---------------------------------------------------------------------------------------------
+// Provided by the skill part (CSkillData) and GS104 (the reference tactics).
+
+// ---------------------------------------------------------------------------------------------
+// AI::CAIMsg
+
+void* AI::CAIMsg::Read(void* pDest, WORD wSize)
+{
+    int nEnd = m_nReadPos + wSize;
+    if (nEnd > m_nSize)
+        throw (int)0;
+    if (!m_bReading)
+        return memset(pDest, 0, wSize);
+    void* pResult = memcpy(pDest, m_abData + m_nReadPos, wSize);
+    m_nReadPos = nEnd;
+    return pResult;
+}
 
 CAITimeManager::CAITimeManager()
 {

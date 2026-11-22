@@ -8,43 +8,15 @@
 
 #include "BSLib/ChunkAllocator.h"
 #include "BSNet/Msg.h"
+#include "SR_GameServer/TrainingCamp.h"
 
 // Vote.h: the game server's guild master vote (CVoteManager 0xD6A9A0, GetSingleton_CVoteManager). The game server's classes differ from
 // SR_ShardManager's (SR_ShardManager\Vote.h): its CVote keeps the tally (BYTE per choice) at +0x24
 // and the candidate CharIDs at +0x34.
 
 class CGObjPC;
+
 class CVote;
-
-// One ballot (0x14 bytes, RTTI CVoteResult, vftable 0xAFF428).
-class CVoteResult
-{
-public:
-    // sub_5E74B0 (sub_5E9F60)
-    CVoteResult()
-    {
-        m_dwVoteID = 0;
-        m_dwCharID = 0;
-        m_byChoice = 0xFF;
-    }
-
-    // CVoteResult::vf00 (0x5E76A0) Provided by chunk 46
-    virtual void Release();                                                 // 0
-    // vector deleting dtor 0x5EA2E0
-    virtual ~CVoteResult() {}                                               // 1
-
-public:
-    BYTE    m_bInUse;       // +04
-    DWORD   m_dwVoteID;     // +08
-    DWORD   m_dwCharID;     // +0C
-    BYTE    m_byChoice;     // +10 0xFF: none
-
-    // Provided by chunk 25 (sub_5E8DB0; the name "CVoteResult" is set by the inlined
-    // CChunkAllocatorST::SetName 0x5E9610).
-    static CChunkAllocatorST<CVoteResult> s_Pool;
-};
-
-C_ASSERT(sizeof(CVoteResult) == 0x14);
 
 // ---------------------------------------------------------------------------------------------
 // CVote (vftable 0xAFF410, 5 slots, 0x44 bytes, pooled; RTTI CVote): one master vote of a guild.
@@ -94,10 +66,15 @@ public:
 };
 
 C_ASSERT(FIELD_OFFSET(CVote, m_dwID) == 0x08);
+
 C_ASSERT(FIELD_OFFSET(CVote, m_byKind) == 0x0C);
+
 C_ASSERT(FIELD_OFFSET(CVote, m_mapResult) == 0x18);
+
 C_ASSERT(FIELD_OFFSET(CVote, m_vecTally) == 0x24);
+
 C_ASSERT(FIELD_OFFSET(CVote, m_vecCandidate) == 0x34);
+
 C_ASSERT(sizeof(CVote) == 0x44);
 
 // ---------------------------------------------------------------------------------------------

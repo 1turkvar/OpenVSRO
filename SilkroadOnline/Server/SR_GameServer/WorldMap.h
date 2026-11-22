@@ -5,10 +5,12 @@
 #include <map>
 #include <vector>
 
-#include "SR_GameServer/Map.h"                     // RegionMap, ClimateRegionMap
+#include "SR_GameServer/WorldLayerObjContainer.h"
 
 class CMsg;
+
 class CRegion;
+
 struct RefRegionRow;
 
 // WorldMap.cpp: CWorldMap, the regions of one game world (CMap keeps one per world). It creates
@@ -68,6 +70,7 @@ public:
 };
 
 C_ASSERT(FIELD_OFFSET(CWorldMap, m_mapRegion) == 0x0C);
-C_ASSERT(FIELD_OFFSET(CWorldMap, m_mapClimate) == 0x20);
-C_ASSERT(sizeof(CWorldMap) == 0x2C);
 
+C_ASSERT(FIELD_OFFSET(CWorldMap, m_mapClimate) == 0x20);
+
+C_ASSERT(sizeof(CWorldMap) == 0x2C);

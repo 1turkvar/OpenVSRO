@@ -11,60 +11,78 @@
 #include "ServerCommon/InstanceRecords.h"
 #include "ServerCommon/RefDataObj.h"
 #include "ServerCommon/ReferenceData.h"
-#include "SR_GameServer/AQAvatarSpecial.h"
+#include "SR_GameServer/AsyncQuery_LogWriter.h"
 #include "SR_GameServer/AsyncQuery.h"
-#include "SR_GameServer/AQStorageUpdater.h"
+#include "SR_GameServer/AsyncQuery_Storage.h"
 #include "SR_GameServer/InstanceItem.h"
 #include "SR_GameServer/FleaMarket.h"
 #include "SR_GameServer/Game.h"
-#include "SR_GameServer/GameNet.h"
+#include "SR_GameServer/GObjRelationMgr.h"
 #include "SR_GameServer/GameServerExtern.h"
 #include "SR_GameServer/GItemEquip.h"
 #include "SR_GameServer/GObjChar.h"
-#include "SR_GameServer/LogBuilder.h"
+#include "SR_GameServer/Transaction.h"
 #include "SR_GameServer/OpenMarketAgent.h"
 #include "SR_GameServer/TradeMgr.h"
 
-const char* GItem_GetCreaterName(CGItem* pItem)
-{
-    return GItem_GetRecord(pItem)->CreaterName.c_str();
-}
+#include <string.h>
+#include <strsafe.h>
+#include "SR_GameServer/GameExtern.h"
 
-BYTE GItem_GetOptLevel(CGItem* pItem, BOOL bTotal, BYTE byExtra)
-{
-    if (!bTotal)
-        return GItem_GetRecord(pItem)->OptLevel;
-    BYTE byOptLevel = GItem_GetRecord(pItem)->OptLevel;
-    BYTE byLevel = (BYTE)(GItem_SumBindingOptionValues2(pItem) + byOptLevel + byExtra);
-    // The original passes the slot of byExtra for the high WORD (it is not read again).
-    WORD wHigh = 0;
-    DWORD dwOut = 0;
-    WORD wID = 0;
-    mfunc_desc* pDesc = NULL;
-    if (GItem_FindMagParam(pItem, 0x7265696E, &wHigh, &dwOut, &pDesc, &wID) == -1)
-        return byLevel;
-    return (BYTE)(byLevel + ((const BYTE*)pDesc)[0x10]);
-}
+// The texts of an item for the logs (LogBuilder): GItem_GetText (sub_4909F0) and
+// GItem_AppendText (sub_491BD0). The magic parameters are named by the parameter code of their
+// option descriptor (a multi-character constant: 'str' is 0x737472).
 
-BYTE GItem_SumBindingOptionValues2(CGItem* pItem)
+// sub_492480 (__stdcall): the options of the list that belong to the item (nItemDBID is its
+// ID64) move to the record.
+static void GItem_TakeBindingOptions(CGItem* pItem, CInstanceItem::BindingOptionList* pList)
 {
-    BYTE bySum = 0;
-    CInstanceItem::BindingOptionList* pList = GItem_FindBindingOptions(pItem, 2);
-    if (pList)
+    if (pList->empty())
+        return;
+    __int64 nID64 = pItem->GetID64();
+    CInstanceItem::BindingOptionList::iterator it = pList->begin();
+    while (it != pList->end())
     {
-        for (CInstanceItem::BindingOptionList::iterator it = pList->begin();
-             it != pList->end(); ++it)
+        CInstanceBindingOptionWithItem* pOption = *it;
+        if (nID64 != pOption->nItemDBID)
         {
-            if (*it)
-                bySum = (BYTE)(bySum + (*it)->nOptValue);
+            ++it;
+            continue;
         }
+        BYTE byType = pOption->GetOptType();
+        if (!byType)
+        {
+            BSAssertFail();
+            LogPrintf(0x2000000, "Invalid bind option type value is used!! (%d)", 0);
+        }
+        pItem->GetRecord()->AddBindingOption(byType, pOption);
+        it = pList->erase(it);
     }
-    return bySum;
 }
 
-BYTE GItem_GetMagParamNum(CGItem* pItem)
+// ---------------------------------------------------------------------------------------------
+// Stacks and rent
+
+// Util_StrCompareLocale (0x426F30, pszA in edi, pszB in esi): 0 when the strings are equal.
+static inline int Util_StrCompareLocale(const char* pszA, const char* pszB)
 {
-    BYTE byNum = GItem_GetRecord(pItem)->MagParamNum;
+    int nLenB = lstrlenA(pszB);
+    int nLenA = lstrlenA(pszA);
+    return CompareStringA(0x400, 0, pszA, nLenA, pszB, nLenB) - 2;
+}
+
+// ---------------------------------------------------------------------------------------------
+// The magic parameters
+
+static inline RefMagicOptTables& GameRef_GetMagicOpt()
+{
+    return reinterpret_cast<CReferenceData*>(GetSingleton_CGameReferenceData())->m_MagicOpt;
+}
+
+// The MagParamNum of the record; above 12 it is logged and asserted (and used).
+static inline BYTE InstanceItem_GetMagParamNumChecked(CInstanceItem* pRecord)
+{
+    BYTE byNum = pRecord->MagParamNum;
     if (byNum > 12)
     {
         LogPrintf(0x2000001, "Item's MagParamNum(%d) is out of range", byNum);
@@ -73,39 +91,237 @@ BYTE GItem_GetMagParamNum(CGItem* pItem)
     return byNum;
 }
 
-BOOL GItem_HasID64(CGItem* pItem)
+namespace
 {
-    return GItem_GetRecord(pItem)->ID64 != 0;
+
+// ---------------------------------------------------------------------------------------------
+// The rent period of an item (CInstanceRentItemInfo, ServerCommon/InstanceRecords.h)
+
+
+// The CDateTime of a record time (the year sign-extended, the rest unsigned).
+CDateTime RentTime_ToDateTime(const TIMESTAMP_STRUCT& ts)
+{
+    return CDateTime((short)ts.year, (WORD)ts.month, (WORD)ts.day, (WORD)ts.hour,
+                     (WORD)ts.minute, (WORD)ts.second);
 }
 
-int GItem_GetMaxStack(CGItem* pItem)
+// The argument of the text of a magic parameter.
+enum
 {
-    CInstanceItem* pRecord = GItem_GetRecord(pItem);
-    if (!pRecord->m_pRefObj)
-        BSAssertFail();
-    return static_cast<RefObjItem*>(pRecord->m_pRefObj)->MaxStack;
+    MAGTEXT_VALUE,              // the high DWORD of the parameter
+    MAGTEXT_VALUE_MINUS_1,      // the high DWORD - 1
+    MAGTEXT_VALUE_OR_MLEVEL,    // the high DWORD, the MLevel of the option when it is 0
+    MAGTEXT_DESC10,             // the DWORD +0x10 of the descriptor
+    MAGTEXT_DESC14_VALUE,       // the DWORD +0x14 of the descriptor, then the high DWORD
+    MAGTEXT_NONE,
+};
+
+struct ITEM_MAGTEXT
+{
+    DWORD       dwCode;
+    const char* pszFormat;
+    BYTE        byArg;          // MAGTEXT_*
+    BYTE        bCheck;         // a failed format is asserted
+};
+
+// sub_4909F0 (StringCchPrintfA results not checked).
+const ITEM_MAGTEXT s_aGetText[] =
+{
+    { 0x7265696E, "reinforce +%d%%",        MAGTEXT_DESC10,             0 },    // 'rein'
+    { 0x73747261, "AVT str +%d",            MAGTEXT_VALUE,              0 },    // 'stra'
+    { 0x7374726A, "3job str +%d",           MAGTEXT_VALUE,              0 },    // 'strj'
+    { 0x6E726570, "unreparable",            MAGTEXT_NONE,               0 },    // 'nrep'
+    { 0x6D707267, "AVT mprg +%d%%",         MAGTEXT_VALUE,              0 },    // 'mprg'
+    { 0x6D646961, "AVT mdia +%d%%",         MAGTEXT_VALUE,              0 },    // 'mdia'
+    { 0x696E746A, "3job int +%d",           MAGTEXT_VALUE,              0 },    // 'intj'
+    { 0x6C756361, "AVT luck +%d%%",         MAGTEXT_VALUE,              0 },    // 'luca'
+    { 0x696E7461, "AVT int +%d",            MAGTEXT_VALUE,              0 },    // 'inta'
+    { 0x68707267, "AVT hprg +%d%%",         MAGTEXT_VALUE,              0 },    // 'hprg'
+    { 0x64727561, "AVT drua +%d%%",         MAGTEXT_VALUE,              0 },    // 'drua'
+    { 0x00737472, "str +%d",                MAGTEXT_VALUE_OR_MLEVEL,    0 },    // 'str'
+    { 0x64617261, "AVT dara +%d%%",         MAGTEXT_VALUE,              0 },    // 'dara'
+    { 0x006D7061, "AVT mp +%d",             MAGTEXT_VALUE,              0 },    // 'mpa'
+    { 0x00696E74, "int +%d",                MAGTEXT_VALUE_OR_MLEVEL,    0 },    // 'int'
+    { 0x00687261, "AVT hr +%d%%",           MAGTEXT_VALUE,              0 },    // 'hra'
+    { 0x00657261, "AVT er +%d%%",           MAGTEXT_VALUE,              0 },    // 'era'
+    { 0x00687061, "AVT hp +%d",             MAGTEXT_VALUE,              0 },    // 'hpa'
+    { 0x64757261, "dec-dura %d%%",          MAGTEXT_VALUE,              0 },    // 'dura'
+    { 0x00726570, "rep: %d",                MAGTEXT_VALUE_MINUS_1,      0 },    // 'rep'
+    { 0x61737472, "astr +%d",               MAGTEXT_VALUE,              0 },    // 'astr'
+    { 0x61746861, "atha: %d",               MAGTEXT_VALUE,              0 },    // 'atha'
+    { 0x00637269, "critical +%d",           MAGTEXT_VALUE,              0 },    // 'cri'
+    { 0x00007A62, "anti-zombie +%d%%",      MAGTEXT_VALUE,              0 },    // 'zb'
+    { 0x00617065, "ape: %d",                MAGTEXT_VALUE,              0 },    // 'ape'
+    { 0x00627269, "block rate +%d",         MAGTEXT_VALUE,              0 },    // 'bri'
+    { 0x00007073, "anti-toxin +%d%%",       MAGTEXT_VALUE,              0 },    // 'ps'
+    { 0x00006870, "hp +%d%%",               MAGTEXT_VALUE,              0 },    // 'hp'
+    { 0x00006872, "hr +%d%%",               MAGTEXT_VALUE,              0 },    // 'hr'
+    { 0x00006D70, "mp +%d",                 MAGTEXT_VALUE,              0 },    // 'mp'
+    { 0x0000667A, "anti-frost +%d%%",       MAGTEXT_VALUE,              0 },    // 'fz'
+    { 0x00006275, "anti-burn +%d%%",        MAGTEXT_VALUE,              0 },    // 'bu'
+    { 0x00006572, "er +%d%%",               MAGTEXT_VALUE,              0 },    // 'er'
+    { 0x00006573, "anti-eshock +%d%%",      MAGTEXT_VALUE,              0 },    // 'es'
+    { 0x72646969, "resist disease +%d%%",   MAGTEXT_VALUE,              0 },    // 'rdii'
+    { 0x696E7476, "avatar int +%d",         MAGTEXT_VALUE,              0 },    // 'intv'
+    { 0x6C75636B, "luck: %d",               MAGTEXT_VALUE,              0 },    // 'luck'
+    { 0x72637369, "resist csmp +%d%%",      MAGTEXT_VALUE,              0 },    // 'rcsi'
+    { 0x68706D70, "regen hpmp +%d%%",       MAGTEXT_VALUE,              0 },    // 'hpmp'
+    { 0x64757275, "duru +%d%%",             MAGTEXT_VALUE,              0 },    // 'duru'
+    { 0x6576626C, "evbl +%d%%",             MAGTEXT_VALUE,              0 },    // 'evbl'
+    { 0x65766372, "evcr +%d%%",             MAGTEXT_VALUE,              0 },    // 'evcr'
+    { 0x736F6C69, "solid: %d",              MAGTEXT_VALUE,              0 },    // 'soli'
+    { 0x72666569, "resist fear +%d%%",      MAGTEXT_VALUE,              0 },    // 'rfei'
+    { 0x72736C69, "resist sleep +%d%%",     MAGTEXT_VALUE,              0 },    // 'rsli'
+    { 0x72737469, "resist stun +%d%%",      MAGTEXT_VALUE,              0 },    // 'rsti'
+    { 0x73747276, "avatar str +%d",         MAGTEXT_VALUE,              0 },    // 'strv'
+    { 0x756D7075, "NASRUN umpc +%d%%",      MAGTEXT_VALUE,              0 },    // 'umpu'
+};
+
+// sub_491BD0 (the entries with bCheck assert a failed format).
+const ITEM_MAGTEXT s_aAppendText[] =
+{
+    { 0x72736C69, "resist sleep +%d%%",     MAGTEXT_VALUE,              1 },    // 'rsli'
+    { 0x7265696E, "reinforce +%d%%",        MAGTEXT_DESC10,             1 },    // 'rein'
+    { 0x72666569, "resist fear +%d%%",      MAGTEXT_VALUE,              1 },    // 'rfei'
+    { 0x72646969, "resist disease +%d%%",   MAGTEXT_VALUE,              1 },    // 'rdii'
+    { 0x6E726570, "unreparable",            MAGTEXT_NONE,               1 },    // 'nrep'
+    { 0x72637369, "resist csmp +%d%%",      MAGTEXT_VALUE,              1 },    // 'rcsi'
+    { 0x756D7075, "NASRUN umdc +%d%%",      MAGTEXT_VALUE,              1 },    // 'umpu'
+    { 0x73747261, "Ava str +%d",            MAGTEXT_VALUE,              1 },    // 'stra'
+    { 0x72737469, "resist stun +%d%%",      MAGTEXT_VALUE,              1 },    // 'rsti'
+    { 0x736F6C69, "solid(%d%%): %d",        MAGTEXT_DESC14_VALUE,       0 },    // 'soli'
+    { 0x6D707267, "Ava mprg +%d%%",         MAGTEXT_VALUE,              1 },    // 'mprg'
+    { 0x68706D70, "regen hpmp +%d%%",       MAGTEXT_VALUE,              1 },    // 'hpmp'
+    { 0x6576626C, "evbl +%d%%",             MAGTEXT_VALUE,              1 },    // 'evbl'
+    { 0x65766372, "evcr +%d%%",             MAGTEXT_VALUE,              1 },    // 'evcr'
+    { 0x64757275, "duru +%d%%",             MAGTEXT_VALUE,              1 },    // 'duru'
+    { 0x64727561, "Ava daru +%d%%",         MAGTEXT_VALUE,              1 },    // 'drua'
+    { 0x64757261, "flaw -%d%%",             MAGTEXT_VALUE,              1 },    // 'dura'
+    { 0x6D646961, "Ava mdia +%d%%",         MAGTEXT_VALUE,              1 },    // 'mdia'
+    { 0x6C75636B, "luck(%d%%): %d",         MAGTEXT_DESC14_VALUE,       0 },    // 'luck'
+    { 0x68707267, "Ava hprg +%d%%",         MAGTEXT_VALUE,              1 },    // 'hprg'
+    { 0x696E7461, "Ava int +%d",            MAGTEXT_VALUE,              1 },    // 'inta'
+    { 0x64617261, "Ava dara +%d%%",         MAGTEXT_VALUE,              1 },    // 'dara'
+    { 0x006D7061, "Ava mp +%d",             MAGTEXT_VALUE,              1 },    // 'mpa'
+    { 0x00687261, "Ava hr +%d%%",           MAGTEXT_VALUE,              1 },    // 'hra'
+    { 0x00696E74, "int +%d",                MAGTEXT_VALUE_OR_MLEVEL,    0 },    // 'int'
+    { 0x00687061, "Ava hp +%d",             MAGTEXT_VALUE,              1 },    // 'hpa'
+    { 0x00637269, "critical +%d",           MAGTEXT_VALUE,              1 },    // 'cri'
+    { 0x00657261, "Ava er +%d%%",           MAGTEXT_VALUE,              1 },    // 'era'
+    { 0x61746861, "atha(%d%%): %d",         MAGTEXT_DESC14_VALUE,       0 },    // 'atha'
+    { 0x61737472, "astr +%d",               MAGTEXT_VALUE,              1 },    // 'astr'
+    { 0x00726570, "rep: %d,",               MAGTEXT_VALUE_MINUS_1,      0 },    // 'rep'
+    { 0x00737472, "str +%d",                MAGTEXT_VALUE_OR_MLEVEL,    0 },    // 'str'
+    { 0x00627269, "block rate +%d",         MAGTEXT_VALUE,              1 },    // 'bri'
+    { 0x00006872, "hr +%d%%",               MAGTEXT_VALUE,              1 },    // 'hr'
+    { 0x0000667A, "anti-frostbite +%d%%",   MAGTEXT_VALUE,              1 },    // 'fz'
+    { 0x00006870, "hp +%d",                 MAGTEXT_VALUE,              1 },    // 'hp'
+    { 0x00006573, "anti-eshock +%d%%",      MAGTEXT_VALUE,              1 },    // 'es'
+    { 0x00006275, "anti-burn +%d%%",        MAGTEXT_VALUE,              1 },    // 'bu'
+    { 0x00006572, "er +%d%%",               MAGTEXT_VALUE,              1 },    // 'er'
+    { 0x00007A62, "anti-zombie +%d%%",      MAGTEXT_VALUE,              1 },    // 'zb'
+    { 0x00006D70, "mp +%d",                 MAGTEXT_VALUE,              1 },    // 'mp'
+    { 0x00007073, "anti-toxin +%d%%",       MAGTEXT_VALUE,              1 },    // 'ps'
+    { 0x00617065, "ape(%d%%): %d,",         MAGTEXT_DESC14_VALUE,       0 },    // 'ape'
+};
+
+const ITEM_MAGTEXT* MagText_Find(const ITEM_MAGTEXT* pTable, int nCount, DWORD dwCode)
+{
+    for (int i = 0; i < nCount; ++i)
+    {
+        if (pTable[i].dwCode == dwCode)
+            return &pTable[i];
+    }
+    return NULL;
 }
 
-BYTE GItem_GetReqLevel(CGItem* pItem, BYTE byIndex)
+// The text of the entry into the buffer; the StringCchPrintfA result.
+HRESULT MagText_Format(char* pszBuffer, size_t cchBuffer, const ITEM_MAGTEXT* pText,
+                       const mfunc_desc* pDesc, DWORD dwValue, DWORD dwMLevel)
 {
-    CInstanceItem* pRecord = GItem_GetRecord(pItem);
-    if (byIndex >= 4)
-        BSAssertFail();
-    const RefObjReqLevel& req = pRecord->m_pRefObj->ReqLevel[byIndex];
-    if (req.Type < 0)
-        return 0;
-    return req.Level;
+    const DWORD* pdwDesc = (const DWORD*)pDesc;
+    switch (pText->byArg)
+    {
+    case MAGTEXT_VALUE_MINUS_1:
+        return StringCchPrintfA(pszBuffer, cchBuffer, pText->pszFormat, dwValue - 1);
+    case MAGTEXT_VALUE_OR_MLEVEL:
+        return StringCchPrintfA(pszBuffer, cchBuffer, pText->pszFormat,
+                                dwValue ? dwValue : dwMLevel);
+    case MAGTEXT_DESC10:
+        return StringCchPrintfA(pszBuffer, cchBuffer, pText->pszFormat, pdwDesc[4]);
+    case MAGTEXT_DESC14_VALUE:
+        return StringCchPrintfA(pszBuffer, cchBuffer, pText->pszFormat, pdwDesc[5], dwValue);
+    case MAGTEXT_NONE:
+        return StringCchPrintfA(pszBuffer, cchBuffer, pText->pszFormat);
+    default:
+        return StringCchPrintfA(pszBuffer, cchBuffer, pText->pszFormat, dwValue);
+    }
 }
 
-int GItem_GetDegree(CGItem* pItem)
+// The bracketed list of the magic parameters ("[a, b]"); a parameter without an option is left
+// out (and gets no separator). bGetText: the texts of sub_4909F0 (an unknown code is asserted),
+// otherwise the ones of sub_491BD0.
+void MagText_Build(CInstanceItem* pRecord, BOOL bGetText, char* pszBuffer, size_t cchBuffer,
+                   std::string& strParams)
 {
-    BYTE byClass = static_cast<RefObjItem*>(GItem_GetRecord(pItem)->m_pRefObj)->ItemClass;
-    if (!byClass)
-        return 0;
-    if (GItem_IsEquip(pItem))
-        return (byClass - 1) / 3 + 1;
-    return byClass;
+    strParams.assign("[");
+    int nNum = pRecord->MagParamNum;
+    for (int i = 0; i < nNum; ++i)
+    {
+        unsigned __int64 nParam = pRecord->MagParam[i];
+        pszBuffer[0] = 0;
+        DWORD dwValue = (DWORD)(nParam >> 32);
+        DWORD dwMLevel = 0;
+        mfunc_desc* pDesc = reinterpret_cast<CReferenceData*>(GetSingleton_CGameReferenceData())
+                                ->m_MagicOpt.FindMagicOption((WORD)nParam, &dwMLevel);
+        if (!pDesc)
+            continue;
+        DWORD dwCode = pDesc->m_dwCode;
+        if (bGetText)
+        {
+            const ITEM_MAGTEXT* pText =
+                MagText_Find(s_aGetText, sizeof(s_aGetText) / sizeof(s_aGetText[0]), dwCode);
+            if (pText)
+            {
+                MagText_Format(pszBuffer, cchBuffer, pText, pDesc, dwValue, dwMLevel);
+            }
+            else
+            {
+                StringCchPrintfA(pszBuffer, cchBuffer, "unknown magic opt!!![%d]", dwCode);
+                BSAssertFail();
+            }
+        }
+        else
+        {
+            const ITEM_MAGTEXT* pText = MagText_Find(
+                s_aAppendText, sizeof(s_aAppendText) / sizeof(s_aAppendText[0]), dwCode);
+            if (pText)
+            {
+                if (MagText_Format(pszBuffer, cchBuffer, pText, pDesc, dwValue, dwMLevel) &&
+                    pText->bCheck)
+                {
+                    BSAssertFail();
+                }
+            }
+            else
+            {
+                StringCchPrintfA(pszBuffer, cchBuffer, "unknown bless[%d]", dwCode);
+            }
+        }
+        strParams.append(pszBuffer, strlen(pszBuffer));
+        if (i < nNum - 1)
+            strParams.append(", ", 2);
+    }
+    strParams.append("]", 1);
 }
+
+void String_AppendIfAny(std::string* pstrTo, const std::string& str)
+{
+    if (str.size())
+        pstrTo->append(str, 0, std::string::npos);
+}
+
+}  // namespace
 
 // ---------------------------------------------------------------------------------------------
 // CGItem
@@ -160,33 +376,6 @@ void CGItem::Update(float fElapsed)
             ReleasePickOwner();
     }
     CGObj::Update(fElapsed);
-}
-
-// sub_492480 (__stdcall): the options of the list that belong to the item (nItemDBID is its
-// ID64) move to the record.
-static void GItem_TakeBindingOptions(CGItem* pItem, CInstanceItem::BindingOptionList* pList)
-{
-    if (pList->empty())
-        return;
-    __int64 nID64 = pItem->GetID64();
-    CInstanceItem::BindingOptionList::iterator it = pList->begin();
-    while (it != pList->end())
-    {
-        CInstanceBindingOptionWithItem* pOption = *it;
-        if (nID64 != pOption->nItemDBID)
-        {
-            ++it;
-            continue;
-        }
-        BYTE byType = pOption->GetOptType();
-        if (!byType)
-        {
-            BSAssertFail();
-            LogPrintf(0x2000000, "Invalid bind option type value is used!! (%d)", 0);
-        }
-        pItem->GetRecord()->AddBindingOption(byType, pOption);
-        it = pList->erase(it);
-    }
 }
 
 BOOL CGItem::Initialize(DWORD dwWorldLayer, DWORD dwGameID, CInstanceObj* pRecord, DWORD dwArg4,
@@ -276,6 +465,126 @@ void CGItem::WriteToStream(CByteStream* pStream, int nMode)
         BSAssertFail();
         break;
     }
+}
+
+// sub_4909F0 (item in ecx; kind, string pushed; DB_Insert_Skill, sub_4781C0). byKind: 1 the
+// name, 2 the IDs, 4 the count, 8 the options.
+void GItem_GetText(CGItem* pItem, BYTE byKind, std::string* pstrText)
+{
+    pstrText->clear();
+    const RefObjCommonRow* pRef = pItem->m_pRecord->m_pRefObj;
+    if (!pRef)
+        return;
+    char szText[0x800];
+    memset(szText, 0, sizeof(szText));
+    std::string strName;
+    std::string strIDs;
+    std::string strCount;
+    std::string strDetail;
+
+    szText[0] = 0;
+    if (byKind & 1)
+    {
+        if (StringCchPrintfA(szText, 0x800, "[%s]", pRef->ObjName128.c_str()))
+            BSAssertFail();
+        strName.assign(szText, strlen(szText));
+    }
+    szText[0] = 0;
+    if (byKind & 2)
+    {
+        if (StringCchPrintfA(szText, 0x800, "[DBID: %I64d, RefID: %d]", pItem->GetRecord()->ID64,
+                             pItem->GetRecord()->RefItemID))
+        {
+            BSAssertFail();
+        }
+        strIDs.assign(szText, strlen(szText));
+    }
+    szText[0] = 0;
+    if (byKind & 4)
+    {
+        HRESULT hr;
+        if (pItem->IsExpendables())
+        {
+            if (pItem->IsGold())
+                hr = StringCchPrintfA(szText, 0x800, " [Amount: %d]", pItem->GetRecord()->Data);
+            else
+                hr = StringCchPrintfA(szText, 0x800, " [Count:%d]", pItem->GetRecord()->Data);
+        }
+        else if (pItem->IsEquip())
+        {
+            hr = StringCchPrintfA(szText, 0x800, " [Dur: %d/%d]", pItem->GetRecord()->Data,
+                                  *(const DWORD*)((const BYTE*)pItem + 0x194));
+        }
+        else if (pItem->IsContainerSummonerItem() == 1)
+        {
+            hr = StringCchPrintfA(szText, 0x800, " [Assigned COS: %d]",
+                                  pItem->GetRecord()->Data);
+        }
+        else
+        {
+            strcpy_s(szText, 0x800, " [?]");
+            hr = S_OK;
+        }
+        if (hr)
+            BSAssertFail();
+        strCount.assign(szText, strlen(szText));
+    }
+
+    szText[0] = 0;
+    if (pItem->IsEquip() && (byKind & 8))
+    {
+        std::string strGender;
+        std::string strOpt;
+        std::string strVar;
+        std::string strParams;
+        BYTE byGender = static_cast<const RefObjItem*>(pRef)->ReqGender;
+        if (byGender == 1)
+            strGender.assign("[M] ");
+        else if (byGender == 0)
+            strGender.assign("[F] ");
+        if (GItem_GetOptLevel(pItem, TRUE, 0))
+        {
+            BYTE byOptLevel = GItem_GetOptLevel(pItem, TRUE, 0);
+            if (StringCchPrintfA(szText, 0x800, "[Opt: +%d] ", byOptLevel))
+                BSAssertFail();
+            strOpt.assign(szText);
+        }
+        if (pItem->GetRecord()->Variance)
+        {
+            if (StringCchPrintfA(szText, 0x800, "[Var: %I64d] ", pItem->GetRecord()->Variance))
+                BSAssertFail();
+            strVar.assign(szText);
+        }
+        if (pItem->GetRecord()->MagParamNum)
+            MagText_Build(pItem->GetRecord(), TRUE, szText, 0x800, strParams);
+        String_AppendIfAny(&strDetail, strGender);
+        String_AppendIfAny(&strDetail, strOpt);
+        String_AppendIfAny(&strDetail, strVar);
+        String_AppendIfAny(&strDetail, strParams);
+    }
+    else if (pItem->IsTypeID_3_3_14_2())
+    {
+        if (byKind & 8)
+        {
+            CInstanceItem* pRecord = pItem->GetRecord();
+            BYTE byNum = pRecord->MagParamNum;
+            StringCchPrintfA(szText, 0x800, "^^%d^^", (DWORD)pRecord->MagParam[0]);
+            strDetail.append(szText, strlen(szText));
+            StringCchPrintfA(szText, 0x800, " ^^%d^^", (DWORD)pItem->GetRecord()->MagParam[1]);
+            strDetail.append(szText, strlen(szText));
+            for (int i = 2; i < byNum; ++i)
+            {
+                // BUG(GS-412): "%i64d" is %i followed by "64d"; the high DWORD is not printed.
+                StringCchPrintfA(szText, 0x800, ",%i64d", pItem->GetRecord()->MagParam[i]);
+                strDetail.append(szText, strlen(szText));
+            }
+        }
+    }
+
+    String_AppendIfAny(pstrText, strName);
+    String_AppendIfAny(pstrText, strIDs);
+    String_AppendIfAny(pstrText, strCount);
+    String_AppendIfAny(pstrText, strDetail);
 }
 
 WORD CGItem::DoJob(int* pnCount, CMsg* pMsg, DWORD dwArg3)
@@ -465,9 +774,48 @@ void CGItem::SetOwner(CGObj* pOwner)
         m_dwOwnerID = pOwner->m_dwGameID;
 }
 
-void CGItem::SetItemLock(int nValue)
+// sub_491BD0 (string in ecx, item pushed; DB_Insert_Skill): the gender, OptLevel, Variance and
+// magic parameters of an equipment (by the reference object of its RefItemID).
+void GItem_AppendText(std::string* pstrText, CGItem* pItem)
 {
-    m_dwItemLock = nValue;
+    const RefObjCommonRow* pRef = (const RefObjCommonRow*)GameReferenceData_FindObj(
+        GetSingleton_CGameReferenceData(), pItem->GetRecord()->RefItemID);
+    if (!pRef)
+        return;
+    WORD wTypeID = pRef->TypeID;
+    if ((wTypeID & 2) || (wTypeID & 0x1C) != 0xC || (wTypeID & 0x60) != 0x20)
+        return;
+    std::string strGender;
+    std::string strOpt;
+    std::string strVar;
+    std::string strParams;
+    char szText[0x400];
+    BYTE byGender = static_cast<const RefObjItem*>(pRef)->ReqGender;
+    if (byGender == 1)
+        strGender.assign("[M] ", 4);
+    else if (byGender == 0)
+        strGender.assign("[F] ");
+    CInstanceItem* pRecord = pItem->GetRecord();
+    if (pRecord->OptLevel)
+    {
+        szText[0] = 0;
+        if (StringCchPrintfA(szText, 0x400, "[OptLvl: +%d] ", pRecord->OptLevel))
+            BSAssertFail();
+        strOpt.assign(szText, strlen(szText));
+    }
+    if (pItem->GetRecord()->Variance)
+    {
+        szText[0] = 0;
+        if (StringCchPrintfA(szText, 0x400, "[Var: %I64d] ", pItem->GetRecord()->Variance))
+            BSAssertFail();
+        strVar.assign(szText, strlen(szText));
+    }
+    if (pItem->GetRecord()->MagParamNum)
+        MagText_Build(pItem->GetRecord(), FALSE, szText, 0x400, strParams);
+    pstrText->append(strGender, 0, std::string::npos);
+    pstrText->append(strOpt, 0, std::string::npos);
+    pstrText->append(strVar, 0, std::string::npos);
+    pstrText->append(strParams, 0, std::string::npos);
 }
 
 BOOL CGItem::IsRentItem()
@@ -535,17 +883,6 @@ void GItem_SetItemLock(CGItem* pItem, int nValue)
 int GItem_IsRentItem(CGItem* pItem)
 {
     return pItem->IsRentItem();
-}
-
-// ---------------------------------------------------------------------------------------------
-// Stacks and rent
-
-// Util_StrCompareLocale (0x426F30, pszA in edi, pszB in esi): 0 when the strings are equal.
-static inline int Util_StrCompareLocale(const char* pszA, const char* pszB)
-{
-    int nLenB = lstrlenA(pszB);
-    int nLenA = lstrlenA(pszA);
-    return CompareStringA(0x400, 0, pszA, nLenA, pszB, nLenB) - 2;
 }
 
 BOOL GItem_GetMergeCount(CGItem* pDest, CGItem* pSrc, int* pnCount)
@@ -620,26 +957,6 @@ WORD* TypeID_Make(WORD* pwOut, BYTE byTypeID1, WORD wTypeID4, BYTE byTypeID3, BY
     dw = (dw << 1) | (byBionic & 1);
     *pwOut = (WORD)(dw << 1);
     return pwOut;
-}
-
-// ---------------------------------------------------------------------------------------------
-// The magic parameters
-
-static inline RefMagicOptTables& GameRef_GetMagicOpt()
-{
-    return reinterpret_cast<CReferenceData*>(GetSingleton_CGameReferenceData())->m_MagicOpt;
-}
-
-// The MagParamNum of the record; above 12 it is logged and asserted (and used).
-static inline BYTE InstanceItem_GetMagParamNumChecked(CInstanceItem* pRecord)
-{
-    BYTE byNum = pRecord->MagParamNum;
-    if (byNum > 12)
-    {
-        LogPrintf(0x2000001, "Item's MagParamNum(%d) is out of range", byNum);
-        BSAssertFail();
-    }
-    return byNum;
 }
 
 mfunc_desc* GItem_GetMagParamAt(CGItem* pItem, int nIndex, WORD* pwID, WORD* pwHigh,
@@ -974,21 +1291,6 @@ BYTE GItem_GetSocketState(CGItem* pItem, BYTE bySlot)
         return 0;
     return (BYTE)(((*it)->nOptID != 0) + 1);
 }
-
-// ---------------------------------------------------------------------------------------------
-// The rent period of an item (CInstanceRentItemInfo, ServerCommon/InstanceRecords.h)
-
-namespace
-{
-
-// The CDateTime of a record time (the year sign-extended, the rest unsigned).
-CDateTime RentTime_ToDateTime(const TIMESTAMP_STRUCT& ts)
-{
-    return CDateTime((short)ts.year, (WORD)ts.month, (WORD)ts.day, (WORD)ts.hour,
-                     (WORD)ts.minute, (WORD)ts.second);
-}
-
-} // namespace
 
 // sub_85F9B0
 int CInstanceRentItemInfo::CheckPeriod()

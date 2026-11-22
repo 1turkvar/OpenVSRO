@@ -7,9 +7,13 @@
 #include "BSLib/ChunkAllocator.h"
 
 class CGObj;
+
 class CGObjChar;
+
 class CMsg;
+
 class CSkillData;
+
 struct GOBJ_PLACE;
 
 // GCharAutoCommandActor.cpp: the automatic commands of a character (attack, pick up, trace, skill,
@@ -72,8 +76,11 @@ public:
 };
 
 C_ASSERT(FIELD_OFFSET(sAutoCommand, m_pSkill) == 0x08);
+
 C_ASSERT(FIELD_OFFSET(sAutoCommand, m_nState) == 0x1C);
+
 C_ASSERT(FIELD_OFFSET(sAutoCommand, m_pTarget) == 0x30);
+
 C_ASSERT(sizeof(sAutoCommand) == 0x34);
 
 // The pool of the commands (0xCCF0B0; dynamic initializer sub_4AF630, exit destructor
@@ -82,9 +89,11 @@ extern CChunkAllocatorST<sAutoCommand> g_AutoCommandPool;
 
 // sub_4AC910: a command of the pool, marked in use.
 sAutoCommand* AutoCommand_New();
+
 // sub_4AC920 (__cdecl): Release of slot 0 inlined without the log (a command that is not in use
 // is left alone); the pointer becomes NULL.
 void AutoCommand_Free(sAutoCommand** ppCmd);
+
 // sub_4AC920's state setter (GetTickCount_wrap_5: state in eax, command in esi).
 void AutoCommand_SetState(sAutoCommand* pCmd, int nState);
 
@@ -172,8 +181,11 @@ public:
 };
 
 C_ASSERT(sizeof(CGCharAutoCommandActor::PFN_HANDLER) == 4);
+
 C_ASSERT(FIELD_OFFSET(CGCharAutoCommandActor, m_pOwner) == 0x10);
+
 C_ASSERT(FIELD_OFFSET(CGCharAutoCommandActor, m_apfnHandler) == 0x1C);
+
 C_ASSERT(sizeof(CGCharAutoCommandActor) == 0x34);
 
 // ---------------------------------------------------------------------------------------------
@@ -182,8 +194,10 @@ C_ASSERT(sizeof(CGCharAutoCommandActor) == 0x34);
 // sub_4AD3E0 (__thiscall on the target; actor pushed): the distance of the owner to the target
 // (0 and an assert without a target).
 float AutoCmd_GetDistance(CGObj* pTarget, CGCharAutoCommandActor* pActor);
+
 // sub_4AC890 (character in eax): parameter 33 (the default attack range) as a WORD.
 WORD GObjChar_GetDefaultRange(CGObjChar* pChar);
+
 // sub_4AC8D0 (out in eax, player in ecx; sub_4AD4A0, sub_4B0490): the place +0x2284 of the
 // player (a copy of the place a structure is used from).
 GOBJ_PLACE* GObjPC_CopyPlace2284(GOBJ_PLACE* pOut, CGObjChar* pPC);
@@ -205,8 +219,10 @@ GOBJ_PLACE* GObjPC_CopyPlace2284(GOBJ_PLACE* pOut, CGObjChar* pPC);
 // sub_4EAD40 (out in eax, character in ecx): the TypeID of the equipped weapon (bits 11 .. 15:
 // the weapon kind).
 WORD* GObjChar_GetWeaponTypeID(WORD* pOut, CGObjChar* pChar);
+
 // sub_4F10D0 (character in eax): the structure value (slot 402 of the target) can be used.
 BOOL GObjChar_CanUseStructure(CGObjChar* pChar, DWORD dwValue);
+
 // Slot 402 of a structure: CGObjSiegeStruct::GetRefEventStructID (GObjSiegeStruct.h).
 // sub_5F88F0 (manager in ecx, the world / layer pushed): 1 scales the ranges of the weapons 6 / 12
 // against monsters (sub_4AE590).
@@ -214,3 +230,58 @@ class CGameWorldMgr;
 // CGameWorldMgr::IsSiegeWorld: GameWorldMgr.h.
 // sub_49A1B0 GObjPC_Sub49A1B0: GItemExpendable.h (GS23).
 
+class CGObjChar;
+
+// GCharAutoNavigator.cpp: the auto navigator of a character (CGObjChar +0x1BF4). It walks the
+// character to a target until the distance is between the minimum and the maximum range of the
+// running automatic command (GCharAutoCommandActor.h); the moves are queued as 0x7021 (0x70C5
+// for a player on a vehicle) commands of the character's command source.
+
+// CGCharAutoNavigator (vftable 0xAECD1C, 0x1C bytes)
+class CGCharAutoNavigator
+{
+public:
+    // sub_4B02D0 (navigator in eax; the CGObjChar constructor)
+    CGCharAutoNavigator();
+    // sub_4B0310 (scalar deleting 0x4B02F0): Release.
+    virtual ~CGCharAutoNavigator();
+
+    // CGObjChar::SetField_0x4 (0x4B0340; owner in ecx, navigator in eax): 1.
+    BOOL SetOwner(CGObjChar* pOwner);
+    // sub_4B0320 (navigator in eax; CGObjChar::vf214): every field 0.
+    void Release();
+    // sub_4B0490 (navigator in ebx; CGObjChar::vf211): one step towards the target every 100 ms.
+    void Update();
+    // sub_4B03F0 (navigator in eax): a moving owner stops (slot 300 with the move angle), the
+    // target is dropped.
+    void Stop(BOOL bStopMove);
+    // sub_4B0350 (maximum in eax, navigator in ecx; target, minimum pushed): follows the target;
+    // FALSE while the owner casts (+0xC44) or without the target.
+    BOOL SetTarget(DWORD dwTargetID, WORD wMinRange, WORD wMaxRange);
+    // sub_4B0B40 (navigator in eax, minimum in cx, maximum in dx)
+    void SetRange(WORD wMinRange, WORD wMaxRange);
+
+private:
+    // sub_4B0450 (navigator in edi): the target forgets its chaser, the target ID 0.
+    void ClearTarget();
+    // sub_4B0B20 (navigator in eax): the target object exists.
+    BOOL HasTarget();
+
+public:
+    CGObjChar*  m_pOwner;           // +04
+    DWORD       m_dwTargetID;       // +08
+    WORD        m_wMinRange;        // +0C
+    WORD        m_wMaxRange;        // +0E
+    BYTE        m_by10;             // +10 only reset
+    BYTE        m_pad11[3];         // +11
+    DWORD       m_dwLastUpdate;     // +14
+    DWORD       m_dwChaserID;       // +18 the game ID of the character that follows this one
+};
+
+C_ASSERT(FIELD_OFFSET(CGCharAutoNavigator, m_pOwner) == 0x04);
+
+C_ASSERT(FIELD_OFFSET(CGCharAutoNavigator, m_wMinRange) == 0x0C);
+
+C_ASSERT(FIELD_OFFSET(CGCharAutoNavigator, m_dwChaserID) == 0x18);
+
+C_ASSERT(sizeof(CGCharAutoNavigator) == 0x1C);

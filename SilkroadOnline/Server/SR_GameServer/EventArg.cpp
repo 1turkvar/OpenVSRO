@@ -1,4 +1,5 @@
-#include "SR_GameServer/GameWorldMgr.h"
+#include "SR_GameServer/Game.h"
+#include "SR_GameServer/GameEventArg.h"
 
 #include <hash_map>
 #include <map>
@@ -16,9 +17,122 @@
 #include "SR_GameServer/GameWorldExtern.h"     // g_pRegionManager, GObj_Place
 #include "SR_GameServer/GItem.h"               // Map_FitPlace
 #include "SR_GameServer/GObj.h"
-#include "SR_GameServer/Map.h"                 // Map_RandomOffset
+#include "SR_GameServer/WorldLayerObjContainer.h"
+#include "SR_GameServer/AINavDataManager.h"
 #include "SR_GameServer/GObjPC.h"             // m_WorldContext
 #include "NavMesh_new/RegionManagerBody.h"
+
+#include <string>
+#include <vector>
+#include "ServerCommon/RefDataTeleport.h"           // RefTeleportLinkedEvent
+#include "ServerCommon/ReferenceData.h"             // RefRegionRow
+#include "ServerCommon/ShardDB.h"                   // GetSingleton_CShardDB
+#include "SR_GameServer/GObjChar.h"                    // DBTable_ReleaseRecord
+#include "SR_GameServer/OpenMarketAgent.h"                  // Game_RemoveObject
+#include "SR_GameServer/Region.h"
+#include "SR_GameServer/WorldMap.h"
+#include "SR_GameServer/EventArg.h"
+
+// GameWorldLayer.cpp: the members of CGameWorldLayer (GameWorld.h) ported so far.
+
+namespace
+{
+
+// The two monsters whose spawns are traced (CompareStringA, case-insensitive).
+const char SPAWN_TRACE_NAME1[] = "MOB_RM_WINGTRIBEKNIGHT";
+
+const char SPAWN_TRACE_NAME2[] = "MOB_RM_TAHOMET_ROC";
+
+inline BOOL IsSameName(const char* pszName, const char* pszConst)
+{
+    int nConst = lstrlenA(pszConst);
+    int nName = lstrlenA(pszName);
+    return CompareStringA(0x400, 0x10001, pszName, nName, pszConst, nConst) == CSTR_EQUAL;
+}
+
+}  // namespace
+
+// The place data of an event zone (the _RefEventZone row's +0xDC): +0xC the region, +0x10 /
+// +0x14 / +0x18 the position, +0x1C the angle.
+static const BYTE* EventZone_GetPlaceData(const RefTeleportLinkedEvent* pZone)
+{
+    return (const BYTE*)pZone->dwDC;
+}
+
+// sub_5F3310
+CGObjChar* CGameWorldLayer::CreateEventZoneObject(const RefTeleportLinkedEvent* pZone)
+{
+    if (!pZone || !pZone->dwDC || !m_wLayerID)
+        return NULL;
+
+    DWORD dwWorldLayer = GameWorld_MakeKey(m_dwWorldID, m_wLayerID);
+    const BYTE* pRefObj;
+    {
+        std::string strCodeName("STORE_EVENTZONE_DEFAULT");
+        pRefObj = GameReferenceData_FindObjByCodeName(GetSingleton_CGameReferenceData(),
+                                                      strCodeName);
+    }
+    if (!pRefObj)
+        return NULL;
+    WORD wTypeID = *(const WORD*)(pRefObj + 0x80);
+    if (!TypeID_Is4_2(&wTypeID))
+        return NULL;
+
+    // Instance table 27 (_STRUCT, CInstanceStruct): the record gets the reference object's ID.
+    CDBTable* pTable = GetSingleton_CShardDB()->GetTable(0x1B);
+    if (!pTable)
+        return NULL;
+    DWORD dwRefObjID = *(const DWORD*)(pRefObj + 0x08);
+    CDBRecord* pRecord = DBTable_CreateBoundHelper(pTable);
+    *(DWORD*)((BYTE*)pRecord + 0x20) = dwRefObjID;          // CInstanceStruct::m_nRefObjID
+    if (!dwRefObjID)
+        BSAssertFail();
+    CGObjChar* pObj = GObjFactory_CreateNPC(dwWorldLayer, pRecord, NULL, (void*)pZone, 1);
+    if (!pObj)
+    {
+        DBTable_ReleaseRecord(pTable, pRecord);
+        return NULL;
+    }
+
+    const BYTE* pData = EventZone_GetPlaceData(pZone);
+    GOBJ_PLACE place;
+    place.dw00 = 0;
+    place.dw04 = 0;
+    place.wRegionID = *(const WORD*)(pData + 0x0C);
+    place.w0A = 0;          // the original leaves the stack's high WORD here
+    place.x = *(const float*)(pData + 0x10);
+    place.y = *(const float*)(pData + 0x14);
+    place.z = *(const float*)(pData + 0x18);
+    float fAngle = *(const float*)(pData + 0x1C);
+    if (!GObj_EnterWorld((CGObj*)pObj, dwWorldLayer, place, place, fAngle, 1))
+    {
+        Game_RemoveObject((CGObj*)pObj);
+        return NULL;
+    }
+    return pObj;
+}
+
+// sub_5F2A40
+void CGameWorldLayer::CreateEventZoneObjects()
+{
+    if (!m_wLayerID)
+        return;
+    CGameWorld* pWorld = GetSingleton_CGameWorldMgr()->FindWorld((WORD)m_dwWorldID);
+    if (!pWorld)
+        return;
+
+    RegionMap& regions = pWorld->GetWorldMap()->m_mapRegion;
+    for (RegionMap::iterator it = regions.begin(); it != regions.end(); ++it)
+    {
+        const RefRegionRow* pRef = (const RefRegionRow*)it->second->m_pRef;
+        std::vector<RefTeleportLinkedEvent*> vecZone(pRef->vecEventZone);
+        for (UINT i = 0; i < vecZone.size(); ++i)
+        {
+            if (!CreateEventZoneObject(vecZone[i]))
+                BSAssertFail();
+        }
+    }
+}
 
 CGameWorld* CGameWorldMgr::FindByCodeName(const std::string& strCodeName)
 {
@@ -74,22 +188,6 @@ void CGameWorldMgr::Update()
             it->second->Update();
     }
 }
-
-namespace
-{
-
-// The two monsters whose spawns are traced (CompareStringA, case-insensitive).
-const char SPAWN_TRACE_NAME1[] = "MOB_RM_WINGTRIBEKNIGHT";
-const char SPAWN_TRACE_NAME2[] = "MOB_RM_TAHOMET_ROC";
-
-inline BOOL IsSameName(const char* pszName, const char* pszConst)
-{
-    int nConst = lstrlenA(pszConst);
-    int nName = lstrlenA(pszName);
-    return CompareStringA(0x400, 0x10001, pszName, nName, pszConst, nConst) == CSTR_EQUAL;
-}
-
-} // namespace
 
 // sub_5F6EB0: byFlags goes to the world slot as the DWORD the callers push (the rewrite's callers
 // pass a BYTE). nResultPtr is a DWORD* (1: the place collides).
@@ -181,12 +279,6 @@ void* CGameWorldMgr::SpawnMonster(GOBJ_PLACE* pPlace, DWORD dwWorldRegion, int n
         }
     }
     return pObj;
-}
-
-BOOL Wicket_IsOnThisServer(CWicket* pWicket)
-{
-    const BYTE* pObj = *(const BYTE**)((const BYTE*)pWicket + 8);
-    return pObj && *(const WORD*)(pObj + 8) == g_wGameServerIndex;
 }
 
 // sub_5F8A20: the key goes whole to the siege test and as its low WORD to FindWorld (ax).
@@ -361,4 +453,3 @@ void CGameWorldMgr::ToErrorCode(WORD* pwError, const DWORD* pdwResult)
         break;
     }
 }
-

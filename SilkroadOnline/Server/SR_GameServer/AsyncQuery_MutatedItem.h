@@ -2,7 +2,7 @@
 
 #include <string>
 
-#include "SR_GameServer/AQBase.h"
+#include "SR_GameServer/AsyncQuery_LogWriter.h"
 
 class CInstanceItem;
 
@@ -60,10 +60,15 @@ public:
 };
 
 C_ASSERT(FIELD_OFFSET(AQ_MutatedItem, m_dw28) == 0x28);
+
 C_ASSERT(FIELD_OFFSET(AQ_MutatedItem, m_byFlags) == 0x31);
+
 C_ASSERT(FIELD_OFFSET(AQ_MutatedItem, m_strQuery) == 0x34);
+
 C_ASSERT(FIELD_OFFSET(AQ_MutatedItem, m_w50) == 0x50);
+
 C_ASSERT(FIELD_OFFSET(AQ_MutatedItem, m_dw54) == 0x54);
+
 C_ASSERT(sizeof(AQ_MutatedItem) == 0x58);
 
 AQ_JOB_POOL_DECL(AQ_MutatedItem);

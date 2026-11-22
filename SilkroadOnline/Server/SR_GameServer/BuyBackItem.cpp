@@ -1,4 +1,15 @@
-#include "SR_GameServer/Observer.h"
+#include "SR_GameServer/GObjRelationMgr.h"
+#include "SR_GameServer/BuyBackItem.h"
+
+#include "SR_GameServer/InstanceItem.h"
+#include "BSNet/Msg.h"
+#include "ServerCommon/ByteStream.h"
+#include "ServerCommon/RefDataObj.h"
+#include "ServerCommon/ShardDB.h"
+#include "SR_GameServer/AsyncQuery_Storage.h"
+#include "SR_GameServer/GameExtern.h"
+#include "SR_GameServer/GameWorldExtern.h"
+#include "SR_GameServer/Transaction.h"
 
 // sub_429F00
 void CPublisher::RemoveObserver(CObserver* pObserver)
@@ -6,20 +17,6 @@ void CPublisher::RemoveObserver(CObserver* pObserver)
     ObserverSet::iterator it = m_setObservers.find(pObserver);
     if (it != m_setObservers.end())
         m_setObservers.erase(it);
-}
-
-// sub_432A10: the first observer is taken again after every call, so the loop ends only when
-// the observers remove themselves.
-void CPublisher::DetachAll(DWORD dwArg)
-{
-    for (;;)
-    {
-        ObserverSet::iterator it = m_setObservers.begin();
-        if (it == m_setObservers.end())
-            break;
-        (*it)->Detach(dwArg);
-    }
-    m_setObservers.clear();
 }
 
 // CObserver::vf01 (0x429F50)
@@ -32,12 +29,13 @@ void CObserver::Detach(DWORD /*dwArg*/)
     }
 }
 
-// sub_4F9A30
-void CPublisher::AddObserver(CObserver* pObserver)
+// ---------------------------------------------------------------------------------------------
+// CBuyBackItem
+
+// sub_42A3F0: the record's constructor leaves the vtable of CInstanceItem, so the call is
+// CInstanceItem::InitData either way.
+CBuyBackItem::CBuyBackItem()
 {
-    if (m_setObservers.find(pObserver) == m_setObservers.end())
-    {
-        pObserver->m_pPublisher = this;
-        m_setObservers.insert(pObserver);                           // sub_4FDD00
-    }
+    InitData();
+    m_nPrice = 0;
 }

@@ -6,9 +6,40 @@
 
 #include "BSLib/BSDebug.h"
 #include "ServerFramework/ServerDataExtern.h"   // LogPrintf
-#include "SR_GameServer/GameConfig.h"          // g_bWinterEvent2009
+#include "SR_GameServer/GameTime.h"
 #include "SR_GameServer/GameExtern.h"          // g_pManager_D6A9B4, GameReferenceData_FindObjByCodeName
 #include "SR_GameServer/GameServerExtern.h"    // GetSingleton_CGameReferenceData
+
+#include "SR_GameServer/GObjPC.h"
+#include "BSNet/Msg.h"
+#include "ServerCommon/ByteStream.h"
+#include "ServerCommon/InstanceRecords.h"
+#include "ServerCommon/RefDataObj.h"
+#include "ServerCommon/RefDataShop.h"
+#include "SR_GameServer/Game.h"
+#include "SR_GameServer/GObjFactory.h"
+#include "SR_GameServer/GObjPoolT.h"
+#include "SR_GameServer/OpenMarketAgent.h"
+#include "SR_GameServer/PCClientConfig.h"        // g_PCDataStream
+
+// sub_6149E0
+void CManager_D6A9B0::WriteToPCDataStream()
+{
+    DWORD dwCount = 0;
+    for (std::map<DWORD, void*>::iterator it = m_map.begin(); it != m_map.end(); ++it)
+    {
+        if (it->second)
+            ++dwCount;
+    }
+    if (dwCount > 0xFF)
+        BSAssertFail();
+    g_PCDataStream.Write<BYTE>((BYTE)dwCount);
+    for (std::map<DWORD, void*>::iterator it = m_map.begin(); it != m_map.end(); ++it)
+    {
+        if (it->second)
+            g_PCDataStream.Write<DWORD>(it->first);
+    }
+}
 
 // sub_6159E0
 BOOL CManager_D6A9B4::HasRefObj(DWORD dwRefObjID)
@@ -131,4 +162,14 @@ void CManager_D6A9B4::Initialize()
         LogPrintf(0x2000001, "Failed to InsertNewSpawnData(). Winter event 2009");
         BSAssertFail();
     }
+}
+
+// 0x616E50
+CGItem* ShopGoods_GetFirstItem(const void* pGoods)
+{
+    const std::vector<CGItem*>& vecItem =
+        *(const std::vector<CGItem*>*)((const BYTE*)pGoods + 0x2C);
+    if (vecItem.empty())
+        return NULL;
+    return vecItem.at(0);
 }

@@ -17,10 +17,9 @@
 #include "SR_GameServer/PCClientConfig.h"
 #include "SR_GameServer/FleaMarket.h"
 #include "SR_GameServer/Formulae.h"
-#include "SR_GameServer/GameConfig.h"
+#include "SR_GameServer/GameTime.h"
 #include "SR_GameServer/GameExtern.h"
 #include "EngineCommon/EngineMath.h"
-#include "SR_GameServer/GameNet.h"
 #include "SR_GameServer/GameServerExtern.h"
 #include "SR_GameServer/GameWorldExtern.h"
 #include "SR_GameServer/GItem.h"
@@ -31,14 +30,9 @@
 #include "SR_GameServer/GObjPC.h"
 #include "SR_GameServer/GObjPC_Calls.h"       // GObjPC_MountCOS / GObjPC_DismountCOS
 #include "SR_GameServer/GStorageOP.h"
-#include "SR_GameServer/LogBuilder.h"
+#include "SR_GameServer/Transaction.h"
 #include "SR_GameServer/MapFind.h"
-#include "SR_GameServer/MsgStream.h"
 #include "SR_GameServer/GObjRelationMgr.h"
-
-CChunkAllocatorST<COSData> COSData::s_Pool(NULL, 0, 500, "COSData");
-CChunkAllocatorST<CharData> CGObjPC_COSManager::s_CharDataPool(NULL, 0, 500,
-                                                               "COSManager::CharData");
 
 namespace
 {
@@ -48,13 +42,17 @@ namespace
 const char s_szPetDataLeft[] =
     "\xBE\xBE\xB9\xD9! \xBF\xD6 \xC6\xEA \xB5\xA5\xC0\xCC\xC5\xCD\xB0\xA1 \xBE\xC6\xC1\xF7"
     "\xB1\xEE\xC1\xF6 \xB3\xB2\xBE\xC6\xC0\xD6\xB4\xC2\xB0\xC5\xBE\xDF![%s, %d]";
+
 const char s_szCOSFailed[] = "\xBE\xBE\xB9\xD9! COS \xBB\xFD\xBC\xBA \xBD\xC7\xC6\xD0! [%s, %d]";
+
 const char s_szPetFailed[] = "\xBE\xBE\xB9\xD9! PET \xBB\xFD\xBC\xBA \xBD\xC7\xC6\xD0! [%s, %d]";
 
 // The distance limits of CanMoveBy (dbl_B45C68 / flt_B45C40) and the spawn offset of the pets
 // and mercenaries (flt_B45B20).
 const double CART_MOVE_LIMIT = 1000.0;
+
 const float MONSTER_MOVE_LIMIT = 300.0f;
+
 const float PET_SPAWN_DISTANCE = 20.0f;
 
 // TypeID 1-2-3 with TypeID4 nTID4 (the inlined tests of sub_4F9DC0).
@@ -120,46 +118,7 @@ inline CMsgStream& PCDataStream_Attach(CMsg* pMsg)
     return stream;
 }
 
-} // namespace
-
-// ---------------------------------------------------------------------------------------------
-// COSData
-
-void COSData::Delete()
-{
-    if (m_bInUse)
-    {
-        m_bInUse = 0;
-        m_dwItemID = 0;
-        m_pCOS = NULL;
-        s_Pool.Free(this);
-        return;
-    }
-    LogPrintf(0x2000000, "why do you about to delete already deleted !!! [%s]", "COSData");
-    BSAssertFail();
-}
-
-COSData* COSData::New()
-{
-    COSData* pData = s_Pool.Alloc();
-    pData->m_bInUse = 1;
-    return pData;
-}
-
-void COSData::Destroy(COSData** ppData)
-{
-    COSData* pData = *ppData;
-    if (!pData)
-        return;
-    if (pData->m_bInUse)
-    {
-        pData->m_bInUse = 0;
-        (*ppData)->m_dwItemID = 0;
-        (*ppData)->m_pCOS = NULL;
-        s_Pool.Free(*ppData);
-    }
-    *ppData = NULL;
-}
+}  // namespace
 
 // ---------------------------------------------------------------------------------------------
 // CGObjPC_COSManager: construction, the loaded data and the release

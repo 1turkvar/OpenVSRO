@@ -3,9 +3,10 @@
 #include <list>
 #include <string>
 
-#include "SR_GameServer/AQBase.h"
+#include "SR_GameServer/AsyncQuery_LogWriter.h"
 
 class CGObjPC;
+
 class CInstanceBindingOptionWithItem;
 
 // The kinds of an AQ_BindOptionWithItem (the first argument of _Bind_Option_Manager).
@@ -71,10 +72,15 @@ public:
 };
 
 C_ASSERT(FIELD_OFFSET(AQ_BindOptionWithItem, m_dwOwnerID) == 0x28);
+
 C_ASSERT(FIELD_OFFSET(AQ_BindOptionWithItem, m_dwJID) == 0x2C);
+
 C_ASSERT(FIELD_OFFSET(AQ_BindOptionWithItem, m_nKind) == 0x30);
+
 C_ASSERT(FIELD_OFFSET(AQ_BindOptionWithItem, m_listQuery) == 0x34);
+
 C_ASSERT(FIELD_OFFSET(AQ_BindOptionWithItem, m_listOption) == 0x40);
+
 C_ASSERT(sizeof(AQ_BindOptionWithItem) == 0x4C);
 
 AQ_JOB_POOL_DECL(AQ_BindOptionWithItem);

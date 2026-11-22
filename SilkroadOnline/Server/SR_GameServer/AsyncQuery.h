@@ -5,11 +5,13 @@
 #include <vector>
 
 #include "ServerCommon/InstanceRecords.h"
-#include "SR_GameServer/AQBase.h"
+#include "SR_GameServer/AsyncQuery_LogWriter.h"
 #include "SR_GameServer/InstanceCOS.h"
 #include "SR_GameServer/GObj.h"
+#include "SR_GameServer/AsyncQuery_WhisperBlockingJob.h"
 
 class CGuildMemberGS;
+
 class CGObjPC;
 
 // Five database jobs whose constructors and destructors are of the GS9 part; their slots 2 and
@@ -83,12 +85,19 @@ public:
 };
 
 C_ASSERT(FIELD_OFFSET(AQ_COSManipulator, m_nResult) == 0x38);
+
 C_ASSERT(FIELD_OFFSET(AQ_COSManipulator, m_strName) == 0x40);
+
 C_ASSERT(FIELD_OFFSET(AQ_COSManipulator, m_strQuery) == 0x5C);
+
 C_ASSERT(FIELD_OFFSET(AQ_COSManipulator, m_listQuery) == 0x78);
+
 C_ASSERT(FIELD_OFFSET(AQ_COSManipulator, m_nItemSerial) == 0x88);
+
 C_ASSERT(FIELD_OFFSET(AQ_COSManipulator, m_Data) == 0x90);
+
 C_ASSERT(FIELD_OFFSET(AQ_COSManipulator, m_COS) == 0x100);
+
 C_ASSERT(FIELD_OFFSET(AQ_COSManipulator, m_vecNewCOS) == 0x180);
 
 AQ_JOB_POOL_DECL(AQ_COSManipulator);
@@ -133,7 +142,9 @@ public:
 };
 
 C_ASSERT(FIELD_OFFSET(AQ_TrainingCampQuery, m_listHonorRank) == 0x2C);
+
 C_ASSERT(FIELD_OFFSET(AQ_TrainingCampQuery, m_str44) == 0x44);
+
 C_ASSERT(FIELD_OFFSET(AQ_TrainingCampQuery, m_strQuery) == 0x60);
 
 AQ_JOB_POOL_DECL(AQ_TrainingCampQuery);
@@ -174,6 +185,7 @@ public:
 };
 
 C_ASSERT(FIELD_OFFSET(AQ_GuildQuery, m_nResult) == 0x38);
+
 C_ASSERT(FIELD_OFFSET(AQ_GuildQuery, m_strQuery) == 0x40);
 
 AQ_JOB_POOL_DECL(AQ_GuildQuery);
@@ -215,7 +227,9 @@ public:
 };
 
 C_ASSERT(FIELD_OFFSET(AQ_GameWorld, m_strQuery) == 0x38);
+
 C_ASSERT(FIELD_OFFSET(AQ_GameWorld, m_dwJID) == 0x54);
+
 C_ASSERT(FIELD_OFFSET(AQ_GameWorld, m_Record) == 0x58);
 
 AQ_JOB_POOL_DECL(AQ_GameWorld);
@@ -260,77 +274,45 @@ AQ_JOB_POOL_DECL(AQ_BrutalQuery);
 // asserts and leaves the string unchanged when it does not fit.
 void GS_FormatTimestamp(std::string* pstrOut, const TIMESTAMP_STRUCT* pTime);
 
-// AQ_WhisperBlockingJob (vftable of RTTI AQ_WhisperBlockingJob, 0xD4 bytes): adds or removes a
-// name of the player's blocked whisperers.
-class AQ_WhisperBlockingJob : public CGameAQJobT<AQ_WhisperBlockingJob>
-{
-public:
-    // AQ_WhisperBlockingJob::ctor (0x44dfa0)
-    AQ_WhisperBlockingJob();
-    // AQ_WhisperBlockingJob::dtor (0x44e030): the members only.
-    virtual ~AQ_WhisperBlockingJob() {}                                     // 0
-
-    // AQ_WhisperBlockingJob::vf02 (0x44e0c0)
-    virtual void ReleaseId();                                               // 2
-    // AQ_WhisperBlockingJob::vf06 (0x44e250): m_strQuery on connection 0 with the return value;
-    // true when it is above 0. False without a JID or a statement.
-    virtual bool Execute();                                                 // 6
-    // sub_44E310 / sub_44E340 / sub_44E370 / sub_44E390 (shared with AQ_AvatarSpecial and the
-    // timed jobs): the player of the JID gets the answer (slot 373) / is busy and free again
-    // (slot 342).
-    virtual bool OnComplete();                                              // 7
-    virtual bool OnFail();                                                  // 8
-    virtual void OnPost();                                                  // 9
-    virtual void OnUnpost();                                                // 10
-
-    // sub_44E0F0 (kind in ecx, name in edx, player in ebx, job on the stack): kind 1
-    // _BlockedWhisperer_Add, 2 _BlockedWhisperer_Remove of the name (shorter than 0x80) for the
-    // player's CharID. FALSE (asserted) for a non-player, CharID 0, no name or a statement that
-    // does not fit.
-    BOOL Init(int nKind, const char* pszName, CGObjPC* pPC);
-
-public:
-    __int64         m_nResult;      // +28
-    DWORD           m_dwJID;        // +30
-    char            m_szName[0x80]; // +34
-    std::string     m_strQuery;     // +B4
-    int             m_nKind;        // +D0 1 add, 2 remove
-};
-
-C_ASSERT(FIELD_OFFSET(AQ_WhisperBlockingJob, m_dwJID) == 0x30);
-C_ASSERT(FIELD_OFFSET(AQ_WhisperBlockingJob, m_strQuery) == 0xB4);
-C_ASSERT(FIELD_OFFSET(AQ_WhisperBlockingJob, m_nKind) == 0xD0);
-C_ASSERT(sizeof(AQ_WhisperBlockingJob) == 0xD4);
-
 AQ_JOB_POOL_DECL(AQ_WhisperBlockingJob);
 
 // ---------------------------------------------------------------------------------------------
 // Provided by the training camp, guild and game world managers
 
 class CTrainingCampManager;
+
 class CGameWorldMgr;
+
 // sub_5E1390 (job in esi): the answer of a training camp job.
 void TrainingCampManager_OnQueryDone(AQ_TrainingCampQuery* pJob, CTrainingCampManager* pMgr,
                                      BOOL bSucceeded);
+
 // sub_5C7F10 (job in eax): the answer of a guild job (the callers assert the guild manager).
 void GuildManager_OnQueryDone(AQ_GuildQuery* pJob, BOOL bSucceeded);
+
 // sub_5F7660 (job in eax): the answer of a game world job.
 // CGameWorldMgr::OnQueryDone: GameWorldMgr.h.
 // sub_5E4390 (member in eax): the guild ID of a guild member (Guild_GetID, Guild.cpp).
 DWORD GuildMember_GetGuildID(CGuildMemberGS* pMember);
 
 class CTrainingCampCommon;
+
 class TrainingCampMember;
+
 class TrainingCampMemberBuffData;
+
 // sub_5E1860 (CharID in eax, manager pushed): the camp of the character, NULL without one.
 CTrainingCampCommon* TrainingCampManager_FindCampByCharID(DWORD dwCharID,
                                                           CTrainingCampManager* pMgr);
+
 // sub_5E3980 (member in eax, donor in edi): the buff given by the donor (slots 1 ..), NULL
 // without one.
 TrainingCampMemberBuffData* TrainingCampMember_FindBuffByDonor(TrainingCampMember* pMember,
                                                                DWORD dwDonorCharID);
+
 // sub_5E38A0 (member in edi): a free buff slot, NULL without one.
 TrainingCampMemberBuffData* TrainingCampMember_FindFreeBuff(TrainingCampMember* pMember);
+
 // 0x5E3A00: TrainingCampMember::GetSaveUpBuff (ServerCommon/TrainingCampCommon.h).
 // sub_5E1E90 (type in al): TRUE for the buff types 5, 8 and 9.
 BOOL TrainingCamp_IsBuffWithoutDonor(BYTE byBuffType);
@@ -339,11 +321,64 @@ BOOL TrainingCamp_IsBuffWithoutDonor(BYTE byBuffType);
 // Provided by GS69 and GS34 / GS36 (the calls of AQ_COSManipulator::Init)
 
 class CGObjChar;
+
 // sub_5C56C0 (the object +0x1CBC of the player in edi, asserted): the pet option of a
 // guild mercenary (kind 0, TypeID4 5).
 BYTE GObjPC_Sub5C56C0(void* p1CBC);
+
 // CGObjChar slot 271 (+0x43C) of a COS object.
 inline int GObjChar_IsSilkPet(CGObjChar* pChar)
 {
     return GObj_Cast(pChar)->IsSilkPet();
 }
+
+class CGObjPC;
+
+// AQ_CharDataSaver (vftable 0xAE35AC, 0x40 bytes): runs the save statements of a player (the
+// player builds them, slot 320) and reports the result to the player (slot 373) or, for a
+// player who left the game world (CLobby::OnPCLeftWorld), to the lobby.
+class AQ_CharDataSaver : public CGameAQJobT<AQ_CharDataSaver>
+{
+public:
+    typedef std::list<std::string> StringList;
+
+    // AQ_CharDataSaver::ctor (0x43cad0)
+    AQ_CharDataSaver();
+    // AQ_CharDataSaver::dtor (0x43cb50, deleting vf00 0x446570): ReleaseId, then the list.
+    virtual ~AQ_CharDataSaver();                                            // 0
+
+    // AQ_CharDataSaver::vf02 (0x441240): the statements stay.
+    virtual void ReleaseId();                                               // 2
+    // AQ_CharDataSaver::vf06 (0x4412e0): every statement on connection 0; m_nSaved counts the
+    // ones that succeeded. Always true.
+    virtual bool Execute();                                                 // 6
+    // AQ_CharDataSaver::vf07 (0x4413c0) / vf08 (0x441420): always true.
+    virtual bool OnComplete();                                              // 7
+    virtual bool OnFail();                                                  // 8
+    // sub_44F420 (shared with AQ_BindOptionWithItem, AQ_MutatedItem): the player of the JID
+    // (asserted) is busy (slot 342 with 1).
+    virtual void OnPost();                                                  // 9
+    // sub_44BE70 (shared with AQ_BindOptionWithItem): the player of the JID, when it is still
+    // the same player, is free again (slot 342 with 0).
+    virtual void OnUnpost();                                                // 10
+
+    // sub_441260 (player in ebx, job in esi, __stdcall (-1, 0) from the lobby): the number of
+    // statements the player built (0: nothing to save).
+    BOOL Init(CGObjPC* pPC, int nArg1, int nArg2);
+
+private:
+    // vf07 / vf08
+    void Report(BOOL bSucceeded);
+
+public:
+    int             m_nNotifyPC;        // +28 -1 after ReleaseId; 0: the lobby is told
+    DWORD           m_dwJID;            // +2C
+    int             m_nSaved;           // +30
+    StringList      m_listQuery;        // +34 (element type from the clear helper 0x6c8ad0)
+};
+
+C_ASSERT(FIELD_OFFSET(AQ_CharDataSaver, m_nNotifyPC) == 0x28);
+
+C_ASSERT(FIELD_OFFSET(AQ_CharDataSaver, m_listQuery) == 0x34);
+
+C_ASSERT(sizeof(AQ_CharDataSaver) == 0x40);

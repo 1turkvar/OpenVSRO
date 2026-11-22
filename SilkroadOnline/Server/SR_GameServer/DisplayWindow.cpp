@@ -13,36 +13,38 @@
 #include "ServerCommon/ReferenceData.h"         // RefNestRow
 #include "SR_GameServer/AIHive.h"
 #include "SR_GameServer/AITactics.h"
-#include "SR_GameServer/DisplayEffect.h"
 #include "SR_GameServer/GameAI.h"
-#include "SR_GameServer/GameConfig.h"              // GameConfig_GetValue
+#include "SR_GameServer/GameTime.h"
 #include "SR_GameServer/GameExtern.h"              // g_pDisplayWindowGame, GetSingleton_CGameAI
 #include "SR_GameServer/GameServerExtern.h"        // Game_FindObjectByID, GetSingleton_CMap
 #include "SR_GameServer/GameWorldExtern.h"         // GObj_Place
 #include "SR_GameServer/GObjChar.h"
-#include "SR_GameServer/Map.h"                     // Map_GetServerRegionsOfWorld
+#include "SR_GameServer/WorldLayerObjContainer.h"
+#include "SR_GameServer/AINavDataManager.h"
 #include "SR_GameServer/Region.h"
 
+#include "ServerCommon/PoolObject.h"
+
 using ServerFramework::CServerChildWindowBase;
+
 using ServerFramework::PFN_WINDOW_HANDLER;
+
+namespace ServerFramework
+{
 
 // ---------------------------------------------------------------------------------------------
 // Provided by GS198 (the framework helpers of the game server without a copy in the other
 // servers)
 
-namespace ServerFramework
-{
 // sub_952480 (DC in ecx, x in ebx): an ellipse filled with clrFill, outlined with clrLine.
 BOOL Gdi_DrawEllipseFillOutline(HDC hDC, int x, int y, int cx, int cy, COLORREF clrFill,
                                 COLORREF clrLine);
+
 // sub_9523B0 (y in eax, cx in edx, x in ecx): Gdi_DrawRectFillOutline of x, y, cx, cy.
 BOOL Gdi_DrawRectFillOutlineXYWH(HDC hDC, int x, int y, int cx, int cy, COLORREF clrFill,
                                  COLORREF clrLine);
-}
 
-// ---------------------------------------------------------------------------------------------
-
-CDisplayWindow* g_pDisplayWindowGame = NULL;   // 0xD6A980
+}  // namespace ServerFramework
 
 namespace
 {
@@ -56,6 +58,7 @@ const char* const s_apszLifeState[4] =
 {
     "LIFESTATE_EMBRYO", "LIFESTATE_ALIVE", "LIFESTATE_DEAD", "LIFESTATE_GONE"
 };
+
 const char* const s_apszMotionState[21] =
 {
     "MOTIONSTATE_STAND", "MOTIONSTATE_SKILL", "MOTIONSTATE_WALK", "MOTIONSTATE_RUN",
@@ -65,30 +68,36 @@ const char* const s_apszMotionState[21] =
     "MOTIONSTATE_SKILL_ACTIONOFF", "MOTIONSTATE_SKILL_KNOCKBACK",
     "MOTIONSTATE_SKILL_PROTECTIONWALL", "MOTIONSTATE_CHANGEMOTION", NULL, NULL
 };
+
 const char* const s_apszInteractMode[10] =
 {
     "INTERACTMODE_NONE", "INTERACTMODE_HANDSHAKING", "INTERACTMODE_P2P",
     "INTERACTMODE_MARKET_OWNER", "INTERACTMODE_P2N_TALK", "INTERACTMODE_P2N_DEAL",
     "OBJ_INTERACTMODE_OPNMKT_DEAL", NULL, NULL, NULL
 };
+
 const char* const s_apszGroupMode[5] =
 {
     "GROUPMODE_SOLO", "GROUPMODE_PARTY_SETUP", "GROUPMODE_PARTY", "GROUPMODE_SOLOPARTY_SETUP",
     "GROUPMODE_SOLOPARTY"
 };
+
 const char* const s_apszBodyMode[8] =
 {
     "BODYMODE_NORMAL", "BODYMODE_HWAN", "BODYMODE_INVINCIBLE", "BODYMODE_INVISIBLE",
     "BODYMODE_BERSERKER", NULL, NULL, NULL
 };
+
 const char* const s_apszMsgProcState[3] =
 {
     "MSG_PROCSTATE_NORMAL", "MSG_PROCSTATE_BLOCKED", "MSG_PROCSTATE_OVERLAPPED"
 };
+
 const char* const s_apszPvPState[3] =
 {
     "PvPSTATE_NEUTRAL", "PvPSTATE_ASSAULTER", "PvPSTATE_MURDERER"
 };
+
 const char* const s_apszBattleState[2] =
 {
     "BATTLESTATE_IN_PEACE", "BATTLESTATE_IN_BATTLE"
@@ -133,7 +142,11 @@ inline void AppendText(char* pszText, const char* pszAppend)
         BSAssertFail();
 }
 
-} // namespace
+}  // namespace
+
+// ---------------------------------------------------------------------------------------------
+
+CDisplayWindow* g_pDisplayWindowGame = NULL;   // 0xD6A980
 
 // sub_5640D0 (CGameAI in eax, iterator in edi): the hives of game world 1: the begin of its hive
 // map in *pIt and the hive count; 0 (the iterator untouched) without them.
@@ -145,6 +158,23 @@ DWORD GameAI_GetWorld1Hives(CGameAI* pAI, CGameAI::HiveMap::iterator* pIt)
     CGameAI::HiveMap* pMap = it->second;
     *pIt = pMap->begin();
     return (DWORD)pMap->size();
+}
+
+CChunkAllocatorST<sDisplayEffect> sDisplayEffect::s_Pool(NULL, 0, 500, "sDisplayEffect");
+
+void sDisplayEffect::Release()
+{
+    PoolObject_Release(this, "sDisplayEffect");
+}
+
+sDisplayEffect* DisplayEffect_New()
+{
+    return PoolObject_Alloc<sDisplayEffect>();
+}
+
+void DisplayEffect_Delete(sDisplayEffect** ppEffect)
+{
+    PoolObject_FreePtr(*ppEffect);
 }
 
 // ---------------------------------------------------------------------------------------------
