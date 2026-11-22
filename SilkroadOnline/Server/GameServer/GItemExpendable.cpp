@@ -35,6 +35,7 @@
 #include "GameServer/GameRefDataLookup.h"
 #include "GameServer/PCStaticAvatar.h"
 #include "GameServer/AQAvatarSpecial.h"
+#include "GameServer/RegionManagerBody.h"
 #include "GameServer/Transaction.h"
 #include "GameServer/AQStorageUpdater.h"
 #include "GameServer/AQTimedJob.h"
@@ -896,8 +897,8 @@ BOOL GItemExpendable_CheckSiegeTarget(CGObj* pOwner, const SIEGE_ITEM_TARGET& ta
     place.dw00 = 0;
     place.dw04 = 0;
     place.z = afPos[2];
-    DWORD dwResult = GameObjIDAllocator_ResolveMove(
-        g_pCC387C, 0, 1, (GOBJ_PLACE*)GItemExpendable_Place(pOwner), &place, 0, NULL);
+    DWORD dwResult = g_pRegionManager->ResolveMove(
+        0, 1, (GOBJ_PLACE*)GItemExpendable_Place(pOwner), &place, 0, NULL);
     if ((dwResult & 0x10000000) || (dwResult & 1))
     {
         *pwResult = 0x18D9;
@@ -2230,9 +2231,8 @@ void CGItemExpendable::UseSiegeSkillOnEnemy(CMsg* pMsg, WORD* pwResult, DWORD dw
         *pwResult = 0x18ED;
         return;
     }
-    if (!GameObjIDAllocator_CanSee(g_pCC387C,
-                                   (GOBJ_PLACE*)GItemExpendable_Place(GObj_Cast(OwnerPC())),
-                                   (GOBJ_PLACE*)GItemExpendable_Place(pTarget), 0))
+    if (!g_pRegionManager->CanSee((GOBJ_PLACE*)GItemExpendable_Place(GObj_Cast(OwnerPC())),
+                                  (GOBJ_PLACE*)GItemExpendable_Place(pTarget), 0))
     {
         *pwResult = 0x18ED;
         return;
@@ -2370,8 +2370,8 @@ void CGItemExpendable::UseSiegeSkillOnStruct(CMsg* pMsg, WORD* pwResult, DWORD d
         *pwResult = 0x18E6;
         return;
     }
-    if (!GameObjIDAllocator_CanSee(g_pCC387C, (GOBJ_PLACE*)GItemExpendable_Place(pOwner),
-                                   (GOBJ_PLACE*)GItemExpendable_Place(pTarget), 0))
+    if (!g_pRegionManager->CanSee((GOBJ_PLACE*)GItemExpendable_Place(pOwner),
+                                  (GOBJ_PLACE*)GItemExpendable_Place(pTarget), 0))
     {
         *pwResult = 0x18ED;
         return;

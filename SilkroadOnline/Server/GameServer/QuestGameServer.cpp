@@ -26,6 +26,7 @@
 #include "GameServer/MainProcess.h"
 #include "GameServer/MapFind.h"
 #include "GameServer/QuestManager.h"
+#include "GameServer/RegionManagerBody.h"
 #include "ServerCommon/ShardDB.h"
 
 // ---------------------------------------------------------------------------------------------
@@ -276,7 +277,7 @@ int Quest::CGameServer::SpawnMonster(const DWORD* pdwWorldInstance, BYTE byKind,
         return 0;
     if (!place.dw00)
     {
-        GameObjIDAllocator_Assign(g_pCC387C, &place, 0);
+        g_pRegionManager->ResolveCell(&place, 0);
         if (!place.dw00)
             return 0;
     }

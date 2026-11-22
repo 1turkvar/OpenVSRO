@@ -8,9 +8,10 @@
 #include "GameServer/AINavDataManager.h"
 #include "GameServer/GameExtern.h"              // g_wGameServerIndex
 #include "GameServer/GameServerExtern.h"        // g_pMap, g_pGameWorldMgr, g_pGameReferenceData
-#include "GameServer/GameWorldExtern.h"         // g_pCC387C
+#include "GameServer/GameWorldExtern.h"         // g_pRegionManager
 #include "GameServer/MapFind.h"
 #include "GameServer/Region.h"
+#include "GameServer/RegionManagerBody.h"
 #include "GameServer/RgnObject.h"
 #include "GameServer/RgnProxyTerrain.h"
 #include "GameServer/RgnTerrain.h"
@@ -63,7 +64,7 @@ void CWorldMap::Release()
             {
                 if (!pRegion->m_pRef)
                     BSAssertFail();
-                GameObjIDAllocator_ReleaseRegion(g_pCC387C, *(const WORD*)pRegion->m_pRef, 0);
+                g_pRegionManager->ReleaseRegion(*(const WORD*)pRegion->m_pRef, 0);
             }
             delete pRegion;
         }
@@ -193,7 +194,7 @@ CRegion* CWorldMap::CreateRegion(const RefRegionRow* pRef, int nType)
     if (!g_pGameWorldMgr)
         BSAssertFail();
     if (g_pGameWorldMgr->CanReturnTo(m_wWorldID) == 1 && nType != 1 &&
-        !GameObjIDAllocator_LoadRegion(g_pCC387C, wRegionID, 0))
+        !g_pRegionManager->LoadRegion(wRegionID, 0))
     {
         LogPrintf(0x2000000, "REGIONMGR failed to load %d(x:%d, z:%d) region", wRegionID,
                   wRegionID & 0xFF, wRegionID >> 8);

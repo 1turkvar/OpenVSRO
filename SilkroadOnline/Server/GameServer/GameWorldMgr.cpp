@@ -13,11 +13,12 @@
 #include "GameServer/GameExtern.h"          // g_wGameServerIndex
 #include "GameServer/GameServerExtern.h"    // GetSingleton_CMap
 #include "GameServer/GameWorld.h"
-#include "GameServer/GameWorldExtern.h"     // g_pCC387C, GObj_Place
+#include "GameServer/GameWorldExtern.h"     // g_pRegionManager, GObj_Place
 #include "GameServer/GItem.h"               // Map_FitPlace
-#include "GameServer/GObj.h"                // GameObjIDAllocator_ResolveMove
+#include "GameServer/GObj.h"
 #include "GameServer/Map.h"                 // Map_RandomOffset
 #include "GameServer/GObjPC.h"             // m_WorldContext
+#include "GameServer/RegionManagerBody.h"
 
 CGameWorld* CGameWorldMgr::FindByCodeName(const std::string& strCodeName)
 {
@@ -108,8 +109,8 @@ void* CGameWorldMgr::SpawnMonster(GOBJ_PLACE* pPlace, DWORD dwWorldRegion, int n
     Map_FitPlace(&place, &dwWorldRegion, 0, *pPlace);
     BS_ASSERT(place.wRegionID);
     if (!nOwner && !nArg6
-        && (!GameObjIDAllocator_Assign(g_pCC387C, pPlace, 0)
-            || !GameObjIDAllocator_Assign(g_pCC387C, &place, 0)))
+        && (!g_pRegionManager->ResolveCell(pPlace, 0)
+            || !g_pRegionManager->ResolveCell(&place, 0)))
     {
         return NULL;
     }
@@ -122,7 +123,7 @@ void* CGameWorldMgr::SpawnMonster(GOBJ_PLACE* pPlace, DWORD dwWorldRegion, int n
             LogPrintf(0x3000000, "SpawnNPC Skill Engaged [%s]", pRef->CodeName128.c_str());
         }
     }
-    DWORD dwMove = GameObjIDAllocator_ResolveMove(g_pCC387C, 0, 1, pPlace, &place, 0, NULL);
+    DWORD dwMove = g_pRegionManager->ResolveMove(0, 1, pPlace, &place, 0, NULL);
     if (dwMove & 0x10000000)
     {
         // The place was refused: only a monster with flags (or a COS of TypeID 1-2-3-3 / 4)

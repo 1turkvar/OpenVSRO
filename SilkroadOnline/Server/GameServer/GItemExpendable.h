@@ -253,7 +253,6 @@ BOOL TypeID_Is44B4B0(const WORD* pwTypeID);
 
 class CGuild;
 class sDataStream;
-class CGameObjIDAllocator;
 struct GOBJ_PLACE;
 
 // ---------------------------------------------------------------------------------------------
@@ -336,9 +335,6 @@ DWORD Guild_GetAllianceID(CGuild* pGuild);
 // sub_59B840 (skill ID in edi, the rest pushed; GS63): the skill from the block +0xA30 on the
 // target; FALSE when it cannot be used.
 BOOL GObjChar_UseSiegeSkill(int nSkillID, BYTE* pBlockA30, DWORD dwTargetID);
-// 0xCC387C slot 30 (+0x78): the line between the places is free.
-BOOL GameObjIDAllocator_CanSee(CGameObjIDAllocator* pAlloc, GOBJ_PLACE* pFrom, GOBJ_PLACE* pTo,
-                               int nZero);
 
 // ---------------------------------------------------------------------------------------------
 // The checks of the data stream items, for sub_49F590 (GS24).

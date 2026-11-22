@@ -17,6 +17,7 @@
 #include "GameServer/EventArg.h"
 #include "GameServer/BattleArena.h"            // CBattleArenaManager::GetNPCFlags
 #include "GameServer/FlagWorld.h"              // CFlagWorldManager::GetKisaengFlag
+#include "GameServer/RegionManagerBody.h"
 #include "GameServer/SiegeFortress.h"          // CSiegeFortressMgr::HasStruct
 #include "GameServer/GameExtern.h"
 #include "GameServer/GItem.h"                // GS21: CGItem slot 311, GItem_SetPickOwner
@@ -2072,9 +2073,9 @@ BOOL GObjChar_CanPickItem(DWORD dwItemID, CGObjChar* pChar, WORD* pwResult, floa
         GOBJ_PLACE* pCur = &GObj_Place(pChar);
         DWORD dwMove;
         if (pChar->IsPC() || pChar->IsCOS())
-            dwMove = GameObjIDAllocator_ResolveMove(g_pCC387C, 1, 1, pCur, &placeTo, 0, NULL);
+            dwMove = g_pRegionManager->ResolveMove(1, 1, pCur, &placeTo, 0, NULL);
         else
-            dwMove = GameObjIDAllocator_ResolveMove(g_pCC387C, 0, 1, pCur, &placeTo, 0, NULL);
+            dwMove = g_pRegionManager->ResolveMove(0, 1, pCur, &placeTo, 0, NULL);
         if (dwMove & 1)
         {
             *pwResult = 0x1899;

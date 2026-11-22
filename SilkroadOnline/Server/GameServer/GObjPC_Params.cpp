@@ -19,6 +19,7 @@
 #include "GameServer/GParamKeeper.h"
 #include "GameServer/GCharAbnormalStatusMgr.h"
 #include "GameServer/GObjPCState.h"
+#include "GameServer/RegionManagerBody.h"
 
 // GObjPC_Params.cpp: the parameters of a player (slot 346), the regeneration tick (slot 362)
 // and the place after the creation (slot 215, a town point or a teleport point moves the player
@@ -248,7 +249,7 @@ BOOL GObjPC_RandomizeSpawnPlace(GOBJ_PLACE* pPlace, BYTE byRace, GOBJ_PLACE* pOu
         }
     }
 
-    if (!GameObjIDAllocator_Assign(g_pCC387C, pPlace, 0))
+    if (!g_pRegionManager->ResolveCell(pPlace, 0))
         return FALSE;
     int nRoll = rand() % 101;
     float fBase;
@@ -265,7 +266,7 @@ BOOL GObjPC_RandomizeSpawnPlace(GOBJ_PLACE* pPlace, BYTE byRace, GOBJ_PLACE* pOu
     fAngle = (float)(fAngle * 6.2831854820251465 + 0.0);    // dbl_B45C18 (float)(2 pi)
     pOut->x = (float)(cos((double)fAngle) * fDist + pOut->x);
     pOut->z = (float)(sin((double)fAngle) * fDist + pOut->z);
-    if (GameObjIDAllocator_ResolveMove(g_pCC387C, 1, 1, pPlace, pOut, 0, NULL))
+    if (g_pRegionManager->ResolveMove(1, 1, pPlace, pOut, 0, NULL))
     {
         *pOut = *pPlace;
         return FALSE;

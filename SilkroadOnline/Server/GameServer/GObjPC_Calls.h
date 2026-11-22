@@ -168,11 +168,6 @@ void CmdSource_Slot16(CCmdSource* pSource);
 // sub_518C20 (__thiscall player, request pushed; CGObjPC::vf358; GObjPC_Requests.cpp): the
 // 0x7158 request of the client configuration (ClientConfig.h).
 void GObjPC_OnClientConfigRequest(CGObjPC* pPC, CMsg* pMsg);
-// The owner of 0xCC387C (g_pCC387C, GameWorldExtern.h): slot 28 (+0x70; the place, the second
-// place, the value pushed).
-class CGameObjIDAllocator;
-BOOL GameObjIDAllocator_Slot28(CGameObjIDAllocator* pAlloc, const GOBJ_PLACE* pPlace,
-                               const GOBJ_PLACE* pPlace2, DWORD dwValue);
 // GS74: sub_5E3A20 TrainingCampMember_CountDonorBuffs (GObjPCProvidedB.h).
 
 // ---------------------------------------------------------------------------------------------

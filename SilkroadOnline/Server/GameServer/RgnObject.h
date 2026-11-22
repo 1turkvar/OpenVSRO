@@ -7,7 +7,6 @@
 #include "GameServer/MsgBlock.h"
 #include "GameServer/Region.h"
 
-class CGameObjIDAllocator;
 
 // RgnObject.cpp: CRgnObject, the region of a dungeon (a region ID with bit 15). Its navigation
 // data (from the object 0xCC387C) has cells; each cell is a message block (CMsgBlockObject), the
@@ -87,8 +86,6 @@ C_ASSERT(sizeof(CRgnObject) == 0x44);
 // ---------------------------------------------------------------------------------------------
 // Provided by the owner of the navigation data (0xCC387C, see Map.cpp)
 
-// Slot 18 (+0x48): the navigation data of the region ID, NULL without.
-void* GameObjIDAllocator_GetRegionNav(CGameObjIDAllocator* pAlloc, WORD wRegionID);
 // The navigation data of a region: slot 1 (+4) the cell count, slot 5 (+0x14) the neighbour
 // cells, slot 8 (+0x20) the cell links to another region, slot 9 (+0x24) that link (+0 the
 // region ID, +8 / +C / +10 the position; NULL without).

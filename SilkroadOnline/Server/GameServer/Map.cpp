@@ -24,24 +24,13 @@
 #include "GameServer/GObj.h"
 #include "GameServer/GObjPC_TailHelpers.h"      // Msg_WriteWordByteByte
 #include "GameServer/MapFind.h"
+#include "GameServer/RegionManagerBody.h"
 
 // ---------------------------------------------------------------------------------------------
-// Provided by the owner of 0xCC387C (g_pCC387C, GameWorldExtern.h; the navigation data):
-// slots 1 (+4, the load of the path), 2 (+8, clear), 3 (+0xC), 7 (+0x1C, the event zone
-// callback), 9 (+0x24, the object of an event zone: ID, code name, 1) and 26 (+0x68).
 // Provided by GS76 (CGameWorld slot 9, +0x24: the world map of the world) and GS10x
 // (sub_6A2E20 RefRegionRow::AddEventZone, defined below: the "OBJECT" event zone joins its
 // reference region).
 
-BOOL GameObjIDAllocator_Load(CGameObjIDAllocator* pAlloc, int nZero, const char* pszPath,
-                             int nOne, int nZero2);
-void GameObjIDAllocator_Clear(CGameObjIDAllocator* pAlloc);
-void GameObjIDAllocator_Slot3(CGameObjIDAllocator* pAlloc);
-void GameObjIDAllocator_SetZoneCallback(CGameObjIDAllocator* pAlloc,
-                                        int (__cdecl* pfn)(void*, DWORD, void*));
-BYTE* GameObjIDAllocator_CreateZoneObject(CGameObjIDAllocator* pAlloc, DWORD dwZoneID,
-                                          std::string* pCodeName, int nOne);
-void GameObjIDAllocator_Slot26(CGameObjIDAllocator* pAlloc, int nZero);
 
 namespace
 {
@@ -170,17 +159,17 @@ void CMap::Clear()
         WorldMap_Release(pMap);
     }
     MapData_Clear();
-    GameObjIDAllocator_Clear(g_pCC387C);
+    g_pRegionManager->Clear();
 }
 
 BOOL CMap::Initialize(const char* pszPath)
 {
     if (lstrlenA(pszPath) <= 0)
         BSAssertFail();
-    GameObjIDAllocator_SetZoneCallback(g_pCC387C, Map_OnEventZoneObject);
-    if (!GameObjIDAllocator_Load(g_pCC387C, 0, pszPath, 1, 0) || !CreateWorldMaps())
+    g_pRegionManager->SetZoneCallback(Map_OnEventZoneObject);
+    if (!g_pRegionManager->Load(0, pszPath, 1, 0) || !CreateWorldMaps())
         return 0;
-    GameObjIDAllocator_Slot3(g_pCC387C);
+    g_pRegionManager->VisitMeshes();
     if (!GetSingleton_CGameWorldMgr()->FindWorld(1))
         BSAssertFail();
     CWorldMap* pWorld1 = FindWorldMap(1);
@@ -188,7 +177,7 @@ BOOL CMap::Initialize(const char* pszPath)
         BSAssertFail();
     m_itRegion = WorldMap_GetRegions(pWorld1)->begin();
     LogPrintf(0, "Creating Map is completed!!");
-    GameObjIDAllocator_Slot26(g_pCC387C, 0);
+    g_pRegionManager->ActivateMeshes(0);
 
     // The objects of the event zones (counted, the map is walked in step).
     CReferenceData* pRef = reinterpret_cast<CReferenceData*>(GetSingleton_CGameReferenceData());
@@ -200,17 +189,17 @@ BOOL CMap::Initialize(const char* pszPath)
     for (size_t i = 0;;)
     {
         RefTeleportLinkedEvent* pZone = it->second;
-        BYTE* pObj = GameObjIDAllocator_CreateZoneObject(g_pCC387C, it->first,
-                                                         &pZone->CodeName128, 1);
+        SNavCallBack* pObj = g_pRegionManager->CreateZoneObject(it->first,
+                                                                &pZone->CodeName128, 1);
         pZone->dwDC = (DWORD)pObj;
         if (IsEqualNoCase(pZone->str20.c_str(), "GATE"))
-            *(DWORD*)((BYTE*)pZone->dwDC + 44) = 1;
+            ((SNavCallBack*)pZone->dwDC)->m_dwGate = 1;
         if (IsEqualNoCase(pZone->str20.c_str(), "OBJECT"))
         {
             CReferenceData* pRef2 =
                 reinterpret_cast<CReferenceData*>(GetSingleton_CGameReferenceData());
             RefRegionRow* pRegion = MapFindValue(pRef2->m_mapRegion,
-                                                 (DWORD)*(WORD*)((BYTE*)pZone->dwDC + 12));
+                                                 (DWORD)((SNavCallBack*)pZone->dwDC)->m_wRegionID);
             if (pRegion)
                 pRegion->AddEventZone(pZone);
         }

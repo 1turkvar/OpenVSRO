@@ -17,10 +17,10 @@
 #include "GameServer/GameServerExtern.h"        // Game_FindObjectByID
 #include "GameServer/GCharAutoCommandActor.h"   // GObjChar_GetWeaponTypeID
 #include "GameServer/GCharSkillBlock.h"
-#include "GameServer/GameWorldExtern.h"         // g_pCC387C, GObj_Place
+#include "GameServer/GameWorldExtern.h"         // g_pRegionManager, GObj_Place
 #include "GameServer/GItem.h"
 #include "GameServer/GItemEquip.h"              // GObjPC_IsInFreeBattleTeam
-#include "GameServer/GItemExpendable.h"         // GameObjIDAllocator_CanSee
+#include "GameServer/GItemExpendable.h"
 #include "GameServer/GItemExpendableUse.h"      // GObjPC_4E4D00
 #include "GameServer/GObjChar.h"
 #include "GameServer/GObjCOS.h"
@@ -33,6 +33,7 @@
 #include "GameServer/MsgBlock.h"                // CMsgBlock::GetObjLayerObjs
 #include "GameServer/GSkillObject.h"            // Map_CollectCells, g_vecSkillCells
 #include "GameServer/ObjRelation.h"
+#include "GameServer/RegionManagerBody.h"
 #include "GameServer/SkillAction.h"             // GObjRelationMgr_NewRelation
 #include "GameServer/SkillAttack.h"             // SkillAttack_ApplyHitResult
 #include "GameServer/SkillData.h"
@@ -876,7 +877,7 @@ WORD CheckSkillPreEngageCondition_2(CGObjChar* pChar, BYTE* pTarget, int nKind,
                 if (!pObj)
                     return 0x3006;
                 GOBJ_PLACE placeTarget = GObj_Place(Obj(pObj));
-                if (!GameObjIDAllocator_CanSee(g_pCC387C, &placeOwn, &placeTarget, 0))
+                if (!g_pRegionManager->CanSee(&placeOwn, &placeTarget, 0))
                     return 0x3010;
             }
         }

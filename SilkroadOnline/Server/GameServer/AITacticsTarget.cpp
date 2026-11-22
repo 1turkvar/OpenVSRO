@@ -11,10 +11,11 @@
 #include "GameServer/GameMath.h"                // REGION_SIZE
 #include "GameServer/GameServerExtern.h"        // Game_FindObjectByID
 #include "GameServer/GameWorld.h"
-#include "GameServer/GameWorldExtern.h"         // GObj_Place, g_pCC387C
+#include "GameServer/GameWorldExtern.h"         // GObj_Place, g_pRegionManager
 #include "GameServer/GObjChar.h"
 #include "GameServer/LineUpper_MK.h"
 #include "GameServer/MsgBlock.h"
+#include "GameServer/RegionManagerBody.h"
 
 // AITacticsTarget.cpp: the targets of AI::CTactics, its squad, the scans of the cells around
 // the owner and the AI messages between the monsters.
@@ -547,9 +548,9 @@ int AI::CTactics::OnMsg1(CAIMsg* pMsg)
     {
         GOBJ_PLACE place = GObj_Place(pTarget);
         int nPCorCOS = (m_pOwner->IsPC() || m_pOwner->IsCOS()) ? 1 : 0;
-        DWORD dwResult = GameObjIDAllocator_ResolveMove(g_pCC387C, nPCorCOS, 1,
-                                                        &GObj_Place(m_pOwner), &place, 0,
-                                                        NULL);
+        DWORD dwResult = g_pRegionManager->ResolveMove(nPCorCOS, 1,
+                                                       &GObj_Place(m_pOwner), &place, 0,
+                                                       NULL);
         if (dwResult & 1)
             return 0;
     }

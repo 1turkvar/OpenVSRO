@@ -867,14 +867,6 @@ void GObjRegionLink_Leave(void* pLink, CGObj* pObj, void* pNewLink);
 int GObjRegionLink_Slot4(void* pLink, GOBJ_PLACE place);
 
 // ---------------------------------------------------------------------------------------------
-// Provided by the owner of 0xCC387C (g_pCC387C, GameWorldExtern.h): slot 12 (+0x30), the move of
-// an object from pCur to pNew (bit 0x10000000: refused, pCur kept; bit 1: a collision).
-
-class CGameObjIDAllocator;
-DWORD GameObjIDAllocator_ResolveMove(CGameObjIDAllocator* pAlloc, int nPCorCOS, DWORD dwArg,
-                                     GOBJ_PLACE* pCur, GOBJ_PLACE* pNew, int nZero, CGObj* pObj);
-
-// ---------------------------------------------------------------------------------------------
 // Provided by GS83 / GS74 (the siege fortresses, the guilds)
 
 // sub_61D280 (fortress in eax): the owner guild, NULL without one.

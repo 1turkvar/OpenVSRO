@@ -1,3 +1,4 @@
+#include "GameServer/RegionManagerBody.h"
 #include "GameServer/SkillAction.h"
 
 #include <math.h>
@@ -163,9 +164,9 @@ int SkillAction_CalcMoveDest(const DWORD* pTel, CSkillAction* pAction, CGObjChar
     // passes the address of the region field of both places).
     pChar->m_SkillBlock.m_dw1D4 = 1;
     int nPCorCOS = (pObj->IsPC() || pObj->IsCOS()) ? 1 : 0;
-    DWORD dwResult = GameObjIDAllocator_ResolveMove(g_pCC387C, nPCorCOS, 1,
-                                                    (GOBJ_PLACE*)&place.wRegionID,
-                                                    (GOBJ_PLACE*)&dest.wRegionID, 0, pObj);
+    DWORD dwResult = g_pRegionManager->ResolveMove(nPCorCOS, 1,
+                                                   (GOBJ_PLACE*)&place.wRegionID,
+                                                   (GOBJ_PLACE*)&dest.wRegionID, 0, pObj);
     if (dwResult & 0x10000000)
     {
         pChar->m_SkillBlock.m_dw1D4 = 0;

@@ -11,6 +11,10 @@ float Vec3_Length(const float* pVec);
 // 0 / 0 / 0.
 void Vec3_Normalize(float* pVec);
 
+// sub_997330 (out in eax, vector in edx, matrix in ecx): the point transformed by the 4x4 row
+// matrix (rotation rows 0 .. 2, translation row 3; no division by w); returns pOut.
+float* Vec3_TransformCoord(float* pOut, const float* pVec, const float* pMatrix);
+
 // The town points of the two races (0xADEC00, 48 bytes per race, 3 points of 16 bytes): region
 // and position. The table has two rows; a race index beyond reads the data after it.
 struct TOWN_POINT

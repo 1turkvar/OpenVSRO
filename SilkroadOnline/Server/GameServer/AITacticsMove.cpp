@@ -13,12 +13,13 @@
 #include "GameServer/GameExtern.h"              // GetSingleton_CGameAI
 #include "GameServer/GameMath.h"
 #include "GameServer/GameServerExtern.h"        // Game_FindObjectByID, g_pMap
-#include "GameServer/GameWorldExtern.h"         // GObj_Place, g_pCC387C
+#include "GameServer/GameWorldExtern.h"         // GObj_Place, g_pRegionManager
 #include "GameServer/GObjChar.h"
 #include "GameServer/GObjMover.h"               // GOBJ_MOVE_INFO
 #include "GameServer/GObjMobile.h"              // MoveInfo_Write
 #include "GameServer/RefBlock.h"
 #include "GameServer/RefDungeon.h"
+#include "GameServer/RegionManagerBody.h"
 
 // AITacticsMove.cpp: the move, turn and warp commands of AI::CTactics and the checks of the
 // places it moves to (the free steps, the home and the pursuit range).
@@ -41,8 +42,8 @@ namespace
 inline DWORD AI_ResolveMove(CGObjChar* pOwner, const GOBJ_PLACE* pCur, GOBJ_PLACE* pNew)
 {
     int nPCorCOS = (pOwner->IsPC() || pOwner->IsCOS()) ? 1 : 0;
-    return GameObjIDAllocator_ResolveMove(g_pCC387C, nPCorCOS, 1, (GOBJ_PLACE*)pCur, pNew, 0,
-                                          NULL);
+    return g_pRegionManager->ResolveMove(nPCorCOS, 1, (GOBJ_PLACE*)pCur, pNew, 0,
+                                         NULL);
 }
 
 inline bool AI_IsBlocked(DWORD dwResult)
@@ -186,8 +187,8 @@ int AI::CTactics::FindFreeStep(float* pvDir, const GOBJ_PLACE* pPlace, const BYT
         dest.y = pPlace->y + fY;
         dest.z = pPlace->z + fZ;
         Region_Normalize(&dest.x, &dest.wRegionID);
-        DWORD dwResult = GameObjIDAllocator_ResolveMove(g_pCC387C, 0, 1, (GOBJ_PLACE*)pPlace,
-                                                        &dest, 0, NULL);
+        DWORD dwResult = g_pRegionManager->ResolveMove(0, 1, (GOBJ_PLACE*)pPlace,
+                                                       &dest, 0, NULL);
         if (!AI_IsBlocked(dwResult))
             break;
         ++dwTries;
@@ -249,8 +250,8 @@ int AI::CTactics::FindDetour(float* pvDir, const GOBJ_PLACE* pPlace, float* pfDi
     dest.y = pPlace->y + fY;
     dest.z = pPlace->z + fZ;
     Region_Normalize(&dest.x, &dest.wRegionID);
-    DWORD dwResult = GameObjIDAllocator_ResolveMove(g_pCC387C, 0, 1, (GOBJ_PLACE*)pPlace, &dest,
-                                                    0, NULL);
+    DWORD dwResult = g_pRegionManager->ResolveMove(0, 1, (GOBJ_PLACE*)pPlace, &dest,
+                                                   0, NULL);
     if (!AI_IsBlocked(dwResult))
         return 0;
 
@@ -670,8 +671,8 @@ int AI::CTactics::MoveInDungeon(GOBJ_PLACE* pDest, GOBJ_PLACE* pPlace)
             int nTwo = 2;
             GOBJ_PLACE dest = *pDest;
             int nPCorCOS = (m_pOwner->IsPC() || m_pOwner->IsCOS()) ? 1 : 0;
-            DWORD dwResult = GameObjIDAllocator_ResolveMove(g_pCC387C, nPCorCOS, 1, pPlace,
-                                                            &dest, (int)(INT_PTR)&nTwo, NULL);
+            DWORD dwResult = g_pRegionManager->ResolveMove(nPCorCOS, 1, pPlace,
+                                                           &dest, &nTwo, NULL);
             bool bMove = true;
             if (dwResult & 1)
             {

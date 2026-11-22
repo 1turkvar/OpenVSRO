@@ -25,6 +25,7 @@
 #include "GameServer/GameWorldExtern.h"
 #include "GameServer/MapFind.h"
 #include "GameServer/OpenMarket.h"
+#include "GameServer/RegionManagerBody.h"
 #include "ServerCommon/ByteStream.h"
 #include "ServerCommon/InstanceRecords.h"
 #include "ServerCommon/RefDataObj.h"
@@ -698,7 +699,7 @@ BOOL CGObj::EnterWorld(DWORD dwWorldRegion, GOBJ_PLACE place, GOBJ_PLACE place2,
 {
     GOBJ_PLACE& cur = GObj_Place(this);
     cur = place;
-    if (!cur.dw00 && !GameObjIDAllocator_Assign(g_pCC387C, &cur, 0))
+    if (!cur.dw00 && !g_pRegionManager->ResolveCell(&cur, 0))
     {
         LogPrintf(0x2000001,
                   "CGObj::EnterWorld Failed!!! at ResolveCellAndHeight() GAMEWORLDID[%d,%d], "
@@ -813,7 +814,7 @@ int CGObj::MoveToPlace(GOBJ_PLACE place, BYTE byReason)
     if (byReason == 7)
     {
         ChangeRegionLink(NULL, 0, 0);
-        if (!GameObjIDAllocator_Assign(g_pCC387C, &place, 0))
+        if (!g_pRegionManager->ResolveCell(&place, 0))
             return 0;
         cur = place;
         m_pRegion = NULL;
@@ -822,9 +823,9 @@ int CGObj::MoveToPlace(GOBJ_PLACE place, BYTE byReason)
     else
     {
         if (IsPC() || IsCOS())
-            dwResult = GameObjIDAllocator_ResolveMove(g_pCC387C, 1, m_dw38, &cur, &place, 0, this);
+            dwResult = g_pRegionManager->ResolveMove(1, m_dw38, &cur, &place, 0, this);
         else
-            dwResult = GameObjIDAllocator_ResolveMove(g_pCC387C, 0, m_dw38, &cur, &place, 0, this);
+            dwResult = g_pRegionManager->ResolveMove(0, m_dw38, &cur, &place, 0, this);
         if (dwResult & 0x10000000)
         {
             place = cur;

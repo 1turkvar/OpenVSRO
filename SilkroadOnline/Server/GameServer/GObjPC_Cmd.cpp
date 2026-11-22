@@ -18,6 +18,7 @@
 #include "GameServer/GStorageOP.h"
 #include "GameServer/LogBuilder.h"
 #include "GameServer/GObjPC_Calls.h"
+#include "GameServer/RegionManagerBody.h"
 
 // GObjPC_Cmd.cpp: the command slot of CGObjPC (slot 358, the requests of the player that come
 // through his command source) and the helpers of the requests and the jobs of 0x4F0A00,
@@ -235,8 +236,8 @@ BOOL GObjChar_CanUseStructure(CGObjChar* pChar, DWORD dwValue)
     if (!pRef)
         return FALSE;
     CGObjPC* pPC = static_cast<CGObjPC*>(pChar);
-    return GameObjIDAllocator_Slot28(g_pCC387C, &GObj_Place(pChar), &pPC->m_Place2284,
-                                     *(const DWORD*)(pRef + 0xDC)) ? TRUE : FALSE;
+    return g_pRegionManager->Slot28(&GObj_Place(pChar), &pPC->m_Place2284,
+                                    *(const DWORD*)(pRef + 0xDC)) ? TRUE : FALSE;
 }
 
 // sub_4F1130 (player in edi, result pushed; sub_58D480): 0x3047 unless the weapon's reference

@@ -232,3 +232,11 @@ void Region_Normalize(float* pPos, WORD* pRegion)
         pPos[2] = (float)(pPos[2] - REGION_SIZE);
     }
 }
+
+float* Vec3_TransformCoord(float* pOut, const float* pVec, const float* pMatrix)
+{
+    pOut[0] = pMatrix[4] * pVec[1] + pVec[0] * pMatrix[0] + pMatrix[8] * pVec[2] + pMatrix[12];
+    pOut[1] = pMatrix[1] * pVec[0] + pMatrix[5] * pVec[1] + pMatrix[9] * pVec[2] + pMatrix[13];
+    pOut[2] = pMatrix[2] * pVec[0] + pMatrix[6] * pVec[1] + pMatrix[10] * pVec[2] + pMatrix[14];
+    return pOut;
+}

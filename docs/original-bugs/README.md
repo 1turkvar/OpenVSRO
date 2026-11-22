@@ -512,3 +512,5 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [GS-1753](GS-1753.md) | SR_GameServer teleport | wrong | A refused 0x3833 teleport answer maps an entry result that holds a byte of the packet pointer to the error code |
 | [GS-1770](GS-1770.md) | SR_GameServer server event | wrong | Re-registered ExpUPForPlayers rewards add uninitialised stack values as the exp / SP rates |
 | [GS-1771](GS-1771.md) | SR_GameServer trade | minor | The thief / hunter monster pick never uses the level 1 band |
+| [GS-1950](GS-1950.md) | SR_GameServer navigation | crash | The region manager's object value setter has its found / not found test inverted and writes through the end iterator |
+| [GS-1951](GS-1951.md) | SR_GameServer navigation | minor | The "_r<degrees>" suffix parser of object names reads the byte before the string |

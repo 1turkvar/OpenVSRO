@@ -13,10 +13,11 @@
 #include "GameServer/GameExtern.h"              // GetSingleton_D6A9B4, GameReferenceData_FindObj
 #include "GameServer/GameServerExtern.h"        // GetSingleton_CGameWorldMgr, GetSingleton_CMap
 #include "GameServer/GameWorld.h"
-#include "GameServer/GameWorldExtern.h"         // g_pCC387C, CGameWorldMgr::SpawnMonster
+#include "GameServer/GameWorldExtern.h"         // g_pRegionManager, CGameWorldMgr::SpawnMonster
 #include "GameServer/GObjChar.h"
 #include "GameServer/Manager_D6A9B4.h"
 #include "GameServer/Region.h"
+#include "GameServer/RegionManagerBody.h"
 
 // AINest.cpp: AI::CNest (0x560380 .. 0x561020): the nests of a hive and the spawn of their
 // monsters.
@@ -175,7 +176,7 @@ BYTE AI::CNest::Init(CAIHive* pHive, const RefNestRow* pRef, DWORD dwIndex)
     m_Place.x = m_pRef->LocalPosX;
     m_Place.y = m_pRef->LocalPosY;
     m_Place.z = m_pRef->LocalPosZ;
-    if (!GameObjIDAllocator_Assign(g_pCC387C, &m_Place, 0))
+    if (!g_pRegionManager->ResolveCell(&m_Place, 0))
         return 0;
     NavCell_Slot02((void*)(DWORD_PTR)m_Place.dw00);
     m_dw30 = 0;

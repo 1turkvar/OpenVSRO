@@ -4,8 +4,9 @@
 
 #include "BSLib/BSDebug.h"
 #include "GameServer/GameServerExtern.h"        // g_pMap
-#include "GameServer/GameWorldExtern.h"         // g_pCC387C
+#include "GameServer/GameWorldExtern.h"         // g_pRegionManager
 #include "GameServer/GObj.h"                    // Map_FindRegion
+#include "GameServer/RegionManagerBody.h"
 
 BS_IMPLEMENT_RUNTIME_CLASS(CRgnObject, NULL, NULL, &CRegion::classCRegion)
 
@@ -33,7 +34,7 @@ BOOL CRgnObject::Initialize(const void* pRef, DWORD dwLayerCount)
     const WORD* pwRegionID = (const WORD*)pRef;
     if (!(*pwRegionID & 0x8000))
         BSAssertFail();
-    m_pNav = GameObjIDAllocator_GetRegionNav(g_pCC387C, *pwRegionID);
+    m_pNav = g_pRegionManager->GetRegionNav(*pwRegionID);
     if (!m_pNav)
     {
         BSAssertFail();

@@ -285,11 +285,9 @@ void __stdcall GObjPC_OnTeleportRequest(CGObjPC* pPC, CMsg* pMsg);
 // sub_411660 (GS59; region in ax, the region map +8 of a world in ecx): the region (its +0xC
 // must be set), NULL when there is none.
 const BYTE* GameWorld_FindRegion(void* pRegions, WORD wRegionID);
-// 0xCC387C: vf11 (+0x2C, ResolveCellAndHeight in the log of CGObj slot 172) fills the DWORD +0
-// of the place; FALSE when it cannot. Slot 12: GameObjIDAllocator_ResolveMove (GObj.h).
-class CGameObjIDAllocator;
-extern CGameObjIDAllocator* g_pCC387C;
-BOOL GameObjIDAllocator_Assign(CGameObjIDAllocator* pAlloc, GOBJ_PLACE* pPlace, int nZero);
+// 0xCC387C: the region manager of the navigation data (GameServer/RegionManagerBody.h).
+class IRegionManager;
+extern IRegionManager* g_pRegionManager;
 // sub_5F6EB0 (place in eax; world manager, world / instance, owner, reference object, argument
 // 6, AI, angle, radius, flags, argument 11, result pointer, float, bNotify; GameWorldMgr.cpp):
 // spawns the object at a random place within fRadius (fitted to the map); without an owner and

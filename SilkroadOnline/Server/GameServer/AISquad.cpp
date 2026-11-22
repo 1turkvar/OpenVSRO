@@ -8,8 +8,9 @@
 #include "GameServer/GameExtern.h"              // GetSingleton_CGameAI
 #include "GameServer/GameMath.h"
 #include "GameServer/GameServerExtern.h"        // Game_FindObjectByID
-#include "GameServer/GameWorldExtern.h"         // GObj_Place, g_pCC387C
+#include "GameServer/GameWorldExtern.h"         // GObj_Place, g_pRegionManager
 #include "GameServer/GObjChar.h"
+#include "GameServer/RegionManagerBody.h"
 
 // AISquad.cpp: AI::CSquad, the monsters that attack one target from the 8 places around it
 // (0x55DB40 .. 0x55E3B0), and the place helpers of the squads.
@@ -242,7 +243,7 @@ char AI_GetSquadPlace(int nSlot, AI::CTactics* pTactics, GOBJ_PLACE* pPlace, CGO
     DWORD dwTry = 0;
     for (;;)
     {
-        BOOL bValid = GameObjIDAllocator_Assign(g_pCC387C, pPlace, 0);
+        BOOL bValid = g_pRegionManager->ResolveCell(pPlace, 0);
         float afOffset[3];
         Region_GetOffset(afOffset, pvTarget, &pPlace->x, &pPlace->wRegionID, pTargetRegion);
         float fSquare = afOffset[1] * afOffset[1] + afOffset[0] * afOffset[0]

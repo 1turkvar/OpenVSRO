@@ -11,6 +11,7 @@
 #include "GameServer/GameWorld.h"
 #include "GameServer/GameWorldExtern.h"
 #include "GameServer/MapFind.h"
+#include "GameServer/RegionManagerBody.h"
 
 // The instance worlds of the shard manager's packets: the gate of Chin's tomb, the monsters of
 // the default instance and the teleports of the temple.
@@ -238,7 +239,7 @@ void GameMsg_34BB_SpawnMonster(CMsg* pMsg)
         return;
     if (!place.dw00)
     {
-        GameObjIDAllocator_Assign(g_pCC387C, &place, 0);
+        g_pRegionManager->ResolveCell(&place, 0);
         if (!place.dw00)
             return;
     }

@@ -1,0 +1,806 @@
+#include "GameServer/RegionManagerBody.h"
+
+#include <ctype.h>
+#include <math.h>
+#include <stdlib.h>
+#include <string.h>
+
+#include "BSLib/BSDebug.h"
+#include "BSLib/Util/StringCheck.h"             // CStringLineReader, ReadToken
+#include "GameServer/GFXFileManager.h"
+#include "GameServer/RTNavCell.h"
+#include "GameServer/RTNavMesh.h"
+
+static const char s_szRegionManagerBodyFile[] =
+    "D:\\WORK2005\\Source\\JMX_Library\\NavMesh_new\\RegionManagerBody.cpp";
+
+// The edge length of a region.
+static const double REGION_SIZE = 1920.0;
+
+IRegionManager* g_pRegionManager = NULL;
+
+namespace
+{
+
+// The mesh of the cell of a place (DWORD +0 of the place is the cell, its +4 the mesh).
+inline CRTNavMesh* Place_GetCellMesh(DWORD dwCell)
+{
+    return (CRTNavMesh*)((CRTNavCell*)dwCell)->m_dw04;
+}
+
+// The mesh of the object of a field place (DWORD +4 of the place, its +0xB0).
+inline CRTNavMesh* Place_GetObjectMesh(DWORD dwObject)
+{
+    return *(CRTNavMesh**)(dwObject + 0xB0);
+}
+
+inline BYTE RegionX(WORD wRegionID)
+{
+    return LOBYTE(wRegionID);
+}
+
+inline BYTE RegionZ(WORD wRegionID)
+{
+    return HIBYTE(wRegionID);
+}
+
+// sub_98CFF0 (__fastcall): x (pfPos[0]) and z (pfPos[2]) lie inside the rectangle.
+BOOL RegionArea_Contains(const float* pfPos, const int* pnRect)
+{
+    return (double)pnRect[0] <= pfPos[0] && (double)pnRect[2] >= pfPos[0]
+        && (double)pnRect[1] <= pfPos[2] && (double)pnRect[3] >= pfPos[2];
+}
+
+} // namespace
+
+// ---------------------------------------------------------------------------------------------
+// CRegionMeshCache
+
+CRTNavMesh* CRegionMeshCache::Find(const WORD* pwRegionID)
+{
+    EntryMap::iterator it = m_sRegionList.find(*pwRegionID);
+    if (it == m_sRegionList.end())
+        return NULL;
+    return it->second.pMesh;
+}
+
+CRTNavMesh* CRegionMeshCache::Acquire(const WORD* pwRegionID)
+{
+    EntryMap::iterator it = m_sRegionList.find(*pwRegionID);
+    if (it == m_sRegionList.end())
+    {
+        Entry entry;
+        entry.pMesh = NULL;
+        if (!(m_pOwner->*m_pfnLoad)(pwRegionID, &entry.pMesh))
+            return NULL;
+        entry.nRef = 1;
+        m_sRegionList.insert(EntryMap::value_type(*pwRegionID, entry));
+        return entry.pMesh;
+    }
+    Entry& entry = it->second;
+    if (!entry.nRef)
+        m_listUnused.erase(entry.itUnused);
+    ++entry.nRef;
+    return entry.pMesh;
+}
+
+int CRegionMeshCache::Release(const WORD* pwRegionID)
+{
+    EntryMap::iterator it = m_sRegionList.find(*pwRegionID);
+    Entry& entry = it->second;
+    if (m_nMaxUnused)
+    {
+        if (entry.nRef == 1)
+        {
+            entry.itUnused = m_listUnused.insert(m_listUnused.end(), it->first);
+            while (m_listUnused.size() >= m_nMaxUnused)
+            {
+                std::list<WORD>::iterator itOldest = m_listUnused.begin();
+                EntryMap::iterator itMesh = m_sRegionList.find(*itOldest);
+                (m_pOwner->*m_pfnUnload)(itMesh->second.pMesh);
+                m_sRegionList.erase(itMesh);
+                m_listUnused.erase(itOldest);
+            }
+        }
+        return --entry.nRef;
+    }
+    if (entry.nRef == 1)
+    {
+        (m_pOwner->*m_pfnUnload)(entry.pMesh);
+        m_sRegionList.erase(it);
+        return 0;
+    }
+    return --entry.nRef;
+}
+
+void CRegionMeshCache::FlushUnused()
+{
+    while (m_listUnused.size())
+    {
+        WORD wRegionID = m_listUnused.front();
+        EntryMap::iterator it = m_sRegionList.find(wRegionID);
+        (m_pOwner->*m_pfnUnload)(it->second.pMesh);
+        m_sRegionList.erase(it);
+        m_listUnused.pop_front();
+    }
+}
+
+void CRegionMeshCache::Clear()
+{
+    FlushUnused();
+    for (EntryMap::iterator it = m_sRegionList.begin(); it != m_sRegionList.end();
+         it = m_sRegionList.begin())
+    {
+        (m_pOwner->*m_pfnUnload)(it->second.pMesh);
+        m_sRegionList.erase(it);
+    }
+}
+
+void CRegionMeshCache::ForEach(PFN_MESH pfn)
+{
+    for (EntryMap::iterator it = m_sRegionList.begin(); it != m_sRegionList.end(); ++it)
+        (m_pOwner->*pfn)(it->second.pMesh);
+}
+
+// ---------------------------------------------------------------------------------------------
+// CRegionManagerBody: the meshes
+
+void CRegionManagerBody::VisitMeshes()
+{
+    m_RegionCache.ForEach(&CRegionManagerBody::OnVisitMeshA);
+    m_RegionCache.ForEach(&CRegionManagerBody::OnVisitMeshB);
+}
+
+BOOL CRegionManagerBody::ReleaseAll()
+{
+    m_RegionCache.FlushUnused();
+    if (m_RegionCache.m_sRegionList.size()
+        && !BSAssertDialog(198, s_szRegionManagerBodyFile, "m_sRegionList.size()==0"))
+    {
+        DebugBreak();
+    }
+    m_RegionCache.Clear();
+    m_sRegionName.clear();
+    m_mapRegionInfo.clear();
+    return TRUE;
+}
+
+BOOL CRegionManagerBody::LoadRegion(WORD wRegionID, bool bVisit)
+{
+    CRTNavMesh* pMesh = m_RegionCache.Acquire(&wRegionID);
+    if (bVisit)
+        VisitMeshes();
+    return pMesh != NULL;
+}
+
+BOOL CRegionManagerBody::ReleaseRegion(WORD wRegionID, bool bVisit)
+{
+    m_RegionCache.Release(&wRegionID);
+    if (bVisit)
+        VisitMeshes();
+    return TRUE;
+}
+
+CRTNavMesh* CRegionManagerBody::GetRegionMesh(WORD wRegionID)
+{
+    return m_RegionCache.Find(&wRegionID);
+}
+
+void* CRegionManagerBody::GetRegionNav(WORD wRegionID)
+{
+    CRTNavMesh* pMesh = GetRegionMesh(wRegionID);
+    if (pMesh)
+        return (BYTE*)pMesh + 0x14;
+    return NULL;
+}
+
+BOOL CRegionManagerBody::ActivateMeshes(DWORD dwParam)
+{
+    m_dwD4 = dwParam;
+    m_RegionCache.ForEach(&CRegionManagerBody::ActivateMesh);
+    return TRUE;
+}
+
+// ---------------------------------------------------------------------------------------------
+// CRegionManagerBody: the members set by the game server
+
+IRegionManager::PFN_ZONE_CALLBACK CRegionManagerBody::SetZoneCallback(PFN_ZONE_CALLBACK pfn)
+{
+    m_pfnZoneCallback = pfn;
+    return pfn;
+}
+
+DWORD CRegionManagerBody::SetMemberCC(DWORD dwValue)
+{
+    m_dwCC = dwValue;
+    return dwValue;
+}
+
+DWORD CRegionManagerBody::SetMemberC4(DWORD dwValue)
+{
+    m_dwC4 = dwValue;
+    return dwValue;
+}
+
+DWORD CRegionManagerBody::GetMemberC4()
+{
+    return m_dwC4;
+}
+
+DWORD CRegionManagerBody::SetMemberD0(DWORD dwValue)
+{
+    m_dwD0 = dwValue;
+    return dwValue;
+}
+
+BOOL CRegionManagerBody::SetObjectValue(DWORD dwKey, DWORD dwValue)
+{
+    ObjectValueMap::iterator it = m_mapObjectValue.find(dwKey);
+    if (it != m_mapObjectValue.end())
+        return FALSE;
+    // BUG(GS-1950): the test is inverted: a known key is left alone, an unknown key
+    // dereferences the end iterator (the checked iterator throws).
+    *it->second = dwValue;
+    return TRUE;
+}
+
+// ---------------------------------------------------------------------------------------------
+// CRegionManagerBody: places and moves
+
+BOOL CRegionManagerBody::GetRegionOffset(WORD wFromRegionID, WORD wToRegionID, float* pOut)
+{
+    pOut[0] = (float)((double)(RegionX(wToRegionID) - RegionX(wFromRegionID)) * REGION_SIZE);
+    pOut[2] = (float)(REGION_SIZE * (double)(RegionZ(wToRegionID) - RegionZ(wFromRegionID)));
+    pOut[1] = 0.0f;
+    return TRUE;
+}
+
+void CRegionManagerBody::NormalizePlace(GOBJ_PLACE* pPlace)
+{
+    if ((short)pPlace->wRegionID < 0)
+        return;
+    BYTE* pbyRegion = (BYTE*)&pPlace->wRegionID;
+    for (; pPlace->x < 0.0f; pPlace->x = (float)(pPlace->x + REGION_SIZE))
+        --pbyRegion[0];
+    for (; pPlace->z < 0.0f; pPlace->z = (float)(pPlace->z + REGION_SIZE))
+        --pbyRegion[1];
+    for (; pPlace->x >= REGION_SIZE; pPlace->x = (float)(pPlace->x - REGION_SIZE))
+        ++pbyRegion[0];
+    for (; pPlace->z >= REGION_SIZE; pPlace->z = (float)(pPlace->z - REGION_SIZE))
+        ++pbyRegion[1];
+}
+
+BOOL CRegionManagerBody::ResolveCell(GOBJ_PLACE* pPlace, CGObj* pObj)
+{
+    BYTE* pbyRegion = (BYTE*)&pPlace->wRegionID;
+    m_pCurObj = pObj;
+    if ((short)pPlace->wRegionID >= 0)
+    {
+        if (pPlace->x < 0.0f)
+        {
+            --pbyRegion[0];
+            pPlace->x = (float)(pPlace->x + REGION_SIZE);
+        }
+        if (pPlace->z < 0.0f)
+        {
+            --pbyRegion[1];
+            pPlace->z = (float)(pPlace->z + REGION_SIZE);
+        }
+        if (pPlace->x >= REGION_SIZE)
+        {
+            ++pbyRegion[0];
+            pPlace->x = (float)(pPlace->x - REGION_SIZE);
+        }
+        if (pPlace->z >= REGION_SIZE)
+        {
+            ++pbyRegion[1];
+            pPlace->z = (float)(pPlace->z - REGION_SIZE);
+        }
+    }
+    CRTNavMesh* pMesh = m_RegionCache.Find(&pPlace->wRegionID);
+    if (!pMesh)
+        return FALSE;
+    pMesh->ResolveCell(pPlace);
+    if (!pPlace->dw00 && (short)pPlace->wRegionID < 0)
+    {
+        pPlace->x = (float)(pPlace->x + 1.0);
+        pPlace->z = (float)(pPlace->z + 1.0);
+        pMesh->ResolveCell(pPlace);
+        if (!pPlace->dw00)
+        {
+            pPlace->x = (float)(pPlace->x - 2.0);
+            pMesh->ResolveCell(pPlace);
+            if (!pPlace->dw00)
+            {
+                pPlace->z = (float)(pPlace->z - 2.0);
+                pMesh->ResolveCell(pPlace);
+                if (!pPlace->dw00)
+                {
+                    pPlace->x = (float)(pPlace->x - 2.0);
+                    pMesh->ResolveCell(pPlace);
+                }
+            }
+        }
+    }
+    return pPlace->dw00 != 0;
+}
+
+DWORD CRegionManagerBody::ResolveMove(int nPCorCOS, DWORD dwArg, GOBJ_PLACE* pCur,
+                                      GOBJ_PLACE* pNew, int* pnLimit, CGObj* pObj)
+{
+    if (pCur->wRegionID == pNew->wRegionID && pNew->x == pCur->x && pNew->y == pCur->y
+        && pNew->z == pCur->z)
+    {
+        *pNew = *pCur;
+        return 0;
+    }
+    m_pCurObj = pObj;
+    if (m_dwFlags & 1)
+    {
+        m_MoveCtx.placeTo.dw00 = 0;
+        m_MoveCtx.placeTo.dw04 = 0;
+        m_MoveCtx.bRecord = FALSE;
+    }
+    m_MoveCtx.dw00 = 0;
+    if (pnLimit)
+        m_MoveCtx.nLimit = *pnLimit;
+    else
+        m_MoveCtx.nLimit = 0x7FFFFFFF;
+
+    // The binary copies only the region WORD of the DWORD +8 here and below; w0A of the copies
+    // is uninitialised stack there and the value of the source place here.
+    GOBJ_PLACE from = *pCur;
+    if (pNew->wRegionID != from.wRegionID)
+    {
+        int nDX = RegionX(pNew->wRegionID) - RegionX(pCur->wRegionID);
+        int nDZ = RegionZ(pNew->wRegionID) - RegionZ(pCur->wRegionID);
+        pNew->x = (float)((double)nDX * REGION_SIZE + pNew->x);
+        pNew->z = (float)((double)nDZ * REGION_SIZE + pNew->z);
+        pNew->wRegionID = pCur->wRegionID;
+    }
+    if (m_MoveCtx.nLimit > 10)
+    {
+        if ((double)pNew->x - pCur->x > REGION_SIZE)
+            return 0x10000000;
+        if ((double)pNew->z - pCur->z > REGION_SIZE)
+            return 0x10000000;
+    }
+
+    GOBJ_PLACE target = *pNew;
+    int nStep = 0;
+    DWORD dwResult;
+    for (;;)
+    {
+        CRTNavMesh* pMesh = Place_GetCellMesh(from.dw00);
+        CRTNavMesh* pLinked = pMesh->m_pLinkedMesh;
+        ++nStep;
+        pNew->dw00 = from.dw00;
+        pNew->dw04 = from.dw04;
+        if (pLinked)
+        {
+            if (!(from.wRegionID & 0x8000))
+                pLinked = Place_GetObjectMesh(from.dw04);
+            dwResult = pLinked->ResolveMove(nPCorCOS, dwArg, &from, pNew, &m_MoveCtx);
+        }
+        else
+        {
+            dwResult = pMesh->ResolveMove(nPCorCOS, dwArg, &from, pNew, &m_MoveCtx);
+        }
+        if (dwResult & 0x10000001)
+            break;
+        if (!(dwResult & 0x14))
+            break;
+        float fDX = target.x - from.x;
+        float fDY = target.y - from.y;
+        float fDZ = target.z - from.z;
+        float fDist2 = fDY * fDY + fDX * fDX + fDZ * fDZ;
+        if (fDist2 < 25.0)
+            break;
+        // The place reached is the start of the next step towards the target.
+        from = *pNew;
+        *pNew = target;
+        WORD wFromRegionID = from.wRegionID;
+        WORD wNewRegionID = pNew->wRegionID;
+        if (wNewRegionID != wFromRegionID)
+        {
+            int nDZ = RegionZ(wNewRegionID) - RegionZ(wFromRegionID);
+            pNew->wRegionID = wFromRegionID;
+            pNew->x = (float)((double)(RegionX(wNewRegionID) - RegionX(wFromRegionID)) * REGION_SIZE
+                              + pNew->x);
+            pNew->z = (float)(REGION_SIZE * (double)nDZ + pNew->z);
+        }
+        if (nStep > 6)
+            return 0x10000000;
+    }
+    if ((m_dwFlags & 1) && m_MoveCtx.bRecord)
+    {
+        m_MoveCtx.placeFrom = *pCur;
+        m_MoveCtx.placeTo = *pNew;
+    }
+    if (!(dwResult & 0x10000000) && (short)pNew->wRegionID >= 0)
+    {
+        if (pNew->x < REGION_SIZE && pNew->z < REGION_SIZE && pNew->x >= 0.0f
+            && pNew->z >= 0.0f)
+        {
+            if (!pNew->dw00)
+                return 0x10000000;
+            return dwResult;
+        }
+        return 0x10000000;
+    }
+    return dwResult;
+}
+
+int CRegionManagerBody::QueryLastMove(int nArg)
+{
+    if ((m_dwFlags & 1) && m_MoveCtx.bRecord && m_MoveCtx.placeTo.dw00
+        && m_MoveCtx.placeTo.dw04)
+    {
+        CRTNavMesh* pLinked = Place_GetCellMesh(m_MoveCtx.placeTo.dw00)->m_pLinkedMesh;
+        if (pLinked)
+            return pLinked->QueryMove(&m_MoveCtx, nArg);
+    }
+    return 0;
+}
+
+BOOL CRegionManagerBody::CanSee(GOBJ_PLACE* pFrom, GOBJ_PLACE* pTo, int nUnused)
+{
+    if (!pFrom->dw00 || !pTo->dw00)
+        return FALSE;
+    GOBJ_PLACE dest = *pTo;
+    DWORD dwResult;
+    int nStep = 0;
+    do
+    {
+        dwResult = ResolveMove(0, 1, pFrom, &dest, NULL, NULL);
+        if (dwResult & 0x10000000)
+            break;
+        if (!(dwResult & 2))
+            break;
+        *pFrom = dest;
+        dest = *pTo;
+    } while (++nStep < 6);
+    if (!(dwResult & 0x80))
+        return (dwResult & 0x10000001) == 0;
+    if ((dwResult & 0x100) || ((CRTNavCell*)pFrom->dw00)->Slot02() != 1
+        || ((CRTNavCell*)pTo->dw00)->Slot02() != 1)
+    {
+        return TRUE;
+    }
+    return FALSE;
+}
+
+// ---------------------------------------------------------------------------------------------
+// CRegionManagerBody: the event zone objects and the object infos
+
+SNavCallBack* CRegionManagerBody::CreateZoneObject(DWORD dwZoneID, const std::string* pCodeName,
+                                                   int nFlag)
+{
+    if (m_dwD0)
+        nFlag = 1;
+    SNavCallBack* pObj;
+    ZoneObjectMap::iterator it = m_mapZoneObject.find(*pCodeName);
+    if (it == m_mapZoneObject.end())
+    {
+        pObj = g_poolNavCallBack.AllocRaw();
+        pObj->m_fZ = 0.0f;
+        pObj->m_fY = 0.0f;
+        pObj->m_fX = 0.0f;
+        pObj->m_dw08 = 0;
+        pObj->m_fRadius = 0.0f;
+        pObj->m_dw24 = 0;
+        pObj->m_pVec28 = NULL;
+        pObj->m_wRegionID = 0xFFFF;
+        m_mapZoneObject[*pCodeName] = pObj;
+        for (ZoneDefMap::iterator itDef = m_mapZoneDef.begin(); itDef != m_mapZoneDef.end();
+             ++itDef)
+        {
+            const SNavEventZoneDef& def = itDef->second;
+            if (def.strName == *pCodeName)
+            {
+                pObj->m_wRegionID = def.wRegionID;
+                pObj->m_fX = def.fX;
+                pObj->m_fY = def.fY;
+                pObj->m_fZ = def.fZ;
+                pObj->m_fRadius = def.fRadius;
+                break;
+            }
+        }
+    }
+    else
+    {
+        pObj = it->second;
+    }
+    pObj->m_dwFlag = nFlag;
+    pObj->m_dwZoneID = dwZoneID;
+    return pObj;
+}
+
+SNavCallBack* CRegionManagerBody::FindNearestZoneObject(const GOBJ_PLACE* pPlace)
+{
+    float fNearest = 9.9999997e37f;
+    SNavCallBack* pNearest = NULL;
+    for (ZoneObjectMap::iterator it = m_mapZoneObject.begin(); it != m_mapZoneObject.end();
+         ++it)
+    {
+        SNavCallBack* pObj = it->second;
+        float fDX = (float)((double)(RegionX(pObj->m_wRegionID) - RegionX(pPlace->wRegionID))
+                                * REGION_SIZE
+                            + pObj->m_fX - pPlace->x);
+        float fDY = pObj->m_fY - pPlace->y;
+        float fDZ = (float)(REGION_SIZE
+                                * (double)(RegionZ(pObj->m_wRegionID) - RegionZ(pPlace->wRegionID))
+                            + pObj->m_fZ - pPlace->z);
+        float fDist2 = fDY * fDY + fDX * fDX + fDZ * fDZ;
+        float fDist = (float)sqrt(fDist2);
+        if (fDist < (double)fNearest)
+        {
+            fNearest = fDist;
+            pNearest = pObj;
+        }
+    }
+    return pNearest;
+}
+
+SNavCallBack2* CRegionManagerBody::RegisterObjectInfo(std::string strName, DWORD dwValue)
+{
+    SNavCallBack2* pInfo;
+    ObjectInfoMap::iterator it = m_mapObjectInfo.find(strName);
+    if (it == m_mapObjectInfo.end())
+    {
+        int nDegree = CutRotationSuffix(&strName);
+        pInfo = g_poolNavCallBack2.New();
+        pInfo->m_dwValue = dwValue;
+        float fYaw;
+        if (nDegree < 0)
+        {
+            fYaw = 0.0f;
+            pInfo->m_dwID = 0;
+        }
+        else
+        {
+            pInfo->m_dwID = m_dwNextObjectID++;
+            _strlwr_s(&strName[0], strName.size() + 1);
+            fYaw = (float)((double)nDegree * (double)0.017453292f);
+        }
+        pInfo->m_fYaw = fYaw;
+        m_mapObjectInfo[strName] = pInfo;
+        pInfo->m_strName.assign(strName, 0, std::string::npos);
+    }
+    else
+    {
+        pInfo = it->second;
+        pInfo->m_dwValue = dwValue;
+    }
+    return pInfo;
+}
+
+int CRegionManagerBody::CutRotationSuffix(std::string* pstrName)
+{
+    int nPos = (int)pstrName->size();
+    const char* pch = pstrName->c_str() + nPos - 1;
+    int nValue = 0;
+    int nScale = 1;
+    if (nPos < 0)
+        return -1;
+    char ch;
+    for (;;)
+    {
+        // BUG(GS-1951): a name of digits only, or "r<digits>", reads the byte before the
+        // string (the loop and the '_' test do not stop at the first character).
+        int nChar = *pch;
+        ch = *pch--;
+        if (!isdigit(nChar))
+            break;
+        nValue += nScale * (nChar - '0');
+        nScale *= 10;
+        if (--nPos < 0)
+            return -1;
+    }
+    if (ch != 'r' || nPos <= 0 || *pch != '_')
+        return -1;
+    pstrName->resize((size_t)(nPos - 2));
+    return nValue;
+}
+
+// ---------------------------------------------------------------------------------------------
+// CRegionManagerBody: the region infos
+
+SRegionInfo* CRegionManagerBody::FindRegionInfo(WORD wRegionID)
+{
+    RegionInfoMap::iterator it = m_mapRegionInfo.find(wRegionID);
+    if (it == m_mapRegionInfo.end())
+        return NULL;
+    return &it->second;
+}
+
+void CRegionManagerBody::SetRegionInfo(const std::string* pstrName, BYTE byType, WORD wRegionID,
+                                       int nIndexName)
+{
+    SRegionInfo* pInfo = FindRegionInfo(wRegionID);
+    if (pInfo)
+    {
+        pInfo->byType = byType;
+        pInfo->nIndexName = nIndexName;
+        pInfo->strName.assign(*pstrName, 0, std::string::npos);
+        return;
+    }
+    SRegionInfo info;
+    info.byType = byType;
+    info.nIndexName = nIndexName;
+    info.strName.assign(*pstrName, 0, std::string::npos);
+    m_mapRegionInfo.insert(RegionInfoMap::value_type(wRegionID, info));
+}
+
+void CRegionManagerBody::AddRegionArea(const int* pnRect, WORD wRegionID, BYTE byType,
+                                       int nIndexName, const std::string* pstrName)
+{
+    SRegionInfo* pInfo = FindRegionInfo(wRegionID);
+    if (!pInfo)
+    {
+        SetRegionInfo(pstrName, 0, wRegionID, -1);
+        pInfo = FindRegionInfo(wRegionID);
+    }
+    SRegionArea area;
+    area.byType = byType;
+    area.nIndexName = nIndexName;
+    area.anRect[0] = pnRect[0];
+    area.anRect[1] = pnRect[1];
+    area.anRect[2] = pnRect[2];
+    area.anRect[3] = pnRect[3];
+    pInfo->listArea.push_back(area);
+}
+
+BOOL CRegionManagerBody::IsTown(const GOBJ_PLACE* pPlace)
+{
+    SRegionInfo* pInfo = FindRegionInfo(pPlace->wRegionID);
+    if (!pInfo)
+        return FALSE;
+    for (std::list<SRegionArea>::iterator it = pInfo->listArea.begin();
+         it != pInfo->listArea.end(); ++it)
+    {
+        if (RegionArea_Contains(&pPlace->x, it->anRect))
+            return it->byType == 2;
+    }
+    return pInfo->byType == 2;
+}
+
+const char* CRegionManagerBody::GetAreaName(const GOBJ_PLACE* pPlace)
+{
+    SRegionInfo* pInfo = FindRegionInfo(pPlace->wRegionID);
+    if (!pInfo)
+        return NULL;
+    for (std::list<SRegionArea>::iterator it = pInfo->listArea.begin();
+         it != pInfo->listArea.end(); ++it)
+    {
+        if (RegionArea_Contains(&pPlace->x, it->anRect))
+        {
+            if (it->nIndexName >= m_sRegionName.size()
+                && !BSAssertDialog(1120, s_szRegionManagerBodyFile,
+                                   "(size_t)info.nIndexName < m_sRegionName.size()"))
+            {
+                DebugBreak();
+            }
+            return m_sRegionName[it->nIndexName].c_str();
+        }
+    }
+    int nIndex = pInfo->nIndexName;
+    if (nIndex >= 0 && nIndex < (int)m_sRegionName.size())
+        return m_sRegionName[nIndex].c_str();
+    return NULL;
+}
+
+const char* CRegionManagerBody::GetRegionInfoName(const GOBJ_PLACE* pPlace)
+{
+    SRegionInfo* pInfo = FindRegionInfo(pPlace->wRegionID);
+    if (!pInfo)
+        return NULL;
+    return pInfo->strName.c_str();
+}
+
+// One token of the line, asserting (at nLine) that there is one.
+#define REGIONINFO_READ_TOKEN(nLine)                                                    \
+    do                                                                                  \
+    {                                                                                   \
+        pLine->ReadToken(&strToken, &separators);                                       \
+        if (!strToken.size()                                                            \
+            && !BSAssertDialog(nLine, s_szRegionManagerBodyFile, "str.size() > 0"))     \
+        {                                                                               \
+            DebugBreak();                                                               \
+        }                                                                               \
+    } while (0)
+
+BOOL CRegionManagerBody::LoadRegionInfo(IGFXFileManager* pFileManager)
+{
+    HANDLE hFile = pFileManager->Open("regioninfo.txt", GENERIC_READ, 0);
+    if (hFile == INVALID_HANDLE_VALUE
+        && !BSAssertDialog(874, s_szRegionManagerBodyFile, "hf != INVALID_HANDLE_VALUE"))
+    {
+        DebugBreak();
+    }
+    int nSize = (int)pFileManager->GetFileSize(hFile, NULL);
+    char* pszText = (char*)::operator new(nSize + 1);
+    pszText[nSize] = 0;
+    DWORD dwRead;
+    pFileManager->Read(hFile, pszText, nSize, &dwRead);
+    pFileManager->Close(hFile);
+
+    // sub_989A60(reader, 1, 1): single line breaks and leading blanks skipped.
+    CStringLineReader reader;
+    reader.m_bSingleBreaks = TRUE;
+    reader.m_bSkipBlanks = TRUE;
+    reader.Attach(pszText, nSize);
+    std::string strToken;
+    std::string strName;
+    STRING_SEPARATORS separators;
+    separators.nCount = 0;
+    separators.chLast = 0;
+    StringSeparators_Add(&separators, '\t');
+
+    BYTE byType = 0;
+    int nIndexName = -1;
+    for (CStringProcess* pLine = reader.NextNonEmptyLine(); pLine;
+         pLine = reader.NextNonEmptyLine())
+    {
+        pLine->ReadToken(&strToken, &separators);
+        if (!_stricmp(strToken.c_str(), "#TOWN"))
+        {
+            strName.assign("", 0);
+            REGIONINFO_READ_TOKEN(906);
+            byType = 2;
+            nIndexName = (int)m_sRegionName.size();
+            m_sRegionName.push_back(std::string(strToken.c_str()));
+        }
+        else if (!_stricmp(strToken.c_str(), "#FIELD"))
+        {
+            strName.assign("", 0);
+            REGIONINFO_READ_TOKEN(919);
+            byType = 1;
+            nIndexName = (int)m_sRegionName.size();
+            m_sRegionName.push_back(std::string(strToken.c_str()));
+        }
+        else
+        {
+            // "<x> <z> ALL" or "<x> <z> RECT <min x> <min z> <max x> <max z>"
+            if (!strToken.size()
+                && !BSAssertDialog(929, s_szRegionManagerBodyFile, "str.size() > 0"))
+            {
+                DebugBreak();
+            }
+            BYTE byX = (BYTE)atol(strToken.c_str());
+            REGIONINFO_READ_TOKEN(933);
+            BYTE byZ = (BYTE)atol(strToken.c_str());
+            REGIONINFO_READ_TOKEN(937);
+            if (!_stricmp(strToken.c_str(), "ALL"))
+            {
+                std::string strCopy(strName.c_str());
+                SetRegionInfo(&strCopy, byType, MAKEWORD(byX, byZ), nIndexName);
+            }
+            else if (!_stricmp(strToken.c_str(), "RECT"))
+            {
+                int anRect[4];
+                REGIONINFO_READ_TOKEN(945);
+                anRect[0] = atol(strToken.c_str());
+                REGIONINFO_READ_TOKEN(949);
+                anRect[1] = atol(strToken.c_str());
+                REGIONINFO_READ_TOKEN(953);
+                anRect[2] = atol(strToken.c_str());
+                REGIONINFO_READ_TOKEN(957);
+                anRect[3] = atol(strToken.c_str());
+                std::string strCopy(strName.c_str());
+                AddRegionArea(anRect, MAKEWORD(byX, byZ), byType, nIndexName, &strCopy);
+            }
+            else if (!BSAssertDialog(963, s_szRegionManagerBodyFile, "NULL"))
+            {
+                DebugBreak();
+            }
+            continue;
+        }
+        // The name of the town / field follows its key.
+        pLine->ReadToken(&strName, &separators);
+    }
+    ::operator delete(pszText);
+    return TRUE;
+}
+
+#undef REGIONINFO_READ_TOKEN

@@ -13,11 +13,12 @@
 #include "GameServer/GameExtern.h"                  // GameReferenceData_FindObj
 #include "GameServer/GameServerExtern.h"            // Game_FindPCByJID, GetSingleton_*
 #include "GameServer/GameWorld.h"
-#include "GameServer/GameWorldExtern.h"             // GameWorld_FindRegion, g_pCC387C
+#include "GameServer/GameWorldExtern.h"             // GameWorld_FindRegion, g_pRegionManager
 #include "GameServer/GameWorldMgr.h"                // CGameWorldMgr::FindByCodeName / SpawnMonster
 #include "GameServer/GCharSkillBlock.h"
 #include "GameServer/GObjChar.h"                    // CGObjChar::m_SkillBlock
 #include "GameServer/MapFind.h"                     // MapFindValue
+#include "GameServer/RegionManagerBody.h"
 
 // ServerEvent.cpp: the members of CServerEvent_Middleman (ServerEvent.h) ported so far.
 
@@ -330,7 +331,7 @@ int CServerEvent_Middleman::SpawnMonsters(DWORD dwServerEventID,
         place.dw00 = 0;
         place.dw04 = 0;
         place.w0A = 0;          // the original leaves the stack's high WORD here
-        GameObjIDAllocator_Assign(g_pCC387C, &place, 0);
+        g_pRegionManager->ResolveCell(&place, 0);
         if (!place.dw00)
         {
             LogPrintf(0x2000001, "Failed to resolve cell and height. ServerEventID[%d]. "

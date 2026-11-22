@@ -14,7 +14,7 @@
 #include "GameServer/GameWorldExtern.h"
 #include "GameServer/GCharAutoCommandActor.h"
 #include "GameServer/GItemEquip.h"              // GObjPC_IsInFreeBattleTeam
-#include "GameServer/GItemExpendable.h"         // GameObjIDAllocator_CanSee, the guild IDs
+#include "GameServer/GItemExpendable.h"         // the guild IDs
 #include "GameServer/GObjCOS.h"
 #include "GameServer/GObjCOS_Captured.h"
 #include "GameServer/GObjCOS_Mercenary.h"
@@ -31,6 +31,7 @@
 #include "GameServer/GObjSiegeStruct.h"
 #include "GameServer/Guild.h"
 #include "GameServer/LogBuilder.h"
+#include "GameServer/RegionManagerBody.h"
 
 // GObjCombat.cpp: the death (306 / 307), damage (317 / 318), enemy (356 / 357) and attack check
 // (394 .. 396) slots of the characters other than the player (GObjPC_Combat.cpp has those).
@@ -980,8 +981,8 @@ int CGObjChar::CheckAttackableInBattleArena(int nArg1, int nArg2, int nArg3)
         return Refuse(pwError, 0x3006);
     if (GObjChar_IsSafeBodyMode(this, pTarget))
         return Refuse(pwError, 0x3020);
-    if (!GameObjIDAllocator_CanSee(g_pCC387C, (GOBJ_PLACE*)&m_WorldContext.m_dw08,
-                                   (GOBJ_PLACE*)&pTarget->m_WorldContext.m_dw08, 0))
+    if (!g_pRegionManager->CanSee((GOBJ_PLACE*)&m_WorldContext.m_dw08,
+                                  (GOBJ_PLACE*)&pTarget->m_WorldContext.m_dw08, 0))
         return Refuse(pwError, 0x3010);
     if (pTarget->IsNPCNPC())
         return Refuse(pwError, 0x3006);
@@ -1063,8 +1064,8 @@ int CGObjCOS::CheckAttackableInSiege(int nArg1, int nArg2, int nArg3)
         if (pTarget->IsSiegeStruct())
             return Refuse(pwError, 0x3045);
     }
-    else if (!GameObjIDAllocator_CanSee(g_pCC387C, (GOBJ_PLACE*)&m_WorldContext.m_dw08,
-                                        (GOBJ_PLACE*)&pTarget->m_WorldContext.m_dw08, 1))
+    else if (!g_pRegionManager->CanSee((GOBJ_PLACE*)&m_WorldContext.m_dw08,
+                                       (GOBJ_PLACE*)&pTarget->m_WorldContext.m_dw08, 1))
     {
         // BUG(GS-894): out of sight is refused without an error code (*pwError is left).
         if (m_pCmdSource)
@@ -1149,8 +1150,8 @@ int CGObjSiegeObject::CheckAttackableInSiege(int nArg1, int nArg2, int nArg3)
             if (GObjChar_IsSafeBodyMode(this, pTarget))
                 return Refuse(pwError, 0x3020);
             if (!IsSiegeObjectType2() &&
-                !GameObjIDAllocator_CanSee(g_pCC387C, (GOBJ_PLACE*)&m_WorldContext.m_dw08,
-                                           (GOBJ_PLACE*)&pTarget->m_WorldContext.m_dw08, 1))
+                !g_pRegionManager->CanSee((GOBJ_PLACE*)&m_WorldContext.m_dw08,
+                                          (GOBJ_PLACE*)&pTarget->m_WorldContext.m_dw08, 1))
                 return Refuse(pwError, 0x3042);
             DWORD dwGuildID = Guild_GetID(pGuild);
             if (dwGuildID == GObjPC_GetGuildID((CGObjPC*)pTarget))
@@ -1165,8 +1166,8 @@ int CGObjSiegeObject::CheckAttackableInSiege(int nArg1, int nArg2, int nArg3)
         if (pTarget->IsCOS())
         {
             if (!IsSiegeObjectType2() &&
-                !GameObjIDAllocator_CanSee(g_pCC387C, (GOBJ_PLACE*)&m_WorldContext.m_dw08,
-                                           (GOBJ_PLACE*)&pTarget->m_WorldContext.m_dw08, 1))
+                !g_pRegionManager->CanSee((GOBJ_PLACE*)&m_WorldContext.m_dw08,
+                                          (GOBJ_PLACE*)&pTarget->m_WorldContext.m_dw08, 1))
                 return Refuse(pwError, 0x3042);
             CGObjPC* pOwner = (CGObjPC*)COSOwnerOf(pTarget);
             DWORD dwGuildID = GObjPC_GetGuildID(pOwner);

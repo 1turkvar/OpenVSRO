@@ -1,0 +1,47 @@
+#pragma once
+
+#include <winsock2.h>
+#include <windows.h>
+
+class IGFXFileManager;
+
+// JArchiveFm.h: CJArchiveFm (vftable 0xB43420, 1 slot, 0x1028 bytes; jmx_library\enginecommon),
+// a file of the file manager read or written through a 4 KB buffer. The callers build it on
+// the stack (inline constructor: no file manager, no handle, flags clear, read position 0, end
+// of data at the end of the buffer) and IGFXFileManager::OpenArchive opens the file for it.
+
+class CJArchiveFm
+{
+public:
+    CJArchiveFm()
+        : m_pFileManager(NULL), m_hFile(INVALID_HANDLE_VALUE), m_bWrite(false),
+          m_bOwnHandle(false), m_pCur(NULL), m_pEnd(m_abBuffer + sizeof(m_abBuffer))
+    {
+    }
+    // sub_9974F0 (deleting CJArchiveFm::scalar_deleting_dtor 0x997530, chunk 123): Flush; an
+    // own handle is flushed again and closed.
+    virtual ~CJArchiveFm();                                                     // 0
+
+    // sub_997380 (archive in esi): writing, the buffered bytes go to the file; reading, the
+    // file position moves back over the unread buffered bytes.
+    void Flush();
+    // sub_9973E0 (archive in esi): nSize bytes into pDst - the buffered ones, whole 4 KB pages
+    // straight from the file, then the rest through the refilled buffer; the bytes read.
+    UINT Read(char* pDst, UINT nSize);
+
+public:
+    IGFXFileManager*    m_pFileManager; // +04
+    HANDLE              m_hFile;        // +08
+    DWORD               m_dwWritten;    // +0C
+    DWORD               m_dw10;         // +10
+    bool                m_bWrite;       // +14
+    bool                m_bOwnHandle;   // +15 close the file in the destructor
+    BYTE                m_ab16[0x0A];   // +16
+    BYTE*               m_pCur;         // +20
+    BYTE*               m_pEnd;         // +24
+    BYTE                m_abBuffer[0x1000]; // +28
+};
+
+C_ASSERT(FIELD_OFFSET(CJArchiveFm, m_bWrite) == 0x14);
+C_ASSERT(FIELD_OFFSET(CJArchiveFm, m_pCur) == 0x20);
+C_ASSERT(sizeof(CJArchiveFm) == 0x1028);

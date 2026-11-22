@@ -17,6 +17,7 @@
 #include "GameServer/GObjChar.h"
 #include "GameServer/GObjCOS.h"
 #include "GameServer/GObjPC.h"
+#include "GameServer/RegionManagerBody.h"
 
 // AITacticsExtRoutine.cpp (the original AITactics_ExtRoutine.cpp): the actions of AI::CTactics
 // (the member pointers +E8 that SetupActions and slots 18 .. 21 choose) and the slots that
@@ -836,8 +837,7 @@ namespace
 inline DWORD AI_ResolveMoveOf(CGObjChar* pOwner, GOBJ_PLACE* pCur, GOBJ_PLACE* pNew, int* pnOut)
 {
     int nPCorCOS = (pOwner->IsPC() || pOwner->IsCOS()) ? 1 : 0;
-    return GameObjIDAllocator_ResolveMove(g_pCC387C, nPCorCOS, 1, pCur, pNew,
-                                          (int)(DWORD_PTR)pnOut, NULL);
+    return g_pRegionManager->ResolveMove(nPCorCOS, 1, pCur, pNew, pnOut, NULL);
 }
 
 // The length of the X / Z vector as the originals compute it ((y y + x x) + z z as a float,

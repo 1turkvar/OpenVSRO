@@ -17,7 +17,7 @@
 #include "GameServer/GameWorldExtern.h"
 #include "GameServer/GCharAbnormalStatusMgr.h"
 #include "GameServer/GCharAutoCommandActor.h"
-#include "GameServer/GItemExpendable.h"         // GameObjIDAllocator_CanSee, the alliance IDs
+#include "GameServer/GItemExpendable.h"         // the alliance IDs
 #include "GameServer/GItemExpendableUse.h"      // CGameWorldMgr::Sub5F6C90
 #include "GameServer/GObjCombat.h"
 #include "GameServer/GObjCOS.h"                 // GObjPC_GetTrijobValue
@@ -35,6 +35,7 @@
 #include "GameServer/LogBuilder.h"
 #include "GameServer/MainProcess.h"            // the teenage flag of the shard
 #include "GameServer/MakeStuff.h"              // GObjPC_ContinueMakeStuff
+#include "GameServer/RegionManagerBody.h"
 #include "GameServer/TradeMgr.h"
 
 // GObjPC_Combat.cpp: the death, damage and attack check slots of the player (306 / 307,
@@ -461,8 +462,8 @@ int CGObjPC::CheckAttackableInSiege(int nArg1, int nArg2, int nArg3)
                 return 1;
             return Refuse(pwError, 0x3006);
         }
-        if (GameObjIDAllocator_CanSee(g_pCC387C, (GOBJ_PLACE*)&m_WorldContext.m_dw08,
-                                      (GOBJ_PLACE*)&pTarget->m_WorldContext.m_dw08, 1))
+        if (g_pRegionManager->CanSee((GOBJ_PLACE*)&m_WorldContext.m_dw08,
+                                     (GOBJ_PLACE*)&pTarget->m_WorldContext.m_dw08, 1))
             return 1;
         return Refuse(pwError, 0x3042);
     }
@@ -503,8 +504,8 @@ int CGObjPC::CheckAttackableInSiege(int nArg1, int nArg2, int nArg3)
             if (GObjPC_GetAllianceID(this) == dwAllianceID)
                 return Refuse(pwError, 0x303C);
         }
-        if (!GameObjIDAllocator_CanSee(g_pCC387C, (GOBJ_PLACE*)&m_WorldContext.m_dw08,
-                                       (GOBJ_PLACE*)&pTarget->m_WorldContext.m_dw08, 1))
+        if (!g_pRegionManager->CanSee((GOBJ_PLACE*)&m_WorldContext.m_dw08,
+                                      (GOBJ_PLACE*)&pTarget->m_WorldContext.m_dw08, 1))
             return Refuse(pwError, 0x3042);
         return 1;
     }

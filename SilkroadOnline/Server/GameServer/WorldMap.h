@@ -9,7 +9,6 @@
 
 class CMsg;
 class CRegion;
-class CGameObjIDAllocator;
 struct RefRegionRow;
 
 // WorldMap.cpp: CWorldMap, the regions of one game world (CMap keeps one per world). It creates
@@ -72,9 +71,3 @@ C_ASSERT(FIELD_OFFSET(CWorldMap, m_mapRegion) == 0x0C);
 C_ASSERT(FIELD_OFFSET(CWorldMap, m_mapClimate) == 0x20);
 C_ASSERT(sizeof(CWorldMap) == 0x2C);
 
-// ---------------------------------------------------------------------------------------------
-// Provided by the owner of the navigation data (0xCC387C, see Map.cpp): slot 5 (+0x14) loads the
-// data of a region (0: failed), slot 6 (+0x18) releases it.
-
-int GameObjIDAllocator_LoadRegion(CGameObjIDAllocator* pAlloc, WORD wRegionID, int nZero);
-void GameObjIDAllocator_ReleaseRegion(CGameObjIDAllocator* pAlloc, WORD wRegionID, int nZero);
