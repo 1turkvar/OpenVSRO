@@ -1,0 +1,129 @@
+#include "NavMesh_new/RTNavCellTri.h"
+
+#include <math.h>
+
+#include "NavMesh_new/RegionID.h"               // NavPlace
+#include "NavMesh_new/RTNavMeshDungeon.h"       // _SDunBlock, CRTNavMeshDungeon
+#include "NavMesh_new/RTNavMeshTerrain.h"       // SNavObjInstance
+
+// RTNavCellTri.cpp (0x9BD100 .. 0x9C0860): CRTNavCellTri.
+
+// 0x9BF6F0. The stores follow the order of the binary.
+CRTNavCellTri::CRTNavCellTri()
+{
+    m_f1C = 0.0f;
+    m_f18 = 0.0f;
+    m_apVertex[2] = NULL;
+    m_fSlope = 0.0f;
+    m_apVertex[1] = NULL;
+    m_apVertex[0] = NULL;
+    m_dw24 = 0;
+    m_adw28[2] = 0;
+    m_adw28[1] = 0;
+    m_adw28[0] = 0;
+    m_bTriangleValid = 0;
+    m_bPlaneValid = 0;
+    m_bSlopeValid = 0;
+    m_by8B = 0;
+}
+
+// CRTNavCellTri::dtor (0x9C0180)
+CRTNavCellTri::~CRTNavCellTri()
+{
+}
+
+// sub_9C0380
+NavTriangle* CRTNavCellTri::GetTriangle()
+{
+    if (!m_bTriangleValid)
+    {
+        m_Triangle.SetCorners(m_apVertex[0], m_apVertex[1], m_apVertex[2]);
+        m_bTriangleValid = 1;
+    }
+    return &m_Triangle;
+}
+
+// sub_9C03B0
+Plane* CRTNavCellTri::GetPlane()
+{
+    if (!m_bPlaneValid)
+    {
+        Plane::FromPoints(&m_Plane, m_apVertex[0], m_apVertex[1], m_apVertex[2]);
+        m_bPlaneValid = 1;
+    }
+    return &m_Plane;
+}
+
+// CRTNavCellTri::vf01 (0x9C03E0). The dot product with (0, 1, 0) is computed in full; the
+// intermediate values are floats as in the binary (1.57 is a double, 0xB45E20). A NaN slope
+// becomes 1.
+float CRTNavCellTri::GetSlope()
+{
+    if (!m_bSlopeValid)
+    {
+        Plane plane = *GetPlane();
+        float fDot = plane.a * 0.0f + plane.b + 0.0f * plane.c;
+        float fAngle = (float)acos((double)fDot);
+        float fSlope = (float)(1.0 - fAngle / 1.57);
+        m_fSlope = fSlope;
+        if (0.0f > fSlope)
+            fSlope = 0.0f;
+        else if (!(1.0f > fSlope))
+            fSlope = 1.0f;
+        m_bSlopeValid = 1;
+        m_fSlope = fSlope;
+    }
+    return m_fSlope;
+}
+
+// CRTNavCellTri::vf04 (0x9C04C0). Only the rotation rows 0 .. 2 of the matrix are used; the
+// products are summed in the order of the binary.
+Vector3* CRTNavCellTri::GetWorldNormal(const NavPlace* pPlace)
+{
+    if (!m_bTriangleValid)
+        GetTriangle();
+    static Vector3 s_vNormal;                   // 0xD6CB38 (guard bit 0 of 0xD6CB44)
+    const Vector3& n = m_Triangle.normal;
+    float x;
+    float y;
+    float z;
+    if (pPlace->region.IsDungeon())
+    {
+        const Matrix44& m = ((_SDunBlock*)pPlace->dw04)->m_matWorld;
+        x = m._21 * n.y + n.x * m._11 + m._31 * n.z;
+        y = m._12 * n.x + m._22 * n.y + m._32 * n.z;
+        z = n.x * m._13 + m._23 * n.y + m._33 * n.z;
+    }
+    else
+    {
+        const Matrix44& m = ((SNavObjInstance*)pPlace->dw04)->m_matWorld;
+        x = m._21 * n.y + m._11 * n.x + m._31 * n.z;
+        y = m._22 * n.y + m._12 * n.x + m._32 * n.z;
+        z = m._23 * n.y + m._13 * n.x + m._33 * n.z;
+    }
+    s_vNormal.x = x;
+    s_vNormal.y = y;
+    s_vNormal.z = z;
+    return &s_vNormal;
+}
+
+// CRTNavCellTri::vf05 (0x9C05F0)
+DWORD CRTNavCellTri::GetPlaceCell(const NavPlace* pPlace)
+{
+    return pPlace->dw00;
+}
+
+// CRTNavCellTri::vf06 (0x9C0600)
+DWORD CRTNavCellTri::GetDungeonCellIndex(const NavPlace* pPlace)
+{
+    CRTNavMeshDungeon* pMesh =
+        static_cast<CRTNavMeshDungeon*>(((_SDunBlock*)pPlace->dw04)->m_pOwnerMesh);
+    return pMesh->FindCellIndex(pPlace);
+}
+
+// CRTNavCellTri::vf09 (0x9BF530)
+WORD* CRTNavCellTri::Slot09(WORD* pOut)
+{
+    *pOut = 0xFFFF;
+    return pOut;
+}

@@ -6,6 +6,7 @@
 #include "BSLib/BSDebug.h"
 #include "GFXFileManager/JArchiveFm.h"
 #include "NavMesh_new/MapLoader.h"
+#include "NavMesh_new/RegionID.h"               // NavPlace
 #include "NavMesh_new/RegionManagerBody.h"      // SNavMoveContext
 
 static const char s_szRTNavMeshDungeonFile[] =
@@ -449,4 +450,24 @@ DWORD* CRTNavMeshDungeon::FindGridCell(const Vector3* pPos)
     if (vOffset.x < 0.0 || vOffset.y < 0.0 || vOffset.z < 0.0)
         return NULL;
     return m_Grid.Find(&vOffset);
+}
+
+// sub_99A520. The divisors are doubles (320.0 0xB45AE8, -3200000.0 0xB45FA0); the offset is
+// kept as floats. find() with the checked iterators of the binary (an invalid iterator throws,
+// never reached).
+DWORD CRTNavMeshDungeon::FindCellIndex(const NavPlace* pPlace)
+{
+    if (m_wDungeonID == DUNGEON_ID_NONE)
+        return ((_SDunBlock*)pPlace->dw04)->m_dwIndex;
+    float fX = pPlace->x - m_Box.vMin.x;
+    float fY = pPlace->y - m_Box.vMin.y;
+    float fZ = pPlace->z - m_Box.vMin.z;
+    int nX = (int)(fX / 320.0);
+    int nY = (int)(fY / -3200000.0);
+    int nZ = (int)(fZ / 320.0);
+    DWORD dwKey = (DWORD)(nZ - m_nSizeZ * (nY - m_nSizeY * nX));
+    std::map<DWORD, DWORD>::iterator it = m_mapCell.find(dwKey);
+    if (it == m_mapCell.end())
+        return 0;
+    return it->second;
 }

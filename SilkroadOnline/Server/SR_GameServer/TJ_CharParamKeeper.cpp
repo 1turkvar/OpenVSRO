@@ -404,7 +404,9 @@ void CTJ_CharParamKeeper::Start()
         pMsg->WriteBytes(&nLeft, 4);
         m_pPeer->SendMsg(pMsg);
     }
-    m_pPeer->OnJobEvent(CHAR_PARAM_EVENT_STARTED, 0, 0, nCode, GetRecord()->GetJobID());
+    // Slot 5 (LogItem): the record goes in the item argument (the binary pushes m_pRecord).
+    m_pPeer->LogItem(CHAR_PARAM_EVENT_STARTED, 0, 0, (DWORD)nCode, GetRecord()->GetJobID(), NULL,
+                     (CGItem*)m_pRecord, NULL);
 }
 
 // CTJ_CharParamKeeper::vf15
@@ -429,7 +431,9 @@ int CTJ_CharParamKeeper::OnExpired()
         pMsg->WriteBytes(&nCode, 4);
         m_pPeer->SendMsg(pMsg);
     }
-    m_pPeer->OnJobEvent(CHAR_PARAM_EVENT_EXPIRED, 0, 255, nCode, GetRecord()->GetJobID());
+    // Slot 5 (LogItem): the record goes in the item argument (the binary pushes m_pRecord).
+    m_pPeer->LogItem(CHAR_PARAM_EVENT_EXPIRED, 0, 255, (DWORD)nCode, GetRecord()->GetJobID(), NULL,
+                     (CGItem*)m_pRecord, NULL);
     return 1;
 }
 

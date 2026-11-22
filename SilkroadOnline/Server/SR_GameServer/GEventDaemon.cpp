@@ -2,8 +2,127 @@
 
 #include <vector>
 
+#include "BSLib/BSDebug.h"
+#include "BSLib/Util/TimeSpan.h"
+#include "ServerCommon/ByteStream.h"
+#include "ServerCommon/InstanceRecords.h"
+#include "ServerFramework/ServerDataExtern.h"   // LogPrintf
 #include "SR_GameServer/EventDaemon_Action.h"
+#include "SR_GameServer/GObjPoolT.h"
 #include "SR_GameServer/Object/GObjPC_MsgHandler_SpecialCommand.h"     // ED_Job
+
+namespace
+{
+
+// CDateTime::ctor_Components_wrap_6C1E30 of a packed local time (PackedDateTime.h).
+CDateTime EventDaemon_PackedToDateTime(DWORD dwPacked)
+{
+    return CDateTime((dwPacked & 0x3F) + 2000, (dwPacked >> 6) & 0xF, (dwPacked >> 10) & 0x1F,
+                     (dwPacked >> 15) & 0x1F, (dwPacked >> 20) & 0x3F, dwPacked >> 26);
+}
+
+}  // namespace
+
+// Pool 0xD15588 (dynamic initializer sub_612C10; its SetName helper sub_613170 was not dumped,
+// the name is the class name like the other game object pools).
+CChunkAllocatorST<CGEventDaemon> CGEventDaemon::s_Pool(NULL, 0, 500, "CGEventDaemon");
+
+// ---------------------------------------------------------------------------------------------
+// CGEventDaemon
+
+// sub_6118F0: the link's constructor clears its flag (and links only with ms_bAutoLink).
+CGEventDaemon::CGEventDaemon()
+{
+    m_byLifeState = 0;
+    m_by15D = 0;
+    m_pJob = NULL;
+    m_dwTick = 0;
+    m_dwTickCount = 0;
+    m_pLifeState = &m_byLifeState;
+}
+
+// sub_6119C0: the members only.
+CGEventDaemon::~CGEventDaemon()
+{
+}
+
+// CGEventDaemon::vf00 (0x611A70)
+void CGEventDaemon::Reset()
+{
+    CGObj::Reset();
+    m_pJob = NULL;
+    m_dwTick = 0;
+    m_dwTickCount = 0;
+    m_Link.Link();
+}
+
+// CGEventDaemon::vf211 (0x611EB0): the elapsed time goes to the scheduler as a truncated
+// 64-bit millisecond count (its low DWORD).
+void CGEventDaemon::Update(float fElapsed)
+{
+    if (!m_dwTick)
+        OnTick();
+    m_Scheduler.Update((DWORD)(__int64)(fElapsed * 1000.0));
+}
+
+// CGEventDaemon::vf212 (0x611C40): an action of an unknown type asserts, is logged and skipped;
+// an action whose Init fails goes back to its pool (slot 4). FALSE when CGObj's fails, without a
+// job or without ticks; then the actions made so far stay in the vector.
+BOOL CGEventDaemon::Initialize(DWORD dwWorldLayer, DWORD dwGameID, CInstanceObj* pRecord,
+                               DWORD dwArg4, DWORD dwArg5)
+{
+    if (!CGObj::Initialize(dwWorldLayer, dwGameID, pRecord, dwArg4, dwArg5) || !dwArg5)
+        return 0;
+    ED_Job* pJob = (ED_Job*)dwArg5;
+    if (m_pJob)
+        BSAssertFail();
+    for (std::vector<ED_Action*>::iterator it = pJob->m_vecAction.begin();
+         it != pJob->m_vecAction.end(); ++it)
+    {
+        ED_Action* pData = *it;
+        CEventDaemon_Action* pAction;
+        if (pData->m_nType == ED_ACTION_SPAWN_GOBJ)
+        {
+            pAction = CEDA_ObjSpawner::New();
+        }
+        else if (pData->m_nType == ED_ACTION_SHOW_MSG)
+        {
+            pAction = CEDA_MessageShower::New();
+        }
+        else
+        {
+            BSAssertFail();
+            LogPrintf(0x2000000, "CGEventDaemon::Create() - unsupported action type[%d]",
+                      pData->m_nType);
+            continue;
+        }
+        if (pAction)
+        {
+            if (pAction->Init((DWORD)(DWORD_PTR)this, (DWORD)(DWORD_PTR)pData))
+                m_vecAction.push_back(pAction);
+            else
+                pAction->Release();
+        }
+    }
+    if (InitTickCount(pJob) <= 0)
+        return 0;
+    m_Scheduler.Register(1000 * pJob->m_dw28, this, &CGEventDaemon::OnTick, 0);
+    m_pJob = pJob;
+    return 1;
+}
+
+// CGEventDaemon::vf213 (0x611890)
+void CGEventDaemon::FreeToPool(CGObj** ppObj)
+{
+    GObjPool_Delete(s_Pool, ppObj, "CGEventDaemon");
+}
+
+// CGEventDaemon::vf294 (0x611E90)
+void CGEventDaemon::WriteToStream(CByteStream* pStream, int nMode)
+{
+    m_pRecord->Write(pStream, nMode);
+    pStream->Write<WORD>(0x74);
+}
 
 // sub_611FB0
 const char* CGEventDaemon::GetJobName()
@@ -16,7 +135,43 @@ const char* CGEventDaemon::GetJobName()
 // sub_611FD0
 DWORD CGEventDaemon::GetFirst164()
 {
-    if (m_vec164.begin() == m_vec164.end())
+    if (m_vecAction.begin() == m_vecAction.end())
         return 0;
-    return *m_vec164.begin();
+    return (DWORD)(DWORD_PTR)*m_vecAction.begin();
+}
+
+// sub_611F10: the counter compare is signed.
+void CGEventDaemon::OnTick()
+{
+    if ((int)++m_dwTick > (int)m_dwTickCount)
+    {
+        SetLifeState(3, 0xFF, 0.0f);
+        return;
+    }
+    for (std::vector<CEventDaemon_Action*>::iterator it = m_vecAction.begin();
+         it != m_vecAction.end(); ++it)
+        (*it)->vf03(m_dwTick, m_dwTickCount);
+}
+
+// sub_611DB0
+int CGEventDaemon::InitTickCount(const ED_Job* pJob)
+{
+    m_dwTick = 0;
+    if (pJob->m_by20)
+    {
+        m_dwTickCount = pJob->m_dw2C;
+        return (int)pJob->m_dw2C;
+    }
+    CDateTime dtStart = EventDaemon_PackedToDateTime(pJob->m_dw24);
+    CDateTime dtEnd = EventDaemon_PackedToDateTime(pJob->m_dw2C);
+    int nSeconds = (dtEnd - dtStart).m_lSpan;           // sub_975530 (end in ecx, start in edx)
+    int nPeriod = (int)pJob->m_dw28;
+    if (nSeconds < 0 || nSeconds < nPeriod)
+    {
+        BSAssertFail();
+        return 0;
+    }
+    int nCount = nSeconds / nPeriod;
+    m_dwTickCount = nCount;
+    return nCount;
 }

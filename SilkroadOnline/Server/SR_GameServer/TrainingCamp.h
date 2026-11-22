@@ -257,6 +257,49 @@ public:
     // sub_5DF910 (job in esi, answer pushed; trs_wait_response::OnSuccess for query type 9):
     // the answer of the invited player; yes starts the join job (SendJobReq 2).
     static void OnWaitResponse(trs_wait_response* pJob, BYTE byAnswer);  // 0x5DF910
+
+    // The answers of the shard manager to the camp jobs (trs_sm_trainingcampjob::OnSuccess).
+    // sub_5DF9B0 (job in eax, manager in ecx): by the query type (0 .. 4, 7, 16 .. 19; others
+    // assert).
+    void OnJobResult(trs_sm_trainingcampjob* pJob);                         // 0x5DF9B0
+    // sub_5DFCC0 (__stdcall manager, job; type 0, the camp created): the requester pays (the
+    // char log 104 "Gold: %I64d ==> %I64d"), 0xB470 {1, the new camp (slot 4, mask 0xFF; the
+    // camp of Param2 asserted)} and the camp takes the player; without the player the char log
+    // 104 of the CharID (Param1).
+    void OnCampCreated(trs_sm_trainingcampjob* pJob);                       // 0x5DFCC0
+    // sub_5DFA80 (job in eax; type 1): a timed job (category 2, job ID 7) for the requester,
+    // then 0xB471 {1}. eax: SendMsgToPeer's result (no caller reads it).
+    static void OnJoinRequested(trs_sm_trainingcampjob* pJob);              // 0x5DFA80
+    // sub_5DFE10 (__thiscall manager, job; type 2, a member joined): nothing without the camp of
+    // the subject ID; the target player gets the char log 106, 0x3C80 {10, 1, the camp (slot 4,
+    // mask 0xFF)}, joins the camp and its relations are updated (CTrainingCamp::OnMemberMoved);
+    // without the target the char log 106 of Param2.
+    void OnMemberJoined(trs_sm_trainingcampjob* pJob);                      // 0x5DFE10
+    // sub_5DFB10 (__stdcall job; type 3, a member left or was banned): Param2 1: 0xB474 {1} and
+    // the char log 109; Param2 2: (a timed job category 2, job ID 8 with Param3 1) 0xB473 {1},
+    // the char log 110 (the member name m_strText) and the CharID log 110 of Param1; other
+    // values: 0xB473 {1} and an assert.
+    static void OnMemberLeft(trs_sm_trainingcampjob* pJob);                 // 0x5DFB10
+    // sub_5DFC30 (job in eax; type 4, graduation): Param2 1: 2,000,000 experience with Param4
+    // 1 (slot 92), 0xB475 {1}; else 0xB476 {1}. eax: SendMsgToPeer's result.
+    static void OnGraduated(trs_sm_trainingcampjob* pJob);                  // 0x5DFC30
+    // sub_5DFF00 (job in eax, manager pushed; type 7): 0xB477 {1} to the requester; a missing
+    // requester or camp of the subject ID asserts. eax: the assert's or the send's leftover.
+    void OnCampLeft(trs_sm_trainingcampjob* pJob);                          // 0x5DFF00
+    // sub_5DFF70 (__stdcall job; type 16): 0xB47A {1, the registration, the graduate count of
+    // the player's camp (asserted)}; without the requester 0x3C80 {18, subject ID} goes to the
+    // shard manager. al: a leftover.
+    static void OnBoardRegistered(trs_sm_trainingcampjob* pJob);            // 0x5DFF70
+    // sub_5E0020 (job in eax; type 17): 0xB47B {1, the registration}; without the requester as
+    // OnBoardRegistered.
+    static void OnBoardChanged(trs_sm_trainingcampjob* pJob);               // 0x5E0020
+    // sub_5E00B0 (job in eax; type 18): 0xB47C {1, subject ID}; nothing without the requester.
+    static void OnBoardRemoved(trs_sm_trainingcampjob* pJob);               // 0x5E00B0
+    // sub_5E0120 (job in eax; type 19): 0xB47D {1, the unread part of the job's answer m_Msg}.
+    static void OnApplicationAnswered(trs_sm_trainingcampjob* pJob);        // 0x5E0120
+    // sub_5DCBD0 (__thiscall, this unused): a new packet 0x3C80 {18} (the opcode stored
+    // directly, GameMsg_Alloc is not called).
+    static CMsg* NewCampNotify18();                                         // 0x5DCBD0
     // sub_5E1870 (__stdcall manager, CharID, kind; sub_4E4410, sub_5E1B10): the save-up buff of
     // a trainee changes (kind 0 on, 1 / 7 stay on, 5 / 8 / 9 off): its first buff record gets
     // the donor (the leader for kind 0, none for 5 / 8 / 9), the starting time (now when on,

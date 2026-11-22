@@ -435,8 +435,11 @@ public:
     // CGuildMgrCommon::vf02 (0x4416e0, GuildCommonShard.cpp): clears and deletes the guilds,
     // releases alliance and war records.
     virtual void Clear();                                                   // 2
-    // Reloads everything; TRUE (the shard manager's CGuildManager::vf03 always returns 1).
-    virtual BOOL Reset() = 0;                                               // 3
+    // MgrCommon_Reset_441900 (0x441900; SR_GameServer 0x5D1E60, the base's slot 3): Clear, then
+    // Load (both through the vftable); Load's result. The shard manager's CGuildManager::vf03
+    // overrides it (always 1). Defined per server with Load / Clear (GuildCommonShard.cpp,
+    // SR_GameServer\GuildMgrCommon.cpp).
+    virtual BOOL Reset();                                                   // 3
     virtual CGuildCommon* CreateGuild(CInstanceGuild* pRecord) = 0;         // 4
     virtual BOOL AddHostileGuilds(CInstanceGuildWar* pWar) = 0;             // 5
     virtual BOOL RemoveHostileGuilds(CInstanceGuildWar* pWar) = 0;          // 6

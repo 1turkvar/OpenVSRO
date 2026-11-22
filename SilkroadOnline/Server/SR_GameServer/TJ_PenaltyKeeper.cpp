@@ -746,7 +746,9 @@ int CTJ_SkillKeeper::Update(float fElapsed)
             pOwner->m_SkillBlock.FindBuff((DWORD)pRecord->GetJobID(), 0);
         if (pBuff)
             Buff_End(pBuff, 1);
-        m_pPeer->OnJobEvent(111, 0, 0, 0, RecordOf(this)->GetJobID());
+        // Slot 5 (LogItem): the record goes in the item argument (the binary pushes m_pRecord).
+        m_pPeer->LogItem(111, 0, 0, 0, RecordOf(this)->GetJobID(), NULL, (CGItem*)m_pRecord,
+                         NULL);
     }
     return m_bActive;
 }

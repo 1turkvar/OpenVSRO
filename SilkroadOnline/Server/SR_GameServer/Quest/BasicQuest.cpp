@@ -11,6 +11,8 @@
 #include "ServerCommon/RefRecords.h"
 #include "ServerCommon/ReferenceData.h"
 #include "SR_GameServer/MapFind.h"
+#include "SR_GameServer/QuestGameServer.h"         // Quest::CGameServer
+#include "SR_GameServer/Quest/NormalEvent.h"       // g_pEventGameServer
 
 // sub_91B900 (checked iterators: find, then the value of the node).
 CReferenceData::RefQuestRewardItemGroupMap* CReferenceData::FindQuestRewardItems(DWORD dwQuestID)
@@ -117,3 +119,41 @@ sQuestMission12::sQuestMission12()
 
 // sub_AD0840.
 sQuestWorldLayer g_aBaekryoung17WorldLayer[BAEKRYOUNG17_WORLD_LAYER_COUNT];
+
+// ---------------------------------------------------------------------------------------------
+// Chunk 59
+
+// 0xD6750C
+std::vector<CBasicQuest*> g_vecBasicQuest;
+
+// sub_9186A0
+int BasicQuest_GetCount()
+{
+    return (int)g_vecBasicQuest.size();
+}
+
+// sub_9154E0: the code names as C strings (the short-string buffer below 16 characters).
+bool QuestEntry_LessByLevel(const sQuestCodeNameEntry* pA, DWORD /*dwUnused*/,
+                            const sQuestCodeNameEntry* pB)
+{
+    BYTE byLevelA = (BYTE)g_pEventGameServer->GetQuestLevelByCodeName(pA->m_strCodeName.c_str());
+    BYTE byLevelB = (BYTE)g_pEventGameServer->GetQuestLevelByCodeName(pB->m_strCodeName.c_str());
+    return byLevelA < byLevelB;
+}
+
+// sub_915530: the result WORD of slot 140 starts at 0.
+int QuestScript_RemoveItems(DWORD dwItem, IGObj* pObj)
+{
+    DWORD dwResult = 0;
+    int nResult = pObj->InquireSameItem(0, dwItem, 1, (DWORD)-1, 1);
+    for (int nCount = nResult; nResult; nCount = nResult)
+    {
+        int nSlot = pObj->InquireSameItem(0, dwItem, 0, (DWORD)-1, 1);
+        nResult = pObj->DelItem_EXT(0, (DWORD)nSlot, (DWORD)nCount, (DWORD)(DWORD_PTR)&dwResult,
+                                    0, 0);
+        if ((WORD)dwResult != 1)
+            break;
+        nResult = pObj->InquireSameItem(0, dwItem, 1, (DWORD)-1, 1);
+    }
+    return nResult;
+}

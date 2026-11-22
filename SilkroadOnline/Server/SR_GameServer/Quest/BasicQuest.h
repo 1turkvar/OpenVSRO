@@ -5,6 +5,7 @@
 #include <map>
 #include <set>
 #include <string>
+#include <vector>
 
 #include "SR_GameServer/Quest/QuestBase.h"
 
@@ -192,3 +193,33 @@ C_ASSERT(sizeof(sQuestWorldLayer) == 4);
 const int BAEKRYOUNG17_WORLD_LAYER_COUNT = 3;
 
 extern sQuestWorldLayer g_aBaekryoung17WorldLayer[BAEKRYOUNG17_WORLD_LAYER_COUNT];
+
+// ---------------------------------------------------------------------------------------------
+// Chunk 59: helpers of the quest script bindings (0x915420 .. 0x92CAC0)
+
+class IGObj;
+
+// 0xD6750C (first 0xD67510): the quest objects of the quest scripts. Its dynamic initializer is
+// not identified yet (defined in BasicQuest.cpp).
+extern std::vector<CBasicQuest*> g_vecBasicQuest;
+
+// sub_9186A0: the number of quests of g_vecBasicQuest (0 when it never held a block).
+int BasicQuest_GetCount();
+
+// The element sub_9154E0 compares (a DWORD, then a quest code name; the std::string at +4).
+struct sQuestCodeNameEntry
+{
+    DWORD           m_dw00;             // +00
+    std::string     m_strCodeName;      // +04
+};
+
+// sub_9154E0 (cdecl; no caller found, a sort predicate): the quest level (slot 14 of
+// g_pEventGameServer, as a BYTE) of A is below the one of B. The second argument is not read.
+bool QuestEntry_LessByLevel(const sQuestCodeNameEntry* pA, DWORD dwUnused,
+                            const sQuestCodeNameEntry* pB);
+
+// sub_915530 (item in ebx, object in esi; the quest scripts of 0x8A3000 ..): while the object
+// has items of the kind (slot 137 InquireSameItem with 1), the slot of one (slot 137 with 0)
+// is deleted (slot 140 DelItem_EXT with the count); a result other than 1 stops. eax: the last
+// slot result (no caller reads it).
+int QuestScript_RemoveItems(DWORD dwItem, IGObj* pObj);

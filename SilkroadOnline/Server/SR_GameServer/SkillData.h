@@ -19,6 +19,8 @@ class CMsg;
 
 class CSkillAction;
 
+class CSkillData;
+
 namespace Skill
 {
 
@@ -73,25 +75,109 @@ struct sSkill
 
 C_ASSERT(sizeof(sSkill) == 0x14);
 
+struct sHitResult;
+
+struct sMoveResult;
+
+struct sBowShotResult;
+
+struct sHealData;
+
+// The blocks +0x5C / +0x60 / +0x64 / +0x74 of the parameter block (sSkillActorData): only the
+// slot 0 and the in-use byte are declared here; their layouts (and the pool constructors) come
+// with chunks 24 / 25 / 81. Slots 0: 0x5AA360 / 0x5AA3C0 / 0x5AA420 / 0x5AA080.
+struct sProtectionWallData
+{
+    virtual void Release();                     // 0 Provided by chunk 45
+
+    BYTE            byInUse;        // +04
+};
+
+struct sBuffOnOffData
+{
+    virtual void Release();                     // 0 Provided by chunk 45
+
+    BYTE            byInUse;        // +04
+};
+
+struct sHawkAttackData
+{
+    virtual void Release();                     // 0 Provided by chunk 45
+
+    BYTE            byInUse;        // +04
+};
+
+struct sStoneData
+{
+    virtual void Release();                     // 0 Provided by chunk 81
+
+    BYTE            byInUse;        // +04
+};
+
+// Skill::sSkillActorData (vftable 0xAFE338; pool 0xCE2758, 0x7C bytes; the pool's array ctor in
+// sub_5AFEC0): the parameter block of a skill action (sSkillActor +0x18 / +0x20; the callers
+// that still read it by offset use SkillAction_Params). Typed here are the blocks
+// ReleaseBlocks gives back; the other members keep their offsets in the gaps.
+struct sSkillActorData
+{
+    // Skill::sSkillActorData::vf00 (0x5A9B80): a block in use is released (ReleaseBlocks) and
+    // goes back to g_SkillActorDataPool; else "why do you about to delete already deleted !!!
+    // [sSkillActorData]" and an assert.
+    virtual void Release();                     // 0
+    // sub_5A9A20 (block in eax): the result blocks +0x50 .. +0x64 back to their pools, the link
+    // and parasite blocks +0x68 / +0x6C only with +0x20 1, the heal and stone blocks +0x70 /
+    // +0x74; the action ID +0x0C (when set) goes back to g_SkillActionIDPool. The pointers are
+    // cleared, +0x0C is kept.
+    void ReleaseBlocks();
+
+    BYTE                    byInUse;            // +04
+    BYTE                    ab05[3];            // +05
+    const CSkillData*       pSkill;             // +08
+    DWORD                   dwActionID;         // +0C
+    BYTE                    ab10[0x10];         // +10
+    BYTE                    by20;               // +20 1 after the pool's ctor
+    BYTE                    ab21[0x2F];         // +21
+    sHitResult*             pHitResult;         // +50
+    sMoveResult*            pMoveResult;        // +54 SkillPlace_New
+    sBowShotResult*         pBowShotResult;     // +58 SkillFlight_New
+    sProtectionWallData*    pProtectionWall;    // +5C
+    sBuffOnOffData*         pBuffOnOff;         // +60
+    sHawkAttackData*        pHawkAttack;        // +64
+    sLinkSkillData*         pLinkSkill;         // +68
+    sParasiteData*          pParasite;          // +6C
+    sHealData*              pHeal;              // +70
+    sStoneData*             pStone;             // +74
+    DWORD                   dw78;               // +78
+};
+
+C_ASSERT(FIELD_OFFSET(sSkillActorData, by20) == 0x20);
+
+C_ASSERT(FIELD_OFFSET(sSkillActorData, pHitResult) == 0x50);
+
+C_ASSERT(FIELD_OFFSET(sSkillActorData, pStone) == 0x74);
+
+C_ASSERT(sizeof(sSkillActorData) == 0x7C);
+
 // Skill::sSkillActor (slot 0 0x5A9EB0, chunk 123; 0x24 bytes): the skill action (CSkillAction
 // of the handlers; SkillAction.h reads +0x14 / +0x18 through its own view).
 struct sSkillActor
 {
     sSkillActor();                              // Provided by chunk 24 (the pool's array ctor)
     virtual void Release();                     // 0 Provided by chunk 123
-    // sub_5A9AA0 (actor in edi; Provided by chunk 18): the blocks +0x14 .. +0x20 back to their
-    // pools, +0x10 cleared.
+    // sub_5A9AA0 (actor in edi): the target block +0x14 and the parameter block +0x18 back to
+    // their pools, the second pair +0x1C / +0x20 only when set; +0x10 cleared. eax: a Delete
+    // helper's leftover (the callers ignore it).
     void ReleaseData();
 
-    BYTE            byInUse;        // +04
-    BYTE            ab05[3];        // +05
-    DWORD           dw08;           // +08
-    DWORD           dw0C;           // +0C
-    DWORD           dw10;           // +10 1 when new
-    DWORD           dw14;           // +14
-    DWORD           dw18;           // +18
-    DWORD           dw1C;           // +1C
-    DWORD           dw20;           // +20
+    BYTE                    byInUse;        // +04
+    BYTE                    ab05[3];        // +05
+    DWORD                   dw08;           // +08
+    DWORD                   dw0C;           // +0C
+    DWORD                   dw10;           // +10 1 when new
+    BYTE*                   pTargetBlock;   // +14 sSkillPreEngageData (SkillTargetBlock_New)
+    sSkillActorData*        pData;          // +18 the parameter block
+    BYTE*                   pTargetBlock2;  // +1C
+    sSkillActorData*        pData2;         // +20
 };
 
 C_ASSERT(sizeof(sSkillActor) == 0x24);
@@ -391,6 +477,18 @@ extern CChunkAllocatorST<Skill::sBowShotResult>       g_SkillBowShotResultPool; 
 
 extern CChunkAllocatorST<SKILL_PARAM_STATUS>          g_SkillParamStatusPool;     // 0xCE27B8
 
+// Chunk 59: the pools of the parameter block and of its blocks without a pool declaration so far
+// (Provided by chunk 24 / 25 / 81 like the others; the Free addresses read with rizin).
+extern CChunkAllocatorST<Skill::sSkillActorData>      g_SkillActorDataPool;       // 0xCE2758
+
+extern CChunkAllocatorST<Skill::sStoneData>           g_SkillStoneDataPool;       // 0xCE2AB8
+
+extern CChunkAllocatorST<Skill::sProtectionWallData>  g_SkillProtectionWallDataPool; // 0xCE2D58
+
+extern CChunkAllocatorST<Skill::sBuffOnOffData>       g_SkillBuffOnOffDataPool;   // 0xCE2DB8
+
+extern CChunkAllocatorST<Skill::sHawkAttackData>      g_SkillHawkAttackDataPool;  // 0xCE2E18
+
 // ---------------------------------------------------------------------------------------------
 // New / Delete (eax: the block; the Delete helpers leave the eax of the Free or the block)
 
@@ -480,3 +578,21 @@ void SkillTargetBlock_Init(BYTE* pBlock, DWORD dwSkillID, DWORD dwTargetID, BYTE
 // sub_5AA0C0 (pointer in esi): a block in use is emptied (Clear) and goes back to its pool; the
 // pointer becomes NULL. eax: the Free result or the block; the callers ignore it.
 void SkillTargetBlock_Delete(BYTE** ppBlock);
+
+// Chunk 59: the Delete helpers of the parameter block and its blocks (pointer in esi, ecx unused;
+// sub_5AA200 has the pointer in edi). A block in use goes back to its pool (Free 0x5AB1C0 ..
+// 0x5AD740, 0x5AAA40), the pointer becomes NULL. eax: the Free result or the block (the callers
+// ignore it).
+void SkillParasiteData_Delete(Skill::sParasiteData** ppData);          // 0x5A9D10
+void SkillLinkSkillData_Delete(Skill::sLinkSkillData** ppData);        // 0x5A9DA0
+void SkillHealData_Delete(Skill::sHealData** ppData);                  // 0x5A9E10
+void SkillStoneData_Delete(Skill::sStoneData** ppData);                // 0x5AA060
+// sub_5AA200: the targets of the hit result go back first (sHitResult::ClearTargets).
+void SkillHitResult_Delete(Skill::sHitResult** ppResult);              // 0x5AA200
+void SkillPlace_Delete(Skill::sMoveResult** ppPlace);                  // 0x5AA280
+void SkillFlight_Delete(Skill::sBowShotResult** ppFlight);             // 0x5AA2E0
+void SkillProtectionWallData_Delete(Skill::sProtectionWallData** ppData); // 0x5AA340
+void SkillBuffOnOffData_Delete(Skill::sBuffOnOffData** ppData);        // 0x5AA3A0
+void SkillHawkAttackData_Delete(Skill::sHawkAttackData** ppData);      // 0x5AA400
+// sub_5A9B50: the blocks of a parameter block in use are released (ReleaseBlocks) first.
+void SkillActorData_Delete(Skill::sSkillActorData** ppData);           // 0x5A9B50

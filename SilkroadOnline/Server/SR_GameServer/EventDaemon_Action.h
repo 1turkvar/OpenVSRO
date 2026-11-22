@@ -27,8 +27,8 @@ public:
     // CEventDaemon_Action::vf02 (0x60EA70): clears both values; FALSE.
     virtual BOOL Reset();                                                   // 2
     // Slot 3 is pure here (CEDA_MessageShower::vf03 0x60EC90, CEDA_ObjSpawner::vf03 0x60EDD0):
-    // the action at a tick of the daemon; its signature comes with the derived actions.
-    virtual int vf03() = 0;                                                 // 3
+    // the action at a tick of the daemon (CGEventDaemon::OnTick: the tick, the tick count).
+    virtual int vf03(DWORD dwTick, DWORD dwTickCount) = 0;                  // 3
     // Slot 4: the release to the pool of the derived action (CEDA_MessageShower::vf04 0x60EC60,
     // CEDA_ObjSpawner::vf04 0x60ED90).
     virtual void Release() = 0;                                             // 4
@@ -58,12 +58,16 @@ public:
     // CEDA_ObjSpawner::vf02 (0x60EDC0): both values 0 and the level -1; FALSE.
     virtual BOOL Reset();                                                   // 2
     // CEDA_ObjSpawner::vf03 (0x60EDD0, chunk 108): kind 0 SpawnMonsters, kind 1 sub_60F710.
-    virtual int vf03();                                                     // 3
+    virtual int vf03(DWORD dwTick, DWORD dwTickCount);                      // 3
     // CEDA_ObjSpawner::vf04 (0x60ED90): the in-use byte goes, then the pool (no reset);
     // "why do you about to delete already deleted !!! [CEDA_ObjSpawner]" and an assert when it
     // was not in use. eax: the pool's leftover (no caller reads it).
     virtual void Release();                                                 // 4
     void ResetForPool() {}
+
+    // sub_60ED80 (CGEventDaemon::Initialize for action type 0): an action from the pool, the
+    // in-use byte set (no constructor call: the pool blocks are constructed).
+    static CEDA_ObjSpawner* New();
 
     CGEventDaemon* GetDaemon() const { return (CGEventDaemon*)m_dwParam1; }
     EDA_SpawnGObj* GetSpawnData() const { return (EDA_SpawnGObj*)m_dwParam2; }
@@ -107,8 +111,39 @@ public:
     int     m_nLevel;           // +10 the level cursor of mode 0 with m_by20 (-1: not started)
     DWORD   m_dwSpawnIndex;     // +14 the spawns of a pandora
 
-    // 0xD15518 (its dynamic initializer comes with a later chunk).
+    // 0xD15518 (dynamic initializer sub_610130, no arguments: 500 per block).
     static CChunkAllocatorST<CEDA_ObjSpawner> s_Pool;
 };
 
 C_ASSERT(sizeof(CEDA_ObjSpawner) == 0x18);
+
+// CEDA_MessageShower (vftable 0xB022A8, 0x10 bytes; pooled, CQue_CEDA_MessageShower 0xB022D8):
+// the action that shows the texts of an EDA_ShowMsg. Its slots 3 / 4 come with chunks 108 / 80.
+class CEDA_MessageShower : public CEventDaemon_Action
+{
+public:
+    // CEDA_MessageShower::ctor (0x60EAA0): both values 0.
+    CEDA_MessageShower()
+    {
+        m_dwParam1 = 0;
+        m_dwParam2 = 0;
+    }
+    // vector deleting 0x610D30: the vftables only.
+    virtual ~CEDA_MessageShower() {}
+    // CEDA_MessageShower::vf03 (0x60EC90, chunk 108)
+    virtual int vf03(DWORD dwTick, DWORD dwTickCount);                      // 3
+    // CEDA_MessageShower::vf04 (0x60EC60, chunk 80)
+    virtual void Release();                                                 // 4
+
+    // sub_60EC50 (CGEventDaemon::Initialize for action type 1): an action from the pool, the
+    // in-use byte set.
+    static CEDA_MessageShower* New();
+
+public:
+    BYTE    m_bInUse;           // +0C
+
+    // 0xD154B8 (dynamic initializer sub_60FEB0, no arguments: 500 per block).
+    static CChunkAllocatorST<CEDA_MessageShower> s_Pool;
+};
+
+C_ASSERT(sizeof(CEDA_MessageShower) == 0x10);

@@ -2,6 +2,7 @@
 
 #include <stdlib.h>
 #include <string.h>
+#include <strsafe.h>
 
 #include <map>
 
@@ -1185,3 +1186,273 @@ BOOL TrainingCampMember::IsSaveUpBuffType2()
     return pBuff->m_pRecord->BuffType == 2;
 }
 
+
+// ---------------------------------------------------------------------------------------------
+// Chunk 59: the answers of the shard manager to the camp jobs (0x5DF9B0 .. 0x5E0180)
+
+namespace
+{
+
+// The answer packet {1} of a camp job to the player.
+CMsg* CampJob_NewAnswer(CGObjPC* pPC, WORD wOpcode)
+{
+    CMsg* pMsg = pPC->AllocMsgForPeer(wOpcode);
+    BYTE byResult = 1;
+    pMsg->WriteBytes(&byResult, 1);
+    return pMsg;
+}
+
+}  // namespace
+
+// sub_5DCBD0
+CMsg* CTrainingCampManager::NewCampNotify18()
+{
+    CMsg* pMsg = g_pBSNet->AllocMsg(FALSE);
+    pMsg->SetOpcode(MSG_CAMP_NOTIFY);
+    BYTE byKind = 18;
+    pMsg->WriteBytes(&byKind, 1);
+    return pMsg;
+}
+
+// sub_5DF9B0
+void CTrainingCampManager::OnJobResult(trs_sm_trainingcampjob* pJob)
+{
+    switch (pJob->m_byQueryType)
+    {
+    case 0:
+        OnCampCreated(pJob);
+        break;
+    case 1:
+        OnJoinRequested(pJob);
+        break;
+    case 2:
+        OnMemberJoined(pJob);
+        break;
+    case 3:
+        OnMemberLeft(pJob);
+        break;
+    case 4:
+        OnGraduated(pJob);
+        break;
+    case 7:
+        OnCampLeft(pJob);
+        break;
+    case 0x10:
+        OnBoardRegistered(pJob);
+        break;
+    case 0x11:
+        OnBoardChanged(pJob);
+        break;
+    case 0x12:
+        OnBoardRemoved(pJob);
+        break;
+    case 0x13:
+        OnApplicationAnswered(pJob);
+        break;
+    default:
+        BSAssertFail();
+        break;
+    }
+}
+
+// sub_5DFCC0: the text buffer has 260 bytes, the format is limited to 0x100.
+void CTrainingCampManager::OnCampCreated(trs_sm_trainingcampjob* pJob)
+{
+    CGObjPC* pPC = CGame::FindPCByJID(pJob->m_dwRequester);
+    if (!pPC)
+    {
+        GetSingleton_CLogBuilder()->LogCharByID(NULL, pJob->m_dwParam1, 104, 0, 0);
+        return;
+    }
+    __int64 nOldGold = pPC->GetRecord()->RemainGold;
+    pPC->PayGold100000();
+    char szText[260];
+    if (StringCchPrintfA(szText, 0x100, "Gold: %I64d ==> %I64d", nOldGold,
+                         pPC->GetRecord()->RemainGold))
+        BSAssertFail();
+    GetSingleton_CLogBuilder()->LogChar(szText, pPC, 104, 1, 0);
+    CMsg* pMsg = CampJob_NewAnswer(pPC, 0xB470);
+    CTrainingCamp* pCamp = FindCampByID(pJob->m_dwParam2);
+    if (pCamp)
+    {
+        pCamp->AttachPC(pPC);
+        pCamp->WriteToMsg(pMsg, 0xFF);
+    }
+    else
+    {
+        BSAssertFail();
+    }
+    pPC->SendMsgToPeer(pMsg);
+}
+
+// sub_5DFA80
+void CTrainingCampManager::OnJoinRequested(trs_sm_trainingcampjob* pJob)
+{
+    CGObjPC* pPC = CGame::FindPCByJID(pJob->m_dwRequester);
+    if (!pPC)
+        return;
+    if (pPC->vf374())
+        reinterpret_cast<CTimedJobManager*>(pPC->vf374())->AddJob(2, 7, 0, 0, 0, 0, 0, 0, 0, 0);
+    pPC->SendMsgToPeer(CampJob_NewAnswer(pPC, 0xB471));
+}
+
+// sub_5DFE10
+void CTrainingCampManager::OnMemberJoined(trs_sm_trainingcampjob* pJob)
+{
+    DWORD dwCampID = pJob->m_dwSubjectID;
+    CTrainingCamp* pCamp = FindCampByID(dwCampID);
+    if (!pCamp)
+        return;
+    CGObjPC* pTarget = CGame::FindPCByJID(pJob->m_dwTarget);
+    if (!pTarget)
+    {
+        GetSingleton_CLogBuilder()->LogCharByID(NULL, pJob->m_dwParam2, 106, dwCampID, 0);
+        return;
+    }
+    GetSingleton_CLogBuilder()->LogChar(NULL, pTarget, 106, dwCampID, 0);
+    CMsg* pMsg = pTarget->AllocMsgForPeer(MSG_CAMP_NOTIFY);
+    BYTE byKind = 10;
+    BYTE byResult = 1;
+    pMsg->WriteBytes(&byKind, 1);
+    pMsg->WriteBytes(&byResult, 1);
+    pCamp->AttachPC(pTarget);
+    pCamp->WriteToMsg(pMsg, 0xFF);
+    pTarget->SendMsgToPeer(pMsg);
+    pCamp->OnMemberMoved(pTarget);
+}
+
+// sub_5DFB10
+void CTrainingCampManager::OnMemberLeft(trs_sm_trainingcampjob* pJob)
+{
+    CGObjPC* pPC = CGame::FindPCByJID(pJob->m_dwRequester);
+    if (!pPC)
+        return;
+    CMsg* pMsg;
+    if (pJob->m_dwParam2 == 1)
+    {
+        pMsg = CampJob_NewAnswer(pPC, 0xB474);
+    }
+    else
+    {
+        if (pJob->m_dwParam3 == 1)
+            pPC->RegisterTimedJob(2, 8, 0, 0, 0, 0, 0, 0, 0, 0);
+        pMsg = CampJob_NewAnswer(pPC, 0xB473);
+    }
+    pPC->SendMsgToPeer(pMsg);
+    if (pJob->m_dwParam2 == 1)
+    {
+        GetSingleton_CLogBuilder()->LogChar(NULL, pPC, 109, 0, 0);
+    }
+    else if (pJob->m_dwParam2 == 2)
+    {
+        GetSingleton_CLogBuilder()->LogChar(pJob->m_strText.c_str(), pPC, 110, 1, 0);
+        GetSingleton_CLogBuilder()->LogCharByID(NULL, pJob->m_dwParam1, 110, 0, 0);
+    }
+    else
+    {
+        BSAssertFail();
+    }
+}
+
+// sub_5DFC30
+void CTrainingCampManager::OnGraduated(trs_sm_trainingcampjob* pJob)
+{
+    CGObjPC* pPC = CGame::FindPCByJID(pJob->m_dwRequester);
+    if (!pPC)
+        return;
+    CMsg* pMsg;
+    if (pJob->m_dwParam2 == 1)
+    {
+        if (pJob->m_dwParam4 == 1)
+            pPC->OffsetExpPoint(0, 2000000, 0, 0, 0, 0);
+        pMsg = CampJob_NewAnswer(pPC, 0xB475);
+    }
+    else
+    {
+        pMsg = CampJob_NewAnswer(pPC, 0xB476);
+    }
+    pPC->SendMsgToPeer(pMsg);
+}
+
+// sub_5DFF00
+void CTrainingCampManager::OnCampLeft(trs_sm_trainingcampjob* pJob)
+{
+    DWORD dwCampID = pJob->m_dwSubjectID;
+    CGObjPC* pPC = CGame::FindPCByJID(pJob->m_dwRequester);
+    if (!pPC || !FindCampByID(dwCampID))
+    {
+        BSAssertFail();
+        return;
+    }
+    pPC->SendMsgToPeer(CampJob_NewAnswer(pPC, 0xB477));
+}
+
+// sub_5DFF70
+void CTrainingCampManager::OnBoardRegistered(trs_sm_trainingcampjob* pJob)
+{
+    CGObjPC* pPC = CGame::FindPCByJID(pJob->m_dwRequester);
+    if (!pPC)
+    {
+        CMsg* pMsg = NewCampNotify18();
+        pMsg->WriteBytes(&pJob->m_dwSubjectID, 4);
+        CMainProcess::SendToShardManager(pMsg);
+        return;
+    }
+    CMsg* pMsg = CampJob_NewAnswer(pPC, 0xB47A);
+    pJob->m_RegInfo.WriteToMsg(pMsg);
+    CTrainingCampCommon* pCamp = pPC->m_pTrainingCamp;
+    if (!pCamp)
+        BSAssertFail();
+    int nGraduateCount = pCamp->GetGraduateCount();
+    pMsg->WriteBytes(&nGraduateCount, 4);
+    pPC->SendMsgToPeer(pMsg);
+}
+
+// sub_5E0020
+void CTrainingCampManager::OnBoardChanged(trs_sm_trainingcampjob* pJob)
+{
+    CGObjPC* pPC = CGame::FindPCByJID(pJob->m_dwRequester);
+    if (!pPC)
+    {
+        CMsg* pMsg = NewCampNotify18();
+        pMsg->WriteBytes(&pJob->m_dwSubjectID, 4);
+        CMainProcess::SendToShardManager(pMsg);
+        return;
+    }
+    CMsg* pMsg = CampJob_NewAnswer(pPC, 0xB47B);
+    pJob->m_RegInfo.WriteToMsg(pMsg);
+    pPC->SendMsgToPeer(pMsg);
+}
+
+// sub_5E00B0
+void CTrainingCampManager::OnBoardRemoved(trs_sm_trainingcampjob* pJob)
+{
+    CGObjPC* pPC = CGame::FindPCByJID(pJob->m_dwRequester);
+    if (!pPC)
+        return;
+    CMsg* pMsg = CampJob_NewAnswer(pPC, 0xB47C);
+    pMsg->WriteBytes(&pJob->m_dwSubjectID, 4);
+    pPC->SendMsgToPeer(pMsg);
+}
+
+// sub_5E0120
+void CTrainingCampManager::OnApplicationAnswered(trs_sm_trainingcampjob* pJob)
+{
+    CGObjPC* pPC = CGame::FindPCByJID(pJob->m_dwRequester);
+    if (!pPC)
+        return;
+    CMsg* pMsg = CampJob_NewAnswer(pPC, 0xB47D);
+    pMsg->CopyPayloadFrom(&pJob->m_Msg, 1);
+    pPC->SendMsgToPeer(pMsg);
+}
+
+// ---------------------------------------------------------------------------------------------
+// CTrainingCampCommon (the game server's member)
+
+// sub_5E44E0 (camp in esi): the record is asserted, then read anyway.
+int CTrainingCampCommon::GetGraduateCount()
+{
+    if (!m_pCamp)
+        BSAssertFail();
+    return m_pCamp->GraduateCount;
+}

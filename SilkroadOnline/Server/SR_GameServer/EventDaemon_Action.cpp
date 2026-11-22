@@ -45,6 +45,26 @@ BOOL CEventDaemon_Action::Reset()
 }
 
 // ---------------------------------------------------------------------------------------------
+// The action pools (dynamic initializers sub_60FEB0 / sub_610130; the SetName helpers of the pool
+// constructors were not dumped, the names are the class names like the other pools).
+
+CChunkAllocatorST<CEDA_MessageShower> CEDA_MessageShower::s_Pool(NULL, 0, 500,
+                                                                 "CEDA_MessageShower");
+CChunkAllocatorST<CEDA_ObjSpawner> CEDA_ObjSpawner::s_Pool(NULL, 0, 500, "CEDA_ObjSpawner");
+
+// sub_60EC50
+CEDA_MessageShower* CEDA_MessageShower::New()
+{
+    return PoolObject_Alloc<CEDA_MessageShower>();
+}
+
+// sub_60ED80
+CEDA_ObjSpawner* CEDA_ObjSpawner::New()
+{
+    return PoolObject_Alloc<CEDA_ObjSpawner>();
+}
+
+// ---------------------------------------------------------------------------------------------
 // CEDA_ObjSpawner
 
 // CEDA_ObjSpawner::vf04: the pool's Free asserts a NULL object.

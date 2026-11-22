@@ -2678,7 +2678,7 @@ void trs_sm_trainingcampjob::OnSuccess(CMsg* pMsg)
     default:
         break;
     }
-    TrainingCampManager_OnJobResult(GetSingleton_CTrainingCampManager(), this);
+    GetSingleton_CTrainingCampManager()->OnJobResult(this);
 }
 
 int trs_sm_trainingcampjob::Request()

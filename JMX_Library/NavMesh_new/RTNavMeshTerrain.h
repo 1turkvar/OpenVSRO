@@ -37,8 +37,11 @@ struct SNavObjInstance
     WORD                m_wIDLow;       // +18 the instance ID: low WORD (FindObject)
     BYTE                m_ab1A[0x04];   // +1A
     WORD                m_wIDHigh;      // +1E the instance ID: high WORD
-    // +20 .. +AF: not read by the ported code yet; +A0 is a vector of 6-byte links (chunk 123).
-    BYTE                m_ab20[0x90];   // +20
+    // The placement of the instance: rows 0 .. 2 rotate the normals of its triangle cells
+    // (CRTNavCellTri::GetWorldNormal).
+    Matrix44            m_matWorld;     // +20
+    // +60 .. +AF: not read by the ported code yet; +A0 is a vector of 6-byte links (chunk 123).
+    BYTE                m_ab60[0x50];   // +60
     CRTNavMeshTerrain*  m_pTerrain;     // +B0 the region mesh holding the instance
     CRTNavMesh*         m_pMesh;        // +B4 the object mesh (a dungeon mesh: m_nType 3)
     _SDunBlock*         m_pBlock;       // +B8 the dungeon block of a dungeon mesh
@@ -48,6 +51,7 @@ struct SNavObjInstance
 C_ASSERT(FIELD_OFFSET(SNavObjInstance, m_vPos) == 0x06);
 C_ASSERT(FIELD_OFFSET(SNavObjInstance, m_wIDLow) == 0x18);
 C_ASSERT(FIELD_OFFSET(SNavObjInstance, m_wIDHigh) == 0x1E);
+C_ASSERT(FIELD_OFFSET(SNavObjInstance, m_matWorld) == 0x20);
 C_ASSERT(FIELD_OFFSET(SNavObjInstance, m_pTerrain) == 0xB0);
 C_ASSERT(FIELD_OFFSET(SNavObjInstance, m_pMesh) == 0xB4);
 

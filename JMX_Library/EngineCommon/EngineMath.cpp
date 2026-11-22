@@ -179,6 +179,54 @@ int Line2D_Intersect(const Line2D* pA, Point2D* pOut, const Line2D* pB)
     return 4;
 }
 
+// sub_9BF7D0. The floats are stored as the binary does.
+void NavTriangle::ComputePlane()
+{
+    float fE1X = v[2].x - v[0].x;
+    float fE1Y = v[2].y - v[0].y;
+    float fE1Z = v[2].z - v[0].z;
+    float fE2X = v[1].x - v[0].x;
+    float fE2Y = v[1].y - v[0].y;
+    float fE2Z = v[1].z - v[0].z;
+    normal.x = fE1Z * fE2Y - fE2Z * fE1Y;
+    normal.y = fE2Z * fE1X - fE1Z * fE2X;
+    normal.z = fE1Y * fE2X - fE1X * fE2Y;
+    normal.Normalize();
+    plane.a = normal.x;
+    plane.b = normal.y;
+    plane.c = normal.z;
+    plane.d = -(normal.x * v[0].x + v[0].y * normal.y + v[0].z * normal.z);
+}
+
+// sub_9BF780
+void NavTriangle::SetCorners(const Vector3* pA, const Vector3* pB, const Vector3* pC)
+{
+    v[0] = *pA;
+    v[1] = *pB;
+    v[2] = *pC;
+    ComputePlane();
+}
+
+// sub_537E10
+void Plane::FromPoints(Plane* pPlane, const Vector3* p1, const Vector3* p2, const Vector3* p3)
+{
+    float e1x = p3->x - p1->x;
+    float e1y = p3->y - p1->y;
+    float e1z = p3->z - p1->z;
+    float e2x = p2->x - p1->x;
+    float e2y = p2->y - p1->y;
+    float e2z = p2->z - p1->z;
+    Vector3 n;
+    n.x = e1z * e2y - e2z * e1y;
+    n.y = e2z * e1x - e1z * e2x;
+    n.z = e1y * e2x - e1x * e2y;
+    n.Normalize();
+    pPlane->a = n.x;
+    pPlane->b = n.y;
+    pPlane->c = n.z;
+    pPlane->d = -(n.z * p1->z + n.y * p1->y + n.x * p1->x);
+}
+
 bool NavTriangle::IntersectSegment(Vector3* pOut, const Vector3* pEnd, const Vector3* pStart) const
 {
     if (!Plane_IntersectSegment(&this->plane, pEnd, pStart, pOut))

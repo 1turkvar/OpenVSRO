@@ -398,8 +398,7 @@ void TrainingCampManager_OnTrsFailed(CTrainingCampManager* pMgr, transaction* pJ
 
 // sub_5DF910: CTrainingCampManager::OnWaitResponse (TrainingCamp.h).
 
-// sub_5DF9B0 (job in eax, manager in ecx)
-void TrainingCampManager_OnJobResult(CTrainingCampManager* pMgr, trs_sm_trainingcampjob* pJob);
+// sub_5DF9B0: CTrainingCampManager::OnJobResult (TrainingCamp.h).
 
 // sub_5DD8B0 (camp in edi): after the resurrection of a camp leader.
 void TrainingCamp_5DD8B0(CTrainingCampCommon* pCamp);

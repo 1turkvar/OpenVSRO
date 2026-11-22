@@ -217,6 +217,12 @@ public:
     // sub_99E220 (position in eax, mesh in ecx): the grid cell of the position (NULL below the
     // box minimum or when the grid has none).
     DWORD* FindGridCell(const Vector3* pPos);
+    // sub_99A520 (place in eax, mesh in ecx; CRTNavCellTri::GetDungeonCellIndex): an instance
+    // dungeon (DUNGEON_ID_NONE) gives the m_dwIndex of the place's block (NavPlace +04); a grid
+    // the cell index of m_mapCell for the packed cell of the offset from m_Box.vMin
+    // (z / 320 - m_nSizeZ * (y / -3200000 - m_nSizeY * x / 320), each truncated), 0 when the map
+    // has none.
+    DWORD FindCellIndex(const NavPlace* pPlace);
 
 public:
     DWORD                       m_dwCellCount;      // +18 the cell count of a grid

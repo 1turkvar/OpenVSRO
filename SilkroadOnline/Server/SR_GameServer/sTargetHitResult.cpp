@@ -1,6 +1,8 @@
 #include "SR_GameServer/SkillData.h"
 
+#include "BSLib/BSDebug.h"
 #include "BSNet/Msg.h"
+#include "ServerFramework/ServerDataExtern.h"
 
 #include "SR_GameServer/GCharAbnormalStatusMgr.h"
 #include "SR_GameServer/ZoeZoeRnd.h"
@@ -338,4 +340,143 @@ void SkillTargetBlock_Init(BYTE* pBlock, DWORD dwSkillID, DWORD dwTargetID, BYTE
     }
     pData->dwSkillID = dwSkillID;
     pData->byFlag = bTarget;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Chunk 59: the parameter block (Skill::sSkillActorData) and the Delete helpers of its blocks.
+
+// sub_5A9D10 (pointer in esi)
+void SkillParasiteData_Delete(Skill::sParasiteData** ppData)
+{
+    SkillData_Delete(g_SkillParasiteDataPool, ppData);
+}
+
+// sub_5A9DA0 (pointer in esi)
+void SkillLinkSkillData_Delete(Skill::sLinkSkillData** ppData)
+{
+    SkillData_Delete(g_SkillLinkSkillDataPool, ppData);
+}
+
+// sub_5A9E10 (pointer in esi)
+void SkillHealData_Delete(Skill::sHealData** ppData)
+{
+    SkillData_Delete(g_SkillHealDataPool, ppData);
+}
+
+// sub_5AA060 (pointer in esi)
+void SkillStoneData_Delete(Skill::sStoneData** ppData)
+{
+    SkillData_Delete(g_SkillStoneDataPool, ppData);
+}
+
+// sub_5AA200 (pointer in edi): the targets go back before the result (the list +8 in esi).
+void SkillHitResult_Delete(Skill::sHitResult** ppResult)
+{
+    Skill::sHitResult* pResult = *ppResult;
+    if (!pResult)
+        return;
+    if (pResult->byInUse)
+    {
+        pResult->byInUse = 0;
+        (*ppResult)->ClearTargets();
+        g_SkillHitResultPool.Free(*ppResult);
+    }
+    *ppResult = NULL;
+}
+
+// sub_5AA280 (pointer in esi)
+void SkillPlace_Delete(Skill::sMoveResult** ppPlace)
+{
+    SkillData_Delete(g_SkillMoveResultPool, ppPlace);
+}
+
+// sub_5AA2E0 (pointer in esi)
+void SkillFlight_Delete(Skill::sBowShotResult** ppFlight)
+{
+    SkillData_Delete(g_SkillBowShotResultPool, ppFlight);
+}
+
+// sub_5AA340 (pointer in esi)
+void SkillProtectionWallData_Delete(Skill::sProtectionWallData** ppData)
+{
+    SkillData_Delete(g_SkillProtectionWallDataPool, ppData);
+}
+
+// sub_5AA3A0 (pointer in esi)
+void SkillBuffOnOffData_Delete(Skill::sBuffOnOffData** ppData)
+{
+    SkillData_Delete(g_SkillBuffOnOffDataPool, ppData);
+}
+
+// sub_5AA400 (pointer in esi)
+void SkillHawkAttackData_Delete(Skill::sHawkAttackData** ppData)
+{
+    SkillData_Delete(g_SkillHawkAttackDataPool, ppData);
+}
+
+// sub_5A9A20 (block in eax). The link and parasite blocks go back only when +0x20 is 1. A set
+// action ID goes back to the free IDs (std::deque<DWORD>::push_back, sub_599490). The binary
+// leaves the eax of the last Delete or of the push_back; no caller reads it.
+void Skill::sSkillActorData::ReleaseBlocks()
+{
+    SkillHitResult_Delete(&pHitResult);
+    SkillPlace_Delete(&pMoveResult);
+    SkillFlight_Delete(&pBowShotResult);
+    SkillProtectionWallData_Delete(&pProtectionWall);
+    SkillBuffOnOffData_Delete(&pBuffOnOff);
+    SkillHawkAttackData_Delete(&pHawkAttack);
+    if (by20 == 1)
+    {
+        SkillLinkSkillData_Delete(&pLinkSkill);
+        SkillParasiteData_Delete(&pParasite);
+    }
+    SkillHealData_Delete(&pHeal);
+    SkillStoneData_Delete(&pStone);
+    DWORD dwID = dwActionID;
+    if (dwID)
+        g_SkillActionIDPool.deqFree.push_back(dwID);
+}
+
+// sub_5A9B50 (pointer in esi)
+void SkillActorData_Delete(Skill::sSkillActorData** ppData)
+{
+    Skill::sSkillActorData* pData = *ppData;
+    if (!pData)
+        return;
+    if (pData->byInUse)
+    {
+        pData->byInUse = 0;
+        (*ppData)->ReleaseBlocks();
+        g_SkillActorDataPool.Free(*ppData);
+    }
+    *ppData = NULL;
+}
+
+// sub_5A9AA0 (actor in edi): the first pair always, the second pair only when set.
+void Skill::sSkillActor::ReleaseData()
+{
+    SkillTargetBlock_Delete(&pTargetBlock);
+    SkillActorData_Delete(&pData);
+    if (pTargetBlock2)
+        SkillTargetBlock_Delete(&pTargetBlock2);
+    if (pData2)
+        SkillActorData_Delete(&pData2);
+    dw10 = 0;
+}
+
+// Skill::sSkillActorData::vf00 (0x5A9B80)
+void Skill::sSkillActorData::Release()
+{
+    if (byInUse)
+    {
+        byInUse = 0;
+        ReleaseBlocks();
+        g_SkillActorDataPool.Free(this);
+    }
+    else
+    {
+        LogPrintf(0x2000000, "why do you about to delete already deleted !!! [%s]",
+                  "sSkillActorData");
+        BSAssertFail();
+    }
 }

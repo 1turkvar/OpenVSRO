@@ -16,26 +16,43 @@ struct STORAGE_UPDATE;
 
 // ---------------------------------------------------------------------------------------------
 // CTimedJobManagerForPet (vftable 0xB05480, 0x124 bytes, CGObjCOS_Pet +0x1CE4): the timed jobs
-// of a pet. The constructor, the destructor and the slots come with chunk 59 / 83; Clear,
-// Update, CollectUpdateQueries and OnJobInserted are CTimedJobManager's (TimedJob.h).
+// of a pet. The destructor comes with chunk 95; Clear, Update, CollectUpdateQueries and
+// OnJobInserted are CTimedJobManager's (TimedJob.h). The owner (m_pOwner) is the pet; the log
+// and message slots go to the pet's owner (CGObjCOS +0x1CD8) and do nothing without one.
 
 class CTimedJobManagerForPet : public CTimedJobManager
 {
 public:
-    // CTimedJobManagerForPet::ctor (0x6603A0, __stdcall)
+    // CTimedJobManagerForPet::ctor (0x6603A0, __stdcall): the base, then the vftable.
     CTimedJobManagerForPet();
-    // sub_660420 (deleting vf00 0x660400)
+    // sub_660420 (deleting vf00 0x660400; chunk 95)
     virtual ~CTimedJobManagerForPet();
 
-    // Slots 1 .. 9 (0x660470 .. 0x660710).
+    // CTimedJobManagerForPet::vf01 (0x660470): category 0 a CTJ_SkillKeeperForPet when the pet
+    // can take the skill of the job ID (CTJ_SkillKeeper::CanEngage), category 5 a
+    // CTJ_CompositeItemKeeperForPet (both from their pools through the ICF thunks 0x65FE60 /
+    // 0x65FF60); any other category asserts and is logged (CP949 "unknown TimedJob"). NULL on
+    // failure.
     virtual CTimedJob* CreateJob(BYTE byCategory, int nJobID);              // 1
+    // CTimedJobManagerForPet::vf02 (0x6604D0): a new record of instance table 0x12
+    // (_TimedJobForPet; a short table vector asserts and passes NULL).
     virtual void* CreateRecord();                                           // 2
+    // CTimedJobManagerForPet::vf03 (ICF thunk 0x660700 to 0x463330): an AQ_TimedJobForPet
+    // from its pool (CGameAQJobT::Alloc).
     virtual AQ_TimedJob* CreateInsertJob();                                 // 3
+    // Slot 4 (DB_Delete_TIMEDJOBFORPET, chunk 110)
     virtual BYTE DeleteJobRecord(CTimedJob* pJob);                          // 4
-    virtual void OnJobEvent(int nEvent, int nArg1, int nArg2, int nArg3, int nValue); // 5
-    virtual void Slot06();                                                  // 6
+    // CTimedJobManagerForPet::vf05 (0x660660) / vf06 (0x6606C0): the logs of the pet's owner
+    // (g_pLogBuilder asserted). vf05's eax: the owner or LogItem's leftover (nobody reads it).
+    virtual void LogItem(BYTE byOperation, BYTE byFrom, BYTE byTo, DWORD dw64, int n68,
+                         CGObjChar* pOther, CGItem* pItem, const void* pParam); // 5
+    virtual void LogChar(BYTE byOperation, DWORD dw10, DWORD dw14, const char* pszDesc); // 6
+    // CTimedJobManagerForPet::vf07 (0x660620) / vf08 (0x660640): the owner's slots 158 / 159;
+    // vf07 NULL without the owner (vf08's eax is the pet or the owner's result).
     virtual CMsg* AllocMsg(WORD wOpcode);                                   // 7
     virtual void SendMsg(CMsg* pMsg);                                       // 8
+    // CTimedJobManagerForPet::vf09 (0x660710): GameDBJob_Post of the job (nArg2 pushed); FALSE
+    // without the owner.
     virtual BOOL PostInsertJob(AQ_TimedJob* pJob, int nArg2);               // 9
 };
 
@@ -44,6 +61,13 @@ C_ASSERT(sizeof(CTimedJobManagerForPet) == 0x124);
 // sub_4D4B80 (pet in eax; sub_467100): CGObjCOS::GetHGP, the HGP of the record (WORD +0x68),
 // declared in LogBuilder.h.
 
+
+// ---------------------------------------------------------------------------------------------
+// Provided by chunk 87 (the classes CTJ_SkillKeeperForPet / CTJ_CompositeItemKeeperForPet and
+// their pools): sub_6608C0 / sub_660B00, CChunkAllocatorST<T>::Alloc of the two pools (no
+// in-use byte, no reset), reached from CreateJob through the ICF thunks 0x65FE60 / 0x65FF60.
+CTimedJob* TJ_SkillKeeperForPet_PoolAlloc();
+CTimedJob* TJ_CompositeItemKeeperForPet_PoolAlloc();
 
 // ---------------------------------------------------------------------------------------------
 // Provided by later parts: what GObjCOS_Pet.cpp calls.

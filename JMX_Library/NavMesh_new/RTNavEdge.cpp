@@ -6,14 +6,14 @@
 #include "NavMesh_new/RTNavMeshTerrain.h"
 
 // CRTNavCell::vf05 (0x9C1450): slots 5 and 6 share the body.
-int CRTNavCell::Slot05(int /*nArg*/)
+DWORD CRTNavCell::GetPlaceCell(const NavPlace* /*pPlace*/)
 {
-    return -1;
+    return (DWORD)-1;
 }
 
-int CRTNavCell::Slot06(int /*nArg*/)
+DWORD CRTNavCell::GetDungeonCellIndex(const NavPlace* /*pPlace*/)
 {
-    return -1;
+    return (DWORD)-1;
 }
 
 // CRTNavEdgeInternal::vf07 (0x9C0A40). A cell index out of the vector throws (the checked index,

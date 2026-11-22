@@ -239,7 +239,9 @@ public:
     const char*     m_apszPayItem[100];     // +670
     const char*     m_apszDropItem[20];     // +800
     DWORD           m_dwTalkMenuTitle;      // +850
-    BYTE            m_ab854[0x24];          // +854
+    const char*     m_psz854;               // +854 a talk text of the event (SetupConfig)
+    const char*     m_psz858;               // +858 a talk text of the event (SetupConfig)
+    BYTE            m_ab85C[0x1C];          // +85C
     DWORD           m_adw878[20];           // +878
     std::vector<CGObjChar*> m_vecNPC;       // +8C8
     int             m_nEvent01Mode;         // +8D8 1: event 1 goes to slot 29, else slot 30

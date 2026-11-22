@@ -88,6 +88,12 @@ struct Plane
     float   b;              // +4
     float   c;              // +8
     float   d;              // +C
+
+    // sub_537E10 (plane in ebx; p1 in edi, p2 in ecx, p3 in eax): the normalized normal of
+    // (p3 - p1) x (p2 - p1) and the distance of p1. The copy in the binary is linked in the
+    // SR_GameServer code (MsgBlockTerrain); CRTNavCellTri::GetPlane calls it too.
+    static void FromPoints(Plane* pPlane, const Vector3* p1, const Vector3* p2,
+                           const Vector3* p3);                                // 0x537E10
 };
 
 C_ASSERT(sizeof(Plane) == 0x10);
@@ -131,6 +137,12 @@ struct NavTriangle
     bool IntersectSegment(Vector3* pOut, const Vector3* pEnd, const Vector3* pStart) const;
     // rewrite helper
     float EdgeSide(const Vector3* pFrom, const Vector3* pTo, const Vector3* pPoint) const;
+    // sub_9BF7D0 (triangle in edi; RTNavCellTri.cpp range): the normal (v[2] - v[0]) x (v[1] -
+    // v[0]), normalized (Vector3::Normalize), and the plane through v[0].
+    void ComputePlane();                                    // 0x9BF7D0
+    // sub_9BF780 (pC in eax, pA in edx, pB in ecx, triangle pushed): the corners pA, pB, pC,
+    // then ComputePlane.
+    void SetCorners(const Vector3* pA, const Vector3* pB, const Vector3* pC); // 0x9BF780
 };
 
 C_ASSERT(sizeof(NavTriangle) == 0x40);

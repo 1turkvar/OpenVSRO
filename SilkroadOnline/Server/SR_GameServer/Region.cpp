@@ -26,25 +26,6 @@
 #include "SR_GameServer/InstanceItem.h"
 #include "SR_GameServer/RgnTerrain.h"
 
-void Plane_FromPoints(Plane* pPlane, const Vector3* p1, const Vector3* p2, const Vector3* p3)
-{
-    float e1x = p3->x - p1->x;
-    float e1y = p3->y - p1->y;
-    float e1z = p3->z - p1->z;
-    float e2x = p2->x - p1->x;
-    float e2y = p2->y - p1->y;
-    float e2z = p2->z - p1->z;
-    Vector3 n;
-    n.x = e1z * e2y - e2z * e1y;
-    n.y = e2z * e1x - e1z * e2x;
-    n.z = e1y * e2x - e1x * e2y;
-    n.Normalize();
-    pPlane->a = n.x;
-    pPlane->b = n.y;
-    pPlane->c = n.z;
-    pPlane->d = -(n.z * p1->z + n.y * p1->y + n.x * p1->x);
-}
-
 BS_IMPLEMENT_RUNTIME_CLASS(CRegion, NULL, NULL, NULL)
 
 // ---------------------------------------------------------------------------------------------

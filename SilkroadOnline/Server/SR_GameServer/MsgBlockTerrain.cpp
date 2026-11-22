@@ -65,7 +65,7 @@ void TERRAIN_QUAD::SetCorners(const Vector3* pCorners)
 {
     for (int i = 0; i < 4; ++i)
         avCorner[i] = pCorners[i];
-    Plane_FromPoints(&plane, &avCorner[0], &avCorner[1], &avCorner[2]);
+    Plane::FromPoints(&plane, &avCorner[0], &avCorner[1], &avCorner[2]);
 }
 
 CMsgBlockTerrain::CMsgBlockTerrain()

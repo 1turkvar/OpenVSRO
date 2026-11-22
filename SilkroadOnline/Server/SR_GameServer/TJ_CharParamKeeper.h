@@ -12,6 +12,10 @@
 #include "SR_GameServer/UsedItemLimit.h"
 #include "SR_GameServer/TJ_PenaltyKeeper.h"
 
+class CGItem;
+
+class CGObjChar;
+
 class CTimedJobManager
 {
 public:
@@ -29,8 +33,14 @@ public:
     // Slot 4: the record of a removed job is deleted (CTimedJobManagerForPC: "DELETE _TIMEDJOB
     // WHERE ID = %d").
     virtual BYTE DeleteJobRecord(CTimedJob* pJob) = 0;                      // 4
-    virtual void OnJobEvent(int nEvent, int nArg1, int nArg2, int nArg3, int nValue) = 0; // 5
-    virtual void Slot06() = 0;                                              // 6
+    // Slot 5 (retn 0x20): an item log of the owner (CLogBuilder::LogItem; the operation, the
+    // slots, +64, the 64-bit value from a sign-extended int, the other character, the item and
+    // the parameter, the second 64-bit value 0).
+    virtual void LogItem(BYTE byOperation, BYTE byFrom, BYTE byTo, DWORD dw64, int n68,
+                         CGObjChar* pOther, CGItem* pItem, const void* pParam) = 0; // 5
+    // Slot 6 (retn 0x10): a char log of the owner (CLogBuilder::LogChar).
+    virtual void LogChar(BYTE byOperation, DWORD dw10, DWORD dw14, const char* pszDesc) = 0; // 6
+    // Slots 7 / 8: a message of the owner's peer (CGObj slots 158 / 159).
     virtual CMsg* AllocMsg(WORD wOpcode) = 0;                               // 7
     virtual void SendMsg(CMsg* pMsg) = 0;                                   // 8
     // Slot 9: posts the insert job (the second argument 1); nonzero on success.
@@ -115,8 +125,9 @@ public:
     virtual void* CreateRecord();                                           // 2
     virtual AQ_TimedJob* CreateInsertJob();                                 // 3
     virtual BYTE DeleteJobRecord(CTimedJob* pJob);                          // 4
-    virtual void OnJobEvent(int nEvent, int nArg1, int nArg2, int nArg3, int nValue); // 5
-    virtual void Slot06();                                                  // 6
+    virtual void LogItem(BYTE byOperation, BYTE byFrom, BYTE byTo, DWORD dw64, int n68,
+                         CGObjChar* pOther, CGItem* pItem, const void* pParam); // 5
+    virtual void LogChar(BYTE byOperation, DWORD dw10, DWORD dw14, const char* pszDesc); // 6
     virtual CMsg* AllocMsg(WORD wOpcode);                                   // 7
     virtual void SendMsg(CMsg* pMsg);                                       // 8
     virtual BOOL PostInsertJob(AQ_TimedJob* pJob, int nArg2);               // 9

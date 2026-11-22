@@ -336,6 +336,14 @@ void CGuildMgrCommon::Clear()
     m_mapGuildWar.clear();
 }
 
+// MgrCommon_Reset_441900 (0x441900; slot 3 of the base, overridden by CGuildManager::vf03):
+// Clear, then Load (both through the vftable).
+BOOL CGuildMgrCommon::Reset()
+{
+    Clear();
+    return Load();
+}
+
 void CGuildMgrCommon::RemoveAlliance(DWORD dwAllianceID)
 {
     AllianceMap::iterator it = m_mapAlliance.find(dwAllianceID);

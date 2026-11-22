@@ -211,6 +211,12 @@ public:
     // Former free functions (R4b2, CTimedJob placeholders): the address of each body,
     // "rewrite helper" where the original has no function of its own.
     ITimedJobCommonData* GetRecord();                       // rewrite helper
+
+    // sub_65FC60 (job in ecx, string in ebx; slot 6 of the pet jobs, CBuffCharacterStatusForPet
+    // slot 5; TJ_SkillKeeperForPet.cpp): "{?=CALL _ADDTIMEDJOBFORPET (...)}" of the record (CharID,
+    // category, job ID, TimeToKeep, Data1 .. Data8, Serial64) into the string. FALSE (asserted)
+    // for no job, an owner that is no pet or a failed format.
+    static BOOL BuildPetInsertQuery(CTimedJob* pJob, std::string* pstrQuery); // 0x65FC60
 };
 
 C_ASSERT(sizeof(CTimedJob) == 0x14);

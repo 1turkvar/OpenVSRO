@@ -6,6 +6,8 @@
 #include <vector>
 
 class CRTNavEdge;
+struct NavPlace;            // NavMesh_new/RegionID.h
+struct Vector3;             // EngineCommon/EngineMath.h
 
 // RTNavCell.h: the cells of the server's navigation mesh. CRTNavCell (vftable 0xB43750, 9 slots)
 // is the base of CRTNavCellTri (vftable 0xB43ED8) and CRTNavCellQuad (vftable 0xB4365C, slots 5
@@ -18,16 +20,18 @@ class CRTNavCell
 public:
     // Obj::GetField_0x2 (0x404050): DWORD +08.
     virtual DWORD GetMember08();                                            // 0
-    // sub_9A7330: fld1 (1.0f).
-    virtual float Slot01();                                                 // 1
+    // sub_9A7330: fld1 (1.0f). The slope of the cell (1 flat; CRTNavCellTri::GetSlope).
+    virtual float GetSlope();                                               // 1
     // ReturnConst_1 (0x455EB0): mov al, 1.
     virtual bool Slot02();                                                  // 2
     // ReturnConst_0_4 (0x537ED0, retn 4): 0.
     virtual int Slot03(int nArg);                                           // 3
-    virtual int Slot04(int nArg);                                           // 4
+    // Slots 4 .. 6 take the place on the mesh (CRTNavCellTri::GetWorldNormal / GetPlaceCell /
+    // GetDungeonCellIndex). Slot 4 is ReturnConst_0_4 too (NULL).
+    virtual Vector3* GetWorldNormal(const NavPlace* pPlace);                // 4
     // CRTNavCell::vf05 (0x9C1450, retn 4): -1. One body for slots 5 and 6.
-    virtual int Slot05(int nArg);                                           // 5
-    virtual int Slot06(int nArg);                                           // 6
+    virtual DWORD GetPlaceCell(const NavPlace* pPlace);                     // 5
+    virtual DWORD GetDungeonCellIndex(const NavPlace* pPlace);              // 6
     // ReturnConst_0_2 (0x4C5D50): xor al, al.
     virtual bool Slot07();                                                  // 7
     // CRTNavCell::scalar_deleting_dtor (0x9A73C0, the body of CTrigger's).

@@ -275,6 +275,10 @@ public:
         return CountTrainees() >= 5;
     }
 
+    // Game server (SR_GameServer\TrainingCamp.cpp): sub_5E44E0 (camp in esi; the 0xB47A answer):
+    // GraduateCount of the record, asserted (then read) without one.
+    int GetGraduateCount();
+
 public:
     CInstanceTrainingCamp*          m_pCamp;        // +04
     CInstanceTrainingCampMember*    m_pLeader;      // +08

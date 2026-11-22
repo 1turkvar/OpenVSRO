@@ -46,6 +46,23 @@ public:
         m_vecEntry.push_back(e);
     }
 
+    // The out-of-line register of the game server's instance (SR_GameServer 0x612720 for
+    // CGEventDaemon; period in esi, the rest pushed): a period of 0 asserts (the entry is added
+    // anyway). The binary leaves dwReserved uninitialised (0 here). eax: push_back's leftover.
+    void Register(DWORD dwPeriod, T* pObject, PFN_CALLBACK pfnCallback, int nThisAdjust)
+    {
+        if (!dwPeriod)
+            BSAssertFail();
+        ENTRY e;
+        e.dwElapsed = 0;
+        e.dwPeriod = dwPeriod;
+        e.pObject = pObject;
+        e.dwReserved = 0;
+        e.pfnCallback = pfnCallback;
+        e.nThisAdjust = nThisAdjust;
+        m_vecEntry.push_back(e);
+    }
+
     // CScheduledCallbacker_CShardMaintainer::Update (0x432610): adds dwElapsed to every entry
     // and calls the ones whose period is reached (keeping the remainder).
     void Update(DWORD dwElapsed)
