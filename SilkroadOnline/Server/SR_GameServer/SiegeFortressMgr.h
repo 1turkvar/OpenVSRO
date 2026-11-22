@@ -11,6 +11,8 @@ class CGObjChar;
 
 class CGObjPC;
 
+class CParty;
+
 class CMsg;
 
 class CMsgStream;
@@ -24,6 +26,14 @@ class CSiegeFortressMgr
 {
 public:
     typedef std::map<DWORD, CSiegeFortress*> FortressMap;
+    // The siege quests: per quest type (m_vec14, index type - 1) the kill counts by CharID; per
+    // victim (key: GetSiegeQuestKey) the damage by attacker (m_map24) and the top attacker
+    // (m_map30).
+    typedef std::map<DWORD, sSiegeQuestAccumulateDamage*> SiegeQuestCountMap;
+    typedef std::map<DWORD, sSiegeQuestPCStatus*> SiegeQuestDamageMap;
+    typedef std::map<__int64, SiegeQuestDamageMap> SiegeQuestVictimMap;
+    typedef std::map<__int64, sSiegeQuestPCStatus*> SiegeQuestTopMap;
+    enum { SIEGE_QUEST_TYPE_COUNT = 7 };
 
     CSiegeFortressMgr();                                                    // 0x62E2B0 (chunk 94)
     virtual ~CSiegeFortressMgr();                                           // 0 (0x62E430 / 0x62E380)
@@ -41,7 +51,7 @@ public:
     // sub_62EAD0 (manager in eax): slot 2 (Load) of every fortress; FALSE (asserted) for a
     // NULL fortress or a failed Load.
     BOOL LoadFortressData();
-    // sub_631D10 (manager in eax; slot 1): an empty element appended to m_vec14.
+    // sub_631D10 (manager in eax; slot 1): m_vec14 resized to the 7 quest types.
     void AddSlot14();
 
     // sub_456E20 (manager in eax): the fortress with the ID, NULL without one (MapFindValue).
@@ -188,18 +198,54 @@ public:
     void Sub634F60(DWORD dwFortressID, DWORD dwRefEventStructID);
     void Sub634FD0(DWORD dwFortressID, DWORD dwRefEventStructID);
     void Sub6352C0(DWORD dwFortressID, CGObjChar* pAttacker, int nDamage);
-    void Sub6317D0(CGObjChar* pAttacker, CGObjChar* pChar, int nDamage);
+    void AddQuestDamage(CGObjChar* pAttacker, CGObjChar* pChar, int nDamage);   // 0x6317D0
     void Sub635290(DWORD dwFortressID, CGObjChar* pAttacker, CGObjChar* pChar);
-    void Sub631050(DWORD dwFortressID, CGObjChar* pAttacker, CGObjChar* pChar, void* pEntry);
+    void OnQuestKill(DWORD dwFortressID, CGObjChar* pAttacker, CGObjChar* pChar,
+                     int nQuestType);                                           // 0x631050
+
+    // The siege quests (SiegeFortressMgr.cpp).
+    // sub_630F90 (character in esi; no manager): the quest type of a victim: 1 .. 5 the
+    // structure types 2, 3, 1, the siege object type 2 and the structure type 5 (slots 250, 251,
+    // 249, 244, 253), 6 the siege object types 1 / 4 (242 / 243), 7 a player, else 0 (asserted
+    // 0 without a character).
+    static int GetSiegeQuestType(CGObjChar* pChar);                             // 0x630F90
+    // The key of a victim (inlined): a player's GetID64, else the negated GetGameID (64-bit).
+    static __int64 GetSiegeQuestKey(CGObjChar* pChar);                          // rewrite helper
+    // sub_631900 (character in eax, manager pushed): the top attacker of the victim (m_map30),
+    // NULL without one (0, asserted, without a character).
+    sSiegeQuestPCStatus* FindTopAttacker(CGObjChar* pChar);                     // 0x631900
+    // sub_6319A0 (manager in eax; CharID, type pushed): the kill count of the CharID for the
+    // type 1 .. 7 (a new pool entry the first time) goes up by one; the entry, or 0 (asserted)
+    // for another type or a failed allocation.
+    sSiegeQuestAccumulateDamage* AddQuestKill(DWORD dwCharID, int nQuestType);  // 0x6319A0
+    // sub_631A30 (status in ebx; manager, victim key pushed): the status becomes the victim's
+    // top attacker when there is none or when it did more damage than another attacker.
+    void UpdateTopAttacker(sSiegeQuestPCStatus* pStatus, __int64 nVictimKey);  // 0x631A30
+    // sub_631BD0 (character in eax, manager pushed): the victim leaves m_map30.
+    void RemoveTopAttacker(CGObjChar* pChar);                                   // 0x631BD0
+    // sub_631A80 (__stdcall manager, character): the damage entries of the victim go back to
+    // their pool and the victim leaves m_map24, then RemoveTopAttacker; nothing when it has none.
+    void ClearQuestDamage(CGObjChar* pChar);                                    // 0x631A80
+    // sub_631C70 (manager in eax, type in ecx, CharID pushed): the kill count of the CharID for
+    // the type becomes 0 (asserted for another type, an unknown CharID or a NULL entry).
+    void ResetQuestKills(int nQuestType, DWORD dwCharID);                       // 0x631C70
+    // sub_6313E0 (party in eax, player in ebx; fortress ID, RefItemID, count pushed): every
+    // living party member in the player's world within 1000 of him gets the items (AddItem_EXT
+    // kind 6; 0x385F {24} when it fails) and the fortress log "Item" (26, 27 on failure).
+    // Asserted without the party, the player, the item or a member.
+    static void GiveQuestItemToParty(CParty* pParty, CGObjPC* pPC, DWORD dwFortressID,
+                                     DWORD dwRefItemID, DWORD dwCount);         // 0x6313E0
+    // sub_631630 (party in eax; fortress ID, player, skill points pushed): the same with the
+    // skill points (OffsetExpPoint) and the log "Skill Point" (26).
+    static void GiveQuestSPToParty(CParty* pParty, DWORD dwFortressID, CGObjPC* pPC,
+                                   int nSP);                                    // 0x631630
 
 private:
     FortressMap             m_mapFortress;  // +04
     DWORD                   m_dw10;         // +10
-    // +14: elements of 0x0C bytes destroyed by sub_6397A0 (a container; the element type comes
-    // with the chunk that fills it).
-    std::vector<std::list<DWORD> > m_vec14;
-    std::map<DWORD, void*>  m_map24;        // +24
-    std::map<DWORD, void*>  m_map30;        // +30 node 0x28 (the value type is open)
+    std::vector<SiegeQuestCountMap> m_vec14; // +14 by quest type - 1 (element dtor sub_6397A0)
+    SiegeQuestVictimMap     m_map24;        // +24
+    SiegeQuestTopMap        m_map30;        // +30 node 0x28
     DWORD                   m_dw3C;         // +3C 1
 };
 

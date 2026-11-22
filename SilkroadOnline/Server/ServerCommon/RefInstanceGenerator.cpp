@@ -10,6 +10,19 @@
 // the shard manager are in ReferenceData.cpp and the RefData*.cpp files; the members here are
 // the lookups only the game server has.
 
+// sub_6BBDE0: an out-of-range level is only asserted (the at() of the vector throws then).
+RefObjCommonRow* CReferenceData::PickMonsterByLevel(int nLevel)
+{
+    int nIndex = nLevel - 1;
+    if (nIndex < 0 || nIndex >= 140)
+        BSAssertFail();
+    RefObjVector& vecMonster = m_vecMonsterByLevel.at(nIndex);
+    if (vecMonster.empty())
+        return NULL;
+    unsigned int nPick = (unsigned int)(rand() % (int)vecMonster.size());
+    return vecMonster.at(nPick);
+}
+
 // sub_6BF270. The grade is compared as an int: a grade of 0xFF never matches.
 bool RefObjItem::IsGradeItemOf(const ITEM_GRADE_INFO* pInfo) const
 {

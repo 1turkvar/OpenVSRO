@@ -5504,7 +5504,7 @@ void CGObjPC::OnCampInviteReq(CMsg* pMsg)
         return;
     }
     GetSingleton_CTrainingCampManager();
-    wResult = TrainingCampManager_Sub5DF8B0(pTargetPC, this, m_pTrainingCamp);
+    wResult = CTrainingCampManager::Invite(pTargetPC, this, m_pTrainingCamp);
     if (wResult != 1)
         SendRefused(this, pMsg, MSG_CAMP_INVITE_ACK, wResult);
 }
@@ -5714,7 +5714,7 @@ void CGObjPC::OnCampReqB478(CMsg* pMsg)
 void CGObjPC::OnCampReqB47D(CMsg* pMsg)
 {
     AssertCampManager();
-    WORD wResult = TrainingCampManager_Sub5DF240(this, pMsg);
+    WORD wResult = CTrainingCampManager::AnswerApplication(this, pMsg);
     if (wResult != 1)
         SendRefused(this, pMsg, MSG_CAMP_B47D_ACK, wResult);
 }
@@ -5722,7 +5722,7 @@ void CGObjPC::OnCampReqB47D(CMsg* pMsg)
 void CGObjPC::OnCampReqB47E(CMsg* pMsg)
 {
     AssertCampManager();
-    WORD wResult = TrainingCampManager_Sub5DF260(this, pMsg);
+    WORD wResult = CTrainingCampManager::Apply(this, pMsg);
     if (wResult != 1)
         SendRefused(this, pMsg, MSG_CAMP_B47E_ACK, wResult);
 }

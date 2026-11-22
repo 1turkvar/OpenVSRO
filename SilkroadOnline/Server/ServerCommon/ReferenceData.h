@@ -1705,6 +1705,10 @@ public:
     // special item (m_vecSpecialItem, the 3-3-10-4 items) of the grade
     // (RefObjItem::IsGradeItemOf; std::find_if 0x6E26C0), NULL without one.
     RefObjItem* FindGradeItem(const ITEM_GRADE_INFO* pInfo);                // 0x6BF4D0
+    // sub_6BBDE0 (level in eax, reference data in ecx; CEDA_ObjSpawner::DecideMonsterToSpawn):
+    // a random monster of the level (1 .. 140, asserted) from m_vecMonsterByLevel; NULL when
+    // the level has none.
+    RefObjCommonRow* PickMonsterByLevel(int nLevel);                        // 0x6BBDE0
 
 public:
     RefTableVector*             m_pTables;                          // +000

@@ -3,6 +3,7 @@
 
 #include <stdlib.h>
 
+#include "BSLib/BSDebug.h"
 #include "ServerCommon/RefRecords.h"
 #include "ServerCommon/ReferenceData.h"
 #include "ServerCommon/PoolObject.h"
@@ -25,6 +26,40 @@ BOOL TriggerString_Equals(const char* pszA, const char* pszB)
 
 // ---------------------------------------------------------------------------------------------
 // The actions
+
+// CGameTriggerAction::ctor
+CGameTriggerAction::CGameTriggerAction()
+{
+    CGameTriggerAction::Clear();
+}
+
+// CGameTriggerAction::dtor
+CGameTriggerAction::~CGameTriggerAction()
+{
+    CGameTriggerAction::Clear();
+}
+
+// CGameTriggerAction::vf01: the map nodes are freed (_Erase), the values stay allocated.
+void CGameTriggerAction::Clear()
+{
+    CGameTriggerCommon::Clear();
+    m_dwDelay = 0;
+    m_strParamGroup.clear();
+    m_pTrigger = NULL;
+    // BUG(GS-2331): the parameters of the map (operator new in LoadParams) are never deleted.
+    m_mapParam.clear();
+}
+
+// CGameTriggerAction::vf01_wrap (0x683170): slot 1 of CREATEOBJECT_STRUCT and SWITCH_TELEPORT.
+void CGameTriggerAction_CREATEOBJECT_STRUCT::Clear()
+{
+    CGameTriggerAction::Clear();
+}
+
+void CGameTriggerAction_SWITCH_TELEPORT::Clear()
+{
+    CGameTriggerAction::Clear();
+}
 
 // sub_683110
 CGameTriggerAction_CREATEOBJECT_STRUCT::~CGameTriggerAction_CREATEOBJECT_STRUCT()
@@ -81,6 +116,14 @@ int CGameTriggerParam::GetString(std::string* pstrOut) const
         return 0;
     pstrOut->assign(m_strValue, 0, std::string::npos);
     return 1;
+}
+
+// sub_6825B0
+CGameTriggerParam::CGameTriggerParam(const RefTriggerActionParam& src)
+{
+    m_strName.assign(src.ValueCodeName128, 0, std::string::npos);
+    m_strValue.assign(src.Value, 0, std::string::npos);
+    m_strType.assign(src.Type, 0, std::string::npos);
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -393,6 +436,47 @@ int CGameTriggerActionComposite::AddAction(CGameTriggerAction* pAction)
         return 0;
     m_vecAction.push_back(pAction);
     return 1;
+}
+
+// CGameTriggerAction::vf05: the trigger is set only after LoadParams succeeded.
+int CGameTriggerAction::Init(const RefTriggerAction* pRef, CGameTrigger* pTrigger)
+{
+    if (!pRef || !pTrigger)
+        return 0;
+    const RefTriggerCommon* pCommon = reinterpret_cast<CReferenceData*>(
+        GetSingleton_CGameReferenceData())->FindTriggerCommon(pRef->RefTriggerCommonID);
+    if (!SetFromRef(pCommon))
+        return 0;
+    m_dwDelay = pRef->Delay;
+    m_strParamGroup.assign(pRef->ParamGroupCodeName128, 0, std::string::npos);
+    if (!LoadParams(pRef->ParamGroupCodeName128))
+        return 0;
+    m_pTrigger = pTrigger;
+    return 1;
+}
+
+// sub_685AE0: the range of the group in the multimap +0xC30 of the reference data (the end
+// first: upper_bound, then lower_bound). A duplicate ValueCodeName128 keeps the first entry
+// (the copy of the second leaks).
+BOOL CGameTriggerAction::LoadParams(const std::string& strGroup)
+{
+    CReferenceData::RefTriggerActionParamMap& mmapParam = reinterpret_cast<CReferenceData*>(
+        GetSingleton_CGameReferenceData())->m_mmapTriggerActionParam;
+    CReferenceData::RefTriggerActionParamMap::iterator itEnd = mmapParam.upper_bound(strGroup);
+    for (CReferenceData::RefTriggerActionParamMap::iterator it = mmapParam.lower_bound(strGroup);
+         it != itEnd; ++it)
+    {
+        const RefTriggerActionParam* pRow = it->second;
+        CGameTriggerParam* pParam = pRow ? new CGameTriggerParam(*pRow) : NULL;
+        if (!pParam)
+        {
+            m_mapParam.clear();
+            BSAssertFail();
+            return FALSE;
+        }
+        m_mapParam.insert(GameTriggerParamMap::value_type(pParam->m_strName, pParam));
+    }
+    return TRUE;
 }
 
 // sub_6857D0: the switch over TID2 / TID3 of the common row (asm; the low bytes of the

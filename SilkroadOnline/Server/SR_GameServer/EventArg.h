@@ -250,7 +250,7 @@ public:
     void OnJobResult(trs_sm_gameworldjob* pJob, CMsg* pMsg);
     // sub_5F8510 (job in esi; chunk 93).
     void OnTrsFailed(transaction* pJob);
-    // sub_5F8550 (job in esi; answer pushed; chunk 57).
+    // sub_5F8550 (job in esi; manager, answer pushed): the answer of a game world question.
     void OnWaitResponse(trs_wait_response* pJob, BYTE byAnswer);
     // sub_5F85A0 (world ID in ax; chunk 93): only its low WORD is read; the world may be
     // returned to.
@@ -370,5 +370,9 @@ void* BoxOffice_vf06(CBoxOffice* pBoxOffice, const DWORD* pdwKey, int nZero);
 
 // CBoxOffice::vf07 (0x603170, +0x1C; CGameWorldMgr::Sub5F7520). Provided by chunk 62.
 BYTE BoxOffice_vf07(CBoxOffice* pBoxOffice, CGObjPC* pPC, const DWORD* pdwKey, int nArg);
+
+// CBoxOffice::vf10 (0x603270, +0x28; CGameWorldMgr::OnWaitResponse): the wicket of the world
+// key (vf06) gets the answer of the object (its slot 6). Provided by chunk 62.
+int BoxOffice_vf10(CBoxOffice* pBoxOffice, DWORD dwObjID, DWORD dwWorldKey, DWORD dwAnswer);
 
 // sub_5ECFB0: Wicket_IsOnThisServer (BoxOffice.h).

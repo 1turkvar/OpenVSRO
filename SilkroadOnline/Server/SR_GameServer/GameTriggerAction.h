@@ -19,20 +19,29 @@ struct RefTriggerAction;
 struct RefTriggerVariable;
 
 // CGameTriggerAction (vftable 0xB07EB0, 6 slots; 0x70 bytes: the leaf actions keep their pool's
-// in-use byte at +0x70). The members past CGameTriggerCommon come with the constructor's chunk.
+// in-use byte at +0x70).
 class CGameTriggerAction : public CGameTriggerCommon
 {
 public:
+    // CGameTriggerAction::ctor (0x67D800, __stdcall): the base, the string and the map, then
+    // Clear (called directly).
     CGameTriggerAction();
-    // CGameTriggerAction::dtor
+    // CGameTriggerAction::dtor (0x67D880): Clear (directly), the map, the string, the base.
     virtual ~CGameTriggerAction();
-    // 0x67D920
+    // CGameTriggerAction::vf01 (0x67D920): the base's Clear, the delay, the group name, the
+    // trigger and the map nodes (BUG(GS-2331): the parameters are not deleted).
     virtual void Clear();                                                   // 1
     virtual int Slot03() = 0;                                               // 3
     // Slot 4: the release to the pool of the leaf class.
     virtual void Release() = 0;                                             // 4
-    // Slot 5 (0x685A60): the set-up from the reference row; 1 on success.
+    // CGameTriggerAction::vf05 (0x685A60): the common row (SetFromRef), the delay, the group
+    // name, LoadParams, then the trigger. 1 on success; 0 for a NULL row or trigger.
     virtual int Init(const RefTriggerAction* pRef, CGameTrigger* pTrigger); // 5
+
+    // sub_685AE0 (group name in ecx, action pushed; slot 5): a copy (CGameTriggerParam) of every
+    // _RefTriggerActionParam row of the group goes into the map by its ValueCodeName128. A NULL
+    // row clears the map (asserted, FALSE). TRUE.
+    BOOL LoadParams(const std::string& strGroup);
 
     // sub_6857D0 (trigger in edi, row in esi; CGameTrigger::LoadActions): the leaf action of
     // the row's _RefTriggerCommon (TID1 3; TID2 / TID3 pick the class) from its pool, set up by
@@ -41,8 +50,15 @@ public:
     static CGameTriggerAction* Create(const RefTriggerAction* pRef, CGameTrigger* pTrigger);
 
 public:
-    BYTE            m_ab40[0x70 - 0x40];
+    DWORD               m_dwDelay;          // +40 the row's Delay
+    std::string         m_strParamGroup;    // +44 ParamGroupCodeName128
+    CGameTrigger*       m_pTrigger;         // +60
+    GameTriggerParamMap m_mapParam;         // +64
 };
+
+C_ASSERT(FIELD_OFFSET(CGameTriggerAction, m_strParamGroup) == 0x44);
+
+C_ASSERT(FIELD_OFFSET(CGameTriggerAction, m_mapParam) == 0x64);
 
 C_ASSERT(sizeof(CGameTriggerAction) == 0x70);
 
@@ -96,6 +112,8 @@ class CGameTriggerAction_CREATEOBJECT_STRUCT : public CGameTriggerAction   // 3-
 public:
     // sub_683110 (from its vector deleting destructor and sub_689F60)
     virtual ~CGameTriggerAction_CREATEOBJECT_STRUCT();
+    // Slot 1: CGameTriggerAction::vf01_wrap (0x683170), only CGameTriggerAction::Clear.
+    virtual void Clear();                                                   // 1
 
     GAME_TRIGGER_ACTION_LEAF_BODY(CGameTriggerAction_CREATEOBJECT_STRUCT)
 };
@@ -111,7 +129,9 @@ class CGameTriggerAction_SWITCH_TELEPORT : public CGameTriggerAction       // 3-
 public:
     // sub_6842D0 (vector deleting 0x68C160; sub_68AC10)
     virtual ~CGameTriggerAction_SWITCH_TELEPORT();
-    // slot 1: 0x683170 (CGameTriggerAction::vf01_wrap), slot 4: 0x685600 (later chunks)
+    // Slot 1: CGameTriggerAction::vf01_wrap (0x683170, folded with CREATEOBJECT_STRUCT's), only
+    // CGameTriggerAction::Clear. Slot 4: 0x685600 (later chunks).
+    virtual void Clear();                                                   // 1
 
     GAME_TRIGGER_ACTION_LEAF_BODY(CGameTriggerAction_SWITCH_TELEPORT)
 };

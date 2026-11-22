@@ -150,6 +150,10 @@ public:
     // DB_Insert_SiegeFortressBattleRecord (0x628470, sub record in ecx): INSERT with the
     // RankUpDate.
     BOOL BuildAdd(std::string* pstrQuery);
+    // sub_61CA70 (rank in bl, sub record in edi; sub_61F580): CurRank, then RankUpDate (now;
+    // the timestamp setter sub_621160), both column group 3. Asserted without the record. eax:
+    // the setter's leftover (the caller ignores it).
+    void SetRank(BYTE byRank);
     // DB_Delete_SiegeFortressBattleRecord (0x628640, query in ebx, sub record in esi): DELETE
     // by FortressID and CharID.
     BOOL BuildRemove(std::string* pstrQuery);
@@ -386,6 +390,11 @@ public:
     // the job and the block back to their pools.
     int SpawnGuard(const Vector3* pPos, CGObjPC* pPC, DWORD dwGuildID, DWORD dwRefObjID,
                    DWORD dwMaxHP, WORD wRegion, float fAngle, BYTE byLevel);
+    // Initialize_17 (0x622380; battle record in eax, fortress in ecx, flag pushed; sub_61F2D0,
+    // sub_61F580): with bForce, or when the record's KillCount or KilledCount ends in 1 (% 10),
+    // QUERY_SIEGE_BATTLE_RECORD_UPDATE of the battle record goes to the overlap task 1 (the job
+    // back to its pool on failure: 0; a failed Init logged). 1 otherwise.
+    int PostBattleRecordUpdate(SiegeFortressBattleRecord* pBattle, BYTE bForce);
     // Initialize_20 (0x6226B0; fortress in eax, ecx unused): the same with a SiegeFortressStruct
     // (state 0, MakeDate now) and QUERY_SIEGE_STRUCT_ADD.
     int BuildStruct(CGObjPC* pPC, DWORD dwGuildID, DWORD dwSpotID, DWORD dwRefObjID,
@@ -505,15 +514,15 @@ C_ASSERT(FIELD_OFFSET(CSiegeFortress, m_Dungeon) == 0xBC);
 C_ASSERT(sizeof(CSiegeFortress) == 0x100);
 
 // ---------------------------------------------------------------------------------------------
-// sSiegeQuestAccumulateDamage (CQue_sSiegeQuestAccumulateDamage; pool 0xD15810): the damage
-// one guild accumulated for a siege quest. Only the fields sub_62E550 resets; the size comes
-// with the pool's AllocItemBlock (later chunk).
+// sSiegeQuestAccumulateDamage (CQue_sSiegeQuestAccumulateDamage; pool 0xD15810): the count of
+// the siege quest kills of one character for one quest type (CSiegeFortressMgr::m_vec14). Only
+// the fields sub_62E550 resets; the size comes with the pool's AllocItemBlock (later chunk).
 struct sSiegeQuestAccumulateDamage
 {
     DWORD   m_dw00;         // +00
-    DWORD   m_dw04;         // +04
-    DWORD   m_dw08;         // +08
-    BYTE    m_by0C;         // +0C
+    DWORD   m_dwCharID;     // +04 the key (the low DWORD of the killer's GetID64)
+    DWORD   m_dwQuestType;  // +08 1 .. 7 (CSiegeFortressMgr::GetSiegeQuestType)
+    BYTE    m_byCount;      // +0C the kills (against RewardConditionTargetCount)
     BYTE    m_bInUse;       // +0D
 };
 
@@ -527,3 +536,25 @@ void SiegeQuestAccumulateDamage_Release(sSiegeQuestAccumulateDamage** ppEntry);
 
 // sub_62E540 (__thiscall, ecx not used): an entry from the pool, the in-use byte set.
 sSiegeQuestAccumulateDamage* SiegeQuestAccumulateDamage_New();
+
+// sSiegeQuestPCStatus (CQue_sSiegeQuestPCStatus; pool 0xD15870): the damage one attacker did to
+// one victim of a siege quest (CSiegeFortressMgr::m_map24 / m_map30). The size comes with the
+// pool's AllocItemBlock (later chunk).
+struct sSiegeQuestPCStatus
+{
+    DWORD   m_dw00;             // +00
+    DWORD   m_dwVictimGameID;   // +04 GetGameID (slot 3) of the victim
+    DWORD   m_dwAttackerID;     // +08 the low DWORD of the attacker's GetID64 (the CharID)
+    DWORD   m_dwDamage;         // +0C the damage summed up
+    BYTE    m_bInUse;           // +10
+};
+
+// 0xD15870: the pool (its dynamic initializer comes with a later chunk).
+extern CChunkAllocatorST<sSiegeQuestPCStatus> g_SiegeQuestPCStatusPool;
+
+// sub_62E5C0 (__thiscall, ecx not used): an entry from the pool, the in-use byte set.
+sSiegeQuestPCStatus* SiegeQuestPCStatus_New();
+
+// sub_62E5D0 (pointer in esi; sub_631A80): an entry in use is cleared (+04 .. +0C) and goes back
+// to the pool; the pointer is set to NULL in any case. eax is ignored by the caller.
+void SiegeQuestPCStatus_Release(sSiegeQuestPCStatus** ppEntry);

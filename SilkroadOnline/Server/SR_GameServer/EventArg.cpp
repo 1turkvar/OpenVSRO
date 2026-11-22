@@ -7,6 +7,7 @@
 #include "BSLib/BSDebug.h"
 #include "BSNet/IBSNet.h"
 #include "BSNet/Msg.h"
+#include "BSNet/NetEngineLog.h"
 #include "Common/Framework/MassiveMsg.h"     // g_pBSNet
 #include "ServerFramework/ServerDataExtern.h"   // LogPrintf
 #include "ServerCommon/InstanceRecords.h"   // InstanceRecord_IsCOSTypeID4_3or4
@@ -838,4 +839,17 @@ int CGameWorldMgr::RequestCreateWorld(CGObjPC* pPC, DWORD dwWorldID,
         return 0;
     }
     return nResult;
+}
+
+// sub_5F8550: only the game world question (query type 7) is known; its answer goes to the box
+// office (slot 10: the wicket of the world key +24 gets the answer of the target +30).
+void CGameWorldMgr::OnWaitResponse(trs_wait_response* pJob, BYTE byAnswer)
+{
+    if (pJob->m_byQueryType == 7)
+    {
+        BoxOffice_vf10(GetBoxOffice(), pJob->m_dwTarget, pJob->m_dwSubjectID, byAnswer);
+        return;
+    }
+    BSAssertFail();
+    NetEngineLog(0x2000001, "Unknown GameWorld QueryType! TYPE[%d]", pJob->m_byQueryType);
 }

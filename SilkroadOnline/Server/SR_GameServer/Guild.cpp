@@ -107,6 +107,152 @@ template void WaitResponse_SendError<0xB113>(trs_wait_response* pJob, WORD wErro
 
 template void WaitResponse_SendError<0xB115>(trs_wait_response* pJob, WORD wError);
 
+// sub_5CCC70, sub_5CCCA0, sub_5CCCD0, sub_5CCD00
+template void WaitResponse_SendError<0xB0FA>(trs_wait_response* pJob, WORD wError);
+
+template void WaitResponse_SendError<0xB0F9>(trs_wait_response* pJob, WORD wError);
+
+template void WaitResponse_SendError<0xB0FB>(trs_wait_response* pJob, WORD wError);
+
+template void WaitResponse_SendError<0xB110>(trs_wait_response* pJob, WORD wError);
+
+// sub_5CCC60 (error in eax, player in edx, opcode in ecx)
+void CGuildManager::SendErrorIfOnline(CGObjPC* pPC, WORD wOpcode, WORD wError)
+{
+    if (pPC)
+        pPC->SendError(wOpcode, wError);
+}
+
+// sub_5CCBD0 (kind in eax, job in ecx, error pushed): kind 1 finds the requester (+2C) and the
+// target (+30) by JID, else by object ID. The failure is logged (operation 69) for the CharID of
+// the first parameter, then the requester gets 0xB0F3 and the target 0xB0F8.
+void CGuildManager::SendJoinFailed(DWORD dwKind, trs_wait_response* pJob, WORD wError)
+{
+    CGObjPC* pRequester;
+    CGObjPC* pTarget;
+    if (dwKind == 1)
+    {
+        pRequester = CGame::FindPCByJID(pJob->m_dwRequester);
+        pTarget = CGame::FindPCByJID(pJob->m_dwTarget);
+    }
+    else
+    {
+        pRequester = (CGObjPC*)CGame::FindObjectByID(pJob->m_dwRequester);
+        pTarget = (CGObjPC*)CGame::FindObjectByID(pJob->m_dwTarget);
+    }
+    GetSingleton_CLogBuilder()->LogCharByID(NULL, pJob->m_dwParam1, 69, wError, dwKind);
+    if (pRequester)
+        pRequester->SendError(0xB0F3, wError);
+    SendErrorIfOnline(pTarget, 0xB0F8, wError);
+}
+
+// sub_5C8510 (__stdcall job, answer): the answer of the target (+30) to a guild question of the
+// requester (+2C), both found by object ID. 5: the guild invitation (job 2), 6: the alliance
+// invitation (job 11), 10: the guild war declaration (job 50; the gold of +50 is checked on both
+// and taken from both when the job started). Every other query type is only asserted.
+void CGuildManager::OnWaitResponse(trs_wait_response* pJob, BYTE byAnswer)
+{
+    CGObjPC* pRequester = (CGObjPC*)CGame::FindObjectByID(pJob->m_dwRequester);
+    CGObjPC* pTarget = (CGObjPC*)CGame::FindObjectByID(pJob->m_dwTarget);
+    WORD wError = 2;
+    switch (pJob->m_byQueryType)
+    {
+    case 5:
+        if (!pRequester)
+        {
+            SendJoinFailed(0, pJob, 0x4C0E);
+            return;
+        }
+        if (!pTarget)
+        {
+            SendJoinFailed(0, pJob, 3);
+            return;
+        }
+        if (byAnswer != 1)
+        {
+            SendJoinFailed(0, pJob, 0x4C16);
+            return;
+        }
+        if (SendGuildJobReq(0, pTarget, pRequester, 2, 0) != 1)
+            SendJoinFailed(0, pJob, 2);
+        return;
+
+    case 6:
+        if (pRequester && pTarget)
+        {
+            if (byAnswer == 1)
+            {
+                DWORD dwTargetID = (DWORD)pTarget->GetID64();
+                if (SendGuildJobReq(pTarget->GetGuildID(), NULL, pRequester, 11, dwTargetID) != 1)
+                    WaitResponse_SendError<0xB0FB>(pJob, 2);
+                return;
+            }
+            wError = 0x4C2E;
+        }
+        WaitResponse_SendError<0xB0FB>(pJob, wError);
+        return;
+
+    case 10:
+    {
+        if (!pRequester)
+        {
+            WaitResponse_SendError<0xB110>(pJob, 0x4C0E);
+            return;
+        }
+        if (!pTarget)
+        {
+            WaitResponse_SendError<0xB110>(pJob, 3);
+            return;
+        }
+        // Both must be the masters of their guilds (the guild's master record +1C against the
+        // 64-bit ID).
+        // BUG(GS-2330): neither guild pointer is checked; a player who left his guild while the
+        // question was open crashes the server here.
+        CGuild* pRequesterGuild = pRequester->m_pGuildMember;
+        CGuild* pTargetGuild = pTarget->m_pGuildMember;
+        if ((__int64)(DWORD)pRequesterGuild->m_pMasterRecord->CharID != pRequester->GetID64())
+        {
+            WaitResponse_SendError<0xB110>(pJob, 0x4C1E);
+            return;
+        }
+        if ((__int64)(DWORD)pTargetGuild->m_pMasterRecord->CharID != pTarget->GetID64())
+        {
+            WaitResponse_SendError<0xB110>(pJob, 0x4C24);
+            return;
+        }
+        if (byAnswer != 1)
+        {
+            WaitResponse_SendError<0xB110>(pJob, 0x4C16);
+            return;
+        }
+        DWORD dwGold = pJob->m_GuildJob.m_dw08;
+        if (pTarget->GetRecord()->RemainGold < (__int64)dwGold)
+        {
+            WaitResponse_SendError<0xB110>(pJob, 0x4C0C);
+            return;
+        }
+        if (pRequester->GetRecord()->RemainGold < (__int64)dwGold)
+        {
+            WaitResponse_SendError<0xB110>(pJob, 0x4C43);
+            return;
+        }
+        int nResult = SendGuildJobReq((DWORD)&pJob->m_GuildJob, pTarget, pRequester, 50, 0);
+        if (nResult != 1)
+        {
+            WaitResponse_SendError<0xB110>(pJob, 2);
+            return;
+        }
+        pRequester->OffsetGold(-(__int64)dwGold, 10, nResult, 0);
+        pTarget->OffsetGold(-(__int64)pJob->m_GuildJob.m_dw08, 10, 1, 0);
+        return;
+    }
+
+    default:
+        BSAssertFail();
+        return;
+    }
+}
+
 namespace
 {
 

@@ -291,6 +291,287 @@ WORD CTrainingCampManager::SendRecruitBoard(CGObjPC* pPC)
     return 1;
 }
 
+// sub_5DF1E0
+WORD CTrainingCampManager::ChangeBoardEntry(CGObjPC* pPC, CMsg* pMsg)
+{
+    WORD wResult = pPC->CheckCampLeader();
+    if (wResult == 1)
+        return SendBoardJob(pMsg, pPC, 17) != 0 ? 1 : 2;
+    return wResult;
+}
+
+// sub_5DF210
+WORD CTrainingCampManager::RemoveBoardEntry(CGObjPC* pPC, CMsg* pMsg)
+{
+    WORD wResult = pPC->CheckCampLeader2();
+    if (wResult == 1)
+        return SendBoardJob(pMsg, pPC, 18) != 0 ? 1 : 2;
+    return wResult;
+}
+
+// sub_5DF240
+WORD CTrainingCampManager::AnswerApplication(CGObjPC* pPC, CMsg* pMsg)
+{
+    return SendBoardJob(pMsg, pPC, 19) != 0 ? 1 : 2;
+}
+
+// sub_5DF260
+WORD CTrainingCampManager::Apply(CGObjPC* pPC, CMsg* pMsg)
+{
+    WORD wResult = pPC->CheckCampApply();
+    if (wResult != 1)
+        return wResult;
+    TrainingCampBoardRequest req;
+    req.m_dw00 = pMsg->ReadForwardOnly<DWORD>();
+    req.m_by08 = pPC->GetLevel();
+    req.m_by09 = pPC->GetMaxLevel();
+    const char* pszName = pPC->GetCharName();
+    req.m_strText.assign(pszName, strlen(pszName));
+    req.m_dw0C = pPC->GetRefObjID();
+    req.m_dw04 = pPC->GetJID();
+    return SendApplication(pPC, &req) ? 1 : 2;
+}
+
+// sMentorJobData_Write (0x5E2C80)
+void TrainingCampBoardRequest::Write(CMsg* pMsg) const
+{
+    const char* pszText = m_strText.c_str();
+    pMsg->WriteBytes(&m_dw00, 4);
+    pMsg->WriteBytes(&m_dw04, 4);
+    pMsg->WriteBytes(&m_by08, 1);
+    pMsg->WriteBytes(&m_by09, 1);
+    pMsg->WriteBytes(&m_dw0C, 4);
+    *pMsg << pszText;
+}
+
+// sub_5DF3F0
+BYTE CTrainingCampManager::SendApplication(CGObjPC* pPC, const TrainingCampBoardRequest* pReq)
+{
+    GetSingleton_COverlappedJobMgr();       // only asserted
+    CMsg* pMsg = Transaction_NewMsg7C00(pPC->GetJID(), 0x747E);
+    pReq->Write(pMsg);
+    CMainProcess::SendToShardManager(pMsg);
+    return 1;
+}
+
+// sub_5DF430: the binary would write through the NULL result of a failed operator new.
+int CTrainingCampManager::SendBoardJob(CMsg* pMsg, CGObjPC* pPC, BYTE byQueryType)
+{
+    if (!pPC)
+        BSAssertFail();
+    trs_sm_trainingcampjob* pJob = new trs_sm_trainingcampjob(pPC->m_dwGameID);
+    pJob->m_byQueryType = byQueryType;
+    pJob->m_dwRequester = pPC->GetJID();
+    pJob->m_dwTarget = 0;
+    pJob->m_dwParam1 = 0;
+    switch (byQueryType)
+    {
+    case 16:
+        pJob->m_RegInfo.ReadFromMsg(pMsg);
+        pJob->m_RegInfo.m_dwID = 0xFFFFFFFF;
+        pJob->m_RegInfo.m_dw04 = pPC->GetTrainingCampID();
+        break;
+    case 17:
+        pJob->m_RegInfo.ReadFromMsg(pMsg);
+        pJob->m_dwSubjectID = pJob->m_RegInfo.m_dwID;
+        pJob->m_RegInfo.m_dw04 = pPC->GetTrainingCampID();
+        break;
+    case 18:
+        pMsg->Read(pJob->m_dwSubjectID);
+        break;
+    case 19:
+        // The answer byte is read into the query type parameter, as in the binary.
+        pMsg->Read(byQueryType);
+        pJob->m_dwParam1 = byQueryType;
+        pJob->m_dwSubjectID = pPC->GetJID();
+        break;
+    default:
+        BSAssertFail();
+        break;
+    }
+    int nResult = GetSingleton_COverlappedJobMgr()->Start(pJob);
+    if (nResult != 1)
+    {
+        pJob->OnFailure(2);
+        delete pJob;
+        return 0;
+    }
+    return nResult;
+}
+
+// The log texts of SendJobReq.
+static const char* const CAMP_JOB_NO_CAMP_TO_JOIN =
+    "can't find training camp to join! (CTrainingCampMamager::"
+    "SendOlappedTrainingCampJobReqToSM())";
+
+static const char* const CAMP_JOB_NO_CAMP_TO_LEAVE =
+    "can't find training camp to leave! (maybe dismissed) (CTrainingCampMamager::"
+    "SendOlappedTrainingCampJobReqToSM())";
+
+static const char* const CAMP_JOB_NO_MEMBER =
+    "invalid training camp member ptr! (CTrainingCampMamager::"
+    "SendOlappedTrainingCampJobReqToSM())";
+
+// sub_5DF5C0: the binary would write through the NULL result of a failed operator new.
+int CTrainingCampManager::SendJobReq(BYTE byQueryType, CGObjPC* pPC, void* pArg,
+                                     DWORD dwValue1, DWORD dwValue2, DWORD dwValue3)
+{
+    trs_sm_trainingcampjob* pJob = new trs_sm_trainingcampjob(pPC->m_dwGameID);
+    pJob->m_byQueryType = byQueryType;
+    CTrainingCampCommon* pCamp;
+    TrainingCampMember* pMember = (TrainingCampMember*)pArg;
+    CGObjPC* pUser;
+    switch (byQueryType)
+    {
+    case 0:
+        pJob->m_dwRequester = pPC->GetJID();
+        pJob->m_dwParam1 = (DWORD)pPC->GetID64();
+        break;
+    case 1:
+        pJob->m_dwRequester = pPC->GetJID();
+        pJob->m_dwSubjectID = dwValue1;
+        pJob->m_dwParam1 = (DWORD)pPC->GetID64();
+        break;
+    case 2:
+    {
+        pCamp = pPC->m_pTrainingCamp;
+        if (!pCamp)
+        {
+            LogPrintf(0x1000000, CAMP_JOB_NO_CAMP_TO_JOIN);
+            delete pJob;
+            return 0;
+        }
+        CGObjPC* pTarget = (CGObjPC*)pArg;
+        if (!pTarget->IsPC())
+            BSAssertFail();
+        pJob->m_dwRequester = pPC->GetJID();
+        pJob->m_dwTarget = pTarget->GetJID();
+        pJob->m_dwSubjectID = pCamp->GetID();
+        pJob->m_dwParam1 = (DWORD)pPC->GetID64();
+        pJob->m_dwParam2 = (DWORD)pTarget->GetID64();
+        break;
+    }
+    case 3:
+    case 4:
+        pCamp = pPC->m_pTrainingCamp;
+        if (!pCamp)
+        {
+            LogPrintf(0x1000000, CAMP_JOB_NO_CAMP_TO_LEAVE);
+            delete pJob;
+            return 0;
+        }
+        if (!pMember)
+        {
+            LogPrintf(0x1000000, CAMP_JOB_NO_MEMBER);
+            delete pJob;
+            return 0;
+        }
+        // The member's user slot holds the player in the game server.
+        pUser = (CGObjPC*)pMember->m_pUser;
+        pJob->m_dwRequester = pPC->GetJID();
+        pJob->m_dwTarget = pUser ? pUser->GetJID() : 0;
+        pJob->m_dwSubjectID = pCamp->GetID();
+        pJob->m_dwParam3 = dwValue3;
+        pJob->m_dwParam1 = dwValue1;
+        pJob->m_dwParam2 = dwValue2;
+        if (byQueryType == 3)
+            pJob->m_strText.assign(pMember->GetName());
+        else
+            pJob->m_dwParam4 = pMember->IsTrainee();
+        break;
+    case 7:
+        pCamp = pPC->m_pTrainingCamp;
+        if (!pCamp)
+        {
+            LogPrintf(0x1000000, CAMP_JOB_NO_CAMP_TO_LEAVE);
+            delete pJob;
+            return 0;
+        }
+        pJob->m_dwRequester = pPC->GetJID();
+        pJob->m_dwSubjectID = pCamp->GetID();
+        pJob->m_dwParam1 = dwValue1;
+        pJob->m_dwParam2 = dwValue2;
+        break;
+    default:
+        delete pJob;
+        return 0;
+    }
+    int nResult = GetSingleton_COverlappedJobMgr()->Start(pJob);
+    if (nResult != 1)
+    {
+        pJob->OnFailure(2);
+        delete pJob;
+        return 0;
+    }
+    return nResult;
+}
+
+// sub_5DF8B0
+WORD CTrainingCampManager::Invite(CGObjPC* pTarget, CGObjPC* pPC, CTrainingCampCommon* pCamp)
+{
+    CLogBuilder* pLog = GetSingleton_CLogBuilder();
+    pLog->LogChar(pTarget->GetCharName(), pPC, 107, 0, 0);
+    if (Trs_PostWaitResponse(9, 0, pTarget, pPC->m_dwGameID, pCamp->GetID(), 0, 0, 0) != 1)
+        return 2;
+    return 1;
+}
+
+// sub_5E11B0
+void CTrainingCampManager::SendJoinFailed(DWORD dwKind, trs_wait_response* pJob, WORD wError)
+{
+    CGObjPC* pRequester;
+    CGObjPC* pTarget;
+    if (dwKind == 1)
+    {
+        pRequester = CGame::FindPCByJID(pJob->m_dwRequester);
+        pTarget = CGame::FindPCByJID(pJob->m_dwTarget);
+    }
+    else
+    {
+        pRequester = (CGObjPC*)CGame::FindObjectByID(pJob->m_dwRequester);
+        pTarget = (CGObjPC*)CGame::FindObjectByID(pJob->m_dwTarget);
+    }
+    GetSingleton_CLogBuilder()->LogCharByID(NULL, pJob->m_dwParam1, 108, wError, dwKind);
+    if (pRequester)
+        pRequester->SendError(0xB472, wError);
+    if (pTarget)
+    {
+        CMsg* pMsg = pTarget->AllocMsgForPeer(0x3C80);
+        BYTE byKind = 10;
+        BYTE byResult = 2;
+        pMsg->WriteBytes(&byKind, 1);
+        pMsg->WriteBytes(&byResult, 1);
+        pMsg->WriteBytes(&wError, 2);
+        pTarget->SendMsgToPeer(pMsg);
+    }
+}
+
+// sub_5DF910
+void CTrainingCampManager::OnWaitResponse(trs_wait_response* pJob, BYTE byAnswer)
+{
+    CGObjPC* pRequester = (CGObjPC*)CGame::FindObjectByID(pJob->m_dwRequester);
+    CGObjPC* pTarget = (CGObjPC*)CGame::FindObjectByID(pJob->m_dwTarget);
+    if (pJob->m_byQueryType != 9)
+    {
+        BSAssertFail();
+        return;
+    }
+    if (!pRequester || !pTarget)
+    {
+        SendJoinFailed(0, pJob, pRequester != NULL ? 3 : 0x680C);
+        return;
+    }
+    if (byAnswer == 1)
+    {
+        if (SendJobReq(2, pRequester, pTarget, 0, 0, 0) != 1)
+            SendJoinFailed(0, pJob, 2);
+    }
+    else
+    {
+        SendJoinFailed(0, pJob, 0x6811);
+    }
+}
+
 // sub_5DD8F0
 void CTrainingCamp::CancelHonorBuffs(CGObjPC* pPC)
 {

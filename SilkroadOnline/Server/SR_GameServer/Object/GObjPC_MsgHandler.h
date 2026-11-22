@@ -444,8 +444,7 @@ WORD TrainingCampManager_Sub5DEDC0(CGObjPC* pPC);
 // sub_5DF140 (player in eax): the job of the 0xB471 request; 1 or the error.
 WORD TrainingCampManager_Sub5DF140(CGObjPC* pPC);
 
-// sub_5DF8B0 (target in eax, player in ecx, camp pushed): the invitation; 1 or the error.
-WORD TrainingCampManager_Sub5DF8B0(CGObjPC* pTarget, CGObjPC* pPC, CTrainingCampCommon* pCamp);
+// sub_5DF8B0: CTrainingCampManager::Invite (TrainingCamp.h).
 
 // sub_5DEEB0 (player in eax, member in ebx, kind pushed: 1 leave, 2 kick): 1 or the error.
 WORD TrainingCampManager_Sub5DEEB0(CGObjPC* pPC, TrainingCampMember* pMember, BYTE byKind);
@@ -459,11 +458,8 @@ WORD TrainingCampManager_Sub5DEF20(CGObjPC* pPC, TrainingCampMember* pMember, BY
 WORD TrainingCampManager_Sub5DF070(CGObjPC* pPC, std::string* pSecond, std::string* pFirst);
 
 // sub_5DF010: CTrainingCampManager::SendRecruitBoard (TrainingCamp.h).
-// sub_5DF240 (request in ecx, player in ebx) / sub_5DF260 (request in ebx, player in edi): the
-// requests 0xB47D / 0xB47E; 1 or the error.
-WORD TrainingCampManager_Sub5DF240(CGObjPC* pPC, CMsg* pMsg);
-
-WORD TrainingCampManager_Sub5DF260(CGObjPC* pPC, CMsg* pMsg);
+// sub_5DF240 / sub_5DF260 (the requests 0xB47D / 0xB47E): CTrainingCampManager::
+// AnswerApplication / Apply (TrainingCamp.h).
 
 // sub_5DD3F0 / sub_5DD490 (member in eax): the member may be kicked / may leave.
 BOOL TrainingCampMember_Sub5DD3F0(TrainingCampMember* pMember);

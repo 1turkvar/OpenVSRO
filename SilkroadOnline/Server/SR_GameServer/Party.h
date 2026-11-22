@@ -262,6 +262,16 @@ public:
     static void SendJobErrorB06A(trs_wait_response* pJob, WORD wError); // 0x5BFA20
     static void SendJobErrorB06B(trs_wait_response* pJob, WORD wError); // 0x5BFA50
     static void SendJobErrorB06C(trs_wait_response* pJob, WORD wError); // 0x5BFA90
+    // sub_5BEA90 (player in eax, error in edx, opcode pushed): the error to the player when there
+    // is one; his party state byte (BYTE 7 of the state block) 3 becomes 4, any other 0.
+    static void SendInviteError(CGObjPC* pPC, WORD wError, WORD wOpcode); // 0x5BEA90
+    // sub_5BE9B0 / sub_5BEA20 (job in eax, error in ebx, kind pushed; the failed party question
+    // of query type 2 / 3, sub_5BE350 with kind 0 and the failed job sub_5BEAC0): kind 1 finds
+    // the requester and the target by JID, else by object ID. 2: SendInviteError 0xB060 to the
+    // requester, 3: plain 0xB062 to him; both: SendInviteError 0xB067 to the target. eax: not
+    // used by the callers.
+    static void SendCreateFailed(trs_wait_response* pJob, WORD wError, BYTE byKind); // 0x5BE9B0
+    static void SendJoinFailed(trs_wait_response* pJob, WORD wError, BYTE byKind); // 0x5BEA20
 };
 
 C_ASSERT(FIELD_OFFSET(CPartyManager, m_hashParty) == 0x04);

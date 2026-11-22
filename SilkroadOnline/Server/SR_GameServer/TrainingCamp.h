@@ -169,6 +169,10 @@ struct TrainingCampBoardRequest
     BYTE            m_by09;         // +09
     DWORD           m_dw0C;         // +0C
     std::string     m_strText;      // +10
+
+    // sMentorJobData_Write (0x5E2C80): the same body as SR_ShardManager's
+    // TrainingCampApplyReq::Write (0x427AE0): the values, then the text.
+    void Write(CMsg* pMsg) const;
 };
 
 C_ASSERT(sizeof(TrainingCampBoardRequest) == 0x2C);
@@ -210,6 +214,49 @@ public:
     // AQ_TrainingCampQuery of kind 0 (the honor ranks) on the first overlap task; FALSE
     // ("Failed TO Post AQ_TrainingCamp!", the job back to its pool) when it cannot be posted.
     static BOOL PostHonorRankQuery();
+
+    // The camp jobs and questions of the players (the callers assert the manager singleton;
+    // the functions get no manager).
+    // sub_5DF260 (request in ebx, player in edi; the 0xB47E request): CheckCampApply, then the
+    // application (board entry ID from the packet, the player's level, max level, name,
+    // RefObjID and JID) goes to the shard manager: 1, 2 when it was not sent, or the error of
+    // the check.
+    static WORD Apply(CGObjPC* pPC, CMsg* pMsg);                            // 0x5DF260
+    // sub_5DF3F0 (player in eax, application pushed): 0x7C00 {JID, 0x747E, the application} to
+    // the shard manager (the job manager singleton is only asserted). al: 1.
+    static BYTE SendApplication(CGObjPC* pPC, const TrainingCampBoardRequest* pReq); // 0x5DF3F0
+    // sub_5DF430 (packet in ecx, player in ebx, query type pushed): a trs_sm_trainingcampjob of
+    // the recruitment board (16 new entry, 17 changed entry, 18 removed entry, 19 the answer to
+    // an application) from the packet, started in the overlapped job manager. 1 when started;
+    // else the job's OnFailure(2), it is deleted, 0.
+    static int SendBoardJob(CMsg* pMsg, CGObjPC* pPC, BYTE byQueryType);   // 0x5DF430
+    // sub_5DF1E0 / sub_5DF210 (player in eax, packet pushed; no caller in the binary): the camp
+    // leader checks (CheckCampLeader / CheckCampLeader2), then SendBoardJob 17 / 18. 1, 2 when
+    // the job did not start, or the error of the check.
+    static WORD ChangeBoardEntry(CGObjPC* pPC, CMsg* pMsg);                 // 0x5DF1E0
+    static WORD RemoveBoardEntry(CGObjPC* pPC, CMsg* pMsg);                 // 0x5DF210
+    // sub_5DF240 (packet in ecx, player in ebx; the 0xB47D request): SendBoardJob 19; 1 or 2.
+    static WORD AnswerApplication(CGObjPC* pPC, CMsg* pMsg);                // 0x5DF240
+    // sub_5DF5C0 (query type in cl, player in edi; argument, three values pushed;
+    // "CTrainingCampMamager::SendOlappedTrainingCampJobReqToSM()"): a trs_sm_trainingcampjob
+    // (0x7C80) of the player with the fields of the query type (0, 1, 2 join: pArg the target
+    // player, 3 / 4: pArg the member, 7 leave), started in the overlapped job manager. 1 when
+    // started; 0 for another type, a missing camp or member (logged) or a failed start (the
+    // job's OnFailure(2)); the job is deleted then.
+    static int SendJobReq(BYTE byQueryType, CGObjPC* pPC, void* pArg, DWORD dwValue1,
+                          DWORD dwValue2, DWORD dwValue3);                  // 0x5DF5C0
+    // sub_5DF8B0 (target in eax, player in ecx, camp pushed; the camp invitation): the char log
+    // (107, the target's name), then the question of query type 9 (the camp ID) to the target.
+    // 1, 2 when the question was not posted.
+    static WORD Invite(CGObjPC* pTarget, CGObjPC* pPC, CTrainingCampCommon* pCamp); // 0x5DF8B0
+    // sub_5E11B0 (kind in eax, job in ecx, error pushed; OnWaitResponse with kind 0, the failed
+    // job of query type 2 with kind 1): kind 1 finds the requester and the target by JID, else
+    // by object ID; the char log (108, CharID of the first parameter), 0xB472 to the requester,
+    // 0x3C80 {10, 2, error} to the target.
+    static void SendJoinFailed(DWORD dwKind, trs_wait_response* pJob, WORD wError); // 0x5E11B0
+    // sub_5DF910 (job in esi, answer pushed; trs_wait_response::OnSuccess for query type 9):
+    // the answer of the invited player; yes starts the join job (SendJobReq 2).
+    static void OnWaitResponse(trs_wait_response* pJob, BYTE byAnswer);  // 0x5DF910
     // sub_5E1870 (__stdcall manager, CharID, kind; sub_4E4410, sub_5E1B10): the save-up buff of
     // a trainee changes (kind 0 on, 1 / 7 stay on, 5 / 8 / 9 off): its first buff record gets
     // the donor (the leader for kind 0, none for 5 / 8 / 9), the starting time (now when on,

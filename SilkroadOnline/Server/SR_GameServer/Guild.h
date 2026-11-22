@@ -426,6 +426,15 @@ public:
     // with the name of the requester when he is online. The caller ignores eax (al).
     static void LogCrestRegisterFailed(trs_wait_response* pJob); // 0x5CD1E0
     static void LogCrestUnregisterFailed(trs_wait_response* pJob); // 0x5CD220
+    // sub_5C8510 (__stdcall job, answer; trs_wait_response::OnSuccess for the query types 5, 6
+    // and 10): the answer of the target to a guild question (Guild.cpp). eax: the result of the
+    // last call (no caller reads it).
+    static void OnWaitResponse(trs_wait_response* pJob, BYTE byAnswer);  // 0x5C8510
+    // sub_5CCBD0 (kind in eax, job in ecx, error pushed; OnWaitResponse 5 with kind 0, the failed
+    // job of query type 2 with kind 1): the failed guild join to both players and the char log.
+    static void SendJoinFailed(DWORD dwKind, trs_wait_response* pJob, WORD wError); // 0x5CCBD0
+    // sub_5CCC60 (error in eax, player in edx, opcode in ecx): the error when there is a player.
+    static void SendErrorIfOnline(CGObjPC* pPC, WORD wOpcode, WORD wError); // 0x5CCC60
 
     // sub_5C80A0 (__fastcall value, argument; player, query type, value 2 pushed; the callers
     // take the guild manager singleton first, the function gets no object;
@@ -589,7 +598,8 @@ void GuildGPHistory_WriteToMsgShort(const CInstanceGPHistory* pRecord, CMsg* pMs
 // The failure answers of sub_5CC8D0 (job in eax / edi, error pushed / in ebx):
 //   sub_5CCB20 WaitResponse_SendError<0xB0F1>, sub_5CCAF0 WaitResponse_SendErrorByParam2<0xB0F2,
 //   0xB0F4>, sub_5CCD30 <0xB0FC>, sub_5CCD60 <0xB0FD>, sub_5CCD90 <0xB103>, sub_5CCDC0 <0xB104>,
-//   sub_5CCDF0 <0xB113>, sub_5CCE20 <0xB115> (Transaction.h);
+//   sub_5CCDF0 <0xB113>, sub_5CCE20 <0xB115>, sub_5CCC70 <0xB0FA>, sub_5CCCA0 <0xB0F9>,
+//   sub_5CCCD0 <0xB0FB>, sub_5CCD00 <0xB110> (Transaction.h);
 //   sub_5CCFB0 / sub_5CD260 / sub_5CD2D0 / sub_5CD340: WaitResponse_SendFailure<0xB256 / 0xB258 /
 //   0xB259 / 0xB0FF>.
 template <WORD wOpcode>

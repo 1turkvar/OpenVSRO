@@ -380,8 +380,7 @@ void PartyManager_OnJobResult(CPartyManager* pMgr, trs_sm_partyjob* pJob);
 // sub_5CC8D0 (job in ecx, error in eax)
 void GuildManager_OnTrsFailed(CGuildManager* pMgr, transaction* pJob, WORD wError);
 
-// sub_5C8510 (__stdcall job, answer)
-void GuildManager_OnWaitResponse(CGuildManager* pMgr, trs_wait_response* pJob, BYTE byAnswer);
+// sub_5C8510: CGuildManager::OnWaitResponse (Guild.h).
 
 // sub_5C8990: CGuildManager::OnJobResult (Guild.h).
 
@@ -397,9 +396,7 @@ typedef std::vector<GUILD_JOB_PAIR> GuildJobPairVector;
 // sub_5E0FA0 (job in ecx, error in ax)
 void TrainingCampManager_OnTrsFailed(CTrainingCampManager* pMgr, transaction* pJob, WORD wError);
 
-// sub_5DF910 (job in esi, answer pushed)
-void TrainingCampManager_OnWaitResponse(CTrainingCampManager* pMgr, trs_wait_response* pJob,
-                                        BYTE byAnswer);
+// sub_5DF910: CTrainingCampManager::OnWaitResponse (TrainingCamp.h).
 
 // sub_5DF9B0 (job in eax, manager in ecx)
 void TrainingCampManager_OnJobResult(CTrainingCampManager* pMgr, trs_sm_trainingcampjob* pJob);

@@ -949,16 +949,15 @@ int CGObjChar::TakeDamageInSiege(int nArg1, int nArg2, int nArg3, int nArg4, int
     int nLast;
     BOOL bKilled = ApplyDamage(this, pAttacker, nDamage, (WORD)nArg4, (BYTE*)nArg5, &nLast);
     GetSingleton_CSiegeFortressMgr();
-    void* pEntry = SiegeChar_Sub630F90(this);
-    // eax: the entry without an attacker, IsPC, the entry, or after sub_6317D0 (void here) 0.
-    nLast = (int)pEntry;
+    int nQuestType = CSiegeFortressMgr::GetSiegeQuestType(this);
+    // eax: the type without an attacker, IsPC, the type, or after sub_6317D0 (void here) 0.
+    nLast = nQuestType;
     if (pAttacker)
     {
         nLast = pAttacker->IsPC();
-        if (nLast && pEntry)
+        if (nLast && nQuestType)
         {
-            GetSingleton_CSiegeFortressMgr()->Sub6317D0(pAttacker, this,
-                                       nDamage);
+            GetSingleton_CSiegeFortressMgr()->AddQuestDamage(pAttacker, this, nDamage);
             nLast = 0;
         }
     }
@@ -976,9 +975,9 @@ int CGObjChar::TakeDamageInSiege(int nArg1, int nArg2, int nArg3, int nArg4, int
             GetSingleton_CSiegeFortressMgr()->Sub635290(dwFortressID,
                                        pAttacker, this);
     }
-    if (pAttacker && pAttacker->IsPC() && pEntry)
-        GetSingleton_CSiegeFortressMgr()->Sub631050(dwFortressID, pAttacker,
-                                   this, pEntry);
+    if (pAttacker && pAttacker->IsPC() && nQuestType)
+        GetSingleton_CSiegeFortressMgr()->OnQuestKill(dwFortressID, pAttacker, this,
+                                                      nQuestType);
     return DieInSiege();
 }
 

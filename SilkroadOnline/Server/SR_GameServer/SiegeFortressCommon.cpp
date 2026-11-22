@@ -621,6 +621,19 @@ static int SiegeFortress_InitAndPost(AQ_Siege* pJob, CSiegeFortress* pFortress, 
     return 1;
 }
 
+// sub_61CA70
+void SiegeFortressBattleRecord::SetRank(BYTE byRank)
+{
+    if (!GetRecord())
+        BSAssertFail();
+    TIMESTAMP_STRUCT now;
+    GM_GetLocalTimestamp(&now);
+    CInstanceSiegeFortressBattleRecord* pRecord = GetRecord();
+    const CDBTableInfo& info = CInstanceSiegeFortressBattleRecord::s_TableInfo;
+    DBRecord_SetColumn(pRecord, info, pRecord->CurRank, byRank, 3);
+    DBRecord_SetColumn(pRecord, info, GetRecord()->RankUpDate, now, 3);     // sub_621160
+}
+
 // Initialize (0x621220)
 int CSiegeFortress::PostTaxRatio(CGObjPC* pPC, short nTaxRatio)
 {
@@ -1641,6 +1654,41 @@ int CSiegeFortress::SpawnGuard(const Vector3* pPos, CGObjPC* pPC, DWORD dwGuildI
     {
         pJob->ReturnToPool();
         SiegeFortressObject::Free(pObject);
+        return 0;
+    }
+    return 1;
+}
+
+// Initialize_17 (0x622380): the job from the pool is not checked (as GS-2073); the record is
+// asserted before each count is read.
+int CSiegeFortress::PostBattleRecordUpdate(SiegeFortressBattleRecord* pBattle, BYTE bForce)
+{
+    if (!bForce)
+    {
+        CInstanceSiegeFortressBattleRecord* pRecord = pBattle->GetRecord();
+        if (!pRecord)
+            BSAssertFail();
+        if ((DWORD)pRecord->KillCount % 10 != 1)
+        {
+            if (!pRecord)
+                BSAssertFail();
+            if ((DWORD)pBattle->GetRecord()->KilledCount % 10 != 1)
+                return 1;
+        }
+    }
+    AQ_Siege* pJob = AQ_Siege::Alloc();
+    if (!pJob->Init(pBattle, NULL, QUERY_SIEGE_BATTLE_RECORD_UPDATE,
+                    (DWORD)AssertedRecord(m_pRecord)->FortressID, 0, 0))
+    {
+        LogPrintf(0x2000000,
+                  "Initialize(): Failed To Initialize AQ_Siege::QUERY_SIEGE_BATTLE_RECOED_UPDATE");
+        pJob->ReturnToPool();
+        return 0;
+    }
+    CMainProcess* pMain = GetSingleton_CMainProcess();
+    if (!pMain->PostJobToTask(pJob, pMain->m_apOverlapTask[1]))
+    {
+        pJob->ReturnToPool();
         return 0;
     }
     return 1;

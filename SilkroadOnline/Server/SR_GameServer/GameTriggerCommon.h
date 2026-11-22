@@ -42,6 +42,7 @@ C_ASSERT(FIELD_OFFSET(CGameTriggerCommon, m_dw3C) == 0x3C);
 C_ASSERT(sizeof(CGameTriggerCommon) == 0x40);
 
 struct RefTriggerConditionParam;
+struct RefTriggerActionParam;
 
 // ---------------------------------------------------------------------------------------------
 // A parameter of a trigger action or condition (the vf05 readers of the CGameTriggerAction_*
@@ -54,6 +55,9 @@ struct CGameTriggerParam
     CGameTriggerParam() {}
     // sub_68FF30 (__stdcall; CGameTriggerCondition::LoadParams): the three strings of the row.
     explicit CGameTriggerParam(const RefTriggerConditionParam& src);
+    // sub_6825B0 (__stdcall; CGameTriggerAction::LoadParams): the same for an action parameter
+    // row.
+    explicit CGameTriggerParam(const RefTriggerActionParam& src);
 
     // sub_6826E0 (parameter in eax, float pushed): type "FLOAT32" (CompareStringA, system
     // locale, case-sensitive): atof of the value; 1, else 0.

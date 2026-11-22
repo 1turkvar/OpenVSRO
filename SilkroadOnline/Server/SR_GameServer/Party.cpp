@@ -500,6 +500,54 @@ BOOL CParty::IsInShareRange(const GOBJ_PLACE* pPlace, CGObjChar* pChar)
     return sqrt((double)fSquare) <= 1000.0;
 }
 
+// sub_5BEA90 (player in eax, error in edx, opcode pushed): a party state byte 3 becomes 4,
+// anything else 0; then the error.
+void CPartyManager::SendInviteError(CGObjPC* pPC, WORD wError, WORD wOpcode)
+{
+    if (!pPC)
+        return;
+    BYTE* pState = GObj_Cast(pPC)->m_pLifeState;
+    pState[PC_STATE_PARTY] = pState[PC_STATE_PARTY] != 3 ? 0 : 4;
+    pPC->SendError(wOpcode, wError);
+}
+
+// Kind 1 finds the requester (+2C) and the target (+30) by JID, else by object ID.
+static void PartyJob_FindPlayers(trs_wait_response* pJob, BYTE byKind, CGObjPC** ppRequester,
+                                 CGObjPC** ppTarget)
+{
+    if (byKind == 1)
+    {
+        *ppRequester = CGame::FindPCByJID(pJob->m_dwRequester);
+        *ppTarget = CGame::FindPCByJID(pJob->m_dwTarget);
+    }
+    else
+    {
+        *ppRequester = (CGObjPC*)CGame::FindObjectByID(pJob->m_dwRequester);
+        *ppTarget = (CGObjPC*)CGame::FindObjectByID(pJob->m_dwTarget);
+    }
+}
+
+// sub_5BE9B0 (job in eax, error in ebx, kind pushed)
+void CPartyManager::SendCreateFailed(trs_wait_response* pJob, WORD wError, BYTE byKind)
+{
+    CGObjPC* pRequester;
+    CGObjPC* pTarget;
+    PartyJob_FindPlayers(pJob, byKind, &pRequester, &pTarget);
+    SendInviteError(pRequester, wError, 0xB060);
+    SendInviteError(pTarget, wError, 0xB067);
+}
+
+// sub_5BEA20 (job in eax, error in ebx, kind pushed)
+void CPartyManager::SendJoinFailed(trs_wait_response* pJob, WORD wError, BYTE byKind)
+{
+    CGObjPC* pRequester;
+    CGObjPC* pTarget;
+    PartyJob_FindPlayers(pJob, byKind, &pRequester, &pTarget);
+    if (pRequester)
+        pRequester->SendError(0xB062, wError);
+    SendInviteError(pTarget, wError, 0xB067);
+}
+
 // sub_5BF9E0
 void CPartyManager::SendJobErrorB069(trs_wait_response* pJob, WORD wError)
 {

@@ -551,3 +551,7 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [GS-2313](GS-2313.md) | SR_GameServer battle arena | crash | The arena begin play writes through a NULL arena |
 | [GS-2314](GS-2314.md) | SR_GameServer game trigger | minor | The trigger conditions never delete their parameters |
 | [GS-2315](GS-2315.md) | SR_GameServer siege | minor | A siege fortress that refuses its record is leaked |
+| [GS-2330](GS-2330.md) | SR_GameServer guild | crash | The guild war answer reads the guilds of both players without a check |
+| [GS-2331](GS-2331.md) | SR_GameServer game trigger | minor | The trigger actions never delete their parameters |
+| [GS-2332](GS-2332.md) | SR_GameServer siege | wrong | The siege quest reward goes to the killer when the top attacker is offline |
+| [GS-2333](GS-2333.md) | SR_GameServer event daemon | minor | The height step of the event daemon monster spawn has no effect |

@@ -122,11 +122,9 @@ C_ASSERT(sizeof(CWorldContextController) == 4);
 class CDataDrivenWorldContextController : public CWorldContextController
 {
 public:
-    // CDataDrivenWorldContextController::ctor (0x6049F0, inlined): the base, the vftable.
-    CDataDrivenWorldContextController()
-        : m_pWorldRef(NULL)
-    {
-    }
+    // CDataDrivenWorldContextController::ctor (0x6049F0, __stdcall object): the base, the
+    // vftable; m_pWorldRef is left as it is.
+    CDataDrivenWorldContextController();
     // sub_604A70 (scalar deleting 0x604A50): the vftable, then the base's (sub_6049E0, the
     // vftable store only).
     virtual ~CDataDrivenWorldContextController();                           // 0

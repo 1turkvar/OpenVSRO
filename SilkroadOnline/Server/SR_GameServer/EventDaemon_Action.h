@@ -3,6 +3,14 @@
 #include <winsock2.h>
 #include <windows.h>
 
+#include "BSLib/ChunkAllocator.h"
+
+class CGEventDaemon;
+class EDA_SpawnGObj;
+class RefObjCommon;
+struct ED_POS;
+struct NavPlace;
+
 // EventDaemon.h: the leaf functions of the game server's event daemons (CGEventDaemon, a game
 // object linked in CClassLink<CGEventDaemon> 0xC826E0 .., pooled at 0xD15588) and of their
 // actions (CEventDaemon_Action and the CEDA_* actions; CGEventDaemon: GEventDaemon.h). The classes
@@ -18,12 +26,89 @@ public:
     virtual BOOL Init(DWORD dwParam1, DWORD dwParam2);                      // 1
     // CEventDaemon_Action::vf02 (0x60EA70): clears both values; FALSE.
     virtual BOOL Reset();                                                   // 2
-    // Slots 3 and 4 are pure here (CEDA_MessageShower::vf03 0x60EC90 / vf04 0x60EC60); their
-    // signatures come with the derived actions.
+    // Slot 3 is pure here (CEDA_MessageShower::vf03 0x60EC90, CEDA_ObjSpawner::vf03 0x60EDD0):
+    // the action at a tick of the daemon; its signature comes with the derived actions.
     virtual int vf03() = 0;                                                 // 3
-    virtual int vf04() = 0;                                                 // 4
+    // Slot 4: the release to the pool of the derived action (CEDA_MessageShower::vf04 0x60EC60,
+    // CEDA_ObjSpawner::vf04 0x60ED90).
+    virtual void Release() = 0;                                             // 4
 
 public:
     DWORD   m_dwParam1;     // +04
     DWORD   m_dwParam2;     // +08
 };
+
+// CEDA_ObjSpawner (vftable 0xB022C0, 0x18 bytes; pooled, CQue_CEDA_ObjSpawner 0xD15518): the
+// action that spawns the monsters (and the pandora box mobs) or items of an EDA_SpawnGObj.
+// m_dwParam1 is the daemon (CGEventDaemon), m_dwParam2 the spawn description (EDA_SpawnGObj).
+class CEDA_ObjSpawner : public CEventDaemon_Action
+{
+public:
+    // CEDA_ObjSpawner::ctor (0x60EB50, inlined in sub_610A10): both values 0, the level -1,
+    // the spawn index 0.
+    CEDA_ObjSpawner()
+        : m_nLevel(-1),
+          m_dwSpawnIndex(0)
+    {
+        m_dwParam1 = 0;
+        m_dwParam2 = 0;
+    }
+    // CEDA_ObjSpawner::dtor (0x60EBB0; vector deleting 0x610D90): the vftables only.
+    virtual ~CEDA_ObjSpawner() {}
+    // CEDA_ObjSpawner::vf02 (0x60EDC0): both values 0 and the level -1; FALSE.
+    virtual BOOL Reset();                                                   // 2
+    // CEDA_ObjSpawner::vf03 (0x60EDD0, chunk 108): kind 0 SpawnMonsters, kind 1 sub_60F710.
+    virtual int vf03();                                                     // 3
+    // CEDA_ObjSpawner::vf04 (0x60ED90): the in-use byte goes, then the pool (no reset);
+    // "why do you about to delete already deleted !!! [CEDA_ObjSpawner]" and an assert when it
+    // was not in use. eax: the pool's leftover (no caller reads it).
+    virtual void Release();                                                 // 4
+    void ResetForPool() {}
+
+    CGEventDaemon* GetDaemon() const { return (CGEventDaemon*)m_dwParam1; }
+    EDA_SpawnGObj* GetSpawnData() const { return (EDA_SpawnGObj*)m_dwParam2; }
+
+    // CEDA_ObjSpawner::DecideMonsterToSpawn (0x60EE10, __stdcall action, tick): mode 1 the
+    // reference object of the list (in order with m_by20: the spawn index, or tick - 1 when it
+    // is no pandora; else random; the end of the list finishes the pandora and gives NULL); mode
+    // 0 a random monster of the level (m_by20: the levels in order from m_byCount up to m_by25,
+    // else a random level of the range). NULL (logged) when there is none.
+    const RefObjCommon* DecideMonsterToSpawn(int nTick);
+    // sub_60F070 (tick in ecx, tick count in eax, action pushed; vf03 kind 0): a pandora (mode 1)
+    // with a box: tick 1 registers the box, the last tick finishes it, every tick lowers its HP;
+    // monsters spawn only while none of its own lives. Then m_by19 (1 .. 100) monsters of
+    // DecideMonsterToSpawn (TypeID 1-1-2-1 only) within 50 of the place, each sent to a place
+    // within 50 of the move place (m_byPosMode 0). A pandora counts the spawn and its box casts
+    // the attack skill. Nothing (logged) when a place has no cell.
+    void SpawnMonsters(int nTick, int nTickCount);
+    // sub_60F450 (action in eax): the box gets the daemon's job name and its dead handler.
+    // eax: the handler's result (no caller reads it).
+    void RegisterPandora();
+    // sub_60F4A0 (action in eax): a pandora box takes the damage of its max HP and is
+    // forgotten.
+    void FinishPandora();
+    // sub_60F4F0 (tick count in ebx; action, tick pushed): the HP of the box (per mille) is
+    // lowered to the remaining time; a box without a record is logged ("Invalid Pandora") and
+    // forgotten.
+    void UpdatePandoraHP(int nTickCount, int nTick);
+    // sub_60F620 (__stdcall action): the box uses MSKILL_EVENT_PANDORA_ATTACK01.
+    void CastPandoraSkill();
+    // sub_60FC60 (action in ebx; position, reference object, count pushed; sub_60F710): an item
+    // of the reference object (a new record of instance table 4) dropped at the position in
+    // the daemon's world. 1, or 0 (the record released or the item removed) on failure.
+    int SpawnItem(const ED_POS* pPos, const RefObjCommon* pRef, WORD wCount);
+    // sub_60EF40 (place in edi, out in esi, range pushed): a random place 0 .. fRange from the
+    // place (the distance in three bands: 50 % the outer, 30 % the middle, 20 % the inner
+    // third); TRUE when the move to it is free (ResolveMove 0), else the place itself and FALSE.
+    static BOOL GetRandomPlace(const NavPlace* pFrom, NavPlace* pOut, float fRange);
+
+public:
+    BYTE    m_bInUse;           // +0C
+    int     m_nLevel;           // +10 the level cursor of mode 0 with m_by20 (-1: not started)
+    DWORD   m_dwSpawnIndex;     // +14 the spawns of a pandora
+
+    // 0xD15518 (its dynamic initializer comes with a later chunk).
+    static CChunkAllocatorST<CEDA_ObjSpawner> s_Pool;
+};
+
+C_ASSERT(sizeof(CEDA_ObjSpawner) == 0x18);

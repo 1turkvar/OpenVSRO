@@ -29,6 +29,7 @@
 #include "SR_GameServer/MainProcess.h"
 #include <strsafe.h>
 #include "SR_GameServer/Party.h"
+#include "SR_GameServer/TrainingCamp.h"
 #include "SR_GameServer/GObjCOS.h"
 
 namespace
@@ -2365,13 +2366,15 @@ void trs_wait_response::OnSuccess(CMsg* pMsg)
     case 5:
     case 6:
     case 10:
-        GuildManager_OnWaitResponse(GetSingleton_CGuildManager(), this, byAnswer);
+        GetSingleton_CGuildManager();     // only asserted
+        CGuildManager::OnWaitResponse(this, byAnswer);
         break;
     case 7:
         GetSingleton_CGameWorldMgr()->OnWaitResponse(this, byAnswer);
         break;
     case 9:
-        TrainingCampManager_OnWaitResponse(GetSingleton_CTrainingCampManager(), this, byAnswer);
+        GetSingleton_CTrainingCampManager();     // only asserted
+        CTrainingCampManager::OnWaitResponse(this, byAnswer);
         break;
     default:
         BSAssertFail();

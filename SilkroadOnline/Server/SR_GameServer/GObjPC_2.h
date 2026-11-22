@@ -30,15 +30,13 @@ class CSiegeFortressMgr;
 // CSiegeFortressMgr::Sub634FD0 (SiegeFortress.h).
 // sub_6352C0 (attacker in ecx, damage in ebx, manager pushed): a structure of type 1 is hit.
 // CSiegeFortressMgr::Sub6352C0 (SiegeFortress.h).
-// sub_630F90 (character in esi; a free function, no manager): the siege entry of a
-// character, NULL without one.
-void* SiegeChar_Sub630F90(CGObjChar* pChar);
+// sub_630F90: CSiegeFortressMgr::GetSiegeQuestType (SiegeFortressMgr.h).
 // sub_6317D0 (attacker in eax; the manager, the character and the damage pushed).
-// CSiegeFortressMgr::Sub6317D0 (SiegeFortress.h).
+// CSiegeFortressMgr::AddQuestDamage (SiegeFortressMgr.h).
 // sub_635290 (the manager, the attacker and the killed character pushed): a kill in a siege.
 // CSiegeFortressMgr::Sub635290 (SiegeFortress.h).
-// sub_631050 (all pushed): the kill of a character with a siege entry.
-// CSiegeFortressMgr::Sub631050 (SiegeFortress.h).
+// sub_631050 (all pushed): the kill of a character with a siege quest type.
+// CSiegeFortressMgr::OnQuestKill (SiegeFortressMgr.h).
 
 // ---------------------------------------------------------------------------------------------
 // Provided by the other parts: what the enemy and attack check slots call.
