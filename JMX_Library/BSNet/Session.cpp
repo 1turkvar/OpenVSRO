@@ -8,14 +8,15 @@
 #include "BSNet/SockStream.h"
 
 // SessionSlot_GetElapsedTicks (0x46e6e0): milliseconds since the socket last received data.
-static DWORD SockStream_GetIdleTicks(CSockStream* pSock)
+DWORD CSockStream::GetIdleTicks()
 {
+    CSockStream* pSock = this;
     LONG lLast = 0;
     InterlockedExchange(&lLast, (LONG)pSock->m_dwLastRecvTick);
     return GetTickCount() - (DWORD)lLast;
 }
 
-CTask* Session_FindTask(DWORD dwTaskID)
+CTask* CSession::FindTask(DWORD dwTaskID)
 {
     if (!(dwTaskID & NETENGINE_TASK_MASK))
         return NULL;
@@ -52,7 +53,7 @@ void CSession::CloseInternal(DWORD dwReason)
     if (g_bNetEngineShutdown)
         return;
 
-    if (m_dwTaskID && Session_FindTask(m_dwTaskID))
+    if (m_dwTaskID && CSession::FindTask(m_dwTaskID))
     {
         PostEvent(SESSION_EVENT_CLOSED, m_dwID,
                   m_pSocket ? m_pSocket->m_dwCloseState : dwReason);
@@ -78,7 +79,7 @@ void CSession::DisconnectSocketIfAny()
 // Session_PostEvent (0x492320).
 void CSession::PostEvent(WORD wEvent, DWORD dwID, DWORD dwParam)
 {
-    CTask* pTask = Session_FindTask(m_dwTaskID);
+    CTask* pTask = CSession::FindTask(m_dwTaskID);
     if (!pTask || !pTask->GetJob())
         return;
 
@@ -103,7 +104,7 @@ BOOL CSession::Bind(CSockStream* pSock, DWORD dwID, DWORD dwTaskID)
     if (!AttachTask(dwTaskID))
         return FALSE;
 
-    CServiceObject* pProactor = Session_FindTask(NETENGINE_TASK_IO)->GetJob();
+    CServiceObject* pProactor = CSession::FindTask(NETENGINE_TASK_IO)->GetJob();
     m_Link.Link();
     PostEvent(SESSION_EVENT_CONNECTED, dwID, m_pSocket->m_nRole);
     // BUG(NET-007): when the socket cannot be attached the caller reports failure, but the
@@ -138,7 +139,7 @@ BOOL CSession::IsAlive(DWORD dwTimeout)
         return FALSE;
     if (pSock->m_dwCloseState == 6)
         return FALSE;
-    if (dwTimeout != (DWORD)-1 && SockStream_GetIdleTicks(pSock) > dwTimeout)
+    if (dwTimeout != (DWORD)-1 && pSock->GetIdleTicks() > dwTimeout)
         return FALSE;
     return TRUE;
 }
@@ -161,7 +162,7 @@ int CSession::SendMsg(CMsg* pMsg)
 }
 
 // Session_PostEvent_wrap (0x4924e0).
-void Session_PostHandshakeEvent(CSession* pSession)
+void CSession::PostHandshakeEvent()
 {
-    pSession->PostEvent(SESSION_EVENT_HANDSHAKED, pSession->m_dwID, 6);
+    PostEvent(SESSION_EVENT_HANDSHAKED, m_dwID, 6);
 }

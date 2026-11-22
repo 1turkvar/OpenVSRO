@@ -87,11 +87,5 @@ C_ASSERT(FIELD_OFFSET(CSockDatagram, m_apfnIo) == 0xCC);
 C_ASSERT(FIELD_OFFSET(CSockDatagram, m_pfnSend) == 0xF8);
 C_ASSERT(sizeof(CSockDatagram) == 0xFC);
 
-// CNetEngine_CreateDatagramSocket: takes a datagram socket from the engine pool, opens it on
-// wPort, sets the message task dwTaskID of pDatagram, attaches it to the datagram peer process
-// (g_dwNetDatagramTaskID) and starts one worker. FALSE on failure.
-BOOL NetEngine_CreateDatagramSocket(NETENGINE_DATAGRAM* pDatagram, WORD wPort);
-
-// Session_QueueDatagramAndNotify: sends pMsg to pTo on the engine's datagram socket. Returns
-// the send result; when the send failed but left an extra reference, it is released.
-int NetEngine_SendDatagram(NETENGINE_DATAGRAM* pDatagram, const sockaddr* pTo, CMsg* pMsg);
+// NETENGINE_DATAGRAM::CreateDatagramSocket / SendDatagram (NetEngine.h) are defined here
+// (SockDatagram.cpp).

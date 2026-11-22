@@ -45,6 +45,3 @@ SERVER_BODY* ServerBody_FindChildByModuleAndAddr(const char* pszModule, const ch
 // 0x6003 request (module name, public address): writes the part of the architecture the
 // requesting body needs to pReply.
 bool CertArch_OnCertificationRequest(CMsg* pMsg, ServerFramework::CMassiveMsg* pReply);
-
-// Frees the architecture, all maps and the module version data.
-void ServerApp_FreeCertArchData();

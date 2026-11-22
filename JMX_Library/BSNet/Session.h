@@ -205,6 +205,12 @@ public:
     IFile*                  m_pFile;            // +24  file being transferred
     CSockStream*            m_pSocket;          // +28
     CCriticalSectionBS      m_cs;               // +2C
+public:
+    // ProactorMap_Find_wrap: the task registered under dwTaskID, NULL for IDs without the
+    // NETENGINE_TASK_MASK bits.
+    static CTask* FindTask(DWORD dwTaskID);
+    // Session_PostEvent_wrap (0x4924e0): SESSION_EVENT_HANDSHAKED.
+    void PostHandshakeEvent();
 };
 
 C_ASSERT(sizeof(CClassLink<CSession>) == 0x10);
@@ -216,16 +222,6 @@ C_ASSERT(FIELD_OFFSET(CSession, m_pSocket) == 0x28);
 C_ASSERT(FIELD_OFFSET(CSession, m_cs) == 0x2C);
 C_ASSERT(sizeof(CSession) == 0x68);
 
-// ProactorMap_Find_wrap: the task registered under dwTaskID, NULL for IDs without the
-// NETENGINE_TASK_MASK bits.
-CTask* Session_FindTask(DWORD dwTaskID);
-
-// Session_PostEvent_wrap (0x4924e0): SESSION_EVENT_HANDSHAKED.
-void Session_PostHandshakeEvent(CSession* pSession);
-
-// Opcode 0x1001 on a session: the payload is written to the file being received; the message
-// is released. 0x8009 without a session, 0x800F without an open file.
-int Session_HandleFileTransferData(CMsg* pMsg, CSockStream* pSock);
 // Adds dwBytes to the bytes sent; TRUE when the whole file was sent.
 BOOL FileTransfer_AccumulateSent(CSession* pSession, DWORD dwBytes);
 // Ends the transfer: nResult != 0 keeps the file registered (context 0), closes it and posts

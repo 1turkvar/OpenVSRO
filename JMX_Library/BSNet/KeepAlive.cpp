@@ -94,9 +94,3 @@ void CNetEngine::AddKeepAliveTarget(const char* pszHost, u_short wPort, const ch
                dwTaskID, dwSessionID);
     AddKeepAliveEntry(&entry);
 }
-
-// KeepAlive_TryConnect as the maintainer calls it.
-void NetEngine_KeepAliveTryConnect(IBSNet* pEngine)
-{
-    NetEngine_Cast(pEngine)->TryKeepAliveConnect();
-}

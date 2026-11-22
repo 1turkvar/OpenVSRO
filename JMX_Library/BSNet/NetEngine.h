@@ -39,6 +39,15 @@ struct NETENGINE_DATAGRAM
 {
     CSockDatagram*  pSocket;    // +0
     DWORD           dwTaskID;   // +4  set by NetEngine_RegisterPeerProcessClass / Initialize
+
+    // CNetEngine_CreateDatagramSocket (SockDatagram.cpp): takes a datagram socket from the
+    // engine pool, opens it on wPort, sets the message task dwTaskID, attaches it to the
+    // datagram peer process (g_dwNetDatagramTaskID) and starts one worker. FALSE on failure.
+    BOOL CreateDatagramSocket(WORD wPort);
+    // Session_QueueDatagramAndNotify (SockDatagram.cpp): sends pMsg to pTo on the engine's
+    // datagram socket. Returns the send result; when the send failed but left an extra
+    // reference, it is released.
+    int SendDatagram(const struct sockaddr* pTo, CMsg* pMsg);
 };
 
 // Published through 0x53AD80 by the engine's datagram member.
@@ -128,7 +137,7 @@ public:
     virtual int __stdcall OpenDatagramSocket(WORD wPort);                               // 38
     virtual int __stdcall SendDatagram(const sockaddr* pTo, CMsg* pMsg);                // 39
 #ifdef JMX_FRAMEWORK_2011
-    // NetEngine_SetWinInetMaxConnections with the WinINet key; not called in AgentServer.
+    // CNetEngine::SetWinInetMaxConnectionsKey with the WinINet key; not called in AgentServer.
     virtual bool __stdcall SetWinInetMaxConnections(DWORD dwUnused);                    // 41
 #endif
 
@@ -155,6 +164,17 @@ public:
     CNetEngineDatagram      m_Datagram;         // +338
     CMsgPool                m_MsgPool;          // +340
     KeepAliveList           m_listKeepAlive;    // +3C8
+public:
+    // Body of CNetEngine::SetWinInetMaxConnections (AgentServer 0x46d380) with the key as
+    // parameter: under HKEY_CURRENT_USER\pszSubKey "MaxConnectionsPerServer" and
+    // "MaxConnectionsPer1_OServer" (sic, letter O) are set to 100 unless they are 100 already.
+    // False when the key cannot be opened or a value cannot be written.
+    static bool SetWinInetMaxConnectionsKey(const char* pszSubKey);
+    // Engine jobs and session creation as the sockets and the maintainer call them.
+    // 0x481cb0: CSessionTable::ReapExpiredSessions of the engine.
+    void ReapExpiredSessions(DWORD dwTimeout);
+    // CreateNewSession_wrap (0x46dce0): CSessionTable::CreateNewSession of the engine.
+    DWORD CreateNewSession(CSockStream* pSock, DWORD dwTaskID);
 };
 
 #ifdef JMX_FRAMEWORK_2011
@@ -172,11 +192,6 @@ C_ASSERT(FIELD_OFFSET(CNetEngine, m_MsgPool) == 0x430);
 C_ASSERT(FIELD_OFFSET(CNetEngine, m_listKeepAlive) == 0x4D4);
 C_ASSERT(sizeof(CNetEngine) == 0x4E0);
 
-// Body of CNetEngine::SetWinInetMaxConnections (AgentServer 0x46d380) with the key as parameter:
-// under HKEY_CURRENT_USER\pszSubKey "MaxConnectionsPerServer" and "MaxConnectionsPer1_OServer"
-// (sic, letter O) are set to 100 unless they are 100 already. False when the key cannot be
-// opened or a value cannot be written.
-bool NetEngine_SetWinInetMaxConnections(const char* pszSubKey);
 #else
 C_ASSERT(FIELD_OFFSET(CNetEngine, m_Config) == 0x8);
 C_ASSERT(FIELD_OFFSET(CNetEngine, m_csKeepAlive) == 0x9C);
@@ -264,10 +279,5 @@ inline void NetEngine_ReleaseMsg(LPOVERLAPPED pOverlapped)
     g_pNetEngine->ReleaseMsg((CMsg*)pOverlapped);
 }
 
-// Engine jobs and session creation as the sockets and the maintainer call them.
-// 0x481cb0: CSessionTable::ReapExpiredSessions of the engine.
-void NetEngine_ReapExpiredSessions(IBSNet* pEngine, DWORD dwTimeout);
-// KeepAlive_TryConnect (0x481a30).
-void NetEngine_KeepAliveTryConnect(IBSNet* pEngine);
-// CreateNewSession_wrap (0x46dce0): CSessionTable::CreateNewSession of the engine.
-DWORD NetEngine_CreateNewSession(IBSNet* pEngine, CSockStream* pSock, DWORD dwTaskID);
+// The engine jobs and the session creation (CNetEngine::ReapExpiredSessions, CreateNewSession,
+// TryKeepAliveConnect = KeepAlive_TryConnect 0x481a30) go through NetEngine_Cast(g_pNetEngine).

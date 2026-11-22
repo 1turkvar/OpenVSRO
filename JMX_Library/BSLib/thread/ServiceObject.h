@@ -18,6 +18,9 @@ struct CRuntimeClass
     CBase* CreateObject();
     // TRUE when pBaseClass is this record or one of its m_pBaseClass ancestors.
     BOOL IsDerivedFrom(const CRuntimeClass* pBaseClass) const;
+    // CRuntimeClass deleter (0x487ed0, defined in BSLib/DB/Database.cpp): m_pfnDeleteObject
+    // inside a structured exception handler.
+    void DeleteObject(CBase* pObject);
 
     LPCSTR          m_lpszClassName;                    // +0
     int             m_nObjectSize;                      // +4

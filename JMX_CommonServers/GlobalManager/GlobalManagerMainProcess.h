@@ -175,6 +175,3 @@ enum
 
 // sub_40EB60: the session and relay of the user's last 0x6201 / 0x6900.
 void ContentUser_SetRequest(DWORD dwJID, DWORD dwSessionID, DWORD dwRelayID);
-// sub_40F560 (__stdcall): pushes the message into the slave task's queue (lost when the slave
-// has no task).
-void __stdcall GlobalManager_PostToSlave(CMsg* pMsg);

@@ -432,8 +432,9 @@ void CSockDatagram::SetTask(CTask* pTask)
     m_pTask = pTask;
 }
 
-BOOL NetEngine_CreateDatagramSocket(NETENGINE_DATAGRAM* pDatagram, WORD wPort)
+BOOL NETENGINE_DATAGRAM::CreateDatagramSocket(WORD wPort)
 {
+    NETENGINE_DATAGRAM* pDatagram = this;
     CTaskManager* pTaskManager = CSystem::GetInstance()->m_pTaskManager;
     CTask* pTask = pTaskManager->FindTask(pDatagram->dwTaskID);
     if (!pTask)
@@ -452,9 +453,9 @@ BOOL NetEngine_CreateDatagramSocket(NETENGINE_DATAGRAM* pDatagram, WORD wPort)
     return g_pNetEngine->StartProactorWorkers(g_dwNetDatagramTaskID, 1, 0, 0, 0, NULL) != FALSE;
 }
 
-int NetEngine_SendDatagram(NETENGINE_DATAGRAM* pDatagram, const sockaddr* pTo, CMsg* pMsg)
+int NETENGINE_DATAGRAM::SendDatagram(const sockaddr* pTo, CMsg* pMsg)
 {
-    CSockDatagram* pSock = pDatagram->pSocket;
+    CSockDatagram* pSock = pSocket;
     LONG nRefs = pMsg->m_lRefCount;
     int nResult = pSock->Send(pTo, pMsg);
     if (!nResult)

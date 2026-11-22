@@ -41,6 +41,9 @@ public:
     CThreadExMgr*   m_pMgr;         // +0
     HANDLE          m_hThread;      // +4
     volatile LONG   m_bSuspended;   // +8
+public:
+    // CThreadProc_4540E0: the thread procedure (the argument is the CThreadExMgr).
+    static unsigned __stdcall ThreadProc(void* pArg);
 };
 
 C_ASSERT(sizeof(CThreadEx) == 0xC);
@@ -83,6 +86,3 @@ public:
 };
 
 C_ASSERT(sizeof(CThreadExMgr) == 0x20);
-
-// CThreadEx_ThreadProc_4540E0: the thread procedure (the argument is the CThreadExMgr).
-unsigned __stdcall ThreadEx_ThreadProc(void* pArg);

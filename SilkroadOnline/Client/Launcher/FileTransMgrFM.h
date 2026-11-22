@@ -5,8 +5,10 @@
 #include "Launcher/LauncherStl.h"
 #include "ServerFramework/FileTransMgr.h"
 
+// CAutoFileManager: the shared source (AUTOFILEMANAGER_LAUNCHER, set by the launcher build).
+#include "GFXFileManager/AutoFileManager.h"
+
 class IFile;
-class IGFXFileManager;
 
 typedef LMap<LString, IGFXFileManager*>::Type GFXFileManagerMap;
 
@@ -18,45 +20,6 @@ typedef LMap<LString, IGFXFileManager*>::Type GFXFileManagerMap;
 
 // 0x4215e0: callback handed to the DLL with every container (a shared "return 1" function).
 int __cdecl PackCallback();
-
-// Owner of GFXFileManager.dll (RTTI CAutoFileManager, vftable 0x492b44): loads the DLL and
-// creates file managers with it. m_nRef counts the managers that are not released yet; the DLL
-// is not unloaded while it is not 0. The application holds one for Media.pk2, the pack file set
-// of the file transfer manager another.
-class CAutoFileManager
-{
-public:
-    CAutoFileManager()
-    {
-        m_hDll = NULL;
-        m_nRef = 0;
-    }
-    // Deleting destructor 0x401090: unloads the DLL like FreeDll.
-    virtual ~CAutoFileManager()                                             // 0
-    {
-        FreeDll();
-    }
-
-    // 0x408560: unloads the current DLL (fails like FreeDll) and loads strPath.
-    bool LoadDll(LString strPath);
-    // 0x401050: "Ref != 0" message box and false while managers are alive, else unloads the
-    // DLL. True when nothing was loaded.
-    bool FreeDll();
-
-    // 0x408670: creates a manager of dwType and opens the container strName with it (the key
-    // pszKey and nMode go to OpenContainer). NULL without a DLL or when the container does not
-    // open (the manager is released again).
-    IGFXFileManager* CreateObject(LString strName, DWORD dwType, int nMode, DWORD dwOption,
-                                  const char* pszKey);
-    // Inline in its callers: hands pObject back to the DLL (when one is loaded) and counts it.
-    void ReleaseObject(IGFXFileManager* pObject);
-
-public:
-    HMODULE             m_hDll;             // +4
-    int                 m_nRef;             // +8
-};
-
-C_ASSERT(sizeof(CAutoFileManager) == 0xC);
 
 // The pack files of the file transfer manager: the DLL owner and the managers it created, by
 // container name (pack file name, or "WINDOWS_FILE_SYSTEM"). No vftable of its own.

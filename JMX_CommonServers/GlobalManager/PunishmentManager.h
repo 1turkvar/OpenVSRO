@@ -91,7 +91,7 @@ public:
     bool Load(CTask* pTask);
     // sub_458FE0: row trigger of Load.
     int OnPunishmentRow(DWORD dwQuery, DWORD dwUnused);
-    // sub_459400 (PunishmentManager_Add): a punishment of the account replaces the one of the
+    // sub_459400: a punishment of the account replaces the one of the
     // same type; types 1 and 2 are refused (false). 0x6317 is sent for the replaced punishment
     // and for the new one when its begin has passed. True.
     bool Add(DWORD dwJID, DWORD dwType, const TIMESTAMP_STRUCT* pBegin,

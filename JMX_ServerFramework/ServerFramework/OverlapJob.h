@@ -112,6 +112,10 @@ public:
     virtual bool Execute();                                     // 6  (0x43ef00)
     virtual bool OnComplete();                                  // 7  (0x43ef30)
     virtual bool OnFail();                                      // 8  (0x43ef40)
+public:
+    // OverlapJobInitLocalData_Pool_Acquire + PoolHandle_AcquireId
+    // (ServerProcessMain_AcquirePoolId_A003, 0x43ef50)
+    static COverlapJob_InitializeLocalData* Alloc();
 };
 
 C_ASSERT(sizeof(COverlapJob_InitializeLocalData) == 0x20);
@@ -132,6 +136,9 @@ public:
     DWORD   m_dwSourceJobID;    // +20  job ID of the relay at m_wSourceBody
     WORD    m_wOpcode;          // +24  opcode of the relayed message
     DWORD   m_dwContext;        // +28  passed back to the handler of the answer
+public:
+    // RelayMsgPool_Acquire + PoolHandle_AcquireId (ServerFramework_LookupAndDispatch_448390)
+    static COverlapJob_RelayMsg* Alloc();
 };
 
 C_ASSERT(FIELD_OFFSET(COverlapJob_RelayMsg, m_wTargetBody) == 0x1C);
@@ -218,12 +225,6 @@ extern COverlapJobIDPool g_OverlapJobIDPool;
 // 0x53B838 and 0x53B8F0: the class pools (single threaded allocators, 500 jobs per block).
 extern CChunkAllocatorST<COverlapJob_InitializeLocalData> g_OverlapJobInitLocalDataPool;
 extern CChunkAllocatorST<COverlapJob_RelayMsg> g_OverlapJobRelayMsgPool;
-
-// OverlapJobInitLocalData_Pool_Acquire + PoolHandle_AcquireId
-// (ServerProcessMain_AcquirePoolId_A003, 0x43ef50)
-COverlapJob_InitializeLocalData* OverlapJob_AllocInitializeLocalData();
-// RelayMsgPool_Acquire + PoolHandle_AcquireId (ServerFramework_LookupAndDispatch_448390)
-COverlapJob_RelayMsg* OverlapJob_AllocRelayMsg();
 
 } // namespace ServerFramework
 

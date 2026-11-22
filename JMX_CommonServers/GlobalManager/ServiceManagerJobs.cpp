@@ -10,6 +10,7 @@
 
 #include "GlobalManagerDB.h"
 #include "GlobalManagerMainFwd.h"
+#include "PunishmentManager.h"
 #include "BSLib/BSDebug.h"
 #include "BSLib/DB/DBQuery.h"
 #include "BSNet/IBSNet.h"
@@ -160,41 +161,41 @@ static T* AllocJob(CChunkAllocatorST<T>& pool)
     return pJob;
 }
 
-SM_JOB* OverlapJob_AllocModuleVersionData()
+COverlapJob_ModuleVersionData* COverlapJob_ModuleVersionData::Alloc()
 {
     return AllocJob(g_ModuleVersionDataJobPool);
 }
 
-void OverlapJob_SetupModuleVersionData(CTask* pTask, SM_JOB* pJob, DWORD dwSessionID)
+void COverlapJob_ModuleVersionData::Setup(CTask* pTask, DWORD dwSessionID)
 {
-    COverlapJob_ModuleVersionData* p = (COverlapJob_ModuleVersionData*)pJob;
+    COverlapJob_ModuleVersionData* p = this;
     p->Init(pTask);
     p->m_dwSessionID = dwSessionID;
     p->m_pReply = NewReply(0xA306);
 }
 
-SM_JOB* OverlapJob_AllocSM_ModuleVersion()
+COverlapJob_SM_ModuleVersion* COverlapJob_SM_ModuleVersion::Alloc()
 {
     return AllocJob(g_SMModuleVersionJobPool);
 }
 
-void OverlapJob_SetupSM_ModuleVersion(CTask* pTask, SM_JOB* pJob, DWORD dwSessionID)
+void COverlapJob_SM_ModuleVersion::Setup(CTask* pTask, DWORD dwSessionID)
 {
-    COverlapJob_SM_ModuleVersion* p = (COverlapJob_SM_ModuleVersion*)pJob;
+    COverlapJob_SM_ModuleVersion* p = this;
     p->Init(pTask);
     p->m_dwSessionID = dwSessionID;
     p->m_pReply = NewReply(0xB003);
 }
 
-SM_JOB* OverlapJob_AllocSM_ModuleVersionFile()
+COverlapJob_SM_ModuleVersionFile* COverlapJob_SM_ModuleVersionFile::Alloc()
 {
     return AllocJob(g_SMModuleVersionFileJobPool);
 }
 
-void OverlapJob_SetupSM_ModuleVersionFile(CTask* pTask, SM_JOB* pJob, DWORD dwSessionID,
-                                          BYTE byModuleID, BYTE byParam)
+void COverlapJob_SM_ModuleVersionFile::Setup(CTask* pTask, DWORD dwSessionID,
+                                             BYTE byModuleID, BYTE byParam)
 {
-    COverlapJob_SM_ModuleVersionFile* p = (COverlapJob_SM_ModuleVersionFile*)pJob;
+    COverlapJob_SM_ModuleVersionFile* p = this;
     p->Init(pTask);
     p->m_dwSessionID = dwSessionID;
     p->m_byModuleID = byModuleID;
@@ -202,43 +203,42 @@ void OverlapJob_SetupSM_ModuleVersionFile(CTask* pTask, SM_JOB* pJob, DWORD dwSe
     p->m_pReply = NewReply(0xB004);
 }
 
-SM_JOB* OverlapJob_AllocRecordPatchData()
+COverlapJob_RecordPatchData* COverlapJob_RecordPatchData::Alloc()
 {
     return AllocJob(g_RecordPatchDataJobPool);
 }
 
-void OverlapJob_SetupRecordPatchData(CTask* pTask, SM_JOB* pJob, const MODULE_VERSION* pModule,
-                                     ModuleVersionFileList* pFiles, DWORD dwSessionID)
+void COverlapJob_RecordPatchData::Setup(CTask* pTask, const MODULE_VERSION* pModule,
+                                        ModuleVersionFileList* pFiles, DWORD dwSessionID)
 {
-    COverlapJob_RecordPatchData* p = (COverlapJob_RecordPatchData*)pJob;
+    COverlapJob_RecordPatchData* p = this;
     p->Init(pTask);
     p->m_pModule = pModule;
     p->m_pFiles = pFiles;
     p->m_dwSessionID = dwSessionID;
 }
 
-SM_JOB* OverlapJob_AllocRefreshSecurityData()
+COverlapJob_RefreshSecurityData_n_SendToSM* COverlapJob_RefreshSecurityData_n_SendToSM::Alloc()
 {
     return AllocJob(g_RefreshSecurityDataJobPool);
 }
 
-void OverlapJob_SetupRefreshSecurityData(CTask* pTask, SM_JOB* pJob, DWORD dwSessionID)
+void COverlapJob_RefreshSecurityData_n_SendToSM::Setup(CTask* pTask, DWORD dwSessionID)
 {
-    COverlapJob_RefreshSecurityData_n_SendToSM* p =
-        (COverlapJob_RefreshSecurityData_n_SendToSM*)pJob;
+    COverlapJob_RefreshSecurityData_n_SendToSM* p = this;
     p->Init(pTask);
     p->m_dwSessionID = dwSessionID;
 }
 
-SM_JOB* OverlapJob_AllocQueryUser()
+COverlapJob_QueryUser* COverlapJob_QueryUser::Alloc()
 {
     return AllocJob(g_QueryUserJobPool);
 }
 
-void OverlapJob_SetupQueryUser(CTask* pTask, SM_JOB* pJob, const char* pszUserID,
-                               DWORD dwSessionID)
+void COverlapJob_QueryUser::Setup(CTask* pTask, const char* pszUserID,
+                                  DWORD dwSessionID)
 {
-    COverlapJob_QueryUser* p = (COverlapJob_QueryUser*)pJob;
+    COverlapJob_QueryUser* p = this;
     p->Init(pTask);
     p->m_dwSessionID = dwSessionID;
     p->m_strUserID.assign(pszUserID, strlen(pszUserID));
@@ -246,31 +246,31 @@ void OverlapJob_SetupQueryUser(CTask* pTask, SM_JOB* pJob, const char* pszUserID
     WriteByte(p->m_pReply, 1);
 }
 
-SM_JOB* OverlapJob_AllocSMLog()
+COverlapJob_SMLog* COverlapJob_SMLog::Alloc()
 {
     return AllocJob(g_SMLogJobPool);
 }
 
-void OverlapJob_SetupSMLog(CTask* pTask, SM_JOB* pJob, std::string* pstrUserID, BYTE byType,
-                           const char* pszText)
+void COverlapJob_SMLog::Setup(CTask* pTask, std::string* pstrUserID, BYTE byType,
+                              const char* pszText)
 {
-    COverlapJob_SMLog* p = (COverlapJob_SMLog*)pJob;
+    COverlapJob_SMLog* p = this;
     p->Init(pTask);
     p->m_strUserID.assign(*pstrUserID, 0, std::string::npos);
     p->m_byType = byType;
     p->m_strText.assign(pszText, strlen(pszText));
 }
 
-SM_JOB* OverlapJob_AllocQuerySMLog()
+COverlapJob_QuerySMLog* COverlapJob_QuerySMLog::Alloc()
 {
     return AllocJob(g_QuerySMLogJobPool);
 }
 
-void OverlapJob_SetupQuerySMLog(CTask* pTask, SM_JOB* pJob, const char* pszBegin,
-                                const char* pszEnd, DWORD dwSessionID,
-                                std::string* pstrUserID, BYTE byType)
+void COverlapJob_QuerySMLog::Setup(CTask* pTask, const char* pszBegin,
+                                   const char* pszEnd, DWORD dwSessionID,
+                                   std::string* pstrUserID, BYTE byType)
 {
-    COverlapJob_QuerySMLog* p = (COverlapJob_QuerySMLog*)pJob;
+    COverlapJob_QuerySMLog* p = this;
     p->Init(pTask);
     p->m_dwSessionID = dwSessionID;
     p->m_strUserID.assign(*pstrUserID, 0, std::string::npos);
@@ -281,15 +281,15 @@ void OverlapJob_SetupQuerySMLog(CTask* pTask, SM_JOB* pJob, const char* pszBegin
     WriteByte(p->m_pReply, 1);
 }
 
-SM_JOB* OverlapJob_AllocQueryContentUserAccount()
+COverlapJob_QueryContentUserAccount* COverlapJob_QueryContentUserAccount::Alloc()
 {
     return AllocJob(g_QueryContentUserAccountJobPool);
 }
 
-void OverlapJob_SetupQueryContentUserAccount(CTask* pTask, SM_JOB* pJob, const char* pszQuery,
-                                             DWORD dwSessionID, BYTE byType)
+void COverlapJob_QueryContentUserAccount::Setup(CTask* pTask, const char* pszQuery,
+                                                DWORD dwSessionID, BYTE byType)
 {
-    COverlapJob_QueryContentUserAccount* p = (COverlapJob_QueryContentUserAccount*)pJob;
+    COverlapJob_QueryContentUserAccount* p = this;
     p->Init(pTask);
     p->m_dwSessionID = dwSessionID;
     p->m_strQuery.assign(pszQuery, strlen(pszQuery));
@@ -298,15 +298,15 @@ void OverlapJob_SetupQueryContentUserAccount(CTask* pTask, SM_JOB* pJob, const c
     WriteByte(p->m_pReply, 1);
 }
 
-SM_JOB* OverlapJob_AllocQueryPunishment()
+COverlapJob_QueryPunishment* COverlapJob_QueryPunishment::Alloc()
 {
     return AllocJob(g_QueryPunishmentJobPool);
 }
 
-void OverlapJob_SetupQueryPunishment(CTask* pTask, SM_JOB* pJob, const char* pszUserID,
-                                     DWORD dwSessionID)
+void COverlapJob_QueryPunishment::Setup(CTask* pTask, const char* pszUserID,
+                                        DWORD dwSessionID)
 {
-    COverlapJob_QueryPunishment* p = (COverlapJob_QueryPunishment*)pJob;
+    COverlapJob_QueryPunishment* p = this;
     p->Init(pTask);
     p->m_dwSessionID = dwSessionID;
     p->m_strUserID.assign(pszUserID, strlen(pszUserID));
@@ -314,19 +314,19 @@ void OverlapJob_SetupQueryPunishment(CTask* pTask, SM_JOB* pJob, const char* psz
     WriteByte(p->m_pReply, 1);
 }
 
-SM_JOB* OverlapJob_AllocPunishmentJob()
+COverlapJob_PunishmentJob* COverlapJob_PunishmentJob::Alloc()
 {
     return AllocJob(g_PunishmentJobPool);
 }
 
-void OverlapJob_SetupPunishmentJob(CTask* pTask, SM_JOB* pJob, const char* psz1,
-                                   const char* psz2, DWORD dwSessionID, BYTE byJob,
-                                   DWORD dwSerial, DWORD dwJID, BYTE byType, WORD wShardID,
-                                   const char* psz3, const char* psz4, const char* psz5,
-                                   const char* psz6, SYSTEMTIME t1, SYSTEMTIME t2,
-                                   SYSTEMTIME t3, SYSTEMTIME t4)
+void COverlapJob_PunishmentJob::Setup(CTask* pTask, const char* psz1,
+                                      const char* psz2, DWORD dwSessionID, BYTE byJob,
+                                      DWORD dwSerial, DWORD dwJID, BYTE byType, WORD wShardID,
+                                      const char* psz3, const char* psz4, const char* psz5,
+                                      const char* psz6, SYSTEMTIME t1, SYSTEMTIME t2,
+                                      SYSTEMTIME t3, SYSTEMTIME t4)
 {
-    COverlapJob_PunishmentJob* p = (COverlapJob_PunishmentJob*)pJob;
+    COverlapJob_PunishmentJob* p = this;
     p->Init(pTask);
     p->m_byJob = byJob;
     p->m_dwSessionID = dwSessionID;
@@ -346,17 +346,16 @@ void OverlapJob_SetupPunishmentJob(CTask* pTask, SM_JOB* pJob, const char* psz1,
     p->m_t4 = t4;
 }
 
-SM_JOB* OverlapJob_AllocAutomatedPunishmentJob()
+COverlapJob_AutomatedPunishmentJob* COverlapJob_AutomatedPunishmentJob::Alloc()
 {
     return AllocJob(g_AutomatedPunishmentJobPool);
 }
 
-void OverlapJob_SetupAutomatedPunishmentJob(CTask* pTask, SM_JOB* pJob,
-                                            std::string* pstrUserID, std::string* pstr2,
-                                            std::string* pstr3, std::string* pstr4,
-                                            DWORD dwParam)
+void COverlapJob_AutomatedPunishmentJob::Setup(CTask* pTask, std::string* pstrUserID,
+                                               std::string* pstr2, std::string* pstr3,
+                                               std::string* pstr4, DWORD dwParam)
 {
-    COverlapJob_AutomatedPunishmentJob* p = (COverlapJob_AutomatedPunishmentJob*)pJob;
+    COverlapJob_AutomatedPunishmentJob* p = this;
     p->Init(pTask);
     p->m_nResult = 0;
     p->m_strUserID.assign(*pstrUserID, 0, std::string::npos);
@@ -366,15 +365,15 @@ void OverlapJob_SetupAutomatedPunishmentJob(CTask* pTask, SM_JOB* pJob,
     p->m_dwParam = dwParam;
 }
 
-SM_JOB* OverlapJob_AllocQueryCharOwnedUser()
+COverlapJob_QueryCharOwnedUser* COverlapJob_QueryCharOwnedUser::Alloc()
 {
     return AllocJob(g_QueryCharOwnedUserJobPool);
 }
 
-void OverlapJob_SetupQueryCharOwnedUser(CTask* pTask, SM_JOB* pJob, const char* pszUserID,
-                                        DWORD dwSessionID)
+void COverlapJob_QueryCharOwnedUser::Setup(CTask* pTask, const char* pszUserID,
+                                           DWORD dwSessionID)
 {
-    COverlapJob_QueryCharOwnedUser* p = (COverlapJob_QueryCharOwnedUser*)pJob;
+    COverlapJob_QueryCharOwnedUser* p = this;
     p->Init(pTask);
     p->m_dwSessionID = dwSessionID;
     p->m_strName.assign(pszUserID, strlen(pszUserID));
@@ -382,15 +381,15 @@ void OverlapJob_SetupQueryCharOwnedUser(CTask* pTask, SM_JOB* pJob, const char* 
     WriteByte(p->m_pReply, 1);
 }
 
-SM_JOB* OverlapJob_AllocQueryUserByUserID()
+COverlapJob_QueryUserByUserID* COverlapJob_QueryUserByUserID::Alloc()
 {
     return AllocJob(g_QueryUserByUserIDJobPool);
 }
 
-void OverlapJob_SetupQueryUserByUserID(CTask* pTask, SM_JOB* pJob, const char* pszUserID,
-                                       DWORD dwSessionID)
+void COverlapJob_QueryUserByUserID::Setup(CTask* pTask, const char* pszUserID,
+                                          DWORD dwSessionID)
 {
-    COverlapJob_QueryUserByUserID* p = (COverlapJob_QueryUserByUserID*)pJob;
+    COverlapJob_QueryUserByUserID* p = this;
     p->Init(pTask);
     p->m_dwSessionID = dwSessionID;
     p->m_strUserID.assign(pszUserID, strlen(pszUserID));
@@ -399,15 +398,15 @@ void OverlapJob_SetupQueryUserByUserID(CTask* pTask, SM_JOB* pJob, const char* p
     WriteByte(p->m_pReply, 1);
 }
 
-SM_JOB* OverlapJob_AllocPreparePatch()
+COverlapJob_PreparePatch* COverlapJob_PreparePatch::Alloc()
 {
     return AllocJob(g_PreparePatchJobPool);
 }
 
-void OverlapJob_SetupPreparePatch(CTask* pTask, SM_JOB* pJob, DWORD dwSessionID,
-                                  BYTE byModuleID, BYTE byParam)
+void COverlapJob_PreparePatch::Setup(CTask* pTask, DWORD dwSessionID,
+                                     BYTE byModuleID, BYTE byParam)
 {
-    COverlapJob_PreparePatch* p = (COverlapJob_PreparePatch*)pJob;
+    COverlapJob_PreparePatch* p = this;
     p->Init(pTask);
     p->m_dwSessionID = dwSessionID;
     p->m_byModuleID = byModuleID;
@@ -417,16 +416,16 @@ void OverlapJob_SetupPreparePatch(CTask* pTask, SM_JOB* pJob, DWORD dwSessionID,
     p->m_bFound = FALSE;
 }
 
-SM_JOB* OverlapJob_AllocArticleJob()
+COverlapJob_ArticleJob* COverlapJob_ArticleJob::Alloc()
 {
     return AllocJob(g_ArticleJobPool);
 }
 
-void OverlapJob_SetupArticleJob(CTask* pTask, SM_JOB* pJob, BYTE byType, const char* pszTitle,
-                                DWORD dwSessionID, BYTE byParam, DWORD dwArticleID,
-                                const char* pszText)
+void COverlapJob_ArticleJob::Setup(CTask* pTask, BYTE byType, const char* pszTitle,
+                                   DWORD dwSessionID, BYTE byParam, DWORD dwArticleID,
+                                   const char* pszText)
 {
-    COverlapJob_ArticleJob* p = (COverlapJob_ArticleJob*)pJob;
+    COverlapJob_ArticleJob* p = this;
     p->Init(pTask);
     p->m_dwSessionID = dwSessionID;
     p->m_byContentID = byParam;
@@ -445,16 +444,16 @@ void OverlapJob_SetupArticleJob(CTask* pTask, SM_JOB* pJob, BYTE byType, const c
     }
 }
 
-SM_JOB* OverlapJob_AllocConcurrentUserLogJob()
+COverlapJob_ConcurrentUserLogJob* COverlapJob_ConcurrentUserLogJob::Alloc()
 {
     return AllocJob(g_ConcurrentUserLogJobPool);
 }
 
-void OverlapJob_SetupConcurrentUserLogJob(CTask* pTask, SM_JOB* pJob, DWORD dwSessionID,
-                                          WORD wShardID, BYTE byType, std::string* pstrBegin,
-                                          std::string* pstrEnd)
+void COverlapJob_ConcurrentUserLogJob::Setup(CTask* pTask, DWORD dwSessionID,
+                                             WORD wShardID, BYTE byType, std::string* pstrBegin,
+                                             std::string* pstrEnd)
 {
-    COverlapJob_ConcurrentUserLogJob* p = (COverlapJob_ConcurrentUserLogJob*)pJob;
+    COverlapJob_ConcurrentUserLogJob* p = this;
     p->Init(pTask);
     p->m_dwSessionID = dwSessionID;
     p->m_wShardID = wShardID;
@@ -764,8 +763,7 @@ bool COverlapJob_RecordPatchData::Execute()
     }
     return query.ExecuteFormat("insert _ModuleVersion values( %d, %d, %d, %d, '%s', '%s', 1)",
                                pModule->ab0[4], pModule->ab0[5], pModule->byModuleID,
-                               pModule->dwVersion, (const char*)pModule + 11,
-                               (const char*)pModule + 75) >= 0;
+                               pModule->dwVersion, pModule->szVersion, pModule->szDesc) >= 0;
 }
 
 bool COverlapJob_RecordPatchData::OnComplete()
@@ -784,8 +782,8 @@ bool COverlapJob_RecordPatchData::OnComplete()
         SERVER_CORD* pCord = ServerBody_Find(pBody->wID);
         if (pCord->dwSessionID)
         {
-            SM_JOB* pJob = OverlapJob_AllocModuleVersionData();
-            OverlapJob_SetupModuleVersionData(m_pOwner, pJob, pCord->dwSessionID);
+            COverlapJob_ModuleVersionData* pJob = COverlapJob_ModuleVersionData::Alloc();
+            pJob->Setup(m_pOwner, pCord->dwSessionID);
             pProcess->SendOverlapJob(pJob, NULL);
         }
         else
@@ -1271,8 +1269,8 @@ bool COverlapJob_PunishmentJob::OnComplete()
     SendAndRelease(m_dwSessionID, pMsg);
     if (!g_pPunishmentManager)
         BSAssertFail();
-    PunishmentManager_Add(g_pPunishmentManager, m_dwJID, m_byType,
-                          (const TIMESTAMP_STRUCT*)&m_t2, (const TIMESTAMP_STRUCT*)&m_t3);
+    g_pPunishmentManager->Add(m_dwJID, m_byType, (const TIMESTAMP_STRUCT*)&m_t2,
+                              (const TIMESTAMP_STRUCT*)&m_t3);
     LogPrintf(0, "New Punishment inserted!");
     return true;
 }

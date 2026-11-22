@@ -16,8 +16,4 @@ void GlobalManagerMain_SetLastPlayTimeReset(DWORD dwTime);
 class CPunishmentManager;
 extern CPunishmentManager* g_pPunishmentManager;
 
-// sub_459400 (__stdcall): registers a punishment of the account (type 1 and 2 are refused) for
-// the period; false when it was not added.
-bool __stdcall PunishmentManager_Add(CPunishmentManager* pManager, DWORD dwJID, DWORD dwType,
-                                     const TIMESTAMP_STRUCT* pBegin,
-                                     const TIMESTAMP_STRUCT* pEnd);
+// sub_459400: CPunishmentManager::Add (PunishmentManager.h).

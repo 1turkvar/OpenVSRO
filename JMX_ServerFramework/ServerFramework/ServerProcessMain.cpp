@@ -276,7 +276,7 @@ void CServerProcessMain::OnMsg_A003(CMsg*, DWORD, DWORD, CMassiveMsg* pMassive)
     pMassive->Read(&bResult, 1);
     if (bResult == 2)
     {
-        ServerApp_PostQuit();
+        CServerApp::PostQuit();
         return;
     }
 
@@ -309,7 +309,7 @@ void CServerProcessMain::OnMsg_A003(CMsg*, DWORD, DWORD, CMassiveMsg* pMassive)
 
     if (!g_pServerApp->CreateListener())
     {
-        ServerApp_PostQuit();
+        CServerApp::PostQuit();
         return;
     }
     ServerCord_ConnectOutgoingCords();
@@ -321,7 +321,7 @@ void CServerProcessMain::OnMsg_A003(CMsg*, DWORD, DWORD, CMassiveMsg* pMassive)
         g_pServerApp->OnControlMsg(pInit);
         return;
     }
-    COverlapJob_InitializeLocalData* pJob = OverlapJob_AllocInitializeLocalData();
+    COverlapJob_InitializeLocalData* pJob = COverlapJob_InitializeLocalData::Alloc();
     pJob->Init((CTask*)m_pOwner);
     SendOverlapJob(pJob, NULL);
 }

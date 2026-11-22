@@ -62,6 +62,9 @@ public:
     WORD            m_wImageSize;           // +40
     BYTE            m_abImage[IBUV_IMAGE_SIZE]; // +42
     BYTE            m_bInUse;               // +842
+public:
+    // IBUVImage_InitAndMarkReady (0x4191f0): a pooled image marked as taken.
+    static IBUVData* Alloc();
 };
 
 C_ASSERT(FIELD_OFFSET(IBUVData, m_wstrCode) == 0x8);
@@ -72,9 +75,6 @@ C_ASSERT(sizeof(IBUVData) == 0x844);
 
 // 0x53B3B0
 extern CChunkAllocatorST<IBUVData> g_IBUVDataPool;
-
-// IBUVImage_InitAndMarkReady (0x4191f0): a pooled image marked as taken.
-IBUVData* IBUVData_Alloc();
 
 // The image process (task GATEWAY_TASK_IBUV, one thread). Keeps m_dwQueueReserveCount images
 // ready and answers 0x6321 from that queue.
@@ -189,11 +189,5 @@ C_ASSERT(sizeof(CIBUVTemporalCertParamMgr) == 0x10);
 extern CIBUVIPBlockMgr g_IBUVIPBlockMgr;
 extern CIBUVTemporalCertParamMgr g_IBUVTemporalCertParamMgr;
 
-// The functions the application object and the main process call (CertifierFwd.h).
-CRuntimeClass* IBUVProcess_GetRuntimeClass();
-bool IBUVProcess_Initialize(CIBUVProcess* pProcess, CTask* pOwnerTask, DWORD dwQueueReserveCount,
-                            float fQueuePrepareRatio, int nStringSize, const char* pszCharSet);
-void IBUVIPBlockMgr_SetFailureIPTolerance(CIBUVIPBlockMgr* pMgr, DWORD dwTolerance);
-void IBUVTemporalCertParamMgr_Remove(CIBUVTemporalCertParamMgr* pMgr, DWORD dwSessionID);
 // RequestIBUVImage (0x407300): 0x6321 {pParam} to the queue of the IBUV process.
 void RequestIBUVImage(sCertifyParam* pParam);

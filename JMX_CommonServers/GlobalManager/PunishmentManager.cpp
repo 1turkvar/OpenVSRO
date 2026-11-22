@@ -107,13 +107,6 @@ CPunishmentManager::~CPunishmentManager()
     g_pPunishmentManager = NULL;
 }
 
-bool __stdcall PunishmentManager_Add(CPunishmentManager* pManager, DWORD dwJID, DWORD dwType,
-                                     const TIMESTAMP_STRUCT* pBegin,
-                                     const TIMESTAMP_STRUCT* pEnd)
-{
-    return pManager->Add(dwJID, dwType, pBegin, pEnd);
-}
-
 int CPunishmentManager::OnPunishmentRow(DWORD dwQuery, DWORD)
 {
     CDBQuery* pQuery = (CDBQuery*)dwQuery;

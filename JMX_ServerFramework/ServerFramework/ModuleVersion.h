@@ -17,7 +17,8 @@ struct MODULE_VERSION
     BYTE    ab0[6];             // +0
     BYTE    byModuleID;         // +6
     DWORD   dwVersion;          // +7 latest version of the module
-    BYTE    ab11[321];          // +11
+    char    szVersion[64];      // +11 _ModuleVersion.szVersion
+    char    szDesc[257];        // +75 _ModuleVersion.szDesc
 };
 C_ASSERT(sizeof(MODULE_VERSION) == 332);
 

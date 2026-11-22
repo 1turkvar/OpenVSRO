@@ -167,6 +167,12 @@ public:
 
 public:
     AgentBroadcastMap   m_mapBroadcast;     // +400C8 by server session
+public:
+    // sub_401DF0: the "WARNING!! A SUSPECT DETECTED!!!" report (0x2000001) of a refused or faulting
+    // client message; with AGENT_XTRAP_DETECTION_OFF nothing is logged (see the .cpp).
+    static void ReportSuspect(const WORD* pwOpcode, const DWORD* pdwSessionID);
+    // sub_402680 (not referenced): logs "Msg[<0xA201 / 0xA204 name>] Failed - <error>".
+    static void LogRegisterFailure(WORD wOpcode, BYTE byError);
 };
 
 C_ASSERT(FIELD_OFFSET(CAgentMainProcess, m_mapBroadcast) == 0x400C8);
@@ -175,10 +181,3 @@ C_ASSERT(sizeof(CAgentMainProcess) == 0x400D4);
 // 0x52B200: a second CAgentMainProcess object the module constructs at start-up and destroys at
 // exit without using it (the engine creates the real main process from the class record).
 extern CAgentMainProcess g_AgentMainProcessUnused;
-
-// sub_401DF0: the "WARNING!! A SUSPECT DETECTED!!!" report (0x2000001) of a refused or faulting
-// client message; with AGENT_XTRAP_DETECTION_OFF nothing is logged (see the .cpp).
-void AgentMainProcess_ReportSuspect(const WORD* pwOpcode, const DWORD* pdwSessionID);
-
-// sub_402680 (not referenced): logs "Msg[<0xA201 / 0xA204 name>] Failed - <error>".
-void AgentMainProcess_LogRegisterFailure(WORD wOpcode, BYTE byError);

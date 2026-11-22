@@ -2,6 +2,7 @@
 
 #include "ArticleManager.h"
 #include "CertifierFwd.h"
+#include "IBUVProcess.h"
 #include "GatewayServer.h"
 #include "ShardConditionManager.h"
 #include "ServerFramework/CertArch.h"
@@ -13,7 +14,7 @@ using namespace ServerFramework;
 
 BS_IMPLEMENT_DYNCREATE(CGatewayMainProcess, &CServerProcessMain::classCServerProcessMain)
 
-int GatewayMainProcess_IsClientRequestBlocked()
+int CGatewayMainProcess::IsClientRequestBlocked()
 {
     return 0;
 }
@@ -178,8 +179,7 @@ void CGatewayMainProcess::OnSessionLost(CMsg* pMsg, DWORD dwRelayID, DWORD dwCon
     CIBUVTemporalCertParamMgr* pMgr = CSingletonT<CIBUVTemporalCertParamMgr>::GetInstance();
     if (!pMgr)
         BSAssertFail();
-    IBUVTemporalCertParamMgr_Remove(CSingletonT<CIBUVTemporalCertParamMgr>::GetInstance(),
-                                    dwSessionID);
+    CSingletonT<CIBUVTemporalCertParamMgr>::GetInstance()->Remove(dwSessionID);
 }
 
 void CGatewayMainProcess::OnServerBodyStateChanged(SERVER_BODY* pBody, int)
@@ -198,7 +198,7 @@ void CGatewayMainProcess::OnMsg_6100(CMsg* pMsg, DWORD, DWORD, CMassiveMsg*)
 {
     std::string strModule;
     std::string strIP;
-    if (GatewayMainProcess_IsClientRequestBlocked())
+    if (CGatewayMainProcess::IsClientRequestBlocked())
     {
         pMsg->SkipRemaining();
         g_pBSNet->DisconnectSession(pMsg->m_dwSessionID, 1);

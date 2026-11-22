@@ -153,6 +153,13 @@ public:
     PFN_IO              m_apfnIo[10];           // +204 indexed by 2 * type + dw18
     PFN_MSG             m_pfnOnMsg;             // +22C
     PFN_MSG             m_pfnSend;              // +230
+public:
+    // SessionSlot_GetElapsedTicks (0x46e6e0, Session.cpp): ticks since the last receive.
+    DWORD GetIdleTicks();
+    // Opcode 0x1001 on a session (0x470420, FileTransfer.cpp): the payload is written to the
+    // file being received; the message is released. 0x8009 without a session, 0x800F without an
+    // open file.
+    int HandleFileTransferData(CMsg* pMsg);
 };
 
 C_ASSERT(sizeof(CSockStream::PFN_IO) == 4);

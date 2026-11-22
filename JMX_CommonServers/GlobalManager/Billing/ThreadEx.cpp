@@ -8,7 +8,7 @@
 static const char s_szThreadExFile[] =
     "D:\\WORK2005\\Source\\JMX_CommonServers\\GlobalManager\\Billing\\ThreadEx.cpp";
 
-unsigned __stdcall ThreadEx_ThreadProc(void* pArg)
+unsigned __stdcall CThreadEx::ThreadProc(void* pArg)
 {
     return ((CThreadExMgr*)pArg)->WorkLoop();
 }
@@ -21,7 +21,7 @@ BOOL CThreadEx::Create(void* pArg, int nPriority, unsigned nStackSize)
     if (m_hThread)
         BSAssertFail();
     unsigned nThreadID;
-    m_hThread = (HANDLE)_beginthreadex(NULL, nStackSize, ThreadEx_ThreadProc, pArg,
+    m_hThread = (HANDLE)_beginthreadex(NULL, nStackSize, CThreadEx::ThreadProc, pArg,
                                        CREATE_SUSPENDED, &nThreadID);
     if (!m_hThread)
         return FALSE;

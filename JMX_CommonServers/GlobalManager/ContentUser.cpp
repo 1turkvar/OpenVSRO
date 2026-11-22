@@ -148,7 +148,7 @@ void ContentUser_UpdatePlayTime(sContentUser* pUser)
 {
     if (!pUser->PlayTime.dwTime)
         return;
-    COverlapJob_UpdatePlayTimeOfUser* pJob = OverlapJob_AllocUpdatePlayTimeOfUser();
+    COverlapJob_UpdatePlayTimeOfUser* pJob = COverlapJob_UpdatePlayTimeOfUser::Alloc();
     if (!pJob)
     {
         BSAssertFail();

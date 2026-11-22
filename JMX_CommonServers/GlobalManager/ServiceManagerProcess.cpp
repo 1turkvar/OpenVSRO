@@ -4,6 +4,7 @@
 #include <strsafe.h>
 
 #include "GlobalManagerSvcFwd.h"
+#include "ServiceManagerJobs.h"
 #include "BSLib/BSDebug.h"
 #include "BSNet/IBSNet.h"
 #include "ServerFramework/ServerDataExtern.h"
@@ -380,8 +381,9 @@ bool CServiceManagerProcess::PostJob(COverlapJob_Local* pJob)
 
 void CServiceManagerProcess::RefreshSecurityData(DWORD dwSessionID)
 {
-    SM_JOB* pJob = OverlapJob_AllocRefreshSecurityData();
-    OverlapJob_SetupRefreshSecurityData(m_pTask, pJob, dwSessionID);
+    COverlapJob_RefreshSecurityData_n_SendToSM* pJob = 
+        COverlapJob_RefreshSecurityData_n_SendToSM::Alloc();
+    pJob->Setup(m_pTask, dwSessionID);
     PostJob(pJob);
 }
 
@@ -389,9 +391,9 @@ bool CServiceManagerProcess::RegisterAutomatedPunishment(std::string* pstrUserID
                                                          std::string* pstr2, std::string* pstr3,
                                                          std::string* pstr4, DWORD dwParam)
 {
-    SM_JOB* pJob = OverlapJob_AllocAutomatedPunishmentJob();
-    OverlapJob_SetupAutomatedPunishmentJob(m_pTask, pJob, pstrUserID, pstr2, pstr3, pstr4,
-                                           dwParam);
+    COverlapJob_AutomatedPunishmentJob* pJob = COverlapJob_AutomatedPunishmentJob::Alloc();
+    pJob->Setup(m_pTask, pstrUserID, pstr2, pstr3, pstr4,
+                dwParam);
     bool bPosted = PostJob(pJob);
     if (!bPosted)
     {

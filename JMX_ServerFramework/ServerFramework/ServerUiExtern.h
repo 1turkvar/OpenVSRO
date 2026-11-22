@@ -19,12 +19,6 @@ const char* LogLevel_ToString(DWORD dwFlags);
 // "<module dir>\ReportLog_[<service>][<date time>].txt".
 void ReportLog_Save(ServerFramework::CServerFrameWindow* pFrame);
 
-// The server application object (0x4F9C9C), virtual slot 15: custom diagnostic dump.
-void ServerApp_CustomDump();
-// The server application object, virtual slot 16, for message 0x9000 of the server window.
-void ServerApp_OnFrameMessage9000(LPARAM lParam);
-#ifdef JMX_FRAMEWORK_2011
-// The server application object, virtual slots 16 and 17 of the 2011 framework (AgentServer).
-void ServerApp_OnFrameCommand();
-void ServerApp_OnSuspectedUserCommand(DWORD dwCommand);
-#endif
+// The server window calls the application object (0x4F9C9C) directly: CustomDump (virtual slot
+// 15), OnControlMsg for message 0x9000 (slot 16), and in the 2011 framework (AgentServer)
+// OnFrameCommand / OnSuspectedUserCommand (slots 16 and 17).

@@ -44,6 +44,10 @@ public:
     CMassiveMsg*        m_pReply;       // +24
     MODULE_VERSION      m_Module;       // +28  row
     MODULE_VERSION_FILE m_File;         // +174 row
+public:
+    // Alloc / Setup: UserCertifier_AllocJob_412C40 / sub_412CB0.
+    static COverlapJob_ModuleVersionData* Alloc();
+    void Setup(CTask* pTask, DWORD dwSessionID);
 };
 
 C_ASSERT(FIELD_OFFSET(COverlapJob_ModuleVersionData, m_Module) == 0x28);
@@ -68,6 +72,10 @@ public:
     CMassiveMsg*        m_pReply;       // +20
     DWORD               m_dwSessionID;  // +24
     MODULE_VERSION      m_Module;       // +28
+public:
+    // Alloc / Setup: UserCertifier_AllocJob_424CA0 / sub_424DD0.
+    static COverlapJob_SM_ModuleVersion* Alloc();
+    void Setup(CTask* pTask, DWORD dwSessionID);
 };
 
 C_ASSERT(sizeof(COverlapJob_SM_ModuleVersion) == 0x174);
@@ -91,6 +99,10 @@ public:
     MODULE_VERSION_FILE m_File;         // +28
     BYTE                m_byModuleID;   // +24E
     BYTE                m_byContentID;  // +24F
+public:
+    // Alloc / Setup: UserCertifier_AllocJob_424D10 / sub_425020.
+    static COverlapJob_SM_ModuleVersionFile* Alloc();
+    void Setup(CTask* pTask, DWORD dwSessionID, BYTE byModuleID, BYTE byParam);
 };
 
 C_ASSERT(FIELD_OFFSET(COverlapJob_SM_ModuleVersionFile, m_byModuleID) == 0x24E);
@@ -117,6 +129,11 @@ public:
     const MODULE_VERSION*   m_pModule;      // +20
     ModuleVersionFileList*  m_pFiles;       // +24
     DWORD                   m_dwSessionID;  // +28  0: no SMC to tell
+public:
+    // Alloc / Setup: UserCertifier_AllocJob_425290 / sub_425300.
+    static COverlapJob_RecordPatchData* Alloc();
+    void Setup(CTask* pTask, const MODULE_VERSION* pModule, ModuleVersionFileList* pFiles,
+               DWORD dwSessionID);
 };
 
 C_ASSERT(sizeof(COverlapJob_RecordPatchData) == 0x2C);
@@ -138,6 +155,10 @@ public:
 
 public:
     DWORD   m_dwSessionID;      // +20
+public:
+    // Alloc / Setup: UserCertifier_AllocJob_425850 / sub_4258C0.
+    static COverlapJob_RefreshSecurityData_n_SendToSM* Alloc();
+    void Setup(CTask* pTask, DWORD dwSessionID);
 };
 
 C_ASSERT(sizeof(COverlapJob_RefreshSecurityData_n_SendToSM) == 0x24);
@@ -158,6 +179,10 @@ public:
     DWORD           m_dwSessionID;  // +20
     std::string     m_strUserID;    // +24
     CMassiveMsg*    m_pReply;       // +40
+public:
+    // Alloc / Setup: UserCertifier_AllocJob_425DD0 / sub_425E40.
+    static COverlapJob_QueryUser* Alloc();
+    void Setup(CTask* pTask, const char* pszUserID, DWORD dwSessionID);
 };
 
 C_ASSERT(sizeof(COverlapJob_QueryUser) == 0x44);
@@ -177,6 +202,10 @@ public:
     std::string     m_strUserID;    // +20
     BYTE            m_byType;       // +3C
     std::string     m_strText;      // +40
+public:
+    // Alloc / Setup: sub_4260E0 / sub_426150 (Init, user ID, type, text).
+    static COverlapJob_SMLog* Alloc();
+    void Setup(CTask* pTask, std::string* pstrUserID, BYTE byType, const char* pszText);
 };
 
 C_ASSERT(FIELD_OFFSET(COverlapJob_SMLog, m_byType) == 0x3C);
@@ -201,6 +230,11 @@ public:
     std::string     m_strBegin;     // +44
     std::string     m_strEnd;       // +60
     CMassiveMsg*    m_pReply;       // +7C
+public:
+    // Alloc / Setup: UserCertifier_AllocJob_426260 / sub_4262D0.
+    static COverlapJob_QuerySMLog* Alloc();
+    void Setup(CTask* pTask, const char* pszBegin, const char* pszEnd, DWORD dwSessionID,
+               std::string* pstrUserID, BYTE byType);
 };
 
 C_ASSERT(FIELD_OFFSET(COverlapJob_QuerySMLog, m_strBegin) == 0x44);
@@ -223,6 +257,10 @@ public:
     BYTE            m_byType;       // +24
     std::string     m_strQuery;     // +28
     CMassiveMsg*    m_pReply;       // +44
+public:
+    // Alloc / Setup: UserCertifier_AllocJob_4265C0 / sub_426630.
+    static COverlapJob_QueryContentUserAccount* Alloc();
+    void Setup(CTask* pTask, const char* pszQuery, DWORD dwSessionID, BYTE byType);
 };
 
 C_ASSERT(FIELD_OFFSET(COverlapJob_QueryContentUserAccount, m_strQuery) == 0x28);
@@ -245,6 +283,10 @@ public:
     std::string     m_strUserID;    // +24
     DWORD           m_dw40;         // +40
     CMassiveMsg*    m_pReply;       // +44
+public:
+    // Alloc / Setup: UserCertifier_AllocJob_4268C0 / sub_426930.
+    static COverlapJob_QueryPunishment* Alloc();
+    void Setup(CTask* pTask, const char* pszUserID, DWORD dwSessionID);
 };
 
 C_ASSERT(FIELD_OFFSET(COverlapJob_QueryPunishment, m_pReply) == 0x44);
@@ -282,6 +324,14 @@ public:
     SYSTEMTIME      m_t3;           // +100 end of the punishment
     SYSTEMTIME      m_t4;           // +110
     BYTE            m_byError;      // +120
+public:
+    // Alloc / Setup: UserCertifier_AllocJob_426CF0 / sub_426D60 (the strings and times of the
+    // 0x7408 request in their order).
+    static COverlapJob_PunishmentJob* Alloc();
+    void Setup(CTask* pTask, const char* psz1, const char* psz2, DWORD dwSessionID, BYTE byJob,
+               DWORD dwSerial, DWORD dwJID, BYTE byType, WORD wShardID, const char* psz3,
+               const char* psz4, const char* psz5, const char* psz6, SYSTEMTIME t1, SYSTEMTIME t2,
+               SYSTEMTIME t3, SYSTEMTIME t4);
 };
 
 C_ASSERT(FIELD_OFFSET(COverlapJob_PunishmentJob, m_str1) == 0x34);
@@ -310,6 +360,11 @@ public:
     std::string     m_str3;         // +5C
     std::string     m_str4;         // +78
     DWORD           m_dwParam;      // +94
+public:
+    // Alloc / Setup: UserCertifier_AllocJob_427620 / sub_427690.
+    static COverlapJob_AutomatedPunishmentJob* Alloc();
+    void Setup(CTask* pTask, std::string* pstrUserID, std::string* pstr2, std::string* pstr3,
+               std::string* pstr4, DWORD dwParam);
 };
 
 C_ASSERT(FIELD_OFFSET(COverlapJob_AutomatedPunishmentJob, m_str4) == 0x78);
@@ -332,6 +387,10 @@ public:
     DWORD           m_dwSessionID;  // +20
     std::string     m_strName;      // +24
     CMassiveMsg*    m_pReply;       // +40
+public:
+    // Alloc / Setup: UserCertifier_AllocJob_427890 / sub_427900.
+    static COverlapJob_QueryCharOwnedUser* Alloc();
+    void Setup(CTask* pTask, const char* pszUserID, DWORD dwSessionID);
 };
 
 C_ASSERT(sizeof(COverlapJob_QueryCharOwnedUser) == 0x44);
@@ -351,6 +410,10 @@ public:
     DWORD           m_dwSessionID;  // +20
     std::string     m_strUserID;    // +24
     CMassiveMsg*    m_pReply;       // +40
+public:
+    // Alloc / Setup: UserCertifier_AllocJob_427BA0 / sub_427C10.
+    static COverlapJob_QueryUserByUserID* Alloc();
+    void Setup(CTask* pTask, const char* pszUserID, DWORD dwSessionID);
 };
 
 C_ASSERT(sizeof(COverlapJob_QueryUserByUserID) == 0x44);
@@ -376,6 +439,10 @@ public:
     BYTE            m_byContentID;  // +25
     CMassiveMsg*    m_pReply;       // +28
     BOOL            m_bFound;       // +2C  a row was written
+public:
+    // Alloc / Setup: UserCertifier_AllocJob_427EB0 / sub_427F20.
+    static COverlapJob_PreparePatch* Alloc();
+    void Setup(CTask* pTask, DWORD dwSessionID, BYTE byModuleID, BYTE byParam);
 };
 
 C_ASSERT(sizeof(COverlapJob_PreparePatch) == 0x30);
@@ -404,6 +471,12 @@ public:
     std::string     m_strTitle;     // +2C
     std::string     m_strText;      // +48
     CMassiveMsg*    m_pReply;       // +64  type 0 only
+public:
+    // Alloc / Setup: UserCertifier_AllocJob_428330 / sub_4283A0 (byType 0 query, 1 add, 2 delete, 3
+    // edit).
+    static COverlapJob_ArticleJob* Alloc();
+    void Setup(CTask* pTask, BYTE byType, const char* pszTitle, DWORD dwSessionID, BYTE byParam,
+               DWORD dwArticleID, const char* pszText);
 };
 
 C_ASSERT(FIELD_OFFSET(COverlapJob_ArticleJob, m_strTitle) == 0x2C);
@@ -431,6 +504,11 @@ public:
     BYTE            m_byType;       // +2A
     std::string     m_strBegin;     // +2C
     std::string     m_strEnd;       // +48
+public:
+    // Alloc / Setup: UserCertifier_AllocJob_4288D0 / sub_428940.
+    static COverlapJob_ConcurrentUserLogJob* Alloc();
+    void Setup(CTask* pTask, DWORD dwSessionID, WORD wShardID, BYTE byType, std::string* pstrBegin,
+               std::string* pstrEnd);
 };
 
 C_ASSERT(FIELD_OFFSET(COverlapJob_ConcurrentUserLogJob, m_strBegin) == 0x2C);
@@ -456,8 +534,3 @@ extern CChunkAllocatorST<COverlapJob_QueryUserByUserID> g_QueryUserByUserIDJobPo
 extern CChunkAllocatorST<COverlapJob_PreparePatch> g_PreparePatchJobPool;
 extern CChunkAllocatorST<COverlapJob_ArticleJob> g_ArticleJobPool;
 extern CChunkAllocatorST<COverlapJob_ConcurrentUserLogJob> g_ConcurrentUserLogJobPool;
-
-// COverlapJob_SMLog: sub_4260E0 / sub_426150 (Init, user ID, type, text).
-SM_JOB* OverlapJob_AllocSMLog();
-void OverlapJob_SetupSMLog(CTask* pTask, SM_JOB* pJob, std::string* pstrUserID, BYTE byType,
-                           const char* pszText);

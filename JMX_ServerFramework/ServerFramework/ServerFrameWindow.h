@@ -129,7 +129,7 @@ HWND CServerFrameWindow_CreateListView(CServerFrameWindow* pFrame, HINSTANCE hIn
 
 } // namespace ServerFramework
 
-// 0x4F9CF8: the server window while ServerApp_RunWindowMode runs.
+// 0x4F9CF8: the server window while CServerApp::RunWindowMode runs.
 extern ServerFramework::CServerFrameWindow* g_pServerFrameWindow;
 
 // LogView_AppendLine_wrap (0x453610): log callback of the server application in window mode.

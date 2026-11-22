@@ -252,6 +252,8 @@ public:
     unsigned __int64    m_qwDirty;      // +08  bit n: group n changed
     CDBTable*           m_pOwner;       // +10  table that created the record
     DWORD               m_dw14;         // +14
+public:
+    static void TrimTrailingSpaces(char* pszValue, int nSize);
 };
 
 C_ASSERT(FIELD_OFFSET(CDBRecord, m_qwDirty) == 8);

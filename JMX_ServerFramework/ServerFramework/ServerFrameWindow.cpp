@@ -8,10 +8,12 @@
 #include "BSNet/IBSNet.h"
 #include "ServerFramework/GdiUtil.h"
 #include "Common/Framework/MassiveMsg.h"
+#include "ServerFramework/ServerApp.h"
 #include "ServerFramework/ServerArchitectureView.h"
 #include "ServerFramework/ServerBody.h"
 #include "ServerFramework/ServerConfig.h"
 #include "ServerFramework/ServerDataExtern.h"
+#include "ServerFramework/ServerFramework.h"
 #include "ServerFramework/ServerMoniterView.h"
 #include "ServerFramework/ServerUiExtern.h"
 
@@ -246,7 +248,7 @@ LRESULT CServerFrameWindow::OnDump(WPARAM /*wParam*/, LPARAM /*lParam*/)
     if (m_dwDumpFlags & SERVER_DUMP_CUSTOM)
     {
         LogPrintf(0x2000001, "============== Custom Dump ================");
-        ServerApp_CustomDump();
+        g_pServerApp->CustomDump();
     }
 #else
     if (m_dwDumpFlags & SERVER_DUMP_ENGINE_VERSION)
@@ -262,7 +264,7 @@ LRESULT CServerFrameWindow::OnDump(WPARAM /*wParam*/, LPARAM /*lParam*/)
     if (m_dwDumpFlags & SERVER_DUMP_CUSTOM)
     {
         LogPrintf(0, "============== Custom Dump ================");
-        ServerApp_CustomDump();
+        g_pServerApp->CustomDump();
     }
 #endif
     return 0;
@@ -347,13 +349,13 @@ LRESULT CServerFrameWindow::OnNotify(WPARAM wParam, LPARAM lParam)
             CopySelectedLogToClipboard();
             break;
         case IDM_LOG_REGISTER_SUSPECTED_USER:
-            ServerApp_OnSuspectedUserCommand(0);
+            g_pServerApp->OnSuspectedUserCommand(0, 0);
             break;
         case IDM_LOG_UNREGISTER_SUSPECTED_USER:
-            ServerApp_OnSuspectedUserCommand(1);
+            g_pServerApp->OnSuspectedUserCommand(0, 1);
             break;
         case IDM_LOG_SHOW_SUSPECTED_USERS:
-            ServerApp_OnSuspectedUserCommand(2);
+            g_pServerApp->OnSuspectedUserCommand(0, 2);
             break;
         }
         DestroyMenu(hMenu);
@@ -404,7 +406,7 @@ LRESULT CServerFrameWindow::OnEraseBkgnd(WPARAM /*wParam*/, LPARAM /*lParam*/)
 #ifdef JMX_FRAMEWORK_2011
 LRESULT CServerFrameWindow::OnFrameCommand(WPARAM /*wParam*/, LPARAM /*lParam*/)
 {
-    ServerApp_OnFrameCommand();
+    g_pServerApp->OnFrameCommand();
     return 0;
 }
 #endif
@@ -435,7 +437,7 @@ LRESULT CServerFrameWindow::OnChildViewCommand(WPARAM /*wParam*/, LPARAM /*lPara
 
 LRESULT CServerFrameWindow::OnMessage9000(WPARAM /*wParam*/, LPARAM lParam)
 {
-    ServerApp_OnFrameMessage9000(lParam);
+    g_pServerApp->OnControlMsg((CMsg*)lParam);
     return 0;
 }
 

@@ -55,6 +55,12 @@ public:
     DWORD              m_dwA0;              // +160
     CIDPool            m_IDPool;            // +164
     BOOL               m_bInitialized;      // +196
+
+public:
+    // NetStat_GetCountersAndRatio (GatewayServer 0x47fd20, defined in BSNet\NetEngine.cpp): open
+    // files, open users, cache limit, cache used and the used / limit ratio, under m_cs.
+    void GetCounters(DWORD* pdwFiles, DWORD* pdwUsers, DWORD* pdwCacheLimit, DWORD* pdwCacheUsed,
+                     float* pfRatio);
 };
 
 C_ASSERT(FIELD_OFFSET(CFileSystem, m_cs) == 4);

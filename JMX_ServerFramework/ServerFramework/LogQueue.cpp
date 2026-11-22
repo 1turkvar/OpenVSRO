@@ -91,7 +91,7 @@ void LogQueue_PostToIOCP(CMsg* pMsg)
         g_pBSNet->ReleaseMsg(pMsg);
 }
 
-void __cdecl ServerApp_LogMsgPoolEntry(DWORD dwOpcode, DWORD dwCount)
+void __cdecl CServerApp::LogMsgPoolEntry(DWORD dwOpcode, DWORD dwCount)
 {
     LogPrintf(0x2000001, "[MsgID: 0x%x >> Count: %d]", dwOpcode, dwCount);
 }
@@ -151,7 +151,7 @@ void ReportLog_Save(CServerFrameWindow* pFrame)
     LogPrintf(0, "successfully log saved : %s", szFile);
 }
 
-void ServerApp_WriteStartupErrorFile(const char* pszModule, const char* pszFormat, ...)
+void CServerApp::WriteStartupErrorFile(const char* pszModule, const char* pszFormat, ...)
 {
     char szText[MAX_PATH];
     va_list args;

@@ -93,7 +93,7 @@ void MonitorGraph_ReadMsgDumpConfig();
 // ---------------------------------------------------------------------------------------------
 // Provided by other parts of the server application.
 
-// 0x4F9CF8: the server window, set by ServerApp_RunWindowMode while it runs.
+// 0x4F9CF8: the server window, set by CServerApp::RunWindowMode while it runs.
 extern ServerFramework::CServerFrameWindow* g_pServerFrameWindow;
 
 // 0x4467d0: the monitor view of g_pServerFrameWindow (CServerFrameWindow +0xBC).

@@ -56,6 +56,9 @@ public:
     DWORD       m_dwSessionID;  // +40
     DWORD       m_dwRelayID;    // +44
     BYTE        m_byResult;     // +48  row of the query
+public:
+    // sub_4129D0: from the pool, with a job ID.
+    static COverlapJob_CheckCharName* Alloc();
 };
 
 C_ASSERT(FIELD_OFFSET(COverlapJob_CheckCharName, m_strName) == 0x24);
@@ -131,6 +134,9 @@ public:
 
 public:
     CUCashChangedList   m_listRow;      // +20
+public:
+    // sub_413050: from the pool, with a job ID.
+    static COverlapJob_RefreshCommercialUser_Cash* Alloc();
 };
 
 C_ASSERT(FIELD_OFFSET(COverlapJob_RefreshCommercialUser_Cash, m_listRow) == 0x20);
@@ -166,6 +172,9 @@ public:
 
 public:
     std::list<SHARD_STATUS_ITEM>    m_listShard;    // +20
+public:
+    // sub_4134F0: from the pool, with a job ID.
+    static COverlapJob_RefreshShardStatus* Alloc();
 };
 
 C_ASSERT(sizeof(COverlapJob_RefreshShardStatus) == 0x2C);
@@ -205,6 +214,9 @@ public:
     DWORD       m_dw2C;         // +2C  from the message (JID)
     std::string m_strName;      // +30
     std::string m_strName2;     // +4C  type 2 only
+public:
+    // sub_4137E0: from the pool, with a job ID.
+    static COverlapJob_ManageShardCharacterData* Alloc();
 };
 
 C_ASSERT(FIELD_OFFSET(COverlapJob_ManageShardCharacterData, m_byType) == 0x28);
@@ -241,6 +253,9 @@ public:
 
 public:
     std::list<SHARD_USER_ITEM>  m_listShard;    // +20
+public:
+    // sub_413AE0: from the pool, with a job ID.
+    static COverlapJob_RefreshShardUser* Alloc();
 };
 
 C_ASSERT(sizeof(COverlapJob_RefreshShardUser) == 0x2C);
@@ -271,6 +286,9 @@ public:
 public:
     DWORD   m_dwJID;        // +20
     WORD    m_wPlayTime;    // +24
+public:
+    // sub_413E60: from the pool, with a job ID.
+    static COverlapJob_UpdatePlayTimeOfUser* Alloc();
 };
 
 C_ASSERT(FIELD_OFFSET(COverlapJob_UpdatePlayTimeOfUser, m_dwJID) == 0x20);
@@ -303,6 +321,9 @@ public:
     std::string m_strQuery;     // +24
     DWORD       m_dwTime;       // +40  row of type 0
     CDBQuery    m_Query;        // +44
+public:
+    // sub_413FB0: from the pool, with a job ID.
+    static COverlapJob_ResetPlayTimeOfGlobalServer* Alloc();
 };
 
 C_ASSERT(FIELD_OFFSET(COverlapJob_ResetPlayTimeOfGlobalServer, m_strQuery) == 0x24);
@@ -335,6 +356,9 @@ public:
 public:
     DWORD           m_dw20;         // +20  third argument of the procedure
     CustomLoginMap  m_map;          // +24  first and second argument
+public:
+    // sub_422750: from the pool, with a job ID.
+    static COverlapJob_CustomLoginJob* Alloc();
 };
 
 C_ASSERT(FIELD_OFFSET(COverlapJob_CustomLoginJob, m_map) == 0x24);
@@ -355,14 +379,5 @@ extern CChunkAllocatorST<COverlapJob_UpdatePlayTimeOfUser> g_UpdatePlayTimeOfUse
 extern CChunkAllocatorST<COverlapJob_ResetPlayTimeOfGlobalServer> g_ResetPlayTimeJobPool;
 extern CChunkAllocatorST<COverlapJob_CustomLoginJob> g_CustomLoginJobPool;
 
-// sub_4129D0, sub_413050, sub_4134F0, sub_4137E0, sub_413AE0, sub_413E60, sub_413FB0, sub_422750
-COverlapJob_CheckCharName* OverlapJob_AllocCheckCharName();
-COverlapJob_RefreshCommercialUser_Cash* OverlapJob_AllocRefreshCommercialUserCash();
-COverlapJob_RefreshShardStatus* OverlapJob_AllocRefreshShardStatus();
-COverlapJob_ManageShardCharacterData* OverlapJob_AllocManageShardCharacterData();
-COverlapJob_RefreshShardUser* OverlapJob_AllocRefreshShardUser();
-COverlapJob_UpdatePlayTimeOfUser* OverlapJob_AllocUpdatePlayTimeOfUser();
-COverlapJob_ResetPlayTimeOfGlobalServer* OverlapJob_AllocResetPlayTime();
-COverlapJob_CustomLoginJob* OverlapJob_AllocCustomLoginJob();
 // sub_413000: a row object from the pool, marked as in use.
 sCU_Cash_Changed* CUCashChangedPool_Alloc();

@@ -32,6 +32,14 @@ public:
     virtual bool OnShutdown();                                              // 12
     // vf13 (0x401550): the engine graphs (without the overlap jobs). True.
     virtual bool InitMonitorCounters();                                     // 13
+public:
+    // sub_4015A0: graph "UserCount" (users registered).
+    static bool __cdecl ReadUserCount(MONITOR_COUNTER* pCounter);
+    // sub_4015D0 (sweep): graph "TokenCount" (tokens waiting).
+    static bool __cdecl ReadTokenCount(MONITOR_COUNTER* pCounter);
+    // sub_4015E0: graphs "MsgSentCount" (dwID 0) and "MsgSentBytes" (dwID 1) of the relays to
+    // clients; reading resets the counter.
+    static bool __cdecl ReadMsgSentCounter(MONITOR_COUNTER* pCounter);
 };
 
 #ifdef JMX_FRAMEWORK_2011
@@ -40,11 +48,3 @@ C_ASSERT(sizeof(CAgentServer) == 0x620);
 
 // 0x52ABE0, g_pServerApp.
 extern CAgentServer g_AgentServer;
-
-// sub_4015A0: graph "UserCount" (users registered).
-bool __cdecl AgentServer_ReadUserCount(MONITOR_COUNTER* pCounter);
-// sub_4015D0 (sweep): graph "TokenCount" (tokens waiting).
-bool __cdecl AgentServer_ReadTokenCount(MONITOR_COUNTER* pCounter);
-// sub_4015E0: graphs "MsgSentCount" (dwID 0) and "MsgSentBytes" (dwID 1) of the relays to
-// clients; reading resets the counter.
-bool __cdecl AgentServer_ReadMsgSentCounter(MONITOR_COUNTER* pCounter);

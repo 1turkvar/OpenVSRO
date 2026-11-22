@@ -67,6 +67,12 @@ public:
     // Server.cfg "LastFullVersion_<module>": the oldest client version that may still be
     // patched; older clients are rejected.
     std::map<std::string, DWORD>    m_mapLastFullVersion;   // +494
+public:
+    // CGatewayServer_ReadAndResetStatCounter (0x403d20): update callback of the gateway graphs.
+    static bool __cdecl ReadStatCounter(MONITOR_COUNTER* pCounter);
+    // CollectFarmManagerAddrs (0x404c60): FarmManager bodies with a public address.
+    // Returns the list size.
+    static size_t CollectFarmManagerAddrs();
 };
 
 C_ASSERT(FIELD_OFFSET(CGatewayServer, m_mapLastFullVersion) == 0x494);
@@ -107,8 +113,6 @@ extern CERTIFIER_PROCESS_POOL g_CertifierProcessPool;
 // GatewayStat_TakeAverage (0x40dfe0): average certification time since the last call (0 without
 // samples); resets the statistics.
 DWORD GatewayStat_TakeAverage();
-// CGatewayServer_ReadAndResetStatCounter (0x403d20): update callback of the gateway graphs.
-bool __cdecl GatewayServer_ReadStatCounter(MONITOR_COUNTER* pCounter);
 
 // The DownloadServer bodies (0x53AD94) for patching clients, with a round-robin cursor.
 struct DOWNLOAD_SERVER_LIST
@@ -141,10 +145,6 @@ struct FARM_MANAGER_ADDR
 C_ASSERT(sizeof(FARM_MANAGER_ADDR) == 8);
 
 extern std::list<FARM_MANAGER_ADDR> g_listFarmManagerAddr;
-
-// GatewayServer_CollectFarmManagerAddrs (0x404c60): FarmManager bodies with a public address.
-// Returns the list size.
-size_t GatewayServer_CollectFarmManagerAddrs();
 
 // IPv4ToString (0x4036d0): "a.b.c.d" of an address in network order.
 void IPv4ToString(std::string* pstrOut, DWORD dwIP);

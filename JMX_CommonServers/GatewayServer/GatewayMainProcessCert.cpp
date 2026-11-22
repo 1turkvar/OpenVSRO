@@ -45,7 +45,7 @@ static void SendLoginAck(DWORD dwSessionID, BOOL bEncrypted, BYTE byResult, BYTE
 // {2, 2, 2} the shard is not in service and the client is not privileged.
 void CGatewayMainProcess::OnMsg_6102(CMsg* pMsg, DWORD, DWORD, CMassiveMsg*)
 {
-    if (GatewayMainProcess_IsClientRequestBlocked())
+    if (CGatewayMainProcess::IsClientRequestBlocked())
     {
         pMsg->SkipRemaining();
         g_pBSNet->DisconnectSession(pMsg->m_dwSessionID, 1);

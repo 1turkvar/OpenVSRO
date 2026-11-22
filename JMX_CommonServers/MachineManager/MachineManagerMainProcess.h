@@ -44,15 +44,14 @@ public:
     // OnMsg_6304_GetPerfStats (0x401800)
     void OnMsg_6304(CMsg* pMsg, DWORD dwRelayID, DWORD dwContext,
                     ServerFramework::CMassiveMsg* pMassive);
+public:
+    // BuildModuleExePath (0x401940): <module dir>\<pszName>.exe into pszPath (MAX_PATH). False
+    // (after an assert) when it does not fit.
+    static bool BuildModuleExePath(char* pszPath, const char* pszName);
+    // ServerProcess_CloseOrTerminate (0x401620): stops the running module pszName. Its window
+    // (class and title pszName) gets WM_CLOSE; the process is terminated when it has not ended
+    // after ShutdownProcessTimeout ms (15000 by default). False when no such process was found.
+    static bool CloseOrTerminateProcess(const char* pszName);
 };
 
 C_ASSERT(sizeof(CMachineManagerMainProcess) == 0x400C8);
-
-// BuildModuleExePath (0x401940): <module dir>\<pszName>.exe into pszPath (MAX_PATH). False
-// (after an assert) when it does not fit.
-bool MachineManager_BuildModuleExePath(char* pszPath, const char* pszName);
-
-// ServerProcess_CloseOrTerminate (0x401620): stops the running module pszName. Its window (class
-// and title pszName) gets WM_CLOSE; the process is terminated when it has not ended after
-// ShutdownProcessTimeout ms (15000 by default). False when no such process was found.
-bool MachineManager_CloseOrTerminateProcess(const char* pszName);

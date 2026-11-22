@@ -11,6 +11,7 @@
 #include <strsafe.h>
 
 #include "GlobalManagerSvcFwd.h"
+#include "ServiceManagerJobs.h"
 #include "BSLib/BSDebug.h"
 #include "BSNet/IBSNet.h"
 #include "ServerFramework/CertArch.h"
@@ -211,15 +212,16 @@ void CServiceManagerProcess::OnFileDone(DWORD dwSessionID)
     WriteByte(pMsg, 2);
     WriteByte(pMsg, 1);
     SendAndRelease(m_pPatchUser->dwSessionID, pMsg);
-    SM_JOB* pJob = OverlapJob_AllocRecordPatchData();
-    OverlapJob_SetupRecordPatchData(m_pTask, pJob, &m_PatchModule, g_pModuleVersionFileList,
-                                    m_pPatchUser->dwSessionID);
+    SM_JOB* pJob = COverlapJob_RecordPatchData::Alloc();
+    static_cast<COverlapJob_RecordPatchData*>(pJob)->Setup(m_pTask, &m_PatchModule,
+                                                           g_pModuleVersionFileList,
+                                                           m_pPatchUser->dwSessionID);
     CServerProcessBase* pProcess = (CServerProcessBase*)m_pTask->GetJob();
     pProcess->SendOverlapJob(pJob, NULL);
     for (it = m_mapPatchTarget.begin(); it != m_mapPatchTarget.end(); ++it)
     {
-        pJob = OverlapJob_AllocModuleVersionData();
-        OverlapJob_SetupModuleVersionData(m_pTask, pJob, it->second.dwSessionID);
+        pJob = COverlapJob_ModuleVersionData::Alloc();
+        static_cast<COverlapJob_ModuleVersionData*>(pJob)->Setup(m_pTask, it->second.dwSessionID);
         pProcess->SendOverlapJob(pJob, NULL);
     }
     m_bPatchUploading = 0;
@@ -352,8 +354,7 @@ void CServiceManagerProcess::OnMsg_A308(CMsg* pMsg, DWORD, DWORD, CMassiveMsg*)
     if (!m_setPrepareBody.empty())
         return;
     m_bPreparingPatch = 0;
-    SM_JOB* pJob = OverlapJob_AllocPreparePatch();
-    OverlapJob_SetupPreparePatch(m_pTask, pJob, m_dwPrepareSession, m_byPrepareModule,
-                                 m_byPrepare181);
+    COverlapJob_PreparePatch* pJob = COverlapJob_PreparePatch::Alloc();
+    pJob->Setup(m_pTask, m_dwPrepareSession, m_byPrepareModule, m_byPrepare181);
     PostJob(pJob);
 }

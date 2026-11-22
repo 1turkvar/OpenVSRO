@@ -30,13 +30,13 @@ public:
     virtual bool OnLocalDataInitialized();                                  // 11
     // vf12 (0x4012b0): closes the PDH query and frees the counters. True.
     virtual bool OnShutdown();                                              // 12
+public:
+    // Cfg_LookupShutdownProcessTimeout (0x402bf0): value of "ShutdownProcessTimeout" of the
+    // module's Server.cfg block, NULL without one.
+    static const char* FindShutdownProcessTimeoutConfig();
 };
 
 C_ASSERT(sizeof(CMachineManager) == 0x494);
 
 // 0x513538, g_pServerApp.
 extern CMachineManager g_MachineManager;
-
-// Cfg_LookupShutdownProcessTimeout (0x402bf0): value of "ShutdownProcessTimeout" of the
-// module's Server.cfg block, NULL without one.
-const char* MachineManager_FindShutdownProcessTimeoutConfig();

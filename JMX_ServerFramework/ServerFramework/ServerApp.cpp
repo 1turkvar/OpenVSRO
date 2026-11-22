@@ -324,7 +324,7 @@ bool CServerApp::InitNetEngine()
              g_ServerGlobals.szServiceName);
 #endif
     OnEngineConfig();
-    m_EngineParam.pfnDumpMsgPool = ServerApp_LogMsgPoolEntry;
+    m_EngineParam.pfnDumpMsgPool = CServerApp::LogMsgPoolEntry;
     if (!g_pBSNet->Initialize(m_EngineParam))
         return false;
 
@@ -474,7 +474,7 @@ bool CServerApp::Shutdown()
         g_pBSNet = NULL;
     }
     OnShutdown();
-    ServerApp_FreeCertArchData();
+    CServerApp::FreeCertArchData();
     CertData_FreeRecordListsAndIPMaps();
     return true;
 }
@@ -520,7 +520,7 @@ LONG CServerApp::OnControlMsg(CMsg* pMsg)
         break;
 
     case SERVER_CONTROL_QUIT:
-        ServerApp_PostQuit();
+        CServerApp::PostQuit();
         break;
 
     case SERVER_CONTROL_INIT_LOCAL_DATA:
@@ -552,7 +552,7 @@ void CServerApp::SetServerState(int nState)
 // ---------------------------------------------------------------------------------------------
 // Run modes
 
-int ServerApp_RunWindowMode()
+int CServerApp::RunWindowMode()
 {
     if (!g_pServerApp)
         BSAssertFail();
@@ -648,12 +648,12 @@ int ServerApp_RunWindowMode()
     return 1;
 }
 
-BOOL WINAPI ServerApp_ConsoleCtrlHandler(DWORD)
+BOOL WINAPI CServerApp::ConsoleCtrlHandler(DWORD)
 {
     return PostQueuedCompletionStatus(g_hServerIOCP, 0, 0, NULL);
 }
 
-int ServerApp_RunConsoleMode()
+int CServerApp::RunConsoleMode()
 {
     if (!g_pServerApp)
         BSAssertFail();
@@ -667,7 +667,7 @@ int ServerApp_RunConsoleMode()
     HWND hConsole = GetConsoleWindow();
     g_hServerConsole = GetStdHandle(STD_OUTPUT_HANDLE);
     g_hServerIOCP = CreateIoCompletionPort(INVALID_HANDLE_VALUE, NULL, 0, 0);
-    SetConsoleCtrlHandler(ServerApp_ConsoleCtrlHandler, TRUE);
+    SetConsoleCtrlHandler(ConsoleCtrlHandler, TRUE);
     SetWindowTextA(hConsole, g_ServerGlobals.szServiceName);
     SetForegroundWindow(hConsole);
     HFONT hFont = CreateFontA(12, 0, 0, 0, 0, 0, 0, 0, DEFAULT_CHARSET, 0, 0, 0, 0, "arial");
@@ -702,7 +702,7 @@ int ServerApp_RunConsoleMode()
 static int StartupError(HANDLE* phSemaphore, const char* pszBoxFormat, const char* pszFileText)
 {
     BSMessageBoxPrintf(pszBoxFormat, SERVER_MODULE_NAME);
-    ServerApp_WriteStartupErrorFile(SERVER_MODULE_NAME, pszFileText);
+    CServerApp::WriteStartupErrorFile(SERVER_MODULE_NAME, pszFileText);
     SingleInstance_Close(phSemaphore);
     return -1;
 }
@@ -711,7 +711,7 @@ static int StartupError(HANDLE* phSemaphore, const char* pszBoxFormat, const cha
 // field.
 // BUG(FWAPP-014): a second instance writes its startup error file before the module directory
 // is known, i.e. to "\StartupError_<module>.txt" on the current drive.
-int ServerApp_Startup(HINSTANCE hInstance, const char* pszCmdLine)
+int CServerApp::Startup(HINSTANCE hInstance, const char* pszCmdLine)
 {
     srand(GetTickCount());
     SYSTEM_INFO si;
@@ -797,7 +797,7 @@ int ServerApp_Startup(HINSTANCE hInstance, const char* pszCmdLine)
     CrashDump_InstallFilter();
     BSDebugSetFlags(g_ServerGlobals.dwDebugOptionDebuggerPresent,
                     g_ServerGlobals.dwDebugOptionStandAlone);
-    ServerApp_RunWindowMode();
+    CServerApp::RunWindowMode();
     FreeLibrary(g_hServerFrameworkRes);
     SingleInstance_Close(&hSemaphore);
     return 0;

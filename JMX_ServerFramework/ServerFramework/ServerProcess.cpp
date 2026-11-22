@@ -600,7 +600,7 @@ bool RelayMsgToBody_6008(CServerProcessBase* pProcess, CMsg* pMsg, WORD wTargetB
         return false;
     }
 
-    COverlapJob_RelayMsg* pJob = OverlapJob_AllocRelayMsg();
+    COverlapJob_RelayMsg* pJob = COverlapJob_RelayMsg::Alloc();
     pJob->Setup((CTask*)pProcess->m_pOwner, wTargetBody, pMsg->GetOpcode(), wSourceBody,
                 dwSourceJobID, dwContext);
     COverlapJobManager* pManager = &pProcess->m_OverlapJobManager;
@@ -641,7 +641,7 @@ bool RelayMassiveMsgToBody_6008(CMassiveMsg* pMassive, CServerProcessBase* pProc
         return false;
     }
 
-    COverlapJob_RelayMsg* pJob = OverlapJob_AllocRelayMsg();
+    COverlapJob_RelayMsg* pJob = COverlapJob_RelayMsg::Alloc();
     pJob->Setup((CTask*)pProcess->m_pOwner, wTargetBody, pMassive->m_wOpcode, wSourceBody,
                 dwSourceJobID, dwContext);
     pProcess->m_OverlapJobManager.Insert(pJob);

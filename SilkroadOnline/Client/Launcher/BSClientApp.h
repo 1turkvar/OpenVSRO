@@ -1,7 +1,7 @@
 #pragma once
 
 #include "Launcher/Agreement.h"
-#include "Launcher/AutoFileManager.h"
+#include "Launcher/FileTransMgrFM.h"
 
 class IGFXFileManager;
 

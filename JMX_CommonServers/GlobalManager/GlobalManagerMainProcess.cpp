@@ -5,10 +5,12 @@
 #include <strsafe.h>
 
 #include "ContentUser.h"
+#include "GlobalManager.h"
 #include "GlobalManagerJobs.h"
 #include "GlobalManagerMainFwd.h"
 #include "GlobalManagerSlave.h"
 #include "GlobalManagerSvcFwd.h"
+#include "ServiceManagerJobs.h"
 #include "PunishmentManager.h"
 #include "UserValidationHistory.h"
 #include "Billing/StandardBillingMgr.h"
@@ -103,7 +105,7 @@ void ContentUser_SetRequest(DWORD dwJID, DWORD dwSessionID, DWORD dwRelayID)
     }
 }
 
-void __stdcall GlobalManager_PostToSlave(CMsg* pMsg)
+void __stdcall CGlobalManager::PostToSlave(CMsg* pMsg)
 {
     if (!g_pGlobalManagerSlave)
         BSAssertFail();
@@ -564,7 +566,7 @@ void CGlobalManagerMainProcess::OnMsg_620C(CMsg*, DWORD dwRelayID, DWORD, CMassi
 
 void CGlobalManagerMainProcess::OnMsg_620B(CMsg* pMsg, DWORD dwRelayID, DWORD, CMassiveMsg*)
 {
-    COverlapJob_CheckCharName* pJob = OverlapJob_AllocCheckCharName();
+    COverlapJob_CheckCharName* pJob = COverlapJob_CheckCharName::Alloc();
     pJob->Setup((CTask*)GetOwner(), pMsg, pMsg->m_dwSessionID, dwRelayID);
     SendOverlapJob(pJob, NULL);
 }
@@ -573,8 +575,8 @@ void CGlobalManagerMainProcess::OnMsg_6306(CMsg* pMsg, DWORD, DWORD, CMassiveMsg
 {
     if (!g_pSelfBody || g_pSelfBody->nState < 4)
         return;
-    SM_JOB* pJob = OverlapJob_AllocModuleVersionData();
-    OverlapJob_SetupModuleVersionData((CTask*)GetOwner(), pJob, pMsg->m_dwSessionID);
+    COverlapJob_ModuleVersionData* pJob = COverlapJob_ModuleVersionData::Alloc();
+    pJob->Setup((CTask*)GetOwner(), pMsg->m_dwSessionID);
     SendOverlapJob(pJob, NULL);
 }
 
@@ -587,7 +589,7 @@ void CGlobalManagerMainProcess::ManageShardCharacter(CMsg* pMsg, DWORD dwRelayID
     *pMsg >> wShardID;
     if (g_mapCertShard.find(wShardID) != g_mapCertShard.end())
     {
-        pJob = OverlapJob_AllocManageShardCharacterData();
+        pJob = COverlapJob_ManageShardCharacterData::Alloc();
         if (pJob->Setup((CTask*)GetOwner(), pMsg, dwRelayID, byType, wShardID))
         {
             SendOverlapJob(pJob, NULL);
@@ -764,7 +766,7 @@ void CGlobalManagerMainProcess::OnMsg_631A(CMsg* pMsg, DWORD, DWORD, CMassiveMsg
     WriteByte(pSlave, 1);
     pSlave->WriteBytes(&wBodyID, 2);
     pSlave->WriteBytes(&request, 14);
-    GlobalManager_PostToSlave(pSlave);
+    CGlobalManager::PostToSlave(pSlave);
 }
 
 void CGlobalManagerMainProcess::OnMsg_A31C(CMsg* pMsg, DWORD, DWORD, CMassiveMsg*)
@@ -775,7 +777,7 @@ void CGlobalManagerMainProcess::OnMsg_A31C(CMsg* pMsg, DWORD, DWORD, CMassiveMsg
     WriteByte(pSlave, 2);
     WriteByte(pSlave, 0x10);
     *pSlave << strValue;
-    GlobalManager_PostToSlave(pSlave);
+    CGlobalManager::PostToSlave(pSlave);
 }
 
 void CGlobalManagerMainProcess::OnMsg_SkipByte(CMsg* pMsg, DWORD, DWORD, CMassiveMsg*)
@@ -821,7 +823,8 @@ bool CGlobalManagerMainProcess::OnCashTimer(BYTE)
     if (g_pSelfBody && GetTickCount() - m_dwCashTick >= 5000)
     {
         m_dwCashTick = GetTickCount();
-        COverlapJob_RefreshCommercialUser_Cash* pJob = OverlapJob_AllocRefreshCommercialUserCash();
+        COverlapJob_RefreshCommercialUser_Cash* pJob = 
+            COverlapJob_RefreshCommercialUser_Cash::Alloc();
         pJob->Init((CTask*)GetOwner());
         SendOverlapJob(pJob, NULL);
     }
@@ -833,7 +836,7 @@ bool CGlobalManagerMainProcess::OnShardStatusTimer(BYTE)
     if (g_pSelfBody && GetTickCount() - m_dwShardStatusTick >= 10000)
     {
         m_dwShardStatusTick = GetTickCount();
-        COverlapJob_RefreshShardStatus* pJob = OverlapJob_AllocRefreshShardStatus();
+        COverlapJob_RefreshShardStatus* pJob = COverlapJob_RefreshShardStatus::Alloc();
         pJob->Init((CTask*)GetOwner());
         SendOverlapJob(pJob, NULL);
     }
@@ -844,7 +847,7 @@ bool CGlobalManagerMainProcess::OnShardUserTimer(BYTE)
 {
     if (g_pSelfBody)
     {
-        COverlapJob_RefreshShardUser* pJob = OverlapJob_AllocRefreshShardUser();
+        COverlapJob_RefreshShardUser* pJob = COverlapJob_RefreshShardUser::Alloc();
         pJob->Init((CTask*)GetOwner());
         SendOverlapJob(pJob, NULL);
     }
@@ -910,7 +913,8 @@ bool CGlobalManagerMainProcess::IsPlayTimeResetDue()
 bool CGlobalManagerMainProcess::OnPlayTimeResetTimer(BYTE)
 {
     SchedulePlayTimeReset(TRUE);
-    COverlapJob_ResetPlayTimeOfGlobalServer* pJob = OverlapJob_AllocResetPlayTime();
+    COverlapJob_ResetPlayTimeOfGlobalServer* pJob = 
+        COverlapJob_ResetPlayTimeOfGlobalServer::Alloc();
     if (!pJob)
     {
         BSAssertFail();

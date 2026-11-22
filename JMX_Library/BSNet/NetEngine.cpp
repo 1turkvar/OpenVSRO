@@ -32,9 +32,10 @@ static void GetPhysicalMemory(SIZE_T* pdwTotal, SIZE_T* pdwAvailable)
 
 // NetStat_GetCountersAndRatio (0x47fd20): open files, open users, cache limit and use, and the
 // ratio of the counter at +0xA0 to the read opens, under the file system lock.
-static void FileSystem_GetCounters(CFileSystem* pFS, DWORD* pdwFiles, DWORD* pdwUsers,
-                                   DWORD* pdwCacheLimit, DWORD* pdwCacheUsed, float* pfRatio)
+void CFileSystem::GetCounters(DWORD* pdwFiles, DWORD* pdwUsers, DWORD* pdwCacheLimit,
+                              DWORD* pdwCacheUsed, float* pfRatio)
 {
+    CFileSystem* pFS = this;
     CSingleLockBS lock(&pFS->m_cs, TRUE);
     *pdwFiles = (DWORD)pFS->m_mapOpenFile.size();
     *pdwUsers = pFS->m_nOpenCount;
@@ -419,7 +420,7 @@ void CNetEngine::GetStatistics(DWORD dwFlags, NETENGINE_STATISTICS* pStats)
         DWORD dwLimit;
         DWORD dwCacheUsed;
         float fRatio;
-        FileSystem_GetCounters(CFileSystem::GetInstance(), &dwFiles, &dwUsers, &dwLimit,
+        CFileSystem::GetInstance()->GetCounters(&dwFiles, &dwUsers, &dwLimit,
                                &dwCacheUsed, &fRatio);
         pStats->fFileCacheRatio = fRatio;
         pStats->dwOpenFiles = dwFiles;
@@ -620,7 +621,7 @@ void CNetEngine::DumpMsgPool(BYTE bFlags, DWORD)
 #endif
 
 #ifdef JMX_FRAMEWORK_2011
-bool NetEngine_SetWinInetMaxConnections(const char* pszSubKey)
+bool CNetEngine::SetWinInetMaxConnectionsKey(const char* pszSubKey)
 {
     CRegistry reg;
     if (!reg.Open(pszSubKey))
@@ -647,7 +648,7 @@ bool CNetEngine::SetWinInetMaxConnections(DWORD)
 {
     char szKey[60];
     memcpy(szKey, "Software\\Microsoft\\Windows\\CurrentVersion\\Internet Settings", 60);
-    return NetEngine_SetWinInetMaxConnections(szKey);
+    return CNetEngine::SetWinInetMaxConnectionsKey(szKey);
 }
 #endif
 
@@ -724,23 +725,23 @@ BOOL CNetEngine::RegisterDatagramProactor(DWORD dwTaskID)
 
 int CNetEngine::OpenDatagramSocket(WORD wPort)
 {
-    return NetEngine_CreateDatagramSocket(&m_Datagram, wPort) == TRUE ? 0 : SOCK_ERR_FAILED;
+    return m_Datagram.CreateDatagramSocket(wPort) == TRUE ? 0 : SOCK_ERR_FAILED;
 }
 
 int CNetEngine::SendDatagram(const sockaddr* pTo, CMsg* pMsg)
 {
-    return NetEngine_SendDatagram(&m_Datagram, pTo, pMsg);
+    return m_Datagram.SendDatagram(pTo, pMsg);
 }
 
 // ---------------------------------------------------------------------------------------------
 // Entry points of the sockets and the maintainer
 
-void NetEngine_ReapExpiredSessions(IBSNet* pEngine, DWORD dwTimeout)
+void CNetEngine::ReapExpiredSessions(DWORD dwTimeout)
 {
-    NetEngine_Cast(pEngine)->m_SessionTable.ReapExpiredSessions(dwTimeout);
+    m_SessionTable.ReapExpiredSessions(dwTimeout);
 }
 
-DWORD NetEngine_CreateNewSession(IBSNet* pEngine, CSockStream* pSock, DWORD dwTaskID)
+DWORD CNetEngine::CreateNewSession(CSockStream* pSock, DWORD dwTaskID)
 {
-    return NetEngine_Cast(pEngine)->m_SessionTable.CreateNewSession(pSock, dwTaskID);
+    return m_SessionTable.CreateNewSession(pSock, dwTaskID);
 }

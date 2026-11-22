@@ -4,5 +4,5 @@
 int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE, LPSTR lpCmdLine, int)
 {
     g_pServerApp = &g_MachineManager;
-    return ServerApp_Startup(hInstance, lpCmdLine);
+    return ServerFramework::CServerApp::Startup(hInstance, lpCmdLine);
 }

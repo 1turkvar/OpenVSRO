@@ -5,6 +5,7 @@
 
 #include "ArticleManager.h"
 #include "CertifierFwd.h"
+#include "IBUVProcess.h"
 #include "BSLib/DB/DBQuery.h"
 #include "GatewayMainProcess.h"
 #include "ShardConditionManager.h"
@@ -85,7 +86,7 @@ DWORD GatewayStat_TakeAverage()
     return dwAverage;
 }
 
-bool __cdecl GatewayServer_ReadStatCounter(MONITOR_COUNTER* pCounter)
+bool __cdecl CGatewayServer::ReadStatCounter(MONITOR_COUNTER* pCounter)
 {
     switch (pCounter->dwID)
     {
@@ -112,7 +113,7 @@ static MONITOR_COUNTER* NewStatCounter(DWORD dwSelector)
     pCounter->fValue = 0;
     pCounter->dwSampleCount = 0;
     pCounter->dw14 = 0;
-    pCounter->pfnUpdate = GatewayServer_ReadStatCounter;
+    pCounter->pfnUpdate = CGatewayServer::ReadStatCounter;
     pCounter->dwID = dwSelector;
     return pCounter;
 }
@@ -161,7 +162,7 @@ SERVER_BODY* SelectPatchServer_RoundRobin()
     return *itFound;
 }
 
-size_t GatewayServer_CollectFarmManagerAddrs()
+size_t CGatewayServer::CollectFarmManagerAddrs()
 {
     ServerBodyList* pBodies = g_pServerBodyList;
     for (ServerBodyList::iterator it = pBodies->begin(); it != pBodies->end(); ++it)
@@ -215,7 +216,7 @@ bool CGatewayServer::RegisterMainProcessTask()
                                       &CGatewayMainProcess::classCGatewayMainProcess, NULL)
         && g_pBSNet->StartProactorWorkers(SERVER_TASK_MAIN, 1, 0, 0, 0, NULL)
         && UserCertifier_InitProcessOverlapPool()
-        && g_pBSNet->RegisterProactor(GATEWAY_TASK_IBUV, NULL, IBUVProcess_GetRuntimeClass(), NULL)
+        && g_pBSNet->RegisterProactor(GATEWAY_TASK_IBUV, NULL, &CIBUVProcess::classCIBUVProcess, NULL)
         && g_pBSNet->StartProactorWorkers(GATEWAY_TASK_IBUV, 1, 0, 0, 0, NULL) != FALSE;
 }
 
@@ -364,10 +365,10 @@ bool CGatewayServer::OnLocalDataInitialized()
     {
         MODULE_VERSION* pVersion = *it;
         LogPrintf(0, "version : %d, %d, %s", pVersion->ab0[5], pVersion->dwVersion,
-                  (const char*)pVersion->ab11);
+                  pVersion->szVersion);
     }
     ModuleVersion_StoreAndIndexLists(pFiles, pModules);
-    GatewayServer_CollectFarmManagerAddrs();
+    CGatewayServer::CollectFarmManagerAddrs();
 
     BYTE abIPRange[8];
     memset(&query, 0, sizeof(query));
@@ -437,8 +438,8 @@ bool CGatewayServer::OnLocalDataInitialized()
     CTask* pMainTask = g_pBSNet->GetProactor(SERVER_TASK_MAIN);
     if (!pMainTask)
         BSAssertFail();
-    if (!IBUVProcess_Initialize(GetSingletonChecked<CIBUVProcess>(), pMainTask, dwReserveCount,
-                                fPrepareRatio, nStringSize, szCharSet))
+    if (!GetSingletonChecked<CIBUVProcess>()->Initialize(szCharSet, pMainTask, dwReserveCount,
+                                                         fPrepareRatio, nStringSize))
     {
         LogPrintf(0x2000001, "Failed to initialize IBUV Process!!!");
         BSAssertFail();
@@ -450,7 +451,7 @@ bool CGatewayServer::OnLocalDataInitialized()
         dwTolerance = atol(pszValue);
     else
         dwTolerance = 0;
-    IBUVIPBlockMgr_SetFailureIPTolerance(GetSingletonChecked<CIBUVIPBlockMgr>(), dwTolerance);
+    GetSingletonChecked<CIBUVIPBlockMgr>()->SetFailureIPTolerance(dwTolerance);
     LogPrintf(0, "IBUV Process Initialization Successfully Finished!");
     SetServerState(4);
     return true;

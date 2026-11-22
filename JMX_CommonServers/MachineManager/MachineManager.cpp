@@ -13,7 +13,7 @@ using namespace ServerFramework;
 
 CMachineManager g_MachineManager;
 
-const char* MachineManager_FindShutdownProcessTimeoutConfig()
+const char* CMachineManager::FindShutdownProcessTimeoutConfig()
 {
     std::string strKey("ShutdownProcessTimeout");
     std::map<std::string, std::string>::iterator it = g_ServerGlobals.mapExtra.find(strKey);

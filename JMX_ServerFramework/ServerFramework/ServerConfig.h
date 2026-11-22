@@ -8,11 +8,11 @@ struct BSNET_INIT_PARAM;
 
 // Process globals of the server module (0x53B400 in GatewayServer). One object in the original:
 // its dynamic initializer (DynInit_ServerConfigExtraMap, 0x41d0a0) constructs the map member and
-// returns the block's address; everything else starts zeroed. ServerApp_Startup fills the first
+// returns the block's address; everything else starts zeroed. CServerApp::Startup fills the first
 // part and the defaults of the option fields, ServerConfig_Load the rest from Server.cfg.
 struct SERVER_GLOBALS
 {
-    BOOL        bIOCPMode;                      // +000 0x53B400 cleared by ServerApp_Startup
+    BOOL        bIOCPMode;                      // +000 0x53B400 cleared by CServerApp::Startup
     HINSTANCE   hInstance;                      // +004 0x53B404
     char        szServiceName[64];              // +008 0x53B408
     char        szCommandLine[MAX_PATH];        // +048 0x53B448

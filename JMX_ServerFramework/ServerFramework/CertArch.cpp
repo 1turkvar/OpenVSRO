@@ -3,6 +3,7 @@
 #include "BSLib/file/IFile.h"
 #include "ServerFramework/CertData.h"
 #include "ServerFramework/ModuleVersion.h"
+#include "ServerFramework/ServerApp.h"
 #include "ServerDataExtern.h"
 
 using ServerFramework::CMassiveMsg;
@@ -558,7 +559,7 @@ static void FreeCertList(std::list<T*>*& pList)
     pList = NULL;
 }
 
-void ServerApp_FreeCertArchData()
+void ServerFramework::CServerApp::FreeCertArchData()
 {
     FreeCertList(g_pCertContentList);
     FreeCertList(g_pCertDivisionList);

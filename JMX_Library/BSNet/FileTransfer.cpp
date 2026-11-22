@@ -194,9 +194,10 @@ void FileTransfer_Finish(CSession* pSession, int nResult)
     }
 }
 
-// Session_HandleFileTransferData (0x470420).
-int Session_HandleFileTransferData(CMsg* pMsg, CSockStream* pSock)
+// CSockStream::HandleFileTransferData (0x470420).
+int CSockStream::HandleFileTransferData(CMsg* pMsg)
 {
+    CSockStream* pSock = this;
     CSession* pSession = pSock->m_pSession;
     int nResult = 0;
     if (!pSession)

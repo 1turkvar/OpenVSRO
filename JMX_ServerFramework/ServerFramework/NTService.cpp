@@ -9,6 +9,8 @@
 
 #include <strsafe.h>
 
+using ServerFramework::CServerApp;
+
 SERVICE_STATUS g_ServiceStatus;
 HANDLE g_hServiceEventLog = NULL;
 
@@ -46,7 +48,7 @@ BOOL NTService_SetStatus(SERVICE_STATUS_HANDLE hStatus, DWORD dwState)
     return SetServiceStatus(hStatus, &g_ServiceStatus);
 }
 
-// BUG(FWAPP-015): ServerApp_PostQuit posts WM_CLOSE here too (bIOCPMode is never set), so a quit
+// BUG(FWAPP-015): CServerApp::PostQuit posts WM_CLOSE here too (bIOCPMode is never set), so a quit
 // request of the application does not end the service loop.
 void WINAPI NTService_ServiceMain(DWORD, LPSTR*)
 {
@@ -56,21 +58,21 @@ void WINAPI NTService_ServiceMain(DWORD, LPSTR*)
     if (!g_pServerApp->Initialize())
     {
         g_pServerApp->Shutdown();
-        ServerApp_WriteStartupErrorFile(g_ServerGlobals.szServiceName, "InitializeModule fail");
+        CServerApp::WriteStartupErrorFile(g_ServerGlobals.szServiceName, "InitializeModule fail");
         return;
     }
     SERVICE_STATUS_HANDLE hStatus =
         RegisterServiceCtrlHandlerA(g_ServerGlobals.szServiceName, NTService_CtrlHandler);
     if (!hStatus)
     {
-        ServerApp_WriteStartupErrorFile(g_ServerGlobals.szServiceName, "hServiceStatus is NULL");
+        CServerApp::WriteStartupErrorFile(g_ServerGlobals.szServiceName, "hServiceStatus is NULL");
         return;
     }
     g_hServiceEventLog = RegisterEventSourceA(NULL, g_ServerGlobals.szServiceName);
     if (!g_hServiceEventLog)
     {
-        ServerApp_WriteStartupErrorFile(g_ServerGlobals.szServiceName,
-                                        "hLogEventSource is NULL");
+        CServerApp::WriteStartupErrorFile(g_ServerGlobals.szServiceName,
+                                          "hLogEventSource is NULL");
         return;
     }
 
@@ -246,8 +248,8 @@ int NTService_HandleCommandLine()
             aTable[1].lpServiceProc = NULL;
             if (!StartServiceCtrlDispatcherA(aTable))
             {
-                ServerApp_WriteStartupErrorFile(g_ServerGlobals.szServiceName,
-                                                "StartServiceCtrlDispatcher error");
+                CServerApp::WriteStartupErrorFile(g_ServerGlobals.szServiceName,
+                                                  "StartServiceCtrlDispatcher error");
             }
             return 1;
         }

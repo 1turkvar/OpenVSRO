@@ -29,7 +29,7 @@ void __stdcall IBUVData::Release()
     }
 }
 
-IBUVData* IBUVData_Alloc()
+IBUVData* IBUVData::Alloc()
 {
     IBUVData* pData = g_IBUVDataPool.Alloc();
     pData->m_bInUse = 1;
@@ -246,7 +246,7 @@ BOOL CIBUVProcess::GenerateAndQueueImage()
 {
     if (!m_bEnabled)
         return FALSE;
-    IBUVData* pData = IBUVData_Alloc();
+    IBUVData* pData = IBUVData::Alloc();
     if (!pData)
     {
         BSAssertFail();
@@ -333,18 +333,6 @@ void CIBUVProcess::OnMsg_6321(CMsg* pMsg, DWORD, DWORD, CMassiveMsg*)
     pData->Release();
 }
 
-CRuntimeClass* IBUVProcess_GetRuntimeClass()
-{
-    return &CIBUVProcess::classCIBUVProcess;
-}
-
-bool IBUVProcess_Initialize(CIBUVProcess* pProcess, CTask* pOwnerTask, DWORD dwQueueReserveCount,
-                            float fQueuePrepareRatio, int nStringSize, const char* pszCharSet)
-{
-    return pProcess->Initialize(pszCharSet, pOwnerTask, dwQueueReserveCount, fQueuePrepareRatio,
-                                nStringSize);
-}
-
 // ---------------------------------------------------------------------------------------------
 // CIBUVIPBlockMgr
 
@@ -378,11 +366,6 @@ bool CIBUVIPBlockMgr::IsBlocked(DWORD dwIP)
     if (it == m_mapFailure.end())
         return false;
     return m_dwFailureIPTolerance < it->second;
-}
-
-void IBUVIPBlockMgr_SetFailureIPTolerance(CIBUVIPBlockMgr* pMgr, DWORD dwTolerance)
-{
-    pMgr->SetFailureIPTolerance(dwTolerance);
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -429,9 +412,4 @@ void CIBUVTemporalCertParamMgr::Remove(DWORD dwSessionID)
     std::map<DWORD, sCertifyParam*>::iterator it = m_mapParam.find(dwSessionID);
     if (it != m_mapParam.end())
         m_mapParam.erase(it);
-}
-
-void IBUVTemporalCertParamMgr_Remove(CIBUVTemporalCertParamMgr* pMgr, DWORD dwSessionID)
-{
-    pMgr->Remove(dwSessionID);
 }

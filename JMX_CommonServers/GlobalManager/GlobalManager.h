@@ -48,6 +48,20 @@ public:
     bool LoadSecurityDescriptions();
     // sub_40CAF0: row trigger of LoadSecurityDescriptions (m_dwParam 0 / 1 / 2 is the table).
     int OnSecurityDescriptionRow(DWORD dwQuery, DWORD dwUnused);
+public:
+    // sub_40C020: the six graphs of the content users (dwID 0..5); the registration counters are
+    // reset by reading them.
+    static bool __cdecl ReadContentUserCounter(MONITOR_COUNTER* pCounter);
+    // sub_40F240: the active punishments and their timer (0x22, 60 s).
+    static void LoadPunishments();
+    // sub_40F2A0: the punisher and the three checks of the user validation history from Server.cfg.
+    // True.
+    static bool InitValidationHistory();
+    // sub_40CAA0: the last play time reset of the account DB (ResetPlayTime job type 0, run here).
+    static bool LoadLastPlayTimeReset();
+    // sub_40F560 (__stdcall): pushes the message into the slave task's queue (lost when the slave
+    // has no task).
+    static void __stdcall PostToSlave(CMsg* pMsg);
 };
 
 #ifdef JMX_FRAMEWORK_2011
@@ -56,14 +70,3 @@ C_ASSERT(sizeof(CGlobalManager) == 0x620);
 
 // 0x599F30, g_pServerApp.
 extern CGlobalManager g_GlobalManager;
-
-// sub_40C020: the six graphs of the content users (dwID 0..5); the registration counters are
-// reset by reading them.
-bool __cdecl GlobalManager_ReadContentUserCounter(MONITOR_COUNTER* pCounter);
-// sub_40F240: the active punishments and their timer (0x22, 60 s).
-void GlobalManager_LoadPunishments();
-// sub_40F2A0: the punisher and the three checks of the user validation history from Server.cfg.
-// True.
-bool GlobalManager_InitValidationHistory();
-// sub_40CAA0: the last play time reset of the account DB (ResetPlayTime job type 0, run here).
-bool GlobalManager_LoadLastPlayTimeReset();

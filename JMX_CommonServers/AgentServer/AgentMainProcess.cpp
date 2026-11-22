@@ -86,7 +86,7 @@ static CMsg* NewMoveFailure(DWORD dwJID, BYTE byError)
 // RECONSTRUCTED: the NOPed instructions are 5-byte calls (0x401ea2, 0x401ed2, 0x401f00, 0x401f19)
 // after pushes of the flags 0x2000001 and a format string, followed by "add esp, 0x18 / 0x10 /
 // 0x0c" = 6 / 4 / 3 cdecl arguments: LogPrintf (0x434400) as everywhere else in the module.
-void AgentMainProcess_ReportSuspect(const WORD* pwOpcode, const DWORD* pdwSessionID)
+void CAgentMainProcess::ReportSuspect(const WORD* pwOpcode, const DWORD* pdwSessionID)
 {
     std::string strIP;
     sUser* pUser = g_UserManager.Find(*pdwSessionID);
@@ -123,7 +123,7 @@ void AgentMainProcess_ReportSuspect(const WORD* pwOpcode, const DWORD* pdwSessio
 #endif
 }
 
-void AgentMainProcess_LogRegisterFailure(WORD wOpcode, BYTE byError)
+void CAgentMainProcess::LogRegisterFailure(WORD wOpcode, BYTE byError)
 {
     std::string strMsg;
     std::string strError;
@@ -223,7 +223,7 @@ static void DispatchProtected(CAgentMainProcess* pProcess, CMsg* pMsg, int nInde
     {
         WORD wOpcode = pMsg->GetOpcode();
         DWORD dwSessionID = pMsg->m_dwSessionID;
-        AgentMainProcess_ReportSuspect(&wOpcode, &dwSessionID);
+        CAgentMainProcess::ReportSuspect(&wOpcode, &dwSessionID);
         if (g_pBSNet && pMsg->m_dwSessionID)
             g_pBSNet->DisconnectSession(pMsg->m_dwSessionID, 1);
         pMsg->SkipRemaining();
@@ -357,7 +357,7 @@ void CAgentMainProcess::Dispatch(CMsg* pMsg, DWORD dwRelayID, DWORD dwContext,
                     m_mapMassive.erase(it);
                 }
             }
-            AgentMainProcess_ReportSuspect(&wOpcode, &dwSessionID);
+            CAgentMainProcess::ReportSuspect(&wOpcode, &dwSessionID);
             g_pBSNet->DisconnectSession(dwSessionID, 1);
             return;
         }

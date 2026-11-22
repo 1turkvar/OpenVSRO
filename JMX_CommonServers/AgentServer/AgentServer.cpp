@@ -15,19 +15,19 @@ CAgentMainProcess g_AgentMainProcessUnused;
 // ---------------------------------------------------------------------------------------------
 // Monitor graphs
 
-bool __cdecl AgentServer_ReadUserCount(MONITOR_COUNTER* pCounter)
+bool __cdecl CAgentServer::ReadUserCount(MONITOR_COUNTER* pCounter)
 {
     pCounter->fValue = (float)(DWORD)g_UserManager.m_mapUser.size();
     return true;
 }
 
-bool __cdecl AgentServer_ReadTokenCount(MONITOR_COUNTER* pCounter)
+bool __cdecl CAgentServer::ReadTokenCount(MONITOR_COUNTER* pCounter)
 {
     pCounter->fValue = (float)(DWORD)g_TokenManager.m_mapToken.size();
     return true;
 }
 
-bool __cdecl AgentServer_ReadMsgSentCounter(MONITOR_COUNTER* pCounter)
+bool __cdecl CAgentServer::ReadMsgSentCounter(MONITOR_COUNTER* pCounter)
 {
     switch (pCounter->dwID)
     {
@@ -90,13 +90,13 @@ bool CAgentServer::OnLocalDataInitialized()
     FindOtherProcessByExeName("AgentServer");
     SetServerState(4);
     MonitorGraph_AddCounterLocked(AGENT_COUNTER_USER, "UserCount",
-                                  NewCounter(AgentServer_ReadUserCount, 0));
+                                  NewCounter(CAgentServer::ReadUserCount, 0));
     MonitorGraph_AddCounterLocked(AGENT_COUNTER_TOKEN, "TokenCount",
-                                  NewCounter(AgentServer_ReadTokenCount, 0));
+                                  NewCounter(CAgentServer::ReadTokenCount, 0));
     MonitorGraph_AddCounterLocked(AGENT_COUNTER_MSG_SENT_COUNT, "MsgSentCount",
-                                  NewCounter(AgentServer_ReadMsgSentCounter, 0));
+                                  NewCounter(CAgentServer::ReadMsgSentCounter, 0));
     MonitorGraph_AddCounterLocked(AGENT_COUNTER_MSG_SENT_BYTES, "MsgSentBytes",
-                                  NewCounter(AgentServer_ReadMsgSentCounter, 1));
+                                  NewCounter(CAgentServer::ReadMsgSentCounter, 1));
     g_UserManager.LoadTrafficFilterConfig();
     if (XTrap_Initialize())
     {

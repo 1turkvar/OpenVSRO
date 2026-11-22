@@ -1,26 +1,62 @@
 #pragma once
 
+#ifndef AUTOFILEMANAGER_LAUNCHER
 #include <winsock2.h>
+#endif
 #include <windows.h>
 
 #include <string>
 
 class IGFXFileManager;
 
-// AutoFileManager.h: the owner of GFXFileManager.dll in the navigation data loader (RTTI
-// CAutoFileManager, vftable of 1 slot, 0x0C bytes; the member CMapLoader +0x1C). It loads the
-// DLL and creates file managers with it; m_nRef counts the managers that are not released, and
-// the DLL is not unloaded while it is not 0. The launcher has the same class
-// (Client\Launcher\AutoFileManager.h).
+// AutoFileManager.h: the owner of GFXFileManager.dll (RTTI CAutoFileManager, vftable of 1 slot,
+// 0x0C bytes). It loads the DLL and creates file managers with it; m_nRef counts the managers
+// that are not released, and the DLL is not unloaded while it is not 0.
+//
+// One source for two builds:
+// - the server's navigation data loader (the member CMapLoader +0x1C; SR_GameServer);
+// - the launcher (Client\Launcher, vftable 0x492b44: one owner for Media.pk2, one for the pack
+//   file set of the file transfer manager, CPackFileManager in Launcher\FileTransMgrFM.h). Its
+//   build defines AUTOFILEMANAGER_LAUNCHER. Its strings are the launcher's LString
+//   (Launcher\LauncherStl.h, which the launcher includes before this header), FreeDll and
+//   ReleaseObject are members, the destructor is inline and CreateObject takes its parameters in
+//   another order.
+
+#ifdef AUTOFILEMANAGER_LAUNCHER
+typedef LString AUTOFM_STRING;
+#else
+typedef std::string AUTOFM_STRING;
+#endif
 
 class CAutoFileManager
 {
 public:
-    // Inline in CMapLoader's static constructor (chunk 123).
+    // Server: inline in CMapLoader's static constructor (chunk 123).
     CAutoFileManager()
         : m_hDll(NULL), m_nRef(0)
     {
     }
+#ifdef AUTOFILEMANAGER_LAUNCHER
+    // Launcher: deleting destructor 0x401090: unloads the DLL like FreeDll.
+    virtual ~CAutoFileManager()                                                 // 0
+    {
+        FreeDll();
+    }
+
+    // Launcher 0x408560: unloads the current DLL (fails like FreeDll) and loads strPath.
+    bool LoadDll(AUTOFM_STRING strPath);
+    // Launcher 0x401050: "Ref != 0" message box and false while managers are alive, else
+    // unloads the DLL. True when nothing was loaded.
+    bool FreeDll();
+
+    // Launcher 0x408670: creates a manager of dwType and opens the container strName with it
+    // (the key pszKey and nMode go to OpenContainer). NULL without a DLL or when the container
+    // does not open (the manager is released again).
+    IGFXFileManager* CreateObject(AUTOFM_STRING strName, DWORD dwType, int nMode, DWORD dwOption,
+                                  const char* pszKey);
+    // Inline in its callers: hands pObject back to the DLL (when one is loaded) and counts it.
+    void ReleaseObject(IGFXFileManager* pObject);
+#else
     // CAutoFileManager::scalar_deleting_dtor (0x9B2DC0, chunk 58; inline in ~CMapLoader):
     // "Ref != 0" message box while managers are alive, else the DLL is unloaded.
     virtual ~CAutoFileManager();                                                // 0
@@ -28,12 +64,13 @@ public:
     // sub_9B2C90 (owner in esi, retn 0x1C): unloads the current DLL (a "Ref != 0" message box
     // and false while managers are alive) and loads strPath. al: the result; the upper bytes of
     // eax are left from the last call (no caller reads them).
-    bool LoadDll(std::string strPath);
+    bool LoadDll(AUTOFM_STRING strPath);
     // sub_9B2B40 (owner in ecx, dwOption in edx): a manager of dwType (SetOption(dwOption)
     // unless it is 0) that opens the container strName with pszKey / nMode. NULL without a DLL
     // or when the container does not open (the manager is released again).
-    IGFXFileManager* CreateObject(DWORD dwOption, std::string strName, DWORD dwType, int nMode,
+    IGFXFileManager* CreateObject(DWORD dwOption, AUTOFM_STRING strName, DWORD dwType, int nMode,
                                   const char* pszKey);
+#endif
 
 public:
     HMODULE m_hDll;     // +04

@@ -42,9 +42,6 @@ struct NETENGINE_SOCKET_CONFIG
 
 C_ASSERT(sizeof(NETENGINE_SOCKET_CONFIG) == 36);
 
-// Default dump receiver (0x43ee70): does nothing.
-void __cdecl NetEngine_DefaultDumpMsgPool(DWORD dwOpcode, DWORD dwCount);
-
 // The 148-byte block passed by value to CNetEngine::Initialize and copied to CNetEngine +8. The
 // constructor (0x43ed20) sets the defaults the engine starts with.
 struct BSNET_INIT_PARAM
@@ -61,7 +58,7 @@ struct BSNET_INIT_PARAM
         nSendFileType = -1;
         nRecvFileType = -1;
         pfnLog = NULL;
-        pfnDumpMsgPool = NetEngine_DefaultDumpMsgPool;
+        pfnDumpMsgPool = BSNET_INIT_PARAM::DefaultDumpMsgPool;
         for (int i = 0; i < 2; ++i)
         {
             NETENGINE_SOCKET_CONFIG& c = aSocket[i];
@@ -106,6 +103,9 @@ struct BSNET_INIT_PARAM
     // empty. CServerApp::InitNetEngine puts the service name here.
     char                        szMsgPoolName[0x80];    // +94
 #endif
+public:
+    // Default dump receiver (0x43ee70): does nothing.
+    static void __cdecl DefaultDumpMsgPool(DWORD dwOpcode, DWORD dwCount);
 };
 
 C_ASSERT(FIELD_OFFSET(BSNET_INIT_PARAM, dwFlags) == 0x4);

@@ -122,14 +122,14 @@ public:
 
 public:
     CUdpPingServer  m_UdpPing;      // +400C8
+public:
+    // ReturnConst_0 (0x405190): 0x6100 and 0x6102 skip the packet and close the session when this
+    // is set. Always 0.
+    static int IsClientRequestBlocked();
 };
 
 C_ASSERT(FIELD_OFFSET(CGatewayMainProcess, m_UdpPing) == 0x400C8);
 C_ASSERT(sizeof(CGatewayMainProcess) == 0x400DC);
-
-// ReturnConst_0 (0x405190): 0x6100 and 0x6102 skip the packet and close the session when this
-// is set. Always 0.
-int GatewayMainProcess_IsClientRequestBlocked();
 
 // ClientVersion_IsBelowRequired (0x404f30): the client version is older than the module's
 // "LastFullVersion_<module>"; false for modules without one.

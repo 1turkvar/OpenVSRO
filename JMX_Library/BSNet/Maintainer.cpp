@@ -60,10 +60,10 @@ int CMaintainer::SignalStop()
 
 void CMaintainer::ReapSessions()
 {
-    NetEngine_ReapExpiredSessions(g_pNetEngine, m_config.aJobs[0].dwParam);
+    NetEngine_Cast(g_pNetEngine)->ReapExpiredSessions(m_config.aJobs[0].dwParam);
 }
 
 void CMaintainer::KeepAlive()
 {
-    NetEngine_KeepAliveTryConnect(g_pNetEngine);
+    NetEngine_Cast(g_pNetEngine)->TryKeepAliveConnect();
 }

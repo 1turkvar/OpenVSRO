@@ -5,7 +5,7 @@
 
 #include "BSNet/Msg.h"
 #include "BSNet/QueMT.h"
-#include "Launcher/AutoFileManager.h"
+#include "Launcher/FileTransMgrFM.h"
 #include "Launcher/LauncherStl.h"
 #include "Launcher/PeerTable.h"
 

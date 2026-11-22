@@ -163,7 +163,7 @@ BOOL CALLBACK CWin32Dialog_EnumChildProc_SetFont(HWND hWnd, LPARAM lParam)
     if (lstrcmpiA("Button", szClass) && lstrcmpiA("Static", szClass)
         && lstrcmpiA("SysDateTimePick32", szClass))
     {
-        Win32Dialog_SetLocaleFont(hWnd, (int)lParam);
+        CWin32Dialog::SetLocaleFont(hWnd, (int)lParam);
     }
     return TRUE;
 }

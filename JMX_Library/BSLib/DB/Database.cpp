@@ -623,9 +623,9 @@ BYTE* CDBRecord::GetData()
     return (BYTE*)this + GetTableInfo()->m_nDataOffset;
 }
 
-// DBRecord_TrimTrailingSpaces (0x402c40): ends the fetched CHAR value at nSize - 1 and blanks
+// CDBRecord::TrimTrailingSpaces (0x402c40): ends the fetched CHAR value at nSize - 1 and blanks
 // its trailing spaces; the first character is never looked at.
-static void DBRecord_TrimTrailingSpaces(char* pszValue, int nSize)
+void CDBRecord::TrimTrailingSpaces(char* pszValue, int nSize)
 {
     if (!pszValue)
     {
@@ -661,7 +661,7 @@ void CDBRecord::SetField(const DBColumnInfo* pColumn, const void* pValue)
     if (pColumn->nType == DBTYPE_STRING)
     {
         char* pszValue = (char*)pValue;
-        DBRecord_TrimTrailingSpaces(pszValue, pColumn->nSize);
+        CDBRecord::TrimTrailingSpaces(pszValue, pColumn->nSize);
         std::string* pString = (std::string*)(GetData() + pColumn->nOffset);
         pString->assign(pszValue, strlen(pszValue));
     }
@@ -740,7 +740,7 @@ void CDBRecStream::SetField(const DBColumnInfo* pColumn, const void* pValue)
     if (pColumn->nType == DBTYPE_STRING)
     {
         char* pszValue = (char*)pValue;
-        DBRecord_TrimTrailingSpaces(pszValue, pColumn->nSize);
+        CDBRecord::TrimTrailingSpaces(pszValue, pColumn->nSize);
         if (lstrlenA(pszValue) >= 0xFFFF)
             BSAssertFail();
         WORD wLength = (WORD)lstrlenA(pszValue);
@@ -1029,8 +1029,9 @@ CDBRecord* _record_allocator::AllocRecord()
 }
 
 // CRuntimeClass deleter (0x487ed0): m_pfnDeleteObject inside a structured exception handler.
-static void RuntimeClass_DeleteObject(CRuntimeClass* pClass, CBase* pObject)
+void CRuntimeClass::DeleteObject(CBase* pObject)
 {
+    CRuntimeClass* pClass = this;
     if (pClass->m_pfnDeleteObject == NULL)
     {
         DB_TRACE(pClass->m_lpszClassName);
@@ -1048,7 +1049,7 @@ static void RuntimeClass_DeleteObject(CRuntimeClass* pClass, CBase* pObject)
 
 void _record_allocator::FreeRecord(CDBRecord* pRecord)
 {
-    RuntimeClass_DeleteObject(m_pTable->m_pInfo->m_pRecordClass, pRecord);
+    m_pTable->m_pInfo->m_pRecordClass->DeleteObject(pRecord);
 }
 
 void _record_allocator::vf03(DWORD* pdw1, DWORD* pdw2)

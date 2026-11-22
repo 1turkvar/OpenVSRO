@@ -78,7 +78,7 @@ int CSockListener::CreateSessionForAccepted(CSockStream* pSock)
         return SOCK_ERR_ACCEPT;
     // BUG(NET-011): the session (and its connect event, and its first receive) exists before
     // AcceptPeer stores the peer address and checks the connect time.
-    if (!NetEngine_CreateNewSession(g_pNetEngine, pSock,
+    if (!NetEngine_Cast(g_pNetEngine)->CreateNewSession(pSock,
                                     NetEngine_GetAcceptSessionParam(g_pNetEngine)))
     {
         return SOCK_ERR_ACCEPT;

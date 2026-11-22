@@ -16,7 +16,7 @@ CDownloadServer g_DownloadServer;
 
 DWORD g_dwDownloadUserLimit;
 
-const char* DownloadServer_FindUserLimitConfig()
+const char* CDownloadServer::FindUserLimitConfig()
 {
     std::string strKey("USER_LIMIT");
     std::map<std::string, std::string>::iterator it = g_ServerGlobals.mapExtra.find(strKey);
@@ -76,7 +76,7 @@ bool CDownloadServer::OnLocalDataInitialized()
 {
     LogPrintf(0, "Initializing Local Data...");
     SetServerState(5);
-    const char* pszValue = DownloadServer_FindUserLimitConfig();
+    const char* pszValue = CDownloadServer::FindUserLimitConfig();
     if (pszValue)
     {
         g_dwDownloadUserLimit = atol(pszValue);

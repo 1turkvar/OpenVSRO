@@ -175,14 +175,14 @@ void COverlapJob_RelayMsg::Setup(CTask* pOwner, WORD wTargetBody, WORD wOpcode,
     m_bRelay = 1;
 }
 
-COverlapJob_InitializeLocalData* OverlapJob_AllocInitializeLocalData()
+COverlapJob_InitializeLocalData* COverlapJob_InitializeLocalData::Alloc()
 {
     COverlapJob_InitializeLocalData* pJob = g_OverlapJobInitLocalDataPool.Alloc();
     pJob->AcquireId();
     return pJob;
 }
 
-COverlapJob_RelayMsg* OverlapJob_AllocRelayMsg()
+COverlapJob_RelayMsg* COverlapJob_RelayMsg::Alloc()
 {
     COverlapJob_RelayMsg* pJob = g_OverlapJobRelayMsgPool.Alloc();
     pJob->AcquireId();

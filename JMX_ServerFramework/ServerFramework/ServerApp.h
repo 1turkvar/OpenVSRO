@@ -12,7 +12,7 @@
 
 class CMsg;
 
-// Value ServerApp_Startup gives g_ServerGlobals.dw2B4: with 1 the certification server is
+// Value CServerApp::Startup gives g_ServerGlobals.dw2B4: with 1 the certification server is
 // reached through a keep-alive target (reconnected by the engine) instead of a single connect
 // (RequestServerCertification). A compile-time setting of the module like SERVER_MODULE_NAME:
 // 0 in GatewayServer and DownloadServer, 1 in MachineManager.
@@ -22,7 +22,7 @@ class CMsg;
 
 // Server application: the object every server module derives its application class from
 // (CGatewayServer, CMachineManager, ...). The module's WinMain stores its single instance in
-// g_pServerApp and calls ServerApp_Startup.
+// g_pServerApp and calls CServerApp::Startup.
 
 // Task IDs of the server processes (the engine's own tasks are NETENGINE_TASK_*).
 enum
@@ -54,7 +54,7 @@ typedef int (__cdecl* PFN_SERVER_LOG)(DWORD dwFlags, const char* pszText);
 namespace ServerFramework
 {
 
-// Life cycle (ServerApp_RunWindowMode): Initialize, InitNetEngine, the server window,
+// Life cycle (CServerApp::RunWindowMode): Initialize, InitNetEngine, the server window,
 // OnWindowCreated, RegisterServerTasks, RequestServerCertification, then the message loop until
 // the window closes, then Shutdown. The answer of the certification server (0xA003) makes the
 // main process call SetServerState, CreateListener and, through 0x200C, InitLocalData,
@@ -125,6 +125,30 @@ public:
     BSNET_INIT_PARAM    m_EngineParam;      // +28
     int                 m_nPendingState;    // +BC  1 (+13C with JMX_FRAMEWORK_2011)
     CNetEngine          m_NetEngine;        // +C0    (+140 with JMX_FRAMEWORK_2011)
+public:
+    // Frees the architecture, all maps and the module version data.
+    static void FreeCertArchData();
+    // LogPrintf_wrap (0x43e5a0): receiver of CNetEngine::DumpMsgPool.
+    static void __cdecl LogMsgPoolEntry(DWORD dwOpcode, DWORD dwCount);
+    // WriteStartupErrorFile (0x41d1a0, not in the list): formats the text and appends it as a line
+    // to <module dir>\StartupError_<pszModule>.txt.
+    static void WriteStartupErrorFile(const char* pszModule, const char* pszFormat, ...);
+    // RunWindowMode (0x453630): see CServerApp. 1 after the window closed, -1 when a
+    // step failed (Shutdown was called).
+    static int RunWindowMode();
+    // RunConsoleMode (0x4539c0, not referenced): the same with a console instead of the
+    // window; ends when the completion port gets an empty packet (Ctrl+C).
+    static int RunConsoleMode();
+    // HandlerRoutine (0x4539a0): Ctrl+C / close of the console ends the console mode.
+    static BOOL WINAPI ConsoleCtrlHandler(DWORD dwCtrlType);
+    // Startup (0x41d280): process start of a server module (WinMain). Fills
+    // g_ServerGlobals, checks for a second instance, loads ServerFrameworkRes.dll and Server.cfg,
+    // finds the public address, installs the crash dump filter and runs the window mode. Errors go
+    // to a message box and <module dir>\StartupError_<module>.txt. Returns 0, or -1 on errors.
+    static int Startup(HINSTANCE hInstance, const char* pszCmdLine);
+    // PostQuit (0x41d8b0): ends the message loop (completion port packet in IOCP mode,
+    // WM_CLOSE to the server window otherwise).
+    static BOOL PostQuit();
 };
 
 C_ASSERT(FIELD_OFFSET(CServerApp, m_strFileTransDir) == 8);
@@ -141,22 +165,6 @@ C_ASSERT(sizeof(CServerApp) == 0x494);
 #endif
 
 } // namespace ServerFramework
-
-// ServerApp_Startup (0x41d280): process start of a server module (WinMain). Fills
-// g_ServerGlobals, checks for a second instance, loads ServerFrameworkRes.dll and Server.cfg,
-// finds the public address, installs the crash dump filter and runs the window mode. Errors go
-// to a message box and <module dir>\StartupError_<module>.txt. Returns 0, or -1 on errors.
-int ServerApp_Startup(HINSTANCE hInstance, const char* pszCmdLine);
-
-// ServerApp_RunWindowMode (0x453630): see CServerApp. 1 after the window closed, -1 when a
-// step failed (Shutdown was called).
-int ServerApp_RunWindowMode();
-// ServerApp_RunConsoleMode (0x4539c0, not referenced): the same with a console instead of the
-// window; ends when the completion port gets an empty packet (Ctrl+C).
-int ServerApp_RunConsoleMode();
-
-// HandlerRoutine (0x4539a0): Ctrl+C / close of the console ends the console mode.
-BOOL WINAPI ServerApp_ConsoleCtrlHandler(DWORD dwCtrlType);
 
 // Net_IsPrivateIPv4 (0x41d630)
 bool Net_IsPrivateIPv4(DWORD dwIP);

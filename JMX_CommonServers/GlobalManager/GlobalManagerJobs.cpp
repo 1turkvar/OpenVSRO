@@ -51,56 +51,56 @@ static void WriteByte(CMsg* pMsg, BYTE b)
 // ---------------------------------------------------------------------------------------------
 // Allocation
 
-COverlapJob_CheckCharName* OverlapJob_AllocCheckCharName()
+COverlapJob_CheckCharName* COverlapJob_CheckCharName::Alloc()
 {
     COverlapJob_CheckCharName* pJob = g_CheckCharNameJobPool.Alloc();
     pJob->AcquireId();
     return pJob;
 }
 
-COverlapJob_RefreshCommercialUser_Cash* OverlapJob_AllocRefreshCommercialUserCash()
+COverlapJob_RefreshCommercialUser_Cash* COverlapJob_RefreshCommercialUser_Cash::Alloc()
 {
     COverlapJob_RefreshCommercialUser_Cash* pJob = g_RefreshCommercialUserCashJobPool.Alloc();
     pJob->AcquireId();
     return pJob;
 }
 
-COverlapJob_RefreshShardStatus* OverlapJob_AllocRefreshShardStatus()
+COverlapJob_RefreshShardStatus* COverlapJob_RefreshShardStatus::Alloc()
 {
     COverlapJob_RefreshShardStatus* pJob = g_RefreshShardStatusJobPool.Alloc();
     pJob->AcquireId();
     return pJob;
 }
 
-COverlapJob_ManageShardCharacterData* OverlapJob_AllocManageShardCharacterData()
+COverlapJob_ManageShardCharacterData* COverlapJob_ManageShardCharacterData::Alloc()
 {
     COverlapJob_ManageShardCharacterData* pJob = g_ManageShardCharacterDataJobPool.Alloc();
     pJob->AcquireId();
     return pJob;
 }
 
-COverlapJob_RefreshShardUser* OverlapJob_AllocRefreshShardUser()
+COverlapJob_RefreshShardUser* COverlapJob_RefreshShardUser::Alloc()
 {
     COverlapJob_RefreshShardUser* pJob = g_RefreshShardUserJobPool.Alloc();
     pJob->AcquireId();
     return pJob;
 }
 
-COverlapJob_UpdatePlayTimeOfUser* OverlapJob_AllocUpdatePlayTimeOfUser()
+COverlapJob_UpdatePlayTimeOfUser* COverlapJob_UpdatePlayTimeOfUser::Alloc()
 {
     COverlapJob_UpdatePlayTimeOfUser* pJob = g_UpdatePlayTimeOfUserJobPool.Alloc();
     pJob->AcquireId();
     return pJob;
 }
 
-COverlapJob_ResetPlayTimeOfGlobalServer* OverlapJob_AllocResetPlayTime()
+COverlapJob_ResetPlayTimeOfGlobalServer* COverlapJob_ResetPlayTimeOfGlobalServer::Alloc()
 {
     COverlapJob_ResetPlayTimeOfGlobalServer* pJob = g_ResetPlayTimeJobPool.Alloc();
     pJob->AcquireId();
     return pJob;
 }
 
-COverlapJob_CustomLoginJob* OverlapJob_AllocCustomLoginJob()
+COverlapJob_CustomLoginJob* COverlapJob_CustomLoginJob::Alloc()
 {
     COverlapJob_CustomLoginJob* pJob = g_CustomLoginJobPool.Alloc();
     pJob->AcquireId();

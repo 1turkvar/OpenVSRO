@@ -21,34 +21,12 @@ int StrCmpI_Locale(const char* psz1, const char* psz2)
     return CompareStringA(0x400, NORM_IGNORECASE | NORM_IGNOREKANATYPE, psz1, n1, psz2, n2) - 2;
 }
 
-BOOL ServerApp_PostQuit()
+BOOL ServerFramework::CServerApp::PostQuit()
 {
     if (g_ServerGlobals.bIOCPMode)
         return PostQueuedCompletionStatus(g_hServerIOCP, 0, 0, NULL);
     return PostMessageA(g_hServerFrameWnd, WM_CLOSE, 0, 0);
 }
-
-void ServerApp_CustomDump()
-{
-    g_pServerApp->CustomDump();
-}
-
-void ServerApp_OnFrameMessage9000(LPARAM lParam)
-{
-    g_pServerApp->OnControlMsg((CMsg*)lParam);
-}
-
-#ifdef JMX_FRAMEWORK_2011
-void ServerApp_OnFrameCommand()
-{
-    g_pServerApp->OnFrameCommand();
-}
-
-void ServerApp_OnSuspectedUserCommand(DWORD dwCommand)
-{
-    g_pServerApp->OnSuspectedUserCommand(0, dwCommand);
-}
-#endif
 
 ServerFramework::CServerMoniterView* ServerFrameWindow_GetMonitorView()
 {

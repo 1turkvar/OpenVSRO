@@ -309,6 +309,11 @@ AGENT_APP_DEFS =
 AGENT_APP_DEFS = /DAGENT_XTRAP_DETECTION_OFF
 !ENDIF
 
+# JMX_Library\GFXFileManager\AutoFileManager.cpp is one source for two builds (see its header).
+# The launcher (SilkroadOnline\Client\Launcher, no target here yet) compiles it with
+# LAUNCHER_DEFS; SR_GameServer (no target here yet) compiles it without the define.
+LAUNCHER_DEFS = /DAUTOFILEMANAGER_LAUNCHER
+
 # SR_ShardManager game worlds (SilkroadOnline\Server\SR_ShardManager): the climate, the game worlds
 # and their layers, siege fortress, flag world and battle arena managers and the schedule jobs.
 # Compiled with SHARD_DEFS and SHARD_APP_INC (directory and inference rule with the social

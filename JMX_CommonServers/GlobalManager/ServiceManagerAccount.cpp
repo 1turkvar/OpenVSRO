@@ -10,6 +10,7 @@
 #include "ContentUser.h"
 #include "GlobalManagerDB.h"
 #include "GlobalManagerSvcFwd.h"
+#include "ServiceManagerJobs.h"
 #include "BSLib/BSDebug.h"
 #include "BSLib/DB/DBQuery.h"
 #include "BSNet/IBSNet.h"
@@ -207,8 +208,8 @@ void CServiceManagerProcess::OnMsg_7002(CMsg* pMsg, DWORD, DWORD, CMassiveMsg*)
 
 void CServiceManagerProcess::OnMsg_7003(CMsg* pMsg, DWORD, DWORD, CMassiveMsg*)
 {
-    SM_JOB* pJob = OverlapJob_AllocSM_ModuleVersion();
-    OverlapJob_SetupSM_ModuleVersion(m_pTask, pJob, pMsg->m_dwSessionID);
+    COverlapJob_SM_ModuleVersion* pJob = COverlapJob_SM_ModuleVersion::Alloc();
+    pJob->Setup(m_pTask, pMsg->m_dwSessionID);
     PostJob(pJob);
 }
 
@@ -218,9 +219,9 @@ void CServiceManagerProcess::OnMsg_7004(CMsg* pMsg, DWORD, DWORD, CMassiveMsg*)
     BYTE byParam;
     *pMsg >> byModuleID;
     *pMsg >> byParam;
-    SM_JOB* pJob = OverlapJob_AllocSM_ModuleVersionFile();
-    OverlapJob_SetupSM_ModuleVersionFile(m_pTask, pJob, pMsg->m_dwSessionID, byModuleID,
-                                         byParam);
+    COverlapJob_SM_ModuleVersionFile* pJob = COverlapJob_SM_ModuleVersionFile::Alloc();
+    pJob->Setup(m_pTask, pMsg->m_dwSessionID, byModuleID,
+                byParam);
     PostJob(pJob);
 }
 
@@ -342,8 +343,8 @@ void CServiceManagerProcess::OnMsg_7206(CMsg* pMsg, DWORD, DWORD, CMassiveMsg*)
 {
     BYTE byParam;
     *pMsg >> byParam;
-    SM_JOB* pJob = OverlapJob_AllocArticleJob();
-    OverlapJob_SetupArticleJob(m_pTask, pJob, 0, NULL, pMsg->m_dwSessionID, byParam, 0, NULL);
+    COverlapJob_ArticleJob* pJob = COverlapJob_ArticleJob::Alloc();
+    pJob->Setup(m_pTask, 0, NULL, pMsg->m_dwSessionID, byParam, 0, NULL);
     PostJob(pJob);
 }
 
@@ -355,9 +356,9 @@ void CServiceManagerProcess::OnMsg_7207(CMsg* pMsg, DWORD, DWORD, CMassiveMsg*)
     *pMsg >> byParam;
     *pMsg >> strTitle >> strText;
     WriteLog(pMsg->m_dwSessionID, 11, "Add Article %s", strTitle.c_str());
-    SM_JOB* pJob = OverlapJob_AllocArticleJob();
-    OverlapJob_SetupArticleJob(m_pTask, pJob, 1, strTitle.c_str(), pMsg->m_dwSessionID,
-                               byParam, 0, strText.c_str());
+    COverlapJob_ArticleJob* pJob = COverlapJob_ArticleJob::Alloc();
+    pJob->Setup(m_pTask, 1, strTitle.c_str(), pMsg->m_dwSessionID,
+                byParam, 0, strText.c_str());
     PostJob(pJob);
 }
 
@@ -366,9 +367,9 @@ void CServiceManagerProcess::OnMsg_7208(CMsg* pMsg, DWORD, DWORD, CMassiveMsg*)
     DWORD dwArticleID;
     *pMsg >> dwArticleID;
     WriteLog(pMsg->m_dwSessionID, 11, "Delete Article %d", dwArticleID);
-    SM_JOB* pJob = OverlapJob_AllocArticleJob();
-    OverlapJob_SetupArticleJob(m_pTask, pJob, 2, NULL, pMsg->m_dwSessionID, 0, dwArticleID,
-                               NULL);
+    COverlapJob_ArticleJob* pJob = COverlapJob_ArticleJob::Alloc();
+    pJob->Setup(m_pTask, 2, NULL, pMsg->m_dwSessionID, 0, dwArticleID,
+                NULL);
     PostJob(pJob);
 }
 
@@ -380,9 +381,9 @@ void CServiceManagerProcess::OnMsg_7209(CMsg* pMsg, DWORD, DWORD, CMassiveMsg*)
     *pMsg >> dwArticleID;
     *pMsg >> strTitle >> strText;
     WriteLog(pMsg->m_dwSessionID, 11, "Edit Article");
-    SM_JOB* pJob = OverlapJob_AllocArticleJob();
-    OverlapJob_SetupArticleJob(m_pTask, pJob, 3, strTitle.c_str(), pMsg->m_dwSessionID, 0,
-                               dwArticleID, strText.c_str());
+    COverlapJob_ArticleJob* pJob = COverlapJob_ArticleJob::Alloc();
+    pJob->Setup(m_pTask, 3, strTitle.c_str(), pMsg->m_dwSessionID, 0,
+                dwArticleID, strText.c_str());
     PostJob(pJob);
 }
 
@@ -531,8 +532,8 @@ void CServiceManagerProcess::OnMsg_7400(CMsg* pMsg, DWORD, DWORD, CMassiveMsg*)
     std::string strID;
     *pMsg >> strID;
     WriteLog(pMsg->m_dwSessionID, 12, "Query User REQ : %s", strID.c_str());
-    SM_JOB* pJob = OverlapJob_AllocQueryUser();
-    OverlapJob_SetupQueryUser(m_pTask, pJob, strID.c_str(), pMsg->m_dwSessionID);
+    COverlapJob_QueryUser* pJob = COverlapJob_QueryUser::Alloc();
+    pJob->Setup(m_pTask, strID.c_str(), pMsg->m_dwSessionID);
     PostJob(pJob);
 }
 
@@ -625,9 +626,9 @@ void CServiceManagerProcess::OnMsg_7404(CMsg* pMsg, DWORD, DWORD, CMassiveMsg*)
         strID.assign("", (size_t)0);
     WriteLog(pMsg->m_dwSessionID, 23, "Query SMLog REQ : User_ID[%s] Begin[%s] End[%s]",
              strID.c_str(), strBegin.c_str(), strEnd.c_str());
-    SM_JOB* pJob = OverlapJob_AllocQuerySMLog();
-    OverlapJob_SetupQuerySMLog(m_pTask, pJob, strBegin.c_str(), strEnd.c_str(),
-                               pMsg->m_dwSessionID, &strID, byType);
+    COverlapJob_QuerySMLog* pJob = COverlapJob_QuerySMLog::Alloc();
+    pJob->Setup(m_pTask, strBegin.c_str(), strEnd.c_str(),
+                pMsg->m_dwSessionID, &strID, byType);
     PostJob(pJob);
 }
 
@@ -648,9 +649,9 @@ void CServiceManagerProcess::OnMsg_7405(CMsg* pMsg, DWORD, DWORD, CMassiveMsg*)
         WriteLog(pMsg->m_dwSessionID, 24,
                  "Query Content User Account REQ : Query Blocked User");
     }
-    SM_JOB* pJob = OverlapJob_AllocQueryContentUserAccount();
-    OverlapJob_SetupQueryContentUserAccount(m_pTask, pJob, strQuery.c_str(), pMsg->m_dwSessionID,
-                                            byType);
+    COverlapJob_QueryContentUserAccount* pJob = COverlapJob_QueryContentUserAccount::Alloc();
+    pJob->Setup(m_pTask, strQuery.c_str(), pMsg->m_dwSessionID,
+                byType);
     PostJob(pJob);
 }
 
@@ -659,8 +660,8 @@ void CServiceManagerProcess::OnMsg_7407(CMsg* pMsg, DWORD, DWORD, CMassiveMsg*)
     std::string strID;
     *pMsg >> strID;
     WriteLog(pMsg->m_dwSessionID, 24, "Query Punishment REQ : User ID[ %s]", strID.c_str());
-    SM_JOB* pJob = OverlapJob_AllocQueryPunishment();
-    OverlapJob_SetupQueryPunishment(m_pTask, pJob, strID.c_str(), pMsg->m_dwSessionID);
+    COverlapJob_QueryPunishment* pJob = COverlapJob_QueryPunishment::Alloc();
+    pJob->Setup(m_pTask, strID.c_str(), pMsg->m_dwSessionID);
     PostJob(pJob);
 }
 
@@ -700,10 +701,10 @@ void CServiceManagerProcess::OnMsg_7408(CMsg*, DWORD, DWORD, CMassiveMsg* pMassi
     pMassive->Read(&t4, 16);
     WriteLog(pMassive->m_dw36, 24, "Punishment Job REQ : Job[ %d], Serial No[ %d], User ID[ %d]",
              byJob, dwSerial, dwJID);
-    SM_JOB* pJob = OverlapJob_AllocPunishmentJob();
-    OverlapJob_SetupPunishmentJob(m_pTask, pJob, str1.c_str(), str2.c_str(), pMassive->m_dw36,
-                                  byJob, dwSerial, dwJID, byType, wShardID, str3.c_str(),
-                                  str4.c_str(), str5.c_str(), str6.c_str(), t1, t2, t3, t4);
+    COverlapJob_PunishmentJob* pJob = COverlapJob_PunishmentJob::Alloc();
+    pJob->Setup(m_pTask, str1.c_str(), str2.c_str(), pMassive->m_dw36,
+                byJob, dwSerial, dwJID, byType, wShardID, str3.c_str(),
+                str4.c_str(), str5.c_str(), str6.c_str(), t1, t2, t3, t4);
     PostJob(pJob);
 }
 
@@ -712,8 +713,8 @@ void CServiceManagerProcess::OnMsg_7409(CMsg* pMsg, DWORD, DWORD, CMassiveMsg*)
     std::string strID;
     *pMsg >> strID;
     WriteQueryLog(pMsg->m_dwSessionID, "Query Char Owned By User [%s]", strID.c_str());
-    SM_JOB* pJob = OverlapJob_AllocQueryCharOwnedUser();
-    OverlapJob_SetupQueryCharOwnedUser(m_pTask, pJob, strID.c_str(), pMsg->m_dwSessionID);
+    COverlapJob_QueryCharOwnedUser* pJob = COverlapJob_QueryCharOwnedUser::Alloc();
+    pJob->Setup(m_pTask, strID.c_str(), pMsg->m_dwSessionID);
     PostJob(pJob);
 }
 
@@ -722,8 +723,8 @@ void CServiceManagerProcess::OnMsg_7410(CMsg* pMsg, DWORD, DWORD, CMassiveMsg*)
     std::string strID;
     *pMsg >> strID;
     WriteQueryLog(pMsg->m_dwSessionID, "Query User By User ID [%s]", strID.c_str());
-    SM_JOB* pJob = OverlapJob_AllocQueryUserByUserID();
-    OverlapJob_SetupQueryUserByUserID(m_pTask, pJob, strID.c_str(), pMsg->m_dwSessionID);
+    COverlapJob_QueryUserByUserID* pJob = COverlapJob_QueryUserByUserID::Alloc();
+    pJob->Setup(m_pTask, strID.c_str(), pMsg->m_dwSessionID);
     PostJob(pJob);
 }
 
@@ -809,9 +810,9 @@ void CServiceManagerProcess::OnMsg_7412(CMsg* pMsg, DWORD, DWORD, CMassiveMsg*)
     *pMsg >> wShardID;
     *pMsg >> byType;
     *pMsg >> strBegin >> strEnd;
-    SM_JOB* pJob = OverlapJob_AllocConcurrentUserLogJob();
-    OverlapJob_SetupConcurrentUserLogJob(m_pTask, pJob, pMsg->m_dwSessionID, wShardID, byType,
-                                         &strBegin, &strEnd);
+    COverlapJob_ConcurrentUserLogJob* pJob = COverlapJob_ConcurrentUserLogJob::Alloc();
+    pJob->Setup(m_pTask, pMsg->m_dwSessionID, wShardID, byType,
+                &strBegin, &strEnd);
     PostJob(pJob);
 }
 

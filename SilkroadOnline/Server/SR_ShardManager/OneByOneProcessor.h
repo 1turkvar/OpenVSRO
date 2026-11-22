@@ -179,7 +179,7 @@ public:
     // Former free functions (R4b, COneByOneProcessor placeholders): the address of each body,
     // "rewrite helper" where the original has no function of its own. The static ones
     // take no COneByOneProcessor.
-    // GlobalManager_PostToSlave (0x413e90, the code of the GlobalManager helper): pMsg into the
+    // CGlobalManager::PostToSlave (0x413e90, the code of the GlobalManager helper): pMsg into the
     // queue of the processor's task (the processor asserted, nothing without task).
     static void __stdcall PostMsg(CMsg* pMsg);              // 0x413E90
 };

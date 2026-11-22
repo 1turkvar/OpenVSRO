@@ -5,6 +5,7 @@
 #include <string.h>
 
 #include "BSLib/BSDebug.h"
+#include "ServerFramework/Win32Dialog.h"
 
 namespace ServerFramework
 {
@@ -288,7 +289,7 @@ void Win32_GetLocaleFontName(char* pszFace, size_t cchFace)
 #endif
 }
 
-LRESULT Win32Dialog_SetLocaleFont(HWND hWnd, int nHeight)
+LRESULT CWin32Dialog::SetLocaleFont(HWND hWnd, int nHeight)
 {
     char szFace[255];
     memset(szFace, 0, sizeof(szFace));

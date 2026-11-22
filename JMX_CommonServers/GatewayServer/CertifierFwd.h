@@ -32,16 +32,9 @@ class CIBUVProcess;                 // 0x53BAF4
 class CIBUVIPBlockMgr;              // 0x53BAF0
 class CIBUVTemporalCertParamMgr;    // 0x53BAF8
 
-// &CIBUVProcess::classCIBUVProcess (0x4d8f04): the process of task GATEWAY_TASK_IBUV.
-CRuntimeClass* IBUVProcess_GetRuntimeClass();
-// CIBUVProcess::Initialize (0x4196b0): image queue of dwQueueReserveCount images, refilled at
-// fQueuePrepareRatio, codes of nStringSize characters of pszCharSet; answers go to pOwnerTask.
-bool IBUVProcess_Initialize(CIBUVProcess* pProcess, CTask* pOwnerTask, DWORD dwQueueReserveCount,
-                            float fQueuePrepareRatio, int nStringSize, const char* pszCharSet);
-// The setter 0x417cd0 (CIBUVIPBlockMgr +4): failed captchas tolerated per address.
-void IBUVIPBlockMgr_SetFailureIPTolerance(CIBUVIPBlockMgr* pMgr, DWORD dwTolerance);
-// CIBUVTemporalCertParamMgr::Remove (0x41b9a0): forgets the pending captcha of the session.
-void IBUVTemporalCertParamMgr_Remove(CIBUVTemporalCertParamMgr* pMgr, DWORD dwSessionID);
+// The captcha classes are used through IBUVProcess.h: &CIBUVProcess::classCIBUVProcess
+// (0x4d8f04, the process of task GATEWAY_TASK_IBUV), CIBUVProcess::Initialize (0x4196b0),
+// CIBUVIPBlockMgr::SetFailureIPTolerance (0x417cd0), CIBUVTemporalCertParamMgr::Remove (0x41b9a0).
 
 // The CGatewayServer row triggers of the start-up queries (CGatewayServer::OnModuleVersionRow
 // 0x404da0, OnPrivilegedIPRow 0x404eb0, OnPrivilegedIPRow2 0x404ef0) are declared in

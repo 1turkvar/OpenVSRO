@@ -9,6 +9,6 @@ int g_nNetIoModel = -1;
 DWORD g_dwNetDatagramTaskID = NETENGINE_TASK_DATAGRAM;
 NETENGINE_DATAGRAM* g_pNetEngineDatagram = NULL;
 
-void __cdecl NetEngine_DefaultDumpMsgPool(DWORD, DWORD)
+void __cdecl BSNET_INIT_PARAM::DefaultDumpMsgPool(DWORD, DWORD)
 {
 }

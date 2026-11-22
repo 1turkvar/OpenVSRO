@@ -129,8 +129,6 @@ LRESULT WindowHandlerList_Dispatch(UINT uMsg, WPARAM wParam, LPARAM lParam);
 // WindowHandlerMap_Insert (0x45e300): asserts when the message already has a handler.
 void WindowHandlerMap_Insert(CWindowBase* pTarget, UINT uMsg, PFN_WINDOW_HANDLER pfn);
 
-// Font for the user's language (SimSun, PMingliu, MS Gothic or Gulim), sent with WM_SETFONT.
-LRESULT Win32Dialog_SetLocaleFont(HWND hWnd, int nHeight);
 // Face name used by the server window and dialogs for the user's language.
 void Win32_GetLocaleFontName(char* pszFace, size_t cchFace);
 

@@ -16,8 +16,8 @@ using namespace ServerFramework;
 
 static void PostSMLog(CTask* pTask, std::string* pstrUserID, BYTE byType, const char* pszText)
 {
-    SM_JOB* pJob = OverlapJob_AllocSMLog();
-    OverlapJob_SetupSMLog(pTask, pJob, pstrUserID, byType, pszText);
+    COverlapJob_SMLog* pJob = COverlapJob_SMLog::Alloc();
+    pJob->Setup(pTask, pstrUserID, byType, pszText);
     ((CServerProcessBase*)pTask->GetJob())->SendOverlapJob(pJob, NULL);
 }
 
@@ -32,10 +32,10 @@ void CServiceManagerProcess::WriteAnswerLog(std::string* pstrText, DWORD dwSessi
     sServiceManagerUser* pUser = FindUser(dwSessionID);
     if (!pUser)
         return;
-    SM_JOB* pJob = OverlapJob_AllocSMLog();
+    COverlapJob_SMLog* pJob = COverlapJob_SMLog::Alloc();
     std::string strUserID;
     strUserID.assign(pUser->strID, 0, std::string::npos);
-    OverlapJob_SetupSMLog(m_pTask, pJob, &strUserID, byType, pstrText->c_str());
+    pJob->Setup(m_pTask, &strUserID, byType, pstrText->c_str());
     ((CServerProcessBase*)m_pTask->GetJob())->SendOverlapJob(pJob, NULL);
 }
 

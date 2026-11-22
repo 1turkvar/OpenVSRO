@@ -44,6 +44,9 @@ public:
     DWORD   m_dwParam;      // +112
     INT_PTR m_nResult;      // +116
     HWND    m_hParent;      // +120
+public:
+    // Font for the user's language (SimSun, PMingliu, MS Gothic or Gulim), sent with WM_SETFONT.
+    static LRESULT SetLocaleFont(HWND hWnd, int nHeight);
 };
 
 C_ASSERT(FIELD_OFFSET(CWin32Dialog, m_dwParam) == 112);

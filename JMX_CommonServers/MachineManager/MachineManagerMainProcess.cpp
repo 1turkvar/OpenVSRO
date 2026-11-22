@@ -16,7 +16,7 @@ using namespace ServerFramework;
 
 BS_IMPLEMENT_DYNCREATE(CMachineManagerMainProcess, &CServerProcessMain::classCServerProcessMain)
 
-bool MachineManager_BuildModuleExePath(char* pszPath, const char* pszName)
+bool CMachineManagerMainProcess::BuildModuleExePath(char* pszPath, const char* pszName)
 {
     if (FAILED(StringCchCopyA(pszPath, MAX_PATH, g_ServerGlobals.szModuleDir))
         || FAILED(StringCchCatA(pszPath, MAX_PATH, "\\"))
@@ -32,7 +32,7 @@ bool MachineManager_BuildModuleExePath(char* pszPath, const char* pszName)
 // BUG(MM-003): without a window WM_CLOSE goes to the calling thread's own queue; such a module
 // is always terminated after the timeout.
 // BUG(MM-004): without a window any other process whose exe name starts with pszName is taken.
-bool MachineManager_CloseOrTerminateProcess(const char* pszName)
+bool CMachineManagerMainProcess::CloseOrTerminateProcess(const char* pszName)
 {
     DWORD dwProcessID;
     HWND hWnd = FindWindowA(pszName, pszName);
@@ -49,8 +49,8 @@ bool MachineManager_CloseOrTerminateProcess(const char* pszName)
     HANDLE hProcess = OpenProcess(PROCESS_ALL_ACCESS, FALSE, dwProcessID);
     PostMessageA(hWnd, WM_CLOSE, 0, 0);
     DWORD dwTimeout = 15000;
-    if (MachineManager_FindShutdownProcessTimeoutConfig())
-        dwTimeout = atol(MachineManager_FindShutdownProcessTimeoutConfig());
+    if (CMachineManager::FindShutdownProcessTimeoutConfig())
+        dwTimeout = atol(CMachineManager::FindShutdownProcessTimeoutConfig());
     if (WaitForSingleObject(hProcess, dwTimeout) == WAIT_TIMEOUT)
     {
         TerminateProcess(hProcess, (UINT)-1);
@@ -114,10 +114,10 @@ void CMachineManagerMainProcess::OnMsg_6301(CMsg* pMsg, DWORD dwRelayID, DWORD, 
         {
             const char* pszName = pModule->szName;
             if (SingleInstance_Exists(pszName))
-                MachineManager_CloseOrTerminateProcess(pszName);
+                CMachineManagerMainProcess::CloseOrTerminateProcess(pszName);
             char szPath[MAX_PATH];
             // the start is tried with whatever the path holds
-            if (!MachineManager_BuildModuleExePath(szPath, pszName))
+            if (!CMachineManagerMainProcess::BuildModuleExePath(szPath, pszName))
                 LogPrintf(0x1000000, "GetProcessName() Failed!");
             STARTUPINFOA si;
             memset(&si, 0, sizeof(si));
@@ -164,7 +164,7 @@ void CMachineManagerMainProcess::OnMsg_6302(CMsg* pMsg, DWORD dwRelayID, DWORD, 
         }
         else
         {
-            MachineManager_CloseOrTerminateProcess(pModule->szName);
+            CMachineManagerMainProcess::CloseOrTerminateProcess(pModule->szName);
             BYTE byResult = 1;
             pReply->WriteBytes(&byResult, 1);
         }

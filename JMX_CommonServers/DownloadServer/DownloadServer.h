@@ -34,6 +34,10 @@ public:
     virtual bool OnLocalDataInitialized();                                  // 11
     // vf13 (0x4014a0): the session count graph. True.
     virtual bool InitMonitorCounters();                                     // 13
+public:
+    // CFindUserLimitConfig (0x4039c0): value of "USER_LIMIT" of the module's
+    // Server.cfg block, NULL without one.
+    static const char* FindUserLimitConfig();
 };
 
 C_ASSERT(sizeof(CDownloadServer) == 0x494);
@@ -43,7 +47,3 @@ extern CDownloadServer g_DownloadServer;
 
 // 0x4D23F8: the most sessions accepted from clients; (DWORD)-1 for no limit.
 extern DWORD g_dwDownloadUserLimit;
-
-// CDownloadServer_FindUserLimitConfig (0x4039c0): value of "USER_LIMIT" of the module's
-// Server.cfg block, NULL without one.
-const char* DownloadServer_FindUserLimitConfig();

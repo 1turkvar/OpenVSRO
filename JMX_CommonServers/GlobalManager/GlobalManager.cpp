@@ -37,7 +37,7 @@ CGlobalManager g_GlobalManager;
 // ---------------------------------------------------------------------------------------------
 // Monitor graphs
 
-bool __cdecl GlobalManager_ReadContentUserCounter(MONITOR_COUNTER* pCounter)
+bool __cdecl CGlobalManager::ReadContentUserCounter(MONITOR_COUNTER* pCounter)
 {
     switch (pCounter->dwID)
     {
@@ -71,7 +71,7 @@ static MONITOR_COUNTER* NewCounter(DWORD dwSelector)
     pCounter->fValue = 0;
     pCounter->dwSampleCount = 0;
     pCounter->dw14 = 0;
-    pCounter->pfnUpdate = GlobalManager_ReadContentUserCounter;
+    pCounter->pfnUpdate = CGlobalManager::ReadContentUserCounter;
     pCounter->dwID = dwSelector;
     return pCounter;
 }
@@ -79,7 +79,7 @@ static MONITOR_COUNTER* NewCounter(DWORD dwSelector)
 // ---------------------------------------------------------------------------------------------
 // Start-up steps
 
-void GlobalManager_LoadPunishments()
+void CGlobalManager::LoadPunishments()
 {
     CGlobalManagerMainProcess* pMain = g_pGlobalManagerProcess;
     if (!g_pPunishmentManager)
@@ -94,7 +94,7 @@ void GlobalManager_LoadPunishments()
                              &CGlobalManagerMainProcess::OnPunishmentTimer));
 }
 
-bool GlobalManager_InitValidationHistory()
+bool CGlobalManager::InitValidationHistory()
 {
     CGlobalManagerMainProcess* pMain = g_pGlobalManagerProcess;
     const char* pszPunisher = ServerConfig_FindExtraValue("AutomatedPunisher");
@@ -144,9 +144,10 @@ bool GlobalManager_InitValidationHistory()
     return true;
 }
 
-bool GlobalManager_LoadLastPlayTimeReset()
+bool CGlobalManager::LoadLastPlayTimeReset()
 {
-    COverlapJob_ResetPlayTimeOfGlobalServer* pJob = OverlapJob_AllocResetPlayTime();
+    COverlapJob_ResetPlayTimeOfGlobalServer* pJob = 
+        COverlapJob_ResetPlayTimeOfGlobalServer::Alloc();
     if (pJob->Setup(0, 0) && pJob->Execute() && pJob->OnComplete())
     {
         pJob->ReturnToPool();
@@ -352,11 +353,11 @@ bool CGlobalManager::OnLocalDataInitialized()
     }
     if (g_pAccountDBSession)
         ContentUser_LoadFranchiseIPs();
-    GlobalManager_LoadPunishments();
+    CGlobalManager::LoadPunishments();
     if (!g_pGlobalManagerSlave)
         BSAssertFail();
     g_pGlobalManagerSlave->m_pMainProcess = g_pGlobalManagerProcess;
-    if (!GlobalManager_InitValidationHistory())
+    if (!CGlobalManager::InitValidationHistory())
     {
         LogPrintf(0x2000000, "User Validation History Mgr Initialize Failed!!!");
         return false;
@@ -380,7 +381,7 @@ bool CGlobalManager::OnLocalDataInitialized()
     pMsg->WriteBytes(&g_pSelfBody->byDivisionID, 1);
     if (!RelayMsgToBody_6008(g_pGlobalManagerProcess, pMsg, g_pSelfBody->wParentID, 0, 0, 0))
         LogPrintf(0x2000001, "It was Failed to Initialize the Silk History Loadbalancer...");
-    if (!GlobalManager_LoadLastPlayTimeReset())
+    if (!CGlobalManager::LoadLastPlayTimeReset())
     {
         LogPrintf(0x2000000, "MeterRateSytem data loading failed....");
         return false;

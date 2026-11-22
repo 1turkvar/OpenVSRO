@@ -1114,7 +1114,7 @@ failed:
 int CSockStream::OnMsgReceivedAfterHandshake(CMsg* pMsg)
 {
     if (pMsg->GetOpcode() == SOCK_OP_FILE_DATA)
-        return Session_HandleFileTransferData(pMsg, this);
+        return HandleFileTransferData(pMsg);
     if (!m_pTask)
         return SOCK_ERR_NO_HANDLER;
     m_pTask->m_pQueue->Push(pMsg);
@@ -1126,7 +1126,7 @@ void CSockStream::SetHandshaked()
 {
     m_bHandshaked = TRUE;
     m_pfnOnMsg = &CSockStream::OnMsgReceivedAfterHandshake;
-    Session_PostHandshakeEvent(m_pSession);
+    m_pSession->PostHandshakeEvent();
 }
 
 // SockStream_ClearField130Locked

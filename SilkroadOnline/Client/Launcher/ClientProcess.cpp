@@ -11,7 +11,7 @@
 #include "BSLib/thread/Task.h"
 #include "BSNet/IBSNet.h"
 #include "BSNet/Msg.h"
-#include "Launcher/AutoFileManager.h"
+#include "Launcher/FileTransMgrFM.h"
 #include "Launcher/ClientNet.h"
 #include "Launcher/ClientNetData.h"
 #include "Common/Framework/MassiveMsg.h"
