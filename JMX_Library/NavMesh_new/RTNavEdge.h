@@ -3,6 +3,10 @@
 #include <winsock2.h>
 #include <windows.h>
 
+#include <vector>
+
+class CRTNavEdge;
+
 // RTNavCell.h: the cells of the server's navigation mesh. CRTNavCell (vftable 0xB43750, 9 slots)
 // is the base of CRTNavCellTri (vftable 0xB43ED8) and CRTNavCellQuad (vftable 0xB4365C, slots 5
 // and 6 inherited). Layout from the CRTNavCellTri ctors (0x9BDD20 copies +04 / +08 of the
@@ -38,14 +42,25 @@ C_ASSERT(sizeof(CRTNavCell) == 0x0C);
 
 // CRTNavCellQuad (vftable 0xB4365C, 11 slots, 0x78 bytes): a cell of the terrain mesh (the
 // cell vector of CRTNavMeshTerrain +0x48; sub_9A3130 destroys the elements through slot 8).
-// Slots 3, 4, 8 .. 10 and the members come with the chunk of the class.
+// Slots 3, 4, 8 .. 10 and the remaining members come with the chunk of the class.
 class CRTNavCellQuad : public CRTNavCell
 {
 public:
+    enum { SIDE_COUNT = 4 };
+
     virtual ~CRTNavCellQuad() {}                                            // 8 (0x9A2730)
 
 public:
-    BYTE    m_ab0C[0x6C];   // +0C the corners, edges and links (chunk of the class)
+    BYTE    m_ab0C[0x10];   // +0C the corners (chunk of the class)
+    // The number of edges linked to the cell (CRTNavEdgeInternal / CRTNavEdgeGlobal::LinkCells).
+    DWORD   m_dwEdgeCount;  // +1C
+    BYTE    m_ab20[0x18];   // +20 (chunk of the class)
+    // The edges of each side of the cell (LinkCells appends the edge to the side its byte
+    // +0x31 / +0x32 names; sub_9C0BE0 is the push_back).
+    std::vector<CRTNavEdge*> m_avecEdge[SIDE_COUNT];   // +38
 };
+
+C_ASSERT(FIELD_OFFSET(CRTNavCellQuad, m_dwEdgeCount) == 0x1C);
+C_ASSERT(FIELD_OFFSET(CRTNavCellQuad, m_avecEdge) == 0x38);
 
 C_ASSERT(sizeof(CRTNavCellQuad) == 0x78);

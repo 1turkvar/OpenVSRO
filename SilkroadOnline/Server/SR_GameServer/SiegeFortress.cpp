@@ -33,3 +33,71 @@ void CSiegeFortress::SetIntroduction(const std::string* pText)
         m_pRecord->SetColumn(&InstanceSiegeFortressData::Introduction, strText);
     }
 }
+
+// ---------------------------------------------------------------------------------------------
+// SiegeFortressDungeon / CSiegeFortress
+
+// sub_62DEF0
+SiegeFortressDungeon::SiegeFortressDungeon(const DWORD* pdwValue, const Vector3* pPos)
+{
+    m_w00 = 0;
+    m_dw04 = *pdwValue;
+    m_vPos.x = pPos->x;
+    m_vPos.y = pPos->y;
+    m_vPos.z = pPos->z;
+    m_by40 = 0;
+    m_by41 = 0;
+}
+
+namespace
+{
+
+// The arguments CSiegeFortress::ctor builds on its stack for the dungeon.
+const DWORD     s_dwDungeonValue = 0;
+const Vector3   s_vDungeonPos = { 0.0f, 0.0f, 0.0f };
+
+} // namespace
+
+// CSiegeFortress::ctor
+CSiegeFortress::CSiegeFortress()
+    : m_Dungeon(&s_dwDungeonValue, &s_vDungeonPos)
+{
+    m_dw78 = 0;
+    m_nTaxIncome = 0;
+}
+
+// CSiegeFortress::dtor
+CSiegeFortress::~CSiegeFortress()
+{
+}
+
+// CSiegeFortress::vf04
+__int64 CSiegeFortress::GetTaxIncome()
+{
+    if (!m_pRecord)
+        BSAssertFail();
+    return m_nTaxIncome;
+}
+
+// CSiegeFortress::vf05
+DWORD CSiegeFortress::SetTaxIncome(__int64 nValue)
+{
+    if (!m_pRecord)
+        BSAssertFail();
+    m_nTaxIncome = nValue;
+    return (DWORD)nValue;
+}
+
+// sub_62DEA0
+void SiegeFortressStoneState::AddDamage(int nDamage)
+{
+    if (!m_pRecord)
+    {
+        BSAssertFail();
+        if (!m_pRecord)
+            BSAssertFail();
+    }
+    CInstanceSiegeFortressStoneState* pRecord = GetRecord();
+    pRecord->SetColumn(&InstanceSiegeFortressStoneStateData::AccumulateDamage,
+                       nDamage + pRecord->AccumulateDamage);
+}

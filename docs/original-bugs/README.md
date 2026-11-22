@@ -555,3 +555,6 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [GS-2331](GS-2331.md) | SR_GameServer game trigger | minor | The trigger actions never delete their parameters |
 | [GS-2332](GS-2332.md) | SR_GameServer siege | wrong | The siege quest reward goes to the killer when the top attacker is offline |
 | [GS-2333](GS-2333.md) | SR_GameServer event daemon | minor | The height step of the event daemon monster spawn has no effect |
+| [GS-2350](GS-2350.md) | SR_GameServer siege | minor | A stone state whose add fails stays taken in its pool |
+| [GS-2351](GS-2351.md) | SR_GameServer siege | minor | Duplicate request / battle record rows leak at load |
+| [GS-2352](GS-2352.md) | SR_GameServer siege | minor | A stone state with 0 damage is treated as missing |

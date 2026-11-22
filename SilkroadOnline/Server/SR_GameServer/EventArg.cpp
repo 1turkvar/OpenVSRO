@@ -653,6 +653,18 @@ BOOL CGameWorldLayer::IsLastEnteredInstance(CGObjPC* pPC)
     return (DWORD)pData->DungeonKeyID == m_dwInstanceID;
 }
 
+// sub_5F86C0
+BOOL CGameWorldMgr::SendToWorldLayer(DWORD dwWorldLayer, CMsg* pMsg)
+{
+    CGameWorld* pWorld = FindWorld((WORD)dwWorldLayer);
+    if (!pWorld)
+    {
+        BSAssertFail();
+        return 0;
+    }
+    return pWorld->SendToInstance((WORD)(dwWorldLayer >> 16), pMsg) != 0;
+}
+
 // sub_5F8A60
 void CGameWorldMgr::SendFortressGuildInfo(DWORD dwWorldLayer, DWORD dwGuildID)
 {

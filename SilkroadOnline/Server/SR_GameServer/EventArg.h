@@ -258,8 +258,10 @@ public:
     // sub_5F8620 (chunk 93): the packet to every player of the game worlds; releases the packet
     // (vf19 of the network engine) at the end.
     void Broadcast(CMsg* pMsg);
-    // sub_5F86C0 (chunk 58): the packet to the players of the game world and layer.
-    void SendToWorldLayer(DWORD dwWorldLayer, CMsg* pMsg);
+    // sub_5F86C0 (world / layer DWORD and packet pushed): slot 25 (SendToInstance) of the world
+    // (low WORD) with the layer (the WORD at +2); TRUE when it returned non-zero, 0 (asserted)
+    // without the world.
+    BOOL SendToWorldLayer(DWORD dwWorldLayer, CMsg* pMsg);
     // sub_5F8A60 (__thiscall; world / layer DWORD and guild ID pushed; CGameWorld_Siege::
     // StartSiege): slot 46 of the world (low WORD) with the layer (the WORD at +2) and the
     // guild; asserted without the world.

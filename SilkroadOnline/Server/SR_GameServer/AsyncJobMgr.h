@@ -3,6 +3,7 @@
 #include <winsock2.h>
 #include <windows.h>
 #include <list>
+#include <string>
 
 #include "BSLib/BSDebug.h"
 #include "BSLib/ChunkAllocator.h"
@@ -97,11 +98,13 @@ struct AJ_TELEPORT_POINT
     Vector3 vPos;                   // +08
 };
 
-// The reference records of AJ_TARGET_RECORD_*: a WORD pointer at +0x20, the position as
-// shorts at +0x26 and a WORD at +0x2C or +0x48.
+// The reference records of AJ_TARGET_RECORD_* (also the teleport map +0xB8 of the reference
+// data): the ID, the code name, a WORD pointer at +0x20, the position as shorts at +0x26 and a
+// WORD at +0x2C or +0x48.
 struct AJ_POINT_RECORD
 {
-    BYTE        ab00[0x20];
+    DWORD       dwID;               // +00 (CSiegeFortress::SetRecord: the gate point)
+    std::string strCodeName;        // +04 (CSiegeFortress::SetRecord: LinkedTeleportCodeName)
     const WORD* pwRegionID;         // +20
     BYTE        ab24[2];
     short       anPos[3];           // +26
@@ -117,6 +120,7 @@ struct AJ_POINT_RECORD
     void Get48(Vector3* pPos, WORD* pwRegion, WORD* pwOut) const; // 0x407760
 };
 
+C_ASSERT(FIELD_OFFSET(AJ_POINT_RECORD, pwRegionID) == 0x20);
 C_ASSERT(FIELD_OFFSET(AJ_POINT_RECORD, anPos) == 0x26);
 C_ASSERT(FIELD_OFFSET(AJ_POINT_RECORD, w48) == 0x48);
 

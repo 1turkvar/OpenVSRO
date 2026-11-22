@@ -65,6 +65,23 @@ void CAutoFileManager::ReleaseObject(IGFXFileManager* pObject)
 
 #else // server
 
+// CAutoFileManager::scalar_deleting_dtor (0x9B2DC0): the body of FreeDll without its result.
+CAutoFileManager::~CAutoFileManager()
+{
+    if (m_hDll)
+    {
+        if (m_nRef)
+        {
+            MessageBoxA(NULL, "Ref != 0", "FreeDll Fail!", MB_OK);
+        }
+        else
+        {
+            FreeLibrary(m_hDll);
+            m_hDll = NULL;
+        }
+    }
+}
+
 bool CAutoFileManager::LoadDll(AUTOFM_STRING strPath)
 {
     if (m_hDll)

@@ -121,6 +121,8 @@ public:
 
     typedef std::map<std::string, Entry> EntryMap;
 
+    // sub_9ABFD0 (__stdcall): the list and the map, no owner and no callbacks, the limit 1024.
+    CNavObjMeshCache();
     // sub_99AC90 (name in ecx, cache pushed): one more user of the mesh (loaded through
     // m_pfnLoad when it is not; NULL when the load fails); a mesh coming back from the unused
     // list leaves it.

@@ -31,6 +31,11 @@
 #include "SR_GameServer/GObjChar.h"
 #include "SR_GameServer/GObjExtern.h"           // GameReferenceData_GetLevelData
 #include "SR_GameServer/Party.h"                // CParty::m_listMember
+#include "BSLib/ChunkAllocator.h"               // NetEngineLog
+#include "ServerCommon/GuildCommon.h"           // CGuildMember
+#include "SR_GameServer/EventHandlers.h"        // GameReferenceData_FindA34ByName
+#include "SR_GameServer/GameWorldExtern.h"      // GameReferenceData_Find0D0
+#include "SR_GameServer/GObjNPCNPC.h"           // GameReferenceData_FindEventZoneByName
 
 namespace
 {
@@ -1118,4 +1123,558 @@ CSiegeFortress* CSiegeFortressMgr::FindFortressOfGuild(DWORD dwGuildID)
             return pFortress;
     }
     return NULL;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Chunk 58: the structure jobs of the NPC request 0x705E and the structure hooks.
+
+namespace
+{
+
+// The error answer of the structure jobs: {kind, 2, WORD error} (the low WORD of dwError).
+// eax: the send's result.
+int SiegeJob_SendError(CGObjPC* pPC, BYTE byKind, DWORD dwError)
+{
+    CMsg* pAck = pPC->AllocMsgForPeer(0xB05E);
+    BYTE byResult = 2;
+    pAck->WriteBytes(&byKind, 1);
+    pAck->WriteBytes(&byResult, 1);
+    pAck->WriteBytes(&dwError, 2);
+    return pPC->SendMsgToPeer(pAck);
+}
+
+// The same, then 0 (the jobs that return 0 after their error answer).
+int SiegeJob_Refuse(CGObjPC* pPC, BYTE byKind, DWORD dwError)
+{
+    SiegeJob_SendError(pPC, byKind, dwError);
+    return 0;
+}
+
+// The entries of the reference data the structure jobs read by their offsets (the map +0xD0 of
+// GameReferenceData_Find0D0 and the event zones of GameReferenceData_FindEventZoneByName): the
+// ID (the RefEventStructID of the spot, DWORD +0), the code name of the structure
+// (std::string +0x50) and the code name of the game world (std::string +0x6C).
+inline DWORD SiegeSpot_GetID(const BYTE* pEntry)
+{
+    return *(const DWORD*)pEntry;
+}
+
+inline const std::string& SiegeSpot_GetStructCodeName(const BYTE* pEntry)
+{
+    return *(const std::string*)(pEntry + 0x50);
+}
+
+inline const std::string& SiegeSpot_GetWorldCodeName(const BYTE* pEntry)
+{
+    return *(const std::string*)(pEntry + 0x6C);
+}
+
+// The entries of the vector +0xA34 (GameReferenceData_FindA34ByName, by the structure's code
+// name): the code name of the destroyed structure (std::string +0x20) and of the upgrade of
+// each level 0 .. 3 (std::string +0x3C + 0x1C * level).
+inline const std::string& SiegeUpgrade_GetBaseCodeName(const BYTE* pEntry)
+{
+    return *(const std::string*)(pEntry + 0x20);
+}
+
+inline const std::string& SiegeUpgrade_GetLevelCodeName(const BYTE* pEntry, BYTE byLevel)
+{
+    return *(const std::string*)(pEntry + 0x3C + 0x1C * byLevel);
+}
+
+} // namespace
+
+// sub_634020 (the job of the kind 23, 0xB05E; packet in eax, player in edi, manager and game ID
+// pushed): the fortress ID; the object of the game ID must be a barricade (slot 254, else
+// 0x282B) of the player's guild (0x282C) and the player a siege commander, deputy or
+// authority 4 of his guild (0x282F; a missing guild member is asserted, then read); a missing
+// fortress or a structure in state 1 gives 3. Else the structure's HP become 0, its state 1, and
+// PostStructRemove's result is returned. The error: {23, 2, WORD error}.
+int CSiegeFortressMgr::Sub634020(CGObjPC* pPC, CMsg* pMsg, DWORD dwGameID)
+{
+    DWORD dwFortressID;
+    *pMsg >> dwFortressID;
+    DWORD dwError;
+    CGObjChar* pObj = CGame::FindObjectByID(dwGameID);
+    if (!pObj || !pObj->IsSiegeStructType6())
+    {
+        dwError = 0x282B;
+    }
+    else
+    {
+        CGObjSiegeStruct* pStruct = static_cast<CGObjSiegeStruct*>(pObj);
+        DWORD dwOwnerGuildID = pStruct->GetOwnerGuildID();
+        if (pPC->GetGuildID() != dwOwnerGuildID)
+        {
+            dwError = 0x282C;
+        }
+        else
+        {
+            CGuild* pGuild = pPC->m_pGuildMember;
+            CGuildMember* pMember = pGuild->FindMember((DWORD)pPC->GetID64());
+            if (!pMember)
+                BSAssertFail();
+            if (!pMember->IsSiegeCommander() && !pMember->IsSiegeDeputy()
+                && !pMember->IsSiegeAuthority4())
+            {
+                dwError = 0x282F;
+            }
+            else
+            {
+                CSiegeFortress* pFortress = FindFortress(dwFortressID);
+                if (!pFortress || pStruct->GetState() == 1)
+                {
+                    dwError = 3;
+                }
+                else
+                {
+                    pStruct->SetCurHP(0);
+                    pStruct->SetState(1, 0);
+                    DWORD dwSpotID = pStruct->GetRefEventStructID();
+                    return pFortress->PostStructRemove(dwSpotID, pPC);
+                }
+            }
+        }
+    }
+    return SiegeJob_SendError(pPC, 23, dwError);
+}
+
+// sub_6341B0 (the job of the kind 10, 0xB05E; packet in eax, player in ebx, manager pushed): the
+// fortress ID and the spot ID. No spot entry 3, no reference object of its structure 0x281E, a
+// structure of TypeID 1-2-5-6 refused (0x281F: only that type is built here), a spot of another
+// fortress 0x2820; else BuildStruct of the structure for the player's guild (its result is
+// ignored) when the fortress exists, and 1 (also without the fortress). The error: {10, 2, WORD
+// error} and 0.
+int CSiegeFortressMgr::Sub6341B0(CGObjPC* pPC, CMsg* pMsg, CGObjChar* /*pNPC*/)
+{
+    DWORD dwFortressID;
+    DWORD dwSpotID;
+    *pMsg >> dwFortressID;
+    *pMsg >> dwSpotID;
+    DWORD dwError;
+    const BYTE* pEntry = GameReferenceData_Find0D0(GetSingleton_CGameReferenceData(), dwSpotID);
+    if (!pEntry)
+    {
+        dwError = 3;
+    }
+    else
+    {
+        const RefObjChar* pRefObj = (const RefObjChar*)GameReferenceData_FindObjByCodeName(
+            GetSingleton_CGameReferenceData(), SiegeSpot_GetStructCodeName(pEntry));
+        if (!pRefObj)
+        {
+            dwError = 0x281E;
+        }
+        else
+        {
+            WORD wTypeID = pRefObj->TypeID;
+            if (!TypeID_Is1_2_5_6(&wTypeID))
+            {
+                dwError = 0x281F;
+            }
+            else if (GameReferenceData_FindFortressIDOfWorld(GetSingleton_CGameReferenceData(),
+                                                             SiegeSpot_GetWorldCodeName(pEntry))
+                     != dwFortressID)
+            {
+                dwError = 0x2820;
+            }
+            else
+            {
+                CSiegeFortress* pFortress = FindFortress(dwFortressID);
+                if (pFortress)
+                {
+                    pFortress->BuildStruct(pPC, pPC->GetGuildID(), dwSpotID,
+                                           (DWORD)pRefObj->ID, (DWORD)pRefObj->MaxHP);
+                }
+                return 1;
+            }
+        }
+    }
+    return SiegeJob_Refuse(pPC, 10, dwError);
+}
+
+// sub_634350 (the job of the kind 11, 0xB05E; packet in ecx, manager and player pushed): the
+// fortress ID, the spot ID and (forward) the upgrade level 0 .. 3. The checks in order: the spot
+// entry (3), the reference object of its structure (0x2821), not of TypeID 1-2-5-6 (0x2822),
+// TypeID 1-2-5-5 or no siege running (0x2818), the level (0x2824), the spot's fortress
+// (0x2823), the fortress and its structure on the spot (3), full HP (0x2839), the structure's
+// reference object, its upgrade entry and the upgrade's reference object of the level, the
+// player's guild and guild member (3), a siege commander or authority 4 (0x2833), the upgrade's
+// ReqLevel1 against the player's level (0x2834), Except_1 of the structure against the gold
+// (0x2835), Except_2 against the guild's GatheredSP (0x2836), Except_3 against the minutes since
+// the structure was made (0x2837). Then a SiegeFortressStruct of the upgrade (the owner guild of
+// the structure, MakeDate now) goes to AddRequest (its result ignored) and 1. The error: {11, 2,
+// WORD error} and 0.
+int CSiegeFortressMgr::Sub634350(CGObjPC* pPC, CMsg* pMsg, CGObjChar* /*pNPC*/)
+{
+    DWORD dwFortressID;
+    DWORD dwSpotID;
+    *pMsg >> dwFortressID;
+    *pMsg >> dwSpotID;
+    const BYTE* pEntry = GameReferenceData_Find0D0(GetSingleton_CGameReferenceData(), dwSpotID);
+    if (!pEntry)
+        return SiegeJob_Refuse(pPC, 11, 3);
+    const RefObjChar* pRefObj = (const RefObjChar*)GameReferenceData_FindObjByCodeName(
+        GetSingleton_CGameReferenceData(), SiegeSpot_GetStructCodeName(pEntry));
+    if (!pRefObj)
+        return SiegeJob_Refuse(pPC, 11, 0x2821);
+    WORD wTypeID = pRefObj->TypeID;
+    if (TypeID_Is1_2_5_6(&wTypeID))
+        return SiegeJob_Refuse(pPC, 11, 0x2822);
+    wTypeID = pRefObj->TypeID;
+    if (!TypeID_Is1_2_5_5(&wTypeID) && IsSiegeRunning())
+        return SiegeJob_Refuse(pPC, 11, 0x2818);
+    BYTE byLevel = pMsg->ReadForwardOnly<BYTE>();
+    if (byLevel > 3)
+        return SiegeJob_Refuse(pPC, 11, 0x2824);
+    if (dwFortressID != GameReferenceData_FindFortressIDOfWorld(
+                            GetSingleton_CGameReferenceData(), SiegeSpot_GetWorldCodeName(pEntry)))
+        return SiegeJob_Refuse(pPC, 11, 0x2823);
+    CSiegeFortress* pFortress = FindFortress(dwFortressID);
+    if (!pFortress)
+        return SiegeJob_Refuse(pPC, 11, 3);
+    CGObjSiegeStruct* pStruct =
+        static_cast<CGObjSiegeStruct*>(pFortress->FindStruct(SiegeSpot_GetID(pEntry)));
+    if (!pStruct || pStruct->GetRefEventStructID() != SiegeSpot_GetID(pEntry))
+        return SiegeJob_Refuse(pPC, 11, 3);
+    int nMaxHP = pStruct->GetMaxHP();
+    if (pStruct->GetCurHP() != nMaxHP)
+        return SiegeJob_Refuse(pPC, 11, 0x2839);
+    const RefObjChar* pStructRef = static_cast<const RefObjChar*>(pStruct->m_pRecord->m_pRefObj);
+    if (!pStructRef)
+        return SiegeJob_Refuse(pPC, 11, 3);
+    const BYTE* pUpgrade;
+    {
+        std::string strCodeName(pStruct->GetCodeName());
+        pUpgrade = GameReferenceData_FindA34ByName(GetSingleton_CGameReferenceData(), strCodeName);
+    }
+    if (!pUpgrade)
+        return SiegeJob_Refuse(pPC, 11, 3);
+    const RefObjChar* pNewRef = (const RefObjChar*)GameReferenceData_FindObjByCodeName(
+        GetSingleton_CGameReferenceData(), SiegeUpgrade_GetLevelCodeName(pUpgrade, byLevel));
+    if (!pNewRef)
+        return SiegeJob_Refuse(pPC, 11, 3);
+    CGuild* pGuild = pPC->m_pGuildMember;
+    if (!pGuild)
+        return SiegeJob_Refuse(pPC, 11, 3);
+    CGuildMember* pMember = pGuild->FindMember((DWORD)pPC->GetID64());
+    if (!pMember)
+        return SiegeJob_Refuse(pPC, 11, 3);
+    if (!pMember->IsSiegeCommander() && !pMember->IsSiegeAuthority4())
+        return SiegeJob_Refuse(pPC, 11, 0x2833);
+    if (pNewRef->ReqLevel[0].Level > pPC->GetLevel())
+        return SiegeJob_Refuse(pPC, 11, 0x2834);
+    if ((__int64)(DWORD)pStructRef->Except[0].Value > pPC->GetPCRecord()->RemainGold)
+        return SiegeJob_Refuse(pPC, 11, 0x2835);
+    if ((DWORD)pStructRef->Except[1].Value > (DWORD)pGuild->m_pRecord->GatheredSP)
+        return SiegeJob_Refuse(pPC, 11, 0x2836);
+
+    // The minutes since the structure was made (as CSiegeFortress::WriteStructRemainTimes: the
+    // components of now first, then the MakeDate).
+    CDateTime dtCurrent = CDateTime::GetCurrent();
+    WORD wYear = (WORD)dtCurrent.GetYear();
+    WORD wMonth = (WORD)dtCurrent.GetMonth();
+    WORD wDay = (WORD)dtCurrent.GetDay();
+    WORD wHour = (WORD)dtCurrent.GetHour();
+    WORD wMinute = (WORD)dtCurrent.GetMinute();
+    WORD wSecond = (WORD)dtCurrent.GetSecond();
+    const TIMESTAMP_STRUCT* pMade = pStruct->GetMakeDate();
+    CDateTime dtMade(pMade->year, pMade->month, pMade->day, pMade->hour, pMade->minute,
+                     pMade->second);
+    CDateTime dtNow((short)wYear, wMonth, wDay, wHour, wMinute, wSecond);
+    DWORD dwMinutes = (DWORD)(dtNow - dtMade).GetTotalMinutes();
+    if ((DWORD)pStructRef->Except[2].Value > dwMinutes)
+        return SiegeJob_Refuse(pPC, 11, 0x2837);
+
+    SiegeFortressStruct* pRequest = SiegeFortressStruct::Alloc();
+    pRequest->dwFortressID = dwFortressID;
+    pRequest->dwOwnerGuildID = pStruct->GetOwnerGuildID();
+    pRequest->dwRefEventStructID = SiegeSpot_GetID(pEntry);
+    pRequest->dwRefObjID = (DWORD)pNewRef->ID;
+    pRequest->nHP = pNewRef->MaxHP;
+    pRequest->wState = 0;
+    GM_GetLocalTimestamp(&pRequest->MakeDate);
+    pFortress->AddRequest(pPC, pRequest, byLevel);
+    return 1;
+}
+
+// sub_634850 (the job of the kind 24, 0xB05E; packet in eax, player in edi, manager pushed):
+// {24, 1, the fortress ID, WriteStructRemainTimes} and 1 for a fortress, else {24, 2, WORD 3}
+// and 0.
+int CSiegeFortressMgr::Sub634850(CGObjPC* pPC, CMsg* pMsg, CGObjChar* /*pNPC*/)
+{
+    DWORD dwFortressID;
+    *pMsg >> dwFortressID;
+    CMsg* pAck = pPC->AllocMsgForPeer(0xB05E);
+    CSiegeFortress* pFortress = FindFortress(dwFortressID);
+    BYTE byKind = 24;
+    BYTE byResult;
+    if (pFortress)
+    {
+        byResult = 1;
+        pAck->WriteBytes(&byKind, 1);
+        pAck->WriteBytes(&byResult, 1);
+        pAck->WriteBytes(&dwFortressID, 4);
+        pFortress->WriteStructRemainTimes(pAck);
+        pPC->SendMsgToPeer(pAck);
+        return 1;
+    }
+    DWORD dwError = 3;
+    byResult = 2;
+    pAck->WriteBytes(&byKind, 1);
+    pAck->WriteBytes(&byResult, 1);
+    pAck->WriteBytes(&dwError, 2);
+    pPC->SendMsgToPeer(pAck);
+    return 0;
+}
+
+// sub_634950 (the job of the kind 12, 0xB05E; packet in eax, manager and player pushed): the
+// repair of a structure. The fortress ID and the spot ID; while a siege runs 0x2818, no spot
+// entry or structure 3, no reference object 0x2825, a spot of another fortress 0x2826, no gold
+// 0x2830. Without the fortress: 1 and no answer. A destroyed structure (HP 0) must be revivable
+// (slot 55, else 0x2832) and its CostRevive is taken from the gold first (0x2830 when it is
+// more). CalcRepair's error (other than 1) is answered. Without HP to add the structure is
+// revived with 1 HP when it was destroyed (else 0x2830); otherwise the cost and the revive cost
+// become the pending gold of the structure (CLAMP 1 .. the player's gold, the original line
+// 3891) and the HP are added. Then the state 0 (forced) and PostStructUpdate with 12 (its result
+// ignored): 1. The error: {12, 2, WORD error} and 0.
+int CSiegeFortressMgr::Sub634950(CGObjPC* pPC, CMsg* pMsg, CGObjChar* /*pNPC*/)
+{
+    DWORD dwFortressID;
+    DWORD dwSpotID;
+    *pMsg >> dwFortressID;
+    *pMsg >> dwSpotID;
+    DWORD dwError = 1;
+    if (IsSiegeRunning())
+        return SiegeJob_Refuse(pPC, 12, 0x2818);
+    const BYTE* pEntry = GameReferenceData_Find0D0(GetSingleton_CGameReferenceData(), dwSpotID);
+    if (!pEntry)
+        return SiegeJob_Refuse(pPC, 12, 3);
+    if (!GameReferenceData_FindObjByCodeName(GetSingleton_CGameReferenceData(),
+                                             SiegeSpot_GetStructCodeName(pEntry)))
+        return SiegeJob_Refuse(pPC, 12, 0x2825);
+    if (dwFortressID != GameReferenceData_FindFortressIDOfWorld(
+                            GetSingleton_CGameReferenceData(), SiegeSpot_GetWorldCodeName(pEntry)))
+        return SiegeJob_Refuse(pPC, 12, 0x2826);
+    CSiegeFortress* pFortress = FindFortress(dwFortressID);
+    if (!pFortress)
+        return 1;
+    CGObjSiegeStruct* pStruct = static_cast<CGObjSiegeStruct*>(pFortress->FindStruct(dwSpotID));
+    if (!pStruct)
+        return SiegeJob_Refuse(pPC, 12, 3);
+    __int64 nGold = pPC->GetPCRecord()->RemainGold;
+    if (nGold <= 0)
+        return SiegeJob_Refuse(pPC, 12, 0x2830);
+    DWORD dwRevive = 0;
+    if (!pStruct->GetCurHP())
+    {
+        if (!pStruct->CanRevive())
+            return SiegeJob_Refuse(pPC, 12, 0x2832);
+        if (!pStruct->m_pRecord->m_pRefObj)
+            BSAssertFail();
+        dwRevive = (DWORD)pStruct->m_pRecord->m_pRefObj->CostRevive;
+        if ((__int64)dwRevive > nGold)
+            return SiegeJob_Refuse(pPC, 12, 0x2830);
+        nGold -= dwRevive;
+        if (nGold < 0)
+            BSAssertFail();
+    }
+    int nHP = 0;
+    DWORD dwCost = pStruct->CalcRepair(nGold, &nHP, (WORD*)&dwError);
+    if ((WORD)dwError != 1)
+        return SiegeJob_Refuse(pPC, 12, dwError);
+    if (!nHP)
+    {
+        if (!dwRevive)
+            return SiegeJob_Refuse(pPC, 12, 0x2830);
+        pStruct->Recover(1, 0, 0x200);
+    }
+    else
+    {
+        DWORD dwTotal = dwCost + dwRevive;
+        __int64 nMax = pPC->GetPCRecord()->RemainGold;
+        __int64 nPending;
+        if (nMax < 1)
+        {
+            NetEngineLog(0x2000001,
+                         "CLAMP() ==> min(%.3f) exceeded max(%.3f) value), File: %s, Line: %d",
+                         1.0, (double)nMax,
+                         "D:\\WORK2005\\Source\\SilkroadOnline\\Server\\SR_GameServer\\"
+                         "SiegeFortressMgr.cpp",
+                         3891);
+            nPending = 1;
+        }
+        else
+        {
+            nPending = dwTotal < 1 ? 1 : dwTotal;
+        }
+        nMax = pPC->GetPCRecord()->RemainGold;
+        if (nPending >= nMax)
+            nPending = nMax;
+        pStruct->m_nPendingGold = nPending;
+        pStruct->Recover(nHP, 0, 0x200);
+    }
+    pStruct->SetState(0, 1);
+    pFortress->PostStructUpdate(pPC, pStruct, 0x0C);
+    return 1;
+}
+
+// sub_634C90 (the job of the kind 21, 0xB05E; packet in eax, player in ebx; manager, NPC
+// pushed): the fortress ID and the new state (WORD). The NPC's reference object names its event
+// zone (OrgObjCodeName128); no reference object 3, no zone 0x2828 (0x2827 for a state other than
+// 0), a zone of another fortress 0x2829, no structure on the zone's spot 3, a structure whose
+// state has bit 0 set 0x283C (the error: {21, 2, WORD error}, the send's result). Without the
+// fortress 0. Else SetState with the state; PostStructUpdate with 0x15 when it returned 1 (its
+// result returned), else SetState's result.
+int CSiegeFortressMgr::Sub634C90(CGObjPC* pPC, CMsg* pMsg, CGObjChar* pNPC)
+{
+    DWORD dwFortressID;
+    WORD wState;
+    *pMsg >> dwFortressID;
+    *pMsg >> wState;
+    const RefObjCommon* pRefObj = pNPC->m_pRecord->m_pRefObj;
+    if (!pRefObj)
+        return SiegeJob_SendError(pPC, 21, 3);
+    const BYTE* pZone = GameReferenceData_FindEventZoneByName(GetSingleton_CGameReferenceData(),
+                                                              pRefObj->OrgObjCodeName128);
+    if (!pZone)
+        return SiegeJob_SendError(pPC, 21, (WORD)(0x2828 - (wState != 0)));
+    if (dwFortressID != GameReferenceData_FindFortressIDOfWorld(
+                            GetSingleton_CGameReferenceData(), SiegeSpot_GetWorldCodeName(pZone)))
+        return SiegeJob_SendError(pPC, 21, 0x2829);
+    CSiegeFortress* pFortress = FindFortress(dwFortressID);
+    if (!pFortress)
+        return 0;
+    CGObjSiegeStruct* pStruct =
+        static_cast<CGObjSiegeStruct*>(pFortress->FindStruct(SiegeSpot_GetID(pZone)));
+    if (!pStruct)
+        return SiegeJob_SendError(pPC, 21, 3);
+    if (pStruct->GetState() & 1)
+        return SiegeJob_SendError(pPC, 21, 0x283C);
+    int nResult = pStruct->SetState(wState, 0);
+    if (nResult == 1)
+        return pFortress->PostStructUpdate(pPC, pStruct, 0x15);
+    return nResult;
+}
+
+// sub_634E30 (the GM command's kind 21; packet in eax; manager, player pushed): the fortress ID,
+// the spot ID and the state (BYTE, 0 or 2; any other: 0). No spot entry, a spot of another
+// fortress or no structure on the spot: 0; without the fortress 1. Else SetState with the state
+// and, when it returned 1, PostStructUpdate with 0x15 for the player (pNPC; its result
+// ignored): 1.
+int CSiegeFortressMgr::Sub634E30(CGObjPC* /*pPC*/, CMsg* pMsg, CGObjChar* pNPC)
+{
+    DWORD dwFortressID;
+    DWORD dwSpotID;
+    BYTE byState;
+    *pMsg >> dwFortressID;
+    *pMsg >> dwSpotID;
+    *pMsg >> byState;
+    if (byState != 2 && byState != 0)
+        return 0;
+    const BYTE* pEntry = GameReferenceData_Find0D0(GetSingleton_CGameReferenceData(), dwSpotID);
+    if (!pEntry)
+        return 0;
+    if (dwFortressID != GameReferenceData_FindFortressIDOfWorld(
+                            GetSingleton_CGameReferenceData(), SiegeSpot_GetWorldCodeName(pEntry)))
+        return 0;
+    CSiegeFortress* pFortress = FindFortress(dwFortressID);
+    if (!pFortress)
+        return 1;
+    CGObjSiegeStruct* pStruct =
+        static_cast<CGObjSiegeStruct*>(pFortress->FindStruct(SiegeSpot_GetID(pEntry)));
+    if (!pStruct)
+        return 0;
+    if (pStruct->SetState(byState, 0) == 1)
+        pFortress->PostStructUpdate(static_cast<CGObjPC*>(pNPC), pStruct, 0x15);
+    return 1;
+}
+
+// sub_634F60 (fortress ID in eax; the manager and the spot ID pushed): PostStructRemove of the
+// spot without a player when the fortress exists. eax: its result or the NULL fortress (the
+// callers ignore it).
+void CSiegeFortressMgr::Sub634F60(DWORD dwFortressID, DWORD dwRefEventStructID)
+{
+    CSiegeFortress* pFortress = FindFortress(dwFortressID);
+    if (pFortress)
+        pFortress->PostStructRemove(dwRefEventStructID, NULL);
+}
+
+// sub_634F90 (fortress ID in eax; the manager and the spot ID pushed): PostStructUpdate of the
+// structure of the spot without a player and with the value 0. eax: as Sub634F60.
+void CSiegeFortressMgr::SaveStruct(DWORD dwFortressID, DWORD dwRefEventStructID)
+{
+    CSiegeFortress* pFortress = FindFortress(dwFortressID);
+    if (pFortress)
+    {
+        CGObjSiegeStruct* pStruct =
+            static_cast<CGObjSiegeStruct*>(pFortress->FindStruct(dwRefEventStructID));
+        if (pStruct)
+            pFortress->PostStructUpdate(NULL, pStruct, 0);
+    }
+}
+
+// sub_634FD0 (__stdcall manager, fortress ID, spot ID): a destroyed structure of type 5 is
+// replaced: the reference object of the destroyed structure (the upgrade entry of its code name,
+// std::string +0x20) becomes a SiegeFortressStruct (no owner guild, HP 0, MakeDate now) that
+// goes to AddRequest without a player and with the value 0. Nothing without the fortress, the
+// structure, a structure of another type, the entry or the reference object.
+void CSiegeFortressMgr::Sub634FD0(DWORD dwFortressID, DWORD dwRefEventStructID)
+{
+    CSiegeFortress* pFortress = FindFortress(dwFortressID);
+    if (!pFortress)
+        return;
+    CGObjSiegeStruct* pStruct =
+        static_cast<CGObjSiegeStruct*>(pFortress->FindStruct(dwRefEventStructID));
+    if (!pStruct || !pStruct->IsSiegeStructType5())
+        return;
+    const BYTE* pUpgrade;
+    {
+        std::string strCodeName(pStruct->GetCodeName());
+        pUpgrade = GameReferenceData_FindA34ByName(GetSingleton_CGameReferenceData(), strCodeName);
+    }
+    if (!pUpgrade)
+        return;
+    const RefObjCommon* pRefObj = (const RefObjCommon*)GameReferenceData_FindObjByCodeName(
+        GetSingleton_CGameReferenceData(), SiegeUpgrade_GetBaseCodeName(pUpgrade));
+    if (!pRefObj)
+        return;
+    SiegeFortressStruct* pRequest = SiegeFortressStruct::Alloc();
+    pRequest->dwFortressID = dwFortressID;
+    pRequest->dwOwnerGuildID = 0;
+    pRequest->dwRefEventStructID = pStruct->GetRefEventStructID();
+    pRequest->dwRefObjID = (DWORD)pRefObj->ID;
+    pRequest->nHP = 0;
+    pRequest->wState = 0;
+    GM_GetLocalTimestamp(&pRequest->MakeDate);
+    pFortress->AddRequest(NULL, pRequest, 0);
+}
+
+// sub_6352C0 (fortress ID in eax, attacker in ecx, damage in ebx, manager pushed): the
+// attacker's guild (the attacker is a player: TakeDamageInSiege checked it) adds the damage to
+// its stone state of the fortress (PostStoneStateUpdate) or, without one, gets a new stone state
+// (PostStoneStateAdd). A missing fortress is asserted. eax: the posts' result, 0 or the assert's
+// (the caller ignores it).
+void CSiegeFortressMgr::Sub6352C0(DWORD dwFortressID, CGObjChar* pAttacker, int nDamage)
+{
+    CSiegeFortress* pFortress = FindFortress(dwFortressID);
+    if (!pFortress)
+    {
+        BSAssertFail();
+        return;
+    }
+    CGObjPC* pPC = static_cast<CGObjPC*>(pAttacker);
+    // BUG(GS-2352): the test is the stone state's AccumulateDamage, not the stone state itself:
+    // a guild whose stone state holds 0 damage gets one more stone state (and record) per hit.
+    if (!pFortress->GetStoneStateDamage(pPC->GetGuildID()))
+    {
+        pFortress->PostStoneStateAdd(nDamage, pPC);
+        return;
+    }
+    SiegeFortressStoneState* pStoneState = pFortress->FindStoneState(pPC->GetGuildID());
+    if (pStoneState)
+    {
+        pStoneState->AddDamage(nDamage);
+        pFortress->PostStoneStateUpdate(pStoneState);
+    }
 }

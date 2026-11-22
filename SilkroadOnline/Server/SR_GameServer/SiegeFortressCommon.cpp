@@ -41,6 +41,10 @@
 #include "SR_GameServer/ServiceCondition.h"
 #include "SR_GameServer/GameWorldExtern.h"     // g_pRegionManager
 #include "NavMesh_new/RegionManagerBody.h"      // IRegionManager
+#include "ServerCommon/PoolObject.h"             // PoolObject_Alloc
+#include "ServerCommon/ShardDB.h"                // g_pShardDB
+#include "ServerCommon/TableKeeper.h"            // CDBObjectList_DetachAndClear
+#include "SR_GameServer/AsyncJobMgr.h"           // AJ_POINT_RECORD
 
 namespace
 {
@@ -1747,6 +1751,481 @@ int CSiegeFortress::AddRequest(CGObjPC* pPC, SiegeFortressStruct* pRequest, BYTE
     {
         pJob->ReturnToPool();
         SiegeFortressStruct::Free(pRequest);
+        return 0;
+    }
+    return 1;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Chunk 58: the sub record pools, the constructor / destructor, the loaders, the stone states
+// and the structure statements.
+
+CChunkAllocatorST<SiegeFortressRequest> SiegeFortressRequest::s_Pool(NULL, 0, 500,
+                                                                     "SiegeFortressRequest");
+CChunkAllocatorST<SiegeFortressItemForge> SiegeFortressItemForge::s_Pool(NULL, 0, 500,
+                                                                         "SiegeFortressItemForge");
+CChunkAllocatorST<SiegeFortressBattleRecord> SiegeFortressBattleRecord::s_Pool(
+    NULL, 0, 500, "SiegeFortressBattleRecord");
+// The name of this pool is not read from the binary (sub_62B0B0's SetName helper was not
+// dumped); the other three are the class names.
+CChunkAllocatorST<SiegeFortressStoneState> SiegeFortressStoneState::s_Pool(
+    NULL, 0, 500, "SiegeFortressStoneState");
+
+// sub_627C00
+SiegeFortressRequest* SiegeFortressRequest::New()
+{
+    return PoolObject_Alloc<SiegeFortressRequest>();
+}
+
+// sub_627EA0
+SiegeFortressItemForge* SiegeFortressItemForge::New()
+{
+    return PoolObject_Alloc<SiegeFortressItemForge>();
+}
+
+// sub_6283C0
+SiegeFortressBattleRecord* SiegeFortressBattleRecord::New()
+{
+    return PoolObject_Alloc<SiegeFortressBattleRecord>();
+}
+
+// sub_628720
+SiegeFortressStoneState* SiegeFortressStoneState::New()
+{
+    return PoolObject_Alloc<SiegeFortressStoneState>();
+}
+
+// sub_627CB0
+BOOL SiegeFortressSubRecord::SetRecord(CDBRecord* pRecord)
+{
+    if (!pRecord)
+        BSAssertFail();
+    m_pRecord = pRecord;
+    return 1;
+}
+
+// sub_628950
+CSiegeFortressCommon::CSiegeFortressCommon()
+{
+    m_pRecord = NULL;
+    m_dw08 = 0;
+    m_dw0C = 1;
+    m_w10 = 0;
+}
+
+// CSiegeFortressCommon::dtor. The pool table is read without the singleton's assert.
+CSiegeFortressCommon::~CSiegeFortressCommon()
+{
+    CSiegeFortressCommon::Clear();
+    if (m_pRecord)
+    {
+        if (g_pShardDB)
+            g_pShardDB->GetTable(0x25)->FreeRecord(m_pRecord);
+        m_pRecord = NULL;
+    }
+}
+
+// CSiegeFortressCommon::vf01. CreatedDungeonTime counts as unset when its year, month or day
+// is 0.
+int CSiegeFortressCommon::SetRecord(CInstanceSiegeFortress* pRecord)
+{
+    if (m_pRecord || !pRecord)
+    {
+        BSAssertFail();
+        return 0;
+    }
+    m_pRecord = pRecord;
+    TIMESTAMP_STRUCT& tsCreated = pRecord->CreatedDungeonTime;
+    if (!tsCreated.year || !tsCreated.month || !tsCreated.day)
+        GM_GetLocalTimestamp(&tsCreated);
+    return 1;
+}
+
+// sub_628C10
+void CSiegeFortressCommon::AssertList48Empty()
+{
+    if (m_list48.size())
+        BSAssertFail();
+}
+
+// sub_628E80
+void CSiegeFortressCommon::AssertList54Empty()
+{
+    if (m_list54.size())
+        BSAssertFail();
+}
+
+namespace
+{
+
+// The selection of the loaders (their common head): the records of instance table nTable with
+// the FortressID of the record into *pList. The table pointer is checked once more after
+// CTableKeeper::GetTable (which asserts itself when the vector is too short).
+BOOL SiegeFortress_SelectSubRecords(CInstanceSiegeFortress* pRecord, unsigned int nTable,
+                                    CDBRecordList* pList)
+{
+    char szWhere[0xC00];
+    if (StringCchPrintfA(szWhere, 0xC00, "WHERE FortressID = %d",
+                         AssertedRecord(pRecord)->FortressID) != S_OK)
+    {
+        BSAssertFail();
+        return FALSE;
+    }
+    if (!g_pShardDB)
+        BSAssertFail();
+    CDBTable* pTable = g_pShardDB->GetTable(nTable);
+    if (!pTable)
+    {
+        BSAssertFail();
+        return FALSE;
+    }
+    if (!pTable->SelectWhere(szWhere, 6, pList, 0))
+    {
+        BSAssertFail();
+        CDBObjectList_DetachAndClear(pList, pTable);
+        return FALSE;
+    }
+    return TRUE;
+}
+
+} // namespace
+
+// sub_628EE0
+BOOL CSiegeFortressCommon::LoadObjects()
+{
+    CDBRecordList listRecord;
+    if (!SiegeFortress_SelectSubRecords(m_pRecord, 0x26, &listRecord))
+        return FALSE;
+    for (CDBRecordList::iterator it = listRecord.begin(); it != listRecord.end(); ++it)
+        m_list48.push_back(static_cast<CInstanceSiegeFortressObject*>(*it));
+    return TRUE;
+}
+
+// sub_629100: the result of SetRecord is not tested; a NULL forge is asserted, then used.
+BOOL CSiegeFortressCommon::LoadItemForges()
+{
+    CDBRecordList listRecord;
+    if (!SiegeFortress_SelectSubRecords(m_pRecord, 0x27, &listRecord))
+        return FALSE;
+    for (CDBRecordList::iterator it = listRecord.begin(); it != listRecord.end(); ++it)
+    {
+        SiegeFortressItemForge* pForge = SiegeFortressItemForge::New();
+        if (!pForge)
+            BSAssertFail();
+        pForge->SetRecord(*it);
+        m_listItemForge.push_back(pForge);
+    }
+    return TRUE;
+}
+
+// sub_629340. The New result is not tested.
+BOOL CSiegeFortressCommon::LoadRequests()
+{
+    CDBRecordList listRecord;
+    if (!SiegeFortress_SelectSubRecords(m_pRecord, 0x28, &listRecord))
+        return FALSE;
+    for (CDBRecordList::iterator it = listRecord.begin(); it != listRecord.end(); ++it)
+    {
+        SiegeFortressRequest* pRequest = SiegeFortressRequest::New();
+        if (!pRequest->SetRecord(*it))
+        {
+            BSAssertFail();
+            return FALSE;
+        }
+        if (!pRequest->GetRecord())
+            BSAssertFail();
+        DWORD dwGuildID = (DWORD)pRequest->GetRecord()->GuildID;
+        // BUG(GS-2351): a second row of the same guild is not inserted; its sub record stays
+        // taken in the pool and its record is never returned to the table.
+        m_mapRequest.insert(RequestMap::value_type(dwGuildID, pRequest));
+    }
+    return TRUE;
+}
+
+// sub_629590. The New result is not tested.
+BOOL CSiegeFortressCommon::LoadBattleRecords()
+{
+    CDBRecordList listRecord;
+    if (!SiegeFortress_SelectSubRecords(m_pRecord, 0x29, &listRecord))
+        return FALSE;
+    for (CDBRecordList::iterator it = listRecord.begin(); it != listRecord.end(); ++it)
+    {
+        SiegeFortressBattleRecord* pBattle = SiegeFortressBattleRecord::New();
+        if (!pBattle->SetRecord(*it))
+        {
+            BSAssertFail();
+            return FALSE;
+        }
+        if (!pBattle->GetRecord())
+            BSAssertFail();
+        DWORD dwCharID = (DWORD)pBattle->GetRecord()->CharID;
+        // BUG(GS-2351): as LoadRequests for a second row of the same character.
+        m_mapBattleRecord.insert(BattleRecordMap::value_type(dwCharID, pBattle));
+    }
+    return TRUE;
+}
+
+// sub_6297E0. The New result is not tested.
+BOOL CSiegeFortressCommon::LoadStoneStates()
+{
+    CDBRecordList listRecord;
+    if (!SiegeFortress_SelectSubRecords(m_pRecord, 0x2B, &listRecord))
+        return FALSE;
+    for (CDBRecordList::iterator it = listRecord.begin(); it != listRecord.end(); ++it)
+    {
+        SiegeFortressStoneState* pStoneState = SiegeFortressStoneState::New();
+        if (!pStoneState->SetRecord(*it))
+        {
+            BSAssertFail();
+            return FALSE;
+        }
+        m_listStoneState.push_back(pStoneState);
+    }
+    return TRUE;
+}
+
+// sub_62A330
+SiegeFortressStoneState* CSiegeFortressCommon::FindStoneState(DWORD dwGuildID)
+{
+    for (StoneStateList::iterator it = m_listStoneState.begin(); it != m_listStoneState.end();
+         ++it)
+    {
+        SiegeFortressStoneState* pStoneState = *it;
+        if (!pStoneState->GetRecord())
+            BSAssertFail();
+        if ((DWORD)pStoneState->GetRecord()->GuildID == dwGuildID)
+            return pStoneState;
+    }
+    return NULL;
+}
+
+// sub_62A640: the record is asserted before the GuildID read and once more before the damage.
+int CSiegeFortressCommon::GetStoneStateDamage(DWORD dwGuildID)
+{
+    for (StoneStateList::iterator it = m_listStoneState.begin(); it != m_listStoneState.end();
+         ++it)
+    {
+        SiegeFortressStoneState* pStoneState = *it;
+        if (!pStoneState->GetRecord())
+            BSAssertFail();
+        CInstanceSiegeFortressStoneState* pRecord = pStoneState->GetRecord();
+        if ((DWORD)pRecord->GuildID == dwGuildID)
+        {
+            if (!pRecord)
+                BSAssertFail();
+            return pRecord->AccumulateDamage;
+        }
+    }
+    return 0;
+}
+
+// CSiegeFortress::vf01. The world reference is read by its offsets (as GObjPC.cpp does): the
+// world ID (DWORD +0), the create parameters (+0x26 .. +0x30) and the parameter block (+0x34).
+int CSiegeFortress::SetRecord(CInstanceSiegeFortress* pRecord)
+{
+    if (!pRecord)
+    {
+        BSAssertFail();
+        LogPrintf(0x2000001, "NULL == Instance siege fortress. Failed to create siege fortress");
+        return 0;
+    }
+    if (!CSiegeFortressCommon::SetRecord(pRecord))
+        return 0;
+    DWORD dwFortressID = (DWORD)AssertedRecord(m_pRecord)->FortressID;
+    CReferenceData* pRefData =
+        reinterpret_cast<CReferenceData*>(GetSingleton_CGameReferenceData());
+    RefSiegeDungeonData* pDungeon = pRefData->FindSiegeDungeon(dwFortressID);
+    if (!pDungeon)
+    {
+        BSAssertFail();
+        return 0;
+    }
+    const BYTE* pWorldRef = GameReferenceData_FindWorldRef(GetSingleton_CGameReferenceData(),
+                                                           (DWORD)pDungeon->WorldID);
+    int nRegion = 0;
+    Vector3 vGate;
+    if (!pWorldRef
+        || !GameReferenceData_GetParamInt("ENTER_GATE_TARGAET_REGION",
+                                          GetSingleton_CGameReferenceData(), pWorldRef + 0x34,
+                                          &nRegion)
+        || !GameReferenceData_GetParamFloat("ENTER_GATE_TARGAET_X",
+                                            GetSingleton_CGameReferenceData(), pWorldRef + 0x34,
+                                            &vGate.x)
+        || !GameReferenceData_GetParamFloat("ENTER_GATE_TARGAET_Y",
+                                            GetSingleton_CGameReferenceData(), pWorldRef + 0x34,
+                                            &vGate.y)
+        || !GameReferenceData_GetParamFloat("ENTER_GATE_TARGAET_Z",
+                                            GetSingleton_CGameReferenceData(), pWorldRef + 0x34,
+                                            &vGate.z))
+    {
+        BSAssertFail();
+        return 0;
+    }
+
+    sGameWorldCreateParam param;
+    param.m_dw0 = 0;
+    param.m_b4 = pWorldRef[0x26];
+    param.m_dw8 = GetFortressID();
+    param.m_b12 = pWorldRef[0x27];
+    param.m_b13 = pWorldRef[0x28];
+    param.m_dwDuration = *(const DWORD*)(pWorldRef + 0x2C);
+    param.m_dwEmptyRemainTime = *(const DWORD*)(pWorldRef + 0x30);
+    param.m_b24 = 0;
+    m_Dungeon.m_w00 = (WORD)nRegion;
+    m_Dungeon.m_vPos = vGate;
+    m_Dungeon.m_dw04 = GameWorld_MakeKey(*(const DWORD*)pWorldRef, 0xFFFF);
+    param.CopyTo(m_Dungeon.m_Param);
+    m_Dungeon.m_by40 = 0;
+
+    const RefSiegeFortress* pRef = GetRef();
+    if (!pRef)
+    {
+        BSAssertFail();
+        LogPrintf(0x2000001, "NULL == pRefFortress");
+        return 0;
+    }
+    // The teleports of the reference data (map +0xB8), walked with a counter against the size.
+    DwordPtrMap* pTeleports =
+        (DwordPtrMap*)((BYTE*)GetSingleton_CGameReferenceData() + 0xB8);
+    size_t nCount = pTeleports->size();
+    if (nCount)
+    {
+        size_t nIndex = 0;
+        for (DwordPtrMap::iterator it = pTeleports->begin();;)
+        {
+            const AJ_POINT_RECORD* pPoint = (const AJ_POINT_RECORD*)it->second;
+            if (!_stricmp(pPoint->strCodeName.c_str(), pRef->LinkedTeleportCodeName.c_str()))
+            {
+                m_dw78 = pPoint->dwID;
+                return 1;
+            }
+            ++nIndex;
+            ++it;
+            if (nIndex >= nCount)
+                break;
+        }
+    }
+    LogPrintf(0x1000000, "Can't find Linked Village Teleport (%s)",
+              pRef->LinkedTeleportCodeName.c_str());
+    return 0;
+}
+
+// Initialize_18 (0x622460). The job from the pool is not checked (as GS-2073). The columns are
+// set through the setters (FortressID and GuildID: key columns, no dirty bit).
+int CSiegeFortress::PostStoneStateAdd(int nDamage, CGObjPC* pPC)
+{
+    if (!g_pShardDB)
+        BSAssertFail();
+    CDBTable* pTable = g_pShardDB->GetTable(0x2B);
+    CInstanceSiegeFortressStoneState* pRecord =
+        static_cast<CInstanceSiegeFortressStoneState*>(pTable->CreateRecord());
+    if (!pRecord)
+    {
+        BSAssertFail();
+        return 0;
+    }
+    pRecord->SetColumn(&InstanceSiegeFortressStoneStateData::FortressID,
+                       AssertedRecord(m_pRecord)->FortressID);
+    pRecord->SetColumn(&InstanceSiegeFortressStoneStateData::GuildID, (int)pPC->GetGuildID());
+    pRecord->SetColumn(&InstanceSiegeFortressStoneStateData::AccumulateDamage, nDamage);
+
+    SiegeFortressStoneState* pStoneState = SiegeFortressStoneState::New();
+    if (pStoneState && pStoneState->SetRecord(pRecord))
+    {
+        AQ_Siege* pJob = AQ_Siege::Alloc();
+        if (pJob->Init(pStoneState, NULL, QUERY_SIEGE_STONE_STATE_ADD,
+                       (DWORD)AssertedRecord(m_pRecord)->FortressID, 0, 0))
+        {
+            CMainProcess* pMain = GetSingleton_CMainProcess();
+            if (pMain->PostJobToTask(pJob, pMain->m_apOverlapTask[1]))
+            {
+                m_listStoneState.push_back(pStoneState);
+                return 1;
+            }
+        }
+        else
+        {
+            LogPrintf(0x2000000,
+                      "Initialize(): Failed To Initialize AQ_Siege::QUERY_SIEGE_STONE_STATE_ADD");
+        }
+        pJob->ReturnToPool();
+        // BUG(GS-2350): the stone state is not given back to its pool; it stays taken and
+        // keeps the record that goes back to the table below.
+    }
+    else
+    {
+        BSAssertFail();
+    }
+    CDBTable* pOwner = pRecord->m_pOwner;
+    if (pOwner)
+        pOwner->FreeRecord(pRecord);
+    else
+        BSAssertFail();
+    return 0;
+}
+
+// Initialize_19 (0x622620)
+int CSiegeFortress::PostStoneStateUpdate(SiegeFortressStoneState* pStoneState)
+{
+    AQ_Siege* pJob = AQ_Siege::Alloc();
+    if (!pJob->Init(pStoneState, NULL, QUERY_SIEGE_STONE_STATE_UPDATE,
+                    (DWORD)AssertedRecord(m_pRecord)->FortressID, 0, 0))
+    {
+        LogPrintf(0x2000000,
+                  "Initialize(): Failed To Initialize AQ_Siege::QUERY_SIEGE_STONE_STATE_UPDATE");
+        pJob->ReturnToPool();
+        return 0;
+    }
+    CMainProcess* pMain = GetSingleton_CMainProcess();
+    if (!pMain->PostJobToTask(pJob, pMain->m_apOverlapTask[1]))
+    {
+        pJob->ReturnToPool();
+        return 0;
+    }
+    return 1;
+}
+
+// Initialize_21 (0x6227A0)
+int CSiegeFortress::PostStructRemove(DWORD dwSpotID, CGObjPC* pPC)
+{
+    CGObj* pStruct = FindStruct(dwSpotID);
+    if (!pStruct)
+    {
+        BSAssertFail();
+        return 0;
+    }
+    AQ_Siege* pJob = AQ_Siege::Alloc();
+    if (!pJob->Init(pStruct, pPC, QUERY_SIEGE_STRUCT_REMOVE,
+                    (DWORD)AssertedRecord(m_pRecord)->FortressID, 0, 0))
+    {
+        LogPrintf(0x2000000, "Initialize(): Failed To Initialize AQ_Siege::QUERY_SIEGE_STRUCT_REMOVE");
+        pJob->ReturnToPool();
+        return 0;
+    }
+    CMainProcess* pMain = GetSingleton_CMainProcess();
+    if (!pMain->PostJobToTask(pJob, pMain->m_apOverlapTask[1]))
+    {
+        pJob->ReturnToPool();
+        return 0;
+    }
+    return 1;
+}
+
+// Initialize_22 (0x622850)
+int CSiegeFortress::PostStructUpdate(CGObjPC* pPC, CGObjSiegeStruct* pStruct, BYTE byValue)
+{
+    AQ_Siege* pJob = AQ_Siege::Alloc();
+    if (!pJob->Init(pStruct, pPC, QUERY_SIEGE_STRUCT_UPDATE,
+                    (DWORD)AssertedRecord(m_pRecord)->FortressID, (__int64)byValue, 0))
+    {
+        LogPrintf(0x2000000, "Initialize(): Failed To Initialize AQ_Siege::QUERY_SIEGE_STRUCT_UPDATE");
+        pJob->ReturnToPool();
+        return 0;
+    }
+    CMainProcess* pMain = GetSingleton_CMainProcess();
+    if (!pMain->PostJobToTask(pJob, pMain->m_apOverlapTask[1]))
+    {
+        pJob->ReturnToPool();
         return 0;
     }
     return 1;

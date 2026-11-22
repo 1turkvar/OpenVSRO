@@ -36,6 +36,8 @@ class CInstanceSiegeFortressBattleRecord;
 
 class CInstanceSiegeFortressItemForge;
 
+class CInstanceSiegeFortressObject;
+
 class CInstanceSiegeFortressRequest;
 
 class CInstanceSiegeFortressStoneState;
@@ -57,13 +59,19 @@ struct RefSiegeFortress;
 // ---------------------------------------------------------------------------------------------
 // The sub records of a fortress (0x0C bytes each): vftable, the record (+4), the in-use byte of
 // the pool block (+8). Their vf00 sends the block back to its pool (a block that is not in use
-// is logged "why do you about to delete already deleted !!! [%s]" and asserted).
-// sub_627CB0 (sub record in edi, record in esi; the loaders): sets the record (asserted), 1.
+// is logged "why do you about to delete already deleted !!! [%s]" and asserted). Each class
+// has a pool (CChunkAllocatorST, no init function, 500 per block, named after the class; the
+// dynamic initializers sub_62A930 / sub_62ABB0 / sub_62AE30 / sub_62B0B0) and a New function
+// (sub_627C00 / sub_627EA0 / sub_6283C0 / sub_628720): a block of the pool, the in-use byte set.
 
 class SiegeFortressSubRecord
 {
 public:
     virtual void Release() = 0;                                             // 0
+
+    // sub_627CB0 (sub record in edi, record in esi; the loaders, Initialize_18): the record
+    // (asserted when NULL, then taken anyway). 1.
+    BOOL SetRecord(CDBRecord* pRecord);
 
     // sub_628700 (sub record in esi; AQ_Siege ITEM_FORGE_UPDATE, BATTLE_RECORD_UPDATE,
     // STONE_STATE_UPDATE; one folded function for the three classes): the update statement of
@@ -88,6 +96,11 @@ public:
         return (CInstanceSiegeFortressRequest*)m_pRecord;
     }
 
+    // sub_627C00
+    static SiegeFortressRequest* New();
+    // 0xD15628
+    static CChunkAllocatorST<SiegeFortressRequest> s_Pool;
+
     // sub_61C9D0 (sub record in esi; sub_6232C0): the RequestType of the record (asserted). The
     // same code is folded for the low byte of other record fields at +0x20.
     BYTE GetRequestType();                                                  // 0x61C9D0
@@ -109,6 +122,11 @@ public:
     {
         return (CInstanceSiegeFortressItemForge*)m_pRecord;
     }
+
+    // sub_627EA0
+    static SiegeFortressItemForge* New();
+    // 0xD156E8
+    static CChunkAllocatorST<SiegeFortressItemForge> s_Pool;
 
     // sub_61CA30 (sub record in esi; sub_633170, sub_6333C0): the Finished byte of the record
     // (asserted).
@@ -147,6 +165,11 @@ public:
         return (CInstanceSiegeFortressBattleRecord*)m_pRecord;
     }
 
+    // sub_6283C0
+    static SiegeFortressBattleRecord* New();
+    // 0xD15748
+    static CChunkAllocatorST<SiegeFortressBattleRecord> s_Pool;
+
     // DB_Insert_SiegeFortressBattleRecord (0x628470, sub record in ecx): INSERT with the
     // RankUpDate.
     BOOL BuildAdd(std::string* pstrQuery);
@@ -170,6 +193,15 @@ public:
         return (CInstanceSiegeFortressStoneState*)m_pRecord;
     }
 
+    // sub_628720
+    static SiegeFortressStoneState* New();
+    // 0xD157A8
+    static CChunkAllocatorST<SiegeFortressStoneState> s_Pool;
+
+    // sub_62DEA0 (sub record in esi, damage pushed; sub_6352C0): AccumulateDamage plus the damage
+    // (column setter, dirty group 2). The record is asserted (twice when it is missing). eax: the
+    // record or the assert's leftover (the caller ignores it).
+    void AddDamage(int nDamage);
     // DB_Insert_SiegeFortressStoneState (0x6287D0, sub record in esi): INSERT.
     BOOL BuildAdd(std::string* pstrQuery);
     // DB_Delete_SiegeFortressStoneState (0x628890, query in ebx, sub record in esi): DELETE by
@@ -192,8 +224,12 @@ public:
     typedef std::map<DWORD, SiegeFortressBattleRecord*> BattleRecordMap;
     typedef std::list<SiegeFortressStoneState*> StoneStateList;
 
-    CSiegeFortressCommon();                                                 // 0x628950 (chunk 58)
-    virtual ~CSiegeFortressCommon();                                        // 0 (0x628A20 / 0x628AE0)
+    // sub_628950 (__stdcall): no record, the DWORD +0x0C 1, the containers empty.
+    CSiegeFortressCommon();
+    // CSiegeFortressCommon::dtor (0x628AE0; deleting 0x628A20): Clear (not through the vftable),
+    // the record back to instance table 0x25 when the shard database exists (the record is
+    // cleared either way), then the containers.
+    virtual ~CSiegeFortressCommon();                                        // 0
     // vf01 (0x62A450): takes the record (asserted: no record yet and one given); a record
     // without CreatedDungeonTime gets the local time. 1, 0 after the assert.
     virtual int SetRecord(CInstanceSiegeFortress* pRecord);                 // 1
@@ -214,6 +250,32 @@ public:
     // sub_62A270 (fortress in eax, guild ID pushed; Initialize_8, sub_5C3380, sub_61D3D0,
     // sub_61D540): the request of the guild (map +0x3C), NULL without one.
     SiegeFortressRequest* FindRequest(DWORD dwGuildID);
+    // sub_628C10 / sub_628E80 (fortress in eax; Clear): m_list48 / m_list54 is asserted to be
+    // empty. eax: the fortress or the assert's leftover (Clear ignores it).
+    void AssertList48Empty();                                               // 0x628C10
+    void AssertList54Empty();                                               // 0x628E80
+    // The loaders of Load (__thiscall): the records of the instance table whose FortressID is
+    // the record's ("WHERE FortressID = %d", SelectWhere on connection 6). FALSE (asserted) when
+    // the condition does not fit, without the table, or when the select fails (the records read
+    // go back to the table). Then per record:
+    // sub_628EE0 (table 0x26, _SiegeFortressObject): the record into m_list48;
+    // sub_629100 (0x27): a new SiegeFortressItemForge (asserted when NULL) into m_listItemForge;
+    // sub_629340 (0x28): a new SiegeFortressRequest into m_mapRequest by its GuildID;
+    // sub_629590 (0x29): a new SiegeFortressBattleRecord into m_mapBattleRecord by its CharID;
+    // sub_6297E0 (0x2B): a new SiegeFortressStoneState into m_listStoneState.
+    // The map loaders return FALSE (asserted) when SetRecord fails (it does not). TRUE.
+    // See BUG(GS-2351).
+    BOOL LoadObjects();                                                     // 0x628EE0
+    BOOL LoadItemForges();                                                  // 0x629100
+    BOOL LoadRequests();                                                    // 0x629340
+    BOOL LoadBattleRecords();                                               // 0x629590
+    BOOL LoadStoneStates();                                                 // 0x6297E0
+    // sub_62A330 (fortress in eax, guild ID pushed; sub_6352C0): the stone state of the guild
+    // (the record asserted, then read), NULL without one.
+    SiegeFortressStoneState* FindStoneState(DWORD dwGuildID);              // 0x62A330
+    // sub_62A640 (fortress in eax, guild ID pushed; sub_6352C0): the AccumulateDamage of the
+    // stone state of the guild, 0 without one.
+    int GetStoneStateDamage(DWORD dwGuildID);                               // 0x62A640
     // sub_62A3F0 (fortress in eax, spot ID pushed): the structure of the RefEventStructID
     // (m_mapStruct), NULL without one.
     CGObj* FindStruct(DWORD dwSpotID);
@@ -281,7 +343,7 @@ protected:
     StructMap           m_mapStruct;        // +24 by RefEventStructID (size +0x2C)
     ItemForgeList       m_listItemForge;    // +30
     RequestMap          m_mapRequest;       // +3C by guild ID
-    std::list<void*>    m_list48;           // +48 loaded by sub_628EE0; asserted empty by Clear
+    std::list<CInstanceSiegeFortressObject*> m_list48; // +48 the object records (LoadObjects)
     std::list<void*>    m_list54;           // +54 asserted empty by Clear
     BattleRecordMap     m_mapBattleRecord;  // +60
     StoneStateList      m_listStoneState;   // +6C
@@ -290,14 +352,14 @@ protected:
 C_ASSERT(sizeof(CSiegeFortressCommon) == 0x78);
 
 // ---------------------------------------------------------------------------------------------
-// The dungeon parameters of a fortress (CSiegeFortress +0xBC, 0x44 bytes): ctor sub_62DEF0
-// (WORD 0, the DWORD, the position, an empty sGameWorldCreateParam, two zero bytes), dtor
-// sub_62DF70 (the parameter block).
+// The dungeon parameters of a fortress (CSiegeFortress +0xBC, 0x44 bytes). The destructor
+// (sub_62DF70: the parameter block) is the compiler's.
 
 struct SiegeFortressDungeon
 {
-    SiegeFortressDungeon(const DWORD* pdwValue, const Vector3* pPos);         // 0x62DEF0 (chunk 58)
-    ~SiegeFortressDungeon();                                                // 0x62DF70 (chunk 58)
+    // sub_62DEF0 (__thiscall on the DWORD, the object and the position pushed): WORD 0, the
+    // DWORD, the position, an empty sGameWorldCreateParam, two zero bytes.
+    SiegeFortressDungeon(const DWORD* pdwValue, const Vector3* pPos);
 
     WORD                    m_w00;          // +00
     DWORD                   m_dw04;         // +04 the world key of the open dungeon (OnDungeonCreated)
@@ -312,15 +374,24 @@ C_ASSERT(FIELD_OFFSET(SiegeFortressDungeon, m_Param) == 0x14);
 C_ASSERT(sizeof(SiegeFortressDungeon) == 0x44);
 
 // ---------------------------------------------------------------------------------------------
-// CSiegeFortress (vftable 0xB04520, 6 slots, 0x100 bytes: operator new in sub_62E680): ctor
-// 0x62DFC0, dtor 0x62E0A0 (chunk 58).
+// CSiegeFortress (vftable 0xB04520, 6 slots, 0x100 bytes: operator new in sub_62E680).
 
 class CSiegeFortress : public CSiegeFortressCommon
 {
 public:
-    CSiegeFortress();                                                       // 0x62DFC0
-    virtual ~CSiegeFortress();                                              // 0 (0x62E290 / 0x62E0A0)
-    virtual int SetRecord(CInstanceSiegeFortress* pRecord);                 // 1 (0x61CBC0)
+    // CSiegeFortress::ctor (0x62DFC0): the gate point 0, the tax income 0, the maps and the
+    // text empty, the dungeon with the value 0 and the position (0, 0, 0).
+    CSiegeFortress();
+    // CSiegeFortress::dtor (0x62E0A0; deleting 0x62E290): the members, then the base.
+    virtual ~CSiegeFortress();                                              // 0
+    // vf01 (0x61CBC0): NULL is asserted and logged; the base takes the record. Then the dungeon
+    // of the fortress (_RefSiegeDungeon, asserted without one) and its world reference give the
+    // dungeon's gate (ENTER_GATE_TARGAET_REGION / _X / _Y / _Z; asserted when missing), its world
+    // key (instance 0xFFFF) and its create parameters; the reference fortress (asserted and
+    // logged without one) names the teleport (LinkedTeleportCodeName, case-insensitive) whose ID
+    // becomes the gate point m_dw78 ("Can't find Linked Village Teleport (%s)" without one).
+    // 1 on success, else 0.
+    virtual int SetRecord(CInstanceSiegeFortress* pRecord);                 // 1
     // vf04 (0x62E160): the QWORD +0x80 (record asserted).
     virtual __int64 GetTaxIncome();                                         // 4
     // vf05 (0x62E180): sets the QWORD +0x80 (record asserted); eax: the low DWORD.
@@ -440,6 +511,22 @@ public:
     // nothing without an owner guild.
     void GiveExpToOwnerAlliance(__int64 nMultiplier);                       // 0x61F990
 
+    // Initialize_18 (0x622460; damage in eax, fortress and player pushed; sub_6352C0): a new
+    // record of instance table 0x2B (FortressID, the player's GuildID, the damage) in a new
+    // SiegeFortressStoneState goes to QUERY_SIEGE_STONE_STATE_ADD (no player); posted, the stone
+    // state joins m_listStoneState (1). Otherwise (a failed Init logged, a NULL stone state
+    // asserted) the record goes back to its table (asserted without one): 0. See BUG(GS-2350).
+    int PostStoneStateAdd(int nDamage, CGObjPC* pPC);                       // 0x622460
+    // Initialize_19 (0x622620; fortress in eax, stone state pushed):
+    // QUERY_SIEGE_STONE_STATE_UPDATE of the stone state (no player).
+    int PostStoneStateUpdate(SiegeFortressStoneState* pStoneState);         // 0x622620
+    // Initialize_21 (0x6227A0; spot ID in eax, fortress in ecx, player pushed; sub_634020,
+    // sub_634F60): QUERY_SIEGE_STRUCT_REMOVE of the structure of the spot; 0 (asserted)
+    // without the structure.
+    int PostStructRemove(DWORD dwSpotID, CGObjPC* pPC);                     // 0x6227A0
+    // Initialize_22 (0x622850; fortress in eax; player, structure, value pushed):
+    // QUERY_SIEGE_STRUCT_UPDATE of the structure with the zero-extended value.
+    int PostStructUpdate(CGObjPC* pPC, CGObjSiegeStruct* pStruct, BYTE byValue); // 0x622850
     // AQ_Siege statements posted to the overlap task 1 (fortress in eax / ecx / pushed): the job,
     // AQ_Siege::Init with the kind and FortressID, CMainProcess::PostJobToTask; a job that
     // cannot be initialised or posted goes back to its pool. 1 on success, else 0.

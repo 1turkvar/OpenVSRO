@@ -60,6 +60,15 @@ void InitQuoteSeparators(STRING_SEPARATORS* pSeparators)
 // ---------------------------------------------------------------------------------------------
 // CNavObjMeshCache
 
+// sub_9ABFD0
+CNavObjMeshCache::CNavObjMeshCache()
+{
+    m_nMaxUnused = 1024;
+    m_pfnLoad = NULL;
+    m_pfnUnload = NULL;
+    m_pOwner = NULL;
+}
+
 CRTNavMesh* CNavObjMeshCache::Acquire(const std::string* pstrName)
 {
     EntryMap::iterator it = m_mapMesh.find(*pstrName);
