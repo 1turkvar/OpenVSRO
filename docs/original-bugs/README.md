@@ -497,3 +497,4 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [GS-1390](GS-1390.md) | SR_GameServer skills | minor | A mastery request for several levels charges all of them and raises the mastery by one |
 | [GS-1391](GS-1391.md) | SR_GameServer skills | minor | A recovery status with both 'pmdg' and 'pmdp' never applies 'pmdp' (one shared flag) |
 | [GS-1410](GS-1410.md) | SR_GameServer timed jobs | crash | A timed job record of an unknown category makes the job loading loop spin forever |
+| [GS-1610](GS-1610.md) | SR_GameServer reference data | minor | The item option level lookup returns the rows of the nearest lower key (another level or item) for a key without rows |

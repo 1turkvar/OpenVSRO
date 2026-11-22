@@ -1444,6 +1444,14 @@ public:
     // quest scripts' reward setup): the reward item groups of the quest (m_mapQuestRewardItems),
     // NULL without an entry.
     RefQuestRewardItemGroupMap* FindQuestRewardItems(DWORD dwQuestID);
+    // sub_6BED10 / sub_6BEDB0 (OptLevel in al, RefItemID in ecx, reference data and vecRow
+    // pushed; GameServer/GameRefDataLookup2.cpp; GItemEquip's option level bonuses): the rows of
+    // the last key not above RefItemID << 32 | OptLevel in m_mapItemOptLevel128 / ...134, copied
+    // into vecRow. TRUE; FALSE (assert) only when that key would be the end.
+    BOOL FindItemOptLevelRows128(BYTE byOptLevel, DWORD dwRefItemID,
+                                 RefItemOptLevelVector& vecRow);
+    BOOL FindItemOptLevelRows134(BYTE byOptLevel, DWORD dwRefItemID,
+                                 RefItemOptLevelVector& vecRow);
 
 public:
     RefTableVector*             m_pTables;                          // +000

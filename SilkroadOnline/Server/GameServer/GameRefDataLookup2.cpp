@@ -142,3 +142,43 @@ CReferenceData::RefQuestRewardItemGroupMap* CReferenceData::FindQuestRewardItems
         return NULL;
     return it->second;
 }
+
+namespace
+{
+
+// sub_6BED10 / sub_6BEDB0: upper_bound of the key, one node back (checked decrement), then the
+// rows of that node. The ends 0 and ~0 that LoadByItemOptLevelTables inserts keep the node
+// valid, so the end branch is not reached with a loaded table.
+BOOL RefData_FindItemOptLevelRows(CReferenceData::RefItemOptLevelMap& map, BYTE byOptLevel,
+                                  DWORD dwRefItemID,
+                                  CReferenceData::RefItemOptLevelVector& vecRow)
+{
+    unsigned __int64 qwKey = ((unsigned __int64)dwRefItemID << 32) | byOptLevel;
+    CReferenceData::RefItemOptLevelMap::iterator it = map.upper_bound(qwKey);
+    // BUG(GS-1610): a key without rows takes the rows of the nearest lower key, which can be
+    // another option level or another item.
+    --it;
+    if (it == map.end())
+    {
+        BSAssertFail();
+        return FALSE;
+    }
+    vecRow = it->second;
+    return TRUE;
+}
+
+}
+
+// sub_6BED10
+BOOL CReferenceData::FindItemOptLevelRows128(BYTE byOptLevel, DWORD dwRefItemID,
+                                             RefItemOptLevelVector& vecRow)
+{
+    return RefData_FindItemOptLevelRows(m_mapItemOptLevel128, byOptLevel, dwRefItemID, vecRow);
+}
+
+// sub_6BEDB0
+BOOL CReferenceData::FindItemOptLevelRows134(BYTE byOptLevel, DWORD dwRefItemID,
+                                             RefItemOptLevelVector& vecRow)
+{
+    return RefData_FindItemOptLevelRows(m_mapItemOptLevel134, byOptLevel, dwRefItemID, vecRow);
+}

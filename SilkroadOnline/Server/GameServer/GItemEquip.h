@@ -178,16 +178,8 @@ void GItemEquip_ApplyMagicOptParam(DWORD dwCode, int nValue, CGItemEquip* pItem,
 // ---------------------------------------------------------------------------------------------
 // Provided by the reference data / parameter / ability parts
 
-// sub_6BEDB0 (OptLevel in al, RefItemID in ecx, reference data in edx): the
-// RefAbilityByItemOptLevel rows of the key; FALSE for an unknown key.
-BOOL GameReferenceData_GetAbilityByItemOptLevel(BYTE byOptLevel, int nRefItemID,
-                                                CGameReferenceData* pRef,
-                                                std::vector<const BYTE*>* pvecRow);
-// sub_6BED10 (OptLevel in al, RefItemID in ecx): the RefMagicOptByItemOptLevel rows (+0x10 the
-// magic option ID, +0x14 the value).
-BOOL GameReferenceData_GetMagicOptByItemOptLevel(BYTE byOptLevel, int nRefItemID,
-                                                 CGameReferenceData* pRef,
-                                                 std::vector<const BYTE*>* pvecRow);
+// sub_6BEDB0 / sub_6BED10 are CReferenceData::FindItemOptLevelRows134 / ...128
+// (ServerCommon/ReferenceData.h).
 // sub_59EA40 (ID in edi) / sub_59EAC0 (block in eax): a magic option on / off the parameter block
 // of a character (+0xA30).
 void ParamBlock_AttachMagicOpt(BYTE* pBlockA30, WORD wID);
