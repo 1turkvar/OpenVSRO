@@ -83,9 +83,8 @@ PC_STORAGE_OP_TABLE_INIT g_PCStorageOpTableInit;
 
 } // namespace
 
-// Provided by GS62: sub_59F0E0 (__stdcall, the skill block +0xA30 of the player): the passive
-// skills are applied again after the equipment changed.
-void __stdcall SkillBlock_ReapplyPassives(CGCharSkillBlock* pBlock);
+// sub_59F0E0 (the passive skills after the equipment changed): CGCharSkillBlock::
+// ReapplyItemBuffs (GCharSkillBlock.h).
 // Provided by GS76: CGameWorld slot 18 (+0x48): whether the item may be put into equipment slot
 // 8 in this world.
 BOOL GameWorld_CheckEquipItem(CGameWorld* pWorld, CGItem* pItem);
@@ -178,7 +177,7 @@ void GObjPC_ApplyEquipChanges(STORAGE_UPDATE* pUpdate, CGObjPC* pPC, WORD* pwRes
         GItem_4E3760(vecEquipped[i], pPC);
     if (!vecEquipped.empty() || !vecUnequipped.empty())
     {
-        SkillBlock_ReapplyPassives(&pPC->m_SkillBlock);
+        pPC->m_SkillBlock.ReapplyItemBuffs();
         pPC->SendCharStats();
     }
 }

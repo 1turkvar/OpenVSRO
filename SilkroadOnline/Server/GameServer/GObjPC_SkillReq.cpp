@@ -184,8 +184,8 @@ void GObjPC_OnSkillRestoreReq(CGObjPC* pPC, CMsg* pMsg)
     int nKind = GetRestoreKind(RefObj_GetCodeName(pRef));
     if (!nKind)
         return;
-    WORD wResult = SkillBlock_Sub59F8B0(&pPC->m_SkillBlock, RefObj_GetCodeName(pRef), dwValue,
-                                        byValue, nKind);
+    WORD wResult = pPC->m_SkillBlock.WithdrawSkill(RefObj_GetCodeName(pRef), dwValue, byValue,
+                                                   (DWORD)nKind);
     if (wResult != SKILL_RESULT_POSTED)
         SendRestoreError(pPC, MSG_SKILL_RESTORE_ACK, wResult);
 }
@@ -204,8 +204,8 @@ void GObjPC_OnSkillRestore2Req(CGObjPC* pPC, CMsg* pMsg)
     int nKind = GetRestoreKind(RefObj_GetCodeName(pRef));
     if (!nKind)
         return;
-    WORD wResult = SkillBlock_Sub59FD60(nKind, &pPC->m_SkillBlock, RefObj_GetCodeName(pRef),
-                                        dwValue, byValue);
+    WORD wResult = pPC->m_SkillBlock.WithdrawMastery((DWORD)nKind, RefObj_GetCodeName(pRef),
+                                                     dwValue, byValue);
     if (wResult == SKILL_RESULT_POSTED)
         pPC->NotifyRelations(NOTIFY_SKILLS);
     else

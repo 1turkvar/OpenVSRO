@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <math.h>
+#include <string.h>
 #include <list>
 #include <map>
 #include <vector>
@@ -13,28 +14,36 @@
 #include "ServerCommon/RefDataObj.h"
 #include "ServerCommon/RefRecords.h"
 #include "ServerCommon/ReferenceData.h"
+#include "ServerCommon/ShardDB.h"
 #include "GameServer/AITactics.h"               // AI::CTactics (m_pOwner)
 #include "GameServer/AQCharData.h"              // GObjPC_GetGuildID
+#include "GameServer/AQSkillManager.h"
+#include "GameServer/BuyBackList.h"             // GameDBJob_Post, GObjPC_GetRecord
 #include "GameServer/CmdSource.h"
 #include "GameServer/FleaMarket.h"              // GObj_SendToRegion
 #include "GameServer/Formulae.h"                // g_pFormulae
 #include "GameServer/GCharAutoCommandActor.h"   // GObjChar_GetWeaponTypeID
 #include "GameServer/GameAI.h"                  // CGameAI::m_pSquadManager, AI::CSquad
-#include "GameServer/GameExtern.h"              // GetSingleton_CGameAI
+#include "GameServer/GameExtern.h"              // GetSingleton_CGameAI, ShardDB_GetConnAt
 #include "GameServer/GameNet.h"                 // GameMsg_Alloc
 #include "GameServer/GameMath.h"                // Region_GetOffset, Vec3_Length
 #include "GameServer/GameServerExtern.h"        // Game_FindObjectByID
 #include "GameServer/GCharAbnormalStatusMgr.h"
+#include "GameServer/GItemExpendable.h"         // GObjPC_RegisterTimedJob
 #include "GameServer/GObjChar.h"
 #include "GameServer/GObjCOS.h"
 #include "GameServer/GObjPC.h"                  // GObjPC_GetParty
+#include "GameServer/GObjPC_Basic.h"            // GObjChar_GetArmorTypeID
+#include "GameServer/GObjPCState.h"             // GObjPC_UpdateExpRates
 #include "GameServer/GObjSiegeObject.h"
 #include "GameServer/GObjSiegeStruct.h"
 #include "GameServer/GSkillObject.h"
 #include "GameServer/GStorageOPPool.h"
+#include "GameServer/LogBuilder.h"
 #include "GameServer/SkillAction.h"
 #include "GameServer/SkillAttack.h"             // SkillAttack_ApplyAbnormalStates
 #include "GameServer/SkillData.h"
+#include "GameServer/SkillEngage.h"             // CheckSkillPreEngageCondition_2
 #include "GameServer/SkillGlobal.h"
 
 // GCharSkillBlock.cpp: the leaf functions of the skill block of a character (GCharSkillBlock.h
@@ -651,11 +660,11 @@ void CGCharSkillBlock::GetTopMasteries(DWORD* pdwFirst, DWORD* pdwSecond)
         *pdwSecond = Data_DWORD(Data_Ptr(vecMastery[1], 8), 0x1C);
 }
 
-// sub_5A1A20: the roll map +0x04 (sub_599CC0) for a positive chance.
+// sub_5A1A20: the roll of m_Rnd (sub_599CC0) for a positive chance.
 BOOL CGCharSkillBlock::Roll(int nChance, DWORD dwFlags)
 {
     if (nChance > 0)
-        return SkillBlock_RollMap(nChance, m_abRollMap, dwFlags);
+        return m_Rnd.Roll(nChance, dwFlags);
     return 0;
 }
 
@@ -1773,4 +1782,540 @@ void SkillAction_AddParamStatus(CSkillAction* pAction, CGObjChar* pChar)
         pStatus->dwTick = GetTickCount();
         pChar->m_SkillBlock.AddParamStatus(pStatus);
     }
+}
+
+// ---------------------------------------------------------------------------------------------
+// Chunk 9: the skills of items, the buffs that need items and the withdrawal of skills and
+// masteries (the skill restoration items).
+
+// sub_599790: the vector constructor of the 17 resistances calls it for each.
+SKILL_STATUS_RESIST::SKILL_STATUS_RESIST()
+{
+    mapByLevel.clear();
+    mapByItem.clear();
+}
+
+namespace
+{
+
+// The NPC data of an 'efr3' skill (sub_485E70's init data: the stack slots of sub_59B8D0's
+// second and third arguments).
+struct SKILL_SUMMON_INIT
+{
+    DWORD       dwSkillID;  // +00
+    CGObjChar*  pOwner;     // +04
+};
+
+// The mastery record of a mastery entry of the map +0x234 (+8).
+inline CInstanceSkillMastery* MasteryRecord(BYTE* pMastery)
+{
+    return (CInstanceSkillMastery*)Data_Ptr(pMastery, 8);
+}
+
+// The fields of a parameter block UseSkill's buff action gets.
+inline void InitBuffParams(BYTE* pParams, const CSkillData* pSkill)
+{
+    Data_DWORD(pParams, 0x10) = 0;
+    Data_DWORD(pParams, 0x14) = 0;
+    pParams[0x18] = 0;
+    *(const CSkillData**)(pParams + 8) = pSkill;
+    pParams[0x4C] = 0;
+}
+
+// The 'reqi' test of sub_59F0E0 (inlined there): the HasRequiredItems walk of SkillEngage.cpp,
+// but kind 14 needs a valid avatar item in avatar slot 4. The slots 399 / 400 are called on any
+// character (CGObjPC's slots).
+BOOL HasEquippedRequiredItems(CGObjChar* pChar, const CSkillData* pSkill)
+{
+    BOOL bMatched = FALSE;
+    int nMatchCount = 0;
+    WORD wSlot7;
+    WORD wWeapon;
+    GObjChar_GetSlot7TypeID(&wSlot7, pChar);
+    GObjChar_GetWeaponTypeID(&wWeapon, pChar);
+    const DWORD* const* ppReqi = (const DWORD* const*)((const BYTE*)pSkill + SKILLPTR_reqi);
+    int i = 0;
+    for (; i < 5; ++i)
+    {
+        const DWORD* pReq = ppReqi[i];
+        if (!pReq || bMatched)
+            break;
+        switch (pReq[0])
+        {
+        case 1:
+        case 2:
+        case 3:
+        case 9:
+        case 10:
+        case 11:
+            if (pReq[1])
+            {
+                WORD wArmor;
+                GObjChar_GetArmorTypeID((int)pReq[1], pChar, &wArmor);
+                if ((DWORD)(wArmor >> 11) == pReq[1] && ((CGObjPC*)pChar)->vf400(pReq[1]))
+                    bMatched = TRUE;
+            }
+            else
+            {
+                for (int n = 1; n <= 6; ++n)
+                {
+                    WORD wArmor;
+                    GObjChar_GetArmorTypeID(n, pChar, &wArmor);
+                    if (pReq[0] != (DWORD)((wArmor >> 7) & 0x0F))
+                    {
+                        bMatched = FALSE;
+                        break;
+                    }
+                    if (((CGObjPC*)pChar)->vf400(n))
+                        bMatched = TRUE;
+                }
+            }
+            break;
+        case 4:
+            if ((DWORD)(wSlot7 >> 11) == pReq[1] && ((CGObjPC*)pChar)->vf399())
+                bMatched = TRUE;
+            break;
+        case 6:
+            if ((DWORD)(wWeapon >> 11) == pReq[1] && pChar->vf372())
+                bMatched = TRUE;
+            break;
+        case 14:
+            if (pReq[1] == 1)
+            {
+                CGItem* pItem = pChar->GetAvatarInventoryItem(4);
+                if (pItem && GItem_IsAvatarPeriodValid(pItem))
+                    bMatched = TRUE;
+            }
+            break;
+        default:
+            break;
+        }
+        if (SkillData_Ptr(pSkill, SKILLPTR_reqn))
+        {
+            if (!bMatched)
+                return FALSE;
+            bMatched = FALSE;
+            ++nMatchCount;
+        }
+    }
+    // BUG(GS-1354): as in HasRequiredItems, five matched 'reqn' slots end with i 5 and the
+    // flag cleared.
+    if (i < 5 && nMatchCount && nMatchCount == i)
+        return TRUE;
+    return bMatched;
+}
+
+} // namespace
+
+// sub_59B8D0
+BOOL CGCharSkillBlock::UseSkill(const CSkillData* pSkill, __int64 nItemSerial, DWORD dwValue)
+{
+    if (!pSkill)
+        return FALSE;
+    const DWORD* pDura = SkillData_Ptr(pSkill, SKILLPTR_dura);
+    if (SkillData_Ptr(pSkill, SKILLPTR_cbuf) && pDura)
+    {
+        if (!GObjPC_RegisterTimedJob((CGObjPC*)m_pOwner, 0, SkillData_GetID(pSkill), *pDura / 1000,
+                                     0, 0, 0, 0, 0, nItemSerial, 0))
+        {
+            return FALSE;
+        }
+        return TRUE;
+    }
+
+    BYTE* pTargets = SkillTargetBlock_New();
+    Skill::sSkillPreEngageData* pTarget = (Skill::sSkillPreEngageData*)pTargets;
+    pTarget->byFlag = 0x20;
+    pTarget->dw14 = 0;
+    pTarget->dwTargetID = 0;
+    pTarget->dwSkillID = SkillData_GetID(pSkill);
+    if (SkillData_Ptr(pSkill, SKILLPTR_msch))
+        Data_DWORD(pTargets, 0x20) = dwValue;
+    WORD wError = CheckSkillPreEngageCondition_2(m_pOwner, pTargets, 0xFFFF, NULL);
+    if (wError)
+    {
+        SkillTargetBlock_Delete(&pTargets);
+        m_pOwner->m_SkillBlock.SendError(wError);
+        return FALSE;
+    }
+
+    if (SkillData_Ptr(pSkill, SKILLPTR_efr3))
+    {
+        // BUG(GS-1370): the target block is neither used nor given back to its pool (the
+        // binary overwrites its stack slot with the world position below).
+        CDBRecord* pRecord =
+            DBTable_CreateBoundHelper(ShardDB_GetConnAt(GetSingleton_CShardDB(), 0x1C));
+        pRecord->InitData();
+        SKILL_SUMMON_INIT init;
+        init.dwSkillID = SkillData_GetID(pSkill);
+        init.pOwner = m_pOwner;
+        GOBJ_POSITION pos;
+        DWORD dwPlace = *(const DWORD*)m_pOwner->GetWorldID(&pos);
+        CGObjChar* pNPC = GObjFactory_CreateNPC(dwPlace, pRecord, NULL, &init, 1);
+        if (!SkillData_Ptr(pSkill, SKILLPTR_lnks))
+            return TRUE;
+
+        BYTE* pAction = (BYTE*)SkillAction_New();
+        Data_DWORD(pAction, 0x0C) = 2;
+        *(BYTE**)(pAction + 0x14) = SkillTargetBlock_New();
+        *(BYTE**)(pAction + 0x18) = SkillParamBlock_New();
+        Skill::sLinkSkillData* pLink = SkillLinkData_New();
+        *(Skill::sLinkSkillData**)(Data_Ptr(pAction, 0x18) + 0x68) = pLink;
+        pLink->dw0C = GObj_Cast(m_pOwner)->m_dwGameID;
+        // BUG(GS-1371): a failed summon (NULL) is read here.
+        pLink->dw10 = GObj_Cast(pNPC)->m_dwGameID;
+        pLink->dw14 = Data_DWORD(Data_Ptr(pAction, 0x18), 0x0C);
+        pLink->dw18 = 0;
+        pLink->strName.assign(Row(pSkill)->Basic_Name, 0, std::string::npos);
+        BYTE* pLinkTargets = Data_Ptr(pAction, 0x14);
+        pLinkTargets[0x0C] = 0;
+        Data_DWORD(pLinkTargets, 0x14) = 0;
+        Data_DWORD(pLinkTargets, 0x10) = 0;
+        Data_DWORD(pLinkTargets, 8) = SkillData_GetID(pSkill);
+        BYTE* pParams = Data_Ptr(pAction, 0x18);
+        *(const CSkillData**)(pParams + 8) = pSkill;
+        Data_DWORD(pParams, 0x10) = 0;
+        Data_DWORD(pParams, 0x14) = 0;
+        pParams[0x18] = 0;
+        SendLinkData(pSkill, pLink);
+        AddAction((CSkillAction*)pAction);
+        return TRUE;
+    }
+
+    BYTE* pAction = (BYTE*)SkillAction_New();
+    *(BYTE**)(pAction + 0x14) = pTargets;
+    *(BYTE**)(pAction + 0x18) = SkillParamBlock_New();
+    InitBuffParams(Data_Ptr(pAction, 0x18), pSkill);
+    *(WORD*)(pAction + 6) = 0x3000;
+    Data_DWORD(pAction, 8) = GetTickCount();
+    Data_DWORD(pAction, 0x0C) = 1;
+    AddAction((CSkillAction*)pAction);
+    SendCastStart(Data_Ptr(pAction, 0x18), *(WORD*)(pAction + 6), Data_Ptr(pAction, 0x14));
+    SendResult(1, 0, Data_DWORD(Data_Ptr(pAction, 0x18), 0x0C), 0);
+    BYTE* pNewParams = SkillParamBlock_New();
+    InitBuffParams(pNewParams, pSkill);
+    SkillParamBlock_Delete((BYTE**)(pAction + 0x18));
+    *(BYTE**)(pAction + 0x18) = pNewParams;
+    return TRUE;
+}
+
+// sub_59F0C0: Buff_End with a reason leaves eax as it is (the buff).
+void* CGCharSkillBlock::EndBuff(DWORD dwSkillID)
+{
+    void* pBuff = FindBuff(dwSkillID, 0);
+    if (pBuff)
+        Buff_End(pBuff, 1);
+    return pBuff;
+}
+
+// sub_59F0E0
+void CGCharSkillBlock::ReapplyItemBuffs()
+{
+    for (ActionList::iterator it = m_listBuff.begin(); it != m_listBuff.end(); ++it)
+    {
+        BYTE* pBuff = (BYTE*)*it;
+        if (!pBuff)
+            continue;
+        BYTE* pActor = Data_Ptr(pBuff, 0x18);
+        if (!pActor)
+            continue;
+        const CSkillData* pSkill = Actor_Skill(pActor);
+        if (!pSkill || !SkillData_Ptr(pSkill, SKILLPTR_reqi) || pActor[0x20] != 1)
+            continue;
+        BOOL bMatched = HasEquippedRequiredItems(m_pOwner, pSkill);
+        if (Row(pSkill)->Basic_Activity)
+        {
+            if (!bMatched && !strstr(Row(pSkill)->Basic_Code.c_str(), "SKILL_CH_FIRE_SHIELD_"))
+                Buff_End(pBuff, 0);
+        }
+        else if (bMatched)
+        {
+            if (!Data_DWORD(pBuff, 0x10))
+            {
+                SkillEngage_ApplyCharParams(m_pOwner, (CSkillAction*)pBuff, 1);
+                Data_DWORD(pBuff, 0x10) = 1;
+            }
+        }
+        else if (Data_DWORD(pBuff, 0x10) == 1)
+        {
+            const DWORD* pReal = SkillData_Ptr(pSkill, SKILLPTR_real);
+            if (pReal)
+            {
+                UpdateStatusResist(pReal[0], Data_DWORD(Data_Ptr(pBuff, 0x18), 0x0C), pReal[1],
+                                   pReal[2], 1);
+            }
+            RemoveSkillParams(pSkill);
+            m_pOwner->m_Param.RemoveFromAllAndNotify((DWORD)pBuff);
+            Data_DWORD(pBuff, 0x10) = 0;
+        }
+    }
+}
+
+// sub_59F410: the binary has one learned-skill walk for byLevel 0 (any level needed) and one
+// with the level test; written as one. The skill itself is skipped.
+WORD CGCharSkillBlock::CheckSkillWithdraw(BYTE byLevel, const char* pszCodeName, DWORD dwSkillID,
+                                          DWORD dwFlags)
+{
+    if (!GObj_Cast(m_pOwner)->IsPC())
+        BSAssertFail();
+    CGObjChar* pOwner = m_pOwner;
+    const CSkillData* pSkill = FindUsableSkill(dwSkillID);
+    if (!pSkill)
+        return 0x7801;
+    if (byLevel && Row(pSkill)->Basic_Level <= byLevel)
+        return 0x7802;
+    if (dwFlags & 1)
+    {
+        __int64 nCost =
+            GetSingleton_CFormulae()->SumSkillLevelCost((const BYTE*)pSkill, byLevel, pOwner);
+        if (!nCost)
+            return 0x7803;
+        if (GObjPC_GetRecord((CGObjPC*)pOwner)->RemainGold < nCost)
+            return 0x7804;
+    }
+    int nCount = Row(pSkill)->Basic_Level - byLevel;
+    if (nCount <= 0)
+        return 0x7803;
+    WORD wResult = DeleteItems(pszCodeName, nCount, 1);
+    if (wResult != 0x7800)
+        return wResult;
+    DWORD dwGroupID = (DWORD)Row(pSkill)->GroupID;
+    for (std::map<DWORD, Skill::sSkill*>::iterator it = m_mapSkill.begin();
+         it != m_mapSkill.end(); ++it)
+    {
+        const CSkillData* pOther = it->second->pSkill;
+        if (pOther == pSkill)
+            continue;
+        const RefSkill* pRow = Row(pOther);
+        const int* pnReq = &pRow->ReqLearn_Skill1;
+        const BYTE* pbyReqLevel = &pRow->ReqLearn_SkillLevel1;
+        for (int i = 0; i < 3; ++i)
+        {
+            if (pnReq[i] && (DWORD)pnReq[i] == dwGroupID && (!byLevel || pbyReqLevel[i] > byLevel))
+                return 0x7806;
+        }
+    }
+    return 0x7800;
+}
+
+// sub_59F610
+WORD CGCharSkillBlock::CheckMasteryWithdraw(const char* pszCodeName, DWORD dwMasteryID,
+                                            BYTE byLevel, DWORD dwFlags)
+{
+    if (!GObj_Cast(m_pOwner)->IsPC())
+        BSAssertFail();
+    CGObjChar* pOwner = m_pOwner;
+    BYTE* pMastery = FindMastery(dwMasteryID);
+    if (!pMastery)
+        return 0x7801;
+    BYTE byCurLevel = MasteryRecord(pMastery)->Level;
+    if (byLevel && byCurLevel <= byLevel)
+        return 0x7802;
+    if (dwFlags & 1)
+    {
+        __int64 nCost = GetSingleton_CFormulae()->SumLevelCost(pOwner, byCurLevel, byLevel);
+        if (!nCost)
+            return 0x7803;
+        if (GObjPC_GetRecord((CGObjPC*)pOwner)->RemainGold < nCost)
+            return 0x7804;
+    }
+    if (dwFlags & 2)
+    {
+        int nCount = byCurLevel - byLevel;
+        if (nCount <= 0)
+            return 0x7803;
+        WORD wResult = DeleteItems(pszCodeName, nCount, 1);
+        if (wResult != 0x7800)
+            return wResult;
+    }
+    for (std::map<DWORD, Skill::sSkill*>::iterator it = m_mapSkill.begin();
+         it != m_mapSkill.end(); ++it)
+    {
+        const RefSkill* pRow = Row(it->second->pSkill);
+        const int* pnReq = &pRow->ReqCommon_Mastery1;
+        const BYTE* pbyReqLevel = &pRow->ReqCommon_MasteryLevel1;
+        for (int i = 0; i < 2; ++i)
+        {
+            if (pnReq[i] && (DWORD)pnReq[i] == dwMasteryID && pbyReqLevel[i] > byLevel)
+                return 0x7806;
+        }
+    }
+    return 0x7800;
+}
+
+// sub_59F8B0: the costs are taken after the job is posted; a later failure returns 0x7803 with
+// the skill already changed (as the binary).
+WORD CGCharSkillBlock::WithdrawSkill(const char* pszCodeName, DWORD dwSkillID, BYTE byLevel,
+                                     DWORD dwFlags)
+{
+    CGObjChar* pOwner = m_pOwner;
+    int nCount = 0;
+    int nCost = 0;
+    const CSkillData* pNewSkill = NULL;
+    CDBTable* pTable = GetSingleton_CShardDB()->GetTable(5);
+    if (!pszCodeName || lstrlenA(pszCodeName) <= 1)
+        return 0x7801;
+    WORD wResult = CheckSkillWithdraw(byLevel, pszCodeName, dwSkillID, dwFlags);
+    if (wResult != 0x7800)
+        return wResult;
+    const CSkillData* pSkill = FindUsableSkill(dwSkillID);
+    DWORD dwGold = dwFlags & 1;
+    if (dwGold)
+    {
+        nCost = GetSingleton_CFormulae()->SumSkillLevelCost((const BYTE*)pSkill, byLevel, pOwner);
+        if (!nCost)
+            return 0x7803;
+    }
+    DWORD dwItems = dwFlags & 2;
+    if (dwItems)
+    {
+        nCount = Row(pSkill)->Basic_Level - byLevel;
+        if (!nCount)
+            return 0x7803;
+    }
+    int nSkillPoints =
+        GetSingleton_CFormulae()->SumSkillLevelValue((const BYTE*)pSkill, byLevel,
+                                                     (dwFlags >> 2) & 1);
+    if (!nSkillPoints)
+        return 0x7803;
+    if (byLevel)
+    {
+        pNewSkill = *(const CSkillData* const*)((const BYTE*)pSkill + SKILLDATA_PREV_LEVEL);
+        if (!pNewSkill)
+            return 0x7803;
+        while (Row(pNewSkill)->Basic_Level != byLevel)
+        {
+            pNewSkill =
+                *(const CSkillData* const*)((const BYTE*)pNewSkill + SKILLDATA_PREV_LEVEL);
+            if (!pNewSkill)
+                return 0x7803;
+        }
+    }
+
+    Skill::sSkill* pLearned = FindLearnedSkill(dwSkillID);
+    // BUG(GS-1372): FindUsableSkill also passes a skill a riding player (or a 'msch' transform)
+    // has not learned; FindLearnedSkill is NULL then and this write crashes.
+    pLearned->byState = 2;
+    for (ActionList::iterator it = m_listBuff.begin(); it != m_listBuff.end();)
+    {
+        CSkillAction* pAction = *it;
+        BYTE* pParams = SkillAction_Params(pAction);
+        if (pParams[0x20] == 2 || *(const CSkillData**)(pParams + 8) != pSkill)
+        {
+            ++it;
+            continue;
+        }
+        if (SkillActionHandler(6, m_pOwner, pAction) == 3)
+        {
+            CMsg* pMsg = GameMsg_Alloc(0xB072);
+            BYTE byOne = 1;
+            pMsg->WriteBytes(&byOne, 1);
+            pMsg->WriteBytes(SkillAction_Params(pAction) + 0x0C, 4);
+            GObj_SendToRegion(m_pOwner, pMsg);
+        }
+        RemoveSkillParams(SkillAction_GetSkill(pAction));
+        m_pOwner->m_Param.RemoveFromAllAndNotify((DWORD)pAction);
+        SkillAction_Delete(&pAction);
+        it = m_listBuff.erase(it);
+    }
+    DBTable_ReleaseRecord(pTable, (CDBRecord*)pLearned->dw08);
+    pLearned->dw08 = 0;
+    Skill_Delete(&pLearned);
+    m_mapSkill.erase(dwSkillID);
+
+    if (pNewSkill)
+    {
+        CInstanceSkill* pRecord = (CInstanceSkill*)DBTable_CreateBoundHelper(pTable);
+        pRecord->InitData();
+        pRecord->SetColumn(&InstanceSkillData::CharID, (int)GObj_Cast(m_pOwner)->GetID64());
+        pRecord->SetColumn(&InstanceSkillData::SkillID, Row(pNewSkill)->ID);
+        pRecord->SetColumn(&InstanceSkillData::Enable, (BYTE)1);
+        pRecord->ClearAllDirty();
+        Skill::sSkill* pNew = Skill_New();
+        pNew->byState = 0;
+        pNew->dw08 = (DWORD)pRecord;
+        pNew->pSkill = pNewSkill;
+        m_mapSkill.insert(std::make_pair((DWORD)Row(pNewSkill)->ID, pNew));
+        if (!Row(pNewSkill)->Basic_Activity)
+        {
+            BYTE* pAction = (BYTE*)SkillAction_New();
+            BYTE* pTargets = SkillTargetBlock_New();
+            *(BYTE**)(pAction + 0x14) = pTargets;
+            Data_DWORD(pTargets, 8) = Row(pNewSkill)->ID;
+            pTargets[0x0C] = 0;
+            BYTE* pParams = SkillParamBlock_New();
+            *(BYTE**)(pAction + 0x18) = pParams;
+            *(const CSkillData**)(pParams + 8) = pNewSkill;
+            SkillActionHandler(3, m_pOwner, (CSkillAction*)pAction);
+        }
+    }
+
+    AQ_SkillManager* pJob = AQ_SkillManager::Alloc();
+    pJob->Init((CGObjPC*)m_pOwner, 2, SkillData_GetID(pSkill),
+               pNewSkill ? (DWORD)Row(pNewSkill)->ID : 0);
+    if (!GameDBJob_Post(pJob, 1))
+        return 0x7803;
+    if (dwItems && DeleteItems(pszCodeName, nCount, 0) != 0x7800)
+        return 0x7803;
+    CGObj* pObj = GObj_Cast(pOwner);
+    if (dwGold)
+        pObj->OffsetGold((__int64)(-nCost), 9, 1, 0);
+    pObj->OffsetSkillPoint((DWORD)nSkillPoints, 1);
+    pObj->BackupData(0x80, 0);
+    RebuildSkillLists();
+    GetSingleton_CLogBuilder()->LogChar(NULL, (CGObjPC*)pOwner, 0x1C, dwSkillID, byLevel);
+    return 0x7800;
+}
+
+// sub_59FD60
+WORD CGCharSkillBlock::WithdrawMastery(DWORD dwFlags, const char* pszCodeName, DWORD dwMasteryID,
+                                       BYTE byLevel)
+{
+    CGObjChar* pOwner = m_pOwner;
+    int nCost = 0;
+    int nCount = 0;
+    if (!pszCodeName || lstrlenA(pszCodeName) <= 1)
+        return 0x7801;
+    WORD wResult = CheckMasteryWithdraw(pszCodeName, dwMasteryID, byLevel, dwFlags);
+    if (wResult != 0x7800)
+        return wResult;
+    CInstanceSkillMastery* pRecord = MasteryRecord(FindMastery(dwMasteryID));
+    DWORD dwGold = dwFlags & 1;
+    if (dwGold)
+    {
+        CFormulae* pFormulae = GetSingleton_CFormulae();
+        nCost = pFormulae->SumLevelCost(pOwner, pRecord->Level, byLevel);
+        if (!nCost)
+            return 0x7803;
+    }
+    DWORD dwItems = dwFlags & 2;
+    if (dwItems)
+    {
+        nCount = pRecord->Level - byLevel;
+        if (!nCount)
+            return 0x7803;
+    }
+    GetSingleton_CFormulae();   // only the assert: SumLevelDataValue is static
+    int nSkillPoints = CFormulae::SumLevelDataValue(pRecord->Level, byLevel, (dwFlags >> 2) & 1);
+    if (!nSkillPoints && (pRecord->Level != 1 || byLevel))
+        return 0x7803;
+    BYTE byOldLevel = pRecord->Level;
+    pRecord->SetColumn(&InstanceSkillMasteryData::Level, byLevel);
+    pRecord->ClearAllDirty();
+    GObjPC_UpdateExpRates((CGObjPC*)pOwner);
+    CGObj* pObj = GObj_Cast(pOwner);
+    pObj->BackupData(0x20, 0);
+    AQ_SkillManager* pJob = AQ_SkillManager::Alloc();
+    pJob->Init((CGObjPC*)m_pOwner, 3, (DWORD)pRecord->MasteryID, pRecord->Level);
+    if (!GameDBJob_Post(pJob, 1))
+        return 0x7803;
+    if (dwItems && DeleteItems(pszCodeName, nCount, 0) != 0x7800)
+        return 0x7803;
+    if (dwGold)
+        pObj->OffsetGold((__int64)(-nCost), 9, 1, 0);
+    pObj->OffsetSkillPoint((DWORD)nSkillPoints, 1);
+    pObj->BackupData(0x80, 0);
+    GetSingleton_CLogBuilder()->LogChar(NULL, (CGObjPC*)pOwner, 0x1D, (DWORD)pRecord->MasteryID,
+                                        byOldLevel | (pRecord->Level << 16));
+    return 0x7800;
 }

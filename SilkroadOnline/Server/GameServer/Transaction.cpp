@@ -296,7 +296,7 @@ void trs_wait_response::OnSuccess(CMsg* pMsg)
                 CReferenceData::RefSkillMap::const_iterator it = skills.find(m_dwParam4);
                 const RefSkill* pSkill = it == skills.end() ? NULL : it->second;
                 if (pSkill)
-                    GObjChar_59B8D0(GObjChar_GetBlockA30(pTarget), pSkill, 0, 0, 0);
+                    pTarget->m_SkillBlock.UseSkill(reinterpret_cast<const CSkillData*>(pSkill), 0, 0);
                 else
                     BSAssertFail();
             }

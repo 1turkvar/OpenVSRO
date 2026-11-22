@@ -6,6 +6,8 @@
 #include <list>
 #include <map>
 
+#include "GameServer/ZoeZoeRnd.h"
+
 // BattleArena.h: the battle arena of the game server: CBattleArenaInfo (one arena, vftable
 // 0xB05898; CBattleArenaInfoFlag / CBattleArenaInfoOccupy derive from it) and
 // CBattleArenaManager (0xD6A9FC, GetSingleton_CBattleArenaManager). Only the members of the
@@ -55,7 +57,7 @@ public:
     BYTE                    m_by30;             // +30
     float                   m_afRate[3];        // +34 1.0 each
     BYTE                    m_by40;             // +40 1
-    BYTE                    m_ab44[0x10];       // +44 sub_599BE0 / sub_599C40 (a tree head +4C)
+    CZoeZoeRnd              m_Rnd;              // +44 the ticket roll (key 1111, sub_662840)
     DWORD                   m_dw54;             // +54
     DWORD                   m_dw58;             // +58
     DWORD                   m_dw5C;             // +5C

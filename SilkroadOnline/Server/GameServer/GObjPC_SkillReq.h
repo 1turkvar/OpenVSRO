@@ -25,10 +25,5 @@ void GObjPC_OnSkillRestore2Req(CGObjPC* pPC, CMsg* pMsg);
 
 // sub_59C4E0 (__thiscall block; mastery ID, BYTE): 1 when the request is taken.
 int SkillBlock_Sub59C4E0(CGCharSkillBlock* pBlock, DWORD dwMasteryID, BYTE byValue);
-// sub_59F8B0 (__stdcall block, item code name, DWORD, BYTE, kind): 0x7800 when the job is posted.
-WORD SkillBlock_Sub59F8B0(CGCharSkillBlock* pBlock, const char* pszCode, DWORD dwValue,
-                          BYTE byValue, int nKind);
-// sub_59FD60 (kind in eax; block, item code name, DWORD, BYTE pushed): 0x7800 when the job is
-// posted.
-WORD SkillBlock_Sub59FD60(int nKind, CGCharSkillBlock* pBlock, const char* pszCode,
-                          DWORD dwValue, BYTE byValue);
+// sub_59F8B0 / sub_59FD60 (0x7800 when the job is posted): CGCharSkillBlock::WithdrawSkill /
+// WithdrawMastery (GCharSkillBlock.h); the restore kind is their flags.

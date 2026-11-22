@@ -7,6 +7,7 @@
 #include "ServerCommon/InstanceRecords.h"
 #include "ServerCommon/RefDataObj.h"
 #include "GameServer/GameServerExtern.h"
+#include "GameServer/GObjChar.h"
 #include "GameServer/GObjFactory.h"
 #include "GameServer/GObjPoolT.h"
 #include "GameServer/GSkillObject.h"
@@ -105,8 +106,8 @@ void CGItemMonsterCapsule::UseSummonOrScroll(CMsg* pMsg, WORD* pwResult, DWORD n
     }
     int nData = GetRecord()->Data;
     __int64 nSerial = GetSerial();
-    if (!GObjChar_59B8D0((BYTE*)m_pOwner + 0xA30, pSkill, (int)nSerial, (int)(nSerial >> 32),
-                         nData))
+    CGCharSkillBlock& block = ((CGObjChar*)m_pOwner)->m_SkillBlock;
+    if (!block.UseSkill(reinterpret_cast<const CSkillData*>(pSkill), nSerial, nData))
     {
         *pwResult = 5;
         return;

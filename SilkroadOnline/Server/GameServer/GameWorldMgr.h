@@ -48,6 +48,13 @@ void* GameWorld_SpawnObject(CGameWorld* pWorld, DWORD dwWorldRegion, int nOwner,
                             const BYTE* pRefObj, int nArg6, int nAI, GOBJ_PLACE* pPlace,
                             float fAngle, DWORD dwFlags, int nArg11, float f3);
 
+// sub_5F8A20 (manager in esi, world key pushed; sub_61D540): 0 unless the world of the key is a
+// siege world (GameWorldMgr_IsSiegeWorld 1); its slot 45 (asserted to exist; 0 without it).
+DWORD GameWorldMgr_GetSiegeWorldSlot45(CGameWorldMgr* pMgr, DWORD dwWorldKey);
+// Slot 45 (+0xB4) of a game world (CGameWorld_Siege: 0x601C80, a folded DWORD getter; Provided
+// by the chunk of CGameWorld).
+DWORD GameWorld_Slot45(CGameWorld* pWorld);
+
 // CBoxOffice::vf06 (0x6030B0) Provided by chunk 47 (the virtual call of sub_5F8F90).
 void* BoxOffice_vf06(CBoxOffice* pBoxOffice, const DWORD* pdwKey, int nZero);
 

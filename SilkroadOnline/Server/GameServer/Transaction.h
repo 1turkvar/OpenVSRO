@@ -344,11 +344,8 @@ inline void GObjChar_OffsetExpPoint(CGObjChar* pChar, int nZero, DWORD dwValue, 
 // Provided by GS62 / GS67 / GS68 / GS69 / GS70 / GS72 / GS73 / GS77 / GS18 (the managers that
 // own the query types). The managers pass the job; the getters before the calls only assert.
 
-// sub_59B8D0 (__stdcall): the skill on the block +0xA30 of the character (0, 0, 0); FALSE when
-// it fails (CGItemMonsterCapsule::vf307 passes the item serial and the item Data,
-// CGItemExpendable::vf309 the item serial).
-BOOL GObjChar_59B8D0(BYTE* pBlockA30, const RefSkill* pSkill, int nZero, int nZero2,
-                     int nZero3);
+// sub_59B8D0: CGCharSkillBlock::UseSkill (GCharSkillBlock.h; CGItemMonsterCapsule::vf307 passes
+// the item serial and the item Data, CGItemExpendable::vf309 the item serial).
 
 // A member of a game server party (0x68 bytes): sub_5BAD30 ctor, sub_5BAD90 dtor (the lock of
 // the player is cleared), sub_46C6A0 the deleting destructor; sub_5BAE80 (member in eax, player

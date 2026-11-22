@@ -13,5 +13,5 @@ class CInstancePC;
 
 // GS38: sub_4F9850 InstancePC_SetPosition (GObjPCRecord.h).
 
-// GS63: sub_59F0E0 (skill block pushed): the skills follow the changed equipment.
-void SkillBlock_Sub59F0E0(void* pBlock);
+// sub_59F0E0 (the skills follow the changed equipment): CGCharSkillBlock::ReapplyItemBuffs
+// (GCharSkillBlock.h).

@@ -5,9 +5,17 @@
 
 #include "BSLib/Util/TimeSpan.h"
 #include "BSNet/Msg.h"
+#include "ServerCommon/InstanceRecords.h"
+#include "GameServer/AQCharData.h"          // GObjPC_GetGuildID
 #include "GameServer/AQSiege.h"             // SiegeFortressMgr_FindFortress
+#include "GameServer/GameExtern.h"          // GetSingleton_CGuildManager
+#include "GameServer/GameServerExtern.h"    // SiegeFortressMgr_IsSiegeRunning
+#include "GameServer/GameWorldExtern.h"     // GuildManager_FindGuild
+#include "GameServer/GObj.h"                // SiegeFortress_IsAllianceGuild
 #include "GameServer/GObjPC_Siege.h"        // SiegeFortressMgr_Sub6353A0
 #include "GameServer/GObjSiegeStruct.h"
+#include "GameServer/Guild.h"               // Guild_GetAllianceID
+#include "GameServer/MainProcess.h"
 
 namespace
 {
@@ -23,6 +31,15 @@ inline FortressStructMap& SiegeFortress_Structs(CSiegeFortress* pFortress)
 inline FortressRequestMap& SiegeFortress_Requests(CSiegeFortress* pFortress)
 {
     return *(FortressRequestMap*)((BYTE*)pFortress + 0x3C);
+}
+
+// The record of the fortress (+0x04; the callers assert it).
+inline CInstanceSiegeFortress* SiegeFortress_Record(CSiegeFortress* pFortress)
+{
+    CInstanceSiegeFortress* pRecord = *(CInstanceSiegeFortress**)((BYTE*)pFortress + 4);
+    if (!pRecord)
+        BSAssertFail();
+    return pRecord;
 }
 
 } // namespace
@@ -108,4 +125,92 @@ DWORD SiegeFortressMgr_Sub6353A0(CSiegeFortressMgr* pMgr, DWORD dwID)
     if (!pFortress)
         return 0;
     return ((DWORD)(DWORD_PTR)pFortress & 0xFFFF0000) | *(const WORD*)((BYTE*)pFortress + 0x10);
+}
+
+// sub_61D300
+BOOL SiegeFortress_IsAllianceGuild(CSiegeFortress* pFortress, DWORD dwGuildID)
+{
+    DWORD dwAllianceID = SiegeFortress_GetOwnerAllianceID(pFortress);
+    if (!dwAllianceID)
+        return FALSE;
+    CGuild* pGuild = GuildManager_FindGuild(GetSingleton_CGuildManager(), dwGuildID);
+    if (!pGuild)
+        return FALSE;
+    return Guild_GetAllianceID(pGuild) == dwAllianceID;
+}
+
+// sub_61D350: the player is asserted, the record is asserted before each read (and once more
+// on the TempGuildID path).
+BOOL SiegeFortress_CheckGuildMember(CSiegeFortress* pFortress, CGObjPC* pPC, WORD* pwError)
+{
+    if (!pPC)
+        BSAssertFail();
+    DWORD dwGuildID;
+    if (SiegeFortress_Record(pFortress)->TempGuildID)
+        dwGuildID = (DWORD)SiegeFortress_Record(pFortress)->TempGuildID;
+    else
+        dwGuildID = (DWORD)SiegeFortress_Record(pFortress)->GuildID;
+    if (GObjPC_GetGuildID(pPC) != dwGuildID)
+    {
+        *pwError = 0x7C07;
+        return FALSE;
+    }
+    if (GObj_Cast(pPC)->GetJobState() != 4)
+    {
+        *pwError = 0x7C06;
+        return FALSE;
+    }
+    return TRUE;
+}
+
+// sub_61D980
+void SiegeFortress_WriteHasOpenRequest(CSiegeFortress* pFortress, CMsg* pMsg)
+{
+    BYTE byResult = 0;
+    FortressRequestMap& requests = SiegeFortress_Requests(pFortress);
+    if (requests.size())
+    {
+        for (FortressRequestMap::iterator it = requests.begin(); it != requests.end(); ++it)
+        {
+            CInstanceSiegeFortressRequest* pRecord =
+                *(CInstanceSiegeFortressRequest**)((BYTE*)it->second + 4);
+            if (!pRecord)
+                BSAssertFail();
+            if (!pRecord->RequestType)
+            {
+                byResult = 1;
+                break;
+            }
+        }
+    }
+    pMsg->WriteBytes(&byResult, 1);
+}
+
+// sub_61DA40: the record is asserted before each read (Tax, TaxRatio, FortressID).
+void SiegeFortress_WriteTaxInfo(CMsg* pMsg, CSiegeFortress* pFortress)
+{
+    __int64 nTax = SiegeFortress_Record(pFortress)->Tax;
+    DWORD dwTaxRatio = (WORD)SiegeFortress_Record(pFortress)->TaxRatio;
+    DWORD dwFortressID = (DWORD)SiegeFortress_Record(pFortress)->FortressID;
+    pMsg->WriteBytes(&dwFortressID, 4);
+    pMsg->WriteBytes(&dwTaxRatio, 2);
+    pMsg->WriteBytes(&nTax, 8);
+}
+
+// sub_62EB50
+BOOL SiegeFortressMgr_IsSiegeRunning(CSiegeFortressMgr* /*pMgr*/)
+{
+    return GetSingleton_CMainProcess()->GetShardInfo().bSiegeRunning == 1;
+}
+
+// sub_62EB80
+BOOL SiegeFortressMgr_IsRequestPeriod(CSiegeFortressMgr* /*pMgr*/)
+{
+    return GetSingleton_CMainProcess()->GetShardInfo().bRequestPeriod == 1;
+}
+
+// sub_62EBB0
+BOOL SiegeFortressMgr_IsTaxPeriod(CSiegeFortressMgr* /*pMgr*/)
+{
+    return GetSingleton_CMainProcess()->GetShardInfo().bTaxPeriod == 1;
 }

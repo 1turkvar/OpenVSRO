@@ -845,7 +845,8 @@ CGuild* SiegeFortress_GetOwnerGuild(CSiegeFortress* pFortress);
 // sub_5E4390 (guild in eax; GuildMember_GetGuildID of AQGameJobs.h is the same function;
 // Guild.cpp).
 DWORD Guild_GetID(CGuild* pGuild);
-// sub_61D300 (fortress in eax): TRUE when the guild is in the alliance of the owner guild.
+// sub_61D300 (fortress in eax; SiegeFortress.cpp): TRUE when the guild is in the alliance of the
+// owner guild.
 BOOL SiegeFortress_IsAllianceGuild(CSiegeFortress* pFortress, DWORD dwGuildID);
 // sub_62A550 (fortress in esi): adds the amount to the tax income of the fortress.
 void SiegeFortress_AddTaxIncome(CSiegeFortress* pFortress, __int64 nAmount);

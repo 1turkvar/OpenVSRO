@@ -1643,7 +1643,7 @@ void CGItemExpendable::UseMiscItem(CMsg* pMsg, WORD* pwResult, int* pnUsed, DWOR
         if (!pSkill)
             break;
         __int64 nID64 = GetSerial();
-        if (!GObjChar_59B8D0((BYTE*)pPC + 0xA30, pSkill, (int)nID64, (int)(nID64 >> 32), 0))
+        if (!pPC->m_SkillBlock.UseSkill(reinterpret_cast<const CSkillData*>(pSkill), nID64, 0))
             return;
         *pwResult = 1;
         CLogBuilder* pLog = GetSingleton_CLogBuilder();

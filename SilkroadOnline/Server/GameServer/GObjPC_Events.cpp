@@ -197,11 +197,10 @@ BOOL CGObjPC::EngageBuffSkill(DWORD dwArg1, DWORD /*dwArg2*/)
         BSAssertFail();
         return FALSE;
     }
-    BYTE* pBlock = (BYTE*)&m_SkillBlock;
     void* pBuff = m_SkillBlock.FindBuff(RefSkill_GetID(pSkill), 0);
     if (pBuff)
         Buff_End(pBuff, 0);
-    return GObjChar_59B8D0(pBlock, pSkill, 0, 0, 0);
+    return m_SkillBlock.UseSkill(reinterpret_cast<const CSkillData*>(pSkill), 0, 0);
 }
 
 // 204 (0x4F1920): the buff of the skill runs (0, asserted, without the skill).

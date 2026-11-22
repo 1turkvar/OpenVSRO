@@ -491,3 +491,6 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [GS-1352](GS-1352.md) | SR_GameServer skills | minor | The MP drain of a 'dmgt' skill is capped by the target's HP instead of its MP |
 | [GS-1353](GS-1353.md) | SR_GameServer skills | crash | A monster summon skill whose 'ssou' entry names an unknown reference object reads NULL |
 | [GS-1354](GS-1354.md) | SR_GameServer skills | minor | A skill with 'reqn' and five used 'reqi' slots never passes the equipment check |
+| [GS-1370](GS-1370.md) | SR_GameServer skills | minor | An item skill with 'efr3' never gives its target block back to the pool |
+| [GS-1371](GS-1371.md) | SR_GameServer skills | crash | An item skill with 'efr3' and 'lnks' reads the game ID of a failed NPC summon |
+| [GS-1372](GS-1372.md) | SR_GameServer skills | crash | Withdrawing a usable but unlearned skill (riding / transformed) writes through NULL |

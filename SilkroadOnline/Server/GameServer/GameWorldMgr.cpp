@@ -219,3 +219,17 @@ BOOL Wicket_IsOnThisServer(CWicket* pWicket)
     const BYTE* pObj = *(const BYTE**)((const BYTE*)pWicket + 8);
     return pObj && *(const WORD*)(pObj + 8) == g_wGameServerIndex;
 }
+
+// sub_5F8A20: the key goes whole to the siege test and as its low WORD to FindWorld (ax).
+DWORD GameWorldMgr_GetSiegeWorldSlot45(CGameWorldMgr* pMgr, DWORD dwWorldKey)
+{
+    if (GameWorldMgr_IsSiegeWorld(pMgr, (WORD)dwWorldKey) != 1)
+        return 0;
+    CGameWorld* pWorld = GameWorldMgr_FindWorld(pMgr, (WORD)dwWorldKey);
+    if (!pWorld)
+    {
+        BSAssertFail();
+        return 0;
+    }
+    return GameWorld_Slot45(pWorld);
+}

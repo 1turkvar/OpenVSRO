@@ -106,14 +106,14 @@ int GObjPC_OffsetItemDurability(CGObjPC* pPC, int nSlot, int nDelta)
             {
                 RemoveParamKeeperItemEntry_2(pItem, pPC, 0);
                 GItem_4E3760(pItem, pPC);
-                SkillBlock_Sub59F0E0(&pPC->m_SkillBlock);
+                pPC->m_SkillBlock.ReapplyItemBuffs();
                 pPC->SendCharStats();
             }
         }
         else if (!nNew)
         {
             RemoveParamKeeperItemEntry_2(pItem, pPC, 0);
-            SkillBlock_Sub59F0E0(&pPC->m_SkillBlock);
+            pPC->m_SkillBlock.ReapplyItemBuffs();
             pPC->SendCharStats();
         }
     }

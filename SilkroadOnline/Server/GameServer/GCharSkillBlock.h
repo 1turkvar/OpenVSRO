@@ -7,6 +7,8 @@
 #include <map>
 #include <vector>
 
+#include "GameServer/ZoeZoeRnd.h"
+
 class CByteStream;
 class CGItem;
 class CGObjChar;
@@ -60,6 +62,10 @@ void SkillRecoveryStatus_Delete(SKILL_STATUS_RESIST_ENTRY** ppEntry);
 // apart; CGCharSkillBlock::GetStatusResist).
 struct SKILL_STATUS_RESIST
 {
+    // sub_599790 (the eh vector constructor of the block's 17 resistances; sub_59A090 is the
+    // destructor): both maps are built, then cleared in the constructor body.
+    SKILL_STATUS_RESIST();
+
     std::map<DWORD, SKILL_STATUS_RESIST_ENTRY*> mapByLevel;    // +00
     std::map<CGItem*, DWORD>                    mapByItem;     // +0C (sub_59DEB0)
 
@@ -297,9 +303,54 @@ public:
     // its share (the 'lkdh' percentages of amount / count, at most the third value) of HP / MP.
     void RecoverLinks(DWORD dwAmount);
 
+    // Chunk 9 (GCharSkillBlock.cpp).
+    // sub_59B8D0 (__stdcall block; skill, item serial, value): the skill of an item / a
+    // transaction / a monster capsule. 'cbuf' with 'dura': a timed job of the player (kind 0,
+    // the skill ID, the duration in seconds, the item serial). Else a target block (flags 0x20,
+    // with 'msch' +0x20 = dwValue) must pass CheckSkillPreEngageCondition_2 (0xFFFF; an error
+    // goes to SendError: FALSE); 'efr3' summons an NPC of table 0x1C at the owner's world (with
+    // 'lnks' a link action to it: SendLinkData, AddAction); otherwise a buff action in state
+    // 0x3000 (AddAction, SendCastStart, SendResult) whose parameter block is renewed. TRUE.
+    BOOL UseSkill(const CSkillData* pSkill, __int64 nItemSerial, DWORD dwValue);
+    // sub_59F0C0 (block in eax, skill ID in ebx): FindBuff (any caster) and Buff_End with a
+    // reason. eax: the buff, NULL without one.
+    void* EndBuff(DWORD dwSkillID);
+    // sub_59F0E0 (__stdcall block; sub_4E7160, sub_50F4E0): after an equipment change the active
+    // buffs with 'reqi' (actor BYTE +0x20 1) are checked against the items: the buff of an
+    // active skill (Basic_Activity) whose items are gone ends (not the SKILL_CH_FIRE_SHIELD_
+    // ones); a passive one is applied again (SkillEngage_ApplyCharParams, +0x10 1) or taken off
+    // ('real', the parameters, CParamKeeper, +0x10 0). eax: the address of the list; the callers
+    // ignore it.
+    void ReapplyItemBuffs();
+    // sub_59F410 (level in al, block in ecx; code name, skill ID, flags pushed): 0x7800 when the
+    // skill may go down to byLevel: 0x7801 not usable, 0x7802 not above byLevel, 0x7803 nothing
+    // to pay / no item levels, 0x7804 too little gold (flags bit 0), the DeleteItems check (value
+    // 1), 0x7806 a learned skill needs the group (above byLevel). ax; the upper half of eax is a
+    // leftover.
+    WORD CheckSkillWithdraw(BYTE byLevel, const char* pszCodeName, DWORD dwSkillID,
+                            DWORD dwFlags);
+    // sub_59F610 (block in eax; code name, mastery ID, level, flags pushed): the same for a
+    // mastery (0x7806: a learned skill needs the mastery above byLevel; the items only with flags
+    // bit 1).
+    WORD CheckMasteryWithdraw(const char* pszCodeName, DWORD dwMasteryID, BYTE byLevel,
+                              DWORD dwFlags);
+    // sub_59F8B0 (__stdcall block; code name, skill ID, level, flags; GObjPC_OnSkillRestoreReq):
+    // the skill goes down to byLevel (the level of its chain, or away): its buffs end, its
+    // record is released, the lower level gets a new record (a passive one is engaged), the
+    // _skill_manage job (op 2) is posted, then the items, the gold (flags bit 0) and the skill
+    // points. 0x7800, 0x7801 for a bad code name, else the check's error or 0x7803.
+    WORD WithdrawSkill(const char* pszCodeName, DWORD dwSkillID, BYTE byLevel, DWORD dwFlags);
+    // sub_59FD60 (flags in eax; block, code name, mastery ID, level pushed;
+    // GObjPC_OnSkillRestore2Req): the mastery goes down to byLevel (op 3), the same way.
+    WORD WithdrawMastery(DWORD dwFlags, const char* pszCodeName, DWORD dwMasteryID,
+                         BYTE byLevel);
+    // sub_59D3B0 (__stdcall; Provided by chunk 12): the ID vectors +0x2A8 / +0x2B8 rebuilt from
+    // the maps for a player.
+    void RebuildSkillLists();
+
 public:
     CGObjChar*                          m_pOwner;               // +000
-    BYTE                                m_abRollMap[0x10];      // +004 (sub_599BE0; chunk 11)
+    CZoeZoeRnd                          m_Rnd;                  // +004 the rolls (Roll)
     SKILL_STATUS_RESIST                 m_aStatusResist[17];    // +014
     DWORD                               m_dw1AC;                // +1AC
     unsigned __int64                    m_aqwOverlap[4];        // +1B0 256 overlap bits
@@ -371,10 +422,7 @@ BYTE SkillData_IsOverlap29Or35(const CSkillData* pSkill, const CSkillData* pOthe
 // Provided by chunk 10: sub_5A2940 (parameter in eax, the map +0x240 of the block in ecx;
 // CGCharSkillBlock::RemoveSkillParams). Always 0.
 int SkillBlock_RemoveParam(BYTE* pList240, const DWORD* pParam);
-// Provided by chunk 11: sub_599CC0 (chance in eax; the roll map +0x04 of the block and the flags
-// pushed; CGCharSkillBlock::Roll): 1 at 100 or more, else a roll against the map entry of the
-// flags.
-BOOL SkillBlock_RollMap(int nChance, BYTE* pMap04, DWORD dwFlags);
+// sub_599CC0 (the roll of CGCharSkillBlock::Roll): CZoeZoeRnd::Roll (ZoeZoeRnd.h).
 
 // sub_596960 (action in eax, character pushed): an action whose skill has one of the parameters
 // +0x338 .. +0x344 (each only when its +0x0C is not 2), +0x348 .. +0x350 or +0x364 gives the

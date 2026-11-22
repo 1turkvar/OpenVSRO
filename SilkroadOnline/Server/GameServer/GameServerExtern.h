@@ -288,8 +288,12 @@ BOOL GameWorldMgr_CanReturnTo(CGameWorldMgr* pMgr, DWORD dwWorldID);
 WORD GameWorld_CheckEnter(CGameWorld* pWorld, CGObjPC* pPC, WORD wRegionID);
 int GameWorld_GetEntryPoint(CGameWorld* pWorld, CGObjPC* pPC, WORD* pwWorldID,
                             GOBJ_ENTRY_POINT* pPoint);
-// sub_62EB50: TRUE while a siege runs.
+// sub_62EB50 / sub_62EB80 / sub_62EBB0 (SiegeFortress.cpp; the manager is only asserted by the
+// callers): the shard information's siege flags (+0x25 the siege runs, +0x24 the request
+// period, +0x26 the tax period) are 1.
 BOOL SiegeFortressMgr_IsSiegeRunning(CSiegeFortressMgr* pMgr);
+BOOL SiegeFortressMgr_IsRequestPeriod(CSiegeFortressMgr* pMgr);
+BOOL SiegeFortressMgr_IsTaxPeriod(CSiegeFortressMgr* pMgr);
 // SendServerEventDataForEnterGame / SendServerEventRemainRewardTimeForEnterGame
 void SendServerEventDataForEnterGame(CServerEvent_Middleman* pMgr, CGObjPC* pPC);
 void SendServerEventRemainRewardTimeForEnterGame(CServerEvent_Middleman* pMgr, CGObjPC* pPC);
