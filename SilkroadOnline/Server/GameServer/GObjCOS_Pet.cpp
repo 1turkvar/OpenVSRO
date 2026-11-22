@@ -100,7 +100,7 @@ void CGObjCOS_Pet::BackupDB(int nArg1, int nArg2, DWORD dwGameID)
 {
     CGObjCOS::BackupDB(nArg1, nArg2, dwGameID);
     if (nArg2 & 0x100)
-        m_TimedJobMgr.CollectUpdateQueries(nArg1);
+        m_TimedJobMgr.CollectUpdateQueries((TimedJobQueryList*)nArg1);
 }
 
 // dwArg1: the finished job (AQ_Base*), dwArg2: it succeeded.

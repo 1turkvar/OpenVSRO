@@ -310,9 +310,7 @@ QUERY_RESULT OnTimedJobSaved(CGObjPC* pPC, AQ_Base* pBase)
         TimedJob_ReturnToPool(pJob->m_pTimedJob);
         return QUERY_RETURN;
     }
-    // The timed job manager of the player has the layout of the pet's.
-    ((CTimedJobManagerForPet*)&pPC->m_TimedJobMgr)
-        ->OnJobInserted((DWORD)pJob->m_nResult, pJob->m_pTimedJob);
+    pPC->m_TimedJobMgr.OnJobInserted((DWORD)pJob->m_nResult, pJob->m_pTimedJob);
     return QUERY_DONE;
 }
 

@@ -33,9 +33,6 @@ void TrijobBlock_OnTalkEnd(void* pBlock, CGObj* pNPC);
 // on failure.
 void* Silkmall_FindShopByNPC(CSilkmall* pMall, DWORD dwRefObjID);
 int SilkmallShop_SendTo(void* pShop, CGObjPC* pPC);
-// Provided by GS92: sub_656170 (__stdcall; the block +0x1DFC of the player): before the timed
-// job of kind 7 is registered again.
-void GObjPC_ResetTimedJob7(void* pBlock);
 
 namespace
 {
@@ -85,7 +82,7 @@ void RenewTradeTimedJob(CGObjPC* pPC)
 {
     if (GObjChar_HasEntry(pPC, TIMED_JOB_KIND_TRADE, 0))
     {
-        GObjPC_ResetTimedJob7((BYTE*)pPC + 0x1DFC);
+        pPC->m_TimedJobMgr.RemoveTradeJob();
         if (!GObjPC_RegisterTimedJob(pPC, TIMED_JOB_KIND_TRADE, 1, 0, 0, 0, 0, 0, 0, 0, 0))
             BSAssertFail();
     }

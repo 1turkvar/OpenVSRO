@@ -5,11 +5,16 @@
 #include <hash_map>
 #include <list>
 #include <map>
+#include <string>
 
 #include "GameServer/ZoeZoeRnd.h"
 
+class CGObj;
+class CGObjChar;
+
 // BattleArena.h: the battle arena of the game server: CBattleArenaInfo (one arena, vftable
-// 0xB05898; CBattleArenaInfoFlag / CBattleArenaInfoOccupy derive from it) and
+// 0xB05898; CBattleArenaInfoFlag / CBattleArenaInfoOccupy / CBattleArenaInfoPoint derive from
+// it) and
 // CBattleArenaManager (0xD6A9FC, GetSingleton_CBattleArenaManager). Only the members of the
 // ported chunks are defined; the other members and slots come with later chunks.
 
@@ -25,15 +30,23 @@ public:
     // 0x6620C0
     virtual ~CBattleArenaInfo();                                            // 0
 
-    virtual void Slot01();                                                  // 1  0x66B100
-    virtual void Slot02();                                                  // 2  0x66B100
-    virtual int Slot03();                                                   // 3  0x9A7320
-    virtual int Slot04();                                                   // 4  0x662A20
+    // Slot 1 (empty here, 0x66B100): the arena is set up for a play (CBattleArenaInfoPoint
+    // loads its rewards and spawns its monsters).
+    virtual void Initialize();                                              // 1  0x66B100
+    // Slot 2 (empty here, 0x66B100): a pending score board goes out (CBattleArenaInfoPoint).
+    virtual void FlushScore();                                              // 2  0x66B100
+    // Slot 3 (0x9A7320: al = 2): the winning team, 2 for a draw (the callers read al).
+    virtual int GetWinner();                                                // 3  0x9A7320
+    virtual int Update();                                                   // 4  0x662A20
     virtual int Slot05();                                                   // 5  0x662C40
-    virtual void Slot06();                                                  // 6  0x9371F0
-    virtual void Slot07();                                                  // 7  0x9371F0
-    virtual void Slot08();                                                  // 8  0x9371F0
-    virtual void Slot09();                                                  // 9  0x934DA0
+    // Slots 6 .. 8 are empty here (0x9371F0, retn 8): two objects each.
+    virtual void Slot06(CGObj* pObj1, CGObj* pObj2);                        // 6  0x9371F0
+    // Slot 7: a player (pVictim) was killed by pKiller.
+    virtual void OnPlayerKilled(CGObj* pVictim, CGObj* pKiller);            // 7  0x9371F0
+    // Slot 8: a monster of the arena was killed by pKiller.
+    virtual void OnMonsterKilled(CGObj* pMonster, CGObj* pKiller);          // 8  0x9371F0
+    // Slot 9 is empty (0x934DA0, retn 0Ch): three arguments.
+    virtual void Slot09(DWORD dwArg1, DWORD dwArg2, DWORD dwArg3);          // 9  0x934DA0
 
     // sub_662150 (arena in eax, value in ecx; sub_668DE0 "Battle Arena Begin Play %d!!"): the
     // DWORD +0x58 is set (sub_668DE0 passes the arena of CBattleArenaManager::FindArena without
@@ -50,6 +63,14 @@ public:
     // DWORD +4 of the game world of the WORD +0x2C (GameWorldMgr_FindWorld); 0 and a log line
     // without the world.
     DWORD GetGameWorldID();
+    // sub_662840 (arena in ecx, victim in ebx, killer in edi; CBattleArenaInfoPoint slots 7 /
+    // 8): the ticket roll (m_Rnd, chance m_byTicketDropRate, key 1111); a hit drops one
+    // "ITEM_ETC_BATTLE_ARENA_TICKET" at the victim for the killer (ForceDropItem with the
+    // killer's game ID). eax: the drop result, or the roll's 0.
+    int DropTicket(CGObj* pVictim, CGObj* pKiller);
+    // sub_662DD0 (arena in eax, player in ecx; sub_663910; Provided by chunk 30): the name the
+    // arena shows for the player: slot 60 for the arena kind 3 (m_byKind), else slot 59.
+    const char* GetMemberName(CGObj* pPC);
 
 public:
     std::list<DWORD>        m_listMember;       // +04 (sub_662230 finds a DWORD in it)
@@ -58,18 +79,132 @@ public:
     BYTE                    m_by28;             // +28
     WORD                    m_w2C;              // +2C 1
     WORD                    m_w2E;              // +2E 1
-    BYTE                    m_by30;             // +30
-    float                   m_afRate[3];        // +34 1.0 each
-    BYTE                    m_by40;             // +40 1
-    CZoeZoeRnd              m_Rnd;              // +44 the ticket roll (key 1111, sub_662840)
+    BYTE                    m_by30;             // +30 (the team of the arena's NPC data)
+    BYTE                    m_byKind;           // +31 (3: GetMemberName uses slot 60)
+    float                   m_afRate[3];        // +34 1.0 each (the win / lose / draw rewards)
+    BYTE                    m_byTicketDropRate; // +40 1 (BATTLE_ARENA_TICKET_DROP_RATE)
+    CZoeZoeRnd              m_Rnd;              // +44 the ticket roll (key 1111, DropTicket)
     DWORD                   m_dw54;             // +54
     DWORD                   m_dw58;             // +58
     DWORD                   m_dw5C;             // +5C
 };
 
 C_ASSERT(FIELD_OFFSET(CBattleArenaInfo, m_mapTeamByJID) == 0x10);
+C_ASSERT(FIELD_OFFSET(CBattleArenaInfo, m_byKind) == 0x31);
 C_ASSERT(FIELD_OFFSET(CBattleArenaInfo, m_afRate) == 0x34);
+C_ASSERT(FIELD_OFFSET(CBattleArenaInfo, m_Rnd) == 0x44);
 C_ASSERT(FIELD_OFFSET(CBattleArenaInfo, m_dw58) == 0x58);
+C_ASSERT(sizeof(CBattleArenaInfo) == 0x60);
+
+// ---------------------------------------------------------------------------------------------
+// The NPC data of an arena (the 0x4C-byte records of the reference data map +0xAA4 under the
+// code name of the arena's game world, GameReferenceData_FindAA4ByName). Only the fields the
+// ported code reads are named.
+
+struct SBattleArenaNPCData
+{
+    std::string m_strCodeName;      // +00 the monster's code name
+    WORD        m_wRegion;          // +1C
+    short       m_sX;               // +1E
+    short       m_sY;               // +20
+    short       m_sZ;               // +22
+    DWORD       m_dwTeam;           // +24 compared with CBattleArenaInfo::m_by30
+    DWORD       m_dwPoints;         // +28 the points of a kill
+    DWORD       m_dwCount;          // +2C the monsters spawned at the start
+    DWORD       m_dwRespawnSec;     // +30 the respawn delay of a killed monster
+    BYTE        m_by34;             // +34
+    DWORD       m_dwRadius;         // +38
+    BYTE        m_ab3C[0x10];       // +3C
+};
+
+C_ASSERT(FIELD_OFFSET(SBattleArenaNPCData, m_dwPoints) == 0x28);
+C_ASSERT(FIELD_OFFSET(SBattleArenaNPCData, m_dwRespawnSec) == 0x30);
+C_ASSERT(sizeof(SBattleArenaNPCData) == 0x4C);
+
+// ---------------------------------------------------------------------------------------------
+// CBattleArenaInfoPoint (vftable 0xB058F0, 0xC0 bytes; ctor 0x663380, dtor 0x663490, deleting
+// destructor 0x663420): the point arena. Killed players give 6 points, killed monsters the
+// points of their NPC data; the team scores and the top five go to every member (0x34D2, kind
+// 0x41), at most every 3 seconds. A killed monster respawns after its delay (Update). Slots 5,
+// 6 and 9 are CBattleArenaInfo's.
+
+class CBattleArenaInfoPoint : public CBattleArenaInfo
+{
+public:
+    // A killed monster waiting for its respawn (the list +0x80).
+    struct RESPAWN
+    {
+        const SBattleArenaNPCData*  pData;          // +00
+        DWORD                       dwRespawnTick;  // +04 GetTickCount() of the respawn
+    };
+
+    // A player of the top five (+0x8C), points first.
+    struct TOP_ENTRY
+    {
+        DWORD   dwPoints;   // +00
+        DWORD   dwJID;      // +04
+    };
+
+    // 0x663380 (__stdcall)
+    CBattleArenaInfoPoint();
+    // 0x663490 (deleting destructor CBattleArenaInfoPoint::vf00 0x663420)
+    virtual ~CBattleArenaInfoPoint();                                       // 0
+
+    // CBattleArenaInfoPoint::vf01 (0x663530; pending: sub_669F70 of chunk 12, SpawnMonsters):
+    // the scores are reset; for an arena world the reward rates and the ticket drop rate come
+    // from the reference data and the NPC data of the team spawns.
+    virtual void Initialize();                                              // 1
+    // CBattleArenaInfoPoint::vf02 (0x663B60): a pending score board goes out now.
+    virtual void FlushScore();                                              // 2
+    // CBattleArenaInfoPoint::vf03 (0x663B90): team 0 with more points: al 0; team 1 with more:
+    // al 1; a draw: al 2. The upper bits of eax are those of team 0's score (+1 for team 1).
+    virtual int GetWinner();                                                // 3
+    // CBattleArenaInfoPoint::vf04 (0x663BB0; pending: sub_669F70, SpawnMonsters): the base
+    // update, the pending score board after 3 seconds and the due respawns.
+    virtual int Update();                                                   // 4
+    // CBattleArenaInfoPoint::vf07 (0x663DC0): a player killed by a player: 6 points, then the
+    // ticket roll.
+    virtual void OnPlayerKilled(CGObj* pVictim, CGObj* pKiller);            // 7
+    // CBattleArenaInfoPoint::vf08 (0x663CA0): a monster of the arena killed by a player: it
+    // waits for its respawn, its points go to the killer, then the ticket roll.
+    virtual void OnMonsterKilled(CGObj* pMonster, CGObj* pKiller);          // 8
+
+    // sub_6636D0 (count in ecx, NPC data in esi, arena pushed; pending: sub_669A00 of chunk
+    // 30, BATTLE_ARENA_EVENT_HANDLERS::OnDead_Monster of chunk 59): nCount monsters of the NPC
+    // data spawn and get the dead handler; each goes into m_mapMonster. Always 1.
+    int SpawnMonsters(int nCount, const SBattleArenaNPCData* pData);
+    // sub_663910 (__thiscall): the score board (0x34D2 {0xFF, 0x41, the two scores, the top
+    // count, per entry the team, the name and the points}) to every member online.
+    void SendScoreBoard();
+    // sub_663E00 (killer in eax, arena and points pushed): the points go to the killer's
+    // player and team (0x34D2 {0xFF, 0x40, points} to him) and into the top five; the score
+    // board goes out unless one went out in the last 3 seconds (then it is marked pending).
+    void AddPoints(CGObj* pKiller, DWORD dwPoints);
+    // sub_663F90 (arena in ecx, JID in ebx, points in edi): the player's new total moves up in
+    // the top five (a new player enters while there are fewer than five, or replaces the last
+    // one with fewer points). eax: the index the walk stopped at (-1 .. 3).
+    int UpdateTopFive(DWORD dwJID, DWORD dwPoints);
+
+public:
+    DWORD                                               m_adwScore[2];      // +60 per team
+    std::map<DWORD, DWORD>                              m_mapPoints;        // +68 JID -> points
+    std::map<CGObj*, const SBattleArenaNPCData*>        m_mapMonster;       // +74 the spawned
+    std::list<RESPAWN>                                  m_listRespawn;      // +80
+    TOP_ENTRY                                           m_aTop[5];          // +8C
+    BYTE                                                m_byTopCount;       // +B4
+    DWORD                                               m_dwLastScoreTick;  // +B8
+    BYTE                                                m_bScorePending;    // +BC
+};
+
+C_ASSERT(FIELD_OFFSET(CBattleArenaInfoPoint, m_adwScore) == 0x60);
+C_ASSERT(FIELD_OFFSET(CBattleArenaInfoPoint, m_mapPoints) == 0x68);
+C_ASSERT(FIELD_OFFSET(CBattleArenaInfoPoint, m_mapMonster) == 0x74);
+C_ASSERT(FIELD_OFFSET(CBattleArenaInfoPoint, m_listRespawn) == 0x80);
+C_ASSERT(FIELD_OFFSET(CBattleArenaInfoPoint, m_aTop) == 0x8C);
+C_ASSERT(FIELD_OFFSET(CBattleArenaInfoPoint, m_byTopCount) == 0xB4);
+C_ASSERT(FIELD_OFFSET(CBattleArenaInfoPoint, m_dwLastScoreTick) == 0xB8);
+C_ASSERT(FIELD_OFFSET(CBattleArenaInfoPoint, m_bScorePending) == 0xBC);
+C_ASSERT(sizeof(CBattleArenaInfoPoint) == 0xC0);
 
 // ---------------------------------------------------------------------------------------------
 // CBattleArenaManager: only the members chunk 4 reaches are laid out; +00 .. +17 and the part

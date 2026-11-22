@@ -9,6 +9,7 @@
 #include "ServerFramework/MassiveMsg.h"     // g_pBSNet
 #include "GameServer/GameServerExtern.h"    // MainProcess_SendToShardManager
 #include "ServerFramework/ServerDataExtern.h"   // LogPrintf
+#include "GameServer/BuyBackList.h"         // GObjPC_GetRecord
 #include "GameServer/GObjPC.h"
 
 namespace
@@ -19,6 +20,13 @@ const WORD MSG_GUILD_B114_ACK           = 0xB114;
 const WORD GUILD_ERROR_FAILED           = 2;
 const WORD GUILD_ERROR_NO_GUILD         = 0x4C0D;
 const WORD GUILD_ERROR_NO_BOOTY         = 0x4C45;
+const WORD GUILD_ERROR_NOT_ENOUGH_GOLD  = 0x4C31;
+const WORD GUILD_ERROR_NOT_ENOUGH_GP    = 0x4C32;
+
+// The guild level-up costs (0xADE910: __int64 gold, 0xADE8EC: GP) by the current level; index 0
+// is never read (the binary's tables overlap other data there).
+const __int64 GUILD_LEVEL_UP_GOLD[5] = { 0, 3000000, 9000000, 15000000, 21000000 };
+const int GUILD_LEVEL_UP_GP[5] = { 0, 5400, 50400, 135000, 378000 };
 
 inline CGuildCommon* PC_Guild(CGObjPC* pPC)                         // +0x1CBC
 {
@@ -251,4 +259,32 @@ void GuildManager_LogCrestUnregisterFailed(trs_wait_response* pJob)
     if (pPC)
         LogPrintf(0x1000000, "Failed to unregister alliance crest by char [%s]",
                   pPC->GetCharName());
+}
+
+// sub_5C6240
+WORD Guild_CheckLevelUpCost(CGObjPC* pPC, BYTE byLevel)
+{
+    if (!pPC)
+    {
+        BSAssertFail();
+        return GUILD_ERROR_FAILED;
+    }
+    __int64 nGold = GObjPC_GetRecord(pPC)->RemainGold;
+    int nGP = PC_Guild(pPC)->m_pRecord->GatheredSP;
+    switch (byLevel)
+    {
+    case 1:
+    case 2:
+    case 3:
+    case 4:
+        if (nGold < GUILD_LEVEL_UP_GOLD[byLevel])
+            return GUILD_ERROR_NOT_ENOUGH_GOLD;
+        if (nGP < GUILD_LEVEL_UP_GP[byLevel])
+            return GUILD_ERROR_NOT_ENOUGH_GP;
+        break;
+    default:
+        BSAssertFail();
+        break;
+    }
+    return 1;
 }

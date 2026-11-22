@@ -6,6 +6,10 @@
 // FlagWorld.h: leaf functions of the flag world (CFlagWorldManager 0xD6A9F4, its teams and the
 // FLAG_WORLD_EVENT_HANDLERS). The classes come with later chunks.
 
+// sub_644910 (flag world in eax, JID pushed; sub_645B70, the flag world handlers): the team
+// of the JID in the std::map<DWORD, BYTE> +0x1C of the object (the one whose DWORD +0x90
+// FlagWorldTeam_SetHolderJID sets), 0xFF without one. The binary returns al.
+BYTE FlagWorld_GetTeamOfJID(void* pWorld, DWORD dwJID);
 // sub_644970 (team in eax, JID in ecx; sub_647D40): the DWORD +0x90 of the team (the JID of the
 // player that holds the flag, from sub_647D40's checks) is set. Returns the team.
 void* FlagWorldTeam_SetHolderJID(void* pTeam, DWORD dwJID);

@@ -862,7 +862,7 @@ int CGObjPC::vf415()
     }
 
     m_PotionRecovery.Tick();                                            // sub_49A510
-    TimedJobManager_Update(&m_TimedJobMgr, 1.0f);
+    m_TimedJobMgr.Update(1.0f);
     RaiseEvent2(24, 0, this);
 
     if (m_MakeStuff.dw02 == 1)

@@ -79,9 +79,7 @@ inline DWORD SiegeFortress_GetDword0C(CSiegeFortress* pFortress)
 {
     return *(DWORD*)((BYTE*)pFortress + 0x0C);
 }
-// GS9x: sub_6560C0 (__stdcall): the timed jobs of a manager advance by the seconds (the body of
-// CTimedJobManagerForPet::Update, GObjCOS_Pet.h; CGObjPC slot 415 passes +0x1DFC).
-void TimedJobManager_Update(void* pMgr, float fSeconds);
+// sub_6560C0: CTimedJobManager::Update (TimedJob.h).
 
 // The skill block (CGObjChar +0xA30) +0x1E8: the object that forces the target of a character
 // (+0x18 -> +0x28: the game ID of the target), NULL without one.

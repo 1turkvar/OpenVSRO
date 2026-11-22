@@ -142,7 +142,7 @@ void CGObjPC::Release()
     m_Chest.Clear();
     QuestManager_Clear(&m_QuestManager);
     SpotManager_Clear(&m_SpotManager);
-    TimedJobMgr_Clear(&m_TimedJobMgr);
+    m_TimedJobMgr.Clear();
     m_StaticAvatar.Release();
 
     m_ChatLimiter.by00 = 0;
@@ -240,7 +240,7 @@ BOOL CGObjPC::Initialize(DWORD dwWorldLayer, DWORD dwGameID, CInstanceObj* pReco
         return FALSE;
     }
     if (!QuestManager_Init(&m_QuestManager, this, &pData->m_listQuest) ||
-        !TimedJobMgr_Init(&m_TimedJobMgr, this, &pData->m_listTimedJob) ||
+        !m_TimedJobMgr.Init(this, &pData->m_listTimedJob) ||
         !m_StaticAvatar.Take(&pData->m_listStaticAvatar, (DWORD)this) ||
         !TrijobBlock_Init(&m_Trijob, this, pData->m_pTrijob, pData->m_pSafeTrade))
     {

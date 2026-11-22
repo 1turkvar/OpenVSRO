@@ -18,7 +18,7 @@ public:
     // destructors).
     virtual ~CZoeZoeRnd();                                  // 0
 
-    // sub_599CC0 (chance in eax, this pushed, key pushed; Provided by chunk 11): 1 at a chance
+    // sub_599CC0 (chance in eax, this pushed, key pushed): 1 at a chance
     // of 100 or more, 0 at 0; else a roll of rand() % 101 against the key's bias.
     BOOL Roll(int nChance, DWORD dwKey);
 

@@ -10,6 +10,7 @@
 #include "ServerCommon/InstanceRecords.h"
 #include "ServerCommon/RefRecords.h"
 #include "ServerCommon/ReferenceData.h"
+#include "ServerFramework/ServerDataExtern.h"   // LogPrintf
 #include "GameServer/AQGameJobs.h"          // AQ_BrutalQuery
 #include "GameServer/AQTimedJob.h"          // TimedJob_GetRecordID
 #include "GameServer/GameServerExtern.h"
@@ -29,7 +30,7 @@ namespace
 // The answer 0x3206 of sub_653560: {category, 2, result WORD, job ID}.
 const WORD MSG_SERVICE_ENTRY_ACK = 0x3206;
 
-void SendServiceEntryAck(ITimedJobPeer* pPeer, CMsg* pMsg, BYTE byCategory, WORD wResult,
+void SendServiceEntryAck(CTimedJobManager* pPeer, CMsg* pMsg, BYTE byCategory, WORD wResult,
                          int nJobID)
 {
     BYTE byTwo = 2;
@@ -51,6 +52,60 @@ CTimedJob::CTimedJob()
     m_pPeer = NULL;
 }
 
+// sub_655970: the set, then the 17 vectors; the owner stays uninitialised.
+CTimedJobManager::CTimedJobManager()
+{
+}
+
+// sub_655A50: the vectors, then the set (members only).
+CTimedJobManager::~CTimedJobManager()
+{
+}
+
+// sub_655AC0: each job's slot 10 runs before the set iterator moves on.
+void CTimedJobManager::Clear()
+{
+    m_pOwner = NULL;
+    for (int i = 0; i < TIMED_JOB_KIND_COUNT; ++i)
+        m_avecJobsByKind[i].clear();
+    for (std::set<CTimedJob*>::iterator it = m_setJobs.begin(); it != m_setJobs.end(); ++it)
+        (*it)->ReturnToPool();
+    m_setJobs.clear();
+}
+
+// sub_655F10: the record's slots 26 (category) then 27 (job ID) are read before slot 1.
+BOOL CTimedJobManager::Init(CGObjChar* pOwner, CDBRecordList* pList)
+{
+    m_pOwner = pOwner;
+    CDBRecordList::iterator it = pList->begin();
+    while (it != pList->end())
+    {
+        ITimedJobCommonData* pRecord = static_cast<ITimedJobCommonData*>(*it);
+        BYTE byCategory = pRecord->GetCategory();
+        CTimedJob* pJob = CreateJob(byCategory, pRecord->GetJobID());
+        if (!pJob)
+        {
+            // BUG(GS-1410): the record stays the current one: the loop asserts and logs it
+            // again forever (the server thread hangs on a record of an unknown category).
+            BSAssertFail();
+            LogPrintf(0x2000001,
+                      "\xbf\xc0\xc0\xd7 \xbe\xcb \xbc\xf6 \xbe\xf8\xb4\xc2 TimedJob \xc0\xcc "
+                      "\xc0\xd6\xb4\xd9!!! [Job Category: %d]",
+                      byCategory);
+            continue;
+        }
+        if (!pJob->Initialize(this, pOwner, pRecord, 0))
+        {
+            BSAssertFail();
+            pJob->ReturnToPool();
+            return FALSE;
+        }
+        m_setJobs.insert(pJob);
+        it = pList->erase(it);
+    }
+    return TRUE;
+}
+
 // sub_656060: the set iterator is incremented after the slot call (a job that leaves the set in
 // slot 12 invalidates it, as in the binary).
 std::set<CTimedJob*>* CTimedJobManager::Start()
@@ -58,6 +113,54 @@ std::set<CTimedJob*>* CTimedJobManager::Start()
     for (std::set<CTimedJob*>::iterator it = m_setJobs.begin(); it != m_setJobs.end(); ++it)
         (*it)->Start();
     return &m_setJobs;
+}
+
+// sub_6560C0: the iterator moves on before slot 8 runs; an ended job is removed from the set
+// at its old position.
+std::set<CTimedJob*>* CTimedJobManager::Update(float fElapsed)
+{
+    std::set<CTimedJob*>::iterator it = m_setJobs.begin();
+    while (it != m_setJobs.end())
+    {
+        std::set<CTimedJob*>::iterator itCur = it++;
+        CTimedJob* pJob = *itCur;
+        if (!pJob->Update(fElapsed))
+        {
+            DeleteJobRecord(pJob);
+            m_setJobs.erase(itCur);
+            pJob->ReturnToPool();
+        }
+    }
+    return &m_setJobs;
+}
+
+// sub_656170: only the first such job.
+void CTimedJobManager::RemoveTradeJob()
+{
+    for (std::set<CTimedJob*>::iterator it = m_setJobs.begin(); it != m_setJobs.end(); ++it)
+    {
+        CTimedJob* pJob = *it;
+        ITimedJobCommonData* pRecord = (ITimedJobCommonData*)pJob->m_pRecord;
+        if (pRecord->GetCategory() == 7 && !pRecord->GetJobID())
+        {
+            DeleteJobRecord(pJob);
+            m_setJobs.erase(it);
+            pJob->ReturnToPool();
+            return;
+        }
+    }
+}
+
+// sub_656220: one local string serves every job.
+void CTimedJobManager::CollectUpdateQueries(TimedJobQueryList* pQueries)
+{
+    std::string strQuery;
+    for (std::set<CTimedJob*>::iterator it = m_setJobs.begin(); it != m_setJobs.end(); ++it)
+    {
+        (*it)->BuildSaveQuery(&strQuery);
+        if (strQuery.length())
+            pQueries->push_back(strQuery);
+    }
 }
 
 // sub_656500: the vector of kind 7 (+0x84), bound-checked by index like the binary.

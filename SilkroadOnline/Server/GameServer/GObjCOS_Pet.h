@@ -4,9 +4,9 @@
 #include <windows.h>
 
 #include "GameServer/GObjCOS.h"
+#include "GameServer/TimedJob.h"
 
 class CMsg;
-class CTimedJob;
 struct STORAGE_UPDATE;
 
 // GObjCOS_Pet.cpp: the base of the pets (the attack pet, CGObjCOS_GoldPet, and the pick-up
@@ -14,10 +14,11 @@ struct STORAGE_UPDATE;
 // item and the use of an item from the owner's inventory.
 
 // ---------------------------------------------------------------------------------------------
-// Provided by GS93: CTimedJobManagerForPet (vftable 0xAFxxxx, 0x124 bytes, CGObjCOS_Pet +0x1CE4),
-// the timed jobs of a pet. Only what the pets call is declared.
+// CTimedJobManagerForPet (vftable 0xB05480, 0x124 bytes, CGObjCOS_Pet +0x1CE4): the timed jobs
+// of a pet. The constructor, the destructor and the slots come with chunk 59 / 83; Clear,
+// Update, CollectUpdateQueries and OnJobInserted are CTimedJobManager's (TimedJob.h).
 
-class CTimedJobManagerForPet
+class CTimedJobManagerForPet : public CTimedJobManager
 {
 public:
     // CTimedJobManagerForPet::ctor (0x6603A0, __stdcall)
@@ -25,18 +26,16 @@ public:
     // sub_660420 (deleting vf00 0x660400)
     virtual ~CTimedJobManagerForPet();
 
-    // sub_655AC0 (__stdcall; CGObjCOS_Pet / CGObjPC slot 214): every timed job is dropped.
-    void Clear();
-    // sub_6560C0 (__stdcall; slot 364 with 1.0): the timed jobs advance by the seconds.
-    void Update(float fSeconds);
-    // sub_656220 (__thiscall; slot 320 bit 0x100): the statements of the timed jobs.
-    void CollectUpdateQueries(int nQueries);
-    // sub_656370 (manager in esi, result in ebx, timed job in edi; slot 373 for AQ type 10): the
-    // inserted timed job gets its record ID.
-    BOOL OnJobInserted(DWORD dwResult, CTimedJob* pTimedJob);
-
-public:
-    BYTE                m_ab04[0x120];      // +04
+    // Slots 1 .. 9 (0x660470 .. 0x660710).
+    virtual CTimedJob* CreateJob(BYTE byCategory, int nJobID);              // 1
+    virtual void* CreateRecord();                                           // 2
+    virtual int Slot03();                                                   // 3
+    virtual BYTE DeleteJobRecord(CTimedJob* pJob);                          // 4
+    virtual void OnJobEvent(int nEvent, int nArg1, int nArg2, int nArg3, int nValue); // 5
+    virtual void Slot06();                                                  // 6
+    virtual CMsg* AllocMsg(WORD wOpcode);                                   // 7
+    virtual void SendMsg(CMsg* pMsg);                                       // 8
+    virtual int Slot09();                                                   // 9
 };
 
 C_ASSERT(sizeof(CTimedJobManagerForPet) == 0x124);

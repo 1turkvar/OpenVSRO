@@ -81,7 +81,7 @@ void CGObjPC::BackupDB(int nArg1, int nArg2, DWORD dwGameID)
     if (nArg2 & 0x01)
         m_Chest.CollectUpdateQueries(pList);
     if (nArg2 & 0x100)
-        ((CTimedJobManagerForPet*)&m_TimedJobMgr)->CollectUpdateQueries(nArg1);
+        m_TimedJobMgr.CollectUpdateQueries(pList);
     if (nArg2 & 0x200)
         m_WorldContext.CollectSaveQuery(pList);
     if (nArg2 & 0x400)

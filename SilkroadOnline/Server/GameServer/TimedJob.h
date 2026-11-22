@@ -2,11 +2,13 @@
 
 #include <winsock2.h>
 #include <windows.h>
+#include <list>
 #include <set>
 #include <string>
 #include <vector>
 
 #include "BSLib/ChunkAllocator.h"
+#include "BSLib/DB/Database.h"             // CDBRecordList
 #include "ServerFramework/Trigger.h"
 
 // TimedJob.h: CTimedJob (vftable 0xB04EEC, 15 slots, 0x14 bytes), the base of the timed jobs of
@@ -17,21 +19,9 @@
 
 class CMsg;
 
-// Provided by a later chunk: the class of CTimedJob +0x10 (only the two slots the jobs call).
-class ITimedJobPeer
-{
-public:
-    virtual void Slot00() = 0;                                              // 0
-    virtual void Slot01() = 0;                                              // 1
-    virtual void Slot02() = 0;                                              // 2
-    virtual void Slot03() = 0;                                              // 3
-    virtual void Slot04() = 0;                                              // 4
-    // Slot 5 (+0x14): an event of a job (CTJ_SkillKeeper::Update: 111, 0, 0, 0, the job ID).
-    virtual void OnJobEvent(int nEvent, int nArg1, int nArg2, int nArg3, int nValue) = 0; // 5
-    virtual void Slot06() = 0;                                              // 6
-    virtual CMsg* AllocMsg(WORD wOpcode) = 0;                               // 7
-    virtual void SendMsg(CMsg* pMsg) = 0;                                   // 8
-};
+class CGObjChar;
+class CTimedJobManager;
+class ITimedJobCommonData;
 
 class CTimedJob
 {
@@ -47,7 +37,10 @@ public:
     // (CDBRecord::BuildUpdate, -1). eax: that result or the record's ID / the clear result.
     virtual INT_PTR BuildSaveQuery(std::string* pstrQuery);                 // 1  0x650C90
     virtual int Slot02();                                                   // 2  0x650C20
-    virtual int Slot03();                                                   // 3  0x650C50
+    // Slot 3 (0x650C50, chunk 30; CTimedJobManager::Init): the manager, the owner and the
+    // record are set (the record asserted unset before), then slot 13. Returns 1.
+    virtual int Initialize(CTimedJobManager* pMgr, CGObjChar* pOwner, ITimedJobCommonData* pRecord,
+                           int nArg4);                                      // 3
     virtual int Slot04();                                                   // 4  0x6500A0
     virtual int Slot05();                                                   // 5  0x6500B0
     virtual int Slot06();                                                   // 6  0x650980
@@ -70,7 +63,7 @@ public:
     void*   m_pOwner;       // +04 the object whose slot 7 slot 6 calls
     void*   m_pRecord;      // +08 the record (ITimedJobCommonData*, TimedJob_GetRecord)
     float   m_f0C;          // +0C
-    ITimedJobPeer* m_pPeer; // +10 the messages of the job (slot 7 allocates, slot 8 sends)
+    CTimedJobManager* m_pPeer; // +10 the manager (its slot 7 allocates, slot 8 sends)
 };
 
 C_ASSERT(sizeof(CTimedJob) == 0x14);
@@ -113,8 +106,6 @@ C_ASSERT(sizeof(CTJ_PremiumKeeper) == 0x24);
 // Update counts it down (a record with Data2 1 keeps an end time, else the seconds left) and
 // saves the record every 300 seconds; the job ends the buff when the time is over.
 // CTJ_SkillKeeperForPet inherits slots 1, 8, 9 and 12.
-
-class CGObjChar;
 
 class CTJ_SkillKeeper : public CTimedJob
 {
@@ -162,30 +153,70 @@ C_ASSERT(sizeof(CTJ_SkillKeeper) == 0x30);
 extern CChunkAllocatorST<CTJ_SkillKeeper> g_TJSkillKeeperPool;
 
 // ---------------------------------------------------------------------------------------------
-// CTimedJobManager (vftable of sub_655970, 0x124 bytes): the timed jobs of a character. The set
-// holds every job; the 17 vectors (eh vector constructor of sub_655970, 0x10 each) hold the
-// jobs by kind. Slot 1 (0x6565F0) creates a job by kind. CTimedJobManagerForPC (ctor 0x6566D0,
-// dtor sub_656750) is the player's (CGObjPC +0x1DFC, slot 374; OpenMarket.h reads it as
-// GOBJ_SERVICE_SET); CTimedJobManagerForPet is the pet's (COS slot 374). Constructors,
-// destructors and the other slots come with later chunks.
+// CTimedJobManager (vftable 0xB04EBC, 10 slots, 0x124 bytes; ctor sub_655970, dtor sub_655A50):
+// the timed jobs of a character. The set holds every job; the 17 vectors (eh vector constructor
+// of sub_655970, 0x10 each) hold the jobs by kind. Slot 1 (0x6565F0) creates a job by kind,
+// slots 2 .. 9 are pure (the CMsg / log slots 5 .. 8 are the ones CTimedJob::m_pPeer calls).
+// CTimedJobManagerForPC (ctor 0x6566D0, dtor sub_656750) is the player's (CGObjPC +0x1DFC, slot
+// 374; OpenMarket.h reads it as GOBJ_SERVICE_SET); CTimedJobManagerForPet (GObjCOS_Pet.h) is the
+// pet's (COS slot 374).
 
 const int TIMED_JOB_KIND_COUNT = 17;
+
+typedef std::list<std::string> TimedJobQueryList;
 
 class CTimedJobManager
 {
 public:
     // sub_655970 (__stdcall)
     CTimedJobManager();
-    // sub_655A50 (scalar deleting 0x6559E0)
+    // sub_655A50 (scalar deleting 0x6559E0): the vectors, then the set (sub_655A00). The body
+    // is empty. eax: the set destructor's result (the callers are destructors).
     virtual ~CTimedJobManager();                                            // 0
 
+    // 0x6565F0 (chunk 59): a new job of the category and job ID, NULL for an unknown one.
+    virtual CTimedJob* CreateJob(BYTE byCategory, int nJobID);              // 1
+    virtual void* CreateRecord() = 0;                                       // 2
+    virtual int Slot03() = 0;                                               // 3
+    // Slot 4: the record of a removed job is deleted (CTimedJobManagerForPC: "DELETE _TIMEDJOB
+    // WHERE ID = %d").
+    virtual BYTE DeleteJobRecord(CTimedJob* pJob) = 0;                      // 4
+    virtual void OnJobEvent(int nEvent, int nArg1, int nArg2, int nArg3, int nValue) = 0; // 5
+    virtual void Slot06() = 0;                                              // 6
+    virtual CMsg* AllocMsg(WORD wOpcode) = 0;                               // 7
+    virtual void SendMsg(CMsg* pMsg) = 0;                                   // 8
+    virtual int Slot09() = 0;                                               // 9
+
+    // sub_655AC0 (__stdcall; CGObjPC::Release, CGObjCOS_Pet::Release): the owner is cleared,
+    // the vectors are emptied, every job goes back to its pool (slot 10), the set is emptied.
+    // eax: the set's head node; every caller ignores it.
+    void Clear();
+    // sub_655F10 (__stdcall; CGObjPC::vf212, CGObjPC_COSManager::SpawnCOS): the owner, then a
+    // job (slot 1 by the record's category and job ID, initialized with slot 3) for every
+    // record of the list; the record leaves the list. FALSE when a job fails to initialize
+    // (the job goes back to its pool), else TRUE.
+    BOOL Init(CGObjChar* pOwner, CDBRecordList* pList);
     // sub_656060 (manager in eax; CGObjPC::vf391, CGObjPC_COSManager::SpawnCOS): slot 12 of
     // every job. Returns the container of the set iterator (&m_setJobs), what the loop leaves
     // in eax.
     std::set<CTimedJob*>* Start();
+    // sub_6560C0 (__stdcall; CGObjPC slot 415 / CGObjCOS_Pet::OnTick1s with 1.0): every job
+    // runs fElapsed seconds; a job that ends is removed (slot 4), leaves the set and goes back
+    // to its pool. Returns &m_setJobs (what the loop leaves in eax).
+    std::set<CTimedJob*>* Update(float fElapsed);
+    // sub_656170 (__stdcall; RenewTradeTimedJob): the first job whose record has category 7
+    // and job ID 0 is removed (slot 4), leaves the set and goes back to its pool. The callers
+    // ignore eax.
+    void RemoveTradeJob();
+    // sub_656220 (__thiscall; the BackupDB slots with bit 0x100): the save statement of every
+    // job (slot 1) that is not empty is appended to the list.
+    void CollectUpdateQueries(TimedJobQueryList* pQueries);
+    // sub_656370 (manager in esi, result in ebx, timed job in edi; slot 373 for AQ type 10;
+    // Provided by chunk 59): the inserted timed job gets its record ID.
+    BOOL OnJobInserted(DWORD dwResult, CTimedJob* pTimedJob);
 
 public:
-    void*                   m_pOwner;                                   // +04
+    CGObjChar*              m_pOwner;                                   // +04
     std::set<CTimedJob*>    m_setJobs;                                  // +08
     std::vector<CTimedJob*> m_avecJobsByKind[TIMED_JOB_KIND_COUNT];     // +14
 };
@@ -201,6 +232,16 @@ public:
     CTimedJobManagerForPC();
     // sub_656750 (scalar deleting 0x656730)
     virtual ~CTimedJobManagerForPC();
+
+    // Slots 2 .. 9 (0x6567A0 .. 0x656940): chunk 83.
+    virtual void* CreateRecord();                                           // 2
+    virtual int Slot03();                                                   // 3
+    virtual BYTE DeleteJobRecord(CTimedJob* pJob);                          // 4
+    virtual void OnJobEvent(int nEvent, int nArg1, int nArg2, int nArg3, int nValue); // 5
+    virtual void Slot06();                                                  // 6
+    virtual CMsg* AllocMsg(WORD wOpcode);                                   // 7
+    virtual void SendMsg(CMsg* pMsg);                                       // 8
+    virtual int Slot09();                                                   // 9
 
     // sub_656500 (manager in eax, state pushed; sub_4E2940 GObjPC_SetPKState): slot 14 (7,
     // state) of every job of kind 7. The binary leaves the end pointer of that vector in eax

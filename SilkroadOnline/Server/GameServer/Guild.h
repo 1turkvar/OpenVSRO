@@ -48,6 +48,13 @@ BOOL Guild_HasPermission(DWORD dwCharID, CGuildCommon* pGuild, DWORD dwPermissio
 void Guild_SendChat(const std::string& strText, const std::string& strName, CGuildCommon* pGuild,
                     int nType);
 
+// sub_5C6240 (player in ecx, level pushed; sub_5C63D0): the guild may rise from the level
+// (1 .. 4): the player's gold (signed 64-bit) is at least the level's gold cost (0x4C31 if not),
+// then the guild's GatheredSP at least the level's GP cost (0x4C32 if not); 1 when both hold.
+// 2 (asserted) without the player; another level is asserted and gives 1. The guild record is
+// read before the level is checked (ax).
+WORD Guild_CheckLevelUpCost(CGObjPC* pPC, BYTE byLevel);
+
 // sub_5CFD30 (war in eax, packet in esi, value pushed; CGuild::vf08, sub_5CADE0): ID, the
 // value, victory point index, lodged gold, the two guilds and their points. Every caller ignores
 // eax (the result of the last CMsg::WriteBytes).

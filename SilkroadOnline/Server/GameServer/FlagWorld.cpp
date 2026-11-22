@@ -3,6 +3,7 @@
 #include <string.h>
 #include <algorithm>
 #include <list>
+#include <map>
 #include <string>
 
 #include "BSNet/IBSNet.h"
@@ -41,6 +42,16 @@ float* FlagWorld_GetTeamPosition(float* pfPos, BYTE byTeam)
         pfPos[2] = 0.0f;
     }
     return pfPos;
+}
+
+// sub_644910
+BYTE FlagWorld_GetTeamOfJID(void* pWorld, DWORD dwJID)
+{
+    std::map<DWORD, BYTE>& teams = *(std::map<DWORD, BYTE>*)((BYTE*)pWorld + 0x1C);
+    std::map<DWORD, BYTE>::iterator it = teams.find(dwJID);
+    if (it == teams.end())
+        return 0xFF;
+    return it->second;
 }
 
 // sub_645C40
