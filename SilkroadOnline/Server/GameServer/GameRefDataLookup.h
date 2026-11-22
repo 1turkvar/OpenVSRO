@@ -26,6 +26,19 @@ extern int g_nRandHigh;     // 0xC82584
 // sub_69EB00): the entry of the map +0xB7C (std::map<std::string, ...*>), NULL without one.
 const BYTE* GameReferenceData_FindQuestByName(CGameReferenceData* pRef,
                                               const std::string& strName);
+// The collection book themes of the reference data (NULL without one): sub_6A0C30 (reference
+// data in eax, name in edi; CBasicQuest::vf19, sub_69E9B0) by code name (+0xB70), sub_6A0DD0
+// (reference data in eax, ID pushed; CBasicQuest::vf54, the collection book) by ID (+0xB64).
+// sub_6A0B30 (theme ID in eax, reference data pushed, slot in esi; sub_69EC00): the item of the
+// slot of the theme (1 .. the item count - 1), NULL for another slot or an unknown theme.
+struct RefCollectionBookTheme;
+struct RefCollectionBookItem;
+RefCollectionBookTheme* GameReferenceData_FindCollectionBookTheme(CGameReferenceData* pRef,
+                                                                  const std::string& strName);
+RefCollectionBookTheme* GameReferenceData_FindCollectionBookThemeByID(CGameReferenceData* pRef,
+                                                                      DWORD dwThemeID);
+RefCollectionBookItem* GameReferenceData_FindCollectionBookItem(CGameReferenceData* pRef,
+                                                                DWORD dwThemeID, DWORD dwSlot);
 // sub_5991A0 (reference data in eax, code name in edi; CBattleArenaInfoFlag::vf01,
 // CBattleArenaInfoPoint::vf01, CDataDrivenGameWorld::vf57, sub_5990F0): the entry of the map
 // +0xAA4 (std::map<std::string, std::vector<0x4C-byte record>>; the record's std::string +4 is

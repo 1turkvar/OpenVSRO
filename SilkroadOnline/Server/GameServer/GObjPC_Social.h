@@ -74,10 +74,8 @@ void GObjPC_OffsetDailyPK(int nAmount, CGObjPC* pPC, BOOL bSave);
 // GS34: sub_4E2940 GObjPC_SetPKState (GObjPCState.h). GS38: sub_4FDC70 is
 // CGObjPC_COSManager::ApplyMercenaryGuildBonus.
 
-// GS67: sub_5BC7F0 (__stdcall party, player, amount, place of the player): the gold shared by
-// the party, 0 when it is not shared; sub_5B9350 (alliance in esi): CurCrestRev of the record
-// (asserted).
-BOOL Party_ShareGold(void* pParty, CGObjPC* pPC, DWORD dwAmount, GOBJ_PLACE place);
+// sub_5BC7F0: CParty::ShareGold (Party.h); sub_5B9350 (alliance in esi): CurCrestRev of the
+// record (asserted).
 // sub_5BDB30 (place in eax, character in ecx; GObjPC_Social.cpp): TRUE when the character is
 // within 1000 of the place (FALSE without a character).
 BOOL Party_IsInShareRange(const GOBJ_PLACE* pPlace, CGObjChar* pChar);

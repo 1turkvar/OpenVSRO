@@ -24,6 +24,7 @@
 #include "GameServer/GameNet.h"
 #include "GameServer/GameServerExtern.h"
 #include "GameServer/LogBuilder.h"
+#include "GameServer/Party.h"
 
 BS_IMPLEMENT_RUNTIME_CLASS(CGObjCOS_GoldPet, NULL, NULL, &CGObjCOS_Pet::classCGObjCOS_Pet)
 
@@ -533,8 +534,9 @@ CGObjChar* CGObjCOS_GoldPet::DistributeExp(DWORD dwArg1)
     {
         if (itShare->second.bParty)
         {
-            Party_ShareKillExp((BYTE*)itShare->second.pKey, pTopAttacker, this,
-                               itShare->second.dwDamage, dwArg1);
+            ((CParty*)itShare->second.pKey)->ShareKillExp(pTopAttacker, this,
+                                                          itShare->second.dwDamage,
+                                                          (WORD*)(DWORD_PTR)dwArg1);
             continue;
         }
         CGObjChar* pChar = (CGObjChar*)itShare->second.pKey;

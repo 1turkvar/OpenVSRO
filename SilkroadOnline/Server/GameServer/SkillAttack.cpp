@@ -18,7 +18,8 @@
 #include "GameServer/GObjChar.h"
 #include "GameServer/GObjCOS.h"
 #include "GameServer/GObjMover.h"               // Vec3_ToInt
-#include "GameServer/GObjPC.h"                  // GObjPC_GetParty, Party_GiveHwanPoints
+#include "GameServer/GObjPC.h"                  // GObjPC_GetParty
+#include "GameServer/Party.h"
 #include "GameServer/GSkillObject.h"            // GObjChar_Slot405
 #include "GameServer/Manager_D6A9B4.h"
 #include "GameServer/SkillAction.h"             // SkillAction_Params
@@ -1315,7 +1316,7 @@ void SkillAttack_ApplyHitResult(BYTE* pParamBlock, CGObjChar* pCaster, BYTE* pTa
                             && (pParty = GObjPC_GetParty(pCaster)) != NULL
                             && (pParty[0x10] & 1))
                         {
-                            Party_GiveHwanPoints(pParty, pTarget, dwCount);
+                            ((CParty*)pParty)->GiveHwanPoints(pTarget, dwCount);
                         }
                         else
                         {

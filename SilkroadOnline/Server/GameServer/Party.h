@@ -73,6 +73,41 @@ public:
     // leftover; the caller ignores it.
     void GetInfo(PARTY_INFO* pInfo);
 
+    // sub_5BB970 (party in eax; event ID, next, value pushed; CGObjPC::vf424): the share of the
+    // event gets the next member and the value. FALSE when the party has no share of the event.
+    BOOL SetShareNext(DWORD dwEventID, BYTE byNext, DWORD dw02);
+    // sub_5BB9E0 (party in eax; share, event ID pushed; CGObjPC::vf425): copies the share of the
+    // event (the JIDs one by one). FALSE without a share; a share without JIDs is asserted.
+    BOOL FillShare(GOBJ_PARTY_SHARE* pShare, DWORD dwEventID);
+    // sub_5BC7F0 (__stdcall party, player, amount, place of the player; GObjPC_AddGold): a party
+    // that shares the items (type bit 1, else an assert and FALSE) splits a positive amount over
+    // the player and every member in the player's world within 1000 of the place (reason 23);
+    // the player also gets the rest. FALSE when no member takes part, else TRUE.
+    BOOL ShareGold(CGObjPC* pPC, DWORD dwAmount, GOBJ_PLACE place);
+    // sub_5BCA60 (party in edx, killer in ecx; NPC, damage, count pushed; CGObjNPC::vf399,
+    // CGObjCOS_GoldPet::vf399): the experience of the kill for the living members within 1000
+    // of the killer (of the NPC without one), with the bonus of the member countries and the
+    // level rate of a party support monster. *pwCount: the members that took part.
+    BOOL ShareKillExp(CGObjChar* pKiller, CGObjChar* pNPC, DWORD dwDamage, WORD* pwCount);
+    // sub_5BCF30 (party in eax; target, count pushed; sub_593800): a party that shares the
+    // experience (type bit 0, else an assert) gives every living member in the target's world
+    // the Hwan points (GObjPC_4E4D00 with the target's game ID). eax: a leftover; the only
+    // caller ignores it.
+    void GiveHwanPoints(CGObjChar* pTarget, DWORD dwCount);
+    // sub_5BCFF0 (party in eax; job, player, vector pushed; sub_5BD180, sub_5BD510): the living
+    // members in the player's world within 1000 of the player whose job state (slot 71) is
+    // byJob, appended to the vector.
+    void CollectJobMembersInRange(BYTE byJob, CGObjPC* pPC, std::vector<CGObjPC*>* pvecMember);
+    // sub_5BD180 (profit in ecx, player in edx; party, amount pushed; sub_6194E0): the gold of a
+    // trade sale. A trader (job 1) gets the amount plus the hunters' rate of the trader profit
+    // (minus the old profit, which becomes the new one), the hunters (job 3) in range their
+    // part; a thief (job 2) shares the amount with the thieves in range. FALSE for other jobs.
+    BOOL ShareTradeProfit(__int64* pnProfit, CGObjPC* pPC, __int64 nAmount);
+    // sub_5BD510 (__thiscall on the player; party, value pushed; sub_6194E0): the job experience
+    // of a trade sale (CFormulae::CalcValueByKind): a trader gets his own, the hunters in range
+    // a rate of theirs; the thieves in range share the thief's. FALSE for other jobs.
+    BOOL ShareTradeExp(CGObjPC* pPC, __int64 nValue);
+
 public:
     BYTE                m_bInUse;           // +04 taken from the pool
     DWORD               m_dwID;             // +08

@@ -55,13 +55,5 @@ DWORD GameReferenceData_FindB0CByName(const char* pszName, CGameReferenceData* p
 // ---------------------------------------------------------------------------------------------
 // Provided by GS103 (the collection book of the player, PC_BLOCK_22C0)
 
-// sub_69E790 (__stdcall): the item of the code name registered in its theme.
-BOOL __stdcall CollectionBook_RegisterItem(PC_BLOCK_22C0* pBlock, const char* pszCodeName);
-// sub_69E9B0 (name in esi, block pushed) / sub_69EAA0 (ID in esi, block pushed): the theme is
-// accomplished (logged for an unknown theme).
-BOOL CollectionBook_IsThemeAccomplishedByName(const char* pszTheme, PC_BLOCK_22C0* pBlock);
-BOOL CollectionBook_IsThemeAccomplished(DWORD dwThemeID, PC_BLOCK_22C0* pBlock);
-// sub_69EB00 (name in esi, block pushed): the item of the code name is registered.
-int CollectionBook_IsItemRegisteredByName(const char* pszCodeName, PC_BLOCK_22C0* pBlock);
-// sub_69EC00 (slot in eax, theme in edi, block pushed): the slot of the theme is registered.
-int CollectionBook_IsItemRegistered(DWORD dwSlot, DWORD dwThemeID, PC_BLOCK_22C0* pBlock);
+// sub_69E790, sub_69E9B0, sub_69EAA0, sub_69EB00, sub_69EC00: the members of PC_BLOCK_22C0
+// (GObjPC.h, CollectionBook.cpp).

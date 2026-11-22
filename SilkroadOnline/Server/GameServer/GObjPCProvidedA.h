@@ -42,11 +42,7 @@ int SpotManager_Clear(CGObjPC_SpotManager* pMgr);
 // sub_59E870 is CGCharSkillBlock::GetMaxMasteryLevel (GCharSkillBlock.h).
 // sub_60D9D0 / sub_60D960: PC_TRIJOB_BLOCK::Init / Release (GObjPC.h).
 // sub_64B340 (CGObjPC::vf214): PC_BLOCK_1F40::Clear (CoolTime.h).
-// sub_69E1F0 (block in ecx, player in eax, list pushed; CGObjPC::vf212): the collection book
-// of the player (PCData +0xE4). FALSE on failure. sub_69E210 (block in eax; CGObjPC::vf214):
-// the collection book let go.
-BOOL CollectionBook_Init(PC_BLOCK_22C0* pBlock, CGObjPC* pOwner, void* pList);
-void CollectionBook_Release(PC_BLOCK_22C0* pBlock);
+// sub_69E1F0 / sub_69E210: PC_BLOCK_22C0::Init / Release (GObjPC.h, CollectionBook.cpp).
 
 // GS36 (GObjPC_Calls.h): sub_4F0540 GObjPC_ClearTalkMenu, sub_4EB860 / sub_4EBA60
 // GObjPC_NotifyTrainingCampExpBuff / _Buffs. GS37: sub_4F1DA0 GObjPC_ReleaseTokens

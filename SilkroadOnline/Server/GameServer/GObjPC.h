@@ -90,14 +90,63 @@ struct PC_TRIJOB_BLOCK
 };
 C_ASSERT(sizeof(PC_TRIJOB_BLOCK) == 0x0C);
 
-// Provided by GS103: the block +0x22C0 (0x10; ctor sub_69E0B0, dtor sub_69E190): a DWORD and a
-// tree at +04.
+// The collection book of the player (+0x22C0, 0x10 bytes; members in CollectionBook.cpp): the
+// owner and the player's themes (sThemeData, CollectionBook.h) by theme ID. Missing reference
+// data, NULL themes and bad slots are logged; several of them disconnect the player (reason 4).
+class sThemeData;
+struct RefCollectionBookTheme;
+struct RefCollectionBookItem;
+typedef std::map<DWORD, sThemeData*> CollectionBookThemeMap;
 struct PC_BLOCK_22C0
 {
-    PC_BLOCK_22C0();                            // sub_69E0B0
-    ~PC_BLOCK_22C0();                           // sub_69E190
+    // sub_69E0B0 (__stdcall): the map, the owner 0, the map cleared once more.
+    PC_BLOCK_22C0();
+    // sub_69E190 (__stdcall): Release, then the map.
+    ~PC_BLOCK_22C0();
 
-    BYTE    m_ab00[0x10];                       // +00
+    // sub_69E1F0 (owner in eax, block in ecx, list pushed; CGObjPC::vf212): with an owner, the
+    // owner set and Load; FALSE (the NULL owner) without one.
+    BOOL Init(CGObjPC* pOwner, std::list<CDBRecord*>* pList);
+    // sub_69E2D0 (__stdcall block, list): the CInstanceCollectionBook records of the player into
+    // their themes (a theme of the reference data is made on its first record; a record of an
+    // unknown theme or a slot beyond the theme's CompleteNum is logged and skipped), then the
+    // records go back to table 0x37. FALSE for a NULL record or a theme that cannot be made.
+    BOOL Load(std::list<CDBRecord*>* pList);
+    // sub_69E210 (block in eax; CGObjPC::vf214, the destructor): owner 0, every theme released
+    // (slot 0), the map emptied. eax: the map head, a leftover every caller ignores.
+    void Release();
+    // sub_69E530 (stream in eax; block, mode pushed; CGObjPC::vf294): mode 1 only (else an
+    // assert): the theme count, then (theme ID, word index, bits) for every nonzero word of every
+    // theme. A NULL theme or one without slot words is logged, asserted and disconnects the
+    // player (the stream stops there). eax: a leftover; the caller ignores it.
+    void WriteToStream(CByteStream* pStream, int nMode);
+    // sub_69E790 (__stdcall block, code name; GObjPC_RegisterCollectionBookItem): the item of the
+    // code name into its theme (made when needed) unless its slot is set already, then
+    // AQ_CollectionBook posted. FALSE for an unknown item, a NULL theme (disconnect), a set slot
+    // or a job that cannot be built. BUG(GS-2053): a theme that fails its Init is released and
+    // used anyway.
+    BOOL RegisterItem(const char* pszCodeName);
+    // sub_69E9B0 (name in esi, block pushed; CGObjPC::vf208) / sub_69EAA0 (ID in esi, block
+    // pushed; CGObjPC::vf207): IsThemeComplete of the reference theme (logged when unknown).
+    BOOL IsThemeAccomplishedByName(const char* pszTheme);
+    BOOL IsThemeAccomplished(DWORD dwThemeID);
+    // sub_69EB00 (name in esi, block pushed; CGObjPC::vf210) / sub_69EC00 (slot in eax, theme ID
+    // in edi, block pushed; CGObjPC::vf209): IsItemSlotRegistered of the reference item (logged
+    // when unknown).
+    BOOL IsItemRegisteredByName(const char* pszCodeName);
+    BOOL IsItemRegistered(DWORD dwSlot, DWORD dwThemeID);
+    // sub_69EC50 (theme row in edi, block pushed): the player's theme has CompleteNum items.
+    // FALSE (logged) for a NULL row or theme, FALSE for a theme the player does not have.
+    BOOL IsThemeComplete(const RefCollectionBookTheme* pRefTheme);
+    // sub_69ECE0 (item row in eax, block pushed): IsSlotSet of the item's slot in the player's
+    // theme of the item. A NULL row is logged, asserted and disconnects the player.
+    BOOL IsItemSlotRegistered(const RefCollectionBookItem* pRefItem);
+    // sub_69EDC0 (slot in eax, block in ebx, slot words in edi): the bit of the 1-based slot; a
+    // slot beyond the words is logged, asserted and disconnects the player (FALSE).
+    BOOL IsSlotSet(DWORD dwSlot, const std::vector<DWORD>* pvecBits);
+
+    CGObjPC*                m_pOwner;           // +00
+    CollectionBookThemeMap  m_mapTheme;         // +04
 };
 C_ASSERT(sizeof(PC_BLOCK_22C0) == 0x10);
 
@@ -598,11 +647,7 @@ inline BYTE* GObjPC_GetParty(CGObjChar* pChar)
 {
     return (BYTE*)static_cast<CGObjPC*>(pChar)->m_pParty;
 }
-// Provided by chunk 12: sub_5BCF30 (party in eax; target, count pushed; sub_593800): a party
-// that shares the experience (flag bit 0, else an assert) gives every living member (life state
-// 1) in the target's world the Hwan points (GObjPC_4E4D00 with the target's game ID). eax: a
-// leftover; the only caller ignores it.
-void Party_GiveHwanPoints(BYTE* pParty, CGObjChar* pTarget, DWORD dwCount);
+// sub_5BCF30: CParty::GiveHwanPoints (Party.h).
 
 // ---------------------------------------------------------------------------------------------
 // Helpers of the CGObjPC parts in GObjPC.cpp (inlined members of other classes that the

@@ -192,7 +192,7 @@ void CGObjPC::Release()
     GObjPC_ReleaseTokens(this);
     GObjPC_DeleteAlchemyMeritOps(this);
     m_OpenMarketAgent.Clear();
-    CollectionBook_Release(&m_Block22C0);
+    m_Block22C0.Release();
     CGObjChar::Release();
 }
 
@@ -233,7 +233,7 @@ BOOL CGObjPC::Initialize(DWORD dwWorldLayer, DWORD dwGameID, CInstanceObj* pReco
     // CTJ_PenaltyKeeper::SetField_0x0 (0x9753F0): the owner of the block +0x1F40 (+0x00).
     m_Block1F40.m_pOwner = this;
 
-    if (!CollectionBook_Init(&m_Block22C0, this, &pData->m_listCollectionBook))
+    if (!m_Block22C0.Init(this, &pData->m_listCollectionBook))
     {
         LogPrintf(0x2000000, "Create CollectionBook manager failed!! (CharID : %d)", GetID64());
         return FALSE;

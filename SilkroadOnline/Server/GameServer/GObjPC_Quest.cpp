@@ -16,6 +16,7 @@
 #include "GameServer/GItemExpendableUse.h"
 #include "GameServer/GObjPC_Calls.h"
 #include "GameServer/GObjPC_Requests.h"
+#include "GameServer/Party.h"
 
 // GObjPC_Quest.cpp: the quest, spot and catch slots of CGObjPC (0x4ECE50 .. 0x4ED660, 0x4ED100
 // .. 0x4ED160, 0x4EF030, 0x4F03B0 .. 0x4F0400). Most of them hand their arguments to the quest
@@ -410,7 +411,7 @@ void CGObjPC::vf424(DWORD dwEventID, BYTE byNext, DWORD dwShare02)
 {
     if (m_pParty)
     {
-        Party_SetAddCountByPublicQuest(m_pParty, dwEventID, byNext, dwShare02);
+        ((CParty*)m_pParty)->SetShareNext(dwEventID, byNext, dwShare02);
         return;
     }
     LogPrintf(0x2000001, "SetAddCountByPublicQuest (%d, %d, %d)", dwEventID, byNext, dwShare02);
@@ -424,7 +425,7 @@ BOOL CGObjPC::vf425(GOBJ_PARTY_SHARE* pShare, DWORD dwEventID)
         BSAssertFail();
         return FALSE;
     }
-    return Party_FillShare(m_pParty, pShare, dwEventID);
+    return ((CParty*)m_pParty)->FillShare(pShare, dwEventID);
 }
 
 void PCQuest_StoreQuestData(PC_QUEST_DATA_HEAD* pQuest)

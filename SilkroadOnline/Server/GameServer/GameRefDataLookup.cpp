@@ -463,3 +463,39 @@ BOOL __stdcall AddMagicOptions(const RefObjItem* pRefItem, CInstanceItem* pItem,
     DBRecord_SetColumn(pItem, CInstanceItem::s_TableInfo, pItem->MagParamNum, (BYTE)nAdded, 5);
     return TRUE;
 }
+
+// sub_6A0C30
+RefCollectionBookTheme* GameReferenceData_FindCollectionBookTheme(CGameReferenceData* pRef,
+                                                                  const std::string& strName)
+{
+    CReferenceData::RefCollectionBookThemeMap& map =
+        ((CReferenceData*)pRef)->m_mapCollectionBookTheme;
+    CReferenceData::RefCollectionBookThemeMap::iterator it = map.find(strName);
+    if (it == map.end())
+        return NULL;
+    return it->second;
+}
+
+// sub_6A0DD0
+RefCollectionBookTheme* GameReferenceData_FindCollectionBookThemeByID(CGameReferenceData* pRef,
+                                                                      DWORD dwThemeID)
+{
+    CReferenceData::RefCollectionBookThemeByIDMap& map =
+        ((CReferenceData*)pRef)->m_mapCollectionBookThemeByID;
+    CReferenceData::RefCollectionBookThemeByIDMap::iterator it = map.find(dwThemeID);
+    if (it == map.end())
+        return NULL;
+    return it->second;
+}
+
+// sub_6A0B30
+RefCollectionBookItem* GameReferenceData_FindCollectionBookItem(CGameReferenceData* pRef,
+                                                                DWORD dwThemeID, DWORD dwSlot)
+{
+    RefCollectionBookTheme* pTheme = GameReferenceData_FindCollectionBookThemeByID(pRef, dwThemeID);
+    if (!pTheme)
+        return NULL;
+    if ((DWORD)(pTheme->vecItem.size() - 1) < dwSlot || dwSlot < 1)
+        return NULL;
+    return pTheme->vecItem.at(dwSlot);
+}

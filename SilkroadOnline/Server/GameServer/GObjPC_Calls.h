@@ -103,10 +103,7 @@ BOOL SpotMgr_UnregisterSpotByQuest(CGObjPC_SpotManager* pMgr, DWORD dwQuestID);
 // ---------------------------------------------------------------------------------------------
 // Provided by GS67: the party (CGObjPC::m_pParty, +0x1CB8).
 
-// sub_5BB970 (party in eax; CGObjPC::vf424) / sub_5BB9E0 (party in eax; CGObjPC::vf425).
-void Party_SetAddCountByPublicQuest(void* pParty, DWORD dwEventID, BYTE byNext,
-                                    DWORD dwShare02);
-BOOL Party_FillShare(void* pParty, GOBJ_PARTY_SHARE* pShare, DWORD dwEventID);
+// sub_5BB970 / sub_5BB9E0: CParty::SetShareNext / FillShare (Party.h).
 // sub_5BC730 (player in eax; party, flags pushed; CGObjPC::vf323): the notice of a member.
 void Party_OnMemberNotify(CGObjPC* pPC, void* pParty, DWORD dwFlags);
 // sub_5BDD70: CParty::GetInfo (Party.h).

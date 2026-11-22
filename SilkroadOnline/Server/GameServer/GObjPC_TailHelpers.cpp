@@ -34,31 +34,31 @@ inline GameRefNameMapB0C* GameReferenceData_GetB0C(CGameReferenceData* pRef)
 // sub_4F2A80
 BOOL GObjPC_RegisterCollectionBookItem(CGObjChar* pPC, const char* pszCodeName)
 {
-    return CollectionBook_RegisterItem(&static_cast<CGObjPC*>(pPC)->m_Block22C0, pszCodeName);
+    return static_cast<CGObjPC*>(pPC)->m_Block22C0.RegisterItem(pszCodeName);
 }
 
 // CGObjPC::vf207 (0x4F2AB0)
 int CGObjPC::IsAccomplishedCollectionBook_Theme(DWORD dwArg1)
 {
-    return CollectionBook_IsThemeAccomplished(dwArg1, &m_Block22C0);
+    return m_Block22C0.IsThemeAccomplished(dwArg1);
 }
 
 // CGObjPC::vf208 (0x4F2A90): the theme by its code name.
 int CGObjPC::IsAccomplishedCollectionBook_Theme2(DWORD dwArg1)
 {
-    return CollectionBook_IsThemeAccomplishedByName((const char*)dwArg1, &m_Block22C0);
+    return m_Block22C0.IsThemeAccomplishedByName((const char*)dwArg1);
 }
 
 // CGObjPC::vf209 (0x4F2AF0): the theme ID, then the slot.
 int CGObjPC::IsRegisteredCollectionBook_Item(DWORD dwArg1, DWORD dwArg2)
 {
-    return CollectionBook_IsItemRegistered(dwArg2, dwArg1, &m_Block22C0);
+    return m_Block22C0.IsItemRegistered(dwArg2, dwArg1);
 }
 
 // CGObjPC::vf210 (0x4F2AD0): the item by its code name.
 int CGObjPC::IsRegisteredCollectionBook_Item2(DWORD dwArg1)
 {
-    return CollectionBook_IsItemRegisteredByName((const char*)dwArg1, &m_Block22C0);
+    return m_Block22C0.IsItemRegisteredByName((const char*)dwArg1);
 }
 
 // ---------------------------------------------------------------------------------------------

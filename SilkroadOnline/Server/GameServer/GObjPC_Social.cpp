@@ -242,7 +242,7 @@ void GObjPC_AddGold(CGObjChar* pPC, int nAmount)
     if (dwAmount == 0)
         return;
     if (!pPlayer->m_pParty || !(GObjPC_GetPartyFlags(pPlayer) & 2) ||
-        !Party_ShareGold(pPlayer->m_pParty, pPlayer, dwAmount,
+        !((CParty*)pPlayer->m_pParty)->ShareGold(pPlayer, dwAmount,
                          *(GOBJ_PLACE*)&pPlayer->m_WorldContext.m_dw08))
     {
         pPlayer->OffsetGold((__int64)dwAmount, 0x19, 1, 0);

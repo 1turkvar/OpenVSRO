@@ -4,8 +4,11 @@
 #include <windows.h>
 #include <vector>
 
+#include "BSLib/ChunkAllocator.h"
+
 // CollectionBook.h: leaf helpers of the player's collection book (the theme / item code of
-// sub_69E030 "Can't find RefCollectionBook_Theme ID : %u"). The rest comes with later chunks.
+// sub_69E030 "Can't find RefCollectionBook_Theme ID : %u"). The player's book is PC_BLOCK_22C0
+// (GObjPC.h; its members are defined here). The rest comes with later chunks.
 
 // Obj::ZeroFirstDword (0x69DFB0, object in eax; sub_69E030): the 4-byte value object handed to
 // sub_69F290 is set to 0. Returns the object.
@@ -26,6 +29,14 @@ public:
     // sets the bit of the 1-based item slot (checked: a word beyond the vector throws
     // out_of_range). The binary leaves (dwSlot - 1) & 0x1F in eax; the only caller ignores it.
     void SetSlot(DWORD dwSlot);
+    // sub_69E030 (theme ID in edi, theme in esi; PC_BLOCK_22C0::Load / RegisterItem): the ID of
+    // the reference theme and one zero slot word per 32 items of its CompleteNum (rounded up).
+    // FALSE (logged) when the reference data has no theme of the ID.
+    BOOL Init(DWORD dwThemeID);
+
+    // The pool (CQue<sThemeData>; PoolObject_Alloc is sub_69DF60). Its initializer comes with a
+    // later chunk.
+    static CChunkAllocatorST<sThemeData> s_Pool;
 
 public:
     BYTE                m_bInUse;           // +04

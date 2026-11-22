@@ -5,8 +5,10 @@
 
 #include "BSLib/BSDebug.h"
 #include "BSNet/Msg.h"
+#include "BSLib/Util/TimeSpan.h"           // CDateTime
 #include "ServerFramework/ServerDataExtern.h"
 #include "ServerCommon/ByteStream.h"
+#include "ServerCommon/InstanceRecords.h"
 #include "ServerCommon/RefDataObj.h"
 #include "ServerCommon/ReferenceData.h"
 #include "GameServer/AQAvatarSpecial.h"
@@ -971,4 +973,54 @@ BYTE GItem_GetSocketState(CGItem* pItem, BYTE bySlot)
     if (it == pList->end())
         return 0;
     return (BYTE)(((*it)->nOptID != 0) + 1);
+}
+
+// ---------------------------------------------------------------------------------------------
+// The rent period of an item (CInstanceRentItemInfo, ServerCommon/InstanceRecords.h)
+
+namespace
+{
+
+// The CDateTime of a record time (the year sign-extended, the rest unsigned).
+CDateTime RentTime_ToDateTime(const TIMESTAMP_STRUCT& ts)
+{
+    return CDateTime((short)ts.year, (WORD)ts.month, (WORD)ts.day, (WORD)ts.hour,
+                     (WORD)ts.minute, (WORD)ts.second);
+}
+
+} // namespace
+
+// sub_85F9B0
+int CInstanceRentItemInfo::CheckPeriod()
+{
+    CDateTime now = CDateTime::GetCurrent();
+    short nYear = (short)now.GetYear();
+    WORD wMonth = (WORD)now.GetMonth();
+    WORD wDay = (WORD)now.GetDay();
+    WORD wHour = (WORD)now.GetHour();
+    WORD wMinute = (WORD)now.GetMinute();
+    WORD wSecond = (WORD)now.GetSecond();
+
+    // Without rent type bit 0 the binary returns an uninitialised stack value when bit 1 is
+    // clear too; 0 here.
+    int nResult = 0;
+    if ((BYTE)nRentType & 1)
+    {
+        CDateTime timeBegin = RentTime_ToDateTime(PeriodBeginTime);
+        CDateTime timeNow(nYear, wMonth, wDay, wHour, wMinute, wSecond);
+        if ((timeNow - timeBegin).m_lSpan < 0)
+            return 0;
+        CDateTime timeEnd = RentTime_ToDateTime(PeriodEndTime);
+        CDateTime timeNow2(nYear, wMonth, wDay, wHour, wMinute, wSecond);
+        if ((timeNow2 - timeEnd).m_lSpan >= 0)
+            return 2;
+        nResult = 1;
+    }
+    if ((BYTE)nRentType & 2)
+    {
+        CDateTime timeMeter = RentTime_ToDateTime(MeterRateTime);
+        CDateTime timeNow(nYear, wMonth, wDay, wHour, wMinute, wSecond);
+        return ((timeNow - timeMeter).m_lSpan >= 0) + 1;
+    }
+    return nResult;
 }

@@ -22,6 +22,7 @@
 #include "GameServer/GObjPC.h"
 #include "GameServer/LogBuilder.h"
 #include "GameServer/OpenMarket.h"
+#include "GameServer/Party.h"
 #include "ServerCommon/InstanceRecords.h"
 
 // ---------------------------------------------------------------------------------------------
@@ -295,7 +296,8 @@ CGObjChar* CGObjNPC::DistributeExp(DWORD dwArg)
     for (NPCExpShareMap::iterator it = mapShare.begin(); it != mapShare.end(); ++it)
     {
         if (it->second.bParty)
-            Party_ShareKillExp(it->second.pTarget, pKiller, this, it->second.dwDamage, dwArg);
+            ((CParty*)it->second.pTarget)->ShareKillExp(pKiller, this, it->second.dwDamage,
+                                                           (WORD*)(DWORD_PTR)dwArg);
         else
             GObjNPC_GiveExpToPC((CGObjChar*)it->second.pTarget, this, it->second.dwDamage);
     }

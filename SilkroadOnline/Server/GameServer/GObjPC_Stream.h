@@ -26,7 +26,7 @@ struct PC_BLOCK_22C0;
 // mode pushed): their parts of the mode 1 stream (slot 294).
 void QuestManager_WriteToStream(CByteStream* pStream, CGObjPC_QuestManager* pMgr);
 CByteStream* SpotManager_WriteToStream(CByteStream* pStream, CGObjPC_SpotManager* pMgr);
-void PCBlock22C0_WriteToStream(CByteStream* pStream, PC_BLOCK_22C0* pBlock, int nMode);
+// sub_69E530 is PC_BLOCK_22C0::WriteToStream (GObjPC.h).
 // sub_60E370: PC_TRIJOB_BLOCK::WriteToStream (GObjPC.h).
 // sub_645B70: CFlagWorldManager::WriteToStream (FlagWorld.h).
 // sub_669F00: CBattleArenaManager::WriteToStream (BattleArena.h).

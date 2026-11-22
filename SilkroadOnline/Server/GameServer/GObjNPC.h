@@ -166,10 +166,7 @@ int GObjPC_GetPartyMemberCount(CGObjChar* pPC);
 // CGObjPC slot 420 (+0x690): the experience of a killed NPC for the damage, scaled by fRate.
 void GObjPC_GainKillExp(CGObjChar* pPC, CGObjChar* pNPC, DWORD dwDamage, float fRate,
                         int nArg4);
-// sub_5BCA60 (party in edx, the killer / top attacker in ecx; NPC, damage, argument pushed):
-// the experience of a party.
-void Party_ShareKillExp(const BYTE* pParty, CGObjChar* pKiller, CGObjChar* pNPC,
-                        DWORD dwDamage, DWORD dwArg);
+// sub_5BCA60: CParty::ShareKillExp (Party.h; the argument is the WORD* member count).
 // The AI part: slot 15 (+0x3C) of the command source of an NPC (AI::CTactics::vf15 0x53F4D0;
 // CCmdSource itself has 12 slots).
 void CmdSource_Slot15(CCmdSource* pSource);

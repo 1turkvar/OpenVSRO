@@ -97,8 +97,15 @@ WORD GuildManager_Sub5C72A0(CGObjPC* pPC);
 WORD GuildManager_Sub5C7330(CGObjPC* pPC);
 // sub_5C6480 (player in ebx, the two names pushed): 0xB0F9.
 WORD GuildManager_Sub5C6480(CGObjPC* pPC, const std::string* pName1, const std::string* pName2);
-// sub_5C6550 (__stdcall player, target ID): 0xB0FB.
-WORD GuildManager_Sub5C6550(CGObjPC* pPC, DWORD dwTargetID);
+// sub_5C6550 (__stdcall player, target object ID; Guild.cpp; the caller takes the guild manager
+// singleton first, but the function gets no object): the alliance invitation of the target's
+// guild (0xB0FB). The player must be alive, the master of a guild of level 2 or more that leads
+// its alliance (if any); the target alive, the master of another, non-hostile guild of level 2
+// or more without an alliance. Then a wait response of query type 6 (the requester's game ID
+// and guild ID) goes to the target: 1, or 3 when it cannot be posted. Error codes otherwise (2
+// without a player, 3 without a living target). BUG(GS-2052): the target is not checked to be a
+// player.
+WORD GuildManager_CheckAllianceInvite(CGObjPC* pPC, DWORD dwTargetID);
 // sub_5C67A0 (player in ebx, guild ID pushed): 0xB0FD.
 WORD GuildManager_Sub5C67A0(CGObjPC* pPC, DWORD dwGuildID);
 // sub_5C6900 (player in edi, value pushed): 0xB103.

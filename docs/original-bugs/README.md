@@ -521,3 +521,5 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [GS-2030](GS-2030.md) | SR_GameServer events | minor | Every event constructor allocates a new event script data object and leaks the previous one |
 | [GS-2050](GS-2050.md) | SR_GameServer cool times | wrong | The world entry cool time packet counts every entry but writes only the entries with a record |
 | [GS-2051](GS-2051.md) | SR_GameServer skills | minor | A learned skill record with an unknown reference skill leaves the list without being freed |
+| [GS-2052](GS-2052.md) | SR_GameServer guilds | crash | The alliance invitation reads any object of the target ID as a player (guild pointer at +0x1CBC) |
+| [GS-2053](GS-2053.md) | SR_GameServer collection book | minor | Registering an item uses (and saves into) a theme object released after a failed Init |

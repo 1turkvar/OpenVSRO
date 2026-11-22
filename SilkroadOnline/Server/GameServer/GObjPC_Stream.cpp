@@ -52,7 +52,7 @@ void CGObjPC::WriteToStream(CByteStream* pStream, int nMode)
         m_SkillBlock.WriteSkillListToStream(pStream);
         QuestManager_WriteToStream(pStream, &m_QuestManager);
         SpotManager_WriteToStream(pStream, &m_SpotManager);
-        PCBlock22C0_WriteToStream(pStream, &m_Block22C0, nMode);
+        m_Block22C0.WriteToStream(pStream, nMode);
     }
     else if (m_Transform.pRefObj)
     {

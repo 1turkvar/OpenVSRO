@@ -23,6 +23,9 @@
 #include "GameServer/GObjPC_Social.h"       // GObjPC_SetGuild, GObjPC_SendGuildInfo
 #include "GameServer/LogBuilder.h"
 #include "GameServer/TimedJob.h"
+#include "GameServer/TradeMgr.h"            // Trs_PostWaitResponse
+#include "GameServer/AQCharData.h"          // GObjPC_GetGuildID
+#include "GameServer/GObjPC_Guild.h"        // GuildManager_CheckAllianceInvite
 #include "GameServer/Vote.h"
 
 namespace
@@ -1033,4 +1036,55 @@ WORD Guild_GatherSkillPoints(CGObjPC* pPC, int nPoints)
     pMsg->WriteBytes(&nPoints, 4);
     MainProcess_SendToShardManager(pMsg);
     return 1;
+}
+
+// ---------------------------------------------------------------------------------------------
+// The alliance invitation check (0xB0FB)
+
+namespace
+{
+const BYTE TRS_QUERY_ALLIANCE_INVITE    = 6;
+const BYTE GUILD_LEVEL_FOR_ALLIANCE     = 2;
+} // namespace
+
+// sub_5C6550
+WORD GuildManager_CheckAllianceInvite(CGObjPC* pPC, DWORD dwTargetID)
+{
+    if (!pPC)
+        return 2;
+    if (pPC->GetLifeState() != 1)
+        return 0x4C07;
+    CGuild* pGuild = (CGuild*)pPC->m_pGuildMember;
+    if (!pGuild)
+        return 0x4C0D;
+    if (!pGuild->IsMemberMaster((DWORD)pPC->GetID64()))
+        return 0x4C1E;
+    CGuildManager* pMgr = GetSingleton_CGuildManager();
+    CAlliance* pAlliance = pMgr->FindAlliance(Guild_GetAllianceID(pGuild));
+    if (pAlliance && pAlliance->GetMasterGuildID() != Guild_GetID(pGuild))
+        return 0x4C1E;
+    if (Guild_GetLevel(pGuild) < GUILD_LEVEL_FOR_ALLIANCE)
+        return 0x4C2A;
+
+    CGObjChar* pTarget = Game_FindObjectByID(dwTargetID);
+    if (!pTarget || pTarget->GetLifeState() != 1)
+        return 3;
+    // BUG(GS-2052): any object of the ID is read as a player (+0x1CBC).
+    CGuild* pTargetGuild = (CGuild*)((CGObjPC*)pTarget)->m_pGuildMember;
+    if (!pTargetGuild)
+        return 0x4C25;
+    if (pGuild->IsHostileGuild(Guild_GetID(pTargetGuild)) == TRUE)
+        return 0x4C42;
+    if (pGuild == pTargetGuild)
+        return 0x4C26;
+    if (Guild_GetLevel(pTargetGuild) < GUILD_LEVEL_FOR_ALLIANCE)
+        return 0x4C2B;
+    if (Guild_GetAllianceID(pTargetGuild))
+        return 0x4C28;
+    if (!pTargetGuild->IsMemberMaster((DWORD)pTarget->GetID64()))
+        return 0x4C24;
+
+    DWORD dwGuildID = GObjPC_GetGuildID(pPC);
+    return Trs_PostWaitResponse(TRS_QUERY_ALLIANCE_INVITE, 0, pTarget, GObj_Cast(pPC)->m_dwGameID,
+                                dwGuildID, 0, 0, 0) ? 1 : 3;
 }

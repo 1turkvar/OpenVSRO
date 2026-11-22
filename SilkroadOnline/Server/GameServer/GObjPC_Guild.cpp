@@ -469,7 +469,7 @@ void GObjPC_OnGuildReqB0FB(CGObjPC* pPC, CMsg* pMsg)
         }
     }
     GetSingleton_CGuildManager();
-    WORD wResult = GuildManager_Sub5C6550(pPC, dwTargetID);
+    WORD wResult = GuildManager_CheckAllianceInvite(pPC, dwTargetID);
     if (wResult != 1)
         GObjPC_SendError(pPC, MSG_GUILD_B0FB_ACK, wResult);
 }

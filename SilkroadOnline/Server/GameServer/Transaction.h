@@ -361,6 +361,11 @@ struct sPartyMember
     // sub_5BAE20 (member in eax, party in esi; sub_5BC210): +00 = the party, and the player of
     // the member's ID (when online) gets it (GObjPC_SetParty). The caller ignores eax.
     void SetParty(CParty* pParty);
+    // sub_5BB0C0 (member in edi, player in esi; flags pushed; sub_5BC730, Party.cpp): the parts
+    // of the info the flags ask for, from the player (8 level, 2 HP / MP tenths, 1 region /
+    // position / world, 0x10 guild name, 0x20 top masteries, 0x40 name / RefObjID). Returns the
+    // write mask of the parts (HP / MP only when a tenth changed).
+    BYTE UpdateInfo(CGObjPC* pPC, BYTE byFlags);
 
     DWORD               m_dw00;     // +00 the party (CParty*)
     sPartyMemberInfo    m_Info;     // +04

@@ -78,5 +78,5 @@ C_ASSERT(sizeof(CGObjCOS_GoldPet) == 0x1E10);
 // (+0x2280); sub_4EFD10 (pet in eax, reference object in ebx, owner pushed): the pet becomes the
 // reference object (1: done). The kill calls sub_4EB6B0 / sub_4EA230 / slot 420 / sub_5BCA60
 // are declared in GObjNPC.h (GObjPC_OnKillNPC, GObjPC_GetPartyMemberCount: +0.03 of the
-// experience bonus for each member above 1, GObjPC_GainKillExp, Party_ShareKillExp).
+// experience bonus for each member above 1, GObjPC_GainKillExp, CParty::ShareKillExp).
 WORD GObjPC_MutateCOS(CGObjCOS* pCOS, const BYTE* pRefObj, CGObjChar* pOwner);
