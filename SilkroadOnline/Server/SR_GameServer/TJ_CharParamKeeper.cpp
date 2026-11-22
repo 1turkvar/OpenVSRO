@@ -214,3 +214,55 @@ int CTimedJobManager::HasJobOfCategory(BYTE byCategory)
     }
     return 0;
 }
+
+// ---------------------------------------------------------------------------------------------
+// Chunk 45
+
+// sub_655BE0. Slot 12 (Start) is tested in the binary; every job class of the rewrite returns
+// 1 from it (void here), so the failure branch after it is left out.
+int CTimedJobManager::AddJob(int nCategory, int nJobID, int nTimeToKeep, int nData1, int nData2,
+                             int nData3, int nData4, int nData5, __int64 nSerial64, int nJID)
+{
+    CTimedJob* pJob = CreateJob((BYTE)nCategory, nJobID);
+    if (!pJob)
+        return 0;
+    ITimedJobCommonData* pRecord = static_cast<ITimedJobCommonData*>(CreateRecord());
+    if (!pRecord)
+        return 0;
+    pRecord->SetCharID((int)GObj_Cast(m_pOwner)->GetID64());
+    pRecord->SetCategory((BYTE)nCategory);
+    pRecord->SetJobID(nJobID);
+    pRecord->SetTimeToKeep(nTimeToKeep);
+    pRecord->SetData1(nData1);
+    pRecord->SetData2(nData2);
+    pRecord->SetData3(nData3);
+    pRecord->SetData4(nData4);
+    pRecord->SetData5(nData5);
+    pRecord->SetData6(0);
+    pRecord->SetData7(0);
+    pRecord->SetData8(0);
+    pRecord->SetSerial64(nSerial64);
+    pRecord->SetJID(nJID);
+    pRecord->ClearAllDirty();
+    if (!pJob->Initialize(this, m_pOwner, pRecord, 1))
+    {
+        if (!pJob->m_pRecord)
+        {
+            pRecord->GetOwner()->FreeRecord(pRecord);
+            pJob->ReturnToPool();
+            return 0;
+        }
+        pJob->ReturnToPool();
+        return 0;
+    }
+    pJob->Start();
+    AQ_TimedJob* pInsert = CreateInsertJob();
+    if (!pInsert->Init((CGObj*)m_pOwner, pJob) || !PostInsertJob(pInsert, 1))
+    {
+        pInsert->ReturnToPool();
+        pJob->ReturnToPool();
+        return 0;
+    }
+    m_setJobs.insert(pJob);     // sub_656BF0
+    return 1;
+}

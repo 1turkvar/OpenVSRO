@@ -529,3 +529,5 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [GS-2073](GS-2073.md) | SR_GameServer siege | crash | Most siege fortress statements use the job from the pool without a NULL check |
 | [GS-2074](GS-2074.md) | SR_GameServer siege | wrong | The fortress introduction is cached before its statement is posted |
 | [GS-2075](GS-2075.md) | SR_GameServer siege | wrong | The saved fortress tax moves on when the tax statement could not be posted |
+| [GS-2090](GS-2090.md) | SR_GameServer siege | minor | The unknown siege reward log prints the RewardValue as the FortressID |
+| [GS-2091](GS-2091.md) | SR_GameServer siege | wrong | The fortress introduction goes into its UPDATE statement unescaped (SQL injection) |

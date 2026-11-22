@@ -618,9 +618,8 @@ int CGObjPC::RegisterTimedJob(int nKind, DWORD dwRefID, DWORD dwEndTime, int nAr
 {
     if (!GObjPC_GetServiceSet(this))
         return 0;
-    return GObjServiceSet_Sub655BE0(GObjPC_GetServiceSet(this), nKind, (int)dwRefID,
-                                    (int)dwEndTime, nArg5, nArg6, nArg7, nArg8, nArg9, nItemID,
-                                    nArg12);
+    return ((CTimedJobManager*)GObjPC_GetServiceSet(this))->AddJob(
+        nKind, (int)dwRefID, (int)dwEndTime, nArg5, nArg6, nArg7, nArg8, nArg9, nItemID, nArg12);
 }
 
 // sub_49A400

@@ -70,6 +70,16 @@ public:
     // found, posted with slot 9. TRUE when posted (then the insert job's slot 10); FALSE when a
     // step fails (the jobs go back to their pools).
     BOOL AddGuildLeaveJob(DWORD dwCharID);
+    // sub_655BE0 (manager in edi, the rest pushed; CGObjPC::RegisterTimedJob,
+    // CGObjPC::OffsetPKPenaltyPoint, PC_BLOCK_1F40::StartItemCoolTime / StartSkillCoolTime,
+    // sub_5C8B00, sub_5DFA80): a new job of the category and job ID (slot 1) with a new record
+    // (slot 2: the owner's CharID (slot 224), the category, job ID, TimeToKeep, Data1 .. Data5,
+    // Data6 .. Data8 0, Serial64, JID; the dirty bits cleared), initialized for the owner (the
+    // record freed when the job took none) and started (slot 12); then an insert job (slot 3)
+    // is initialized and posted (slot 9) and the job joins the set. 1 on success; 0 when a step
+    // fails (the jobs go back to their pools).
+    int AddJob(int nCategory, int nJobID, int nTimeToKeep, int nData1, int nData2, int nData3,
+               int nData4, int nData5, __int64 nSerial64, int nJID);
     // sub_656570 (manager in eax, category in bl; CGObjPC::vf175 / vf176,
     // CGObjPC::HasServiceOfKind,
     // CGObjPC::InitStates): 1 when a job's record has the category, else 0.

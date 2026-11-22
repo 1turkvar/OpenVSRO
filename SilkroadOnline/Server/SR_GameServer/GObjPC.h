@@ -578,8 +578,9 @@ public:
     void SendBufferSplit(const GAME_DATA_BUFFER* pBuffer, WORD wOpcode); // 0x430A20
     // sub_4959D0 (player in eax): the player is in a free battle team (+0x21EC 1 .. 5).
     BOOL IsInFreeBattleTeam();                              // 0x4959D0
-    // sub_49A390 (player in esi, 11 arguments): sub_655BE0 on the service set (the timed job
-    // manager of the player, slot 374) registers a timed job; 0 without one, 1 on success.
+    // sub_49A390 (player in esi, 11 arguments): CTimedJobManager::AddJob (sub_655BE0) on the
+    // service set (the timed job manager of the player, slot 374) registers a timed job; 0
+    // without one, 1 on success.
     // 0x49A390
     int RegisterTimedJob(int nKind, DWORD dwRefID, DWORD dwEndTime, int nArg5, int nArg6, int nArg7,
                          int nArg8, int nArg9, __int64 nItemID, int nArg12);

@@ -243,10 +243,8 @@ BOOL GObjServiceSet_HasKind10(GOBJ_SERVICE_SET* pSet, int nValue);
 // slot 29 / slot 30 values, NULL when there is none.
 GOBJ_SERVICE_ENTRY* GObjServiceSet_FindKind5(GOBJ_SERVICE_SET* pSet, int nValue29, int nValue30);
 
-// Provided by the service set part (0x655BE0, 0x656570; GS90 range).
-int GObjServiceSet_Sub655BE0(GOBJ_SERVICE_SET* pSet, int nArg1, int nArg2, int nArg3, int nArg4,
-                             int nArg5, int nArg6, int nArg7, int nArg8, __int64 nID64,
-                             int nArg11);
+// sub_655BE0: CTimedJobManager::AddJob (TJ_CharParamKeeper.h); the service set is the
+// player's timed job manager.
 
 // sub_656570: CTimedJobManager::HasJobOfCategory (TimedJob.h).
 

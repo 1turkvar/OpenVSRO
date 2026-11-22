@@ -65,7 +65,7 @@ public:
 
     // sub_628700 (sub record in esi; AQ_Siege ITEM_FORGE_UPDATE, BATTLE_RECORD_UPDATE,
     // STONE_STATE_UPDATE; one folded function for the three classes): the update statement of
-    // the record (the record asserted). Provided by chunk 45.
+    // the record (CDBRecord::BuildUpdate with -1; the record asserted).
     BOOL BuildUpdate(std::string* pstrQuery);
 
     CDBRecord*          m_pRecord;          // +04
@@ -89,9 +89,11 @@ public:
     // sub_61C9D0 (sub record in esi; sub_6232C0): the RequestType of the record (asserted). The
     // same code is folded for the low byte of other record fields at +0x20.
     BYTE GetRequestType();                                                  // 0x61C9D0
-    // sub_627CD0 (sub record in esi): INSERT of the request. Provided by chunk 45.
+    // sub_627CD0 (sub record in esi): INSERT of the request. Provided by a later chunk.
     BOOL BuildAdd(std::string* pstrQuery, DWORD dwCharID);
-    // DB_Delete_SiegeFortressRequest (0x627DE0, query in ebx, sub record in esi). Chunk 45.
+    // DB_Delete_SiegeFortressRequest (0x627DE0, query in ebx, sub record in esi): DELETE by
+    // FortressID and GuildID. The builders write the statement into pstrQuery; 0 (asserted)
+    // when it does not fit; a missing record is asserted, then read anyway.
     BOOL BuildRemove(std::string* pstrQuery);
 };
 
@@ -113,11 +115,18 @@ public:
     // record asserted, then read anyway).
     TIMESTAMP_STRUCT* GetFinishDate();                                      // 0x61CA50
 
-    // DB_Insert_SiegeFortressItemForge (0x628040, sub record in ecx, query in edx). Chunk 45.
+    // sub_627FF0 (sub record in edi, count in si; sub_6232C0): 0 when the Amount (unsigned
+    // WORD) is below the count, else the Amount loses the count (column setter) and 1.
+    BOOL TakeAmount(WORD wCount);                                           // 0x627FF0
+
+    // DB_Insert_SiegeFortressItemForge (0x628040, sub record in ecx, query in edx): INSERT with
+    // the start and finish dates (the finish date is formatted into pstrQuery first).
     BOOL BuildAdd(std::string* pstrQuery);
-    // DB_Delete_SiegeFortressItemForge (0x628230, query in ebx, sub record in esi). Chunk 45.
+    // DB_Delete_SiegeFortressItemForge (0x628230, query in ebx, sub record in esi): DELETE by
+    // FortressID and ItemRefID.
     BOOL BuildRemove(std::string* pstrQuery);
-    // sub_6282F0 (query in ebx, sub record in esi). Chunk 45.
+    // sub_6282F0 (query in ebx, sub record in esi; CharID, WORD pushed): the
+    // _SiegeFortressCollectForgedItem call with four output parameters.
     BOOL BuildCollect(std::string* pstrQuery, DWORD dwCharID, WORD wValue);
 };
 
@@ -132,9 +141,11 @@ public:
         return (CInstanceSiegeFortressBattleRecord*)m_pRecord;
     }
 
-    // DB_Insert_SiegeFortressBattleRecord (0x628470, sub record in ecx). Chunk 45.
+    // DB_Insert_SiegeFortressBattleRecord (0x628470, sub record in ecx): INSERT with the
+    // RankUpDate.
     BOOL BuildAdd(std::string* pstrQuery);
-    // DB_Delete_SiegeFortressBattleRecord (0x628640, query in ebx, sub record in esi). Chunk 45.
+    // DB_Delete_SiegeFortressBattleRecord (0x628640, query in ebx, sub record in esi): DELETE
+    // by FortressID and CharID.
     BOOL BuildRemove(std::string* pstrQuery);
 };
 
@@ -149,9 +160,10 @@ public:
         return (CInstanceSiegeFortressStoneState*)m_pRecord;
     }
 
-    // DB_Insert_SiegeFortressStoneState (0x6287D0, sub record in esi). Chunk 45.
+    // DB_Insert_SiegeFortressStoneState (0x6287D0, sub record in esi): INSERT.
     BOOL BuildAdd(std::string* pstrQuery);
-    // DB_Delete_SiegeFortressStoneState (0x628890, query in ebx, sub record in esi). Chunk 45.
+    // DB_Delete_SiegeFortressStoneState (0x628890, query in ebx, sub record in esi): DELETE by
+    // FortressID and GuildID.
     BOOL BuildRemove(std::string* pstrQuery);
 };
 
@@ -197,8 +209,16 @@ public:
     CGObj* FindStruct(DWORD dwSpotID);
     // sub_62A520 (fortress in eax): the reference row of the fortress. Chunk 53.
     const RefSiegeFortress* GetRef();
-    // sub_62A550 (fortress in esi): adds the amount to the tax income of the fortress.
+    // sub_62A550 (fortress in esi; GObj_AddFortressTax, sub_6232C0): the record's Tax plus the
+    // amount, at least 0, through the column setter (record asserted). eax: the record or the
+    // assert's leftover (the callers ignore it).
     void AddTaxIncome(__int64 nAmount);
+    // sub_62A5B0 (fortress in eax; sub_61F260): the GuildID of the stone state with the highest
+    // AccumulateDamage (unsigned, the first one on a tie), 0 without one.
+    DWORD GetTopDamageGuildID();                                            // 0x62A5B0
+    // sub_62A6B0 (fortress in eax; sub_61F130, sub_6232C0, sub_629C60): the number of
+    // structures whose slot 250 (IsSiegeStructType2) is set and whose State has bit 0 clear.
+    BYTE CountType2StructsStateBit0Clear();                                 // 0x62A6B0
     // sub_62A740 (fortress in eax): sets the DWORD +0x0C to 1. eax: this.
     CSiegeFortressCommon* SetDword0C();
     // sub_62A750 (fortress in eax): the first structure whose slot 249 (IsSiegeStructType1) is
@@ -342,9 +362,19 @@ public:
     void AddRequest(CGObjPC* pPC, BYTE* pRequest, int nZero);
     // sub_623280 (fortress in edi, job in esi): the answer of the job to the fortress.
     void OnQueryDone(AQ_Siege* pJob, BOOL bSuccess);
+    // sub_626BD0 (__stdcall: fortress, guild; sub_6232C0): the _RefSiegeFortressRewards rows of
+    // the fortress for the guild: type 1 an item (AddItem_EXT, kind 6) for the guild master
+    // when online (0x385F {0x14, 0} to him when it fails; both logged), type 5 the experience
+    // for the alliance of the guild (when it has one) or the owner guild; any other type, a
+    // missing guild, master or item row is logged and asserted and ends the function. Then
+    // 0x385F {0x13} goes to the alliance (slot 33, when it got experience) or the owner guild
+    // (slot 34) in the world. Nothing for a fortress without rewards. The caller ignores eax.
+    void GiveRewards(CGuild* pGuild);                                       // 0x626BD0
     // AQ_Siege statements of the fortress (every builder writes the statement into pstrQuery
     // and returns 0 when it cannot). DB_Update_SiegeFortress_2 (0x61E330, kind in ecx,
     // fortress in edx); sub_61E280 / sub_61E1D0 (query in ebx, fortress in esi).
+    // Kinds 0 .. 9 only (the CharID from slot 224 of the player for 2, 3, 6 and 8; the cached
+    // introduction m_str for 5); another kind is asserted and gives 0.
     BOOL BuildQuery(int nKind, __int64 nValue, CGObjPC* pPC, std::string* pstrQuery);
     BOOL BuildTempFinished(std::string* pstrQuery);
     BOOL BuildFinished(std::string* pstrQuery);

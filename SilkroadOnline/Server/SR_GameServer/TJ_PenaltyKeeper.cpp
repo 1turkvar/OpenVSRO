@@ -78,6 +78,25 @@ inline BYTE CoolSkill_GetCoolTimeGroup(const CSkillData* pSkill)
     return *((const BYTE*)pSkill + 0x8F);
 }
 
+// CSkillData is only forward-declared in the rewrite (its layout comes with its class), so the
+// fields StartSkillCoolTime reads are taken by offset like the ones above.
+inline DWORD CoolSkill_GetCastingTime(const CSkillData* pSkill)
+{
+    return *(const DWORD*)((const BYTE*)pSkill + 0x74);
+}
+
+inline DWORD CoolSkill_GetCoolTime(const CSkillData* pSkill)
+{
+    return *(const DWORD*)((const BYTE*)pSkill + 0x80);
+}
+
+// The DWORD +0x358 of the skill (meaning not known): a skill with it set and no reuse delay
+// starts no cool time entry.
+inline DWORD CoolSkill_GetDword358(const CSkillData* pSkill)
+{
+    return *(const DWORD*)((const BYTE*)pSkill + 0x358);
+}
+
 // The record after its slot was cleared: written back while slots are left, else out of the set.
 void CommitRecord(CInstanceTimedJob* pRecord, PC_BLOCK_1F40* pBlock, CInstanceTimedJob** ppRecord)
 {
@@ -482,6 +501,155 @@ PC_BLOCK_1F40* PC_BLOCK_1F40::ResetDelays()
     m_dwChainTick = 0;
     m_dwChainDelay = 0;
     return this;
+}
+
+// GetTickCount_wrap_12 (0x64B120)
+void sCoolTimeInfo::Set(DWORD dwNewKind, DWORD dwNewDuration, BYTE byNewGroup,
+                        CInstanceTimedJob* pNewRecord)
+{
+    dwKind = dwNewKind;
+    dwDuration = dwNewDuration;
+    dwStartTick = GetTickCount();
+    byGroup = byNewGroup;
+    pRecord = pNewRecord;
+}
+
+// sub_64C700. The x87 code: the action time is an unsigned sum stored as float, the rest of the
+// reuse delay a float, the scaled time a float (parameter * time / 100.0); both delays are
+// truncated through 64-bit integers.
+void PC_BLOCK_1F40::StartSkillCoolTime(const CSkillData* pSkill)
+{
+    if (!pSkill)
+        return;
+
+    DWORD dwDuration;
+    DWORD dwChainDelay = 0;
+    if (CoolSkill_GetActivity(pSkill) == 2 && CoolSkill_GetActionDuration(pSkill))
+    {
+        float fActionTime =
+            (float)(DWORD)(CoolSkill_GetCastingTime(pSkill) + CoolSkill_GetActionDuration(pSkill));
+        float fRemain = (float)((double)CoolSkill_GetReuseDelay(pSkill) - (double)fActionTime);
+        float fScaled = (float)((double)m_pOwner->GetParam(140) * (double)fActionTime / 100.0);
+        if (fRemain < 0.0f)
+            fRemain = 0.0f;
+        dwDuration = (DWORD)(__int64)((double)fScaled + (double)fRemain);
+        dwChainDelay = (DWORD)(__int64)fScaled;
+    }
+    else
+    {
+        dwDuration = CoolSkill_GetReuseDelay(pSkill);
+    }
+    if (CoolSkill_GetCoolTime(pSkill))
+    {
+        m_dwCommonTick = GetTickCount();
+        m_dwCommonDelay = CoolSkill_GetCoolTime(pSkill);
+    }
+    if (CoolSkill_GetActivity(pSkill) == 2 && CoolSkill_GetActionDuration(pSkill))
+    {
+        m_dwChainTick = GetTickCount();
+        m_dwChainDelay = dwChainDelay;
+    }
+    if (!dwDuration && CoolSkill_GetDword358(pSkill))
+        return;
+
+    BYTE byGroup = CoolSkill_GetCoolTimeGroup(pSkill);
+    DWORD dwSkillID = CoolSkill_GetID(pSkill);
+    sCoolTimeInfo* pInfo = NULL;
+    CoolTimeMap::iterator itSkill = m_mapSkill.find(dwSkillID);
+    if (itSkill != m_mapSkill.end())
+        pInfo = itSkill->second;
+
+    if (dwDuration < 300000)
+    {
+        if (!pInfo)
+        {
+            pInfo = g_CoolTimeInfoPool.Alloc();     // sub_64CDD0
+            m_mapSkill[dwSkillID] = pInfo;
+        }
+        pInfo->Set(0, dwDuration, byGroup, NULL);
+        if (byGroup)
+            m_mapGroup[byGroup] = pInfo;
+        return;
+    }
+
+    for (std::set<CInstanceTimedJob*>::iterator it = m_setRecord.begin(); it != m_setRecord.end();
+         ++it)
+    {
+        CInstanceTimedJob* pRecord = *it;
+        int nMask = pRecord->GetTimeToKeep();
+        if (pRecord->GetJobID() != 200 || nMask == 31)
+            continue;
+        if (!pInfo)
+        {
+            pInfo = g_CoolTimeInfoPool.Alloc();
+            m_mapSkill[dwSkillID] = pInfo;
+        }
+        __time32_t tNow;
+        DWORD dwKind;
+        if (!(nMask & 1))
+        {
+            nMask |= 1;
+            pRecord->SetData1((int)dwSkillID);
+            _time32(&tNow);
+            pRecord->SetData2((int)tNow);
+            dwKind = 1;
+        }
+        else if (!(nMask & 2))
+        {
+            nMask |= 2;
+            pRecord->SetData3((int)dwSkillID);
+            _time32(&tNow);
+            pRecord->SetData4((int)tNow);
+            dwKind = 2;
+        }
+        else if (!(nMask & 4))
+        {
+            nMask |= 4;
+            pRecord->SetData5((int)dwSkillID);
+            _time32(&tNow);
+            pRecord->SetData6((int)tNow);
+            dwKind = 4;
+        }
+        else if (!(nMask & 8))
+        {
+            nMask |= 8;
+            pRecord->SetData7((int)dwSkillID);
+            _time32(&tNow);
+            pRecord->SetData8((int)tNow);
+            dwKind = 8;
+        }
+        else if (!(nMask & 0x10))
+        {
+            nMask |= 0x10;
+            _time32(&tNow);
+            pRecord->SetSerial64(((__int64)dwSkillID << 32) | (DWORD)tNow);
+            dwKind = 0x10;
+        }
+        else
+        {
+            // The five slots are used, but the mask has other bits set.
+            BSAssertFail();
+            continue;
+        }
+        pInfo->Set(dwKind, dwDuration, byGroup, pRecord);
+        pRecord->SetTimeToKeep(nMask);
+        if (byGroup)
+            m_mapGroup[byGroup] = pInfo;
+        std::string strQuery;
+        pRecord->BuildUpdate(strQuery, -1);
+        AQ_BrutalQuery::Post(strQuery.c_str());
+        return;
+    }
+
+    // No record with a free slot: a new timed job keeps the cool time.
+    __time32_t tNow;
+    _time32(&tNow);
+    CGObjPC* pOwner = m_pOwner;
+    if (pOwner->vf374())
+    {
+        ((CTimedJobManager*)pOwner->vf374())->AddJob(6, 200, 1, (int)dwSkillID, (int)tNow, 0, 0,
+                                                      0, 0, 0, 0);
+    }
 }
 
 // sub_650930: the float first, then the vftable and the other fields.

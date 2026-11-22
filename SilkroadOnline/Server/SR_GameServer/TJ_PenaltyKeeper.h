@@ -36,6 +36,10 @@ struct sCoolTimeInfo
     // sub_64B930 (__thiscall; block pushed): the same for a skill cool time (kinds 1, 2, 4, 8
     // with two Data columns each, 0x10 Serial64); the record pointer becomes NULL.
     void ReleaseSkillRecord(PC_BLOCK_1F40* pBlock);
+    // GetTickCount_wrap_12 (0x64B120; kind in eax, duration in ecx, entry in esi, group and
+    // record pushed; StartSkillCoolTime): the entry starts now. The other stores of
+    // StartSkillCoolTime are inlined copies of it. eax: the record (ignored).
+    void Set(DWORD dwNewKind, DWORD dwNewDuration, BYTE byNewGroup, CInstanceTimedJob* pNewRecord);
 
     DWORD               dwKind;             // +00 the record slot (0: none)
     DWORD               dwDuration;         // +04 ms, 0: over
@@ -80,9 +84,20 @@ struct PC_BLOCK_1F40
     // sub_64CC40 (block in eax; sub_59A680 with the owner +0x1F40): the common and chain delays
     // (+0x50 .. +0x5C) cleared. Returns the block.
     PC_BLOCK_1F40* ResetDelays();
-    // Provided by later chunks: sub_64C320 (in ecx; chunk 83) starts the cool time of an item,
-    // sub_64C700 (in ecx, skill in edx; chunk 19) the reuse delay of a skill.
+    // Provided by a later chunk: sub_64C320 (in ecx; chunk 83) starts the cool time of an item.
     void StartItemCoolTime(DWORD dwRefObjID, int nCoolTimeID, int nCoolTime, __int64 nSerial);
+    // sub_64C700 (block in ecx, skill in edx; CheckSkillPreEngageCondition, the skill action
+    // handlers, sub_6232C0): nothing without a skill. The reuse delay of the skill: for a chain
+    // start skill (activity 2 with an action duration) the cast and action time scaled by the
+    // owner's parameter 140 (percent) plus the rest of the reuse delay after that time, else the
+    // reuse delay; the common delay (+0x50 / +0x54) takes the skill's cool time when it has one,
+    // the chain delay (+0x58 / +0x5C) the scaled time of a chain start skill. A delay of 0 with
+    // the skill's DWORD +0x358 set ends here. Below 5 minutes the skill's entry (new from the
+    // pool when there is none) runs without a record; from 5 minutes on a free slot of a JobID
+    // 200 record (the TimeToKeep bits 1, 2, 4, 8, 0x10; the skill ID and the time into its Data
+    // columns / Serial64) keeps it and the record is written back (AQ_BrutalQuery); without such
+    // a record a new timed job (category 6, job ID 200) is added through the owner's slot 374.
+    // The group's entry (+0x8F) is set too.
     void StartSkillCoolTime(const CSkillData* pSkill);
 
     CGObjPC*                        m_pOwner;           // +00

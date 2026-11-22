@@ -7677,9 +7677,8 @@ void CGObjPC::OffsetPKPenaltyPoint(int nAmount)
         {
             DWORD dwNow = 0;
             PackedDateTime_GetLocal(&dwNow);                           // sub_4F9320
-            if (!GObjServiceSet_Sub655BE0((GOBJ_SERVICE_SET*)&m_TimedJobMgr,
-                                          PK_PENALTY_JOB_KIND, 0, PK_PENALTY_JOB_TIME,
-                                          (int)dwNow, 0, 0, 0, 0, 0, 0))
+            if (!m_TimedJobMgr.AddJob(PK_PENALTY_JOB_KIND, 0, PK_PENALTY_JOB_TIME, (int)dwNow, 0,
+                                      0, 0, 0, 0, 0))
             {
                 // sub_4F95A0: the column setter of PKPenaltyPoint.
                 PCRecord(this)->SetColumn(&InstancePCData::PKPenaltyPoint, 1);
