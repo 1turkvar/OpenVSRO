@@ -116,6 +116,8 @@ namespace
 
 const WORD MSG_GUILD_NOTIFY             = 0x38F5;
 
+const WORD MSG_GUILD_ALLIANCE_INFO      = 0x3102;
+
 const WORD MSG_GUILD_CHAT_LOCAL         = 0x3026;
 
 const WORD MSG_SM_GUILD                 = 0x78FE;
@@ -225,6 +227,8 @@ const BYTE ALLIANCE_CHANGE_DISBANDED    = 3;
 
 // The instance tables of the records the messages carry.
 const unsigned int TABLE_GUILD_MEMBER   = 0x0C;
+
+const unsigned int TABLE_ALLIED_CLAN    = 0x0D;
 
 const unsigned int TABLE_GUILD_WAR      = 0x0E;
 
@@ -493,6 +497,71 @@ void CGuildManager::OnDonateGP(CMsg* pMsg)
     CGuild* pGuild = FindGuild(dwGuildID);
     if (pGuild)
         pGuild->OnDonateGP((int)dwGP, dwCharID);
+}
+
+// sub_5CA5A0 (packet in eax, manager in ecx): alliance ID, the two guild IDs. The new record
+// (table 0x0D) gets its slot 5 (InitData) and the ID. ax: a leftover (ignored).
+void CGuildManager::OnAllianceCreated(CMsg* pMsg)
+{
+    DWORD dwAllianceID;
+    DWORD dwGuildID1;
+    DWORD dwGuildID2;
+    *pMsg >> dwAllianceID;
+    *pMsg >> dwGuildID1;
+    *pMsg >> dwGuildID2;
+    CDBTable* pTable = GetSingleton_CShardDB()->GetTable(TABLE_ALLIED_CLAN);
+    if (!pTable)
+    {
+        BSAssertFail();
+        return;
+    }
+    CInstanceAlliedClan* pRecord = (CInstanceAlliedClan*)pTable->CreateRecord();
+    pRecord->InitData();
+    pRecord->SetColumn(&InstanceAlliedClanData::ID, (int)dwAllianceID);
+    CGuild* pGuild1 = FindGuild(dwGuildID1);
+    CGuild* pGuild2 = FindGuild(dwGuildID2);
+    CAlliance* pAlliance = GetSingleton_CGuildManager()->AddAlliance(pRecord);
+    if (!pAlliance || !pGuild1 || !pGuild2)
+    {
+        // BUG(GS-2312): a missing guild frees the record that AddAlliance already bound to the
+        // new alliance: the alliance keeps a dangling record.
+        BSAssertFail();
+        pTable->FreeRecord(pRecord);
+        return;
+    }
+    pAlliance->SetGuild(dwGuildID1, 0);
+    pAlliance->SetGuild(dwGuildID2, 1);
+    pGuild1->SetAlliance(pAlliance);
+    pGuild2->SetAlliance(pAlliance);
+}
+
+// sub_5CA740 (packet in eax, manager pushed): alliance ID, guild ID, slot. al: a leftover
+// (ignored).
+void CGuildManager::OnAllianceGuildJoined(CMsg* pMsg)
+{
+    DWORD dwAllianceID;
+    DWORD dwGuildID;
+    BYTE bySlot;
+    *pMsg >> dwAllianceID;
+    *pMsg >> dwGuildID;
+    *pMsg >> bySlot;
+    CAlliance* pAlliance = GetSingleton_CGuildManager()->FindAlliance(dwAllianceID);
+    if (!pAlliance)
+    {
+        BSAssertFail();
+        LogPrintf(0x1000000, "Alliance Update handling error!! alliance is not exists!! ID[%d]",
+                  dwAllianceID);
+        return;
+    }
+    CGuild* pGuild = FindGuild(dwGuildID);
+    if (!pGuild)
+    {
+        LogPrintf(0x1000000, "No Guild!! ID[%d]", dwGuildID);
+        return;
+    }
+    pAlliance->SetGuild(dwGuildID, bySlot);
+    pGuild->SetAlliance(pAlliance);
+    pAlliance->NotifyGuildJoined(pGuild);
 }
 
 // sub_5CA850
@@ -1445,6 +1514,17 @@ void CGuild::NotifyAllyJoined(CGuild* pAlly)
     CMsg* pMsg = GameMsg_Alloc(MSG_GUILD_NOTIFY);
     Msg_WriteByte(pMsg, GUILD_NOTIFY_ALLY_JOINED);
     pAlly->WriteInfo(pMsg, 0xFF);
+    BroadcastToLocalMember(pMsg, 0);
+}
+
+// sub_5C4550 (alliance in eax, guild in esi): the record is written without a check (the
+// callers pass guilds with records). ax: 1 (the callers ignore it).
+void CGuild::SetAlliance(CAlliance* pAlliance)
+{
+    DBRecord_SetColumn(m_pRecord, CInstanceGuild::s_TableInfo, m_pRecord->Alliance,
+                       pAlliance->m_pRecord->ID, 4);
+    CMsg* pMsg = GameMsg_Alloc(MSG_GUILD_ALLIANCE_INFO);
+    pAlliance->WriteToMsg(pMsg);
     BroadcastToLocalMember(pMsg, 0);
 }
 

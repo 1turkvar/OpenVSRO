@@ -18,6 +18,7 @@
 #include <windows.h>
 #include "BSNet/IBSNet.h"
 #include "ServerCommon/PartyInfo.h"
+#include "ServerCommon/PoolObject.h"            // PoolObject_FreePtr
 #include "Common/Framework/MassiveMsg.h"
 #include "SR_GameServer/BattleArena.h"
 #include "SR_GameServer/Game.h"
@@ -33,6 +34,7 @@
 #include "SR_GameServer/AsyncJobMgr.h"            // AJ_TELEPORT_POINT
 #include "SR_GameServer/GameWorld.h"
 #include "SR_GameServer/GameEventArg.h"
+#include "SR_GameServer/EventArg.h"             // CGameWorldMgr::Sub5F7400
 #include "ServerFramework/ServerDataExtern.h"   // LogPrintf
 #include "SR_GameServer/AgentMsg.h"
 #include <string>
@@ -70,6 +72,15 @@ namespace
 const WORD MSG_PARTY_INFO               = 0x3065;
 
 const WORD MSG_PARTY_MATCHING_JOIN_ACK  = 0xB06D;
+
+const WORD MSG_PARTY_UPDATE             = 0x3864;   // the change notice of a party
+
+const WORD MSG_PARTY_CHAT               = 0x3026;
+
+// The kinds of 0x3864.
+const BYTE PARTY_UPDATE_DISMISS         = 1;
+const BYTE PARTY_UPDATE_JOIN            = 2;
+const BYTE PARTY_UPDATE_MEMBER_INFO     = 6;
 
 const BYTE PARTY_INFO_MASK              = 0xFF;
 
@@ -553,6 +564,170 @@ void CPartyManager::OnMatchingIDChanged(CMsg* pMsg)
     CGObjPC* pPC = CGame::FindPCByJID(dwJID);
     if (pPC && dwMatchingID)
         pPC->m_dwPartyMatchingID = dwMatchingID;
+}
+
+// sub_5BB670 (party in edi, reason pushed). eax: the leftover of CallMembersSlot419 (ignored).
+void CParty::NotifyDismiss(WORD wReason)
+{
+    CMsg* pMsg = GameMsg_Alloc(MSG_PARTY_UPDATE);
+    BYTE byKind = PARTY_UPDATE_DISMISS;
+    pMsg->WriteBytes(&byKind, 1);
+    pMsg->WriteBytes(&wReason, 2);
+    BroadcastToLocalMember(pMsg, 0);
+    CallMembersSlot419(1, 0);
+}
+
+// sub_5BC210 (party in edi, member pushed). The 0x3864 notice goes out before the member is in
+// the lists.
+WORD CParty::AddMember(sPartyMember* pMember)
+{
+    if (!pMember)
+        return 2;
+    if (!m_listMember.empty())
+    {
+        if (!IsCompatibleType(pMember->m_Info.m_bPartyType,
+                              m_listMember.front()->m_Info.m_bPartyType))
+            return 0x2C23;
+    }
+    pMember->SetParty(this);
+    CMsg* pMsg = GameMsg_Alloc(MSG_PARTY_UPDATE);
+    BYTE byKind = PARTY_UPDATE_JOIN;
+    pMsg->WriteBytes(&byKind, 1);
+    pMember->m_Info.Write(pMsg, 0xFF);
+    BroadcastToLocalMember(pMsg, 0);
+    m_listMember.push_back(pMember);
+    m_list20.push_back(pMember);
+    CountMembers();
+    CallMembersSlot419(2, pMember->m_Info.m_dwID);
+    CGObjPC* pPC = CGame::FindPCByJID(pMember->m_Info.m_dwID);
+    if (pPC)
+    {
+        SendInfoTo(pPC);
+        AddMemberShares(pPC);
+    }
+    return 1;
+}
+
+// sub_5BDBD0 (packet in eax, party in ebx): the JID, then the member info parts of its mask.
+// eax (the broadcast's result, or NULL without the member) is passed on by the caller and
+// ignored by the dispatcher.
+void CParty::UpdateMemberInfo(CMsg* pMsg)
+{
+    DWORD dwJID;
+    *pMsg >> dwJID;
+    sPartyMember* pMember = GetMemberByJID(dwJID);
+    if (!pMember)
+        return;
+    BYTE byMask = pMember->ReadInfo(pMsg);
+    if (byMask & 2)
+        CountMembers();
+    CMsg* pNotice = GameMsg_Alloc(MSG_PARTY_UPDATE);
+    BYTE byKind = PARTY_UPDATE_MEMBER_INFO;
+    pNotice->WriteBytes(&byKind, 1);
+    pNotice->WriteBytes(&dwJID, 4);
+    pMember->m_Info.Write(pNotice, byMask);
+    BroadcastToLocalMember(pNotice, dwJID);
+}
+
+// sub_5BDF90 (manager in eax; party ID, reason pushed). The shares are erased one by one (each
+// vector destroyed), then the map is cleared again. The instance record a member entered last
+// loses its dungeon key (group 2) and becomes the active one before the backup (slot 157,
+// 0x200).
+void CPartyManager::DismissParty(DWORD dwPartyID, WORD wReason)
+{
+    PartyHashMap::iterator itParty = m_hashParty.find(dwPartyID);
+    if (itParty == m_hashParty.end())
+        return;
+    CParty* pParty = itParty->second;
+    pParty->NotifyDismiss(wReason);
+    pParty->m_mapShare.clear();
+    for (PartyMemberList::iterator it = pParty->m_listMember.begin();
+         it != pParty->m_listMember.end(); ++it)
+    {
+        CGObjPC* pPC = CGame::FindPCByJID((*it)->m_Info.m_dwID);
+        if (!pPC)
+            continue;
+        CCharInstanceGameWorldData* pData = pPC->m_WorldContext.FindLastEnteredInstanceData();
+        if (!pData)
+            continue;
+        DBRecord_SetColumn(pData, CCharInstanceGameWorldData::s_TableInfo, pData->DungeonKeyID, 0,
+                           2);
+        pPC->m_WorldContext.m_pActiveData = pData;
+        pPC->BackupData(0x200, 0);
+    }
+    CGObjPC* pMaster = pParty->GetMasterPC();
+    if (pMaster)
+    {
+        GOBJ_POSITION pos;
+        CGameWorldMgr* pWorldMgr = GetSingleton_CGameWorldMgr();
+        pWorldMgr->Sub5F7400(*(DWORD*)pMaster->GetWorldID(&pos), 0, dwPartyID);
+    }
+    m_hashParty.erase(itParty);
+    PoolObject_FreePtr(pParty);
+}
+
+// sub_5BEDF0 (manager in edi, packet in esi; kind 6 of sub_5BEB80): the member info of a party.
+void CPartyManager::OnMemberInfo(CMsg* pMsg)
+{
+    DWORD dwPartyID;
+    *pMsg >> dwPartyID;
+    CParty* pParty = FindParty(dwPartyID);
+    if (pParty)
+        pParty->UpdateMemberInfo(pMsg);
+}
+
+// sub_5BEE30 (packet in esi, manager pushed; sub_5BEB80): the party ID and the reason BYTE.
+void CPartyManager::OnDismiss(CMsg* pMsg)
+{
+    DWORD dwPartyID;
+    BYTE byReason;
+    *pMsg >> dwPartyID;
+    *pMsg >> byReason;
+    DismissParty(dwPartyID, byReason);
+}
+
+// sub_5BEF50 (__fastcall manager, packet; sub_5BEB80): the party chat: 0x3026 {4, name, text}
+// to the members of a known party.
+void CPartyManager::OnChat(CMsg* pMsg)
+{
+    DWORD dwPartyID;
+    *pMsg >> dwPartyID;
+    CParty* pParty = FindParty(dwPartyID);
+    if (!pParty)
+        return;
+    std::string strName;
+    std::string strText;
+    *pMsg >> strName >> strText;
+    CMsg* pChat = GameMsg_Alloc(MSG_PARTY_CHAT);
+    BYTE byKind = 4;
+    pChat->WriteBytes(&byKind, 1);
+    *pChat << strName.c_str();
+    *pChat << strText.c_str();
+    pParty->BroadcastToLocalMember(pChat, 0);
+}
+
+// sub_5BF150 (party ID in eax, manager in edx, player in ecx; CGame, the player's login): a
+// player still in the member list of the party gets it back (CGObjPC::SetParty, the party
+// info, its shares); otherwise 0x3864 {1, WORD 0x2C0B} to the player. eax: the last call's
+// result; the caller ignores it.
+void CPartyManager::RejoinParty(DWORD dwPartyID, CGObjPC* pPC)
+{
+    if (!dwPartyID)
+        return;
+    CParty* pParty = FindParty(dwPartyID);
+    if (pParty && pParty->GetMemberByJID(pPC->GetJID()))
+    {
+        pPC->SetParty(pParty);
+        pParty->SendInfoTo(pPC);
+        pParty->AddMemberShares(pPC);
+        return;
+    }
+    CMsg* pMsg = pPC->AllocMsgForPeer(MSG_PARTY_UPDATE);
+    BYTE byKind = PARTY_UPDATE_DISMISS;
+    WORD wError = 0x2C0B;
+    pMsg->WriteBytes(&byKind, 1);
+    pMsg->WriteBytes(&wError, 2);
+    pPC->SendMsgToPeer(pMsg);
 }
 
 // sub_5BDD70

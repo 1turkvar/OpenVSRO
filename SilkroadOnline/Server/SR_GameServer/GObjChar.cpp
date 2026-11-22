@@ -1,4 +1,5 @@
 #include "SR_GameServer/GObjChar.h"
+#include "SR_GameServer/WorldContextController.h"
 
 #include <algorithm>
 #include <list>
@@ -652,7 +653,7 @@ int CGObjChar::TakeDamage(int nArg1, int nArg2, int nArg3, int nArg4, int nArg5)
         BSAssertFail();
         return 0;
     }
-    return WorldContextController_Slot10(pController, this, nArg1, nArg2, nArg3, nArg4, nArg5);
+    return static_cast<CWorldContextController*>(pController)->TakeDamage(this, nArg1, nArg2, nArg3, nArg4, nArg5);
 }
 
 void CGObjChar::Despawn()
@@ -663,7 +664,7 @@ void CGObjChar::Despawn()
         BSAssertFail();
         return;
     }
-    WorldContextController_Slot9(pController, this);
+    static_cast<CWorldContextController*>(pController)->Die(this);
 }
 
 int CGObjChar::CheckAttackable(int nArg1, int nArg2, int nArg3)
@@ -674,7 +675,7 @@ int CGObjChar::CheckAttackable(int nArg1, int nArg2, int nArg3)
         BSAssertFail();
         return 0;
     }
-    return WorldContextController_Slot5(pController, this, nArg1, nArg2, nArg3);
+    return static_cast<CWorldContextController*>(pController)->CheckAttackable(this, nArg1, nArg2, nArg3);
 }
 
 int CGObjChar::CallController3(int nArg)
@@ -685,7 +686,7 @@ int CGObjChar::CallController3(int nArg)
         BSAssertFail();
         return 0;
     }
-    return WorldContextController_Slot3(pController, this, nArg);
+    return static_cast<CWorldContextController*>(pController)->IsEnemy(this, nArg);
 }
 
 int CGObjChar::IsEnemy(int nArg, BYTE byValue)

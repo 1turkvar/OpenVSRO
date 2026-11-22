@@ -545,3 +545,9 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [GS-2250](GS-2250.md) | SR_GameServer guild | minor | The guild recall request leaks its message when the recall item is missing |
 | [GS-2270](GS-2270.md) | SR_GameServer reference data | minor | The random event item lookup inserts empty lists and asserts once per key for an unknown kind |
 | [GS-2290](GS-2290.md) | SR_GameServer item drop | crash | The drop class fall-back can step below class 0 and throw out_of_range (step 0 hangs) |
+| [GS-2310](GS-2310.md) | SR_GameServer wicket | crash | The wicket entry divides by zero for a world without start positions |
+| [GS-2311](GS-2311.md) | SR_GameServer wicket | crash | The party wicket dereferences an unknown party |
+| [GS-2312](GS-2312.md) | SR_GameServer guild | crash | A failed alliance creation frees the record the new alliance keeps |
+| [GS-2313](GS-2313.md) | SR_GameServer battle arena | crash | The arena begin play writes through a NULL arena |
+| [GS-2314](GS-2314.md) | SR_GameServer game trigger | minor | The trigger conditions never delete their parameters |
+| [GS-2315](GS-2315.md) | SR_GameServer siege | minor | A siege fortress that refuses its record is leaked |

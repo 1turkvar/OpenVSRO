@@ -8,6 +8,7 @@
 #include <map>
 #include <vector>
 
+#include "BSLib/ChunkAllocator.h"
 #include "BSNet/Msg.h"
 #include "SR_GameServer/GObjChar.h"            // GOBJ_PARTY_SHARE
 #include "SR_GameServer/Transaction.h"         // sPartyMember
@@ -68,6 +69,21 @@ public:
     // deleted !!! [CParty]" when it is not taken).
     virtual void Release();                                                 // 0
 
+    // sub_5BABA0 (chunk 92): the reset before the party goes back to its pool.
+    void ResetForPool();
+    // sub_5BB670 (party in edi, reason pushed; DismissParty): 0x3864 {1, the reason WORD} to the
+    // members online here, then slot 419 (1, 0) of each member's player.
+    void NotifyDismiss(WORD wReason);
+    // sub_5BC210 (party in edi, member pushed; sub_5BEB80): 2 for no member, 0x2C23 when its
+    // party type does not go with the first member's; else the member gets the party, 0x3864
+    // {2, its info (mask 0xFF)} goes to the members, it joins both lists, the levels are
+    // counted, slot 419 (2, its JID) of every member's player, and its player (when online)
+    // gets the party info and its shares; 1 (ax).
+    WORD AddMember(sPartyMember* pMember);
+    // sub_5BDBD0 (packet in eax, party in ebx; sub_5BEDF0): the JID and the info parts of the
+    // member (ReadInfo; mask 2 recounts the levels); 0x3864 {6, JID, the parts} to the other
+    // members. Nothing for an unknown JID.
+    void UpdateMemberInfo(CMsg* pMsg);
     // sub_5BB650 (party in esi; sub_5BDF90): the player of the master's JID (asserted).
     CGObjPC* GetMasterPC();
     // sub_5BB6D0 (party in eax; two values pushed; sub_5BB670, sub_5BC210, sub_5BC390): slot 419
@@ -149,6 +165,9 @@ public:
     DWORD               m_dwAvgLevel;       // +30
     PartyShareMap       m_mapShare;         // +34
 
+    // CQue<CParty> (the pool; its Free is 0x5C0BC0). Provided by the chunk of its initializer.
+    static CChunkAllocatorST<CParty> s_Pool;
+
 public:
     // Former free functions (R4b, CParty placeholders): the address of each body,
     // "rewrite helper" where the original has no function of its own. The static ones
@@ -209,6 +228,24 @@ public:
     // sub_5BFD80 (manager in edi, packet in esi; kind 18): party ID, JID, matching ID; for a known
     // party and an online player a matching ID other than 0 goes to the player's +0x1CD0.
     void OnMatchingIDChanged(CMsg* pMsg);
+    // sub_5BDF90 (manager in eax; party ID, reason pushed; sub_5BEE30): the party of the ID is
+    // dismissed: NotifyDismiss, the shares cleared, every member online loses the dungeon key
+    // of the instance record it entered last (which becomes the active one; backup slot 157
+    // 0x200); the master's game world gets slot 10 (kind 0, the party ID); the party leaves
+    // the map and goes back to its pool. Nothing for an unknown ID.
+    void DismissParty(DWORD dwPartyID, WORD wReason);
+    // sub_5BEDF0 (manager in edi, packet in esi; kind 6): party ID, then
+    // CParty::UpdateMemberInfo of a known party.
+    void OnMemberInfo(CMsg* pMsg);
+    // sub_5BEE30 (packet in esi, manager pushed): party ID, reason BYTE; DismissParty.
+    void OnDismiss(CMsg* pMsg);
+    // sub_5BEF50 (__fastcall manager, packet): party ID, name, text; 0x3026 {4, name, text} to
+    // the members of a known party.
+    void OnChat(CMsg* pMsg);
+    // sub_5BF150 (party ID in eax, manager in edx, player in ecx; the player's login): nothing
+    // for party ID 0; a member of the party gets it back (SetParty, SendInfoTo,
+    // AddMemberShares), else 0x3864 {1, WORD 0x2C0B} to the player.
+    void RejoinParty(DWORD dwPartyID, CGObjPC* pPC);
 
 public:
     PartyHashMap        m_hashParty;        // +04

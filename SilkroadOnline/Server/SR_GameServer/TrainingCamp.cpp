@@ -664,6 +664,40 @@ void CTrainingCampManager::OnMemberValueChanged(CMsg* pMsg)
         pMsg->SkipRemaining();
 }
 
+// sub_5E04F0 (packet in eax, manager pushed; sub_5E0190): camp ID (forward only). The members
+// leave the map +0x20 (by CharID), the camp tells its members (NotifyDisbanded), is deleted
+// (slot 0, flag 1) and leaves the map +0x14. Nothing for an unknown camp.
+void CTrainingCampManager::OnCampDisbanded(CMsg* pMsg)
+{
+    DWORD dwCampID = pMsg->ReadForwardOnly<DWORD>();
+    std::map<DWORD, void*>::iterator itCamp = m_mapCampByID.find(dwCampID);
+    if (itCamp == m_mapCampByID.end())
+        return;
+    CTrainingCamp* pCamp = (CTrainingCamp*)itCamp->second;
+    for (TrainingCampMemberMap::iterator it = pCamp->m_mapMember.begin();
+         it != pCamp->m_mapMember.end(); ++it)
+    {
+        TrainingCampCharMap::iterator itChar = m_mapCampByChar.find(it->first);
+        if (itChar != m_mapCampByChar.end())
+            m_mapCampByChar.erase(itChar);
+    }
+    pCamp->NotifyDisbanded();
+    if (pCamp)
+        delete pCamp;
+    m_mapCampByID.erase(itCamp);
+}
+
+// sub_5E08C0 (packet in eax, manager pushed; sub_5E0190): camp ID (forward only); the camp's
+// OnMemberPosition, or the rest of the packet is skipped.
+void CTrainingCampManager::OnMemberPosition(CMsg* pMsg)
+{
+    CTrainingCamp* pCamp = FindCampByID(pMsg->ReadForwardOnly<DWORD>());
+    if (pCamp)
+        pCamp->OnMemberPosition(pMsg);
+    else
+        pMsg->SkipRemaining();
+}
+
 // sub_5E0C80
 void CTrainingCampManager::OnMemberNameUpdated(CMsg* pMsg)
 {
@@ -718,6 +752,52 @@ void CTrainingCamp::AttachPC(CGObjPC* pPC)
     pMember->m_pUser = (CUser*)pPC;
     pPC->m_pTrainingCamp = this;
     StoreMemberPosition(pMember, pPC);
+}
+
+// sub_5DD4A0 (packet in eax, camp in ebx; sub_5E08C0): CharID, world / layer, region and the
+// three WORD coordinates (all forward only) into the member, then BroadcastMemberPosition.
+// Nothing for an unknown member (the rest of the packet stays unread).
+void CTrainingCamp::OnMemberPosition(CMsg* pMsg)
+{
+    TrainingCampMember* pMember = FindMember(pMsg->ReadForwardOnly<DWORD>());
+    if (!pMember)
+        return;
+    pMember->m_dw08 = pMsg->ReadForwardOnly<DWORD>();
+    pMember->m_aw0C[0] = pMsg->ReadForwardOnly<WORD>();
+    pMember->m_aw0C[1] = pMsg->ReadForwardOnly<WORD>();
+    pMember->m_aw0C[2] = pMsg->ReadForwardOnly<WORD>();
+    pMember->m_aw0C[3] = pMsg->ReadForwardOnly<WORD>();
+    BroadcastMemberPosition(pMember);
+}
+
+// sub_5DDAF0 (camp in eax; sub_5E04F0): 0x3C80 {1} to the local members, then for every
+// member the log 102 (CharID, leader flag) and its online player loses the camp (+0x1CCC; a
+// leader also its honor buffs). The member is asserted only after the log has read it.
+void CTrainingCamp::NotifyDisbanded()
+{
+    CMsg* pMsg = GameMsg_Alloc(0x3C80);
+    BYTE byKind = 1;
+    pMsg->WriteBytes(&byKind, 1);
+    BroadcastToLocalMember(pMsg, 0);
+    for (TrainingCampMemberMap::iterator it = m_mapMember.begin(); it != m_mapMember.end(); ++it)
+    {
+        TrainingCampMember* pMember = it->second;
+        CLogBuilder* pLog = GetSingleton_CLogBuilder();
+        DWORD dwRank0 = pMember->IsRank0();
+        pLog->LogCharByID(NULL, pMember->GetCharID(), 102, dwRank0, 0);
+        if (!pMember)
+        {
+            BSAssertFail();
+            continue;
+        }
+        CGObjPC* pPC = (CGObjPC*)pMember->m_pUser;
+        if (pPC)
+        {
+            pPC->m_pTrainingCamp = NULL;
+            if (pMember->IsRank0())
+                CancelHonorBuffs(pPC);
+        }
+    }
 }
 
 // sub_5DCE80

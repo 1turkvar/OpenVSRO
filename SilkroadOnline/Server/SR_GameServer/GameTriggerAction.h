@@ -271,24 +271,4 @@ C_ASSERT(FIELD_OFFSET(CGameTrigger, m_nRefTriggerID) == 0x170);
 
 C_ASSERT(sizeof(CGameTrigger) == 0x198);
 
-// ---------------------------------------------------------------------------------------------
-// A parameter of a trigger action (the vf05 readers of the CGameTriggerAction_* classes): the
-// last three strings of a RefKeyValue4Str row (ValueCodeName128 / Value / Type of
-// RefTriggerActionParam +0x20), the value read according to its type name.
-
-struct CGameTriggerParam
-{
-    // sub_6826E0 (parameter in eax, float pushed): type "FLOAT32" (CompareStringA, system
-    // locale, case-sensitive): atof of the value; 1, else 0.
-    int GetFloat(float* pfOut) const;
-    // sub_682750 (parameter in eax, string pushed): type "STRING": the value; 1, else 0.
-    int GetString(std::string* pstrOut) const;
-
-    std::string     m_strName;      // +00
-    std::string     m_strValue;     // +1C
-    std::string     m_strType;      // +38
-};
-
-C_ASSERT(FIELD_OFFSET(CGameTriggerParam, m_strValue) == 0x1C);
-
-C_ASSERT(FIELD_OFFSET(CGameTriggerParam, m_strType) == 0x38);
+// CGameTriggerParam: GameTriggerCommon.h.

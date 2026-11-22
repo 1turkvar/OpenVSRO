@@ -49,8 +49,8 @@ class RefObjCommon;
 
 struct sGameWorldCreateParam;
 
-// Slot 0 (deleting, argument 1) of the world context controller (CGameWorld +0x38; its class is
-// not declared yet, see the WorldContextController_Slot* placeholders in GObjChar.h).
+// Slot 0 (deleting, argument 1) of the world context controller (CGameWorld +0x38;
+// CWorldContextController, WorldContextController.h; the member pointers are still void*).
 void WorldContextController_Delete(void* pController);
 
 // ---------------------------------------------------------------------------------------------

@@ -23,6 +23,7 @@
 #include "SR_GameServer/Transaction.h"
 #include "SR_GameServer/MainProcess.h"
 #include "SR_GameServer/InstanceItem.h"
+#include "ServerCommon/ShardDB.h"               // GetSingleton_CShardDB
 
 namespace
 {
@@ -52,6 +53,79 @@ void SiegeQuestAccumulateDamage_Release(sSiegeQuestAccumulateDamage** ppEntry)
         g_SiegeQuestAccumulateDamagePool.Free(pEntry);
     }
     *ppEntry = NULL;
+}
+
+// CSiegeFortressMgr::dtor (the scalar deleting 0x62E430): the members (m_map30, m_map24,
+// m_vec14, m_mapFortress), then g_pSiegeFortressMgr is cleared; here the global is cleared
+// before the implicit member destructors run. The fortresses are not deleted.
+CSiegeFortressMgr::~CSiegeFortressMgr()
+{
+    g_pSiegeFortressMgr = NULL;
+}
+
+// CSiegeFortressMgr::vf01
+BOOL CSiegeFortressMgr::Initialize()
+{
+    BOOL bResult = LoadFortresses();
+    if (!bResult)
+        return bResult;
+    AddSlot14();
+    return TRUE;
+}
+
+// sub_62E680: every record of instance table 0x25 (_SiegeFortress, SelectAll on connection 6)
+// becomes a CSiegeFortress (operator new 0x100, slot 1 SetRecord) in the map by FortressID.
+// BUG(GS-2315): a fortress whose SetRecord fails is neither deleted nor put into the map (a
+// leak), and the records of the rest of the list are left unused.
+BOOL CSiegeFortressMgr::LoadFortresses()
+{
+    CDBRecordList listRecord;
+    CDBTable* pTable = GetSingleton_CShardDB()->GetTable(0x25);
+    if (!pTable)
+    {
+        LogPrintf(0x2000000, "Can't find Siege Fortress Instance Table");
+        return FALSE;
+    }
+    if (!pTable->SelectAll(6, &listRecord))
+    {
+        LogPrintf(0x2000000, "Failed to Load Siege Fortress Instance Table");
+        return FALSE;
+    }
+    for (CDBRecordList::iterator it = listRecord.begin(); it != listRecord.end(); ++it)
+    {
+        CSiegeFortress* pFortress = new CSiegeFortress;
+        if (!pFortress->SetRecord(static_cast<CInstanceSiegeFortress*>(*it)))
+        {
+            LogPrintf(0x2000000, "Failed to Create Siege Fortress Instance");
+            return FALSE;
+        }
+        DWORD dwFortressID = (DWORD)AssertedRecord(pFortress->GetRecord())->FortressID;
+        m_mapFortress.insert(FortressMap::value_type(dwFortressID, pFortress));
+    }
+    return LoadFortressData();
+}
+
+// sub_62EAD0 (manager in eax; LoadFortresses): slot 2 (Load) of every fortress; a NULL
+// fortress or a failed Load is asserted and ends with FALSE.
+BOOL CSiegeFortressMgr::LoadFortressData()
+{
+    for (FortressMap::iterator it = m_mapFortress.begin(); it != m_mapFortress.end(); ++it)
+    {
+        CSiegeFortress* pFortress = it->second;
+        if (!pFortress || !pFortress->Load())
+        {
+            BSAssertFail();
+            return FALSE;
+        }
+    }
+    return TRUE;
+}
+
+// sub_631D10 (manager in eax; Initialize): one empty element is appended to m_vec14 (sub_635910
+// builds it on the stack and pushes it back).
+void CSiegeFortressMgr::AddSlot14()
+{
+    m_vec14.push_back(std::list<DWORD>());
 }
 
 // sub_6353A0: the binary returns the WORD in ax; the upper half of eax is that of the fortress
@@ -199,6 +273,55 @@ int CSiegeFortressMgr::Sub632020(CGObjPC* pPC, CMsg* pMsg, CGObjChar* /*pNPC*/)
     return pPC->SendMsgToPeer(pAck);
 }
 
+// sub_630CB0 (the caller: CWicket::vf10 kind 8). The count is read as 0xFF without a record
+// (then nothing is stored).
+void CSiegeFortressMgr::OnDungeonCreated(DWORD dwFortressID, const DWORD* pdwWorldKey)
+{
+    CSiegeFortress* pFortress = FindFortress(dwFortressID);
+    if (!pFortress)
+    {
+        BSAssertFail();
+        return;
+    }
+    SiegeFortressDungeon& dungeon = pFortress->GetDungeon();
+    dungeon.m_by40 = 1;
+    if (pFortress->IsOnThisServer() == TRUE)
+    {
+        CInstanceSiegeFortress* pRecord = pFortress->GetRecord();
+        BYTE byCount = (BYTE)((pRecord ? pRecord->CreatedDungeonCount : 0xFF) + 1);
+        if (pRecord)
+            DBRecord_SetColumn(pRecord, CInstanceSiegeFortress::s_TableInfo,
+                               pRecord->CreatedDungeonCount, byCount, 9);
+        dungeon.m_dw04 = *pdwWorldKey;
+        DWORD dwCharID = 0;
+        CGObjPC* pPC = CGame::FindPCByJID(dungeon.m_Param.m_dw0);
+        if (pPC)
+            dwCharID = (DWORD)pPC->GetID64();       // slot 224, the low DWORD
+        GetSingleton_CLogBuilder()->LogSiegeFortress(dwFortressID, NULL, 12, dwCharID, 0, 0);
+    }
+    DWORD dwGuildID = (DWORD)AssertedRecord(pFortress->GetRecord())->GuildID;
+    CGuild* pGuild = GetSingleton_CGuildManager()->FindGuild(dwGuildID);
+    if (!pGuild)
+    {
+        BSAssertFail();
+        LogPrintf(0x2000001, "Create dungeon. Not found Guild[%d]",
+                  AssertedRecord(pFortress->GetRecord())->GuildID);
+        return;
+    }
+    CMsg* pMsg = g_pBSNet->AllocMsg(FALSE);
+    if (!pMsg)
+        return;
+    pMsg->SetOpcode(0x385F);
+    BYTE byKind = 21;
+    pMsg->WriteBytes(&byKind, 1);
+    CGuildManager* pGuildMgr = GetSingleton_CGuildManager();
+    CAlliance* pAlliance = pGuildMgr->FindAlliance(pGuild->GetAllianceIDChecked());
+    if (pAlliance)
+        pAlliance->BroadcastMsg(pMsg);
+    else
+        pGuild->BroadcastToLocalMember(pMsg, 0);
+}
+
 // sub_630E50 (the callers: sub_5F7B50 / sub_5F80B0, CGameWorldMgr, for the worlds of the kind 8)
 void CSiegeFortressMgr::CloseDungeon(DWORD dwFortressID)
 {
@@ -239,6 +362,229 @@ void CSiegeFortressMgr::CloseDungeon(DWORD dwFortressID)
         pAlliance->BroadcastMsg(pMsg);
     else
         pGuild->BroadcastToLocalMember(pMsg, 0);
+}
+
+// The owner check of the tax / NPC jobs: the fortress's owner guild is the player's guild and
+// the player (slot 224, the low DWORD) is its master. 0, 0x2806 (not the owner guild) or 0x2807
+// (not the master).
+static WORD SiegeJob_CheckOwnerMaster(CSiegeFortress* pFortress, CGObjPC* pPC)
+{
+    CGuild* pGuild = pFortress->GetOwnerGuild();
+    if (!pGuild || pGuild->GetID() != pPC->GetGuildID())
+        return 0x2806;
+    if (!pGuild->IsMemberMaster((DWORD)pPC->GetID64()))
+        return 0x2807;
+    return 0;
+}
+
+// sub_62F4E0 (the job of the kind 0, 0xB05E; packet in eax, manager and player pushed): {0, 1,
+// WriteTaxInfo} for a fortress, else {0, 2, WORD 3}. A tax income (slot 4) that differs from the
+// record's Tax is saved first (PostTaxAccumulate; "Failed Update Accumulated Tax[COLLECT_TAX] 2"
+// when it fails) and set to the record's Tax (slot 5), then logged. eax: the send's result.
+int CSiegeFortressMgr::Sub62F4E0(CGObjPC* pPC, CMsg* pMsg, CGObjChar* /*pNPC*/)
+{
+    CMsg* pAck = pPC->AllocMsgForPeer(0xB05E);
+    BYTE byValue = 0;
+    pAck->WriteBytes(&byValue, 1);
+    DWORD dwFortressID;
+    *pMsg >> dwFortressID;
+    CSiegeFortress* pFortress = FindFortress(dwFortressID);
+    if (pFortress)
+    {
+        byValue = 1;
+        pAck->WriteBytes(&byValue, 1);
+        pFortress->WriteTaxInfo(pAck);
+        __int64 nTax = AssertedRecord(pFortress->GetRecord())->Tax;
+        if (pFortress->GetTaxIncome() != nTax)
+        {
+            if (!pFortress->PostTaxAccumulate())
+                LogPrintf(0x2000000, "Failed Update Accumulated Tax[COLLECT_TAX] 2");
+            pFortress->SetTaxIncome(AssertedRecord(pFortress->GetRecord())->Tax);
+            LogPrintf(0x2000001, "Before COLLECT_TAX DB work 2 :: CurrentTax = %I64d",
+                      AssertedRecord(pFortress->GetRecord())->Tax);
+        }
+    }
+    else
+    {
+        WORD wError = 3;
+        byValue = 2;
+        pAck->WriteBytes(&byValue, 1);
+        pAck->WriteBytes(&wError, 2);
+    }
+    return pPC->SendMsgToPeer(pAck);
+}
+
+// sub_62F640 (the job of the kind 1, 0xB05E; packet in eax, player in edi, manager pushed): the
+// fortress ID and the new tax ratio (-20 .. 20, else 0x2815). Outside the tax period 0x2808, no
+// fortress 3, the same ratio 0x2838, the owner check, else PostTaxRatio: its non-zero result
+// is returned without an answer; 0 becomes the error 2. The error: {1, 2, WORD error}.
+int CSiegeFortressMgr::Sub62F640(CGObjPC* pPC, CMsg* pMsg, CGObjChar* /*pNPC*/)
+{
+    DWORD dwFortressID;
+    short nTaxRatio;
+    *pMsg >> dwFortressID;
+    *pMsg >> nTaxRatio;
+    DWORD dwError;
+    if ((WORD)(nTaxRatio + 20) > 40)
+    {
+        dwError = 0x2815;
+    }
+    else if (!IsTaxPeriod())
+    {
+        dwError = 0x2808;
+    }
+    else
+    {
+        CSiegeFortress* pFortress = FindFortress(dwFortressID);
+        if (!pFortress)
+        {
+            dwError = 3;
+        }
+        else if ((short)pFortress->GetTaxRatio() == nTaxRatio)
+        {
+            dwError = 0x2838;
+        }
+        else
+        {
+            dwError = SiegeJob_CheckOwnerMaster(pFortress, pPC);
+            if (!dwError)
+            {
+                int nResult = pFortress->PostTaxRatio(pPC, nTaxRatio);
+                if (nResult)
+                    return nResult;
+                dwError = 2;
+            }
+        }
+    }
+    CMsg* pAck = pPC->AllocMsgForPeer(0xB05E);
+    BYTE byKind = 1;
+    BYTE byResult = 2;
+    pAck->WriteBytes(&byKind, 1);
+    pAck->WriteBytes(&byResult, 1);
+    pAck->WriteBytes(&dwError, 2);
+    return pPC->SendMsgToPeer(pAck);
+}
+
+// sub_62F7C0 (the job of the kind 2, 0xB05E; packet in eax, player in edi, manager pushed): the
+// fortress ID and the tax to collect (a negative QWORD becomes 0). Outside the tax period
+// 0x2808, no fortress 3, the owner check, else PostTaxCollect (its non-zero result returned
+// without an answer; 0: error 2). The error: {2, 2, WORD error}.
+int CSiegeFortressMgr::Sub62F7C0(CGObjPC* pPC, CMsg* pMsg, CGObjChar* /*pNPC*/)
+{
+    DWORD dwFortressID;
+    __int64 nTax;
+    *pMsg >> dwFortressID;
+    *pMsg >> nTax;
+    if (nTax < 0)
+        nTax = 0;
+    DWORD dwError;
+    if (!IsTaxPeriod())
+    {
+        dwError = 0x2808;
+    }
+    else
+    {
+        CSiegeFortress* pFortress = FindFortress(dwFortressID);
+        if (!pFortress)
+        {
+            dwError = 3;
+        }
+        else
+        {
+            dwError = SiegeJob_CheckOwnerMaster(pFortress, pPC);
+            if (!dwError)
+            {
+                int nResult = pFortress->PostTaxCollect(pPC, nTax);
+                if (nResult)
+                    return nResult;
+                dwError = 2;
+            }
+        }
+    }
+    CMsg* pAck = pPC->AllocMsgForPeer(0xB05E);
+    BYTE byKind = 2;
+    BYTE byResult = 2;
+    pAck->WriteBytes(&byKind, 1);
+    pAck->WriteBytes(&byResult, 1);
+    pAck->WriteBytes(&dwError, 2);
+    return pPC->SendMsgToPeer(pAck);
+}
+
+// sub_632100 (the job of the kind 4, 0xB05E; packet in eax, player in edi, manager pushed): the
+// fortress ID and the NPC bits to hire. While a siege runs 0x2818, no fortress 3, the owner
+// check, a bit already hired 0x2809, less than 30000 gold of the player 0x280F, less than 3000
+// GatheredSP of the guild 0x280E (its record is read unchecked), else PostHiredNPC with the old
+// and the new bits (its non-zero result returned without an answer; 0: error 2). The error:
+// {4, 2, WORD error}.
+int CSiegeFortressMgr::Sub632100(CGObjPC* pPC, CMsg* pMsg, CGObjChar* /*pNPC*/)
+{
+    DWORD dwFortressID;
+    BYTE byHire;
+    *pMsg >> dwFortressID;
+    *pMsg >> byHire;
+    DWORD dwError;
+    if (IsSiegeRunning())
+    {
+        dwError = 0x2818;
+    }
+    else
+    {
+        CSiegeFortress* pFortress = FindFortress(dwFortressID);
+        if (!pFortress)
+        {
+            dwError = 3;
+        }
+        else
+        {
+            dwError = SiegeJob_CheckOwnerMaster(pFortress, pPC);
+            if (!dwError)
+            {
+                BYTE byHired = pFortress->GetNPCHired();
+                if (byHired & byHire)
+                {
+                    dwError = 0x2809;
+                }
+                else if (pPC->GetPCRecord()->RemainGold < 30000)
+                {
+                    dwError = 0x280F;
+                }
+                else if (pFortress->GetOwnerGuild()->m_pRecord->GatheredSP < 3000)
+                {
+                    dwError = 0x280E;
+                }
+                else
+                {
+                    int nResult = pFortress->PostHiredNPC(pPC, byHire | byHired);
+                    if (nResult)
+                        return nResult;
+                    dwError = 2;
+                }
+            }
+        }
+    }
+    CMsg* pAck = pPC->AllocMsgForPeer(0xB05E);
+    BYTE byKind = 4;
+    BYTE byResult = 2;
+    pAck->WriteBytes(&byKind, 1);
+    pAck->WriteBytes(&byResult, 1);
+    pAck->WriteBytes(&dwError, 2);
+    return pPC->SendMsgToPeer(pAck);
+}
+
+// sub_6351F0 (manager in eax; the closing of a server cord): every fortress of this server
+// saves its tax (PostTaxAccumulate, the result ignored) and logs it. eax: the iterator leftover
+// (ignored).
+void CSiegeFortressMgr::OnServerClosed()
+{
+    for (FortressMap::iterator it = m_mapFortress.begin(); it != m_mapFortress.end(); ++it)
+    {
+        CSiegeFortress* pFortress = it->second;
+        if (!pFortress || !pFortress->IsOnThisServer())
+            continue;
+        pFortress->PostTaxAccumulate();
+        LogPrintf(0x2000001, "At Shutdown Server, Save Siege data :: CurrentTax = %I64d",
+                  AssertedRecord(pFortress->GetRecord())->Tax);
+    }
 }
 
 // sub_6322A0 (the job of the kind 5, 0xB05E). The schedule is the shard information's

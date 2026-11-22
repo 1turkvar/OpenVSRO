@@ -34,6 +34,16 @@ public:
 
     FortressMap& GetFortresses() { return m_mapFortress; }
 
+    // sub_62E680 (__stdcall manager; slot 1): the fortresses of the _SiegeFortress records
+    // (instance table 0x25), then LoadFortressData. FALSE (logged) without the table, when the
+    // select fails or a fortress refuses its record (BUG(GS-2315)).
+    BOOL LoadFortresses();
+    // sub_62EAD0 (manager in eax): slot 2 (Load) of every fortress; FALSE (asserted) for a
+    // NULL fortress or a failed Load.
+    BOOL LoadFortressData();
+    // sub_631D10 (manager in eax; slot 1): an empty element appended to m_vec14.
+    void AddSlot14();
+
     // sub_456E20 (manager in eax): the fortress with the ID, NULL without one (MapFindValue).
     CSiegeFortress* FindFortress(DWORD dwFortressID);
     // sub_5C32D0 (manager in eax, guild ID in ebx; sub_5C5730, linked inside GuildCommon.obj):
@@ -73,6 +83,14 @@ public:
     // NoOp_11 (0x62ED40; the manager is only asserted by the caller): the packet to every player
     // of the game worlds (CGameWorldMgr::Broadcast). eax: the broadcast's.
     void Broadcast(CMsg* pMsg);
+    // sub_630CB0 (manager in eax, fortress ID in ecx, world key pushed; CWicket::vf10 kind 8):
+    // the dungeon of the fortress was created: the flag +0xFC is set; on this server the
+    // record's CreatedDungeonCount goes up by one, the key is kept (+0xC0) and the log 12 (the
+    // CharID of the dungeon's player +0xD0, 0 when offline) written; then 0x385F {21} to the
+    // owner guild's alliance, or to the guild's local members without one. Asserted without
+    // the fortress; asserted and logged without the guild. eax: the low byte of the last
+    // call's result; the caller ignores it.
+    void OnDungeonCreated(DWORD dwFortressID, const DWORD* pdwWorldKey);
     // sub_630E50 (manager in eax, fortress ID in ecx; CGameWorldMgr for the worlds of the kind
     // 8): the open dungeon of the fortress is closed: the flag +0xFC is cleared; on this server
     // QUERY_SIEGE_7 is posted, +0xFD cleared and the log 13 written; then 0x385F {22} to the

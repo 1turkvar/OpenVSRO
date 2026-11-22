@@ -86,6 +86,9 @@ public:
     // sub_5C44F0 (ally in edi, guild pushed; CAlliance::NotifyGuildJoined): 0x38F5 {13, the ally's
     // WriteInfo 0xFF} to the local members; asserts for no ally.
     void NotifyAllyJoined(CGuild* pAlly);
+    // sub_5C4550 (alliance in eax, guild in esi; sub_5CA5A0, sub_5CA740): the record's Alliance
+    // (group 4) becomes the alliance's ID; 0x3102 (CAlliance::WriteToMsg) to the local members.
+    void SetAlliance(CAlliance* pAlliance);
     // sub_5C45B0 (guild in edi; guild ID, reason pushed; CAlliance::RemoveGuild): the guild that
     // leaves (this one) clears its Alliance; 0x38F5 {18, reason, guild ID} to the local members.
     // Nothing without a record.
@@ -293,6 +296,16 @@ public:
     void OnInfoChanged(CMsg* pMsg);
     // sub_5CA500 (packet in esi, manager pushed): guild ID, CharID, GP; the guild's OnDonateGP.
     void OnDonateGP(CMsg* pMsg);
+    // sub_5CA5A0 (packet in eax, manager in ecx): alliance ID, two guild IDs: a new allied clan
+    // record (table 0x0D; asserted without the table) becomes an alliance (slot 8) with the
+    // guilds in slots 0 / 1, both guilds SetAlliance. A missing guild or alliance is asserted
+    // and the record freed (see BUG(GS-2312)).
+    void OnAllianceCreated(CMsg* pMsg);
+    // sub_5CA740 (packet in eax, manager pushed): alliance ID, guild ID, slot: the guild goes
+    // into the slot (CAlliance::SetGuild), SetAlliance, CAlliance::NotifyGuildJoined. An
+    // unknown alliance is asserted and logged ("Alliance Update handling error!! ..."), an
+    // unknown guild logged ("No Guild!! ID[%d]").
+    void OnAllianceGuildJoined(CMsg* pMsg);
     // sub_5CA850 (packet in eax): kind, alliance ID; kind 3 disbands the alliance, else guild ID
     // and RemoveAllianceGuild. al: their result.
     static BYTE OnAllianceChanged(CMsg* pMsg);

@@ -57,6 +57,7 @@
 #include "SR_GameServer/Region.h"
 #include "SR_GameServer/GameAI.h"
 #include "SR_GameServer/Silkmall.h"
+#include "SR_GameServer/Party.h"                 // CPartyManager::RejoinParty
 #include <strsafe.h>
 
 // The packets of the shard manager CGame::OnUnhandledMsg passes to free handlers: the relay to
@@ -1655,7 +1656,7 @@ BOOL CGame::EnterWorld(LobbyEntry* pEntry)
     }
 
     if (pEntry->m_byMode == 2 || pEntry->m_byMode == 3)
-        PartyManager_RejoinParty(GetSingleton_CPartyManager(), pEntry->m_dwPartyID, pPC);
+        GetSingleton_CPartyManager()->RejoinParty(pEntry->m_dwPartyID, pPC);
     *(DWORD*)((BYTE*)pPC + 0x1CD0) = pEntry->m_dwPartyMatchingID;
 
     BYTE byFlag = pEntry->GetEnterFlag();

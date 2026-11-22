@@ -13,6 +13,19 @@
 #include "SR_GameServer/GObjChar.h"
 #include "SR_GameServer/GObjPC.h"
 #include "SR_GameServer/TradeMgr.h"             // Trs_PostWaitResponse
+#include "BSLib/Util/DateTimeUtil.h"            // GM_GetLocalTimestamp
+#include "NavMesh_new/RegionManagerBody.h"      // IRegionManager::ResolveMove
+#include "ServerCommon/InstanceRecords.h"       // InstanceItem_IsTypeID
+#include "ServerCommon/RefDataObj.h"            // RefObjItem
+#include "ServerCommon/RefRecords.h"            // RefInstanceWorldStartPosData
+#include "SR_GameServer/AsyncQuery.h"           // AQ_GameWorld
+#include "SR_GameServer/DataDrivenGameWorld.h"  // CDataDrivenGameWorld::AddLayerObject
+#include "SR_GameServer/GameWorldContextEX.h"
+#include "SR_GameServer/GameWorldExtern.h"      // g_pRegionManager
+#include "SR_GameServer/Guild.h"                // CGuildManager, PackedDateTime_ToTimestamp
+#include "SR_GameServer/InstanceItem.h"         // GameDBJob_Post
+#include "SR_GameServer/Party.h"
+#include "SR_GameServer/SiegeFortressMgr.h"
 
 // BoxOffice.cpp: CWicket (0x601CF0 .. 0x6043C0 of SR_GameServer).
 
@@ -115,6 +128,191 @@ void CWicket::OnAnswer(DWORD dwObjID, BYTE byAnswer)
             return;
     }
     EnterInstance(pObj, byAnswer == 1);
+}
+
+// CWicket::vf09: the start position is a random one of the world (abs(rand()) % count); the
+// record goes to the DB with AQ_GameWorld kind 0 (sub_441B40, the player in edx).
+BYTE CWicket::EnterInstance(CGObjChar* pChar, BYTE byActivated)
+{
+    CGameWorld* pWorld = GetSingleton_CGameWorldMgr()->FindWorld(m_Key.wWorldID);
+    CGameWorldLayer* pLayer = pWorld ? pWorld->GetLayer(m_Key.wLayerID) : NULL;
+    if (!pLayer)
+    {
+        BSAssertFail();
+        return 0;
+    }
+    size_t nCount = pWorld->m_vecStartPos.size();
+    if (nCount == 0)
+    {
+        BSAssertFail();
+        LogPrintf(0x2000000, "There are no start position (WorldID : %d)", m_Key.wWorldID);
+    }
+    // BUG(GS-2310): a world without start positions goes on after the log: the modulo divides
+    // by zero (integer divide exception).
+    size_t nIndex = (size_t)abs(rand()) % nCount;
+    const RefInstanceWorldStartPosData* pStart = pWorld->m_vecStartPos.at(nIndex);
+    if (!pStart)
+        return 0;
+
+    AQ_GameWorld* pJob = AQ_GameWorld::Alloc();
+    CCharInstanceGameWorldData& record = pJob->m_Record;
+    // Slot 224 (GetID64): its low DWORD is the CharID.
+    record.SetColumn(&CharInstanceGameWorldData::CharID, (int)pChar->GetID64());
+    record.SetColumn(&CharInstanceGameWorldData::DungeonKeyID, (int)m_dw0C);
+    record.SetColumn(&CharInstanceGameWorldData::WorldID, (int)m_Key.wWorldID);
+    record.SetColumn(&CharInstanceGameWorldData::LayerID, (int)m_Key.wLayerID);
+    CCharInstanceGameWorldData* pData = pChar->m_WorldContext.FindInstanceData(&m_Key.wWorldID);
+    record.SetColumn(&CharInstanceGameWorldData::EnterCount, pData ? pData->EnterCount : 1);
+    TIMESTAMP_STRUCT tsNow;
+    GM_GetLocalTimestamp(&tsNow);
+    record.SetColumn(&CharInstanceGameWorldData::LastEnterTime, tsNow);
+    record.SetColumn(&CharInstanceGameWorldData::RegionID, pStart->RegionID);
+    record.SetColumn(&CharInstanceGameWorldData::PosX, pStart->PosX);
+    record.SetColumn(&CharInstanceGameWorldData::PosY, pStart->PosY);
+    record.SetColumn(&CharInstanceGameWorldData::PosZ, pStart->PosZ);
+    record.SetColumn(&CharInstanceGameWorldData::IsActivated, byActivated);
+    // The opened time is written directly (no setter): the layer's packed create time.
+    PackedDateTime_ToTimestamp(&record.OpenedTime, &pLayer->m_dw14);
+    if (pData)
+        pData->ClearAllDirty();
+    // The binary passes the character as the player (the callers give players).
+    pJob->Init(0, static_cast<CGObjPC*>(pChar));
+    if (GameDBJob_Post(pJob, 1))
+        return 1;
+    pJob->ReturnToPool();
+    return 0;
+}
+
+// CWicket::vf10: the list gets the JIDs of the wicket's kind (m_Param.m_b4); returns the size
+// of the list. Kind 3 only looks the guild up; kind 8 tells the siege fortress manager; kind 9
+// spawns the structure of the item (m_Param.m_dw8) in front of the player (m_Param.m_dw0) and
+// puts it into the layer's objects of the world.
+DWORD CWicket::CollectMembers()
+{
+    switch (m_Param.m_b4)
+    {
+    case 1:
+        if (m_Param.m_dw0)
+            BSAssertFail();
+        if (m_Key.wLayerID != 1)
+            BSAssertFail();
+        return (DWORD)m_listJID.size();
+    case 2:
+        m_listJID.push_back(m_Param.m_dw0);
+        return (DWORD)m_listJID.size();
+    case 3:
+        // The guild is looked up and not used.
+        GetSingleton_CGuildManager()->FindGuild(m_Param.m_dw8);
+        return (DWORD)m_listJID.size();
+    case 4:
+    {
+        // BUG(GS-2311): the party is not checked: an unknown party ID is a NULL dereference.
+        CParty* pParty = GetSingleton_CPartyManager()->FindParty(m_Param.m_dw8);
+        for (PartyMemberList::iterator it = pParty->m_listMember.begin();
+             it != pParty->m_listMember.end(); ++it)
+        {
+            m_listJID.push_back((*it)->m_Info.m_dwID);
+        }
+        return (DWORD)m_listJID.size();
+    }
+    case 5:
+    case 7:
+        return (DWORD)m_listJID.size();
+    case 6:
+        for (std::vector<DWORD>::iterator it = m_Param.m_vecParam.begin();
+             it != m_Param.m_vecParam.end(); ++it)
+        {
+            m_listJID.push_back(*it);
+        }
+        return (DWORD)m_listJID.size();
+    case 8:
+        GetSingleton_CSiegeFortressMgr()->OnDungeonCreated(m_Param.m_dw8, (const DWORD*)&m_Key);
+        return (DWORD)m_listJID.size();
+    case 9:
+        return SpawnItemStruct() ? (DWORD)m_listJID.size() : 0;
+    default:
+        BSAssertFail();
+        return (DWORD)m_listJID.size();
+    }
+}
+
+// CWicket::vf10 case 9 (inline in the binary): the reference item (m_Param.m_dw8) of TypeID
+// 3-3-12-7 names the structure (Params[7].Desc) and gives its two bytes (Params[5] the
+// condition kind of the gate, Params[6] the structure's first value). The gate is 50 units in
+// front of the player (fitted by the navigation, else the player's place); its one point
+// (kind 2) is a random start position of the wicket's world.
+BOOL CWicket::SpawnItemStruct()
+{
+    CGObjPC* pPC = CGame::FindPCByJID(m_Param.m_dw0);
+    if (!pPC)
+        return FALSE;
+    const RefObjItem* pItem = (const RefObjItem*)GameReferenceData_FindObj(
+        GetSingleton_CGameReferenceData(), m_Param.m_dw8);
+    CGameWorld* pWorld = GetSingleton_CGameWorldMgr()->FindWorld(m_Key.wWorldID);
+    if (!pItem || !pWorld || !pWorld->GetLayer(m_Key.wLayerID) ||
+        !InstanceItem_IsTypeID(pItem->TypeID, 3, 12, 7))
+    {
+        BSAssertFail();
+        return FALSE;
+    }
+    BYTE byCondKind = (BYTE)pItem->Params[5].Param;
+    BYTE byValue = (BYTE)pItem->Params[6].Param;
+    GAME_GATE gate;
+    GAME_POINT point;
+    GamePoint_InitTarget(&point);
+    gate.info.x.nKind = byCondKind;
+    if (!gate.info.x.SetValueFrom(pPC))
+    {
+        BSAssertFail();
+        return FALSE;
+    }
+    GOBJ_POSITION pos;
+    gate.point.dw00 = *(DWORD*)pPC->GetWorldID(&pos);
+    GOBJ_PLACE& place = pPC->GetPlace();
+    GOBJ_PLACE target = place;
+    const Vector3& vDir = pPC->m_vDir;
+    float fX = vDir.x * 50.0f;
+    float fY = vDir.y * 50.0f;
+    float fZ = 50.0f * vDir.z;
+    target.pos.x = fX + target.pos.x;
+    target.pos.y = target.pos.y + fY;
+    target.pos.z = target.pos.z + fZ;
+    if (g_pRegionManager->ResolveMove(0, 1, &place, &target, NULL, NULL))
+        target = place;
+    // The gate's point holds the place from +4 on (cell, mesh object, region, position).
+    gate.point.dw04 = target.dw00;
+    gate.point.dw08 = target.dw04;
+    gate.point.wRegionID = target.wRegionID;
+    gate.point.w0E = target.w0A;
+    gate.point.x = target.pos.x;
+    gate.point.y = target.pos.y;
+    gate.point.z = target.pos.z;
+
+    std::vector<RefInstanceWorldStartPosData*> vecStart(pWorld->m_vecStartPos);
+    if (vecStart.empty())
+    {
+        BSAssertFail();
+        return FALSE;
+    }
+    // Unsigned rand() % count here (EnterInstance takes abs first).
+    size_t nIndex = (size_t)rand() % vecStart.size();
+    point.dw08 = *(DWORD*)&m_Key;
+    point.wRegionID = (WORD)vecStart.at(nIndex)->RegionID;
+    point.x = (float)vecStart.at(nIndex)->PosX;
+    point.y = (float)vecStart.at(nIndex)->PosY;
+    point.z = (float)vecStart.at(nIndex)->PosZ;
+    point.dw00 = 2;
+    gate.info.vecPoint.push_back(point);
+    GetSingleton_CGameWorldMgr();
+    CGObjChar* pStruct = CGameWorldMgr::SpawnGateStruct(pItem->Params[7].Desc.c_str(), &gate,
+                                                         byValue, (DWORD)pItem->ID, pPC);
+    if (!pStruct)
+    {
+        BSAssertFail();
+        return FALSE;
+    }
+    static_cast<CDataDrivenGameWorld*>(pWorld)->AddLayerObject(m_Key.wLayerID, pStruct);
+    return TRUE;
 }
 
 // CWicket::vf11: the players of the list are looked up in CGame's JID map (the game asserted

@@ -539,8 +539,11 @@ void CSpecialCodeList::ApplyToItem(RefObjCommonRow* pObj)
         if (CompareStringA(0x400, 0, pszEntry, lstrlenA(pszEntry), pszCode,
                            lstrlenA(pszCode)) == 2)
         {
+            // The first matching entry ends the loop (SR_ShardManager 0x4a22e0 and the game
+            // server's 0x6b3330 both return here).
             pObj->SpecialFlag1 |= pEntry->dwFlag1;
             pObj->SpecialFlag2 |= pEntry->dwFlag2;
+            return;
         }
     }
 }

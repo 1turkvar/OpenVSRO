@@ -38,6 +38,9 @@
 #include "SR_GameServer/MapFind.h"
 #include "SR_GameServer/OverlappedJobMgr.h"
 #include "SR_GameServer/Transaction.h"            // trs_sm_gameworldjob
+#include "SR_GameServer/GObjStruct.h"             // CGObjStruct::SetStructInfo
+#include "SR_GameServer/BoxOffice.h"              // CWicket
+#include "SR_GameServer/SiegeFortressMgr.h"       // CSiegeFortressMgr::CloseDungeon
 
 // GameWorldLayer.cpp: the members of CGameWorldLayer (GameWorld.h) ported so far.
 
@@ -660,6 +663,117 @@ void CGameWorldMgr::SendFortressGuildInfo(DWORD dwWorldLayer, DWORD dwGuildID)
     }
     pWorld->SendFortressGuildInfo((WORD)(dwWorldLayer >> 16), dwGuildID);
 }
+
+// sub_5F8AA0: the angle is rand() / 32767.0 * 360 degrees in radians (both steps rounded to
+// float); the gate condition's value (+0x14) and GetKind go to the structure.
+CGObjChar* CGameWorldMgr::SpawnGateStruct(const char* pszCodeName, GAME_GATE* pGate,
+                                          BYTE byValue, DWORD dwRefItemID, CGObjChar* pOwner)
+{
+    // Instance table 27 (_STRUCT, CInstanceStruct).
+    CDBTable* pTable = GetSingleton_CShardDB()->GetTable(0x1B);
+    if (!pTable)
+        return NULL;
+    const BYTE* pRefObj;
+    {
+        std::string strCodeName(pszCodeName, strlen(pszCodeName));
+        pRefObj = GameReferenceData_FindObjByCodeName(GetSingleton_CGameReferenceData(),
+                                                      strCodeName);
+    }
+    if (!pRefObj)
+        return NULL;
+    int nRefObjID = ((const RefObjCommon*)pRefObj)->ID;
+    CInstanceStruct* pRecord = static_cast<CInstanceStruct*>(DBTable_CreateBoundHelper(pTable));
+    pRecord->m_nRefObjID = nRefObjID;       // raw store, no setter
+    if (!nRefObjID)
+        BSAssertFail();
+    CGObjChar* pObj = CGObjFactory::CreateNPC(pGate->point.dw00, pRecord, NULL, NULL, 1);
+    if (!pObj)
+    {
+        DBTable_ReleaseRecord(pTable, pRecord);
+        return NULL;
+    }
+    CGObj* pGObj = GObj_Cast((CGObj*)pObj);
+    if (pGObj->IsStruct() == 1)
+    {
+        const char* pszName = pOwner ? pOwner->GetCharName() : "NoName";
+        static_cast<CGObjStruct*>(pGObj)->SetStructInfo(byValue,
+                                                        (BYTE)pGate->info.x.GetKind(),
+                                                        pGate->info.x.dwValue, dwRefItemID,
+                                                        pszName);
+    }
+    GOBJ_PLACE place;
+    place.dw00 = 0;
+    place.dw04 = 0;
+    place.wRegionID = pGate->point.wRegionID;
+    place.w0A = 0;          // the original leaves the stack's high WORD here
+    place.x = pGate->point.x;
+    place.y = pGate->point.y;
+    place.z = pGate->point.z;
+    float fRand = (float)((double)rand() / 32767.0);
+    float fAngle = (float)((fRand * 360.0 + 0.0) * 0.01745329238474369);
+    if (!pGObj->EnterWorld(pGate->point.dw00, place, place, fAngle, 1) ||
+        !pGObj->AttachCustomTeleportCapability((DWORD)&pGate->info))
+    {
+        GetSingleton_CGame()->RemoveObject(pGObj);
+        return NULL;
+    }
+    return pObj;
+}
+// sub_5F80B0: the players of the layer are matched by their world / layer (slot 5) and sent to
+// the world of their record (CInstancePC::WorldID), layer 1. A layer that still had players
+// sends nothing to the shard manager (their leaving does, CGameWorld::OnPCLeave).
+void CGameWorldMgr::OnCloseLayer(CMsg* pMsg)
+{
+    WORD awKey[2];
+    *pMsg >> awKey[0];
+    *pMsg >> awKey[1];
+    if (awKey[0] == 0xFFFF)
+        BSAssertFail();
+    CGameWorld* pWorld = FindWorld(awKey[0]);
+    CGameWorldLayer* pLayer = pWorld ? pWorld->GetLayer(awKey[1]) : NULL;
+    CWicket* pWicket =
+        pLayer ? (CWicket*)BoxOffice_vf06(GetBoxOffice(), (const DWORD*)awKey, 0) : NULL;
+    if (!pWicket)
+    {
+        BSAssertFail();
+        return;
+    }
+    if (pWicket->m_Param.m_b4 == 8)
+        GetSingleton_CSiegeFortressMgr()->CloseDungeon(pWicket->m_Param.m_dw8);
+    pLayer->m_dw6C = 1;
+    GObjUserMap* pUsers = pLayer->GetUsers();
+    if (!pUsers->size())
+    {
+        if (Wicket_IsOnThisServer(pWorld) != 1)
+            return;
+        CMsg* pNotice = g_pBSNet->AllocMsg(FALSE);
+        pNotice->SetOpcode(0x7C14);
+        BYTE byKind = 3;
+        DWORD dwWorldID = (WORD)pLayer->m_dwWorldID;
+        DWORD dwLayerID = pLayer->m_wLayerID;
+        pNotice->WriteBytes(&byKind, 1);
+        pNotice->WriteBytes(&dwWorldID, 2);
+        pNotice->WriteBytes(&dwLayerID, 2);
+        CMainProcess::SendToShardManager(pNotice);
+        return;
+    }
+    for (GObjUserMap::iterator it = pUsers->begin(); it != pUsers->end(); ++it)
+    {
+        CGObj* pObj = it->second;
+        if (!pObj)
+            continue;
+        GOBJ_POSITION pos;
+        if (pObj->GetWorldID(&pos)->wGameWorldID != awKey[0])
+            continue;
+        if (pObj->GetWorldID(&pos)->wRegionID != awKey[1])
+            continue;
+        WORD awReturn[2];
+        awReturn[0] = (WORD)((CInstancePC*)pObj->m_pRecord)->WorldID;
+        awReturn[1] = 1;
+        Sub5F7520((CGObjPC*)pObj, (const DWORD*)awReturn);
+    }
+}
+
 
 // sub_5F7520: the world's answer is compared as a WORD; the box office's byte decides 1 / 9.
 WORD CGameWorldMgr::Sub5F7520(CGObjPC* pPC, const DWORD* pdwKey)

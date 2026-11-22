@@ -1855,19 +1855,8 @@ class AQ_Base;
 
 // GS38: sub_4FCEF0 / sub_4FCDA0 are CGObjPC_COSManager::CanSummon / ShareGoldExp.
 // sub_59E650: CGCharSkillBlock::GetWeaponSkillID (GObjChar.h).
-// GS76 / GS77: the slots of the world context controller (GameWorldContextEX +0x64) beyond
-// GObjChar.h's: 4 (+0x10), 6 (+0x18), 8 (+0x20), 11 (+0x2C), 12 (+0x30).
-int WorldContextController_Slot4(void* pController, CGObjChar* pChar, DWORD dwArg1,
-                                 DWORD dwArg2);
-
-void WorldContextController_Slot6(void* pController, CGObjChar* pChar, DWORD dwKind,
-                                  WORD* pwResult);
-
-int WorldContextController_Slot8(void* pController, CGObjChar* pChar, int nValue);
-
-void WorldContextController_Slot11(void* pController, CGObjChar* pChar);
-
-void WorldContextController_Slot12(void* pController, CGObjChar* pChar);
+// The slots of the world context controller (GameWorldContextEX +0x64): CWorldContextController
+// (WorldContextController.h).
 
 // GObjPC_COS.cpp: CGObjPC slots 329 / 330 (the COS summons) and the wrappers CGObjPC::SummonNewCOS
 // / CGObjPC::SummonCOS (GItemCOSSummoner.h).

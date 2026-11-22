@@ -296,7 +296,7 @@ struct SiegeFortressDungeon
     ~SiegeFortressDungeon();                                                // 0x62DF70 (chunk 58)
 
     WORD                    m_w00;          // +00
-    DWORD                   m_dw04;         // +04
+    DWORD                   m_dw04;         // +04 the world key of the open dungeon (OnDungeonCreated)
     Vector3                 m_vPos;         // +08
     sGameWorldCreateParam   m_Param;        // +14
     BYTE                    m_by40;         // +40 the dungeon is open (cleared by CloseDungeon)

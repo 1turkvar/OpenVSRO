@@ -49,6 +49,9 @@ public:
     // DWORD +0x58 is set (sub_668DE0 passes the arena of CBattleArenaManager::FindArena without
     // a NULL check and tests the returned pointer afterwards). Returns the arena.
     CBattleArenaInfo* Set58(DWORD dwValue);
+    // sub_662D00 (__stdcall arena; CBattleArenaManager::BeginPlay): when the game world manager
+    // has the arena's world (m_w2C), every member online gets 0x34D2 {8, m_dw58}.
+    void SendBeginPlay();
     // sub_662290 (arena in eax, JID pushed; slots 4 of CBattleArenaInfo / 7 of ...Flag / 9 of
     // ...Occupy, CGObjPC::CheckPartyInvitee ...): the team of the player, 0xFF without one. The
     // binary returns al; the upper bits of eax are the tree node or the container address.

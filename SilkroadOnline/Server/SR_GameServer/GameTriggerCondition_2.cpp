@@ -7,6 +7,7 @@
 #include "ServerCommon/RefRecords.h"
 #include "ServerCommon/ReferenceData.h"
 #include "ServerCommon/PoolObject.h"
+#include "BSLib/BSDebug.h"
 #include "SR_GameServer/GameServerExtern.h"    // GetSingleton_CGameReferenceData
 
 namespace
@@ -67,6 +68,101 @@ GAME_TRIGGER_DEFINE_CREATE(CGameTriggerCondition_MONSTER_RARITY_KILL)       // s
 GAME_TRIGGER_DEFINE_CREATE(CGameTriggerCondition_MONSTER_LEVEL_KILL)        // sub_691B70
 GAME_TRIGGER_DEFINE_CREATE(CGameTriggerCondition_VARIABLE_SINGLE)           // sub_691BC0
 GAME_TRIGGER_DEFINE_CREATE(CGameTriggerCondition_USER_LEVEL)                // sub_691C10
+
+// Util_StrCompareLocale (0x426F30; defined in GObjPC_2.cpp): 0 when the strings are equal.
+int Util_StrCompareLocale(const char* psz1, const char* psz2);
+
+// sub_68FF30
+CGameTriggerParam::CGameTriggerParam(const RefTriggerConditionParam& src)
+{
+    m_strName.assign(src.ValueCodeName128, 0, std::string::npos);
+    m_strValue.assign(src.Value, 0, std::string::npos);
+    m_strType.assign(src.Type, 0, std::string::npos);
+}
+
+// CGameTriggerCondition::vf01_wrap (0x6902B0): slot 1 of the three leaves with +0x7C.
+#define GAME_TRIGGER_DEFINE_CLEAR_7C(Class)                                                 \
+    void Class::Clear()                                                                     \
+    {                                                                                       \
+        CGameTriggerCondition::Clear();                                                     \
+        m_dw7C = 0;                                                                         \
+    }
+
+GAME_TRIGGER_DEFINE_CLEAR_7C(CGameTriggerCondition_POSITION_EVENTZONE_IN)
+GAME_TRIGGER_DEFINE_CLEAR_7C(CGameTriggerCondition_POSITION_EVENTZONE_OUT)
+GAME_TRIGGER_DEFINE_CLEAR_7C(CGameTriggerCondition_MONSTER_KILL)
+
+namespace
+{
+
+// The result text of OnTrue / OnFalse: "NEXT" (CompareStringA, the literal's length first),
+// "RETURN_TRUE", "RETURN_FALSE" (Util_StrCompareLocale); 0 for another text.
+DWORD TriggerCondition_ParseResult(const std::string& strText)
+{
+    if (TriggerScope_Equals(strText, "NEXT"))
+        return GAME_TRIGGER_COND_NEXT;
+    if (!Util_StrCompareLocale(strText.c_str(), "RETURN_TRUE"))
+        return GAME_TRIGGER_COND_RETURN_TRUE;
+    if (!Util_StrCompareLocale(strText.c_str(), "RETURN_FALSE"))
+        return GAME_TRIGGER_COND_RETURN_FALSE;
+    return 0;
+}
+
+}  // namespace
+
+// CGameTriggerCondition::vf05: OnTrue is stored before OnFalse is parsed, so a bad OnFalse
+// (asserted, 0) leaves OnTrue set.
+int CGameTriggerCondition::Init(const RefTriggerCondition* pRef, CGameTrigger* pTrigger)
+{
+    if (!pRef || !pTrigger)
+        return 0;
+    const RefTriggerCommon* pCommon = reinterpret_cast<CReferenceData*>(
+        GetSingleton_CGameReferenceData())->FindTriggerCommon(pRef->RefTriggerCommonID);
+    if (!SetFromRef(pCommon))
+        return 0;
+    DWORD dwOnTrue = TriggerCondition_ParseResult(pRef->OnTrue);
+    if (!dwOnTrue)
+    {
+        BSAssertFail();
+        return 0;
+    }
+    m_dwOnTrue = dwOnTrue;
+    DWORD dwOnFalse = TriggerCondition_ParseResult(pRef->OnFalse);
+    if (!dwOnFalse)
+    {
+        BSAssertFail();
+        return 0;
+    }
+    m_dwOnFalse = dwOnFalse;
+    m_wSequence = (WORD)pRef->Sequence;
+    m_strParamGroup.assign(pRef->ParamGroupCodeName128, 0, std::string::npos);
+    m_pTrigger = pTrigger;
+    return LoadParams(pRef->ParamGroupCodeName128) != 0;
+}
+
+// sub_6922E0: the range of the group in the multimap +0xC24 of the reference data (the end
+// first: upper_bound, then lower_bound). A duplicate ValueCodeName128 keeps the first entry
+// (the copy of the second leaks).
+BOOL CGameTriggerCondition::LoadParams(const std::string& strGroup)
+{
+    CReferenceData::RefTriggerConditionParamMap& mmapParam = reinterpret_cast<CReferenceData*>(
+        GetSingleton_CGameReferenceData())->m_mmapTriggerConditionParam;
+    CReferenceData::RefTriggerConditionParamMap::iterator itEnd = mmapParam.upper_bound(strGroup);
+    for (CReferenceData::RefTriggerConditionParamMap::iterator it = mmapParam.lower_bound(strGroup);
+         it != itEnd; ++it)
+    {
+        const RefTriggerConditionParam* pRow = it->second;
+        CGameTriggerParam* pParam = pRow ? new CGameTriggerParam(*pRow) : NULL;
+        if (!pParam)
+        {
+            m_mapParam.clear();
+            BSAssertFail();
+            return FALSE;
+        }
+        m_mapParam.insert(GameTriggerParamMap::value_type(pParam->m_strName, pParam));
+    }
+    return TRUE;
+}
 
 // sub_691F30
 BOOL CGameTriggerCondition::CompareSequence(const CGameTriggerCondition* pLeft,

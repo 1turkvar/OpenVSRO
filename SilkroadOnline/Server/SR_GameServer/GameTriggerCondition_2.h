@@ -2,6 +2,8 @@
 #include <winsock2.h>
 #include <windows.h>
 #include <list>
+#include <map>
+#include <string>
 #include "BSLib/ChunkAllocator.h"
 #include "SR_GameServer/GameTriggerCommon.h"
 
@@ -15,17 +17,42 @@ class CGameTrigger;
 
 struct RefTriggerCondition;
 
+// The parameters of a condition by ValueCodeName128 (the values are not deleted by Clear).
+typedef std::map<std::string, CGameTriggerParam*> GameTriggerParamMap;
+
+// What a condition result leads to (OnTrue / OnFalse of the row).
+enum
+{
+    GAME_TRIGGER_COND_NEXT          = 1,    // "NEXT"
+    GAME_TRIGGER_COND_RETURN_TRUE   = 2,    // "RETURN_TRUE"
+    GAME_TRIGGER_COND_RETURN_FALSE  = 3     // "RETURN_FALSE"
+};
+
 class CGameTriggerCondition : public CGameTriggerCommon
 {
 public:
+    // CGameTriggerCondition::ctor (0x67D500, __stdcall): the base, the string and the map,
+    // then Clear (called directly).
     CGameTriggerCondition();
+    // CGameTriggerCondition::dtor (0x67D580): Clear (directly), the map, the string, the base.
     virtual ~CGameTriggerCondition();                                       // 0
+    // CGameTriggerCondition::vf01 (0x67D620): the base's Clear, the sequence, the results, the
+    // group name, the map nodes (BUG(GS-2314): the parameters are not deleted) and the
+    // trigger.
+    virtual void Clear();                                                   // 1
     // Slot 3: the test of the condition (its signature comes with the class).
     virtual int Slot03() = 0;                                               // 3
     // Slot 4: the release to the pool of the leaf class.
     virtual void Release() = 0;                                             // 4
-    // Slot 5: the set-up from the reference row; 1 on success.
+    // CGameTriggerCondition::vf05 (0x692120): the common row (SetFromRef), OnTrue / OnFalse
+    // ("NEXT", "RETURN_TRUE", "RETURN_FALSE"; another text asserts), the sequence, the group
+    // name and the trigger, then LoadParams. 1 on success; 0 for a NULL row or trigger.
     virtual int Init(const RefTriggerCondition* pRef, CGameTrigger* pTrigger); // 5
+
+    // sub_6922E0 (group name in ecx, condition pushed; slot 5): a copy (CGameTriggerParam) of
+    // every _RefTriggerConditionParam row of the group goes into the map by its
+    // ValueCodeName128. A NULL row clears the map (asserted, FALSE). TRUE.
+    BOOL LoadParams(const std::string& strGroup);
 
     // sub_691C60 (trigger in ebx, row in esi; CGameTrigger::LoadConditions): the leaf
     // condition of the row's _RefTriggerCommon (TID1 2; TID2 / TID3 pick the class) from its
@@ -37,11 +64,19 @@ public:
                                 const CGameTriggerCondition* pRight);
 
 public:
-    WORD            m_wSequence;    // +40 the row's Sequence
-    BYTE            m_ab42[0x78 - 0x42];
+    WORD                m_wSequence;        // +40 the row's Sequence
+    DWORD               m_dwOnTrue;         // +44 GAME_TRIGGER_COND_*
+    DWORD               m_dwOnFalse;        // +48 GAME_TRIGGER_COND_*
+    std::string         m_strParamGroup;    // +4C ParamGroupCodeName128
+    CGameTrigger*       m_pTrigger;         // +68
+    GameTriggerParamMap m_mapParam;         // +6C
 };
 
 C_ASSERT(FIELD_OFFSET(CGameTriggerCondition, m_wSequence) == 0x40);
+
+C_ASSERT(FIELD_OFFSET(CGameTriggerCondition, m_strParamGroup) == 0x4C);
+
+C_ASSERT(FIELD_OFFSET(CGameTriggerCondition, m_mapParam) == 0x6C);
 
 C_ASSERT(sizeof(CGameTriggerCondition) == 0x78);
 
@@ -80,9 +115,13 @@ C_ASSERT(sizeof(CGameTriggerConditionComposite) == 0x84);
     };                                                                                      \
     C_ASSERT(FIELD_OFFSET(Class, m_bInUse) == 0x78);
 
-GAME_TRIGGER_CONDITION_LEAF(CGameTriggerCondition_POSITION_EVENTZONE_IN)    // 2-1-1 0x6919E0
-GAME_TRIGGER_CONDITION_LEAF(CGameTriggerCondition_POSITION_EVENTZONE_OUT)   // 2-1-2 0x691A30
-GAME_TRIGGER_CONDITION_LEAF(CGameTriggerCondition_MONSTER_KILL)             // 2-2-1 0x691A80
+// The leaves with a DWORD +0x7C: their slot 1 is CGameTriggerCondition::vf01_wrap (0x6902B0,
+// one folded body): CGameTriggerCondition::Clear, then +0x7C = 0.
+#define GAME_TRIGGER_CONDITION_LEAF_7C(Class)                                                   class Class : public CGameTriggerCondition                                                  {                                                                                           public:                                                                                         static Class* Create();                                                                     virtual void Clear();                                                                       virtual int Slot03();                                                                       virtual void Release();                                                                     void ResetForPool() { Clear(); }                                                                                                                                                    public:                                                                                         BYTE m_bInUse;                                  /* +78 */                                   DWORD m_dw7C;                                   /* +7C */                                   static CChunkAllocatorST<Class> s_Pool;                                                 };                                                                                          C_ASSERT(FIELD_OFFSET(Class, m_dw7C) == 0x7C);
+
+GAME_TRIGGER_CONDITION_LEAF_7C(CGameTriggerCondition_POSITION_EVENTZONE_IN)  // 2-1-1 0x6919E0
+GAME_TRIGGER_CONDITION_LEAF_7C(CGameTriggerCondition_POSITION_EVENTZONE_OUT) // 2-1-2 0x691A30
+GAME_TRIGGER_CONDITION_LEAF_7C(CGameTriggerCondition_MONSTER_KILL)           // 2-2-1 0x691A80
 GAME_TRIGGER_CONDITION_LEAF(CGameTriggerCondition_MONSTER_HIVE_KILL)        // 2-2-2 0x691AD0
 GAME_TRIGGER_CONDITION_LEAF(CGameTriggerCondition_MONSTER_RARITY_KILL)      // 2-2-3 0x691B20
 GAME_TRIGGER_CONDITION_LEAF(CGameTriggerCondition_MONSTER_LEVEL_KILL)       // 2-2-4 0x691B70

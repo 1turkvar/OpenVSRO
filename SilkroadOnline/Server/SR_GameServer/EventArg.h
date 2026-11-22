@@ -309,6 +309,23 @@ public:
     DWORD GetSiegeWorldSlot45(DWORD dwWorldKey);
     // sub_5F8D40 (code name in ecx, gate pushed; chunk 66): the teleport of the gate.
     void CreateTeleport(const char* pszCodeName, GAME_GATE* pGate);
+    // sub_5F80B0 (packet in eax, manager pushed; the shard manager closes a layer): world and
+    // layer (WORD each; world 0xFFFF asserted). Without the world, the layer or the wicket of
+    // the key (box office slot 6) it is asserted. A siege dungeon wicket (kind 8) closes the
+    // fortress dungeon; the layer's +0x6C becomes 1. Every player of the layer in that world /
+    // layer goes to the world of its record, layer 1 (Sub5F7520); an empty layer of this
+    // server tells the shard manager (0x7C14 {3, world, layer}). al: a leftover (ignored).
+    void OnCloseLayer(CMsg* pMsg);
+    // sub_5F8AA0 (code name in ecx; gate, two values, owner pushed; CWicket::vf10 kind 9 takes
+    // the manager singleton first, the function gets no object): a structure of the reference
+    // object of the code name (an _STRUCT record of connection 27, its RefObjID set raw) at the
+    // gate's world / instance; a structure (slot 17) gets slot 300 (byValue, the gate
+    // condition's GetKind and value, dwRefItemID, the owner's name or "NoName"). It enters the
+    // world at the gate's region / position with a random angle (flag 1) and gets the gate
+    // description as its custom teleport (slot 77); else it is removed (CGame::RemoveObject).
+    // NULL on failure (the record freed when the object could not be made).
+    static CGObjChar* SpawnGateStruct(const char* pszCodeName, GAME_GATE* pGate, BYTE byValue,
+                                      DWORD dwRefItemID, CGObjChar* pOwner);     // 0x5F8AA0
     // sub_5F8F90 (key pointer in edx; sub_60A7F0, sub_6232C0): slot 6 of the box office +0x38
     // with the key and 0; its result.
     void* Sub5F8F90(const DWORD* pdwKey);

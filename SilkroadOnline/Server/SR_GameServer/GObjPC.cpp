@@ -1,4 +1,5 @@
 #include "SR_GameServer/GObjPC.h"
+#include "SR_GameServer/WorldContextController.h"
 
 #include <string>
 #include <string.h>
@@ -7289,7 +7290,7 @@ WORD CGObjPC::CheckTrijobEquip(BYTE byKind)
         return 2;
     }
     WORD wResult = 0;
-    WorldContextController_Slot6(pController, this, byKind, &wResult);
+    static_cast<CWorldContextController*>(pController)->CanEnterJobMode(this, byKind, &wResult);
     return wResult;
 }
 
@@ -7522,7 +7523,7 @@ int CGObjPC::CallController8(int nValue)
         BSAssertFail();
         return 0;
     }
-    return WorldContextController_Slot8(pController, this, nValue);
+    return static_cast<CWorldContextController*>(pController)->Slot08(this, nValue);
 }
 
 // sub_4EB620: returns what the other's slot 7 left (0) when the other is not a player.
@@ -7767,7 +7768,7 @@ int CGObjPC::vf414(DWORD dwArg1, DWORD dwArg2)
         BSAssertFail();
         return 0;
     }
-    return WorldContextController_Slot4(pController, this, dwArg1, dwArg2);
+    return static_cast<CWorldContextController*>(pController)->Slot04(this, dwArg1, dwArg2);
 }
 
 // sub_4EB6B0: the murder of an NPC lowers the penalty point by the level grade (NPC level
@@ -7814,7 +7815,7 @@ void CGObjPC::OnTick1s()
         BSAssertFail();
         return;
     }
-    WorldContextController_Slot11(pController, this);
+    static_cast<CWorldContextController*>(pController)->Slot11(this);
 }
 
 // CGObjPC::vf365 (0x4EB7A0): sub_4F1550; the controller is only asserted.
@@ -7844,7 +7845,7 @@ void CGObjPC::OnTick60s()
         BSAssertFail();
         return;
     }
-    WorldContextController_Slot12(pController, this);
+    static_cast<CWorldContextController*>(pController)->Slot12(this);
 }
 
 // CGObjPC::vf367 (0x4EB850)

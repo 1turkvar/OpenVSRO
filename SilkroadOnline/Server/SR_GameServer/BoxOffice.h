@@ -90,11 +90,18 @@ public:
     virtual void OnAnswer(DWORD dwObjID, BYTE byAnswer);                    // 6
     virtual BYTE Slot07(DWORD* pArg, int nArg);                             // 7
     virtual void Slot08(void* pArg);                                        // 8
-    // CWicket::vf09 (0x6029E0): the character enters the instance (an AQ_GameWorld record of a
-    // random start position). Chunk 55, pending.
-    virtual BYTE EnterInstance(CGObjChar* pChar, BYTE byArg);               // 9
-    // CWicket::vf10 (0x601EB0): the JIDs of the wicket by its kind (+0x14); the count of the
-    // list. Chunk 55, pending.
+    // CWicket::vf09 (0x6029E0): the character enters the instance: an AQ_GameWorld record
+    // (kind 0) of a random start position of the world (CharID, dungeon key +0C, world, layer,
+    // the enter count of the character's record or 1, now, the position, byActivated, the
+    // layer's create time) is posted; the character's record of the world gets its dirty bits
+    // cleared. 1 when posted; 0 without the world / layer (asserted), a start position or when
+    // the post fails (the job back to its pool).
+    virtual BYTE EnterInstance(CGObjChar* pChar, BYTE byActivated);         // 9
+    // CWicket::vf10 (0x601EB0): the JIDs of the wicket by its kind (+0x14): 1 none (the object
+    // and a layer other than 1 asserted), 2 the object +0x10, 4 the members of the party +0x18,
+    // 6 the parameter vector; 3 looks the guild +0x18 up, 8 tells the siege fortress manager
+    // (OnDungeonCreated), 9 SpawnItemStruct; others assert. The count of the list; 0 when kind
+    // 9 fails.
     virtual DWORD CollectMembers();                                         // 10
     // CWicket::vf11 (0x602410): by the wicket's state (+0x1C): 1 / 4 every player of the list
     // enters (slot 9, flag: state 1); 2 / 3 the object +0x10 enters (slot 9, 1) and every other
@@ -104,6 +111,12 @@ public:
     virtual void EnterMembers();                                            // 11
     // CWicket::vf12 (0x602990): the list, the key, +0C and the parameters cleared (m_b4 1).
     virtual void Clear();                                                   // 12
+
+    // CollectMembers kind 9 (inline in slot 10): the structure of the reference item +0x18 is
+    // spawned at a gate in front of the player +0x10 (CGameWorldMgr::SpawnGateStruct) and
+    // added to the layer's objects of the world. FALSE without the player, on a failed check
+    // (asserted) or spawn.
+    BOOL SpawnItemStruct();
 
     void ResetForPool()
     {

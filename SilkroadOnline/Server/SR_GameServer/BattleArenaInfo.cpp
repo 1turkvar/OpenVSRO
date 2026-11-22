@@ -15,6 +15,7 @@
 #include "SR_GameServer/GObjExtern.h"          // GameReferenceData_GetLevelData
 #include "SR_GameServer/Transaction.h"
 #include "SR_GameServer/Game.h"                // CGame::m_mapPCByJID
+#include "SR_GameServer/GameExtern.h"          // GetSingleton_CBattleArenaManager
 #include "SR_GameServer/MapFind.h"             // MapFindValue
 #include "SR_GameServer/GItemEquip.h"          // CGObjPC::IsInFreeBattleTeam
 #include "SR_GameServer/GObj.h"
@@ -23,6 +24,26 @@
 #include "SR_GameServer/GObjPC.h"             // m_COSManager
 #include "SR_GameServer/Region.h"              // CRegion
 #include "SR_GameServer/MainProcess.h"         // GetSingleton_CMainProcess
+
+// sub_662D00 (__stdcall arena; CBattleArenaManager::BeginPlay): the manager singleton is only
+// asserted. eax: the last send's result (ignored).
+void CBattleArenaInfo::SendBeginPlay()
+{
+    GetSingleton_CBattleArenaManager();
+    if (!BattleArena_HasGameWorld(m_w2C))
+        return;
+    for (std::list<DWORD>::iterator it = m_listMember.begin(); it != m_listMember.end(); ++it)
+    {
+        CGObjPC* pPC = CGame::FindPCByJID(*it);
+        if (!pPC)
+            continue;
+        CMsg* pMsg = pPC->AllocMsgForPeer(0x34D2);
+        BYTE byKind = 8;
+        pMsg->WriteBytes(&byKind, 1);
+        pMsg->WriteBytes(&m_dw58, 4);
+        pPC->SendMsgToPeer(pMsg);
+    }
+}
 
 // sub_662150
 CBattleArenaInfo* CBattleArenaInfo::Set58(DWORD dwValue)

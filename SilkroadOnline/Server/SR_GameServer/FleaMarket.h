@@ -228,9 +228,8 @@ extern std::vector<std::string> g_vecFMarketTitleSuffix;
 // The stall of CGObjPC (GObjPC_FMarket.cpp, part 42; CGObjPC::CloseOwnFMarket / _LeaveFMarket are
 // declared in GObjPCProvidedA.h)
 
-// Provided by GS76 / GS77: slot 7 (+0x1C) of the world context controller (GameWorldContextEX
-// +0x64).
-int WorldContextController_Slot7(void* pController, CGObjChar* pChar);
+// Slot 7 (+0x1C) of the world context controller: CWorldContextController::IsFreeForJobMode
+// (WorldContextController.h).
 
 // ---------------------------------------------------------------------------------------------
 // Defined by GS36 / GS34 (CGObjPC, CGObjChar, CGItem)

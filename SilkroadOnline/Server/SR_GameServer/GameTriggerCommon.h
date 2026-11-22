@@ -13,6 +13,8 @@
 // CGameTriggerCommon (vftable 0xB07E4C, 3 slots): the base of CGameTriggerEvent,
 // CGameTriggerCondition and CGameTriggerAction.
 
+struct RefTriggerCommon;
+
 class CGameTriggerCommon
 {
 public:
@@ -23,8 +25,9 @@ public:
     virtual ~CGameTriggerCommon();                                          // 0
     // 0x67D220
     virtual void Clear();                                                   // 1
-    // 0x67D250
-    virtual int Slot02();                                                   // 2
+    // CGameTriggerCommon::vf02 (0x67D250, chunk 81): the code name and the object name of the
+    // common row and its four TIDs (each up to 0x100, else asserted and 0); 1. 0 for NULL.
+    virtual int SetFromRef(const RefTriggerCommon* pRef);                   // 2
 
 public:
     std::string     m_strName;      // +04
@@ -37,6 +40,37 @@ C_ASSERT(FIELD_OFFSET(CGameTriggerCommon, m_str20) == 0x20);
 C_ASSERT(FIELD_OFFSET(CGameTriggerCommon, m_dw3C) == 0x3C);
 
 C_ASSERT(sizeof(CGameTriggerCommon) == 0x40);
+
+struct RefTriggerConditionParam;
+
+// ---------------------------------------------------------------------------------------------
+// A parameter of a trigger action or condition (the vf05 readers of the CGameTriggerAction_*
+// classes, CGameTriggerCondition::LoadParams): the last three strings of a RefKeyValue4Str row
+// (ValueCodeName128 / Value / Type of RefTriggerActionParam / RefTriggerConditionParam +0x20),
+// the value read according to its type name. 0x54 bytes (operator new 0x54).
+
+struct CGameTriggerParam
+{
+    CGameTriggerParam() {}
+    // sub_68FF30 (__stdcall; CGameTriggerCondition::LoadParams): the three strings of the row.
+    explicit CGameTriggerParam(const RefTriggerConditionParam& src);
+
+    // sub_6826E0 (parameter in eax, float pushed): type "FLOAT32" (CompareStringA, system
+    // locale, case-sensitive): atof of the value; 1, else 0.
+    int GetFloat(float* pfOut) const;
+    // sub_682750 (parameter in eax, string pushed): type "STRING": the value; 1, else 0.
+    int GetString(std::string* pstrOut) const;
+
+    std::string     m_strName;      // +00
+    std::string     m_strValue;     // +1C
+    std::string     m_strType;      // +38
+};
+
+C_ASSERT(FIELD_OFFSET(CGameTriggerParam, m_strValue) == 0x1C);
+
+C_ASSERT(FIELD_OFFSET(CGameTriggerParam, m_strType) == 0x38);
+
+C_ASSERT(sizeof(CGameTriggerParam) == 0x54);
 
 class CGameTriggerEvent;
 

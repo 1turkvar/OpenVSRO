@@ -717,6 +717,20 @@ void CDataDrivenGameWorld::ReleaseLayerObjects()
     m_mapLayerObject.clear();
 }
 
+// sub_60A260: a failed operator new (NULL) is still used for the push_back.
+void CDataDrivenGameWorld::AddLayerObject(WORD wLayerID, CGObj* pObj)
+{
+    LayerObjectMap::iterator it = m_mapLayerObject.find(wLayerID);
+    if (it == m_mapLayerObject.end())
+    {
+        std::vector<CGObj*>* pVector = new std::vector<CGObj*>;
+        pVector->push_back(pObj);
+        m_mapLayerObject.insert(LayerObjectMap::value_type(wLayerID, pVector));
+        return;
+    }
+    it->second->push_back(pObj);
+}
+
 // sub_60A370
 void CDataDrivenGameWorld::ReleaseLayerObjects(WORD wLayerID)
 {

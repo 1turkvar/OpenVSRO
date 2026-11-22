@@ -99,10 +99,7 @@ GAME_SINGLETON_GETTER(CGameWorldInstanceMgr, GetSingleton_CGameWorldInstanceMgr,
 // sub_411CC0 (manager in eax): clears the instances (the shard manager is gone).
 void GameWorldInstanceMgr_Clear(CGameWorldInstanceMgr* pMgr);
 
-// sub_5BF150 (party manager, the party ID, player): the player joins the party of the entry.
-class CPartyManager;
-
-void PartyManager_RejoinParty(CPartyManager* pMgr, DWORD dwPartyID, CGObjPC* pPC);
+// sub_5BF150: CPartyManager::RejoinParty (Party.h).
 
 // ---------------------------------------------------------------------------------------------
 // Provided by GS121 (the reference data) / GS125 (the database)

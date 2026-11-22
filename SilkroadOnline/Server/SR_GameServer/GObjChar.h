@@ -605,13 +605,8 @@ void GObjNPC_Slot400(CGObjChar* pNPC, CGObjChar* pPC);
 // CBattleArenaManager::GetNPCFlags (BattleArena.h).
 // sub_62ED60 / sub_62EDF0: CSiegeFortressMgr::HasStruct / CSiegeFortressMgr::HasActiveStruct
 // (SiegeFortress.h).
-// GS76 / GS77: the slots of the world context controller (GameWorldContextEX +0x64).
-int WorldContextController_Slot3(void* pController, CGObjChar* pChar, int nArg);
-int WorldContextController_Slot5(void* pController, CGObjChar* pChar, int nArg1, int nArg2,
-                                 int nArg3);
-void WorldContextController_Slot9(void* pController, CGObjChar* pChar);
-int WorldContextController_Slot10(void* pController, CGObjChar* pChar, int nArg1, int nArg2,
-                                  int nArg3, int nArg4, int nArg5);
+// The slots of the world context controller (GameWorldContextEX +0x64):
+// CWorldContextController (WorldContextController.h).
 // GS95: the binding option operators (sub_66B110 / sub_66BED0 / sub_66E150: a block of the
 // class pool with m_bInUse 1; IBindingOptionOP, BattleArenaInfoFlag.h). Released with slot 2.
 IBindingOptionOP* BindingOptionOP_New1();

@@ -108,6 +108,10 @@ public:
     // the reference tactics, the kind of the Rarity). 1; 0 (asserted, logged) without rows.
     virtual int SpawnWorldNPCs(const DWORD* pdwWorldLayer, const std::string* pstrCodeName); // 57
 
+    // sub_60A260 (__thiscall; layer, object pushed; CWicket::vf10 kind 9): the object goes to
+    // the vector of the layer; a layer without one gets a new vector (operator new). eax: the
+    // insert's / push_back's leftover (the caller ignores it).
+    void AddLayerObject(WORD wLayerID, CGObj* pObj);
     // sub_60A470 (world in eax; slot 4): every object of every layer gets SetLifeState(3, 255,
     // 0), its vector is emptied and the map cleared.
     void ReleaseLayerObjects();

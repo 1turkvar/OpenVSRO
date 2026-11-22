@@ -68,6 +68,14 @@ public:
     // offline), world / layer, region, x, y, z} to the online members except the member itself.
     // Asserts for no member.
     void BroadcastMemberPosition(TrainingCampMember* pMember);
+    // sub_5DD4A0 (packet in eax, camp in ebx; sub_5E08C0): CharID, then the member's world /
+    // layer, region and WORD x / y / z (forward only), BroadcastMemberPosition. Nothing for an
+    // unknown member.
+    void OnMemberPosition(CMsg* pMsg);
+    // sub_5DDAF0 (camp in eax; sub_5E04F0): 0x3C80 {1} to the local members; every member is
+    // logged (102: CharID, leader flag) and its online player loses the camp pointer (a leader
+    // also the honor buffs, CancelHonorBuffs). eax: the iterator leftover (ignored).
+    void NotifyDisbanded();
     // sub_5DE820 (camp in ecx, CharID in edi; CGObjPC::vf391): the buff records of a member that
     // is not a mentor are loaded again (asserted) and taken by the member (LoadBuffs). 1, or 0
     // for an unknown CharID.
@@ -227,6 +235,12 @@ public:
     // CheckSqlInjection refuses skips the rest of the packet; the camp's (asserted)
     // SetMemberName.
     void OnMemberNameUpdated(CMsg* pMsg);
+    // sub_5E04F0 (packet in eax, manager pushed): camp ID (forward only); the members leave the
+    // map +0x20, the camp NotifyDisbanded, is deleted and leaves the map +0x14.
+    void OnCampDisbanded(CMsg* pMsg);
+    // sub_5E08C0 (packet in eax, manager pushed): camp ID (forward only); the camp's
+    // OnMemberPosition, else the packet is skipped.
+    void OnMemberPosition(CMsg* pMsg);
     // sub_5E06D0 (packet in eax, manager in edi): camp ID (forward only); the record from the DB
     // (CTrainingCamp::DBLoadCamp), slot 4 (AddCamp), then every member of the camp of the ID goes
     // into the map +0x20 ("LoadTrainingCamp Data Failed!! TrainingCampID[%d]" without the

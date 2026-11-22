@@ -1,4 +1,5 @@
 #include "SR_GameServer/Object/GObjPC_MsgHandler.h"
+#include "SR_GameServer/WorldContextController.h"
 
 #include <hash_map>
 #include <string>
@@ -1242,10 +1243,6 @@ BOOL CGObjPC::FindCallNPC(CMsg* pMsg, BYTE byInteraction)
     return NPC_HasInteraction(pNPC, byInteraction);
 }
 
-// Provided by GS76 / GS77: slot 13 (+0x34) of the world context controller (GameWorldContextEX
-// +0x64): the select of an object in the world.
-int WorldContextController_Slot13(void* pController, CGObjChar* pChar, CGObjChar* pTarget);
-
 namespace
 {
 
@@ -2212,7 +2209,7 @@ void CGObjPC::OnWorldSelectReq(CMsg* pMsg)
         BSAssertFail();
         return;
     }
-    WorldContextController_Slot13(pController, this, pObj);
+    static_cast<CWorldContextController*>(pController)->SelectObject(this, pObj);
 }
 
 // The resurrection option of a dead player (1: to town, 2: at the place of death up to level 10).
@@ -4502,7 +4499,7 @@ BOOL CGObjPC::IsFMarketAllowed()
         BSAssertFail();
         return FALSE;
     }
-    return WorldContextController_Slot7(pController, this);
+    return static_cast<CWorldContextController*>(pController)->IsFreeForJobMode(this);
 }
 
 BOOL CGObjPC::IsFMarketOwner()
