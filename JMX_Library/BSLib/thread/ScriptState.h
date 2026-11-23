@@ -53,6 +53,9 @@ public:
     // (lua_pcall inlined: no arguments, LUA_MULTRET, no error function) in the main state.
     // true when both succeed (al 1), else false.
     bool DoFile(const char* pszFullPath);
+    // sub_976B70 (state in eax, text in edi; Provided by chunk 73): the text is run in the main
+    // state (CBasicQuest's script functions); true when it succeeded.
+    bool DoString(const char* pszText);
     // sub_9765D0 (__cdecl, only for the event scripts' state 0xD67548; chunk 60): a new Lua
     // state (luaL_newstate inlined: lua_newstate, the panic function sub_9C2680) goes into
     // m_pState only (m_pMainState stays); without it 0. Else the base (with "coroutine"),

@@ -70,9 +70,9 @@ struct sQuestReward
     BYTE        m_byType;           // +052 b04: 1 the player's choice (event 60)
     ItemMap     m_mapItem;          // +053
     GroupMap    m_mapGroup;         // +05F element type from the destructor sub_871CF0
-    BYTE        m_ab06B[0x320];     // +06B
-    DWORD       m_adw38B[10];       // +38B
-    DWORD       m_adw3B3[10];       // +3B3
+    DWORD       m_aadwSlotItem[10][20]; // +06B the item code names of the 10 reward slots
+    DWORD       m_adw38B[10];       // +38B the counts of the reward slots
+    DWORD       m_adw3B3[10];       // +3B3 the slot kinds: 1 entry 0, 2 by the weapon type
     BYTE        m_by3DB;            // +3DB b39
 };
 #pragma pack(pop)
@@ -80,6 +80,6 @@ struct sQuestReward
 C_ASSERT(FIELD_OFFSET(sQuestReward, m_nGold) == 0x20);
 C_ASSERT(FIELD_OFFSET(sQuestReward, m_strQuestCodeName) == 0x34);
 C_ASSERT(FIELD_OFFSET(sQuestReward, m_mapItem) == 0x53);
-C_ASSERT(FIELD_OFFSET(sQuestReward, m_ab06B) == 0x6B);
+C_ASSERT(FIELD_OFFSET(sQuestReward, m_aadwSlotItem) == 0x6B);
 C_ASSERT(FIELD_OFFSET(sQuestReward, m_by3DB) == 0x3DB);
 C_ASSERT(sizeof(sQuestReward) == 0x3DC);

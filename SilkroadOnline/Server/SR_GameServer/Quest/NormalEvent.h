@@ -332,11 +332,15 @@ C_ASSERT(sizeof(sQuestScriptListA) == 0x28);
 // (sub_92CFA0) are the compiler's: the string, the five vectors and the map.
 struct sQuestScriptBlock
 {
-    BYTE                        m_ab00[0x50];       // +0000
+    DWORD                       m_adwNPCHandler[8]; // +0000 the quest's NPC handlers (C63x)
+    BYTE                        m_ab20[0x30];       // +0020
     std::string                 m_str50;            // +0050
-    BYTE                        m_ab6C[0x34];       // +006C
+    DWORD                       m_dwQuestID;        // +006C the quest the script runs for
+    BYTE                        m_ab70[0x30];       // +0070
     DWORD                       m_dwFlags;          // +00A0 the flags of the quest being set up
-    BYTE                        m_abA4[0x2ED0];     // +00A4
+    BYTE                        m_abA4[0x2C];       // +00A4
+    int                         m_nNPCHandlerCount; // +00D0 the entries of m_adwNPCHandler
+    BYTE                        m_abD4[0x2EA0];     // +00D4
     std::vector<std::string>    m_vec2F74;          // +2F74
     std::vector<std::string>    m_vec2F84;          // +2F84
     std::vector<std::string>    m_vec2F94;          // +2F94
@@ -344,12 +348,16 @@ struct sQuestScriptBlock
     std::vector<std::string>    m_vec2FB4;          // +2FB4
     std::map<DWORD, DWORD>      m_map2FC4;          // +2FC4 4-byte key and value (sub_92D3C0)
     IGObj*                      m_pPlayer;          // +2FD0 the player the quest script runs for
-    BYTE                        m_ab2FD4[0x0C];     // +2FD4
+    IGObj*                      m_pObject;          // +2FD4 the other object of the event (C63x)
+    int                         m_nKind;            // +2FD8 the kind of the event
+    BYTE                        m_ab2FDC[0x04];     // +2FDC
 };
 
 C_ASSERT(FIELD_OFFSET(sQuestScriptBlock, m_str50) == 0x50);
 
 C_ASSERT(FIELD_OFFSET(sQuestScriptBlock, m_dwFlags) == 0xA0);
+
+C_ASSERT(FIELD_OFFSET(sQuestScriptBlock, m_nNPCHandlerCount) == 0xD0);
 
 C_ASSERT(FIELD_OFFSET(sQuestScriptBlock, m_vec2F74) == 0x2F74);
 

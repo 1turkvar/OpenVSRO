@@ -570,3 +570,9 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [GS-2456](GS-2456.md) | SR_GameServer quest scripts | crash | Potion quest item deletion writes its result over its own return address |
 | [GS-2457](GS-2457.md) | SR_GameServer quest scripts | crash | Potion quest talk writes five answers into an array of three |
 | [GS-2458](GS-2458.md) | SR_GameServer quest scripts | minor | Potion quest pay logs format the code name with %d |
+| [GS-2459](GS-2459.md) | SR_GameServer quest scripts | crash | Quest clear deletes the static mission handlers |
+| [GS-2460](GS-2460.md) | SR_GameServer quest scripts | crash | Quest value list reads a NULL list for a missing key |
+| [GS-2461](GS-2461.md) | SR_GameServer quest scripts | wrong | Quest start check uses a stale index for the "any quest done" list |
+| [GS-2462](GS-2462.md) | SR_GameServer quest scripts | minor | Quest reward index list runs over its array |
+| [GS-2463](GS-2463.md) | SR_GameServer quest scripts | minor | Quest talk log formats the code name with %d |
+| [GS-2464](GS-2464.md) | SR_GameServer quest scripts | minor | Tutorial quest talk log formats the code name with %d |
