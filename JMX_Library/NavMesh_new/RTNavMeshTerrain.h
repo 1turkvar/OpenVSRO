@@ -40,8 +40,10 @@ struct SNavObjInstance
     // The placement of the instance: rows 0 .. 2 rotate the normals of its triangle cells
     // (CRTNavCellTri::GetWorldNormal).
     Matrix44            m_matWorld;     // +20
-    // +60 .. +AF: not read by the ported code yet; +A0 is a vector of 6-byte links (chunk 123).
-    BYTE                m_ab60[0x50];   // +60
+    // The inverse of m_matWorld (CRTNavMeshTerrain::FindNearestObjectHit).
+    Matrix44            m_matInvWorld;  // +60
+    // +A0 .. +AF: a vector of 6-byte links (the loader, chunk 123).
+    BYTE                m_abA0[0x10];   // +A0
     CRTNavMeshTerrain*  m_pTerrain;     // +B0 the region mesh holding the instance
     CRTNavMesh*         m_pMesh;        // +B4 the object mesh (a dungeon mesh: m_nType 3)
     _SDunBlock*         m_pBlock;       // +B8 the dungeon block of a dungeon mesh
@@ -52,6 +54,7 @@ C_ASSERT(FIELD_OFFSET(SNavObjInstance, m_vPos) == 0x06);
 C_ASSERT(FIELD_OFFSET(SNavObjInstance, m_wIDLow) == 0x18);
 C_ASSERT(FIELD_OFFSET(SNavObjInstance, m_wIDHigh) == 0x1E);
 C_ASSERT(FIELD_OFFSET(SNavObjInstance, m_matWorld) == 0x20);
+C_ASSERT(FIELD_OFFSET(SNavObjInstance, m_matInvWorld) == 0x60);
 C_ASSERT(FIELD_OFFSET(SNavObjInstance, m_pTerrain) == 0xB0);
 C_ASSERT(FIELD_OFFSET(SNavObjInstance, m_pMesh) == 0xB4);
 
@@ -107,6 +110,13 @@ public:
     // sub_99FBB0 (terrain in eax, ID in edi): the object instance of the ID (high WORD +1E,
     // low WORD +18), NULL without one.
     SNavObjInstance* FindObject(DWORD dwID);
+    // sub_9A1310 (terrain in eax, pTo in ebx, pFrom in edi): for every object instance, the
+    // segment pFrom -> pTo (region coordinates) in the instance's space against the triangle
+    // cells of its object mesh (a dungeon mesh: its block's object mesh); a hit nearer to
+    // pFrom than *pfDist sets *pfDist, pOut->dw00 (the cell) and pOut->pos (back in region
+    // coordinates). TRUE when a hit was taken.
+    BOOL FindNearestObjectHit(const Vector3* pTo, const Vector3* pFrom, NavPlace* pOut,
+                              float* pfDist);
 
 public:
     std::vector<SNavObjInstance*>       m_vecObject;        // +14 the instances of the region

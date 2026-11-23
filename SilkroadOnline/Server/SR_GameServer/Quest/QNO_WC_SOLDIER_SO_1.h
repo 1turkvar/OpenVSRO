@@ -72,8 +72,8 @@ public:
     // address (or BSAssertFail's eax) in eax; no caller reads it.
     virtual void SendNpcIDs(IGObj* pObj);                                   // 22
     virtual void SendNpcIDs2(IGObj* pObj);                                  // 23
-    // 24 (vf24 0x89A3F0; the same code as CBasicQuest's 0x926B20, not ported yet): the quest is
-    // registered at the reference object of the NPC code name.
+    // 24 (vf24 0x89A3F0; the same code as CBasicQuest's 0x926B20, CQuestBase::RegisterAtRefObj):
+    // the quest is registered at the reference object of the NPC code name.
     virtual int RegisterAtNPC(const char* pszCodeName);                     // 24
     // 25 / 26 / 27 (vf25 0x89B0D0 / vf26 0x89B530 / vf27 0x89B870): the talk of the soldier, of
     // Islam and of the horse (the NPC, the event, the menu kind: 0 opened, 2 answered; the

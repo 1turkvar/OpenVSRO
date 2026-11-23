@@ -13,6 +13,7 @@
 #include "NavMesh_new/MapLoader.h"
 #include "NavMesh_new/RTNavEdge.h"
 #include "NavMesh_new/RTNavMesh.h"
+#include "NavMesh_new/RTNavMeshDungeon.h"       // _SDunBlock::FindNearestHit
 #include "NavMesh_new/RTNavMeshTerrain.h"        // CRTNavMeshTerrain::LinkEdges
 
 static const char s_szRegionManagerBodyFile[] =
@@ -166,6 +167,24 @@ BOOL CRegionManagerBody::Load(IGFXFileManager* pFileManager, const char* pszPath
     return bResult;
 }
 
+void CRegionManagerBody::Clear()
+{
+    ReleaseAll();
+    for (ObjectInfoMap::iterator it = m_mapObjectInfo.begin(); it != m_mapObjectInfo.end(); ++it)
+        g_poolNavCallBack2.Delete(it->second);
+    m_mapObjectInfo.clear();
+    for (ZoneObjectMap::iterator it = m_mapZoneObject.begin(); it != m_mapZoneObject.end(); ++it)
+    {
+        SNavCallBack* pObj = it->second;
+        if (pObj)
+            delete pObj->m_pVec28;
+        g_poolNavCallBack.FreeRaw(pObj);
+    }
+    m_mapZoneObject.clear();
+    m_mapObjectValue.clear();
+    g_pMapLoader->Clear();
+}
+
 // NoOp_16 (0x98AA50)
 void CRegionManagerBody::OnVisitMeshB(CRTNavMesh* pMesh)
 {
@@ -279,6 +298,52 @@ BOOL CRegionManagerBody::SetObjectValue(DWORD dwKey, DWORD dwValue)
 
 // ---------------------------------------------------------------------------------------------
 // CRegionManagerBody: places and moves
+
+BOOL CRegionManagerBody::FindNearestHit(const NavPlace* pPlace, const Vector3* pFrom,
+                                        const Vector3* pTo, NavPlace* pOut, float* pfDist)
+{
+    if (!pPlace)
+        return FALSE;
+    if (pPlace->wRegionID & 0x8000)
+    {
+        _SDunBlock* pBlock = (_SDunBlock*)pPlace->dw04;
+        if (!pBlock)
+            return FALSE;
+        pOut->wRegionID = pPlace->wRegionID;
+        return pBlock->FindNearestHit(TRUE, pPlace, pFrom, pTo, pOut, pfDist);
+    }
+    BOOL bResult = FALSE;
+    for (int nDX = -1; nDX <= 1; ++nDX)
+    {
+        for (int nDZ = -1; nDZ <= 1; ++nDZ)
+        {
+            WORD wRegionID = MAKEWORD((BYTE)(RegionX(pPlace->wRegionID) + nDX),
+                                      (BYTE)(RegionZ(pPlace->wRegionID) + nDZ));
+            CRTNavMesh* pMesh = GetRegionMesh(wRegionID);
+            if (!pMesh)
+                continue;
+            float fOffX = (float)(nDX * REGION_SIZE);
+            float fOffZ = (float)(REGION_SIZE * nDZ);
+            Vector3 vFrom;
+            vFrom.x = pFrom->x - fOffX;
+            vFrom.y = pFrom->y;
+            vFrom.z = pFrom->z - fOffZ;
+            Vector3 vTo;
+            vTo.x = pTo->x - fOffX;
+            vTo.y = pTo->y;
+            vTo.z = pTo->z - fOffZ;
+            if (static_cast<CRTNavMeshTerrain*>(pMesh)->FindNearestObjectHit(&vTo, &vFrom, pOut,
+                                                                             pfDist))
+            {
+                bResult = TRUE;
+                pOut->x = pOut->x + fOffX;
+                pOut->z = pOut->z + fOffZ;
+                pOut->wRegionID = pPlace->wRegionID;
+            }
+        }
+    }
+    return bResult;
+}
 
 BOOL CRegionManagerBody::GetRegionOffset(WORD wFromRegionID, WORD wToRegionID, Vector3* pOut)
 {

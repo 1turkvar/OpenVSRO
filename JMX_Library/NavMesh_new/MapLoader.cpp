@@ -55,6 +55,30 @@ void InitQuoteSeparators(STRING_SEPARATORS* pSeparators)
     StringSeparators_Add(pSeparators, '"');
 }
 
+// The inline skip of a file header (FindNvmObject): a buffered read of nSize bytes without the
+// copy.
+void Archive_SkipBuffered(CJArchiveFm* pArchive, UINT nSize)
+{
+    if (pArchive->m_pCur + nSize > pArchive->m_pEnd)
+        pArchive->Refill((UINT)(pArchive->m_pCur - pArchive->m_pEnd + nSize));
+    pArchive->m_pCur += nSize;
+}
+
+// The inline skip of the link lists (FindNvmObject): inside the buffer only the read position
+// moves; otherwise (or when writing) the buffer is flushed and the file position moves.
+void Archive_Skip(CJArchiveFm* pArchive, int nSize)
+{
+    if (pArchive->m_bWrite || nSize < 0 || nSize > pArchive->m_pEnd - pArchive->m_pCur)
+    {
+        pArchive->Flush();
+        pArchive->m_pFileManager->Seek(pArchive->m_hFile, nSize, FILE_CURRENT);
+    }
+    else
+    {
+        pArchive->m_pCur += nSize;
+    }
+}
+
 } // namespace
 
 // ---------------------------------------------------------------------------------------------
@@ -301,6 +325,202 @@ void CMapLoader::LoadTile2D(IGFXFileManager* pFileManager, HANDLE hSrc)
         strPath.append(strToken.c_str());
     }
     ::operator delete(pBuffer);
+}
+
+// ---------------------------------------------------------------------------------------------
+// CMapLoader: Initialize / Clear and the dungeons
+
+BOOL CMapLoader::Initialize(IGFXFileManager* pFileManager, const char* pszPath)
+{
+    Clear();
+    m_dw14 = 1;
+    if (pFileManager)
+    {
+        m_pFileManager = pFileManager;
+    }
+    else
+    {
+        // The binary also copies pszPath into a string it never reads.
+        if (!m_AutoFileManager.LoadDll("GFXFileManager.dll"))
+        {
+            if (!BSAssertDialog(331, s_szMapLoaderFile,
+                                "GFXFileManager.dll Load Fail!(MapLoader::Initialize)"))
+            {
+                DebugBreak();
+            }
+            return FALSE;
+        }
+        m_pFileManager = m_AutoFileManager.CreateObject(0, "", 2, 0, NULL);
+        m_bOwnFileManager = TRUE;
+        std::string strRoot(pszPath);
+        strRoot.append("data\\", 5);
+        m_pFileManager->SetRootDirectory(strRoot.c_str());
+    }
+    InitDirectionTable();
+    // The archive of mapinfo.mfo stays open until the end (its destructor closes it).
+    CJArchiveFm ar;
+    m_pFileManager->OpenArchive(&ar, "navmesh\\mapinfo.mfo", GENERIC_READ, 0);
+    LoadMapInfo(&ar);
+    HANDLE hFile = m_pFileManager->Open("navmesh\\object.ifo", GENERIC_READ, 0);
+    LoadObjectInfo(hFile);
+    m_pFileManager->Close(hFile);
+    hFile = m_pFileManager->Open("navmesh\\objext.ifo", GENERIC_READ, 0);
+    LoadObjectExtInfo(hFile);
+    m_pFileManager->Close(hFile);
+    hFile = m_pFileManager->Open("navmesh\\tile2d.ifo", GENERIC_READ, 0);
+    LoadTile2D(m_pFileManager, hFile);
+    m_pFileManager->Close(hFile);
+    hFile = m_pFileManager->Open("dungeon\\dungeoninfo.txt", GENERIC_READ, 0);
+    LoadDungeonInfo(hFile);
+    m_pFileManager->Close(hFile);
+    return TRUE;
+}
+
+BOOL CMapLoader::Clear()
+{
+    FlushUnusedMeshes();
+    for (DungeonInfoMap::iterator it = m_sDungeonInfo.begin(); it != m_sDungeonInfo.end(); ++it)
+        delete it->second;
+    m_sDungeonInfo.clear();
+    // BUG(GS-2450): m_sDungeonInfoH keeps the deleted dungeon infos, and the object / objext /
+    // tile tables stay filled; the next Initialize asserts for every dungeon name (217) and
+    // appends the tables a second time.
+    memset(m_abRegionBit, 0, sizeof(m_abRegionBit));
+    if (m_bOwnFileManager && m_AutoFileManager.m_hDll && m_pFileManager)
+    {
+        // The release of the manager to the DLL (inline in the server build).
+        typedef void (__stdcall* PFN_RELEASE_OBJECT)(IGFXFileManager* pObject);
+        PFN_RELEASE_OBJECT pfnRelease = (PFN_RELEASE_OBJECT)GetProcAddress(
+            m_AutoFileManager.m_hDll, "GFXDllReleaseObject");
+        pfnRelease(m_pFileManager);
+        --m_AutoFileManager.m_nRef;
+    }
+    m_bOwnFileManager = FALSE;
+    m_pFileManager = NULL;
+    if (m_AutoFileManager.m_hDll)
+    {
+        if (m_AutoFileManager.m_nRef)
+        {
+            MessageBoxA(NULL, "Ref != 0", "FreeDll Fail!", 0);
+        }
+        else
+        {
+            FreeLibrary(m_AutoFileManager.m_hDll);
+            m_AutoFileManager.m_hDll = NULL;
+        }
+    }
+    m_list28C8.clear();
+    return TRUE;
+}
+
+BOOL CMapLoader::FindNvmObject(SNvmObjEntry* pOut, DWORD dwID)
+{
+    CJArchiveFm ar;
+    char szPath[256];
+    sprintf_s(szPath, sizeof(szPath), "navmesh\\nv_%04x.nvm", HIWORD(dwID));
+    if (!m_pFileManager->OpenArchive(&ar, szPath, GENERIC_READ, 0))
+        return FALSE;
+    Archive_SkipBuffered(&ar, 12);              // the file header
+    WORD wCount;
+    ar.ReadValue(wCount);
+    for (int i = 0; i < (int)wCount; ++i)
+    {
+        ar.Read((char*)pOut, sizeof(SNvmObjEntry));
+        if (pOut->wUID == LOWORD(dwID))
+            return TRUE;
+        WORD wLinks;
+        ar.ReadValue(wLinks);
+        Archive_Skip(&ar, 6 * (int)wLinks);
+    }
+    return FALSE;
+}
+
+void CMapLoader::LoadDungeonInfo(HANDLE hSrc)
+{
+    if (hSrc == INVALID_HANDLE_VALUE
+        && !BSAssertDialog(177, s_szMapLoaderFile, "hSrc(%s) != INVALID_HANDLE_VALUE", "DofInfo"))
+    {
+        DebugBreak();
+    }
+    int nSize;
+    char* pBuffer = ReadWholeFile(m_pFileManager, hSrc, &nSize, true);
+    CStringLineReader reader;
+    std::string strToken;
+    STRING_SEPARATORS separators;
+    InitQuoteSeparators(&separators);
+    // The whole text (the file has no 12-byte header).
+    reader.m_bSingleBreaks = TRUE;
+    reader.m_bSkipBlanks = TRUE;
+    reader.Attach(pBuffer, nSize);
+    for (CStringProcess* pLine = reader.NextNonEmptyLine(); pLine;
+         pLine = reader.NextNonEmptyLine())
+    {
+        // Only the low byte of the flag is tested.
+        if (!(BYTE)pLine->ReadInt())
+            continue;
+        UINT nRid = (UINT)pLine->ReadInt();
+        if (nRid >= 0x8000
+            && !BSAssertDialog(205, s_szMapLoaderFile, "iRid >= 0 && iRid <= 0x7FFF"))
+        {
+            DebugBreak();
+        }
+        WORD wDungeonID = (WORD)(nRid | 0x8000);
+        pLine->SkipPast('"');
+        pLine->ReadToken(&strToken, &separators);
+        _strlwr_s(const_cast<char*>(strToken.c_str()), strToken.size() + 1);
+        SDungeonInfo* pDI = new SDungeonInfo;
+        pDI->wDungeonID = wDungeonID;
+        pDI->m_sDofName.assign(strToken.c_str());
+        m_sDungeonInfo[wDungeonID] = pDI;
+        if (m_sDungeonInfoH.find(pDI->m_sDofName) != m_sDungeonInfoH.end()
+            && !BSAssertDialog(217, s_szMapLoaderFile,
+                               "m_sDungeonInfoH.find(pDI->m_sDofName) == m_sDungeonInfoH.end()"))
+        {
+            DebugBreak();
+        }
+        m_sDungeonInfoH[pDI->m_sDofName] = pDI;
+    }
+    ::operator delete(pBuffer);
+
+    // The entrances: the objects of objext.ifo with a second name.
+    for (ObjExtInfoMap::iterator it = m_sObjExtInfo.begin(); it != m_sObjExtInfo.end(); ++it)
+    {
+        if (!it->second.strName2.size())
+            continue;
+        DWORD dwID = it->first;
+        SNvmObjEntry entry;
+        if (!FindNvmObject(&entry, dwID))
+            continue;                           // nullsub_1 (an empty trace call)
+        const SObjInfo& obj = m_vecObjInfo.at(entry.dwObjIndex);
+        DungeonInfoNameMap::iterator itH = m_sDungeonInfoH.find(obj.strName);
+        if (itH == m_sDungeonInfoH.end()
+            && !BSAssertDialog(238, s_szMapLoaderFile, "itH != m_sDungeonInfoH.end()"))
+        {
+            DebugBreak();
+        }
+        SDungeonInfo* pDI = itH->second;
+        // The binary sets both matrices to the identity first; RotationY sets every element.
+        Matrix44 matWorld;
+        Matrix44_RotationY(&matWorld, entry.fYaw);
+        matWorld._41 = entry.vPos.x;
+        matWorld._42 = entry.vPos.y;
+        matWorld._43 = entry.vPos.z;
+        Matrix44 matTemp;
+        Matrix44 matInvWorld = *Matrix44_InverseAffine(&matTemp, &matWorld);
+        if (pDI->m_sEnterPos.find(it->second.strName2) != pDI->m_sEnterPos.end()
+            && !BSAssertDialog(250, s_szMapLoaderFile,
+                               "pDI->m_sEnterPos.find(OEI.m_sDgnEntranceName) == "
+                               "pDI->m_sEnterPos.end()"))
+        {
+            DebugBreak();
+        }
+        SDungeonEnterPos& pos = pDI->m_sEnterPos[it->second.strName2];
+        pos.wRegionID = HIWORD(dwID);
+        pos.fAngle = entry.fYaw;
+        pos.vPos = entry.vPos;
+        pos.matWorld = matWorld;
+        pos.matInvWorld = matInvWorld;
+    }
 }
 
 // ---------------------------------------------------------------------------------------------

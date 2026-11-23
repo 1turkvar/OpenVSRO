@@ -70,6 +70,24 @@ CJArchiveFm& operator>>(CJArchiveFm& ar, SNavResHeader& header);
 
 CJArchiveFm& operator>>(CJArchiveFm& ar, SNavCpdHeader& header);
 
+// An object entry of a region's "navmesh\nv_<region>.nvm" (0x1E bytes, packed; read in one
+// piece by CMapLoader::FindNvmObject, then a WORD count of 6-byte links follows each entry).
+#pragma pack(push, 2)
+struct SNvmObjEntry
+{
+    DWORD       dwObjIndex;     // +00 index into CMapLoader::m_vecObjInfo
+    Vector3     vPos;           // +04 the position in the region
+    WORD        w10;            // +10
+    float       fYaw;           // +12 rotation about Y (radians)
+    WORD        wUID;           // +16 the ID inside the region (low WORD of the objext.ifo ID)
+    BYTE        ab18[0x06];     // +18
+};
+#pragma pack(pop)
+
+C_ASSERT(FIELD_OFFSET(SNvmObjEntry, fYaw) == 0x12);
+C_ASSERT(FIELD_OFFSET(SNvmObjEntry, wUID) == 0x16);
+C_ASSERT(sizeof(SNvmObjEntry) == 0x1E);
+
 // An object of "navmesh\object.ifo" (0x20 bytes; CMapLoader::m_vecObjInfo).
 struct SObjInfo
 {
@@ -206,10 +224,25 @@ public:
     virtual ~CMapLoader();                                                      // 0
 
     // sub_9A96F0 (loader in edx, file manager in ecx, path pushed; CRegionManagerBody::Load):
-    // the file manager (GFXFileManager.dll when pFileManager is NULL), then mapinfo.mfo,
-    // object.ifo, objext.ifo, tile2d.ifo and dungeon\dungeoninfo.txt. Provided by chunk 62
-    // (pending there).
+    // Clear, then the file manager (a plain file system manager of GFXFileManager.dll with the
+    // root pszPath + "data\\" when pFileManager is NULL; FALSE when the DLL does not load), the
+    // direction table, then mapinfo.mfo, object.ifo, objext.ifo, tile2d.ifo and
+    // dungeon\dungeoninfo.txt; TRUE.
     BOOL Initialize(IGFXFileManager* pFileManager, const char* pszPath);
+    // sub_9A9C50 (loader in ecx; CRegionManagerBody::Clear, Initialize): the unused object
+    // meshes, the dungeon infos (deleted; see BUG(GS-2450)), the region bits, the own file
+    // manager and the DLL ("Ref != 0" message box while managers are alive), the list +28C8;
+    // TRUE.
+    BOOL Clear();
+    // sub_9A8B10 (__thiscall on the handle, loader pushed): "dungeon\dungeoninfo.txt" (per line:
+    // a flag, the region ID, the quoted .dof name) into m_sDungeonInfo / m_sDungeonInfoH; then
+    // every objext.ifo object with a second name (the entrance) is looked up in its region's
+    // .nvm and becomes an entrance of the dungeon named by its object.ifo name.
+    void LoadDungeonInfo(HANDLE hSrc);
+    // sub_9A8830 (loader in ecx, out in edx, ID pushed): the entry of the objext.ifo ID (high
+    // WORD the region, low WORD the entry's wUID) from "navmesh\nv_<region>.nvm" into *pOut;
+    // FALSE when the file does not open or has no such entry.
+    BOOL FindNvmObject(SNvmObjEntry* pOut, DWORD dwID);
     // sub_9A8000 (archive in eax, loader in ecx): the 12-byte header (asserts that the archive
     // is open; nothing is read when it is not), the map info and the region bits.
     void LoadMapInfo(CJArchiveFm* pArchive);

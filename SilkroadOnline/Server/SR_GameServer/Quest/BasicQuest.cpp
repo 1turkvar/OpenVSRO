@@ -1,6 +1,10 @@
 #include "SR_GameServer/Quest/BasicQuest.h"
 
 #include <map>
+#include <string.h>
+
+#include "SR_GameServer/GameExtern.h"              // GameReferenceData_FindObjByCodeName
+#include "SR_GameServer/GameServerExtern.h"        // g_pGameReferenceData
 
 #include "SR_GameServer/GObjNPCNPC.h"
 #include "BSLib/BSDebug.h"
@@ -13,6 +17,33 @@
 #include "SR_GameServer/MapFind.h"
 #include "SR_GameServer/QuestGameServer.h"         // Quest::CGameServer
 #include "SR_GameServer/Quest/NormalEvent.h"       // g_pEventGameServer
+
+RefObjQuestIDMap g_mapRefObjQuestIDs;
+
+// CBasicQuest::vf79 (0x926B20).
+int CQuestBase::RegisterAtRefObj(const char* pszCodeName)
+{
+    std::string strCodeName(pszCodeName, strlen(pszCodeName));
+    if (!g_pGameReferenceData)
+        BSAssertFail();
+    const BYTE* pRefObj = GameReferenceData_FindObjByCodeName(g_pGameReferenceData, strCodeName);
+    if (!pRefObj)
+    {
+        BSAssertFail();
+        return 0;
+    }
+    const DWORD& dwRefObjID = *(const DWORD*)(pRefObj + 0x08);
+    RefObjQuestIDMap::iterator it = g_mapRefObjQuestIDs.find(dwRefObjID);
+    if (it == g_mapRefObjQuestIDs.end())
+    {
+        std::vector<DWORD>* pVec = new std::vector<DWORD>;
+        pVec->push_back(m_dwID);
+        g_mapRefObjQuestIDs.insert(RefObjQuestIDMap::value_type(dwRefObjID, pVec));
+        return 1;
+    }
+    g_mapRefObjQuestIDs[dwRefObjID]->push_back(m_dwID);
+    return 1;
+}
 
 // sub_91B900 (checked iterators: find, then the value of the node).
 CReferenceData::RefQuestRewardItemGroupMap* CReferenceData::FindQuestRewardItems(DWORD dwQuestID)

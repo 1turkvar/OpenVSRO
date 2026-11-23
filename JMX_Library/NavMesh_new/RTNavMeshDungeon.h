@@ -13,6 +13,7 @@
 #include "NavMesh_new/RTNavMesh.h"
 
 class CJArchiveFm;
+struct NavPlace;            // NavMesh_new/RegionID.h
 struct SDungeonEnterPos;    // NavMesh_new/MapLoader.h
 
 // RTNavMeshDungeon.h: the navigation mesh of a dungeon (CRTNavMeshDungeon, vftable 0xB43594 of
@@ -76,6 +77,13 @@ struct _SDunBlock
     // sub_998040 (position in eax, block in ecx): the position transformed in place by
     // m_matWorld (rows 0 .. 2 and the translation row; no division by w); eax: pPos.
     Vector3* ToWorld(Vector3* pPos);
+    // sub_9980D0 (__thiscall, retn 0x18; pPlace not used): the segment pFrom -> pTo (dungeon
+    // coordinates) in the block's space against the triangle cells of m_pNMO; a hit nearer to
+    // pFrom than *pfDist sets *pfDist, pOut->dw00 (the cell) and pOut->pos (dungeon
+    // coordinates). bLinked: the blocks of GetBlockList114 of the owner mesh are tried too
+    // (without their own lists). TRUE when a hit was taken.
+    BOOL FindNearestHit(BOOL bLinked, const NavPlace* pPlace, const Vector3* pFrom,
+                        const Vector3* pTo, NavPlace* pOut, float* pfDist);
 
     DWORD                       m_dwIndex;          // +000 the index in m_vecBlock, -1
     std::string                 m_strObjName;       // +004 the object mesh (key of the cache)

@@ -46,7 +46,9 @@ public:
     virtual void Slot26() = 0;                                                  // 26
     virtual void Slot27() = 0;                                                  // 27
     virtual void Slot28() = 0;                                                  // 28
-    virtual void Slot29() = 0;                                                  // 29
+    // The base directory of the plain files (CMapLoader::Initialize: the data path + "data\\"
+    // on its own file system manager); eax is not read. Name ours.
+    virtual BOOL SetRootDirectory(const char* pszPath) = 0;                     // 29
     virtual void Slot30() = 0;                                                  // 30
     virtual void Slot31() = 0;                                                  // 31
     virtual void Slot32() = 0;                                                  // 32

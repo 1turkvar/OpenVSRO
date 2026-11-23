@@ -815,3 +815,9 @@ int EventScript_LoadFiles()
     }
     return 1;
 }
+
+// vf27 (0x92E9A0): the same code as CBasicQuest::vf79 (0x926B20).
+int CNormalEvent::CheckItemCodeName(const char* pszCodeName)
+{
+    return RegisterAtRefObj(pszCodeName);
+}

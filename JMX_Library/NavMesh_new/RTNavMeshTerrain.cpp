@@ -1,7 +1,11 @@
 #include "NavMesh_new/RTNavMeshTerrain.h"
 
+#include <math.h>
+
 #include "BSLib/BSDebug.h"
 #include "NavMesh_new/RegionID.h"
+#include "NavMesh_new/RTNavMeshDungeon.h"       // _SDunBlock
+#include "NavMesh_new/RTNavMeshObj.h"
 
 // RTNavMeshTerrain.cpp: the members of CRTNavMeshTerrain ported so far (the constructor,
 // destructor and slots 2 .. 4 come with chunks 92 / 106 / 123).
@@ -12,6 +16,56 @@ static const char s_szRTNavMeshTerrainFile[] =
 // The side of a region (dbl_B45AD0) and of a tile (dbl_B45AC8 20.0, dbl_B45AD8 -20.0).
 static const double NAVTERRAIN_REGION_SIZE = 1920.0;
 static const double NAVTERRAIN_TILE_SIZE = 20.0;
+
+BOOL CRTNavMeshTerrain::FindNearestObjectHit(const Vector3* pTo, const Vector3* pFrom,
+                                             NavPlace* pOut, float* pfDist)
+{
+    BOOL bResult = FALSE;
+    for (std::vector<SNavObjInstance*>::iterator it = m_vecObject.begin();
+         it != m_vecObject.end(); ++it)
+    {
+        SNavObjInstance* pInst = *it;
+        const Matrix44& matInv = pInst->m_matInvWorld;
+        CRTNavMesh* pMesh = pInst->m_pMesh;
+        if (pMesh->m_nType == 3)
+            pMesh = pInst->m_pBlock->m_pNMO;
+        Vector3 vFrom;
+        vFrom.x = matInv._21 * pFrom->y + pFrom->x * matInv._11 + matInv._31 * pFrom->z
+                + matInv._41;
+        vFrom.y = matInv._22 * pFrom->y + matInv._12 * pFrom->x + matInv._32 * pFrom->z
+                + matInv._42;
+        vFrom.z = matInv._23 * pFrom->y + matInv._13 * pFrom->x + matInv._33 * pFrom->z
+                + matInv._43;
+        Vector3 vTo;
+        vTo.x = matInv._21 * pTo->y + matInv._11 * pTo->x + matInv._31 * pTo->z + matInv._41;
+        vTo.y = matInv._22 * pTo->y + matInv._12 * pTo->x + matInv._32 * pTo->z + matInv._42;
+        vTo.z = matInv._23 * pTo->y + matInv._13 * pTo->x + matInv._33 * pTo->z + matInv._43;
+        Vector3 vHit;
+        CRTNavCellTri* pCell =
+            static_cast<CRTNavMeshObj*>(pMesh)->FindNearestHit(&vHit, &vFrom, &vTo);
+        if (!pCell)
+            continue;
+        // Back into region coordinates by m_matWorld.
+        const Matrix44& mat = pInst->m_matWorld;
+        Vector3 vWorld;
+        vWorld.x = mat._31 * vHit.z + mat._11 * vHit.x + mat._21 * vHit.y + mat._41;
+        vWorld.y = mat._22 * vHit.y + mat._12 * vHit.x + mat._32 * vHit.z + mat._42;
+        vWorld.z = vHit.x * mat._13 + vHit.y * mat._23 + vHit.z * mat._33 + mat._43;
+        float fDX = pFrom->x - vWorld.x;
+        float fDY = pFrom->y - vWorld.y;
+        float fDZ = pFrom->z - vWorld.z;
+        float fDistSq = fDY * fDY + fDX * fDX + fDZ * fDZ;
+        float fDist = (float)sqrt(fDistSq);
+        if (fDist < *pfDist)
+        {
+            *pfDist = fDist;
+            pOut->pos = vWorld;
+            pOut->dw00 = (DWORD)pCell;
+            bResult = TRUE;
+        }
+    }
+    return bResult;
+}
 
 BOOL CRTNavMeshTerrain::FindHeight(Vector3* pPos)
 {

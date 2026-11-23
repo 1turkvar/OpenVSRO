@@ -8,6 +8,7 @@
 #include "NavMesh_new/MapLoader.h"
 #include "NavMesh_new/RegionID.h"               // NavPlace
 #include "NavMesh_new/RegionManagerBody.h"      // SNavMoveContext
+#include "NavMesh_new/RTNavMeshObj.h"
 
 static const char s_szRTNavMeshDungeonFile[] =
     "D:\\WORK2005\\Source\\JMX_Library\\NavMesh_new\\RTNavMeshDungeon.cpp";
@@ -139,6 +140,58 @@ void _SDunBlock::LoadMesh()
         DebugBreak();
     if (m_pNMO)
         m_pNMO->m_pLinkedMesh = m_pOwnerMesh;
+}
+
+BOOL _SDunBlock::FindNearestHit(BOOL bLinked, const NavPlace* pPlace, const Vector3* pFrom,
+                                const Vector3* pTo, NavPlace* pOut, float* pfDist)
+{
+    BOOL bResult = FALSE;
+    const Matrix44& matInv = m_matInvWorld;
+    Vector3 vFrom;
+    vFrom.x = matInv._21 * pFrom->y + matInv._11 * pFrom->x + matInv._31 * pFrom->z
+            + matInv._41;
+    vFrom.y = matInv._22 * pFrom->y + matInv._12 * pFrom->x + matInv._32 * pFrom->z
+            + matInv._42;
+    vFrom.z = matInv._23 * pFrom->y + matInv._13 * pFrom->x + matInv._33 * pFrom->z
+            + matInv._43;
+    Vector3 vTo;
+    vTo.x = matInv._21 * pTo->y + matInv._11 * pTo->x + matInv._31 * pTo->z + matInv._41;
+    vTo.y = matInv._22 * pTo->y + matInv._12 * pTo->x + matInv._32 * pTo->z + matInv._42;
+    vTo.z = matInv._23 * pTo->y + matInv._13 * pTo->x + matInv._33 * pTo->z + matInv._43;
+    Vector3 vHit;
+    CRTNavCellTri* pCell = static_cast<CRTNavMeshObj*>(m_pNMO)->FindNearestHit(&vHit, &vFrom,
+                                                                                 &vTo);
+    if (pCell)
+    {
+        Vector3 vWorld;
+        vHit = *Vector3::TransformCoord(&vWorld, &vHit, &m_matWorld);
+        float fDX = pFrom->x - vHit.x;
+        float fDY = pFrom->y - vHit.y;
+        float fDZ = pFrom->z - vHit.z;
+        float fDistSq = fDY * fDY + fDX * fDX + fDZ * fDZ;
+        float fDist = (float)sqrt(fDistSq);
+        if (fDist < *pfDist)
+        {
+            *pfDist = fDist;
+            pOut->pos = vHit;
+            pOut->dw00 = (DWORD)pCell;
+            bResult = TRUE;
+        }
+    }
+    if (bLinked)
+    {
+        CRTNavMeshDungeon* pDungeon = static_cast<CRTNavMeshDungeon*>(m_pOwnerMesh);
+        std::vector<DWORD>* pList = pDungeon->GetBlockList114(m_dwIndex);
+        for (std::vector<DWORD>::iterator it = pList->begin(); it != pList->end(); ++it)
+        {
+            if (pDungeon->m_vecBlock.at(*it)->FindNearestHit(FALSE, pPlace, pFrom, pTo, pOut,
+                                                             pfDist))
+            {
+                bResult = TRUE;
+            }
+        }
+    }
+    return bResult;
 }
 
 Vector3* _SDunBlock::ToWorld(Vector3* pPos)

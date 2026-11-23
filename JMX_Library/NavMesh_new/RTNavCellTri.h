@@ -51,6 +51,17 @@ public:
     // sub_9C03B0 (cell in esi): the plane of the three corners (Plane::FromPoints), once (flag
     // +89); eax: the plane.
     Plane* GetPlane();
+    // sub_9C0320 (cell in eax, index in ecx): the corner of the index (no range check).
+    Vector3* GetVertex(int nIndex) const
+    {
+        return m_apVertex[nIndex];
+    }
+    // sub_9C04A0 (cell in eax, index in ecx): the side value of the index (the mesh builder
+    // keeps the address of the side's edge there; no range check).
+    DWORD GetSideValue(int nIndex) const
+    {
+        return m_adw28[nIndex];
+    }
 
 public:
     Vector3*    m_apVertex[3];      // +0C the corners (the vertex array of the mesh)

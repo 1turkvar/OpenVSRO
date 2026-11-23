@@ -721,3 +721,9 @@ int CQNO_WC_SOLDIER_SO_1::LoadReward(DWORD dwQuestID)
     m_pReward->m_by50 = pRow->b38;
     return 1;
 }
+
+// vf24 (0x89A3F0): the same code as CBasicQuest::vf79 (0x926B20).
+int CQNO_WC_SOLDIER_SO_1::RegisterAtNPC(const char* pszCodeName)
+{
+    return RegisterAtRefObj(pszCodeName);
+}

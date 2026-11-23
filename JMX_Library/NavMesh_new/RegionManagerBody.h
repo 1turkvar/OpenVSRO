@@ -217,7 +217,10 @@ public:
                               int* pnLimit, CGObj* pObj) = 0;                   // 12
     virtual BOOL GetRegionOffset(WORD wFromRegionID, WORD wToRegionID, Vector3* pOut) = 0; // 13
     virtual BOOL Slot14(int nArg1, int nArg2, int nArg3) = 0;                   // 14
-    virtual BOOL Slot15(int nArg1, int nArg2, int nArg3, int nArg4, int nArg5) = 0; // 15
+    // The cell hit by the segment pFrom -> pTo nearest to pFrom (around the place); *pfDist
+    // the best distance so far.
+    virtual BOOL FindNearestHit(const NavPlace* pPlace, const Vector3* pFrom,
+                                const Vector3* pTo, NavPlace* pOut, float* pfDist) = 0; // 15
     virtual void NormalizePlace(NavPlace* pPlace) = 0;                        // 16
     virtual BOOL Slot17(int nArg1, int nArg2) = 0;                              // 17
     virtual void* GetRegionNav(WORD wRegionID) = 0;                             // 18
@@ -265,7 +268,9 @@ public:
     // CRegionManagerBody::vf01 (0x98A660, chunk 62).
     virtual BOOL Load(IGFXFileManager* pFileManager, const char* pszPath, int bSkipRegionInfo,
                       DWORD dwFlags);                                           // 1
-    // CRegionManagerBody::vf02 (0x98A6E0).
+    // CRegionManagerBody::vf02 (0x98A6E0): ReleaseAll (slot 4), the object infos back to
+    // their pool, the event zone objects (and their vectors +28) back to theirs, the object
+    // values, then CMapLoader::Clear of g_pMapLoader. eax: that result (no caller reads it).
     virtual void Clear();                                                       // 2
     // CRegionManagerBody::vf03 (0x98AB70): two visits of the loaded meshes with empty
     // callbacks. eax: the address of the cache's map; the only caller (CMap::Initialize)
@@ -305,8 +310,13 @@ public:
     virtual BOOL GetRegionOffset(WORD wFromRegionID, WORD wToRegionID, Vector3* pOut); // 13
     // 0x529760 (a "return 1" shared with unrelated classes, retn 0xC).
     virtual BOOL Slot14(int nArg1, int nArg2, int nArg3) { return TRUE; }      // 14
-    // CRegionManagerBody::vf15 (0x98B7E0, chunk 62).
-    virtual BOOL Slot15(int nArg1, int nArg2, int nArg3, int nArg4, int nArg5); // 15
+    // CRegionManagerBody::vf15 (0x98B7E0): a dungeon place (bit 15) asks its block (NavPlace
+    // +04, FALSE without one) and the linked blocks (pOut gets the place's region first); a
+    // field place asks the object instances of the 3 x 3 regions around it (pFrom / pTo moved
+    // into each region; a hit is moved back and gets the place's region). TRUE when a hit
+    // nearer than *pfDist was taken.
+    virtual BOOL FindNearestHit(const NavPlace* pPlace, const Vector3* pFrom,
+                                const Vector3* pTo, NavPlace* pOut, float* pfDist); // 15
     // CRegionManagerBody::vf16 (0x98B9B0): x and z into 0 .. 1920 by moving the region (field
     // regions only). eax is not set; no caller reads it.
     virtual void NormalizePlace(NavPlace* pPlace);                            // 16

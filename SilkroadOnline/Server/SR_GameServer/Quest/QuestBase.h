@@ -2,9 +2,17 @@
 
 #include <winsock2.h>
 #include <windows.h>
+#include <map>
 #include <string>
+#include <vector>
 
 class CGObjPC;
+
+// The quest / event IDs registered at a reference object (key: the reference object ID; the
+// vectors are allocated by CQuestBase::RegisterAtRefObj). The global 0xD26274 (its static
+// constructor / destructor are not identified yet; CGetHaveQuestID::vf03 reads it, chunk 71).
+typedef std::map<DWORD, std::vector<DWORD>*> RefObjQuestIDMap;
+extern RefObjQuestIDMap g_mapRefObjQuestIDs;
 
 // QuestBase.h: CQuestBase (vftable 0xB2A7FC, 20 slots, 0x30 bytes), the base of the quest and
 // event objects of the quest scripts (CBasicQuest / CQuestAType, CNormalEvent / CEventAType and
@@ -22,6 +30,14 @@ public:
     // zero, +0x28 1, the four BYTEs zero.
     explicit CQuestBase(const char* pszCodeName);
     // The destructor (sub_88B0C0, the string only) is the compiler's; not virtual.
+
+    // CBasicQuest::vf79 (0x926B20; BasicQuest.cpp). The same code is a slot of several
+    // classes (CNormalEvent 27 0x92E9A0, CQNO_WC_SOLDIER_SO_1 24 0x89A3F0, CSummonScrollEvent
+    // 25 0x934B20, CQSP_ALL_POTION_1 / 2 / 3 21 0x88B490 / 0x88CF70 / 0x88EAF0); those slots
+    // call this. m_dwID is added to the IDs of the reference object of the code name in
+    // g_mapRefObjQuestIDs (a new vector for its first ID); TRUE. Without such an object
+    // BSAssertFail, FALSE.
+    int RegisterAtRefObj(const char* pszCodeName);
 
     // 0 (mov eax, 1 / ret 8).
     virtual int Slot00(DWORD dwArg1, DWORD dwArg2)
