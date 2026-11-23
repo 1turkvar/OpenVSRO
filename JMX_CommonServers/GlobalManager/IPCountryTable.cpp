@@ -340,7 +340,8 @@ void CIPCountryTable::ParseDottedIP(const char* pszText, DWORD* pdwIP)
 
 int CIPCountryTable::FindInBlock(DWORD dwKey, DWORD dwIP, char* pszOut)
 {
-    IPCountryBlockMap::iterator it = m_mapBlock.lower_bound(dwKey);
+    // 0x462D30 (named STL_tree_LowerBound_8 in the database) is a find.
+    IPCountryBlockMap::iterator it = m_mapBlock.find(dwKey);
     if (it != m_mapBlock.end())
     {
         IP_COUNTRY_RECORD* pBlock = it->second;

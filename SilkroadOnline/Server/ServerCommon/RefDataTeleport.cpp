@@ -103,7 +103,7 @@ int CReferenceData::FindAssocServerByAreaName(const std::string& strName)
     {
         const char* pszEntry = (*it)->AreaName.c_str();
         const char* pszName = strName.c_str();
-        if (CompareStringA(LOCALE_USER_DEFAULT, NORM_IGNORECASE | SORT_STRINGSORT, pszEntry,
+        if (CompareStringA(LOCALE_USER_DEFAULT, NORM_IGNORECASE | NORM_IGNOREKANATYPE, pszEntry,
                            lstrlenA(pszEntry), pszName, lstrlenA(pszName)) == CSTR_EQUAL)
         {
             return (*it)->AssocServer;

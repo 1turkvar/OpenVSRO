@@ -238,7 +238,7 @@ BOOL CGObj::InitFortressID()
     {
         std::string strName(pRef->AssocFile[3], 0, std::string::npos);
         const char* pszName = strName.c_str();
-        if (CompareStringA(LOCALE_SYSTEM_DEFAULT, NORM_IGNORECASE | NORM_IGNOREKANATYPE, pszName,
+        if (CompareStringA(LOCALE_USER_DEFAULT, NORM_IGNORECASE | NORM_IGNOREKANATYPE, pszName,
                            lstrlenA(pszName), "xxx", lstrlenA("xxx")) != CSTR_EQUAL)
         {
             m_dwFortressID =

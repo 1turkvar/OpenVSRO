@@ -65,7 +65,7 @@ inline BOOL IsRondoType(WORD wTypeID)
     return InstanceItem_IsTypeID(wTypeID, 3, 11, 6);
 }
 
-// CompareStringA(0x400, NORM_IGNORECASE | SORT_STRINGSORT) == CSTR_EQUAL, the length of the
+// CompareStringA(0x400, NORM_IGNORECASE | NORM_IGNOREKANATYPE) == CSTR_EQUAL, the length of the
 // second string taken first.
 inline BOOL StrEqualNoCase(const char* psz1, const char* psz2)
 {

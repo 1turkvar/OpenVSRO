@@ -430,13 +430,12 @@ const double ATTR_VALUE_MAX = 31.0;
 
 typedef std::map<DWORD, PC_MAP2030_VALUE> PKMap;
 
-// The partner gets 20 again, or is added with 20 (the code of sub_4E1DF0 / sub_4E25C0).
+// The partner gets 20 again, or is added with 20 (the code of sub_4E1DF0 / sub_4E25C0; the
+// lookup 0x4B3D50, named STL_tree_LowerBound_2 in the database, is a find).
 void RefreshPartner(CGObjPC* pPC, DWORD dwGameID)
 {
     PKMap& map = pPC->m_map2030;
-    PKMap::iterator it = map.lower_bound(dwGameID);
-    // BUG(GS-673): the element at the lower bound is refreshed without comparing its key; a
-    // missing partner refreshes the next larger one instead of being added.
+    PKMap::iterator it = map.find(dwGameID);
     if (it == map.end())
     {
         PC_MAP2030_VALUE value;
@@ -2222,7 +2221,7 @@ BYTE PC_CHAT_LIMITER::Check()
 BOOL Map20_HasLowerBound(void* pObj, DWORD dwKey)
 {
     std::map<DWORD, void*>& map = *(std::map<DWORD, void*>*)((BYTE*)pObj + 0x20);
-    return map.lower_bound(dwKey) != map.end();
+    return map.find(dwKey) != map.end();
 }
 
 GOBJ_SERVICE_ENTRY* GObjServiceSet_FindKind10Entry(GOBJ_SERVICE_SET* pSet)
@@ -3444,14 +3443,12 @@ void CGObjPC::OnAttacked(CGObjChar* pAttacker)
 // ---------------------------------------------------------------------------------------------
 // The return points
 
-// sub_4E2570 (player in eax, the game ID of the other player pushed; sub_4DF290): the element at
-// the lower bound of the game ID in the map +0x2030 is erased.
+// sub_4E2570 (player in eax, the game ID of the other player pushed; sub_4DF290): the element of
+// the game ID in the map +0x2030 is erased when there is one (0x4B3D50 is a find).
 void CGObjPC::EraseFromMap2030(DWORD dwGameID)
 {
     std::map<DWORD, PC_MAP2030_VALUE>& map = m_map2030;
-    std::map<DWORD, PC_MAP2030_VALUE>::iterator it = map.lower_bound(dwGameID);
-    // BUG(GS-670): the element at the lower bound is erased without comparing its key, so a
-    // missing game ID erases the next larger one.
+    std::map<DWORD, PC_MAP2030_VALUE>::iterator it = map.find(dwGameID);
     if (it != map.end())
         map.erase(it);
 }
@@ -4031,7 +4028,7 @@ void CGObjPC::OnAttackPC(CGObjChar* pOther, int nFlag)
         DWORD dwPartyB = pB->GetPartyID();
         if (GetPartyID() == dwPartyB)
         {
-            // BUG(GS-670): inlined sub_4E2570 (erased at the lower bound without a key compare).
+            // The code of sub_4E2570 (find, then erase).
             EraseFromMap2030(pB->m_dwGameID);
             return;
         }
@@ -9550,7 +9547,7 @@ int CGObjPC::UseTeleport(const DWORD* pTarget, int nFlag)
 
     const std::string& strType = *(const std::string*)((const BYTE*)pTarget + 0x24);
     LPCSTR pszType = strType.c_str();
-    if (CompareStringA(0x400, NORM_IGNORECASE | SORT_STRINGSORT, pszType, lstrlenA(pszType),
+    if (CompareStringA(0x400, NORM_IGNORECASE | NORM_IGNOREKANATYPE, pszType, lstrlenA(pszType),
                        "TELEPORT", lstrlenA("TELEPORT")) != CSTR_EQUAL)
     {
         return 0;
@@ -10294,7 +10291,7 @@ BOOL CGObjPC::EnableTalkMenuItem(DWORD dwArg1, DWORD dwArg2)
          ++it)
     {
         LPCSTR pszItem = (LPCSTR)it->adw[0];
-        if (CompareStringA(0x400, NORM_IGNORECASE | SORT_STRINGSORT, pszItem, lstrlenA(pszItem),
+        if (CompareStringA(0x400, NORM_IGNORECASE | NORM_IGNOREKANATYPE, pszItem, lstrlenA(pszItem),
                            pszName, lstrlenA(pszName)) == CSTR_EQUAL && !dwArg2)
         {
             m_lst2194.erase(it);

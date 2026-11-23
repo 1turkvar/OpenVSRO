@@ -161,7 +161,7 @@ CGObjChar* AddToDamageMap(CGObjNPC* pNPC, CGObjChar* pAttacker, int nDamage)
     DWORD dwKey = pAttacker->m_dwGameID;
     if (pAttacker->IsMonster() == 1 && (pAttacker->m_AbnormalStatus.m_dwMask & 0x10000))
         dwKey = pAttacker->m_AbnormalStatus.m_aStatus[16].dwCasterID;
-    NPCDamageMap::iterator it = pNPC->m_mapDamage.lower_bound(dwKey);
+    NPCDamageMap::iterator it = pNPC->m_mapDamage.find(dwKey);  // 0x4B3D50 is a find
     if (it == pNPC->m_mapDamage.end())
     {
         GOBJ_NPC_DAMAGE damage;
@@ -171,8 +171,6 @@ CGObjChar* AddToDamageMap(CGObjNPC* pNPC, CGObjChar* pAttacker, int nDamage)
     }
     else
     {
-        // BUG(GS-891): the key of the lower bound is not compared: the damage of a new
-        // attacker goes to the entry of the next higher game ID.
         it->second.dwDamage += nDamage;
     }
     return pAttacker;
@@ -1126,10 +1124,8 @@ int CGObjPC::CheckAttackableDefault(int nArg1, int nArg2, int nArg3)
                 return Refuse(pwError, 0x3019);
             return 1;
         }
-        // BUG(GS-893): the self-defence entry is looked up with lower_bound and only compared
-        // with end(): any target whose game ID is not above the highest attacker in the map
-        // may be attacked without the PK checks.
-        if (m_map2030.lower_bound(pTarget->m_dwGameID) != m_map2030.end())
+        // The self-defence entry (0x4B3D50, named STL_tree_LowerBound_2, is a find).
+        if (m_map2030.find(pTarget->m_dwGameID) != m_map2030.end())
             return 1;
         if (nArg2 & 1)
             return 0;

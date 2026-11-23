@@ -341,9 +341,9 @@ int CQSP_ALL_POTION_3::RaiseEvent(DWORD dwArg1, DWORD dwEvent, DWORD dwKind, DWO
     {
         if (!m_pReward)
             return 0;
-        // BUG(GS-2455): the chosen reward item is looked up by the quest ID (lower_bound), as in
-        // QNO_WC_PRIEST3_1.
-        sQuestReward::ItemMap::iterator it = m_pReward->m_mapItem.lower_bound(m_dwID);
+        // BUG(GS-2455): the chosen reward item is looked up by the quest ID (find, 0x5A2090), as
+        // in QNO_WC_PRIEST3_1.
+        sQuestReward::ItemMap::iterator it = m_pReward->m_mapItem.find(m_dwID);
         if (it == m_pReward->m_mapItem.end())
             return 0;
         sQuestRewardItem* pItem = it->second;
@@ -510,13 +510,13 @@ int CQSP_ALL_POTION_3::LoadReward(DWORD dwQuestID, CQSP_ALL_POTION_3* pQuest)
     return LoadRewardGroups(dwQuestID, pQuest->m_pReward);
 }
 
-// sub_890250: the group is found with lower_bound(4) (a group after 4 when there is none). The
-// result of QSP_DeleteItemCount is not checked.
+// sub_890250: group 4 is looked up with find (0x5A2090, named STL_tree_LowerBound_3 in the
+// database); no group 4 returns 0. The result of QSP_DeleteItemCount is not checked.
 int CQSP_ALL_POTION_3::PayReward(IGObj* pPlayer, int nCount)
 {
     if (!m_pReward)
         return 0;
-    sQuestReward::GroupMap::iterator it = m_pReward->m_mapGroup.lower_bound(4);
+    sQuestReward::GroupMap::iterator it = m_pReward->m_mapGroup.find(4);
     if (it == m_pReward->m_mapGroup.end())
         return 0;
     std::vector<sQuestRewardGroupItem*>* pVec = it->second;

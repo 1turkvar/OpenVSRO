@@ -141,9 +141,9 @@ inline sQuestRewardGroupItem* NewRewardGroupItem(const RefQuestRewardItemsRow* p
 
 // The reward block from _RefQuestReward and every row of _RefQuestRewardItems into the groups 1
 // .. 5 of the block (the reward loaders of the CQSP_ALL_POTION_* quests, 0x88C4A0 / 0x88FD70).
-// The group of a key is found with lower_bound: only end() makes a new group, so a key between
-// two existing groups adds its rows to the next one. A row whose name (str0C) and dw28 an item
-// of the group already has is skipped. Group 0 is skipped; a group above 5 ends the load with 0
+// The group of a key is looked up with find (0x5A2090, named STL_tree_LowerBound_3 in the
+// database); a missing group is made new. A row whose name (str0C) and dw28 an item of the group
+// already has is skipped. Group 0 is skipped; a group above 5 ends the load with 0
 // (the reward block stays as filled so far). The row (TRUE) or 0 without a _RefQuestReward row.
 inline int LoadRewardGroups(DWORD dwQuestID, sQuestReward* pReward)
 {
@@ -169,7 +169,7 @@ inline int LoadRewardGroups(DWORD dwQuestID, sQuestReward* pReward)
             continue;
         if (byGroup > 5)
             return 0;
-        sQuestReward::GroupMap::iterator it = pReward->m_mapGroup.lower_bound(byGroup);
+        sQuestReward::GroupMap::iterator it = pReward->m_mapGroup.find(byGroup);
         if (it == pReward->m_mapGroup.end())
         {
             GroupVector* pVec = new GroupVector;

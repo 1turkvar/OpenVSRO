@@ -290,10 +290,10 @@ int CQNO_WC_PRIEST3_1::RaiseEvent(DWORD dwArg1, DWORD dwEvent, DWORD dwKind, DWO
     {
         if (!m_pReward)
             return 0;
-        // BUG(GS-2455): the chosen reward item is looked up by the quest ID (with lower_bound,
-        // so any item at or after that key) instead of the item ID of the event; the choice is
-        // marked on that item.
-        sQuestReward::ItemMap::iterator it = m_pReward->m_mapItem.lower_bound(m_dwID);
+        // BUG(GS-2455): the chosen reward item is looked up by the quest ID (find, 0x5A2090)
+        // instead of the item ID of the event; the choice is marked only on an item whose key
+        // equals the quest ID.
+        sQuestReward::ItemMap::iterator it = m_pReward->m_mapItem.find(m_dwID);
         if (it == m_pReward->m_mapItem.end())
             return 0;
         sQuestRewardItem* pItem = it->second;

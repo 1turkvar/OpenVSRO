@@ -74,7 +74,7 @@ inline WORD GetTypeID(CGItem* pItem)
     return *((CGObj*)pItem)->GetTID(&wTypeID);
 }
 
-// CompareStringA(0x400, NORM_IGNORECASE | SORT_STRINGSORT) == CSTR_EQUAL, the length of the
+// CompareStringA(0x400, NORM_IGNORECASE | NORM_IGNOREKANATYPE) == CSTR_EQUAL, the length of the
 // second string taken first.
 inline BOOL StrEqualNoCase(const char* psz1, const char* psz2)
 {

@@ -431,9 +431,8 @@ void CGObjRelationMgr::Notify(DWORD dwFlags)
             if (bLeave)
             {
                 pRelation->Detach(1);
-                // BUG(GS-140): lower_bound instead of find: asserts while any observer with a
-                // higher address is still registered.
-                if (observers.lower_bound(pRelation) != observers.end())
+                // 0x42A230 (named STL_tree_LowerBound_10 in the database) is a find.
+                if (observers.find(pRelation) != observers.end())
                     BSAssertFail();
                 continue;
             }

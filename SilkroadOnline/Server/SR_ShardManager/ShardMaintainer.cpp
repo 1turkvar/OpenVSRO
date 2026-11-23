@@ -407,9 +407,8 @@ void CShardMaintainer::RemoveFromDeleteBuckets(int nCharID)
     DeletedCharMap::iterator it;
     for (;;)
     {
-        // BUG(SM-303): lower_bound without a key check takes the next character of the bucket
-        // when the character is not in it.
-        it = m_aBucket[nBucket].lower_bound(nCharID);
+        // 0x49E1A0 (named STL_tree_LowerBound_3 in the database) is a find.
+        it = m_aBucket[nBucket].find(nCharID);
         if (it != m_aBucket[nBucket].end())
             break;
         if (++nBucket >= DELETE_BUCKET_COUNT)

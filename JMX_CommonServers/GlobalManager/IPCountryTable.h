@@ -83,7 +83,7 @@ public:
     // sub_462470: a "|"-separated line into pRecord (a local record when NULL) and the blocks
     // of its addresses into m_mapBlock.
     void ParseRIRRecord(const char* pszLine, IP_COUNTRY_RECORD* pRecord);
-    // sub_462980: the block at or after dwKey when it holds the address; pszOut gets its code
+    // sub_462980: the block of dwKey (find) when it holds the address; pszOut gets its code
     // (1) or "**" (0).
     int FindInBlock(DWORD dwKey, DWORD dwIP, char* pszOut);
 

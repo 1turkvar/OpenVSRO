@@ -1252,7 +1252,7 @@ static const char s_szReferenceDataFile[] =
 static const char s_szUnusedName[] = "xxx";
 
 // Util_StrCmpNoCase (0x41c0b0) as a test: CompareStringA(LOCALE_USER_DEFAULT, NORM_IGNORECASE |
-// SORT_STRINGSORT) equal.
+// NORM_IGNOREKANATYPE) equal.
 static BOOL RefData_StrEqualNoCase(const char* psz1, const char* psz2)
 {
     return CompareStringA(0x400, 0x10001, psz1, lstrlenA(psz1), psz2, lstrlenA(psz2)) == 2;

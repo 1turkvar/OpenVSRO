@@ -232,7 +232,7 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [SM-300](SM-300.md) | SR_ShardManager admin queries | minor | The association reputation statement is used as a format string |
 | [SM-301](SM-301.md) | SR_ShardManager admin queries | major | A character data request with an unknown mode calls through a NULL editor |
 | [SM-302](SM-302.md) | SR_ShardManager shard maintainer | minor | A failed revive statement is reported as a restored character |
-| [SM-303](SM-303.md) | SR_ShardManager shard maintainer | major | Reviving a character can drop another character from the delete schedule |
+| [SM-303](SM-303.md) | SR_ShardManager shard maintainer | none | Withdrawn: the delete buckets are searched with find (0x49E1A0); not a bug |
 | [SM-304](SM-304.md) | SR_ShardManager one-by-one processor | major | The job timeout check steps from an erased map node |
 | [SM-305](SM-305.md) | SR_ShardManager one-by-one processor | minor | Silk history queries leak their message in the group 3 divisions |
 | [SM-306](SM-306.md) | SR_ShardManager one-by-one processor | minor | A repeated silk history key leaks its request data |
@@ -240,7 +240,7 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [SM-308](SM-308.md) | SR_ShardManager admin queries | major | Statement jobs put console strings into SQL unchecked |
 | [SM-309](SM-309.md) | SR_ShardManager admin queries | minor | Record lists freed through the wrong table |
 | [SM-310](SM-310.md) | SR_ShardManager admin queries | minor | The character information query leaks its records |
-| [SM-311](SM-311.md) | SR_ShardManager admin queries | minor | Skill page looks reference skills up with lower_bound |
+| [SM-311](SM-311.md) | SR_ShardManager admin queries | crash | Skill page reads the reference row of an unknown skill or mastery (find result end) through NULL |
 | [SM-312](SM-312.md) | SR_ShardManager admin queries | minor | The unknown server event type log misses an argument |
 | [SM-313](SM-313.md) | SR_ShardManager admin queries | minor | The log query jobs leak the selected records |
 | [SM-314](SM-314.md) | SR_ShardManager admin queries | major | Standard shard schedules copy their parameter text with a 256-byte limit |
@@ -286,7 +286,7 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [GS-061](GS-061.md) | SR_GameServer game | minor | The Chin's tomb gate notice is not released when its reference data is missing |
 | [GS-100](GS-100.md) | SR_GameServer buy-back | minor | A refused sale still drops the oldest buy-back item |
 | [GS-120](GS-120.md) | SR_GameServer shard manager link | minor | A packet for a missing shard manager session is never released |
-| [GS-140](GS-140.md) | SR_GameServer game objects | minor | The relation notice asserts while other observers remain |
+| [GS-140](GS-140.md) | SR_GameServer game objects | none | Withdrawn: the relation notice checks the observer set with find (0x42A230); not a bug |
 | [GS-141](GS-141.md) | SR_GameServer lobby | minor | The character data job of a login is lost when it cannot be posted |
 | [GS-160](GS-160.md) | SR_GameServer lobby | minor | The data saver job of a player who leaves the world is lost when it cannot be posted |
 | [GS-161](GS-161.md) | SR_GameServer lobby | minor | A duplicated JID at the world exit deletes the other lobby entry and leaks the new one |
@@ -365,11 +365,11 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [GS-611](GS-611.md) | SR_GameServer reference data | minor | The gacha codes "LOSE" and "WIN" are tested as prefixes |
 | [GS-630](GS-630.md) | SR_GameServer COS | minor | A turn / stop command of a COS the queue refused is never released |
 | [GS-631](GS-631.md) | SR_GameServer COS | wrong | A pet may give a picked item to a dead or far-away party member |
-| [GS-632](GS-632.md) | SR_GameServer COS | wrong | The damage of some attackers of a gold pet earns no experience |
-| [GS-670](GS-670.md) | SR_GameServer player | wrong | The revive of a PK player can drop the wrong partner of another player |
+| [GS-632](GS-632.md) | SR_GameServer COS | none | Withdrawn: the gold pet experience shares are looked up with find (0x9A25C0); not a bug |
+| [GS-670](GS-670.md) | SR_GameServer player | none | Withdrawn: the PK partner is erased after find (0x4B3D50); not a bug |
 | [GS-671](GS-671.md) | SR_GameServer player | wrong | The camp buff list of the world entry counts other slots than its count |
 | [GS-672](GS-672.md) | SR_GameServer player | minor | A failed inventory expansion leaks its database job |
-| [GS-673](GS-673.md) | SR_GameServer player | wrong | A new PK partner can refresh another partner instead of being added |
+| [GS-673](GS-673.md) | SR_GameServer player | none | Withdrawn: a new PK partner is looked up with find (0x4B3D50); not a bug |
 | [GS-674](GS-674.md) | SR_GameServer player | wrong | Taking off a weapon swaps the base values of the parameters 35 and 36 |
 | [GS-675](GS-675.md) | SR_GameServer player | wrong | An overflowing skill point gain sets the skill points to 0 |
 | [GS-690](GS-690.md) | SR_GameServer player | crash | The trijob death penalty reads the level row without a check |
@@ -428,13 +428,13 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [GS-872](GS-872.md) | SR_GameServer event daemon | minor | EDA_SpawnGObj writes the field at +0x270 as a BYTE but reads it as a DWORD |
 | [GS-873](GS-873.md) | SR_GameServer storage | wrong | The cart range check of a specialty pick-up measures a zero vector and never fails |
 | [GS-874](GS-874.md) | SR_GameServer storage | wrong | A dead or other-world party member can stay the receiver of a shared pick-up when last in the rotation |
-| [GS-875](GS-875.md) | SR_GameServer storage | wrong | The silk mall lookup uses lower_bound without a key check; an unregistered shop group buys from the next group |
+| [GS-875](GS-875.md) | SR_GameServer storage | none | Withdrawn: the silk mall group is looked up with find (0x5A2090); not a bug |
 | [GS-876](GS-876.md) | SR_GameServer storage | crash | Storage ops 0x19, 0x1C, 0x25, 0x26, 0x29 and 0x2C..0x35 call an empty table entry |
 | [GS-877](GS-877.md) | SR_GameServer storage | wrong | A failed 0x20 / 0x21 post rolls back the chest gold instead of the guild chest gold |
 | [GS-890](GS-890.md) | SR_GameServer combat | minor | The player's slot 307 trade-state switch has no case for the open market search |
-| [GS-891](GS-891.md) | SR_GameServer combat | wrong | The NPC damage map uses lower_bound without a key check; damage goes to another attacker |
+| [GS-891](GS-891.md) | SR_GameServer combat | none | Withdrawn: the NPC damage map is looked up with find (0x4B3D50); not a bug |
 | [GS-892](GS-892.md) | SR_GameServer combat | crash | The siege structure's slot 318 calls IsPC on a NULL attacker |
-| [GS-893](GS-893.md) | SR_GameServer combat | wrong | The self-defence map test uses lower_bound != end and skips the PK limits for the wrong players |
+| [GS-893](GS-893.md) | SR_GameServer combat | none | Withdrawn: the self-defence map is looked up with find (0x4B3D50); not a bug |
 | [GS-894](GS-894.md) | SR_GameServer combat | minor | The COS refuses an out-of-sight target without writing the error code |
 | [GS-910](GS-910.md) | SR_GameServer map | minor | CMap::OnTimeChanged reads the 0x3027 message's refcount after ReleaseMsg |
 | [GS-930](GS-930.md) | SR_GameServer regions | wrong | CMsgBlock::SendToLayerPCs with layer 0xFFFF stops at the first layer without players |
@@ -566,7 +566,7 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [GS-2452](GS-2452.md) | SR_GameServer quest scripts | crash | Summon scroll event registers a monster code name without checking its reference object |
 | [GS-2453](GS-2453.md) | SR_GameServer quest scripts | minor | Summon scroll use leaks its position buffer |
 | [GS-2454](GS-2454.md) | SR_GameServer records | crash | Rent period getter reads the missing rent info after setting the defaults |
-| [GS-2455](GS-2455.md) | SR_GameServer quest scripts | wrong | Quest reward choice looks up the item by the quest ID |
+| [GS-2455](GS-2455.md) | SR_GameServer quest scripts | wrong | Quest reward choice looks up the item by the quest ID (find); the chosen item is not marked |
 | [GS-2456](GS-2456.md) | SR_GameServer quest scripts | crash | Potion quest item deletion writes its result over its own return address |
 | [GS-2457](GS-2457.md) | SR_GameServer quest scripts | crash | Potion quest talk writes five answers into an array of three |
 | [GS-2458](GS-2458.md) | SR_GameServer quest scripts | minor | Potion quest pay logs format the code name with %d |

@@ -58,7 +58,7 @@ namespace
         return *(const BYTE**)((const BYTE*)pObj->m_pRecord + 0x18);
     }
 
-    // CompareStringA (LOCALE_USER_DEFAULT, NORM_IGNORECASE | SORT_STRINGSORT) == CSTR_EQUAL.
+    // CompareStringA (LOCALE_USER_DEFAULT, NORM_IGNORECASE | NORM_IGNOREKANATYPE) == CSTR_EQUAL.
     inline BOOL NPCNPC_IsSameName(const char* psz, const char* pszName)
     {
         return CompareStringA(0x400, 0x10001, psz, lstrlenA(psz), pszName,

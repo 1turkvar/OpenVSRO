@@ -132,8 +132,8 @@ WORD CGuild::SetMemberSiegeAuthority(DWORD dwCharID, BYTE byAuthority)
             return GUILD_ERR_SIEGE_AUTH_FULL;
     }
 
-    GuildMemberMap::iterator it = m_mapMember.lower_bound(dwCharID);
-    if (it == m_mapMember.end() || dwCharID < it->first)
+    GuildMemberMap::iterator it = m_mapMember.find(dwCharID);  // 0x49E1A0 is a find
+    if (it == m_mapMember.end())
         return GUILD_ERR_MEMBER_NOT_FOUND_WORLD1;
     if (!g_pShardDB)
         BSAssertFail();

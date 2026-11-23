@@ -852,8 +852,8 @@ void CGItemEquip::DetachOptLevelBonus(WORD* pwResult)
     *pwResult = DetachMagicOptByItemOptLevel();
 }
 
-// sub_498160: the option of a row is the lower bound of its ID in the magic option levels (the
-// key is not compared, as in the original).
+// sub_498160: the option of a row is found by its ID in the magic option levels (0x60B010,
+// named ShardMap_LowerBound in the database, is a find: it compares the key).
 WORD CGItemEquip::AttachAbilityByItemOptLevel()
 {
     CInstanceItem* pRecord = GetRecord();
@@ -879,7 +879,7 @@ WORD CGItemEquip::AttachAbilityByItemOptLevel()
             BSAssertFail();
         WORD wID = pRow->MagicOptID;
         MagicOptLevelMap& map = GameReferenceData_GetMagicOptLevels(g_pGameReferenceData);
-        MagicOptLevelMap::iterator it = map.lower_bound(wID);
+        MagicOptLevelMap::iterator it = map.find(wID);
         mfunc_desc* pDesc = it != map.end() ? it->second->pDesc : NULL;
         if (!pDesc)
         {
@@ -1175,7 +1175,7 @@ void CGItemEquip::ApplyMagicOptParam(DWORD dwCode, int nValue, DWORD dwMLevel, v
     }
 }
 
-// sub_4991B0: the lower bound of the ID in the magic option levels (the key is not compared).
+// sub_4991B0: the ID is found in the magic option levels (0x60B010 is a find).
 int CGItem::FindMagParamByCode(WORD* pwID, DWORD dwCode, WORD wID, WORD* pwHigh, DWORD* pdwValue)
 {
     for (int i = 0;; ++i)
@@ -1195,7 +1195,7 @@ int CGItem::FindMagParamByCode(WORD* pwID, DWORD dwCode, WORD wID, WORD* pwHigh,
         if (!g_pGameReferenceData)
             BSAssertFail();
         MagicOptLevelMap& map = GameReferenceData_GetMagicOptLevels(g_pGameReferenceData);
-        MagicOptLevelMap::iterator it = map.lower_bound(*pwID);
+        MagicOptLevelMap::iterator it = map.find(*pwID);
         if (it != map.end())
         {
             mfunc_desc* pDesc = it->second->pDesc;

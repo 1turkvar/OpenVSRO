@@ -1474,7 +1474,7 @@ WORD CSetMagicOptionOP::Apply(CGObjPC* pOwner, CGItem* pItem)
             std::map<WORD, RefMagicOptLevel*>& mapLevel =
                 SetMagicOption_GetRefData()->m_MagicOpt.m_mapMagicOptLevel;
             std::map<WORD, RefMagicOptLevel*>::iterator itLevel =
-                mapLevel.lower_bound((WORD)pRow->MagicOptID);
+                mapLevel.find((WORD)pRow->MagicOptID);  // ShardMap_LowerBound 0x60B010 is a find
             if (itLevel == mapLevel.end() || !itLevel->second->pDesc)
             {
                 LogPrintf(0x2000001, "Magic option ID = %d is not exist!!", pRow->MagicOptID);

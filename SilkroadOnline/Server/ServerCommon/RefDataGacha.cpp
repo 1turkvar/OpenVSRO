@@ -183,7 +183,7 @@ static const char s_szGachaLose[] = "LOSE";
 
 static BOOL RefGacha_IsCode(const RefGachaCode* pCode, const char* pszCode)
 {
-    return CompareStringA(0x400, NORM_IGNORECASE | SORT_STRINGSORT, pCode->CodeName128.c_str(),
+    return CompareStringA(0x400, NORM_IGNORECASE | NORM_IGNOREKANATYPE, pCode->CodeName128.c_str(),
                           lstrlenA(pszCode), pszCode, lstrlenA(pszCode)) == CSTR_EQUAL;
 }
 
@@ -303,7 +303,7 @@ void CRefInstanceGenerator::BuildWinLoseRewardTable()
             pData->m_mapWinLoseReward.find(dwSetID);
         CReferenceData::RefWinLoseRewardSetMap* pReward =
             itReward == pData->m_mapWinLoseReward.end() ? NULL : itReward->second;
-        RefWinLoseRewardSet* pSet = mapSet.lower_bound(dwSetID)->second;
+        RefWinLoseRewardSet* pSet = mapSet.find(dwSetID)->second;  // the lookup is a find
         // BUG(SM-081): a set without _RefGachaCode row asserts, then reads the code name through
         // the NULL pointer.
         if (!pCode)

@@ -1163,7 +1163,8 @@ CGObjChar* CGObjCOS_GoldPet::DistributeExp(DWORD dwArg1)
             share.pKey = pChar;
         }
 
-        COSExpShareMap::iterator itShare = mapShare.lower_bound((DWORD)share.pKey);
+        // 0x9A25C0 (named STL_tree_LowerBound_32 in the database) is a find.
+        COSExpShareMap::iterator itShare = mapShare.find((DWORD)share.pKey);
         if (itShare == mapShare.end())
         {
             share.dwDamage = dwDamage;
@@ -1180,7 +1181,6 @@ CGObjChar* CGObjCOS_GoldPet::DistributeExp(DWORD dwArg1)
                 itShare->second.dwTopDamage = dwDamage;
             }
         }
-        // BUG(GS-632): a share whose key is below that of an existing share is dropped.
     }
 
     // The share with the most damage (the first of equal ones) names the top attacker.

@@ -37,7 +37,7 @@ typedef std::map<std::string, std::string> TriggerParamMap;
 
 }  // namespace
 
-// CompareStringA(0x400, NORM_IGNORECASE | SORT_STRINGSORT) == CSTR_EQUAL, the length of the
+// CompareStringA(0x400, NORM_IGNORECASE | NORM_IGNOREKANATYPE) == CSTR_EQUAL, the length of the
 // second string taken first.
 static inline BOOL StrEqualNoCase(const char* psz1, const char* psz2)
 {

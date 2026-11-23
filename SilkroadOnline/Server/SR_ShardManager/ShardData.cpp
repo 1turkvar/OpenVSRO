@@ -54,7 +54,7 @@ int Util_StrCmpNoCase(const char* psz1, const char* psz2)
 {
     int nLen2 = lstrlenA(psz2);
     int nLen1 = lstrlenA(psz1);
-    return CompareStringA(LOCALE_SYSTEM_DEFAULT, NORM_IGNORECASE | SORT_STRINGSORT, psz1, nLen1,
+    return CompareStringA(LOCALE_USER_DEFAULT, NORM_IGNORECASE | NORM_IGNOREKANATYPE, psz1, nLen1,
                           psz2, nLen2) - CSTR_EQUAL;
 }
 

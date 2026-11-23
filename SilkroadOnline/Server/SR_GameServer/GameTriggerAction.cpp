@@ -13,13 +13,13 @@
 namespace
 {
 
-// The string test of the triggers: CompareStringA(LOCALE_SYSTEM_DEFAULT, 0, ...) == CSTR_EQUAL
+// The string test of the triggers: CompareStringA(LOCALE_USER_DEFAULT, 0, ...) == CSTR_EQUAL
 // with both lengths from lstrlenA (the second one is measured first).
 BOOL TriggerString_Equals(const char* pszA, const char* pszB)
 {
     int nLenB = lstrlenA(pszB);
     int nLenA = lstrlenA(pszA);
-    return CompareStringA(LOCALE_SYSTEM_DEFAULT, 0, pszA, nLenA, pszB, nLenB) == CSTR_EQUAL;
+    return CompareStringA(LOCALE_USER_DEFAULT, 0, pszA, nLenA, pszB, nLenB) == CSTR_EQUAL;
 }
 
 }  // namespace

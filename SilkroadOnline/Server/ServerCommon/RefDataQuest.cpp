@@ -494,7 +494,7 @@ int CRefInstanceGenerator::BuildEventRewardItems(RefTableEntry* pTable, unsigned
 
 static BOOL RefQuest_StrEqualNoCase(const char* psz1, const char* psz2)
 {
-    return CompareStringA(0x400, NORM_IGNORECASE | SORT_STRINGSORT, psz1, lstrlenA(psz1), psz2,
+    return CompareStringA(0x400, NORM_IGNORECASE | NORM_IGNOREKANATYPE, psz1, lstrlenA(psz1), psz2,
                           lstrlenA(psz2)) == CSTR_EQUAL;
 }
 

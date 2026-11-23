@@ -277,15 +277,16 @@ bool AQ_CharDataSelector::QueryItems()
 void AQ_CharDataSelector_WriteSkills(CMassiveMsg* pMsg, CDBRecordList* pSkills,
                                      CDBRecordList* pMasteries)
 {
-    // BUG(SM-311): lower_bound without a key check: an unknown ID takes the next entry, an ID
-    // past the last one reads through NULL.
+    // BUG(SM-311): the reference row is looked up with find (0x49E1A0, named
+    // STL_tree_LowerBound_3 in the database) and read without a NULL check: an unknown ID reads
+    // through NULL.
     for (CDBRecordList::iterator it = pSkills->begin(); it != pSkills->end(); ++it)
     {
         CInstanceSkill* pSkill = (CInstanceSkill*)*it;
         if (!g_pReferenceData)
             BSAssertFail();
         CReferenceData::RefSkillMap& mapSkill = g_pReferenceData->m_mapSkill;
-        CReferenceData::RefSkillMap::iterator itRef = mapSkill.lower_bound(pSkill->SkillID);
+        CReferenceData::RefSkillMap::iterator itRef = mapSkill.find(pSkill->SkillID);
         RefSkill* pRef = itRef == mapSkill.end() ? NULL : itRef->second;
         pMsg->Write(&pSkill->SkillID, 4);
         pMsg->Write(&pRef->Basic_Level, 1);
@@ -297,7 +298,7 @@ void AQ_CharDataSelector_WriteSkills(CMassiveMsg* pMsg, CDBRecordList* pSkills,
             BSAssertFail();
         CReferenceData::RefSkillMasteryMap& mapMastery = g_pReferenceData->m_mapSkillMastery;
         CReferenceData::RefSkillMasteryMap::iterator itRef =
-            mapMastery.lower_bound(pMastery->MasteryID);
+            mapMastery.find(pMastery->MasteryID);
         const void* pRef = itRef == mapMastery.end() ? NULL : itRef->second;
         pMsg->Write(pRef, 4);
         pMsg->Write(&pMastery->Level, 1);

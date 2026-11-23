@@ -252,8 +252,8 @@ CSilkmallChild* SilkmallItem_GetChild(CSilkmallItem* pShop, BYTE byIndex)
 CSilkmallChild* CSilkmall::FindChild(WORD wGroupID, BYTE byIndex)
 {
     SilkmallItemMap& mapItem = ((SILKMALL_VIEW*)this)->mapItem;
-    // BUG(GS-875): lower_bound, not find: an unregistered group takes the next group's shop.
-    SilkmallItemMap::iterator it = mapItem.lower_bound(wGroupID);
+    // 0x5A2090 (named STL_tree_LowerBound_3 in the database) is a find.
+    SilkmallItemMap::iterator it = mapItem.find(wGroupID);
     if (it == mapItem.end())
         return NULL;
     return SilkmallItem_GetChild(it->second, byIndex);

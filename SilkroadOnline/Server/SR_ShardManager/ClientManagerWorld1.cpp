@@ -265,7 +265,7 @@ void CClientManager::ReleaseUser(CUser* pUser)
     pUser->Reset();
     m_UserPool.Free(pUser);
 
-    std::set<CUser*>::iterator itUser = m_setUser.lower_bound(pUser);
+    std::set<CUser*>::iterator itUser = m_setUser.find(pUser);  // 0x66B5C0 is a find
     if (itUser == m_setUser.end())
         BSAssertFail();
     else
@@ -297,13 +297,14 @@ void CClientManager::OnGameServerDown(SERVER_CORD* pCord)
             (pUser->m_LoginInfo.dw150 == dwSession && pUser->GetState() == 1))
         {
             DWORD dwAgentSession = pUser->m_LoginInfo.dwAgentSessionID;
-            SessionMap::iterator itAgent = mapKick.lower_bound(dwAgentSession);
-            if (itAgent == mapKick.end() || dwAgentSession < itAgent->first)
+            // 0x4AFC60 (named STL_tree_LowerBound_5 in the database) is a find.
+            SessionMap::iterator itAgent = mapKick.find(dwAgentSession);
+            if (itAgent == mapKick.end())
             {
                 std::vector<DWORD> vecNew;
                 vecNew.reserve(1000);
                 mapKick.insert(std::make_pair(dwAgentSession, vecNew));
-                itAgent = mapKick.lower_bound(dwAgentSession);
+                itAgent = mapKick.find(dwAgentSession);
             }
             if (itAgent == mapKick.end())
                 BSAssertFail();

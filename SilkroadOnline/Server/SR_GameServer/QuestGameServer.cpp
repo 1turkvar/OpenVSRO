@@ -71,7 +71,7 @@ BOOL IsNPCOfCodeName(CGObjChar* pChar, const char* pszCodeName)
         return FALSE;
     const char* pszName = pChar->GetCodeName();
     int nLength = lstrlenA(pszCodeName);
-    return CompareStringA(0x400, NORM_IGNORECASE | SORT_STRINGSORT, pszName, lstrlenA(pszName),
+    return CompareStringA(0x400, NORM_IGNORECASE | NORM_IGNOREKANATYPE, pszName, lstrlenA(pszName),
                           pszCodeName, nLength) == CSTR_EQUAL;
 }
 

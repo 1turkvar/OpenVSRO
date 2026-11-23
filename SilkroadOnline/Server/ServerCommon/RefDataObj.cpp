@@ -639,7 +639,7 @@ BOOL RefObjItem::IsValidDurabilityOrStack(DWORD dwValue) const
     return IsValidDurability(dwValue);
 }
 
-// CompareStringA(LOCALE_USER_DEFAULT, NORM_IGNORECASE | SORT_STRINGSORT) of the first cch
+// CompareStringA(LOCALE_USER_DEFAULT, NORM_IGNORECASE | NORM_IGNOREKANATYPE) of the first cch
 // characters.
 static BOOL RefObj_CodeNameStartsWith(const std::string& strCodeName, const char* psz, int cch)
 {
