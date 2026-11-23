@@ -13,6 +13,10 @@ class CGObjPC;
 // constructor / destructor are not identified yet; CGetHaveQuestID::vf03 reads it, chunk 71).
 typedef std::map<DWORD, std::vector<DWORD>*> RefObjQuestIDMap;
 extern RefObjQuestIDMap g_mapRefObjQuestIDs;
+// The events registered at a monster reference object (CSummonScrollEvent::RegisterAtMob; read
+// by CGetHaveQuestID::vf00, chunk 71, and CMissionBase::vf20, chunk 68). The global 0xD24E84
+// (its static constructor / destructor are not identified yet).
+extern RefObjQuestIDMap g_mapRefObjEventIDs;
 
 // QuestBase.h: CQuestBase (vftable 0xB2A7FC, 20 slots, 0x30 bytes), the base of the quest and
 // event objects of the quest scripts (CBasicQuest / CQuestAType, CNormalEvent / CEventAType and

@@ -487,3 +487,112 @@ CDBTable* ShardDB_GetLogTable(int nIndex)
 {
     return g_pShardDB->GetLogTable(nIndex);
 }
+
+// ---------------------------------------------------------------------------------------------
+// The rent info accessors of CInstanceItem (0x845A10 .. 0x845E00 of SR_GameServer).
+
+// sub_845A10
+BYTE CInstanceItem::SetRentItemDBID(__int64 nItemDBID)
+{
+    if (!m_pRentItemInfo)
+    {
+        BSAssertFail();
+        return 0;
+    }
+    DBRecord_SetColumn(m_pRentItemInfo, CInstanceRentItemInfo::s_TableInfo,
+                       m_pRentItemInfo->nItemDBID, nItemDBID, 0);
+    return 1;
+}
+
+// sub_845B70
+__int64 CInstanceItem::GetRentItemDBID() const
+{
+    if (m_pRentItemInfo)
+        return m_pRentItemInfo->nItemDBID;
+    return 0;
+}
+
+// sub_845B90
+int CInstanceItem::GetRentType() const
+{
+    if (m_pRentItemInfo)
+        return m_pRentItemInfo->nRentType;
+    return 0;
+}
+
+// sub_845BA0
+int CInstanceItem::CheckRentPeriod() const
+{
+    if (m_pRentItemInfo)
+        return m_pRentItemInfo->CheckPeriod();
+    return 1;
+}
+
+// sub_845BC0
+TIMESTAMP_STRUCT* CInstanceItem::GetRentPeriod(TIMESTAMP_STRUCT* pBegin,
+                                               TIMESTAMP_STRUCT* pEnd) const
+{
+    if (!m_pRentItemInfo)
+    {
+        // 2000-01-01 00:00:00 into both (the fractions are not set) ...
+        pBegin->year = 2000;
+        pBegin->month = 1;
+        pBegin->day = 1;
+        pBegin->hour = 0;
+        pBegin->minute = 0;
+        pBegin->second = 0;
+        pEnd->year = 2000;
+        pEnd->month = 1;
+        pEnd->day = 1;
+        pEnd->hour = 0;
+        pEnd->minute = 0;
+        pEnd->second = 0;
+        // BUG(GS-2454): ... and then the copy below runs anyway: without rent info the NULL
+        // record is read (crash).
+    }
+    *pBegin = m_pRentItemInfo->PeriodBeginTime;
+    *pEnd = m_pRentItemInfo->PeriodEndTime;
+    return pEnd;
+}
+
+// sub_845C50
+TIMESTAMP_STRUCT* CInstanceItem::GetRentMeterRateTime(TIMESTAMP_STRUCT* pOut) const
+{
+    if (m_pRentItemInfo)
+    {
+        *pOut = m_pRentItemInfo->MeterRateTime;
+        return pOut;
+    }
+    pOut->year = 2000;
+    pOut->month = 1;
+    pOut->day = 1;
+    pOut->hour = 0;
+    pOut->minute = 0;
+    pOut->second = 0;
+    // The binary copies an uninitialised local into the fraction.
+    return pOut;
+}
+
+// sub_845CC0
+short CInstanceItem::GetRentCanDelete() const
+{
+    if (m_pRentItemInfo)
+        return m_pRentItemInfo->nCanDelete;
+    return 0;
+}
+
+// sub_845CE0
+short CInstanceItem::GetRentCanRecharge() const
+{
+    if (m_pRentItemInfo)
+        return m_pRentItemInfo->nCanRecharge;
+    return 0;
+}
+
+// sub_845E00
+int CInstanceItem::GetRentPacking(short* pnState, int* pnTime) const
+{
+    *pnState = m_pRentItemInfo->nPackingState;
+    *pnTime = m_pRentItemInfo->nPackingTime;
+    return *pnTime;
+}

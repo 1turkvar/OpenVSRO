@@ -132,6 +132,23 @@ const RefDropItemAssign* RefDropClassSlot::PickItem(int nCountry, int nClass, in
     return NULL;
 }
 
+// sub_724330 (level in eax, this pushed; sub_6E46F0 is the map's find): the row of the level;
+// rand() % 101 above Prob gives 0. The fraction rand() / 32767.0 is stored as a float; the
+// span and GoldMin are loaded as unsigned values (x87, rounded by __ftol2_sse).
+int RefMagicOptTables::PickDropGold(DWORD dwLevel)
+{
+    DropGoldMap::iterator it = m_mapDropGold.find(dwLevel);
+    if (it == m_mapDropGold.end() || !it->second)
+        return 0;
+    const RefDropGold* pRow = it->second;
+    if ((DWORD)(rand() % 101) > pRow->Prob)
+        return 0;
+    float fRand = (float)((double)rand() / 32767.0);
+    if (pRow->GoldMax < pRow->GoldMin)
+        BSAssertFail();
+    return (int)((double)(DWORD)(pRow->GoldMax - pRow->GoldMin) * fRand + (double)pRow->GoldMin);
+}
+
 // sub_7244F0: the draw's two rand() values are locals (g_nRandLow / g_nRandHigh are not
 // written); the rate test is made on floats.
 int RefMagicOptTables::PickDropClass(int nSel, DWORD dwKey, float fRate, DWORD dwDivisor)

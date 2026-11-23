@@ -1045,6 +1045,28 @@ public:
     // Former free functions (R4b2, CInstanceItem placeholders): the address of each body,
     // "rewrite helper" where the original has no function of its own.
     void SetMagParam(unsigned int nIndex, __int64 nValue);  // rewrite helper
+
+public:
+    // The rent info accessors of the game server (record in eax unless noted; defined in
+    // ServerCommon\ShardDB.cpp, the .obj range of their bodies). Without rent info the getters
+    // give 0 (CheckRentPeriod 1).
+    // sub_845A10: nItemDBID of the rent info (a plain column set, no update group); without
+    // rent info an assert and 0, else 1.
+    BYTE SetRentItemDBID(__int64 nItemDBID);                // 0x845A10
+    __int64 GetRentItemDBID() const;                        // 0x845B70
+    int GetRentType() const;                                // 0x845B90
+    // sub_845BA0: CInstanceRentItemInfo::CheckPeriod.
+    int CheckRentPeriod() const;                            // 0x845BA0
+    // sub_845BC0 (begin in ecx, end in eax, record in esi): PeriodBeginTime and PeriodEndTime.
+    // Returns pEnd.
+    TIMESTAMP_STRUCT* GetRentPeriod(TIMESTAMP_STRUCT* pBegin, TIMESTAMP_STRUCT* pEnd) const; // 0x845BC0
+    // sub_845C50 (out in eax, record in ecx): MeterRateTime; 2000-01-01 00:00:00 without rent
+    // info (the fraction is not set). Returns pOut.
+    TIMESTAMP_STRUCT* GetRentMeterRateTime(TIMESTAMP_STRUCT* pOut) const; // 0x845C50
+    short GetRentCanDelete() const;                         // 0x845CC0
+    short GetRentCanRecharge() const;                       // 0x845CE0
+    // sub_845E00: nPackingState and nPackingTime (no NULL check). Returns nPackingTime.
+    int GetRentPacking(short* pnState, int* pnTime) const;  // 0x845E00
 };
 
 C_ASSERT(FIELD_OFFSET(CInstanceItem, ID64) == 0x20);

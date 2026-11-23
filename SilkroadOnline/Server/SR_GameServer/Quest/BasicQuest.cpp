@@ -20,6 +20,9 @@
 
 RefObjQuestIDMap g_mapRefObjQuestIDs;
 
+// 0xD24E84 (QuestBase.h).
+RefObjQuestIDMap g_mapRefObjEventIDs;
+
 // CBasicQuest::vf79 (0x926B20).
 int CQuestBase::RegisterAtRefObj(const char* pszCodeName)
 {

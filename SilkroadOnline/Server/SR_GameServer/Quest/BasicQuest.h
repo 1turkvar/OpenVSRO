@@ -173,6 +173,88 @@ struct sQuestMission12 : public sQuestMissionHead
 C_ASSERT(FIELD_OFFSET(sQuestMission12, m_setWord) == 0x25);
 
 C_ASSERT(sizeof(sQuestMission12) == 0x3A);
+
+// The mission objects built by the quest setups (chunks 81, 101, 104, 120, 121: operator new,
+// the constructor, then the quest's values). The kind in the name is the one their callers
+// store at +09. The constructors (record in eax) are defined in QEV_WINTER_EVENT_2009.cpp (the
+// .obj range of their bodies); the members they leave alone are filled by the setups:
+// +0D the contents string, +15 the NPC / monster code name.
+
+// The mission object of kind 3 (0x121 bytes).
+struct sQuestMission3 : public sQuestMissionHead
+{
+    // sub_872040: the head, then the members marked 0 / 1 below.
+    sQuestMission3();
+
+    DWORD       m_dw15;             // +015
+    BYTE        m_by19;             // +019 0
+    DWORD       m_adw1A[10];        // +01A 0
+    DWORD       m_adw42[10];        // +042 item code names (not set)
+    BYTE        m_by6A;             // +06A 0
+    DWORD       m_adw6B[10];        // +06B 0
+    DWORD       m_adw93[11];        // +093 not set
+    BYTE        m_byBF;             // +0BF 0, the talk count
+    DWORD       m_adwC0[19];        // +0C0 talk strings (not set)
+    DWORD       m_dw10C;            // +10C 1
+    BYTE        m_by110;            // +110 0
+    DWORD       m_dw111;            // +111 1
+    DWORD       m_dw115;            // +115 0
+    DWORD       m_dw119;            // +119 0
+    DWORD       m_dw11D;            // +11D 0
+};
+
+C_ASSERT(FIELD_OFFSET(sQuestMission3, m_adw42) == 0x42);
+C_ASSERT(FIELD_OFFSET(sQuestMission3, m_adwC0) == 0xC0);
+C_ASSERT(FIELD_OFFSET(sQuestMission3, m_dw10C) == 0x10C);
+C_ASSERT(sizeof(sQuestMission3) == 0x121);
+
+// The mission object of kind 4 (0x71 bytes).
+struct sQuestMission4 : public sQuestMissionHead
+{
+    // sub_8720D0: the head, the eleven DWORDs +19 and +6D zero.
+    sQuestMission4();
+
+    DWORD       m_dw15;             // +15
+    DWORD       m_adw19[11];        // +19 0
+    DWORD       m_adw45[10];        // +45 item code names (not set)
+    DWORD       m_dw6D;             // +6D 0
+};
+
+C_ASSERT(FIELD_OFFSET(sQuestMission4, m_adw45) == 0x45);
+C_ASSERT(sizeof(sQuestMission4) == 0x71);
+
+// The mission object of kind 6 (0xA7 bytes).
+struct sQuestMission6 : public sQuestMissionHead
+{
+    // sub_872110: the head, then the members marked 0 / 1 below.
+    sQuestMission6();
+
+    DWORD       m_dw15;             // +15
+    DWORD       m_dw19;             // +19 not set
+    BYTE        m_by1D;             // +1D 0
+    DWORD       m_adw1E[19];        // +1E talk strings (not set)
+    BYTE        m_by6A;             // +6A 0
+    DWORD       m_dw6B;             // +6B 1
+    DWORD       m_adw6F[14];        // +6F 0
+};
+
+C_ASSERT(FIELD_OFFSET(sQuestMission6, m_by6A) == 0x6A);
+C_ASSERT(sizeof(sQuestMission6) == 0xA7);
+
+// The mission object of kind 8 (0x7E bytes): kind 4's members and four more.
+struct sQuestMission8 : public sQuestMission4
+{
+    // sub_872170: kind 4's values (inlined), then the members below.
+    sQuestMission8();
+
+    DWORD       m_dw71;             // +71 1
+    DWORD       m_dw75;             // +75 1
+    BYTE        m_by79;             // +79 0
+    DWORD       m_dw7A;             // +7A 0
+};
+
+C_ASSERT(FIELD_OFFSET(sQuestMission8, m_dw71) == 0x71);
+C_ASSERT(sizeof(sQuestMission8) == 0x7E);
 #pragma pack(pop)
 
 // A world ID and layer pair, both 1 when constructed.

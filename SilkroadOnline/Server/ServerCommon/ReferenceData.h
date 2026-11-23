@@ -498,7 +498,14 @@ C_ASSERT(sizeof(RefQuestReward) == 156);
 // 0x4a4560).
 struct RefAISkill
 {
-    DWORD            TacticsID;                  // +0   key of the multimap
+    // The game server's sub_71FD20 (the implicit constructor; the row is read by
+    // RefAISkill::Read after operator new(0x2C), sub_6B5570).
+    RefAISkill()
+        : TacticsID(0), b20(0), dw24(0), dw28(0)
+    {
+    }
+
+    DWORD            TacticsID;                 // +0   key of the multimap
     std::string      SkillCodeName;              // +4
     BYTE             b20;                        // +20
     DWORD            dw24;                       // +24
@@ -1429,6 +1436,11 @@ public:
     // a (rand2 << 15 | rand1) % 1000000 draw (g_nRandLow / g_nRandHigh): the first row in key
     // order whose Prob is not below the draw gives Level (1 .. 8) - 1; 0 otherwise.
     int PickDropOptLevel();                                                 // 0x724400
+    // The game server's sub_724330 (level in eax, this pushed; defined in
+    // ServerCommon\RefItemDrop.cpp): the gold of a drop from the _RefDropGold row of the level:
+    // 0 without a row or when rand() % 101 is above Prob, else GoldMin + (GoldMax - GoldMin) *
+    // rand() / 32767 (GoldMax below GoldMin asserts and goes on).
+    int PickDropGold(DWORD dwLevel);                                        // 0x724330
     // The game server's sub_7244F0 (selector in eax, this, key, rate, divisor pushed; sub_725990,
     // sub_726A70; defined in ServerCommon\RefItemDrop.cpp): the class index of the drop class
     // selector nSel (0 .. 10, asserted) for the key: a (rand2 << 15 | rand1) draw modulo 1000000

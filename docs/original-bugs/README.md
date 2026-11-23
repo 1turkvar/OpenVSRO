@@ -563,3 +563,6 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [GS-2430](GS-2430.md) | SR_GameServer quest scripts | wrong | QNO_WC_SOLDIER_SO_1 looks the chosen reward item up by the quest ID |
 | [GS-2450](GS-2450.md) | SR_GameServer NavMesh_new | minor | CMapLoader release leaves the dungeon name map with deleted entries |
 | [GS-2451](GS-2451.md) | SR_GameServer NavMesh_new | minor | NavMesh builder segment test misses collinear overlaps |
+| [GS-2452](GS-2452.md) | SR_GameServer quest scripts | crash | Summon scroll event registers a monster code name without checking its reference object |
+| [GS-2453](GS-2453.md) | SR_GameServer quest scripts | minor | Summon scroll use leaks its position buffer |
+| [GS-2454](GS-2454.md) | SR_GameServer records | crash | Rent period getter reads the missing rent info after setting the defaults |
