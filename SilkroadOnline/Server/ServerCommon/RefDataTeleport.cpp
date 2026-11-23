@@ -281,8 +281,8 @@ int CRefInstanceGenerator::BuildRegion(RefTableEntry* pTable, unsigned int)
 // _RefTeleport (slot 0x12)
 
 RefTeleportRow::RefTeleportRow()
-    : ID(0), pGenRegion(NULL), w24(0), GenPos_X(0), GenPos_Y(0), GenPos_Z(0), GenWorldID(0),
-      pAssocRefObj(NULL), CanBringCOS(0), GenAreaRadius(0)
+    : ID(0), pGenRegion(NULL), w24(0), GenPos_X(0), GenPos_Y(0), GenPos_Z(0), GenAreaRadius(0),
+      pAssocRefObj(NULL), CanBringCOS(0), GenWorldID(0)
 {
 }
 
@@ -324,7 +324,7 @@ int CRefRow::Read(RefTeleportRow& r)
     r.pGenRegion = CReferenceData::GetInstance()->FindRegion(wGenRegionID);
     r.w24 = 0;
     BYTE bCanBeResurrectPos, bCanGotoResurrectPos;
-    *this >> r.GenPos_X >> r.GenPos_Y >> r.GenPos_Z >> r.GenWorldID >> bCanBeResurrectPos >>
+    *this >> r.GenPos_X >> r.GenPos_Y >> r.GenPos_Z >> r.GenAreaRadius >> bCanBeResurrectPos >>
         bCanGotoResurrectPos;
     if (r.pAssocRefObj)
     {
@@ -333,7 +333,7 @@ int CRefRow::Read(RefTeleportRow& r)
         if (bCanGotoResurrectPos)
             r.pAssocRefObj->TeleportFlags.insert(9);
     }
-    *this >> r.GenAreaRadius >> r.CanBringCOS;
+    *this >> r.GenWorldID >> r.CanBringCOS;
     Skip();
     return (int)r.ID;
 }

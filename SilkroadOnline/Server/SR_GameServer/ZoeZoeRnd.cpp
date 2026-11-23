@@ -5689,6 +5689,41 @@ BOOL CGCharSkillBlock::IsOwnGuildSiegeObject(CGObjChar* pChar)
     return FALSE;
 }
 
+// sub_5A1CE0 (__stdcall block, skill ID; CSocketOptionOP::PutoutTheBindingItem): the entry of
+// the skill leaves the learned skills (RemoveSkill inlined), then every buff of the reference
+// skill that is not in state 2 ends like in the skill change above (slot 6 of the handler, 0xB072
+// {1, action ID} to the region when it answers 3, the parameters, the parameter keeper, the
+// action), and the skill lists are rebuilt. eax: RebuildSkillLists' leftover (the caller ignores
+// it).
+void CGCharSkillBlock::RemoveGrantedSkill(DWORD dwSkillID)
+{
+    RemoveSkill(dwSkillID);
+    const CSkillData* pSkill = FindRefSkill(dwSkillID);
+    for (ActionList::iterator it = m_listBuff.begin(); it != m_listBuff.end();)
+    {
+        CSkillAction* pAction = *it;
+        BYTE* pParams = SkillAction_Params(pAction);
+        if (pParams[0x20] == 2 || *(const CSkillData**)(pParams + 8) != pSkill)
+        {
+            ++it;
+            continue;
+        }
+        if (SkillActionHandler(6, m_pOwner, pAction) == 3)
+        {
+            CMsg* pMsg = GameMsg_Alloc(0xB072);
+            BYTE byOne = 1;
+            pMsg->WriteBytes(&byOne, 1);
+            pMsg->WriteBytes(SkillAction_Params(pAction) + 0x0C, 4);
+            CGObj::SendToRegion(m_pOwner, pMsg);
+        }
+        RemoveSkillParams(SkillAction_GetSkill(pAction));
+        m_pOwner->m_Param.RemoveFromAllAndNotify((DWORD)pAction);
+        SkillAction_Delete(&pAction);
+        it = m_listBuff.erase(it);
+    }
+    RebuildSkillLists();
+}
+
 // ---------------------------------------------------------------------------------------------
 // Chunk 7b: the resistances against the abnormal states (sub_590680 reads them)
 

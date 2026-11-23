@@ -3,6 +3,10 @@
 #include "BSLib/BSDebug.h"
 #include "SR_GameServer/GObjChar.h"             // BindingOptionOP_New3
 #include "ServerFramework/ServerDataExtern.h"   // LogPrintf
+#include "ServerCommon/InstanceRecords.h"      // CInstanceBindingOptionWithItem
+#include "SR_GameServer/GItem.h"                // CGItem::FindBindingOptions
+#include "SR_GameServer/GObjPC.h"
+#include "SR_GameServer/ZoeZoeRnd.h"            // CGCharSkillBlock::RemoveGrantedSkill
 
 // SocketOptionOP.cpp: CSocketOptionOP (0x66E150 .. 0x66EAA0). The other slots come with
 // chunks 74 and 107.
@@ -32,4 +36,44 @@ BYTE CSocketOptionOP::RemoveBindingOption(DWORD /*dwArg1*/, DWORD /*dwArg2*/, DW
     LogPrintf(0x2000001, "## Illegal ## CSocketOptionOP::RemoveBindingOption Entered!");
     BSAssertFail();
     return 0;
+}
+
+// CSocketOptionOP::vf09: the in-use byte goes, slot 1, the pool; "why do you about to delete
+// already deleted !!! [CSocketOptionOP]" and an assert when it was not in use.
+void CSocketOptionOP::Delete()
+{
+    if (!m_bInUse)
+    {
+        LogPrintf(0x2000000, "why do you about to delete already deleted !!! [%s]",
+                  "CSocketOptionOP");
+        BSAssertFail();
+        return;
+    }
+    m_bInUse = 0;
+    Reset();
+    s_Pool.Free(this);
+}
+
+// CSocketOptionOP::vf03
+WORD CSocketOptionOP::Apply(CGObjPC* /*pOwner*/, CGItem* /*pItem*/)
+{
+    LogPrintf(0x2000001, "## Illegal ##  CSocketOptionOP::SetParamKeeperForMagicOpt Entered!");
+    BSAssertFail();
+    return 2;
+}
+
+// CSocketOptionOP::vf07: every socket option (binding options of type 1) of the item with an
+// option ID takes its granted skill off the owner (CGCharSkillBlock::RemoveGrantedSkill). eax:
+// the last call's leftover (no caller reads it).
+void CSocketOptionOP::PutoutTheBindingItem(CGObjPC* pOwner, CGItem* pItem)
+{
+    CInstanceItem::BindingOptionList* pList = pItem->FindBindingOptions(1);
+    if (!pList)
+        return;
+    for (CInstanceItem::BindingOptionList::iterator it = pList->begin(); it != pList->end(); ++it)
+    {
+        DWORD dwSkillID = (DWORD)(*it)->nOptID;
+        if (dwSkillID)
+            ((CGObjChar*)pOwner)->m_SkillBlock.RemoveGrantedSkill(dwSkillID);
+    }
 }

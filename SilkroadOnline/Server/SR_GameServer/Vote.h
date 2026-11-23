@@ -44,6 +44,11 @@ public:
     // sub_5E7920 (vote in esi, CharID pushed; sub_5E82C0): a candidate with a tally of 0. The
     // caller ignores eax.
     void AddCandidate(DWORD dwCharID);
+    // sub_5E7950 (vote in eax, stream pushed; CGuild::Serialize): ID, kind (BYTE), m_dw14.
+    // Returns the stream in the binary; the caller ignores it.
+    void Serialize(CByteStream* pStream) const;
+    // sub_5E7980 (vote in eax, packet in esi; CGuild::WriteToMsg): the same into a packet.
+    void WriteInfo(CMsg* pMsg) const;
     // sub_5E79C0 (vote in edi, packet pushed; sub_5E7F00): m_dw14, the candidate count (BYTE)
     // and per candidate its CharID and its tally. The caller ignores eax.
     void WriteCandidates(CMsg* pMsg) const;

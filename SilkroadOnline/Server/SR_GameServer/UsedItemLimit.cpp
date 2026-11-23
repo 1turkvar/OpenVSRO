@@ -59,6 +59,51 @@ void CCompositeItemWork::UseOnce()
 }
 
 // ---------------------------------------------------------------------------------------------
+// CUsedObjectLimit (chunk 70; slots 1 / 2 chunk 110)
+
+// CUsedObjectLimit::ctor (0x653940): the base (Reset of CCompositeItemWork), then Reset.
+CUsedObjectLimit::CUsedObjectLimit()
+{
+    CUsedObjectLimit::Reset();
+}
+
+// sub_653A10
+int CUsedObjectLimit::GetRemainSeconds()
+{
+    ITimedJobCommonData* pRecord = WorkRecord(m_pJob);
+    int nNow = (int)time(NULL);
+    return CTimedJob::GetRemainSeconds(pRecord->GetData4(), nNow);
+}
+
+// CUsedObjectLimit::vf03
+void CUsedObjectLimit::Reset()
+{
+    CCompositeItemWork::Reset();
+    m_awOpcode[3] = 0;
+    m_awOpcode[2] = 0;
+    m_awOpcode[1] = 0;
+    m_awOpcode[0] = 0;
+}
+
+// CUsedObjectLimit::vf04
+int CUsedObjectLimit::Slot04()
+{
+    if (!m_dw0C)
+        return 0;
+    CMsg* pMsg = AllocMsg(m_awOpcode[1]);
+    if (pMsg)
+    {
+        ITimedJobCommonData* pRecord = WorkRecord(m_pJob);
+        int nData2 = pRecord->GetData2();
+        int nJobID = pRecord->GetJobID();
+        pMsg->WriteBytes(&nJobID, 4);
+        pMsg->WriteBytes(&nData2, 4);
+    }
+    SendMsg(pMsg);                                          // BUG(GS-2530)
+    return 0;
+}
+
+// ---------------------------------------------------------------------------------------------
 // CBuffItem (chunk 67): the messages 0x315C (start), 0x315D (every period of m_f04) and 0x315E
 // (end) carry the job ID, the seconds left (CTimedJob::GetRemainSeconds) and Data2.
 

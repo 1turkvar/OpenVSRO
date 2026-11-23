@@ -71,8 +71,15 @@ public:
     virtual void AddValue(float fValue);                                    // 2  0x653C30 (chunk 110)
     // CUsedObjectLimit::vf03 (0x653F00, chunk 70): the base's, then the opcodes 0.
     virtual void Reset();                                                   // 3
-    virtual int Slot04();                                                   // 4  0x653E80 (chunk 70)
+    // CUsedObjectLimit::vf04 (0x653E80): with m_dw0C set, the message of m_awOpcode[1] {job ID,
+    // Data2} (sent also when none was allocated, see BUG(GS-2530)). eax: a leftover (the slot's
+    // callers ignore it).
+    virtual int Slot04();                                                   // 4
     virtual int Slot07() = 0;                                               // 7
+
+    // sub_653A10 (work in eax; vf01): the seconds left until Data4 of the job's record
+    // (CTimedJob::GetRemainSeconds with time(NULL), taken before the record is read).
+    int GetRemainSeconds();
 
 public:
     WORD    m_awOpcode[4];  // +14

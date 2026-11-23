@@ -50,6 +50,15 @@ namespace
 
 const WORD MSG_CAMP_B478_ACK = 0xB478;
 
+// The errors of the camp requests (the checks of GObjPC.cpp use the same codes).
+const WORD CAMP_ERROR_NOT_ALIVE     = 0x6807;
+
+const WORD CAMP_ERROR_NO_CAMP       = 0x680B;
+
+const WORD CAMP_ERROR_NOT_LEADER    = 0x6816;
+
+const WORD CAMP_ERROR_BAD_NOTICE    = 0x6817;
+
 }  // namespace
 
 // sub_5E1110, sub_5E10B0, sub_5E10E0, sub_5E12A0, sub_5E12D0, sub_5E1300, sub_5E1330, sub_5E1360
@@ -282,6 +291,62 @@ CTrainingCampCommon* CTrainingCampManager::FindCampByCharID(DWORD dwCharID)
     return FindCampByChar(dwCharID);
 }
 
+// sub_5DEDC0: the text buffer has 0x200 bytes.
+WORD CTrainingCampManager::RequestCreate(CGObjPC* pPC)
+{
+    char szText[0x200];
+    if (StringCchPrintfA(szText, 0x200, "CharName: %s (CurGold: %I64d)", pPC->GetCharName(),
+                         pPC->GetRecord()->RemainGold))
+    {
+        BSAssertFail();
+        return 2;
+    }
+    GetSingleton_CLogBuilder()->LogChar(szText, pPC, 103, 0, 0);
+    return SendJobReq(0, pPC, NULL, 0, 0, 0) == 1 ? 1 : 2;
+}
+
+// sub_5DEEB0
+WORD CTrainingCampManager::RequestRemoveMember(CGObjPC* pPC, TrainingCampMember* pMember,
+                                               BYTE byKind)
+{
+    if (!pPC)
+        return 2;
+    if (!pPC->m_pTrainingCamp)
+        return CAMP_ERROR_NO_CAMP;
+    DWORD dwCharID = pMember->GetCharID();
+    TrainingCampMember* pFound = pPC->m_pTrainingCamp->FindMember(dwCharID);
+    if (!pFound)
+        return 3;
+    BOOL bTrainee = pFound->IsTrainee();
+    return SendJobReq(3, pPC, pMember, dwCharID, byKind, bTrainee) == 1 ? 1 : 2;
+}
+
+// sub_5DEF20
+WORD CTrainingCampManager::RequestGraduate(CGObjPC* pPC, TrainingCampMember* pMember,
+                                           BYTE byKind, int nValue)
+{
+    if (!pPC)
+        return 2;
+    if (!pPC->m_pTrainingCamp)
+        return CAMP_ERROR_NO_CAMP;
+    DWORD dwCharID = pMember->GetCharID();
+    if (byKind == 1)
+    {
+        GetSingleton_CLogBuilder()->LogChar(NULL, pPC, 111, 0, 0);
+    }
+    else if (byKind == 0)
+    {
+        GetSingleton_CLogBuilder()->LogChar(pMember->GetName(), pPC, 112, 1, 0);
+        GetSingleton_CLogBuilder()->LogCharByID(NULL, dwCharID, 112, 0, 0);
+    }
+    else
+    {
+        BSAssertFail();
+        return 2;
+    }
+    return SendJobReq(4, pPC, pMember, dwCharID, byKind, nValue) == 1 ? 1 : 2;
+}
+
 // sub_5DF010
 WORD CTrainingCampManager::SendRecruitBoard(CGObjPC* pPC)
 {
@@ -291,6 +356,50 @@ WORD CTrainingCampManager::SendRecruitBoard(CGObjPC* pPC)
     pMsg->CopyPayloadFrom(m_pBoardMsg, 0);
     pPC->SendMsgToPeer(pMsg);
     return 1;
+}
+
+// sub_5DF070: the strings go to the job as pointers to their characters.
+WORD CTrainingCampManager::RequestNotice(CGObjPC* pPC, std::string* pText, std::string* pTitle)
+{
+    if (!pPC)
+        return 2;
+    if (pPC->GetLifeState() != 1)
+        return CAMP_ERROR_NOT_ALIVE;
+    CTrainingCampCommon* pCamp = pPC->m_pTrainingCamp;
+    if (!pCamp)
+        return CAMP_ERROR_NO_CAMP;
+    if (!pCamp->IsMemberLeader((DWORD)pPC->GetID64()))
+        return CAMP_ERROR_NOT_LEADER;
+    size_t nTitle = pTitle->size();
+    if (!nTitle || nTitle > 0x80)
+        return CAMP_ERROR_BAD_NOTICE;
+    size_t nText = pText->size();
+    if (!nText || nText > 0x800)
+        return CAMP_ERROR_BAD_NOTICE;
+    return SendJobReq(7, pPC, NULL, (DWORD)pTitle->c_str(), (DWORD)pText->c_str(), 0) != 0
+               ? 1 : 2;
+}
+
+// sub_5DF140
+WORD CTrainingCampManager::RequestB471(CGObjPC* pPC)
+{
+    if (!pPC)
+        return 2;
+    CTrainingCampCommon* pCamp = pPC->m_pTrainingCamp;
+    if (!pCamp)
+        return CAMP_ERROR_NO_CAMP;
+    if (!pCamp->IsMemberLeader((DWORD)pPC->GetID64()))
+        return CAMP_ERROR_NOT_LEADER;
+    return SendJobReq(1, pPC, NULL, pCamp->GetID(), 0, 0) == 1 ? 1 : 2;
+}
+
+// sub_5DF1B0
+WORD CTrainingCampManager::RegisterBoardEntry(CGObjPC* pPC, CMsg* pMsg)
+{
+    WORD wResult = pPC->CheckCampLeaderAction();
+    if (wResult == 1)
+        return SendBoardJob(pMsg, pPC, 16) != 0 ? 1 : 2;
+    return wResult;
 }
 
 // sub_5DF1E0

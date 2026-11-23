@@ -45,31 +45,7 @@ C_ASSERT(FIELD_OFFSET(SBattleArenaNPCData, m_dwRespawnSec) == 0x30);
 
 C_ASSERT(sizeof(SBattleArenaNPCData) == 0x4C);
 
-// ---------------------------------------------------------------------------------------------
-// CBattleArenaInfoOccupy (vftable 0xB058C4, 10 slots, 0x98 bytes: operator new in sub_6685E0;
-// ctor 0x662EC0 __stdcall, deleting destructor vf00 0x662F50): the occupy arena. Slots 2 / 3 /
-// 5 .. 8 are CBattleArenaInfo's (slot 3 the folded "return 2" 0x9A7320). Chunks 70 / 107.
-
-class CBattleArenaInfoOccupy : public CBattleArenaInfo
-{
-public:
-    CBattleArenaInfoOccupy();                                               // 0x662EC0
-    virtual ~CBattleArenaInfoOccupy();                                      // 0 (0x662F50)
-    virtual void Initialize();                                              // 1 (0x663010)
-    virtual int Update();                                                   // 4 (0x663180)
-    virtual void Slot09(DWORD dwArg1, DWORD dwArg2, DWORD dwArg3);          // 9 (0x6632A0)
-
-public:
-    std::list<DWORD>    m_alist60[2];       // +60 (element type open; eh vector ctor, 2 x 0xC)
-    DWORD               m_dw78;             // +78 not initialised
-    std::string         m_str7C;            // +7C
-};
-
-C_ASSERT(FIELD_OFFSET(CBattleArenaInfoOccupy, m_alist60) == 0x60);
-
-C_ASSERT(FIELD_OFFSET(CBattleArenaInfoOccupy, m_str7C) == 0x7C);
-
-C_ASSERT(sizeof(CBattleArenaInfoOccupy) == 0x98);
+// CBattleArenaInfoOccupy (the occupy arena): BattleArenaInfoOccupy.h.
 
 // CBattleArenaInfoFlag (the flag arena): BattleArenaInfoFlag.h.
 

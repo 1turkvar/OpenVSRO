@@ -6,6 +6,7 @@
 #include <map>
 
 #include "ServerCommon/ShardDB.h"            // CPackageItem
+#include "ServerCommon/ShopApp.h"            // CShopApp
 
 // Manager_D6A9B4.h: the manager 0xD6A9B4 (g_pManager_D6A9B4, GetSingleton_D6A9B4; the object
 // 0xD155F4, constructed by sub_6156F0): the special spawn table of the AI nests and the monsters
@@ -139,3 +140,20 @@ public:
 
 C_ASSERT(FIELD_OFFSET(CGPackageItem, m_vecItems) == 0x2C);
 C_ASSERT(sizeof(CGPackageItem) == 0x3C);
+
+// ---------------------------------------------------------------------------------------------
+// CGShop (vftable 0xB02A18, 6 slots, 0x10 bytes; ctor 0x616E80 __stdcall and destructor
+// 0x616F00 are the implicit ones, scalar deleting destructor vf01 0x616EE0; created by
+// CGShopAppGroup sub_616BE0): the game server's shop application. Slots 4 / 5 are CShopApp's.
+
+class CGShop : public CShopApp
+{
+public:
+    // CGShop::vf00 (0x616F50): a new CGPackageItem, NULL when operator new fails.
+    virtual CPackageItem* CreatePackageItem();                              // 0
+    // CGShop::vf02 / vf03 (0x616FB0 / 0x616FD0): the base's; 1.
+    virtual int Initialize(void* p04, void* p08);                           // 2
+    virtual int Clear();                                                    // 3
+};
+
+C_ASSERT(sizeof(CGShop) == 0x10);

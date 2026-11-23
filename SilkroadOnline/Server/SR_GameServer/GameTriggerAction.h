@@ -1,6 +1,7 @@
 #pragma once
 #include <winsock2.h>
 #include <windows.h>
+#include <map>
 #include <string>
 #include <vector>
 #include "BSLib/ChunkAllocator.h"
@@ -143,7 +144,36 @@ C_ASSERT(FIELD_OFFSET(CGameTriggerAction_MONSTER_LOAD_MONSTER, m_strTarget) == 0
 
 C_ASSERT(sizeof(CGameTriggerAction_MONSTER_LOAD_MONSTER) == 0xB4);
 
-GAME_TRIGGER_ACTION_LEAF(CGameTriggerAction_MONSTER_ACTIVE_NEST)     // 3-1-2 Create 0x685460
+// 3-1-2 (Create 0x685460, vftable 0xB08224, 0x78 bytes): a nest of the trigger's world / layer
+// becomes active: its spawn state in the layer's hive slot gets bNoRespawnType 1.
+class CGameTriggerAction_MONSTER_ACTIVE_NEST : public CGameTriggerAction
+{
+public:
+    // CGameTriggerAction_MONSTER_ACTIVE_NEST::ctor (0x682DE0): the base, the base's Clear
+    // (called directly), m_dwNestID 0.
+    CGameTriggerAction_MONSTER_ACTIVE_NEST();
+    // sub_682E50 (vector deleting slot 0 0x68BF80): the same reset, then the base.
+    virtual ~CGameTriggerAction_MONSTER_ACTIVE_NEST();
+    // CGameTriggerAction_MONSTER_ACTIVE_NEST::vf01 (0x683090): the base's Clear, m_dwNestID 0.
+    virtual void Clear();                                                   // 1
+    // CGameTriggerAction_MONSTER_ACTIVE_NEST::vf05 (0x682EC0). Provided by chunk 111.
+    virtual int Init(const RefTriggerAction* pRef, CGameTrigger* pTrigger); // 5
+
+    // Slot 3: CGameTriggerAction_MONSTER_ACTIVE_NEST::vf03 (0x682FB0): the argument's world /
+    // layer DWORD (and a DWORD not used); the nest m_dwNestID of the world (CGameAI::
+    // FindNestInWorld), its hive (FindHive with the nest row's HiveID), the world's layer: the
+    // nest's spawn state (AI_HIVE_SLOT of the hive's index, AI_NEST_SLOT of the nest's index)
+    // gets bNoRespawnType 1. Nothing when one of them is missing. Slot 4:
+    // CGameTriggerAction_MONSTER_ACTIVE_NEST::vf04 (0x685470), the pool release.
+    GAME_TRIGGER_ACTION_LEAF_BODY(CGameTriggerAction_MONSTER_ACTIVE_NEST)
+
+public:
+    DWORD           m_dwNestID;         // +74 (set by slot 5)
+};
+
+C_ASSERT(FIELD_OFFSET(CGameTriggerAction_MONSTER_ACTIVE_NEST, m_dwNestID) == 0x74);
+
+C_ASSERT(sizeof(CGameTriggerAction_MONSTER_ACTIVE_NEST) == 0x78);
 
 // The actions whose destructors are in chunk 4: the vftable, CGameTriggerAction::Clear (not
 // the class's own slot 1), then the base destructor.
@@ -377,6 +407,11 @@ public:
     // sub_67EAF0 (trigger in eax, name in edi; CGameWorldLayer::FindTriggerVariable): the
     // variable of scope "Trigger" of the name, NULL without one.
     CGameTriggerVariable* FindVariable(const std::string& strName);         // 0x67EAF0
+    // sub_67EED0 (__stdcall map, name; sub_5F34D0 with the layer's m_mapTrigger): the first
+    // trigger (skipping NULL entries) whose m_strCodeName equals the name (CompareStringA
+    // 0x400, flags 0), NULL without one.
+    static CGameTrigger* FindByCodeName(std::map<DWORD, CGameTrigger*>* pMap,
+                                        const std::string* pName);          // 0x67EED0
 
 public:
     GameTriggerEventMap*            m_pEventMap;        // +004 the layer's event map

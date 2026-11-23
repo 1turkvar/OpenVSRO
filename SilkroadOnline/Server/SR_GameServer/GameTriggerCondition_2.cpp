@@ -9,6 +9,14 @@
 #include "ServerCommon/PoolObject.h"
 #include "BSLib/BSDebug.h"
 #include "SR_GameServer/GameServerExtern.h"    // GetSingleton_CGameReferenceData
+#include "SR_GameServer/AIHive.h"             // AI::CAIHive, AI::AI_HIVE_SLOT
+#include "SR_GameServer/EventArg.h"           // CGameWorldLayer, CGameWorldMgr::FindWorld
+#include "SR_GameServer/Game.h"               // CGame::FindObject
+#include "SR_GameServer/GameAI.h"             // CGameAI::FindHive
+#include "SR_GameServer/GameExtern.h"         // GetSingleton_CGameAI
+#include "SR_GameServer/GameWorld.h"          // CGameWorld::GetLayer
+#include "SR_GameServer/GObjMob.h"            // CGObjMob::m_dw1D20
+#include "SR_GameServer/GameEventArg.h"       // CGameEventArg::Read
 
 namespace
 {
@@ -258,4 +266,133 @@ void CGameTriggerCondition_USER_LEVEL::Clear()
 void CGameTriggerCondition_USER_LEVEL::Release()
 {
     PoolObject_Release(this, "CGameTriggerCondition_USER_LEVEL");
+}
+
+// ---------------------------------------------------------------------------------------------
+// CGameTriggerCondition_MONSTER_HIVE_KILL / _MONSTER_RARITY_KILL (chunk 70; slot 5 chunk 111)
+
+namespace
+{
+
+// The event 1-4-1 (a monster was killed): the three type bytes.
+inline bool TriggerEvent_IsMonsterKill(const DWORD* pdwType)
+{
+    const BYTE* pbyType = (const BYTE*)pdwType;
+    return pbyType[0] == 1 && pbyType[1] == 4 && pbyType[2] == 1;
+}
+
+}  // namespace
+
+// CGameTriggerCondition_MONSTER_HIVE_KILL::ctor
+CGameTriggerCondition_MONSTER_HIVE_KILL::CGameTriggerCondition_MONSTER_HIVE_KILL()
+{
+    CGameTriggerCondition::Clear();
+    m_pHive = NULL;
+    m_pSlot = NULL;
+    m_dwHiveID = 0;
+    m_dwMaxCount = 0;
+}
+
+// sub_690910
+CGameTriggerCondition_MONSTER_HIVE_KILL::~CGameTriggerCondition_MONSTER_HIVE_KILL()
+{
+    CGameTriggerCondition::Clear();
+    m_pHive = NULL;
+    m_pSlot = NULL;
+    m_dwHiveID = 0;
+    m_dwMaxCount = 0;
+}
+
+// CGameTriggerCondition_MONSTER_HIVE_KILL::vf01
+void CGameTriggerCondition_MONSTER_HIVE_KILL::Clear()
+{
+    CGameTriggerCondition::Clear();
+    m_pHive = NULL;
+    m_pSlot = NULL;
+    m_dwHiveID = 0;
+    m_dwMaxCount = 0;
+}
+
+// CGameTriggerCondition_MONSTER_HIVE_KILL::vf03
+DWORD CGameTriggerCondition_MONSTER_HIVE_KILL::Test(const DWORD* pdwType, CGameEventArg* pArg)
+{
+    if (!TriggerEvent_IsMonsterKill(pdwType))
+        return m_dwOnFalse;
+    WORD awWorldLayer[2] = { 1, 1 };
+    pArg->Read(awWorldLayer, 4);
+    DWORD dwGameID;
+    pArg->Read(&dwGameID, 4);
+    pArg->Read(&dwGameID, 4);
+    CGObj* pObj = GetSingleton_CGame()->FindObject(dwGameID);
+    if (!pObj || !pObj->IsMonster() || ((CGObjMob*)pObj)->m_dw1D20 != m_dwHiveID)
+        return m_dwOnFalse;
+    // BUG(GS-2591): the slot of the first counted kill's layer is kept for good; kills in other
+    // layers count there, and the pointer into the layer's vector is never refreshed.
+    if (!m_pSlot)
+    {
+        WORD wWorldID = awWorldLayer[0];
+        m_pHive = GetSingleton_CGameAI()->FindHive(wWorldID, m_dwHiveID);
+        CGameWorld* pWorld = GetSingleton_CGameWorldMgr()->FindWorld(wWorldID);
+        if (!m_pHive || !pWorld)
+            return m_dwOnFalse;
+        CGameWorldLayer* pLayer = pWorld->GetLayer(awWorldLayer[1]);
+        if (!pLayer)
+            return m_dwOnFalse;
+        m_pSlot = &pLayer->m_vecHiveSlot.at(m_pHive->m_dwIndex);
+        if (!m_pSlot)
+            return m_dwOnFalse;
+        m_dwMaxCount = m_pHive->GetNestMaxTotalCount();
+    }
+    if (++m_pSlot->dw34 < m_dwMaxCount)
+        return m_dwOnFalse;
+    return m_dwOnTrue;
+}
+
+// CGameTriggerCondition_MONSTER_HIVE_KILL::vf04
+void CGameTriggerCondition_MONSTER_HIVE_KILL::Release()
+{
+    PoolObject_Release(this, "CGameTriggerCondition_MONSTER_HIVE_KILL");
+}
+
+// CGameTriggerCondition_MONSTER_RARITY_KILL::ctor
+CGameTriggerCondition_MONSTER_RARITY_KILL::CGameTriggerCondition_MONSTER_RARITY_KILL()
+{
+    CGameTriggerCondition::Clear();
+    m_byRarity = 0xFF;
+}
+
+// sub_690C60
+CGameTriggerCondition_MONSTER_RARITY_KILL::~CGameTriggerCondition_MONSTER_RARITY_KILL()
+{
+    CGameTriggerCondition::Clear();
+    m_byRarity = 0xFF;
+}
+
+// CGameTriggerCondition_MONSTER_RARITY_KILL::vf01
+void CGameTriggerCondition_MONSTER_RARITY_KILL::Clear()
+{
+    CGameTriggerCondition::Clear();
+    m_byRarity = 0xFF;
+}
+
+// CGameTriggerCondition_MONSTER_RARITY_KILL::vf03: the BYTE read replaces only the low byte of
+// the local.
+DWORD CGameTriggerCondition_MONSTER_RARITY_KILL::Test(const DWORD* pdwType, CGameEventArg* pArg)
+{
+    if (!TriggerEvent_IsMonsterKill(pdwType))
+        return m_dwOnFalse;
+    DWORD dwValue = 0x00010001;
+    pArg->Read(&dwValue, 4);
+    pArg->Read(&dwValue, 4);
+    pArg->Read(&dwValue, 4);
+    pArg->Read(&dwValue, 1);
+    if (m_byRarity == (BYTE)dwValue)
+        return m_dwOnTrue;
+    return m_dwOnFalse;
+}
+
+// CGameTriggerCondition_MONSTER_RARITY_KILL::vf04
+void CGameTriggerCondition_MONSTER_RARITY_KILL::Release()
+{
+    PoolObject_Release(this, "CGameTriggerCondition_MONSTER_RARITY_KILL");
 }

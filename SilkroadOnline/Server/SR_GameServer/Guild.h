@@ -56,8 +56,7 @@ public:
     virtual int OnMasterChanged(CGuildMember* pNewMaster, CGuildMember* pOldMaster);    // 10
 
     // CGuild::BroadcastToLocalMember (0x5C4260, guild in ecx; packet, CharID pushed): the packet
-    // to every online member except the CharID (0: nobody), then the packet is freed. Provided
-    // by chunk 70.
+    // to every online member except the CharID (0: nobody), then the packet is freed.
     BOOL BroadcastToLocalMember(CMsg* pMsg, DWORD dwExceptCharID);
 
     // sub_5C34D0 (text in eax, name in ecx; guild, type pushed; sub_5CA040, CAlliance::

@@ -603,11 +603,11 @@ struct RefTeleportRow
     short               GenPos_X;                // +26
     short               GenPos_Y;                // +28
     short               GenPos_Z;                // +2A
-    short               GenWorldID;              // +2C
+    WORD                GenAreaRadius;           // +2C  (CBattleArenaInfo::GetGatePosition)
     RefObjCommonRow*    pAssocRefObj;            // +30
     BYTE                CanBringCOS;             // +34
     std::vector<RefTeleLink*> vecLink;           // +38  owned
-    WORD                GenAreaRadius;           // +48
+    WORD                GenWorldID;              // +48
 
     RefTeleportRow();
     ~RefTeleportRow();
@@ -1728,6 +1728,10 @@ public:
     // a random monster of the level (1 .. 140, asserted) from m_vecMonsterByLevel; NULL when
     // the level has none.
     RefObjCommonRow* PickMonsterByLevel(int nLevel);                        // 0x6BBDE0
+    // sub_6BF080 (__stdcall reference data, code name; CBattleArenaInfo::GetGatePosition): the
+    // teleport row of the code name (looked up with a copy of its characters up to the first
+    // NUL) in m_mapTeleportByCodeName, NULL without one.
+    RefTeleportRow* FindTeleportByCodeName(const std::string& strCodeName);  // 0x6BF080
 
 public:
     RefTableVector*             m_pTables;                          // +000

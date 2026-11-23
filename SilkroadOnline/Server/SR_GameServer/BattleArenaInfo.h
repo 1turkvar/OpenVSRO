@@ -5,6 +5,7 @@
 #include <list>
 #include <map>
 #include <string>
+#include "EngineCommon/EngineMath.h"         // Vector3
 #include "SR_GameServer/ZoeZoeRnd.h"
 
 class CGObj;
@@ -17,7 +18,7 @@ class CGObj;
 
 // ---------------------------------------------------------------------------------------------
 // CBattleArenaInfo: layout from the constructor sub_661FC0 (__stdcall) and the destructor
-// 0x6620C0 (scalar deleting 0x6620A0). The size is not known yet.
+// 0x6620C0 (scalar deleting 0x6620A0); 0x60 bytes.
 
 class CBattleArenaInfo
 {
@@ -29,21 +30,52 @@ public:
 
     // Slot 1 (empty here, 0x66B100): the arena is set up for a play (CBattleArenaInfoPoint
     // loads its rewards and spawns its monsters).
-    virtual void Initialize();                                              // 1  0x66B100
+    virtual void Initialize() {}                                            // 1  0x66B100
     // Slot 2 (empty here, 0x66B100): a pending score board goes out (CBattleArenaInfoPoint).
-    virtual void FlushScore();                                              // 2  0x66B100
-    // Slot 3 (0x9A7320: al = 2): the winning team, 2 for a draw (the callers read al).
+    virtual void FlushScore() {}                                            // 2  0x66B100
+    // Slot 3 (0x9A7320, one folded "mov al, 2" with CRTNavCellQuad slot 7): the winning team,
+    // 2 for a draw (the callers read al).
     virtual int GetWinner();                                                // 3  0x9A7320
+    // Slot 4 (0x662A20): unless the manager's m_dw110 is set, every respawn entry whose tick
+    // has passed is erased; a dead player of it is revived (ReturnToTown 1, HP / MP to the
+    // maximum, SendVitalChange) and moved to the gate of his team (GetGatePosition; asserted
+    // when there is none). eax: the manager pointer when m_dw110 is set, else the address of
+    // m_mapRespawnTick with al 0 (no caller reads it).
     virtual int Update();                                                   // 4  0x662A20
-    virtual int Slot05();                                                   // 5  0x662C40
+    // Slot 5 (0x662C40): event 4 of a player: the JID leaves the member list and, when it has a
+    // team, the team map with the char log 239 / 8 (m_byKind << 16 | m_by32).
+    virtual void OnMemberEvent(CGObj* pObj, BYTE byEvent);                  // 5  0x662C40
     // Slots 6 .. 8 are empty here (0x9371F0, retn 8): two objects each.
-    virtual void Slot06(CGObj* pObj1, CGObj* pObj2);                        // 6  0x9371F0
+    virtual void Slot06(CGObj* pObj1, CGObj* pObj2) {}                      // 6  0x9371F0
     // Slot 7: a player (pVictim) was killed by pKiller.
-    virtual void OnPlayerKilled(CGObj* pVictim, CGObj* pKiller);            // 7  0x9371F0
+    virtual void OnPlayerKilled(CGObj* pVictim, CGObj* pKiller) {}          // 7  0x9371F0
     // Slot 8: a monster of the arena was killed by pKiller.
-    virtual void OnMonsterKilled(CGObj* pMonster, CGObj* pKiller);          // 8  0x9371F0
+    virtual void OnMonsterKilled(CGObj* pMonster, CGObj* pKiller) {}        // 8  0x9371F0
     // Slot 9 is empty (0x934DA0, retn 0Ch): three arguments.
-    virtual void Slot09(DWORD dwArg1, DWORD dwArg2, DWORD dwArg3);          // 9  0x934DA0
+    virtual void Slot09(DWORD dwArg1, DWORD dwArg2, DWORD dwArg3) {}        // 9  0x934DA0
+
+    // sub_662160 (arena in eax; CBattleArenaManager::NotifyPlayStarted): m_dwPlayStarted 1.
+    // Returns the arena.
+    CBattleArenaInfo* SetPlayStarted()
+    {
+        m_dwPlayStarted = 1;
+        return this;
+    }
+    // sub_662170 (arena in eax): m_dwPlayStarted is set (al).
+    bool IsPlayStarted() const { return m_dwPlayStarted != 0; }
+    // 0x662810 / 0x662820 (arena in eax; IDA's OnUpdate_OnPlayStarted::GetField_0x31 / 0x32):
+    // m_byKind / m_by32.
+    BYTE GetKind() const { return m_byKind; }
+    BYTE Get32() const { return m_by32; }
+    // sub_662230 (arena in eax, JID in ebx; slot 5, sub_668850): the first entry of the JID
+    // leaves the member list (nothing without one). The caller ignores eax.
+    void RemoveMember(DWORD dwJID);
+    // sub_662380 (__thiscall arena; team, region out, position out; slot 4, sub_668530): the
+    // teleport the parameter REF_TELEPORT_BATTLE_ARENA_A_GATE (team 0) / _B_GATE (team 1) of
+    // the game world's config group names: its region, and its position spread by up to the
+    // area radius on x / z (rand()). 1; 0 with a log line for another team, no game world, no
+    // teleport row or a teleport without a region.
+    BOOL GetGatePosition(BYTE byTeam, WORD* pwRegion, Vector3* pPos);
 
     // sub_662150 (arena in eax, value in ecx; sub_668DE0 "Battle Arena Begin Play %d!!"): the
     // DWORD +0x58 is set (sub_668DE0 passes the arena of CBattleArenaManager::FindArena without
@@ -90,7 +122,7 @@ public:
 public:
     std::list<DWORD>        m_listMember;       // +04 (sub_662230 finds a DWORD in it)
     std::map<DWORD, BYTE>   m_mapTeamByJID;     // +10 JID -> team
-    std::map<DWORD, DWORD>  m_map1C;            // +1C sub_528BD0 / sub_528A70 (stand-in type)
+    std::map<DWORD, DWORD>  m_mapRespawnTick;   // +1C JID -> GetTickCount() of the revival
     BYTE                    m_by28;             // +28
     WORD                    m_w2C;              // +2C 1
     WORD                    m_w2E;              // +2E 1
@@ -102,7 +134,7 @@ public:
     CZoeZoeRnd              m_Rnd;              // +44 the ticket roll (key 1111, DropTicket)
     DWORD                   m_dw54;             // +54
     DWORD                   m_dw58;             // +58
-    DWORD                   m_dw5C;             // +5C
+    DWORD                   m_dwPlayStarted;    // +5C the shard manager knows the play began
 };
 
 C_ASSERT(FIELD_OFFSET(CBattleArenaInfo, m_mapTeamByJID) == 0x10);

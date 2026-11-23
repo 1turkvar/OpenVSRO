@@ -15,7 +15,15 @@
 
 class CGameTrigger;
 
+class CGameEventArg;
+
 struct RefTriggerCondition;
+
+namespace AI
+{
+class CAIHive;
+struct AI_HIVE_SLOT;
+}
 
 // The parameters of a condition by ValueCodeName128 (the values are not deleted by Clear).
 typedef std::map<std::string, CGameTriggerParam*> GameTriggerParamMap;
@@ -40,8 +48,9 @@ public:
     // group name, the map nodes (BUG(GS-2314): the parameters are not deleted) and the
     // trigger.
     virtual void Clear();                                                   // 1
-    // Slot 3: the test of the condition (its signature comes with the class).
-    virtual int Slot03() = 0;                                               // 3
+    // Slot 3: the test of the condition for the event of the type (its three bytes TID1 ..
+    // TID3) and its argument: m_dwOnTrue or m_dwOnFalse.
+    virtual DWORD Test(const DWORD* pdwType, CGameEventArg* pArg) = 0;      // 3
     // Slot 4: the release to the pool of the leaf class.
     virtual void Release() = 0;                                             // 4
     // CGameTriggerCondition::vf05 (0x692120): the common row (SetFromRef), OnTrue / OnFalse
@@ -87,7 +96,7 @@ public:
     // CGameTriggerConditionComposite::ctor (0x67D6E0)
     CGameTriggerConditionComposite();
     virtual ~CGameTriggerConditionComposite();                              // 0
-    virtual int Slot03();                                                   // 3
+    virtual DWORD Test(const DWORD* pdwType, CGameEventArg* pArg);          // 3
     virtual void Release();                                                 // 4
 
     // sub_691ED0 (__thiscall; CGameTrigger::LoadConditions): the condition goes to the end of
@@ -105,7 +114,7 @@ C_ASSERT(sizeof(CGameTriggerConditionComposite) == 0x84);
     {                                                                                       \
     public:                                                                                 \
         static Class* Create();                                                             \
-        virtual int Slot03();                                                               \
+        virtual DWORD Test(const DWORD* pdwType, CGameEventArg* pArg);                      \
         virtual void Release();                                                             \
         void ResetForPool() { Clear(); }                                                    \
                                                                                             \
@@ -117,13 +126,89 @@ C_ASSERT(sizeof(CGameTriggerConditionComposite) == 0x84);
 
 // The leaves with a DWORD +0x7C: their slot 1 is CGameTriggerCondition::vf01_wrap (0x6902B0,
 // one folded body): CGameTriggerCondition::Clear, then +0x7C = 0.
-#define GAME_TRIGGER_CONDITION_LEAF_7C(Class)                                                   class Class : public CGameTriggerCondition                                                  {                                                                                           public:                                                                                         static Class* Create();                                                                     virtual void Clear();                                                                       virtual int Slot03();                                                                       virtual void Release();                                                                     void ResetForPool() { Clear(); }                                                                                                                                                    public:                                                                                         BYTE m_bInUse;                                  /* +78 */                                   DWORD m_dw7C;                                   /* +7C */                                   static CChunkAllocatorST<Class> s_Pool;                                                 };                                                                                          C_ASSERT(FIELD_OFFSET(Class, m_dw7C) == 0x7C);
+#define GAME_TRIGGER_CONDITION_LEAF_7C(Class)                                                   class Class : public CGameTriggerCondition                                                  {                                                                                           public:                                                                                         static Class* Create();                                                                     virtual void Clear();                                                                       virtual DWORD Test(const DWORD* pdwType, CGameEventArg* pArg);                              virtual void Release();                                                                     void ResetForPool() { Clear(); }                                                                                                                                                    public:                                                                                         BYTE m_bInUse;                                  /* +78 */                                   DWORD m_dw7C;                                   /* +7C */                                   static CChunkAllocatorST<Class> s_Pool;                                                 };                                                                                          C_ASSERT(FIELD_OFFSET(Class, m_dw7C) == 0x7C);
 
 GAME_TRIGGER_CONDITION_LEAF_7C(CGameTriggerCondition_POSITION_EVENTZONE_IN)  // 2-1-1 0x6919E0
 GAME_TRIGGER_CONDITION_LEAF_7C(CGameTriggerCondition_POSITION_EVENTZONE_OUT) // 2-1-2 0x691A30
 GAME_TRIGGER_CONDITION_LEAF_7C(CGameTriggerCondition_MONSTER_KILL)           // 2-2-1 0x691A80
-GAME_TRIGGER_CONDITION_LEAF(CGameTriggerCondition_MONSTER_HIVE_KILL)        // 2-2-2 0x691AD0
-GAME_TRIGGER_CONDITION_LEAF(CGameTriggerCondition_MONSTER_RARITY_KILL)      // 2-2-3 0x691B20
+
+// 2-2-2 (vftable 0xB08604, 0x8C bytes; Create 0x691AD0): the kills of the monsters of a hive in
+// the trigger's world / layer reach the MaxTotalCount of its nests. The hive and its spawn slot
+// are looked up at the first counted kill and kept.
+class CGameTriggerCondition_MONSTER_HIVE_KILL : public CGameTriggerCondition
+{
+public:
+    // CGameTriggerCondition_MONSTER_HIVE_KILL::ctor (0x690890): the base, the base's Clear
+    // (called directly), the members 0.
+    CGameTriggerCondition_MONSTER_HIVE_KILL();
+    // sub_690910 (vector deleting slot 0 0x696950): the same reset, then the base.
+    virtual ~CGameTriggerCondition_MONSTER_HIVE_KILL();                     // 0
+
+    static CGameTriggerCondition_MONSTER_HIVE_KILL* Create();
+    // CGameTriggerCondition_MONSTER_HIVE_KILL::vf01 (0x690BC0): the base's Clear, the members 0.
+    virtual void Clear();                                                   // 1
+    // CGameTriggerCondition_MONSTER_HIVE_KILL::vf03 (0x690A70): for the event 1-4-1 the
+    // argument's world / layer DWORD, a DWORD (not used) and the game ID of the killed object:
+    // a living object (slot 10) of the hive m_dwHiveID (+0x1D20) counts. The first time the
+    // hive (CGameAI::FindHive) and its slot in the layer are looked up with
+    // AI::CAIHive::GetNestMaxTotalCount (a failure answers m_dwOnFalse and is retried at the
+    // next kill). Each kill raises the slot's dw34; m_dwOnTrue once it reaches m_dwMaxCount,
+    // else m_dwOnFalse.
+    virtual DWORD Test(const DWORD* pdwType, CGameEventArg* pArg);          // 3
+    // CGameTriggerCondition_MONSTER_HIVE_KILL::vf04 (0x691AE0): the release to the pool ("why do
+    // you about to delete already deleted !!!" and an assert when it is not in use).
+    virtual void Release();                                                 // 4
+    // CGameTriggerCondition_MONSTER_HIVE_KILL::vf05 (0x690980). Provided by chunk 111.
+    virtual int Init(const RefTriggerCondition* pRef, CGameTrigger* pTrigger); // 5
+    void ResetForPool() { Clear(); }
+
+public:
+    BYTE                m_bInUse;       // +78
+    AI::CAIHive*        m_pHive;        // +7C
+    AI::AI_HIVE_SLOT*   m_pSlot;        // +80 the hive's spawn slot in the layer
+    DWORD               m_dwHiveID;     // +84 (set by slot 5)
+    DWORD               m_dwMaxCount;   // +88 AI::CAIHive::GetNestMaxTotalCount
+
+    static CChunkAllocatorST<CGameTriggerCondition_MONSTER_HIVE_KILL> s_Pool;
+};
+
+C_ASSERT(FIELD_OFFSET(CGameTriggerCondition_MONSTER_HIVE_KILL, m_pHive) == 0x7C);
+C_ASSERT(sizeof(CGameTriggerCondition_MONSTER_HIVE_KILL) == 0x8C);
+
+// 2-2-3 (vftable 0xB08620, 0x7C bytes; Create 0x691B20): a monster of the rarity is killed.
+class CGameTriggerCondition_MONSTER_RARITY_KILL : public CGameTriggerCondition
+{
+public:
+    // CGameTriggerCondition_MONSTER_RARITY_KILL::ctor (0x690BF0): the base, the base's Clear
+    // (called directly), the rarity 0xFF.
+    CGameTriggerCondition_MONSTER_RARITY_KILL();
+    // sub_690C60 (vector deleting slot 0 0x6969B0): the same reset, then the base.
+    virtual ~CGameTriggerCondition_MONSTER_RARITY_KILL();                   // 0
+
+    static CGameTriggerCondition_MONSTER_RARITY_KILL* Create();
+    // CGameTriggerCondition_MONSTER_RARITY_KILL::vf01 (0x690E50): the base's Clear, the rarity
+    // 0xFF.
+    virtual void Clear();                                                   // 1
+    // CGameTriggerCondition_MONSTER_RARITY_KILL::vf03 (0x690DD0): for the event 1-4-1 three
+    // DWORDs and a BYTE of the argument go into one local (0x00010001 before); its low byte
+    // equal to m_byRarity answers m_dwOnTrue, else m_dwOnFalse.
+    virtual DWORD Test(const DWORD* pdwType, CGameEventArg* pArg);          // 3
+    // CGameTriggerCondition_MONSTER_RARITY_KILL::vf04 (0x691B30): the release to the pool.
+    virtual void Release();                                                 // 4
+    // CGameTriggerCondition_MONSTER_RARITY_KILL::vf05 (0x690CD0). Provided by chunk 111.
+    virtual int Init(const RefTriggerCondition* pRef, CGameTrigger* pTrigger); // 5
+    void ResetForPool() { Clear(); }
+
+public:
+    BYTE        m_bInUse;           // +78
+    BYTE        m_byRarity;         // +79 (set by slot 5)
+
+    static CChunkAllocatorST<CGameTriggerCondition_MONSTER_RARITY_KILL> s_Pool;
+};
+
+C_ASSERT(FIELD_OFFSET(CGameTriggerCondition_MONSTER_RARITY_KILL, m_byRarity) == 0x79);
+C_ASSERT(sizeof(CGameTriggerCondition_MONSTER_RARITY_KILL) == 0x7C);
+
 GAME_TRIGGER_CONDITION_LEAF(CGameTriggerCondition_MONSTER_LEVEL_KILL)       // 2-2-4 0x691B70
 GAME_TRIGGER_CONDITION_LEAF(CGameTriggerCondition_VARIABLE_SINGLE)          // 2-3-1 0x691BC0
 // 2-4-1 (vftable 0xB08674, 0x9C bytes; Create 0x691C10): the level condition, with a string and
@@ -143,7 +228,7 @@ public:
     // +0x98 zero. The binary returns the string clear's eax.
     virtual void Clear();                                                   // 1
     // CGameTriggerCondition_USER_LEVEL::vf03 (0x691940, chunk 111)
-    virtual int Slot03();                                                   // 3
+    virtual DWORD Test(const DWORD* pdwType, CGameEventArg* pArg);          // 3
     // CGameTriggerCondition_USER_LEVEL::vf04 (0x691C20): the release to the pool ("why do you
     // about to delete already deleted !!!" and an assert when it is not in use).
     virtual void Release();                                                 // 4

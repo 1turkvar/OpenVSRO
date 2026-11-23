@@ -60,6 +60,18 @@ public:
     // table +00 and the DWORD of the table +0x68 (3 columns a row) are reset (0 / -1). The
     // caller ignores eax (the index).
     void ResetSlot(BYTE byRow, BYTE byColumn);
+    // sub_667640 (row in al, manager in ecx, column pushed; sub_667660, sub_669940): the BYTE of
+    // the table +00, zero-extended.
+    DWORD GetSlotFlag(BYTE byRow, BYTE byColumn);
+    // sub_667660 (column in bl, manager in esi, row pushed; OnUpdate_OnPlayStarted::vf01,
+    // sub_6676C0, sub_667700, sub_669980): with the slot's flag set, 1 when 15 seconds have
+    // passed since its tick (m_adw68 + 15000 below GetTickCount, unsigned), else 0.
+    DWORD IsSlotTimeOver(BYTE byRow, BYTE byColumn);
+    // sub_6698D0 (__thiscall manager, world pushed; OnUpdate_OnPlayStarted::vf01): the arena of
+    // the world (not checked for NULL) reports its play start once: 0x74D0 {8, the world DWORD}
+    // to the shard manager, then SetPlayStarted. al: 1 when it was reported before, else the
+    // low byte of the arena pointer.
+    BYTE NotifyPlayStarted(DWORD dwWorld);
 
     // sub_668080 (__stdcall JID, kind; no manager; sub_667E60): 0 when the player of the JID
     // may join an arena of the kind, else 9 (offline, no player (slot 7), not alive (slot 62),
@@ -171,7 +183,7 @@ public:
     // CBattleArenaInfoFlag::vf03 (0x665B80): 0 red, 1 blue, 2 a draw (al).
     virtual int GetWinner();                                                // 3
     virtual int Update();                                                   // 4 (0x664FB0)
-    virtual int Slot05();                                                   // 5 (0x6658B0)
+    virtual void OnMemberEvent(CGObj* pObj, BYTE byEvent);                  // 5 (0x6658B0)
     // CBattleArenaInfoFlag::vf06 (0x6644C0): a player (pObj1) touches an object (pObj2): a
     // dropped flag, or a flap / pole of the map (by whether he carries a flag).
     virtual void Slot06(CGObj* pObj1, CGObj* pObj2);                        // 6

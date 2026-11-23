@@ -40,7 +40,7 @@ public:
     // dungeon mesh of its block (_SDunBlock +0xEC; CRTNavMeshDungeon::FindCellIndex).
     virtual DWORD GetDungeonCellIndex(const NavPlace* pPlace);              // 6
     // ReturnConst_1 (0x455EB0, shared body): al 1.
-    virtual bool Slot07() { return true; }                                  // 7
+    virtual BYTE Slot07() { return 1; }                                  // 7
     // CRTNavCellTri::vf09 (0x9BF530, retn 4; this unused): a WORD returned through the hidden
     // pointer (a value type with a constructor, likely a RegionID): 0xFFFF. eax: pOut.
     virtual WORD* Slot09(WORD* pOut);                                       // 9

@@ -237,6 +237,31 @@ public:
 
     // The camp jobs and questions of the players (the callers assert the manager singleton;
     // the functions get no manager).
+    // sub_5DEDC0 (player in ecx; the 0xB470 request): the char log 103 "CharName: %s (CurGold:
+    // %I64d)" (an overlong text asserts: 2), then SendJobReq 0; 1, or 2 when the job did not
+    // start.
+    static WORD RequestCreate(CGObjPC* pPC);                                // 0x5DEDC0
+    // sub_5DEEB0 (player in eax, member in ebx, kind pushed: 1 leave, 2 kick): 2 without a
+    // player, 0x680B without a camp, 3 when the member's CharID is not in the camp; else
+    // SendJobReq 3 (the member, its CharID, the kind, the found member is a trainee): 1 or 2.
+    static WORD RequestRemoveMember(CGObjPC* pPC, TrainingCampMember* pMember,
+                                    BYTE byKind);                           // 0x5DEEB0
+    // sub_5DEF20 (player in ebx; member, kind, value pushed): the graduation, kind 1 own (char
+    // log 111) with the rating, kind 0 by the leader with 1 (char log 112 for both sides);
+    // another kind asserts. 2 without a player, 0x680B without a camp; SendJobReq 4: 1 or 2.
+    static WORD RequestGraduate(CGObjPC* pPC, TrainingCampMember* pMember, BYTE byKind,
+                                int nValue);                                // 0x5DEF20
+    // sub_5DF070 (player in eax, text in ebx, title pushed; the 0xB477 request): 2 without a
+    // player, 0x6807 not alive, 0x680B without a camp, 0x6816 not its leader, 0x6817 for a
+    // title not 1 .. 0x80 or a text not 1 .. 0x800 characters; SendJobReq 7 (title, text): 1, or
+    // 2 when the job did not start.
+    static WORD RequestNotice(CGObjPC* pPC, std::string* pText, std::string* pTitle); // 0x5DF070
+    // sub_5DF140 (player in eax; the 0xB471 request): 2 without a player, 0x680B without a camp,
+    // 0x6816 not its leader; SendJobReq 1 with the camp ID: 1 or 2.
+    static WORD RequestB471(CGObjPC* pPC);                               // 0x5DF140
+    // sub_5DF1B0 (player in eax, packet pushed; no caller in the binary): CheckCampLeaderAction,
+    // then SendBoardJob 16 (new entry). 1, 2 when the job did not start, or the check's error.
+    static WORD RegisterBoardEntry(CGObjPC* pPC, CMsg* pMsg);               // 0x5DF1B0
     // sub_5DF260 (request in ebx, player in edi; the 0xB47E request): CheckCampApply, then the
     // application (board entry ID from the packet, the player's level, max level, name,
     // RefObjID and JID) goes to the shard manager: 1, 2 when it was not sent, or the error of

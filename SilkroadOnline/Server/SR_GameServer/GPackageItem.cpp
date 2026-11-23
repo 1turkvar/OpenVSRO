@@ -301,3 +301,26 @@ CGItem* CGPackageItem::GetFirstItem() const
         return NULL;
     return m_vecItems.at(0);
 }
+
+// ---------------------------------------------------------------------------------------------
+// CGShop
+
+// CGShop::vf00
+CPackageItem* CGShop::CreatePackageItem()
+{
+    return new CGPackageItem;
+}
+
+// CGShop::vf02
+int CGShop::Initialize(void* p04, void* p08)
+{
+    CShopApp::Initialize(p04, p08);
+    return 1;
+}
+
+// CGShop::vf03
+int CGShop::Clear()
+{
+    CShopApp::Clear();
+    return 1;
+}

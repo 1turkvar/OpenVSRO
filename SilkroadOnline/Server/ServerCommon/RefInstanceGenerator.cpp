@@ -23,6 +23,16 @@ RefObjCommonRow* CReferenceData::PickMonsterByLevel(int nLevel)
     return vecMonster.at(nPick);
 }
 
+// sub_6BF080
+RefTeleportRow* CReferenceData::FindTeleportByCodeName(const std::string& strCodeName)
+{
+    std::string strKey(strCodeName.c_str());
+    RefTeleportByCodeNameMap::iterator it = m_mapTeleportByCodeName.find(strKey);
+    if (it == m_mapTeleportByCodeName.end())
+        return NULL;
+    return it->second;
+}
+
 // sub_6BF270. The grade is compared as an int: a grade of 0xFF never matches.
 bool RefObjItem::IsGradeItemOf(const ITEM_GRADE_INFO* pInfo) const
 {

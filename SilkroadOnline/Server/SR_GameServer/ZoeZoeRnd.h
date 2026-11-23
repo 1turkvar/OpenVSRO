@@ -254,6 +254,9 @@ public:
     // LoadPCSkills): a skill entry without record in state 3 for the reference skill of the ID
     // (the map keeps an existing entry of the ID). 0 for an unknown ID, else 1.
     int AddGrantedSkill(DWORD dwSkillID);
+    // sub_5A1CE0 (__stdcall block, ID; CSocketOptionOP::PutoutTheBindingItem): the skill leaves
+    // the learned skills and its buffs end; then RebuildSkillLists.
+    void RemoveGrantedSkill(DWORD dwSkillID);
     // sub_59A680 (skill list in eax; block, player, mastery list pushed; CGObjPC::vf212): the
     // skill records (unknown reference skills are logged and dropped) and the mastery records
     // (an unknown reference mastery asserts and fails: FALSE) leave the lists for the maps, the

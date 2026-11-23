@@ -29,6 +29,10 @@ extern "C"
     int         luaopen_base(lua_State* L);
     int         luaopen_string(lua_State* L);                                   // sub_9C7110
     int         luaopen_table(lua_State* L);
+    int         luaL_loadbuffer(lua_State* L, const char* buff, size_t sz, const char* name);
+    const char* luaL_optlstring(lua_State* L, int narg, const char* def, size_t* l);
+    double      luaL_optnumber(lua_State* L, int narg, double def);
+    void        lua_pushnumber(lua_State* L, double n);
 }
 
 class CScriptState
@@ -53,9 +57,21 @@ public:
     // (lua_pcall inlined: no arguments, LUA_MULTRET, no error function) in the main state.
     // true when both succeed (al 1), else false.
     bool DoFile(const char* pszFullPath);
-    // sub_976B70 (state in eax, text in edi; Provided by chunk 73): the text is run in the main
-    // state (CBasicQuest's script functions); true when it succeeded.
+    // sub_976B70 (state in eax, text in edi; CBasicQuest's script functions; SynchObject.cpp):
+    // the text is loaded as the chunk "?" (luaL_loadbuffer inlined: lua_load with the string
+    // reader) and run like DoFile in the main state. true when both succeed (al).
     bool DoString(const char* pszText);
+    // sub_976C40 (state in eax, argument in ecx; the quest script functions sub_869D70 ..;
+    // SynchObject.cpp): the string argument of the main state, NULL for none / nil
+    // (luaL_optlstring inlined: anything else that is no string raises "string expected").
+    const char* OptString(int nArg);
+    // sub_976C90 (state in eax, argument in esi, default pushed; the quest script functions;
+    // SynchObject.cpp): the number argument, dDefault for none / nil (luaL_optnumber inlined;
+    // the result in st0).
+    double OptNumber(int nArg, double dDefault);
+    // sub_976CC0 (state in eax, number pushed; the quest script functions; SynchObject.cpp): the
+    // number goes onto the main state's stack (lua_pushnumber inlined). eax: the lua_State.
+    void PushNumber(double dValue);
     // sub_9765D0 (__cdecl, only for the event scripts' state 0xD67548; chunk 60): a new Lua
     // state (luaL_newstate inlined: lua_newstate, the panic function sub_9C2680) goes into
     // m_pState only (m_pMainState stays); without it 0. Else the base (with "coroutine"),

@@ -1,4 +1,5 @@
 #include "NavMesh_new/RTNavEdgeGlobal.h"
+#include "NavMesh_new/RTNavEdge.h"             // CRTNavCellQuad
 
 #include <math.h>
 
@@ -84,4 +85,10 @@ int CRTNavEdge::IsInternal()
 {
     NavEdge* pEdge = &m_NavEdge;
     return pEdge->IsInternal();
+}
+
+// 0x9A7320 (ReturnConst_2_2)
+BYTE CRTNavCellQuad::Slot07()
+{
+    return 2;
 }

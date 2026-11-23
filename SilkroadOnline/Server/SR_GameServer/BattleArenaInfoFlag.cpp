@@ -1,4 +1,5 @@
 #include "SR_GameServer/BattleArena.h"
+#include "SR_GameServer/BattleArenaInfoOccupy.h"
 #include "SR_GameServer/BattleArenaInfoPoint.h"
 
 #include "BSLib/BSDebug.h"
@@ -736,6 +737,21 @@ void CBattleArenaManager::BeginPlay(DWORD dwWorld)
         pArena->SendBeginPlay();
 }
 
+// sub_667640
+DWORD CBattleArenaManager::GetSlotFlag(BYTE byRow, BYTE byColumn)
+{
+    return m_ab00[byRow * 3 + byColumn];
+}
+
+// sub_667660
+DWORD CBattleArenaManager::IsSlotTimeOver(BYTE byRow, BYTE byColumn)
+{
+    DWORD dwFlag = GetSlotFlag(byRow, byColumn);
+    if (!dwFlag)
+        return dwFlag;
+    return m_adw68[byRow * 3 + byColumn] + 15000 < GetTickCount() ? 1 : 0;
+}
+
 // sub_6676A0
 DWORD CBattleArenaManager::GetTableValue(BYTE byRow, BYTE byColumn)
 {
@@ -766,6 +782,22 @@ int CBattleArenaManager::SendRegistration(DWORD dwJID)
     pMsg->WriteBytes(&byLow, 1);
     CMainProcess::SendToShardManager(pMsg);
     return 1;
+}
+
+// sub_6698D0: an unknown world reads through NULL (the callers pass the world of a running
+// arena).
+BYTE CBattleArenaManager::NotifyPlayStarted(DWORD dwWorld)
+{
+    CBattleArenaInfo* pArena = FindArena(dwWorld);
+    if (pArena->IsPlayStarted())
+        return 1;
+    CMsg* pMsg = g_pBSNet->AllocMsg(FALSE);
+    pMsg->SetOpcode(MSG_SHARD_BATTLE_ARENA);
+    BYTE byKind = 8;
+    pMsg->WriteBytes(&byKind, 1);
+    pMsg->WriteBytes(&dwWorld, 4);
+    CMainProcess::SendToShardManager(pMsg);
+    return (BYTE)(DWORD_PTR)pArena->SetPlayStarted();
 }
 
 // sub_669DD0

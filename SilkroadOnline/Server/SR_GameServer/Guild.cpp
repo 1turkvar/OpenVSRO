@@ -46,6 +46,8 @@
 #include "SR_GameServer/SiegeFortressMgr.h"   // CSiegeFortressMgr::FindFortressOfGuild
 #include "SR_GameServer/GObjPCProvidedB.h"    // g_GuildDataBuffer
 #include "SR_GameServer/PCClientConfig.h"     // g_PCDataStream
+#include "SR_GameServer/AgentMsg.h"           // CAgentMsg (CGuild::BroadcastToLocalMember)
+#include "SR_ShardManager/PackedDateTime.h"   // PackedDateTime_GetLocal (game server copy)
 
 // GuildManagerMsg.cpp: the guild manager's answers to the shard manager's guild messages and
 // the readers of the records they carry (Guild.h).
@@ -297,6 +299,11 @@ const BYTE GUILD_NOTIFY_ALLIANCE_LEFT   = 18;
 const BYTE GUILD_NOTIFY_MEMBER_LIST     = 22;
 
 const BYTE GUILD_NOTIFY_HOSTILE_RENAMED = 35;
+
+const BYTE GUILD_NOTIFY_ALLY_INFO       = 14;
+
+// 0xCECF60: the agent message of the guild broadcasts.
+CAgentMsg s_GuildAgentMsg;
 
 // The member fields of the 0x38F5 member info / list (the guild info uses the GuildRecord
 // masks).
@@ -1587,6 +1594,155 @@ void CGuild::Recall(const Vector3* pPos, DWORD* pdwWorldRegion, WORD wRegionID)
         if (pPC)
             pPC->MoveTo(pdwWorldRegion, wRegionID, pPos->x, pPos->y, pPos->z, 2);
     }
+}
+
+// CGuild::vf05 (0x5C37A0): the base's guild data, the candidate count (BYTE) and per master vote
+// candidate its CVote::Serialize. The count is the low byte of the vector size; the index is
+// range checked against the full size.
+void CGuild::Serialize(CByteStream* pStream, BYTE bFlag)
+{
+    CGuildCommon::Serialize(pStream, bFlag);
+    BYTE byCount = (BYTE)m_vecCandidate.size();
+    pStream->Write<BYTE>(byCount);
+    for (BYTE i = 0; i < byCount; ++i)
+        m_vecCandidate.at(i)->Serialize(pStream);
+}
+
+// CGuild::vf04 (0x5C3820): the same into a packet (CVote::WriteInfo).
+void CGuild::WriteToMsg(CMsg* pMsg, BYTE bFlag)
+{
+    CGuildCommon::WriteToMsg(pMsg, bFlag);
+    BYTE byCount = (BYTE)m_vecCandidate.size();
+    pMsg->WriteBytes(&byCount, 1);
+    for (BYTE i = 0; i < byCount; ++i)
+        m_vecCandidate.at(i)->WriteInfo(pMsg);
+}
+
+// CGuild::vf08 (0x5C38A0): the hostile count (low byte of the map size), then per hostile entry
+// the war (GuildWarRecord_WriteToMsg with the seconds until its end: 0x7FFFFFFF when all six
+// fields of the end time are 0, negative values as 0) and the other guild's name. An unknown
+// other guild gives a DWORD 0 instead of both. The name string is reused between the entries.
+void CGuild::WriteHostileWars(CMsg* pMsg)
+{
+    BYTE byCount = (BYTE)m_mapHostile.size();
+    pMsg->WriteBytes(&byCount, 1);
+    std::string strName;
+    DWORD dwPackedNow = 0;
+    PackedDateTime_GetLocal(&dwPackedNow);
+    CDateTime dtNow = PackedDateTime_ToDateTime(dwPackedNow);
+
+    for (GuildHostileMap::iterator it = m_mapHostile.begin(); it != m_mapHostile.end(); ++it)
+    {
+        CInstanceGuildWar* pWar = it->second.pWar;
+        DWORD dwOtherID = pWar->Guild[0];
+        if (dwOtherID == ((CGuildCommon*)this)->GetID())
+            dwOtherID = pWar->Guild[1];
+        CGuild* pOther = GetSingleton_CGuildManager()->FindGuild(dwOtherID);
+        if (!pOther)
+        {
+            // BUG(GS-2590): only a DWORD 0 stands for the entry; the count includes it.
+            DWORD dwZero = 0;
+            pMsg->WriteBytes(&dwZero, 4);
+            continue;
+        }
+        pOther->GetName(strName);
+        const TIMESTAMP_STRUCT& tEnd = pWar->WarEndTime;
+        int nSecondsLeft;
+        if (tEnd.year || tEnd.month || tEnd.day || tEnd.hour || tEnd.minute || tEnd.second)
+        {
+            CDateTime dtEnd = Timestamp_ToDateTime(tEnd);
+            nSecondsLeft = (dtEnd - dtNow).GetTotalSeconds();
+            if (nSecondsLeft < 0)
+                nSecondsLeft = 0;
+        }
+        else
+        {
+            nSecondsLeft = 0x7FFFFFFF;
+        }
+        GuildWarRecord_WriteToMsg(pWar, pMsg, nSecondsLeft);
+        *pMsg << strName.c_str();
+    }
+}
+
+// CGuild::BroadcastToLocalMember (0x5C4260): the agent message 0xCECF60 collects the client of
+// every online member (except the CharID); it is sent when there is at least one, then the
+// packet is rewound and released. The release's result.
+BOOL CGuild::BroadcastToLocalMember(CMsg* pMsg, DWORD dwExceptCharID)
+{
+    s_GuildAgentMsg.Reset();
+    int nCount = 0;
+    for (GuildMemberMap::iterator it = m_mapMember.begin(); it != m_mapMember.end(); ++it)
+    {
+        CGuildMember* pMember = it->second;
+        CGObjPC* pPC = Member_PC(pMember);
+        if (!pPC)
+            continue;
+        if (dwExceptCharID && pMember->GetCharID() == dwExceptCharID)
+            continue;
+        if (pPC->GetClientContext())
+        {
+            s_GuildAgentMsg.AddTargetClient(pPC->GetClientContext());
+            ++nCount;
+        }
+        else
+        {
+            LogPrintf(0x2000001,
+                      "CGuild::BroadcastToLocalMember() - Cant get client context from PC!!!");
+        }
+    }
+    if (nCount > 0)
+        s_GuildAgentMsg.Send(pMsg);
+    pMsg->SkipRemaining();
+    return g_pBSNet->ReleaseMsg(pMsg);
+}
+
+// CGuild::vf09 (0x5C4490)
+BOOL CGuild::NotifyAllyInfo(CGuildCommon* pAlly, BYTE byMask)
+{
+    CMsg* pMsg = GameMsg_Alloc(MSG_GUILD_NOTIFY);
+    Msg_WriteByte(pMsg, GUILD_NOTIFY_ALLY_INFO);
+    pMsg->WriteBytes(&byMask, 1);
+    pAlly->WriteInfo(pMsg, byMask);
+    return BroadcastToLocalMember(pMsg, 0);
+}
+
+// CGuild::vf10 (0x5C4DC0): the new master (when his permission has bit 0x10000000) gets 0x38F5
+// {22, member count - 2, 0x10, (CharID, permission) of every other member} through his own
+// player, unless there is an old master and at most two members. Fewer than two members assert
+// and go on. eax: the send result, else what the binary leaves (the assert's result or the new
+// master's record pointer).
+int CGuild::OnMasterChanged(CGuildMember* pNewMaster, CGuildMember* pOldMaster)
+{
+    if (!pNewMaster)
+        return BSAssertFail();
+    int nResult = (int)pNewMaster->m_pRecord;
+    if (!(pNewMaster->m_pRecord->Permission & 0x10000000))
+        return nResult;
+    if (m_mapMember.size() < 2)
+        nResult = BSAssertFail();
+    if (pOldMaster && m_mapMember.size() <= 2)
+        return nResult;
+    CGObjPC* pPC = Member_PC(pNewMaster);
+    if (!pPC)
+        return nResult;
+
+    CMsg* pMsg = pPC->AllocMsgForPeer(MSG_GUILD_NOTIFY);
+    BYTE byKind = GUILD_NOTIFY_MEMBER_LIST;
+    BYTE byCount = (BYTE)(m_mapMember.size() - 2);
+    BYTE byField = GUILD_MEMBER_PERMISSION;
+    pMsg->WriteBytes(&byKind, 1);
+    pMsg->WriteBytes(&byCount, 1);
+    pMsg->WriteBytes(&byField, 1);
+    for (GuildMemberMap::iterator it = m_mapMember.begin(); it != m_mapMember.end(); ++it)
+    {
+        CGuildMember* pMember = it->second;
+        if (pMember == pNewMaster || pMember == pOldMaster)
+            continue;
+        DWORD dwCharID = pMember->GetCharID();
+        pMsg->WriteBytes(&dwCharID, 4);
+        pMsg->WriteBytes(&pMember->m_pRecord->Permission, 4);
+    }
+    return pPC->SendMsgToPeer(pMsg);
 }
 
 // sub_5C3D80

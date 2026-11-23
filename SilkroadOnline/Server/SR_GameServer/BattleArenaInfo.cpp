@@ -24,6 +24,162 @@
 #include "SR_GameServer/GObjPC.h"             // m_COSManager
 #include "SR_GameServer/Region.h"              // CRegion
 #include "SR_GameServer/MainProcess.h"         // GetSingleton_CMainProcess
+#include "SR_GameServer/BattleArenaInfoFlag.h" // CBattleArenaManager
+#include "SR_GameServer/EventHandlers.h"       // GameReferenceData_GetParamString
+#include "ServerCommon/RefRecords.h"           // RefGameWorld
+#include "ServerCommon/ReferenceData.h"        // CReferenceData::FindTeleportByCodeName
+
+#include <stdlib.h>
+
+// sub_661FC0 (__stdcall): the ticket roll's bias map is emptied once more after its
+// construction (an inlined clear).
+CBattleArenaInfo::CBattleArenaInfo()
+{
+    m_w2C = 1;
+    m_w2E = 1;
+    m_afRate[0] = 1.0f;
+    m_by28 = 0;
+    m_afRate[1] = 1.0f;
+    m_by30 = 0;
+    m_afRate[2] = 1.0f;
+    m_byTicketDropRate = 1;
+    m_Rnd.m_mapBias.clear();
+    m_dw54 = 0;
+    m_dw58 = 0;
+    m_dwPlayStarted = 0;
+}
+
+// 0x6620C0: the members only.
+CBattleArenaInfo::~CBattleArenaInfo()
+{
+}
+
+// sub_662230
+void CBattleArenaInfo::RemoveMember(DWORD dwJID)
+{
+    for (std::list<DWORD>::iterator it = m_listMember.begin(); it != m_listMember.end(); ++it)
+    {
+        if (*it == dwJID)
+        {
+            m_listMember.erase(it);
+            return;
+        }
+    }
+}
+
+// sub_662380: the spread is (float)(rand() / 32767.0), then (float)((r + r - 1.0) * radius)
+// added to the teleport's x / z; y is the teleport's.
+BOOL CBattleArenaInfo::GetGatePosition(BYTE byTeam, WORD* pwRegion, Vector3* pPos)
+{
+    const RefGameWorld* pWorld = (const RefGameWorld*)GetGameWorldID();
+    if (!pWorld)
+    {
+        LogPrintf(0x2000000, "Invalid RefGameWorld in Battle Arena %d!!", m_w2C);
+        return FALSE;
+    }
+    std::string strTeleport;
+    if (byTeam == 0)
+    {
+        GameReferenceData_GetParamString("REF_TELEPORT_BATTLE_ARENA_A_GATE",
+                                         GetSingleton_CGameReferenceData(),
+                                         pWorld->ConfigGroupCodeName128, strTeleport);
+    }
+    else if (byTeam == 1)
+    {
+        GameReferenceData_GetParamString("REF_TELEPORT_BATTLE_ARENA_B_GATE",
+                                         GetSingleton_CGameReferenceData(),
+                                         pWorld->ConfigGroupCodeName128, strTeleport);
+    }
+    else
+    {
+        LogPrintf(0x2000000, "Invalid Team in Battle Arena >> No.%d Team!!", byTeam);
+        return FALSE;
+    }
+
+    RefTeleportRow* pTeleport = reinterpret_cast<CReferenceData*>(
+        GetSingleton_CGameReferenceData())->FindTeleportByCodeName(strTeleport);
+    if (!pTeleport)
+    {
+        LogPrintf(0x2000000, "No RefTeleport in Battle Arena %s!!", strTeleport.c_str());
+        return FALSE;
+    }
+    if (!pTeleport->pGenRegion)
+    {
+        LogPrintf(0x2000000, "Invalid Teleport Region in Battle Arena %s!!",
+                  pTeleport->CodeName128.c_str());
+        return FALSE;
+    }
+    *pwRegion = *(const WORD*)pTeleport->pGenRegion;
+    float r = (float)((double)rand() / 32767.0);
+    float fOffsetX = (float)((r + r - 1.0) * (double)pTeleport->GenAreaRadius);
+    r = (float)((double)rand() / 32767.0);
+    float fOffsetZ = (float)((r + r - 1.0) * (double)pTeleport->GenAreaRadius);
+    pPos->x = (float)((double)pTeleport->GenPos_X + fOffsetX);
+    pPos->y = (float)pTeleport->GenPos_Y;
+    pPos->z = (float)((double)pTeleport->GenPos_Z + fOffsetZ);
+    return TRUE;
+}
+
+// 0x9A7320 (ReturnConst_2_2): mov al, 2 (the upper bits of eax are what the caller left).
+int CBattleArenaInfo::GetWinner()
+{
+    return 2;
+}
+
+// CBattleArenaInfo::vf04
+int CBattleArenaInfo::Update()
+{
+    CBattleArenaManager* pMgr = GetSingleton_CBattleArenaManager();
+    if (pMgr->m_dw110)
+        return (int)pMgr;
+
+    std::map<DWORD, DWORD>::iterator it = m_mapRespawnTick.begin();
+    while (it != m_mapRespawnTick.end())
+    {
+        DWORD dwJID = it->first;
+        if (it->second > GetTickCount())
+        {
+            ++it;
+            continue;
+        }
+        CGObjPC* pPC = CGame::FindPCByJID(dwJID);
+        if (pPC && pPC->GetLifeState() == 2)
+        {
+            pPC->ReturnToTown(1);
+            int nHP = (int)pPC->GetParam(3);
+            int nMP = (int)pPC->GetParam(4);
+            pPC->Recover(nHP, nMP, 8);
+            pPC->SendVitalChange();
+            BYTE byTeam = GetTeam(dwJID);
+            WORD wRegion;
+            Vector3 vPos;
+            if (GetGatePosition(byTeam, &wRegion, &vPos))
+                pPC->MoveTo((DWORD*)&m_w2C, wRegion, vPos.x, vPos.y, vPos.z, 2);
+            else
+                BSAssertFail();
+        }
+        it = m_mapRespawnTick.erase(it);
+    }
+    // The low byte of the end comparison (0) over the address of the map.
+    return (int)((DWORD_PTR)&m_mapRespawnTick & ~0xFF);
+}
+
+// CBattleArenaInfo::vf05
+void CBattleArenaInfo::OnMemberEvent(CGObj* pObj, BYTE byEvent)
+{
+    if (byEvent != 4 || !pObj || !pObj->IsPC())
+        return;
+    DWORD dwJID = pObj->GetJID();
+    RemoveMember(dwJID);
+    std::map<DWORD, BYTE>::iterator it = m_mapTeamByJID.find(dwJID);
+    if (it == m_mapTeamByJID.end())
+        return;
+    m_mapTeamByJID.erase(it);
+    CLogBuilder* pLog = GetSingleton_CLogBuilder();
+    DWORD dwValue = (DWORD)GetKind() << 16;
+    dwValue |= Get32();
+    pLog->LogChar(NULL, (CGObjPC*)pObj, 239, 8, dwValue);
+}
 
 // sub_662D00 (__stdcall arena; CBattleArenaManager::BeginPlay): the manager singleton is only
 // asserted. eax: the last send's result (ignored).

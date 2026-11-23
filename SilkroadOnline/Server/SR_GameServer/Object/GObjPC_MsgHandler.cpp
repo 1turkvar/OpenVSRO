@@ -4306,7 +4306,7 @@ void CGObjPC::OnGuildDisbandReq(CMsg* pMsg)
         return;
     }
     GetSingleton_CGuildManager();
-    WORD wResult = CGuildManager::RequestDisband(this);
+    WORD wResult = CGuildManager::RequestB471(this);
     if (wResult != 1)
         SendRefused(this, pMsg, MSG_GUILD_DISBAND_ACK, wResult);
 }
@@ -5430,7 +5430,7 @@ void CGObjPC::OnCampCreateReq(CMsg* pMsg)
         return;
     }
     AssertCampManager();
-    wResult = TrainingCampManager_Sub5DEDC0(this);
+    wResult = CTrainingCampManager::RequestCreate(this);
     if (wResult != 1)
         SendRefused(this, pMsg, MSG_CAMP_CREATE_ACK, wResult);
 }
@@ -5452,7 +5452,7 @@ void CGObjPC::OnCampReqB471(CMsg* pMsg)
         return;
     }
     AssertCampManager();
-    wResult = TrainingCampManager_Sub5DF140(this);
+    wResult = CTrainingCampManager::RequestB471(this);
     if (wResult != 1)
         SendRefused(this, pMsg, MSG_CAMP_B471_ACK, wResult);
 }
@@ -5544,7 +5544,7 @@ void CGObjPC::OnCampKickReq(CMsg* pMsg)
         return;
     }
     GetSingleton_CTrainingCampManager();
-    WORD wResult = TrainingCampManager_Sub5DEEB0(this, pMember, 2);
+    WORD wResult = CTrainingCampManager::RequestRemoveMember(this, pMember, 2);
     if (wResult != 1)
         SendError(MSG_CAMP_KICK_ACK, wResult);
 }
@@ -5575,7 +5575,7 @@ void CGObjPC::OnCampLeaveReq(CMsg* pMsg)
         return;
     }
     GetSingleton_CTrainingCampManager();
-    WORD wResult = TrainingCampManager_Sub5DEEB0(this, pMember, 1);
+    WORD wResult = CTrainingCampManager::RequestRemoveMember(this, pMember, 1);
     if (wResult != 1)
         SendError(MSG_CAMP_LEAVE_ACK, wResult);
 }
@@ -5624,7 +5624,7 @@ void CGObjPC::OnCampGraduateReq(CMsg* pMsg)
         nValue = s_anTraineeRating[byRating];
     }
     GetSingleton_CTrainingCampManager();
-    WORD wResult = TrainingCampManager_Sub5DEF20(this, pMember, 1, nValue);
+    WORD wResult = CTrainingCampManager::RequestGraduate(this, pMember, 1, nValue);
     if (wResult != 1)
         SendError(MSG_CAMP_GRADUATE_ACK, wResult);
 }
@@ -5666,7 +5666,7 @@ void CGObjPC::OnCampGraduateMemberReq(CMsg* pMsg)
         return;
     }
     GetSingleton_CTrainingCampManager();
-    WORD wResult = TrainingCampManager_Sub5DEF20(this, pMember, 0, 1);
+    WORD wResult = CTrainingCampManager::RequestGraduate(this, pMember, 0, 1);
     if (wResult != 1)
         SendError(MSG_CAMP_GRADUATE2_ACK, wResult);
 }
@@ -5694,7 +5694,7 @@ void CGObjPC::OnCampReqB477(CMsg* pMsg)
     if (GetSingleton_CShardDB()->CheckSqlInjection(strSecond, strResult) == 1)
         return;
     GetSingleton_CTrainingCampManager();
-    WORD wResult = TrainingCampManager_Sub5DF070(this, &strSecond, &strFirst);
+    WORD wResult = CTrainingCampManager::RequestNotice(this, &strSecond, &strFirst);
     if (wResult != 1)
         SendError(MSG_CAMP_B477_ACK, wResult);
 }

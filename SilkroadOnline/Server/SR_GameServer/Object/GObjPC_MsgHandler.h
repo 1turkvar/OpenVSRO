@@ -43,7 +43,7 @@ WORD GuildManager_Invite(CGObjPC* pPC, CGObjPC* pTarget, CGuildCommon* pGuild);
 // sub_5C60B0 (__stdcall player, member, mode): the member leaves (1) or is kicked (2).
 WORD GuildManager_RemoveMember(CGObjPC* pPC, CGuildMember* pMember, int nMode);
 
-// sub_5C6870: CGuildManager::RequestDisband (Guild.h).
+// sub_5C6870: CGuildManager::RequestB471 (Guild.h).
 
 // sub_5C63D0 / sub_5C6AC0: CGuildManager::RequestLevelUp / RequestMasterElection (Guild.h);
 // sub_5C72A0 (0xB114): Guild.cpp.
@@ -423,27 +423,11 @@ class TrainingCampMember;
 // comment.
 
 // ---------------------------------------------------------------------------------------------
-// Provided by GS73 (the camp manager jobs; the manager is asserted by the callers, it is not
-// passed except to sub_5DF010) and GS74 (the camp lookups)
-
-// sub_5DEDC0 (player in ecx): the camp of the player is founded; 1 or the error.
-WORD TrainingCampManager_Sub5DEDC0(CGObjPC* pPC);
-
-// sub_5DF140 (player in eax): the job of the 0xB471 request; 1 or the error.
-WORD TrainingCampManager_Sub5DF140(CGObjPC* pPC);
+// The camp manager jobs (chunk 70: CTrainingCampManager::RequestCreate 0x5DEDC0, RequestB471
+// 0x5DF140, RequestRemoveMember 0x5DEEB0, RequestGraduate 0x5DEF20, RequestNotice 0x5DF070;
+// TrainingCamp.h; the manager is asserted by the callers, it is not passed except to sub_5DF010)
 
 // sub_5DF8B0: CTrainingCampManager::Invite (TrainingCamp.h).
-
-// sub_5DEEB0 (player in eax, member in ebx, kind pushed: 1 leave, 2 kick): 1 or the error.
-WORD TrainingCampManager_Sub5DEEB0(CGObjPC* pPC, TrainingCampMember* pMember, BYTE byKind);
-
-// sub_5DEF20 (player in ebx; member, kind, value pushed): the graduation (kind 1 own with the
-// rating, kind 0 by the leader with 1); 1 or the error.
-WORD TrainingCampManager_Sub5DEF20(CGObjPC* pPC, TrainingCampMember* pMember, BYTE byKind,
-                                   int nValue);
-
-// sub_5DF070 (player in eax, second name in ebx, first name pushed): 1 or the error.
-WORD TrainingCampManager_Sub5DF070(CGObjPC* pPC, std::string* pSecond, std::string* pFirst);
 
 // sub_5DF010: CTrainingCampManager::SendRecruitBoard (TrainingCamp.h).
 // sub_5DF240 / sub_5DF260 (the requests 0xB47D / 0xB47E): CTrainingCampManager::

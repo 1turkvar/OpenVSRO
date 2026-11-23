@@ -36,8 +36,8 @@ public:
     // CRTNavCell::vf05 (0x9C1450, retn 4): -1. One body for slots 5 and 6.
     virtual DWORD GetPlaceCell(const NavPlace* pPlace);                     // 5
     virtual DWORD GetDungeonCellIndex(const NavPlace* pPlace);              // 6
-    // ReturnConst_0_2 (0x4C5D50): xor al, al.
-    virtual bool Slot07();                                                  // 7
+    // ReturnConst_0_2 (0x4C5D50): xor al, al. The slot returns al only (CRTNavCellQuad: 2).
+    virtual BYTE Slot07();                                                  // 7
     // CRTNavCell::scalar_deleting_dtor (0x9A73C0, the body of CTrigger's).
     virtual ~CRTNavCell() {}                                                // 8
 
@@ -63,6 +63,9 @@ public:
     // CRTNavCellQuad::vf04 (0x9C1430): the terrain normal at the place
     // (CRTNavMeshTerrain::GetTerrainNormal).
     virtual Vector3* GetWorldNormal(const NavPlace* pPlace);                // 4
+    // 0x9A7320 (IDA's ReturnConst_2_2, RTNavEdgeGlobal.cpp; one folded body with
+    // CBattleArenaInfo::GetWinner): al 2.
+    virtual BYTE Slot07();                                                  // 7
     // CRTNavCellQuad::vf08 (0x9A2730, the scalar deleting destructor of 0x9C0FD0).
     virtual ~CRTNavCellQuad() {}                                            // 8
     // CRTNavCellQuad::vf09 (0x9C10E0, retn 0x10): the segment against the edges of the four

@@ -41,6 +41,20 @@ void CVote::AddCandidate(DWORD dwCharID)
     m_vecCandidate.push_back(dwCharID);
 }
 
+// sub_5E7950
+void CVote::Serialize(CByteStream* pStream) const
+{
+    pStream->Write<DWORD>(m_dwID).Write<BYTE>(m_byKind).Write<DWORD>(m_dw14);
+}
+
+// sub_5E7980
+void CVote::WriteInfo(CMsg* pMsg) const
+{
+    pMsg->WriteBytes(&m_dwID, 4);
+    pMsg->WriteBytes(&m_byKind, 1);
+    pMsg->WriteBytes(&m_dw14, 4);
+}
+
 // sub_5E79C0
 void CVote::WriteCandidates(CMsg* pMsg) const
 {

@@ -13,6 +13,11 @@
 #include "SR_GameServer/GObjStruct.h"          // CGObjEventZone::SetZoneState
 #include "SR_GameServer/GObjNPCNPC.h"          // GameReferenceData_FindEventZoneByName
 #include "SR_GameServer/GameServerExtern.h"    // GetSingleton_CGameReferenceData
+#include "SR_GameServer/AIHive.h"              // AI::CAIHive, AI::AI_HIVE_SLOT
+#include "SR_GameServer/AINest.h"              // AI::CNest
+#include "SR_GameServer/GameAI.h"              // CGameAI::FindNestInWorld / FindHive
+#include "SR_GameServer/GameExtern.h"          // GetSingleton_CGameAI
+#include "SR_GameServer/GameWorld.h"           // CGameWorld::GetLayer
 
 namespace
 {
@@ -456,6 +461,62 @@ GAME_TRIGGER_DEFINE_CREATE(CGameTriggerAction_MONSTER_ACTIVE_NEST)      // sub_6
 GAME_TRIGGER_DEFINE_CREATE(CGameTriggerAction_CREATEOBJECT_STRUCT)      // sub_6854B0
 GAME_TRIGGER_DEFINE_CREATE(CGameTriggerAction_CREATEOBJECT_TELEPORT)    // sub_685500
 
+// CGameTriggerAction_MONSTER_ACTIVE_NEST::ctor
+CGameTriggerAction_MONSTER_ACTIVE_NEST::CGameTriggerAction_MONSTER_ACTIVE_NEST()
+{
+    CGameTriggerAction::Clear();
+    m_dwNestID = 0;
+}
+
+// sub_682E50
+CGameTriggerAction_MONSTER_ACTIVE_NEST::~CGameTriggerAction_MONSTER_ACTIVE_NEST()
+{
+    CGameTriggerAction::Clear();
+    m_dwNestID = 0;
+}
+
+// CGameTriggerAction_MONSTER_ACTIVE_NEST::vf01
+void CGameTriggerAction_MONSTER_ACTIVE_NEST::Clear()
+{
+    CGameTriggerAction::Clear();
+    m_dwNestID = 0;
+}
+
+// CGameTriggerAction_MONSTER_ACTIVE_NEST::vf03: eax is the last lookup's result (the callers
+// ignore it); 0 here.
+int CGameTriggerAction_MONSTER_ACTIVE_NEST::Execute(const DWORD* /*pdwType*/,
+                                                    CGameEventArg* pArg)
+{
+    WORD awWorldLayer[2] = { 1, 1 };
+    pArg->Read(awWorldLayer, 4);
+    DWORD dwUnused;
+    pArg->Read(&dwUnused, 4);
+    WORD wWorldID = awWorldLayer[0];
+    AI::CNest* pNest = GetSingleton_CGameAI()->FindNestInWorld(wWorldID, m_dwNestID);
+    if (!pNest || !pNest->m_pRef)
+        return 0;
+    AI::CAIHive* pHive = GetSingleton_CGameAI()->FindHive(wWorldID, pNest->m_pRef->HiveID);
+    if (!pHive)
+        return 0;
+    CGameWorld* pWorld = GetSingleton_CGameWorldMgr()->FindWorld(wWorldID);
+    if (!pWorld)
+        return 0;
+    CGameWorldLayer* pLayer = pWorld->GetLayer(awWorldLayer[1]);
+    if (!pLayer)
+        return 0;
+    AI::AI_HIVE_SLOT& slot = pLayer->m_vecHiveSlot.at(pHive->m_dwIndex);
+    slot.vecNest.at(pNest->m_dwIndex).bNoRespawnType = 1;
+    return 0;
+}
+
+// CGameTriggerAction_MONSTER_ACTIVE_NEST::vf04: the in-use byte goes, slot 1, the pool;
+// "why do you about to delete already deleted !!! [CGameTriggerAction_MONSTER_ACTIVE_NEST]" and
+// an assert when it was not in use.
+void CGameTriggerAction_MONSTER_ACTIVE_NEST::Release()
+{
+    PoolObject_Release(this, "CGameTriggerAction_MONSTER_ACTIVE_NEST");
+}
+
 // CGameTriggerAction_CREATEOBJECT_TELEPORT::vf04: the in-use byte goes, slot 1, the pool;
 // "why do you about to delete already deleted !!! [CGameTriggerAction_CREATEOBJECT_TELEPORT]"
 // and an assert when it was not in use.
@@ -754,4 +815,23 @@ int CGameTriggerAction_SWITCH_EVENTZONE::Execute(const DWORD* /*pdwType*/, CGame
     }
     BSAssertFail();
     return 0;
+}
+
+// sub_67EED0: the lengths are taken name first.
+CGameTrigger* CGameTrigger::FindByCodeName(std::map<DWORD, CGameTrigger*>* pMap,
+                                           const std::string* pName)
+{
+    for (std::map<DWORD, CGameTrigger*>::iterator it = pMap->begin(); it != pMap->end(); ++it)
+    {
+        CGameTrigger* pTrigger = it->second;
+        if (!pTrigger)
+            continue;
+        const char* pszOwn = pTrigger->m_strCodeName.c_str();
+        const char* pszName = pName->c_str();
+        int nNameLength = lstrlenA(pszName);
+        int nOwnLength = lstrlenA(pszOwn);
+        if (CompareStringA(0x400, 0, pszOwn, nOwnLength, pszName, nNameLength) == CSTR_EQUAL)
+            return pTrigger;
+    }
+    return NULL;
 }

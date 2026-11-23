@@ -47,7 +47,12 @@ public:
         return 0;
     }
     virtual void OnTickParam(DWORD dwArg1, DWORD dwArg2) {}                     // 9
-    virtual void OnEndParam(DWORD dwArg1, DWORD dwArg2) {}                      // 10
+    // 10: the end message of the job (the temple gates read their state from it). The base
+    // does not set eax; 0 here.
+    virtual BOOL OnEndMsg(CMsg* pMsg, DWORD dwArg2)                             // 10
+    {
+        return 0;
+    }
 };
 
 // ---------------------------------------------------------------------------------------------
@@ -89,3 +94,123 @@ public:
 };
 
 C_ASSERT(sizeof(CGameSJ_ChinsTomb) == 0x74);
+
+// ---------------------------------------------------------------------------------------------
+// CGameSJ_TempleOfSelkisAndNeithGate (vftable 0xB07468, 11 slots, 0x88 bytes; ctor 0x675530
+// __stdcall, chunk 95, with the define SCHEDULE_DEF_EGYPT_TEMPLE_OF_SELKIS_AND_NEITH): the
+// schedule job of the gate of the temple of Selkis and Neith. The end message carries the two
+// (world, layer) pairs of the temple instances, which are unbound when the job ends.
+
+class CGameSJ_TempleOfSelkisAndNeithGate : public IGame_ScheduleJob
+{
+public:
+    CGameSJ_TempleOfSelkisAndNeithGate();                                       // 0x675530 (chunk 95)
+
+    // CGameSJ_TempleOfSelkisAndNeithGate::vf01 (0x67A580): the base's info, then the three
+    // state bytes 0; TRUE.
+    virtual BOOL SetScheduleInfo(const NewSchedule::sScheduleInfo& info);       // 1
+    // CGameSJ_TempleOfSelkisAndNeithGate::vf02 (0x6755C0): a new job (operator new 0x88), kept
+    // in m_pInstance (NULL when new fails). Returns it.
+    virtual IScheduleJob* CreateInstance();                                     // 2
+    // 0x675400 (folded with SR_ShardManager's IShard_ScheduleJob::DeleteInstance).
+    virtual void DeleteInstance()                                               // 3
+    {
+        NewSchedule::IScheduleJob* pInstance = m_pInstance;
+        if (pInstance)
+        {
+            delete pInstance;
+            m_pInstance = NULL;
+        }
+    }
+    virtual BOOL CanBegin() { return TRUE; }                                    // 4 (0x5ECFD0)
+    // CGameSJ_TempleOfSelkisAndNeithGate::vf05 (0x67A2F0): the start log line and the schedule
+    // log (LogScheduleJob); TRUE.
+    virtual BOOL OnBegin();                                                     // 5
+    virtual BOOL OnTick(CDateTime& now) { return TRUE; }                        // 6 (0x677A00)
+    // CGameSJ_TempleOfSelkisAndNeithGate::vf07 (0x67A430): CloseGates, the end log line and the
+    // schedule log. The binary returns 1.
+    virtual void OnEnd(CDateTime& now);                                         // 7
+    // CGameSJ_TempleOfSelkisAndNeithGate::vf09 (0x67A5B0, chunk 95).
+    virtual void OnTickParam(DWORD dwArg1, DWORD dwArg2);                       // 9
+    // 0x67B5B0 (one folded body with CGameSJ_TempleOfAnubisAndIsisGate slot 10): a BYTE (not
+    // kept), the worlds m_awWorld[0], m_awLayer[0], m_awWorld[1], m_awLayer[1] and the bytes
+    // m_by71 and m_by73 (CMsg::Read, which pops them from the end when the message reads
+    // backwards); without a message the log "ScheduleJob : Msg is NULL - End(State)
+    // %s(Define)" with the define of the info. Returns the last read's / the log's al (1 here
+    // after the reads).
+    virtual BOOL OnEndMsg(CMsg* pMsg, DWORD dwArg2);                            // 10
+
+    // sub_67A700 (__stdcall job; vf09): when the game world INS_TEMPLE_DEFAULT exists and has
+    // its reference, 0x300C {WORD 0x0C17, m_by71, m_by72} goes to its layer 1 (slot 25).
+    void NotifyTempleWorld();
+    // sub_67AFB0 (__thiscall; vf07): both (world, layer) pairs are unbound from the public
+    // instance manager (the world reference is looked up first and not used), then "[%s]
+    // Temple gate is now closed!!" with "Selkis And Neith".
+    void CloseGates();
+
+public:
+    BYTE    m_by70;         // +70 (0 by SetScheduleInfo)
+    BYTE    m_by71;         // +71 (0 by SetScheduleInfo, from the end message)
+    BYTE    m_by72;         // +72 (0 by SetScheduleInfo)
+    BYTE    m_by73;         // +73 (from the end message)
+    BYTE    ab74[0x0C];     // +74
+    WORD    m_awWorld[2];   // +80 the temple instance worlds
+    WORD    m_awLayer[2];   // +84 their layers
+};
+
+C_ASSERT(FIELD_OFFSET(CGameSJ_TempleOfSelkisAndNeithGate, m_by70) == 0x70);
+
+C_ASSERT(FIELD_OFFSET(CGameSJ_TempleOfSelkisAndNeithGate, m_awWorld) == 0x80);
+
+C_ASSERT(sizeof(CGameSJ_TempleOfSelkisAndNeithGate) == 0x88);
+
+// ---------------------------------------------------------------------------------------------
+// CGameSJ_TempleOfAnubisAndIsisGate (vftable 0xB07498, 11 slots, 0x90 bytes; ctor 0x675630,
+// chunk 95, define SCHEDULE_DEF_EGYPT_TEMPLE_OF_ANUBIS_AND_ISIS): the gate of the temple of
+// Anubis and Isis. Its slot 10 is the folded body of CGameSJ_TempleOfSelkisAndNeithGate::
+// OnEndMsg (0x67B5B0), so +0x70 .. +0x87 are laid out like there. The slots come with chunks 87
+// / 95.
+
+class CGameSJ_TempleOfAnubisAndIsisGate : public IGame_ScheduleJob
+{
+public:
+    // 0x67C1A0 (IDA's CMsg::WriteBytes_wrap; job in eax, packet in ebx; sub_67B7E0): the two
+    // rows of four gate bytes, byte by byte; nothing without a packet. The caller ignores ax.
+    void WriteGateStates(CMsg* pMsg);
+
+public:
+    BYTE    m_by70;             // +70
+    BYTE    m_by71;             // +71
+    BYTE    m_by72;             // +72
+    BYTE    m_by73;             // +73
+    BYTE    ab74[0x0C];         // +74
+    WORD    m_awWorld[2];       // +80
+    WORD    m_awLayer[2];       // +84
+    BYTE    m_abGate[2][4];     // +88
+};
+
+C_ASSERT(FIELD_OFFSET(CGameSJ_TempleOfAnubisAndIsisGate, m_abGate) == 0x88);
+
+C_ASSERT(sizeof(CGameSJ_TempleOfAnubisAndIsisGate) == 0x90);
+
+// ---------------------------------------------------------------------------------------------
+// CGameSJ_TempleOfHaroerisGate (vftable 0xB074C8, 11 slots, 0x88 bytes; ctor 0x675730, chunk
+// 95, define SCHEDULE_DEF_EGYPT_TEMPLE_HAROERIS_AND_SETH): the gate of the temple of Haroeris and
+// Seth. The slots come with chunks 81 / 95 / 111.
+
+class CGameSJ_TempleOfHaroerisGate : public IGame_ScheduleJob
+{
+public:
+    // 0x67D0C0 (IDA's CMsg::WriteBytes_wrap_2; job in eax, packet in ebx; sub_67C800): the two
+    // rows of four gate bytes, byte by byte; nothing without a packet. The caller ignores ax.
+    void WriteGateStates(CMsg* pMsg);
+
+public:
+    BYTE    ab70[0x0E];         // +70
+    BYTE    m_abGate[2][4];     // +7E
+    BYTE    ab86[2];            // +86
+};
+
+C_ASSERT(FIELD_OFFSET(CGameSJ_TempleOfHaroerisGate, m_abGate) == 0x7E);
+
+C_ASSERT(sizeof(CGameSJ_TempleOfHaroerisGate) == 0x88);
