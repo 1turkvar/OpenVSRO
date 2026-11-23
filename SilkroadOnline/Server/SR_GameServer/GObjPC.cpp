@@ -2360,7 +2360,7 @@ void CGObjPC::Reset()
     m_pGuildMember = NULL;
     m_dwTradeID = 0;
     m_pStall = NULL;
-    m_dw1CC8 = 0;
+    m_pMessenger = NULL;
     m_pTrainingCamp = NULL;
     m_dwPartyMatchingID = 0;
     m_dwLostExp = 0;

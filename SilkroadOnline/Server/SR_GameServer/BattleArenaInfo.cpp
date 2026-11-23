@@ -300,3 +300,13 @@ void CBattleArenaInfo::SetTeamAndInitialize(BYTE byValue)
     m_by30 = byValue;
     Initialize();
 }
+
+// sub_662770
+void CBattleArenaInfo::EraseRespawnTick(CGObj* pObj)
+{
+    if (!pObj || !pObj->IsPC())
+        return;
+    std::map<DWORD, DWORD>::iterator it = m_mapRespawnTick.find(pObj->GetJID());
+    if (it != m_mapRespawnTick.end())
+        m_mapRespawnTick.erase(it);
+}

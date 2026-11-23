@@ -46,7 +46,7 @@ class CTrainingCampManager;
 
 class CGameWorldMgr;
 
-class CManager_D6A998;
+class CMessengerMgr;
 
 struct RefSkill;
 
@@ -402,10 +402,10 @@ void TrainingCampManager_OnTrsFailed(CTrainingCampManager* pMgr, transaction* pJ
 void TrainingCamp_5DD8B0(CTrainingCampCommon* pCamp);
 
 // sub_5D82B0 (job in esi, error in edi)
-void Manager_D6A998_OnTrsFailed(CManager_D6A998* pMgr, transaction* pJob, WORD wError);
+void Manager_D6A998_OnTrsFailed(CMessengerMgr* pMgr, transaction* pJob, WORD wError);
 
 // sub_5D82F0 (job in eax, manager in ecx, packet pushed)
-void Manager_D6A998_OnJobResult(CManager_D6A998* pMgr, trs_sm_messengerjob* pJob, CMsg* pMsg);
+void Manager_D6A998_OnJobResult(CMessengerMgr* pMgr, trs_sm_messengerjob* pJob, CMsg* pMsg);
 
 // sub_5F8510 (job in esi)
 // CGameWorldMgr::OnTrsFailed: GameWorldMgr.h.

@@ -145,7 +145,7 @@ class CManager_D6A98C;          // 0xD6A98C sub_41CEE0
 
 class CVoteManager;          // 0xD6A9A0 sub_41CE80
 
-class CManager_D6A998;          // 0xD6A998 sub_41CE60
+class CMessengerMgr;          // 0xD6A998 sub_41CE60
 
 class CManager_D6A9B0;          // 0xD6A9B0
 
@@ -207,11 +207,11 @@ extern CManager_D6A98C* g_pManager_D6A98C;      // 0xD6A98C
 
 extern CVoteManager* g_pManager_D6A9A0;      // 0xD6A9A0
 
-extern CManager_D6A998* g_pManager_D6A998;      // 0xD6A998
+extern CMessengerMgr* g_pMessengerMgr;      // 0xD6A998
 
 extern CLobby*          g_pLobby;               // 0xD6A900 (Lobby.cpp)
 
-GAME_SINGLETON_GETTER(CManager_D6A998, GetSingleton_CMessengerMgr, g_pManager_D6A998)  // 0x41CE60
+GAME_SINGLETON_GETTER(CMessengerMgr, GetSingleton_CMessengerMgr, g_pMessengerMgr)  // 0x41CE60
 
 GAME_SINGLETON_GETTER(CVoteManager, GetSingleton_CVoteManager, g_pManager_D6A9A0)   // 0x41CE80
 
@@ -423,7 +423,7 @@ void GameMsg_62EE90(CSiegeFortressMgr* pMgr, CMsg* pMsg);       // 0x385F
 
 void GameMsg_38E9_SpecialGoodsSale(CMsg* pMsg);                 // 0x38E9 (GS4)
 
-void GameMsg_5C9BD0(CGuildManager* pMgr, CMsg* pMsg);           // 0x38F5
+// 0x38F5: CGuildManager::OnShardMsg (sub_5C9BD0, Guild.h).
 
 void GameMsg_5E8140(CVoteManager* pMgr, CMsg* pMsg);         // 0x3908
 

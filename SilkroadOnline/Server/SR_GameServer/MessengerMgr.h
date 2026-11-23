@@ -70,6 +70,43 @@ public:
     // {count, the friends} to the player.
     void SendFriendList();
 
+    // The memos (chunk 75).
+    // sub_5D6ED0 (__thiscall: ecx only passed to the pool; messenger, record, number pointer
+    // pushed): a memo from the pool bound to the record and the number goes to the back of the
+    // memo list. 1 (al).
+    BYTE AddMemo(CInstanceMemo* pRecord, const DWORD* pdwNo);
+    // sub_5D6F00 (list in esi, messenger pushed; AQ_CharDataLoader target 4): every record of the
+    // list (front first) becomes a memo numbered by its packed Date and leaves the list. true
+    // when the list is empty at the end; false at a NULL record (the rest stays in the list).
+    bool TakeMemos(CDBRecordList* pList);
+    // sub_5D71C0 (messenger in eax; index, remove pushed): the memo at the index (below the
+    // count; a count above 20 asserts), with bRemove 1 also erased from the list. NULL without
+    // one.
+    Memo* GetMemo(BYTE byIndex, BYTE bRemove);
+    // sub_5D7270 (__thiscall): the number of memos whose Status is 0 (al).
+    BYTE CountUnreadMemos() const;
+    // sub_5D6C50 (messenger in edi; AQ_CharDataLoader target 4): with unread memos, 0x3B07 {9, the
+    // count} to the player (slots 158 / 159; nothing when the allocation fails). al: a leftover
+    // (the caller ignores it).
+    void NotifyUnreadMemos();
+    // sub_5D6F80 (memo in esi, messenger pushed; CMessengerMgr::ReadMemo): asserts a messenger
+    // without player. 1 for a memo already read; else Status becomes 1 (the setter, dirty group
+    // 2) and its update statement (group 2) is posted (AQ_BrutalQuery): 1, or 2 when no
+    // statement was built.
+    WORD MarkMemoRead(Memo* pMemo);
+    // sub_5D70A0 (index in cl, edx unused, messenger pushed; CMessengerMgr::DeleteMemo): the memo
+    // at the index leaves the list (0x6412 without one); "{CALL _Memo_Delete (%I64d)}" with its
+    // ID64 is posted (AQ_BrutalQuery), the record released and the memo freed. 1; 2 (asserted)
+    // when the statement does not fit (BUG(GS-2692): the memo is lost then).
+    WORD DeleteMemo(BYTE byIndex);
+    // sub_5D6CC0 (__stdcall messenger, ID64 pointer, sender name, RefObjID, text, number pointer;
+    // a new memo from the shard manager): a new record of the memo table (0x15; asserted twice
+    // when the table vector is shorter, once without the table) gets ID64 (no update group),
+    // FromCharName, Message, Status 0 and RefObjID; AddMemo; then 0x3B07 {8, sender name,
+    // RefObjID, number} to the player (not checked for NULL). The send's result.
+    BOOL ReceiveMemo(const __int64* pnID64, const std::string* pFromCharName, int nRefObjID,
+                     const std::string* pMessage, const DWORD* pdwNo);
+
 public:
     BYTE                m_bInUse;       // +0x04
     CGObjPC*            m_pPC;          // +0x08
@@ -105,3 +142,41 @@ C_ASSERT(FIELD_OFFSET(CMessenger, m_mapFriend) == 0x0C);
 C_ASSERT(FIELD_OFFSET(CMessenger, m_vecMemo) == 0x18);
 
 C_ASSERT(sizeof(CMessenger) == 0x28);
+
+// ---------------------------------------------------------------------------------------------
+// CMessengerMgr (vftable 0xAFED70, 0x10 bytes; the object 0xD6A998, GetSingleton_CMessengerMgr;
+// formerly CManager_D6A998): the messengers of the logged-in players by JID. The constructor,
+// the destructor and the shard manager's messages come with later chunks.
+
+typedef std::map<DWORD, CMessenger*> MessengerMap;      // JID -> messenger
+
+class CMessengerMgr
+{
+public:
+    virtual ~CMessengerMgr();                                       // 0 (later chunk)
+
+    // sub_5D74F0 (manager in eax; JID, remove pushed; AQ_CharDataLoader, sub_5D7580): the
+    // messenger of the JID, NULL without one; with bRemove 1 it also leaves the map.
+    CMessenger* FindMessenger(DWORD dwJID, BYTE bRemove);
+    // sub_5D7410 (player in eax, manager in ecx, result pushed): a player that has a messenger
+    // already is asserted. A JID in the map: "Messenger LOGIN USER DUPLICATED!!! CharName[%s]",
+    // 0x6417 and NULL. Else a messenger from the pool loads for the player (CMessenger::Load):
+    // 1 and the messenger, now in the map; else asserted, cleared and freed, 2 and NULL.
+    CMessenger* Login(CGObjPC* pPC, WORD* pwResult);
+    // sub_5D79C0 (player in ebx, index pushed; CGObjPC::OnMessengerReqB308, formerly
+    // MessengerMgr_Sub5D79C0; no manager): 2 without a player, 0x6411 for an index from 20,
+    // 0x6407 without a messenger, 0x6412 without the memo, else MarkMemoRead; when that gives 1,
+    // 0xB308 {1, index, the text} to the player and 1.
+    static WORD ReadMemo(CGObjPC* pPC, BYTE byIndex);
+    // sub_5D7A90 (player in esi, index pushed, edx passed on unused; CGObjPC::OnMessengerReqB30A,
+    // formerly MessengerMgr_Sub5D7A90; no manager): the same checks, CMessenger::DeleteMemo; when
+    // that gives 1, 0xB30A {1, index} to the player and 1.
+    static WORD DeleteMemo(CGObjPC* pPC, BYTE byIndex);
+
+public:
+    MessengerMap    m_mapMessenger;     // +0x04
+};
+
+C_ASSERT(FIELD_OFFSET(CMessengerMgr, m_mapMessenger) == 0x04);
+
+C_ASSERT(sizeof(CMessengerMgr) == 0x10);

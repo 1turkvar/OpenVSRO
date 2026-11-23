@@ -65,6 +65,12 @@ public:
     // is dead.
     CGameTriggerVariable* FindTriggerVariable(const std::string* pName,
                                               const std::string* pScope, DWORD dwTriggerID);
+    // sub_5F32F0 (trigger ID in eax, layer pushed; chunk 75): the trigger of the ID in
+    // m_mapTrigger, NULL without one.
+    CGameTrigger* FindTrigger(DWORD dwTriggerID);
+    // sub_5F34D0 (name in eax, layer in ecx; chunk 75): CGameTrigger::FindByCodeName on
+    // m_mapTrigger.
+    CGameTrigger* FindTriggerByCodeName(const std::string* pName);
     // sub_5F30D0 (player in eax, layer pushed; CDataDrivenGameWorld::GetEntryKind): the
     // DungeonKeyID of the instance record the player entered last equals m_dwInstanceID. 0
     // (the NULL record) without one.
@@ -349,9 +355,30 @@ public:
     // a mode-4 ID that is not there gives 1); 0 (asserted) for another mode; else 1.
     int SpawnMonstersAroundUsers(int nMode, DWORD dwID, const char* pszCodeName, BYTE byFlags,
                                  BYTE byCount, const WORD* pwWorldKey, float fRadius);
-    // NoOp_8 (0x5F9910; world ID in ax; chunk 75): slot 52 (+0xD0) of the game world (0 without
-    // one).
+    // NoOp_8 (0x5F9910; world ID in ax, manager in ecx; IDA's name is wrong, it is a jump into
+    // the world's slot): slot 52 (+0xD0) of the game world (0 without one).
     int Sub5F9910(WORD wWorldID);
+    // sub_5F98D0 (__stdcall world / layer DWORD, trigger ID; the caller asserts the manager, the
+    // function uses g_pGameWorldMgr itself; CGameTriggerAction_SWITCH_TRIGGER slot 3): the
+    // trigger of the ID in the layer (WORD +2) of the world (low WORD), NULL without world,
+    // layer or trigger.
+    static CGameTrigger* FindTrigger(DWORD dwWorldLayer, DWORD dwTriggerID);
+    // sub_5F9860 (manager in ecx; world / layer DWORD, name, scope, trigger ID pushed; the
+    // VARIABLE actions' slot 3): slot 51 (FindTriggerVariable) of the world (low WORD) with the
+    // layer (the DWORD at byte 2 of the key; only its WORD is used). NULL without the world.
+    CGameTriggerVariable* FindTriggerVariable(DWORD dwWorldLayer, const std::string* pName,
+                                              const std::string* pScope, DWORD dwTriggerID);
+    // sub_5F9450 (world / layer key in eax, manager in ecx; ID, text, mode, type pushed; the
+    // trigger message actions): 0x300C {WORD 0x0C1C, type, text} to players of the layer:
+    // mode 1 every player, 2 every party master, 3 one random object (sent when it is a
+    // player), 4 the object of the ID (1 when the ID is not there). 0 without the world, the
+    // layer, objects or the picked object; 0 (asserted) for another mode; else 1.
+    int SendNoticeToUsers(const WORD* pwWorldKey, DWORD dwID, const std::string* pText,
+                          int nMode, BYTE byType);
+    // sub_5F9750 (__stdcall target text; no manager): "TARGET_PLAYER_ALL" 1,
+    // "TARGET_PLAYER_PARTY_MASTER" 2, "TARGET_PLAYER_RANDOM" 3, "TARGET_PLAYER_EVENT_USER" 4
+    // (CompareStringA locale 0x400, flags 0); another text asserts, 0.
+    static int ToTargetMode(const std::string* pTarget);
     // NoOp_9 (0x5F9930; world ID in ax; chunk 94): slot 53 (+0xD4) of the game world (0 without
     // one); when set a monster above level 110 is not spawned.
     int Sub5F9930(WORD wWorldID);
@@ -366,6 +393,12 @@ public:
     // (manager in ebx; chunk 108) 0x3C15.
     void OnMsgBC10(CMsg* pMsg);
     void OnMsg3C15(CMsg* pMsg);
+
+private:
+    // sub_5F6CC0 (manager in eax; the destructor): every world of the map +0x04 gets slot 4
+    // (Release) and is deleted (a NULL entry is skipped); then the map is emptied. eax: the
+    // map head (ignored).
+    void DeleteWorlds();
 
 private:
     // +0x00 vftable 0xB00570

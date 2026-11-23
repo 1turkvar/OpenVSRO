@@ -1,4 +1,5 @@
 #include "SR_GameServer/AsyncQuery_CharDataLoader.h"
+#include "SR_GameServer/MessengerMgr.h"          // CMessengerMgr::FindMessenger (the memo load)
 
 #include "BSLib/Util/DateTimeUtil.h"
 #include "ServerCommon/InstanceRecords.h"
@@ -397,11 +398,10 @@ bool AQ_CharDataLoader::OnComplete()
     {
         if (!m_listMemo.size())
             return true;
-        CMessenger_GS* pMessenger =
-            Manager_D6A998_FindMessenger(GetSingleton_CMessengerMgr(), m_dwJID, 0);
-        if (pMessenger && Messenger_TakeMemos(&m_listMemo, pMessenger))
+        CMessenger* pMessenger = GetSingleton_CMessengerMgr()->FindMessenger(m_dwJID, 0);
+        if (pMessenger && pMessenger->TakeMemos(&m_listMemo))
         {
-            Messenger_OnMemosLoaded(pMessenger);
+            pMessenger->NotifyUnreadMemos();
             return true;
         }
         if (!g_pShardDB)

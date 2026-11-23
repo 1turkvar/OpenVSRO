@@ -1520,3 +1520,95 @@ WORD CSetMagicOptionOP::Apply(CGObjPC* pOwner, CGItem* pItem)
     }
     return 1;
 }
+
+// ---------------------------------------------------------------------------------------------
+// CBattleArenaManager (chunk 75)
+
+// sub_6676C0
+BOOL CBattleArenaManager::IsArenaSlotTimeOver(const DWORD* pdwWorld)
+{
+    CBattleArenaInfo* pArena = FindArena(*pdwWorld);
+    if (!pArena)
+        return FALSE;
+    return IsSlotTimeOver(pArena->GetKind(), pArena->Get32()) != 0;
+}
+
+// sub_668530
+int CBattleArenaManager::MovePlayerToGate(const DWORD* pdwWorld, DWORD dwJID, BYTE byTeam)
+{
+    CGObjPC* pPC = MapFindValue(GetSingleton_CGame()->m_mapPCByJID, dwJID);
+    if (!pPC)
+        return 2;
+    CBattleArenaInfo* pArena = FindArena(*pdwWorld);
+    if (!pArena)
+        return 1;
+    WORD wRegionID;
+    Vector3 vPos;
+    if (!pArena->GetGatePosition(byTeam, &wRegionID, &vPos))
+        return 1;
+    return GObj_Cast(pPC)->MoveTo((DWORD*)pdwWorld, wRegionID, vPos.x, vPos.y, vPos.z, 2) == 0;
+}
+
+// sub_6688F0
+void CBattleArenaManager::OnMemberJoined(CMsg* pMsg)
+{
+    DWORD dwJID = 0;
+    BYTE byTeam = 0;
+    WORD awWorldLayer[2] = { 1, 1 };
+    *pMsg >> dwJID;
+    *pMsg >> awWorldLayer[0];
+    *pMsg >> awWorldLayer[1];
+    *pMsg >> byTeam;
+    DWORD dwWorld = MAKELONG(awWorldLayer[0], awWorldLayer[1]);
+    int nResult = MovePlayerToGate(&dwWorld, dwJID, byTeam);
+    if (nResult == 1)
+    {
+        CGObjPC* pPC = MapFindValue(GetSingleton_CGame()->m_mapPCByJID, dwJID);
+        BattleArena_SendNotify(pPC, 8);
+        return;
+    }
+    if (nResult != 0 && nResult != 2)
+    {
+        BSAssertFail();
+        return;
+    }
+    CBattleArenaInfo* pArena = FindArena(dwWorld);
+    if (!pArena)
+    {
+        BSAssertFail();
+        return;
+    }
+    pArena->AddTeamMember(dwJID, byTeam);
+    CGObjPC* pPC = MapFindValue(GetSingleton_CGame()->m_mapPCByJID, dwJID);
+    if (pPC)
+    {
+        GetSingleton_CLogBuilder()->LogChar(NULL, pPC, 0xEF, 3,
+                                            byTeam | ((DWORD)awWorldLayer[0] << 16));
+    }
+}
+
+// sub_668850
+void CBattleArenaManager::OnMemberRemoved(CMsg* pMsg)
+{
+    WORD awWorldLayer[2] = { 1, 1 };
+    DWORD dwJID;
+    *pMsg >> awWorldLayer[0];
+    *pMsg >> awWorldLayer[1];
+    *pMsg >> dwJID;
+    CBattleArenaInfo* pArena = FindArena(MAKELONG(awWorldLayer[0], awWorldLayer[1]));
+    if (pArena)
+        pArena->RemoveMember(dwJID);
+}
+
+// sub_669C20
+void CBattleArenaManager::OnMemberEvent(CGObj* pObj, BYTE byEvent)
+{
+    if (!pObj || !pObj->IsPC())
+        return;
+    GOBJ_POSITION pos;
+    CBattleArenaInfo* pArena = FindArena(*(DWORD*)pObj->GetWorldID(&pos));
+    if (!pArena)
+        return;
+    pArena->OnMemberEvent(pObj, byEvent);
+    pArena->EraseRespawnTick(pObj);
+}

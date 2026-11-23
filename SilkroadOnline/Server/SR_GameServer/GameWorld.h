@@ -12,6 +12,7 @@
 #include "SR_GameServer/GObj.h"
 #include "SR_GameServer/Game.h"
 #include "SR_GameServer/GameTriggerCommon.h"   // GameTriggerVariableMap
+#include "SR_GameServer/EventHandlers.h"       // CEVENTHandler (BATTLE_ARENA_EVENT_HANDLERS)
 #include "ServerCommon/RefRecords.h"          // RefGameWorld, RefInstanceWorldStartPosData
 
 // GameWorld.h: the game server's game worlds (CGameWorld, vftable 0xAFF5E4, 55 slots) and their
@@ -269,3 +270,57 @@ C_ASSERT(FIELD_OFFSET(CGameWorld, m_mapVariable) == 0x40);
 C_ASSERT(FIELD_OFFSET(CGameWorld, m_pController) == 0x38);
 
 C_ASSERT(sizeof(CGameWorld) == 0x4C);
+
+// ---------------------------------------------------------------------------------------------
+// The handlers the battle arena world adds (0x24 bytes each: the CEVENTHandler base and the
+// vftable; their slot 1 comes with chunks 93 / 108).
+
+#define BATTLE_ARENA_EVENT_HANDLER(Name)                                                    \
+    class Name : public CEVENTHandler                                                       \
+    {                                                                                       \
+    public:                                                                                 \
+        virtual int Handle(CGameEventArg* pArg);                                            \
+    };                                                                                      \
+    C_ASSERT(sizeof(Name) == 0x24);
+
+namespace BATTLE_ARENA_EVENT_HANDLERS
+{
+BATTLE_ARENA_EVENT_HANDLER(OnUpdate_OnPlayStarted)      // slot 1 0x5EE570 (chunk 108)
+BATTLE_ARENA_EVENT_HANDLER(OnUpdate_Arena)              // slot 1 0x5EE640 (chunk 108)
+BATTLE_ARENA_EVENT_HANDLER(OnSelectObj)                 // slot 1 0x5EEAE0 (chunk 93)
+BATTLE_ARENA_EVENT_HANDLER(OnDead)                      // slot 1 0x5EE9A0 (chunk 93)
+BATTLE_ARENA_EVENT_HANDLER(OnResurrectMyChar)           // slot 1 0x5EEA70 (chunk 93)
+}
+
+// ---------------------------------------------------------------------------------------------
+// CGameWorld_BattleArena (vftable 0xAFF6F4, 55 slots; ctor 0x5EE4A0 = the base and the vftable,
+// so 0x4C bytes like CGameWorld; dtor sub_5EE520 only the base destructor): the battle arena
+// worlds. The slots not listed are CGameWorld's.
+
+class CGameWorld_BattleArena : public CGameWorld
+{
+public:
+    CGameWorld_BattleArena() {}
+    virtual ~CGameWorld_BattleArena() {}
+
+    // Slot 10 (sub_5EE6B0, the folded body of CGameWorld_RocTop::Slot10): the world ID must be
+    // the reference's (asserted otherwise, 0). eax: the reference.
+    virtual int Slot10(const WORD* pwWorldID, WORD wKind, DWORD a3, DWORD a4);      // 10
+    // CGameWorld_BattleArena::vf13 (0x5EE6D0): CGameWorld::CreateLayer; when the battle arena
+    // manager (asserted) knows the world (BattleArena_HasGameWorld 1) the new layer gets the
+    // handlers OnUpdate_OnPlayStarted and OnUpdate_Arena (kind 2, event 19). Without a layer
+    // "failed CGameWorld_BattleArena::CreateWorld()".
+    virtual CGameWorldLayer* CreateLayer(DWORD dwInstanceID, WORD wLayerID, const DWORD* pdw14,
+                                         const sGameWorldCreateParam* pParam,
+                                         BYTE* pbyResult);                          // 13
+    // CGameWorld_BattleArena::vf14 (0x5EEB90): CGameWorld::OnObjectEnter; a player gets the
+    // handlers OnSelectObj (event 28), OnDead (2) and OnResurrectMyChar (29), then slot 198 (2,
+    // 0, 6.0, 0). An object without handlers is asserted. al: the base's result.
+    virtual BYTE OnObjectEnter(WORD wLayerID, CGObj* pObj);                         // 14
+    // CGameWorld_BattleArena::vf15 (0x5EEF70): CGameWorld::OnPCLeave; a player then leaves his
+    // arena (CBattleArenaManager::OnMemberEvent with event 2; the manager asserted). al: the
+    // base's result.
+    virtual BYTE OnPCLeave(CGObjPC* pPC, WORD wLayerID);                            // 15
+};
+
+C_ASSERT(sizeof(CGameWorld_BattleArena) == 0x4C);

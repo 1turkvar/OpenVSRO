@@ -366,6 +366,18 @@ public:
     // DB_AddFlagEventParticipant (0x6480E0, player in esi; chunk 95; the caller only fetches the
     // manager): exec _AddFlagEventParticipant of the player.
     BOOL AddEventParticipant(CGObjPC* pPC);
+    // sub_646EA0 (manager in eax, player in ebx; chunk 75; a FLAG_WORLD_EVENT_HANDLERS::OnSelectObj
+    // helper): the team of the player in the match of his world / layer scores (m_vecScore[team]
+    // 1); then 0x34B1 {0xFF, 0x0B, the first DWORD of the gate position counted from the back by
+    // the team (0 when there is none), the team, the player's name} to every player of the
+    // match's team map who is in the match's world / layer. BUG(GS-2693): a missing match is
+    // only asserted, then read (crash). eax: a leftover (the callers ignore it).
+    void OnGateSelected(CGObj* pObj);
+    // sub_6473B0 (player in ebx, manager pushed; chunk 75): for a player in a match without a
+    // flag holder (m_dwHolderJID 0), every team state with m_dw0C set whose m_dw08 is 0 or the
+    // player's JID is reset (m_dw04 1, m_dw08 0, m_dw0C 0); then the player's slots 342 (0) and
+    // 426.
+    void ReleaseFlag(CGObj* pObj);
 
 public:
     DWORD                       m_dwState;          // +00

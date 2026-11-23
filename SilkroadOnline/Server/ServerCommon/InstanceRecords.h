@@ -27,6 +27,7 @@
 // The parsed _RefObjCommon row of the reference data (RefDataObj.h). The instance records keep a
 // pointer to it and read a few of its members (InstanceRecords.cpp).
 class RefObjCommon;
+struct RefRentItem;
 struct Vector3;
 typedef RefObjCommon RefObjCommonRow;
 
@@ -950,6 +951,13 @@ public:
     // the rent period against the current local time. Rent type bit 0: 0 before PeriodBeginTime,
     // 2 from PeriodEndTime on, else 1; then bit 1: 2 from MeterRateTime on, else 1.
     int CheckPeriod();
+    // sub_85FB80 (rent row in ebx, record pushed; SR_GameServer, ServerCommon\ShardDB.cpp; the
+    // caller CInstanceItem::CreateRentInfo): nRentType the row's flags (+8), nCanDelete its
+    // byte +4; flag 1: the period begin / end from the row's two times; flag 2: MeterRateTime
+    // now plus the row's PickValue in minutes (stored without a setter, no dirty bit) and
+    // nCanRecharge the row's byte +5. The setters are the usual ones (dirty group 2). eax: a
+    // leftover (the caller ignores it).
+    void SetFromRentItem(const RefRentItem* pRent);
 };
 
 C_ASSERT(FIELD_OFFSET(CInstanceRentItemInfo, nItemDBID) == 0x18);
@@ -1067,6 +1075,11 @@ public:
     short GetRentCanRecharge() const;                       // 0x845CE0
     // sub_845E00: nPackingState and nPackingTime (no NULL check). Returns nPackingTime.
     int GetRentPacking(short* pnState, int* pnTime) const;  // 0x845E00
+    // sub_845D00 (rent row in eax, rent info table in ecx, record pushed): a new record of the
+    // table (InitData, SetFromRentItem) with the item's ID64 as nItemDBID becomes the item's
+    // rent info. 1; 0 (asserted) without the table or the row. The new record replaces an
+    // existing rent info without freeing it.
+    BYTE CreateRentInfo(CDBTable* pTable, const RefRentItem* pRent); // 0x845D00
     // The game server's binding option lookups (ShardDB.cpp, chunk 68; former placeholders
     // InstanceItem_FindBindingOptions / InstanceItem_FindBindingOption of GItem.h).
     // sub_8461A0 (record in eax, type pushed): the options of the type, NULL without them.

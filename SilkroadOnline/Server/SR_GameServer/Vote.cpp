@@ -8,6 +8,9 @@
 #include "SR_GameServer/GameServerExtern.h"    // CMainProcess::SendToShardManager
 #include "SR_GameServer/GObjPC.h"
 #include "SR_GameServer/MainProcess.h"
+#include "BSLib/BSDebug.h"
+#include "SR_GameServer/GameExtern.h"          // GetSingleton_CGuildManager
+#include "SR_GameServer/Guild.h"               // CGuild::OnVoteNotify (OnVoteValueChanged)
 
 namespace
 {
@@ -123,4 +126,23 @@ WORD CVoteManager::Vote(DWORD dwVoteID, DWORD dwCharID, BYTE byChoice)
         return VOTE_ERROR_NO_CANDIDATE;
     pVote->SendBallot(dwCharID, byChoice);
     return 1;
+}
+
+// sub_5E84E0
+BOOL CVoteManager::OnVoteValueChanged(CMsg* pMsg)
+{
+    DWORD dwVoteID;
+    DWORD dwValue;
+    *pMsg >> dwVoteID;
+    *pMsg >> dwValue;
+    CVote* pVote = FindVote(dwVoteID);
+    if (!pVote)
+        return BSAssertFail();
+    pVote->m_dw14 = dwValue;
+    if (pVote->m_byKind)
+        return BSAssertFail();
+    CGuild* pGuild = GetSingleton_CGuildManager()->FindGuild(pVote->m_dw10);
+    if (!pGuild)
+        return BSAssertFail();
+    return pGuild->OnVoteNotify(pVote, 5, 0, 0);
 }

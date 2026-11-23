@@ -36,6 +36,8 @@
 #include "SR_GameServer/GameTriggerAction.h"     // CGameTriggerVariable
 #include "SR_GameServer/GObjMob.h"
 #include "SR_GameServer/MainProcess.h"           // CMainProcess::SendToShardManager
+#include "SR_GameServer/BattleArena.h"           // BattleArena_HasGameWorld
+#include "SR_GameServer/BattleArenaInfoFlag.h"   // CBattleArenaManager::OnMemberEvent
 
 // sub_5ECFB0. Not a CWicket member (the wicket's +8 is its world key); the object's +8 is read
 // through the pointer until its class is known.
@@ -773,4 +775,71 @@ WORD CGameWorld::CreateRelayEntry(CGObjPC* pPC, DWORD* pdwInstance)
 {
     *(WORD*)pdwInstance = 1;
     return 1;
+}
+
+// ---------------------------------------------------------------------------------------------
+// CGameWorld_BattleArena (chunk 75)
+
+// sub_5EE6B0 (folded with CGameWorld_RocTop::Slot10)
+int CGameWorld_BattleArena::Slot10(const WORD* pwWorldID, WORD /*wKind*/, DWORD /*a3*/,
+                                   DWORD /*a4*/)
+{
+    if ((DWORD)*pwWorldID != (DWORD)m_pRef->ID)
+        return BSAssertFail();
+    return (int)(INT_PTR)m_pRef;
+}
+
+// CGameWorld_BattleArena::vf13
+CGameWorldLayer* CGameWorld_BattleArena::CreateLayer(DWORD dwInstanceID, WORD wLayerID,
+                                                     const DWORD* pdw14,
+                                                     const sGameWorldCreateParam* pParam,
+                                                     BYTE* pbyResult)
+{
+    CGameWorldLayer* pLayer =
+        CGameWorld::CreateLayer(dwInstanceID, wLayerID, pdw14, pParam, pbyResult);
+    if (!pLayer)
+    {
+        LogPrintf(0x2000000, "failed CGameWorld_BattleArena::CreateWorld()");
+        return pLayer;
+    }
+    WORD wWorldID = *(const WORD*)m_pRef;
+    GetSingleton_CBattleArenaManager();
+    if (BattleArena_HasGameWorld(wWorldID) == 1)
+    {
+        pLayer->GetEventHandlers()->AddHandler(
+            2, 19, new BATTLE_ARENA_EVENT_HANDLERS::OnUpdate_OnPlayStarted, NULL);
+        pLayer->GetEventHandlers()->AddHandler(
+            2, 19, new BATTLE_ARENA_EVENT_HANDLERS::OnUpdate_Arena, NULL);
+    }
+    return pLayer;
+}
+
+// CGameWorld_BattleArena::vf14
+BYTE CGameWorld_BattleArena::OnObjectEnter(WORD wLayerID, CGObj* pObj)
+{
+    BYTE byResult = CGameWorld::OnObjectEnter(wLayerID, pObj);
+    CEventHandlers* pHandlers = pObj->GetEventHandlers();
+    if (!pHandlers)
+    {
+        BSAssertFail();
+        return byResult;
+    }
+    if (pObj->IsPC())
+    {
+        pHandlers->AddHandler(0, 28, new BATTLE_ARENA_EVENT_HANDLERS::OnSelectObj, NULL);
+        pHandlers->AddHandler(0, 2, new BATTLE_ARENA_EVENT_HANDLERS::OnDead, NULL);
+        pHandlers->AddHandler(0, 29, new BATTLE_ARENA_EVENT_HANDLERS::OnResurrectMyChar, NULL);
+        if (pObj->IsPC() == 1)
+            pObj->SetBodyMode(2, 0, 6.0f, 0);
+    }
+    return byResult;
+}
+
+// CGameWorld_BattleArena::vf15
+BYTE CGameWorld_BattleArena::OnPCLeave(CGObjPC* pPC, WORD wLayerID)
+{
+    BYTE byResult = CGameWorld::OnPCLeave(pPC, wLayerID);
+    if (GObj_Cast(pPC)->IsPC())
+        GetSingleton_CBattleArenaManager()->OnMemberEvent(GObj_Cast(pPC), 2);
+    return byResult;
 }

@@ -139,7 +139,7 @@
 // answers through GObjPC_Query.cpp.
 
 // GObjPC_Messenger.cpp: the messenger requests of a player (part 42): checked here and carried
-// out by the messenger manager (CManager_D6A998, GetSingleton_CMessengerMgr).
+// out by the messenger manager (CMessengerMgr, GetSingleton_CMessengerMgr).
 
 // GObjPC_Msg.cpp: the message dispatch of a player (slot 376), slot 422 and the logout.
 
@@ -5257,7 +5257,7 @@ void CGObjPC::OnMessengerReqB308(CMsg* pMsg)
 {
     BYTE byValue = pMsg->ReadForwardOnly<BYTE>();
     GetSingleton_CMessengerMgr();
-    WORD wResult = MessengerMgr_Sub5D79C0(this, byValue);
+    WORD wResult = CMessengerMgr::ReadMemo(this, byValue);
     if (wResult != 1)
         SendError(MSG_MESSENGER_B308_ACK, wResult);
 }
@@ -5266,7 +5266,7 @@ void CGObjPC::OnMessengerReqB30A(CMsg* pMsg)
 {
     BYTE byValue = pMsg->ReadForwardOnly<BYTE>();
     GetSingleton_CMessengerMgr();
-    WORD wResult = MessengerMgr_Sub5D7A90(this, byValue);
+    WORD wResult = CMessengerMgr::DeleteMemo(this, byValue);
     if (wResult != 1)
         SendError(MSG_MESSENGER_B30A_ACK, wResult);
 }

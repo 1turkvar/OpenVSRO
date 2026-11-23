@@ -15,6 +15,11 @@
 #include "SR_GameServer/Transaction.h"         // Transaction_NewMsg7C00
 #include "SR_GameServer/MessengerMgr.h"
 #include "SR_GameServer/TrainingCamp.h"
+#include <strsafe.h>
+#include "ServerCommon/PoolObject.h"
+#include "ServerCommon/ReferenceData.h"         // RefObj_PackTypeID
+#include "ServerFramework/ServerDataExtern.h"   // LogPrintf
+#include "SR_GameServer/AsyncQuery.h"              // AQ_BrutalQuery
 
 namespace
 {
@@ -36,6 +41,19 @@ const WORD SM_MESSENGER_FRIEND_REQUEST  = 0x7302;
 const BYTE MESSENGER_NOTIFY_FRIEND_ADDED = 2;
 
 const BYTE MESSENGER_NOTIFY_FRIEND_STATE = 4;
+
+const BYTE MESSENGER_NOTIFY_MEMO_RECEIVED = 8;
+
+const BYTE MESSENGER_NOTIFY_UNREAD_MEMOS = 9;
+
+const unsigned int TABLE_MEMO           = 0x15;
+
+const WORD MSG_MESSENGER_READ_MEMO_ACK  = 0xB308;
+
+const WORD MSG_MESSENGER_DELETE_MEMO_ACK = 0xB30A;
+
+// The most memos a messenger keeps.
+const BYTE MESSENGER_MAX_MEMOS          = 20;
 
 // The most friends a list carries.
 const BYTE MESSENGER_MAX_FRIENDS        = 20;
@@ -212,7 +230,7 @@ WORD CMessenger::RequestAddFriend(CGObjPC* pPC, const std::string& strName)
 {
     if (!pPC || !strName.size() || strName.size() > 0x20)
         return 2;
-    CMessenger* pMessenger = (CMessenger*)pPC->m_dw1CC8;
+    CMessenger* pMessenger = pPC->m_pMessenger;
     if (!pMessenger)
         return 0x6407;
     // Util_StrCompareLocale (0x426F30): CompareStringA(0x400, 0) - 2, 0 when equal.
@@ -241,5 +259,224 @@ BYTE CMessenger::SendFriendRequest(CGObjPC* pPC, const char* pszName)
     *pMsg << pszName;
     *pMsg << pszMyName;
     CMainProcess::SendToShardManager(pMsg);
+    return 1;
+}
+
+// ---------------------------------------------------------------------------------------------
+// CMessenger: the memos (chunk 75)
+
+// sub_5D6ED0
+BYTE CMessenger::AddMemo(CInstanceMemo* pRecord, const DWORD* pdwNo)
+{
+    Memo* pMemo = Memo::Alloc();
+    pMemo->Init(pdwNo, pRecord);
+    m_vecMemo.push_back(pMemo);
+    return 1;
+}
+
+// sub_5D6F00: the number is packed into the same DWORD for every record (all its bits are
+// rewritten each time).
+bool CMessenger::TakeMemos(CDBRecordList* pList)
+{
+    DWORD dwNo = 0;
+    while (pList->size())
+    {
+        CInstanceMemo* pRecord = (CInstanceMemo*)pList->front();
+        if (!pRecord)
+            return false;
+        RefObj_PackTypeID(dwNo, (const WORD*)&pRecord->Date);
+        if (!AddMemo(pRecord, &dwNo))
+            return false;
+        pList->erase(pList->begin());
+    }
+    return true;
+}
+
+// sub_5D71C0
+Memo* CMessenger::GetMemo(BYTE byIndex, BYTE bRemove)
+{
+    if (m_vecMemo.empty())
+        return NULL;
+    BYTE byCount = (BYTE)m_vecMemo.size();
+    if (byCount > MESSENGER_MAX_MEMOS)
+        BSAssertFail();
+    if (byIndex >= byCount)
+        return NULL;
+    std::vector<Memo*>::iterator it = m_vecMemo.begin() + byIndex;
+    Memo* pMemo = *it;
+    if (bRemove == 1)
+        m_vecMemo.erase(it);
+    return pMemo;
+}
+
+// sub_5D7270
+BYTE CMessenger::CountUnreadMemos() const
+{
+    BYTE byCount = 0;
+    for (std::vector<Memo*>::const_iterator it = m_vecMemo.begin(); it != m_vecMemo.end(); ++it)
+    {
+        if (!(*it)->m_pRecord->Status)
+            ++byCount;
+    }
+    return byCount;
+}
+
+// sub_5D6C50
+void CMessenger::NotifyUnreadMemos()
+{
+    BYTE byCount = CountUnreadMemos();
+    if (!byCount)
+        return;
+    CMsg* pMsg = m_pPC->AllocMsgForPeer(MSG_MESSENGER_NOTIFY);
+    if (!pMsg)
+        return;
+    Msg_WriteByte(pMsg, MESSENGER_NOTIFY_UNREAD_MEMOS);
+    pMsg->WriteBytes(&byCount, 1);
+    m_pPC->SendMsgToPeer(pMsg);
+}
+
+// sub_5D6F80
+WORD CMessenger::MarkMemoRead(Memo* pMemo)
+{
+    if (!m_pPC)
+        BSAssertFail();
+    CInstanceMemo* pRecord = pMemo->m_pRecord;
+    if (pRecord->Status)
+        return 1;
+    DBRecord_SetColumn(pRecord, CInstanceMemo::s_TableInfo, pRecord->Status, (BYTE)1, 2);
+    std::string strQuery;
+    if (pRecord->BuildUpdate(strQuery, 2))
+    {
+        AQ_BrutalQuery::Post(strQuery);
+        return 1;
+    }
+    return 2;
+}
+
+// sub_5D70A0
+WORD CMessenger::DeleteMemo(BYTE byIndex)
+{
+    Memo* pMemo = GetMemo(byIndex, 1);
+    if (!pMemo)
+        return 0x6412;
+    char szQuery[0xC00];
+    if (StringCchPrintfA(szQuery, 0xC00, "{CALL _Memo_Delete (%I64d)}", pMemo->m_pRecord->ID64))
+    {
+        // BUG(GS-2692): the memo has left the list already; it is neither freed nor deleted.
+        BSAssertFail();
+        return 2;
+    }
+    std::string strQuery(szQuery);
+    AQ_BrutalQuery::Post(strQuery);
+    pMemo->ReleaseRecord();
+    PoolObject_FreePtr(pMemo);
+    return 1;
+}
+
+// sub_5D6CC0
+BOOL CMessenger::ReceiveMemo(const __int64* pnID64, const std::string* pFromCharName,
+                             int nRefObjID, const std::string* pMessage, const DWORD* pdwNo)
+{
+    CDBTable* pTable = GetSingleton_CShardDB()->GetTable(TABLE_MEMO);
+    if (!pTable)
+        return BSAssertFail();
+    CInstanceMemo* pRecord = (CInstanceMemo*)pTable->CreateRecord();
+    const CDBTableInfo& info = CInstanceMemo::s_TableInfo;
+    DBRecord_SetColumn(pRecord, info, pRecord->ID64, *pnID64, 0);
+    DBRecord_SetColumn(pRecord, info, pRecord->FromCharName, std::string(*pFromCharName), 1);
+    DBRecord_SetColumn(pRecord, info, pRecord->Message, std::string(*pMessage), 1);
+    DBRecord_SetColumn(pRecord, info, pRecord->Status, (BYTE)0, 2);
+    DBRecord_SetColumn(pRecord, info, pRecord->RefObjID, nRefObjID, 1);
+    if (!AddMemo(pRecord, pdwNo))
+        pTable->FreeRecord(pRecord);
+    CMsg* pMsg = m_pPC->AllocMsgForPeer(MSG_MESSENGER_NOTIFY);
+    Msg_WriteByte(pMsg, MESSENGER_NOTIFY_MEMO_RECEIVED);
+    *pMsg << pFromCharName->c_str();
+    pMsg->WriteBytes(&nRefObjID, 4);
+    pMsg->WriteBytes(pdwNo, 4);
+    return m_pPC->SendMsgToPeer(pMsg);
+}
+
+// ---------------------------------------------------------------------------------------------
+// CMessengerMgr (chunk 75)
+
+// sub_5D74F0
+CMessenger* CMessengerMgr::FindMessenger(DWORD dwJID, BYTE bRemove)
+{
+    MessengerMap::iterator it = m_mapMessenger.find(dwJID);
+    if (it == m_mapMessenger.end())
+        return NULL;
+    CMessenger* pMessenger = it->second;
+    if (bRemove == 1)
+        m_mapMessenger.erase(it);
+    return pMessenger;
+}
+
+// sub_5D7410
+CMessenger* CMessengerMgr::Login(CGObjPC* pPC, WORD* pwResult)
+{
+    if (pPC->m_pMessenger)
+        BSAssertFail();
+    if (FindMessenger(pPC->GetJID(), 0))
+    {
+        LogPrintf(0x2000000, "Messenger LOGIN USER DUPLICATED!!! CharName[%s]",
+                  GObj_Cast(pPC)->GetCharName());
+        *pwResult = 0x6417;
+        return NULL;
+    }
+    CMessenger* pMessenger = PoolObject_Alloc<CMessenger>();
+    if (pMessenger->Load(pPC))
+    {
+        *pwResult = 1;
+        m_mapMessenger.insert(MessengerMap::value_type(pPC->GetJID(), pMessenger));
+        return pMessenger;
+    }
+    BSAssertFail();
+    pMessenger->Clear();
+    CMessenger::FreePtr(pMessenger);
+    *pwResult = 2;
+    return NULL;
+}
+
+// sub_5D79C0
+WORD CMessengerMgr::ReadMemo(CGObjPC* pPC, BYTE byIndex)
+{
+    if (!pPC)
+        return 2;
+    if (byIndex >= MESSENGER_MAX_MEMOS)
+        return 0x6411;
+    CMessenger* pMessenger = pPC->m_pMessenger;
+    if (!pMessenger)
+        return 0x6407;
+    Memo* pMemo = pMessenger->GetMemo(byIndex, 0);
+    if (!pMemo)
+        return 0x6412;
+    WORD wResult = pMessenger->MarkMemoRead(pMemo);
+    if (wResult != 1)
+        return wResult;
+    CMsg* pMsg = pPC->AllocMsgForPeer(MSG_MESSENGER_READ_MEMO_ACK);
+    Msg_WriteByte(pMsg, 1);
+    pMsg->WriteBytes(&byIndex, 1);
+    *pMsg << pMemo->m_pRecord->Message;
+    pPC->SendMsgToPeer(pMsg);
+    return 1;
+}
+
+// sub_5D7A90
+WORD CMessengerMgr::DeleteMemo(CGObjPC* pPC, BYTE byIndex)
+{
+    if (!pPC)
+        return 2;
+    if (byIndex >= MESSENGER_MAX_MEMOS)
+        return 0x6411;
+    if (!pPC->m_pMessenger)
+        return 0x6407;
+    WORD wResult = pPC->m_pMessenger->DeleteMemo(byIndex);
+    if (wResult != 1)
+        return wResult;
+    CMsg* pMsg = pPC->AllocMsgForPeer(MSG_MESSENGER_DELETE_MEMO_ACK);
+    Msg_WriteByte(pMsg, 1);
+    pMsg->WriteBytes(&byIndex, 1);
+    pPC->SendMsgToPeer(pMsg);
     return 1;
 }

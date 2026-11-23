@@ -106,6 +106,9 @@ public:
     // sub_662180 (JID in eax, team in cl, arena pushed; sub_6688F0): the JID's team into the
     // map +0x10 (nothing when the JID is there). The caller ignores eax.
     void AddTeamMember(DWORD dwJID, BYTE byTeam);
+    // sub_662770 (player in eax, arena pushed; CBattleArenaManager::OnMemberEvent): a player's
+    // JID leaves m_mapRespawnTick (find, then erase). eax: a leftover (ignored).
+    void EraseRespawnTick(CGObj* pObj);
     // sub_6621B0 (arena in eax, JID pushed; sub_6687B0): the JID joins the list +04; a JID that
     // is there asserts. The caller ignores eax.
     void AddMember(DWORD dwJID);

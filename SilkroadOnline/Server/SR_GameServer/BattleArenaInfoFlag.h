@@ -72,6 +72,26 @@ public:
     // to the shard manager, then SetPlayStarted. al: 1 when it was reported before, else the
     // low byte of the arena pointer.
     BYTE NotifyPlayStarted(DWORD dwWorld);
+    // sub_6676C0 (world DWORD pointer in eax, manager in ecx; chunk 75): the arena of the world
+    // has its slot (kind, m_by32) time over (IsSlotTimeOver != 0). 0 (the NULL arena) without one.
+    BOOL IsArenaSlotTimeOver(const DWORD* pdwWorld);
+    // sub_668530 (world DWORD pointer in ebx, manager in edi; JID, team pushed): the player of
+    // the JID moves to the gate of the team in the arena of the world (CGObj slot 222, mode 2;
+    // the region is written over the JID argument). 2 without the player; 1 without the arena,
+    // the gate or when the move failed; 0 when it worked.
+    int MovePlayerToGate(const DWORD* pdwWorld, DWORD dwJID, BYTE byTeam);
+    // sub_6688F0 (packet in eax, manager in ecx; the shard manager's 0x34D2 member join): {JID,
+    // world, layer, team}; the player moves to the gate (MovePlayerToGate). A failed move sends
+    // him the notice 8. Otherwise (also without the player) the JID joins the team of the arena
+    // (asserted without one) and an online player gets the log 239 / 3 (team | world << 16).
+    void OnMemberJoined(CMsg* pMsg);
+    // sub_668850 (manager in edi, packet in esi): {world, layer, JID}; the JID leaves the arena
+    // of the world / layer (CBattleArenaInfo::RemoveMember). eax: a leftover (ignored).
+    void OnMemberRemoved(CMsg* pMsg);
+    // sub_669C20 (player in esi; manager, event pushed; CGameWorld_BattleArena::OnPCLeave with
+    // event 2): for a player, the arena of his world / layer gets slot 5 (OnMemberEvent) and
+    // EraseRespawnTick.
+    void OnMemberEvent(CGObj* pObj, BYTE byEvent);
 
     // sub_668080 (__stdcall JID, kind; no manager; sub_667E60): 0 when the player of the JID
     // may join an arena of the kind, else 9 (offline, no player (slot 7), not alive (slot 62),

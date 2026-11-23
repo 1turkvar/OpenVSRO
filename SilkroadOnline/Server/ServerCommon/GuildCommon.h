@@ -378,6 +378,12 @@ public:
     // (opcode and payload) to the local members of every guild, then the packet is freed. A
     // failed copy allocation returns at once (the packet stays). Nothing for no packet.
     void BroadcastMsg(CMsg* pMsg);
+    // sub_5B90E0 (packet in eax, alliance pushed; SR_GameServer, chunk 75): for every guild of
+    // the slots (the guild manager asserted per slot that holds a guild) a copy of the packet
+    // (opcode and whole payload; no NULL check of the copy) goes to the regions of the guild's
+    // members (CGuild::BroadcastToMemberRegions); then the packet is released. The release's
+    // result.
+    BOOL BroadcastToMemberRegions(CMsg* pMsg);
     // sub_5B9350 (alliance in esi): CurCrestRev of the record, asserted (then read) without
     // one; unlike GetCurCrestRev it checks the record.
     int GetCurCrestRevChecked() const;

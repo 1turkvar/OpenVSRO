@@ -2434,3 +2434,15 @@ const char* RefData_GetRegionName(WORD wRegionID)
         return "Unknown Region";
     return pRegion->AreaName.c_str();
 }
+
+// sub_6AD810 (SR_GameServer; the .obj range of ReferenceData.cpp)
+DWORD RefRentItem::PickValue() const
+{
+    DWORD dwCount = (DWORD)vecValue.size();
+    if (vecValue.empty() || !dwCount)
+        return 0;
+    // BUG(GS-2690): the branch is inverted; a count of at least 1 always takes index 0.
+    if (dwCount >= 1)
+        return vecValue[0];
+    return vecValue[rand() % dwCount];
+}

@@ -110,6 +110,11 @@ public:
     // 0x5006 for an unknown vote, 0x5008 when the CharID is no candidate, else the ballot goes to
     // the shard manager and 1 (ax).
     WORD Vote(DWORD dwVoteID, DWORD dwCharID, BYTE byChoice);
+    // sub_5E84E0 (packet in eax, manager pushed; chunk 75): vote ID, value; the vote's m_dw14
+    // becomes the value; a master vote (kind 0) of a known guild (m_dw10) then goes to the
+    // guild as CGuild::OnVoteNotify kind 5. An unknown vote, another kind or an unknown guild
+    // asserts. eax: the notification's or the assert's result (the caller ignores it).
+    BOOL OnVoteValueChanged(CMsg* pMsg);
 
 public:
     VoteMap     m_mapVote;      // +04

@@ -58,6 +58,17 @@ public:
     // CGuild::BroadcastToLocalMember (0x5C4260, guild in ecx; packet, CharID pushed): the packet
     // to every online member except the CharID (0: nobody), then the packet is freed.
     BOOL BroadcastToLocalMember(CMsg* pMsg, DWORD dwExceptCharID);
+    // sub_5C4350 (guild in eax, packet in ebx; chunk 75): a copy of the packet (opcode and the
+    // whole payload; the packet is marked read) to the region of every online member, then
+    // the packet is released. The release's result. A failed copy allocation is not checked.
+    BOOL BroadcastToMemberRegions(CMsg* pMsg);
+    // sub_5C4FA0 (vote in ebx; guild, kind, flag, value pushed; chunk 75): 0x3908 {kind, ...} to
+    // the local members: kind 1 PushCandidate and the vote's WriteInfo; kind 3
+    // RemoveMasterCandidate of the vote ID, the vote ID, the flag and with flag 1 the value;
+    // kind 5 the vote ID and its m_dw14. Another kind asserts (the packet is not sent and
+    // leaks, see BUG(GS-2691)). A NULL vote is asserted and then read. The broadcast's
+    // result (the assert's leftover for another kind).
+    BOOL OnVoteNotify(CVote* pVote, BYTE byKind, BYTE byFlag, DWORD dwValue);
 
     // sub_5C34D0 (text in eax, name in ecx; guild, type pushed; sub_5CA040, CAlliance::
     // SendChatToLocal): 0x3026 {type, name, text} to the local members; the broadcast's result.
@@ -258,14 +269,25 @@ typedef stdext::hash_map<std::string, CGuild*> GuildNameHashMap;
 class CGuildManager : public CGuildMgrCommon
 {
 public:
-    // The destructor sub_5C5C90 and the slots of chunk 75: 1 (0x5C5D00, the base's Load), 3
-    // (0x5C5D10), 4 (0x5C5D70), 5 (0x5C8800), 6 (0x5C88D0), 7 (0x5C87F0).
+    // The destructor sub_5C5C90 (later chunk).
     virtual ~CGuildManager();                                               // 0
+    // CGuildManager::vf01 (0x5C5D00): a jump to the base's Load.
     virtual BOOL Load();                                                    // 1
+    // CGuildManager::vf03 (0x5C5D10): the name map is cleared, then the base's Reset (called
+    // directly); exit(0) when it fails. 1.
     virtual BOOL Reset();                                                   // 3
+    // CGuildManager::vf04 (0x5C5D70): a new CGuild (0x50) initialised from the record (slot 1;
+    // deleted and NULL when that fails) goes into the guild map by ID and the name map by the
+    // record's Name; a known ID or name is asserted (the insert then keeps the old entry). NULL
+    // for no record.
     virtual CGuildCommon* CreateGuild(CInstanceGuild* pRecord);             // 4
+    // CGuildManager::vf05 / vf06 (0x5C8800 / 0x5C88D0): both guilds of the war (Guild[0],
+    // Guild[1]) get / lose the hostile entry; a guild whose war count (byte +0x44) goes from 0
+    // to 1 / back to 0 sends 0x30EF {0 / 1, guild ID} to the regions of its members. 1; 0 when
+    // a guild is missing (or the removal fails). vf05 asserts a NULL war (0); vf06 reads it.
     virtual BOOL AddHostileGuilds(CInstanceGuildWar* pWar);                 // 5
     virtual BOOL RemoveHostileGuilds(CInstanceGuildWar* pWar);              // 6
+    // CGuildManager::vf07 (0x5C87F0): the shard manager's slot; asserts, 1.
     virtual WORD OnCombatResult(CInstanceGuildWar* pWar, CGuildMember* pKiller,
                                 CGuildMember* pVictim, int nPoint,
                                 const std::string& strKillerName,
@@ -280,6 +302,21 @@ public:
     {
         return static_cast<CGuild*>(CGuildMgrCommon::FindGuild(dwGuildID));
     }
+
+    // sub_5C9BD0 (manager in ecx, packet in eax; Game.cpp 0x38F5, formerly GameMsg_5C9BD0): the
+    // kind byte picks the handler below (9 and 10 both OnInfoChanged, 38 / 39 the guild crest,
+    // 40 / 41 the alliance crest); 32 reloads (slot 3, "Guild Information Reloaded!!" when it
+    // returns 1); an unknown kind asserts. Then the packet is marked read; ax: its write
+    // position (the caller ignores it).
+    WORD OnShardMsg(CMsg* pMsg);
+    // sub_5CC330 (__fastcall manager, packet; kinds 38 / 39): guild ID, crest revision; the
+    // guild's SetCurCrestRev, then 0x3257 {1, guild ID, name, revision} to the regions of its
+    // members. 0; an unknown guild asserts (the assert's leftover).
+    BOOL OnGuildCrestChanged(CMsg* pMsg);
+    // sub_5CC4B0 (packet in eax, manager in ecx; kinds 40 / 41): alliance ID, crest revision;
+    // the alliance (slot 9, asserted) gets SetCurCrestRev, then 0x3257 {2, alliance ID, the
+    // guild names, revision} to the regions of the members of its guilds.
+    void OnAllianceCrestChanged(CMsg* pMsg);
 
     // The answers to the shard manager's guild messages (dispatcher sub_5C9BD0, which rewinds the
     // packet afterwards; every caller ignores eax). The functions that get no manager use the

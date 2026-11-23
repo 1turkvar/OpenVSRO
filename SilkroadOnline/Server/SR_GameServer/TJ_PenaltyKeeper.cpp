@@ -50,6 +50,7 @@
 #include <stdlib.h>
 #include "SR_GameServer/GObjFactory.h"
 #include "SR_GameServer/GObjPoolT.h"
+#include "SR_GameServer/Game.h"                // CGame::FindPCByJID
 
 namespace
 {
@@ -1827,4 +1828,83 @@ void CTJ_SpecialTradeKeeper::Start()
 // CTJ_OpenMarketTicketKeeper::ctor
 CTJ_OpenMarketTicketKeeper::CTJ_OpenMarketTicketKeeper()
 {
+}
+
+// ---------------------------------------------------------------------------------------------
+// CFlagWorldManager (chunk 75; the .obj range of TJ_PenaltyKeeper.cpp in files.tsv)
+
+// sub_646EA0
+void CFlagWorldManager::OnGateSelected(CGObj* pObj)
+{
+    GOBJ_POSITION pos;
+    BYTE byTeam = 0;
+    CFlagWorldMatch* pMatch = NULL;
+    MatchMap::iterator itMatch = m_mapMatch.find(*(DWORD*)pObj->GetWorldID(&pos));
+    if (itMatch != m_mapMatch.end())
+        pMatch = itMatch->second;
+    if (pMatch)
+    {
+        byTeam = pMatch->GetTeamOfJID(pObj->GetJID());
+        pMatch->m_vecScore.at(byTeam) = 1;
+    }
+    else
+    {
+        // BUG(GS-2693): the match is read below anyway.
+        BSAssertFail();
+    }
+    DWORD dwGate = 0;
+    int nIndex = 0;
+    for (std::vector<const BYTE*>::reverse_iterator it = m_vecGatePos.rbegin();
+         it != m_vecGatePos.rend(); ++it, ++nIndex)
+    {
+        if (nIndex == byTeam)
+        {
+            dwGate = *(const DWORD*)*it;
+            break;
+        }
+    }
+    for (CFlagWorldMatch::TeamByJIDMap::iterator it = pMatch->m_mapTeam.begin();
+         it != pMatch->m_mapTeam.end(); ++it)
+    {
+        CGObjPC* pPC = CGame::FindPCByJID(it->first);
+        if (!pPC)
+            continue;
+        GOBJ_POSITION posPC;
+        if (*(DWORD*)GObj_Cast(pPC)->GetWorldID(&posPC) != pMatch->GetWorldLayer())
+            continue;
+        CMsg* pMsg = GObj_Cast(pPC)->AllocMsgForPeer(0x34B1);
+        BYTE abyKind[2] = { 0xFF, 0x0B };
+        pMsg->WriteBytes(&abyKind[0], 1);
+        pMsg->WriteBytes(&abyKind[1], 1);
+        pMsg->WriteBytes(&dwGate, 4);
+        pMsg->WriteBytes(&byTeam, 1);
+        *pMsg << pObj->GetCharName();
+        GObj_Cast(pPC)->SendMsgToPeer(pMsg);
+    }
+}
+
+// sub_6473B0
+void CFlagWorldManager::ReleaseFlag(CGObj* pObj)
+{
+    if (!pObj || !pObj->IsPC())
+        return;
+    GOBJ_POSITION pos;
+    MatchMap::iterator it = m_mapMatch.find(*(DWORD*)pObj->GetWorldID(&pos));
+    if (it == m_mapMatch.end() || !it->second)
+        return;
+    CFlagWorldMatch* pMatch = it->second;
+    if (pMatch->m_dwHolderJID)
+        return;
+    for (int i = 0; i < 3; ++i)
+    {
+        FlagWorldTeamState& state = pMatch->m_aState[i];
+        if (state.m_dw0C && (!state.m_dw08 || state.m_dw08 == pObj->GetJID()))
+        {
+            state.m_dw0C = 0;
+            state.m_dw04 = 1;
+            state.m_dw08 = 0;
+        }
+    }
+    ((CGObjPC*)pObj)->SetAsyncQueryPending(0);
+    ((CGObjPC*)pObj)->vf426();
 }

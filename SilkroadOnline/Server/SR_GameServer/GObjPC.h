@@ -51,6 +51,7 @@ struct AGENT_CLIENT_CONTEXT;
 class CFleaMarket;
 
 class CGuild;
+class CMessenger;
 
 class CParty;
 
@@ -1486,7 +1487,7 @@ public:
     CGuild*                     m_pGuildMember;     // +1CBC the guild (CGuild, Guild.h)
     DWORD                       m_dwTradeID;        // +1CC0 0 without a trade
     CFleaMarket*                m_pStall;           // +1CC4 the stall (FleaMarket.h)
-    DWORD                       m_dw1CC8;           // +1CC8
+    CMessenger*                 m_pMessenger;       // +1CC8 (MessengerMgr.h)
     CTrainingCampCommon*        m_pTrainingCamp;    // +1CCC
     DWORD                       m_dwPartyMatchingID; // +1CD0
     DWORD                       m_dw1CD4;           // +1CD4

@@ -682,7 +682,7 @@ void CGame::OnUnhandledMsg(CMsg* pMsg)
             GameMsg_38E9_SpecialGoodsSale(pMsg);
             break;
         case 0x38F5:
-            GameMsg_5C9BD0(GetSingleton_CGuildManager(), pMsg);
+            GetSingleton_CGuildManager()->OnShardMsg(pMsg);
             break;
         case 0x3908:
             GameMsg_5E8140(GetSingleton_CVoteManager(), pMsg);

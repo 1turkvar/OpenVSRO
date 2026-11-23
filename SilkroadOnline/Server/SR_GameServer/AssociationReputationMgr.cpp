@@ -104,6 +104,25 @@ void CAlliance::BroadcastMsg(CMsg* pMsg)
     g_pBSNet->ReleaseMsg(pMsg);
 }
 
+// sub_5B90E0
+BOOL CAlliance::BroadcastToMemberRegions(CMsg* pMsg)
+{
+    for (int i = 0; i < ALLIANCE_SLOT_COUNT; ++i)
+    {
+        DWORD dwGuildID = (DWORD)m_pRecord->Ally[i];
+        if (!dwGuildID)
+            continue;
+        CGuild* pGuild = FindAllyGuild(dwGuildID);
+        if (!pGuild)
+            continue;
+        CMsg* pCopy = g_pBSNet->AllocMsg(FALSE);
+        pCopy->SetOpcode(pMsg->GetOpcode());
+        pCopy->CopyPayloadFrom(pMsg, 0);
+        pGuild->BroadcastToMemberRegions(pCopy);
+    }
+    return g_pBSNet->ReleaseMsg(pMsg);
+}
+
 // sub_5B92F0
 void CAlliance::SetCurCrestRev(int nCrestRev)
 {

@@ -121,18 +121,8 @@ void ItemEntry_SetSlots(PCDATA_ITEM_ENTRY* pEntry, CDBRecordList* pSlots);
 // ---------------------------------------------------------------------------------------------
 // Provided by GS72 (the messenger manager 0xD6A998) and GS34 / GS36 (CGObjPC)
 
-class CManager_D6A998;
-
-class CMessenger_GS;
-
-// sub_5D74F0 (manager in eax; JID, 0): the messenger of the JID, NULL without one.
-CMessenger_GS* Manager_D6A998_FindMessenger(CManager_D6A998* pMgr, DWORD dwJID, int nZero);
-
-// sub_5D6F00 (list in esi, messenger pushed): takes the loaded memos; false when it does not.
-bool Messenger_TakeMemos(CDBRecordList* pList, CMessenger_GS* pMessenger);
-
-// sub_5D6C50: after the memos were taken.
-void Messenger_OnMemosLoaded(CMessenger_GS* pMessenger);
+// sub_5D74F0 / sub_5D6F00 / sub_5D6C50 (the memo load): CMessengerMgr::FindMessenger,
+// CMessenger::TakeMemos and CMessenger::NotifyUnreadMemos (MessengerMgr.h, chunk 75).
 
 // slot 373 (+0x5D4) of the player: the answer of a load or save job (job, TRUE / FALSE).
 void GObjPC_OnCharDataLoaded(CGObjPC* pPC, AQ_Base* pJob, BOOL bSucceeded);

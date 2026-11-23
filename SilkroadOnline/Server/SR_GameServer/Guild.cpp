@@ -271,6 +271,14 @@ namespace
 
 const WORD MSG_GUILD_NOTIFY             = 0x38F5;
 
+const WORD MSG_VOTE_NOTIFY              = 0x3908;
+
+// 0x30EF {0: at war / 1: no longer at war, guild ID} to the regions of the members.
+const WORD MSG_GUILD_WAR_STATE_REGION   = 0x30EF;
+
+// 0x3257 {1: guild / 2: alliance, ID, name(s), crest revision} to the regions of the members.
+const WORD MSG_CREST_CHANGED_REGION     = 0x3257;
+
 const WORD MSG_GUILD_ALLIANCE_INFO      = 0x3102;
 
 const WORD MSG_GUILD_CHAT_LOCAL         = 0x3026;
@@ -566,6 +574,201 @@ void CGuildManager::LogGuildCrestUnregisterFailed(trs_wait_response* pJob)
 
 // ---------------------------------------------------------------------------------------------
 // CGuildManager
+
+// CGuildManager::vf01
+BOOL CGuildManager::Load()
+{
+    return CGuildMgrCommon::Load();
+}
+
+// CGuildManager::vf03
+BOOL CGuildManager::Reset()
+{
+    m_hashGuildByName.clear();
+    if (!CGuildMgrCommon::Reset())
+        exit(0);
+    return 1;
+}
+
+// CGuildManager::vf04
+CGuildCommon* CGuildManager::CreateGuild(CInstanceGuild* pRecord)
+{
+    if (!pRecord)
+        return NULL;
+    CGuild* pGuild = new CGuild;
+    if (!pGuild->Initialize(pRecord))
+    {
+        delete pGuild;
+        return NULL;
+    }
+    if (m_mapGuild.find((DWORD)pRecord->ID) != m_mapGuild.end())
+        BSAssertFail();
+    if (m_hashGuildByName.find(pRecord->Name) != m_hashGuildByName.end())
+        BSAssertFail();
+    m_mapGuild.insert(GuildMap::value_type((DWORD)pRecord->ID, pGuild));
+    m_hashGuildByName.insert(GuildNameHashMap::value_type(pRecord->Name, pGuild));
+    return pGuild;
+}
+
+// CGuildManager::vf05: the war count byte is read before and after the (unchecked) add.
+BOOL CGuildManager::AddHostileGuilds(CInstanceGuildWar* pWar)
+{
+    if (!pWar)
+    {
+        BSAssertFail();
+        return 0;
+    }
+    for (int i = 0; ; ++i)
+    {
+        CGuild* pGuild = FindGuild((DWORD)pWar->Guild[i]);
+        if (!pGuild)
+            return 0;
+        BYTE byOldCount = pGuild->GetByte44();
+        pGuild->AddHostileGuild(pWar);
+        if (pGuild->GetByte44() == 1 && !byOldCount)
+        {
+            CMsg* pMsg = GameMsg_Alloc(MSG_GUILD_WAR_STATE_REGION);
+            BYTE byState = 0;
+            DWORD dwGuildID = pGuild->GetID();
+            pMsg->WriteBytes(&byState, 1);
+            pMsg->WriteBytes(&dwGuildID, 4);
+            pGuild->BroadcastToMemberRegions(pMsg);
+        }
+        if (i + 1 >= 2)
+            return 1;
+    }
+}
+
+// CGuildManager::vf06
+BOOL CGuildManager::RemoveHostileGuilds(CInstanceGuildWar* pWar)
+{
+    for (int i = 0; ; ++i)
+    {
+        CGuild* pGuild = FindGuild((DWORD)pWar->Guild[i]);
+        if (!pGuild || !pGuild->RemoveHostileGuild(pWar))
+            return 0;
+        if (!pGuild->GetByte44())
+        {
+            CMsg* pMsg = GameMsg_Alloc(MSG_GUILD_WAR_STATE_REGION);
+            BYTE byState = 1;
+            DWORD dwGuildID = pGuild->GetID();
+            pMsg->WriteBytes(&byState, 1);
+            pMsg->WriteBytes(&dwGuildID, 4);
+            pGuild->BroadcastToMemberRegions(pMsg);
+        }
+        if (i + 1 >= 2)
+            return 1;
+    }
+}
+
+// CGuildManager::vf07
+WORD CGuildManager::OnCombatResult(CInstanceGuildWar* /*pWar*/, CGuildMember* /*pKiller*/,
+                                   CGuildMember* /*pVictim*/, int /*nPoint*/,
+                                   const std::string& /*strKillerName*/,
+                                   const std::string& /*strVictimName*/)
+{
+    BSAssertFail();
+    return 1;
+}
+
+// sub_5C9BD0
+WORD CGuildManager::OnShardMsg(CMsg* pMsg)
+{
+    BYTE byKind;
+    *pMsg >> byKind;
+    switch (byKind)
+    {
+    case 0:  OnGuildCreated(pMsg); break;
+    case 1:  OnGuildDisbanded(pMsg); break;
+    case 2:  OnMemberJoined(pMsg); break;
+    case 3:  OnMemberLeft(pMsg); break;
+    case 6:  OnMemberValueChanged(pMsg); break;
+    case 7:  OnChat(pMsg); break;
+    case 8:  OnDonateGP(pMsg); break;
+    case 9:
+    case 10: OnInfoChanged(pMsg); break;
+    case 11: OnAllianceCreated(pMsg); break;
+    case 13: OnAllianceGuildJoined(pMsg); break;
+    case 18: OnAllianceChanged(pMsg); break;
+    case 19: OnMasterChanged(pMsg); break;
+    case 20: OnPermissionsChanged(pMsg); break;
+    case 25: OnGuildWarBegun(pMsg); break;
+    case 26: OnGuildWarSurrendered(pMsg); break;
+    case 28: OnGuildWarWon(pMsg); break;
+    case 29: OnGuildWarKill(pMsg); break;
+    case 30: OnBootyPaid(pMsg); break;
+    case 31: OnWarRemainingTimes(pMsg); break;
+    case 32:
+        if (Reset() == 1)
+            LogPrintf(0, "Guild Information Reloaded!!");
+        break;
+    case 33: OnGuildRenamed(pMsg); break;
+    case 34: OnMemberNameUpdated(pMsg); break;
+    case 36: OnLockChanged(pMsg); break;
+    case 37: OnMemberCharRenamed(pMsg); break;
+    case 38:
+    case 39: OnGuildCrestChanged(pMsg); break;
+    case 40:
+    case 41: OnAllianceCrestChanged(pMsg); break;
+    case 43: OnMercenaryAttrChanged(pMsg); break;
+    case 44: OnGatheredSPChanged(pMsg); break;
+    case 46: OnSiegeAuthorityChanged(pMsg); break;
+    case 47: OnSiegeAuthoritiesReset(pMsg); break;
+    case 53: OnGPHistoryAdded(pMsg); break;
+    case 54: OnGPHistoryPopped(pMsg); break;
+    default:
+        BSAssertFail();
+        break;
+    }
+    pMsg->SkipRemaining();
+    return pMsg->GetWritePos();
+}
+
+// sub_5CC330
+BOOL CGuildManager::OnGuildCrestChanged(CMsg* pMsg)
+{
+    DWORD dwGuildID;
+    int nCrestRev;
+    *pMsg >> dwGuildID;
+    *pMsg >> nCrestRev;
+    CGuild* pGuild = FindGuild(dwGuildID);
+    if (!pGuild)
+        return BSAssertFail();
+    pGuild->SetCurCrestRev(nCrestRev);
+    std::string strName;
+    pGuild->GetName(strName);
+    CMsg* pOut = GameMsg_Alloc(MSG_CREST_CHANGED_REGION);
+    BYTE byKind = 1;
+    pOut->WriteBytes(&byKind, 1);
+    pOut->WriteBytes(&dwGuildID, 4);
+    *pOut << strName.c_str();
+    pOut->WriteBytes(&nCrestRev, 4);
+    pGuild->BroadcastToMemberRegions(pOut);
+    return 0;
+}
+
+// sub_5CC4B0
+void CGuildManager::OnAllianceCrestChanged(CMsg* pMsg)
+{
+    DWORD dwAllianceID;
+    int nCrestRev;
+    *pMsg >> dwAllianceID;
+    *pMsg >> nCrestRev;
+    CAlliance* pAlliance = FindAlliance(dwAllianceID);
+    if (!pAlliance)
+    {
+        BSAssertFail();
+        return;
+    }
+    pAlliance->SetCurCrestRev(nCrestRev);
+    CMsg* pOut = GameMsg_Alloc(MSG_CREST_CHANGED_REGION);
+    BYTE byKind = 2;
+    pOut->WriteBytes(&byKind, 1);
+    pOut->WriteBytes(&dwAllianceID, 4);
+    pAlliance->WriteGuildNames(pOut);
+    pOut->WriteBytes(&nCrestRev, 4);
+    pAlliance->BroadcastToMemberRegions(pOut);
+}
 
 // sub_5CA040
 void CGuildManager::OnChat(CMsg* pMsg)
@@ -1694,6 +1897,53 @@ BOOL CGuild::BroadcastToLocalMember(CMsg* pMsg, DWORD dwExceptCharID)
         s_GuildAgentMsg.Send(pMsg);
     pMsg->SkipRemaining();
     return g_pBSNet->ReleaseMsg(pMsg);
+}
+
+// sub_5C4350: the copy loop works on the member map in order; the copy is sent through the
+// player's region (CGObj::SendToRegion releases it).
+BOOL CGuild::BroadcastToMemberRegions(CMsg* pMsg)
+{
+    for (GuildMemberMap::iterator it = m_mapMember.begin(); it != m_mapMember.end(); ++it)
+    {
+        CGObjPC* pPC = Member_PC(it->second);
+        if (!pPC)
+            continue;
+        CMsg* pCopy = g_pBSNet->AllocMsg(FALSE);
+        pCopy->SetOpcode(pMsg->GetOpcode());
+        pCopy->CopyPayloadFrom(pMsg, 0);
+        CGObj::SendToRegion(pPC, pCopy);
+    }
+    return g_pBSNet->ReleaseMsg(pMsg);
+}
+
+// sub_5C4FA0
+BOOL CGuild::OnVoteNotify(CVote* pVote, BYTE byKind, BYTE byFlag, DWORD dwValue)
+{
+    if (!pVote)
+        BSAssertFail();
+    CMsg* pMsg = GameMsg_Alloc(MSG_VOTE_NOTIFY);
+    pMsg->WriteBytes(&byKind, 1);
+    switch (byKind)
+    {
+    case 1:
+        PushCandidate(pVote);
+        pVote->WriteInfo(pMsg);
+        return BroadcastToLocalMember(pMsg, 0);
+    case 3:
+        RemoveMasterCandidate(pVote->m_dwID);
+        Msg_WriteDword(pMsg, pVote->m_dwID);
+        pMsg->WriteBytes(&byFlag, 1);
+        if (byFlag == 1)
+            Msg_WriteDword(pMsg, dwValue);
+        return BroadcastToLocalMember(pMsg, 0);
+    case 5:
+        Msg_WriteDword(pMsg, pVote->m_dwID);
+        Msg_WriteDword(pMsg, pVote->m_dw14);
+        return BroadcastToLocalMember(pMsg, 0);
+    default:
+        // BUG(GS-2691): the packet is neither sent nor released.
+        return BSAssertFail();
+    }
 }
 
 // CGuild::vf09 (0x5C4490)

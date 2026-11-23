@@ -1051,3 +1051,179 @@ void CGameWorldMgr::OnWaitResponse(trs_wait_response* pJob, BYTE byAnswer)
     BSAssertFail();
     NetEngineLog(0x2000001, "Unknown GameWorld QueryType! TYPE[%d]", pJob->m_byQueryType);
 }
+
+// ---------------------------------------------------------------------------------------------
+// Chunk 75: the destructor, the trigger lookups and the trigger notice
+
+// sub_5F5AC0: in the binary g_pGameWorldMgr is cleared after the members are destroyed; here
+// the member destructors run after the body.
+CGameWorldMgr::~CGameWorldMgr()
+{
+    DeleteWorlds();
+    g_pGameWorldMgr = NULL;
+}
+
+// sub_5F6CC0
+void CGameWorldMgr::DeleteWorlds()
+{
+    for (WorldMap::iterator it = m_mapWorld.begin(); it != m_mapWorld.end(); ++it)
+    {
+        CGameWorld* pWorld = it->second;
+        if (pWorld)
+        {
+            pWorld->Release();
+            delete pWorld;
+        }
+    }
+    m_mapWorld.clear();
+}
+
+// sub_5F32F0
+CGameTrigger* CGameWorldLayer::FindTrigger(DWORD dwTriggerID)
+{
+    std::map<DWORD, CGameTrigger*>::iterator it = m_mapTrigger.find(dwTriggerID);
+    if (it == m_mapTrigger.end())
+        return NULL;
+    return it->second;
+}
+
+// sub_5F34D0
+CGameTrigger* CGameWorldLayer::FindTriggerByCodeName(const std::string* pName)
+{
+    return CGameTrigger::FindByCodeName(&m_mapTrigger, pName);
+}
+
+// sub_5F98D0
+CGameTrigger* CGameWorldMgr::FindTrigger(DWORD dwWorldLayer, DWORD dwTriggerID)
+{
+    if (!g_pGameWorldMgr)
+        BSAssertFail();
+    CGameWorld* pWorld = g_pGameWorldMgr->FindWorld(LOWORD(dwWorldLayer));
+    if (!pWorld)
+        return NULL;
+    CGameWorldLayer* pLayer = pWorld->GetLayer(HIWORD(dwWorldLayer));
+    if (!pLayer)
+        return NULL;
+    return pLayer->FindTrigger(dwTriggerID);
+}
+
+// sub_5F9860
+CGameTriggerVariable* CGameWorldMgr::FindTriggerVariable(DWORD dwWorldLayer,
+                                                         const std::string* pName,
+                                                         const std::string* pScope,
+                                                         DWORD dwTriggerID)
+{
+    CGameWorld* pWorld = FindWorld(LOWORD(dwWorldLayer));
+    if (!pWorld)
+        return NULL;
+    return pWorld->FindTriggerVariable(HIWORD(dwWorldLayer), pName, pScope, dwTriggerID);
+}
+
+// NoOp_8 (0x5F9910)
+int CGameWorldMgr::Sub5F9910(WORD wWorldID)
+{
+    CGameWorld* pWorld = FindWorld(wWorldID);
+    if (!pWorld)
+        return 0;
+    return pWorld->Slot52();
+}
+
+namespace
+{
+
+// The notice of SendNoticeToUsers: 0x300C {WORD 0x0C1C, type, text}.
+void SendUserNotice(CGObj* pObj, BYTE byType, const std::string* pText)
+{
+    CMsg* pMsg = pObj->AllocMsgForPeer(0x300C);
+    WORD wKind = 0x0C1C;
+    pMsg->WriteBytes(&wKind, 2);
+    pMsg->WriteBytes(&byType, 1);
+    *pMsg << *pText;
+    pObj->SendMsgToPeer(pMsg);
+}
+
+}  // namespace
+
+// sub_5F9450
+int CGameWorldMgr::SendNoticeToUsers(const WORD* pwWorldKey, DWORD dwID,
+                                     const std::string* pText, int nMode, BYTE byType)
+{
+    CGameWorld* pWorld = FindWorld(pwWorldKey[0]);
+    if (!pWorld)
+        return 0;
+    CGameWorldLayer* pLayer = pWorld->GetLayer(pwWorldKey[1]);
+    if (!pLayer)
+        return 0;
+    GObjUserMap* pUsers = pLayer->GetUsers();
+    DWORD dwUserCount = (DWORD)pUsers->size();
+    if (!dwUserCount)
+        return 0;
+    CGObj* pPicked = NULL;
+    switch (nMode)
+    {
+    case 1:
+        for (GObjUserMap::iterator it = pUsers->begin(); it != pUsers->end(); ++it)
+        {
+            CGObj* pObj = it->second;
+            if (pObj && pObj->IsPC() == 1)
+                SendUserNotice(pObj, byType, pText);
+        }
+        return 1;
+    case 2:
+        for (GObjUserMap::iterator it = pUsers->begin(); it != pUsers->end(); ++it)
+        {
+            CGObj* pObj = it->second;
+            if (pObj && pObj->IsPC() == 1 && ((CGObjPC*)pObj)->IsPartyMaster())
+                SendUserNotice(pObj, byType, pText);
+        }
+        return 1;
+    case 3:
+    {
+        DWORD dwPick = rand() % dwUserCount;
+        DWORD dwIndex = 0;
+        for (GObjUserMap::iterator it = pUsers->begin(); it != pUsers->end(); ++it, ++dwIndex)
+        {
+            if (dwIndex == dwPick)
+                pPicked = it->second;
+        }
+        break;
+    }
+    case 4:
+    {
+        GObjUserMap::iterator it = pUsers->find(dwID);
+        if (it == pUsers->end())
+            return 1;
+        pPicked = it->second;
+        break;
+    }
+    default:
+        BSAssertFail();
+        return 0;
+    }
+    if (!pPicked)
+        return 0;
+    if (pPicked->IsPC() == 1)
+        SendUserNotice(pPicked, byType, pText);
+    return 1;
+}
+
+// sub_5F9750
+int CGameWorldMgr::ToTargetMode(const std::string* pTarget)
+{
+    static const char* const s_apszTarget[4] =
+    {
+        "TARGET_PLAYER_ALL", "TARGET_PLAYER_PARTY_MASTER", "TARGET_PLAYER_RANDOM",
+        "TARGET_PLAYER_EVENT_USER"
+    };
+    for (int i = 0; i < 4; ++i)
+    {
+        const char* pszTarget = pTarget->c_str();
+        if (CompareStringA(0x400, 0, pszTarget, lstrlenA(pszTarget), s_apszTarget[i],
+                           lstrlenA(s_apszTarget[i])) == CSTR_EQUAL)
+        {
+            return i + 1;
+        }
+    }
+    BSAssertFail();
+    return 0;
+}

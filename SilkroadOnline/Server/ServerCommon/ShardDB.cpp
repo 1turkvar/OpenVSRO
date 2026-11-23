@@ -4,6 +4,7 @@
 
 #include "BSLib/BSDebug.h"
 #include "BSLib/Util/StringCheck.h"
+#include "BSLib/Util/TimeSpan.h"            // CDateTime, CTimeSpan (SetFromRentItem)
 #include "ServerCommon/InstanceRecords.h"
 #include "ServerCommon/ReferenceData.h"
 #include "ServerCommon/RefInstanceGenerator.h"
@@ -595,6 +596,47 @@ int CInstanceItem::GetRentPacking(short* pnState, int* pnTime) const
     *pnState = m_pRentItemInfo->nPackingState;
     *pnTime = m_pRentItemInfo->nPackingTime;
     return *pnTime;
+}
+
+// sub_47EC50 (SR_GameServer\OpenMarketAgent.cpp; declared here because this shared file does not
+// include server headers): the local time of pTime into the timestamp, fraction 0.
+void OpenMarket_ToTimestamp(TIMESTAMP_STRUCT* pStamp, CDateTime* pTime);
+
+// sub_845D00
+BYTE CInstanceItem::CreateRentInfo(CDBTable* pTable, const RefRentItem* pRent)
+{
+    if (!pTable || !pRent)
+    {
+        BSAssertFail();
+        return 0;
+    }
+    CInstanceRentItemInfo* pInfo = (CInstanceRentItemInfo*)pTable->CreateRecord();
+    pInfo->InitData();
+    pInfo->SetFromRentItem(pRent);
+    DBRecord_SetColumn(pInfo, CInstanceRentItemInfo::s_TableInfo, pInfo->nItemDBID, ID64, 0);
+    m_pRentItemInfo = pInfo;
+    return 1;
+}
+
+// sub_85FB80
+void CInstanceRentItemInfo::SetFromRentItem(const RefRentItem* pRent)
+{
+    DBRecord_SetColumn(this, s_TableInfo, nRentType, (int)pRent->dwFlags, 2);
+    DBRecord_SetColumn(this, s_TableInfo, nCanDelete, (short)pRent->b04, 2);
+    if (nRentType & 1)
+    {
+        DBRecord_SetColumn(this, s_TableInfo, PeriodBeginTime, pRent->ts0C, 2);
+        DBRecord_SetColumn(this, s_TableInfo, PeriodEndTime, pRent->ts1C, 2);
+    }
+    if (nRentType & 2)
+    {
+        // CTimeSpan(0, 0, minutes, 0): the hours argument is folded away in the binary.
+        CTimeSpan span(0, 0, (int)pRent->PickValue(), 0);
+        CDateTime now = CDateTime::GetCurrent();
+        now += span;
+        OpenMarket_ToTimestamp(&MeterRateTime, &now);
+        DBRecord_SetColumn(this, s_TableInfo, nCanRecharge, (short)pRent->b05, 2);
+    }
 }
 
 // sub_8461A0 (record in eax, type pushed): the list of the type, NULL without one.

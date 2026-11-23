@@ -129,6 +129,14 @@ CGameTriggerAction_VARIABLE_SUBTRACTION::~CGameTriggerAction_VARIABLE_SUBTRACTIO
     m_nValue = 0;
 }
 
+// sub_6853F0 (slot 1 of VARIABLE_VALUE / ADDITION / SUBTRACTION)
+void CGameTriggerAction_VARIABLE_SUBTRACTION::Clear()
+{
+    CGameTriggerAction::Clear();
+    m_strVariable.clear();
+    m_nValue = 0;
+}
+
 // CGameTriggerAction_VARIABLE_SUBTRACTION::vf04: the in-use byte goes, slot 1, the pool;
 // "why do you about to delete already deleted !!! [CGameTriggerAction_VARIABLE_SUBTRACTION]"
 // and an assert when it was not in use (the pool's Free asserts a NULL object).
@@ -815,6 +823,122 @@ int CGameTriggerAction_SWITCH_EVENTZONE::Execute(const DWORD* /*pdwType*/, CGame
     }
     BSAssertFail();
     return 0;
+}
+
+// ---------------------------------------------------------------------------------------------
+// CGameTriggerAction_SWITCH_TRIGGER (chunk 75)
+
+// CGameTriggerAction_SWITCH_TRIGGER::ctor
+CGameTriggerAction_SWITCH_TRIGGER::CGameTriggerAction_SWITCH_TRIGGER()
+{
+    CGameTriggerAction_SWITCH_TRIGGER::Clear();
+}
+
+// CGameTriggerAction_SWITCH_TRIGGER::dtor
+CGameTriggerAction_SWITCH_TRIGGER::~CGameTriggerAction_SWITCH_TRIGGER()
+{
+    CGameTriggerAction_SWITCH_TRIGGER::Clear();
+}
+
+// sub_683EA0 (folded with CGameTriggerAction_SWITCH_EVENTZONE::Clear)
+void CGameTriggerAction_SWITCH_TRIGGER::Clear()
+{
+    CGameTriggerAction::Clear();
+    m_dwTriggerID = 0;
+    m_strSwitch.clear();
+}
+
+// CGameTriggerAction_SWITCH_TRIGGER::vf03
+int CGameTriggerAction_SWITCH_TRIGGER::Execute(const DWORD* /*pdwType*/, CGameEventArg* pArg)
+{
+    DWORD dwWorldLayer = MAKELONG(1, 1);
+    pArg->Read(&dwWorldLayer, 4);
+    DWORD dwUnused;
+    pArg->Read(&dwUnused, 4);
+    if (!g_pGameWorldMgr)
+        BSAssertFail();
+    CGameTrigger* pTrigger = CGameWorldMgr::FindTrigger(dwWorldLayer, m_dwTriggerID);
+    if (!pTrigger)
+        return BSAssertFail();
+    const char* pszSwitch = m_strSwitch.c_str();
+    if (CompareStringA(0x400, 0, pszSwitch, lstrlenA(pszSwitch), "ON", lstrlenA("ON")) ==
+        CSTR_EQUAL)
+    {
+        pTrigger->m_dwIsActive = 1;
+        return 0;
+    }
+    if (CompareStringA(0x400, 0, pszSwitch, lstrlenA(pszSwitch), "OFF", lstrlenA("OFF")) ==
+        CSTR_EQUAL)
+    {
+        pTrigger->m_dwIsActive = 0;
+        return 0;
+    }
+    return BSAssertFail();
+}
+
+// CGameTriggerAction_SWITCH_TRIGGER::vf04: the in-use byte goes, slot 1, the pool;
+// "why do you about to delete already deleted !!! [CGameTriggerAction_SWITCH_TRIGGER]" and an
+// assert when it was not in use.
+void CGameTriggerAction_SWITCH_TRIGGER::Release()
+{
+    PoolObject_Release(this, "CGameTriggerAction_SWITCH_TRIGGER");
+}
+
+// ---------------------------------------------------------------------------------------------
+// CGameTriggerAction_VARIABLE_VALUE (chunk 75)
+
+// CGameTriggerAction_VARIABLE_VALUE::ctor
+CGameTriggerAction_VARIABLE_VALUE::CGameTriggerAction_VARIABLE_VALUE()
+{
+    CGameTriggerAction::Clear();
+    m_strVariable.clear();
+    m_nValue = 0;
+}
+
+// CGameTriggerAction_VARIABLE_VALUE::dtor
+CGameTriggerAction_VARIABLE_VALUE::~CGameTriggerAction_VARIABLE_VALUE()
+{
+    CGameTriggerAction::Clear();
+    m_strVariable.clear();
+    m_nValue = 0;
+}
+
+// sub_6853F0 (the folded slot 1)
+void CGameTriggerAction_VARIABLE_VALUE::Clear()
+{
+    CGameTriggerAction::Clear();
+    m_strVariable.clear();
+    m_nValue = 0;
+}
+
+// CGameTriggerAction_VARIABLE_VALUE::vf03
+int CGameTriggerAction_VARIABLE_VALUE::Execute(const DWORD* /*pdwType*/, CGameEventArg* pArg)
+{
+    DWORD dwWorldLayer = MAKELONG(1, 1);
+    pArg->Read(&dwWorldLayer, 4);
+    DWORD dwUnused;
+    pArg->Read(&dwUnused, 4);
+    int nRefTriggerID = m_pTrigger->m_nRefTriggerID;
+    RefTriggerVariable* pRef =
+        TriggerRefData()->FindTriggerVariable(nRefTriggerID, m_strVariable);
+    if (!pRef)
+        return 0;
+    if (!g_pGameWorldMgr)
+        BSAssertFail();
+    CGameTriggerVariable* pVariable = g_pGameWorldMgr->FindTriggerVariable(
+        m_pTrigger->m_dwWorldLayer, &pRef->CodeName128, &pRef->Type,
+        (DWORD)m_pTrigger->m_nRefTriggerID);
+    if (pVariable)
+        pVariable->m_nValue = m_nValue;
+    return (int)(INT_PTR)pVariable;
+}
+
+// CGameTriggerAction_VARIABLE_VALUE::vf04: the in-use byte goes, slot 1, the pool;
+// "why do you about to delete already deleted !!! [CGameTriggerAction_VARIABLE_VALUE]" and an
+// assert when it was not in use.
+void CGameTriggerAction_VARIABLE_VALUE::Release()
+{
+    PoolObject_Release(this, "CGameTriggerAction_VARIABLE_VALUE");
 }
 
 // sub_67EED0: the lengths are taken name first.

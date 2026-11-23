@@ -264,7 +264,41 @@ C_ASSERT(FIELD_OFFSET(CGameTriggerAction_SWITCH_EVENTZONE, m_pZoneRef) == 0x74);
 
 C_ASSERT(sizeof(CGameTriggerAction_SWITCH_EVENTZONE) == 0x94);
 
-GAME_TRIGGER_ACTION_LEAF(CGameTriggerAction_SWITCH_TRIGGER)          // 3-3-2 Create 0x6855A0
+// 3-3-2 (Create 0x6855A0, 0x94 bytes): switches a trigger of the event's world / layer on or
+// off (m_dwIsActive of the trigger m_dwTriggerID; "ON" / "OFF").
+class CGameTriggerAction_SWITCH_TRIGGER : public CGameTriggerAction
+{
+public:
+    // CGameTriggerAction_SWITCH_TRIGGER::ctor (0x683EC0): the base, the string, then slot 1
+    // (inlined).
+    CGameTriggerAction_SWITCH_TRIGGER();
+    // CGameTriggerAction_SWITCH_TRIGGER::dtor (0x683F50): slot 1 (inlined), the string, the
+    // base.
+    virtual ~CGameTriggerAction_SWITCH_TRIGGER();
+    // Slot 1: sub_683EA0 (folded with CGameTriggerAction_SWITCH_EVENTZONE::Clear): the base's
+    // Clear, no trigger, the switch text cleared.
+    virtual void Clear();                                                   // 1
+    // CGameTriggerAction_SWITCH_TRIGGER::vf05 (0x683FF0). Provided by chunk 111.
+    virtual int Init(const RefTriggerAction* pRef, CGameTrigger* pTrigger); // 5
+
+    // Slot 3: CGameTriggerAction_SWITCH_TRIGGER::vf03 (0x684160): the world / layer and one
+    // more DWORD (not used) from the argument; the trigger m_dwTriggerID of that layer
+    // (CGameWorldMgr::FindTrigger; asserted without one) gets m_dwIsActive 1 for "ON", 0 for
+    // "OFF" (CompareStringA locale 0x400, flags 0); another text asserts. eax: 0, or the
+    // assert's result. Slot 4: CGameTriggerAction_SWITCH_TRIGGER::vf04 (0x6855B0), the pool
+    // release.
+    GAME_TRIGGER_ACTION_LEAF_BODY(CGameTriggerAction_SWITCH_TRIGGER)
+
+public:
+    DWORD           m_dwTriggerID;      // +74 (set by slot 5)
+    std::string     m_strSwitch;        // +78 "ON" / "OFF"
+};
+
+C_ASSERT(FIELD_OFFSET(CGameTriggerAction_SWITCH_TRIGGER, m_dwTriggerID) == 0x74);
+
+C_ASSERT(FIELD_OFFSET(CGameTriggerAction_SWITCH_TRIGGER, m_strSwitch) == 0x78);
+
+C_ASSERT(sizeof(CGameTriggerAction_SWITCH_TRIGGER) == 0x94);
 
 class CGameTriggerAction_SWITCH_TELEPORT : public CGameTriggerAction       // 3-3-3 0x6855F0
 {
@@ -282,7 +316,38 @@ C_ASSERT(FIELD_OFFSET(CGameTriggerAction_SWITCH_TELEPORT, m_bInUse) == 0x70);
 
 GAME_TRIGGER_ACTION_LEAF(CGameTriggerAction_MESSAGE_NOTIFY_WINDOW)   // 3-4-1 Create 0x685640
 GAME_TRIGGER_ACTION_LEAF(CGameTriggerAction_MESSAGE_SYSTEM_WINDOW)   // 3-4-2 Create 0x685690
-GAME_TRIGGER_ACTION_LEAF(CGameTriggerAction_VARIABLE_VALUE)          // 3-5-1 Create 0x6856E0
+// 3-5-1 (Create 0x6856E0, 0x94 bytes): the trigger variable of VARIABLE_SELECT takes the value
+// NUM_INPUT.
+class CGameTriggerAction_VARIABLE_VALUE : public CGameTriggerAction
+{
+public:
+    // CGameTriggerAction_VARIABLE_VALUE::ctor (0x684A00) / dtor (0x684A90): the members are
+    // cleared the way slot 1 does, the dtor then destroys the name and the base.
+    CGameTriggerAction_VARIABLE_VALUE();
+    virtual ~CGameTriggerAction_VARIABLE_VALUE();
+    // Slot 1 (sub_6853F0, shared with VARIABLE_ADDITION / VARIABLE_SUBTRACTION).
+    virtual void Clear();                                                   // 1
+    // CGameTriggerAction_VARIABLE_VALUE::vf05 (0x684B30). Provided by chunk 111.
+    virtual int Init(const RefTriggerAction* pRef, CGameTrigger* pTrigger); // 5
+
+    // Slot 3: CGameTriggerAction_VARIABLE_VALUE::vf03 (0x684CA0): two DWORDs from the argument
+    // (not used); the _RefTriggerVariable row of the trigger's reference ID and m_strVariable
+    // (the reference data asserted); the variable of its CodeName128 and Type in the trigger's
+    // world / layer (CGameWorldMgr::FindTriggerVariable; the manager asserted) gets m_nValue.
+    // eax: the variable, or NULL. Slot 4: CGameTriggerAction_VARIABLE_VALUE::vf04 (0x6856F0),
+    // the pool release.
+    GAME_TRIGGER_ACTION_LEAF_BODY(CGameTriggerAction_VARIABLE_VALUE)
+
+public:
+    std::string     m_strVariable;      // +74 the variable's code name
+    int             m_nValue;           // +90
+};
+
+C_ASSERT(FIELD_OFFSET(CGameTriggerAction_VARIABLE_VALUE, m_strVariable) == 0x74);
+
+C_ASSERT(FIELD_OFFSET(CGameTriggerAction_VARIABLE_VALUE, m_nValue) == 0x90);
+
+C_ASSERT(sizeof(CGameTriggerAction_VARIABLE_VALUE) == 0x94);
 GAME_TRIGGER_ACTION_LEAF(CGameTriggerAction_VARIABLE_ADDITION)       // 3-5-2 Create 0x685730
 
 // CGameTriggerAction_VARIABLE_SUBTRACTION (3-5-3, Create 0x685780; vftable 0xB0833C, 0x94

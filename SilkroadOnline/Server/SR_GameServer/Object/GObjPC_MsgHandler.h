@@ -230,10 +230,9 @@ WORD MessengerMgr_Sub5D7890(CGObjPC* pPC, const std::string* pName1, const std::
 WORD MessengerMgr_SendGuildMail(std::vector<std::string>* pNames, CGObjPC* pPC,
                                 const std::string* pText);
 
-// sub_5D79C0 / sub_5D7A90 (player, BYTE pushed)
-WORD MessengerMgr_Sub5D79C0(CGObjPC* pPC, BYTE byValue);
+// sub_5D79C0 / sub_5D7A90: CMessengerMgr::ReadMemo / DeleteMemo (MessengerMgr.h).
 
-WORD MessengerMgr_Sub5D7A90(CGObjPC* pPC, BYTE byValue);
+
 
 class CGObjPC;
 
