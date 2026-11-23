@@ -300,8 +300,8 @@ public:
     {
         return 1;
     }
-    // 57 (vf57 0x91F7D0): m_byRewardKey from the reward's index list (eax: this, unread).
-    virtual void SetRewardKey(const sQuestReward* pReward);                // 57
+    // 57 (vf57 0x91F7D0): m_byRewardKey from the reward's index list. Returns the quest.
+    virtual int SetRewardKey(const sQuestReward* pReward);                 // 57
     // 58 (vf58 0x922800): the quest resumes for the player (script, handlers, spots).
     virtual int ResumeQuest(IGObj* pPlayer);                                // 58
     // 59 (vf59 0x922CF0): the player's reward key has a reward.
@@ -335,18 +335,19 @@ public:
     virtual int UpdateSpots(IGObj* pPlayer, IGObj* pNPC);                  // 70
     // 71 (vf71 0x9262A0): the player may start the quest (the start conditions).
     virtual int CanStart(IGObj* pPlayer, IGObj* pNPC, int bTimerFree);     // 71
-    // 72 / 73 (vf72 0x926ED0): the NPCs of m_pNPCList found, their handlers and talk menu.
-    virtual void SetupNPCs();                                               // 72
-    virtual void SetupNPCs73()                                              // 73 vf72
+    // 72 / 73 (vf72 0x926ED0): the NPCs of m_pNPCList found, their handlers and talk menu. 1.
+    virtual int SetupNPCs();                                                // 72
+    virtual int SetupNPCs73()                                               // 73 vf72
     {
-        SetupNPCs();
+        return SetupNPCs();
     }
-    // 74 (vf74 0x927040): the same for m_pNPCList2 (without the registration of slot 79).
-    virtual void SetupNPCs2();                                              // 74
+    // 74 (vf74 0x927040): the same for m_pNPCList2 (without the registration of slot 79). 1.
+    // The slot takes one stack argument (retn 4) that it does not read.
+    virtual int SetupNPCs2(DWORD dwUnused);                                 // 74
     // 75 (vf75 0x9271A0, "CBasicQuest::SetupMissionNPC"): the IDs of m_vecMissionNPC sent.
-    virtual void SendMissionNpcIDs(IGObj* pPlayer);                         // 75
+    virtual int SendMissionNpcIDs(IGObj* pPlayer);                          // 75
     // 76 (vf76 0x9272F0): the IDs of m_vecNPC2 sent.
-    virtual void SendNpcIDs2(IGObj* pPlayer);                               // 76
+    virtual int SendNpcIDs2(IGObj* pPlayer);                                // 76
     // 77 (nullsub_2, ret 8).
     virtual void Slot77(DWORD dwArg1, DWORD dwArg2)
     {
@@ -381,8 +382,8 @@ public:
     virtual int RegisterAtItem(const char* pszCodeName);                    // 89
     // 90 (vf90 0x9261D0): the party condition of the quest (m_by2E) holds for the player.
     virtual int CheckParty(IGObj* pPlayer);                                 // 90
-    // 91 (vf91 0x9273E0): the catch-monster target.
-    virtual void SetCatchMonster(const char* pszCodeName, BYTE byArg);     // 91
+    // 91 (vf91 0x9273E0): the catch-monster target. TRUE when every value is set.
+    virtual int SetCatchMonster(const char* pszCodeName, BYTE byArg);      // 91
     // 92 (vf92 0x927580): a value added to the list of the key (m_mapValueList, once).
     virtual void AddListValue(DWORD dwKey, DWORD dwValue);                  // 92
     // 93 (vf93 0x9277C0): why the player cannot take the quest (0 can, 1 .. 5).

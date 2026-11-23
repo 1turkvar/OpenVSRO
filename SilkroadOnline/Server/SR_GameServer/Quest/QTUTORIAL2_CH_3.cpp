@@ -212,8 +212,9 @@ int CQTUTORIAL2_CH_3::StartQuest(IGObj* pPlayer)
 int CQTUTORIAL2_CH_3::OnEvent12(IGObj* pPlayer, int nEvent, int nKind, IGObj* pItem)
 {
     const char* pszCode = pItem->GetCodeName();
-    int nResult = CompareStringA(0x400, NORM_IGNORECASE | SORT_STRINGSORT, pszCode, lstrlenA(pszCode),
-                                 s_pszNecklace, lstrlenA(s_pszNecklace)) - CSTR_EQUAL;
+    int nResult = CompareStringA(0x400, NORM_IGNORECASE | NORM_IGNOREKANATYPE, pszCode,
+                                 lstrlenA(pszCode), s_pszNecklace, lstrlenA(s_pszNecklace)) -
+                  CSTR_EQUAL;
     if (nResult)
         return nResult;
     sBasicQuestData* pData = TutorialQuestData(pPlayer, m_dwID);
@@ -244,7 +245,7 @@ int CQTUTORIAL2_CH_3::OnEvent01(IGObj* pNPC, int nEvent, int nKind, IGObj* pPlay
     {
         const char* pszName = m_pNPCList->m_apszNPC[nNPC];
         const char* pszCode = pNPC->GetCodeName();
-        if (CompareStringA(0x400, NORM_IGNORECASE | SORT_STRINGSORT, pszCode, lstrlenA(pszCode),
+        if (CompareStringA(0x400, NORM_IGNORECASE | NORM_IGNOREKANATYPE, pszCode, lstrlenA(pszCode),
                            pszName, lstrlenA(pszName)) == CSTR_EQUAL)
             break;
     }
@@ -489,7 +490,7 @@ int CQTUTORIAL2_CH_3::OnMissionTalk(IGObj* pNPC, int nEvent, int nKind, IGObj* p
     {
         const char* pszName = m_pNPCList->m_apszNPC[nNPC];
         const char* pszCode = pNPC->GetCodeName();
-        if (CompareStringA(0x400, NORM_IGNORECASE | SORT_STRINGSORT, pszCode, lstrlenA(pszCode),
+        if (CompareStringA(0x400, NORM_IGNORECASE | NORM_IGNOREKANATYPE, pszCode, lstrlenA(pszCode),
                            pszName, lstrlenA(pszName)) == CSTR_EQUAL)
             break;
         if (++nNPC >= m_pNPCList->m_nCount)
