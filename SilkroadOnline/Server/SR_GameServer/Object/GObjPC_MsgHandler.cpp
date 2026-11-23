@@ -361,9 +361,10 @@ struct GUILD_NPC_REQUEST
 namespace
 {
 
-const GUILD_NPC_REQUEST s_ReqB0FA = { MSG_GUILD_B0FA_ACK, GuildManager_Sub5C63D0, FALSE };
+const GUILD_NPC_REQUEST s_ReqB0FA = { MSG_GUILD_B0FA_ACK, CGuildManager::RequestLevelUp, FALSE };
 
-const GUILD_NPC_REQUEST s_ReqB105 = { MSG_GUILD_B105_ACK, GuildManager_Sub5C6AC0, TRUE };
+const GUILD_NPC_REQUEST s_ReqB105 = { MSG_GUILD_B105_ACK, CGuildManager::RequestMasterElection,
+                                      TRUE };
 
 const GUILD_NPC_REQUEST s_ReqB250 = { MSG_GUILD_B250_ACK, &CGuildManager::RequestB250, TRUE };
 
@@ -4064,7 +4065,7 @@ void CGObjPC::OnPartyMatchingRelayReq(CMsg* pMsg)
     if (byWithInfo == 1)
     {
         sPartyMember member;
-        PartyMember_FillFromPC(&member, this);
+        member.FillFromPC(this);
         member.m_Info.Write(pRelay, PARTY_MEMBER_ALL);
     }
     if (pMsg->GetUnreadSize())
@@ -4305,7 +4306,7 @@ void CGObjPC::OnGuildDisbandReq(CMsg* pMsg)
         return;
     }
     GetSingleton_CGuildManager();
-    WORD wResult = GuildManager_Disband(this);
+    WORD wResult = CGuildManager::RequestDisband(this);
     if (wResult != 1)
         SendRefused(this, pMsg, MSG_GUILD_DISBAND_ACK, wResult);
 }
@@ -4911,7 +4912,7 @@ void CGObjPC::OnGuildReqB0F9(CMsg* pMsg)
     if (GetSingleton_CShardDB()->CheckSqlInjection(strName2, strResult) == 1)
         return;
     GetSingleton_CGuildManager();
-    WORD wResult = GuildManager_Sub5C6480(this, &strName1, &strName2);
+    WORD wResult = CGuildManager::RequestNotice(this, &strName1, &strName2);
     if (wResult != 1)
         SendError(MSG_GUILD_B0F9_ACK, wResult);
 }
@@ -4962,7 +4963,7 @@ void CGObjPC::OnGuildReqB0FD(CMsg* pMsg)
         }
     }
     GetSingleton_CGuildManager();
-    WORD wResult = GuildManager_Sub5C67A0(this, dwGuildID);
+    WORD wResult = CGuildManager::RequestKickAllianceGuild(this, dwGuildID);
     if (wResult != 1)
         SendError(MSG_GUILD_B0FD_ACK, wResult);
 }
@@ -4994,7 +4995,7 @@ void CGObjPC::OnGuildReqB104(CMsg* pMsg)
         *pMsg >> vecPair[i].second;
     }
     GetSingleton_CGuildManager();
-    WORD wResult = GuildManager_Sub5C69F0(&vecPair, this);
+    WORD wResult = CGuildManager::RequestPermissions(&vecPair, this);
     if (wResult != 1)
         SendError(MSG_GUILD_B104_ACK, wResult);
 }
@@ -5281,7 +5282,7 @@ void CGObjPC::OnGuildWarReq(CMsg* pMsg)
     request.dwLodgedGold = 0;
     GuildWarRequest_ReadFromMsg(request, pMsg);
     GetSingleton_CGuildManager();
-    WORD wResult = GuildManager_RequestWar(&strGuildName, this, &request);
+    WORD wResult = CGuildManager::RequestWar(&strGuildName, this, &request);
     if (wResult != 1)
         SendError(MSG_GUILD_WAR_ACK, wResult);
 }

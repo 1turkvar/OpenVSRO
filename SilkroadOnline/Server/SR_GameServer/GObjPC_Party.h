@@ -20,9 +20,7 @@ class trs_wait_response;
 void PartyManager_RemoveMember(DWORD dwJID, void* pParty, int nMode);
 // sub_5BE280 (inviter in eax, target and party type pushed): the invitation into a new party.
 WORD PartyManager_InviteToNewParty(CGObjPC* pInviter, CGObjPC* pTarget, BYTE byType);
-// sub_5BDF50 (__cdecl kind; Provided by chunk 19, trs_sm_partyjob): a message 0x3864 with the
-// kind byte written.
-CMsg* PartyJob_AllocMsg(BYTE byKind);
+// sub_5BDF50: CPartyManager::NewShardMsg (Party.h).
 // sub_5BE2F0 (inviter in esi, target and party flags pushed): the invitation into the party of
 // the inviter.
 WORD PartyManager_InviteToParty(CGObjPC* pInviter, CGObjPC* pTarget, BYTE byFlags);

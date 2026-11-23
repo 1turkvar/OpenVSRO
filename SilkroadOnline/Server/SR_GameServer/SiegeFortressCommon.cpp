@@ -45,6 +45,7 @@
 #include "ServerCommon/ShardDB.h"                // g_pShardDB
 #include "ServerCommon/TableKeeper.h"            // CDBObjectList_DetachAndClear
 #include "SR_GameServer/AsyncJobMgr.h"           // AJ_POINT_RECORD
+#include "SR_GameServer/SiegeFortressMgr.h"      // CSiegeFortressMgr::Broadcast
 
 namespace
 {
@@ -2241,4 +2242,198 @@ int CSiegeFortress::PostStructUpdate(CGObjPC* pPC, CGObjSiegeStruct* pStruct, BY
         return 0;
     }
     return 1;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Chunk 66: the guild requests, the owner change and the siege end (0x61E620 .. 0x6229A0)
+
+namespace
+{
+
+const WORD MSG_SIEGE_NOTIFY             = 0x385F;
+
+const BYTE SIEGE_NOTIFY_OWNER_GUILD     = 8;
+
+const BYTE SIEGE_NOTIFY_GUILD_REQUEST   = 12;
+
+const BYTE SIEGE_NOTIFY_GUILD_LIST      = 16;
+
+}  // namespace
+
+// sub_61E620. The table vector is checked for more than 0x28 entries (else an assert and a
+// NULL table); the column setters assert when the table info is not ready.
+void CSiegeFortress::AddGuildRequest(DWORD dwGuildID, BYTE byRequestType)
+{
+    if (!IsOnThisServer())
+    {
+        if (!g_pShardDB)
+            BSAssertFail();
+        CDBTable* pTable = g_pShardDB->GetTable(0x28);
+        CInstanceSiegeFortressRequest* pRecord =
+            static_cast<CInstanceSiegeFortressRequest*>(pTable->CreateRecord());
+        if (!pRecord)
+            BSAssertFail();
+        pRecord->SetColumn(&InstanceSiegeFortressRequestData::FortressID,
+                           AssertedRecord(m_pRecord)->FortressID);
+        pRecord->SetColumn(&InstanceSiegeFortressRequestData::GuildID, (int)dwGuildID);
+        pRecord->SetColumn(&InstanceSiegeFortressRequestData::RequestType, byRequestType);
+        SiegeFortressRequest* pRequest = SiegeFortressRequest::New();       // sub_627C00
+        if (!pRequest)
+            BSAssertFail();
+        if (!pRequest->SetRecord(pRecord))
+        {
+            BSAssertFail();
+            return;
+        }
+        m_mapRequest.insert(RequestMap::value_type(dwGuildID, pRequest));
+    }
+    CGuild* pGuild = GetSingleton_CGuildManager()->FindGuild(dwGuildID);
+    if (!pGuild)
+        BSAssertFail();
+    CMsg* pMsg = GameMsg_Alloc(MSG_SIEGE_NOTIFY);
+    DWORD dwFortressID = AssertedRecord(m_pRecord)->FortressID;
+    BYTE byKind = SIEGE_NOTIFY_GUILD_REQUEST;
+    pMsg->WriteBytes(&byKind, 1);
+    pMsg->WriteBytes(&dwFortressID, 4);
+    pMsg->WriteBytes(&byRequestType, 1);
+    pGuild->BroadcastToLocalMember(pMsg, 0);
+}
+
+// sub_61EA30. The Introduction is the record's string (NULL without a record).
+void CSiegeFortress::OnOwnerGuildChanged(DWORD dwGuildID)
+{
+    if (!IsOnThisServer())
+        AssertedRecord(m_pRecord)->SetColumn(&InstanceSiegeFortressData::GuildID, (int)dwGuildID);
+    std::string strName;
+    CGuild* pGuild = GetSingleton_CGuildManager()->FindGuild(dwGuildID);
+    if (!pGuild)
+        return;
+    pGuild->GetName(strName);                                           // sub_5D0E60
+    CMsg* pMsg = GameMsg_Alloc(MSG_SIEGE_NOTIFY);
+    DWORD dwFortressID = AssertedRecord(m_pRecord)->FortressID;
+    BYTE byKind = SIEGE_NOTIFY_OWNER_GUILD;
+    pMsg->WriteBytes(&byKind, 1);
+    pMsg->WriteBytes(&dwFortressID, 4);
+    *pMsg << strName.c_str();
+    CInstanceGuildMember* pMaster = pGuild->m_pMasterRecord;
+    if (!pMaster)
+    {
+        LogPrintf(0x2000001, "%d guild master pointer NULL", pGuild->GetID());
+        BSAssertFail();
+        return;
+    }
+    const char* pszIntroduction = m_pRecord ? m_pRecord->Introduction.c_str() : NULL;
+    *pMsg << pMaster->CharName.c_str();
+    *pMsg << pszIntroduction;
+    DWORD dwCrestRev = (DWORD)pGuild->m_pRecord->CurCrestRev;
+    pMsg->WriteBytes(&dwGuildID, 4);
+    pMsg->WriteBytes(&dwCrestRev, 4);
+    CAlliance* pAlliance = GetSingleton_CGuildManager()->FindAlliance(
+        pGuild->GetAllianceIDChecked());
+    if (pAlliance)
+    {
+        DWORD dwAllianceCrestRev = (DWORD)pAlliance->GetCurCrestRevChecked();
+        DWORD dwAllianceID = pGuild->GetAllianceIDChecked();
+        pMsg->WriteBytes(&dwAllianceID, 4);
+        pMsg->WriteBytes(&dwAllianceCrestRev, 4);
+    }
+    else
+    {
+        DWORD dwZero1 = 0;
+        DWORD dwZero2 = 0;
+        pMsg->WriteBytes(&dwZero2, 4);
+        pMsg->WriteBytes(&dwZero1, 4);
+    }
+    GetSingleton_CSiegeFortressMgr()->Broadcast(pMsg);                  // NoOp_11 (0x62ED40)
+
+    CMsg* pList = GameMsg_Alloc(MSG_SIEGE_NOTIFY);
+    DWORD dwFortressID2 = AssertedRecord(m_pRecord)->FortressID;
+    BYTE byListKind = SIEGE_NOTIFY_GUILD_LIST;
+    BYTE byCount = (BYTE)m_map94.size();
+    pList->WriteBytes(&byListKind, 1);
+    pList->WriteBytes(&dwFortressID2, 4);
+    pList->WriteBytes(&byCount, 1);
+    for (std::map<DWORD, void*>::iterator it = m_map94.begin(); it != m_map94.end(); ++it)
+        pList->WriteBytes(&it->first, 4);
+    SendToFortressWorld(pList);
+}
+
+// sub_620570
+int CSiegeFortress::UpdateAllStructs()
+{
+    for (StructMap::iterator it = m_mapStruct.begin(); it != m_mapStruct.end(); ++it)
+    {
+        CGObjSiegeStruct* pStruct = it->second;
+        if (!pStruct)
+        {
+            LogPrintf(0x2000001, "Abnormal SiegeStruct Information!! FortressID : %d",
+                      AssertedRecord(m_pRecord)->FortressID);
+            return 0;
+        }
+        if ((DWORD)pStruct->m_nSavedHP > (DWORD)pStruct->GetCurHP() &&
+            !PostStructUpdate(NULL, pStruct, 0))
+        {
+            DWORD dwFortressID = AssertedRecord(m_pRecord)->FortressID;
+            LogPrintf(0x2000001,
+                      "Failed to Update all siege struct!!! FortressID : %d, Struct ObjID : %d",
+                      dwFortressID, pStruct->GetRefObjID());
+            return 0;
+        }
+    }
+    return 1;
+}
+
+// Initialize_24
+int CSiegeFortress::PostSiegeFinished(BOOL bFinal)
+{
+    AQ_Siege* pJob = AQ_Siege::Alloc();                                 // sub_456E80
+    BOOL bInit;
+    if (!bFinal)
+    {
+        DWORD dwGuildID = AssertedRecord(m_pRecord)->GuildID;
+        bInit = pJob->Init(this, NULL, QUERY_SIEGE_TEMP_FINISHED,
+                           (DWORD)AssertedRecord(m_pRecord)->FortressID, dwGuildID, 0);
+        if (!bInit)
+        {
+            LogPrintf(0x2000000,
+                      "Initialize(): Failed To Initialize AQ_Siege::QUERY_SIEGE_TEMP_FINISHED");
+        }
+    }
+    else
+    {
+        DWORD dwTempGuildID = AssertedRecord(m_pRecord)->TempGuildID;
+        if ((!dwTempGuildID || dwTempGuildID == (DWORD)AssertedRecord(m_pRecord)->GuildID) &&
+            !UpdateAllStructs())
+        {
+            LogPrintf(0x2000001, "Failed to Update All Siege Struct!!! FortressID : %d",
+                      AssertedRecord(m_pRecord)->FortressID);
+            // BUG(GS-2512): the job taken above is not given back to its pool.
+            return 0;
+        }
+        DWORD dwGuildID = AssertedRecord(m_pRecord)->GuildID;
+        bInit = pJob->Init(this, NULL, QUERY_SIEGE_FINISHED,
+                           (DWORD)AssertedRecord(m_pRecord)->FortressID, dwGuildID, 0);
+        if (!bInit)
+        {
+            LogPrintf(0x2000000,
+                      "Initialize(): Failed To Initialize AQ_Siege::QUERY_SIEGE_FINISHED");
+        }
+    }
+    if (bInit)
+    {
+        CMainProcess* pMain = GetSingleton_CMainProcess();
+        if (pMain->PostJobToTask(pJob, pMain->m_apOverlapTask[1]))
+            return 1;
+    }
+    pJob->ReturnToPool();
+    return 0;
+}
+
+// sub_61F1E0
+void CSiegeFortress::ApplySiegeFinished()
+{
+    WORD wWorld = m_w10;
+    GetSingleton_CGameWorldMgr()->Sub5F7400(wWorld, 3, 0);
+    if (!PostSiegeFinished(TRUE))
+        LogPrintf(0x2000000, "Failed Siege End[ApplySiegeFinished]");
 }

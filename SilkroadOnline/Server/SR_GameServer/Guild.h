@@ -25,6 +25,8 @@
 
 class CGObjChar;
 
+struct GUILD_WAR_REQUEST;
+
 class CGObjPC;
 
 class CGuild;
@@ -471,6 +473,51 @@ public:
     // 0x4C51); a name of at most 12 characters that CGame::IsValidCharName accepts (else
     // 0x4C4D) as query type 37 with the value.
     static WORD RequestB256(const std::string* pName, CGObjPC* pPC, DWORD dwValue); // 0x5C7560
+
+    // Chunk 66: the guild requests of a player (player in a register; 0x4C0D without a guild,
+    // 0x4C1E when the player is not the master; the job's result: 1 started, 2 not).
+    // sub_5C63D0 (player in esi; 0xB0FA): 2 without a player, 0x4C07 when not alive (slot 62),
+    // 0x4C21 from guild level 5, the error of CGuild::CheckLevelUpCost; query type 9.
+    static WORD RequestLevelUp(CGObjPC* pPC);                           // 0x5C63D0
+    // sub_5C6480 (player in ebx, title and text pushed; 0xB0F9): 2 / 0x4C07 as above, the
+    // member needs permission 16 (else 0x4C1E), the title 1 .. 0x80 (else 0x4C22) and the text
+    // 1 .. 0x800 characters (else 0x4C23); query type 10 with both strings.
+    static WORD RequestNotice(CGObjPC* pPC, const std::string* pTitle,
+                              const std::string* pText);                // 0x5C6480
+    // sub_5C6710 (player in esi): 0x4C2F without an alliance (or an unknown one); query type 16
+    // with the CharID.
+    static WORD RequestLeaveAlliance(CGObjPC* pPC);                     // 0x5C6710
+    // sub_5C67A0 (player in ebx, guild ID pushed; 0xB0FD): 0x4C2F without an alliance, 0x4C1E
+    // when the guild is not the alliance's master guild, 0x4C30 when the guild ID is not in the
+    // alliance; query type 17 with the CharID and the guild ID.
+    static WORD RequestKickAllianceGuild(CGObjPC* pPC, DWORD dwGuildID); // 0x5C67A0
+    // sub_5C6870 (player in esi): 2 without a player, 0x4C46 for a guild at war (hostile
+    // entries), 0x4C48 while a member holds the guild lock; query type 1 with the guild ID
+    // and the CharID.
+    static WORD RequestDisband(CGObjPC* pPC);                           // 0x5C6870
+    // sub_5C69F0 (pairs in edi, player pushed; 0xB104): 0x4C4B when CGuild::CanApplyPermissions
+    // refuses; while a member holds the guild lock, 0x4C4C when a pair takes permission 8 from
+    // him; query type 20 with the pairs.
+    static WORD RequestPermissions(GuildValuePairVector* pPairs, CGObjPC* pPC); // 0x5C69F0
+    // sub_5C6AC0 (player in ebx; 0xB105): 0x4C37 while a master candidate vote runs, 0x4C33 when
+    // the master's member is missing (asserted) or offline (state 0); else an AQ_GuildQuery
+    // election check (the player's JID) posted to the DB: 1, or 2 (the job back to its pool).
+    static WORD RequestMasterElection(CGObjPC* pPC);                    // 0x5C6AC0
+    // sub_5C6B60 (__thiscall guild name; player, request pushed; 0xB0F7): 0x4C25 for an
+    // unknown guild; its master (record and member asserted) must be online (else 0x4C60) and
+    // within 300 of the player (else 0x4C60); 0x4C0D without a guild; 2 for no request, a
+    // victory point index from 8 or a duration above 30 days / 23 hours / 50 minutes; 3 for
+    // the own guild; 0x4C1E not the master; 0x4C43 the gold below the lodged gold, 0x4C5E a
+    // lodged gold above 500,000,000; 0x4C3E / 0x4C3F 50 wars of either guild; 0x4C3A already at
+    // war; 0x4C41 the same alliance; 0x4C79 both in flag worlds; 0x4C7A either in a world of
+    // slot 30; else the question (query type 10, the request) to the master: 1, or 3 when it
+    // was not posted.
+    static WORD RequestWar(const std::string* pGuildName, CGObjPC* pPC,
+                           const GUILD_WAR_REQUEST* pRequest);          // 0x5C6B60
+    // sub_5C6FB0 (attacker in ebx, victim in edi, killer in esi; CGObjPC::OnKill kind 5): 2 for
+    // a missing object or guild; 0x4C40 when the victim's guild has no hostile entry of the
+    // killer's guild; else SendWarKill with its war: 1.
+    static WORD OnWarKill(CGObjChar* pAttacker, CGObjPC* pVictim, CGObjPC* pKiller); // 0x5C6FB0
 
     // The crest items (CGItemEquip's guild crest item; guild level 4, 5 for the alliance, else
     // 0x4C4A; the master only).

@@ -201,7 +201,39 @@ C_ASSERT(FIELD_OFFSET(CGameTriggerAction_CREATEOBJECT_TELEPORT, m_wRegionID) == 
 C_ASSERT(FIELD_OFFSET(CGameTriggerAction_CREATEOBJECT_TELEPORT, m_wDestRegionID) == 0xA0);
 
 C_ASSERT(sizeof(CGameTriggerAction_CREATEOBJECT_TELEPORT) == 0xB0);
-GAME_TRIGGER_ACTION_LEAF(CGameTriggerAction_SWITCH_EVENTZONE)        // 3-3-1 Create 0x685550
+// 3-3-1 (Create 0x685550, 0x94 bytes): switches the event zone of the parameter
+// EVENT_ZONE_SELECT in the event's world / layer on or off (ON_OFF_SWITCH "ON" / "OFF").
+class CGameTriggerAction_SWITCH_EVENTZONE : public CGameTriggerAction
+{
+public:
+    // CGameTriggerAction_SWITCH_EVENTZONE::ctor (0x683A90): the base, the string, then slot 1
+    // (called directly).
+    CGameTriggerAction_SWITCH_EVENTZONE();
+    // CGameTriggerAction_SWITCH_EVENTZONE::dtor (0x683B20): slot 1 (directly), the string, the
+    // base.
+    virtual ~CGameTriggerAction_SWITCH_EVENTZONE();
+    // sub_683EA0 (also slot 1 of CGameTriggerAction_SWITCH_TRIGGER, folded): the base's Clear,
+    // no zone, the switch text cleared.
+    virtual void Clear();                                                   // 1
+    // CGameTriggerAction_SWITCH_EVENTZONE::vf05 (0x683BC0): the base's set-up, then the
+    // parameters EVENT_ZONE_SELECT (the zone by its name, GameReferenceData_FindEventZoneByName)
+    // and ON_OFF_SWITCH (the text); both looked up with the map's operator[]. 0 when one is
+    // missing or not found.
+    virtual int Init(const RefTriggerAction* pRef, CGameTrigger* pTrigger); // 5
+
+    // Slot 3: CGameTriggerAction_SWITCH_EVENTZONE::vf03 (0x683D90). Slot 4:
+    // CGameTriggerAction_SWITCH_EVENTZONE::vf04 (0x685560), the pool release.
+    GAME_TRIGGER_ACTION_LEAF_BODY(CGameTriggerAction_SWITCH_EVENTZONE)
+
+public:
+    const BYTE*     m_pZoneRef;         // +74 the event zone reference (+0 the zone ID)
+    std::string     m_strSwitch;        // +78 "ON" / "OFF"
+};
+
+C_ASSERT(FIELD_OFFSET(CGameTriggerAction_SWITCH_EVENTZONE, m_pZoneRef) == 0x74);
+
+C_ASSERT(sizeof(CGameTriggerAction_SWITCH_EVENTZONE) == 0x94);
+
 GAME_TRIGGER_ACTION_LEAF(CGameTriggerAction_SWITCH_TRIGGER)          // 3-3-2 Create 0x6855A0
 
 class CGameTriggerAction_SWITCH_TELEPORT : public CGameTriggerAction       // 3-3-3 0x6855F0

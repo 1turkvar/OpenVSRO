@@ -504,3 +504,16 @@ struct sGuildJobData
 };
 
 C_ASSERT(sizeof(sGuildJobData) == 0x0C);
+
+// The guild war request of a player (GuildWarRequest_ReadFromMsg, SR_ShardManager\Guild.h;
+// checked by the game server's CGuildManager::RequestWar).
+struct GUILD_WAR_REQUEST
+{
+    BYTE    b00;                    // +0
+    BYTE    bVictoryPointIndex;     // +1
+    DWORD   dwDuration;             // +4  packed: hours 10-14, days 15-19, minutes 20-25,
+                                    //     seconds 26-31; 0x7FFFFFFF and above: no end
+    DWORD   dwLodgedGold;           // +8  half of the stake
+};
+
+C_ASSERT(sizeof(GUILD_WAR_REQUEST) == 12);

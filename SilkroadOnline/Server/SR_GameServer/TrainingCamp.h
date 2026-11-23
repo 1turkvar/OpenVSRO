@@ -114,6 +114,21 @@ public:
     // CharName (no dirty group; the dirty bits are cleared), then 0x3C80 {5, CharID, 5, name} to
     // the local members. An unknown member asserts.
     void SetMemberName(DWORD dwCharID, std::string strName);
+    // sub_5DDBE0 (__stdcall camp, CharID, reason; CTrainingCampManager::OnMemberDeletedMsg):
+    // nothing for an unknown member. The online player loses the camp (+0x1CCC), 0x3C80 {3,
+    // CharID, reason} goes to the local members, the leader's exp buff from the member ends
+    // (UpdateExpBuff kind 9; "CTrainingCamp::MemberDeleted Mentor's ExpBuff Deactivate
+    // Failed!!" when it fails), an online player with reason 1 gets a timed job (category 2,
+    // ID 9 for a trainee, else 10), then the member goes back to its pool and leaves the map.
+    void OnMemberDeleted(DWORD dwCharID, BYTE byReason);
+    // sub_5DDD50 (__stdcall camp, CharID, flag; CTrainingCampManager::OnMemberGraduatedMsg):
+    // nothing for an unknown member. 0x3C80 {4, CharID, flag} to the local members, the
+    // leader's exp buff from the member ends (kind 8, logged as above). A trainee raises the
+    // camp's GraduateCount; one that joined at level 30 or below gives the leader his
+    // graduate honor and every mentor a tenth (float 0.1, truncated) after he left: each
+    // HonorPoint change goes out as 0x3C80 {5, CharID, 3, HonorPoint}. The member's online
+    // player loses the camp, the member goes back to its pool and leaves the map.
+    void OnMemberGraduated(DWORD dwCharID, BYTE byFlag);
 
 public:
     // Former free functions (R4b, CTrainingCamp placeholders): the address of each body,
@@ -314,6 +329,27 @@ public:
     // cannot be posted; TRUE for kind 1 or a member without a record. BUG(GS-1752): the job's
     // string is one character, the result of _itoa_s, not the old RemainBuffPoint.
     BOOL OnSaveUpBuffChanged(DWORD dwCharID, BYTE byKind);
+    // sub_5E1B10 (player in ecx, manager in edx; CharID, kind, value, donor CharID, out
+    // pushed; CTrainingCamp::OnMemberDeleted / OnMemberGraduated with no player): the exp buff
+    // a member (not a mentor) holds from the donor. 0 for donor 0, no camp or member, a leader
+    // with more than 6 / a trainee with more than 2 donor buffs, a member without a record or
+    // a missing buff / buff record (both logged). Kind 0 takes the donor's buff, else a free
+    // one (a trainee's save-up buff first changes with kind 5: the player's Sub4E4410, else
+    // OnSaveUpBuffChanged) and sets BuffType 4 and StartingTime now; a kind without a donor
+    // (TrainingCamp_IsBuffWithoutDonor) sets BuffType 3 and 2000-01-01 on the donor's buff.
+    // *pnRemain: the minutes of the day left since StartingTime (0 for a kind without a donor).
+    // Then an AQ_TrainingCampQuery of kind 2 goes to the second overlap task: 1, else 0 (the
+    // job back to its pool, "Failed TO Post AQ_TrainingCamp!"). See BUG(GS-1752) for its text.
+    int UpdateExpBuff(CGObjPC* pPC, DWORD dwCharID, BYTE byKind, int nValue,
+                      DWORD dwDonorCharID, DWORD* pnRemain);
+    // sub_5DCB20 (manager in eax, CharID pushed): the CharID leaves the map +0x20 (nothing when
+    // it is not there). The same code as SR_ShardManager's CGameWorldMgr::EraseReservation.
+    void RemoveCampByChar(DWORD dwCharID);
+    // sub_5E0630 / sub_5E0680 (packet in eax, manager pushed; dispatcher sub_5E0190): camp ID,
+    // CharID, BYTE (forward only); for a known camp CTrainingCamp::OnMemberDeleted /
+    // OnMemberGraduated, then the CharID leaves the map +0x20.
+    void OnMemberDeletedMsg(CMsg* pMsg);
+    void OnMemberGraduatedMsg(CMsg* pMsg);
 
     // The answers to the shard manager's camp messages (dispatcher sub_5E0190; the caller
     // ignores eax). A message for an unknown camp is skipped (read position to its end).

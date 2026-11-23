@@ -43,30 +43,20 @@ WORD GuildManager_Invite(CGObjPC* pPC, CGObjPC* pTarget, CGuildCommon* pGuild);
 // sub_5C60B0 (__stdcall player, member, mode): the member leaves (1) or is kicked (2).
 WORD GuildManager_RemoveMember(CGObjPC* pPC, CGuildMember* pMember, int nMode);
 
-// sub_5C6870 (player in esi): the guild of the player is disbanded.
-WORD GuildManager_Disband(CGObjPC* pPC);
+// sub_5C6870: CGuildManager::RequestDisband (Guild.h).
 
-// sub_5C63D0 / sub_5C6AC0 / sub_5C7440 / sub_5C74D0 / sub_5C72A0 / sub_5C7330 (player in a
-// register): the NPC requests 0xB0FA / 0xB105 / 0xB250 / 0xB251 / 0xB114 / 0xB113 (sub_5C72A0:
-// Guild.cpp).
-WORD GuildManager_Sub5C63D0(CGObjPC* pPC);
-
-WORD GuildManager_Sub5C6AC0(CGObjPC* pPC);
+// sub_5C63D0 / sub_5C6AC0: CGuildManager::RequestLevelUp / RequestMasterElection (Guild.h);
+// sub_5C72A0 (0xB114): Guild.cpp.
 
 // sub_5C7440 / sub_5C74D0 / sub_5C7330: CGuildManager::RequestB250 / RequestB251 /
 // RequestB113 (Guild.h).
 
-// sub_5C6480 (player in ebx, the two names pushed): 0xB0F9.
-WORD GuildManager_Sub5C6480(CGObjPC* pPC, const std::string* pName1, const std::string* pName2);
-
-// sub_5C67A0 (player in ebx, guild ID pushed): 0xB0FD.
-WORD GuildManager_Sub5C67A0(CGObjPC* pPC, DWORD dwGuildID);
+// sub_5C6480 / sub_5C67A0: CGuildManager::RequestNotice / RequestKickAllianceGuild (Guild.h).
 
 // sub_5C6900 (player in edi, value pushed): 0xB103.
 WORD GuildManager_Sub5C6900(CGObjPC* pPC, DWORD dwValue);
 
-// sub_5C69F0 (pairs in edi, player pushed): 0xB104.
-WORD GuildManager_Sub5C69F0(GuildValuePairVector* pPairs, CGObjPC* pPC);
+// sub_5C69F0: CGuildManager::RequestPermissions (Guild.h).
 
 // sub_5C7560 (0xB256): CGuildManager::RequestB256 (Guild.h).
 
@@ -79,9 +69,7 @@ WORD GuildManager_Sub5C7900(BYTE byValue, CGObjPC* pPC);
 // sub_5C7BB0 (BYTE in bl; player, DWORD pushed): 0xB0FF.
 WORD GuildManager_Sub5C7BB0(BYTE byValue, CGObjPC* pPC, DWORD dwValue);
 
-// sub_5C6B60 (guild name in ecx; player, request pushed): the guild war request.
-WORD GuildManager_RequestWar(const std::string* pGuildName, CGObjPC* pPC,
-                             const GUILD_WAR_REQUEST* pRequest);
+// sub_5C6B60: CGuildManager::RequestWar (Guild.h).
 
 // Provided by GS71 (the guild of the game server, CGuildCommon)
 

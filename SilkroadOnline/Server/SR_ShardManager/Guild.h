@@ -66,17 +66,7 @@ extern const int g_anGuildLevelUpGP[6];
 // The (CharID, permission) list of a permission update.
 typedef std::vector<std::pair<DWORD, DWORD> > GuildPermissionVector;
 
-// The guild war request of the game server (GuildWarRequest_ReadFromMsg, second guild group).
-struct GUILD_WAR_REQUEST
-{
-    BYTE    b00;                    // +0
-    BYTE    bVictoryPointIndex;     // +1
-    DWORD   dwDuration;             // +4  packed: hours 10-14, days 15-19, minutes 20-25,
-                                    //     seconds 26-31; 0x7FFFFFFF and above: no end
-    DWORD   dwLodgedGold;           // +8  half of the stake
-};
-
-C_ASSERT(sizeof(GUILD_WAR_REQUEST) == 12);
+// GUILD_WAR_REQUEST: ServerCommon\GuildCommon.h (the game server checks it too).
 
 // GuildWarRecord::Update (0x435a10): a new war of dwGuild1 against dwGuild2.
 void GuildWarRecord_Update(CInstanceGuildWar* pWar, DWORD dwGuild1,

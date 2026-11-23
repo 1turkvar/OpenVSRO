@@ -108,9 +108,7 @@ DWORD TrijobBlock_GetExp(void* pBlock);
 // sub_5BD7F0 (__thiscall on the player; party, target pushed; sub_4E1F60): the trijob
 // experience of a kill shared in the party.
 void Party_ShareTrijobExp(CGObjPC* pPC, void* pParty, CGObjChar* pTarget);
-// sub_5C6FB0 (object hit in ebx, player in edi, target in esi; sub_4E1F60 kind 5, after the
-// guild manager is asserted).
-void GObjPC_GuildSub5C6FB0(CGObjChar* pHit, CGObjPC* pPC, CGObjChar* pTarget);
+// sub_5C6FB0: CGuildManager::OnWarKill (Guild.h).
 // sub_5C5760 (guild in esi; sub_4E2260): the guild takes part in the siege of the world.
 BOOL Guild_Sub5C5760(void* pGuild);
 

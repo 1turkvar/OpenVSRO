@@ -3807,7 +3807,7 @@ void CGObjPC::OnKill(const BYTE* pAttack, CGObjChar* pTarget, CGObjChar* pHit)
             break;
         case 5:
             GetSingleton_CGuildManager();
-            GObjPC_GuildSub5C6FB0(pHit, this, pTarget);
+            CGuildManager::OnWarKill(pHit, this, (CGObjPC*)pTarget);
             GetSingleton_CLogBuilder()->LogChar(NULL, this, 0x13, (DWORD)pTarget, 5);
             break;
         }
@@ -8032,7 +8032,7 @@ void CGObjPC::NotifyRelations(DWORD dwFlags)
 {
     CGObjChar::NotifyRelations(dwFlags);
     if (m_pParty)
-        Party_OnMemberNotify(this, m_pParty, dwFlags);
+        m_pParty->SendMemberInfoToShard(this, (BYTE)dwFlags);
     if (m_pTrainingCamp && dwFlags == 1)
         static_cast<CTrainingCamp*>(m_pTrainingCamp)->OnMemberMoved(this);
 }

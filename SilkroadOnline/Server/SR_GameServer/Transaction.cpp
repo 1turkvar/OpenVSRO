@@ -2517,7 +2517,7 @@ void trs_sm_partyjob::OnSuccess(CMsg* pMsg)
     }
     if (!m_dwSubjectID)
         BSAssertFail();
-    PartyManager_OnJobResult(GetSingleton_CPartyManager(), this);
+    GetSingleton_CPartyManager()->OnJobResult(this);
 }
 
 int trs_sm_partyjob::Request()
@@ -2543,7 +2543,7 @@ int trs_sm_partyjob::Request()
         if (!pPC)
             BSAssertFail();
         sPartyMember member;
-        PartyMember_FillFromPC(&member, pPC);
+        member.FillFromPC(pPC);
         member.m_Info.Write(pMsg, PARTY_MEMBER_ALL);
         break;
     }

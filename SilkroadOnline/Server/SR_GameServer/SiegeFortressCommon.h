@@ -586,6 +586,38 @@ public:
     // BindedSkillID). Nothing without a record or for rank 0.
     void EndRankBuff(CGObjPC* pPC);                                         // 0x6204E0
 
+    // Chunk 66.
+    // sub_61E620 (__stdcall fortress, guild ID, request type; sub_62EE90 kind 12): unless the
+    // fortress is on this server, a new _SiegeFortressRequest record (FortressID, GuildID,
+    // RequestType) in a new SiegeFortressRequest joins m_mapRequest (a failed SetRecord asserts
+    // and returns: the record stays taken). Then 0x385F {12, FortressID, type} to the local
+    // members of the guild (the guild manager and the guild asserted).
+    void AddGuildRequest(DWORD dwGuildID, BYTE byRequestType);              // 0x61E620
+    // sub_61EA30 (__thiscall fortress, guild ID; kind 8): unless the fortress is on this server
+    // the record's GuildID takes the guild. For a known guild: 0x385F {8, FortressID, guild
+    // name, master name, Introduction, guild ID, CurCrestRev, alliance ID and its CurCrestRev
+    // (0, 0 without an alliance)} to every game world (CSiegeFortressMgr::Broadcast), then
+    // {16, FortressID, the count and the keys of m_map94} to the fortress world. A guild
+    // without a master record is logged ("%d guild master pointer NULL") and asserted; the
+    // first message is not freed then.
+    void OnOwnerGuildChanged(DWORD dwGuildID);                              // 0x61EA30
+    // sub_620570 (__stdcall fortress; PostSiegeFinished): every structure whose HP is below
+    // its saved HP (unsigned) is saved (PostStructUpdate with no player and 0). 0 for a NULL
+    // structure ("Abnormal SiegeStruct Information!! FortressID : %d") or a failed post
+    // ("Failed to Update all siege struct!!! FortressID : %d, Struct ObjID : %d"), else 1.
+    int UpdateAllStructs();                                                 // 0x620570
+    // Initialize_24 (0x6229A0; fortress in eax, flag pushed): bFinal 0 posts
+    // QUERY_SIEGE_TEMP_FINISHED, else QUERY_SIEGE_FINISHED (FortressID, GuildID) to the overlap
+    // task 1; the final one first saves the structures (UpdateAllStructs) unless a temporal
+    // owner other than the guild is set ("Failed to Update All Siege Struct!!! FortressID :
+    // %d" and 0 when that fails; BUG(GS-2512)). 1 when posted; else 0 with the job back to its
+    // pool (a failed Init logged).
+    int PostSiegeFinished(BOOL bFinal);                                     // 0x6229A0
+    // sub_61F1E0 (fortress in esi): slot 10 of the fortress world with kind 3 (the game world
+    // manager asserted), then PostSiegeFinished(TRUE) ("Failed Siege End[ApplySiegeFinished]"
+    // when it fails). al: a leftover (the callers ignore it).
+    void ApplySiegeFinished();                                              // 0x61F1E0
+
 protected:
     DWORD                   m_dw78;         // +78
     DWORD                   m_dw7C;         // +7C not initialised

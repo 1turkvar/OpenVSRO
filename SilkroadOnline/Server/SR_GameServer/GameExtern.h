@@ -415,7 +415,7 @@ void GameMsg_34FE_ScheduleNotify(CMsg* pMsg);                   // 0x34FE
 
 void GameMsg_3542_SiegeFortressIntroduction(CMsg* pMsg);        // 0x3542
 
-void GameMsg_5BEB80(CPartyManager* pMgr, CMsg* pMsg);           // 0x3864
+// 0x3864: CPartyManager::OnShardMsg (sub_5BEB80, Party.h).
 
 void __stdcall GameMsg_5BA170(CMsg* pMsg);                      // 0x3833 (manager 0xD6A98C)
 

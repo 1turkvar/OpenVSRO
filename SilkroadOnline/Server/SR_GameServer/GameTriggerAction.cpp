@@ -10,6 +10,8 @@
 #include "SR_GameServer/GameEventArg.h"
 #include "SR_GameServer/EventArg.h"            // CGameWorldMgr::CreateTeleport
 #include "SR_GameServer/Game.h"                // GAME_GATE
+#include "SR_GameServer/GObjStruct.h"          // CGObjEventZone::SetZoneState
+#include "SR_GameServer/GObjNPCNPC.h"          // GameReferenceData_FindEventZoneByName
 #include "SR_GameServer/GameServerExtern.h"    // GetSingleton_CGameReferenceData
 
 namespace
@@ -667,4 +669,89 @@ int CGameTriggerEvent::Register(CGameTriggerEvent* pEvent, GameTriggerEventMap* 
         return 0;
     pMap->insert(GameTriggerEventMap::value_type(pEvent->m_dw3C, pEvent));
     return 1;
+}
+
+// ---------------------------------------------------------------------------------------------
+// CGameTriggerAction_SWITCH_EVENTZONE (chunk 67)
+
+// CGameTriggerAction_SWITCH_EVENTZONE::vf04: the in-use byte goes, slot 1, the pool;
+// "why do you about to delete already deleted !!! [CGameTriggerAction_SWITCH_EVENTZONE]" and an
+// assert when it was not in use.
+void CGameTriggerAction_SWITCH_EVENTZONE::Release()
+{
+    PoolObject_Release(this, "CGameTriggerAction_SWITCH_EVENTZONE");
+}
+
+// CGameTriggerAction_SWITCH_EVENTZONE::ctor
+CGameTriggerAction_SWITCH_EVENTZONE::CGameTriggerAction_SWITCH_EVENTZONE()
+{
+    CGameTriggerAction_SWITCH_EVENTZONE::Clear();
+}
+
+// CGameTriggerAction_SWITCH_EVENTZONE::dtor
+CGameTriggerAction_SWITCH_EVENTZONE::~CGameTriggerAction_SWITCH_EVENTZONE()
+{
+    CGameTriggerAction_SWITCH_EVENTZONE::Clear();
+}
+
+// sub_683EA0
+void CGameTriggerAction_SWITCH_EVENTZONE::Clear()
+{
+    CGameTriggerAction::Clear();
+    m_pZoneRef = NULL;
+    m_strSwitch.clear();
+}
+
+// CGameTriggerAction_SWITCH_EVENTZONE::vf05
+int CGameTriggerAction_SWITCH_EVENTZONE::Init(const RefTriggerAction* pRef,
+                                              CGameTrigger* pTrigger)
+{
+    if (!CGameTriggerAction::Init(pRef, pTrigger))
+        return 0;
+    CGameTriggerParam* pZoneParam = m_mapParam[std::string("EVENT_ZONE_SELECT")];
+    CGameTriggerParam* pSwitchParam = m_mapParam[std::string("ON_OFF_SWITCH")];
+    if (!pZoneParam || !pSwitchParam)
+        return 0;
+    std::string strZone;
+    if (!pZoneParam->GetString(&strZone))
+        return 0;
+    m_pZoneRef = GameReferenceData_FindEventZoneByName(GetSingleton_CGameReferenceData(), strZone);
+    if (!m_pZoneRef)
+        return 0;
+    if (!pSwitchParam->GetString(&m_strSwitch))
+        return 0;
+    return 1;
+}
+
+// CGameTriggerAction_SWITCH_EVENTZONE::vf03: the world / layer and one more DWORD (not used)
+// come from the argument; the event zone object of the zone ID there gets slot 306
+// (CGObjEventZone::SetZoneState) 2 for "ON", 1 for "OFF" (CompareStringA locale 0x400, flags
+// 0); another text or a missing object asserts. eax: the slot's or the assert's result.
+int CGameTriggerAction_SWITCH_EVENTZONE::Execute(const DWORD* /*pdwType*/, CGameEventArg* pArg)
+{
+    DWORD dwWorldLayer = MAKELONG(1, 1);
+    pArg->Read(&dwWorldLayer, 4);
+    DWORD dwUnused;
+    pArg->Read(&dwUnused, 4);
+    if (!g_pGame)
+        BSAssertFail();
+    CGObj* pObj = CGame::FindListBObject(&dwWorldLayer, *(const int*)m_pZoneRef);
+    if (!pObj)
+    {
+        BSAssertFail();
+        return 0;
+    }
+    const char* pszSwitch = m_strSwitch.c_str();
+    if (CompareStringA(0x400, 0, pszSwitch, lstrlenA(pszSwitch), "ON", lstrlenA("ON")) ==
+        CSTR_EQUAL)
+    {
+        return ((CGObjEventZone*)pObj)->SetZoneState(2);
+    }
+    if (CompareStringA(0x400, 0, pszSwitch, lstrlenA(pszSwitch), "OFF", lstrlenA("OFF")) ==
+        CSTR_EQUAL)
+    {
+        return ((CGObjEventZone*)pObj)->SetZoneState(1);
+    }
+    BSAssertFail();
+    return 0;
 }

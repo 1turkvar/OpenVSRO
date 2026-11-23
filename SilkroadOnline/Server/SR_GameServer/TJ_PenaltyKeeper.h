@@ -255,6 +255,9 @@ public:
     // Former free functions (R4b2, CTimedJob placeholders): the address of each body,
     // "rewrite helper" where the original has no function of its own.
     ITimedJobCommonData* GetRecord();                       // rewrite helper
+    // sub_655640 (__thiscall on the time to keep, now pushed; TJ_CharParamKeeper.cpp): the
+    // seconds from now to the time to keep (a CTimeSpan of the difference, copied out).
+    static int GetRemainSeconds(int nTimeToKeep, int nNow); // 0x655640
     // sub_650C00 (job in eax; formerly TimedJob_GetRecordID): slot 24 (GetID) of the record, 0
     // without a record.
     int GetRecordID();                                      // 0x650C00
@@ -334,6 +337,69 @@ extern CChunkAllocatorST<CTJ_SkillKeeper> g_TJSkillKeeperPool;
 // TotalPK goes down by one every 172800 seconds (two days) of the penalty time; Data1 keeps the
 // packed start time), 1 .. 5 and 7 .. 10 timed states that end at the record's TimeToKeep (an
 // absolute time; 3 .. 5 are reported to the player as 0x320C). JobID 6 and others assert.
+
+// CTJ_SpecialTradeKeeper (vftable 0xB0509C, 0x14 bytes; ctor 0x650470; pool 0xD15B18,
+// category 7): the special trade time of a player. Job ID 0 lasts 36500 days and a minute, job
+// ID 1 ten minutes; any other job ID asserts. Chunk 67.
+class CTJ_SpecialTradeKeeper : public CTimedJob
+{
+public:
+    // CTJ_SpecialTradeKeeper::ctor (0x650470): CTimedJob's constructor, then the vftable.
+    CTJ_SpecialTradeKeeper();
+    // The destructor (sub_6504D0, a forwarder to CTimedJob's slot 9) is CTimedJob's.
+
+    // CTJ_SpecialTradeKeeper::vf03 (0x6518C0): CTimedJob's slot 3 with 0; with nArg4 (BYTE) 1
+    // the record's TimeToKeep becomes now plus the time of the job ID. 1, or 0 when the base
+    // fails or for another job ID (asserted).
+    virtual int Initialize(CTimedJobManager* pMgr, CGObjChar* pOwner, ITimedJobCommonData* pRecord,
+                           int nArg4);                                      // 3
+    // CTJ_SpecialTradeKeeper::vf08 (0x651A30): the time adds up in +0C; every 10 seconds a job
+    // ID 1 ends (0) once the TimeToKeep is reached, else 10 is taken off; 1.
+    virtual int Update(float fElapsed);                                     // 8
+    // CTJ_SpecialTradeKeeper::vf10 (0x651880): slot 9, then back to g_TJSpecialTradeKeeperPool.
+    virtual void __stdcall ReturnToPool();                                  // 10
+    // CTJ_SpecialTradeKeeper::vf12 (0x651970): job ID 1 sends 0x320C {7, the seconds to the
+    // TimeToKeep} to the owner (1); job ID 0 nothing (1); another asserts (0).
+    virtual void Start();                                                   // 12
+};
+
+C_ASSERT(sizeof(CTJ_SpecialTradeKeeper) == 0x14);
+
+extern CChunkAllocatorST<CTJ_SpecialTradeKeeper> g_TJSpecialTradeKeeperPool;   // 0xD15B18
+
+// CTJ_OpenMarketTicketKeeper (vftable 0xB05234, 0x14 bytes; ctor 0x650790; pool 0xD15D58,
+// category 11): the open market ticket of a player (the record's JobID is the service's RefID).
+// Chunk 67.
+class CTJ_OpenMarketTicketKeeper : public CTimedJob
+{
+public:
+    // CTJ_OpenMarketTicketKeeper::ctor (0x650790): CTimedJob's constructor, then the vftable.
+    CTJ_OpenMarketTicketKeeper();
+
+    // CTJ_OpenMarketTicketKeeper::vf03 (0x655510): a NULL manager, owner or record is logged
+    // ("CTJ_OpenMarketTicketKeeper::Create() Parameter has NULL Pointer") and asserted: 0;
+    // else CTimedJob's slot 3 with 0 (its result as a BOOL).
+    virtual int Initialize(CTimedJobManager* pMgr, CGObjChar* pOwner, ITimedJobCommonData* pRecord,
+                           int nArg4);                                      // 3
+    // CTJ_OpenMarketTicketKeeper::vf08 (0x6555F0): before the TimeToKeep (unsigned) the time
+    // adds up in +0C: 1; then End: 0 when it worked, else 1.
+    virtual int Update(float fElapsed);                                     // 8
+    // CTJ_OpenMarketTicketKeeper::vf10 (0x6554D0): slot 9, then back to
+    // g_TJOpenMarketTicketKeeperPool.
+    virtual void __stdcall ReturnToPool();                                  // 10
+    // CTJ_OpenMarketTicketKeeper::vf12 (0x655560): 0x3530 {job ID, seconds left} to the owner.
+    virtual void Start();                                                   // 12
+
+    // sub_655670 (job in esi): the ticket ends: the open market goods of the service and the
+    // owner's JID are updated (COpenMarketMgr::UpdateOpenMarketGoods), 0x3532 {job ID} to the
+    // owner (asserted when none is allocated), the item log 0xA9 of the record; 1. 0 (asserted)
+    // without an owner.
+    int End();
+};
+
+C_ASSERT(sizeof(CTJ_OpenMarketTicketKeeper) == 0x14);
+
+extern CChunkAllocatorST<CTJ_OpenMarketTicketKeeper> g_TJOpenMarketTicketKeeperPool; // 0xD15D58
 
 class CTJ_PenaltyKeeper : public CTimedJob
 {

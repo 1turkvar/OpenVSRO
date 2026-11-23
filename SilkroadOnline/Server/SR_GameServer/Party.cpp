@@ -382,7 +382,7 @@ void CParty::CallMembersSlot419(DWORD dwArg1, DWORD dwArg2)
 // sub_5BB8C0
 void CParty::SendChat(const std::string& strText, const std::string& strName, void* pParty)
 {
-    CMsg* pMsg = PartyJob_AllocMsg(7);
+    CMsg* pMsg = CPartyManager::NewShardMsg(7);
     DWORD dwPartyID = *(DWORD*)((BYTE*)pParty + 8);
     pMsg->WriteBytes(&dwPartyID, 4);
     *pMsg << strName.c_str();
@@ -1302,4 +1302,523 @@ BOOL CGObjPC::RequestGuildRecall()
     pMsg->WriteBytes(&dwSeconds, 4);
     CMainProcess::SendToShardManager(pMsg);
     return TRUE;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Chunk 66: the party members, the party loads and the answers of the shard manager
+// (0x5BAD90 .. 0x5BFC50)
+
+namespace
+{
+
+const WORD MSG_PARTY_CREATE_ACK         = 0xB060;   // the party exists (the master)
+
+const WORD MSG_PARTY_JOIN_ACK           = 0xB067;   // the party exists (the other members)
+
+const BYTE PARTY_UPDATE_LEAVE           = 3;
+
+const BYTE PARTY_UPDATE_MASTER          = 9;
+
+// The kinds of the shard manager's 0x3864 sent by the game server.
+const BYTE PARTY_SHARD_ABORT_CREATE     = 3;
+
+const BYTE PARTY_SHARD_MEMBER_INFO      = 6;
+
+const BYTE PARTY_SHARD_MATCHING_ABORT   = 12;
+
+// The answer {1, JID of the player} of a party the player is in now.
+void SendPartyJoinedTo(CGObjPC* pPC, WORD wOpcode)
+{
+    CMsg* pMsg = pPC->AllocMsgForPeer(wOpcode);
+    DWORD dwJID = pPC->GetJID();
+    BYTE byResult = 1;
+    pMsg->WriteBytes(&byResult, 1);
+    pMsg->WriteBytes(&dwJID, 4);
+    pPC->SendMsgToPeer(pMsg);
+}
+
+// The answer {1, ...} of a matching job (query types 10 .. 13).
+CMsg* NewMatchingAnswer(CGObjPC* pPC, WORD wOpcode)
+{
+    CMsg* pMsg = pPC->AllocMsgForPeer(wOpcode);
+    BYTE byResult = 1;
+    pMsg->WriteBytes(&byResult, 1);
+    return pMsg;
+}
+
+// The matching job of a requester that is gone: 0x3864 {12, subject ID} to the shard manager.
+void SendMatchingAbort(trs_sm_partyjob* pJob)
+{
+    CMsg* pMsg = CPartyManager::NewShardMsg(PARTY_SHARD_MATCHING_ABORT);
+    pMsg->WriteBytes(&pJob->m_dwSubjectID, 4);
+    CMainProcess::SendToShardManager(pMsg);
+}
+
+}  // namespace
+
+// sub_5BAD90
+sPartyMember::~sPartyMember()
+{
+    if (g_pGame)
+    {
+        if (m_Info.m_dwID)
+        {
+            CGObjPC* pPC = CGame::FindPCByJID(m_Info.m_dwID);
+            if (pPC)
+            {
+                pPC->SetParty(NULL);
+                pPC->m_dwPartyMatchingID = 0;
+            }
+        }
+        m_dw00 = 0;
+    }
+}
+
+// sub_5BAE80. The HP / MP tenths are truncated doubles; the guild name comes from slot 94.
+void sPartyMember::FillFromPC(CGObjPC* pPC)
+{
+    if (!pPC)
+        return;
+    m_Info.m_dwID = pPC->GetJID();
+    if (pPC->GetJobState() == 4)
+    {
+        const char* pszName = pPC->GetCharName();
+        m_Info.m_strName.assign(pszName, strlen(pszName));
+        if (!m_Info.m_strName.size())
+        {
+            BSAssertFail();
+            LogPrintf(0x2000001, "Party Matching Data was in trouble!! (CharName)");
+        }
+    }
+    else
+    {
+        const char* pszName = pPC->GetNickName();
+        m_Info.m_strName.assign(pszName, strlen(pszName));
+        if (!m_Info.m_strName.size())
+        {
+            BSAssertFail();
+            LogPrintf(0x2000001, "Party Matching Data was in trouble!! (NickName) CharName - %s",
+                      pPC->GetCharName());
+        }
+    }
+    m_Info.m_bPartyType = pPC->GetJobState();
+    pPC->GetGuildName(&m_Info.m_strGuildName);
+    m_Info.m_dwRefObjID = pPC->GetRefObjID();
+    m_Info.m_bLevel = pPC->GetLevel();
+    int nCurHP = pPC->GetCurHP();
+    int nHP = (int)((double)nCurHP / (double)pPC->GetMaxHP() * 10.0);
+    m_Info.m_bHPMP ^= (m_Info.m_bHPMP ^ (BYTE)nHP) & 0x0F;
+    int nCurMP = pPC->GetCurMP();
+    int nMaxMP = pPC->GetMaxMP();
+    BYTE byHP = m_Info.m_bHPMP & 0x0F;
+    int nMP = (int)((double)nCurMP / (double)nMaxMP * 10.0);
+    m_Info.m_bHPMP = (BYTE)(byHP | (nMP << 4));
+    CGObj* pObj = GObj_Cast(pPC);
+    m_Info.m_wRegion = (short)pObj->m_WorldContext.m_wRegionID;
+    m_Info.m_dwX = (DWORD)(int)pObj->m_WorldContext.m_fX;
+    m_Info.m_dwY = (DWORD)(int)pObj->m_WorldContext.m_fY;
+    m_Info.m_dwZ = (DWORD)(int)pObj->m_WorldContext.m_fZ;
+    m_Info.m_dwAngle = WorldOf(pPC);
+    pPC->m_SkillBlock.GetTopMasteries(&m_Info.m_dwMastery1, &m_Info.m_dwMastery2);
+}
+
+// sub_5BB340
+int CParty::Init(DWORD dwID, BYTE byType, DWORD dwMasterJID)
+{
+    m_dwID = dwID;
+    m_byType = byType;
+    m_dwMasterJID = dwMasterJID;
+    return 1;
+}
+
+// sub_5BB360. The member allocation is not checked (a NULL member would be read into).
+int CParty::LoadFromMsg(CMsg* pMsg, DWORD dwID)
+{
+    m_dwID = dwID;
+    *pMsg >> m_dwMasterJID;
+    *pMsg >> m_byType;
+    int nCount = pMsg->ReadForwardOnly<BYTE>();
+    for (int i = 0; i < nCount; ++i)
+    {
+        sPartyMember* pMember = new sPartyMember;
+        pMember->ReadInfo(pMsg);
+        if (AddMember(pMember) != 1)
+        {
+            BSAssertFail();
+            delete pMember;
+            return 0;
+        }
+    }
+    return 1;
+}
+
+// sub_5BB460
+int CParty::LoadFromMatchingMsg(CMsg* pMsg, DWORD dwID)
+{
+    m_dwID = dwID;
+    *pMsg >> m_dwMasterJID;
+    *pMsg >> m_byType;
+    int nCount = pMsg->ReadForwardOnly<BYTE>();
+    for (int i = 0; i < nCount; ++i)
+    {
+        sPartyMember* pMember = new sPartyMember;
+        pMember->ReadInfo(pMsg);
+        CGObjPC* pPC = CGame::FindPCByJID(pMember->m_Info.m_dwID);
+        if (pPC)
+        {
+            SendPartyJoinedTo(pPC, pMember->m_Info.m_dwID == m_dwMasterJID ? MSG_PARTY_CREATE_ACK
+                                                                          : MSG_PARTY_JOIN_ACK);
+        }
+        if (AddMember(pMember) != 1)
+        {
+            BSAssertFail();
+            delete pMember;
+            return 0;
+        }
+    }
+    return 1;
+}
+
+// sub_5BC390. The instance record's dungeon key is cleared through the column setter (group 2,
+// asserted when the table is not ready), as in CPartyManager::DismissParty.
+int CParty::RemoveMember(DWORD dwJID, BYTE byReason)
+{
+    if (m_listMember.empty())
+        return 1;
+    BOOL bMaster = dwJID == m_dwMasterJID;
+    for (PartyMemberList::iterator it = m_listMember.begin(); it != m_listMember.end(); ++it)
+    {
+        sPartyMember* pMember = *it;
+        if (pMember->m_Info.m_dwID != dwJID)
+            continue;
+        CMsg* pMsg = GameMsg_Alloc(MSG_PARTY_UPDATE);
+        BYTE byKind = PARTY_UPDATE_LEAVE;
+        pMsg->WriteBytes(&byKind, 1);
+        pMsg->WriteBytes(&dwJID, 4);
+        pMsg->WriteBytes(&byReason, 1);
+        BroadcastToLocalMember(pMsg, 0);
+        CallMembersSlot419(3, dwJID);
+        for (std::list<void*>::iterator itOther = m_list20.begin(); itOther != m_list20.end();
+             ++itOther)
+        {
+            if (((sPartyMember*)*itOther)->m_Info.m_dwID == dwJID)
+            {
+                if (pMember != (sPartyMember*)*itOther)
+                    BSAssertFail();
+                m_list20.erase(itOther);
+                break;
+            }
+        }
+        CGObjPC* pPC = CGame::FindPCByJID(dwJID);
+        if (pPC)
+        {
+            CCharInstanceGameWorldData* pData =
+                pPC->m_WorldContext.FindLastEnteredInstanceData();
+            if (pData)
+            {
+                DBRecord_SetColumn(pData, CCharInstanceGameWorldData::s_TableInfo,
+                                   pData->DungeonKeyID, 0, 2);
+                pPC->m_WorldContext.m_pActiveData = pData;
+                pPC->BackupData(0x200, 0);
+            }
+        }
+        delete pMember;
+        m_listMember.erase(it);
+        break;
+    }
+    if (bMaster && !m_listMember.empty())
+    {
+        m_dwMasterJID = m_listMember.front()->m_Info.m_dwID;
+        CMsg* pMsg = GameMsg_Alloc(MSG_PARTY_UPDATE);
+        BYTE byKind = PARTY_UPDATE_MASTER;
+        pMsg->WriteBytes(&byKind, 1);
+        pMsg->WriteBytes(&m_dwMasterJID, 4);
+        BroadcastToLocalMember(pMsg, 0);
+        CallMembersSlot419(9, m_dwMasterJID);
+    }
+    // BUG(GS-2511): with the last member gone the average divides by the empty list's size.
+    CountMembers();
+    return 1;
+}
+
+// sub_5BC730
+void CParty::SendMemberInfoToShard(CGObjPC* pPC, BYTE byFlags)
+{
+    if (pPC->IsPC() != 1)
+        BSAssertFail();
+    sPartyMember* pMember = GetMemberByJID(pPC->GetJID());
+    if (!pMember)
+        return;
+    BYTE byMask = pMember->UpdateInfo(pPC, byFlags);
+    if (!byMask)
+        return;
+    CMsg* pMsg = CPartyManager::NewShardMsg(PARTY_SHARD_MEMBER_INFO);
+    DWORD dwJID = pPC->GetJID();
+    DWORD dwPartyID = m_dwID;
+    pMsg->WriteBytes(&dwPartyID, 4);
+    pMsg->WriteBytes(&dwJID, 4);
+    pMember->m_Info.Write(pMsg, byMask);
+    CMainProcess::SendToShardManager(pMsg);
+}
+
+// sub_5BDF50
+CMsg* CPartyManager::NewShardMsg(BYTE byKind)
+{
+    CMsg* pMsg = g_pBSNet->AllocMsg(FALSE);
+    pMsg->SetOpcode(MSG_PARTY_UPDATE);
+    pMsg->WriteBytes(&byKind, 1);
+    return pMsg;
+}
+
+// sub_5BE680
+void CPartyManager::OnJobResult(trs_sm_partyjob* pJob)
+{
+    switch (pJob->m_byQueryType)
+    {
+    case 0:
+        OnCreateJobResult(pJob);
+        break;
+    case 2:
+        OnJoinJobResult(pJob);
+        break;
+    case 10:
+        OnMatchingRegistered(pJob);
+        break;
+    case 11:
+        OnMatchingChanged(pJob);
+        break;
+    case 12:
+        OnMatchingDeleted(pJob);
+        break;
+    case 13:
+        OnMatchingListed(pJob);
+        break;
+    default:
+        BSAssertFail();
+        break;
+    }
+}
+
+// sub_5BE710
+void CPartyManager::OnCreateJobResult(trs_sm_partyjob* pJob)
+{
+    DWORD dwPartyID = pJob->m_dwSubjectID;
+    if (!dwPartyID || m_hashParty.find(dwPartyID) != m_hashParty.end())
+        BSAssertFail();
+    CGObjPC* pRequester = CGame::FindPCByJID(pJob->m_dwRequester);
+    CGObjPC* pTarget = CGame::FindPCByJID(pJob->m_dwTarget);
+    if (pJob->m_dwParam2 && pJob->m_dwParam3 && pRequester && pTarget)
+    {
+        CParty* pParty = PoolObject_Alloc<CParty>();                    // sub_5BB2C0
+        pParty->Init(dwPartyID, (BYTE)pJob->m_dwParam1, pJob->m_dwRequester);
+        SendPartyJoinedTo(pRequester, MSG_PARTY_CREATE_ACK);
+        if (!pJob->m_dwParam2)
+            BSAssertFail();
+        if (pParty->AddMember((sPartyMember*)pJob->m_dwParam2) != 1)
+            BSAssertFail();
+        SendPartyJoinedTo(pTarget, MSG_PARTY_JOIN_ACK);
+        if (!pJob->m_dwParam3)
+            BSAssertFail();
+        if (pParty->AddMember((sPartyMember*)pJob->m_dwParam3) != 1)
+            BSAssertFail();
+        pJob->m_dwParam3 = 0;
+        pJob->m_dwParam2 = 0;
+        m_hashParty.insert(PartyHashMap::value_type(dwPartyID, pParty));
+        return;
+    }
+    CMsg* pMsg = NewShardMsg(PARTY_SHARD_ABORT_CREATE);
+    BYTE byOne = 1;
+    pMsg->WriteBytes(&dwPartyID, 4);
+    pMsg->WriteBytes(&pJob->m_dwRequester, 4);
+    pMsg->WriteBytes(&byOne, 1);
+    CMainProcess::SendToShardManager(pMsg);
+}
+
+// sub_5BE940
+void CPartyManager::OnJoinJobResult(trs_sm_partyjob* pJob)
+{
+    CGObjPC* pPC = CGame::FindPCByJID(pJob->m_dwTarget);
+    if (pPC)
+        SendPartyJoinedTo(pPC, MSG_PARTY_JOIN_ACK);
+}
+
+// sub_5BF7D0
+void CPartyManager::OnMatchingRegistered(trs_sm_partyjob* pJob)
+{
+    CGObjPC* pPC = CGame::FindPCByJID(pJob->m_dwRequester);
+    if (!pPC)
+    {
+        SendMatchingAbort(pJob);
+        return;
+    }
+    CMsg* pMsg = NewMatchingAnswer(pPC, 0xB069);
+    pJob->m_Entry.WriteToMsg(pMsg);
+    pPC->SendMsgToPeer(pMsg);
+    if (!pPC->m_pParty)
+        GObj_Cast(pPC)->m_pLifeState[PC_STATE_PARTY] = 4;
+    pPC->m_dwPartyMatchingID = pJob->m_Entry.m_dwID;
+}
+
+// sub_5BF870
+void CPartyManager::OnMatchingChanged(trs_sm_partyjob* pJob)
+{
+    CGObjPC* pPC = CGame::FindPCByJID(pJob->m_dwRequester);
+    if (!pPC)
+    {
+        SendMatchingAbort(pJob);
+        return;
+    }
+    CMsg* pMsg = NewMatchingAnswer(pPC, 0xB06A);
+    pJob->m_Entry.WriteToMsg(pMsg);
+    pPC->SendMsgToPeer(pMsg);
+}
+
+// sub_5BF900
+void CPartyManager::OnMatchingDeleted(trs_sm_partyjob* pJob)
+{
+    CGObjPC* pPC = CGame::FindPCByJID(pJob->m_dwRequester);
+    if (!pPC)
+        return;
+    CMsg* pMsg = NewMatchingAnswer(pPC, 0xB06B);
+    pMsg->WriteBytes(&pJob->m_dwSubjectID, 4);
+    pPC->SendMsgToPeer(pMsg);
+    if (!pPC->m_pParty)
+        GObj_Cast(pPC)->m_pLifeState[PC_STATE_PARTY] = 0;
+    pPC->m_dwPartyMatchingID = 0;
+}
+
+// sub_5BF980
+void CPartyManager::OnMatchingListed(trs_sm_partyjob* pJob)
+{
+    CGObjPC* pPC = CGame::FindPCByJID(pJob->m_dwRequester);
+    if (!pPC)
+        return;
+    CMsg* pMsg = NewMatchingAnswer(pPC, 0xB06C);
+    pMsg->CopyPayloadFrom(&pJob->m_Msg, 1);
+    pPC->SendMsgToPeer(pMsg);
+}
+
+// sub_5BED20
+void CPartyManager::OnMemberJoined(CMsg* pMsg)
+{
+    DWORD dwPartyID;
+    *pMsg >> dwPartyID;
+    CParty* pParty = FindParty(dwPartyID);
+    if (!pParty)
+        return;
+    sPartyMember* pMember = new sPartyMember;
+    pMember->ReadInfo(pMsg);
+    if (pParty->AddMember(pMember) != 1)
+        delete pMember;
+}
+
+// sub_5BEEA0
+void CPartyManager::OnMemberLeft(CMsg* pMsg)
+{
+    DWORD dwPartyID;
+    *pMsg >> dwPartyID;
+    CParty* pParty = FindParty(dwPartyID);
+    if (!pParty)
+        return;
+    DWORD dwJID;
+    BYTE byReason;
+    *pMsg >> dwJID;
+    *pMsg >> byReason;
+    if (byReason == 3)
+        BSAssertFail();
+    pParty->RemoveMember(dwJID, byReason);
+}
+
+// sub_5BF0E0
+void CPartyManager::OnPartyCreated(CMsg* pMsg)
+{
+    DWORD dwPartyID = pMsg->ReadForwardOnly<DWORD>();
+    if (!dwPartyID)
+    {
+        BSAssertFail();
+        return;
+    }
+    if (FindParty(dwPartyID))
+        return;
+    CParty* pParty = PoolObject_Alloc<CParty>();                        // sub_5BB2C0
+    pParty->LoadFromMsg(pMsg, dwPartyID);
+    m_hashParty.insert(PartyHashMap::value_type(dwPartyID, pParty));
+}
+
+// sub_5BFBE0
+void CPartyManager::OnMatchingPartyCreated(CMsg* pMsg)
+{
+    DWORD dwPartyID = pMsg->ReadForwardOnly<DWORD>();
+    if (!dwPartyID)
+    {
+        BSAssertFail();
+        return;
+    }
+    if (FindParty(dwPartyID))
+        return;
+    CParty* pParty = PoolObject_Alloc<CParty>();                        // sub_5BB2C0
+    pParty->LoadFromMatchingMsg(pMsg, dwPartyID);
+    m_hashParty.insert(PartyHashMap::value_type(dwPartyID, pParty));
+}
+
+// sub_5BFC50. The member allocation is not checked.
+void CPartyManager::OnMatchingMemberJoined(CMsg* pMsg)
+{
+    DWORD dwPartyID;
+    *pMsg >> dwPartyID;
+    CParty* pParty = FindParty(dwPartyID);
+    if (!pParty)
+        return;
+    sPartyMember* pMember = new sPartyMember;
+    pMember->ReadInfo(pMsg);
+    CGObjPC* pPC = CGame::FindPCByJID(pMember->m_Info.m_dwID);
+    if (pPC)
+        SendPartyJoinedTo(pPC, MSG_PARTY_JOIN_ACK);
+    if (pParty->AddMember(pMember) != 1)
+        delete pMember;
+}
+
+// sub_5BEB80
+WORD CPartyManager::OnShardMsg(CMsg* pMsg)
+{
+    BYTE byKind;
+    *pMsg >> byKind;
+    switch (byKind)
+    {
+    case 1:
+        OnDismiss(pMsg);
+        break;
+    case 2:
+        OnMemberJoined(pMsg);
+        break;
+    case 3:
+        OnMemberLeft(pMsg);
+        break;
+    case 6:
+        OnMemberInfo(pMsg);
+        break;
+    case 7:
+        OnChat(pMsg);
+        break;
+    case 8:
+        OnPartyCreated(pMsg);
+        break;
+    case 15:
+        OnMatchingPartyCreated(pMsg);
+        break;
+    case 16:
+        OnMatchingMemberJoined(pMsg);
+        break;
+    case 17:
+        OnMatchingJoinAnswer(pMsg);
+        break;
+    case 18:
+        OnMatchingIDChanged(pMsg);
+        break;
+    default:
+        BSAssertFail();
+        break;
+    }
+    pMsg->SkipRemaining();
+    return pMsg->m_wReadPos;
 }

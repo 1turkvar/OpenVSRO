@@ -1,5 +1,6 @@
 #include "SR_GameServer/Guild.h"
 
+#include <math.h>
 #include <stdio.h>
 #include <set>
 #include <string>
@@ -29,6 +30,12 @@
 #include "SR_GameServer/TradeMgr.h"            // Trs_PostWaitResponse
 #include "SR_GameServer/AsyncQuery_CharDataLoader.h"          // CGObjPC::GetGuildID
 #include "SR_GameServer/Object/GObjPC_MsgHandler.h"        // CGuildManager::CheckAllianceInvite
+#include "SR_GameServer/TriggeredActor.h"          // CFlagWorldManager::HasWorld
+#include "SR_GameServer/EventArg.h"                // CGameWorldMgr::Sub5F6C90
+#include "SR_GameServer/AsyncQuery.h"              // AQ_GuildQuery
+#include "SR_GameServer/InstanceItem.h"            // GameDBJob_Post
+#include "SR_GameServer/TradeMgr.h"                // Trs_PostWaitResponse
+#include "NavMesh_new/RegionID.h"                  // RegionID::GetOffset
 #include "SR_GameServer/Vote.h"
 
 #include "BSLib/DB/Database.h"
@@ -3118,4 +3125,249 @@ void CGuildManager::OnSiegeAuthorityUpdated(trs_sm_guildjob* pJob)
     sprintf_s(szDesc, 0x400, "Guild Member[DBID: %d] Authority Updated to [%d] by [%s]",
               pJob->m_dwParam1, pJob->m_dwParam2, pPC->GetCharName());
     GetSingleton_CLogBuilder()->LogCharByID(szDesc, (DWORD)GObj_Cast(pPC)->GetID64(), 230, 0, 0);
+}
+
+// ---------------------------------------------------------------------------------------------
+// Chunk 66: the guild requests of a player (0x5C63D0 .. 0x5C6FB0)
+
+// sub_5C63D0
+WORD CGuildManager::RequestLevelUp(CGObjPC* pPC)
+{
+    if (!pPC)
+        return 2;
+    if (pPC->GetLifeState() != 1)
+        return 0x4C07;
+    CGuild* pGuild = pPC->m_pGuildMember;
+    if (!pGuild)
+        return 0x4C0D;
+    if (!pGuild->IsMemberMaster((DWORD)pPC->GetID64()))
+        return 0x4C1E;
+    BYTE byLevel = CGuild::GetLevelChecked(pGuild);
+    if (byLevel >= 5)
+        return 0x4C21;
+    WORD wResult = CGuild::CheckLevelUpCost(pPC, byLevel);
+    if (wResult != 1)
+        return wResult;
+    return GuildReq_Result(SendGuildJobReq(0, NULL, pPC, 9, 0));
+}
+
+// sub_5C6480
+WORD CGuildManager::RequestNotice(CGObjPC* pPC, const std::string* pTitle,
+                                  const std::string* pText)
+{
+    if (!pPC)
+        return 2;
+    if (pPC->GetLifeState() != 1)
+        return 0x4C07;
+    CGuild* pGuild = pPC->m_pGuildMember;
+    if (!pGuild)
+        return 0x4C0D;
+    if (!CGuild::HasPermission((DWORD)pPC->GetID64(), pGuild, 16))
+        return 0x4C1E;
+    if (!pTitle->size() || pTitle->size() > 0x80)
+        return 0x4C22;
+    if (!pText->size() || pText->size() > 0x800)
+        return 0x4C23;
+    return GuildReq_Result(SendGuildJobReq((DWORD)pTitle->c_str(), NULL, pPC, 10,
+                                           (DWORD)pText->c_str()));
+}
+
+// sub_5C6710
+WORD CGuildManager::RequestLeaveAlliance(CGObjPC* pPC)
+{
+    CGuild* pGuild = pPC->m_pGuildMember;
+    if (!pGuild)
+        return 0x4C0D;
+    if (!pGuild->IsMemberMaster((DWORD)pPC->GetID64()))
+        return 0x4C1E;
+    DWORD dwAllianceID = pGuild->GetAllianceIDChecked();
+    if (!dwAllianceID)
+        return 0x4C2F;
+    if (!GetSingleton_CGuildManager()->FindAlliance(dwAllianceID))
+        return 0x4C2F;
+    return GuildReq_Result(SendGuildJobReq((DWORD)pPC->GetID64(), NULL, pPC, 16, 0));
+}
+
+// sub_5C67A0
+WORD CGuildManager::RequestKickAllianceGuild(CGObjPC* pPC, DWORD dwGuildID)
+{
+    CGuild* pGuild = pPC->m_pGuildMember;
+    if (!pGuild)
+        return 0x4C0D;
+    if (!pGuild->IsMemberMaster((DWORD)pPC->GetID64()))
+        return 0x4C1E;
+    DWORD dwAllianceID = pGuild->GetAllianceIDChecked();
+    if (!dwAllianceID)
+        return 0x4C2F;
+    CAlliance* pAlliance = GetSingleton_CGuildManager()->FindAlliance(dwAllianceID);
+    if (!pAlliance)
+        return 0x4C2F;
+    if (pGuild->GetID() != pAlliance->GetMasterGuildID())
+        return 0x4C1E;
+    if (!pAlliance->HasGuild(dwGuildID))
+        return 0x4C30;
+    return GuildReq_Result(SendGuildJobReq((DWORD)pPC->GetID64(), NULL, pPC, 17, dwGuildID));
+}
+
+// sub_5C6870. The hostile count is the low byte of the map's size.
+WORD CGuildManager::RequestDisband(CGObjPC* pPC)
+{
+    if (!pPC)
+        return 2;
+    CGuild* pGuild = pPC->m_pGuildMember;
+    if (!pGuild)
+        return 0x4C0D;
+    if (!pGuild->IsMemberMaster((DWORD)pPC->GetID64()))
+        return 0x4C1E;
+    if ((BYTE)pGuild->m_mapHostile.size())
+        return 0x4C46;
+    if (pGuild->m_pLockMember)
+        return 0x4C48;
+    DWORD dwGuildID = pGuild->GetID();
+    return GuildReq_Result(SendGuildJobReq(dwGuildID, NULL, pPC, 1, (DWORD)pPC->GetID64()));
+}
+
+// sub_5C69F0. The pairs go to the job as the value (a pointer).
+WORD CGuildManager::RequestPermissions(GuildValuePairVector* pPairs, CGObjPC* pPC)
+{
+    CGuild* pGuild = pPC->m_pGuildMember;
+    if (!pGuild)
+        return 0x4C0D;
+    if (!pGuild->IsMemberMaster((DWORD)pPC->GetID64()))
+        return 0x4C1E;
+    if (!pGuild->CanApplyPermissions(*pPairs))
+        return 0x4C4B;
+    if (pGuild->m_pLockMember)
+    {
+        for (size_t i = 0; i < pPairs->size(); ++i)
+        {
+            if (pPairs->at(i).first == pGuild->m_dwLockCharID && !(pPairs->at(i).second & 8))
+                return 0x4C4C;
+        }
+    }
+    return GuildReq_Result(SendGuildJobReq((DWORD)pPairs, NULL, pPC, 20, 0));
+}
+
+// sub_5C6AC0
+WORD CGuildManager::RequestMasterElection(CGObjPC* pPC)
+{
+    CGuild* pGuild = pPC->m_pGuildMember;
+    if (!pGuild)
+        return 0x4C0D;
+    if (pGuild->HasMasterCandidate(0) == 1)                             // sub_5D1060
+        return 0x4C37;
+    CGuildMember* pMaster = pGuild->FindMember(pGuild->m_pMasterRecord->CharID);
+    if (!pMaster)
+    {
+        BSAssertFail();
+        return 0x4C33;
+    }
+    if (!pMaster->m_dwState)
+        return 0x4C33;
+    AQ_GuildQuery* pJob = AQ_GuildQuery::Alloc();                       // sub_441900
+    pJob->InitElectionCheck((CGuildMemberGS*)pGuild, pPC->GetJID());
+    if (GameDBJob_Post(pJob, 0))
+        return 1;
+    pJob->ReturnToPool();
+    return 2;
+}
+
+// sub_5C6B60. The gold is compared as a signed 64-bit value with the zero-extended DWORD.
+WORD CGuildManager::RequestWar(const std::string* pGuildName, CGObjPC* pPC,
+                               const GUILD_WAR_REQUEST* pRequest)
+{
+    CGuild* pTarget = (CGuild*)GetSingleton_CGuildManager()->FindGuildByName(*pGuildName);
+    if (!pTarget)
+        return 0x4C25;
+    CInstanceGuildMember* pMasterRecord = pTarget->m_pMasterRecord;
+    if (!pMasterRecord)
+        BSAssertFail();
+    CGuildMember* pMasterMember = pTarget->FindMember(pMasterRecord->CharID);
+    if (!pMasterMember)
+        BSAssertFail();
+    CGObjPC* pMaster = (CGObjPC*)pMasterMember->m_pUser;
+    if (!pMaster)
+        return 0x4C60;
+    CGObj* pMasterObj = GObj_Cast(pMaster);
+    CGObj* pObj = GObj_Cast(pPC);
+    Vector3 vMaster = { pMasterObj->m_WorldContext.m_fX, pMasterObj->m_WorldContext.m_fY,
+                        pMasterObj->m_WorldContext.m_fZ };
+    Vector3 vPC = { pObj->m_WorldContext.m_fX, pObj->m_WorldContext.m_fY,
+                    pObj->m_WorldContext.m_fZ };
+    WORD wMasterRegion;
+    WORD wRegion;
+    const WORD* pMasterRegion = pMasterObj->GetRegionID(&wMasterRegion);
+    const WORD* pRegion = pObj->GetRegionID(&wRegion);
+    Vector3 vOffset;
+    RegionID::GetOffset(&vOffset, &vMaster, &vPC, pRegion, pMasterRegion);
+    float fSquare = vOffset.y * vOffset.y + vOffset.x * vOffset.x + vOffset.z * vOffset.z;
+    if (!(sqrt((double)fSquare) <= 300.0))
+        return 0x4C60;
+    CGuild* pGuild = pPC->m_pGuildMember;
+    if (!pGuild)
+        return 0x4C0D;
+    if (!pRequest || pRequest->bVictoryPointIndex >= 8)
+        return 2;
+    DWORD dwDuration = pRequest->dwDuration;
+    if (dwDuration < 0x7FFFFFFF &&
+        ((dwDuration & 0x7C00) > 0x7800 || (dwDuration & 0xF8000) > 0xB8000 ||
+         (dwDuration & 0x3F00000) > 0x3200000))
+    {
+        return 2;
+    }
+    std::string strName;
+    pGuild->GetName(strName);                                           // sub_5D0E60
+    if (*pGuildName == strName)
+        return 3;
+    if (!pGuild->IsMemberMaster((DWORD)pPC->GetID64()))
+        return 0x4C1E;
+    DWORD dwLodgedGold = pRequest->dwLodgedGold;
+    if (pPC->GetRecord()->RemainGold < (__int64)dwLodgedGold)
+        return 0x4C43;
+    if (dwLodgedGold > 500000000)
+        return 0x4C5E;
+    if ((BYTE)pGuild->m_mapHostile.size() >= 50)
+        return 0x4C3E;
+    if ((BYTE)pTarget->m_mapHostile.size() >= 50)
+        return 0x4C3F;
+    if (pGuild->IsHostileGuild(pTarget->GetID()) == 1)
+        return 0x4C3A;
+    if (pGuild->GetAllianceIDChecked() &&
+        pGuild->GetAllianceIDChecked() == pTarget->GetAllianceIDChecked())
+    {
+        return 0x4C41;
+    }
+    GOBJ_POSITION pos;
+    if (GetSingleton_CFlagWorldManager()->HasWorld((const DWORD*)pPC->GetWorldID(&pos)) &&
+        GetSingleton_CFlagWorldManager()->HasWorld((const DWORD*)pMaster->GetWorldID(&pos)))
+    {
+        return 0x4C79;
+    }
+    if (GetSingleton_CGameWorldMgr()->Sub5F6C90(*(DWORD*)pPC->GetWorldID(&pos)) ||
+        GetSingleton_CGameWorldMgr()->Sub5F6C90(*(DWORD*)pMaster->GetWorldID(&pos)))
+    {
+        return 0x4C7A;
+    }
+    if (!Trs_PostWaitResponse(10, (DWORD)pRequest, pMaster, pPC->m_dwGameID,
+                              pPC->GetGuildID(), 0, 0, 0))
+    {
+        return 3;
+    }
+    return 1;
+}
+
+// sub_5C6FB0
+WORD CGuildManager::OnWarKill(CGObjChar* pAttacker, CGObjPC* pVictim, CGObjPC* pKiller)
+{
+    if (!pKiller || !pVictim || !pAttacker)
+        return 2;
+    CGuild* pKillerGuild = pKiller->m_pGuildMember;
+    CGuild* pVictimGuild = pVictim->m_pGuildMember;
+    if (!pKillerGuild || !pVictimGuild)
+        return 2;
+    GUILD_HOSTILE_ENTRY* pEntry = pVictimGuild->FindHostileEntry(pKillerGuild->GetID());
+    if (!pEntry)
+        return 0x4C40;
+    SendWarKill(pEntry->pWar, pKiller, pVictim, pAttacker);
+    return 1;
 }

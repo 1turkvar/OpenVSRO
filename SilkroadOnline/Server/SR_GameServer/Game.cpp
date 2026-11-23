@@ -676,7 +676,7 @@ void CGame::OnUnhandledMsg(CMsg* pMsg)
             GameMsg_62EE90(GetSingleton_CSiegeFortressMgr(), pMsg);
             break;
         case 0x3864:
-            GameMsg_5BEB80(GetSingleton_CPartyManager(), pMsg);
+            GetSingleton_CPartyManager()->OnShardMsg(pMsg);
             break;
         case 0x38E9:
             GameMsg_38E9_SpecialGoodsSale(pMsg);

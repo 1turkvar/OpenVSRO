@@ -583,3 +583,13 @@ void CTriggeredActorMgr::Trigger(const std::string& strTrigger, const std::strin
     }
     pActor->Trigger(strTrigger);
 }
+
+// ---------------------------------------------------------------------------------------------
+// Chunk 66 (a callee of CGuildManager::RequestWar; order2 chunk 93)
+
+// sub_648220 (IDA's CPartyManager::FindParty_wrap; world / layer in eax, manager in edi): the
+// match lookup (the folded find of 0x645BE0) of the DWORD; neg / sbb / neg gives 1 or 0.
+BOOL CFlagWorldManager::HasWorld(const DWORD* pdwWorldLayer)
+{
+    return m_mapMatch.find(*pdwWorldLayer) != m_mapMatch.end();
+}

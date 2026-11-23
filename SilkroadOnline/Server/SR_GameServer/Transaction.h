@@ -363,10 +363,9 @@ CMsg* Transaction_NewMsg7C00(DWORD dwID, WORD wValue);
 
 // A member of a game server party (0x68 bytes): sub_5BAD30 ctor (Party.cpp: the info, then
 // +00 = 0), sub_5BAD90 dtor (the lock of the player is cleared), sub_46C6A0 the deleting
-// destructor; sub_5BAE80 (member in eax, player in esi) fills the member info from the player.
+// destructor; sub_5BAE80 (member in eax, player in esi) fills the member info from the player
+// (sPartyMember::FillFromPC, Party.h).
 class CParty;
-
-void PartyMember_FillFromPC(sPartyMember* pMember, CGObjPC* pPC);
 
 // sub_5BEAC0 (job in eax, error in ecx): the failed party transaction.
 void PartyManager_OnTrsFailed(CPartyManager* pMgr, transaction* pJob, WORD wError);
@@ -374,8 +373,7 @@ void PartyManager_OnTrsFailed(CPartyManager* pMgr, transaction* pJob, WORD wErro
 // sub_5BE350 (job in esi, answer in al): the answer of the target to a party question.
 void PartyManager_OnWaitResponse(CPartyManager* pMgr, trs_wait_response* pJob, BYTE byAnswer);
 
-// sub_5BE680 (job in eax, manager pushed): the answer of the shard manager to a party job.
-void PartyManager_OnJobResult(CPartyManager* pMgr, trs_sm_partyjob* pJob);
+// sub_5BE680: CPartyManager::OnJobResult (Party.h).
 
 // sub_5CC8D0 (job in ecx, error in eax)
 void GuildManager_OnTrsFailed(CGuildManager* pMgr, transaction* pJob, WORD wError);

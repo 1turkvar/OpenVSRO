@@ -17,7 +17,17 @@
 struct sPartyMember
 {
     sPartyMember();
+    // sub_5BAD90 (__stdcall member): while the game runs (g_pGame), the player of the member's
+    // ID (when online) leaves the party (CGObjPC::SetParty(NULL)) and loses its matching ID
+    // (+0x1CD0), then +00 = 0; the info is destroyed in any case.
     ~sPartyMember();
+
+    // sub_5BAE80 (member in eax, player in esi; trs_sm_partyjob::Request, the 0x7064 relay):
+    // the whole info from the player (nothing for NULL): JID, the character name in job state
+    // 4 else the nick name (an empty name asserts and logs "Party Matching Data was in
+    // trouble!!"), the job state as party type, the guild name, RefObjID, level, the HP / MP
+    // tenths (truncated), region, truncated position, world / layer and the top masteries.
+    void FillFromPC(CGObjPC* pPC);
 
     // sub_5BB0B0 (member in eax, packet in esi; sub_5BB0A0 only forwards to it): m_Info.Read.
     BYTE ReadInfo(CMsg* pMsg);
@@ -71,6 +81,27 @@ public:
 
     // sub_5BABA0 (chunk 92): the reset before the party goes back to its pool.
     void ResetForPool();
+    // sub_5BB340 (party in eax, ID in ecx, type in dl, master pushed): the three values; 1.
+    int Init(DWORD dwID, BYTE byType, DWORD dwMasterJID);
+    // sub_5BB360 (__fastcall packet, party; ID pushed; CPartyManager::OnPartyCreated): the ID,
+    // then master JID, type and the members (count BYTE, each a new member with its info,
+    // AddMember). A refused member asserts, is deleted and gives 0; else 1.
+    int LoadFromMsg(CMsg* pMsg, DWORD dwID);
+    // sub_5BB460 (__thiscall packet; party, ID pushed; CPartyManager::OnMatchingPartyCreated):
+    // the same, and every member online here gets 0xB060 {1, its JID} (the master) or 0xB067
+    // {1, its JID} (the others) before AddMember. A refused member asserts, is deleted, 0.
+    int LoadFromMatchingMsg(CMsg* pMsg, DWORD dwID);
+    // sub_5BC390 (party in ebx; JID, reason pushed; CPartyManager::OnMemberLeft): nothing for an
+    // empty party. The member of the JID: 0x3864 {3, JID, reason} to the local members, slot 419
+    // (3, JID), it leaves both lists (the second list's entry asserted to be the same), its
+    // player loses the dungeon key of the instance record it entered last (backup 0x200) and
+    // the member is deleted. A master that left gives the master to the first member: 0x3864
+    // {9, JID} and slot 419 (9, JID). Then the levels are counted (BUG(GS-2511)). 1.
+    int RemoveMember(DWORD dwJID, BYTE byReason);
+    // sub_5BC730 (player in eax; party, flags pushed; CGObjPC::NotifyRelations): the player
+    // (slot 7 asserted) as member: sPartyMember::UpdateInfo with the flags; a changed part goes
+    // to the shard manager as 0x3864 {6, party ID, JID, the parts}. al: a leftover (ignored).
+    void SendMemberInfoToShard(CGObjPC* pPC, BYTE byFlags);
     // sub_5BB670 (party in edi, reason pushed; DismissParty): 0x3864 {1, the reason WORD} to the
     // members online here, then slot 419 (1, 0) of each member's player.
     void NotifyDismiss(WORD wReason);
@@ -246,6 +277,54 @@ public:
     // for party ID 0; a member of the party gets it back (SetParty, SendInfoTo,
     // AddMemberShares), else 0x3864 {1, WORD 0x2C0B} to the player.
     void RejoinParty(DWORD dwPartyID, CGObjPC* pPC);
+
+    // sub_5BEB80 (manager in ecx, packet in eax; CGame's 0x3864): the kind BYTE, then 1
+    // OnDismiss, 2 OnMemberJoined, 3 OnMemberLeft, 6 OnMemberInfo, 7 OnChat, 8 OnPartyCreated,
+    // 15 OnMatchingPartyCreated, 16 OnMatchingMemberJoined, 17 OnMatchingJoinAnswer, 18
+    // OnMatchingIDChanged (others assert); the packet is read to its end. ax: the read position.
+    WORD OnShardMsg(CMsg* pMsg);
+    // sub_5BED20 (__thiscall packet, manager pushed; kind 2): party ID; a new member with its
+    // info joins a known party (deleted when AddMember refuses it).
+    void OnMemberJoined(CMsg* pMsg);
+    // sub_5BEEA0 (packet in esi, manager pushed; kind 3): party ID, JID, reason BYTE (3
+    // asserts); CParty::RemoveMember of a known party.
+    void OnMemberLeft(CMsg* pMsg);
+    // sub_5BF0E0 / sub_5BFBE0 (manager in eax, packet pushed; kinds 8 / 15): party ID (forward
+    // only; 0 asserts); an unknown ID gets a new party from the pool, CParty::LoadFromMsg /
+    // LoadFromMatchingMsg, and goes into the map. The load result is not checked.
+    void OnPartyCreated(CMsg* pMsg);
+    void OnMatchingPartyCreated(CMsg* pMsg);
+    // sub_5BFC50 (__thiscall packet, manager pushed; kind 16): party ID; for a known party a new
+    // member with its info: its player (when online) gets 0xB067 {1, its JID}, then AddMember
+    // (the member is deleted when refused).
+    void OnMatchingMemberJoined(CMsg* pMsg);
+
+    // sub_5BE680 (job in eax, manager pushed; trs_sm_partyjob::OnSuccess): by the query type 0
+    // OnCreateJobResult, 2 OnJoinJobResult, 10 .. 13 the matching answers; others assert.
+    void OnJobResult(trs_sm_partyjob* pJob);
+    // sub_5BE710 (job in ebx, manager pushed; query type 0): the party ID (asserted non-zero
+    // and unknown). With both members and both players: a pooled party (Init: ID, the type
+    // m_dwParam1, the requester as master), 0xB060 {1, JID} to the requester, AddMember of the
+    // requester's member (asserted 1), 0xB067 {1, JID} to the target, AddMember of the target's
+    // member; the job forgets both members and the party goes into the map. Otherwise 0x3864
+    // {3, party ID, requester JID, 1} to the shard manager.
+    void OnCreateJobResult(trs_sm_partyjob* pJob);
+    // sub_5BE940 (job in eax; query type 2): 0xB067 {1, JID} to the target when online.
+    static void OnJoinJobResult(trs_sm_partyjob* pJob);
+    // sub_5BF7D0 / sub_5BF870 (job in eax; query types 10 / 11): 0xB069 / 0xB06A {1, the
+    // matching entry} to the requester; type 10 also sets his party byte to 4 (without a party)
+    // and his matching ID (+0x1CD0) to the entry ID. Without the requester 0x3864 {12, subject
+    // ID} to the shard manager.
+    static void OnMatchingRegistered(trs_sm_partyjob* pJob);
+    static void OnMatchingChanged(trs_sm_partyjob* pJob);
+    // sub_5BF900 (__stdcall job; query type 12): 0xB06B {1, subject ID} to the requester, his
+    // party byte 0 (without a party) and his matching ID 0. Nothing without the requester.
+    static void OnMatchingDeleted(trs_sm_partyjob* pJob);
+    // sub_5BF980 (job in eax; query type 13): 0xB06C {1, the unread part of the job's m_Msg}.
+    static void OnMatchingListed(trs_sm_partyjob* pJob);
+    // sub_5BDF50 (__cdecl kind): a new message 0x3864 with the kind BYTE (the shard manager's
+    // party message; the caller sends it).
+    static CMsg* NewShardMsg(BYTE byKind);
 
 public:
     PartyHashMap        m_hashParty;        // +04

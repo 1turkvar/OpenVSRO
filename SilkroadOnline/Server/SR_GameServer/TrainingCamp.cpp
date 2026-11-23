@@ -21,6 +21,7 @@
 #include "SR_GameServer/GItemMonsterCapsule.h" // GameReferenceData_FindSkillByCodeName
 #include "SR_GameServer/Guild.h"
 #include "SR_GameServer/GObjPC.h"
+#include "SR_GameServer/GObjPCTokenMap.h"      // Timestamp_GetSpanToNow
 #include "SR_GameServer/MainProcess.h"
 
 #include "SR_GameServer/Messenger.h"
@@ -1568,4 +1569,273 @@ TrainingCampMemberBuffData* TrainingCampMember::FindBuffByDonor(DWORD dwDonorCha
             return pBuff;
     }
     return NULL;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Chunk 66: the members that leave or graduate, and their exp buffs (0x5DCB20 .. 0x5E1B10)
+
+namespace
+{
+
+const BYTE CAMP_NOTIFY_MEMBER_DELETED   = 3;
+
+const BYTE CAMP_NOTIFY_MEMBER_GRADUATED = 4;
+
+const BYTE CAMP_NOTIFY_MEMBER_VALUE     = 5;
+
+const BYTE CAMP_MEMBER_VALUE_HONOR      = 3;
+
+const int CAMP_QUERY_EXP_BUFF           = 2;
+
+const BYTE EXP_BUFF_KIND_GRADUATED      = 8;
+
+const BYTE EXP_BUFF_KIND_DELETED        = 9;
+
+}  // namespace
+
+// sub_5DCB20
+void CTrainingCampManager::RemoveCampByChar(DWORD dwCharID)
+{
+    TrainingCampCharMap::iterator it = m_mapCampByChar.find(dwCharID);
+    if (it != m_mapCampByChar.end())
+        m_mapCampByChar.erase(it);
+}
+
+// sub_5DDBE0
+void CTrainingCamp::OnMemberDeleted(DWORD dwCharID, BYTE byReason)
+{
+    TrainingCampMemberMap::iterator it = m_mapMember.find(dwCharID);
+    if (it == m_mapMember.end())
+        return;
+    TrainingCampMember* pMember = it->second;
+    CGObjPC* pPC = (CGObjPC*)pMember->m_pUser;
+    if (pPC)
+        pPC->m_pTrainingCamp = NULL;
+    CMsg* pMsg = GameMsg_Alloc(MSG_CAMP_NOTIFY);
+    BYTE byKind = CAMP_NOTIFY_MEMBER_DELETED;
+    pMsg->WriteBytes(&byKind, 1);
+    pMsg->WriteBytes(&dwCharID, 4);
+    pMsg->WriteBytes(&byReason, 1);
+    BroadcastToLocalMember(pMsg, 0);
+    DWORD dwLeaderCharID = m_pLeader->CharID;
+    DWORD dwRemain = 0;
+    CTrainingCampManager* pMgr = GetSingleton_CTrainingCampManager();
+    if (!pMgr->UpdateExpBuff(NULL, dwLeaderCharID, EXP_BUFF_KIND_DELETED, 0, dwCharID,
+                             &dwRemain))
+    {
+        LogPrintf(0x2000001,
+                  "CTrainingCamp::MemberDeleted Mentor's ExpBuff Deactivate Failed!! (%d / %d)",
+                  dwLeaderCharID, dwCharID);
+    }
+    if (pPC && byReason == 1)
+        pPC->RegisterTimedJob(2, pMember->IsTrainee() ? 9 : 10, 0, 0, 0, 0, 0, 0, 0, 0);
+    PoolObject_FreePtr(pMember);                                       // TrainingCampMember::Release
+    m_mapMember.erase(it);
+}
+
+// sub_5DDD50. The graduate count goes through the column setter (group 3; asserted when the
+// table is not ready). The honor loop runs after the graduate left the map.
+void CTrainingCamp::OnMemberGraduated(DWORD dwCharID, BYTE byFlag)
+{
+    TrainingCampMemberMap::iterator it = m_mapMember.find(dwCharID);
+    if (it == m_mapMember.end())
+        return;
+    TrainingCampMember* pMember = it->second;
+    CMsg* pMsg = GameMsg_Alloc(MSG_CAMP_NOTIFY);
+    BYTE byKind = CAMP_NOTIFY_MEMBER_GRADUATED;
+    pMsg->WriteBytes(&byKind, 1);
+    pMsg->WriteBytes(&dwCharID, 4);
+    pMsg->WriteBytes(&byFlag, 1);
+    BroadcastToLocalMember(pMsg, 0);
+    DWORD dwLeaderCharID = m_pLeader->CharID;
+    DWORD dwRemain = 0;
+    CTrainingCampManager* pMgr = GetSingleton_CTrainingCampManager();
+    if (!pMgr->UpdateExpBuff(NULL, dwLeaderCharID, EXP_BUFF_KIND_GRADUATED, 0, dwCharID,
+                             &dwRemain))
+    {
+        LogPrintf(0x2000001,
+                  "CTrainingCamp::MemberGraduated Mentor's ExpBuff Deactivate Failed!! (%d / %d)",
+                  dwLeaderCharID, dwCharID);
+    }
+    if (!pMember->IsTrainee())
+    {
+        if (pMember->m_pUser)
+            ((CGObjPC*)pMember->m_pUser)->m_pTrainingCamp = NULL;
+        PoolObject_FreePtr(pMember);                                   // TrainingCampMember::Release
+        m_mapMember.erase(it);
+        return;
+    }
+
+    TrainingCampRecord_SetGraduateCount(m_pCamp, m_pCamp->GraduateCount + 1);
+    int nHonor = 0;
+    int nMentorHonor = 0;
+    BYTE byJoinedLevel = pMember->m_pRecord->CharJoinedLevel;
+    if (byJoinedLevel <= 30)
+    {
+        nHonor = pMember->GetGraduateHonor();                          // IsTraineeBelowLv31
+        nMentorHonor = (int)(__int64)((double)nHonor * (double)0.1f);
+    }
+    if (pMember->m_pUser)
+        ((CGObjPC*)pMember->m_pUser)->m_pTrainingCamp = NULL;
+    PoolObject_FreePtr(pMember);                                       // TrainingCampMember::Release
+    m_mapMember.erase(it);
+    if (byJoinedLevel > 30 || !nHonor)
+        return;
+    for (it = m_mapMember.begin(); it != m_mapMember.end(); ++it)
+    {
+        TrainingCampMember* pOther = it->second;
+        if (!pOther)
+            continue;
+        int nGain;
+        if (pOther->IsLeader())
+            nGain = nHonor;
+        else if (pOther->IsMentor())
+            nGain = nMentorHonor;
+        else
+            continue;
+        if (!nGain)
+            continue;
+        TrainingCampMemberRecord_SetHonorPoint(pOther->m_pRecord,
+                                               nGain + pOther->m_pRecord->HonorPoint);
+        CMsg* pNotice = GameMsg_Alloc(MSG_CAMP_NOTIFY);
+        BYTE byNoticeKind = CAMP_NOTIFY_MEMBER_VALUE;
+        BYTE byValueKind = CAMP_MEMBER_VALUE_HONOR;
+        DWORD dwOtherCharID = pOther->GetCharID();
+        pNotice->WriteBytes(&byNoticeKind, 1);
+        pNotice->WriteBytes(&dwOtherCharID, 4);
+        pNotice->WriteBytes(&byValueKind, 1);
+        pNotice->WriteBytes(&pOther->m_pRecord->HonorPoint, 4);
+        BroadcastToLocalMember(pNotice, 0);
+    }
+}
+
+// sub_5E0630
+void CTrainingCampManager::OnMemberDeletedMsg(CMsg* pMsg)
+{
+    DWORD dwCampID = pMsg->ReadForwardOnly<DWORD>();
+    DWORD dwCharID = pMsg->ReadForwardOnly<DWORD>();
+    BYTE byReason = pMsg->ReadForwardOnly<BYTE>();
+    CTrainingCamp* pCamp = FindCampByID(dwCampID);
+    if (!pCamp)
+        return;
+    pCamp->OnMemberDeleted(dwCharID, byReason);
+    RemoveCampByChar(dwCharID);
+}
+
+// sub_5E0680
+void CTrainingCampManager::OnMemberGraduatedMsg(CMsg* pMsg)
+{
+    DWORD dwCampID = pMsg->ReadForwardOnly<DWORD>();
+    DWORD dwCharID = pMsg->ReadForwardOnly<DWORD>();
+    BYTE byFlag = pMsg->ReadForwardOnly<BYTE>();
+    CTrainingCamp* pCamp = FindCampByID(dwCampID);
+    if (!pCamp)
+        return;
+    pCamp->OnMemberGraduated(dwCharID, byFlag);
+    RemoveCampByChar(dwCharID);
+}
+
+// sub_5E1B10
+int CTrainingCampManager::UpdateExpBuff(CGObjPC* pPC, DWORD dwCharID, BYTE byKind, int nValue,
+                                        DWORD dwDonorCharID, DWORD* pnRemain)
+{
+    if (!dwDonorCharID)
+        return 0;
+    CTrainingCampCommon* pCamp = FindCampByCharID(dwCharID);
+    if (!pCamp)
+        return 0;
+    TrainingCampMember* pMember = pCamp->FindMember(dwCharID);
+    if (!pMember || pMember->IsMentor() == 1)
+        return 0;
+    if (pMember->IsLeader() == 1 && pMember->CountDonorBuffs() > 6)
+        return 0;
+    if (pMember->IsTrainee() == 1 && pMember->CountDonorBuffs() > 2)
+        return 0;
+    if (!pMember->m_pRecord)
+        return 0;
+
+    TrainingCampMemberBuffData* pBuff;
+    if (byKind)
+    {
+        pBuff = pMember->FindBuffByDonor(dwDonorCharID);
+    }
+    else
+    {
+        if (pMember->IsTrainee() == 1)
+        {
+            if (pPC)
+                pPC->Sub4E4410(5);
+            else
+                OnSaveUpBuffChanged(dwCharID, 5);
+        }
+        pBuff = pMember->FindBuffByDonor(dwDonorCharID);
+        if (!pBuff)
+            pBuff = pMember->FindFreeBuff();
+    }
+    if (!pBuff)
+    {
+        LogPrintf(0x2000000, "pMember->GetExpBuffData( dwDonorCharID ) / NULL == pBuff");
+        return 0;
+    }
+    if (!pBuff->m_pRecord)
+    {
+        LogPrintf(0x2000000,
+                  "pMember->GetExpBuffData( dwDonorCharID ) / NULL == pBuff->m_pBuffData");
+        return 0;
+    }
+
+    TIMESTAMP_STRUCT tsStart;
+    if (!byKind)
+    {
+        GM_GetLocalTimestamp(&tsStart);
+        pBuff->m_pRecord->SetColumn(&InstanceTrainingCampBuffStatusData::BuffType,
+                                    (BYTE)4);                                       // sub_5E2D60
+        pBuff->m_pRecord->SetColumn(&InstanceTrainingCampBuffStatusData::StartingTime,
+                                    tsStart);                                       // sub_5E2D90
+    }
+    else if (TrainingCamp_IsBuffWithoutDonor(byKind) == 1)
+    {
+        tsStart.year = 2000;
+        tsStart.month = 1;
+        tsStart.day = 1;
+        tsStart.hour = 0;
+        tsStart.minute = 0;
+        tsStart.second = 0;
+        // Not set by the binary (stack garbage); only copied into the record.
+        tsStart.fraction = 0;
+        pBuff->m_pRecord->SetColumn(&InstanceTrainingCampBuffStatusData::BuffType,
+                                    (BYTE)3);                                       // sub_5E2D60
+        pBuff->m_pRecord->SetColumn(&InstanceTrainingCampBuffStatusData::StartingTime,
+                                    tsStart);                                       // sub_5E2D90
+    }
+    TIMESTAMP_STRUCT tsBuff = pBuff->m_pRecord->StartingTime;
+    LONG nSpan = Timestamp_GetSpanToNow(2, &tsBuff);
+    *pnRemain = nSpan < 1440 ? 1440 - nSpan : 0;
+    if (TrainingCamp_IsBuffWithoutDonor(byKind) == 1)
+        *pnRemain = 0;
+
+    BOOL bPosted = FALSE;
+    AQ_TrainingCampQuery* pJob;
+    {
+        char szValue[0x10] = { 0 };
+        // BUG(GS-1752): the same one-character string (_itoa_s's result) as in
+        // OnSaveUpBuffChanged.
+        std::string strValue;
+        strValue.assign(1, (char)_itoa_s(nValue, szValue, sizeof(szValue), 10));   // sub_5E25A0
+        pJob = AQ_TrainingCampQuery::Alloc();                           // sub_441480
+        if (pJob->Init(CAMP_QUERY_EXP_BUFF, dwCharID, dwDonorCharID, byKind, &strValue, nValue))
+        {
+            CTask* pTask = GetSingleton_CMainProcess()->m_apOverlapTask[1];
+            if (pTask && GetSingleton_CMainProcess()->PostJobToTask(pJob, pTask))
+                bPosted = TRUE;
+        }
+        if (!bPosted)
+            BSAssertFail();
+    }
+    if (bPosted)
+        return 1;
+    if (pJob)
+        pJob->ReturnToPool();
+    LogPrintf(0x1000000, "Failed TO Post AQ_TrainingCamp!");
+    return 0;
 }
