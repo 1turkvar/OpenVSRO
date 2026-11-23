@@ -6,6 +6,7 @@
 #include <vector>
 
 #include "SR_GameServer/Quest/QuestBase.h"
+#include "SR_GameServer/Quest/QuestScriptUtil.h"   // sQuestMenuContext
 
 class CGObjChar;
 
@@ -21,17 +22,7 @@ struct sQuestReward;
 //
 // Slots 0, 1, 5 .. 16, 18 and 19 are the CQuestBase ones.
 
-// The menu context of a player (IGObj::GetMenuContext; packed, the DWORDs at +1 / +5).
-#pragma pack(push, 1)
-struct sQuestMenuContext
-{
-    BYTE    m_by00;                 // +0
-    DWORD   m_dwPage;               // +1 the page of the talk the quest shows
-    DWORD   m_dwResponse;           // +5 the answer of the player (5: accept / next)
-};
-#pragma pack(pop)
-
-C_ASSERT(FIELD_OFFSET(sQuestMenuContext, m_dwResponse) == 5);
+// sQuestMenuContext: QuestScriptUtil.h.
 
 // The NPCs of the quest (the order of m_apNPC, m_aadwHandler and slot 17's tables).
 enum

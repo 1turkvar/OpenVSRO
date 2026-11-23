@@ -9,8 +9,9 @@
 class CGObjPC;
 
 // The quest / event IDs registered at a reference object (key: the reference object ID; the
-// vectors are allocated by CQuestBase::RegisterAtRefObj). The global 0xD26274 (its static
-// constructor / destructor are not identified yet; CGetHaveQuestID::vf03 reads it, chunk 71).
+// vectors are allocated by CQuestBase::RegisterAtRefObj). The global 0xD25CF4 (C63 fix: not
+// 0xD26274, a map CGetHaveQuestID::vf03 reads; 0xD25CF4 is read by CGetHaveQuestID::vf02, chunk
+// 71; its static constructor / destructor are not identified yet).
 typedef std::map<DWORD, std::vector<DWORD>*> RefObjQuestIDMap;
 extern RefObjQuestIDMap g_mapRefObjQuestIDs;
 // The events registered at a monster reference object (CSummonScrollEvent::RegisterAtMob; read
