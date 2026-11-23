@@ -598,3 +598,5 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [GS-2731](GS-2731.md) | SR_GameServer shop | wrong | Yearly stock period rebuilt with the day of the month as the hour |
 | [GS-2732](GS-2732.md) | SR_GameServer shop | minor | Failed rent info frees the item record into table 0x34 and leaks the item copy |
 | [GS-2733](GS-2733.md) | SR_GameServer shop | minor | Gold reason of a shop purchase has uninitialised upper bytes |
+| [GS-2770](GS-2770.md) | SR_GameServer nav mesh | minor | Cell side values accepted up to a fourth entry, written into the cached triangle |
+| [GS-2790](GS-2790.md) | SR_GameServer training camp | minor | Manager Clear / Reload empty the camp map without deleting the camps |

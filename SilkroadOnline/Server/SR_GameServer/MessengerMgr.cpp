@@ -20,6 +20,7 @@
 #include "ServerCommon/ReferenceData.h"         // RefObj_PackTypeID
 #include "ServerFramework/ServerDataExtern.h"   // LogPrintf
 #include "SR_GameServer/AsyncQuery.h"              // AQ_BrutalQuery
+#include "SR_GameServer/Game.h"                // CGame::FindPCByJID
 
 namespace
 {
@@ -479,4 +480,99 @@ WORD CMessengerMgr::DeleteMemo(CGObjPC* pPC, BYTE byIndex)
     pMsg->WriteBytes(&byIndex, 1);
     pPC->SendMsgToPeer(pMsg);
     return 1;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Chunk 80: the answers of trs_sm_messengerjob
+
+namespace
+{
+
+const WORD MSG_MESSENGER_ADD_FRIEND_ACK  = 0xB304;
+const WORD MSG_MESSENGER_SEND_MEMO_ACK   = 0xB309;
+const WORD MSG_MESSENGER_GROUP_MEMO_ACK  = 0xB30C;
+
+}  // namespace
+
+// sub_5D8470. The count and the WORDs are read forward only or from the back, as CMsg::operator>>
+// does; the name strings with CMsg::operator>>(std::string&).
+BOOL CMessengerMgr::OnGroupMemoResult(CMsg* pMsg, trs_sm_messengerjob* pJob)
+{
+    CGObjPC* pPC = CGame::FindPCByJID(pJob->m_dwRequester);
+    if (!pPC)
+        return BSAssertFail();
+    CMessenger* pMessenger = pPC->m_pMessenger;
+    if (!pMessenger || pMessenger != FindMessenger(pPC->GetJID(), 0))
+        BSAssertFail();
+    if (!pMessenger)
+        return BSAssertFail();
+    BYTE byCount;
+    *pMsg >> byCount;
+    CMsg* pAck = pPC->AllocMsgForPeer(MSG_MESSENGER_GROUP_MEMO_ACK);
+    BYTE byResult = 1;
+    pAck->WriteBytes(&byResult, 1);
+    pAck->WriteBytes(&byCount, 1);
+    if (byCount)
+    {
+        std::string strName;
+        for (BYTE i = byCount; i; --i)
+        {
+            WORD wValue;
+            *pMsg >> strName;
+            *pMsg >> wValue;
+            *pAck << strName.c_str();
+            pAck->WriteBytes(&wValue, 2);
+        }
+    }
+    return pPC->SendMsgToPeer(pAck);
+}
+
+// sub_5D8640
+BOOL CMessengerMgr::SendFailB304(trs_wait_response* pJob, WORD wError)
+{
+    CGObjPC* pPC = CGame::FindPCByJID(pJob->m_dwRequester);
+    if (!pPC)
+        return BSAssertFail();
+    return pPC->SendError(MSG_MESSENGER_ADD_FRIEND_ACK, wError);
+}
+
+// sub_5D8670
+BOOL CMessengerMgr::SendFailB309(trs_wait_response* pJob, WORD wError)
+{
+    CGObjPC* pPC = CGame::FindPCByJID(pJob->m_dwRequester);
+    if (!pPC)
+        return FALSE;
+    return pPC->SendError(MSG_MESSENGER_SEND_MEMO_ACK, wError);
+}
+
+// sub_5D86A0
+BOOL CMessengerMgr::SendFailB30C(trs_wait_response* pJob, WORD wError)
+{
+    CGObjPC* pPC = CGame::FindPCByJID(pJob->m_dwRequester);
+    if (!pPC)
+        return FALSE;
+    return pPC->SendError(MSG_MESSENGER_GROUP_MEMO_ACK, wError);
+}
+
+// sub_5D82B0
+void CMessengerMgr::OnTrsFailed(transaction* pJob, WORD wError)
+{
+    if (pJob->m_wOpcode != 0xBB06)
+        BSAssertFail();
+    trs_wait_response* pWait = static_cast<trs_wait_response*>(pJob);
+    switch (pWait->m_byQueryType)
+    {
+    case 2:
+        SendFailB304(pWait, wError);
+        break;
+    case 3:
+        SendFailB309(pWait, wError);
+        break;
+    case 7:
+        SendFailB30C(pWait, wError);
+        break;
+    default:
+        BSAssertFail();
+        break;
+    }
 }

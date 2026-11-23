@@ -15,6 +15,9 @@
 // the Release slots with chunk 46.
 
 class CGObjPC;
+class transaction;              // Transaction.h
+class trs_wait_response;
+class trs_sm_messengerjob;
 
 // ---------------------------------------------------------------------------------------------
 // CMessenger (vftable 0xAFED64, 2 slots, 0x28 bytes, pooled): the friends and memos of a player.
@@ -172,6 +175,23 @@ public:
     // formerly MessengerMgr_Sub5D7A90; no manager): the same checks, CMessenger::DeleteMemo; when
     // that gives 1, 0xB30A {1, index} to the player and 1.
     static WORD DeleteMemo(CGObjPC* pPC, BYTE byIndex);
+
+    // Chunk 80: the answers of trs_sm_messengerjob (0x7B06 / 0xBB06; Transaction.h).
+    // sub_5D82B0 (job in esi, error in edi; slots 1 / 3 of the job; this unused): asserts that
+    // the job answers 0xBB06; query type 2 / 3 / 7 sends the error to the requester (0xB304 with
+    // an assert when he is offline, 0xB309, 0xB30C); another type asserts. Former placeholder
+    // Manager_D6A998_OnTrsFailed.
+    void OnTrsFailed(transaction* pJob, WORD wError);                      // 0x5D82B0
+    // sub_5D8470 (__fastcall manager, packet; job pushed; sub_5D82F0, query type 7): the
+    // requester (asserted online; his messenger asserted to be the manager's) gets 0xB30C {1,
+    // count, (name, WORD) per entry} copied from the packet {count, (name, WORD)...}. eax: the
+    // send's result (the asserts' when he is offline or has no messenger).
+    BOOL OnGroupMemoResult(CMsg* pMsg, trs_sm_messengerjob* pJob);          // 0x5D8470
+    // sub_5D8640 / sub_5D8670 / sub_5D86A0 (job in eax, error pushed): the error answer 0xB304 /
+    // 0xB309 / 0xB30C to the requester (+2C); only 0xB304 asserts when he is offline.
+    static BOOL SendFailB304(trs_wait_response* pJob, WORD wError);         // 0x5D8640
+    static BOOL SendFailB309(trs_wait_response* pJob, WORD wError);         // 0x5D8670
+    static BOOL SendFailB30C(trs_wait_response* pJob, WORD wError);         // 0x5D86A0
 
 public:
     MessengerMap    m_mapMessenger;     // +0x04

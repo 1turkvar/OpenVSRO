@@ -438,6 +438,61 @@ int CGameWorld_Siege::GetDefaultReturnPoint(WORD* pwWorld, WORD* pwRegion, Vecto
 }
 
 // ---------------------------------------------------------------------------------------------
+// CGameWorld_RocFront (chunk 80)
+
+// sub_5EE6B0 (shared with CGameWorld_RocTop::Slot10)
+int CGameWorld_RocFront::Slot10(const WORD* pwWorldID, WORD /*wKind*/, DWORD /*a3*/,
+                                DWORD /*a4*/)
+{
+    if ((DWORD)*pwWorldID != (DWORD)m_pRef->ID)
+    {
+        BSAssertFail();
+        return 0;
+    }
+    return (int)(INT_PTR)m_pRef;
+}
+
+// CGameWorld_RocFront::vf13
+CGameWorldLayer* CGameWorld_RocFront::CreateLayer(DWORD dwInstanceID, WORD wLayerID,
+                                                  const DWORD* pdw14,
+                                                  const sGameWorldCreateParam* pParam,
+                                                  BYTE* pbyResult)
+{
+    CGameWorldLayer* pLayer =
+        CGameWorld::CreateLayer(dwInstanceID, wLayerID, pdw14, pParam, pbyResult);
+    if (!pLayer)
+        return pLayer;
+    pLayer->GetEventHandlers()->AddHandler(
+        2, 19, new ROCFRONT_WORLD_EVENT_HANDLERS::OnUpdate_InitialSpawn, NULL);
+    pLayer->GetEventHandlers()->AddHandler(
+        2, 19, new ROCFRONT_WORLD_EVENT_HANDLERS::OnUpdate, NULL);
+    return pLayer;
+}
+
+// CGameWorld_RocFront::vf14
+BYTE CGameWorld_RocFront::OnObjectEnter(WORD wLayerID, CGObj* pObj)
+{
+    BYTE byResult = CGameWorld::OnObjectEnter(wLayerID, pObj);
+    if (!pObj->GetEventHandlers())
+    {
+        BSAssertFail();
+        return byResult;
+    }
+    pObj->IsMonster();
+    if (pObj->IsPC())
+        pObj->IsPC();
+    return byResult;
+}
+
+// CGameWorld_RocFront::vf15
+BYTE CGameWorld_RocFront::OnPCLeave(CGObjPC* pPC, WORD wLayerID)
+{
+    BYTE byResult = CGameWorld::OnPCLeave(pPC, wLayerID);
+    pPC->IsPC();
+    return byResult;
+}
+
+// ---------------------------------------------------------------------------------------------
 // CGameWorld_RocTop
 
 namespace

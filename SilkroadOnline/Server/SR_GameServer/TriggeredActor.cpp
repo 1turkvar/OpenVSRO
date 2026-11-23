@@ -18,6 +18,7 @@
 #include "SR_GameServer/GItemEquip.h"          // CGObjPC::IsInFreeBattleTeam
 #include "SR_GameServer/GItemMonsterCapsule.h" // GameReferenceData_FindSkillByCodeName
 #include "SR_GameServer/GObj.h"
+#include "SR_GameServer/EventHandlers.h"       // CEventHandlers::AddBeforeHandler
 #include "SR_GameServer/GObjPC.h"
 #include "SR_GameServer/MainProcess.h"         // GetSingleton_CMainProcess (m_ShardInfo)
 #include "SR_GameServer/Region.h"              // CRegion
@@ -342,6 +343,62 @@ void CFlagWorldManager::CloseEntry()
     }
 }
 
+// ---------------------------------------------------------------------------------------------
+// Chunk 80: the event monsters of a flag world match
+
+// sub_644690
+std::string CFlagWorldMatch::GetEventMonsterCodeName() const
+{
+    switch (m_by8C)
+    {
+    case 0:
+    case 1:
+        return std::string("MOB_EV_BEAR_25");
+    case 2:
+        return std::string("MOB_EV_FOX_45");
+    case 3:
+        return std::string("MOB_EV_RAVEN_60");
+    case 4:
+        return std::string("MOB_EV_PENGUIN_75");
+    case 5:
+        return std::string("MOB_EV_KANGAROO_85");
+    case 6:
+        return std::string("MOB_EV_JINN_95");
+    default:
+    {
+        BSAssertFail();
+        std::string str;
+        str.assign("MOB_EV_BEAR_25", 14);
+        return str;
+    }
+    }
+}
+
+// sub_6447A0. The cleared place, then the position (the stores in the binary's order).
+GOBJ_PLACE CFlagWorldManager::GetEventMonsterPlace(int nSecond)
+{
+    GOBJ_PLACE place;
+    place.z = 0.0f;
+    place.dw00 = 0;
+    place.y = 0.0f;
+    place.dw04 = 0;
+    place.x = 0.0f;
+    place.wRegionID = 0x8009;
+    if (nSecond)
+    {
+        place.x = 607.0f;
+        place.y = 0.0f;
+        place.z = 200.0f;
+    }
+    else
+    {
+        place.x = 1314.0f;
+        place.y = 0.0f;
+        place.z = 255.0f;
+    }
+    return place;
+}
+
 // sub_6445A0
 FlagWorldTeamSpot* FlagWorldTeamSpot::SetForTeam(int nTeam)
 {
@@ -566,6 +623,124 @@ void CTriggeredActorMgr::PushCommand(TriggeredActorCommand* pCommand)
     if (!pCommand)
         BSAssertFail();
     m_queueCommand.push_back(pCommand);
+}
+
+// ---------------------------------------------------------------------------------------------
+// Chunk 80: the actor names, the actor creation and the update of the manager
+
+// sub_63E5A0 (CEventHandlers, EventHandlers.h). The default list is the owner's member right
+// after the handlers (raw offset: the owner classes, the quests, are not typed here).
+int CEventHandlers::AddBeforeHandler(int nEvent, CEVENTHandler* pHandler, LinkMap* pList)
+{
+    if (!pHandler)
+        BSAssertFail();
+    LinkMap* pLinks = pList ? pList : (LinkMap*)((BYTE*)this + sizeof(CEventHandlers));
+    return AddHandler(0, nEvent, pHandler, pLinks);
+}
+
+// sub_63E7D0
+void CTriggeredActor::SetTypeName(const char* pszType)
+{
+    std::string strType(pszType, strlen(pszType));
+    m_strType.assign(strType, 0, std::string::npos);
+}
+
+// sub_63E690
+void CTriggeredActor::SetName(const char* pszName)
+{
+    std::string strName(pszName, strlen(pszName));
+    SetName(strName);
+}
+
+// sub_63E740
+void CTriggeredActor::SetName(const std::string& strName)
+{
+    m_strName.assign(strName, 0, std::string::npos);
+    __int64 nHash = TriggeredActor_HashName(std::string(strName, 0, std::string::npos));
+    m_dw40 = (DWORD)nHash;
+    m_dw44 = (DWORD)(nHash >> 32);
+}
+
+// sub_63F1B0. 0x63FB80 is a find.
+CTriggeredActor* CTriggeredActorMgr::CreateActor(DWORD dwValue, const char* pszType,
+                                                 const char* pszName)
+{
+    __int64 nTypeHash = TriggeredActor_HashName(std::string(pszType, strlen(pszType)));
+    ActorMap::iterator it = m_mapPrototype.find(nTypeHash);
+    if (it == m_mapPrototype.end())
+        return NULL;
+    CTriggeredActor* pActor = it->second->Clone();
+    if (!pActor)
+    {
+        BSAssertFail();
+        return NULL;
+    }
+    pActor->m_dw90 = dwValue;
+    pActor->SetTypeName(pszType);
+    pActor->SetName(pszName);
+    __int64 nKey = ((__int64)pActor->m_dw44 << 32) | pActor->m_dw40;
+    m_mapActor.insert(ActorMap::value_type(nKey, pActor));
+    return pActor;
+}
+
+// sub_63F300 (asm). The queue copy is a std::deque<CTriggeredActor*> (sub_63FBF0 / sub_63FF60).
+void CTriggeredActorMgr::Update()
+{
+    while (!m_queueCommand.empty())
+    {
+        TriggeredActorCommand* pCommand = m_queueCommand.front();
+        if (!pCommand)
+        {
+            BSAssertFail();
+            return;
+        }
+        m_queueCommand.pop_front();
+        Trigger(pCommand->m_str00, pCommand->m_str1C);
+        delete pCommand;
+    }
+
+    std::deque<CTriggeredActor*> queueActor;
+    for (ActorMap::iterator it = m_mapActor.begin(); it != m_mapActor.end(); ++it)
+    {
+        CTriggeredActor* pActor = it->second;
+        if (!pActor)
+        {
+            BSAssertFail();
+            return;
+        }
+        queueActor.push_back(pActor);
+    }
+    while (!queueActor.empty())
+    {
+        CTriggeredActor* pActor = queueActor.front();
+        if (!pActor)
+        {
+            BSAssertFail();
+            return;
+        }
+        queueActor.pop_front();
+        if (pActor->m_dw94 == 0 && !pActor->Initialize())
+        {
+            BSAssertFail();
+            pActor->m_dw94 = 4;
+        }
+        pActor->ProcessQueue();
+        for (DWORD dwQueued = pActor->PopQueued(); dwQueued; dwQueued = pActor->PopQueued())
+            m_queueCommand.push_back((TriggeredActorCommand*)dwQueued);
+        if (pActor->IsDone())
+        {
+            __int64 nKey = ((__int64)pActor->m_dw44 << 32) | pActor->m_dw40;
+            ActorMap::iterator itActor = m_mapActor.find(nKey);
+            if (itActor == m_mapActor.end())
+            {
+                BSAssertFail();
+                return;
+            }
+            m_mapActor.erase(itActor);
+            delete pActor;                                      // CCmdSrcNet::Destroy (0x40B510)
+            return;
+        }
+    }
 }
 
 // sub_63F650

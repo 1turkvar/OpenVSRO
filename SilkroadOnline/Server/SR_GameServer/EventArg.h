@@ -48,7 +48,8 @@ public:
                      const sGameWorldCreateParam* pParam);                          // 4
     // CGameWorldLayer::vf05 (0x5F2DD0): the reset of the pool.
     virtual void ResetForPool();                                                    // 5
-    // CGameWorldLayer::vf06 (0x5F2BA0).
+    // CGameWorldLayer::vf06 (0x5F2BA0): the update of the layer: event 19 (kinds 0 and 2) with
+    // its first object and the triggered actors (CTriggeredActorMgr::Update).
     virtual BYTE Slot06();                                                          // 6
 
     // sub_5F3310 (layer in ecx, zone pushed): the event zone object of the _RefEventZone row
@@ -222,7 +223,8 @@ public:
     void* SpawnMonster(GOBJ_PLACE* pPlace, DWORD dwWorldRegion, int nOwner, const BYTE* pRefObj,
                        int nArg6, int nAI, float fAngle, float fRadius, BYTE byFlags, int nArg11,
                        int nResultPtr, float f3, int bNotify);
-    // sub_5F7330 (chunk 80): the object enters the instance world; 1 on success.
+    // sub_5F7330 (CGObj::vf172): slot 14 (OnObjectEnter) of the world of the low WORD with the
+    // high WORD as the layer; 2 without the world, else the slot's al.
     BYTE EnterInstanceWorld(DWORD dwWorldLayer, CGObj* pObj);
     // sub_5F7360 (player in eax): slot 15 of the player's game world (+0x98) with the player and
     // its layer; asserted without a world. The caller ignores al (the slot's result, 6 without

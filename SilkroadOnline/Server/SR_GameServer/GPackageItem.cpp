@@ -312,6 +312,22 @@ CGItem* CGPackageItem::GetFirstItem() const
 }
 
 // ---------------------------------------------------------------------------------------------
+// CShopAppFactory (ShopAppFactory.h; the slot's body lies in this file's range)
+
+// CShopAppFactory::vf02 (0x616AC0, chunk 79). The map is emptied after the loop, as in the
+// binary (the deleted groups stay in it until then).
+void CShopAppFactory::ReleaseGroups()
+{
+    for (ShopAppGroupMap::iterator it = m_mapGroup.begin(); it != m_mapGroup.end(); ++it)
+    {
+        CShopAppGroup* pGroup = it->second;
+        if (pGroup)
+            delete pGroup;
+    }
+    m_mapGroup.clear();
+}
+
+// ---------------------------------------------------------------------------------------------
 // CGShop
 
 // CGShop::vf00

@@ -42,7 +42,8 @@
 #include "ServerCommon/RefRecords.h"
 #include "SR_GameServer/SiegeFortressMgr.h"
 #include "SR_GameServer/GObjPC.h"
-#include "SR_GameServer/Silkmall.h"
+#include "SR_GameServer/GPackageItem.h"         // CGShopAppGroup
+#include "SR_GameServer/ShopAppFactory.h"       // CGShopFactory
 
 // CGObjNPCNPC: the NPC parts of the player's requests (0x4C7A10 .. 0x4C8180, 0x4C90D0, 0x4C9110)
 // and the talk helpers of GObjChar.h (0x4C93D0, 0x4C95C0).
@@ -494,7 +495,7 @@ BOOL CGObjNPCNPC::IsShopItem(CGItem* pItem)
 {
     if (!pItem || !m_pShop)
         return 0;
-    return SilkmallItem_Sub867660(m_pShop, pItem->GetRefObjID());
+    return m_pShop->HasRefItem(pItem->GetRefObjID());
 }
 
 void CGObjNPCNPC::LoadQuotations()
@@ -577,7 +578,7 @@ void CGObjNPCNPC::LoadQuotations()
         DWORD dwRefItemID = *itItem;
         if (m_mapQuotation.find(dwRefItemID) != m_mapQuotation.end())
             continue;
-        if (SilkmallItem_Sub867660(m_pShop, dwRefItemID))
+        if (m_pShop->HasRefItem(dwRefItemID))
             continue;
 
         if (!g_pGameReferenceData)
@@ -1021,24 +1022,26 @@ BOOL CGObjNPCNPC::InitShop()
 {
     if (!g_pGameReferenceData)
         BSAssertFail();
-    const BYTE* pShopRef = GameReferenceData_FindSilkmallEntryByNPC(g_pGameReferenceData,
-                                                                    GetRefObjID());
+    const RefShopGroup* pShopRef = GameReferenceData_FindShopGroupByNPC(g_pGameReferenceData,
+                                                                        GetRefObjID());
     if (!pShopRef)
         return 1;
     if (m_pShop)
         BSAssertFail();
-    if (!g_pSilkmall)
+    if (!g_pShopFactory)
         BSAssertFail();
-    m_pShop = g_pSilkmall->AddItem(pShopRef);                  // sub_411BC0
+    // The group comes from CGShopFactory's slot 1, a CGShopAppGroup.
+    m_pShop = static_cast<CGShopAppGroup*>(
+        g_pShopFactory->AddGroup(pShopRef));                           // sub_411BC0
     if (!m_pShop)
     {
         BSAssertFail();
         return 0;
     }
-    *(CGObjNPCNPC**)((BYTE*)m_pShop + 0x30) = this;
+    m_pShop->m_pNPC = this;
     AddAvailableInteraction(1);
     DWORD dwKey = 0x46C;
-    if (SilkmallItem_HasChild(m_pShop, &dwKey))
+    if (m_pShop->HasGoodsOfKey(&dwKey))
     {
         AddAvailableInteraction(0x0C);
         LoadQuotations();                                               // sub_4C8220
@@ -1254,14 +1257,14 @@ const RefGachaItemSetRow* GameReferenceData_FindWinReward(CGameReferenceData* pR
 }
 
 // sub_4CCAA0
-const BYTE* GameReferenceData_FindSilkmallEntryByNPC(CGameReferenceData* pRef,
-                                                     DWORD dwRefObjID)
+const RefShopGroup* GameReferenceData_FindShopGroupByNPC(CGameReferenceData* pRef,
+                                                         DWORD dwRefObjID)
 {
     CReferenceData::RefShopGroupMap& map = GameRefData_Base(pRef)->m_mapShopGroup;
     for (CReferenceData::RefShopGroupMap::iterator it = map.begin(); it != map.end(); ++it)
     {
         if (it->second->RefNPCID == dwRefObjID)
-            return (const BYTE*)it->second;
+            return it->second;
     }
     return NULL;
 }

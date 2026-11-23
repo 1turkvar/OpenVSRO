@@ -555,6 +555,16 @@ BOOL CGameWorldMgr::Sub5F89E0(DWORD dwWorld)
     return pWorld->Slot44();
 }
 
+// sub_5F7330 (chunk 80; asm: retn 8). The slot gets the dword at the argument's +2, whose low
+// WORD is the layer (the slot reads a WORD).
+BYTE CGameWorldMgr::EnterInstanceWorld(DWORD dwWorldLayer, CGObj* pObj)
+{
+    CGameWorld* pWorld = FindWorld((WORD)dwWorldLayer);
+    if (!pWorld)
+        return 2;
+    return pWorld->OnObjectEnter(HIWORD(dwWorldLayer), pObj);
+}
+
 // sub_5F7360
 void CGameWorldMgr::OnPCLeave(CGObjPC* pPC)
 {
@@ -658,6 +668,38 @@ __int64* CGameWorldLayer::GetData(const char* pszName)
         it = m_mapData.find(strName);
     }
     return &it->second;
+}
+
+// CGameWorldLayer::vf06 (0x5F2BA0, chunk 80): with objects in the layer and event 19 of kind 0
+// not blocked, the event is fired with the first object (a DWORD of the argument); then the
+// triggered actors update; then the same for kind 2. al: the kind 2 fire's result, else the
+// block test's / the iterator compare's (0 when the layer is empty; Update leaves nothing).
+BYTE CGameWorldLayer::Slot06()
+{
+    if (m_mapUser.size() && m_mapUser.begin() != m_mapUser.end()
+        && !m_EventHandlers.IsEventBlocked(0, 19))
+    {
+        CGameEventArg arg;
+        arg.WriteDWORD((DWORD)(DWORD_PTR)m_mapUser.begin()->second);
+        m_EventHandlers.Fire(0, 19, &arg);
+    }
+    m_ActorMgr.Update();
+    BYTE byResult = 0;
+    if (m_mapUser.size())
+    {
+        byResult = m_mapUser.begin() != m_mapUser.end();
+        if (byResult)
+        {
+            byResult = (BYTE)m_EventHandlers.IsEventBlocked(2, 19);
+            if (byResult != 1)
+            {
+                CGameEventArg arg;
+                arg.WriteDWORD((DWORD)(DWORD_PTR)m_mapUser.begin()->second);
+                return (BYTE)m_EventHandlers.Fire(2, 19, &arg);
+            }
+        }
+    }
+    return byResult;
 }
 
 // CGameWorldLayer::vf03 (0x5F3000)

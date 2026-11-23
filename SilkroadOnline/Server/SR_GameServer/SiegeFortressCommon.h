@@ -578,6 +578,25 @@ public:
     // of the forge to the overlap task 1. 1; 0 (the job back to its pool; logged when Init
     // fails) on failure.
     int PostItemForgeUpdate(SiegeFortressItemForge* pForge);                // 0x621A70
+    // Chunk 80: the request and item forge queries (the job from the pool is not checked for
+    // NULL, BUG(GS-2073)); a job that cannot be initialised ("Initialize(): Failed To Initialize
+    // AQ_Siege::<kind>") or posted (overlap task 1) goes back to its pool. 1 on success.
+    // Initialize_7 (0x621820; guild ID in eax; fortress, player, type pushed): a new
+    // _SiegeFortressRequest record (table 0x28; FortressID, GuildID, RequestType) in a new
+    // SiegeFortressRequest (a failed SetRecord asserts), QUERY_SIEGE_REQUEST_ADD with the type.
+    // On failure the record goes back to its table (asserted without one); the request object
+    // is not freed.
+    int PostRequestAdd(DWORD dwGuildID, CGObjPC* pPC, BYTE byRequestType);  // 0x621820
+    // Initialize_8 (0x6219D0; guild ID in eax, fortress in ecx, player pushed): the request of
+    // the guild (FindRequest; 0 without one), QUERY_SIEGE_REQUEST_REMOVE.
+    int PostRequestRemove(DWORD dwGuildID, CGObjPC* pPC);                   // 0x6219D0
+    // Initialize_11 (0x621D40, __stdcall fortress, player, ItemRefID): the first item forge of
+    // the ItemRefID (asserted without a record; 0 without such a forge),
+    // QUERY_SIEGE_ITEM_FORGE_REMOVE.
+    int PostItemForgeRemove(CGObjPC* pPC, int nItemRefID);                  // 0x621D40
+    // Initialize_12 (0x621E30; fortress in eax; player, forge, WORD pushed):
+    // QUERY_SIEGE_ITEM_FORGE_COLLECT of the forge with the WORD.
+    int PostItemForgeCollect(CGObjPC* pPC, SiegeFortressItemForge* pForge, WORD wValue); // 0x621E30
     // sub_61E5C0 (fortress in ebx): the forge of each kind (FindItemForge FALSE, then TRUE) that
     // has finished now is saved (PostItemForgeUpdate). eax: the last call's result.
     int CheckItemForges();                                                  // 0x61E5C0

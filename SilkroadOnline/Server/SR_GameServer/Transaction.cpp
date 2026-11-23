@@ -31,6 +31,7 @@
 #include "SR_GameServer/Party.h"
 #include "SR_GameServer/TrainingCamp.h"
 #include "SR_GameServer/GObjCOS.h"
+#include "SR_GameServer/MessengerMgr.h"        // CMessengerMgr::OnTrsFailed
 
 namespace
 {
@@ -2995,12 +2996,12 @@ trs_sm_messengerjob::~trs_sm_messengerjob()
 
 void trs_sm_messengerjob::OnTimeout()
 {
-    Manager_D6A998_OnTrsFailed(GetSingleton_CMessengerMgr(), this, 0x640A);
+    GetSingleton_CMessengerMgr()->OnTrsFailed(this, 0x640A);
 }
 
 void trs_sm_messengerjob::OnFailure(WORD wError)
 {
-    Manager_D6A998_OnTrsFailed(GetSingleton_CMessengerMgr(), this, wError);
+    GetSingleton_CMessengerMgr()->OnTrsFailed(this, wError);
 }
 
 void trs_sm_messengerjob::OnSuccess(CMsg* pMsg)

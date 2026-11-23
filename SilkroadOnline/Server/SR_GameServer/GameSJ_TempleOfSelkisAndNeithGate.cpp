@@ -15,6 +15,9 @@
 #include "SR_GameServer/GObj.h"                // GameReferenceData_FindWorldRef
 #include "SR_GameServer/PublicInstance.h"      // CPublicInstanceWorldMgr::UnbindWorldLayer
 #include "SR_GameServer/Transaction.h"         // CLogBuilder::LogSchedule
+#include "SR_GameServer/GObjRelationMgr.h"     // GameMsg_Alloc
+#include "SR_GameServer/MainProcess.h"         // GetSingleton_CMainProcess (m_ShardInfo)
+#include "SR_GameServer/SiegeFortressMgr.h"    // CSiegeFortressMgr::Broadcast
 
 namespace
 {
@@ -192,4 +195,67 @@ void CGameSJ_TempleOfAnubisAndIsisGate::WriteGateStates(CMsg* pMsg)
 void CGameSJ_TempleOfHaroerisGate::WriteGateStates(CMsg* pMsg)
 {
     WriteTempleGateRows(m_abGate, pMsg);
+}
+
+// ---------------------------------------------------------------------------------------------
+// CGameSJ_SiegeRequestPeriod (chunk 80; the constructor comes with chunk 111)
+
+namespace
+{
+
+const WORD MSG_SIEGE_NOTIFY                 = 0x385F;
+
+const BYTE SIEGE_NOTIFY_REQUEST_PERIOD_BEGIN = 0x33;
+
+const BYTE SIEGE_NOTIFY_REQUEST_PERIOD_END   = 0x34;
+
+}  // namespace
+
+// CGameSJ_SiegeRequestPeriod::vf02
+NewSchedule::IScheduleJob* CGameSJ_SiegeRequestPeriod::CreateInstance()
+{
+    CGameSJ_SiegeRequestPeriod* pJob = new CGameSJ_SiegeRequestPeriod;
+    m_pInstance = pJob;
+    return pJob;
+}
+
+// CGameSJ_SiegeRequestPeriod::vf05
+BOOL CGameSJ_SiegeRequestPeriod::OnBegin()
+{
+    GetSingleton_CMainProcess()->m_ShardInfo.bRequestPeriod = 1;
+    CMsg* pMsg = GameMsg_Alloc(MSG_SIEGE_NOTIFY);
+    BYTE byKind = SIEGE_NOTIFY_REQUEST_PERIOD_BEGIN;
+    pMsg->WriteBytes(&byKind, 1);
+    GetSingleton_CSiegeFortressMgr()->Broadcast(pMsg);                  // NoOp_11 (0x62ED40)
+    LogPrintf(ScheduleLogLevel(), "Scheduleing : CGameSJ_SiegeRequestPeriod is Start !");
+    LogScheduleJob(this);
+    return TRUE;
+}
+
+// CGameSJ_SiegeRequestPeriod::vf07
+void CGameSJ_SiegeRequestPeriod::OnEnd(CDateTime& /*now*/)
+{
+    sShardInfo& info = GetSingleton_CMainProcess()->m_ShardInfo;
+    info.bRequestPeriod = 0;
+    info.stPeriodBegin = m_stPeriodBegin;
+    info.stPeriodEnd = m_stPeriodEnd;
+    CMsg* pMsg = GameMsg_Alloc(MSG_SIEGE_NOTIFY);
+    BYTE byKind = SIEGE_NOTIFY_REQUEST_PERIOD_END;
+    pMsg->WriteBytes(&byKind, 1);
+    GetSingleton_CSiegeFortressMgr()->Broadcast(pMsg);                  // NoOp_11 (0x62ED40)
+    LogPrintf(ScheduleLogLevel(), "Scheduleing : CGameSJ_SiegeRequestPeriod is End !");
+    LogScheduleJob(this);
+}
+
+// 0x6796A0 (slot 10, shared with CGameSJ_SiegePeriod)
+BOOL CGameSJ_SiegeRequestPeriod::OnEndMsg(CMsg* pMsg, DWORD /*dwArg2*/)
+{
+    if (!pMsg)
+    {
+        return LogPrintf(0x2000001, "ScheduleJob : Msg is NULL - End(State) %s(Define)",
+                         m_Info.strDefine.c_str());
+    }
+    pMsg->Read(m_stPeriodBegin);
+    pMsg->Read(m_stPeriodEnd);
+    return TRUE;
 }

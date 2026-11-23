@@ -214,3 +214,52 @@ public:
 C_ASSERT(FIELD_OFFSET(CGameSJ_TempleOfHaroerisGate, m_abGate) == 0x7E);
 
 C_ASSERT(sizeof(CGameSJ_TempleOfHaroerisGate) == 0x88);
+
+// ---------------------------------------------------------------------------------------------
+// CGameSJ_SiegeRequestPeriod (vftable 0xB07378, 11 slots, 0x90 bytes; ctor 0x675000 __stdcall,
+// chunk 111, define SCHEDULE_DEF_SIEGE_REQUEST_PERIOD): the period in which guilds request a
+// fortress siege. Slots 2 / 5 / 7 / 10: chunk 80. Slot 10 (0x6796A0) is one folded body with
+// CGameSJ_SiegePeriod's slot 10, which lays out +0x70 .. +0x8F the same way.
+
+class CGameSJ_SiegeRequestPeriod : public IGame_ScheduleJob
+{
+public:
+    CGameSJ_SiegeRequestPeriod();                                   // 0x675000 (chunk 111)
+
+    // CGameSJ_SiegeRequestPeriod::vf02 (0x675090): a new job (operator new 0x90), kept in
+    // m_pInstance (NULL when new fails). Returns it.
+    virtual IScheduleJob* CreateInstance();                                     // 2
+    // 0x675400 (folded with SR_ShardManager's IShard_ScheduleJob::DeleteInstance).
+    virtual void DeleteInstance()                                               // 3
+    {
+        NewSchedule::IScheduleJob* pInstance = m_pInstance;
+        if (pInstance)
+        {
+            delete pInstance;
+            m_pInstance = NULL;
+        }
+    }
+    virtual BOOL CanBegin() { return TRUE; }                                    // 4 (0x5ECFD0)
+    // CGameSJ_SiegeRequestPeriod::vf05 (0x679320): the shard info's bRequestPeriod set, 0x385F
+    // {0x33} to every player of the game worlds (CSiegeFortressMgr::Broadcast), the start log
+    // line and the schedule log; TRUE.
+    virtual BOOL OnBegin();                                                     // 5
+    virtual BOOL OnTick(CDateTime& now) { return TRUE; }                        // 6 (0x677A00)
+    // CGameSJ_SiegeRequestPeriod::vf07 (0x6794C0): bRequestPeriod cleared, the two times of the
+    // end message become the shard info's stPeriodBegin / stPeriodEnd, 0x385F {0x34} to every
+    // player, the end log line and the schedule log. The binary returns 1.
+    virtual void OnEnd(CDateTime& now);                                         // 7
+    // 0x6796A0: the two SYSTEMTIMEs of the end message (CMsg::Read, which pops them from the end
+    // when the message reads backwards: sub_5E2C20 / sub_403FB0); without a message the log
+    // "ScheduleJob : Msg is NULL - End(State) %s(Define)" with the define of the info. Returns
+    // the last read's / the log's al (1 here after the reads).
+    virtual BOOL OnEndMsg(CMsg* pMsg, DWORD dwArg2);                            // 10
+
+public:
+    SYSTEMTIME  m_stPeriodBegin;    // +70 from the end message
+    SYSTEMTIME  m_stPeriodEnd;      // +80
+};
+
+C_ASSERT(FIELD_OFFSET(CGameSJ_SiegeRequestPeriod, m_stPeriodBegin) == 0x70);
+
+C_ASSERT(sizeof(CGameSJ_SiegeRequestPeriod) == 0x90);

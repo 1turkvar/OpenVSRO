@@ -129,6 +129,26 @@ struct PC_TRIJOB_BLOCK
     // sub_60E400 (block in eax): for a trader the AbleCount of the safe trade record (asserted)
     // becomes 0 (update group 2); the trijob record is asserted.
     void ClearSafeTradeAbleCount();
+    // Chunk 80 (block in esi unless noted; the trijob record asserted):
+    // sub_60DA10 (string in edi): "None" / "Trader" / "Robber" / "Hunter" by the JobType,
+    // "UNKNOWN" for another value.
+    void GetJobTypeName(std::string& strName);                              // 0x60DA10
+    // sub_60DAC0 (type in bl; level, exp pushed): asserts a job already set and a type above 3,
+    // then JobType (update group 3), Level and Exp (group 2) of the trijob record. eax: the
+    // record; the callers ignore it.
+    void SetJob(BYTE byType, BYTE byLevel, int nExp);                       // 0x60DAC0
+    // sub_60DA90 (exp in eax, type in dl, level in cl, safe trade record in edi, block pushed):
+    // SetJob, a type other than 1 (trader) asserted, then the safe trade record is kept.
+    void SetTraderJob(BYTE byType, BYTE byLevel, int nExp,
+                      CInstanceCharTrijobSafeTrade* pSafeTrade);            // 0x60DA90
+    // sub_60DB70 (__stdcall block): "NickName: %s, JobType: %s, Lvl: %d, Exp: %d,
+    // Contribution: %d" to the _LogChar of the owner (operation 94), then JobType 0, Level 1,
+    // Exp 0, Contribution 0, Reward 0 (groups 3 / 2 / 2 / 2 / 4) and the safe trade record back
+    // to its table (logged without one).
+    void ResetJob();                                                        // 0x60DB70
+    // sub_60E060 / sub_60E080: the Level / the Exp of the trijob record.
+    BYTE GetLevel();                                                        // 0x60E060
+    int GetExp();                                                           // 0x60E080
 
     CGObjPC*                        m_pOwner;       // +00
     CInstanceCharTrijob*            m_pTrijob;      // +04

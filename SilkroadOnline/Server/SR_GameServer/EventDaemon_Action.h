@@ -118,7 +118,7 @@ public:
 C_ASSERT(sizeof(CEDA_ObjSpawner) == 0x18);
 
 // CEDA_MessageShower (vftable 0xB022A8, 0x10 bytes; pooled, CQue_CEDA_MessageShower 0xB022D8):
-// the action that shows the texts of an EDA_ShowMsg. Its slots 3 / 4 come with chunks 108 / 80.
+// the action that shows the texts of an EDA_ShowMsg. Slot 3 comes with chunk 108.
 class CEDA_MessageShower : public CEventDaemon_Action
 {
 public:
@@ -132,7 +132,8 @@ public:
     virtual ~CEDA_MessageShower() {}
     // CEDA_MessageShower::vf03 (0x60EC90, chunk 108)
     virtual int vf03(DWORD dwTick, DWORD dwTickCount);                      // 3
-    // CEDA_MessageShower::vf04 (0x60EC60, chunk 80)
+    // CEDA_MessageShower::vf04 (0x60EC60): an action in use goes back to the pool (no reset);
+    // else "why do you about to delete already deleted !!! [CEDA_MessageShower]" and an assert.
     virtual void Release();                                                 // 4
 
     // sub_60EC50 (CGEventDaemon::Initialize for action type 1): an action from the pool, the

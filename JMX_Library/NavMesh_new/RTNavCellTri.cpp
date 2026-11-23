@@ -159,6 +159,66 @@ CRTNavCellTri* SNavBuildRecord3C::GetCell(int nIndex) const
     return NULL;
 }
 
+// ---------------------------------------------------------------------------------------------
+// Chunk 79: the cell setters of the mesh builder
+
+// sub_9C0150
+int SNavBuildRecord3C::GetCellCount() const
+{
+    if (apCell[0])
+        return apCell[1] ? 2 : 1;
+    return apCell[1] ? 1 : 0;
+}
+
+// sub_9C01D0. The stores follow the order of the binary; the sums stay on the x87 stack.
+CRTNavCellTri* CRTNavCellTri::Init(Vector3* pV0, Vector3* pV1, Vector3* pV2, DWORD dw04,
+                                   DWORD dw08, WORD w20)
+{
+    m_dw08 = dw08;
+    m_dw04 = dw04;
+    m_apVertex[2] = pV2;
+    m_apVertex[0] = pV0;
+    m_apVertex[1] = pV1;
+    m_f18 = (float)(((double)pV0->x + pV1->x + pV2->x) / 3.0);
+    m_w20 = w20;
+    m_by8B = 0;
+    m_f1C = (float)(((double)pV0->z + pV1->z + pV2->z) / 3.0);
+    return this;
+}
+
+// sub_9C0220
+CRTNavCellTri* CRTNavCellTri::SetVertices(Vector3* pV0, Vector3* pV1, Vector3* pV2)
+{
+    m_apVertex[0] = pV0;
+    m_apVertex[1] = pV1;
+    m_apVertex[2] = pV2;
+    m_f18 = (float)(((double)pV0->x + pV1->x + pV2->x) / 3.0);
+    m_f1C = (float)(((double)pV0->z + pV1->z + pV2->z) / 3.0);
+    return this;
+}
+
+// sub_9C0250
+CRTNavCellTri* CRTNavCellTri::SetSides(DWORD dwSide0, DWORD dwSide1, DWORD dwSide2)
+{
+    m_adw28[0] = dwSide0;
+    m_adw28[1] = dwSide1;
+    m_adw28[2] = dwSide2;
+    return this;
+}
+
+// sub_9C0300
+CRTNavCellTri* CRTNavCellTri::AddSide(DWORD dwSide)
+{
+    // BUG(GS-2770): the count is tested with <= 3, so a fourth value is written past the three
+    // side values into the cached triangle (+34).
+    if ((int)m_dw24 <= 3 && dwSide)
+    {
+        ((DWORD*)m_adw28)[m_dw24] = dwSide;
+        ++m_dw24;
+    }
+    return this;
+}
+
 // sub_9C0270. The length is compared as a double with 0.2f.
 int CRTNavCellTri::StepToCenter(Point2D* pPoint) const
 {

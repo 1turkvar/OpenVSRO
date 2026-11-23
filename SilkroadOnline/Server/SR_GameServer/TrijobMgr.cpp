@@ -1,5 +1,6 @@
 #include "SR_GameServer/TrijobMgr.h"
 
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -342,6 +343,96 @@ BOOL PC_TRIJOB_BLOCK::Init(CGObjPC* pOwner, CDBRecord* pTrijob, CDBRecord* pSafe
     m_pTrijob = (CInstanceCharTrijob*)pTrijob;
     m_pSafeTrade = (CInstanceCharTrijobSafeTrade*)pSafeTrade;
     return TRUE;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Chunk 80: the job of the trijob block
+
+// sub_60DA10
+void PC_TRIJOB_BLOCK::GetJobTypeName(std::string& strName)
+{
+    if (!m_pTrijob)
+        BSAssertFail();
+    switch (m_pTrijob->JobType)
+    {
+    case 0:
+        strName.assign("None", 4);
+        break;
+    case 1:
+        strName.assign("Trader", 6);
+        break;
+    case 2:
+        strName.assign("Robber", 6);
+        break;
+    case 3:
+        strName.assign("Hunter", 6);
+        break;
+    default:
+        strName.assign("UNKNOWN", 7);
+        break;
+    }
+}
+
+// sub_60DAC0
+void PC_TRIJOB_BLOCK::SetJob(BYTE byType, BYTE byLevel, int nExp)
+{
+    if (!m_pTrijob)
+        BSAssertFail();
+    if (m_pTrijob->JobType)
+        BSAssertFail();
+    if (byType > 3)
+        BSAssertFail();
+    m_pTrijob->SetColumn(&InstanceCharTrijobData::JobType, byType);
+    m_pTrijob->SetColumn(&InstanceCharTrijobData::Level, byLevel);
+    m_pTrijob->SetColumn(&InstanceCharTrijobData::Exp, nExp);
+}
+
+// sub_60DA90
+void PC_TRIJOB_BLOCK::SetTraderJob(BYTE byType, BYTE byLevel, int nExp,
+                                   CInstanceCharTrijobSafeTrade* pSafeTrade)
+{
+    SetJob(byType, byLevel, nExp);
+    if (byType != 1)
+        BSAssertFail();
+    m_pSafeTrade = pSafeTrade;
+}
+
+// sub_60DB70
+void PC_TRIJOB_BLOCK::ResetJob()
+{
+    if (!m_pTrijob)
+        BSAssertFail();
+    std::string strJob;
+    GetJobTypeName(strJob);
+    char szBuffer[0x400];
+    sprintf_s(szBuffer, 0x400, "NickName: %s, JobType: %s, Lvl: %d, Exp: %d, Contribution: %d",
+              m_pOwner->GetNickName(), strJob.c_str(), m_pTrijob->Level, m_pTrijob->Exp,
+              m_pTrijob->Contribution);
+    GetSingleton_CLogBuilder()->LogChar(szBuffer, m_pOwner, 94, 0, 0);
+    m_pTrijob->SetColumn(&InstanceCharTrijobData::JobType, 0);
+    m_pTrijob->SetColumn(&InstanceCharTrijobData::Level, 1);
+    m_pTrijob->SetColumn(&InstanceCharTrijobData::Exp, 0);
+    m_pTrijob->SetColumn(&InstanceCharTrijobData::Contribution, 0);
+    m_pTrijob->SetColumn(&InstanceCharTrijobData::Reward, 0);
+    if (m_pSafeTrade)
+        FreeTrijobRecord(m_pSafeTrade, "Cant't find OwnerTable to delete(SafeTrade is not NULL)!");
+    m_pSafeTrade = NULL;
+}
+
+// sub_60E060
+BYTE PC_TRIJOB_BLOCK::GetLevel()
+{
+    if (!m_pTrijob)
+        BSAssertFail();
+    return m_pTrijob->Level;
+}
+
+// sub_60E080
+int PC_TRIJOB_BLOCK::GetExp()
+{
+    if (!m_pTrijob)
+        BSAssertFail();
+    return m_pTrijob->Exp;
 }
 
 // sub_60E040

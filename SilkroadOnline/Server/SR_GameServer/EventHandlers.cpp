@@ -143,6 +143,41 @@ DWORD CEVENTHandler::CheckTimer()
     return (m_dwNextTick & ~0xFFu) | 1;
 }
 
+// ---------------------------------------------------------------------------------------------
+// Chunk 80: the construction and the clearing of CEventHandlers
+
+// sub_63CE10: the vftable, the three handler maps and the links (the members' constructors).
+CEventHandlers::CEventHandlers()
+{
+}
+
+// sub_63CEF0: Clear, then the links (their destructor takes every handler out of its table)
+// and the handler maps.
+CEventHandlers::~CEventHandlers()
+{
+    Clear();
+}
+
+// sub_63CF70 (handlers in eax). eax: the kind counter (3); no caller reads it.
+void CEventHandlers::Clear()
+{
+    m_mapLink.RemoveAll();
+    for (int nKind = 0; nKind < 3; ++nKind)
+    {
+        HandlerMap& handlers = m_amapHandler[nKind];
+        for (HandlerMap::iterator it = handlers.begin(); it != handlers.end(); ++it)
+        {
+            CEVENTHandler* pHandler = it->second;
+            if (pHandler)
+            {
+                delete pHandler;
+                it->second = NULL;
+            }
+        }
+        handlers.clear();
+    }
+}
+
 // sub_63D450. The binary returns al; the upper bits of eax are the address of the kind's map
 // (empty map) or of a local iterator, which no caller reads.
 BOOL CEventHandlers::HasNoHandler(int nKind, int nEvent)

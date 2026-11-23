@@ -2247,3 +2247,22 @@ void CFlagWorldManager::ReturnFlag(CGObj* pFlag, CGObj* pObj)
 #include "SR_GameServer/GObjMoverByCmd.h"       // GOBJ_MOVE_INFO, MoveInfo_Write
 #include "SR_GameServer/EventArg.h"             // CGameWorldLayer::GetUsers
 #include "NavMesh_new/RegionID.h"               // RegionID::GetOffsetXZ
+
+// ---------------------------------------------------------------------------------------------
+// Chunk 80: CFlagWorldManager::OpenEntry (TriggeredActor.h). files.tsv puts 0x646A20 in this
+// file's range (0x6467B0 ..), like CloseEntry 0x646A70 (which an earlier chunk put in
+// TriggeredActor.cpp).
+
+// sub_646A20
+void CFlagWorldManager::OpenEntry()
+{
+    if (m_bEntryOpen != 1)
+    {
+        CMsg* pMsg = g_pBSNet->AllocMsg(FALSE);
+        pMsg->SetOpcode(0x74B0);
+        BYTE byKind = 8;
+        pMsg->WriteBytes(&byKind, 1);
+        CMainProcess::SendToShardManager(pMsg);
+        m_bEntryOpen = 1;
+    }
+}

@@ -1,6 +1,7 @@
 #include "SR_GameServer/Object/GObjPC_MsgHandler.h"
 #include "SR_GameServer/WorldContextController.h"
 #include "SR_GameServer/GPackageItem.h"          // CGShopAppGroup::SendStockInfo
+#include "SR_GameServer/ShopAppFactory.h"        // CGShopFactory
 
 #include <hash_map>
 #include <string>
@@ -420,11 +421,9 @@ CGuildCommon* CGObjPC::Guild()
 // length, characters).
 void Msg_ReadString(std::string* pstrOut, CMsg* pMsg);
 
-// Provided by GS82: the item mall (CSilkmall): 0x411C60 (mall in ecx, ID in eax; the map lookup
-// whose code CGameWorldMgr::FindWorld shares) the shop of the ID, NULL without one; sub_6199A0
-// (shop in eax, player pushed) the shop data to the player (0xB121), 0 on failure: the shop is a
-// CGShopAppGroup (CGShopAppGroup::SendStockInfo, GPackageItem.h).
-void* Silkmall_FindShop(CSilkmall* pMall, WORD wShopID);
+// The shop groups: CShopAppFactory::FindGroup (0x411C60) / FindGroupByNPC (sub_619C10) of the
+// game's CGShopFactory (ShopAppFactory.h); the groups are CGShopAppGroup objects
+// (CGShopAppGroup::SendStockInfo sub_6199A0, GPackageItem.h).
 
 // Provided by GS91 / GS92: the service objects of the service set of a player (+0x1DFC):
 // sub_653F70 (object in eax) its count byte, sub_653F20 (object in eax) one use, slot 7 (+0x1C)
@@ -957,11 +956,6 @@ void Buff_End(void* pBuff, int nReason);
 // Provided by GS80: sub_60E800 (trijob block in eax, NPC in edi): the trijob part of the end of
 // a talk with the NPC.
 void TrijobBlock_OnTalkEnd(void* pBlock, CGObj* pNPC);
-
-// Provided by GS82: sub_619C10 (__thiscall mall; RefObjID pushed): the shop of the NPC, NULL
-// without one; sub_6199A0 (shop in eax, player pushed): the shop data to the player (0xB121), 0
-// on failure.
-void* Silkmall_FindShopByNPC(CSilkmall* pMall, DWORD dwRefObjID);
 
 namespace
 {
@@ -2295,7 +2289,8 @@ void CGObjPC::OnNPCTalkReq(CMsg* pMsg)
             wResult = NPC_TALK_ERR_NO_INTERACT;
         else if (byKind == 1)
         {
-            void* pShop = Silkmall_FindShopByNPC(GetSingleton_CSilkmall(), pNPC->GetRefObjID());
+            CShopAppGroup* pShop =
+                GetSingleton_CGShopFactory()->FindGroupByNPC(pNPC->GetRefObjID());
             if (pShop)
                 static_cast<CGShopAppGroup*>(pShop)->SendStockInfo(this);
             else
@@ -2891,7 +2886,7 @@ void CGObjPC::OnServiceUse2Req(CMsg* pMsg)
 void CGObjPC::OnSilkmallShopReq(CMsg* pMsg)
 {
     WORD wShopID = pMsg->ReadForwardOnly<WORD>();
-    void* pShop = Silkmall_FindShop(GetSingleton_CSilkmall(), wShopID);
+    CShopAppGroup* pShop = GetSingleton_CGShopFactory()->FindGroup(wShopID);
     if (!pShop || !static_cast<CGShopAppGroup*>(pShop)->SendStockInfo(this))
         SendError(MSG_SILKMALL_SHOP_ACK, 2);
 }

@@ -58,6 +58,21 @@ CEDA_MessageShower* CEDA_MessageShower::New()
     return PoolObject_Alloc<CEDA_MessageShower>();
 }
 
+// CEDA_MessageShower::vf04 (chunk 80): unlike PoolObject_Release no reset before the pool.
+// eax: the Free result or the assert's; no caller reads it.
+void CEDA_MessageShower::Release()
+{
+    if (!m_bInUse)
+    {
+        LogPrintf(0x2000000, "why do you about to delete already deleted !!! [%s]",
+                  "CEDA_MessageShower");
+        BSAssertFail();
+        return;
+    }
+    m_bInUse = 0;
+    s_Pool.Free(this);
+}
+
 // sub_60ED80
 CEDA_ObjSpawner* CEDA_ObjSpawner::New()
 {

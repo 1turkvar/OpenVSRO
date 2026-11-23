@@ -75,12 +75,18 @@ public:
     // sub_63E560 (argument in eax, kind in edx, event in ecx; handlers pushed; the quest
     // manager, the player's quest manager): Fire; a result above 3 asserts. The result.
     int FireChecked(int nKind, int nEvent, CEventArg* pArg);
-    // sub_63CF70 (handlers in eax): drops every handler (CGObj slot 214).
+    // sub_63CF70 (handlers in eax): the links removed (RemoveAll), then every handler of the
+    // three kinds deleted (slot 0) and the maps emptied (CGObj slot 214).
     void Clear();
     // sub_63D070 (kind in eax, event in ecx, handler in edi; handlers, list pushed; the game
     // worlds, the monsters, the quests): the handler gets its kind, event and table, joins the
     // event and is linked in pList (NULL: the table's own m_mapLink). eax 0.
     int AddHandler(int nKind, int nEvent, CEVENTHandler* pHandler, LinkMap* pList);
+    // sub_63E5A0 (handler in eax, list in ebx, handlers in esi, event pushed; the quests'
+    // vf55; TriggeredActor.cpp by the address): a NULL handler is asserted (and added anyway);
+    // AddHandler of kind 0 with the list, or without one the link list that follows the
+    // handlers in their owner (+0x34; the quests keep a CEventHandlerLinks there). eax 0.
+    int AddBeforeHandler(int nEvent, CEVENTHandler* pHandler, LinkMap* pList); // 0x63E5A0
     // sub_63D0D0 (__stdcall handlers, handler, bUnlink; the quests' OnLeaveWorld, sub_63C360 /
     // sub_63C400): with bUnlink the handler first leaves its list (no removal there); the
     // handler is switched off (+0x20 0) where a map holds it: 0, else 2. It stays in the map.

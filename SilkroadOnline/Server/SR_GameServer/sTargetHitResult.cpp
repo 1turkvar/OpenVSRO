@@ -375,6 +375,22 @@ void SkillHealData_Delete(Skill::sHealData** ppData)
     SkillData_Delete(g_SkillHealDataPool, ppData);
 }
 
+// Skill::sStoneData::vf00 (0x5AA080, chunk 79). eax (the Free result or the assert's) is not
+// read by the callers.
+void Skill::sStoneData::Release()
+{
+    if (byInUse)
+    {
+        byInUse = 0;
+        g_SkillStoneDataPool.Free(this);
+    }
+    else
+    {
+        LogPrintf(0x2000000, "why do you about to delete already deleted !!! [%s]", "sStoneData");
+        BSAssertFail();
+    }
+}
+
 // sub_5AA060 (pointer in esi)
 void SkillStoneData_Delete(Skill::sStoneData** ppData)
 {

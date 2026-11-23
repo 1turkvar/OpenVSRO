@@ -151,8 +151,8 @@ C_ASSERT(sizeof(CGPackageItem) == 0x3C);
 // ---------------------------------------------------------------------------------------------
 // CGShopAppGroup (vftable 0xB02A34, 2 slots, 0x34 bytes; ctor 0x616C40 __stdcall, dtor
 // 0x616CA0, deleting slot 1 0x616CF0 and slot 0 0x616BE0 of chunks 78 / 108): the game
-// server's shop group with the NPC of the shops. The item mall placeholders CSilkmallItem
-// (GObjNPCNPC::m_pShop, Silkmall.h, GameExtern.h) stand for it until those chunks convert them.
+// server's shop group with the NPC of the shops (GObjNPCNPC::m_pShop; former item mall
+// placeholder CSilkmallItem, converted by chunk 79).
 
 class CGShopAppGroup : public CShopAppGroup
 {
@@ -171,6 +171,10 @@ public:
     // on); 0 without stock package items (the count is the low byte of the map size), else 1.
     // Former placeholder SilkmallShop_SendTo.
     int SendStockInfo(CGObjPC* pPC);                                        // 0x6199A0
+    // sub_619AF0 (group in eax; CShopAppFactory::FindGroupByNPC; ShopAppFactory.cpp): the
+    // RefObjID of the NPC (its slot 1), 0 without an NPC. Former placeholder
+    // SilkmallShop_GetNPCRefObjID.
+    DWORD GetNPCRefObjID() const;                                           // 0x619AF0
 
 public:
     CGObjNPCNPC*    m_pNPC;         // +30 the shop NPC (CGObjNPCNPC::InitShop)
@@ -184,7 +188,7 @@ C_ASSERT(sizeof(CGShopAppGroup) == 0x34);
 // 0x616F00 are the implicit ones, scalar deleting destructor vf01 0x616EE0; created by
 // CGShopAppGroup::CreateShopApp 0x616BE0): the game server's shop application. Slots 4 / 5 are
 // CShopApp's. The members of 0x616780 .. 0x6194E0 are the buy and sell checks and operations
-// (the item mall placeholder CSilkmallChild of GObjPC_StorageManipulator.cpp stands for it).
+// (former item mall placeholder CSilkmallChild, converted by chunk 79).
 // The WORD results are 1 for success, else the error code of the storage operation (2 for a
 // generic failure).
 

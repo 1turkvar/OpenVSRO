@@ -109,7 +109,9 @@ struct sHawkAttackData
 
 struct sStoneData
 {
-    virtual void Release();                     // 0 Provided by chunk 81
+    // Skill::sStoneData::vf00 (0x5AA080): a block in use goes back to g_SkillStoneDataPool;
+    // else "why do you about to delete already deleted !!! [sStoneData]" and an assert.
+    virtual void Release();                     // 0
 
     BYTE            byInUse;        // +04
 };

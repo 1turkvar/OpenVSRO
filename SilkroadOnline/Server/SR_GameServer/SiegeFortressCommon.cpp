@@ -1525,6 +1525,127 @@ int CSiegeFortress::PostItemForgeUpdate(SiegeFortressItemForge* pForge)
     return 1;
 }
 
+// ---------------------------------------------------------------------------------------------
+// Chunk 80: the request and item forge queries
+
+namespace
+{
+
+// The tail of Initialize_7 / 8 / 11 / 12: Init (logged on failure) and the post to the overlap
+// task 1; the job goes back to its pool on failure. 1 on success.
+int SiegeFortress_PostQuery(AQ_Siege* pJob, void* pSubject, CGObjPC* pPC, int nKind,
+                            DWORD dwFortressID, __int64 nValue, WORD wValue,
+                            const char* pszInitLog)
+{
+    if (!pJob->Init(pSubject, pPC, nKind, dwFortressID, nValue, wValue))
+    {
+        LogPrintf(0x2000000, pszInitLog);
+        pJob->ReturnToPool();
+        return 0;
+    }
+    CMainProcess* pMain = GetSingleton_CMainProcess();
+    if (!pMain->PostJobToTask(pJob, pMain->m_apOverlapTask[1]))
+    {
+        pJob->ReturnToPool();
+        return 0;
+    }
+    return 1;
+}
+
+}  // namespace
+
+// Initialize_7 (0x621820)
+int CSiegeFortress::PostRequestAdd(DWORD dwGuildID, CGObjPC* pPC, BYTE byRequestType)
+{
+    if (!g_pShardDB)
+        BSAssertFail();
+    CDBTable* pTable = g_pShardDB->GetTable(0x28);
+    CInstanceSiegeFortressRequest* pRecord =
+        static_cast<CInstanceSiegeFortressRequest*>(pTable->CreateRecord());
+    if (!pRecord)
+    {
+        BSAssertFail();
+        return 0;
+    }
+    pRecord->SetColumn(&InstanceSiegeFortressRequestData::FortressID,
+                       AssertedRecord(m_pRecord)->FortressID);
+    pRecord->SetColumn(&InstanceSiegeFortressRequestData::GuildID, (int)dwGuildID);
+    pRecord->SetColumn(&InstanceSiegeFortressRequestData::RequestType, byRequestType);
+    SiegeFortressRequest* pRequest = SiegeFortressRequest::New();           // sub_627C00
+    if (pRequest && pRequest->SetRecord(pRecord))
+    {
+        AQ_Siege* pJob = AQ_Siege::Alloc();                                 // sub_456E80
+        if (pJob->Init(pRequest, pPC, QUERY_SIEGE_REQUEST_ADD,
+                       (DWORD)AssertedRecord(m_pRecord)->FortressID, (__int64)byRequestType, 0))
+        {
+            CMainProcess* pMain = GetSingleton_CMainProcess();
+            if (pMain->PostJobToTask(pJob, pMain->m_apOverlapTask[1]))
+                return 1;
+        }
+        else
+        {
+            LogPrintf(0x2000000,
+                      "Initialize(): Failed To Initialize AQ_Siege::QUERY_SIEGE_REQUEST_ADD");
+        }
+        pJob->ReturnToPool();
+    }
+    else
+    {
+        BSAssertFail();
+    }
+    CDBTable* pOwner = pRecord->GetOwner();
+    if (pOwner)
+        pOwner->FreeRecord(pRecord);
+    else
+        BSAssertFail();
+    return 0;
+}
+
+// Initialize_8 (0x6219D0)
+int CSiegeFortress::PostRequestRemove(DWORD dwGuildID, CGObjPC* pPC)
+{
+    SiegeFortressRequest* pRequest = FindRequest(dwGuildID);
+    if (!pRequest)
+        return 0;
+    AQ_Siege* pJob = AQ_Siege::Alloc();
+    return SiegeFortress_PostQuery(
+        pJob, pRequest, pPC, QUERY_SIEGE_REQUEST_REMOVE,
+        (DWORD)AssertedRecord(m_pRecord)->FortressID, 0, 0,
+        "Initialize(): Failed To Initialize AQ_Siege::QUERY_SIEGE_REQUEST_REMOVE");
+}
+
+// Initialize_11 (0x621D40)
+int CSiegeFortress::PostItemForgeRemove(CGObjPC* pPC, int nItemRefID)
+{
+    SiegeFortressItemForge* pForge = NULL;
+    for (ItemForgeList::iterator it = m_listItemForge.begin();; ++it)
+    {
+        if (it == m_listItemForge.end())
+            return 0;
+        pForge = *it;
+        if (!pForge->GetRecord())
+            BSAssertFail();
+        if (pForge->GetRecord()->ItemRefID == nItemRefID)
+            break;
+    }
+    AQ_Siege* pJob = AQ_Siege::Alloc();
+    return SiegeFortress_PostQuery(
+        pJob, pForge, pPC, QUERY_SIEGE_ITEM_FORGE_REMOVE,
+        (DWORD)AssertedRecord(m_pRecord)->FortressID, 0, 0,
+        "Initialize(): Failed To Initialize AQ_Siege::QUERY_SIEGE_ITEM_FORGE_REMOVE");
+}
+
+// Initialize_12 (0x621E30)
+int CSiegeFortress::PostItemForgeCollect(CGObjPC* pPC, SiegeFortressItemForge* pForge,
+                                         WORD wValue)
+{
+    AQ_Siege* pJob = AQ_Siege::Alloc();
+    return SiegeFortress_PostQuery(
+        pJob, pForge, pPC, QUERY_SIEGE_ITEM_FORGE_COLLECT,
+        (DWORD)AssertedRecord(m_pRecord)->FortressID, 0, wValue,
+        "Initialize(): Failed To Initialize AQ_Siege::QUERY_SIEGE_ITEM_FORGE_COLLECT");
+}
+
 // sub_61E5C0: the current time is read first and not used.
 int CSiegeFortress::CheckItemForges()
 {

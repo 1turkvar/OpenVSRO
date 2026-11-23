@@ -28,6 +28,8 @@ struct SNavBuildRecord3C
     Vector3* GetVertex(int nIndex) const;
     // sub_9C0130 (index in eax, edge in ecx): cell 0 or 1, NULL for another index.
     CRTNavCellTri* GetCell(int nIndex) const;                               // 0x9C0130
+    // sub_9C0150 (edge in ecx): the number of cells set (0, 1 or 2).
+    int GetCellCount() const;                                               // 0x9C0150
     // sub_9C00C0 (edge in eax): the X-Z line of the two corners, cached on first use (by18;
     // the normal flag is cleared then); eax: the line.
     Line2D* GetLine();                                                      // 0x9C00C0

@@ -65,10 +65,11 @@ const RefGachaItemSetRow* GameReferenceData_RollLoseReward(CGameReferenceData* p
 const RefGachaItemSetRow* GameReferenceData_FindWinReward(CGameReferenceData* pRef, DWORD dwKey,
                                                           DWORD dwItemKey);
 
-// sub_4CCAA0 (reference data in eax, RefObjID in ebx; sub_4C7920): the silkmall entry of the map
-// +0x170 whose DWORD +0x28 is dwRefObjID (the NPC of the shop), NULL without one.
-const BYTE* GameReferenceData_FindSilkmallEntryByNPC(CGameReferenceData* pRef,
-                                                     DWORD dwRefObjID);
+// sub_4CCAA0 (reference data in eax, RefObjID in ebx; sub_4C7920): the _RefShopGroup row of
+// the map +0x170 whose RefNPCID is dwRefObjID (the NPC of the shop), NULL without one.
+struct RefShopGroup;
+const RefShopGroup* GameReferenceData_FindShopGroupByNPC(CGameReferenceData* pRef,
+                                                         DWORD dwRefObjID);
 
 class CDBRecord;
 
@@ -78,7 +79,7 @@ class CMsg;
 
 class AQ_CharDataLoader;
 
-class CSilkmallItem;
+class CGShopAppGroup;
 
 // The price data of one item an NPC buys at a fluctuating price (the map +0x1CE8, by the
 // RefItemID; built by LoadQuotations from the _ItemQuotation rows of the NPC). The bounds are the
@@ -147,13 +148,13 @@ public:
     // sub_4C8220 (__thiscall; InitShop): the _ItemQuotation rows of the NPC (instance table 9,
     // "WHERE AssocNPC=%d"). A row without Service or BaseStockAmount goes back to the table; the
     // others become quotations (bounds and prices asserted). An item of the reference set +0x22C
-    // without a quotation that the shop does not list (SilkmallItem_Sub867660 0) shows a
+    // without a quotation that the shop does not list (CShopAppGroup::HasRefItem 0) shows a
     // message box and ends the process (line 1596).
     void LoadQuotations();
     // sub_4C5D60 (NPC in eax, RefItemID pushed; sub_4C8D10): the quotation of the item, NULL
     // without one.
     NPC_ITEM_QUOTATION* FindQuotation(DWORD dwRefItemID);
-    // sub_4C81F0 (NPC in eax, item in ecx; sub_4C8D10): SilkmallItem_Sub867660 of the shop and
+    // sub_4C81F0 (NPC in eax, item in ecx; sub_4C8D10): CShopAppGroup::HasRefItem of the shop and
     // the RefObjID of the item (1: the price is the normal one); 0 without an item or a shop.
     BOOL IsShopItem(CGItem* pItem);
     // sub_4C8810 (quotation in esi): the price of the rate of the stock (BaseQuot minus 0.01 per
@@ -226,7 +227,7 @@ public:
     NPCStorageVector                    m_vecStorage;       // +1CD8 slot 214
     NPCQuotationMap                     m_mapQuotation;     // +1CE8 by RefItemID
     NPCCharDataHashMap                  m_hashCharData;     // +1CF4 slot 214
-    CSilkmallItem*                      m_pShop;            // +1D1C InitShop (+0x30: the NPC)
+    CGShopAppGroup*                     m_pShop;            // +1D1C InitShop (+0x30: the NPC)
     DWORD                               m_dwTalkMenuTitle;  // +1D20 slot 160
     std::vector<GOBJ_TALK_MENU_ITEM>    m_vecTalkMenu;      // +1D24 slot 161
 };
@@ -246,24 +247,14 @@ C_ASSERT(FIELD_OFFSET(CGObjNPCNPC, m_vecTalkMenu) == 0x1D24);
 C_ASSERT(sizeof(CGObjNPCNPC) == 0x1D34);
 
 // ---------------------------------------------------------------------------------------------
-// Provided by a later part (the shop). The reference data lookups are in GameRefDataLookup2.h
-// (sub_4CCAA0 the shop entry of the NPC); sub_4CCB70 is the MapFindValue of the gacha NPC map
+// The shop of the NPC is a CGShopAppGroup (GPackageItem.h; made by CShopAppFactory::AddGroup,
+// ShopAppFactory.h). The reference data lookups are in GameRefDataLookup2.h (sub_4CCAA0 the
+// _RefShopGroup row of the NPC); sub_4CCB70 is the MapFindValue of the gacha NPC map
 // CReferenceData::m_mapGachaNpcMap (+0x110; Service enables interaction 17).
-
-// sub_867850 (shop in eax, key pushed): the shop has the child of the key.
-BOOL SilkmallItem_HasChild(CSilkmallItem* pShop, const DWORD* pdwKey);
-
-// sub_411BC0 (silkmall in eax; Game.cpp): the shop object of the reference entry, NULL when it
-// cannot be made.
-class CSilkmall;
 
 // ---------------------------------------------------------------------------------------------
 // Provided by later parts (the quotations, GS30b; sub_4CC5A0 CInstanceQuot::SetCurStockAmount is
 // in GameRefDataLookup2.h).
-
-// sub_867660 (shop in eax, RefItemID in ebx; sub_4C81F0, sub_4C8220): a search of the item in
-// the lists of the shop's children; 1 makes the sell price the normal one.
-BOOL SilkmallItem_Sub867660(CSilkmallItem* pShop, DWORD dwRefItemID);
 
 // sub_60E520 (trijob block in eax, BYTE pushed; sub_4C8D10, sub_51A960): for a trader (type 1)
 // the BYTE column +0x20 of the trijob record (+0x08, group 2); "I'm Not Trader" is logged for

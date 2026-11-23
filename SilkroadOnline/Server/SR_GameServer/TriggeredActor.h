@@ -32,13 +32,15 @@ class CTriggeredActor
 public:
     // Slot 0 (0x640B20, the deleting destructor; the body comes with the class).
     virtual ~CTriggeredActor();                                 // 0
-    // Slots 1, 3 and 6: their signatures come with the class (slot 3 0x63E680).
+    // Slots 1 and 6: their signatures come with the class.
     virtual void Slot01();                                      // 1
     // Slot 2 (CTriggeredWaveSpawner 0x643FB0, ...PortalSpawner 0x643540): one queued trigger
     // data; 1 when it is done and may be deleted.
     virtual int ProcessData(CTriggerDataPrototype* pData);      // 2
-    virtual void Slot03();                                      // 3
-    virtual void Slot04() = 0;                                  // 4
+    // CTriggeredActor::vf03 (0x63E680, all three actor types): the state is 4 (done).
+    virtual BOOL IsDone() { return m_dw94 == 4; }               // 3
+    // Slot 4 (pure): a new actor of the prototype's type (CTriggeredActorMgr::CreateActor).
+    virtual CTriggeredActor* Clone() = 0;                       // 4
     // Slot 5 (CTriggeredWaveSpawner 0x643C50): the set-up of the actor; 0 on failure.
     virtual int Initialize() = 0;                               // 5
     virtual void Slot06();                                      // 6
@@ -61,11 +63,21 @@ public:
     // sub_641160 (CTriggeredActor::dtor, sub_63F300): the first entry of the deque +0x70, taken
     // out of it; 0 when the deque is empty.
     DWORD PopQueued();                                          // 0x641160
+    // sub_63E7D0 (__fastcall, ecx unused, text in edx, actor pushed; CTriggeredActorMgr::
+    // CreateActor): the type name (+08) from the text.
+    void SetTypeName(const char* pszType);                      // 0x63E7D0
+    // sub_63E690 (__fastcall, ecx unused, text in edx, actor pushed): SetName of the text.
+    void SetName(const char* pszName);                          // 0x63E690
+    // sub_63E740 (name in edi, actor in esi): the name (+24) and its hash
+    // (TriggeredActor_HashName) into +40 / +44. eax: the hash's low DWORD.
+    void SetName(const std::string& strName);                   // 0x63E740
 
 public:
-    BYTE                m_ab04[0x40 - 0x04];
-    DWORD               m_dw40;             // +40
-    DWORD               m_dw44;             // +44
+    DWORD               m_dw04;             // +04
+    std::string         m_strType;          // +08 the prototype name ("WaveSpawner" ...)
+    std::string         m_strName;          // +24 the actor name (e.g. "Chins_Floor6_East")
+    DWORD               m_dw40;             // +40 the low DWORD of the name hash (SetName)
+    DWORD               m_dw44;             // +44 its high DWORD
     DWORD               m_dw48;             // +48
     std::vector<DWORD>  m_vec4C;            // +4C (the element type comes with the class)
     std::deque<CTriggerDataPrototype*> m_queueData; // +5C the trigger data to process
@@ -75,6 +87,10 @@ public:
     DWORD               m_dw94;             // +94 the state: 0 new, 1 waiting, 2 triggered, 4 done
     DWORD               m_dw98;             // +98
 };
+
+C_ASSERT(FIELD_OFFSET(CTriggeredActor, m_strType) == 0x08);
+
+C_ASSERT(FIELD_OFFSET(CTriggeredActor, m_strName) == 0x24);
 
 C_ASSERT(FIELD_OFFSET(CTriggeredActor, m_dw40) == 0x40);
 
@@ -148,6 +164,20 @@ public:
     // hash of the actor name (copied) gets Trigger with the trigger name; a NULL actor entry is
     // asserted. eax: leftovers (the caller ignores it).
     void Trigger(const std::string& strTrigger, const std::string& strActor); // 0x63F650
+    // sub_63F1B0 (__stdcall manager, value, type name, actor name; CGameWorld_Chins_Floor5 /
+    // 6::vf47, sub_419900, sub_67C800): a copy (slot 4) of the prototype of the type name
+    // (NULL without one; a NULL copy is asserted, NULL), its +90 the value, its type name and
+    // name set, then into the actor map by the name hash (an existing key keeps its entry).
+    CTriggeredActor* CreateActor(DWORD dwValue, const char* pszType,
+                                 const char* pszName);  // 0x63F1B0
+    // sub_63F300 (manager in ecx; CGameWorldLayer::vf06): the queued commands are handed to
+    // Trigger (a NULL command is asserted and ends the update) and deleted; then every actor
+    // in a queue copy of the map (a NULL actor is asserted and ends the update): a new one is
+    // set up (slot 5; a failure is asserted and gives state 4), its data processed
+    // (ProcessQueue), its queued commands moved to the manager's queue; the first actor that
+    // is done (slot 3) leaves the map and is deleted (asserted when its name hash is not in
+    // the map), which ends the update.
+    void Update();                                                          // 0x63F300
 
 public:
     std::deque<TriggeredActorCommand*> m_queueCommand;          // +00
@@ -172,6 +202,7 @@ std::string* TriggerData_FindValue(const std::string& strKey, void* pData);
 
 class CByteStream;
 
+struct GOBJ_PLACE;              // GObj.h
 class CGObj;
 
 class CGObjChar;
@@ -254,6 +285,11 @@ public:
     // sub_644970 (match in eax, JID in ecx; sub_647D40): the JID of the player that holds the
     // flag (+0x90). Returns the match.
     CFlagWorldMatch* SetHolderJID(DWORD dwJID);
+    // sub_644690 (__stdcall match, the string returned by value; sub_646510): the code name of
+    // the event monster of the level class m_by8C: 0 / 1 MOB_EV_BEAR_25, 2 MOB_EV_FOX_45, 3
+    // MOB_EV_RAVEN_60, 4 MOB_EV_PENGUIN_75, 5 MOB_EV_KANGAROO_85, 6 MOB_EV_JINN_95; another
+    // value asserts and gives MOB_EV_BEAR_25.
+    std::string GetEventMonsterCodeName() const;                            // 0x644690
 
     DWORD GetWorldLayer() const { return MAKELONG(m_wWorldID, m_wLayerID); }
 
@@ -346,6 +382,13 @@ public:
     // sub_646A70 (manager in edi; chunks 110 / 121): while m_bEntryOpen is set, 0x74B0 {9} to
     // the shard manager and the flag cleared.
     void CloseEntry();
+    // sub_646A20 (manager in edi; FLAG_WORLD_EVENT_HANDLERS::OnUpdate_OnPlayStarted::vf01):
+    // unless m_bEntryOpen is 1, 0x74B0 {8} to the shard manager and the flag set
+    // (TJ_PenaltyKeeper.cpp by the address).
+    void OpenEntry();                                                       // 0x646A20
+    // sub_6447A0 (the place returned by value, flag pushed; sub_646510): the spawn place of the
+    // event monsters: region 0x8009, (1314, 0, 255) for 0, (607, 0, 200) otherwise.
+    static GOBJ_PLACE GetEventMonsterPlace(int nSecond);                    // 0x6447A0
     // GetTickCount_wrap_11 (0x648230, manager in esi; chunks 110 / 121): TRUE once the tick
     // minus 10000 minus m_dwTickBase is more than 10000 ms past m_dwLastTick (which then takes
     // that value); FALSE otherwise.

@@ -133,7 +133,7 @@ class CGuildManager;            // 0xD6A994 sub_41BAC0, vf1 Initialize
 
 class CTrainingCampManager;     // 0xD6A99C sub_41CEA0, vf1 Initialize, vf2 Clear
 
-class CSilkmall;                // 0xD6A9E4 sub_41D050
+class CGShopFactory;            // 0xD6A9E4 sub_41D050 (ShopAppFactory.h)
 
 class CFlagWorldManager;        // 0xD6A9F4 sub_41D090
 
@@ -197,7 +197,7 @@ extern CDisplayWindow* g_pDisplayWindowGame;            // 0xD6A980
 
 extern CTrainingCampManager* g_pTrainingCampManager;    // 0xD6A99C
 
-extern CSilkmall*       g_pSilkmall;            // 0xD6A9E4
+extern CGShopFactory*   g_pShopFactory;         // 0xD6A9E4
 
 extern CFlagWorldManager* g_pFlagWorldManager;  // 0xD6A9F4
 
@@ -223,7 +223,7 @@ GAME_SINGLETON_GETTER(CDisplayWindow, GetSingleton_CDisplayWindowGame,
 
 GAME_SINGLETON_GETTER(CManager_D6A98C, GetSingleton_CCallUserMgr, g_pManager_D6A98C)   // 0x41CEE0
 
-GAME_SINGLETON_GETTER(CSilkmall, GetSingleton_CSilkmall, g_pSilkmall)                  // 0x41D050
+GAME_SINGLETON_GETTER(CGShopFactory, GetSingleton_CGShopFactory, g_pShopFactory)       // 0x41D050
 
 GAME_SINGLETON_GETTER(CFlagWorldManager, GetSingleton_CFlagWorldManager,
                       g_pFlagWorldManager)                                              // 0x41D090
@@ -358,45 +358,6 @@ extern GAME_TICK_STAT g_SlowPassStat;            // 0xC669AC
 void GameTickStat_End(GAME_TICK_STAT* pStat);
 
 // ---------------------------------------------------------------------------------------------
-// Provided by the silkmall part (CSilkmall, the singleton 0xD6A9E4): the shop entries the game
-// builds from the reference data at the start (sub_411B30 .. sub_411A80 are of this part).
-
-class CSilkmallItem;
-
-class CSilkmallChild;
-
-typedef std::map<DWORD, CSilkmallItem*> SilkmallItemMap;
-
-typedef std::map<DWORD, void*> SilkmallChildMap;
-
-// The members the build uses (the classes have vtables at +0).
-struct SILKMALL_VIEW
-{
-    void*               pVtbl;          // +00
-    SilkmallItemMap     mapItem;        // +04 by the WORD +8 of the reference entry
-};
-
-struct SILKMALL_ITEM_VIEW
-{
-    void*                           pVtbl;      // +00
-    const BYTE*                     pRef;       // +04 the reference entry
-    std::vector<CSilkmallChild*>    vecChild;   // +08
-    SilkmallChildMap                mapChild;   // +18 (sub_411AD0)
-};
-
-CSilkmallItem* Silkmall_CreateItem(CSilkmall* pMall);                       // vf1
-
-CSilkmallChild* SilkmallItem_CreateChild(CSilkmallItem* pItem);             // vf0
-
-void SilkmallChild_Init(CSilkmallChild* pChild, CSilkmallItem* pItem, DWORD dwID);  // vf2
-
-void SilkmallChild_OnBuilt(CSilkmallChild* pChild);                         // vf3
-
-// The reference entries: the map +0x170 of the reference data (entry: WORD +8 the key,
-// DWORD +0x28 skip when set, std::vector<DWORD> +0xAC the IDs of the children).
-const std::map<DWORD, const BYTE*>& GameReferenceData_GetSilkmallEntries(CGameReferenceData* pRef);
-
-// ---------------------------------------------------------------------------------------------
 // The handlers CGame::OnUnhandledMsg (sub_414260) passes packets to. The register a handler
 // takes the packet in is noted where it is not the first argument; the managers are the ones
 // the dispatcher fetches before the call.
@@ -465,8 +426,8 @@ void GameMsg_BCE6_TempleTeleport(CMsg* pMsg);                   // 0xBCE6
 
 void GameMsg_BD1B_InstanceEnterCheckAck(CMsg* pMsg);            // 0xBD1B
 
-// The 0x3167 packet: the entry of the silkmall (sub_865D50, ShopStock_ReduceQuantity of
-// GObjPC.h, gets the BYTE).
+// The 0x3167 packet: the stock package item of a shop group (sub_865D50,
+// ShopStock_ReduceQuantity of GObjPC.h, gets the BYTE).
 // sub_5F8620: the packet to every player of the game worlds.
 // CGameWorldMgr::Broadcast: GameWorldMgr.h.
 // RefData_HashFindAt108: the reference object of the ID (std::string code name at +0x10).

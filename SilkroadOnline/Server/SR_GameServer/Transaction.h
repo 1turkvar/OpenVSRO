@@ -401,9 +401,6 @@ void TrainingCampManager_OnTrsFailed(CTrainingCampManager* pMgr, transaction* pJ
 // sub_5DD8B0 (camp in edi): after the resurrection of a camp leader.
 void TrainingCamp_5DD8B0(CTrainingCampCommon* pCamp);
 
-// sub_5D82B0 (job in esi, error in edi)
-void Manager_D6A998_OnTrsFailed(CMessengerMgr* pMgr, transaction* pJob, WORD wError);
-
 // sub_5D82F0 (job in eax, manager in ecx, packet pushed)
 void Manager_D6A998_OnJobResult(CMessengerMgr* pMgr, trs_sm_messengerjob* pJob, CMsg* pMsg);
 

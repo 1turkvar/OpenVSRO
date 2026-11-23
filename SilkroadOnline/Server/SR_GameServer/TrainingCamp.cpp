@@ -42,6 +42,7 @@
 #include "SR_GameServer/TJ_PremiumKeeper.h"
 #include "SR_GameServer/TJ_CharParamKeeper.h"
 #include "SR_GameServer/TradeMgr.h"            // Trs_PostWaitResponse
+#include "SR_GameServer/AgentMsg.h"            // CAgentMsg
 #include "SR_GameServer/Object/GObjPC_MsgHandler.h"        // CGuildManager::CheckAllianceInvite
 #include "SR_GameServer/Vote.h"
 
@@ -862,12 +863,162 @@ void CTrainingCamp::SetMemberName(DWORD dwCharID, std::string strName)
 }
 
 // ---------------------------------------------------------------------------------------------
+// Chunk 80: the slots of CTrainingCamp and its local broadcast
+
+namespace
+{
+
+// 0xCF7150: the agent message of CTrainingCamp::BroadcastToLocalMember.
+CAgentMsg s_CampAgentMsg;
+
+}  // namespace
+
+// CTrainingCamp::vf04 (0x5DD1B0): a jump to the base's slot.
+void CTrainingCamp::WriteToMsg(CMsg* pMsg, BYTE byMask)
+{
+    CTrainingCampCommon::WriteToMsg(pMsg, byMask);
+}
+
+// CTrainingCamp::vf05 (0x5DD010): the member count (BYTE), then per member its data and the
+// online player's name (GetCharName in job state 4, else GetNickName; empty when offline).
+void CTrainingCamp::WriteMembersToMsg(CMsg* pMsg)
+{
+    BYTE byCount = (BYTE)m_mapMember.size();
+    pMsg->WriteBytes(&byCount, 1);
+    for (TrainingCampMemberMap::iterator it = m_mapMember.begin(); it != m_mapMember.end(); ++it)
+    {
+        TrainingCampMember* pMember = it->second;
+        pMember->WriteToMsg(pMsg);
+        std::string strName;
+        CGObjPC* pPC = (CGObjPC*)pMember->m_pUser;
+        if (pPC)
+        {
+            const char* pszName;
+            if (pPC->GetJobState() == 4)
+                pszName = pPC->GetCharName();
+            else
+                pszName = pPC->GetNickName();
+            strName.assign(pszName, strlen(pszName));
+        }
+        *pMsg << strName.c_str();
+    }
+}
+
+// CTrainingCamp::BroadcastToLocalMember (0x5DE1E0, __stdcall; the camp in a register): the
+// agent message 0xCF7150 collects the client of every online member except the CharID; it is
+// sent when there is at least one, then the packet is rewound and released. The release's
+// result.
+BOOL CTrainingCamp::BroadcastToLocalMember(CMsg* pMsg, DWORD dwExceptCharID)
+{
+    s_CampAgentMsg.Reset();
+    int nCount = 0;
+    for (TrainingCampMemberMap::iterator it = m_mapMember.begin(); it != m_mapMember.end(); ++it)
+    {
+        TrainingCampMember* pMember = it->second;
+        CGObjPC* pPC = (CGObjPC*)pMember->m_pUser;
+        if (!pPC)
+            continue;
+        if (dwExceptCharID && pMember->GetCharID() == dwExceptCharID)
+            continue;
+        if (pPC->GetClientContext())
+        {
+            s_CampAgentMsg.AddTargetClient(pPC->GetClientContext());
+            ++nCount;
+        }
+        else
+        {
+            LogPrintf(0x2000001,
+                      "CTrainingCamp::BroadcastToLocalMember() - Cant get client context "
+                      "from PC!!!");
+        }
+    }
+    if (nCount > 0)
+        s_CampAgentMsg.Send(pMsg);
+    pMsg->SkipRemaining();
+    return g_pBSNet->ReleaseMsg(pMsg);
+}
+
+// ---------------------------------------------------------------------------------------------
 // CTrainingCampManager
 
 // sub_5DCAF0
 void CTrainingCampManager::AddCampByChar(DWORD dwCharID, CTrainingCampCommon* pCamp)
 {
     m_mapCampByChar.insert(TrainingCampCharMap::value_type(dwCharID, pCamp));
+}
+
+// ---------------------------------------------------------------------------------------------
+// Chunk 80: the slots of CTrainingCampManager
+
+// CTrainingCampManager::vf01 (0x5DEAA0): the recruit board packet (opcode 0xFFFF; asserted when
+// there is one), the base's Load and the honor rank query; then every member of every camp goes
+// into the map +0x20.
+BOOL CTrainingCampManager::Load()
+{
+    if (m_pBoardMsg)
+        BSAssertFail();
+    m_pBoardMsg = g_pBSNet->AllocMsg(FALSE);
+    m_pBoardMsg->SetOpcode(0xFFFF);
+    if (!CTrainingCampMgrCommon::Load() || !PostHonorRankQuery())
+        return FALSE;
+    for (std::map<DWORD, void*>::iterator it = m_mapCampByID.begin(); it != m_mapCampByID.end();
+         ++it)
+    {
+        CTrainingCampCommon* pCamp = (CTrainingCampCommon*)it->second;
+        for (TrainingCampMemberMap::iterator itMember = pCamp->m_mapMember.begin();
+             itMember != pCamp->m_mapMember.end(); ++itMember)
+        {
+            m_mapCampByChar.insert(TrainingCampCharMap::value_type(itMember->first, pCamp));
+        }
+    }
+    return TRUE;
+}
+
+// CTrainingCampManager::vf02 (0x5DEC40): the board packet is released, both maps are emptied
+// (the camps are not freed; the base's Clear is not called).
+void CTrainingCampManager::Clear()
+{
+    // BUG(GS-2790): the camps of the map +0x14 are dropped, not deleted.
+    if (m_pBoardMsg)
+    {
+        g_pBSNet->ReleaseMsg(m_pBoardMsg);
+        m_pBoardMsg = NULL;
+    }
+    m_mapCampByID.clear();
+    m_mapCampByChar.clear();
+}
+
+// CTrainingCampManager::vf03 (0x5DEBD0): both maps emptied (the camps are not freed), then
+// ClearAndLoad (0x441900, shared body); the process ends when that fails.
+BOOL CTrainingCampManager::Reload()
+{
+    // BUG(GS-2790): the camps of the map +0x14 are dropped, not deleted.
+    m_mapCampByID.clear();
+    m_mapCampByChar.clear();
+    if (!ClearAndLoad())
+        exit(0);
+    return TRUE;
+}
+
+// CTrainingCampManager::vf04 (0x5DECC0): a new CTrainingCamp loads the record (deleted on
+// failure); an ID already in the map +0x14 is asserted (and kept); the camp joins the map. NULL
+// for no record or a failed load. A failed operator new is not tested (the binary calls slot 1
+// through NULL).
+CTrainingCampCommon* CTrainingCampManager::AddCamp(CInstanceTrainingCamp* pCamp)
+{
+    if (!pCamp)
+        return NULL;
+    CTrainingCamp* pNew = new CTrainingCamp;
+    if (!pNew->Load(pCamp))
+    {
+        delete pNew;
+        return NULL;
+    }
+    // 0x5A2090 (named STL_tree_LowerBound_3 in the database) is a find.
+    if (m_mapCampByID.find(pCamp->ID) != m_mapCampByID.end())
+        BSAssertFail();
+    m_mapCampByID.insert(std::map<DWORD, void*>::value_type(pCamp->ID, pNew));
+    return pNew;
 }
 
 // sub_5E0E80

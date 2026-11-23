@@ -46,6 +46,24 @@ public:
     // m_mapStockPeriod, but a NULL package item only asserts and returns.
     void AddStockPeriodItem(CPackageItem* pPackageItem);                   // 0x8675D0
 
+    // Chunk 79 (former item mall placeholders SilkmallItem_*; the game server defines them
+    // where their addresses lie):
+    // sub_4119E0 (row in eax, group pushed; SR_GameServer\Game.cpp): the row, then per _RefShop
+    // of the row a new shop application (slot 0, asserted when NULL and still pushed)
+    // initialised with the group and the row (its slot 2).
+    void Build(const RefShopGroup* pRef);                                   // 0x4119E0
+    // sub_411A80 (group in eax; Game.cpp): slot 3 (LoadGoods) of every shop application.
+    void LoadShopGoods();                                                   // 0x411A80
+    // sub_5236F0 (__fastcall, group in edx, index pushed; GObjPC_StorageManipulator.cpp): the
+    // shop application at the index, NULL beyond the vector.
+    CShopApp* GetShopApp(BYTE byIndex);                                     // 0x5236F0
+    // sub_867850 (group in eax, key pushed; CGObjNPCNPC::InitShop with 0x46C): a package item
+    // of the key in the goods of the shop applications.
+    BOOL HasGoodsOfKey(const DWORD* pdwKey);                                // Provided by chunk 108
+    // sub_867660 (group in eax, RefItemID in ebx; CGObjNPCNPC::IsShopItem / LoadQuotations): the
+    // item is in the goods of the shop applications (1 makes the sell price the normal one).
+    BOOL HasRefItem(DWORD dwRefItemID);                                     // Provided by chunk 108
+
 public:
     const RefShopGroup*                 m_pRef;                 // +04 the _RefShopGroup row
     std::vector<CShopApp*>              m_vecShopApp;           // +08

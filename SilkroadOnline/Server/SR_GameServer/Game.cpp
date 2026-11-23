@@ -59,7 +59,7 @@
 #include "SR_GameServer/QuestManager.h"
 #include "SR_GameServer/Region.h"
 #include "SR_GameServer/GameAI.h"
-#include "SR_GameServer/Silkmall.h"
+#include "SR_GameServer/ShopAppFactory.h"         // CGShopFactory, CShopAppGroup
 #include "SR_GameServer/Party.h"                 // CPartyManager::RejoinParty
 #include <strsafe.h>
 
@@ -171,31 +171,6 @@ GAME_MONITOR* NewMonitor(BYTE (*pfnRead)(GAME_MONITOR*))
     return pMonitor;
 }
 
-// sub_4119E0 (entry in eax): the children of the entry.
-void SilkmallItem_Build(const BYTE* pRef, CSilkmallItem* pItem)
-{
-    SILKMALL_ITEM_VIEW* pView = (SILKMALL_ITEM_VIEW*)pItem;
-    pView->pRef = pRef;
-    const std::vector<DWORD>& vecID = *(const std::vector<DWORD>*)(pRef + 0xAC);
-    for (std::vector<DWORD>::const_iterator it = vecID.begin(); it != vecID.end(); ++it)
-    {
-        CSilkmallChild* pChild = SilkmallItem_CreateChild(pItem);
-        if (!pChild)
-            BSAssertFail();
-        pView->vecChild.push_back(pChild);
-        SilkmallChild_Init(pChild, pItem, *it);
-    }
-}
-
-// sub_411A80 (entry in eax)
-void SilkmallItem_OnBuilt(CSilkmallItem* pItem)
-{
-    SILKMALL_ITEM_VIEW* pView = (SILKMALL_ITEM_VIEW*)pItem;
-    for (std::vector<CSilkmallChild*>::iterator it = pView->vecChild.begin();
-         it != pView->vecChild.end(); ++it)
-        SilkmallChild_OnBuilt(*it);
-}
-
 // The unread part of the packet (no room check).
 inline void WriteUnread(CMsg* pOut, CMsg* pMsg)
 {
@@ -219,17 +194,44 @@ void SendInstanceEnterError(DWORD dwJID, WORD wError)
 
 }  // namespace
 
-// sub_411B30 (silkmall in ebx): every reference entry without the DWORD +0x28; the build stops
-// (after an assert) at the first entry that cannot be made.
-void CSilkmall::Build()
+// ---------------------------------------------------------------------------------------------
+// The shop groups (CShopAppFactory, ShopAppFactory.h; CShopAppGroup, ShopApp.h): the bodies of
+// 0x4119E0 .. 0x411BC0 lie in this file's range (former item mall placeholders CSilkmall /
+// SilkmallItem_*, converted by chunk 79).
+
+// sub_4119E0 (row in eax, group pushed)
+void CShopAppGroup::Build(const RefShopGroup* pRef)
 {
-    const std::map<DWORD, const BYTE*>& mapEntry =
-        GameReferenceData_GetSilkmallEntries(GetSingleton_CGameReferenceData());
-    for (std::map<DWORD, const BYTE*>::const_iterator it = mapEntry.begin();
-         it != mapEntry.end(); ++it)
+    m_pRef = pRef;
+    for (std::vector<RefShop*>::const_iterator it = pRef->m_vecRefShops.begin();
+         it != pRef->m_vecRefShops.end(); ++it)
     {
-        const BYTE* pRef = it->second;
-        if (!*(const DWORD*)(pRef + 0x28) && !AddItem(pRef))
+        CShopApp* pShopApp = CreateShopApp();
+        if (!pShopApp)
+            BSAssertFail();
+        m_vecShopApp.push_back(pShopApp);
+        pShopApp->Initialize(this, *it);
+    }
+}
+
+// sub_411A80 (group in eax)
+void CShopAppGroup::LoadShopGoods()
+{
+    for (std::vector<CShopApp*>::iterator it = m_vecShopApp.begin(); it != m_vecShopApp.end();
+         ++it)
+        (*it)->LoadGoods();
+}
+
+// sub_411B30 (factory in ebx)
+void CShopAppFactory::Build()
+{
+    CReferenceData::RefShopGroupMap& mapGroup =
+        ((CReferenceData*)GetSingleton_CGameReferenceData())->m_mapShopGroup;
+    for (CReferenceData::RefShopGroupMap::iterator it = mapGroup.begin(); it != mapGroup.end();
+         ++it)
+    {
+        const RefShopGroup* pRef = it->second;
+        if (!pRef->RefNPCID && !AddGroup(pRef))
         {
             BSAssertFail();
             return;
@@ -237,20 +239,18 @@ void CSilkmall::Build()
     }
 }
 
-// sub_411BC0 (silkmall in eax): the entry of the reference entry; NULL when it cannot be made.
-CSilkmallItem* CSilkmall::AddItem(const BYTE* pRef)
+// sub_411BC0 (factory in eax)
+CShopAppGroup* CShopAppFactory::AddGroup(const RefShopGroup* pRef)
 {
-    SILKMALL_VIEW* pView = (SILKMALL_VIEW*)this;
-    DWORD dwKey = *(const WORD*)(pRef + 8);
-    if (pView->mapItem.find(dwKey) != pView->mapItem.end())
+    if (m_mapGroup.find(pRef->ID) != m_mapGroup.end())
         BSAssertFail();
-    CSilkmallItem* pItem = Silkmall_CreateItem(this);
-    if (!pItem)
+    CShopAppGroup* pGroup = CreateShopAppGroup();
+    if (!pGroup)
         return NULL;
-    SilkmallItem_Build(pRef, pItem);
-    SilkmallItem_OnBuilt(pItem);
-    pView->mapItem.insert(std::make_pair((DWORD)*(const WORD*)(pRef + 8), pItem));
-    return pItem;
+    pGroup->Build(pRef);
+    pGroup->LoadShopGoods();
+    m_mapGroup.insert(std::make_pair((DWORD)pRef->ID, pGroup));
+    return pGroup;
 }
 
 // sub_4193D0 (packet in edi): {DWORD 0 register / 1 unregister, DWORD count, count JIDs} of
@@ -648,15 +648,15 @@ void CGame::OnUnhandledMsg(CMsg* pMsg)
             WORD wItemID = pMsg->ReadForwardOnly<WORD>();
             DWORD dwChildID = pMsg->ReadForwardOnly<DWORD>();
             BYTE byValue = pMsg->ReadForwardOnly<BYTE>();
-            SILKMALL_VIEW* pMall = (SILKMALL_VIEW*)GetSingleton_CSilkmall();
-            CSilkmallItem* pItem = MapFindValue(pMall->mapItem, (DWORD)wItemID);
-            if (pItem)
+            CShopAppGroup* pGroup =
+                MapFindValue(GetSingleton_CGShopFactory()->m_mapGroup, (DWORD)wItemID);
+            if (pGroup)
             {
-                // sub_411AD0: the child of the entry.
-                SilkmallChildMap& mapChild = ((SILKMALL_ITEM_VIEW*)pItem)->mapChild;
-                void* pChild = MapFindValue(mapChild, dwChildID);
-                if (pChild)
-                    ShopStock_ReduceQuantity(pChild, byValue);
+                // sub_411AD0: the stock quantity package item of the group.
+                CPackageItem* pPackageItem =
+                    MapFindValue(pGroup->m_mapStockQuantity, dwChildID);
+                if (pPackageItem)
+                    ShopStock_ReduceQuantity(pPackageItem, byValue);
             }
             break;
         }
@@ -2980,7 +2980,7 @@ BOOL CGame::Initialize()
     LogPrintf(0, "Guild Manager is successfully created");
     GetSingleton_CTrainingCampManager()->Load();
     LogPrintf(0, "Training Camp Manager is successfully created");
-    GetSingleton_CSilkmall()->Build();
+    GetSingleton_CGShopFactory()->Build();
     LogPrintf(0, "Silkmall is successfully initialized");
     InitializeMonitors();
     LogPrintf(0, "Server Monitors are successfully initialized");

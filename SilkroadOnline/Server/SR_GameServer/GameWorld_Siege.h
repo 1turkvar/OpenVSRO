@@ -140,6 +140,45 @@ ROCTOP_WORLD_EVENT_HANDLER(OnSealStoneSpawnMonsterDead)             // slot 1 0x
 }
 
 // ---------------------------------------------------------------------------------------------
+// CGameWorld_RocFront (vftable 0xB00824, 55 slots; ctor 0x5FBCA0 = the base and the vftable, so
+// 0x4C bytes like CGameWorld; dtor sub_5FBD20 only the base destructor, deleting slot 0
+// 0x5FBD00): the world in front of the Roc mountain. Declared by chunk 80; the update handlers
+// (0x24 bytes, the base constructor and the vftable: 0x5FCD90 / 0x5FCDF0) get their slot 1
+// with chunk 94, the other handlers of the world (OnPartyStatusChanged, OnDead, OnLeaveWorld)
+// come with chunk 95.
+
+namespace ROCFRONT_WORLD_EVENT_HANDLERS
+{
+ROCTOP_WORLD_EVENT_HANDLER(OnUpdate_InitialSpawn)                   // slot 1 0x5FC420 (chunk 94)
+ROCTOP_WORLD_EVENT_HANDLER(OnUpdate)                                // slot 1 0x5FCA00 (chunk 94)
+}
+
+class CGameWorld_RocFront : public CGameWorld
+{
+public:
+    CGameWorld_RocFront() {}
+    virtual ~CGameWorld_RocFront() {}
+
+    // Slot 10 (sub_5EE6B0, the folded body of CGameWorld_RocTop::Slot10): the world ID must be
+    // the reference's (asserted otherwise, 0). eax: the reference.
+    virtual int Slot10(const WORD* pwWorldID, WORD wKind, DWORD a3, DWORD a4);      // 10
+    // CGameWorld_RocFront::vf13 (0x5FCCA0): CGameWorld::CreateLayer; a new layer gets the
+    // handlers OnUpdate_InitialSpawn and OnUpdate (kind 2, event 19). eax: the layer.
+    virtual CGameWorldLayer* CreateLayer(DWORD dwInstanceID, WORD wLayerID, const DWORD* pdw14,
+                                         const sGameWorldCreateParam* pParam,
+                                         BYTE* pbyResult);                          // 13
+    // CGameWorld_RocFront::vf14 (0x5FCF30): CGameWorld::OnObjectEnter; an object without event
+    // handlers is asserted; otherwise only IsMonster and IsPC (twice for a player) are called
+    // (the registrations of the source are empty). al: the base's result.
+    virtual BYTE OnObjectEnter(WORD wLayerID, CGObj* pObj);                         // 14
+    // CGameWorld_RocFront::vf15 (0x5FCF90): CGameWorld::OnPCLeave, then IsPC of the player
+    // (result unused). al: the base's result.
+    virtual BYTE OnPCLeave(CGObjPC* pPC, WORD wLayerID);                            // 15
+};
+
+C_ASSERT(sizeof(CGameWorld_RocFront) == 0x4C);
+
+// ---------------------------------------------------------------------------------------------
 // CGameWorld_RocTop (vftable 0xB00DEC, 55 slots, 0x50 bytes; ctor 0x5FCFE0, dtor sub_5FD060): the
 // instance world of the Roc top (INS_ROC_TOP). A new layer gets its RocTop_* layer data and the
 // update handlers; the Roc and the seal stone monsters get their timers and death handlers when

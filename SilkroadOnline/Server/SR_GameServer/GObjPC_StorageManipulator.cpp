@@ -17,7 +17,7 @@
 #include "SR_GameServer/InstanceItem.h"          // GameDBJob_Post, CGObjPC::GetRecord
 #include "SR_GameServer/InstanceCOS.h"
 #include "SR_GameServer/FleaMarket.h"           // LogFile_AppendTimestampedLine, CGObjPC::4F0A00, CGObj::SendToRegion
-#include "SR_GameServer/GameExtern.h"           // g_pSilkmall, SILKMALL_VIEW, CGObjFactory::CreateNPC
+#include "SR_GameServer/GameExtern.h"           // g_pShopFactory, CGObjFactory::CreateNPC
 #include "EngineCommon/EngineMath.h"
 #include "SR_GameServer/GObjRelationMgr.h"
 #include "SR_GameServer/GameServerExtern.h"
@@ -52,7 +52,7 @@
 #include "SR_GameServer/GObj.h"              // TrijobBlock_GetType
 #include "SR_GameServer/SiegeFortressMgr.h"
 #include "NavMesh_new/RegionID.h"
-#include "SR_GameServer/Silkmall.h"
+#include "SR_GameServer/ShopAppFactory.h"       // CShopAppFactory
 
 // GObjPC_StorageManipulator.cpp: the storage operation handlers of a player (the members of
 // g_apfnPCStorageOp, GObjPC_StorageOp.cpp) and their helpers: the moves inside and between the
@@ -64,14 +64,11 @@
 // (part 42, 0xB0E1 .. 0xB0E6). The database work goes through AQ_Trijob (AQTrijob.h), its
 // answers through GObjPC_Query.cpp.
 
-// The silk mall / NPC shop entries: CSilkmallChild is the placeholder of the shop application
-// (CGShop, GPackageItem.h; CheckAccess sub_617A30, BuyItem sub_618FE0, SellItem sub_6194E0)
-// until the shop group chunks convert the CSilkmall* family (Silkmall.h, GameExtern.h).
-class CSilkmallChild;
-
-inline CGShop* SilkmallChild_GetShop(CSilkmallChild* pChild)
+// The shop applications of the game server are CGShop objects (CGShopAppGroup::CreateShopApp;
+// GPackageItem.h: CheckAccess sub_617A30, BuyItem sub_618FE0, SellItem sub_6194E0).
+inline CGShop* ShopApp_AsGShop(CShopApp* pShopApp)
 {
-    return reinterpret_cast<CGShop*>(pChild);
+    return static_cast<CGShop*>(pShopApp);
 }
 
 namespace
@@ -234,26 +231,22 @@ int CGItem::IsHandEquip()
     return nResult;
 }
 
-// sub_5236F0 (__fastcall, shop in edx, index pushed): the entry of the shop at the index, NULL
-// beyond the entries.
-CSilkmallChild* SilkmallItem_GetChild(CSilkmallItem* pShop, BYTE byIndex)
+// sub_5236F0 (__fastcall, group in edx, index pushed; CShopAppGroup, ShopApp.h)
+CShopApp* CShopAppGroup::GetShopApp(BYTE byIndex)
 {
-    SILKMALL_ITEM_VIEW* pView = (SILKMALL_ITEM_VIEW*)pShop;
-    if (byIndex >= pView->vecChild.size())
+    if (byIndex >= m_vecShopApp.size())
         return NULL;
-    return pView->vecChild.at(byIndex);
+    return m_vecShopApp.at(byIndex);
 }
 
-// sub_523740 (group in ax, silk mall in ecx, index pushed): the entry of the shop group and the
-// index.
-CSilkmallChild* CSilkmall::FindChild(WORD wGroupID, BYTE byIndex)
+// sub_523740 (group ID in ax, factory in ecx, index pushed; CShopAppFactory, ShopAppFactory.h)
+CShopApp* CShopAppFactory::FindShopApp(WORD wGroupID, BYTE byIndex)
 {
-    SilkmallItemMap& mapItem = ((SILKMALL_VIEW*)this)->mapItem;
     // 0x5A2090 (named STL_tree_LowerBound_3 in the database) is a find.
-    SilkmallItemMap::iterator it = mapItem.find(wGroupID);
-    if (it == mapItem.end())
+    ShopAppGroupMap::iterator it = m_mapGroup.find(wGroupID);
+    if (it == m_mapGroup.end())
         return NULL;
-    return SilkmallItem_GetChild(it->second, byIndex);
+    return it->second->GetShopApp(byIndex);
 }
 
 BYTE CGObjChar::Sub5237A0(int nValue)
@@ -1526,10 +1519,10 @@ WORD CGObjPC::StorageOp_DropItem(STORAGE_UPDATE* pUpdate)
 // Operation 0x18: a purchase from the silk mall (shop group +12, index +14) into the inventory.
 WORD CGObjPC::StorageOp_BuySilkmallItem(STORAGE_UPDATE* pUpdate)
 {
-    if (!g_pSilkmall)
+    if (!g_pShopFactory)
         BSAssertFail();
-    CSilkmallChild* pChild = g_pSilkmall->FindChild(pUpdate->m_w12, pUpdate->m_by14);
-    if (!pChild)
+    CShopApp* pShopApp = g_pShopFactory->FindShopApp(pUpdate->m_w12, pUpdate->m_by14);
+    if (!pShopApp)
     {
         LogPrintf(0x2000000,
                   "SilkShop was not registered. You can't buy any cash item. shopGroup_id(%d), "
@@ -1537,9 +1530,9 @@ WORD CGObjPC::StorageOp_BuySilkmallItem(STORAGE_UPDATE* pUpdate)
                   pUpdate->m_w12, pUpdate->m_by14);
         return 2;
     }
-    WORD wResult = SilkmallChild_GetShop(pChild)->CheckAccess(this);
+    WORD wResult = ShopApp_AsGShop(pShopApp)->CheckAccess(this);
     if (wResult == 1)
-        return SilkmallChild_GetShop(pChild)->BuyItem(this, &m_Inventory, 13, pUpdate);
+        return ShopApp_AsGShop(pShopApp)->BuyItem(this, &m_Inventory, 13, pUpdate);
     return wResult;
 }
 
@@ -1583,12 +1576,12 @@ WORD CGObjPC::StorageOp_BuyItem(STORAGE_UPDATE* pUpdate)
     }
     if (!pStorage)
         return 5;
-    CSilkmallChild* pChild = SilkmallItem_GetChild(pShopNPC->m_pShop, pUpdate->m_by14);
-    if (!pChild)
+    CShopApp* pShopApp = pShopNPC->m_pShop->GetShopApp(pUpdate->m_by14);
+    if (!pShopApp)
         return 5;
-    wResult = SilkmallChild_GetShop(pChild)->CheckAccess(this);
+    wResult = ShopApp_AsGShop(pShopApp)->CheckAccess(this);
     if (wResult == 1)
-        return SilkmallChild_GetShop(pChild)->BuyItem(this, pStorage, nFirst, pUpdate);
+        return ShopApp_AsGShop(pShopApp)->BuyItem(this, pStorage, nFirst, pUpdate);
     return wResult;
 }
 
@@ -1628,11 +1621,10 @@ WORD CGObjPC::StorageOp_SellItem(STORAGE_UPDATE* pUpdate)
         return wResult;
     if (!pNPC->HasInteraction(1))
         return 3;
-    CSilkmallChild* pChild = SilkmallItem_GetChild(((CGObjNPCNPC*)pNPC)->m_pShop,
-                                                   pUpdate->m_by14);
-    if (!pChild)
+    CShopApp* pShopApp = ((CGObjNPCNPC*)pNPC)->m_pShop->GetShopApp(pUpdate->m_by14);
+    if (!pShopApp)
         return 5;
-    return SilkmallChild_GetShop(pChild)->SellItem(pStorage, this, pUpdate);
+    return ShopApp_AsGShop(pShopApp)->SellItem(pStorage, this, pUpdate);
 }
 
 // Operation 4: an inventory item into the trade (its index into +4).

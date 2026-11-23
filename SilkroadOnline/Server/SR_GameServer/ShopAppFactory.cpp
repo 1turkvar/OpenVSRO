@@ -1,16 +1,18 @@
 #include "SR_GameServer/ServiceCondition.h"
 #include "SR_GameServer/ShopAppFactory.h"
 
-#include "SR_GameServer/Silkmall.h"
+#include "SR_GameServer/GObjNPCNPC.h"           // CGObjNPCNPC (GetRefObjID)
+#include "SR_GameServer/GPackageItem.h"         // CGShopAppGroup
 
-// sub_619AF0
-DWORD SilkmallShop_GetNPCRefObjID(void* pShop)
+// 0xD6A9E4 (GameExtern.h): the CGShopFactory object (former placeholder g_pSilkmall).
+CGShopFactory* g_pShopFactory = NULL;
+
+// sub_619AF0 (group in eax). Former placeholder SilkmallShop_GetNPCRefObjID.
+DWORD CGShopAppGroup::GetNPCRefObjID() const
 {
-    void** pObj = *(void***)((BYTE*)pShop + 0x30);
-    if (!pObj)
+    if (!m_pNPC)
         return 0;
-    typedef DWORD (__thiscall* PFN_SLOT1)(void*);
-    return ((PFN_SLOT1)(*(void***)pObj)[1])(pObj);
+    return m_pNPC->GetRefObjID();
 }
 
 // 0xD6A9E8

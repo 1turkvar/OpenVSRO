@@ -39,9 +39,9 @@ const int TRAINING_CAMP_HONOR_BUFF_COUNT = 5;
 extern std::string g_astrTrainingCampHonorBuffSkill[TRAINING_CAMP_HONOR_BUFF_COUNT];
 
 // ---------------------------------------------------------------------------------------------
-// CTrainingCamp (vftable 0xAFF298, 6 slots; no data of its own): the game server's camp. The
-// slots 4 / 5 (0x5DD1B0 / 0x5DD010) and BroadcastToLocalMember come with chunk 80; the
-// destructor (vf00 0x5DCD70) is the base's.
+// CTrainingCamp (vftable 0xAFF298, 6 slots, 0x18 bytes; no data of its own): the game server's
+// camp. Slots 4 / 5 (0x5DD1B0 / 0x5DD010) and BroadcastToLocalMember: chunk 80; the destructor
+// (vf00 0x5DCD70, body sub_5DCD90) is the implicit one.
 
 class CTrainingCamp : public CTrainingCampCommon
 {
@@ -50,7 +50,7 @@ public:
     virtual void WriteMembersToMsg(CMsg* pMsg);                            // 5
 
     // CTrainingCamp::BroadcastToLocalMember (0x5DE1E0): the packet to every online member
-    // except the CharID (0: nobody), then the packet is freed. Provided by chunk 80.
+    // except the CharID (0: nobody), then the packet is freed.
     BOOL BroadcastToLocalMember(CMsg* pMsg, DWORD dwExceptCharID);
     // sub_5DD1C0 (__fastcall camp, packet; the ranking answer of AQ_TrainingCampQuery kind 0):
     // the rank (DWORD), the BYTE, the leader's name, his CharCurLevel and CharMaxLevel, the
@@ -199,9 +199,9 @@ C_ASSERT(sizeof(TrainingCampBoardRequest) == 0x2C);
 
 // ---------------------------------------------------------------------------------------------
 // CTrainingCampManager (vftable 0xAFF2B4, 5 slots; the object of
-// GetSingleton_CTrainingCampManager 0xD6A99C). The slots come with chunk 80 (vf02 0x5DEC40: the
-// packet +0x2C is freed, both maps are emptied); the transaction answers (Transaction.h,
-// GObjPC_TrainingCampReq.h) are still free functions of later chunks.
+// GetSingleton_CTrainingCampManager 0xD6A99C). Slots 1 .. 4: chunk 80 (TrainingCamp.cpp); the
+// transaction answers (Transaction.h, GObjPC_TrainingCampReq.h) are still free functions of
+// later chunks.
 
 typedef std::map<DWORD, CTrainingCampCommon*> TrainingCampCharMap;
 
