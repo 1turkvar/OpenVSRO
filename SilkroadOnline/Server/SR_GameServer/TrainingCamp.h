@@ -52,6 +52,11 @@ public:
     // CTrainingCamp::BroadcastToLocalMember (0x5DE1E0): the packet to every online member
     // except the CharID (0: nobody), then the packet is freed. Provided by chunk 80.
     BOOL BroadcastToLocalMember(CMsg* pMsg, DWORD dwExceptCharID);
+    // sub_5DD1C0 (__fastcall camp, packet; the ranking answer of AQ_TrainingCampQuery kind 0):
+    // the rank (DWORD), the BYTE, the leader's name, his CharCurLevel and CharMaxLevel, the
+    // camp's GraduateCount and the name of the leader's guild (empty without one). Names above
+    // 12 characters and a camp without a record are asserted.
+    void WriteRankingEntry(CMsg* pMsg, DWORD dwRank, BYTE byValue);
     // sub_5DCDE0 (camp in eax, player in esi; CGObjPC::vf391): the member of the player's CharID
     // gets the player (+0x38) and the player the camp (+0x1CCC); the member keeps the player's
     // world / layer (+08), region and truncated position (+0C .. +12). Nothing for no player or

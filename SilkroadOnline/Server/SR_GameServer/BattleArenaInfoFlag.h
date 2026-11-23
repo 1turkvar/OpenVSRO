@@ -347,3 +347,36 @@ public:
 C_ASSERT(FIELD_OFFSET(CSetMagicOptionOP, m_mapStatus) == 0x08);
 
 C_ASSERT(sizeof(CSetMagicOptionOP) == 0x14);
+
+// CAlchemyMagicOptionOP (vftable 0xB05BC8, 8 bytes; pool 0xD15FF0 "CAlchemyMagicOptionOP", its
+// block constructor sub_66B160 only stores the vftable): the magic options of an item go onto
+// its owner (CGObjChar::m_apBindingOptionOP[1]). Slots 0 and 1 are nullsubs (0x9BF500 /
+// 0x66B100).
+class CAlchemyMagicOptionOP : public IBindingOptionOP
+{
+public:
+    virtual void Init(CGObjPC* pOwner)                                      // 0
+    {
+    }
+    virtual void Reset()                                                    // 1
+    {
+    }
+    // CAlchemyMagicOptionOP::vf03 (0x66B180): every magic parameter of the item (MagParamNum,
+    // asserted above 12) on the item's owner (CGItemEquip::ApplyMagicOptParam with its MLevel);
+    // a parameter without a descriptor asserts. 1.
+    virtual WORD Apply(CGObjPC* pOwner, CGItem* pItem);                     // 3
+    // 4 (sub_66E1E0, folded with CSocketOptionOP's) / 5 (sub_66B220, folded with
+    // CSocketOptionOP's): logged ("CSocketOptionOP::..." in both) and asserted, 0.
+    virtual BYTE AddBindingOption(DWORD dwArg1, DWORD dwArg2);              // 4
+    virtual BYTE RemoveBindingOption(DWORD dwArg1, DWORD dwArg2, DWORD dwArg3); // 5
+    // CAlchemyMagicOptionOP::vf06 / vf07 (0x66B240 / 0x66B260): logged and asserted. The binary
+    // returns BSAssertFail's eax.
+    virtual void PutOnTheBindingItem(CGObjPC* pOwner, CGItem* pItem);       // 6
+    virtual void PutoutTheBindingItem(CGObjPC* pOwner, CGItem* pItem);      // 7
+    // CAlchemyMagicOptionOP::vf09 (0x66B120)
+    virtual void Delete();                                                  // 9
+
+    static CChunkAllocatorST<CAlchemyMagicOptionOP> s_Pool;
+};
+
+C_ASSERT(sizeof(CAlchemyMagicOptionOP) == 0x08);

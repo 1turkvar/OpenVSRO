@@ -13,6 +13,7 @@
 #include "NavMesh_new/MapLoader.h"
 #include "NavMesh_new/RTNavEdge.h"
 #include "NavMesh_new/RTNavMesh.h"
+#include "NavMesh_new/RTNavMeshTerrain.h"        // CRTNavMeshTerrain::LinkEdges
 
 static const char s_szRegionManagerBodyFile[] =
     "D:\\WORK2005\\Source\\JMX_Library\\NavMesh_new\\RegionManagerBody.cpp";
@@ -146,6 +147,31 @@ void CRegionMeshCache::ForEach(PFN_MESH pfn)
 
 // ---------------------------------------------------------------------------------------------
 // CRegionManagerBody: the meshes
+
+// CRegionManagerBody::vf01: the flags and the region info switch, "regioninfo.txt" (an assert
+// dialog, line 101, when it fails), the map loader with the file manager and the path, then the
+// event zones (with the map loader's file manager). The map loader's result.
+BOOL CRegionManagerBody::Load(IGFXFileManager* pFileManager, const char* pszPath,
+                              int bSkipRegionInfo, DWORD dwFlags)
+{
+    m_dwFlags = dwFlags;
+    m_bSkipRegionInfo = bSkipRegionInfo;
+    if (!bSkipRegionInfo && !LoadRegionInfo(pFileManager)
+        && !BSAssertDialog(101, s_szRegionManagerBodyFile, "bOk"))
+    {
+        DebugBreak();
+    }
+    BOOL bResult = g_pMapLoader->Initialize(pFileManager, pszPath);
+    LoadEventZones(g_pMapLoader->m_pFileManager, bSkipRegionInfo);
+    return bResult;
+}
+
+// NoOp_16 (0x98AA50)
+void CRegionManagerBody::OnVisitMeshB(CRTNavMesh* pMesh)
+{
+    if (pMesh->m_nType == 1)
+        static_cast<CRTNavMeshTerrain*>(pMesh)->LinkEdges(0);
+}
 
 void CRegionManagerBody::VisitMeshes()
 {

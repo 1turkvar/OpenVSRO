@@ -179,7 +179,7 @@ BOOL CGameWorldMgr::HasWorld48(WORD wWorldID)
 
 void* CGameWorldMgr::Sub5F8F90(const DWORD* pdwKey)
 {
-    return BoxOffice_vf06(GetBoxOffice(), pdwKey, 0);
+    return GetBoxOffice()->FindWicket(pdwKey, 0);
 }
 
 // sub_5F6B80: an ID 0 or above the world count (+0x0C, the map's size) is asserted like a
@@ -434,7 +434,9 @@ int CGameWorldMgr::ResetWorlds()
         if (it->second)
             it->second->ResetLayers();
     }
-    return BoxOffice_vf03(GetBoxOffice());
+    // The binary returns CBoxOffice::Clear's eax (the wicket map's head node).
+    GetBoxOffice()->Clear();
+    return 0;
 }
 
 // sub_5F9950
@@ -745,7 +747,7 @@ void CGameWorldMgr::OnCloseLayer(CMsg* pMsg)
     CGameWorld* pWorld = FindWorld(awKey[0]);
     CGameWorldLayer* pLayer = pWorld ? pWorld->GetLayer(awKey[1]) : NULL;
     CWicket* pWicket =
-        pLayer ? (CWicket*)BoxOffice_vf06(GetBoxOffice(), (const DWORD*)awKey, 0) : NULL;
+        pLayer ? GetBoxOffice()->FindWicket((const DWORD*)awKey, 0) : NULL;
     if (!pWicket)
     {
         BSAssertFail();
@@ -800,7 +802,7 @@ WORD CGameWorldMgr::Sub5F7520(CGObjPC* pPC, const DWORD* pdwKey)
     WORD wResult = (WORD)pWorld->CheckEnter(pPC, pwKey[1]);
     if (wResult != 1)
         return wResult;
-    return BoxOffice_vf07(GetBoxOffice(), pPC, pdwKey, -1) ? 1 : 9;
+    return GetBoxOffice()->EnterWicket(pPC, pdwKey, -1) ? 1 : 9;
 }
 
 // sub_5F7580: the key is the stack DWORD {1, 1}; the object's position (slot 5) is compared as
@@ -859,7 +861,7 @@ void CGameWorldMgr::OnWaitResponse(trs_wait_response* pJob, BYTE byAnswer)
 {
     if (pJob->m_byQueryType == 7)
     {
-        BoxOffice_vf10(GetBoxOffice(), pJob->m_dwTarget, pJob->m_dwSubjectID, byAnswer);
+        GetBoxOffice()->OnAnswer(pJob->m_dwTarget, pJob->m_dwSubjectID, byAnswer);
         return;
     }
     BSAssertFail();

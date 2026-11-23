@@ -130,6 +130,10 @@ public:
     // the statement is missing; TRUE for the other kinds.
     BOOL Init(int nKind, DWORD dwCharID, DWORD dwDonorCharID, BYTE byBuffType,
               const std::string* pStr, int nRemainBuffPoint);
+    // sub_5E13C0 (job in eax; the failure path of the manager's answer, TrainingCamp.cpp): the
+    // failed update of the kind logged (0 honor ranking, 1 exp save-up, 2 exp buff). The binary
+    // returns LogPrintf's al (or the kind minus 2); the only caller passes it on.
+    void LogUpdateFailure();
 
 public:
     int                 m_nKind;        // +28 the kind: 0 honor ranks, 1 / 2 an update; 3
@@ -301,13 +305,8 @@ class TrainingCampMember;
 
 class TrainingCampMemberBuffData;
 
-// sub_5E3980 (member in eax, donor in edi): the buff given by the donor (slots 1 ..), NULL
-// without one.
-TrainingCampMemberBuffData* TrainingCampMember_FindBuffByDonor(TrainingCampMember* pMember,
-                                                               DWORD dwDonorCharID);
-
-// sub_5E38A0 (member in edi): a free buff slot, NULL without one.
-TrainingCampMemberBuffData* TrainingCampMember_FindFreeBuff(TrainingCampMember* pMember);
+// sub_5E3980 / sub_5E38A0: TrainingCampMember::FindBuffByDonor / FindFreeBuff
+// (ServerCommon/TrainingCampCommon.h, defined in TrainingCamp.cpp).
 
 // 0x5E3A00: TrainingCampMember::GetSaveUpBuff (ServerCommon/TrainingCampCommon.h).
 // sub_5E1E90 (type in al): TRUE for the buff types 5, 8 and 9.

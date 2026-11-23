@@ -1178,6 +1178,100 @@ BOOL BattleArena_HasGameWorld(DWORD dwWorldID)
 }
 
 // ---------------------------------------------------------------------------------------------
+// CAlchemyMagicOptionOP (chunk 62)
+
+// The pool's dynamic initializer (sub_66B280; the AUTO pass took it for an STL instance).
+CChunkAllocatorST<CAlchemyMagicOptionOP> CAlchemyMagicOptionOP::s_Pool(NULL, 0, 500,
+                                                                       "CAlchemyMagicOptionOP");
+
+// sub_66B110 (__cdecl): a block of the pool, marked in use.
+IBindingOptionOP* BindingOptionOP_New1()
+{
+    CAlchemyMagicOptionOP* pOP = CAlchemyMagicOptionOP::s_Pool.Alloc();
+    pOP->m_bInUse = 1;
+    return pOP;
+}
+
+// CAlchemyMagicOptionOP::vf09: as CSetMagicOptionOP::Delete.
+void CAlchemyMagicOptionOP::Delete()
+{
+    if (!m_bInUse)
+    {
+        LogPrintf(0x2000000, "why do you about to delete already deleted !!! [%s]",
+                  "CAlchemyMagicOptionOP");
+        BSAssertFail();
+        return;
+    }
+    m_bInUse = 0;
+    Reset();
+    s_Pool.Free(this);
+}
+
+// CAlchemyMagicOptionOP::vf03 (__thiscall, the owner is not read)
+WORD CAlchemyMagicOptionOP::Apply(CGObjPC* /*pOwner*/, CGItem* pItem)
+{
+    BYTE byCount = pItem->GetRecord()->GetMagParamNumChecked();
+    for (int i = 0; i < (int)byCount; ++i)
+    {
+        WORD wHigh = 0;
+        DWORD dwValue = 0;
+        DWORD dwMLevel = 0;
+        mfunc_desc* pDesc = pItem->GetMagParamDesc(i, &wHigh, &dwValue, &dwMLevel);
+        if (pDesc)
+            ((CGItemEquip*)pItem)->ApplyMagicOptParam(pDesc->m_dwCode, (int)dwValue, dwMLevel,
+                                                      NULL);
+        else
+            BSAssertFail();
+    }
+    return 1;
+}
+
+// sub_66E1E0 (the code of CSocketOptionOP::AddBindingOption, folded)
+BYTE CAlchemyMagicOptionOP::AddBindingOption(DWORD /*dwArg1*/, DWORD /*dwArg2*/)
+{
+    LogPrintf(0x2000001, "## Illegal ## CSocketOptionOP::AddBindingOption Entered!");
+    BSAssertFail();
+    return 0;
+}
+
+// sub_66B220 (CSocketOptionOP::RemoveBindingOption is folded into this code)
+BYTE CAlchemyMagicOptionOP::RemoveBindingOption(DWORD /*dwArg1*/, DWORD /*dwArg2*/,
+                                                DWORD /*dwArg3*/)
+{
+    LogPrintf(0x2000001, "## Illegal ## CSocketOptionOP::RemoveBindingOption Entered!");
+    BSAssertFail();
+    return 0;
+}
+
+// CAlchemyMagicOptionOP::vf06
+void CAlchemyMagicOptionOP::PutOnTheBindingItem(CGObjPC* /*pOwner*/, CGItem* /*pItem*/)
+{
+    LogPrintf(0x2000001, "## Illegal ##  CAlchemyMagicOptionOP::PutonTheBindingItem Entered!");
+    BSAssertFail();
+}
+
+// CAlchemyMagicOptionOP::vf07
+void CAlchemyMagicOptionOP::PutoutTheBindingItem(CGObjPC* /*pOwner*/, CGItem* /*pItem*/)
+{
+    LogPrintf(0x2000001, "## Illegal ##  CAlchemyMagicOptionOP::PutoutTheBindingItem Entered!");
+    BSAssertFail();
+}
+
+// sub_66C050 (slot 2 of the three operators): slot 9.
+void IBindingOptionOP::Release()
+{
+    Delete();
+}
+
+// sub_66BED0 (__cdecl): a block of the CSetMagicOptionOP pool, marked in use.
+IBindingOptionOP* BindingOptionOP_New2()
+{
+    CSetMagicOptionOP* pOP = CSetMagicOptionOP::s_Pool.Alloc();
+    pOP->m_bInUse = 1;
+    return pOP;
+}
+
+// ---------------------------------------------------------------------------------------------
 // CSetMagicOptionOP (chunk 52)
 
 CChunkAllocatorST<CSetMagicOptionOP> CSetMagicOptionOP::s_Pool(NULL, 0, 500, "CSetMagicOptionOP");

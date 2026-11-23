@@ -61,8 +61,7 @@ extern GAME_DATA_BUFFER g_GuildDataBuffer;
 // (TrainingCampCommon.h).
 // sub_5E3A20 / 0x5E3AB0: TrainingCampMember::CountDonorBuffs / IsSaveUpBuffType2
 // (TrainingCampCommon.h).
-// sub_5E3900 (member in ecx): the first buff of type 4 with a record from slot 1, NULL without.
-TrainingCampMemberBuffData* TrainingCampMember_FindDonorBuff(TrainingCampMember* pMember);
+// sub_5E3900: TrainingCampMember::FindDonorBuff (TrainingCampCommon.h).
 // sub_5DD350 (camp in eax; sub_4E4780).
 DWORD TrainingCamp_Sub5DD350(CTrainingCampCommon* pCamp);
 class CTrainingCampManager;

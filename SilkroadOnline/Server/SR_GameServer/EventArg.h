@@ -11,6 +11,7 @@
 #include "BSLib/ChunkAllocator.h"
 #include "ServerCommon/GameWorldCommon.h"
 #include "SR_GameServer/AIHive.h"
+#include "SR_GameServer/BoxOffice.h"           // CBoxOffice
 #include "SR_GameServer/GObj.h"
 #include "SR_GameServer/GameTriggerCommon.h"   // GameTriggerEventMap, GameTriggerVariableMap
 #include "SR_GameServer/TriggeredActor.h"      // CTriggeredActorMgr
@@ -183,7 +184,7 @@ public:
     }
     CBoxOffice* GetBoxOffice()
     {
-        return (CBoxOffice*)m_abBoxOffice;
+        return &m_BoxOffice;
     }
 
     // sub_5F5B60 (chunk 108): the game world instances; 0 on failure.
@@ -353,7 +354,7 @@ private:
     // +0x00 vftable 0xB00570
     WorldMap            m_mapWorld;             // +0x04 (sub_5F9BC0)
     WorldByCodeNameMap  m_hashWorldByCodeName;  // +0x10 (sub_5F9D20)
-    BYTE                m_abBoxOffice[0x10];    // +0x38 CBoxOffice (sub_602E30 / sub_602F00)
+    CBoxOffice          m_BoxOffice;            // +0x38 (sub_602E30 / sub_602F00)
     WorldMap48          m_map48;                // +0x48 (sub_5F9BC0)
 };
 
@@ -361,20 +362,10 @@ C_ASSERT(sizeof(CGameWorldMgr) == 0x54);
 
 // The world slots CGameWorldMgr calls (CGameWorld, GameWorld.h): Update (16), Slot30,
 // SpawnObject (6), Slot05, OnPCLeave (15) and CheckEnter (20).
-// CBoxOffice::vf03 (+0x0C; CGameWorldMgr::ResetWorlds). Provided by chunk 47.
-int BoxOffice_vf03(CBoxOffice* pBoxOffice);
 
 // Slot 45 (+0xB4) of a game world (CGameWorld_Siege: 0x601C80, a folded DWORD getter):
 // CGameWorld::Slot45 (GameWorld.h).
 
-// CBoxOffice::vf06 (0x6030B0) Provided by chunk 47 (the virtual call of sub_5F8F90).
-void* BoxOffice_vf06(CBoxOffice* pBoxOffice, const DWORD* pdwKey, int nZero);
-
-// CBoxOffice::vf07 (0x603170, +0x1C; CGameWorldMgr::Sub5F7520). Provided by chunk 62.
-BYTE BoxOffice_vf07(CBoxOffice* pBoxOffice, CGObjPC* pPC, const DWORD* pdwKey, int nArg);
-
-// CBoxOffice::vf10 (0x603270, +0x28; CGameWorldMgr::OnWaitResponse): the wicket of the world
-// key (vf06) gets the answer of the object (its slot 6). Provided by chunk 62.
-int BoxOffice_vf10(CBoxOffice* pBoxOffice, DWORD dwObjID, DWORD dwWorldKey, DWORD dwAnswer);
+// CBoxOffice's slots 3, 6, 7 and 10: BoxOffice.h.
 
 // sub_5ECFB0: Wicket_IsOnThisServer (BoxOffice.h).

@@ -210,6 +210,15 @@ public:
     // 0x5E3AB0 (IDA's NoOp_7, member in ecx): the save-up buff is of type 2; 0 (the NULL
     // pointer) without it.
     BOOL IsSaveUpBuffType2();
+    // sub_5E38A0 (member in edi): the first buff of the slots 1 .. GetBuffSlotCount() - 1 whose
+    // record has no donor (the record is not checked), NULL without one.
+    TrainingCampMemberBuffData* FindFreeBuff();
+    // sub_5E3900 (member in ecx): the first buff from slot 1 with a record of type 4, NULL
+    // without one.
+    TrainingCampMemberBuffData* FindDonorBuff();
+    // sub_5E3980 (member in eax, donor in edi): the first buff from slot 1 with a record of the
+    // donor, NULL without one.
+    TrainingCampMemberBuffData* FindBuffByDonor(DWORD dwDonorCharID);
 
 public:
     DWORD                                       m_dwStatus;     // +04 -1 when free
@@ -278,6 +287,9 @@ public:
     // Game server (SR_GameServer\TrainingCamp.cpp): sub_5E44E0 (camp in esi; the 0xB47A answer):
     // GraduateCount of the record, asserted (then read) without one.
     int GetGraduateCount();
+    // Game server (TrainingCamp.cpp): sub_5E43A0 (camp in eax): the Rank of the record, 5 without
+    // one.
+    BYTE GetRank();
 
 public:
     CInstanceTrainingCamp*          m_pCamp;        // +04

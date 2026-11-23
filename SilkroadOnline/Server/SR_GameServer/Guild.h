@@ -270,6 +270,9 @@ public:
                                 const std::string& strKillerName,
                                 const std::string& strVictimName);         // 7
 
+    // sub_5DCC10 (TrainingCamp.cpp): the first guild (by ID) with a member of the CharID, NULL
+    // for 0 or none.
+    CGuildCommon* FindGuildByMember(DWORD dwCharID);
     // sub_411600 (manager in ecx, ID pushed): the game server's CGuildMgrCommon::FindGuild (one
     // folded copy with CTrainingCampMgrCommon::FindCamp).
     CGuild* FindGuild(DWORD dwGuildID)

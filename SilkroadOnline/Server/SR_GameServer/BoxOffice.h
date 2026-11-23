@@ -3,16 +3,19 @@
 #include <winsock2.h>
 #include <windows.h>
 #include <list>
+#include <map>
 
 #include "BSLib/ChunkAllocator.h"
 #include "ServerCommon/GameWorldCommon.h"       // sGameWorldCreateParam
 
 class CGObjChar;
 
+class CGObj;
+
 // BoxOffice.h: CWicket (vftable 0xB011E8, 13 slots, 0x48 bytes; pooled) and CBoxOffice
-// (vftable 0xB01220). A wicket lets a group of players (the JIDs of its list) into a game world
-// instance: its world key (+8) and the create parameters of the world (+0x10). CBoxOffice comes
-// with a later chunk.
+// (vftable 0xB01220, 11 slots, 0x10 bytes; the member +0x38 of CGameWorldMgr). A wicket lets a
+// group of players (the JIDs of its list) into a game world instance: its world key (+8) and the
+// create parameters of the world (+0x10). The box office keeps the wickets by world key.
 
 // The object +8 of the caller of sub_5ECFB0 (a WICKET_TARGET; only the WORD +8, the folded
 // getter 0x53BFA0, a game server index, is known). The owner class is not known yet: the
@@ -142,3 +145,52 @@ C_ASSERT(FIELD_OFFSET(CWicket, m_Param) == 0x10);
 C_ASSERT(FIELD_OFFSET(CWicket, m_listJID) == 0x3C);
 
 C_ASSERT(sizeof(CWicket) == 0x48);
+
+// CBoxOffice (vftable 0xB01220, 0x10 bytes): the wickets of the game world manager by world key
+// (WICKET_WORLD_KEY as a DWORD). Its constructor (sub_602F00) and destructor (vf00 0x602E90)
+// are the compiler's. The wickets come from CWicket's pool (PoolObject_Alloc, sub_601CF0) and go
+// back with PoolObject_FreePtr (sub_601D00).
+class CBoxOffice
+{
+public:
+    typedef std::map<DWORD, CWicket*> WicketMap;
+
+    virtual ~CBoxOffice() {}                                                // 0
+    // 1 (ReturnConst_1 0x455EB0).
+    virtual int Slot01()
+    {
+        return 1;
+    }
+    // CBoxOffice::vf02 (0x602F50): slot 3. The binary returns slot 3's eax.
+    virtual void Reset();                                                   // 2
+    // CBoxOffice::vf03 (0x602F60): every wicket is reset (its slot 3) and given back, the map
+    // emptied. The binary returns the map's head node.
+    virtual void Clear();                                                   // 3
+    // CBoxOffice::vf04 (0x603020): a new wicket of the world key (CWicket::Init with the
+    // argument and the parameters); 1. An existing key asserts, 0.
+    virtual BYTE CreateWicket(const DWORD* pdwKey, DWORD dwArg,
+                              const sGameWorldCreateParam* pParam);         // 4
+    // CBoxOffice::vf05 (0x603130): the wicket of the key leaves the map (slot 6 with 1), is
+    // reset and given back; a missing one asserts. The binary returns the release's eax.
+    virtual void DeleteWicket(const DWORD* pdwKey);                         // 5
+    // CBoxOffice::vf06 (0x6030B0): the wicket of the key (erased from the map for bErase 1);
+    // NULL (asserted) without one.
+    virtual CWicket* FindWicket(const DWORD* pdwKey, BYTE bErase);          // 6
+    // CBoxOffice::vf07 (0x603170): the wicket of the object's world (slot 5 of the object writes
+    // its position over the first argument's slot) must exist; then the wicket of the key gets
+    // the object (its slot 7). 0 when either is missing.
+    virtual BYTE EnterWicket(CGObj* pObj, const DWORD* pdwKey, int nArg);   // 7
+    // CBoxOffice::vf08 (0x6031D0): the wicket of the ticket's world / layer (WORDs of +0x20 /
+    // +0x24; world 0xFFFF asserts) gets the ticket (its slot 4); asserted without one.
+    virtual void OnTicketCreated(DWORD dwJID, const WICKET_TICKET* pTicket); // 8
+    // CBoxOffice::vf09 (0x603230): slot 5 of the wicket of the key; BSAssertFail's eax without.
+    virtual int Slot09(DWORD dwArg, DWORD dwWorldKey);                      // 9
+    // CBoxOffice::vf10 (0x603270): the wicket of the key gets the answer of the object (its
+    // slot 6); asserted without one. The binary returns the slot's (or the assert's) eax.
+    virtual void OnAnswer(DWORD dwObjID, DWORD dwWorldKey, BYTE byAnswer);  // 10
+
+public:
+    WicketMap   m_mapWicket;        // +04
+};
+
+C_ASSERT(sizeof(CBoxOffice) == 0x10);

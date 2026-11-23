@@ -376,9 +376,10 @@ protected:
     void AddRegionArea(const int* pnRect, WORD wRegionID, BYTE byType, int nIndexName,
                        const std::string* pstrName);
 
-    // The empty mesh callbacks of VisitMeshes (NoOp_17 / NoOp_16, retn 4).
-    void OnVisitMeshA(CRTNavMesh* pMesh) {}
-    void OnVisitMeshB(CRTNavMesh* pMesh) {}
+    // The mesh callbacks of VisitMeshes (IDA's NoOp_17 / NoOp_16, retn 4; not empty): a terrain
+    // mesh (m_nType 1) gets sub_99F320 (chunk 92) / LinkEdges(0) (the global edges).
+    void OnVisitMeshA(CRTNavMesh* pMesh) {}     // chunk 92 (0x98AA70)
+    void OnVisitMeshB(CRTNavMesh* pMesh);       // 0x98AA50
     // sub_98D2B0 (chunk 123): slot 4 of the mesh.
     void ActivateMesh(CRTNavMesh* pMesh);
     // sub_98A9A0 / sub_98AA10 (chunks 123 / 106): the load and unload callbacks of the cache.

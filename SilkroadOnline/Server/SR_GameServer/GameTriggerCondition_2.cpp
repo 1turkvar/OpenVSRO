@@ -226,3 +226,36 @@ CGameTriggerCondition* CGameTriggerCondition::Create(const RefTriggerCondition* 
         return NULL;
     return pCondition;
 }
+
+// ---------------------------------------------------------------------------------------------
+// CGameTriggerCondition_USER_LEVEL (chunk 62)
+
+// CGameTriggerCondition_USER_LEVEL::ctor
+CGameTriggerCondition_USER_LEVEL::CGameTriggerCondition_USER_LEVEL()
+{
+    CGameTriggerCondition::Clear();
+    m_str7C.clear();
+    m_dw98 = 0;
+}
+
+// CGameTriggerCondition_USER_LEVEL::dtor
+CGameTriggerCondition_USER_LEVEL::~CGameTriggerCondition_USER_LEVEL()
+{
+    CGameTriggerCondition::Clear();
+    m_str7C.clear();
+    m_dw98 = 0;
+}
+
+// CGameTriggerCondition_USER_LEVEL::vf01
+void CGameTriggerCondition_USER_LEVEL::Clear()
+{
+    CGameTriggerCondition::Clear();
+    m_str7C.clear();
+    m_dw98 = 0;
+}
+
+// CGameTriggerCondition_USER_LEVEL::vf04
+void CGameTriggerCondition_USER_LEVEL::Release()
+{
+    PoolObject_Release(this, "CGameTriggerCondition_USER_LEVEL");
+}

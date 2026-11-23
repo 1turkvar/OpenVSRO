@@ -230,13 +230,13 @@ BOOL AQ_TrainingCampQuery::Init(int nKind, DWORD dwCharID, DWORD dwDonorCharID, 
         TrainingCampMemberBuffData* pBuff;
         if (m_byBuffType)
         {
-            pBuff = TrainingCampMember_FindBuffByDonor(pMember, m_dwDonorCharID);
+            pBuff = pMember->FindBuffByDonor(m_dwDonorCharID);
         }
         else
         {
-            pBuff = TrainingCampMember_FindBuffByDonor(pMember, m_dwDonorCharID);
+            pBuff = pMember->FindBuffByDonor(m_dwDonorCharID);
             if (!pBuff)
-                pBuff = TrainingCampMember_FindFreeBuff(pMember);
+                pBuff = pMember->FindFreeBuff();
         }
         if (!pBuff)
         {

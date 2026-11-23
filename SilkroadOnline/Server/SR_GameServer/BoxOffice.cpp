@@ -380,3 +380,115 @@ void CWicket::Clear()
     m_Param.m_b4 = 1;
     m_Param.m_vecParam.clear();
 }
+
+// ---------------------------------------------------------------------------------------------
+// CBoxOffice (chunk 62)
+
+// CBoxOffice::vf02
+void CBoxOffice::Reset()
+{
+    Clear();
+}
+
+// CBoxOffice::vf03
+void CBoxOffice::Clear()
+{
+    for (WicketMap::iterator it = m_mapWicket.begin(); it != m_mapWicket.end(); ++it)
+    {
+        CWicket* pWicket = it->second;
+        pWicket->Reset();
+        PoolObject_FreePtr(pWicket);
+    }
+    m_mapWicket.clear();
+}
+
+// CBoxOffice::vf04
+BYTE CBoxOffice::CreateWicket(const DWORD* pdwKey, DWORD dwArg,
+                              const sGameWorldCreateParam* pParam)
+{
+    if (m_mapWicket.find(*pdwKey) != m_mapWicket.end())
+    {
+        BSAssertFail();
+        return 0;
+    }
+    CWicket* pWicket = PoolObject_Alloc<CWicket>();
+    pWicket->Init(pdwKey, dwArg, pParam);
+    m_mapWicket.insert(WicketMap::value_type(*pdwKey, pWicket));
+    return 1;
+}
+
+// CBoxOffice::vf05
+void CBoxOffice::DeleteWicket(const DWORD* pdwKey)
+{
+    CWicket* pWicket = FindWicket(pdwKey, 1);
+    if (!pWicket)
+    {
+        BSAssertFail();
+        return;
+    }
+    pWicket->Reset();
+    PoolObject_FreePtr(pWicket);
+}
+
+// CBoxOffice::vf06
+CWicket* CBoxOffice::FindWicket(const DWORD* pdwKey, BYTE bErase)
+{
+    WicketMap::iterator it = m_mapWicket.find(*pdwKey);
+    if (it == m_mapWicket.end())
+    {
+        BSAssertFail();
+        return NULL;
+    }
+    CWicket* pWicket = it->second;
+    if (bErase == 1)
+        m_mapWicket.erase(it);
+    return pWicket;
+}
+
+// CBoxOffice::vf07
+BYTE CBoxOffice::EnterWicket(CGObj* pObj, const DWORD* pdwKey, int nArg)
+{
+    // The position is written into the stack slot of the first argument.
+    GOBJ_POSITION pos;
+    const GOBJ_POSITION* pPos = pObj->GetWorldID(&pos);
+    if (!FindWicket((const DWORD*)pPos, 0))
+        return 0;
+    CWicket* pWicket = FindWicket(pdwKey, 0);
+    if (!pWicket)
+        return 0;
+    return pWicket->Slot07((DWORD*)pObj, nArg);
+}
+
+// CBoxOffice::vf08
+void CBoxOffice::OnTicketCreated(DWORD dwJID, const WICKET_TICKET* pTicket)
+{
+    WORD wLayerID = (WORD)pTicket->dwLayerID;
+    WORD wWorldID = (WORD)pTicket->dwWorldID;
+    if (wWorldID == 0xFFFF)
+        BSAssertFail();
+    DWORD dwKey = MAKELONG(wWorldID, wLayerID);
+    CWicket* pWicket = FindWicket(&dwKey, 0);
+    if (pWicket)
+        pWicket->OnTicketCreated(dwJID, pTicket);
+    else
+        BSAssertFail();
+}
+
+// CBoxOffice::vf09
+int CBoxOffice::Slot09(DWORD dwArg, DWORD dwWorldKey)
+{
+    CWicket* pWicket = FindWicket(&dwWorldKey, 0);
+    if (pWicket)
+        return pWicket->Slot05(dwArg);
+    return BSAssertFail();
+}
+
+// CBoxOffice::vf10
+void CBoxOffice::OnAnswer(DWORD dwObjID, DWORD dwWorldKey, BYTE byAnswer)
+{
+    CWicket* pWicket = FindWicket(&dwWorldKey, 0);
+    if (pWicket)
+        pWicket->OnAnswer(dwObjID, byAnswer);
+    else
+        BSAssertFail();
+}

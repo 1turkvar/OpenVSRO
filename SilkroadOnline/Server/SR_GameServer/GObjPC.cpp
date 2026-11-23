@@ -4814,7 +4814,7 @@ void CGObjPC::Sub4E4170()
         Sub4E4410(8);
     for (DWORD i = 0; i < (DWORD)Vector3C_Size(pMember); ++i)
     {
-        TrainingCampMemberBuffData* pBuff = TrainingCampMember_FindDonorBuff(pMember);
+        TrainingCampMemberBuffData* pBuff = pMember->FindDonorBuff();
         if (pBuff)
             4E4580(8, 0, pBuff->m_pRecord->DonorCharID);
     }
@@ -4852,7 +4852,7 @@ void CGObjPC::TakeDonorBuffPoints(int* pnLeft, int* pnTaken, DWORD* pdwDonor)
         return;
     if (!pMember->IsLeader() && !pMember->IsTrainee())
         return;
-    TrainingCampMemberBuffData* pBuff = TrainingCampMember_FindDonorBuff(pMember);
+    TrainingCampMemberBuffData* pBuff = pMember->FindDonorBuff();
     if (!pBuff)
         return;
     CInstanceTrainingCampBuffStatus* pRec = pBuff->m_pRecord;

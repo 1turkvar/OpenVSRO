@@ -3,6 +3,7 @@
 #include <winsock2.h>
 #include <windows.h>
 
+#include <string.h>
 #include <hash_map>
 #include <list>
 #include <map>
@@ -102,6 +103,21 @@ C_ASSERT(sizeof(SObjExtInfo) == 0x38);
 // about Y, the position and the two matrices sub_9A8B10 (chunk 62) builds from them.
 struct SDungeonEnterPos
 {
+    // Inline in std::map<std::string, SDungeonEnterPos>::operator[] (0x9AB980): both matrices
+    // zeroed, then their diagonals 1.0; the rest is not set.
+    SDungeonEnterPos()
+    {
+        memset(&matWorld, 0, sizeof(matWorld) + sizeof(matInvWorld));
+        matWorld._44 = 1.0f;
+        matWorld._33 = 1.0f;
+        matWorld._22 = 1.0f;
+        matWorld._11 = 1.0f;
+        matInvWorld._44 = 1.0f;
+        matInvWorld._33 = 1.0f;
+        matInvWorld._22 = 1.0f;
+        matInvWorld._11 = 1.0f;
+    }
+
     WORD        wRegionID;      // +00
     WORD        w02;            // +02
     float       fAngle;         // +04 rotation about Y (radians)
@@ -189,6 +205,11 @@ public:
     CMapLoader();
     virtual ~CMapLoader();                                                      // 0
 
+    // sub_9A96F0 (loader in edx, file manager in ecx, path pushed; CRegionManagerBody::Load):
+    // the file manager (GFXFileManager.dll when pFileManager is NULL), then mapinfo.mfo,
+    // object.ifo, objext.ifo, tile2d.ifo and dungeon\dungeoninfo.txt. Provided by chunk 62
+    // (pending there).
+    BOOL Initialize(IGFXFileManager* pFileManager, const char* pszPath);
     // sub_9A8000 (archive in eax, loader in ecx): the 12-byte header (asserts that the archive
     // is open; nothing is read when it is not), the map info and the region bits.
     void LoadMapInfo(CJArchiveFm* pArchive);

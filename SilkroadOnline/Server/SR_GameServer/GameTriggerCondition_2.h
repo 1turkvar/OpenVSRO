@@ -126,4 +126,39 @@ GAME_TRIGGER_CONDITION_LEAF(CGameTriggerCondition_MONSTER_HIVE_KILL)        // 2
 GAME_TRIGGER_CONDITION_LEAF(CGameTriggerCondition_MONSTER_RARITY_KILL)      // 2-2-3 0x691B20
 GAME_TRIGGER_CONDITION_LEAF(CGameTriggerCondition_MONSTER_LEVEL_KILL)       // 2-2-4 0x691B70
 GAME_TRIGGER_CONDITION_LEAF(CGameTriggerCondition_VARIABLE_SINGLE)          // 2-3-1 0x691BC0
-GAME_TRIGGER_CONDITION_LEAF(CGameTriggerCondition_USER_LEVEL)               // 2-4-1 0x691C10
+// 2-4-1 (vftable 0xB08674, 0x9C bytes; Create 0x691C10): the level condition, with a string and
+// a DWORD of its own (set by slot 5, chunk 111).
+class CGameTriggerCondition_USER_LEVEL : public CGameTriggerCondition
+{
+public:
+    // CGameTriggerCondition_USER_LEVEL::ctor (0x6916A0): the base, the string, then the base's
+    // Clear (called directly), the string cleared and +0x98 zero.
+    CGameTriggerCondition_USER_LEVEL();
+    // CGameTriggerCondition_USER_LEVEL::dtor (0x691730; slot 0 0x696AD0): the same reset, then
+    // the string and the base.
+    virtual ~CGameTriggerCondition_USER_LEVEL();                            // 0
+
+    static CGameTriggerCondition_USER_LEVEL* Create();
+    // CGameTriggerCondition_USER_LEVEL::vf01 (0x6919C0): the base's Clear, the string cleared,
+    // +0x98 zero. The binary returns the string clear's eax.
+    virtual void Clear();                                                   // 1
+    // CGameTriggerCondition_USER_LEVEL::vf03 (0x691940, chunk 111)
+    virtual int Slot03();                                                   // 3
+    // CGameTriggerCondition_USER_LEVEL::vf04 (0x691C20): the release to the pool ("why do you
+    // about to delete already deleted !!!" and an assert when it is not in use).
+    virtual void Release();                                                 // 4
+    // CGameTriggerCondition_USER_LEVEL::vf05 (0x6917D0, chunk 111)
+    virtual int Init(const RefTriggerCondition* pRef, CGameTrigger* pTrigger); // 5
+    void ResetForPool() { Clear(); }
+
+public:
+    BYTE        m_bInUse;           // +78
+    std::string m_str7C;            // +7C
+    DWORD       m_dw98;             // +98
+
+    static CChunkAllocatorST<CGameTriggerCondition_USER_LEVEL> s_Pool;
+};
+
+C_ASSERT(FIELD_OFFSET(CGameTriggerCondition_USER_LEVEL, m_str7C) == 0x7C);
+C_ASSERT(FIELD_OFFSET(CGameTriggerCondition_USER_LEVEL, m_dw98) == 0x98);
+C_ASSERT(sizeof(CGameTriggerCondition_USER_LEVEL) == 0x9C);

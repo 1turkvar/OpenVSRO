@@ -1456,3 +1456,116 @@ int CTrainingCampCommon::GetGraduateCount()
         BSAssertFail();
     return m_pCamp->GraduateCount;
 }
+
+// sub_5E43A0
+BYTE CTrainingCampCommon::GetRank()
+{
+    if (m_pCamp)
+        return m_pCamp->Rank;
+    return 5;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Chunk 62
+
+// sub_5DCC10
+CGuildCommon* CGuildManager::FindGuildByMember(DWORD dwCharID)
+{
+    if (!dwCharID)
+        return NULL;
+    for (GuildMap::iterator it = m_mapGuild.begin(); it != m_mapGuild.end(); ++it)
+    {
+        CGuildCommon* pGuild = it->second;
+        if (pGuild && pGuild->FindMember(dwCharID))
+            return pGuild;
+    }
+    return NULL;
+}
+
+// sub_5DD1C0
+void CTrainingCamp::WriteRankingEntry(CMsg* pMsg, DWORD dwRank, BYTE byValue)
+{
+    if (!m_pCamp)
+        BSAssertFail();
+    CInstanceTrainingCampMember* pLeader = m_pLeader;
+    std::string strGuildName;
+    CGuildCommon* pGuild = GetSingleton_CGuildManager()->FindGuildByMember(pLeader->CharID);
+    if (pGuild)
+        pGuild->GetName(strGuildName);
+    if (pLeader->CharName.size() > 12)
+        BSAssertFail();
+    if (strGuildName.size() > 12)
+        BSAssertFail();
+    pMsg->WriteBytes(&dwRank, 4);
+    pMsg->WriteBytes(&byValue, 1);
+    *pMsg << pLeader->CharName.c_str();
+    pMsg->WriteBytes(&pLeader->CharCurLevel, 1);
+    pMsg->WriteBytes(&pLeader->CharMaxLevel, 1);
+    pMsg->WriteBytes(&m_pCamp->GraduateCount, 4);
+    *pMsg << strGuildName.c_str();
+}
+
+// sub_5E13C0
+void AQ_TrainingCampQuery::LogUpdateFailure()
+{
+    switch (m_nKind)
+    {
+    case 0:
+        LogPrintf(0x1000000,
+                  "Failed To Update Training Camp Honor Ranking, AQ_TrainingCampQuery failed!");
+        break;
+    case 1:
+        LogPrintf(0x1000000,
+                  "Failed To Update Training Camp Exp Saveup Data, AQ_TrainingCampQuery failed!");
+        break;
+    case 2:
+        LogPrintf(0x1000000,
+                  "Failed To Update Training Camp Exp Buff Data, AQ_TrainingCampQuery failed!");
+        break;
+    }
+}
+
+// sub_5E1E90
+BOOL TrainingCamp_IsBuffWithoutDonor(BYTE byBuffType)
+{
+    return byBuffType == 8 || byBuffType == 5 || byBuffType == 9;
+}
+
+// sub_5E38A0
+TrainingCampMemberBuffData* TrainingCampMember::FindFreeBuff()
+{
+    DWORD nSlotCount = (DWORD)GetBuffSlotCount();
+    if (nSlotCount <= 1)
+        return NULL;
+    for (DWORD i = 1; i < nSlotCount; ++i)
+    {
+        TrainingCampMemberBuffData* pBuff = m_vecBuff.at(i);
+        if (!pBuff->m_pRecord->DonorCharID)
+            return pBuff;
+    }
+    return NULL;
+}
+
+// sub_5E3900
+TrainingCampMemberBuffData* TrainingCampMember::FindDonorBuff()
+{
+    for (DWORD i = 1; i < (DWORD)m_vecBuff.size(); ++i)
+    {
+        TrainingCampMemberBuffData* pBuff = m_vecBuff[i];
+        if (pBuff->m_pRecord && pBuff->m_pRecord->BuffType == 4)
+            return pBuff;
+    }
+    return NULL;
+}
+
+// sub_5E3980
+TrainingCampMemberBuffData* TrainingCampMember::FindBuffByDonor(DWORD dwDonorCharID)
+{
+    for (DWORD i = 1; i < (DWORD)m_vecBuff.size(); ++i)
+    {
+        TrainingCampMemberBuffData* pBuff = m_vecBuff[i];
+        if (pBuff->m_pRecord && pBuff->m_pRecord->DonorCharID == dwDonorCharID)
+            return pBuff;
+    }
+    return NULL;
+}
