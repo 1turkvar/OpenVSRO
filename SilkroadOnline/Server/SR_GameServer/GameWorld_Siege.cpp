@@ -13,6 +13,8 @@
 #include "SR_GameServer/GameServerExtern.h"     // GetSingleton_CGameReferenceData
 #include "SR_GameServer/GameWorldExtern.h"      // GameReferenceData_PickFortressStruct
 #include "SR_GameServer/GObjPC.h"
+#include "SR_GameServer/GObjPC_COSManager.h"   // m_pRide, GetCart
+#include "SR_GameServer/TJ_PenaltyKeeper.h"      // g_pRocTopManager
 #include "SR_GameServer/GObjRelationMgr.h"      // GameMsg_Alloc
 #include "SR_GameServer/Guild.h"
 #include "SR_GameServer/SiegeFortressCommon.h"
@@ -433,4 +435,193 @@ int CGameWorld_Siege::GetDefaultReturnPoint(WORD* pwWorld, WORD* pwRegion, Vecto
         return 0;
     pPoint->Get48(pPos, pwRegion, pwWorld);
     return 1;
+}
+
+// ---------------------------------------------------------------------------------------------
+// CGameWorld_RocTop
+
+namespace
+{
+
+// off_ADE8C4: the delays of the remaining time messages (3 h .. 3 h 29 min).
+const DWORD s_adwRocTopMessageDelay[6] =
+{
+    10800000, 11700000, 12000000, 12300000, 12420000, 12540000
+};
+
+// The layer data value of slot 13: only the low DWORD is set.
+// BUG(GS-2471): the binary leaves the high DWORD as the stack had it; 0 here.
+inline void SetRocTopData(CGameWorldLayer* pLayer, const char* pszName, DWORD dwValue)
+{
+    __int64 nValue = 0;
+    *(DWORD*)&nValue = dwValue;
+    pLayer->SetData(pszName, &nValue);
+}
+
+// The code name of the object equals pszName (CompareStringA, locale 0x400, NORM_IGNORECASE |
+// NORM_IGNOREKANATYPE).
+inline BOOL IsCodeName(CGObj* pObj, const char* pszName)
+{
+    const char* pszCodeName = pObj->GetCodeName();
+    int nLen2 = lstrlenA(pszName);
+    int nLen1 = lstrlenA(pszCodeName);
+    return CompareStringA(0x400, 0x10001, pszCodeName, nLen1, pszName, nLen2) == CSTR_EQUAL;
+}
+
+// The user count of the layer to the log (slots 14 / 15).
+inline void LogRocTopUserCount(CGameWorld* pWorld, WORD wLayerID)
+{
+    CGameWorldLayer* pLayer = pWorld->GetLayer(wLayerID);
+    LogPrintf(0, "RocWorldInfo Layer : %d UserCount : %d ", wLayerID,
+              (int)pLayer->GetUsers()->size());
+}
+
+}  // namespace
+
+// CGameWorld_RocTop::ctor
+CGameWorld_RocTop::CGameWorld_RocTop()
+{
+    m_dw3C = 1;
+}
+
+// sub_5FD060
+CGameWorld_RocTop::~CGameWorld_RocTop()
+{
+}
+
+// sub_5EE6B0 (shared slot 10)
+int CGameWorld_RocTop::Slot10(const WORD* pwWorldID, WORD /*wKind*/, DWORD /*a3*/, DWORD /*a4*/)
+{
+    if ((DWORD)*pwWorldID != (DWORD)m_pRef->ID)
+    {
+        BSAssertFail();
+        return 0;
+    }
+    return (int)(INT_PTR)m_pRef;
+}
+
+// CGameWorld_RocTop::vf13
+CGameWorldLayer* CGameWorld_RocTop::CreateLayer(DWORD dwInstanceID, WORD wLayerID,
+                                                const DWORD* pdw14,
+                                                const sGameWorldCreateParam* pParam,
+                                                BYTE* pbyResult)
+{
+    CGameWorldLayer* pLayer =
+        CGameWorld::CreateLayer(dwInstanceID, wLayerID, pdw14, pParam, pbyResult);
+    if (pLayer)
+    {
+        DWORD dwNow = GetTickCount();
+        SetRocTopData(pLayer, "RocTop_Initialstage", 0);
+        SetRocTopData(pLayer, "RocTop_ElapsedTime", 0);
+        SetRocTopData(pLayer, "RocTop_LastTime", dwNow);
+        SetRocTopData(pLayer, "RocTop_NextEventTime", 0);
+        SetRocTopData(pLayer, "RocTop_pRocObject", 0);
+        SetRocTopData(pLayer, "RocTop_Step", 0);
+        SetRocTopData(pLayer, "RocTop_CrazyMessageStep", 0);
+        SetRocTopData(pLayer, "RocTop_EscapeMessageStep", 0);
+        SetRocTopData(pLayer, "RocTop_MOB_RM_SPIRITS", 1);
+        SetRocTopData(pLayer, "RocTop_MOB_RM_SPIRITS_CLON", 1);
+        SetRocTopData(pLayer, "RocTop_MOB_RM_SPIRITS_CLON2", 1);
+        SetRocTopData(pLayer, "RocTop_MOB_RM_SPIRITS_CLON3", 1);
+        pLayer->GetEventHandlers()->AddHandler(
+            2, 19, new ROCTOP_WORLD_EVENT_HANDLERS::OnUpdate_InitialSpawn, NULL);
+        pLayer->GetEventHandlers()->AddHandler(
+            2, 19, new ROCTOP_WORLD_EVENT_HANDLERS::OnUpdate, NULL);
+        SetRocTopData(pLayer, "RocTop_Initialstage", 1);
+    }
+    m_dwCloseTick = GetTickCount() + 600000;
+    return pLayer;
+}
+
+// CGameWorld_RocTop::vf14: the handlers are added to the object's own handlers (slot 181).
+BYTE CGameWorld_RocTop::OnObjectEnter(WORD wLayerID, CGObj* pObj)
+{
+    BYTE byResult = CGameWorld::OnObjectEnter(wLayerID, pObj);
+    if (!pObj->GetEventHandlers())
+    {
+        BSAssertFail();
+        return byResult;
+    }
+    if (pObj->IsMonster() == 1)
+    {
+        if (IsCodeName(pObj, "MOB_RM_ROC"))
+        {
+            CEVENTHandler* pHandler = new ROCTOP_WORLD_EVENT_HANDLERS::OnTimer_Second;
+            pHandler->SetTimer(3600000, 0);
+            pObj->GetEventHandlers()->AddHandler(1, 31, pHandler, NULL);
+            pHandler = new ROCTOP_WORLD_EVENT_HANDLERS::OnTimer;
+            pHandler->SetTimer(300000, 300000);
+            pObj->GetEventHandlers()->AddHandler(1, 20, pHandler, NULL);
+            pHandler = new ROCTOP_WORLD_EVENT_HANDLERS::OnTimer_Second_WorldClosed;
+            pHandler->SetTimer(12600000, 0);
+            pObj->GetEventHandlers()->AddHandler(1, 31, pHandler, NULL);
+            pHandler = new ROCTOP_WORLD_EVENT_HANDLERS::OnRocDead;
+            pObj->GetEventHandlers()->AddHandler(0, 2, pHandler, NULL);
+            for (int i = 0; i < 6; ++i)
+            {
+                pHandler = new ROCTOP_WORLD_EVENT_HANDLERS::OnTimer_Second_SendMessageTimeRemaining;
+                pHandler->SetTimer(s_adwRocTopMessageDelay[i], 0);
+                pObj->GetEventHandlers()->AddHandler(1, 31, pHandler, NULL);
+            }
+            __int64* pnRoc = pObj->GetWorldLayerData("RocTop_pRocObject");
+            *(DWORD*)pnRoc = (DWORD)(DWORD_PTR)pObj;
+            pObj->SetWorldLayerData("RocTop_pRocObject", pnRoc);
+        }
+        else if (IsCodeName(pObj, "MOB_RM_TAHOMET_ROC")
+                 || !Util_StrCmpNoCase(pObj->GetCodeName(), "MOB_RM_WINGTRIBEKNIGHT"))
+        {
+            pObj->GetEventHandlers()->AddHandler(
+                0, 2, new ROCTOP_WORLD_EVENT_HANDLERS::OnSealStoneSpawnMonsterDead, NULL);
+        }
+        LogPrintf(0x3000000, "RocWorldLog MonsterAdvent MonsterCodename: [%s]",
+                  pObj->GetCodeName());
+    }
+    if (pObj->IsPC() && pObj->IsPC() == 1)
+        LogRocTopUserCount(this, wLayerID);
+    return byResult;
+}
+
+// CGameWorld_RocTop::vf15
+BYTE CGameWorld_RocTop::OnPCLeave(CGObjPC* pPC, WORD wLayerID)
+{
+    BYTE byResult = CGameWorld::OnPCLeave(pPC, wLayerID);
+    if (pPC->IsPC() == 1)
+        LogRocTopUserCount(this, wLayerID);
+    return byResult;
+}
+
+// CGameWorld_RocTop::vf20: the upper half of eax is the binary's leftover, 0 here.
+DWORD CGameWorld_RocTop::CheckEnter(CGObjPC* pPC, WORD wLayerID)
+{
+    if (m_pRef && !m_pRef->WorldCodeName128.compare("INS_ROC_TOP")
+        && (pPC->m_COSManager.m_pRide || pPC->m_COSManager.GetCart()))
+    {
+        return 0x1C30;
+    }
+    return CGameWorld::CheckEnter(pPC, wLayerID);
+}
+
+// CGameWorld_RocTop::vf47
+BYTE CGameWorld_RocTop::CheckWorldLayer(const WORD* pwWorldLayer)
+{
+    if (!GetLayer(pwWorldLayer[1]))
+    {
+        BSAssertFail();
+        return 0;
+    }
+    if (!g_pRocTopManager)
+        BSAssertFail();
+    g_pRocTopManager->SetWorldKey(*(const DWORD*)pwWorldLayer);
+    return 1;
+}
+
+// CGameWorld_RocTop::vf48
+int CGameWorld_RocTop::Slot48()
+{
+    if (!m_pRef)
+        return 1;
+    int nResult = m_pRef->WorldCodeName128.compare("INS_ROC_TOP");
+    if (nResult)
+        return 1;
+    return nResult;
 }

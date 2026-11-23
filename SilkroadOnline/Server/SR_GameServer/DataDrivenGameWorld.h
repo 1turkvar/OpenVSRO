@@ -41,7 +41,7 @@ public:
     // CDataDrivenGameWorld::vf10 (0x609810): the world ID asserted, then CGameWorld::Slot10.
     virtual int Slot10(const WORD* pwWorldID, WORD wKind, DWORD a3, DWORD a4);      // 10
     // CDataDrivenGameWorld::vf14 (0x60A070, chunk 107).
-    virtual int Slot14(DWORD a1, DWORD a2);                                         // 14
+    virtual BYTE OnObjectEnter(WORD wLayerID, CGObj* pObj);                         // 14
     // CDataDrivenGameWorld::vf15 (0x60A190): CGameWorld::OnPCLeave; a player leaving (result 1)
     // leaves the temple user list (USER_COUNTING_ON_TEMPLE_ASSOCIATION) and, in a siege
     // dungeon, the fortress of the layer (m_Param.m_dw8; asserted, 2, without it) tells the

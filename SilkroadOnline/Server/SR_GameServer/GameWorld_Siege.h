@@ -6,6 +6,7 @@
 #include <vector>
 #include "SR_GameServer/GObj.h"
 #include "SR_GameServer/GameWorld.h"
+#include "SR_GameServer/EventHandlers.h"     // CEVENTHandler
 
 class CSiegeFortress;
 
@@ -112,3 +113,82 @@ C_ASSERT(FIELD_OFFSET(CGameWorld_Siege, m_aTimer) == 0x4C);
 C_ASSERT(FIELD_OFFSET(CGameWorld_Siege, m_pFortress) == 0x7C);
 
 C_ASSERT(sizeof(CGameWorld_Siege) == 0x90);
+
+// ---------------------------------------------------------------------------------------------
+// The event handlers of the Roc top world (0x24 bytes each, base CEVENTHandler; the constructors
+// 0x5FF8B0 .. 0x600000 are the base constructor and the vftable, the destructors the base
+// destructor). Their slot 1 comes with chunks 94 / 95 / 108 / 110.
+
+#define ROCTOP_WORLD_EVENT_HANDLER(Name)                                                    \
+    class Name : public CEVENTHandler                                                       \
+    {                                                                                       \
+    public:                                                                                 \
+        virtual int Handle(CGameEventArg* pArg);                                            \
+    };                                                                                      \
+    C_ASSERT(sizeof(Name) == 0x24);
+
+namespace ROCTOP_WORLD_EVENT_HANDLERS
+{
+ROCTOP_WORLD_EVENT_HANDLER(OnUpdate_InitialSpawn)                   // slot 1 0x5FE7D0
+ROCTOP_WORLD_EVENT_HANDLER(OnUpdate)                                // slot 1 0x5FEE10
+ROCTOP_WORLD_EVENT_HANDLER(OnTimer_Second)                          // slot 1 0x5FD6E0
+ROCTOP_WORLD_EVENT_HANDLER(OnTimer)                                 // slot 1 0x5FD840
+ROCTOP_WORLD_EVENT_HANDLER(OnTimer_Second_WorldClosed)              // slot 1 0x5FD220
+ROCTOP_WORLD_EVENT_HANDLER(OnRocDead)                               // slot 1 0x5FE000
+ROCTOP_WORLD_EVENT_HANDLER(OnTimer_Second_SendMessageTimeRemaining) // slot 1 0x5FD0B0
+ROCTOP_WORLD_EVENT_HANDLER(OnSealStoneSpawnMonsterDead)             // slot 1 0x5FE610
+}
+
+// ---------------------------------------------------------------------------------------------
+// CGameWorld_RocTop (vftable 0xB00DEC, 55 slots, 0x50 bytes; ctor 0x5FCFE0, dtor sub_5FD060): the
+// instance world of the Roc top (INS_ROC_TOP). A new layer gets its RocTop_* layer data and the
+// update handlers; the Roc and the seal stone monsters get their timers and death handlers when
+// they enter; the manager g_pRocTopManager keeps the key of the open layer.
+
+class CGameWorld_RocTop : public CGameWorld
+{
+public:
+    // CGameWorld_RocTop::ctor (0x5FCFE0): the base, then m_dw3C 1.
+    CGameWorld_RocTop();
+    // sub_5FD060 (scalar deleting CGameWorld_RocTop::vf00 0x5FD040): only the base destructor.
+    virtual ~CGameWorld_RocTop();
+
+    // Slot 10 (sub_5EE6B0, shared with the battle arena, Chin, flag and Roc front worlds):
+    // the world ID must be the reference's (asserted otherwise). eax: the reference (or the
+    // assert's result), the callers ignore it.
+    virtual int Slot10(const WORD* pwWorldID, WORD wKind, DWORD a3, DWORD a4);      // 10
+    // CGameWorld_RocTop::vf13 (0x5FF660): CGameWorld::CreateLayer; a new layer gets the
+    // RocTop_* data (Initialstage 0, the last time now, the four spirit counters 1, the rest 0),
+    // the handlers OnUpdate_InitialSpawn and OnUpdate (kind 2, event 19), then Initialstage 1.
+    // In every case m_dwCloseTick is now + 600000.
+    virtual CGameWorldLayer* CreateLayer(DWORD dwInstanceID, WORD wLayerID, const DWORD* pdw14,
+                                         const sGameWorldCreateParam* pParam,
+                                         BYTE* pbyResult);                          // 13
+    // CGameWorld_RocTop::vf14 (0x5FFA50): CGameWorld::OnObjectEnter; a monster MOB_RM_ROC gets
+    // its timers (OnTimer_Second 1 h, OnTimer every 5 min, OnTimer_Second_WorldClosed 3.5 h, six
+    // remaining time messages), OnRocDead and becomes RocTop_pRocObject; MOB_RM_TAHOMET_ROC /
+    // MOB_RM_WINGTRIBEKNIGHT get OnSealStoneSpawnMonsterDead; every monster is logged, every
+    // player logs the user count of the layer. An object without handlers is asserted. al: the
+    // base's result.
+    virtual BYTE OnObjectEnter(WORD wLayerID, CGObj* pObj);                         // 14
+    // CGameWorld_RocTop::vf15 (0x600300): CGameWorld::OnPCLeave, then the user count of the
+    // layer is logged for a player. al: the base's result.
+    virtual BYTE OnPCLeave(CGObjPC* pPC, WORD wLayerID);                            // 15
+    // CGameWorld_RocTop::vf16 (0x600350, chunk 110).
+    virtual void Update();                                                          // 16
+    // CGameWorld_RocTop::vf20 (0x6004E0): in INS_ROC_TOP a player riding a COS or with a cart
+    // may not enter (0x1C30); else CGameWorld::CheckEnter.
+    virtual DWORD CheckEnter(CGObjPC* pPC, WORD wLayerID);                          // 20
+    // CGameWorld_RocTop::vf47 (0x600460): an existing layer of the key becomes the manager's
+    // world key (1); else asserted, 0.
+    virtual BYTE CheckWorldLayer(const WORD* pwWorldLayer);                         // 47
+    // CGameWorld_RocTop::vf48 (0x6004B0): 0 for INS_ROC_TOP, else 1.
+    virtual int Slot48();                                                           // 48
+
+public:
+    DWORD   m_dwCloseTick;      // +4C set by slot 13
+};
+
+C_ASSERT(FIELD_OFFSET(CGameWorld_RocTop, m_dwCloseTick) == 0x4C);
+
+C_ASSERT(sizeof(CGameWorld_RocTop) == 0x50);

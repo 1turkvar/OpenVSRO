@@ -73,6 +73,37 @@ CGameTriggerAction_SWITCH_TELEPORT::~CGameTriggerAction_SWITCH_TELEPORT()
     CGameTriggerAction::Clear();
 }
 
+// CGameTriggerAction_MONSTER_LOAD_MONSTER::ctor
+CGameTriggerAction_MONSTER_LOAD_MONSTER::CGameTriggerAction_MONSTER_LOAD_MONSTER()
+{
+    CGameTriggerAction_MONSTER_LOAD_MONSTER::Clear();
+}
+
+// CGameTriggerAction_MONSTER_LOAD_MONSTER::dtor
+CGameTriggerAction_MONSTER_LOAD_MONSTER::~CGameTriggerAction_MONSTER_LOAD_MONSTER()
+{
+    CGameTriggerAction_MONSTER_LOAD_MONSTER::Clear();
+}
+
+// CGameTriggerAction_MONSTER_LOAD_MONSTER::vf01
+void CGameTriggerAction_MONSTER_LOAD_MONSTER::Clear()
+{
+    CGameTriggerAction::Clear();
+    m_byCount = 0;
+    m_strMonster.clear();
+    m_dwRadius = 0;
+    m_strTarget.clear();
+    m_nNum2 = 0;
+}
+
+// CGameTriggerAction_MONSTER_LOAD_MONSTER::vf04: the in-use byte goes, slot 1, the pool;
+// "why do you about to delete already deleted !!! [CGameTriggerAction_MONSTER_LOAD_MONSTER]" and
+// an assert when it was not in use.
+void CGameTriggerAction_MONSTER_LOAD_MONSTER::Release()
+{
+    PoolObject_Release(this, "CGameTriggerAction_MONSTER_LOAD_MONSTER");
+}
+
 // CGameTriggerAction_VARIABLE_SUBTRACTION::ctor
 CGameTriggerAction_VARIABLE_SUBTRACTION::CGameTriggerAction_VARIABLE_SUBTRACTION()
 {

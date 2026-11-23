@@ -71,6 +71,14 @@ public:
         BLOCK_COUNT     = 6,            // blocks per row (320 units each)
     };
 
+    // The normals of the tiles (0x38400 bytes, operator new; GetTerrainNormal): a flag per tile
+    // (the two normals are computed), then the two triangle normals of every tile.
+    struct STileNormals
+    {
+        BYTE    abDone[TILE_COUNT * TILE_COUNT];            // +00000 cleared on allocation
+        Vector3 avNormal[TILE_COUNT * TILE_COUNT][2];       // +02400
+    };
+
     // A tile (8 bytes): the index of its cell in m_vecCell and a value (GetTileValue).
     struct STile
     {
@@ -103,6 +111,11 @@ public:
     // sub_99F820 (terrain in eax, position in edi): the value of the tile at x / z (no range
     // check; the indexes are computed with the divisor -20 as in the binary).
     DWORD GetTileValue(const Vector3* pPos);
+    // sub_99F860 (terrain in edi, place pushed; CRTNavCellQuad slot 4): the normal of the
+    // terrain triangle of the tile at the place's x / z (computed once per tile from the height
+    // map; the second triangle when the fraction of z is below the fraction of x); the up
+    // vector (0, 1, 0) on a block whose flag bit 1 is set and whose height equals the place's y.
+    Vector3* GetTerrainNormal(const NavPlace* pPlace);
     // sub_99FF00 (terrain in ebx, position in esi): the cell of the tile when x and z lie in
     // 0 .. 1920 (FindHeight sets pPos->y first; asserted "if(FindHeight(vPos) == FALSE)"); NULL
     // outside. The cell index is a checked index of m_vecCell.
@@ -131,7 +144,7 @@ public:
     BYTE                                m_ab1B320[0x40];    // +1B320
     BYTE                                m_abBlockFlag[BLOCK_COUNT * BLOCK_COUNT];  // +1B360
     float                               m_afBlockHeight[BLOCK_COUNT * BLOCK_COUNT]; // +1B384
-    void*                               m_p1B414;           // +1B414 freed by the destructor
+    STileNormals*                       m_pTileNormals;     // +1B414 GetTerrainNormal; freed by the destructor
 };
 
 C_ASSERT(FIELD_OFFSET(CRTNavMeshTerrain, m_vecObject) == 0x14);
@@ -142,5 +155,5 @@ C_ASSERT(FIELD_OFFSET(CRTNavMeshTerrain, m_aTile) == 0x58);
 C_ASSERT(FIELD_OFFSET(CRTNavMeshTerrain, m_afHeight) == 0x1205C);
 C_ASSERT(FIELD_OFFSET(CRTNavMeshTerrain, m_abBlockFlag) == 0x1B360);
 C_ASSERT(FIELD_OFFSET(CRTNavMeshTerrain, m_afBlockHeight) == 0x1B384);
-C_ASSERT(FIELD_OFFSET(CRTNavMeshTerrain, m_p1B414) == 0x1B414);
+C_ASSERT(FIELD_OFFSET(CRTNavMeshTerrain, m_pTileNormals) == 0x1B414);
 C_ASSERT(sizeof(CRTNavMeshTerrain) == 0x1B418);

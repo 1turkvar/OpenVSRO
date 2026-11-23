@@ -8,16 +8,20 @@
 #include "SR_GameServer/GObjPC.h"
 
 #include "SR_GameServer/TJ_PremiumKeeper.h"
+#include "SR_GameServer/TJ_CoolTimeKeeper.h"
 #include "SR_GameServer/TJ_CharParamKeeper.h"
 #include <string.h>
 #include <time.h>
 #include <strsafe.h>
 #include "BSLib/BSDebug.h"
+#include "BSLib/DB/Database.h"             // CDBTable::FreeRecord
 #include "BSLib/Util/TimeSpan.h"            // CDateTime, CTimeSpan
 #include "ServerCommon/RefRecords.h"
+#include "ServerCommon/RefDataObj.h"            // RefObjItem::CoolTimeID
+#include "ServerCommon/ShardDB.h"               // g_pShardDB
 #include "ServerCommon/ReferenceData.h"
 #include "ServerFramework/ServerDataExtern.h"   // LogPrintf
-#include "SR_GameServer/AsyncQuery_TimedJob.h"          // TimedJob_GetRecordID
+#include "SR_GameServer/AsyncQuery_TimedJob.h"
 #include "SR_GameServer/GameServerExtern.h"
 #include "SR_GameServer/GameWorldExtern.h"     // CGObjPC::Disconnect
 #include "SR_GameServer/ZoeZoeRnd.h"
@@ -262,17 +266,24 @@ BOOL CGObjStruct::DetachTeleportByCodeName(DWORD dwWorldID, const std::string& s
     return FALSE;
 }
 
-// sub_64A990
-ROC_WORLD_KEY* Manager_D6A9F8_GetWorldKey(ROC_WORLD_KEY* pOut, CManager_D6A9F8* pMgr)
+// CGameWorld_RocTop::SetField_0x1 (0x64A980)
+DWORD CManager_D6A9F8::SetWorldKey(DWORD dwKey)
 {
-    *pOut = *(const ROC_WORLD_KEY*)((BYTE*)pMgr + 4);
+    *(DWORD*)&m_WorldKey = dwKey;
+    return dwKey;
+}
+
+// sub_64A990
+ROC_WORLD_KEY* CManager_D6A9F8::GetWorldKey(ROC_WORLD_KEY* pOut)
+{
+    *pOut = m_WorldKey;
     return pOut;
 }
 
 // sub_64ABA0
-BOOL Manager_D6A9F8_IsCounter18Empty(CManager_D6A9F8* pMgr)
+BOOL CManager_D6A9F8::IsCounter18Empty()
 {
-    return *(const int*)((BYTE*)pMgr + 0x18) <= 0;
+    return m_n18 <= 0;
 }
 
 // sub_64AC80
@@ -354,6 +365,197 @@ void sCoolTimeInfo::ReleaseSkillRecord(PC_BLOCK_1F40* pBlock)
     pRecord->SetTimeToKeep(nMask);
     CommitRecord(pRecord, pBlock, &pRecord);
     pRecord = NULL;
+}
+
+// sub_64B5F0: the unsigned compares of the binary (the remaining time against 1000 * elapsed).
+BOOL PC_BLOCK_1F40::RestoreItemCoolTime(DWORD dwRemain, CInstanceTimedJob* pRecord, DWORD dwKind,
+                                        DWORD dwRefObjID, int nElapsed)
+{
+    const RefObjItem* pRef = reinterpret_cast<const RefObjItem*>(
+        reinterpret_cast<CReferenceData*>(GetSingleton_CGameReferenceData())
+            ->FindRefObj((int)dwRefObjID));
+    if (!pRef || !dwRemain)
+        return FALSE;
+    DWORD dwLeft = dwRemain;
+    if (nElapsed > 0)
+    {
+        DWORD dwElapsedMs = 1000 * nElapsed;
+        if (dwRemain <= dwElapsedMs)
+            return FALSE;
+        dwLeft = dwRemain - dwElapsedMs;
+    }
+    if (dwLeft <= 3)
+        return FALSE;
+    sCoolTimeInfo* pInfo = g_CoolTimeInfoPool.Alloc();                 // sub_64CDD0
+    BYTE byGroup = (BYTE)pRef->CoolTimeID;
+    pInfo->dwKind = dwKind;
+    pInfo->dwDuration = dwLeft;
+    pInfo->dwStartTick = GetTickCount();
+    pInfo->byGroup = byGroup;
+    pInfo->pRecord = pRecord;
+    m_mapItem[dwRefObjID] = pInfo;
+    for (int nShift = 0; nShift < 32; nShift += 8)
+    {
+        BYTE byByte = (BYTE)((DWORD)pRef->CoolTimeID >> nShift);
+        if (byByte)
+            m_mapGroup[byByte] = pInfo;
+    }
+    return TRUE;
+}
+
+// sub_64B6E0
+BOOL PC_BLOCK_1F40::RestoreSkillCoolTime(int nElapsed, CInstanceTimedJob* pRecord, DWORD dwKind,
+                                         DWORD dwSkillID)
+{
+    const CSkillData* pSkill = FindRefSkill(dwSkillID);
+    if (!pSkill)
+        return FALSE;
+    int nDelay = (int)CoolSkill_GetReuseDelay(pSkill);
+    if (CoolSkill_GetActivity(pSkill) == 2)
+    {
+        int nAction = (int)CoolSkill_GetActionDuration(pSkill);
+        if (nAction)
+            nDelay -= nAction + (int)CoolSkill_GetCastingTime(pSkill);
+    }
+    if (nDelay <= 0)
+        return FALSE;
+    DWORD dwLeft = (DWORD)nDelay;
+    if (nElapsed > 0)
+    {
+        DWORD dwElapsedMs = 1000 * nElapsed;
+        if ((DWORD)nDelay <= dwElapsedMs)
+            return FALSE;
+        dwLeft = (DWORD)nDelay - dwElapsedMs;
+    }
+    if (dwLeft <= 3)
+        return FALSE;
+    BYTE byGroup = CoolSkill_GetCoolTimeGroup(pSkill);
+    sCoolTimeInfo* pInfo = g_CoolTimeInfoPool.Alloc();                 // sub_64CDD0
+    pInfo->dwKind = dwKind;
+    pInfo->dwDuration = dwLeft;
+    pInfo->dwStartTick = GetTickCount();
+    pInfo->byGroup = byGroup;
+    pInfo->pRecord = pRecord;
+    m_mapSkill[dwSkillID] = pInfo;
+    if (byGroup)
+        m_mapGroup[byGroup] = pInfo;
+    return TRUE;
+}
+
+// sub_64BC40: the elapsed seconds are now (_time32) less the start time of the slot. The last
+// skill slot reads Serial64 twice (the low DWORD the start time, the high DWORD the skill ID).
+int PC_BLOCK_1F40::RestoreFromRecord(CInstanceTimedJob* pRecord)
+{
+    DWORD dwSlots = (DWORD)pRecord->GetTimeToKeep();
+    __time32_t tNow = 0;
+    _time32(&tNow);
+    BOOL bCleared = FALSE;
+    if (pRecord->GetJobID() == 100)
+    {
+        if (dwSlots & 1)
+        {
+            int nElapsed = tNow - pRecord->GetData2();
+            DWORD dwRemain = (DWORD)pRecord->GetData3();
+            DWORD dwRefObjID = (DWORD)pRecord->GetData1();
+            if (!RestoreItemCoolTime(dwRemain, pRecord, 1, dwRefObjID, nElapsed))
+            {
+                dwSlots ^= 1;
+                pRecord->SetData1(0);
+                pRecord->SetData2(0);
+                pRecord->SetData3(0);
+                pRecord->SetData4(0);
+                pRecord->SetData5(0);
+                bCleared = TRUE;
+            }
+        }
+        if (dwSlots & 2)
+        {
+            int nElapsed = tNow - pRecord->GetData7();
+            DWORD dwRemain = (DWORD)pRecord->GetData8();
+            DWORD dwRefObjID = (DWORD)pRecord->GetData6();
+            if (!RestoreItemCoolTime(dwRemain, pRecord, 2, dwRefObjID, nElapsed))
+            {
+                dwSlots ^= 2;
+                pRecord->SetData6(0);
+                pRecord->SetData7(0);
+                pRecord->SetData8(0);
+                pRecord->SetSerial64(0);
+                bCleared = TRUE;
+            }
+        }
+    }
+    else if (pRecord->GetJobID() == 200)
+    {
+        if (dwSlots & 1)
+        {
+            int nElapsed = tNow - pRecord->GetData2();
+            if (!RestoreSkillCoolTime(nElapsed, pRecord, 1, (DWORD)pRecord->GetData1()))
+            {
+                dwSlots ^= 1;
+                pRecord->SetData1(0);
+                pRecord->SetData2(0);
+                bCleared = TRUE;
+            }
+        }
+        if (dwSlots & 2)
+        {
+            int nElapsed = tNow - pRecord->GetData4();
+            if (!RestoreSkillCoolTime(nElapsed, pRecord, 2, (DWORD)pRecord->GetData3()))
+            {
+                dwSlots ^= 2;
+                pRecord->SetData3(0);
+                pRecord->SetData4(0);
+                bCleared = TRUE;
+            }
+        }
+        if (dwSlots & 4)
+        {
+            int nElapsed = tNow - pRecord->GetData6();
+            if (!RestoreSkillCoolTime(nElapsed, pRecord, 4, (DWORD)pRecord->GetData5()))
+            {
+                dwSlots ^= 4;
+                pRecord->SetData5(0);
+                pRecord->SetData6(0);
+                bCleared = TRUE;
+            }
+        }
+        if (dwSlots & 8)
+        {
+            int nElapsed = tNow - pRecord->GetData8();
+            if (!RestoreSkillCoolTime(nElapsed, pRecord, 8, (DWORD)pRecord->GetData7()))
+            {
+                dwSlots ^= 8;
+                pRecord->SetData7(0);
+                pRecord->SetData8(0);
+                bCleared = TRUE;
+            }
+        }
+        if (dwSlots & 0x10)
+        {
+            int nElapsed = tNow - (int)pRecord->GetSerial64();
+            DWORD dwSkillID = (DWORD)((unsigned __int64)pRecord->GetSerial64() >> 32);
+            if (!RestoreSkillCoolTime(nElapsed, pRecord, 0x10, dwSkillID))
+            {
+                dwSlots ^= 0x10;
+                pRecord->SetSerial64(0);
+                bCleared = TRUE;
+            }
+        }
+    }
+    pRecord->SetTimeToKeep((int)dwSlots);
+    if (pRecord->GetTimeToKeep())
+    {
+        if (bCleared)
+        {
+            std::string strQuery;
+            pRecord->BuildUpdate(strQuery, -1);
+            AQ_BrutalQuery::Post(strQuery.c_str());
+        }
+        m_setRecord.insert(pRecord);                                    // sub_64CF10
+        return 1;
+    }
+    m_setRecord.erase(pRecord);                                         // sub_64CFF0
+    return 0;
 }
 
 // sub_64C040: the group's slot is set to NULL through operator[] (only the byte that was found).
@@ -663,6 +865,171 @@ CTimedJob::CTimedJob()
     m_pPeer = NULL;
 }
 
+// 0x650970: the vftable store, then a jump into slot 9's body.
+CTimedJob::~CTimedJob()
+{
+    CTimedJob::Slot09();
+}
+
+// CTimedJob::vf01 (0x650C90)
+INT_PTR CTimedJob::BuildSaveQuery(std::string* pstrQuery)
+{
+    pstrQuery->clear();
+    INT_PTR nResult = 0;
+    if (m_pRecord)
+    {
+        nResult = GetRecord()->GetID();
+        if (nResult)
+            return GetRecord()->BuildUpdate(*pstrQuery, -1);
+    }
+    return nResult;
+}
+
+// CTimedJob::vf02 (0x650C20): the second assert only fires for a record that has an ID.
+void CTimedJob::SetRecordID(int nID)
+{
+    if (!m_pRecord)
+    {
+        BSAssertFail();
+        return;
+    }
+    if (GetRecord()->GetID())
+        BSAssertFail();
+    GetRecord()->SetID(nID);
+}
+
+// CTimedJob::vf03 (0x650C50)
+int CTimedJob::Initialize(CTimedJobManager* pMgr, CGObjChar* pOwner, ITimedJobCommonData* pRecord,
+                          int /*nArg4*/)
+{
+    if (m_pRecord)
+        BSAssertFail();
+    m_pPeer = pMgr;
+    m_pOwner = pOwner;
+    m_pRecord = pRecord;
+    Slot13();
+    return 1;
+}
+
+// CTimedJob::vf04 (0x6500A0)
+int CTimedJob::GetTimeToKeep()
+{
+    return GetRecord()->GetTimeToKeep();
+}
+
+// CTimedJob::vf05 (0x6500B0)
+int CTimedJob::GetData1()
+{
+    return GetRecord()->GetData1();
+}
+
+// CTimedJob slot 6 (0x650980): the getters run from JID back to CharID (the push order of the
+// format).
+BOOL CTimedJob::BuildInsertQuery(std::string* pstrQuery)
+{
+    if (!((CGObj*)m_pOwner)->IsPC())
+    {
+        BSAssertFail();
+        return FALSE;
+    }
+    ITimedJobCommonData* pRecord = GetRecord();
+    char szQuery[0xC00];
+    memset(szQuery, 0, sizeof(szQuery));
+    int nJID = pRecord->GetJID();
+    __int64 nSerial64 = pRecord->GetSerial64();
+    int nData8 = pRecord->GetData8();
+    int nData7 = pRecord->GetData7();
+    int nData6 = pRecord->GetData6();
+    int nData5 = pRecord->GetData5();
+    int nData4 = pRecord->GetData4();
+    int nData3 = pRecord->GetData3();
+    int nData2 = pRecord->GetData2();
+    int nData1 = pRecord->GetData1();
+    int nTimeToKeep = pRecord->GetTimeToKeep();
+    int nJobID = pRecord->GetJobID();
+    BYTE byCategory = pRecord->GetCategory();
+    int nCharID = pRecord->GetCharID();
+    if (StringCchPrintfA(szQuery, 0xC00,
+                         "{?=CALL _ADDTIMEDJOB (%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%I64d,%d)}",
+                         nCharID, byCategory, nJobID, nTimeToKeep, nData1, nData2, nData3,
+                         nData4, nData5, nData6, nData7, nData8, nSerial64, nJID))
+    {
+        BSAssertFail();
+        return FALSE;
+    }
+    pstrQuery->assign(szQuery, strlen(szQuery));
+    return TRUE;
+}
+
+// CTimedJob slot 7 (0x650AF0): a failed format is asserted, the string is still assigned.
+BOOL CTimedJob::BuildDeleteQuery(std::string* pstrQuery)
+{
+    if (!((CGObj*)m_pOwner)->IsPC())
+    {
+        BSAssertFail();
+        return FALSE;
+    }
+    if (!GetRecordID())
+        return FALSE;
+    char szQuery[0xC00];
+    if (StringCchPrintfA(szQuery, 0xC00, "DELETE _TIMEDJOB WHERE ID = %d", GetRecordID()))
+        BSAssertFail();
+    pstrQuery->assign(szQuery, strlen(szQuery));
+    return TRUE;
+}
+
+// CTimedJob slot 9 (0x650BA0)
+int CTimedJob::Slot09()
+{
+    ITimedJobCommonData* pRecord = GetRecord();
+    if (pRecord)
+    {
+        if (g_pShardDB)
+        {
+            CDBTable* pTable = pRecord->GetOwner();
+            if (pTable)
+                pTable->FreeRecord(pRecord);                            // sub_972210
+            else
+                LogPrintf(0x2000000, "TimedJob ");
+        }
+        m_pRecord = NULL;
+    }
+    int nResult = (int)(INT_PTR)m_pPeer;
+    if (m_pPeer)
+    {
+        nResult = m_pPeer->RemoveFromKinds(this);
+        m_pPeer = NULL;
+    }
+    m_pOwner = NULL;
+    m_f0C = 0.0f;
+    return nResult;
+}
+
+// ReturnConst_0_6 (0x559C70, shared by several vtables)
+int CTimedJob::Slot11()
+{
+    return 0;
+}
+
+// nullsub_1 (0x66B100, shared): empty; eax is left as it was (0 here).
+int CTimedJob::Slot13()
+{
+    return 0;
+}
+
+// nullsub_2 (0x9371F0, shared)
+void CTimedJob::OnOwnerStateChanged(int /*nKind*/, int /*nValue*/)
+{
+}
+
+// sub_650C00
+int CTimedJob::GetRecordID()
+{
+    if (m_pRecord)
+        return GetRecord()->GetID();
+    return 0;
+}
+
 // 0x6500C0
 #pragma warning(push)
 #pragma warning(disable: 4355)  // the member trigger keeps a pointer to its job
@@ -679,7 +1046,7 @@ CTJ_SkillKeeper::CTJ_SkillKeeper()
 // CTJ_SkillKeeper::vf01 (0x6514A0)
 INT_PTR CTJ_SkillKeeper::BuildSaveQuery(std::string* pstrQuery)
 {
-    INT_PTR nResult = TimedJob_GetRecordID(this);
+    INT_PTR nResult = GetRecordID();
     if (!nResult)
         return nResult;
     if (m_bActive)
@@ -687,7 +1054,7 @@ INT_PTR CTJ_SkillKeeper::BuildSaveQuery(std::string* pstrQuery)
     char szQuery[0xC00];
     szQuery[0] = 0;
     if (StringCchPrintfA(szQuery, 0xC00, "DELETE _TIMEDJOB WHERE ID = %d",
-                         TimedJob_GetRecordID(this)))
+                         GetRecordID()))
     {
         BSAssertFail();
     }
@@ -956,6 +1323,30 @@ inline CInstancePC* PenaltyKeeper_PCRecord(void* pOwner)
 }
 
 }  // namespace
+
+// CTJ_PremiumKeeper::ctor (0x650260)
+CTJ_PremiumKeeper::CTJ_PremiumKeeper()
+{
+    m_f14 = 0.0f;
+    m_f18 = 0.0f;
+    m_dw20 = 0;
+    m_f1C = 0.0f;
+}
+
+// sub_6502C0 (the eh vector destructor of the pool): CTimedJob's destructor only.
+CTJ_PremiumKeeper::~CTJ_PremiumKeeper()
+{
+}
+
+// CTJ_CoolTimeKeeper::ctor (0x650310)
+CTJ_CoolTimeKeeper::CTJ_CoolTimeKeeper()
+{
+}
+
+// sub_650370 (the eh vector destructor of the pool): CTimedJob's destructor only.
+CTJ_CoolTimeKeeper::~CTJ_CoolTimeKeeper()
+{
+}
 
 // 0x6503C0
 CTJ_PenaltyKeeper::CTJ_PenaltyKeeper()

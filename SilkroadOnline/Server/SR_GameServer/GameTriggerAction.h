@@ -102,7 +102,45 @@ C_ASSERT(sizeof(CGameTriggerActionComposite) == 0x80);
     };                                                                                      \
     C_ASSERT(FIELD_OFFSET(Class, m_bInUse) == 0x70);
 
-GAME_TRIGGER_ACTION_LEAF(CGameTriggerAction_MONSTER_LOAD_MONSTER)    // 3-1-1 Create 0x685410
+// 3-1-1 (Create 0x685410, vftable 0xB08208): spawns monsters around the players of the trigger's
+// world / layer (CGameWorldMgr::SpawnMonstersAroundUsers).
+class CGameTriggerAction_MONSTER_LOAD_MONSTER : public CGameTriggerAction
+{
+public:
+    // CGameTriggerAction_MONSTER_LOAD_MONSTER::ctor (0x6827B0): the base, the strings, then
+    // slot 1 (called directly).
+    CGameTriggerAction_MONSTER_LOAD_MONSTER();
+    // CGameTriggerAction_MONSTER_LOAD_MONSTER::dtor (0x682840; vector deleting 0x68BF20): slot 1
+    // (directly), the strings, the base.
+    virtual ~CGameTriggerAction_MONSTER_LOAD_MONSTER();
+    // CGameTriggerAction_MONSTER_LOAD_MONSTER::vf01 (0x682DA0): the base's Clear, then the
+    // members.
+    virtual void Clear();                                                   // 1
+    // Slot 5 (CGameTriggerAction_MONSTER_LOAD_MONSTER::vf05 0x682900, chunk 111): the base's
+    // set-up, then NUM_INPUT_1, MONSTER_SELECT, FLOAT_INPUT (times 1000000, at most 1000000),
+    // TARGET_PLAYER_INS_SELECT and NUM_INPUT_2.
+    virtual int Init(const RefTriggerAction* pRef, CGameTrigger* pTrigger); // 5
+
+    // Slot 3: CGameTriggerAction_MONSTER_LOAD_MONSTER::vf03 (0x682CB0, later chunk). Slot 4:
+    // CGameTriggerAction_MONSTER_LOAD_MONSTER::vf04 (0x685420), the pool release.
+    GAME_TRIGGER_ACTION_LEAF_BODY(CGameTriggerAction_MONSTER_LOAD_MONSTER)
+
+public:
+    BYTE            m_byCount;          // +71 NUM_INPUT_1
+    std::string     m_strMonster;       // +74 MONSTER_SELECT (the code name)
+    DWORD           m_dwRadius;         // +90 FLOAT_INPUT * 1000000
+    std::string     m_strTarget;        // +94 TARGET_PLAYER_INS_SELECT
+    int             m_nNum2;            // +B0 NUM_INPUT_2
+};
+
+C_ASSERT(FIELD_OFFSET(CGameTriggerAction_MONSTER_LOAD_MONSTER, m_byCount) == 0x71);
+
+C_ASSERT(FIELD_OFFSET(CGameTriggerAction_MONSTER_LOAD_MONSTER, m_strMonster) == 0x74);
+
+C_ASSERT(FIELD_OFFSET(CGameTriggerAction_MONSTER_LOAD_MONSTER, m_strTarget) == 0x94);
+
+C_ASSERT(sizeof(CGameTriggerAction_MONSTER_LOAD_MONSTER) == 0xB4);
+
 GAME_TRIGGER_ACTION_LEAF(CGameTriggerAction_MONSTER_ACTIVE_NEST)     // 3-1-2 Create 0x685460
 
 // The actions whose destructors are in chunk 4: the vftable, CGameTriggerAction::Clear (not

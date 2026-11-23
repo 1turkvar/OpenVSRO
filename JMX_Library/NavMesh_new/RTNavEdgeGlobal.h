@@ -100,6 +100,10 @@ public:
     virtual void LinkCells() = 0;                                           // 7
     virtual int CallNavEdgeSlot03(int nArg);                                // 8
 
+    // sub_9C0A30 (__thiscall edge, cell pushed; CRTNavCellQuad::CrossEdge): the cell on the
+    // other side: m_pCellB when pCell is m_pCellA, else m_pCellA.
+    CRTNavCellQuad* GetOtherCell(CRTNavCellQuad* pCell);                    // 0x9C0A30
+
 public:
     CRTNavMeshTerrain*  m_pMesh;        // +04 the owner mesh (its cells +0x48)
     CRTNavCellQuad*     m_pCellA;       // +08 the first cell (LinkCells)

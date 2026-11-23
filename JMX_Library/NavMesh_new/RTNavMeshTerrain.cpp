@@ -1,6 +1,7 @@
 #include "NavMesh_new/RTNavMeshTerrain.h"
 
 #include <math.h>
+#include <string.h>
 
 #include "BSLib/BSDebug.h"
 #include "NavMesh_new/RegionID.h"
@@ -212,4 +213,66 @@ BOOL NavPlace::StepRegion()
     z = (float)(1920.0 + z);
     StepIndex(&wRegionID, 8, -1);
     return TRUE;
+}
+
+// 0xC678D4 (initialised data): the normal of a block with a floor height.
+static Vector3 s_vBlockUp = { 0.0f, 1.0f, 0.0f };
+
+C_ASSERT(sizeof(CRTNavMeshTerrain::STileNormals) == 0x38400);
+
+// sub_99F860: only the flags are cleared on allocation. The edge vectors and cross products are
+// float like the binary's locals (the constant parts 20 - 0, 0 - 0, 0 - 20 included).
+Vector3* CRTNavMeshTerrain::GetTerrainNormal(const NavPlace* pPlace)
+{
+    if (!m_pTileNormals)
+    {
+        m_pTileNormals = (STileNormals*)operator new(sizeof(STileNormals));
+        memset(m_pTileNormals, 0, sizeof(m_pTileNormals->abDone));
+    }
+    int nX = (int)(pPlace->pos.x / 20.0);
+    int nZ = (int)(pPlace->pos.z / 20.0);
+    int nBlock = nX / 16 + BLOCK_COUNT * (nZ / 16);
+    if ((m_abBlockFlag[nBlock] & 2) && m_afBlockHeight[nBlock] == pPlace->pos.y)
+        return &s_vBlockUp;
+
+    int nTile = nX + TILE_COUNT * nZ;
+    float fFracX = (float)((pPlace->pos.x - (double)nX * 20.0) / 20.0);
+    float fFracZ = (float)((pPlace->pos.z - (double)(int)(pPlace->pos.z / 20.0) * 20.0) / 20.0);
+    Vector3* pNormals = m_pTileNormals->avNormal[nTile];
+    if (m_pTileNormals->abDone[nTile])
+    {
+        if (fFracZ < (double)fFracX)
+            return &pNormals[1];
+        return &pNormals[0];
+    }
+
+    m_pTileNormals->abDone[nTile] = 1;
+    int nHeight = nX + HEIGHT_COUNT * nZ;
+    float h00 = m_afHeight[nHeight];
+    float h01 = m_afHeight[nHeight + HEIGHT_COUNT];
+    float h11 = m_afHeight[nHeight + HEIGHT_COUNT + 1];
+    float h10 = m_afHeight[nHeight + 1];
+    float fDX = (float)(20.0 - 0.0);
+    float fZero = (float)(0.0 - 0.0);
+    float fDZ = (float)(0.0 - 20.0);
+
+    Vector3* pN0 = &pNormals[0];
+    float fA = h11 - h01;
+    float fB = h00 - h01;
+    pN0->x = (float)(fDZ * fA - fB * 0.0);
+    pN0->y = (float)(0.0 * fZero - fDZ * fDX);
+    pN0->z = fDX * fB - fZero * fA;
+    pN0->Normalize();
+
+    Vector3* pN1 = &pNormals[1];
+    float fC = h00 - h10;
+    float fD = h11 - h10;
+    pN1->x = fDX * fC - fD * fZero;
+    pN1->y = (float)(fZero * 0.0 - fDX * fDZ);
+    pN1->z = (float)(fDZ * fD - 0.0 * fC);
+    pN1->Normalize();
+
+    if (fFracZ < (double)fFracX)
+        return pN1;
+    return pN0;
 }

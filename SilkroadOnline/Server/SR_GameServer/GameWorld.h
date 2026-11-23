@@ -121,7 +121,9 @@ public:
     virtual CGameWorldLayer* CreateLayer(DWORD dwInstanceID, WORD wLayerID, const DWORD* pdw14,
                                          const sGameWorldCreateParam* pParam,
                                          BYTE* pbyResult);                          // 13
-    virtual int Slot14(DWORD a1, DWORD a2);                                         // 14
+    // Slot 14 (CGameWorld::vf14 0x5EC010, chunk 108): the object enters the layer; the derived
+    // worlds add their handlers (CGameWorld_RocTop). al: the result.
+    virtual BYTE OnObjectEnter(WORD wLayerID, CGObj* pObj);                         // 14
     // CGameWorld::vf15 (0x5EC290; CGameWorldMgr::OnPCLeave): the player leaves the layer's
     // object map; a kind 1 layer that becomes empty tells the shard manager (0x7C14: 3, world,
     // layer). 1; 2 without the layer, 11 when the player is not in it (both asserted).

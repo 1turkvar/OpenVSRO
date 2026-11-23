@@ -104,19 +104,8 @@ C_ASSERT(sizeof(AQ_TimedJobForPet) == 0x68);
 AQ_JOB_POOL_DECL_EX(AQ_TimedJobForPet, AQ_TimedJob);
 
 // ---------------------------------------------------------------------------------------------
-// Provided by GS91 (CTimedJob)
-
-// The record of a timed job (+8): CTimedJob::GetRecord (TJ_PenaltyKeeper.h).
-
-// sub_650C00 (job in eax): slot 24 (GetID) of the record, 0 without a record.
-int TimedJob_GetRecordID(CTimedJob* pTimedJob);
-
-// slot 6 (+0x18): the statement of the timed job into the string; FALSE when there is none.
-BOOL TimedJob_BuildQuery(CTimedJob* pTimedJob, std::string* pstrQuery);
-
-// slot 10 (+0x28, __stdcall, the job pushed; CTJ_SkillKeeper::vf10 0x650ce0): back to the pool
-// of its class.
-void TimedJob_ReturnToPool(CTimedJob* pTimedJob);
+// CTimedJob (TJ_PenaltyKeeper.h): GetRecord, GetRecordID (sub_650C00), BuildInsertQuery
+// (slot 6) and ReturnToPool (slot 10).
 
 // ---------------------------------------------------------------------------------------------
 // Provided by GS34 / GS36 (CGObj, CGObjPC, CGObjCOS)

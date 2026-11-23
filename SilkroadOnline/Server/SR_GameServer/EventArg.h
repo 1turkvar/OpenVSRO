@@ -332,6 +332,20 @@ public:
     // sub_5F8F90 (key pointer in edx; sub_60A7F0, sub_6232C0): slot 6 of the box office +0x38
     // with the key and 0; its result.
     void* Sub5F8F90(const DWORD* pdwKey);
+    // sub_5F8FA0 (code name in edx, place in edi; flags, world key, radius pushed; the callers
+    // take the manager singleton first): a monster of the code name is spawned at a random place
+    // within fRadius of the place (CGameWorldMgr::SpawnMonster with a random angle, the AI of
+    // the reference and the flags, the low nibble of byFlags, notified). NULL (asserted) for an
+    // unknown code name or world, NULL for a place outside a loaded region or without a cell.
+    static void* SpawnMonsterAt(const char* pszCodeName, GOBJ_PLACE* pPlace, BYTE byFlags,
+                                const WORD* pwWorldKey, float fRadius);    // 0x5F8FA0
+    // sub_5F9150 (__thiscall; CGameTriggerAction_MONSTER_LOAD_MONSTER slot 3): byCount (1 for 0,
+    // at most 250) monsters of the code name around players of the world / layer of the key:
+    // mode 1 every player, 2 every party master, 3 one random object (a player), 4 the object
+    // of the ID dwID. 0 without the world, the layer, objects, or the picked object (mode 3 / 4;
+    // a mode-4 ID that is not there gives 1); 0 (asserted) for another mode; else 1.
+    int SpawnMonstersAroundUsers(int nMode, DWORD dwID, const char* pszCodeName, BYTE byFlags,
+                                 BYTE byCount, const WORD* pwWorldKey, float fRadius);
     // NoOp_8 (0x5F9910; world ID in ax; chunk 75): slot 52 (+0xD0) of the game world (0 without
     // one).
     int Sub5F9910(WORD wWorldID);

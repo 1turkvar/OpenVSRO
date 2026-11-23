@@ -99,6 +99,26 @@ struct PC_BLOCK_1F40
     // a record a new timed job (category 6, job ID 200) is added through the owner's slot 374.
     // The group's entry (+0x8F) is set too.
     void StartSkillCoolTime(const CSkillData* pSkill);
+    // sub_64B5F0 (remaining ms in eax; block, record, kind, RefObjID, elapsed seconds pushed;
+    // RestoreFromRecord): an item cool time of the record restarts with the time left after
+    // the elapsed seconds; FALSE for an unknown item, no time or 3 ms and less left. The entry
+    // (new from the pool) is set for the RefObjID and for every group byte of the item's
+    // CoolTimeID.
+    BOOL RestoreItemCoolTime(DWORD dwRemain, CInstanceTimedJob* pRecord, DWORD dwKind,
+                             DWORD dwRefObjID, int nElapsed);
+    // sub_64B6E0 (elapsed seconds in eax, block in ecx; record, kind, skill ID pushed;
+    // RestoreFromRecord): the same for a skill: its reuse delay (a chain start skill without
+    // its cast and action time) less the elapsed time; the entry is set for the skill and for
+    // its group byte (+0x8F).
+    BOOL RestoreSkillCoolTime(int nElapsed, CInstanceTimedJob* pRecord, DWORD dwKind,
+                              DWORD dwSkillID);
+    // sub_64BC40 (__fastcall: block, record; CTJ_CoolTimeKeeper::Start): every used slot of a
+    // JobID 100 record (items: Data1 .. Data5 and Data6 .. Data8 / Serial64) or JobID 200 record
+    // (skills: Data1 / Data2 .. Data7 / Data8, Serial64) restarts its cool time; a slot whose
+    // time is over is cleared and its TimeToKeep bit dropped. A record with slots left is
+    // written back when a slot was cleared (AQ_BrutalQuery) and joins the record set (1);
+    // else it leaves the set (0).
+    int RestoreFromRecord(CInstanceTimedJob* pRecord);
 
     CGObjPC*                        m_pOwner;           // +00
     std::set<CInstanceTimedJob*>    m_setRecord;        // +04 the JobID 100 records
@@ -124,10 +144,8 @@ C_ASSERT(sizeof(PC_BLOCK_1F40) == 0x60);
 extern CChunkAllocatorST<sCoolTimeInfo> g_CoolTimeInfoPool;
 
 // RocTop.h: leaf functions of the Roc top world (CGameWorld_RocTop, ROCTOP_WORLD_EVENT_HANDLERS,
-// CGameSJ_Roc) and of its manager 0xD6A9F8 (created by sub_649DA0; the class comes with a later
-// chunk, CManager_D6A9F8 stands for it).
-
-class CManager_D6A9F8;
+// CGameSJ_Roc) and of its manager (the static object 0xD159D0, g_pRocTopManager 0xD6A9F8, set
+// by sub_649DA0 of chunk 81; the class name is ours).
 
 // The world key the manager keeps at +4 (WORD world ID, WORD layer).
 struct ROC_WORLD_KEY
@@ -136,13 +154,32 @@ struct ROC_WORLD_KEY
     WORD    wLayer;         // +2
 };
 
-// sub_64A990 (out in eax, manager in ecx; CGameWorld_RocTop::vf16 and the OnUpdate /
-// OnTimer_Second_WorldClosed handlers): a copy of the world key +4. Returns pOut.
-ROC_WORLD_KEY* Manager_D6A9F8_GetWorldKey(ROC_WORLD_KEY* pOut, CManager_D6A9F8* pMgr);
+class CManager_D6A9F8
+{
+public:
+    // sub_64A990 (out in eax, manager in ecx; CGameWorld_RocTop::vf16 and the OnUpdate /
+    // OnTimer_Second_WorldClosed handlers): a copy of the world key +4. Returns pOut.
+    ROC_WORLD_KEY* GetWorldKey(ROC_WORLD_KEY* pOut);
+    // sub_64ABA0 (manager in ecx; the OnUpdate / OnSealStoneSpawnMonsterDead handlers): the
+    // counter +0x18 is 0 or less (signed).
+    BOOL IsCounter18Empty();
+    // CGameWorld_RocTop::SetField_0x1 (0x64A980; CGameWorld_RocTop::CheckWorldLayer): the world
+    // key (WORD world, WORD layer) of the open Roc top world. Returns it.
+    DWORD SetWorldKey(DWORD dwKey);
 
-// sub_64ABA0 (manager in ecx; the OnUpdate / OnSealStoneSpawnMonsterDead handlers): the
-// counter +0x18 is 0 or less (signed).
-BOOL Manager_D6A9F8_IsCounter18Empty(CManager_D6A9F8* pMgr);
+public:
+    DWORD           m_dw00;         // +00 1 after sub_649DA0
+    ROC_WORLD_KEY   m_WorldKey;     // +04 { 1, 1 } after sub_649DA0
+    BYTE            m_ab08[0x10];   // +08 built by sub_649CE0 (chunk 81; layout not known yet)
+    int             m_n18;          // +18
+};
+
+C_ASSERT(FIELD_OFFSET(CManager_D6A9F8, m_WorldKey) == 0x04);
+
+C_ASSERT(FIELD_OFFSET(CManager_D6A9F8, m_n18) == 0x18);
+
+// 0xD6A9F8 (Provided by chunk 81 with sub_649DA0).
+extern CManager_D6A9F8* g_pRocTopManager;
 
 // sub_64AC80 (text in edi; CGameWorld_RocTop::vf16, the OnUpdate handler, sub_649E90,
 // sub_649FD0): 0x7808 to the shard manager carrying 0x300C, WORD 0x0C16 and the text (the notices
@@ -151,9 +188,7 @@ LONG RocTop_SendNotice(const std::string& strText);
 
 // TimedJob.h: CTimedJob (vftable 0xB04EEC, 15 slots, 0x14 bytes), the base of the timed jobs of
 // a player or a pet (CTJ_CharParamKeeper, CTJ_CoolTimeKeeper, CTJ_NoneSkillExpDateJob, ...).
-// Only the constructor is ported here; the destructor (0x650970, scalar deleting 0x650950) and
-// the slots come with later chunks (AQTimedJob.h reaches the record and slots 6 / 10 by offset
-// until then).
+// The IDA function 0x650970 holds the destructor and the bodies of slots 6, 7 and 9.
 
 class CMsg;
 
@@ -170,33 +205,42 @@ class CTimedJob
 public:
     // sub_650930 (job in eax; the constructors of the CTJ_* jobs)
     CTimedJob();
-    // 0x650970: the vftable, then the body of slot 9 (0x650BA0).
+    // 0x650970 (scalar deleting 0x650950): the vftable, then the body of slot 9 (0x650BA0).
     virtual ~CTimedJob();                                                   // 0
 
-    // Slots 1 .. 11 and 13 (vftable 0xB04EEC): bodies and the other real signatures come with the
-    // chunks of 0x650C90 .. 0x650BA0; declared here to keep the slot order.
     // Slot 1 (0x650C90): the string is cleared; a record with an ID gets its update statement
-    // (CDBRecord::BuildUpdate, -1). eax: that result or the record's ID / the clear result.
-    virtual INT_PTR BuildSaveQuery(std::string* pstrQuery);                 // 1  0x650C90
-    virtual int Slot02();                                                   // 2  0x650C20
-    // Slot 3 (0x650C50, chunk 30; CTimedJobManager::Init): the manager, the owner and the
-    // record are set (the record asserted unset before), then slot 13. Returns 1.
+    // (CDBRecord::BuildUpdate, -1). eax: that result, the record's ID 0 or the clear result.
+    virtual INT_PTR BuildSaveQuery(std::string* pstrQuery);                 // 1
+    // Slot 2 (0x650C20): the record (asserted, and asserted to have no ID yet) gets the ID.
+    virtual void SetRecordID(int nID);                                      // 2
+    // Slot 3 (0x650C50; CTimedJobManager::Init): the manager, the owner and the record are set
+    // (the record asserted unset before), then slot 13. Returns 1.
     virtual int Initialize(CTimedJobManager* pMgr, CGObjChar* pOwner, ITimedJobCommonData* pRecord,
                            int nArg4);                                      // 3
-    virtual int Slot04();                                                   // 4  0x6500A0
-    virtual int Slot05();                                                   // 5  0x6500B0
-    virtual int Slot06();                                                   // 6  0x650980
-    virtual int Slot07();                                                   // 7  0x650AF0
+    // Slots 4 / 5 (0x6500A0 / 0x6500B0): the record's TimeToKeep / Data1.
+    virtual int GetTimeToKeep();                                            // 4
+    virtual int GetData1();                                                 // 5
+    // Slot 6 (0x650980): "{?=CALL _ADDTIMEDJOB (...)}" of the record into the string. FALSE
+    // (asserted) for an owner that is no player or a failed format.
+    virtual BOOL BuildInsertQuery(std::string* pstrQuery);                  // 6
+    // Slot 7 (0x650AF0): "DELETE _TIMEDJOB WHERE ID = %d" of the record into the string. FALSE
+    // (the first asserted) for an owner that is no player or a record without an ID.
+    virtual BOOL BuildDeleteQuery(std::string* pstrQuery);                  // 7
     // Slot 8: the job runs fElapsed seconds; nonzero while it goes on.
     virtual int Update(float fElapsed) = 0;                                 // 8
-    virtual int Slot09();                                                   // 9  0x650BA0
+    // Slot 9 (0x650BA0): the record goes back to its table (with a shard DB; a record without a
+    // table is logged), the job leaves the kind vectors of its manager, the owner and the tick
+    // are cleared. eax: 17 from the vector loop, or the manager pointer when it is NULL.
+    virtual int Slot09();                                                   // 9
     // Slot 10 (__stdcall: the job pushed): the job goes back to the pool of its class.
     virtual void __stdcall ReturnToPool() = 0;                              // 10
-    virtual int Slot11();                                                   // 11 0x559C70
+    // Slot 11 (ReturnConst_0_6 0x559C70, shared code): 0.
+    virtual int Slot11();                                                   // 11
     // Slot 12 (pure): starts the job (CTimedJobManager::Start). The slots return 1; the only
     // caller ignores it.
     virtual void Start() = 0;                                               // 12
-    virtual int Slot13();                                                   // 13 0x66B100
+    // Slot 13 (nullsub_1 0x66B100): empty.
+    virtual int Slot13();                                                   // 13
     // Slot 14 (empty in the base, 0x9371F0): a state of the owner changed (kind, value;
     // CTimedJobManagerForPC::OnPKStateChanged passes kind 7).
     virtual void OnOwnerStateChanged(int nKind, int nValue);                // 14
@@ -211,6 +255,9 @@ public:
     // Former free functions (R4b2, CTimedJob placeholders): the address of each body,
     // "rewrite helper" where the original has no function of its own.
     ITimedJobCommonData* GetRecord();                       // rewrite helper
+    // sub_650C00 (job in eax; formerly TimedJob_GetRecordID): slot 24 (GetID) of the record, 0
+    // without a record.
+    int GetRecordID();                                      // 0x650C00
 
     // sub_65FC60 (job in ecx, string in ebx; slot 6 of the pet jobs, CBuffCharacterStatusForPet
     // slot 5; TJ_SkillKeeperForPet.cpp): "{?=CALL _ADDTIMEDJOBFORPET (...)}" of the record (CharID,

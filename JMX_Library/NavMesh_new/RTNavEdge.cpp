@@ -4,6 +4,7 @@
 
 #include "NavMesh_new/RTNavEdgeGlobal.h"
 #include "NavMesh_new/RTNavMeshTerrain.h"
+#include "GFXFileManager/JArchiveFm.h"
 
 // CRTNavCell::vf05 (0x9C1450): slots 5 and 6 share the body.
 DWORD CRTNavCell::GetPlaceCell(const NavPlace* /*pPlace*/)
@@ -42,4 +43,124 @@ int CRTNavEdge::CallNavEdgeSlot03(int nArg)
 {
     NavEdge* pEdge = &m_NavEdge;
     return pEdge->Slot03(nArg);
+}
+
+// sub_9C0A30
+CRTNavCellQuad* CRTNavEdge::GetOtherCell(CRTNavCellQuad* pCell)
+{
+    if (m_pCellA == pCell)
+        return m_pCellB;
+    return m_pCellA;
+}
+
+// ---------------------------------------------------------------------------------------------
+// CRTNavCellQuad
+
+// CRTNavCellQuad::vf03
+DWORD CRTNavCellQuad::GetTileValue(const Vector3* pPos)
+{
+    return ((CRTNavMeshTerrain*)m_dw04)->GetTileValue(pPos);
+}
+
+// CRTNavCellQuad::vf04
+Vector3* CRTNavCellQuad::GetWorldNormal(const NavPlace* pPlace)
+{
+    return ((CRTNavMeshTerrain*)m_dw04)->GetTerrainNormal(pPlace);
+}
+
+// CRTNavCellQuad::vf09: the edge's Classify takes the far end first (epsilon 0.0); an edge
+// with both ends on one side counts when the segment lies in the rectangle.
+int CRTNavCellQuad::CrossEdge(const Line2D* pLine, CRTNavCellQuad** ppNextCell,
+                              CRTNavEdge** ppEdge, Point2D* pCross)
+{
+    int nInside = 0;
+    for (int nSide = 0; nSide < SIDE_COUNT; ++nSide)
+    {
+        std::vector<CRTNavEdge*>& vecEdge = m_avecEdge[nSide];
+        for (unsigned int i = 0; i < vecEdge.size(); ++i)
+        {
+            CRTNavEdge* pEdge = vecEdge[i];
+            int nSign1 = 2 * (pEdge->Classify(&pLine->p1, 0.0f) == 2) - 1;
+            int nSign0 = 2 * (pEdge->Classify(&pLine->p0, 0.0f) == 2) - 1;
+            if (nSign0 * nSign1 >= 0)
+            {
+                if (ContainsLine(pLine) == 1)
+                    ++nInside;
+            }
+            else
+            {
+                int nCross = Line2D_Intersect(&pEdge->GetMember14()->line, pCross, pLine);
+                if (nCross == 2 || nCross == 3)
+                {
+                    *ppNextCell = pEdge->GetOtherCell(this);
+                    *ppEdge = pEdge;
+                    return 2;
+                }
+            }
+        }
+    }
+    return nInside == (int)m_dwEdgeCount;
+}
+
+// CRTNavCellQuad::vf10: the object indexes are checked against both vectors (at()).
+void CRTNavCellQuad::Load(CJArchiveFm* pArchive)
+{
+    CRTNavMeshTerrain* pTerrain = (CRTNavMeshTerrain*)m_dw04;
+    pArchive->ReadValue(m_ptMin);
+    pArchive->ReadValue(m_ptMax);
+    m_fCenterX = (m_ptMin.x + m_ptMax.x) * 0.5f;
+    m_fCenterZ = 0.5f * (m_ptMax.z + m_ptMin.z);
+    BYTE byCount;
+    pArchive->ReadValue(byCount);
+    int nCount = byCount;
+    m_vecObject.resize(nCount);
+    for (int i = 0; i < nCount; ++i)
+    {
+        WORD wIndex;
+        pArchive->ReadValue(wIndex);
+        m_vecObject.at(i) = pTerrain->m_vecObject.at(wIndex);
+    }
+}
+
+// sub_9C1350: the binary checks the iterators (_Xinvarg / _Xran) and erases with memmove.
+int CRTNavCellQuad::RemoveNonInternalEdges()
+{
+    int nSide = 0;
+    do
+    {
+        std::vector<CRTNavEdge*>& vecEdge = m_avecEdge[nSide];
+        std::vector<CRTNavEdge*>::iterator it = vecEdge.begin();
+        while (it != vecEdge.end())
+        {
+            if ((*it)->IsInternal())
+                ++it;
+            else
+                it = vecEdge.erase(it);
+        }
+        ++nSide;
+    }
+    while (nSide < SIDE_COUNT);
+    return nSide;
+}
+
+// sub_9C1460
+BOOL CRTNavCellQuad::ContainsLine(const Line2D* pLine) const
+{
+    if (m_ptMin.x <= pLine->p0.x && pLine->p0.x < m_ptMax.x && m_ptMin.z <= pLine->p0.z
+        && pLine->p0.z < m_ptMax.z && ContainsPoint(&pLine->p1) == 1)
+    {
+        return TRUE;
+    }
+    return FALSE;
+}
+
+// sub_9C14B0
+BOOL CRTNavCellQuad::ContainsPoint(const Point2D* pPoint) const
+{
+    if (m_ptMin.x <= pPoint->x && pPoint->x < m_ptMax.x && m_ptMin.z <= pPoint->z
+        && pPoint->z < m_ptMax.z)
+    {
+        return TRUE;
+    }
+    return FALSE;
 }

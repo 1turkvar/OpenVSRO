@@ -45,13 +45,13 @@ BOOL AQ_TimedJob::Init(CGObj* pObj, CTimedJob* pTimedJob)
         return FALSE;
     }
     if (!((CGObjPC*)pObj)->GetCharID64() || !pTimedJob || !pTimedJob->GetRecord() ||
-        TimedJob_GetRecordID(pTimedJob))
+        pTimedJob->GetRecordID())
     {
         BSAssertFail();
         return FALSE;
     }
     InitOwner();
-    if (!TimedJob_BuildQuery(pTimedJob, &m_strQuery))
+    if (!pTimedJob->BuildInsertQuery(&m_strQuery))
         return FALSE;
     m_dwJID = GObj_Cast((CGObjPC*)pObj)->GetJID();
     m_pTimedJob = pTimedJob;
@@ -81,7 +81,7 @@ bool AQ_TimedJob::OnComplete()
     if (pPC)
         GObjPC_OnCharDataLoaded(pPC, this, TRUE);
     else if (m_dwReleaseIfNoPC == 1)
-        TimedJob_ReturnToPool(m_pTimedJob);
+        m_pTimedJob->ReturnToPool();
     return true;
 }
 
@@ -91,7 +91,7 @@ bool AQ_TimedJob::OnFail()
     if (pPC)
         GObjPC_OnCharDataLoaded(pPC, this, FALSE);
     else if (m_dwReleaseIfNoPC == 1)
-        TimedJob_ReturnToPool(m_pTimedJob);
+        m_pTimedJob->ReturnToPool();
     return true;
 }
 

@@ -986,7 +986,7 @@ QUERY_RESULT OnTimedJobSaved(CGObjPC* pPC, AQ_Base* pBase)
     AQ_TimedJob* pJob = static_cast<AQ_TimedJob*>(pBase);
     if (pJob->m_dwReleaseIfNoPC == 1 && pJob->m_pTimedJob)
     {
-        TimedJob_ReturnToPool(pJob->m_pTimedJob);
+        pJob->m_pTimedJob->ReturnToPool();
         return QUERY_RETURN;
     }
     pPC->m_TimedJobMgr.OnJobInserted((DWORD)pJob->m_nResult, pJob->m_pTimedJob);
@@ -6422,7 +6422,7 @@ void CGObjPC::OnQueryFailed(AQ_Base* pBase)
         AQ_TimedJob* pJob = static_cast<AQ_TimedJob*>(pBase);
         if (pJob->m_dwReleaseIfNoPC == 1 && pJob->m_pTimedJob)
         {
-            TimedJob_ReturnToPool(pJob->m_pTimedJob);
+            pJob->m_pTimedJob->ReturnToPool();
             return;
         }
         break;

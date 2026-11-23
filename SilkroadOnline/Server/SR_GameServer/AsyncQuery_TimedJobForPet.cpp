@@ -36,11 +36,11 @@ BOOL AQ_TimedJobForPet::Init(CGObj* pObj, CTimedJob* pTimedJob)
     }
     // m_dwReleaseIfNoPC is left as it is: only AQ_TimedJob's answer reads it.
     if (((CGObjPC*)pObj)->GetCharID64() && pTimedJob && pTimedJob->GetRecord() &&
-        !TimedJob_GetRecordID(pTimedJob))
+        !pTimedJob->GetRecordID())
     {
         m_dwCOSID = GObjCOS_GetRecord(pObj)->ID;
         InitOwner();
-        if (TimedJob_BuildQuery(pTimedJob, &m_strQuery) && m_strQuery.size())
+        if (pTimedJob->BuildInsertQuery(&m_strQuery) && m_strQuery.size())
         {
             m_dwJID = GObj_Cast((CGObjPC*)pObj)->GetJID();
             m_pTimedJob = pTimedJob;

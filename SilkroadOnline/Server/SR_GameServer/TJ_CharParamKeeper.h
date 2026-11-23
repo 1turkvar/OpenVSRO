@@ -101,6 +101,9 @@ public:
     // jobs of kind 7 (OnPKStateChanged) unless it is there ("already registered timed job state
     // handler !!!"). al: the log's or the insert's leftover; the caller ignores it.
     void RegisterPKStateJob(CTimedJob* pJob);                           // 0x6563F0
+    // sub_656470 (manager in eax, job in ebx; CTimedJob slot 9): the job leaves each of the
+    // kind vectors it is in (std::find + erase). Returns 17 (the loop counter).
+    int RemoveFromKinds(CTimedJob* pJob);                               // 0x656470
 
 public:
     CGObjChar*              m_pOwner;                                   // +04
@@ -123,7 +126,9 @@ public:
     // empty). eax: the base destructor's.
     virtual ~CTimedJobManagerForPC();
 
-    // Slots 2 .. 9 (0x6567A0 .. 0x656940): chunk 83.
+    // Slots 2 .. 9 (0x6567A0 .. 0x656940): a record of the _TIMEDJOB table (instance table 17),
+    // AQ_TimedJob, the delete statement through AQ_BrutalQuery, the logs of CLogBuilder, the
+    // owner's peer messages (CGObj slots 158 / 159) and GameDBJob_Post.
     virtual void* CreateRecord();                                           // 2
     virtual AQ_TimedJob* CreateInsertJob();                                 // 3
     virtual BYTE DeleteJobRecord(CTimedJob* pJob);                          // 4
@@ -143,12 +148,10 @@ public:
 
 C_ASSERT(sizeof(CTimedJobManagerForPC) == 0x124);
 
-// Provided by chunks 64 / 65 / 67 / 76 (the classes and their pools): CChunkAllocatorST<T>::Alloc
-// of the pools CreateJob reaches through the ICF thunks (0x651540 / 0x652460 / 0x6537D0 /
+// Provided by chunks 65 / 67 / 76 (the classes and their pools): CChunkAllocatorST<T>::Alloc
+// of the pools CreateJob reaches through the ICF thunks (0x651540 /
 // 0x651870 / 0x654BF0 / 0x6554C0; the pool's free list address read with rizin).
 CTimedJob* TJ_NoneSkillExpDateJob_PoolAlloc();      // 0xD15AB8, category 4 (chunk 76)
-CTimedJob* TJ_PremiumKeeper_PoolAlloc();            // 0xD15BD8, categories 3 / 9 (chunk 64)
-CTimedJob* TJ_CoolTimeKeeper_PoolAlloc();           // 0xD15C38, category 6 (chunk 64)
 CTimedJob* TJ_SpecialTradeKeeper_PoolAlloc();       // 0xD15B18, category 7 (chunk 67)
 CTimedJob* TJ_CompositeItemKeeper_PoolAlloc();      // 0xD15C98, category 5 (chunk 65)
 CTimedJob* TJ_OpenMarketTicketKeeper_PoolAlloc();   // 0xD15D58, category 11 (chunk 67)

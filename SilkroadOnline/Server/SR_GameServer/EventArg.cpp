@@ -13,6 +13,7 @@
 #include "ServerCommon/InstanceRecords.h"   // InstanceRecord_IsCOSTypeID4_3or4
 #include "ServerCommon/RefDataObj.h"
 #include "SR_GameServer/GameExtern.h"          // g_wGameServerIndex
+#include "SR_GameServer/GameAI.h"               // CGameAI::FindForRef
 #include "SR_GameServer/GameServerExtern.h"    // GetSingleton_CMap
 #include "SR_GameServer/GameWorld.h"
 #include "SR_GameServer/GameWorldExtern.h"     // g_pRegionManager, CGObj::GetPlace
@@ -182,6 +183,144 @@ void* CGameWorldMgr::Sub5F8F90(const DWORD* pdwKey)
     return GetBoxOffice()->FindWicket(pdwKey, 0);
 }
 
+
+// sub_5F8FA0: the code name goes through a temporary std::string; the AI lookup gets the full
+// flags argument, SpawnMonster their low nibble.
+void* CGameWorldMgr::SpawnMonsterAt(const char* pszCodeName, GOBJ_PLACE* pPlace, BYTE byFlags,
+                                    const WORD* pwWorldKey, float fRadius)
+{
+    const BYTE* pRefObj = GameReferenceData_FindObjByCodeName(GetSingleton_CGameReferenceData(),
+                                                              std::string(pszCodeName));
+    if (!pRefObj)
+    {
+        BSAssertFail();
+        return NULL;
+    }
+    CGameWorld* pWorld = GetSingleton_CGameWorldMgr()->FindWorld(pwWorldKey[0]);
+    if (!pWorld)
+    {
+        BSAssertFail();
+        return NULL;
+    }
+    const BYTE* pRegion = GameWorld_FindRegion(pWorld->GetWorldMap(), pPlace->wRegionID);
+    if (!pRegion || !*(const DWORD*)(pRegion + 0x0C))
+        return NULL;
+    if (!pPlace->dw00)
+    {
+        g_pRegionManager->ResolveCell(pPlace, NULL);
+        if (!pPlace->dw00)
+            return NULL;
+    }
+    float fRandom = (float)((double)rand() / 32767.0);
+    double dDegrees = fRandom * 360.0;
+    float fAngle = (float)((dDegrees + 0.0) * 0.01745329238474369);
+    void* pAI = GetSingleton_CGameAI()->FindForRef(
+        reinterpret_cast<const RefObjCommon*>(pRefObj), byFlags);
+    return GetSingleton_CGameWorldMgr()->SpawnMonster(
+        pPlace, *(const DWORD*)pwWorldKey, 0, pRefObj, 0, (int)(INT_PTR)pAI, fAngle, fRadius,
+        (BYTE)(byFlags & 0x0F), 0, 0, 0.0f, 1);
+}
+
+// sub_5F9150: every spawn first asserts the manager singleton (GetSingleton_CGameWorldMgr,
+// inline in modes 1 and 3).
+int CGameWorldMgr::SpawnMonstersAroundUsers(int nMode, DWORD dwID, const char* pszCodeName,
+                                            BYTE byFlags, BYTE byCount, const WORD* pwWorldKey,
+                                            float fRadius)
+{
+    CGameWorld* pWorld = FindWorld(pwWorldKey[0]);
+    if (!pWorld)
+        return 0;
+    CGameWorldLayer* pLayer = pWorld->GetLayer(pwWorldKey[1]);
+    if (!pLayer)
+        return 0;
+    GObjUserMap* pUsers = pLayer->GetUsers();
+    DWORD dwUserCount = (DWORD)pUsers->size();
+    if (!dwUserCount)
+        return 0;
+    if (byCount)
+    {
+        if (byCount >= 250)
+            byCount = 250;
+    }
+    else
+    {
+        byCount = 1;
+    }
+
+    switch (nMode)
+    {
+    case 1:
+        for (GObjUserMap::iterator it = pUsers->begin(); it != pUsers->end(); ++it)
+        {
+            CGObj* pObj = it->second;
+            if (pObj && pObj->IsPC() == 1 && byCount)
+            {
+                for (int n = byCount; n; --n)
+                {
+                    GetSingleton_CGameWorldMgr();
+                    SpawnMonsterAt(pszCodeName, &pObj->GetPlace(), byFlags, pwWorldKey, fRadius);
+                }
+            }
+        }
+        return 1;
+    case 2:
+        for (GObjUserMap::iterator it = pUsers->begin(); it != pUsers->end(); ++it)
+        {
+            CGObj* pObj = it->second;
+            if (pObj && pObj->IsPC() == 1 && ((CGObjPC*)pObj)->IsPartyMaster() && byCount)
+            {
+                for (int n = byCount; n; --n)
+                {
+                    GetSingleton_CGameWorldMgr();
+                    SpawnMonsterAt(pszCodeName, &pObj->GetPlace(), byFlags, pwWorldKey, fRadius);
+                }
+            }
+        }
+        return 1;
+    case 3:
+    {
+        DWORD dwPick = rand() % dwUserCount;
+        DWORD dwIndex = 0;
+        CGObj* pPicked = NULL;
+        for (GObjUserMap::iterator it = pUsers->begin(); it != pUsers->end(); ++it, ++dwIndex)
+        {
+            if (dwIndex == dwPick)
+                pPicked = it->second;
+        }
+        if (!pPicked)
+            return 0;
+        if (pPicked->IsPC() != 1 || !byCount)
+            return 1;
+        for (int n = byCount; n; --n)
+        {
+            GetSingleton_CGameWorldMgr();
+            SpawnMonsterAt(pszCodeName, &pPicked->GetPlace(), byFlags, pwWorldKey, fRadius);
+        }
+        return 1;
+    }
+    case 4:
+    {
+        GObjUserMap::iterator it = pUsers->find(dwID);
+        if (it == pUsers->end())
+            return 1;
+        CGObj* pObj = it->second;
+        if (!pObj)
+            return 0;
+        if (pObj->IsPC() == 1 && byCount)
+        {
+            for (int n = byCount; n; --n)
+            {
+                GetSingleton_CGameWorldMgr();
+                SpawnMonsterAt(pszCodeName, &pObj->GetPlace(), byFlags, pwWorldKey, fRadius);
+            }
+        }
+        return 1;
+    }
+    default:
+        BSAssertFail();
+        return 0;
+    }
+}
 // sub_5F6B80: an ID 0 or above the world count (+0x0C, the map's size) is asserted like a
 // missing world.
 CGameWorld* CGameWorldMgr::FindWorld(WORD wWorldID)
