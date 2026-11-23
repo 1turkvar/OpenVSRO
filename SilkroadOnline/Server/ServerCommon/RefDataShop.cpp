@@ -654,6 +654,11 @@ DWORD CRefRow::Read(RefPackageItem& r)
         BSMessageBoxPrintf("insert a PricePolicyConditionLevel %s", r.CodeName128.c_str());
         if (!BSAssertDialog(3110, s_szReferenceDataCpp, "FALSE"))
             DebugBreak();
+#ifdef SR_GAMESERVER
+        // The game server's build (0x6A94A0) rejects the row here; the shard manager's
+        // (0x495130) goes on with it.
+        return 0;
+#endif
     }
     Skip();
     Skip();

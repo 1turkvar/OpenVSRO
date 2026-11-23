@@ -219,6 +219,18 @@ BOOL CSiegeFortress::IsOnThisServer()
     return *g_pThisServerID == CGame::GetGameServerIDByIndex((BYTE)m_dwServerIndex);
 }
 
+// sub_61D0F0
+BOOL CSiegeFortress::SendToFortressWorld(CMsg* pMsg)
+{
+    WORD wWorldID = m_w10;
+    if (wWorldID == 0xFFFF)
+        BSAssertFail();
+    DWORD dwWorldLayer = MAKELONG(wWorldID, 1);
+    if (!g_pGameWorldMgr)
+        BSAssertFail();
+    return g_pGameWorldMgr->SendToWorldLayer(dwWorldLayer, pMsg);
+}
+
 // sub_61E970: the record is asserted before the TaxRatio test and before the FortressID read.
 void CSiegeFortress::SetTaxRatio(WORD wTaxRatio)
 {

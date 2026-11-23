@@ -112,6 +112,22 @@ struct PC_TRIJOB_BLOCK
     // RemoveTempleUser): the JobType of the trijob record (asserted; 0 none, 1 trader, 2 thief,
     // 3 hunter).
     BYTE GetJobType();
+    // sub_60E0A0 (__stdcall block, offset; chunk 66): the Contribution of the trijob record
+    // (asserted) plus nOffset in 64 bits: 0 or less stores 0; above 2000000000 the CLAMP log
+    // (TrijobMgr.cpp line 306) and the offset is added a second time; the result is the sum
+    // when it is above the old value, else the old value capped at 2000000000 (update group 2).
+    // eax: the record; the callers ignore it.
+    void AddContribution(int nOffset);
+    // sub_60E240 (block in ecx, list in edx; CGObjPC::CollectUpdateQueries 0x400): with a
+    // trijob record (and for a trader the safe trade record) the update statements of the
+    // records (CDBRecord::BuildUpdate -1) go to the list when they are not empty.
+    void CollectUpdateQueries(std::list<std::string>* pList);
+    // sub_60E3D0 (block in eax; the state 0x34D5): the AbleCount of the safe trade record
+    // (asserted) for a trader, 0 otherwise; the trijob record is asserted.
+    int GetSafeTradeAbleCount();
+    // sub_60E400 (block in eax): for a trader the AbleCount of the safe trade record (asserted)
+    // becomes 0 (update group 2); the trijob record is asserted.
+    void ClearSafeTradeAbleCount();
 
     CGObjPC*                        m_pOwner;       // +00
     CInstanceCharTrijob*            m_pTrijob;      // +04
@@ -1814,13 +1830,7 @@ public:
 // ---------------------------------------------------------------------------------------------
 // The operations of a player
 
-// ---------------------------------------------------------------------------------------------
-// Provided by GS107 (CGameReferenceData)
-
-// sub_6BF560 (reference data in ecx, category in ebx; group, value pushed): the merit of the
-// value in the merit table of the group (the float +0x20 of the category, 0 from category 4).
-float GameReferenceData_GetAlchemyMerit(CGameReferenceData* pRef, int nCategory, DWORD dwGroup,
-                                        BYTE byValue);
+// sub_6BF560 (chunk 65): CReferenceData::GetAlchemyMerit (ServerCommon\ReferenceData.h).
 
 // GObjPC_Basic.cpp: the small slots of CGObjPC (command source, job, the world context
 // controller, the ticks) and the equipment / cooldown helpers of 0x4E5920 .. 0x4EB850. The
@@ -1943,8 +1953,7 @@ struct PC_TRIJOB_BLOCK;
 // ---------------------------------------------------------------------------------------------
 // Provided by later parts: what GObjPC_Jobs.cpp calls (slot 320)
 
-// GS80: sub_60E240 (block in ecx, list in edx).
-void TrijobBlock_CollectUpdateQueries(PC_TRIJOB_BLOCK* pBlock, std::list<std::string>* pList);
+// sub_60E240 (chunk 66): PC_TRIJOB_BLOCK::CollectUpdateQueries.
 
 // GObjPC_Place.cpp: CGObjPC slots 235, 299 and 312. CGObjPC::OffsetItemDurability (the body of
 // slot 312) is declared in GItemExpendable.h.

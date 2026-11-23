@@ -53,3 +53,69 @@ public:
 };
 
 C_ASSERT(FIELD_OFFSET(CCompositeItemWork, m_pJob) == 0x10);
+
+// ---------------------------------------------------------------------------------------------
+// The works CTJ_CompositeItemKeeper::CreateWork (slot 15, chunk 65) creates. Chunk 65 only
+// declares them (the constructors and slots come with the chunks named at each one).
+
+// CUsedObjectLimit (vftable 0xB05140, 8 slots, 0x1C bytes; ctor 0x653940 chunk 70): a work
+// with a limited number of uses (the counts in the record's Data5, see GetRemainCount). The four
+// opcodes are those of the messages of the derived work (0 after Reset).
+class CUsedObjectLimit : public CCompositeItemWork
+{
+public:
+    // CUsedObjectLimit::ctor (0x653940, chunk 70): the base, then Reset.
+    CUsedObjectLimit();
+
+    virtual int Slot01();                                                   // 1  0x653B40 (chunk 110)
+    virtual void AddValue(float fValue);                                    // 2  0x653C30 (chunk 110)
+    // CUsedObjectLimit::vf03 (0x653F00, chunk 70): the base's, then the opcodes 0.
+    virtual void Reset();                                                   // 3
+    virtual int Slot04();                                                   // 4  0x653E80 (chunk 70)
+    virtual int Slot07() = 0;                                               // 7
+
+public:
+    WORD    m_awOpcode[4];  // +14
+};
+
+C_ASSERT(FIELD_OFFSET(CUsedObjectLimit, m_awOpcode) == 0x14);
+C_ASSERT(sizeof(CUsedObjectLimit) == 0x1C);
+
+// CUsedItemLimit (vftable 0xB05164, 8 slots, 0x1C bytes; ctor 0x653FA0 chunk 81): the opcodes
+// 0x3159 / 0x315B / 0x315A / 0x3161.
+class CUsedItemLimit : public CUsedObjectLimit
+{
+public:
+    CUsedItemLimit();                                                       // 0x653FA0 (chunk 81)
+    virtual ~CUsedItemLimit();                                              // 0  0x654010 (chunk 81)
+    virtual int Slot07();                                                   // 7  0x654080 (chunk 81)
+};
+
+C_ASSERT(sizeof(CUsedItemLimit) == 0x1C);
+
+// CUsedQuestLimit (vftable 0xB05188, 8 slots, 0x1C bytes; ctor 0x6543D0 chunk 87; the ctor
+// sets m_dw0C to 0).
+class CUsedQuestLimit : public CUsedObjectLimit
+{
+public:
+    CUsedQuestLimit();                                                      // 0x6543D0 (chunk 87)
+    virtual ~CUsedQuestLimit();                                             // 0  0x654430 (chunk 87)
+    virtual int Slot07();                                                   // 7  0x6544A0 (chunk 87)
+};
+
+C_ASSERT(sizeof(CUsedQuestLimit) == 0x1C);
+
+// CBuffItem (vftable 0xB051AC, 7 slots, 0x14 bytes; ctor 0x6544B0 chunk 67): the base's
+// constructor, then the vftable.
+class CBuffItem : public CCompositeItemWork
+{
+public:
+    CBuffItem();                                                            // 0x6544B0 (chunk 67)
+    virtual ~CBuffItem();                                                   // 0  0x654510 (chunk 67)
+    virtual int Slot01();                                                   // 1  0x654580 (chunk 67)
+    virtual void AddValue(float fValue);                                    // 2  0x654630 (chunk 67)
+    virtual void Reset();                                                   // 3  0x654780 (chunk 67)
+    virtual int Slot04();                                                   // 4  0x654710 (chunk 67)
+};
+
+C_ASSERT(sizeof(CBuffItem) == 0x14);

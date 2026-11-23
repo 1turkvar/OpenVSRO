@@ -873,6 +873,51 @@ CGObjChar* CGameWorldMgr::SpawnGateStruct(const char* pszCodeName, GAME_GATE* pG
     }
     return pObj;
 }
+// sub_5F8D40: SpawnGateStruct without the structure information; the object is used directly
+// (no GObj_Cast).
+CGObjChar* CGameWorldMgr::CreateTeleport(const char* pszCodeName, GAME_GATE* pGate)
+{
+    // Instance table 27 (_STRUCT, CInstanceStruct).
+    CDBTable* pTable = GetSingleton_CShardDB()->GetTable(0x1B);
+    if (!pTable)
+        return NULL;
+    const BYTE* pRefObj;
+    {
+        std::string strCodeName(pszCodeName, strlen(pszCodeName));
+        pRefObj = GameReferenceData_FindObjByCodeName(GetSingleton_CGameReferenceData(),
+                                                      strCodeName);
+    }
+    if (!pRefObj)
+        return NULL;
+    int nRefObjID = ((const RefObjCommon*)pRefObj)->ID;
+    CInstanceStruct* pRecord = static_cast<CInstanceStruct*>(DBTable_CreateBoundHelper(pTable));
+    pRecord->m_nRefObjID = nRefObjID;       // raw store, no setter
+    if (!nRefObjID)
+        BSAssertFail();
+    CGObjChar* pObj = CGObjFactory::CreateNPC(pGate->point.dw00, pRecord, NULL, NULL, 1);
+    if (!pObj)
+    {
+        DBTable_ReleaseRecord(pTable, pRecord);
+        return NULL;
+    }
+    GOBJ_PLACE place;
+    place.dw00 = 0;
+    place.dw04 = 0;
+    place.wRegionID = pGate->point.wRegionID;
+    place.w0A = 0;          // the original leaves the stack's high WORD here
+    place.x = pGate->point.x;
+    place.y = pGate->point.y;
+    place.z = pGate->point.z;
+    float fRand = (float)((double)rand() / 32767.0);
+    float fAngle = (float)((fRand * 360.0 + 0.0) * 0.01745329238474369);
+    CGObj* pGObj = (CGObj*)pObj;
+    if (pGObj->EnterWorld(pGate->point.dw00, place, place, fAngle, 1) &&
+        pGObj->AttachCustomTeleportCapability((DWORD)&pGate->info))
+        return pObj;
+    GetSingleton_CGame()->RemoveObject(pGObj);
+    return NULL;
+}
+
 // sub_5F80B0: the players of the layer are matched by their world / layer (slot 5) and sent to
 // the world of their record (CInstancePC::WorldID), layer 1. A layer that still had players
 // sends nothing to the shard manager (their leaving does, CGameWorld::OnPCLeave).

@@ -400,6 +400,10 @@ public:
     // sub_61E5A0 (fortress in eax): TRUE when the game server of the index +0x14 is this server
     // (the WORD at g_pThisServerID).
     BOOL IsOnThisServer();
+    // sub_61D0F0 (fortress in eax, packet pushed; chunk 66): the packet to the players of the
+    // fortress world (m_w10, 0xFFFF asserted), layer 1 (CGameWorldMgr::SendToWorldLayer; the
+    // manager asserted). Returns its result.
+    BOOL SendToFortressWorld(CMsg* pMsg);
     // sub_61E970 (fortress in esi, ratio pushed): the record's TaxRatio is set unless the
     // fortress is on this server; then 0x385F {7, FortressID, WORD ratio} to every player of
     // the game worlds. eax: the broadcast's; the caller ignores it.

@@ -89,6 +89,16 @@ CPublicInstance* CPublicInstanceWorldMgr::Find(const DWORD* pdwKey)
     return it->second;
 }
 
+// sub_606D30: find (STL_tree_LowerBound_3), then the erase of that iterator.
+void CPublicInstanceWorldMgr::Remove(const DWORD* pdwKey)
+{
+    CPublicInstance* pInstance = Find(pdwKey);
+    if (!pInstance)
+        return;
+    m_mapInstance.erase(m_mapInstance.find(*pdwKey));
+    delete pInstance;
+}
+
 // sub_606D80
 CPublicInstance* CPublicInstanceWorldMgr::BindWorldLayer(WORD wWorldID, WORD wLayerID)
 {

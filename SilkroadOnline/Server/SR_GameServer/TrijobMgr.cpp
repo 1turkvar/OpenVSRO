@@ -18,6 +18,7 @@
 
 #include <string>
 #include "BSNet/Msg.h"
+#include "BSNet/NetEngineLog.h"
 #include "ServerFramework/ServerDataExtern.h"
 #include "ServerCommon/ByteStream.h"
 #include "ServerCommon/InstanceRecords.h"
@@ -343,6 +344,88 @@ void PC_TRIJOB_BLOCK::ClearReward()
     if (!m_pTrijob)
         BSAssertFail();
     m_pTrijob->SetColumn(&InstanceCharTrijobData::Reward, 0);
+}
+
+// sub_60E0A0 (asm): the 64-bit compare chain of the binary as it is.
+void PC_TRIJOB_BLOCK::AddContribution(int nOffset)
+{
+    if (!m_pTrijob)
+        BSAssertFail();
+    CInstanceCharTrijob* pRecord = m_pTrijob;
+    __int64 nCur = pRecord->Contribution;
+    __int64 nAdd = nOffset;
+    __int64 nSum = nCur + nAdd;
+    if (nSum <= 0)
+    {
+        DBRecord_SetColumn(pRecord, CInstanceCharTrijob::s_TableInfo, pRecord->Contribution, 0, 2);
+        return;
+    }
+    if (nSum > 2000000000)
+    {
+        NetEngineLog(0x2000001,
+                     "CLAMP() ==> min(%.3f) exceeded max(%.3f) value), File: %s, Line: %d",
+                     (double)nSum, 2000000000.0,
+                     "D:\WORK2005\Source\SilkroadOnline\Server\SR_GameServer\TrijobMgr.cpp",
+                     306);
+        // BUG(GS-2510): the sum takes the place of the old value and the offset is added again
+        // below (stored truncated to 32 bits); a negative offset that leaves a positive sum is
+        // not applied at all (the old value is kept).
+        nCur = nSum;
+    }
+    __int64 nNew = nCur + nAdd;
+    int nResult;
+    if (nCur < nNew)
+        nResult = (int)nNew;
+    else if (nCur >= 2000000000)
+        nResult = 2000000000;
+    else
+        nResult = (int)nCur;
+    DBRecord_SetColumn(pRecord, CInstanceCharTrijob::s_TableInfo, pRecord->Contribution, nResult,
+                       2);
+}
+
+// sub_60E240
+void PC_TRIJOB_BLOCK::CollectUpdateQueries(std::list<std::string>* pList)
+{
+    if (!m_pTrijob || (GetJobType() == 1 && !m_pSafeTrade))
+        return;
+    std::string strQuery;
+    m_pTrijob->BuildUpdate(strQuery, -1);
+    if (strQuery.size())
+        pList->push_back(strQuery);
+    if (GetJobType() == 1)
+    {
+        strQuery.clear();
+        m_pSafeTrade->BuildUpdate(strQuery, -1);
+        if (strQuery.size())
+            pList->push_back(strQuery);
+    }
+}
+
+// sub_60E3D0
+int PC_TRIJOB_BLOCK::GetSafeTradeAbleCount()
+{
+    if (!m_pTrijob)
+        BSAssertFail();
+    if (GetJobType() != 1)
+        return 0;
+    if (!m_pSafeTrade)
+        BSAssertFail();
+    return m_pSafeTrade->AbleCount;
+}
+
+// sub_60E400
+void PC_TRIJOB_BLOCK::ClearSafeTradeAbleCount()
+{
+    if (!m_pTrijob)
+        BSAssertFail();
+    if (GetJobType() == 1)
+    {
+        if (!m_pSafeTrade)
+            BSAssertFail();
+        DBRecord_SetColumn(m_pSafeTrade, CInstanceCharTrijobSafeTrade::s_TableInfo,
+                           m_pSafeTrade->AbleCount, 0, 2);
+    }
 }
 
 // sub_60E370

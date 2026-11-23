@@ -31,7 +31,9 @@ public:
     // CGameTriggerAction::vf01 (0x67D920): the base's Clear, the delay, the group name, the
     // trigger and the map nodes (BUG(GS-2331): the parameters are not deleted).
     virtual void Clear();                                                   // 1
-    virtual int Slot03() = 0;                                               // 3
+    // Slot 3: the action runs for the event of the type (every leaf takes the two arguments;
+    // CREATEOBJECT_TELEPORT 0x6838A0 reads the world / layer from the argument).
+    virtual int Execute(const DWORD* pdwType, CGameEventArg* pArg) = 0;     // 3
     // Slot 4: the release to the pool of the leaf class.
     virtual void Release() = 0;                                             // 4
     // CGameTriggerAction::vf05 (0x685A60): the common row (SetFromRef), the delay, the group
@@ -69,7 +71,7 @@ public:
     // CGameTriggerActionComposite::ctor (0x67D9E0)
     CGameTriggerActionComposite();
     virtual ~CGameTriggerActionComposite();                                 // 0
-    virtual int Slot03();                                                   // 3
+    virtual int Execute(const DWORD* pdwType, CGameEventArg* pArg);         // 3
     virtual void Release();                                                 // 4
 
     // sub_685A30 (__stdcall composite, action; CGameTrigger::LoadActions): the action goes to
@@ -87,7 +89,7 @@ C_ASSERT(sizeof(CGameTriggerActionComposite) == 0x80);
 #define GAME_TRIGGER_ACTION_LEAF_BODY(Class)                                                \
     public:                                                                                 \
         static Class* Create();                                                             \
-        virtual int Slot03();                                                               \
+        virtual int Execute(const DWORD* pdwType, CGameEventArg* pArg);                     \
         virtual void Release();                                                             \
         void ResetForPool() { Clear(); }                                                    \
                                                                                             \
@@ -158,7 +160,47 @@ public:
 
 C_ASSERT(FIELD_OFFSET(CGameTriggerAction_CREATEOBJECT_STRUCT, m_bInUse) == 0x70);
 
-GAME_TRIGGER_ACTION_LEAF(CGameTriggerAction_CREATEOBJECT_TELEPORT)   // 3-2-2 Create 0x685500
+// 3-2-2 (Create 0x685500, vftable 0xB0825C, 0xB0 bytes): a teleport object of the code name at
+// the place +0x90, leading to the place +0xA0 of the world / layer the event argument carries.
+class CGameTriggerAction_CREATEOBJECT_TELEPORT : public CGameTriggerAction
+{
+public:
+    // CGameTriggerAction_CREATEOBJECT_TELEPORT::ctor (0x683180): the base, the string, then
+    // slot 1 (called directly).
+    CGameTriggerAction_CREATEOBJECT_TELEPORT();
+    // CGameTriggerAction_CREATEOBJECT_TELEPORT::dtor (0x683200; vector deleting 0x68C040):
+    // slot 1 (directly), the string, the base.
+    virtual ~CGameTriggerAction_CREATEOBJECT_TELEPORT();
+    // CGameTriggerAction_CREATEOBJECT_TELEPORT::vf01 (0x683A40): the base's Clear, then the
+    // members (the string cleared). eax 0.
+    virtual void Clear();                                                   // 1
+    // Slot 5 (CGameTriggerAction_CREATEOBJECT_TELEPORT::vf05 0x683290, later chunk): the
+    // base's set-up, then the parameters.
+    virtual int Init(const RefTriggerAction* pRef, CGameTrigger* pTrigger); // 5
+
+    // Slot 3: CGameTriggerAction_CREATEOBJECT_TELEPORT::vf03 (0x6838A0). Slot 4:
+    // CGameTriggerAction_CREATEOBJECT_TELEPORT::vf04 (0x685510), the pool release.
+    GAME_TRIGGER_ACTION_LEAF_BODY(CGameTriggerAction_CREATEOBJECT_TELEPORT)
+
+public:
+    std::string     m_strCodeName;      // +74 the teleport object
+    WORD            m_wRegionID;        // +90 the place of the object
+    float           m_fX;               // +94
+    float           m_fY;               // +98
+    float           m_fZ;               // +9C
+    WORD            m_wDestRegionID;    // +A0 the destination
+    float           m_fDestX;           // +A4
+    float           m_fDestY;           // +A8
+    float           m_fDestZ;           // +AC
+};
+
+C_ASSERT(FIELD_OFFSET(CGameTriggerAction_CREATEOBJECT_TELEPORT, m_strCodeName) == 0x74);
+
+C_ASSERT(FIELD_OFFSET(CGameTriggerAction_CREATEOBJECT_TELEPORT, m_wRegionID) == 0x90);
+
+C_ASSERT(FIELD_OFFSET(CGameTriggerAction_CREATEOBJECT_TELEPORT, m_wDestRegionID) == 0xA0);
+
+C_ASSERT(sizeof(CGameTriggerAction_CREATEOBJECT_TELEPORT) == 0xB0);
 GAME_TRIGGER_ACTION_LEAF(CGameTriggerAction_SWITCH_EVENTZONE)        // 3-3-1 Create 0x685550
 GAME_TRIGGER_ACTION_LEAF(CGameTriggerAction_SWITCH_TRIGGER)          // 3-3-2 Create 0x6855A0
 

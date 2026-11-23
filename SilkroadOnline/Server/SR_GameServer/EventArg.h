@@ -310,8 +310,11 @@ public:
     // sub_5F8A20 (manager in esi, world key pushed; sub_61D540): 0 unless the world of the key
     // is a siege world (IsSiegeWorld 1); its slot 45 (asserted to exist; 0 without it).
     DWORD GetSiegeWorldSlot45(DWORD dwWorldKey);
-    // sub_5F8D40 (code name in ecx, gate pushed; chunk 66): the teleport of the gate.
-    void CreateTeleport(const char* pszCodeName, GAME_GATE* pGate);
+    // sub_5F8D40 (code name in ecx, gate pushed): the teleport object of the code name (an
+    // object of instance table 27) at the gate's place, with the gate's description as its
+    // custom teleport (CGObj slot 77); the angle is random. NULL without the table, the
+    // reference object or the object, or when the object cannot enter (it is removed then).
+    CGObjChar* CreateTeleport(const char* pszCodeName, GAME_GATE* pGate);
     // sub_5F80B0 (packet in eax, manager pushed; the shard manager closes a layer): world and
     // layer (WORD each; world 0xFFFF asserted). Without the world, the layer or the wicket of
     // the key (box office slot 6) it is asserted. A siege dungeon wicket (kind 8) closes the

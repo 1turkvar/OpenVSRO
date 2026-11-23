@@ -22,6 +22,27 @@ GAME_TRIGGER_DEFINE_CREATE(CGameTriggerEvent_SELECT_TALK_WINDOW)    // sub_699AD
 GAME_TRIGGER_DEFINE_CREATE(CGameTriggerEvent_POSITION_EVENTZONE)    // sub_699B20
 GAME_TRIGGER_DEFINE_CREATE(CGameTriggerEvent_MONSTER_KILL)          // sub_699B70
 
+// The constructor and slot 4 of a leaf event (CGameTriggerEvent_MONSTER_KILL::ctor 0x699900 /
+// vf04 0x699B80; the other leaf classes come with chunks 81 / 87 / 96). The constructor calls
+// CGameTriggerCommon's slot 1 directly (not the event's), then clears the trigger.
+#define GAME_TRIGGER_DEFINE_LEAF(Class)                                                     \
+    Class::Class()                                                                          \
+    {                                                                                       \
+        CGameTriggerCommon::Clear();                                                        \
+        m_pTrigger = NULL;                                                                  \
+    }                                                                                       \
+    void Class::Release()                                                                   \
+    {                                                                                       \
+        PoolObject_Release(this, #Class);                                                   \
+    }
+
+GAME_TRIGGER_DEFINE_LEAF(CGameTriggerEvent_MONSTER_KILL)            // 0x699900 / 0x699B80
+
+// The pool of the leaf (0xD16B70; its dynamic initializer, chunk 28, passes no init function and
+// 500 items per block).
+CChunkAllocatorST<CGameTriggerEvent_MONSTER_KILL> CGameTriggerEvent_MONSTER_KILL::s_Pool(
+    NULL, 0, 500, "CGameTriggerEvent_MONSTER_KILL");
+
 // sub_699DA0
 int CGameTriggerEventComposite::AddEvent(CGameTriggerEvent* pEvent)
 {

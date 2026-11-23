@@ -47,6 +47,25 @@ RefObjItem* CReferenceData::FindGradeItem(const ITEM_GRADE_INFO* pInfo)
     return NULL;
 }
 
+// sub_6BF560 (the map is copied (sub_6F43C0) and destroyed at the end (sub_6F4370); find, then
+// lower_bound with the step back from end()).
+float CReferenceData::GetAlchemyMerit(int nCategory, DWORD dwGroup, BYTE byValue)
+{
+    RefGameWorldPositionMap mapMerit = m_vecGameWorldPosition.at(dwGroup);
+    RefGameWorldPositionMap::iterator it = mapMerit.find(byValue);
+    if (it == mapMerit.end())
+    {
+        it = mapMerit.lower_bound(byValue);
+        // An empty map leaves it at end() (the binary reads the head node's value).
+        if (it != mapMerit.begin() && it == mapMerit.end())
+            --it;
+    }
+    const RefGameWorldPositionRow* pRow = it->second;
+    if (nCategory < 4)
+        return pRow->af20[nCategory];
+    return 0.0f;
+}
+
 // sub_6BC0E0 (std::map<std::string, RefObjVector>::operator[] sub_6C1DF0). The index is
 // checked like at().
 RefObjCommonRow* CReferenceData::PickTrapMonster(const std::string& strKey)

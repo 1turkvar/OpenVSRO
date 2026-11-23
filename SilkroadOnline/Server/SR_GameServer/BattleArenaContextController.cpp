@@ -1,12 +1,45 @@
 #include "SR_GameServer/WorldContextController.h"
+#include "SR_GameServer/BattleArenaContextController.h"
 
 #include "SR_GameServer/GObjChar.h"
 #include "SR_GameServer/GObjPC.h"
 
 // BattleArenaContextController.cpp: the folded slot bodies 0x604E00 .. 0x605140 of the world
 // context controllers (CBattleArena-, CDataDrivenWCC_NormalizeA, CDefault-, CFlag-,
-// CInstanceWorldContextController); CBattleArenaContextController itself comes with a later
-// chunk. Each is __stdcall with the controller unused and only calls the object's slot.
+// CInstanceWorldContextController) and the own slots 4 .. 8 of CBattleArenaContextController
+// (chunk 66). Each is __stdcall with the controller unused and only calls the object's slot.
+
+// CBattleArenaContextController::vf04
+int CBattleArenaContextController::Slot04(CGObjChar* pChar, DWORD dwArg1, DWORD dwArg2)
+{
+    return static_cast<CGObjPC*>(pChar)->vf411(dwArg1, dwArg2);
+}
+
+// CBattleArenaContextController::vf05
+int CBattleArenaContextController::CheckAttackable(CGObjChar* pChar, int nArg1, int nArg2,
+                                                   int nArg3)
+{
+    return pChar->CheckAttackableInBattleArena(nArg1, nArg2, nArg3);
+}
+
+// CBattleArenaContextController::vf06
+int CBattleArenaContextController::CanEnterJobMode(CGObjChar* pChar, DWORD dwKind,
+                                                   WORD* pwResult)
+{
+    return static_cast<CGObjPC*>(pChar)->vf413(dwKind, (DWORD)pwResult);
+}
+
+// CBattleArenaContextController::vf07
+int CBattleArenaContextController::IsFreeForJobMode(CGObjChar* pChar)
+{
+    return static_cast<CGObjPC*>(pChar)->vf412();
+}
+
+// CBattleArenaContextController::vf08
+int CBattleArenaContextController::Slot08(CGObjChar* pChar, int nValue)
+{
+    return static_cast<CGObjPC*>(pChar)->vf410((DWORD)nValue);
+}
 
 // sub_604E00 (slot 3): slot 356 of the object.
 int CWorldContextController::ForwardIsEnemy(CGObjChar* pChar, DWORD dwArg)

@@ -737,10 +737,10 @@ CFleaMarket* CGObjPC::GetStall()
 // sub_572340 (quest manager in ebx; GObjPC_QuestManager.cpp): 1 refuses leaving the job (0x482E).
 
 // sub_60E1E0 / sub_60E200: PC_TRIJOB_BLOCK::GetReward / ClearReward (GObjPC.h).
-// Provided by GS80: sub_60E3D0 / sub_60E4D0 (block in eax): BYTE values of the trader's trijob
-// record for the state 0x34D5 (sub_60E4D0 0: no safe trade running).
-BYTE TrijobBlock_Sub60E3D0(void* pBlock);
-
+// sub_60E3D0 (chunk 66): PC_TRIJOB_BLOCK::GetSafeTradeAbleCount (GObjPC.h; the state sends its
+// low byte).
+// Provided by GS80: sub_60E4D0 (block in eax): a BYTE value of the trader's trijob record for
+// the state 0x34D5 (0: no safe trade running).
 BYTE TrijobBlock_Sub60E4D0(void* pBlock);
 
 // sub_5B9750 (GuildWarManager.cpp; block in eax, index in dl, manager in ecx): the association
@@ -5968,7 +5968,7 @@ void CGObjPC::SendTrijobState(DWORD dwMask)
         break;
     case 0x50:
         TrijobBlock_SetTraderValue20(pBlock, 1);
-        byValue = TrijobBlock_Sub60E3D0(pBlock);
+        byValue = (BYTE)pBlock->GetSafeTradeAbleCount();
         byState = TrijobBlock_Sub60E4D0(pBlock);
         pMsg->WriteBytes(&byState, 1);
         pMsg->WriteBytes(&byMask, 1);
@@ -5978,7 +5978,7 @@ void CGObjPC::SendTrijobState(DWORD dwMask)
     case 0x51:
         if (TrijobBlock_Sub60E4D0(pBlock))
         {
-            byValue = TrijobBlock_Sub60E3D0(pBlock);
+            byValue = (BYTE)pBlock->GetSafeTradeAbleCount();
             byState = TrijobBlock_Sub60E4D0(pBlock);
             pMsg->WriteBytes(&byState, 1);
             pMsg->WriteBytes(&byMask, 1);

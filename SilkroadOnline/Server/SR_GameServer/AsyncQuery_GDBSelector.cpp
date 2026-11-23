@@ -1,5 +1,6 @@
 #include "SR_GameServer/AsyncQuery_GDBSelector.h"
 
+#include "ServerCommon/CgiCallForMuiltiFarmMgr.h"
 #include "SR_GameServer/AsyncQuery_CharDataLoader.h"
 #include "SR_GameServer/GameExtern.h"
 #include "SR_GameServer/GameServerExtern.h"
@@ -34,7 +35,7 @@ BOOL AQ_GDBSelector::Init(DWORD dwJID)
     }
     if (!g_pCgiCallForMuiltiFarmMgr)
         BSAssertFail();
-    if (!CgiCallForMuiltiFarmMgr_IsBillingReady(g_pCgiCallForMuiltiFarmMgr))
+    if (!g_pCgiCallForMuiltiFarmMgr->CheckBillingServerState())
         return FALSE;
     InitOwner();
     m_dwJID = dwJID;
@@ -55,8 +56,8 @@ bool AQ_GDBSelector::Execute()
     __int64 nSilk = 0;
     if (!g_pCgiCallForMuiltiFarmMgr)
         BSAssertFail();
-    if (!CgiCallForMuiltiFarmMgr_GetSilkData(g_pCgiCallForMuiltiFarmMgr, m_dwJID, (int*)&nSilk,
-                                             (int*)&nSilkGift, (int*)&nSilkPoint))
+    if (!g_pCgiCallForMuiltiFarmMgr->GetSilkData(m_dwJID, (int*)&nSilk, (int*)&nSilkGift,
+                                                 (int*)&nSilkPoint))
         return false;
     m_nSilk = (int)nSilk;
     m_nSilkGift = (int)nSilkGift;

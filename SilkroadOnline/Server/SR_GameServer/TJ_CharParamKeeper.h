@@ -148,12 +148,12 @@ public:
 
 C_ASSERT(sizeof(CTimedJobManagerForPC) == 0x124);
 
-// Provided by chunks 65 / 67 / 76 (the classes and their pools): CChunkAllocatorST<T>::Alloc
+// Provided by chunks 67 / 76 (the classes and their pools; category 5 is
+// g_TJCompositeItemKeeperPool, TJ_CompositeItemKeeper.h): CChunkAllocatorST<T>::Alloc
 // of the pools CreateJob reaches through the ICF thunks (0x651540 /
 // 0x651870 / 0x654BF0 / 0x6554C0; the pool's free list address read with rizin).
 CTimedJob* TJ_NoneSkillExpDateJob_PoolAlloc();      // 0xD15AB8, category 4 (chunk 76)
 CTimedJob* TJ_SpecialTradeKeeper_PoolAlloc();       // 0xD15B18, category 7 (chunk 67)
-CTimedJob* TJ_CompositeItemKeeper_PoolAlloc();      // 0xD15C98, category 5 (chunk 65)
 CTimedJob* TJ_OpenMarketTicketKeeper_PoolAlloc();   // 0xD15D58, category 11 (chunk 67)
 
 // ---------------------------------------------------------------------------------------------

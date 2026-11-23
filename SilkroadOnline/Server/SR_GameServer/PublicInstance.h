@@ -67,6 +67,9 @@ public:
     // world / layer key (world | layer << 16), NULL without one. A NULL entry asserts and is
     // returned.
     CPublicInstance* Find(const DWORD* pdwKey);
+    // sub_606D30 (key in eax, manager in ecx; chunk 66): the instance of the key leaves the map
+    // and is deleted (slot 0). Nothing without one.
+    void Remove(const DWORD* pdwKey);
     // sub_606D80 (__stdcall manager, world, layer): the world gets bound to the layer. A world
     // of 0xFFFF asserts (and goes on); without the instance of the key, or when the world is
     // bound already, it asserts and returns NULL; else the instance.

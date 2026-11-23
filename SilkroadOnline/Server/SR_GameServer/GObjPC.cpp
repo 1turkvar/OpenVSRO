@@ -3896,7 +3896,7 @@ BYTE CGObjPC::GetRelationMask(DWORD* pdwLast)
     if (!g_pFlagWorldManager)
         BSAssertFail();
     CFlagWorldManager* pFlagMgr = g_pFlagWorldManager;
-    if (pFlagMgr->m_dw50 + 10000 <= GetTickCount())
+    if (pFlagMgr->m_dwTickBase + 10000 <= GetTickCount())
     {
         if (!g_pFlagWorldManager)
             BSAssertFail();
@@ -5814,7 +5814,7 @@ void CGObjPC::BackupDB(int nArg1, int nArg2, DWORD dwGameID)
     if (nArg2 & 0x200)
         m_WorldContext.CollectSaveQuery(pList);
     if (nArg2 & 0x400)
-        TrijobBlock_CollectUpdateQueries(&m_Trijob, pList);
+        m_Trijob.CollectUpdateQueries(pList);
     if (nArg2 & 0x800)
         m_ClientConfig.CollectUpdates(pList);
 }
@@ -7578,7 +7578,7 @@ DWORD CGObjPC::GetAbnormalPvPValue(CGObjChar* pCaster, CGObjChar* pOwner)
     if (!g_pFlagWorldManager)
         BSAssertFail();
     CFlagWorldManager* pFlagMgr = g_pFlagWorldManager;
-    if (pFlagMgr->m_dw50 + 10000 <= GetTickCount())
+    if (pFlagMgr->m_dwTickBase + 10000 <= GetTickCount())
     {
         if (!g_pFlagWorldManager)
             BSAssertFail();
@@ -10991,7 +10991,8 @@ float AlchemyMeritOp::GetMerit(int nCategory, BYTE byValue)
 {
     if (!g_pGameReferenceData)
         BSAssertFail();
-    return GameReferenceData_GetAlchemyMerit(g_pGameReferenceData, nCategory, m_dwGroup, byValue);
+    return ((CReferenceData*)g_pGameReferenceData)->GetAlchemyMerit(nCategory, m_dwGroup,
+                                                                    byValue);
 }
 
 float AlchemyMeritOp::GetItemMerit(CGItem* pItem)
@@ -11002,7 +11003,8 @@ float AlchemyMeritOp::GetItemMerit(CGItem* pItem)
     BYTE byValue = (BYTE)GetValue(pItem);
     if (!g_pGameReferenceData)
         BSAssertFail();
-    return GameReferenceData_GetAlchemyMerit(g_pGameReferenceData, nCategory, m_dwGroup, byValue);
+    return ((CReferenceData*)g_pGameReferenceData)->GetAlchemyMerit(nCategory, m_dwGroup,
+                                                                    byValue);
 }
 
 int AlchemyMeritOp::GetCategory(CGItem* pItem)

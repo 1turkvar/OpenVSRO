@@ -8,6 +8,8 @@
 #include "ServerCommon/ReferenceData.h"
 #include "ServerCommon/PoolObject.h"
 #include "SR_GameServer/GameEventArg.h"
+#include "SR_GameServer/EventArg.h"            // CGameWorldMgr::CreateTeleport
+#include "SR_GameServer/Game.h"                // GAME_GATE
 #include "SR_GameServer/GameServerExtern.h"    // GetSingleton_CGameReferenceData
 
 namespace
@@ -451,6 +453,76 @@ GAME_TRIGGER_DEFINE_CREATE(CGameTriggerAction_MONSTER_LOAD_MONSTER)     // sub_6
 GAME_TRIGGER_DEFINE_CREATE(CGameTriggerAction_MONSTER_ACTIVE_NEST)      // sub_685460
 GAME_TRIGGER_DEFINE_CREATE(CGameTriggerAction_CREATEOBJECT_STRUCT)      // sub_6854B0
 GAME_TRIGGER_DEFINE_CREATE(CGameTriggerAction_CREATEOBJECT_TELEPORT)    // sub_685500
+
+// CGameTriggerAction_CREATEOBJECT_TELEPORT::vf04: the in-use byte goes, slot 1, the pool;
+// "why do you about to delete already deleted !!! [CGameTriggerAction_CREATEOBJECT_TELEPORT]"
+// and an assert when it was not in use.
+void CGameTriggerAction_CREATEOBJECT_TELEPORT::Release()
+{
+    PoolObject_Release(this, "CGameTriggerAction_CREATEOBJECT_TELEPORT");
+}
+
+// CGameTriggerAction_CREATEOBJECT_TELEPORT::ctor
+CGameTriggerAction_CREATEOBJECT_TELEPORT::CGameTriggerAction_CREATEOBJECT_TELEPORT()
+{
+    CGameTriggerAction_CREATEOBJECT_TELEPORT::Clear();
+}
+
+// CGameTriggerAction_CREATEOBJECT_TELEPORT::dtor
+CGameTriggerAction_CREATEOBJECT_TELEPORT::~CGameTriggerAction_CREATEOBJECT_TELEPORT()
+{
+    CGameTriggerAction_CREATEOBJECT_TELEPORT::Clear();
+}
+
+// CGameTriggerAction_CREATEOBJECT_TELEPORT::vf01
+void CGameTriggerAction_CREATEOBJECT_TELEPORT::Clear()
+{
+    CGameTriggerAction::Clear();
+    m_strCodeName.clear();
+    m_fX = 0.0f;
+    m_fY = 0.0f;
+    m_wRegionID = 0;
+    m_fZ = 0.0f;
+    m_wDestRegionID = 0;
+    m_fDestX = 0.0f;
+    m_fDestY = 0.0f;
+    m_fDestZ = 0.0f;
+}
+
+// CGameTriggerAction_CREATEOBJECT_TELEPORT::vf03: the world / layer and one more DWORD (not
+// used) come from the argument; the gate is at the place +0x90 of that world / layer, its one
+// point (kind 2) is the place +0xA0 there, anybody may use it (condition kind 1, empty set). A
+// failed teleport asserts.
+int CGameTriggerAction_CREATEOBJECT_TELEPORT::Execute(const DWORD* /*pdwType*/,
+                                                      CGameEventArg* pArg)
+{
+    DWORD dwWorldLayer = MAKELONG(1, 1);
+    pArg->Read(&dwWorldLayer, 4);
+    DWORD dwUnused;
+    pArg->Read(&dwUnused, 4);
+    GAME_GATE gate;
+    GAME_POINT dest;
+    dest.dw04 = 0;
+    gate.point.x = m_fX;
+    gate.point.y = m_fY;
+    gate.point.z = m_fZ;
+    gate.point.dw00 = dwWorldLayer;
+    dest.dw08 = dwWorldLayer;
+    dest.x = m_fDestX;
+    gate.point.wRegionID = m_wRegionID;
+    dest.y = m_fDestY;
+    dest.z = m_fDestZ;
+    gate.info.x.nKind = GOBJ_SPAWN_NOT_IN_SET;
+    dest.dw00 = 2;
+    dest.wRegionID = m_wDestRegionID;
+    dest.w0E = 0;           // the original leaves the stack's WORD here
+    gate.info.vecPoint.push_back(dest);
+    if (!g_pGameWorldMgr)
+        BSAssertFail();
+    if (!g_pGameWorldMgr->CreateTeleport(m_strCodeName.c_str(), &gate))
+        BSAssertFail();
+    return 0;               // the binary returns void (eax a leftover)
+}
 GAME_TRIGGER_DEFINE_CREATE(CGameTriggerAction_SWITCH_EVENTZONE)         // sub_685550
 GAME_TRIGGER_DEFINE_CREATE(CGameTriggerAction_SWITCH_TRIGGER)           // sub_6855A0
 GAME_TRIGGER_DEFINE_CREATE(CGameTriggerAction_SWITCH_TELEPORT)          // sub_6855F0

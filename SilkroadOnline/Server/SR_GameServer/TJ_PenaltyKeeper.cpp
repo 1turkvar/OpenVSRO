@@ -9,6 +9,7 @@
 
 #include "SR_GameServer/TJ_PremiumKeeper.h"
 #include "SR_GameServer/TJ_CoolTimeKeeper.h"
+#include "SR_GameServer/TJ_CompositeItemKeeper.h"
 #include "SR_GameServer/TJ_CharParamKeeper.h"
 #include <string.h>
 #include <time.h>
@@ -180,6 +181,16 @@ void SaveEvery300(CTJ_SkillKeeper* pJob)
 }
 
 }  // namespace
+
+// GetTickCount_wrap_11 (0x648230)
+BOOL CFlagWorldManager::IsIntervalElapsed()
+{
+    DWORD dwTick = GetTickCount() - 10000 - m_dwTickBase;
+    if (dwTick - m_dwLastTick <= 10000)
+        return FALSE;
+    m_dwLastTick = dwTick;
+    return TRUE;
+}
 
 // sub_648270. g_pMap is only asserted (GetSingleton_CMap); the region ID is read before the
 // world / layer.
@@ -1346,6 +1357,12 @@ CTJ_CoolTimeKeeper::CTJ_CoolTimeKeeper()
 // sub_650370 (the eh vector destructor of the pool): CTimedJob's destructor only.
 CTJ_CoolTimeKeeper::~CTJ_CoolTimeKeeper()
 {
+}
+
+// CTJ_CompositeItemKeeper::ctor (0x650520)
+CTJ_CompositeItemKeeper::CTJ_CompositeItemKeeper()
+{
+    m_pWork = NULL;
 }
 
 // 0x6503C0

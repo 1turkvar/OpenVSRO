@@ -2,6 +2,7 @@
 #include "SR_GameServer/TJ_PremiumKeeper.h"
 #include "SR_GameServer/TJ_CoolTimeKeeper.h"
 #include "SR_GameServer/TJ_CharParamKeeper.h"
+#include "SR_GameServer/TJ_CompositeItemKeeper.h"
 
 #include <algorithm>
 
@@ -411,7 +412,7 @@ CTimedJob* CTimedJobManager::CreateJob(BYTE byCategory, int nJobID)
     case 4:
         return TJ_NoneSkillExpDateJob_PoolAlloc();
     case 5:
-        return TJ_CompositeItemKeeper_PoolAlloc();
+        return g_TJCompositeItemKeeperPool.Alloc();       // 0x654BF0
     case 6:
         return g_TJCoolTimeKeeperPool.Alloc();            // 0x6537D0
     case 7:

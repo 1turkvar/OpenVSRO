@@ -31,12 +31,14 @@ public:
 
 C_ASSERT(sizeof(CGameTriggerEventComposite) == 0x54);
 
-// One pooled leaf event: Create (pool object, in-use byte 1), Release (slot 4, vf04 right after
-// Create: the pool release with the class name).
+// One pooled leaf event: the constructor (the base, CGameTriggerCommon's slot 1 called directly,
+// then the trigger NULL; e.g. 0x699900), Create (pool object, in-use byte 1), Release (slot 4,
+// vf04 right after Create: the pool release with the class name).
 #define GAME_TRIGGER_EVENT_LEAF(Class)                                                      \
     class Class : public CGameTriggerEvent                                                  \
     {                                                                                       \
     public:                                                                                 \
+        Class();                                                                            \
         static Class* Create();                                                             \
         virtual int OnEvent(const DWORD* pdwType, CGameEventArg* pArg);                     \
         virtual void Release();                                                             \

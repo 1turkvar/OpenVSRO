@@ -45,16 +45,5 @@ C_ASSERT(sizeof(AQ_GDBSelector) == 0x38);
 
 AQ_JOB_POOL_DECL(AQ_GDBSelector);
 
-// ---------------------------------------------------------------------------------------------
-// Provided by GS103 (CCgiCallForMuiltiFarmMgr, g_pCgiCallForMuiltiFarmMgr 0xD6AA04)
-
-class CCgiCallForMuiltiFarmMgr;
-
-// sub_6A11E0 (__stdcall): billing_serverstate.asp answered; FALSE (logged) otherwise.
-BOOL CgiCallForMuiltiFarmMgr_IsBillingReady(CCgiCallForMuiltiFarmMgr* pMgr);
-
-// sub_6A1750 (pnSilkGift in ecx, pnSilkPoint in edx; manager, JID, pnSilk on the stack):
-// billing_silkdatacall.asp for the JID; the three values are zeroed first and set when the
-// answer checks out. FALSE (logged) otherwise.
-BOOL CgiCallForMuiltiFarmMgr_GetSilkData(CCgiCallForMuiltiFarmMgr* pMgr, DWORD dwJID,
-                                         int* pnSilk, int* pnSilkGift, int* pnSilkPoint);
+// The billing calls (sub_6A11E0 / sub_6A1750, chunk 65): CCgiCallForMuiltiFarmMgr::
+// CheckBillingServerState / GetSilkData (ServerCommon\CgiCallForMuiltiFarmMgr.h).

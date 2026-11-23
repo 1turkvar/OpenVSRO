@@ -187,6 +187,11 @@ struct RefSkill;
 
 struct FlagWorldTeamSpot
 {
+    // sub_6445A0 (team in eax, spot in esi; chunk 110's match set-up): every member 0, then
+    // for team 0 / 1 / 2 the flag world region 0x8009 and the spot (992, 0, -340) /
+    // (1578, 0, 202) / (339, 0, 198); another team asserts. Returns the spot.
+    FlagWorldTeamSpot* SetForTeam(int nTeam);
+
     DWORD   m_dw00;             // +00
     DWORD   m_dw04;             // +04
     WORD    m_w08;              // +08
@@ -225,6 +230,16 @@ public:
 
     // sub_644580 (match in eax, team in ecx): the object of the team.
     CGObj* GetTeamObject(int nTeam) { return m_apTeamObj[nTeam]; }
+    // sub_644590 (match in eax, team in edx, object in ecx; chunk 110): the object of the team.
+    // Returns the match.
+    CFlagWorldMatch* SetTeamObject(int nTeam, CGObj* pObj)
+    {
+        m_apTeamObj[nTeam] = pObj;
+        return this;
+    }
+    // sub_644A80 (object in eax, match pushed; chunks 108 / 121): a player's JID leaves the map
+    // +0x28 (find, then erase). eax: the erase's or the check's leftover; the callers ignore it.
+    void RemovePlayer(CGObj* pObj);
     // sub_644800 (match in eax, JID pushed; the 0x34B1 kind 7): the JID goes to the member list;
     // asserted when it is there already.
     void AddMember(DWORD dwJID);
@@ -328,6 +343,16 @@ public:
     // sub_645E20 (manager in ecx unused, value pushed; sub_645E80): 0x74B0 to the shard manager
     // with BYTE 2 and the value (the packet is not checked for NULL). TRUE.
     BOOL SendShardResult74B0(DWORD dwValue);
+    // sub_646A70 (manager in edi; chunks 110 / 121): while m_bEntryOpen is set, 0x74B0 {9} to
+    // the shard manager and the flag cleared.
+    void CloseEntry();
+    // GetTickCount_wrap_11 (0x648230, manager in esi; chunks 110 / 121): TRUE once the tick
+    // minus 10000 minus m_dwTickBase is more than 10000 ms past m_dwLastTick (which then takes
+    // that value); FALSE otherwise.
+    BOOL IsIntervalElapsed();
+    // FLAG_WORLD_EVENT_HANDLERS::OnUpdate_FlagChecker::GetField_0x54 (0x648260, manager in eax;
+    // IDA's name is wrong): m_dwLastTick.
+    DWORD GetLastTick() const { return m_dwLastTick; }
     // sub_648220 (world / layer in eax, manager in edi; chunk 93): the map has the world / layer.
     BOOL HasWorld(const DWORD* pdwWorldLayer);
     // sub_646160 (owner in ebx, caster in esi, manager pushed): the two are enemies in a flag
@@ -344,14 +369,14 @@ public:
 
 public:
     DWORD                       m_dwState;          // +00
-    MatchMap                    m_mapMatch;         // +04
-    DWORD                       m_dw2C;             // +2C
+    DWORD                       m_bEntryOpen;       // +04 0 after the ctor; CloseEntry clears it
+    MatchMap                    m_mapMatch;         // +08 (the ctor builds it at 0xD15950)
     WORD                        m_wRegionID;        // +30 0x8009, the region of the flag world
     std::list<DWORD>            m_listParticipant;  // +34 JIDs
     std::vector<const BYTE*>    m_vecGatePos;       // +40 the gate structure positions (entries
                                                     //     of the reference map +0xD0)
-    DWORD                       m_dw50;             // +50 -1
-    DWORD                       m_dw54;             // +54
+    DWORD                       m_dwTickBase;       // +50 -1
+    DWORD                       m_dwLastTick;       // +54
     const RefSkill*             m_pFlagSkill1;      // +58
     const RefSkill*             m_pFlagSkill2;      // +5C
 
@@ -365,7 +390,7 @@ public:
     static Vector3* GetTeamPosition(Vector3* pPos, BYTE byTeam); // 0x645740
 };
 
-C_ASSERT(FIELD_OFFSET(CFlagWorldManager, m_mapMatch) == 0x04);
+C_ASSERT(FIELD_OFFSET(CFlagWorldManager, m_mapMatch) == 0x08);
 
 C_ASSERT(FIELD_OFFSET(CFlagWorldManager, m_wRegionID) == 0x30);
 

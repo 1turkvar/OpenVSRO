@@ -328,6 +328,67 @@ BOOL CFlagWorldManager::SendShardResult74B0(DWORD dwValue)
     return TRUE;
 }
 
+// sub_646A70
+void CFlagWorldManager::CloseEntry()
+{
+    if (m_bEntryOpen)
+    {
+        CMsg* pMsg = g_pBSNet->AllocMsg(FALSE);
+        pMsg->SetOpcode(0x74B0);
+        BYTE byKind = 9;
+        pMsg->WriteBytes(&byKind, 1);
+        CMainProcess::SendToShardManager(pMsg);
+        m_bEntryOpen = 0;
+    }
+}
+
+// sub_6445A0
+FlagWorldTeamSpot* FlagWorldTeamSpot::SetForTeam(int nTeam)
+{
+    m_vPos.z = 0.0f;
+    m_vPos.y = 0.0f;
+    m_dw00 = 0;
+    m_vPos.x = 0.0f;
+    m_dw04 = 0;
+    m_w08 = 0;
+    switch (nTeam)
+    {
+    case 0:
+        m_w08 = 0x8009;
+        m_vPos.x = 992.0f;
+        m_vPos.y = 0.0f;
+        m_vPos.z = -340.0f;
+        break;
+    case 1:
+        m_w08 = 0x8009;
+        m_vPos.x = 1578.0f;
+        m_vPos.y = 0.0f;
+        m_vPos.z = 202.0f;
+        break;
+    case 2:
+        m_w08 = 0x8009;
+        m_vPos.x = 339.0f;
+        m_vPos.y = 0.0f;
+        m_vPos.z = 198.0f;
+        break;
+    default:
+        BSAssertFail();
+        break;
+    }
+    return this;
+}
+
+// sub_644A80
+void CFlagWorldMatch::RemovePlayer(CGObj* pObj)
+{
+    if (!pObj || !pObj->IsPC())
+        return;
+    DWORD dwJID = pObj->GetJID();
+    std::map<DWORD, DWORD>::iterator it = m_map28.find(dwJID);
+    if (it != m_map28.end())
+        m_map28.erase(it);
+}
+
 // sub_645740
 Vector3* CFlagWorldManager::GetTeamPosition(Vector3* pPos, BYTE byTeam)
 {
