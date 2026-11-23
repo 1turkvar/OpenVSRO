@@ -5,6 +5,8 @@
 #include <vector>
 #include <map>
 
+#include "ServerCommon/ShardDB.h"            // CPackageItem
+
 // Manager_D6A9B4.h: the manager 0xD6A9B4 (g_pManager_D6A9B4, GetSingleton_D6A9B4; the object
 // 0xD155F4, constructed by sub_6156F0): the special spawn table of the AI nests and the monsters
 // with a fixed skill damage. Its name is not known.
@@ -95,3 +97,45 @@ public:
 public:
     std::map<DWORD, void*>  m_map;      // +00
 };
+
+// ---------------------------------------------------------------------------------------------
+// CGPackageItem (vftable 0xB0294C, 4 slots, 0x3C bytes; GPackageItem.cpp): the game server's
+// package item: the item objects of the scrap records (CGShop::vf00 0x616F50 allocates it).
+
+class CGItem;
+class CGObjPC;
+class IGObj;
+
+class CGPackageItem : public CPackageItem
+{
+public:
+    // CGPackageItem::ctor (0x6160A0, __stdcall): the base, an empty item vector.
+    CGPackageItem();
+    // CGPackageItem::dtor (0x616120; slot 0 0x616100): the vector's buffer is freed (the item
+    // objects are not released), then the base.
+    virtual ~CGPackageItem();                                               // 0
+    // CGPackageItem::vf01 (0x616190): the base, then CreateItems; 1 (CreateItems' result is
+    // ignored).
+    virtual int Initialize(void* pOwner, const RefPackageItem* pRef);       // 1
+    // CGPackageItem::vf03 (0x6163D0): the cart limit of a single trade good (see the .cpp);
+    // otherwise the base.
+    virtual WORD CalcPrice(__int64* pnPrice, WORD* pwCount, void* pBuyer);  // 3
+
+    // sub_6161C0 (__stdcall): every record of the list becomes an item object (CreateNPC at
+    // the place of the owner's object, else 0x00010001) that is appended to m_vecItems; the
+    // record leaves the list. FALSE when an object cannot be created (the rest stay), else
+    // TRUE. A stackable item above its MaxStack is logged, cut to MaxStack and asserted.
+    BOOL CreateItems();
+    // sub_616FE0 (owner in esi): the object of the owner (+04 asserted, then its +30).
+    static IGObj* GetOwnerObject(void* pOwner);                             // 0x616FE0
+    // 0x616E50 (IDA's j_STL_vector_Xran_74_2, package item in eax; sub_617A50): the first item
+    // object, NULL when the vector is empty (the binary repeats the empty check of a checked
+    // [0]; it never throws). Former placeholder ShopGoods_GetFirstItem (GObjPC.h).
+    CGItem* GetFirstItem() const;                                           // 0x616E50
+
+public:
+    std::vector<CGItem*>    m_vecItems;     // +2C
+};
+
+C_ASSERT(FIELD_OFFSET(CGPackageItem, m_vecItems) == 0x2C);
+C_ASSERT(sizeof(CGPackageItem) == 0x3C);

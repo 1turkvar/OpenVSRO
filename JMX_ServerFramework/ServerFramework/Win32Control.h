@@ -42,7 +42,7 @@ public:
     // sub_564EA0 (deleting CWin32Control_EditBox::scalar_deleting_dtor 0x565020)
     virtual ~CWin32Control_EditBox();                                           // 0
 
-    // Provided by GS198 (sub_955E10): the "EDIT" child (ID 100, no extended style,
+    // sub_955E10 (__stdcall): the "EDIT" child (ID 100, no extended style, no text,
     // WS_CHILD | WS_VISIBLE | ES_WANTRETURN) at 0, 0 with 100 x 16 pixels.
     bool Create(HINSTANCE hInstance, HWND hParent);
 };

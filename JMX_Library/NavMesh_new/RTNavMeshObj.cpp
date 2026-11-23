@@ -3,6 +3,7 @@
 #include <math.h>
 
 #include "BSLib/BSDebug.h"
+#include "BSNet/NetEngineLog.h"                 // NetEngineLog (the CLAMP() log)
 
 static const char s_szRTNavMeshObjFile[] =
     "D:\\WORK2005\\Source\\JMX_Library\\NavMesh_new\\RTNavMeshObj.cpp";
@@ -10,12 +11,12 @@ static const char s_szRTNavMeshObjFile[] =
 // In the binary linked in the RTNavCellTri.cpp range (0x9C0050).
 SNavBuildRecord3C::SNavBuildRecord3C()
 {
-    by34 = 0;
-    adw0C[2] = 0;
+    m_Line.bNormal = false;
+    dw14 = 0;
     apVertex[0] = NULL;
     apVertex[1] = NULL;
-    adw0C[0] = 0;
-    adw0C[1] = 0;
+    apCell[0] = NULL;
+    apCell[1] = NULL;
     byUsed = 0;
 }
 
@@ -296,4 +297,200 @@ BOOL NavBuild_SameCorners(DWORD dwA0, DWORD dwA1, DWORD dwA2, DWORD dwB0, DWORD 
     return dwB0 == dwA0 && dwB0 == dwA1 && dwB0 == dwA2
         && dwB1 == dwA0 && dwB1 == dwA1 && dwB1 == dwA2
         && dwB2 == dwA0 && dwB2 == dwA1 && dwB2 == dwA2;
+}
+
+// ---------------------------------------------------------------------------------------------
+// The edge search of the object mesh (chunk 69)
+
+// 0xD67DDC
+Vector3 g_vNavObjEdgeHit;
+
+// sub_9B58D0
+int CRTNavCellTri::ClassifyPointXZ(const Point2D* pPoint)
+{
+    float fX = pPoint->x;
+    float fZ = pPoint->z;
+    const NavTriangle* pTri = GetTriangle();
+    float fZero = 0.0f * 0.0f;
+
+    float fEdgeX = pTri->v[1].x - pTri->v[0].x;
+    float fEdgeZ = pTri->v[1].z - pTri->v[0].z;
+    float fNormX = fEdgeZ - fZero;
+    float fNormZ = fZero - fEdgeX;
+    float fDX = fX - pTri->v[0].x;
+    float fDZ = fZ - pTri->v[0].z;
+    float fSide0 = fDZ * fNormZ + fDX * fNormX;
+    if (fSide0 < 0.0f)
+        return -1;
+
+    fEdgeX = pTri->v[2].x - pTri->v[1].x;
+    fEdgeZ = pTri->v[2].z - pTri->v[1].z;
+    fNormX = fEdgeZ - fZero;
+    fNormZ = fZero - fEdgeX;
+    fDX = fX - pTri->v[1].x;
+    fDZ = fZ - pTri->v[1].z;
+    float fSide1 = fDZ * fNormZ + fDX * fNormX;
+    if (fSide1 < 0.0f)
+        return -1;
+
+    fEdgeX = pTri->v[0].x - pTri->v[2].x;
+    fEdgeZ = pTri->v[0].z - pTri->v[2].z;
+    fNormX = fEdgeZ - fZero;
+    fNormZ = fZero - fEdgeX;
+    fDX = fX - pTri->v[2].x;
+    fDZ = fZ - pTri->v[2].z;
+    float fSide2 = fDZ * fNormZ + fDX * fNormX;
+    if (fSide2 < 0.0f)
+        return -1;
+
+    return 0.0f != fSide0 && 0.0f != fSide1 && fSide2 != 0.0f;
+}
+
+// The CLAMP() of the grid indexes (lines 720 / 721 / 723 / 724): with an empty dimension the
+// log, 0, and then the upper bound still applies (the index becomes count - 1, negative).
+static int ClampGridIndex(int nValue, int nCount, int nLine)
+{
+    if (nCount - 1 >= 0)
+    {
+        if (nValue < 0)
+            return 0;
+    }
+    else
+    {
+        NetEngineLog(0x2000001,
+                     "CLAMP() ==> min(%.3f) exceeded max(%.3f) value), File: %s, Line: %d", 0.0,
+                     (double)nCount - 1.0, s_szRTNavMeshObjFile, nLine);
+        nValue = 0;
+    }
+    if (nValue >= nCount - 1)
+        nValue = nCount - 1;
+    return nValue;
+}
+
+// sub_9B4D30
+CRTNavCellTri* CRTNavMeshObj::FindEdgeCross(const Vector3* pFrom, CRTNavCellTri* pCell,
+                                            Vector3* pTo, DWORD* pdwFlags, int nMode)
+{
+    int nMinX = (int)((pTo->x - m_fGridOriginX) / 100.0);
+    int nMinZ = (int)((pTo->z - m_fGridOriginZ) / 100.0);
+    float fFromZ = pFrom->z - m_fGridOriginZ;
+    int nMaxX = (int)((pFrom->x - m_fGridOriginX) / 100.0);
+    int nMaxZ = (int)(fFromZ / 100.0);
+    nMinX = ClampGridIndex(nMinX, m_nGridWidth, 720);
+    nMinZ = ClampGridIndex(nMinZ, m_nGridHeight, 721);
+    nMaxX = ClampGridIndex(nMaxX, m_nGridWidth, 723);
+    nMaxZ = ClampGridIndex(nMaxZ, m_nGridHeight, 724);
+    if (nMinX > nMaxX)
+    {
+        int nSwap = nMinX;
+        nMinX = nMaxX;
+        nMaxX = nSwap;
+    }
+    if (nMinZ > nMaxZ)
+    {
+        int nSwap = nMinZ;
+        nMinZ = nMaxZ;
+        nMaxZ = nSwap;
+    }
+
+    SNavBuildRecord3C* pBest = NULL;
+    float fBest = 0.0f;
+    Point2D ptBest;
+    Line2D segment;
+    segment.p0.x = pTo->x;
+    segment.p0.z = pTo->z;
+    segment.p1.x = pFrom->x;
+    segment.p1.z = pFrom->z;
+    for (int z = nMinZ; z <= nMaxZ; ++z)
+    {
+        for (int x = nMinX; x <= nMaxX; ++x)
+        {
+            if (x < 0 || z < 0 || x >= m_nGridWidth || z >= m_nGridHeight)
+                continue;
+            size_t nIndex = (size_t)(x + z * m_nGridWidth);
+            if (nIndex >= m_vecGrid.size())
+                continue;
+            std::vector<SNavObjGridEdge>& vecEdges = m_vecGrid[nIndex];
+            for (std::vector<SNavObjGridEdge>::iterator it = vecEdges.begin();
+                 it != vecEdges.end(); ++it)
+            {
+                SNavBuildRecord3C* pEdge = it->pEdge;
+                if (pEdge->byKind & 0x10)
+                    continue;
+                pEdge->GetLine();
+                Point2D ptHit;
+                if (Line2D_Intersect(pEdge->GetLine(), &ptHit, &segment) != 2)
+                    continue;
+                float fDX = pTo->x - ptHit.x;
+                float fDZ = pTo->z - ptHit.z;
+                float fDist = fDZ * fDZ + fDX * fDX;
+                if (!pBest || fBest > fDist)
+                {
+                    fBest = fDist;
+                    pBest = pEdge;
+                    ptBest = ptHit;
+                }
+            }
+        }
+    }
+    if (!pBest)
+        return pCell;
+
+    CRTNavCellTri* pCell0 = pBest->GetCell(0);
+    if (pBest->byUsed & 0xC0)
+    {
+        DWORD dwResult = DispatchEdgeEvent(pBest->byUsed & 0x3F, pBest->byUsed >> 6, -1,
+                                           (int)pCell0->m_dw08);
+        if (dwResult & 0x10000001)
+        {
+            *pdwFlags |= dwResult;
+            return NULL;
+        }
+    }
+    if (pBest->byKind & 0x80)
+    {
+        *pdwFlags |= 0x80;
+        if (m_dwFlags98 & 8)
+            *pdwFlags |= 0x100;
+        g_vNavObjEdgeHit.x = ptBest.x;
+        g_vNavObjEdgeHit.z = ptBest.z;
+        pCell0->CalcHeight(&g_vNavObjEdgeHit);
+    }
+    if (pBest->byKind & 0x20)
+        *pdwFlags |= 8;
+    if ((pBest->byKind & 1) && nMode == 1)
+    {
+        const Vector3* pV0 = pBest->GetVertex(0);
+        float fDX0 = pV0->x - ptBest.x;
+        float fDZ0 = pBest->GetVertex(0)->z - ptBest.z;
+        float fDist0 = fDZ0 * fDZ0 + fDX0 * fDX0;
+        float fDX1 = pBest->GetVertex(1)->x - ptBest.x;
+        float fDZ1 = pBest->GetVertex(1)->z - ptBest.z;
+        float fDist1 = fDZ1 * fDZ1 + fDX1 * fDX1;
+        const Vector3* pCorner = fDist1 <= fDist0 ? pBest->GetVertex(1) : pBest->GetVertex(0);
+        // The vertex array element of the object mesh goes on after the position: two floats
+        // +0C / +10 (an X-Z direction); its type comes with the builder (chunk 106).
+        const float* pfCorner = (const float*)pCorner;
+        float fStepX = pfCorner[3] * 0.01f;
+        float fStepZ = 0.01f * pfCorner[4];
+        pTo->x = ptBest.x + fStepX;
+        pTo->z = ptBest.z + fStepZ;
+        *pdwFlags |= 1;
+        return pCell;
+    }
+    if (pCell0->m_by8B & 0xC0)
+    {
+        DWORD dwResult = DispatchEdgeEvent(pCell0->m_by8B & 0x3F, pCell0->m_by8B >> 6, -1,
+                                           (int)pCell0->m_dw08);
+        if (dwResult & 0x10000001)
+        {
+            *pdwFlags |= dwResult;
+            return NULL;
+        }
+    }
+    *pdwFlags |= 4;
+    pCell0->StepToCenter(&ptBest);
+    pTo->x = ptBest.x;
+    pTo->z = ptBest.z;
+    return pCell0;
 }

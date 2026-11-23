@@ -1024,7 +1024,8 @@ void CRefInstanceGenerator::PostProcessObjCommon()
     // BuildHunterMonsterList / BuildThiefMonsterList (RefDataMisc.cpp).
     BuildHunterMonsterList();
     BuildThiefMonsterList();
-    // BuildMercenaryList (0x4aaaa0).
+    // BuildMercenaryList (0x4aaaa0; the game server's copy 0x6BBA60): the first failure stops
+    // the list (both binaries return after the log line).
     for (it = hashObj.begin(); it != hashObj.end(); ++it)
     {
         RefObjCommon* pObj = it->second;
@@ -1034,6 +1035,7 @@ void CRefInstanceGenerator::PostProcessObjCommon()
         {
             LogPrintf(0x2000000, "Initialize Build Mercenary Failed!! RefObjCodeName[%s]",
                       pObj->CodeName128.c_str());
+            break;
         }
     }
     // BuildMonsterTypeTable (0x4aacb0): the monsters except hunters and thieves, by level.

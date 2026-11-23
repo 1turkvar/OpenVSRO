@@ -6,6 +6,7 @@
 
 #include "EngineCommon/EngineMath.h"
 #include "NavMesh_new/RTNavCellTri.h"
+#include "NavMesh_new/RTNavEdgeGlobal.h"        // NavEdgeLine
 #include "NavMesh_new/RTNavMesh.h"
 
 // NavMeshBuild.h: small helpers of the navigation mesh builder of the map loader (sub_9B6DE0,
@@ -19,20 +20,26 @@
 struct SNavBuildRecord3C
 {
     // sub_9C0050 (record in eax; the default value of the vector's resize sub_98D9C0): clears
-    // the corners, adw0C, by34 and byUsed; byKind, by18 and adw1C are left as they are.
+    // the corners, the cells, +14, the normal flag of the line and byUsed; byKind, by18 and the
+    // line are left as they are.
     SNavBuildRecord3C();
 
     // sub_9C0110 (index in eax, edge in ecx): corner 0 or 1, NULL for another index.
     Vector3* GetVertex(int nIndex) const;
+    // sub_9C0130 (index in eax, edge in ecx): cell 0 or 1, NULL for another index.
+    CRTNavCellTri* GetCell(int nIndex) const;                               // 0x9C0130
+    // sub_9C00C0 (edge in eax): the X-Z line of the two corners, cached on first use (by18;
+    // the normal flag is cleared then); eax: the line.
+    Line2D* GetLine();                                                      // 0x9C00C0
 
-    BYTE    byKind;         // +00 0 / 4: free kinds
+    BYTE    byKind;         // +00 0 / 4: free kinds; bits 0x01 / 0x10 / 0x20 / 0x80 are flags
+                            //     (CRTNavMeshObj::FindEdgeCross)
     Vector3* apVertex[2];   // +04 the two corners (the vertex array of the mesh)
-    DWORD   adw0C[3];       // +0C the two cells (sub_9C0130), +14
-    BYTE    by18;           // +18
-    DWORD   adw1C[6];       // +1C
-    BYTE    by34;           // +34
-    BYTE    ab35[0x03];     // +35
-    BYTE    byUsed;         // +38
+    CRTNavCellTri* apCell[2]; // +0C the two cells (GetCell)
+    DWORD   dw14;           // +14
+    BYTE    by18;           // +18 the line is valid
+    NavEdgeLine m_Line;     // +1C GetLine (the normal flag +34)
+    BYTE    byUsed;         // +38 bits 6 / 7: an event kind, bits 0 .. 5 its index
     BYTE    ab39[0x03];     // +39
 
     // sub_9B6730 (__thiscall): the kind is 0 or 4 and the record is not used.
@@ -43,7 +50,21 @@ struct SNavBuildRecord3C
                          const SNavBuildRecord3C* pRecord);
 };
 
+C_ASSERT(FIELD_OFFSET(SNavBuildRecord3C, m_Line) == 0x1C);
+C_ASSERT(FIELD_OFFSET(SNavBuildRecord3C, byUsed) == 0x38);
 C_ASSERT(sizeof(SNavBuildRecord3C) == 0x3C);
+
+// An entry of a grid cell of CRTNavMeshObj (6 bytes; the search steps through the cell's
+// vector 6 bytes at a time): an edge of the mesh and a WORD (chunk 106).
+#pragma pack(push, 2)
+struct SNavObjGridEdge
+{
+    SNavBuildRecord3C*  pEdge;      // +00
+    WORD                w04;        // +04
+};
+#pragma pack(pop)
+
+C_ASSERT(sizeof(SNavObjGridEdge) == 6);
 
 // A 140-byte record of the builder (vector of 0x8C-byte elements). Its +20 / +8B and size
 // match CRTNavCellTri (the builder checks in NavBuild_* below take the cells as
@@ -122,14 +143,45 @@ public:
     // crosses nearest to pFrom (*pOut the crossing); NULL when none (the start distance is
     // 1e38).
     CRTNavCellTri* FindNearestHit(Vector3* pOut, const Vector3* pFrom, const Vector3* pTo);
+    // sub_9B4D30 (pFrom in eax; this, cell, pTo, flags, mode pushed; retn 0x14): the edge of
+    // the grid cells between pFrom and pTo (100-unit cells from the grid origin, CLAMPed to the
+    // grid) that the segment crosses nearest to pTo (edges with flag 0x10 are skipped). Without
+    // one pCell. With one: an event of the edge (+38 bits 6 / 7) or of its first cell (+8B) is
+    // dispatched (DispatchEdgeEvent; a result with 0x10000001 goes into *pdwFlags and gives
+    // NULL); flag 0x80 marks the crossing (0x80, 0x100 for mesh flag 8; g_vNavObjEdgeHit gets
+    // the point and its height), flag 0x20 sets 8; flag 0x01 with nMode 1 moves pTo past the
+    // nearer corner (its direction * 0.01; flags 1) and gives pCell; otherwise flags 4, pTo
+    // becomes the crossing stepped towards the first cell's centre and that cell is returned.
+    CRTNavCellTri* FindEdgeCross(const Vector3* pFrom, CRTNavCellTri* pCell, Vector3* pTo,
+                                 DWORD* pdwFlags, int nMode);
+    // sub_9B4CD0 (this in ecx, kind in bl, nA in edi, nB in esi, index pushed; retn 4): the
+    // event entry of the index (vector +84, checked): kind bit 0 with nA < nB, kind bit 1 with
+    // nA > nB dispatch it (sub_98AC00); else 0. Provided by chunk 106 (C49 pending row).
+    DWORD DispatchEdgeEvent(BYTE byIndex, BYTE byKind, int nA, int nB);    // 0x9B4CD0
 
 public:
     // +14 .. +43: a vector and an array of two vectors (the constructor's eh vector iterator,
     // 0x10 each); their element types come with chunk 106.
     BYTE                        m_ab14[0x30];       // +14
     std::vector<CRTNavCellTri>  m_vecCell;          // +44
-    // +54 .. +9B: three vectors (+64 / +74 / +84), BYTE +94, DWORD +98 (chunk 106).
-    BYTE                        m_ab54[0x48];       // +54
+    float                       m_fGridOriginX;     // +54 the grid (100-unit cells)
+    float                       m_fGridOriginZ;     // +58
+    int                         m_nGridWidth;       // +5C
+    int                         m_nGridHeight;      // +60
+    std::vector<std::vector<SNavObjGridEdge> > m_vecGrid; // +64 width * height cells
+    // +74 / +84: two vectors (+84: the event entries of DispatchEdgeEvent); their element
+    // types come with chunk 106.
+    BYTE                        m_ab74[0x20];       // +74
+    BYTE                        m_by94;             // +94
+    BYTE                        m_ab95[0x03];       // +95
+    DWORD                       m_dwFlags98;        // +98 bit 3: FindEdgeCross flag 0x100
 };
 
 C_ASSERT(FIELD_OFFSET(CRTNavMeshObj, m_vecCell) == 0x44);
+C_ASSERT(FIELD_OFFSET(CRTNavMeshObj, m_vecGrid) == 0x64);
+C_ASSERT(FIELD_OFFSET(CRTNavMeshObj, m_dwFlags98) == 0x98);
+C_ASSERT(sizeof(CRTNavMeshObj) == 0x9C);
+
+// 0xD67DDC: the crossing point of FindEdgeCross (x and z; y from the first cell's plane); also
+// read by CRTNavMeshObj::vf02 (chunk 123).
+extern Vector3 g_vNavObjEdgeHit;

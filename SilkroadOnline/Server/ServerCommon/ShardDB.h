@@ -1,6 +1,7 @@
 #pragma once
 
 #include <string>
+#include <map>
 #include <vector>
 
 #include "BSLib/DB/Database.h"
@@ -108,3 +109,47 @@ CShardDB* GetSingleton_CShardDB();
 // AQ_ServerEventLog and AQ_SiegeLogSelector): g_pShardDB->GetLogTable(nIndex), the log table
 // keeper at +0x28 (vector at +0x30). The callers assert g_pShardDB first.
 CDBTable* ShardDB_GetLogTable(int nIndex);
+
+// ---------------------------------------------------------------------------------------------
+// CPackageItem (vftable 0xB12B90, 4 slots, 0x2C bytes; ServerCommon\ShardDB.cpp range): a
+// package item of a shop: its _RefPackageItem row, the shop object that owns it, and the
+// instance records its scrap items are built from (sub_865910, chunk 82). The game server
+// derives CGPackageItem (SR_GameServer\GPackageItem.h) and keeps the item objects.
+
+struct RefPackageItem;
+
+class CPackageItem
+{
+public:
+    // sub_865670 (__stdcall): the vftable, an empty record list and map; the reference, the
+    // owner, +18 and +1C cleared.
+    CPackageItem();
+    // CPackageItem::dtor (0x865760, chunk 82; slot 0 0x8656F0): Clear, the map and the list.
+    virtual ~CPackageItem();                                                // 0
+    // CPackageItem::vf01 (0x865D30, chunk 82): stores the owner (+08) and the reference (+04),
+    // then builds the records (sub_865910). 1.
+    virtual int Initialize(void* pOwner, const RefPackageItem* pRef);       // 1
+    // CPackageItem::vf02 (0x8657E0, chunk 82): the records back to their tables.
+    virtual void Clear();                                                   // 2
+    // CPackageItem::vf03 (0x865E60, chunk 119): the price of *pwCount items (sub_865DF0).
+    // pBuyer is the buying player (the game server passes a CGObjPC*; the base ignores it).
+    virtual WORD CalcPrice(__int64* pnPrice, WORD* pwCount, void* pBuyer);  // 3
+
+public:
+    const RefPackageItem*       m_pRef;         // +04 the _RefPackageItem row
+    // +08: the shop object (CShopApp family, chunk 77, not declared yet; ServerCommon cannot
+    // include the game server's headers): its +04 -> +30 is the object whose world the items
+    // are created in (CGPackageItem::GetOwnerObject).
+    void*                       m_pOwner;       // +08
+    CDBRecordList               m_listRecord;   // +0C the instance records of the scrap items
+    CDBRecord*                  m_pRecord18;    // +18 back to table slot 0x23 by Clear
+    DWORD                       m_dw1C;         // +1C
+    // +20: map by DWORD (sub_865E80 finds in it); the value type comes with sub_865910
+    // (chunk 82).
+    std::map<DWORD, void*>      m_map20;        // +20
+};
+
+C_ASSERT(FIELD_OFFSET(CPackageItem, m_listRecord) == 0x0C);
+C_ASSERT(FIELD_OFFSET(CPackageItem, m_pRecord18) == 0x18);
+C_ASSERT(FIELD_OFFSET(CPackageItem, m_map20) == 0x20);
+C_ASSERT(sizeof(CPackageItem) == 0x2C);

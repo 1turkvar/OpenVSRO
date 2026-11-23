@@ -5,6 +5,7 @@
 #include "NavMesh_new/RegionID.h"               // NavPlace
 #include "NavMesh_new/RTNavMeshDungeon.h"       // _SDunBlock, CRTNavMeshDungeon
 #include "NavMesh_new/RTNavMeshTerrain.h"       // SNavObjInstance
+#include "NavMesh_new/RTNavMeshObj.h"           // SNavBuildRecord3C (NavEdgeLine)
 
 // RTNavCellTri.cpp (0x9BD100 .. 0x9C0860): CRTNavCellTri.
 
@@ -126,4 +127,62 @@ WORD* CRTNavCellTri::Slot09(WORD* pOut)
 {
     *pOut = 0xFFFF;
     return pOut;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Chunk 69: the cell and edge helpers of the object mesh search
+
+// sub_9C00C0
+Line2D* SNavBuildRecord3C::GetLine()
+{
+    if (!by18)
+    {
+        const Vector3* pV0 = apVertex[0];
+        const Vector3* pV1 = apVertex[1];
+        m_Line.bNormal = false;
+        m_Line.line.p0.x = pV0->x;
+        m_Line.line.p0.z = pV0->z;
+        m_Line.line.p1.x = pV1->x;
+        m_Line.line.p1.z = pV1->z;
+        by18 = 1;
+    }
+    return &m_Line.line;
+}
+
+// sub_9C0130
+CRTNavCellTri* SNavBuildRecord3C::GetCell(int nIndex) const
+{
+    if (!nIndex)
+        return apCell[0];
+    if (nIndex == 1)
+        return apCell[1];
+    return NULL;
+}
+
+// sub_9C0270. The length is compared as a double with 0.2f.
+int CRTNavCellTri::StepToCenter(Point2D* pPoint) const
+{
+    Point2D dir;
+    dir.x = m_f18 - pPoint->x;
+    dir.z = m_f1C - pPoint->z;
+    double dLength = sqrt((double)(dir.x * dir.x + dir.z * dir.z));
+    if (dLength > (double)0.2f)
+    {
+        NavEdgeLine::Normalize(&dir);
+        dir.x = dir.x * 0.2f;
+        dir.z = 0.2f * dir.z;
+    }
+    pPoint->x = pPoint->x + dir.x;
+    pPoint->z = pPoint->z + dir.z;
+    return 1;
+}
+
+// sub_9C0350
+void CRTNavCellTri::CalcHeight(Vector3* pPos)
+{
+    float fY = 0.0f;
+    const Plane* pPlane = GetPlane();
+    if (0.0f != pPlane->b)
+        fY = -((pPlane->c * pPos->z + pPlane->a * pPos->x + pPlane->d) / pPlane->b);
+    pPos->y = fY;
 }

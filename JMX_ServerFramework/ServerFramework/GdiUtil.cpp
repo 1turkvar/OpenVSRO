@@ -144,6 +144,17 @@ BOOL Gdi_DrawRectFillOutline(HDC hDC, const RECT* pRect, COLORREF clrFill, COLOR
     return Rectangle(hDC, pRect->left, pRect->top, pRect->right, pRect->bottom);
 }
 
+BOOL Gdi_DrawRectFillOutlineXY(HDC hDC, int x, int y, int cx, int cy, COLORREF clrFill,
+                               COLORREF clrLine)
+{
+    RECT rc;
+    rc.left = x;
+    rc.top = y;
+    rc.right = cx + x;
+    rc.bottom = cy + y;
+    return Gdi_DrawRectFillOutline(hDC, &rc, clrFill, clrLine);
+}
+
 BOOL ArchView_DrawMarker6x6(HDC hDC, int x, int y)
 {
     RECT rc;
@@ -182,6 +193,14 @@ BOOL Gdi_DrawCircleMarker10(HDC hDC, int x, int y)
     CGdiScopedBrush brush(hDC, 0xFFFF);
     CGdiScopedPen pen(hDC, PS_SOLID, 1, 0);
     return Ellipse(hDC, x, y, x + 10, y + 10);
+}
+
+BOOL Gdi_DrawEllipseFillOutline(HDC hDC, int x, int y, int cx, int cy, COLORREF clrFill,
+                                COLORREF clrLine)
+{
+    CGdiScopedBrush brush(hDC, clrFill);
+    CGdiScopedPen pen(hDC, PS_SOLID, 1, clrLine);
+    return Ellipse(hDC, x, y, x + cx, cy + y);
 }
 
 BOOL Gdi_DrawEllipseOutline(HDC hDC, int x, int y, int cx, int cy, COLORREF clr)

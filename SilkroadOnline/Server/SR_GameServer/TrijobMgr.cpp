@@ -258,6 +258,28 @@ int Trade_GetMonsterCount(CGObjPC* pPC)
     return 1;
 }
 
+// sub_60C360. The x87 code: the level value times 10 times 0.125, truncated (__ftol2_sse),
+// times TRADESCALE3_AMOUNT_MAX / 348 (unsigned) times 348 as an unsigned value (fild plus 2^32
+// for a negative int), times 40 / the size factor; __ftol2 gives the 64-bit result.
+__int64 Trade_GetCartValueLimit(CGObjPC* pPC)
+{
+    CGObjCOS* pCOS = pPC->m_COSManager.GetCart();
+    if (!pCOS || !pCOS->IsCart())
+        return 0;
+    const RefObjChar* pRef = (const RefObjChar*)pCOS->m_pRecord->m_pRefObj;
+    WORD wRarity = pRef->Rarity;
+    WORD wFactor = CGObjCOS::GetRarityFactor(&wRarity);
+    if (!wFactor)
+        wFactor = pRef->Speed2;
+    CReferenceData* pRefData = (CReferenceData*)GetSingleton_CGameReferenceData();
+    BYTE byLevel = pPC->GetMaxLevel();
+    int nLevelValue = pRefData->m_MagicOpt.GetDropGoldMin(byLevel);
+    int nBase = (int)((double)(10 * nLevelValue) * 0.125);
+    DWORD dwScaled = nBase * ((DWORD)g_anTradeScaleAmountMax[3] / 348) * 348;
+    double dScaled = (double)dwScaled;
+    return (__int64)(dScaled * (40.0 / (double)(int)wFactor));
+}
+
 // sub_60C460
 int Trade_RollCount(int nCount)
 {

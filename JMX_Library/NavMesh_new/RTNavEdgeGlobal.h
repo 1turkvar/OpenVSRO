@@ -3,6 +3,8 @@
 #include <winsock2.h>
 #include <windows.h>
 
+#include <new>
+
 #include "EngineCommon/EngineMath.h"            // Point2D, Line2D
 
 class CRTNavCellQuad;
@@ -40,8 +42,10 @@ C_ASSERT(FIELD_OFFSET(NavEdgeLine, normal) == 0x10);
 C_ASSERT(sizeof(NavEdgeLine) == 0x1C);
 
 // NavEdge (vftable 0xB436A8, 4 slots, 0x20 bytes): the edge part of a CRTNavEdge (+0x10). The
-// edges of CRTNavEdgeGlobal hold a NavEdgeGlobal there (vftable 0xB436BC, the same layout;
-// its constructor comes with chunk 69). Slot names are ours.
+// edges of CRTNavEdgeGlobal hold a NavEdgeGlobal there (vftable 0xB436BC, the same layout; the
+// CRTNavEdgeGlobal constructors construct it in place). Slot names are ours. In the binary the
+// edge part goes on to +0x3C (NavEdgeGlobal's copy constructor 0x9A56A0 copies the flag, the
+// sides and the indexes too); the rewrite keeps those members in the CRTNavEdge classes.
 class NavEdge
 {
 public:
@@ -71,6 +75,28 @@ public:
 };
 
 C_ASSERT(sizeof(NavEdge) == 0x20);
+
+// NavEdgeGlobal (vftable 0xB436BC): the edge part of CRTNavEdgeGlobal. Slots 0 and 1 swap the
+// answers of NavEdge.
+class NavEdgeGlobal : public NavEdge
+{
+public:
+    // ReturnConst_1_3 (0x5ECFD0): 1.
+    virtual int IsGlobal()                                                  // 0
+    {
+        return 1;
+    }
+    // ReturnConst_0_6 (0x559C70): 0.
+    virtual int IsInternal()                                                // 1
+    {
+        return 0;
+    }
+    // NavEdgeGlobal::vf02 (0x9A73E0) / vf03 (0x9A7580), both retn 4: provided by chunk 92.
+    virtual int Slot02(int nArg);                                           // 2
+    virtual int Slot03(int nArg);                                           // 3
+};
+
+C_ASSERT(sizeof(NavEdgeGlobal) == 0x20);
 
 // ---------------------------------------------------------------------------------------------
 
@@ -152,11 +178,45 @@ C_ASSERT(sizeof(CRTNavEdgeInternal) == 0x38);
 class CRTNavEdgeGlobal : public CRTNavEdge
 {
 public:
-    virtual void LinkCells();                                               // 7 (chunk 69)
+    // The element of std::vector<CRTNavEdgeGlobal>::resize (0x9A1F20, IDA's
+    // CRTNavEdgeGlobal::ctor; CRTNavMeshTerrain's loader): no mesh and no cells, a NavEdgeGlobal
+    // edge part (its line not initialised, the normal flag 0), the flag 0, the sides 0xFF, the
+    // cell indexes and the regions 0xFFFF.
+    CRTNavEdgeGlobal()
+    {
+        m_pMesh = NULL;
+        m_pCellA = NULL;
+        m_pCellB = NULL;
+        ::new (static_cast<void*>(&m_NavEdge)) NavEdgeGlobal;
+        m_byFlag30 = 0;
+        m_bySideA = 0xFF;
+        m_bySideB = 0xFF;
+        m_wCellA = 0xFFFF;
+        m_wCellB = 0xFFFF;
+        m_awAssocRgn[0] = 0xFFFF;
+        m_awAssocRgn[1] = 0xFFFF;
+    }
+    // CRTNavEdgeGlobal::ctor_2 (0x9A6EE0, the compiler's copy constructor): +04 .. +0C, then
+    // the edge part through NavEdgeGlobal's copy constructor (0x9A56A0: the line, the flag,
+    // the sides, the indexes and the regions).
+    CRTNavEdgeGlobal(const CRTNavEdgeGlobal& other)
+        : CRTNavEdge(other)
+    {
+        ::new (static_cast<void*>(&m_NavEdge))
+            NavEdgeGlobal(static_cast<const NavEdgeGlobal&>(other.m_NavEdge));
+        m_wCellA = other.m_wCellA;
+        m_wCellB = other.m_wCellB;
+        m_awAssocRgn[0] = other.m_awAssocRgn[0];
+        m_awAssocRgn[1] = other.m_awAssocRgn[1];
+    }
+
+    virtual void LinkCells();                                               // 7 (0x9C0B10)
     virtual ~CRTNavEdgeGlobal() {}                                          // 9 (0x9A7830)
 
 public:
-    BYTE    m_ab34[0x08];   // +34 the cell / region indexes (chunk 69)
+    WORD    m_wCellA;       // +34 the index of the cell in the own region's mesh
+    WORD    m_wCellB;       // +36 the index of the cell in the other region's mesh
+    WORD    m_awAssocRgn[2]; // +38 the own region and the other one (m_sData.AssocRgn)
 };
 
 C_ASSERT(sizeof(CRTNavEdgeGlobal) == 0x3C);

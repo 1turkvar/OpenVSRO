@@ -583,3 +583,4 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [GS-2511](GS-2511.md) | SR_GameServer party | crash | Last member leaving divides by zero in CountMembers |
 | [GS-2512](GS-2512.md) | SR_GameServer siege | minor | Failed structure save leaks the pooled AQ_Siege job |
 | [GS-2530](GS-2530.md) | SR_GameServer timed jobs | minor | Buff item sends its message also when none was allocated |
+| [GS-2531](GS-2531.md) | SR_GameServer shop | crash | Cart limit of a package trade good divides by a price of 0 |

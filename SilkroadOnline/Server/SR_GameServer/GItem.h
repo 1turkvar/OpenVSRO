@@ -265,8 +265,8 @@ public:
     // sub_4E3760 (item in eax, owner pushed)
     void 4E3760(CGObj* pOwner);                             // rewrite helper
     DWORD Field14C();                                       // rewrite helper
-    // sub_4925B0 (type in al, item in ecx): the binding options of the type (sub_8461A0 on the
-    // record), NULL without one.
+    // sub_4925B0 (type in al, item in ecx): the binding options of the type
+    // (CInstanceItem::FindBindingOptions of the record), NULL without one.
     CInstanceItem::BindingOptionList* FindBindingOptions(BYTE byType); // rewrite helper
     const std::string& GetDropper();                        // rewrite helper
     float GetMagAttackMax() const;                          // rewrite helper
@@ -354,13 +354,8 @@ void InstanceItem_ReleaseBindingOptions(CInstanceItem* pRecord);
 void InstanceItem_ReleaseRentInfo(CInstanceItem* pRecord);
 // sub_845A60 (pRecord in eax, pOther in ecx): the rent info of both match.
 BOOL InstanceItem_IsSameRent(CInstanceItem* pRecord, CInstanceItem* pOther);
-// sub_8461A0 (record in eax, type pushed): the binding options of the type, NULL without them;
-// sub_8460F0 (record in eax): the type 1 option of the slot, NULL without one; sub_845BA0;
-// sub_8459E0 (record in eax, rent info in ecx).
-CInstanceItem::BindingOptionList* InstanceItem_FindBindingOptions(CInstanceItem* pRecord,
-                                                                  BYTE byType);
-CInstanceBindingOptionWithItem* InstanceItem_FindBindingOption(CInstanceItem* pRecord,
-                                                               BYTE bySlot);
+// sub_8461A0 / sub_8460F0: CInstanceItem::FindBindingOptions / FindBindingOption
+// (ServerCommon\InstanceRecords.h); sub_845BA0; sub_8459E0 (record in eax, rent info in ecx).
 int InstanceItem_845BA0(CInstanceItem* pRecord);
 BYTE InstanceItem_AttachRentInfo(CInstanceItem* pRecord, CInstanceRentItemInfo* pRentInfo);
 // sub_9742D0 (record in ecx; group, string pushed) is CDBRecord::BuildUpdate (BSLib/DB/Database.h):

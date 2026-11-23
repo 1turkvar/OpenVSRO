@@ -62,11 +62,21 @@ public:
     {
         return m_adw28[nIndex];
     }
+    // sub_9B58D0 (point in eax, cell in esi; RTNavMeshObj.cpp range): the side of the X-Z
+    // point against the three edges of the triangle (2D cross products; the binary's 0 * 0
+    // terms are kept): -1 outside, 1 strictly inside, 0 on an edge.
+    int ClassifyPointXZ(const Point2D* pPoint);                            // 0x9B58D0
+    // sub_9C0270 (cell in eax, point in edi): the point moves towards the centre (+18 / +1C),
+    // at most 0.2 units. 1.
+    int StepToCenter(Point2D* pPoint) const;                                // 0x9C0270
+    // sub_9C0350 (position in edi, cell in esi): the y of the position on the plane of the
+    // corners (0 for a horizontal plane normal, b == 0).
+    void CalcHeight(Vector3* pPos);                                         // 0x9C0350
 
 public:
     Vector3*    m_apVertex[3];      // +0C the corners (the vertex array of the mesh)
-    float       m_f18;              // +18
-    float       m_f1C;              // +1C
+    float       m_f18;              // +18 the centre x (StepToCenter)
+    float       m_f1C;              // +1C the centre z
     WORD        m_w20;              // +20 (copied, not cleared by the default constructor)
     DWORD       m_dw24;             // +24
     DWORD       m_adw28[3];         // +28 one per side (sub_9C04A0 reads it by index)
@@ -76,7 +86,8 @@ public:
     BYTE        m_bTriangleValid;   // +88
     BYTE        m_bPlaneValid;      // +89
     BYTE        m_bSlopeValid;      // +8A
-    BYTE        m_by8B;             // +8B cleared by the default constructor
+    BYTE        m_by8B;             // +8B cleared by the default constructor; bits 6 / 7 an
+                                    //     event kind, bits 0 .. 5 its index (FindEdgeCross)
 };
 
 C_ASSERT(FIELD_OFFSET(CRTNavCellTri, m_apVertex) == 0x0C);

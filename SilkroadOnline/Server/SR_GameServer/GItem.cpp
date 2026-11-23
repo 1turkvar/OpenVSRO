@@ -1206,13 +1206,13 @@ BOOL CGItem::IsVisibleEquip()
 
 CInstanceItem::BindingOptionList* CGItem::FindBindingOptions(BYTE byType)
 {
-    return InstanceItem_FindBindingOptions(GetRecord(), byType);
+    return GetRecord()->FindBindingOptions(byType);
 }
 
 CInstanceBindingOptionWithItem* CGItem::GetBindOption(BYTE bySlot)
 {
     CInstanceBindingOptionWithItem* pOption =
-        InstanceItem_FindBindingOption(GetRecord(), bySlot);
+        GetRecord()->FindBindingOption(bySlot);
     if (pOption)
         return pOption;
     LogPrintf(0x1000000,
@@ -1232,7 +1232,7 @@ void CGItem::AddBindingOption(BYTE byType, CInstanceBindingOptionWithItem* pOpti
 DWORD CGItem::GetBindingOption1()
 {
     CInstanceItem::BindingOptionList* pList =
-        InstanceItem_FindBindingOptions(GetRecord(), 1);
+        GetRecord()->FindBindingOptions(1);
     if (!pList)
         return 0;
     return (DWORD)pList->size();
@@ -1241,7 +1241,7 @@ DWORD CGItem::GetBindingOption1()
 BYTE CGItem::GetSocketState(BYTE bySlot)
 {
     CInstanceItem::BindingOptionList* pList =
-        InstanceItem_FindBindingOptions(GetRecord(), 1);
+        GetRecord()->FindBindingOptions(1);
     if (!pList)
         return 0;
     CInstanceItem::BindingOptionList::iterator it = pList->begin();

@@ -72,6 +72,11 @@ int Trade_GetGoodsScale(CGObjCOS* pCOS, CGObjPC* pPC);
 // slot 188: (scale * 1.55 - 1) / TRADE_MON_FACTOR + 1; else above TRADESCALE1_AMOUNT_MAX
 // (scale - 1) / TRADE_MON_FACTOR + 1, otherwise 1. 0 when the scale is 0.
 int Trade_GetMonsterCount(CGObjPC* pPC);
+// sub_60C360 (player in ebx; CGPackageItem::CalcPrice): the highest inventory value the
+// player's cart may carry: (int)(the level value of the player's level (slot 74) * 10 * 0.125)
+// * (TRADESCALE3_AMOUNT_MAX / 348) * 348, times 40 / the cart's size factor (rarity factor,
+// else Speed2). 0 without a cart or for a cart that is no cart.
+__int64 Trade_GetCartValueLimit(CGObjPC* pPC);
 // sub_60C460 (count in eax; sub_60BF30): the count (at least 1), one more for rand() / 32767 >=
 // 0.5, doubled for rand() % 100 below 2.
 int Trade_RollCount(int nCount);

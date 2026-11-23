@@ -120,6 +120,9 @@ public:
     // 0 .. 1920 (FindHeight sets pPos->y first; asserted "if(FindHeight(vPos) == FALSE)"); NULL
     // outside. The cell index is a checked index of m_vecCell.
     CRTNavCellQuad* FindCell(Vector3* pPos);
+    // j_STL_vector_Xran_312_2 (0x9C0F90, mesh in eax, index in di; CRTNavEdgeGlobal::LinkCells):
+    // the cell of the index (a checked index: out of range throws std::out_of_range).
+    CRTNavCellQuad* GetCell(WORD wIndex);                                   // 0x9C0F90
     // sub_99FBB0 (terrain in eax, ID in edi): the object instance of the ID (high WORD +1E,
     // low WORD +18), NULL without one.
     SNavObjInstance* FindObject(DWORD dwID);

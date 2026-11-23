@@ -4,6 +4,8 @@
 
 #include "NavMesh_new/RTNavEdgeGlobal.h"
 #include "NavMesh_new/RTNavMeshTerrain.h"
+#include "NavMesh_new/RegionManagerBody.h"      // g_pRegionManager
+#include "BSLib/BSDebug.h"
 #include "GFXFileManager/JArchiveFm.h"
 
 // CRTNavCell::vf05 (0x9C1450): slots 5 and 6 share the body.
@@ -36,6 +38,36 @@ void CRTNavEdgeInternal::LinkCells()
             ++m_pCellB->m_dwEdgeCount;
         }
     }
+}
+
+// CRTNavEdgeGlobal::vf07 (0x9C0B10). The own region's mesh must be the first associated region
+// (assert dialog, line 70); the first cell comes from the own mesh (a checked index, no NULL
+// test), the second (a non-border edge) from the other region's mesh when the region manager
+// has it loaded (GetRegionMesh, slot 31; the mesh is taken as a terrain mesh unchecked). Only
+// the first cell gets the edge in its side list.
+void CRTNavEdgeGlobal::LinkCells()
+{
+    CRTNavMeshTerrain* pRgnA = m_pMesh;
+    if (pRgnA->m_w08 != m_awAssocRgn[0]
+        && !BSAssertDialog(70, "D:\\WORK2005\\Source\\JMX_Library\\NavMesh_new\\RTNavEdge.cpp",
+                           "pRgnA->GetRegionID() == m_sData.AssocRgn[0]"))
+        DebugBreak();
+    m_pCellA = &pRgnA->m_vecCell.at(m_wCellA);
+    m_pCellA->m_avecEdge[m_bySideA].push_back(this);
+    ++m_pCellA->m_dwEdgeCount;
+    m_pCellB = NULL;
+    if ((m_byFlag30 & 3) == 0)
+    {
+        CRTNavMesh* pRgnB = g_pRegionManager->GetRegionMesh(m_awAssocRgn[1]);
+        if (pRgnB)
+            m_pCellB = static_cast<CRTNavMeshTerrain*>(pRgnB)->GetCell(m_wCellB);
+    }
+}
+
+// j_STL_vector_Xran_312_2
+CRTNavCellQuad* CRTNavMeshTerrain::GetCell(WORD wIndex)
+{
+    return &m_vecCell.at(wIndex);
 }
 
 // sub_9C0BD0: a jump to slot 3 of the edge part +0x10 (the argument passes through).

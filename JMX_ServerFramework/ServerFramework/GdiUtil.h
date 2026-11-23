@@ -72,6 +72,10 @@ UINT Gdi_TextOutf(HDC hDC, int x, int y, UINT uAlign, const char* pszFormat, ...
 UINT Gdi_TextOutColoredf(HDC hDC, int x, int y, UINT uAlign, const char* pszFormat, ...);
 
 BOOL Gdi_DrawRectFillOutline(HDC hDC, const RECT* pRect, COLORREF clrFill, COLORREF clrLine);
+// The game server's sub_9523B0 (x in ecx, cx in edx, y in eax): Gdi_DrawRectFillOutline of
+// the rectangle x, y, x + cx, y + cy.
+BOOL Gdi_DrawRectFillOutlineXY(HDC hDC, int x, int y, int cx, int cy, COLORREF clrFill,
+                               COLORREF clrLine);
 // 6x6 blue square at (x, y): selection marker of the architecture view.
 BOOL ArchView_DrawMarker6x6(HDC hDC, int x, int y);
 BOOL Gdi_DrawRoundRect(HDC hDC, int nLeft, int nTop, int nRight, int nBottom, int nWidth,
@@ -84,6 +88,10 @@ BOOL Gdi_DrawLine(HDC hDC, int nWidth, int x1, int y1, int x2, int y2, COLORREF 
 // 10x10 yellow circle with black outline.
 BOOL Gdi_DrawCircleMarker10(HDC hDC, int x, int y);
 BOOL Gdi_DrawEllipseOutline(HDC hDC, int x, int y, int cx, int cy, COLORREF clr);
+// The game server's sub_952480 (hDC in ecx, x in ebx): the filled ellipse with a 1-pixel solid
+// outline (the brush is selected first).
+BOOL Gdi_DrawEllipseFillOutline(HDC hDC, int x, int y, int cx, int cy, COLORREF clrFill,
+                                COLORREF clrLine);
 BOOL Gdi_DrawRectOutline(HDC hDC, int nWidth, int x, int y, int cx, int cy, COLORREF clr,
                          int nStyle);
 // DrawTextA_wrap (0x464220)

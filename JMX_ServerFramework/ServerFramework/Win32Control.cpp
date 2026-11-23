@@ -6,8 +6,6 @@
 namespace ServerFramework
 {
 
-// CWin32Control_EditBox::Create (0x955E10) is defined by the framework part of GS198.
-
 CWin32Control_Base::CWin32Control_Base()
 {
 }
@@ -50,6 +48,19 @@ CWin32Control_EditBox::CWin32Control_EditBox()
 
 CWin32Control_EditBox::~CWin32Control_EditBox()
 {
+}
+
+// sub_955E10 (chunk 69; the files plan puts the address at the start of the MassiveMsg.cpp
+// range, but the body is this class's).
+bool CWin32Control_EditBox::Create(HINSTANCE hInstance, HWND hParent)
+{
+    RECT rc;
+    rc.left = 0;
+    rc.top = 0;
+    rc.right = 100;
+    rc.bottom = 16;
+    return CreateWin32Window(0, "EDIT", "", WS_CHILD | WS_VISIBLE | ES_WANTRETURN, hParent,
+                             hInstance, rc, (HMENU)100);
 }
 
 } // namespace ServerFramework

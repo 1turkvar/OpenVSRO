@@ -1067,6 +1067,12 @@ public:
     short GetRentCanRecharge() const;                       // 0x845CE0
     // sub_845E00: nPackingState and nPackingTime (no NULL check). Returns nPackingTime.
     int GetRentPacking(short* pnState, int* pnTime) const;  // 0x845E00
+    // The game server's binding option lookups (ShardDB.cpp, chunk 68; former placeholders
+    // InstanceItem_FindBindingOptions / InstanceItem_FindBindingOption of GItem.h).
+    // sub_8461A0 (record in eax, type pushed): the options of the type, NULL without them.
+    BindingOptionList* FindBindingOptions(BYTE byType);     // 0x8461A0
+    // sub_8460F0 (record in eax, slot pushed): the type 1 option of the slot, NULL without one.
+    CInstanceBindingOptionWithItem* FindBindingOption(BYTE bySlot); // 0x8460F0
 };
 
 C_ASSERT(FIELD_OFFSET(CInstanceItem, ID64) == 0x20);

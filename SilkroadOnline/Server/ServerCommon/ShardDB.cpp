@@ -596,3 +596,38 @@ int CInstanceItem::GetRentPacking(short* pnState, int* pnTime) const
     *pnTime = m_pRentItemInfo->nPackingTime;
     return *pnTime;
 }
+
+// sub_8461A0 (record in eax, type pushed): the list of the type, NULL without one.
+CInstanceItem::BindingOptionList* CInstanceItem::FindBindingOptions(BYTE byType)
+{
+    BindingOptionMap::iterator it = m_mapBindingOptions.find(byType);
+    if (it == m_mapBindingOptions.end())
+        return NULL;
+    return &it->second;
+}
+
+// sub_8460F0 (record in eax, slot pushed): the first type 1 option of the slot (find_if on
+// nSlot, j_STL_list_Xinvarg_13_2), NULL without the list or the option.
+CInstanceBindingOptionWithItem* CInstanceItem::FindBindingOption(BYTE bySlot)
+{
+    BindingOptionMap::iterator it = m_mapBindingOptions.find(1);
+    if (it == m_mapBindingOptions.end())
+        return NULL;
+    BindingOptionList& options = it->second;
+    for (BindingOptionList::iterator itOption = options.begin(); itOption != options.end();
+         ++itOption)
+    {
+        if ((*itOption)->nSlot == bySlot)
+            return *itOption;
+    }
+    return NULL;
+}
+
+// ---------------------------------------------------------------------------------------------
+// CPackageItem
+
+// sub_865670
+CPackageItem::CPackageItem()
+    : m_pRef(NULL), m_pOwner(NULL), m_pRecord18(NULL), m_dw1C(0)
+{
+}
