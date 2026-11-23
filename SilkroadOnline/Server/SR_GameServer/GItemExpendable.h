@@ -390,7 +390,7 @@ namespace Quest { class CQuestManager; }
 
 // Provided by GS34 .. GS36, GS59 and GS90 for them (sub_495690
 // GameReferenceData_FindSkillByCodeName: GItemMonsterCapsule.h).
-// sub_411440 (set in eax): the set holds an entry of the kind for the ID.
+// sub_411440 (set in eax; Game.cpp, chunk 77): the set holds an entry of the kind for the ID.
 BOOL GObjServiceSet_HasEntry(GOBJ_SERVICE_SET* pSet, BYTE byKind, int nID);
 
 // sub_864AA0 (stream in eax): 1 for the BCS1 name INC_INVENTORY_SIZE, else asserted 0.

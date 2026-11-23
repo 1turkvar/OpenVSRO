@@ -594,3 +594,7 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [GS-2711](GS-2711.md) | SR_GameServer flag world | crash | Flag take / return without a matching team object uses the state past the match |
 | [GS-2712](GS-2712.md) | SR_GameServer trigger | minor | Monster kill condition runs the base set-up twice and leaks parameter copies |
 | [GS-2713](GS-2713.md) | SR_GameServer timed job | minor | Item time limit start releases or sends a NULL packet |
+| [GS-2730](GS-2730.md) | SR_GameServer shop | wrong | Goods list cached per _RefShop ID is shared between shop groups and emptied by any shop |
+| [GS-2731](GS-2731.md) | SR_GameServer shop | wrong | Yearly stock period rebuilt with the day of the month as the hour |
+| [GS-2732](GS-2732.md) | SR_GameServer shop | minor | Failed rent info frees the item record into table 0x34 and leaks the item copy |
+| [GS-2733](GS-2733.md) | SR_GameServer shop | minor | Gold reason of a shop purchase has uninitialised upper bytes |

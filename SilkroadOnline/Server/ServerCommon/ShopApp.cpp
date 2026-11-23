@@ -1,10 +1,226 @@
 #include "ServerCommon/ShopApp.h"
 
-// ShopApp.cpp: CShopApp (ShopApp.h).
+#include <string.h>
+#include <strsafe.h>
+
+#include <string>
+
+#include "BSLib/BSDebug.h"
+#include "ServerCommon/InstanceRecords.h"
+#include "ServerCommon/RefDataShop.h"
+#include "ServerCommon/ReferenceData.h"
+#include "ServerCommon/ShardDB.h"
+#include "ServerCommon/TableKeeper.h"
+
+// ShopApp.cpp: CShopApp, CShopAppGroup and CShopDataModel (ShopApp.h). The file is linked into
+// the game server only (the shard manager has no shops).
+
+// The game server's reference data (0xD6AA14, SR_GameServer\GameServerExtern.h). Declared here
+// because ServerCommon includes no game server header; the object is the shared reference data
+// (CReferenceData layout, +0x194 the stock period rows).
+class CGameReferenceData;
+extern CGameReferenceData* g_pGameReferenceData;
+
+// 0xD6AA20
+CShopDataModel* g_pShopDataModel = NULL;
+
+// ---------------------------------------------------------------------------------------------
+// CShopApp
 
 // sub_866F80
 CShopApp::CShopApp()
 {
-    m_p08 = NULL;
-    m_p04 = NULL;
+    m_pRefShop = NULL;
+    m_pGroup = NULL;
+}
+
+// CShopApp::dtor. The goods list is not tested: a shop whose LoadGoods never ran empties
+// whatever +0C holds (the constructor leaves it uninitialised).
+CShopApp::~CShopApp()
+{
+    m_pGoods->clear();
+}
+
+// CShopApp::vf02
+int CShopApp::Initialize(CShopAppGroup* pGroup, const RefShop* pRefShop)
+{
+    if (m_pGroup)
+        BSAssertFail();
+    if (m_pRefShop)
+        BSAssertFail();
+    m_pGroup = pGroup;
+    m_pRefShop = pRefShop;
+    return 1;
+}
+
+// CShopApp::vf03
+int CShopApp::LoadGoods()
+{
+    if (!m_pRefShop)
+        BSAssertFail();
+    BuildGoods();
+    return 1;
+}
+
+// CShopApp::vf04
+int CShopApp::ReleaseGoods()
+{
+    m_pGoods->clear();
+    return 1;
+}
+
+// sub_867420
+int CShopApp::BuildGoods()
+{
+    if (!m_pRefShop)
+        BSAssertFail();
+    if (!g_pShopDataModel)
+        BSAssertFail();
+    m_pGoods = g_pShopDataModel->GetGoods(this);
+    return 1;
+}
+
+// sub_867000
+void CShopApp::LoadStockQuantity(CPackageItem* pPackageItem)
+{
+    if (!pPackageItem)
+        BSAssertFail();
+    CDBRecordList listRecord;
+    if (!g_pShardDB)
+        BSAssertFail();
+    CDBTable* pTable = g_pShardDB->GetTable(0x23);
+    char szWhere[0xC00];
+    StringCchPrintfA(szWhere, 0xC00,
+                     "WHERE RefShopGroupCodeName='%s' AND RefPackageItemCodeName='%s' AND "
+                     "Service = 1",
+                     GetGroup()->m_pRef->CodeName128.c_str(),
+                     pPackageItem->m_pRef->CodeName128.c_str());
+    pTable->SelectWhere(szWhere, 1, &listRecord, 0);
+    if (listRecord.size() > 1)
+        BSAssertFail();
+    if (!listRecord.empty())
+    {
+        pPackageItem->m_pRecord18 = listRecord.front();
+        GetGroup()->AddStockQuantityItem(pPackageItem);
+    }
+}
+
+// sub_867190. The binary compares the code names with the characters of the shorter one and
+// then the lengths (std::string ==).
+void CShopApp::LoadStockPeriod(CPackageItem* pPackageItem)
+{
+    if (!pPackageItem)
+    {
+        BSAssertFail();
+        return;
+    }
+    std::string strGroup(GetGroup()->m_pRef->CodeName128.c_str());
+    std::string strPackageItem(pPackageItem->m_pRef->CodeName128.c_str());
+    if (!g_pGameReferenceData)
+        BSAssertFail();
+    CReferenceData* pRefData = reinterpret_cast<CReferenceData*>(g_pGameReferenceData);
+    for (CReferenceData::RefShopItemStockPeriodMap::iterator it =
+             pRefData->m_mapShopItemStockPeriod.begin();
+         it != pRefData->m_mapShopItemStockPeriod.end(); ++it)
+    {
+        const RefShopItemStockPeriod* pPeriod = it->second;
+        if (pPeriod->str0C == strGroup && pPeriod->str28 == strPackageItem)
+        {
+            pPackageItem->m_pStockPeriod = pPeriod;
+            GetGroup()->AddStockPeriodItem(pPackageItem);
+            return;
+        }
+    }
+}
+
+// ---------------------------------------------------------------------------------------------
+// CShopAppGroup
+
+// sub_867540
+void CShopAppGroup::AddStockQuantityItem(CPackageItem* pPackageItem)
+{
+    if (!pPackageItem)
+        BSAssertFail();
+    if (!pPackageItem->m_pRef)
+        BSAssertFail();
+    DWORD dwID = pPackageItem->m_pRef->ID;
+    if (m_mapStockQuantity.find(dwID) == m_mapStockQuantity.end())
+    {
+        if (!pPackageItem->m_pRef)
+            BSAssertFail();
+        m_mapStockQuantity.insert(std::make_pair(pPackageItem->m_pRef->ID, pPackageItem));
+    }
+}
+
+// sub_8675D0
+void CShopAppGroup::AddStockPeriodItem(CPackageItem* pPackageItem)
+{
+    if (!pPackageItem)
+    {
+        BSAssertFail();
+        return;
+    }
+    if (!pPackageItem->m_pRef)
+        BSAssertFail();
+    DWORD dwID = pPackageItem->m_pRef->ID;
+    if (m_mapStockPeriod.find(dwID) == m_mapStockPeriod.end())
+    {
+        if (!pPackageItem->m_pRef)
+            BSAssertFail();
+        m_mapStockPeriod.insert(std::make_pair(pPackageItem->m_pRef->ID, pPackageItem));
+    }
+}
+
+// ---------------------------------------------------------------------------------------------
+// CShopDataModel
+
+// sub_866BE0. BUG(GS-2730): the lists are cached by the _RefShop ID only. A row mapped to
+// several shop groups gets the package items of the first shop that asked (owner, group, NPC,
+// stock records), and CShopApp::ReleaseGoods of any of these shops empties the list of all.
+ShopGoods* CShopDataModel::GetGoods(CShopApp* pShop)
+{
+    if (!pShop)
+        BSAssertFail();
+    if (!pShop->m_pRefShop)
+        BSAssertFail();
+    std::map<DWORD, ShopGoods*>::iterator itFound = m_mapGoods.find(pShop->m_pRefShop->ID);
+    if (itFound != m_mapGoods.end())
+        return itFound->second;
+
+    const RefShop* pRefShop = pShop->m_pRefShop;
+    ShopGoods* pGoods = new ShopGoods;
+    int nTabCount = (int)pRefShop->m_vecRefShopTabs.size();
+    if (nTabCount <= 0)
+        BSAssertFail();
+    for (int nTab = 0; nTab < nTabCount; ++nTab)
+    {
+        const RefShopTab* pTab = pRefShop->m_vecRefShopTabs.at(nTab);
+        int nSlotCount = (int)pTab->m_AssignedGoods.size();
+        if (nSlotCount > MAX_ITEM_PER_SHOP_TAB)
+            BSAssertFail();
+        ShopTabGoods* pTabGoods = new ShopTabGoods;
+        pTabGoods->resize(nSlotCount);
+        for (ShopTabGoods::iterator it = pTabGoods->begin(); it != pTabGoods->end(); ++it)
+            *it = NULL;
+        for (int nSlot = 0; nSlot < nSlotCount; ++nSlot)
+        {
+            const RefShopGoods* pRefGoods = pTab->m_AssignedGoods.at(nSlot);
+            if (!pRefGoods)
+                continue;
+            if (!pRefGoods->m_pRefPackageItem)
+                BSAssertFail();
+            CPackageItem* pPackageItem = pShop->CreatePackageItem();
+            pPackageItem->Initialize(pShop, pRefGoods->m_pRefPackageItem);
+            pShop->LoadStockQuantity(pPackageItem);
+            pShop->LoadStockPeriod(pPackageItem);
+            if (pRefGoods->m_btSlotIndex >= pTabGoods->size())
+                BSAssertFail();
+            if (pTabGoods->at(pRefGoods->m_btSlotIndex))
+                BSAssertFail();
+            pTabGoods->at(pRefGoods->m_btSlotIndex) = pPackageItem;
+        }
+        pGoods->push_back(pTabGoods);
+    }
+    m_mapGoods.insert(std::make_pair(pShop->m_pRefShop->ID, pGoods));
+    return pGoods;
 }

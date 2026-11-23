@@ -670,6 +670,17 @@ CInstanceBindingOptionWithItem* CInstanceItem::FindBindingOption(BYTE bySlot)
 
 // sub_865670
 CPackageItem::CPackageItem()
-    : m_pRef(NULL), m_pOwner(NULL), m_pRecord18(NULL), m_dw1C(0)
+    : m_pRef(NULL), m_pOwner(NULL), m_pRecord18(NULL), m_pStockPeriod(NULL)
 {
+}
+
+// sub_865E80
+const RefRentItem* CPackageItem::FindRentItem(DWORD dwRefItemID)
+{
+    if (m_mapRentItem.empty())
+        return NULL;
+    std::map<DWORD, const RefRentItem*>::iterator it = m_mapRentItem.find(dwRefItemID);
+    if (it == m_mapRentItem.end())
+        return NULL;
+    return it->second;
 }

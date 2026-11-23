@@ -28,6 +28,7 @@
 #include "SR_GameServer/GItemStorage.h"         // CGItem::IsMatchingExpendable
 #include "SR_GameServer/GObjChar.h"
 #include "SR_GameServer/GObjCOS.h"
+#include "SR_GameServer/GPackageItem.h"          // CGShop
 #include "SR_GameServer/TJ_CompositeItemKeeperForPet.h"          // CParty::RotateMembers, Party_NotifyPickedItem
 #include "SR_GameServer/GObjExtern.h"           // CGObjChar::Sub5237A0
 #include "SR_GameServer/GObjNPCNPC.h"
@@ -63,19 +64,15 @@
 // (part 42, 0xB0E1 .. 0xB0E6). The database work goes through AQ_Trijob (AQTrijob.h), its
 // answers through GObjPC_Query.cpp.
 
-// Provided by GS82: the silk mall / NPC shop entries (CSilkmallChild).
+// The silk mall / NPC shop entries: CSilkmallChild is the placeholder of the shop application
+// (CGShop, GPackageItem.h; CheckAccess sub_617A30, BuyItem sub_618FE0, SellItem sub_6194E0)
+// until the shop group chunks convert the CSilkmall* family (Silkmall.h, GameExtern.h).
 class CSilkmallChild;
 
-// sub_617A30 (player in eax, entry in ecx): whether the player may buy from the entry.
-WORD SilkmallChild_CheckBuyer(CSilkmallChild* pChild, CGObjPC* pPC);
-
-// sub_618FE0: the purchase of the update into the storage from slot nFirst on.
-WORD SilkmallChild_BuyItem(CSilkmallChild* pChild, CGObjPC* pPC, CGStorage* pStorage,
-                           int nFirst, STORAGE_UPDATE* pUpdate);
-
-// sub_6194E0 (storage in edx, player in ecx; entry, update pushed): the sale of the update.
-WORD SilkmallChild_SellItem(CGStorage* pStorage, CGObjPC* pPC, CSilkmallChild* pChild,
-                            STORAGE_UPDATE* pUpdate);
+inline CGShop* SilkmallChild_GetShop(CSilkmallChild* pChild)
+{
+    return reinterpret_cast<CGShop*>(pChild);
+}
 
 namespace
 {
@@ -1540,9 +1537,9 @@ WORD CGObjPC::StorageOp_BuySilkmallItem(STORAGE_UPDATE* pUpdate)
                   pUpdate->m_w12, pUpdate->m_by14);
         return 2;
     }
-    WORD wResult = SilkmallChild_CheckBuyer(pChild, this);
+    WORD wResult = SilkmallChild_GetShop(pChild)->CheckAccess(this);
     if (wResult == 1)
-        return SilkmallChild_BuyItem(pChild, this, &m_Inventory, 13, pUpdate);
+        return SilkmallChild_GetShop(pChild)->BuyItem(this, &m_Inventory, 13, pUpdate);
     return wResult;
 }
 
@@ -1589,9 +1586,9 @@ WORD CGObjPC::StorageOp_BuyItem(STORAGE_UPDATE* pUpdate)
     CSilkmallChild* pChild = SilkmallItem_GetChild(pShopNPC->m_pShop, pUpdate->m_by14);
     if (!pChild)
         return 5;
-    wResult = SilkmallChild_CheckBuyer(pChild, this);
+    wResult = SilkmallChild_GetShop(pChild)->CheckAccess(this);
     if (wResult == 1)
-        return SilkmallChild_BuyItem(pChild, this, pStorage, nFirst, pUpdate);
+        return SilkmallChild_GetShop(pChild)->BuyItem(this, pStorage, nFirst, pUpdate);
     return wResult;
 }
 
@@ -1635,7 +1632,7 @@ WORD CGObjPC::StorageOp_SellItem(STORAGE_UPDATE* pUpdate)
                                                    pUpdate->m_by14);
     if (!pChild)
         return 5;
-    return SilkmallChild_SellItem(pStorage, this, pChild, pUpdate);
+    return SilkmallChild_GetShop(pChild)->SellItem(pStorage, this, pUpdate);
 }
 
 // Operation 4: an inventory item into the trade (its index into +4).

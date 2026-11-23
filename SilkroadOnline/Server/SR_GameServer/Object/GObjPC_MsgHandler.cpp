@@ -1,5 +1,6 @@
 #include "SR_GameServer/Object/GObjPC_MsgHandler.h"
 #include "SR_GameServer/WorldContextController.h"
+#include "SR_GameServer/GPackageItem.h"          // CGShopAppGroup::SendStockInfo
 
 #include <hash_map>
 #include <string>
@@ -421,10 +422,9 @@ void Msg_ReadString(std::string* pstrOut, CMsg* pMsg);
 
 // Provided by GS82: the item mall (CSilkmall): 0x411C60 (mall in ecx, ID in eax; the map lookup
 // whose code CGameWorldMgr::FindWorld shares) the shop of the ID, NULL without one; sub_6199A0
-// (shop in eax, player pushed) the shop data to the player (0xB121), 0 on failure.
+// (shop in eax, player pushed) the shop data to the player (0xB121), 0 on failure: the shop is a
+// CGShopAppGroup (CGShopAppGroup::SendStockInfo, GPackageItem.h).
 void* Silkmall_FindShop(CSilkmall* pMall, WORD wShopID);
-
-int SilkmallShop_SendTo(void* pShop, CGObjPC* pPC);
 
 // Provided by GS91 / GS92: the service objects of the service set of a player (+0x1DFC):
 // sub_653F70 (object in eax) its count byte, sub_653F20 (object in eax) one use, slot 7 (+0x1C)
@@ -2297,7 +2297,7 @@ void CGObjPC::OnNPCTalkReq(CMsg* pMsg)
         {
             void* pShop = Silkmall_FindShopByNPC(GetSingleton_CSilkmall(), pNPC->GetRefObjID());
             if (pShop)
-                SilkmallShop_SendTo(pShop, this);
+                static_cast<CGShopAppGroup*>(pShop)->SendStockInfo(this);
             else
                 wResult = NPC_TALK_ERR_TARGET;
             // The merchant changer refuses no job (0) and job 2, the thief agent changer every
@@ -2892,7 +2892,7 @@ void CGObjPC::OnSilkmallShopReq(CMsg* pMsg)
 {
     WORD wShopID = pMsg->ReadForwardOnly<WORD>();
     void* pShop = Silkmall_FindShop(GetSingleton_CSilkmall(), wShopID);
-    if (!pShop || !SilkmallShop_SendTo(pShop, this))
+    if (!pShop || !static_cast<CGShopAppGroup*>(pShop)->SendStockInfo(this))
         SendError(MSG_SILKMALL_SHOP_ACK, 2);
 }
 

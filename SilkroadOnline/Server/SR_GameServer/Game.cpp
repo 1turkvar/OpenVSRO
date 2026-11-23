@@ -52,6 +52,7 @@
 #include "EngineCommon/EngineMath.h"
 #include "SR_GameServer/GameServerExtern.h"
 #include "SR_GameServer/OpenMarketAgent.h"
+#include "SR_GameServer/GItemExpendable.h"      // GObjServiceSet_HasEntry
 #include "ServerCommon/ByteStream.h"
 #include "ServerCommon/RefDataObj.h"
 #include "ServerCommon/ReferenceData.h"
@@ -367,6 +368,29 @@ GOBJ_PLACE CopyPlace(CGObj* pObj)
 }
 
 }  // namespace
+
+// sub_411440 (set in eax; kind, ID pushed): the first entry whose service item has the kind
+// (slot 26) and the ID (slot 27).
+BOOL GObjServiceSet_HasEntry(GOBJ_SERVICE_SET* pSet, BYTE byKind, int nID)
+{
+    for (std::set<GOBJ_SERVICE_ENTRY*>::iterator it = pSet->setEntry.begin();
+         it != pSet->setEntry.end(); ++it)
+    {
+        CGServiceItem* pItem = (*it)->pItem;
+        if (GServiceItem_GetKind(pItem) == byKind && GServiceItem_Slot27(pItem) == nID)
+            return TRUE;
+    }
+    return FALSE;
+}
+
+// sub_411560 (player in esi; kind, ID pushed): 0 without a service set (slot 374), else
+// GObjServiceSet_HasEntry on it (slot 374 called again).
+int GObjChar_HasEntry(CGObjPC* pPC, int nKind, DWORD dwRefID)
+{
+    if (!pPC->vf374())
+        return 0;
+    return GObjServiceSet_HasEntry((GOBJ_SERVICE_SET*)pPC->vf374(), (BYTE)nKind, (int)dwRefID);
+}
 
 #pragma warning(push)
 #pragma warning(disable: 4355)  // the condition keeps a pointer to its description

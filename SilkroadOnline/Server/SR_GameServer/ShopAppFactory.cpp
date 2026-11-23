@@ -28,3 +28,9 @@ WORD SC_CheckConditions(CGObjPC* pPC,
 {
     return SC_CheckAll(*pvecCond, &pPC);
 }
+
+// sub_61B9F0
+BOOL SpecialItemSet_Contains(const stdext::hash_set<int>& setID, int nID)
+{
+    return setID.find(nID) != setID.end();
+}

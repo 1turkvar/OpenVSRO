@@ -4,6 +4,7 @@
 #include <map>
 #include <utility>
 #include <vector>
+#include <hash_set>
 #include "SR_GameServer/ServiceCondition.h"
 
 class CGObjPC;
@@ -17,3 +18,7 @@ public:
     // SCNothing::vf01 (0x61BA30): 2 (mov ax, 2; the upper bits of eax are not set).
     virtual WORD Check(const SC_CONDITION_HEAD* pCond, CGObjPC** ppPC);     // 1
 };
+
+// sub_61B9F0 (set in eax, ID pushed; CGShop::SellItem): the ID is in the special item set
+// (RefObjItem_GetSpecialItemIDSet, the quest / event items).
+BOOL SpecialItemSet_Contains(const stdext::hash_set<int>& setID, int nID);
