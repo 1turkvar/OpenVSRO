@@ -36,6 +36,11 @@
 #include "SR_GameServer/EventHandlers.h"        // GameReferenceData_FindA34ByName
 #include "SR_GameServer/GameWorldExtern.h"      // GameReferenceData_Find0D0
 #include "SR_GameServer/GObjNPCNPC.h"           // GameReferenceData_FindEventZoneByName
+#include "SR_GameServer/EventArg.h"             // CGameWorldMgr::FindWorld
+#include "SR_GameServer/GameWorld.h"            // CGameWorld::CheckEnter / GetEntryKind
+#include "SR_GameServer/ZoeZoeRnd.h"            // CGCharSkillBlock::m_listBuff / CanApplyBuff
+#include "SR_GameServer/TJ_PenaltyKeeper.h"     // PC_BLOCK_1F40::IsSkillReady
+#include "SR_GameServer/skill/SkillGlobal.h"    // SkillAction_Targets
 
 namespace
 {
@@ -1677,4 +1682,484 @@ void CSiegeFortressMgr::Sub6352C0(DWORD dwFortressID, CGObjChar* pAttacker, int 
         pStoneState->AddDamage(nDamage);
         pFortress->PostStoneStateUpdate(pStoneState);
     }
+}
+
+// ---------------------------------------------------------------------------------------------
+// Chunk 76: the guild introduction, bless buff and dungeon jobs of the NPC request 0x705E and
+// the fortress queries of sub_4C93D0 / the guild code.
+
+// sub_62F940 (the job of the kind 25, 0xB05E; packet in eax, player in ebx, manager pushed): the
+// introduction of the fortress for a member of its owner guild: {25, 1, DWORD fortress ID, the
+// text}; {25, 2, WORD 0x2806} for another guild, {25, 2, WORD 3} without the fortress. Asserted
+// without the player or the answer. eax: the send's result.
+int CSiegeFortressMgr::Sub62F940(CGObjPC* pPC, CMsg* pMsg, CGObjChar* /*pNPC*/)
+{
+    if (!pPC)
+        return BSAssertFail();
+    DWORD dwFortressID;
+    *pMsg >> dwFortressID;
+    CMsg* pAck = pPC->AllocMsgForPeer(0xB05E);
+    if (!pAck)
+        return BSAssertFail();
+    BYTE byKind = 25;
+    pAck->WriteBytes(&byKind, 1);
+    CSiegeFortress* pFortress = FindFortress(dwFortressID);
+    BYTE byResult;
+    if (pFortress)
+    {
+        CGuild* pGuild = pFortress->GetOwnerGuild();
+        if (pGuild && pGuild->GetID() == pPC->GetGuildID())
+        {
+            byResult = 1;
+            pAck->WriteBytes(&byResult, 1);
+            pAck->WriteBytes(&dwFortressID, 4);
+            *pAck << pFortress->GetGuildIntroduction();
+        }
+        else
+        {
+            DWORD dwError = 0x2806;
+            byResult = 2;
+            pAck->WriteBytes(&byResult, 1);
+            pAck->WriteBytes(&dwError, 2);
+        }
+    }
+    else
+    {
+        DWORD dwError = 3;
+        byResult = 2;
+        pAck->WriteBytes(&byResult, 1);
+        pAck->WriteBytes(&dwError, 2);
+    }
+    return pPC->SendMsgToPeer(pAck);
+}
+
+// sub_62FA80 (the job of the kind 26, 0xB05E; packet in ecx, player in edi, manager pushed): the
+// fortress ID and the new introduction text. No fortress {26, 2, WORD 3}; another guild 0x2806;
+// not the guild master (slot 224) 0x2807; no record or IntroductionModificationPermission not 1
+// 0x284C; a text longer than 0x78 0x283F; else PostModifyIntroduction and the answer is released
+// unsent. Asserted without the player or the answer. eax: a leftover (the binary's function
+// ends with the string's destructor); the caller ignores it.
+int CSiegeFortressMgr::Sub62FA80(CGObjPC* pPC, CMsg* pMsg, CGObjChar* /*pNPC*/)
+{
+    if (!pPC)
+    {
+        BSAssertFail();
+        return 0;
+    }
+    std::string strText;
+    DWORD dwFortressID;
+    *pMsg >> dwFortressID;
+    *pMsg >> strText;
+    CMsg* pAck = pPC->AllocMsgForPeer(0xB05E);
+    if (!pAck)
+    {
+        BSAssertFail();
+        return 0;
+    }
+    BYTE byKind = 26;
+    pAck->WriteBytes(&byKind, 1);
+    BYTE byResult = 2;
+    DWORD dwError;
+    CSiegeFortress* pFortress = FindFortress(dwFortressID);
+    if (!pFortress)
+    {
+        dwError = 3;
+    }
+    else
+    {
+        CGuild* pGuild = pFortress->GetOwnerGuild();
+        if (!pGuild || pPC->GetGuildID() != pGuild->GetID())
+        {
+            dwError = 0x2806;
+        }
+        else if (!pGuild->IsMemberMaster((DWORD)pPC->GetID64()))
+        {
+            dwError = 0x2807;
+        }
+        else
+        {
+            CInstanceSiegeFortress* pRecord = pFortress->GetRecord();
+            if (!pRecord || pRecord->IntroductionModificationPermission != 1)
+            {
+                dwError = 0x284C;
+            }
+            else if (strText.size() > 0x78)
+            {
+                dwError = 0x283F;
+            }
+            else
+            {
+                pFortress->PostModifyIntroduction(pPC, &strText);
+                g_pBSNet->ReleaseMsg(pAck);
+                return 0;
+            }
+        }
+    }
+    pAck->WriteBytes(&byResult, 1);
+    pAck->WriteBytes(&dwError, 2);
+    pPC->SendMsgToPeer(pAck);
+    return 0;
+}
+
+// sub_62FE70 (the job of the kind 28, 0xB05E; player in eax; manager, packet pushed): the
+// fortress ID and the bless ID. No fortress 3; no guild for the record's TempGuildID (else
+// GuildID) 0x2806; a player of neither the guild nor its alliance 0x283D; no bless row 0x2840; a
+// bless row of another fortress 3. A siege bless buff already on the player, or a buff that
+// cannot be applied, answers CGObjPC::SendError(0xB070, 0x300C) and returns its result. The bless
+// skill not ready (IsSkillReady(skill, 0, 1)) 0x284A, less gold than NeedGold 0x280F, no guild
+// 0x280B, less GatheredSP than NeedGP 0x280E; else PostQuery6 with the BlessID: its non-zero
+// result is returned without an answer, 0 becomes 0x2841. The error: {28, 2, WORD error}; without
+// the answer the packet is marked read and the code asserts. Asserted without the player.
+int CSiegeFortressMgr::Sub62FE70(CGObjPC* pPC, CMsg* pMsg, CGObjChar* /*pNPC*/)
+{
+    if (!pPC)
+        return BSAssertFail();
+    DWORD dwFortressID;
+    DWORD dwBlessID;
+    *pMsg >> dwFortressID;
+    *pMsg >> dwBlessID;
+    DWORD dwError;
+    CSiegeFortress* pFortress = FindFortress(dwFortressID);
+    if (!pFortress)
+    {
+        dwError = 3;
+        goto SendError;
+    }
+    {
+        DWORD dwGuildID;
+        if (AssertedRecord(pFortress->GetRecord())->TempGuildID)
+            dwGuildID = AssertedRecord(pFortress->GetRecord())->TempGuildID;
+        else
+            dwGuildID = AssertedRecord(pFortress->GetRecord())->GuildID;
+        CGuild* pGuild = GetSingleton_CGuildManager()->FindGuild(dwGuildID);
+        if (!pGuild)
+        {
+            dwError = 0x2806;
+            goto SendError;
+        }
+        if (pGuild->GetID() != pPC->GetGuildID()
+            && pGuild->GetAllianceIDChecked() != pPC->GetAllianceID())
+        {
+            dwError = 0x283D;
+            goto SendError;
+        }
+        CReferenceData* pRefData =
+            reinterpret_cast<CReferenceData*>(GetSingleton_CGameReferenceData());
+        RefSiegeBlessBuffData* pBless = pRefData->FindSiegeBlessBuff(dwBlessID);
+        if (!pBless)
+        {
+            dwError = 0x2840;
+            goto SendError;
+        }
+        if ((DWORD)pBless->FortressID != dwFortressID)
+        {
+            dwError = 3;
+            goto SendError;
+        }
+        // sub_46C1F0: find in the skill map +0x888, NULL for an unknown ID.
+        const CReferenceData::RefSkillMap& skills =
+            reinterpret_cast<CReferenceData*>(GetSingleton_CGameReferenceData())->m_mapSkill;
+        CReferenceData::RefSkillMap::const_iterator itSkill = skills.find(pBless->RefBlessBuffID);
+        const CSkillData* pSkill =
+            itSkill == skills.end() ? NULL : reinterpret_cast<const CSkillData*>(itSkill->second);
+        CGCharSkillBlock::ActionList& buffs = pPC->m_SkillBlock.m_listBuff;
+        for (CGCharSkillBlock::ActionList::iterator it = buffs.begin(); it != buffs.end(); ++it)
+        {
+            CSkillAction* pAction = *it;
+            if (!pAction)
+                continue;
+            DWORD dwSkillID = *(const DWORD*)(SkillAction_Targets(pAction) + 8);
+            if (GameReferenceData_IsSiegeBlessBuff(GetSingleton_CGameReferenceData(),
+                                                   dwSkillID) == 1)
+                return pPC->SendError(0xB070, 0x300C);
+        }
+        if (!pPC->m_Block1F40.IsSkillReady(pSkill, 0, 1))
+        {
+            dwError = 0x284A;
+            goto SendError;
+        }
+        if (!pPC->m_SkillBlock.CanApplyBuff(pSkill, pPC))
+            return pPC->SendError(0xB070, 0x300C);
+        if (pPC->GetPCRecord()->RemainGold < pBless->NeedGold)
+        {
+            dwError = 0x280F;
+            goto SendError;
+        }
+        if (!pPC->m_pGuildMember)
+        {
+            dwError = 0x280B;
+            goto SendError;
+        }
+        if (pPC->m_pGuildMember->m_pRecord->GatheredSP < pBless->NeedGP)
+        {
+            dwError = 0x280E;
+            goto SendError;
+        }
+        int nResult = pFortress->PostQuery6(pPC, (DWORD)pBless->BlessID);
+        if (nResult)
+            return nResult;
+        dwError = 0x2841;
+    }
+SendError:
+    CMsg* pAck = pPC->AllocMsgForPeer(0xB05E);
+    if (!pAck)
+    {
+        pMsg->SkipRemaining();
+        return BSAssertFail();
+    }
+    BYTE byKind = 28;
+    BYTE byResult = 2;
+    pAck->WriteBytes(&byKind, 1);
+    pAck->WriteBytes(&byResult, 1);
+    pAck->WriteBytes(&dwError, 2);
+    return pPC->SendMsgToPeer(pAck);
+}
+
+// sub_630760 (the job of the kind 31, 0xB05E; __stdcall manager, player, packet): the player
+// enters the open dungeon of the fortress. Not alive (slot 62 not 1) 0x2818; no fortress 3; no
+// guild of the player 0x2806; neither the owner guild nor its alliance 0x283D; no dungeon row,
+// world or world reference 0x2842; the dungeon not open (m_Dungeon.m_by40) 0x2847; the world
+// reference's WORD +0x24 equal to the enter count m_by41 0x2849. Slot 20 of the world (the layer
+// of the dungeon key) 1 or 2: without m_dw3C 0x284B; else slot 27 (with that layer): 1 moves the
+// player (slot 153, then slot 222 to the dungeon's region / position, mode 2) and counts the
+// entry (eax: the move's); 3 checks EntryGold (0x280F) and the guild's GatheredSP against
+// EntryGP (0x280E, the guild record read unchecked), then PostQuery8 (its non-zero result
+// returned, 0 falls to 0x2818); any other kind returns kind - 3 without an answer. Another slot 20
+// result 0x2818. The error: {31, 2, WORD error}; without the answer the packet is marked read and
+// the code asserts. Asserted without the player.
+int CSiegeFortressMgr::Sub630760(CGObjPC* pPC, CMsg* pMsg, CGObjChar* /*pNPC*/)
+{
+    if (!pPC)
+        return BSAssertFail();
+    DWORD dwFortressID;
+    *pMsg >> dwFortressID;
+    DWORD dwError;
+    if (pPC->GetLifeState() != 1)
+    {
+        dwError = 0x2818;
+        goto SendError;
+    }
+    {
+        CSiegeFortress* pFortress = FindFortress(dwFortressID);
+        if (!pFortress)
+        {
+            dwError = 3;
+            goto SendError;
+        }
+        CGuild* pGuild = GetSingleton_CGuildManager()->FindGuild(pPC->GetGuildID());
+        if (!pGuild)
+        {
+            dwError = 0x2806;
+            goto SendError;
+        }
+        if (pGuild->GetID() != pFortress->GetGuildID()
+            && pGuild->GetAllianceIDChecked() != pFortress->GetOwnerAllianceID())
+        {
+            dwError = 0x283D;
+            goto SendError;
+        }
+        CReferenceData* pRefData =
+            reinterpret_cast<CReferenceData*>(GetSingleton_CGameReferenceData());
+        RefSiegeDungeonData* pDungeon = pRefData->FindSiegeDungeon(dwFortressID);
+        if (!pDungeon)
+        {
+            dwError = 0x2842;
+            goto SendError;
+        }
+        CGameWorld* pWorld = GetSingleton_CGameWorldMgr()->FindWorld((WORD)pDungeon->WorldID);
+        if (!pWorld)
+        {
+            dwError = 0x2842;
+            goto SendError;
+        }
+        const BYTE* pWorldRef =
+            GameReferenceData_FindWorldRef(GetSingleton_CGameReferenceData(), pDungeon->WorldID);
+        if (!pWorldRef)
+        {
+            dwError = 0x2842;
+            goto SendError;
+        }
+        SiegeFortressDungeon& dungeon = pFortress->m_Dungeon;
+        if (!dungeon.m_by40)
+        {
+            dwError = 0x2847;
+            goto SendError;
+        }
+        if (*(const WORD*)(pWorldRef + 0x24) == (WORD)dungeon.m_by41)
+        {
+            dwError = 0x2849;
+            goto SendError;
+        }
+        WORD wEnter = (WORD)pWorld->CheckEnter(pPC, HIWORD(dungeon.m_dw04));
+        if (wEnter == 1 || wEnter == 2)
+        {
+            if (!m_dw3C)
+            {
+                dwError = 0x284B;
+                goto SendError;
+            }
+            DWORD dwLayer = HIWORD(dungeon.m_dw04);
+            int nKind = pWorld->GetEntryKind(pPC, &dwLayer) - 1;
+            if (nKind == 0)
+            {
+                pPC->SaveCurPosAsLastTelPosition();
+                DWORD dwKey = GameWorld_MakeKey(LOWORD(dungeon.m_dw04), (WORD)dwLayer);
+                int nResult = pPC->MoveTo(&dwKey, dungeon.m_w00, dungeon.m_vPos.x,
+                                          dungeon.m_vPos.y, dungeon.m_vPos.z, 2);
+                ++dungeon.m_by41;
+                return nResult;
+            }
+            nKind -= 2;
+            if (nKind)
+                return nKind;
+            if (pDungeon->EntryGold > pPC->GetPCRecord()->RemainGold)
+            {
+                dwError = 0x280F;
+                goto SendError;
+            }
+            if (pDungeon->EntryGP > pGuild->m_pRecord->GatheredSP)
+            {
+                dwError = 0x280E;
+                goto SendError;
+            }
+            int nResult = pFortress->PostQuery8(pPC);
+            if (nResult)
+                return nResult;
+        }
+        dwError = 0x2818;
+    }
+SendError:
+    CMsg* pAck = pPC->AllocMsgForPeer(0xB05E);
+    if (!pAck)
+    {
+        pMsg->SkipRemaining();
+        return BSAssertFail();
+    }
+    BYTE byKind = 31;
+    BYTE byResult = 2;
+    pAck->WriteBytes(&byKind, 1);
+    pAck->WriteBytes(&byResult, 1);
+    pAck->WriteBytes(&dwError, 2);
+    return pPC->SendMsgToPeer(pAck);
+}
+
+// sub_630AC0 (the job of the kind 32, 0xB05E; player in esi; manager, packet pushed): a player in
+// the dungeon world of the fortress goes back to his return point A (layer 1, mode 2; eax: the
+// move's result). Not alive 5; no fortress 3 (the record asserted); a player of neither the
+// record's GuildID nor the owner alliance 0x283D; no dungeon row 0x2842; another world 3; no
+// return point 5. The error: {32, 2, WORD error}; without the answer the packet is marked read
+// and the code asserts. Asserted without the player.
+int CSiegeFortressMgr::Sub630AC0(CGObjPC* pPC, CMsg* pMsg, CGObjChar* /*pNPC*/)
+{
+    if (!pPC)
+        return BSAssertFail();
+    DWORD dwFortressID;
+    *pMsg >> dwFortressID;
+    GOBJ_POSITION pos;
+    WORD wWorldID = *(const WORD*)pPC->GetWorldID(&pos);
+    DWORD dwError;
+    if (pPC->GetLifeState() != 1)
+    {
+        dwError = 5;
+        goto SendError;
+    }
+    {
+        CSiegeFortress* pFortress = FindFortress(dwFortressID);
+        if (!pFortress)
+        {
+            dwError = 3;
+            goto SendError;
+        }
+        if (pPC->GetGuildID() != (DWORD)AssertedRecord(pFortress->GetRecord())->GuildID
+            && pPC->GetAllianceID() != pFortress->GetOwnerAllianceID())
+        {
+            dwError = 0x283D;
+            goto SendError;
+        }
+        CReferenceData* pRefData =
+            reinterpret_cast<CReferenceData*>(GetSingleton_CGameReferenceData());
+        RefSiegeDungeonData* pDungeon = pRefData->FindSiegeDungeon(dwFortressID);
+        if (!pDungeon)
+        {
+            dwError = 0x2842;
+            goto SendError;
+        }
+        if (wWorldID != (WORD)pDungeon->WorldID)
+        {
+            dwError = 3;
+            goto SendError;
+        }
+        WORD wRegionID;
+        Vector3 vPos;
+        WORD wReturnWorld;
+        if (pPC->GetReturnPointA(&wRegionID, &vPos, &wReturnWorld))
+        {
+            DWORD dwKey = MAKELONG(wReturnWorld, 1);
+            return pPC->MoveTo(&dwKey, wRegionID, vPos.x, vPos.y, vPos.z, 2);
+        }
+        dwError = 5;
+    }
+SendError:
+    CMsg* pAck = pPC->AllocMsgForPeer(0xB05E);
+    if (!pAck)
+    {
+        pMsg->SkipRemaining();
+        return BSAssertFail();
+    }
+    BYTE byKind = 32;
+    BYTE byResult = 2;
+    pAck->WriteBytes(&byKind, 1);
+    pAck->WriteBytes(&byResult, 1);
+    pAck->WriteBytes(&dwError, 2);
+    return pPC->SendMsgToPeer(pAck);
+}
+
+// sub_635370
+BOOL CSiegeFortressMgr::Sub635370(DWORD dwID, WORD* pwResult, CGObjPC* pPC)
+{
+    CSiegeFortress* pFortress = FindFortress(dwID);
+    if (!pFortress)
+        return FALSE;
+    return pFortress->CheckGuildMember(pPC, pwResult);
+}
+
+// sub_6353C0
+BOOL CSiegeFortressMgr::Sub6353C0(DWORD dwFortressID, int nKind)
+{
+    CSiegeFortress* pFortress = FindFortress(dwFortressID);
+    if (!pFortress)
+        return FALSE;
+    return pFortress->TestNPCHired((BYTE)nKind);
+}
+
+// sub_6353F0. GetOwnerGuild runs twice.
+BOOL CSiegeFortressMgr::Sub6353F0(DWORD dwFortressID, DWORD dwGuildID)
+{
+    if (!dwGuildID)
+        return FALSE;
+    CSiegeFortress* pFortress = FindFortress(dwFortressID);
+    if (!pFortress || !pFortress->GetOwnerGuild())
+        return FALSE;
+    return pFortress->GetOwnerGuild()->GetID() == dwGuildID;
+}
+
+// sub_635440
+BOOL CSiegeFortressMgr::Sub635440(DWORD dwFortressID, DWORD dwGuildID)
+{
+    if (!dwGuildID)
+        return FALSE;
+    CSiegeFortress* pFortress = FindFortress(dwFortressID);
+    return pFortress && pFortress->IsAllianceGuild(dwGuildID);
+}
+
+// sub_635470: FALSE when a fortress of the map has the guild in its siege (IsSiegeGuild).
+BOOL CSiegeFortressMgr::Sub635470(DWORD dwGuildID)
+{
+    for (FortressMap::iterator it = m_mapFortress.begin(); it != m_mapFortress.end(); ++it)
+    {
+        CSiegeFortress* pFortress = it->second;
+        if (pFortress && pFortress->IsSiegeGuild(dwGuildID))
+            return FALSE;
+    }
+    return TRUE;
 }

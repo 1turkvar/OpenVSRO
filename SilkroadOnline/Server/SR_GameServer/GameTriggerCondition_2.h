@@ -10,14 +10,16 @@
 // CGameTriggerCondition (vftable 0xB07E78, 0x78 bytes: the leaf conditions keep their pool's
 // in-use byte at +0x78), its composite and the leaf conditions (pooled; the factories at
 // 0x6919E0 .. 0x691C10). The constructors and the other slots come with later chunks.
-// The leaves POSITION_EVENTZONE_IN / _OUT and MONSTER_KILL belong to
-// GameTriggerCondition_POSITION_EVENTZONE_IN.cpp; they are declared here with the others.
+// The leaves POSITION_EVENTZONE_IN / _OUT and MONSTER_KILL are declared here with the others;
+// their bodies (0x68FFF0 .. 0x691A90) lie in the files.tsv range of GameTriggerCondition_2.cpp.
 
 class CGameTrigger;
 
 class CGameEventArg;
 
 struct RefTriggerCondition;
+
+class CGameTriggerVariable;
 
 namespace AI
 {
@@ -109,28 +111,84 @@ public:
 
 C_ASSERT(sizeof(CGameTriggerConditionComposite) == 0x84);
 
-#define GAME_TRIGGER_CONDITION_LEAF(Class)                                                  \
+// 2-1-1 / 2-1-2 (vftables 0xB085B0 / 0xB085CC, 0x80 bytes; Create 0x6919E0 / 0x691A30): a
+// player enters (IN, the argument's flag 1) / leaves (OUT, flag 0) the event zone of
+// EVENT_ZONE_SELECT. Chunk 76.
+#define GAME_TRIGGER_CONDITION_EVENTZONE(Class)                                             \
     class Class : public CGameTriggerCondition                                              \
     {                                                                                       \
     public:                                                                                 \
+        /* ctor (0x68FFF0 / 0x6902D0): the base, the base's Clear (directly), no zone. */   \
+        Class();                                                                            \
+        /* sub_690060 / sub_690340: the same reset, then the base. */                       \
+        virtual ~Class();                                                   /* 0 */         \
         static Class* Create();                                                             \
-        virtual DWORD Test(const DWORD* pdwType, CGameEventArg* pArg);                      \
-        virtual void Release();                                                             \
+        /* Slot 1: CGameTriggerCondition::vf01_wrap (0x6902B0, folded): the base's */       \
+        /* Clear, m_pZoneRef NULL. */                                                       \
+        virtual void Clear();                                               /* 1 */         \
+        /* Slot 3 (vf03 0x690230 / 0x690510): for the event 1-3-1 three DWORDs and a */     \
+        /* BYTE of the argument (the third DWORD the zone ID, the BYTE the flag; one */     \
+        /* local 0x00010001 takes the others): the zone of m_pZoneRef and flag 1 (IN) / */  \
+        /* 0 (OUT) answer m_dwOnTrue, else m_dwOnFalse. */                                  \
+        virtual DWORD Test(const DWORD* pdwType, CGameEventArg* pArg);      /* 3 */         \
+        /* Slot 4 (vf04 0x6919F0 / 0x691A40): the release to the pool. */                   \
+        virtual void Release();                                             /* 4 */         \
+        /* Slot 5 (vf05 0x6900D0 / 0x6903B0): the base's set-up, then the zone of the */    \
+        /* parameter EVENT_ZONE_SELECT (GameReferenceData_FindEventZoneByName). 0 */        \
+        /* (asserted for a missing parameter or no STRING) on failure. */                   \
+        virtual int Init(const RefTriggerCondition* pRef, CGameTrigger* pTrigger); /* 5 */  \
         void ResetForPool() { Clear(); }                                                    \
                                                                                             \
     public:                                                                                 \
-        BYTE m_bInUse;                                  /* +78 */                           \
+        BYTE            m_bInUse;       /* +78 */                                           \
+        const BYTE*     m_pZoneRef;     /* +7C the event zone reference (+0 the zone ID) */ \
+                                                                                            \
         static CChunkAllocatorST<Class> s_Pool;                                             \
     };                                                                                      \
-    C_ASSERT(FIELD_OFFSET(Class, m_bInUse) == 0x78);
+    C_ASSERT(FIELD_OFFSET(Class, m_pZoneRef) == 0x7C);                                      \
+    C_ASSERT(sizeof(Class) == 0x80);
 
-// The leaves with a DWORD +0x7C: their slot 1 is CGameTriggerCondition::vf01_wrap (0x6902B0,
-// one folded body): CGameTriggerCondition::Clear, then +0x7C = 0.
-#define GAME_TRIGGER_CONDITION_LEAF_7C(Class)                                                   class Class : public CGameTriggerCondition                                                  {                                                                                           public:                                                                                         static Class* Create();                                                                     virtual void Clear();                                                                       virtual DWORD Test(const DWORD* pdwType, CGameEventArg* pArg);                              virtual void Release();                                                                     void ResetForPool() { Clear(); }                                                                                                                                                    public:                                                                                         BYTE m_bInUse;                                  /* +78 */                                   DWORD m_dw7C;                                   /* +7C */                                   static CChunkAllocatorST<Class> s_Pool;                                                 };                                                                                          C_ASSERT(FIELD_OFFSET(Class, m_dw7C) == 0x7C);
+GAME_TRIGGER_CONDITION_EVENTZONE(CGameTriggerCondition_POSITION_EVENTZONE_IN)    // 2-1-1
+GAME_TRIGGER_CONDITION_EVENTZONE(CGameTriggerCondition_POSITION_EVENTZONE_OUT)   // 2-1-2
 
-GAME_TRIGGER_CONDITION_LEAF_7C(CGameTriggerCondition_POSITION_EVENTZONE_IN)  // 2-1-1 0x6919E0
-GAME_TRIGGER_CONDITION_LEAF_7C(CGameTriggerCondition_POSITION_EVENTZONE_OUT) // 2-1-2 0x691A30
-GAME_TRIGGER_CONDITION_LEAF_7C(CGameTriggerCondition_MONSTER_KILL)           // 2-2-1 0x691A80
+// 2-2-1 (vftable 0xB085E8, 0x80 bytes; Create 0x691A80): a monster of the reference object of
+// MONSTER_SELECT is killed. Chunk 76.
+class CGameTriggerCondition_MONSTER_KILL : public CGameTriggerCondition
+{
+public:
+    // CGameTriggerCondition_MONSTER_KILL::ctor (0x690590): the base, the base's Clear
+    // (directly), m_dwRefObjID 0.
+    CGameTriggerCondition_MONSTER_KILL();
+    // sub_690600: the same reset, then the base.
+    virtual ~CGameTriggerCondition_MONSTER_KILL();                          // 0
+
+    static CGameTriggerCondition_MONSTER_KILL* Create();
+    // Slot 1: CGameTriggerCondition::vf01_wrap (0x6902B0, folded): the base's Clear,
+    // m_dwRefObjID 0.
+    virtual void Clear();                                                   // 1
+    // CGameTriggerCondition_MONSTER_KILL::vf03 (0x6907D0): for the event 1-4-1 three DWORDs
+    // and a BYTE of the argument (the third DWORD the killed object's game ID): a monster
+    // (slot 10) of m_dwRefObjID (slot 1) found by CGame::FindObject (g_pGame asserted) answers
+    // m_dwOnTrue, else m_dwOnFalse.
+    virtual DWORD Test(const DWORD* pdwType, CGameEventArg* pArg);          // 3
+    // CGameTriggerCondition_MONSTER_KILL::vf04 (0x691A90): the release to the pool.
+    virtual void Release();                                                 // 4
+    // CGameTriggerCondition_MONSTER_KILL::vf05 (0x690670): the base's set-up runs twice
+    // (BUG(GS-2712)), then the reference object of the code name MONSTER_SELECT
+    // (GameReferenceData_FindObjByCodeName) gives m_dwRefObjID. 0 (asserted for a missing
+    // parameter or no STRING) on failure.
+    virtual int Init(const RefTriggerCondition* pRef, CGameTrigger* pTrigger); // 5
+    void ResetForPool() { Clear(); }
+
+public:
+    BYTE        m_bInUse;           // +78
+    DWORD       m_dwRefObjID;       // +7C the monster's reference ID (the row's +8)
+
+    static CChunkAllocatorST<CGameTriggerCondition_MONSTER_KILL> s_Pool;
+};
+
+C_ASSERT(FIELD_OFFSET(CGameTriggerCondition_MONSTER_KILL, m_dwRefObjID) == 0x7C);
+C_ASSERT(sizeof(CGameTriggerCondition_MONSTER_KILL) == 0x80);
 
 // 2-2-2 (vftable 0xB08604, 0x8C bytes; Create 0x691AD0): the kills of the monsters of a hive in
 // the trigger's world / layer reach the MaxTotalCount of its nests. The hive and its spawn slot
@@ -209,8 +267,80 @@ public:
 C_ASSERT(FIELD_OFFSET(CGameTriggerCondition_MONSTER_RARITY_KILL, m_byRarity) == 0x79);
 C_ASSERT(sizeof(CGameTriggerCondition_MONSTER_RARITY_KILL) == 0x7C);
 
-GAME_TRIGGER_CONDITION_LEAF(CGameTriggerCondition_MONSTER_LEVEL_KILL)       // 2-2-4 0x691B70
-GAME_TRIGGER_CONDITION_LEAF(CGameTriggerCondition_VARIABLE_SINGLE)          // 2-3-1 0x691BC0
+// 2-2-4 (vftable 0xB0863C, 0x9C bytes; Create 0x691B70): the level of a killed monster against
+// NUM_INPUT with the sign SIGN_SELECT. Chunk 76.
+class CGameTriggerCondition_MONSTER_LEVEL_KILL : public CGameTriggerCondition
+{
+public:
+    // CGameTriggerCondition_MONSTER_LEVEL_KILL::ctor (0x690E60): the base, the string, then
+    // the reset of slot 1 (inlined).
+    CGameTriggerCondition_MONSTER_LEVEL_KILL();
+    // CGameTriggerCondition_MONSTER_LEVEL_KILL::dtor (0x690EF0): the same reset, then the
+    // string and the base.
+    virtual ~CGameTriggerCondition_MONSTER_LEVEL_KILL();                    // 0
+
+    static CGameTriggerCondition_MONSTER_LEVEL_KILL* Create();
+    // CGameTriggerCondition_MONSTER_LEVEL_KILL::vf01 (0x6911E0): the base's Clear, the sign
+    // cleared, the level 0xFF. The binary returns the string clear's eax.
+    virtual void Clear();                                                   // 1
+    // CGameTriggerCondition_MONSTER_LEVEL_KILL::vf03 (0x691110). Provided by chunk 111.
+    virtual DWORD Test(const DWORD* pdwType, CGameEventArg* pArg);          // 3
+    // CGameTriggerCondition_MONSTER_LEVEL_KILL::vf04 (0x691B80): the release to the pool.
+    virtual void Release();                                                 // 4
+    // CGameTriggerCondition_MONSTER_LEVEL_KILL::vf05 (0x690F90). Provided by chunk 111.
+    virtual int Init(const RefTriggerCondition* pRef, CGameTrigger* pTrigger); // 5
+    void ResetForPool() { Clear(); }
+
+public:
+    BYTE            m_bInUse;       // +78
+    std::string     m_strSign;      // +7C SIGN_SELECT
+    BYTE            m_byLevel;      // +98 NUM_INPUT (0xFF after Clear)
+
+    static CChunkAllocatorST<CGameTriggerCondition_MONSTER_LEVEL_KILL> s_Pool;
+};
+
+C_ASSERT(FIELD_OFFSET(CGameTriggerCondition_MONSTER_LEVEL_KILL, m_strSign) == 0x7C);
+C_ASSERT(FIELD_OFFSET(CGameTriggerCondition_MONSTER_LEVEL_KILL, m_byLevel) == 0x98);
+C_ASSERT(sizeof(CGameTriggerCondition_MONSTER_LEVEL_KILL) == 0x9C);
+
+// 2-3-1 (vftable 0xB08658, 0xA0 bytes; Create 0x691BC0): a trigger variable (VARIABLE_SELECT)
+// against NUM_INPUT with the sign SIGN_SELECT. Chunk 76.
+class CGameTriggerCondition_VARIABLE_SINGLE : public CGameTriggerCondition
+{
+public:
+    // CGameTriggerCondition_VARIABLE_SINGLE::ctor (0x691200): the base, the string, then the
+    // reset of slot 1 (inlined).
+    CGameTriggerCondition_VARIABLE_SINGLE();
+    // CGameTriggerCondition_VARIABLE_SINGLE::dtor (0x691290): the same reset, then the string
+    // and the base.
+    virtual ~CGameTriggerCondition_VARIABLE_SINGLE();                       // 0
+
+    static CGameTriggerCondition_VARIABLE_SINGLE* Create();
+    // CGameTriggerCondition_VARIABLE_SINGLE::vf01 (0x691670): the base's Clear, no variable,
+    // the sign cleared, the value 0. The binary returns the string clear's eax.
+    virtual void Clear();                                                   // 1
+    // CGameTriggerCondition_VARIABLE_SINGLE::vf03 (0x691600). Provided by chunk 111.
+    virtual DWORD Test(const DWORD* pdwType, CGameEventArg* pArg);          // 3
+    // CGameTriggerCondition_VARIABLE_SINGLE::vf04 (0x691BD0): the release to the pool.
+    virtual void Release();                                                 // 4
+    // CGameTriggerCondition_VARIABLE_SINGLE::vf05 (0x691330). Provided by chunk 111.
+    virtual int Init(const RefTriggerCondition* pRef, CGameTrigger* pTrigger); // 5
+    void ResetForPool() { Clear(); }
+
+public:
+    BYTE                    m_bInUse;       // +78
+    CGameTriggerVariable*   m_pVariable;    // +7C (CGameWorldMgr::FindTriggerVariable)
+    std::string             m_strSign;      // +80 SIGN_SELECT
+    int                     m_nValue;       // +9C NUM_INPUT
+
+    static CChunkAllocatorST<CGameTriggerCondition_VARIABLE_SINGLE> s_Pool;
+};
+
+C_ASSERT(FIELD_OFFSET(CGameTriggerCondition_VARIABLE_SINGLE, m_pVariable) == 0x7C);
+C_ASSERT(FIELD_OFFSET(CGameTriggerCondition_VARIABLE_SINGLE, m_strSign) == 0x80);
+C_ASSERT(FIELD_OFFSET(CGameTriggerCondition_VARIABLE_SINGLE, m_nValue) == 0x9C);
+C_ASSERT(sizeof(CGameTriggerCondition_VARIABLE_SINGLE) == 0xA0);
+
 // 2-4-1 (vftable 0xB08674, 0x9C bytes; Create 0x691C10): the level condition, with a string and
 // a DWORD of its own (set by slot 5, chunk 111).
 class CGameTriggerCondition_USER_LEVEL : public CGameTriggerCondition

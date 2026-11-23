@@ -792,7 +792,7 @@ public:
     // repair of the inventory slot is paid and sent.
     void ApplyRepair(BYTE bySlot, int nRepair, __int64 nGold); // 0x4E7210
     // sub_4E7250 (opcode in ecx, player in esi, error pushed): the failure answer to the client.
-    void SendError(WORD wOpcode, WORD wError);              // 0x4E7250
+    BOOL SendError(WORD wOpcode, WORD wError);              // 0x4E7250 (eax: the send's)
     // sub_4E72A0 (out in esi, player in edi, ID pushed; the NPC requests 0x511860 .. 0x513190): the
     // NPC of the ID the player talks to; 1, 0x1C0D when the NPC has no relation to the player, or
     // the error of the find.

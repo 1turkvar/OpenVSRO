@@ -590,3 +590,7 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [GS-2691](GS-2691.md) | SR_GameServer guild | minor | Guild vote notification leaks its packet for an unknown kind |
 | [GS-2692](GS-2692.md) | SR_GameServer messenger | minor | Memo whose delete statement fails leaves the list and leaks |
 | [GS-2693](GS-2693.md) | SR_GameServer flag world | crash | Flag world gate notice walks the team map of a NULL match |
+| [GS-2710](GS-2710.md) | SR_GameServer flag world | crash | Flag return notice releases every packet a second time |
+| [GS-2711](GS-2711.md) | SR_GameServer flag world | crash | Flag take / return without a matching team object uses the state past the match |
+| [GS-2712](GS-2712.md) | SR_GameServer trigger | minor | Monster kill condition runs the base set-up twice and leaks parameter copies |
+| [GS-2713](GS-2713.md) | SR_GameServer timed job | minor | Item time limit start releases or sends a NULL packet |

@@ -17,6 +17,7 @@
 #include "SR_GameServer/GameWorld.h"          // CGameWorld::GetLayer
 #include "SR_GameServer/GObjMob.h"            // CGObjMob::m_dw1D20
 #include "SR_GameServer/GameEventArg.h"       // CGameEventArg::Read
+#include "SR_GameServer/GObjNPCNPC.h"         // GameReferenceData_FindEventZoneByName
 
 namespace
 {
@@ -87,18 +88,6 @@ CGameTriggerParam::CGameTriggerParam(const RefTriggerConditionParam& src)
     m_strValue.assign(src.Value, 0, std::string::npos);
     m_strType.assign(src.Type, 0, std::string::npos);
 }
-
-// CGameTriggerCondition::vf01_wrap (0x6902B0): slot 1 of the three leaves with +0x7C.
-#define GAME_TRIGGER_DEFINE_CLEAR_7C(Class)                                                 \
-    void Class::Clear()                                                                     \
-    {                                                                                       \
-        CGameTriggerCondition::Clear();                                                     \
-        m_dw7C = 0;                                                                         \
-    }
-
-GAME_TRIGGER_DEFINE_CLEAR_7C(CGameTriggerCondition_POSITION_EVENTZONE_IN)
-GAME_TRIGGER_DEFINE_CLEAR_7C(CGameTriggerCondition_POSITION_EVENTZONE_OUT)
-GAME_TRIGGER_DEFINE_CLEAR_7C(CGameTriggerCondition_MONSTER_KILL)
 
 namespace
 {
@@ -395,4 +384,224 @@ DWORD CGameTriggerCondition_MONSTER_RARITY_KILL::Test(const DWORD* pdwType, CGam
 void CGameTriggerCondition_MONSTER_RARITY_KILL::Release()
 {
     PoolObject_Release(this, "CGameTriggerCondition_MONSTER_RARITY_KILL");
+}
+
+// ---------------------------------------------------------------------------------------------
+// The leaf conditions of chunk 76: POSITION_EVENTZONE_IN / _OUT, MONSTER_KILL,
+// MONSTER_LEVEL_KILL and VARIABLE_SINGLE (constructors, destructors, slots 1 / 3 / 4 / 5 as far
+// as this chunk has them).
+
+namespace
+{
+
+inline bool TriggerEvent_IsPositionEventZone(const DWORD* pdwType)
+{
+    const BYTE* pbyType = (const BYTE*)pdwType;
+    return pbyType[0] == 1 && pbyType[1] == 3 && pbyType[2] == 1;
+}
+
+// Slot 5 of the event zone conditions: the zone of EVENT_ZONE_SELECT; NULL (asserted for a
+// missing parameter or a value that is no STRING) on failure.
+const BYTE* TriggerCondition_FindZoneParam(GameTriggerParamMap& mapParam)
+{
+    CGameTriggerParam* pParam = mapParam[std::string("EVENT_ZONE_SELECT")];
+    if (!pParam)
+    {
+        BSAssertFail();
+        return NULL;
+    }
+    std::string strZone;
+    if (!pParam->GetString(&strZone))
+    {
+        BSAssertFail();
+        return NULL;
+    }
+    return GameReferenceData_FindEventZoneByName(GetSingleton_CGameReferenceData(), strZone);
+}
+
+}  // namespace
+
+// The event zone conditions (bFlag: the argument's flag that answers m_dwOnTrue, 1 IN / 0 OUT).
+// The pools' Release logs "why do you about to delete already deleted !!! [<class>]".
+#define GAME_TRIGGER_DEFINE_EVENTZONE(Class, bFlag)                                         \
+    Class::Class()                                                                          \
+    {                                                                                       \
+        CGameTriggerCondition::Clear();                                                     \
+        m_pZoneRef = NULL;                                                                  \
+    }                                                                                       \
+    Class::~Class()                                                                         \
+    {                                                                                       \
+        CGameTriggerCondition::Clear();                                                     \
+        m_pZoneRef = NULL;                                                                  \
+    }                                                                                       \
+    void Class::Clear()                                                                     \
+    {                                                                                       \
+        CGameTriggerCondition::Clear();                                                     \
+        m_pZoneRef = NULL;                                                                  \
+    }                                                                                       \
+    int Class::Init(const RefTriggerCondition* pRef, CGameTrigger* pTrigger)                \
+    {                                                                                       \
+        if (!CGameTriggerCondition::Init(pRef, pTrigger))                                   \
+            return 0;                                                                       \
+        m_pZoneRef = TriggerCondition_FindZoneParam(m_mapParam);                            \
+        return m_pZoneRef ? 1 : 0;                                                          \
+    }                                                                                       \
+    DWORD Class::Test(const DWORD* pdwType, CGameEventArg* pArg)                            \
+    {                                                                                       \
+        if (!TriggerEvent_IsPositionEventZone(pdwType))                                     \
+            return m_dwOnFalse;                                                             \
+        DWORD dwValue = 0x00010001;                                                         \
+        DWORD dwZoneID;                                                                     \
+        pArg->Read(&dwValue, 4);                                                            \
+        pArg->Read(&dwValue, 4);                                                            \
+        pArg->Read(&dwZoneID, 4);                                                           \
+        pArg->Read(&dwValue, 1);                                                            \
+        if (*(const DWORD*)m_pZoneRef == dwZoneID && (BYTE)dwValue == (bFlag))              \
+            return m_dwOnTrue;                                                              \
+        return m_dwOnFalse;                                                                 \
+    }                                                                                       \
+    void Class::Release()                                                                   \
+    {                                                                                       \
+        PoolObject_Release(this, #Class);                                                   \
+    }
+
+// 0x68FFF0 / sub_690060 / 0x6902B0 / vf05 0x6900D0 / vf03 0x690230 / vf04 0x6919F0
+GAME_TRIGGER_DEFINE_EVENTZONE(CGameTriggerCondition_POSITION_EVENTZONE_IN, 1)
+// 0x6902D0 / sub_690340 / 0x6902B0 / vf05 0x6903B0 / vf03 0x690510 / vf04 0x691A40
+GAME_TRIGGER_DEFINE_EVENTZONE(CGameTriggerCondition_POSITION_EVENTZONE_OUT, 0)
+
+// CGameTriggerCondition_MONSTER_KILL::ctor
+CGameTriggerCondition_MONSTER_KILL::CGameTriggerCondition_MONSTER_KILL()
+{
+    CGameTriggerCondition::Clear();
+    m_dwRefObjID = 0;
+}
+
+// sub_690600
+CGameTriggerCondition_MONSTER_KILL::~CGameTriggerCondition_MONSTER_KILL()
+{
+    CGameTriggerCondition::Clear();
+    m_dwRefObjID = 0;
+}
+
+// CGameTriggerCondition::vf01_wrap (0x6902B0)
+void CGameTriggerCondition_MONSTER_KILL::Clear()
+{
+    CGameTriggerCondition::Clear();
+    m_dwRefObjID = 0;
+}
+
+// CGameTriggerCondition_MONSTER_KILL::vf05
+int CGameTriggerCondition_MONSTER_KILL::Init(const RefTriggerCondition* pRef,
+                                             CGameTrigger* pTrigger)
+{
+    // BUG(GS-2712): the base's set-up runs twice; the parameter copies of the first
+    // LoadParams stay in the map or leak.
+    CGameTriggerCondition::Init(pRef, pTrigger);
+    if (!CGameTriggerCondition::Init(pRef, pTrigger))
+        return 0;
+    CGameTriggerParam* pParam = m_mapParam[std::string("MONSTER_SELECT")];
+    if (!pParam)
+    {
+        BSAssertFail();
+        return 0;
+    }
+    std::string strCodeName;
+    if (!pParam->GetString(&strCodeName))
+    {
+        BSAssertFail();
+        return 0;
+    }
+    const BYTE* pObjRef =
+        GameReferenceData_FindObjByCodeName(GetSingleton_CGameReferenceData(), strCodeName);
+    if (!pObjRef)
+        return 0;
+    m_dwRefObjID = *(const DWORD*)(pObjRef + 8);
+    return 1;
+}
+
+// CGameTriggerCondition_MONSTER_KILL::vf03
+DWORD CGameTriggerCondition_MONSTER_KILL::Test(const DWORD* pdwType, CGameEventArg* pArg)
+{
+    if (!TriggerEvent_IsMonsterKill(pdwType))
+        return m_dwOnFalse;
+    DWORD dwValue = 0x00010001;
+    DWORD dwGameID;
+    pArg->Read(&dwValue, 4);
+    pArg->Read(&dwValue, 4);
+    pArg->Read(&dwGameID, 4);
+    pArg->Read(&dwValue, 1);
+    CGObj* pObj = GetSingleton_CGame()->FindObject(dwGameID);
+    if (pObj && pObj->IsMonster() && m_dwRefObjID == pObj->GetRefObjID())
+        return m_dwOnTrue;
+    return m_dwOnFalse;
+}
+
+// CGameTriggerCondition_MONSTER_KILL::vf04
+void CGameTriggerCondition_MONSTER_KILL::Release()
+{
+    PoolObject_Release(this, "CGameTriggerCondition_MONSTER_KILL");
+}
+
+// CGameTriggerCondition_MONSTER_LEVEL_KILL::ctor
+CGameTriggerCondition_MONSTER_LEVEL_KILL::CGameTriggerCondition_MONSTER_LEVEL_KILL()
+{
+    CGameTriggerCondition::Clear();
+    m_strSign.clear();
+    m_byLevel = 0xFF;
+}
+
+// CGameTriggerCondition_MONSTER_LEVEL_KILL::dtor
+CGameTriggerCondition_MONSTER_LEVEL_KILL::~CGameTriggerCondition_MONSTER_LEVEL_KILL()
+{
+    CGameTriggerCondition::Clear();
+    m_strSign.clear();
+    m_byLevel = 0xFF;
+}
+
+// CGameTriggerCondition_MONSTER_LEVEL_KILL::vf01
+void CGameTriggerCondition_MONSTER_LEVEL_KILL::Clear()
+{
+    CGameTriggerCondition::Clear();
+    m_strSign.clear();
+    m_byLevel = 0xFF;
+}
+
+// CGameTriggerCondition_MONSTER_LEVEL_KILL::vf04
+void CGameTriggerCondition_MONSTER_LEVEL_KILL::Release()
+{
+    PoolObject_Release(this, "CGameTriggerCondition_MONSTER_LEVEL_KILL");
+}
+
+// CGameTriggerCondition_VARIABLE_SINGLE::ctor
+CGameTriggerCondition_VARIABLE_SINGLE::CGameTriggerCondition_VARIABLE_SINGLE()
+{
+    CGameTriggerCondition::Clear();
+    m_pVariable = NULL;
+    m_strSign.clear();
+    m_nValue = 0;
+}
+
+// CGameTriggerCondition_VARIABLE_SINGLE::dtor
+CGameTriggerCondition_VARIABLE_SINGLE::~CGameTriggerCondition_VARIABLE_SINGLE()
+{
+    CGameTriggerCondition::Clear();
+    m_pVariable = NULL;
+    m_strSign.clear();
+    m_nValue = 0;
+}
+
+// CGameTriggerCondition_VARIABLE_SINGLE::vf01
+void CGameTriggerCondition_VARIABLE_SINGLE::Clear()
+{
+    CGameTriggerCondition::Clear();
+    m_pVariable = NULL;
+    m_strSign.clear();
+    m_nValue = 0;
+}
+
+// CGameTriggerCondition_VARIABLE_SINGLE::vf04
+void CGameTriggerCondition_VARIABLE_SINGLE::Release()
+{
+    PoolObject_Release(this, "CGameTriggerCondition_VARIABLE_SINGLE");
 }

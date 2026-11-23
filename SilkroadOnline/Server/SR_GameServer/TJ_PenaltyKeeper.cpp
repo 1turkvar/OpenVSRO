@@ -1825,6 +1825,133 @@ void CTJ_SpecialTradeKeeper::Start()
     m_pPeer->SendMsg(pMsg);
 }
 
+
+// ---------------------------------------------------------------------------------------------
+// CTJ_NoneSkillExpDateJob (chunk 76). The pool follows the other TJ pools (500 per block; its
+// dynamic initializer is not ported).
+
+CChunkAllocatorST<CTJ_NoneSkillExpDateJob> g_TJNoneSkillExpDateJobPool(NULL, 0, 500,
+                                                                      "CTJ_NoneSkillExpDateJob");
+
+// 0x651540 (the ICF thunk of CreateJob's category 4): a job from the pool.
+CTimedJob* TJ_NoneSkillExpDateJob_PoolAlloc()
+{
+    return g_TJNoneSkillExpDateJobPool.Alloc();
+}
+
+namespace
+{
+
+const WORD MSG_NONE_SKILL_EXP_START     = 0x3209;
+
+const WORD MSG_NONE_SKILL_EXP_REMAIN    = 0x320A;
+
+const WORD MSG_NONE_SKILL_EXP_END       = 0x320B;
+
+}  // namespace
+
+// CTJ_NoneSkillExpDateJob::ctor
+CTJ_NoneSkillExpDateJob::CTJ_NoneSkillExpDateJob()
+{
+    m_bActive = 1;
+    m_dwInterval = 3600;
+}
+
+// sub_6517F0
+int CTJ_NoneSkillExpDateJob::GetRemainSeconds()
+{
+    CDateTime dtNow((__time32_t)time(NULL));
+    CDateTime dtEnd(GetRecord()->GetTimeToKeep());
+    if (!(dtNow < dtEnd))
+        return 0;
+    return CTimeSpan(dtEnd - dtNow).GetTotalSeconds();
+}
+
+// CTJ_NoneSkillExpDateJob::vf08
+int CTJ_NoneSkillExpDateJob::Update(float fElapsed)
+{
+    unsigned int nNow = (unsigned int)time(NULL);
+    if (nNow > (unsigned int)GetRecord()->GetTimeToKeep())
+    {
+        m_bActive = 0;
+        CMsg* pMsg = m_pPeer->AllocMsg(MSG_NONE_SKILL_EXP_END);
+        if (pMsg)
+        {
+            int nData1 = GetRecord()->GetData1();
+            int nJobID = GetRecord()->GetJobID();
+            pMsg->WriteBytes(&nJobID, 4);
+            pMsg->WriteBytes(&nData1, 4);
+            m_pPeer->SendMsg(pMsg);
+        }
+        return m_bActive;
+    }
+    float fSum = m_fTick + fElapsed;
+    m_fTick = fSum;
+    float fInterval = (float)(double)m_dwInterval;
+    if (fInterval < fSum)
+    {
+        m_fTick = fSum - fInterval;
+        CMsg* pMsg = m_pPeer->AllocMsg(MSG_NONE_SKILL_EXP_REMAIN);
+        if (pMsg)
+        {
+            int nData1 = GetRecord()->GetData1();
+            int nRemain = GetRemainSeconds();
+            int nJobID = GetRecord()->GetJobID();
+            pMsg->WriteBytes(&nJobID, 4);
+            pMsg->WriteBytes(&nRemain, 4);
+            pMsg->WriteBytes(&nData1, 4);
+            m_pPeer->SendMsg(pMsg);
+        }
+    }
+    return m_bActive;
+}
+
+// CTJ_NoneSkillExpDateJob::vf09
+int CTJ_NoneSkillExpDateJob::Slot09()
+{
+    int nResult = CTimedJob::Slot09();
+    m_fTick = 0.0f;
+    return nResult;
+}
+
+// CTJ_NoneSkillExpDateJob::vf10
+void CTJ_NoneSkillExpDateJob::ReturnToPool()
+{
+    Slot09();
+    g_TJNoneSkillExpDateJobPool.Free(this);
+}
+
+// CTJ_NoneSkillExpDateJob::vf12
+void CTJ_NoneSkillExpDateJob::Start()
+{
+    m_fTick = 0.0f;
+    unsigned int nNow = (unsigned int)time(NULL);
+    if (nNow >= (unsigned int)GetRecord()->GetTimeToKeep())
+    {
+        m_bActive = 0;
+        return;
+    }
+    // BUG(GS-2713): a NULL packet is released or sent below.
+    CMsg* pMsg = m_pPeer->AllocMsg(MSG_NONE_SKILL_EXP_START);
+    if (pMsg)
+    {
+        int nData1 = GetRecord()->GetData1();
+        int nRemain = GetRemainSeconds();
+        int nJobID = GetRecord()->GetJobID();
+        pMsg->WriteBytes(&nJobID, 4);
+        pMsg->WriteBytes(&nRemain, 4);
+        pMsg->WriteBytes(&nData1, 4);
+    }
+    if (GetRecord()->GetJobID())
+    {
+        BSAssertFail();
+        g_pBSNet->ReleaseMsg(pMsg);
+        return;
+    }
+    m_dwInterval = 3600;
+    m_bActive = 1;
+    m_pPeer->SendMsg(pMsg);
+}
 // CTJ_OpenMarketTicketKeeper::ctor
 CTJ_OpenMarketTicketKeeper::CTJ_OpenMarketTicketKeeper()
 {
@@ -1908,3 +2035,215 @@ void CFlagWorldManager::ReleaseFlag(CGObj* pObj)
     ((CGObjPC*)pObj)->SetAsyncQueryPending(0);
     ((CGObjPC*)pObj)->vf426();
 }
+
+// Rewrite helpers of sub_647460 / sub_647880 (both bodies repeat this code inline).
+namespace
+{
+
+// The player gets the move command 0x7021 to 10 from the flag on the line from the flag to him
+// (GetOffsetXZ with the flag's position and region first); every product and sum is stored as a
+// float before the cast to int. A refused message is skipped and released.
+void FlagWorld_MoveToFlag(CGObj* pPC, CGObj* pFlag)
+{
+    Vector3 vPC = pPC->GetPlace().pos;
+    Vector3 vFlag = pFlag->GetPlace().pos;
+    WORD wPCRegion;
+    const WORD* pwPCRegion = pPC->GetRegionID(&wPCRegion);
+    WORD wFlagRegion;
+    const WORD* pwFlagRegion = pFlag->GetRegionID(&wFlagRegion);
+    Vector3 vDir;
+    RegionID::GetOffsetXZ(&vDir, &vFlag, &vPC, pwFlagRegion, pwPCRegion);
+    vDir.Normalize();
+    GOBJ_MOVE_INFO move;
+    move.byType = 1;
+    move.bySpeedMode = 1;
+    WORD wRegion;
+    move.wRegionID = *pFlag->GetRegionID(&wRegion);
+    Vector3 vBase = pFlag->GetPlace().pos;
+    float fX = (float)(vDir.x * 10.0);
+    float fY = (float)(vDir.y * 10.0);
+    float fZ = (float)(10.0 * vDir.z);
+    float fDestX = fX + vBase.x;
+    float fDestY = vBase.y + fY;
+    float fDestZ = vBase.z + fZ;
+    move.x = (int)fDestX;
+    move.y = (int)fDestY;
+    move.z = (int)fDestZ;
+    CCmdSource* pSource = static_cast<CGObjChar*>(pPC)->m_pCmdSource;
+    CMsg* pMsg = pSource->AllocCmdMsg(0x7021);
+    MoveInfo_Write(&move, pMsg, FALSE);
+    if (!static_cast<CGObjChar*>(pPC)->m_pCmdSource->PushCmd(pMsg))
+    {
+        pMsg->SkipRemaining();
+        static_cast<CGObjChar*>(pPC)->m_pCmdSource->ReleaseCmdMsg(pMsg);
+    }
+}
+
+// Every player object of the layer of pPC gets 0x34B1 {0x0A, the game ID of pPC};
+// bReleaseAgain: the message is released once more after the send (sub_647880).
+void FlagWorld_NotifyLayer(CGObj* pPC, BOOL bReleaseAgain)
+{
+    GObjUserMap* pUsers = pPC->m_WorldContext.m_pLayer->GetUsers();
+    for (GObjUserMap::iterator it = pUsers->begin(); it != pUsers->end(); ++it)
+    {
+        CGObj* pUser = it->second;
+        if (!pUser || !pUser->IsPC())
+            continue;
+        CMsg* pMsg = pUser->AllocMsgForPeer(0x34B1);
+        DWORD dwGameID = pPC->GetGameID();
+        BYTE byKind = 0x0A;
+        pMsg->WriteBytes(&byKind, 1);
+        pMsg->WriteBytes(&dwGameID, 4);
+        pUser->SendMsgToPeer(pMsg);
+        if (bReleaseAgain)
+            g_pBSNet->ReleaseMsg(pMsg);     // BUG(GS-2710): SendMsgToPeer released it already.
+    }
+}
+
+} // namespace
+
+// sub_647460 (chunk 76, C75 pending). The team index loop compares the team object's game ID
+// with the flag's (the flag's is read first).
+void CFlagWorldManager::TakeFlag(CGObj* pFlag, CGObj* pObj)
+{
+    if (!pObj || !pFlag)
+    {
+        BSAssertFail();
+        return;
+    }
+    if (!pObj->IsPC())
+        return;
+    GOBJ_POSITION pos;
+    MatchMap::iterator itMatch = m_mapMatch.find(*(DWORD*)pObj->GetWorldID(&pos));
+    if (itMatch == m_mapMatch.end() || !itMatch->second)
+        return;
+    CFlagWorldMatch* pMatch = itMatch->second;
+    unsigned int nTeam = 0;
+    for (;;)
+    {
+        CGObj* pTeamObj = pMatch->GetTeamObject(nTeam);
+        DWORD dwFlagID = pFlag->GetGameID();
+        if (pTeamObj->GetGameID() == dwFlagID)
+            break;
+        if (++nTeam >= 3)
+            break;
+    }
+    switch (nTeam)
+    {
+    case 0:
+        break;
+    case 1:
+        if (pMatch->GetTeamOfJID(pObj->GetJID()) != 1)
+            return;
+        break;
+    case 2:
+        if (pMatch->GetTeamOfJID(pObj->GetJID()) != 0)
+            return;
+        break;
+    default:
+        // BUG(GS-2711): no team object is the flag; m_aState[3] (m_dwC4 and past the match)
+        // is used below.
+        BSAssertFail();
+        break;
+    }
+    FlagWorldTeamState* pState = &pMatch->m_aState[nTeam];
+    if (pState->m_dw00 != 0)
+        return;
+    if (pState->m_dw0C)
+    {
+        CMsg* pMsg = pObj->AllocMsgForPeer(0x34B1);
+        BYTE byResult = 0xFF;
+        BYTE byKind = 0x12;
+        pMsg->WriteBytes(&byResult, 1);
+        pMsg->WriteBytes(&byKind, 1);
+        pObj->SendMsgToPeer(pMsg);
+        return;
+    }
+    if (!pObj->IsInRange(pFlag, 15.0f))
+    {
+        FlagWorld_MoveToFlag(pObj, pFlag);
+        return;
+    }
+    FlagWorld_NotifyLayer(pObj, FALSE);
+    pState->m_dw0C = GetTickCount() + 5000;
+    pState->m_dw04 = 1;
+    pState->m_dw08 = pObj->GetJID();
+    ((CGObjPC*)pObj)->SetAsyncQueryPending(1);
+    ((CGObjPC*)pObj)->vf426();
+}
+
+// sub_647880 (chunk 76, C75 pending). Here the team object's game ID is read first.
+void CFlagWorldManager::ReturnFlag(CGObj* pFlag, CGObj* pObj)
+{
+    if (!pObj || !pFlag)
+    {
+        BSAssertFail();
+        return;
+    }
+    if (!pObj->IsPC())
+        return;
+    GOBJ_POSITION pos;
+    MatchMap::iterator itMatch = m_mapMatch.find(*(DWORD*)pObj->GetWorldID(&pos));
+    if (itMatch == m_mapMatch.end() || !itMatch->second)
+        return;
+    CFlagWorldMatch* pMatch = itMatch->second;
+    DWORD dwHolderJID = pMatch->m_dwHolderJID;
+    if (pObj->GetJID() != dwHolderJID)
+        return;
+    unsigned int nTeam = 0;
+    for (;;)
+    {
+        DWORD dwTeamObjID = pMatch->GetTeamObject(nTeam)->GetGameID();
+        if (dwTeamObjID == pFlag->GetGameID())
+            break;
+        if (++nTeam >= 3)
+            break;
+    }
+    switch (nTeam)
+    {
+    case 0:
+        return;
+    case 1:
+        if (pMatch->GetTeamOfJID(pObj->GetJID()) != 0)
+            return;
+        break;
+    case 2:
+        if (pMatch->GetTeamOfJID(pObj->GetJID()) != 1)
+            return;
+        break;
+    default:
+        // BUG(GS-2711): as in TakeFlag, m_aState[3] is used below.
+        BSAssertFail();
+        break;
+    }
+    FlagWorldTeamState* pState = &pMatch->m_aState[nTeam];
+    if (pState->m_dw00 != 1)
+        return;
+    if (pState->m_dw0C)
+    {
+        CMsg* pMsg = pObj->AllocMsgForPeer(0x34B1);
+        BYTE byResult = 0xFF;
+        BYTE byKind = 0x13;
+        pMsg->WriteBytes(&byResult, 1);
+        pMsg->WriteBytes(&byKind, 1);
+        pObj->SendMsgToPeer(pMsg);
+        return;
+    }
+    if (!pObj->IsInRange(pFlag, 15.0f))
+    {
+        FlagWorld_MoveToFlag(pObj, pFlag);
+        return;
+    }
+    FlagWorld_NotifyLayer(pObj, TRUE);
+    pState->m_dw0C = GetTickCount() + 5000;
+    pState->m_dw04 = 0;
+    pState->m_dw08 = 0;
+    ((CGObjPC*)pObj)->SetAsyncQueryPending(1);
+    ((CGObjPC*)pObj)->vf426();
+}
+
+#include "SR_GameServer/GObjChar.h"            // CGObjChar::m_pCmdSource
+#include "SR_GameServer/CmdSrcNet.h"            // CCmdSource
+#include "SR_GameServer/GObjMoverByCmd.h"       // GOBJ_MOVE_INFO, MoveInfo_Write
+#include "SR_GameServer/EventArg.h"             // CGameWorldLayer::GetUsers
+#include "NavMesh_new/RegionID.h"               // RegionID::GetOffsetXZ

@@ -6172,14 +6172,14 @@ BOOL GameDBJob_Post(AQ_Base* pJob, int nTask)
     return (BYTE)pMain->PostJobToTask(pJob, pTask);
 }
 
-// sub_4E7250: the answer 2 with the error.
-void CGObjPC::SendError(WORD wOpcode, WORD wError)
+/// sub_4E7250: the answer 2 with the error. eax: the send's result.
+BOOL CGObjPC::SendError(WORD wOpcode, WORD wError)
 {
     CMsg* pMsg = AllocMsgForPeer(wOpcode);
     BYTE byResult = 2;
     *pMsg << byResult;
     *pMsg << wError;
-    SendMsgToPeer(pMsg);
+    return SendMsgToPeer(pMsg);
 }
 
 // sub_4E72A0: the NPC of the ID for an interaction of the player (the type filter 0x146); in

@@ -941,6 +941,117 @@ void CGameTriggerAction_VARIABLE_VALUE::Release()
     PoolObject_Release(this, "CGameTriggerAction_VARIABLE_VALUE");
 }
 
+// ---------------------------------------------------------------------------------------------
+// CGameTriggerAction_MESSAGE_NOTIFY_WINDOW / _MESSAGE_SYSTEM_WINDOW and
+// CGameTriggerAction_VARIABLE_ADDITION (chunk 76)
+
+// The constructor, destructor, slots 1 / 3 / 4 / 5 of a message window action; byType is the
+// notice type SendNoticeToUsers sends (1 notify window, 2 system window).
+#define GAME_TRIGGER_DEFINE_MESSAGE_WINDOW(Class, byType)                                   \
+    Class::Class()                                                                          \
+    {                                                                                       \
+        Class::Clear();                                                                     \
+    }                                                                                       \
+    Class::~Class()                                                                         \
+    {                                                                                       \
+        Class::Clear();                                                                     \
+    }                                                                                       \
+    void Class::Clear()                                                                     \
+    {                                                                                       \
+        CGameTriggerAction::Clear();                                                        \
+        m_strText.clear();                                                                  \
+        m_strTarget.clear();                                                                \
+    }                                                                                       \
+    int Class::Init(const RefTriggerAction* pRef, CGameTrigger* pTrigger)                   \
+    {                                                                                       \
+        if (!CGameTriggerAction::Init(pRef, pTrigger))                                      \
+            return 0;                                                                       \
+        CGameTriggerParam* pTextParam = m_mapParam[std::string("STRING_INPUT")];            \
+        CGameTriggerParam* pTargetParam =                                                   \
+            m_mapParam[std::string("TARGET_PLAYER_INS_SELECT")];                            \
+        return pTextParam && pTargetParam && pTextParam->GetString(&m_strText)              \
+               && pTargetParam->GetString(&m_strTarget);                                    \
+    }                                                                                       \
+    int Class::Execute(const DWORD* /*pdwType*/, CGameEventArg* pArg)                       \
+    {                                                                                       \
+        WORD awWorldLayer[2] = { 1, 1 };                                                    \
+        pArg->Read(awWorldLayer, 4);                                                        \
+        DWORD dwID;                                                                         \
+        pArg->Read(&dwID, 4);                                                               \
+        if (!g_pGameWorldMgr)                                                               \
+            BSAssertFail();                                                                 \
+        int nMode = CGameWorldMgr::ToTargetMode(&m_strTarget);                              \
+        if (!nMode)                                                                         \
+            return 0;                                                                       \
+        if (!g_pGameWorldMgr)                                                               \
+            BSAssertFail();                                                                 \
+        return g_pGameWorldMgr->SendNoticeToUsers(awWorldLayer, dwID, &m_strText, nMode,    \
+                                                  byType);                                  \
+    }                                                                                       \
+    void Class::Release()                                                                   \
+    {                                                                                       \
+        PoolObject_Release(this, #Class);                                                   \
+    }
+
+// sub_684680 is slot 1 of both; vf04 logs "why do you about to delete already deleted !!!
+// [<class>]" and asserts when the action was not in use.
+GAME_TRIGGER_DEFINE_MESSAGE_WINDOW(CGameTriggerAction_MESSAGE_NOTIFY_WINDOW, 1)  // 0x684330 ..
+GAME_TRIGGER_DEFINE_MESSAGE_WINDOW(CGameTriggerAction_MESSAGE_SYSTEM_WINDOW, 2)  // 0x6846B0 ..
+
+// CGameTriggerAction_VARIABLE_ADDITION::ctor
+CGameTriggerAction_VARIABLE_ADDITION::CGameTriggerAction_VARIABLE_ADDITION()
+{
+    CGameTriggerAction::Clear();
+    m_strVariable.clear();
+    m_nValue = 0;
+}
+
+// CGameTriggerAction_VARIABLE_ADDITION::dtor
+CGameTriggerAction_VARIABLE_ADDITION::~CGameTriggerAction_VARIABLE_ADDITION()
+{
+    CGameTriggerAction::Clear();
+    m_strVariable.clear();
+    m_nValue = 0;
+}
+
+// sub_6853F0 (the folded slot 1)
+void CGameTriggerAction_VARIABLE_ADDITION::Clear()
+{
+    CGameTriggerAction::Clear();
+    m_strVariable.clear();
+    m_nValue = 0;
+}
+
+// CGameTriggerAction_VARIABLE_ADDITION::vf03
+int CGameTriggerAction_VARIABLE_ADDITION::Execute(const DWORD* /*pdwType*/, CGameEventArg* pArg)
+{
+    DWORD dwWorldLayer = MAKELONG(1, 1);
+    pArg->Read(&dwWorldLayer, 4);
+    DWORD dwUnused;
+    pArg->Read(&dwUnused, 4);
+    int nRefTriggerID = m_pTrigger->m_nRefTriggerID;
+    RefTriggerVariable* pRef =
+        TriggerRefData()->FindTriggerVariable(nRefTriggerID, m_strVariable);
+    if (!pRef)
+        return 0;
+    if (!g_pGameWorldMgr)
+        BSAssertFail();
+    CGameTriggerVariable* pVariable = g_pGameWorldMgr->FindTriggerVariable(
+        m_pTrigger->m_dwWorldLayer, &pRef->CodeName128, &pRef->Type,
+        (DWORD)m_pTrigger->m_nRefTriggerID);
+    if (pVariable)
+        pVariable->m_nValue += m_nValue;
+    return (int)(INT_PTR)pVariable;
+}
+
+// CGameTriggerAction_VARIABLE_ADDITION::vf04: the in-use byte goes, slot 1, the pool;
+// "why do you about to delete already deleted !!! [CGameTriggerAction_VARIABLE_ADDITION]" and
+// an assert when it was not in use.
+void CGameTriggerAction_VARIABLE_ADDITION::Release()
+{
+    PoolObject_Release(this, "CGameTriggerAction_VARIABLE_ADDITION");
+}
+
 // sub_67EED0: the lengths are taken name first.
 CGameTrigger* CGameTrigger::FindByCodeName(std::map<DWORD, CGameTrigger*>* pMap,
                                            const std::string* pName)

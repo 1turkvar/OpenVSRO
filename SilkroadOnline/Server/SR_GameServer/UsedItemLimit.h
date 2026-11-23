@@ -3,6 +3,8 @@
 #include <winsock2.h>
 #include <windows.h>
 
+#include <string>
+
 class CMsg;
 class CTimedJob;
 
@@ -26,8 +28,10 @@ public:
     // 0x6538B0: m_fValue 0, m_dw0C 1, m_pJob NULL, m_f04 the default (flt_B45BA8).
     virtual void Reset();                                                   // 3
     virtual int Slot04() = 0;                                               // 4
-    virtual int Slot05();                                                   // 5  0x6505E0
-    virtual int Slot06();                                                   // 6  0x650610
+    // 0x6505E0 / 0x650610 (ret 4; chunk 76 fixed the signatures): slot 6 / 7 of the job
+    // (BuildInsertQuery / BuildDeleteQuery, a tail jump); asserted without a job, then FALSE.
+    virtual BOOL BuildInsertQuery(std::string* pstrQuery);                  // 5  0x6505E0
+    virtual BOOL BuildDeleteQuery(std::string* pstrQuery);                  // 6  0x650610
 
     // sub_653920 (work in eax, opcode pushed; tail jump): slot 7 of the job's peer.
     CMsg* AllocMsg(WORD wOpcode);

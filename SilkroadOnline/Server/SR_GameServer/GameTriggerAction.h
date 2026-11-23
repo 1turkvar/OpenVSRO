@@ -314,8 +314,45 @@ public:
 
 C_ASSERT(FIELD_OFFSET(CGameTriggerAction_SWITCH_TELEPORT, m_bInUse) == 0x70);
 
-GAME_TRIGGER_ACTION_LEAF(CGameTriggerAction_MESSAGE_NOTIFY_WINDOW)   // 3-4-1 Create 0x685640
-GAME_TRIGGER_ACTION_LEAF(CGameTriggerAction_MESSAGE_SYSTEM_WINDOW)   // 3-4-2 Create 0x685690
+// 3-4-1 / 3-4-2 (Create 0x685640 / 0x685690; vftables 0xB082CC / 0xB082E8, 0xAC bytes): the text
+// STRING_INPUT goes to the players of the event's world / layer picked by
+// TARGET_PLAYER_INS_SELECT (CGameWorldMgr::SendNoticeToUsers type 1 notify window / 2 system
+// window). Chunk 76.
+#define GAME_TRIGGER_ACTION_MESSAGE_WINDOW(Class)                                           \
+    class Class : public CGameTriggerAction                                                 \
+    {                                                                                       \
+    public:                                                                                 \
+        /* ctor (0x684330 / 0x6846B0): the base, the strings, then slot 1 (directly). */    \
+        Class();                                                                            \
+        /* dtor (0x6843C0 / 0x684740): slot 1 (directly), the strings, the base. */         \
+        virtual ~Class();                                                                   \
+        /* Slot 1: sub_684680 (folded for both classes): the base's Clear, the texts */     \
+        /* cleared. */                                                                      \
+        virtual void Clear();                                                   /* 1 */     \
+        /* Slot 5 (vf05 0x684480 / 0x684800): the base's set-up, then the parameters */     \
+        /* STRING_INPUT and TARGET_PLAYER_INS_SELECT (map operator[]); 0 when one is */     \
+        /* missing or no STRING. */                                                         \
+        virtual int Init(const RefTriggerAction* pRef, CGameTrigger* pTrigger); /* 5 */     \
+                                                                                            \
+        /* Slot 3 (vf03 0x6845F0 / 0x684970): the world / layer (1, 1 before) and a */      \
+        /* DWORD of the argument; the target mode of m_strTarget (ToTargetMode, the */      \
+        /* manager asserted), then SendNoticeToUsers with the DWORD and the text. eax: */   \
+        /* 0 for mode 0, else the send's. Slot 4 (vf04 0x685650 / 0x6856A0): the pool */    \
+        /* release. */                                                                      \
+        GAME_TRIGGER_ACTION_LEAF_BODY(Class)                                                \
+                                                                                            \
+    public:                                                                                 \
+        std::string     m_strText;          /* +74 STRING_INPUT */                          \
+        std::string     m_strTarget;        /* +90 TARGET_PLAYER_INS_SELECT */              \
+    };                                                                                      \
+    C_ASSERT(FIELD_OFFSET(Class, m_bInUse) == 0x70);                                        \
+    C_ASSERT(FIELD_OFFSET(Class, m_strText) == 0x74);                                       \
+    C_ASSERT(FIELD_OFFSET(Class, m_strTarget) == 0x90);                                     \
+    C_ASSERT(sizeof(Class) == 0xAC);
+
+GAME_TRIGGER_ACTION_MESSAGE_WINDOW(CGameTriggerAction_MESSAGE_NOTIFY_WINDOW)
+GAME_TRIGGER_ACTION_MESSAGE_WINDOW(CGameTriggerAction_MESSAGE_SYSTEM_WINDOW)
+
 // 3-5-1 (Create 0x6856E0, 0x94 bytes): the trigger variable of VARIABLE_SELECT takes the value
 // NUM_INPUT.
 class CGameTriggerAction_VARIABLE_VALUE : public CGameTriggerAction
@@ -348,7 +385,40 @@ C_ASSERT(FIELD_OFFSET(CGameTriggerAction_VARIABLE_VALUE, m_strVariable) == 0x74)
 C_ASSERT(FIELD_OFFSET(CGameTriggerAction_VARIABLE_VALUE, m_nValue) == 0x90);
 
 C_ASSERT(sizeof(CGameTriggerAction_VARIABLE_VALUE) == 0x94);
-GAME_TRIGGER_ACTION_LEAF(CGameTriggerAction_VARIABLE_ADDITION)       // 3-5-2 Create 0x685730
+
+// CGameTriggerAction_VARIABLE_ADDITION (3-5-2, Create 0x685730; vftable 0xB08320, 0x94 bytes):
+// the trigger variable of VARIABLE_SELECT gains NUM_INPUT. Chunk 76 (was a leaf macro).
+class CGameTriggerAction_VARIABLE_ADDITION : public CGameTriggerAction
+{
+public:
+    // CGameTriggerAction_VARIABLE_ADDITION::ctor (0x684D50): the members are cleared the way
+    // slot 1 does (CGameTriggerAction::Clear, the name, the value).
+    CGameTriggerAction_VARIABLE_ADDITION();
+    // CGameTriggerAction_VARIABLE_ADDITION::dtor (0x684DE0): the same clearing, then the name
+    // and the base.
+    virtual ~CGameTriggerAction_VARIABLE_ADDITION();
+    // Slot 1 (sub_6853F0, shared with VARIABLE_VALUE / VARIABLE_SUBTRACTION).
+    virtual void Clear();                                                   // 1
+    // CGameTriggerAction_VARIABLE_ADDITION::vf05 (0x684E80). Provided by chunk 111.
+    virtual int Init(const RefTriggerAction* pRef, CGameTrigger* pTrigger); // 5
+
+    // Slot 3: CGameTriggerAction_VARIABLE_ADDITION::vf03 (0x684FF0): as VARIABLE_VALUE, but the
+    // variable's m_nValue gains m_nValue. eax: the variable, or NULL. Slot 4:
+    // CGameTriggerAction_VARIABLE_ADDITION::vf04 (0x685740), the pool release.
+    GAME_TRIGGER_ACTION_LEAF_BODY(CGameTriggerAction_VARIABLE_ADDITION)
+
+public:
+    std::string     m_strVariable;      // +74 the variable's code name
+    int             m_nValue;           // +90
+};
+
+C_ASSERT(FIELD_OFFSET(CGameTriggerAction_VARIABLE_ADDITION, m_bInUse) == 0x70);
+
+C_ASSERT(FIELD_OFFSET(CGameTriggerAction_VARIABLE_ADDITION, m_strVariable) == 0x74);
+
+C_ASSERT(FIELD_OFFSET(CGameTriggerAction_VARIABLE_ADDITION, m_nValue) == 0x90);
+
+C_ASSERT(sizeof(CGameTriggerAction_VARIABLE_ADDITION) == 0x94);
 
 // CGameTriggerAction_VARIABLE_SUBTRACTION (3-5-3, Create 0x685780; vftable 0xB0833C, 0x94
 // bytes): the trigger variable of VARIABLE_SELECT loses NUM_INPUT.
