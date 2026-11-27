@@ -370,8 +370,7 @@ class CParty;
 // sub_5BEAC0 (job in eax, error in ecx): the failed party transaction.
 void PartyManager_OnTrsFailed(CPartyManager* pMgr, transaction* pJob, WORD wError);
 
-// sub_5BE350 (job in esi, answer in al): the answer of the target to a party question.
-void PartyManager_OnWaitResponse(CPartyManager* pMgr, trs_wait_response* pJob, BYTE byAnswer);
+// sub_5BE350: CPartyManager::OnWaitResponse (Party.h).
 
 // sub_5BE680: CPartyManager::OnJobResult (Party.h).
 

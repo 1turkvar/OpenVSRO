@@ -132,8 +132,8 @@ BOOL SpotMgr_UnregisterSpotByQuest(CGObjPC_SpotManager* pMgr, DWORD dwQuestID);
 
 // ---------------------------------------------------------------------------------------------
 // sub_5DCE80: CTrainingCamp::OnMemberMoved (TrainingCamp.h).
-// sub_5DE6C0 (DB_Update_CHAR: kind 7, the RefObjID of the new model): TrainingCamp_OnMemberChanged
-// (GObjPC_Exp.h).
+// sub_5DE6C0 (DB_Update_CHAR: kind 7, the RefObjID of the new model): CTrainingCamp::
+// SendMemberChanged (TrainingCamp.h).
 
 // ---------------------------------------------------------------------------------------------
 // Provided by later parts: the helpers of the training camp, the reference data and the others.

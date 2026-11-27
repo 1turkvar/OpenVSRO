@@ -1129,19 +1129,19 @@ void CGItemEquip::ApplyMagicOptParam(DWORD dwCode, int nValue, DWORD dwMLevel, v
 
     // the lists of the parameter block (source: the item)
     case 0x72736C69:    // "rsli"
-        ParamBlock_AddSourceValue(0, (DWORD)nValue, this, pBlock);
+        ((CGCharSkillBlock*)pBlock)->AddItemResist(0, (DWORD)nValue, this);
         return;
     case 0x72666569:    // "rfei"
-        ParamBlock_AddSourceValue(3, (DWORD)nValue, this, pBlock);
+        ((CGCharSkillBlock*)pBlock)->AddItemResist(3, (DWORD)nValue, this);
         return;
     case 0x72737469:    // "rsti"
-        ParamBlock_AddSourceValue(7, (DWORD)nValue, this, pBlock);
+        ((CGCharSkillBlock*)pBlock)->AddItemResist(7, (DWORD)nValue, this);
         return;
     case 0x72646969:    // "rdii"
-        ParamBlock_AddSourceValue(8, (DWORD)nValue, this, pBlock);
+        ((CGCharSkillBlock*)pBlock)->AddItemResist(8, (DWORD)nValue, this);
         return;
     case 0x72637369:    // "rcsi"
-        ParamBlock_AddSourceValue(15, (DWORD)nValue, this, pBlock);
+        ((CGCharSkillBlock*)pBlock)->AddItemResist(15, (DWORD)nValue, this);
         return;
 
     // the elemental entries and lists with the target as the source (nothing without one)
@@ -1155,10 +1155,10 @@ void CGItemEquip::ApplyMagicOptParam(DWORD dwCode, int nValue, DWORD dwMLevel, v
             ParamKeeper_SetEntry(30, pKeeper, 0, pTarget, fValue);
             ParamKeeper_SetEntry(31, pKeeper, 0, pTarget, fValue);
             ParamKeeper_SetEntry(32, pKeeper, 0, pTarget, fValue);
-            ParamBlock_AddSourceValue(15, (DWORD)nValue, pTarget, pBlock);
-            ParamBlock_AddSourceValue(8, (DWORD)nValue, pTarget, pBlock);
-            ParamBlock_AddSourceValue(0, (DWORD)nValue, pTarget, pBlock);
-            ParamBlock_AddSourceValue(3, (DWORD)nValue, pTarget, pBlock);
+            ((CGCharSkillBlock*)pBlock)->AddItemResist(15, (DWORD)nValue, pTarget);
+            ((CGCharSkillBlock*)pBlock)->AddItemResist(8, (DWORD)nValue, pTarget);
+            ((CGCharSkillBlock*)pBlock)->AddItemResist(0, (DWORD)nValue, pTarget);
+            ((CGCharSkillBlock*)pBlock)->AddItemResist(3, (DWORD)nValue, pTarget);
         }
         return;
     // "reis": the set item option level on the owner's inventory group (nothing without a

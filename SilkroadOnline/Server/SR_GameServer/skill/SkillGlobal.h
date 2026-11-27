@@ -338,6 +338,11 @@ extern SKILL_ACTION_ID_POOL g_SkillActionIDPool;
 // sub_5873E0 (count in edi): the next nCount IDs (0 skipped) become free; eax: the new next ID.
 DWORD SkillActionIDPool_Grow(DWORD nCount);
 
+// sub_5A9420 (__cdecl; sTargetHitResult.cpp): a free action ID. The pool grows by dwGrowCount
+// when it is empty or holds less than a fifth of dwGrowCount; still empty asserts (BSAssertFail)
+// and front() throws the deque's out_of_range. An ID 0 asserts too (and is returned).
+DWORD SkillActionIDPool_Pop();
+
 // sub_589390 (__cdecl): a SKILL_OP_HARMONY_A_01 skill goes into g_listHarmonySkill.
 void SkillData_RegisterHarmony(CSkillData* pSkill);
 

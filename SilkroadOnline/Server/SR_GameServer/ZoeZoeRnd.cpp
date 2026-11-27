@@ -5122,6 +5122,12 @@ void CGCharSkillBlock::RemoveItemResists(CGItem* pItem)
     }
 }
 
+// sub_59DE70: the source is only a key (the NPC callers pass themselves).
+void CGCharSkillBlock::AddItemResist(int nIndex, DWORD dwValue, void* pSource)
+{
+    m_aStatusResist[nIndex].mapByItem.insert(SkillItemMap::value_type((CGItem*)pSource, dwValue));
+}
+
 // sub_59E7C0
 int CGCharSkillBlock::SumMasteryLevels()
 {
@@ -5357,6 +5363,42 @@ const CSkillData* CGCharSkillBlock::FindTopSkillOfGroup(DWORD dwGroupID)
     return pTop;
 }
 
+// sub_59E270. The binary deletes its own copy of the pointer (the caller's stays set).
+BOOL CGCharSkillBlock::RemoveBuff(CSkillAction* pAction)
+{
+    for (ActionList::iterator it = m_listBuff.begin(); it != m_listBuff.end(); ++it)
+    {
+        if (*it == pAction)
+        {
+            RemoveSkillParams(SkillAction_GetSkill(pAction));
+            m_pOwner->m_Param.RemoveFromAllAndNotify((DWORD)pAction);
+            SkillAction_Delete(&pAction);
+            m_listBuff.erase(it);
+            return TRUE;
+        }
+    }
+    return FALSE;
+}
+
+// sub_59F020. The binary deletes its own copy of the pointer (the caller's stays set).
+BOOL CGCharSkillBlock::EndBuff(CSkillAction* pAction)
+{
+    if (!pAction || Data_DWORD((BYTE*)pAction, 0x10) != 1)
+        return FALSE;
+    if (SkillActionHandler(6, m_pOwner, pAction) == 3)
+    {
+        CMsg* pMsg = GameMsg_Alloc(0xB072);
+        BYTE byOne = 1;
+        pMsg->WriteBytes(&byOne, 1);
+        pMsg->WriteBytes(SkillAction_Params(pAction) + 0x0C, 4);
+        CGObj::SendToRegion(m_pOwner, pMsg);
+    }
+    if (RemoveBuff(pAction))
+        return TRUE;
+    SkillAction_Delete(&pAction);
+    return FALSE;
+}
+
 // sub_59E430: list::remove (sub_5A2AA0); eax is left at the end node, the callers ignore it.
 void CGCharSkillBlock::RemovePartyLink(CSkillAction* pAction)
 {
@@ -5562,6 +5604,19 @@ BOOL CGCharSkillBlock::Roll(int nChance, DWORD dwFlags)
     if (nChance > 0)
         return m_Rnd.Roll(nChance, dwFlags);
     return 0;
+}
+
+// sub_5A1A40: the sum is unsigned (fild + 2^32 for a negative int) and kept as a float; the
+// product / 100.0 is rounded to a float, then truncated (fistp qword, low DWORD).
+int CGCharSkillBlock::GetCastDelay(const CSkillData* pSkill)
+{
+    const RefSkill* pRow = Row(pSkill);
+    if (pRow->Basic_Activity != 2 || (DWORD)pRow->Action_ActionDuration == 0)
+        return pRow->Action_ReuseDelay;
+    float fTime = (float)((double)(DWORD)pRow->Action_CastingTime
+                          + (double)(DWORD)pRow->Action_ActionDuration);
+    float fDelay = (float)(m_pOwner->GetParam(140) * fTime / 100.0);
+    return (int)(__int64)fDelay;
 }
 
 // ---------------------------------------------------------------------------------------------

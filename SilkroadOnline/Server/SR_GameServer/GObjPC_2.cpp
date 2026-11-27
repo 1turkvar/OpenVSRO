@@ -14,6 +14,7 @@
 #include "SR_GameServer/GameExtern.h"
 #include "SR_GameServer/GameServerExtern.h"
 #include "SR_GameServer/GameWorldExtern.h"
+#include "SR_GameServer/AssociationReputationMgr.h"
 #include "SR_GameServer/GCharAutoCommandActor.h"
 #include "SR_GameServer/GItemEquip.h"              // CGObjPC::IsInFreeBattleTeam
 #include "SR_GameServer/GItemExpendable.h"         // the guild IDs
@@ -594,9 +595,11 @@ int CGObjPC::SelectObject(CGObjChar* pObj)
                 g_pBSNet->ReleaseMsg(pAck);
                 return RefuseSelect(this, SELECT_ERR_TARGET);
             }
-            BYTE* pWarMgr = (BYTE*)GetSingleton_CGuildWarManager();
-            DWORD dwCount = (WORD)(*(WORD*)(pWarMgr + 0x34) + *(WORD*)(pWarMgr + 0x40));
-            DWORD dwValue = *(WORD*)(pWarMgr + 0x4C);
+            // the low WORDs of the list sizes (merchants + hunters, thieves)
+            CGuildWarManager* pWarMgr = GetSingleton_CGuildWarManager();
+            DWORD dwCount = (WORD)((WORD)pWarMgr->m_listMerchant.size()
+                                   + (WORD)pWarMgr->m_listHunter.size());
+            DWORD dwValue = (WORD)pWarMgr->m_listThief.size();
             pAck->WriteBytes(&dwCount, 2);
             pAck->WriteBytes(&dwValue, 2);
         }

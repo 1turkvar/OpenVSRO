@@ -15,6 +15,7 @@
 #include "SR_GameServer/GObjPCState.h"         // CGObjPC::OffsetTrijobExp
 
 #include "SR_GameServer/GObjPC_Party.h"
+#include "SR_GameServer/InstanceItem.h"        // STORAGE_UPDATE
 #include <windows.h>
 #include "BSNet/IBSNet.h"
 #include "ServerCommon/PartyInfo.h"
@@ -479,8 +480,82 @@ BOOL CParty::AddMemberShares(CGObjPC* pPC)
     return TRUE;
 }
 
+// sub_5BBD80. The second lookup of the binary is the map's operator[] (sub_5BFE90) on the same
+// key.
+int CParty::OnMemberQuestAccepted(CGObjPC* pPC, DWORD dwQuestID)
+{
+    if (!pPC)
+        return 0;
+    if (!(m_byType & PARTY_TYPE_8_MEMBERS) || !(m_byType & PARTY_TYPE_SHARED))
+        return 0;
+    PartyShareMap::iterator it = m_mapShare.find(dwQuestID);
+    if (it == m_mapShare.end())
+    {
+        GOBJ_PARTY_SHARE share;
+        share.byKind = (BYTE)pPC->vf423(dwQuestID);
+        share.byNext = 0;
+        share.dw02 = 0;
+        share.vecMemberJID.push_back(pPC->GetJID());
+        m_mapShare.insert(PartyShareMap::value_type(dwQuestID, share));
+        return 1;
+    }
+    std::vector<DWORD>& vecJID = it->second.vecMemberJID;
+    DWORD dwJID = pPC->GetJID();
+    if (std::find(vecJID.begin(), vecJID.end(), dwJID) == vecJID.end())
+        vecJID.push_back(pPC->GetJID());
+    return 1;
+}
+
+// sub_5BC090
+int CParty::OnMemberQuestRemoved(CGObjPC* pPC, DWORD dwQuestID)
+{
+    if (!pPC)
+        return 0;
+    if (!(m_byType & PARTY_TYPE_8_MEMBERS) || !(m_byType & PARTY_TYPE_SHARED))
+        return 0;
+    PartyShareMap::iterator it = m_mapShare.find(dwQuestID);
+    if (it == m_mapShare.end())
+        return 0;
+    std::vector<DWORD>& vecJID = it->second.vecMemberJID;
+    DWORD dwJID = pPC->GetJID();
+    std::vector<DWORD>::iterator itJID = std::find(vecJID.begin(), vecJID.end(), dwJID);
+    if (itJID == vecJID.end())
+        return 0;
+    vecJID.erase(itJID);
+    if (vecJID.empty())
+        m_mapShare.erase(it);
+    return 1;
+}
+
+// sub_5BBF60
+int CParty::RemoveMemberFromShares(DWORD dwJID)
+{
+    if (!dwJID)
+        return 0;
+    if (!(m_byType & PARTY_TYPE_8_MEMBERS) || !(m_byType & PARTY_TYPE_SHARED))
+        return 0;
+    for (PartyShareMap::iterator it = m_mapShare.begin(); it != m_mapShare.end();)
+    {
+        PartyShareMap::iterator itCur = it++;
+        std::vector<DWORD>& vecJID = itCur->second.vecMemberJID;
+        std::vector<DWORD>::iterator itJID = std::find(vecJID.begin(), vecJID.end(), dwJID);
+        if (itJID != vecJID.end())
+        {
+            vecJID.erase(itJID);
+            if (vecJID.empty())
+                m_mapShare.erase(itCur);
+        }
+    }
+    return 1;
+}
+
 // ---------------------------------------------------------------------------------------------
 // CPartyManager
+
+// sub_5BDEF0: the hash map goes (sub_5BDEA0), then the singleton base clears g_pPartyManager.
+CPartyManager::~CPartyManager()
+{
+}
 
 // sub_5BACD0
 CParty* CPartyManager::FindParty(DWORD dwPartyID)
@@ -1206,6 +1281,224 @@ BOOL CParty::ShareTradeExp(CGObjPC* pPC, __int64 nValue)
         return TRUE;
     }
     return FALSE;
+}
+
+// sub_5BD7F0. The members are taken in the target's world within 1000 of the target (a hunter
+// killer: only the hunters); each gets CalcLevelValueRate(member, target) * its level / the
+// level sum * (1 + 0.05 per other member). The killer's job state is read once.
+BOOL CParty::ShareTrijobExp(CGObjPC* pPC, CGObjChar* pTarget)
+{
+    if (!pPC)
+        BSAssertFail();
+    if (!pTarget)
+        BSAssertFail();
+    BYTE byJob = pPC->GetJobState();
+    if (byJob == 4)
+    {
+        BSAssertFail();
+        return FALSE;
+    }
+
+    std::vector<CGObjPC*> vecMember;
+    int nLevelSum = 0;
+    for (PartyMemberList::iterator it = m_listMember.begin(); it != m_listMember.end(); ++it)
+    {
+        CGObjPC* pMember = CGame::FindPCByJID((*it)->m_Info.m_dwID);
+        if (!pMember || pMember->GetLifeState() != 1)
+            continue;
+        DWORD dwTargetWorld = WorldOf(pTarget);
+        if (WorldOf(pMember) != dwTargetWorld)
+            continue;
+
+        CGObj* pObj = GObj_Cast(pMember);
+        CGObj* pTargetObj = GObj_Cast(pTarget);
+        Vector3 vMember;
+        vMember.x = pObj->m_WorldContext.m_fX;
+        vMember.y = pObj->m_WorldContext.m_fY;
+        vMember.z = pObj->m_WorldContext.m_fZ;
+        Vector3 vTarget;
+        vTarget.x = pTargetObj->m_WorldContext.m_fX;
+        vTarget.y = pTargetObj->m_WorldContext.m_fY;
+        vTarget.z = pTargetObj->m_WorldContext.m_fZ;
+        WORD awRegion[2];
+        const WORD* pMemberRegion = pObj->GetRegionID(&awRegion[0]);
+        const WORD* pTargetRegion = pTargetObj->GetRegionID(&awRegion[1]);
+        Vector3 vOffset;
+        RegionID::GetOffsetXZ(&vOffset, &vTarget, &vMember, pTargetRegion, pMemberRegion);
+        float fSquare = vOffset.y * vOffset.y + vOffset.x * vOffset.x + vOffset.z * vOffset.z;
+        if (sqrt((double)fSquare) <= 1000.0)
+        {
+            if (byJob != JOB_HUNTER || pMember->GetJobState() == JOB_HUNTER)
+            {
+                nLevelSum += pMember->GetLevel();
+                vecMember.push_back(pMember);
+            }
+        }
+    }
+
+    float fRate = (float)((double)(DWORD)(vecMember.size() - 1) * 0.05000000074505806 + 1.0);
+    for (std::vector<CGObjPC*>::iterator it = vecMember.begin(); it != vecMember.end(); ++it)
+    {
+        CGObjPC* pMember = *it;
+        float fShare = (float)((double)(int)pMember->GetLevel() / (double)nLevelSum);
+        if (!g_pFormulae)
+            BSAssertFail();
+        int nExp = g_pFormulae->CalcLevelValueRate(pMember, pTarget);
+        pMember->OffsetTrijobExp((int)((double)nExp * ((double)fShare * (double)fRate)));
+    }
+    return TRUE;
+}
+
+// sub_5BDC80. Only a party with type bit 1 (the items are shared) and an update with both
+// players, the RefObjID (+0x3C), the TypeID (+0x40) and the value (+0x44) set; the value goes as
+// a DWORD (3-3-5 except TypeID4 1), a WORD (other 3-3 items) or the BYTE 1. eax: the update or
+// the broadcast result; both callers ignore it.
+void CParty::NotifyPickedItem(STORAGE_UPDATE* pUpdate)
+{
+    if (!(m_byType & 2) || !pUpdate->m_pPC || !pUpdate->m_pPC2 || !pUpdate->m_adwParam[1] ||
+        !pUpdate->m_adwParam[2] || !pUpdate->m_adwParam[3])
+    {
+        return;
+    }
+    DWORD dwJID = pUpdate->m_pPC->GetJID();
+    WORD wTypeID = (WORD)pUpdate->m_adwParam[2];
+    CMsg* pMsg = GameMsg_Alloc(0x3068);
+    pMsg->WriteBytes(&dwJID, 4);
+    pMsg->WriteBytes(&pUpdate->m_adwParam[1], 4);
+    if (InstanceItem_IsTypeID_3_3_5_Not1(wTypeID))
+    {
+        pMsg->WriteBytes(&pUpdate->m_adwParam[3], 4);
+    }
+    else if (InstanceItem_IsTypeID(wTypeID, 3))
+    {
+        WORD wValue = (WORD)pUpdate->m_adwParam[3];
+        pMsg->WriteBytes(&wValue, 2);
+    }
+    else
+    {
+        BYTE byOne = 1;
+        pMsg->WriteBytes(&byOne, 1);
+    }
+    BroadcastToLocalMember(pMsg, dwJID);
+}
+
+// sub_5BE280. The state byte 4 (a matching entry without a party) becomes 3, any other 1.
+WORD CPartyManager::InviteToNewParty(CGObjPC* pInviter, CGObjPC* pTarget, BYTE byType)
+{
+    if (pInviter->m_pParty || pTarget->m_pParty)
+        BSAssertFail();
+    if (Trs_PostWaitResponse(2, byType, pTarget, GObj_Cast(pInviter)->m_dwGameID, 0, 0, 0, 0) != 1)
+        return 2;
+    BYTE* pState = GObj_Cast(pInviter)->m_pLifeState;
+    pState[PC_STATE_PARTY] = (BYTE)(2 * (pState[PC_STATE_PARTY] == 4) + 1);
+    GObj_Cast(pTarget)->m_pLifeState[PC_STATE_PARTY] = 1;
+    return 1;
+}
+
+// sub_5BE2F0
+WORD CPartyManager::InviteToParty(CGObjPC* pInviter, CGObjPC* pTarget, BYTE byFlags)
+{
+    if (pTarget->m_pParty)
+        BSAssertFail();
+    if (Trs_PostWaitResponse(3, byFlags, pTarget, GObj_Cast(pInviter)->m_dwGameID,
+                             pInviter->m_pParty->m_dwID, 0, 0, 0) != 1)
+    {
+        return 2;
+    }
+    GObj_Cast(pTarget)->m_pLifeState[PC_STATE_PARTY] = 1;
+    return 1;
+}
+
+// sub_5BE350. The object IDs of the question (+2C / +30) find the players; the target's party
+// state byte must still be 1. Query type 2 (a new party) takes any answer but 0, type 3 (join)
+// only 1. The binary leaves the result of the last call in eax; the only caller ignores it.
+void CPartyManager::OnWaitResponse(trs_wait_response* pJob, BYTE byAnswer)
+{
+    CGObjPC* pRequester = (CGObjPC*)CGame::FindObjectByID(pJob->m_dwRequester);
+    CGObjPC* pTarget = (CGObjPC*)CGame::FindObjectByID(pJob->m_dwTarget);
+    switch (pJob->m_byQueryType)
+    {
+    case 2:
+        if (!pRequester)
+            SendCreateFailed(pJob, 0x2C0E, 0);
+        else if (!pTarget)
+            SendCreateFailed(pJob, 3, 0);
+        else if (GObj_Cast(pTarget)->m_pLifeState[PC_STATE_PARTY] != 1)
+            SendCreateFailed(pJob, 2, 0);
+        else if (!byAnswer)
+            SendCreateFailed(pJob, 0x2C0C, 0);
+        else if (PostPartyJob(0, pRequester, pJob, pTarget) != 1)
+            SendCreateFailed(pJob, 2, 0);
+        return;
+    case 3:
+        if (!pRequester)
+            SendJoinFailed(pJob, 0x2C0E, 0);
+        else if (!pTarget)
+            SendJoinFailed(pJob, 3, 0);
+        else if (GObj_Cast(pTarget)->m_pLifeState[PC_STATE_PARTY] != 1)
+            SendJoinFailed(pJob, 2, 0);
+        else if (byAnswer != 1)
+            SendJoinFailed(pJob, 0x2C17, 0);
+        else if (PostPartyJob(2, pRequester, pJob, pTarget) != 1)
+            SendJoinFailed(pJob, 2, 0);
+        return;
+    default:
+        BSAssertFail();
+        return;
+    }
+}
+
+// sub_5BE490
+int CPartyManager::SendLeaveRequest(CParty* pParty, DWORD dwJID, BYTE byReason)
+{
+    CMsg* pMsg = NewShardMsg(3);
+    DWORD dwPartyID = pParty->m_dwID;
+    pMsg->WriteBytes(&dwPartyID, 4);
+    pMsg->WriteBytes(&dwJID, 4);
+    pMsg->WriteBytes(&byReason, 1);
+    return CMainProcess::SendToShardManager(pMsg);
+}
+
+// sub_5BE4F0. The binary writes through the NULL result of a failed operator new. Kind 0 owns
+// the job by the requester, kind 2 by the target.
+int CPartyManager::PostPartyJob(BYTE byKind, CGObjPC* pRequester, trs_wait_response* pQuestion,
+                                CGObjPC* pTarget)
+{
+    if (!pRequester || !pTarget)
+        BSAssertFail();
+    CGObjPC* pOwner = byKind ? pTarget : pRequester;
+    trs_sm_partyjob* pJob = new trs_sm_partyjob(GObj_Cast(pOwner)->m_dwGameID);
+    pJob->m_byQueryType = byKind;
+    pJob->m_dwRequester = pRequester->GetJID();
+    pJob->m_dwTarget = pTarget->GetJID();
+    pJob->m_dwParam1 = pQuestion->m_dwParam1;
+    switch (byKind)
+    {
+    case 0:
+    {
+        sPartyMember* pMember = new sPartyMember;
+        pMember->FillFromPC(pRequester);
+        pJob->m_dwParam2 = (DWORD)pMember;
+        pMember = new sPartyMember;
+        pMember->FillFromPC(pTarget);
+        pJob->m_dwParam3 = (DWORD)pMember;
+        break;
+    }
+    case 2:
+        pJob->m_dwSubjectID = pQuestion->m_dwSubjectID;
+        break;
+    default:
+        BSAssertFail();
+        break;
+    }
+    int nResult = GetSingleton_COverlappedJobMgr()->Start(pJob);
+    if (nResult != 1)
+    {
+        pJob->OnFailure(2);
+        delete pJob;
+        return 0;
+    }
+    return nResult;
 }
 
 // ---------------------------------------------------------------------------------------------

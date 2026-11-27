@@ -29,7 +29,7 @@
 #include "SR_GameServer/GObjChar.h"
 #include "SR_GameServer/GObjCOS.h"
 #include "SR_GameServer/GPackageItem.h"          // CGShop
-#include "SR_GameServer/TJ_CompositeItemKeeperForPet.h"          // CParty::RotateMembers, Party_NotifyPickedItem
+#include "SR_GameServer/TJ_CompositeItemKeeperForPet.h"          // CParty::RotateMembers
 #include "SR_GameServer/GObjExtern.h"           // CGObjChar::Sub5237A0
 #include "SR_GameServer/GObjNPCNPC.h"
 #include "SR_GameServer/GObjPC.h"
@@ -1457,7 +1457,7 @@ WORD CGObjPC::StorageOp_PickItem(STORAGE_UPDATE* pUpdate)
 
     UpdateTraderState(bSpecialty, byTraderState);
     if (!bGold && m_pParty)
-        Party_NotifyPickedItem(pUpdate, (BYTE*)m_pParty);
+        m_pParty->NotifyPickedItem(pUpdate);
     const GOBJ_PLACE& placePC = GetPlace();
     Vector3 vFrom = { placePC.x, placePC.y, placePC.z };
     WORD wRegion;

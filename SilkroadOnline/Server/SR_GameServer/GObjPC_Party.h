@@ -18,12 +18,8 @@ class trs_wait_response;
 
 // sub_5BE1A0 (JID in ebx, party and mode pushed): the member of the JID leaves the party.
 void PartyManager_RemoveMember(DWORD dwJID, void* pParty, int nMode);
-// sub_5BE280 (inviter in eax, target and party type pushed): the invitation into a new party.
-WORD PartyManager_InviteToNewParty(CGObjPC* pInviter, CGObjPC* pTarget, BYTE byType);
+// sub_5BE280 / sub_5BE2F0: CPartyManager::InviteToNewParty / InviteToParty (Party.h).
 // sub_5BDF50: CPartyManager::NewShardMsg (Party.h).
-// sub_5BE2F0 (inviter in esi, target and party flags pushed): the invitation into the party of
-// the inviter.
-WORD PartyManager_InviteToParty(CGObjPC* pInviter, CGObjPC* pTarget, BYTE byFlags);
 // sub_5BF560 / sub_5BF570: CPartyManager::RequestMatchingList / RequestMatchingJoin (Party.h).
 
 // The battle arena (sub_6675C0 / sub_662290): CBattleArenaManager::FindArena /

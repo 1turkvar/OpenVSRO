@@ -32,7 +32,7 @@
 
 #include "SR_GameServer/GObjNPC.h"
 #include <string.h>
-#include "SR_GameServer/GItemEquip.h"          // ParamBlock_AddSourceValue (sub_59DE70)
+#include "SR_GameServer/GItemEquip.h"
 
 // The source file the CLAMP line of slot 362 names.
 static const char s_szGObjMobFile[] =

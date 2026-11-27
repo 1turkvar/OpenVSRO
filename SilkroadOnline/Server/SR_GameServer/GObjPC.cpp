@@ -3769,7 +3769,7 @@ void CGObjPC::OnKill(const BYTE* pAttack, CGObjChar* pTarget, CGObjChar* pHit)
         {
             if (m_pParty)
             {
-                Party_ShareTrijobExp(this, m_pParty, pTarget);
+                m_pParty->ShareTrijobExp(this, pTarget);
             }
             else
             {
@@ -3820,7 +3820,7 @@ void CGObjPC::OnKill(const BYTE* pAttack, CGObjChar* pTarget, CGObjChar* pHit)
     {
         if (m_pParty)
         {
-            Party_ShareTrijobExp(this, m_pParty, pTarget);
+            m_pParty->ShareTrijobExp(this, pTarget);
             return;
         }
         if (!g_pFormulae)
@@ -5199,12 +5199,12 @@ void CGObjPC::SetLevel(BYTE byOldLevel, BYTE byLevel)
     }
     if (m_pTrainingCamp)
     {
-        TrainingCamp_OnMemberChanged(m_pTrainingCamp, (DWORD)GetID64(), 6, byLevel);
+        CTrainingCamp::SendMemberChanged(m_pTrainingCamp, (DWORD)GetID64(), 6, byLevel);
         if (byLevel > byMaxLevel)
         {
             if (byLevel >= LEVEL_MASTERY_40)
                 Sub4E4170();
-            TrainingCamp_OnMemberChanged(m_pTrainingCamp, (DWORD)GetID64(), 2,
+            CTrainingCamp::SendMemberChanged(m_pTrainingCamp, (DWORD)GetID64(), 2,
                                        byLevel);
         }
     }
@@ -6750,7 +6750,7 @@ void CGObjPC::ApplyUpdatePrice(STORAGE_UPDATE* pUpdate)
     if (!pMember)
         return;
     int nHonor = TrainingCampMember_OffsetHonorPoint(pMember, -(int)price.aCost[5]);
-    TrainingCamp_OnMemberChanged(pCamp, dwCharID, 3, nHonor);
+    CTrainingCamp::SendMemberChanged(pCamp, dwCharID, 3, nHonor);
 }
 
 void CGObjPC::OnEquipMoved(STORAGE_UPDATE* pUpdate, std::vector<CGItem*>* pvecEquipped,
@@ -10139,7 +10139,7 @@ WORD DB_Update_CHAR(DWORD dwRefObjID, CGObjPC* pPC, BYTE byScale)
     AQ_BrutalQuery::Post(szQuery);
     pPC->NotifyRelations(0x40);
     if (pPC->m_pTrainingCamp)
-        TrainingCamp_OnMemberChanged(pPC->m_pTrainingCamp, (DWORD)pPC->GetID64(), 7, dwRefObjID);
+        CTrainingCamp::SendMemberChanged(pPC->m_pTrainingCamp, (DWORD)pPC->GetID64(), 7, dwRefObjID);
     pPC->4E0B50(0, 1, 3, 1.0f, 4);
     return 1;
 }

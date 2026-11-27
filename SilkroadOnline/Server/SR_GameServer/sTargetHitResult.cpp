@@ -262,6 +262,29 @@ Skill::sAfterEngageSkillActor* SkillParamStatus_New()
     return pData;
 }
 
+// sub_5A9420. The binary compares (double)dwGrowCount * 0.2000000029802322 (the float 0.2)
+// with the size.
+DWORD SkillActionIDPool_Pop()
+{
+    std::deque<DWORD>& deq = g_SkillActionIDPool.deqFree;
+    if (deq.empty() || (double)g_SkillActionIDPool.dwGrowCount * 0.2000000029802322 > (double)deq.size())
+        SkillActionIDPool_Grow(g_SkillActionIDPool.dwGrowCount);
+    if (deq.empty())
+        BSAssertFail();
+    DWORD dwID = deq.at(0);
+    if (!deq.empty())
+        deq.pop_front();
+    if (!dwID)
+        BSAssertFail();
+    return dwID;
+}
+
+// sub_5A9510
+SKILL_STATUS_RESIST_ENTRY::SKILL_STATUS_RESIST_ENTRY()
+{
+    mapValue.clear();
+}
+
 // sub_5A9FF0
 SKILL_STATUS_RESIST_ENTRY* SkillRecoveryStatus_New()
 {

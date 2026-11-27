@@ -31,6 +31,7 @@
 #include "BSNet/Msg.h"
 #include "SR_GameServer/CmdSrcNet.h"
 #include "SR_GameServer/GameWorldExtern.h"
+#include "SR_GameServer/AssociationReputationMgr.h"
 #include <list>
 #include "SR_GameServer/GameEventArg.h"
 #include "SR_GameServer/GObjPC.h"              // CGObjChar::m_SkillBlock
@@ -2112,11 +2113,11 @@ void GameMsg_BCDC_AssociationReputation(CMsg* pMsg)
     }
     if (!g_pGuildWarManager)
         BSAssertFail();
-    if (!GuildWarManager_SetReputation(&ar[0], 0, g_pGuildWarManager))
+    if (!g_pGuildWarManager->SetReputation(&ar[0], 0))
         BSAssertFail();
     if (!g_pGuildWarManager)
         BSAssertFail();
-    if (!GuildWarManager_SetReputation(&ar[1], 1, g_pGuildWarManager))
+    if (!g_pGuildWarManager->SetReputation(&ar[1], 1))
         BSAssertFail();
 }
 
@@ -2609,7 +2610,7 @@ void CGame::OnTimer_GuildWar()
 {
     if (!g_pGuildWarManager)
         BSAssertFail();
-    GuildWarManager_Broadcast();
+    g_pGuildWarManager->BroadcastState();
 }
 
 // sub_414250

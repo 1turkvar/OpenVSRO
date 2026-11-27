@@ -14,6 +14,7 @@
 #include "SR_GameServer/GameExtern.h"           // GetSingleton_CGameAI, GetSingleton_CGuildWarManager
 #include "SR_GameServer/GameServerExtern.h"
 #include "SR_GameServer/GameWorldExtern.h"      // GameReferenceData_FindWorld, GObjChar_HasEntry
+#include "SR_GameServer/AssociationReputationMgr.h"
 #include "SR_GameServer/GItem.h"
 #include "SR_GameServer/GItemEquip.h"           // CGObjPC::IsInFreeBattleTeam
 #include "SR_GameServer/GObj.h"                 // GameReferenceData_GetParamInt / Float
@@ -152,14 +153,14 @@ void ReadSpecialTarget(const RefGameWorld* pRef, std::string& strValue, const ch
         pPoint->vPos.z = fValue;
 }
 
-// The temple association users of the guild war manager (see GuildWarManager_TempleUsers):
+// The temple association users of the reputation manager (CGuildWarManager):
 // traders + hunters and thieves.
 void GetTempleUserCounts(int* pnMerchantHunter, int* pnThief)
 {
     CGuildWarManager* pMgr = GetSingleton_CGuildWarManager();
-    *pnMerchantHunter = (int)GuildWarManager_TempleUsers(pMgr, 0x2C)->size()
-                      + (int)GuildWarManager_TempleUsers(pMgr, 0x38)->size();
-    *pnThief = (int)GuildWarManager_TempleUsers(pMgr, 0x44)->size();
+    *pnMerchantHunter = (int)pMgr->m_listMerchant.size()
+                      + (int)pMgr->m_listHunter.size();
+    *pnThief = (int)pMgr->m_listThief.size();
 }
 
 // The objects of a layer get SetLifeState(3, 255, 0) and leave the vector.
@@ -255,7 +256,7 @@ BYTE CDataDrivenGameWorld::OnPCLeave(CGObjPC* pPC, WORD wLayerID)
     if (pPC->IsPC() == 1 && m_pRef)
     {
         if (m_bUserCountingTemple == 1)
-            GuildWarManager_RemoveTempleUser(pPC, GetSingleton_CGuildWarManager());
+            GetSingleton_CGuildWarManager()->RemoveTempleUser(pPC);
         if (m_bSiegeDungeon)
         {
             CGameWorldLayer* pLayer = GetLayer(wLayerID);

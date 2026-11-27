@@ -5,7 +5,7 @@
 #include "BSLib/BSDebug.h"
 #include "BSNet/Msg.h"
 #include "SR_GameServer/CmdSrcNet.h"
-#include "SR_GameServer/GItemEquip.h"          // ParamBlock_AddSourceValue (sub_59DE70)
+#include "SR_GameServer/GItemEquip.h"
 #include "ServerCommon/ByteStream.h"
 #include "ServerCommon/InstanceRecords.h"
 #include "ServerCommon/RefDataObj.h"
@@ -243,8 +243,7 @@ void CGObjNPC::LoadRefParams(DWORD dwArg1)
     m_Param.Set(0x20, 0, 0, RefDword_ToFloat(NPC_REF()->Resist[5]));
     for (int i = 0; i < 17; ++i)
     {
-        ParamBlock_AddSourceValue(i, (DWORD)NPC_REF()->Resist[s_anResistIndex[i]], this,
-                                  (BYTE*)&m_SkillBlock);
+        m_SkillBlock.AddItemResist(i, (DWORD)NPC_REF()->Resist[s_anResistIndex[i]], this);
     }
 #undef NPC_REF
 

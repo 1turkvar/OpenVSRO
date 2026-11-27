@@ -2331,7 +2331,8 @@ void trs_wait_response::OnSuccess(CMsg* pMsg)
         break;
     case 2:
     case 3:
-        PartyManager_OnWaitResponse(GetSingleton_CPartyManager(), this, byAnswer);
+        GetSingleton_CPartyManager();
+        CPartyManager::OnWaitResponse(this, byAnswer);
         break;
     case 4:
     case 8:

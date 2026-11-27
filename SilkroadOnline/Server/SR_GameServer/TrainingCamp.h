@@ -155,6 +155,12 @@ public:
     // g_astrTrainingCampHonorBuffSkill ends on the player (CGCharSkillBlock::EndBuff);
     // "[CancelHonorBuffSkill] pOfferingSkill is NULL!! (%s)" for a named skill that is not found.
     static void CancelHonorBuffs(CGObjPC* pPC);             // 0x5DD8F0
+    // sub_5DE6C0 (__stdcall camp, CharID, kind, value; CGObjPC's level / honor / model changes,
+    // was TrainingCamp_OnMemberChanged): 0x7C81 {5, the camp ID, CharID, the kind BYTE, the
+    // value} to the shard manager (kinds 2 / 6 the level, 3 the honor points, 7 the RefObjID of
+    // a new model). al: the send result; the callers ignore it.
+    static BYTE SendMemberChanged(CTrainingCampCommon* pCamp, DWORD dwCharID, int nKind,
+                                  DWORD dwValue);
     // sub_5DE760 (text in eax, sender name in ecx, camp pushed; CGObjChar::vf382): the training camp
     // chat to the shard manager: 0x7C81 {6, the camp ID, 16, the name, the text}. al: the send
     // result; the caller ignores it.
@@ -506,7 +512,9 @@ public:
         m_pRecord = NULL;
     }
 
-    // Memo::vf00 (0x5DB160) Provided by chunk 46
+    // Memo::vf00 (0x5DB160): not taken from the pool: "why do you about to delete already
+    // deleted !!! [Memo]" and an assert; else the mark is cleared, ResetForPool (ReleaseRecord)
+    // and back to s_Pool (sub_5DB7C0).
     virtual void Release();                                         // 0
 
     // sub_5DB120 (ecx passed through; sub_5D6ED0): a memo from the pool, marked as taken.

@@ -207,6 +207,12 @@ void Friend::ReadFromMsg(CMsg* pMsg)
     m_nState = byState;
 }
 
+// Memo::vf00 (0x5DB160)
+void Memo::Release()
+{
+    PoolObject_Release(this, "Memo");
+}
+
 void Memo::ReleaseRecord()
 {
     if (m_pRecord)
@@ -228,6 +234,23 @@ std::string g_astrTrainingCampHonorBuffSkill[TRAINING_CAMP_HONOR_BUFF_COUNT] =
     "SKILL_TC_COPPER_BUFF_01",
     ""
 };
+
+// sub_5DE6C0: the camp ID by sub_5E4390 as in SendChat.
+BYTE CTrainingCamp::SendMemberChanged(CTrainingCampCommon* pCamp, DWORD dwCharID, int nKind,
+                                      DWORD dwValue)
+{
+    CMsg* pMsg = g_pBSNet->AllocMsg(FALSE);
+    pMsg->SetOpcode(0x7C81);
+    DWORD dwCampID = ((CGuildCommon*)(CGuild*)pCamp)->GetID();
+    BYTE byOp = 5;
+    BYTE byKind = (BYTE)nKind;
+    pMsg->WriteBytes(&byOp, 1);
+    pMsg->WriteBytes(&dwCampID, 4);
+    pMsg->WriteBytes(&dwCharID, 4);
+    pMsg->WriteBytes(&byKind, 1);
+    pMsg->WriteBytes(&dwValue, 4);
+    return (BYTE)CMainProcess::SendToShardManager(pMsg);
+}
 
 // sub_5DE760: the camp ID is read by the guild's sub_5E4390 (the record at +4, its ID +0x18).
 void CTrainingCamp::SendChat(const std::string& strText, const std::string& strName,
@@ -949,6 +972,14 @@ void CTrainingCampManager::AddCampByChar(DWORD dwCharID, CTrainingCampCommon* pC
 
 // ---------------------------------------------------------------------------------------------
 // Chunk 80: the slots of CTrainingCampManager
+
+// sub_5DEA20 (deleting destructor vf00 0x5DE9B0): the maps +0x20 / +0x14 go (sub_5DE9D0) before
+// g_pTrainingCampManager is cleared; then ~CTrainingCampMgrCommon (sub_5E4680: its map +4).
+// Nothing reads the pointer in between.
+CTrainingCampManager::~CTrainingCampManager()
+{
+    g_pTrainingCampManager = NULL;
+}
 
 // CTrainingCampManager::vf01 (0x5DEAA0): the recruit board packet (opcode 0xFFFF; asserted when
 // there is one), the base's Load and the honor rank query; then every member of every camp goes

@@ -126,6 +126,15 @@ template void WaitResponse_SendError<0xB0FB>(trs_wait_response* pJob, WORD wErro
 
 template void WaitResponse_SendError<0xB110>(trs_wait_response* pJob, WORD wError);
 
+// sub_5C5C90 (files.tsv puts 0x5C3210 .. 0x5D15C0 into ServerCommon\GuildCommon.cpp; the
+// CGuildManager members stay here). The binary destroys the name map (sub_5C5C40) before it
+// clears g_pGuildManager, then runs the base destructor (sub_5D1750); nothing reads the pointer
+// in between.
+CGuildManager::~CGuildManager()
+{
+    g_pGuildManager = NULL;
+}
+
 // sub_5CCC60 (error in eax, player in edx, opcode in ecx)
 void CGuildManager::SendErrorIfOnline(CGObjPC* pPC, WORD wOpcode, WORD wError)
 {

@@ -142,8 +142,7 @@ void GObjSiege_LoadRefParams(CGObjNPC* pNPC, DWORD dwArg1)
     }
     for (int i = 0; i < (int)_countof(s_anResistSource); ++i)
     {
-        ParamBlock_AddSourceValue(i, (DWORD)pRef->Resist[s_anResistSource[i]], pNPC,
-                                  (BYTE*)&pNPC->m_SkillBlock);
+        pNPC->m_SkillBlock.AddItemResist(i, (DWORD)pRef->Resist[s_anResistSource[i]], pNPC);
     }
     if (dwArg1 == 1)
         pParam->Update();

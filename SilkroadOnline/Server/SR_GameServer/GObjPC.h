@@ -109,7 +109,7 @@ struct PC_TRIJOB_BLOCK
     // sub_60E370 (block in edi, stream in ebx, mode pushed; CGObjPC::WriteStateToStream): the job
     // type and level; with mode 1 also the exp, contribution and reward. eax: the stream.
     void WriteToStream(CByteStream* pStream, int nMode);
-    // sub_60E040 (block in esi; CDataDrivenGameWorld::GetEntryPoint, GuildWarManager_
+    // sub_60E040 (block in esi; CDataDrivenGameWorld::GetEntryPoint, CGuildWarManager::
     // RemoveTempleUser): the JobType of the trijob record (asserted; 0 none, 1 trader, 2 thief,
     // 3 hunter).
     BYTE GetJobType();
@@ -1969,10 +1969,7 @@ namespace Quest { class CQuestManager; }
 // GS57: sub_570CB0 (quest manager, quest ID pushed) QuestMgr_PrepareQuestData (GObjPC_Calls.h):
 // the default quest of a new level.
 
-// GS73: sub_5DE6C0 (__stdcall camp, CharID, kind, value): the value of the kind of the camp
-// member (2 / 6 the level, 3 the honor points of sub_4E9AE0, 7 the RefObjID of a new model).
-void __stdcall TrainingCamp_OnMemberChanged(CTrainingCampCommon* pCamp, DWORD dwCharID, int nKind,
-                                          DWORD dwValue);
+// GS73: sub_5DE6C0 is CTrainingCamp::SendMemberChanged (TrainingCamp.h).
 // sub_5E3A20: TrainingCampMember::CountDonorBuffs (TrainingCampCommon.h).
 
 

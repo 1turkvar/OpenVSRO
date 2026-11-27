@@ -167,8 +167,6 @@ BOOL RemoveParamKeeperItemEntry(CGItemEquip* pItem, CGObjPC* pPC);
 // sub_59EA40 / sub_59EAC0: CGCharSkillBlock::AddGrantedSkill / RemoveSkill (GCharSkillBlock.h)
 // on the skill block of the item's owner (+0xA30).
 // ParamKeeper_SetEntry (sub_4B3510) / ParamKeeper_GetBaseModifier (sub_4B3830): GParamKeeper.h.
-// sub_59DE70 (index in eax, value in edx, source in ecx): the (source, value) pair into the list
-// nIndex (24 bytes each, from +0x20) of the parameter block of a character (+0xA30).
-void ParamBlock_AddSourceValue(int nIndex, DWORD dwValue, void* pSource, BYTE* pBlockA30);
+// sub_59DE70 is CGCharSkillBlock::AddItemResist (ZoeZoeRnd.h).
 // sub_4AB390 is CGObjChar::GetBindingOptionOP; the handler's slots 3, 6 and 7 are
 // IBindingOptionOP::Apply / PutOnTheBindingItem / PutoutTheBindingItem (BattleArenaInfoFlag.h).

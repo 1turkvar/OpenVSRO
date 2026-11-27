@@ -288,11 +288,8 @@ class CRegion;
 // sub_54B1D0 / sub_54B300: the AI system.
 BOOL GameAI_Initialize();
 
-// sub_5B9840: the guild war state to everybody.
-void GuildWarManager_Broadcast();
-
-// sub_5B9810 (GuildWarManager.cpp): the request 0x7CDC to the shard manager.
-int GuildWarManager_RequestState();
+// sub_5B9840 / sub_5B9810: CGuildWarManager::BroadcastState / RequestState
+// (AssociationReputationMgr.h).
 
 // sub_565C10 (__stdcall).
 void __stdcall DisplayWindowGame_Update(CDisplayWindow* pWindow);

@@ -16,13 +16,13 @@
 #include "SR_GameServer/GameWorldExtern.h"     // ASSOCIATION_REPUTATION
 #include "SR_GameServer/MainProcess.h"
 #include "SR_GameServer/GObjPC.h"              // m_Trijob
+#include "SR_GameServer/AssociationReputationMgr.h"
 
 // Alliance.cpp: the game server's members of CAlliance (GuildCommon.h). The guild of a slot is
 // looked up in the guild manager, which is asserted for every slot that holds a guild.
 
-// GuildWarManager.cpp: the leaf functions of the guild war manager (CGuildWarManager,
-// 0xD6A988; the class itself belongs to a later chunk). The manager keeps the reputation values
-// of the two associations at +0x04 and +0x18 (0x14 bytes each).
+// GuildWarManager.cpp: the members of the association reputation manager (CGuildWarManager,
+// RTTI CAssociationReputationMgr; AssociationReputationMgr.h).
 
 namespace
 {
@@ -32,11 +32,6 @@ const int ALLIANCE_SLOT_COUNT = 8;
 inline CGuild* FindAllyGuild(DWORD dwGuildID)
 {
     return GetSingleton_CGuildManager()->FindGuild(dwGuildID);
-}
-
-inline ASSOCIATION_REPUTATION* GuildWarManager_Reputation(CGuildWarManager* pMgr, DWORD dwOffset)
-{
-    return (ASSOCIATION_REPUTATION*)((BYTE*)pMgr + dwOffset);
 }
 
 }  // namespace
@@ -267,51 +262,62 @@ void CAlliance::WriteToMsg(CMsg* pMsg)
     }
 }
 
+// 0xD6A988
+CGuildWarManager* g_pGuildWarManager;
+
+// sub_5B96E0: the lists go (sub_5B9640), then the singleton base clears g_pGuildWarManager.
+CGuildWarManager::~CGuildWarManager()
+{
+}
+
 // sub_5B9750 (block in eax, index in dl, manager in ecx)
-BOOL GuildWarManager_GetReputation(ASSOCIATION_REPUTATION* pOut, BYTE byIndex,
-                                   CGuildWarManager* pMgr)
+BOOL CGuildWarManager::GetReputation(ASSOCIATION_REPUTATION* pOut, BYTE byIndex)
 {
     if (byIndex == 0)
     {
-        *pOut = *GuildWarManager_Reputation(pMgr, 0x04);
+        *pOut = m_aReputation[0];
         return TRUE;
     }
     if (byIndex == 1)
     {
-        *pOut = *GuildWarManager_Reputation(pMgr, 0x18);
+        *pOut = m_aReputation[1];
         return TRUE;
     }
     return FALSE;
 }
 
 // sub_5B97B0 (block in eax, index in dl, manager in ecx): the index is compared as a BYTE.
-BOOL GuildWarManager_SetReputation(ASSOCIATION_REPUTATION* pBlock, int nIndex,
-                                   CGuildWarManager* pMgr)
+BOOL CGuildWarManager::SetReputation(ASSOCIATION_REPUTATION* pBlock, int nIndex)
 {
     if ((BYTE)nIndex == 0)
     {
-        *GuildWarManager_Reputation(pMgr, 0x04) = *pBlock;
+        m_aReputation[0] = *pBlock;
         return TRUE;
     }
     if ((BYTE)nIndex == 1)
     {
-        *GuildWarManager_Reputation(pMgr, 0x18) = *pBlock;
+        m_aReputation[1] = *pBlock;
         return TRUE;
     }
     return FALSE;
 }
 
-// sub_5B9810 (GuildWarManager_Broadcast, sub_5B9840, only calls it): the empty request 0x7CDC
-// to the shard manager. eax: the result of CMainProcess::SendToShardManager.
-int GuildWarManager_RequestState()
+// sub_5B9810
+int CGuildWarManager::RequestState()
 {
     CMsg* pMsg = g_pBSNet->AllocMsg(FALSE);
     *pMsg->m_pOpcode = 0x7CDC;
     return CMainProcess::SendToShardManager(pMsg);
 }
 
+// sub_5B9840: push ecx / call sub_5B9810 / pop ecx (IDA PRE92 "atexit stub thunk" was wrong).
+int CGuildWarManager::BroadcastState()
+{
+    return RequestState();
+}
+
 // sub_5B9910. A job above 3 leaves the list NULL and crashes on it (the job types are 0 .. 3).
-BOOL GuildWarManager_RemoveTempleUser(CGObjPC* pPC, CGuildWarManager* pMgr)
+BOOL CGuildWarManager::RemoveTempleUser(CGObjPC* pPC)
 {
     if (pPC->IsPC() != 1)
         return FALSE;
@@ -327,13 +333,13 @@ BOOL GuildWarManager_RemoveTempleUser(CGObjPC* pPC, CGuildWarManager* pMgr)
     case 0:
         return FALSE;
     case 1:
-        pList = GuildWarManager_TempleUsers(pMgr, 0x2C);
+        pList = &m_listMerchant;
         break;
     case 2:
-        pList = GuildWarManager_TempleUsers(pMgr, 0x44);
+        pList = &m_listThief;
         break;
     case 3:
-        pList = GuildWarManager_TempleUsers(pMgr, 0x38);
+        pList = &m_listHunter;
         break;
     default:
         break;

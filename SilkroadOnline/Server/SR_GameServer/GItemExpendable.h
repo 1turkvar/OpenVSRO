@@ -317,9 +317,7 @@ struct RefSiegeFortress;
 
 // sub_4F0A00 (GS36): CGObjPC::NotifyIfBlocked (FleaMarket.h).
 
-// sub_59F020 (ecx and the second argument: the object +0xC20 of the player; GS63): ends the
-// skill state of the block +0xA30.
-void GObjPC_Sub59F020(void* pObj, BYTE* pBlock, void* pObj2);
+// sub_59F020: CGCharSkillBlock::EndBuff (ZoeZoeRnd.h).
 
 // sub_5F6C90: CGameWorldMgr::Sub5F6C90 (GameWorldMgr.h).
 

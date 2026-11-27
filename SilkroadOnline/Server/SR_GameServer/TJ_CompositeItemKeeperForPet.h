@@ -155,8 +155,7 @@ extern CChunkAllocatorST<CTJ_CompositeItemKeeperForPet> g_TJCompositeItemKeeperF
 // update; 1 when it is posted (GObjPC_StorageOp.cpp).
 WORD StorageUpdate_Post(STORAGE_UPDATE* pUpdate);
 
-// GS67: sub_5BDC80 (update in eax, party pushed): the pick-up message of a party member.
-void Party_NotifyPickedItem(STORAGE_UPDATE* pUpdate, BYTE* pParty);
+// GS67: sub_5BDC80 is CParty::NotifyPickedItem (Party.h).
 
 // GS35 / GS36: sub_4FC320 (a pet of the player that can take the item):
 // CGObjPC_COSManager::FindSilkPet.

@@ -79,7 +79,9 @@ struct sGCharAbnormalStatus;
 // gives it back): the values of the actions that raise it.
 struct SKILL_STATUS_RESIST_ENTRY
 {
-    SKILL_STATUS_RESIST_ENTRY() : byInUse(0) {}
+    // sub_5A9510 (the class is Skill::sSkillRecoveryStatus; sTargetHitResult.cpp): the vftable,
+    // mapValue built, then emptied in the body. byInUse is not touched (the pool's New sets it).
+    SKILL_STATUS_RESIST_ENTRY();
     // 0x5AA020 (Provided by chunk 57): back to the pool, logged "sSkillRecoveryStatus" when it
     // is not in use.
     virtual void Release();                 // 0
@@ -224,6 +226,21 @@ public:
     const CSkillData* FindTopSkillOfGroup(DWORD dwGroupID);
     // sub_59E430 (block in eax, action pushed): the action leaves the links +0x2E0.
     void RemovePartyLink(CSkillAction* pAction);
+    // sub_59E270 (block in eax, action pushed; PreEngage, CGItemExpendable::sub_59F020): the
+    // buff pAction leaves m_listBuff: its skill's parameters (RemoveSkillParams), its entries of
+    // the owner's parameter keeper, the action itself (SkillAction_Delete). FALSE when it is not
+    // in the list.
+    BOOL RemoveBuff(CSkillAction* pAction);
+    // sub_59F020 (__thiscall, ecx unused; block, buff pushed; CGItemExpendable's transform
+    // scroll with m_pTransformBuff, was GObjPC_Sub59F020): an active buff (+0x10 1) ends
+    // (event 6; 3 sends 0xB072 {1, its action ID} to the region) and leaves the block
+    // (RemoveBuff): 1. A buff that is not in m_listBuff is deleted (SkillAction_Delete); 0, also
+    // for NULL or an inactive buff.
+    BOOL EndBuff(CSkillAction* pAction);
+    // sub_5A1A40 (skill in eax, block pushed; PreEngage): the delay of the cast: the reuse delay
+    // (+0x7C), or for an Activity 2 skill with an action duration (casting time + duration) *
+    // the owner's parameter 140 / 100.
+    int GetCastDelay(const CSkillData* pSkill);
     // sub_59E450 (__stdcall): 0x3400 when the character may learn the skill, else the error.
     WORD CanLearnSkill(DWORD dwSkillID);
     // sub_59E710 (block in esi): the basic attack skill of the weapon, 0 for a non-player.
@@ -415,6 +432,12 @@ public:
     void UpdateFlags(DWORD dwValue, BYTE* pParams);
     // sub_59DEB0 (item in eax, block in ecx): the item leaves mapByItem of the 17 resistances.
     void RemoveItemResists(CGItem* pItem);
+    // sub_59DE70 (index in eax, value in edx, source in ecx, block pushed; was the free
+    // ParamBlock_AddSourceValue): (source, value) into mapByItem of the resistance nIndex
+    // (map::insert: a source already there keeps its value). The source is an item, or the
+    // NPC / siege structure itself for its reference resistances. eax: the address of the
+    // insert's pair<iterator, bool> on the stack; no caller reads it.
+    void AddItemResist(int nIndex, DWORD dwValue, void* pSource);
     // sub_59E7C0 (block in eax): the sum of BYTE +0x20 of the entries (+8) of the map +0x234
     // whose BYTE +0x0C is not 3.
     int SumMasteryLevels();

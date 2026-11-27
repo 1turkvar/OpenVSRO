@@ -528,7 +528,7 @@ void CGObjCOS_Pet::StorageOperation(DWORD dwArg1)
                 if (wResult == 1)
                 {
                     if (!bGold && static_cast<CGObjPC*>(m_pOwner)->GetParty())
-                        Party_NotifyPickedItem(&update, static_cast<CGObjPC*>(m_pOwner)->GetParty());
+                        static_cast<CGObjPC*>(m_pOwner)->m_pParty->NotifyPickedItem(&update);
 
                     // The pet turns to the item: the angle from the picker to the item.
                     CGObjChar* pPicker = (CGObjChar*)update.m_pPC2;

@@ -1353,12 +1353,8 @@ void CGItemExpendable::UseSummonOrScroll(CMsg* pMsg, WORD* pwResult, DWORD dwArg
         *pwResult = 5;
         return;
     }
-    BYTE* pPCBytes = (BYTE*)OwnerPC();
-    if (*(void**)(pPCBytes + 0xC20) && OwnerPC()->m_SkillBlock.Sub49A1B0() != 4)
-    {
-        void* pObjC20 = *(void**)((BYTE*)OwnerPC() + 0xC20);
-        GObjPC_Sub59F020(pObjC20, (BYTE*)OwnerPC() + 0xA30, pObjC20);
-    }
+    if (OwnerPC()->m_SkillBlock.m_pTransformBuff && OwnerPC()->m_SkillBlock.Sub49A1B0() != 4)
+        OwnerPC()->m_SkillBlock.EndBuff(OwnerPC()->m_SkillBlock.m_pTransformBuff);
     BYTE* pObjC1C = *(BYTE**)((BYTE*)OwnerPC() + 0xC1C);
     if (pObjC1C)
         *(DWORD*)(pObjC1C + 0x10) = 0;

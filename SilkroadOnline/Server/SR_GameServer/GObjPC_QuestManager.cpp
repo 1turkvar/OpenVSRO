@@ -1,4 +1,5 @@
 #include "SR_GameServer/GObjPC_QuestManager.h"
+#include "SR_GameServer/Party.h"             // CParty::OnMemberQuestAccepted / Removed
 
 #include <algorithm>
 
@@ -48,14 +49,6 @@ void __stdcall QuestData_WriteToMsg(sQuestManagerData* pData, CMsg* pMsg, BYTE b
 
 // QuestManager.h: the quest reference manager (g_pQuestManager), its quest / event objects
 // (CQuestBase) and g_vecAutoQuest / g_vecEventObject.
-
-// ---------------------------------------------------------------------------------------------
-// Provided by GS68: the party of the owner hears the accepted quest IDs.
-
-// sub_5BBD80 (player in ecx; party, quest ID pushed) / sub_5BC090 (party in eax; player, quest ID
-// pushed): a quest ID added to / removed from the accepted IDs of a member.
-int Party_OnMemberQuestAccepted(CGObjPC* pPC, void* pParty, DWORD dwQuestID);
-int Party_OnMemberQuestRemoved(void* pParty, CGObjPC* pPC, DWORD dwQuestID);
 
 // ---------------------------------------------------------------------------------------------
 // Provided by GS88: the global event handlers.
@@ -939,7 +932,7 @@ int QuestMgr_AddAcceptedQuestID(CGObjPC_QuestManager* pMgr, DWORD dwQuestID)
     CGObjPC* pOwner = pMgr->m_pOwner;
     if (!pOwner->m_pParty)
         return (int)(INT_PTR)pOwner;
-    return Party_OnMemberQuestAccepted(pOwner, pOwner->m_pParty, dwQuestID);
+    return pOwner->m_pParty->OnMemberQuestAccepted(pOwner, dwQuestID);
 }
 
 // sub_5717F0 (ID in ebx, manager in edi): the ID out of the accepted IDs (eax: the end pointer
@@ -954,7 +947,7 @@ int QuestMgr_RemoveAcceptedQuestID(DWORD dwQuestID, CGObjPC_QuestManager* pMgr)
     CGObjPC* pOwner = pMgr->m_pOwner;
     if (!pOwner->m_pParty)
         return (int)(INT_PTR)pOwner;
-    return Party_OnMemberQuestRemoved(pOwner->m_pParty, pOwner, dwQuestID);
+    return pOwner->m_pParty->OnMemberQuestRemoved(pOwner, dwQuestID);
 }
 
 // sub_571880 (manager in eax, ID pushed): the ID into the completed IDs unless it is there.

@@ -11,8 +11,12 @@
 #include "BSLib/ChunkAllocator.h"
 #include "BSNet/Msg.h"
 #include "SR_GameServer/GObjChar.h"            // GOBJ_PARTY_SHARE
+#include "SR_GameServer/GameExtern.h"          // g_pPartyManager
+#include "SR_GameServer/GameSingleton.h"
 #include "SR_GameServer/Transaction.h"         // sPartyMember
 #include <string>
+
+struct STORAGE_UPDATE;
 
 struct sPartyMember
 {
@@ -152,6 +156,20 @@ public:
     // leftover; the caller ignores it.
     void GetInfo(PARTY_INFO* pInfo);
 
+    // The quest shares (m_mapShare by quest ID) of a party with type bits 0 and 1 (chunk 93;
+    // the members' accepted quests). FALSE / 0 for another party type.
+    // sub_5BBD80 (__thiscall on the player; party, quest ID pushed; CGObjPC_QuestManager, was
+    // Party_OnMemberQuestAccepted): a new share of the quest (kind: slot 423 of the player)
+    // holding the player's JID, or the JID joins the share once. 0 for no player, else 1.
+    int OnMemberQuestAccepted(CGObjPC* pPC, DWORD dwQuestID);
+    // sub_5BC090 (party in eax; player, quest ID pushed; was Party_OnMemberQuestRemoved): the
+    // player's JID leaves the share of the quest; an emptied share leaves the map. 1 when the
+    // JID was in it, else 0 (also for no player or no share).
+    int OnMemberQuestRemoved(CGObjPC* pPC, DWORD dwQuestID);
+    // sub_5BBF60 (party in eax, JID pushed; sub_5BE1A0): the JID leaves every share; the
+    // shares it empties leave the map. 0 for JID 0, else 1.
+    int RemoveMemberFromShares(DWORD dwJID);
+
     // sub_5BB970 (party in eax; event ID, next, value pushed; CGObjPC::vf424): the share of the
     // event gets the next member and the value. FALSE when the party has no share of the event.
     BOOL SetShareNext(DWORD dwEventID, BYTE byNext, DWORD dw02);
@@ -186,6 +204,15 @@ public:
     // of a trade sale (CFormulae::CalcValueByKind): a trader gets his own, the hunters in range
     // a rate of theirs; the thieves in range share the thief's. FALSE for other jobs.
     BOOL ShareTradeExp(CGObjPC* pPC, __int64 nValue);
+    // sub_5BD7F0 (__thiscall on the player; party, target pushed; CGObjPC::sub_4E1F60, was the
+    // free Party_ShareTrijobExp): the job experience of a kill (job state 4 asserts, FALSE): the
+    // living members in the target's world within 1000 of it (a hunter: only the hunters)
+    // share CalcLevelValueRate by their levels, raised by 5 % per other member. TRUE.
+    BOOL ShareTrijobExp(CGObjPC* pPC, CGObjChar* pTarget);
+    // sub_5BDC80 (update in eax, party pushed; CGObjCOS_Pet's pick-up, CGObjPC's storage
+    // manipulator; was the free Party_NotifyPickedItem): 0x3068 {picker JID, RefObjID, the
+    // count / durability} to the other members online here.
+    void NotifyPickedItem(STORAGE_UPDATE* pUpdate);
     // sub_5BB770 (__stdcall packet, JID; party in ecx): the packet to the client of every member
     // online on this server except dwExceptJID (0: nobody is left out); a NULL member is logged
     // and its node removed. The read position of the packet is reset and the packet released
@@ -252,10 +279,13 @@ C_ASSERT(sizeof(CParty) == 0x40);
 typedef stdext::hash_map<DWORD, CParty*> PartyHashMap;      // party ID -> party
 
 // The party manager (the hash map from sub_5C0390; the rest of the object is not known yet).
-class CPartyManager
+// sub_5BDE00 (the static constructor of 0xCE2ECC) is the singleton step (assert, then
+// g_pPartyManager), the vftable and the hash map.
+class CPartyManager : public CGameSingletonT<CPartyManager, &g_pPartyManager>
 {
 public:
-    // CPartyManager::vf00 (0x5BDE80): the scalar deleting destructor of sub_5BDEF0.
+    // CPartyManager::vf00 (0x5BDE80): the scalar deleting destructor of sub_5BDEF0 (the hash
+    // map, sub_5BDEA0, then the singleton pointer).
     virtual ~CPartyManager();                                               // 0
 
     // sub_5BACD0 (manager in edi, party ID pushed; CWicket::vf10 and the party code): the party
@@ -393,6 +423,34 @@ public:
     // used by the callers.
     static void SendCreateFailed(trs_wait_response* pJob, WORD wError, BYTE byKind); // 0x5BE9B0
     static void SendJoinFailed(trs_wait_response* pJob, WORD wError, BYTE byKind); // 0x5BEA20
+
+    // The party questions of a player (chunk 93; the callers assert the manager, it is not
+    // passed; were the PartyManager_* placeholders of GObjPC_Party.h / Transaction.h).
+    // sub_5BE280 (inviter in eax; target, party type pushed; CGObjPC::OnPartyCreateReq): asserts
+    // that neither has a party; the question (trs_wait_response query type 2, value the type,
+    // the inviter's object ID) to the target: the inviter's party state byte 4 becomes 3, any
+    // other 1, the target's 1; ax 1. 2 when it is not posted.
+    static WORD InviteToNewParty(CGObjPC* pInviter, CGObjPC* pTarget, BYTE byType);
+    // sub_5BE2F0 (inviter in esi; target, flags pushed): asserts that the target has no party;
+    // the question (query type 3, value the flags, the inviter's object ID and party ID) to the
+    // target, whose party state byte becomes 1; ax 1. 2 when it is not posted.
+    static WORD InviteToParty(CGObjPC* pInviter, CGObjPC* pTarget, BYTE byFlags);
+    // sub_5BE350 (job in esi, answer in al; trs_wait_response::OnSuccess): the target's answer.
+    // Type 2: SendCreateFailed (kind 0) with 0x2C0E (no requester), 3 (no target), 2 (the
+    // target's state byte is not 1, or the job failed) or 0x2C0C (refused); else PostPartyJob
+    // 0. Type 3: the same with SendJoinFailed, 0x2C17 for an answer other than 1, PostPartyJob
+    // 2. Another type asserts.
+    static void OnWaitResponse(trs_wait_response* pJob, BYTE byAnswer);
+    // sub_5BE490 (__cdecl party, JID, reason; sub_5BE1A0): 0x3864 {3, party ID, JID, reason}
+    // to the shard manager. eax: the send result.
+    static int SendLeaveRequest(CParty* pParty, DWORD dwJID, BYTE byReason);
+    // sub_5BE4F0 (kind in cl, requester in edx; question, target pushed): a trs_sm_partyjob of
+    // the kind (0 create: the two members filled from the players into +38 / +3C; 2 join: the
+    // party ID of the question; others assert) with both JIDs and the question's +34, started
+    // in the overlapped job manager: 1. A failed start gives OnFailure(2), the job is deleted,
+    // 0.
+    static int PostPartyJob(BYTE byKind, CGObjPC* pRequester, trs_wait_response* pQuestion,
+                            CGObjPC* pTarget);
 };
 
 C_ASSERT(FIELD_OFFSET(CPartyManager, m_hashParty) == 0x04);

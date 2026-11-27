@@ -19,6 +19,7 @@
 #include "SR_GameServer/GameExtern.h"
 #include "SR_GameServer/GameServerExtern.h"
 #include "SR_GameServer/GameWorldExtern.h"
+#include "SR_GameServer/AssociationReputationMgr.h"
 #include "SR_GameServer/GItemExpendable.h"     // GObjServiceSet_HasEntry, CGuild::GetLevelChecked, ...
 #include "SR_GameServer/GObjChar.h"
 #include "SR_GameServer/GObjNPCNPC.h"
@@ -741,10 +742,7 @@ CFleaMarket* CGObjPC::GetStall()
 // low byte).
 // sub_60E4D0: PC_TRIJOB_BLOCK::GetSafeTradeStatus (GObjPC.h).
 
-// sub_5B9750 (GuildWarManager.cpp; block in eax, index in dl, manager in ecx): the association
-// reputation values of the index (0, 1); FALSE on failure.
-BOOL GuildWarManager_GetReputation(ASSOCIATION_REPUTATION* pOut, BYTE byIndex,
-                                   CGuildWarManager* pMgr);
+// sub_5B9750: CGuildWarManager::GetReputation (AssociationReputationMgr.h).
 
 namespace
 {
@@ -3935,7 +3933,7 @@ void CGObjPC::OnPartyCreateReq(CMsg* pMsg)
             if (wResult == 1)
             {
                 GetSingleton_CPartyManager();
-                wResult = PartyManager_InviteToNewParty(this, (CGObjPC*)pTarget, byType);
+                wResult = CPartyManager::InviteToNewParty(this, (CGObjPC*)pTarget, byType);
                 if (wResult == 1)
                     return;
             }
@@ -3990,7 +3988,7 @@ void CGObjPC::OnPartyInviteReq(CMsg* pMsg)
     }
     BYTE byFlags = m_pParty->GetFlags();
     GetSingleton_CPartyManager();
-    wResult = PartyManager_InviteToParty(this, (CGObjPC*)pTarget, byFlags);
+    wResult = CPartyManager::InviteToParty(this, (CGObjPC*)pTarget, byFlags);
     if (wResult != 1)
     {
         pMsg->SkipRemaining();
@@ -6104,13 +6102,13 @@ void CGObjPC::OnAssociationInfoReq(CMsg* pMsg)
         SendAssociationFailure(this, pAck, 0);
         return;
     }
-    if (!GuildWarManager_GetReputation(&repFirst, 0, GetSingleton_CGuildWarManager()))
+    if (!GetSingleton_CGuildWarManager()->GetReputation(&repFirst, 0))
     {
         BSAssertFail();
         SendAssociationFailure(this, pAck, 0);
         return;
     }
-    if (!GuildWarManager_GetReputation(&repSecond, 1, GetSingleton_CGuildWarManager()))
+    if (!GetSingleton_CGuildWarManager()->GetReputation(&repSecond, 1))
     {
         BSAssertFail();
         SendAssociationFailure(this, pAck, 0);
@@ -6133,14 +6131,14 @@ void CGObjPC::OnAssociationReputationReq(CMsg* /*pMsg*/)
     memset(&repSecond, 0, sizeof(repSecond));
     if (!g_pGuildWarManager)
         BSAssertFail();
-    if (!GuildWarManager_GetReputation(&repFirst, 0, g_pGuildWarManager))
+    if (!g_pGuildWarManager->GetReputation(&repFirst, 0))
     {
         BSAssertFail();
         return;
     }
     if (!g_pGuildWarManager)
         BSAssertFail();
-    if (!GuildWarManager_GetReputation(&repSecond, 1, g_pGuildWarManager))
+    if (!g_pGuildWarManager->GetReputation(&repSecond, 1))
     {
         BSAssertFail();
         return;

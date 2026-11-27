@@ -269,7 +269,8 @@ typedef stdext::hash_map<std::string, CGuild*> GuildNameHashMap;
 class CGuildManager : public CGuildMgrCommon
 {
 public:
-    // The destructor sub_5C5C90 (later chunk).
+    // sub_5C5C90 (deleting destructor vf00): the name map, g_pGuildManager NULL, then
+    // ~CGuildMgrCommon (sub_5D1750).
     virtual ~CGuildManager();                                               // 0
     // CGuildManager::vf01 (0x5C5D00): a jump to the base's Load.
     virtual BOOL Load();                                                    // 1
