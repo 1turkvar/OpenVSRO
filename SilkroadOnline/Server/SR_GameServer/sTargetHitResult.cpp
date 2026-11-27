@@ -391,6 +391,41 @@ void Skill::sStoneData::Release()
     }
 }
 
+// Skill::sTargetHitResult::vf00 (0x5A9F90)
+void Skill::sTargetHitResult::Release()
+{
+    if (!byInUse)
+    {
+        LogPrintf(0x2000000, "why do you about to delete already deleted !!! [%s]",
+                  "sTargetHitResult");
+        BSAssertFail();
+        return;
+    }
+    byInUse = 0;
+    ClearHits();
+    ClearStatus();
+    g_SkillTargetHitResultPool.Free(this);
+}
+
+// sub_5AA7A0. The binary checks the iterators (_Xran).
+void Skill::sTargetHitResult::ClearHits()
+{
+    for (std::list<sSingleHitResult*>::iterator it = listHit.begin(); it != listHit.end(); ++it)
+        SkillSingleHitResult_Delete(&*it);
+    listHit.clear();
+}
+
+// sub_5AA800
+void Skill::sTargetHitResult::ClearStatus()
+{
+    for (std::list<sAbnormalStatus*>::iterator it = listStatus.begin(); it != listStatus.end();
+         ++it)
+    {
+        SkillAbnormalStatus_Delete(&*it);
+    }
+    listStatus.clear();
+}
+
 // sub_5A97D0: the vftable, the two lists, then the in-use byte.
 Skill::sTargetHitResult::sTargetHitResult()
 {

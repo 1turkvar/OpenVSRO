@@ -1,5 +1,6 @@
 #include "NavMesh_new/RTNavEdgeGlobal.h"
 #include "NavMesh_new/RTNavEdge.h"             // CRTNavCellQuad
+#include "GFXFileManager/JArchiveFm.h"
 
 #include <math.h>
 
@@ -91,4 +92,58 @@ int CRTNavEdge::IsInternal()
 BYTE CRTNavCellQuad::Slot07()
 {
     return 2;
+}
+
+// ---------------------------------------------------------------------------------------------
+// NavEdgeGlobal slots 2 / 3. The two region WORDs belong to the CRTNavEdgeGlobal whose edge
+// part this is (+0x28 of the edge part is CRTNavEdgeGlobal +0x38): the rewrite keeps them in
+// the owner (RTNavEdgeGlobal.h), so the owner is found from the edge part's place in it.
+
+namespace
+{
+
+inline CRTNavEdgeGlobal* NavEdgeGlobal_GetOwner(NavEdgeGlobal* pEdge)
+{
+    return reinterpret_cast<CRTNavEdgeGlobal*>(reinterpret_cast<BYTE*>(pEdge)
+                                               - FIELD_OFFSET(CRTNavEdge, m_NavEdge));
+}
+
+inline WORD* Archive_WriteWord(CJArchiveFm* pArchive, WORD wValue)
+{
+    if (pArchive->m_pCur + 2 > pArchive->m_pEnd)
+        pArchive->Flush();
+    WORD* pDst = reinterpret_cast<WORD*>(pArchive->m_pCur);
+    *pDst = wValue;
+    pArchive->m_pCur += 2;
+    return pDst;
+}
+
+inline const WORD* Archive_ReadWord(CJArchiveFm* pArchive, WORD* pwValue)
+{
+    if (pArchive->m_pCur + 2 > pArchive->m_pEnd)
+        pArchive->Refill((UINT)(pArchive->m_pCur - pArchive->m_pEnd + 2));
+    const WORD* pSrc = reinterpret_cast<const WORD*>(pArchive->m_pCur);
+    *pwValue = *pSrc;
+    pArchive->m_pCur += 2;
+    return pSrc;
+}
+
+}  // namespace
+
+// NavEdgeGlobal::vf02
+int NavEdgeGlobal::Write(CJArchiveFm* pArchive)
+{
+    NavEdge::Write(pArchive);
+    CRTNavEdgeGlobal* pOwner = NavEdgeGlobal_GetOwner(this);
+    Archive_WriteWord(pArchive, pOwner->m_awAssocRgn[0]);
+    return (int)(INT_PTR)Archive_WriteWord(pArchive, pOwner->m_awAssocRgn[1]);
+}
+
+// NavEdgeGlobal::vf03
+int NavEdgeGlobal::Read(CJArchiveFm* pArchive)
+{
+    NavEdge::Read(pArchive);
+    CRTNavEdgeGlobal* pOwner = NavEdgeGlobal_GetOwner(this);
+    Archive_ReadWord(pArchive, &pOwner->m_awAssocRgn[0]);
+    return (int)(INT_PTR)Archive_ReadWord(pArchive, &pOwner->m_awAssocRgn[1]);
 }

@@ -52,8 +52,7 @@ static const int s_anResistIndex[17] =
 };
 
 // The kill calls (sub_4EB6B0, sub_4EA230, slot 420, sub_5BCA60): GObjNPC.h.
-// sub_845E30 (record in eax; CGObjNPC::vf398): the item record of a dropped item.
-void InstanceItem_Sub845E30(CInstanceObj* pRecord);
+// sub_845E30: CInstanceItem::StartPackedRentMeter (ServerCommon/InstanceRecords.h).
 
 namespace
 {
@@ -417,7 +416,7 @@ int CGObjNPC::DropItems(CGObjChar* pKiller)
         nResult = 1;
         if (pKiller && pKiller->IsPC() && !pItemObj->IsSpecialty() && !bRoc)
             pItem->SetPickOwner(pKiller->GetJID());               // sub_4901B0
-        InstanceItem_Sub845E30(pItemObj->m_pRecord);                    // sub_845E30
+        ((CInstanceItem*)pItemObj->m_pRecord)->StartPackedRentMeter();  // sub_845E30
         const GOBJ_PLACE& place = GetPlace();
         GOBJ_POSITION pos;
         if (!pItem->DropToGround(*(DWORD*)GetWorldID(&pos), place.dw00, place.dw04,

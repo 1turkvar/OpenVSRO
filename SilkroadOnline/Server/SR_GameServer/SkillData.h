@@ -353,7 +353,10 @@ struct sHealData
 struct sTargetHitResult
 {
     sTargetHitResult();                         // sub_5A97D0
-    virtual void Release();                     // 0 Provided by chunk 45
+    // Skill::sTargetHitResult::vf00 (0x5A9F90): taken: the mark cleared, ClearHits,
+    // ClearStatus and back to g_SkillTargetHitResultPool; else "why do you about to delete
+    // already deleted !!! [sTargetHitResult]" and an assert.
+    virtual void Release();                     // 0
 
     // sub_597950 (the list +0x64 in ebx): a new abnormal status (SkillAbnormalStatus_New) at
     // the end of listStatus; eax the status.
@@ -362,8 +365,9 @@ struct sTargetHitResult
     // status of listStatus joins the target's abnormal states (sub_4A4270); when one did, the
     // states are sent (sub_4A5C60). eax: the last result; the callers ignore it.
     void ApplyStatus(CGObjChar* pTarget);
-    // sub_5AA7A0 / sub_5AA800 (the list in edi; Provided by chunk 18): every block of listHit /
-    // listStatus back to its pool, then the list is emptied.
+    // sub_5AA7A0 / sub_5AA800 (the list in edi): every block of listHit / listStatus back to its
+    // pool (SkillSingleHitResult_Delete / SkillAbnormalStatus_Delete), then the list is
+    // emptied. eax: a leftover list node (the callers ignore it).
     void ClearHits();
     void ClearStatus();
 

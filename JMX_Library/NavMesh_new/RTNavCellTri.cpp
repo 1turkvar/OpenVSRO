@@ -246,3 +246,32 @@ void CRTNavCellTri::CalcHeight(Vector3* pPos)
         fY = -((pPlane->c * pPos->z + pPlane->a * pPos->x + pPlane->d) / pPlane->b);
     pPos->y = fY;
 }
+
+// sub_9C0070
+void SNavBuildRecord3C::Set(Vector3* pVertex0, DWORD dw14Value, Vector3* pVertex1,
+                            CRTNavCellTri* pCell0, CRTNavCellTri* pCell1, BYTE byKindValue)
+{
+    dw14 = dw14Value;
+    apVertex[0] = pVertex0;
+    apVertex[1] = pVertex1;
+    apCell[0] = pCell0;
+    apCell[1] = pCell1;
+    byKind = byKindValue;
+    by18 = 0;
+    byUsed = 0;
+}
+
+// sub_9C00A0
+void SNavBuildRecord3C::SetVertices(Vector3* pVertex0, Vector3* pVertex1)
+{
+    apVertex[0] = pVertex0;
+    apVertex[1] = pVertex1;
+    by18 = 0;
+}
+
+// sub_9C00B0
+void SNavBuildRecord3C::SetCells(CRTNavCellTri* pCell0, CRTNavCellTri* pCell1)
+{
+    apCell[0] = pCell0;
+    apCell[1] = pCell1;
+}

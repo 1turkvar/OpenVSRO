@@ -7,6 +7,7 @@
 
 #include "EngineCommon/EngineMath.h"            // Point2D, Line2D
 
+class CJArchiveFm;          // GFXFileManager/JArchiveFm.h
 class CRTNavCellQuad;
 class CRTNavMeshTerrain;
 
@@ -66,9 +67,10 @@ public:
     {
         return 1;
     }
-    // NavEdge::vf02 (0x9A7430) / vf03 (0x9A75E0), both retn 4: provided by chunk 105.
-    virtual int Slot02(int nArg);                                           // 2
-    virtual int Slot03(int nArg);                                           // 3
+    // NavEdge::vf02 (0x9A7430) / vf03 (0x9A75E0), both retn 4: the edge part written to /
+    // read from the archive (NavEdgeGlobal adds its two regions). Provided by chunk 105.
+    virtual int Write(CJArchiveFm* pArchive);                               // 2
+    virtual int Read(CJArchiveFm* pArchive);                                // 3
 
 public:
     NavEdgeLine m_Line;     // +04
@@ -91,9 +93,13 @@ public:
     {
         return 0;
     }
-    // NavEdgeGlobal::vf02 (0x9A73E0) / vf03 (0x9A7580), both retn 4: provided by chunk 92.
-    virtual int Slot02(int nArg);                                           // 2
-    virtual int Slot03(int nArg);                                           // 3
+    // NavEdgeGlobal::vf02 (0x9A73E0): NavEdge::Write, then the two region WORDs of the edge
+    // (CRTNavEdgeGlobal::m_awAssocRgn; a full buffer is flushed first). eax: the address the
+    // second WORD went to.
+    virtual int Write(CJArchiveFm* pArchive);                               // 2
+    // NavEdgeGlobal::vf03 (0x9A7580): NavEdge::Read, then the two region WORDs (the buffer is
+    // refilled when fewer than 2 bytes are left). eax: the address the second WORD came from.
+    virtual int Read(CJArchiveFm* pArchive);                                // 3
 };
 
 C_ASSERT(sizeof(NavEdgeGlobal) == 0x20);
@@ -124,7 +130,7 @@ public:
     // calls it for every edge. The binary leaves the last push_back's (or index computation's)
     // eax; the caller ignores it, so the rewrite returns nothing.
     virtual void LinkCells() = 0;                                           // 7
-    virtual int CallNavEdgeSlot03(int nArg);                                // 8
+    virtual int ReadNavEdge(CJArchiveFm* pArchive);                         // 8
 
     // sub_9C0A30 (__thiscall edge, cell pushed; CRTNavCellQuad::CrossEdge): the cell on the
     // other side: m_pCellB when pCell is m_pCellA, else m_pCellA.

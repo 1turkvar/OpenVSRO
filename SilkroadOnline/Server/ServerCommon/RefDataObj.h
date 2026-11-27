@@ -396,12 +396,6 @@ C_ASSERT(FIELD_OFFSET(RefObjChar, Except) == 0x3A8);
 C_ASSERT(FIELD_OFFSET(RefObjChar, HasDefaultSkill) == 0x400);
 C_ASSERT(sizeof(RefObjChar) == 0x408);
 
-// The special monster code list (singleton dword_8a8940, SpecialMonsterCodeList_ApplyToChar
-// 0x4a2650) belongs to another part of the server: RefObjChar::Read calls it through this hook
-// (the original asserts when the list does not exist).
-typedef void (*PFN_REFOBJ_APPLY_SPECIAL_MONSTER)(RefObjChar* pChar);
-extern PFN_REFOBJ_APPLY_SPECIAL_MONSTER g_pfnApplySpecialMonsterCode;
-
 // ---------------------------------------------------------------------------------------------
 // RefObjStruct (vftable 0x78d278, 0x198 bytes)
 

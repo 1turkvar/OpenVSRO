@@ -79,11 +79,17 @@ typedef std::map<DWORD, GOBJ_PARTY_SHARE> PartyShareMap;     // event ID -> shar
 class CParty
 {
 public:
-    // CParty::vf00 (0x5BB300, chunk 92): back to the pool ("why do you about to delete already
-    // deleted !!! [CParty]" when it is not taken).
+    // CParty::vf00 (0x5BB300): not taken from the pool: "why do you about to delete already
+    // deleted !!! [CParty]" and an assert; else the mark is cleared, ResetForPool and back to
+    // s_Pool.
     virtual void Release();                                                 // 0
 
-    // sub_5BABA0 (chunk 92): the reset before the party goes back to its pool.
+    // CParty::dtor (0x5BAB00; the pool's blocks): ResetForPool, then the members.
+    ~CParty();
+
+    // sub_5BABA0 (party in edi): type, master JID and ID 0, every member deleted, both lists
+    // emptied, the levels 0 (the shares stay). eax: a leftover of the list clear (both callers
+    // ignore it).
     void ResetForPool();
     // sub_5BB340 (party in eax, ID in ecx, type in dl, master pushed): the three values; 1.
     int Init(DWORD dwID, BYTE byType, DWORD dwMasterJID);
@@ -200,7 +206,8 @@ public:
     DWORD               m_dwAvgLevel;       // +30
     PartyShareMap       m_mapShare;         // +34
 
-    // CQue<CParty> (the pool; its Free is 0x5C0BC0). Provided by the chunk of its initializer.
+    // CQue<CParty> (the pool 0xCECF00, static constructor sub_5C09E0: no init function, 500 per
+    // block, the name "CParty" set by sub_5C1650; its Free is 0x5C0BC0).
     static CChunkAllocatorST<CParty> s_Pool;
 
 public:

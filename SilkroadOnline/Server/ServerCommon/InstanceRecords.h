@@ -36,6 +36,10 @@ typedef RefObjCommon RefObjCommonRow;
 // data (SM_ref).
 RefObjCommonRow* ReferenceData_FindRefObj(int nRefObjID);
 
+// sub_862DF0 (ServerCommon\ShardDB.cpp; a in eax, b in ecx): year .. second of the two
+// timestamps differ (the fraction is not compared).
+BOOL InstanceRecord_TimeDiffers(const TIMESTAMP_STRUCT* pA, const TIMESTAMP_STRUCT* pB);
+
 // Sets year .. second of a timestamp (the fraction is kept).
 inline void InstanceRecord_SetDate(TIMESTAMP_STRUCT& ts, int nYear, int nMonth, int nDay)
 {
@@ -963,6 +967,11 @@ public:
     // period through the setters and flag 2 sets nCanRecharge, nPackingState 1 and nPackingTime
     // the row's PickValue (no MeterRateTime). All setters dirty group 2. eax: a leftover.
     void SetFromPackedRentItem(const RefRentItem* pRent);
+    // sub_85FDD0 (record in edi; SR_GameServer, ServerCommon\ShardDB.cpp; the caller
+    // CInstanceItem::StartPackedRentMeter): nPackingState 0 (setter, dirty group 2), then
+    // MeterRateTime now plus nPackingTime minutes (stored without a setter, fraction 0). eax: a
+    // leftover (the caller ignores it).
+    void StartMeterFromPacking();
 };
 
 C_ASSERT(FIELD_OFFSET(CInstanceRentItemInfo, nItemDBID) == 0x18);
@@ -1089,6 +1098,10 @@ public:
     // CRefDropData::AddAssignedItemDrop): CreateRentInfo with SetFromPackedRentItem. 1; 0
     // (asserted) without the table or the row.
     BYTE CreatePackedRentInfo(CDBTable* pTable, const RefRentItem* pRent); // 0x845D80
+    // sub_845E30 (record in eax; CGObjNPC::vf398, a dropped item): a packed rent info
+    // (nPackingState 1) starts its meter (CInstanceRentItemInfo::StartMeterFromPacking). eax: a
+    // leftover (the caller ignores it).
+    void StartPackedRentMeter();                            // 0x845E30
     // The game server's binding option lookups (ShardDB.cpp, chunk 68; former placeholders
     // InstanceItem_FindBindingOptions / InstanceItem_FindBindingOption of GItem.h).
     // sub_8461A0 (record in eax, type pushed): the options of the type, NULL without them.

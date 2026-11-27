@@ -14,6 +14,7 @@
 
 class CJArchiveFm;
 struct NavPlace;            // NavMesh_new/RegionID.h
+struct SNavBuildRecord3C;   // NavMesh_new/RTNavMeshObj.h
 struct SDungeonEnterPos;    // NavMesh_new/MapLoader.h
 
 // RTNavMeshDungeon.h: the navigation mesh of a dungeon (CRTNavMeshDungeon, vftable 0xB43594 of
@@ -231,6 +232,18 @@ public:
     // (z / 320 - m_nSizeZ * (y / -3200000 - m_nSizeY * x / 320), each truncated), 0 when the map
     // has none.
     DWORD FindCellIndex(const NavPlace* pPlace);
+    // sub_9996E0 (block index in edx, mesh pushed; retn 4; CMapLoader::AcquireDungeonMesh and
+    // sub_999CF0): once per block (its map m_pMapE8 is created here) every edge of the block's
+    // object mesh with kind bit 3 (m_avecEdge[0]) is matched against the bit-3 edges of the
+    // blocks of m_vec104 (their meshes loaded on the way), both in world space; the first match
+    // goes into the map: edge index -> MAKELONG(block index, edge index of the other block).
+    // eax is a leftover the callers ignore.
+    void LinkBlockEdges(size_t nBlock);
+    // sub_998780 (pOther in eax, pEdge in ecx, pOtherWorld in edx, pWorld pushed): the two
+    // corners of each edge through its block's world matrix (rows 0 .. 2 and the translation),
+    // then CRTNavMesh::IsSameEdge(edge, other).
+    static BOOL IsSameEdgeInWorld(const SNavBuildRecord3C* pEdge, const Matrix44* pWorld,
+                                  const SNavBuildRecord3C* pOther, const Matrix44* pOtherWorld);
 
 public:
     DWORD                       m_dwCellCount;      // +18 the cell count of a grid

@@ -276,3 +276,25 @@ Vector3* CRTNavMeshTerrain::GetTerrainNormal(const NavPlace* pPlace)
         return pN1;
     return pN0;
 }
+
+// ---------------------------------------------------------------------------------------------
+// Destructor and the cell edge cleanup
+
+// CRTNavMeshTerrain::dtor: the tile normals (operator new), then the members (cells, edges,
+// instances) and the base.
+CRTNavMeshTerrain::~CRTNavMeshTerrain()
+{
+    if (m_pTileNormals)
+        operator delete(m_pTileNormals);
+}
+
+// sub_99F320. The binary checks the iterators (_Xinvarg / _Xran).
+void* CRTNavMeshTerrain::RemoveNonInternalCellEdges()
+{
+    for (std::vector<CRTNavCellQuad>::iterator it = m_vecCell.begin(); it != m_vecCell.end();
+         ++it)
+    {
+        it->RemoveNonInternalEdges();
+    }
+    return &m_vecCell;
+}

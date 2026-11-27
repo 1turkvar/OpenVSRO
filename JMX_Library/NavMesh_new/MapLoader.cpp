@@ -8,6 +8,7 @@
 #include "BSLib/Util/StringCheck.h"             // CStringLineReader, CStringProcess
 #include "GFXFileManager/GFXFileManager.h"
 #include "GFXFileManager/JArchiveFm.h"
+#include "NavMesh_new/RTNavMeshDungeon.h"
 
 static const char s_szMapLoaderFile[] =
     "D:\\WORK2005\\Source\\JMX_Library\\NavMesh_new\\MapLoader.cpp";
@@ -622,4 +623,33 @@ BOOL MakeDirectoryPath(std::string strPath)
     }
     SetCurrentDirectoryA(szCurDir);
     return TRUE;
+}
+
+// sub_9AA260. The block count is taken once; the binary checks the indexes (_Xran).
+CRTNavMeshDungeon* CMapLoader::AcquireDungeonMesh(const std::string* pstrName, WORD wDungeonID,
+                                                  BOOL bInit)
+{
+    CRTNavMeshDungeon* pMesh = (CRTNavMeshDungeon*)m_ObjMeshCache.Acquire(pstrName);
+    if (!pMesh)
+        return NULL;
+    pMesh->m_pstrName = pstrName;
+    if (bInit)
+    {
+        pMesh->SetDungeonID(wDungeonID);
+        size_t nCount = pMesh->m_vecBlock.size();
+        for (size_t i = 0; i < nCount; ++i)
+            pMesh->m_vecBlock.at(i)->LoadMesh();
+        for (size_t i = 0; i < nCount; ++i)
+            pMesh->LinkBlockEdges(i);
+    }
+    return pMesh;
+}
+
+// sub_9AA1F0
+CRTNavMeshDungeon* CMapLoader::AcquireDungeonMesh(WORD wDungeonID)
+{
+    DungeonInfoMap::iterator it = m_sDungeonInfo.find(wDungeonID);
+    if (it == m_sDungeonInfo.end())
+        return NULL;
+    return AcquireDungeonMesh(&it->second->m_sDofName, wDungeonID, TRUE);
 }

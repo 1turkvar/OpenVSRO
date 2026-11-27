@@ -9,14 +9,13 @@
 
 #include "BSLib/BSDebug.h"
 #include "BSLib/Util/StringCheck.h"
+#include "ServerCommon/RefDataMisc.h"
 #include "ServerCommon/RefDataQuest.h"
 #include "ServerFramework/ServerDataExtern.h"
 #include "ServerCommon/RefInstanceGenerator.h"
 
 static const char s_szReferenceDataFile[] =
     "D:\\WORK2005\\Source\\SilkroadOnline\\Server\\ServerCommon\\ReferenceData.cpp";
-
-PFN_REFOBJ_APPLY_SPECIAL_MONSTER g_pfnApplySpecialMonsterCode = NULL;
 
 // The singleton checks of the readers (dword_8a8944 asserted, then used).
 static CReferenceData* RefObj_GetData()
@@ -753,10 +752,12 @@ int RefObjChar::Read(CRefRow& row, int nReserved)
                       "CosCodeName[%s], DecreaseHGPPerSec[%f]", CodeName128.c_str(), (double)f);
         }
     }
-    if (!g_pfnApplySpecialMonsterCode)
+    // The special monster code list (SM dword_8a8940 / GS dword_D6AA10, created by a dynamic
+    // initializer): asserted, then used even when it does not exist.
+    CSpecialCodeList* pMonsterList = CSpecialCodeList::GetMonsterList();
+    if (!pMonsterList)
         BSAssertFail();
-    else
-        g_pfnApplySpecialMonsterCode(this);
+    pMonsterList->ApplyToChar(this);
 
     if (RefObjChar_IsCos(TypeID, 3))
     {

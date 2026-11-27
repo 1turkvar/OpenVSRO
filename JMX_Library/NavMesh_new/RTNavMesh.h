@@ -3,6 +3,8 @@
 #include <winsock2.h>
 #include <windows.h>
 
+#include <string>
+
 struct NavPlace;                // NavMesh_new/RegionID.h
 struct SNavMoveContext;
 struct Vector3;                 // EngineCommon/EngineMath.h
@@ -43,7 +45,9 @@ public:
     WORD        m_w08;          // +08
     WORD        m_w0A;          // +0A
     int         m_nType;        // +0C 1 terrain, 2 object, 3 dungeon (set by the derived class)
-    DWORD       m_dw10;         // +10
+    // +10: the key of the object mesh cache the mesh was acquired under (a dungeon mesh,
+    // CMapLoader::AcquireDungeonMesh).
+    const std::string* m_pstrName;
 };
 
 C_ASSERT(sizeof(CRTNavMesh) == 0x14);

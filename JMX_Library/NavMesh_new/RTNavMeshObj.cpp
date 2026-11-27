@@ -556,3 +556,20 @@ BOOL CRTNavMeshObj::IsEdgeUnique(const SNavBuildRecord3C* pEdge, int nVector, in
     }
     return TRUE;
 }
+
+// sub_9B30B0. The vectors are emptied with erase(begin, end) as in the binary.
+void CRTNavMeshObj::ResetForPool(int nValue)
+{
+    if (nValue)
+        return;
+    m_pLinkedMesh = NULL;
+    m_vec14.erase(m_vec14.begin(), m_vec14.end());
+    for (int i = 0; i < 2; ++i)
+        m_avecEdge[i].erase(m_avecEdge[i].begin(), m_avecEdge[i].end());
+    m_vecCell.erase(m_vecCell.begin(), m_vecCell.end());
+    m_vecGrid.clear();
+    m_vec74.erase(m_vec74.begin(), m_vec74.end());
+    m_vecEvent.erase(m_vecEvent.begin(), m_vecEvent.end());
+    m_by94 = 0;
+    m_nType = 2;
+}

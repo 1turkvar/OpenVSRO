@@ -1,5 +1,6 @@
 #include "NavMesh_new/RTNavEdge.h"
 
+#include <math.h>
 #include <vector>
 
 #include "NavMesh_new/RTNavEdgeGlobal.h"
@@ -71,10 +72,10 @@ CRTNavCellQuad* CRTNavMeshTerrain::GetCell(WORD wIndex)
 }
 
 // sub_9C0BD0: a jump to slot 3 of the edge part +0x10 (the argument passes through).
-int CRTNavEdge::CallNavEdgeSlot03(int nArg)
+int CRTNavEdge::ReadNavEdge(CJArchiveFm* pArchive)
 {
     NavEdge* pEdge = &m_NavEdge;
-    return pEdge->Slot03(nArg);
+    return pEdge->Read(pArchive);
 }
 
 // sub_9C0A30
@@ -184,6 +185,26 @@ BOOL CRTNavCellQuad::ContainsLine(const Line2D* pLine) const
         return TRUE;
     }
     return FALSE;
+}
+
+// sub_9C1050. The length is compared as a double with the float 0.2 (dbl_B45DE8).
+BOOL CRTNavCellQuad::StepTowardCenter(Point2D* pPoint) const
+{
+    static const double s_dStep = 0.199999988079071;
+    Point2D v;
+    v.x = m_fCenterX - pPoint->x;
+    v.z = m_fCenterZ - pPoint->z;
+    float fLenSq = v.z * v.z + v.x * v.x;
+    float fLen = (float)sqrt(fLenSq);
+    if ((double)fLen > s_dStep)
+    {
+        NavEdgeLine::Normalize(&v);
+        v.x = (float)(v.x * s_dStep);
+        v.z = (float)(s_dStep * v.z);
+    }
+    pPoint->x = pPoint->x + v.x;
+    pPoint->z = pPoint->z + v.z;
+    return TRUE;
 }
 
 // sub_9C14B0

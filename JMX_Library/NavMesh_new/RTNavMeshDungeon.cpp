@@ -524,3 +524,78 @@ DWORD CRTNavMeshDungeon::FindCellIndex(const NavPlace* pPlace)
         return 0;
     return it->second;
 }
+
+// ---------------------------------------------------------------------------------------------
+// The links between the edges of neighbouring blocks
+
+namespace
+{
+
+// The corner through the matrix (row vector; the sums in the binary's order).
+inline Vector3 NavDungeon_ToWorld(const Vector3* pV, const Matrix44* pM)
+{
+    Vector3 v;
+    v.x = pV->y * pM->_21 + pV->x * pM->_11 + pV->z * pM->_31 + pM->_41;
+    v.y = pM->_22 * pV->y + pV->x * pM->_12 + pV->z * pM->_32 + pM->_42;
+    v.z = pV->y * pM->_23 + pM->_13 * pV->x + pV->z * pM->_33 + pM->_43;
+    return v;
+}
+
+}  // namespace
+
+// sub_998780
+BOOL CRTNavMeshDungeon::IsSameEdgeInWorld(const SNavBuildRecord3C* pEdge, const Matrix44* pWorld,
+                                          const SNavBuildRecord3C* pOther,
+                                          const Matrix44* pOtherWorld)
+{
+    Vector3 avEdge[2];
+    avEdge[0] = NavDungeon_ToWorld(pEdge->GetVertex(0), pWorld);
+    avEdge[1] = NavDungeon_ToWorld(pEdge->GetVertex(1), pWorld);
+    Vector3 avOther[2];
+    avOther[0] = NavDungeon_ToWorld(pOther->GetVertex(0), pOtherWorld);
+    avOther[1] = NavDungeon_ToWorld(pOther->GetVertex(1), pOtherWorld);
+    return CRTNavMesh::IsSameEdge(avEdge, avOther);
+}
+
+// sub_9996E0. The binary checks every iterator (_Xran / _Xinvarg).
+void CRTNavMeshDungeon::LinkBlockEdges(size_t nBlock)
+{
+    _SDunBlock* pBlock = m_vecBlock.at(nBlock);
+    if (pBlock->m_pMapE8)
+        return;
+    pBlock->m_pMapE8 = new std::map<DWORD, DWORD>;
+    std::vector<SNavBuildRecord3C>& vecEdge =
+        static_cast<CRTNavMeshObj*>(pBlock->m_pNMO)->m_avecEdge[0];
+    DWORD dwEdge = 0;
+    for (std::vector<SNavBuildRecord3C>::iterator it = vecEdge.begin(); it != vecEdge.end();
+         ++it, ++dwEdge)
+    {
+        if (!(it->byKind & 8))
+            continue;
+        for (std::vector<DWORD>::iterator itLink = pBlock->m_vec104.begin();
+             itLink != pBlock->m_vec104.end(); ++itLink)
+        {
+            DWORD dwOther = *itLink;
+            _SDunBlock* pOther = m_vecBlock.at(dwOther);
+            pOther->LoadMesh();
+            std::vector<SNavBuildRecord3C>& vecOther =
+                static_cast<CRTNavMeshObj*>(pOther->m_pNMO)->m_avecEdge[0];
+            WORD wOtherEdge = 0;
+            std::vector<SNavBuildRecord3C>::iterator itOther = vecOther.begin();
+            for (; itOther != vecOther.end(); ++itOther, ++wOtherEdge)
+            {
+                if ((itOther->byKind & 8)
+                    && IsSameEdgeInWorld(&*it, &pBlock->m_matWorld, &*itOther,
+                                         &pOther->m_matWorld))
+                {
+                    break;
+                }
+            }
+            if (itOther != vecOther.end())
+            {
+                (*pBlock->m_pMapE8)[dwEdge] = MAKELONG((WORD)dwOther, wOtherEdge);
+                break;
+            }
+        }
+    }
+}

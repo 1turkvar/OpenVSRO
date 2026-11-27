@@ -2,6 +2,7 @@
 
 #include <winsock2.h>
 #include <windows.h>
+#include <string>
 #include <vector>
 
 #include "EngineCommon/EngineMath.h"
@@ -46,6 +47,15 @@ struct SNavBuildRecord3C
 
     // sub_9B6730 (__thiscall): the kind is 0 or 4 and the record is not used.
     BOOL IsFree() const;
+    // sub_9C0070 (record in eax; v0 in edx, dw14 in ecx; v1, cells and kind pushed; the builder
+    // sub_9B36A0): the corners, cells, +14 and kind; the line flag by18 and byUsed cleared.
+    void Set(Vector3* pVertex0, DWORD dw14Value, Vector3* pVertex1, CRTNavCellTri* pCell0,
+             CRTNavCellTri* pCell1, BYTE byKindValue);                      // 0x9C0070
+    // sub_9C00A0 (record in eax, v1 in edx, v0 in ecx; the builder sub_9B6DE0): the corners;
+    // the line flag by18 cleared.
+    void SetVertices(Vector3* pVertex0, Vector3* pVertex1);                 // 0x9C00A0
+    // sub_9C00B0 (record in eax, cell 1 in edx, cell 0 in ecx; sub_9B6DE0): the cells.
+    void SetCells(CRTNavCellTri* pCell0, CRTNavCellTri* pCell1);            // 0x9C00B0
     // sub_9B31E0 (__cdecl; sub_9B5380): the index of the record in the vector (by address);
     // -1 when it is not in it. ax (the binary leaves the full index in eax).
     static short IndexOf(const std::vector<SNavBuildRecord3C>* pVec,
@@ -128,9 +138,20 @@ BOOL NavBuild_MoveKeepsMinAngles(const std::vector<CRTNavCellTri>* pCells,
 class CRTNavMeshObj : public CRTNavMesh
 {
 public:
+    // 20-byte element of the vector +14 (its members come with chunk 106).
+    struct SRecord14
+    {
+        BYTE    ab00[0x14];
+    };
+
     // CRTNavMeshObj::ctor (0x9B2E10, chunk 106) / dtor (0x9B2F20; slot 0 0x9B2F00).
     CRTNavMeshObj();
     virtual ~CRTNavMeshObj();                                                   // 0
+    // sub_9B30B0 (mesh in edi, value pushed; CInstPool<CRTNavMeshObj>::Free and the object
+    // mesh loader sub_9AC6D0): nothing for a nonzero value; else the linked mesh is cleared,
+    // the vectors +14, the two edge vectors, the cells, the grid, +74 and +84 are emptied (their
+    // storage stays), +94 0 and the mesh type 2 again.
+    void ResetForPool(int nValue);
     // CRTNavMeshObj::vf01 (0x9B4A90, chunk 123).
     virtual BOOL FindHeight(Vector3* pPos);                                     // 1
     // CRTNavMeshObj::vf02 (0x9B5A80, chunk 123).
@@ -167,9 +188,9 @@ public:
     BOOL IsEdgeUnique(const SNavBuildRecord3C* pEdge, int nVector, int nIndex);
 
 public:
-    // +14: a vector (its element type comes with chunk 106); +24: an array of two edge vectors
-    // (the constructor's eh vector iterator; IsEdgeUnique walks both).
-    BYTE                        m_ab14[0x10];       // +14
+    std::vector<SRecord14>      m_vec14;            // +14
+    // +24: an array of two edge vectors (the constructor's eh vector iterator; IsEdgeUnique
+    // walks both).
     std::vector<SNavBuildRecord3C> m_avecEdge[2];   // +24
     std::vector<CRTNavCellTri>  m_vecCell;          // +44
     float                       m_fGridOriginX;     // +54 the grid (100-unit cells)
@@ -177,9 +198,10 @@ public:
     int                         m_nGridWidth;       // +5C
     int                         m_nGridHeight;      // +60
     std::vector<std::vector<SNavObjGridEdge> > m_vecGrid; // +64 width * height cells
-    // +74 / +84: two vectors (+84: the event entries of DispatchEdgeEvent); their element
-    // types come with chunk 106.
-    BYTE                        m_ab74[0x20];       // +74
+    // +74: names (the destructor destroys strings); +84: the event entries of
+    // DispatchEdgeEvent (4 bytes each, handed to sub_98AC00; chunk 106 types them).
+    std::vector<std::string>    m_vec74;            // +74
+    std::vector<DWORD>          m_vecEvent;         // +84
     BYTE                        m_by94;             // +94
     BYTE                        m_ab95[0x03];       // +95
     DWORD                       m_dwFlags98;        // +98 bit 3: FindEdgeCross flag 0x100
@@ -188,6 +210,8 @@ public:
 C_ASSERT(FIELD_OFFSET(CRTNavMeshObj, m_avecEdge) == 0x24);
 C_ASSERT(FIELD_OFFSET(CRTNavMeshObj, m_vecCell) == 0x44);
 C_ASSERT(FIELD_OFFSET(CRTNavMeshObj, m_vecGrid) == 0x64);
+C_ASSERT(FIELD_OFFSET(CRTNavMeshObj, m_vec74) == 0x74);
+C_ASSERT(FIELD_OFFSET(CRTNavMeshObj, m_vecEvent) == 0x84);
 C_ASSERT(FIELD_OFFSET(CRTNavMeshObj, m_dwFlags98) == 0x98);
 C_ASSERT(sizeof(CRTNavMeshObj) == 0x9C);
 

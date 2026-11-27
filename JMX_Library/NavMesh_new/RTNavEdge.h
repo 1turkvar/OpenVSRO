@@ -88,6 +88,10 @@ public:
     BOOL ContainsLine(const Line2D* pLine) const;                           // 0x9C1460
     // sub_9C14B0 (point in ecx, cell in edx): the point lies in the rectangle.
     BOOL ContainsPoint(const Point2D* pPoint) const;                        // 0x9C14B0
+    // sub_9C1050 (cell in eax, point in edi; CRTNavMeshTerrain::ResolveMove): the point moves
+    // towards the centre of the cell by at most 0.2 (the direction normalised and scaled when
+    // the centre is farther). eax 1.
+    BOOL StepTowardCenter(Point2D* pPoint) const;                           // 0x9C1050
 
 public:
     std::vector<SNavObjInstance*> m_vecObject;  // +0C the object instances over the cell (Load)

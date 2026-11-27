@@ -209,6 +209,8 @@ C_ASSERT(FIELD_OFFSET(CNavObjMeshCache, m_mapMesh) == 0x0C);
 C_ASSERT(FIELD_OFFSET(CNavObjMeshCache, m_pOwner) == 0x18);
 C_ASSERT(sizeof(CNavObjMeshCache) == 0x28);
 
+class CRTNavMeshDungeon;    // NavMesh_new/RTNavMeshDungeon.h
+
 // ---------------------------------------------------------------------------------------------
 // CMapLoader
 
@@ -282,6 +284,15 @@ public:
     // sub_9A9F50 (name in eax, loader in ecx): the dungeon info of the name (the same
     // assertion).
     SDungeonInfo* GetDungeonInfo(const std::string* pstrName);
+    // sub_9AA260 (loader in eax, name in ecx; ID, flag pushed): one more user of the dungeon mesh
+    // of the name (the object mesh cache; NULL when it does not load). The mesh keeps the name
+    // (+10); bInit sets the dungeon ID, loads the meshes of all blocks and links their edges
+    // (CRTNavMeshDungeon::LinkBlockEdges).
+    CRTNavMeshDungeon* AcquireDungeonMesh(const std::string* pstrName, WORD wDungeonID,
+                                          BOOL bInit);
+    // sub_9AA1F0 (loader in edi, ID pushed; CRegionManagerBody::LoadMesh): AcquireDungeonMesh
+    // of the .dof name of the dungeon info of the ID with bInit; NULL for an unknown ID.
+    CRTNavMeshDungeon* AcquireDungeonMesh(WORD wDungeonID);
 
 public:
     std::vector<STile2DInfo>    m_vecTile2D;        // +0004

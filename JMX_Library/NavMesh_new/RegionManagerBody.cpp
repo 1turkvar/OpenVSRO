@@ -185,6 +185,13 @@ void CRegionManagerBody::Clear()
     g_pMapLoader->Clear();
 }
 
+// NoOp_17 (0x98AA70)
+void CRegionManagerBody::OnVisitMeshA(CRTNavMesh* pMesh)
+{
+    if (pMesh->m_nType == 1)
+        static_cast<CRTNavMeshTerrain*>(pMesh)->RemoveNonInternalCellEdges();
+}
+
 // NoOp_16 (0x98AA50)
 void CRegionManagerBody::OnVisitMeshB(CRTNavMesh* pMesh)
 {
@@ -982,4 +989,24 @@ BOOL CRegionManagerBody::LoadEventZones(IGFXFileManager* pFileManager, BOOL bNoZ
     }
     ::operator delete(pszText);
     return TRUE;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Chunk 92: the destructor and slot 17
+
+// CRegionManagerBody::dtor (0x98A560): ReleaseAll (slot 4), then the members (zone
+// definitions, region infos, region names, object values, zone objects, object infos, the mesh
+// cache) and the interface.
+CRegionManagerBody::~CRegionManagerBody()
+{
+    ReleaseAll();
+}
+
+// CRegionManagerBody::vf17
+IDungeon* CRegionManagerBody::AcquireDungeon(const std::string* pstrName, WORD wDungeonID)
+{
+    CRTNavMeshDungeon* pMesh = g_pMapLoader->AcquireDungeonMesh(pstrName, wDungeonID, FALSE);
+    if (pMesh)
+        return static_cast<IDungeon*>(pMesh);
+    return NULL;
 }

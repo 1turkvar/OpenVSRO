@@ -1953,3 +1953,47 @@ WORD CPartyManager::RequestMatchingJoin(CMsg* pMsg, CGObjPC* pPC)
     pPC->m_pLifeState[PC_STATE_PARTY] = 1;
     return 1;
 }
+
+// ---------------------------------------------------------------------------------------------
+// The pool of the parties
+
+// sub_5C09E0
+CChunkAllocatorST<CParty> CParty::s_Pool(NULL, 0, 500, "CParty");
+
+// CParty::vf00
+void CParty::Release()
+{
+    if (!m_bInUse)
+    {
+        LogPrintf(0x2000000, "why do you about to delete already deleted !!! [%s]", "CParty");
+        BSAssertFail();
+        return;
+    }
+    m_bInUse = 0;
+    ResetForPool();
+    s_Pool.Free(this);
+}
+
+// CParty::dtor
+CParty::~CParty()
+{
+    ResetForPool();
+}
+
+// sub_5BABA0. The binary checks the iterators (_Xran).
+void CParty::ResetForPool()
+{
+    m_byType = 0;
+    m_dwMasterJID = 0;
+    m_dwID = 0;
+    for (PartyMemberList::iterator it = m_listMember.begin(); it != m_listMember.end(); ++it)
+    {
+        sPartyMember* pMember = *it;
+        if (pMember)
+            delete pMember;
+    }
+    m_listMember.clear();
+    m_list20.clear();
+    m_dwMaxLevel = 0;
+    m_dwAvgLevel = 0;
+}

@@ -503,12 +503,20 @@ void CSpecialCodeList::DestroyMonsterList()
     s_pSpecialMonsterCodeList = NULL;
 }
 
-// The dynamic initializer and the atexit destructor of the static monster list (SR_GameServer
-// sub_6B3420 / sub_6B34C0, no callers; the same code as SR_ShardManager's 0x4a23d0 / 0x4a2470):
-// the list exists from the start of the process. Defined after the list object, so the list is
-// constructed first.
+// The dynamic initializers of the two lists (both binaries; the stubs are in no function list):
+// SR_ShardManager 0x779450 / 0x779470 (initializer table 0x77e514 / 0x77e518) and SR_GameServer
+// 0xacd1a0 / 0xacd1c0 (table 0xad98e0 / 0xad98e4) call CreateItemList / CreateMonsterList and
+// register DestroyItemList / DestroyMonsterList with atexit (SM 0x77c370 / GS 0xad2cf0 and the
+// monster stubs SM 0x77c380 / GS 0xad2d00), item list first. Defined after the list objects, so
+// the lists are constructed first.
 namespace
 {
+
+struct SpecialItemCodeListInit
+{
+    SpecialItemCodeListInit() { CSpecialCodeList::CreateItemList(); }
+    ~SpecialItemCodeListInit() { CSpecialCodeList::DestroyItemList(); }
+};
 
 struct SpecialMonsterCodeListInit
 {
@@ -516,6 +524,7 @@ struct SpecialMonsterCodeListInit
     ~SpecialMonsterCodeListInit() { CSpecialCodeList::DestroyMonsterList(); }
 };
 
+SpecialItemCodeListInit s_SpecialItemCodeListInit;
 SpecialMonsterCodeListInit s_SpecialMonsterCodeListInit;
 
 }  // namespace

@@ -40,6 +40,11 @@ public:
     void CheckFree(void* pObj);
     // 0x996D70 (pool in edi; "_free_wrap" in IDA): frees every block and clears the counters.
     void FreeAll();
+    // The asserts of CInstPool<T>::Free (inline there) for an instance not marked in use: a
+    // cleared mark asserts "already freed" (783) with a dump of the object; another value
+    // asserts with a dump of the item found near the instance's header (793) or of the object
+    // itself (798). nObjSize: the dumped size (sizeof(T)).
+    void ReportBadInstanceFree(void* pObj, int nObjSize);
 
     // sub_997180 (data in ecx, text in edx): pszHeader, then " %02X" per byte with a line
     // break after every 16th, as long as the text fits into cchOut.
@@ -103,4 +108,63 @@ public:
         CheckFree(p);
         PushFree(p);
     }
+};
+
+// ---------------------------------------------------------------------------------------------
+// CInstPool<T> (IMemory.h; vftables CInstPool<CRTNavMeshTerrain> 0xB43AC4 and
+// CInstPool<CRTNavMeshObj> 0xB43ACC, the pool 0xD67E50 of the object meshes): a CAllocPool of
+// items holding one T behind a 12-byte header; freed instances are not destroyed but reset and
+// kept on a list of their own for reuse (their vftable saved in the header, the object
+// poisoned). The static constructor (0x9AC5C0) and the allocation (sub_9AC6D0) come with
+// chunk 106.
+template <class T>
+class CInstPool : public CAllocPool
+{
+public:
+    struct Item
+    {
+        Item*   pNext;      // +00 the next freed instance
+        BYTE    byInUse;    // +04 1 while handed out
+        BYTE    ab05[3];    // +05
+        DWORD   dwVftable;  // +08 the vftable of the freed instance
+    };
+
+    // 0x9AC5F1 (inline in the static constructor): items of the header and the object, the
+    // object at +0C.
+    CInstPool(DWORDLONG qwTypeName, int nGrow)
+        : CAllocPool(qwTypeName, sizeof(Item) + sizeof(T), nGrow)
+    {
+        m_pInstTail = NULL;
+        m_pInstHead = NULL;
+        m_nInst = 0;
+        m_nObjOffset = sizeof(Item);
+        m_nObjSize2 = sizeof(T);
+    }
+
+    // CInstPool<CRTNavMeshObj>::Free (0x98E9A0, __thiscall on the object): an instance not
+    // marked in use asserts; then the mark is cleared, the object is reset (T::ResetForPool(0)),
+    // its item checked against the pool and appended to the freed instances.
+    void Free(T* p)
+    {
+        Item* pItem = reinterpret_cast<Item*>(reinterpret_cast<BYTE*>(p) - sizeof(Item));
+        if (pItem->byInUse != 1)
+            ReportBadInstanceFree(p, sizeof(T));
+        pItem->byInUse = 0;
+        p->ResetForPool(0);
+        CheckFree(pItem);
+        ++m_nInst;
+        pItem->pNext = NULL;
+        if (m_pInstHead)
+            m_pInstTail->pNext = pItem;
+        else
+            m_pInstHead = pItem;
+        m_pInstTail = pItem;
+        pItem->dwVftable = *reinterpret_cast<DWORD*>(p);
+        *reinterpret_cast<DWORD*>(p) = 0xFEEEFEEE;
+    }
+
+public:
+    Item*   m_pInstHead;    // +50
+    Item*   m_pInstTail;    // +54
+    int     m_nInst;        // +58 freed instances
 };

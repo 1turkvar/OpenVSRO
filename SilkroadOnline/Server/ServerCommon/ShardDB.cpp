@@ -676,6 +676,38 @@ void CInstanceRentItemInfo::SetFromPackedRentItem(const RefRentItem* pRent)
     }
 }
 
+// sub_85FDD0
+void CInstanceRentItemInfo::StartMeterFromPacking()
+{
+    if (nPackingState)
+        DBRecord_SetColumn(this, s_TableInfo, nPackingState, (short)0, 2);
+    // CTimeSpan(0, 0, minutes, 0): the hours argument is folded away in the binary.
+    CTimeSpan span(0, 0, nPackingTime, 0);
+    CDateTime tMeter = CDateTime::GetCurrent() + span;
+    MeterRateTime.year = (SQLSMALLINT)tMeter.GetYear();
+    MeterRateTime.month = (SQLUSMALLINT)tMeter.GetMonth();
+    MeterRateTime.day = (SQLUSMALLINT)tMeter.GetDay();
+    MeterRateTime.hour = (SQLUSMALLINT)tMeter.GetHour();
+    MeterRateTime.minute = (SQLUSMALLINT)tMeter.GetMinute();
+    MeterRateTime.second = (SQLUSMALLINT)tMeter.GetSecond();
+    MeterRateTime.fraction = 0;
+}
+
+// sub_845E30
+void CInstanceItem::StartPackedRentMeter()
+{
+    CInstanceRentItemInfo* pInfo = m_pRentItemInfo;
+    if (pInfo && pInfo->nPackingState == 1)
+        pInfo->StartMeterFromPacking();
+}
+
+// sub_862DF0
+BOOL InstanceRecord_TimeDiffers(const TIMESTAMP_STRUCT* pA, const TIMESTAMP_STRUCT* pB)
+{
+    return pB->year != pA->year || pB->month != pA->month || pB->day != pA->day
+        || pB->hour != pA->hour || pB->minute != pA->minute || pB->second != pA->second;
+}
+
 // sub_8461A0 (record in eax, type pushed): the list of the type, NULL without one.
 CInstanceItem::BindingOptionList* CInstanceItem::FindBindingOptions(BYTE byType)
 {

@@ -108,6 +108,10 @@ public:
     // (kind 1) or global edge (kind 0). eax: the address of the walked vector; this for
     // another kind.
     void* LinkEdges(int nKind);
+    // sub_99F320 (terrain in eax; CRegionManagerBody::OnVisitMeshA): every cell drops its edges
+    // that are not internal (CRTNavCellQuad::RemoveNonInternalEdges). eax: the address of the
+    // cell vector (the caller passes it on; nobody reads it).
+    void* RemoveNonInternalCellEdges();
     // sub_99F820 (terrain in eax, position in edi): the value of the tile at x / z (no range
     // check; the indexes are computed with the divisor -20 as in the binary).
     DWORD GetTileValue(const Vector3* pPos);

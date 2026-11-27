@@ -15,6 +15,7 @@
 
 class CGObj;
 class CRTNavMesh;
+class IDungeon;             // NavMesh_new/RTNavMeshDungeon.h
 class IGFXFileManager;
 class __single_inheritance CRegionManagerBody;
 
@@ -222,7 +223,7 @@ public:
     virtual BOOL FindNearestHit(const NavPlace* pPlace, const Vector3* pFrom,
                                 const Vector3* pTo, NavPlace* pOut, float* pfDist) = 0; // 15
     virtual void NormalizePlace(NavPlace* pPlace) = 0;                        // 16
-    virtual BOOL Slot17(int nArg1, int nArg2) = 0;                              // 17
+    virtual IDungeon* AcquireDungeon(const std::string* pstrName, WORD wDungeonID) = 0; // 17
     virtual void* GetRegionNav(WORD wRegionID) = 0;                             // 18
     virtual void* GetDungeonInfo(WORD wDungeonID) = 0;                          // 19
     virtual DWORD SetMemberC4(DWORD dwValue) = 0;                               // 20
@@ -320,8 +321,10 @@ public:
     // CRegionManagerBody::vf16 (0x98B9B0): x and z into 0 .. 1920 by moving the region (field
     // regions only). eax is not set; no caller reads it.
     virtual void NormalizePlace(NavPlace* pPlace);                            // 16
-    // CRegionManagerBody::vf17 (0x98BA80, chunk 92).
-    virtual BOOL Slot17(int nArg1, int nArg2);                                  // 17
+    // CRegionManagerBody::vf17 (0x98BA80, __stdcall-like retn 8; this is not used): the
+    // dungeon mesh of the name from the map loader (AcquireDungeonMesh without bInit) as its
+    // IDungeon part (+14), NULL when it does not load.
+    virtual IDungeon* AcquireDungeon(const std::string* pstrName, WORD wDungeonID); // 17
     // CRegionManagerBody::vf18 (0x98BA60): the member +0x14 of the region's mesh (slot 31),
     // NULL without a mesh.
     virtual void* GetRegionNav(WORD wRegionID);                                 // 18
@@ -387,8 +390,9 @@ protected:
                        const std::string* pstrName);
 
     // The mesh callbacks of VisitMeshes (IDA's NoOp_17 / NoOp_16, retn 4; not empty): a terrain
-    // mesh (m_nType 1) gets sub_99F320 (chunk 92) / LinkEdges(0) (the global edges).
-    void OnVisitMeshA(CRTNavMesh* pMesh) {}     // chunk 92 (0x98AA70)
+    // mesh (m_nType 1) gets RemoveNonInternalCellEdges / LinkEdges(0) (the global edges). eax
+    // (OnVisitMeshA: the result or the mesh) is not read by the cache.
+    void OnVisitMeshA(CRTNavMesh* pMesh);       // 0x98AA70
     void OnVisitMeshB(CRTNavMesh* pMesh);       // 0x98AA50
     // sub_98D2B0 (chunk 123): slot 4 of the mesh.
     void ActivateMesh(CRTNavMesh* pMesh);

@@ -195,6 +195,49 @@ void CAllocPool::CheckFree(void* pObj)
         CheckGuard(pObj);
 }
 
+// The texts of CInstPool<T>::Free (0xB43138 / 0xB43190): as above without the "<flag>" part.
+// "Memory overwritten(%s:<pm>..) near(<arg>.. != <near>..) Header(..) \n%s"
+static const char s_szInstWrongPool[] =
+    "\xB8\xDE\xB8\xF0\xB8\xAE \xB9\xB6\xB0\xBA\xB4\xD9(%s:<pm>0x%08X) "
+    "\xB1\xD9\xBB\xE7(<arg>0x%08X != <near>0x%08X) Header(0x%08X) \n%s";
+// "Pointer not found in this pool(%s:<pm>..) near(..) Header(..) \n%s"
+static const char s_szInstNotInPool[] =
+    "\xC7\xF6\xC0\xE7 \xC7\xAE\xBF\xA1\xBC\xAD \xC3\xA3\xC0\xBB\xBC\xF6 \xBE\xF8\xB4\xC2 "
+    "\xC6\xF7\xC0\xCE\xC5\xCD(%s:<pm>0x%08X) "
+    "\xB1\xD9\xBB\xE7(<arg>0x%08X != <near>0x%08X) Header(0x%08X) \n%s";
+
+// Inline in CInstPool<T>::Free (0x98E9A0). The item (12-byte header) is searched in the blocks.
+void CAllocPool::ReportBadInstanceFree(void* pObj, int nObjSize)
+{
+    BYTE* pItem = (BYTE*)pObj - 12;
+    char szDump[200];
+    BOOL bOk;
+    if (pItem[4] == 0)
+    {
+        DumpMemory((const BYTE*)pObj, szDump, 200, "memory dump\n", nObjSize);
+        bOk = BSAssertDialog(783, s_szIMemoryFile, s_szAlreadyFreed, m_chTypeName, pObj, szDump);
+    }
+    else
+    {
+        DWORD* pBlock;
+        BYTE* pNear = FindItem(&pBlock, pItem);
+        if (pNear)
+        {
+            DumpMemory(pNear, szDump, 200, "original memory dump\n", nObjSize);
+            bOk = BSAssertDialog(793, s_szIMemoryFile, s_szInstWrongPool, m_chTypeName, this,
+                                 pObj, pNear, pBlock, szDump);
+        }
+        else
+        {
+            DumpMemory((const BYTE*)pObj, szDump, 200, "arg buff memory dump\n", nObjSize);
+            bOk = BSAssertDialog(798, s_szIMemoryFile, s_szInstNotInPool, m_chTypeName, this,
+                                 pObj, 0, pBlock, szDump);
+        }
+    }
+    if (!bOk)
+        DebugBreak();
+}
+
 void CAllocPool::FreeAll()
 {
     DWORD* pBlock = m_pFirstBlock;

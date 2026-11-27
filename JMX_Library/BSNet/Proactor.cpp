@@ -140,7 +140,13 @@ int CProactorIOCP::SignalStop()
     int nActive = m_nActive;
     if (nActive)
         return PostStopPackets(nActive);
+#ifdef JMX_FRAMEWORK_2011_08
+    // SR_GameServer 0x982390 and SR_ShardManager 0x6d3710 (the same code): 1 without active
+    // workers. The other builds keep 0 (their binaries were not checked again).
+    return 1;
+#else
     return 0;
+#endif
 }
 
 int CProactorIOCP::CloseHandler(CEventHandler* pHandler, DWORD dwReason)
