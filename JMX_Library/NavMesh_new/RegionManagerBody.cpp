@@ -60,6 +60,13 @@ BOOL RegionArea_Contains(const Vector3* pPos, const int* pnRect)
 // ---------------------------------------------------------------------------------------------
 // CRegionMeshCache
 
+// sub_98DBC0 (__stdcall cache; the CRegionManagerBody constructor): the list and the map, no
+// owner and callbacks, 16 unused meshes kept.
+CRegionMeshCache::CRegionMeshCache()
+    : m_pOwner(NULL), m_pfnLoad(NULL), m_pfnUnload(NULL), m_nMaxUnused(16)
+{
+}
+
 CRTNavMesh* CRegionMeshCache::Find(const WORD* pwRegionID)
 {
     EntryMap::iterator it = m_sRegionList.find(*pwRegionID);

@@ -1,5 +1,6 @@
 #include "GFXFileManager/JArchiveFm.h"
 
+#include <stdlib.h>
 #include <string.h>
 
 #include "GFXFileManager/GFXFileManager.h"
@@ -120,4 +121,53 @@ BYTE* CJArchiveFm::Refill(UINT nMissing)
         m_pEnd = pResult;
     }
     return pResult;
+}
+
+void CJArchiveFm::Write(const char* pSrc, UINT nSize)
+{
+    UINT nCopy = (UINT)(m_pEnd - m_pCur);
+    if (nSize < nCopy)
+        nCopy = nSize;
+    memcpy(m_pCur, pSrc, nCopy);
+    m_pCur += nCopy;
+    UINT nLeft = nSize - nCopy;
+    pSrc += nCopy;
+    if (nLeft)
+    {
+        Flush();
+        UINT nPages = nLeft - (nLeft & 0xFFF);
+        m_pFileManager->Write(m_hFile, pSrc, nPages, &m_dwWritten);
+        if (nPages != m_dwWritten)
+            abort();
+        UINT nRest = nLeft & 0xFFF;
+        memcpy(m_pCur, pSrc + nPages, nRest);
+        m_pCur += nRest;
+    }
+}
+
+DWORD CJArchiveFm::SkipBlock()
+{
+    int nSize;
+    ReadValue(nSize);
+    if (!m_bWrite && nSize >= 0 && nSize <= (int)(m_pEnd - m_pCur))
+    {
+        m_pCur += nSize;
+        return (DWORD)(INT_PTR)m_pCur;
+    }
+    Flush();
+    return m_pFileManager->Seek(m_hFile, nSize, FILE_CURRENT);
+}
+
+CJArchiveFm& CJArchiveFm::ReadString(std::string& str)
+{
+    UINT nSize;
+    ReadValue(nSize);
+    if (nSize > str.size())
+        str.append(nSize - str.size(), '\0');
+    else
+        str.erase(nSize);
+    char* pData = const_cast<char*>(str.data());
+    if (nSize)
+        Read(pData, nSize);
+    return *this;
 }

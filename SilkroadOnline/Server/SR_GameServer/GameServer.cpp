@@ -254,7 +254,7 @@ bool CGameServer::OnLocalDataInitialized()
         return false;
     }
     LogPrintf(0, "InitializeDB is Successful");
-    if (!GameDB_LoadReferenceData(GetSingleton_CShardDB()))
+    if (!GetSingleton_CShardDB()->RegisterRefTables())
     {
         LogPrintf(0x2000001, "Failed To Load Reference Data");
         return false;

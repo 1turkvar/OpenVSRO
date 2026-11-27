@@ -33,6 +33,7 @@ extern "C"
     const char* luaL_optlstring(lua_State* L, int narg, const char* def, size_t* l);
     double      luaL_optnumber(lua_State* L, int narg, double def);
     void        lua_pushnumber(lua_State* L, double n);
+    void        luaL_openlibs(lua_State* L);                                    // sub_9C26E0
 }
 
 class CScriptState
@@ -42,6 +43,10 @@ public:
     // lua_newstate with the default allocator, then the panic function sub_9C2680 stored in the
     // global state +0x58). Both members point to it. No caller reads eax.
     void Open();
+    // sub_976590 (state in esi; no caller in the binary): like Open, but only m_pMainState gets
+    // the new state (luaL_newstate inlined), and every standard library is opened into it
+    // (luaL_openlibs). Returns this.
+    CScriptState* OpenWithLibs();
 
     // 0x976640 (__cdecl, only for the event scripts' state 0xD67548: the object is a constant
     // in the original): lua_close of m_pState. Members stay as they are. No caller reads eax.

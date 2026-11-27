@@ -128,7 +128,53 @@ inline const WORD* Archive_ReadWord(CJArchiveFm* pArchive, WORD* pwValue)
     return pSrc;
 }
 
+// The CRTNavEdge whose edge part (+0x10) this is: the flag, the sides and the cell indexes
+// NavEdge::Write / Read move are its members in the rewrite.
+inline CRTNavEdge* NavEdge_GetOwner(NavEdge* pEdge)
+{
+    return reinterpret_cast<CRTNavEdge*>(reinterpret_cast<BYTE*>(pEdge)
+                                         - FIELD_OFFSET(CRTNavEdge, m_NavEdge));
+}
+
+inline void Archive_WriteByte(CJArchiveFm* pArchive, BYTE byValue)
+{
+    if (pArchive->m_pCur + 1 > pArchive->m_pEnd)
+        pArchive->Flush();
+    *pArchive->m_pCur++ = byValue;
+}
+
+inline void Archive_ReadByte(CJArchiveFm* pArchive, BYTE* pbyValue)
+{
+    if (pArchive->m_pCur + 1 > pArchive->m_pEnd)
+        pArchive->Refill((UINT)(pArchive->m_pCur - pArchive->m_pEnd + 1));
+    *pbyValue = *pArchive->m_pCur++;
+}
+
 }  // namespace
+
+// NavEdge::vf02
+int NavEdge::Write(CJArchiveFm* pArchive)
+{
+    pArchive->Write(reinterpret_cast<const char*>(&m_Line.line), 0x10);
+    CRTNavEdge* pOwner = NavEdge_GetOwner(this);
+    Archive_WriteByte(pArchive, pOwner->m_byFlag30);
+    Archive_WriteByte(pArchive, pOwner->m_bySideA);
+    Archive_WriteByte(pArchive, pOwner->m_bySideB);
+    Archive_WriteWord(pArchive, pOwner->m_wCellA);
+    return (int)(INT_PTR)Archive_WriteWord(pArchive, pOwner->m_wCellB);
+}
+
+// NavEdge::vf03
+int NavEdge::Read(CJArchiveFm* pArchive)
+{
+    pArchive->Read(reinterpret_cast<char*>(&m_Line.line), 0x10);
+    CRTNavEdge* pOwner = NavEdge_GetOwner(this);
+    Archive_ReadByte(pArchive, &pOwner->m_byFlag30);
+    Archive_ReadByte(pArchive, &pOwner->m_bySideA);
+    Archive_ReadByte(pArchive, &pOwner->m_bySideB);
+    Archive_ReadWord(pArchive, &pOwner->m_wCellA);
+    return (int)(INT_PTR)Archive_ReadWord(pArchive, &pOwner->m_wCellB);
+}
 
 // NavEdgeGlobal::vf02
 int NavEdgeGlobal::Write(CJArchiveFm* pArchive)

@@ -267,11 +267,6 @@ GAME_SINGLETON_GETTER(CEventDaemonMgr, GetSingleton_CEventDaemonMgr, g_pEventDae
 class CGameWorldMgr;
 
 // CGameWorldMgr::Sub5F9910: GameWorldMgr.h.
-// GS120 .. (reference data): sub_7245C0 (reference object in eax; drop tables +0x268, the item
-// table, the rarity, the list, the ratio pushed): the item records the monster drops.
+// sub_7245C0 (the item records the monster drops): CRefDropData::GenerateMonsterDrops
+// (ServerCommon\RefDataDrop.h).
 class CGameReferenceData;
-
-class CDBTable;
-
-void RefData_GenerateMonsterDrops(void* pRefObj, void* pDropTables, CDBTable* pTable,
-                                  DWORD dwRarity, CDBRecordList* pList, float fRatio);

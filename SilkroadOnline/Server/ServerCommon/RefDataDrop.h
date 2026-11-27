@@ -233,14 +233,37 @@ typedef std::vector<RefCustomizingReservedItemDropEntry> RefObjCustomizingDropVe
 // CRefDropData (the game server's drop draws of ServerCommon\RefItemDrop.cpp; the original
 // names the class in its assert strings; the bodies take no object, so the members are static)
 
+class CDBRecord;
 class CDBTable;
 class CInstanceItem;
 class RefObjChar;
 class RefMagicOptTables;
+struct ITEM_OPTION_BLOCK;
+
+typedef std::list<CDBRecord*> CDBRecordList;    // as BSLib\DB\Database.h
 
 class CRefDropData
 {
 public:
+    // sub_7245C0 (monster in eax; tables, item table, kind, list, ratio pushed; the drop
+    // generator of CGObjMob::CreateInventory): the list limit and the number of rounds by the
+    // kind's low nibble (1: 9 / 2, 3: 250 for MOB_RM_ROC else 60 / 10, 4: 30 / 5, 5: 60 / 60,
+    // 6: 20 / 4, 7: 30 / 8, 8: 60 / 10, else 8 / 1; the rounds from adw0C[1] of the monster's
+    // customizing entry of group 11 or 12), then the customizing drops (or the unique drops of
+    // kinds 3 and 8), the random group drops, the assigned drops, and rounds of eight draws:
+    // gold, the class draws of the selectors 0, 2, 3, 6, 10, 4 / 5 and 8 / 9, until the list
+    // limit. eax: a leftover (void here).
+    static void GenerateMonsterDrops(const RefObjChar* pMonster, RefMagicOptTables* pTables,
+                                     CDBTable* pItemTable, BYTE byKind, CDBRecordList* pList,
+                                     float fRatio);
+    // sub_724E30 (__stdcall; lines 713 / 813 of RefItemDrop.cpp): for each entry of the monster's
+    // random drop list (RefObjChar +0x298) whose ratio draw passes, DropAmountMin ..
+    // DropAmountMax items of its _RefDropItemGroup (by SelectRatio; b20 1: each row once), the
+    // equipment with white stats and the magic options of the row's RefMagicGroupID. A full list
+    // logs and ends; an unknown group logs, asserts and ends.
+    static void AddRndItemDrops(RefMagicOptTables* pTables, CDBTable* pItemTable,
+                                const RefObjChar* pMonster, CDBRecordList* pList,
+                                unsigned int nMax);
     // sub_724A00 (__stdcall; line 675 of RefItemDrop.cpp): for every entry of the monster's
     // assigned drop list (RefObjChar +0x288) with a RefItemID, DropAmountMin .. DropAmountMax
     // draws while the list holds fewer than nMax items; a draw ((g_nRandHigh << 15 |
@@ -248,8 +271,45 @@ public:
     // (RefItemID, Data 1, OptLevel, the magic options, the packed rent info) with cleared
     // dirty bits. eax: a leftover (void here).
     static void AddAssignedItemDrop(RefMagicOptTables* pTables, CDBTable* pItemTable,
-                                    const RefObjChar* pMonster,
-                                    std::list<CInstanceItem*>* pList, unsigned int nMax);
+                                    const RefObjChar* pMonster, CDBRecordList* pList,
+                                    unsigned int nMax);
+    // sub_725600 (item table in eax, tables in ecx, level in ebx; country, out reference
+    // pushed): an equipment item of class slot 0 for the level's band (m_mapLevelBand
+    // lower_bound); *ppRef the drawn reference (NULL first). NULL without a draw, for an
+    // accessory, or when InitItemOptions fails (the record is freed).
+    static CInstanceItem* CreateEquipItem(CDBTable* pItemTable, RefMagicOptTables* pTables,
+                                          DWORD dwLevel, int nCountry,
+                                          const RefObjCommon** ppRef);
+    // sub_725720 (record in esi, block pushed): the plus of new equipment (the block's when its
+    // flag 4 is set, else 5 lowered by two rand() % 5 + 1 draws), the white stats and the magic
+    // options. FALSE for no equipment, a bad slot / record (asserted) or a failed step.
+    static BOOL InitItemOptions(CInstanceItem* pItem, const ITEM_OPTION_BLOCK* pBlock);
+    // sub_725990 (__fastcall list, monster; tables, group, item table, kind pushed): the drops of
+    // the monster's customizing entry of the group: 0 equipment with the group-0 options,
+    // 6 reinforce recipes, 10 items of class selector 10, 14 return scrolls.
+    static void AddCustomizingDrop(CDBRecordList* pList, const RefObjChar* pMonster,
+                                   RefMagicOptTables* pTables, int nGroup, CDBTable* pItemTable,
+                                   BYTE byKind);
+    // sub_725FD0 (list in edi, monster in eax; tables, item table, kind, limit pushed):
+    // AddCustomizingDrop of the 16 groups while the list is below nMax, when the monster has a
+    // customizing entry of the kind.
+    static void AddCustomizingDrops(CDBRecordList* pList, const RefObjChar* pMonster,
+                                    RefMagicOptTables* pTables, CDBTable* pItemTable,
+                                    BYTE byKind, unsigned int nMax);
+    // sub_726020 (__fastcall item table, list; tables, monster pushed): the drops of a unique
+    // (kinds 3 / 8 without customizing entries): equipment with MATTR_NOT_REPARABLE, more
+    // equipment, reinforce recipes and return scrolls; the counts by Rarity 8 and the code
+    // names MOB_RM_ROC, MOB_TK_BONELORD and MOB_TQ_WHITESNAKE.
+    static void AddUniqueDrops(CDBTable* pItemTable, CDBRecordList* pList,
+                               RefMagicOptTables* pTables, const RefObjChar* pMonster);
+    // sub_726A70 (__stdcall): one item of class selector nSel (0 may become 1 by a 1 / 1000
+    // draw) into pItem: up to nTries class draws (1, x9 for kind high nibble 1, x60 / x30 / x4
+    // by the kind, or the customizing entries 12 / 1), the class slot's PickItem; equipment gets
+    // its plus (PickDropOptLevel, at most m_adw00[ItemClass - 1]), white stats and magic options,
+    // other items (3-3) the entry's dw0C as Data. 1 for an item, else 0.
+    static int DrawClassItem(RefMagicOptTables* pTables, int nSel, BYTE byKind, DWORD dwLevel,
+                             int nCountry, CInstanceItem* pItem, const RefObjChar* pMonster,
+                             float fRatio);
     // sub_726900 (level in eax, monster in ecx; kind, tables, record pushed): the gold of a
     // drop (RefMagicOptTables::PickDropGold of the level, x1 / x9 by the kind's high nibble,
     // the rarity factors of the low nibble or the monster's customizing group 11 factor) into

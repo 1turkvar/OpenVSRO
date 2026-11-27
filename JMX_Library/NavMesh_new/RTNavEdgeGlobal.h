@@ -68,7 +68,10 @@ public:
         return 1;
     }
     // NavEdge::vf02 (0x9A7430) / vf03 (0x9A75E0), both retn 4: the edge part written to /
-    // read from the archive (NavEdgeGlobal adds its two regions). Provided by chunk 105.
+    // read from the archive: the line (16 bytes), the flag and the two sides (bytes +0x20 ..
+    // +0x22) and the two cell indexes (WORDs +0x24 / +0x26; members of the owning CRTNavEdge in
+    // the rewrite). NavEdgeGlobal adds its two regions. eax: the address the last WORD went to /
+    // came from.
     virtual int Write(CJArchiveFm* pArchive);                               // 2
     virtual int Read(CJArchiveFm* pArchive);                                // 3
 
@@ -144,12 +147,17 @@ public:
     BYTE                m_byFlag30;     // +30
     BYTE                m_bySideA;      // +31 the side of the edge in the first cell
     BYTE                m_bySideB;      // +32 the side of the edge in the second cell
+    // The cell indexes of both classes (NavEdge::Write / Read move +0x30 .. +0x37 with the
+    // edge part, so they are kept in the base).
+    WORD                m_wCellA;       // +34 the index of the first cell (LinkCells)
+    WORD                m_wCellB;       // +36 the index of the second cell
 };
 
 C_ASSERT(FIELD_OFFSET(CRTNavEdge, m_pMesh) == 0x04);
 C_ASSERT(FIELD_OFFSET(CRTNavEdge, m_NavEdge) == 0x10);
 C_ASSERT(FIELD_OFFSET(CRTNavEdge, m_byFlag30) == 0x30);
 C_ASSERT(FIELD_OFFSET(CRTNavEdge, m_bySideB) == 0x32);
+C_ASSERT(FIELD_OFFSET(CRTNavEdge, m_wCellA) == 0x34);
 
 // The two edge classes add the scalar deleting destructor as slot 9 (the vectors of
 // CRTNavMeshTerrain destroy their elements through it, sub_9A2D30 / sub_9A2F30).
@@ -173,10 +181,6 @@ public:
 
     virtual void LinkCells();                                               // 7 (0x9C0A40)
     virtual ~CRTNavEdgeInternal() {}                                        // 9 (0x9A78A0)
-
-public:
-    WORD    m_wCellA;       // +34 the index of the first cell (LinkCells)
-    WORD    m_wCellB;       // +36 the index of the second cell
 };
 
 C_ASSERT(sizeof(CRTNavEdgeInternal) == 0x38);
@@ -220,8 +224,8 @@ public:
     virtual ~CRTNavEdgeGlobal() {}                                          // 9 (0x9A7830)
 
 public:
-    WORD    m_wCellA;       // +34 the index of the cell in the own region's mesh
-    WORD    m_wCellB;       // +36 the index of the cell in the other region's mesh
+    // m_wCellA / m_wCellB (+34 / +36): the index of the cell in the own region's mesh and in
+    // the other region's mesh.
     WORD    m_awAssocRgn[2]; // +38 the own region and the other one (m_sData.AssocRgn)
 };
 

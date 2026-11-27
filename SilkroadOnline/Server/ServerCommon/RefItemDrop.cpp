@@ -3,9 +3,13 @@
 #include <math.h>
 #include <stdlib.h>
 
+#include <algorithm>
 #include <list>
+#include <string>
+#include <vector>
 
 #include "BSLib/BSDebug.h"
+#include "BSLib/DB/Database.h"              // CDBTable::CreateRecord / FreeRecord
 #include "ServerCommon/InstanceRecords.h"   // InstanceItem_IsTypeID
 #include "ServerCommon/RefDataObj.h"
 #include "ServerCommon/ReferenceData.h"
@@ -16,6 +20,9 @@
 #include "SR_GameServer/EventHandlers.h"    // ItemVariance_*
 #include "SR_GameServer/GObj.h"             // TypeID_IsArmor / TypeID_IsShield / TypeID_Is3_1_6
 #include "SR_GameServer/GObjPCTokenMap.h"   // ITEM_OPTION_BLOCK
+#include "SR_GameServer/GameExtern.h"       // GameReferenceData_FindObjByCodeName
+#include "SR_GameServer/GameServerExtern.h" // GetSingleton_CGameReferenceData, Util_StrCmpNoCase
+#include "SR_GameServer/InstanceItem.h"     // CInstanceItem::SetMagParam
 
 // RefItemDrop.cpp: the game server's part of ServerCommon\RefItemDrop.cpp of the original
 // (0x71B880 .. 0x728480 of SR_GameServer): the draws from the drop class entries. The tables
@@ -232,8 +239,8 @@ extern int g_nRandHigh;
 
 // sub_724A00
 void CRefDropData::AddAssignedItemDrop(RefMagicOptTables* pTables, CDBTable* pItemTable,
-                                       const RefObjChar* pMonster,
-                                       std::list<CInstanceItem*>* pList, unsigned int nMax)
+                                       const RefObjChar* pMonster, CDBRecordList* pList,
+                                       unsigned int nMax)
 {
     const RefObjAssignedDropVector& vecDrop = pMonster->m_vecAssignedItemDrop;
     int nEntries = (int)vecDrop.size();
@@ -361,6 +368,805 @@ int CRefDropData::SetDropGold(const RefObjChar* pMonster, DWORD dwLevel, BYTE by
         BSAssertFail();
     DBRecord_SetColumn(pItem, CInstanceItem::s_TableInfo, pItem->Data, nGold, 2);
     return 1;
+}
+
+// ---------------------------------------------------------------------------------------------
+// The monster drop chain (chunk 105; the generator of CGObjMob::CreateInventory and its steps)
+
+namespace
+{
+
+const char s_szRefItemDropLine713[] =
+    "D:\\WORK2005\\Source\\SilkroadOnline\\Server\\ServerCommon\\RefItemDrop.cpp(713) : ";
+const char s_szRefItemDropLine813[] =
+    "D:\\WORK2005\\Source\\SilkroadOnline\\Server\\ServerCommon\\RefItemDrop.cpp(813) : ";
+
+// The four reinforce recipes of the unique and customizing drops (a local array of strings in
+// both bodies).
+const char* const s_apszReinforceRecipe[4] =
+{
+    "ITEM_ETC_ARCHEMY_REINFORCE_RECIPE_WEAPON_B",
+    "ITEM_ETC_ARCHEMY_REINFORCE_RECIPE_SHIELD_B",
+    "ITEM_ETC_ARCHEMY_REINFORCE_RECIPE_ARMOR_B",
+    "ITEM_ETC_ARCHEMY_REINFORCE_RECIPE_ACCESSARY_B",
+};
+
+inline BOOL RefItemDrop_IsEquip(WORD wTypeID)
+{
+    return InstanceItem_IsTypeID(wTypeID, 1);
+}
+
+// CompareStringA(0x400, NORM_IGNORECASE | NORM_IGNOREKANATYPE) == CSTR_EQUAL of the code name
+// (inline in sub_726020).
+inline BOOL RefItemDrop_IsCodeName(const RefObjCommon* pObj, const char* pszName)
+{
+    const char* pszCode = pObj->CodeName128.c_str();
+    return CompareStringA(0x400, NORM_IGNORECASE | NORM_IGNOREKANATYPE, pszCode, lstrlenA(pszCode),
+                          pszName, lstrlenA(pszName)) == CSTR_EQUAL;
+}
+
+// The DWORD at +0x10 of a magic option descriptor (read without a virtual call; m_dwValue of
+// the single value / range descriptors): the percentage MATTR_NOT_REPARABLE adds to Data.
+inline DWORD RefItemDrop_GetDescValue(const mfunc_desc* pDesc)
+{
+    return static_cast<const mfunc_single_value*>(pDesc)->m_dwValue;
+}
+
+// Data + Data * nPercent / 100 (both loaded as unsigned values; a negative share becomes 0).
+inline void RefItemDrop_AddDataPercent(CInstanceItem* pItem, DWORD dwPercent)
+{
+    int nData = pItem->Data;
+    int nAdd = (int)((double)dwPercent / 100.0 * (double)(DWORD)nData);
+    if (nAdd < 0)
+        nAdd = 0;
+    DBRecord_SetColumn(pItem, CInstanceItem::s_TableInfo, pItem->Data, nData + nAdd, 2);
+}
+
+// The columns of a new item that is not equipment (sub_724E30 / sub_726A70): variance, magic
+// parameter count and plus 0, ID64 0 (no update group).
+inline void RefItemDrop_ClearItemColumns(CInstanceItem* pItem)
+{
+    DBRecord_SetColumn(pItem, CInstanceItem::s_TableInfo, pItem->Variance, (__int64)0, 4);
+    DBRecord_SetColumn(pItem, CInstanceItem::s_TableInfo, pItem->MagParamNum, (BYTE)0, 5);
+    DBRecord_SetColumn(pItem, CInstanceItem::s_TableInfo, pItem->OptLevel, (BYTE)0, 3);
+    DBRecord_SetColumn(pItem, CInstanceItem::s_TableInfo, pItem->ID64, (__int64)0, 0);
+}
+
+// A new record of the reference object with Data 1 (sub_725990 cases 6 / 10, sub_726020):
+// RefItemID without update group; the dirty bits are not cleared.
+inline CInstanceItem* RefItemDrop_NewItem(CDBTable* pItemTable, const RefObjCommon* pObj)
+{
+    CInstanceItem* pItem = (CInstanceItem*)pItemTable->CreateRecord();
+    pItem->InitData();
+    DBRecord_SetColumn(pItem, CInstanceItem::s_TableInfo, pItem->RefItemID, pObj->ID, 0);
+    DBRecord_SetColumn(pItem, CInstanceItem::s_TableInfo, pItem->Data, 1, 2);
+    return pItem;
+}
+
+// The magic option of one level into the next parameter slot: (value << 32) | the level's ID,
+// MagParamNum the slot + 1.
+inline void RefItemDrop_SetMagicOption(CInstanceItem* pItem, BYTE bySlot, WORD wID,
+                                       DWORD dwValue)
+{
+    pItem->SetMagParam(bySlot, ((__int64)dwValue << 32) | wID);
+    DBRecord_SetColumn(pItem, CInstanceItem::s_TableInfo, pItem->MagParamNum, (BYTE)(bySlot + 1),
+                       5);
+}
+
+}  // namespace
+
+// sub_7245C0
+void CRefDropData::GenerateMonsterDrops(const RefObjChar* pMonster, RefMagicOptTables* pTables,
+                                        CDBTable* pItemTable, BYTE byKind, CDBRecordList* pList,
+                                        float fRatio)
+{
+    if (!pItemTable)
+        BSAssertFail();
+    DWORD dwLevel = pMonster->Lvl;
+    int nCountry = pMonster->Country;
+    unsigned int nMax;
+    int nRounds;
+    switch (byKind & 0x0F)
+    {
+    case 1:
+        nMax = 9;
+        nRounds = 2;
+        break;
+    case 3:
+        nMax = Util_StrCmpNoCase(pMonster->CodeName128.c_str(), "MOB_RM_ROC") != 0 ? 60 : 250;
+        nRounds = 10;
+        break;
+    case 4:
+        nMax = 30;
+        nRounds = 5;
+        break;
+    case 5:
+        nMax = 60;
+        nRounds = 60;
+        break;
+    case 6:
+        nMax = 20;
+        nRounds = 4;
+        break;
+    case 7:
+        nMax = 30;
+        nRounds = 8;
+        break;
+    case 8:
+        nMax = 60;
+        nRounds = 10;
+        break;
+    default:
+        nMax = 8;
+        nRounds = 1;
+        break;
+    }
+    const RefCustomizingReservedItemDropEntry* pEntry = NULL;
+    BOOL bEntry = FALSE;
+    if (pMonster->HasCustomizingDrop(11, byKind) == TRUE)
+    {
+        pEntry = pMonster->FindCustomizingDrop(11, byKind);
+        bEntry = TRUE;
+    }
+    else if (pMonster->HasCustomizingDrop(12, byKind) == TRUE)
+    {
+        pEntry = pMonster->FindCustomizingDrop(12, byKind);
+        bEntry = TRUE;
+    }
+    if (bEntry && pEntry)
+        nRounds = (int)pEntry->adw0C[1];
+
+    if (pMonster->HasAnyCustomizingDrop(byKind) == TRUE)
+    {
+        AddCustomizingDrops(pList, pMonster, pTables, pItemTable, byKind, nMax);
+    }
+    else if ((byKind & 0x0F) == 3 || (byKind & 0x0F) == 8)
+    {
+        AddUniqueDrops(pItemTable, pList, pTables, pMonster);
+    }
+    AddRndItemDrops(pTables, pItemTable, pMonster, pList, nMax);
+    AddAssignedItemDrop(pTables, pItemTable, pMonster, pList, nMax);
+
+    // The count is taken once; the draws below count their own items.
+    unsigned int nCount = (unsigned int)pList->size();
+    for (int nRound = 0; nRound < nRounds; ++nRound)
+    {
+        for (int nDraw = 0; nDraw < 8; ++nDraw)
+        {
+            if (nCount >= nMax)
+                return;
+            CInstanceItem* pItem = (CInstanceItem*)pItemTable->CreateRecord();
+            if (!pItem)
+                BSAssertFail();
+            pItem->InitData();
+            int nResult;
+            switch (nDraw)
+            {
+            case 0:
+                nResult = SetDropGold(pMonster, dwLevel, byKind, pTables, pItem);
+                break;
+            case 1:
+                nResult = DrawClassItem(pTables, 0, byKind, dwLevel, nCountry, pItem, pMonster,
+                                        fRatio);
+                break;
+            case 2:
+                nResult = DrawClassItem(pTables, 2, byKind, dwLevel, nCountry, pItem, pMonster,
+                                        fRatio);
+                break;
+            case 3:
+                nResult = DrawClassItem(pTables, 3, byKind, dwLevel, nCountry, pItem, pMonster,
+                                        fRatio);
+                break;
+            case 4:
+                nResult = DrawClassItem(pTables, 6, byKind, dwLevel, nCountry, pItem, pMonster,
+                                        fRatio);
+                break;
+            case 5:
+                nResult = DrawClassItem(pTables, 10, byKind, dwLevel, nCountry, pItem, pMonster,
+                                        fRatio);
+                break;
+            case 6:
+            {
+                int nSel = (rand() % 2 != 0) + 4;
+                nResult = DrawClassItem(pTables, nSel, byKind, dwLevel, nCountry, pItem,
+                                        pMonster, fRatio);
+                break;
+            }
+            case 7:
+            {
+                int nSel = (rand() % 2 != 0) + 8;
+                nResult = DrawClassItem(pTables, nSel, byKind, dwLevel, nCountry, pItem,
+                                        pMonster, fRatio);
+                break;
+            }
+            default:
+                nResult = 0;
+                break;
+            }
+            pItem->m_qwDirty = 0;
+            if (nResult == 1)
+            {
+                ++nCount;
+                pList->push_back(pItem);
+            }
+            else
+            {
+                pItemTable->FreeRecord(pItem);
+            }
+        }
+        if (nCount >= nMax)
+            return;
+    }
+}
+
+// sub_724E30
+void CRefDropData::AddRndItemDrops(RefMagicOptTables* pTables, CDBTable* pItemTable,
+                                   const RefObjChar* pMonster, CDBRecordList* pList,
+                                   unsigned int nMax)
+{
+    const RefObjRndDropVector& vecDrop = pMonster->m_vecAssignedItemRndDrop;
+    unsigned int nEntries = (unsigned int)vecDrop.size();
+    // The items still to draw of the previous entry (0 after its loop) count to the limit.
+    int nLeft = 0;
+    for (unsigned int nEntry = 0; nEntry < nEntries; ++nEntry)
+    {
+        const RefMonsterAssignedItemRndDropEntry& entry = vecDrop.at(nEntry);
+        if ((unsigned int)(nLeft + (int)pList->size()) >= nMax)
+        {
+            LogPrintf(0x1000000,
+                      "Mob inventory is full. Assigned monster item setting was bypass! (%s)",
+                      s_szRefItemDropLine713);
+            return;
+        }
+        g_nRandLow = rand();
+        g_nRandHigh = rand();
+        DWORD dwDraw = ((DWORD)g_nRandLow | (DWORD)(g_nRandHigh << 15)) % 1000000;
+        if (entry.f24 * 1000000.0 < (double)dwDraw)
+            continue;
+
+        int nMin = entry.DropAmountMin;
+        nLeft = nMin + abs(rand()) % (entry.DropAmountMax - nMin + 1);
+        std::vector<RefDropItemGroupRow*> vecGroup;
+        if (!CReferenceData::GetInstance()->GetDropItemGroup(entry.ItemGroupID, vecGroup))
+        {
+            LogPrintf(0x2000000, "Invalid DropItemGroupID is used! [DropItemGroupID: %d]",
+                      entry.ItemGroupID);
+            BSAssertFail();
+            return;
+        }
+        // The indices of the rows not drawn yet (all of them; rows of a b20 1 entry go out
+        // when drawn).
+        std::vector<BYTE> vecIndex(vecGroup.size(), 0);
+        for (unsigned int i = 0; i < vecGroup.size(); ++i)
+            vecIndex.at(i) = (BYTE)i;
+        // BUG(GS-3130): the draws repeat until nLeft items passed SelectRatio: rows that never
+        // pass loop forever, and a b20 entry divides by zero once every row was drawn.
+        while (nLeft > 0)
+        {
+            unsigned int nPick = (DWORD)abs(rand()) % (DWORD)vecIndex.size();
+            unsigned int nRow = vecIndex.at(nPick);
+            g_nRandLow = rand();
+            g_nRandHigh = rand();
+            DWORD dwRowDraw = ((DWORD)g_nRandLow | (DWORD)(g_nRandHigh << 15)) % 1000000;
+            if (dwRowDraw > (DWORD)(__int64)(vecGroup.at(nRow)->SelectRatio * 1000000.0))
+                continue;
+            if (entry.b20 == 1)
+                vecIndex.erase(std::find(vecIndex.begin(), vecIndex.end(), (BYTE)nRow));
+            const RefDropItemGroupRow* pRow = vecGroup.at(nRow);
+            const RefObjCommon* pObj =
+                CReferenceData::GetInstance()->FindRefObj((int)pRow->RefItemID);
+            if (!pObj)
+            {
+                BSAssertFail();
+                continue;
+            }
+            CInstanceItem* pItem = (CInstanceItem*)pItemTable->CreateRecord();
+            pItem->InitData();
+            DBRecord_SetColumn(pItem, CInstanceItem::s_TableInfo, pItem->RefItemID, pObj->ID, 0);
+            WORD wTypeID = pObj->TypeID;
+            if (RefItemDrop_IsEquip(wTypeID))
+            {
+                if (!ItemVariance_Init(NULL, pItem, (const RefObjItem*)pObj))
+                {
+                    pItemTable->FreeRecord(pItem);
+                    continue;
+                }
+                CReferenceData::RefMagicOptGroupVector vecMagic;
+                if (CReferenceData::GetInstance()->GetMagicOptGroup(pRow->RefMagicGroupID,
+                                                                     vecMagic) == TRUE)
+                {
+                    BYTE bySlot = 0;
+                    for (unsigned int i = 0; i < vecMagic.size(); ++i)
+                    {
+                        const RefMagicOptGroupRow* pMagic = vecMagic.at(i);
+                        if (pMagic->Type != 1)
+                            continue;
+                        const RefMagicOptLevel* pLevel =
+                            pTables->FindMagicOptLevelEntry((WORD)pMagic->MagicOptID);
+                        if (!pLevel)
+                        {
+                            LogPrintf(0x2000000, "Unregistered MagicOptionID[%d] used! : %s",
+                                      pMagic->MagicOptID, s_szRefItemDropLine813);
+                            continue;
+                        }
+                        WORD wID = pLevel->ID;
+                        DWORD dwValue = pMagic->CustomValue;
+                        if (!dwValue)
+                            dwValue = pLevel->pDesc->Random();
+                        RefItemDrop_SetMagicOption(pItem, bySlot, wID, dwValue);
+                        ++bySlot;
+                    }
+                }
+            }
+            else
+            {
+                if (!InstanceItem_IsTypeID(wTypeID, 3))
+                    BSAssertFail();
+                RefItemDrop_ClearItemColumns(pItem);
+                DBRecord_SetColumn(pItem, CInstanceItem::s_TableInfo, pItem->Data, 1, 2);
+            }
+            pItem->m_qwDirty = 0;
+            pList->push_back(pItem);
+            --nLeft;
+        }
+    }
+}
+
+// sub_725600
+CInstanceItem* CRefDropData::CreateEquipItem(CDBTable* pItemTable, RefMagicOptTables* pTables,
+                                             DWORD dwLevel, int nCountry,
+                                             const RefObjCommon** ppRef)
+{
+    *ppRef = NULL;
+    std::map<int, int>::const_iterator itBand = pTables->m_mapLevelBand.lower_bound((int)dwLevel);
+    if (itBand == pTables->m_mapLevelBand.end())
+        return NULL;
+    const RefDropItemAssign* pAssign =
+        pTables->m_aDropClass[0].PickItem(nCountry, itBand->second, (int)dwLevel, 1);
+    if (!pAssign)
+        return NULL;
+    const RefObjCommon* pObj = pAssign->pItem;
+    if (!pObj)
+        return NULL;
+    *ppRef = pObj;
+    if (!RefItemDrop_IsEquip(pObj->TypeID))
+        BSAssertFail();
+    WORD wTypeID = pObj->TypeID;
+    if (RefObj_IsAccessoryType(wTypeID))
+        return NULL;
+    CInstanceItem* pItem = (CInstanceItem*)pItemTable->CreateRecord();
+    pItem->InitData();
+    DBRecord_SetColumn(pItem, CInstanceItem::s_TableInfo, pItem->RefItemID, pObj->ID, 0);
+    pItem->ResolveRefObj();
+    if (!InitItemOptions(pItem, NULL))
+    {
+        pItemTable->FreeRecord(pItem);
+        return NULL;
+    }
+    return pItem;
+}
+
+// sub_725720
+BOOL CRefDropData::InitItemOptions(CInstanceItem* pItem, const ITEM_OPTION_BLOCK* pBlock)
+{
+    if (!pItem->RefItemID || !pItem->m_pRefObj)
+    {
+        BSAssertFail();
+        return FALSE;
+    }
+    const RefObjItem* pRef = (const RefObjItem*)pItem->m_pRefObj;
+    if (!RefItemDrop_IsEquip(pRef->TypeID))
+        return FALSE;
+    BYTE byFlags = 0;
+    if (pBlock)
+        byFlags = (BYTE)pBlock->dwFlags;
+    if (byFlags & 4)
+    {
+        if (!RefObj_IsValidSlotForItem(pRef, pBlock->byOptLevel))
+        {
+            BSAssertFail();
+            return FALSE;
+        }
+        DBRecord_SetColumn(pItem, CInstanceItem::s_TableInfo, pItem->OptLevel, pBlock->byOptLevel,
+                           3);
+    }
+    else
+    {
+        DBRecord_SetColumn(pItem, CInstanceItem::s_TableInfo, pItem->OptLevel, (BYTE)5, 3);
+        for (int i = 0; i < 2; ++i)
+        {
+            int nLevel = rand() % 5 + 1;
+            if (pItem->OptLevel > nLevel)
+                DBRecord_SetColumn(pItem, CInstanceItem::s_TableInfo, pItem->OptLevel, (BYTE)nLevel,
+                                   3);
+        }
+    }
+    if (!ItemVariance_Init(pBlock, pItem, pRef))
+        return FALSE;
+    return AddMagicOptions(pRef, pItem, pBlock) != FALSE;
+}
+
+// sub_725990: the counts are DWORD draws (the span modulo as unsigned) tested as int.
+void CRefDropData::AddCustomizingDrop(CDBRecordList* pList, const RefObjChar* pMonster,
+                                      RefMagicOptTables* pTables, int nGroup,
+                                      CDBTable* pItemTable, BYTE byKind)
+{
+    if (!pMonster || !pMonster->HasAnyCustomizingDrop(byKind) ||
+        !pMonster->HasCustomizingDrop(nGroup, byKind))
+    {
+        return;
+    }
+    const RefCustomizingReservedItemDropEntry* pEntry =
+        pMonster->FindCustomizingDrop(nGroup, byKind);
+    if (!pEntry)
+        return;
+    const DWORD dwMin = pEntry->adw0C[0];
+    const DWORD dwSpan = pEntry->adw0C[1] - dwMin + 1;
+    DWORD dwLevel = pMonster->Lvl;
+    switch (nGroup)
+    {
+    case 0:
+    {
+        int nCount = (int)(dwMin + (DWORD)abs(rand()) % dwSpan);
+        if (nCount <= 0)
+            return;
+        for (int n = 0; n < nCount; ++n)
+        {
+            const RefObjCommon* pRef = NULL;
+            CInstanceItem* pItem =
+                CreateEquipItem(pItemTable, pTables, dwLevel, pMonster->Country, &pRef);
+            if (!pItem)
+                continue;
+            BOOL bRaised = FALSE;
+            // The group-0 entries of kind 4 (copies of the entries).
+            const RefObjCustomizingDropVector& vecOpt =
+                pMonster->m_avecCustomizingReservedItemDrop[0];
+            for (unsigned int i = 0; i < vecOpt.size(); ++i)
+            {
+                RefCustomizingReservedItemDropEntry opt = vecOpt.at(i);
+                if (opt.dw04 != 4 || (DWORD)(rand() % 101) >= opt.adw0C[1])
+                    continue;
+                BYTE bySlot = pItem->MagParamNum;
+                const RefMagicOptLevel* pLevel =
+                    pTables->FindMagicOptLevelEntry((WORD)opt.adw0C[0]);
+                if (!pLevel)
+                {
+                    BSAssertFail();
+                    continue;
+                }
+                const RefMagicOptGroupByName* pGroup = pLevel->pGroup;
+                if (pGroup && !Util_StrCmpNoCase(pGroup->MOptName128.c_str(), "MATTR_NOT_REPARABLE"))
+                {
+                    // BUG(GS-3131): an accessory skips the option and also takes one back from
+                    // the item count (n), so the entry would draw one item more (CreateEquipItem
+                    // gives no accessory, so the branch is not reached).
+                    if (pRef && RefObj_IsAccessoryType(pRef->TypeID))
+                    {
+                        --n;
+                        continue;
+                    }
+                    if (bySlot < ((const RefObjItem*)pRef)->MaxMagicOptCount &&
+                        !RefObj_IsEquipOfCountry(pRef, 2))
+                    {
+                        RefItemDrop_AddDataPercent(pItem, RefItemDrop_GetDescValue(pLevel->pDesc));
+                        bRaised = TRUE;
+                    }
+                }
+                DWORD dwValue = opt.adw0C[2];
+                WORD wID = pLevel->ID;
+                if (!dwValue)
+                    dwValue = pLevel->pDesc->Random();
+                RefItemDrop_SetMagicOption(pItem, bySlot, wID, dwValue);
+            }
+            // BUG(GS-3132): the item of a Rarity 8 monster without MATTR_NOT_REPARABLE is
+            // neither kept nor freed (the record leaks).
+            if (pMonster->Rarity != 8 || bRaised)
+                pList->push_back(pItem);
+        }
+        return;
+    }
+    case 1:
+    case 11:
+    case 12:
+    case 13:
+        return;
+    case 6:
+    {
+        std::string astrRecipe[4];
+        for (int i = 0; i < 4; ++i)
+            astrRecipe[i] = s_apszReinforceRecipe[i];
+        // Two draws whose results the binary drops (the counts of sub_726020).
+        rand();
+        if (pMonster->Rarity == 8)
+            rand();
+        int nCount = (int)(dwMin + (DWORD)abs(rand()) % dwSpan);
+        for (int n = nCount; n > 0; --n)
+        {
+            int nRecipe = rand() % 4;
+            const RefObjCommon* pObj = (const RefObjCommon*)GameReferenceData_FindObjByCodeName(
+                GetSingleton_CGameReferenceData(), std::string(astrRecipe[nRecipe].c_str()));
+            if (pObj)
+                pList->push_back(RefItemDrop_NewItem(pItemTable, pObj));
+        }
+        return;
+    }
+    case 10:
+    {
+        int nCount = (int)(dwMin + (DWORD)abs(rand()) % dwSpan);
+        if (nCount <= 0)
+            return;
+        for (int n = 0; n < nCount; ++n)
+        {
+            int nClass = pTables->PickDropClass(10, dwLevel, 1000000.0f, 1);
+            if (nClass < 0)
+                continue;
+            const RefDropItemAssign* pAssign =
+                pTables->m_aDropClass[10].PickItem(pMonster->Country, nClass, (int)dwLevel, 0);
+            if (!pAssign || !pAssign->pItem)
+                return;
+            const RefObjCommon* pObj = pAssign->pItem;
+            if (!InstanceItem_IsTypeID(pObj->TypeID, 3))
+                return;
+            pList->push_back(RefItemDrop_NewItem(pItemTable, pObj));
+        }
+        return;
+    }
+    case 14:
+    {
+        rand();     // dropped, as in case 6
+        int nCount = (int)(dwMin + (DWORD)abs(rand()) % dwSpan);
+        if (pMonster->Rarity == 8 || nCount <= 0)
+            return;
+        for (int n = nCount; n > 0; --n)
+            ItemDrop_AddReturnScroll(pItemTable, pList);
+        return;
+    }
+    default:
+        BSAssertFail();
+        return;
+    }
+}
+
+// sub_725FD0
+void CRefDropData::AddCustomizingDrops(CDBRecordList* pList, const RefObjChar* pMonster,
+                                       RefMagicOptTables* pTables, CDBTable* pItemTable,
+                                       BYTE byKind, unsigned int nMax)
+{
+    if (!pMonster->HasAnyCustomizingDrop(byKind))
+        return;
+    for (int nGroup = 0; nGroup < REF_CUSTOMIZING_DROP_GROUP_COUNT; ++nGroup)
+    {
+        if (pList->size() >= nMax)
+            break;
+        AddCustomizingDrop(pList, pMonster, pTables, nGroup, pItemTable, byKind);
+    }
+}
+
+// sub_726020
+void CRefDropData::AddUniqueDrops(CDBTable* pItemTable, CDBRecordList* pList,
+                                  RefMagicOptTables* pTables, const RefObjChar* pMonster)
+{
+    DWORD dwLevel = pMonster->Lvl;
+    int nCountry = pMonster->Country;
+    const RefObjCommon* pRef = NULL;
+
+    // Equipment, MATTR_NOT_REPARABLE (level 1) on the items that have room for it.
+    int nCount = abs(rand()) % 4 + 5;
+    if (pMonster->Rarity == 8)
+        nCount = abs(rand()) % 2 + 1;
+    else if (RefItemDrop_IsCodeName(pMonster, "MOB_RM_ROC"))
+        nCount = abs(rand()) % 31 + 50;
+    RefMagicOptGroupByName* pGroup =
+        pTables->FindMagicOptByCodeName(std::string("MATTR_NOT_REPARABLE"));
+    // BUG(GS-3133): a reference data without MATTR_NOT_REPARABLE crashes here (the level lookup
+    // reads the NULL group).
+    const RefMagicOptLevel* pLevel = MagOptEachLevel_FindByID(pGroup, 1);
+    for (int i = 0; i < nCount; ++i)
+    {
+        CInstanceItem* pItem = CreateEquipItem(pItemTable, pTables, dwLevel, nCountry, &pRef);
+        if (pItem)
+        {
+            if (!pRef)
+                BSAssertFail();
+            BYTE bySlot = pItem->MagParamNum;
+            if (pLevel && bySlot < ((const RefObjItem*)pRef)->MaxMagicOptCount &&
+                !RefObj_IsEquipOfCountry(pRef, 2))
+            {
+                WORD wID = pLevel->ID;
+                DWORD dwValue = pLevel->pDesc->Random();
+                RefItemDrop_SetMagicOption(pItem, bySlot, wID, dwValue);
+                RefItemDrop_AddDataPercent(pItem, RefItemDrop_GetDescValue(pLevel->pDesc));
+            }
+            pList->push_back(pItem);
+        }
+        else if (pRef)
+        {
+            // A drawn accessory (TID3 5 or 12) does not count.
+            WORD wTypeID = pRef->TypeID;
+            if (RefItemDrop_IsEquip(wTypeID))
+            {
+                WORD wTID3 = (wTypeID >> 7) & 0x0F;
+                if (wTID3 == 5 || wTID3 == 12)
+                    --i;
+            }
+        }
+    }
+
+    // More equipment without the option.
+    nCount = abs(rand()) % 3;
+    if (RefItemDrop_IsCodeName(pMonster, "MOB_TK_BONELORD"))
+        nCount = abs(rand()) % 2;
+    else if (RefItemDrop_IsCodeName(pMonster, "MOB_TQ_WHITESNAKE"))
+        nCount = abs(rand()) % 3 + 1;
+    else if (RefItemDrop_IsCodeName(pMonster, "MOB_RM_ROC"))
+        nCount = abs(rand()) % 11 + 10;
+    else if (pMonster->Rarity == 8)
+        nCount = 0;
+    for (int n = nCount; n > 0; --n)
+    {
+        CInstanceItem* pItem = CreateEquipItem(pItemTable, pTables, dwLevel, nCountry, &pRef);
+        if (pItem)
+            pList->push_back(pItem);
+    }
+
+    // Reinforce recipes.
+    std::string astrRecipe[4];
+    for (int i = 0; i < 4; ++i)
+        astrRecipe[i] = s_apszReinforceRecipe[i];
+    nCount = abs(rand()) % 3;
+    if (RefItemDrop_IsCodeName(pMonster, "MOB_TQ_WHITESNAKE"))
+        nCount = abs(rand()) % 3 + 1;
+    else if (RefItemDrop_IsCodeName(pMonster, "MOB_RM_ROC"))
+        nCount = abs(rand()) % 51 + 50;
+    else if (pMonster->Rarity == 8)
+        nCount = abs(rand()) % 2 + 1;
+    for (int n = 0; n < nCount; ++n)
+    {
+        int nRecipe = rand() % 4;
+        std::string strName(astrRecipe[nRecipe].c_str());
+        const RefObjCommon* pObj = CReferenceData::GetInstance()->FindRefObjByCodeName(strName);
+        if (pObj)
+            pList->push_back(RefItemDrop_NewItem(pItemTable, pObj));
+    }
+
+    // Return scrolls.
+    nCount = abs(rand()) % 11 + 10;
+    if (pMonster->Rarity == 8)
+        nCount = 0;
+    else if (RefItemDrop_IsCodeName(pMonster, "MOB_RM_ROC"))
+        nCount = abs(rand()) % 51 + 100;
+    for (int n = nCount; n > 0; --n)
+        ItemDrop_AddReturnScroll(pItemTable, pList);
+}
+
+// sub_726A70
+int CRefDropData::DrawClassItem(RefMagicOptTables* pTables, int nSel, BYTE byKind, DWORD dwLevel,
+                                int nCountry, CInstanceItem* pItem, const RefObjChar* pMonster,
+                                float fRatio)
+{
+    if (!pMonster)
+    {
+        BSAssertFail();
+        return 0;
+    }
+    int nMul = 1;
+    int nTries = 1;
+    switch (byKind >> 4)
+    {
+    case 0:
+        break;
+    case 1:
+        nTries = 9;
+        nMul = 9;
+        break;
+    default:
+        BSAssertFail();
+        break;
+    }
+    if (pMonster->HasAnyCustomizingDrop(byKind) != TRUE)
+    {
+        switch (byKind & 0x0F)
+        {
+        case 3:
+            if (Util_StrCmpNoCase(pMonster->CodeName128.c_str(), "MOB_TQ_WHITESNAKE"))
+                nTries = 2 * (15 * nTries);
+            else
+                nTries *= 60;
+            break;
+        case 4:
+            nTries = 4 * nMul;
+            break;
+        case 8:
+            nTries = 2 * (15 * nMul);
+            break;
+        }
+        if (!nSel)
+            nSel = rand() % 1000 == 1;
+    }
+    else
+    {
+        if (pMonster->HasCustomizingDrop(12, byKind) == TRUE)
+        {
+            const RefCustomizingReservedItemDropEntry* pEntry =
+                pMonster->FindCustomizingDrop(12, byKind);
+            if (pEntry)
+                nTries = nMul * (int)pEntry->adw0C[0];
+        }
+        if (!nSel)
+        {
+            BOOL bDraw = TRUE;
+            int nDraw = 0;
+            if (pMonster->HasCustomizingDrop(1, byKind) == TRUE)
+            {
+                const RefCustomizingReservedItemDropEntry* pEntry =
+                    pMonster->FindCustomizingDrop(1, byKind);
+                if (pEntry)
+                    nDraw = (int)((DWORD)rand() % pEntry->adw0C[0]);
+                else
+                    bDraw = FALSE;
+            }
+            else
+            {
+                nDraw = rand() % 1000;
+            }
+            if (bDraw && nDraw == 1)
+                nSel = 1;
+        }
+    }
+    if (nTries <= 0)
+        return 0;
+    for (int nTry = 0; nTry < nTries; ++nTry)
+    {
+        int nClass;
+        if (pMonster->HasAnyCustomizingDrop(byKind) == TRUE &&
+            pMonster->HasCustomizingDrop(1, byKind) == TRUE)
+        {
+            const RefCustomizingReservedItemDropEntry* pEntry =
+                pMonster->FindCustomizingDrop(1, byKind);
+            if (!pEntry)
+                continue;
+            nClass = pTables->PickDropClass(nSel, dwLevel, fRatio, pEntry->adw0C[1]);
+        }
+        else
+        {
+            nClass = pTables->PickDropClass(nSel, dwLevel, fRatio, 1);
+        }
+        if (nClass < 0)
+            continue;
+        const RefDropItemAssign* pAssign =
+            pTables->m_aDropClass[nSel].PickItem(nCountry, nClass, (int)dwLevel, nSel < 2);
+        if (!pAssign || !pAssign->pItem)
+            continue;
+        const RefObjItem* pObj = (const RefObjItem*)pAssign->pItem;
+        DBRecord_SetColumn(pItem, CInstanceItem::s_TableInfo, pItem->RefItemID, pObj->ID, 0);
+        if (!pItem->RefItemID)
+            BSAssertFail();
+        WORD wTypeID = pObj->TypeID;
+        if (RefItemDrop_IsEquip(wTypeID))
+        {
+            BYTE byOptLevel = (BYTE)pTables->PickDropOptLevel();
+            DBRecord_SetColumn(pItem, CInstanceItem::s_TableInfo, pItem->OptLevel, byOptLevel, 3);
+            if (pItem->OptLevel > 8)
+            {
+                BSAssertFail();
+                DBRecord_SetColumn(pItem, CInstanceItem::s_TableInfo, pItem->OptLevel, (BYTE)8, 3);
+            }
+            // A plus above the class limit draws again (the columns stay set).
+            if ((int)pItem->OptLevel <= (int)pTables->m_adw00[pObj->ItemClass - 1] &&
+                ItemVariance_Init(NULL, pItem, pObj))
+            {
+                AddMagicOptions(pObj, pItem, NULL);
+                return 1;
+            }
+            continue;
+        }
+        if (!InstanceItem_IsTypeID(wTypeID, 3))
+            BSAssertFail();
+        RefItemDrop_ClearItemColumns(pItem);
+        DBRecord_SetColumn(pItem, CInstanceItem::s_TableInfo, pItem->Data, (int)pAssign->dw0C, 2);
+        return 1;
+    }
+    return 0;
 }
 
 // ---------------------------------------------------------------------------------------------

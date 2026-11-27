@@ -149,6 +149,42 @@ CRTNavMesh* CNavObjMeshCache::Acquire(const std::string* pstrName)
     return entry.pMesh;
 }
 
+// sub_9AC0C0
+CRTNavMesh* CNavObjMeshCache::AcquireEx(const std::string* pstrName, int* pnRef,
+                                        int* pbFromUnused)
+{
+    EntryMap::iterator it = m_mapMesh.find(*pstrName);
+    if (it == m_mapMesh.end())
+    {
+        *pbFromUnused = 0;
+        // As in Acquire: the original leaves pMesh to the load callback.
+        Entry entry;
+        entry.nRef = 1;
+        entry.pMesh = NULL;
+        entry.itUnused = std::list<const std::string*>::iterator();
+        if (!(m_pOwner->*m_pfnLoad)(pstrName, &entry.pMesh))
+        {
+            *pnRef = -1;
+            return NULL;
+        }
+        m_mapMesh.insert(EntryMap::value_type(*pstrName, entry));
+        *pnRef = 1;
+        return entry.pMesh;
+    }
+    Entry& entry = it->second;
+    if (entry.nRef)
+    {
+        *pbFromUnused = 0;
+    }
+    else
+    {
+        m_listUnused.erase(entry.itUnused);
+        *pbFromUnused = 1;
+    }
+    *pnRef = ++entry.nRef;
+    return entry.pMesh;
+}
+
 int CNavObjMeshCache::Release(const std::string* pstrName)
 {
     EntryMap::iterator it = m_mapMesh.find(*pstrName);

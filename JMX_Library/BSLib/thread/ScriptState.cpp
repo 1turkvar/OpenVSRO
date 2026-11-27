@@ -19,6 +19,18 @@ void CScriptState::Open()
     }
 }
 
+// sub_976590
+CScriptState* CScriptState::OpenWithLibs()
+{
+    if (m_pMainState == NULL)
+    {
+        lua_State* L = luaL_newstate();
+        m_pMainState = L;
+        luaL_openlibs(L);
+    }
+    return this;
+}
+
 // 0x976640
 void CScriptState::Close()
 {

@@ -3,6 +3,8 @@
 #include <winsock2.h>
 #include <windows.h>
 
+#include <string>
+
 class IGFXFileManager;
 
 // JArchiveFm.h: CJArchiveFm (vftable 0xB43420, 1 slot, 0x1028 bytes; jmx_library\enginecommon),
@@ -33,6 +35,18 @@ public:
     // file until a read returns nothing, the buffer is full or nMissing bytes are buffered.
     // eax: the new end of data, or the old read position when nothing moved.
     BYTE* Refill(UINT nMissing);
+    // sub_9A74F0 (size in eax, archive in ecx; the COMDAT copy in the RTNavEdgeGlobal.obj range):
+    // nSize bytes from pSrc into the buffer; what does not fit is flushed, whole 4 KB pages go
+    // straight to the file (abort() when the file manager writes fewer) and the rest into the
+    // buffer. eax: memcpy's destination (void here).
+    void Write(const char* pSrc, UINT nSize);
+    // sub_99ED70 (archive in eax): a DWORD length, then that many bytes skipped: in the buffer
+    // when reading and they are all buffered, else Flush and a seek from the current position
+    // (slot 38 of the file manager). The new read position or the seek's result.
+    DWORD SkipBlock();
+    // sub_99EDD0 (string in eax, archive in ecx): a DWORD length, the string resized to it (grown
+    // with 0 characters) and the characters read into it. Returns the archive.
+    CJArchiveFm& ReadString(std::string& str);
     // The inline reads of the loaders (rewrite helper): refill when fewer than sizeof(T) bytes
     // are buffered, then copy the value and move on.
     template <class T>

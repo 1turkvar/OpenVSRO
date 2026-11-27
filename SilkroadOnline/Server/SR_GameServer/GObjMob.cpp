@@ -28,7 +28,9 @@
 #include "SR_GameServer/GPackageItem.h"
 #include "ServerCommon/ByteStream.h"
 #include "ServerCommon/InstanceRecords.h"
+#include "ServerCommon/RefDataDrop.h"          // CRefDropData::GenerateMonsterDrops
 #include "ServerCommon/RefDataObj.h"
+#include "ServerCommon/ReferenceData.h"        // CReferenceData::m_MagicOpt
 #include "ServerCommon/ShardDB.h"
 #include "ServerCommon/TableKeeper.h"
 
@@ -278,11 +280,12 @@ int CGObjMob::CreateInventory(DWORD dwArg1)
         fRatio = g_fDropItemRatio;
 
     CDBRecordList listItems;
-    void* pRefObj = m_pRecord->m_pRefObj;
+    const RefObjChar* pRefObj = (const RefObjChar*)m_pRecord->m_pRefObj;
     CDBTable* pTable = GetSingleton_CShardDB()->GetTable(4);
     CGameReferenceData* pRefData = GetSingleton_CGameReferenceData();
-    RefData_GenerateMonsterDrops(pRefObj, (BYTE*)pRefData + 0x268, pTable, byRarity, &listItems,
-                                 fRatio);
+    CRefDropData::GenerateMonsterDrops(pRefObj,
+                                       &reinterpret_cast<CReferenceData*>(pRefData)->m_MagicOpt,
+                                       pTable, byRarity, &listItems, fRatio);
     if (listItems.size() > (unsigned int)nMinSize)
         nMinSize = (int)listItems.size();
     if (listItems.empty())

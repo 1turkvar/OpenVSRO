@@ -155,7 +155,8 @@ public:
 
     typedef std::map<WORD, Entry> EntryMap;
 
-    // sub_98DBC0 (chunk 123) / sub_98DC40 (the implicit destructor: the map, then the list).
+    // sub_98DBC0 (__stdcall; RegionManagerBody.cpp) / sub_98DC40 (the implicit destructor: the
+    // map, then the list).
     CRegionMeshCache();
 
     // sub_98DD70 (cache in eax, key in ebx): the mesh, NULL when it is not loaded.
