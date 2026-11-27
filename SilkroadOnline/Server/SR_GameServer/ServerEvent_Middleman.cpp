@@ -3,6 +3,11 @@
 #include <string>
 
 #include "BSLib/BSDebug.h"
+#include "BSLib/DB/Database.h"                      // CDBTable::SelectAll
+#include "BSLib/Util/DateTimeUtil.h"                // GM_GetLocalTimestamp
+#include "BSLib/Util/TimeSpan.h"                    // CDateTime
+#include "ServerCommon/ShardDB.h"                   // GetSingleton_CShardDB
+#include "ServerCommon/TableKeeper.h"               // CDBObjectList_DetachAndClear
 #include "BSNet/Msg.h"
 #include "ServerFramework/ServerDataExtern.h"       // LogPrintf
 #include "ServerCommon/InstanceRecords.h"           // CInstanceServerEventReward
@@ -158,6 +163,107 @@ void CServerEvent_Middleman::NotifyDetectingCount(DWORD dwTarget, DWORD dwValue,
     pMsg->WriteBytes(&dwValue, 4);
     pMsg->WriteBytes(&dwCount, 4);
     CMainProcess::SendToShardManager(pMsg);
+}
+
+// LoadSyncData (chunk 96)
+BOOL CServerEvent_Middleman::LoadSyncData()
+{
+    CDBTable* pTable = GetSingleton_CShardDB()->GetTable(0x35);
+    if (!pTable)
+    {
+        BSAssertFail();
+        return FALSE;
+    }
+    CDBRecordList listRecord;
+    if (!pTable->SelectAll(1, &listRecord))
+    {
+        CDBObjectList_DetachAndClear(&listRecord, pTable);
+        BSAssertFail();
+        return FALSE;
+    }
+    for (CDBRecordList::iterator it = listRecord.begin(); it != listRecord.end(); ++it)
+    {
+        CInstanceServerEvent* pRecord = static_cast<CInstanceServerEvent*>(*it);
+        if (!pRecord)
+        {
+            BSAssertFail();
+            // BUG(GS-3092): the records of the reference events not found went back to the
+            // table already and are still in the list: they are returned a second time.
+            CDBObjectList_DetachAndClear(&listRecord, pTable);
+            return FALSE;
+        }
+        const RefServerEvent* pRef = reinterpret_cast<CReferenceData*>(
+            GetSingleton_CGameReferenceData())->FindServerEvent((DWORD)pRecord->ID);
+        if (!pRef)
+        {
+            LogPrintf(0x2000001,
+                      "Not found RefServerEvent[%d]. Check service and date value. progress "
+                      "next data", pRecord->ID);
+            pTable->FreeRecord(pRecord);
+            continue;
+        }
+        TIMESTAMP_STRUCT tsNow;
+        GM_GetLocalTimestamp(&tsNow);
+        CDateTime dtNow((short)tsNow.year, tsNow.month, tsNow.day, tsNow.hour, tsNow.minute,
+                        tsNow.second);
+        const TIMESTAMP_STRUCT& tsBegin = pRef->tsBegin;
+        CDateTime dtBegin((short)tsBegin.year, tsBegin.month, tsBegin.day, tsBegin.hour,
+                          tsBegin.minute, tsBegin.second);
+        if ((dtBegin - dtNow).m_lSpan <= 0 && pRef->b58 == 1
+            && !SetEventData((DWORD)pRecord->ID, (DWORD)pRecord->ProgressCount,
+                             (DWORD)pRecord->AchievementCondition))
+        {
+            LogPrintf(0x2000001, "LoadSyncData()!! Failed to UpdateServerEvent[%d]",
+                      pRecord->ID);
+            BSAssertFail();
+            CDBObjectList_DetachAndClear(&listRecord, pTable);   // BUG(GS-3092)
+            return FALSE;
+        }
+    }
+    // BUG(GS-3093): the records used are never returned to the table.
+    return TRUE;
+}
+
+// sub_66FCE0 (chunk 96)
+BOOL CServerEvent_Middleman::LoadRemainRewardTimes()
+{
+    CDBTable* pTable = GetSingleton_CShardDB()->GetTable(0x36);
+    if (!pTable)
+    {
+        BSAssertFail();
+        return FALSE;
+    }
+    CDBRecordList listRecord;
+    if (!pTable->SelectAll(1, &listRecord))
+    {
+        CDBObjectList_DetachAndClear(&listRecord, pTable);
+        BSAssertFail();
+        return FALSE;
+    }
+    for (CDBRecordList::iterator it = listRecord.begin(); it != listRecord.end(); ++it)
+    {
+        CInstanceServerEventReward* pRecord = static_cast<CInstanceServerEventReward*>(*it);
+        if (pRecord)
+        {
+            if (!reinterpret_cast<CReferenceData*>(GetSingleton_CGameReferenceData())
+                     ->FindServerEventReward((DWORD)pRecord->RewardID))
+            {
+                LogPrintf(0x2000001,
+                          "Not found RefServerEvent[%d]. Check service and date value. "
+                          "progress next data", pRecord->RewardID);
+                pTable->FreeRecord(pRecord);
+                continue;
+            }
+            if (SetRemainRewardTime(pRecord))
+                continue;
+            LogPrintf(0x2000001, "Failed to InsertInstanceServerEventReward[%d]",
+                      pRecord->RewardID);
+        }
+        BSAssertFail();
+        CDBObjectList_DetachAndClear(&listRecord, pTable);       // BUG(GS-3092)
+        return FALSE;
+    }
+    return TRUE;                                                // BUG(GS-3093)
 }
 
 // sub_671500

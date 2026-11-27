@@ -495,6 +495,50 @@ CDBTable* ShardDB_GetLogTable(int nIndex)
 // ---------------------------------------------------------------------------------------------
 // The rent info accessors of CInstanceItem (0x845A10 .. 0x845E00 of SR_GameServer).
 
+// sub_8459B0 (chunk 97)
+void CInstanceItem::ReleaseRentInfo()
+{
+    CInstanceRentItemInfo* pInfo = m_pRentItemInfo;
+    if (!pInfo)
+        return;
+    CDBTable* pTable = pInfo->GetOwner();
+    if (!pTable)
+        return;
+    pTable->FreeRecord(pInfo);
+    m_pRentItemInfo = NULL;
+}
+
+// sub_845E50 (chunk 97)
+void CInstanceItem::ReleaseBindingOptions()
+{
+    if (!m_mapBindingOptions.size())
+        return;
+    for (BindingOptionMap::iterator it = m_mapBindingOptions.begin();
+         it != m_mapBindingOptions.end(); ++it)
+    {
+        BindingOptionList& list = it->second;
+        if (!list.size())
+            continue;
+        for (BindingOptionList::iterator itOpt = list.begin(); itOpt != list.end(); ++itOpt)
+        {
+            if (!*itOpt)
+                continue;
+            CDBTable* pTable = (*itOpt)->GetOwner();
+            if (pTable)
+            {
+                pTable->FreeRecord(*itOpt);
+                *itOpt = NULL;
+            }
+            else
+            {
+                BSAssertFail();
+            }
+        }
+        list.clear();
+    }
+    m_mapBindingOptions.clear();
+}
+
 // sub_845A10
 BYTE CInstanceItem::SetRentItemDBID(__int64 nItemDBID)
 {

@@ -348,10 +348,8 @@ inline BOOL TypeID_Is3_3_13(const WORD* pwTypeID)
 // ---------------------------------------------------------------------------------------------
 // Map.cpp (CMap::FitPlace); provided by GS157 (CInstanceItem), GS34 / GS35 (CGObjChar, CGObjPC)
 
-// sub_845E50 (record in eax): the binding options back to their table; sub_8459B0 (record in
-// esi): the rent info back to its table (+0xD4 = NULL).
-void InstanceItem_ReleaseBindingOptions(CInstanceItem* pRecord);
-void InstanceItem_ReleaseRentInfo(CInstanceItem* pRecord);
+// sub_845E50 / sub_8459B0: CInstanceItem::ReleaseBindingOptions / ReleaseRentInfo
+// (ServerCommon\InstanceRecords.h, chunk 97).
 // sub_845A60 (pRecord in eax, pOther in ecx): the rent info of both match.
 BOOL InstanceItem_IsSameRent(CInstanceItem* pRecord, CInstanceItem* pOther);
 // sub_8461A0 / sub_8460F0: CInstanceItem::FindBindingOptions / FindBindingOption

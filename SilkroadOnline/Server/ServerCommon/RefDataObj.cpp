@@ -82,8 +82,12 @@ RefObjCommon::RefObjCommon()
     }
 }
 
+// GS sub_6B2BE0: Link and the ID 0, the teleport flags emptied, then the members.
 RefObjCommon::~RefObjCommon()
 {
+    Link = 0;
+    ID = 0;
+    TeleportFlags.clear();
 }
 
 int RefObjCommon::Read(CRefRow& row, int)
@@ -697,7 +701,12 @@ int RefObjChar::Read(CRefRow& row, int nReserved)
                   "Can't find associated character data [RefObjCommon ID: %d, RefChar ID: %d]",
                   nID, Link);
         BSAssertFail();
+#ifdef SR_GAMESERVER
+        // The game server's copy (RefObjChar::vf01 0x6A58F0) returns 0 here (xor eax, eax).
+        return 0;
+#else
         return nID;
+#endif
     }
 
     CRefRow ch(pCharRow);
@@ -1161,16 +1170,25 @@ void CRefCharGen::AddEntry(int nRefObjID)
     WORD w = pObj->TypeID;
     BYTE btCountry = pObj->Country;
     BYTE btGender = 0xFF;
+    // GS 0x6A29A0 / SM 0x48d790: an object that is neither a player character nor a gendered
+    // item asserts twice; a gender of 0xFF once.
+    bool bKnown = false;
     if (w & 2)
     {
         if ((w & 0x1C) == 4)
+        {
             btGender = static_cast<RefObjChar*>(pObj)->CharGender;
+            bKnown = true;
+        }
     }
     else if ((w & 0x1C) == 0xC && (w & 0x60) == 0x20)
     {
         btGender = static_cast<RefObjItem*>(pObj)->ReqGender;
+        bKnown = true;
     }
-    if (btGender == 0xFF)
+    if (!bKnown)
+        BSAssertFail();
+    if (!bKnown || btGender == 0xFF)
         BSAssertFail();
     if (btCountry < 3)
     {

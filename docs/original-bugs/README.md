@@ -626,3 +626,8 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [GS-3674](GS-3674.md) | SR_GameServer quest | minor | the block mission NPC list (LuaInsertMissionNPC) is not emptied after the copy |
 | [GS-3675](GS-3675.md) | SR_GameServer quest script | crash | unchecked counts of the quest scripts overflow fixed arrays |
 | [GS-3676](GS-3676.md) | SR_GameServer quest | minor | each CBasicQuest constructor re-registers the script functions and leaks the previous quest script data |
+| [GS-3092](GS-3092.md) | SR_GameServer server event | crash | server event sync loading returns records to their table twice on a failure |
+| [GS-3093](GS-3093.md) | SR_GameServer server event | minor | server event sync loading never returns the records it used |
+| [GS-3094](GS-3094.md) | SR_GameServer schedule | minor | temple gate opening leaks its notice on every failure path |
+| [GS-3110](GS-3110.md) | SR_GameServer trigger | minor | a trigger bound twice to a game world leaks |
+| [GS-3111](GS-3111.md) | SR_GameServer reference data | minor | a duplicate gacha free parameter entry leaks |

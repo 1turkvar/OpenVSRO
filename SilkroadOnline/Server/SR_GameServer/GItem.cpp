@@ -393,8 +393,8 @@ BOOL CGItem::Initialize(DWORD dwWorldLayer, DWORD dwGameID, CInstanceObj* pRecor
 
 void CGItem::Release()
 {
-    InstanceItem_ReleaseBindingOptions(GetRecord());
-    InstanceItem_ReleaseRentInfo(GetRecord());
+    GetRecord()->ReleaseBindingOptions();
+    GetRecord()->ReleaseRentInfo();
     CGObj::Release();
     m_strDropper.clear();
     m_byLifeState = 0;

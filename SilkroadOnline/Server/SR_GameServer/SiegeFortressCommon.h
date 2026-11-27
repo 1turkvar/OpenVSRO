@@ -282,6 +282,15 @@ public:
     BOOL LoadBattleRecords();                                               // 0x629590
     BOOL LoadStoneStates();                                                 // 0x6297E0
     BOOL LoadStructs();                                                     // 0x629A40
+    // sub_629C60 (__stdcall fortress; CGameWorldMgr::OnMsgBC10 for a siege world): the object
+    // records of m_list48 become guards / barricades (m_mapObject by ID) at their own place,
+    // the structure records of m_list54 structures (m_mapStruct by RefEventStructID) at the
+    // place of their spot (map +0xD0 of the reference data); every record leaves its list. A
+    // place without a cell skips the record (a structure is logged). A missing reference
+    // object / spot / AI is asserted and 0; a failed spawn is asserted, its record goes back to
+    // its table and 0. Then SetDword0C, and the DWORD +0x0C 0 again without a type 2 structure
+    // whose State has bit 0 clear. 1.
+    int SpawnObjects();                                                     // 0x629C60
     // sub_62A330 (fortress in eax, guild ID pushed; sub_6352C0): the stone state of the guild
     // (the record asserted, then read), NULL without one.
     SiegeFortressStoneState* FindStoneState(DWORD dwGuildID);              // 0x62A330

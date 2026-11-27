@@ -71,6 +71,44 @@ void CGameSJ_TempleOfAnubisAndIsisGate::NotifyTempleWorld()
     pWorld->SendToInstance(1, pMsg);
 }
 
+// CGameSJ_TempleOfAnubisAndIsisGate::vf09 (chunk 96). The binary keeps no result.
+void CGameSJ_TempleOfAnubisAndIsisGate::OnUpdateMsg(CMsg* pMsg, DWORD /*dwArg2*/)
+{
+    if (!pMsg)
+    {
+        LogPrintf(0x2000001, "ScheduleJob : Msg is NULL - Update(State) %s(Define)",
+                  m_Info.strDefine.c_str());
+        return;
+    }
+    pMsg->Read(m_by70);
+    if (m_by70 == 1)
+    {
+        pMsg->Read(m_by71);
+        pMsg->Read(m_by72);
+        NotifyTempleWorld();
+    }
+    else if (m_by70 == 2)
+    {
+        pMsg->Read(m_Gate.dwWorldA);
+        pMsg->Read(m_Gate.wLayerA);
+        pMsg->Read(m_Gate.dwWorldB);
+        pMsg->Read(m_Gate.wLayerB);
+        pMsg->Read(m_by73);
+        for (int nRow = 0; nRow < 2; ++nRow)
+        {
+            for (int i = 0; i < 4; ++i)
+                pMsg->Read(m_abGate[nRow][i]);
+        }
+        OpenGates();
+    }
+}
+
+// sub_67B7E0 (chunk 96)
+void CGameSJ_TempleOfAnubisAndIsisGate::OpenGates()
+{
+    GameSJ_OpenTempleGates(&m_Gate, m_by73, 0, this, GameSJ_ScheduleLogLevel());
+}
+
 // ---------------------------------------------------------------------------------------------
 // Chunk 95: the end of the job
 

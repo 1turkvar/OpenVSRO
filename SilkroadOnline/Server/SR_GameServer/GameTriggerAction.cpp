@@ -307,6 +307,77 @@ int CGameTriggerVariable::LoadVariables(DWORD dwOwnerID, GameTriggerVariableMap*
 // ---------------------------------------------------------------------------------------------
 // CGameTrigger
 
+// sub_67DC60 (chunk 96). The results of Reset and Init are not tested.
+CGameTrigger::CGameTrigger(const RefTrigger* pRef, DWORD dwWorldLayer)
+    : m_dwWorldLayer(MAKELONG(1, 1))
+{
+    CGameTriggerVariable::ClearMap(&m_mapVariable);
+    Reset();
+    Init(pRef, dwWorldLayer);
+}
+
+// sub_67E600 (chunk 96)
+int CGameTrigger::Reset()
+{
+    m_pEventMap = NULL;
+    int nResult;
+    if (m_Events.ResetEvents() != 1 || m_Conditions.ClearConditions() != 1
+        || m_Actions.ClearActions() != 1
+        || (nResult = CGameTriggerVariable::ClearMap(&m_mapVariable)) != 1)
+    {
+        BSAssertFail();
+        return 0;
+    }
+    m_nRefTriggerID = 0;
+    m_dwIsActive = 1;
+    m_dwIsRepeat = 0;
+    return nResult;
+}
+
+// sub_67EBD0 (chunk 96). The bind maps are the multimaps of the reference data (equal_range),
+// the trigger rows a checked find.
+int CGameTrigger::LoadTriggers(std::map<DWORD, CGameTrigger*>* pMap, DWORD dwWorldLayer,
+                               GameTriggerEventMap* pEventMap)
+{
+    if (!pEventMap)
+    {
+        BSAssertFail();
+        return 0;
+    }
+    typedef CReferenceData::RefTriggerBindMap BindMap;
+    std::pair<BindMap::iterator, BindMap::iterator> categories =
+        TriggerRefData()->m_mmapGameWorldBindTriggerCategory.equal_range((int)(WORD)dwWorldLayer);
+    for (BindMap::iterator itCat = categories.first; itCat != categories.second; ++itCat)
+    {
+        RefTriggerBind* pCategory = itCat->second;
+        std::pair<BindMap::iterator, BindMap::iterator> triggers =
+            TriggerRefData()->m_mmapTriggerCategoryBindTrigger.equal_range(pCategory->ID2);
+        for (BindMap::iterator itTrig = triggers.first; itTrig != triggers.second; ++itTrig)
+        {
+            CReferenceData::RefTriggerMap& mapTrigger = TriggerRefData()->m_mapTrigger;
+            CReferenceData::RefTriggerMap::iterator itRef = mapTrigger.find(itTrig->second->ID2);
+            if (itRef == mapTrigger.end() || !itRef->second)
+            {
+                BSAssertFail();
+                return 0;
+            }
+            CGameTrigger* pTrigger = new CGameTrigger(itRef->second, dwWorldLayer);
+            if (!pTrigger)
+                return 0;
+            if (pTrigger->Load(pEventMap) != 1)
+            {
+                delete pTrigger;
+                return 0;
+            }
+            // BUG(GS-3110): a trigger whose ID is in the map already is not inserted and never
+            // deleted (bound through two categories of the world).
+            pMap->insert(std::map<DWORD, CGameTrigger*>::value_type(
+                (DWORD)pTrigger->m_nRefTriggerID, pTrigger));
+        }
+    }
+    return 1;
+}
+
 // sub_67EAA0
 int CGameTrigger::Init(const RefTrigger* pRef, DWORD dwWorldLayer)
 {

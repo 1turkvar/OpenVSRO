@@ -1102,6 +1102,17 @@ public:
     // (nPackingState 1) starts its meter (CInstanceRentItemInfo::StartMeterFromPacking). eax: a
     // leftover (the caller ignores it).
     void StartPackedRentMeter();                            // 0x845E30
+    // sub_8459B0 (record in esi; CGItem::vf214, chunk 97): the rent info back to its table and
+    // NULL; nothing without rent info or its table.
+    void ReleaseRentInfo();                                 // 0x8459B0
+    // sub_845E50 (record in eax; CGItem::vf214, chunk 97): with binding options, every option of
+    // every list back to its table (NULL in the list; an option without its table asserts and
+    // stays), each list emptied, then the map. eax: a leftover (void here).
+    void ReleaseBindingOptions();                           // 0x845E50
+    // sub_6BEA80 (__thiscall, chunk 97; CGObjPC::vf139, sub_60F8A0; game server only, defined in
+    // ServerCommon\RefInstanceGenerator.cpp): ItemVariance_Init without an option block for the
+    // reference object of the record. Its result.
+    int InitVariance();                                     // 0x6BEA80
     // The game server's binding option lookups (ShardDB.cpp, chunk 68; former placeholders
     // InstanceItem_FindBindingOptions / InstanceItem_FindBindingOption of GItem.h).
     // sub_8461A0 (record in eax, type pushed): the options of the type, NULL without them.

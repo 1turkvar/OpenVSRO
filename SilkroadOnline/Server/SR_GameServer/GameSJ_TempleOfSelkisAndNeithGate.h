@@ -121,6 +121,39 @@ public:
 C_ASSERT(sizeof(CGameSJ_ChinsTomb) == 0x74);
 
 // ---------------------------------------------------------------------------------------------
+// The two temple instances a gate job opens (+0x74 of the Selkis / Anubis jobs; the update
+// message of state 2 reads them in the order world A, layer A, world B, layer B).
+struct TEMPLE_GATE_WORLDS
+{
+    DWORD   dwWorldA;       // +00 (only the WORD is used)
+    DWORD   dwWorldB;       // +04
+    WORD    wLayerA;        // +08
+    WORD    wLayerB;        // +0A
+};
+
+C_ASSERT(sizeof(TEMPLE_GATE_WORLDS) == 0x0C);
+
+class CGameSJ_TempleOfAnubisAndIsisGate;
+
+// sub_67A820 / sub_67B7E0 (one source; __thiscall on the job, the slots 9 of state 2): the
+// notice 0x300C {WORD 0x0C18, BYTE byNotifyKind, BYTE byGateKind, the gate bytes of pStates when
+// given} is allocated first. Without the game world INS_TEMPLE_DEFAULT or its reference nothing
+// else happens (the notice is not released). Four gates: the enter / leave gates of world A and
+// of world B (GameGate_ReadEnterGate / ReadLeaveGate of their world references) between the
+// template (layer 1) and the instance; the condition of every gate by byGateKind (1 trader or
+// thief, 2 hunter, 3 everybody; 0 asserts and ends). A missing gate parameter asserts and ends.
+// Then per instance (A, then B): its public instance must exist (asserted, the end) and is
+// bound to its layer (another result asserted); its world object (a CDataDrivenGameWorld) gets
+// the teleports "INS_TEMPLE_TELEPORT" of its two gates whose place has a cell (the enter gate's
+// one also joins the layer objects, AddLayerObject), then its slot 47 (CheckWorldLayer) with the
+// key when it runs on this server. For A this is skipped when byGateKind is 0 (it cannot be
+// here). Then "[%s] And [%s] Temple gate is now Opened!!" with the code names of both world
+// references at dwLogLevel and the notice to every game world. See BUG(GS-3094).
+void GameSJ_OpenTempleGates(const TEMPLE_GATE_WORLDS* pWorlds, BYTE byGateKind,
+                            BYTE byNotifyKind, CGameSJ_TempleOfAnubisAndIsisGate* pStates,
+                            DWORD dwLogLevel);
+
+// ---------------------------------------------------------------------------------------------
 // CGameSJ_TempleOfSelkisAndNeithGate (vftable 0xB07468, 11 slots, 0x88 bytes; ctor 0x675530
 // __stdcall, chunk 95, with the define SCHEDULE_DEF_EGYPT_TEMPLE_OF_SELKIS_AND_NEITH): the
 // schedule job of the gate of the temple of Selkis and Neith. The end message carries the two
@@ -155,7 +188,10 @@ public:
     // CGameSJ_TempleOfSelkisAndNeithGate::vf07 (0x67A430): CloseGates, the end log line and the
     // schedule log. The binary returns 1.
     virtual void OnEnd(CDateTime& now);                                         // 7
-    // CGameSJ_TempleOfSelkisAndNeithGate::vf09 (0x67A5B0, chunk 95).
+    // CGameSJ_TempleOfSelkisAndNeithGate::vf09 (0x67A5B0, chunk 96): the state BYTE m_by70
+    // (CMsg::Read, which pops from the end when the message reads backwards); state 1 the bytes
+    // m_by71 / m_by72 and NotifyTempleWorld, state 2 the worlds m_Gate and m_by73 and
+    // OpenGates. Without a message "ScheduleJob : Msg is NULL - Update(State) %s(Define)".
     virtual void OnUpdateMsg(CMsg* pMsg, DWORD dwArg2);                        // 9
     // 0x67B5B0 (one folded body with CGameSJ_TempleOfAnubisAndIsisGate slot 10): a BYTE (not
     // kept), the worlds m_awWorld[0], m_awLayer[0], m_awWorld[1], m_awLayer[1] and the bytes
@@ -172,13 +208,16 @@ public:
     // instance manager (the world reference is looked up first and not used), then "[%s]
     // Temple gate is now closed!!" with "Selkis And Neith".
     void CloseGates();
+    // sub_67A820 (__thiscall; vf09 state 2, chunk 96): GameSJ_OpenTempleGates with the notice
+    // kind 2, no gate bytes, log level 0.
+    void OpenGates();
 
 public:
-    BYTE    m_by70;         // +70 (0 by SetScheduleInfo)
+    BYTE    m_by70;         // +70 (0 by SetScheduleInfo; the update state)
     BYTE    m_by71;         // +71 (0 by SetScheduleInfo, from the end message)
     BYTE    m_by72;         // +72 (0 by SetScheduleInfo)
-    BYTE    m_by73;         // +73 (from the end message)
-    BYTE    ab74[0x0C];     // +74
+    BYTE    m_by73;         // +73 (from the end / update message: the gate condition kind)
+    TEMPLE_GATE_WORLDS m_Gate;  // +74 the instances the update opens
     WORD    m_awWorld[2];   // +80 the temple instance worlds
     WORD    m_awLayer[2];   // +84 their layers
 };
@@ -221,7 +260,9 @@ public:
     virtual BOOL OnBegin();                                                     // 5
     virtual BOOL OnTick(CDateTime& now) { return TRUE; }                        // 6 (0x677A00)
     virtual void OnEnd(CDateTime& now);                                         // 7 (0x67B280, chunk 95)
-    virtual void OnUpdateMsg(CMsg* pMsg, DWORD dwArg2);                        // 9 (0x67B3D0, chunk 95)
+    // CGameSJ_TempleOfAnubisAndIsisGate::vf09 (0x67B3D0, chunk 96): as the Selkis slot 9; state
+    // 2 also reads the two rows of four gate bytes before OpenGates.
+    virtual void OnUpdateMsg(CMsg* pMsg, DWORD dwArg2);                        // 9
     // 0x67B5B0: the body of CGameSJ_TempleOfSelkisAndNeithGate::OnEndMsg (one folded code).
     virtual BOOL OnEndMsg(CMsg* pMsg, DWORD dwArg2);                            // 10
 
@@ -237,13 +278,16 @@ public:
     // 0x67C1A0 (IDA's CMsg::WriteBytes_wrap; job in eax, packet in ebx; sub_67B7E0): the two
     // rows of four gate bytes, byte by byte; nothing without a packet. The caller ignores ax.
     void WriteGateStates(CMsg* pMsg);
+    // sub_67B7E0 (__thiscall; vf09 state 2, chunk 96): GameSJ_OpenTempleGates with the notice
+    // kind 0, the gate bytes, the schedule log level.
+    void OpenGates();
 
 public:
-    BYTE    m_by70;             // +70
+    BYTE    m_by70;             // +70 the update state
     BYTE    m_by71;             // +71
     BYTE    m_by72;             // +72
-    BYTE    m_by73;             // +73
-    BYTE    ab74[0x0C];         // +74
+    BYTE    m_by73;             // +73 the gate condition kind
+    TEMPLE_GATE_WORLDS m_Gate;  // +74
     WORD    m_awWorld[2];       // +80
     WORD    m_awLayer[2];       // +84
     BYTE    m_abGate[2][4];     // +88

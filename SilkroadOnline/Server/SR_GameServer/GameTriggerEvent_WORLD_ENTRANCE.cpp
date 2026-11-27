@@ -40,6 +40,19 @@ GAME_TRIGGER_DEFINE_CREATE(CGameTriggerEvent_MONSTER_KILL)          // sub_699B7
 GAME_TRIGGER_DEFINE_LEAF(CGameTriggerEvent_MONSTER_KILL)            // 0x699900 / 0x699B80
 GAME_TRIGGER_DEFINE_LEAF(CGameTriggerEvent_WORLD_CREATE)            // 0x6995B0 / 0x699A40
 GAME_TRIGGER_DEFINE_LEAF(CGameTriggerEvent_WORLD_ENTRANCE)          // 0x699690 / 0x699A90
+GAME_TRIGGER_DEFINE_LEAF(CGameTriggerEvent_SELECT_TALK_WINDOW)      // 0x699770 / 0x699AE0
+
+// CGameTriggerEvent_POSITION_EVENTZONE::ctor (0x699850, chunk 96): only the base and the
+// vftable (no Clear, the trigger left as the base sets it).
+CGameTriggerEvent_POSITION_EVENTZONE::CGameTriggerEvent_POSITION_EVENTZONE()
+{
+}
+
+// CGameTriggerEvent_POSITION_EVENTZONE::vf04 (0x699B30, chunk 96)
+void CGameTriggerEvent_POSITION_EVENTZONE::Release()
+{
+    PoolObject_Release(this, "CGameTriggerEvent_POSITION_EVENTZONE");
+}
 
 // sub_699700 / sub_6997E0 / sub_699970: the leaf destructors (CGameTriggerCommon's slot 1
 // called directly, the trigger NULL, then ~CGameTriggerEvent sub_67D360).
@@ -68,6 +81,16 @@ CChunkAllocatorST<CGameTriggerEvent_MONSTER_KILL> CGameTriggerEvent_MONSTER_KILL
 // sets 500 items per block like the one of 0xD16B70).
 CChunkAllocatorST<CGameTriggerEvent_WORLD_CREATE> CGameTriggerEvent_WORLD_CREATE::s_Pool(
     NULL, 0, 500, "CGameTriggerEvent_WORLD_CREATE");
+
+// The pools of CGameTriggerEvent_SELECT_TALK_WINDOW (0xD16AB0, dynamic initializer sub_69A3A0)
+// and CGameTriggerEvent_POSITION_EVENTZONE (0xD16B10, sub_69A620): 500 items per block like
+// the one of 0xD16B70.
+CChunkAllocatorST<CGameTriggerEvent_SELECT_TALK_WINDOW>
+    CGameTriggerEvent_SELECT_TALK_WINDOW::s_Pool(NULL, 0, 500,
+                                                 "CGameTriggerEvent_SELECT_TALK_WINDOW");
+CChunkAllocatorST<CGameTriggerEvent_POSITION_EVENTZONE>
+    CGameTriggerEvent_POSITION_EVENTZONE::s_Pool(NULL, 0, 500,
+                                                 "CGameTriggerEvent_POSITION_EVENTZONE");
 
 // sub_6999F0: slot 3 of the five leaf events (one folded body): the trigger of the event (when
 // set) gets the event. The binary leaves the trigger's / the test's eax; FireEvents ignores it.

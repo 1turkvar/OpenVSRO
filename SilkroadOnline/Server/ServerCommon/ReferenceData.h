@@ -2027,3 +2027,26 @@ const char* RefData_GetObjectCodeName(int nRefObjID);
 
 // RefData_GetRegionName (0x486590): name of a region, "Unknown Region" for an unknown id.
 const char* RefData_GetRegionName(WORD wRegionID);
+
+#ifdef SR_GAMESERVER
+// ---------------------------------------------------------------------------------------------
+// CGlobalDB (vftable 0xB09020, 1 slot, 8 bytes; a CSingletonT-style singleton of the game
+// server): the static object 0xD16C4C, g_pGlobalDB 0xD6AA08. Its constructor is the dynamic
+// initializer sub_6A2790 (chunk 96: asserts that there is no object yet, sets g_pGlobalDB, the
+// DWORD +4 0); the destructor sub_6A2820 (scalar deleting 0x6A2800) clears g_pGlobalDB and
+// comes with chunk 111. No other member is known yet.
+class CGlobalDB
+{
+public:
+    CGlobalDB();                                                            // 0x6A2790
+    virtual ~CGlobalDB();                                                   // 0 (0x6A2820)
+
+public:
+    DWORD   m_dw04;     // +04
+};
+
+C_ASSERT(sizeof(CGlobalDB) == 8);
+
+extern CGlobalDB  g_GlobalDB;       // 0xD16C4C
+extern CGlobalDB* g_pGlobalDB;      // 0xD6AA08
+#endif

@@ -48,6 +48,8 @@
 #include "ServerCommon/TableKeeper.h"            // CDBObjectList_DetachAndClear
 #include "SR_GameServer/AsyncJobMgr.h"           // AJ_POINT_RECORD
 #include "SR_GameServer/SiegeFortressMgr.h"      // CSiegeFortressMgr::Broadcast
+#include "SR_GameServer/GameAI.h"                // CGameAI::FindForRef
+#include "SR_GameServer/GameTime.h"              // CharData
 
 namespace
 {
@@ -2299,6 +2301,134 @@ BOOL CSiegeFortressCommon::LoadStructs()
     for (CDBRecordList::iterator it = listRecord.begin(); it != listRecord.end(); ++it)
         m_list54.push_back(static_cast<CInstanceSiegeFortressStruct*>(*it));
     return TRUE;
+}
+
+// sub_629C60 (chunk 96). One place serves every record: only its cell (+0) is cleared per
+// record, the DWORD +4 stays what ResolveCell left. The WORD +0A is a stale stack value in the
+// binary; 0 here. The spot entries of the map +0xD0 are read by offset like the structure jobs
+// of SiegeFortressMgr.cpp: the code name (std::string +0x08) and the event zone (+0xDC: region
+// WORD +0x0C, position +0x10, angle +0x1C).
+int CSiegeFortressCommon::SpawnObjects()
+{
+    WORD wWorldID = m_w10;
+    if (wWorldID == 0xFFFF)
+        BSAssertFail();
+    DWORD dwWorldLayer = MAKELONG(wWorldID, 1);
+    GOBJ_PLACE place;
+    place.pos.x = 0.0f;
+    place.pos.y = 0.0f;
+    place.pos.z = 0.0f;
+    place.dw00 = 0;
+    place.dw04 = 0;
+    place.wRegionID = 0;
+    place.w0A = 0;
+
+    while (!m_list48.empty())
+    {
+        CInstanceSiegeFortressObject* pRecord = m_list48.front();
+        if (pRecord)
+        {
+            const RefObjChar* pRef = (const RefObjChar*)reinterpret_cast<CReferenceData*>(
+                GetSingleton_CGameReferenceData())->FindRefObj(pRecord->RefObjID);
+            if (!pRef)
+            {
+                BSAssertFail();
+                return 0;
+            }
+            place.dw00 = 0;
+            place.wRegionID = (WORD)pRecord->Region;
+            place.pos.x = pRecord->PosX;
+            place.pos.y = pRecord->PosY;
+            place.pos.z = pRecord->PosZ;
+            if (!g_pRegionManager->ResolveCell(&place, NULL))
+            {
+                m_list48.erase(m_list48.begin());
+                continue;
+            }
+            void* pAI = GetSingleton_CGameAI()->FindForRef(pRef, 0);
+            if (!pAI)
+            {
+                BSAssertFail();
+                return 0;
+            }
+            CharData data;
+            data.m_pRecord = pRecord;
+            CGameWorldMgr* pWorldMgr = GetSingleton_CGameWorldMgr();
+            float fExcept = (float)(DWORD)pRef->Except[0].Value;
+            CGObjSiegeObject* pObj = (CGObjSiegeObject*)pWorldMgr->SpawnMonster(
+                &place, dwWorldLayer, 0, (const BYTE*)pRef, 0, (int)pAI, pRecord->Direction,
+                0.0f, 0, (int)&data, 0, fExcept, 1);
+            if (!pObj)
+            {
+                BSAssertFail();
+                pRecord->GetOwner()->FreeRecord(pRecord);
+                return 0;
+            }
+            m_mapObject.insert(ObjectMap::value_type((DWORD)pRecord->ID, pObj));
+        }
+        m_list48.pop_front();
+    }
+
+    while (!m_list54.empty())
+    {
+        CInstanceSiegeFortressStruct* pRecord = m_list54.front();
+        if (pRecord)
+        {
+            const RefObjChar* pRef = (const RefObjChar*)reinterpret_cast<CReferenceData*>(
+                GetSingleton_CGameReferenceData())->FindRefObj(pRecord->RefObjID);
+            if (!pRef)
+            {
+                BSAssertFail();
+                return 0;
+            }
+            const BYTE* pSpot = GameReferenceData_Find0D0(GetSingleton_CGameReferenceData(),
+                                                          (DWORD)pRecord->RefEventStructID);
+            if (!pSpot)
+            {
+                BSAssertFail();
+                return 0;
+            }
+            const BYTE* pZone = *(const BYTE* const*)(pSpot + 0xDC);
+            place.dw00 = 0;
+            place.wRegionID = *(const WORD*)(pZone + 0x0C);
+            place.pos = *(const Vector3*)(pZone + 0x10);
+            if (!g_pRegionManager->ResolveCell(&place, NULL))
+            {
+                LogPrintf(0x2000000,
+                          "invalid Register Siege Struct gen position is designated! [%s] : "
+                          "[%d, %f, %f, %f]",
+                          ((const std::string*)(pSpot + 0x08))->c_str(), place.wRegionID,
+                          (double)place.pos.x, (double)place.pos.y, (double)place.pos.z);
+                m_list54.erase(m_list54.begin());
+                continue;
+            }
+            void* pAI = GetSingleton_CGameAI()->FindForRef(pRef, 0);
+            if (!pAI)
+            {
+                BSAssertFail();
+                return 0;
+            }
+            CharData data;
+            data.m_pRecord = pRecord;
+            CGameWorldMgr* pWorldMgr = GetSingleton_CGameWorldMgr();
+            float fExcept = (float)(DWORD)pRef->Except[0].Value;
+            CGObjSiegeStruct* pStruct = (CGObjSiegeStruct*)pWorldMgr->SpawnMonster(
+                &place, dwWorldLayer, 0, (const BYTE*)pRef, 0, (int)pAI,
+                *(const float*)(pZone + 0x1C), 0.0f, 0, (int)&data, 0, fExcept, 1);
+            if (!pStruct)
+            {
+                BSAssertFail();
+                pRecord->GetOwner()->FreeRecord(pRecord);
+                return 0;
+            }
+            m_mapStruct.insert(StructMap::value_type((DWORD)pRecord->RefEventStructID, pStruct));
+        }
+        m_list54.erase(m_list54.begin());
+    }
+
+    if (!SetDword0C()->CountType2StructsStateBit0Clear())
+        m_dw0C = 0;
+    return 1;
 }
 
 // sub_629100: the result of SetRecord is not tested; a NULL forge is asserted, then used.

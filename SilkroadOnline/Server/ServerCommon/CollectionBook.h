@@ -29,8 +29,14 @@ DWORD* CollectionBookValue_Init(DWORD* pValue);
 class sThemeData
 {
 public:
-    // sThemeData::vf00 (0x69DF70)
+    // sThemeData::vf00 (0x69DF70, chunk 96): an object in use is cleared (Clear) and goes back
+    // to the pool; a second release is logged ("sThemeData") and asserted.
     virtual void Release();                                                 // 0
+
+    // sub_69E0A0 (theme in eax; Release): the theme ID and the item count 0, the slot words
+    // emptied.
+    void Clear();                                                           // 0x69E0A0
+    void ResetForPool() { Clear(); }
 
     // 0x69ED80 (IDA's j_STL_vector_Xran_198; slot in eax, &m_vecSlotBits in ecx; sub_69E790):
     // sets the bit of the 1-based item slot (checked: a word beyond the vector throws

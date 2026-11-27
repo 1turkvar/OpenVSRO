@@ -2453,3 +2453,21 @@ DWORD RefRentItem::PickValue() const
         return vecValue[0];
     return vecValue[rand() % dwCount];
 }
+
+#ifdef SR_GAMESERVER
+// ---------------------------------------------------------------------------------------------
+// CGlobalDB (the game server only; SR_ShardManager has no such object)
+
+CGlobalDB* g_pGlobalDB = NULL;
+
+// sub_6A2790 (chunk 96)
+CGlobalDB::CGlobalDB()
+{
+    if (g_pGlobalDB)
+        BSAssertFail();
+    g_pGlobalDB = this;
+    m_dw04 = 0;
+}
+
+CGlobalDB g_GlobalDB;
+#endif

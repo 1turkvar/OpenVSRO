@@ -846,6 +846,7 @@ void CGachaFreeParam::Parse(const std::string& strDesc)
         std::string strToken = strDesc.substr(nPos, nEnd - nPos);
         CGachaFreeParamEntry* pEntry = new CGachaFreeParamEntry;
         CGachaFreeParam_ParseToken(strToken, *pEntry);
+        bool bDuplicate = false;
         for (unsigned int i = 0; i < m_vecEntry.size(); ++i)
         {
             const CGachaFreeParamEntry* pOld = m_vecEntry.at(i);
@@ -853,10 +854,16 @@ void CGachaFreeParam::Parse(const std::string& strDesc)
                 (pOld->btType != CGachaFreeParamEntry::TYPE_MAGIC_OPTION ||
                  pOld->dwCode == pEntry->dwCode))
             {
+                // GS 0x6A2050 (and the label after the push in SM's decompile): the assert
+                // leaves the loop and skips the push.
                 BSAssertFail();
+                bDuplicate = true;
+                break;
             }
         }
-        m_vecEntry.push_back(pEntry);
+        // BUG(GS-3111): a duplicate entry is neither kept nor deleted.
+        if (!bDuplicate)
+            m_vecEntry.push_back(pEntry);
         nPos = strDesc.find("<", nEnd + 1);
     }
 }

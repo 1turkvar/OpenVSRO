@@ -129,3 +129,17 @@ RefObjCommonRow* CReferenceData::PickEventItem(int nKey, BYTE byKind)
     unsigned int nIndex = (unsigned int)rand() % (unsigned int)pVec->size();
     return pVec->at(nIndex);
 }
+
+#ifdef SR_GAMESERVER
+// ---------------------------------------------------------------------------------------------
+// The game server's item helper in this .obj range (chunk 97)
+
+#include "ServerCommon/InstanceRecords.h"
+#include "SR_GameServer/EventHandlers.h"    // ItemVariance_Init
+
+// sub_6BEA80
+int CInstanceItem::InitVariance()
+{
+    return ItemVariance_Init(NULL, this, static_cast<const RefObjItem*>(m_pRefObj));
+}
+#endif

@@ -11,6 +11,11 @@
 #include "ServerCommon/ReferenceData.h"
 #include "ServerCommon/ShardDB.h"           // g_pShardDB (the rent info table 0x34)
 #include "ServerFramework/ServerDataExtern.h"   // LogPrintf
+#include "BSNet/NetEngineLog.h"             // NetEngineLog
+#include "ServerCommon/RefDataMisc.h"       // RefTID_Is_3_1_13_4
+#include "SR_GameServer/EventHandlers.h"    // ItemVariance_*
+#include "SR_GameServer/GObj.h"             // TypeID_IsArmor / TypeID_IsShield / TypeID_Is3_1_6
+#include "SR_GameServer/GObjPCTokenMap.h"   // ITEM_OPTION_BLOCK
 
 // RefItemDrop.cpp: the game server's part of ServerCommon\RefItemDrop.cpp of the original
 // (0x71B880 .. 0x728480 of SR_GameServer): the draws from the drop class entries. The tables
@@ -356,4 +361,145 @@ int CRefDropData::SetDropGold(const RefObjChar* pMonster, DWORD dwLevel, BYTE by
         BSAssertFail();
     DBRecord_SetColumn(pItem, CInstanceItem::s_TableInfo, pItem->Data, nGold, 2);
     return 1;
+}
+
+// ---------------------------------------------------------------------------------------------
+// The white stats of a dropped item (chunk 97; the leaves ItemVariance_RandLow / ScaleRange /
+// InitTwoStats and ItemOptionBlock_CheckNoVariance are in CollectionBook.cpp). The column
+// setters: Data group 2 (dirty bit 4), Variance group 4 (dirty bit 0x10).
+
+namespace
+{
+
+inline void ItemVariance_SetVariance(CInstanceItem* pItem, __int64 nVariance)
+{
+    DBRecord_SetColumn(pItem, CInstanceItem::s_TableInfo, pItem->Variance, nVariance, 4);
+}
+
+inline void ItemVariance_SetData(CInstanceItem* pItem, int nData)
+{
+    DBRecord_SetColumn(pItem, CInstanceItem::s_TableInfo, pItem->Data, nData, 2);
+}
+
+// The stat of the durability in the first five bits (rewrite helper; inlined twice in sub_7286C0
+// / sub_7289E0): the variance of the block (Data from its stat), the block's Data, or nStats
+// random stats (all drawn first; the first one also gives the Data, unclamped).
+int ItemVariance_InitStats(const ITEM_OPTION_BLOCK* pBlock, CInstanceItem* pItem,
+                           const RefObjItem* pRef, int nStats)
+{
+    BYTE byFlags = 0;
+    if (pBlock)
+        byFlags = (BYTE)pBlock->dwFlags;
+    if (byFlags & 1)
+    {
+        ItemVariance_SetVariance(pItem, pBlock->nVariance);
+        float fLow = pRef->Dur.L;
+        float fScale = ItemVariance_ScaleRange((BYTE)(pItem->Variance & 0x1F), &pRef->Dur);
+        ItemVariance_SetDurability(pRef, pItem, (DWORD)(__int64)(fScale + fLow));
+        return 1;
+    }
+    if (byFlags & 8)
+    {
+        ItemVariance_SetDurability(pRef, pItem, pBlock->dwData);
+        return 1;
+    }
+    int anStat[7];
+    for (int i = 0; i < nStats; ++i)
+        anStat[i] = (int)(ItemVariance_RandLow() * 31.0);
+    for (int i = 0; i < nStats; ++i)
+        ItemVariance_SetVariance(pItem, pItem->Variance | ((__int64)(anStat[i] & 0x1F) << (5 * i)));
+    float fLow = pRef->Dur.L;
+    ItemVariance_SetData(pItem, (int)(__int64)(ItemVariance_ScaleRange((BYTE)anStat[0],
+                                                                       &pRef->Dur) + fLow));
+    return 1;
+}
+
+}  // namespace
+
+// sub_728470 (reference in eax; record, durability pushed; sub_7286C0, sub_7289E0)
+void ItemVariance_SetDurability(const RefObjItem* pRef, CInstanceItem* pItem,
+                                DWORD dwDurability)
+{
+    if (!pRef->IsValidDurability(dwDurability))
+        BSAssertFail();
+    int nMin = 0;
+    int nMax = 0;
+    pRef->GetDurabilityRange(nMin, nMax);
+    float fMin = (float)(unsigned int)nMin;
+    float fMax = (float)(unsigned int)nMax;
+    DWORD dwMax = (DWORD)(__int64)fMax;
+    DWORD dwMin = (DWORD)(__int64)fMin;
+    DWORD dwValue = dwDurability;
+    if (dwMin > dwMax)
+    {
+        NetEngineLog(0x2000001, "CLAMP() ==> min(%.3f) exceeded max(%.3f) value), File: %s, Line: %d",
+                     (double)dwMin, (double)dwMax,
+                     "D:\WORK2005\Source\SilkroadOnline\Server\ServerCommon\RefItemDrop.cpp",
+                     3592);
+        dwValue = (DWORD)(__int64)fMin;
+    }
+    if (dwValue >= dwMin)
+    {
+        if (dwValue >= dwMax)
+            dwValue = dwMax;
+    }
+    else
+    {
+        dwValue = (DWORD)(__int64)fMin;
+    }
+    ItemVariance_SetData(pItem, (int)dwValue);
+    int nStat = (int)(((double)(unsigned int)pItem->Data - fMin) / (fMax - fMin) * 31.0);
+    WORD wTypeID = pRef->TypeID;
+    if (TypeID_IsArmor(&wTypeID))
+    {
+        ItemVariance_SetVariance(pItem, pItem->Variance | (__int64)(nStat & 0x1F));
+        return;
+    }
+    wTypeID = pRef->TypeID;
+    if ((!(wTypeID & 2) && (wTypeID & 0x1C) == 0xC && (wTypeID & 0x60) == 0x20
+         && (wTypeID & 0x780) == 0x300)
+        || TypeID_IsShield(&wTypeID))
+    {
+        ItemVariance_SetVariance(pItem, pItem->Variance | (__int64)(nStat & 0x1F));
+    }
+}
+
+// sub_7286C0 (block in eax, record in edi, reference pushed; sub_727590: armors and shields)
+int ItemVariance_InitSixStats(const ITEM_OPTION_BLOCK* pBlock, CInstanceItem* pItem,
+                              const RefObjItem* pRef)
+{
+    return ItemVariance_InitStats(pBlock, pItem, pRef, 6);
+}
+
+// sub_7289E0 (the same registers; sub_727590: weapons, TypeID 3-1-6)
+int ItemVariance_InitSevenStats(const ITEM_OPTION_BLOCK* pBlock, CInstanceItem* pItem,
+                                const RefObjItem* pRef)
+{
+    return ItemVariance_InitStats(pBlock, pItem, pRef, 7);
+}
+
+// sub_727590 (block in eax, record in ecx, reference pushed; sub_4ED910, sub_6BEA80,
+// sub_724E30, sub_725720, sub_726A70)
+int ItemVariance_Init(const ITEM_OPTION_BLOCK* pBlock, CInstanceItem* pItem,
+                      const RefObjItem* pRef)
+{
+    if (!pRef)
+        return 0;
+    WORD wTypeID = pRef->TypeID;
+    if ((wTypeID & 2) || (wTypeID & 0x1C) != 0xC || (wTypeID & 0x60) != 0x20)
+        return 0;
+    ItemVariance_SetVariance(pItem, 0);
+    wTypeID = pRef->TypeID;
+    if (TypeID_IsArmor(&wTypeID))
+        return ItemVariance_InitSixStats(pBlock, pItem, pRef);
+    if (TypeID_Is3_1_6(&wTypeID))
+        return ItemVariance_InitSevenStats(pBlock, pItem, pRef);
+    if (TypeID_IsShield(&wTypeID))
+        return ItemVariance_InitSixStats(pBlock, pItem, pRef);
+    if (RefObj_IsAccessoryType(wTypeID))
+        return ItemVariance_InitTwoStats(pBlock, pItem);
+    if (RefTID_Is_3_1_13_4(wTypeID))
+        return ItemOptionBlock_CheckNoVariance(pBlock);
+    BSAssertFail();
+    return 0;
 }

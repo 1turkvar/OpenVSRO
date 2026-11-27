@@ -285,3 +285,28 @@ float ItemVariance_ScaleRange(BYTE byStat, const RefObjItemRange* pRange);      
 // sub_728D50 (block in eax, record in esi; sub_727590): the block's variance or two random
 // 5-bit stats, then Data 1. Returns 1.
 int ItemVariance_InitTwoStats(const ITEM_OPTION_BLOCK* pBlock, CInstanceItem* pItem); // 0x728D50
+
+class RefObjItem;
+
+// The white stats of a new item (chunk 97; ServerCommon\RefItemDrop.cpp).
+// sub_728470 (reference in eax; record, durability pushed): a durability that is not valid for
+// the item asserts. The value clamped into the durability range (a range with its minimum above
+// the maximum is logged "CLAMP() ==> ..." line 3592 and ends at the maximum) becomes Data; its
+// stat (Data - min) / (max - min) * 31 is ORed into the variance bits 0 .. 4 of an armor, a
+// weapon of TypeID 3-1-6 or a shield.
+void ItemVariance_SetDurability(const RefObjItem* pRef, CInstanceItem* pItem,
+                                DWORD dwDurability);                               // 0x728470
+// sub_7286C0 / sub_7289E0 (block in eax, record in edi, reference pushed): the block's
+// variance (bit 0; Data from its durability stat through SetDurability), the block's Data (bit
+// 3, SetDurability), else six (armor, shield) / seven (weapon) random 5-bit stats
+// (ItemVariance_RandLow * 31, all drawn first) and Data from the first one (not clamped). 1.
+int ItemVariance_InitSixStats(const ITEM_OPTION_BLOCK* pBlock, CInstanceItem* pItem,
+                              const RefObjItem* pRef);                              // 0x7286C0
+int ItemVariance_InitSevenStats(const ITEM_OPTION_BLOCK* pBlock, CInstanceItem* pItem,
+                                const RefObjItem* pRef);                            // 0x7289E0
+// sub_727590 (block in eax, record in ecx, reference pushed): only equipment (TypeID 3-1): the
+// variance 0, then by the type armor / weapon / shield / accessory (InitTwoStats) / 3-1-13-4
+// (ItemOptionBlock_CheckNoVariance); another type asserts. 0 without a reference or for no
+// equipment, else the callee's result.
+int ItemVariance_Init(const ITEM_OPTION_BLOCK* pBlock, CInstanceItem* pItem,
+                      const RefObjItem* pRef);                                      // 0x727590

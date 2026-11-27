@@ -24,6 +24,11 @@
 #include "SR_GameServer/GameTime.h"            // g_fExpRatio
 #include "SR_GameServer/GObjStruct.h"          // CGObjStruct::AttachTeleportByCodeName
 #include "SR_GameServer/TriggeredActor.h"      // CFlagWorldManager
+#include "NavMesh_new/RegionManagerBody.h"     // IRegionManager::ResolveCell
+#include "SR_GameServer/BoxOffice.h"           // Wicket_IsOnThisServer
+#include "SR_GameServer/DataDrivenGameWorld.h" // CDataDrivenGameWorld::AddLayerObject
+#include "SR_GameServer/Game.h"                // GAME_GATE
+#include "SR_GameServer/GObjChar.h"            // CGObjChar
 
 namespace
 {
@@ -366,6 +371,176 @@ void CGameSJ_TempleOfSelkisAndNeithGate::NotifyTempleWorld()
     pMsg->WriteBytes(&m_by71, 1);
     pMsg->WriteBytes(&m_by72, 1);
     pWorld->SendToInstance(1, pMsg);
+}
+
+// CGameSJ_TempleOfSelkisAndNeithGate::vf09 (chunk 96). The binary keeps no result.
+void CGameSJ_TempleOfSelkisAndNeithGate::OnUpdateMsg(CMsg* pMsg, DWORD /*dwArg2*/)
+{
+    if (!pMsg)
+    {
+        LogPrintf(0x2000001, "ScheduleJob : Msg is NULL - Update(State) %s(Define)",
+                  m_Info.strDefine.c_str());
+        return;
+    }
+    pMsg->Read(m_by70);
+    if (m_by70 == 1)
+    {
+        pMsg->Read(m_by71);
+        pMsg->Read(m_by72);
+        NotifyTempleWorld();
+    }
+    else if (m_by70 == 2)
+    {
+        pMsg->Read(m_Gate.dwWorldA);
+        pMsg->Read(m_Gate.wLayerA);
+        pMsg->Read(m_Gate.dwWorldB);
+        pMsg->Read(m_Gate.wLayerB);
+        pMsg->Read(m_by73);
+        OpenGates();
+    }
+}
+
+namespace
+{
+
+// The gate pair of one temple instance (rewrite helper; inlined twice in the binary): the enter
+// gate leads from the template (layer 1) into the instance, the leave gate back.
+BOOL TempleGate_ReadPair(GAME_GATE* pGates, GAME_POINT* pTargets, const BYTE* pWorldRef,
+                         DWORD dwTemplateKey, DWORD dwInstanceKey)
+{
+    if (!GameGate_ReadEnterGate(&pTargets[0], pWorldRef, &pGates[0].point))
+    {
+        BSAssertFail();
+        return FALSE;
+    }
+    pGates[0].point.dw00 = dwTemplateKey;
+    pTargets[0].dw00 = 2;
+    pTargets[0].dw08 = dwInstanceKey;
+    pGates[0].info.vecPoint.push_back(pTargets[0]);
+    if (!GameGate_ReadLeaveGate(&pTargets[1], pWorldRef, &pGates[1].point))
+    {
+        BSAssertFail();
+        return FALSE;
+    }
+    pGates[1].point.dw00 = dwInstanceKey;
+    pTargets[1].dw00 = 2;
+    pTargets[1].dw08 = dwTemplateKey;
+    pGates[1].info.vecPoint.push_back(pTargets[1]);
+    return TRUE;
+}
+
+// The public instance of the key is bound and its world object gets the teleports of its two
+// gates (rewrite helper; inlined twice). FALSE (asserted) without the instance. The object +0x2C
+// of the instance is the CDataDrivenGameWorld of the instance (AddLayerObject, slot 47
+// CheckWorldLayer); PublicInstance.h still types it CGameWorldInstanceObj.
+BOOL TempleGate_OpenInstance(GAME_GATE* pGates, DWORD dwKey, DWORD dwTemplateKey,
+                             BOOL bTeleports)
+{
+    CPublicInstance* pInstance = GetSingleton_CPublicInstanceWorldMgr()->Find(&dwKey);
+    if (!pInstance)
+    {
+        BSAssertFail();
+        return FALSE;
+    }
+    if (pInstance != GetSingleton_CPublicInstanceWorldMgr()->BindWorldLayer(LOWORD(dwKey),
+                                                                              HIWORD(dwKey)))
+        BSAssertFail();
+    CDataDrivenGameWorld* pWorld =
+        reinterpret_cast<CDataDrivenGameWorld*>(pInstance->m_pWorldObj);
+    if (!pWorld)
+        return TRUE;
+    if (bTeleports)
+    {
+        for (int i = 0; i < 2; ++i)
+        {
+            // The place of a gate point starts at its +4.
+            if (!g_pRegionManager->ResolveCell((NavPlace*)&pGates[i].point.dw04, NULL))
+                continue;
+            CGObjChar* pTeleport =
+                GetSingleton_CGameWorldMgr()->CreateTeleport("INS_TEMPLE_TELEPORT", &pGates[i]);
+            if (dwTemplateKey == pGates[i].point.dw00)
+                pWorld->AddLayerObject(HIWORD(dwKey), pTeleport);
+        }
+    }
+    if (Wicket_IsOnThisServer(pWorld) == 1)
+        pWorld->CheckWorldLayer((const WORD*)&dwKey);
+    return TRUE;
+}
+
+}  // namespace
+
+// sub_67A820 / sub_67B7E0 (chunk 96). The world keys are made before the gates are read (their
+// 0xFFFF asserts come earlier than in the binary).
+void GameSJ_OpenTempleGates(const TEMPLE_GATE_WORLDS* pWorlds, BYTE byGateKind,
+                            BYTE byNotifyKind, CGameSJ_TempleOfAnubisAndIsisGate* pStates,
+                            DWORD dwLogLevel)
+{
+    CMsg* pMsg = g_pBSNet->AllocMsg(FALSE);
+    pMsg->SetOpcode(MSG_TEMPLE_WORLD_NOTIFY);
+    WORD wKind = 0x0C18;
+    pMsg->WriteBytes(&wKind, 2);
+    // BUG(GS-3094): on every early return below the notice is not released.
+    CGameWorld* pTemplate =
+        GetSingleton_CGameWorldMgr()->FindByCodeName(std::string("INS_TEMPLE_DEFAULT", 18));
+    if (!pTemplate || !pTemplate->GetRefRow())
+        return;
+    DWORD dwTemplateWorld = pTemplate->GetID();
+    GAME_GATE aGate[4];
+    GAME_POINT aTarget[4];
+    for (int i = 0; i < 4; ++i)
+        GamePoint_InitTarget(&aTarget[i]);
+    WORD wWorldA = (WORD)pWorlds->dwWorldA;
+    WORD wWorldB = (WORD)pWorlds->dwWorldB;
+    const BYTE* pRefA = GameReferenceData_FindWorldRef(GetSingleton_CGameReferenceData(),
+                                                       pWorlds->dwWorldA);
+    const BYTE* pRefB = GameReferenceData_FindWorldRef(GetSingleton_CGameReferenceData(),
+                                                       pWorlds->dwWorldB);
+    int nKind = -1;
+    switch (byGateKind)
+    {
+    case 0:
+        BSAssertFail();
+        return;
+    case 1:
+        nKind = GOBJ_SPAWN_TRADER_THIEF;
+        break;
+    case 2:
+        nKind = GOBJ_SPAWN_HUNTER;
+        break;
+    case 3:
+        nKind = GOBJ_SPAWN_NOT_IN_SET;
+        break;
+    }
+    if (nKind != -1)
+    {
+        for (int i = 0; i < 4; ++i)
+            aGate[i].info.x.nKind = nKind;
+    }
+    DWORD dwTemplateKey = GameWorld_MakeKey(dwTemplateWorld, 1);
+    DWORD dwKeyA = GameWorld_MakeKey(wWorldA, pWorlds->wLayerA);
+    DWORD dwKeyB = GameWorld_MakeKey(wWorldB, pWorlds->wLayerB);
+    if (!TempleGate_ReadPair(&aGate[0], &aTarget[0], pRefA, dwTemplateKey, dwKeyA))
+        return;
+    if (!TempleGate_ReadPair(&aGate[2], &aTarget[2], pRefB, dwTemplateKey, dwKeyB))
+        return;
+    pMsg->WriteBytes(&byNotifyKind, 1);
+    pMsg->WriteBytes(&byGateKind, 1);
+    if (pStates)
+        pStates->WriteGateStates(pMsg);
+    if (!TempleGate_OpenInstance(&aGate[0], dwKeyA, dwTemplateKey, byGateKind != 0))
+        return;
+    if (!TempleGate_OpenInstance(&aGate[2], dwKeyB, dwTemplateKey, TRUE))
+        return;
+    LogPrintf(dwLogLevel, "[%s] And [%s] Temple gate is now Opened!!",
+              ((const std::string*)(pRefA + 8))->c_str(),
+              ((const std::string*)(pRefB + 8))->c_str());
+    GetSingleton_CGameWorldMgr()->Broadcast(pMsg);
+}
+
+// sub_67A820
+void CGameSJ_TempleOfSelkisAndNeithGate::OpenGates()
+{
+    GameSJ_OpenTempleGates(&m_Gate, m_by73, 2, NULL, 0);
 }
 
 // sub_67AFB0

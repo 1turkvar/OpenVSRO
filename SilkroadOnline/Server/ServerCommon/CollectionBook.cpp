@@ -78,6 +78,20 @@ DWORD* CollectionBookValue_Init(DWORD* pValue)
     return pValue;
 }
 
+// sThemeData::vf00 (chunk 96)
+void sThemeData::Release()
+{
+    PoolObject_Release(this, "sThemeData");
+}
+
+// sub_69E0A0 (chunk 96)
+void sThemeData::Clear()
+{
+    m_dwThemeID = 0;
+    m_nItemCount = 0;
+    m_vecSlotBits.clear();
+}
+
 // 0x69ED80
 void sThemeData::SetSlot(DWORD dwSlot)
 {

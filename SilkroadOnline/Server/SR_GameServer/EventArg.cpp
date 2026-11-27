@@ -44,6 +44,11 @@
 #include "SR_GameServer/GObjStruct.h"             // CGObjStruct::SetStructInfo
 #include "SR_GameServer/BoxOffice.h"              // CWicket
 #include "SR_GameServer/SiegeFortressMgr.h"       // CSiegeFortressMgr::CloseDungeon
+#include "SR_GameServer/GameWorld_Siege.h"        // CGameWorld_Siege::GetFortress
+#include "SR_GameServer/QuestManager.h"           // Quest::CQuestManager::OnQuestDataJob
+#include "ServerFramework/ServerApp.h"            // CServerApp::SetServerState
+#include "ServerFramework/ServerBody.h"           // g_pSelfBody
+#include "ServerFramework/ServerFramework.h"      // g_pServerApp
 
 // GameWorldLayer.cpp: the members of CGameWorldLayer (GameWorld.h) ported so far.
 
@@ -587,6 +592,68 @@ int CGameWorldMgr::ResetWorlds()
     // The binary returns CBoxOffice::Clear's eax (the wicket map's head node).
     GetBoxOffice()->Clear();
     return 0;
+}
+
+// sub_5F7730 (message in ecx, manager pushed; chunk 96): the game worlds the shard manager
+// opens on this server. The world count and each world ID are forward reads (a short packet
+// asserts and crashes), the rest follows the read direction. Per world its layers: layer ID,
+// instance ID, a DWORD and the create parameters; the world creates the layer (slot 13) and
+// the box office gets a wicket of { world, layer }. A created layer gets its event zone
+// objects and, in a siege world, the fortress spawns its objects (a world without a fortress
+// skips its other layers; a failed spawn asserts and does the same). An unknown world asserts
+// and ends the packet. Then a server body in state 3 goes to state 4 and the quest manager
+// gets the job 28.
+void CGameWorldMgr::OnMsgBC10(CMsg* pMsg)
+{
+    ResetWorlds();
+    WORD wWorldCount = pMsg->ReadForwardOnly<WORD>();
+    DWORD dw14 = 0;
+    sGameWorldCreateParam param;
+    for (WORD wWorld = 0; wWorld < wWorldCount; ++wWorld)
+    {
+        WORD wWorldID = pMsg->ReadForwardOnly<WORD>();
+        CGameWorld* pWorld = FindWorld(wWorldID);
+        if (!pWorld)
+        {
+            BSAssertFail();
+            return;
+        }
+        WORD wLayerCount;
+        *pMsg >> wLayerCount;
+        for (WORD wLayer = 0; wLayer < wLayerCount; ++wLayer)
+        {
+            WORD wLayerID;
+            DWORD dwInstanceID;
+            *pMsg >> wLayerID;
+            *pMsg >> dwInstanceID;
+            *pMsg >> dw14;
+            param.ReadFromMsg(pMsg);
+            BYTE byResult = 1;
+            CGameWorldLayer* pLayer = pWorld->CreateLayer(dwInstanceID, wLayerID, &dw14, &param,
+                                                          &byResult);
+            if (wWorldID == 0xFFFF)
+                BSAssertFail();
+            DWORD dwKey = MAKELONG(wWorldID, wLayerID);
+            GetBoxOffice()->CreateWicket(&dwKey, dwInstanceID, &param);
+            if (byResult != 1)
+                continue;
+            pLayer->CreateEventZoneObjects();
+            if (byResult != 1 || !pWorld->Slot31())
+                continue;
+            CSiegeFortress* pFortress = static_cast<CGameWorld_Siege*>(pWorld)->GetFortress();
+            if (!pFortress)
+                break;
+            if (!pFortress->SpawnObjects())
+            {
+                BSAssertFail();
+                break;
+            }
+        }
+    }
+    // 0xC8279C is the framework's g_pSelfBody (GameExtern.h reads its WORD as g_pThisServerID).
+    if (g_pSelfBody->nState == 3)
+        g_pServerApp->SetServerState(4);
+    GetSingleton_CQuestManager()->OnQuestDataJob(0, NULL, 0, NULL, 28, 1);
 }
 
 // sub_5F9950

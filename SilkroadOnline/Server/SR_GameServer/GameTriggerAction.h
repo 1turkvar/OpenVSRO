@@ -539,10 +539,25 @@ C_ASSERT(sizeof(CGameTriggerVariable) == 0x64);
 class CGameTrigger
 {
 public:
-    // sub_67DC60 (chunk 96)
+    // sub_67DC60 (__stdcall this, row, world / layer; chunk 96): the members (the variable map
+    // by sub_5EB1B0: the map, then CGameTriggerVariable::ClearMap; the world / layer WORDs 1 /
+    // 1), Reset, then Init with the row.
     CGameTrigger(const RefTrigger* pRef, DWORD dwWorldLayer);
     // 0x67DE10 (scalar deleting)
     virtual ~CGameTrigger();                                                // 0
+
+    // sub_67E600 (trigger in esi; the ctor): no event map; the events, conditions, actions and
+    // variables emptied; then ID 0, IsActive 1, IsRepeat 0. 1; 0 (asserted, the three DWORDs
+    // kept) when one of the clears does not return 1.
+    int Reset();                                                            // 0x67E600
+    // sub_67EBD0 (__stdcall map, world / layer, event map; CGameWorldLayer::vf04): the triggers
+    // of the categories bound to the world (the WORD of dwWorldLayer; _RefGameWorldBindTrigger
+    // Category, then _RefTriggerCategoryBindTrigger): each a new CGameTrigger of its _RefTrigger
+    // row that is loaded (Load with the event map) and joins the map by its ID (a duplicate ID
+    // is not inserted and stays allocated). 1; 0 without an event map, for a missing / NULL
+    // row (asserted), when new fails or when Load fails (that trigger deleted).
+    static int LoadTriggers(std::map<DWORD, CGameTrigger*>* pMap, DWORD dwWorldLayer,
+                            GameTriggerEventMap* pEventMap);                // 0x67EBD0
 
     // sub_67EAA0 (row in eax, trigger in ecx; the ctor): ID, IsActive, IsRepeat, the world /
     // layer DWORD and CodeName128 of the row. 1; 0 (asserted) without a row.

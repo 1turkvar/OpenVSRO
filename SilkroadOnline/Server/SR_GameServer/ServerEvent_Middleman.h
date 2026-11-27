@@ -138,6 +138,18 @@ public:
     // binary returns al leftovers (the callers ignore them).
     void NotifyDetecting(DWORD dwTarget, DWORD dwValue);                    // 0x66F8C0
     void NotifyDetectingCount(DWORD dwTarget, DWORD dwValue, DWORD dwCount); // 0x66F940
+    // LoadSyncData (0x66F9D0, __stdcall middleman): every record of instance table 0x35
+    // (_ServerEvent, SelectAll on connection 1) whose reference event has begun (tsBegin not
+    // after now) and has b58 1 becomes SetEventData(ID, ProgressCount, AchievementCondition);
+    // a failure is logged ("LoadSyncData()!! Failed to UpdateServerEvent[%d]") and asserted.
+    // A record without its reference event is logged and goes back to the table.
+    // sub_66FCE0 (__stdcall middleman): every record of table 0x36 (_ServerEventReward) whose
+    // reference reward exists becomes SetRemainRewardTime(record) (a failure logged and
+    // asserted); one without is logged and goes back. Both: a missing table, a failed select or
+    // a NULL record is asserted; on a failure the records left go back to the table: FALSE.
+    // The records kept are not returned (the list only lets them go).
+    BOOL LoadSyncData();                                                    // 0x66F9D0
+    BOOL LoadRemainRewardTimes();                                           // 0x66FCE0
 
     // sub_671500 (middleman in eax, ID pushed): the state of the event, NULL without one.
     ServerEventData* FindEventData(DWORD dwServerEventID);
