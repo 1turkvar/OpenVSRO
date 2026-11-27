@@ -637,3 +637,7 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [GS-3131](GS-3131.md) | SR_GameServer monster drops | minor | an accessory skips MATTR_NOT_REPARABLE and draws one more item |
 | [GS-3132](GS-3132.md) | SR_GameServer monster drops | minor | a customizing drop item of a Rarity 8 monster leaks |
 | [GS-3133](GS-3133.md) | SR_GameServer monster drops | crash | unique drops crash without MATTR_NOT_REPARABLE |
+| [GS-3693](GS-3693.md) | SR_GameServer quest missions | crash | the monster event check reads address 8 for a code name without reference object |
+| [GS-3694](GS-3694.md) | SR_GameServer quest missions | minor | the catch-monster mission clears its done bit only for mission 0 |
+| [GS-3695](GS-3695.md) | SR_GameServer quest missions | minor | the talisman mission tests bit 0 instead of its own bit |
+| [GS-3710](GS-3710.md) | SR_GameServer quest scripts | crash | QTUTORIAL2_CH_1 reads the country of a missing reference object |

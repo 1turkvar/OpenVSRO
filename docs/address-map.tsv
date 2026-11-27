@@ -12851,3 +12851,68 @@ SR_GameServer	0x6bc8e0	sub_6BC8E0	RefWinLoseRewardSet::~RefWinLoseRewardSet
 SR_GameServer	0x6bca80	sub_6BCA80	CRefInstanceGenerator::BuildWinLoseRewardTable
 SR_GameServer	0x6bd920	sub_6BD920	CRefInstanceGenerator::BuildFromTable
 SR_GameServer	0x731630	sub_731630	CShardDB::RegisterRefTables
+SR_GameServer	0x91bb70	CMissionBase::vf04	CMissionBase::Slot04
+SR_GameServer	0x934db0	CMissionBase::vf02	CMissionBase::CheckMission
+SR_GameServer	0x934e10	CMissionBase::vf01	CMissionBase::OnEvent
+SR_GameServer	0x935130	CMissionBase::vf20	CMissionBase::CheckMobEvents
+SR_GameServer	0x935340	CMissionBase::vf21	CMissionBase::CheckMobEventsPaid
+SR_GameServer	0x91c4d0	CMissionGatherItemFromMonster::vf07	CMissionGatherItemFromMonster::OnEvent04
+SR_GameServer	0x91c660	CMissionGatherItemFromMonster::vf09	CMissionGatherItemFromMonster::OnEvent06
+SR_GameServer	0x91c750	CMissionGatherItemFromMonster::vf16	CMissionGatherItemFromMonster::OnEvent15
+SR_GameServer	0x91c7f0	CMissionGatherItemFromMonster::vf02	CMissionGatherItemFromMonster::CheckMission
+SR_GameServer	0x91c890	CMissionGatherItemFromMonster::vf03	CMissionGatherItemFromMonster::UpdateContents
+SR_GameServer	0x91e030	sub_91E030	CMissionGatherItemFromMonster::OnEvent09
+SR_GameServer	0x91bbe0	CMissionKillMonster::vf07	CMissionKillMonster::OnEvent04
+SR_GameServer	0x91bdb0	CMissionKillMonster::vf02	CMissionKillMonster::CheckMission
+SR_GameServer	0x91be70	CMissionKillMonster::vf03	CMissionKillMonster::UpdateContents
+SR_GameServer	0x91c130	sub_91C130	CMissionKillPlayer::IsTarget
+SR_GameServer	0x91bff0	CMissionKillPlayer::vf08	CMissionKillPlayer::OnEvent53
+SR_GameServer	0x91c2a0	CMissionKillPlayer::vf02	CMissionKillPlayer::CheckMission
+SR_GameServer	0x91c350	CMissionKillPlayer::vf03	CMissionKillPlayer::UpdateContents
+SR_GameServer	0x91ca00	CMissionDeliverItem::vf05	CMissionDeliverItem::OnEvent01
+SR_GameServer	0x91ceb0	CMissionDeliverItem::vf02	CMissionDeliverItem::CheckMission
+SR_GameServer	0x91cff0	CMissionDeliverItem::vf03	CMissionDeliverItem::UpdateContents
+SR_GameServer	0x91d770	CMissionDialog::vf05	CMissionDialog::OnEvent01
+SR_GameServer	0x91da60	CMissionDialog::vf02	CMissionDialog::CheckMission
+SR_GameServer	0x91daf0	CMissionDialog::vf03	CMissionDialog::UpdateContents
+SR_GameServer	0x91d140	CMissionGatherItemFromNpc::vf02	CMissionGatherItemFromNpc::CheckMission
+SR_GameServer	0x91d220	CMissionGatherItemFromNpc::vf03	CMissionGatherItemFromNpc::UpdateContents
+SR_GameServer	0x91d370	CMissionDifferentQuestClear::vf02	CMissionDifferentQuestClear::CheckMission
+SR_GameServer	0x91d400	CMissionDifferentQuestClear::vf03	CMissionDifferentQuestClear::UpdateContents
+SR_GameServer	0x91d540	CMissionChangeItem::vf02	CMissionChangeItem::CheckMission
+SR_GameServer	0x91d5e0	CMissionChangeItem::vf03	CMissionChangeItem::UpdateContents
+SR_GameServer	0x91dc40	CMissionCatchMonster::vf02	CMissionCatchMonster::CheckMission
+SR_GameServer	0x91dd10	CMissionCatchMonster::vf03	CMissionCatchMonster::UpdateContents
+SR_GameServer	0x91de60	CMissionTimeCheck::vf02	CMissionTimeCheck::CheckMission
+SR_GameServer	0x91dee0	CMissionTimeCheck::vf03	CMissionTimeCheck::UpdateContents
+SR_GameServer	0x91e050	CMissionTalismanCollection::vf02	CMissionTalismanCollection::CheckMission
+SR_GameServer	0x91e110	CMissionTalismanCollection::vf03	CMissionTalismanCollection::UpdateContents
+SR_GameServer	0x91bb80	sub_91BB80	g_MissionKillMonster (dynamic initializer)
+SR_GameServer	0x91bf90	sub_91BF90	g_MissionKillPlayer (dynamic initializer)
+SR_GameServer	0x91c470	sub_91C470	g_MissionGatherItemFromMonster (dynamic initializer)
+SR_GameServer	0x91c9a0	sub_91C9A0	g_MissionDeliverItem (dynamic initializer)
+SR_GameServer	0x91d0e0	sub_91D0E0	g_MissionGatherItemFromNpc (dynamic initializer)
+SR_GameServer	0x91d310	sub_91D310	g_MissionDifferentQuestClear (dynamic initializer)
+SR_GameServer	0x91d4e0	sub_91D4E0	g_MissionChangeItem (dynamic initializer)
+SR_GameServer	0x91d710	sub_91D710	g_MissionDialog (dynamic initializer)
+SR_GameServer	0x91dbe0	sub_91DBE0	g_MissionCatchMonster (dynamic initializer)
+SR_GameServer	0x91de00	sub_91DE00	g_MissionTimeCheck (dynamic initializer)
+SR_GameServer	0x91dfd0	sub_91DFD0	g_MissionTalismanCollection (dynamic initializer)
+SR_GameServer	0x87dca0	CQTUTORIAL2_CH_2::vf55	CQTUTORIAL2_CH_2::SetupConfig
+SR_GameServer	0x87def0	sub_87DEF0	CQTUTORIAL2_CH_2::DropQuest
+SR_GameServer	0x87df40	sub_87DF40	CQTUTORIAL2_CH_2::CloseQuest
+SR_GameServer	0x87df80	CQTUTORIAL2_CH_2::vf58	CQTUTORIAL2_CH_2::ResumeQuest
+SR_GameServer	0x87e000	CQTUTORIAL2_CH_2::vf50	CQTUTORIAL2_CH_2::OnEvent39
+SR_GameServer	0x87e0e0	sub_87E0E0	CQTUTORIAL2_CH_2::OnEvent01
+SR_GameServer	0x87f5d0	sub_87F5D0	CBasicQuest::UpdateTutorialSpots
+SR_GameServer	0x884a50	sub_884A50	CQTUTORIAL2_CH_2::StartQuest
+SR_GameServer	0x87e6f0	CQTUTORIAL2_CH_2::vf85	CQTUTORIAL2_CH_2::OnMissionTalk
+SR_GameServer	0x87c7e0	CQTUTORIAL2_CH_1::vf58	CQTUTORIAL2_CH_1::ResumeQuest
+SR_GameServer	0x87c860	CQTUTORIAL2_CH_1::vf70	CQTUTORIAL2_CH_1::UpdateSpots
+SR_GameServer	0x87cc00	CQTUTORIAL2_CH_1::vf49	CQTUTORIAL2_CH_1::OnEvent38
+SR_GameServer	0x87cca0	CQTUTORIAL2_CH_1::vf22	CQTUTORIAL2_CH_1::OnEvent01
+SR_GameServer	0x882ac0	sub_882AC0	CQTUTORIAL2_CH_1::DropQuest
+SR_GameServer	0x882b10	sub_882B10	CQTUTORIAL2_CH_1::CloseQuest
+SR_GameServer	0x882bd0	sub_882BD0	CQTUTORIAL2_CH_1::StartQuest
+SR_GameServer	0x87c590	CQTUTORIAL2_CH_1::vf55	CQTUTORIAL2_CH_1::SetupConfig
+SR_GameServer	0x87d480	CQTUTORIAL2_CH_1::vf85	CQTUTORIAL2_CH_1::OnMissionTalk

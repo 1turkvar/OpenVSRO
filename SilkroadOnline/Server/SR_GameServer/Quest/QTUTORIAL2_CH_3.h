@@ -17,7 +17,7 @@ struct sQuestMission6;
 // item slots, a helmet by gender and armour type, exp, gold and the inventory expansion. The
 // dialog missions lead to QTUTORIAL2_CH_4 (potions, its start).
 //
-// Slots 55 (vf55 0x87ED30, chunk 120) and 70 (sub_87F5D0, chunk 65) are declared only.
+// Slot 55 (vf55 0x87ED30, chunk 120) is declared only; slot 70 is sub_87F5D0 (C125).
 class CQTUTORIAL2_CH_3 : public CBasicQuest
 {
 public:
@@ -50,8 +50,11 @@ public:
     // 67 (vf67 0x87EFF0): the reward: the item slots, the helmet, exp / SP, gold, the inventory
     // expansion; logged 204.
     virtual int GiveReward(IGObj* pPlayer, IGObj* pNPC);                   // 67
-    // 70 (sub_87F5D0, chunk 65)
-    virtual int UpdateSpots(IGObj* pPlayer, IGObj* pNPC);                  // 70
+    // 70 (sub_87F5D0, C125): CBasicQuest::UpdateTutorialSpots (QTUTORIAL2_CH_3.cpp).
+    virtual int UpdateSpots(IGObj* pPlayer, IGObj* pNPC)                   // 70
+    {
+        return UpdateTutorialSpots(pPlayer, pNPC);
+    }
     // 85 (vf85 0x87FFC0): the dialog missions (6) of the NPC (sub_880500); a refused talk may
     // start QTUTORIAL2_CH_4 with 20 HP / MP potions.
     virtual int OnMissionTalk(IGObj* pNPC, int nEvent, int nKind, IGObj* pPlayer); // 85

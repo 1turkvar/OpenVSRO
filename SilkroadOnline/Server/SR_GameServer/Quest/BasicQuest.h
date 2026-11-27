@@ -18,6 +18,7 @@ struct GOBJ_PLACE;
 struct sQuestReward;
 struct sQuestMissionHead;
 struct sQuestMission1;
+namespace Quest { class CGameServer; }
 
 // BasicQuest.h: CBasicQuest (vftable 0xB3EC04, 103 slots), the quest object of the quest scripts
 // (the quests of the vector 0xD67510, the CQEV_ALL_BASIC_* quests, the CQ* quests with a C++
@@ -107,11 +108,15 @@ struct sBasicQuestData
     BYTE    m_byMissionMask;        // +2 a bit per mission (the mission's BYTE +8)
     BYTE    m_byRewardKey;          // +3 the key of the reward (m_mapReward), a bit per choice
     BYTE    m_byRemainTime;         // +4 the seconds left (m_nTimeLimit)
-    BYTE    m_ab05[3];              // +5
+    BYTE    m_by05;                 // +5 the monster index of the last gathered item (C124m)
+    WORD    m_w06;                  // +6 kill counter 0 of the kill missions (C124m: was
+                                    //    m_ab05[3] with +5)
     BYTE    m_by08;                 // +8 1 -> 2 when the quest is completed (slot 69)
     BYTE    m_by09;                 // +9
-    WORD    m_w0A;                  // +A 1: the dialog item was picked up (CQTUTORIAL2_CH_3)
-    WORD    m_w0C;                  // +C (QT2) cleared by the drop slots of template Q012
+    WORD    m_w0A;                  // +A 1: the dialog item was picked up (CQTUTORIAL2_CH_3);
+                                    //    kill counter 1 of the kill missions
+    WORD    m_w0C;                  // +C (QT2) cleared by the drop slots of template Q012;
+                                    //    kill counter 2 of the kill missions
 };
 
 // The volatile quest data of a player (IGObj::GetVolatileQuestData): the player event handlers
@@ -135,7 +140,11 @@ struct sBasicQuestHandlers
     DWORD   m_dwEvent32;            // +34
     DWORD   m_dwEvent33;            // +38
     DWORD   m_dwEvent59;            // +3C
-    DWORD   m_adw40[3];             // +40
+    DWORD   m_dwEvent38;            // +40 (C125) the event 38 handler of the CQTUTORIAL2_CH_1 /
+                                    //    EU_1 quests
+    DWORD   m_dwEvent39;            // +44 (C125: m_adw40[3] split) the event 39 handler of the
+                                    //    CQTUTORIAL2_CH_2 / EU_2 quests (the potion used)
+    DWORD   m_dw48;                 // +48
     DWORD   m_dwEvent12;            // +4C (the CQTUTORIAL2_* quests)
     DWORD   m_dwEvent53;            // +50
     DWORD   m_dw54;                 // +54
@@ -334,6 +343,10 @@ public:
                               int nArg5);                                   // 69
     // 70 (vf70 0x925D20): the spots (quest marks) of the NPCs for the player.
     virtual int UpdateSpots(IGObj* pPlayer, IGObj* pNPC);                  // 70
+    // sub_87F5D0 (C125; QTUTORIAL2_CH_3.cpp): slot 70 of CQTUTORIAL2_CH_2 / CH_3 / EU_2 / EU_3
+    // (one body, identical code folding): UpdateSpots with the in-progress marks only at the
+    // first NPC (2) and the second one (3 with a reward, else 2).
+    int UpdateTutorialSpots(IGObj* pPlayer, IGObj* pNPC);
     // 71 (vf71 0x9262A0): the player may start the quest (the start conditions).
     virtual int CanStart(IGObj* pPlayer, IGObj* pNPC, int bTimerFree);     // 71
     // 72 / 73 (vf72 0x926ED0): the NPCs of m_pNPCList found, their handlers and talk menu. 1.
@@ -628,6 +641,12 @@ struct sQuestMissionHead
     DWORD       m_dw09;             // +09
     DWORD       m_dw0D;             // +0D
     DWORD       m_dw11;             // +11 1
+
+    // m_dwQuest as what it holds (C124m: the mission handlers call its slots 11 / 12 / 40).
+    Quest::CGameServer* GetServer() const
+    {
+        return (Quest::CGameServer*)(DWORD_PTR)m_dwQuest;
+    }
 };
 
 C_ASSERT(sizeof(sQuestMissionHead) == 0x15);
@@ -639,17 +658,17 @@ struct sQuestMission12 : public sQuestMissionHead
     sQuestMission12();
 
     DWORD       m_dw15;             // +15
-    BYTE        m_by19;             // +19
-    BYTE        m_by1A;             // +1A
-    BYTE        m_by1B;             // +1B 3
-    BYTE        m_by1C;             // +1C 3
+    BYTE        m_by19;             // +19 the victim's minimum level (C124m: IsTarget)
+    BYTE        m_by1A;             // +1A its maximum level, 0: none
+    BYTE        m_by1B;             // +1B 3; else the victim's country must be this
+    BYTE        m_by1C;             // +1C 3; else the victim's country must not be this
     BYTE        m_byCount;          // +1D the BYTEs used of +1E
-    BYTE        m_ab1E[6];          // +1E
-    BYTE        m_by24;             // +24 2
-    std::set<WORD> m_setWord;       // +25
-    DWORD       m_dw31;             // +31
-    BYTE        m_by35;             // +35
-    DWORD       m_dw36;             // +36 1
+    BYTE        m_ab1E[6];          // +1E the job states (GetJobState) counted
+    BYTE        m_by24;             // +24 2 (any); else the victim's gender
+    std::set<WORD> m_setWord;       // +25 the regions counted
+    DWORD       m_dw31;             // +31 the kills needed
+    BYTE        m_by35;             // +35 the kill counter (0 .. 2) of sBasicQuestData
+    DWORD       m_dw36;             // +36 1; the contents carry the mission
 };
 
 C_ASSERT(FIELD_OFFSET(sQuestMission12, m_setWord) == 0x25);
@@ -818,6 +837,17 @@ struct sQuestMission10 : public sQuestMissionHead
     DWORD       m_dwItemCodeName;   // +1D
     DWORD       m_dw21;             // +21
 };
+
+// The mission of kind 11 (the time limit; C124m). Its builder is not ported yet (not
+// BuildMissions); CMissionTimeCheck reads only the contents flag +0x21, the rest is kept by
+// offset (the size is unknown).
+struct sQuestMission11 : public sQuestMissionHead
+{
+    DWORD       m_adw15[3];         // +15
+    DWORD       m_dw21;             // +21 the contents carry the mission
+};
+
+C_ASSERT(FIELD_OFFSET(sQuestMission11, m_dw21) == 0x21);
 
 // The mission of kind 13 (a talisman collection).
 struct sQuestMission13 : public sQuestMissionHead

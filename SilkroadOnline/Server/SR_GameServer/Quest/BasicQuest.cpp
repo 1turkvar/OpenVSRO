@@ -3790,3 +3790,893 @@ void CBasicQuest::BuildMissions(const char* pszCodeName)
     pBlock->m_vec2F94.erase(pBlock->m_vec2F94.begin(), pBlock->m_vec2F94.end());
     pBlock->m_vec2F84.erase(pBlock->m_vec2F84.begin(), pBlock->m_vec2F84.end());
 }
+
+// ---------------------------------------------------------------------------------------------
+// Chunk 124m: the mission handlers (0x91BB70 .. 0x91E200; MissionBase.h). The event slots get
+// (mission, object, event, kind, other object); the kill / gather slots count for the player
+// pObj, the talk slots (event 1) are the NPC's (pObj) with the player in pOther, the drop slot
+// (event 6) is the monster's with the player in pOther.
+
+// The static mission handlers (template Q004: the dynamic initializers sub_91BB80 .. sub_91DFD0
+// run CMissionBase's constructor sub_934DD0 and store the vftable of the kind; their atexit
+// destructors sub_AD7760 .. sub_AD7A80 are the compiler's).
+CMissionKillMonster             g_MissionKillMonster;               // 0xD6751C sub_91BB80
+CMissionKillPlayer              g_MissionKillPlayer;                // 0xD67520 sub_91BF90
+CMissionGatherItemFromMonster   g_MissionGatherItemFromMonster;     // 0xD67524 sub_91C470
+CMissionDeliverItem             g_MissionDeliverItem;               // 0xD67528 sub_91C9A0
+CMissionGatherItemFromNpc       g_MissionGatherItemFromNpc;         // 0xD6752C sub_91D0E0
+CMissionDifferentQuestClear     g_MissionDifferentQuestClear;       // 0xD67530 sub_91D310
+CMissionChangeItem              g_MissionChangeItem;                // 0xD67534 sub_91D4E0
+CMissionDialog                  g_MissionDialog;                    // 0xD67538 sub_91D710
+CMissionCatchMonster            g_MissionCatchMonster;              // 0xD6753C sub_91DBE0
+CMissionTimeCheck               g_MissionTimeCheck;                 // 0xD67540 sub_91DE00
+CMissionTalismanCollection      g_MissionTalismanCollection;        // 0xD67544 sub_91DFD0
+
+// The kill counter of the player's quest data a kill mission counts in (sQuestMission2::m_by14D,
+// sQuestMission12::m_by35); NULL (the caller asserts) for another value.
+static WORD* MissionKillCounter(sBasicQuestData* pData, BYTE byCounter)
+{
+    switch (byCounter)
+    {
+    case 0: return &pData->m_w06;
+    case 1: return &pData->m_w0A;
+    case 2: return &pData->m_w0C;
+    }
+    return NULL;
+}
+
+// The end of the slots 2: the mission's bit in m_byRewardKey. Set already, or without the
+// flag (bFlag FALSE): 0. Else it is set, the data saved, 2.
+static BYTE MissionSetDone(sQuestMissionHead* pMission, IGObj* pPlayer, sBasicQuestData* pData,
+                           BOOL bFlag)
+{
+    BYTE byBit = (BYTE)(1 << pMission->m_by08);
+    if ((pData->m_byRewardKey & byBit) || !bFlag)
+        return 0;
+    pData->m_byRewardKey |= byBit;
+    pPlayer->SaveQuestNow(pMission->m_dw04);
+    return 2;
+}
+
+// The kill step of OnEvent04 / OnEvent53 (inlined in both): the counter + 1 below the count
+// needed (the quest data's m_by08 1 when it is reached; status 1 -> 7; saved).
+static void MissionCountKill(sQuestMissionHead* pMission, IGObj* pPlayer, sBasicQuestData* pData,
+                             BYTE byCounter, int nNeed)
+{
+    WORD* pwCounter = MissionKillCounter(pData, byCounter);
+    if (!pwCounter)
+    {
+        BSAssertFail();
+        return;
+    }
+    if ((int)*pwCounter >= nNeed)
+        return;
+    WORD wCount = (WORD)(*pwCounter + 1);
+    *pwCounter = wCount;
+    if (nNeed == (int)wCount)
+        pData->m_by08 = 1;
+    if (pPlayer->GetQuestStatus(pMission->m_dw04) == 1)
+        pPlayer->UpdateQuestStatus(pMission->m_dw04, 7, 1, 1);
+    pPlayer->SaveQuestNow(pMission->m_dw04);
+}
+
+// The kill count of the slots 2 (inlined): 1 (not done) below the count needed; an unknown
+// counter is asserted and counts as reached.
+static BOOL MissionKillsMissing(sBasicQuestData* pData, BYTE byCounter, int nNeed)
+{
+    WORD* pwCounter = MissionKillCounter(pData, byCounter);
+    if (!pwCounter)
+    {
+        BSAssertFail();
+        return FALSE;
+    }
+    return (int)*pwCounter < nNeed;
+}
+
+// The count of the slots 3 of the kill missions: the counter's value, 0 (asserted) for an
+// unknown counter.
+static int MissionKillCount(const WORD* pData, BYTE byCounter)
+{
+    switch (byCounter)
+    {
+    case 0: return pData[3];
+    case 1: return pData[5];
+    case 2: return pData[6];
+    }
+    BSAssertFail();
+    return 0;
+}
+
+int SendMissionContents(CMissionBase* pHandler, sQuestMissionHead* pMission, IGObj* pPlayer,
+                        int nArg, DWORD dwCodeName, int nCount)
+{
+    BYTE byState = pHandler->CheckMission(pMission, pPlayer, nArg, dwCodeName);
+    // the low byte of the pushed mission pointer replaced (the binary's stack slot reuse)
+    DWORD dwState = ((DWORD)(DWORD_PTR)pMission & ~0xFFu) | byState;
+    return pPlayer->UpdateQuestContentsString(pMission->m_dw04, (BYTE)(pMission->m_by08 + 1),
+                                              pMission->m_dw0D, 1, (DWORD)nCount, 0, 0, dwState,
+                                              (DWORD)nArg);
+}
+
+// --- CMissionKillMonster (kind 2, sQuestMission2) ---
+
+// vf07 (0x91BBE0, event 4: pObj the player, pOther the monster). A running quest (status 1 /
+// 7) counts the monster when it is one of the mission's (and of its class, with m_dw109);
+// 0 otherwise. 1 after the count (the contents sent with m_dw14E).
+int CMissionKillMonster::OnEvent04(MISSION_EVENT_ARGS)
+{
+    sQuestMission2* p = (sQuestMission2*)pMission;
+    if (pObj->GetQuestStatus(p->m_dw04) != 1 && pObj->GetQuestStatus(p->m_dw04) != 7)
+        return 0;
+    sBasicQuestData* pData = QuestData(pObj, p->m_dw04);
+    if (!pData)
+        return 0;
+    if (p->m_nMonsterCount <= 0)
+        return 0;
+    int i = 0;
+    for (;;)
+    {
+        if (!p->GetServer()->CompareText(pOther->GetCodeName(),
+                                         (const char*)(DWORD_PTR)p->m_adwMonster[i]) &&
+            (!p->m_dw109 || p->m_ab10D[i] == pOther->GetMonsterClass()))
+        {
+            break;
+        }
+        if (++i >= p->m_nMonsterCount)
+            return 0;
+    }
+    MissionCountKill(p, pObj, pData, p->m_by14D, (int)p->m_dw149);
+    if (p->m_dw14E)
+        UpdateContents(p, pObj, 0, 0, 0);
+    return 1;
+}
+
+// vf02 (0x91BDB0)
+BYTE CMissionKillMonster::CheckMission(sQuestMissionHead* pMission, IGObj* pPlayer, int nArg,
+                                       DWORD dwCode)
+{
+    sQuestMission2* p = (sQuestMission2*)pMission;
+    sBasicQuestData* pData = QuestData(pPlayer, p->m_dw04);
+    if (!pData)
+    {
+        BSAssertFail();
+        return 1;
+    }
+    if (MissionKillsMissing(pData, p->m_by14D, (int)p->m_dw149))
+        return 1;
+    return MissionSetDone(p, pPlayer, pData, TRUE);
+}
+
+// vf03 (0x91BE70): the kill counter as the count.
+int CMissionKillMonster::UpdateContents(sQuestMissionHead* pMission, IGObj* pPlayer, int nArg,
+                                        DWORD dwCodeName, int nZero)
+{
+    sQuestMission2* p = (sQuestMission2*)pMission;
+    int nResult = pPlayer->GetQuestData(p->m_dw04);
+    if (!nResult || !p->m_dw14E)
+        return nResult;
+    int nCount = MissionKillCount((const WORD*)(DWORD_PTR)nResult, p->m_by14D);
+    return SendMissionContents(this, p, pPlayer, nArg, dwCodeName, nCount);
+}
+
+// --- CMissionKillPlayer (kind 12, sQuestMission12) ---
+
+// sub_91C130
+BOOL CMissionKillPlayer::IsTarget(const sQuestMission12* pMission, IGObj* pVictim)
+{
+    if (pVictim->GetLevel() < pMission->m_by19)
+        return FALSE;
+    if (pMission->m_by1A && pVictim->GetLevel() > pMission->m_by1A)
+        return FALSE;
+    const RefObjCommon* pRef = reinterpret_cast<CReferenceData*>(
+        GetSingleton_CGameReferenceData())->FindRefObj((int)pVictim->GetRefObjID());
+    if (!pRef)
+        BSAssertFail();
+    if (pMission->m_by1B != 3 && pMission->m_by1B != pRef->Country)
+        return FALSE;
+    if (pMission->m_by1C != 3 && pMission->m_by1C == pRef->Country)
+        return FALSE;
+    pRef = reinterpret_cast<CReferenceData*>(GetSingleton_CGameReferenceData())
+               ->FindRefObj((int)pVictim->GetRefObjID());
+    if (!pRef)
+        BSAssertFail();
+    if (pMission->m_by24 != 2 && pMission->m_by24 != ((const RefObjChar*)pRef)->CharGender)
+        return FALSE;
+    if (!pMission->m_byCount)
+        return FALSE;
+    BOOL bJob = FALSE;
+    for (BYTE i = 0; i < pMission->m_byCount; ++i)
+    {
+        if (pMission->m_ab1E[i] == pVictim->GetJobState())
+            bJob = TRUE;
+    }
+    if (!bJob)
+        return FALSE;
+    GOBJ_ENTRY_POINT pos;
+    pVictim->GetPosInfo(&pos);
+    return pMission->m_setWord.find(pos.wRegionID) != pMission->m_setWord.end();
+}
+
+// vf08 (0x91BFF0, event 53: pObj the player, pOther the victim).
+int CMissionKillPlayer::OnEvent53(MISSION_EVENT_ARGS)
+{
+    sQuestMission12* p = (sQuestMission12*)pMission;
+    if (pObj->GetQuestStatus(p->m_dw04) != 1 && pObj->GetQuestStatus(p->m_dw04) != 7)
+        return 0;
+    sBasicQuestData* pData = QuestData(pObj, p->m_dw04);
+    if (!pData || !IsTarget(p, pOther))
+        return 0;
+    MissionCountKill(p, pObj, pData, p->m_by35, (int)p->m_dw31);
+    if (p->m_dw36)
+        UpdateContents(p, pObj, 0, 0, 0);
+    return 1;
+}
+
+// vf02 (0x91C2A0)
+BYTE CMissionKillPlayer::CheckMission(sQuestMissionHead* pMission, IGObj* pPlayer, int nArg,
+                                      DWORD dwCode)
+{
+    sQuestMission12* p = (sQuestMission12*)pMission;
+    sBasicQuestData* pData = QuestData(pPlayer, p->m_dw04);
+    if (!pData)
+    {
+        BSAssertFail();
+        return 1;
+    }
+    if (MissionKillsMissing(pData, p->m_by35, (int)p->m_dw31))
+        return 1;
+    return MissionSetDone(p, pPlayer, pData, TRUE);
+}
+
+// vf03 (0x91C350)
+int CMissionKillPlayer::UpdateContents(sQuestMissionHead* pMission, IGObj* pPlayer, int nArg,
+                                       DWORD dwCodeName, int nZero)
+{
+    sQuestMission12* p = (sQuestMission12*)pMission;
+    int nResult = pPlayer->GetQuestData(p->m_dw04);
+    if (!nResult || !p->m_dw36)
+        return nResult;
+    int nCount = MissionKillCount((const WORD*)(DWORD_PTR)nResult, p->m_by35);
+    return SendMissionContents(this, p, pPlayer, nArg, dwCodeName, nCount);
+}
+
+// --- CMissionGatherItemFromMonster (kind 1, sQuestMission1) ---
+
+// The quest states the gather slots work in (1, 7 and 8: paid quests still drop).
+static BOOL GatherQuestRunning(IGObj* pPlayer, DWORD dwQuestID)
+{
+    return pPlayer->GetQuestStatus(dwQuestID) == 1 || pPlayer->GetQuestStatus(dwQuestID) == 7 ||
+           pPlayer->GetQuestStatus(dwQuestID) == 8;
+}
+
+// vf07 (0x91C4D0, event 4: pObj the player, pOther the monster). The monster of the mission
+// (index kept in the quest data's m_by05) gets the drop handler (event 6) while the item count
+// is not reached or the mission pays per item (m_byPayKind 1); status -> 7.
+int CMissionGatherItemFromMonster::OnEvent04(MISSION_EVENT_ARGS)
+{
+    sQuestMission1* p = (sQuestMission1*)pMission;
+    if (!GatherQuestRunning(pObj, p->m_dw04))
+        return 0;
+    sBasicQuestData* pData = QuestData(pObj, p->m_dw04);
+    if (!pData)
+        return 0;
+    if (p->m_nMonsterCount <= 0)
+        return 0;
+    int i = 0;
+    for (;;)
+    {
+        if (!p->GetServer()->CompareText(pOther->GetCodeName(),
+                                         (const char*)(DWORD_PTR)p->m_adwMonster[i]) &&
+            (!p->m_dw10D || p->m_ab111[i] == pOther->GetMonsterClass()))
+        {
+            break;
+        }
+        if (++i >= p->m_nMonsterCount)
+            return 0;
+    }
+    if (CheckMission(p, pObj, 0, 0) != 1 && p->m_byPayKind != 1)
+        return 0;
+    if (!p->m_byPayKind && pObj->GetQuestStatus(p->m_dw04) == 8)
+        return 0;
+    pData->m_by05 = (BYTE)i;
+    pObj->UpdateQuestStatus(p->m_dw04, 7, 1, 1);
+    pObj->SaveQuestNow(p->m_dw04);
+    pOther->RegisterEventHandler(1, p->m_dw04, 6);
+    return 1;
+}
+
+// vf09 (0x91C660, event 6: pObj the monster, pOther the player): the drop ratio of the
+// monster index; the item dropped for the player (ForceDropItem: the item, m_dw245, the
+// player's game ID).
+int CMissionGatherItemFromMonster::OnEvent06(MISSION_EVENT_ARGS)
+{
+    sQuestMission1* p = (sQuestMission1*)pMission;
+    if (!GatherQuestRunning(pOther, p->m_dw04))
+        return 0;
+    sBasicQuestData* pData = QuestData(pOther, p->m_dw04);
+    if (!pData || !p->GetServer()->CheckPercent(p->m_afDropRatio[pData->m_by05]))
+        return 0;
+    if (CheckMission(p, pOther, 0, 0) != 1 && p->m_byPayKind != 1)
+        return 0;
+    DWORD dwGameID = pOther->GetGameID();
+    pObj->ForceDropItem(p->m_dwItemCodeName, p->m_dw245, dwGameID, 0, 0, 0, 0, 0);
+    return 1;
+}
+
+// 0x91E030 (slot 10, event 9: also CMissionTalismanCollection's slot 22): the contents sent;
+// 1.
+int CMissionGatherItemFromMonster::OnEvent09(MISSION_EVENT_ARGS)
+{
+    UpdateContents(pMission, pObj, 0, 0, 0);
+    return 1;
+}
+
+// vf16 (0x91C750, event 15: pObj the player, pOther the item). The mission's item: event
+// result 0 while the count is not reached, 1 for a pay-per-item mission. 0 without mission.
+int CMissionGatherItemFromMonster::OnEvent15(MISSION_EVENT_ARGS)
+{
+    sQuestMission1* p = (sQuestMission1*)pMission;
+    if (!p)
+        return 0;
+    const char* pszItem = pOther->GetCodeName();
+    const char* pszMission = (const char*)(DWORD_PTR)p->m_dwItemCodeName;
+    int nItemLen = lstrlenA(pszItem);
+    int nMissionLen = lstrlenA(pszMission);
+    if (CompareStringA(0x400, NORM_IGNORECASE | NORM_IGNOREKANATYPE, pszMission, nMissionLen,
+                       pszItem, nItemLen) == CSTR_EQUAL)
+    {
+        if (!CheckMission(p, pObj, 0, 0))
+            pObj->SetEventResult(0);
+        if (p->m_byPayKind == 1)
+            pObj->SetEventResult(1);
+    }
+    return 1;
+}
+
+// vf02 (0x91C7F0): the items needed in the inventory (InquireSameItem kind 2). C124m: the
+// flag m_bTakeAll (+0x249, BuildMissions' m_anMission1CD4) is the contents flag of every kind.
+BYTE CMissionGatherItemFromMonster::CheckMission(sQuestMissionHead* pMission, IGObj* pPlayer,
+                                                 int nArg, DWORD dwCode)
+{
+    sQuestMission1* p = (sQuestMission1*)pMission;
+    sBasicQuestData* pData = QuestData(pPlayer, p->m_dw04);
+    if (!pData)
+    {
+        BSAssertFail();
+        return 1;
+    }
+    if (pPlayer->InquireSameItem(0, p->m_dwItemCodeName, 2, (DWORD)-1, 0) < p->m_nItemNeed)
+        return 1;
+    return MissionSetDone(p, pPlayer, pData, p->m_bTakeAll);
+}
+
+// vf03 (0x91C890): the item count as the count.
+int CMissionGatherItemFromMonster::UpdateContents(sQuestMissionHead* pMission, IGObj* pPlayer,
+                                                  int nArg, DWORD dwCodeName, int nZero)
+{
+    sQuestMission1* p = (sQuestMission1*)pMission;
+    int nResult = pPlayer->GetQuestData(p->m_dw04);
+    if (!nResult || !p->m_bTakeAll)
+        return nResult;
+    int nCount = pPlayer->InquireSameItem(0, p->m_dwItemCodeName, 2, (DWORD)-1, 0);
+    return SendMissionContents(this, p, pPlayer, nArg, dwCodeName, nCount);
+}
+
+// --- CMissionDeliverItem (kind 3, sQuestMission3) ---
+// m_adwC0: [0] the reward text, [1] the not-ready text, [2] the inventory-full text, [1 + p] /
+// [2 + p] the pages, [9 + p] / [10] their answers; m_adw93[10] (+0xBB) the NPC's handler.
+
+static const char* const s_pszTalkOK = "SN_TALK_COMMON_OK";
+
+// vf05 (0x91CA00, event 1: pObj the NPC, pOther the player; kind 0: the talk opened, 2: an
+// answer). The items of list 1 (m_adw42 / m_adw1A) are taken, the ones of list 2 (m_adw93 /
+// m_adw6B) given; 1 when that was done, 0 otherwise.
+int CMissionDeliverItem::OnEvent01(MISSION_EVENT_ARGS)
+{
+    sQuestMission3* p = (sQuestMission3*)pMission;
+    IGObj* pPlayer = pOther;
+    if (pPlayer->GetQuestStatus(p->m_dw04) == 4)
+        return 0;
+    sBasicQuestData* pData = QuestData(pPlayer, p->m_dw04);
+    if (!pData)
+        return 0;
+    if (p->GetServer()->CompareText(pObj->GetCodeName(), (const char*)(DWORD_PTR)p->m_dw15))
+        return 0;
+    sQuestMenuContext* pMenu = MenuContext(pPlayer);
+    DWORD dwResult = 1;
+    if (nKind == 0)
+    {
+        for (int i = 0; i < p->m_by19; ++i)
+        {
+            if (pPlayer->InquireSameItem(0, p->m_adw42[i], 2, 0, 1) < (int)p->m_adw1A[i])
+                dwResult = 0;
+        }
+        for (int i = 0; i < p->m_by6A; ++i)
+        {
+            if (pPlayer->InquireSameItem(0, p->m_adw93[i], 2, 0, 1) == (int)p->m_adw6B[i])
+                dwResult = 0;
+        }
+        if (pData->m_bStarted == 1 && dwResult)
+        {
+            pMenu->m_dwPage = 10;
+            const char* apszAnswer[2] = { "SN_TALK_COMMON_OK", "SN_TALK_COMMON_REWARD" };
+            if (p->m_byBF)
+            {
+                pMenu->m_dwPage = 40;
+                pMenu->m_by00 = 1;
+                pPlayer->ShowMenu(p->m_dw04, 4, p->m_adwC0[0], (DWORD)(DWORD_PTR)&p->m_adwC0[10], 1,
+                                  p->m_adw93[10], 0, 0);
+                return 0;
+            }
+            if (p->m_by110 == 1)
+            {
+                pData->m_byRewardKey = 1;
+                pPlayer->SaveQuestNow(p->m_dw04);
+                pPlayer->ShowRewardWindow(p->m_dw04, 4, p->m_adwC0[0], p->m_adw93[10]);
+                return 0;
+            }
+            // two answers, the count pushed is 1
+            pPlayer->ShowMenu(p->m_dw04, 4, p->m_adwC0[0], (DWORD)(DWORD_PTR)apszAnswer, 1,
+                              p->m_adw93[10], 0, 0);
+        }
+        else
+        {
+            pMenu->m_dwPage = 9;
+            const char* pszOK = s_pszTalkOK;
+            pPlayer->ShowMenu(p->m_dw04, 4, p->m_adwC0[1], (DWORD)(DWORD_PTR)&pszOK, 1,
+                              p->m_adw93[10], 0, 0);
+        }
+        return 0;
+    }
+    if (nKind != 2)
+        return 0;
+    if (pMenu->m_dwPage == 40)
+    {
+        BYTE byPage = pMenu->m_by00;
+        if (byPage == p->m_byBF)
+        {
+            pMenu->m_dwPage = 10;
+            const char* pszOK = s_pszTalkOK;
+            if (p->m_by110 == 1)
+            {
+                pData->m_byRewardKey = 1;
+                pPlayer->ShowRewardWindow(p->m_dw04, 4, p->m_adwC0[2 + byPage], p->m_adw93[10]);
+                return 0;
+            }
+            pPlayer->ShowMenu(p->m_dw04, 4, p->m_adwC0[2 + byPage], (DWORD)(DWORD_PTR)&pszOK, 1,
+                              p->m_adw93[10], 0, 0);
+            return 0;
+        }
+        if (byPage >= p->m_byBF)
+        {
+            BSAssertFail();
+            return 0;
+        }
+        ++byPage;
+        pMenu->m_by00 = byPage;
+        pMenu->m_dwPage = 40;
+        pPlayer->ShowMenu(p->m_dw04, 4, p->m_adwC0[1 + byPage],
+                          (DWORD)(DWORD_PTR)&p->m_adwC0[9 + byPage], 1, p->m_adw93[10], 0, 0);
+        return 0;
+    }
+    if (pMenu->m_dwPage != 10)
+    {
+        pMenu->m_dwPage = 21;
+        return 0;
+    }
+    dwResult = 0;
+    if ((int)pPlayer->FindEmptySlotNum(0, (DWORD)(DWORD_PTR)&dwResult) <
+            (int)p->m_by6A - (int)p->m_by19 &&
+        p->m_adwC0[2])
+    {
+        pMenu->m_dwPage = 9;
+        const char* pszOK = s_pszTalkOK;
+        pPlayer->ShowMenu(p->m_dw04, 4, p->m_adwC0[2], (DWORD)(DWORD_PTR)&pszOK, 1,
+                          p->m_adw93[10], 0, 0);
+        return 0;
+    }
+    pMenu->m_dwPage = 20;
+    if (p->m_dw111)
+    {
+        // the binary also keeps each count in a local array nobody reads
+        for (int i = 0; i < p->m_by19; ++i)
+        {
+            int nHave = pPlayer->InquireSameItem(0, p->m_adw42[i], 0, 0, 1);
+            pPlayer->DelItem_EXT(0, (BYTE)nHave, p->m_adw1A[i], (DWORD)(DWORD_PTR)&dwResult, 0, 0);
+            if ((WORD)dwResult != 1)
+            {
+                pData->m_bStarted = 1;
+                return 0;
+            }
+        }
+    }
+    for (int i = 0; i < p->m_by6A; ++i)
+    {
+        pPlayer->AddItem_EXT(0, (const char*)(DWORD_PTR)p->m_adw93[i], (int)p->m_adw6B[i],
+                             &dwResult, 0, 0, 0, 0, 0, 1, 0, 0);
+        if ((WORD)dwResult != 1)
+        {
+            pData->m_bStarted = 1;
+            return 0;
+        }
+    }
+    pData->m_bStarted = 2;
+    pPlayer->SaveQuestNow(p->m_dw04);
+    UpdateContents(p, pPlayer, 0, 0, 0);
+    return 1;
+}
+
+// vf02 (0x91CEB0): done when the items of list 1 are gone and the ones of list 2 there (the
+// quest data's m_bStarted 1). nArg 1: not done; a code name: the data saved, not done.
+BYTE CMissionDeliverItem::CheckMission(sQuestMissionHead* pMission, IGObj* pPlayer, int nArg,
+                                       DWORD dwCode)
+{
+    sQuestMission3* p = (sQuestMission3*)pMission;
+    sBasicQuestData* pData = QuestData(pPlayer, p->m_dw04);
+    if (!pData)
+    {
+        BSAssertFail();
+        return 1;
+    }
+    if ((BYTE)nArg == 1)
+        return 1;
+    for (int i = 0; i < p->m_by19; ++i)
+    {
+        if (pPlayer->InquireSameItem(0, p->m_adw42[i], 2, 0, 1))
+            return 1;
+        if (dwCode)
+        {
+            pData->m_byRewardKey = pData->m_byRewardKey;    // the binary stores it back
+            pPlayer->SaveQuestNow(p->m_dw04);
+            return 1;
+        }
+    }
+    for (int i = 0; i < p->m_by6A; ++i)
+    {
+        if (!pPlayer->InquireSameItem(0, p->m_adw93[i], 2, 0, 1) && pData->m_bStarted == 1)
+            return 1;
+        if (dwCode)
+        {
+            pData->m_byRewardKey = pData->m_byRewardKey;
+            pPlayer->SaveQuestNow(p->m_dw04);
+            return 1;
+        }
+    }
+    return MissionSetDone(p, pPlayer, pData, p->m_dw10C);
+}
+
+// vf03 (0x91CFF0; template Q013)
+MISSION_UPDATE_CONTENTS_FLAG(CMissionDeliverItem, sQuestMission3, m_dw10C)
+
+// --- CMissionGatherItemFromNpc (kind 4, sQuestMission4) ---
+// m_adw19[0] the item count, m_adw19[1 + i] the counts, m_adw45 the items.
+
+// vf02 (0x91D140)
+BYTE CMissionGatherItemFromNpc::CheckMission(sQuestMissionHead* pMission, IGObj* pPlayer,
+                                             int nArg, DWORD dwCode)
+{
+    sQuestMission4* p = (sQuestMission4*)pMission;
+    sBasicQuestData* pData = QuestData(pPlayer, p->m_dw04);
+    if (!pData)
+    {
+        BSAssertFail();
+        return 1;
+    }
+    for (int i = 0; i < (int)p->m_adw19[0]; ++i)
+    {
+        if ((unsigned int)pPlayer->InquireSameItem(0, p->m_adw45[i], 2, 0, 1) < p->m_adw19[1 + i])
+            return 1;
+        if (dwCode)
+        {
+            pData->m_byRewardKey = pData->m_byRewardKey;    // the binary stores it back
+            pPlayer->SaveQuestNow(p->m_dw04);
+            return 1;
+        }
+    }
+    return MissionSetDone(p, pPlayer, pData, p->m_dw6D);
+}
+
+// vf03 (0x91D220; template Q013)
+MISSION_UPDATE_CONTENTS_FLAG(CMissionGatherItemFromNpc, sQuestMission4, m_dw6D)
+
+// --- CMissionDifferentQuestClear (kind 9, sQuestMission9) ---
+
+// vf02 (0x91D370): the other quest cleared m_dw15 times (no flag).
+BYTE CMissionDifferentQuestClear::CheckMission(sQuestMissionHead* pMission, IGObj* pPlayer,
+                                               int nArg, DWORD dwCode)
+{
+    sQuestMission9* p = (sQuestMission9*)pMission;
+    sBasicQuestData* pData = QuestData(pPlayer, p->m_dw04);
+    if (!pData)
+    {
+        BSAssertFail();
+        return 1;
+    }
+    DWORD dwQuestID = p->GetServer()->GetQuestIDByCodeName(p->m_pszQuestCodeName);
+    if ((int)p->m_dw15 > (int)pPlayer->GetQuestAchievementCount(dwQuestID))
+        return 1;
+    return MissionSetDone(p, pPlayer, pData, TRUE);
+}
+
+// vf03 (0x91D400): sent whenever there is quest data.
+int CMissionDifferentQuestClear::UpdateContents(sQuestMissionHead* pMission, IGObj* pPlayer,
+                                                int nArg, DWORD dwCodeName, int nZero)
+{
+    int nResult = pPlayer->GetQuestData(pMission->m_dw04);
+    if (!nResult)
+        return nResult;
+    return SendMissionContents(this, pMission, pPlayer, nArg, dwCodeName, 0);
+}
+
+// --- CMissionChangeItem (kind 10, sQuestMission10) ---
+
+// vf02 (0x91D540): m_dw19 items of m_dwItemCodeName.
+BYTE CMissionChangeItem::CheckMission(sQuestMissionHead* pMission, IGObj* pPlayer, int nArg,
+                                      DWORD dwCode)
+{
+    sQuestMission10* p = (sQuestMission10*)pMission;
+    sBasicQuestData* pData = QuestData(pPlayer, p->m_dw04);
+    if (!pData)
+    {
+        BSAssertFail();
+        return 1;
+    }
+    if (pPlayer->InquireSameItem(0, p->m_dwItemCodeName, 2, (DWORD)-1, 0) < (int)p->m_dw19)
+        return 1;
+    return MissionSetDone(p, pPlayer, pData, p->m_dw21);
+}
+
+// vf03 (0x91D5E0): with a code name (the fifth argument) only for the mission's item (eax:
+// the comparison's result otherwise).
+int CMissionChangeItem::UpdateContents(sQuestMissionHead* pMission, IGObj* pPlayer, int nArg,
+                                       DWORD dwCodeName, int nZero)
+{
+    sQuestMission10* p = (sQuestMission10*)pMission;
+    int nResult = pPlayer->GetQuestData(p->m_dw04);
+    if (!nResult)
+        return nResult;
+    nResult = nZero;
+    if (nZero)
+    {
+        nResult = p->GetServer()->CompareText((const char*)(DWORD_PTR)nZero,
+                                              (const char*)(DWORD_PTR)p->m_dwItemCodeName);
+        if (nResult)
+            return nResult;
+    }
+    if (!p->m_dw21)
+        return nResult;
+    int nCount = pPlayer->InquireSameItem(0, p->m_dwItemCodeName, 2, (DWORD)-1, 0);
+    return SendMissionContents(this, p, pPlayer, nArg, dwCodeName, nCount);
+}
+
+// --- CMissionDialog (kind 6, sQuestMission6) ---
+// m_adw1E: [0] the first text, [1] the not-ready text, [p] / [1 + p] the pages, [9 + p] / [10]
+// their answers; m_dw19 the NPC's handler; m_adw6F[3] (+0x7B) the NPC list m_adw6F[4 ..] is
+// used (else the NPC m_dw15).
+
+// vf05 (0x91D770, event 1: pObj the NPC, pOther the player). 1 when the talk ended with the
+// mission done (status 2, the mission's bit of m_byMissionMask cleared).
+int CMissionDialog::OnEvent01(MISSION_EVENT_ARGS)
+{
+    sQuestMission6* p = (sQuestMission6*)pMission;
+    IGObj* pPlayer = pOther;
+    if (pPlayer->GetQuestStatus(p->m_dw04) == 4)
+        return 0;
+    sBasicQuestData* pData = QuestData(pPlayer, p->m_dw04);
+    if (!pData)
+        return 0;
+    if (p->m_adw6F[3])
+    {
+        BOOL bFound = FALSE;
+        for (int i = 0; i < 10; ++i)
+        {
+            DWORD dwNPC = p->m_adw6F[4 + i];
+            if (dwNPC && !p->GetServer()->CompareText(pObj->GetCodeName(),
+                                                      (const char*)(DWORD_PTR)dwNPC))
+            {
+                bFound = TRUE;
+            }
+        }
+        if (!bFound)
+            return 0;
+    }
+    else if (p->GetServer()->CompareText(pObj->GetCodeName(), (const char*)(DWORD_PTR)p->m_dw15))
+    {
+        return 0;
+    }
+    sQuestMenuContext* pMenu = MenuContext(pPlayer);
+    BYTE byBit = (BYTE)(1 << p->m_by08);
+    if (nKind == 0)
+    {
+        if (byBit & pData->m_byMissionMask)
+        {
+            pMenu->m_dwPage = 10;
+            if (!p->m_by1D)
+            {
+                pPlayer->ShowRewardWindow(p->m_dw04, 4, p->m_adw1E[0], p->m_dw19);
+                return 0;
+            }
+            pMenu->m_dwPage = 40;
+            pMenu->m_by00 = 1;
+            pPlayer->ShowMenu(0, 4, p->m_adw1E[0], (DWORD)(DWORD_PTR)&p->m_adw1E[10], 1, p->m_dw19,
+                              0, 0);
+            return 0;
+        }
+        pMenu->m_dwPage = 9;
+        const char* pszOK = s_pszTalkOK;
+        pPlayer->ShowMenu(p->m_dw04, 4, p->m_adw1E[1], (DWORD)(DWORD_PTR)&pszOK, 1, p->m_dw19, 0,
+                          0);
+        return 0;
+    }
+    if (nKind != 2)
+        return 0;
+    if (pMenu->m_dwPage == 40)
+    {
+        BYTE byPage = pMenu->m_by00;
+        if (byPage == p->m_by1D)
+        {
+            pMenu->m_dwPage = 10;
+            const char* pszOK = s_pszTalkOK;
+            if (p->m_by6A == 1)
+            {
+                pPlayer->ShowRewardWindow(p->m_dw04, 4, p->m_adw1E[1 + byPage], p->m_dw19);
+                return 0;
+            }
+            pPlayer->ShowMenu(0, 4, p->m_adw1E[1 + byPage], (DWORD)(DWORD_PTR)&pszOK, 1, p->m_dw19,
+                              0, 0);
+            return 0;
+        }
+        if (byPage >= p->m_by1D)
+        {
+            BSAssertFail();
+            return 0;
+        }
+        ++byPage;
+        pMenu->m_by00 = byPage;
+        pMenu->m_dwPage = 40;
+        pPlayer->ShowMenu(0, 4, p->m_adw1E[byPage], (DWORD)(DWORD_PTR)&p->m_adw1E[9 + byPage], 1,
+                          p->m_dw19, 0, 0);
+        return 0;
+    }
+    if (pMenu->m_dwPage != 10)
+    {
+        pMenu->m_dwPage = 21;
+        return 0;
+    }
+    pMenu->m_dwPage = 20;
+    if (p->m_dw6B)
+    {
+        pData->m_bStarted = 2;
+        pData->m_byMissionMask &= (BYTE)~(1 << p->m_by08);
+        pPlayer->SaveQuestNow(p->m_dw04);
+        UpdateContents(p, pPlayer, 0, 0, 0);
+    }
+    return 1;
+}
+
+// vf02 (0x91DA60): not done while the mission's bit of m_byMissionMask is set (the talk not
+// held yet) or for nArg 1.
+BYTE CMissionDialog::CheckMission(sQuestMissionHead* pMission, IGObj* pPlayer, int nArg,
+                                  DWORD dwCode)
+{
+    sQuestMission6* p = (sQuestMission6*)pMission;
+    sBasicQuestData* pData = QuestData(pPlayer, p->m_dw04);
+    if (!pData)
+    {
+        BSAssertFail();
+        return 1;
+    }
+    if ((BYTE)nArg == 1)
+        return 1;
+    if ((BYTE)(1 << p->m_by08) & pData->m_byMissionMask)
+        return 1;
+    return MissionSetDone(p, pPlayer, pData, p->m_dw6B);
+}
+
+// vf03 (0x91DAF0; template Q013)
+MISSION_UPDATE_CONTENTS_FLAG(CMissionDialog, sQuestMission6, m_dw6B)
+
+// --- CMissionCatchMonster (kind 8, sQuestMission8) ---
+
+// vf02 (0x91DC40): the catch step in the quest data's m_w0A (5: caught, 10: delivered).
+BYTE CMissionCatchMonster::CheckMission(sQuestMissionHead* pMission, IGObj* pPlayer, int nArg,
+                                        DWORD dwCode)
+{
+    sQuestMission8* p = (sQuestMission8*)pMission;
+    sBasicQuestData* pData = QuestData(pPlayer, p->m_dw04);
+    if (!pData)
+    {
+        BSAssertFail();
+        return 1;
+    }
+    WORD wStep = pData->m_w0A;
+    BYTE byBit = (BYTE)(1 << p->m_by08);
+    if (wStep == 5)
+    {
+        // BUG(GS-3694): the masked bit is compared with 1: only the mission of index 0 gets its
+        // done bit cleared again at step 5.
+        if ((BYTE)(pData->m_byRewardKey & byBit) == 1)
+        {
+            pData->m_byRewardKey &= (BYTE)~byBit;
+            pPlayer->SaveQuestNow(p->m_dw04);
+            return 1;
+        }
+        wStep = pData->m_w0A;
+    }
+    if (wStep == 10)
+    {
+        if (!(pData->m_byRewardKey & byBit))
+        {
+            pData->m_byRewardKey |= byBit;
+            pPlayer->SaveQuestNow(p->m_dw04);
+            return 2;
+        }
+        return pData->m_w0A != 10;
+    }
+    return 1;
+}
+
+// vf03 (0x91DD10; template Q013)
+MISSION_UPDATE_CONTENTS_FLAG(CMissionCatchMonster, sQuestMission8, m_dw71)
+
+// --- CMissionTimeCheck (kind 11, sQuestMission11) ---
+
+// vf02 (0x91DE60): done when the quest data's byte +2 is 100.
+BYTE CMissionTimeCheck::CheckMission(sQuestMissionHead* pMission, IGObj* pPlayer, int nArg,
+                                     DWORD dwCode)
+{
+    sQuestMission11* p = (sQuestMission11*)pMission;
+    sBasicQuestData* pData = QuestData(pPlayer, p->m_dw04);
+    if (!pData)
+    {
+        BSAssertFail();
+        return 1;
+    }
+    if (pData->m_byMissionMask != 100)
+        return 1;
+    return MissionSetDone(p, pPlayer, pData, p->m_dw21);
+}
+
+// vf03 (0x91DEE0; template Q013)
+MISSION_UPDATE_CONTENTS_FLAG(CMissionTimeCheck, sQuestMission11, m_dw21)
+
+// --- CMissionTalismanCollection (kind 13, sQuestMission13) ---
+
+// vf02 (0x91E050): the theme of the collection book accomplished.
+BYTE CMissionTalismanCollection::CheckMission(sQuestMissionHead* pMission, IGObj* pPlayer,
+                                              int nArg, DWORD dwCode)
+{
+    sQuestMission13* p = (sQuestMission13*)pMission;
+    sBasicQuestData* pData = QuestData(pPlayer, p->m_dw04);
+    if (!pData)
+    {
+        BSAssertFail();
+        return 1;
+    }
+    BYTE byBit = (BYTE)(1 << p->m_by08);
+    if (pPlayer->IsAccomplishedCollectionBook_Theme2((DWORD)(DWORD_PTR)p->m_pszThemeCodeName) &&
+        !(pData->m_byRewardKey & byBit) && p->m_dw1D)
+    {
+        pData->m_byRewardKey |= byBit;
+        pPlayer->SaveQuestNow(p->m_dw04);
+        return 2;
+    }
+    BYTE byKey = pData->m_byRewardKey;
+    // BUG(GS-3695): bit 0 is tested, not the mission's bit: a talisman mission of another
+    // index is "done before" only through mission 0.
+    if (byKey & 1)
+        return 0;
+    pData->m_byRewardKey = byKey;                           // the binary stores it back
+    pPlayer->SaveQuestNow(p->m_dw04);
+    return 1;
+}
+
+// vf03 (0x91E110; template Q013)
+MISSION_UPDATE_CONTENTS_FLAG(CMissionTalismanCollection, sQuestMission13, m_dw1D)
+
+// 0x91E030 (slot 22, event 61; the body of CMissionGatherItemFromMonster::OnEvent09).
+int CMissionTalismanCollection::OnEvent61(MISSION_EVENT_ARGS)
+{
+    UpdateContents(pMission, pObj, 0, 0, 0);
+    return 1;
+}
