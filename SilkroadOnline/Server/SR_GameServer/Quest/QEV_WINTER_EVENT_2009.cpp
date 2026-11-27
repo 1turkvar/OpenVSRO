@@ -1,7 +1,12 @@
+#include "SR_GameServer/Quest/QEV_CH_EVENT_KISAENG_070919.h"
+#include "SR_GameServer/Quest/QEV_WINTER_EVENT_2009_Event.h"
+#include "SR_GameServer/Quest/QEV_CH_EVENT_KISAENG_081201.h"
 #include "SR_GameServer/Quest/BasicQuest.h"
 
 #include <map>
 #include "SR_GameServer/Quest/QEV_WINTER_EVENT_2009.h"
+#include "SR_GameServer/Quest/QEV_ALL_BASIC_0.h"
+#include "SR_GameServer/Quest/QuestTemplates.h"
 
 // sub_871BF0
 sQuestRewardItem::sQuestRewardItem()
@@ -67,3 +72,22 @@ sQuestMission8::sQuestMission8()
     m_by79 = 0;
     m_dw7A = 0;
 }
+
+// sub_878050 (the dynamic initializer; template Q001): CBasicQuest::ctor with "QEV_ALL_BASIC_0", then
+// the vftable of the class.
+BASIC_QUEST_OBJECT(CQEV_ALL_BASIC_0, g_QEV_ALL_BASIC_0, "QEV_ALL_BASIC_0")
+
+// CQEV_ALL_BASIC_0::vf23 (0x878600; template Q002): slot 23 (OnEvent05).
+QEV_ALL_BASIC_ONEVENT05(CQEV_ALL_BASIC_0, "SN_TALK_QEV_ALL_BASIC_0_03")
+
+// sub_8764C0 (the dynamic initializer; template Q010): CNormalEvent::ctor with "QEV_CH_EVENT_KISAENG_081201", then
+// the vftable of the class.
+QUEST_SCRIPT_OBJECT(CQEV_CH_EVENT_KISAENG_081201, g_QEV_CH_EVENT_KISAENG_081201, "QEV_CH_EVENT_KISAENG_081201")
+
+// sub_876D80 (the dynamic initializer; template Q010): CNormalEvent::ctor with "QEV_WINTER_EVENT_2009", then
+// the vftable of the class.
+QUEST_SCRIPT_OBJECT(CQEV_WINTER_EVENT_2009, g_QEV_WINTER_EVENT_2009, "QEV_WINTER_EVENT_2009")
+
+// sub_875EC0 (the dynamic initializer; template Q010): CNormalEvent::ctor with "QEV_CH_EVENT_KISAENG_070919", then
+// the vftable of the class.
+QUEST_SCRIPT_OBJECT(CQEV_CH_EVENT_KISAENG_070919, g_QEV_CH_EVENT_KISAENG_070919, "QEV_CH_EVENT_KISAENG_070919")

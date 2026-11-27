@@ -8,8 +8,23 @@
 
 #include "BSLib/BSDebug.h"
 #include "BSLib/thread/ScriptState.h"             // g_QuestScriptState
+#include "ServerCommon/GameWorldCommon.h"         // sGameWorldCreateParam
+#include "ServerCommon/RefRecords.h"              // RefGameWorld
+#include "ServerCommon/ReferenceData.h"           // CReferenceData::FindGameWorldByCodeName
+#include "SR_GameServer/GameServerExtern.h"       // g_pGameReferenceData
 #include "SR_GameServer/GObj.h"
-#include "SR_GameServer/Quest/NormalEvent.h"
+#include "SR_GameServer/QuestGameServer.h"        // Quest::CGameServer
+#include "SR_GameServer/Quest/BasicQuest.h"       // CBasicQuest, g_vecBasicQuest
+#include "SR_GameServer/Quest/NormalEvent.h"      // CQuestScriptData, g_pEventGameServer
+#include "SR_GameServer/Quest/QuestScriptUtil.h"  // sQuestMenuContext
+
+// sub_871AE0 (C124; the name in edx, the object pushed).
+CQuestBase::CQuestBase(const char* pszCodeName)
+    : m_dwID(0), m_nAutoQuest(0), m_nMinLevel(1), m_byEvent(0), m_by2D(0), m_by2E(0),
+      m_byGlobalEvent(0)
+{
+    m_strCodeName.assign(pszCodeName, strlen(pszCodeName));
+}
 
 // sub_869B60 (chunk 60; the same code as the event scripts' sub_930820 in NormalEvent.cpp).
 // BUG(GS-2391): the find handle is never closed (no FindClose), on every path.
@@ -57,3 +72,1009 @@ int LuaTerminateQuestMenu(lua_State* L)
     return 0;
 }
 
+// ---------------------------------------------------------------------------------------------
+// C124: the other quest script functions of 0x869D70 .. 0x86D7C0 (registered by sub_8706B0 under
+// the names in their comments). The arguments are read with CScriptState::OptNumber (default 0.0)
+// and OptString (NULL for nil) in the original's order; a number is converted with the
+// truncating x87 store (fistp with chop: (int), or (__int64) where the original stores 64 bits).
+// The return value is the number of results the function pushed (0 / 1, as the original).
+
+namespace
+{
+
+double ArgNum(int nArg)
+{
+    return g_QuestScriptState.OptNumber(nArg, 0.0);
+}
+
+int ArgInt(int nArg)
+{
+    return (int)g_QuestScriptState.OptNumber(nArg, 0.0);
+}
+
+// The arguments the original stores with a 64-bit fistp (only the low DWORD is used).
+DWORD ArgI64(int nArg)
+{
+    return (DWORD)(__int64)g_QuestScriptState.OptNumber(nArg, 0.0);
+}
+
+const char* ArgStr(int nArg)
+{
+    return g_QuestScriptState.OptString(nArg);
+}
+
+sQuestScriptBlock& Block()
+{
+    return g_pQuestScriptData->m_Block;
+}
+
+// The quest of the ID in g_vecBasicQuest (the search over the vector 0xD67510 the functions
+// inline, slot 6 GetID). BUG(GS-3670): without a match the original goes on with whatever value
+// its register held (a script argument, the player); the callers pass that value as pNotFound
+// and use it as the quest.
+CBasicQuest* FindQuestByID(DWORD dwID, CBasicQuest* pNotFound)
+{
+    for (std::vector<CBasicQuest*>::iterator it = g_vecBasicQuest.begin();
+         it != g_vecBasicQuest.end(); ++it)
+    {
+        if ((*it)->GetID() == dwID)
+            return *it;
+    }
+    return pNotFound;
+}
+
+// The NAME == key test of the string lists (CompareStringA, locale 0x400, flags 0).
+bool IsKey(const char* pszName, const char* pszKey)
+{
+    int nKeyLen = lstrlenA(pszKey);
+    return CompareStringA(0x400, 0, pszName, lstrlenA(pszName), pszKey, nKeyLen) == CSTR_EQUAL;
+}
+
+// A string pushed onto a name list of the block (assign(text, strlen), then push_back).
+void PushName(std::vector<std::string>& vec, const char* psz)
+{
+    std::string str;
+    str.assign(psz, strlen(psz));
+    vec.push_back(str);
+}
+
+}  // namespace
+
+// sub_869D70 "LuaSetAchievedPoint"
+int LuaSetAchievedPoint(lua_State* L)
+{
+    int nPoint = ArgInt(1);
+    const char* psz = ArgStr(2);
+    Block().m_nAchievedPoint = nPoint;
+    Block().m_pszAchievedPoint = psz;
+    return 0;
+}
+
+// sub_869DC0 "LuaSetAchievedSkillPont"
+int LuaSetAchievedSkillPont(lua_State* L)
+{
+    Block().m_nSkillPoint = ArgInt(1);
+    return 0;
+}
+
+// sub_869E00 "LuaSetHwanLevel"
+int LuaSetHwanLevel(lua_State* L)
+{
+    Block().m_nHwanLevel = ArgInt(1);
+    return 0;
+}
+
+// sub_869E40 "LuaSetJobTypeStartCondition" (registered twice); the first argument is read only.
+int LuaSetJobTypeStartCondition(lua_State* L)
+{
+    ArgNum(1);
+    BYTE byJob = (BYTE)ArgInt(2);
+    double dEqual = ArgNum(3);
+    Block().m_byJob = byJob;
+    Block().m_bJobEqual = (BYTE)(int)dEqual;
+    return 0;
+}
+
+// sub_869EF0 "LuaSetRaceStartCodition"
+int LuaSetRaceStartCodition(lua_State* L)
+{
+    DWORD dwFlags = ArgI64(1);
+    double dCountry = ArgNum(2);
+    Block().m_dwFlags |= dwFlags;
+    Block().m_byCountry = (BYTE)(int)dCountry;
+    return 0;
+}
+
+// sub_869F90 "LuaSetStartCodition" (flag count, flags..., party level, minimum level): the
+// start of a quest's set-up. The first two arguments are read once for nothing.
+int LuaSetStartCodition(lua_State* L)
+{
+    ArgNum(1);
+    ArgNum(2);
+    sQuestScriptBlock& block = g_pQuestScriptData->m_Block;
+    block.m_dwFlags = 0;
+    block.m_byJob = 0;
+    block.m_bJobEqual = 0;
+    block.m_nScriptFuncCount = 0;
+    block.m_byAchievementLimit = 0;
+    block.m_byCountry = 0;
+    block.m_nAchievedPoint = 0;
+    block.m_pszAchievedPoint = NULL;
+    block.m_nHwanLevel = 0;
+    block.m_nNPCHandlerCount = 0;
+    memset(block.m_aapszMenu, 0, sizeof(block.m_aapszMenu));
+    // BUG(GS-3672): the whole block is zero-filled, its string, the five name vectors, the map
+    // and the player / object of the running script included (their buffers leak; the map
+    // loses its head node).
+    memset(&block, 0, sizeof(sQuestScriptBlock));
+    int nEnd = ArgInt(1) + 2;
+    for (int i = 2; i < nEnd; ++i)
+        g_pQuestScriptData->m_Block.m_dwFlags |= ArgI64(i);
+    int nPartyLevel = ArgInt(nEnd);
+    double dMinLevel = ArgNum(nEnd + 1);
+    g_pQuestScriptData->m_Block.m_dwPartyLevel = (DWORD)nPartyLevel;
+    g_pQuestScriptData->m_Block.m_nMinLevel = (int)dMinLevel;
+    return 0;
+}
+
+// sub_86A100 "LuaSetOtherStartCondition"
+int LuaSetOtherStartCondition(lua_State* L)
+{
+    BYTE byOther = (BYTE)ArgInt(1);
+    double dCountry = ArgNum(2);
+    Block().m_byOtherStart = byOther;
+    Block().m_byCountry = (BYTE)(int)dCountry;
+    return 0;
+}
+
+// sub_86A180 "LuaSetAchievementLimit"
+int LuaSetAchievementLimit(lua_State* L)
+{
+    Block().m_byAchievementLimit = (BYTE)ArgInt(1);
+    return 0;
+}
+
+// sub_86A1C0 "LuaSetStartMethod" (method, NPC count, NPC code names...); argument 3 is read once
+// before the loop reads it again.
+int LuaSetStartMethod(lua_State* L)
+{
+    DWORD dwMethod = ArgI64(1);
+    int nCount = ArgInt(2);
+    ArgStr(3);
+    Block().m_dwStartMethod = dwMethod;
+    Block().m_nNPCHandlerCount = nCount;
+    for (int i = 0; i < nCount; ++i)
+        g_pQuestScriptData->m_Block.m_apszStartNPC[i] = ArgStr(i + 3);
+    return 0;
+}
+
+// sub_86A280 "LuaInsertMissionOrCompleteNpc"
+int LuaInsertMissionOrCompleteNpc(lua_State* L)
+{
+    PushName(Block().m_vec2F84, ArgStr(1));
+    return 0;
+}
+
+// sub_86A340 "LuaInsertQuestNeedItem"
+int LuaInsertQuestNeedItem(lua_State* L)
+{
+    PushName(Block().m_vec2F94, ArgStr(1));
+    return 0;
+}
+
+// sub_86A400 "LuaInsertDependancyQuestsOneClear" (count, quest code names...)
+int LuaInsertDependancyQuestsOneClear(lua_State* L)
+{
+    int nCount = ArgInt(1);
+    for (int i = 0; i < nCount; ++i)
+        PushName(Block().m_vec2FB4, ArgStr(i + 2));
+    return 0;
+}
+
+// sub_86A500 "LuaInsertDependancyQuests" (count, quest code names...)
+int LuaInsertDependancyQuests(lua_State* L)
+{
+    int nCount = ArgInt(1);
+    for (int i = 0; i < nCount; ++i)
+        PushName(Block().m_vec2FA4, ArgStr(i + 2));
+    return 0;
+}
+
+// sub_86A600 "LuaSetMissionDataSize" (quest ID, mission count): the count goes into the quest
+// (Set484) and the block. The ecx Set484 leaves is the count.
+int LuaSetMissionDataSize(lua_State* L)
+{
+    DWORD dwQuestID = ArgI64(1);
+    int nCount = (int)ArgNum(2);
+    CBasicQuest* pQuest = FindQuestByID(dwQuestID, (CBasicQuest*)(DWORD_PTR)nCount); // GS-3670
+    pQuest->Set484((DWORD)nCount);
+    Block().m_nMissionCount = nCount;
+    return 0;
+}
+
+// sub_86A6D0 "LuaGetQuestID": the block's quest ID (unsigned). 1 result.
+int LuaGetQuestID(lua_State* L)
+{
+    g_QuestScriptState.PushNumber((double)Block().m_dwQuestID);
+    return 1;
+}
+
+// sub_86A710 "LuaSetWorldConfig" (quest ID, value, world code name): +0x56C of the quest; with
+// the world of the code name its ID goes into +0x570 and is pushed (0 results reported, as the
+// original), else 0 is pushed and 1 returned.
+int LuaSetWorldConfig(lua_State* L)
+{
+    DWORD dwQuestID = ArgI64(1);
+    int nValue = (int)ArgNum(2);
+    const char* pszWorld = ArgStr(3);
+    CBasicQuest* pQuest = FindQuestByID(dwQuestID, (CBasicQuest*)(DWORD_PTR)nValue); // GS-3670
+    pQuest->Set56C((BYTE)nValue);
+    RefGameWorld* pWorld;
+    {
+        std::string strWorld;
+        strWorld.assign(pszWorld, strlen(pszWorld));
+        if (!g_pGameReferenceData)
+            BSAssertFail();
+        pWorld = ((CReferenceData*)g_pGameReferenceData)->FindGameWorldByCodeName(strWorld);
+    }
+    if (!pWorld)
+    {
+        g_QuestScriptState.PushNumber(0.0);
+        return 1;
+    }
+    pQuest->Set570((WORD)pWorld->ID);
+    g_QuestScriptState.PushNumber((double)(DWORD)pWorld->ID);
+    return 0;
+}
+
+// sub_86A960 "LuaGetNameQuestID" (code name): the quest ID of the code name from the quest
+// manager (Quest::CGameServer slot 12 via sub_927A20; the search of g_vecBasicQuest the original
+// runs before is not used). 1 result.
+int LuaGetNameQuestID(lua_State* L)
+{
+    const char* pszCodeName = ArgStr(1);
+    for (std::vector<CBasicQuest*>::iterator it = g_vecBasicQuest.begin();
+         it != g_vecBasicQuest.end(); ++it)
+    {
+        if (IsKey((*it)->GetName(), pszCodeName))
+            break;
+    }
+    // sub_927A20 (chunk 140): g_pEventGameServer->GetQuestIDByCodeName.
+    DWORD dwID = g_pEventGameServer->GetQuestIDByCodeName(pszCodeName);
+    g_QuestScriptState.PushNumber((double)dwID);
+    return 1;
+}
+
+// sub_86AA20 "LuaSetMissionDifferentQuestData" (-, mission, kind, contents, quest ID, quest code
+// name): mission kind 9.
+int LuaSetMissionDifferentQuestData(lua_State* L)
+{
+    ArgNum(1);
+    int m = ArgInt(2);
+    int nKind = ArgInt(3);
+    const char* pszContents = ArgStr(4);
+    int nQuest = ArgInt(5);
+    const char* pszQuest = ArgStr(6);
+    sQuestScriptBlock& block = Block();
+    block.m_abyMissionIndex[m] = (BYTE)m;
+    block.m_anMissionKind[m] = nKind;
+    block.m_anDifferentQuest[m] = nQuest;
+    block.m_apszDifferentQuest[m] = pszQuest;
+    block.m_apszContents[m] = pszContents;
+    return 0;
+}
+
+// sub_86AB00 "LuaSetDeliverMissionData" (-, mission, kind, contents, NPC, item count,
+// (count, item)..., talk count, talks...): mission kind 3.
+int LuaSetDeliverMissionData(lua_State* L)
+{
+    ArgNum(1);
+    int m = ArgInt(2);
+    int nKind = ArgInt(3);
+    const char* pszContents = ArgStr(4);
+    const char* pszNPC = ArgStr(5);
+    int nItems = (int)ArgNum(6);
+    int nArg = 7;
+    for (int i = 0; i < nItems; ++i)
+    {
+        g_pQuestScriptData->m_Block.m_aanDeliverCount[m][i] = ArgInt(nArg);
+        ++nArg;
+        g_pQuestScriptData->m_Block.m_aapszDeliverItem[m][i] = ArgStr(nArg);
+        ++nArg;
+    }
+    int nTalks = ArgInt(nArg);
+    ++nArg;
+    for (int i = 0; i < nTalks; ++i)
+        g_pQuestScriptData->m_Block.m_aapszTalk[m][i] = ArgStr(i + nArg);
+    sQuestScriptBlock& block = Block();
+    block.m_abyMissionIndex[m] = (BYTE)m;
+    block.m_anMissionKind[m] = nKind;
+    block.m_apszDeliverNPC[m] = pszNPC;
+    block.m_apszContents[m] = pszContents;
+    block.m_anDeliverCount[m] = nItems;
+    return 0;
+}
+
+// sub_86ACB0 "LuaSetDeliverMissionData_EX": LuaSetDeliverMissionData's values, then the second
+// item list (at most 10, asserted), the deliver talks (at most 8, asserted) and the pay values;
+// the mission is marked extended.
+int LuaSetDeliverMissionData_EX(lua_State* L)
+{
+    sQuestScriptBlock& block = Block();
+    ArgNum(1);
+    int m = ArgInt(2);
+    block.m_abyMissionIndex[m] = (BYTE)m;
+    block.m_anMissionKind[m] = ArgInt(3);
+    block.m_apszContents[m] = ArgStr(4);
+    block.m_apszDeliverNPC[m] = ArgStr(5);
+    block.m_anDeliverCount[m] = ArgInt(6);
+    int nArg = 7;
+    for (int i = 0; block.m_anDeliverCount[m] > i; ++i)
+    {
+        block.m_aanDeliverCount[m][i] = ArgInt(nArg);
+        ++nArg;
+        block.m_aapszDeliverItem[m][i] = ArgStr(nArg);
+        ++nArg;
+    }
+    block.m_anTalkCount[m] = ArgInt(nArg);
+    ++nArg;
+    for (int i = 0; block.m_anTalkCount[m] > i; ++i)
+    {
+        block.m_aapszTalk[m][i] = ArgStr(nArg);
+        ++nArg;
+    }
+    BYTE byCount = (BYTE)(int)ArgNum(nArg);
+    ++nArg;
+    block.m_abyDeliver2Count[m] = byCount;
+    if (byCount > 10)
+        BSAssertFail();         // BUG(GS-3675): the list is filled anyway
+    for (int i = 0; block.m_abyDeliver2Count[m] > i; ++i)
+    {
+        block.m_aanDeliver2Count[m][i] = ArgInt(nArg);
+        ++nArg;
+        block.m_aapszDeliver2Item[m][i] = ArgStr(nArg);
+        ++nArg;
+    }
+    byCount = (BYTE)(int)ArgNum(nArg);
+    ++nArg;
+    block.m_abyDeliverTalkCount[m] = byCount;
+    if (byCount > 8)
+        BSAssertFail();         // BUG(GS-3675)
+    for (int i = 0; block.m_abyDeliverTalkCount[m] > i; ++i)
+        block.m_aapszDeliverTalk[m][i] = ArgStr(nArg++);
+    block.m_apszMission1CB4[m] = ArgStr(nArg);
+    ++nArg;
+    block.m_anMission1CD4[m] = ArgInt(nArg++);
+    block.m_abyMission1CF4[m] = (BYTE)(int)ArgNum(nArg++);
+    block.m_anMission1CFC[m] = ArgInt(nArg++);
+    block.m_anGoldPerItem[m] = ArgInt(nArg++);
+    block.m_anExpPerItem[m] = ArgInt(nArg);
+    block.m_anSPExpPerItem[m] = ArgInt(nArg + 1);
+    block.m_abyExtended[m] = 1;
+    return 0;
+}
+
+// sub_86B090 "LuaInsertMissionNPC"
+int LuaInsertMissionNPC(lua_State* L)
+{
+    PushName(Block().m_vec2F74, ArgStr(1));
+    return 0;
+}
+
+// sub_86B150 "LuaGetQuestAchievementCount": the player's achievement count of the block's quest
+// is asked for. BUG(GS-3671): the quest ID is pushed, not the count (the result is dropped).
+int LuaGetQuestAchievementCount(lua_State* L)
+{
+    DWORD dwQuestID = Block().m_dwQuestID;
+    Block().m_pPlayer->GetQuestAchievementCount(dwQuestID);
+    g_QuestScriptState.PushNumber((double)dwQuestID);
+    return 1;
+}
+
+// sub_86B1B0 "LuaSetLimitTimeStartCondition": flag 0x8 and the time limit.
+int LuaSetLimitTimeStartCondition(lua_State* L)
+{
+    g_pQuestScriptData->m_Block.m_dwFlags |= 0x8;
+    g_pQuestScriptData->m_Block.m_nTimeLimit = ArgInt(1);
+    return 0;
+}
+
+// sub_86B200 "LuaSetDifferentString"
+int LuaSetDifferentString(lua_State* L)
+{
+    Block().m_byDifferentString = (BYTE)ArgInt(1);
+    return 0;
+}
+
+// sub_86B260 "LuaSetCollectionItemMissionData_EX" (-, mission, kind, contents, monster count,
+// NPC, value, item need, item, (monster, drop ratio)..., pay kind, values..., counts...): mission
+// kind 1, extended.
+int LuaSetCollectionItemMissionData_EX(lua_State* L)
+{
+    sQuestScriptBlock& block = Block();
+    ArgNum(1);
+    BYTE m = (BYTE)(int)ArgNum(2);
+    block.m_abyMissionIndex[m] = m;
+    block.m_anMissionKind[m] = ArgInt(3);
+    block.m_apszContents[m] = ArgStr(4);
+    block.m_anMonsterCount[m] = ArgInt(5);
+    block.m_apszMissionNPC[m] = ArgStr(6);
+    block.m_anMission1EE4[m] = ArgInt(7);
+    block.m_anItemNeed[m] = ArgInt(8);
+    block.m_apszItemCodeName[m] = ArgStr(9);
+    int nArg = 10;
+    for (int i = 0; i < block.m_anMonsterCount[m]; ++i)
+    {
+        block.m_aapszDropMonster[m][i] = ArgStr(nArg);
+        ++nArg;
+        block.m_aafDropRatio[m][i] = (float)ArgNum(nArg);
+        ++nArg;
+    }
+    double d = ArgNum(nArg);
+    ++nArg;
+    block.m_anMission1CD4[m] = (BYTE)(int)d;
+    block.m_anPayKind[m] = ArgInt(nArg++);
+    d = ArgNum(nArg++);
+    block.m_anMission1780[m] = (BYTE)(int)d;
+    block.m_anMonster880Count[m] = ArgInt(nArg);
+    ++nArg;
+    for (int i = 0; block.m_anMonster880Count[m] > i; ++i)
+        block.m_aanMonster880[m][i] = ArgInt(nArg++);
+    block.m_anGoldPerItem[m] = ArgInt(nArg);
+    ++nArg;
+    block.m_anExpPerItem[m] = ArgInt(nArg);
+    block.m_anSPExpPerItem[m] = ArgInt(nArg + 1);
+    block.m_abyExtended[m] = 1;
+    return 0;
+}
+
+// sub_86B590 "LuaSetDependencyQuestCount" (count, counts...): at most 17 (asserted).
+int LuaSetDependencyQuestCount(lua_State* L)
+{
+    sQuestScriptBlock& block = Block();
+    int nCount = ArgInt(1);
+    block.m_nDependencyCount = nCount;
+    if (nCount > 17)
+        BSAssertFail();         // BUG(GS-3675): the counts are stored anyway
+    for (int i = 0; i < block.m_nDependencyCount; ++i)
+        block.m_anDependency[i] = ArgInt(i + 2);
+    return 0;
+}
+
+// sub_86B620 "LuaSetDayOrNight": flag 0x20000 and the time kind.
+int LuaSetDayOrNight(lua_State* L)
+{
+    g_pQuestScriptData->m_Block.m_dwFlags |= 0x20000;
+    g_pQuestScriptData->m_Block.m_nTimeKind = ArgInt(1);
+    return 0;
+}
+
+// sub_86B670 "LuaStartDayLimit": flag 0x20000 (the day / night one, as the original) and the
+// repeat count.
+int LuaStartDayLimit(lua_State* L)
+{
+    g_pQuestScriptData->m_Block.m_dwFlags |= 0x20000;
+    g_pQuestScriptData->m_Block.m_nRepeatMax = ArgInt(1);
+    return 0;
+}
+
+// sub_86B6C0 "LuaGetStep": the first BYTE of the player's quest data of the block's quest.
+int LuaGetStep(lua_State* L)
+{
+    sQuestScriptBlock& block = Block();
+    const BYTE* pData = (const BYTE*)(DWORD_PTR)block.m_pPlayer->GetQuestData(block.m_dwQuestID);
+    g_QuestScriptState.PushNumber((double)*pData);
+    return 1;
+}
+
+// sub_86B710 "LuaSetMissionData_EX" (-, mission, kind, contents, monster count, monsters...,
+// count, values..., three values): kind 2, extended.
+int LuaSetMissionData_EX(lua_State* L)
+{
+    sQuestScriptBlock& block = Block();
+    ArgNum(1);
+    BYTE m = (BYTE)(int)ArgNum(2);
+    block.m_abyMissionIndex[m] = m;
+    block.m_anMission17C0[m] = m;
+    block.m_anMissionKind[m] = ArgInt(3);
+    block.m_apszContents[m] = ArgStr(4);
+    int nCount = ArgInt(5);
+    block.m_anMonsterCount[m] = nCount;
+    int nArg = 6;
+    if (nCount > 0)
+    {
+        do
+        {
+            block.m_aapszMonster[m][nArg - 6] = ArgStr(nArg);
+            ++nArg;
+        }
+        while (block.m_anMonsterCount[m] > nArg - 6);
+    }
+    block.m_anMonster880Count[m] = ArgInt(nArg);
+    ++nArg;
+    for (int i = 0; block.m_anMonster880Count[m] > i; ++i)
+        block.m_aanMonster880[m][i] = ArgInt(nArg++);
+    block.m_anMission17A0[m] = ArgInt(nArg);
+    ++nArg;
+    block.m_anMission1780[m] = ArgInt(nArg);
+    block.m_anMission1F90[m] = ArgInt(nArg + 1);
+    block.m_abyExtended[m] = 1;
+    return 0;
+}
+
+// sub_86B910 "LuaQuestGiveEventPoint_EXP_Gold" (exp, SP exp, gold): the player gets them; when
+// anything was given its data is backed up (BackupData 0x80).
+int LuaQuestGiveEventPoint_EXP_Gold(lua_State* L)
+{
+    IGObj* pPlayer = Block().m_pPlayer;
+    BYTE bGiven = 0;
+    int nExp = ArgInt(1);
+    int nSP = ArgInt(2);
+    int nGold = ArgInt(3);
+    if (nExp || nSP)
+    {
+        pPlayer->OffsetExpPoint((int)pPlayer->GetGameID(), (DWORD)nExp, nExp >> 31, nSP, nSP >> 31,
+                                0);
+        bGiven = 1;
+    }
+    if (nGold)
+        pPlayer->OffsetGold((__int64)nGold, 1, 1, 1);
+    else if (!bGiven)
+        return 0;
+    pPlayer->BackupData(0x80, 0);
+    return 0;
+}
+
+// sub_86BA20 "LuaSetTalismanMissionData" (-, mission, kind, contents, NPC, theme, value): kind 13.
+int LuaSetTalismanMissionData(lua_State* L)
+{
+    sQuestScriptBlock& block = Block();
+    ArgNum(1);
+    BYTE m = (BYTE)(int)ArgNum(2);
+    block.m_abyMissionIndex[m] = m;
+    block.m_anMissionKind[m] = ArgInt(3);
+    block.m_apszContents[m] = ArgStr(4);
+    block.m_apszMissionNPC[m] = ArgStr(5);
+    block.m_apszTalismanTheme[m] = ArgStr(6);
+    block.m_anMission1CD4[m] = ArgInt(7);
+    return 0;
+}
+
+// sub_86BB20 "LuaSetDivideType"
+int LuaSetDivideType(lua_State* L)
+{
+    Block().m_byDivideType = (BYTE)ArgInt(1);
+    return 0;
+}
+
+// sub_86BB80 "LuaSetDialLogMissionData" (-, mission, kind, contents, talk count, talks...):
+// kind 6.
+int LuaSetDialLogMissionData(lua_State* L)
+{
+    ArgNum(1);
+    int m = ArgInt(2);
+    int nKind = ArgInt(3);
+    const char* pszContents = ArgStr(4);
+    int nTalks = ArgInt(5);
+    for (int i = 0; i < nTalks; ++i)
+        g_pQuestScriptData->m_Block.m_aapszTalk[m][i] = ArgStr(i + 6);
+    sQuestScriptBlock& block = Block();
+    block.m_abyMissionIndex[m] = (BYTE)m;
+    block.m_anMissionKind[m] = nKind;
+    block.m_apszContents[m] = pszContents;
+    return 0;
+}
+
+// sub_86BC80 "LuaSetKillPlayerMissionData" (-, mission, kind, contents, -, NPC, value, flag
+// count, flags..., set value, value, count, BYTEs...): kind 12.
+int LuaSetKillPlayerMissionData(lua_State* L)
+{
+    ArgNum(1);
+    BYTE m = (BYTE)(int)ArgNum(2);
+    int nKind = ArgInt(3);
+    const char* pszContents = ArgStr(4);
+    ArgNum(5);
+    const char* pszNPC = ArgStr(6);
+    int nValue = ArgInt(7);
+    int nFlags = ArgInt(8);
+    DWORD dwFlags = 0;
+    for (int i = 0; i < nFlags; ++i)
+        dwFlags |= ArgI64(i + 9);
+    g_pQuestScriptData->m_Block.m_adwKillPlayerFlags[m] = dwFlags;
+    WORD wSet = (WORD)ArgInt(nFlags + 9);
+    int n820 = ArgInt(nFlags + 10);
+    int nCount = ArgInt(nFlags + 11);
+    for (int i = 0; i < nCount; ++i)
+    {
+        double d = ArgNum(i + nFlags + 12);
+        g_pQuestScriptData->m_Block.m_aabyKillPlayer[m][i] = (BYTE)(int)d;
+    }
+    sQuestScriptBlock& block = Block();
+    block.m_anKillPlayerCount[m] = nCount;
+    block.m_abyMissionIndex[m] = m;
+    block.m_anMissionKind[m] = nKind;
+    block.m_apszMissionNPC[m] = pszNPC;
+    block.m_apszContents[m] = pszContents;
+    block.m_anMission17A0[m] = nValue;
+    block.m_anKillPlayer820[m] = n820;
+    block.m_wKillPlayerSet = wSet;
+    return 0;
+}
+
+// sub_86BF20 "LuaSetCollectionItemMissionData" (-, mission, kind, contents, monster count, NPC,
+// -, item need, item, (monster, drop ratio)...): kind 1.
+int LuaSetCollectionItemMissionData(lua_State* L)
+{
+    ArgNum(1);
+    BYTE m = (BYTE)(int)ArgNum(2);
+    int nKind = ArgInt(3);
+    const char* pszContents = ArgStr(4);
+    int nCount = ArgInt(5);
+    const char* pszNPC = ArgStr(6);
+    ArgNum(7);
+    int nNeed = ArgInt(8);
+    const char* pszItem = ArgStr(9);
+    for (int i = 0, nArg = 11; i < nCount; ++i, nArg += 2)
+    {
+        g_pQuestScriptData->m_Block.m_aapszDropMonster[m][i] = ArgStr(nArg - 1);
+        double d = ArgNum(nArg);
+        g_pQuestScriptData->m_Block.m_aafDropRatio[m][i] = (float)d;
+    }
+    sQuestScriptBlock& block = Block();
+    block.m_abyMissionIndex[m] = m;
+    block.m_anMissionKind[m] = nKind;
+    block.m_apszMissionNPC[m] = pszNPC;
+    block.m_apszContents[m] = pszContents;
+    block.m_anItemNeed[m] = nNeed;
+    block.m_anMonsterCount[m] = nCount;
+    block.m_apszItemCodeName[m] = pszItem;
+    return 0;
+}
+
+// sub_86C0F0 "LuaSetMissionData" (-, mission, kind, contents, count, monster, four values):
+// kind 2 with one monster.
+int LuaSetMissionData(lua_State* L)
+{
+    ArgNum(1);
+    BYTE m = (BYTE)(int)ArgNum(2);
+    int nKind = ArgInt(3);
+    const char* pszContents = ArgStr(4);
+    int nCount = ArgInt(5);
+    const char* pszMonster = ArgStr(6);
+    int n1780 = ArgInt(7);
+    int n880 = ArgInt(8);
+    int n17A0 = ArgInt(9);
+    double d17C0 = ArgNum(10);
+    sQuestScriptBlock& block = Block();
+    block.m_abyMissionIndex[m] = m;
+    block.m_anMonsterCount[m] = nCount;
+    block.m_anMissionKind[m] = nKind;
+    block.m_apszContents[m] = pszContents;
+    block.m_aapszMonster[m][0] = pszMonster;
+    block.m_anMission1780[m] = n1780;
+    block.m_aanMonster880[m][0] = n880;
+    block.m_anMission17A0[m] = n17A0;
+    block.m_anMission17C0[m] = (int)d17C0;
+    return 0;
+}
+
+// sub_86C2A0 "LuaSetMissionCompleteNum"
+int LuaSetMissionCompleteNum(lua_State* L)
+{
+    Block().m_nRewardIndexCount = ArgInt(1);
+    return 0;
+}
+
+// sub_86C2E0 "LuaSetAchievedItem" (count, value, value, value, (value, item, value)...)
+int LuaSetAchievedItem(lua_State* L)
+{
+    int nCount = ArgInt(1);
+    int n11C = ArgInt(2);
+    int n120 = ArgInt(3);
+    double d118 = ArgNum(4);
+    sQuestScriptBlock& block = Block();
+    block.m_nAchievedItem11C = n11C;
+    block.m_nAchievedItem120 = n120;
+    block.m_nAchievedItemCount = nCount;
+    block.m_nAchievedItem118 = (int)d118;
+    int nArg = 5;
+    for (int i = 0; i < nCount; ++i)
+    {
+        int nA = ArgInt(i + nArg);
+        ++nArg;
+        const char* pszItem = ArgStr(i + nArg);
+        ++nArg;
+        double dB = ArgNum(i + nArg);
+        sQuestScriptBlock& blk = Block();
+        blk.m_anAchievedItemA[i] = nA;
+        blk.m_aAchievedItem[i].m_pszCodeName = pszItem;
+        blk.m_anAchievedItemB[i] = (int)dB;
+    }
+    return 0;
+}
+
+// sub_86C430 "LuaQuestInsertNpc" (count, NPC code names...): the menu NPC index starts again.
+int LuaQuestInsertNpc(lua_State* L)
+{
+    int nCount = ArgInt(1);
+    sQuestScriptBlock& block = Block();
+    block.m_nNPCCount = nCount;
+    block.m_nMenuNPC = 0;
+    for (int i = 0; i < nCount; ++i)
+        g_pQuestScriptData->m_Block.m_apszNPC[i] = ArgStr(i + 2);
+    return 0;
+}
+
+// sub_86C4B0 "InsertQuestMenuStringList" (-, count, (key, text)...): the texts of the next
+// quest NPC by their BASIC_MENUSTRING_* keys; a matched key reads its text argument again.
+// BUG(GS-3675): the NPC index is not bounded (5 NPCs).
+int InsertQuestMenuStringList(lua_State* L)
+{
+    struct MenuKey
+    {
+        const char* pszName;
+        int         nSlot;
+    };
+    static const MenuKey s_aKey[] =
+    {
+        { "BASIC_MENUSTRING_GREETING",                  8 },
+        { "BASIC_MENUSTRING_REQUEST_ACCEPT_QUEST",      0 },
+        { "BASIC_MENUSTRING_AT_ACCEPT",                 1 },
+        { "BASIC_MENUSTRING_AT_DENY",                   2 },
+        { "BASIC_MENUSTRING_NOT_ACHIEVED",              3 },
+        { "BASIC_MENUSTRING_INVENTORY_FULL",            6 },
+        { "BASIC_MENUSTRING_ACHIEVED",                  4 },
+        { "BASIC_MENUSTRING_ACHIEVED_NOW",              9 },
+        { "BASIC_MENUSTRING_NOT_ACHIEVED2",             5 },
+        { "BASIC_MENUSTRING_CONTENT_STRING",            7 },
+        { "BASIC_MENUSTRING_ABORT_BY_LEVELUP",          10 },
+        { "BASIC_MENUSTRING_COUNT_LIMIT",               11 },
+        { "BASIC_MENUSTRING_TIME_LIMIT_AUTO_ABORT",     12 },
+        { "BASIC_MENUSTRING_MIDDLE_ACHIEVED",           13 },
+        { "BASIC_MENUSTRING_ACCEPT_AFTER_ONE_CLEAR",    14 },
+        { "BASIC_MENUSTRING_NOT_PARTY",                 15 },
+    };
+    int nNPC = Block().m_nMenuNPC;
+    ArgStr(1);
+    int nCount = ArgInt(2);
+    int nArg = 3;
+    for (int i = 0; i < nCount; ++i)
+    {
+        const char* pszKey = ArgStr(i + nArg);
+        ++nArg;
+        for (int k = 0; k < (int)(sizeof(s_aKey) / sizeof(s_aKey[0])); ++k)
+        {
+            if (IsKey(s_aKey[k].pszName, pszKey))
+                g_pQuestScriptData->m_Block.m_aapszMenu[nNPC][s_aKey[k].nSlot] = ArgStr(i + nArg);
+        }
+    }
+    ++g_pQuestScriptData->m_Block.m_nMenuNPC;
+    return 0;
+}
+
+// sub_86C9B0 "LuaInsertQuest" (value, name, name): one entry of the quest list (ListB).
+int LuaInsertQuest(lua_State* L)
+{
+    double dValue = ArgNum(1);
+    int nCount = g_pQuestScriptData->m_ListB.m_nCount;
+    g_pQuestScriptData->m_ListB.m_dw00 = (DWORD)(int)dValue;
+    PushName(g_pQuestScriptData->m_ListB.m_vec18, ArgStr(2));
+    PushName(g_pQuestScriptData->m_ListB.m_vecName, ArgStr(3));
+    g_pQuestScriptData->m_ListB.m_nCount = nCount + 1;
+    return 0;
+}
+
+// sub_86CB50 "LuaGetQuestCurPage": the page of the player's menu context (signed). 1 result.
+int LuaGetQuestCurPage(lua_State* L)
+{
+    sQuestMenuContext* pContext = QuestScript::GetMenuContext(Block().m_pPlayer);
+    g_QuestScriptState.PushNumber((double)(int)pContext->m_dwPage);
+    return 1;
+}
+
+// sub_86CB90 "LuaSaveLocalQuestNow" (quest ID): IGObj::SaveQuestNow.
+int LuaSaveLocalQuestNow(lua_State* L)
+{
+    IGObj* pPlayer = Block().m_pPlayer;
+    double dID = ArgNum(1);
+    pPlayer->SaveQuestNow((DWORD)(int)dID);
+    return 0;
+}
+
+// sub_86CBE0 "LuaSaveQuestNow" (quest ID): when the clear is saved (SaveClearQuestNow), the
+// achievement count goes up, the quest is saved and closed (sub_928690: CloseQuest, slot 62).
+int LuaSaveQuestNow(lua_State* L)
+{
+    double dID = ArgNum(1);
+    int nID = (int)dID;
+    IGObj* pPlayer = Block().m_pPlayer;
+    // GS-3670: the original's fallback is an uninitialised local; NULL here.
+    CBasicQuest* pQuest = FindQuestByID((DWORD)nID, NULL);
+    if (pPlayer->SaveClearQuestNow((DWORD)nID))
+    {
+        pPlayer->AddQuestAchievementCount((DWORD)nID);
+        pPlayer->SaveQuestNow((DWORD)nID);
+        pQuest->CloseQuest(pPlayer);
+    }
+    return 0;
+}
+
+// sub_86CCD0 "LuaSendQuestEventMessage" (text)
+int LuaSendQuestEventMessage(lua_State* L)
+{
+    IGObj* pPlayer = Block().m_pPlayer;
+    const char* pszText = ArgStr(1);
+    pPlayer->SendQuestEventMessage((DWORD)(DWORD_PTR)pszText, 1, 0);
+    return 0;
+}
+
+// sub_86CD10 "LuaQuestShowMenu" (page, quest ID, text, answer, -): a menu with one answer and the
+// first NPC handler.
+int LuaQuestShowMenu(lua_State* L)
+{
+    IGObj* pPlayer = Block().m_pPlayer;
+    int nPage = ArgInt(1);
+    DWORD dwQuestID = ArgI64(2);
+    const char* pszText = ArgStr(3);
+    const char* pszAnswer = ArgStr(4);
+    ArgNum(5);
+    QuestScript::GetMenuContext(pPlayer)->m_dwPage = (DWORD)nPage;
+    pPlayer->ShowMenu(dwQuestID, 4, (DWORD)(DWORD_PTR)pszText, (DWORD)(DWORD_PTR)&pszAnswer, 1,
+                      g_pQuestScriptData->m_Block.m_adwNPCHandler[0], 0, 0);
+    return 0;
+}
+
+// sub_86CE00 "LuaQuestShowMenuCommon" (page, quest ID, text, first answer, answer count, NPC
+// handler): a menu with the quest's common answers (m_apszAnswer, sub_928680).
+// BUG(GS-3675): more than five answers overflow the local array.
+int LuaQuestShowMenuCommon(lua_State* L)
+{
+    IGObj* pPlayer = Block().m_pPlayer;
+    int nPage = ArgInt(1);
+    DWORD dwQuestID = ArgI64(2);
+    const char* pszText = ArgStr(3);
+    int nFirst = ArgInt(4);
+    int nCount = ArgInt(5);
+    double dHandler = ArgNum(6);
+    CBasicQuest* pQuest = FindQuestByID(dwQuestID, (CBasicQuest*)(DWORD_PTR)pszText); // GS-3670
+    QuestScript::GetMenuContext(pPlayer)->m_dwPage = (DWORD)nPage;
+    const char* apszAnswer[5];
+    for (int i = 0; i < nCount; ++i)
+        apszAnswer[i] = pQuest->m_apszAnswer[i + nFirst];
+    pPlayer->ShowMenu(dwQuestID, 4, (DWORD)(DWORD_PTR)pszText, (DWORD)(DWORD_PTR)apszAnswer,
+                      (DWORD)nCount, g_pQuestScriptData->m_Block.m_adwNPCHandler[(int)dHandler], 0,
+                      0);
+    return 0;
+}
+
+// sub_86CFB0 "LuaQuestShowRewardWindow" (page, quest ID, text, NPC handler)
+int LuaQuestShowRewardWindow(lua_State* L)
+{
+    IGObj* pPlayer = Block().m_pPlayer;
+    int nPage = ArgInt(1);
+    DWORD dwQuestID = ArgI64(2);
+    const char* pszText = ArgStr(3);
+    int nHandler = ArgInt(4);
+    QuestScript::GetMenuContext(pPlayer)->m_dwPage = (DWORD)nPage;
+    pPlayer->ShowRewardWindow(dwQuestID, 4, (DWORD)(DWORD_PTR)pszText,
+                              g_pQuestScriptData->m_Block.m_adwNPCHandler[nHandler]);
+    return 0;
+}
+
+// sub_86D090 "LuaInsertQuestFunctionStringList" (count, (key, function name)...)
+int LuaInsertQuestFunctionStringList(lua_State* L)
+{
+    static const char* const s_apszKey[] =
+    {
+        "CONVERSATION_SINGLE", "ABORTQUEST", "ENDQUEST", "RESTARTQUEST", "STARTQUEST",
+        "UNIQUE_DEAD"
+    };
+    int nCount = ArgInt(1);
+    g_pQuestScriptData->m_Block.m_nScriptFuncCount = nCount;
+    int nArg = 2;
+    for (int i = 0; i < nCount; ++i)
+    {
+        const char* pszKey = ArgStr(i + nArg);
+        ++nArg;
+        for (int k = 0; k < (int)(sizeof(s_apszKey) / sizeof(s_apszKey[0])); ++k)
+        {
+            if (IsKey(s_apszKey[k], pszKey))
+                g_pQuestScriptData->m_Block.m_apszScriptFunc[k] = ArgStr(i + nArg);
+        }
+    }
+    return 0;
+}
+
+// sub_86D290 "LuaGetJobState". 1 result.
+int LuaGetJobState(lua_State* L)
+{
+    int nState = Block().m_pPlayer->GetJobState();
+    g_QuestScriptState.PushNumber((double)nState);
+    return 1;
+}
+
+// sub_86D2E0 "LuaCheckEntranceCondition" (quest ID): slot 93 (GetStartState, party 1) of the
+// quest for the player (sub_928720). 1 result (unsigned).
+int LuaCheckEntranceCondition(lua_State* L)
+{
+    double dID = ArgNum(1);
+    IGObj* pPlayer = Block().m_pPlayer;
+    CBasicQuest* pQuest = FindQuestByID((DWORD)(int)dID, (CBasicQuest*)pPlayer); // GS-3670
+    DWORD dwState = (DWORD)pQuest->CallSlot93((DWORD)(DWORD_PTR)pPlayer);
+    g_QuestScriptState.PushNumber((double)dwState);
+    return 1;
+}
+
+// sub_86D3A0 "LuaSetInstanceWorldConfig" (seven values): the world request of the script data:
+// the world / layer of the block's quest (+0x570) and the parameters (the player's JID first).
+int LuaSetInstanceWorldConfig(lua_State* L)
+{
+    BYTE by4 = (BYTE)ArgInt(1);
+    DWORD dw8 = ArgI64(2);
+    BYTE byC = (BYTE)ArgInt(3);
+    BYTE byD = (BYTE)ArgInt(4);
+    DWORD dwDuration = ArgI64(5);
+    DWORD dwEmpty = ArgI64(6);
+    double d18 = ArgNum(7);
+    IGObj* pPlayer = Block().m_pPlayer;
+    CBasicQuest* pQuest = FindQuestByID(Block().m_dwQuestID,
+                                        (CBasicQuest*)(DWORD_PTR)dwEmpty);  // GS-3670
+    sGameWorldCreateParam param;
+    BASIC_QUEST_570 v570;
+    WORD wLayer = pQuest->Get570(&v570)->wSet;
+    WORD wWorld = pQuest->Get570(&v570)->wValue;
+    param.m_dw0 = pPlayer->GetJID();
+    param.m_b4 = by4;
+    param.m_dw8 = dw8;
+    param.m_b12 = byC;
+    param.m_b13 = byD;
+    param.m_dwDuration = dwDuration;
+    param.m_dwEmptyRemainTime = dwEmpty;
+    param.m_b24 = (BYTE)(int)d18;
+    g_pQuestScriptData->m_WorldReq.wWorldID = wWorld;
+    g_pQuestScriptData->m_WorldReq.wLayer = wLayer;
+    param.CopyTo(g_pQuestScriptData->m_WorldReq.Param);
+    return 0;
+}
+
+// sub_86D6C0 "LuaGetMenuResponse" / "LuaGetQuestMenuResponse": the answer of the player's menu
+// context (signed). 1 result.
+int LuaGetMenuResponse(lua_State* L)
+{
+    sQuestMenuContext* pContext = QuestScript::GetMenuContext(Block().m_pPlayer);
+    g_QuestScriptState.PushNumber((double)(int)pContext->m_dwResponse);
+    return 1;
+}
+
+// sub_86D700 "LuaQuestSetDeleteHandler" (quest ID, kind): for "UNIQUE_DEAD" the player's
+// handler of the quest (the volatile data +0x54) is unregistered.
+int LuaQuestSetDeleteHandler(lua_State* L)
+{
+    DWORD dwQuestID = ArgI64(1);
+    const char* pszKind = ArgStr(2);
+    IGObj* pPlayer = Block().m_pPlayer;
+    sBasicQuestHandlers* pHandlers =
+        (sBasicQuestHandlers*)(DWORD_PTR)pPlayer->GetVolatileQuestData(dwQuestID);
+    if (IsKey("UNIQUE_DEAD", pszKind))
+        pPlayer->UnregisterEventHandler(pHandlers->m_dw54);
+    return 0;
+}
+
+// sub_86D7C0 "LuaQuestSetStartHandler" (quest ID, kind, event, value): for "UNIQUE_DEAD" the
+// player's handler of the event is registered into the volatile data +0x54.
+int LuaQuestSetStartHandler(lua_State* L)
+{
+    DWORD dwQuestID = ArgI64(1);
+    const char* pszKind = ArgStr(2);
+    int nEvent = ArgInt(3);
+    double dValue = ArgNum(4);
+    IGObj* pPlayer = Block().m_pPlayer;
+    sBasicQuestHandlers* pHandlers =
+        (sBasicQuestHandlers*)(DWORD_PTR)pPlayer->GetVolatileQuestData(dwQuestID);
+    if (IsKey("UNIQUE_DEAD", pszKind))
+    {
+        pHandlers->m_dw54 = (DWORD)(DWORD_PTR)pPlayer->RegisterEventHandler(
+            (DWORD)nEvent, dwQuestID, (DWORD)(__int64)dValue);
+    }
+    return 0;
+}

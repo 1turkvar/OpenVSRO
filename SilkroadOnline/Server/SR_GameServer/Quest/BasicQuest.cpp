@@ -3491,3 +3491,302 @@ void CBasicQuest::Slot15()
 {
     QuestScript_LoadFiles();
 }
+
+// ---------------------------------------------------------------------------------------------
+// C124: the constructor, the destructor and the mission set-up of the script (sub_929660)
+
+// CBasicQuest::ctor (0x91E200; the code name in edx, the object pushed). The script host
+// (sub_869AE0) runs for every quest object: BUG(GS-3676).
+CBasicQuest::CBasicQuest(const char* pszCodeName)
+    : CQuestBase(pszCodeName), m_bReady(0), m_dw304(0), m_byBlockOperation(0), m_bContents(0),
+      m_bEvent17(0), m_dw484(0), m_bOneKillPerEvent(0), m_dw48C(1), m_byRewardIndexCount(0),
+      m_byRewardKey(0), m_bRepeatable(0), m_bRetryAfterDrop(0), m_by56C(0)
+{
+    m_apszAnswer[0] = "SN_TALK_COMMON_OK";
+    m_apszAnswer[1] = "SN_TALK_COMMON_ACCEPT";
+    m_apszAnswer[2] = "SN_TALK_COMMON_DENY";
+    m_apszAnswer[3] = "SN_TALK_COMMON_PREVIOUS";
+    m_apszAnswer[4] = "SN_TALK_COMMON_NEXT";
+    m_apszAnswer[5] = "SN_TALK_COMMON_REWARD";
+    memset(m_abPreQuestCount, 1, sizeof(m_abPreQuestCount));
+    m_dwID = 0;
+    m_570.wValue = 1;
+    m_570.wSet = 1;
+}
+
+// CBasicQuest::dtor (0x91E4F0): the compiler's (the vectors, the two maps, the handler links,
+// then ~CQuestBase); the objects the vectors point to are not freed here (slot 82 does).
+CBasicQuest::~CBasicQuest()
+{
+}
+
+// sub_929660 (code name in ecx, quest in edx): the script function "<code name>()" fills the
+// script block; its values are copied into the quest, the missions are built by kind and the
+// reward is loaded (slot 95). A script that fails asserts and leaves the quest as it is.
+void CBasicQuest::BuildMissions(const char* pszCodeName)
+{
+    std::string strCall;
+    strCall.assign(pszCodeName, strlen(pszCodeName));
+    strCall.append("()", 2);
+    if (!g_QuestScriptState.DoString(strCall.c_str()))
+    {
+        BSAssertFail();
+        return;
+    }
+    m_vecPreQuest.erase(m_vecPreQuest.begin(), m_vecPreQuest.end());
+    m_vecMissionNPC.erase(m_vecMissionNPC.begin(), m_vecMissionNPC.end());
+    m_vecNPC2.erase(m_vecNPC2.begin(), m_vecNPC2.end());
+    m_vecAnyPreQuest.erase(m_vecAnyPreQuest.begin(), m_vecAnyPreQuest.end());
+    m_pCondition->m_vecAllItem.erase(m_pCondition->m_vecAllItem.begin(),
+                                     m_pCondition->m_vecAllItem.end());
+
+    sQuestScriptBlock* pBlock = &g_pQuestScriptData->m_Block;
+    m_pCondition->m_dwFlags = pBlock->m_dwFlags;
+    m_by2D = pBlock->m_byAchievementLimit;
+    m_pCondition->m_dwPartyLevel = pBlock->m_dwPartyLevel;
+    m_pCondition->m_nMinLevel = pBlock->m_nMinLevel;
+    m_pCondition->m_byJob = pBlock->m_byJob;
+    m_by2E = pBlock->m_byDivideType;
+    m_pCondition->m_bJobEqual = pBlock->m_bJobEqual;
+    m_pCondition->m_byCountry = pBlock->m_byCountry;
+    // Only the first needed item is taken.
+    if (!pBlock->m_vec2F94.empty())
+        m_pCondition->m_vecAllItem.push_back(std::string(pBlock->m_vec2F94.at(0).c_str()));
+
+    m_pNPCList->m_dwFlags = pBlock->m_dwStartMethod;
+    m_pNPCList->m_nCount = pBlock->m_nNPCHandlerCount;
+    for (int i = 0; i < m_pNPCList->m_nCount; ++i)
+        m_pNPCList->m_apszNPC[i] = pBlock->m_apszStartNPC[i];
+
+    for (size_t i = 0; i < pBlock->m_vec2FA4.size(); ++i)
+        m_vecPreQuest.push_back(std::string(pBlock->m_vec2FA4.at(i).c_str()));
+    for (size_t i = 0; i < pBlock->m_vec2FB4.size(); ++i)
+        m_vecAnyPreQuest.push_back(std::string(pBlock->m_vec2FB4.at(i).c_str()));
+    for (size_t i = 0; i < pBlock->m_vec2F74.size(); ++i)
+        m_vecMissionNPC.push_back(std::string(pBlock->m_vec2F74.at(i).c_str()));
+    for (size_t i = 0; i < pBlock->m_vec2F84.size(); ++i)
+        m_vecNPC2.push_back(std::string(pBlock->m_vec2F84.at(i).c_str()));
+
+    m_pCondition->m_nTimeLimit = pBlock->m_nTimeLimit;
+    m_pCondition->m_by1D = pBlock->m_byDifferentString;
+    // BUG(GS-3675): up to 17 counts go into the eight BYTEs of m_abPreQuestCount (the rest
+    // overwrites m_vecFinishedQuest).
+    for (int i = 0; pBlock->m_nDependencyCount > i; ++i)
+        ((BYTE*)m_abPreQuestCount)[i] = (BYTE)pBlock->m_anDependency[i];
+    m_pCondition->m_nTimeKind = pBlock->m_nTimeKind;
+    m_pCondition->m_nRepeatMax = pBlock->m_nRepeatMax;
+
+    // The missions (m_dw484 is the mission count of LuaSetMissionDataSize).
+    m_dw484 = (DWORD)pBlock->m_nMissionCount;
+    for (int m = 0; m < (int)m_dw484; ++m)
+    {
+        pBlock = &g_pQuestScriptData->m_Block;
+        switch (pBlock->m_anMissionKind[m])
+        {
+        case QUEST_MISSION_KILL_MONSTER:
+        {
+            sQuestMission2* pMission = new sQuestMission2;
+            pMission->m_dwQuest = (DWORD)(DWORD_PTR)g_pEventGameServer;
+            pMission->m_dw04 = m_dwID;
+            pMission->m_by08 = pBlock->m_abyMissionIndex[m];
+            pMission->m_dw09 = (DWORD)pBlock->m_anMissionKind[m];
+            pMission->m_dw0D = (DWORD)(DWORD_PTR)pBlock->m_apszContents[m];
+            pMission->m_nMonsterCount = pBlock->m_anMonsterCount[m];
+            pMission->m_dw109 = (DWORD)pBlock->m_anMission1780[m];
+            if (pBlock->m_abyExtended[m] == 1)
+            {
+                for (int i = 0; pBlock->m_anMonster880Count[m] > i; ++i)
+                    pMission->m_ab10D[i] = (BYTE)pBlock->m_aanMonster880[m][i];
+                pMission->m_dw14E = (DWORD)pBlock->m_anMission1F90[m];
+            }
+            else
+            {
+                pMission->m_ab10D[0] = (BYTE)pBlock->m_aanMonster880[m][0];
+            }
+            for (int i = 0; pBlock->m_anMonsterCount[m] > i; ++i)
+                pMission->m_adwMonster[i] = (DWORD)(DWORD_PTR)pBlock->m_aapszMonster[m][i];
+            pMission->m_dw149 = (DWORD)pBlock->m_anMission17A0[m];
+            pMission->m_by14D = (BYTE)pBlock->m_anMission17C0[m];
+            m_vecMission.push_back(pMission);
+            break;
+        }
+        case QUEST_MISSION_KILL_PLAYER:
+        {
+            sQuestMission12* pMission = new sQuestMission12;
+            pMission->m_dwQuest = (DWORD)(DWORD_PTR)g_pEventGameServer;
+            pMission->m_dw04 = m_dwID;
+            pMission->m_by08 = pBlock->m_abyMissionIndex[m];
+            pMission->m_dw09 = (DWORD)pBlock->m_anMissionKind[m];
+            pMission->m_dw0D = (DWORD)(DWORD_PTR)pBlock->m_apszContents[m];
+            pMission->m_dw31 = (DWORD)pBlock->m_anMission17A0[m];
+            pMission->m_dw15 = pBlock->m_adwKillPlayerFlags[m];
+            pMission->m_setWord.insert(pBlock->m_wKillPlayerSet);
+            pMission->m_by19 = (BYTE)pBlock->m_anKillPlayer820[m];
+            pMission->m_byCount = (BYTE)pBlock->m_anKillPlayerCount[m];
+            // BUG(GS-3675): up to ten BYTEs go into the six of m_ab1E.
+            for (int i = 0; i < pMission->m_byCount; ++i)
+                ((BYTE*)pMission->m_ab1E)[i] = pBlock->m_aabyKillPlayer[m][i];
+            m_vecMission.push_back(pMission);
+            break;
+        }
+        case QUEST_MISSION_GATHER_FROM_MONSTER:
+        {
+            sQuestMission1* pMission = new sQuestMission1;
+            pMission->m_dwQuest = (DWORD)(DWORD_PTR)g_pEventGameServer;
+            pMission->m_dw04 = m_dwID;
+            pMission->m_by08 = pBlock->m_abyMissionIndex[m];
+            pMission->m_dw09 = (DWORD)pBlock->m_anMissionKind[m];
+            pMission->m_dwNPCCodeName = (DWORD)(DWORD_PTR)pBlock->m_apszMissionNPC[m];
+            if (pBlock->m_abyExtended[m] == 1)
+            {
+                pMission->m_bTakeAll = (DWORD)pBlock->m_anMission1CD4[m];
+                pMission->m_byPayKind = (BYTE)pBlock->m_anPayKind[m];
+                pMission->m_dw10D = (DWORD)pBlock->m_anMission1780[m];
+                for (int i = 0; pBlock->m_anMonster880Count[m] > i; ++i)
+                    pMission->m_ab111[i] = (BYTE)pBlock->m_aanMonster880[m][i];
+                pMission->m_nGoldPerItem = pBlock->m_anGoldPerItem[m];
+                pMission->m_nExpPerItem = pBlock->m_anExpPerItem[m];
+                pMission->m_nSPExpPerItem = pBlock->m_anSPExpPerItem[m];
+            }
+            pMission->m_dw0D = (DWORD)(DWORD_PTR)pBlock->m_apszContents[m];
+            pMission->m_nMonsterCount = pBlock->m_anMonsterCount[m];
+            for (int i = 0; i < pMission->m_nMonsterCount; ++i)
+            {
+                pMission->m_adwMonster[i] = (DWORD)(DWORD_PTR)pBlock->m_aapszDropMonster[m][i];
+                pMission->m_afDropRatio[i] = pBlock->m_aafDropRatio[m][i];
+            }
+            pMission->m_nItemNeed = pBlock->m_anItemNeed[m];
+            pMission->m_dwItemCodeName = (DWORD)(DWORD_PTR)pBlock->m_apszItemCodeName[m];
+            m_vecMission.push_back(pMission);
+            break;
+        }
+        case QUEST_MISSION_DIFFERENT_QUEST_CLEAR:
+        {
+            // BUG(GS-3673): the mission is filled but never added to m_vecMission (it leaks and
+            // the quest has no kind-9 mission).
+            sQuestMission9* pMission = new sQuestMission9;
+            pMission->m_dwQuest = (DWORD)(DWORD_PTR)g_pEventGameServer;
+            pMission->m_dw04 = m_dwID;
+            pMission->m_by08 = pBlock->m_abyMissionIndex[m];
+            pMission->m_dw09 = (DWORD)pBlock->m_anMissionKind[m];
+            pMission->m_dw0D = (DWORD)(DWORD_PTR)pBlock->m_apszContents[m];
+            pMission->m_dw15 = (DWORD)pBlock->m_anDifferentQuest[m];
+            pMission->m_pszQuestCodeName = pBlock->m_apszDifferentQuest[m];
+            break;
+        }
+        case QUEST_MISSION_DIALOG:
+        {
+            sQuestMission6* pMission = new sQuestMission6;
+            pMission->m_dwQuest = (DWORD)(DWORD_PTR)g_pEventGameServer;
+            pMission->m_dw04 = m_dwID;
+            pMission->m_by08 = pBlock->m_abyMissionIndex[m];
+            pMission->m_dw09 = QUEST_MISSION_DIALOG;
+            // The second start NPC of the block for every dialog mission (+0xD8, as the
+            // original).
+            pMission->m_dw15 = (DWORD)(DWORD_PTR)pBlock->m_apszStartNPC[1];
+            pMission->m_dw0D = (DWORD)(DWORD_PTR)pBlock->m_apszContents[m];
+            pMission->m_by6A = 1;
+            pMission->m_adw1E[0] = (DWORD)(DWORD_PTR)pBlock->m_aapszTalk[m][0];
+            m_vecMission.push_back(pMission);
+            break;
+        }
+        case QUEST_MISSION_DELIVER_ITEM:
+        {
+            sQuestMission3* pMission = new sQuestMission3;
+            pMission->m_dwQuest = (DWORD)(DWORD_PTR)g_pEventGameServer;
+            pMission->m_dw04 = m_dwID;
+            pMission->m_by08 = pBlock->m_abyMissionIndex[m];
+            pMission->m_dw09 = QUEST_MISSION_DELIVER_ITEM;
+            pMission->m_dw15 = (DWORD)(DWORD_PTR)pBlock->m_apszDeliverNPC[m];
+            pMission->m_dw0D = (DWORD)(DWORD_PTR)pBlock->m_apszContents[m];
+            pMission->m_by110 = 1;
+            BYTE byCount = (BYTE)pBlock->m_anDeliverCount[m];
+            pMission->m_by19 = byCount;
+            for (int i = 0; i < byCount; ++i)
+            {
+                pMission->m_adw1A[i] = (DWORD)pBlock->m_aanDeliverCount[m][i];
+                pMission->m_adw42[i] = (DWORD)(DWORD_PTR)pBlock->m_aapszDeliverItem[m][i];
+            }
+            if (pBlock->m_abyExtended[m] == 1)
+            {
+                pMission->m_by6A = pBlock->m_abyDeliver2Count[m];
+                for (int i = 0; pBlock->m_abyDeliver2Count[m] > i; ++i)
+                {
+                    pMission->m_adw6B[i] = (DWORD)pBlock->m_aanDeliver2Count[m][i];
+                    pMission->m_adw93[i] = (DWORD)(DWORD_PTR)pBlock->m_aapszDeliver2Item[m][i];
+                }
+                pMission->m_byBF = pBlock->m_abyDeliverTalkCount[m];
+                for (int i = 0; pBlock->m_abyDeliverTalkCount[m] > i; ++i)
+                    pMission->m_adwC0[10 + i] = (DWORD)(DWORD_PTR)pBlock->m_aapszDeliverTalk[m][i];
+                pMission->m_adwC0[18] = (DWORD)(DWORD_PTR)pBlock->m_apszMission1CB4[m];
+                pMission->m_dw10C = (DWORD)pBlock->m_anMission1CD4[m];
+                pMission->m_by110 = pBlock->m_abyMission1CF4[m];
+                pMission->m_dw111 = (DWORD)pBlock->m_anMission1CFC[m];
+                pMission->m_dw115 = (DWORD)pBlock->m_anGoldPerItem[m];
+                pMission->m_dw119 = (DWORD)pBlock->m_anExpPerItem[m];
+                pMission->m_dw11D = (DWORD)pBlock->m_anSPExpPerItem[m];
+                for (int i = 0; pBlock->m_anTalkCount[m] > i; ++i)
+                    pMission->m_adwC0[i] = (DWORD)(DWORD_PTR)pBlock->m_aapszTalk[m][i];
+            }
+            else
+            {
+                pMission->m_adwC0[0] = (DWORD)(DWORD_PTR)pBlock->m_aapszTalk[m][0];
+            }
+            m_vecMission.push_back(pMission);
+            break;
+        }
+        case QUEST_MISSION_TALISMAN:
+        {
+            sQuestMission13* pMission = new sQuestMission13;
+            pMission->m_dwQuest = (DWORD)(DWORD_PTR)g_pEventGameServer;
+            pMission->m_dw04 = m_dwID;
+            pMission->m_by08 = pBlock->m_abyMissionIndex[m];
+            pMission->m_dw09 = QUEST_MISSION_TALISMAN;
+            pMission->m_dw0D = (DWORD)(DWORD_PTR)pBlock->m_apszContents[m];
+            pMission->m_dw15 = (DWORD)(DWORD_PTR)pBlock->m_apszMissionNPC[m];
+            pMission->m_pszThemeCodeName = pBlock->m_apszTalismanTheme[m];
+            pMission->m_dw1D = (DWORD)pBlock->m_anMission1CD4[m];
+            m_vecMission.push_back(pMission);
+            break;
+        }
+        }
+    }
+
+    pBlock = &g_pQuestScriptData->m_Block;
+    m_byRewardIndexCount = (BYTE)pBlock->m_nRewardIndexCount;
+    LoadReward(m_dwID, m_byRewardIndexCount);
+
+    // The NPCs and their menu strings. The talk strings +0x4C0 .. +0x4FF are the first NPC's
+    // sixteen (copied again for every NPC); the talk menu title of each NPC is its GREETING
+    // when the block has more than one start NPC.
+    pBlock = &g_pQuestScriptData->m_Block;
+    for (int i = 0; i < pBlock->m_nNPCCount; ++i)
+    {
+        m_apszNPCCodeName[i] = pBlock->m_apszNPC[i];
+        memcpy(&m_pszTalkProgress, pBlock->m_aapszMenu[0], 16 * sizeof(DWORD));
+        for (int k = 0; k < 16; ++k)
+            m_aapszNPCMenu[i][k] = pBlock->m_aapszMenu[i][k];
+        pBlock = &g_pQuestScriptData->m_Block;
+        if (pBlock->m_nNPCHandlerCount > 1)
+            m_adwTalkMenuTitle[i] = (DWORD)(DWORD_PTR)pBlock->m_aapszMenu[i][8];
+    }
+
+    m_nScriptFuncCount = pBlock->m_nScriptFuncCount;
+    if (m_nScriptFuncCount <= 0)
+    {
+        m_nScriptFuncCount = 0;
+    }
+    else
+    {
+        for (int i = 0; i < 10; ++i)
+            m_apszScriptFunc[i] = pBlock->m_apszScriptFunc[i];
+    }
+    m_dw304 = pBlock->m_dwBC;
+
+    // BUG(GS-3674): the mission NPC list (m_vec2F74) is not emptied: without a new
+    // LuaSetStartCodition the next quest gets these NPCs too.
+    pBlock->m_vec2FA4.erase(pBlock->m_vec2FA4.begin(), pBlock->m_vec2FA4.end());
+    pBlock->m_vec2FB4.erase(pBlock->m_vec2FB4.begin(), pBlock->m_vec2FB4.end());
+    pBlock->m_vec2F94.erase(pBlock->m_vec2F94.begin(), pBlock->m_vec2F94.end());
+    pBlock->m_vec2F84.erase(pBlock->m_vec2F84.begin(), pBlock->m_vec2F84.end());
+}

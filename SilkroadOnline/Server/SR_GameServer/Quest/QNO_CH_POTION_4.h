@@ -1,0 +1,11 @@
+#pragma once
+
+#include "SR_GameServer/Quest/BasicQuest.h"
+
+// QNO_CH_POTION_4.h: the quest QNO_CH_POTION_4, a CBasicQuest with a vftable of its own.
+// Its own slots come with later chunks.
+
+BASIC_QUEST_CLASS(CQNO_CH_POTION_4)
+
+// The global object (0xD2F3D8; dynamic initializer sub_890430, template Q001).
+extern CQNO_CH_POTION_4 g_QNO_CH_POTION_4;

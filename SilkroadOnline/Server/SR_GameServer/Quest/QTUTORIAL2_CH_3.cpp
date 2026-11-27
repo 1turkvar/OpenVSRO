@@ -1,4 +1,5 @@
 #include "SR_GameServer/Quest/QTUTORIAL2_CH_3.h"
+#include "SR_GameServer/Quest/QuestTemplates.h"
 
 #include <string.h>
 
@@ -582,3 +583,7 @@ int CQTUTORIAL2_CH_3::OnMissionTalk(IGObj* pNPC, int nEvent, int nKind, IGObj* p
     }
     return 1;
 }
+
+// sub_87ECC0 (the dynamic initializer; template Q001): CBasicQuest::ctor with "QTUTORIAL2_CH_3", then
+// the vftable of the class.
+BASIC_QUEST_OBJECT(CQTUTORIAL2_CH_3, g_QTUTORIAL2_CH_3, "QTUTORIAL2_CH_3")

@@ -142,3 +142,67 @@ C_ASSERT(FIELD_OFFSET(CQuestBase, m_strCodeName) == 0x04);
 C_ASSERT(FIELD_OFFSET(CQuestBase, m_dwID) == 0x20);
 C_ASSERT(FIELD_OFFSET(CQuestBase, m_byGlobalEvent) == 0x2F);
 C_ASSERT(sizeof(CQuestBase) == 0x30);
+
+// ---------------------------------------------------------------------------------------------
+// C124: the quest script functions of 0x869D70 .. 0x86D7C0 (QuestBase.cpp; sub_8706B0, chunk
+// 126, registers them into the quest script state under the names below). They fill the script
+// block of g_pQuestScriptData (NormalEvent.h) or act on its player. LuaSetRealTime and
+// LuaTerminateQuestMenu are declared in QuestScriptLua.h.
+struct lua_State;
+
+int LuaSetAchievedPoint(lua_State* L);                  // 0x869D70
+int LuaSetAchievedSkillPont(lua_State* L);              // 0x869DC0
+int LuaSetHwanLevel(lua_State* L);                      // 0x869E00
+int LuaSetJobTypeStartCondition(lua_State* L);          // 0x869E40
+int LuaSetRaceStartCodition(lua_State* L);              // 0x869EF0
+int LuaSetStartCodition(lua_State* L);                  // 0x869F90
+int LuaSetOtherStartCondition(lua_State* L);            // 0x86A100
+int LuaSetAchievementLimit(lua_State* L);               // 0x86A180
+int LuaSetStartMethod(lua_State* L);                    // 0x86A1C0
+int LuaInsertMissionOrCompleteNpc(lua_State* L);        // 0x86A280
+int LuaInsertQuestNeedItem(lua_State* L);               // 0x86A340
+int LuaInsertDependancyQuestsOneClear(lua_State* L);    // 0x86A400
+int LuaInsertDependancyQuests(lua_State* L);            // 0x86A500
+int LuaSetMissionDataSize(lua_State* L);                // 0x86A600
+int LuaGetQuestID(lua_State* L);                        // 0x86A6D0
+int LuaSetWorldConfig(lua_State* L);                    // 0x86A710
+int LuaGetNameQuestID(lua_State* L);                    // 0x86A960
+int LuaSetMissionDifferentQuestData(lua_State* L);      // 0x86AA20
+int LuaSetDeliverMissionData(lua_State* L);             // 0x86AB00
+int LuaSetDeliverMissionData_EX(lua_State* L);          // 0x86ACB0
+int LuaInsertMissionNPC(lua_State* L);                  // 0x86B090
+int LuaGetQuestAchievementCount(lua_State* L);          // 0x86B150
+int LuaSetLimitTimeStartCondition(lua_State* L);        // 0x86B1B0
+int LuaSetDifferentString(lua_State* L);                // 0x86B200
+int LuaSetCollectionItemMissionData_EX(lua_State* L);   // 0x86B260
+int LuaSetDependencyQuestCount(lua_State* L);           // 0x86B590
+int LuaSetDayOrNight(lua_State* L);                     // 0x86B620
+int LuaStartDayLimit(lua_State* L);                     // 0x86B670
+int LuaGetStep(lua_State* L);                           // 0x86B6C0
+int LuaSetMissionData_EX(lua_State* L);                 // 0x86B710
+int LuaQuestGiveEventPoint_EXP_Gold(lua_State* L);      // 0x86B910
+int LuaSetTalismanMissionData(lua_State* L);            // 0x86BA20
+int LuaSetDivideType(lua_State* L);                     // 0x86BB20
+int LuaSetDialLogMissionData(lua_State* L);             // 0x86BB80
+int LuaSetKillPlayerMissionData(lua_State* L);          // 0x86BC80
+int LuaSetCollectionItemMissionData(lua_State* L);      // 0x86BF20
+int LuaSetMissionData(lua_State* L);                    // 0x86C0F0
+int LuaSetMissionCompleteNum(lua_State* L);             // 0x86C2A0
+int LuaSetAchievedItem(lua_State* L);                   // 0x86C2E0
+int LuaQuestInsertNpc(lua_State* L);                    // 0x86C430
+int InsertQuestMenuStringList(lua_State* L);            // 0x86C4B0
+int LuaInsertQuest(lua_State* L);                       // 0x86C9B0
+int LuaGetQuestCurPage(lua_State* L);                   // 0x86CB50
+int LuaSaveLocalQuestNow(lua_State* L);                 // 0x86CB90
+int LuaSaveQuestNow(lua_State* L);                      // 0x86CBE0
+int LuaSendQuestEventMessage(lua_State* L);             // 0x86CCD0
+int LuaQuestShowMenu(lua_State* L);                     // 0x86CD10
+int LuaQuestShowMenuCommon(lua_State* L);               // 0x86CE00
+int LuaQuestShowRewardWindow(lua_State* L);             // 0x86CFB0
+int LuaInsertQuestFunctionStringList(lua_State* L);     // 0x86D090
+int LuaGetJobState(lua_State* L);                       // 0x86D290
+int LuaCheckEntranceCondition(lua_State* L);            // 0x86D2E0
+int LuaSetInstanceWorldConfig(lua_State* L);            // 0x86D3A0
+int LuaGetMenuResponse(lua_State* L);                   // 0x86D6C0 (also LuaGetQuestMenuResponse)
+int LuaQuestSetDeleteHandler(lua_State* L);             // 0x86D700
+int LuaQuestSetStartHandler(lua_State* L);              // 0x86D7C0

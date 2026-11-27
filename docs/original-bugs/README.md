@@ -619,3 +619,10 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [GS-3074](GS-3074.md) | SR_GameServer Roc world | minor | A non-spirit death in the Roc top writes the layer value RocTop_ |
 | [GS-3090](GS-3090.md) | SR_GameServer schedule job | minor | Chin's tomb schedule start leaks its notice when a floor reference is missing |
 | [GS-3091](GS-3091.md) | SR_GameServer schedule job | minor | Chin's tomb schedule end leaks its notice when a floor reference is missing |
+| [GS-3670](GS-3670.md) | SR_GameServer quest script | crash | unknown quest IDs make the quest script functions use an argument as the quest pointer |
+| [GS-3671](GS-3671.md) | SR_GameServer quest script | wrong | LuaGetQuestAchievementCount pushes the quest ID instead of the count |
+| [GS-3672](GS-3672.md) | SR_GameServer quest script | minor | LuaSetStartCodition memsets the script block over its std::string, vectors, map and player pointer |
+| [GS-3673](GS-3673.md) | SR_GameServer quest | wrong | kind-9 missions are built but never pushed into m_vecMission |
+| [GS-3674](GS-3674.md) | SR_GameServer quest | minor | the block mission NPC list (LuaInsertMissionNPC) is not emptied after the copy |
+| [GS-3675](GS-3675.md) | SR_GameServer quest script | crash | unchecked counts of the quest scripts overflow fixed arrays |
+| [GS-3676](GS-3676.md) | SR_GameServer quest | minor | each CBasicQuest constructor re-registers the script functions and leaks the previous quest script data |

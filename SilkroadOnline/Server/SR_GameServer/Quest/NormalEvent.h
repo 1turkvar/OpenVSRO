@@ -328,24 +328,132 @@ C_ASSERT(FIELD_OFFSET(sQuestScriptListA, m_vecName) == 0x08);
 
 C_ASSERT(sizeof(sQuestScriptListA) == 0x28);
 
+// An achieved item of LuaSetAchievedItem (0x50 bytes; only the code name is written).
+struct sQuestScriptAchievedItem
+{
+    const char*                 m_pszCodeName;      // +00
+    BYTE                        m_ab04[0x4C];       // +04 not written
+};
+
 // The block +0x7A8 of the script data (0x2FE0 bytes). Its constructor (sub_92CEC0) and destructor
 // (sub_92CFA0) are the compiler's: the string, the five vectors and the map.
 struct sQuestScriptBlock
 {
     DWORD                       m_adwNPCHandler[8]; // +0000 the quest's NPC handlers (C63x)
-    BYTE                        m_ab20[0x30];       // +0020
+    // C124: the members between +0x20 and +0x2F74 are the ones the quest script functions
+    // (QuestBase.cpp, "Lua...") write and CBasicQuest::BuildMissions (sub_929660) copies
+    // into the quest. The per-mission arrays are indexed by the script's mission index (0 .. 7).
+    // "LuaInsertQuestFunctionStringList": CONVERSATION_SINGLE, ABORTQUEST, ENDQUEST,
+    // RESTARTQUEST, STARTQUEST, UNIQUE_DEAD (QUEST_SCRIPT_*); the quest copies all ten.
+    const char*                 m_apszScriptFunc[10]; // +0020
+    int                         m_nScriptFuncCount; // +0048
+    int                         m_nMissionCount;    // +004C "LuaSetMissionDataSize"
     std::string                 m_str50;            // +0050
     DWORD                       m_dwQuestID;        // +006C the quest the script runs for
-    BYTE                        m_ab70[0x30];       // +0070
+    BYTE                        m_ab70[0x08];       // +0070
+    int                         m_nMinLevel;        // +0078 LuaSetStartCodition (last argument)
+    BYTE                        m_ab7C;             // +007C
+    BYTE                        m_byAchievementLimit; // +007D -> quest +0x2D
+    BYTE                        m_byDivideType;     // +007E -> quest +0x2E
+    BYTE                        m_ab7F;             // +007F
+    int                         m_nAchievedItemCount; // +0080 LuaSetAchievedItem
+    const char*                 m_apszNPC[5];       // +0084 LuaQuestInsertNpc -> quest +0x30
+    int                         m_nNPCCount;        // +0098
+    int                         m_nMenuNPC;         // +009C the NPC InsertQuestMenuStringList fills
     DWORD                       m_dwFlags;          // +00A0 the flags of the quest being set up
-    BYTE                        m_abA4[0x2C];       // +00A4
-    int                         m_nNPCHandlerCount; // +00D0 the entries of m_adwNPCHandler
-    BYTE                        m_abD4[0x2EA0];     // +00D4
-    std::vector<std::string>    m_vec2F74;          // +2F74
-    std::vector<std::string>    m_vec2F84;          // +2F84
-    std::vector<std::string>    m_vec2F94;          // +2F94
-    std::vector<std::string>    m_vec2FA4;          // +2FA4
-    std::vector<std::string>    m_vec2FB4;          // +2FB4
+    int                         m_nRepeatMax;       // +00A4 LuaStartDayLimit -> condition +0C
+    BYTE                        m_abA8[0x08];       // +00A8
+    int                         m_nTimeLimit;       // +00B0 LuaSetLimitTimeStartCondition
+    BYTE                        m_byOtherStart;     // +00B4 LuaSetOtherStartCondition
+    BYTE                        m_byDifferentString; // +00B5 LuaSetDifferentString
+    BYTE                        m_abB6[2];          // +00B6
+    BYTE                        m_byJob;            // +00B8 LuaSetJobTypeStartCondition
+    BYTE                        m_bJobEqual;        // +00B9
+    BYTE                        m_abBA[2];          // +00BA
+    DWORD                       m_dwBC;             // +00BC -> quest +0x304 (no setter in C124)
+    BYTE                        m_abC0[4];          // +00C0
+    DWORD                       m_dwPartyLevel;     // +00C4 LuaSetStartCodition
+    BYTE                        m_byCountry;        // +00C8 LuaSetRaceStartCodition
+    BYTE                        m_abC9[3];          // +00C9
+    DWORD                       m_dwStartMethod;    // +00CC LuaSetStartMethod -> NPC list +00
+    int                         m_nNPCHandlerCount; // +00D0 the entries of m_adwNPCHandler (the
+                                                    //       start NPCs of LuaSetStartMethod)
+    const char*                 m_apszStartNPC[8];  // +00D4
+    BYTE                        m_abF4[0x24];       // +00F4
+    int                         m_nAchievedItem118; // +0118 LuaSetAchievedItem argument 4
+    int                         m_nAchievedItem11C; // +011C argument 2
+    int                         m_nAchievedItem120; // +0120 argument 3
+    int                         m_nAchievedPoint;   // +0124 LuaSetAchievedPoint
+    const char*                 m_pszAchievedPoint; // +0128
+    int                         m_nHwanLevel;       // +012C LuaSetHwanLevel
+    int                         m_nSkillPoint;      // +0130 LuaSetAchievedSkillPont
+    sQuestScriptAchievedItem    m_aAchievedItem[10]; // +0134
+    int                         m_anAchievedItemB[10]; // +0454
+    int                         m_anAchievedItemA[10]; // +047C
+    BYTE                        m_ab4A4;            // +04A4
+    BYTE                        m_abyMissionIndex[8]; // +04A5 the mission's index (the head +08)
+    BYTE                        m_ab4AD[3];         // +04AD
+    int                         m_anMissionKind[8]; // +04B0 QUEST_MISSION_*
+    const char*                 m_apszContents[8];  // +04D0 the head +0D
+    const char*                 m_apszDeliverNPC[8]; // +04F0 kind 3 +15
+    int                         m_anDeliverCount[8]; // +0510 kind 3 +19
+    int                         m_aanDeliverCount[8][10]; // +0530 kind 3 +1A
+    const char*                 m_aapszDeliverItem[8][10]; // +0670 kind 3 +42
+    BYTE                        m_aabyKillPlayer[8][10]; // +07B0 kind 12 +1E
+    int                         m_anKillPlayerCount[8]; // +0800 kind 12 +1D (a BYTE)
+    int                         m_anKillPlayer820[8]; // +0820 kind 12 +19 (a BYTE)
+    DWORD                       m_adwKillPlayerFlags[8]; // +0840 kind 12 +15
+    int                         m_anMonsterCount[8]; // +0860
+    int                         m_aanMonster880[8][60]; // +0880 kinds 1 / 2 (BYTEs +111 / +10D)
+    const char*                 m_aapszMonster[8][60]; // +1000 kind 2 +19
+    int                         m_anMission1780[8]; // +1780 kind 1 +10D / kind 2 +109
+    int                         m_anMission17A0[8]; // +17A0 kind 2 +149 / kind 12 +31
+    int                         m_anMission17C0[8]; // +17C0 kind 2 +14D (a BYTE)
+    int                         m_nRewardIndexCount; // +17E0 LuaSetMissionCompleteNum (a BYTE)
+    // The 16 menu strings of the quest NPCs (InsertQuestMenuStringList: REQUEST_ACCEPT_QUEST,
+    // AT_ACCEPT, AT_DENY, NOT_ACHIEVED, ACHIEVED, NOT_ACHIEVED2, INVENTORY_FULL,
+    // CONTENT_STRING, GREETING, ACHIEVED_NOW, ABORT_BY_LEVELUP, COUNT_LIMIT,
+    // TIME_LIMIT_AUTO_ABORT, MIDDLE_ACHIEVED, ACCEPT_AFTER_ONE_CLEAR, NOT_PARTY).
+    const char*                 m_aapszMenu[5][16]; // +17E4
+    BYTE                        m_abyDeliver2Count[8]; // +1924 kind 3 +6A
+    int                         m_aanDeliver2Count[8][10]; // +192C kind 3 +6B
+    const char*                 m_aapszDeliver2Item[8][10]; // +1A6C kind 3 +93
+    BYTE                        m_abyDeliverTalkCount[8]; // +1BAC kind 3 +BF
+    const char*                 m_aapszDeliverTalk[8][8]; // +1BB4 kind 3 +E8
+    const char*                 m_apszMission1CB4[8]; // +1CB4 kind 3 +108
+    int                         m_anMission1CD4[8]; // +1CD4 kind 1 +249 / 3 +10C / 13 +1D
+    BYTE                        m_abyMission1CF4[8]; // +1CF4 kind 3 +110
+    int                         m_anMission1CFC[8]; // +1CFC kind 3 +111
+    int                         m_anGoldPerItem[8]; // +1D1C kinds 1 / 3
+    int                         m_anExpPerItem[8];  // +1D3C
+    int                         m_anSPExpPerItem[8]; // +1D5C
+    int                         m_anTalkCount[8];   // +1D7C kind 3 (the strings below)
+    BYTE                        m_abyExtended[8];   // +1D9C 1: an _EX mission function set it
+    const char*                 m_aapszTalk[8][10]; // +1DA4 kinds 3 / 6
+    int                         m_anMission1EE4[8]; // +1EE4 (LuaSetCollectionItemMissionData_EX)
+    int                         m_anMonster880Count[8]; // +1F04
+    int                         m_anPayKind[8];     // +1F24 kind 1 +24D (a BYTE)
+    int                         m_nDependencyCount; // +1F44 LuaSetDependencyQuestCount
+    int                         m_anDependency[17]; // +1F48 -> quest +0x418 (BYTEs)
+    int                         m_nTimeKind;        // +1F8C LuaSetDayOrNight -> condition +08
+    int                         m_anMission1F90[8]; // +1F90 kind 2 +14E
+    const char*                 m_apszMissionNPC[8]; // +1FB0 kinds 1 / 13 +15
+    float                       m_aafDropRatio[8][60]; // +1FD0 kind 1 +14D
+    const char*                 m_aapszDropMonster[8][60]; // +2750 kind 1 +1D
+    int                         m_anItemNeed[8];    // +2ED0 kind 1 +23D
+    const char*                 m_apszItemCodeName[8]; // +2EF0 kind 1 +241
+    int                         m_anDifferentQuest[8]; // +2F10 kind 9 +15
+    const char*                 m_apszDifferentQuest[8]; // +2F30 kind 9 +19
+    const char*                 m_apszTalismanTheme[8]; // +2F50 kind 13 +19
+    WORD                        m_wKillPlayerSet;   // +2F70 kind 12 (the set +25)
+    BYTE                        m_ab2F72[2];        // +2F72
+    // The name lists of the script ("LuaInsert...": pushed, the quest copies them, see
+    // BuildMissions).
+    std::vector<std::string>    m_vec2F74;          // +2F74 LuaInsertMissionNPC
+    std::vector<std::string>    m_vec2F84;          // +2F84 LuaInsertMissionOrCompleteNpc
+    std::vector<std::string>    m_vec2F94;          // +2F94 LuaInsertQuestNeedItem
+    std::vector<std::string>    m_vec2FA4;          // +2FA4 LuaInsertDependancyQuests
+    std::vector<std::string>    m_vec2FB4;          // +2FB4 ..OneClear
     std::map<DWORD, DWORD>      m_map2FC4;          // +2FC4 4-byte key and value (sub_92D3C0)
     IGObj*                      m_pPlayer;          // +2FD0 the player the quest script runs for
     IGObj*                      m_pObject;          // +2FD4 the other object of the event (C63x)
@@ -358,6 +466,22 @@ C_ASSERT(FIELD_OFFSET(sQuestScriptBlock, m_str50) == 0x50);
 C_ASSERT(FIELD_OFFSET(sQuestScriptBlock, m_dwFlags) == 0xA0);
 
 C_ASSERT(FIELD_OFFSET(sQuestScriptBlock, m_nNPCHandlerCount) == 0xD0);
+
+C_ASSERT(FIELD_OFFSET(sQuestScriptBlock, m_aAchievedItem) == 0x134);
+
+C_ASSERT(FIELD_OFFSET(sQuestScriptBlock, m_abyMissionIndex) == 0x4A5);
+
+C_ASSERT(FIELD_OFFSET(sQuestScriptBlock, m_aanMonster880) == 0x880);
+
+C_ASSERT(FIELD_OFFSET(sQuestScriptBlock, m_aapszMenu) == 0x17E4);
+
+C_ASSERT(FIELD_OFFSET(sQuestScriptBlock, m_aapszTalk) == 0x1DA4);
+
+C_ASSERT(FIELD_OFFSET(sQuestScriptBlock, m_anDependency) == 0x1F48);
+
+C_ASSERT(FIELD_OFFSET(sQuestScriptBlock, m_aafDropRatio) == 0x1FD0);
+
+C_ASSERT(FIELD_OFFSET(sQuestScriptBlock, m_wKillPlayerSet) == 0x2F70);
 
 C_ASSERT(FIELD_OFFSET(sQuestScriptBlock, m_vec2F74) == 0x2F74);
 

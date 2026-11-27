@@ -476,10 +476,13 @@ private:
     }
 
 public:
-    BYTE                        m_ab030[0x14];      // +030 not set by the constructor
+    // +030: the NPCs of LuaQuestInsertNpc (BuildMissions copies up to the script's NPC count;
+    // C124 split of the placeholder m_ab030[0x14], offsets unchanged).
+    const char*                 m_apszNPCCodeName[5]; // +030 not set by the constructor
     CQuestScriptHost            m_ScriptHost;       // +044 sub_869AE0
-    // +048 .. +2C7: not read by the CBasicQuest slots (the script functions, chunk 42).
-    BYTE                        m_ab048[0x280];
+    // +048 .. +2C7: the 16 menu strings per NPC (BuildMissions, from the script block's
+    // m_aapszMenu; C124 split of the placeholder m_ab048[0x280], offsets unchanged).
+    const char*                 m_aapszNPCMenu[10][16]; // +048
     const char*                 m_apszScriptFunc[10]; // +2C8 QUEST_SCRIPT_*
     int                         m_nScriptFuncCount; // +2F0
     CEventHandlerLinks          m_HandlerLinks;     // +2F4 sub_63CD10 / sub_63CD60
@@ -740,19 +743,33 @@ C_ASSERT(sizeof(sQuestMission8) == 0x7E);
 // The mission of kind 1 (gather an item from monsters).
 struct sQuestMission1 : public sQuestMissionHead
 {
+    // Inlined in BuildMissions (operator new(0x25A)): the head, then the members marked 0 / 1.
+    sQuestMission1()
+        : m_nMonsterCount(0), m_dw10D(0), m_dw245(1), m_bTakeAll(1), m_byPayKind(0),
+          m_nGoldPerItem(0), m_nExpPerItem(0), m_nSPExpPerItem(0)
+    {
+    }
+
     DWORD       m_dwNPCCodeName;    // +015 the NPC the mission is paid at
-    int         m_nMonsterCount;    // +019
-    DWORD       m_adwMonster[10];   // +01D monster code names
-    BYTE        m_ab045[0x1F8];     // +045
+    int         m_nMonsterCount;    // +019 0
+    // C124: m_adwMonster[10] + m_ab045[0x1F8] split by BuildMissions' copies (offsets kept).
+    DWORD       m_adwMonster[60];   // +01D monster code names
+    DWORD       m_dw10D;            // +10D 0
+    BYTE        m_ab111[60];        // +111
+    float       m_afDropRatio[60];  // +14D
     int         m_nItemNeed;        // +23D
     DWORD       m_dwItemCodeName;   // +241
-    DWORD       m_dw245;            // +245
-    DWORD       m_bTakeAll;         // +249 the pay takes every item, not the extra ones
-    BYTE        m_byPayKind;        // +24D 1: gold / exp per extra item
-    int         m_nGoldPerItem;     // +24E
-    int         m_nExpPerItem;      // +252
-    int         m_nSPExpPerItem;    // +256
+    DWORD       m_dw245;            // +245 1
+    DWORD       m_bTakeAll;         // +249 1; the pay takes every item, not the extra ones
+    BYTE        m_byPayKind;        // +24D 0; 1: gold / exp per extra item
+    int         m_nGoldPerItem;     // +24E 0
+    int         m_nExpPerItem;      // +252 0
+    int         m_nSPExpPerItem;    // +256 0
 };
+
+C_ASSERT(FIELD_OFFSET(sQuestMission1, m_dw10D) == 0x10D);
+C_ASSERT(FIELD_OFFSET(sQuestMission1, m_afDropRatio) == 0x14D);
+C_ASSERT(sizeof(sQuestMission1) == 0x25A);
 
 C_ASSERT(FIELD_OFFSET(sQuestMission1, m_nItemNeed) == 0x23D);
 C_ASSERT(FIELD_OFFSET(sQuestMission1, m_nSPExpPerItem) == 0x256);
@@ -760,9 +777,37 @@ C_ASSERT(FIELD_OFFSET(sQuestMission1, m_nSPExpPerItem) == 0x256);
 // The mission of kind 2 (kill monsters).
 struct sQuestMission2 : public sQuestMissionHead
 {
-    int         m_nMonsterCount;    // +15
-    DWORD       m_adwMonster[10];   // +19 monster code names
+    // Inlined in BuildMissions (operator new(0x152)): the head, then the members marked 0 / 1.
+    sQuestMission2()
+        : m_nMonsterCount(0), m_dw109(0), m_by14D(0), m_dw14E(1)
+    {
+    }
+
+    int         m_nMonsterCount;    // +015 0
+    DWORD       m_adwMonster[60];   // +019 monster code names (C124: was [10])
+    DWORD       m_dw109;            // +109 0
+    BYTE        m_ab10D[60];        // +10D
+    DWORD       m_dw149;            // +149
+    BYTE        m_by14D;            // +14D 0
+    DWORD       m_dw14E;            // +14E 1
 };
+
+C_ASSERT(FIELD_OFFSET(sQuestMission2, m_dw109) == 0x109);
+C_ASSERT(sizeof(sQuestMission2) == 0x152);
+
+// The mission of kind 9 (a different quest cleared; 0x1D bytes). Inlined constructor.
+struct sQuestMission9 : public sQuestMissionHead
+{
+    sQuestMission9()
+        : m_dw15(0)
+    {
+    }
+
+    DWORD       m_dw15;             // +15 0
+    const char* m_pszQuestCodeName; // +19
+};
+
+C_ASSERT(sizeof(sQuestMission9) == 0x1D);
 
 // The mission of kind 10 (change an item).
 struct sQuestMission10 : public sQuestMissionHead
@@ -776,9 +821,18 @@ struct sQuestMission10 : public sQuestMissionHead
 // The mission of kind 13 (a talisman collection).
 struct sQuestMission13 : public sQuestMissionHead
 {
+    // Inlined in BuildMissions (operator new(0x21)): the head, the three DWORDs zero (C124).
+    sQuestMission13()
+        : m_dw15(0), m_pszThemeCodeName(NULL), m_dw1D(0)
+    {
+    }
+
     DWORD       m_dw15;             // +15
     const char* m_pszThemeCodeName; // +19 the collection book theme
+    DWORD       m_dw1D;             // +1D (C124)
 };
+
+C_ASSERT(sizeof(sQuestMission13) == 0x21);
 #pragma pack(pop)
 
 // A world ID and layer pair, both 1 when constructed.

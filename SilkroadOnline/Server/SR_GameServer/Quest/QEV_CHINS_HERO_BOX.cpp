@@ -1,4 +1,5 @@
 #include "SR_GameServer/Quest/QEV_CHINS_HERO_BOX.h"
+#include "SR_GameServer/Quest/QuestTemplates.h"
 
 // QEV_CHINS_HERO_BOX.cpp: the event QEV_CHINS_HERO_BOX (0x914420 .. 0x915420).
 
@@ -38,3 +39,11 @@ int CQEV_CHINS_HERO_BOX::SetupConfig()
     m_psz858 = "SN_TALK_QET_TQ_TREASUREBOX_05";
     return 1;
 }
+
+// sub_914E20 (the dynamic initializer; template Q010): CNormalEvent::ctor with "QEV_CHINS_HERO_BOX", then
+// the vftable of the class.
+QUEST_SCRIPT_OBJECT(CQEV_CHINS_HERO_BOX, g_QEV_CHINS_HERO_BOX, "QEV_CHINS_HERO_BOX")
+
+// sub_914550 (the dynamic initializer; template Q010): CNormalEvent::ctor with "QEV_CHINS_CHALLENGE_BOX", then
+// the vftable of the class.
+QUEST_SCRIPT_OBJECT(CQEV_CHINS_CHALLENGE_BOX, g_QEV_CHINS_CHALLENGE_BOX, "QEV_CHINS_CHALLENGE_BOX")

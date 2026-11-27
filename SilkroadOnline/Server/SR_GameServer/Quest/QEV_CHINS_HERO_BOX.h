@@ -1,6 +1,7 @@
 #pragma once
 
 #include "SR_GameServer/Quest/NormalEvent.h"
+#include "SR_GameServer/Quest/QuestTemplates.h"
 
 // QEV_CHINS_HERO_BOX.h: the event QEV_CHINS_HERO_BOX (vftable 0xB3E864), a CNormalEvent: the
 // hero treasure box NPC_TQ_TREASUREBOX4 of the tomb of Qin-Shi, opened with
@@ -20,3 +21,11 @@ public:
     // drop item (2.5 %). Returns 1.
     virtual int SetupConfig();                                              // 21
 };
+
+// The global object (0xD66C28; dynamic initializer sub_914E20, template Q010).
+extern CQEV_CHINS_HERO_BOX g_QEV_CHINS_HERO_BOX;
+
+NORMAL_EVENT_CLASS(CQEV_CHINS_CHALLENGE_BOX)
+
+// The global object (0xD66340; dynamic initializer sub_914550, template Q010).
+extern CQEV_CHINS_CHALLENGE_BOX g_QEV_CHINS_CHALLENGE_BOX;
