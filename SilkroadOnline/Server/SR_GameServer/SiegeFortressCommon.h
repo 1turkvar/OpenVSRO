@@ -38,6 +38,7 @@ class CInstanceSiegeFortressBattleRecord;
 class CInstanceSiegeFortressItemForge;
 
 class CInstanceSiegeFortressObject;
+class CInstanceSiegeFortressStruct;
 
 class CInstanceSiegeFortressRequest;
 
@@ -68,6 +69,13 @@ struct RefSiegeFortress;
 class SiegeFortressSubRecord
 {
 public:
+    // The pool block constructors of the four classes (__thiscall, eax = this: the vftable, the
+    // record NULL; the in-use byte is the pool's): 0x627B60 SiegeFortressRequest, 0x627BA0
+    // SiegeFortressItemForge, 0x627BC0 SiegeFortressBattleRecord, 0x627BE0
+    // SiegeFortressStoneState (IDA starts the last two 4 / 8 bytes late: sub_627BC4,
+    // sub_627BE8).
+    SiegeFortressSubRecord() : m_pRecord(NULL) {}
+
     virtual void Release() = 0;                                             // 0
 
     // sub_627CB0 (sub record in edi, record in esi; the loaders, Initialize_18): the record
@@ -263,7 +271,9 @@ public:
     // sub_629100 (0x27): a new SiegeFortressItemForge (asserted when NULL) into m_listItemForge;
     // sub_629340 (0x28): a new SiegeFortressRequest into m_mapRequest by its GuildID;
     // sub_629590 (0x29): a new SiegeFortressBattleRecord into m_mapBattleRecord by its CharID;
-    // sub_6297E0 (0x2B): a new SiegeFortressStoneState into m_listStoneState.
+    // sub_6297E0 (0x2B): a new SiegeFortressStoneState into m_listStoneState;
+    // sub_629A40 (0x2A, _SiegeFortressStruct; CSiegeFortressCommon::vf02, sub_6232C0): the
+    // record into m_list54.
     // The map loaders return FALSE (asserted) when SetRecord fails (it does not). TRUE.
     // See BUG(GS-2351).
     BOOL LoadObjects();                                                     // 0x628EE0
@@ -271,6 +281,7 @@ public:
     BOOL LoadRequests();                                                    // 0x629340
     BOOL LoadBattleRecords();                                               // 0x629590
     BOOL LoadStoneStates();                                                 // 0x6297E0
+    BOOL LoadStructs();                                                     // 0x629A40
     // sub_62A330 (fortress in eax, guild ID pushed; sub_6352C0): the stone state of the guild
     // (the record asserted, then read), NULL without one.
     SiegeFortressStoneState* FindStoneState(DWORD dwGuildID);              // 0x62A330
@@ -280,6 +291,9 @@ public:
     // sub_62A3F0 (fortress in eax, spot ID pushed): the structure of the RefEventStructID
     // (m_mapStruct), NULL without one.
     CGObj* FindStruct(DWORD dwSpotID);
+    // sub_62A390 (fortress in eax, object ID pushed; Initialize_14, sub_635130): the siege
+    // object of the ID (m_mapObject; a checked find), NULL without one.
+    CGObjSiegeObject* FindObject(DWORD dwObjectID);                         // 0x62A390
     // sub_62A520 (fortress in eax): the _RefSiegeFortress row of the record's FortressID; NULL
     // without a record (the reference data asserted).
     const RefSiegeFortress* GetRef();
@@ -345,7 +359,8 @@ protected:
     ItemForgeList       m_listItemForge;    // +30
     RequestMap          m_mapRequest;       // +3C by guild ID
     std::list<CInstanceSiegeFortressObject*> m_list48; // +48 the object records (LoadObjects)
-    std::list<void*>    m_list54;           // +54 asserted empty by Clear
+    std::list<CInstanceSiegeFortressStruct*> m_list54; // +54 the structure records (LoadStructs),
+                                                       //     asserted empty by Clear
     BattleRecordMap     m_mapBattleRecord;  // +60
     StoneStateList      m_listStoneState;   // +6C
 };
@@ -547,6 +562,13 @@ public:
     // sub_634F60): QUERY_SIEGE_STRUCT_REMOVE of the structure of the spot; 0 (asserted)
     // without the structure.
     int PostStructRemove(DWORD dwSpotID, CGObjPC* pPC);                     // 0x6227A0
+    // Initialize_14 (0x621FD0; object ID in eax, fortress in ecx, player pushed; sub_635100):
+    // QUERY_SIEGE_OBJECT_REMOVE of the siege object of the ID; without one "CSiegeFortress::
+    // RemoveSiegeObject pGObjFortressObject is NULL! (%d)" (0x2000001) and 0.
+    int PostObjectRemove(DWORD dwObjectID, CGObjPC* pPC);                   // 0x621FD0
+    // Initialize_15 (0x622090; fortress in eax, object pushed; sub_635130):
+    // QUERY_SIEGE_OBJECT_UPDATE of the siege object (no player).
+    int PostObjectUpdate(CGObjSiegeObject* pObject);                        // 0x622090
     // Initialize_22 (0x622850; fortress in eax; player, structure, value pushed):
     // QUERY_SIEGE_STRUCT_UPDATE of the structure with the zero-extended value.
     int PostStructUpdate(CGObjPC* pPC, CGObjSiegeStruct* pStruct, BYTE byValue); // 0x622850
@@ -575,6 +597,10 @@ public:
     // sub_621750 (fortress in eax; sub_6232C0, sub_6301A0): CreatedDungeonCount 0, then
     // QUERY_SIEGE_9. al: PostJobToTask's result, 0 after an assert.
     BYTE PostQuery9();                                                      // 0x621750
+    // sub_62E230 (fortress in edi; sub_6301A0): the dungeon count of the record is set and the
+    // date (year, month, day) of CreatedDungeonTime is not today. FALSE (asserted) without the
+    // record.
+    bool IsDungeonCountOutdated();                                          // 0x62E230
 
     // Chunk 50.
     // sub_61EE00 (fortress in edi): m_map88 and m_map94 emptied. eax: the head of m_map94.

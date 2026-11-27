@@ -200,6 +200,9 @@ public:
     // sub_64ABA0 (manager in ecx; the OnUpdate / OnSealStoneSpawnMonsterDead handlers): the
     // counter +0x18 is 0 or less (signed).
     BOOL IsCounter18Empty();
+    // sub_64ABB0 (manager in eax; OnSealStoneSpawnMonsterDead): the counter +0x18 loses one.
+    // eax: this.
+    CManager_D6A9F8* DecrementCounter18();                                  // 0x64ABB0
     // CGameWorld_RocTop::SetField_0x1 (0x64A980; CGameWorld_RocTop::CheckWorldLayer): the world
     // key (WORD world, WORD layer) of the open Roc top world. Returns it.
     DWORD SetWorldKey(DWORD dwKey);

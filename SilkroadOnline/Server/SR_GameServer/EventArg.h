@@ -407,7 +407,7 @@ public:
     // "TARGET_PLAYER_PARTY_MASTER" 2, "TARGET_PLAYER_RANDOM" 3, "TARGET_PLAYER_EVENT_USER" 4
     // (CompareStringA locale 0x400, flags 0); another text asserts, 0.
     static int ToTargetMode(const std::string* pTarget);
-    // NoOp_9 (0x5F9930; world ID in ax; chunk 94): slot 53 (+0xD4) of the game world (0 without
+    // NoOp_9 (0x5F9930; world ID in ax, manager in ecx): slot 53 (+0xD4) of the game world (0 without
     // one); when set a monster above level 110 is not spawned.
     int Sub5F9930(WORD wWorldID);
     // sub_5F9950 (result in eax, entry result in ecx): the error code of an entry result (the

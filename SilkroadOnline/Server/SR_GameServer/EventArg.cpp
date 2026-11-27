@@ -1319,6 +1319,15 @@ int CGameWorldMgr::Sub5F9910(WORD wWorldID)
     return pWorld->Slot52();
 }
 
+// NoOp_9 (0x5F9930, chunk 94)
+int CGameWorldMgr::Sub5F9930(WORD wWorldID)
+{
+    CGameWorld* pWorld = FindWorld(wWorldID);
+    if (!pWorld)
+        return 0;
+    return pWorld->Slot53();
+}
+
 namespace
 {
 

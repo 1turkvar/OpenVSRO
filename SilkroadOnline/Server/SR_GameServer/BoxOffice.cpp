@@ -1,5 +1,8 @@
 #include "SR_GameServer/BoxOffice.h"
 
+#include <algorithm>
+#include <strsafe.h>
+
 #include "BSLib/BSDebug.h"
 #include "ServerCommon/PoolObject.h"
 #include "ServerFramework/ServerDataExtern.h"   // LogPrintf
@@ -96,6 +99,36 @@ void CWicket::OnTicketCreated(DWORD dwJID, const CCharInstanceGameWorldData* pTi
     float fY = (float)pTicket->PosY;
     float fX = (float)pTicket->PosX;
     pPC->MoveTo((DWORD*)&m_Key, (WORD)pTicket->RegionID, fX, fY, fZ, 2);
+}
+
+// CWicket::vf05 (chunk 94). The position starts as 0 / 0 / 0 and the region as 0; the saved
+// place's world is read and dropped.
+int CWicket::MoveToInstance(DWORD dwJID)
+{
+    CGObjPC* pPC = CGame::FindPCByJID(dwJID);
+    if (!pPC)
+        return 0;
+    Vector3 vPos;
+    vPos.z = 0.0f;
+    WORD wRegion = 0;
+    vPos.y = 0.0f;
+    vPos.x = 0.0f;
+    if (GetSingleton_CGameWorldMgr()->CanReturnTo(m_Key.wWorldID) == 1 && m_Key.wLayerID == 1)
+    {
+        WORD wSavedWorld;
+        pPC->GetSavedPlace(&wRegion, &vPos, &wSavedWorld);
+    }
+    else
+    {
+        CCharInstanceGameWorldData* pData = pPC->m_WorldContext.FindInstanceData(&m_Key.wWorldID);
+        if (!pData)
+            return BSAssertFail();
+        wRegion = (WORD)pData->RegionID;
+        vPos.x = (float)pData->PosX;
+        vPos.y = (float)pData->PosY;
+        vPos.z = (float)pData->PosZ;
+    }
+    return pPC->MoveTo((DWORD*)&m_Key, wRegion, vPos.x, vPos.y, vPos.z, 2);
 }
 
 // CWicket::vf06
@@ -381,6 +414,63 @@ void CWicket::Clear()
     m_Param.m_vecParam.clear();
 }
 
+// CWicket::vf07 (chunk 94). The JID is looked up with a checked list iterator (a broken list
+// throws, STL_list_Xinvarg_20). The job of kind 1 gets the object as its player (the callers
+// give players).
+BYTE CWicket::InsertInstanceWorld(CGObj* pObj, DWORD dwKeyID)
+{
+    if (!pObj || !dwKeyID)
+        return 0;
+    if (!GetSingleton_CGameWorldMgr()->CanReturnTo(m_Key.wWorldID) || m_Key.wLayerID != 1)
+    {
+        if (m_dw0C != dwKeyID)
+        {
+            LogPrintf(0x2000000, "Trying to insert instance world with invalid key id!! CharID[%d]",
+                      (DWORD)pObj->GetID64());
+            return 0;
+        }
+        DWORD dwJID = pObj->GetJID();
+        if (std::find(m_listJID.begin(), m_listJID.end(), dwJID) == m_listJID.end())
+            return 0;
+    }
+    AQ_GameWorld* pJob = AQ_GameWorld::Alloc();
+    CCharInstanceGameWorldData& record = pJob->m_Record;
+    // Slot 224 (GetID64): its low DWORD is the CharID.
+    record.SetColumn(&CharInstanceGameWorldData::CharID, (int)pObj->GetID64());
+    record.SetColumn(&CharInstanceGameWorldData::WorldID, (int)m_Key.wWorldID);
+    record.SetColumn(&CharInstanceGameWorldData::LayerID, (int)m_Key.wLayerID);   // sub_44A220
+    pJob->Init(1, static_cast<CGObjPC*>(pObj));
+    if (GameDBJob_Post(pJob, 1))
+        return 1;
+    pJob->ReturnToPool();
+    return 0;
+}
+
+// CWicket::vf08 (chunk 94)
+void CWicket::DeleteInstanceWorld(CGObj* pObj)
+{
+    if (!pObj)
+        return;
+    if (GetSingleton_CGameWorldMgr()->CanReturnTo(m_Key.wWorldID) == 1 && m_Key.wLayerID == 1)
+        return;
+    if (m_Param.m_b13 != 1)
+        return;
+    if (!pObj->m_WorldContext.RemoveInstanceData(&m_Key.wWorldID))
+        return;
+    char szQuery[0xC00];
+    // BUG(GS-3070): the WorldID of the statement is the whole world key DWORD (world | layer <<
+    // 16), so for a layer other than 0 the row of the world is not deleted.
+    DWORD dwKey = *(const DWORD*)&m_Key;
+    if (FAILED(StringCchPrintfA(szQuery, 0xC00,
+                                "delete _CharInstanceWorldData where CharID = %d and WorldID = %d",
+                                (DWORD)pObj->GetID64(), dwKey)))
+    {
+        BSAssertFail();
+        return;
+    }
+    AQ_BrutalQuery::Post(szQuery);
+}
+
 // ---------------------------------------------------------------------------------------------
 // CBoxOffice (chunk 62)
 
@@ -456,7 +546,7 @@ BYTE CBoxOffice::EnterWicket(CGObj* pObj, const DWORD* pdwKey, int nArg)
     CWicket* pWicket = FindWicket(pdwKey, 0);
     if (!pWicket)
         return 0;
-    return pWicket->Slot07((DWORD*)pObj, nArg);
+    return pWicket->InsertInstanceWorld(pObj, (DWORD)nArg);
 }
 
 // CBoxOffice::vf08
@@ -479,7 +569,7 @@ int CBoxOffice::Slot09(DWORD dwArg, DWORD dwWorldKey)
 {
     CWicket* pWicket = FindWicket(&dwWorldKey, 0);
     if (pWicket)
-        return pWicket->Slot05(dwArg);
+        return pWicket->MoveToInstance(dwArg);
     return BSAssertFail();
 }
 

@@ -159,6 +159,11 @@ public:
     // 1; 0x34D2 {2, kind, m_w10C}; "BattleArena : Participation Started %d". The callers ignore
     // al (LogPrintf's).
     void OnParticipationStarted(BYTE byKind);
+    // sub_669EB0 (value in ecx, kind in bl, manager in edx, WORD pushed;
+    // CGameSJ_BattleArenaScheduleParticipation::OnBegin): m_dw108 the value (the folded setter of
+    // +E4's +24), m_w10C the WORD, m_w10E the kind, m_dw110 0, then OnParticipationStarted (the
+    // inlined twin of the 0x34D2 kind 2). The caller ignores al.
+    void BeginParticipation(DWORD dwValue, BYTE byKind, WORD wValue);
     // sub_6682A0 (manager in esi, kind pushed; also CGame_BattleArenaSchedule): m_adwD0[kind] 0,
     // m_w10C 0, m_w10E 4; 0x34D2 {3, kind, m_w10C}; "BattleArena : Participation Ended %d".
     void OnParticipationEnded(BYTE byKind);

@@ -40,6 +40,7 @@
 #include "ServerCommon/ReferenceData.h"
 #include "SR_GameServer/MapFind.h"
 #include "SR_GameServer/ServiceCondition.h"
+#include "SR_GameServer/ShopAppFactory.h"     // SCNothing, SCUserLevelLimit, SCGuildLevelLimit
 #include "SR_GameServer/GameWorldExtern.h"     // g_pRegionManager
 #include "NavMesh_new/RegionManagerBody.h"      // IRegionManager
 #include "ServerCommon/PoolObject.h"             // PoolObject_Alloc
@@ -81,6 +82,42 @@ BOOL RefData_FindItemOptLevelRows(CReferenceData::RefItemOptLevelMap& map, BYTE 
 }
 
 }  // namespace
+
+// sub_61BB60 (chunk 94)
+CServiceConditionMgr::CServiceConditionMgr()
+{
+    if (g_pServiceConditionMgr)
+        BSAssertFail();
+    g_pServiceConditionMgr = this;
+    Register(0);
+    Register(SC_CODE_USER_LEVEL);
+    Register(SC_CODE_GUILD_LEVEL);
+}
+
+// 0xD15618
+CServiceConditionMgr g_ServiceConditionMgr;
+
+// sub_61BD40 (chunk 94)
+SCBase* CServiceConditionMgr::Register(DWORD dwCode)
+{
+    SCBase* pCond;
+    if (dwCode == 0)
+        pCond = new SCNothing;
+    else if (dwCode == SC_CODE_GUILD_LEVEL)
+        pCond = new SCGuildLevelLimit;
+    else if (dwCode == SC_CODE_USER_LEVEL)
+        pCond = new SCUserLevelLimit;
+    else
+    {
+        BSAssertFail();
+        return NULL;
+    }
+    ConditionMap& map = g_ServiceConditionMgr.m_mapCondition;
+    if (map.find(dwCode) != map.end())
+        BSAssertFail();
+    map.insert(ConditionMap::value_type(dwCode, pCond));
+    return pCond;
+}
 
 // sub_61BE20
 WORD CServiceConditionMgr::Check(const SC_CONDITION_HEAD* pCond, CGObjPC** ppPC)
@@ -1891,6 +1928,15 @@ void CSiegeFortress::EndRankBuff(CGObjPC* pPC)
 // ---------------------------------------------------------------------------------------------
 // Chunk 53
 
+// sub_62A390 (chunk 94)
+CGObjSiegeObject* CSiegeFortressCommon::FindObject(DWORD dwObjectID)
+{
+    ObjectMap::iterator it = m_mapObject.find(dwObjectID);
+    if (it == m_mapObject.end())
+        return NULL;
+    return it->second;
+}
+
 // sub_62A3F0
 CGObj* CSiegeFortressCommon::FindStruct(DWORD dwSpotID)
 {
@@ -2244,6 +2290,17 @@ BOOL CSiegeFortressCommon::LoadObjects()
     return TRUE;
 }
 
+// sub_629A40 (chunk 94; between the loaders by address)
+BOOL CSiegeFortressCommon::LoadStructs()
+{
+    CDBRecordList listRecord;
+    if (!SiegeFortress_SelectSubRecords(m_pRecord, 0x2A, &listRecord))
+        return FALSE;
+    for (CDBRecordList::iterator it = listRecord.begin(); it != listRecord.end(); ++it)
+        m_list54.push_back(static_cast<CInstanceSiegeFortressStruct*>(*it));
+    return TRUE;
+}
+
 // sub_629100: the result of SetRecord is not tested; a NULL forge is asserted, then used.
 BOOL CSiegeFortressCommon::LoadItemForges()
 {
@@ -2516,6 +2573,53 @@ int CSiegeFortress::PostStoneStateUpdate(SiegeFortressStoneState* pStoneState)
     {
         LogPrintf(0x2000000,
                   "Initialize(): Failed To Initialize AQ_Siege::QUERY_SIEGE_STONE_STATE_UPDATE");
+        pJob->ReturnToPool();
+        return 0;
+    }
+    CMainProcess* pMain = GetSingleton_CMainProcess();
+    if (!pMain->PostJobToTask(pJob, pMain->m_apOverlapTask[1]))
+    {
+        pJob->ReturnToPool();
+        return 0;
+    }
+    return 1;
+}
+
+// Initialize_14 (0x621FD0, chunk 94)
+int CSiegeFortress::PostObjectRemove(DWORD dwObjectID, CGObjPC* pPC)
+{
+    CGObjSiegeObject* pObject = FindObject(dwObjectID);
+    if (!pObject)
+    {
+        LogPrintf(0x2000001, "CSiegeFortress::RemoveSiegeObject pGObjFortressObject is NULL! (%d)",
+                  dwObjectID);
+        return 0;
+    }
+    AQ_Siege* pJob = AQ_Siege::Alloc();
+    if (!pJob->Init(pObject, pPC, QUERY_SIEGE_OBJECT_REMOVE,
+                    (DWORD)AssertedRecord(m_pRecord)->FortressID, 0, 0))
+    {
+        LogPrintf(0x2000000, "Initialize(): Failed To Initialize AQ_Siege::QUERY_SIEGE_OBJECT_REMOVE");
+        pJob->ReturnToPool();
+        return 0;
+    }
+    CMainProcess* pMain = GetSingleton_CMainProcess();
+    if (!pMain->PostJobToTask(pJob, pMain->m_apOverlapTask[1]))
+    {
+        pJob->ReturnToPool();
+        return 0;
+    }
+    return 1;
+}
+
+// Initialize_15 (0x622090, chunk 94)
+int CSiegeFortress::PostObjectUpdate(CGObjSiegeObject* pObject)
+{
+    AQ_Siege* pJob = AQ_Siege::Alloc();
+    if (!pJob->Init(pObject, NULL, QUERY_SIEGE_OBJECT_UPDATE,
+                    (DWORD)AssertedRecord(m_pRecord)->FortressID, 0, 0))
+    {
+        LogPrintf(0x2000000, "Initialize(): Failed To Initialize AQ_Siege::QUERY_SIEGE_OBJECT_UPDATE");
         pJob->ReturnToPool();
         return 0;
     }

@@ -22,6 +22,7 @@
 #include "SR_GameServer/Transaction.h"
 #include "SR_GameServer/MainProcess.h"
 #include "SR_GameServer/InstanceItem.h"
+#include "BSLib/Util/DateTimeUtil.h"            // GM_GetLocalTimestamp
 
 // sub_62E1B0 (with sub_63C280, the record's Introduction setter: compare, assign, dirty group 7;
 // the copy is passed by value and freed there).
@@ -100,4 +101,20 @@ void SiegeFortressStoneState::AddDamage(int nDamage)
     CInstanceSiegeFortressStoneState* pRecord = GetRecord();
     pRecord->SetColumn(&InstanceSiegeFortressStoneStateData::AccumulateDamage,
                        nDamage + pRecord->AccumulateDamage);
+}
+
+// sub_62E230 (chunk 94)
+bool CSiegeFortress::IsDungeonCountOutdated()
+{
+    if (!m_pRecord)
+    {
+        BSAssertFail();
+        return false;
+    }
+    if (!m_pRecord->CreatedDungeonCount)
+        return false;
+    TIMESTAMP_STRUCT tsNow;
+    GM_GetLocalTimestamp(&tsNow);
+    const TIMESTAMP_STRUCT& ts = m_pRecord->CreatedDungeonTime;
+    return tsNow.year != ts.year || tsNow.month != ts.month || tsNow.day != ts.day;
 }

@@ -612,3 +612,5 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [GS-3050](GS-3050.md) | SR_GameServer flag world | minor | A finished flag world event leaks the matches whose world or layer is gone |
 | [GS-3051](GS-3051.md) | SR_GameServer server event | minor | The server event completion leaks its answer for an unknown reward class |
 | [GS-3052](GS-3052.md) | SR_GameServer server event | minor | The server event sync leaks its answer when it is not broadcast |
+| [GS-3070](GS-3070.md) | SR_GameServer instance world | wrong | The wicket deletes the instance world row with the world key DWORD as WorldID, so layered rows stay |
+| [GS-3071](GS-3071.md) | SR_GameServer siege fortress | wrong | Any guild member without an alliance passes the owner check of the fortress dungeon answer |

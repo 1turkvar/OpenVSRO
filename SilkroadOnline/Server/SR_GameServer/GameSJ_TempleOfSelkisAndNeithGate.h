@@ -71,7 +71,7 @@ public:
     {
         return 0;
     }
-    virtual void OnTickParam(DWORD dwArg1, DWORD dwArg2) {}                     // 9
+    virtual void OnUpdateMsg(CMsg* pMsg, DWORD dwArg2) {}                      // 9
     // 10: the end message of the job (the temple gates read their state from it). The base
     // does not set eax; 0 here.
     virtual BOOL OnEndMsg(CMsg* pMsg, DWORD dwArg2)                             // 10
@@ -156,7 +156,7 @@ public:
     // schedule log. The binary returns 1.
     virtual void OnEnd(CDateTime& now);                                         // 7
     // CGameSJ_TempleOfSelkisAndNeithGate::vf09 (0x67A5B0, chunk 95).
-    virtual void OnTickParam(DWORD dwArg1, DWORD dwArg2);                       // 9
+    virtual void OnUpdateMsg(CMsg* pMsg, DWORD dwArg2);                        // 9
     // 0x67B5B0 (one folded body with CGameSJ_TempleOfAnubisAndIsisGate slot 10): a BYTE (not
     // kept), the worlds m_awWorld[0], m_awLayer[0], m_awWorld[1], m_awLayer[1] and the bytes
     // m_by71 and m_by73 (CMsg::Read, which pops them from the end when the message reads
@@ -221,7 +221,7 @@ public:
     virtual BOOL OnBegin();                                                     // 5
     virtual BOOL OnTick(CDateTime& now) { return TRUE; }                        // 6 (0x677A00)
     virtual void OnEnd(CDateTime& now);                                         // 7 (0x67B280, chunk 95)
-    virtual void OnTickParam(DWORD dwArg1, DWORD dwArg2);                       // 9 (0x67B3D0, chunk 95)
+    virtual void OnUpdateMsg(CMsg* pMsg, DWORD dwArg2);                        // 9 (0x67B3D0, chunk 95)
     // 0x67B5B0: the body of CGameSJ_TempleOfSelkisAndNeithGate::OnEndMsg (one folded code).
     virtual BOOL OnEndMsg(CMsg* pMsg, DWORD dwArg2);                            // 10
 
@@ -278,7 +278,7 @@ public:
     virtual BOOL OnBegin();                                                     // 5
     virtual BOOL OnTick(CDateTime& now) { return TRUE; }                        // 6 (0x677A00)
     virtual void OnEnd(CDateTime& now);                                         // 7 (0x67C320, chunk 95)
-    virtual void OnTickParam(DWORD dwArg1, DWORD dwArg2);                       // 9 (0x67C470, chunk 111)
+    virtual void OnUpdateMsg(CMsg* pMsg, DWORD dwArg2);                        // 9 (0x67C470, chunk 111)
     // CGameSJ_TempleOfHaroerisGate::vf10 (0x67C610): a BYTE (not kept), the world m_wWorld,
     // the layer m_wLayer and the bytes m_by71 / m_by73 (CMsg::Read, which pops them from the end
     // when the message reads backwards); without a message the log "ScheduleJob : Msg is NULL -
@@ -513,7 +513,7 @@ public:
     // message the log "ScheduleJob : Msg is NULL - Update(State) %s(Define)" with the define
     // of the info. Returns the read's / the log's al (1 here after the read).
     virtual BOOL OnBeginMsg(CMsg* pMsg, DWORD dwArg2);                          // 8
-    virtual void OnTickParam(DWORD dwArg1, DWORD dwArg2);                       // 9 (0x678F50, chunk 95)
+    virtual void OnUpdateMsg(CMsg* pMsg, DWORD dwArg2);                        // 9 (0x678F50, chunk 95)
     // 0x678FC0: the body of slot 8 (one code in the binary).
     virtual BOOL OnEndMsg(CMsg* pMsg, DWORD dwArg2);                            // 10
 
@@ -522,3 +522,178 @@ public:
 };
 
 C_ASSERT(sizeof(CGameSJ_FlagWorld) == 0x74);
+
+// ---------------------------------------------------------------------------------------------
+// CGameSJ_SpecialGoodsSelling (vftable 0xB07348, 11 slots, 0x9C bytes; ctor 0x674DD0, chunk
+// 111, define SCHEDULE_DEF_SPECIAL_GOODS_SELL): the sale of the special goods (the item mall
+// goods that need the shard's sale flag, sShardInfo::b05). The sale starts 30 minutes after the
+// begin of the period (slot 6) and ends with it. Slots 8 .. 10 are the base's.
+
+class CGameSJ_SpecialGoodsSelling : public IGame_ScheduleJob
+{
+public:
+    CGameSJ_SpecialGoodsSelling();                                              // 0x674DD0 (chunk 111)
+
+    // CGameSJ_SpecialGoodsSelling::vf01 (0x67A260): the base's info, then m_dtSellBegin = the
+    // local time of the begin of the period with 30 added to the minute (mktime normalises it),
+    // m_bSelling 0; TRUE.
+    virtual BOOL SetScheduleInfo(const NewSchedule::sScheduleInfo& info);       // 1
+    // CGameSJ_SpecialGoodsSelling::vf02 (0x674E60): a new job (operator new 0x9C), kept in
+    // m_pInstance (NULL when new fails). Returns it.
+    virtual IScheduleJob* CreateInstance();                                     // 2
+    // 0x675400 (folded with SR_ShardManager's IShard_ScheduleJob::DeleteInstance).
+    virtual void DeleteInstance()                                               // 3
+    {
+        NewSchedule::IScheduleJob* pInstance = m_pInstance;
+        if (pInstance)
+        {
+            delete pInstance;
+            m_pInstance = NULL;
+        }
+    }
+    virtual BOOL CanBegin() { return TRUE; }                                    // 4 (0x5ECFD0)
+    // CGameSJ_SpecialGoodsSelling::vf05 (0x679E40): 0x300C {WORD 0x0C08} to every player of
+    // the game worlds (CGameWorldMgr::Broadcast), the start log line and the schedule log; TRUE.
+    virtual BOOL OnBegin();                                                     // 5
+    // CGameSJ_SpecialGoodsSelling::vf06 (0x679FD0): once now is past m_dtSellBegin (signed
+    // compare of the times): m_bSelling 1, the shard's sale flag b05 1, 0x300C {WORD 0x0C09} to
+    // every player and "Started Selling Special Goods". TRUE.
+    virtual BOOL OnTick(CDateTime& now);                                        // 6
+    // CGameSJ_SpecialGoodsSelling::vf07 (0x67A0A0): the sale flag 0 and "Finished Selling
+    // Special Goods" (0x1000000), 0x300C {WORD 0x0C0A} to every player, the end log line and
+    // the schedule log. The binary returns 1.
+    virtual void OnEnd(CDateTime& now);                                         // 7
+
+public:
+    CDateTime   m_dtSellBegin;  // +70
+    BOOL        m_bSelling;     // +98
+};
+
+C_ASSERT(FIELD_OFFSET(CGameSJ_SpecialGoodsSelling, m_dtSellBegin) == 0x70);
+C_ASSERT(sizeof(CGameSJ_SpecialGoodsSelling) == 0x9C);
+
+// ---------------------------------------------------------------------------------------------
+// CGameSJ_BattleArenaScheduleParticipation (vftable 0xB07558, 11 slots, 0x7C bytes; ctor
+// 0x675B30 __stdcall, chunk 111): the participation period of a battle arena kind. Slots 2 / 3
+// are pure; the concrete jobs CGame_BattleArenaRandom / Party / Guild / JobParticipation
+// (chunk 111) only add slot 2 and their define. The shard manager's start message carries
+// the kind and the values of the participation.
+
+class CGameSJ_BattleArenaScheduleParticipation : public IGame_ScheduleJob
+{
+public:
+    CGameSJ_BattleArenaScheduleParticipation();                                 // 0x675B30 (chunk 111)
+
+    virtual BOOL CanBegin() { return TRUE; }                                    // 4 (0x5ECFD0)
+    // CGameSJ_BattleArenaScheduleParticipation::vf05 (0x6774D0): the battle arena manager
+    // (asserted) begins the participation of the kind m_byKind with m_dwValue / m_wValue
+    // (CBattleArenaManager::BeginParticipation), the start log line and the schedule log; TRUE.
+    virtual BOOL OnBegin();                                                     // 5
+    virtual BOOL OnTick(CDateTime& now) { return TRUE; }                        // 6 (0x677A00)
+    // CGameSJ_BattleArenaScheduleParticipation::vf07 (0x677640): the manager ends the
+    // participation of the kind (OnParticipationEnded), the end log line and the schedule log.
+    // The binary returns 1.
+    virtual void OnEnd(CDateTime& now);                                         // 7
+    // CGameSJ_BattleArenaScheduleParticipation::vf08 (0x6777B0): the BYTEs m_byType /
+    // m_byKind, the DWORD m_dwValue and the WORD m_wValue of the message (CMsg::Read, which
+    // pops them from the end when the message reads backwards). The message is not checked
+    // for NULL. Returns the last read's ax (1 here).
+    virtual BOOL OnBeginMsg(CMsg* pMsg, DWORD dwArg2);                          // 8
+    // CGameSJ_BattleArenaScheduleParticipation::vf09 (0x677830): the BYTEs m_byType / m_byKind
+    // of the message (not checked for NULL), then the manager's "Let's participate" notice of
+    // the kind (CBattleArenaManager::NotifyParticipate). The caller ignores al.
+    virtual void OnUpdateMsg(CMsg* pMsg, DWORD dwArg2);                         // 9
+    // 0x677B80 (one folded body with CGame_BattleArenaSchedule's slot 8): the BYTEs m_byType /
+    // m_byKind of the message (not checked for NULL). Returns the read's al (1 here).
+    virtual BOOL OnEndMsg(CMsg* pMsg, DWORD dwArg2);                            // 10
+
+public:
+    BYTE    m_byType;       // +70 from the messages
+    BYTE    m_byKind;       // +71 the arena kind (0 .. 3)
+    BYTE    ab72[2];        // +72
+    DWORD   m_dwValue;      // +74 from the start message (the manager's m_dw108)
+    WORD    m_wValue;       // +78 (the manager's m_w10C)
+    BYTE    ab7A[2];        // +7A
+};
+
+C_ASSERT(FIELD_OFFSET(CGameSJ_BattleArenaScheduleParticipation, m_byKind) == 0x71);
+C_ASSERT(FIELD_OFFSET(CGameSJ_BattleArenaScheduleParticipation, m_dwValue) == 0x74);
+C_ASSERT(sizeof(CGameSJ_BattleArenaScheduleParticipation) == 0x7C);
+
+// ---------------------------------------------------------------------------------------------
+// CGame_BattleArenaSchedule (vftable 0xB07588, 11 slots, 0x74 bytes; ctor 0x675CE0 __stdcall,
+// chunk 111): the play period of a battle arena kind. Slots 2 / 3 are pure; CGame_BattleArena
+// Random / Party / Guild / Job (chunk 111) add slot 2 and their define.
+
+class CGame_BattleArenaSchedule : public IGame_ScheduleJob
+{
+public:
+    CGame_BattleArenaSchedule();                                                // 0x675CE0 (chunk 111)
+
+    virtual BOOL CanBegin() { return TRUE; }                                    // 4 (0x5ECFD0)
+    // CGame_BattleArenaSchedule::vf05 (0x6778A0): the manager's 5 minutes notice of the kind
+    // m_byKind (CBattleArenaManager::Notify5MinutesLeft), the start log line and the schedule
+    // log; TRUE.
+    virtual BOOL OnBegin();                                                     // 5
+    virtual BOOL OnTick(CDateTime& now) { return TRUE; }                        // 6 (0x677A00)
+    // CGame_BattleArenaSchedule::vf07 (0x677A10): the manager closes the arenas of the kind
+    // (CloseArenas), the end log line and the schedule log. The binary returns 1.
+    virtual void OnEnd(CDateTime& now);                                         // 7
+    // 0x677B80 (CGameSJ_BattleArenaScheduleParticipation::OnEndMsg's body): the BYTEs m_byType
+    // / m_byKind of the message (not checked for NULL). Returns the read's al (1 here).
+    virtual BOOL OnBeginMsg(CMsg* pMsg, DWORD dwArg2);                          // 8
+    // CGame_BattleArenaSchedule::vf09 (0x677BD0): the BYTEs m_byType / m_byKind of the message
+    // (not checked for NULL); type 14: Notify1MinuteLeft of the kind, type 9: FinishArenas of
+    // the kind, type 18: the manager's m_dw110 1 (each asserts the manager). The caller ignores
+    // al.
+    virtual void OnUpdateMsg(CMsg* pMsg, DWORD dwArg2);                         // 9
+    // CGame_BattleArenaSchedule::vf10 (0x677C80): the BYTEs m_byType / m_byKind of the message;
+    // without a message the log "ScheduleJob : Msg is NULL - Update(State) %s(Define)" with
+    // the define of the info. Returns the last read's / the log's al (1 here after the reads).
+    virtual BOOL OnEndMsg(CMsg* pMsg, DWORD dwArg2);                            // 10
+
+public:
+    BYTE    m_byType;       // +70 from the messages
+    BYTE    m_byKind;       // +71 the arena kind (0 .. 3)
+    BYTE    ab72[2];        // +72
+};
+
+C_ASSERT(FIELD_OFFSET(CGame_BattleArenaSchedule, m_byKind) == 0x71);
+C_ASSERT(sizeof(CGame_BattleArenaSchedule) == 0x74);
+
+// ---------------------------------------------------------------------------------------------
+// CGmaeSJ_EUBusinessEventUpdate (the binary's spelling; vftable 0xB07738, 11 slots, 0x70
+// bytes; ctor 0x676390, chunk 111, define SCHEDULE_DEF_EVENT_EUBUSINESS): the European
+// business event. It sets the exp ratios g_fExpRatio / g_fExpRatio2 to 1.2 while it runs.
+// Slots 8 .. 10 are the base's.
+
+class CGmaeSJ_EUBusinessEventUpdate : public IGame_ScheduleJob
+{
+public:
+    CGmaeSJ_EUBusinessEventUpdate();                                            // 0x676390 (chunk 111)
+
+    // CGmaeSJ_EUBusinessEventUpdate::vf02 (0x676420): a new job (operator new 0x70), kept in
+    // m_pInstance (NULL when new fails). Returns it.
+    virtual IScheduleJob* CreateInstance();                                     // 2
+    // 0x675400 (folded with SR_ShardManager's IShard_ScheduleJob::DeleteInstance).
+    virtual void DeleteInstance()                                               // 3
+    {
+        NewSchedule::IScheduleJob* pInstance = m_pInstance;
+        if (pInstance)
+        {
+            delete pInstance;
+            m_pInstance = NULL;
+        }
+    }
+    virtual BOOL CanBegin() { return TRUE; }                                    // 4 (0x5ECFD0)
+    // CGmaeSJ_EUBusinessEventUpdate::vf05 (0x678600): both exp ratios 1.2, 0x300C {WORD
+    // 0x0C0E} to every player of the game worlds, the start log line with the ratio and the
+    // schedule log; TRUE.
+    virtual BOOL OnBegin();                                                     // 5
+    virtual BOOL OnTick(CDateTime& now) { return TRUE; }                        // 6 (0x677A00)
+    // CGmaeSJ_EUBusinessEventUpdate::vf07 (0x6787C0): both exp ratios 1.0, 0x300C {WORD
+    // 0x0C0F} to every player, the end log line and the schedule log. The binary returns 1.
+    virtual void OnEnd(CDateTime& now);                                         // 7
+};
+
+C_ASSERT(sizeof(CGmaeSJ_EUBusinessEventUpdate) == 0x70);

@@ -14,17 +14,17 @@ class CGameWorldInstanceObj;
 // instance of floor 5 to the one of floor 6 (CGame's 0x3C92 handler).
 
 // ---------------------------------------------------------------------------------------------
-// CPublicInstance (vftable 0xB014A4, 1 slot, 0x38 bytes; ctor sub_605640 __stdcall and dtor
-// 0x605730, chunk 94; the scalar deleting destructor CPublicInstance::vf00 0x6056C0).
+// CPublicInstance (vftable 0xB014A4, 1 slot, 0x38 bytes; ctor sub_605640 __stdcall, dtor
+// 0x605730; the scalar deleting destructor CPublicInstance::vf00 0x6056C0).
 
 class CPublicInstance
 {
 public:
     typedef std::map<std::string, CPublicInstance*> LinkMap;
 
-    // sub_605640 (chunk 94): the string, the map, +0x34 / +0x36 1, +0x2C / +0x30 zero.
+    // sub_605640: the string, the map, +0x34 / +0x36 1, +0x2C / +0x30 zero.
     CPublicInstance();
-    // 0x605730 (chunk 94): the map, then the string.
+    // 0x605730: the map, then the string.
     virtual ~CPublicInstance();                                             // 0
 
     // sub_6057B0 (__stdcall instance, target; CGame's 0x3C92 handler): pTo goes into the link
@@ -54,7 +54,7 @@ C_ASSERT(sizeof(CPublicInstance) == 0x38);
 
 // ---------------------------------------------------------------------------------------------
 // CPublicInstanceWorldMgr (vftable 0xB014AC, 1 slot, 0x1C bytes; base CSingletonT: the
-// constructor sets 0xD6A9A8, the destructor sub_606B90 (chunk 94) clears it; the scalar
+// constructor sets 0xD6A9A8, the destructor sub_606B90 clears it; the scalar
 // deleting destructor vf00 0x606AD0 is the template's).
 
 class CPublicInstanceWorldMgr
@@ -63,8 +63,14 @@ public:
     typedef std::map<DWORD, CPublicInstance*> InstanceMap;
     typedef std::map<WORD, WORD> BoundLayerMap;
 
-    // sub_606B90 (chunk 94): the two maps, then 0xD6A9A8 = NULL.
+    // sub_606B90: the two maps, then 0xD6A9A8 = NULL.
     virtual ~CPublicInstanceWorldMgr();                                     // 0
+
+    // sub_606C80 (key in ecx, manager in edi; CGameWorldMgr, sub_5F7B50): an instance of the
+    // key there already is removed (Remove); a new instance (asserted when new fails, then
+    // dereferenced) gets the key as its +0x34 / +0x36 and joins the map (the insert's result is
+    // dropped, so a key that is still there keeps the old entry). Returns the new instance.
+    CPublicInstance* Create(const DWORD* pdwKey);
 
     // sub_606C10 (manager in eax, key in ebx; Game.cpp, chunks 66 .. 111): the instance of the
     // world / layer key (world | layer << 16), NULL without one. A NULL entry asserts and is

@@ -11,6 +11,8 @@
 class CByteStream;
 
 class CGameEventArg;
+class CEDA_ObjSpawner;
+
 class CGEventDaemon;
 
 class CGObjMob;
@@ -175,7 +177,8 @@ public:
 public:
     // Former free functions (R4b, CGObjMob placeholders): the address of each body,
     // "rewrite helper" where the original has no function of its own.
-    CGEventDaemon* FindEventDaemon();                       // 0x4C2280
+    // The first action (the object spawner) of the daemon of m_strDaemonName.
+    CEDA_ObjSpawner* FindEventDaemon();                     // 0x4C2280
     void FireTickEvent(int nEvent);                         // rewrite helper
     // CGObjMob: sub_4C2700 (__thiscall) / sub_4C2730 (in eax); defined in GObjMob.cpp
     // (CGObjMob::HasLinkedMob / UnlinkMob).
@@ -254,14 +257,8 @@ extern CEventDaemonMgr* g_pEventDaemonMgr;
 
 GAME_SINGLETON_GETTER(CEventDaemonMgr, GetSingleton_CEventDaemonMgr, g_pEventDaemonMgr) // 0x4C27B0
 
-// GS81: sub_6121A0 / sub_612240 (__stdcall name): the event daemon of the name in the class link
-// of the daemons (NULL: none) / the daemon of the name dies (slot 124 (3, 0xFF, 0)).
-CGEventDaemon* EventDaemon_FindByName(const std::string* pName);
-// sub_612240: CGEventDaemon::KillByName (GEventDaemon.h).
-
-// GS80: sub_60F4A0 (daemon in eax): a daemon of kind 1 (+8 block +0x270) lets its spawned
-// object (+0x278) take its max HP as damage.
-void EventDaemon_EndSpawn(CGEventDaemon* pDaemon);
+// sub_6121A0 / sub_612240: CGEventDaemon::FindFirstActionByName / KillByName (GEventDaemon.h).
+// sub_60F4A0: CEDA_ObjSpawner::FinishPandora (EventDaemon_Action.h).
 
 // sub_615A60: CManager_D6A9B4::GetEntryValue20 (Manager_D6A9B4.h; 1: no notice and no slot
 // 398).

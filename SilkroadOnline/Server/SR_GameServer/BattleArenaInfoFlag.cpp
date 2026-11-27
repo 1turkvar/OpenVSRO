@@ -949,6 +949,16 @@ void CBattleArenaManager::OnParticipationStarted(BYTE byKind)
     LogPrintf(0, "BattleArena : Participation Started %d", byKind);
 }
 
+// sub_669EB0
+void CBattleArenaManager::BeginParticipation(DWORD dwValue, BYTE byKind, WORD wValue)
+{
+    m_dw108 = dwValue;
+    m_w10C = wValue;
+    m_w10E = (WORD)byKind;
+    m_dw110 = 0;
+    OnParticipationStarted(byKind);
+}
+
 // sub_6682A0: the packet is allocated before the members change.
 void CBattleArenaManager::OnParticipationEnded(BYTE byKind)
 {

@@ -55,7 +55,7 @@ public:
     // sub_611FB0 (daemon in eax; the CEDA_ObjSpawner spawns): the name of the daemon's job,
     // NULL without a job.
     const char* GetJobName();                                   // 0x611FB0
-    // sub_611FD0 (daemon in eax; sub_6121A0 = EventDaemon_FindByName): the first action of the
+    // sub_611FD0 (daemon in eax; sub_6121A0 = FindFirstActionByName): the first action of the
     // daemon, 0 when it has none.
     DWORD GetFirst164();                                        // 0x611FD0
 
@@ -74,6 +74,11 @@ public:
     // (CompareStringA 0x400, flags 0) dies (slot 124: 3, 0xFF, 0.0). eax: slot 124's result or
     // the iterator (ignored).
     static void KillByName(const std::string* pName);
+    // sub_6121A0 (__stdcall name; CGObjMob::FindEventDaemon, the manager asserted by the
+    // caller): the first action (GetFirst164, the object spawner of a monster's daemon) of the
+    // first daemon of the class link whose job name equals the name (CompareStringA 0x400,
+    // flags 0); NULL without one. Formerly EventDaemon_FindByName (typed as the daemon).
+    static CEventDaemon_Action* FindFirstActionByName(const std::string* pName);
 
     // 0xD15588 (dynamic initializer sub_612C10 with the constructor arguments, 500 per block).
     static CChunkAllocatorST<CGEventDaemon> s_Pool;

@@ -35,7 +35,7 @@ public:
     typedef std::map<__int64, sSiegeQuestPCStatus*> SiegeQuestTopMap;
     enum { SIEGE_QUEST_TYPE_COUNT = 7 };
 
-    CSiegeFortressMgr();                                                    // 0x62E2B0 (chunk 94)
+    CSiegeFortressMgr();                                                    // 0x62E2B0
     virtual ~CSiegeFortressMgr();                                           // 0 (0x62E430 / 0x62E380)
     // vf01 (0x62E960): loads the fortresses (sub_62E680), then sub_631D10; FALSE on failure.
     virtual BOOL Initialize();                                              // 1

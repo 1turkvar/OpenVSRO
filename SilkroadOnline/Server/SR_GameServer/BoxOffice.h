@@ -70,15 +70,30 @@ public:
     // assert; a ticket with byMove 1 moves the player (slot 222, mode 2) to the ticket's region
     // and position in the wicket's world (the same log, line 316, without the player).
     virtual void OnTicketCreated(DWORD dwJID, const CCharInstanceGameWorldData* pTicket); // 4
-    // Slots 5, 7 and 8 (0x6026A0 / 0x602BF0 / 0x602D50): chunk 94.
-    virtual int Slot05(DWORD dwArg);                                        // 5
+    // CWicket::vf05 (0x6026A0): the player of the JID (CGame's JID map, the game asserted) is
+    // moved (slot 222, mode 2) into the wicket's world: to his saved place (region and
+    // position of the record; the saved world is not used) when the world may be returned to
+    // and the layer is 1, else to the region and position of his instance data of the world
+    // (asserted; BSAssertFail's eax without). MoveTo's eax; 0 without the player.
+    virtual int MoveToInstance(DWORD dwJID);                                // 5
     // CWicket::vf06 (0x6027A0): the answer of the object to the wicket (states 2 / 3,
     // asserted): only answer 1 counts, state 2 also takes 0 (other answers assert). A living
     // object first fires event 24 of its handlers (the object, the world key; a handler that
     // takes it ends here), then slot 9 (the object, answer 1). The binary returns a leftover al.
     virtual void OnAnswer(DWORD dwObjID, BYTE byAnswer);                    // 6
-    virtual BYTE Slot07(DWORD* pArg, int nArg);                             // 7
-    virtual void Slot08(void* pArg);                                        // 8
+    // CWicket::vf07 (0x602BF0): an object enters the instance world of the wicket: 0 without
+    // the object or the key ID. Unless the world may be returned to and the layer is 1, the key
+    // ID must be m_dw0C ("Trying to insert instance world with invalid key id!! CharID[%d]",
+    // 0x2000000) and the object's JID (slot 2) must be in the list (0 otherwise). Then an
+    // AQ_GameWorld job of kind 1 with the CharID (slot 224), world and layer is posted: 1, or
+    // 0 when the post fails (the job back to its pool).
+    virtual BYTE InsertInstanceWorld(CGObj* pObj, DWORD dwKeyID);           // 7
+    // CWicket::vf08 (0x602D50): unless the world may be returned to and the layer is 1, an
+    // object of a wicket with m_Param.m_b13 1 loses its instance data of the world
+    // (GameWorldContextEX::RemoveInstanceData); when it had some, the statement "delete
+    // _CharInstanceWorldData where CharID = %d and WorldID = %d" is posted (AQ_BrutalQuery;
+    // a failed format asserts). Nothing for NULL.
+    virtual void DeleteInstanceWorld(CGObj* pObj);                          // 8
     // CWicket::vf09 (0x6029E0): the character enters the instance: an AQ_GameWorld record
     // (kind 0) of a random start position of the world (CharID, dungeon key +0C, world, layer,
     // the enter count of the character's record or 1, now, the position, byActivated, the

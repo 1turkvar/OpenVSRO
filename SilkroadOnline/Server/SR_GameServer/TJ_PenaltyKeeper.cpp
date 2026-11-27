@@ -453,6 +453,13 @@ BOOL CManager_D6A9F8::IsCounter18Empty()
     return m_n18 <= 0;
 }
 
+// sub_64ABB0 (chunk 94)
+CManager_D6A9F8* CManager_D6A9F8::DecrementCounter18()
+{
+    --m_n18;
+    return this;
+}
+
 // sub_64A9A0
 CGObj* CManager_D6A9F8::SpawnMonster(const ROC_WORLD_KEY* pKey, std::string strCodeName,
                                      GOBJ_PLACE place)

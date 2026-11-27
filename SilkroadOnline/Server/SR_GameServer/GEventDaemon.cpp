@@ -201,6 +201,24 @@ void CGEventDaemon::KillByName(const std::string* pName)
     }
 }
 
+// sub_6121A0 (chunk 94): the same walk as KillByName (the daemon link at +0x14C).
+CEventDaemon_Action* CGEventDaemon::FindFirstActionByName(const std::string* pName)
+{
+    for (CClassLink<CGEventDaemon>* pLink = CClassLink<CGEventDaemon>::IterFirst(); pLink;
+         pLink = CClassLink<CGEventDaemon>::IterNext())
+    {
+        CGEventDaemon* pDaemon =
+            (CGEventDaemon*)((BYTE*)pLink - FIELD_OFFSET(CGEventDaemon, m_Link));
+        const char* pszName = pName->c_str();
+        const char* pszJob = pDaemon->GetJobName();
+        int nName = lstrlenA(pszName);
+        int nJob = lstrlenA(pszJob);
+        if (CompareStringA(0x400, 0, pszJob, nJob, pszName, nName) == CSTR_EQUAL)
+            return (CEventDaemon_Action*)(DWORD_PTR)pDaemon->GetFirst164();
+    }
+    return NULL;
+}
+
 // CEventDaemonMgr::CheckEventJobValidity (0x612410)
 BOOL CEventDaemonMgr::CheckEventJobValidity(ED_Job* pJob)
 {

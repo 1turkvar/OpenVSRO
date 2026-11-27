@@ -72,6 +72,24 @@ void SiegeQuestAccumulateDamage_Release(sSiegeQuestAccumulateDamage** ppEntry)
     *ppEntry = NULL;
 }
 
+// 0xD6A9EC (GameServerExtern.h), set by the constructor of the static object.
+CSiegeFortressMgr* g_pSiegeFortressMgr = NULL;
+
+// sub_62E2B0 (chunk 94; the dynamic initializer of the static object 0xD158C8, the constructor
+// inlined): asserts that g_pSiegeFortressMgr was NULL and sets it before the members are built;
+// m_dw10 0, the vector empty, m_dw3C 1.
+CSiegeFortressMgr::CSiegeFortressMgr()
+    : m_dw10(0),
+      m_dw3C(1)
+{
+    if (g_pSiegeFortressMgr)
+        BSAssertFail();
+    g_pSiegeFortressMgr = this;
+}
+
+// 0xD158C8
+CSiegeFortressMgr g_SiegeFortressMgr;
+
 // CSiegeFortressMgr::dtor (the scalar deleting 0x62E430): the members (m_map30, m_map24,
 // m_vec14, m_mapFortress), then g_pSiegeFortressMgr is cleared; here the global is cleared
 // before the implicit member destructors run. The fortresses are not deleted.
@@ -1846,6 +1864,28 @@ void CSiegeFortressMgr::Sub634F60(DWORD dwFortressID, DWORD dwRefEventStructID)
         pFortress->PostStructRemove(dwRefEventStructID, NULL);
 }
 
+// sub_635100 (chunk 94; fortress ID in eax, the manager and the object ID pushed): eax the
+// fortress (NULL) or PostObjectRemove's (the callers ignore it).
+void CSiegeFortressMgr::RemoveObject(DWORD dwFortressID, DWORD dwObjectID)
+{
+    CSiegeFortress* pFortress = FindFortress(dwFortressID);
+    if (pFortress)
+        pFortress->PostObjectRemove(dwObjectID, NULL);
+}
+
+// sub_635130 (chunk 94): an unknown object asserts. eax as RemoveObject.
+void CSiegeFortressMgr::SaveObject(DWORD dwFortressID, DWORD dwObjectID)
+{
+    CSiegeFortress* pFortress = FindFortress(dwFortressID);
+    if (!pFortress)
+        return;
+    CGObjSiegeObject* pObject = pFortress->FindObject(dwObjectID);
+    if (pObject)
+        pFortress->PostObjectUpdate(pObject);
+    else
+        BSAssertFail();
+}
+
 // sub_634F90 (fortress ID in eax; the manager and the spot ID pushed): PostStructUpdate of the
 // structure of the spot without a player and with the value 0. eax: as Sub634F60.
 void CSiegeFortressMgr::SaveStruct(DWORD dwFortressID, DWORD dwRefEventStructID)
@@ -2042,6 +2082,51 @@ int CSiegeFortressMgr::Sub62FA80(CGObjPC* pPC, CMsg* pMsg, CGObjChar* /*pNPC*/)
     return 0;
 }
 
+// sub_62FD50 (chunk 94; the job of the kind 27, 0xB05E; packet in eax, player in edi, manager
+// pushed): the fortress ID is read before the answer is allocated. {27, 1, the GP history list
+// of the owner guild} when the player belongs to the owner guild, else {27, 2, WORD 0x2806};
+// {27, 2, WORD 3} without the fortress. Asserted without the player or the answer. eax: the
+// send's result.
+int CSiegeFortressMgr::Sub62FD50(CGObjPC* pPC, CMsg* pMsg, CGObjChar* /*pNPC*/)
+{
+    if (!pPC)
+        return BSAssertFail();
+    DWORD dwFortressID;
+    *pMsg >> dwFortressID;
+    CMsg* pAck = pPC->AllocMsgForPeer(0xB05E);
+    if (!pAck)
+        return BSAssertFail();
+    BYTE byKind = 27;
+    pAck->WriteBytes(&byKind, 1);
+    BYTE byResult;
+    CSiegeFortress* pFortress = FindFortress(dwFortressID);
+    if (pFortress)
+    {
+        CGuild* pGuild = pFortress->GetOwnerGuild();
+        if (pGuild && pGuild->GetID() == pPC->GetGuildID())
+        {
+            byResult = 1;
+            pAck->WriteBytes(&byResult, 1);
+            pGuild->WriteGPHistoryList(pAck);
+        }
+        else
+        {
+            WORD wError = 0x2806;
+            byResult = 2;
+            pAck->WriteBytes(&byResult, 1);
+            pAck->WriteBytes(&wError, 2);
+        }
+    }
+    else
+    {
+        WORD wError = 3;
+        byResult = 2;
+        pAck->WriteBytes(&byResult, 1);
+        pAck->WriteBytes(&wError, 2);
+    }
+    return pPC->SendMsgToPeer(pAck);
+}
+
 // sub_62FE70 (the job of the kind 28, 0xB05E; player in eax; manager, packet pushed): the
 // fortress ID and the bless ID. No fortress 3; no guild for the record's TempGuildID (else
 // GuildID) 0x2806; a player of neither the guild nor its alliance 0x283D; no bless row 0x2840; a
@@ -2153,6 +2238,112 @@ SendError:
     pAck->WriteBytes(&byKind, 1);
     pAck->WriteBytes(&byResult, 1);
     pAck->WriteBytes(&dwError, 2);
+    return pPC->SendMsgToPeer(pAck);
+}
+
+// sub_6301A0 (chunk 94; the job of the kind 29, 0xB05E; player in ebx; manager, packet pushed):
+// the dungeon of the fortress. Errors {29, 2, WORD}: 3 without the fortress, 0x280B for a
+// player without a guild, 0x283D when neither the alliance nor the guild is the owner's,
+// 0x2842 without the siege dungeon row. Else a dungeon count (0xFF without the record) at the
+// row's MaxCreateCount or above is reset when it is outdated (PostQuery9), then {29, 1, the
+// count, the dungeon's open byte (1 and m_by41, or 0), the entry kind of the player in the
+// dungeon world (slot 27 with the layer of the dungeon key: 1 -> 1, 3 -> 0)}. Asserted without
+// the player, the answer, the dungeon world or for another entry kind (the answer then leaks).
+// eax: the send's result.
+int CSiegeFortressMgr::Sub6301A0(CGObjPC* pPC, CMsg* pMsg, CGObjChar* /*pNPC*/)
+{
+    if (!pPC)
+        return BSAssertFail();
+    DWORD dwFortressID;
+    *pMsg >> dwFortressID;
+    WORD wError;
+    CSiegeFortress* pFortress = FindFortress(dwFortressID);
+    if (!pFortress)
+    {
+        wError = 3;
+    }
+    else if (!pPC->m_pGuildMember)
+    {
+        wError = 0x280B;
+    }
+    // BUG(GS-3071): the alliance IDs are compared first: a player whose guild has no alliance
+    // passes when the owner guild has none either (0 == 0), so any guild member gets the dungeon
+    // answer and may reset the count.
+    else if (pFortress->GetOwnerAllianceID() != pPC->GetAllianceID() &&
+             pFortress->GetGuildID() != pPC->GetGuildID())
+    {
+        wError = 0x283D;
+    }
+    else
+    {
+        CReferenceData* pRefData =
+            reinterpret_cast<CReferenceData*>(GetSingleton_CGameReferenceData());
+        const RefSiegeDungeonData* pDungeon = pRefData->FindSiegeDungeon(dwFortressID);
+        if (pDungeon)
+        {
+            BYTE byMax = pDungeon->MaxCreateCount;
+            if (byMax)
+            {
+                CInstanceSiegeFortress* pRecord = pFortress->GetRecord();
+                BYTE byCount = pRecord ? pRecord->CreatedDungeonCount : 0xFF;
+                if (byMax >= byCount && pFortress->IsDungeonCountOutdated())
+                    pFortress->PostQuery9();
+            }
+            CMsg* pAck = pPC->AllocMsgForPeer(0xB05E);
+            if (!pAck)
+                return BSAssertFail();
+            CInstanceSiegeFortress* pRecord = pFortress->GetRecord();
+            BYTE byCount = pRecord ? pRecord->CreatedDungeonCount : 0xFF;
+            BYTE byKind = 29;
+            BYTE byResult = 1;
+            pAck->WriteBytes(&byKind, 1);
+            pAck->WriteBytes(&byResult, 1);
+            pAck->WriteBytes(&byCount, 1);
+            SiegeFortressDungeon& dungeon = pFortress->GetDungeon();
+            if (dungeon.m_by40)
+            {
+                BYTE byOpen = 1;
+                BYTE by41 = dungeon.m_by41;
+                pAck->WriteBytes(&byOpen, 1);
+                pAck->WriteBytes(&by41, 1);
+            }
+            else
+            {
+                BYTE byOpen = 0;
+                pAck->WriteBytes(&byOpen, 1);
+            }
+            CGameWorld* pWorld = GetSingleton_CGameWorldMgr()->FindWorld((WORD)pDungeon->WorldID);
+            if (!pWorld)
+                return BSAssertFail();
+            DWORD dwLayer = HIWORD(dungeon.m_dw04);
+            BYTE byEntry;
+            switch (pWorld->GetEntryKind(pPC, &dwLayer))
+            {
+            case 1:
+                byEntry = 1;
+                break;
+            case 3:
+                byEntry = 0;
+                break;
+            default:
+                return BSAssertFail();
+            }
+            pAck->WriteBytes(&byEntry, 1);
+            return pPC->SendMsgToPeer(pAck);
+        }
+        wError = 0x2842;
+    }
+    CMsg* pAck = pPC->AllocMsgForPeer(0xB05E);
+    if (!pAck)
+    {
+        pMsg->SkipRemaining();
+        return BSAssertFail();
+    }
+    BYTE byKind = 29;
+    BYTE byResult = 2;
+    pAck->WriteBytes(&byKind, 1);
+    pAck->WriteBytes(&byResult, 1);
+    pAck->WriteBytes(&wError, 2);
     return pPC->SendMsgToPeer(pAck);
 }
 

@@ -17,10 +17,14 @@ class CGObjPC;
 // (vftables 0xB02A50 / 0xB02A5C / 0xB02A68, two __thiscall slots each, no destructor slot), the
 // manager that maps a condition code to its object (0xD15618, pointer 0xD6A9E8) and the checks
 // of the condition rows of the shop reference data. The base class has no RTTI name; SCBase
-// stands for it. SCUserLevelLimit / SCGuildLevelLimit come with a later chunk.
+// stands for it. The three classes are declared in ShopAppFactory.h.
 
 // The common head of the condition rows (RefScrapItemRule, RefShopLinkedRule and the rows
 // typedef'd to them): +4 the condition code ('USLV', 'GDLV', 0), +8 the parameters.
+// The condition codes of the rows (the multi-character constants 'USLV' / 'GDLV').
+const DWORD SC_CODE_USER_LEVEL  = 0x55534C56;
+const DWORD SC_CODE_GUILD_LEVEL = 0x47444C56;
+
 struct SC_CONDITION_HEAD
 {
     BYTE                b00;                // +00
@@ -41,11 +45,22 @@ public:
 
 // The condition manager: a std::map at offset 0 (the static object 0xD15618; sub_61BB60
 // registers SCNothing (0), SCUserLevelLimit ('USLV') and SCGuildLevelLimit ('GDLV') through the
-// factory sub_61BD40; the cleanup of chunk 94 empties the map).
+// factory sub_61BD40; the atexit destructor sub_61BC30 only empties the map, the condition
+// objects are not freed).
 class CServiceConditionMgr
 {
 public:
     typedef std::map<DWORD, SCBase*> ConditionMap;
+
+    // sub_61BB60 (the dynamic initializer of 0xD15618): asserts that g_pServiceConditionMgr was
+    // NULL and sets it (before the map is built, sub_61BEB0), then Register(0), Register('USLV')
+    // and Register('GDLV').
+    CServiceConditionMgr();
+    // sub_61BD40 (__stdcall code; no manager, the static object): a new condition object of the
+    // code (0 SCNothing, 'USLV' SCUserLevelLimit, 'GDLV' SCGuildLevelLimit; another code
+    // asserts and returns NULL) joins the map (a code there already asserts; the insert keeps
+    // the old entry; a failed new inserts NULL). Returns the object.
+    static SCBase* Register(DWORD dwCode);
 
     // sub_61BE20 (manager in eax, row in edi; argument pushed): the object of the row's code
     // checks the row (slot 1). An unknown code or a row its object refuses (slot 0) asserts and
@@ -58,6 +73,9 @@ public:
 
 // 0xD6A9E8 (asserted at every use)
 extern CServiceConditionMgr* g_pServiceConditionMgr;
+
+// 0xD15618 (SiegeFortressCommon.cpp)
+extern CServiceConditionMgr g_ServiceConditionMgr;
 
 // The checks of a list of condition rows, each with the manager (asserted for every row): 1 when
 // every row passes, 2 at the first that fails. Instances of the binary:

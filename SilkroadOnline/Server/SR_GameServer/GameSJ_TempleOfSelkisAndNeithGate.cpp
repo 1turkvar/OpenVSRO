@@ -20,6 +20,8 @@
 #include "SR_GameServer/SiegeFortressMgr.h"    // CSiegeFortressMgr::Broadcast
 #include "BSLib/BSDebug.h"
 #include "SR_GameServer/TJ_PenaltyKeeper.h"     // g_pRocTopManager
+#include "SR_GameServer/BattleArenaInfoFlag.h" // CBattleArenaManager
+#include "SR_GameServer/GameTime.h"            // g_fExpRatio
 
 namespace
 {
@@ -395,7 +397,7 @@ BOOL CGame_ScheduleExecutor::UpdateScheduleJob(NewSchedule::sScheduleInfo& info,
                   info.strDefine.c_str(), info.dwScheduleID);
         return FALSE;
     }
-    pJob->OnTickParam((DWORD)(DWORD_PTR)pMsg, 0);
+    pJob->OnUpdateMsg(pMsg, 0);
     return TRUE;
 }
 
@@ -504,4 +506,238 @@ BOOL CGameSJ_FlagWorld::OnBeginMsg(CMsg* pMsg, DWORD /*dwArg2*/)
 BOOL CGameSJ_FlagWorld::OnEndMsg(CMsg* pMsg, DWORD dwArg2)
 {
     return OnBeginMsg(pMsg, dwArg2);
+}
+
+// ---------------------------------------------------------------------------------------------
+// CGameSJ_SpecialGoodsSelling (chunk 94; the constructor comes with chunk 111)
+
+namespace
+{
+
+const WORD SPECIAL_GOODS_NOTICE         = 0x0C08;
+
+const WORD SPECIAL_GOODS_SELL_STARTED   = 0x0C09;
+
+const WORD SPECIAL_GOODS_SELL_FINISHED  = 0x0C0A;
+
+const WORD EU_BUSINESS_EVENT_STARTED    = 0x0C0E;
+
+const WORD EU_BUSINESS_EVENT_FINISHED   = 0x0C0F;
+
+// The 0x300C notice {WORD kind} to every player of the game worlds (inlined in the binary).
+void BroadcastWorldNotify(WORD wKind)
+{
+    CMsg* pMsg = g_pBSNet->AllocMsg(FALSE);
+    pMsg->SetOpcode(MSG_TEMPLE_WORLD_NOTIFY);
+    pMsg->WriteBytes(&wKind, 2);
+    GetSingleton_CGameWorldMgr()->Broadcast(pMsg);
+}
+
+}  // namespace
+
+// CGameSJ_SpecialGoodsSelling::vf01. The binary reads the components in the order second,
+// minute, hour, day, month, year.
+BOOL CGameSJ_SpecialGoodsSelling::SetScheduleInfo(const NewSchedule::sScheduleInfo& info)
+{
+    IGame_ScheduleJob::SetScheduleInfo(info);
+    CDateTime dtBegin((__time32_t)m_Info.dwBegin);
+    int nSec = dtBegin.GetSecond();
+    int nMin = dtBegin.GetMinute() + 30;
+    int nHour = dtBegin.GetHour();
+    int nDay = dtBegin.GetDay();
+    int nMonth = dtBegin.GetMonth();
+    int nYear = dtBegin.GetYear();
+    m_dtSellBegin = CDateTime(nYear, nMonth, nDay, nHour, nMin, nSec);
+    m_bSelling = FALSE;
+    return TRUE;
+}
+
+// CGameSJ_SpecialGoodsSelling::vf02
+NewSchedule::IScheduleJob* CGameSJ_SpecialGoodsSelling::CreateInstance()
+{
+    CGameSJ_SpecialGoodsSelling* pJob = new CGameSJ_SpecialGoodsSelling;
+    m_pInstance = pJob;
+    return pJob;
+}
+
+// CGameSJ_SpecialGoodsSelling::vf05
+BOOL CGameSJ_SpecialGoodsSelling::OnBegin()
+{
+    BroadcastWorldNotify(SPECIAL_GOODS_NOTICE);
+    LogPrintf(ScheduleLogLevel(), "Scheduleing : CGameSJ_SpecialGoodsSelling is Start !");
+    LogScheduleJob(this);
+    return TRUE;
+}
+
+// CGameSJ_SpecialGoodsSelling::vf06
+BOOL CGameSJ_SpecialGoodsSelling::OnTick(CDateTime& now)
+{
+    __time32_t tSellBegin = m_dtSellBegin.GetTime();
+    if (now.GetTime() > tSellBegin && !m_bSelling)
+    {
+        m_bSelling = TRUE;
+        GetSingleton_CMainProcess()->m_ShardInfo.b05 = 1;      // the special goods sale flag
+        BroadcastWorldNotify(SPECIAL_GOODS_SELL_STARTED);
+        LogPrintf(ScheduleLogLevel(), "Started Selling Special Goods");
+    }
+    return TRUE;
+}
+
+// CGameSJ_SpecialGoodsSelling::vf07
+void CGameSJ_SpecialGoodsSelling::OnEnd(CDateTime& /*now*/)
+{
+    GetSingleton_CMainProcess()->m_ShardInfo.b05 = 0;
+    LogPrintf(0x1000000, "Finished Selling Special Goods");
+    BroadcastWorldNotify(SPECIAL_GOODS_SELL_FINISHED);
+    LogPrintf(ScheduleLogLevel(), "Scheduleing : CGameSJ_SpecialGoodsSelling is End !");
+    LogScheduleJob(this);
+}
+
+// ---------------------------------------------------------------------------------------------
+// CGameSJ_BattleArenaScheduleParticipation / CGame_BattleArenaSchedule (chunk 94; the
+// constructors and the concrete jobs come with chunk 111)
+
+// CGameSJ_BattleArenaScheduleParticipation::vf05
+BOOL CGameSJ_BattleArenaScheduleParticipation::OnBegin()
+{
+    GetSingleton_CBattleArenaManager()->BeginParticipation(m_dwValue, m_byKind, m_wValue);
+    LogPrintf(ScheduleLogLevel(),
+              "Scheduleing : CGameSJ_BattleArenaScheduleParticipation (%d) is Start !!",
+              m_byKind);
+    LogScheduleJob(this);
+    return TRUE;
+}
+
+// CGameSJ_BattleArenaScheduleParticipation::vf07
+void CGameSJ_BattleArenaScheduleParticipation::OnEnd(CDateTime& /*now*/)
+{
+    GetSingleton_CBattleArenaManager()->OnParticipationEnded(m_byKind);
+    LogPrintf(ScheduleLogLevel(),
+              "Scheduleing : CGameSJ_BattleArenaScheduleParticipation (%d) is End !!",
+              m_byKind);
+    LogScheduleJob(this);
+}
+
+// CGameSJ_BattleArenaScheduleParticipation::vf08. CMsg::Read returns the message in the
+// rewrite; the binary returns the last read's ax (1 here).
+BOOL CGameSJ_BattleArenaScheduleParticipation::OnBeginMsg(CMsg* pMsg, DWORD /*dwArg2*/)
+{
+    pMsg->Read(m_byType);
+    pMsg->Read(m_byKind);
+    pMsg->Read(m_dwValue);
+    pMsg->Read(m_wValue);
+    return TRUE;
+}
+
+// CGameSJ_BattleArenaScheduleParticipation::vf09
+void CGameSJ_BattleArenaScheduleParticipation::OnUpdateMsg(CMsg* pMsg, DWORD /*dwArg2*/)
+{
+    pMsg->Read(m_byType);
+    pMsg->Read(m_byKind);
+    GetSingleton_CBattleArenaManager()->NotifyParticipate(m_byKind);
+}
+
+// 0x677B80 (slot 10 here, slot 8 of CGame_BattleArenaSchedule)
+BOOL CGameSJ_BattleArenaScheduleParticipation::OnEndMsg(CMsg* pMsg, DWORD /*dwArg2*/)
+{
+    pMsg->Read(m_byType);
+    pMsg->Read(m_byKind);
+    return TRUE;
+}
+
+// CGame_BattleArenaSchedule::vf05
+BOOL CGame_BattleArenaSchedule::OnBegin()
+{
+    GetSingleton_CBattleArenaManager()->Notify5MinutesLeft(m_byKind);
+    LogPrintf(ScheduleLogLevel(), "Scheduleing : CGame_BattleArenaSchedule (%d) is Start !!",
+              m_byKind);
+    LogScheduleJob(this);
+    return TRUE;
+}
+
+// CGame_BattleArenaSchedule::vf07
+void CGame_BattleArenaSchedule::OnEnd(CDateTime& /*now*/)
+{
+    GetSingleton_CBattleArenaManager()->CloseArenas(m_byKind);
+    LogPrintf(ScheduleLogLevel(), "Scheduleing : CGame_BattleArenaSchedule (%d) is End !!",
+              m_byKind);
+    LogScheduleJob(this);
+}
+
+// 0x677B80 (the body of CGameSJ_BattleArenaScheduleParticipation::OnEndMsg; same layout)
+BOOL CGame_BattleArenaSchedule::OnBeginMsg(CMsg* pMsg, DWORD /*dwArg2*/)
+{
+    pMsg->Read(m_byType);
+    pMsg->Read(m_byKind);
+    return TRUE;
+}
+
+// CGame_BattleArenaSchedule::vf09: three separate ifs on the type in the binary.
+void CGame_BattleArenaSchedule::OnUpdateMsg(CMsg* pMsg, DWORD /*dwArg2*/)
+{
+    pMsg->Read(m_byType);
+    pMsg->Read(m_byKind);
+    if (m_byType == 14)
+        GetSingleton_CBattleArenaManager()->Notify1MinuteLeft(m_byKind);
+    if (m_byType == 9)
+        GetSingleton_CBattleArenaManager()->FinishArenas(m_byKind);
+    if (m_byType == 18)
+        GetSingleton_CBattleArenaManager()->m_dw110 = 1;
+}
+
+// CGame_BattleArenaSchedule::vf10. CMsg::Read returns the message in the rewrite; the binary
+// returns the last read's al (1 here).
+BOOL CGame_BattleArenaSchedule::OnEndMsg(CMsg* pMsg, DWORD /*dwArg2*/)
+{
+    if (!pMsg)
+    {
+        return LogPrintf(0x1000000, "ScheduleJob : Msg is NULL - Update(State) %s(Define)",
+                         m_Info.strDefine.c_str());
+    }
+    pMsg->Read(m_byType);
+    pMsg->Read(m_byKind);
+    return TRUE;
+}
+
+// ---------------------------------------------------------------------------------------------
+// CGmaeSJ_EUBusinessEventUpdate (chunk 94; the constructor comes with chunk 111)
+
+// CGmaeSJ_EUBusinessEventUpdate::vf02
+NewSchedule::IScheduleJob* CGmaeSJ_EUBusinessEventUpdate::CreateInstance()
+{
+    CGmaeSJ_EUBusinessEventUpdate* pJob = new CGmaeSJ_EUBusinessEventUpdate;
+    m_pInstance = pJob;
+    return pJob;
+}
+
+// CGmaeSJ_EUBusinessEventUpdate::vf05. The ratio is the float constant 1.2 (flt_B45D90); the
+// log gets it as a double (dbl_B45C00 = (double)1.2f).
+BOOL CGmaeSJ_EUBusinessEventUpdate::OnBegin()
+{
+    CMsg* pMsg = g_pBSNet->AllocMsg(FALSE);
+    pMsg->SetOpcode(MSG_TEMPLE_WORLD_NOTIFY);
+    g_fExpRatio = 1.2f;
+    g_fExpRatio2 = 1.2f;
+    WORD wKind = EU_BUSINESS_EVENT_STARTED;
+    pMsg->WriteBytes(&wKind, 2);
+    GetSingleton_CGameWorldMgr()->Broadcast(pMsg);
+    LogPrintf(ScheduleLogLevel(),
+              "Scheduleing : CGmaeSJ_EUBusinessEventUpdate is Start !! CHANGE_EXP_RATIO (%f)",
+              (double)1.2f);
+    LogScheduleJob(this);
+    return TRUE;
+}
+
+// CGmaeSJ_EUBusinessEventUpdate::vf07
+void CGmaeSJ_EUBusinessEventUpdate::OnEnd(CDateTime& /*now*/)
+{
+    CMsg* pMsg = g_pBSNet->AllocMsg(FALSE);
+    pMsg->SetOpcode(MSG_TEMPLE_WORLD_NOTIFY);
+    g_fExpRatio = 1.0f;
+    g_fExpRatio2 = 1.0f;
+    WORD wKind = EU_BUSINESS_EVENT_FINISHED;
+    pMsg->WriteBytes(&wKind, 2);
+    GetSingleton_CGameWorldMgr()->Broadcast(pMsg);
+    LogPrintf(ScheduleLogLevel(), "Scheduleing : CGmaeSJ_EUBusinessEventUpdate is End !!");
+    LogScheduleJob(this);
 }

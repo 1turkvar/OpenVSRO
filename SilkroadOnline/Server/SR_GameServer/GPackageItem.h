@@ -65,12 +65,14 @@ public:
     // sub_6157E0 (in eax; InitializeGame, which ignores eax): the table is emptied (the entries
     // are not freed); with WINTER_EVENT_2009 on the snowman entry (weight 50) is added, else
     // "Failed to InsertNewSpawnData(). Winter event 2009" (asserted, 0).
-    // Provided by a later chunk: sub_615AA0 (in ecx; chunk 58) the total weight.
     void Initialize();
     // sub_615A60 (in ecx, RefObjID in esi; CGObjMob::vf398): the +0x20 value of the first entry
     // of the RefObjID, 0 without one.
     int GetEntryValue20(DWORD dwRefObjID);                      // 0x615A60
-    DWORD GetTotalWeight();
+    // sub_615AA0 (in ecx; AI::CNest::Spawn): the sum of the weights (+0C, float) of the
+    // enabled entries (+04 1); 100 unless the sum is above 100 (or NaN), else the sum cut
+    // to an integer (x87 fistp with truncation).
+    DWORD GetTotalWeight();                                     // 0x615AA0
 
 public:
     std::vector<AI_SPAWN_ENTRY*>    m_vecEntry;             // +00

@@ -66,6 +66,20 @@ BOOL CGObjStruct::DetachTeleportByCodeNameAlways(DWORD dwWorldID, const std::str
 // ---------------------------------------------------------------------------------------------
 // CPublicInstance
 
+// sub_605640 (chunk 94)
+CPublicInstance::CPublicInstance()
+    : m_pWorldObj(NULL),
+      m_dw30(0),
+      m_w34(1),
+      m_w36(1)
+{
+}
+
+// 0x605730 (chunk 94): the members only (the map's sub_6056E0, then the string).
+CPublicInstance::~CPublicInstance()
+{
+}
+
 // sub_6057B0: the key string is built twice (the find, then the pair of the insert).
 BOOL CPublicInstance::LinkFloor6(CPublicInstance* pTo)
 {
@@ -88,6 +102,25 @@ CPublicInstance* CPublicInstance::FindLinked(std::string strName)
 
 // ---------------------------------------------------------------------------------------------
 // CPublicInstanceWorldMgr
+
+// sub_606B90 (chunk 94): the binary clears 0xD6A9A8 after the maps; nothing runs in between.
+CPublicInstanceWorldMgr::~CPublicInstanceWorldMgr()
+{
+    g_pPublicInstanceWorldMgr = NULL;
+}
+
+// sub_606C80 (chunk 94)
+CPublicInstance* CPublicInstanceWorldMgr::Create(const DWORD* pdwKey)
+{
+    if (Find(pdwKey))
+        Remove(pdwKey);
+    CPublicInstance* pInstance = new CPublicInstance;
+    if (!pInstance)
+        BSAssertFail();
+    *(DWORD*)&pInstance->m_w34 = *pdwKey;
+    m_mapInstance.insert(InstanceMap::value_type(*pdwKey, pInstance));
+    return pInstance;
+}
 
 // sub_606C10
 CPublicInstance* CPublicInstanceWorldMgr::Find(const DWORD* pdwKey)

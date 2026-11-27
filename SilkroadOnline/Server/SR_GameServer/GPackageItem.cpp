@@ -126,6 +126,21 @@ int CManager_D6A9B4::GetEntryValue20(DWORD dwRefObjID)
     return 0;
 }
 
+// sub_615AA0 (chunk 94): the sum is kept as a float (stored after every add).
+DWORD CManager_D6A9B4::GetTotalWeight()
+{
+    float fSum = 0.0f;
+    for (std::vector<AI_SPAWN_ENTRY*>::iterator it = m_vecEntry.begin(); it != m_vecEntry.end();
+         ++it)
+    {
+        if ((*it)->dwEnabled == 1)
+            fSum = (*it)->fWeight + fSum;
+    }
+    if (!(fSum <= 100.0))
+        return (DWORD)(__int64)fSum;
+    return 100;
+}
+
 // sub_6156F0
 CManager_D6A9B4::CManager_D6A9B4()
 {
@@ -337,7 +352,24 @@ CGItem* CGPackageItem::GetFirstItem() const
 }
 
 // ---------------------------------------------------------------------------------------------
+// CShopAppGroup (ServerCommon\ShopApp.h; its destructor lies in this file's range)
+
+// CShopAppGroup::dtor (0x616880, chunk 94): the stock quantity map is emptied in the body (the
+// inlined clear), then the members: the two maps and the vector's buffer (the shop
+// applications are not freed).
+CShopAppGroup::~CShopAppGroup()
+{
+    m_mapStockQuantity.clear();
+}
+
+// ---------------------------------------------------------------------------------------------
 // CShopAppFactory (ShopAppFactory.h; the slot's body lies in this file's range)
+
+// sub_616A00 (chunk 94): ReleaseGroups (a direct call), then the map.
+CShopAppFactory::~CShopAppFactory()
+{
+    CShopAppFactory::ReleaseGroups();
+}
 
 // CShopAppFactory::vf02 (0x616AC0, chunk 79). The map is emptied after the loop, as in the
 // binary (the deleted groups stay in it until then).
@@ -350,6 +382,18 @@ void CShopAppFactory::ReleaseGroups()
             delete pGroup;
     }
     m_mapGroup.clear();
+}
+
+// CGShopAppGroup::vf00 (0x616BE0, chunk 94)
+CShopApp* CGShopAppGroup::CreateShopApp()
+{
+    return new CGShop;
+}
+
+// sub_616CA0 (chunk 94; the PRE94 row "inline" had no body in the rewrite): the vftable, then
+// the base's destructor.
+CGShopAppGroup::~CGShopAppGroup()
+{
 }
 
 // ---------------------------------------------------------------------------------------------

@@ -1,5 +1,7 @@
 #include "SR_GameServer/GObjMob.h"
 #include "SR_GameServer/GEventDaemon.h"        // CGEventDaemon::KillByName
+#include "SR_GameServer/EventDaemon_Action.h"  // CEDA_ObjSpawner
+#include "SR_GameServer/EDA_ShowMsg.h"         // EDA_SpawnGObj
 
 #include <math.h>
 #include <stdlib.h>
@@ -571,21 +573,21 @@ std::string CGObjMob::GetDaemonName()
     return std::string(m_strDaemonName, 0, std::string::npos);
 }
 
-CGEventDaemon* CGObjMob::FindEventDaemon()
+CEDA_ObjSpawner* CGObjMob::FindEventDaemon()
 {
     if (m_strDaemonName.size() == 0)
         return NULL;
     std::string strName = GetDaemonName();
     GetSingleton_CEventDaemonMgr();
-    return EventDaemon_FindByName(&strName);
+    return static_cast<CEDA_ObjSpawner*>(CGEventDaemon::FindFirstActionByName(&strName));
 }
 
 void CGObjMob::KillEventDaemon()
 {
-    CGEventDaemon* pDaemon = FindEventDaemon();
-    if (!pDaemon)
+    CEDA_ObjSpawner* pSpawner = FindEventDaemon();
+    if (!pSpawner)
         return;
-    EventDaemon_EndSpawn(pDaemon);
+    pSpawner->FinishPandora();
     std::string strName = GetDaemonName();
     GetSingleton_CEventDaemonMgr();
     CGEventDaemon::KillByName(&strName);
@@ -684,12 +686,12 @@ int OnSummonedMobDead::Handle(CGameEventArg* pArg)
     CGObj* pObj = (CGObj*)dwObj;
     if (pObj && pObj->IsMonster())
     {
-        CGEventDaemon* pDaemon = ((CGObjMob*)pObj)->FindEventDaemon();
-        if (pDaemon)
+        CEDA_ObjSpawner* pSpawner = ((CGObjMob*)pObj)->FindEventDaemon();
+        if (pSpawner)
         {
-            BYTE* pBlock = *(BYTE**)((BYTE*)pDaemon + 8);
-            if (pBlock)
-                --pBlock[0x274];
+            EDA_SpawnGObj* pSpawn = pSpawner->GetSpawnData();
+            if (pSpawn)
+                --pSpawn->m_by274;
         }
     }
     return 2;

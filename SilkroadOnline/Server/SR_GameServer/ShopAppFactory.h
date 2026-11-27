@@ -26,7 +26,7 @@ public:
 
     // sub_616A00 (deleting slot 0 0x616B70, shared body): the vftable, ReleaseGroups, then the
     // map.
-    virtual ~CShopAppFactory();                             // 0 Provided by chunk 94
+    virtual ~CShopAppFactory();                             // 0
     // CShopAppFactory::vf01 (0x616A60): a new CShopAppGroup (operator new 0x30, sub_616800),
     // NULL when operator new fails.
     virtual CShopAppGroup* CreateShopAppGroup();            // 1 Provided by chunk 108
@@ -53,7 +53,7 @@ public:
     }
     // sub_619C10 (__thiscall, RefObjID pushed): the group whose NPC has the RefObjID
     // (CGShopAppGroup::GetNPCRefObjID), NULL without one or for 0.
-    CShopAppGroup* FindGroupByNPC(DWORD dwRefObjID);                        // Provided by chunk 94
+    CShopAppGroup* FindGroupByNPC(DWORD dwRefObjID);                        // 0x619C10
     // sub_523740 (group ID in ax, factory in ecx, index pushed; GObjPC_StorageManipulator.cpp):
     // the shop application of the group and the index, NULL without either.
     CShopApp* FindShopApp(WORD wGroupID, BYTE byIndex);                     // 0x523740
@@ -68,6 +68,9 @@ C_ASSERT(sizeof(CShopAppFactory) == 0x10);
 class CGShopFactory : public CShopAppFactory
 {
 public:
+    // sub_619BB0 (deleting slot 0 0x619B90): g_pShopFactory = NULL (the CSingletonT step),
+    // then the base (sub_616A00).
+    virtual ~CGShopFactory();                                               // 0
     // CGShopFactory::vf01 (0x616D10): a new CGShopAppGroup (operator new 0x34), NULL when
     // operator new fails.
     virtual CShopAppGroup* CreateShopAppGroup();            // 1 Provided by chunk 108
@@ -82,6 +85,30 @@ public:
     // Slot 0 is the shared "return 1" (ReturnConst_1_4, 0x677A00).
     virtual BOOL IsValid(const SC_CONDITION_HEAD* /*pCond*/) { return TRUE; } // 0
     // SCNothing::vf01 (0x61BA30): 2 (mov ax, 2; the upper bits of eax are not set).
+    virtual WORD Check(const SC_CONDITION_HEAD* pCond, CGObjPC** ppPC);     // 1
+};
+
+// SCUserLevelLimit (vftable 0xB02A5C, code 'USLV'): the level of the player between the
+// parameters [0] and [1].
+class SCUserLevelLimit : public SCBase
+{
+public:
+    // SCUserLevelLimit::vf00 (0x61BA40): Param[0] <= Param[1] (signed); asserted otherwise.
+    virtual BOOL IsValid(const SC_CONDITION_HEAD* pCond);                   // 0
+    // SCUserLevelLimit::vf01 (0x61BA70): the player pointer, the player and the row are
+    // asserted (and used); 1 when the level (slot 73) lies in [Param[0], Param[1]], else 2.
+    virtual WORD Check(const SC_CONDITION_HEAD* pCond, CGObjPC** ppPC);     // 1
+};
+
+// SCGuildLevelLimit (vftable 0xB02A68, code 'GDLV'): the level of the player's guild between
+// the parameters [0] and [1].
+class SCGuildLevelLimit : public SCBase
+{
+public:
+    // SCGuildLevelLimit::vf00 (0x61BAD0): Param[0] <= Param[1] <= 5 (signed); else asserted, 0.
+    virtual BOOL IsValid(const SC_CONDITION_HEAD* pCond);                   // 0
+    // SCGuildLevelLimit::vf01 (0x61BB00): like SCUserLevelLimit with the level of the guild
+    // (Guild_GetLevel 0x5D0E80); 2 without a guild.
     virtual WORD Check(const SC_CONDITION_HEAD* pCond, CGObjPC** ppPC);     // 1
 };
 
