@@ -265,6 +265,11 @@ public:
     void PopGPHistory(BYTE bCount);
     // CGuildCommon::WriteLastGPHistory (0x441030): the newest entry, nothing when empty.
     void WriteLastGPHistory(CMsg* pMsg);
+    // Game server only (SR_GameServer\Guild.cpp; the entries are written by its
+    // GuildGPHistory_WriteToMsgShort): sub_5D1560 (guild in eax, packet pushed; the 0xB0F6 guild
+    // info answer, the siege code 0x62FE1E): the entry count (BYTE), then every entry from the
+    // oldest. The callers ignore eax.
+    void WriteGPHistoryList(CMsg* pMsg);
 
 public:
     CInstanceGuild*                 m_pRecord;          // +04

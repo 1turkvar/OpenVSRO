@@ -2743,6 +2743,242 @@ WORD CGuildManager::SendGatheredSPChange(int nReason, DWORD dwGuildID, DWORD dwV
 // ---------------------------------------------------------------------------------------------
 // Chunk 53: the guild job requests to the shard manager
 
+// ---------------------------------------------------------------------------------------------
+// Chunk 93: the guild requests of the message handlers, the hostile request, the answers of
+// AQ_GuildQuery, the mercenary count and the GP history list
+
+namespace
+{
+
+// sub_5C56C0's tables (0xADE900 / 0xADE93C, DWORDs read as bytes) by guild level. The binary
+// reads the neighbouring data for a level above 5 (no such level exists).
+const BYTE GUILD_MERCENARY_COUNT[6] = { 0, 0, 0, 1, 3, 6 };
+
+const BYTE GUILD_MERCENARY_COUNT_ALLIANCE_MASTER[6] = { 0, 0, 0, 1, 5, 10 };
+
+const WORD GUILD_ERROR_EMPTY_NAME       = 0x4C18;
+
+const WORD GUILD_ERROR_NOT_MASTER       = 0x4C1E;
+
+const WORD GUILD_ERROR_IS_MASTER        = 0x4C1F;
+
+const WORD GUILD_ERROR_UNKNOWN_GUILD    = 0x4C25;
+
+const WORD GUILD_ERROR_ELECTION         = 0x4C33;
+
+const WORD GUILD_ERROR_KICK_SELF        = 0x4C36;
+
+const WORD GUILD_ERROR_LEAVE_CANDIDATE  = 0x4C38;
+
+const WORD GUILD_ERROR_KICK_CANDIDATE   = 0x4C39;
+
+const WORD GUILD_ERROR_LOCKED           = 0x4C48;
+
+const WORD MSG_GUILD_ELECTION_ACK       = 0xB105;
+
+const BYTE GUILD_REMOVE_MODE_LEAVE      = 1;
+
+const BYTE GUILD_REMOVE_MODE_KICK       = 2;
+
+const int GUILD_ELECTION_RESULT_FAILED  = -1000;
+
+inline WORD GuildReq_ResultOf(int nResult)
+{
+    return nResult == 1 ? 1 : 2;
+}
+
+}  // namespace
+
+// sub_5C56C0
+BYTE CGuild::GetMercenaryCount(CGuildCommon* pGuild)
+{
+    DWORD dwAllianceID = ((CGuild*)pGuild)->GetAllianceIDChecked();
+    if (dwAllianceID)
+    {
+        CAlliance* pAlliance = GetSingleton_CGuildManager()->FindAlliance(dwAllianceID);
+        if (pAlliance && pAlliance->GetMasterGuildID() == pGuild->GetID())
+            return GUILD_MERCENARY_COUNT_ALLIANCE_MASTER[pGuild->m_pRecord->Lvl];
+    }
+    return GUILD_MERCENARY_COUNT[pGuild->m_pRecord->Lvl];
+}
+
+// sub_5C5F90: the name and the gold go into a 0x200 buffer.
+WORD CGuildManager::CreateGuild(CGObjPC* pPC, const std::string* pName)
+{
+    char szDesc[0x200];
+
+    if (!pName->size())
+        return GUILD_ERROR_EMPTY_NAME;
+    __int64 nGold = pPC->GetRecord()->RemainGold;
+    if (StringCchPrintfA(szDesc, 0x200, "Name: %s (CurGold: %I64d)", pName->c_str(), nGold))
+    {
+        BSAssertFail();
+        return GUILD_ERROR_FAILED;
+    }
+    GetSingleton_CLogBuilder()->LogChar(szDesc, pPC, 60, 0, 0);
+    return GuildReq_ResultOf(SendGuildJobReq(0, (void*)pName->c_str(), pPC, 0, 0));
+}
+
+// sub_5C60B0: the kick path asserts its mode a second time (always 2 there).
+WORD CGuildManager::RemoveMember(CGObjPC* pPC, CGuildMember* pMember, BYTE byMode)
+{
+    if (!pPC)
+        return GUILD_ERROR_FAILED;
+    CGuild* pGuild = pPC->m_pGuildMember;
+    if (!pGuild)
+        return GUILD_ERROR_NO_GUILD;
+    DWORD dwCharID = pMember->GetCharID();
+    CGuildMember* pLock = pGuild->m_pLockMember;
+    if (pLock && pLock->GetCharID() == dwCharID)
+        return GUILD_ERROR_LOCKED;
+    if (byMode == GUILD_REMOVE_MODE_LEAVE)
+    {
+        if (pGuild->IsCandidateOfMasterVote(dwCharID) == 1)
+            return GUILD_ERROR_LEAVE_CANDIDATE;
+        if ((DWORD)pPC->GetID64() != dwCharID)
+            return 5;
+        if (pMember->IsMaster() == 1)
+            return GUILD_ERROR_IS_MASTER;
+        GetSingleton_CLogBuilder()->LogChar(NULL, pPC, 70, 0, 0);
+    }
+    else if (byMode == GUILD_REMOVE_MODE_KICK)
+    {
+        if (pGuild->IsCandidateOfMasterVote(dwCharID) == 1)
+            return GUILD_ERROR_KICK_CANDIDATE;
+        if (pPC->GetID64() == (__int64)dwCharID)
+            return GUILD_ERROR_KICK_SELF;
+        if (pMember->IsMaster() == 1)
+            return GUILD_ERROR_IS_MASTER;
+        if (byMode != GUILD_REMOVE_MODE_KICK)
+            BSAssertFail();
+        GetSingleton_CLogBuilder()->LogChar(pMember->GetCharName(), pPC, 71, 1, 0);
+        GetSingleton_CLogBuilder()->LogCharByID(NULL, dwCharID, 71, 0, 0);
+    }
+    else
+    {
+        BSAssertFail();
+        return GUILD_ERROR_FAILED;
+    }
+    return GuildReq_ResultOf(SendGuildJobReq(dwCharID, pMember, pPC, 3, byMode));
+}
+
+// sub_5C84B0: the log builder is asserted, not taken.
+WORD CGuildManager::Invite(CGObjPC* pPC, CGObjPC* pTarget, CGuildCommon* pGuild)
+{
+    GetSingleton_CLogBuilder()->LogChar(pTarget->GetCharName(), pPC, 67, 0, 0);
+    return GuildReq_ResultOf(Trs_PostWaitResponse(5, 0, pTarget, pPC->m_dwGameID,
+                                                  pGuild->GetID(), 0, 0, 0));
+}
+
+// sub_5C7390: the other guild of the war is the one that is not the player's.
+WORD CGuildManager::RequestWarHostile(CGObjPC* pPC, DWORD dwWarID)
+{
+    CGuild* pGuild = pPC->m_pGuildMember;
+    if (!pGuild)
+        return GUILD_ERROR_NO_GUILD;
+    CInstanceGuildWar* pWar = FindGuildWar(dwWarID);
+    if (!pWar)
+        return GUILD_ERROR_FAILED;
+    if (!pGuild->IsMemberMaster((DWORD)pPC->GetID64()))
+        return GUILD_ERROR_NOT_MASTER;
+    DWORD dwOtherID = pWar->Guild[0];
+    if (dwOtherID == pGuild->GetID())
+        dwOtherID = pWar->Guild[1];
+    if (!FindGuild(dwOtherID))
+        return GUILD_ERROR_UNKNOWN_GUILD;
+    return SendWarHostileRequest(pPC, dwWarID) ? 1 : 2;
+}
+
+// sub_5C8050
+BOOL CGuildManager::SendWarHostileRequest(CGObjPC* pPC, DWORD dwWarID)
+{
+    if (!g_pOverlappedJobMgr)
+        BSAssertFail();
+    CMsg* pMsg = Transaction_NewMsg7C00(pPC->GetJID(), 0x7112);
+    pMsg->WriteBytes(&dwWarID, 4);
+    CMainProcess::SendToShardManager(pMsg);
+    return TRUE;
+}
+
+// sub_5C7F10
+void CGuildManager::OnQueryDone(AQ_GuildQuery* pJob, BOOL bSucceeded)
+{
+    if (pJob->m_nType != AQ_TYPE_GUILD_QUERY)
+        BSAssertFail();
+    if (bSucceeded == TRUE)
+        OnElectionCheckDone(pJob);
+    else
+        OnElectionCheckFailed(pJob);
+}
+
+// sub_5C7F40
+void CGuildManager::OnElectionCheckDone(AQ_GuildQuery* pJob)
+{
+    if (pJob->m_nKind != 0)
+    {
+        BSAssertFail();
+        return;
+    }
+    CGObjPC* pPC = CGame::FindPCByJID(pJob->m_dw30);
+    if (!pPC)
+    {
+        BSAssertFail();
+        return;
+    }
+    int nResult = pJob->m_nResult;
+    if (nResult == GUILD_ELECTION_RESULT_FAILED)
+    {
+        BSAssertFail();
+        LogPrintf(0x2000001, "AsyncQuery GUILD FAILED!! QUERY TYPE[%d], RESULT[%d]", pJob->m_nKind,
+                  pJob->m_nResult);
+        pPC->SendError(MSG_GUILD_ELECTION_ACK, GUILD_ERROR_FAILED);
+        return;
+    }
+    if (nResult == 0)
+    {
+        pPC->SendError(MSG_GUILD_ELECTION_ACK, GUILD_ERROR_ELECTION);
+        return;
+    }
+    if (nResult != 1)
+    {
+        BSAssertFail();
+        return;
+    }
+    if (SendGuildJobReq(pPC->GetGuildID(), NULL, pPC, 21, 0))
+        return;
+    LogPrintf(0x2000001, "SendOlappedGuildJobReqToSM FAILED!! JOBID[%d], REQUEST GUILD[%d]", 21,
+              pPC->GetGuildID());
+    pPC->SendError(MSG_GUILD_ELECTION_ACK, GUILD_ERROR_FAILED);
+}
+
+// sub_5C8000
+void CGuildManager::OnElectionCheckFailed(AQ_GuildQuery* pJob)
+{
+    if (pJob->m_nKind != 0)
+    {
+        BSAssertFail();
+        return;
+    }
+    CGObjPC* pPC = CGame::FindPCByJID(pJob->m_dw30);
+    if (!pPC)
+        BSAssertFail();
+    else
+        pPC->SendError(MSG_GUILD_ELECTION_ACK, GUILD_ERROR_FAILED);
+}
+
+// sub_5D1560 (files.tsv: ServerCommon\GuildCommon.cpp; defined here because the entries are
+// written by the game server's GuildGPHistory_WriteToMsgShort). The size goes as a BYTE.
+void CGuildCommon::WriteGPHistoryList(CMsg* pMsg)
+{
+    BYTE byCount = (BYTE)m_listGPHistory.size();
+    pMsg->WriteBytes(&byCount, 1);
+    for (std::list<CInstanceGPHistory*>::iterator it = m_listGPHistory.begin();
+         it != m_listGPHistory.end(); ++it)
+    {
+        GuildGPHistory_WriteToMsgShort(*it, pMsg);
+    }
+}
+
 // sub_5C5730
 BOOL CGuild::HasFortress(CGuildCommon* pGuild)
 {

@@ -34,14 +34,8 @@ class CGuildManager;
 // Provided by GS69 (CGuildManager 0xD6A994; the callers assert the manager, it is not passed).
 // Each is the only callee of its request handler.
 
-// sub_5C5F90 (player in ecx, name in ebx): a new guild of the name.
-WORD GuildManager_CreateGuild(CGObjPC* pPC, const std::string* pName);
-
-// sub_5C84B0 (player in ecx, target in eax, guild pushed): the invitation of the target.
-WORD GuildManager_Invite(CGObjPC* pPC, CGObjPC* pTarget, CGuildCommon* pGuild);
-
-// sub_5C60B0 (__stdcall player, member, mode): the member leaves (1) or is kicked (2).
-WORD GuildManager_RemoveMember(CGObjPC* pPC, CGuildMember* pMember, int nMode);
+// sub_5C5F90 / sub_5C84B0 / sub_5C60B0: CGuildManager::CreateGuild / Invite / RemoveMember
+// (Guild.h).
 
 // sub_5C6870: CGuildManager::RequestB471 (Guild.h).
 
@@ -73,8 +67,7 @@ WORD GuildManager_Sub5C7BB0(BYTE byValue, CGObjPC* pPC, DWORD dwValue);
 
 // Provided by GS71 (the guild of the game server, CGuildCommon)
 
-// sub_5D1560 (guild in eax, packet pushed): the guild data into the packet.
-void Guild_WriteInfo(CGuildCommon* pGuild, CMsg* pMsg);
+// sub_5D1560: CGuildCommon::WriteGPHistoryList (GuildCommon.h, defined in Guild.cpp).
 
 // Provided by GS74 / GS86
 
@@ -425,8 +418,6 @@ class TrainingCampMember;
 // sub_5DF240 / sub_5DF260 (the requests 0xB47D / 0xB47E): CTrainingCampManager::
 // AnswerApplication / Apply (TrainingCamp.h).
 
-// sub_5DD3F0 / sub_5DD490 (member in eax): the member may be kicked / may leave.
-BOOL TrainingCampMember_Sub5DD3F0(TrainingCampMember* pMember);
-
-BOOL TrainingCampMember_Sub5DD490(TrainingCampMember* pMember);
+// sub_5DD3F0 / sub_5DD490 (a jump to sub_5DD3F0): TrainingCampMember::IsPastFirstDay
+// (TrainingCampCommon.h), the member may be kicked / may leave.
 

@@ -81,8 +81,46 @@ public:
 
     // sub_66F200 (middleman in esi): FALSE on failure.
     BOOL Initialize();
-    // sub_66F3D0 (packet in eax, middleman in ecx; the shard manager's 0x34F2).
+    // sub_66F3D0 (packet in eax, middleman in ecx; the shard manager's 0x34F2): the BYTE type
+    // (jump table 0x66F40A): 1 OnCompletionAndReward, 2 OnSyncData, 3 OnSyncData2, 4
+    // OnRollbackReward, 5 OnEventDataChanged, 6 OnEventDataDeleted, 7 RegisterRemainRewardTime,
+    // 9 OnUpdateRemainRewardTime. 1 when the handler returned non-zero; 0 (asserted) for a
+    // failed handler, type 8 or another type.
     int OnMsg34F2(CMsg* pMsg);
+    // The 0x34F2 handlers. The answers keep the opcode of the packet and start with the type;
+    // they go to every game world (CGameWorldMgr::Broadcast, the manager asserted). A failed
+    // allocation of the answer is asserted, 0.
+    // ProcessingNotifyMsg_CompletionAndReward (0x66FF00; packet in ecx, middleman and type
+    // pushed): {DWORD event ID, BYTE target (1 the players; 2 one player: DWORD JID, string),
+    // BYTE notify type (0 none; 1 DWORD value 0C; 3 DWORDs value 0C and value 10), then every
+    // reward of the event's reference rows (m_mmapServerEventRewardID): class 1 (exp up; only
+    // without a remaining time: ExpUpForPlayers, SetRemainRewardTime with the apply time), 2
+    // (EngageBuffForPlayer), 3 (SpawnMonsters), each with its _LogServerEvent text; a reward
+    // with the flag +16 bit 0 goes into the answer with its values. Another target / notify type
+    // / class, or a failed reward, is logged: 0. A missing reward row is logged and skipped. 1.
+    int OnCompletionAndReward(CMsg* pMsg, BYTE byType);                    // 0x66FF00
+    // ProcessingNotifyMsg_SyncData (0x670940; middleman in eax, type pushed, packet in esi):
+    // {BYTE notify type, BYTE broadcast, DWORD count, count x {DWORD event ID, DWORD value 0C,
+    // notify type 3: DWORD value 10}}: SetEventData for each (a failure logged and asserted);
+    // the answer goes out only for broadcast 1 (BUG(GS-3052): else it is never released). 1.
+    int OnSyncData(CMsg* pMsg, BYTE byType);                               // 0x670940
+    // ProcessingNotifyMsg_SyncData_2 (0x670B60; packet in eax, middleman and type pushed):
+    // {DWORD event ID, BYTE kind, kind 2: DWORD value 10}: SetEventData(ID, -1, value) (-1
+    // without the value; a failure logged and asserted). 1.
+    int OnSyncData2(CMsg* pMsg, BYTE byType);                              // 0x670B60
+    // ProcessingNotifyMsg_RollbackReward (0x670CC0; packet in eax, middleman pushed): {DWORD
+    // event ID, DWORD reward ID}: an exp up reward (class 1) is rolled back and its remaining
+    // time removed (a failure logged and asserted); then 0x34F2 {8, event ID, reward ID} to the
+    // game worlds: 1. A missing event / reward row or another class is logged: 0 (asserted).
+    int OnRollbackReward(CMsg* pMsg);                                      // 0x670CC0
+    // sub_670E40 (packet in eax, middleman and type pushed; type 5): {DWORD event ID, BYTE
+    // set, set 1: DWORD value 10}: the value goes to SetEventData(ID, 0, value) (value 0C 0). 1.
+    int OnEventDataChanged(CMsg* pMsg, BYTE byType);                       // 0x670E40
+    // sub_670F70 (packet in edi, middleman pushed; type 6): {DWORD event ID, BYTE finished,
+    // finished 0: DWORD target}: RemoveEventData ("Failed to DeleteServerEventData[%d]" and
+    // asserted when it fails), an unfinished target becomes finished (SetTargetFinished); the
+    // answer {6, event ID}. 1.
+    int OnEventDataDeleted(CMsg* pMsg);                                    // 0x670F70
     // SendServerEventDataForEnterGame (0x66F4B0) / SendServerEventRemainRewardTimeForEnterGame
     // (0x66F640): the state to an entering player (chunk 52).
     void SendServerEventDataForEnterGame(CGObjPC* pPC);

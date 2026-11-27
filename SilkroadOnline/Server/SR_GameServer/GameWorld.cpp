@@ -38,6 +38,8 @@
 #include "SR_GameServer/MainProcess.h"           // CMainProcess::SendToShardManager
 #include "SR_GameServer/BattleArena.h"           // BattleArena_HasGameWorld
 #include "SR_GameServer/BattleArenaInfoFlag.h"   // CBattleArenaManager::OnMemberEvent
+#include "SR_GameServer/TriggeredActor.h"        // CFlagWorldManager
+#include "SR_GameServer/GObjChar.h"              // CGObjChar::StopMove
 
 // sub_5ECFB0. Not a CWicket member (the wicket's +8 is its world key); the object's +8 is read
 // through the pointer until its class is known.
@@ -778,6 +780,18 @@ WORD CGameWorld::CreateRelayEntry(CGObjPC* pPC, DWORD* pdwInstance)
 }
 
 // ---------------------------------------------------------------------------------------------
+// CGameWorld_Chins (chunk 93; the constructor 0x5EEFC0 and destructor 0x5EF040 are inline)
+
+// sub_5EE6B0 (folded with CGameWorld_RocTop::Slot10)
+int CGameWorld_Chins::Slot10(const WORD* pwWorldID, WORD /*wKind*/, DWORD /*a3*/,
+                             DWORD /*a4*/)
+{
+    if ((DWORD)*pwWorldID != (DWORD)m_pRef->ID)
+        return BSAssertFail();
+    return (int)(INT_PTR)m_pRef;
+}
+
+// ---------------------------------------------------------------------------------------------
 // CGameWorld_BattleArena (chunk 75)
 
 // sub_5EE6B0 (folded with CGameWorld_RocTop::Slot10)
@@ -897,3 +911,147 @@ BYTE CGameWorld_Flag::OnObjectEnter(WORD wLayerID, CGObj* pObj)
     }
     return byResult;
 }
+
+// ---------------------------------------------------------------------------------------------
+// BATTLE_ARENA_EVENT_HANDLERS / FLAG_WORLD_EVENT_HANDLERS (chunk 93)
+
+namespace BATTLE_ARENA_EVENT_HANDLERS
+{
+
+// BATTLE_ARENA_EVENT_HANDLERS::OnDead::vf01
+int OnDead::Handle(CGameEventArg* pArg)
+{
+    DWORD dwVictim = 0;
+    DWORD dwKiller = 0;
+    pArg->Read(&dwVictim, 4);
+    pArg->Read(&dwKiller, 4);
+    CGObj* pVictim = (CGObj*)dwVictim;
+    if (!pVictim || !dwKiller || !pVictim->IsPC())
+        return 2;
+    if (!g_pBattleArenaManager)
+        BSAssertFail();
+    CBattleArenaManager* pMgr = g_pBattleArenaManager;
+    GOBJ_POSITION pos;
+    CBattleArenaInfo* pArena = pMgr->FindArena(*(DWORD*)pVictim->GetWorldID(&pos));
+    if (!pArena)
+        return 2;
+    BYTE by32 = pArena->Get32();
+    BYTE byKind = pArena->GetKind();
+    if (GetSingleton_CBattleArenaManager()->GetTableValue(byKind, by32))
+        return 2;
+    pArena->OnPlayerKilled(pVictim, (CGObj*)dwKiller);
+    return 1;
+}
+
+// BATTLE_ARENA_EVENT_HANDLERS::OnSelectObj::vf01
+int OnSelectObj::Handle(CGameEventArg* pArg)
+{
+    DWORD dwObj = 0;
+    DWORD dwTarget = 0;
+    pArg->Read(&dwObj, 4);
+    pArg->Read(&dwTarget, 4);
+    CGObj* pObj = (CGObj*)dwObj;
+    if (!pObj)
+        return 2;
+    CGObj* pTarget = (CGObj*)dwTarget;
+    if (!pTarget)
+        return 2;
+    if (!pObj->IsPC())
+        return 2;
+    if (!pTarget->IsNPC())
+        return 2;
+    GOBJ_POSITION pos;
+    DWORD dwWorld = *(DWORD*)pObj->GetWorldID(&pos);
+    CBattleArenaInfo* pArena = GetSingleton_CBattleArenaManager()->FindArena(dwWorld);
+    if (!pArena)
+        return 2;
+    pArena->Slot06(pObj, pTarget);
+    return 0;
+}
+
+// BATTLE_ARENA_EVENT_HANDLERS::OnResurrectMyChar::vf01
+int OnResurrectMyChar::Handle(CGameEventArg* pArg)
+{
+    DWORD dwObj = 0;
+    pArg->Read(&dwObj, 4);
+    CGObj* pObj = (CGObj*)dwObj;
+    if (!pObj || !pObj->IsPC())
+        return 2;
+    if (!g_pBattleArenaManager)
+        BSAssertFail();
+    g_pBattleArenaManager->OnResurrect(pObj);
+    return 3;
+}
+
+}  // namespace BATTLE_ARENA_EVENT_HANDLERS
+
+namespace FLAG_WORLD_EVENT_HANDLERS
+{
+
+// FLAG_WORLD_EVENT_HANDLERS::OnDropItems::vf01
+int OnDropItems::Handle(CGameEventArg* pArg)
+{
+    // The binary reads into its argument slot: when nothing is read (an unwritten argument
+    // asserts), the event argument itself is taken as the object.
+    DWORD dwObj = (DWORD)(DWORD_PTR)pArg;
+    pArg->Read(&dwObj, 4);
+    CGObj* pObj = (CGObj*)dwObj;
+    if (!pObj)
+        return 2;
+    return pObj->IsMonster() ? 3 : 2;
+}
+
+// FLAG_WORLD_EVENT_HANDLERS::OnEventZoneEntered::vf01: the move angle is read before the
+// slot 300 call (x87).
+int OnEventZoneEntered::Handle(CGameEventArg* pArg)
+{
+    DWORD dwObj = 0;
+    DWORD dwZone = 0;
+    DWORD dwArg3 = 0;
+    pArg->Read(&dwObj, 4);
+    pArg->Read(&dwZone, 4);
+    pArg->Read(&dwArg3, 4);
+    CGObj* pObj = (CGObj*)dwObj;
+    if (!pObj)
+        return 2;
+    const DWORD* pdwZone = (const DWORD*)dwZone;
+    if (!pdwZone)
+        return 2;
+    if (!g_pFlagWorldManager)
+        BSAssertFail();
+    CFlagWorldManager* pMgr = g_pFlagWorldManager;
+    GOBJ_POSITION pos;
+    if (pMgr->GetGateTeamScore((const DWORD*)pObj->GetWorldID(&pos), pdwZone))
+        return 1;
+    if (pObj->IsChar())
+    {
+        CGObjChar* pChar = (CGObjChar*)pObj;
+        pChar->StopMove(pChar->GetMoveAngle(), 1);
+    }
+    if (pObj->IsPC())
+    {
+        CMsg* pMsg = pObj->AllocMsgForPeer(0x34B1);
+        BYTE byFF = 0xFF;
+        BYTE byNotice = 8;
+        pMsg->WriteBytes(&byFF, 1);
+        pMsg->WriteBytes(&byNotice, 1);
+        pObj->SendMsgToPeer(pMsg);
+    }
+    return 3;
+}
+
+// FLAG_WORLD_EVENT_HANDLERS::OnResurrectMyChar::vf01
+int OnResurrectMyChar::Handle(CGameEventArg* pArg)
+{
+    DWORD dwObj = 0;
+    pArg->Read(&dwObj, 4);
+    CGObj* pObj = (CGObj*)dwObj;
+    if (!pObj || !pObj->IsPC())
+        return 2;
+    if (!g_pFlagWorldManager)
+        BSAssertFail();
+    g_pFlagWorldManager->OnResurrect(pObj);
+    return 3;
+}
+
+}  // namespace FLAG_WORLD_EVENT_HANDLERS

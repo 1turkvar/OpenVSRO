@@ -24,6 +24,10 @@
 #include "Common/Framework/MassiveMsg.h"     // g_pBSNet
 #include "NavMesh_new/RegionManagerBody.h"
 #include "SR_GameServer/MainProcess.h"                 // CMainProcess::SendToShardManager
+#include "ServerCommon/RefDataObj.h"                   // RefObjCommon::CodeName128
+#include "SR_GameServer/EventArg.h"                    // CGameWorldMgr::Broadcast
+#include "SR_GameServer/Transaction.h"                 // CLogBuilder::LogServerEvent
+#include <strsafe.h>
 
 // ServerEvent.cpp: the members of CServerEvent_Middleman (ServerEvent.h) ported so far.
 
@@ -369,6 +373,478 @@ int CServerEvent_Middleman::OnUpdateRemainRewardTime(CMsg* pMsg)
             BSAssertFail();
         }
     }
+    return 1;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Chunk 93: the shard manager's 0x34F2
+
+namespace
+{
+
+// The game world manager is asserted before each broadcast.
+inline void ServerEvent_Broadcast(CMsg* pMsg)
+{
+    if (!g_pGameWorldMgr)
+        BSAssertFail();
+    g_pGameWorldMgr->Broadcast(pMsg);
+}
+
+}  // namespace
+
+// sub_66F3D0: the type is read as a BYTE (a missing byte leaves 0, which asserts).
+int CServerEvent_Middleman::OnMsg34F2(CMsg* pMsg)
+{
+    BYTE byType = 0;
+    *pMsg >> byType;
+    int nResult;
+    switch (byType)
+    {
+    case 1:
+        nResult = OnCompletionAndReward(pMsg, byType);
+        break;
+    case 2:
+        nResult = OnSyncData(pMsg, byType);
+        break;
+    case 3:
+        nResult = OnSyncData2(pMsg, byType);
+        break;
+    case 4:
+        nResult = OnRollbackReward(pMsg);
+        break;
+    case 5:
+        nResult = OnEventDataChanged(pMsg, byType);
+        break;
+    case 6:
+        nResult = OnEventDataDeleted(pMsg);
+        break;
+    case 7:
+        nResult = RegisterRemainRewardTime();
+        break;
+    case 9:
+        nResult = OnUpdateRemainRewardTime(pMsg);
+        break;
+    default:
+        nResult = 0;
+        break;
+    }
+    if (nResult)
+        return 1;
+    BSAssertFail();
+    return 0;
+}
+
+// ProcessingNotifyMsg_CompletionAndReward: the log text is emptied and the 0xC00 buffer zeroed
+// for every reward; the rewards are the equal range of the event ID.
+int CServerEvent_Middleman::OnCompletionAndReward(CMsg* pMsg, BYTE byType)
+{
+    DWORD dwServerEventID = 0;
+    BYTE byTarget = 0;
+    *pMsg >> dwServerEventID;
+    *pMsg >> byTarget;
+    CMsg* pOut = g_pBSNet->AllocMsg(FALSE);
+    if (!pOut)
+    {
+        BSAssertFail();
+        return 0;
+    }
+    pOut->SetOpcode(pMsg->GetOpcode());
+    pOut->WriteBytes(&byType, 1);
+    pOut->WriteBytes(&dwServerEventID, 4);
+    pOut->WriteBytes(&byTarget, 1);
+    DWORD dwJID = 0;
+    if (byTarget != 1)
+    {
+        if (byTarget != 2)
+        {
+            LogPrintf(0x2000001, "ProcessingNotifyMsg_CompletionAndReward()!! Not supported "
+                      "RewardTarget[%d] ServerEventID[%d]", byTarget, dwServerEventID);
+            g_pBSNet->ReleaseMsg(pOut);
+            BSAssertFail();
+            return 0;
+        }
+        std::string strName;
+        *pMsg >> dwJID;
+        *pMsg >> strName;
+        *pOut << strName;
+    }
+    BYTE byNotifyType = 0;
+    *pMsg >> byNotifyType;
+    pOut->WriteBytes(&byNotifyType, 1);
+    if (byNotifyType)
+    {
+        DWORD dwValue0C = (DWORD)-1;
+        DWORD dwValue10 = (DWORD)-1;
+        if (byNotifyType == 1)
+        {
+            *pMsg >> dwValue0C;
+            pOut->WriteBytes(&dwValue0C, 4);
+        }
+        else
+        {
+            if (byNotifyType != 3)
+            {
+                LogPrintf(0x2000001, "ProcessingNotifyMsg_CompletionAndReward()!! Not supported "
+                          "ServerEventDataNotifyType[%d]. ServerEventID[%d]", byNotifyType,
+                          dwServerEventID);
+                g_pBSNet->ReleaseMsg(pOut);
+                BSAssertFail();
+                return 0;
+            }
+            *pMsg >> dwValue0C;
+            *pMsg >> dwValue10;
+            pOut->WriteBytes(&dwValue0C, 4);
+            pOut->WriteBytes(&dwValue10, 4);
+        }
+        if (!SetEventData(dwServerEventID, dwValue0C, dwValue10))
+        {
+            LogPrintf(0x2000001, "ProcessingNotifyMsg_CompletionAndReward()!! Failed to "
+                      "UpdateServerEventData[%d]", dwServerEventID);
+            BSAssertFail();
+        }
+    }
+
+    std::string strLog;
+    char szDesc[0xC00];
+    CReferenceData* pRef = ServerEvent_GetRefData();
+    typedef CReferenceData::RefServerEventRewardIdMap RewardIdMap;
+    std::pair<RewardIdMap::iterator, RewardIdMap::iterator> range =
+        pRef->m_mmapServerEventRewardID.equal_range(dwServerEventID);
+    for (RewardIdMap::iterator it = range.first; it != range.second; ++it)
+    {
+        strLog.erase(strLog.begin(), strLog.end());
+        memset(szDesc, 0, sizeof(szDesc));
+        DWORD dwRewardID = it->second;
+        RefServerEventReward* pReward = ServerEvent_GetRefData()->FindServerEventReward(dwRewardID);
+        if (!pReward)
+        {
+            LogPrintf(0x2000001, "Not found reference reward. ServerEventID[%d], RewardID[%d]",
+                      dwServerEventID, dwRewardID);
+            BSAssertFail();
+            continue;
+        }
+        if (pReward->b16 & 1)
+        {
+            pOut->WriteBytes(&dwRewardID, 4);
+            pOut->WriteBytes(&pReward->Type, 1);
+        }
+        switch (pReward->Type)
+        {
+        case RefServerEventReward::TYPE_EXP_UP_FOR_PLAYERS:
+        {
+            RefServerEventReward_ExpUPForPlayers* pExp =
+                static_cast<RefServerEventReward_ExpUPForPlayers*>(pReward);
+            if (!FindRemainRewardTime(pReward->ID))
+            {
+                if (!ExpUpForPlayers(byTarget, pExp, dwServerEventID))
+                {
+                    LogPrintf(0x2000001, "Failed to ExpUPForPlayers!!. ServerEventID[%d], "
+                              "RewardID[%d]", dwServerEventID, dwRewardID);
+                    g_pBSNet->ReleaseMsg(pOut);
+                    BSAssertFail();
+                    return 0;
+                }
+                if (!SetRemainRewardTime(dwRewardID, dwServerEventID, pExp->dw18))
+                {
+                    RollbackExpUpForPlayers(pExp);
+                    LogPrintf(0x2000001, "ProcessingNotifyMsg_CompletionAndReward()!! Failed to "
+                              "UpdateRemainServerEventRewardTime[%d] ServerEventID[%d]",
+                              dwRewardID, dwServerEventID);
+                    g_pBSNet->ReleaseMsg(pOut);
+                    BSAssertFail();
+                    return 0;
+                }
+                if (!StringCchPrintfA(szDesc, 0xC00,
+                                      "ExpUPForPlayers-ApplyTime[%d] ExpRatio[%0.2f] "
+                                      "SExpRatio[%0.2f]",
+                                      pExp->dw18, (double)pExp->fRate1, (double)pExp->fRate2))
+                {
+                    strLog = szDesc;
+                }
+            }
+            if (pReward->b16 & 1)
+            {
+                pOut->WriteBytes(&pExp->dw18, 4);
+                pOut->WriteBytes(&pExp->fRate1, 4);
+                pOut->WriteBytes(&pExp->fRate2, 4);
+            }
+            break;
+        }
+        case RefServerEventReward::TYPE_PLAIN:
+        {
+            if (!EngageBuffForPlayer(byTarget, dwServerEventID, dwJID, pReward))
+            {
+                LogPrintf(0x2000001, "Failed to EngageSkill. ServerEventID[%d]. RewardID[%d]",
+                          dwServerEventID, pReward->ID);
+                g_pBSNet->ReleaseMsg(pOut);
+                BSAssertFail();
+                return 0;
+            }
+            if (pReward->b16 & 1)
+                pOut->WriteBytes(&pReward->dw10, 4);
+            CGObjPC* pPC = CGame::FindPCByJID(dwJID);
+            if (pPC)
+            {
+                CReferenceData::RefSkillMap& skills = ServerEvent_GetRefData()->m_mapSkill;
+                CReferenceData::RefSkillMap::iterator itSkill = skills.find(pReward->dw10);
+                const RefSkill* pSkill = itSkill == skills.end() ? NULL : itSkill->second;
+                if (pSkill)
+                {
+                    strLog.assign("EngageSkill[");
+                    strLog.append(pSkill->Basic_Code.c_str());
+                    strLog.append("]-CharName[");
+                    strLog.append(pPC->GetCharName());
+                    strLog.append("]");
+                }
+                else
+                {
+                    LogPrintf(0x2000001, "Not found Skill!! cannot write ServerEventRewardLog[%d] "
+                              "SkillID[%d]", dwServerEventID, pReward->dw10);
+                    BSAssertFail();
+                }
+            }
+            break;
+        }
+        case RefServerEventReward::TYPE_SPAWN_MONSTER:
+        {
+            RefServerEventReward_SpawnMonster* pSpawn =
+                static_cast<RefServerEventReward_SpawnMonster*>(pReward);
+            if (!SpawnMonsters(dwServerEventID, pSpawn))
+            {
+                LogPrintf(0x2000001, "Failed to SpawnMonster!!. ServerEventID[%d], RewardID[%d]",
+                          dwServerEventID, dwRewardID);
+                g_pBSNet->ReleaseMsg(pOut);
+                BSAssertFail();
+                return 0;
+            }
+            if (pReward->b16 & 1)
+                pOut->WriteBytes(&pReward->dw10, 4);
+            CGameWorld* pWorld;
+            {
+                std::string strCodeName("INS_DEFAULT");
+                pWorld = GetSingleton_CGameWorldMgr()->FindByCodeName(strCodeName);
+            }
+            if (!pWorld || !pWorld->GetWorldMap())
+                break;
+            const BYTE* pRegion = GameWorld_FindRegion(pWorld->GetWorldMap(), pSpawn->w18);
+            if (!pRegion || *(const DWORD*)(pRegion + 0x0C) != 1)
+                break;
+            const RefObjCommonRow* pRefObj =
+                ServerEvent_GetRefData()->FindRefObj((int)pReward->dw10);
+            if (!pRefObj)
+                break;
+            WORD wRegion = pSpawn->w18;
+            if (!StringCchPrintfA(szDesc, 0xC00,
+                                  "SpawnMonster[%s]-RegionXZ[%d, %d] PositionXYZ[%0.2f, %0.2f, "
+                                  "%0.2f]",
+                                  pRefObj->CodeName128.c_str(), LOBYTE(wRegion),
+                                  HIBYTE(wRegion), (double)pSpawn->vPos.x,
+                                  (double)pSpawn->vPos.y, (double)pSpawn->vPos.z))
+            {
+                strLog = szDesc;
+            }
+            break;
+        }
+        default:
+            // BUG(GS-3051): the answer is not released on this path.
+            LogPrintf(0x2000001, "ProcessingNotifyMsg_CompletionAndReward()!! Not support "
+                      "RewardClass[%d] ServerEventID[%d] RewardID[%d]", pReward->Type,
+                      dwServerEventID, dwRewardID);
+            BSAssertFail();
+            return 0;
+        }
+        if (strLog.size())
+            GetSingleton_CLogBuilder()->LogServerEvent(dwServerEventID, strLog.c_str());
+    }
+    ServerEvent_Broadcast(pOut);
+    return 1;
+}
+
+// ProcessingNotifyMsg_SyncData: the answer is allocated before the packet is read.
+int CServerEvent_Middleman::OnSyncData(CMsg* pMsg, BYTE byType)
+{
+    CMsg* pOut = g_pBSNet->AllocMsg(FALSE);
+    if (!pOut)
+    {
+        BSAssertFail();
+        return 0;
+    }
+    BYTE byNotifyType = 0;
+    BYTE byBroadcast = 0;
+    DWORD dwCount = 0;
+    *pMsg >> byNotifyType;
+    *pMsg >> byBroadcast;
+    *pMsg >> dwCount;
+    pOut->SetOpcode(pMsg->GetOpcode());
+    pOut->WriteBytes(&byType, 1);
+    pOut->WriteBytes(&byNotifyType, 1);
+    pOut->WriteBytes(&dwCount, 4);
+    for (DWORD n = dwCount; n; --n)
+    {
+        DWORD dwServerEventID = 0;
+        DWORD dwValue0C = (DWORD)-1;
+        DWORD dwValue10 = (DWORD)-1;
+        *pMsg >> dwServerEventID;
+        *pMsg >> dwValue0C;
+        pOut->WriteBytes(&dwServerEventID, 4);
+        pOut->WriteBytes(&dwValue0C, 4);
+        if (byNotifyType == 3)
+        {
+            *pMsg >> dwValue10;
+            pOut->WriteBytes(&dwValue10, 4);
+        }
+        if (!SetEventData(dwServerEventID, dwValue0C, dwValue10))
+        {
+            LogPrintf(0x2000001, "ProcessingNotifyMsg_SyncData()!! Failed to "
+                      "UpdateServerEventData[%d]", dwServerEventID);
+            BSAssertFail();
+        }
+    }
+    // BUG(GS-3052): without broadcast 1 the answer is never released.
+    if (byBroadcast == 1)
+        ServerEvent_Broadcast(pOut);
+    return 1;
+}
+
+// ProcessingNotifyMsg_SyncData_2: the packet is read before the answer is allocated.
+int CServerEvent_Middleman::OnSyncData2(CMsg* pMsg, BYTE byType)
+{
+    DWORD dwServerEventID = 0;
+    BYTE byKind = 0;
+    *pMsg >> dwServerEventID;
+    *pMsg >> byKind;
+    CMsg* pOut = g_pBSNet->AllocMsg(FALSE);
+    if (!pOut)
+    {
+        BSAssertFail();
+        return 0;
+    }
+    pOut->SetOpcode(pMsg->GetOpcode());
+    pOut->WriteBytes(&byType, 1);
+    pOut->WriteBytes(&dwServerEventID, 4);
+    pOut->WriteBytes(&byKind, 1);
+    DWORD dwValue10 = (DWORD)-1;
+    if (byKind == 2)
+    {
+        *pMsg >> dwValue10;
+        pOut->WriteBytes(&dwValue10, 4);
+    }
+    if (!SetEventData(dwServerEventID, (DWORD)-1, dwValue10))
+    {
+        LogPrintf(0x2000001, "ProcessingNotifyMsg_SyncData()!! Failed to "
+                  "UpdateServerEventData[%d]", dwServerEventID);
+        BSAssertFail();
+    }
+    ServerEvent_Broadcast(pOut);
+    return 1;
+}
+
+// ProcessingNotifyMsg_RollbackReward: the reference data is asserted before each lookup; the
+// broadcast takes the manager through GetSingleton_CGameWorldMgr.
+int CServerEvent_Middleman::OnRollbackReward(CMsg* pMsg)
+{
+    DWORD dwServerEventID = 0;
+    DWORD dwRewardID = 0;
+    *pMsg >> dwServerEventID;
+    *pMsg >> dwRewardID;
+    RefServerEvent* pEvent = ServerEvent_GetRefData()->FindServerEvent(dwServerEventID);
+    RefServerEventReward* pReward = ServerEvent_GetRefData()->FindServerEventReward(dwRewardID);
+    if (pEvent && pReward)
+    {
+        if (pReward->Type == RefServerEventReward::TYPE_EXP_UP_FOR_PLAYERS)
+        {
+            RollbackExpUpForPlayers(static_cast<RefServerEventReward_ExpUPForPlayers*>(pReward));
+            if (!RemoveRemainRewardTime(dwRewardID))
+            {
+                LogPrintf(0x2000001, "Failed to DeleteRemainServerEventRewardTime[%d] "
+                          "ServerEventID[%d]", dwRewardID, dwServerEventID);
+                BSAssertFail();
+            }
+            CMsg* pOut = g_pBSNet->AllocMsg(FALSE);
+            if (pOut)
+            {
+                pOut->SetOpcode(0x34F2);
+                BYTE byType = 8;
+                pOut->WriteBytes(&byType, 1);
+                pOut->WriteBytes(&dwServerEventID, 4);
+                pOut->WriteBytes(&dwRewardID, 4);
+                GetSingleton_CGameWorldMgr()->Broadcast(pOut);
+                return 1;
+            }
+        }
+        else
+        {
+            LogPrintf(0x2000001, "ProcessingNotifyMsg_RollbackReward()!! Not supported "
+                      "RollbackRewardClass[%d]. ServerEvent[%d]", pReward->Type,
+                      dwServerEventID);
+        }
+    }
+    else
+    {
+        LogPrintf(0x2000001, "Abnormal Reference data( ServerEvent or Reward ). "
+                  "ServerEventID[%d]. RewardID[%d]", dwServerEventID, dwRewardID);
+    }
+    BSAssertFail();
+    return 0;
+}
+
+// sub_670E40: value 0C is set to 0, not left (-1).
+int CServerEvent_Middleman::OnEventDataChanged(CMsg* pMsg, BYTE byType)
+{
+    CMsg* pOut = g_pBSNet->AllocMsg(FALSE);
+    if (!pOut)
+    {
+        BSAssertFail();
+        return 0;
+    }
+    pOut->SetOpcode(pMsg->GetOpcode());
+    pOut->WriteBytes(&byType, 1);
+    DWORD dwServerEventID = 0;
+    BYTE bySet = 0;
+    *pMsg >> dwServerEventID;
+    *pMsg >> bySet;
+    pOut->WriteBytes(&dwServerEventID, 4);
+    pOut->WriteBytes(&bySet, 1);
+    if (bySet == 1)
+    {
+        DWORD dwValue10 = 0;
+        *pMsg >> dwValue10;
+        SetEventData(dwServerEventID, 0, dwValue10);
+        pOut->WriteBytes(&dwValue10, 4);
+    }
+    ServerEvent_Broadcast(pOut);
+    return 1;
+}
+
+// sub_670F70
+int CServerEvent_Middleman::OnEventDataDeleted(CMsg* pMsg)
+{
+    DWORD dwServerEventID = 0;
+    *pMsg >> dwServerEventID;
+    if (!RemoveEventData(dwServerEventID))
+    {
+        LogPrintf(0x2000001, "Failed to DeleteServerEventData[%d]", dwServerEventID);
+        BSAssertFail();
+    }
+    BYTE byFinished = 0;
+    *pMsg >> byFinished;
+    if (!byFinished)
+    {
+        DWORD dwTarget = 0;
+        *pMsg >> dwTarget;
+        SetTargetFinished(dwTarget);
+    }
+    CMsg* pOut = g_pBSNet->AllocMsg(FALSE);
+    if (!pOut)
+    {
+        BSAssertFail();
+        return 0;
+    }
+    pOut->SetOpcode(pMsg->GetOpcode());
+    BYTE byType = 6;
+    pOut->WriteBytes(&byType, 1);
+    pOut->WriteBytes(&dwServerEventID, 4);
+    ServerEvent_Broadcast(pOut);
     return 1;
 }
 

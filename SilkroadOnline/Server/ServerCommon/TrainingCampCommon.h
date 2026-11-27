@@ -219,6 +219,14 @@ public:
     // sub_5E3980 (member in eax, donor in edi): the first buff from slot 1 with a record of the
     // donor, NULL without one.
     TrainingCampMemberBuffData* FindBuffByDonor(DWORD dwDonorCharID);
+    // sub_5DD3F0 (member in eax; also reached through the jump sub_5DD490): a day (86400
+    // seconds) has passed since the JoinDate of the record (the member may be kicked / may
+    // leave); FALSE for a NULL member or no record.
+    BOOL IsPastFirstDay();
+    // sub_5E3760 (member in esi, offset in edx): HonorPoint of the record plus the offset; a
+    // negative sum is asserted and not stored, a change sets the dirty bit 8. The HonorPoint
+    // afterwards; 0 (asserted) without a record.
+    int AddHonorPoint(int nOffset);
 
 public:
     DWORD                                       m_dwStatus;     // +04 -1 when free
@@ -290,6 +298,10 @@ public:
     // Game server (TrainingCamp.cpp): sub_5E43A0 (camp in eax): the Rank of the record, 5 without
     // one.
     BYTE GetRank();
+    // Game server (TrainingCamp.cpp): sub_5DD350 (camp in eax; CGObjPC::CheckCampLeaderRequest):
+    // the seconds left until seven days (604800 seconds) after the CreationDate of the record,
+    // 0 when they have passed or without a record.
+    DWORD GetFirstWeekSecondsLeft();
 
 public:
     CInstanceTrainingCamp*          m_pCamp;        // +04

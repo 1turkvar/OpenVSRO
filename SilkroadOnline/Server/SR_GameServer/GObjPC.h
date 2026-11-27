@@ -2045,9 +2045,7 @@ namespace Quest { class CQuestManager; }
 // GS37: sub_4F1DA0 CGObjPC::ReleaseTokens (GObjPC_Token.h). GS38: sub_4FAF60
 // CGObjPC_COSManager::OnCOSJob; sub_418100 Game_OnTraderCart (GObjPC_COSManager.h).
 
-// GS74: sub_5E3760 (member in esi, offset in edx): HonorPoint of the member's record offset
-// (asserted below 0, dirty bit 8 on a change); the HonorPoint, 0 without a record.
-int TrainingCampMember_OffsetHonorPoint(TrainingCampMember* pMember, int nOffset);
+// GS74: sub_5E3760 is TrainingCampMember::AddHonorPoint (TrainingCampCommon.h).
 
 // GS80 (the trijob block +0x1FB4 of the player, PC_TRIJOB_BLOCK; the record +04 asserted in
 // each): sub_60DA10 (block in esi, string in edi) the name of the job type ("None", "Trader",

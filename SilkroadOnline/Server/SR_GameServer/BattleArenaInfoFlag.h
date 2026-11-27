@@ -67,6 +67,18 @@ public:
     // sub_6676C0, sub_667700, sub_669980): with the slot's flag set, 1 when 15 seconds have
     // passed since its tick (m_adw68 + 15000 below GetTickCount, unsigned), else 0.
     DWORD IsSlotTimeOver(BYTE byRow, BYTE byColumn);
+    // sub_669940 (column in bl, manager in edi, row pushed; CBattleArenaInfo::UpdatePlayTime):
+    // GetTickCount() - 15000 - the slot's tick (m_adw68) while the slot's flag is set, else 0.
+    DWORD GetSlotElapsed(BYTE byRow, BYTE byColumn);
+    // sub_669980 (world / layer DWORD in eax, manager in ecx; BATTLE_ARENA_EVENT_HANDLERS::
+    // OnUpdate_Arena::vf01): for the arena of the world whose slot (kind, m_by32) is time over:
+    // 0 while the table value of the slot is set; else, once the play time moved on
+    // (CBattleArenaInfo::UpdatePlayTime), the arena's slot 4. 2 otherwise.
+    int UpdateArena(DWORD dwWorld);
+    // sub_669BD0 (player in esi, manager pushed; BATTLE_ARENA_EVENT_HANDLERS::OnResurrectMyChar):
+    // a player gets the respawn wait of the arena of his world / layer (CBattleArenaInfo::
+    // OnMemberResurrect); nothing without one.
+    void OnResurrect(CGObj* pObj);
     // sub_6698D0 (__thiscall manager, world pushed; OnUpdate_OnPlayStarted::vf01): the arena of
     // the world (not checked for NULL) reports its play start once: 0x74D0 {8, the world DWORD}
     // to the shard manager, then SetPlayStarted. al: 1 when it was reported before, else the
@@ -131,6 +143,41 @@ public:
     // dropped. The caller ignores eax.
     void OnMsgB4D0(CMsg* pMsg);
 
+    // Chunk 93: the shard manager's 0x34D2 and its kinds (the 0x34D2 notices go to every game
+    // world, CGameWorldMgr::Broadcast; the game world manager is asserted).
+    // sub_667760 (packet in eax, manager in ecx; CGame::OnUnhandledMsg 0x34D2): the BYTE kind
+    // (jump table 0x6677B0): 1 OnMemberJoined; 2 {BYTE kind, DWORD m_dw108, WORD m_w10C},
+    // m_w10E the kind, m_dw110 0, OnParticipationStarted; 3 / 13 / 14 / 15 {BYTE kind}
+    // OnParticipationEnded / Notify5MinutesLeft / Notify1MinuteLeft / NotifyParticipate; 4
+    // {BYTE row, BYTE column} OnStartIn10Sec; 5 {BYTE kind} CloseArenas; 6 CreateArena; 7
+    // AddArenaMember; 8 {DWORD world, DWORD m_dw114} BeginPlay; 9 {BYTE kind} FinishArenas; 11
+    // OnMemberRemoved; 16 SetArenaLevel; 18 m_dw110 1 and a BYTE read; 0xFF {DWORD JID, BYTE
+    // notice}: a notice erases the JID from m_mapRegistered (when there), then the player of the
+    // JID gets the notice (BattleArena_SendNotify; nothing offline). Other kinds assert.
+    void OnMsg34D2(CMsg* pMsg);
+    // sub_6681D0 (manager in eax, kind pushed): the three DWORDs m_adw98[kind] 0, m_adwD0[kind]
+    // 1; 0x34D2 {2, kind, m_w10C}; "BattleArena : Participation Started %d". The callers ignore
+    // al (LogPrintf's).
+    void OnParticipationStarted(BYTE byKind);
+    // sub_6682A0 (manager in esi, kind pushed; also CGame_BattleArenaSchedule): m_adwD0[kind] 0,
+    // m_w10C 0, m_w10E 4; 0x34D2 {3, kind, m_w10C}; "BattleArena : Participation Ended %d".
+    void OnParticipationEnded(BYTE byKind);
+    // sub_668350 / sub_6683F0 / sub_668490 (__stdcall manager, kind; also
+    // CGame_BattleArenaSchedule): 0x34D2 {15 / 13 / 14, kind, m_w10C}; "BattleArena : Let's
+    // Participate battle arena %d" / "... : 5 minutes remain, ..." / "... : 1 minute remain, ...".
+    void NotifyParticipate(BYTE byKind);
+    void Notify5MinutesLeft(BYTE byKind);
+    void Notify1MinuteLeft(BYTE byKind);
+    // sub_668B40 (manager in edi, row and column pushed): "Battle Arena Start in 10 sec %d %d!!",
+    // the slot's flag 1 and tick GetTickCount(), m_byE0 0; 0x34D2 {4, row, column}. The caller
+    // ignores eax.
+    void OnStartIn10Sec(BYTE byRow, BYTE byColumn);
+    // sub_668BF0 (manager in edi, kind pushed; also CGame_BattleArenaSchedule): m_dw110 0, the
+    // registered JIDs cleared, the slots of the rows kind and kind + 4 closed (flags 0, table
+    // values 1), m_adwD0[kind] 0; 0x34D2 {5, kind}; every arena is deleted (slot 0) and the map
+    // emptied; then 0x74D0 {17, kind} to the shard manager. The callers ignore al.
+    void CloseArenas(BYTE byKind);
+
     // sub_669A00 (code name in edx, place in edi; world and radius, BYTE flags pushed; the flag
     // arena, chunk 60; the callers assert the manager, which is not passed): a monster of the
     // reference object of the code name at the place of the world (*pwWorldID, as a DWORD with
@@ -152,7 +199,17 @@ public:
     std::map<DWORD, DWORD>                      m_mapRegistered;    // +4C JID -> value
     BYTE                                        m_ab58[0x10];       // +58
     DWORD                                       m_adw68[12];        // +68 [row * 3 + col]
-    BYTE                                        m_ab98[0x74];       // +98
+    DWORD                                       m_adw98[4][3];      // +98 0 by
+                                                                    //     OnParticipationStarted
+    BYTE                                        m_abC8[8];          // +C8
+    DWORD                                       m_adwD0[4];         // +D0 the participation of
+                                                                    //     the kind is open
+    BYTE                                        m_byE0;             // +E0 (OnStartIn10Sec: 0)
+    BYTE                                        m_abE1[0x27];       // +E1
+    DWORD                                       m_dw108;            // +108 the DWORD of the
+                                                                    //     0x34D2 kind 2 (set
+                                                                    //     through the folded
+                                                                    //     setter of +E4's +24)
     WORD                                        m_w10C;             // +10C
     WORD                                        m_w10E;             // +10E
     DWORD                                       m_dw110;            // +110 (sub_667760 sets 1)
@@ -166,6 +223,8 @@ C_ASSERT(FIELD_OFFSET(CBattleArenaManager, m_hmArena) == 0x24);
 C_ASSERT(FIELD_OFFSET(CBattleArenaManager, m_mapRegistered) == 0x4C);
 
 C_ASSERT(FIELD_OFFSET(CBattleArenaManager, m_adw68) == 0x68);
+C_ASSERT(FIELD_OFFSET(CBattleArenaManager, m_adwD0) == 0xD0);
+C_ASSERT(FIELD_OFFSET(CBattleArenaManager, m_dw108) == 0x108);
 
 // ---------------------------------------------------------------------------------------------
 // CBattleArenaInfoFlag (vftable 0xB0591C, 10 slots, 0x94 bytes: operator new in sub_6685E0;

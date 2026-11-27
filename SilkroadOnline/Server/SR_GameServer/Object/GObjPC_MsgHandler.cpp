@@ -4156,7 +4156,7 @@ void CGObjPC::OnGuildCreateReq(CMsg* pMsg)
         return;
     }
     GetSingleton_CGuildManager();
-    wResult = GuildManager_CreateGuild(this, &strName);
+    wResult = CGuildManager::CreateGuild(this, &strName);
     if (wResult != 1)
         SendRefused(this, pMsg, MSG_GUILD_CREATE_ACK, wResult);
 }
@@ -4203,7 +4203,7 @@ void CGObjPC::OnGuildInviteReq(CMsg* pMsg)
             if (wResult == 1)
             {
                 GetSingleton_CGuildManager();
-                wResult = GuildManager_Invite(this, (CGObjPC*)pTarget, Guild());
+                wResult = CGuildManager::Invite(this, (CGObjPC*)pTarget, Guild());
                 if (wResult == 1)
                     return;
                 pMsg->SkipRemaining();
@@ -4237,7 +4237,7 @@ void CGObjPC::OnGuildLeaveReq(CMsg* pMsg)
     if (!pMember)
         return;
     GetSingleton_CGuildManager();
-    WORD wResult = GuildManager_RemoveMember(this, pMember, GUILD_REMOVE_LEAVE);
+    WORD wResult = CGuildManager::RemoveMember(this, pMember, GUILD_REMOVE_LEAVE);
     if (wResult != 1)
         SendRefused(this, pMsg, MSG_GUILD_LEAVE_ACK, wResult);
 }
@@ -4263,7 +4263,7 @@ void CGObjPC::OnGuildKickReq(CMsg* pMsg)
         return;
     }
     GetSingleton_CGuildManager();
-    WORD wResult = GuildManager_RemoveMember(this, pMember, GUILD_REMOVE_KICK);
+    WORD wResult = CGuildManager::RemoveMember(this, pMember, GUILD_REMOVE_KICK);
     if (wResult != 1)
         SendRefused(this, pMsg, MSG_GUILD_KICK_ACK, wResult);
 }
@@ -5133,7 +5133,7 @@ void CGObjPC::OnGuildInfoReq(CMsg* pMsg)
     }
     BYTE byOk = 1;
     pAck->WriteBytes(&byOk, 1);
-    Guild_WriteInfo(pGuild, pAck);
+    pGuild->WriteGPHistoryList(pAck);
     SendMsgToPeer(pAck);
 }
 
@@ -5531,7 +5531,7 @@ void CGObjPC::OnCampKickReq(CMsg* pMsg)
         SendError(MSG_CAMP_KICK_ACK, CAMP_ERROR_NOT_LEADER);
         return;
     }
-    if (!TrainingCampMember_Sub5DD3F0(pMember))
+    if (!pMember->IsPastFirstDay())
     {
         SendError(MSG_CAMP_KICK_ACK, CAMP_ERROR_KICK);
         return;
@@ -5561,7 +5561,7 @@ void CGObjPC::OnCampLeaveReq(CMsg* pMsg)
         SendRefused(this, pMsg, MSG_CAMP_LEAVE_ACK, CAMP_ERROR_NO_MEMBER);
         return;
     }
-    if (!TrainingCampMember_Sub5DD490(pMember))
+    if (!pMember->IsPastFirstDay())
     {
         // BUG(GS-851): this refusal is answered with the kick opcode 0xB473.
         SendError(MSG_CAMP_KICK_ACK, CAMP_ERROR_LEAVE);

@@ -20,6 +20,7 @@
 #include "SR_GameServer/Lobby.h"
 #include "SR_GameServer/WhisperManager.h"
 #include "SR_GameServer/TrainingCamp.h"
+#include "SR_GameServer/Guild.h"                // CGuildManager::OnQueryDone
 
 namespace
 {
@@ -371,7 +372,7 @@ bool AQ_GuildQuery::OnComplete()
 {
     if (!g_pGuildManager)
         BSAssertFail();
-    GuildManager_OnQueryDone(this, TRUE);
+    CGuildManager::OnQueryDone(this, TRUE);
     return true;
 }
 
@@ -379,7 +380,7 @@ bool AQ_GuildQuery::OnFail()
 {
     if (!g_pGuildManager)
         BSAssertFail();
-    GuildManager_OnQueryDone(this, FALSE);
+    CGuildManager::OnQueryDone(this, FALSE);
     return true;
 }
 
@@ -556,10 +557,10 @@ BOOL AQ_COSManipulator::Init(DWORD_PTR dwSubject, int nKind, CGObjPC* pPC, DWORD
             }
             else if (byTypeID4 == 5)
             {
-                void* p1CBC = *(void**)((BYTE*)pPC + 0x1CBC);
-                if (!p1CBC)
+                CGuild* pGuild = pPC->m_pGuildMember;
+                if (!pGuild)
                     BSAssertFail();
-                BYTE byOption = GObjPC_Sub5C56C0(p1CBC);
+                BYTE byOption = CGuild::GetMercenaryCount(pGuild);
                 // m_dwSubject still holds the summon item here.
                 CGItem* pSummon = (CGItem*)m_dwSubject;
                 CTimeSpan span = SummonItem_GetRentSpan(pSummon);

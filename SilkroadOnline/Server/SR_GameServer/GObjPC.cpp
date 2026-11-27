@@ -4966,7 +4966,7 @@ WORD CGObjPC::CheckCampLeaderRequest(DWORD* pdwOut)
         return 3;
     if (!m_pTrainingCamp->IsMemberLeader((DWORD)GetID64()))
         return 0x6816;
-    DWORD dwValue = TrainingCamp_Sub5DD350(m_pTrainingCamp);
+    DWORD dwValue = m_pTrainingCamp->GetFirstWeekSecondsLeft();
     *pdwOut = dwValue;
     return dwValue ? 0x681D : 1;
 }
@@ -6749,7 +6749,7 @@ void CGObjPC::ApplyUpdatePrice(STORAGE_UPDATE* pUpdate)
     TrainingCampMember* pMember = pCamp->FindMember(dwCharID);
     if (!pMember)
         return;
-    int nHonor = TrainingCampMember_OffsetHonorPoint(pMember, -(int)price.aCost[5]);
+    int nHonor = pMember->AddHonorPoint(-(int)price.aCost[5]);
     CTrainingCamp::SendMemberChanged(pCamp, dwCharID, 3, nHonor);
 }
 

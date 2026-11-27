@@ -35,6 +35,8 @@ class CGuildMemberGS;
 
 class trs_sm_guildjob;
 
+class AQ_GuildQuery;
+
 typedef std::vector<std::pair<DWORD, DWORD> > GuildValuePairVector;    // (CharID, value)
 
 // ---------------------------------------------------------------------------------------------
@@ -235,6 +237,11 @@ public:
     // sub_5C5730 (__stdcall guild; the callers leave a pointer in ecx, unused): a siege
     // fortress belongs to the guild (CSiegeFortressMgr::FindFortressOfGuild).
     static BOOL HasFortress(CGuildCommon* pGuild);          // 0x5C5730
+    // sub_5C56C0 (guild in edi; AQ_COSManipulator::Init, CGObjPC_COSManager's mercenary summon,
+    // TypeID4 5): the mercenaries the guild may summon by its level (the record is not
+    // checked): 0 / 0 / 0 / 1 / 3 / 6 for levels 0 .. 5, 0 / 0 / 0 / 1 / 5 / 10 when the guild
+    // is the master guild of its alliance (0xADE900 / 0xADE93C, DWORD tables read as bytes).
+    static BYTE GetMercenaryCount(CGuildCommon* pGuild);    // 0x5C56C0
     // sub_5D0E90 (guild in eax): the alliance ID of the record, 0 without one.
     // sub_5D0E90 (guild in eax): the alliance ID of the guild (Guild.cpp).
     DWORD GetAllianceIDChecked();                           // 0x5D0E90
@@ -504,6 +511,46 @@ public:
     // of the crest operations as the item's result: 1 1, 0x4C0D 0x18BA, 0x4C1E 0x18BC, 0x4C2F
     // 0x18BD, 0x4C4A 0x18BB, else 2. The caller ignores eax.
     static void ToItemResult(WORD wResult, WORD* pwResult);             // 0x5C7CC0
+
+    // Chunk 93: the requests of CGObjPC's guild message handlers (player in a register; the
+    // callers take the guild manager singleton first, the functions get no object; the job's
+    // result: 1 started, 2 not).
+    // sub_5C5F90 (player in ecx, name in ebx; 0x70F0): 0x4C18 for an empty name; log 60
+    // "Name: %s (CurGold: %I64d)" (2, asserted, when it does not fit), query type 0 with the
+    // name.
+    static WORD CreateGuild(CGObjPC* pPC, const std::string* pName);   // 0x5C5F90
+    // sub_5C60B0 (__stdcall player, member, mode; 0x70F4 leave / 0x70F5 kick): 2 without a
+    // player or for another mode (asserted), 0x4C0D without a guild, 0x4C48 for the member who
+    // holds the guild lock. Leave (1): 0x4C38 for a master vote candidate, 5 for another
+    // member than the player, 0x4C1F for the master; log 70. Kick (2): 0x4C39 for a candidate,
+    // 0x4C36 for the player himself, 0x4C1F for the master; log 71 for the player (the member's
+    // name) and the member. Then query type 3 with the member's CharID, the member and the mode.
+    static WORD RemoveMember(CGObjPC* pPC, CGuildMember* pMember, BYTE byMode); // 0x5C60B0
+    // sub_5C84B0 (player in ecx, target in eax, guild pushed; 0x70F3): log 67 with the target's
+    // name, then a wait response of query type 5 to the target (the player's game ID, the
+    // guild ID): 1, or 2 when it was not posted.
+    static WORD Invite(CGObjPC* pPC, CGObjPC* pTarget, CGuildCommon* pGuild); // 0x5C84B0
+    // sub_5C7390 (player in ebx; manager, war ID pushed; no caller in the binary): 0x4C0D
+    // without a guild, 2 for an unknown war, 0x4C1E when the player is not the master, 0x4C25
+    // when the other guild of the war is unknown; else the hostile request to the shard
+    // manager: 1.
+    WORD RequestWarHostile(CGObjPC* pPC, DWORD dwWarID);               // 0x5C7390
+    // sub_5C8050 (player in eax, war ID pushed): 0x7C00 {the player's JID, 0x7112, the war ID}
+    // to the shard manager (the overlapped job manager is asserted). TRUE.
+    static BOOL SendWarHostileRequest(CGObjPC* pPC, DWORD dwWarID);    // 0x5C8050
+
+    // The answers of AQ_GuildQuery (vf07 / vf08; the callers assert the guild manager).
+    // sub_5C7F10 (job in eax, result pushed): the job type 11 is asserted; the master election
+    // check's answer (TRUE) or failure.
+    static void OnQueryDone(AQ_GuildQuery* pJob, BOOL bSucceeded);     // 0x5C7F10
+    // sub_5C7F40 (job in edi): kind 0 only (else asserted); for the online player (+30, a JID;
+    // asserted when gone): result 0 0xB105 0x4C33, 1 query type 21 of the player's guild
+    // ("SendOlappedGuildJobReqToSM FAILED!! ..." and 0xB105 2 when it fails), -1000 asserted,
+    // "AsyncQuery GUILD FAILED!! ..." and 0xB105 2; another result is asserted.
+    static void OnElectionCheckDone(AQ_GuildQuery* pJob);              // 0x5C7F40
+    // sub_5C8000 (job in eax): kind 0 only (else asserted); 0xB105 2 to the online player
+    // (asserted when gone).
+    static void OnElectionCheckFailed(AQ_GuildQuery* pJob);            // 0x5C8000
 
     // The guild NPC requests (player in a register; 2 without a player, 0x4C0D without a
     // guild, 0x4C1E when the player is not the master; the job's result: 1 started, 2 not).

@@ -758,6 +758,288 @@ DWORD CBattleArenaManager::GetTableValue(BYTE byRow, BYTE byColumn)
     return m_abTable[byRow][byColumn];
 }
 
+// sub_669940: the tick is taken before the flag is read.
+DWORD CBattleArenaManager::GetSlotElapsed(BYTE byRow, BYTE byColumn)
+{
+    DWORD dwElapsed = GetTickCount() + (DWORD)-15000 - m_adw68[byRow * 3 + byColumn];
+    return GetSlotFlag(byRow, byColumn) ? dwElapsed : 0;
+}
+
+// sub_669980
+int CBattleArenaManager::UpdateArena(DWORD dwWorld)
+{
+    CBattleArenaInfo* pArena = FindArena(dwWorld);
+    if (!pArena)
+        return 2;
+    if (!IsSlotTimeOver(pArena->GetKind(), pArena->Get32()))
+        return 2;
+    if (GetTableValue(pArena->GetKind(), pArena->Get32()))
+        return 0;
+    if (pArena->UpdatePlayTime())
+        pArena->Update();
+    return 2;
+}
+
+// sub_669BD0
+void CBattleArenaManager::OnResurrect(CGObj* pObj)
+{
+    if (!pObj || !pObj->IsPC())
+        return;
+    GOBJ_POSITION pos;
+    CBattleArenaInfo* pArena = FindArena(*(DWORD*)pObj->GetWorldID(&pos));
+    if (pArena)
+        pArena->OnMemberResurrect(pObj);
+}
+
+namespace
+{
+
+const WORD MSG_BATTLE_ARENA_NOTICE = 0x34D2;
+
+// The 0x34D2 notice {byType, byKind[, wValue]} to every game world (the inlined AllocMsg, the
+// game world manager asserted).
+void BattleArena_BroadcastNotice(BYTE byType, BYTE byKind, const WORD* pwValue)
+{
+    CMsg* pMsg = g_pBSNet->AllocMsg(FALSE);
+    pMsg->SetOpcode(MSG_BATTLE_ARENA_NOTICE);
+    pMsg->WriteBytes(&byType, 1);
+    pMsg->WriteBytes(&byKind, 1);
+    if (pwValue)
+        pMsg->WriteBytes(pwValue, 2);
+    if (!g_pGameWorldMgr)
+        BSAssertFail();
+    g_pGameWorldMgr->Broadcast(pMsg);
+}
+
+}  // namespace
+
+// sub_667760: the kind is read as a BYTE (a missing byte leaves 0, which asserts).
+void CBattleArenaManager::OnMsg34D2(CMsg* pMsg)
+{
+    BYTE byType = 0;
+    *pMsg >> byType;
+    switch (byType)
+    {
+    case 1:
+        OnMemberJoined(pMsg);
+        break;
+    case 2:
+    {
+        BYTE byKind;
+        DWORD dwValue;
+        WORD wValue;
+        *pMsg >> byKind;
+        *pMsg >> dwValue;
+        *pMsg >> wValue;
+        m_dw108 = dwValue;
+        m_w10C = wValue;
+        m_w10E = (WORD)byKind;
+        m_dw110 = 0;
+        OnParticipationStarted(byKind);
+        break;
+    }
+    case 3:
+    {
+        BYTE byKind;
+        *pMsg >> byKind;
+        OnParticipationEnded(byKind);
+        break;
+    }
+    case 4:
+    {
+        BYTE byRow;
+        BYTE byColumn;
+        *pMsg >> byRow;
+        *pMsg >> byColumn;
+        OnStartIn10Sec(byRow, byColumn);
+        break;
+    }
+    case 5:
+    {
+        BYTE byKind;
+        *pMsg >> byKind;
+        CloseArenas(byKind);
+        break;
+    }
+    case 6:
+        CreateArena(pMsg);
+        break;
+    case 7:
+        AddArenaMember(pMsg);
+        break;
+    case 8:
+    {
+        DWORD dwWorld;
+        *pMsg >> dwWorld;
+        *pMsg >> m_dw114;
+        BeginPlay(dwWorld);
+        break;
+    }
+    case 9:
+    {
+        BYTE byKind;
+        *pMsg >> byKind;
+        FinishArenas(byKind);
+        break;
+    }
+    case 11:
+        OnMemberRemoved(pMsg);
+        break;
+    case 13:
+    {
+        BYTE byKind;
+        *pMsg >> byKind;
+        Notify5MinutesLeft(byKind);
+        break;
+    }
+    case 14:
+    {
+        BYTE byKind;
+        *pMsg >> byKind;
+        Notify1MinuteLeft(byKind);
+        break;
+    }
+    case 15:
+    {
+        BYTE byKind;
+        *pMsg >> byKind;
+        NotifyParticipate(byKind);
+        break;
+    }
+    case 16:
+        SetArenaLevel(pMsg);
+        break;
+    case 18:
+    {
+        m_dw110 = 1;
+        BYTE byValue;
+        *pMsg >> byValue;
+        break;
+    }
+    case 0xFF:
+    {
+        DWORD dwJID;
+        BYTE byNotice;
+        *pMsg >> dwJID;
+        *pMsg >> byNotice;
+        if (byNotice)
+        {
+            std::map<DWORD, DWORD>::iterator it = m_mapRegistered.find(dwJID);
+            if (it != m_mapRegistered.end())
+                m_mapRegistered.erase(it);
+        }
+        CGObjPC* pPC = MapFindValue(GetSingleton_CGame()->m_mapPCByJID, dwJID);
+        BattleArena_SendNotify(pPC, byNotice);
+        break;
+    }
+    default:
+        BSAssertFail();
+        break;
+    }
+}
+
+// sub_6681D0
+void CBattleArenaManager::OnParticipationStarted(BYTE byKind)
+{
+    m_adw98[byKind][0] = 0;
+    m_adw98[byKind][1] = 0;
+    m_adw98[byKind][2] = 0;
+    m_adwD0[byKind] = 1;
+    BattleArena_BroadcastNotice(2, byKind, &m_w10C);
+    LogPrintf(0, "BattleArena : Participation Started %d", byKind);
+}
+
+// sub_6682A0: the packet is allocated before the members change.
+void CBattleArenaManager::OnParticipationEnded(BYTE byKind)
+{
+    CMsg* pMsg = g_pBSNet->AllocMsg(FALSE);
+    pMsg->SetOpcode(MSG_BATTLE_ARENA_NOTICE);
+    m_adwD0[byKind] = 0;
+    m_w10C = 0;
+    m_w10E = 4;
+    BYTE byType = 3;
+    pMsg->WriteBytes(&byType, 1);
+    pMsg->WriteBytes(&byKind, 1);
+    pMsg->WriteBytes(&m_w10C, 2);
+    if (!g_pGameWorldMgr)
+        BSAssertFail();
+    g_pGameWorldMgr->Broadcast(pMsg);
+    LogPrintf(0, "BattleArena : Participation Ended %d", byKind);
+}
+
+// sub_668350
+void CBattleArenaManager::NotifyParticipate(BYTE byKind)
+{
+    BattleArena_BroadcastNotice(15, byKind, &m_w10C);
+    LogPrintf(0, "BattleArena : Let's Participate battle arena %d", byKind);
+}
+
+// sub_6683F0
+void CBattleArenaManager::Notify5MinutesLeft(BYTE byKind)
+{
+    BattleArena_BroadcastNotice(13, byKind, &m_w10C);
+    LogPrintf(0, "BattleArena : 5 minutes remain, battle arena %d", byKind);
+}
+
+// sub_668490
+void CBattleArenaManager::Notify1MinuteLeft(BYTE byKind)
+{
+    BattleArena_BroadcastNotice(14, byKind, &m_w10C);
+    LogPrintf(0, "BattleArena : 1 minute remain, battle arena %d", byKind);
+}
+
+// sub_668B40: the column goes as the third BYTE (no WORD).
+void CBattleArenaManager::OnStartIn10Sec(BYTE byRow, BYTE byColumn)
+{
+    LogPrintf(0x2000000, "Battle Arena Start in 10 sec %d %d!!", byRow, byColumn);
+    int nSlot = byColumn + byRow * 3;
+    m_ab00[nSlot] = 1;
+    m_adw68[nSlot] = GetTickCount();
+    m_byE0 = 0;
+    CMsg* pMsg = g_pBSNet->AllocMsg(FALSE);
+    pMsg->SetOpcode(MSG_BATTLE_ARENA_NOTICE);
+    BYTE byType = 4;
+    pMsg->WriteBytes(&byType, 1);
+    pMsg->WriteBytes(&byRow, 1);
+    pMsg->WriteBytes(&byColumn, 1);
+    if (!g_pGameWorldMgr)
+        BSAssertFail();
+    g_pGameWorldMgr->Broadcast(pMsg);
+}
+
+// sub_668BF0: the slot bytes are written in the binary's order; the arenas are deleted through
+// their slot 0 (1) before the hash map is emptied (the inlined clear).
+void CBattleArenaManager::CloseArenas(BYTE byKind)
+{
+    m_dw110 = 0;
+    m_mapRegistered.clear();
+    BYTE* pbySlot = &m_ab00[byKind * 3];
+    pbySlot[12] = 0;
+    pbySlot[0] = 0;
+    m_abTable[byKind][0] = 1;
+    pbySlot[13] = 0;
+    pbySlot[1] = 0;
+    m_abTable[byKind][1] = 1;
+    pbySlot[14] = 0;
+    pbySlot[2] = 0;
+    m_abTable[byKind][2] = 1;
+    m_adwD0[byKind] = 0;
+    BattleArena_BroadcastNotice(5, byKind, NULL);
+    for (stdext::hash_map<DWORD, CBattleArenaInfo*>::iterator it = m_hmArena.begin();
+         it != m_hmArena.end(); ++it)
+    {
+        if (it->second)
+            delete it->second;
+    }
+    m_hmArena.clear();
+    CMsg* pMsg = g_pBSNet->AllocMsg(FALSE);
+    pMsg->SetOpcode(MSG_SHARD_BATTLE_ARENA);
+    BYTE byType = 17;
+    pMsg->WriteBytes(&byType, 1);
+    pMsg->WriteBytes(&byKind, 1);
+    CMainProcess::SendToShardManager(pMsg);
+}
+
 // sub_669440
 BOOL CBattleArenaManager::IsRegistered(DWORD dwJID)
 {

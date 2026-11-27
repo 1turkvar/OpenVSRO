@@ -121,12 +121,21 @@ public:
     // sub_6627E0 (arena in esi, value in bl; sub_668A70): +0x30 (asserted above 6), then slot 1.
     // The caller ignores eax.
     void SetTeamAndInitialize(BYTE byValue);
+    // sub_662890 (__stdcall arena; CBattleArenaManager::UpdateArena): the play time of the slot
+    // (GetSlotElapsed of kind, m_by32; the manager asserted): 0 when it did not move on by more
+    // than 1000 ms since m_dw54; else m_dw54 takes it and every tenth time (m_by28) each team
+    // member online gets 0x34D2 {0xFF, 0xF0, m_dw58, m_dw54, kind, m_by32}. 1.
+    int UpdatePlayTime();
+    // sub_662680 (player in edi, arena pushed; CBattleArenaManager::OnResurrect): a player of a
+    // team without a respawn entry gets one (GetTickCount() + 10000) and the notice 0xF1. The
+    // manager is asserted before the notice.
+    void OnMemberResurrect(CGObj* pObj);
 
 public:
     std::list<DWORD>        m_listMember;       // +04 (sub_662230 finds a DWORD in it)
     std::map<DWORD, BYTE>   m_mapTeamByJID;     // +10 JID -> team
     std::map<DWORD, DWORD>  m_mapRespawnTick;   // +1C JID -> GetTickCount() of the revival
-    BYTE                    m_by28;             // +28
+    BYTE                    m_by28;             // +28 UpdatePlayTime's count (to 10)
     WORD                    m_w2C;              // +2C 1
     WORD                    m_w2E;              // +2E 1
     BYTE                    m_by30;             // +30 (the team of the arena's NPC data)
@@ -135,7 +144,7 @@ public:
     float                   m_afRate[3];        // +34 1.0 each (the win / lose / draw rewards)
     BYTE                    m_byTicketDropRate; // +40 1 (BATTLE_ARENA_TICKET_DROP_RATE)
     CZoeZoeRnd              m_Rnd;              // +44 the ticket roll (key 1111, DropTicket)
-    DWORD                   m_dw54;             // +54
+    DWORD                   m_dw54;             // +54 the play time of the last UpdatePlayTime
     DWORD                   m_dw58;             // +58
     DWORD                   m_dwPlayStarted;    // +5C the shard manager knows the play began
 };

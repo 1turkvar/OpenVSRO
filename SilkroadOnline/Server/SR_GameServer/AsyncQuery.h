@@ -291,8 +291,7 @@ class CGameWorldMgr;
 void TrainingCampManager_OnQueryDone(AQ_TrainingCampQuery* pJob, CTrainingCampManager* pMgr,
                                      BOOL bSucceeded);
 
-// sub_5C7F10 (job in eax): the answer of a guild job (the callers assert the guild manager).
-void GuildManager_OnQueryDone(AQ_GuildQuery* pJob, BOOL bSucceeded);
+// sub_5C7F10: CGuildManager::OnQueryDone (Guild.h).
 
 // sub_5F7660 (job in eax): the answer of a game world job.
 // CGameWorldMgr::OnQueryDone: GameWorldMgr.h.
@@ -317,9 +316,7 @@ BOOL TrainingCamp_IsBuffWithoutDonor(BYTE byBuffType);
 
 class CGObjChar;
 
-// sub_5C56C0 (the object +0x1CBC of the player in edi, asserted): the pet option of a
-// guild mercenary (kind 0, TypeID4 5).
-BYTE GObjPC_Sub5C56C0(void* p1CBC);
+// sub_5C56C0: CGuild::GetMercenaryCount (Guild.h).
 
 class CGObjPC;
 

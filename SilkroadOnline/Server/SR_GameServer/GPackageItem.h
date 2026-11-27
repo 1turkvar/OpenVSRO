@@ -86,7 +86,7 @@ BOOL AISpawnEntry_InitSnowman(AI_SPAWN_ENTRY* pEntry, float fWeight);
 // Manager_D6A9B0.h: the manager 0xD6A9B0 (g_pManager_D6A9B0, GameExtern.h; the object 0xD155E8):
 // a std::map whose keys go to every player that enters the world. Its name is not known; the
 // constructor / destructor bodies are the map's (sub_614B50 / sub_614E60 through the exit thunk
-// sub_614BC0), the 0x34BA message handler comes with a later chunk.
+// sub_614BC0). The values are the BYTEs of the 0x34BA message stored as DWORDs.
 
 class CManager_D6A9B0
 {
@@ -95,9 +95,14 @@ public:
     // (BYTE, asserted above 255), then the key of each into g_PCDataStream. The caller ignores
     // eax.
     void WriteToPCDataStream();
+    // sub_614900 (map in eax, key and value pushed; CGame::OnUnhandledMsg 0x34BA): a new key is
+    // inserted with the value, a known key takes a different value; either change goes to every
+    // game world as 0x34BA {key, BYTE value} (the game world manager asserted). Nothing for an
+    // unchanged value. The caller ignores eax.
+    void OnMsg34BA(DWORD dwKey, BYTE byValue);
 
 public:
-    std::map<DWORD, void*>  m_map;      // +00
+    std::map<DWORD, DWORD>  m_map;      // +00 key -> value (0: not written to the stream)
 };
 
 // ---------------------------------------------------------------------------------------------

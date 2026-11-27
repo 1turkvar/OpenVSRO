@@ -9,6 +9,7 @@
 #include "SR_GameServer/GameTime.h"
 #include "SR_GameServer/GameExtern.h"          // g_pManager_D6A9B4, GameReferenceData_FindObjByCodeName
 #include "SR_GameServer/GameServerExtern.h"    // GetSingleton_CGameReferenceData
+#include "SR_GameServer/EventArg.h"            // CGameWorldMgr::Broadcast
 
 #include "SR_GameServer/GObjPC.h"
 #include "SR_GameServer/GObjCOS.h"
@@ -49,7 +50,7 @@
 void CManager_D6A9B0::WriteToPCDataStream()
 {
     DWORD dwCount = 0;
-    for (std::map<DWORD, void*>::iterator it = m_map.begin(); it != m_map.end(); ++it)
+    for (std::map<DWORD, DWORD>::iterator it = m_map.begin(); it != m_map.end(); ++it)
     {
         if (it->second)
             ++dwCount;
@@ -57,11 +58,35 @@ void CManager_D6A9B0::WriteToPCDataStream()
     if (dwCount > 0xFF)
         BSAssertFail();
     g_PCDataStream.Write<BYTE>((BYTE)dwCount);
-    for (std::map<DWORD, void*>::iterator it = m_map.begin(); it != m_map.end(); ++it)
+    for (std::map<DWORD, DWORD>::iterator it = m_map.begin(); it != m_map.end(); ++it)
     {
         if (it->second)
             g_PCDataStream.Write<DWORD>(it->first);
     }
+}
+
+// sub_614900: the lookup is a find (STL_tree_LowerBound_3); the value is compared as the
+// zero-extended BYTE.
+void CManager_D6A9B0::OnMsg34BA(DWORD dwKey, BYTE byValue)
+{
+    std::map<DWORD, DWORD>::iterator it = m_map.find(dwKey);
+    if (it == m_map.end())
+    {
+        m_map.insert(std::map<DWORD, DWORD>::value_type(dwKey, byValue));
+    }
+    else
+    {
+        if (it->second == byValue)
+            return;
+        it->second = byValue;
+    }
+    CMsg* pMsg = g_pBSNet->AllocMsg(FALSE);
+    pMsg->SetOpcode(0x34BA);
+    pMsg->WriteBytes(&dwKey, 4);
+    pMsg->WriteBytes(&byValue, 1);
+    if (!g_pGameWorldMgr)
+        BSAssertFail();
+    g_pGameWorldMgr->Broadcast(pMsg);
 }
 
 // sub_6159E0

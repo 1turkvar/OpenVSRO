@@ -609,3 +609,6 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [GS-2930](GS-2930.md) | SR_GameServer item drop | wrong | The magic options of an assigned monster drop all go into the same parameter slot |
 | [GS-2931](GS-2931.md) | SR_GameServer schedule | minor | The running copy of an ended game schedule job deletes its own NULL instance and leaks |
 | [GS-2932](GS-2932.md) | SR_GameServer triggered actor | minor | A message sender's trigger data clears its pending message without releasing it |
+| [GS-3050](GS-3050.md) | SR_GameServer flag world | minor | A finished flag world event leaks the matches whose world or layer is gone |
+| [GS-3051](GS-3051.md) | SR_GameServer server event | minor | The server event completion leaks its answer for an unknown reward class |
+| [GS-3052](GS-3052.md) | SR_GameServer server event | minor | The server event sync leaks its answer when it is not broadcast |

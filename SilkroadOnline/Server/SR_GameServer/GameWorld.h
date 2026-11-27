@@ -287,10 +287,38 @@ namespace BATTLE_ARENA_EVENT_HANDLERS
 {
 BATTLE_ARENA_EVENT_HANDLER(OnUpdate_OnPlayStarted)      // slot 1 0x5EE570 (chunk 108)
 BATTLE_ARENA_EVENT_HANDLER(OnUpdate_Arena)              // slot 1 0x5EE640 (chunk 108)
+// OnSelectObj (0x5EEAE0): {player, NPC}: the arena of the player's world gets slot 6; 0, or 2
+// without a player / NPC / arena.
 BATTLE_ARENA_EVENT_HANDLER(OnSelectObj)                 // slot 1 0x5EEAE0 (chunk 93)
+// OnDead (0x5EE9A0): {victim, killer}: a player victim in an arena whose table value (kind,
+// m_by32) is 0 goes to the arena's slot 7; 1, else 2.
 BATTLE_ARENA_EVENT_HANDLER(OnDead)                      // slot 1 0x5EE9A0 (chunk 93)
+// OnResurrectMyChar (0x5EEA70): {player}: CBattleArenaManager::OnResurrect (the manager
+// asserted); 3, or 2 without a player.
 BATTLE_ARENA_EVENT_HANDLER(OnResurrectMyChar)           // slot 1 0x5EEA70 (chunk 93)
 }
+
+// ---------------------------------------------------------------------------------------------
+// CGameWorld_Chins (vftable 0xAFFD74, 55 slots; ctor 0x5EEFC0 __stdcall: the base
+// (sub_5EB360), the vftable, +3C 1; dtor sub_5EF040 only the base destructor, deleting slot 0
+// 0x5EF020; so 0x4C bytes like CGameWorld): the base of the Qin-Shi tomb floor worlds
+// (CGameWorld_Chins_Floor5 / 6, EventArg.h). Only slot 10 differs from CGameWorld.
+
+class CGameWorld_Chins : public CGameWorld
+{
+public:
+    CGameWorld_Chins()
+    {
+        m_dw3C = 1;
+    }
+    virtual ~CGameWorld_Chins() {}
+
+    // Slot 10 (sub_5EE6B0, the folded body of CGameWorld_RocTop::Slot10): the world ID must be
+    // the reference's (asserted otherwise, 0). eax: the reference.
+    virtual int Slot10(const WORD* pwWorldID, WORD wKind, DWORD a3, DWORD a4);      // 10
+};
+
+C_ASSERT(sizeof(CGameWorld_Chins) == 0x4C);
 
 // ---------------------------------------------------------------------------------------------
 // CGameWorld_BattleArena (vftable 0xAFF6F4, 55 slots; ctor 0x5EE4A0 = the base and the vftable,
@@ -335,10 +363,16 @@ namespace FLAG_WORLD_EVENT_HANDLERS
 BATTLE_ARENA_EVENT_HANDLER(OnUpdate_InitialSpawn)       // slot 1 0x5F0C00
 BATTLE_ARENA_EVENT_HANDLER(OnUpdate_OnPlayStarted)      // slot 1 0x5F0C90
 BATTLE_ARENA_EVENT_HANDLER(OnUpdate_FlagChecker)        // slot 1 0x5F0D40
+// OnEventZoneEntered (0x5F1A70, chunk 93): {object, zone, DWORD}: 1 when the zone is a gate
+// whose team scored (CFlagWorldManager::GetGateTeamScore); else a character stops (slot 300
+// with its move angle, 1) and a player gets 0x34B1 {0xFF, 8}: 3. 2 without object or zone.
 BATTLE_ARENA_EVENT_HANDLER(OnEventZoneEntered)          // slot 1 0x5F1A70
+// OnDropItems (0x5F0BC0, chunk 93): {object}: 3 for a monster, else 2.
 BATTLE_ARENA_EVENT_HANDLER(OnDropItems)                 // slot 1 0x5F0BC0
 BATTLE_ARENA_EVENT_HANDLER(OnSelectObj)                 // slot 1 0x5F1BB0
 BATTLE_ARENA_EVENT_HANDLER(OnDead)                      // slot 1 0x5F1870
+// OnResurrectMyChar (0x5F1A00, chunk 93): {player}: CFlagWorldManager::OnResurrect (the
+// manager asserted); 3, or 2 without a player.
 BATTLE_ARENA_EVENT_HANDLER(OnResurrectMyChar)           // slot 1 0x5F1A00
 }
 

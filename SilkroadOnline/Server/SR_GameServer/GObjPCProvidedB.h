@@ -62,8 +62,7 @@ extern GAME_DATA_BUFFER g_GuildDataBuffer;
 // sub_5E3A20 / 0x5E3AB0: TrainingCampMember::CountDonorBuffs / IsSaveUpBuffType2
 // (TrainingCampCommon.h).
 // sub_5E3900: TrainingCampMember::FindDonorBuff (TrainingCampCommon.h).
-// sub_5DD350 (camp in eax; sub_4E4780).
-DWORD TrainingCamp_Sub5DD350(CTrainingCampCommon* pCamp);
+// sub_5DD350: CTrainingCampCommon::GetFirstWeekSecondsLeft (TrainingCampCommon.h).
 class CTrainingCampManager;
 // sub_5E1870: CTrainingCampManager::OnSaveUpBuffChanged (TrainingCamp.h).
 // sub_5E1E50 (__stdcall manager, kind, value, donor, out; sub_4E4580).

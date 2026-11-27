@@ -40,6 +40,7 @@
 #include "SR_GameServer/MapFind.h"
 #include "SR_GameServer/OverlappedJobMgr.h"
 #include "SR_GameServer/Transaction.h"            // trs_sm_gameworldjob
+#include "SR_GameServer/AsyncQuery.h"             // AQ_GameWorld
 #include "SR_GameServer/GObjStruct.h"             // CGObjStruct::SetStructInfo
 #include "SR_GameServer/BoxOffice.h"              // CWicket
 #include "SR_GameServer/SiegeFortressMgr.h"       // CSiegeFortressMgr::CloseDungeon
@@ -1092,6 +1093,154 @@ void CGameWorldMgr::OnWaitResponse(trs_wait_response* pJob, BYTE byAnswer)
     }
     BSAssertFail();
     NetEngineLog(0x2000001, "Unknown GameWorld QueryType! TYPE[%d]", pJob->m_byQueryType);
+}
+
+// ---------------------------------------------------------------------------------------------
+// Chunk 93: the answers of AQ_GameWorld and trs_sm_gameworldjob, CanReturnTo and Broadcast
+
+// sub_5F7660
+void CGameWorldMgr::OnQueryDone(AQ_GameWorld* pJob, BOOL bSucceeded)
+{
+    if (!pJob)
+        BSAssertFail();
+    if (bSucceeded == TRUE)
+        OnGameWorldQueryDone(pJob);
+    else
+        OnGameWorldQueryFailed(pJob);
+}
+
+// sub_5F7690: the record of the job is the ticket of the box office (WICKET_TICKET is the
+// layout of CCharInstanceGameWorldData).
+void CGameWorldMgr::OnGameWorldQueryDone(AQ_GameWorld* pJob)
+{
+    if (pJob->m_nKind == 0)
+    {
+        m_BoxOffice.OnTicketCreated(pJob->m_dwJID, &pJob->m_Record);
+        return;
+    }
+    if (pJob->m_nKind != 1)
+    {
+        BSAssertFail();
+        return;
+    }
+    WORD wLayerID = (WORD)pJob->m_Record.LayerID;
+    WORD wWorldID = (WORD)pJob->m_Record.WorldID;
+    if (wWorldID == 0xFFFF)
+        BSAssertFail();
+    m_BoxOffice.Slot09(pJob->m_dwJID, MAKELONG(wWorldID, wLayerID));
+}
+
+// sub_5F7700: the kind is compared unsigned.
+void CGameWorldMgr::OnGameWorldQueryFailed(AQ_GameWorld* pJob)
+{
+    if ((DWORD)pJob->m_nKind > 1)
+    {
+        BSAssertFail();
+        return;
+    }
+    BSAssertFail();
+    LogPrintf(0x2000001, "Async GameWorldQuery failed!!! TYPE[%d] RequestorJID[%d]",
+              pJob->m_nKind, pJob->m_dwJID);
+}
+
+// sub_5F83B0
+void CGameWorldMgr::OnJobResult(trs_sm_gameworldjob* pJob, CMsg* pMsg)
+{
+    if (pJob->m_byQueryType != 1)
+    {
+        BSAssertFail();
+        return;
+    }
+    OnCreateWorldResult(pJob, pMsg);
+}
+
+// sub_5F83D0: both DWORDs of the answer go into the same local (unused); the world / layer
+// DWORD is built before the manager is asserted.
+void CGameWorldMgr::OnCreateWorldResult(trs_sm_gameworldjob* pJob, CMsg* pMsg)
+{
+    WORD wLayerID;
+    DWORD dwValue;
+    *pMsg >> wLayerID;
+    *pMsg >> dwValue;
+    *pMsg >> dwValue;
+    CGObjPC* pPC = CGame::FindPCByJID(pJob->m_dwRequester);
+    if (!pPC)
+        return;
+    WORD wWorldID = (WORD)pJob->m_dwParam1;
+    if (wWorldID == 0xFFFF)
+        BSAssertFail();
+    DWORD dwWorldLayer = MAKELONG(wWorldID, wLayerID);
+    if (!g_pGameWorldMgr)
+        BSAssertFail();
+    CGameWorld* pWorld = g_pGameWorldMgr->FindWorld(wWorldID);
+    if (!pWorld)
+    {
+        LogPrintf(0x2000001, "Confirmed GameWorld is not exists!! what's going on!! GAMEWORLDID[%d]",
+                  wWorldID);
+        return;
+    }
+    if (!pWorld->GetLayer(wLayerID))
+    {
+        LogPrintf(0x2000001,
+                  "Confirmed GameWorld Layer is not exists!! what's going on!! GAMEWORLDID[%d] "
+                  "LAYER[%d]",
+                  wWorldID, wLayerID);
+        BSAssertFail();
+        return;
+    }
+    BYTE byEvent = pJob->m_Param.m_b24;
+    if (byEvent)
+        pPC->RaiseEvent2(byEvent, 0, (void*)(DWORD_PTR)dwWorldLayer);
+}
+
+// sub_5F8510
+void CGameWorldMgr::OnTrsFailed(transaction* pJob)
+{
+    if (pJob->m_wOpcode != 0xBC14)
+        BSAssertFail();
+    if (((trs_wait_response*)pJob)->m_byQueryType == 1)
+        OnCreateWorldFailed(pJob);
+    else
+        BSAssertFail();
+}
+
+// sub_5F8540
+void CGameWorldMgr::OnCreateWorldFailed(transaction* pJob)
+{
+    if (pJob->m_wOpcode != 0xBC14)
+        BSAssertFail();
+}
+
+// sub_5F85A0: the find is STL_tree_LowerBound_3; the size is compared unsigned.
+BOOL CGameWorldMgr::CanReturnTo(DWORD dwWorldID)
+{
+    WORD wWorldID = (WORD)dwWorldID;
+    if (!wWorldID || (DWORD)wWorldID > m_mapWorld.size())
+    {
+        BSAssertFail();
+        return FALSE;
+    }
+    WorldMap::iterator it = m_mapWorld.find(wWorldID);
+    if (it == m_mapWorld.end())
+    {
+        BSAssertFail();
+        return FALSE;
+    }
+    return it->second->GetRefRow()->Type == 0;
+}
+
+// sub_5F8620
+void CGameWorldMgr::Broadcast(CMsg* pMsg)
+{
+    for (WorldMap::iterator it = m_mapWorld.begin(); it != m_mapWorld.end(); ++it)
+    {
+        CGameWorld* pWorld = it->second;
+        if (!pWorld)
+            BSAssertFail();
+        pWorld->SendToAll(pMsg);
+    }
+    pMsg->SkipRemaining();
+    g_pBSNet->ReleaseMsg(pMsg);
 }
 
 // ---------------------------------------------------------------------------------------------

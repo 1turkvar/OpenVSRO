@@ -674,14 +674,14 @@ void CGame::OnUnhandledMsg(CMsg* pMsg)
             *pMsg >> byValue;
             if (!g_pManager_D6A9B0)
                 BSAssertFail();
-            Manager_D6A9B0_OnMsg(g_pManager_D6A9B0, dwValue, byValue);
+            g_pManager_D6A9B0->OnMsg34BA(dwValue, byValue);
             break;
         }
         case 0x34BB:
             GameMsg_34BB_SpawnMonster(pMsg);
             break;
         case 0x34D2:
-            GameMsg_667760(GetSingleton_CBattleArenaManager(), pMsg);
+            GetSingleton_CBattleArenaManager()->OnMsg34D2(pMsg);
             break;
         case 0x34F2:
             GetSingleton_CServerEventMiddleman()->OnMsg34F2(pMsg);

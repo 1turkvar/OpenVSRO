@@ -362,11 +362,11 @@ void GameTickStat_End(GAME_TICK_STAT* pStat);
 void GameMsg_3122_PlayTime(CMsg* pMsg);                         // 0x3122 (GS4)
 
 // 0x34B1: CFlagWorldManager::OnMsg34B1 (sub_644FA0; FlagWorld.h)
-void Manager_D6A9B0_OnMsg(CManager_D6A9B0* pMgr, DWORD dwValue, BYTE byValue);  // 0x34BA
+// 0x34BA: CManager_D6A9B0::OnMsg34BA (sub_614900; GPackageItem.h)
 
 void GameMsg_34BB_SpawnMonster(CMsg* pMsg);                     // 0x34BB (in edi)
 
-void GameMsg_667760(CBattleArenaManager* pMgr, CMsg* pMsg);     // 0x34D2
+// 0x34D2: CBattleArenaManager::OnMsg34D2 (sub_667760; BattleArenaInfoFlag.h)
 
 // 0x34F2: CServerEvent_Middleman::OnMsg34F2 (sub_66F3D0; ServerEvent.h)
 void GameMsg_34FE_ScheduleNotify(CMsg* pMsg);                   // 0x34FE

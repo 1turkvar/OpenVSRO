@@ -1113,3 +1113,124 @@ BOOL CFlagWorldManager::HasWorld(const DWORD* pdwWorldLayer)
 {
     return m_mapMatch.find(*pdwWorldLayer) != m_mapMatch.end();
 }
+
+namespace
+{
+
+// The 0x34B1 notice {byKind} to every game world (the inlined AllocMsg).
+void FlagWorld_BroadcastKind(BYTE byKind)
+{
+    CMsg* pMsg = g_pBSNet->AllocMsg(FALSE);
+    pMsg->SetOpcode(0x34B1);
+    pMsg->WriteBytes(&byKind, 1);
+    if (!g_pGameWorldMgr)
+        BSAssertFail();
+    g_pGameWorldMgr->Broadcast(pMsg);
+}
+
+}  // namespace
+
+// sub_645450
+void CFlagWorldManager::OnMsgKind2()
+{
+    m_dwLastTick = 0;
+    FlagWorld_BroadcastKind(2);
+}
+
+// sub_645EA0
+void CFlagWorldManager::OnStarted()
+{
+    m_dwState = 1;
+    m_dwTickBase = GetTickCount();
+    FlagWorld_BroadcastKind(4);
+}
+
+// sub_645F10: the hash map's clear is inlined in the binary.
+int CFlagWorldManager::OnFinished()
+{
+    m_bEntryOpen = 0;
+    m_dwState = 0;
+    FlagWorld_BroadcastKind(5);
+    for (MatchMap::iterator it = m_mapMatch.begin(); it != m_mapMatch.end(); ++it)
+    {
+        CFlagWorldMatch* pMatch = it->second;
+        if (!pMatch)
+            continue;
+        if (!g_pGameWorldMgr)
+            BSAssertFail();
+        CGameWorld* pWorld = g_pGameWorldMgr->FindWorld(pMatch->m_wWorldID);
+        if (!pWorld)
+            continue;
+        CGameWorldLayer* pLayer = pWorld->GetLayer(pMatch->m_wLayerID);
+        if (!pLayer)
+            continue;
+        GObjUserMap* pUsers = pLayer->GetUsers();
+        for (GObjUserMap::iterator itObj = pUsers->begin(); itObj != pUsers->end(); ++itObj)
+        {
+            if (itObj->second)
+                itObj->second->LeaveWorldReq();
+        }
+        // BUG(GS-3050): only a match whose world and layer exist is deleted; the clear below
+        // drops the others without deleting them.
+        delete pMatch;
+    }
+    m_mapMatch.clear();
+    return 1;
+}
+
+// sub_646AC0: the reference data is asserted (GetSingleton) and the world is asserted, then
+// read.
+void CFlagWorldManager::SendRandomMatchWorld()
+{
+    const BYTE* pWorld = GameReferenceData_FindWorldByCodeName(
+        std::string("INS_EVENT_RANDOMMATCH"), GetSingleton_CGameReferenceData());
+    if (!pWorld)
+        BSAssertFail();
+    CMsg* pMsg = g_pBSNet->AllocMsg(FALSE);
+    pMsg->SetOpcode(0x34B1);
+    BYTE byKind = 8;
+    WORD wWorldID = *(const WORD*)pWorld;
+    pMsg->WriteBytes(&byKind, 1);
+    pMsg->WriteBytes(&wWorldID, 2);
+    if (!g_pGameWorldMgr)
+        BSAssertFail();
+    g_pGameWorldMgr->Broadcast(pMsg);
+}
+
+// sub_6460C0: the match lookup is the folded CPartyManager::FindParty code (NULL for a NULL
+// entry too).
+DWORD CFlagWorldManager::GetGateTeamScore(const DWORD* pdwWorldLayer, const DWORD* pdwZone)
+{
+    DWORD nIndex = 0;
+    for (std::vector<const BYTE*>::reverse_iterator it = m_vecGatePos.rbegin();
+         it != m_vecGatePos.rend(); ++it)
+    {
+        if (*pdwZone == *(const DWORD*)*it)
+            break;
+        ++nIndex;
+    }
+    MatchMap::iterator itMatch = m_mapMatch.find(*pdwWorldLayer);
+    if (itMatch == m_mapMatch.end() || !itMatch->second)
+        return 0;
+    return itMatch->second->m_vecScore.at(nIndex);
+}
+
+// sub_644980: the JID lookup is a find (STL_tree_LowerBound_15).
+void CFlagWorldMatch::OnMemberResurrect(CGObj* pObj)
+{
+    if (!pObj || !pObj->IsPC())
+        return;
+    GOBJ_POSITION pos;
+    if (*(DWORD*)pObj->GetWorldID(&pos) != GetWorldLayer())
+        return;
+    if (m_map28.find(pObj->GetJID()) != m_map28.end())
+        return;
+    DWORD dwTick = GetTickCount() + 30000;
+    m_map28.insert(std::map<DWORD, DWORD>::value_type(pObj->GetJID(), dwTick));
+    CMsg* pMsg = pObj->AllocMsgForPeer(0x34B1);
+    BYTE byFF = 0xFF;
+    BYTE byNotice = 0x0D;
+    pMsg->WriteBytes(&byFF, 1);
+    pMsg->WriteBytes(&byNotice, 1);
+    pObj->SendMsgToPeer(pMsg);
+}

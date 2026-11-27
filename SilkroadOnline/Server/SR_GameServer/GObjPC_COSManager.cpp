@@ -1368,7 +1368,7 @@ WORD CGObjPC_COSManager::CanSummon(const RefObjCommon* pRef)
             return 5;
         if (!pGuild->IsMemberMaster((DWORD)m_pOwner->GetID64()))
             return 0x18BC;
-        if (!GObjPC_Sub5C56C0(pGuild))
+        if (!CGuild::GetMercenaryCount(pGuild))
         {
             LogPrintf(0x2000001,
                       "Trying to summon 0 mernacery count codename[%s] GuildID[%d] GuildLevel[%d]",

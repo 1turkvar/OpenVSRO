@@ -2641,3 +2641,18 @@ void CFlagWorldManager::OpenEntry()
         m_bEntryOpen = 1;
     }
 }
+
+// ---------------------------------------------------------------------------------------------
+// Chunk 93
+
+// sub_648030 (TJ_PenaltyKeeper.obj by the address)
+void CFlagWorldManager::OnResurrect(CGObj* pObj)
+{
+    if (!pObj || !pObj->IsPC())
+        return;
+    GOBJ_POSITION pos;
+    MatchMap::iterator it = m_mapMatch.find(*(DWORD*)pObj->GetWorldID(&pos));
+    if (it == m_mapMatch.end() || !it->second)
+        return;
+    it->second->OnMemberResurrect(pObj);
+}

@@ -40,25 +40,11 @@ struct WICKET_WORLD_KEY
     WORD        wLayerID;           // +2
 };
 
-// The ticket CWicket::OnTicketCreated gets (slot 4; its caller and class come with a later
-// chunk): only the fields the slot reads are known.
-struct WICKET_TICKET
-{
-    BYTE        ab00[0x20];
-    DWORD       dwWorldID;          // +20 (logged)
-    DWORD       dwLayerID;          // +24 (logged)
-    BYTE        ab28[0x38 - 0x28];
-    WORD        wRegionID;          // +38
-    WORD        w3A;                // +3A
-    int         nX;                 // +3C
-    int         nY;                 // +40
-    int         nZ;                 // +44
-    BYTE        byMove;             // +48 1: the player is moved to the position
-};
-
-C_ASSERT(FIELD_OFFSET(WICKET_TICKET, wRegionID) == 0x38);
-
-C_ASSERT(FIELD_OFFSET(WICKET_TICKET, byMove) == 0x48);
+// The ticket CWicket::OnTicketCreated gets (slot 4) is the record of an AQ_GameWorld job
+// (CCharInstanceGameWorldData; CGameWorldMgr::OnGameWorldQueryDone, chunk 93): WorldID /
+// LayerID (logged), RegionID and PosX / PosY / PosZ, IsActivated 1: the player is moved to the
+// position. Chunk 93 replaced the former stand-in WICKET_TICKET.
+class CCharInstanceGameWorldData;
 
 class CWicket
 {
@@ -83,7 +69,7 @@ public:
     // "Dump in CWicket::OnTicketCreated WorldID = %d , LayerID = %d, Line %d" (297) and an
     // assert; a ticket with byMove 1 moves the player (slot 222, mode 2) to the ticket's region
     // and position in the wicket's world (the same log, line 316, without the player).
-    virtual void OnTicketCreated(DWORD dwJID, const WICKET_TICKET* pTicket); // 4
+    virtual void OnTicketCreated(DWORD dwJID, const CCharInstanceGameWorldData* pTicket); // 4
     // Slots 5, 7 and 8 (0x6026A0 / 0x602BF0 / 0x602D50): chunk 94.
     virtual int Slot05(DWORD dwArg);                                        // 5
     // CWicket::vf06 (0x6027A0): the answer of the object to the wicket (states 2 / 3,
@@ -182,7 +168,7 @@ public:
     virtual BYTE EnterWicket(CGObj* pObj, const DWORD* pdwKey, int nArg);   // 7
     // CBoxOffice::vf08 (0x6031D0): the wicket of the ticket's world / layer (WORDs of +0x20 /
     // +0x24; world 0xFFFF asserts) gets the ticket (its slot 4); asserted without one.
-    virtual void OnTicketCreated(DWORD dwJID, const WICKET_TICKET* pTicket); // 8
+    virtual void OnTicketCreated(DWORD dwJID, const CCharInstanceGameWorldData* pTicket); // 8
     // CBoxOffice::vf09 (0x603230): slot 5 of the wicket of the key; BSAssertFail's eax without.
     virtual int Slot09(DWORD dwArg, DWORD dwWorldKey);                      // 9
     // CBoxOffice::vf10 (0x603270): the wicket of the key gets the answer of the object (its

@@ -310,3 +310,58 @@ void CBattleArenaInfo::EraseRespawnTick(CGObj* pObj)
     if (it != m_mapRespawnTick.end())
         m_mapRespawnTick.erase(it);
 }
+
+// ---------------------------------------------------------------------------------------------
+// Chunk 93
+
+// sub_662890: the difference is compared unsigned (jbe); m_dw54 takes the new time before the
+// tenth step is checked.
+int CBattleArenaInfo::UpdatePlayTime()
+{
+    if (!g_pBattleArenaManager)
+        BSAssertFail();
+    DWORD dwElapsed = g_pBattleArenaManager->GetSlotElapsed(m_byKind, m_by32);
+    if (dwElapsed - m_dw54 <= 1000)
+        return 0;
+    ++m_by28;
+    m_dw54 = dwElapsed;
+    if (m_by28 >= 10)
+    {
+        for (std::map<DWORD, BYTE>::iterator it = m_mapTeamByJID.begin();
+             it != m_mapTeamByJID.end(); ++it)
+        {
+            CGObjPC* pPC = CGame::FindPCByJID(it->first);
+            if (!pPC)
+                continue;
+            CMsg* pMsg = pPC->AllocMsgForPeer(0x34D2);
+            BYTE by32 = Get32();
+            BYTE byKind = GetKind();
+            BYTE byFF = 0xFF;
+            BYTE byNotice = 0xF0;
+            pMsg->WriteBytes(&byFF, 1);
+            pMsg->WriteBytes(&byNotice, 1);
+            pMsg->WriteBytes(&m_dw58, 4);
+            pMsg->WriteBytes(&m_dw54, 4);
+            pMsg->WriteBytes(&byKind, 1);
+            pMsg->WriteBytes(&by32, 1);
+            pPC->SendMsgToPeer(pMsg);
+        }
+        m_by28 = 0;
+    }
+    return 1;
+}
+
+// sub_662680: both lookups are finds (STL_tree_LowerBound_3 / _15).
+void CBattleArenaInfo::OnMemberResurrect(CGObj* pObj)
+{
+    if (!pObj || !pObj->IsPC())
+        return;
+    if (m_mapTeamByJID.find(pObj->GetJID()) == m_mapTeamByJID.end())
+        return;
+    if (m_mapRespawnTick.find(pObj->GetJID()) != m_mapRespawnTick.end())
+        return;
+    DWORD dwTick = GetTickCount() + 10000;
+    m_mapRespawnTick.insert(std::map<DWORD, DWORD>::value_type(pObj->GetJID(), dwTick));
+    GetSingleton_CBattleArenaManager();
+    BattleArena_SendNotify(pObj, 0xF1);
+}

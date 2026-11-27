@@ -15,6 +15,7 @@
 #include "SR_GameServer/GObj.h"
 #include "SR_GameServer/GameTriggerCommon.h"   // GameTriggerEventMap, GameTriggerVariableMap
 #include "SR_GameServer/TriggeredActor.h"      // CTriggeredActorMgr
+#include "SR_GameServer/GameWorld.h"           // CGameWorld_Chins
 #include <hash_map>
 #include <string>
 
@@ -253,19 +254,44 @@ public:
     // (the job's OnFailure(2), then it is deleted).
     static int RequestCreateWorld(CGObjPC* pPC, DWORD dwWorldID,
                                   const sGameWorldCreateParam* pParam);   // 0x5F82D0
-    // sub_5F7660 (job in eax; chunk 93): the answer of a game world job.
+    // sub_5F7660 (job in eax, manager and result pushed; AQ_GameWorld::OnComplete / OnFail):
+    // the job is asserted; the answer (TRUE) or the failure. The callers ignore al.
     void OnQueryDone(AQ_GameWorld* pJob, BOOL bSucceeded);
-    // sub_5F83B0 (job in ecx, packet pushed; chunk 93).
-    void OnJobResult(trs_sm_gameworldjob* pJob, CMsg* pMsg);
-    // sub_5F8510 (job in esi; chunk 93).
-    void OnTrsFailed(transaction* pJob);
+    // sub_5F7690 (job in esi, manager pushed): kind 0 hands the record to the box office
+    // (OnTicketCreated with the requester's JID), kind 1 calls the box office's slot 9 with the
+    // JID and the record's world / layer (world 0xFFFF asserted); another kind asserts. eax: the
+    // slot's (no caller reads it).
+    void OnGameWorldQueryDone(AQ_GameWorld* pJob);
+    // sub_5F7700 (job in esi): kinds 0 / 1 assert and log "Async GameWorldQuery failed!!!
+    // TYPE[%d] RequestorJID[%d]"; another kind only asserts. The callers ignore al.
+    static void OnGameWorldQueryFailed(AQ_GameWorld* pJob);
+    // sub_5F83B0 (job in ecx, packet pushed; trs_sm_gameworldjob::OnSuccess, which asserts the
+    // manager; the function gets no manager): query type 1 only (else asserted):
+    // OnCreateWorldResult.
+    static void OnJobResult(trs_sm_gameworldjob* pJob, CMsg* pMsg);
+    // sub_5F83D0 (packet in eax, job pushed): {WORD layer, DWORD, DWORD}; for the online
+    // requester (+2C) the world of the job (+34; 0xFFFF asserted) must exist ("Confirmed
+    // GameWorld is not exists!! ..." otherwise) with the layer ("Confirmed GameWorld Layer is not
+    // exists!! ..." and asserted otherwise); then, for a non-zero m_Param.m_b24, the player's
+    // slot 81 (RaiseEvent2) with that event, 0 and the world / layer DWORD. The binary returns
+    // al (a leftover); the caller ignores it.
+    static void OnCreateWorldResult(trs_sm_gameworldjob* pJob, CMsg* pMsg);
+    // sub_5F8510 (job in esi; trs_sm_gameworldjob::OnTimeout / OnFailure, the failed request
+    // of query type 7): the answer opcode 0xBC14 is asserted; query type 1 goes to
+    // OnCreateWorldFailed, another asserts.
+    static void OnTrsFailed(transaction* pJob);
+    // sub_5F8540 (job in eax): the answer opcode 0xBC14 is asserted; nothing else. eax: the job.
+    static void OnCreateWorldFailed(transaction* pJob);
     // sub_5F8550 (job in esi; manager, answer pushed): the answer of a game world question.
     void OnWaitResponse(trs_wait_response* pJob, BYTE byAnswer);
-    // sub_5F85A0 (world ID in ax; chunk 93): only its low WORD is read; the world may be
-    // returned to.
+    // sub_5F85A0 (world ID in ax, manager in ecx; AINest, Game.cpp): only its low WORD is read;
+    // the world may be returned to: the Type of its reference is 0. A world ID 0, above the
+    // world count or not in the map asserts, FALSE.
     BOOL CanReturnTo(DWORD dwWorldID);
-    // sub_5F8620 (chunk 93): the packet to every player of the game worlds; releases the packet
-    // (vf19 of the network engine) at the end.
+    // sub_5F8620 (manager in eax, packet in ebx; Game.cpp): the packet to every game world
+    // (slot 24 SendToAll; a NULL world is asserted and used); then the packet's read position
+    // goes to its write position and the network engine releases it (vf19). The caller ignores
+    // eax (the release's).
     void Broadcast(CMsg* pMsg);
     // sub_5F86C0 (world / layer DWORD and packet pushed): slot 25 (SendToInstance) of the world
     // (low WORD) with the layer (the WORD at +2); TRUE when it returned non-zero, 0 (asserted)
@@ -421,3 +447,34 @@ C_ASSERT(sizeof(CGameWorldMgr) == 0x54);
 // CBoxOffice's slots 3, 6, 7 and 10: BoxOffice.h.
 
 // sub_5ECFB0: Wicket_IsOnThisServer (BoxOffice.h).
+
+// ---------------------------------------------------------------------------------------------
+// CGameWorld_Chins_Floor5 / CGameWorld_Chins_Floor6 (vftables 0xB0057C / 0xB0065C, 55 slots,
+// 0x4C bytes): the fifth and sixth floor of the Qin-Shi tomb. Ctors 0x5F57B0 / 0x5F5880
+// (__stdcall: CGameWorld_Chins, then the vftable); dtors sub_5F5810 / sub_5F58E0 (the vftable,
+// then CGameWorld_Chins's sub_5EF040), deleting slot 0 0x5F5860 / 0x5F5930. Only slot 47
+// differs from CGameWorld_Chins.
+
+class CGameWorld_Chins_Floor5 : public CGameWorld_Chins
+{
+public:
+    CGameWorld_Chins_Floor5() {}
+    virtual ~CGameWorld_Chins_Floor5() {}
+
+    // CGameWorld_Chins_Floor5::vf47 (0x5EF090, chunk 110)
+    virtual BYTE CheckWorldLayer(const WORD* pwWorldLayer);                         // 47
+};
+
+C_ASSERT(sizeof(CGameWorld_Chins_Floor5) == 0x4C);
+
+class CGameWorld_Chins_Floor6 : public CGameWorld_Chins
+{
+public:
+    CGameWorld_Chins_Floor6() {}
+    virtual ~CGameWorld_Chins_Floor6() {}
+
+    // CGameWorld_Chins_Floor6::vf47 (0x5EF9B0, chunk 110)
+    virtual BYTE CheckWorldLayer(const WORD* pwWorldLayer);                         // 47
+};
+
+C_ASSERT(sizeof(CGameWorld_Chins_Floor6) == 0x4C);

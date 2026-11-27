@@ -300,6 +300,35 @@ void CGObjPC::TrainingCampSub5DEE80()
         pMember->m_pUser = NULL;
 }
 
+// sub_5DD350: the creation date plus seven days minus now, in seconds (the CDateTime library
+// of CTimeSpan / CDateTime); a negative span gives 0.
+DWORD CTrainingCampCommon::GetFirstWeekSecondsLeft()
+{
+    CInstanceTrainingCamp* pCamp = m_pCamp;
+    if (!pCamp)
+        return 0;
+    CTimeSpan week(604800);
+    const TIMESTAMP_STRUCT& ts = pCamp->CreationDate;
+    CDateTime dtEnd(ts.year, ts.month, ts.day, ts.hour, ts.minute, ts.second);
+    dtEnd += week;
+    CDateTime dtNow = CDateTime::GetCurrent();
+    LONG nSeconds = (dtEnd - dtNow).GetTotalSeconds();
+    return nSeconds <= 0 ? 0 : (DWORD)nSeconds;
+}
+
+// sub_5DD3F0 (sub_5DD490 is a jump to it): the join date plus one day is not after now.
+BOOL TrainingCampMember::IsPastFirstDay()
+{
+    if (!this || !m_pRecord)
+        return FALSE;
+    CTimeSpan day(86400);
+    const TIMESTAMP_STRUCT& ts = m_pRecord->JoinDate;
+    CDateTime dtEnd(ts.year, ts.month, ts.day, ts.hour, ts.minute, ts.second);
+    dtEnd += day;
+    CDateTime dtNow = CDateTime::GetCurrent();
+    return (dtEnd - dtNow).GetTotalSeconds() <= 0;
+}
+
 // sub_5DCB70
 CTrainingCampCommon* CTrainingCampManager::FindCampByChar(DWORD dwCharID)
 {
@@ -1747,6 +1776,22 @@ int CTrainingCampCommon::GetGraduateCount()
     if (!m_pCamp)
         BSAssertFail();
     return m_pCamp->GraduateCount;
+}
+
+// sub_5E3760: the sum is tested before the record setter (TrainingCampMemberRecord_
+// SetHonorPoint, dirty group 3); a negative sum asserts and leaves the record unchanged.
+int TrainingCampMember::AddHonorPoint(int nOffset)
+{
+    if (!m_pRecord)
+    {
+        BSAssertFail();
+        return 0;
+    }
+    if (m_pRecord->HonorPoint + nOffset < 0)
+        BSAssertFail();
+    else
+        TrainingCampMemberRecord_SetHonorPoint(m_pRecord, m_pRecord->HonorPoint + nOffset);
+    return m_pRecord->HonorPoint;
 }
 
 // sub_5E43A0

@@ -515,6 +515,10 @@ public:
     // sub_6448E0 (JID in eax, team in cl, match pushed; the 0x34B1 kind 8): the team of the JID
     // (insert, an existing entry stays). eax: the insert's; the caller ignores it.
     void SetTeamOfJID(DWORD dwJID, BYTE byTeam);
+    // sub_644980 (match in eax, player in edi; CFlagWorldManager::OnResurrect): a player in the
+    // match's world / layer without a respawn entry (m_map28) gets one (GetTickCount() + 30000)
+    // and 0x34B1 {0xFF, 0x0D}. eax: a leftover (the caller ignores it).
+    void OnMemberResurrect(CGObj* pObj);
     // sub_644910 (match in eax, JID pushed; sub_645B70, the flag world handlers): the team of
     // the JID, 0xFF without one. The binary returns al.
     BYTE GetTeamOfJID(DWORD dwJID);
@@ -533,7 +537,7 @@ public:
     std::vector<DWORD>      m_vecScore;     // +00 two entries (one per team)
     std::list<DWORD>        m_listMember;   // +10 JIDs
     TeamByJIDMap            m_mapTeam;      // +1C JID -> team
-    std::map<DWORD, DWORD>  m_map28;        // +28 (element type open)
+    std::map<DWORD, DWORD>  m_map28;        // +28 JID -> respawn tick (OnMemberResurrect)
     WORD                    m_wWorldID;     // +34
     WORD                    m_wLayerID;     // +36
     CGObj*                  m_apTeamObj[3]; // +38 (type open: an object with a vftable)
@@ -622,6 +626,21 @@ public:
     // unless m_bEntryOpen is 1, 0x74B0 {8} to the shard manager and the flag set
     // (TJ_PenaltyKeeper.cpp by the address).
     void OpenEntry();                                                       // 0x646A20
+    // Chunk 93: the 0x34B1 kinds of OnMsg34B1 (each sends 0x34B1 {kind} to every game world,
+    // CGameWorldMgr::Broadcast with the game world manager asserted; eax: the broadcast's, the
+    // caller ignores it).
+    // sub_645450 (manager in eax; kind 2): m_dwLastTick 0, {2}.
+    void OnMsgKind2();                                                      // 0x645450
+    // sub_645EA0 (manager in esi; kind 4): m_dwState 1, m_dwTickBase GetTickCount(), {4}.
+    void OnStarted();                                                       // 0x645EA0
+    // sub_645F10 (__stdcall manager; kind 5): m_bEntryOpen 0, m_dwState 0, {5}; for every match
+    // whose world and layer exist, every object of the layer gets slot 183 (LeaveWorldReq) and
+    // the match is deleted (a match without its world or layer is not deleted: BUG(GS-3050)),
+    // then the match map is emptied. 1.
+    int OnFinished();                                                       // 0x645F10
+    // sub_646AC0 (no object; kind 8): {8, WORD the world ID of "INS_EVENT_RANDOMMATCH"} (the
+    // reference asserted, then read).
+    static void SendRandomMatchWorld();                                     // 0x646AC0
     // sub_6447A0 (the place returned by value, flag pushed; sub_646510): the spawn place of the
     // event monsters: region 0x8009, (1314, 0, 255) for 0, (607, 0, 200) otherwise.
     static GOBJ_PLACE GetEventMonsterPlace(int nSecond);                    // 0x6447A0
@@ -634,6 +653,16 @@ public:
     DWORD GetLastTick() const { return m_dwLastTick; }
     // sub_648220 (world / layer in eax, manager in edi; chunk 93): the map has the world / layer.
     BOOL HasWorld(const DWORD* pdwWorldLayer);
+    // sub_6460C0 (__stdcall manager, world / layer, zone; FLAG_WORLD_EVENT_HANDLERS::
+    // OnEventZoneEntered): the index of the gate position whose first DWORD is the zone's,
+    // counted from the back (the size when there is none), picks the score of the match of the
+    // world / layer (m_vecScore, checked: an index past it throws out_of_range); 0 without a
+    // match.
+    DWORD GetGateTeamScore(const DWORD* pdwWorldLayer, const DWORD* pdwZone);
+    // sub_648030 (player in esi, manager pushed; FLAG_WORLD_EVENT_HANDLERS::OnResurrectMyChar):
+    // a player gets the respawn wait of the match of his world / layer (CFlagWorldMatch::
+    // OnMemberResurrect); nothing without one.
+    void OnResurrect(CGObj* pObj);
     // sub_646160 (owner in ebx, caster in esi, manager pushed): the two are enemies in a flag
     // world match: both at the same world / layer, the match of the caster's world / layer
     // exists and one of them is a monster, or both are players of different teams. 1, else 0.

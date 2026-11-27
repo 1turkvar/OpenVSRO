@@ -68,7 +68,7 @@ void CWicket::Reset()
 
 // CWicket::vf04: the player is looked up again for the move (CGame's JID map, the game
 // asserted).
-void CWicket::OnTicketCreated(DWORD dwJID, const WICKET_TICKET* pTicket)
+void CWicket::OnTicketCreated(DWORD dwJID, const CCharInstanceGameWorldData* pTicket)
 {
     if (m_Param.m_b12 == 4)
     {
@@ -76,26 +76,26 @@ void CWicket::OnTicketCreated(DWORD dwJID, const WICKET_TICKET* pTicket)
         {
             LogPrintf(0x2000001,
                       "Dump in CWicket::OnTicketCreated WorldID = %d , LayerID = %d, Line %d",
-                      pTicket->dwWorldID, pTicket->dwLayerID, 297);
+                      pTicket->WorldID, pTicket->LayerID, 297);
             BSAssertFail();
             return;
         }
     }
-    if (pTicket->byMove != 1)
+    if (pTicket->IsActivated != 1)
         return;
     CGObjPC* pPC = CGame::FindPCByJID(dwJID);
     if (!pPC)
     {
         LogPrintf(0x2000001,
                   "Dump in CWicket::OnTicketCreated WorldID = %d , LayerID = %d, Line %d",
-                  pTicket->dwWorldID, pTicket->dwLayerID, 316);
+                  pTicket->WorldID, pTicket->LayerID, 316);
         BSAssertFail();
         return;
     }
-    float fZ = (float)pTicket->nZ;
-    float fY = (float)pTicket->nY;
-    float fX = (float)pTicket->nX;
-    pPC->MoveTo((DWORD*)&m_Key, pTicket->wRegionID, fX, fY, fZ, 2);
+    float fZ = (float)pTicket->PosZ;
+    float fY = (float)pTicket->PosY;
+    float fX = (float)pTicket->PosX;
+    pPC->MoveTo((DWORD*)&m_Key, (WORD)pTicket->RegionID, fX, fY, fZ, 2);
 }
 
 // CWicket::vf06
@@ -460,10 +460,10 @@ BYTE CBoxOffice::EnterWicket(CGObj* pObj, const DWORD* pdwKey, int nArg)
 }
 
 // CBoxOffice::vf08
-void CBoxOffice::OnTicketCreated(DWORD dwJID, const WICKET_TICKET* pTicket)
+void CBoxOffice::OnTicketCreated(DWORD dwJID, const CCharInstanceGameWorldData* pTicket)
 {
-    WORD wLayerID = (WORD)pTicket->dwLayerID;
-    WORD wWorldID = (WORD)pTicket->dwWorldID;
+    WORD wLayerID = (WORD)pTicket->LayerID;
+    WORD wWorldID = (WORD)pTicket->WorldID;
     if (wWorldID == 0xFFFF)
         BSAssertFail();
     DWORD dwKey = MAKELONG(wWorldID, wLayerID);
