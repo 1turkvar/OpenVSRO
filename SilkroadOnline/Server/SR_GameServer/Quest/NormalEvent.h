@@ -507,7 +507,8 @@ public:
     WORD                        m_w788;             // +0788
     WORD                        m_w78A;             // +078A
     Vector3                     m_vPos;             // +078C
-    BYTE                        m_ab798[0x0C];      // +0798
+    BYTE                        m_ab798[0x08];      // +0798 (QT2: split, offsets kept)
+    int                         m_nOtherEventFlag;  // +07A0 "LuaOtherEventFlag"
     int                         m_nNpcSpawnCount;   // +07A4 "LuaNpcSpownCount"
     sQuestScriptBlock           m_Block;            // +07A8
     sQuestScriptListA           m_ListA;            // +3788

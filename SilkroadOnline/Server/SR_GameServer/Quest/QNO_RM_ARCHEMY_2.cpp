@@ -7,3 +7,6 @@
 // sub_90F800 (the dynamic initializer; template Q001): CBasicQuest::ctor with "QNO_RM_ARCHEMY_2", then
 // the vftable of the class.
 BASIC_QUEST_OBJECT(CQNO_RM_ARCHEMY_2, g_QNO_RM_ARCHEMY_2, "QNO_RM_ARCHEMY_2")
+
+// CQNO_RM_ARCHEMY_2::vf55 (0x90F870; template Q005): SetupConfig.
+QUEST_SETUP_GATHER_AT_NPC(CQNO_RM_ARCHEMY_2, "QNO_RM_ARCHEMY_2", "ITEM_QNO_RM_ARCHEMY_2", "NPC_KT_ARMOR", "MOB_RM_ROC", 3)

@@ -631,3 +631,5 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [GS-3094](GS-3094.md) | SR_GameServer schedule | minor | temple gate opening leaks its notice on every failure path |
 | [GS-3110](GS-3110.md) | SR_GameServer trigger | minor | a trigger bound twice to a game world leaks |
 | [GS-3111](GS-3111.md) | SR_GameServer reference data | minor | a duplicate gacha free parameter entry leaks |
+| [GS-3691](GS-3691.md) | SR_GameServer quest | minor | the general-kill handlers reset the step with an 8-byte value whose high DWORD is unset |
+| [GS-3692](GS-3692.md) | SR_GameServer quest | wrong | the QEV_ALL_BASIC dialog missions list NPC_EU_POTION twice and miss NPC_WC_POTION |

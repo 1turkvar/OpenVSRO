@@ -1,7 +1,11 @@
 #pragma once
 
 #include "BSLib/BSDebug.h"
+#include "SR_GameServer/EventHandlers.h"
+#include "SR_GameServer/GameEventArg.h"
 #include "SR_GameServer/GObj.h"
+#include "SR_GameServer/GObjChar.h"                // GOBJ_PARTY_INFO
+#include "SR_GameServer/QuestGameServer.h"         // Quest::CGameServer
 #include "SR_GameServer/Quest/BasicQuest.h"
 #include "SR_GameServer/Quest/NormalEvent.h"
 
@@ -70,3 +74,388 @@
 
 #define QUEST_SCRIPT_OBJECT(Class, Object, CodeName)                                        \
     Class Object(CodeName);
+
+// ---------------------------------------------------------------------------------------------
+// QT2: the shape groups Q003 .. (work\QT2_tmp\QT2_gen_*.py).
+
+// A quest class with slots of its own besides SetupConfig (the generators turn
+// BASIC_QUEST_CLASS(Class) into this pair and put the declarations between).
+#define BASIC_QUEST_CLASS_BEGIN(Class)                                                      \
+    class Class : public CBasicQuest                                                        \
+    {                                                                                       \
+    public:                                                                                 \
+        explicit Class(const char* pszCodeName)                                             \
+            : CBasicQuest(pszCodeName)                                                      \
+        {                                                                                   \
+        }                                                                                   \
+        virtual int SetupConfig();
+
+#define BASIC_QUEST_CLASS_END()                                                             \
+    };
+
+// The event handlers of the quest scripts (namespace = the quest's RTTI name, e.g.
+// QNO_CH_HWAN_1_1::OnLeaveWorld): a CEVENTHandler with its slot 1. Their constructors (the
+// base constructor and the vftable) and the code that registers them come with the quests'
+// slots; the handlers new'd with 0x28 bytes have a member of their own (not declared yet).
+#define QUEST_EVENT_HANDLER(Name)                                                           \
+    class Name : public CEVENTHandler                                                       \
+    {                                                                                       \
+    public:                                                                                 \
+        virtual int Handle(CGameEventArg* pArg);                                            \
+    };
+
+// The instance world of a quest (0xC676A0 .. 0xC676EF, one per quest; .data {1, 1}): the
+// game world ID of the quest's instance world (CRefGameWorldMgr::FindByCodeName of
+// "INS_<quest>") and 1, stored by the quest's SetupConfig. Declared per quest namespace as
+// "extern GOBJ_POSITION g_InstanceWorld".
+
+// Q003 (13 copies): OnInstanceInvitaionAnswered::Handle: the arguments {object, world / layer}
+// (the world 1 when the argument has none); 2 when the world is not the quest's instance
+// world, else 0.
+#define QUEST_ON_INSTANCE_INVITATION_ANSWERED(NS)                                           \
+    int NS::OnInstanceInvitaionAnswered::Handle(CGameEventArg* pArg)                        \
+    {                                                                                       \
+        GOBJ_POSITION pos;                                                                  \
+        pos.wGameWorldID = 1;                                                               \
+        pos.wRegionID = 1;                                                                  \
+        DWORD dwObj = 0;                                                                    \
+        pArg->Read(&dwObj, 4);                                                              \
+        pArg->Read(&pos, 4);                                                                \
+        return pos.wGameWorldID != g_InstanceWorld.wGameWorldID ? 2 : 0;                    \
+    }
+
+// Q005 (10 copies, CQNO_RM_MEETROC_ECT_1 / 2, CQNO_RM_ARCHEMY_1 .. 8::vf55): SetupConfig of a
+// quest with one gather mission (kind 1) at one NPC: the start conditions (minimum level 80,
+// m_dwPartyLevel 100, the item Item among the items), the NPC, one monster with the drop ratio
+// 0 (the item comes from elsewhere), nItemNeed items, the talk texts SN_TALK_<Quest>_01 .. 07,
+// then the reward (slot 95 with 0). The stores are in the binary's order.
+#define QUEST_SETUP_GATHER_AT_NPC(Class, Quest, Item, NPC, Monster, nItemNeed)              \
+    int Class::SetupConfig()                                                                \
+    {                                                                                       \
+        m_pCondition->m_dwFlags |= 2;                                                       \
+        m_pCondition->m_dwFlags |= 1;                                                       \
+        m_pCondition->m_dwPartyLevel = 100;                                                 \
+        m_pCondition->m_nMinLevel = 80;                                                     \
+        m_pCondition->m_dwFlags |= 4;                                                       \
+        m_pCondition->m_vecAnyItem.push_back(std::string(Item));                            \
+        m_pNPCList->m_dwFlags |= 1;                                                         \
+        m_pNPCList->m_nCount = 1;                                                           \
+        m_pNPCList->m_apszNPC[0] = NPC;                                                     \
+        m_vecNPC2.push_back(std::string(NPC));                                              \
+        m_dw484 = 1;                                                                        \
+        sQuestMission1* pMission = new sQuestMission1;                                      \
+        pMission->m_dwQuest = (DWORD)(DWORD_PTR)g_pEventGameServer;                         \
+        pMission->m_afDropRatio[0] = 0.0f;                                                  \
+        pMission->m_dw09 = QUEST_MISSION_GATHER_FROM_MONSTER;                               \
+        pMission->m_nMonsterCount = 1;                                                      \
+        pMission->m_dw04 = m_dwID;                                                          \
+        pMission->m_by08 = 0;                                                               \
+        pMission->m_dwNPCCodeName = (DWORD)(DWORD_PTR)(NPC);                                \
+        pMission->m_dw0D = (DWORD)(DWORD_PTR)("SN_CON_" Quest);                             \
+        pMission->m_adwMonster[0] = (DWORD)(DWORD_PTR)(Monster);                            \
+        pMission->m_nItemNeed = nItemNeed;                                                  \
+        pMission->m_dwItemCodeName = (DWORD)(DWORD_PTR)(Item);                              \
+        pMission->m_byPayKind = 1;                                                          \
+        m_vecMission.push_back(pMission);                                                   \
+        m_dwTalkMenuTitle = (DWORD)(DWORD_PTR)("SN_" NPC "_QS");                            \
+        m_pszTalkProgress = "SN_TALK_" Quest "_01";                                         \
+        m_pszTalkAccept = "SN_TALK_" Quest "_02";                                           \
+        m_pszTalkNoReward = "SN_TALK_" Quest "_03";                                         \
+        m_pszTalkFail = "SN_TALK_" Quest "_05";                                             \
+        m_pszTalkReward = "SN_TALK_" Quest "_06";                                           \
+        m_pszTalkCannot = "SN_TALK_" Quest "_04";                                           \
+        m_pszChatComplete = "SN_TALK_" Quest "_07";                                         \
+        return LoadReward(m_dwID, 0) != 0;                                                  \
+    }
+
+// Q006 (9 copies, <quest>::OnDeadForGeneral1 .. 3 of QNO_TQ_GENERALORDER_4 / ORNAMENT_4 /
+// STONEBOARD_4): {dead object, killer}: when the dead object is the monster Mob, the killer's
+// world layer gets <quest>_Step = 0, the dead monster says Talk, <quest>_MobKillTime takes the
+// low DWORD of <quest>_ElapsedTime (<quest>_EVENT_TIMER is fetched and not used),
+// <quest>_CurrentUnique is incremented and the handler unlinks itself. 2 without a killer (then
+// no unlink), else 0.
+#define QUEST_ON_DEAD_FOR_GENERAL(NS, Name, Mob, Talk)                                      \
+    int NS::Name::Handle(CGameEventArg* pArg)                                               \
+    {                                                                                       \
+        IGObj* pDead = NULL;                                                                \
+        IGObj* pKiller = NULL;                                                              \
+        pArg->Read(&pDead, 4);                                                              \
+        pArg->Read(&pKiller, 4);                                                            \
+        if (g_pEventGameServer->CompareText(pDead->GetCodeName(), Mob))                     \
+            return 0;                                                                       \
+        /* BUG(GS-3691): the binary passes the 8-byte value with only its low DWORD set */  \
+        /* (the high one is an unwritten stack DWORD); 0 here. */                           \
+        __int64 nStep = 0;                                                                  \
+        if (!pKiller)                                                                       \
+            return 2;                                                                       \
+        pKiller->SetWorldLayerData(#NS "_Step", &nStep);                                    \
+        {                                                                                   \
+            std::string strTalk(Talk);                                                      \
+            pDead->ChattingByProxy((DWORD)(DWORD_PTR)&strTalk);                             \
+        }                                                                                   \
+        DWORD* pElapsed = (DWORD*)pKiller->GetWorldLayerData(#NS "_ElapsedTime");           \
+        DWORD* pKillTime = (DWORD*)pKiller->GetWorldLayerData(#NS "_MobKillTime");          \
+        pKiller->GetWorldLayerData(#NS "_EVENT_TIMER");                                     \
+        DWORD* pUnique = (DWORD*)pKiller->GetWorldLayerData(#NS "_CurrentUnique");          \
+        *pKillTime = *pElapsed;                                                             \
+        ++*pUnique;                                                                         \
+        Unlink();                                                                           \
+        return 0;                                                                           \
+    }
+
+// Q007 (8 copies): OnAfterActivated::Handle: {player}: a player without a shared party (slot
+// 76; bits 1 and 2) gets UIIT_MSG_QUEST_INS_CONDITION and is sent to the default world
+// (slot 190 with 0); so is one whose <quest>_Step is set while <quest>_UniqueSpawned is 0 (both
+// can happen). The handler unlinks itself; 0.
+#define QUEST_ON_AFTER_ACTIVATED(NS)                                                        \
+    int NS::OnAfterActivated::Handle(CGameEventArg* pArg)                                   \
+    {                                                                                       \
+        IGObj* pPlayer = NULL;                                                              \
+        pArg->Read(&pPlayer, 4);                                                            \
+        GOBJ_PARTY_INFO info;                                                               \
+        if (!pPlayer->GetPartyInfo((DWORD)(DWORD_PTR)&info) || !(info.byFlags & 1)          \
+            || !(info.byFlags & 2))                                                         \
+        {                                                                                   \
+            pPlayer->SendQuestEventMessage(                                                 \
+                (DWORD)(DWORD_PTR)"UIIT_MSG_QUEST_INS_CONDITION", 1, 0);                    \
+            pPlayer->BanToDefaultWorld(0);                                                  \
+        }                                                                                   \
+        DWORD* pStep = (DWORD*)pPlayer->GetWorldLayerData(#NS "_Step");                     \
+        DWORD* pSpawned = (DWORD*)pPlayer->GetWorldLayerData(#NS "_UniqueSpawned");         \
+        if (*pStep && !*pSpawned)                                                           \
+        {                                                                                   \
+            pPlayer->SendQuestEventMessage(                                                 \
+                (DWORD)(DWORD_PTR)"UIIT_MSG_QUEST_INS_CONDITION", 1, 0);                    \
+            pPlayer->BanToDefaultWorld(0);                                                  \
+        }                                                                                   \
+        Unlink();                                                                           \
+        return 0;                                                                           \
+    }
+
+// Q008 (8 copies, the Hwan instance quests): OnLeaveWorld::Handle: {player}: 2 when the player
+// is not in the quest's instance world (g_InstanceWorld; no unlink) or when <quest>_Step is
+// above 4 (unlinked); otherwise the player's quest data of g_dwQuestID (the quest ID the other
+// handlers cache) gets m_bStarted 0 and is saved, and the handler unlinks itself; 0.
+#define QUEST_ON_LEAVE_WORLD(NS)                                                            \
+    int NS::OnLeaveWorld::Handle(CGameEventArg* pArg)                                       \
+    {                                                                                       \
+        IGObj* pPlayer = NULL;                                                              \
+        pArg->Read(&pPlayer, 4);                                                            \
+        GOBJ_POSITION pos;                                                                  \
+        if (pPlayer->GetWorldID(&pos)->wGameWorldID != g_InstanceWorld.wGameWorldID)        \
+            return 2;                                                                       \
+        if (*(DWORD*)pPlayer->GetWorldLayerData(#NS "_Step") > 4)                           \
+        {                                                                                   \
+            Unlink();                                                                       \
+            return 2;                                                                       \
+        }                                                                                   \
+        sBasicQuestData* pData =                                                            \
+            (sBasicQuestData*)(DWORD_PTR)pPlayer->GetQuestData(g_dwQuestID);                \
+        if (pData)                                                                          \
+        {                                                                                   \
+            pData->m_bStarted = 0;                                                          \
+            pPlayer->SaveQuestNow(g_dwQuestID);                                             \
+        }                                                                                   \
+        Unlink();                                                                           \
+        return 0;                                                                           \
+    }
+
+// Q011 (6 copies): OnInstanceInvitaionAnswered::Handle of the party instance quests: {player,
+// world / layer}: 2 when the world is not the quest's instance world; 0 when the player is in a
+// shared party (slot 76, bits 1 and 2), else UIIT_MSG_QUEST_INS_CONDITION and 3.
+#define QUEST_ON_INSTANCE_INVITATION_ANSWERED_PARTY(NS)                                     \
+    int NS::OnInstanceInvitaionAnswered::Handle(CGameEventArg* pArg)                        \
+    {                                                                                       \
+        GOBJ_POSITION pos;                                                                  \
+        pos.wGameWorldID = 1;                                                               \
+        pos.wRegionID = 1;                                                                  \
+        IGObj* pPlayer = NULL;                                                              \
+        pArg->Read(&pPlayer, 4);                                                            \
+        pArg->Read(&pos, 4);                                                                \
+        if (pos.wGameWorldID != g_InstanceWorld.wGameWorldID)                               \
+            return 2;                                                                       \
+        GOBJ_PARTY_INFO info;                                                               \
+        if (pPlayer->GetPartyInfo((DWORD)(DWORD_PTR)&info) && (info.byFlags & 1)            \
+            && (info.byFlags & 2))                                                          \
+            return 0;                                                                       \
+        pPlayer->SendQuestEventMessage((DWORD)(DWORD_PTR)"UIIT_MSG_QUEST_INS_CONDITION", 1, 0); \
+        return 3;                                                                           \
+    }
+
+// Q012 (6 copies; 0x8F45A0 is the slot of CQNO_CH_HWAN_1_3_1 and CQNO_EU_HWAN_1_3_1): slot 29
+// (OnEvent08, the quest dropped): the player's quest data is reset (m_bStarted 0, the
+// missions 0xFF, the reward key 0, +C 0) and saved, then slot 63 (DropQuest with 1). A ready
+// quest then updates the spots (slot 70 without NPC), takes the items Item1 and Item2 from
+// the player and gives a counted start back (m_nRepeatLeft below m_nRepeatMax). Returns
+// DropQuest's result, or (ready) the condition's address, which the binary leaves in eax.
+#define QUEST_DROP_TAKE_ITEMS(Class, Item1, Item2)                                          \
+    int Class::OnEvent08(IGObj* pObj, int nEvent, int nKind, IGObj* pOther)                 \
+    {                                                                                       \
+        sBasicQuestData* pData = (sBasicQuestData*)(DWORD_PTR)pObj->GetQuestData(m_dwID);   \
+        pData->m_w0C = 0;                                                                   \
+        pData->m_bStarted = 0;                                                              \
+        pData->m_byMissionMask = 0xFF;                                                      \
+        pData->m_byRewardKey = 0;                                                           \
+        pObj->SaveQuestNow(m_dwID);                                                         \
+        int nResult = DropQuest(pObj, 1);                                                   \
+        if (!m_bReady)                                                                      \
+            return nResult;                                                                 \
+        UpdateSpots(pObj, NULL);                                                            \
+        QuestScript_RemoveItems((DWORD)(DWORD_PTR)(Item1), pObj);                           \
+        QuestScript_RemoveItems((DWORD)(DWORD_PTR)(Item2), pObj);                           \
+        sQuestCondition* pCond = m_pCondition;                                              \
+        if (pCond->m_nRepeatMax > 0 && pCond->m_nRepeatLeft < pCond->m_nRepeatMax)          \
+            ++pCond->m_nRepeatLeft;                                                         \
+        return (int)(DWORD_PTR)pCond;                                                       \
+    }
+
+// Q014 (5 copies, CQEV_ALL_BASIC_0 / 2 / 4 / 6 / 8::vf55, level 1) and Q015 (5 copies,
+// CQEV_ALL_BASIC_1 / 3 / 5 / 7 / 9::vf55, levels 5 .. 10; the same source, the level 1 only
+// shares a register with the flags): SetupConfig of the potion merchant event quests: the
+// achievement limit 1, the minimum level and m_dwPartyLevel nLevel, the five potion merchants
+// (entry 0 "NONE"), one dialog mission (kind 6) at any of the listed merchants, the menu
+// titles per merchant and the talk texts SN_TALK_<Quest>_01 .. 03, then the reward (slot 95
+// with 0). The stores are in the binary's order.
+#define QEV_ALL_BASIC_SETUP(Class, Quest, nLevel)                                           \
+    int Class::SetupConfig()                                                                \
+    {                                                                                       \
+        m_by2D = 1;                                                                         \
+        m_pCondition->m_dwPartyLevel = nLevel;                                              \
+        m_pCondition->m_nMinLevel = nLevel;                                                 \
+        m_pNPCList->m_dwFlags = 1;                                                          \
+        m_pNPCList->m_nCount = 6;                                                           \
+        m_pNPCList->m_apszNPC[0] = "NONE";                                                  \
+        m_pNPCList->m_apszNPC[1] = "NPC_EU_POTION";                                         \
+        m_pNPCList->m_apszNPC[2] = "NPC_CA_POTION";                                         \
+        m_pNPCList->m_apszNPC[3] = "NPC_CH_POTION";                                         \
+        m_pNPCList->m_apszNPC[4] = "NPC_WC_POTION";                                         \
+        m_pNPCList->m_apszNPC[5] = "NPC_KT_POTION";                                         \
+        m_vecMissionNPC.push_back(std::string("NPC_EU_POTION"));                            \
+        m_vecMissionNPC.push_back(std::string("NPC_CA_POTION"));                            \
+        m_vecMissionNPC.push_back(std::string("NPC_CH_POTION"));                            \
+        m_vecMissionNPC.push_back(std::string("NPC_WC_POTION"));                            \
+        m_vecMissionNPC.push_back(std::string("NPC_KT_POTION"));                            \
+        m_dw484 = 1;                                                                        \
+        sQuestMission6* pMission = new sQuestMission6;                                      \
+        pMission->m_dwQuest = (DWORD)(DWORD_PTR)g_pEventGameServer;                         \
+        pMission->m_dw11 = 1;                                                               \
+        pMission->m_adw6F[3] = 1;                                                           \
+        pMission->m_dw04 = m_dwID;                                                          \
+        pMission->m_by08 = 0;                                                               \
+        pMission->m_dw09 = QUEST_MISSION_DIALOG;                                            \
+        pMission->m_adw6F[4] = (DWORD)(DWORD_PTR)"NPC_EU_POTION";                           \
+        pMission->m_adw6F[5] = (DWORD)(DWORD_PTR)"NPC_CA_POTION";                           \
+        /* BUG(GS-3692): NPC_EU_POTION again where NPC_WC_POTION belongs. */                \
+        pMission->m_adw6F[6] = (DWORD)(DWORD_PTR)"NPC_EU_POTION";                           \
+        pMission->m_adw6F[7] = (DWORD)(DWORD_PTR)"NPC_CH_POTION";                           \
+        pMission->m_adw6F[8] = (DWORD)(DWORD_PTR)"NPC_KT_POTION";                           \
+        pMission->m_dw15 = (DWORD)(DWORD_PTR)"NPC_EU_POTION";                               \
+        pMission->m_dw0D = (DWORD)(DWORD_PTR)("SN_CON_" Quest);                             \
+        pMission->m_by6A = 1;                                                               \
+        pMission->m_adw1E[0] = (DWORD)(DWORD_PTR)("SN_TALK_" Quest "_01");                  \
+        m_vecMission.push_back(pMission);                                                   \
+        m_adwTalkMenuTitle[0] = (DWORD)(DWORD_PTR)"SN_NPC_KT_POTION_QS";                    \
+        m_adwTalkMenuTitle[5] = (DWORD)(DWORD_PTR)"SN_NPC_KT_POTION_QS";                    \
+        m_pszTalkProgress = "NONE";                                                         \
+        m_pszTalkAccept = "NONE";                                                           \
+        m_pszTalkNoReward = "NONE";                                                         \
+        m_pszTalkCannot = "NONE";                                                           \
+        m_adwTalkMenuTitle[1] = (DWORD)(DWORD_PTR)"SN_NPC_EU_POTION_QS";                    \
+        m_adwTalkMenuTitle[2] = (DWORD)(DWORD_PTR)"SN_NPC_CA_POTION_QS";                    \
+        m_adwTalkMenuTitle[3] = (DWORD)(DWORD_PTR)"SN_NPC_CH_POTION_QS";                    \
+        m_adwTalkMenuTitle[4] = (DWORD)(DWORD_PTR)"SN_NPC_WC_POTION_QS";                    \
+        m_pszTalkFail = "SN_TALK_" Quest "_02";                                             \
+        m_pszTalkReward = "SN_TALK_" Quest "_01";                                           \
+        m_pszChatDeliver = "SN_TALK_" Quest "_03";                                          \
+        return LoadReward(m_dwID, 0) != 0;                                                  \
+    }
+
+// sub_8CC8D0 (quest in esi; QNO_TRADE_TK_SPECIAL_1.cpp, not ported yet - QT2 open point): the
+// talk of the second NPC of the special trade quests (CQNO_TRADE_*_SPECIAL*_1 slot 22).
+int QuestTrade_TalkSecondNPC(CBasicQuest* pQuest, IGObj* pNPC, int nEvent, int nKind,
+                             IGObj* pPlayer);
+
+// Q018 (5 copies, CQNO_TRADE_CH_SPECIAL2_1 / WC_SPECIAL2_1 / TK / RM / AM_SPECIAL_1::vf22): slot
+// 22 (OnEvent01, the talk): the NPC m_apszNPC[0] gets the quest's own talk (TalkFirstNPC, the
+// quest in esi; 0 when the quest is not ready), the NPC m_apszNPC[1] the shared
+// QuestTrade_TalkSecondNPC; another NPC returns CompareText's non-zero result.
+#define QUEST_TRADE_ONEVENT01(Class)                                                        \
+    int Class::OnEvent01(IGObj* pNPC, int nEvent, int nKind, IGObj* pPlayer)                \
+    {                                                                                       \
+        const char* pszCodeName = pNPC->GetCodeName();                                      \
+        int nResult = g_pEventGameServer->CompareText(pszCodeName, m_pNPCList->m_apszNPC[0]); \
+        if (!nResult)                                                                       \
+        {                                                                                   \
+            if (!m_bReady)                                                                  \
+                return 0;                                                                   \
+            return TalkFirstNPC(pPlayer, pNPC, nKind);                                      \
+        }                                                                                   \
+        nResult = g_pEventGameServer->CompareText(pszCodeName, m_pNPCList->m_apszNPC[1]);   \
+        if (nResult)                                                                        \
+            return nResult;                                                                 \
+        return QuestTrade_TalkSecondNPC(this, pNPC, nEvent, nKind, pPlayer);                \
+    }
+
+// A quest event handler with one member of its own (0x28 bytes): Name, then the member.
+#define QUEST_EVENT_HANDLER_1(Name, MemberType, Member)                                     \
+    class Name : public CEVENTHandler                                                       \
+    {                                                                                       \
+    public:                                                                                 \
+        virtual int Handle(CGameEventArg* pArg);                                            \
+                                                                                            \
+        MemberType Member;                                                                  \
+    };                                                                                      \
+    C_ASSERT(sizeof(Name) == 0x28);
+
+// The common tail of Q022 / Q024 (OnLeaveWorld of the instance quests): <quest>_Step 3: the
+// handler unlinks itself, 0; above 3: unlinked, 2; up to 2: the player's quest data of
+// g_dwQuestID gets m_bStarted 0 and is saved, unlinked, 2.
+#define QUEST_LEAVE_WORLD_STEP_TAIL(NS)                                                     \
+        DWORD dwStep = *(DWORD*)pPlayer->GetWorldLayerData(#NS "_Step");                    \
+        if (dwStep > 2)                                                                     \
+        {                                                                                   \
+            Unlink();                                                                       \
+            return dwStep == 3 ? 0 : 2;                                                     \
+        }                                                                                   \
+        sBasicQuestData* pData =                                                            \
+            (sBasicQuestData*)(DWORD_PTR)pPlayer->GetQuestData(g_dwQuestID);                \
+        if (pData)                                                                          \
+        {                                                                                   \
+            pData->m_bStarted = 0;                                                          \
+            pPlayer->SaveQuestNow(g_dwQuestID);                                             \
+        }                                                                                   \
+        Unlink();                                                                           \
+        return 2;
+
+// Q022 (4 copies, QNO_RM_OLDWOMAN_6 / QNO_EU_EASTEU_21 / QNO_EU_IVY_3 / QNO_CA_GORIA_7):
+// OnLeaveWorld::Handle (0x28-byte handler: m_pTimer +0x24): {player}: 2 when the player is not
+// in the quest's instance world; else the handler m_pTimer is removed from the handlers
+// (CEventHandlers::RemoveHandler with bUnlink 1), the player's character state 13 is cleared
+// (slot 171 with 0), the time limit of g_dwQuestID reset (slot 113 with 0, 0, 0), then the
+// tail of the step.
+#define QUEST_ON_LEAVE_WORLD_TIMER(NS)                                                      \
+    int NS::OnLeaveWorld::Handle(CGameEventArg* pArg)                                       \
+    {                                                                                       \
+        IGObj* pPlayer = NULL;                                                              \
+        pArg->Read(&pPlayer, 4);                                                            \
+        GOBJ_POSITION pos;                                                                  \
+        if (pPlayer->GetWorldID(&pos)->wGameWorldID != g_InstanceWorld.wGameWorldID)        \
+            return 2;                                                                       \
+        m_pHandlers->RemoveHandler(m_pTimer, 1);                                            \
+        pPlayer->SetCharacterState(13, 0);                                                  \
+        pPlayer->UpdateQuestTimeLimit(g_dwQuestID, 0, 0, 0);                                \
+        QUEST_LEAVE_WORLD_STEP_TAIL(NS)                                                     \
+    }
+
+// Q024 (4 copies, the Baekryoung instance quests 10 / 13 / 15 / 16): OnLeaveWorld::Handle:
+// {player}: 2 when the player is not in the quest's instance world, else the tail of the step.
+#define QUEST_ON_LEAVE_WORLD_STEP(NS)                                                       \
+    int NS::OnLeaveWorld::Handle(CGameEventArg* pArg)                                       \
+    {                                                                                       \
+        IGObj* pPlayer = NULL;                                                              \
+        pArg->Read(&pPlayer, 4);                                                            \
+        GOBJ_POSITION pos;                                                                  \
+        if (pPlayer->GetWorldID(&pos)->wGameWorldID != g_InstanceWorld.wGameWorldID)        \
+            return 2;                                                                       \
+        QUEST_LEAVE_WORLD_STEP_TAIL(NS)                                                     \
+    }

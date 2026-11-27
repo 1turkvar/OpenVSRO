@@ -7,3 +7,6 @@
 // sub_8CD720 (the dynamic initializer; template Q001): CBasicQuest::ctor with "QNO_TRADE_RM_SPECIAL_1", then
 // the vftable of the class.
 BASIC_QUEST_OBJECT(CQNO_TRADE_RM_SPECIAL_1, g_QNO_TRADE_RM_SPECIAL_1, "QNO_TRADE_RM_SPECIAL_1")
+
+// CQNO_TRADE_RM_SPECIAL_1::vf22 (0x8CDDD0; template Q018): slot 22 (OnEvent01).
+QUEST_TRADE_ONEVENT01(CQNO_TRADE_RM_SPECIAL_1)

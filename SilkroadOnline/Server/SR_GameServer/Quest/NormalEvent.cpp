@@ -12,6 +12,7 @@
 #include "SR_GameServer/GObjChar.h"
 #include "SR_GameServer/GObjPC.h"
 #include "SR_GameServer/QuestGameServer.h"
+#include "SR_GameServer/Quest/QuestScriptUtil.h"   // sQuestMenuContext
 #include "BSLib/thread/ScriptState.h"             // g_EventScriptState
 #include <string>
 
@@ -820,4 +821,54 @@ int EventScript_LoadFiles()
 int CNormalEvent::CheckItemCodeName(const char* pszCodeName)
 {
     return RegisterAtRefObj(pszCodeName);
+}
+
+// ---------------------------------------------------------------------------------------------
+// QT2 templates Q019 / Q020 / Q021: the event script copies of the quest script functions
+// LuaSetAchievedSkillPont, LuaGetQuestCurPage / LuaGetMenuResponse and LuaGetJobState
+// (QuestBase.cpp). They read the event script data (g_pEventScriptData, its own player +0x770)
+// and the event script state.
+
+// sub_932260 "LuaOtherEventFlag" (template Q019): the number argument 1 (default 0.0, as int)
+// into the event script data +0x7A0. 0 results.
+int LuaOtherEventFlag(lua_State* L)
+{
+    g_pEventScriptData->m_nOtherEventFlag = (int)g_EventScriptState.OptNumber(1, 0.0);
+    return 0;
+}
+
+// sub_930D50 "LuaGetCurPage" (template Q020): the page of the player's menu context (signed).
+// 1 result.
+int LuaGetCurPage(lua_State* L)
+{
+    sQuestMenuContext* pContext =
+        (sQuestMenuContext*)(DWORD_PTR)g_pEventScriptData->m_pPlayer->GetMenuContext();
+    g_EventScriptState.PushNumber((double)(int)pContext->m_dwPage);
+    return 1;
+}
+
+// sub_931830 "LuaGetEventMenuResponse" (template Q020): the answer of the player's menu context
+// (signed). 1 result.
+int LuaGetEventMenuResponse(lua_State* L)
+{
+    sQuestMenuContext* pContext =
+        (sQuestMenuContext*)(DWORD_PTR)g_pEventScriptData->m_pPlayer->GetMenuContext();
+    g_EventScriptState.PushNumber((double)(int)pContext->m_dwResponse);
+    return 1;
+}
+
+// sub_931130 "LuaGetPlayerLevel" (template Q021): the player's level (slot 73). 1 result.
+int LuaGetPlayerLevel(lua_State* L)
+{
+    int nLevel = g_pEventScriptData->m_pPlayer->GetLevel();
+    g_EventScriptState.PushNumber((double)nLevel);
+    return 1;
+}
+
+// sub_931490 "LuaGetPlayerGender" (template Q021): the player's gender (slot 147). 1 result.
+int LuaGetPlayerGender(lua_State* L)
+{
+    int nGender = g_pEventScriptData->m_pPlayer->GetGender();
+    g_EventScriptState.PushNumber((double)nGender);
+    return 1;
 }

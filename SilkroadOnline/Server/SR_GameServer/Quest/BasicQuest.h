@@ -111,6 +111,7 @@ struct sBasicQuestData
     BYTE    m_by08;                 // +8 1 -> 2 when the quest is completed (slot 69)
     BYTE    m_by09;                 // +9
     WORD    m_w0A;                  // +A 1: the dialog item was picked up (CQTUTORIAL2_CH_3)
+    WORD    m_w0C;                  // +C (QT2) cleared by the drop slots of template Q012
 };
 
 // The volatile quest data of a player (IGObj::GetVolatileQuestData): the player event handlers
