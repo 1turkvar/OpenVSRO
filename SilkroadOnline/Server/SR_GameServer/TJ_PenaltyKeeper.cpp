@@ -26,6 +26,7 @@
 #include "SR_GameServer/AsyncQuery_TimedJob.h"
 #include "SR_GameServer/GameServerExtern.h"
 #include "SR_GameServer/GameWorldExtern.h"     // CGObjPC::Disconnect
+#include "NavMesh_new/RegionManagerBody.h"      // IRegionManager::ResolveMove (slot 12)
 #include "SR_GameServer/ZoeZoeRnd.h"
 #include "SR_GameServer/GObjCOS.h"
 #include "SR_GameServer/GSkillObject.h"        // Buff_End, SkillParamBlock_New
@@ -572,6 +573,50 @@ LONG RocTop_SendNotice(const std::string& strText)
     // BUG(GS-1250): CMainProcess::SendToShardManager already gave the packet back to the pool
     // when a shard manager session exists; it is released a second time here.
     return g_pBSNet->ReleaseMsg(pMsg);
+}
+
+// sub_64AEE0 (chunk 95). The users are walked with checked iterators (sub_487A50).
+void CManager_D6A9F8::ExpelUsersToMountainGate(const ROC_WORLD_KEY* pKey)
+{
+    std::string strGate("STORE_RC_TAHOMET_GATE", 0x15);
+    const RefObjCommon* pRef = reinterpret_cast<const RefObjCommon*>(
+        GameReferenceData_FindObjByCodeName(GetSingleton_CGameReferenceData(), strGate));
+    if (!pRef || !pRef->pTeleport)
+        return;
+    const char* pszName = pRef->pTeleport->CodeName128.c_str();
+    int nLinkLen = lstrlenA("GATE_RC_MOUNTAIN_GATE");
+    int nNameLen = lstrlenA(pszName);
+    if (CompareStringA(0x400, 0x10001, pszName, nNameLen, "GATE_RC_MOUNTAIN_GATE", nLinkLen) !=
+        CSTR_EQUAL)
+        BSAssertFail();
+    if (!pRef->pTeleport)
+    {
+        BSAssertFail();
+        return;
+    }
+    Vector3 vPos;
+    WORD wRegionID = 0;
+    WORD wGenWorld;
+    reinterpret_cast<const AJ_POINT_RECORD*>(pRef->pTeleport)->Get48(&vPos, &wRegionID,
+                                                                       &wGenWorld);
+    CGameWorld* pWorld = GetSingleton_CGameWorldMgr()->FindWorld(pKey->wWorldID);
+    if (!pWorld)
+        return;
+    CGameWorldLayer* pLayer = pWorld->GetLayer(pKey->wLayer);
+    if (!pLayer)
+        return;
+    GObjUserMap* pUsers = pLayer->GetUsers();
+    for (GObjUserMap::iterator it = pUsers->begin(); it != pUsers->end(); ++it)
+    {
+        CGObj* pUser = it->second;
+        if (!pUser)
+            continue;
+        GOBJ_POSITION pos;
+        if (*(DWORD*)pUser->GetWorldID(&pos) != *(const DWORD*)pKey)
+            continue;
+        DWORD dwWorld = MAKELONG(1, 1);
+        pUser->MoveTo(&dwWorld, wRegionID, vPos.x, vPos.y, vPos.z, 2);
+    }
 }
 
 // sub_64B7C0
@@ -1414,6 +1459,13 @@ int CTimedJob::Slot13()
 // nullsub_2 (0x9371F0, shared)
 void CTimedJob::OnOwnerStateChanged(int /*nKind*/, int /*nValue*/)
 {
+}
+
+// sub_650C00
+// sub_6508F0 (chunk 95)
+BOOL CTimedJobManager::HasJob(CTimedJob* pJob)
+{
+    return m_setJobs.find(pJob) != m_setJobs.end();
 }
 
 // sub_650C00
@@ -2416,6 +2468,245 @@ void CFlagWorldManager::ReleaseFlag(CGObj* pObj)
     }
     ((CGObjPC*)pObj)->SetAsyncQueryPending(0);
     ((CGObjPC*)pObj)->vf426();
+}
+
+// ---------------------------------------------------------------------------------------------
+// CFlagWorldManager: the flag holder (chunk 95)
+
+namespace
+{
+
+// 0x34B1 {0xFF, byKind} to the object.
+void FlagWorld_SendNotice(CGObj* pObj, BYTE byKind)
+{
+    CMsg* pMsg = pObj->AllocMsgForPeer(0x34B1);
+    BYTE byFF = 0xFF;
+    pMsg->WriteBytes(&byFF, 1);
+    pMsg->WriteBytes(&byKind, 1);
+    pObj->SendMsgToPeer(pMsg);
+}
+
+}  // namespace
+
+// sub_6470A0. The match lookup is the folded CPartyManager::FindParty code.
+void CFlagWorldManager::TakeFlagNPC(CGObj* pNPC, CGObj* pPC)
+{
+    if (!pPC || !pNPC || !pPC->IsPC() || !pNPC->IsNPC())
+        return;
+    GOBJ_PLACE place = pPC->GetPlace();
+    if (g_pRegionManager->ResolveMove(1, 1, &pNPC->GetPlace(), &place, NULL, NULL) == 1)
+    {
+        FlagWorld_SendNotice(pPC, 0x18);
+        return;
+    }
+    pNPC->SetLifeState(3, 0xFF, 0.0f);
+    GOBJ_POSITION pos;
+    MatchMap::iterator it = m_mapMatch.find(*(DWORD*)pPC->GetWorldID(&pos));
+    if (it == m_mapMatch.end() || !it->second)
+    {
+        BSAssertFail();
+        return;
+    }
+    DWORD dwJID = pPC->GetJID();
+    GOBJ_POSITION posKey;
+    SetFlagHolder((const DWORD*)pPC->GetWorldID(&posKey), dwJID);
+    ((CGObjPC*)pPC)->vf426();
+}
+
+// sub_6471D0. The checked tree iterators of the team map are walked as plain iterators; for a
+// player that is not the holder the loop stops at its first entry (no message).
+void CFlagWorldManager::OnPlayerDead(CGObj* pObj)
+{
+    if (!pObj)
+        return;
+    GOBJ_POSITION pos;
+    MatchMap::iterator itMatch = m_mapMatch.find(*(DWORD*)pObj->GetWorldID(&pos));
+    if (itMatch == m_mapMatch.end() || !itMatch->second)
+        return;
+    CFlagWorldMatch* pMatch = itMatch->second;
+    BOOL bHolder = FALSE;
+    if (pMatch->m_dwHolderJID == pObj->GetJID())
+    {
+        bHolder = TRUE;
+        if (!g_pFlagWorldManager)
+            BSAssertFail();
+        GOBJ_POSITION posKey;
+        if (!SpawnMonsterAt("NPC_EVENT_FLAGWAR_FLAG", &pObj->GetPlace(),
+                            (const WORD*)pObj->GetWorldID(&posKey), 0.0f))
+        {
+            BSAssertFail();
+            return;
+        }
+        GOBJ_POSITION posHolder;
+        SetFlagHolder((const DWORD*)pObj->GetWorldID(&posHolder), 0);
+        for (int i = 0; i < 3; ++i)
+        {
+            pMatch->m_aState[i].m_dw0C = 0;
+            pMatch->m_aState[i].m_dw08 = 0;
+            pMatch->m_aState[i].m_dw04 = 1;
+        }
+    }
+    for (CFlagWorldMatch::TeamByJIDMap::iterator it = pMatch->m_mapTeam.begin();
+         it != pMatch->m_mapTeam.end(); ++it)
+    {
+        if (!bHolder)
+            break;
+        CGObjPC* pPC = CGame::FindPCByJID(it->first);
+        if (!pPC)
+            continue;
+        GOBJ_POSITION posPC;
+        if (*(DWORD*)GObj_Cast(pPC)->GetWorldID(&posPC) != pMatch->GetWorldLayer())
+            continue;
+        FlagWorld_SendNotice(GObj_Cast(pPC), 0x0F);
+    }
+}
+
+// sub_647D40. The checked tree iterators of the team map are walked as plain iterators.
+void CFlagWorldManager::SetFlagHolder(const DWORD* pdwWorldLayer, DWORD dwJID)
+{
+    MatchMap::iterator itMatch = m_mapMatch.find(*pdwWorldLayer);
+    if (itMatch == m_mapMatch.end() || !itMatch->second)
+    {
+        BSAssertFail();
+        return;
+    }
+    CFlagWorldMatch* pMatch = itMatch->second;
+    if (!dwJID)
+    {
+        if (pMatch->m_dwHolderJID)
+        {
+            CGObjPC* pOld = CGame::FindPCByJID(pMatch->m_dwHolderJID);
+            if (pOld)
+            {
+                BYTE byTeam = pMatch->GetTeamOfJID(pMatch->m_dwHolderJID);
+                if (byTeam > 1)
+                {
+                    BSAssertFail();
+                    LogPrintf(0x2000001, "Abnormal Team Number!!. TeamNo : %d", byTeam);
+                    return;
+                }
+                pMatch->m_dwC4 = 0;
+                const RefSkill* pSkill = byTeam ? m_pFlagSkill2 : m_pFlagSkill1;
+                ((CGObjChar*)pOld)->m_SkillBlock.EndBuff((DWORD)pSkill->ID);
+                pOld->SetAsyncQueryPending(0);
+            }
+        }
+        pMatch->SetHolderJID(dwJID);
+        return;
+    }
+    if (dwJID == pMatch->m_dwHolderJID)
+    {
+        pMatch->SetHolderJID(dwJID);
+        return;
+    }
+    CGObjPC* pPC = CGame::FindPCByJID(dwJID);
+    if (!pPC)
+    {
+        pMatch->SetHolderJID(dwJID);
+        return;
+    }
+    BYTE byTeam = pMatch->GetTeamOfJID(dwJID);
+    if (byTeam > 1)
+    {
+        LogPrintf(0x2000001, "Abnormal TeamNumber for Flagworld!!. TeamNo : %d", byTeam);
+        BSAssertFail();
+        return;
+    }
+    const RefSkill* pSkill = byTeam ? m_pFlagSkill2 : m_pFlagSkill1;
+    if (!pSkill)
+    {
+        LogPrintf(0x2000001, "EngageBuffSkill Failed. m_pSkillEffect[ %d ] == NULL", byTeam);
+        BSAssertFail();
+        return;
+    }
+    // The binary tests the address of the skill block (+0xA30) for NULL.
+    if ((DWORD_PTR)pPC == (DWORD_PTR)0 - FIELD_OFFSET(CGObjChar, m_SkillBlock))
+    {
+        LogPrintf(0x2000001, "SkillManager is NULL!!!");
+        BSAssertFail();
+        return;
+    }
+    if (!((CGObjChar*)pPC)->m_SkillBlock.UseSkill(reinterpret_cast<const CSkillData*>(pSkill),
+                                                  0, 0))
+    {
+        LogPrintf(0x2000001, "EngageBuffSkill Failed( %s). TeamNo : %d",
+                  pSkill->Basic_Code.c_str(), byTeam);
+        BSAssertFail();
+        return;
+    }
+    pMatch->m_dwC4 = GetTickCount();
+    for (CFlagWorldMatch::TeamByJIDMap::iterator it = pMatch->m_mapTeam.begin();
+         it != pMatch->m_mapTeam.end(); ++it)
+    {
+        BYTE byEntryTeam = it->second;
+        CGObjPC* pMember = CGame::FindPCByJID(it->first);
+        if (!pMember)
+            continue;
+        GOBJ_POSITION pos;
+        if (*(DWORD*)GObj_Cast(pMember)->GetWorldID(&pos) != pMatch->GetWorldLayer())
+            continue;
+        CMsg* pMsg = GObj_Cast(pMember)->AllocMsgForPeer(0x34B1);
+        BYTE byFF = 0xFF;
+        pMsg->WriteBytes(&byFF, 1);
+        if (byEntryTeam == byTeam)
+        {
+            BYTE byKind = 9;
+            pMsg->WriteBytes(&byKind, 1);
+            *pMsg << GObj_Cast(pPC)->GetCharName();
+        }
+        else
+        {
+            BYTE byKind = 10;
+            pMsg->WriteBytes(&byKind, 1);
+        }
+        GObj_Cast(pMember)->SendMsgToPeer(pMsg);
+    }
+    pPC->SetAsyncQueryPending(0);
+    pMatch->SetHolderJID(dwJID);
+}
+
+// DB_AddFlagEventParticipant (0x6480E0)
+// sub_6484E0
+void CFlagWorldManager::BeginParticipation(DWORD dwEntryOpen)
+{
+    m_bEntryOpen = dwEntryOpen;
+    OnMsgKind2();
+}
+
+// sub_6484F0. The broadcast of kind 3 is inlined (SendKindToWorlds' code).
+void CFlagWorldManager::EndParticipation()
+{
+    m_listParticipant.clear();
+    SendKindToWorlds(3);
+}
+
+// sub_648550
+void CFlagWorldManager::SendKindToWorlds(BYTE byKind)
+{
+    CMsg* pMsg = g_pBSNet->AllocMsg(FALSE);
+    pMsg->SetOpcode(0x34B1);
+    pMsg->WriteBytes(&byKind, 1);
+    GetSingleton_CGameWorldMgr()->Broadcast(pMsg);
+}
+
+// sub_6485A0
+void CFlagWorldManager::FinishFlagWorld()
+{
+    OnFinished();
+}
+
+// DB_AddFlagEventParticipant (0x6480E0)
+BOOL CFlagWorldManager::AddEventParticipant(CGObjPC* pPC)
+{
+    if (!pPC || !GObj_Cast(pPC)->IsPC())
+        return FALSE;
+    char szQuery[0xC00];
+    StringCchPrintfA(szQuery, 0xC00, "exec _AddFlagEventParticipant %d",
+                     GObj_Cast(pPC)->GetJID());
+    std::string strQuery(szQuery);
+    AQ_BrutalQuery::Post(strQuery.c_str());
+    FlagWorld_SendNotice(GObj_Cast(pPC), 0x0C);
+    return TRUE;
 }
 
 // Rewrite helpers of sub_647460 / sub_647880 (both bodies repeat this code inline).

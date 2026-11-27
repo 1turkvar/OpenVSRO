@@ -87,6 +87,29 @@ GAME_TRIGGER_DEFINE_ON_EVENT(CGameTriggerEvent_POSITION_EVENTZONE)
 GAME_TRIGGER_DEFINE_ON_EVENT(CGameTriggerEvent_MONSTER_KILL)
 
 // sub_699DA0
+// sub_699CF0 (chunk 95)
+void CGameTriggerEventComposite::ReleaseEvents()
+{
+    for (size_t i = 0; !m_vecEvent.empty() && i < m_vecEvent.size(); ++i)
+        m_vecEvent[i]->Release();
+    m_vecEvent.clear();
+}
+
+// sub_699CC0 (chunk 95)
+int CGameTriggerEventComposite::ResetEvents()
+{
+    if (!m_vecEvent.empty())
+        ReleaseEvents();
+    return 1;
+}
+
+// CGameTriggerEventComposite::vf04 (0x699D90, chunk 95). eax: ReleaseEvents' leftover.
+void CGameTriggerEventComposite::Release()
+{
+    ReleaseEvents();
+}
+
+// sub_699DA0
 int CGameTriggerEventComposite::AddEvent(CGameTriggerEvent* pEvent)
 {
     if (!pEvent)

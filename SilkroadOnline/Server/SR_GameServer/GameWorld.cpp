@@ -39,6 +39,7 @@
 #include "SR_GameServer/BattleArena.h"           // BattleArena_HasGameWorld
 #include "SR_GameServer/BattleArenaInfoFlag.h"   // CBattleArenaManager::OnMemberEvent
 #include "SR_GameServer/TriggeredActor.h"        // CFlagWorldManager
+#include "SR_GameServer/Transaction.h"           // GetSingleton_CLogBuilder
 #include "SR_GameServer/GObjChar.h"              // CGObjChar::StopMove
 
 // sub_5ECFB0. Not a CWicket member (the wicket's +8 is its world key); the object's +8 is read
@@ -1038,6 +1039,52 @@ int OnEventZoneEntered::Handle(CGameEventArg* pArg)
         pObj->SendMsgToPeer(pMsg);
     }
     return 3;
+}
+
+// FLAG_WORLD_EVENT_HANDLERS::OnResurrectMyChar::vf01
+// FLAG_WORLD_EVENT_HANDLERS::OnDead::vf01 (chunk 95; victim, killer): a dead player drops the
+// flag (CFlagWorldManager::OnPlayerDead, ReleaseFlag; the manager asserted before each); a
+// killing player whose level is at most 9 from the victim's gets one
+// ITEM_ETC_E080723_ICETROPHY, logged (CLogBuilder::LogChar 0xEA with the time of the manager's
+// m_dt60 and {3, the killer's level}) when the add result's low WORD is 1. 1; 2 without both or
+// for a victim that is no player.
+int OnDead::Handle(CGameEventArg* pArg)
+{
+    DWORD dwVictim = 0;
+    DWORD dwKiller = 0;
+    pArg->Read(&dwVictim, 4);
+    pArg->Read(&dwKiller, 4);
+    CGObj* pVictim = (CGObj*)dwVictim;
+    if (!pVictim)
+        return 2;
+    CGObj* pKiller = (CGObj*)dwKiller;
+    if (!pKiller || !pVictim->IsPC())
+        return 2;
+    if (!g_pFlagWorldManager)
+        BSAssertFail();
+    g_pFlagWorldManager->OnPlayerDead(pVictim);
+    if (!g_pFlagWorldManager)
+        BSAssertFail();
+    g_pFlagWorldManager->ReleaseFlag(pVictim);
+    // The lower and the higher level of the two (each level read again from the object).
+    CGObj* pLow = pKiller->GetLevel() >= pVictim->GetLevel() ? pVictim : pKiller;
+    BYTE byLow = pLow->GetLevel();
+    CGObj* pHigh = pKiller->GetLevel() <= pVictim->GetLevel() ? pVictim : pKiller;
+    BYTE byHigh = pHigh->GetLevel();
+    if (pKiller->IsPC() && (int)byHigh - (int)byLow <= 9)
+    {
+        DWORD dwResult = 0;
+        pKiller->AddItem_EXT(0, "ITEM_ETC_E080723_ICETROPHY", 1, &dwResult, 1, 0, 0, 0, 0, 1, 0,
+                             0);
+        if ((WORD)dwResult == 1)
+        {
+            DWORD dwTime = (DWORD)GetSingleton_CFlagWorldManager()->m_dt60.GetTime();
+            CLogBuilder* pLog = GetSingleton_CLogBuilder();
+            DWORD dwLevel = (DWORD)pKiller->GetLevel() << 8;
+            pLog->LogChar(NULL, (CGObjPC*)pKiller, 0xEA, dwTime, dwLevel | 3);
+        }
+    }
+    return 1;
 }
 
 // FLAG_WORLD_EVENT_HANDLERS::OnResurrectMyChar::vf01

@@ -18,6 +18,14 @@
 #include "SR_GameServer/GObjRelationMgr.h"      // GameMsg_Alloc
 #include "SR_GameServer/Guild.h"
 #include "SR_GameServer/SiegeFortressCommon.h"
+#include <strsafe.h>
+#include "ServerCommon/RefDataObj.h"            // RefObjCommon::pTeleport
+#include "ServerCommon/ReferenceData.h"         // RefTeleportRow
+#include "SR_GameServer/Game.h"                 // CGame::RemoveObject
+#include "SR_GameServer/GameEventArg.h"
+#include "SR_GameServer/GameExtern.h"           // GameReferenceData_FindObjByCodeName
+#include "SR_GameServer/GItemMonsterCapsule.h"  // GameReferenceData_FindSkillByCodeName
+#include "SR_GameServer/GObjChar.h"             // m_SkillBlock
 
 // GameWorldSiege.cpp: the members of CGameWorld_Siege (GameWorld.h) ported so far.
 
@@ -493,6 +501,298 @@ BYTE CGameWorld_RocFront::OnPCLeave(CGObjPC* pPC, WORD wLayerID)
 }
 
 // ---------------------------------------------------------------------------------------------
+// The Roc world event handlers (chunk 95)
+
+namespace
+{
+
+// The layer data value of the object as a DWORD (the handlers read and write only the low
+// DWORD of the __int64 values).
+inline DWORD* GetRocData(CGObj* pObj, const char* pszName)
+{
+    return (DWORD*)pObj->GetWorldLayerData(pszName);
+}
+
+// The code name of the object equals pszName (CompareStringA, locale 0x400, NORM_IGNORECASE |
+// NORM_IGNOREKANATYPE).
+inline BOOL IsRocCodeName(CGObj* pObj, const char* pszName)
+{
+    const char* pszCodeName = pObj->GetCodeName();
+    int nLen2 = lstrlenA(pszName);
+    int nLen1 = lstrlenA(pszCodeName);
+    return CompareStringA(0x400, 0x10001, pszCodeName, nLen1, pszName, nLen2) == CSTR_EQUAL;
+}
+
+// The teleport of the gate structure pszGate (asserted when its code name is not pszLink,
+// Util_StrCmpNoCase); NULL without the structure reference or its teleport.
+const RefTeleportRow* FindRocGateTeleport(const char* pszGate, const char* pszLink)
+{
+    const RefObjCommon* pRef = (const RefObjCommon*)GameReferenceData_FindObjByCodeName(
+        GetSingleton_CGameReferenceData(), std::string(pszGate));
+    if (!pRef || !pRef->pTeleport)
+        return NULL;
+    if (Util_StrCmpNoCase(pRef->pTeleport->CodeName128.c_str(), pszLink))
+        BSAssertFail();
+    return pRef->pTeleport;
+}
+
+// The inlined tail of ROCFRONT OnDead / ROCTOP OnRocDead: a structure INS_QUEST_TELEPORT
+// (CManager_D6A9F8::CreateStruct for the world / layer of pVictim) enters that world at the
+// place; it gets the teleport of the gate pszGate (target the gate point: kind 2, world / layer
+// 1 / 1, the region and position of Get48) for the users of the instance world of pKiller (their
+// IDs in the set, kind GOBJ_SPAWN_IN_SET). The capability is attached again after every
+// inserted user. -1 on success (the caller goes on); 9999 without the structure, when it cannot
+// enter (removed again) or an attach fails; 0 without the gate or its teleport.
+int SpawnRocQuestTeleport(CGObj* pVictim, CGObj* pKiller, GOBJ_PLACE place,
+                          const char* pszGate, const char* pszLink)
+{
+    std::string strName("INS_QUEST_TELEPORT");
+    if (!g_pRocTopManager)
+        BSAssertFail();
+    GOBJ_POSITION pos;
+    CGObjChar* pStruct =
+        CManager_D6A9F8::CreateStruct(&strName, *(DWORD*)pVictim->GetWorldID(&pos));
+    if (!pStruct)
+        return 9999;
+    if (!pStruct->EnterWorld(*(DWORD*)pVictim->GetWorldID(&pos), place, place, 0.0f, 1))
+    {
+        GetSingleton_CGame()->RemoveObject(pStruct);
+        return 9999;
+    }
+    const RefTeleportRow* pTeleport = FindRocGateTeleport(pszGate, pszLink);
+    if (!pTeleport)
+        return 0;
+    Vector3 vPos;
+    WORD wRegionID = 0;
+    WORD wGenWorld;
+    reinterpret_cast<const AJ_POINT_RECORD*>(pTeleport)->Get48(&vPos, &wRegionID, &wGenWorld);
+    GOBJ_SPAWN_INFO info;
+    GAME_POINT aPoint[5];
+    for (int i = 0; i < 5; ++i)
+        GamePoint_InitTarget(&aPoint[i]);
+    aPoint[0].dw00 = 2;
+    aPoint[0].dw08 = MAKELONG(1, 1);
+    aPoint[0].wRegionID = wRegionID;
+    aPoint[0].x = vPos.x;
+    aPoint[0].y = vPos.y;
+    aPoint[0].z = vPos.z;
+    info.vecPoint.push_back(aPoint[0]);
+    info.x.nKind = GOBJ_SPAWN_IN_SET;
+    GObjUserMap* pUsers = pKiller->GetInstanceWorldUsers();
+    for (GObjUserMap::iterator it = pUsers->begin(); it != pUsers->end(); ++it)
+    {
+        CGObj* pUser = it->second;
+        if (!pUser)
+            continue;
+        info.x.setID.insert((DWORD)pUser->GetID64());
+        if (!pStruct->AttachCustomTeleportCapability((DWORD)(DWORD_PTR)&info))
+            return 9999;
+    }
+    return -1;
+}
+
+// Every user of the map is moved (slot 222, mode 2) to world / layer 1 / 1 at the point.
+void MoveRocUsers(GObjUserMap* pUsers, WORD wRegionID, const Vector3& vPos)
+{
+    for (GObjUserMap::iterator it = pUsers->begin(); it != pUsers->end(); ++it)
+    {
+        CGObj* pUser = it->second;
+        if (!pUser)
+            continue;
+        DWORD dwWorld = MAKELONG(1, 1);
+        pUser->MoveTo(&dwWorld, wRegionID, vPos.x, vPos.y, vPos.z, 2);
+    }
+}
+
+// The place of the Tahomet Roc of the Roc front (region 0x64BD); cell, mesh object and the
+// WORD after the region stay those of pObj.
+GOBJ_PLACE RocFrontTahometPlace(CGObj* pObj)
+{
+    GOBJ_PLACE place = pObj->GetPlace();
+    place.wRegionID = 25789;
+    place.x = 1002.03f;
+    place.y = -12.72f;
+    place.z = 943.96997f;
+    return place;
+}
+
+}  // namespace
+
+namespace ROCFRONT_WORLD_EVENT_HANDLERS
+{
+
+// ROCFRONT_WORLD_EVENT_HANDLERS::OnUpdate_InitialSpawn::vf01: once per layer (Initialized 0) the
+// Tahomet Roc is spawned with OnDead; the layer gets OnLeaveWorld (event 4) and
+// OnPartyStatusChanged (kind 1, event 22); the Roc front data starts at step 0. 2 without a
+// player, 0 when initialised or the monster did not spawn, 1 after the spawn.
+// BUG(GS-3072): the WORD after the region of the spawn place is uninitialised stack in the
+// binary (the player's place WORD here).
+int OnUpdate_InitialSpawn::Handle(CGameEventArg* pArg)
+{
+    DWORD dwObj = 0;
+    pArg->Read(&dwObj, 4);
+    CGObj* pObj = (CGObj*)dwObj;
+    if (!pObj || !pObj->IsPC())
+        return 2;
+    DWORD* pdwInit = GetRocData(pObj, "RocWorld_Front_Initialized");
+    DWORD* pdwNext = GetRocData(pObj, "RocWorld_Front_NextEventTime");
+    DWORD* pdwElapsed = GetRocData(pObj, "RocWorld_Front_ElapsedTime");
+    DWORD* pdwStep = GetRocData(pObj, "RocWorld_Front_Step");
+    DWORD* pdwLast = GetRocData(pObj, "RocWorld_Front_LastTime");
+    if (*pdwInit)
+        return 0;
+    GOBJ_PLACE place = RocFrontTahometPlace(pObj);
+    std::string strName("MOB_RM_TAHOMET_ROC");
+    if (!g_pRocTopManager)
+        BSAssertFail();
+    GOBJ_POSITION pos;
+    CGObj* pMonster = CManager_D6A9F8::SpawnMonster(
+        (const ROC_WORLD_KEY*)pObj->GetWorldID(&pos), strName, place);
+    if (!pMonster)
+        return 0;
+    CEVENTHandler* pDead = new OnDead;
+    pMonster->GetEventHandlers()->AddHandler(0, 2, pDead, NULL);
+    CEVENTHandler* pParty = new OnPartyStatusChanged;
+    OnLeaveWorld* pLeave = new OnLeaveWorld;
+    pLeave->m_pPartyHandler = pParty;
+    m_pHandlers->AddHandler(0, 4, pLeave, NULL);
+    m_pHandlers->AddHandler(1, 22, pParty, NULL);
+    *pdwInit = 1;
+    *pdwNext = 0;
+    *pdwElapsed = 0;
+    *pdwStep = 0;
+    *pdwLast = GetTickCount();
+    pObj->SetWorldLayerData("RocWorld_Front_Initialized", (const __int64*)pdwInit);
+    pObj->SetWorldLayerData("RocWorld_Front_NextEventTime", (const __int64*)pdwNext);
+    pObj->SetWorldLayerData("RocWorld_Front_ElapsedTime", (const __int64*)pdwElapsed);
+    pObj->SetWorldLayerData("RocWorld_Front_Step", (const __int64*)pdwStep);
+    pObj->SetWorldLayerData("RocWorld_Front_LastTime", (const __int64*)pdwLast);
+    return 1;
+}
+
+// ROCFRONT_WORLD_EVENT_HANDLERS::OnUpdate::vf01: the elapsed time grows by the ticks since the
+// last update; at step 1, once it reaches the next event time, every user of the instance world
+// goes to the gate point of STORE_ROC_FRONT_GATE (world 1; the gate is looked up per user). 2
+// without an initialised world or for a step other than 0 / 1 (asserted), else 0.
+int OnUpdate::Handle(CGameEventArg* pArg)
+{
+    DWORD dwObj = 0;
+    pArg->Read(&dwObj, 4);
+    CGObj* pObj = (CGObj*)dwObj;
+    if (!pObj || !*GetRocData(pObj, "RocWorld_Front_Initialized"))
+        return 2;
+    DWORD* pdwNext = GetRocData(pObj, "RocWorld_Front_NextEventTime");
+    DWORD* pdwElapsed = GetRocData(pObj, "RocWorld_Front_ElapsedTime");
+    DWORD* pdwStep = GetRocData(pObj, "RocWorld_Front_Step");
+    DWORD* pdwLast = GetRocData(pObj, "RocWorld_Front_LastTime");
+    *pdwElapsed += GetTickCount() - *pdwLast;
+    *pdwLast = GetTickCount();
+    if (!*pdwStep)
+        return 0;
+    if (*pdwStep != 1)
+    {
+        BSAssertFail();
+        return 2;
+    }
+    if (*pdwElapsed < *pdwNext)
+        return 0;
+    GObjUserMap* pUsers = pObj->GetInstanceWorldUsers();
+    for (GObjUserMap::iterator it = pUsers->begin(); it != pUsers->end(); ++it)
+    {
+        CGObj* pUser = it->second;
+        if (!pUser)
+            continue;
+        const RefObjCommon* pRef = (const RefObjCommon*)GameReferenceData_FindObjByCodeName(
+            GetSingleton_CGameReferenceData(), std::string("STORE_ROC_FRONT_GATE"));
+        if (!pRef || !pRef->pTeleport)
+            return 0;
+        if (Util_StrCmpNoCase(pRef->pTeleport->CodeName128.c_str(), "GATE_RC_ROC_FRONT_GATE"))
+            BSAssertFail();
+        if (!pRef->pTeleport)
+        {
+            BSAssertFail();
+            return 0;
+        }
+        Vector3 vPos;
+        WORD wRegionID = 0;
+        WORD wGenWorld;
+        reinterpret_cast<const AJ_POINT_RECORD*>(pRef->pTeleport)->Get48(&vPos, &wRegionID,
+                                                                           &wGenWorld);
+        DWORD dwWorld = MAKELONG(1, 1);
+        pUser->MoveTo(&dwWorld, wRegionID, vPos.x, vPos.y, vPos.z, 2);
+    }
+    return 0;
+}
+
+// ROCFRONT_WORLD_EVENT_HANDLERS::OnPartyStatusChanged::vf01 (player, kind byte, JID): kind 1,
+// or kind 3 for the player's own JID, sends the player home (UIIT_MSG_QUEST_INS_CONDITION,
+// BanToDefaultWorld 5) and unlinks the handler. 0.
+int OnPartyStatusChanged::Handle(CGameEventArg* pArg)
+{
+    DWORD dwObj = 0;
+    BYTE byKind = 0;
+    DWORD dwJID = 0;
+    pArg->Read(&dwObj, 4);
+    pArg->Read(&byKind, 1);
+    pArg->Read(&dwJID, 4);
+    CGObj* pObj = (CGObj*)dwObj;
+    if (byKind == 1 || (byKind == 3 && dwJID == pObj->GetJID()))
+    {
+        pObj->SendQuestEventMessage((DWORD)(DWORD_PTR)"UIIT_MSG_QUEST_INS_CONDITION", 1, 0);
+        pObj->BanToDefaultWorld(5);
+        Unlink();
+    }
+    return 0;
+}
+
+// ROCFRONT_WORLD_EVENT_HANDLERS::OnDead::vf01 (victim, killer): when the Tahomet Roc dies by a
+// killer, the teleport structure INS_QUEST_TELEPORT appears at the Tahomet place (the killer's
+// cell) with the gate of STORE_ROC_FRONT_GATE for the users of the instance; the world goes to
+// step 1 with the next event 60 s later and the handler unlinks itself. 1; 2 for another
+// monster or without a killer; else SpawnRocQuestTeleport's 0 / 9999.
+int OnDead::Handle(CGameEventArg* pArg)
+{
+    DWORD dwVictim = 0;
+    DWORD dwKiller = 0;
+    pArg->Read(&dwVictim, 4);
+    pArg->Read(&dwKiller, 4);
+    CGObj* pVictim = (CGObj*)dwVictim;
+    CGObj* pKiller = (CGObj*)dwKiller;
+    if (!IsRocCodeName(pVictim, "MOB_RM_TAHOMET_ROC") || !pKiller)
+        return 2;
+    int nResult = SpawnRocQuestTeleport(pVictim, pKiller, RocFrontTahometPlace(pKiller),
+                                        "STORE_ROC_FRONT_GATE", "GATE_RC_ROC_FRONT_GATE");
+    if (nResult != -1)
+        return nResult;
+    DWORD* pdwNext = GetRocData(pKiller, "RocWorld_Front_NextEventTime");
+    DWORD* pdwElapsed = GetRocData(pKiller, "RocWorld_Front_ElapsedTime");
+    DWORD* pdwStep = GetRocData(pKiller, "RocWorld_Front_Step");
+    *pdwNext = *pdwElapsed + 60000;
+    *pdwStep = 1;
+    Unlink();
+    return 1;
+}
+
+// ROCFRONT_WORLD_EVENT_HANDLERS::OnLeaveWorld::vf01: the party handler is switched off; the
+// handler unlinks itself. 2 when the world is past step 2, else 0.
+int OnLeaveWorld::Handle(CGameEventArg* pArg)
+{
+    DWORD dwObj = 0;
+    pArg->Read(&dwObj, 4);
+    m_pHandlers->RemoveHandler(m_pPartyHandler, 1);
+    CGObj* pObj = (CGObj*)dwObj;
+    if (*GetRocData(pObj, "RocWorld_Front_Step") > 2)
+    {
+        Unlink();
+        return 2;
+    }
+    Unlink();
+    return 0;
+}
+
+}  // namespace ROCFRONT_WORLD_EVENT_HANDLERS
+
+// ---------------------------------------------------------------------------------------------
 // CGameWorld_RocTop
 
 namespace
@@ -680,3 +980,259 @@ int CGameWorld_RocTop::Slot48()
         return 1;
     return nResult;
 }
+
+// ---------------------------------------------------------------------------------------------
+// ROCTOP_WORLD_EVENT_HANDLERS (chunks 94 / 95)
+
+namespace
+{
+
+// The seal stones of the Roc top (OnUpdate_InitialSpawn): code name, region (a float in the
+// binary's table, 26301 / 26045) and position.
+struct ROC_SEALSTONE_SPAWN
+{
+    const char* pszCodeName;
+    float       fRegion;
+    float       x;
+    float       y;
+    float       z;
+};
+
+const ROC_SEALSTONE_SPAWN s_aRocSealStone[8] =
+{
+    { "MOB_RM_SEALSTONE",   26301.0f, 1031.79f,   17.9f,        165.58f   },
+    { "MOB_RM_SEALSTONE_2", 26045.0f, 467.64999f, 8.04f,        1805.65f  },
+    { "MOB_RM_SEALSTONE_3", 26045.0f, 171.00999f, -0.94999999f, 1311.78f  },
+    { "MOB_RM_SEALSTONE_4", 26045.0f, 436.01999f, -4.3600001f,  779.71997f },
+    { "MOB_RM_SEALSTONE_5", 26045.0f, 999.71002f, -4.0500002f,  550.84003f },
+    { "MOB_RM_SEALSTONE_6", 26045.0f, 1586.4301f, -13.06f,      728.75f   },
+    { "MOB_RM_SEALSTONE_7", 26045.0f, 1582.73f,   17.09f,       1795.8f   },
+    { "MOB_RM_SEALSTONE_8", 26045.0f, 1858.34f,   26.25f,       1241.77f  }
+};
+
+// The minutes of the remaining time messages (the bytes 1E 0F 0A 05 03 01 on the stack of
+// OnTimer_Second_SendMessageTimeRemaining).
+const BYTE s_abyRocTopMinutesLeft[6] = { 30, 15, 10, 5, 3, 1 };
+
+}  // namespace
+
+namespace ROCTOP_WORLD_EVENT_HANDLERS
+{
+
+// ROCTOP_WORLD_EVENT_HANDLERS::OnTimer_Second_SendMessageTimeRemaining::vf01: on the Roc, the
+// layer gets the remaining minutes of EscapeMessageStep (SendToLayer kind 1) and the step goes
+// up (in place, no SetWorldLayerData). 2 without an object, else 4 (once).
+// BUG(GS-3073): the step indexes a 6-byte stack array without a bound; a seventh message would
+// send a byte of the stack beyond it (0 here).
+int OnTimer_Second_SendMessageTimeRemaining::Handle(CGameEventArg* pArg)
+{
+    DWORD dwObj = 0;
+    pArg->Read(&dwObj, 4);
+    CGObj* pObj = (CGObj*)dwObj;
+    if (!pObj)
+        return 2;
+    if (IsRocCodeName(pObj, "MOB_RM_ROC"))
+    {
+        DWORD* pdwStep = GetRocData(pObj, "RocTop_EscapeMessageStep");
+        std::string strText("");
+        if (!g_pRocTopManager)
+            BSAssertFail();
+        GOBJ_POSITION pos;
+        BYTE byMinutes = *pdwStep < 6 ? s_abyRocTopMinutesLeft[*pdwStep] : 0;
+        CManager_D6A9F8::SendToLayer(*(DWORD*)pObj->GetWorldID(&pos), 1, byMinutes, &strText);
+        ++*pdwStep;
+    }
+    return 4;
+}
+
+// ROCTOP_WORLD_EVENT_HANDLERS::OnTimer_Second_WorldClosed::vf01: on the Roc, every user of the
+// open Roc top layer (the manager's world key) goes to the gate point of STORE_RC_TAHOMET_GATE
+// (GATE_RC_MOUNTAIN_GATE, world 1). 2 without the object, the world or the layer; 0 without the
+// gate or its teleport; else 4 (once).
+int OnTimer_Second_WorldClosed::Handle(CGameEventArg* pArg)
+{
+    DWORD dwObj = 0;
+    pArg->Read(&dwObj, 4);
+    CGObj* pObj = (CGObj*)dwObj;
+    if (!pObj)
+        return 2;
+    if (!IsRocCodeName(pObj, "MOB_RM_ROC"))
+        return 4;
+    if (!g_pRocTopManager)
+        BSAssertFail();
+    CManager_D6A9F8* pMgr = g_pRocTopManager;
+    CGameWorldMgr* pWorldMgr = GetSingleton_CGameWorldMgr();
+    ROC_WORLD_KEY key;
+    CGameWorld* pWorld = pWorldMgr->FindWorld(pMgr->GetWorldKey(&key)->wWorldID);
+    if (!pWorld)
+        return 2;
+    if (!g_pRocTopManager)
+        BSAssertFail();
+    CGameWorldLayer* pLayer = pWorld->GetLayer(g_pRocTopManager->GetWorldKey(&key)->wLayer);
+    if (!pLayer)
+        return 2;
+    const RefTeleportRow* pTeleport =
+        FindRocGateTeleport("STORE_RC_TAHOMET_GATE", "GATE_RC_MOUNTAIN_GATE");
+    if (!pTeleport)
+        return 0;
+    Vector3 vPos;
+    WORD wRegionID = 0;
+    WORD wGenWorld;
+    reinterpret_cast<const AJ_POINT_RECORD*>(pTeleport)->Get48(&vPos, &wRegionID, &wGenWorld);
+    MoveRocUsers(pLayer->GetUsers(), wRegionID, vPos);
+    return 4;
+}
+
+// ROCTOP_WORLD_EVENT_HANDLERS::OnSoulDead::vf01 (victim, killer): logged; the layer data
+// "RocTop_<spirit code name>" of the killer gets the elapsed time (in place). 2.
+// BUG(GS-3074): for a victim that is none of the four spirits the index runs one past the name
+// array and reads the zeroed format buffer behind it as a string: the value goes to "RocTop_".
+int OnSoulDead::Handle(CGameEventArg* pArg)
+{
+    DWORD dwVictim = 0;
+    DWORD dwKiller = 0;
+    pArg->Read(&dwVictim, 4);
+    pArg->Read(&dwKiller, 4);
+    CGObj* pVictim = (CGObj*)dwVictim;
+    CGObj* pKiller = (CGObj*)dwKiller;
+    if (!pVictim || !pKiller)
+        return 2;
+    const char* pszKiller = pKiller->GetCharName();
+    LogPrintf(0x3000000, "RocWorldLog SoulDead MonsterCodeName : %s , AttackerID : %s",
+              pVictim->GetCodeName(), pszKiller);
+    std::string astrSpirit[4] =
+    {
+        "MOB_RM_SPIRITS", "MOB_RM_SPIRITS_CLON", "MOB_RM_SPIRITS_CLON2", "MOB_RM_SPIRITS_CLON3"
+    };
+    DWORD i = 0;
+    for (;;)
+    {
+        if (IsRocCodeName(pVictim, astrSpirit[i].c_str()))
+            break;
+        if (++i >= 4)
+            break;
+    }
+    DWORD* pdwElapsed = GetRocData(pKiller, "RocTop_ElapsedTime");
+    char szName[255];
+    memset(szName, 0, sizeof(szName));
+    const char* pszSpirit = i < 4 ? astrSpirit[i].c_str() : "";
+    if (FAILED(StringCchPrintfA(szName, 0xFF, "RocTop_%s", pszSpirit)))
+        BSAssertFail();
+    else
+        *GetRocData(pKiller, szName) = *pdwElapsed;
+    return 2;
+}
+
+// ROCTOP_WORLD_EVENT_HANDLERS::OnTimer_Second::vf01: on the Roc, the Roc object of the layer
+// (RocTop_pRocObject) uses MSKILL_RM_ROC_ATTACK10 (a missing skill is asserted and used anyway).
+// 2 without the object or a Roc object (asserted), else 4 (once).
+int OnTimer_Second::Handle(CGameEventArg* pArg)
+{
+    DWORD dwObj = 0;
+    pArg->Read(&dwObj, 4);
+    CGObj* pObj = (CGObj*)dwObj;
+    if (!pObj)
+        return 2;
+    if (IsRocCodeName(pObj, "MOB_RM_ROC"))
+    {
+        const RefSkill* pSkill = GameReferenceData_FindSkillByCodeName(
+            GetSingleton_CGameReferenceData(), std::string("MSKILL_RM_ROC_ATTACK10"));
+        if (!pSkill)
+            BSAssertFail();
+        CGObjChar* pRoc = (CGObjChar*)(DWORD_PTR)*GetRocData(pObj, "RocTop_pRocObject");
+        if (!pRoc)
+        {
+            BSAssertFail();
+            return 2;
+        }
+        pRoc->m_SkillBlock.UseSkill(reinterpret_cast<const CSkillData*>(pSkill), 0, 0);
+    }
+    return 4;
+}
+
+// ROCTOP_WORLD_EVENT_HANDLERS::OnRocDead::vf01 (victim, killer): logged; when the Roc dies the
+// teleport structure INS_QUEST_TELEPORT appears at the Roc's place with the gate of
+// STORE_RC_TAHOMET_GATE for the users of the killer's instance; the killer's layer goes to step 5
+// with the next event 30 min later. 4 (once); 2 without both objects or for another monster;
+// else SpawnRocQuestTeleport's 0 / 9999.
+int OnRocDead::Handle(CGameEventArg* pArg)
+{
+    DWORD dwVictim = 0;
+    DWORD dwKiller = 0;
+    pArg->Read(&dwVictim, 4);
+    pArg->Read(&dwKiller, 4);
+    CGObj* pVictim = (CGObj*)dwVictim;
+    CGObj* pKiller = (CGObj*)dwKiller;
+    if (!pVictim || !pKiller)
+        return 2;
+    LogPrintf(0x3000000, "RocWorldLog RocDead AttackerID : %s", pKiller->GetCharName());
+    if (!IsRocCodeName(pVictim, "MOB_RM_ROC"))
+        return 2;
+    int nResult = SpawnRocQuestTeleport(pVictim, pKiller, pVictim->GetPlace(),
+                                        "STORE_RC_TAHOMET_GATE", "GATE_RC_MOUNTAIN_GATE");
+    if (nResult != -1)
+        return nResult;
+    DWORD* pdwElapsed = GetRocData(pKiller, "RocTop_ElapsedTime");
+    DWORD* pdwNext = GetRocData(pKiller, "RocTop_NextEventTime");
+    DWORD* pdwStep = GetRocData(pKiller, "RocTop_Step");
+    *pdwNext = *pdwElapsed + 1800000;
+    *pdwStep = 5;
+    return 4;
+}
+
+// ROCTOP_WORLD_EVENT_HANDLERS::OnUpdate_InitialSpawn::vf01: the eight seal stones are spawned
+// in the world / layer of the object (cell, mesh object and the WORD after the region its own),
+// each with OnSealStoneDead (a failed spawn is asserted); then RocTop_Initialstage is 1. 2
+// without an object, else 4 (once).
+int OnUpdate_InitialSpawn::Handle(CGameEventArg* pArg)
+{
+    DWORD dwObj = 0;
+    pArg->Read(&dwObj, 4);
+    CGObj* pObj = (CGObj*)dwObj;
+    if (!pObj)
+        return 2;
+    DWORD* pdwStage = GetRocData(pObj, "RocTop_Initialstage");
+    for (int i = 0; i < 8; ++i)
+    {
+        const ROC_SEALSTONE_SPAWN& stone = s_aRocSealStone[i];
+        GOBJ_PLACE place = pObj->GetPlace();
+        place.wRegionID = (WORD)(int)stone.fRegion;
+        place.x = stone.x;
+        place.y = stone.y;
+        place.z = stone.z;
+        std::string strName(stone.pszCodeName);
+        if (!g_pRocTopManager)
+            BSAssertFail();
+        GOBJ_POSITION pos;
+        CGObj* pStone = CManager_D6A9F8::SpawnMonster(
+            (const ROC_WORLD_KEY*)pObj->GetWorldID(&pos), strName, place);
+        if (pStone)
+            pStone->GetEventHandlers()->AddHandler(0, 2, new OnSealStoneDead, NULL);
+        else
+            BSAssertFail();
+    }
+    *pdwStage = 1;
+    pObj->SetWorldLayerData("RocTop_Initialstage", (const __int64*)pdwStage);
+    return 4;
+}
+
+// ROCTOP_WORLD_EVENT_HANDLERS::OnSealStoneDead::vf01 (victim, killer): logged, then the handler
+// unlinks itself. 2 without both objects, else 4.
+int OnSealStoneDead::Handle(CGameEventArg* pArg)
+{
+    DWORD dwVictim = 0;
+    DWORD dwKiller = 0;
+    pArg->Read(&dwVictim, 4);
+    pArg->Read(&dwKiller, 4);
+    CGObj* pVictim = (CGObj*)dwVictim;
+    CGObj* pKiller = (CGObj*)dwKiller;
+    if (!pVictim || !pKiller)
+        return 2;
+    const char* pszKiller = pKiller->GetCharName();
+    LogPrintf(0x3000000, "RocWorldLog SealStoneDead SealStoneCodeName: %s AttackerID : %s",
+              pVictim->GetCodeName(), pszKiller);
+    Unlink();
+    return 4;
+}
+
+}  // namespace ROCTOP_WORLD_EVENT_HANDLERS

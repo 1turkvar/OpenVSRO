@@ -4,6 +4,8 @@
 #include "BSLib/DB/Database.h"
 #include "ServerCommon/ShardDB.h"               // g_pShardDB
 #include "ServerFramework/ServerDataExtern.h"   // LogPrintf
+#include <string>
+#include "SR_GameServer/AsyncQuery.h"             // AQ_BrutalQuery
 #include "SR_GameServer/AsyncQuery_TimedJob.h"  // AQ_TimedJobForPet
 #include "SR_GameServer/GameExtern.h"           // DBTable_CreateBoundHelper
 #include "SR_GameServer/GObjCOS.h"
@@ -85,6 +87,23 @@ BOOL CTJ_CompositeItemKeeperForPet::BuildInsertQuery(std::string* pstrQuery)
 // 0x6603A0
 CTimedJobManagerForPet::CTimedJobManagerForPet()
 {
+}
+
+// sub_660420 (chunk 95): the vftable, then the base destructor (sub_655A50).
+CTimedJobManagerForPet::~CTimedJobManagerForPet()
+{
+}
+
+// CTimedJobManagerForPet::vf04 (0x660530, chunk 95): for a job with a record ID its delete
+// statement (slot 7) is posted. al: a leftover in the binary; the post's result or 0 here.
+BYTE CTimedJobManagerForPet::DeleteJobRecord(CTimedJob* pJob)
+{
+    if (!pJob->GetRecordID())
+        return 0;
+    std::string strQuery;
+    if (!pJob->BuildDeleteQuery(&strQuery))
+        return 0;
+    return (BYTE)AQ_BrutalQuery::Post(strQuery.c_str());
 }
 
 // CTimedJobManagerForPet::vf01 (0x660470)

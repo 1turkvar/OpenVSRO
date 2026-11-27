@@ -316,6 +316,30 @@ void CTimedJobManager::RegisterPKStateJob(CTimedJob* pJob)
 }
 
 // sub_656570
+// sub_656370 (chunk 95). The binary returns slot 2's / the log's al.
+BOOL CTimedJobManager::OnJobInserted(DWORD dwResult, CTimedJob* pTimedJob)
+{
+    if (!dwResult)
+    {
+        BSAssertFail();
+        // CP949: "TimedJob DB Insert succeeded but the ID is NULL?" (0xB04DE4)
+        return LogPrintf(0x2000000,
+                         "\xC4\xCA! TimedJob DB Insert \xBC\xBA\xB0\xF8\xC7\xDF\xB4\xD9\xB8\xE7"
+                         " \xBF\xD6 ID\xB0\xA1 NULL \xC0\xCC\xB3\xC4?");
+    }
+    if (HasJob(pTimedJob))
+    {
+        pTimedJob->SetRecordID((int)dwResult);
+        return TRUE;
+    }
+    BSAssertFail();
+    DWORD dwCharID = m_pOwner ? (DWORD)m_pOwner->GetID64() : 0;
+    return LogPrintf(0x2000001,
+                     "[Timed Job ReportLog] [%s] [Not found job] [InstanceID:%d] [CharID:%d]",
+                     "CTimedJobManager::AQJobCompleted", dwResult, dwCharID);
+}
+
+// sub_656570
 int CTimedJobManager::HasJobOfCategory(BYTE byCategory)
 {
     for (std::set<CTimedJob*>::iterator it = m_setJobs.begin(); it != m_setJobs.end(); ++it)

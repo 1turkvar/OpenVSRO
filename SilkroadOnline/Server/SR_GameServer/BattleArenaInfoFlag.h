@@ -7,6 +7,7 @@
 #include <string>
 #include "BSLib/ChunkAllocator.h"
 #include "SR_GameServer/BattleArenaInfo.h"
+#include "SR_GameServer/EventHandlers.h"        // CEVENTHandler
 
 class CGObj;
 
@@ -17,6 +18,27 @@ class CGObjPC;
 struct GOBJ_PLACE;
 
 struct RefSkill;
+
+class CGameEventArg;
+
+// BATTLE_ARENA_EVENT_HANDLERS::OnDead_Monster (vftable 0xB05948, 0x24 bytes; ctor 0x663840: the
+// base and the vftable): the death of an arena monster (its creator comes with a later chunk).
+namespace BATTLE_ARENA_EVENT_HANDLERS
+{
+
+class OnDead_Monster : public CEVENTHandler
+{
+public:
+    // BATTLE_ARENA_EVENT_HANDLERS::OnDead_Monster::vf01 (0x662DF0): {monster, killer}: the
+    // arena of the monster's world (the manager asserted; none asserted, 2) gets slot 8
+    // (OnMonsterKilled) unless the table value (kind, m_by32) is set (2). 1; 2 without both or
+    // for a killer that is no player.
+    virtual int Handle(CGameEventArg* pArg);                    // 1
+};
+
+C_ASSERT(sizeof(OnDead_Monster) == 0x24);
+
+}  // namespace BATTLE_ARENA_EVENT_HANDLERS
 
 class CByteStream;
 

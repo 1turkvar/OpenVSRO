@@ -22,6 +22,8 @@
 #include "SR_GameServer/TJ_PenaltyKeeper.h"     // g_pRocTopManager
 #include "SR_GameServer/BattleArenaInfoFlag.h" // CBattleArenaManager
 #include "SR_GameServer/GameTime.h"            // g_fExpRatio
+#include "SR_GameServer/GObjStruct.h"          // CGObjStruct::AttachTeleportByCodeName
+#include "SR_GameServer/TriggeredActor.h"      // CFlagWorldManager
 
 namespace
 {
@@ -66,6 +68,62 @@ void GameSJ_LogSchedule(const NewSchedule::IScheduleJob* pJob)
 CGame_ScheduleExecutor g_GameScheduleExecutor;
 
 // ---------------------------------------------------------------------------------------------
+// The constructors of the game schedule jobs (chunk 95)
+
+// IGame_ScheduleJob::ctor (0x674ED0): the base (sub_674AD0, the inline
+// NewSchedule::IScheduleJob constructor), then the vftable.
+IGame_ScheduleJob::IGame_ScheduleJob()
+{
+}
+
+// CGameSJ_ChinsTomb::ctor
+CGameSJ_ChinsTomb::CGameSJ_ChinsTomb()
+{
+    SetDefineName(std::string("SCHEDULE_DEF_CHINS_TOMB", 0x17));
+}
+
+// CGameSJ_TempleOfSelkisAndNeithGate::ctor
+CGameSJ_TempleOfSelkisAndNeithGate::CGameSJ_TempleOfSelkisAndNeithGate()
+{
+    SetDefineName(std::string("SCHEDULE_DEF_EGYPT_TEMPLE_OF_SELKIS_AND_NEITH", 0x2D));
+}
+
+// CGameSJ_TempleOfAnubisAndIsisGate::ctor
+CGameSJ_TempleOfAnubisAndIsisGate::CGameSJ_TempleOfAnubisAndIsisGate()
+{
+    SetDefineName(std::string("SCHEDULE_DEF_EGYPT_TEMPLE_OF_ANUBIS_AND_ISIS", 0x2C));
+}
+
+// CGameSJ_TempleOfHaroerisGate::ctor
+CGameSJ_TempleOfHaroerisGate::CGameSJ_TempleOfHaroerisGate()
+{
+    SetDefineName(std::string("SCHEDULE_DEF_EGYPT_TEMPLE_HAROERIS_AND_SETH", 0x2B));
+}
+
+// CGameSJ_FlagWorldParticipation::ctor: m_by70 0 before the define, m_dw74 0 after it.
+CGameSJ_FlagWorldParticipation::CGameSJ_FlagWorldParticipation()
+{
+    m_by70 = 0;
+    SetDefineName(std::string("SCHEDULE_DEF_FLAG_WORLD_PARTICIPATION", 0x25));
+    m_dw74 = 0;
+}
+
+// CGameSJ_FlagWorld::ctor (m_by70 is not initialised)
+CGameSJ_FlagWorld::CGameSJ_FlagWorld()
+{
+    SetDefineName(std::string("SCHEDULE_DEF_FLAG_WORLD", 0x17));
+}
+
+// CGameSJ_SiegePeriod::ctor (the two times are not initialised)
+CGameSJ_SiegePeriod::CGameSJ_SiegePeriod()
+{
+    SetDefineName(std::string("SCHEDULE_DEF_SIEGE_PERIOD", 0x19));
+}
+
+// 0xD161F4 (dynamic initializer sub_674D70, atexit destructor sub_975750).
+CGame_ScheduleExecutor g_GameScheduleExecutor;
+
+// ---------------------------------------------------------------------------------------------
 // CGameSJ_ChinsTomb (chunk 60)
 
 // CGameSJ_ChinsTomb::vf02
@@ -74,6 +132,129 @@ NewSchedule::IScheduleJob* CGameSJ_ChinsTomb::CreateInstance()
     CGameSJ_ChinsTomb* pJob = new CGameSJ_ChinsTomb;
     m_pInstance = pJob;
     return pJob;
+}
+
+// CGameSJ_ChinsTomb::vf08. CMsg::Read returns the message in the rewrite; the binary's al of
+// CGameSJ_ChinsTomb::vf05 (chunk 95). The order of the asserts and lookups is the binary's.
+// BUG(GS-3090): without the floor references the notice packet is not released (as in the
+// 0x3C92 handler, GS-061).
+BOOL CGameSJ_ChinsTomb::OnBegin()
+{
+    CMsg* pNotice = g_pBSNet->AllocMsg(FALSE);
+    pNotice->SetOpcode(0x300C);
+    const BYTE* pFloor5 = GameReferenceData_FindWorldByCodeName(
+        std::string("INS_QINSHI_FLOOR_5", 18), GetSingleton_CGameReferenceData());
+    const BYTE* pFloor6 = GameReferenceData_FindWorldByCodeName(
+        std::string("INS_QINSHI_FLOOR_6", 0x12), GetSingleton_CGameReferenceData());
+    if (!pFloor5 || !pFloor6)
+    {
+        LogPrintf(0x2000000, "Can't open chin's tomb instance!! reference data is not exists!!");
+        BSAssertFail();
+        return FALSE;
+    }
+    if (*(const WORD*)pFloor5 == 0xFFFF)
+        BSAssertFail();
+    DWORD dwKey5 = MAKELONG(*(const WORD*)pFloor5, m_w70);
+    if (*(const WORD*)pFloor6 == 0xFFFF)
+        BSAssertFail();
+    DWORD dwKey6 = MAKELONG(*(const WORD*)pFloor6, m_w72);
+    if (!g_pPublicInstanceWorldMgr)
+        BSAssertFail();
+    CPublicInstance* pInst5 = g_pPublicInstanceWorldMgr->Find(&dwKey5);
+    if (!pInst5)
+    {
+        BSAssertFail();
+        return FALSE;
+    }
+    if (!g_pPublicInstanceWorldMgr)
+        BSAssertFail();
+    if (pInst5 != g_pPublicInstanceWorldMgr->BindWorldLayer(LOWORD(dwKey5), HIWORD(dwKey5)))
+        BSAssertFail();
+
+    GOBJ_SPAWN_INFO info;
+    GAME_POINT aPoint[5];
+    for (int i = 0; i < 5; ++i)
+        GamePoint_InitTarget(&aPoint[i]);
+    info.x.nKind = GOBJ_SPAWN_NOT_IN_SET;
+    aPoint[0].dw00 = 2;
+    aPoint[0].dw08 = MAKELONG(pInst5->m_w34, pInst5->m_w36);
+    aPoint[0].wRegionID = 0x8003;
+    aPoint[0].x = -1335.0f;
+    aPoint[0].y = -42.0f;
+    aPoint[0].z = 642.0f;
+    info.vecPoint.push_back(aPoint[0]);
+
+    CPublicInstance* pInst6 = NULL;
+    if (!CGObjStruct::AttachTeleportByCodeName(1, std::string("STORE_TQ_SNAKEGATE"), info) ||
+        (pInst6 = GetSingleton_CPublicInstanceWorldMgr()->Find(&dwKey6)) == NULL)
+    {
+        BSAssertFail();
+        return FALSE;
+    }
+    if (pInst6 != GetSingleton_CPublicInstanceWorldMgr()->BindWorldLayer(LOWORD(dwKey6),
+                                                                         HIWORD(dwKey6)))
+        BSAssertFail();
+    pInst5->LinkFloor6(pInst6);
+    if (pInst5->m_pWorldObj)
+        GameWorldInstanceObj_Slot47(pInst5->m_pWorldObj, &dwKey5);
+    if (pInst6->m_pWorldObj)
+        GameWorldInstanceObj_Slot47(pInst6->m_pWorldObj, &dwKey6);
+    WORD wNotice = 0x0C10;
+    pNotice->WriteBytes(&wNotice, 2);
+    GetSingleton_CGameWorldMgr()->Broadcast(pNotice);
+    LogPrintf(ScheduleLogLevel(), "Scheduleing :Chin's tomb gate is now opened!!");
+    LogScheduleJob(this);
+    return TRUE;
+}
+
+// CGameSJ_ChinsTomb::vf07 (chunk 95): the gate teleport detached and floor 5 unbound when its
+// instance exists, floor 6 unbound when its instance exists; 0x300C {0x0C11} to every player.
+// BUG(GS-3091): without the floor references the notice packet is not released. The binary
+// returns 1 (0 on that path).
+void CGameSJ_ChinsTomb::OnEnd(CDateTime& /*now*/)
+{
+    CMsg* pNotice = g_pBSNet->AllocMsg(FALSE);
+    pNotice->SetOpcode(0x300C);
+    const BYTE* pFloor5 = GameReferenceData_FindWorldByCodeName(
+        std::string("INS_QINSHI_FLOOR_5", 18), GetSingleton_CGameReferenceData());
+    const BYTE* pFloor6 = GameReferenceData_FindWorldByCodeName(
+        std::string("INS_QINSHI_FLOOR_6", 0x12), GetSingleton_CGameReferenceData());
+    if (!pFloor5 || !pFloor6)
+    {
+        LogPrintf(0x2000000, "Can't open chin's tomb instance!! reference data is not exists!!");
+        BSAssertFail();
+        return;
+    }
+    WORD wWorld5 = *(const WORD*)pFloor5;
+    if (wWorld5 == 0xFFFF)
+        BSAssertFail();
+    WORD wWorld6 = *(const WORD*)pFloor6;
+    DWORD dwKey5 = MAKELONG(wWorld5, m_w70);
+    if (wWorld6 >= 0xFFFF)
+        BSAssertFail();
+    DWORD dwKey6 = MAKELONG(wWorld6, m_w72);
+    if (!g_pPublicInstanceWorldMgr)
+        BSAssertFail();
+    if (g_pPublicInstanceWorldMgr->Find(&dwKey5))
+    {
+        CGObjStruct::DetachTeleportByCodeNameAlways(1, std::string("STORE_TQ_SNAKEGATE"));
+        if (!g_pPublicInstanceWorldMgr)
+            BSAssertFail();
+        g_pPublicInstanceWorldMgr->UnbindWorldLayer(wWorld5, m_w70);
+    }
+    if (!g_pPublicInstanceWorldMgr)
+        BSAssertFail();
+    if (g_pPublicInstanceWorldMgr->Find(&dwKey6))
+    {
+        if (!g_pPublicInstanceWorldMgr)
+            BSAssertFail();
+        g_pPublicInstanceWorldMgr->UnbindWorldLayer(wWorld6, m_w72);
+    }
+    WORD wNotice = 0x0C11;
+    pNotice->WriteBytes(&wNotice, 2);
+    GetSingleton_CGameWorldMgr()->Broadcast(pNotice);
+    LogPrintf(ScheduleLogLevel(), "Scheduleing : Chin's tomb gate is now closed!!");
+    LogScheduleJob(this);
 }
 
 // CGameSJ_ChinsTomb::vf08. CMsg::Read returns the message in the rewrite; the binary's al of
@@ -506,6 +687,109 @@ BOOL CGameSJ_FlagWorld::OnBeginMsg(CMsg* pMsg, DWORD /*dwArg2*/)
 BOOL CGameSJ_FlagWorld::OnEndMsg(CMsg* pMsg, DWORD dwArg2)
 {
     return OnBeginMsg(pMsg, dwArg2);
+}
+
+// ---------------------------------------------------------------------------------------------
+// The flag world jobs: slots 5 / 7 / 9 (chunk 95)
+
+// CGameSJ_FlagWorldParticipation::vf05
+BOOL CGameSJ_FlagWorldParticipation::OnBegin()
+{
+    if (!g_pFlagWorldManager)
+        BSAssertFail();
+    g_pFlagWorldManager->BeginParticipation(m_dw74);
+    LogPrintf(ScheduleLogLevel(), "Scheduleing : CGameSJ_FlagWorldParticipation is Start !");
+    LogScheduleJob(this);
+    return TRUE;
+}
+
+// CGameSJ_FlagWorldParticipation::vf07. The binary returns 1.
+void CGameSJ_FlagWorldParticipation::OnEnd(CDateTime& /*now*/)
+{
+    if (!g_pFlagWorldManager)
+        BSAssertFail();
+    g_pFlagWorldManager->EndParticipation();
+    LogPrintf(ScheduleLogLevel(), "Scheduleing : CGameSJ_FlagWorldParticipation is End !");
+    LogScheduleJob(this);
+}
+
+// CGameSJ_FlagWorld::vf05: 0x34B1 {13} to every game world.
+BOOL CGameSJ_FlagWorld::OnBegin()
+{
+    if (!g_pFlagWorldManager)
+        BSAssertFail();
+    CFlagWorldManager::SendKindToWorlds(13);
+    LogPrintf(ScheduleLogLevel(), "Scheduleing : CGameSJ_FlagWorld is Start !");
+    LogScheduleJob(this);
+    return TRUE;
+}
+
+// CGameSJ_FlagWorld::vf07. The binary returns 1.
+void CGameSJ_FlagWorld::OnEnd(CDateTime& /*now*/)
+{
+    if (!g_pFlagWorldManager)
+        BSAssertFail();
+    g_pFlagWorldManager->FinishFlagWorld();
+    LogPrintf(ScheduleLogLevel(), "Scheduleing : CGameSJ_FlagWorld is End !");
+    LogScheduleJob(this);
+}
+
+// CGameSJ_FlagWorld::vf09: m_by70 from the message; 14 sends 0x34B1 {14} to every game world.
+// Without a message the log "ScheduleJob : Msg is NULL - Update(State) %s(Define)" (level
+// 0x1000000). The binary returns the read's / the log's al.
+void CGameSJ_FlagWorld::OnUpdateMsg(CMsg* pMsg, DWORD /*dwArg2*/)
+{
+    if (!pMsg)
+    {
+        LogPrintf(0x1000000, "ScheduleJob : Msg is NULL - Update(State) %s(Define)",
+                  m_Info.strDefine.c_str());
+        return;
+    }
+    pMsg->Read(m_by70);
+    if (m_by70 == 14)
+    {
+        if (!g_pFlagWorldManager)
+            BSAssertFail();
+        CFlagWorldManager::SendKindToWorlds(14);
+    }
+}
+
+// ---------------------------------------------------------------------------------------------
+// CGameSJ_SiegePeriod (chunk 95; slots 7 / 9 come with chunk 109)
+
+// CGameSJ_SiegePeriod::vf02
+NewSchedule::IScheduleJob* CGameSJ_SiegePeriod::CreateInstance()
+{
+    CGameSJ_SiegePeriod* pJob = new CGameSJ_SiegePeriod;
+    m_pInstance = pJob;
+    return pJob;
+}
+
+// CGameSJ_SiegePeriod::vf05: 0x385F {1} to every player of the game worlds; the fortress
+// manager's m_dw3C 0 (both asserted).
+BOOL CGameSJ_SiegePeriod::OnBegin()
+{
+    CMsg* pMsg = GameMsg_Alloc(MSG_SIEGE_NOTIFY);
+    BYTE byKind = 1;
+    pMsg->WriteBytes(&byKind, 1);
+    GetSingleton_CSiegeFortressMgr()->Broadcast(pMsg);                  // NoOp_11 (0x62ED40)
+    GetSingleton_CSiegeFortressMgr()->SetDword3C(0);
+    LogPrintf(ScheduleLogLevel(), "Scheduleing : CGameSJ_SiegePeriod is Start !");
+    LogScheduleJob(this);
+    return TRUE;
+}
+
+// 0x6796A0 (slot 10, one folded body with CGameSJ_SiegeRequestPeriod::OnEndMsg)
+BOOL CGameSJ_SiegePeriod::OnEndMsg(CMsg* pMsg, DWORD /*dwArg2*/)
+{
+    if (!pMsg)
+    {
+        return LogPrintf(0x2000001, "ScheduleJob : Msg is NULL - End(State) %s(Define)",
+                         m_Info.strDefine.c_str());
+    }
+    pMsg->Read(m_stPeriodBegin);
+    pMsg->Read(m_stPeriodEnd);
+    return TRUE;
 }
 
 // ---------------------------------------------------------------------------------------------

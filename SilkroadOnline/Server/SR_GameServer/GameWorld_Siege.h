@@ -137,6 +137,8 @@ ROCTOP_WORLD_EVENT_HANDLER(OnTimer_Second_WorldClosed)              // slot 1 0x
 ROCTOP_WORLD_EVENT_HANDLER(OnRocDead)                               // slot 1 0x5FE000
 ROCTOP_WORLD_EVENT_HANDLER(OnTimer_Second_SendMessageTimeRemaining) // slot 1 0x5FD0B0
 ROCTOP_WORLD_EVENT_HANDLER(OnSealStoneSpawnMonsterDead)             // slot 1 0x5FE610
+ROCTOP_WORLD_EVENT_HANDLER(OnSoulDead)                              // slot 1 0x5FD4A0
+ROCTOP_WORLD_EVENT_HANDLER(OnSealStoneDead)                         // slot 1 0x5FE580
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -144,13 +146,33 @@ ROCTOP_WORLD_EVENT_HANDLER(OnSealStoneSpawnMonsterDead)             // slot 1 0x
 // 0x4C bytes like CGameWorld; dtor sub_5FBD20 only the base destructor, deleting slot 0
 // 0x5FBD00): the world in front of the Roc mountain. Declared by chunk 80; the update handlers
 // (0x24 bytes, the base constructor and the vftable: 0x5FCD90 / 0x5FCDF0) get their slot 1
-// with chunk 94, the other handlers of the world (OnPartyStatusChanged, OnDead, OnLeaveWorld)
-// come with chunk 95.
+// with chunk 94, the other handlers of the world (OnPartyStatusChanged 0xB00904, OnDead
+// 0xB00910, OnLeaveWorld 0xB0091C; ctors 0x5FC7F0 / 0x5FC790 / 0x5FC850: the base and the
+// vftable) come with chunk 95. OnUpdate_InitialSpawn hangs OnDead on the Tahomet Roc monster and
+// OnLeaveWorld / OnPartyStatusChanged on the layer.
 
 namespace ROCFRONT_WORLD_EVENT_HANDLERS
 {
-ROCTOP_WORLD_EVENT_HANDLER(OnUpdate_InitialSpawn)                   // slot 1 0x5FC420 (chunk 94)
-ROCTOP_WORLD_EVENT_HANDLER(OnUpdate)                                // slot 1 0x5FCA00 (chunk 94)
+ROCTOP_WORLD_EVENT_HANDLER(OnUpdate_InitialSpawn)                   // slot 1 0x5FC420
+ROCTOP_WORLD_EVENT_HANDLER(OnUpdate)                                // slot 1 0x5FCA00
+ROCTOP_WORLD_EVENT_HANDLER(OnPartyStatusChanged)                    // slot 1 0x5FBD70
+ROCTOP_WORLD_EVENT_HANDLER(OnDead)                                  // slot 1 0x5FBE10
+
+// OnLeaveWorld (0x28 bytes): +0x24 the OnPartyStatusChanged handler of the same layer, switched
+// off when a player leaves.
+class OnLeaveWorld : public CEVENTHandler
+{
+public:
+    // 0x5FC850: the base and the vftable; +0x24 stays unset (set right after by
+    // OnUpdate_InitialSpawn), NULL here.
+    OnLeaveWorld() : m_pPartyHandler(NULL) {}
+    virtual int Handle(CGameEventArg* pArg);                        // slot 1 0x5FC3B0
+
+public:
+    CEVENTHandler*  m_pPartyHandler;    // +24 set by OnUpdate_InitialSpawn
+};
+
+C_ASSERT(sizeof(OnLeaveWorld) == 0x28);
 }
 
 class CGameWorld_RocFront : public CGameWorld

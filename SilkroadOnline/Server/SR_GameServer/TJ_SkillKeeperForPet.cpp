@@ -12,6 +12,28 @@
 // declared in TJ_CompositeItemKeeperForPet.h, its pool defined in TJ_CompositeItemKeeperForPet.cpp).
 
 // sub_65FC60: the getters run from Serial64 back to CharID (the push order of the format).
+// DB_Delete_TIMEDJOBFORPET (chunk 95). The record test is the owner's slot 14 (IsPet).
+BOOL CTimedJob::BuildPetDeleteQuery(CTimedJob* pJob, std::string* pstrQuery)
+{
+    if (!pJob || !((CGObj*)pJob->m_pOwner)->IsPet())
+    {
+        BSAssertFail();
+        return FALSE;
+    }
+    if (!pJob->GetRecordID())
+        return FALSE;
+    char szQuery[0xC00];
+    if (StringCchPrintfA(szQuery, 0xC00, "DELETE _TIMEDJOBFORPET WHERE ID = %d",
+                         pJob->GetRecordID()))
+    {
+        BSAssertFail();
+        return FALSE;
+    }
+    pstrQuery->assign(szQuery);
+    return TRUE;
+}
+
+// sub_65FC60: the getters run from Serial64 back to CharID (the push order of the format).
 BOOL CTimedJob::BuildPetInsertQuery(CTimedJob* pJob, std::string* pstrQuery)
 {
     if (!pJob || !((CGObj*)pJob->m_pOwner)->IsPet())

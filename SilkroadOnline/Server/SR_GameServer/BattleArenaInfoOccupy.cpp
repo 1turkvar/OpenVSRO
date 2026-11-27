@@ -5,6 +5,10 @@
 #include "SR_GameServer/Game.h"                // CGame::FindPCByJID
 #include "SR_GameServer/GObj.h"
 #include "SR_GameServer/GObjPC.h"
+#include "BSLib/BSDebug.h"
+#include "SR_GameServer/BattleArenaInfoFlag.h"   // CBattleArenaManager, OnDead_Monster
+#include "SR_GameServer/GameEventArg.h"
+#include "SR_GameServer/GameExtern.h"           // g_pBattleArenaManager
 
 namespace
 {
@@ -123,3 +127,40 @@ void CBattleArenaInfoOccupy::Slot09(DWORD dwArg1, DWORD dwArg2, DWORD dwArg3)
     else
         RemoveOccupant(byTeam, dwJID);
 }
+
+// ---------------------------------------------------------------------------------------------
+// BATTLE_ARENA_EVENT_HANDLERS::OnDead_Monster (chunk 95; BattleArenaInfoFlag.h)
+
+namespace BATTLE_ARENA_EVENT_HANDLERS
+{
+
+// BATTLE_ARENA_EVENT_HANDLERS::OnDead_Monster::vf01
+int OnDead_Monster::Handle(CGameEventArg* pArg)
+{
+    DWORD dwMonster = 0;
+    DWORD dwKiller = 0;
+    pArg->Read(&dwMonster, 4);
+    pArg->Read(&dwKiller, 4);
+    CGObj* pMonster = (CGObj*)dwMonster;
+    CGObj* pKiller = (CGObj*)dwKiller;
+    if (!pMonster || !pKiller || !pKiller->IsPC())
+        return 2;
+    if (!g_pBattleArenaManager)
+        BSAssertFail();
+    CBattleArenaManager* pMgr = g_pBattleArenaManager;
+    GOBJ_POSITION pos;
+    CBattleArenaInfo* pArena = pMgr->FindArena(*(DWORD*)pMonster->GetWorldID(&pos));
+    if (!pArena)
+    {
+        BSAssertFail();
+        return 2;
+    }
+    BYTE by32 = pArena->Get32();
+    BYTE byKind = pArena->GetKind();
+    if (GetSingleton_CBattleArenaManager()->GetTableValue(byKind, by32))
+        return 2;
+    pArena->OnMonsterKilled(pMonster, pKiller);
+    return 1;
+}
+
+}  // namespace BATTLE_ARENA_EVENT_HANDLERS

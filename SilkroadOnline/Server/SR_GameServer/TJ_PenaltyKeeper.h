@@ -226,6 +226,12 @@ public:
     // and asserts. Nothing without the world or the layer. eax: a leftover (void here).
     static void SendToLayer(DWORD dwWorldLayer, BYTE byKind, BYTE byValue,
                             const std::string* pText);              // 0x64AD00
+    // sub_64AEE0 (__stdcall world key; ROCTOP OnUpdate): every user of the layer of the key that
+    // is in that world / layer (slot 5) goes (slot 222, mode 2) to world / layer 1 / 1 at the
+    // point of the gate teleport of STORE_RC_TAHOMET_GATE (its code name GATE_RC_MOUNTAIN_GATE
+    // by CompareStringA, asserted otherwise). Nothing without the structure, its teleport
+    // (asserted after the name check), the world or the layer.
+    static void ExpelUsersToMountainGate(const ROC_WORLD_KEY* pKey);   // 0x64AEE0
 
 
 public:
@@ -333,6 +339,11 @@ public:
     // category, job ID, TimeToKeep, Data1 .. Data8, Serial64) into the string. FALSE (asserted)
     // for no job, an owner that is no pet or a failed format.
     static BOOL BuildPetInsertQuery(CTimedJob* pJob, std::string* pstrQuery); // 0x65FC60
+    // DB_Delete_TIMEDJOBFORPET (0x65FDC0; job in esi, string pushed; slot 7 of the pet jobs
+    // through 0x660100): "DELETE _TIMEDJOBFORPET WHERE ID = %d" of the record ID into the
+    // string. FALSE (asserted) for no job, an owner that is no pet or a failed format; FALSE
+    // without a record ID.
+    static BOOL BuildPetDeleteQuery(CTimedJob* pJob, std::string* pstrQuery); // 0x65FDC0
 };
 
 C_ASSERT(sizeof(CTimedJob) == 0x14);

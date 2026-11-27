@@ -229,6 +229,11 @@ public:
     // NotifyTempleWorld): when the game world INS_TEMPLE_DEFAULT exists and has its reference,
     // 0x300C {WORD 0x0C17, m_by71, m_by72} goes to its layer 1 (slot 25).
     void NotifyTempleWorld();                                                   // 0x67B6C0
+    // sub_67BF90 (__thiscall; vf07, chunk 95): both (world, layer) pairs are unbound from the
+    // public instance manager (the world reference is looked up first and not used), "[%s]
+    // Temple gate is now closed!!" with "Anubis And Isis", then 0x300C {WORD 0x0C19, m_by71,
+    // m_by73} to every game world. 0.
+    int CloseGates();                                                           // 0x67BF90
     // 0x67C1A0 (IDA's CMsg::WriteBytes_wrap; job in eax, packet in ebx; sub_67B7E0): the two
     // rows of four gate bytes, byte by byte; nothing without a packet. The caller ignores ax.
     void WriteGateStates(CMsg* pMsg);
@@ -289,6 +294,10 @@ public:
     // sub_67C6E0 (__stdcall job): when the game world INS_TEMPLE_DEFAULT exists and has its
     // reference, 0x300C {WORD 0x0C17, m_by71, m_by72} goes to its layer 1 (slot 25).
     void NotifyTempleWorld();                                                   // 0x67C6E0
+    // sub_67CF10 (__thiscall; vf07, chunk 95): the (world, layer) pair is unbound as in
+    // CGameSJ_TempleOfAnubisAndIsisGate::CloseGates ("Haroeris"), then 0x300C {WORD 0x0C19,
+    // m_by71, m_by73} to every game world. 0.
+    int CloseGates();                                                           // 0x67CF10
     // 0x67D0C0 (IDA's CMsg::WriteBytes_wrap_2; job in eax, packet in ebx; sub_67C800): the two
     // rows of four gate bytes, byte by byte; nothing without a packet. The caller ignores ax.
     void WriteGateStates(CMsg* pMsg);
@@ -400,6 +409,49 @@ public:
 C_ASSERT(FIELD_OFFSET(CGameSJ_SiegeRequestPeriod, m_stPeriodBegin) == 0x70);
 
 C_ASSERT(sizeof(CGameSJ_SiegeRequestPeriod) == 0x90);
+
+// ---------------------------------------------------------------------------------------------
+// CGameSJ_SiegePeriod (vftable 0xB073A8, 11 slots, 0x90 bytes; ctor 0x675100 __stdcall, define
+// SCHEDULE_DEF_SIEGE_PERIOD): the fortress war period. Slots 2 / 5 / 10: chunk 95 (10 is the
+// folded body 0x6796A0 of CGameSJ_SiegeRequestPeriod::OnEndMsg); 7 / 9: chunk 109.
+
+class CGameSJ_SiegePeriod : public IGame_ScheduleJob
+{
+public:
+    CGameSJ_SiegePeriod();                                                      // 0x675100
+
+    // CGameSJ_SiegePeriod::vf02 (0x675190): a new job (operator new 0x90), kept in m_pInstance
+    // (NULL when new fails). Returns it.
+    virtual IScheduleJob* CreateInstance();                                     // 2
+    // 0x675400 (folded with SR_ShardManager's IShard_ScheduleJob::DeleteInstance).
+    virtual void DeleteInstance()                                               // 3
+    {
+        NewSchedule::IScheduleJob* pInstance = m_pInstance;
+        if (pInstance)
+        {
+            delete pInstance;
+            m_pInstance = NULL;
+        }
+    }
+    virtual BOOL CanBegin() { return TRUE; }                                    // 4 (0x5ECFD0)
+    // CGameSJ_SiegePeriod::vf05 (0x679720): 0x385F {1} to every player of the game worlds
+    // (CSiegeFortressMgr::Broadcast), the fortress manager's m_dw3C 0, the start log line and
+    // the schedule log; TRUE.
+    virtual BOOL OnBegin();                                                     // 5
+    virtual BOOL OnTick(CDateTime& now) { return TRUE; }                        // 6 (0x677A00)
+    virtual void OnEnd(CDateTime& now);                                         // 7 (0x6798B0, chunk 109)
+    virtual void OnUpdateMsg(CMsg* pMsg, DWORD dwArg2);                        // 9 (0x679A50, chunk 109)
+    // 0x6796A0: as CGameSJ_SiegeRequestPeriod::OnEndMsg.
+    virtual BOOL OnEndMsg(CMsg* pMsg, DWORD dwArg2);                            // 10
+
+public:
+    SYSTEMTIME  m_stPeriodBegin;    // +70 from the end message
+    SYSTEMTIME  m_stPeriodEnd;      // +80
+};
+
+C_ASSERT(FIELD_OFFSET(CGameSJ_SiegePeriod, m_stPeriodBegin) == 0x70);
+
+C_ASSERT(sizeof(CGameSJ_SiegePeriod) == 0x90);
 
 // ---------------------------------------------------------------------------------------------
 // CGame_SiegeTaxPeriod (vftable 0xB073D8, 11 slots, 0x70 bytes; ctor 0x675200, chunk 111): the

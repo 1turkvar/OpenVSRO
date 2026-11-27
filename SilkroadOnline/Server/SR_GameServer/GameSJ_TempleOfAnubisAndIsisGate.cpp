@@ -9,6 +9,9 @@
 #include "SR_GameServer/EventArg.h"            // CGameWorldMgr::FindByCodeName
 #include "SR_GameServer/GameServerExtern.h"    // GetSingleton_CGameWorldMgr
 #include "SR_GameServer/GameWorld.h"           // CGameWorld::SendToInstance
+#include "SR_GameServer/GameWorldExtern.h"     // GetSingleton_CPublicInstanceWorldMgr
+#include "SR_GameServer/GObj.h"                // GameReferenceData_FindWorldRef
+#include "SR_GameServer/PublicInstance.h"      // CPublicInstanceWorldMgr::UnbindWorldLayer
 
 // GameSJ_TempleOfAnubisAndIsisGate.cpp: CGameSJ_TempleOfAnubisAndIsisGate (0x67B140 ..
 // 0x67C1A0; the class is declared in GameSJ_TempleOfSelkisAndNeithGate.h, its slot 2 lives in
@@ -66,4 +69,40 @@ void CGameSJ_TempleOfAnubisAndIsisGate::NotifyTempleWorld()
     pMsg->WriteBytes(&m_by71, 1);
     pMsg->WriteBytes(&m_by72, 1);
     pWorld->SendToInstance(1, pMsg);
+}
+
+// ---------------------------------------------------------------------------------------------
+// Chunk 95: the end of the job
+
+// CGameSJ_TempleOfAnubisAndIsisGate::vf07. The binary returns 1.
+void CGameSJ_TempleOfAnubisAndIsisGate::OnEnd(CDateTime& /*now*/)
+{
+    CloseGates();
+    LogPrintf(GameSJ_ScheduleLogLevel(),
+              "Scheduleing : CGameSJ_TempleOfAnubisAndIsisGate is End !");
+    GameSJ_LogSchedule(this);
+}
+
+// sub_67BF90. The notice is allocated first.
+int CGameSJ_TempleOfAnubisAndIsisGate::CloseGates()
+{
+    CMsg* pMsg = g_pBSNet->AllocMsg(FALSE);
+    pMsg->SetOpcode(MSG_TEMPLE_WORLD_NOTIFY);
+    for (int i = 0; i < 2; ++i)
+    {
+        WORD wWorld = m_awWorld[i];
+        WORD wLayer = m_awLayer[i];
+        GameReferenceData_FindWorldRef(GetSingleton_CGameReferenceData(), wWorld);
+        GetSingleton_CPublicInstanceWorldMgr()->UnbindWorldLayer(wWorld, wLayer);
+    }
+    std::string strName("Anubis And Isis", 0x0F);
+    BYTE by71 = m_by71;
+    BYTE by73 = m_by73;
+    LogPrintf(GameSJ_ScheduleLogLevel(), "[%s] Temple gate is now closed!!", strName.c_str());
+    WORD wKind = 0x0C19;
+    pMsg->WriteBytes(&wKind, 2);
+    pMsg->WriteBytes(&by71, 1);
+    pMsg->WriteBytes(&by73, 1);
+    GetSingleton_CGameWorldMgr()->Broadcast(pMsg);
+    return 0;
 }

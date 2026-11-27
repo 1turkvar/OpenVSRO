@@ -75,6 +75,9 @@ public:
     // sub_656370 (manager in esi, result in ebx, timed job in edi; slot 373 for AQ type 10;
     // Provided by chunk 59): the inserted timed job gets its record ID.
     BOOL OnJobInserted(DWORD dwResult, CTimedJob* pTimedJob);
+    // sub_6508F0 (manager in eax, job pushed; OnJobInserted; TJ_PenaltyKeeper.cpp by the
+    // address): the job is in m_setJobs (find).
+    BOOL HasJob(CTimedJob* pJob);                                       // 0x6508F0
     // sub_655DA0 (manager in edi, CharID pushed; CGuild::RemoveMember for a member that is not
     // online, through the manager of an online member): a job of category 2, job ID 1 (slot 1)
     // with a new record (slot 2: the CharID, category 2, job ID 1, 259200 seconds, Data1 1, the

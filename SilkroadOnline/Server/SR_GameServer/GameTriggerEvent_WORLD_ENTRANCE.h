@@ -24,6 +24,13 @@ public:
     // sub_699DA0 (__stdcall composite, event; CGameTrigger::LoadEvents): the event goes to the
     // vector. 1; 0 for a NULL event.
     int AddEvent(CGameTriggerEvent* pEvent);                                // 0x699DA0
+    // sub_699CF0 (composite in edi; slot 4, the destructor): every event of the vector gets its
+    // slot 4 (Release; the size is read again each time), then the vector is emptied. eax: a
+    // leftover (void here).
+    void ReleaseEvents();                                                   // 0x699CF0
+    // sub_699CC0 (composite in eax; the constructor): ReleaseEvents when the vector has
+    // events. 1.
+    int ResetEvents();                                                      // 0x699CC0
 
 public:
     std::vector<CGameTriggerEvent*> m_vecEvent;     // +44

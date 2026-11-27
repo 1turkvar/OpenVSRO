@@ -93,6 +93,8 @@ public:
     // NoOp_11 (0x62ED40; the manager is only asserted by the caller): the packet to every player
     // of the game worlds (CGameWorldMgr::Broadcast). eax: the broadcast's.
     void Broadcast(CMsg* pMsg);
+    // CGameSJ_SiegePeriod::vf05 (inline store; chunk 95): m_dw3C.
+    void SetDword3C(DWORD dwValue) { m_dw3C = dwValue; }
     // sub_630CB0 (manager in eax, fortress ID in ecx, world key pushed; CWicket::vf10 kind 8):
     // the dungeon of the fortress was created: the flag +0xFC is set; on this server the
     // record's CreatedDungeonCount goes up by one, the key is kept (+0xC0) and the log 12 (the

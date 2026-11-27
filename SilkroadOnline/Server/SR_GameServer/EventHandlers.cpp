@@ -117,6 +117,25 @@ CEVENTHandler::CEVENTHandler()
 }
 
 // GetTickCount_wrap_9
+// sub_63CC90 (chunk 95: the carried ledger's "already" pointed at SR_ShardManager's
+// ServerFramework::CTrigger::~CTrigger, which is no body of this class): only the vftable.
+CEVENTHandler::~CEVENTHandler()
+{
+}
+
+// CEVENTHandler::vf01 (0x63CCA0, chunk 95; inherited by handlers without their own slot 1)
+int CEVENTHandler::Handle(CGameEventArg* /*pArg*/)
+{
+    return 2;
+}
+
+// sub_63CCB0 (chunk 95). eax: Unlink's result; the callers ignore it.
+void CEVENTHandler::Unlink()
+{
+    m_pList->Unlink(this, 1);
+}
+
+// GetTickCount_wrap_9
 DWORD CEVENTHandler::SetTimer(DWORD dwDelay, DWORD dwInterval)
 {
     DWORD dwTick = GetTickCount();

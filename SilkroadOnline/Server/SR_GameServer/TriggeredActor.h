@@ -11,6 +11,7 @@
 #include <vector>
 #include "EngineCommon/EngineMath.h"             // Vector3
 #include "SR_GameServer/EventHandlers.h"        // CEVENTHandler, CEventHandlerLinks
+#include "BSLib/Util/TimeSpan.h"                // CDateTime
 
 // TriggeredActor.h: leaf functions of the triggered actors of a game world layer
 // (CTriggeredActor and its CTriggerData / CTriggerDataPrototype, CTriggeredMsgSender,
@@ -89,6 +90,13 @@ public:
     // number (_atoi64). 0 without the step (asserted), without the parameter or when errno is
     // ERANGE afterwards; else 1. *pnValue is written before the errno test.
     int GetParamInt64(const char* pszKey, __int64* pnValue);    // 0x6421A0
+    // sub_642CE0 (__fastcall data, key; out pushed; chunk 95): GetParamInt64; on 1 the low
+    // DWORD goes to *pdwValue. 1, else 0.
+    int GetParamDword(const char* pszKey, DWORD* pdwValue);     // 0x642CE0
+    // sub_642D20 (key in ecx, data in edi, out pushed; chunk 95): the parameter of the key
+    // (FindParam, twice) as a float (atof of a copy); nothing without it. Without the step it
+    // is asserted. Always 0.
+    int GetParamFloat(const char* pszKey, float* pfValue);      // 0x642D20
 
 public:
     TriggeredActorStep* m_pStep;            // +04 the parameters (the ctor's third argument)
@@ -150,6 +158,10 @@ public:
     // sub_63E740 (name in edi, actor in esi): the name (+24) and its hash
     // (TriggeredActor_HashName) into +40 / +44. eax: the hash's low DWORD.
     void SetName(const std::string& strName);                   // 0x63E740
+    // sub_6410B0 (second text in ecx, first text in edi, actor pushed; the actors' slot 2, chunk
+    // 110): a new command {strFirst, strSecond} (e.g. the actor name and "Initialize") goes to
+    // the back of m_queue. eax: the push's; the callers ignore it.
+    void QueueCommand(const std::string& strFirst, const std::string& strSecond); // 0x6410B0
 
 public:
     DWORD               m_dw04;             // +04
@@ -241,6 +253,9 @@ public:
     // object (GameReferenceData_FindObjByCodeName) is logged ("TriggeredActor(validate):
     // Reference data not exists! %s") and asserted, FALSE. TRUE otherwise.
     static BOOL CheckRefObjCodeName(const std::string& strCodeName);    // 0x640F90
+    // sub_6441D0 (spawner in eax, game ID pushed; WaveSpawnerEventHandler::OnDead): the monster
+    // of the game ID leaves m_mapMonster (find, then erase). 1, else 0.
+    int RemoveMonster(DWORD dwGameID);                          // 0x6441D0
 
 public:
     std::map<DWORD, CGObj*> m_mapMonster;   // +A0 the alive monsters by game ID
@@ -274,6 +289,26 @@ public:
 C_ASSERT(sizeof(OnDead) == 0x28);
 
 }  // namespace WaveSpawnerEventHandler
+
+// FLAG_WORLD_EVENT_HANDLERS::OnDead_Monster_Key (vftable 0xB049E8, 0x24 bytes; ctor 0x646710:
+// the base and the vftable): the death of the key monster of the flag world (chunk 110 hangs
+// it on the monster).
+namespace FLAG_WORLD_EVENT_HANDLERS
+{
+
+class OnDead_Monster_Key : public CEVENTHandler
+{
+public:
+    // FLAG_WORLD_EVENT_HANDLERS::OnDead_Monster_Key::vf01 (0x6463F0): {victim, killer}: a dead
+    // character leaves the master key NPC NPC_EVENT_FLAGWAR_MASTERKEY at its place and the
+    // handler unlinks itself: 0. 2 without both, for no character or when the key does not
+    // appear (both asserted).
+    virtual int Handle(CGameEventArg* pArg);                    // 1
+};
+
+C_ASSERT(sizeof(OnDead_Monster_Key) == 0x24);
+
+}  // namespace FLAG_WORLD_EVENT_HANDLERS
 
 // CTriggeredPortalSpawner (vftable 0xB045A0, 0xA0 bytes): opens a portal (the teleport object
 // INS_QUEST_TELEPORT) to a target place.
@@ -638,6 +673,19 @@ public:
     // the match is deleted (a match without its world or layer is not deleted: BUG(GS-3050)),
     // then the match map is emptied. 1.
     int OnFinished();                                                       // 0x645F10
+    // Chunk 95: the flag world schedule jobs.
+    // sub_6484E0 (__fastcall entry state, manager; CGameSJ_FlagWorldParticipation::vf05): the
+    // entry state m_bEntryOpen takes the job's m_dw74, then OnMsgKind2. eax: its result.
+    void BeginParticipation(DWORD dwEntryOpen);                             // 0x6484E0
+    // sub_6484F0 (manager in eax; CGameSJ_FlagWorldParticipation::vf07): the participant list
+    // emptied, then 0x34B1 {3} to every game world (SendKindToWorlds).
+    void EndParticipation();                                                // 0x6484F0
+    // sub_648550 (kind pushed; the flag world jobs, which assert the manager first): 0x34B1
+    // {byKind} to every game world (CGameWorldMgr::Broadcast; the world manager asserted).
+    static void SendKindToWorlds(BYTE byKind);                              // 0x648550
+    // sub_6485A0 (__stdcall manager; CGameSJ_FlagWorld::vf07): the same code as OnFinished
+    // (sub_645F10) in a second copy. The binary returns 1.
+    void FinishFlagWorld();                                                 // 0x6485A0
     // sub_646AC0 (no object; kind 8): {8, WORD the world ID of "INS_EVENT_RANDOMMATCH"} (the
     // reference asserted, then read).
     static void SendRandomMatchWorld();                                     // 0x646AC0
@@ -674,6 +722,34 @@ public:
     // DB_AddFlagEventParticipant (0x6480E0, player in esi; chunk 95; the caller only fetches the
     // manager): exec _AddFlagEventParticipant of the player.
     BOOL AddEventParticipant(CGObjPC* pPC);
+    // sub_646230 (code name in edx, place in edi, world key and radius pushed; the flag world
+    // handlers OnDead_Monster_Key / OnPlayerDead, which assert the manager first): a monster of
+    // the code name within fRadius of the place, as CGameWorldMgr::SpawnMonsterAt with the flags
+    // and the AI of the reference's byte +0x89 (the AI not checked). NULL (asserted) for an
+    // unknown code name or world, NULL for a place outside a loaded region or without a cell
+    // (the place's cell is resolved in place).
+    static CGObj* SpawnMonsterAt(const char* pszCodeName, GOBJ_PLACE* pPlace,
+                                 const WORD* pwWorldKey, float fRadius);        // 0x646230
+    // sub_647D40 (world / layer in eax; manager, JID pushed; chunk 95): the flag holder of the
+    // match changes to dwJID. 0: the old holder (online) loses the flag buff of his team (EndBuff
+    // of m_pFlagSkill<team>'s ID, m_dwC4 0) and slot 342 (0). A new holder (online, not the old
+    // one) gets the buff of his team (UseSkill; m_dwC4 the tick) and every player of the team map
+    // in the match's world / layer gets 0x34B1 {0xFF, 9, the holder's name} (his team) or
+    // {0xFF, 10}; then slot 342 (0). A team above 1, no skill or a failed buff is logged and
+    // asserted (the holder stays). A missing match is asserted. eax: leftovers (void here).
+    void SetFlagHolder(const DWORD* pdwWorldLayer, DWORD dwJID);               // 0x647D40
+    // sub_6470A0 (manager in eax, flag NPC in ebx, player in esi; FLAG_WORLD_EVENT_HANDLERS::
+    // OnSelectObj, chunk 110): a player selecting the flag NPC: when the region manager's move
+    // check from the NPC to the player gives 1 the player gets 0x34B1 {0xFF, 0x18}; else the
+    // NPC dies (slot 124: 3, 0xFF, 0.0), the player becomes the holder (SetFlagHolder) and gets
+    // slot 426. A missing match is asserted. eax: leftovers (void here).
+    void TakeFlagNPC(CGObj* pNPC, CGObj* pPC);                                  // 0x6470A0
+    // sub_6471D0 (player in eax, manager in ecx; FLAG_WORLD_EVENT_HANDLERS::OnDead): when the
+    // dead player holds the flag of his match, the flag NPC NPC_EVENT_FLAGWAR_FLAG appears at
+    // his place (asserted and stopped when it does not), the holder is cleared (SetFlagHolder
+    // 0), the three team states reset ({.., 1, 0, 0}) and every player of the team map in the
+    // match's world / layer gets 0x34B1 {0xFF, 0x0F}. st0: a leftover (void here).
+    void OnPlayerDead(CGObj* pObj);                                             // 0x6471D0
     // sub_646EA0 (manager in eax, player in ebx; chunk 75; a FLAG_WORLD_EVENT_HANDLERS::OnSelectObj
     // helper): the team of the player in the match of his world / layer scores (m_vecScore[team]
     // 1); then 0x34B1 {0xFF, 0x0B, the first DWORD of the gate position counted from the back by
@@ -715,6 +791,8 @@ public:
     DWORD                       m_dwLastTick;       // +54
     const RefSkill*             m_pFlagSkill1;      // +58
     const RefSkill*             m_pFlagSkill2;      // +5C
+    CDateTime                   m_dt60;             // +60 not built by the ctor (zero as a
+                                                    //     static object); OnDead logs its time
 
 public:
     // Former free functions (R4b2, CFlagWorldManager placeholders): the address of each body,
@@ -735,4 +813,8 @@ C_ASSERT(FIELD_OFFSET(CFlagWorldManager, m_listParticipant) == 0x34);
 C_ASSERT(FIELD_OFFSET(CFlagWorldManager, m_vecGatePos) == 0x40);
 
 C_ASSERT(FIELD_OFFSET(CFlagWorldManager, m_pFlagSkill1) == 0x58);
+
+C_ASSERT(FIELD_OFFSET(CFlagWorldManager, m_dt60) == 0x60);
+
+C_ASSERT(sizeof(CFlagWorldManager) == 0x88);
 

@@ -614,3 +614,8 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [GS-3052](GS-3052.md) | SR_GameServer server event | minor | The server event sync leaks its answer when it is not broadcast |
 | [GS-3070](GS-3070.md) | SR_GameServer instance world | wrong | The wicket deletes the instance world row with the world key DWORD as WorldID, so layered rows stay |
 | [GS-3071](GS-3071.md) | SR_GameServer siege fortress | wrong | Any guild member without an alliance passes the owner check of the fortress dungeon answer |
+| [GS-3072](GS-3072.md) | SR_GameServer Roc world | minor | The Tahomet Roc of the Roc front spawns with an uninitialised place WORD |
+| [GS-3073](GS-3073.md) | SR_GameServer Roc world | minor | The Roc top escape notice indexes its minute table without a bound |
+| [GS-3074](GS-3074.md) | SR_GameServer Roc world | minor | A non-spirit death in the Roc top writes the layer value RocTop_ |
+| [GS-3090](GS-3090.md) | SR_GameServer schedule job | minor | Chin's tomb schedule start leaks its notice when a floor reference is missing |
+| [GS-3091](GS-3091.md) | SR_GameServer schedule job | minor | Chin's tomb schedule end leaks its notice when a floor reference is missing |

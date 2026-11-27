@@ -1234,3 +1234,171 @@ void CFlagWorldMatch::OnMemberResurrect(CGObj* pObj)
     pMsg->WriteBytes(&byNotice, 1);
     pObj->SendMsgToPeer(pMsg);
 }
+
+// ---------------------------------------------------------------------------------------------
+// Chunk 95
+
+// sub_6410B0
+void CTriggeredActor::QueueCommand(const std::string& strFirst, const std::string& strSecond)
+{
+    TriggeredActorCommand* pCommand = new TriggeredActorCommand;
+    if (pCommand)
+    {
+        pCommand->m_str00 = strFirst.c_str();
+        pCommand->m_str1C = strSecond.c_str();
+    }
+    m_queue.push_back(pCommand);
+}
+
+// sub_642CE0
+int CTriggerDataPrototype::GetParamDword(const char* pszKey, DWORD* pdwValue)
+{
+    __int64 nValue = 0;
+    int nResult = GetParamInt64(pszKey, &nValue);
+    if (nResult != 1)
+        return 0;
+    *pdwValue = (DWORD)nValue;
+    return nResult;
+}
+
+// sub_642D20. The value is copied (sub_402090) before atof.
+int CTriggerDataPrototype::GetParamFloat(const char* pszKey, float* pfValue)
+{
+    if (!m_pStep)
+    {
+        BSAssertFail();
+        return 0;
+    }
+    if (!m_pStep->FindParam(std::string(pszKey)))
+        return 0;
+    std::string strValue(*m_pStep->FindParam(std::string(pszKey)), 0, std::string::npos);
+    *pfValue = (float)atof(strValue.c_str());
+    return 0;
+}
+
+// sub_6441D0
+int CTriggeredWaveSpawner::RemoveMonster(DWORD dwGameID)
+{
+    std::map<DWORD, CGObj*>::iterator it = m_mapMonster.find(dwGameID);
+    if (it == m_mapMonster.end())
+        return 0;
+    m_mapMonster.erase(it);
+    return 1;
+}
+
+namespace WaveSpawnerEventHandler
+{
+
+// WaveSpawnerEventHandler::OnDead::vf01 (victim, killer): the victim leaves the spawner's
+// monsters (when there is a spawner), then the handler unlinks itself. 0.
+int OnDead::Handle(CGameEventArg* pArg)
+{
+    DWORD dwVictim = 0;
+    DWORD dwKiller = 0;
+    pArg->Read(&dwVictim, 4);
+    pArg->Read(&dwKiller, 4);
+    if (m_pSpawner)
+        m_pSpawner->RemoveMonster(((CGObj*)dwVictim)->GetGameID());
+    Unlink();
+    return 0;
+}
+
+}  // namespace WaveSpawnerEventHandler
+
+// ---------------------------------------------------------------------------------------------
+// CFlagWorldManager: the static object and its construction (chunk 95)
+
+// 0xD6A9F4
+CFlagWorldManager* g_pFlagWorldManager = NULL;
+
+// 0xD15948 (dynamic initializer sub_644AF0, atexit destructor sub_644C00).
+CFlagWorldManager g_FlagWorldManager;
+
+// sub_644AF0: the binary sets g_pFlagWorldManager before it builds the members (nothing runs in
+// between). m_dwState, m_dwLastTick and m_dt60 are not written (zero as a static object).
+CFlagWorldManager::CFlagWorldManager()
+{
+    if (g_pFlagWorldManager)
+        BSAssertFail();
+    g_pFlagWorldManager = this;
+    m_bEntryOpen = 0;
+    m_wRegionID = 0x8009;
+    m_dwTickBase = 0xFFFFFFFF;
+    m_pFlagSkill2 = NULL;
+    m_pFlagSkill1 = NULL;
+}
+
+// sub_644C00 (the atexit function with the inlined destructor): the binary clears
+// g_pFlagWorldManager after the members are destroyed, the body here before.
+CFlagWorldManager::~CFlagWorldManager()
+{
+    g_pFlagWorldManager = NULL;
+}
+
+// sub_646230
+CGObj* CFlagWorldManager::SpawnMonsterAt(const char* pszCodeName, GOBJ_PLACE* pPlace,
+                                         const WORD* pwWorldKey, float fRadius)
+{
+    const BYTE* pRefObj = GameReferenceData_FindObjByCodeName(GetSingleton_CGameReferenceData(),
+                                                              std::string(pszCodeName));
+    if (!pRefObj)
+    {
+        BSAssertFail();
+        return NULL;
+    }
+    CGameWorld* pWorld = GetSingleton_CGameWorldMgr()->FindWorld(pwWorldKey[0]);
+    if (!pWorld)
+    {
+        BSAssertFail();
+        return NULL;
+    }
+    const BYTE* pRegion = GameWorld_FindRegion(pWorld->GetWorldMap(), pPlace->wRegionID);
+    if (!pRegion || !*(const DWORD*)(pRegion + 0x0C))
+        return NULL;
+    if (!pPlace->dw00)
+    {
+        g_pRegionManager->ResolveCell(pPlace, NULL);
+        if (!pPlace->dw00)
+            return NULL;
+    }
+    float fRandom = (float)((double)rand() / 32767.0);
+    BYTE byFlags = pRefObj[0x89];
+    double dDegrees = fRandom * 360.0;
+    float fAngle = (float)((dDegrees + 0.0) * 0.01745329238474369);
+    void* pAI = GetSingleton_CGameAI()->FindForRef(
+        reinterpret_cast<const RefObjCommon*>(pRefObj), byFlags);
+    return (CGObj*)GetSingleton_CGameWorldMgr()->SpawnMonster(
+        pPlace, *(const DWORD*)pwWorldKey, 0, pRefObj, 0, (int)(INT_PTR)pAI, fAngle, fRadius,
+        (BYTE)(byFlags & 0x0F), 0, 0, 0.0f, 1);
+}
+
+namespace FLAG_WORLD_EVENT_HANDLERS
+{
+
+// FLAG_WORLD_EVENT_HANDLERS::OnDead_Monster_Key::vf01
+int OnDead_Monster_Key::Handle(CGameEventArg* pArg)
+{
+    DWORD dwVictim = 0;
+    DWORD dwKiller = 0;
+    pArg->Read(&dwVictim, 4);
+    pArg->Read(&dwKiller, 4);
+    CGObj* pVictim = (CGObj*)dwVictim;
+    if (!pVictim || !dwKiller)
+        return 2;
+    if (pVictim->IsChar())
+    {
+        if (!g_pFlagWorldManager)
+            BSAssertFail();
+        GOBJ_POSITION pos;
+        if (CFlagWorldManager::SpawnMonsterAt("NPC_EVENT_FLAGWAR_MASTERKEY", &pVictim->GetPlace(),
+                                              (const WORD*)pVictim->GetWorldID(&pos), 0.0f))
+        {
+            Unlink();
+            return 0;
+        }
+    }
+    BSAssertFail();
+    return 2;
+}
+
+}  // namespace FLAG_WORLD_EVENT_HANDLERS
