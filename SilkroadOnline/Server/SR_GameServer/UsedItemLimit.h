@@ -124,14 +124,14 @@ public:
 
 C_ASSERT(sizeof(CUsedItemLimit) == 0x1C);
 
-// CUsedQuestLimit (vftable 0xB05188, 8 slots, 0x1C bytes; ctor 0x6543D0 chunk 87; the ctor
+// CUsedQuestLimit (vftable 0xB05188, 8 slots, 0x1C bytes; chunk 87, UsedItemLimit.cpp; the ctor
 // sets m_dw0C to 0).
 class CUsedQuestLimit : public CUsedObjectLimit
 {
 public:
-    CUsedQuestLimit();                                                      // 0x6543D0 (chunk 87)
-    virtual ~CUsedQuestLimit();                                             // 0  0x654430 (chunk 87)
-    virtual WORD Use(CMsg* pMsg);                                           // 7  0x6544A0 (chunk 87)
+    CUsedQuestLimit();                                                      // 0x6543D0
+    virtual ~CUsedQuestLimit();                                             // 0  0x654450 (deleting 0x654430)
+    virtual WORD Use(CMsg* pMsg);                                           // 7  0x6544A0: 1
 };
 
 C_ASSERT(sizeof(CUsedQuestLimit) == 0x1C);

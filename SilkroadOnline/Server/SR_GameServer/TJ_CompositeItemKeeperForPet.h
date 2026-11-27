@@ -6,6 +6,7 @@
 #include "SR_GameServer/GObjCOS.h"
 #include "SR_GameServer/TJ_PenaltyKeeper.h"
 #include "SR_GameServer/BuffCharacterStatus.h"
+#include "SR_GameServer/TJ_CompositeItemKeeper.h"
 
 class CMsg;
 
@@ -94,11 +95,56 @@ C_ASSERT(sizeof(CBuffCharacterStatusForPet) == 0x14);
 
 
 // ---------------------------------------------------------------------------------------------
-// Provided by chunk 87 (the classes CTJ_SkillKeeperForPet / CTJ_CompositeItemKeeperForPet and
-// their pools): sub_6608C0 / sub_660B00, CChunkAllocatorST<T>::Alloc of the two pools (no
-// in-use byte, no reset), reached from CreateJob through the ICF thunks 0x65FE60 / 0x65FF60.
-CTimedJob* TJ_SkillKeeperForPet_PoolAlloc();
-CTimedJob* TJ_CompositeItemKeeperForPet_PoolAlloc();
+// The timed jobs of a pet (chunk 87): the skill keeper (category 0) and the composite item
+// keeper (category 5) with their pools. Slot 6 of both is sub_6600F0
+// (CTimedJob::BuildPetInsertQuery), slot 7 DB_Delete_TIMEDJOBFORPET_wrap (0x660100, chunk 110).
+
+// CTJ_SkillKeeperForPet (vftable 0xB053DC, 15 slots, 0x30 bytes; vector deleting destructor
+// 0x661540).
+class CTJ_SkillKeeperForPet : public CTJ_SkillKeeper
+{
+public:
+    // CTJ_SkillKeeperForPet::ctor (0x65FEB0): the base, then the vftable.
+    CTJ_SkillKeeperForPet() {}
+
+    // sub_6600F0 (one body with CTJ_CompositeItemKeeperForPet's slot 6): the
+    // _ADDTIMEDJOBFORPET query (CTimedJob::BuildPetInsertQuery).
+    virtual BOOL BuildInsertQuery(std::string* pstrQuery);                  // 6
+    virtual BOOL BuildDeleteQuery(std::string* pstrQuery);                  // 7 (0x660100, chunk 110)
+    // CTJ_SkillKeeperForPet::vf10 (0x65FE70): slot 9, then back to g_TJSkillKeeperForPetPool.
+    virtual void __stdcall ReturnToPool();                                  // 10
+};
+
+C_ASSERT(sizeof(CTJ_SkillKeeperForPet) == 0x30);
+
+// CTJ_CompositeItemKeeperForPet (vftable 0xB0541C, 16 slots, 0x18 bytes; vector deleting
+// destructor 0x6615A0).
+class CTJ_CompositeItemKeeperForPet : public CTJ_CompositeItemKeeper
+{
+public:
+    // CTJ_CompositeItemKeeperForPet::ctor (0x65FFB0): the base, then the vftable.
+    CTJ_CompositeItemKeeperForPet() {}
+
+    // sub_6600F0 (see CTJ_SkillKeeperForPet).
+    virtual BOOL BuildInsertQuery(std::string* pstrQuery);                  // 6
+    virtual BOOL BuildDeleteQuery(std::string* pstrQuery);                  // 7 (0x660100, chunk 110)
+    // CTJ_CompositeItemKeeperForPet::vf10 (0x65FF70): slot 9, then back to
+    // g_TJCompositeItemKeeperForPetPool.
+    virtual void __stdcall ReturnToPool();                                  // 10
+    // CTJ_CompositeItemKeeperForPet::vf15 (0x660060): only the character status buff ('BCS1')
+    // of a pet (a new CBuffCharacterStatusForPet, NULL when new fails); another kind asserts,
+    // NULL.
+    virtual CCompositeItemWork* CreateWork(DWORD dwKind);                   // 15
+};
+
+C_ASSERT(sizeof(CTJ_CompositeItemKeeperForPet) == 0x18);
+
+// The pools of the two pet keepers (0xD15E18 / 0xD15E78; the dynamic initializers sub_660740 /
+// sub_660980 pass no init function and 500 items per block; the names are set by the inlined
+// SetName 0x660C40 / 0x660DC0; defined in TJ_CompositeItemKeeperForPet.cpp). CreateJob reaches
+// Alloc (sub_6608C0 / sub_660B00) through the ICF thunks 0x65FE60 / 0x65FF60.
+extern CChunkAllocatorST<CTJ_SkillKeeperForPet> g_TJSkillKeeperForPetPool;
+extern CChunkAllocatorST<CTJ_CompositeItemKeeperForPet> g_TJCompositeItemKeeperForPetPool;
 
 // ---------------------------------------------------------------------------------------------
 // Provided by later parts: what GObjCOS_Pet.cpp calls.

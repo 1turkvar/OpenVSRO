@@ -176,12 +176,12 @@ public:
     BOOL Sub635470(DWORD dwGuildID);
     // sub_635190 (fortress in eax, player in edi; manager, stream pushed; sub_4E05A0): FALSE
     // when nothing was written.
-    BOOL Sub635190(CMsgStream* pStream, DWORD dwFortress, CGObjPC* pPC);
+    BOOL WriteFortressOwnerState(CMsgStream* pStream, DWORD dwFortress, CGObjPC* pPC);
     // sub_635170 (fortress in eax; manager, stream pushed; sub_4E0680).
-    void Sub635170(CMsgStream* pStream, DWORD dwFortress);
+    void WriteFortressGuildList(CMsgStream* pStream, DWORD dwFortress);
     // sub_6351C0 (fortress in eax; manager, player, stream pushed; sub_4E0750): FALSE when
     // nothing was written.
-    BOOL Sub6351C0(CGObjPC* pPC, CMsgStream* pStream, DWORD dwFortress);
+    BOOL WriteFortressBattleRecord(CGObjPC* pPC, CMsgStream* pStream, DWORD dwFortress);
     // Fortress ID in eax, the manager and the ID pushed: sub_635130 the siege object of the
     // fortress is saved (asserted without one); sub_635100 the siege object is removed;
     // sub_634F90 the structure of the RefEventStructID is saved.

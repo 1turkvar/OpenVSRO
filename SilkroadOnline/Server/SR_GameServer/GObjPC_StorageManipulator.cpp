@@ -16,7 +16,7 @@
 #include "SR_GameServer/AsyncQuery_Storage.h"
 #include "SR_GameServer/InstanceItem.h"          // GameDBJob_Post, CGObjPC::GetRecord
 #include "SR_GameServer/InstanceCOS.h"
-#include "SR_GameServer/FleaMarket.h"           // LogFile_AppendTimestampedLine, CGObjPC::4F0A00, CGObj::SendToRegion
+#include "SR_GameServer/FleaMarket.h"           // LogFile_AppendTimestampedLine, CGObjPC::NotifyIfBlocked, CGObj::SendToRegion
 #include "SR_GameServer/GameExtern.h"           // g_pShopFactory, CGObjFactory::CreateNPC
 #include "EngineCommon/EngineMath.h"
 #include "SR_GameServer/GObjRelationMgr.h"
@@ -1477,7 +1477,7 @@ WORD CGObjPC::StorageOp_PickItem(STORAGE_UPDATE* pUpdate)
 // teenage shard and not for the weapon) and 0x12 (a cart item to the ground).
 WORD CGObjPC::StorageOp_DropItem(STORAGE_UPDATE* pUpdate)
 {
-    if (4F0A00(1) == 1)
+    if (NotifyIfBlocked(1) == 1)
         return 2;
     if (QB_IsBlocked(2))
         return 0x185F;

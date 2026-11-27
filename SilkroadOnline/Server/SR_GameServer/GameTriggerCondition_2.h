@@ -95,11 +95,25 @@ C_ASSERT(sizeof(CGameTriggerCondition) == 0x78);
 class CGameTriggerConditionComposite : public CGameTriggerCondition
 {
 public:
-    // CGameTriggerConditionComposite::ctor (0x67D6E0)
+    // CGameTriggerConditionComposite::ctor (0x67D6E0, __stdcall): the base, the list, then
+    // ClearConditions.
     CGameTriggerConditionComposite();
+    // CGameTriggerConditionComposite::dtor (0x67D760): ReleaseConditions, the list, the base.
     virtual ~CGameTriggerConditionComposite();                              // 0
+    // CGameTriggerConditionComposite::vf03 (0x691E30): RETURN_TRUE for an empty list; else the
+    // conditions in order (the argument rewound before each, its read position 0) until one
+    // answers other than NEXT, whose answer is returned. A NULL condition or the end of the
+    // list asserts and gives RETURN_FALSE.
     virtual DWORD Test(const DWORD* pdwType, CGameEventArg* pArg);          // 3
+    // CGameTriggerConditionComposite::vf04 (0x691EC0): ReleaseConditions (the composite itself
+    // is not pooled).
     virtual void Release();                                                 // 4
+
+    // sub_691DB0 (composite in eax): every condition goes back to its pool (slot 4), then the
+    // list is emptied. eax: a leftover (void here).
+    void ReleaseConditions();                                               // 0x691DB0
+    // sub_691D90 (composite in eax; the ctor): ReleaseConditions when the list is not empty. 1.
+    int ClearConditions();                                                  // 0x691D90
 
     // sub_691ED0 (__thiscall; CGameTrigger::LoadConditions): the condition goes to the end of
     // the list, then the list is sorted by CompareSequence. 1; 0 for a NULL condition.

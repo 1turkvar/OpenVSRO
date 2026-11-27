@@ -57,6 +57,42 @@ inline void ServerEvent_ClampBonus()
 }
 
 // ---------------------------------------------------------------------------------------------
+// Chunk 87: the destructor and Clear
+
+// 0xD6AA00: set by the constructor of the static object (sub_66F010), cleared by the destructor.
+CServerEvent_Middleman* g_pServerEventMiddleman = NULL;
+
+// sub_66F170
+CServerEvent_Middleman::~CServerEvent_Middleman()
+{
+    Clear();
+    g_pServerEventMiddleman = NULL;     // after the members (sub_66F120, sub_426F90, sub_66F0D0)
+}
+
+// sub_66F220. The maps are walked with checked iterators (sub_673A50 / sub_673AC0).
+void CServerEvent_Middleman::Clear()
+{
+    for (EventDataMap::iterator it = m_mapEventData.begin(); it != m_mapEventData.end(); ++it)
+    {
+        if (it->second)
+            it->second->Release();
+        else
+            BSAssertFail();
+    }
+    for (RemainRewardTimeMap::iterator it = m_mapRemainRewardTime.begin();
+         it != m_mapRemainRewardTime.end(); ++it)
+    {
+        if (it->second)
+            it->second->Release();
+        else
+            BSAssertFail();
+    }
+    m_mapEventData.clear();
+    m_mapRemainRewardTime.clear();
+    m_setFinished.clear();
+}
+
+// ---------------------------------------------------------------------------------------------
 // Chunk 81: the detecting notifications (0x3CF1)
 
 namespace

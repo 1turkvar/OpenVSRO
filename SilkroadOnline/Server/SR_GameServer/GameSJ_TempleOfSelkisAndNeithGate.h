@@ -9,7 +9,9 @@
 // game server's schedule executor, the static object g_GameScheduleExecutor (0xD161F4). Its
 // dynamic initializer is sub_674D70 (the base constructor sub_674CB0 with the object as a
 // constant); the atexit destructor sub_975750 is ~CScheduleExecutor (DeleteAllJobs sub_975890).
-// The slot and the other members come with chunk 60 (0x676C90 .. 0x676E30, 0x975B10).
+// The slot and the job dispatch (0x676C90 .. 0x676E30) come with chunk 87.
+
+class CMsg;
 
 class CGame_ScheduleExecutor : public NewSchedule::CScheduleExecutor
 {
@@ -17,8 +19,23 @@ public:
     // sub_674D70: the base, then the DWORD +0x14 is cleared.
     CGame_ScheduleExecutor() { m_dw14 = 0; }
 
-    // CGame_ScheduleExecutor::vf00 (0x676C90, chunk 60).
+    // CGame_ScheduleExecutor::vf00 (0x676C90): by info.bBegin 0 EndScheduleJob, 1
+    // BeginScheduleJob, 2 UpdateScheduleJob (no message; another value asserts). The binary
+    // returns the handler's eax (1 after the assert).
     virtual void Dispatch(NewSchedule::sScheduleInfo& info);                    // 0
+
+    // sub_676CF0 (info in eax, executor in ebx, message pushed): a running copy of the
+    // registered job of info.strDefine (slot 2) gets the info (slot 1) and the message (slot
+    // 8), then AddJob (sub_975B10 = CScheduleExecutor::AddJob); a failed insert is only
+    // logged. 0 (logged) without the registered job or the copy, else 1.
+    BOOL BeginScheduleJob(NewSchedule::sScheduleInfo& info, CMsg* pMsg);        // 0x676CF0
+    // sub_676DB0 (executor in ebx, info in edi, message pushed): the running job of the
+    // schedule ID gets the message (slot 10), ends (EndJob) and deletes its instance (slot 3).
+    // 0 (logged) without the job, else 1.
+    BOOL EndScheduleJob(NewSchedule::sScheduleInfo& info, CMsg* pMsg);          // 0x676DB0
+    // sub_676E30 (info in esi; executor, message pushed): slot 9 of the running job with the
+    // message and 0. 0 (logged) without the job, else 1.
+    BOOL UpdateScheduleJob(NewSchedule::sScheduleInfo& info, CMsg* pMsg);       // 0x676E30
 
 public:
     DWORD   m_dw14;         // +14
@@ -176,12 +193,42 @@ C_ASSERT(sizeof(CGameSJ_TempleOfSelkisAndNeithGate) == 0x88);
 // CGameSJ_TempleOfAnubisAndIsisGate (vftable 0xB07498, 11 slots, 0x90 bytes; ctor 0x675630,
 // chunk 95, define SCHEDULE_DEF_EGYPT_TEMPLE_OF_ANUBIS_AND_ISIS): the gate of the temple of
 // Anubis and Isis. Its slot 10 is the folded body of CGameSJ_TempleOfSelkisAndNeithGate::
-// OnEndMsg (0x67B5B0), so +0x70 .. +0x87 are laid out like there. The slots come with chunks 87
-// / 95.
+// OnEndMsg (0x67B5B0), so +0x70 .. +0x87 are laid out like there. Slots 2 / 5 and sub_67B6C0:
+// chunk 87 (GameSJ_TempleOfAnubisAndIsisGate.cpp; slot 2 in GameSJ_TempleOfSelkisAndNeithGate.cpp
+// by the address); the ctor and slots 7 / 9: chunk 95.
 
 class CGameSJ_TempleOfAnubisAndIsisGate : public IGame_ScheduleJob
 {
 public:
+    CGameSJ_TempleOfAnubisAndIsisGate();                                        // 0x675630 (chunk 95)
+
+    // CGameSJ_TempleOfAnubisAndIsisGate::vf02 (0x6756C0): a new job (operator new 0x90), kept
+    // in m_pInstance (NULL when new fails). Returns it.
+    virtual IScheduleJob* CreateInstance();                                     // 2
+    // 0x675400 (folded with SR_ShardManager's IShard_ScheduleJob::DeleteInstance).
+    virtual void DeleteInstance()                                               // 3
+    {
+        NewSchedule::IScheduleJob* pInstance = m_pInstance;
+        if (pInstance)
+        {
+            delete pInstance;
+            m_pInstance = NULL;
+        }
+    }
+    virtual BOOL CanBegin() { return TRUE; }                                    // 4 (0x5ECFD0)
+    // CGameSJ_TempleOfAnubisAndIsisGate::vf05 (0x67B140): the start log line and the schedule
+    // log; TRUE.
+    virtual BOOL OnBegin();                                                     // 5
+    virtual BOOL OnTick(CDateTime& now) { return TRUE; }                        // 6 (0x677A00)
+    virtual void OnEnd(CDateTime& now);                                         // 7 (0x67B280, chunk 95)
+    virtual void OnTickParam(DWORD dwArg1, DWORD dwArg2);                       // 9 (0x67B3D0, chunk 95)
+    // 0x67B5B0: the body of CGameSJ_TempleOfSelkisAndNeithGate::OnEndMsg (one folded code).
+    virtual BOOL OnEndMsg(CMsg* pMsg, DWORD dwArg2);                            // 10
+
+    // sub_67B6C0 (__stdcall job; the twin of CGameSJ_TempleOfSelkisAndNeithGate::
+    // NotifyTempleWorld): when the game world INS_TEMPLE_DEFAULT exists and has its reference,
+    // 0x300C {WORD 0x0C17, m_by71, m_by72} goes to its layer 1 (slot 25).
+    void NotifyTempleWorld();                                                   // 0x67B6C0
     // 0x67C1A0 (IDA's CMsg::WriteBytes_wrap; job in eax, packet in ebx; sub_67B7E0): the two
     // rows of four gate bytes, byte by byte; nothing without a packet. The caller ignores ax.
     void WriteGateStates(CMsg* pMsg);
@@ -353,3 +400,125 @@ public:
 C_ASSERT(FIELD_OFFSET(CGameSJ_SiegeRequestPeriod, m_stPeriodBegin) == 0x70);
 
 C_ASSERT(sizeof(CGameSJ_SiegeRequestPeriod) == 0x90);
+
+// ---------------------------------------------------------------------------------------------
+// CGame_SiegeTaxPeriod (vftable 0xB073D8, 11 slots, 0x70 bytes; ctor 0x675200, chunk 111): the
+// period in which the fortress owners collect taxes. Slots 2 / 5 / 7: chunk 87; 8 .. 10 are the
+// base's.
+
+class CGame_SiegeTaxPeriod : public IGame_ScheduleJob
+{
+public:
+    CGame_SiegeTaxPeriod();                                                     // 0x675200 (chunk 111)
+
+    // CGame_SiegeTaxPeriod::vf02 (0x675290): a new job (operator new 0x70), kept in
+    // m_pInstance (NULL when new fails). Returns it.
+    virtual IScheduleJob* CreateInstance();                                     // 2
+    // 0x675400 (folded with SR_ShardManager's IShard_ScheduleJob::DeleteInstance).
+    virtual void DeleteInstance()                                               // 3
+    {
+        NewSchedule::IScheduleJob* pInstance = m_pInstance;
+        if (pInstance)
+        {
+            delete pInstance;
+            m_pInstance = NULL;
+        }
+    }
+    virtual BOOL CanBegin() { return TRUE; }                                    // 4 (0x5ECFD0)
+    // CGame_SiegeTaxPeriod::vf05 (0x679B00): the shard info's bTaxPeriod set, 0x385F {0x31}
+    // to every player (CSiegeFortressMgr::Broadcast), the start log line and the schedule log;
+    // TRUE.
+    virtual BOOL OnBegin();                                                     // 5
+    virtual BOOL OnTick(CDateTime& now) { return TRUE; }                        // 6 (0x677A00)
+    // CGame_SiegeTaxPeriod::vf07 (0x679CA0): bTaxPeriod cleared, 0x385F {0x32} to every
+    // player, the end log line and the schedule log. The binary returns 1.
+    virtual void OnEnd(CDateTime& now);                                         // 7
+};
+
+C_ASSERT(sizeof(CGame_SiegeTaxPeriod) == 0x70);
+
+// ---------------------------------------------------------------------------------------------
+// CGameSJ_FlagWorldParticipation (vftable 0xB074F8, 11 slots, 0x78 bytes; ctor 0x675830,
+// chunk 95): the participation period of the flag world. Slots 2 / 8 / 10: chunk 87; 5 / 7:
+// chunk 95.
+
+class CGameSJ_FlagWorldParticipation : public IGame_ScheduleJob
+{
+public:
+    CGameSJ_FlagWorldParticipation();                                           // 0x675830 (chunk 95)
+
+    // CGameSJ_FlagWorldParticipation::vf02 (0x6758C0): a new job (operator new 0x78), kept in
+    // m_pInstance (NULL when new fails). Returns it.
+    virtual IScheduleJob* CreateInstance();                                     // 2
+    // 0x675400 (folded with SR_ShardManager's IShard_ScheduleJob::DeleteInstance).
+    virtual void DeleteInstance()                                               // 3
+    {
+        NewSchedule::IScheduleJob* pInstance = m_pInstance;
+        if (pInstance)
+        {
+            delete pInstance;
+            m_pInstance = NULL;
+        }
+    }
+    virtual BOOL CanBegin() { return TRUE; }                                    // 4 (0x5ECFD0)
+    virtual BOOL OnBegin();                                                     // 5 (0x678960, chunk 95)
+    virtual BOOL OnTick(CDateTime& now) { return TRUE; }                        // 6 (0x677A00)
+    virtual void OnEnd(CDateTime& now);                                         // 7 (0x678AC0, chunk 95)
+    // CGameSJ_FlagWorldParticipation::vf08 (0x678C20): the BYTE m_by70 and the DWORD m_dw74 of
+    // the message (CMsg::Read, which pops them from the end when the message reads backwards).
+    // The message is not checked for NULL. Returns the second read's ax (1 here).
+    virtual BOOL OnBeginMsg(CMsg* pMsg, DWORD dwArg2);                          // 8
+    // CGameSJ_FlagWorldParticipation::vf10 (0x678C70): the BYTE m_by70 of the message (not
+    // checked for NULL). Returns the read's ax (1 here).
+    virtual BOOL OnEndMsg(CMsg* pMsg, DWORD dwArg2);                            // 10
+
+public:
+    BYTE    m_by70;         // +70 from the messages
+    BYTE    ab71[3];        // +71
+    DWORD   m_dw74;         // +74 from the start message
+};
+
+C_ASSERT(FIELD_OFFSET(CGameSJ_FlagWorldParticipation, m_dw74) == 0x74);
+
+C_ASSERT(sizeof(CGameSJ_FlagWorldParticipation) == 0x78);
+
+// ---------------------------------------------------------------------------------------------
+// CGameSJ_FlagWorld (vftable 0xB07528, 11 slots, 0x74 bytes; ctor 0x675930, chunk 95): the
+// flag world event itself. Slots 2 / 8 / 10 (one body): chunk 87; 5 / 7 / 9: chunk 95.
+
+class CGameSJ_FlagWorld : public IGame_ScheduleJob
+{
+public:
+    CGameSJ_FlagWorld();                                                        // 0x675930 (chunk 95)
+
+    // CGameSJ_FlagWorld::vf02 (0x6759C0): a new job (operator new 0x74), kept in m_pInstance
+    // (NULL when new fails). Returns it.
+    virtual IScheduleJob* CreateInstance();                                     // 2
+    // 0x675400 (folded with SR_ShardManager's IShard_ScheduleJob::DeleteInstance).
+    virtual void DeleteInstance()                                               // 3
+    {
+        NewSchedule::IScheduleJob* pInstance = m_pInstance;
+        if (pInstance)
+        {
+            delete pInstance;
+            m_pInstance = NULL;
+        }
+    }
+    virtual BOOL CanBegin() { return TRUE; }                                    // 4 (0x5ECFD0)
+    virtual BOOL OnBegin();                                                     // 5 (0x678CA0, chunk 95)
+    virtual BOOL OnTick(CDateTime& now) { return TRUE; }                        // 6 (0x677A00)
+    virtual void OnEnd(CDateTime& now);                                         // 7 (0x678DF0, chunk 95)
+    // CGameSJ_FlagWorld::vf08 (0x678FC0, slots 8 and 10): the BYTE m_by70 of the message
+    // (CMsg::Read, which pops it from the end when the message reads backwards); without a
+    // message the log "ScheduleJob : Msg is NULL - Update(State) %s(Define)" with the define
+    // of the info. Returns the read's / the log's al (1 here after the read).
+    virtual BOOL OnBeginMsg(CMsg* pMsg, DWORD dwArg2);                          // 8
+    virtual void OnTickParam(DWORD dwArg1, DWORD dwArg2);                       // 9 (0x678F50, chunk 95)
+    // 0x678FC0: the body of slot 8 (one code in the binary).
+    virtual BOOL OnEndMsg(CMsg* pMsg, DWORD dwArg2);                            // 10
+
+public:
+    BYTE    m_by70;         // +70 from the messages
+};
+
+C_ASSERT(sizeof(CGameSJ_FlagWorld) == 0x74);

@@ -160,6 +160,12 @@ struct ROC_WORLD_KEY
     WORD    wLayer;         // +2
 };
 
+class CGObj;
+
+class CGObjChar;
+
+struct GOBJ_PLACE;              // GObj.h
+
 class CManager_D6A9F8
 {
 public:
@@ -197,6 +203,27 @@ public:
     // CGameWorld_RocTop::SetField_0x1 (0x64A980; CGameWorld_RocTop::CheckWorldLayer): the world
     // key (WORD world, WORD layer) of the open Roc top world. Returns it.
     DWORD SetWorldKey(DWORD dwKey);
+    // The Roc world helpers of the event handlers (no manager object; RocTop.obj by address).
+    // sub_64A9A0 (world key in edi; the code name and the place by value; the OnUpdate /
+    // OnTimer handlers of the Roc worlds): a monster of the code name at the place in the world
+    // / layer of the key (SpawnMonster: no owner, angle and radius 0, the flags the low four bits
+    // of the reference's byte +0x89, bNotify 1). NULL without the world, the layer, the
+    // reference or its AI; else SpawnMonster's result.
+    static CGObj* SpawnMonster(const ROC_WORLD_KEY* pKey, std::string strCodeName,
+                               GOBJ_PLACE place);                   // 0x64A9A0
+    // sub_64ABC0 (__stdcall; the OnDead / OnRocDead handlers): a structure NPC of the code name
+    // (a new record of instance table 27 with its RefObjID, raw; the ID asserted) for the world
+    // / layer (CGObjFactory::CreateNPC). NULL without the table, the reference or when the NPC
+    // cannot be created (the record goes back to the table).
+    static CGObjChar* CreateStruct(const std::string* pCodeName, DWORD dwWorldLayer); // 0x64ABC0
+    // sub_64AD00 (__stdcall world key, kind, value, text; the OnUpdate / OnTimer_Second /
+    // OnSealStoneSpawnMonsterDead handlers): every object of the layer gets 0x300C: kind 0
+    // {0x0C14, byValue}, 1 {0x0C15, byValue}, 2 {0x0C16, the text}; kind 3 releases the message
+    // and calls slot 196 (EnterScriptMode) with the text and byValue; another kind releases it
+    // and asserts. Nothing without the world or the layer. eax: a leftover (void here).
+    static void SendToLayer(DWORD dwWorldLayer, BYTE byKind, BYTE byValue,
+                            const std::string* pText);              // 0x64AD00
+
 
 public:
     DWORD           m_dw00;         // +00 1 after sub_649DA0, 0 once the world opened

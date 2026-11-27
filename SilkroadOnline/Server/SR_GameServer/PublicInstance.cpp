@@ -75,6 +75,17 @@ BOOL CPublicInstance::LinkFloor6(CPublicInstance* pTo)
     return FALSE;
 }
 
+// sub_6059B0
+CPublicInstance* CPublicInstance::FindLinked(std::string strName)
+{
+    if (strName == "this")
+        return this;
+    LinkMap::iterator it = m_mapLink.find(strName);
+    if (it == m_mapLink.end())
+        return NULL;
+    return it->second;
+}
+
 // ---------------------------------------------------------------------------------------------
 // CPublicInstanceWorldMgr
 

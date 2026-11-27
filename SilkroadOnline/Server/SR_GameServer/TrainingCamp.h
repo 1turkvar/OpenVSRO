@@ -585,7 +585,7 @@ public:
     DWORD   m_dwCharID;     // +0C
     BYTE    m_byChoice;     // +10 0xFF: none
 
-    // Provided by chunk 25 (sub_5E8DB0; the name "CVoteResult" is set by the inlined
+    // sub_5E8DB0 (defined in Vote.cpp; the name "CVoteResult" is set by the inlined
     // CChunkAllocatorST::SetName 0x5E9610).
     static CChunkAllocatorST<CVoteResult> s_Pool;
 };

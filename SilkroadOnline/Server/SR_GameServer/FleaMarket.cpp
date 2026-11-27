@@ -248,7 +248,7 @@ WORD FMARKET_INFO::Open(CMsg* pMsg, CGObjPC* pOwner)
     *pMsg >> m_strTitle;
     if (!m_strTitle.size() || m_strTitle.size() > 0x40)
         return 0x3C09;
-    if (pOwner->4F0A00(0) == 1)
+    if (pOwner->NotifyIfBlocked(0) == 1)
     {
         m_strTitle = GObj_Cast(pOwner)->GetCharName();
         size_t nCount = g_vecFMarketTitleSuffix.size();

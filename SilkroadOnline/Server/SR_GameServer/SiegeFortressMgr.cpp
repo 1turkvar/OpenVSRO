@@ -1045,6 +1045,34 @@ int CSiegeFortressMgr::Sub632100(CGObjPC* pPC, CMsg* pMsg, CGObjChar* /*pNPC*/)
     return pPC->SendMsgToPeer(pAck);
 }
 
+// sub_635190: CSiegeFortress::WriteOwnerStateToStream of the fortress; 0 without it.
+BOOL CSiegeFortressMgr::WriteFortressOwnerState(CMsgStream* pStream, DWORD dwFortress,
+                                                CGObjPC* pPC)
+{
+    CSiegeFortress* pFortress = FindFortress(dwFortress);
+    if (!pFortress)
+        return FALSE;
+    return pFortress->WriteOwnerStateToStream(pPC, pStream);
+}
+
+// sub_635170: CSiegeFortress::WriteGuildListToStream of the fortress (nothing without it).
+void CSiegeFortressMgr::WriteFortressGuildList(CMsgStream* pStream, DWORD dwFortress)
+{
+    CSiegeFortress* pFortress = FindFortress(dwFortress);
+    if (pFortress)
+        pFortress->WriteGuildListToStream(pStream);
+}
+
+// sub_6351C0: CSiegeFortress::WriteBattleRecordToStream of the fortress; 0 without it.
+BOOL CSiegeFortressMgr::WriteFortressBattleRecord(CGObjPC* pPC, CMsgStream* pStream,
+                                                  DWORD dwFortress)
+{
+    CSiegeFortress* pFortress = FindFortress(dwFortress);
+    if (!pFortress)
+        return FALSE;
+    return pFortress->WriteBattleRecordToStream(pPC, pStream);
+}
+
 // sub_6351F0 (manager in eax; the closing of a server cord): every fortress of this server
 // saves its tax (PostTaxAccumulate, the result ignored) and logs it. eax: the iterator leftover
 // (ignored).

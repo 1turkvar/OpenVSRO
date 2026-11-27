@@ -14,7 +14,7 @@
 #include "ServerCommon/ShardDB.h"
 #include "SR_ShardManager/Guild.h"             // GUILD_WAR_REQUEST, GuildWarRequest_ReadFromMsg
 #include "SR_GameServer/AsyncQuery_CharDataLoader.h"          // CGObjPC::GetGuildID
-#include "SR_GameServer/FleaMarket.h"          // CGObjPC::4F0A00
+#include "SR_GameServer/FleaMarket.h"          // CGObjPC::NotifyIfBlocked
 #include "SR_GameServer/FMarketManager.h"
 #include "SR_GameServer/GameExtern.h"
 #include "SR_GameServer/GameServerExtern.h"
@@ -4315,7 +4315,7 @@ BOOL CGObjPC::IsTradeCloseError(WORD wError)
 
 void CGObjPC::OnTradeReq(CMsg* pMsg)
 {
-    if (4F0A00(1) == 1)
+    if (NotifyIfBlocked(1) == 1)
     {
         pMsg->SkipRemaining();
         return;
@@ -4575,7 +4575,7 @@ void CGObjPC::LeaveFMarket()
 
 void CGObjPC::OnFMarketOpenReq(CMsg* pMsg)
 {
-    if (4F0A00(1) == 1)
+    if (NotifyIfBlocked(1) == 1)
     {
         pMsg->SkipRemaining();
         return;
@@ -4649,7 +4649,7 @@ void CGObjPC::OnSkippedReq(CMsg* pMsg)
 
 void CGObjPC::OnFMarketEnterReq(CMsg* pMsg)
 {
-    if (4F0A00(1) == 1)
+    if (NotifyIfBlocked(1) == 1)
     {
         pMsg->SkipRemaining();
         return;
@@ -4893,7 +4893,7 @@ void CGObjPC::OnGuildReqB0FA(CMsg* pMsg)
 
 void CGObjPC::OnGuildReqB0F9(CMsg* pMsg)
 {
-    if (4F0A00(0) == 1)
+    if (NotifyIfBlocked(0) == 1)
     {
         pMsg->SkipRemaining();
         return;
@@ -5160,7 +5160,7 @@ void CGObjPC::OnMessengerReqB304(CMsg* pMsg)
 
 void CGObjPC::OnMessengerReqB309(CMsg* pMsg)
 {
-    if (4F0A00(0) == 1)
+    if (NotifyIfBlocked(0) == 1)
     {
         pMsg->SkipRemaining();
         return;
@@ -5187,7 +5187,7 @@ void CGObjPC::OnMessengerReqB309(CMsg* pMsg)
 
 void CGObjPC::OnGuildMailReq(CMsg* pMsg)
 {
-    if (4F0A00(0) == 1)
+    if (NotifyIfBlocked(0) == 1)
     {
         pMsg->SkipRemaining();
         return;
@@ -5668,7 +5668,7 @@ void CGObjPC::OnCampGraduateMemberReq(CMsg* pMsg)
 
 void CGObjPC::OnCampReqB477(CMsg* pMsg)
 {
-    if (4F0A00(0) == 1)
+    if (NotifyIfBlocked(0) == 1)
     {
         pMsg->SkipRemaining();
         return;
@@ -6234,7 +6234,7 @@ void CGObjPC::OnRewardSelectReq(CMsg* pMsg)
 
 WORD CGObjPC::StartOpenMarketSearch()
 {
-    if (4F0A00(1) == 1)
+    if (NotifyIfBlocked(1) == 1)
         return OPEN_MARKET_ERROR_STATE;
     if (GetMotionState() == 4)
         ChangeMotion(4);

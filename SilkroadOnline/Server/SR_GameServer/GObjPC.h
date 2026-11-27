@@ -1032,7 +1032,7 @@ public:
     void SerializeClientConfig();                           // 0x4F0E80
     // sub_4F0E90 (__thiscall player, team pushed; sub_4F0C90), sub_4F1130 (player in edi, result
     // pushed; sub_58D480) (GObjPC_Cmd.cpp). sub_4F0A00 / sub_4F0C90 / sub_4F10D0 are FleaMarket.h's
-    // CGObjPC::4F0A00, GameServerExtern.h's CGObjChar::4F0C90 and GCharAutoCommandActor.h's
+    // CGObjPC::NotifyIfBlocked, GameServerExtern.h's CGObjChar::ApplyJobEquipMove and GCharAutoCommandActor.h's
     // CGObjChar::CanUseStructure.
     void SetFreeBattleTeam(BYTE byTeam);                    // 0x4F0E90
     // Obj::SetField_0x21D4 (0x4F0F20, player in eax, value in ecx)
@@ -1419,7 +1419,7 @@ public:
     // sub_51B370 (__thiscall player): the reward items chosen at the talk NPC (0xB515).
     void OnRewardSelectReq(CMsg* pMsg);                     // 0x51B370
     // sub_51B580 (player in eax; the NPC talk kind 35, GObjPC_NPCTalk.cpp): 0x7016 while
-    // CGObjPC::4F0A00 (kind 1) refuses; else the motion 4 ends, slot 426 runs and the search starts
+    // CGObjPC::NotifyIfBlocked (kind 1) refuses; else the motion 4 ends, slot 426 runs and the search starts
     // (state 9); 1.
     WORD StartOpenMarketSearch();                           // 0x51B580
     // sub_51B5D0 (player in esi; sub_4DEF00, sub_4DF050): the open market search of the player
@@ -1601,8 +1601,9 @@ public:
     // sub_4E4D00 (player in eax, value in esi, argument pushed; GObjPC_Exp.cpp): the Hwan count
     // (RemainHwanCount) offset by the signed value.
     void 4E4D00(int nValue, int nArg);                      // SM address at the definition
-    // sub_4F0A00 (player in edi, BYTE pushed): 1 for the players whose stall title is generated.
-    int 4F0A00(BYTE byKind);                                // SM address at the definition
+    // sub_4F0A00 (player in edi, kind pushed): 1 (after 0x3405 with the end time) while the command
+    // source keeps a block time of the kind (0: extra 4, 1: extra 3); the requests are refused then.
+    int NotifyIfBlocked(BYTE byKind);                       // 0x4F0A00
     // sub_4F0F00 (player in edx): the DWORD of the 0x30B8 notice (+0x21D4 when set).
     DWORD 4F0F00();                                         // SM address at the definition
     CMsg* AllocClientMsg(WORD wOpcode);                     // SM address at the definition

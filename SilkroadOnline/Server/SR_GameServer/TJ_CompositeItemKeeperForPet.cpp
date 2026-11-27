@@ -17,8 +17,9 @@
 #include "BSNet/Msg.h"
 #include <new>
 
-// TJ_CompositeItemKeeperForPet.cpp (0x65FF70 .. 0x661D40): the timed job manager of a pet; the
-// pet's timed jobs come with chunk 87.
+// TJ_CompositeItemKeeperForPet.cpp (0x65FF70 .. 0x661D40): the timed job manager of a pet and
+// the pet's composite item keeper (chunk 87; the skill keeper's slot 10 is in
+// TJ_SkillKeeperForPet.cpp).
 
 namespace
 {
@@ -40,6 +41,45 @@ inline CGObjChar* PetOwner(CGObjChar* pPet)
 }  // namespace
 
 // ---------------------------------------------------------------------------------------------
+// The pools and CTJ_CompositeItemKeeperForPet
+
+// sub_660740 / sub_660980
+CChunkAllocatorST<CTJ_SkillKeeperForPet> g_TJSkillKeeperForPetPool(NULL, 0, 500,
+                                                                  "CTJ_SkillKeeperForPet");
+CChunkAllocatorST<CTJ_CompositeItemKeeperForPet> g_TJCompositeItemKeeperForPetPool(
+    NULL, 0, 500, "CTJ_CompositeItemKeeperForPet");
+
+// CTJ_CompositeItemKeeperForPet::vf10
+void CTJ_CompositeItemKeeperForPet::ReturnToPool()
+{
+    Slot09();
+    g_TJCompositeItemKeeperForPetPool.Free(this);
+}
+
+// CTJ_CompositeItemKeeperForPet::vf15
+CCompositeItemWork* CTJ_CompositeItemKeeperForPet::CreateWork(DWORD dwKind)
+{
+    if (dwKind != COMPOSITE_WORK_BUFF_CHAR_STATUS)
+    {
+        BSAssertFail();
+        return NULL;
+    }
+    return new CBuffCharacterStatusForPet;          // 0x14
+}
+
+// sub_6600F0 (slot 6 of both pet keepers)
+BOOL CTJ_SkillKeeperForPet::BuildInsertQuery(std::string* pstrQuery)
+{
+    return BuildPetInsertQuery(this, pstrQuery);
+}
+
+// sub_6600F0
+BOOL CTJ_CompositeItemKeeperForPet::BuildInsertQuery(std::string* pstrQuery)
+{
+    return BuildPetInsertQuery(this, pstrQuery);
+}
+
+// ---------------------------------------------------------------------------------------------
 // CTimedJobManagerForPet
 
 // 0x6603A0
@@ -54,7 +94,7 @@ CTimedJob* CTimedJobManagerForPet::CreateJob(BYTE byCategory, int nJobID)
     {
         if (!CTJ_SkillKeeper::CanEngage((DWORD)nJobID, m_pOwner))
             return NULL;
-        return TJ_SkillKeeperForPet_PoolAlloc();                        // 0x65FE60
+        return g_TJSkillKeeperForPetPool.Alloc();                       // 0x65FE60
     }
     if (byCategory != 5)
     {
@@ -62,7 +102,7 @@ CTimedJob* CTimedJobManagerForPet::CreateJob(BYTE byCategory, int nJobID)
         LogPrintf(0x2000001, s_szUnknownTimedJob, byCategory);
         return NULL;
     }
-    return TJ_CompositeItemKeeperForPet_PoolAlloc();                    // 0x65FF60
+    return g_TJCompositeItemKeeperForPetPool.Alloc();                   // 0x65FF60
 }
 
 // CTimedJobManagerForPet::vf02 (0x6604D0)

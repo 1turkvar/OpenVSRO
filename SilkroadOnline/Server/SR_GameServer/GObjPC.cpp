@@ -2677,7 +2677,7 @@ void CGObjPC::SendFortressInfoA(DWORD dwFortress)
 {
     CMsg* pMsg = AllocMsgForPeer(0x385F);
     CMsgStream stream(pMsg);
-    BOOL bWritten = GetSingleton_CSiegeFortressMgr()->Sub635190(&stream,
+    BOOL bWritten = GetSingleton_CSiegeFortressMgr()->WriteFortressOwnerState(&stream,
                                                dwFortress, this);
     stream.Detach(pMsg);
     if (bWritten)
@@ -2691,7 +2691,7 @@ void CGObjPC::SendFortressInfoB(DWORD dwFortress)
 {
     CMsg* pMsg = AllocMsgForPeer(0x385F);
     CMsgStream stream(pMsg);
-    GetSingleton_CSiegeFortressMgr()->Sub635170(&stream, dwFortress);
+    GetSingleton_CSiegeFortressMgr()->WriteFortressGuildList(&stream, dwFortress);
     stream.Detach(pMsg);
     SendMsgToPeer(pMsg);
 }
@@ -2702,7 +2702,7 @@ void CGObjPC::SendFortressInfoC(DWORD dwFortress)
 {
     CMsg* pMsg = AllocMsgForPeer(0x385F);
     CMsgStream stream(pMsg);
-    BOOL bWritten = GetSingleton_CSiegeFortressMgr()->Sub6351C0(this, &stream,
+    BOOL bWritten = GetSingleton_CSiegeFortressMgr()->WriteFortressBattleRecord(this, &stream,
                                                dwFortress);
     stream.Detach(pMsg);
     if (bWritten)
@@ -10314,7 +10314,7 @@ int CGObjPC::GetPartyInfo(DWORD dwArg1)
 // sub_471D90, sub_5154E0, sub_515F10, sub_516270, sub_516EA0, sub_518120): 0x3405 with the kind
 // and the time the command source keeps for it (kind 0: extra 4, kind 1: extra 3, packed). 1
 // when the source has one; 0 for another object or without.
-int CGObjPC::4F0A00(BYTE byKind)
+int CGObjPC::NotifyIfBlocked(BYTE byKind)
 {
     if (!IsPC())
         return 0;
@@ -10408,7 +10408,7 @@ int CGObjPC::CheckChatLimit()
 // checked by its slot 301 (a job suit also clears the trijob state 0x40) and goes to the first
 // empty slot when the target is taken; equipment going on by slot 302 (the target must be
 // empty). The move goes to the database (sub_50FA50); every failure answers 0xB034.
-void CGObjChar::4F0C90()
+void CGObjChar::ApplyJobEquipMove()
 {
     CGObjPC* pPC = static_cast<CGObjPC*>(this);
     WORD wResult = 1;

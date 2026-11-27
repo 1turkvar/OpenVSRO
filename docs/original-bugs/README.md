@@ -606,3 +606,6 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [GS-2830](GS-2830.md) | SR_GameServer shop | minor | Package item build leaks the record of a scrap item that fails the pet scroll check |
 | [GS-2910](GS-2910.md) | SR_GameServer guild vote | crash | A refused ballot goes back to its pool but stays in the vote's ballot map |
 | [GS-2911](GS-2911.md) | SR_GameServer guild vote | minor | The end of a vote of an unknown guild removes the vote twice |
+| [GS-2930](GS-2930.md) | SR_GameServer item drop | wrong | The magic options of an assigned monster drop all go into the same parameter slot |
+| [GS-2931](GS-2931.md) | SR_GameServer schedule | minor | The running copy of an ended game schedule job deletes its own NULL instance and leaks |
+| [GS-2932](GS-2932.md) | SR_GameServer triggered actor | minor | A message sender's trigger data clears its pending message without releasing it |

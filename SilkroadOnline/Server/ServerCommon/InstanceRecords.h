@@ -958,6 +958,11 @@ public:
     // nCanRecharge the row's byte +5. The setters are the usual ones (dirty group 2). eax: a
     // leftover (the caller ignores it).
     void SetFromRentItem(const RefRentItem* pRent);
+    // sub_85FCA0 (rent row in edi, record in esi; SR_GameServer, ServerCommon\ShardDB.cpp; the
+    // caller CInstanceItem::CreatePackedRentInfo): like SetFromRentItem, but flag 1 sets the
+    // period through the setters and flag 2 sets nCanRecharge, nPackingState 1 and nPackingTime
+    // the row's PickValue (no MeterRateTime). All setters dirty group 2. eax: a leftover.
+    void SetFromPackedRentItem(const RefRentItem* pRent);
 };
 
 C_ASSERT(FIELD_OFFSET(CInstanceRentItemInfo, nItemDBID) == 0x18);
@@ -1080,6 +1085,10 @@ public:
     // rent info. 1; 0 (asserted) without the table or the row. The new record replaces an
     // existing rent info without freeing it.
     BYTE CreateRentInfo(CDBTable* pTable, const RefRentItem* pRent); // 0x845D00
+    // sub_845D80 (rent info table in eax, record in ebx, rent row pushed;
+    // CRefDropData::AddAssignedItemDrop): CreateRentInfo with SetFromPackedRentItem. 1; 0
+    // (asserted) without the table or the row.
+    BYTE CreatePackedRentInfo(CDBTable* pTable, const RefRentItem* pRent); // 0x845D80
     // The game server's binding option lookups (ShardDB.cpp, chunk 68; former placeholders
     // InstanceItem_FindBindingOptions / InstanceItem_FindBindingOption of GItem.h).
     // sub_8461A0 (record in eax, type pushed): the options of the type, NULL without them.

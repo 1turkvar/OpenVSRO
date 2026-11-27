@@ -315,7 +315,7 @@ struct RefSiegeFortress;
 
 // sub_4B16A0 (GS26): CGObjChar::ReadChatText (GObjChar.h).
 
-// sub_4F0A00 (GS36): CGObjPC::4F0A00 (FleaMarket.h).
+// sub_4F0A00 (GS36): CGObjPC::NotifyIfBlocked (FleaMarket.h).
 
 // sub_59F020 (ecx and the second argument: the object +0xC20 of the player; GS63): ends the
 // skill state of the block +0xA30.

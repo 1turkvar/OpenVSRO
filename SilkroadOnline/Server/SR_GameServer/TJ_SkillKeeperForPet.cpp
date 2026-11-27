@@ -6,9 +6,10 @@
 #include "BSLib/BSDebug.h"
 #include "ServerCommon/InstanceRecords.h"       // ITimedJobCommonData
 #include "SR_GameServer/GObj.h"
+#include "SR_GameServer/TJ_CompositeItemKeeperForPet.h"   // CTJ_SkillKeeperForPet
 
-// TJ_SkillKeeperForPet.cpp (0x65F300 .. 0x65FF70): the pet's timed skill job; its class comes
-// with chunk 87.
+// TJ_SkillKeeperForPet.cpp (0x65F300 .. 0x65FF70): the pet's timed skill job (the class is
+// declared in TJ_CompositeItemKeeperForPet.h, its pool defined in TJ_CompositeItemKeeperForPet.cpp).
 
 // sub_65FC60: the getters run from Serial64 back to CharID (the push order of the format).
 BOOL CTimedJob::BuildPetInsertQuery(CTimedJob* pJob, std::string* pstrQuery)
@@ -44,4 +45,11 @@ BOOL CTimedJob::BuildPetInsertQuery(CTimedJob* pJob, std::string* pstrQuery)
     }
     pstrQuery->assign(szQuery, strlen(szQuery));
     return TRUE;
+}
+
+// CTJ_SkillKeeperForPet::vf10
+void CTJ_SkillKeeperForPet::ReturnToPool()
+{
+    Slot09();
+    g_TJSkillKeeperForPetPool.Free(this);
 }

@@ -1,0 +1,69 @@
+#include "SR_GameServer/GameSJ_TempleOfSelkisAndNeithGate.h"
+
+#include <string>
+
+#include "BSNet/IBSNet.h"
+#include "BSNet/Msg.h"
+#include "Common/Framework/MassiveMsg.h"     // g_pBSNet
+#include "ServerFramework/ServerDataExtern.h"   // LogPrintf
+#include "SR_GameServer/EventArg.h"            // CGameWorldMgr::FindByCodeName
+#include "SR_GameServer/GameServerExtern.h"    // GetSingleton_CGameWorldMgr
+#include "SR_GameServer/GameWorld.h"           // CGameWorld::SendToInstance
+
+// GameSJ_TempleOfAnubisAndIsisGate.cpp: CGameSJ_TempleOfAnubisAndIsisGate (0x67B140 ..
+// 0x67C1A0; the class is declared in GameSJ_TempleOfSelkisAndNeithGate.h, its slot 2 lives in
+// GameSJ_TempleOfSelkisAndNeithGate.cpp by the address). Chunk 87; slots 7 / 9 come with chunk 95.
+
+namespace
+{
+
+const WORD MSG_TEMPLE_WORLD_NOTIFY  = 0x300C;
+
+const WORD TEMPLE_WORLD_NOTIFY_KIND = 0x0C17;
+
+}  // namespace
+
+// CGameSJ_TempleOfAnubisAndIsisGate::vf05
+BOOL CGameSJ_TempleOfAnubisAndIsisGate::OnBegin()
+{
+    LogPrintf(GameSJ_ScheduleLogLevel(),
+              "Scheduleing : CGameSJ_TempleOfAnubisAndIsisGate is Start !");
+    GameSJ_LogSchedule(this);
+    return TRUE;
+}
+
+// 0x67B5B0 (the body of CGameSJ_TempleOfSelkisAndNeithGate::OnEndMsg). CMsg::Read returns the
+// message in the rewrite; the binary returns the last read's al (1 here).
+BOOL CGameSJ_TempleOfAnubisAndIsisGate::OnEndMsg(CMsg* pMsg, DWORD /*dwArg2*/)
+{
+    if (!pMsg)
+    {
+        return LogPrintf(0x2000001, "ScheduleJob : Msg is NULL - End(State) %s(Define)",
+                         m_Info.strDefine.c_str());
+    }
+    BYTE byUnused;
+    pMsg->Read(byUnused);
+    pMsg->Read(m_awWorld[0]);
+    pMsg->Read(m_awLayer[0]);
+    pMsg->Read(m_awWorld[1]);
+    pMsg->Read(m_awLayer[1]);
+    pMsg->Read(m_by71);
+    pMsg->Read(m_by73);
+    return TRUE;
+}
+
+// sub_67B6C0. The message from the pool (slot 18) is not checked for NULL.
+void CGameSJ_TempleOfAnubisAndIsisGate::NotifyTempleWorld()
+{
+    CGameWorld* pWorld =
+        GetSingleton_CGameWorldMgr()->FindByCodeName(std::string("INS_TEMPLE_DEFAULT", 18));
+    if (!pWorld || !pWorld->GetRefRow())
+        return;
+    CMsg* pMsg = g_pBSNet->AllocMsg(FALSE);
+    pMsg->SetOpcode(MSG_TEMPLE_WORLD_NOTIFY);
+    WORD wKind = TEMPLE_WORLD_NOTIFY_KIND;
+    pMsg->WriteBytes(&wKind, 2);
+    pMsg->WriteBytes(&m_by71, 1);
+    pMsg->WriteBytes(&m_by72, 1);
+    pWorld->SendToInstance(1, pMsg);
+}

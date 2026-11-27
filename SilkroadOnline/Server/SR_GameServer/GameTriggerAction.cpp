@@ -626,6 +626,118 @@ GAME_TRIGGER_DEFINE_CREATE(CGameTriggerAction_VARIABLE_VALUE)           // sub_6
 GAME_TRIGGER_DEFINE_CREATE(CGameTriggerAction_VARIABLE_ADDITION)        // sub_685730
 GAME_TRIGGER_DEFINE_CREATE(CGameTriggerAction_VARIABLE_SUBTRACTION)     // sub_685780
 
+// ---------------------------------------------------------------------------------------------
+// Chunk 87: the composites, the CREATEOBJECT_STRUCT / SWITCH_TELEPORT pool slots and the
+// trigger variable's reset
+
+// CGameTriggerConditionComposite::ctor
+CGameTriggerConditionComposite::CGameTriggerConditionComposite()
+{
+    ClearConditions();
+}
+
+// CGameTriggerConditionComposite::dtor
+CGameTriggerConditionComposite::~CGameTriggerConditionComposite()
+{
+    ReleaseConditions();
+}
+
+// CGameTriggerActionComposite::ctor
+CGameTriggerActionComposite::CGameTriggerActionComposite()
+{
+    ClearActions();
+}
+
+// CGameTriggerActionComposite::dtor
+CGameTriggerActionComposite::~CGameTriggerActionComposite()
+{
+    ReleaseActions();
+}
+
+// sub_685960. The vector is walked by index without the checked access.
+void CGameTriggerActionComposite::ReleaseActions()
+{
+    for (unsigned int i = 0; i < m_vecAction.size(); ++i)
+        m_vecAction[i]->Release();
+    m_vecAction.clear();
+}
+
+// sub_685940
+int CGameTriggerActionComposite::ClearActions()
+{
+    if (!m_vecAction.empty())
+        ReleaseActions();
+    return 1;
+}
+
+// CGameTriggerActionComposite::vf03 (the checked access STL_vector_Xran_194)
+int CGameTriggerActionComposite::Execute(const DWORD* pdwType, CGameEventArg* pArg)
+{
+    int nResult = 0;
+    unsigned int i;
+    for (i = 0; i < m_vecAction.size(); ++i)
+    {
+        pArg->m_dwPos = 0;
+        nResult = m_vecAction.at(i)->Execute(pdwType, pArg);
+    }
+    if (i)
+        nResult = (int)m_vecAction.size();
+    return nResult;
+}
+
+// CGameTriggerActionComposite::vf04
+void CGameTriggerActionComposite::Release()
+{
+    ReleaseActions();
+}
+
+// CGameTriggerAction_CREATEOBJECT_STRUCT::ctor
+CGameTriggerAction_CREATEOBJECT_STRUCT::CGameTriggerAction_CREATEOBJECT_STRUCT()
+{
+    CGameTriggerAction::Clear();
+}
+
+// CGameTriggerAction_CREATEOBJECT_STRUCT::vf04: the in-use byte goes, slot 1, the pool.
+void CGameTriggerAction_CREATEOBJECT_STRUCT::Release()
+{
+    PoolObject_Release(this, "CGameTriggerAction_CREATEOBJECT_STRUCT");
+}
+
+// CGameTriggerAction_SWITCH_TELEPORT::ctor
+CGameTriggerAction_SWITCH_TELEPORT::CGameTriggerAction_SWITCH_TELEPORT()
+{
+    CGameTriggerAction::Clear();
+}
+
+// CGameTriggerAction_SWITCH_TELEPORT::vf04 (the pool's Free sub_68AE20, partly a shared tail
+// 0x68705F)
+void CGameTriggerAction_SWITCH_TELEPORT::Release()
+{
+    PoolObject_Release(this, "CGameTriggerAction_SWITCH_TELEPORT");
+}
+
+// sub_67DC30
+void CGameTriggerVariable::Reset()
+{
+    m_nBindTriggerID = 0;
+    m_strCodeName.clear();
+    m_strType.clear();
+    m_nValue = 0;
+    m_strComment.clear();
+}
+
+// CGameTriggerVariable::dtor
+CGameTriggerVariable::~CGameTriggerVariable()
+{
+    Reset();
+}
+
+// CGameTriggerVariable::vf01
+void CGameTriggerVariable::Release()
+{
+    PoolObject_Release(this, "CGameTriggerVariable");
+}
+
 // sub_685A30
 int CGameTriggerActionComposite::AddAction(CGameTriggerAction* pAction)
 {

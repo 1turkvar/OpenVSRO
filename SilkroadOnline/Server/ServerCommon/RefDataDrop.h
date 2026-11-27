@@ -2,6 +2,7 @@
 
 #include <windows.h>
 
+#include <list>
 #include <map>
 #include <string>
 #include <vector>
@@ -227,6 +228,36 @@ enum
 typedef std::vector<RefMonsterAssignedItemDropEntry> RefObjAssignedDropVector;
 typedef std::vector<RefMonsterAssignedItemRndDropEntry> RefObjRndDropVector;
 typedef std::vector<RefCustomizingReservedItemDropEntry> RefObjCustomizingDropVector;
+
+// ---------------------------------------------------------------------------------------------
+// CRefDropData (the game server's drop draws of ServerCommon\RefItemDrop.cpp; the original
+// names the class in its assert strings; the bodies take no object, so the members are static)
+
+class CDBTable;
+class CInstanceItem;
+class RefObjChar;
+class RefMagicOptTables;
+
+class CRefDropData
+{
+public:
+    // sub_724A00 (__stdcall; line 675 of RefItemDrop.cpp): for every entry of the monster's
+    // assigned drop list (RefObjChar +0x288) with a RefItemID, DropAmountMin .. DropAmountMax
+    // draws while the list holds fewer than nMax items; a draw ((g_nRandHigh << 15 |
+    // g_nRandLow) % 1000000) not above DropRatio * 1000000 adds a new record of pItemTable
+    // (RefItemID, Data 1, OptLevel, the magic options, the packed rent info) with cleared
+    // dirty bits. eax: a leftover (void here).
+    static void AddAssignedItemDrop(RefMagicOptTables* pTables, CDBTable* pItemTable,
+                                    const RefObjChar* pMonster,
+                                    std::list<CInstanceItem*>* pList, unsigned int nMax);
+    // sub_726900 (level in eax, monster in ecx; kind, tables, record pushed): the gold of a
+    // drop (RefMagicOptTables::PickDropGold of the level, x1 / x9 by the kind's high nibble,
+    // the rarity factors of the low nibble or the monster's customizing group 11 factor) into
+    // the record: RefItemID the gold size (1 / 2 / 3 from 1000 / 10000 on, no dirty bit), Data
+    // the amount. 0 when no gold is drawn, else 1.
+    static int SetDropGold(const RefObjChar* pMonster, DWORD dwLevel, BYTE byKind,
+                           RefMagicOptTables* pTables, CInstanceItem* pItem);
+};
 
 // ---------------------------------------------------------------------------------------------
 // Builders (entries of the BuildFromTable switch, see ReferenceData.cpp)

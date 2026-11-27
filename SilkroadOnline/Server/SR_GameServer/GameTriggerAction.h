@@ -69,11 +69,24 @@ C_ASSERT(sizeof(CGameTriggerAction) == 0x70);
 class CGameTriggerActionComposite : public CGameTriggerAction
 {
 public:
-    // CGameTriggerActionComposite::ctor (0x67D9E0)
+    // CGameTriggerActionComposite::ctor (0x67D9E0, __stdcall): the base, the vector empty,
+    // then ClearActions.
     CGameTriggerActionComposite();
+    // CGameTriggerActionComposite::dtor (0x67DA50): ReleaseActions, the vector, the base.
     virtual ~CGameTriggerActionComposite();                                 // 0
+    // CGameTriggerActionComposite::vf03 (0x6859C0): every action runs (slot 3) with the
+    // argument rewound (its read position 0). eax: the count of the actions (the loop's last
+    // size test; 0 for an empty vector here, the binary leaves eax as it is).
     virtual int Execute(const DWORD* pdwType, CGameEventArg* pArg);         // 3
+    // CGameTriggerActionComposite::vf04 (0x685A20): ReleaseActions (the composite itself is
+    // not pooled).
     virtual void Release();                                                 // 4
+
+    // sub_685960 (composite in eax): every action goes back to its pool (slot 4), then the
+    // vector is emptied (sub_685F20).
+    void ReleaseActions();                                                  // 0x685960
+    // sub_685940 (composite in eax; the ctor): ReleaseActions when the vector is not empty. 1.
+    int ClearActions();                                                     // 0x685940
 
     // sub_685A30 (__stdcall composite, action; CGameTrigger::LoadActions): the action goes to
     // the vector. 1; 0 for a NULL action.
@@ -180,6 +193,9 @@ C_ASSERT(sizeof(CGameTriggerAction_MONSTER_ACTIVE_NEST) == 0x78);
 class CGameTriggerAction_CREATEOBJECT_STRUCT : public CGameTriggerAction   // 3-2-1 0x6854B0
 {
 public:
+    // CGameTriggerAction_CREATEOBJECT_STRUCT::ctor (0x6830B0): the base, then
+    // CGameTriggerAction::Clear (called directly).
+    CGameTriggerAction_CREATEOBJECT_STRUCT();
     // sub_683110 (from its vector deleting destructor and sub_689F60)
     virtual ~CGameTriggerAction_CREATEOBJECT_STRUCT();
     // Slot 1: CGameTriggerAction::vf01_wrap (0x683170), only CGameTriggerAction::Clear.
@@ -303,10 +319,13 @@ C_ASSERT(sizeof(CGameTriggerAction_SWITCH_TRIGGER) == 0x94);
 class CGameTriggerAction_SWITCH_TELEPORT : public CGameTriggerAction       // 3-3-3 0x6855F0
 {
 public:
+    // CGameTriggerAction_SWITCH_TELEPORT::ctor (0x684270): the base, then
+    // CGameTriggerAction::Clear (called directly).
+    CGameTriggerAction_SWITCH_TELEPORT();
     // sub_6842D0 (vector deleting 0x68C160; sub_68AC10)
     virtual ~CGameTriggerAction_SWITCH_TELEPORT();
     // Slot 1: CGameTriggerAction::vf01_wrap (0x683170, folded with CREATEOBJECT_STRUCT's), only
-    // CGameTriggerAction::Clear. Slot 4: 0x685600 (later chunks).
+    // CGameTriggerAction::Clear. Slot 4: 0x685600 (the pool release, chunk 87).
     virtual void Clear();                                                   // 1
 
     GAME_TRIGGER_ACTION_LEAF_BODY(CGameTriggerAction_SWITCH_TELEPORT)
@@ -461,10 +480,18 @@ C_ASSERT(sizeof(CGameTriggerAction_VARIABLE_SUBTRACTION) == 0x94);
 class CGameTriggerVariable
 {
 public:
-    // 0x6806D0 (vector deleting)
+    // CGameTriggerVariable::dtor (0x67DB70; vector deleting 0x6806D0): Reset, then the
+    // strings.
     virtual ~CGameTriggerVariable();                                        // 0
-    // 0x67DE40: the release to the pool.
+    // CGameTriggerVariable::vf01 (0x67DE40): the release to the pool (in-use byte 0, Reset,
+    // sub_67F5D0 the pool's Free); "why do you about to delete already deleted !!!
+    // [CGameTriggerVariable]" and an assert when it was not in use.
     virtual void Release();                                                 // 1
+
+    // sub_67DC30 (variable in esi): the bound trigger, the code name, the type, the value and
+    // the comment are cleared.
+    void Reset();                                                           // 0x67DC30
+    void ResetForPool() { Reset(); }
 
     // sub_67DEB0 (row in eax, variable in edi): the row's BindTriggerID, CodeName128, Type,
     // Value and Comment129. 1; 0 (the NULL row) without a row.

@@ -85,8 +85,8 @@ public:
     std::vector<BYTE>   m_vecTally;     // +24
     std::vector<DWORD>  m_vecCandidate; // +34
 
-    // The pool of the votes (Alloc 0x5E75E0, Free 0x5E8D10; its dynamic initializer is not
-    // ported yet, like CVoteResult::s_Pool).
+    // The pool of the votes (Alloc 0x5E75E0, Free 0x5E8D10; dynamic initializer sub_5E8B30,
+    // defined in Vote.cpp).
     static CChunkAllocatorST<CVote> s_Pool;
 };
 

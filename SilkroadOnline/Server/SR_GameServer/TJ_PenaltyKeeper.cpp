@@ -55,6 +55,10 @@
 #include "SR_GameServer/AsyncJobMgr.h"         // AJ_POINT_RECORD::Get48
 #include "SR_GameServer/GameExtern.h"          // GameReferenceData_FindObjByCodeName
 #include "SR_GameServer/PublicInstance.h"      // CPublicInstanceWorldMgr
+#include "SR_GameServer/EventArg.h"            // CGameWorldMgr::FindWorld, CGameWorldLayer
+#include "SR_GameServer/GameAI.h"              // CGameAI::FindForRef
+#include "SR_GameServer/GameWorld.h"           // CGameWorld::GetLayer
+#include "SR_GameServer/GObjChar.h"            // DBTable_ReleaseRecord
 
 namespace
 {
@@ -447,6 +451,102 @@ ROC_WORLD_KEY* CManager_D6A9F8::GetWorldKey(ROC_WORLD_KEY* pOut)
 BOOL CManager_D6A9F8::IsCounter18Empty()
 {
     return m_n18 <= 0;
+}
+
+// sub_64A9A0
+CGObj* CManager_D6A9F8::SpawnMonster(const ROC_WORLD_KEY* pKey, std::string strCodeName,
+                                     GOBJ_PLACE place)
+{
+    CGameWorld* pWorld = GetSingleton_CGameWorldMgr()->FindWorld(pKey->wWorldID);
+    if (!pWorld)
+        return NULL;
+    if (!pWorld->GetLayer(pKey->wLayer))
+        return NULL;
+    const RefObjCommon* pRef = (const RefObjCommon*)GameReferenceData_FindObjByCodeName(
+        GetSingleton_CGameReferenceData(), std::string(strCodeName.c_str()));
+    if (!pRef)
+        return NULL;
+    BYTE byRarity = ((const BYTE*)pRef)[0x89];
+    void* pAI = GetSingleton_CGameAI()->FindForRef(pRef, byRarity);
+    if (!pAI)
+        return NULL;
+    return (CGObj*)GetSingleton_CGameWorldMgr()->SpawnMonster(
+        &place, *(const DWORD*)pKey, 0, (const BYTE*)pRef, 0, (int)(INT_PTR)pAI, 0.0f, 0.0f,
+        (BYTE)(byRarity & 0x0F), 0, 0, 0.0f, 1);
+}
+
+// sub_64ABC0
+CGObjChar* CManager_D6A9F8::CreateStruct(const std::string* pCodeName, DWORD dwWorldLayer)
+{
+    CDBTable* pTable = GetSingleton_CShardDB()->GetTable(0x1B);
+    if (!pTable)
+        return NULL;
+    const RefObjCommon* pRef = (const RefObjCommon*)GameReferenceData_FindObjByCodeName(
+        GetSingleton_CGameReferenceData(), *pCodeName);
+    if (!pRef)
+        return NULL;
+    int nRefObjID = pRef->ID;
+    CInstanceStruct* pRecord = static_cast<CInstanceStruct*>(DBTable_CreateBoundHelper(pTable));
+    pRecord->m_nRefObjID = nRefObjID;       // raw store, no setter
+    if (!nRefObjID)
+        BSAssertFail();
+    CGObjChar* pObj = CGObjFactory::CreateNPC(dwWorldLayer, pRecord, NULL, NULL, 1);
+    if (!pObj)
+    {
+        DBTable_ReleaseRecord(pTable, pRecord);
+        return NULL;
+    }
+    return pObj;
+}
+
+// sub_64AD00. The objects are walked with checked iterators (sub_487A50).
+void CManager_D6A9F8::SendToLayer(DWORD dwWorldLayer, BYTE byKind, BYTE byValue,
+                                  const std::string* pText)
+{
+    CGameWorld* pWorld = GetSingleton_CGameWorldMgr()->FindWorld(LOWORD(dwWorldLayer));
+    if (!pWorld)
+        return;
+    CGameWorldLayer* pLayer = pWorld->GetLayer(HIWORD(dwWorldLayer));
+    if (!pLayer)
+        return;
+    GObjUserMap* pUsers = pLayer->GetUsers();
+    for (GObjUserMap::iterator it = pUsers->begin(); it != pUsers->end(); ++it)
+    {
+        CGObj* pObj = it->second;
+        if (!pObj)
+            continue;
+        CMsg* pMsg = pObj->AllocMsgForPeer(0x300C);
+        WORD wKind;
+        switch (byKind)
+        {
+        case 0:
+            wKind = 0x0C14;
+            pMsg->WriteBytes(&wKind, 2);
+            pMsg->WriteBytes(&byValue, 1);
+            pObj->SendMsgToPeer(pMsg);
+            break;
+        case 1:
+            wKind = 0x0C15;
+            pMsg->WriteBytes(&wKind, 2);
+            pMsg->WriteBytes(&byValue, 1);
+            pObj->SendMsgToPeer(pMsg);
+            break;
+        case 2:
+            wKind = 0x0C16;
+            pMsg->WriteBytes(&wKind, 2);
+            *pMsg << *pText;
+            pObj->SendMsgToPeer(pMsg);
+            break;
+        case 3:
+            g_pBSNet->ReleaseMsg(pMsg);
+            pObj->EnterScriptMode((DWORD)(DWORD_PTR)pText->c_str(), byValue);
+            break;
+        default:
+            g_pBSNet->ReleaseMsg(pMsg);
+            BSAssertFail();
+            break;
+        }
+    }
 }
 
 // sub_64AC80

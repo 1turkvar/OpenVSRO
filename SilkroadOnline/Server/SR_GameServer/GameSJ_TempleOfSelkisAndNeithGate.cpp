@@ -312,3 +312,196 @@ BOOL CGameSJ_SiegeRequestPeriod::OnEndMsg(CMsg* pMsg, DWORD /*dwArg2*/)
     pMsg->Read(m_stPeriodEnd);
     return TRUE;
 }
+
+// ---------------------------------------------------------------------------------------------
+// CGame_ScheduleExecutor: the job dispatch (chunk 87)
+
+// CGame_ScheduleExecutor::vf00
+void CGame_ScheduleExecutor::Dispatch(NewSchedule::sScheduleInfo& info)
+{
+    switch (info.bBegin)
+    {
+    case 0:
+        EndScheduleJob(info, NULL);
+        break;
+    case 1:
+        BeginScheduleJob(info, NULL);
+        break;
+    case 2:
+        UpdateScheduleJob(info, NULL);
+        break;
+    default:
+        BSAssertFail();
+        break;
+    }
+}
+
+// sub_676CF0
+BOOL CGame_ScheduleExecutor::BeginScheduleJob(NewSchedule::sScheduleInfo& info, CMsg* pMsg)
+{
+    NewSchedule::IScheduleJob* pPrototype = FindRegisteredJob(info.strDefine);
+    if (!pPrototype)
+    {
+        LogPrintf(0x2000001, "ScheduleExecutor : Don't Exist ScheduleJob - %s",
+                  info.strDefine.c_str());
+        return FALSE;
+    }
+    IGame_ScheduleJob* pJob = static_cast<IGame_ScheduleJob*>(pPrototype->CreateInstance());
+    if (!pJob)
+    {
+        LogPrintf(0x2000001, "ScheduleExecutor : Instance Schedule Job Allocation Failed - %s",
+                  info.strDefine.c_str());
+        return FALSE;
+    }
+    pJob->SetScheduleInfo(info);
+    pJob->OnBeginMsg(pMsg, 0);
+    if (AddJob(pJob, info) != 1)                                        // sub_975B10
+    {
+        LogPrintf(0x2000001, "ScheduleExecutor : Instance Schedule Job Insert FAiled - %s",
+                  info.strDefine.c_str());
+    }
+    return TRUE;
+}
+
+// sub_676DB0
+BOOL CGame_ScheduleExecutor::EndScheduleJob(NewSchedule::sScheduleInfo& info, CMsg* pMsg)
+{
+    IGame_ScheduleJob* pJob = static_cast<IGame_ScheduleJob*>(FindJob(info.dwScheduleID));
+    if (!pJob)
+    {
+        LogPrintf(0x2000001,
+                  "ScheduleExecutor : Find Failed In Schedule Exe - End(STATE) %s(DEFINE) "
+                  "%d(SCHIDX)",
+                  info.strDefine.c_str(), info.dwScheduleID);
+        return FALSE;
+    }
+    pJob->OnEndMsg(pMsg, 0);
+    EndJob(info.dwScheduleID, info);
+    // BUG(GS-2931): the running copy deletes its own m_pInstance, which is NULL (the prototype
+    // holds the copy), so the copy is never freed (SR_ShardManager's BUG(SM-145)).
+    pJob->DeleteInstance();
+    return TRUE;
+}
+
+// sub_676E30
+BOOL CGame_ScheduleExecutor::UpdateScheduleJob(NewSchedule::sScheduleInfo& info, CMsg* pMsg)
+{
+    IGame_ScheduleJob* pJob = static_cast<IGame_ScheduleJob*>(FindJob(info.dwScheduleID));
+    if (!pJob)
+    {
+        LogPrintf(0x2000001,
+                  "ScheduleExecutor : Find Failed In Schedule Exe - Update(STATE) %s(DEFINE) "
+                  "%d(SCHIDX)",
+                  info.strDefine.c_str(), info.dwScheduleID);
+        return FALSE;
+    }
+    pJob->OnTickParam((DWORD)(DWORD_PTR)pMsg, 0);
+    return TRUE;
+}
+
+// ---------------------------------------------------------------------------------------------
+// CGame_SiegeTaxPeriod (chunk 87; the constructor comes with chunk 111)
+
+namespace
+{
+
+const BYTE SIEGE_NOTIFY_TAX_PERIOD_BEGIN    = 0x31;
+
+const BYTE SIEGE_NOTIFY_TAX_PERIOD_END      = 0x32;
+
+}  // namespace
+
+// CGame_SiegeTaxPeriod::vf02
+NewSchedule::IScheduleJob* CGame_SiegeTaxPeriod::CreateInstance()
+{
+    CGame_SiegeTaxPeriod* pJob = new CGame_SiegeTaxPeriod;
+    m_pInstance = pJob;
+    return pJob;
+}
+
+// CGame_SiegeTaxPeriod::vf05
+BOOL CGame_SiegeTaxPeriod::OnBegin()
+{
+    GetSingleton_CMainProcess()->m_ShardInfo.bTaxPeriod = 1;
+    CMsg* pMsg = GameMsg_Alloc(MSG_SIEGE_NOTIFY);
+    BYTE byKind = SIEGE_NOTIFY_TAX_PERIOD_BEGIN;
+    pMsg->WriteBytes(&byKind, 1);
+    GetSingleton_CSiegeFortressMgr()->Broadcast(pMsg);                  // NoOp_11 (0x62ED40)
+    LogPrintf(ScheduleLogLevel(), "Scheduleing : CGame_SiegeTaxPeriod is Start !");
+    LogScheduleJob(this);
+    return TRUE;
+}
+
+// CGame_SiegeTaxPeriod::vf07
+void CGame_SiegeTaxPeriod::OnEnd(CDateTime& /*now*/)
+{
+    GetSingleton_CMainProcess()->m_ShardInfo.bTaxPeriod = 0;
+    CMsg* pMsg = GameMsg_Alloc(MSG_SIEGE_NOTIFY);
+    BYTE byKind = SIEGE_NOTIFY_TAX_PERIOD_END;
+    pMsg->WriteBytes(&byKind, 1);
+    GetSingleton_CSiegeFortressMgr()->Broadcast(pMsg);                  // NoOp_11 (0x62ED40)
+    LogPrintf(ScheduleLogLevel(), "Scheduleing : CGame_SiegeTaxPeriod is End !");
+    LogScheduleJob(this);
+}
+
+// ---------------------------------------------------------------------------------------------
+// The slot 2 of CGameSJ_TempleOfAnubisAndIsisGate and the flag world jobs (chunk 87; the
+// constructors and the other slots come with chunk 95)
+
+// CGameSJ_TempleOfAnubisAndIsisGate::vf02
+NewSchedule::IScheduleJob* CGameSJ_TempleOfAnubisAndIsisGate::CreateInstance()
+{
+    CGameSJ_TempleOfAnubisAndIsisGate* pJob = new CGameSJ_TempleOfAnubisAndIsisGate;
+    m_pInstance = pJob;
+    return pJob;
+}
+
+// CGameSJ_FlagWorldParticipation::vf02
+NewSchedule::IScheduleJob* CGameSJ_FlagWorldParticipation::CreateInstance()
+{
+    CGameSJ_FlagWorldParticipation* pJob = new CGameSJ_FlagWorldParticipation;
+    m_pInstance = pJob;
+    return pJob;
+}
+
+// CGameSJ_FlagWorldParticipation::vf08. CMsg::Read returns the message in the rewrite; the
+// binary returns the last read's ax (1 here).
+BOOL CGameSJ_FlagWorldParticipation::OnBeginMsg(CMsg* pMsg, DWORD /*dwArg2*/)
+{
+    pMsg->Read(m_by70);
+    pMsg->Read(m_dw74);
+    return TRUE;
+}
+
+// CGameSJ_FlagWorldParticipation::vf10
+BOOL CGameSJ_FlagWorldParticipation::OnEndMsg(CMsg* pMsg, DWORD /*dwArg2*/)
+{
+    pMsg->Read(m_by70);
+    return TRUE;
+}
+
+// CGameSJ_FlagWorld::vf02
+NewSchedule::IScheduleJob* CGameSJ_FlagWorld::CreateInstance()
+{
+    CGameSJ_FlagWorld* pJob = new CGameSJ_FlagWorld;
+    m_pInstance = pJob;
+    return pJob;
+}
+
+// CGameSJ_FlagWorld::vf08 (slots 8 and 10)
+BOOL CGameSJ_FlagWorld::OnBeginMsg(CMsg* pMsg, DWORD /*dwArg2*/)
+{
+    if (!pMsg)
+    {
+        return LogPrintf(0x1000000, "ScheduleJob : Msg is NULL - Update(State) %s(Define)",
+                         m_Info.strDefine.c_str());
+    }
+    pMsg->Read(m_by70);
+    return TRUE;
+}
+
+// 0x678FC0 (slot 10, the same code)
+BOOL CGameSJ_FlagWorld::OnEndMsg(CMsg* pMsg, DWORD dwArg2)
+{
+    return OnBeginMsg(pMsg, dwArg2);
+}

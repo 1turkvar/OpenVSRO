@@ -28,6 +28,11 @@ const BYTE SM_VOTE_BALLOT           = 2;
 
 } // namespace
 
+// sub_5E8B30 / sub_5E8DB0: the dynamic initializers of the two pools (500 per chunk; the names
+// are set by the inlined SetName 0x5E9490 / 0x5E9610).
+CChunkAllocatorST<CVote> CVote::s_Pool(NULL, 0, 500, "CVote");
+CChunkAllocatorST<CVoteResult> CVoteResult::s_Pool(NULL, 0, 500, "CVoteResult");
+
 // ---------------------------------------------------------------------------------------------
 // CVote
 

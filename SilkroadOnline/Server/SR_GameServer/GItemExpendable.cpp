@@ -1185,7 +1185,7 @@ void CGItemExpendable::UseSummonOrScroll(CMsg* pMsg, WORD* pwResult, DWORD dwArg
         return;
     case 5:
     {
-        if (OwnerPC()->4F0A00(0) == 1)
+        if (OwnerPC()->NotifyIfBlocked(0) == 1)
         {
             *pwResult = 2;
             pMsg->SkipRemaining();

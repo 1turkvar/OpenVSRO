@@ -4,6 +4,8 @@
 #include <map>
 #include <vector>
 
+#include <errno.h>
+#include <stdlib.h>
 #include <string.h>
 #include <algorithm>
 #include <list>
@@ -43,12 +45,6 @@
 // CEVENTHandler (GObjMob.h) and the handler table CEventHandlers (GObj.h). The rest of both
 // classes comes with a later chunk.
 
-namespace
-{
-
-typedef std::map<std::string, std::string> TriggerParamMap;
-
-}  // namespace
 
 // CompareStringA(0x400, NORM_IGNORECASE | NORM_IGNOREKANATYPE) == CSTR_EQUAL, the length of the
 // second string taken first.
@@ -326,13 +322,111 @@ BOOL CTriggeredMsgSender::CTriggerData::Send()
     return TRUE;
 }
 
+// ---------------------------------------------------------------------------------------------
+// TriggeredActorStep / CTriggerDataPrototype and the trigger data of the three actor types
+
 // sub_641F40: the key is looked up twice.
-std::string* TriggerData_FindValue(const std::string& strKey, void* pData)
+std::string* TriggeredActorStep::FindParam(const std::string& strKey)
 {
-    TriggerParamMap& params = *(TriggerParamMap*)((BYTE*)pData + 4);
-    if (params.find(strKey) == params.end())
+    if (m_mapParam.find(strKey) == m_mapParam.end())
         return NULL;
-    return &params.find(strKey)->second;
+    return &m_mapParam.find(strKey)->second;
+}
+
+// sub_642060
+int TriggeredActorStep::FindValue(const std::string& strKey, __int64* pnValue)
+{
+    ValueMap::iterator it = m_mapValue.find(strKey);
+    if (it == m_mapValue.end())
+        return 0;
+    *pnValue = it->second.m_nValue;
+    return 1;
+}
+
+// sub_641FA0
+int TriggeredActorStep::GetMsgPtr(__int64* pnValue)
+{
+    return FindValue(std::string("MsgPtr"), pnValue);
+}
+
+// sub_6420D0
+CTriggerDataPrototype::CTriggerDataPrototype(CTriggeredActor* pActor, TriggeredActorStep* pStep)
+{
+    m_pStep = pStep;
+    m_pActor = pActor;
+}
+
+// sub_642140
+CTriggerDataPrototype::~CTriggerDataPrototype()
+{
+    m_pStep = NULL;
+}
+
+// sub_6421A0. The temporary key of the test is freed before the second lookup; the value
+// is copied (sub_402090) before _atoi64.
+int CTriggerDataPrototype::GetParamInt64(const char* pszKey, __int64* pnValue)
+{
+    if (!m_pStep)
+    {
+        BSAssertFail();
+        return 0;
+    }
+    if (!m_pStep->FindParam(std::string(pszKey)))
+        return 0;
+    std::string strValue(*m_pStep->FindParam(std::string(pszKey)), 0, std::string::npos);
+    *pnValue = _atoi64(strValue.c_str());
+    if (errno == ERANGE)
+        return 0;
+    return 1;
+}
+
+// CTriggeredWaveSpawner::CTriggerData::ctor
+CTriggeredWaveSpawner::CTriggerData::CTriggerData(CTriggeredActor* pActor,
+                                                  TriggeredActorStep* pStep)
+    : CTriggerDataPrototype(pActor, pStep)
+{
+    m_dwWorldLayer = MAKELONG(1, 1);
+    m_dwRefObjID = 0;
+    m_dw1C = 0;
+    m_wRegionID = 0;
+    m_dwCount = 0;
+    m_dw38 = 0;
+}
+
+// CTriggeredWaveSpawner::CTriggerData::dtor
+CTriggeredWaveSpawner::CTriggerData::~CTriggerData()
+{
+}
+
+// CTriggeredPortalSpawner::CTriggerData::ctor
+CTriggeredPortalSpawner::CTriggerData::CTriggerData(CTriggeredActor* pActor,
+                                                    TriggeredActorStep* pStep)
+    : CTriggerDataPrototype(pActor, pStep)
+{
+    m_dwTargetWorldLayer = MAKELONG(1, 1);
+    m_dw18 = 0;
+}
+
+// CTriggeredPortalSpawner::CTriggerData::dtor
+CTriggeredPortalSpawner::CTriggerData::~CTriggerData()
+{
+}
+
+// CTriggeredMsgSender::CTriggerData::ctor
+CTriggeredMsgSender::CTriggerData::CTriggerData(CTriggeredActor* pActor,
+                                                TriggeredActorStep* pStep)
+    : CTriggerDataPrototype(pActor, pStep)
+{
+    m_dw18 = 0;
+    m_pMsg = NULL;
+}
+
+// CTriggeredMsgSender::CTriggerData::dtor
+CTriggeredMsgSender::CTriggerData::~CTriggerData()
+{
+    m_dwJID = 0;
+    // BUG(GS-2932): a message still held is not released (leaked from the engine's pool).
+    m_pMsg = NULL;
 }
 
 // ---------------------------------------------------------------------------------------------

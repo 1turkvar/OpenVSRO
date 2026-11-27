@@ -31,6 +31,9 @@ public:
     // map under "Chins_Floor6". When the name is there already it asserts and returns
     // BSAssertFail's eax; else 0 (the insert's result is dropped).
     BOOL LinkFloor6(CPublicInstance* pTo);
+    // sub_6059B0 (__thiscall, the name by value; CTriggeredPortalSpawner::CTriggerData slot 1):
+    // the instance itself for "this", else the linked instance of the name; NULL without one.
+    CPublicInstance* FindLinked(std::string strName);
 
 public:
     std::string             m_strName;      // +04

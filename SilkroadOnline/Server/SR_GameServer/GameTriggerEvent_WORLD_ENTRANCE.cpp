@@ -39,6 +39,25 @@ GAME_TRIGGER_DEFINE_CREATE(CGameTriggerEvent_MONSTER_KILL)          // sub_699B7
 
 GAME_TRIGGER_DEFINE_LEAF(CGameTriggerEvent_MONSTER_KILL)            // 0x699900 / 0x699B80
 GAME_TRIGGER_DEFINE_LEAF(CGameTriggerEvent_WORLD_CREATE)            // 0x6995B0 / 0x699A40
+GAME_TRIGGER_DEFINE_LEAF(CGameTriggerEvent_WORLD_ENTRANCE)          // 0x699690 / 0x699A90
+
+// sub_699700 / sub_6997E0 / sub_699970: the leaf destructors (CGameTriggerCommon's slot 1
+// called directly, the trigger NULL, then ~CGameTriggerEvent sub_67D360).
+#define GAME_TRIGGER_DEFINE_LEAF_DTOR(Class)                                                \
+    Class::~Class()                                                                         \
+    {                                                                                       \
+        CGameTriggerCommon::Clear();                                                        \
+        m_pTrigger = NULL;                                                                  \
+    }
+
+GAME_TRIGGER_DEFINE_LEAF_DTOR(CGameTriggerEvent_WORLD_ENTRANCE)     // sub_699700
+GAME_TRIGGER_DEFINE_LEAF_DTOR(CGameTriggerEvent_SELECT_TALK_WINDOW) // sub_6997E0
+GAME_TRIGGER_DEFINE_LEAF_DTOR(CGameTriggerEvent_MONSTER_KILL)       // sub_699970
+
+// sub_6998B0: only the base.
+CGameTriggerEvent_POSITION_EVENTZONE::~CGameTriggerEvent_POSITION_EVENTZONE()
+{
+}
 
 // The pool of the leaf (0xD16B70; its dynamic initializer, chunk 28, passes no init function and
 // 500 items per block).

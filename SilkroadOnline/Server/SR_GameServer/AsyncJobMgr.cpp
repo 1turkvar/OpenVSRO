@@ -252,7 +252,7 @@ int AJStateChanger::Update(float fElapsed)
     case AJ_STATE_4E0C60:
     {
         CGObjChar* pOwner = m_pOwner;
-        pOwner->4F0C90();
+        pOwner->ApplyJobEquipMove();
         if (m_byValue)
             BSAssertFail();
         pOwner->4E0C60(m_byValue);

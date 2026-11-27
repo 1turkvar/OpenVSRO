@@ -15,7 +15,7 @@
 // TriggeredActor.h: leaf functions of the triggered actors of a game world layer
 // (CTriggeredActor and its CTriggerData / CTriggerDataPrototype, CTriggeredMsgSender,
 // CTriggeredPortalSpawner, CTriggeredWaveSpawner). The classes come with later chunks. The
-// trigger data has a std::map<std::string, std::string> at +4 (its parameters).
+// trigger data points at its parameters (TriggeredActorStep) at +4.
 
 class CGObj;
 
@@ -38,16 +38,60 @@ struct TriggeredActorCommand
 
 C_ASSERT(sizeof(TriggeredActorCommand) == 0x38);
 
-// CTriggeredActor::CTriggerDataPrototype (vftable 0xB04698, 0x18 bytes; ctor sub_6420D0 /
-// dtor sub_642140, chunk 87): the base of the trigger data (CTriggeredMsgSender::CTriggerData
-// 0xB046A4, ...PortalSpawner 0xB046B0, ...WaveSpawner 0xB04700).
+// The entries of the vector +0x4C of an actor (0x1C bytes, deleted with a non-virtual
+// destructor by ~CTriggeredActor, sub_640990: the maps +0x10 and +0x04): the parameters of a
+// trigger data (CTriggerDataPrototype::m_pStep). The filler comes with the chunk of its user.
+struct TriggeredActorStep
+{
+    // The values of m_mapValue (0x10 bytes; the 8 bytes +08 are read, e.g. "MsgPtr").
+    struct Value
+    {
+        DWORD           m_dwType;           // +00
+        __int64         m_nValue;           // +08
+    };
+    typedef std::map<std::string, std::string> ParamMap;
+    typedef std::map<std::string, Value> ValueMap;
+
+    // sub_641F40 (key in eax, step in ecx; sub_641E90, sub_6421A0, sub_642D20; formerly
+    // TriggerData_FindValue): the text of the parameter strKey, NULL without one. The key is
+    // looked up twice.
+    std::string* FindParam(const std::string& strKey);                     // 0x641F40
+    // sub_642060 (step in eax, key in edi, out pushed; sub_641FA0): the value of strKey into
+    // *pnValue; 0 without one, else 1.
+    int FindValue(const std::string& strKey, __int64* pnValue);            // 0x642060
+    // sub_641FA0 (__stdcall; CTriggeredMsgSender::CTriggerData slot 1, sub_6428C0): FindValue
+    // of "MsgPtr" (the message of a message sender).
+    int GetMsgPtr(__int64* pnValue);                                        // 0x641FA0
+
+    DWORD               m_dw00;             // +00
+    ParamMap            m_mapParam;         // +04 the text parameters
+    ValueMap            m_mapValue;         // +10 the typed values (sub_641310 destroys it)
+};
+
+C_ASSERT(FIELD_OFFSET(TriggeredActorStep, m_mapValue) == 0x10);
+
+C_ASSERT(sizeof(TriggeredActorStep) == 0x1C);
+
+// CTriggeredActor::CTriggerDataPrototype (vftable 0xB04698, 0x18 bytes): the base of the
+// trigger data (CTriggeredMsgSender::CTriggerData 0xB046A4, ...PortalSpawner 0xB046B0,
+// ...WaveSpawner 0xB04700). The constructors of the derived data take the actor in ecx, the
+// object and the step pushed.
 class CTriggerDataPrototype
 {
 public:
+    // sub_6420D0 (__stdcall this, actor, step)
+    CTriggerDataPrototype(CTriggeredActor* pActor, TriggeredActorStep* pStep);
+    // sub_642140 (__thiscall): the step pointer cleared, then the links.
     virtual ~CTriggerDataPrototype();                           // 0
 
+    // sub_6421A0 (__fastcall data, key; out pushed; the data's slot 1, sub_642CE0, sub_643920):
+    // the parameter of the key (TriggeredActorStep::FindParam, the key built twice) as a 64-bit
+    // number (_atoi64). 0 without the step (asserted), without the parameter or when errno is
+    // ERANGE afterwards; else 1. *pnValue is written before the errno test.
+    int GetParamInt64(const char* pszKey, __int64* pnValue);    // 0x6421A0
+
 public:
-    DWORD               m_dw04;             // +04 the ctor's second argument
+    TriggeredActorStep* m_pStep;            // +04 the parameters (the ctor's third argument)
     CTriggeredActor*    m_pActor;           // +08 the actor of the data
     CEventHandlerLinks  m_Links;            // +0C the event handlers the data registered
 };
@@ -55,19 +99,6 @@ public:
 C_ASSERT(FIELD_OFFSET(CTriggerDataPrototype, m_Links) == 0x0C);
 
 C_ASSERT(sizeof(CTriggerDataPrototype) == 0x18);
-
-// The entries of the vector +0x4C of an actor (0x1C bytes, deleted with a non-virtual
-// destructor by ~CTriggeredActor, sub_640990: the maps +0x10 and +0x04). The filler and the
-// value types of the maps come with the chunk of their users (sub_641310 is the
-// map<std::string, DWORD> tree destructor).
-struct TriggeredActorStep
-{
-    DWORD                       m_dw00;     // +00
-    std::map<std::string, int>  m_map04;    // +04
-    std::map<std::string, int>  m_map10;    // +10 (value type open)
-};
-
-C_ASSERT(sizeof(TriggeredActorStep) == 0x1C);
 
 // CTriggeredActor (vftable 0xB04650, 7 slots; slots 4 and 5 pure; 0xA0 bytes).
 class CTriggeredActor
@@ -164,11 +195,17 @@ C_ASSERT(sizeof(CTriggeredActor) == 0xA0);
 class CTriggeredWaveSpawner : public CTriggeredActor
 {
 public:
-    // CTriggeredWaveSpawner::CTriggerData (vftable 0xB04700, 0x58 bytes; ctor 0x643960 / dtor
-    // 0x6439F0 and slot 1 0x643A90 come with chunks 87 / 110): one wave.
+    // CTriggeredWaveSpawner::CTriggerData (vftable 0xB04700, 0x58 bytes; slot 1 0x643A90 comes
+    // with chunk 110): one wave.
     class CTriggerData : public CTriggerDataPrototype
     {
     public:
+        // CTriggeredWaveSpawner::CTriggerData::ctor (0x643960): the IDs, the region, the
+        // count and +38 zero, the world / layer 1 / 1; the position is not initialised.
+        CTriggerData(CTriggeredActor* pActor, TriggeredActorStep* pStep);
+        // CTriggeredWaveSpawner::CTriggerData::dtor (0x6439F0)
+        virtual ~CTriggerData();
+
         DWORD           m_dwRefObjID;   // +18 the monster
         DWORD           m_dw1C;         // +1C
         WORD            m_wRegionID;    // +20
@@ -243,11 +280,17 @@ C_ASSERT(sizeof(OnDead) == 0x28);
 class CTriggeredPortalSpawner : public CTriggeredActor
 {
 public:
-    // CTriggeredPortalSpawner::CTriggerData (vftable 0xB046B0, 0x5C bytes; ctor 0x642EB0 /
-    // dtor 0x642F30, chunk 87; slot 1 0x642FD0, chunk 110).
+    // CTriggeredPortalSpawner::CTriggerData (vftable 0xB046B0, 0x5C bytes; slot 1 0x642FD0,
+    // chunk 110).
     class CTriggerData : public CTriggerDataPrototype
     {
     public:
+        // CTriggeredPortalSpawner::CTriggerData::ctor (0x642EB0): +18 zero, the target world /
+        // layer 1 / 1; the places are not initialised.
+        CTriggerData(CTriggeredActor* pActor, TriggeredActorStep* pStep);
+        // CTriggeredPortalSpawner::CTriggerData::dtor (0x642F30)
+        virtual ~CTriggerData();
+
         DWORD           m_dw18;                 // +18 0 by the ctor
         WORD            m_wRegionID;            // +1C the portal
         Vector3         m_vPos;                 // +20
@@ -289,11 +332,18 @@ C_ASSERT(sizeof(CTriggeredPortalSpawner) == 0xA0);
 class CTriggeredMsgSender : public CTriggeredActor
 {
 public:
-    // CTriggeredMsgSender::CTriggerData (vftable 0xB046A4, 0x5C bytes; ctor 0x642400 / dtor
-    // 0x642490, chunk 87; slot 1 0x642560, chunk 110).
+    // CTriggeredMsgSender::CTriggerData (vftable 0xB046A4, 0x5C bytes; slot 1 0x642560,
+    // chunk 110).
     class CTriggerData : public CTriggerDataPrototype
     {
     public:
+        // CTriggeredMsgSender::CTriggerData::ctor (0x642400): +18, the message and the JID
+        // zero.
+        CTriggerData(CTriggeredActor* pActor, TriggeredActorStep* pStep);
+        // CTriggeredMsgSender::CTriggerData::dtor (0x642490): the JID and the message pointer
+        // cleared (a message still held is not freed), then the strings.
+        virtual ~CTriggerData();
+
         // sub_6429D0 (data in ebx; slot 2 0x642990): the message to the shard manager (target
         // "ShardManager") or to the player of m_dwJID (target "Client"); the message and the
         // JID are cleared then. 0 for a NULL data, no message, another target or a player that
@@ -379,9 +429,7 @@ C_ASSERT(FIELD_OFFSET(CTriggeredActorMgr, m_mapPrototype) == 0x20);
 
 C_ASSERT(sizeof(CTriggeredActorMgr) == 0x2C);
 
-// sub_641F40 (key in eax, trigger data in ecx; sub_641E90, sub_6421A0, sub_642D20): the value of
-// the parameter strKey (map +4), NULL without one.
-std::string* TriggerData_FindValue(const std::string& strKey, void* pData);
+// sub_641F40: TriggeredActorStep::FindParam.
 
 // FlagWorld.h: the flag world event of the game server (CFlagWorldManager 0xD6A9F4, its matches
 // and the FLAG_WORLD_EVENT_HANDLERS). The shard manager (SR_ShardManager CFlagWorldMgr) collects

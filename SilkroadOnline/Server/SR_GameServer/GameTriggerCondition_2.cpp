@@ -168,6 +168,51 @@ BOOL CGameTriggerCondition::CompareSequence(const CGameTriggerCondition* pLeft,
     return pLeft->m_wSequence < pRight->m_wSequence;
 }
 
+// sub_691DB0. The list is walked with checked iterators (STL_list_Xran_195).
+void CGameTriggerConditionComposite::ReleaseConditions()
+{
+    for (std::list<CGameTriggerCondition*>::iterator it = m_listCondition.begin();
+         it != m_listCondition.end(); ++it)
+    {
+        (*it)->Release();
+    }
+    m_listCondition.clear();
+}
+
+// sub_691D90
+int CGameTriggerConditionComposite::ClearConditions()
+{
+    if (!m_listCondition.empty())
+        ReleaseConditions();
+    return 1;
+}
+
+// CGameTriggerConditionComposite::vf03
+DWORD CGameTriggerConditionComposite::Test(const DWORD* pdwType, CGameEventArg* pArg)
+{
+    if (m_listCondition.empty())
+        return GAME_TRIGGER_COND_RETURN_TRUE;
+    for (std::list<CGameTriggerCondition*>::iterator it = m_listCondition.begin();
+         it != m_listCondition.end(); ++it)
+    {
+        CGameTriggerCondition* pCondition = *it;
+        if (!pCondition)
+            break;
+        pArg->m_dwPos = 0;
+        DWORD dwResult = pCondition->Test(pdwType, pArg);
+        if (dwResult != GAME_TRIGGER_COND_NEXT)
+            return dwResult;
+    }
+    BSAssertFail();
+    return GAME_TRIGGER_COND_RETURN_FALSE;
+}
+
+// CGameTriggerConditionComposite::vf04
+void CGameTriggerConditionComposite::Release()
+{
+    ReleaseConditions();
+}
+
 // sub_691ED0: list::sort with the predicate (sub_699080 / sub_699350 are the STL sort / merge).
 int CGameTriggerConditionComposite::AddCondition(CGameTriggerCondition* pCondition)
 {

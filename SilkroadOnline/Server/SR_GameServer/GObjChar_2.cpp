@@ -350,7 +350,7 @@ int CGObjChar::OnChatRequest(CMsg* pMsg)
         BSAssertFail();
     if (lstrlenA(GetCharRecord()->GetName()) <= 0)
         BSAssertFail();
-    if (IsPC() && ((CGObjPC*)this)->4F0A00(0) == 1)
+    if (IsPC() && ((CGObjPC*)this)->NotifyIfBlocked(0) == 1)
     {
         pMsg->SkipRemaining();
         return 0;

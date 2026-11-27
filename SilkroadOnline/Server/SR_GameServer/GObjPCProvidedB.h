@@ -76,12 +76,12 @@ BOOL TrainingCampManager_Sub5E1E50(CTrainingCampManager* pMgr, int nKind, DWORD 
 // sub_62EBE0: CSiegeFortressMgr::WriteGuildInfo (SiegeFortress.h).
 // sub_635190 (fortress in eax, player in edi; manager, stream pushed; sub_4E05A0): FALSE when
 // nothing was written.
-// CSiegeFortressMgr::Sub635190 (SiegeFortress.h).
+// CSiegeFortressMgr::WriteFortressOwnerState (SiegeFortress.h).
 // sub_635170 (fortress in eax; manager, stream pushed; sub_4E0680).
-// CSiegeFortressMgr::Sub635170 (SiegeFortress.h).
+// CSiegeFortressMgr::WriteFortressGuildList (SiegeFortress.h).
 // sub_6351C0 (fortress in eax; manager, player, stream pushed; sub_4E0750): FALSE when nothing
 // was written.
-// CSiegeFortressMgr::Sub6351C0 (SiegeFortress.h).
+// CSiegeFortressMgr::WriteFortressBattleRecord (SiegeFortress.h).
 // CGameWorld slot 28 (+0x70, no argument): CGameWorld::Slot28 (GameWorld.h).
 // sub_5F88C0 (manager in ecx; world / layer, player pushed; CGObjPC::vf391): the player entered a
 // siege world.

@@ -511,7 +511,7 @@ public:
     void 4E0B50(DWORD dwData, BYTE b2, BYTE b3, float f, DWORD dw); // SM address at the definition
     void 4E0C10(BYTE byValue);                              // SM address at the definition
     void 4E0C60(BYTE byValue);                              // SM address at the definition
-    void 4F0C90();                                          // SM address at the definition
+    void ApplyJobEquipMove();                               // 0x4F0C90
     // sub_589C60 (character in esi): TRUE for a mercenary, the siege objects 1, 4 (slot 243) and 3
     // (slot 245) and a monster. Only the first test checks the pointer.
     int 589C60();                                           // SM address at the definition

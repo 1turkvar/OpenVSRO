@@ -642,6 +642,40 @@ void CInstanceRentItemInfo::SetFromRentItem(const RefRentItem* pRent)
     }
 }
 
+// sub_845D80
+BYTE CInstanceItem::CreatePackedRentInfo(CDBTable* pTable, const RefRentItem* pRent)
+{
+    if (!pTable || !pRent)
+    {
+        BSAssertFail();
+        return 0;
+    }
+    CInstanceRentItemInfo* pInfo = (CInstanceRentItemInfo*)pTable->CreateRecord();
+    pInfo->InitData();
+    pInfo->SetFromPackedRentItem(pRent);
+    DBRecord_SetColumn(pInfo, CInstanceRentItemInfo::s_TableInfo, pInfo->nItemDBID, ID64, 0);
+    m_pRentItemInfo = pInfo;
+    return 1;
+}
+
+// sub_85FCA0
+void CInstanceRentItemInfo::SetFromPackedRentItem(const RefRentItem* pRent)
+{
+    DBRecord_SetColumn(this, s_TableInfo, nRentType, (int)pRent->dwFlags, 2);
+    DBRecord_SetColumn(this, s_TableInfo, nCanDelete, (short)pRent->b04, 2);
+    if (nRentType & 1)
+    {
+        DBRecord_SetColumn(this, s_TableInfo, PeriodBeginTime, pRent->ts0C, 2);   // SetTime_40
+        DBRecord_SetColumn(this, s_TableInfo, PeriodEndTime, pRent->ts1C, 2);     // SetTime_56
+    }
+    if (nRentType & 2)
+    {
+        DBRecord_SetColumn(this, s_TableInfo, nCanRecharge, (short)pRent->b05, 2);
+        DBRecord_SetColumn(this, s_TableInfo, nPackingState, (short)1, 2);
+        DBRecord_SetColumn(this, s_TableInfo, nPackingTime, (int)pRent->PickValue(), 2);
+    }
+}
+
 // sub_8461A0 (record in eax, type pushed): the list of the type, NULL without one.
 CInstanceItem::BindingOptionList* CInstanceItem::FindBindingOptions(BYTE byType)
 {

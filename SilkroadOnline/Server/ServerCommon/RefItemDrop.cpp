@@ -3,10 +3,14 @@
 #include <math.h>
 #include <stdlib.h>
 
+#include <list>
+
 #include "BSLib/BSDebug.h"
 #include "ServerCommon/InstanceRecords.h"   // InstanceItem_IsTypeID
 #include "ServerCommon/RefDataObj.h"
 #include "ServerCommon/ReferenceData.h"
+#include "ServerCommon/ShardDB.h"           // g_pShardDB (the rent info table 0x34)
+#include "ServerFramework/ServerDataExtern.h"   // LogPrintf
 
 // RefItemDrop.cpp: the game server's part of ServerCommon\RefItemDrop.cpp of the original
 // (0x71B880 .. 0x728480 of SR_GameServer): the draws from the drop class entries. The tables
@@ -212,4 +216,144 @@ BOOL RefObjChar::HasAnyCustomizingDrop(BYTE byKind) const
             return TRUE;
     }
     return FALSE;
+}
+
+// ---------------------------------------------------------------------------------------------
+// CRefDropData
+
+// The draw globals of the drop code (0xC82580 / 0xC82584; defined in CollectionBook.cpp).
+extern int g_nRandLow;
+extern int g_nRandHigh;
+
+// sub_724A00
+void CRefDropData::AddAssignedItemDrop(RefMagicOptTables* pTables, CDBTable* pItemTable,
+                                       const RefObjChar* pMonster,
+                                       std::list<CInstanceItem*>* pList, unsigned int nMax)
+{
+    const RefObjAssignedDropVector& vecDrop = pMonster->m_vecAssignedItemDrop;
+    int nEntries = (int)vecDrop.size();
+    for (int i = 0; i < nEntries; ++i)
+    {
+        const RefMonsterAssignedItemDropEntry& entry = vecDrop.at(i);
+        if (!entry.RefItemID)
+            continue;
+        int nDraws = entry.DropAmountMin + rand() % (entry.DropAmountMax - entry.DropAmountMin + 1);
+        for (int nDraw = 0; nDraw < nDraws; ++nDraw)
+        {
+            if (pList->size() >= nMax)
+                break;
+            g_nRandLow = rand();
+            g_nRandHigh = rand();
+            DWORD dwDraw = ((DWORD)g_nRandLow | (DWORD)(g_nRandHigh << 15)) % 1000000;
+            if (entry.DropRatio * 1000000.0 < (double)dwDraw)
+                continue;
+
+            CInstanceItem* pItem = (CInstanceItem*)pItemTable->CreateRecord();
+            if (!pItem)
+                BSAssertFail();
+            pItem->InitData();
+            DBRecord_SetColumn(pItem, CInstanceItem::s_TableInfo, pItem->RefItemID,
+                               (int)entry.RefItemID, 0);
+            DBRecord_SetColumn(pItem, CInstanceItem::s_TableInfo, pItem->Data, 1, 2);
+            DBRecord_SetColumn(pItem, CInstanceItem::s_TableInfo, pItem->OptLevel,
+                               entry.OptLevel, 3);
+
+            // MagParamNum is read once: every option of the entry goes to the same slot.
+            BYTE byFirst = pItem->MagParamNum;
+            for (unsigned int nOpt = 0; nOpt < entry.vecMagicOptID.size(); ++nOpt)
+            {
+                if (!entry.vecMagicOptID.at(nOpt))
+                    continue;
+                const RefMagicOptLevel* pLevel =
+                    pTables->FindMagicOptLevelEntry(entry.vecMagicOptID.at(nOpt));
+                if (!pLevel)
+                {
+                    BSAssertFail();
+                    continue;
+                }
+                __int64 nParam = ((__int64)entry.vecMagicOptValue.at(nOpt) << 32) | pLevel->ID;
+                if (byFirst >= 12)
+                    BSAssertFail();
+                // BUG(GS-2930): byFirst is not advanced, so each option overwrites the slot of
+                // the previous one; MagParamNum stays the old count + 1.
+                DBRecord_SetColumn(pItem, CInstanceItem::s_TableInfo, pItem->MagParam[byFirst],
+                                   nParam, 5);
+                DBRecord_SetColumn(pItem, CInstanceItem::s_TableInfo, pItem->MagParamNum,
+                                   (BYTE)(byFirst + 1), 5);
+            }
+
+            if (entry.pRentItem)
+            {
+                if (!g_pShardDB)
+                    BSAssertFail();
+                if (!pItem->CreatePackedRentInfo(g_pShardDB->GetTable(0x34), entry.pRentItem))
+                {
+                    LogPrintf(0x2000000,
+                              "###%s%s%d### Insert RentItemData Fail!(RefMonID:%d,RefItemID:%d)",
+                              "D:\\WORK2005\\Source\\SilkroadOnline\\Server\\ServerCommon\\RefItemDrop.cpp",
+                              "CRefDropData::AddAssignedItemDrop", 675, pMonster->ID,
+                              entry.RefItemID);
+                }
+            }
+            pItem->m_qwDirty = 0;
+            pList->push_back(pItem);
+        }
+    }
+}
+
+// sub_726900
+int CRefDropData::SetDropGold(const RefObjChar* pMonster, DWORD dwLevel, BYTE byKind,
+                              RefMagicOptTables* pTables, CInstanceItem* pItem)
+{
+    int nGold = pTables->PickDropGold(dwLevel);
+    if (nGold <= 0)
+        return 0;
+    switch (byKind >> 4)
+    {
+    case 0:
+        nGold = (int)(double)nGold;
+        break;
+    case 1:
+        nGold = (int)((double)nGold * 9.0);
+        break;
+    default:
+        BSAssertFail();
+        break;
+    }
+    BYTE byRarity = byKind & 0x0F;
+    if (byRarity == 7)
+        nGold *= 4;
+    if (pMonster->HasAnyCustomizingDrop(byKind) == TRUE)
+    {
+        if (pMonster->HasCustomizingDrop(11, byKind) == TRUE)
+        {
+            const RefCustomizingReservedItemDropEntry* pEntry =
+                pMonster->FindCustomizingDrop(11, byKind);
+            if (pEntry)
+                nGold *= (int)pEntry->adw0C[0];
+            if (!nGold)
+                return 0;
+        }
+    }
+    else if (byRarity == 3 || byRarity == 8)
+    {
+        nGold *= 30;
+    }
+    else if (byRarity == 4)
+    {
+        nGold *= 4;
+    }
+
+    int nSize;
+    if (nGold >= 10000)
+        nSize = 3;
+    else if (nGold >= 1000)
+        nSize = 2;
+    else
+        nSize = 1;
+    DBRecord_SetColumn(pItem, CInstanceItem::s_TableInfo, pItem->RefItemID, nSize, 0);
+    if (nGold >= 0x7FFFFFFF)
+        BSAssertFail();
+    DBRecord_SetColumn(pItem, CInstanceItem::s_TableInfo, pItem->Data, nGold, 2);
+    return 1;
 }
